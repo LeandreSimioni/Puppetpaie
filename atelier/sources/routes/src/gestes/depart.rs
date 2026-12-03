@@ -493,7 +493,9 @@ fn imprevus_declares(
             fin.jj_mm_aaaa(),
             if reprise.is_some() { " (reprise)" } else { " (fin previsionnelle)" }
         )));
-        if !crate::imprevus::signale(ctx, a)? {
+        // Un signalement (04 ou 05) en est-il parti ? Ce qui ne s'en lit pas refuse la DSN, qui le reporte.
+        let envois = crate::obligations::ce_qui_est_parti(ctx, &engagement::imprevus::Imprevu::Arret(a.clone()))??;
+        if !envois.iter().any(|e| declarations::signalement::NatureSignalement::de(e.nature_declaration).is_some()) {
             non_signales += 1;
         }
     }

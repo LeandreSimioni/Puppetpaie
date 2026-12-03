@@ -1041,7 +1041,17 @@ fn connaissance(dit: CeQueDitLaCompagnie, de: DeQuoi, quoi: &str) -> Option<Depa
 /// engagement du salarie, `versions`) et les DSN mensuelles des mois qu'il traverse deposees apres sa saisie (elles le
 /// reportent). Seul compte un depot reel accepte : un signalement refuse au bilan n'est pas recu (cahier technique DSN,
 /// `norme-dsn/texte/chapitre-4-controles.txt` §4.2) et reste du.
-pub(crate) fn ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Vec<EnvoiDeLArret>> {
+///
+/// Ce qui empeche de le lire (le rattachement du salarie a un etablissement que la fiche Entreprise ne porte pas, un jour
+/// de l'imprevu illisible...) est rendu entier (`Err`), pour se dire sur cet imprevu sans fermer la lecture des autres
+/// (« Le logiciel est doux ») ; seul le disque qui refuse remonte (`socle::echec::ou_son_refus`). Une route qui ecrit et
+/// en a besoin refuse de ce refus, avant d'ecrire.
+pub(crate) fn ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Result<Vec<EnvoiDeLArret>, socle::echec::Echec>> {
+    socle::echec::ou_son_refus(lire_ce_qui_est_parti(ctx, lu))
+}
+
+/// Ce qui est parti de l'imprevu `lu` (`ce_qui_est_parti`), ou le premier refus de sa lecture.
+fn lire_ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Vec<EnvoiDeLArret>> {
     use engagement::imprevus::Suspend;
     let journal = envois::journal::lu(&ctx.racine).map_err(|m| m.reclasser(Classe::Disque))?;
     let (lignes, departs) = (journal.lignes, journal.departs);
@@ -1118,22 +1128,17 @@ pub(crate) fn ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Vec<EnvoiDeLAr
 }
 
 /// Les obligations d'un arret (`a` : l'arret tel que `imprevus/AAAA-MM.json` le porte), dans l'ordre ou elles se font,
-/// comptees au jour `aujourdhui` d'apres ce qui en est parti (`ce_qui_est_parti`).
-pub fn de_l_arret(ctx: &Contexte, a: &ArretSaisi, suivi: &Suivi, aujourdhui: Jour) -> R<Vec<Obligation>> {
-    let envois = ce_qui_est_parti(ctx, &Imprevu::Arret(a.clone()))?;
-    de_l_arret_sachant(ctx, a, Ok(&envois), suivi, aujourdhui)
+/// comptees au jour `aujourdhui` d'apres ce qui en est parti (`parti`, lu une fois par qui le demande :
+/// `ce_qui_est_parti`).
+pub(crate) fn de_l_arret(ctx: &Contexte, a: &ArretSaisi, parti: Result<&[EnvoiDeLArret], &socle::echec::Echec>, suivi: &Suivi, aujourdhui: Jour) -> R<Vec<Obligation>> {
+    obligations_de(ctx, &ArretLu::de(a)?, parti, suivi.de(&a.salarie, a.dernier_jour_travaille), aujourdhui)
 }
 
-/// Les obligations de l'arret `a`, sachant ce qui en est parti, deja lu par qui le resume (`envois`) ; `Err` : ce qui en
-/// est parti ne se lit pas, et pourquoi (`crate::imprevus::CeQuiEnEstParti`) -- ce qui en depend ne se compte pas et le
-/// dit, le reste se compte.
-pub(crate) fn de_l_arret_sachant(ctx: &Contexte, a: &ArretSaisi, envois: Result<&[EnvoiDeLArret], &str>, suivi: &Suivi, aujourdhui: Jour) -> R<Vec<Obligation>> {
-    obligations_de(ctx, &ArretLu::de(a)?, envois, suivi.de(&a.salarie, a.dernier_jour_travaille), aujourdhui)
-}
-
-/// Ce que dit une obligation qui depend de ce qui est parti de l'arret, quand cela ne se lit pas (`pourquoi`).
-fn parti_illisible(pourquoi: &str) -> String {
-    format!("Ce qui est parti de cet arrêt ne se lit pas : {}", pourquoi)
+/// Les obligations de l'arret `a`, comptees aujourd'hui, ce qui en est parti lu ici (`ce_qui_est_parti`) : celles des
+/// routes qui ne l'ont pas deja lu.
+pub(crate) fn de_l_arret_aujourdhui(ctx: &Contexte, a: &ArretSaisi, suivi: &Suivi) -> R<Vec<Obligation>> {
+    let parti = ce_qui_est_parti(ctx, &Imprevu::Arret(a.clone()))?;
+    de_l_arret(ctx, a, parti.as_deref(), suivi, ctx.aujourdhui)
 }
 
 /// CE QUE LES OBLIGATIONS LISENT D'UN ARRET : chaque fait, s'il est dit. Un arret du magasin les dit tous (`de`) ; un
@@ -1168,11 +1173,11 @@ impl<'a> ArretLu<'a> {
     }
 }
 
-/// Les obligations de l'arret `a`, sachant ce qui en est parti (`envois` ; `Err` : il ne se lit pas, et pourquoi) et ce
-/// que la compagnie en a dit (`fiche`). Un signalement dont on ne sait pas s'il est parti ne se compte pas : il dit
-/// pourquoi ; le rectificatif, qui ne nait que d'un signalement parti, se dit de meme des qu'une prolongation a change la
-/// subrogation.
-fn obligations_de(ctx: &Contexte, a: &ArretLu, envois: Result<&[EnvoiDeLArret], &str>, fiche: CeQueDitLaCompagnie, aujourdhui: Jour) -> R<Vec<Obligation>> {
+/// Les obligations de l'arret `a`, sachant ce qui en est parti (`parti`) et ce que la compagnie en a dit (`fiche`). Quand
+/// ce qui est parti ne se lit pas (`Err`), les signalements (d'arret, rectificatif, de reprise), dont on ne sait pas
+/// s'ils sont partis, ne se disent pas : ni a faire, ni faits ; l'imprevu dit une fois pourquoi
+/// (`imprevus::CeQuiEnEstParti`). Les autres se comptent.
+fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &socle::echec::Echec>, fiche: CeQueDitLaCompagnie, aujourdhui: Jour) -> R<Vec<Obligation>> {
     let n = base()?.obligations;
     let mut out = Vec::new();
     // Le motif est-il de cette liste ? Un motif pas encore dit n'est d'aucune.
@@ -1196,12 +1201,9 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, envois: Result<&[EnvoiDeLArret], 
 
     // LE SIGNALEMENT D'ARRET (04) : pas pour un motif que la DSN ne couvre pas (`sauf_motifs`).
     let o = &n.signalement_arret;
-    if !parmi(o.sauf()) {
+    if let (Ok(envois), false) = (parti, parmi(o.sauf())) {
         match (debut, connu_de_l_arret(o)?) {
-            (Some(debut), Some(depart)) => match envois {
-                Ok(envois) => out.push(signalement_dsn(ctx, aujourdhui, CleDObligation::SignalementArret, o, subrogation, depart, debut, envoi(envois, NatureDeLaDeclaration::SignalementArret))?),
-                Err(pourquoi) => out.push(Obligation::squelette(CleDObligation::SignalementArret, o).indeterminee(&parti_illisible(pourquoi))),
-            },
+            (Some(debut), Some(depart)) => out.push(signalement_dsn(ctx, aujourdhui, CleDObligation::SignalementArret, o, subrogation, depart, debut, envoi(envois, NatureDeLaDeclaration::SignalementArret))?),
             _ => out.push(Obligation::squelette(CleDObligation::SignalementArret, o).indeterminee("Le début de cet arrêt est illisible : le délai ne se compte pas.")),
         }
     }
@@ -1209,16 +1211,7 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, envois: Result<&[EnvoiDeLArret], 
     // LE SIGNALEMENT D'ARRET RECTIFICATIF (04, annule et remplace) : une fin de subrogation prolongee APRES le depot du
     // signalement d'arret, qui la portait plus courte (fiche net-entreprises 1983 ; `rectificatif_du`).
     let o = &n.signalement_arret_rectificatif;
-    let rectificatif = match envois {
-        Ok(envois) => rectificatif_du(a.prolongations, envois),
-        Err(pourquoi) => {
-            if a.prolongations.iter().any(|p| p.periode_de_subrogation != p.periode_de_subrogation_avant) {
-                out.push(Obligation::squelette(CleDObligation::SignalementArretRectificatif, o).indeterminee(&parti_illisible(pourquoi)));
-            }
-            None
-        }
-    };
-    if let Some((depart, fait)) = rectificatif {
+    if let Some((depart, fait)) = parti.ok().and_then(|envois| rectificatif_du(a.prolongations, envois)) {
         let mut m = Obligation::squelette(CleDObligation::SignalementArretRectificatif, o);
         let d = o.delai_de(&o.delai, "delai")?;
         let fin = fin_du_delai(ctx, d, depart.quand)?;
@@ -1309,15 +1302,10 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, envois: Result<&[EnvoiDeLArret], 
     // LE SIGNALEMENT DE REPRISE ANTICIPEE (05) : seulement une reprise avant la fin previsionnelle, et pas pour un motif que
     // la DSN ne couvre pas (`sauf_motifs`).
     let o = &n.signalement_reprise;
-    if let (Some(rep), Some(fin)) = (a.reprise, a.fin) {
+    if let (Some(rep), Some(fin), Ok(envois)) = (a.reprise, a.fin, parti) {
         if rep < fin && !parmi(o.sauf()) {
-            match envois {
-                Ok(envois) => {
-                    let depart = Depart::du_jour(rep, "la reprise", None);
-                    out.push(signalement_dsn(ctx, aujourdhui, CleDObligation::SignalementReprise, o, subrogation, depart, rep, envoi(envois, NatureDeLaDeclaration::SignalementReprise))?);
-                }
-                Err(pourquoi) => out.push(Obligation::squelette(CleDObligation::SignalementReprise, o).indeterminee(&parti_illisible(pourquoi))),
-            }
+            let depart = Depart::du_jour(rep, "la reprise", None);
+            out.push(signalement_dsn(ctx, aujourdhui, CleDObligation::SignalementReprise, o, subrogation, depart, rep, envoi(envois, NatureDeLaDeclaration::SignalementReprise))?);
         }
     }
     out.into_iter().map(Obligation::dire_le_butoir).collect()
@@ -1466,7 +1454,7 @@ fn quand_saisi(jour: Jour, heure: Option<HeureDuJour>) -> R<InstantOuJour> {
 /// Les obligations de l'arret `a`, comptees aujourd'hui, et leur phrase.
 fn reponse(ctx: &Contexte, a: &ArretSaisi, phrase: impl FnOnce(usize) -> Phrase) -> R<ObligationsDeLArret> {
     let suivi = Suivi::lire(ctx)?;
-    Ok(ObligationsDeLArret::de(de_l_arret(ctx, a, &suivi, ctx.aujourdhui)?, phrase))
+    Ok(ObligationsDeLArret::de(de_l_arret_aujourdhui(ctx, a, &suivi)?, phrase))
 }
 
 charge! {
@@ -1631,7 +1619,7 @@ fn accident_recapitulatif(ctx: &Contexte, c: ChargeRecapitulatif) -> R<Recapitul
             mois.libelle(socle::mois::Graphie::Accentuee)
         )));
     };
-    let obligations = de_l_arret(ctx, &a, &Suivi::lire(ctx)?, ctx.aujourdhui)?;
+    let obligations = de_l_arret_aujourdhui(ctx, &a, &Suivi::lire(ctx)?)?;
     let declaration = obligations.iter().find(|o| o.cle == CleDObligation::DeclarationAccident);
     let lieux = base()?.obligations.de(CleDObligation::DeclarationAccident).lieux().to_vec();
     let declaree = match declaration.and_then(|o| o.fait.as_ref()) {

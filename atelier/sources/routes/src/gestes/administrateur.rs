@@ -649,7 +649,7 @@ fn fichier_du_signalement(ctx: &Contexte, cle: &crate::rappels::CleDEcheance) ->
         }
         Q::Obligation(C::SignalementReprise) => P::SignalementReprise,
         Q::FinContrat => P::SignalementFinContrat,
-        Q::Obligation(C::SignalementFinContrat | C::DeclarationAccident | C::DeclarationMaladieProfessionnelle | C::AttestationSalaire) => return Ok(None),
+        Q::Obligation(C::SignalementFinContrat | C::DeclarationAccident | C::DeclarationMaladieProfessionnelle | C::AttestationSalaire) | Q::PartiIllisible => return Ok(None),
     };
     fichier_ecrit(&ctx.racine, mois, piece, &nom(piece))
 }
@@ -694,6 +694,9 @@ fn declaration(ctx: &Contexte, lignes: &[envois::journal::Ligne], r: &EcheanceDi
                 pret: Pret::Rien,
             }
         }
+        // Un arret dont ce qui est parti ne se lit pas n'est pas une declaration : son rappel dit quoi corriger dans la
+        // compagnie.
+        GenreDEcheance::Obligation if matches!(r.cle, crate::rappels::CleDEcheance::DuSalarie { quoi: crate::rappels::QuoiDuSalarie::PartiIllisible, .. }) => return Ok(None),
         GenreDEcheance::Obligation => {
             let ob = r.obligation.as_ref().ok_or_else(|| rappel_incomplet("d'obligation"))?;
             let butoir = ob.jour_butoir();

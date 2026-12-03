@@ -463,9 +463,8 @@ pub(crate) fn geste_qui_fait(a: &ResumeDArret, o: &crate::obligations::Obligatio
         C::SignalementReprise => (NatureSignalement::Reprise, SIGNALER_LA_REPRISE),
         _ => return o.geste_qui_la_dit_faite(a.salarie(), a.dernier_jour_travaille()),
     };
-    // Ce qui est parti de l'arret ne se lit pas : on ne sait pas s'il reste a signaler, le geste ne se propose pas (son
-    // obligation dit pourquoi).
-    let Some(deja_signale) = &a.dit.deja_signale else { return Ok(None) };
+    // Un signalement ne se doit que d'un arret dont ce qui est parti se lit (`obligations::de_l_arret`).
+    let CeQuiEnEstParti::Lu { deja_signale, .. } = &a.base.ce_qui_en_est_parti else { return Ok(None) };
     let mut ce_que_c_est = vec![a.dit.quoi.clone(), a.dit.periode.clone()];
     if nature == NatureSignalement::Reprise {
         ce_que_c_est.extend(a.dit.reprise_dit.clone());
@@ -1092,14 +1091,10 @@ fn ecrire(ctx: &Contexte, jour: &Jour, liste: Vec<Imprevu>) -> R<()> {
     imprevus::ecrire(&ctx.racine, jour.mois_civil(), liste).map_err(|m| m.reclasser(Classe::Disque))
 }
 
-/// Ce qui est parti d'un imprevu (`obligations::ce_qui_est_parti` : les envois du journal, tels qu'il les lit).
+/// CE QUI EST PARTI D'UN IMPREVU, pour une route qui en a besoin pour ecrire (`obligations::ce_qui_est_parti`) : ce qui
+/// ne se lit pas la refuse, avant qu'elle n'ecrive.
 fn ses_envois(ctx: &Contexte, imp: &Imprevu) -> R<Vec<crate::obligations::EnvoiDeLArret>> {
-    crate::obligations::ce_qui_est_parti(ctx, imp)
-}
-
-/// Ce qui est parti d'un arret.
-fn envois_de_l_arret(ctx: &Contexte, a: &ArretSaisi) -> R<Vec<crate::obligations::EnvoiDeLArret>> {
-    ses_envois(ctx, &Imprevu::Arret(a.clone()))
+    crate::obligations::ce_qui_est_parti(ctx, imp)?
 }
 
 /// Les mois des DSN mensuelles qui ont reporte l'imprevu (nature 01).
@@ -1107,16 +1102,9 @@ fn reporte_par(envois: &[crate::obligations::EnvoiDeLArret]) -> Vec<Mois> {
     envois.iter().filter(|x| x.nature_declaration == NatureDeLaDeclaration::Mensuelle).filter_map(|x| x.mois).collect()
 }
 
-/// Un signalement de cette nature (04, 05) est-il parti pour cet arret ?
-fn envoye(ctx: &Contexte, a: &ArretSaisi, nature: NatureSignalement) -> R<bool> {
-    Ok(envois_de_l_arret(ctx, a)?.iter().any(|x| x.nature_declaration == nature.nature()))
-}
-
-/// Le jour ou le signalement NORMAL (type 01) de cette nature (04, 05) est parti pour cet arret, s'il l'est
-/// (`obligations::ce_qui_est_parti` : un depot reel accepte, que le bilan n'a pas refuse).
-fn parti_le(ctx: &Contexte, a: &ArretSaisi, nature: NatureSignalement) -> R<Option<Jour>> {
-    let envois = envois_de_l_arret(ctx, a)?;
-    Ok(envois.iter().filter(|x| x.nature_declaration == nature.nature() && x.type_declaration == Some(TypeDeLaDeclaration::Normale)).map(|x| x.quand).min().map(|q| q.jour()))
+/// Les signalements de cette nature (04, 05) partis, parmi ce qui est parti de l'arret.
+fn partis(envois: &[crate::obligations::EnvoiDeLArret], nature: NatureSignalement) -> impl Iterator<Item = &crate::obligations::EnvoiDeLArret> {
+    envois.iter().filter(move |x| x.nature_declaration == nature.nature())
 }
 
 /// Le nom d'un signalement : `<base>.dsn` ; un annule-et-remplace, `<base>_AR<ordre>.dsn`, a cote du signalement parti
@@ -1137,18 +1125,15 @@ fn nom_du_signalement(base: &str, annule_et_remplace: bool, ordre: NumeroDOrdre)
 ///   plus en cours.
 ///
 /// Les routes elles-memes ne s'en servent pas pour refuser : une prolongation se saisit tant qu'aucune reprise ne l'est
-/// (`arret_prolonger`). C'est ce que la page offre, pas ce que le moteur admet.
-/// Une fin passee dont on ne sait pas ce qui est parti (`CeQuiEnEstParti::NeSeLitPas`) ne se dit pas en cours : la page
-/// n'offre pas ce qu'on ne sait pas offrir.
+/// (`arret_prolonger`). C'est ce que la page offre, pas ce que le moteur admet. Un arret dont ce qui est parti ne se lit
+/// pas (`CeQuiEnEstParti::NeSeLitPas`) ne l'offre pas : la prolongation le lit, et refuserait.
 fn en_cours(ctx: &Contexte, a: &ArretSaisi, parti: &CeQuiEnEstParti) -> bool {
+    let CeQuiEnEstParti::Lu { reporte_par, .. } = parti else { return false };
     if a.reprise.is_some() {
         return false;
     }
     let fin = a.fin_previsionnelle;
-    if fin >= ctx.aujourdhui {
-        return true;
-    }
-    matches!(parti, CeQuiEnEstParti::Lu { reporte_par, .. } if !reporte_par.iter().any(|m| *m >= fin.mois_civil()))
+    fin >= ctx.aujourdhui || !reporte_par.iter().any(|m| *m >= fin.mois_civil())
 }
 
 // ------------------------------------------------------------------ le resume
@@ -1161,9 +1146,8 @@ pub(crate) enum Resume {
     Suspension(Box<ResumeDeSuspension>),
 }
 
-/// UN ARRET RESUME, tel que le lisent la liste des imprevus et la DSN qui le reporte (`gestes::depart`) : ses champs
-/// tels que l'arret les ecrit, ce qui en est parti (`signalements` : 04 et 05 ; `reporte_par` : les mois des DSN
-/// mensuelles), et l'etat de son signalement.
+/// UN ARRET RESUME, le socle de ce que la page en lit (`ResumeDArret`) : ses champs tels que l'arret les ecrit, si un
+/// signalement en est du, et ce qui en est parti (`CeQuiEnEstParti`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ArretResume {
     salarie: IdSalarie,
@@ -1184,56 +1168,109 @@ pub(crate) struct ArretResume {
     saisi_le: socle::paris::Moment,
     signalement_du: bool,
     #[serde(flatten)]
-    parti: CeQuiEnEstParti,
+    ce_qui_en_est_parti: CeQuiEnEstParti,
 }
 
-/// CE QUI EST PARTI D'UN ARRET, lu une fois au journal des envois (`obligations::ce_qui_est_parti`) pour tout son resume :
-/// ses signalements (04 et 05), les mois des DSN mensuelles qui l'ont reporte, et l'etat de son signalement ; ou ce qui
-/// l'empeche de se lire (le rattachement du salarie a un etablissement que la fiche Entreprise ne porte pas...), que
-/// l'arret dit sur lui (`parti`) sans fermer la lecture des autres (« Le logiciel est doux »). Ce qui en depend ne se dit
-/// pas : ni l'etat de son signalement, ni ses gestes qui ne valent que si rien n'est parti, ou si sa reprise ne l'est pas.
+/// CE QUI EST PARTI D'UN IMPREVU, lu une fois au journal des envois pour tout son resume (`obligations::ce_qui_est_parti`) :
+/// les mois des DSN mensuelles qui l'ont reporte (`reporte_par_dit`), combien de fois chaque signalement est deja parti
+/// (`deja_signale`), et d'un arret ses signalements (04, 05) et l'etat du sien ; ou le refus qui empeche de le lire (le
+/// rattachement du salarie a un etablissement que la fiche Entreprise ne porte pas...), que l'imprevu dit une fois, dans
+/// ce qui en est parti (`Parti`), sans fermer la lecture des autres (« Le logiciel est doux »). Ce qui en depend ne se
+/// dit pas : ni l'etat de son signalement, ni ses signalements dus (`obligations::de_l_arret`), ni les gestes qui le
+/// lisent (signaler, retirer, prolonger, corriger la reprise).
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 enum CeQuiEnEstParti {
     Lu {
-        /// Un signalement en est parti : `etat` le dit a la page.
-        #[serde(skip)]
-        signale: bool,
-        signalements: Vec<crate::obligations::EnvoiDeLArret>,
+        /// D'un arret, ses signalements et l'etat du sien ; une absence n'en a pas.
+        #[serde(flatten)]
+        signalements: Option<SignalementsDUnArret>,
         reporte_par_dit: Vec<String>,
         /// Les mois des DSN qui l'ont reporte : `reporte_par_dit` les dit a la page.
         #[serde(skip)]
         reporte_par: Vec<Mois>,
-        etat: EtatDuSignalement,
+        /// Combien de fois chaque nature est deja partie, pour celles qui le sont.
+        deja_signale: BTreeMap<NatureSignalement, String>,
     },
     NeSeLitPas {
-        /// La phrase du refus de la lecture.
+        /// Le refus de la lecture, entier ; sa phrase se dit sur l'imprevu.
         #[serde(skip)]
-        pourquoi: String,
+        refus: Echec,
     },
 }
 
+/// Les signalements (04, 05) partis d'un arret, et l'etat du sien.
+#[derive(Debug, Clone, Serialize)]
+struct SignalementsDUnArret {
+    signalements: Vec<crate::obligations::EnvoiDeLArret>,
+    etat: EtatDuSignalement,
+}
+
 impl CeQuiEnEstParti {
-    /// Ses signalements (04 et 05), ou pourquoi ils ne se lisent pas : ce que ses obligations lisent
-    /// (`obligations::de_l_arret_sachant`).
-    fn signalements(&self) -> Result<&[crate::obligations::EnvoiDeLArret], &str> {
+    /// Ce qui est parti d'un imprevu (`envois`, `obligations::ce_qui_est_parti`) ; `arret` en tire, d'un arret, ses
+    /// signalements et l'etat du sien.
+    fn de(envois: Result<Vec<crate::obligations::EnvoiDeLArret>, Echec>, arret: impl FnOnce(Vec<crate::obligations::EnvoiDeLArret>) -> Option<SignalementsDUnArret>) -> CeQuiEnEstParti {
+        let envois = match envois {
+            Ok(e) => e,
+            Err(refus) => return CeQuiEnEstParti::NeSeLitPas { refus },
+        };
+        let reporte_par = reporte_par(&envois);
+        let signalements: Vec<_> = envois.into_iter().filter(|e| NatureSignalement::de(e.nature_declaration).is_some()).collect();
+        let deja_signale = NatureSignalement::TOUS
+            .into_iter()
+            .filter_map(|n| {
+                let fois = partis(&signalements, n).count();
+                (fois > 0).then(|| (n, format!("Déjà signalé {} fois", fois)))
+            })
+            .collect();
+        CeQuiEnEstParti::Lu { signalements: arret(signalements), reporte_par_dit: mois_de_la_dsn(&reporte_par), reporte_par, deja_signale }
+    }
+
+    /// Ce qui est parti d'un arret (`envois`), dont le signalement est du ou non (`signalement_du`).
+    fn d_un_arret(envois: Result<Vec<crate::obligations::EnvoiDeLArret>, Echec>, signalement_du: bool) -> CeQuiEnEstParti {
+        CeQuiEnEstParti::de(envois, |signalements| {
+            let etat = if !signalements.is_empty() {
+                EtatDuSignalement::Signale
+            } else if signalement_du {
+                EtatDuSignalement::ASignaler
+            } else {
+                EtatDuSignalement::SansSignalement
+            };
+            Some(SignalementsDUnArret { signalements, etat })
+        })
+    }
+
+    /// Rien n'en est parti, ni signalement, ni DSN qui l'a reporte ; faux quand on ne le sait pas.
+    fn rien(&self) -> bool {
         match self {
-            CeQuiEnEstParti::Lu { signalements, .. } => Ok(signalements),
-            CeQuiEnEstParti::NeSeLitPas { pourquoi } => Err(pourquoi),
+            CeQuiEnEstParti::Lu { signalements, reporte_par, .. } => reporte_par.is_empty() && signalements.as_ref().is_none_or(|s| s.signalements.is_empty()),
+            CeQuiEnEstParti::NeSeLitPas { .. } => false,
         }
     }
 
-    /// Rien n'en est parti, ni signalement, ni DSN qui l'a reporte ; faux aussi quand on ne sait pas.
-    fn rien(&self) -> bool {
-        matches!(self, CeQuiEnEstParti::Lu { signale: false, reporte_par, .. } if reporte_par.is_empty())
+    /// L'etat du signalement d'un arret ; aucun pour une absence, ni quand ce qui est parti ne se lit pas.
+    fn etat(&self) -> Option<EtatDuSignalement> {
+        match self {
+            CeQuiEnEstParti::Lu { signalements: Some(s), .. } => Some(s.etat),
+            _ => None,
+        }
     }
 
     /// L'etat de son signalement tel que les lignes de `imprevus` et `arrets` le disent ; que ce qui est parti ne se lit
-    /// pas, quand c'est le cas (`parti` dit pourquoi).
+    /// pas, quand c'est le cas (la ligne de ce qui en est parti dit pourquoi).
     fn etat_dit(&self) -> &'static str {
         match self {
-            CeQuiEnEstParti::Lu { etat, .. } => etat.dit(),
-            CeQuiEnEstParti::NeSeLitPas { .. } => "ce qui est parti ne se lit pas",
+            CeQuiEnEstParti::Lu { signalements: Some(s), .. } => s.etat.dit(),
+            CeQuiEnEstParti::Lu { signalements: None, .. } => "",
+            CeQuiEnEstParti::NeSeLitPas { .. } => "ce qui en est parti ne se lit pas",
+        }
+    }
+
+    /// Ses signalements partis de cette nature, quand ils se lisent.
+    fn partis(&self, nature: NatureSignalement) -> Option<Vec<&crate::obligations::EnvoiDeLArret>> {
+        match self {
+            CeQuiEnEstParti::Lu { signalements, .. } => Some(signalements.iter().flat_map(|s| partis(&s.signalements, nature)).collect()),
+            CeQuiEnEstParti::NeSeLitPas { .. } => None,
         }
     }
 }
@@ -1291,7 +1328,7 @@ pub(crate) struct ResumeDArret {
     a_dire: Option<GesteDeRoute<Designe>>,
     #[serde(flatten)]
     dit: Dit,
-    /// Ses obligations, une fois posees (`ResumeDArret::poser_ses_obligations`) ; aucune avant.
+    /// Ses obligations, une fois posees (`resume_d_arret_complet`) ; aucune avant.
     obligations: Vec<crate::obligations::Obligation>,
     /// Ce qui en est parti, une fois dit (`Resume::dire_ce_qui_est_parti`) ; rien avant.
     parti: Vec<Parti>,
@@ -1314,34 +1351,22 @@ impl ResumeDArret {
         format!("Arrêt de travail ({}), {}", self.base.motif_libelle.to_lowercase(), self.dit.periode)
     }
 
-    /// Ce qui est parti de l'arret (`ce_qui_est_parti`), une fois ses obligations posees (un arret sans obligations
-    /// posees n'en dit aucune).
+    /// Ce qui est parti de l'arret (`parti_dit`), une fois ses obligations posees (un arret sans obligations posees n'en
+    /// dit aucune).
     fn dire_ce_qui_est_parti(&mut self) -> R<()> {
-        let envois = match &self.base.parti {
-            CeQuiEnEstParti::Lu { signalements, reporte_par_dit, .. } => Ok((signalements.as_slice(), reporte_par_dit.as_slice())),
-            CeQuiEnEstParti::NeSeLitPas { pourquoi } => Err(pourquoi.as_str()),
-        };
-        self.parti = ce_qui_est_parti(&self.prolongations, envois, &self.obligations)?;
+        self.parti = parti_dit(&self.prolongations, &self.base.ce_qui_en_est_parti, &self.obligations)?;
         Ok(())
     }
 
-    /// SES OBLIGATIONS, comptees au jour `jour` (`obligations::de_l_arret_sachant`) d'apres ce que son resume a lu de ce qui
-    /// en est parti ; `a` : l'arret du magasin qu'il resume.
-    fn poser_ses_obligations(&mut self, ctx: &Contexte, a: &ArretSaisi, suivi: &crate::obligations::Suivi, jour: Jour) -> R<()> {
-        let obligations = crate::obligations::de_l_arret_sachant(ctx, a, self.base.parti.signalements(), suivi, jour)?;
-        self.obligations = obligations;
-        Ok(())
-    }
-
-    /// Ses obligations, une fois posees.
+    /// Ses obligations, une fois posees (`resume_d_arret_complet`).
     pub(crate) fn obligations(&self) -> &[crate::obligations::Obligation] {
         &self.obligations
     }
 }
 
 /// UNE ABSENCE TELLE QUE LA PAGE LA LIT : `genre`, `salarie` et son nom (`qui`), `contrat`, `contrat_debut`, `motif`,
-/// `motif_libelle`, `remunere`, `debut`, `fin`, `premier_jour`, `dernier_jour`, `note`, `saisi_le`, `reporte_par`,
-/// `cachets`, ses phrases (`Dit`), puis, dans la liste, ce qui en est `parti`.
+/// `motif_libelle`, `remunere`, `debut`, `fin`, `premier_jour`, `dernier_jour`, `note`, `saisi_le`, ce qui en est
+/// parti (`CeQuiEnEstParti`), `cachets`, ses phrases (`Dit`), puis, dans la liste, ce qui en est `parti`, dit.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ResumeDeSuspension {
     genre: GenreDImprevu,
@@ -1359,7 +1384,8 @@ pub(crate) struct ResumeDeSuspension {
     note: Option<String>,
     #[serde(with = "socle::paris::ecrit::saisie")]
     saisi_le: socle::paris::Moment,
-    reporte_par_dit: Vec<String>,
+    #[serde(flatten)]
+    ce_qui_en_est_parti: CeQuiEnEstParti,
     cachets: Vec<Cachet>,
     gestes: Vec<GesteDeRoute<Designe>>,
     #[serde(flatten)]
@@ -1606,21 +1632,22 @@ fn gestes_d_un_arret(n: &Bloc60, a: &ArretSaisi, base: &ArretResume, cours: bool
     if crate::obligations::motif_appelle_la_declaration(a.motif)? {
         g.push(d.geste(Route::AccidentRecapitulatif, RECAPITULATIF));
     }
-    if base.parti.rien() {
+    if base.ce_qui_en_est_parti.rien() {
         g.push(d.geste(Route::ArretOublier, RETIRER));
     }
     Ok(g)
 }
 
-/// Ce qu'une absence ouvre : sa fin change ; elle se retire tant qu'aucune DSN ne l'a reportee.
-fn gestes_d_une_absence(s: &SuspensionSaisie, reportee: &[Mois]) -> Vec<GesteDeRoute<Designe>> {
+/// Ce qu'une absence ouvre : sa fin change ; elle se retire tant qu'aucune DSN ne l'a reportee (et pas quand ce qui en
+/// est parti ne se lit pas : son retrait le lit, et refuserait).
+fn gestes_d_une_absence(s: &SuspensionSaisie, parti: &CeQuiEnEstParti) -> Vec<GesteDeRoute<Designe>> {
     let d = Designe::Absence { salarie: s.salarie.clone(), debut: s.debut.clone() };
     let mut g = vec![GesteDeRoute {
         cases: vec![cle!(ChargeSuspensionModifier, fin)],
         valeurs: ValeursDeDepart { fin: Some(s.fin.clone()), ..ValeursDeDepart::default() },
         ..d.geste(Route::SuspensionModifier, CHANGER_LA_FIN)
     }];
-    if reportee.is_empty() {
+    if parti.rien() {
         g.push(d.geste(Route::SuspensionOublier, RETIRER));
     }
     g
@@ -1643,7 +1670,7 @@ struct JourPaye {
 
 /// CE QUE L'ECRAN LIT D'UN IMPREVU, en phrases que la page ne compose pas : ce qu'il est (`quoi`), sa periode
 /// (`periode` ; un arret sans reprise dit sa fin prescrite), son contrat (`contrat_dit`), sa reprise (`reprise_dit`), ce
-/// qui est paye pendant (`paye_pendant`), et les signalements deja partis (`deja_signale`, par nature).
+/// qui est paye pendant (`paye_pendant`).
 #[derive(Debug, Clone, Serialize)]
 struct Dit {
     quoi: String,
@@ -1651,10 +1678,6 @@ struct Dit {
     contrat_dit: Option<String>,
     reprise_dit: Option<String>,
     paye_pendant: &'static str,
-    /// Combien de fois chaque nature est deja partie, pour celles qui le sont ; `None` (absent) : ce qui est parti ne se
-    /// lit pas.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    deja_signale: Option<BTreeMap<NatureSignalement, String>>,
 }
 
 /// Un morceau de ce qui est parti d'un imprevu, ou de ce qui en reste du (`pastille`).
@@ -1675,16 +1698,10 @@ struct ADire<'a> {
     premier: Jour,
     dernier: Jour,
     contrat: Option<&'a NumeroContrat>,
-    /// Ses signalements partis ; `None` : ils ne se lisent pas.
-    signalements: Option<&'a [crate::obligations::EnvoiDeLArret]>,
 }
 
 impl Dit {
     fn de(x: ADire) -> R<Dit> {
-        let deja = |signalements: &[crate::obligations::EnvoiDeLArret], nature: NatureSignalement| {
-            let n = signalements.iter().filter(|s| s.nature_declaration == nature.nature()).count();
-            (n > 0).then(|| format!("Déjà signalé {} fois", n))
-        };
         Ok(Dit {
             quoi: if x.arret { format!("Arrêt de travail ({})", x.libelle) } else { x.libelle.to_string() },
             periode: if x.arret && x.reprise.is_none() {
@@ -1695,7 +1712,6 @@ impl Dit {
             contrat_dit: x.contrat.map(|c| format!("contrat {}", c)),
             reprise_dit: x.reprise.map(|r| format!("reprise le {}", r.jj_mm_aaaa())),
             paye_pendant: if x.arret { "Payé pendant l'arrêt" } else { "Payé pendant l'absence" },
-            deja_signale: x.signalements.map(|s| NatureSignalement::TOUS.into_iter().filter_map(|n| deja(s, n).map(|d| (n, d))).collect()),
         })
     }
 }
@@ -1712,10 +1728,10 @@ fn cachet_dit(c: imprevus::CachetPaye) -> R<Cachet> {
 }
 
 /// CE QUI EST PARTI D'UN IMPREVU, ET CE QUI EN RESTE DU : une ligne courte par morceau, dans l'ordre ou l'ecran les lit --
-/// les prolongations, les signalements, la DSN qui l'a declare (`envois` ; `Err` : ils ne se lisent pas, et pourquoi, que
-/// la ligne dit a leur place), puis chaque obligation, faite ou due (avec sa pastille) ; « rien n'est encore parti »
-/// sinon.
-fn ce_qui_est_parti(prolongations: &[Prolongation], envois: Result<(&[crate::obligations::EnvoiDeLArret], &[String]), &str>, obligations: &[crate::obligations::Obligation]) -> R<Vec<Parti>> {
+/// les prolongations, les signalements, la DSN qui l'a declare (`envois` ; quand ils ne se lisent pas, la ligne qui dit
+/// pourquoi, une fois, a leur place), puis chaque obligation, faite ou due (avec sa pastille) ; « rien n'est encore
+/// parti » sinon.
+fn parti_dit(prolongations: &[Prolongation], envois: &CeQuiEnEstParti, obligations: &[crate::obligations::Obligation]) -> R<Vec<Parti>> {
     let minuscule = |t: String| -> String { t.chars().take(1).flat_map(char::to_lowercase).chain(t.chars().skip(1)).collect() };
     let dite = |phrase: String| Parti { phrase, pastille: None, discret: None };
     let mut parti = Vec::new();
@@ -1723,8 +1739,8 @@ fn ce_qui_est_parti(prolongations: &[Prolongation], envois: Result<(&[crate::obl
         parti.push(dite(format!("prolongé jusqu'au {} (avis du {})", p.fin.jj_mm_aaaa(), p.le.jj_mm_aaaa())));
     }
     match envois {
-        Ok((signalements, reporte_par_dit)) => {
-            for s in signalements {
+        CeQuiEnEstParti::Lu { signalements, reporte_par_dit, .. } => {
+            for s in signalements.iter().flat_map(|s| &s.signalements) {
                 let quoi = if s.nature_declaration == NatureDeLaDeclaration::SignalementReprise { "reprise signalée" } else if s.type_declaration == Some(TypeDeLaDeclaration::AnnuleEtRemplace) { "signalement rectifié" } else { "signalé" };
                 parti.push(dite(format!("{} le {}", quoi, s.quand.dit())));
             }
@@ -1733,7 +1749,7 @@ fn ce_qui_est_parti(prolongations: &[Prolongation], envois: Result<(&[crate::obl
                 parti.push(dite(format!("dans la DSN {}", reporte_par_dit.join(", "))));
             }
         }
-        Err(pourquoi) => parti.push(dite(format!("ce qui en est parti ne se lit pas : {}", pourquoi))),
+        CeQuiEnEstParti::NeSeLitPas { refus } => parti.push(dite(format!("ce qui en est parti ne se lit pas : {}", refus.phrase))),
     }
     for o in obligations {
         let libelle = minuscule(o.libelle.clone());
@@ -1759,12 +1775,12 @@ fn ce_qui_est_parti(prolongations: &[Prolongation], envois: Result<(&[crate::obl
 }
 
 impl Resume {
-    /// Ce qui est parti de l'imprevu (`ce_qui_est_parti`), une fois ses obligations posees (un arret sans obligations
-    /// posees n'en dit aucune).
+    /// Ce qui est parti de l'imprevu (`parti_dit`), une fois ses obligations posees (un arret sans obligations posees
+    /// n'en dit aucune).
     fn dire_ce_qui_est_parti(&mut self) -> R<()> {
         match self {
             Resume::Arret(a) => a.dire_ce_qui_est_parti()?,
-            Resume::Suspension(s) => s.parti = ce_qui_est_parti(&[], Ok((&[], &s.reporte_par_dit)), &[])?,
+            Resume::Suspension(s) => s.parti = parti_dit(&[], &s.ce_qui_en_est_parti, &[])?,
         }
         Ok(())
     }
@@ -1790,7 +1806,7 @@ impl Resume {
     /// chacune de ses obligations.
     fn en_lignes(&self) -> Vec<String> {
         let (salarie, contrat, libelle, premier, dernier, etat, obligations) = match self {
-            Resume::Arret(a) => (&a.base.salarie, &a.base.contrat, &a.base.motif_libelle, &a.premier_jour, &a.dernier_jour, a.base.parti.etat_dit(), a.obligations.as_slice()),
+            Resume::Arret(a) => (&a.base.salarie, &a.base.contrat, &a.base.motif_libelle, &a.premier_jour, &a.dernier_jour, a.base.ce_qui_en_est_parti.etat_dit(), a.obligations.as_slice()),
             Resume::Suspension(s) => (&s.salarie, &s.contrat, &s.motif_libelle, &s.premier_jour, &s.dernier_jour, "", &[][..]),
         };
         let mut l = vec![format!("{} ({}) : {}, du {} au {} — {}", salarie, numero_dit(contrat.as_ref(), "", "", SANS_NUMERO), libelle, premier.jj_mm_aaaa(), dernier.jj_mm_aaaa(), etat)];
@@ -1805,7 +1821,7 @@ pub(crate) fn resume(ctx: &Contexte, n: &Bloc60, imp: &Imprevu) -> R<Resume> {
     let premier = magasin(imprevus::premier_jour(imp))?;
     let dernier = magasin(imprevus::dernier_jour(imp))?;
     match imp {
-        Imprevu::Arret(a) => Ok(Resume::Arret(Box::new(resume_d_arret(ctx, n, a, cachets, premier, dernier)?))),
+        Imprevu::Arret(a) => Ok(Resume::Arret(Box::new(resume_d_arret(ctx, n, a, crate::obligations::ce_qui_est_parti(ctx, imp)?, cachets, premier, dernier)?))),
         Imprevu::Suspension(s) => Ok(Resume::Suspension(Box::new(resume_de_suspension(ctx, s, cachets, premier, dernier)?))),
     }
 }
@@ -1815,9 +1831,10 @@ fn cachets_de(ctx: &Contexte, imp: &Imprevu) -> R<Vec<Cachet>> {
     magasin(imprevus::cachets_dans(ctx, imp))?.into_iter().map(cachet_dit).collect()
 }
 
-/// Un arret tel que la page le lit (`ResumeDArret`).
-fn resume_d_arret(ctx: &Contexte, n: &Bloc60, a: &ArretSaisi, cachets: Vec<Cachet>, premier: Jour, dernier: Jour) -> R<ResumeDArret> {
-    let base = resume_arret(n, a, envois_lus(ctx, a)?)?;
+/// Un arret tel que la page le lit (`ResumeDArret`), sachant ce qui en est parti (`envois`,
+/// `obligations::ce_qui_est_parti`).
+fn resume_d_arret(ctx: &Contexte, n: &Bloc60, a: &ArretSaisi, envois: Result<Vec<crate::obligations::EnvoiDeLArret>, Echec>, cachets: Vec<Cachet>, premier: Jour, dernier: Jour) -> R<ResumeDArret> {
+    let base = resume_arret(n, a, envois)?;
     let motif = magasin(droit::arrets::motif_d_arret(a.motif))?;
     let origine = motif.and_then(|m| m.origine);
     let ouvert = ouvre_le_maintien(ctx, a)?;
@@ -1827,10 +1844,9 @@ fn resume_d_arret(ctx: &Contexte, n: &Bloc60, a: &ArretSaisi, cachets: Vec<Cache
     let majoree = ouvert && origine.is_some_and(|o| o.professionnelle() || o == droit::maintien::Origine::Trajet) && socle::date::Duree::du_au(&premier, &dernier) >= majoree_des;
     let designe = Designe::Arret { salarie: a.salarie.clone(), dernier_jour: a.dernier_jour_travaille };
     let a_dire = if ouvert { Some(geste_des_indemnites(ctx, &designe, a, majoree)?) } else { None };
-    let cours = en_cours(ctx, a, &base.parti);
+    let cours = en_cours(ctx, a, &base.ce_qui_en_est_parti);
     // Une reprise saisie se corrige tant que son signalement n'est pas parti ; on ne la propose pas sans le savoir.
-    let reprise_corrigeable = a.reprise.is_some()
-        && matches!(&base.parti, CeQuiEnEstParti::Lu { signalements, .. } if !signalements.iter().any(|x| x.nature_declaration == NatureSignalement::Reprise.nature()));
+    let reprise_corrigeable = a.reprise.is_some() && base.ce_qui_en_est_parti.partis(NatureSignalement::Reprise).is_some_and(|p| p.is_empty());
     let gestes = gestes_d_un_arret(n, a, &base, cours, reprise_corrigeable, a_dire.as_ref())?;
     let dit = Dit::de(ADire {
         arret: true,
@@ -1839,7 +1855,6 @@ fn resume_d_arret(ctx: &Contexte, n: &Bloc60, a: &ArretSaisi, cachets: Vec<Cache
         premier,
         dernier,
         contrat: a.contrat_numero.as_ref(),
-        signalements: base.parti.signalements().ok(),
     })?;
     Ok(ResumeDArret {
         qui: ctx.nomme(&a.salarie),
@@ -1866,7 +1881,7 @@ fn resume_d_arret(ctx: &Contexte, n: &Bloc60, a: &ArretSaisi, cachets: Vec<Cache
 /// Une absence telle que la page la lit (`ResumeDeSuspension`). Son motif est connu de la norme : un motif inconnu ne
 /// s'enregistre pas (`verifier_suspension`), il se refuse s'il est dans le magasin.
 fn resume_de_suspension(ctx: &Contexte, s: &SuspensionSaisie, cachets: Vec<Cachet>, premier: Jour, dernier: Jour) -> R<ResumeDeSuspension> {
-    let reportee = reporte_par(&ses_envois(ctx, &Imprevu::Suspension(s.clone()))?);
+    let parti = CeQuiEnEstParti::de(crate::obligations::ce_qui_est_parti(ctx, &Imprevu::Suspension(s.clone()))?, |_| None);
     let motif = magasin(imprevus::motif_de_suspension(s.motif))?.ok_or_else(|| {
         erreur(Classe::Illisible, format!("La suspension de {} du {} a un motif que la norme ne connaît pas ({}) : la corriger.", s.salarie, s.debut.iso(), s.motif))
     })?;
@@ -1877,7 +1892,6 @@ fn resume_de_suspension(ctx: &Contexte, s: &SuspensionSaisie, cachets: Vec<Cache
         premier,
         dernier,
         contrat: s.contrat_numero.as_ref(),
-        signalements: Some(&[]),
     })?;
     Ok(ResumeDeSuspension {
         genre: GenreDImprevu::Suspension,
@@ -1894,8 +1908,8 @@ fn resume_de_suspension(ctx: &Contexte, s: &SuspensionSaisie, cachets: Vec<Cache
         dernier_jour: dernier,
         note: s.note.clone(),
         saisi_le: s.saisi_le,
-        reporte_par_dit: mois_de_la_dsn(&reportee),
-        gestes: gestes_d_une_absence(s, &reportee),
+        gestes: gestes_d_une_absence(s, &parti),
+        ce_qui_en_est_parti: parti,
         cachets,
         dit,
         parti: Vec::new(),
@@ -1945,14 +1959,17 @@ fn imprevus(ctx: &Contexte, c: ChargeImprevus) -> R<ReponseImprevus> {
                 continue;
             }
         }
-        let mut r = resume(ctx, &n, &lu)?;
         // CE QU'UN ARRET FAIT NAITRE, SUR L'ARRET LUI-MEME : la page des imprevus (la carte d'un salarie, la
         // colonne du mois, son dossier) lit une seule liste, et chaque arret y porte ses obligations, calculees au meme
-        // endroit que pour la route `arrets` (`obligations::de_l_arret`).
-        if let (Imprevu::Arret(a), Resume::Arret(x)) = (&lu, &mut r) {
-            x.poser_ses_obligations(ctx, a, &suivi, ctx.aujourdhui)?;
-        }
-        r.dire_ce_qui_est_parti()?;
+        // endroit que pour la route `arrets` (`arret_complet`).
+        let mut r = match &lu {
+            Imprevu::Arret(a) => Resume::Arret(Box::new(arret_complet(ctx, &n, a, &suivi)?)),
+            Imprevu::Suspension(_) => {
+                let mut r = resume(ctx, &n, &lu)?;
+                r.dire_ce_qui_est_parti()?;
+                r
+            }
+        };
         // Les imprevus d'un mois disent les jours payes de ce mois (la carte les retire un par un).
         if let Some(mois) = c.mois {
             r.garder_les_cachets_de(mois);
@@ -2152,6 +2169,8 @@ plus tôt, c'est une reprise anticipée, qui se saisit comme telle et se signale
     poser_la_subrogation(ctx, &mut a)?;
     verifier(&a)?;
     sans_chevauchement(ctx, &Imprevu::Arret(a.clone()), Some(&Imprevu::Arret(avant.clone())))?;
+    // Ce qui est parti de l'arret, que les avertissements disent : lu avant d'ecrire (ce qui ne se lit pas refuse).
+    let envois = ses_envois(ctx, &Imprevu::Arret(avant.clone()))?;
 
     // La trace de l'avis : le jour ou la compagnie l'a su (le jour du moteur), l'heure de la saisie, et ce qui a change.
     a.prolongations.push(Prolongation {
@@ -2173,7 +2192,7 @@ l'arrêt traverse porte la nouvelle fin prévisionnelle (S21.G00.60.003, fiche n
         f.jj_mm_aaaa()
     ));
     // Les jours ajoutes qui tombent dans un mois dont la DSN reelle est deja partie : elle portait l'ancienne fin.
-    let declares = reporte_par(&envois_de_l_arret(ctx, &avant)?);
+    let declares = reporte_par(&envois);
     // Apres la fin d'avant : la prolongation la recule (refus plus haut sinon).
     let ajoutes = Periode::du_au(fin_avant.apres(Duree::jours(1)).map_err(|e| e.reclasser(Classe::Illisible))?, f)?;
     for m in ajoutes.mois() {
@@ -2186,7 +2205,7 @@ tombent, est à corriger.",
             ));
         }
     }
-    if (a.subrogation, a.periode_de_subrogation) != (avant.subrogation, avant.periode_de_subrogation) && envoye(ctx, &avant, NatureSignalement::Arret)? {
+    if (a.subrogation, a.periode_de_subrogation) != (avant.subrogation, avant.periode_de_subrogation) && partis(&envois, NatureSignalement::Arret).next().is_some() {
         avertissements.push(Phrase::fixe(
             "Le signalement d'arrêt est déjà parti avec l'ancienne subrogation : un signalement d'arrêt annule et \
 remplace porte la nouvelle, le plus vite possible (fiche net-entreprises 1983). Il paraît dans ce qui est dû.",
@@ -2404,7 +2423,7 @@ fn arret_reprise(ctx: &Contexte, c: &ChargeArretReprise) -> R<ReponseArret> {
 fn arret_oublier(ctx: &Contexte, c: &ChargeArretOublier) -> R<ReponseArret> {
     let cle = cle_du_nom(ctx, &c.salarie)?;
     let (i, mut liste, a) = l_arret(ctx, &cle, &c.dernier_jour)?;
-    let envois = envois_de_l_arret(ctx, &a)?.len();
+    let envois = ses_envois(ctx, &Imprevu::Arret(a.clone()))?.len();
     if envois > 0 {
         return Err(refus(format!(
             "Cet arret a deja ete declare ({} envoi(s)). Le retirer du magasin n'annule rien aupres des organismes et ferait disparaitre la trace de ce qui est parti : emettre un annule-et-remplace.",
@@ -2677,7 +2696,11 @@ pub(crate) fn signaler_l_arret(ctx: &Contexte, c: &ChargeArretSignaler, alors: O
         None => l_arret(ctx, &cle_du_nom(ctx, &c.salarie)?, &c.dernier_jour)?.2,
     };
     if remplace.is_none() && alors.is_none() {
-        if let Some(le) = parti_le(ctx, &arret, nature)? {
+        // Le jour ou le signalement NORMAL (type 01) de cette nature est parti, s'il l'est (`obligations::ce_qui_est_parti` :
+        // un depot reel accepte, que le bilan n'a pas refuse).
+        let envois = ses_envois(ctx, &Imprevu::Arret(arret.clone()))?;
+        let parti_le = partis(&envois, nature).filter(|x| x.type_declaration == Some(TypeDeLaDeclaration::Normale)).map(|x| x.quand).min().map(|q| q.jour());
+        if let Some(le) = parti_le {
             let quoi = match c.nature {
                 NatureSignalement::Arret => ("d'arrêt", " ; une prolongation ne se signale pas, la DSN mensuelle porte la nouvelle fin"),
                 NatureSignalement::Reprise => ("de reprise", ""),
@@ -2758,50 +2781,11 @@ pub(crate) fn libelle_motif(n: &Bloc60, a: &ArretSaisi) -> R<String> {
     }
 }
 
-/// Un signalement (04 ou 05) est-il parti pour cet arret ?
-pub(crate) fn signale(ctx: &Contexte, a: &ArretSaisi) -> R<bool> {
-    Ok(envois_de_l_arret(ctx, a)?.iter().any(|e| NatureSignalement::de(e.nature_declaration).is_some()))
-}
-
-/// CE QUI EST PARTI DE L'ARRET, lu une fois pour son resume (`envois_de_l_arret`) : `Err`, la phrase de ce qui ne se lit
-/// pas. Seul le disque qui refuse remonte (`socle::echec::de_cote`) : il ne dit rien de cet arret.
-fn envois_lus(ctx: &Contexte, a: &ArretSaisi) -> R<Result<Vec<crate::obligations::EnvoiDeLArret>, String>> {
-    match envois_de_l_arret(ctx, a) {
-        Ok(envois) => Ok(Ok(envois)),
-        Err(e) if e.vient_du_disque() => Err(e),
-        Err(e) => Ok(Err(e.phrase)),
-    }
-}
-
-/// Un arret resume (`ArretResume`), sachant ce qui en est parti (`envois_lus`).
-fn resume_arret(n: &Bloc60, a: &ArretSaisi, envois: Result<Vec<crate::obligations::EnvoiDeLArret>, String>) -> R<ArretResume> {
+/// Un arret resume (`ArretResume`), sachant ce qui en est parti (`envois`, `obligations::ce_qui_est_parti`).
+fn resume_arret(n: &Bloc60, a: &ArretSaisi, envois: Result<Vec<crate::obligations::EnvoiDeLArret>, Echec>) -> R<ArretResume> {
     // UN SIGNALEMENT EST-IL DU ? Pas pour un motif que la DSN ne couvre pas (le deuil d'enfant : `obligations-base.json`,
     // `signalement_arret.sauf_motifs`) ; son obligation est alors l'attestation de salaire hors DSN.
     let signalement_du = crate::obligations::signalement_du(a.motif)?;
-    let parti = match envois {
-        Ok(envois) => {
-            let (signalements, mois): (Vec<_>, Vec<_>) = envois
-                .into_iter()
-                .filter(|e| NatureSignalement::de(e.nature_declaration).is_some() || e.nature_declaration == NatureDeLaDeclaration::Mensuelle)
-                .partition(|e| e.nature_declaration != NatureDeLaDeclaration::Mensuelle);
-            let mois: Vec<Mois> = mois.into_iter().filter_map(|e| e.mois).collect();
-            let signale = !signalements.is_empty();
-            CeQuiEnEstParti::Lu {
-                signale,
-                signalements,
-                reporte_par_dit: mois_de_la_dsn(&mois),
-                reporte_par: mois,
-                etat: if signale {
-                    EtatDuSignalement::Signale
-                } else if signalement_du {
-                    EtatDuSignalement::ASignaler
-                } else {
-                    EtatDuSignalement::SansSignalement
-                },
-            }
-        }
-        Err(pourquoi) => CeQuiEnEstParti::NeSeLitPas { pourquoi },
-    };
     let motif_libelle = libelle_motif(n, a)?;
     Ok(ArretResume {
         salarie: a.salarie.clone(),
@@ -2820,7 +2804,7 @@ fn resume_arret(n: &Bloc60, a: &ArretSaisi, envois: Result<Vec<crate::obligation
         note: a.note.clone(),
         saisi_le: a.saisi_le,
         signalement_du,
-        parti,
+        ce_qui_en_est_parti: CeQuiEnEstParti::d_un_arret(envois, signalement_du),
     })
 }
 
@@ -2832,7 +2816,7 @@ fn arrets(ctx: &Contexte) -> R<ReponseArrets> {
     let mut resumes = Vec::new();
     let mut phrases = Vec::new();
     for a in tous_les_arrets(ctx)? {
-        let r = resume_d_arret_complet(ctx, &n, &a, &suivi, ctx.aujourdhui)?;
+        let r = arret_complet(ctx, &n, &a, &suivi)?;
         // Ce que l'ecran lit (Exports › Avancé) : qui, quand, le motif, ce qui reste a signaler, puis ses obligations, une
         // ligne chacune.
         let b = &r.base;
@@ -2842,14 +2826,14 @@ fn arrets(ctx: &Contexte) -> R<ReponseArrets> {
             b.dernier_jour_travaille.jj_mm_aaaa(),
             b.fin_previsionnelle.jj_mm_aaaa(),
             b.motif_libelle,
-            b.parti.etat_dit()
+            b.ce_qui_en_est_parti.etat_dit()
         ));
         phrases.extend(crate::obligations::en_phrases(&r.obligations).into_iter().map(|o| format!("  {}", o)));
         resumes.push(Resume::Arret(Box::new(r)));
     }
     // Un arret dont ce qui est parti ne se lit pas n'y est pas : on ne sait pas s'il reste a signaler, et son resume dit
     // pourquoi.
-    let a_signaler: Vec<Resume> = resumes.iter().filter(|r| matches!(r, Resume::Arret(x) if matches!(x.base.parti, CeQuiEnEstParti::Lu { etat: EtatDuSignalement::ASignaler, .. }))).cloned().collect();
+    let a_signaler: Vec<Resume> = resumes.iter().filter(|r| matches!(r, Resume::Arret(x) if x.base.ce_qui_en_est_parti.etat() == Some(EtatDuSignalement::ASignaler))).cloned().collect();
     Ok(ReponseArrets {
         phrase: socle::phrase!("{}, {} à signaler.", socle::ecran::compte(resumes.len(), "arrêt de travail", "arrêts de travail"), a_signaler.len()),
         phrases,
@@ -2861,14 +2845,23 @@ fn arrets(ctx: &Contexte) -> R<ReponseArrets> {
     })
 }
 
-/// UN ARRET RESUME AVEC SES OBLIGATIONS, comptees au jour `jour` (`obligations::de_l_arret`), et ce qui en est parti : ce
-/// que la route `arrets` et les rappels lisent.
-pub(crate) fn resume_d_arret_complet(ctx: &Contexte, n: &Bloc60, a: &ArretSaisi, suivi: &crate::obligations::Suivi, jour: Jour) -> R<ResumeDArret> {
+/// UN ARRET RESUME AVEC SES OBLIGATIONS (`obligations`, comptees par `obligations::de_l_arret`) et ce qui en est parti
+/// (`envois`, lu une fois par qui les a comptees : `obligations::ce_qui_est_parti`) : ce que les routes `imprevus`,
+/// `arrets` et les rappels lisent.
+pub(crate) fn resume_d_arret_complet(ctx: &Contexte, n: &Bloc60, a: &ArretSaisi, envois: Result<Vec<crate::obligations::EnvoiDeLArret>, Echec>, obligations: Vec<crate::obligations::Obligation>) -> R<ResumeDArret> {
     let imp = Imprevu::Arret(a.clone());
-    let mut r = resume_d_arret(ctx, n, a, cachets_de(ctx, &imp)?, magasin(imprevus::premier_jour(&imp))?, magasin(imprevus::dernier_jour(&imp))?)?;
-    r.poser_ses_obligations(ctx, a, suivi, jour)?;
+    let mut r = resume_d_arret(ctx, n, a, envois, cachets_de(ctx, &imp)?, magasin(imprevus::premier_jour(&imp))?, magasin(imprevus::dernier_jour(&imp))?)?;
+    r.obligations = obligations;
     r.dire_ce_qui_est_parti()?;
     Ok(r)
+}
+
+/// L'arret `a` resume avec ses obligations comptees aujourd'hui (`resume_d_arret_complet`), ce qui en est parti lu une
+/// fois.
+fn arret_complet(ctx: &Contexte, n: &Bloc60, a: &ArretSaisi, suivi: &crate::obligations::Suivi) -> R<ResumeDArret> {
+    let envois = crate::obligations::ce_qui_est_parti(ctx, &Imprevu::Arret(a.clone()))?;
+    let obligations = crate::obligations::de_l_arret(ctx, a, envois.as_deref(), suivi, ctx.aujourdhui)?;
+    resume_d_arret_complet(ctx, n, a, envois, obligations)
 }
 
 // ----------------------------------------------------------- fins de contrat
