@@ -1345,6 +1345,7 @@ pub(crate) fn engagements(
             }
             None => None,
         };
+        let lignes = lignes_du_calcul(lignes, carte.rappels_recus.as_deref());
         // Un contrat d'usage commence dans l'ancien logiciel et continue ici : les jours du contrat entier comptent ceux
         // que les pieces importees attestent (`importe::Importe::jours_du_contrat_continue`).
         let continue_ = match &carte.jours_contrat {
@@ -2988,6 +2989,21 @@ fn rappels_d_un_mois_anterieur(ctx: &Contexte, lignes: &[LignePaie], mois: Mois,
         }
     }
     Ok(())
+}
+
+/// LES LIGNES QUE LE CALCUL D'UN MOIS PAIE : celles de sa carte, sans ses rappels de salaire, et avec les rappels saisis
+/// apres lui qui le corrigent (`saisie::Carte::rappels_recus`). Un rappel « est rattaché à la période d'emploi à laquelle
+/// elle se rapporte » et y prend « les taux et plafonds » (guide Urssaf des regularisations v5.2, § 3.1,
+/// `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` l. 633-635 et 651-654 ; BOSS,
+/// assiette generale, § 920, `atelier/reference/sources/boss/boss-assiette-generale-20260801.txt` l. 1229-1231) : il se
+/// paie dans la paie du mois qu'il corrige, et la DSN le declare en regularisation de ce mois
+/// (`declarations::produire_regularisations`). Les rappels de la carte sont retires apres que chaque ligne a pris son
+/// rang (`ligne::Marques::rang`) : le rang d'une ligne reste celui de la carte.
+fn lignes_du_calcul(lignes: Option<Vec<LignePaie>>, recus: Option<&[LignePaie]>) -> Option<Vec<LignePaie>> {
+    match (lignes, recus) {
+        (Some(l), r) => Some(l.into_iter().filter(|x| x.rappel().is_none()).chain(r.into_iter().flatten().cloned()).collect()),
+        (None, r) => r.map(<[LignePaie]>::to_vec),
+    }
 }
 
 /// Ce refus de `engagements` dit-il une saisie pas encore finie (`a_finir`) ? Sa classe le dit.

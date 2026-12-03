@@ -189,6 +189,15 @@ carte! {
         /// route rend le code du metier, et le libelle de la ligne dans les choix de sa case ; `stock::en_forme` l'ote). Le metier de la carte se lit par elle (`metier_lu`) : une ligne de
         /// Configuration › Métiers modifiee apres ne change pas l'engagement.
         pub metier_cree: Option<droit::emplois::MetierCree>,
+        #[portee]
+        /// LES RAPPELS DE SALAIRE QUI CORRIGENT CE MOIS, saisis sur la carte d'un mois d'apres du meme engagement
+        /// (`ligne::RappelDeSalaire`, sa case « Mois rappelé ») : une cle portee, que la vue d'un engagement ecrit pose
+        /// (`stock::Objet::vue`), `None` quand aucun rappel ne vise le mois. Le calcul de ce mois les paie avec ses lignes,
+        /// celui du mois ou ils sont saisis ne les paie pas (`crate::lignes_du_calcul`) : le rappel « se rattache à la
+        /// période d'emploi faisant l'objet du rappel » (BOSS, assiette generale, § 920,
+        /// `atelier/reference/sources/boss/boss-assiette-generale-20260801.txt` l. 1229-1231), et la DSN le declare en
+        /// regularisation de ce mois (`declarations::produire_regularisations`).
+        pub rappels_recus: Option<Vec<LignePaie>>,
         #[champ(Terme, Lieu)]
         pub lieu: Option<String>,
         #[champ(Terme, MotifRecours)]

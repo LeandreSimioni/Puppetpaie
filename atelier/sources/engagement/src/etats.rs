@@ -2054,7 +2054,9 @@ fn paies_a_valider(ctx: &Contexte, o: &Objet, mois: Mois, anciennes: &BTreeMap<M
     let en_cours = EnValidation::ouvrir(o);
     let present = mois_present(ctx);
     // Un contrat sans terme court jusqu'au present au moins.
-    for m in o.mois_couverts(present.max(mois))?.into_iter().filter(|m| *m <= present) {
+    let ecrits: Vec<Mois> = o.mois_couverts(present.max(mois))?.into_iter().filter(|m| *m <= present).collect();
+    rappels_payes(ctx, o, &ecrits)?;
+    for m in ecrits {
         let partis = documents_partis(siens, m).is_some();
         let garde = match anciennes.get(&m) {
             Some(f) if partis => {
@@ -2087,6 +2089,30 @@ fn paies_a_valider(ctx: &Contexte, o: &Objet, mois: Mois, anciennes: &BTreeMap<M
         paies.insert(m, p);
     }
     Ok(paies)
+}
+
+/// CHAQUE RAPPEL DE SALAIRE DE L'ENGAGEMENT `o` (`ligne::RappelDeSalaire`) SE PAIE DANS UNE PAIE QUE SA VALIDATION ECRIT :
+/// celle du mois qu'il corrige (`crate::lignes_du_calcul`), qui doit etre l'un de ses mois `ecrits` ici. Le rappel d'un
+/// mois que l'engagement ne paie pas ici (un mois repris d'un ancien logiciel, d'avant son premier mois) n'entrerait dans
+/// aucune paie : il se refuse, en le disant, et rien ne s'ecrit. Un mois rappele qui n'est pas d'avant celui de sa carte
+/// se refuse au calcul de sa carte (`rappels_d_un_mois_anterieur`).
+fn rappels_payes(ctx: &Contexte, o: &Objet, ecrits: &[Mois]) -> R<()> {
+    let s = &o.brut.saisie;
+    let cartes = std::iter::once((o.fichier, &s.carte)).chain(s.faits.iter().map(|(m, f)| (*m, f)));
+    for (verse, carte) in cartes {
+        for l in carte.lignes() {
+            let Some(crate::ligne::RappelDeSalaire { mois_rappele: Some(r), .. }) = l.rappel() else { continue };
+            if *r < verse && !ecrits.contains(r) {
+                return Err(socle::refus!(
+                    "{} : le rappel de salaire de {} corrige {}, que ce contrat ne paie pas dans le logiciel. Choisissez dans la liste un mois qu'il y paie. Rien n'est écrit.",
+                    qui_de(ctx, o),
+                    verse.libelle(socle::mois::Graphie::Accentuee),
+                    r.libelle(socle::mois::Graphie::Accentuee)
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Une paie refaite aux memes chiffres que la paie partie `f` garde ses numeros : son bulletin, son premier N CE, le

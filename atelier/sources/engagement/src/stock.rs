@@ -777,7 +777,26 @@ impl Objet {
         if let Some(lignes) = v.lignes.take() {
             v.lignes = Some(lignes.into_iter().map(|l| self.heures_lues(l, mois)).collect::<R<Vec<_>>>()?);
         }
+        let recus = self.rappels_de(mois);
+        v.rappels_recus = (!recus.is_empty()).then_some(recus);
         Ok(Some(v))
+    }
+
+    /// LES RAPPELS DE SALAIRE QUI CORRIGENT `mois` (`saisie::Carte::rappels_recus`) : les lignes de rappel
+    /// (`ligne::RappelDeSalaire`) que les faits des mois d'apres disent pour lui, dans l'ordre de ces mois et de leurs
+    /// lignes. « Si un employeur verse en juillet un élément de rémunération due au titre du mois d'avril, alors cet
+    /// élément de rémunération est rattaché au mois d'avril. Il est donc appliqué les taux et plafonds du mois d'avril »
+    /// (guide Urssaf des regularisations v5.2, § 3.1,
+    /// `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` l. 651-654).
+    pub fn rappels_de(&self, mois: Mois) -> Vec<crate::LignePaie> {
+        self.brut
+            .saisie
+            .faits
+            .range(mois.suivant()..)
+            .flat_map(|(_, f)| f.lignes())
+            .filter(|l| l.rappel().is_some_and(|r| r.mois_rappele == Some(mois)))
+            .cloned()
+            .collect()
     }
 
     /// LA LIGNE `l` DE `mois`, SES HEURES LUES A LEUR PLACE (`LignePaie::heures_tenues`, dans l'unite de sa rubrique) : une
@@ -1370,19 +1389,27 @@ pub fn empreinte_de_saisie(vue: &VueDuMois, salarie: Option<&IdSalarie>) -> Empr
     }
     /// Une carte telle que l'empreinte la lit : ce qu'elle ecrit, et la ligne du metier cree qu'elle porte
     /// (`Carte::metier_cree`, une cle portee qui ne s'ecrit pas avec elle), que le calcul lit ; sans ligne, rien de plus :
-    /// une carte sans metier cree se lit de meme empreinte.
+    /// une carte sans metier cree se lit de meme empreinte. De meme les rappels de salaire qui corrigent son mois
+    /// (`Carte::rappels_recus`), que son calcul paie : un rappel saisi apres coup change la saisie du mois qu'il corrige,
+    /// et sa paie se refait (`etats::paies_a_valider`) ; sans rappel, rien de plus.
     #[derive(Serialize)]
     struct Lue {
         #[serde(flatten)]
         carte: Carte,
         #[serde(skip_serializing_if = "Option::is_none")]
         metier_cree: Option<droit::emplois::MetierCree>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        rappels_recus: Option<Vec<crate::LignePaie>>,
     }
     let engagements: Vec<Lue> = vue
         .engagements
         .iter()
         .filter(|e| e.valide.is_some() && salarie.is_none_or(|s| e.salarie.as_ref() == Some(s)))
-        .map(|e| Lue { metier_cree: e.metier_cree.clone(), carte: Carte { valide: None, numero: None, ..e.clone() } })
+        .map(|e| Lue {
+            metier_cree: e.metier_cree.clone(),
+            rappels_recus: e.rappels_recus.clone(),
+            carte: Carte { valide: None, numero: None, ..e.clone() },
+        })
         .collect();
     let tete = Tete { mois: &vue.mois, taux_cachet: &vue.taux_cachet };
     let h = |x: String| socle::fichiers::Empreinte::des_octets(x.as_bytes());
@@ -1816,6 +1843,8 @@ pub fn en_forme(saisie: &Carte) -> R<Carte> {
     let mut saisie = saisie.sans(&[Groupe::Deduit, Groupe::Vue]);
     // Sa cle portee non plus : la ligne du metier cree s'ecrit dans la saisie (`Saisie::metiers_crees`).
     saisie.metier_cree = None;
+    // Ni les rappels qui corrigent son mois : ils s'ecrivent sur la carte du mois ou ils sont verses.
+    saisie.rappels_recus = None;
     if !saisie.nature_lue()?.mensuelle() && saisie.lignes.is_none() && saisie.debut.is_some() && saisie.fin.is_some() {
         // UN MOIS DU CONTRAT SANS CACHET : un contrat aux bornes dites, sans ligne, s'ecrit `lignes: []` -- la DSN porte
         // le contrat avec un versement a zero, sans bulletin.
