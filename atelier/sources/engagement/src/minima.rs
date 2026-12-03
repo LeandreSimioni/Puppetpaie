@@ -887,7 +887,7 @@ fn avec_cx<T>(ctx: &Contexte, paie: &Paie, f: impl FnOnce(&Cx) -> R<Option<T>>) 
     // Son classement dans la convention (le groupe d'un emploi autre qu'artistique de la CCNEAC), celui du catalogue.
     let classement = m.cle_par_classement(&idcc)?;
     let releve = t.convention(&idcc).and_then(|c| c.releve_du_metier(&m.code, m.niveau_de_l_aide(paie.engagement.niveau.as_ref()), classement.as_ref(), m.personnel())).filter(|r| !r.ne_fixe_rien());
-    // Les paliers comptent les representations du salarie dans le mois, toutes ses cartes comprises : la paie les porte
+    // Les paliers comptent les representations du salarie dans le mois, ses cartes validees et celle de la paie : la paie les porte
     // une fois son mois lu (`charger_donnees`).
     let compte = paie.compte_du_mois.ok_or_else(|| refus("les représentations du mois d'une paie sont lues avant son mois : le signaler au développeur"))?;
     // La grille qui lie la compagnie au mois de la paie, au meme jour et par le meme chemin que l'aide de la ligne.
