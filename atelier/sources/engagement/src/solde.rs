@@ -1210,6 +1210,18 @@ fn indemnite_de_licenciement(
     if saisi.is_none() && !(nat.duree_indeterminee && motif.is_some()) {
         return Ok(());
     }
+    // L1226-14, al. 1 (atelier/reference/sources/code-du-travail/xml/L1226-14.xml) : l'inaptitude d'origine
+    // professionnelle ouvre « une indemnité spéciale de licenciement qui, sauf dispositions conventionnelles plus
+    // favorables, est égale au double de l'indemnité prévue par l'article L. 1234-9 », sur le salaire de L1226-16. Le
+    // moteur ne la calcule pas : il refuse plutôt que de payer l'indemnité simple.
+    if motif == Some(MotifDeRupture::InaptitudeProfessionnelle) {
+        return Err(socle::refus!(
+            "{} : licenciement pour inaptitude d'origine professionnelle. Son indemnité spéciale (le double de \
+             l'indemnité légale, article L1226-14 du code du travail) n'est pas calculée par le logiciel : faites ce \
+             solde de tout compte en dehors.",
+            qui
+        ));
+    }
     let mut lue = None;
     let legale = permanents::indemnite_licenciement(anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, e, mois, arret_de_sante)?.retenu), motif)?;
     let conv = indemnite_conventionnelle(ctx, e, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, e, mois, arret_de_sante)?.retenu), motif)?;

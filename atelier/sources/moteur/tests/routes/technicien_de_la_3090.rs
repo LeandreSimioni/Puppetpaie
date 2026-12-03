@@ -117,6 +117,9 @@ fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
     let novembre = paie_ecrite(&c, "2026-11", "FORTUNY", None);
     assert!(!novembre["paie"]["remuneration"].as_array().unwrap().iter().any(|x| x["code"] == "prime_anciennete"), "{}", novembre);
     assert_eq!(montant(&novembre["paie"]["brut"]), grandeur("0"), "{}", novembre);
+    // Un mois entier sans remuneration : le plafond se reduit de tous ses jours (CSS R. 242-2, I, al. 4 ; BOSS, assiette
+    // generale, § 840, 880).
+    assert_eq!(montant(&novembre["paie"]["plafond_urssaf"]), grandeur("0"), "{}", novembre);
     // L'absence ramenee au 15/11 : la prime perd la part que perd le salaire.
     reussi(&route(&c, "suspension-modifier", json!({"salarie": "FORTUNY", "debut": "2026-11-01", "fin": "2026-11-15"}), JOUR));
     reussi(&route(&c, "mois", json!({"mois": "2026-11"}), JOUR));
@@ -136,9 +139,6 @@ fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
     let sans = montant(&octobre["paie"]["net_a_payer"]) - grandeur::<Montant>("100");
     let recu = montant(&decembre["paie"]["net_a_payer"]) + grandeur::<Montant>("27.99").fois(28);
     assert!((recu - sans).abs() <= Montant::UN_CENTIME, "reçu {:?} (net de décembre + indemnités), net d'octobre sans les nuitées {:?}", recu, sans);
-    // Un mois entier sans remuneration : le plafond se reduit de tous ses jours (CSS R. 242-2, I, al. 4 ; BOSS, assiette
-    // generale, § 840, 880).
-    assert_eq!(montant(&novembre["paie"]["plafond_urssaf"]), grandeur("0"), "{}", novembre);
 }
 
 /// L'AVANTAGE EN NATURE MAINTENU PENDANT UNE ABSENCE NE REDUIT PAS LE PLAFOND (#816). BOSS, assiette generale, § 830
