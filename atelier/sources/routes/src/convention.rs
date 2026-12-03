@@ -348,12 +348,22 @@ fn porte(e: &ElementDuPlan, id: &Kaliarti) -> bool {
 }
 
 /// Le plan tel qu'on le montre : chaque article, son libelle et sa charge ; l'article ouvert et ce qui le porte, marques.
+/// Le fichier porte toutes les versions de chaque article ; le plan montre celles en vigueur, celles finies depuis
+/// `depuis` (douze mois avant aujourd'hui), et l'article ouvert, quelle que soit sa fin : un lien qui cite un article fini
+/// l'ouvre toujours, a sa place.
 struct Montrer<'t> {
     texte: &'t TexteDeLaConvention,
     ouvert: &'t Kaliarti,
+    depuis: Jour,
 }
 
 impl Montrer<'_> {
+    /// Le plan montre-t-il l'article `a` ? Sa fin seule en decide, pas son etat (la base ecrit « en vigueur » a des
+    /// versions finies : KALIARTI000048162263 de la 1285, fini le 01/07/2025).
+    fn montre(&self, a: &ArticleDeLaConvention) -> bool {
+        a.fin.is_none_or(|f| f >= self.depuis) || &a.id == self.ouvert
+    }
+
     fn vers(&self, id: &Kaliarti) -> VersLArticle {
         VersLArticle { idcc: self.texte.idcc.clone(), article: id.clone() }
     }
@@ -372,18 +382,23 @@ impl Montrer<'_> {
 
     /// Ce que porte un texte ou une section ; `porte_par` : son titre, qui nomme un article sans numero ni titre. Une
     /// section sans titre n'a rien a montrer d'elle-meme : ce qu'elle porte se montre a sa place, nomme par ce qui la porte.
+    /// Un article que le plan ne montre pas (`montre`) n'y est pas ; une section qui n'a plus rien a montrer non plus.
     fn elements(&self, contenu: &[ElementDuPlan], porte_par: &str) -> Vec<ElementMontre> {
         contenu
             .iter()
             .flat_map(|e| match e {
                 ElementDuPlan::Section(s) => match &s.titre {
-                    Some(t) => vec![ElementMontre::Section(SectionMontree {
-                        titre: t.clone(),
-                        ouvert: self.autour(porte(e, self.ouvert)),
-                        contenu: self.elements(&s.contenu, t),
-                    })],
+                    Some(t) => {
+                        let dedans = self.elements(&s.contenu, t);
+                        if dedans.is_empty() {
+                            Vec::new()
+                        } else {
+                            vec![ElementMontre::Section(SectionMontree { titre: t.clone(), ouvert: self.autour(porte(e, self.ouvert)), contenu: dedans })]
+                        }
+                    }
                     None => self.elements(&s.contenu, porte_par),
                 },
+                ElementDuPlan::Article(a) if !self.montre(a) => Vec::new(),
                 ElementDuPlan::Article(a) => vec![ElementMontre::Article(ArticleDuPlan {
                     libelle: libelle(a, porte_par.to_string()),
                     ouvert: if &a.id == self.ouvert { Some(Ouvert::Ici) } else { None },
@@ -394,6 +409,7 @@ impl Montrer<'_> {
             .collect()
     }
 
+    /// Le plan montre : un texte qui n'a rien a montrer n'y est pas, une rubrique sans texte non plus.
     fn plan(&self) -> Vec<RubriqueMontree> {
         self.texte
             .plan
@@ -409,8 +425,10 @@ impl Montrer<'_> {
                         ouvert: self.autour(t.contenu.iter().any(|e| porte(e, self.ouvert))),
                         contenu: self.elements(&t.contenu, &nom_du_texte(t)),
                     })
+                    .filter(|t| !t.contenu.is_empty())
                     .collect(),
             })
+            .filter(|r| !r.textes.is_empty())
             .collect()
     }
 }
@@ -470,27 +488,30 @@ pub(crate) fn tenir_a_jour(racine: &std::path::Path, idcc: &Idcc) -> Option<Stri
 }
 
 /// LE TEXTE QUE LE LOGICIEL ENVOIE de la convention `idcc` (`texte_de_convention::ENVOYEES`, `envoye_sous` dans le dossier
-/// des donnees livrees), pose dans le dossier de la compagnie de racine `racine` quand il y manque : a l'ouverture, pour
-/// toute compagnie, fictive et demo comprises, sans reseau. Un texte deja pose ne se touche pas (celui du monde reel, le
-/// texte servi le tient a jour : `tenir_a_jour`) ; une convention que le logiciel n'envoie pas n'a rien a poser. Le texte
-/// envoye se lit d'abord par sa forme stricte et doit porter la convention et un article : sinon, rien ne se pose, et
-/// l'erreur remonte (l'ouverture en fait un incident).
+/// des donnees livrees), pose dans le dossier de la compagnie de racine `racine` quand il y manque ou qu'il en differe : a
+/// chaque ouverture, pour toute compagnie, fictive et demo comprises, sans reseau. Une fictive suit ainsi chaque mise a
+/// jour, et un fichier d'une ancienne forme (`FORME_SERVIE`) se remplace des la premiere ouverture qui la suit. Une
+/// compagnie du monde reel n'y voit rien : a une meme version, le texte envoye et le texte servi sont le meme (l'atelier
+/// les ecrit ensemble, un test de structure le tient), et `tenir_a_jour`, qui suit, n'ecrit rien. Une convention que le
+/// logiciel n'envoie pas n'a rien a poser. Le texte envoye se lit d'abord par sa forme stricte et doit porter la
+/// convention et un article : sinon, rien ne se pose, et l'erreur remonte (l'ouverture en fait un incident).
 pub(crate) fn poser_le_texte_envoye(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
     use std::io::Read as _;
     use droit::texte_de_convention::{envoye_sous, ENVOYEES};
     if !ENVOYEES.contains(idcc) {
         return Ok(());
     }
-    let chemin = fichier_de(racine, idcc)?;
-    match std::fs::metadata(&chemin) {
-        Ok(_) => return Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => return Err(socle::echec::du_disque(&chemin, &e)),
-    }
     let envoye = envoye_sous(&socle::fichiers::dossier_du_code(), idcc);
     let compresse = std::fs::read(&envoye).map_err(|e| socle::echec::du_disque(&envoye, &e))?;
     let mut octets = Vec::new();
     flate2::read::GzDecoder::new(compresse.as_slice()).read_to_end(&mut octets).map_err(|e| socle::echec::du_disque(&envoye, &e))?;
+    let chemin = fichier_de(racine, idcc)?;
+    match std::fs::read(&chemin) {
+        Ok(garde) if garde == octets => return Ok(()),
+        Ok(_) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(socle::echec::du_disque(&chemin, &e)),
+    }
     let texte = std::str::from_utf8(&octets).map_err(|e| socle::echec::au_chemin(format!("Ce n'est pas du texte ({}).", e), &envoye))?;
     let lu: TexteDeLaConvention = socle::forme::lire_texte(texte, "Le texte envoyé de la convention ne se lit pas.")?;
     if lu.idcc != *idcc {
@@ -591,14 +612,21 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         });
     };
     let places = a_leur_place(&texte);
+    let depuis = ctx.aujourdhui.avant(socle::date::Duree::mois(12))?;
+    // Le premier article que le plan montre (`Montrer::montre`) ; un texte dont aucun article n'est en vigueur ni fini
+    // depuis douze mois ouvre son premier article.
+    let premier = match places.iter().position(|p| p.article.fin.is_none_or(|f| f >= depuis)) {
+        Some(i) => i,
+        None => 0,
+    };
     let mut phrases = Vec::new();
     let rang = match &c.article {
-        None => 0,
+        None => premier,
         Some(id) => match places.iter().position(|p| &p.article.id == id) {
             Some(i) => i,
             None => {
                 phrases.push(socle::phrase!("L'article {} n'est pas dans le texte de la convention : voici le premier.", id));
-                0
+                premier
             }
         },
     };
@@ -616,9 +644,12 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
             s
         }
     };
-    let montrer = Montrer { texte: &texte, ouvert: &a.id };
+    let montrer = Montrer { texte: &texte, ouvert: &a.id, depuis };
+    // L'article precedent et le suivant, parmi ceux que le plan montre : l'ouvert y est toujours.
+    let montres: Vec<&ALaPlace> = places.iter().filter(|p| montrer.montre(p.article)).collect();
+    let ici_parmi = montres.iter().position(|p| p.article.id == a.id);
     let voisin = |i: Option<usize>, mot: &str| {
-        i.and_then(|i| places.get(i)).map(|v| LienDArticle { libelle: mot.to_string(), charge: montrer.vers(&v.article.id), adresse: montrer.adresse_de(&v.article.id) })
+        i.and_then(|i| montres.get(i)).map(|v| LienDArticle { libelle: mot.to_string(), charge: montrer.vers(&v.article.id), adresse: montrer.adresse_de(&v.article.id) })
     };
     let nom = jusqu_a(a, nom_court(a, ici.porte_par()));
     let article = ArticleMontre {
@@ -634,14 +665,15 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         surligne,
         nombres: nombres(&a.blocs),
         legifrance: LienMontre { libelle: "Voir sur Légifrance ↗", adresse: format!("https://www.legifrance.gouv.fr/conv_coll/id/{}", a.id) },
-        precedent: voisin(rang.checked_sub(1), "← article précédent"),
-        suivant: voisin(Some(rang + 1), "article suivant →"),
+        precedent: voisin(ici_parmi.and_then(|i| i.checked_sub(1)), "← article précédent"),
+        suivant: voisin(ici_parmi.map(|i| i + 1), "article suivant →"),
     };
     let phrase = socle::phrase!("{} · convention {}.", nom, texte.idcc);
+    // « depuis le » dit ce que le plan montre : les articles finis dans les douze mois avant aujourd'hui (`Montrer::montre`).
     let source = socle::phrase!(
         "{} Articles en vigueur, et ceux qui l'ont été depuis le {} ; texte posé le {}.",
         texte.source,
-        texte.depuis.jj_mm_aaaa(),
+        montrer.depuis.jj_mm_aaaa(),
         texte.fabrique_le.jj_mm_aaaa()
     );
     let montree = ConventionMontree { titre: texte.titre.clone(), source, route: Route::Convention, plan: montrer.plan(), article };

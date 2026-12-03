@@ -7,10 +7,10 @@
 //! plan dans l'ordre du texte recu (les rubriques du conteneur, ses textes, leurs sections), et
 //! chaque article a sa place dans le plan, son contenu en blocs : ce que le XML de la DILA contient vraiment, et rien
 //! d'autre (`BlocDuTexte`). Le plan et les articles ne font qu'un : un article est la ou le plan le range, si bien qu'un
-//! lien du plan vers un article absent, ou un article hors du plan, ne s'ecrivent pas. Un mois ferme n'a plus besoin de
-//! la convention : le fichier ne porte que les articles en vigueur, ceux qui l'ont ete depuis `depuis` (douze mois
-//! avant sa fabrication), et ceux que citent les donnees livrees, quelle que soit leur fin : un lien de nos donnees vers
-//! le texte ne casse jamais.
+//! lien du plan vers un article absent, ou un article hors du plan, ne s'ecrivent pas. LE FICHIER PORTE TOUT LE TEXTE,
+//! chaque version de chaque article, finies comprises (Leandre, 03/12/2026 : un seul fichier par convention, complet) :
+//! un lien de nos donnees vers un article ne casse jamais. Ce que le plan montre, la route `convention` le choisit
+//! (`routes::convention`, les articles finis depuis plus de douze mois ne s'y voient que quand on les ouvre).
 //!
 //! LES NOMS DE SES PIECES portent « de convention » (`TableauDeConvention`, `CaseDeConvention`…) : la fabrique de PDF
 //! et les tableaux d'export ont les leurs. Un tableau d'une convention n'est pas un `socle::ecran::TableauRendu` : celui-ci
@@ -50,7 +50,7 @@ pub fn envoye_sous(code: &std::path::Path, idcc: &Idcc) -> std::path::PathBuf {
 /// cle retiree, un type autre) prend le numero suivant, et ses fichiers un dossier neuf ; le dossier de l'ancienne forme
 /// reste tel quel, servi aux installations qui ne sont pas a jour. Le fichier que la compagnie garde d'une ancienne
 /// forme ne se lit plus : l'ouverture le remplace (`routes::convention::tenir_a_jour`).
-pub const FORME_SERVIE: u32 = 1;
+pub const FORME_SERVIE: u32 = 2;
 
 /// LE CHEMIN DU TEXTE DE LA CONVENTION `idcc` SOUS `DOSSIER_DU_DEPOT` (`<FORME_SERVIE>/<IDCC>.json`) : celui que l'adresse
 /// porte (`routes::convention::adresse_servie`) et celui ou l'atelier l'ecrit dans le dossier `conventions/`
@@ -95,8 +95,7 @@ pub fn nom_du_fichier(idcc: &Idcc) -> socle::echec::R<NomDeFichier> {
 }
 
 /// LE TEXTE D'UNE CONVENTION : son IDCC, son titre (celui du conteneur KALI), d'ou il vient (`source` : les archives de la
-/// base KALI lues), le jour ou il a ete fabrique et celui depuis lequel il garde les articles, et son plan, qui porte ses
-/// articles.
+/// base KALI lues), le jour ou il a ete fabrique, et son plan, qui porte tous ses articles.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TexteDeLaConvention {
@@ -104,7 +103,6 @@ pub struct TexteDeLaConvention {
     pub titre: String,
     pub source: String,
     pub fabrique_le: Jour,
-    pub depuis: Jour,
     pub plan: Vec<RubriqueDuPlan>,
 }
 

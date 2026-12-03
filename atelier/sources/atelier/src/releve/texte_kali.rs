@@ -9,16 +9,13 @@
 //! (`droit::texte_de_convention::BlocDuTexte`), un tableau en rangees et en cases. Il se fabrique donc depuis les archives
 //! de la base, la globale puis les livraisons parues depuis : le XML de chaque fichier, tel que servi.
 //!
-//! LA PERIODE : un mois ferme n'a plus besoin de la convention ; le fichier ne garde que les articles sans fin, ou dont la
-//! fin tombe dans les douze mois avant le jour de sa fabrication, et les textes et sections qui en portent ; une version
-//! d'une section finie avant ne se garde pas non plus (`Assemblage::de_la_periode`). SAUF UN ARTICLE QUE CITENT NOS
-//! DONNEES (`citations`) : il se garde, quelle que soit sa fin, a sa place, avec les sections qui le portent
-//! (`assembler`) ; un lien de nos donnees vers le texte ne casse jamais.
+//! TOUT LE TEXTE : le fichier garde chaque version de chaque article, finies comprises, a sa place (`assembler`) ; un
+//! lien de nos donnees vers le texte ne casse jamais. Ce que le plan montre, la route `convention` le choisit.
 //!
 //! LE PASSAGE DE LA SEMAINE DIT CE QU'IL FAUT TRAITER (`comparer`) : pour chaque article cite, le fichier servi sur `main`
 //! et celui qui vient de se refaire ; un lien casse fait echouer le flux, un article cite qui change se nomme dans la PR.
 //!
-//! RIEN NE SE PERD EN SILENCE : une section ou un article que la structure range dans la periode et que la base ne porte
+//! RIEN NE SE PERD EN SILENCE : une section en vigueur ou un article que la structure range et que la base ne porte
 //! pas, un article dont le texte n'est pas dans le conteneur refusent la commande en les nommant. Une section sans titre
 //! n'en perd rien : elle garde sa place et ses articles, sans titre.
 
@@ -38,7 +35,7 @@ use droit::texte_de_convention::{
     DivisionDeConvention, ElementDuPlan, MorceauDeConvention, RangeeDeConvention, RubriqueDuPlan, SectionDuPlan, StyleDeConvention, TableauDeConvention,
     TexteDeLaConvention, TexteDuPlan,
 };
-use socle::date::{Duree, Jour};
+use socle::date::Jour;
 use socle::echec::R;
 
 /// LA FIN QUE LA BASE ECRIT POUR « SANS FIN » : un article en vigueur porte `DATE_FIN` 2999-01-01 (releve le 28/11/2026
@@ -588,30 +585,23 @@ fn articles_portes(contenu: &[ElementDuPlan]) -> usize {
         .sum()
 }
 
-/// CE QUE LE PLAN GARDE : la periode, les articles cites que la periode ecarterait (`cites`), et les articles deja ranges
-/// (chacun n'a qu'une place).
+/// CE QUE LE PLAN RANGE : tout, chaque article a une seule place (`vus`). Une structure range chaque version d'une
+/// section, chacune ses dates : la 3090 range ainsi, dans son texte de base, le « Titre Ier » fini le 01/01/2024 puis
+/// celui qui l'a remplace, et les memes articles sous l'un et l'autre (releve le 28/11/2026 dans l'archive globale du
+/// 08/11/2026). Un article se range donc d'abord sous les sections en vigueur : l'assemblage passe une premiere fois sans
+/// les sections finies (`avec_les_finies` faux), et ce qu'il y range (`en_vigueur`) ne se range plus sous une section
+/// finie au second passage. Un article qu'aucune section en vigueur ne porte se range sous la section finie qui le porte.
 struct Assemblage<'f> {
     fichiers: &'f FichiersDeLaConvention,
-    depuis: Jour,
-    /// LES ARTICLES QUE CITENT NOS DONNEES ET QUE LA PERIODE ECARTERAIT : ils se gardent, quelle que soit leur fin, a
-    /// leur place dans le plan, et les sections qui les portent avec eux, meme finies. Vide, l'assemblage ne garde que
-    /// la periode.
-    cites: &'f HashSet<String>,
+    avec_les_finies: bool,
+    en_vigueur: &'f HashSet<String>,
     vus: HashSet<String>,
 }
 
 impl Assemblage<'_> {
-    /// LE LIEN `lien` D'UNE STRUCTURE EST-IL DE LA PERIODE ? Une structure range chaque version d'une section ou d'un
-    /// article, chacune ses dates (`debut`, `fin`) : la 3090 range ainsi, dans son texte de base, le « Titre Ier » fini le
-    /// 01/01/2024 puis celui qui l'a remplace, et les memes articles sous l'un et l'autre (releve le 28/11/2026 dans
-    /// l'archive globale du 08/11/2026). Une version finie avant `depuis` ne se garde pas, comme un article fini.
-    fn de_la_periode(&self, lien: Node, ou: &str) -> R<bool> {
-        Ok(fin_lue(lien.attribute("fin").map(str::to_string), ou)?.is_none_or(|f| f >= self.depuis))
-    }
-
-    /// L'article `id`, qu'un lien range ici : lu, s'il est de la periode (ou cite, `cites`) et n'est pas deja range plus
-    /// haut (deux versions d'une section, toutes deux de la periode, portent les memes articles : le premier lien les
-    /// range). Un article que la base ne porte pas refuse la commande : son texte serait perdu.
+    /// L'article `id`, qu'un lien range ici : lu, s'il n'est pas deja range plus haut (deux versions d'une section portent
+    /// les memes articles : le premier lien les range). Un article que la base ne porte pas refuse la commande : son texte
+    /// serait perdu.
     fn article(&mut self, id: &str, ou: &str) -> R<Option<ArticleDeLaConvention>> {
         if self.vus.contains(id) {
             return Ok(None);
@@ -620,35 +610,25 @@ impl Assemblage<'_> {
             return Err(refus!("{} : l'article {} que la structure range n'est pas dans la base lue", ou, id));
         };
         let (a, _) = article(xml, id)?;
-        if a.fin.is_some_and(|f| f < self.depuis) && !self.cites.contains(id) {
-            return Ok(None);
-        }
         self.vus.insert(id.to_string());
         Ok(Some(a))
     }
 
     /// Ce que porte la structure `n` (celle d'un texte, `STRUCT`, ou d'une section, `STRUCTURE_TA`), dans son ordre : ses
-    /// sections et ses articles, ceux de la periode ; une section qui n'en porte aucun ne se garde pas. Une section de la
-    /// periode que la base ne porte pas refuse la commande : ses articles seraient perdus.
-    ///
-    /// UN LIEN HORS DE LA PERIODE (ou sous une section qui l'est : `hors`) ne garde que les articles cites (`cites`), et
-    /// les sections qui les portent : sans article cite, il ne se lit meme pas, comme avant qu'un article soit cite. Une
-    /// section ou un article qu'il range et que la base ne porte pas n'y sont pas cherches : un article cite qu'aucun
-    /// lien n'atteint se range a la fin de son texte (`assembler`).
-    fn contenu(&mut self, n: Node, ou: &str, hors: bool) -> R<Vec<ElementDuPlan>> {
+    /// sections et ses articles ; une section qui n'en porte aucun ne se garde pas. `finie` : sous une section finie. Une
+    /// section en vigueur que la base ne porte pas refuse la commande : ses articles seraient perdus ; une section finie
+    /// que la base ne porte pas ne se cherche pas : ses articles qu'aucun lien n'atteint se rangent a la fin de leur
+    /// texte (`assembler`).
+    fn contenu(&mut self, n: Node, ou: &str, finie: bool) -> R<Vec<ElementDuPlan>> {
         let mut out = Vec::new();
         for c in n.children().filter(|x| x.is_element()) {
             let id = c.attribute("id").ok_or_else(|| refus!("{} : un lien <{}> sans identifiant", ou, c.tag_name().name()))?;
             if !matches!(c.tag_name().name(), "LIEN_ART" | "LIEN_SECTION_TA") {
                 return Err(refus!("{} : un lien <{}> dans une structure, que la lecture ne connaît pas", ou, c.tag_name().name()));
             }
-            let seulement_les_cites = hors || !self.de_la_periode(c, id)?;
-            if seulement_les_cites && self.cites.is_empty() {
-                continue;
-            }
             match c.tag_name().name() {
                 "LIEN_ART" => {
-                    if seulement_les_cites && !self.cites.contains(id) {
+                    if finie && self.en_vigueur.contains(id) {
                         continue;
                     }
                     if let Some(a) = self.article(id, ou)? {
@@ -656,8 +636,12 @@ impl Assemblage<'_> {
                     }
                 }
                 _ => {
+                    let finie = finie || fin_lue(c.attribute("fin").map(str::to_string), id)?.is_some();
+                    if finie && !self.avec_les_finies {
+                        continue;
+                    }
                     let Some(xml) = self.fichiers.sections.get(id) else {
-                        if seulement_les_cites {
+                        if finie {
                             continue;
                         }
                         return Err(refus!("{} : la section {} que la structure range n'est pas dans la base lue", ou, id));
@@ -669,7 +653,7 @@ impl Assemblage<'_> {
                     // et II de l'avenant n° 10 du 05/07/2007) comme dans la 2642 (KALISCTA000049812223, vide).
                     let titre = texte_au_bout(racine, &["TITRE_TA"]).or_else(|| texte_simple(c));
                     let contenu = match enfant(racine, "STRUCTURE_TA") {
-                        Some(s) => self.contenu(s, id, seulement_les_cites)?,
+                        Some(s) => self.contenu(s, id, finie)?,
                         None => Vec::new(),
                     };
                     if !contenu.is_empty() {
@@ -683,7 +667,7 @@ impl Assemblage<'_> {
 
     /// Le texte `id` du plan, tel que sa version le dit, et ce que porte sa structure ; `titre_du_lien` : le titre que le
     /// conteneur lui donne, s'il n'a pas de version lue. Sans structure lue, il ne porte rien de lui-meme, et ses articles
-    /// s'y rangent a la fin (`assembler`) ; un texte qui ne porte aucun article de la periode quitte le plan, a la fin.
+    /// s'y rangent a la fin (`assembler`) ; un texte qui ne porte aucun article quitte le plan, a la fin.
     fn texte(&mut self, id: &str, titre_du_lien: Option<&str>) -> R<TexteDuPlan> {
         let contenu = match self.fichiers.structures.get(id) {
             Some(xml) => {
@@ -763,46 +747,28 @@ fn plan_du_conteneur(a: &mut Assemblage, racine: Node, ou: &str) -> R<Vec<Rubriq
 }
 
 /// LE TEXTE DE LA CONVENTION, assemble depuis les fichiers lus : le plan du conteneur (ses rubriques, leurs textes, leurs
-/// sections, leurs articles de la periode, chacun a sa place). Un article de la convention que le plan n'atteint pas se
-/// range a la fin de son texte (le dire le compte) ; un article dont le texte n'est pas dans le conteneur n'a pas de
-/// place : la commande refuse en le nommant, son texte serait perdu.
-///
-/// UN ARTICLE QUE CITENT NOS DONNEES (`cites`, `citations`) NE QUITTE JAMAIS LE FICHIER : une donnee d'une annee passee
-/// cite legitimement un article fini (la 1285 en porte un fini le 01/07/2025, la 3090 deux finis en 2021 et 2023, releve
-/// du 02/12/2026), et son lien vers le texte ne doit pas casser. Le plan s'assemble d'abord sur la periode seule ; les
-/// articles cites de la convention qu'il n'a pas gardes s'y ajoutent ensuite, a leur place, en le refaisant avec eux
-/// (`Assemblage::cites`) : un article cite qu'il garde deja reste la ou la periode le range.
-fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui: Jour, cites: &HashSet<String>) -> R<TexteDeLaConvention> {
+/// sections, tous leurs articles, chacun a sa place, finis compris). Un article de la convention que le plan n'atteint
+/// pas se range a la fin de son texte (le dire le compte) ; un article dont le texte n'est pas dans le conteneur n'a pas
+/// de place : la commande refuse en le nommant, son texte serait perdu. Les articles se rangent d'abord sous les
+/// sections en vigueur (`Assemblage`).
+fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui: Jour) -> R<TexteDeLaConvention> {
     let ou = f.conteneur.texte();
     let fiche = f.fiche.as_deref().ok_or_else(|| refus!("{} : le conteneur n'est pas dans la base lue", ou))?;
     let doc = document(fiche, ou)?;
     let racine = doc.root_element();
     let titre = texte_au_bout(racine, &["META", "META_SPEC", "META_CONTENEUR", "TITRE"]).ok_or_else(|| refus!("{} : un conteneur sans titre", ou))?;
-    let depuis = aujourdhui.avant(Duree::mois(12))?;
     let aucun = HashSet::new();
-    let mut a = Assemblage { fichiers: f, depuis, cites: &aucun, vus: HashSet::new() };
+    let mut sans_les_finies = Assemblage { fichiers: f, avec_les_finies: false, en_vigueur: &aucun, vus: HashSet::new() };
+    plan_du_conteneur(&mut sans_les_finies, racine, ou)?;
+    let en_vigueur = sans_les_finies.vus;
+    let mut a = Assemblage { fichiers: f, avec_les_finies: true, en_vigueur: &en_vigueur, vus: HashSet::new() };
     let mut plan = plan_du_conteneur(&mut a, racine, ou)?;
-    // Seuls les articles cites que la periode ecarte (finis avant `depuis`) : un article cite de la periode que le plan
-    // n'atteint pas va aux restes, comme tout article de la periode.
-    let mut a_garder: HashSet<String> = HashSet::new();
-    for (id, xml) in &f.articles {
-        if cites.contains(id) && !a.vus.contains(id) && article(xml, id)?.0.fin.is_some_and(|fin| fin < depuis) {
-            a_garder.insert(id.clone());
-        }
-    }
-    if !a_garder.is_empty() {
-        dire(&format!("  {} article(s) cité(s) par nos données que la période écarterait : gardé(s) à leur place", a_garder.len()));
-        a = Assemblage { fichiers: f, depuis, cites: &a_garder, vus: HashSet::new() };
-        plan = plan_du_conteneur(&mut a, racine, ou)?;
-    }
     // Les articles de la convention que le plan n'a pas atteints : a la fin de leur texte, dans l'ordre de leur numero.
     let mut restes: Vec<(&String, ArticleDeLaConvention, IdDila)> = Vec::new();
     for (id, xml) in &f.articles {
         if !a.vus.contains(id) {
             let (x, texte) = article(xml, id)?;
-            if x.fin.is_none_or(|fin| fin >= depuis) || a.cites.contains(id) {
-                restes.push((id, x, texte));
-            }
+            restes.push((id, x, texte));
         }
     }
     restes.sort_by(|(i, x, t), (j, y, u)| (t, &x.num, *i).cmp(&(u, &y.num, *j)));
@@ -828,19 +794,18 @@ fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui
     if ranges_hors > 0 {
         dire(&format!("  {} article(s) que le plan n'atteint pas, rangés à la fin de leur texte", ranges_hors));
     }
-    // Un texte ou une rubrique qui ne porte aucun article de la periode quitte le plan.
+    // Un texte ou une rubrique qui ne porte aucun article quitte le plan.
     for r in &mut plan {
         r.textes.retain(|t| !t.contenu.is_empty());
     }
     plan.retain(|r| !r.textes.is_empty());
-    Ok(TexteDeLaConvention { idcc: idcc.clone(), titre, source, fabrique_le: aujourdhui, depuis, plan })
+    Ok(TexteDeLaConvention { idcc: idcc.clone(), titre, source, fabrique_le: aujourdhui, plan })
 }
 
 /// LE FICHIER DEJA ECRIT A `chemin` PORTE-T-IL LE MEME TEXTE QUE `texte` : la meme convention, le meme titre, le meme
 /// plan (ses textes, sections et articles, chacun avec ce qu'il dit). Ce qui depend du jour de la fabrication et non du
-/// texte (`source`, les archives lues ; `fabrique_le` ; `depuis`, douze mois avant) ne compte pas : un fichier servi ne
-/// change que si son texte change, et ces trois notes gardent le jour ou il a change pour la derniere fois. Le meme plan
-/// sous un `depuis` plus ancien dit vrai : aucun article n'a fini entre les deux. Absent, ou d'une autre forme que
+/// texte (`source`, les archives lues ; `fabrique_le`) ne compte pas : un fichier servi ne change que si son texte
+/// change, et ces deux notes gardent le jour ou il a change pour la derniere fois. Absent, ou d'une autre forme que
 /// celle de cette version (`FORME_SERVIE`), il n'est pas le meme : il se reecrit.
 fn deja_ecrit(chemin: &Path, texte: &TexteDeLaConvention) -> R<bool> {
     let garde = match socle::fichiers::lire_texte(chemin) {
@@ -863,8 +828,6 @@ fn deja_ecrit(chemin: &Path, texte: &TexteDeLaConvention) -> R<bool> {
             source: _,
             // Le jour de la fabrication.
             fabrique_le: _,
-            // Douze mois avant le jour : le meme plan sous un `depuis` plus ancien dit vrai.
-            depuis: _,
         } = t;
         socle::ecriture::json_en_ligne(&(idcc, titre, plan))
     };
@@ -904,9 +867,8 @@ fn envoyer(code: &Path, idcc: &Idcc, servi: &Path) -> R<Option<String>> {
 /// sous `<dossier>` (`texte_de_convention::servi_sous` : `<FORME_SERVIE>/<IDCC>.json`), chacun d'un coup et sur le disque
 /// (`socle::ecriture::ecrire_octets_sur_le_disque`) ; rend ce que la commande dit. Une convention qui n'est pas suivie,
 /// qui ne s'assemble pas ou ne s'ecrit pas n'arrete pas les autres : chacune est dite, et la commande refuse a la fin en
-/// les nommant. `code` : le dossier des donnees livrees, dont chaque article cite se garde (`citations`).
+/// les nommant. `code` : le dossier des donnees livrees, ou s'ecrit le texte envoye avec le logiciel (`envoyer`).
 pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Manifeste, code: &Path, source: &dyn Source, aujourdhui: Jour) -> R<String> {
-    let cites: HashSet<String> = citations(code)?.into_iter().map(|c| c.article.texte().to_string()).collect();
     let idccs: Vec<Idcc> = if idccs.is_empty() {
         let mut toutes: Vec<Idcc> = Vec::new();
         for (_, i) in &crate::releve::conventions::suivies(manifeste).0 {
@@ -934,7 +896,7 @@ pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Man
     let (fichiers, lu) = lire_la_base(source, conteneurs)?;
     let mut dit = String::new();
     for (idcc, f) in suivies.iter().zip(&fichiers) {
-        let texte = match assembler(idcc, f, lu.clone(), aujourdhui, &cites) {
+        let texte = match assembler(idcc, f, lu.clone(), aujourdhui) {
             Ok(t) => t,
             Err(e) => {
                 rates.push(format!("{} : {}", idcc, e.en_lignes()));
@@ -964,11 +926,10 @@ pub fn fabriquer(dossier: &Path, idccs: &[Idcc], manifeste: &crate::sources::Man
             continue;
         }
         dit += &format!(
-            "{} : {} articles ({} textes) en vigueur ou depuis le {}, {} octets.\n",
+            "{} : {} articles ({} textes), {} octets.\n",
             chemin.display(),
             texte.plan.iter().flat_map(|r| r.textes.iter()).map(|t| articles_portes(&t.contenu)).sum::<usize>(),
             texte.plan.iter().map(|r| r.textes.len()).sum::<usize>(),
-            texte.depuis.jj_mm_aaaa(),
             ecrit.len()
         );
         match envoyer(code, idcc, &chemin) {

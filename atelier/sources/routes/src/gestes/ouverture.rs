@@ -973,8 +973,8 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
     // absent du dossier ou change a l'adresse ou il est servi, il s'y pose (`convention::tenir_a_jour`). Sans convention
     // dans la fiche, rien ; sans reseau, la phrase rejoint ce qui n'a pas repondu ; rien ne se refuse. Seule une compagnie
     // du monde reel va au reseau : ni une fictive, livree ou ajoutee, ni la demo. Avant lui, le texte que le logiciel
-    // envoie (la 1285 et la 3090) se pose s'il manque, pour toute compagnie, sans reseau (`convention::poser_le_texte_envoye`) ;
-    // la ou le texte servi se prend ensuite, c'est lui qui reste.
+    // envoie (la 1285 et la 3090) se pose s'il manque ou differe, pour toute compagnie, sans reseau
+    // (`convention::poser_le_texte_envoye`) ; a une meme version, le texte servi est le meme.
     if !opt.veille {
         use droit::fiche::Lue as _;
         if let Some(idcc) = ctx.entreprise.idcc.dite() {
