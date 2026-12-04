@@ -463,8 +463,9 @@ async function changer(div, changements) {
   oublierLesBulles();
   div._proposee = null;
   div._carte = r.brouillon;
-  // Ce que la carte écrite montre, la route le rend (`ouvertes`) : il vaut jusqu'à la paie que l'aperçu rendra.
-  div._ouvertes = r.ouvertes;
+  // Quand l'écriture a fait naître sa première ligne, la route rend ce que la carte montre (`ouvertes`) : il vaut
+  // jusqu'à la paie que l'aperçu rendra. Sinon (`null`), la carte garde ce qu'elle montrait.
+  if (r.ouvertes) div._ouvertes = r.ouvertes;
   div._aCompleter = r.a_completer;
   // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
   if (r.mois !== mois) {

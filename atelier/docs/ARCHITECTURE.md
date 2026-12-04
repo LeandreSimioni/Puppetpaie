@@ -2495,8 +2495,8 @@ choisit pas. **Pas de ligne avant le salarié** (Léandre, 04/12/2026 : « je ve
 vont peut-être cliquer dans le désordre ») : une carte de CDDU neuve s'ouvre sans ligne (ses lignes ne s'ouvrent que
 quand elle nomme son salarié ou en porte, `FaitQuiOuvre::LignesASaisir`), et aucune carte n'offre « + une ligne » tant
 qu'elle ne nomme pas son salarié (`ajouter_une_ligne`, que la carte rendue et `routes::mois::CasesDeLaSaisie` disent ;
-celle-ci, ce qu'une carte montre avant que l'aperçu rende sa paie, rendue par `saisie`, `copier-engagement` et
-`enregistrer-saisie`, `ouvertes`). Une carte au mois (CDI, CDD) garde ses lignes ouvertes : son salaire se calcule.
+celle-ci, ce qu'une carte montre avant que l'aperçu rende sa paie, rendue par `saisie`, `copier-engagement`, et
+`enregistrer-saisie` quand l'écriture a fait naître la première ligne, `ouvertes`). Une carte au mois (CDI, CDD) garde ses lignes ouvertes : son salaire se calcule.
 **Sa première ligne naît quand elle nomme son salarié**, sur une carte qui n'est pas au mois (`enregistrer-saisie`,
 posée par `Changements::d_une_ligne`, et montrée dès sa réponse) : de la rubrique des lignes de travail (de nature
 salaire) du dernier contrat du salarié, quand elles n'en portent qu'une, que la carte l'emploie et qu'elle dit le même
