@@ -1105,8 +1105,15 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     a.embauche = embauche.map(|d| d.0);
     a.fin_contrat = fin.map(|d| d.0);
     a.en_cours = coche("en_cours");
-    // Le mois, ses chiffres imprimes case a case (« 0 4 20 2 3 ») : MM puis AAAA.
+    // Le mois, ses chiffres imprimes case a case (« 0 4 20 2 3 ») : MM puis AAAA. Le formulaire imprime lui-meme le « 20 »
+    // du siecle entre le mois et les deux derniers chiffres de l'annee : quatre chiffres seuls (« 0 4 2 3 », le texte
+    // d'une AEM imprimee ne portant que les cases saisies) sont MM et AA, le « 20 » est celui du formulaire (inference,
+    // tiree du formulaire).
     let chiffres: String = lu("mois").map(|(v, _)| v).into_iter().flatten().take_while(|m| m.chars().all(|c| c.is_ascii_digit())).collect();
+    let chiffres = match chiffres.len() {
+        4 => format!("{}20{}", &chiffres[..2], &chiffres[2..]),
+        _ => chiffres,
+    };
     a.mois = Zone::lue(&chiffres, format::Mmaaaa).valeur();
     a.corrige = match (coche("complementaire"), coche("positive") || coche("negative")) {
         (true, _) => Some(NatureDUneAem::Complementaire),

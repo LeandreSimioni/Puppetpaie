@@ -50,6 +50,8 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   quels à la route (`lu_sur_image` : la taille de chaque page en pixels, chaque mot et sa boîte), qui seule les lit,
   comme une AEM (`aem_lu::lire_sur_image` : chaque valeur par l'intitulé du formulaire qui la porte) ou un bulletin, et
   dit chaque valeur sûre, à vérifier ou absente (`droits_des_pieces.rs`, `page_de_l_image`) ; la page n'en tire rien.
+  Pour un PDF à texte, la route lit un seul jeu de mots : ceux du texte de la page, placés sur l'image reconnue, et les
+  mots reconnus que le texte ne recouvre pas (les intitulés du formulaire) (`avec_son_texte`).
   Un PDF dont l'image ne dit rien non plus n'est pas pris en compte, comme un document que rien ne reconnaît. Elle
   garde l'image de chaque page, réduite de moitié, dans l'onglet : pour chaque valeur que la route dit à vérifier
   (`a_verifier`, sous « Avancé », dans ce que dit chaque pièce : la page et la boîte en pixels), elle en découpe le
