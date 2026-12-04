@@ -1534,6 +1534,19 @@ impl MetierCree {
             ));
         }
         let m = code.du_catalogue_ou_de_la_nomenclature()?;
+        // Un code que la table ART a ferme ne se declare plus (CCH-18) : seul un metier du catalogue le garde pour cle, et
+        // il dit le code ouvert voisin (`FicheDuCatalogue::code_declare`), celui que la phrase fait choisir. Le code que le
+        // metier declare deja, renvoye tel quel, ne se refuse pas.
+        let nomenclature = nomenclature()?;
+        let deja = self.code_declare.as_ref() == Some(&code);
+        if let Some(fin) = nomenclature.emplois.get(&code).and_then(|e| e.fin.as_ref()).filter(|_| !deja) {
+            let ferme = format!("Le code {} est fermé depuis le {} dans la nomenclature des emplois du spectacle (DSN, S21.G00.40.005)", code, fin.jj_mm_aaaa());
+            let voisin = m.au_catalogue().and_then(|c| c.code_declare.as_ref()).and_then(|v| nomenclature.emplois.get(&v.code).map(|e| (&v.code, e)));
+            return Err(match voisin {
+                Some((v, e)) => socle::refus!("{} : choisir le code ouvert voisin, {} ({}).", ferme, v, capitaliser(&e.libelle)),
+                None => socle::refus!("{} : choisir un code ouvert.", ferme),
+            });
+        }
         let f = &mut self.fiche;
         match m.au_catalogue() {
             Some(c) => {
