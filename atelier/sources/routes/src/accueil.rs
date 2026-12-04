@@ -86,7 +86,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::CompagnieRemettreAZero,
-        geste: "Remettre une compagnie fictive livrée dans son état d'origine : elle se télécharge de nouveau, telle que la version installée la livre.",
+        geste: "Remettre une fictive livrée à zéro : elle se télécharge de nouveau.",
         charge: &ChargeFictive::CHARGE,
         exemple: r#"{"compagnie":"fictive:fictive-essai"}"#,
         rend: "phrase, fini (faux : elle se télécharge, relire la route dans relire_ms), recus, attendus, progression",
