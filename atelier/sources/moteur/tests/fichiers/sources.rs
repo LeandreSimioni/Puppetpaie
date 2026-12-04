@@ -417,6 +417,10 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                 }
                 let grilles: Vec<&Value> = std::iter::once(c).chain(c["accords"].as_array().into_iter().flatten()).collect();
                 let repris = x["montant"].is_object();
+                // Une ligne de grille reprise n'est que dans les grilles qui la portent (`droit::minima::MinimumDeLAnnexe::peut_valoir`) :
+                // au moins une.
+                let d_une_ligne = x["montant"].get("ligne").is_some();
+                let mut portee = false;
                 for g in grilles.iter().take(if repris { grilles.len() } else { 1 }) {
                     let valeur = match &x["montant"] {
                         Value::Object(o) if o.contains_key("cachets") => {
@@ -434,6 +438,10 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                         Value::Object(o) => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
                         ecrit => ecrit,
                     };
+                    if d_une_ligne && valeur.is_null() {
+                        continue;
+                    }
+                    portee = true;
                     let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(valeur, "un montant") else {
                         fautes.push(format!("{} : le montant manque ({})", ou, x["montant"]));
                         continue;
@@ -442,6 +450,9 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                     if fondement.passages_du_montant(montant).is_empty() {
                         fautes.push(format!("{} : aucun passage, avec son article, ne porte {} ({:?})", ou, ecrit, g["texte"]));
                     }
+                }
+                if d_une_ligne && !portee {
+                    fautes.push(format!("{} : la ligne qu'il reprend n'est dans aucune grille ({})", ou, x["montant"]));
                 }
                 // L'abattement qu'il applique au montant repris : dans un passage, avec son article.
                 if let Some(a) = x["montant"].get("abattement") {
