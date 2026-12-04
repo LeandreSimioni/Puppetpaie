@@ -4461,7 +4461,7 @@ fn cout_du_travail(
     let n = std::num::NonZeroU32::new(POINTS_DU_COUT).ok_or_else(|| socle::fichiers::absent("les points du coût"))?;
     let mut ks: Vec<Coefficient> = (1..=POINTS_DU_COUT).map(|i| k_haut * Coefficient::fraction(i, n)).collect();
     ks.push(Coefficient::UN);
-    ks.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    ks.sort();
     ks.dedup();
     let ici = ks.iter().position(|k| *k == Coefficient::UN).ok_or_else(|| socle::fichiers::absent("le point de vos bulletins"))?;
     // Le plafond de la Securite sociale de chaque annee, lu une fois.
