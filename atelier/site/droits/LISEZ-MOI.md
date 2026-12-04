@@ -17,13 +17,16 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     jusqu'à quand, et la barre de la part faite (`part`) ; les heures sont là, en vert, avec l'annexe et l'allocation.
     Avec une date anniversaire, la période remonte de 30 jours en 30 jours (42 h de plus chaque fois) quand les 12
     mois ne suffisent pas, et la réponse dit ses jours et les heures exigées, ou qu'en remontant il en manque encore ;
-    ces phrases sont celles de la route.
-    Dans son coin, le témoin : « à jour », ou « recalcul… » qui tourne tant que la page attend le moteur (il se charge,
-    il calcule, une image se lit) ;
+    ces phrases sont celles de la route. Quand des paies ne sont pas comptées faute d'une valeur, une ligne orange le
+    dit dessous (`attend`). Dans son coin, le témoin : rien quand c'est à jour, « recalcul… » qui tourne tant que la
+    page attend le moteur (il se charge, il calcule, une image se lit) ;
+  - tant qu'aucune pièce n'est déposée, le dépôt vient avant les paies (la route le range ainsi) ;
   - « Vos paies des 12 derniers mois » (`paies`) : sur un grand écran un tableau, sur un téléphone une carte par
     paie, chaque valeur son libellé au-dessus ; les lignes prévues s'y saisissent (une ligne vide attend en bas ; leur
-    nature dans une liste déroulante, vide celle de base que la route y montre) ; une paie des pièces qui se corrige
-    porte « Modifier » ; sous le tableau, « + Un arrêt maladie, un congé maternité… » (`periodes`) ouvre une
+    nature dans une liste déroulante, vide tant qu'on ne l'a pas choisie) ; une paie des pièces qui se corrige
+    porte « Modifier », qui ouvre la fin sous sa colonne et une petite grille où chaque case a son libellé (cachets,
+    heures, jours d'une paie lue sur une image, brut au centime) ; une date se tape au clavier sur un ordinateur, et
+    ouvre le calendrier sur un écran tactile (refermé sans date, le toucher suivant ouvre le clavier de chiffres) ; sous le tableau, « + Un arrêt maladie, un congé maternité… » (`periodes`) ouvre une
     rangée : « Quoi » (la liste fermée que la route déclare), « Du », « Au », « Retirer », et dessous ce qu'elle compte,
     la phrase de la route (`periodes_dit` : « compte 600 h (5 h par jour) », « allonge la période de 30 jours », ou
     pourquoi elle ne compte pas) ; ce qu'on y a dit se garde au rechargement, comme les lignes prévues ; puis la date
@@ -37,17 +40,18 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     (une convention sans grille, un emploi que la grille ne nomme pas, un palier qui dépend d'un fait absent), la page
     ne dit rien, et le moteur note un incident pour l'éditeur (la convention, l'emploi imprimé, la rubrique, ce qui a
     manqué ; ni nom, ni NIR, ni montant) et l'envoie par l'envoi de la démo. Quand aucune n'a rien à faire ni de paie
-    sous le minimum, la liste se replie (« 9 pièces lues ▸ voir la liste ») ;
-  - « ▸ Avancé » (`avance`), replié : ce que la route y range (l'allocation visée, l'année de chômage et ses
+    sous le minimum, la liste se replie (« 9 pièces lues ▸ voir la liste », sa marque dite par la route) ;
+  - « ▸ Avancé » (`avance`), replié, son résumé caché une fois ouvert : ce que la route y range (l'allocation visée, l'année de chômage et ses
     graphiques, ce que coûte le travail à l'employeur, les dates d'embauche, « Mes indemnités de maternité »,
     « Détails du calcul », et ce que dit chaque pièce, avec les bouts d'image à vérifier), dessiné comme le reste. Rien
     de cela ne se montre hors d'« Avancé ».
-  - « Mes indemnités de maternité » (`maternite`, les maquettes de Léandre du 04/12/2026, ticket 728) : la case du début
-    du congé et celle des jours payés par France Travail, dont l'aide, que la route rend, dit les mois de l'attestation
+  - « Mes indemnités de maternité » (`maternite`, les maquettes de Léandre du 04/12/2026, ticket 728) : le début du congé
+    est celui du « Congé maternité » des arrêts et congés, saisi une seule fois ; la case des jours payés par France
+    Travail, dont l'aide, que la route rend, dit les mois de l'attestation
     à demander ; puis la réponse en gras (« Vous y avez droit : environ … € par jour, 112 jours. »), ce qui ouvre le
     droit (« … cachets dans l'année avant le congé (il en faut 36) »), ou ce qui manque, ou ce qu'il faut saisir, et
-    « ▸ le calcul », replié sous la dernière phrase : chaque étape, une ligne. Sans début du congé, le bloc ne dit que de
-    le saisir. Le calcul est celui du moteur (`droit::maternite`, sur les textes de
+    « ▸ le calcul », replié sous la dernière phrase : chaque étape, une ligne. Sans congé maternité dans les arrêts et
+    congés, le bloc dit où l'ajouter. Le calcul est celui du moteur (`droit::maternite`, sur les textes de
     `atelier/reference/sources/ij-maternite-intermittents/`) ; la page ne calcule rien.
   - « Ce que coûte votre travail à l'employeur » (`cout`), seulement quand chaque paie des 12 mois dit son coût sur son
     bulletin (le total versé par l'employeur, sinon le brut et les cotisations patronales imprimées ; une attestation

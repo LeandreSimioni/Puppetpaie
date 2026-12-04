@@ -50,13 +50,19 @@ table.saisie select{font:inherit;line-height:inherit;padding:0;border:0;border-b
   background:transparent;color:inherit;max-width:10rem}
 table.saisie input:hover,table.saisie input:focus,table.saisie select:hover,table.saisie select:focus{background:var(--papier);border-bottom-color:var(--encre)}
 table.saisie .unite{margin-left:.25rem}
-/* Une partie que sa colonne ne nomme pas (les jours d'une paie lue sur une image, sous ses heures) porte son libellé. */
-table.saisie .partie{margin:0 .25rem 0 .6rem;font-size:.75rem;color:var(--gris)}
+/* Une paie qu'on modifie : ses cases en petite grille, chacune sous son libellé ; le brut est le plus large. */
+table.saisie div.grille{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem}
+table.saisie div.grille label{display:flex;flex-direction:column}
+table.saisie div.grille label:has(.unite){flex-direction:row;flex-wrap:wrap;align-items:flex-end}
+table.saisie .partie{font-size:.75rem;color:var(--gris)}
+table.saisie div.grille label:has(.unite) .partie{flex-basis:100%}
 table.saisie button.croix{border:0;background:none;padding:0 .3rem;font-size:1.1rem;line-height:1;color:var(--gris);cursor:pointer}
 table.saisie button.croix:hover{color:#B22222}
 table .vise{color:var(--vert);font-weight:500}
 table.saisie button.lien{font-size:.8rem;text-align:left}
 tr.prevue{background:var(--voile)}
+/* Sous une ligne saisie, ce qui lui manque pour compter. */
+table.saisie tr.dit-de-la-ligne td{padding-top:0;font-size:.85rem;color:var(--gris)}
 /* Sur un téléphone, chaque paie est une carte : chaque cellule son libellé au-dessus (sa colonne), l'employeur sur
    toute la largeur ; une cellule vide d'une paie lue ne se montre pas. La ligne à saisir garde toutes ses cases. */
 @media (max-width:40rem){
@@ -76,10 +82,15 @@ tr.prevue{background:var(--voile)}
   table.saisie .date,table.saisie .date input{width:100%}
   table.saisie td:has(.unite) input{width:calc(100% - 1rem)}
   table.saisie select{width:100%;max-width:none}
-  table.saisie .partie{display:block;margin:.45rem 0 0}
+  table.saisie td.grille{grid-column:1/-1}
+  table.saisie td.grille::before{content:none}
+  table.saisie div.grille{display:grid;grid-template-columns:1fr 1fr;gap:.45rem .9rem}
+  table.saisie tr.dit-de-la-ligne{display:block;border:0;padding:0 .8rem;margin:-.4rem 0 .8rem}
+  table.saisie tr.dit-de-la-ligne td::before{content:none}
 }
 /* La réponse, en tête, la même boîte dès l'ouverture, à sa place, assez haute pour que rien ne saute d'un état à
-   l'autre : verte quand la route le dit (les heures sont là). Dans son coin, le témoin : « à jour », ou qui tourne. */
+   l'autre : verte quand la route le dit (les heures sont là). Dans son coin, le témoin, qui tourne pendant le calcul
+   et ne se voit pas sinon. Sous les heures, en orange, les paies qui ne comptent pas encore. */
 .reponse{position:relative;min-height:9.5rem;border:2px solid var(--filet);border-radius:8px;padding:1.3rem 6.5rem 1.3rem 1.4rem;margin:0 0 1.8rem}
 .reponse.vert{background:var(--vert-fond);border-color:var(--vert)}
 .reponse h2{margin:0 0 .5rem}
@@ -89,9 +100,11 @@ tr.prevue{background:var(--voile)}
 .reponse.vert .heures::before{content:"✓ "}
 .reponse .allocation{font-size:1.25rem;margin:.6rem 0 0}
 .reponse .sous{font-size:.9rem;color:var(--gris);margin:.4rem 0 0}
+.reponse .attend{font-size:.95rem;color:#C77700;font-weight:500;margin:.6rem 0 0}
 .reponse .barre{height:.4rem;margin:.8rem 0 0;border-radius:.2rem;background:var(--filet);overflow:hidden}
 .reponse .barre i{display:block;height:100%;background:var(--bleu)}
-.temoin{position:absolute;top:1rem;right:1rem;display:flex;align-items:center;gap:.35rem;font-size:.8rem;color:var(--gris)}
+.temoin{position:absolute;top:1rem;right:1rem;display:none;align-items:center;gap:.35rem;font-size:.8rem;color:var(--gris)}
+.temoin.tourne{display:flex}
 .temoin i{width:.85rem;height:.85rem;border:1.5px solid #C9C7C2;border-radius:50%}
 .temoin.tourne i{border-color:var(--filet);border-top-color:var(--bleu);animation:tourne 1s linear infinite}
 @keyframes tourne{to{transform:rotate(360deg)}}
@@ -166,6 +179,7 @@ details.avance > summary .titre{display:block;font-size:1.1rem}
 details.avance > summary .titre::before{content:"▸ "}
 details.avance[open] > summary .titre::before{content:"▾ "}
 details.avance > summary .resume{display:block;font-size:.9rem;color:var(--gris)}
+details.avance[open] > summary .resume{display:none}
 details.avance[open] > summary{margin-bottom:1.2rem}
 /* « Remplir à la main » : sur tout l'écran, la pièce en haut (un toucher l'agrandit, elle défile), en bas, fixes, ce
    que les pièces disent, les cases et les deux boutons. */
@@ -217,6 +231,7 @@ th,td{text-align:left;padding:.4rem .5rem;border-bottom:1px solid var(--filet);v
 th{font-weight:500;color:var(--gris);white-space:nowrap}
 td.n,th.n{text-align:right;white-space:nowrap}
 td.discret{color:var(--gris)}
+th.discret{font-size:inherit}
 tr.total td{font-weight:500}
 details{margin:.3rem 0 1rem;font-size:.9rem}
 summary{cursor:pointer;color:var(--bleu)}

@@ -83,6 +83,12 @@ fn case_au_chemin(v: &Value, chemin: &serde_path_to_error::Path) -> Option<crate
 /// (`cle_qui_manque`) ; une autre faute de la saisie elle-meme, par `phrase`.
 #[track_caller]
 pub fn lire_saisie<T: DeserializeOwned>(v: &Value, phrase: &str) -> R<T> {
+    lire_saisie_au_chemin(v, phrase).map_err(|(_, e)| e)
+}
+
+/// `lire_saisie`, et, sur un refus, le chemin de la faute (`serde_path_to_error::Segment`, ses cles et ses rangs), puis
+/// la cle exigee qui manque au bout de ce chemin, quand c'est elle la faute.
+fn lire_saisie_au_chemin<T: DeserializeOwned>(v: &Value, phrase: &str) -> Result<T, ((Vec<serde_path_to_error::Segment>, Option<String>), Echec)> {
     let _remise = EnSaisie::ouverte();
     let texte = v.to_string();
     let mut d = serde_json::Deserializer::from_str(&texte);
@@ -91,10 +97,65 @@ pub fn lire_saisie<T: DeserializeOwned>(v: &Value, phrase: &str) -> R<T> {
         Err(e) => e,
     };
     let detail = en_clair(e.inner(), true, &texte, false);
-    match (case_au_chemin(v, e.path()), cle_qui_manque(&e.inner().to_string())) {
-        (Some(case), _) => Err(case_refusee_a(phrase, case, e.path().to_string(), detail)),
-        (None, Some(cle)) => Err(case_refusee_a(phrase, crate::echec::CaseDeLaSaisie::Cle(cle.clone()), cle, detail)),
-        (None, None) => Err(refus(phrase, None, &e, &texte, false)),
+    let manque = cle_qui_manque(&e.inner().to_string());
+    let chemin: Vec<serde_path_to_error::Segment> = e.path().iter().cloned().collect();
+    let echec = match (case_au_chemin(v, e.path()), manque.clone()) {
+        (Some(case), _) => case_refusee_a(phrase, case, e.path().to_string(), detail),
+        (None, Some(cle)) => case_refusee_a(phrase, crate::echec::CaseDeLaSaisie::Cle(cle.clone()), cle, detail),
+        (None, None) => refus(phrase, None, &e, &texte, false),
+    };
+    Err(((chemin, manque), echec))
+}
+
+/// UNE CASE ECARTEE D'UNE SAISIE LUE EN DOUCEUR (`Objet::lire_saisie_en_ecartant`) : la cle de la saisie qui la porte ;
+/// dans une liste de rangees, le rang de la rangee ecartee tel qu'il a ete envoye, et la partie fautive ; ce qui y etait
+/// ecrit (aucun : la valeur manquait) ; et, d'une rangee, ses autres parties telles qu'elles ont ete envoyees, qui la
+/// font reconnaitre. La route en fait la phrase qui dit quoi corriger, sous la case, par la forme de la case et ce qui
+/// y est ecrit.
+#[derive(Debug, Clone)]
+pub struct CaseEcartee {
+    pub cle: String,
+    pub rang: Option<usize>,
+    pub partie: Option<String>,
+    pub ecrit: Option<String>,
+    pub rangee: Option<Value>,
+}
+
+/// UNE SAISIE LUE EN DOUCEUR (`Objet::lire_saisie_en_ecartant`) : ce qui se lit, les cases ecartees, et pour chaque
+/// liste de rangees qui en a perdu, les rangs envoyes des rangees ecartees, dans l'ordre.
+#[derive(Debug)]
+pub struct SaisieDouce<T> {
+    pub lue: T,
+    pub ecartees: Vec<CaseEcartee>,
+    retires: HashMap<String, Vec<usize>>,
+}
+
+impl<T> SaisieDouce<T> {
+    /// Le rang envoye de la rangee `i` gardee de la liste `cle` : chaque rangee ecartee avant elle la recule d'un cran.
+    pub fn rang(&self, cle: &str, i: usize) -> usize {
+        let mut r = i;
+        for x in self.retires.get(cle).into_iter().flatten() {
+            if *x <= r {
+                r += 1;
+            }
+        }
+        r
+    }
+
+    /// Note la rangee gardee `i` de la liste `cle` ecartee, et rend son rang envoye.
+    fn retirer(&mut self, cle: &str, i: usize) -> usize {
+        let rang = self.rang(cle, i);
+        let r = self.retires.entry(cle.to_string()).or_default();
+        r.push(rang);
+        r.sort_unstable();
+        rang
+    }
+
+    /// Ecarte la rangee `i` gardee de la liste `cle` (que la route a deja retiree de sa valeur lue), pour la partie
+    /// `partie` ecrite `ecrit` : une valeur que sa forme lit, mais que la route refuse (un nombre negatif).
+    pub fn ecarter(&mut self, cle: &str, i: usize, partie: &str, ecrit: Option<String>, rangee: Option<Value>) {
+        let rang = self.retirer(cle, i);
+        self.ecartees.push(CaseEcartee { cle: cle.to_string(), rang: Some(rang), partie: Some(partie.to_string()), ecrit, rangee });
     }
 }
 
@@ -283,6 +344,60 @@ impl Objet {
             m.remove(*c);
         }
         lire_saisie(&Value::Object(m), phrase)
+    }
+
+    /// L'OBJET, UNE SAISIE, LU EN SA FORME `T` comme `lire_saisie`, mais en douceur pour ses cases tapees : une valeur
+    /// qui ne se lit pas ne refuse pas la saisie, elle s'ecarte (`CaseEcartee`), seule ; le reste se lit. Sous une cle
+    /// `douces` (une case d'une seule valeur), la cle entiere ; sous une cle `en_rangees` (une liste de rangees), la
+    /// rangee qui porte la faute, quand c'est la valeur d'une de ses parties (ou une partie exigee qui manque). Une
+    /// faute de forme (une cle inconnue, d'une rangee ou de la racine ; une liste qui n'en est pas une ; une valeur
+    /// d'une autre cle ; un chemin que la saisie ne nomme pas par ses cles et ses rangs) refuse comme `lire_saisie`.
+    pub fn lire_saisie_en_ecartant<T: DeserializeOwned>(&self, sans: &[&str], douces: &[&str], en_rangees: &[&str], phrase: &str) -> R<SaisieDouce<T>> {
+        use serde_path_to_error::Segment;
+        let mut m = self.0.clone();
+        for c in sans {
+            m.remove(*c);
+        }
+        let mut douce = SaisieDouce { lue: (), ecartees: Vec::new(), retires: HashMap::new() };
+        loop {
+            let ((chemin, manque), echec) = match lire_saisie_au_chemin::<T>(&Value::Object(m.clone()), phrase) {
+                Ok(lue) => return Ok(SaisieDouce { lue, ecartees: douce.ecartees, retires: douce.retires }),
+                Err(e) => e,
+            };
+            if echec.case_refusee().is_none() {
+                return Err(echec);
+            }
+            let ecrit_de = |v: Option<&Value>| match v {
+                None | Some(Value::Null) => None,
+                Some(Value::String(s)) => Some(s.clone()),
+                Some(autre) => Some(autre.to_string()),
+            };
+            match chemin.as_slice() {
+                // Une case d'une seule valeur : la valeur elle-meme ne se lit pas.
+                [Segment::Map { key }] if douces.contains(&key.as_str()) => {
+                    let ecrit = ecrit_de(m.get(key));
+                    m.remove(key);
+                    douce.ecartees.push(CaseEcartee { cle: key.clone(), rang: None, partie: None, ecrit, rangee: None });
+                }
+                // Une rangee d'une liste : la valeur d'une de ses parties, ou une partie exigee qui manque (une cle
+                // inconnue de la rangee n'a ni l'une ni l'autre : elle refuse).
+                [Segment::Map { key }, Segment::Seq { index }, reste @ ..] if en_rangees.contains(&key.as_str()) => {
+                    let partie = match (reste, manque) {
+                        ([Segment::Map { key: p }], _) => p.clone(),
+                        ([], Some(p)) => p,
+                        _ => return Err(echec),
+                    };
+                    let Some(Value::Array(rangees)) = m.get_mut(key) else { return Err(echec) };
+                    let Some(rangee) = rangees.get(*index) else { return Err(echec) };
+                    let ecrit = ecrit_de(rangee.get(partie.as_str()));
+                    let rangee = rangees.remove(*index);
+                    let cle = key.clone();
+                    let rang = douce.retirer(&cle, *index);
+                    douce.ecartees.push(CaseEcartee { cle, rang: Some(rang), partie: Some(partie), ecrit, rangee: Some(rangee) });
+                }
+                _ => return Err(echec),
+            }
+        }
     }
 
     /// LES SEULES CLES `cles` DE L'OBJET (celles qu'il porte), LUES EN LEUR FORME `T` : ce que l'enveloppe lit a cote de

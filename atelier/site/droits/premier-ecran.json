@@ -1,1 +1,260 @@
-{"phrase":"Déposez vos bulletins ou remplissez vos paies ci-dessous pour savoir si vous avez droit à l'assurance chômage. Il faut 507 h sur les 12 derniers mois.","ecran":[{"est":"reponse","couleur":"gris","heures":"Déposez vos bulletins ou remplissez vos paies ci-dessous pour savoir si vous avez droit à l'assurance chômage.","sous":"Il faut 507 h sur les 12 derniers mois."},{"est":"paies","tableau":{"titre":"Vos paies des 12 derniers mois","colonnes":[{"libelle":"Fin","a_droite":false,"discrete":false,"parties":["fin"]},{"libelle":"Employeur","a_droite":false,"discrete":true},{"libelle":"Cachets","a_droite":true,"discrete":false,"parties":["cachets"]},{"libelle":"Heures","a_droite":true,"discrete":false,"parties":["heures","jours"]},{"libelle":"Nature","a_droite":false,"discrete":false,"parties":["nature"]},{"libelle":"Brut","a_droite":true,"discrete":false,"parties":["brut"]}],"rangees":[],"saisie":{"case":"previsionnel","retirer":"Retirer la ligne"}},"lignes":{"cle":"previsionnel","bloc":"","largeur":"pleine","libelle":"Lignes prévues","forme":"rangees","place":"base","aide":"","valeur":null,"parties":[{"cle":"fin","libelle":"Fin","forme":"date","ouverte":true},{"cle":"cachets","libelle":"Cachets","forme":"nombre","ouverte":true},{"cle":"heures","libelle":"Heures","forme":"nombre","ouverte":true},{"cle":"nature","libelle":"Nature","forme":"choix","choix":[{"code":"artiste","libelle":"Artiste (annexe 10)"},{"code":"technicien","libelle":"Technicien (annexe 8)"},{"code":"enseignement","libelle":"Enseignement"},{"code":"formation","libelle":"Formation"}],"ouverte":true},{"cle":"brut","libelle":"Brut","forme":"montant","ouverte":true}]},"corrections":{"cle":"corrections","bloc":"","largeur":"pleine","libelle":"Paies dites par vous","forme":"rangees","place":"base","aide":"","valeur":null,"parties":[{"cle":"paie","libelle":"Paie","forme":"choix_rendu","choix":[],"ouverte":true},{"cle":"fin","libelle":"Fin","forme":"date","ouverte":true},{"cle":"cachets","libelle":"Cachets","forme":"nombre","ouverte":true},{"cle":"heures","libelle":"Heures","forme":"nombre","ouverte":true},{"cle":"jours","libelle":"Jours","forme":"nombre","ouverte":true},{"cle":"brut","libelle":"Brut","forme":"montant","ouverte":true}]},"anniversaire":{"cle":"anniversaire","bloc":"","largeur":"demie","libelle":"Date anniversaire (si vous en avez une)","forme":"date","place":"base","aide":"","valeur":null},"periodes":{"cle":"periodes","bloc":"","largeur":"pleine","libelle":"Arrêts et congés","forme":"rangees","place":"base","aide":"","valeur":null,"parties":[{"cle":"quoi","libelle":"Quoi","forme":"choix","choix":[{"code":"maladie","libelle":"Maladie (entre deux contrats)"},{"code":"affection_de_longue_duree","libelle":"Affection de longue durée"},{"code":"maternite","libelle":"Congé maternité"},{"code":"paternite","libelle":"Congé paternité"},{"code":"adoption","libelle":"Adoption"},{"code":"accident_du_travail","libelle":"Accident du travail"},{"code":"arret_pendant_un_contrat","libelle":"Arrêt pendant un contrat"}],"ouverte":true},{"cle":"du","libelle":"Du","forme":"date","ouverte":true},{"cle":"au","libelle":"Au","forme":"date","ouverte":true}],"ajouter":"Un arrêt maladie, un congé maternité…","retirer":"Retirer"}},{"est":"depot","dossier":null,"libelle":"Déposer mes bulletins","aide":"Glissez-les ici, ou cliquez pour les choisir."}]}
+{
+  "phrase": "Déposez vos bulletins ou remplissez vos paies ci-dessous pour savoir si vous avez droit à l'assurance chômage. Il faut 507 h sur les 12 derniers mois.",
+  "ecran": [
+    {
+      "est": "reponse",
+      "couleur": "gris",
+      "heures": "Déposez vos bulletins ou remplissez vos paies ci-dessous pour savoir si vous avez droit à l'assurance chômage.",
+      "sous": "Il faut 507 h sur les 12 derniers mois."
+    },
+    {
+      "est": "depot",
+      "dossier": null,
+      "libelle": "Déposer mes bulletins",
+      "aide": "Glissez-les ici, ou cliquez pour les choisir."
+    },
+    {
+      "est": "paies",
+      "tableau": {
+        "titre": "Vos paies des 12 derniers mois",
+        "colonnes": [
+          {
+            "libelle": "Fin",
+            "a_droite": false,
+            "discrete": false,
+            "parties": [
+              "fin"
+            ]
+          },
+          {
+            "libelle": "Employeur",
+            "a_droite": false,
+            "discrete": true
+          },
+          {
+            "libelle": "Cachets",
+            "a_droite": true,
+            "discrete": false,
+            "parties": [
+              "cachets"
+            ]
+          },
+          {
+            "libelle": "Heures",
+            "a_droite": true,
+            "discrete": false,
+            "parties": [
+              "heures",
+              "jours"
+            ]
+          },
+          {
+            "libelle": "Nature",
+            "a_droite": false,
+            "discrete": false,
+            "parties": [
+              "nature"
+            ]
+          },
+          {
+            "libelle": "Brut",
+            "a_droite": true,
+            "discrete": false,
+            "parties": [
+              "brut"
+            ]
+          }
+        ],
+        "rangees": [],
+        "saisie": {
+          "case": "previsionnel",
+          "retirer": "Retirer la ligne",
+          "unites": {
+            "brut": "€"
+          }
+        }
+      },
+      "lignes": {
+        "cle": "previsionnel",
+        "bloc": "",
+        "largeur": "pleine",
+        "libelle": "Lignes prévues",
+        "forme": "rangees",
+        "place": "base",
+        "aide": "",
+        "valeur": null,
+        "parties": [
+          {
+            "cle": "fin",
+            "libelle": "Fin",
+            "forme": "date",
+            "ouverte": true
+          },
+          {
+            "cle": "cachets",
+            "libelle": "Cachets",
+            "forme": "nombre",
+            "ouverte": true
+          },
+          {
+            "cle": "heures",
+            "libelle": "Heures",
+            "forme": "nombre",
+            "ouverte": true
+          },
+          {
+            "cle": "nature",
+            "libelle": "Nature",
+            "forme": "choix",
+            "choix": [
+              {
+                "code": "artiste",
+                "libelle": "Artiste (annexe 10)"
+              },
+              {
+                "code": "technicien",
+                "libelle": "Technicien (annexe 8)"
+              },
+              {
+                "code": "enseignement",
+                "libelle": "Enseignement"
+              },
+              {
+                "code": "formation",
+                "libelle": "Formation"
+              }
+            ],
+            "ouverte": true
+          },
+          {
+            "cle": "brut",
+            "libelle": "Brut",
+            "forme": "montant",
+            "ouverte": true
+          }
+        ]
+      },
+      "corrections": {
+        "cle": "corrections",
+        "bloc": "",
+        "largeur": "pleine",
+        "libelle": "Paies dites par vous",
+        "forme": "rangees",
+        "place": "base",
+        "aide": "",
+        "valeur": null,
+        "parties": [
+          {
+            "cle": "paie",
+            "libelle": "Paie",
+            "forme": "choix_rendu",
+            "choix": [],
+            "ouverte": true
+          },
+          {
+            "cle": "fin",
+            "libelle": "Fin",
+            "forme": "date",
+            "ouverte": true
+          },
+          {
+            "cle": "cachets",
+            "libelle": "Cachets",
+            "forme": "nombre",
+            "ouverte": true
+          },
+          {
+            "cle": "heures",
+            "libelle": "Heures",
+            "forme": "nombre",
+            "ouverte": true
+          },
+          {
+            "cle": "jours",
+            "libelle": "Jours",
+            "forme": "nombre",
+            "ouverte": true
+          },
+          {
+            "cle": "brut",
+            "libelle": "Brut",
+            "forme": "montant",
+            "ouverte": true
+          }
+        ]
+      },
+      "anniversaire": {
+        "cle": "anniversaire",
+        "bloc": "",
+        "largeur": "demie",
+        "libelle": "Date anniversaire (si vous en avez une)",
+        "forme": "date",
+        "place": "base",
+        "aide": "",
+        "valeur": null
+      },
+      "periodes": {
+        "cle": "periodes",
+        "bloc": "",
+        "largeur": "pleine",
+        "libelle": "Arrêts et congés",
+        "forme": "rangees",
+        "place": "base",
+        "aide": "",
+        "valeur": null,
+        "parties": [
+          {
+            "cle": "quoi",
+            "libelle": "Quoi",
+            "forme": "choix",
+            "choix": [
+              {
+                "code": "maladie",
+                "libelle": "Maladie hors contrat"
+              },
+              {
+                "code": "affection_de_longue_duree",
+                "libelle": "Affection de longue durée"
+              },
+              {
+                "code": "maternite",
+                "libelle": "Congé maternité"
+              },
+              {
+                "code": "paternite",
+                "libelle": "Congé paternité"
+              },
+              {
+                "code": "adoption",
+                "libelle": "Adoption"
+              },
+              {
+                "code": "accident_du_travail",
+                "libelle": "Accident du travail"
+              },
+              {
+                "code": "arret_pendant_un_contrat",
+                "libelle": "Arrêt pendant un contrat"
+              }
+            ],
+            "ouverte": true
+          },
+          {
+            "cle": "du",
+            "libelle": "Du",
+            "forme": "date",
+            "ouverte": true
+          },
+          {
+            "cle": "au",
+            "libelle": "Au",
+            "forme": "date",
+            "ouverte": true
+          }
+        ],
+        "ajouter": "Un arrêt maladie, un congé maternité…",
+        "retirer": "Retirer"
+      }
+    }
+  ]
+}

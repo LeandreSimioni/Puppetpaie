@@ -133,8 +133,9 @@ pub struct TravailDuMois {
     pub salaire: Option<Montant>,
 }
 
-/// L'ALLOCATION D'UN JOUR PAYE : la brute ; le salaire journalier moyen (art. 19) et la participation qu'il donne, exacts ;
-/// la CSG et la CRDS ; et la nette, ce qu'un jour paye verse.
+/// L'ALLOCATION D'UN JOUR PAYE : la brute ; le salaire journalier moyen (art. 19) et la participation retenue
+/// (`participation_retraite` : sans faire descendre l'allocation sous l'allocation minimale), exacts ; la CSG et la
+/// CRDS ; et la nette, ce qu'un jour paye verse.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AllocationDuJour {
     pub brute: Montant,
@@ -145,10 +146,15 @@ pub struct AllocationDuJour {
 }
 
 impl AllocationDuJour {
-    /// Ce que versent les jours payes `jours` (la nette), au centime : ce qu'un mois de ces jours touche, ou ce que des
-    /// jours retires lui font perdre.
+    /// L'allocation d'un jour telle qu'on la dit : apres la participation retraite, avant la CSG et la CRDS.
+    pub fn apres_participation(&self) -> Montant {
+        self.brute - self.participation
+    }
+
+    /// Ce que valent les jours payes `jours` a l'allocation d'un jour telle qu'on la dit (`apres_participation`), au
+    /// centime : ce que des jours retires font perdre a un mois.
     pub fn pour_les_jours(&self, jours: Jours) -> Montant {
-        pour(jours, self.nette).au_centime()
+        pour(jours, self.apres_participation()).au_centime()
     }
 }
 
@@ -280,18 +286,28 @@ pub fn plafond_mensuel_livre(an: Annee) -> R<Option<(Annee, Montant)>> {
     Ok(None)
 }
 
+/// LA PARTICIPATION RETRAITE D'UN JOUR (art. 19) sur l'allocation brute `allocation` de l'annexe `annexe` : le salaire
+/// journalier moyen (le salaire de reference `salaire` sur les jours de ses heures `heures`), la participation retenue
+/// (son taux de ce salaire, sans faire descendre l'allocation sous l'allocation minimale, ni plus que la brute), et
+/// l'allocation apres elle. C'est l'allocation d'un jour telle qu'on la dit (Léandre, 04/12/2026 : un seul montant par
+/// jour, apres la participation retraite), et la seule participation que retient un jour paye (`annee`).
+pub fn participation_retraite(t: &Allocation, annexe: AnnexeChomage, salaire: Montant, heures: Heures, allocation: Montant) -> R<(MontantUnitaire, Montant, Montant)> {
+    let a = t.activite(annexe);
+    let jours = heures.en_jours(a.heures_par_jour).ok_or_else(|| socle::fichiers::absent("heures_par_jour"))?;
+    let sjm = match salaire.par_jour(jours) {
+        Some(s) => s,
+        None => return Err(socle::refus!("le salaire journalier moyen ne se calcule pas : aucune heure travaillée")),
+    };
+    let due = sjm.fois_taux(t.participation.taux).fois(1);
+    let apres = (allocation - due).max(t.aj_minimale.montant).min(allocation);
+    Ok((sjm, allocation - apres, apres))
+}
+
 /// L'ALLOCATION D'UN JOUR PAYE (art. 19 ; circulaire Unedic 2026-06, fiche 2, § 7, exemple 20) : voir le module. La CSG
 /// puis la CRDS se comparent au plancher sur l'allocation brute, diminuee de ce qui est deja pris (exemple 20 : « Base
 /// d'exonération = 108,80 € », puis « Base d'exonération = ARE – CSG = 102,17 € »), et ne la font pas passer dessous.
 pub fn allocation_du_jour(t: &Allocation, o: &OuvertureDesDroits) -> R<AllocationDuJour> {
-    let a = t.activite(o.annexe);
-    let jours = o.heures.en_jours(a.heures_par_jour).ok_or_else(|| socle::fichiers::absent("heures_par_jour"))?;
-    let sjm = match o.salaire_de_reference.par_jour(jours) {
-        Some(s) => s,
-        None => return Err(socle::refus!("le salaire journalier moyen ne se calcule pas : aucune heure travaillée")),
-    };
-    let participation = sjm.fois_taux(t.participation.taux).fois(1);
-    let apres_participation = (o.allocation - participation).max(t.aj_minimale.montant).min(o.allocation);
+    let (sjm, participation, apres_participation) = participation_retraite(t, o.annexe, o.salaire_de_reference, o.heures, o.allocation)?;
     let c = &t.contributions;
     let assiette = (o.allocation - o.allocation.fois_taux(c.abattement)).au_centime();
     // Ce qu'une contribution prend : son montant sur l'assiette, au plus ce qui depasse le plancher de la base.

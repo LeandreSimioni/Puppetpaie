@@ -208,7 +208,7 @@ var dire = null;
     try {
       sessionStorage.setItem(GARDE, JSON.stringify({ saisie: saisie }));
     } catch (e) {
-      gardeRatee = "Ce navigateur ne garde pas ce que vous saisissez : recharger la page l'effacerait (" + texteDErreur(e) + ").";
+      gardeRatee = "Si vous rechargez la page, ce que vous avez saisi sera perdu.";
     }
   }
 
@@ -230,7 +230,7 @@ var dire = null;
       gardeRatee = null;
     } catch (e) {
       try { sessionStorage.removeItem(GARDE_FICHIERS); } catch (e2) { /* le message ci-dessous le dit déjà */ }
-      gardeRatee = "Vos bulletins sont trop lourds pour que ce navigateur les garde : si la page se recharge, il faudra les redéposer. Vos lignes, elles, sont gardées.";
+      gardeRatee = "Si vous rechargez la page, redéposez vos bulletins.";
     }
   }
 
@@ -475,8 +475,8 @@ var dire = null;
     enLecture = enLecture.filter(function (n) { return postes.indexOf(n) < 0 || enReconnaissance[n]; });
   }
 
-  // LE TÉMOIN DE LA RÉPONSE : « à jour », ou « recalcul… » qui tourne tant que la page attend le moteur (il se charge,
-  // il calcule, ou les mots d'une image se reconnaissent).
+  // LE TÉMOIN DE LA RÉPONSE : « recalcul… » qui tourne tant que la page attend le moteur (il se charge, il calcule, ou
+  // les mots d'une image se reconnaissent) ; à jour, il ne se voit pas (le rapport d'essai du 04/12/2026).
   function aJour() {
     return repondu && !enCours && !encore && !enLecture.length && !Object.keys(enReconnaissance).length;
   }
@@ -486,7 +486,7 @@ var dire = null;
     if (!t) return;
     var ok = aJour();
     t.className = "temoin" + (ok ? "" : " tourne");
-    t.lastChild.textContent = ok ? "à jour" : "recalcul…";
+    t.lastChild.textContent = ok ? "" : "recalcul…";
   }
 
   function calculer() {
@@ -604,7 +604,8 @@ var dire = null;
   }
 
   function enIso(texte) {
-    var m = /^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})$/.exec(texte);
+    // « 15/03/2026 », « 15.3.2026 », ou les huit chiffres seuls, « 15032026 » (un clavier de chiffres n'a pas de barre).
+    var m = /^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})$/.exec(texte) || /^(\d{2})(\d{2})(\d{4})$/.exec(texte);
     if (!m) return texte;
     var deux = function (x) { return x.length === 1 ? "0" + x : x; };
     return m[3] + "-" + deux(m[2]) + "-" + deux(m[1]);
@@ -622,17 +623,41 @@ var dire = null;
     cal.type = "date";
     cal.tabIndex = -1;
     cal.setAttribute("aria-hidden", "true");
-    if (typeof cal.showPicker === "function") {
-      // Sur un téléphone, le calendrier, pas le clavier ; un navigateur qui ne l'ouvre pas rend le clavier.
+    // Avec une souris, la case se tape : un calendrier ouvert au clic prendrait les touches, et ce qu'on tape après un
+    // clic se perdrait (le rapport d'essai du 04/12/2026, reproduit en Playwright). Au doigt, le toucher ouvre le
+    // calendrier ; refermé sans date, le toucher suivant ouvre le clavier (des chiffres), et la case se tape. Une date
+    // prise ou tapée rend le calendrier au toucher suivant. Un navigateur qui n'ouvre pas le calendrier rend le clavier.
+    var auDoigt = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    if (auDoigt && typeof cal.showPicker === "function") {
       i.inputMode = "none";
+      var calendrierOuvert = false;
+      // Le clavier ne s'ouvre qu'en reprenant la case avec sa nouvelle forme de saisie.
+      var auClavier = function () {
+        i.inputMode = "numeric";
+        i.blur();
+        i.focus();
+      };
       i.addEventListener("click", function () {
+        if (i.inputMode !== "none") return;
+        if (calendrierOuvert) {
+          auClavier();
+          return;
+        }
         cal.value = /^\d{4}-\d{2}-\d{2}$/.test(enIso(i.value)) ? enIso(i.value) : "";
         try {
           cal.showPicker();
+          calendrierOuvert = true;
         } catch (e) {
-          i.inputMode = "numeric";
+          auClavier();
         }
       });
+      // Une date prise au calendrier, ou tapée : le toucher suivant rouvre le calendrier.
+      var rendreLeCalendrier = function () {
+        calendrierOuvert = false;
+        i.inputMode = "none";
+      };
+      cal.addEventListener("change", rendreLeCalendrier);
+      i.addEventListener("change", rendreLeCalendrier);
     } else {
       i.inputMode = "numeric";
     }
@@ -757,11 +782,12 @@ var dire = null;
       r.append(b);
     }
     if (p.allocation) r.append(el("p", "allocation", p.allocation));
+    if (p.attend) r.append(el("p", "attend", p.attend));
     return r;
   }
 
-  // L'ALLOCATION VISÉE : sa case sur une ligne (son libellé, la case, son unité), le bouton qui la vide, et la réponse
-  // de la route quand elle est remplie.
+  // L'ALLOCATION VISÉE : sa case sur une ligne (son libellé, la case, son unité), le bouton qui la vide quand la route
+  // le rend, et la réponse de la route quand elle est remplie.
   function visee(b) {
     var c = b.case, id = "case-" + c.cle;
     var s = el("section", "visee");
@@ -769,20 +795,23 @@ var dire = null;
     var l = el("label", null, c.libelle);
     l.htmlFor = id;
     ligne.append(l, champ(c.forme, c.choix, saisie[c.cle], function (v) { saisie[c.cle] = v; calculer(); }, id), el("span", null, b.unite));
-    var vider = el("button", "lien", b.reinitialiser);
-    vider.type = "button";
-    vider.addEventListener("click", function () { saisie[c.cle] = ""; redessiner(); calculer(); });
-    ligne.append(vider);
+    if (b.reinitialiser) {
+      var vider = el("button", "lien", b.reinitialiser);
+      vider.type = "button";
+      vider.addEventListener("click", function () { saisie[c.cle] = ""; redessiner(); calculer(); });
+      ligne.append(vider);
+    }
     s.append(ligne);
     if (b.reponse) s.append(el("p", null, b.reponse));
     return s;
   }
 
-  // MES INDEMNITÉS DE MATERNITÉ : le titre, les deux cases, la réponse en gras, puis ce que la route dit dessous ; la
-  // dernière phrase porte « le calcul », replié, quand la route en rend un. Tout est dit par la route.
+  // MES INDEMNITÉS DE MATERNITÉ : le titre, la case des jours payés par France Travail, la réponse en gras, puis ce que
+  // la route dit dessous ; la dernière phrase porte « le calcul », replié, quand la route en rend un. Tout est dit par la
+  // route ; le début du congé est celui que la personne dit dans ses arrêts et congés.
   function maternite(b) {
     var s = el("section", "bloc");
-    s.append(el("h3", null, b.titre), dessinerCase(b.debut), dessinerCase(b.jours_france_travail));
+    s.append(el("h3", null, b.titre), dessinerCase(b.jours_france_travail));
     if (b.reponse) {
       var p = el("p");
       p.append(el("b", null, b.reponse));
@@ -793,7 +822,7 @@ var dire = null;
     dit.forEach(function (d) { s.append(el("p", null, d)); });
     if (derniere !== null) {
       var titre = el("summary");
-      titre.append(el("span", null, derniere + " ·"), el("span", "voir", b.voir));
+      titre.append(el("span", null, derniere), el("span", "voir", b.voir));
       s.append(replie("maternite", [liste(b.calcul)], titre, "pieces-repliees"));
     }
     return s;
@@ -866,16 +895,12 @@ var dire = null;
     if (b.rapporte) {
       var ra = b.rapporte;
       s.append(el("h3", null, ra.titre));
-      ra.exemples.forEach(function (x) {
+      // Chaque exemple, et sous lui son détail replié : ce que son calcul ne montre pas.
+      ra.exemples.forEach(function (x, i) {
         var e = el("div", "exemple");
-        e.append(el("p", null, x.titre), calcul(x.calcul));
+        e.append(el("p", null, x.titre), calcul(x.calcul), replie("rapporte-" + i, [liste(x.detail)]));
         s.append(e);
       });
-      s.append(replie("rapporte", [el("p", "aide", ra.aide)].concat(ra.exemples.map(function (x) {
-        var e = el("div", "exemple");
-        e.append(el("p", null, x.titre), calcul(x.detail));
-        return e;
-      }))));
     }
     if (b.comme) {
       var cm = b.comme;
@@ -1103,8 +1128,8 @@ var dire = null;
             }, "case-" + cle + "-" + n + "-" + k, texteDe(p.prerempli));
             (i2.querySelector("input") || i2).setAttribute("aria-label", p.libelle + " " + (n + 1));
             td.append(i2);
-            // Un montant porte « € », le dessin de sa forme.
-            if (p.forme === "montant") td.append(el("span", "unite", "€"));
+            // L'unité que la route dit de la partie (« € » après un brut).
+            if (t.saisie.unites[k]) td.append(el("span", "unite", t.saisie.unites[k]));
           });
         } else if (cellules && cellules[i]) {
           td.textContent = cellules[i];
@@ -1117,35 +1142,64 @@ var dire = null;
       if (n < rangs.length - 1) fin.append(boutonRetirer(cle, t.saisie.retirer, n, "×"));
       r.append(fin);
       corps.append(r);
+      // Sous la ligne, ce que la route en dit pour le rang envoyé qui la porte (ce qui lui manque pour compter).
+      var k = envoi.indexOf(n), sous = b.sous_les_lignes || [];
+      if (k >= 0 && sous[k]) {
+        var tr2 = el("tr", "dit-de-la-ligne");
+        var td2 = el("td", "aide", sous[k]);
+        td2.colSpan = t.colonnes.length + 1;
+        tr2.append(td2);
+        corps.append(tr2);
+      }
     };
     // UNE PAIE DES PIÈCES QUI SE CORRIGE (`corrige`) se modifie dans sa rangée : fermée, ses cellules et le bouton qui
-    // l'ouvre (sa rangée se pose dans la case des corrections, remplie de ce que la route dit lu) ; ouverte, sous chaque
-    // colonne qui en tient une, les parties que la route dit de la rangée (`corrige.parties`), et la croix qui la
-    // referme. Une partie qui n'est pas celle que dit la colonne (les jours, sous les heures) porte son libellé.
+    // l'ouvre (sa rangée se pose dans la case des corrections, remplie de ce que la route dit lu) ; ouverte, les parties
+    // que la route laisse sous leur colonne (`corrige.sous_leur_colonne`), puis, depuis la première colonne qui en tient
+    // une, une petite grille des autres (`corrige.en_grille`, dans son ordre), chacune sous son libellé et suivie de
+    // l'unité que la route lui donne, et la croix qui la referme.
     var co = t.saisie.corrige, cc = b.corrections;
     var cparties = {};
     if (cc) cc.parties.forEach(function (p) { cparties[p.cle] = p; });
+    var caseCorrigee = function (cr, n, k) {
+      var p = cparties[k];
+      var i2 = champ(p.forme, p.choix, cr[n][k], function (v) { cr[n][k] = v; calculer(); }, "case-" + co.case + "-" + n + "-" + k);
+      (i2.querySelector("input") || i2).setAttribute("aria-label", p.libelle + " " + (n + 1));
+      return i2;
+    };
     var ligneCorrigee = function (g) {
       var cr = saisie[co.case] || (saisie[co.case] = []);
       var n = cr.findIndex(function (r) { return r.paie === g.corrige.valeur.paie; });
       var r = el("tr", n >= 0 ? "corrigee" : null);
+      var ouverte = function (k) { return n >= 0 && cparties[k] && cparties[k].ouverte; };
+      var colonne = g.corrige.sous_leur_colonne.filter(ouverte);
+      var grille = g.corrige.en_grille.filter(ouverte);
+      // La grille commence à la première colonne qui tient une de ses parties.
+      var debut = grille.length ? t.colonnes.findIndex(function (col) {
+        return (col.parties || []).some(function (k) { return grille.indexOf(k) >= 0; });
+      }) : -1;
       t.colonnes.forEach(function (col, i) {
+        if (debut >= 0 && i > debut) return;
         var td = cellule(col);
-        var tenues = n < 0 ? [] : (col.parties || []).filter(function (k) {
-          return cparties[k] && cparties[k].ouverte && g.corrige.parties.indexOf(k) >= 0;
-        });
-        if (!tenues.length) {
+        if (i === debut) {
+          td.colSpan = t.colonnes.length - debut;
+          td.className = "grille";
+          var gr = el("div", "grille");
+          grille.forEach(function (k) {
+            var l = el("label");
+            l.append(el("span", "partie", cparties[k].libelle), caseCorrigee(cr, n, k));
+            if (co.unites[k]) l.append(el("span", "unite", co.unites[k]));
+            gr.append(l);
+          });
+          td.append(gr);
+        } else if ((col.parties || []).some(function (k) { return colonne.indexOf(k) >= 0; })) {
+          col.parties.filter(function (k) { return colonne.indexOf(k) >= 0; }).forEach(function (k) {
+            td.append(caseCorrigee(cr, n, k));
+            if (co.unites[k]) td.append(el("span", "unite", co.unites[k]));
+          });
+        } else {
           td.textContent = g.cellules[i] || "";
           if (!g.cellules[i]) td.classList.add("vide");
         }
-        tenues.forEach(function (k) {
-          var p = cparties[k];
-          if (p.libelle !== col.libelle) td.append(el("span", "partie", p.libelle));
-          var i2 = champ(p.forme, p.choix, cr[n][k], function (v) { cr[n][k] = v; calculer(); }, "case-" + co.case + "-" + n + "-" + k);
-          (i2.querySelector("input") || i2).setAttribute("aria-label", p.libelle + " " + (n + 1));
-          td.append(i2);
-          if (p.forme === "montant") td.append(el("span", "unite", "€"));
-        });
         r.append(td);
       });
       var fin = el("td", "geste");
@@ -1322,7 +1376,7 @@ var dire = null;
       return s;
     }
     var titre = el("summary");
-    titre.append(el("span", "marque lue", MARQUES.lue), el("span", null, b.replie.resume), el("span", "voir", b.replie.voir));
+    titre.append(el("span", "marque " + b.replie.marque, MARQUES[b.replie.marque]), el("span", null, b.replie.resume), el("span", "voir", b.replie.voir));
     s.append(replie("pieces", [ul], titre, "pieces-repliees"));
     return s;
   }
@@ -1416,6 +1470,13 @@ var dire = null;
     voile.append(tete, doc, bas);
     document.body.append(voile);
     document.body.classList.add("sans-defilement");
+    // Sur un ordinateur, la boîte s'ouvre là où la paie se remplit : ses cases en vue, le curseur dans la première (sur
+    // un téléphone, le clavier ne s'ouvre qu'au toucher de la case).
+    if (window.matchMedia("(pointer: fine)").matches) {
+      var premiere = cases.querySelector("input, select, textarea");
+      bas.scrollIntoView({ block: "nearest" });
+      if (premiere) premiere.focus({ preventScroll: true });
+    }
 
     var clore = function () {
       voile.remove();
@@ -1471,7 +1532,7 @@ var dire = null;
     if (b.est === "case") cases.push(b);
     if (b.est === "visee") cases.push(b.case);
     if (b.est === "annee" && b.case) cases.push(b.case);
-    if (b.est === "maternite") cases.push(b.debut, b.jours_france_travail);
+    if (b.est === "maternite") cases.push(b.jours_france_travail);
     if (b.est === "paies") {
       cases.push(b.lignes);
       if (b.corrections) cases.push(b.corrections);
