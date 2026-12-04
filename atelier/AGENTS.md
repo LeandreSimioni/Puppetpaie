@@ -9,8 +9,8 @@ Trois rôles, trois méthodes (`journal/methodes/` du privé).
 
 - **L'orchestrateur** est la séance que Léandre a ouverte : il parle à Léandre, **tout le temps**, et lui dit les choses
   simplement, avec une image ou un exemple plutôt qu'un résumé ; il trie ce qui remonte pour que Léandre ne reçoive
-  que des décisions. Il découpe, lance les sous-agents, fusionne, lance **la** suite complète avant chaque PR (en
-  arrière-plan : il reste disponible pour Léandre), pousse, ouvre la PR, commente et ferme les tickets, écrit le
+  que des décisions. Il découpe, lance les sous-agents, fusionne, lance **la** suite complète une fois, quand
+  Léandre s'apprête à fusionner (en arrière-plan : il reste disponible pour Léandre), pousse alors, ouvre la PR, commente et ferme les tickets, écrit le
   journal. « À la fin de la séance », « on ferme le ticket » : c'est lui (`methodes/ORCHESTRATEUR.md`).
 - **Le trieur des retours** (un Opus, bientôt lancé seul de temps en temps) ne croit aucun retour sur parole : il le
   rejoue, le vérifie contre les textes, le range, et prépare pour chaque vrai problème un traitement justifié que
@@ -232,7 +232,10 @@ par son nom dans le JS : on lit sa fiche.
   qu'elle n'a pas joué. **Ce n'est pas un test de plus.**
 - **La vérification se fait à l'arrivée de chaque lot**, pas à la fin : compilé, testé, relu par l'orchestrateur puis
   par un agent neuf (« Une seule vérification, à l'arrivée ») : une passation crue sur parole cache ses replis, et des
-  lots compilés ensemble à la fin empilent les rouges.
+  lots compilés ensemble à la fin empilent les rouges. Le lot propre se fusionne sur la branche de séance, **sans
+  pousser** (Léandre, 04/12/2026).
+- **Une seule fois, quand Léandre s'apprête à fusionner** : le binaire de l'atelier refait, les cibles Windows et
+  navigateur, la suite complète, puis le push (« Faire tourner le code dans le conteneur »). Jamais à chaque lot.
 - **Le glossaire se tient dans le lot** : le relecteur neuf de chaque lot répond aussi à « une notion neuve est-elle
   restée en texte, ou a-t-elle un type absent du glossaire ? » ; une notion neuve entre au glossaire
   (`docs/ARCHITECTURE.md`, « Le glossaire ») dans le lot qui la crée, et un test de structure vérifie que chaque type
@@ -482,10 +485,10 @@ journal des incidents. `PUPPETPAIE_INCIDENTS=<dossier>` déplace le journal des 
 `<dossier>/incidents.json`.
 
 **Une PR dont la suite est rouge ne se fusionne pas.** La suite complète (`cargo test --profile essais --no-fail-fast`,
-dans `atelier/sources`) se lance **une fois avant chaque PR, par l'orchestrateur**, en arrière-plan ; à l'arrivée d'un
+dans `atelier/sources`) se lance **une fois, par l'orchestrateur, quand Léandre s'apprête à fusionner**, en arrière-plan ; à l'arrivée d'un
 lot, il ne lance que les tests des crates que le lot touche (`-p <crate>` ; dans `moteur`, le binaire concerné :
 `-p moteur --test routes`, `--test rejeu`…). Avant, `rm -rf "${CARGO_TARGET_DIR:-target}/tmp"` (les dossiers de travail
-des tests, ~3 Go). **Avant chaque PR aussi, la cible Windows se vérifie**, celle que les compagnies reçoivent :
+des tests, ~3 Go). **À ce moment aussi, la cible Windows se vérifie**, celle que les compagnies reçoivent :
 `cargo check --locked --target x86_64-pc-windows-gnu --manifest-path moteur/Cargo.toml`, puis celui de
 `fenetre/Cargo.toml` (dans un conteneur neuf : `rustup target add x86_64-pc-windows-gnu` et le paquet
 `gcc-mingw-w64-x86-64`) ; le flux « Tests » le fait aussi (son passage `windows`), après chaque fusion sur `main` ou
@@ -527,8 +530,8 @@ refait après chaque fusion sur `main`). **Toute compilation et tout test de l'o
   compilé** (`atelier/sources/atelier/bin/linux/moteur-atelier`) : le garde avant commit et la publication s'en servent
   sans rien compiler. Il embarque les routes et le calcul : à son lancement, il compare l'empreinte des sources qu'il
   porte à celle des sources présentes (`atelier::fraicheur`) et dit « ATTENTION » s'il date d'avant elles ; ce qu'il
-  rejoue alors ne prouve rien. L'exécutant ne le compile jamais ; l'orchestrateur le refait avant chaque PR dont il voit
-  l'avertissement (`cargo build --release -p atelier`, dans la cible de l'atelier, puis copier le binaire).
+  rejoue alors ne prouve rien. L'exécutant ne le compile jamais ; l'orchestrateur le refait une fois, avec la suite
+  complète, quand il en voit l'avertissement (`cargo build --release -p atelier`, dans la cible de l'atelier, puis copier le binaire).
 
 ## Les règles de fond du logiciel
 
