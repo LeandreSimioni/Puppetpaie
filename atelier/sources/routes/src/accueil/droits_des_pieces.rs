@@ -3921,7 +3921,8 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     }
     // Pourquoi ce jour, replie dans le detail : la paie qui sort des 12 mois, et ce qui manquera ensuite.
     if let Some(b) = &butoir {
-        notes.push(pourquoi_le_butoir(b, &a_partir));
+        let veille = droit::allocation::affiliation(inst, &constantes, r, &lignes, &periodes, &cle, b.jour, a_partir.precedente, naissance)?;
+        notes.push(pourquoi_le_butoir(b, &veille));
     }
     // Les paies que la fenetre compte : celles de la position retenue.
     let fenetre: Vec<(&Declare, &PaieComptee)> = declarees.iter().filter(|(d, _)| aff.position.engagements.contains(d)).map(|(d, i)| (d, &comptees[*i])).collect();
@@ -4298,22 +4299,28 @@ fn demande_dite(supposees: &BTreeMap<String, (Option<Montant>, bool)>) -> Option
     })
 }
 
-/// POURQUOI LE JOUR BUTOIR, en une phrase des details : les paies qui sortent des 12 mois le lendemain, et ce qui
-/// manquera alors ; le texte (art. 3).
-fn pourquoi_le_butoir(b: &droit::allocation::Butoir, aff: &Affiliation) -> String {
-    let c = &aff.position.constantes;
-    let sortent: Vec<&Declare> = aff.position.engagements.iter().filter(|d| !b.lendemain.position.engagements.contains(d)).collect();
+/// POURQUOI LE JOUR BUTOIR, en une phrase des details : ce qui sort des 12 mois le lendemain (les paies qui comptent a
+/// la `veille`, ce jour-la, et plus le lendemain ; sinon un jour d'un arret ou d'un conge qui compte cinq heures,
+/// art. 3 §3), et ce qui manquera alors (art. 3).
+fn pourquoi_le_butoir(b: &droit::allocation::Butoir, veille: &Affiliation) -> String {
+    let c = &veille.position.constantes;
+    let sortent: Vec<&Declare> = veille.position.engagements.iter().filter(|d| !b.lendemain.position.engagements.contains(d)).collect();
     let heures: Heures = sortent.iter().map(|d| d.heures_equivalentes(c)).sum();
     let fins: Vec<String> = sortent.iter().map(|d| d.fin.jj_mm_aaaa()).collect();
-    format!(
-        "Après le {}, les {} h {} le {} sortent {} : il vous manquera {} h.",
-        b.jour.jj_mm_aaaa(),
-        dit(heures),
-        if fins.len() > 1 { "des paies qui finissent" } else { "de la paie qui finit" },
-        fins.join(" et le "),
-        if aff.precedente.is_some() { "de la période comptée" } else { "des 12 mois" },
-        dit(b.lendemain.manque.au_centieme())
-    )
+    let ou = if veille.precedente.is_some() { "de la période comptée" } else { "des 12 mois" };
+    let manque = dit(b.lendemain.manque.au_centieme());
+    match fins.is_empty() {
+        true => format!("Après le {}, un jour de vos arrêts et congés sort {} : il vous manquera {} h.", b.jour.jj_mm_aaaa(), ou, manque),
+        false => format!(
+            "Après le {}, les {} h {} le {} sortent {} : il vous manquera {} h.",
+            b.jour.jj_mm_aaaa(),
+            dit(heures),
+            if fins.len() > 1 { "des paies qui finissent" } else { "de la paie qui finit" },
+            fins.join(" et le "),
+            ou,
+            manque
+        ),
+    }
 }
 
 /// LA PERIODE QUI COMPTE, quand elle s'est allongee a la readmission (`Affiliation::periodes_en_plus` ; annexes VIII et
