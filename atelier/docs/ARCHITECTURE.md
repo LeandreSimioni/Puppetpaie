@@ -593,6 +593,9 @@ un libellé, chacun sa forme.
 | qui ouvre le coffre d'une compagnie, donc le seul mot de passe du logiciel qu'elle accepte (elle, ou l'administrateur auquel elle est rattachée ; `routes::coffre::qui_ouvre` le dit) | `compagnie::demande::QuiOuvre` | `compagnie/src/demande.rs` |
 | demande du mot de passe du logiciel (lequel, de qui, pour quel geste ; la même dans la page, la fenêtre du système et le terminal, et dans le refus d'un mot de passe faux ; composée par `routes::coffre::demande`) | `compagnie::demande::DemandeDuMotDePasse` | `compagnie/src/demande.rs` |
 | échec d'une mise à jour | `EchecDeMiseAJour` | `compagnie/src/maj.rs` |
+| catalogue des fictives d'une version (`logiciel/donnees/fictives-livrees.json`, que « Publier » écrit : le dossier, le nom et le lieu de chaque fictive livrée, qui fait sa tuile avant qu'elle soit là), une de ses fictives | `CatalogueDesFictives`, `FictiveDuCatalogue` | `compagnie/src/installation.rs` |
+| ce qu'un clic demande d'une fictive livrée (la recevoir, absente ; la remettre à zéro) | `DemandeDeFictive` | `compagnie/src/maj.rs` |
+| avancement d'une fictive qui se télécharge (la phrase, reçus, attendus, la progression, quand relire ; `fini` une fois posée) | `AvancementDesFictives` | `compagnie/src/maj.rs` |
 | numéro du ticket qui suit un retour chez l'éditeur (que le serveur du filet rend ; pas le numéro du retour, `NumeroDeRetour`) | `NumeroDeTicket` | `compagnie/src/editeur.rs` |
 | système | `Systeme` | `compagnie/src/maj.rs` |
 | clé d'archive | `CleDArchive` | `compagnie/src/maj.rs` |
@@ -2416,7 +2419,7 @@ des fictives), et ce que l'écran lit d'un mois : `apercu_dsn.rs`, `historique_m
 | dossier | ce qu'il porte |
 |---|---|
 | `interface/` | le serveur local de la page (127.0.0.1, un jeton par appel), l'accueil et ses compagnies, une fenêtre par installation, la veille qui tourne ; dans le navigateur (la cible WASI), la même fenêtre sert les demandes de l'onglet sans serveur (`onglet.rs`) |
-| `publication/` | ce que le flux « Publier » appelle sur le `moteur` qu'il vient de compiler (`moteur maj --publier-github`, `--cle-github`, `--marquer-fictives`, `--poser-fictives`) : les archives, la signature par la graine de GitHub, les fictives livrées |
+| `publication/` | ce que le flux « Publier » appelle sur le `moteur` qu'il vient de compiler (`moteur maj --publier-github`, `--cle-github`, `--marquer-fictives`, qui écrit aussi le catalogue des fictives) : les archives, la signature par la graine de GitHub, les fictives livrées |
 | `commandes/` | ce qui n'est pas un geste de l'écran : le coffre, la restauration, la mise à jour ; l'aiguillage de la ligne de commande (`ligne_de_commande`), que `moteur-atelier` reprend avec ses commandes ; les gestes passent par `moteur route` |
 
 À la racine : `lib.rs`, `main.rs`.
@@ -5145,28 +5148,42 @@ jamais en perdre ni rien gagner sous `archives` qui ne soit un système.
 `derniere.json` nomme sous `fictives` avec l'**empreinte** de leur contenu
 (SHA-256 des fichiers livrés et de leurs noms, ni compression ni dates). Les
 **archives d'installation** (`puppetpaie-<version>-<système>-installation.zip`,
-Linux, Mac et tous ; `publication::publier::archiver_installation`) : `logiciel/` et
-`fictives/`, ce qu'on décompresse pour installer ; ni signées ni nommées,
-comme l'installeur Windows.
+Linux, Mac et tous ; `publication::publier::archiver_installation`) : `logiciel/`,
+ce qu'on décompresse pour installer, sans aucune fictive ; ni signées ni nommées,
+comme l'installeur Windows, qui n'en pose pas non plus.
 
-**Les fictives se mettent à jour à part.** Une
-installation retient la livraison qu'elle a dans `fictives/.livraison.json`
-(`empreinte`, et `posees` : le nom et l'empreinte de chaque fictive qu'elle a
-posée) ; chaque fictive posée porte sa marque, `.livree.json` (son empreinte).
-L'archive d'installation les porte, l'installeur Windows aussi (le flux les
-pose avant, `moteur maj --marquer-fictives`). `maj::preparer_les_fictives` ne
-télécharge l'archive des fictives que si l'empreinte publiée n'est pas celle
-retenue (un dépôt de travail, qui porte `.git`, ne la reçoit jamais), la
-vérifie comme une archive du logiciel et la range dans `maj/fictives-pretes/`.
-Au lancement suivant, avant toute fenêtre, `maj::poser_les_fictives_pretes`
-remplace ce que la livraison avait posé (un dossier dont le nom est dans
-`posees` et dont la marque dit l'empreinte retenue ; sans livraison retenue,
-un dossier au nom d'une fictive livrée dont `COPIE-DE-DEVELOPPEMENT.json` dit
-« compagnie fictive <ce nom> »), joué ou non, photo d'origine comprise (elle
-se reprend à la prochaine ouverture) ; retire ce qu'elle avait posé et ne
-porte plus ; pose ce qui est nouveau. Un dossier qu'elle n'a pas posé n'est
-jamais touché : si une fictive livrée en porte le nom, elle n'est pas posée,
-et `maj/journal.log` le dit.
+**Les fictives se téléchargent au clic.** Le logiciel porte le catalogue des
+fictives de sa version (`logiciel/donnees/fictives-livrees.json`,
+`installation::CatalogueDesFictives`, que `moteur maj --marquer-fictives` écrit ;
+une installation publiée qui ne l'a pas est abîmée, et le dit ; le dépôt de
+travail, qui porte `.git` à côté de `logiciel/`, n'en a pas besoin : ses fictives
+se refont) : l'accueil en fait les tuiles, `a_telecharger` pour celles qui ne sont
+pas là. Ni la mise à jour ni l'installeur ne téléchargent de fictive. Le clic
+appelle `fictives-telecharger` (`maj::fictive_au_clic`, `DemandeDeFictive::Venue`) :
+un fil prend l'archive des fictives de la version installée (`derniere.json` doit
+nommer cette version, sinon « mettez d'abord PuppetPaie à jour »), la vérifie
+(condensat, signature, puis l'empreinte de ce qu'elle porte), la déballe dans
+`maj/fictives-recues/` et pose les fictives qui manquent, sans jamais toucher à
+une fictive déjà là ; la route rend l'avancement (`AvancementDesFictives`), que la
+page relit jusqu'à `fini` (`patienter` attend la fin, en ligne de commande).
+« Remettre à zéro » (`DemandeDeFictive::RemiseAZero`) retélécharge de même et
+remplace la fictive, en gardant ce qui appartient au poste (`PROPRES_AU_POSTE`) ;
+hors ligne, rien n'est effacé. Le dépôt de travail ne reçoit rien. Une
+installation retient ce qu'elle a posé dans `fictives/.livraison.json`
+(`empreinte`, et `posees` : le nom et l'empreinte de chaque fictive) ; chaque
+fictive posée porte sa marque, `.livree.json` (son empreinte). Dans la démo du
+navigateur, la page télécharge l'archive de la seule fictive (`<dossier>.tar.gz`,
+import `puppetpaie.telecharger`, `atelier/site/demo/LISEZ-MOI.md`).
+
+Une livraison qu'une version d'avant a rangée dans `maj/fictives-pretes/` se pose
+encore au lancement, avant toute fenêtre (`maj::poser_les_fictives_pretes`) : elle
+remplace ce que la livraison avait posé (un dossier dont le nom est dans `posees`
+et dont la marque dit l'empreinte retenue ; sans livraison retenue, un dossier au
+nom d'une fictive livrée dont `COPIE-DE-DEVELOPPEMENT.json` dit « compagnie
+fictive <ce nom> »), joué ou non ; retire ce qu'elle avait posé et ne porte plus ;
+pose ce qui est nouveau. Un dossier qu'elle n'a pas posé n'est jamais touché : si
+une fictive livrée en porte le nom, elle n'est pas posée, et `maj/journal.log` le
+dit.
 
 - `verifier` — au lancement, en fond : lit `derniere.json`, prend une version
   plus récente, télécharge l'archive de son système (`maj::SYSTEME`), ou celle

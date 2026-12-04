@@ -22,7 +22,7 @@
 //! qui est ecarte, et pourquoi :
 //! - le chemin du dossier de test, s'il apparait (un texte qui cite un chemin) : remplace par `<racine>` ;
 //! - le cache que la fenetre refait (`ouverture.etat.json`) et les fichiers caches (`.ouverture.json`, la
-//!   trace du dernier passage de la veille, `.origine/`) : ce ne sont pas des sorties ;
+//!   trace du dernier passage de la veille) : ce ne sont pas des sorties ;
 //! - les copies d'avant une ecriture (`avant/`) : seulement leur nom ;
 //! - le texte d'une convention (`config/conventions/`) : son empreinte seulement ; c'est le texte envoye, pose tel
 //!   quel, que `le_texte_envoye_est_le_texte_servi` (`structure.rs`) compare deja au texte servi.

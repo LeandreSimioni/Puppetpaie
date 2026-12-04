@@ -1,7 +1,7 @@
 ; L'INSTALLEUR WINDOWS DE PUPPETPAIE (lot I1, 14/10/2026). Se compile par `construire.sh`, jamais seul : il recoit
 ; VERSION (la version LUE, JJ.MM.AAAA : tout ce que l'installeur montre), VERSION_WINDOWS (l'identifiant AAAA.MM.JJ en a.b.c.0), PREPA (le dossier de preparation, avec poser.nsh, retirer.nsh et pose\), ICONE et SORTIE.
 ;
-; Il pose ce qu'une compagnie recoit -- `logiciel\` et `fictives\` -- dans un dossier ou l'utilisateur ecrit sans etre
+; Il pose ce qu'une compagnie recoit -- `logiciel\` ; `fictives\` nait au premier clic sur une tuile -- dans un dossier ou l'utilisateur ecrit sans etre
 ; administrateur : `prive\` et `compagnies\` naitront a cote de `logiciel\` (moteur/src/compagnie/installation.rs,
 ; base()). Deux chemins, choisis au debut (Leandre, 14/10/2026) :
 ;   - PAR DEFAUT : Documents\PuppetPaie (visible, par utilisateur, dans les sauvegardes Windows), un raccourci dans le
@@ -212,7 +212,8 @@ Section "PuppetPaie" SecProgramme
   SectionIn RO
   SetShellVarContext current
 
-  ; Ce qu'une compagnie recoit : logiciel\ et fictives\, fichier par fichier (liste tiree de Git par construire.sh),
+  ; Ce qu'une compagnie recoit : logiciel\, fichier par fichier (liste tiree de Git par construire.sh, plus le catalogue
+  ; des fictives ; les fictives se telechargent au premier clic sur leur tuile),
   ; et rien d'autre : bride par defaut, le paquet n'est pas soude (le geste de l'accueil reste possible).
   !include "${PREPA}/poser.nsh"
 

@@ -148,13 +148,13 @@ code la déballe telle quelle : elle ne change plus (tête de `compagnie/src/maj
 
 **Les compagnies fictives voyagent à part** (`puppetpaie-<version>-fictives.zip`,
 signée, nommée dans `derniere.json` sous `fictives` avec l'empreinte de son
-contenu). Une installation ne la télécharge que si les fictives ont changé
-depuis celles qu'elle a (`fictives/.livraison.json`) ; elles remplacent alors,
-au lancement suivant, les fictives que la livraison avait posées, jouées ou
-non, photo d'origine comprise ; une fictive retirée disparaît, une nouvelle
-apparaît. Un dossier que la livraison n'a pas posé (une fictive copiée et
-renommée, une fictive faite sur le poste) n'est jamais touché, ni rien hors de
-`fictives/`. La mise à jour du logiciel, elle, ne touche jamais `fictives/`.
+contenu). Ni l'installeur, ni l'archive d'installation, ni la mise à jour n'en
+portent : le logiciel porte leur catalogue (`logiciel/donnees/fictives-livrees.json`),
+dont l'accueil fait les tuiles, et le premier clic sur une tuile télécharge
+l'archive de la version installée, la vérifie et pose les fictives qui manquent ;
+« Remettre à zéro » la retélécharge et remplace la fictive. Une fictive déjà là
+n'est jamais remplacée par un clic, ni rien hors de `fictives/` touché. Le dépôt
+de travail (`.git`) ne reçoit rien : ses fictives se refont.
 
 Le flux « Publier » compile les programmes des trois systèmes (Linux et Mac ne
 sont posés dans `logiciel/linux/` et `logiciel/mac/` que par lui : jamais
