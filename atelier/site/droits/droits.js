@@ -1091,6 +1091,19 @@ var dire = null;
       li.append(el("span", "marque " + (lit ? "lecture" : p.marque), lit ? "" : MARQUES[p.marque]));
       var quoi = el("div");
       quoi.append(el("span", "nom", p.fichier), el("div", "aide", lit ? "lecture…" : p.phrase));
+      // Une paie sous le minimum de sa convention : la phrase de la route, et son lien vers l'article, dans un nouvel
+      // onglet.
+      (p.minimums || []).forEach(function (m) {
+        var d = el("div", "minimum", m.phrase + " ");
+        if (m.lire.adresse) {
+          var a = el("a", null, "▸ " + m.lire.libelle);
+          a.href = m.lire.adresse;
+          a.target = "_blank";
+          a.rel = "noopener";
+          d.append(a);
+        }
+        quoi.append(d);
+      });
       (p.remplir || []).forEach(function (r) {
         var bouton = el("button", "remplir", r.libelle);
         bouton.type = "button";
