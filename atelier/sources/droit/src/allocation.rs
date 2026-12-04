@@ -538,7 +538,7 @@ pub struct Butoir {
 /// fenetre des 365 jours jusqu'a L + 364 (`cumul::fenetre_douze_mois`), dans celle allongee de k periodes de 30 jours
 /// jusqu'a L + 364 + 30 k ; a la readmission, aucune fenetre ne remonte a la fin de contrat precedente (art. 9 §1 a) :
 /// passe la periode qui l'atteindrait, la ligne ne compte plus.
-/// Les periodes indemnisees `periodes` (art. 3 §3 et §4) se comptent comme a cette fin : le premier jour d'une periode qui
+/// Les periodes indemnisees `periodes` (art. 3 §3 et §4) se comptent comme a cette fin : chaque jour d'une periode qui
 /// compte des heures sort de la fenetre comme une ligne qui finirait ce jour-la, et les jours qui l'allongent la
 /// prolongent d'autant (`cumul::jours_qui_allongent`).
 #[allow(clippy::too_many_arguments)]
@@ -546,13 +546,16 @@ pub fn butoir(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Declare]
     let fin = a_la_fin.position.periode.fin();
     let precedente = a_la_fin.precedente;
     let droit_ouvert = precedente.is_some();
-    // Les jours qui sortent : la fin de chaque ligne, le premier jour de chaque periode qui compte des heures.
-    let premiers = lignes.iter().filter(|l| precedente.is_none_or(|p| l.fin > p)).map(|l| l.fin).chain(
+    // Les jours qui sortent : la fin de chaque ligne, et chaque jour d'une periode qui compte des heures (cinq heures par
+    // jour de la fenetre, art. 3 §3 : ses jours en sortent l'un apres l'autre, celui qui deborde deja le debut de la
+    // fenetre compris).
+    let premiers = lignes.iter().map(|l| l.fin).chain(
         periodes
             .iter()
             .filter(|p| matches!(p.nature.regle(droit_ouvert), crate::cumul::RegleDeLaPeriode::CinqHeuresParJour { .. }))
-            .map(|p| p.periode.debut()),
+            .flat_map(|p| p.periode.jours().collect::<Vec<_>>()),
     );
+    let premiers = premiers.filter(|j| precedente.is_none_or(|p| *j > p));
     let mut jours: Vec<Jour> = Vec::new();
     for premier in premiers.collect::<Vec<_>>() {
         let en_plus = match precedente {

@@ -70,3 +70,35 @@ fn un_conge_maternite_compte_5_heures_par_jour_et_une_maladie_allonge_la_periode
     assert_eq!((sans.position.heures_ouverture().unwrap(), avec.position.heures_ouverture().unwrap()), (h("200"), h("400")));
     assert_eq!(avec.position.periode.duree().jours_a_ecrire(), 395);
 }
+
+/// LE JOUR BUTOIR AVEC UN CONGE MATERNITE (art. 3 §3) : chaque jour de la periode compte cinq heures tant qu'il est dans la
+/// fenetre, et en sort a son tour, celui d'une periode qui deborde deja le debut de la fenetre compris. Un conge du
+/// 15/05/2025 au 11/08/2025 et 100 heures finissant le 31/05/2026 : 72 jours dans la fenetre, 460 heures ; le lendemain,
+/// le 01/06/2025 en sort et il en manque 5 de plus : le butoir est le 31/05/2026.
+#[test]
+fn chaque_jour_d_un_conge_maternite_sort_de_la_fenetre_a_son_tour() {
+    use crate::outils::le_jour;
+    use droit::cumul::{Constantes, Declare, EmployeurDeLaLigne, NatureDeLaPeriode, PeriodeIndemnisee};
+    use socle::date::Periode;
+    let racine = std::env::temp_dir();
+    let c = Constantes::lire(&racine, &le_jour("2026-05-31")).unwrap();
+    let r = &allocation().unwrap().readmission;
+    let x = droit::contexte::IdSalarie::lire("X").unwrap();
+    let lignes = [Declare {
+        salarie: x.clone(),
+        debut: None,
+        fin: le_jour("2026-05-31"),
+        heures: en_texte("100").unwrap(),
+        cachets: socle::grandeurs::Cachets::ZERO,
+        brut: None,
+        heures_enseignement: Heures::ZERO,
+        heures_formation: Heures::ZERO,
+        employeur: EmployeurDeLaLigne::NonDit,
+        annexe: Some(AnnexeChomage::Viii),
+    }];
+    let maternite = [PeriodeIndemnisee { nature: NatureDeLaPeriode::Maternite, periode: Periode::du_au(le_jour("2025-05-15"), le_jour("2025-08-11")).unwrap() }];
+    let a = droit::allocation::affiliation(&racine, &c, r, &lignes, &maternite, &x, le_jour("2026-05-31"), None, None).unwrap();
+    assert_eq!(a.manque, en_texte::<Heures>("47").unwrap());
+    let b = droit::allocation::butoir(&racine, &c, r, &lignes, &maternite, &x, None, &a).unwrap().unwrap();
+    assert_eq!((b.jour, b.lendemain.manque), (le_jour("2026-05-31"), en_texte::<Heures>("52").unwrap()));
+}

@@ -344,19 +344,21 @@ impl NatureDeLaPeriode {
 }
 
 /// UNE PERIODE INDEMNISEE PAR LA SECURITE SOCIALE, hors d'un contrat de travail : sa nature et ses jours. Seuls ses jours
-/// dans la periode ou se cherchent les heures comptent (`Position::compte_de`).
+/// dans la periode ou se cherchent les heures comptent (`Position::comptes`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PeriodeIndemnisee {
     pub nature: NatureDeLaPeriode,
     pub periode: Periode,
 }
 
-/// CE QU'UNE PERIODE INDEMNISEE COMPTE DANS UNE POSITION : sa regle, ses jours dans la periode ou se cherchent les heures,
-/// et les heures qu'ils font compter (aucune, sauf a cinq heures par jour).
+/// CE QU'UNE PERIODE INDEMNISEE COMPTE DANS UNE POSITION (`Position::comptes`) : sa regle, ses jours dans la periode ou se
+/// cherchent les heures qu'aucune periode d'avant ne compte deja, les heures qu'ils font compter (aucune, sauf a cinq
+/// heures par jour), et ses jours de la periode qu'une periode d'avant compte deja.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CompteDeLaPeriode {
     pub regle: RegleDeLaPeriode,
     pub jours: Duree<EnJours>,
+    pub deja: Duree<EnJours>,
     pub heures: Heures,
 }
 
@@ -415,19 +417,38 @@ impl Position {
         Position { periodes: periodes.to_vec(), droit_ouvert, ..self }
     }
 
-    /// CE QUE LA PERIODE `p` COMPTE ICI : ses jours dans la fenetre, et cinq heures pour chacun quand sa regle le veut.
-    pub fn compte_de(&self, p: &PeriodeIndemnisee) -> CompteDeLaPeriode {
-        let regle = p.nature.regle(self.droit_ouvert);
-        // Une periode qui ne croise pas la fenetre n'y a aucun jour.
-        let jours = match p.periode.croise(&self.periode) {
-            Some(x) => x.duree(),
-            None => Duree::jours(0),
-        };
-        let heures = match regle {
-            RegleDeLaPeriode::CinqHeuresParJour { .. } => Jours::de_dates(jours.jours_a_ecrire() as usize) * self.constantes.heures_par_jour_indemnise,
-            RegleDeLaPeriode::AllongeLaPeriode | RegleDeLaPeriode::SansDroitOuvert => Heures::ZERO,
-        };
-        CompteDeLaPeriode { regle, jours, heures }
+    /// CE QUE COMPTE ICI CHAQUE PERIODE de la position (`periodes`, dans leur ordre) : ses jours dans la fenetre qu'aucune
+    /// periode d'avant ne compte deja de la meme facon (cinq heures par jour, ou l'allongement : chaque jour une fois,
+    /// comme `heures_indemnisees` et `jours_qui_allongent`), cinq heures pour chacun quand sa regle le veut, et ceux
+    /// qu'une periode d'avant compte deja.
+    pub fn comptes(&self) -> Vec<CompteDeLaPeriode> {
+        // Les jours deja comptes, pour chaque facon de compter.
+        let mut cinq_heures: std::collections::BTreeSet<Jour> = std::collections::BTreeSet::new();
+        let mut allongent: std::collections::BTreeSet<Jour> = std::collections::BTreeSet::new();
+        let mut out = Vec::new();
+        for p in &self.periodes {
+            let regle = p.nature.regle(self.droit_ouvert);
+            // Une periode qui ne croise pas la fenetre n'y a aucun jour.
+            let siens: Vec<Jour> = match p.periode.croise(&self.periode) {
+                Some(x) => x.jours().collect(),
+                None => Vec::new(),
+            };
+            let comptes = match regle {
+                RegleDeLaPeriode::CinqHeuresParJour { .. } => Some(&mut cinq_heures),
+                RegleDeLaPeriode::AllongeLaPeriode => Some(&mut allongent),
+                RegleDeLaPeriode::SansDroitOuvert => None,
+            };
+            let (neufs, deja): (std::collections::BTreeSet<Jour>, std::collections::BTreeSet<Jour>) = match comptes {
+                Some(c) => siens.into_iter().partition(|j| c.insert(*j)),
+                None => (siens.into_iter().collect(), std::collections::BTreeSet::new()),
+            };
+            let heures = match regle {
+                RegleDeLaPeriode::CinqHeuresParJour { .. } => Jours::de_dates(neufs.len()) * self.constantes.heures_par_jour_indemnise,
+                RegleDeLaPeriode::AllongeLaPeriode | RegleDeLaPeriode::SansDroitOuvert => Heures::ZERO,
+            };
+            out.push(CompteDeLaPeriode { regle, jours: en_duree(&neufs), deja: en_duree(&deja), heures });
+        }
+        out
     }
 
     /// LES HEURES DES PERIODES INDEMNISEES, a cinq heures par jour de la fenetre (art. 3 §3), chaque jour une fois.

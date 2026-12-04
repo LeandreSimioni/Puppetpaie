@@ -213,19 +213,25 @@ impl PeriodeDite {
     }
 }
 
-/// CE QUE COMPTE UNE PERIODE INDEMNISEE `p` dans la position `pos` (`droit::cumul::Position::compte_de`), en mots, sous sa
-/// rangee (la maquette : « compte 600 h (5 h par jour) »).
-fn ce_que_compte_la_periode(pos: &droit::cumul::Position, p: &droit::cumul::PeriodeIndemnisee) -> String {
+/// CE QUE COMPTE UNE PERIODE INDEMNISEE `p` dans la position `pos` (`x`, son compte : `droit::cumul::Position::comptes`),
+/// en mots, sous sa rangee (la maquette : « compte 600 h (5 h par jour) ») ; ses jours qu'une periode d'avant compte deja
+/// se disent, pour que les phrases fassent le total compte.
+fn ce_que_compte_la_periode(pos: &droit::cumul::Position, p: &droit::cumul::PeriodeIndemnisee, x: &droit::cumul::CompteDeLaPeriode) -> String {
     use droit::cumul::RegleDeLaPeriode;
-    let x = pos.compte_de(p);
     let toute = x.jours.jours_a_ecrire() == p.periode.duree().jours_a_ecrire();
     let par_jour = dit(pos.constantes.heures_par_jour_indemnise);
-    match (x.regle, x.jours.nulle()) {
-        (_, true) if x.regle != RegleDeLaPeriode::SansDroitOuvert => "hors de la période comptée : elle ne compte pas".to_string(),
-        (RegleDeLaPeriode::CinqHeuresParJour { .. }, _) if toute => format!("compte {} h ({} h par jour)", dit(x.heures), par_jour),
-        (RegleDeLaPeriode::CinqHeuresParJour { .. }, _) => format!("compte {} h ({} h par jour, {} sur {} dans la période)", dit(x.heures), par_jour, x.jours, p.periode.duree()),
-        (RegleDeLaPeriode::AllongeLaPeriode, _) => format!("allonge la période de {}", x.jours),
-        (RegleDeLaPeriode::SansDroitOuvert, _) => "ne compte qu'après un premier droit ouvert en annexe 8 ou 10 : dites votre date anniversaire".to_string(),
+    let deja = match x.deja.nulle() {
+        true => String::new(),
+        false => format!(", {} déjà comptés par une autre période", x.deja),
+    };
+    match (x.regle, x.jours.nulle(), x.deja.nulle()) {
+        (RegleDeLaPeriode::SansDroitOuvert, _, _) => "ne compte qu'après un premier droit ouvert en annexe 8 ou 10 : dites votre date anniversaire".to_string(),
+        (_, true, true) => "hors de la période comptée : elle ne compte pas".to_string(),
+        (_, true, false) => format!("ses {} dans la période sont déjà comptés par une autre période : elle ne compte rien de plus", x.deja),
+        (RegleDeLaPeriode::CinqHeuresParJour { .. }, false, _) if toute => format!("compte {} h ({} h par jour)", dit(x.heures), par_jour),
+        (RegleDeLaPeriode::CinqHeuresParJour { .. }, false, _) => format!("compte {} h ({} h par jour, {} sur {} dans la période{})", dit(x.heures), par_jour, x.jours, p.periode.duree(), deja),
+        (RegleDeLaPeriode::AllongeLaPeriode, false, true) => format!("allonge la période de {}", x.jours),
+        (RegleDeLaPeriode::AllongeLaPeriode, false, false) => format!("allonge la période de {} ({} déjà comptés par une autre période)", x.jours, x.deja),
     }
 }
 
@@ -3373,16 +3379,19 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         true => droit::allocation::affiliation(inst, &constantes, r, &lignes, &periodes, &cle, aujourdhui, aff.precedente, naissance)?,
         false => aff.clone(),
     };
-    // Ce que compte chaque periode de la charge, sous sa rangee, dans la periode de la reponse.
-    let periodes_dit: Vec<String> = c
-        .periodes
-        .iter()
-        .flatten()
-        .map(|p| match p.indemnisee() {
-            Ok(x) => ce_que_compte_la_periode(&a_partir.position, &x),
+    // Ce que compte chaque periode de la charge, sous sa rangee, dans la periode de la reponse : les periodes completes
+    // sont celles de la position (`periodes`), dans le meme ordre, et chacune y a son compte.
+    let mut comptes = a_partir.position.periodes.iter().zip(a_partir.position.comptes());
+    let mut periodes_dit: Vec<String> = Vec::new();
+    for p in c.periodes.iter().flatten() {
+        periodes_dit.push(match p.indemnisee() {
+            Ok(_) => match comptes.next() {
+                Some((x, compte)) => ce_que_compte_la_periode(&a_partir.position, x, &compte),
+                None => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une période de la charge n'est pas dans la position.".to_string())),
+            },
             Err(manque) => manque,
-        })
-        .collect();
+        });
+    }
     // JUSQU'A QUAND : la date anniversaire, quand elle est a venir ; sinon le jour ou la plus ancienne paie de la
     // periode en sort (`droit::allocation::butoir`, la periode allongee comme a cette fin).
     let anniversaire = c.anniversaire.filter(|da| *da >= aujourdhui);
