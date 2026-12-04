@@ -2161,6 +2161,8 @@ pub enum ManqueAuMinimum {
     Abattement,
     /// La ligne de salaire n'imprime pas sa quantite ou son taux.
     TauxNonImprime,
+    /// La ligne de cachets imprime un nombre a virgule, qui n'est pas un nombre de cachets.
+    CachetsAVirgule,
 }
 
 impl ManqueAuMinimum {
@@ -2176,6 +2178,7 @@ impl ManqueAuMinimum {
             ManqueAuMinimum::MontantNonLu => "un minimum n'a pas de montant qui se lise",
             ManqueAuMinimum::Abattement => "la grille abat ses minimums pour une catégorie que le bulletin ne dit pas",
             ManqueAuMinimum::TauxNonImprime => "une ligne de salaire n'imprime pas sa quantité ou son taux",
+            ManqueAuMinimum::CachetsAVirgule => "une ligne de cachets imprime un nombre à virgule",
         }
     }
 }

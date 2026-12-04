@@ -1959,17 +1959,17 @@ fn minimum_du_bulletin(
             continue;
         }
         // Le prix d'une unite que la ligne imprime ; une quantite ou un taux absent, ou des cachets a virgule (qui ne sont
-        // pas un nombre de cachets), et la ligne ne se compare pas : l'editeur le recoit.
+        // pas un nombre de cachets, la seule erreur de `imprime`), et la ligne ne se compare pas : l'editeur le recoit.
         let paye = match (l.quantite.clone(), l.taux.clone()) {
             (Some(q), Some(t)) => match engagement::ligne::PaiementDeLigne::imprime(r.unite, q, t) {
-                Ok(p) => p.taux().par_unite(),
-                Err(_cachets_a_virgule) => None,
+                Ok(p) => p.taux().par_unite().ok_or(Manque::TauxNonImprime),
+                Err(_) => Err(Manque::CachetsAVirgule),
             },
-            _ => None,
+            _ => Err(Manque::TauxNonImprime),
         };
         match paye {
-            Some(paye) => lignes.push((engagement::minima::LigneImprimee { regle: r.regle(), paye }, r.unite)),
-            None => manque(Some(r.regle()), Manque::TauxNonImprime),
+            Ok(paye) => lignes.push((engagement::minima::LigneImprimee { regle: r.regle(), paye }, r.unite)),
+            Err(m) => manque(Some(r.regle()), m),
         }
     }
     if lignes.is_empty() {
@@ -2022,10 +2022,22 @@ fn minimum_du_bulletin(
             Some(droit::catalogue::Unite::Service) => "le service",
             Some(droit::catalogue::Unite::Semaine) => "la semaine",
             Some(droit::catalogue::Unite::Mois) => "le mois",
-            Some(droit::catalogue::Unite::Forfait | droit::catalogue::Unite::Pourcentage) | None => "l'unité",
+            Some(droit::catalogue::Unite::Forfait) => "l'unité",
+            // Une ligne sous le minimum est une des lignes lues, au prix d'une unite : ni introuvable, ni en pourcentage.
+            Some(droit::catalogue::Unite::Pourcentage) | None => {
+                return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une ligne sous le minimum n'a pas d'unité.".to_string()));
+            }
         };
         let ou = if plusieurs { format!("Page {} : s", page) } else { "S".to_string() };
-        let phrase = format!("{}ous le minimum de la convention : {} {} ({}, convention {})", ou, euros(s.minimum), unite, minuscule(&s.metier), idcc);
+        let phrase = format!(
+            "{}ous le minimum de la convention : payé {} {}, le minimum est de {} ({}, convention {})",
+            ou,
+            euros(s.paye),
+            unite,
+            euros(s.minimum),
+            minuscule(&s.metier),
+            idcc
+        );
         pieces.sous_le_minimum(nom, SousLeMinimumDit { phrase, lire: droit::source::TexteALire::l_article(&idcc, &s.sources) });
     }
     Ok(())
