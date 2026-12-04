@@ -1,4 +1,12 @@
 User-agent: *
 Allow: /
 
+# Ni l'entrainement ni les reponses des IA de Google (Gemini) hors de la recherche : ces trois pages. Pour la
+# recherche (resultats et AI Overviews), elles portent `noindex`, que Googlebot doit pouvoir lire : pas de Disallow
+# pour lui.
+User-agent: Google-Extended
+Disallow: /confidentialite/
+Disallow: /utilisation/
+Disallow: /limites/
+
 Sitemap: https://puppetpaie.fr/sitemap.xml
