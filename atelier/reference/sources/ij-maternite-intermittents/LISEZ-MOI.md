@@ -2,7 +2,34 @@
 
 Déposé le 27/11/2026, apporté par Léandre, pour le ticket 728 du privé (estimer l'indemnité journalière de maternité
 d'une intermittente, sur la page publique des droits, ticket 724) et le ticket 727 (la maternité dans le calcul des
-507 heures). **Le moteur ne s'en sert pas encore.**
+507 heures).
+
+**Où le moteur s'en sert** (ticket 728) : `logiciel/donnees/maternite-intermittents.json`, lu par
+`droit::maternite` (`atelier/sources/droit/src/maternite.rs`), que la route `droits-des-pieces` dit sous « Avancé »,
+« Mes indemnités de maternité ». Ce fichier cite `legi-css-20261204.md` (R. 313-3, 1°, a et b ; R. 313-7, a et b ;
+L. 331-3), l'arrêté du 4 mai 2017 (art. 1, a et f), la circulaire de 2017 (16 heures par cachet ; le diviseur « par
+mesure de commodité »), la page du SNAM-CGT (D = 365 – JIPE – JISS), l'arrêté du 22 décembre 1955 (le minimum), la page
+d'Ameli sur les pensions d'invalidité (338,31 € par mois en 2026) et celle sur le congé de paternité (le maximum de
+104,02 €) ; R. 323-4, 3°, et R. 331-5 dans `../code-de-la-securite-sociale/articles-20261203.md`. Le taux forfaitaire de
+21 % (arrêté du 28 mars 2013) se lit dans `permanents-base.json`, qui cite déjà l'arrêté (`../arrete-2013-taux-forfaitaire-r331-5/`).
+Les lectures retenues, et ce que le calcul ne fait pas :
+
+- Point 1 (le diviseur) : 365 moins les jours payés par France Travail (une case de la page) et les jours de congé
+  maternité, paternité ou d'adoption saisis dans les arrêts et congés. Les jours d'une maladie, d'une affection de
+  longue durée ou d'un accident du travail ne s'en retirent pas : leurs jours indemnisés ne se lisent pas de leurs dates
+  (le délai de carence) ; la page dit que l'indemnité peut alors être un peu plus haute.
+- Point 2 (le plafond) : chaque paie au plafond mensuel en vigueur le dernier jour du mois qui précède le congé ; au
+  plus douze plafonds diminués de 21 % sur 365 jours par jour (le maximum d'Ameli). Avant ou après la reconstitution :
+  non tranché ; le calcul plafonne avant de diviser.
+- Point 3 : l'arrêté de 2017 compte les cachets (9, 36) ; les heures comptent chaque cachet pour 16 heures (circulaire).
+- Point 4 : la période des 9 cachets est celle de R. 313-3, 1°, b (trois mois civils ou 90 jours).
+- Point 5 : les six mois d'affiliation ne se lisent pas des paies ; la page dit qu'ils sont exigés.
+- Les jours assimilés de R. 313-8 ne se comptent pas (ceux d'un maintien de droits, L. 161-8 et L. 311-5, en sont
+  exclus, et rien ne dit lesquels le sont) ; les congés payés de la caisse des Congés Spectacles non plus (ils ne sont
+  pas sur les bulletins) ; le minimum porté aux 4/3 avec trois enfants à charge non plus (la page le dit).
+- Inférences : une paie compte dans le mois de sa fin ; la condition de montant compare le brut au salaire de référence
+  (des cotisations aux mêmes taux) ; le salaire journalier moyen du trimestre civil précédent se compte sur ses jours de
+  calendrier.
 
 ## Les fichiers
 
@@ -59,10 +86,10 @@ L'arrêté du 4 mai 2017, réimprimé de Légifrance le 04/12/2026, n'y a toujou
 depuis le 01/07/2026) et `xml/R323-4.xml` (`LEGIARTI000051226486`, depuis le 22/02/2025), texte dans
 `../code-de-la-securite-sociale/articles-20261203.md`, l. 960-966 et 1024-1029 ; ce sont encore les versions en vigueur.
 
-**Ces articles ne sont pas dans la liste que suit `releve-codes`** (`atelier/sources/atelier/src/releve/codes/textes.rs`) :
-les y ajouter est un changement de code de l'atelier et demande de refaire son binaire, ce que ce lot ne fait pas. Tant
-qu'ils n'y sont pas, `moissonner` ne les réécrit pas : un changement de leur texte ne se verra qu'en les relisant dans
-l'entrepôt.
+**`releve-codes` les suit depuis le 04/12/2026** (ticket 728 : `atelier/sources/atelier/src/releve/codes/textes.rs`, le
+domaine `maternite_intermittents` du Code de la sécurité sociale ; L. 241-3, R. 323-4 et R. 331-5 sont dans d'autres
+domaines) : `moissonner` les écrit dans `../code-de-la-securite-sociale/xml/`, une fois le binaire de l'atelier refait.
+Le moteur cite ici les copies de ce dossier (`legi-css-20261204.md`).
 
 ## Ce que les textes disent, pour le calcul
 
