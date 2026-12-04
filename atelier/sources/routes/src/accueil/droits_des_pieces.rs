@@ -3713,20 +3713,30 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
             // date anniversaire, au titre de cette fin de contrat, et la date anniversaire suivante tombe douze mois de
             // date a date apres elle (circulaire Unédic 2016-25, `unedic-circulaire-2016-25-annexes-8-10.txt`, fiche 1,
             // 2.4.1.1 et 2.4.1.2 ; l'exemple du 2.4.4 : date anniversaire au 1er février, droit rouvert au titre de la fin
-            // de contrat du 15 janvier).
+            // de contrat du 15 janvier). L'ecart entre la fin de contrat et la date anniversaire est autant de temps en
+            // moins pour faire les heures du reexamen suivant ; a partir d'un mois, il se dit (Léandre, 04/12/2026 : « On
+            // considère que 1 mois, ça va », « à partir d'1 mois, on rajoute la phrase »).
             let sous = match anniversaire.filter(|da| fin <= *da) {
                 Some(da) => {
-                    let reexamen = da.apres(Duree::jours(1))?;
                     let suivante = Anciennete::ans(1).atteinte(&fin).ok_or_else(|| {
                         socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la date anniversaire qui suit le {} ne se compte pas.", fin.jj_mm_aaaa()))
                     })?;
-                    format!(
-                        "{} · réexamen le {}, au titre de votre contrat fini le {} ; prochaine date anniversaire : {}",
-                        sous,
-                        reexamen.jj_mm_aaaa(),
-                        fin.jj_mm_aaaa(),
-                        suivante.jj_mm_aaaa()
-                    )
+                    let mois = Anciennete::revolue(&fin, &da).fois_entieres(Anciennete::mois_fixes(1))?;
+                    let prochaine = format!("{} · votre prochaine date anniversaire sera le {}", sous, suivante.jj_mm_aaaa());
+                    match mois {
+                        0 => prochaine,
+                        m => {
+                            let atteint = Anciennete::mois_fixes(m).atteinte(&fin).ok_or_else(|| {
+                                socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} mois après le {} ne se comptent pas.", m, fin.jj_mm_aaaa()))
+                            })?;
+                            let jours = Duree::ecoulee(&atteint, &da);
+                            let ecart = match jours.nulle() {
+                                true => format!("{} mois", m),
+                                false => format!("{} mois et {}", m, jours),
+                            };
+                            format!("{} : vous aurez {} de moins pour faire vos {} h", prochaine, ecart, exigees)
+                        }
+                    }
                 }
                 None => sous,
             };
