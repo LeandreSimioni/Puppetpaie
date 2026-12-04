@@ -973,21 +973,25 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
 }
 
 impl Brouillon {
-    /// LE METIER D'UNE CARTE DE CDDU DONT LE SALARIE VIENT DE CHANGER (`avant` : celui qu'elle nommait juste avant) : celui
-    /// que sa case promet pour ce salarie, et non celui qu'elle portait (une copie porte celui de sa source) : le metier
-    /// de son dernier contrat (`metier_du_dernier_contrat`, hors de l'engagement `ecrit` de la carte elle-meme), s'il est
-    /// un metier de la compagnie (`metiers`) ; sinon aucun, et la case montre celui que propose la fiche du salarie
-    /// (`Prerempli::metier`, que la paie applique). Ecrire a sa place le metier du catalogue que nomme le code de la fiche
-    /// changerait la paie : le rejeu des fictives le montre. Un pre-remplissage ne refuse rien : si le metier du dernier
-    /// contrat ne se lit pas, la carte reste sans metier, et sa carte rendue dit pourquoi
-    /// (`routes::mois::metier_du_dernier_contrat_illisible`) ; le disque qui refuse remonte (`socle::echec::de_cote`).
-    /// Le metier est lie a l'engagement, pas a la personne : il se change ensuite sur la carte, y compris par un
-    /// changement qui suit celui du salarie dans la meme charge.
-    fn metier_du_salarie_change(&mut self, avant: Option<&IdSalarie>, racine: &std::path::Path, ecrit: Option<&crate::stock::Objet>, metiers: &[droit::emplois::CodeEmploi]) -> R<()> {
-        let Brouillon::CdduSpectacle(b) = self else { return Ok(()) };
-        let Some(s) = b.salarie.as_ref().filter(|s| Some(*s) != avant) else { return Ok(()) };
-        b.metier = socle::echec::de_cote(metier_du_dernier_contrat(racine, s, ecrit))?.flatten().filter(|m| metiers.contains(m));
-        Ok(())
+    /// Le salarie d'une carte de CDDU qui ne dit pas son metier : celle dont le metier se pre-remplit
+    /// (`preremplir_le_metier`).
+    pub fn salarie_sans_metier(&self) -> Option<&IdSalarie> {
+        match self {
+            Brouillon::CdduSpectacle(b) if b.metier.is_none() => b.salarie.as_ref(),
+            _ => None,
+        }
+    }
+
+    /// LE METIER D'UNE CARTE DE CDDU QUI VIENT DE NOMMER SON SALARIE, PRE-REMPLI ET ECRIT AVEC ELLE : `metier`, celui que
+    /// la route a trouve pour ce salarie (celui de son dernier contrat, `metier_du_dernier_contrat`, sinon celui de sa
+    /// fiche), quand la carte n'en dit pas. Le metier est lie a l'engagement, pas a la personne : il se change sur la
+    /// carte. Un pre-remplissage ne refuse rien : sans metier trouve, la carte reste sans metier.
+    pub fn preremplir_le_metier(&mut self, metier: Option<droit::emplois::CodeEmploi>) {
+        if let Brouillon::CdduSpectacle(b) = self {
+            if b.salarie.is_some() && b.metier.is_none() {
+                b.metier = metier;
+            }
+        }
     }
 
     /// LES LIGNES DONT PERSONNE N'A CHOISI LA RUBRIQUE SUIVENT CELLE QUE LA CARTE PROPOSE
@@ -1325,6 +1329,11 @@ impl Changements {
         Ok(Changements(vec![Changement::Lignes(Some(vec![LigneDonnee::neuve(rubrique)?]))]))
     }
 
+    /// Un de ses changements nomme-t-il le salarie de la carte ?
+    pub fn nomment_le_salarie(&self) -> bool {
+        self.0.iter().any(|c| matches!(c, Changement::Salarie(Some(_))))
+    }
+
     /// CHAQUE CHANGEMENT APPLIQUE AU BROUILLON `b` d'une carte de `mois`, dans l'ordre (`Brouillon::changer`), tout ou
     /// rien : ses lignes se rangent d'abord, chacune lue au catalogue de la compagnie (`racine`, `ligne::ranger`) ; le
     /// premier refus (il nomme sa case, ou sa ligne) laisse `b` tel qu'il etait. `qui` : le salarie que le refus nomme,
@@ -1341,10 +1350,6 @@ impl Changements {
     /// (`niveau_parmi_les_choix`) : quand il se dit, et quand ce dont ses choix dependent change sur une carte qui en dit
     /// un (le metier, le salarie, le spectacle, la nature) ; son metier lu tel que l'engagement l'a choisi (la cle portee
     /// du brouillon, `saisie::Carte::metier_cree`).
-    ///
-    /// LE SALARIE QUI CHANGE DONNE SON METIER A LA CARTE (`Brouillon::metier_du_salarie_change`), au moment ou il change,
-    /// dans l'ordre des changements : un metier dit apres lui le remplace, un metier dit avant lui (celui d'une copie)
-    /// s'efface devant lui.
     ///
     /// SES JOURS SE RANGENT AU MOIS OU LA CARTE VIT (`ligne::ranger_a_leur_mois`), du debut qu'elle dira une fois changee :
     /// une carte dont tous les jours passent dans un mois suivant y passe, et ces jours y sont ses jours joues. Une carte
@@ -1435,10 +1440,8 @@ impl Changements {
                     ));
                 }
             }
-            let salarie_avant = essai.en_carte().salarie;
             let ch = ch.ranger(&|l| ranger(l, &q),&|nom| salarie_nomme(ctx, nom), &|nom| Ok(ctx.spectacle(nom)?.cle))?;
             essai.changer(ch, &q)?;
-            essai.metier_du_salarie_change(salarie_avant.as_ref(), &ctx.racine, ecrit, metiers)?;
         }
         let mut carte = essai.en_carte();
         // UN NUMERO DIT QUI EST DEJA CELUI D'UN AUTRE CONTRAT se refuse ici (`numeros::porteur`) : la validation ne le

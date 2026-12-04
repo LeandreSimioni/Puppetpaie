@@ -1168,6 +1168,21 @@ pub(crate) fn metiers_de_la_compagnie(ctx: &Contexte) -> R<Vec<emplois::CodeEmpl
     Ok(crate::metiers::metiers(ctx)?.into_iter().map(|m| m.code).collect())
 }
 
+/// LE METIER QU'UNE CARTE DE CDDU ECRIT QUAND ELLE NOMME LE SALARIE `s` (`engagement::carte::Brouillon::preremplir_le_metier`) :
+/// celui de son dernier contrat (`engagement::carte::metier_du_dernier_contrat`, sans l'engagement `id` de la carte,
+/// deja ecrit) ; seulement un metier de la compagnie (`metiers` : ceux que la carte offre au choix). Sans dernier
+/// contrat qui en dise un, RIEN NE S'ECRIT : la paie applique l'emploi de la fiche du salarie, tel que la fiche le dit
+/// (ses statuts, sa PCS-ESE), et la case le montre (`Prerempli::metier`). Ecrire a sa place le metier du catalogue que
+/// nomme son code changerait la paie : le rejeu des fictives le montre. L'erreur dit pourquoi rien ne se pre-remplit :
+/// elle ne refuse rien.
+fn metier_a_preremplir(ctx: &Contexte, mois: Mois, id: Option<&Identite>, s: &IdSalarie, metiers: &[emplois::CodeEmploi]) -> R<Option<emplois::CodeEmploi>> {
+    let ecrit = match id {
+        Some(i) => Some(engagement::stock::designe(&ctx.racine, mois, i)?.1),
+        None => None,
+    };
+    let offert = |m: &emplois::CodeEmploi| metiers.contains(m);
+    Ok(engagement::carte::metier_du_dernier_contrat(&ctx.racine, s, ecrit.as_ref())?.filter(offert))
+}
 
 fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     let mois = c.mois;
@@ -1191,6 +1206,7 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
             (b, Some(id), Some(o))
         }
     };
+    let nomme = c.changements.nomment_le_salarie();
     // Les heures que la charge dit sur un jour d'un mois suivant celui ou la carte vit (`b`, les changements appliques)
     // ne s'ecrivent pas : la reponse le dit (`engagement::ligne::heures_qui_ne_s_ecrivent_pas`). Elles se lisent avant que
     // les changements s'appliquent ; leur faute (une rubrique qui ne se lit pas) est celle que l'application dit d'abord.
@@ -1228,6 +1244,17 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     }
     let _verrou = verrou?;
     applique.map_err(|m| m.reclasser(Classe::Refuse))?;
+    // Une carte qui nomme son salarie ecrit son metier, si elle n'en dit pas (`metier_a_preremplir`). Un pre-remplissage
+    // ne refuse jamais l'ecriture d'une carte : si le metier de son dernier contrat ne se lit pas, la carte s'ecrit sans
+    // metier, et sa carte rendue dit pourquoi, elle seule (`metier_du_dernier_contrat_illisible`, la meme lecture) ; le
+    // disque qui refuse remonte (`socle::echec::de_cote`).
+    if nomme {
+        if let Some(s) = brouillon.salarie_sans_metier().cloned() {
+            if let Some(m) = socle::echec::de_cote(metier_a_preremplir(ctx, mois, id.as_ref(), &s, &metiers))? {
+                brouillon.preremplir_le_metier(m);
+            }
+        }
+    }
     // Une ligne dont personne n'a choisi la rubrique prend celle que la carte propose maintenant (son metier dit,
     // `Brouillon::avec_les_lignes_qui_suivent`). Comme le metier, c'est un pre-remplissage, qui ne refuse jamais
     // l'ecriture : si ce que la carte propose ne se lit pas, les lignes s'ecrivent telles quelles, et l'ecran du mois, qui
@@ -3264,8 +3291,7 @@ fn lignes_ou_vide(lignes: &R<LignesPreremplies>, fautes: &mut Vec<String>) -> Li
 }
 
 /// POURQUOI UNE CARTE DE CDDU QUI NE DIT PAS SON METIER N'A PAS RECU CELUI DU DERNIER CONTRAT DE SON SALARIE, quand il ne
-/// se lit pas (`engagement::carte::Changements::appliquer`, qui n'ecrit alors aucun metier et ne refuse rien) : la carte
-/// le dit dans sa `faute`.
+/// se lit pas (`metier_a_preremplir`, qui n'ecrit alors rien et ne refuse rien) : la carte le dit dans sa `faute`.
 fn metier_du_dernier_contrat_illisible(ctx: &Contexte, e: &SaisieCarte, fautes: &mut Vec<String>) {
     let (Some(NatureDeContrat::CdduSpectacle), None, Some(s)) = (e.nature, &e.metier, &e.salarie) else { return };
     if let Err(m) = engagement::carte::metier_du_dernier_contrat(&ctx.racine, s, None) {
