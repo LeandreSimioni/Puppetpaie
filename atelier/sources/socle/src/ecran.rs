@@ -105,6 +105,8 @@ pub struct TableauRendu {
 pub struct SaisieDuTableau {
     pub case: &'static str,
     pub retirer: &'static str,
+    /// L'unite qui suit la saisie de chaque partie qui en a une (« € » apres un brut), par sa cle.
+    pub unites: std::collections::BTreeMap<&'static str, &'static str>,
     /// Les rangees deja lues qui se corrigent dans le tableau (une paie lue sur une image), quand il en a
     /// (`RangeeRendue::corrige`) ; aucune : le tableau n'en a pas.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -121,19 +123,23 @@ pub struct CorrectionDuTableau {
     pub case: &'static str,
     pub ouvrir: &'static str,
     pub retirer: &'static str,
+    /// L'unite qui suit la saisie de chaque partie qui en a une (« € » apres un brut), par sa cle.
+    pub unites: std::collections::BTreeMap<&'static str, &'static str>,
 }
 
 /// UNE RANGEE DEJA LUE QUI SE CORRIGE (`CorrectionDuTableau`) : son rang dans la case des corrections quand elle y est
 /// deja (ses parties s'y saisissent) ; aucun : elle se lit, et s'ouvre ; la rangee de la case qu'ouvrir y pose, ce qui
-/// est lu ; et les parties qu'elle saisit, ouverte, chacune sous la colonne qui la tient (`ColonneRendue::parties`) :
-/// une rangee ne saisit pas toujours toutes celles de la case (les jours d'une paie lue sur une image seulement, dans
-/// `droits-des-pieces`).
+/// est lu ; et les parties qu'elle saisit, ouverte : celles qui restent sous la colonne qui les tient
+/// (`ColonneRendue::parties`), puis celles qui se saisissent ensemble, chacune sous son libelle, sur la largeur qui suit
+/// (`en_grille`, dans leur ordre) ; une rangee ne saisit pas toujours toutes celles de la case (les jours d'une paie lue
+/// sur une image seulement, dans `droits-des-pieces`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct RangeeACorriger {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rang: Option<usize>,
     pub valeur: crate::ecriture::ValeurDeCase,
-    pub parties: &'static [&'static str],
+    pub sous_leur_colonne: &'static [&'static str],
+    pub en_grille: &'static [&'static str],
 }
 
 impl TableauRendu {

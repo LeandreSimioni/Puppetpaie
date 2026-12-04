@@ -1107,8 +1107,8 @@ var dire = null;
             }, "case-" + cle + "-" + n + "-" + k, texteDe(p.prerempli));
             (i2.querySelector("input") || i2).setAttribute("aria-label", p.libelle + " " + (n + 1));
             td.append(i2);
-            // Un montant porte « € », le dessin de sa forme.
-            if (p.forme === "montant") td.append(el("span", "unite", "€"));
+            // L'unité que la route dit de la partie (« € » après un brut).
+            if (t.saisie.unites[k]) td.append(el("span", "unite", t.saisie.unites[k]));
           });
         } else if (cellules && cellules[i]) {
           td.textContent = cellules[i];
@@ -1132,10 +1132,10 @@ var dire = null;
       }
     };
     // UNE PAIE DES PIÈCES QUI SE CORRIGE (`corrige`) se modifie dans sa rangée : fermée, ses cellules et le bouton qui
-    // l'ouvre (sa rangée se pose dans la case des corrections, remplie de ce que la route dit lu) ; ouverte, la fin sous
-    // sa colonne, puis, sur toute la largeur qui suit l'employeur, une petite grille des autres parties que la route dit
-    // de la rangée (`corrige.parties`, dans son ordre), chacune sous son libellé (le rapport d'essai du 04/12/2026 : sous
-    // les colonnes, « 0 | 16 | Jours 4 » se lisait mal), et la croix qui la referme.
+    // l'ouvre (sa rangée se pose dans la case des corrections, remplie de ce que la route dit lu) ; ouverte, les parties
+    // que la route laisse sous leur colonne (`corrige.sous_leur_colonne`), puis, depuis la première colonne qui en tient
+    // une, une petite grille des autres (`corrige.en_grille`, dans son ordre), chacune sous son libellé et suivie de
+    // l'unité que la route lui donne, et la croix qui la referme.
     var co = t.saisie.corrige, cc = b.corrections;
     var cparties = {};
     if (cc) cc.parties.forEach(function (p) { cparties[p.cle] = p; });
@@ -1149,8 +1149,9 @@ var dire = null;
       var cr = saisie[co.case] || (saisie[co.case] = []);
       var n = cr.findIndex(function (r) { return r.paie === g.corrige.valeur.paie; });
       var r = el("tr", n >= 0 ? "corrigee" : null);
-      var ouvertes = n < 0 ? [] : g.corrige.parties.filter(function (k) { return cparties[k] && cparties[k].ouverte; });
-      var grille = ouvertes.filter(function (k) { return k !== "fin"; });
+      var ouverte = function (k) { return n >= 0 && cparties[k] && cparties[k].ouverte; };
+      var colonne = g.corrige.sous_leur_colonne.filter(ouverte);
+      var grille = g.corrige.en_grille.filter(ouverte);
       // La grille commence à la première colonne qui tient une de ses parties.
       var debut = grille.length ? t.colonnes.findIndex(function (col) {
         return (col.parties || []).some(function (k) { return grille.indexOf(k) >= 0; });
@@ -1165,12 +1166,15 @@ var dire = null;
           grille.forEach(function (k) {
             var l = el("label");
             l.append(el("span", "partie", cparties[k].libelle), caseCorrigee(cr, n, k));
-            if (cparties[k].forme === "montant") l.append(el("span", "unite", "€"));
+            if (co.unites[k]) l.append(el("span", "unite", co.unites[k]));
             gr.append(l);
           });
           td.append(gr);
-        } else if (ouvertes.indexOf("fin") >= 0 && (col.parties || []).indexOf("fin") >= 0) {
-          td.append(caseCorrigee(cr, n, "fin"));
+        } else if ((col.parties || []).some(function (k) { return colonne.indexOf(k) >= 0; })) {
+          col.parties.filter(function (k) { return colonne.indexOf(k) >= 0; }).forEach(function (k) {
+            td.append(caseCorrigee(cr, n, k));
+            if (co.unites[k]) td.append(el("span", "unite", co.unites[k]));
+          });
         } else {
           td.textContent = g.cellules[i] || "";
           if (!g.cellules[i]) td.classList.add("vide");
