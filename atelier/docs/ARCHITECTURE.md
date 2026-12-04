@@ -728,6 +728,8 @@ un libellé, chacun sa forme.
 | accord de salaires | `AccordDeSalaires` | `droit/src/minima.rs` |
 | classe d'un échec noté | `ClasseNotee` | `socle/src/echec.rs` |
 | case d'une saisie qu'un refus nomme (la clé de la charge, ou la case que nomme un changement de la carte) | `CaseDeLaSaisie` (le refus qui la porte : `CaseRefusee`) | `socle/src/echec.rs` |
+| saisie lue en douceur (`Objet::lire_saisie_en_ecartant` : une case tapée qui ne se lit pas s'écarte seule, avec sa rangée, au lieu de refuser la charge), ce qui s'en lit et ses cases écartées ; une case écartée : la clé qui la porte, le rang envoyé de sa rangée et sa partie, ce qui y était écrit (rien ne se refuse : ce n'est pas une `CaseDeLaSaisie`) | `SaisieDouce` ; `CaseEcartee` | `socle/src/forme.rs` |
+| ce qui s'écarte de la charge de `droits-des-pieces`, en phrases qui disent quoi taper, sous chaque case et chaque rangée, et le rang envoyé de chaque rangée gardée | `Ecartees` | `routes/src/accueil/droits_des_pieces.rs` |
 
 **Le détail**
 
