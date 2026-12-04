@@ -308,6 +308,41 @@ désignation de l'établissement dont dépend le salarié », et le 2° le code 
 `atelier/sources/documents/src/bulletin.rs` (`blocs_un`) imprime, pour un contrat d'un autre établissement que le siège,
 « Établissement : » et le SIRET de cet établissement dans le cadre EMPLOYEUR (`droit::bareme::entreprise_du_salarie`).
 
+## Le « total versé par l'employeur » est une mention obligatoire de tout bulletin (contrôlé le 04/12/2026, ticket 737)
+
+La question : le coût pour l'employeur se lit-il sur tout bulletin déposé sur la page publique des droits ? Les textes,
+dans leur version en vigueur au 04/12/2026 :
+
+- **L3243-2** (`LEGIARTI000033024092`, depuis le 01/01/2017 ; `articles-20261203.md` l. 487-489, `xml/L3243-2.xml`) :
+  « Lors du paiement du salaire, l'employeur remet [...] une pièce justificative dite bulletin de paie » ; « Les mentions
+  devant figurer sur le bulletin ou y être annexées sont déterminées par décret en Conseil d'Etat. »
+- **R3243-1** (`LEGIARTI000048841718`, depuis le 01/01/2024 ; `articles-20261203.md` l. 502-527, `xml/R3243-1.xml`) :
+  « Le bulletin de paie prévu à l'article L. 3243-2 comporte : » (l. 504) [...] « 14° Le montant total versé par
+  l'employeur, c'est-à-dire la somme de la rémunération mentionnée au 7° et des cotisations et contributions à la
+  charge de l'employeur mentionnées au a du 8°, déduction faite des exonérations et exemptions des mêmes cotisations et
+  contributions mentionnées au 13° » (l. 522). Le 8°, a (l. 514) exige aussi le montant et l'assiette de chaque
+  cotisation « à la charge de l'employeur et du salarié avant déduction des exonérations », et le 13° (l. 521) le
+  montant total des exonérations.
+- **R3243-2** (`LEGIARTI000048841713`, depuis le 01/01/2024 ; l. 529-531) : les informations des « 7°, 8°, 9°, 9° bis,
+  10° 13° et 14° » sont « libellées et ordonnées [...] conformément à un modèle défini par arrêté ».
+- **L'arrêté du 25 février 2016**, article 1, I (`LEGIARTI000049854119`, depuis le 30/06/2024,
+  `../montant-net-social/legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml`) : « Les informations mentionnées à
+  l'article R. 3243-1 du code du travail sont présentées selon le modèle suivant » (l. 68), dont la dernière ligne est
+  « TOTAL VERSÉ PAR L'EMPLOYEUR » (l. 571).
+
+**La réponse : oui.** Tout bulletin porte le montant total versé par l'employeur (R3243-1, 14°), sous le libellé
+« TOTAL VERSÉ PAR L'EMPLOYEUR » (le modèle de l'arrêté) ; ce montant est le brut plus les cotisations et contributions
+patronales, exonérations déduites. Le texte ne fait d'exception ni pour un CDDU ni pour un salarié payé au cachet.
+
+**Versions vérifiées le 04/12/2026** : L3243-2, R3243-1 et R3243-2 sont les versions en vigueur de l'entrepôt
+`../legi-entrepot/` (à jour du 02/12/2026), et la livraison LEGI du 03/12/2026 n'en touche aucun. L'article 1 de
+l'arrêté, lu dans l'archive globale LEGI du 08/11/2026 (`Freemium_legi_global_20261108-140000.tar.gz`,
+`TNC_en_vigueur/JORF/TEXT/00/00/32/10/69/JORFTEXT000032106923/`), est octet pour octet celui qui est déposé, et aucune des
+livraisons LEGI parues du 08/11 au 03/12/2026 (toutes celles que le serveur sert encore) ne touche ce texte.
+
+**Ce qui reste ouvert** : un bulletin d'avant le modèle de 2016 (ou d'un logiciel qui ne le suit pas) peut ne pas
+porter la ligne ; la date d'entrée en vigueur du 14° (le décret de 2016 qui l'a créé) n'est pas déposée ici.
+
 ## Le contrat écrit : L1242-12 (CDD), L1221-5-1 et R1221-34 à R1221-40 (tout salarié), L3123-6 (temps partiel) (relevé du 29/10/2026, #285)
 
 Le domaine `information_ecrite` (L1221-5-1, R1221-34, R1221-35, R1221-38, R1221-39, R1221-40) et L3123-6 (domaine

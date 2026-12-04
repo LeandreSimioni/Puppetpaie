@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000036390114</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/36/39/01/LEGIARTI000036390114.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L313-1</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2018-01-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006073189" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code de la sécurité sociale." debut="1958-10-16" fin="2999-01-01" id_txt="LEGITEXT000006073189">Code de la sécurité sociale</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006106050">Partie législative</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006126889">Livre III : Dispositions relatives aux assurances sociales et à diverses catégories de personnes rattachées au régime général</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006141616">Titre I : Généralités</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006156079">Chapitre 3 : Droit aux prestations (maladie, maternité, invalidité, décès)</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="PERIME">
+<LIEN_ART debut="1985-12-21" etat="PERIME" fin="1993-01-01" id="LEGIARTI000006742450" num="L313-1" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1993-01-01" etat="MODIFIE" fin="2016-01-01" id="LEGIARTI000006742451" num="L313-1" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2016-01-01" etat="MODIFIE" fin="2016-12-25" id="LEGIARTI000031686679" num="L313-1" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2016-12-25" etat="MODIFIE" fin="2018-01-01" id="LEGIARTI000033714728" num="L313-1" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2018-01-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000036390114" num="L313-1" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>I.-Pour avoir droit : </p>
+<p>1° (abrogé) ; </p>
+<p>2° Aux prestations prévues à l'article L. 321-1 pendant une durée déterminée ; </p>
+<p>3° Aux prestations en espèces des assurances maternité et décès, </p>
+<p>l'assuré social doit justifier, au cours d'une période de référence, soit avoir perçu des rémunérations soumises à cotisations au sens de l'article L. 242-1 au moins égales à un montant fixé par référence au salaire minimum de croissance, soit avoir effectué un nombre minimum d'heures de travail salarié ou assimilé. </p>
+<p>II.-Pour bénéficier : </p>
+<p>1° Des prestations prévues à l'article L. 321-1, sans interruption, au-delà de la durée fixée en application du 2° du I ; </p>
+<p>2° Des indemnités journalières de l'assurance maternité, </p>
+<p>l'assuré doit, en outre, justifier d'une durée minimale d'affiliation.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000699946" datesignatexte="1977-09-26" id="LEGIARTI000032078893" naturetexte="ORDONNANCE" nortexte="" num="9" numtexte="77-1102" sens="cible" typelien="CITATION">Ordonnance n° 77-1102 du 26 septembre 1977 - art. 9 (M)</LIEN>
+<LIEN cidtexte="JORFTEXT000000866621" datesignatexte="1985-12-17" id="JORFTEXT000000866621" naturetexte="DECRET" nortexte="" num="" numtexte="85-1353" sens="source" typelien="CODIFICATION">Décret n° 85-1353 du 17 décembre 1985</LIEN>
+<LIEN cidtexte="JORFTEXT000000717193" datesignatexte="1990-12-20" id="LEGIARTI000006775245" naturetexte="DECRET" nortexte="SPSS9001980D" num="82" numtexte="90-1215" sens="cible" typelien="CITATION">Décret n°90-1215 du 20 décembre 1990 - art. 82 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000000315989" datesignatexte="1991-03-25" id="LEGIARTI000039347994" naturetexte="DECRET" nortexte="SPSS9000448D" num="1" numtexte="91-306" sens="cible" typelien="CITATION">Décret n°91-306 du 25 mars 1991 - art. 1 (VD)</LIEN>
+<LIEN cidtexte="JORFTEXT000026855328" datesignatexte="2012-12-27" id="LEGIARTI000026865462" naturetexte="DECRET" nortexte="AFSS1238943D" num="1" numtexte="2012-1482" sens="cible" typelien="CITATION">Décret n°2012-1482
+ du 27 décembre 2012 - art. 1 (VD)</LIEN>
+<LIEN cidtexte="JORFTEXT000033342215" datesignatexte="2016-11-04" id="LEGIARTI000033343923" naturetexte="DECRET" nortexte="AFSS1626934D" num="" numtexte="2016-1494" sens="cible" typelien="CITATION">Décret n°2016-1494 du 4 novembre 2016 - art. (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000036127031" datesignatexte="2017-11-30" id="LEGIARTI000036541474" naturetexte="DECRET" nortexte="SSAS1725525D" num="1" numtexte="2017-1644" sens="cible" typelien="CITATION">Décret n°2017-1644 du 30 novembre 2017 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000036339090" datesignatexte="2017-12-30" id="LEGIARTI000042683772" naturetexte="LOI" nortexte="CPAX1725580L" num="8" numtexte="2017-1836" sens="cible" typelien="MODIFIE">LOI n°2017-1836 du 30 décembre 2017 - art. 8 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000041513432" datesignatexte="2020-01-31" id="LEGIARTI000042523690" naturetexte="DECRET" nortexte="SSAS2002571D" num="1" numtexte="2020-73" sens="cible" typelien="CITATION">Décret n°2020-73 du 31 janvier 2020 - art. 1 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000042895619" datesignatexte="2021-01-08" id="LEGIARTI000042984246" naturetexte="DECRET" nortexte="SSAS2036847D" num="1" numtexte="2021-13" sens="cible" typelien="CITATION">Décret n°2021-13 du 8 janvier 2021 - art. 1 (M)</LIEN>
+<LIEN cidtexte="JORFTEXT000044336502" datesignatexte="2021-11-17" id="LEGIARTI000044337453" naturetexte="DECRET" nortexte="SSAS2118663D" num="3" numtexte="2021-1496" sens="cible" typelien="CITATION">Décret n°2021-1496 du 17 novembre 2021 - art. 3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGITEXT000006073189" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CONCORDANCE">Code de la sécurité sociale L249 al. 1 ELEMENTS LEGISLATIFS, al. 2 ELEMENTS LEGISLATIFS, al. 4</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006735497" naturetexte="CODE" nortexte="" num="D172-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D172-1 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006735499" naturetexte="CODE" nortexte="" num="D172-3" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D172-3 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006738855" naturetexte="CODE" nortexte="" num="D712-47" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D712-47 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000047803322" naturetexte="CODE" nortexte="" num="L16-10-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L16-10-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000048702157" naturetexte="CODE" nortexte="" num="L169-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L169-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000031668426" naturetexte="CODE" nortexte="" num="L169-6" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L169-6 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006741953" naturetexte="CODE" nortexte="" num="L242-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L242-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000044628937" naturetexte="CODE" nortexte="" num="L311-5" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L311-5 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742439" naturetexte="CODE" nortexte="" num="L311-5-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L311-5-1 (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742456" naturetexte="CODE" nortexte="" num="L313-6" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L313-6 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742902" naturetexte="CODE" nortexte="" num="L321-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L321-1</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742474" naturetexte="CODE" nortexte="" num="L321-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L321-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000029962473" naturetexte="CODE" nortexte="" num="L331-6" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L331-6 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000053152886" naturetexte="CODE" nortexte="" num="L331-7" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L331-7 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000053152849" naturetexte="CODE" nortexte="" num="L331-8" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L331-8 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742576" naturetexte="CODE" nortexte="" num="L333-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L333-1 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742588" naturetexte="CODE" nortexte="" num="L334-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L334-1 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000029962902" naturetexte="CODE" nortexte="" num="L361-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L361-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742715" naturetexte="CODE" nortexte="" num="L371-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L371-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000031686580" naturetexte="CODE" nortexte="" num="L371-3" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L371-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742719" naturetexte="CODE" nortexte="" num="L371-5" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L371-5 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000031687170" naturetexte="CODE" nortexte="" num="L372-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L372-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000031728035" naturetexte="CODE" nortexte="" num="L378-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L378-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000046448517" naturetexte="CODE" nortexte="" num="L382-45" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L382-45 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000029109182" naturetexte="CODE" nortexte="" num="L613-4" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L613-4 (MMN)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006743584" naturetexte="CODE" nortexte="" num="L615-4" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L615-4 (T)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000044628911" naturetexte="CODE" nortexte="" num="L646-4" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L646-4 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000031686488" naturetexte="CODE" nortexte="" num="L711-5" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L711-5 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000036392101" naturetexte="CODE" nortexte="" num="L722-6" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L722-6 (T)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000018981735" naturetexte="CODE" nortexte="" num="R313-3-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R. 313-3-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000032586874" naturetexte="CODE" nortexte="" num="R172-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R172-2 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000032586921" naturetexte="CODE" nortexte="" num="R172-8" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R172-8 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000044338045" naturetexte="CODE" nortexte="" num="R311-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R311-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000054167672" naturetexte="CODE" nortexte="" num="R313-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R313-1 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000031827897" naturetexte="CODE" nortexte="" num="R313-10" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R313-10 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000054856779" naturetexte="CODE" nortexte="" num="R331-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R331-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006749327" naturetexte="CODE" nortexte="" num="R341-20" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R341-20 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006749466" naturetexte="CODE" nortexte="" num="R361-3" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R361-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071366" datesignatexte="2999-01-01" id="LEGIARTI000006580929" naturetexte="CODE" nortexte="" num="1106-3" numtexte="" sens="cible" typelien="CITATION">Code rural ancien - art. 1106-3 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000028498602" naturetexte="CODE" nortexte="" num="L732-39" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. L732-39 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000053152923" naturetexte="CODE" nortexte="" num="L732-9" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. L732-9 (V)</LIEN>
+
+</LIENS>
+</ARTICLE>
