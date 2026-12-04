@@ -2813,16 +2813,16 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
                 notes.push(format!("Une paie chez {} ({}) n'a pas de date de fin : elle ne compte pas.", employeur, chiffres_dits(a.heures, a.cachets, a.jours, a.brut)));
                 continue;
             };
-            // La piece d'ou vient le contrat retenu (sa copie, sa page, ses dates) : son nom et son plafond ; une piece
-            // qui ne se retrouve pas se dit, et son plafond se calcule sur la periode.
-            let (id, plafond, salaire_d_enseignement, a_corriger, fichier, cout) = match siennes().find(|x| x.periode == periode && x.ligne.contrat.fichier == a.fichier && x.ligne.contrat.page == a.page) {
-                Some(x) => (x.piece.clone(), x.plafond.clone(), x.salaire_d_enseignement, x.sur_image.clone(), Some(x.fichier.clone()), x.cout),
-                None => {
-                    let id = format!("paie du {} au {} chez {}", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa(), employeur);
-                    notes.push(format!("La pièce de la {} ne se retrouve pas : son plafond se calcule sur ses dates. Le signaler au développeur.", id));
-                    (id, SourceDuPlafond::DuContrat { contrat: None, paie: periode }, None, None, None, None)
-                }
+            // La piece d'ou vient le contrat retenu (sa copie, sa page, ses dates) : son nom et son plafond. Le registre
+            // ne retient que des contrats de ces pieces : une piece qui ne se retrouve pas est un defaut du logiciel.
+            let Some(x) = siennes().find(|x| x.periode == periode && x.ligne.contrat.fichier == a.fichier && x.ligne.contrat.page == a.page) else {
+                return Err(socle::echec::erreur(
+                    Classe::DefautDuLogiciel,
+                    format!("Défaut du logiciel : la pièce de la paie du {} au {} ne se retrouve pas.", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()),
+                ));
             };
+            let (id, plafond, salaire_d_enseignement, a_corriger, fichier, cout) =
+                (x.piece.clone(), x.plafond.clone(), x.salaire_d_enseignement, x.sur_image.clone(), Some(x.fichier.clone()), x.cout);
             // Son annexe : celle que dit sa piece, ou une autre piece du meme contrat (l'AEM qu'un bulletin a remplacee).
             let dite = siennes()
                 .filter(|x| x.employeur == cle && x.periode == periode)
@@ -4087,15 +4087,19 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         (0, 0) => None,
         (1, 0) => Some("1 paie n'est pas comptée : remplissez-la.".to_string()),
         (n, 0) => Some(format!("{} paies ne sont pas comptées : remplissez-les.", n)),
-        (0, 1) => Some("1 paie n'est pas comptée : elle ne dit pas si elle est d'artiste ou de technicien.".to_string()),
-        (0, n) => Some(format!("{} paies ne sont pas comptées : elles ne disent pas si elles sont d'artiste ou de technicien.", n)),
+        (0, 1) => Some("1 paie n'est pas comptée : elle ne dit pas si elle est d'artiste ou de technicien. Choisissez sa nature dans vos paies.".to_string()),
+        (0, n) => Some(format!(
+            "{} paies ne sont pas comptées : elles ne disent pas si elles sont d'artiste ou de technicien. Choisissez leur nature dans vos paies.",
+            n
+        )),
         (a, n) => Some(format!(
-            "{} paies ne sont pas comptées : {} à remplir, {} qui ne {} pas si elle{} d'artiste ou de technicien.",
+            "{} paies ne sont pas comptées : {} à remplir, {} qui ne {} pas si elle{} d'artiste ou de technicien. Remplissez-les et choisissez {} nature dans vos paies.",
             a + n,
             a,
             n,
             if n > 1 { "disent" } else { "dit" },
-            if n > 1 { "s sont" } else { " est" }
+            if n > 1 { "s sont" } else { " est" },
+            if n > 1 { "leur" } else { "sa" }
         )),
     };
     // CE QUI MANQUE, compte a partir d'aujourd'hui quand cette fin est passee : un contrat de plus finira au plus tot
