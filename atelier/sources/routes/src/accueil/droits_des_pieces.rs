@@ -1236,6 +1236,10 @@ fn paie_de_l_image(
         corriger(&mut a.brut, c.brut, "le brut", &mut corrigees);
     }
     ligne.periode = Some(periode.into());
+    // Le numero d'objet ne se prend pas d'une image : rien sur la page ne le verifie, et une lettre mal reconnue
+    // (« 177Z… » pour « 1777… ») ferait deux contrats de l'AEM et du bulletin d'une meme paie. Sans lui, deux pieces
+    // du meme employeur aux memes dates se rapprochent par leurs compteurs (`retenues`).
+    ligne.contrat.numero_objet = None;
     Ok(Ok((periode, ligne, corrigees)))
 }
 
