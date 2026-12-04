@@ -37,8 +37,16 @@ pub fn copier(src: &Path, dst: &Path) {
 /// (`<dossier>/maj/`) ; un `moteur` la trouve par `PUPPETPAIE_CODE` = `code_de(<dossier>)`. Rend `<dossier>`.
 pub fn installation(dossier: &Path, version: &str) -> PathBuf {
     copier(&code_livre(), &dossier.join("logiciel").join("donnees"));
+    catalogue_vide(&dossier.join("logiciel").join("donnees"));
     std::fs::write(dossier.join("logiciel").join("VERSION"), format!("{}\n", version)).unwrap();
     dossier.to_path_buf()
+}
+
+/// Le catalogue des fictives d'une installation de test (`installation::CATALOGUE_DES_FICTIVES`, que la publication
+/// ecrit) : aucune fictive a telecharger.
+pub fn catalogue_vide(donnees: &Path) {
+    let c = ::compagnie::installation::CatalogueDesFictives { quoi: "essai".into(), fictives: Vec::new() };
+    ::compagnie::maj::ecrire_json(&donnees.join(::compagnie::installation::CATALOGUE_DES_FICTIVES), &c).unwrap();
 }
 
 /// Le geste de l'accueil sur une installation de test : `.edition.json` « debloque » a cote de `logiciel/`. Sans lui,

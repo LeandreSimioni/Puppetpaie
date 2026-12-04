@@ -1,5 +1,5 @@
 //! LA PUBLICATION PAR GITHUB, `moteur maj` dans le flux « Publier » (`.github/workflows/publier.yml`), qui l'appelle sur
-//! le `moteur` qu'il vient de compiler : signer une version (`publier`), poser et marquer les fictives livrees, et
+//! le `moteur` qu'il vient de compiler : signer une version (`publier`), marquer les fictives livrees et en ecrire le catalogue, et
 //! fabriquer la cle de GitHub. Une installation ne publie rien : la mise a jour qu'elle cherche, applique ou defait est
 //! `commandes::maj`.
 
@@ -7,18 +7,18 @@ mod publier;
 
 use std::path::{Path, PathBuf};
 
-use publier::{generer_cle_github, marquer_les_fictives, poser_les_fictives, publier_depuis_l_environnement};
+use publier::{generer_cle_github, marquer_les_fictives, publier_depuis_l_environnement};
 pub use publier::VARIABLE_GRAINE;
 use compagnie::maj::{dossier_maj, installation};
 
 /// Les gestes de la publication de `moteur maj` (`--cle-github [DOSSIER]`, `--publier-github --logiciel L --sortie S
-/// --notes T --calcul T --exigee T`, `--marquer-fictives --logiciel L`, `--poser-fictives DOSSIER --logiciel L`) : leur
+/// --notes T --calcul T --exigee T`, `--marquer-fictives --logiciel L`) : leur
 /// code de sortie ; `None` quand `args` n'en demande aucun.
 pub fn commande(args: &[socle::ligne::Argument]) -> Option<std::process::ExitCode> {
     let args = socle::ligne::textes(args);
     let drapeau = |n: &str| args.iter().any(|a| a == n);
     let valeur = |n: &str| args.iter().position(|a| a == n).and_then(|i| args.get(i + 1)).filter(|v| !v.starts_with("--")).cloned();
-    if !["--cle-github", "--publier-github", "--marquer-fictives", "--poser-fictives"].iter().any(|d| drapeau(d)) {
+    if !["--cle-github", "--publier-github", "--marquer-fictives"].iter().any(|d| drapeau(d)) {
         return None;
     }
     // D'abord savoir ou l'on est installe : sans cela, `installation()` retombe sur le dossier ou le programme a ete
@@ -47,15 +47,10 @@ pub fn commande(args: &[socle::ligne::Argument]) -> Option<std::process::ExitCod
                 .map(|r| format!("Signee : {} ({}) dans {}", r.manifeste.version, r.dire_les_archives(), r.dossier.display())),
             _ => Err(options_manquantes("La publication demande le dossier du logiciel et celui où écrire.", "--logiciel DOSSIER --sortie DOSSIER")),
         }
-    } else if drapeau("--marquer-fictives") {
-        match valeur("--logiciel") {
-            Some(l) => marquer_les_fictives(Path::new(&l)).map(|e| format!("Fictives marquees : livraison {}.", e)),
-            None => Err(options_manquantes("Marquer les fictives demande le dossier du logiciel.", "--logiciel DOSSIER")),
-        }
     } else {
-        match (valeur("--logiciel"), valeur("--poser-fictives")) {
-            (Some(l), Some(d)) => poser_les_fictives(Path::new(&l), Path::new(&d)).map(|e| format!("Fictives posees dans {} : livraison {}.", d, e)),
-            _ => Err(options_manquantes("Poser les fictives demande le dossier du logiciel et celui où les poser.", "--poser-fictives DOSSIER --logiciel DOSSIER")),
+        match valeur("--logiciel") {
+            Some(l) => marquer_les_fictives(Path::new(&l)).map(|e| format!("Fictives marquees, catalogue ecrit : livraison {}.", e)),
+            None => Err(options_manquantes("Marquer les fictives demande le dossier du logiciel.", "--logiciel DOSSIER")),
         }
     };
     Some(match r {

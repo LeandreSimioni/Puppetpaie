@@ -9,8 +9,8 @@
 #   4. l'installeur NSIS `PuppetPaie-<JJ.MM.AAAA>-installeur.exe` (la version lue, pas l'identifiant), dans `atelier/depot/installeur/`.
 #
 # Ce que l'installeur pose : exactement ce qu'une compagnie Windows recoit (atelier/AGENTS.md, « Où sont les choses ») -- les fichiers
-# suivis par Git de `logiciel/` (ni `logiciel/linux/` ni `logiciel/mac/`, qui ne sont pas suivis), et les fictives
-# livrees telles que les porte leur archive, marques comprises (le moteur Linux les pose : `moteur maj --poser-fictives`) --,
+# suivis par Git de `logiciel/` (ni `logiciel/linux/` ni `logiciel/mac/`, qui ne sont pas suivis), et le catalogue des
+# fictives (`logiciel/donnees/fictives-livrees.json`), sans aucune fictive : chacune se telecharge au premier clic --,
 # et la fenetre fraichement compilee a la place de `logiciel/puppetpaie.exe`. Rien sur le bridage : sans rien qui dise
 # « debloque », le logiciel est bride (ticket #246, compagnie/src/bridage.rs).
 #
@@ -98,13 +98,13 @@ while IFS= read -r -d '' f; do
     mkdir -p "$PREPA/pose/$(dirname "$f")"
     cp -p "$f" "$PREPA/pose/$f"
 done < "$PREPA/liste.z"
-# LES FICTIVES : exactement ce que porte l'archive des fictives, leurs marques comprises (`moteur maj --poser-fictives`,
-# moteur/src/publication/publier.rs). Elles se refont de leur scenario et ne sont pas suivies par Git : c'est le moteur Linux
-# qui les pose, apres que le flux « Publier » les a refaites et marquees (`moteur maj --marquer-fictives`).
-MOTEUR_LINUX="${MOTEUR_LINUX:-$CARGO_TARGET_DIR/release/moteur}"
-test -x "$MOTEUR_LINUX" || { echo "Le moteur Linux, qui pose les fictives, est absent : $MOTEUR_LINUX (MOTEUR_LINUX=...)" >&2; exit 1; }
-"$MOTEUR_LINUX" maj --poser-fictives "$PREPA/pose" --logiciel "$DEPOT/logiciel"
-test -f "$PREPA/pose/fictives/.livraison.json" || { echo "Les fictives ne sont pas posees." >&2; exit 1; }
+# LE CATALOGUE DES FICTIVES (`logiciel/donnees/fictives-livrees.json`, compagnie/src/installation.rs) : l'installeur ne
+# pose aucune fictive, chacune se telecharge au premier clic sur sa tuile ; le catalogue en donne les tuiles. Il n'est
+# pas suivi par Git : le flux « Publier » l'ecrit en refaisant les fictives (`moteur maj --marquer-fictives`). Sans lui,
+# l'installation s'ouvrirait en panne : l'installeur s'arrete.
+CATALOGUE="logiciel/donnees/fictives-livrees.json"
+test -f "$DEPOT/$CATALOGUE" || { echo "Le catalogue des fictives manque ($CATALOGUE) : lancez d'abord \`moteur maj --marquer-fictives --logiciel logiciel\`." >&2; exit 1; }
+cp -p "$DEPOT/$CATALOGUE" "$PREPA/pose/$CATALOGUE"
 cp -p "$FENETRE" "$PREPA/pose/logiciel/puppetpaie.exe"
 # L'application Google n'est pas suivie par le depot public : le flux « Publier » la pose depuis un secret GitHub.
 [ -f "$DEPOT/logiciel/donnees/google-application.json" ] && cp -p "$DEPOT/logiciel/donnees/google-application.json" "$PREPA/pose/logiciel/donnees/"

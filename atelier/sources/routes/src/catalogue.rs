@@ -227,6 +227,7 @@ routes! {
         CompagnieAjouter = "compagnie-ajouter",
         CompagnieCouleur = "compagnie-couleur",
         CompagnieRemettreAZero = "compagnie-remettre-a-zero",
+        FictivesTelecharger = "fictives-telecharger",
         CompagniesGarder = "compagnies-garder",
         AdministrateurTableau = "administrateur-tableau",
         AdministrateurDeposer = "administrateur-deposer",

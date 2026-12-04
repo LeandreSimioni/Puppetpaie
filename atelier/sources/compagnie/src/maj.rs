@@ -41,18 +41,17 @@
 //! `tests/fichiers/mise_a_jour.rs` deballe l'archive comme le fait le code des installations posees.
 //!
 //! L'ARCHIVE D'INSTALLATION, a cote (`puppetpaie-<version>-<systeme>-installation.zip`) : ce que l'installeur Windows
-//! pose, pour Linux, Mac et le dossier portable (la tout-systeme) : `logiciel/` et, a cote, `fictives/` (les compagnies
-//! fictives livrees). Decompressee dans un dossier neuf, elle s'ouvre bridee sur ses fictives. Elle ne sert qu'a
+//! pose, pour Linux, Mac et le dossier portable (la tout-systeme) : `logiciel/`, sans fictive. Decompressee dans un
+//! dossier neuf, elle s'ouvre bridee sur les tuiles des fictives du catalogue, qui se telechargent au premier clic. Elle ne sert qu'a
 //! installer : aucune installation ne la telecharge, `derniere.json` ne la nomme pas, et elle n'est pas signee
 //! (l'installeur Windows non plus) ; la Release la porte a cote des archives de mise a jour. Celle de tous les systemes
 //! porte aussi `PORTABLE.json` a sa racine : decompressee sur une cle USB, elle est portable.
 //!
 //! LES FICTIVES VOYAGENT A PART : `puppetpaie-<version>-fictives.zip`, signee, nommee dans `derniere.json` sous `fictives`
-//! avec l'EMPREINTE de leur contenu. Une installation ne
-//! la telecharge que si l'empreinte n'est pas celle qu'elle retient (`fictives/.livraison.json`) : une Release aux memes
-//! fictives ne coute rien. Quand elle a change, la livraison REMPLACE les fictives du poste au lancement suivant, jouees
-//! ou non, photos d'origine comprises (`preparer_les_fictives`, `poser_les_fictives_pretes`). La mise a jour du logiciel,
-//! elle, ne touche jamais `fictives/`.
+//! avec l'EMPREINTE de leur contenu. Ni la mise a jour ni l'installeur ne la telechargent : le catalogue de la version
+//! (`installation::fictives_du_catalogue`) donne a l'accueil la tuile de chaque fictive, et le premier clic sur une tuile
+//! dont la fictive n'est pas la la telecharge, la verifie et la pose (`fictive_au_clic`) ; une remise a zero la reprend
+//! de meme. La mise a jour du logiciel ne touche jamais `fictives/`.
 //!
 //! LE RELAIS, AU LANCEMENT, que personne ne voit. Sous Windows, un programme ne se remplace pas pendant qu'il tourne. Le
 //! programme qu'on lance regarde donc, AVANT TOUTE FENETRE, si l'installation a une version prete (`au_lancement`) : il
@@ -628,7 +627,9 @@ impl ArchivePubliee {
 }
 
 impl FictivesPubliees {
-    /// Ce que `archive_verifiee` verifie : le nom, le condensat, la signature.
+    /// Ce que `archive_verifiee` verifie : le nom, le condensat, la signature. Dans le navigateur, l'hote de l'onglet
+    /// prend l'archive de chaque fictive, a cote du module.
+    #[cfg(not(target_os = "wasi"))]
     fn signee(&self) -> (&NomDeFichier, &Empreinte, &str) {
         (&self.archive, &self.sha256, &self.signature)
     }
@@ -766,7 +767,7 @@ pub fn compagnies_de(inst: &Path) -> R<Vec<PathBuf>> {
 
 /// L'ARCHIVE DE MISE A JOUR (`archiver` : le contenu de `logiciel/` a sa racine, le contrat de la tete de ce fichier),
 /// deballee telle quelle dans `neuf` (`maj/<version>/logiciel/`). Rien n'en sort de `neuf` (`enclosed_name`) : les
-/// compagnies du poste, les fictives jouees et leur photo d'origine (`fictives/.origine/`) ne sont jamais touchees, et
+/// compagnies du poste, les fictives jouees ne sont jamais touchees, et
 /// l'archive n'en porte aucune. Une archive D'INSTALLATION (`archiver_installation` : `logiciel/` et `fictives/` en tete)
 /// n'est pas une mise a jour : refusee avant d'ecrire quoi que ce soit.
 pub fn deballer(octets: &[u8], neuf: &Path) -> R<()> {
@@ -1114,9 +1115,13 @@ fn version_de_l_archive(octets: &[u8]) -> R<VersionDuLogiciel> {
     VersionDuLogiciel::lire(&t)
 }
 
-/// LES FICTIVES PRETES : la livraison telechargee et verifiee (`preparer_les_fictives`), qui attend le prochain lancement
-/// dans `maj/fictives-pretes/fictives/` ; `poser_les_fictives_pretes` la met en place.
+/// LES FICTIVES PRETES : une livraison qu'une version d'avant a telechargee pour le lancement suivant
+/// (`maj/fictives-pretes/fictives/`) ; `poser_les_fictives_pretes` la met en place.
 const FICTIVES_PRETES: &str = "fictives-pretes";
+
+/// LES FICTIVES RECUES AU CLIC (`fictive_au_clic`) : l'archive des fictives deballee dans `maj/fictives-recues/fictives/`,
+/// le temps de poser celle qu'on demande ; le dossier s'efface ensuite.
+const FICTIVES_RECUES: &str = "fictives-recues";
 
 /// LA LIVRAISON DE FICTIVES (`fictives/.livraison.json`, que l'archive des fictives porte et que la pose recrit) : son
 /// empreinte, et celle de chaque fictive qu'elle a posee, par nom. Une pose restee en partie (un dossier qui ne s'est pas
@@ -1153,67 +1158,347 @@ fn dossier_des_fictives(inst: &Path) -> PathBuf {
 
 /// L'archive des fictives deballee dans `cible` (`cible/fictives/...`). Tout ce qu'elle porte est sous `fictives/` et y
 /// reste (`enclosed_name`) ; autre chose, et elle est refusee.
+#[cfg(not(target_os = "wasi"))]
 fn deballer_les_fictives(octets: &[u8], cible: &Path) -> R<()> {
-    let mut z = zip::ZipArchive::new(std::io::Cursor::new(octets)).map_err(|e| socle::refus!("archive des fictives illisible : {}", e))?;
+    let illisible = |classe: socle::echec::Classe, e: &dyn std::fmt::Display| {
+        avec_le_detail(socle::echec::erreur(classe, RECUES_ILLISIBLES), e.to_string())
+    };
+    let mut z = zip::ZipArchive::new(std::io::Cursor::new(octets)).map_err(|e| illisible(socle::echec::Classe::ArchiveIllisible, &e))?;
     for i in 0..z.len() {
-        let mut f = z.by_index(i).map_err(|e| refus(e.to_string()))?;
+        let mut f = z.by_index(i).map_err(|e| illisible(socle::echec::Classe::ArchiveNonLue, &e))?;
         let rel = f
             .enclosed_name()
             .filter(|r| r.starts_with(crate::installation::DOSSIER_FICTIVES))
-            .ok_or_else(|| socle::refus!("archive des fictives suspecte : {}", f.name()))?;
+            .ok_or_else(|| avec_le_detail(refus(PAS_DE_L_EDITEUR), f.name().to_string()))?;
         let chemin = cible.join(rel);
         if f.is_dir() {
-            std::fs::create_dir_all(&chemin).map_err(|e| refus(e.to_string()))?;
+            std::fs::create_dir_all(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
             continue;
         }
-        if let Some(p) = chemin.parent() {
-            std::fs::create_dir_all(p).map_err(|e| refus(e.to_string()))?;
-        }
+        let dessus = crate::installation::dessus(&chemin);
+        std::fs::create_dir_all(&dessus).map_err(|e| socle::echec::du_disque(&dessus, &e))?;
         let mut o = Vec::new();
-        f.read_to_end(&mut o).map_err(|e| refus(e.to_string()))?;
-        std::fs::write(&chemin, o).map_err(|e| refus(e.to_string()))?;
+        f.read_to_end(&mut o).map_err(|e| illisible(socle::echec::Classe::ArchiveNonLue, &e))?;
+        std::fs::write(&chemin, o).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
     }
     Ok(())
 }
 
-/// LES FICTIVES SE METTENT A JOUR A PART DU LOGICIEL. `derniere.json` les nomme sous `fictives` (`archive`, `sha256`,
-/// `signature`, `empreinte`). Une installation ne les telecharge QUE si leur empreinte n'est pas celle qu'elle retient
-/// (`fictives/.livraison.json`) ni celle qui l'attend deja prete : une Release aux memes fictives ne coute rien. Recues,
-/// condensat et signature verifies comme une archive du logiciel, et leur `.livraison.json` disant l'empreinte annoncee,
-/// elles attendent dans `maj/fictives-pretes/` le prochain lancement (`poser_les_fictives_pretes`). Un DEPOT DE TRAVAIL
-/// (l'installation porte `.git` : un clone du depot, ou `fictives/` est suivi par Git et d'ou partent les
-/// livraisons) ne les recoit pas. Rend ce qui s'est passe, ou `None` s'il n'y avait rien a faire.
-pub fn preparer_les_fictives(inst: &Path, depot: &DepotDesMisesAJour, d: &Publiee, cles: &[&str]) -> Option<String> {
-    let f = &d.fictives;
-    let empreinte = &f.empreinte;
-    let maj = dossier_maj(inst);
-    let pretes = maj.join(FICTIVES_PRETES);
-    let vise = pretes.join(crate::installation::DOSSIER_FICTIVES);
-    if inst.join(".git").exists() {
-        return None;
-    }
-    let court = &empreinte.texte()[..12];
-    let deja = || -> R<bool> { Ok(empreinte_retenue(&dossier_des_fictives(inst))?.as_ref() == Some(empreinte) || empreinte_retenue(&vise)?.as_ref() == Some(empreinte)) };
-    match deja() {
-        Ok(true) => return None,
-        Ok(false) => {}
-        Err(e) => return Some(format!("Compagnies fictives {} non preparees : {}", court, e.phrase)),
-    }
-    let essai = || -> R<()> {
-        let octets = archive_verifiee(depot, f.signee(), cles, &|_, _| {}).map_err(|(_, e)| e)?;
-        let part = maj.join(format!("{}.part", FICTIVES_PRETES));
-        socle::fichiers::effacer(&part)?;
-        deballer_les_fictives(&octets, &part)?;
-        if empreinte_retenue(&part.join(crate::installation::DOSSIER_FICTIVES))?.as_ref() != Some(empreinte) {
-            return Err(socle::fichiers::effacer_apres(refus("l'archive des fictives ne dit pas l'empreinte annoncee"), &part));
+const RECUES_ILLISIBLES: &str = "Les compagnies fictives reçues ne se lisent pas : rien n'est posé. Cliquez de nouveau ; si cela revient, signalez-le.";
+const PAS_DE_L_EDITEUR: &str = "Les compagnies fictives reçues ne sont pas celles de l'éditeur : rien n'est posé. Cliquez de nouveau ; si cela revient, signalez-le.";
+
+/// `e`, la raison de la machine mise a part (`Lieu::detail`) : l'ecran ne montre que la phrase.
+fn avec_le_detail(mut e: Echec, detail: String) -> Echec {
+    e.a_part = Some(match e.a_part.take() {
+        Some(APart::Lieu(mut l)) => {
+            l.detail = Some(detail);
+            APart::Lieu(l)
         }
-        socle::fichiers::effacer(&pretes)?;
-        std::fs::rename(&part, &pretes).map_err(|e| refus(e.to_string()))
+        Some(autre) => autre,
+        None => APart::Lieu(Lieu { detail: Some(detail), ..Lieu::default() }),
+    });
+    e
+}
+
+/// CE QU'UN CLIC DEMANDE D'UNE FICTIVE LIVREE (`fictive_au_clic`) : qu'elle vienne (sa tuile, la route
+/// `fictives-telecharger`), ou qu'elle revienne telle que la version installee la livre (la route
+/// `compagnie-remettre-a-zero`). Le nom est celui de son dossier sous `fictives/`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DemandeDeFictive {
+    Venue(NomDeFichier),
+    RemiseAZero(NomDeFichier),
+}
+
+#[cfg(target_os = "wasi")]
+impl DemandeDeFictive {
+    fn dossier(&self) -> &NomDeFichier {
+        match self {
+            DemandeDeFictive::Venue(d) | DemandeDeFictive::RemiseAZero(d) => d,
+        }
+    }
+}
+
+/// OU EN EST UNE FICTIVE DEMANDEE : ce que rendent `fictives-telecharger` et `compagnie-remettre-a-zero`. Tant que
+/// `fini` est faux, elle se telecharge : `recus` sur `attendus` (s'il est connu, et sa `progression`), et la route se
+/// relit dans `relire_ms`. Fini, la compagnie est posee et s'ouvre.
+#[derive(Debug, Clone, Serialize)]
+pub struct AvancementDesFictives {
+    pub phrase: socle::texte::Phrase,
+    pub fini: bool,
+    pub recus: Octets,
+    pub attendus: Option<Octets>,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+    pub progression: Option<Coefficient>,
+    pub relire_ms: Option<u64>,
+}
+
+impl AvancementDesFictives {
+    fn fini(demande: &DemandeDeFictive, nom: &str) -> AvancementDesFictives {
+        let phrase = match demande {
+            DemandeDeFictive::Venue(_) => socle::phrase!("« {} » est là : elle s'ouvre.", nom),
+            DemandeDeFictive::RemiseAZero(_) => socle::phrase!("« {} » est remise à zéro.", nom),
+        };
+        AvancementDesFictives { phrase, fini: true, recus: Octets::ZERO, attendus: None, progression: None, relire_ms: None }
+    }
+
+    fn en_cours(nom: &str, recus: Octets, attendus: Option<Octets>) -> AvancementDesFictives {
+        AvancementDesFictives {
+            phrase: socle::phrase!("« {} » se télécharge.", nom),
+            fini: false,
+            recus,
+            attendus,
+            progression: attendus.and_then(|a| recus.rapport(a)),
+            relire_ms: Some(RELIRE_EN_COURS_MS),
+        }
+    }
+}
+
+/// L'echec d'une lecture du depot, au clic : ce qu'il faut faire, la raison de la machine a part.
+fn dit_au_clic((mot, e): Rate) -> Echec {
+    use socle::echec::{erreur, Classe};
+    let detail = e.phrase.clone();
+    let dite = match mot {
+        EchecDeMiseAJour::HorsLigne => erreur(Classe::Reseau, "Le téléchargement n'a pas abouti : vérifiez la connexion, puis cliquez de nouveau."),
+        EchecDeMiseAJour::Introuvable => erreur(Classe::FichierAbsent, "Les compagnies fictives de cette version ne sont pas en ligne : réessayez plus tard ; si cela dure, signalez-le."),
+        EchecDeMiseAJour::DepotIllisible => erreur(Classe::Illisible, "La version publiée ne se lit pas : réessayez plus tard ; si cela dure, signalez-le."),
+        EchecDeMiseAJour::SignatureRefusee | EchecDeMiseAJour::ArchiveAlteree => refus(PAS_DE_L_EDITEUR),
+        EchecDeMiseAJour::RefuseeAuControle | EchecDeMiseAJour::ReglageIllisible => return e,
     };
-    Some(match essai() {
-        Ok(()) => format!("Compagnies fictives {} telechargees, controlees, pretes : elles se poseront au prochain demarrage.", court),
-        Err(e) => format!("Compagnies fictives {} non preparees : {}", court, e.phrase),
-    })
+    avec_le_detail(dite, detail)
+}
+
+/// UNE FICTIVE LIVREE, AU CLIC. Les fictives ne voyagent ni avec la mise a jour ni avec l'installeur : la premiere fois
+/// qu'on clique sur la tuile d'une fictive du catalogue (`installation::fictives_du_catalogue`), elle se telecharge,
+/// et une remise a zero la reprend de meme. Sur le poste, l'archive des fictives DE LA VERSION INSTALLEE
+/// (`depot_de_la_version` ; si le depot en annonce une autre, le refus dit de mettre a jour d'abord), condensat,
+/// signature et empreinte verifies (`archive_verifiee`, `derniere.json` sous `fictives`), deballee dans
+/// `maj/fictives-recues/` ; puis, venue, chaque fictive absente du poste s'y pose, et AUCUNE PRESENTE N'EST TOUCHEE ;
+/// remise a zero, seule la demandee est remplacee, ce qui est au poste garde (`installation::remplacer_la_fictive`).
+/// Le telechargement se fait sur un fil a part : chaque appel dit ou il en est, et l'issue se rend une fois ;
+/// `patienter` attend l'issue (la ligne de commande). Dans le navigateur, c'est l'hote de l'onglet qui telecharge
+/// l'archive de la fictive (`<dossier>.tar.gz`, a cote du module) et la deballe ou le moteur la lui nomme
+/// (`socle::systeme::telecharger_par_l_hote`). Le DEPOT DE TRAVAIL (`.git` dans l'installation : les fictives s'y
+/// refont de leur scenario) ne recoit rien.
+pub fn fictive_au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static str>, patienter: bool) -> R<AvancementDesFictives> {
+    if let DemandeDeFictive::Venue(d) = &demande {
+        if dossier_des_fictives(inst).join(d).is_dir() {
+            oublier_l_issue(&demande);
+            return Ok(AvancementDesFictives::fini(&demande, nom));
+        }
+    }
+    if inst.join(".git").exists() {
+        return Err(refus("Ce dossier est le dépôt de travail de PuppetPaie : les compagnies fictives s'y refont, elles ne s'y téléchargent pas."));
+    }
+    au_clic(inst, demande, nom, cles, patienter)
+}
+
+#[cfg(not(target_os = "wasi"))]
+struct EnCours {
+    demande: DemandeDeFictive,
+    recus: Octets,
+    attendus: Option<Octets>,
+    issue: Option<R<()>>,
+}
+
+/// Le telechargement de fictives de ce processus : un seul a la fois.
+#[cfg(not(target_os = "wasi"))]
+static EN_COURS: std::sync::Mutex<Option<EnCours>> = std::sync::Mutex::new(None);
+#[cfg(not(target_os = "wasi"))]
+static ISSUE_RENDUE: std::sync::Condvar = std::sync::Condvar::new();
+
+/// L'issue d'une venue deja posee ne se rend plus.
+#[cfg(not(target_os = "wasi"))]
+fn oublier_l_issue(demande: &DemandeDeFictive) {
+    let mut g = socle::memoire::tenu(&EN_COURS);
+    if g.as_ref().is_some_and(|e| e.demande == *demande && e.issue.is_some()) {
+        *g = None;
+    }
+}
+
+#[cfg(target_os = "wasi")]
+fn oublier_l_issue(_: &DemandeDeFictive) {}
+
+#[cfg(not(target_os = "wasi"))]
+fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static str>, patienter: bool) -> R<AvancementDesFictives> {
+    let mut g = socle::memoire::tenu(&EN_COURS);
+    match g.as_ref() {
+        Some(e) if e.demande == demande => {}
+        Some(e) if e.issue.is_none() => {
+            return Err(refus("Une autre compagnie fictive se télécharge : attendez qu'elle s'ouvre, puis cliquez de nouveau."));
+        }
+        _ => {
+            *g = Some(EnCours { demande: demande.clone(), recus: Octets::ZERO, attendus: None, issue: None });
+            let (inst, demande) = (inst.to_path_buf(), demande.clone());
+            let fil = std::thread::Builder::new().name("fictives".into()).spawn(move || {
+                let issue = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| recevoir(&inst, &demande, &cles))) {
+                    Ok(r) => r,
+                    Err(_) => Err(socle::echec::erreur(
+                        socle::echec::Classe::DefautDuLogiciel,
+                        "Le téléchargement s'est arrêté sur un défaut du logiciel : cliquez de nouveau ; si cela revient, signalez-le.",
+                    )),
+                };
+                if let Some(e) = socle::memoire::tenu(&EN_COURS).as_mut() {
+                    e.issue = Some(issue);
+                }
+                ISSUE_RENDUE.notify_all();
+            });
+            if let Err(e) = fil {
+                *g = None;
+                return Err(avec_le_detail(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Le téléchargement ne démarre pas : cliquez de nouveau ; si cela revient, signalez-le."), e.to_string()));
+            }
+        }
+    }
+    while patienter && g.as_ref().is_some_and(|e| e.issue.is_none()) {
+        g = socle::memoire::repris(ISSUE_RENDUE.wait(g));
+    }
+    match g.as_mut() {
+        Some(e) if e.demande == demande && e.issue.is_none() => Ok(AvancementDesFictives::en_cours(nom, e.recus, e.attendus)),
+        Some(e) if e.demande == demande => {
+            let issue = e.issue.take();
+            *g = None;
+            match issue {
+                Some(Err(x)) => Err(x),
+                _ => Ok(AvancementDesFictives::fini(&demande, nom)),
+            }
+        }
+        _ => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Le téléchargement s'est perdu : cliquez de nouveau ; si cela revient, signalez-le.")),
+    }
+}
+
+/// Sur le fil du telechargement : l'archive des fictives de la version installee, recue, verifiee, deballee, posee.
+#[cfg(not(target_os = "wasi"))]
+fn recevoir(inst: &Path, demande: &DemandeDeFictive, cles: &[&str]) -> R<()> {
+    let version = courante(&logiciel_de(inst))?;
+    let depot = depot_de_la_version(&depot(reglage(inst)?), &version)?;
+    let d = derniere_dite(&depot).map_err(dit_au_clic)?;
+    if d.version != version {
+        return Err(socle::refus!("Les compagnies fictives en ligne sont celles d'une autre version : mettez d'abord PuppetPaie à jour, puis cliquez de nouveau."));
+    }
+    let suivre = |recus: Octets, attendus: Option<Octets>| {
+        if let Some(e) = socle::memoire::tenu(&EN_COURS).as_mut() {
+            e.recus = recus;
+            e.attendus = attendus;
+        }
+    };
+    let octets = archive_verifiee(&depot, d.fictives.signee(), cles, &suivre).map_err(dit_au_clic)?;
+    let recues = dossier_maj(inst).join(FICTIVES_RECUES);
+    socle::fichiers::effacer(&recues)?;
+    let posees = deballer_les_fictives(&octets, &recues).and_then(|()| {
+        let fictives = recues.join(crate::installation::DOSSIER_FICTIVES);
+        if empreinte_retenue(&fictives)?.as_ref() != Some(&d.fictives.empreinte) {
+            return Err(avec_le_detail(refus(PAS_DE_L_EDITEUR), format!("empreinte attendue {}", d.fictives.empreinte)));
+        }
+        poser_les_recues(inst, &fictives, demande)
+    });
+    match posees {
+        Ok(()) => socle::fichiers::effacer(&recues),
+        Err(e) => Err(socle::fichiers::effacer_apres(e, &recues)),
+    }
+}
+
+/// CE QUE L'HOTE DE L'ONGLET TELECHARGE (`socle::systeme::telecharger_par_l_hote`) : l'archive d'une fictive, a cote du
+/// module, et le dossier du disque ou il la deballe.
+#[cfg(target_os = "wasi")]
+#[derive(Serialize)]
+struct ATelecharger<'a> {
+    archive: String,
+    dossier: &'a str,
+}
+
+/// Ce que l'hote en dit : ou il en est, ou la panne qui l'arrete. Il rend `fini` une fois, l'archive deballee.
+#[cfg(target_os = "wasi")]
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TelechargementDeLHote {
+    fini: bool,
+    recus: Octets,
+    attendus: Option<Octets>,
+    panne: Option<PanneDeLHote>,
+}
+
+#[cfg(target_os = "wasi")]
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "snake_case")]
+enum PanneDeLHote {
+    HorsLigne(String),
+    Introuvable(String),
+    Illisible(String),
+}
+
+#[cfg(target_os = "wasi")]
+fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, _: Vec<&'static str>, patienter: bool) -> R<AvancementDesFictives> {
+    if patienter {
+        return Err(refus("Dans le navigateur, le téléchargement ne s'attend pas : redemandez sans patienter, jusqu'à ce qu'il soit fini."));
+    }
+    let recues = dossier_maj(inst).join(FICTIVES_RECUES).join(crate::installation::DOSSIER_FICTIVES);
+    let dossier = recues.join(demande.dossier());
+    let quoi = ATelecharger { archive: format!("{}.tar.gz", demande.dossier()), dossier: &dossier.to_string_lossy() };
+    let brut = socle::systeme::telecharger_par_l_hote(socle::ecriture::json_en_ligne(&quoi).as_bytes());
+    let texte = String::from_utf8(brut).map_err(|e| avec_le_detail(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, RECUES_ILLISIBLES), e.to_string()))?;
+    let t: TelechargementDeLHote = socle::forme::lire_texte(&texte, RECUES_ILLISIBLES)?;
+    match t.panne {
+        Some(PanneDeLHote::HorsLigne(m)) => Err(dit_au_clic((EchecDeMiseAJour::HorsLigne, refus(m)))),
+        Some(PanneDeLHote::Introuvable(m)) => Err(dit_au_clic((EchecDeMiseAJour::Introuvable, refus(m)))),
+        Some(PanneDeLHote::Illisible(m)) => Err(avec_le_detail(socle::echec::erreur(socle::echec::Classe::ArchiveIllisible, RECUES_ILLISIBLES), m)),
+        None if !t.fini => Ok(AvancementDesFictives::en_cours(nom, t.recus, t.attendus)),
+        None => {
+            let base = dossier_maj(inst).join(FICTIVES_RECUES);
+            match poser_les_recues(inst, &recues, &demande) {
+                Ok(()) => socle::fichiers::effacer(&base)?,
+                Err(e) => return Err(socle::fichiers::effacer_apres(e, &base)),
+            }
+            Ok(AvancementDesFictives::fini(&demande, nom))
+        }
+    }
+}
+
+/// LES FICTIVES RECUES (`recues`, sous `maj/fictives-recues/`), POSEES. Venue : chaque fictive recue qui n'est pas sur le
+/// poste s'y pose ; une presente n'est jamais touchee. Remise a zero : la demandee, et elle seule, est remplacee
+/// (`installation::remplacer_la_fictive`). La livraison retenue (`fictives/.livraison.json`) dit ce qui est pose.
+fn poser_les_recues(inst: &Path, recues: &Path, demande: &DemandeDeFictive) -> R<()> {
+    let poste = dossier_des_fictives(inst);
+    std::fs::create_dir_all(&poste).map_err(|e| socle::echec::du_disque(&poste, &e))?;
+    let recue = livraison_retenue(recues)?;
+    let mut retenue = match livraison_retenue(&poste)? {
+        Some(l) => l,
+        None => Livraison { empreinte: None, posees: std::collections::BTreeMap::new() },
+    };
+    let mut retenir = |nom: &NomDeFichier| {
+        if let Some(e) = recue.as_ref().and_then(|r| r.posees.get(nom)) {
+            retenue.posees.insert(nom.clone(), e.clone());
+        }
+    };
+    match demande {
+        DemandeDeFictive::Venue(demandee) => {
+            for e in std::fs::read_dir(recues).map_err(|e| socle::echec::du_disque(recues, &e))? {
+                let e = e.map_err(|e| socle::echec::du_disque(recues, &e))?;
+                let p = e.path();
+                if !p.is_dir() || crate::installation::est_cache(&p) {
+                    continue;
+                }
+                let n = crate::installation::nom_dossier(&p)?;
+                let cible = poste.join(&n);
+                if cible.exists() {
+                    continue;
+                }
+                std::fs::rename(&p, &cible).map_err(|e| socle::echec::du_disque(&cible, &e))?;
+                retenir(&n);
+            }
+            if !poste.join(demandee).is_dir() {
+                return Err(refus("Cette compagnie fictive n'est pas livrée avec la version installée : mettez PuppetPaie à jour, puis cliquez de nouveau."));
+            }
+        }
+        DemandeDeFictive::RemiseAZero(demandee) => {
+            let neuve = recues.join(demandee);
+            if !neuve.is_dir() {
+                return Err(refus("Cette compagnie fictive n'est plus livrée avec la version installée : elle ne se remet pas à zéro."));
+            }
+            crate::installation::remplacer_la_fictive(&poste.join(demandee), &neuve)?;
+            retenir(demandee);
+        }
+    }
+    retenue.empreinte = recue.and_then(|r| r.empreinte);
+    ecrire_json(&poste.join(LIVRAISON), &retenue)
 }
 
 /// LE MARQUEUR D'UNE FICTIVE LIVREE, pour une installation qui ne retient aucune livraison (qui n'en a recu aucune,
@@ -1224,17 +1509,17 @@ fn marquee_comme_livree(dossier: &Path, nom: &NomDeFichier) -> R<bool> {
     Ok(crate::installation::marqueur(dossier)?.map(|m| m.copie_de) == Some(format!("{} {}", crate::installation::MARQUE_FICTIVE, nom)))
 }
 
-/// AU LANCEMENT, avant toute fenetre (`interface::preparer_l_installation`) : la livraison de fictives prete se pose.
+/// AU LANCEMENT, avant toute fenetre (`interface::preparer_l_installation`) : la livraison de fictives qu'une version
+/// d'avant a preparee (`maj/fictives-pretes/`) se pose.
 /// Elle ne touche QUE CE QU'ELLE A POSE ELLE-MEME (une fictive faite sur le poste porte les donnees de quelqu'un, elle ne
 /// se supprime pas par megarde) : un dossier de `fictives/` est a elle si son nom est dans
 /// `posees` de la livraison retenue ET que sa marque (`.livree.json`) dit l'empreinte qu'on y a retenue ; sans livraison
 /// retenue, si son nom est celui d'une fictive livree et qu'il porte le marqueur d'une fictive livree
-/// (`marquee_comme_livree`). Ce qui est a elle est REMPLACE, joue ou non, photo d'origine (`fictives/.origine/<nom>`)
-/// comprise -- elle se reprend a la prochaine ouverture, sur la fictive neuve --
+/// (`marquee_comme_livree`). Ce qui est a elle est REMPLACE, joue ou non,
 /// ou RETIRE si la nouvelle livraison ne le porte plus. Une fictive nouvelle apparait. Une fictive livree dont le nom est
 /// pris par un dossier qui n'est pas a la livraison n'est PAS posee : le dossier reste intact, le journal de la mise a
 /// jour le dit, et elle n'entre pas dans `posees`. Tout autre dossier (une copie renommee, une fictive faite sur le
-/// poste) et sa photo d'origine ne sont jamais touches, ni rien hors de `fictives/`. Un dossier qui ne se deplace pas (un
+/// poste) n'est jamais touche, ni rien hors de `fictives/`. Un dossier qui ne se deplace pas (un
 /// fichier ouvert) reste tel quel et a la livraison ; l'empreinte retenue reste alors l'ancienne, et le lancement
 /// suivant reessaie. Rend ce qui s'est passe, ou `None` s'il n'y avait rien de pret.
 pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
@@ -1249,7 +1534,6 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
     let Some(empreinte) = nouvelle.empreinte.clone() else {
         return Some("Compagnies fictives non posees : la livraison prete ne dit pas son empreinte.".to_string());
     };
-    let origines = poste.join(".origine");
     let avant = dossier_maj(inst).join("fictives-avant");
     if let Err(e) = socle::fichiers::effacer(&avant).and_then(|()| std::fs::create_dir_all(&poste).map_err(|e| socle::echec::du_disque(&poste, &e))) {
         return Some(format!("Compagnies fictives non posees : {}", e.phrase));
@@ -1273,7 +1557,7 @@ pub fn poser_les_fictives_pretes(inst: &Path) -> Option<String> {
             std::fs::create_dir_all(&avant).map_err(|e| refus(e.to_string()))?;
             std::fs::rename(&d, avant.join(nom)).map_err(|e| socle::echec::du_disque(&d, &e))?;
         }
-        socle::fichiers::effacer(&origines.join(nom))
+        Ok(())
     };
     let mut posees = std::collections::BTreeMap::new();
     let mut dit = Vec::new();
@@ -1415,12 +1699,6 @@ fn verifier_en(inst: &Path, telecharger_aussi: bool, cles: &[&str], suivi: &Rech
         Err((_, e)) if calme => return format!("version {} (depot injoignable : {} ; nouvel essai au tour suivant)", cour, e.en_lignes()),
         Err((mot, e)) => return echec(mot, None, format!("version {} (depot injoignable : {})", cour, e.en_lignes())),
     };
-    // Les fictives, a part du logiciel : seulement si leur livraison a change, a jour ou non (`preparer_les_fictives`).
-    if telecharger_aussi {
-        if let Some(t) = preparer_les_fictives(inst, &depot, &d, cles) {
-            noter(inst, &t);
-        }
-    }
     let v = d.version.clone();
     if !v.plus_recente_que(&courante_ici) {
         suivi.poser(Etape::AJour, Some(&courante_ici), |p| p.sans_ce_systeme = None);
@@ -1933,7 +2211,7 @@ pub fn revenir(inst: &Path) -> R<VersionDuLogiciel> {
 /// commence par un point : ni une fictive, ni livre par `fictives_livrees`.
 pub const LIVRAISON: &str = ".livraison.json";
 /// LA MARQUE D'UNE FICTIVE POSEE PAR UNE LIVRAISON : `fictives/<nom>/.livree.json`, `{"empreinte": …}`, l'empreinte de
-/// cette fictive telle que livree. Elle voyage avec la fictive (photo d'origine, remise a zero) ; une copie renommee la
+/// cette fictive telle que livree. Elle voyage avec la fictive ; une copie renommee la
 /// porte aussi, mais sous un autre nom. Une livraison ne reconnait comme sien que le dossier dont le NOM est dans
 /// `posees` ET dont la marque dit L'EMPREINTE qu'elle y a retenue (`poser_les_fictives_pretes`).
 pub const LIVREE: NomDeFichier = NomDeFichier::du_moteur(".livree.json");

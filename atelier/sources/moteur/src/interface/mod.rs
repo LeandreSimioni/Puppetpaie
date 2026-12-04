@@ -455,10 +455,12 @@ fn page_accueil() -> R<String> {
         tuiles.push((
             c.reelle,
             format!(
-                "<div class=\"tuile{}\" data-id=\"{}\"{}><div class=\"tete\"><div class=\"medaillon\">{}</div>{}</div><div class=\"corps\"><span class=\"nom\">{}</span><span class=\"lieu\">{}</span></div></div>",
+                "<div class=\"tuile{}\" data-id=\"{}\"{}{}><div class=\"tete\"><div class=\"medaillon\">{}</div>{}</div><div class=\"corps\"><span class=\"nom\">{}</span><span class=\"lieu\">{}</span></div></div>",
                 if c.reelle { "" } else { " fictive" },
                 echapper(&c.id.to_string()),
                 if c.reelle { format!(" style=\"--cie:{}\"", c.couleur) } else { String::new() },
+                // Une fictive livree pas encore la : le clic la telecharge (`fictives-telecharger`) avant de l'ouvrir.
+                if c.a_telecharger { " data-telecharger" } else { "" },
                 medaillon,
                 marque,
                 echapper(&c.nom),
@@ -666,9 +668,6 @@ impl Fenetre {
 
     /// La compagnie choisie devient celle de la fenetre ; une fictive s'ouvre sans mot de passe.
     fn prendre(&self, racine: PathBuf) -> R<()> {
-        if let Err(e) = installation::figer_origine(&racine) {
-            self.ecrire(&format!("Photo d'origine non prise : {}\n", e.en_lignes()));
-        }
         // Aucune variable du processus ne dit la compagnie : chaque route la recoit (`--racine`, `o["racine"]`,
         // le `Contexte`), et la fenetre pourra en servir plusieurs a la fois.
         let journal = JOURNAL_INTERFACE.dans(&racine);
@@ -1402,7 +1401,7 @@ pub fn ligne_de_route(nom: Route, duree: Duration, rendu: &RouteReponse) -> Stri
 /// (`maj::noter`).
 pub fn preparer_l_installation() {
     let inst = compagnie::maj::installation();
-    // Une livraison de compagnies fictives prete (`maj::preparer_les_fictives`) remplace celles du poste, avant toute fenetre.
+    // Une livraison de compagnies fictives qu'une version d'avant a preparee remplace celles du poste, avant toute fenetre.
     if let Some(t) = compagnie::maj::poser_les_fictives_pretes(&inst) {
         compagnie::maj::noter(&inst, &t);
     }

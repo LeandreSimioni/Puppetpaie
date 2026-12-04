@@ -211,6 +211,21 @@ const puppetpaie = {
     return gardee.length;
   },
   reponse(ptr) { memoire().set(gardee, ptr >>> 0); },
+  // UNE COMPAGNIE FICTIVE AU CLIC (compagnie::maj, `fictive_au_clic`) : le moteur nomme l'archive (à côté de ce
+  // fichier) et le dossier de son disque où la déballer ; le premier appel la télécharge en fond, chaque appel dit où
+  // il en est, et « fini » se dit une fois, l'archive déballée.
+  telecharger(ptr, len) {
+    const d = JSON.parse(td.decode(memoire().slice(ptr >>> 0, (ptr >>> 0) + (len >>> 0))));
+    let t = fictives.get(d.archive);
+    if (t === undefined) {
+      t = { fini: false, recus: 0, attendus: null, panne: null };
+      fictives.set(d.archive, t);
+      venir(d, t);
+    }
+    if (t.fini || t.panne !== null) fictives.delete(d.archive);
+    gardee = te.encode(JSON.stringify(t));
+    return gardee.length;
+  },
   // « Ouvrir » un fichier ou un dossier : le moteur n'a aucun programme à lancer (compagnie::poste, `AMontrer`) ; la
   // page de la démo le montre. Rend 1 s'il est sur le disque, 0 sinon.
   montrer(ptr, len) {
@@ -272,6 +287,56 @@ function poser(chemin, fichiers) {
   }
   ici.date = maintenant();
   return true;
+}
+
+// LES FICTIVES QUI SE TÉLÉCHARGENT (l'import `telecharger`), par archive : où chacune en est. Le dossier où la
+// déballer est celui que le moteur nomme, sous `/demo/maj/fictives-recues/` et nulle part ailleurs ; il est refait neuf.
+const fictives = new Map();
+async function venir(d, t) {
+  const parties = d.dossier.split("/").filter((x) => x !== "" && x !== ".");
+  if (parties.length < 5 || parties[0] !== "demo" || parties[1] !== "maj" || parties[2] !== "fictives-recues" || parties.includes("..")) {
+    t.panne = { illisible: "le dossier nommé n'est pas celui des fictives reçues : " + d.dossier };
+    return;
+  }
+  let r;
+  try {
+    r = await fetch(new URL(d.archive, import.meta.url));
+  } catch (e) {
+    t.panne = { hors_ligne: String((e && e.message) || e) };
+    return;
+  }
+  if (r.status === 404) { t.panne = { introuvable: d.archive + " n'est pas sur le serveur" }; return; }
+  if (!r.ok) { t.panne = { hors_ligne: d.archive + " : le serveur a répondu " + r.status }; return; }
+  const longueur = r.headers.get("Content-Length");
+  t.attendus = r.headers.get("Content-Encoding") === null && longueur !== null ? Number(longueur) : null;
+  let o;
+  try {
+    o = await lireTout(r.body.pipeThrough(new TransformStream({
+      transform(morceau, suite) { t.recus += morceau.byteLength; suite.enqueue(morceau); },
+    })).pipeThrough(new DecompressionStream("gzip")));
+  } catch (e) {
+    t.panne = { hors_ligne: String((e && e.message) || e) };
+    return;
+  }
+  try {
+    let ici = disque.get(parties[0]);
+    for (const p of parties.slice(1, -1)) {
+      let suivant = ici.contents.get(p);
+      if (!(suivant instanceof Directory)) {
+        suivant = new Directory(new Map());
+        suivant.parent = ici;
+        ici.contents.set(p, suivant);
+      }
+      ici = suivant;
+    }
+    const neuf = new Directory(new Map());
+    neuf.parent = ici;
+    deballer(o, neuf);
+    ici.contents.set(parties[parties.length - 1], neuf);
+    t.fini = true;
+  } catch (e) {
+    t.panne = { illisible: String((e && e.message) || e) };
+  }
 }
 
 async function demarrer() {

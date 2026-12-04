@@ -163,6 +163,28 @@ pub(crate) fn poster_par_l_hote(demande: &[u8]) -> Vec<u8> {
     r
 }
 
+/// TELECHARGER PAR L'HOTE DU NAVIGATEUR : le module ne joint rien d'autre que le filet ; l'archive d'une compagnie
+/// fictive (`demande`, en JSON, `compagnie::maj` : l'archive a cote du module et le dossier du disque ou la deballer) part
+/// a la fonction que l'hote JavaScript fournit (l'import `puppetpaie.telecharger`). L'hote la telecharge en fond et rend,
+/// a chaque appel, ou il en est (`puppetpaie.reponse` la copie) : recu, attendu, fini (une fois, l'archive deballee), ou
+/// la panne.
+#[cfg(target_os = "wasi")]
+pub fn telecharger_par_l_hote(demande: &[u8]) -> Vec<u8> {
+    #[link(wasm_import_module = "puppetpaie")]
+    extern "C" {
+        /// L'hote lit `longueur` octets a `demande`, lance ou suit le telechargement, garde ou il en est ; rend sa longueur.
+        fn telecharger(demande: *const u8, longueur: usize) -> usize;
+        /// L'hote ecrit ce qu'il garde a `ou` (la longueur que `telecharger` a rendue).
+        fn reponse(ou: *mut u8);
+    }
+    // SAFETY : la demande est vivante le temps de l'appel ; l'hote n'y fait que lire.
+    let n = unsafe { telecharger(demande.as_ptr(), demande.len()) };
+    let mut r = vec![0u8; n];
+    // SAFETY : `r` a la longueur que l'hote a rendue ; il y ecrit ce qu'il garde, rien au-dela.
+    unsafe { reponse(r.as_mut_ptr()) };
+    r
+}
+
 /// MONTRER PAR L'HOTE DU NAVIGATEUR : le module n'a aucun programme a lancer ; ce qu'il veut montrer (un fichier ou un
 /// dossier de son disque : `demande`, en JSON, `compagnie::poste::AMontrer`) part a la fonction que l'hote
 /// JavaScript fournit (l'import `puppetpaie.montrer`), qui l'affiche dans l'onglet. Vrai si l'hote l'a pris.

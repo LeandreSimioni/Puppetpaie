@@ -114,11 +114,21 @@
 
   // La compagnie fictive de la démo : la route `convention` lit le texte dans sa configuration. Le moteur l'ouvre
   // (le geste `choisir` de l'accueil) ; son dossier est le chemin que la route `compagnies` rend.
+  // Une fictive livrée qui n'est pas encore là (`a_telecharger`) : la route `fictives-telecharger` la pose ; elle se
+  // relit, dans le délai qu'elle dit, jusqu'à ce qu'elle soit finie.
+  function venir(f) {
+    if (!f.a_telecharger) return Promise.resolve();
+    return route("fictives-telecharger", { compagnie: f.id }).then(function (a) {
+      if (a.fini) return null;
+      return new Promise(function (ok) { setTimeout(ok, a.relire_ms); }).then(function () { return venir(f); });
+    });
+  }
+
   function ouvrirLaFictive() {
     return route("compagnies", {}).then(function (liste) {
       var f = liste.compagnies.filter(function (t) { return !t.reelle; })[0];
       if (!f) throw new Error("La démo ne porte aucune compagnie fictive.");
-      return demander("/lanceur/choisir", [f.id]).then(function (g) {
+      return venir(f).then(function () { return demander("/lanceur/choisir", [f.id]); }).then(function (g) {
         if (!g.ok) throw new Error(g.refus.phrase);
         return f.chemin;
       });

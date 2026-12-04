@@ -84,11 +84,10 @@ fn hors_d_une_fictive_livree() -> [CheminRelatif; 4] {
     ]
 }
 
-/// LES COMPAGNIES FICTIVES LIVREES, a cote du logiciel (`<code>/../fictives/`) : les fichiers que porte l'archive
-/// d'installation (`archiver_installation`), chemins relatifs a `fictives/`, dans l'ordre des noms. Une fictive est un dossier que son marqueur dit fictif
-/// (`compagnies::est_fictive`) ; ce qui commence par un point (`.origine/`, les photos d'origine du poste, et les dossiers
-/// d'une remise a zero en cours) n'en est pas. Sans aucune fictive, une archive decompressee ouvrirait un accueil vide
-/// (le logiciel y est bride) : refus.
+/// LES COMPAGNIES FICTIVES LIVREES, a cote du logiciel (`<code>/../fictives/`) : les fichiers que porte l'archive des
+/// fictives (`archiver_fictives`), chemins relatifs a `fictives/`, dans l'ordre des noms. Une fictive est un dossier que
+/// son marqueur dit fictif (`compagnies::est_fictive`) ; ce qui commence par un point (une remise a zero en cours) n'en
+/// est pas. Sans aucune fictive, le catalogue serait vide et l'accueil d'une installation neuve aussi : refus.
 fn fictives_livrees(code: &Path) -> R<Vec<PathBuf>> {
     let dossier = base(code)?.join(compagnie::installation::DOSSIER_FICTIVES);
     if !dossier.is_dir() {
@@ -215,27 +214,24 @@ fn archiver(code: &Path, cle: CleDArchive) -> R<Vec<u8>> {
 
 /// L'ARCHIVE DES FICTIVES (`puppetpaie-<version>-fictives.zip`) : `fictives/`, ses compagnies fictives livrees, la marque
 /// de chacune et `.livraison.json` (`entrees_des_fictives`), et l'empreinte de la livraison. Signee comme les archives de
-/// mise a jour, nommee dans `derniere.json` sous `fictives` ; une installation ne la telecharge que si l'empreinte n'est
-/// pas celle qu'elle retient (`preparer_les_fictives`).
+/// mise a jour, nommee dans `derniere.json` sous `fictives` ; une installation la telecharge au premier clic sur la tuile
+/// d'une fictive qui n'est pas la (`maj::fictive_au_clic`).
 fn archiver_fictives(code: &Path) -> R<(Vec<u8>, Empreinte)> {
     let (entrees, en_plus, empreinte) = entrees_des_fictives(code)?;
     Ok((zipper(&entrees, &en_plus)?, empreinte))
 }
 
-/// L'ARCHIVE D'INSTALLATION d'un systeme ou de tous : `logiciel/` (ce que porte l'archive de mise a jour,
-/// sous `logiciel/`) et, a cote, `fictives/` (exactement ce que porte l'archive des fictives : une installation neuve
-/// retient la livraison qu'elle a, et ne la retelecharge pas). Decompressee dans un dossier neuf, elle donne ce que pose
-/// l'installeur Windows : une installation bridee, avec ses fictives. Elle ne sert qu'a installer : aucune
-/// installation ne la telecharge, et `deballer` la refuse comme mise a jour. Elle pourrait se composer des deux autres
-/// (les decompresser l'une dans `logiciel/`, l'autre a cote) ; elle reste une archive, pour qu'installer soit telecharger
-/// un fichier et le decompresser.
+/// L'ARCHIVE D'INSTALLATION d'un systeme ou de tous : `logiciel/` (ce que porte l'archive de mise a jour, sous
+/// `logiciel/`), sans fictive. Decompressee dans un dossier neuf, elle donne ce que pose l'installeur Windows : une
+/// installation bridee, dont l'accueil montre les tuiles des fictives du catalogue (`donnees/fictives-livrees.json`),
+/// que le premier clic telecharge (`maj::fictive_au_clic`). Elle ne sert qu'a installer : aucune installation ne la
+/// telecharge, et `deballer` la refuse comme mise a jour (`logiciel/` en tete).
 /// Celle de TOUS LES SYSTEMES est le dossier portable : elle porte aussi, a sa racine, le marqueur `PORTABLE.json`
 /// (`coffre::MARQUEUR_PORTABLE`) ; decompressee sur une cle USB, elle s'ouvre sous Windows, Linux et macOS, et la cle du
 /// poste naitra a cote.
 fn archiver_installation(code: &Path, cle: CleDArchive) -> R<Vec<u8>> {
-    let mut entrees = entrees_du_logiciel(code, cle, &format!("{}/", LOGICIEL))?;
-    let (fictives, mut en_plus, _) = entrees_des_fictives(code)?;
-    entrees.extend(fictives);
+    let entrees = entrees_du_logiciel(code, cle, &format!("{}/", LOGICIEL))?;
+    let mut en_plus = Vec::new();
     if cle == CleDArchive::DeTous {
         en_plus.push((compagnie::coffre::MARQUEUR_PORTABLE.to_string(), compagnie::coffre::CONTENU_PORTABLE.as_bytes().to_vec()));
     }
@@ -248,11 +244,9 @@ fn nom_des_fictives(version: &VersionDuLogiciel) -> R<NomDeFichier> {
 }
 
 /// LES MARQUES DE LA LIVRAISON, posees dans les fictives livrees a cote de `code` (`moteur maj --marquer-fictives --logiciel
-/// L`) : `fictives/.livraison.json` et `fictives/<nom>/.livree.json`, exactement ce que porte l'archive des fictives. Le
-/// flux « Publier » les pose avant de fabriquer l'installeur Windows, qui les pose a son tour : une installation de
-/// l'installeur retient sa livraison comme une installation de l'archive, et ne retelecharge ni ne remplace des fictives
-/// qui n'ont pas change. Rien de ce que porte une livraison n'en depend (`fictives_livrees` ne les livre pas). Rend
-/// l'empreinte.
+/// L`) : `fictives/.livraison.json` et `fictives/<nom>/.livree.json`, exactement ce que porte l'archive des fictives, et
+/// le catalogue des fictives dans `donnees/`, avant que les archives du logiciel se fabriquent. Rien de ce que porte une
+/// livraison n'en depend (`fictives_livrees` ne les livre pas). Rend l'empreinte.
 ///
 /// D'ABORD, LES FICTIVES DE REFERENCE (`scenario::fictives_de_reference`) : chacune se refait de son scenario, rejoue
 /// jusqu'au jour de la publication (`scenario::livrer`), dans `fictives/<nom>` -- ce qu'une compagnie bien tenue a fait
@@ -270,28 +264,16 @@ pub fn marquer_les_fictives(code: &Path) -> R<Empreinte> {
     for (nom, octets) in en_plus {
         std::fs::write(base.join(&nom), octets).map_err(|e| socle::refus!("{} : {}", nom, e))?;
     }
-    Ok(empreinte)
-}
-
-/// LES FICTIVES QUE POSE L'INSTALLEUR WINDOWS (`moteur maj --poser-fictives DOSSIER --logiciel L`) : dans `DOSSIER`,
-/// exactement ce que porte l'archive des fictives (`entrees_des_fictives`), `fictives/` et ses marques comprises. Les
-/// fictives livrees se refont de leur scenario et ne sont pas suivies par Git : l'installeur les prend ici, pas dans le
-/// depot. Rend l'empreinte.
-pub fn poser_les_fictives(code: &Path, dossier: &Path) -> R<Empreinte> {
-    let (entrees, en_plus, empreinte) = entrees_des_fictives(code)?;
-    let ecrire = |nom: &str, octets: &[u8]| -> R<()> {
-        let dest = dossier.join(nom);
-        if let Some(p) = dest.parent() {
-            std::fs::create_dir_all(p).map_err(|e| du_disque(p, &e))?;
-        }
-        std::fs::write(&dest, octets).map_err(|e| du_disque(&dest, &e))
-    };
-    for (nom, chemin, _) in entrees {
-        ecrire(&nom, &std::fs::read(&chemin).map_err(|e| du_disque(&chemin, &e))?)?;
-    }
-    for (nom, octets) in en_plus {
-        ecrire(&nom, &octets)?;
-    }
+    // LE CATALOGUE (`installation::CATALOGUE_DES_FICTIVES`), dans `donnees/` : la version le porte, et l'accueil en tire
+    // la tuile de chaque fictive livree, avant qu'elle soit telechargee.
+    let dossiers: Vec<PathBuf> = fictives_livrees(code)?
+        .into_iter()
+        .filter_map(|r| r.components().next().filter(|_| r.components().count() > 1).map(|c| base.join(compagnie::installation::DOSSIER_FICTIVES).join(c.as_os_str())))
+        .collect::<std::collections::BTreeSet<PathBuf>>()
+        .into_iter()
+        .collect();
+    let catalogue = compagnie::installation::catalogue_de(&dossiers)?;
+    compagnie::maj::ecrire_json(&code.join("donnees").join(compagnie::installation::CATALOGUE_DES_FICTIVES), &catalogue)?;
     Ok(empreinte)
 }
 
@@ -512,13 +494,10 @@ mod tests {
         std::fs::write(code.join("VERSION"), "2026.10.09\n").unwrap();
         std::fs::write(code.join("donnees").join("a.json"), "{}").unwrap();
         std::fs::write(code.join("target").join("gros"), "a ne pas livrer").unwrap();
-        // L'archive de mise a jour ne demande aucune fictive ; celle d'installation, si : decompressee, elle s'ouvrirait
-        // bridee sur un accueil vide.
         let octets = archiver(&code, CleDArchive::DeTous).unwrap();
-        assert!(archiver_installation(&code, CleDArchive::DeTous).unwrap_err().phrase.contains("Aucune compagnie fictive"));
         une_fictive(&base);
-        // Ce qui est du poste et pas de la fictive livree : sa photo d'origine, ses secrets, le journal
-        // de la fenetre ; et un dossier qui n'est pas une fictive.
+        // Ce qui est du poste et pas de la fictive livree : un dossier cache, ses secrets, le journal de la fenetre ; et
+        // un dossier qui n'est pas une fictive.
         let f = base.join("fictives");
         for (rel, t) in [
             (".origine/fictive-essai/config/entreprise.json", "{}"),
@@ -537,18 +516,20 @@ mod tests {
         let installation = archiver_installation(&code, CleDArchive::DeTous).unwrap();
         let noms = noms_de(&installation);
         assert!(noms.contains(&"logiciel/VERSION".to_string()) && noms.contains(&"logiciel/donnees/a.json".to_string()), "{:?}", noms);
-        assert!(noms.contains(&"fictives/LISEZ-MOI.md".to_string()) && noms.contains(&"fictives/fictive-essai/config/entreprise.json".to_string()), "{:?}", noms);
-        assert!(noms.contains(&"fictives/fictive-essai/COPIE-DE-DEVELOPPEMENT.json".to_string()), "{:?}", noms);
         // Celle de tous les systemes est le dossier portable : son marqueur a la racine, que le moteur lit (`coffre::dossier_portable`).
         assert!(noms.contains(&compagnie::coffre::MARQUEUR_PORTABLE.to_string()), "{:?}", noms);
-        // Les trois fichiers livres, la marque de la fictive et ce que retient la livraison : rien du poste.
-        assert!(noms.contains(&"fictives/fictive-essai/.livree.json".to_string()) && noms.contains(&"fictives/.livraison.json".to_string()), "{:?}", noms);
-        assert_eq!(noms.iter().filter(|n| n.starts_with("fictives/")).count(), 5, "rien du poste : {:?}", noms);
+        // Les fictives se telechargent au premier clic : l'installation n'en porte aucune.
+        assert!(!noms.iter().any(|n| n.starts_with("fictives/")), "{:?}", noms);
         assert_eq!(installation, archiver_installation(&code, CleDArchive::DeTous).unwrap(), "le zip est deterministe");
-        // L'archive des fictives porte exactement le `fictives/` de l'archive d'installation ; son empreinte ne depend que
-        // du contenu livre.
+        // L'archive des fictives : les trois fichiers livres, la marque de la fictive et ce que retient la livraison,
+        // rien du poste ; son empreinte ne depend que du contenu livre.
         let (fictives, empreinte) = archiver_fictives(&code).unwrap();
-        assert_eq!(noms_de(&fictives), noms.iter().filter(|n| n.starts_with("fictives/")).cloned().collect::<Vec<_>>());
+        let mut livres = noms_de(&fictives);
+        livres.sort();
+        assert_eq!(
+            livres,
+            ["fictives/.livraison.json", "fictives/LISEZ-MOI.md", "fictives/fictive-essai/.livree.json", "fictives/fictive-essai/COPIE-DE-DEVELOPPEMENT.json", "fictives/fictive-essai/config/entreprise.json"]
+        );
         std::fs::write(f.join("fictive-essai/config/coffre.bin"), "autre scelle").unwrap();
         assert_eq!(archiver_fictives(&code).unwrap().1, empreinte, "ce que la livraison ne porte pas ne change pas l'empreinte");
         std::fs::write(f.join("fictive-essai/config/entreprise.json"), "{\"nom_affichage\": \"Autre\"}").unwrap();

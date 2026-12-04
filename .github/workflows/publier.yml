@@ -11,18 +11,20 @@
 # et `logiciel/mac/` (`puppetpaie`, la fenetre ; `moteur`, le moteur), poses ici seulement.
 #
 # A COTE (ticket #246, 22/10/2026) : L'ARCHIVE DES FICTIVES (`puppetpaie-<v>-fictives.zip`, signee, nommee dans
-# `derniere.json` sous `fictives` avec son empreinte : un poste ne la telecharge que si elle a change) et LES ARCHIVES
-# D'INSTALLATION (`puppetpaie-<v>-<systeme>-installation.zip`, pour Linux, Mac et tous ; Windows a son installeur) :
-# `logiciel/` et `fictives/`, ce qu'on decompresse dans un dossier neuf pour installer.
+# `derniere.json` sous `fictives` avec son empreinte : un poste la telecharge au premier clic sur la tuile d'une fictive
+# qui n'est pas la, compagnie/src/maj.rs, `fictive_au_clic`) et LES ARCHIVES D'INSTALLATION
+# (`puppetpaie-<v>-<systeme>-installation.zip`, pour Linux, Mac et tous ; Windows a son installeur) : `logiciel/`, sans
+# fictive (le catalogue `logiciel/donnees/fictives-livrees.json` en donne les tuiles), ce qu'on decompresse dans un dossier
+# neuf pour installer.
 #
 # LES TROIS SYSTEMES PARTENT TOUJOURS (Leandre, 28/11/2026 : « publier simple ») : `derniere.json` les nomme, et
 # l'archive de tous les systemes le dit (`systemes`).
 #
-#   1. fabriquer      (Linux) compile le moteur Linux, qui marque les fictives livrees (`moteur maj --marquer-fictives` :
-#                     la livraison que l'installeur pose avec elles) et signera (toujours) ; puis la fenetre et le moteur
+#   1. fabriquer      (Linux) compile le moteur Linux, qui refait et marque les fictives livrees et en ecrit le
+#                     catalogue (`moteur maj --marquer-fictives`) et signera (toujours) ; puis la fenetre et le moteur
 #                     Windows (atelier/installeur/construire.sh, MinGW), pose la fenetre neuve dans `logiciel/`, fabrique
-#                     l'installeur Windows (les fichiers suivis de `logiciel/`, rien de `linux/` ni de `mac/`, et les
-#                     fictives marquees, `moteur maj --poser-fictives`) ; et, si Linux est choisi, la fenetre Linux :
+#                     l'installeur Windows (les fichiers suivis de `logiciel/` et le catalogue, rien de `linux/` ni de
+#                     `mac/`, aucune fictive) ; et, si Linux est choisi, la fenetre Linux :
 #                     avec le moteur, dans `logiciel/linux/`. Aucun secret, hors l'application Google.
 #   2. fabriquer-mac  (macOS, seulement si `tous`) compile la fenetre et le moteur Mac pour Intel et pour Apple, et en
 #                     fait un seul programme de chaque, universel (`lipo`, comme l'ancien flux « Moteur Rust ») :
@@ -67,6 +69,8 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       notes: ${{ steps.notes.outputs.notes }}
+      # L'issue de « La demo du navigateur » : la Release ne porte la demo que si elle s'est fabriquee.
+      demo: ${{ steps.demo.outcome }}
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/../cible
     steps:
@@ -136,41 +140,49 @@ jobs:
           atelier/sources/atelier/bin/linux/moteur-atelier releve-missions atelier/reference/sources logiciel/donnees \
             || echo "::warning::Les tables des missions n'ont pas ete relevees : celles du depot partent."
 
-      # LES MARQUES DE LA LIVRAISON DE FICTIVES (`fictives/.livraison.json`, `fictives/<nom>/.livree.json` : maj.rs,
-      # `marquer_les_fictives`), avant l'installeur, qui les pose : une installation de l'installeur retient la livraison
-      # qu'elle a et ne la retelecharge pas. Elles ne changent ni l'empreinte ni ce qui se livre. D'abord, les fictives de reference
-      # se refont de leur scenario (`atelier/fictives/<nom>/`, `scenario::livrer`), rejouees jusqu'au jour de la publication.
-      # Puis l'essai : la route `maj-etat` (la version) sur la fictive livree, comme toute route (`moteur route`). Rien
-      # n'y est ecrit.
+      # LES MARQUES DE LA LIVRAISON DE FICTIVES (`fictives/.livraison.json`, `fictives/<nom>/.livree.json` : publier.rs,
+      # `marquer_les_fictives`) et LE CATALOGUE (`logiciel/donnees/fictives-livrees.json`), avant les archives et
+      # l'installeur, qui le portent. D'abord, les fictives de reference se refont de leur scenario
+      # (`atelier/fictives/<nom>/`, `scenario::livrer`), rejouees jusqu'au jour de la publication. Puis l'essai : chaque
+      # fictive du catalogue est marquee, et la route `maj-etat` (la version) se sert sur chacune, comme toute route
+      # (`moteur route`). Rien n'y est ecrit.
       - name: Les marques des fictives
         run: |
           "$CARGO_TARGET_DIR/release/moteur" maj --marquer-fictives --logiciel logiciel
           test -f fictives/.livraison.json
-          [ "$(ls fictives/*/.livree.json | wc -l)" -ge 2 ] || { echo "::error::Les fictives ne sont pas marquees."; exit 1; }
-          echo '{"route":"maj-etat","charge":{}}' | "$CARGO_TARGET_DIR/release/moteur" route --racine fictives/fictive-fil-de-fer | grep '"ok":true'
+          C=logiciel/donnees/fictives-livrees.json
+          [ "$(jq '.fictives | length' "$C")" -ge 2 ] || { echo "::error::Le catalogue des fictives n'en nomme pas deux."; exit 1; }
+          for D in $(jq -r '.fictives[].dossier' "$C"); do
+            test -f "fictives/$D/.livree.json" || { echo "::error::La fictive $D n'est pas marquee."; exit 1; }
+            echo '{"route":"maj-etat","charge":{}}' | "$CARGO_TARGET_DIR/release/moteur" route --racine "fictives/$D" | grep '"ok":true'
+          done
 
       # LA DEMO DU NAVIGATEUR (atelier/site/demo/, « Essayer dans le navigateur » sur puppetpaie.fr) : le meme moteur,
       # compile pour l'onglet (`onglet.wasm.gz`, la crate `onglet`, compresse ici ; depuis `atelier/sources`, dont le `.cargo/config.toml`
       # donne sa pile au module), et l'installation qu'il ouvre (`demo.tar.gz`) : le code commun de `logiciel/` (donnees,
       # interface, VERSION ; ni programme, ni l'application Google : la demo ne lie aucun Drive), le paquet soude
       # (`EDITION.json` : bride, ses envois sont joues), une installation portable (la cle du poste vit dans le dossier),
-      # et la fictive du Fil de Fer telle qu'elle vient d'etre livree. Les deux partent dans la Release sous ces noms,
-      # ou le serveur du site les prend. Si la demo ne se fabrique pas, la version se publie sans elle (le site garde la
-      # demo qu'il a) : l'avertissement le dit.
+      # catalogue des fictives compris, et AUCUNE FICTIVE : chaque fictive du catalogue a son archive (`<dossier>.tar.gz`,
+      # son dossier tel qu'il vient d'etre livre), que la page telecharge au premier clic sur sa tuile (moteur.js,
+      # `telecharger`). Toutes partent dans la Release sous ces noms, ou le serveur du site les prend. Si la demo ne se
+      # fabrique pas, la version se publie sans elle (le site garde la demo qu'il a) : l'avertissement le dit.
       - name: La demo du navigateur
         id: demo
         continue-on-error: true
         run: |
           rustup target add wasm32-wasip1
           (cd atelier/sources && cargo build --locked --profile navigateur --target wasm32-wasip1 -p onglet)
-          mkdir -p demo arbre/logiciel arbre/fictives
+          mkdir -p demo arbre/logiciel
           gzip -9 -c "$CARGO_TARGET_DIR/wasm32-wasip1/navigateur/onglet.wasm" > demo/onglet.wasm.gz
           cp -r logiciel/donnees logiciel/interface logiciel/VERSION arbre/logiciel/
           rm -f arbre/logiciel/donnees/google-application.json
           printf '{"edition": "bride"}\n' > arbre/logiciel/EDITION.json
           printf '{"_quoi": "La demo du navigateur est une installation portable : sa cle vit dans ce dossier, en memoire."}\n' > arbre/PORTABLE.json
-          cp -r fictives/fictive-fil-de-fer arbre/fictives/
+          test -f arbre/logiciel/donnees/fictives-livrees.json
           tar -czf demo/demo.tar.gz -C arbre .
+          for D in $(jq -r '.fictives[].dossier' logiciel/donnees/fictives-livrees.json); do
+            tar -czf "demo/$D.tar.gz" -C "fictives/$D" --exclude=./config/coffre.bin --exclude=./config/google-jeton.bin --exclude=./journal/interface.log .
+          done
           ls -l demo
       - name: La demo ne s'est pas fabriquee
         if: steps.demo.outcome == 'failure'
@@ -207,7 +219,7 @@ jobs:
           mkdir -p publication
           cp "atelier/depot/installeur/PuppetPaie-$L-installeur.exe" publication/
           cp "$CARGO_TARGET_DIR/release/moteur" publication/moteur
-          if [ -d demo ]; then cp demo/onglet.wasm.gz demo/demo.tar.gz publication/; fi
+          if [ "${{ steps.demo.outcome }}" = success ]; then mkdir -p publication/demo && cp demo/*.gz publication/demo/; fi
           tar -cf publication.tar logiciel fictives publication
           ls -l publication logiciel/puppetpaie.exe
 
@@ -346,33 +358,36 @@ jobs:
             ARCHIVES+=("sortie/$A")
           done
           # LES FICTIVES, a part (`derniere.json` les nomme sous `fictives`, avec leur empreinte) : tout sous `fictives/`,
-          # les fictives livrees, et ce que retient la livraison (`fictives/.livraison.json`), qui dit l'empreinte
-          # annoncee. Une Release aux memes fictives les repose telles quelles : meme empreinte, aucun poste ne les
-          # retelecharge.
+          # chaque fictive du catalogue (`logiciel/donnees/fictives-livrees.json`), et ce que retient la livraison
+          # (`fictives/.livraison.json`), qui dit l'empreinte annoncee. Un poste la telecharge au premier clic sur la
+          # tuile d'une fictive qui n'est pas la.
           F="$(jq -r '.fictives.archive // ""' sortie/derniere.json)"
           E="$(jq -r '.fictives.empreinte // ""' sortie/derniere.json)"
           [ "$F" = "puppetpaie-$V-fictives.zip" ] && [ -f "sortie/$F" ] && [ -n "$E" ] || { echo "::error::L'archive des fictives manque ($F)."; exit 1; }
           unzip -Z1 "sortie/$F" > noms.txt
-          N="$(grep -cE '^fictives/[^/]+/COPIE-DE-DEVELOPPEMENT\.json$' noms.txt || true)"
-          [ "$N" -ge 2 ] && ! grep -qvE '^fictives/' noms.txt \
+          C=logiciel/donnees/fictives-livrees.json
+          [ "$(jq '.fictives | length' "$C")" -ge 2 ] || { echo "::error::Le catalogue des fictives n'en nomme pas deux."; exit 1; }
+          for D in $(jq -r '.fictives[].dossier' "$C"); do
+            grep -qx "fictives/$D/COPIE-DE-DEVELOPPEMENT.json" noms.txt || { echo "::error::L'archive des fictives ne porte pas $D, que le catalogue nomme."; exit 1; }
+          done
+          ! grep -qvE '^fictives/' noms.txt \
             && [ "$(unzip -p "sortie/$F" fictives/.livraison.json | jq -r .empreinte)" = "$E" ] \
-            || { echo "::error::L'archive des fictives n'a pas la forme attendue ($N fictive(s), tout sous fictives/, empreinte $E)."; exit 1; }
+            || { echo "::error::L'archive des fictives n'a pas la forme attendue (tout sous fictives/, empreinte $E)."; exit 1; }
           ARCHIVES+=("sortie/$F")
           # LES ARCHIVES D'INSTALLATION (Linux, Mac s'ils sont publies, et tous : le dossier portable ; Windows a son
           # installeur), ni signees ni nommees dans `derniere.json` : decompressee dans un dossier neuf, chacune est une
-          # installation, `logiciel/` et les fictives a cote, avec la livraison qu'elle retient. Celle de tous porte aussi
+          # installation, `logiciel/` et son catalogue des fictives, sans aucune fictive. Celle de tous porte aussi
           # `PORTABLE.json` a sa racine (`archiver_installation`) : decompressee sur une cle USB, elle est portable.
           for S in $CHOISIS tout-systeme; do
             [ "$S" = windows ] && continue
             A="puppetpaie-$V-$S-installation.zip"
             [ -f "sortie/$A" ] || { echo "::error::L'archive d'installation $S manque ($A)."; exit 1; }
             unzip -Z1 "sortie/$A" > noms.txt
-            N="$(grep -cE '^fictives/[^/]+/COPIE-DE-DEVELOPPEMENT\.json$' noms.txt || true)"
             if [ "$S" = tout-systeme ]; then M=1; else M=0; fi
-            grep -qx 'logiciel/VERSION' noms.txt && [ "$N" -ge 2 ] && grep -qx 'fictives/.livraison.json' noms.txt \
+            grep -qx 'logiciel/VERSION' noms.txt && grep -qx "logiciel/donnees/fictives-livrees.json" noms.txt \
               && [ "$(grep -cx 'PORTABLE.json' noms.txt || true)" = "$M" ] \
-              && ! grep -qvE '^((logiciel|fictives)/|PORTABLE\.json$)' noms.txt \
-              || { echo "::error::L'archive d'installation $S n'est pas une installation (logiciel/VERSION, $N fictive(s), fictives/.livraison.json, PORTABLE.json pour tous les systemes seulement)."; exit 1; }
+              && ! grep -qvE '^(logiciel/|PORTABLE\.json$)' noms.txt \
+              || { echo "::error::L'archive d'installation $S n'est pas une installation (logiciel/VERSION, le catalogue des fictives, aucune fictive, PORTABLE.json pour tous les systemes seulement)."; exit 1; }
             ARCHIVES+=("sortie/$A")
           done
           L="${V:8:2}.${V:5:2}.${V:0:4}"; [ "${#V}" -gt 10 ] && L="$L-${V:11}"
@@ -386,8 +401,9 @@ jobs:
             cp "sortie/puppetpaie-$V-$S-installation.zip" "stables/PuppetPaie-$S.zip"
           done
           cp "sortie/puppetpaie-$V-tout-systeme-installation.zip" stables/PuppetPaie-portable.zip
-          # La demo du navigateur, sous ses deux noms fixes, si elle s'est fabriquee (`fabriquer`, « La demo du navigateur »).
-          if [ -f publication/onglet.wasm.gz ] && [ -f publication/demo.tar.gz ]; then cp publication/onglet.wasm.gz publication/demo.tar.gz stables/; fi
+          # La demo du navigateur, sous ses noms fixes (`onglet.wasm.gz`, `demo.tar.gz`, et `<dossier>.tar.gz` pour chaque
+          # fictive du catalogue), si elle s'est fabriquee (`fabriquer`, « La demo du navigateur »).
+          if [ "${{ needs.fabriquer.outputs.demo }}" = success ]; then cp publication/demo/*.gz stables/; fi
           ls -l "${ARCHIVES[@]}" stables/*
           gh release create "v$V" -R "$DEPOT" --target "${{ github.sha }}" --latest \
             --title "PuppetPaie ${L/-/ (}$([ "${#V}" -gt 10 ] && echo ")")" --notes "${NOTES:-PuppetPaie $L}" \

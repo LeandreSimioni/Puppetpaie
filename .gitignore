@@ -152,6 +152,8 @@ atelier/prive-dev/
 import/
 !atelier/sources/import/
 logiciel/donnees/google-application.json
+# Le catalogue des fictives de la version : « Publier » l'ecrit en refaisant les fictives (`moteur maj --marquer-fictives`).
+logiciel/donnees/fictives-livrees.json
 
 # La sortie de atelier/installeur/construire.sh (Publier la refait a chaque version).
 atelier/depot/

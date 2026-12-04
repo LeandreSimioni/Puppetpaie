@@ -43,6 +43,7 @@ fn banc() -> (&'static Banc, MutexGuard<'static, ()>) {
                 std::fs::copy(&p, logiciel.join("donnees").join(p.file_name().unwrap())).unwrap();
             }
         }
+        outils::catalogue_vide(&logiciel.join("donnees"));
         std::fs::write(logiciel.join("VERSION"), "2026.10.09\n").unwrap();
         // Hors d'`interface/` : ce qu'un chemin qui sort ne doit jamais atteindre.
         std::fs::write(logiciel.join("donnees").join("hors.js"), "hors de la page").unwrap();
