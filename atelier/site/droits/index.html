@@ -50,6 +50,8 @@ table.saisie select{font:inherit;line-height:inherit;padding:0;border:0;border-b
   background:transparent;color:inherit;max-width:10rem}
 table.saisie input:hover,table.saisie input:focus,table.saisie select:hover,table.saisie select:focus{background:var(--papier);border-bottom-color:var(--encre)}
 table.saisie .unite{margin-left:.25rem}
+/* Une partie que sa colonne ne nomme pas (les jours d'une paie lue sur une image, sous ses heures) porte son libellé. */
+table.saisie .partie{margin:0 .25rem 0 .6rem;font-size:.75rem;color:var(--gris)}
 table.saisie button.croix{border:0;background:none;padding:0 .3rem;font-size:1.1rem;line-height:1;color:var(--gris);cursor:pointer}
 table.saisie button.croix:hover{color:#B22222}
 table .vise{color:var(--vert);font-weight:500}
@@ -74,6 +76,7 @@ tr.prevue{background:var(--voile)}
   table.saisie .date,table.saisie .date input{width:100%}
   table.saisie td:has(.unite) input{width:calc(100% - 1rem)}
   table.saisie select{width:100%;max-width:none}
+  table.saisie .partie{display:block;margin:.45rem 0 0}
 }
 /* La réponse, en tête, la même boîte dès l'ouverture, à sa place, assez haute pour que rien ne saute d'un état à
    l'autre : verte quand la route le dit (les heures sont là). Dans son coin, le témoin : « à jour », ou qui tourne. */

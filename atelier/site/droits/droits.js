@@ -931,7 +931,7 @@ var dire = null;
       t.colonnes.forEach(function (col, i) {
         var td = cellule(col);
         if (col.parties && col.parties.length) {
-          col.parties.filter(function (k) { return parties[k].ouverte; }).forEach(function (k) {
+          col.parties.filter(function (k) { return parties[k] && parties[k].ouverte; }).forEach(function (k) {
             var p = parties[k];
             var i2 = champ(p.forme, p.choix, rangs[n][k], function (v) {
               rangs[n][k] = v;
@@ -958,7 +958,8 @@ var dire = null;
     };
     // UNE PAIE DES PIÈCES QUI SE CORRIGE (`corrige`) se modifie dans sa rangée : fermée, ses cellules et le bouton qui
     // l'ouvre (sa rangée se pose dans la case des corrections, remplie de ce que la route dit lu) ; ouverte, sous chaque
-    // colonne qui en tient une partie, sa case, et la croix qui la referme.
+    // colonne qui en tient une, les parties que la route dit de la rangée (`corrige.parties`), et la croix qui la
+    // referme. Une partie qui n'est pas celle que dit la colonne (les jours, sous les heures) porte son libellé.
     var co = t.saisie.corrige, cc = b.corrections;
     var cparties = {};
     if (cc) cc.parties.forEach(function (p) { cparties[p.cle] = p; });
@@ -968,13 +969,16 @@ var dire = null;
       var r = el("tr", n >= 0 ? "corrigee" : null);
       t.colonnes.forEach(function (col, i) {
         var td = cellule(col);
-        var tenues = n < 0 ? [] : (col.parties || []).filter(function (k) { return cparties[k] && cparties[k].ouverte; });
+        var tenues = n < 0 ? [] : (col.parties || []).filter(function (k) {
+          return cparties[k] && cparties[k].ouverte && g.corrige.parties.indexOf(k) >= 0;
+        });
         if (!tenues.length) {
           td.textContent = g.cellules[i] || "";
           if (!g.cellules[i]) td.classList.add("vide");
         }
         tenues.forEach(function (k) {
           var p = cparties[k];
+          if (p.libelle !== col.libelle) td.append(el("span", "partie", p.libelle));
           var i2 = champ(p.forme, p.choix, cr[n][k], function (v) { cr[n][k] = v; calculer(); }, "case-" + co.case + "-" + n + "-" + k);
           (i2.querySelector("input") || i2).setAttribute("aria-label", p.libelle + " " + (n + 1));
           td.append(i2);
