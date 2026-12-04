@@ -1407,7 +1407,7 @@
       "domaine": "déclarations",
       "public": "employeur",
       "quand": "toujours",
-      "texte": "Une seule DPAE vous épargne plusieurs démarches : elle vaut immatriculation à l'Assurance Maladie d'un salarié qui n'a pas encore de numéro, affiliation de votre entreprise à l'assurance chômage, demande d'adhésion à un service de santé au travail et demande de visite médicale d'information. Vous n'avez pas à les refaire à part.",
+      "texte": "Une seule DPAE vous épargne plusieurs démarches : elle vaut immatriculation à l'Assurance Maladie d'un salarié qui n'a pas encore de numéro, affiliation de l'employeur à l'assurance chômage, demande d'adhésion à un service de santé au travail et demande de visite médicale d'information. Vous n'avez pas à les refaire à part.",
       "source": [
         {
           "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
