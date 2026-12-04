@@ -705,6 +705,7 @@ un libellé, chacun sa forme.
 | identifiant Drive | `IdDrive` | `envois/src/drive.rs` |
 | adresse | `Url` | `socle/src/garde_reseau.rs` |
 | un POST du module que l'hôte du navigateur fait vers le filet (sa seule porte vers dehors) ; ce que l'hôte en rend : `ReponseDeLHote`, lue en `RenduDeLHoteLu` ; la réponse du serveur ainsi reçue : `RenduDeLHote` | `DemandeALHote` | `socle/src/garde_reseau.rs` |
+| l'archive d'une fictive que le moteur de l'onglet demande à l'hôte du navigateur de télécharger, et le dossier où la déballer ; ce que l'hôte en dit (reçus, attendus, `fini`) : `TelechargementDeLHote` ; la panne qui l'arrête (hors ligne, introuvable, illisible) : `PanneDeLHote` | `ATelecharger` | `compagnie/src/maj.rs` |
 | le temps d'un travail du fil de fond fait par qui l'attend (le navigateur, sans second fil) | `LeTempsDUnTravail` | `socle/src/fil_de_fond.rs` |
 | un envoi parti en fond, dans la fenêtre (ce qu'il dit en partant : `EnvoiQuiPart` ; où il en est, et sa phrase : `EtatDUnEnvoi` ; tel que le bandeau et le cadre du mois le disent : `EnvoiDit`) | `EnvoiEnFond` | `routes/src/envois_en_fond.rs` |
 | où un envoi parti en fond se dit, en plus du bandeau : l'étape du mois d'où il part, la fiche d'où part une demande de fiche, ailleurs | `PlaceDeLEnvoi` | `routes/src/envois_en_fond.rs` |

@@ -270,11 +270,17 @@ pub fn archiver_la_demo(code: &Path, sortie: &Path) -> R<Vec<NomDeFichier>> {
             return Err(au_chemin("Une compagnie fictive du catalogue n'est pas livrée : son archive serait vide.", &dossier.join(&f.dossier)));
         }
         tar.extend_from_slice(&[0u8; 1024]);
+        // Compresser en memoire n'echoue que sur un defaut du logiciel (ou du systeme) : une erreur technique.
+        let gzip_rate = |e: std::io::Error| {
+            let mut x = socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "L'archive d'une compagnie fictive de la démo ne se compresse pas.");
+            x.a_part = Some(socle::echec::APart::Lieu(socle::echec::Lieu { detail: Some(e.to_string()), ..Default::default() }));
+            x
+        };
         let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
-        gz.write_all(&tar).map_err(|e| refus(e.to_string()))?;
-        let nom = NomDeFichier::lire(&format!("{}.tar.gz", f.dossier))?;
+        gz.write_all(&tar).map_err(gzip_rate)?;
+        let nom = compagnie::installation::archive_de_la_fictive(&f.dossier)?;
         let p = sortie.join(&nom);
-        std::fs::write(&p, gz.finish().map_err(|e| refus(e.to_string()))?).map_err(|e| du_disque(&p, &e))?;
+        std::fs::write(&p, gz.finish().map_err(gzip_rate)?).map_err(|e| du_disque(&p, &e))?;
         ecrites.push(nom);
     }
     Ok(ecrites)

@@ -107,7 +107,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::FictivesTelecharger,
         geste: "Télécharger une fictive livrée qui manque, et la poser.",
         charge: &ChargeFictive::CHARGE,
-        exemple: r#"{"compagnie":"fictive:fictive-fil-de-fer"}"#,
+        exemple: r#"{"compagnie":"fictive:fictive-essai"}"#,
         rend: "phrase, fini (faux : elle se télécharge, relire la route dans relire_ms ; moteur route attend la fin), recus, attendus, progression",
         refus: DE_LA_FICTIVE,
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
@@ -486,13 +486,14 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
     }
     // Les fictives du catalogue qui ne sont pas encore la : leur tuile, que le premier clic telecharge. Un catalogue qui
     // manque ou ne se lit pas ne ferme pas l'accueil : les compagnies presentes s'y montrent, il n'y a pas de tuile a
-    // telecharger, la phrase dit quoi faire, et l'echec se note pour le diagnostic.
+    // telecharger, la phrase est celle du catalogue (elle dit quoi faire ; les tuiles disent combien de compagnies), et
+    // l'echec se note pour le diagnostic.
     let fictives = inst.join(compagnies::DOSSIER_FICTIVES);
     let (catalogue, sans_catalogue) = match compagnies::fictives_du_catalogue() {
-        Ok(c) => (c, false),
+        Ok(c) => (c, None),
         Err(e) => {
             socle::echec::noter_echec(e.classe, &e.en_lignes());
-            (Vec::new(), true)
+            (Vec::new(), Some(e.phrase))
         }
     };
     for f in catalogue {
@@ -514,10 +515,9 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
     }
     let a_garder: Vec<suppression::Gardee> = suppression::a_garder(inst)?.into_iter().map(|c| suppression::Gardee { id: c.id, nom: c.nom }).collect();
     let reelles = cies.iter().filter(|c| c.reelle).count();
-    let phrase = if sans_catalogue {
-        socle::phrase!("{} compagnie(s), dont {} fictive(s). Réinstallez pour les autres fictives.", cies.len(), cies.len() - reelles)
-    } else {
-        socle::phrase!("{} compagnie(s), dont {} fictive(s).", cies.len(), cies.len() - reelles)
+    let phrase = match sans_catalogue {
+        Some(quoi_faire) => socle::phrase!("{}", quoi_faire),
+        None => socle::phrase!("{} compagnie(s), dont {} fictive(s).", cies.len(), cies.len() - reelles),
     };
     let phrases: Vec<Phrase> = cies
         .iter()
@@ -538,7 +538,7 @@ fn fictive_du_catalogue(inst: &Path, id: &IdDeCompagnie) -> R<(NomDeFichier, Str
     }
     match compagnies::fictives_du_catalogue()?.into_iter().find(|f| f.dossier == *d) {
         Some(f) => Ok((f.dossier, f.nom)),
-        None => Err(socle::echec::refus("Cette compagnie fictive n'est pas livrée avec la version installée : choisissez l'une des tuiles de l'accueil.")),
+        None => Err(socle::echec::refus("Cette compagnie fictive ne vient pas avec cette version : choisissez l'une des tuiles de l'accueil.")),
     }
 }
 

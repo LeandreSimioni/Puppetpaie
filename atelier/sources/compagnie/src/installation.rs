@@ -914,7 +914,18 @@ pub fn remplacer_la_fictive(racine: &Path, neuve: &Path) -> R<()> {
         std::fs::write(&cible, octets).map_err(|e| socle::echec::du_disque(&cible, &e))?;
     }
     std::fs::rename(racine, &ancienne).map_err(|e| socle::echec::du_disque(racine, &e))?;
-    std::fs::rename(neuve, racine).map_err(|e| socle::echec::du_disque(neuve, &e))?;
+    // La neuve qui ne se pose pas : l'ancienne revient a sa place avant que l'erreur remonte (sinon la fictive
+    // disparaitrait de l'accueil) ; si elle ne revient pas non plus, c'est cet echec qui remonte, l'autre se note.
+    if let Err(e) = std::fs::rename(neuve, racine) {
+        let pose = socle::echec::du_disque(neuve, &e);
+        return match std::fs::rename(&ancienne, racine) {
+            Ok(()) => Err(pose),
+            Err(r) => {
+                socle::echec::noter_echec(pose.classe, &pose.en_lignes());
+                Err(socle::echec::du_disque(&ancienne, &r))
+            }
+        };
+    }
     retirer_dossier(&ancienne)
 }
 
@@ -932,8 +943,14 @@ pub struct CatalogueDesFictives {
     pub fictives: Vec<FictiveDuCatalogue>,
 }
 
-/// Une fictive du catalogue : son dossier sous `fictives/` (et le nom de son archive, `<dossier>.tar.gz`), le nom et le
-/// lieu de sa tuile.
+/// L'ARCHIVE D'UNE FICTIVE DANS LA DEMO : `<dossier>.tar.gz`, a cote du module de l'onglet. La publication l'ecrit
+/// (`publication::publier::archiver_la_demo`), le moteur de l'onglet la demande (`maj::fictive_au_clic`).
+pub fn archive_de_la_fictive(dossier: &NomDeFichier) -> R<NomDeFichier> {
+    NomDeFichier::lire(&format!("{}.tar.gz", dossier))
+}
+
+/// Une fictive du catalogue : son dossier sous `fictives/` (et le nom de son archive, `archive_de_la_fictive`), le nom
+/// et le lieu de sa tuile.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FictiveDuCatalogue {

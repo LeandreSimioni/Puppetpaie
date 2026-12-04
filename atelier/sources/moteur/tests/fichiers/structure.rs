@@ -350,9 +350,9 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 assert!(inst.join("fictives/fictive-essai/COPIE-DE-DEVELOPPEMENT.json").is_file(), "{} : hors ligne, la fictive est restée", f.nom());
                 continue;
             }
-            // La fictive de l'exemple vient d'une Release : ici, celle de l'installation a part, deja la (rien ne sort de la
-            // machine), qui s'ouvre telle quelle.
-            Route::FictivesTelecharger => route(&installation_a_part(&c, f.nom()).1, f.nom(), json!({"compagnie": "fictive:fictive-essai"}), "2026-11-02"),
+            // La fictive de l'exemple est celle de l'installation a part, deja la (rien ne sort de la machine) : elle
+            // s'ouvre telle quelle.
+            Route::FictivesTelecharger => route(&installation_a_part(&c, f.nom()).1, f.nom(), exemple, "2026-11-02"),
             Route::AdministrateurRattacher | Route::AdministrateurDetacher => administrateur(&c, f.route, exemple),
             // Le dossier de l'exemple est celui d'un poste ; ici, celui ou l'installation est deja : rien ne bouge.
             Route::LogicielDeplacer => route(&c, f.nom(), json!({ "dossier": inst }), "2026-11-02"),

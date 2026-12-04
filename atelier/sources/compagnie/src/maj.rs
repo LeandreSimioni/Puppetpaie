@@ -1411,7 +1411,7 @@ fn recevoir(inst: &Path, demande: &DemandeDeFictive, cles: &[&str]) -> R<()> {
 #[cfg(target_os = "wasi")]
 #[derive(Serialize)]
 struct ATelecharger<'a> {
-    archive: String,
+    archive: NomDeFichier,
     dossier: &'a str,
 }
 
@@ -1425,6 +1425,9 @@ struct TelechargementDeLHote {
     attendus: Option<Octets>,
     panne: Option<PanneDeLHote>,
 }
+
+#[cfg(target_os = "wasi")]
+const PAGE_ILLISIBLE: &str = "La page de la démo a répondu ce que le logiciel ne lit pas : rechargez-la ; si cela revient, signalez-le.";
 
 #[cfg(target_os = "wasi")]
 #[derive(Deserialize)]
@@ -1442,10 +1445,12 @@ fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, _: Vec<&'static st
     }
     let recues = dossier_maj(inst).join(FICTIVES_RECUES).join(crate::installation::DOSSIER_FICTIVES);
     let dossier = recues.join(demande.dossier());
-    let quoi = ATelecharger { archive: format!("{}.tar.gz", demande.dossier()), dossier: &dossier.to_string_lossy() };
+    let quoi = ATelecharger { archive: crate::installation::archive_de_la_fictive(demande.dossier())?, dossier: &dossier.to_string_lossy() };
     let brut = socle::systeme::telecharger_par_l_hote(socle::ecriture::json_en_ligne(&quoi).as_bytes());
-    let texte = String::from_utf8(brut).map_err(|e| avec_le_detail(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, RECUES_ILLISIBLES), e.to_string()))?;
-    let t: TelechargementDeLHote = socle::forme::lire_texte(&texte, RECUES_ILLISIBLES)?;
+    // La page et le moteur sont publies ensemble : une reponse de la page qui ne se lit pas est un defaut du logiciel.
+    let defaut = |detail: String| avec_le_detail(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, PAGE_ILLISIBLE), detail);
+    let texte = String::from_utf8(brut).map_err(|e| defaut(e.to_string()))?;
+    let t: TelechargementDeLHote = socle::forme::lire_texte(&texte, PAGE_ILLISIBLE).map_err(|e| defaut(e.en_lignes()))?;
     match t.panne {
         Some(PanneDeLHote::HorsLigne(m)) => Err(dit_au_clic((EchecDeMiseAJour::HorsLigne, refus(m)))),
         Some(PanneDeLHote::Introuvable(m)) => Err(dit_au_clic((EchecDeMiseAJour::Introuvable, refus(m)))),
@@ -1495,19 +1500,20 @@ fn poser_les_recues(inst: &Path, recues: &Path, demande: &DemandeDeFictive) -> R
                 retenir(&n);
             }
             if !poste.join(demandee).is_dir() {
-                return Err(refus("Cette compagnie fictive n'est pas livrée avec la version installée : mettez PuppetPaie à jour, puis cliquez de nouveau."));
+                return Err(refus("Cette compagnie fictive ne vient pas avec cette version : mettez PuppetPaie à jour, puis cliquez de nouveau."));
             }
         }
         DemandeDeFictive::RemiseAZero(demandee) => {
             let neuve = recues.join(demandee);
             if !neuve.is_dir() {
-                return Err(refus("Cette compagnie fictive n'est plus livrée avec cette version : gardez-la telle quelle, ou supprimez-la."));
+                return Err(refus("Cette compagnie fictive ne vient plus avec cette version : gardez-la telle quelle, ou supprimez-la."));
             }
             crate::installation::remplacer_la_fictive(&poste.join(demandee), &neuve)?;
             retenir(demandee);
         }
     }
-    retenue.empreinte = recue.and_then(|r| r.empreinte);
+    // L'empreinte retenue (`Livraison::empreinte`) est celle de la derniere livraison entiere : poser une fictive au clic
+    // n'en est pas une, elle reste telle qu'elle etait.
     ecrire_json(&poste.join(LIVRAISON), &retenue)
 }
 
