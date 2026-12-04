@@ -397,8 +397,8 @@ impl<'a> Cx<'a> {
         let Some((Par::Heure, code, _)) = self.ce_que_compare(l)? else { return Ok(false) };
         let c = self.t.convention(self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))?;
         Ok(match &self.annexe {
-            Some(p) => !releve.fixe_un_minimum(p, &code),
-            None => c.annexes.iter().flat_map(|a| a.keys()).any(|p| !releve.fixe_un_minimum(p, &code)),
+            Some(p) => !releve.fixe_un_minimum(p, &code, self.grille),
+            None => c.annexes.iter().flat_map(|a| a.keys()).any(|p| !releve.fixe_un_minimum(p, &code, self.grille)),
         })
     }
 

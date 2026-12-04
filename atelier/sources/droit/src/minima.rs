@@ -1201,9 +1201,11 @@ impl MetierDansLaConvention {
 
     /// LE RELEVE FIXE-T-IL UN MINIMUM A LA RUBRIQUE `code` DANS LA PARTIE `partie` ? Une partie qui ne le nomme pas, ou
     /// qui ne lui donne que des regles pour cette rubrique (l'accueil de l'annexe 1 de la 3090, titre IV), ne lui en
-    /// fixe aucun : le minimum que sa grille de fonctions lui donne y vaut (`engagement::minima`, `minimum_dans`).
-    pub fn fixe_un_minimum(&self, partie: &PartieDeLaConvention, code: &crate::catalogue::RegleDeRubrique) -> bool {
-        self.annexes.iter().filter(|a| a.annexe == *partie).filter_map(|a| a.rubrique(code)).any(|r| !r.minima.is_empty())
+    /// fixe aucun, ni celle dont chaque minimum reprend une ligne que la grille du jour `grille` ne porte pas
+    /// (`MinimumDeLAnnexe::existe_dans`) : le minimum que sa grille de fonctions lui donne y vaut (`engagement::minima`,
+    /// `minimum_dans`).
+    pub fn fixe_un_minimum(&self, partie: &PartieDeLaConvention, code: &crate::catalogue::RegleDeRubrique, grille: &Convention) -> bool {
+        self.annexes.iter().filter(|a| a.annexe == *partie).filter_map(|a| a.rubrique(code)).any(|r| r.minima.iter().any(|m| m.existe_dans(grille)))
     }
 
     /// Les parties ou le metier se lit pour une compagnie de la partie `annexe` (`Convention::partie_de_l_entreprise`) : la
@@ -1371,6 +1373,15 @@ impl MinimumDeLAnnexe {
             _ => true,
         };
         par_la_fiche && par_la_ligne && self.selon_le_palier(compte) != SelonLePalier::NeVautPas
+    }
+
+    /// EXISTE-T-IL DANS LA GRILLE `c` ? Un minimum qui reprend une ligne n'existe qu'aux jours de la grille qui la porte
+    /// (`Convention::grille_de_la_ligne`) ; un autre, toujours.
+    pub fn existe_dans(&self, c: &Convention) -> bool {
+        match &self.montant {
+            Some(MontantDuMinimum::DUneLigne(l)) => c.grille_de_la_ligne(l).is_some(),
+            _ => true,
+        }
     }
 
     /// CE QUE SON PALIER DIT DE CE QUE LE SALARIE COMPTE (`compte`) : sans palier, ou sans compte, ou des bornes qui
