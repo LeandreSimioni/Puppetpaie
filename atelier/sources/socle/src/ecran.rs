@@ -124,13 +124,16 @@ pub struct CorrectionDuTableau {
 }
 
 /// UNE RANGEE DEJA LUE QUI SE CORRIGE (`CorrectionDuTableau`) : son rang dans la case des corrections quand elle y est
-/// deja (ses parties s'y saisissent) ; aucun : elle se lit, et s'ouvre ; et la rangee de la case qu'ouvrir y pose, ce qui
-/// est lu.
+/// deja (ses parties s'y saisissent) ; aucun : elle se lit, et s'ouvre ; la rangee de la case qu'ouvrir y pose, ce qui
+/// est lu ; et les parties qu'elle saisit, ouverte, chacune sous la colonne qui la tient (`ColonneRendue::parties`) :
+/// une rangee ne saisit pas toujours toutes celles de la case (les jours d'une paie lue sur une image seulement, dans
+/// `droits-des-pieces`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct RangeeACorriger {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rang: Option<usize>,
     pub valeur: crate::ecriture::ValeurDeCase,
+    pub parties: &'static [&'static str],
 }
 
 impl TableauRendu {

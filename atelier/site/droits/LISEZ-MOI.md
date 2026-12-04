@@ -15,6 +15,9 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   - la réponse (`reponse`), la même boîte dès l'ouverture, à sa place, assez haute pour que rien ne saute : sans calcul,
     ce qu'il y a à faire et le seuil ; il manque des heures, combien, en petit les heures faites sur le seuil et
     jusqu'à quand, et la barre de la part faite (`part`) ; les heures sont là, en vert, avec l'annexe et l'allocation.
+    Avec une date anniversaire, la période remonte de 30 jours en 30 jours (42 h de plus chaque fois) quand les 12
+    mois ne suffisent pas, et la réponse dit ses jours et les heures exigées, ou qu'en remontant il en manque encore ;
+    ces phrases sont celles de la route.
     Dans son coin, le témoin : « à jour », ou « recalcul… » qui tourne tant que la page attend le moteur (il se charge,
     il calcule, une image se lit) ;
   - « Vos paies des 12 derniers mois » (`paies`) : sur un grand écran un tableau, sur un téléphone une carte par
@@ -57,7 +60,10 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   (`a_verifier`, sous « Avancé », dans ce que dit chaque pièce : la page et la boîte en pixels), elle en découpe le
   bout et le montre, avec ce qui est lu et la question. Dans le tableau des paies, une paie lue sur une image porte
   « Modifier » (`corrige` de sa rangée) : la page pose sa rangée dans la case des corrections, remplie de ce que la
-  route dit lu, et ses cases s'y saisissent comme celles d'une ligne prévue ; la croix la referme.
+  route dit lu, et les cases que la route dit de sa rangée (`corrige.parties` : ses jours aussi, sous ses heures, avec
+  leur libellé) s'y saisissent comme celles d'une ligne prévue ; la croix la referme. La case des corrections est
+  toujours dans les paies (`corrections`), comme celle des lignes prévues : ce qu'on y a dit se garde au rechargement,
+  même pendant qu'une image se relit.
   Pendant la reconnaissance (quelques secondes par page), la ligne de la pièce dit « lecture… » et le témoin tourne. Les fichiers de la
   reconnaissance sont sous `ocr/`, servis par le site, et ne se chargent qu'à la première pièce en image ; rien ne
   s'en garde ailleurs que dans l'onglet (ni cache, ni IndexedDB : `cacheMethod: "none"`). Le logiciel
