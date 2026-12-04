@@ -442,7 +442,7 @@ de l'annexe 8 (art. 1er, § 2) : son chomage est celui du reglement general (4 %
     Ok(bar)
 }
 
-/// LA TAXE D'APPRENTISSAGE NON DUE. Quand la fiche entreprise dit un motif de non-assujettissement
+/// LA TAXE D'APPRENTISSAGE NON DUE. Quand la fiche Employeur dit un motif de non-assujettissement
 /// (table MNATA, `taxe_apprentissage_motif_non_assujettissement`) qui vaut pour la periode d'emploi `fin`
 /// (`apprentissage::taxe_apprentissage_non_due_au_mois`), la taxe n'est pas due : C. trav. L. 6241-1, I et III, dit
 /// qui la doit et qui n'en est « pas redevable ». Une taxe que l'employeur ne doit pas ne se calcule pas : la ligne du
@@ -462,7 +462,7 @@ pub fn bareme_taxe_apprentissage(mut bar: Pile, ent: &ChampsEntreprise, fin: Opt
         return Err(refus(
             format!("Le barème {} ne sait pas retirer la taxe d'apprentissage du bulletin : le signaler au développeur.", annee(&bar)),
             format!(
-                "La fiche entreprise dit la compagnie non assujettie a la taxe d'apprentissage pour {} (motif MNATA), et le bareme {} n'a aucune ligne marquee \"taxe_apprentissage\": true : le moteur ne sait pas quelle ligne retirer du bulletin. Marquer la ligne de la taxe dans le bareme. Rien n'est calcule.",
+                "La fiche Employeur dit la compagnie non assujettie a la taxe d'apprentissage pour {} (motif MNATA), et le bareme {} n'a aucune ligne marquee \"taxe_apprentissage\": true : le moteur ne sait pas quelle ligne retirer du bulletin. Marquer la ligne de la taxe dans le bareme. Rien n'est calcule.",
                 fin.mois_civil().mm_aaaa(),
                 annee(&bar)
             ),
@@ -631,7 +631,7 @@ pub(crate) enum Mutuelle {
     Pose { base: Assiette, total: Taux, pat: Coefficient },
 }
 
-/// Le champ de la fiche entreprise qui dit ce que le contrat de sante de la compagnie fait d'un mois entierement suspendu
+/// Le champ de la fiche Employeur qui dit ce que le contrat de sante de la compagnie fait d'un mois entierement suspendu
 /// sans indemnisation, hors de la 3090 (`logiciel/donnees/champs-base.json`, `atelier/docs/ARCHITECTURE.md`) : « suspendue » (les
 /// garanties sont suspendues, rien sur la paie), « maintenue » (garanties et cotisations maintenues sur la paie).
 pub const SANTE_SUSPENSION: crate::fiche::CasePieceEntreprise = crate::fiche::CasePieceEntreprise::SanteSuspensionNonIndemnisee;
@@ -683,7 +683,7 @@ n'est calcule.",
     Ok(())
 }
 
-/// D'OU VIENT LA COMPLEMENTAIRE SANTE D'UN SALARIE AU MOIS sous la convention de la fiche entreprise `ent`, quand ce
+/// D'OU VIENT LA COMPLEMENTAIRE SANTE D'UN SALARIE AU MOIS sous la convention de la fiche Employeur `ent`, quand ce
 /// n'est pas un niveau dit sur sa fiche, dans l'ordre ou `bareme_sante` les lit : le regime de la branche
 /// (`sante_conventionnelle`) ou le contrat de la compagnie. `None` : la 3090, dont le niveau se lit sur le bulletin
 /// d'adhesion du salarie (`sante_svp`), ou une compagnie qui n'a pas dit sa convention.
@@ -693,7 +693,7 @@ pub fn sante_hors_fiche(ent: &ChampsEntreprise) -> R<Option<String>> {
     };
     if prevoyance::a_un_regime_de_sante(ent)? {
         return Ok(Some(format!(
-            "Sa complémentaire santé est le régime de la convention {} : le taux est celui de la branche, et la part de l'employeur se dit dans Configuration › Entreprise, « Santé des permanents ». Une dispense se dit ci-dessous.",
+            "Sa complémentaire santé est le régime de la convention {} : le taux est celui de la branche, et la part de l'employeur se dit dans Configuration › Employeur, « Santé des permanents ». Une dispense se dit ci-dessous.",
             idcc
         )));
     }
@@ -701,7 +701,7 @@ pub fn sante_hors_fiche(ent: &ChampsEntreprise) -> R<Option<String>> {
         return Ok(None);
     }
     Ok(Some(format!(
-        "Sa complémentaire santé est le contrat de la compagnie (la convention {} n'a pas de régime de santé à elle) : son taux et la part de l'employeur se disent dans Configuration › Entreprise, « Santé des permanents ». Une dispense se dit ci-dessous.",
+        "Sa complémentaire santé est le contrat de la compagnie (la convention {} n'a pas de régime de santé à elle) : son taux et la part de l'employeur se disent dans Configuration › Employeur, « Santé des permanents ». Une dispense se dit ci-dessous.",
         idcc
     )))
 }
@@ -763,7 +763,7 @@ pub fn bareme_sante(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, n
             return Err(socle::refus!(
                 "{} : sa complémentaire santé ne se calcule pas encore. Un salarié au mois y est affilié \
 d'office (article L911-7 du code de la sécurité sociale), et la convention {} n'a pas de régime de santé à elle : \
-c'est le contrat de la compagnie qui fixe la cotisation. À dire dans Configuration › Entreprise, « Santé des \
+c'est le contrat de la compagnie qui fixe la cotisation. À dire dans Configuration › Employeur, « Santé des \
 permanents » : le taux du contrat (en % du plafond mensuel, pour le salarié seul) et la part de l'employeur.",
                 nom_du_salarie(sal),
                 idcc
@@ -777,7 +777,7 @@ permanents » : le taux du contrat (en % du plafond mensuel, pour le salarié se
         let minimum = bar.sante_obligatoire.as_ref().ok_or_else(|| socle::fichiers::absent("sante_obligatoire"))?.part_employeur_minimum;
         let Some(pp) = pp else {
             return Err(socle::refus!(
-                "Fiche Entreprise, « Santé des permanents », part employeur : à remplir (au moins {} %, art. L911-7 du \
+                "Fiche Employeur, « Santé des permanents », part employeur : à remplir (au moins {} %, art. L911-7 du \
 code de la Securite sociale) ; elle est sur le contrat de complémentaire santé de la compagnie.",
                 socle::grandeurs::ecrit::texte::dit(minimum)
             ));
@@ -785,7 +785,7 @@ code de la Securite sociale) ; elle est sur le contrat de complémentaire santé
         let part: Taux = *pp;
         if part < minimum || part > Taux::CENT_POUR_CENT {
             return Err(socle::refus!(
-                "Fiche Entreprise, « Santé des permanents », part employeur {} % : \
+                "Fiche Employeur, « Santé des permanents », part employeur {} % : \
 l'employeur en paie au moins la moitie (art. L911-7 du code de \
 la Securite sociale), et pas plus de 100.",
                 socle::texte::virgule(part)
@@ -864,13 +864,13 @@ pub fn bareme_atmp(mut bar: Pile, _ent: &ChampsEntreprise) -> R<Pile> {
         return Err(if t.and_then(|t| t.code_risque.as_ref()) == Some(&SANS_NOTIFICATION) {
             socle::echec::erreur(
                 socle::echec::Classe::TauxAtmpAbsent,
-                format!("Le taux AT/MP {} manque : le code risque est 999ZZ (pas encore de notification de la CARSAT), que la DSN déclare sans taux, et aucun texte ne dit quel taux le bulletin cotise en attendant. Le code et le taux notifiés se saisissent dans Configuration › Entreprise, « Accidents du travail (AT/MP) », dès que la notification arrive (compte AT/MP sur net-entreprises).",
+                format!("Le taux AT/MP {} manque : le code risque est 999ZZ (pas encore de notification de la CARSAT), que la DSN déclare sans taux, et aucun texte ne dit quel taux le bulletin cotise en attendant. Le code et le taux notifiés se saisissent dans Configuration › Employeur, « Accidents du travail (AT/MP) », dès que la notification arrive (compte AT/MP sur net-entreprises).",
                 a
             ))
         } else {
             socle::echec::erreur(
                 socle::echec::Classe::TauxAtmpAbsent,
-                format!("Le taux AT/MP {} manque. Il se lit sur la notification de la CARSAT (compte AT/MP sur net-entreprises) et se saisit avec le code risque dans Configuration › Entreprise, « Accidents du travail (AT/MP) ». Il est propre à l’établissement : le moteur ne le devine pas.",
+                format!("Le taux AT/MP {} manque. Il se lit sur la notification de la CARSAT (compte AT/MP sur net-entreprises) et se saisit avec le code risque dans Configuration › Employeur, « Accidents du travail (AT/MP) ». Il est propre à l’établissement : le moteur ne le devine pas.",
                 a
             ))
         });
@@ -980,7 +980,7 @@ démarrer »."
             )),
             None => Err(socle::echec::erreur(socle::echec::Classe::CaseExigee,
             "Comité social et économique (CSE) : la compagnie compte au moins onze salariés, et la CCNEAC fait dépendre de son CSE \
-la contribution au FNAS (article III.3.1). Le dire dans Configuration › Entreprise : pas de CSE (carence constatée), un CSE \
+la contribution au FNAS (article III.3.1). Le dire dans Configuration › Employeur : pas de CSE (carence constatée), un CSE \
 conventionnel (11 à 49 salariés), ou un CSE de 50 salariés et plus, adhérent au FNAS ou non. Il ne se devine pas : le CSE \
 conventionnel est la règle « sauf carence »."
                     .to_string(),
@@ -1098,7 +1098,7 @@ par_caisse_conges['{}']. Le payer comme sa nature le decrit donnerait {}. Refus.
 }
 
 /// Le libellé d'une convention collective au catalogue : `par_convention.<idcc>.libelle` du socle livré de l'année
-/// (`donnees/baremes/<an>.json`), celui que la fiche entreprise propose au choix de l'IDCC. Le bulletin et le contrat
+/// (`donnees/baremes/<an>.json`), celui que la fiche Employeur propose au choix de l'IDCC. Le bulletin et le contrat
 /// l'impriment d'ici, à la date de leur période ; une convention que le socle de l'année ne porte pas n'a pas de
 /// libellé, et le refus le dit (règle 1).
 pub fn libelle_convention(idcc: &crate::fiche::Idcc, an: Annee) -> R<String> {
@@ -1300,7 +1300,7 @@ fn bareme_taux_appliques(mut bar: Pile, taux: &[crate::contexte::TauxApplique]) 
 
 // ---------------------------------------------------- les etablissements
 
-/// Le NIC de l'etablissement du salarie, de la fiche entreprise.
+/// Le NIC de l'etablissement du salarie, de la fiche Employeur.
 pub fn etablissement_de(fiche: &ChampsEntreprise, sal: &SalarieDuContrat) -> R<Nic> {
     rattachement(&fiche.nics()?, sal.etablissement.as_ref(), sal.nom.remplie())
 }
@@ -1312,7 +1312,7 @@ pub fn salarie_de_l_etablissement(fiche: &ChampsEntreprise, sal: &SalarieDuContr
 
 /// LE CONTRAT QUI DIT L'ETABLISSEMENT `dit` (`None` : il n'en dit pas, le siege) EST-IL DE L'ETABLISSEMENT `nic` ? Ce
 /// que lisent les paies d'un etablissement (`engagement::etats::paies_du_mois_de`). Un contrat qui dit un etablissement
-/// que la fiche entreprise ne porte pas ne peut etre que celui-la : il n'est d'aucun autre, et ne refuse que la lecture
+/// que la fiche Employeur ne porte pas ne peut etre que celui-la : il n'est d'aucun autre, et ne refuse que la lecture
 /// de cet etablissement-la (`rattachement`). `nom` : le salarie, tel qu'un refus le nomme.
 pub fn est_de_l_etablissement(fiche: &ChampsEntreprise, dit: Option<&Nic>, nom: Option<&str>, nic: &Nic) -> R<bool> {
     let nics = fiche.nics()?;
@@ -1332,11 +1332,11 @@ fn rattachement(nics: &[Nic], dit: Option<&Nic>, nom: Option<&str>) -> R<Nic> {
     if !nics[1..].contains(&nic) {
         let suite = format!(
             "'engagement le rattache a l'etablissement {}, que la \
-fiche entreprise ne porte pas a cette date (Configuration › Entreprise › Avancé, « Autres établissements » : son ouverture ; connus : {}).",
+fiche Employeur ne porte pas a cette date (Configuration › Employeur › Avancé, « Autres établissements » : son ouverture ; connus : {}).",
             nic,
             nics.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(", ")
         );
-        // Un salarie sans nom : la phrase se tourne sans lui. La fiche entreprise ne porte pas l'etablissement : un manque.
+        // Un salarie sans nom : la phrase se tourne sans lui. La fiche Employeur ne porte pas l'etablissement : un manque.
         return Err(socle::echec::erreur(socle::echec::Classe::Manque, match nom {
             Some(n) => format!("{} : l{}", n, suite),
             None => format!("L{}", suite),
@@ -1379,8 +1379,8 @@ pub fn fiche_de_l_etablissement(fiche: &ChampsEntreprise, nic: &Nic) -> R<Champs
     Ok(vue)
 }
 
-/// L'etablissement sous lequel un salarie se declare : la fiche entreprise vue depuis l'etablissement de rattachement
-/// que dit SA fiche (`etablissement`, sinon le principal ; un NIC que la fiche entreprise ne porte pas refuse).
+/// L'etablissement sous lequel un salarie se declare : la fiche Employeur vue depuis l'etablissement de rattachement
+/// que dit SA fiche (`etablissement`, sinon le principal ; un NIC que la fiche Employeur ne porte pas refuse).
 ///
 /// « Dans le cadre d'un contrat de travail, il s'agit de l'etablissement de rattachement administratif du salarie »
 /// (S21.G00.11.001, cahier technique DSN 2026.1, p. 144, `atelier/reference/norme-dsn/texte/bloc-S21.G00.11.txt`). Le
@@ -1404,7 +1404,7 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
         return Err(socle::echec::erreur(
             socle::echec::Classe::Manque,
             format!(
-                "L'établissement {} n'est pas dans la fiche entreprise à cette date (Configuration › Entreprise › Avancé, « Autres établissements » : son ouverture).",
+                "L'établissement {} n'est pas dans la fiche Employeur à cette date (Configuration › Employeur › Avancé, « Autres établissements » : son ouverture).",
                 nic
             ),
         ));
@@ -1439,7 +1439,7 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
         // qui se refuse.
         let (Some(taux), Some(code_insee)) = (taux_vm, v.code_insee.dite().cloned()) else {
             return Err(socle::refus!(
-                "Établissement « {} » : son versement mobilité n'a pas son taux ou le code INSEE de sa commune ; les deux se lisent sur le bordereau Urssaf de l'établissement (Configuration › Entreprise › Avancé, « Autres établissements »).",
+                "Établissement « {} » : son versement mobilité n'a pas son taux ou le code INSEE de sa commune ; les deux se lisent sur le bordereau Urssaf de l'établissement (Configuration › Employeur › Avancé, « Autres établissements »).",
                 nom
             ));
         };
@@ -1767,7 +1767,7 @@ pub fn bareme_retraite_t1(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuCont
     if let Some(avant) = couche.adhesion_avant {
         let Some(depuis) = ent.organisation_patronale_depuis.dite().copied() else {
             return Err(socle::refus!(
-                "Fiche Entreprise : l'adhesion a {} ne donne son taux de \
+                "Fiche Employeur : l'adhesion a {} ne donne son taux de \
 retraite ({} %) qu'aux adherents d'avant le {}. Renseigner \
 « Adhérente depuis le » -- le logiciel ne le devine pas.",
                 couche.libelle,
@@ -2278,7 +2278,7 @@ pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: O
     let manque = |pourquoi: String| {
         Some(Err(socle::echec::erreur(
             socle::echec::Classe::TauxAtmpAbsent,
-            format!("Le taux AT/MP de {} manque (code risque {}). {} Il est sur la notification de la CARSAT (compte AT/MP sur net-entreprises) et s'inscrit dans Configuration › Entreprise, « Accidents du travail (AT/MP) ».",
+            format!("Le taux AT/MP de {} manque (code risque {}). {} Il est sur la notification de la CARSAT (compte AT/MP sur net-entreprises) et s'inscrit dans Configuration › Employeur, « Accidents du travail (AT/MP) ».",
             an, nom, pourquoi),
         )))
     };

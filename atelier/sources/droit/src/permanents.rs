@@ -788,7 +788,7 @@ pub fn precarite_due(nature: &Nature, motif_rupture: Option<MotifDeRupture>) -> 
     Ok(motif_rupture.and_then(|m| r.motifs_rupture_exclus.get(&m)).cloned())
 }
 
-/// 10 % de la remuneration totale brute versee pendant le CDD (L1243-8 ; la fiche entreprise ne porte aucun accord de
+/// 10 % de la remuneration totale brute versee pendant le CDD (L1243-8 ; la fiche Employeur ne porte aucun accord de
 /// L1243-9).
 pub fn indemnite_precarite(remuneration_totale: Montant) -> R<Montant> {
     Ok((remuneration_totale * regles()?.indemnite_precarite.taux).au_centime())

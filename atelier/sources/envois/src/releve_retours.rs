@@ -559,7 +559,10 @@ pub const HORIZON_DU_RELEVE_COMPLET: std::time::Duration = socle::temps::jours_d
 /// listes et pas encore vus (un telechargement rate, un hote muet, une piece que son lecteur ne lit pas, un taux que ses
 /// suites liront), leur annonce telle que la liste l'a rendue : le releve complet suivant les reprend par elle, sans
 /// relister leur journee ; vus, ils en sortent. La liste coute, pas la reprise : un retour a reprendre ne retient pas
-/// `lu_jusqu_a`. Seul le releve complet l'ecrit (`PlageDuReleve::Complete`).
+/// `lu_jusqu_a`. `rates` : ceux d'entre eux dont le telechargement a rate dans ce releve ; un retour qui rate encore au
+/// releve suivant fait l'incident de l'organisme (`rates_au_releve_complet`), pas le premier echec, qu'une panne d'un
+/// moment explique. Un fichier ecrit avant que `rates` n'existe le lit vide : aucun retour n'y a encore rate, et le
+/// releve complet suivant l'ecrit dans la forme neuve. Seul le releve complet l'ecrit (`PlageDuReleve::Complete`).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReleveComplet {
@@ -568,10 +571,12 @@ pub struct ReleveComplet {
     pub lu_jusqu_a: Moment,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub a_reprendre: Vec<Annonce>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rates: Vec<Annonce>,
 }
 
 /// Ce que `releve-complet.json` dit de lui-meme.
-const QUOI_RELEVE_COMPLET: &str = "Jusqu'où le dernier relevé complet des retours (celui de l'ouverture) a lu ce canal, et les retours listés pas encore vus, à reprendre : le relevé suivant repart une journée avant, et reprend ceux-là sans relister.";
+const QUOI_RELEVE_COMPLET: &str = "Jusqu'où le dernier relevé complet des retours (celui de l'ouverture) a lu ce canal, les retours listés pas encore vus, à reprendre (le relevé suivant repart une journée avant, et reprend ceux-là sans relister), et ceux dont le téléchargement a raté.";
 
 /// Le fichier de `ReleveComplet` du canal.
 fn fichier_du_releve_complet(ctx: &Contexte, canal: CanalDesRetours) -> R<PathBuf> {
@@ -587,10 +592,17 @@ fn releve_complet(ctx: &Contexte, canal: CanalDesRetours) -> R<Option<ReleveComp
     socle::forme::lire_fichier(&p, "Le relevé complet des retours ne se lit pas.").map(Some)
 }
 
-/// Ecrit jusqu'ou le releve complet du canal a lu, et ce qui reste a reprendre.
-fn retenir_le_releve_complet(ctx: &Contexte, canal: CanalDesRetours, lu_jusqu_a: Moment, a_reprendre: Vec<Annonce>) -> R<()> {
+/// Ecrit jusqu'ou le releve complet du canal a lu, ce qui reste a reprendre, et ce dont le telechargement a rate.
+fn retenir_le_releve_complet(ctx: &Contexte, canal: CanalDesRetours, lu_jusqu_a: Moment, a_reprendre: Vec<Annonce>, rates: Vec<Annonce>) -> R<()> {
     let p = fichier_du_releve_complet(ctx, canal)?;
-    socle::ecriture::ecrire_json(&p, &ReleveComplet { quoi: QUOI_RELEVE_COMPLET.to_string(), lu_jusqu_a, a_reprendre }, 2)
+    socle::ecriture::ecrire_json(&p, &ReleveComplet { quoi: QUOI_RELEVE_COMPLET.to_string(), lu_jusqu_a, a_reprendre, rates }, 2)
+}
+
+/// LES RETOURS DONT LE TELECHARGEMENT A RATE AU DERNIER RELEVE COMPLET DU CANAL (`ReleveComplet::rates`) : un echec
+/// au telechargement de l'un d'eux, de nouveau, fait l'incident de l'organisme (`Suites::panne`) ; le premier echec d'un
+/// retour ne le fait pas, il se retente. Sans releve complet encore, aucun n'a rate.
+fn rates_au_releve_complet(ctx: &Contexte, canal: CanalDesRetours) -> R<Vec<CleDuRetour>> {
+    Ok(releve_complet(ctx, canal)?.into_iter().flat_map(|c| c.rates).map(|r| r.cle()).collect())
 }
 
 /// UN RETOUR A REPRENDRE QUE LE SI DSN NE SERT PLUS : publie il y a plus de quatre-vingt-dix jours
@@ -1018,7 +1030,7 @@ pub fn relever_retours(
     // a ete liste sans echec avance le releve complet.
     if !releve.plateforme_non_lue.is_empty() && releve.trouves.is_empty() {
         if let (true, Some(jusqu_a)) = (complet, lu_jusqu_a) {
-            retenir_le_releve_complet(ctx, canal, jusqu_a, Vec::new())?;
+            retenir_le_releve_complet(ctx, canal, jusqu_a, Vec::new(), Vec::new())?;
         }
         return Ok(releve);
     }
@@ -1031,6 +1043,9 @@ pub fn relever_retours(
     // restent neufs, et se tentent au releve suivant ; un bilan parmi eux n'est pas lu, et cela se dit, de ce bilan.
     // UNE PIECE DEJA ARCHIVEE se relit du disque, sans reseau (`piece_deja_la`) : une piece que son lecteur n'a pas lue,
     // ou un taux que les suites n'ont pas encore note vu.
+    // UNE PANNE D'ORGANISME NE FAIT UN INCIDENT QUE SI ELLE RECOMMENCE : le telechargement d'un retour qui avait deja
+    // rate au releve complet precedent (`rates_au_releve_complet`) ; le premier echec se retente seulement.
+    let deja_rates = rates_au_releve_complet(ctx, canal)?;
     let mut rates: Vec<Annonce> = Vec::new();
     let a_telecharger: Vec<Annonce> = if tout { releve.trouves.clone() } else { releve.trouves.iter().filter(|r| !est_connu(&connus, r)).cloned().collect() };
     for r in a_telecharger {
@@ -1060,7 +1075,9 @@ pub fn relever_retours(
                         if p.code.is_none() {
                             muets.push((hote, p.echec.phrase.clone()));
                         }
-                        suites.panne(p);
+                        if est_connu(&deja_rates, &r) {
+                            suites.panne(p);
+                        }
                         match r.nature_retour {
                             NatureDuRetour::CertificatDeConformite => releve.plateforme_non_lue.push(phrase),
                             _ => suites.dit.incidents.push(phrase),
@@ -1131,7 +1148,7 @@ pub fn relever_retours(
         };
         if let Some(jusqu_a) = jusqu_a {
             let a_reprendre: Vec<Annonce> = releve.trouves.iter().filter(|r| !est_connu(&connus, r) && !vus.contains(r)).cloned().collect();
-            retenir_le_releve_complet(ctx, canal, jusqu_a, a_reprendre)?;
+            retenir_le_releve_complet(ctx, canal, jusqu_a, a_reprendre, rates)?;
         }
     }
 
@@ -1195,7 +1212,9 @@ pub fn relever_retours_dpae(
         }
         Err(p) => return Err(en_echec(p)),
     }
-    // Un telechargement rate (hors 410) n'est pas vu : la consultation par plage le reprend.
+    // Un telechargement rate (hors 410) n'est pas vu : la consultation par plage le reprend ; il ne fait l'incident de
+    // l'organisme que s'il avait deja rate au releve complet precedent (`rates_au_releve_complet`).
+    let deja_rates = rates_au_releve_complet(ctx, CanalDesRetours::Dpae)?;
     let mut rates: Vec<Annonce> = Vec::new();
     for x in r.trouves.clone() {
         let Some(url) = piece_a_telecharger(&x, CanalDesRetours::Dpae) else { continue };
@@ -1210,7 +1229,9 @@ pub fn relever_retours_dpae(
             Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::GONE) => suites.retires.push((x.nature_retour, url, p.echec)),
             Err(p) if p.est_api() => {
                 suites.dit.incidents.push(format!("Le retour de nature {} ne s'est pas téléchargé : {}", x.nature_retour, p.echec.phrase));
-                suites.panne(p);
+                if est_connu(&deja_rates, &x) {
+                    suites.panne(p);
+                }
                 rates.push(x);
             }
             Err(p) => return Err(en_echec(p)),

@@ -96,7 +96,7 @@ fn profil(ctx: &Contexte, e: &Carte) -> R<clauses::Profil> {
     clauses::profil(idcc(ctx), ctx.entreprise.annexe_convention.dite().copied(), &fiche, &dit_par(ctx, e, &emploi)?)
 }
 
-/// L'ANNEXE DE LA CONVENTION, QUAND CE QUI SE CALCULE EN A BESOIN : un metier de direction dont la fiche Entreprise ne
+/// L'ANNEXE DE LA CONVENTION, QUAND CE QUI SE CALCULE EN A BESOIN : un metier de direction dont la fiche Employeur ne
 /// dit pas l'annexe (`clauses::Profil::annexe_a_dire`) ne se devine pas cadre de direction (regle 1) : l'indemnite de
 /// licenciement et la mise a la retraite refusent en nommant la case.
 fn annexe_dite(prof: &clauses::Profil) -> R<()> {
@@ -460,7 +460,7 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, au: &AuMois, e: &Carte, mois:
                 )));
             } else {
                 let total = remuneration_du_contrat(ctx, e, mois, brut_des_lignes(ctx, deja)?)?;
-                // Le taux de la loi : la fiche entreprise ne porte aucun accord qui le change.
+                // Le taux de la loi : la fiche Employeur ne porte aucun accord qui le change.
                 let montant = permanents::indemnite_precarite(total)?;
                 if montant > Montant::ZERO {
                     // Une ligne en pourcentage : sa base, la remuneration totale, et le taux de la loi en pourcentage ; elle

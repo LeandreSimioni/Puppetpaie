@@ -202,7 +202,7 @@ fn representations_dites(n: Cachets) -> String {
     }
 }
 
-/// Le titre d'une partie de la convention `c` : celui d'une annexe de la fiche Entreprise, tel que la fiche le dit
+/// Le titre d'une partie de la convention `c` : celui d'une annexe de la fiche Employeur, tel que la fiche le dit
 /// (`champs-base.json`, les libelles de « Annexe de la convention » : son numero et son nom court) ; celui d'une autre
 /// partie, son nom dans la table (`Convention::partie_dite`).
 fn titre_de(c: &Convention, partie: &PartieDeLaConvention) -> R<String> {
@@ -264,9 +264,11 @@ const SANS_TARIF: &str = "le logiciel n'a pas le tarif de la convention à ce jo
 /// carte (`convention`, `CeQueFixeAuMetier::grille`, comme l'avertissement les lit), pour ce que le salarie compte dans
 /// le mois (`compte` ; sans compte, le plus bas de ses minimums) et ce que sa fiche dit (`fiche` : un minimum qui attend
 /// une case de la fiche, l'echelon de la CCNEAC, ne se dit que s'il peut valoir pour elle ; la case vide, ou sans
-/// salarie, chacun), au `jour` (celui du tarif d'une rubrique sans minimums :
-/// `engagement::minima::minimum_de_la_rubrique` ; celui du SMIC `smic` que l'aide met par-dessus les minimums de la
-/// convention, `droit::contexte::Contexte::smic_livre`).
+/// salarie, chacun), le salarie de la carte tel que l'avertissement le lit (`salarie` : le plus bas des minimums, sa
+/// tete, prend la majoration de la ligne de grille qu'il reprend et l'abattement de sa categorie ; une case de sa fiche
+/// qui manque pour le lire se dit comme un tarif qui ne se lit pas ; sans salarie, le minimum entier), au `jour` (celui
+/// du tarif d'une rubrique sans minimums : `engagement::minima::minimum_de_la_rubrique` ; celui du SMIC `smic` que
+/// l'aide met par-dessus les minimums de la convention, `droit::contexte::Contexte::smic_livre`).
 #[allow(clippy::too_many_arguments)]
 fn aide_de_l_annexe(
     ctx: &Contexte,
@@ -276,6 +278,7 @@ fn aide_de_l_annexe(
     r: &RubriqueDeLAnnexe,
     compte: Option<&CompteDuMois>,
     fiche: Option<FicheLue>,
+    salarie: Option<droit::minima::SalarieLu>,
     jour: &Jour,
     smic: Option<MontantUnitaire>,
 ) -> R<AideDeLAnnexe> {
@@ -290,7 +293,7 @@ fn aide_de_l_annexe(
         Ok(MontantDeLAide { convention: euros(montant), smic: par_dessus.map(euros), apres: par_dessus.and(apres) })
     };
     // Ce que la compagnie a pose empeche de lire le tarif : l'aide le dit, et le reste se lit.
-    let (minimum, illisible) = match minimum_de_la_rubrique(ctx, convention, r, compte, fiche, Some(jour), None)? {
+    let (minimum, illisible) = match minimum_de_la_rubrique(ctx, convention, r, compte, fiche, Some(jour), salarie)? {
         Ok(m) => (m, None),
         Err(e) => (None, Some(e.phrase)),
     };
@@ -346,9 +349,9 @@ fn aide_de_l_annexe(
         },
     };
     let mut detail = Vec::new();
-    // Chaque minimum, ses paliers tous dits ; un minimum que la fiche du salarie ecarte (un autre echelon que le sien) ne
-    // se dit pas.
-    for m in r.minima.iter().filter(|m| m.peut_valoir(None, fiche)) {
+    // Chaque minimum, ses paliers tous dits ; un minimum que la fiche du salarie ecarte (un autre echelon que le sien), ou
+    // qui reprend une ligne que la grille du mois n'a pas (`MinimumDeLAnnexe::peut_valoir`), ne se dit pas.
+    for m in r.minima.iter().filter(|m| m.peut_valoir(None, fiche, convention)) {
         let ligne = match convention.montant_du(m, tarifs)? {
             Some(x) => LigneDuDetail { dit: format!("{}, {} :", a.nom, m.dit()), minimum: Some(montant_dit(x, Some("(SMIC)"))?), lire: passages(idcc, &m.source)? },
             None => LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), sans_montant(m)), minimum: None, lire: passages(idcc, &m.source)? },
@@ -420,27 +423,31 @@ pub(crate) fn de_la_carte(
 /// sur le mois tel que l'apercu le calcule (`crate::mois::mois_designe`, ses modifications en cours `modifications`) :
 /// ses cartes validees, et la carte elle-meme, telle qu'elle est ecrite (ou telle que sa modification en cours la
 /// change). Une carte neuve n'a rien d'ecrit ; une carte ecrite que le mois ne montre pas se refuse, comme a l'apercu.
+/// Avec lui, la nature et le contrat de la carte (`engagement::minima::CarteDuCompte::nature_et_contrat`), que lit son
+/// salarie tel qu'un minimum le lit (`CeQueFixeAuMetier::salarie`), ou ce qui empeche de les lire (une fin avant le
+/// debut) : le compte reste, seul le salarie du minimum manque.
 fn compte_de_la_carte(
     ctx: &Contexte,
     mois: Mois,
     carte: &crate::mois::CarteVisee,
     modifications: impl IntoIterator<Item = crate::mois::ModificationEnCours>,
     salarie: &IdSalarie,
-) -> R<CompteDuMois> {
+) -> R<(CompteDuMois, R<(std::sync::Arc<droit::natures::Nature>, Option<socle::date::PeriodeOuverte>)>)> {
     let (vue, ids, _) = crate::mois::mois_designe(ctx, mois, modifications)?;
     let en_cours = match carte {
-        crate::mois::CarteVisee::Neuve(_) => None,
+        crate::mois::CarteVisee::Neuve(n) => engagement::minima::CarteDuCompte::Neuve(*n),
         crate::mois::CarteVisee::Ecrite(id) => {
             let ecran = || socle::echec::refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois.", mois.libelle(socle::mois::Graphie::Accentuee)));
             let i = engagement::saisie::RangDansLeMois::du_premier(&ids, |x| x == id).ok_or_else(ecran)?;
-            Some(i.dans(&vue.engagements).ok_or_else(ecran)?)
+            engagement::minima::CarteDuCompte::Ecrite(i.dans(&vue.engagements).ok_or_else(ecran)?)
         }
     };
-    engagement::minima::compte_du_salarie(&ctx.racine, &vue, salarie, en_cours)
+    let nature_et_contrat = en_cours.nature_et_contrat();
+    Ok((engagement::minima::compte_du_salarie(&ctx.racine, &vue, salarie, en_cours)?, nature_et_contrat))
 }
 
 /// `convention-du-metier` : ce que releve la convention du contrat pour une carte du mois
-/// (`engagement::minima::ce_que_fixe_la_convention`, la fiche Entreprise et la convention que l'avertissement lit : celle
+/// (`engagement::minima::ce_que_fixe_la_convention`, la fiche Employeur et la convention que l'avertissement lit : celle
 /// du salarie et du spectacle de la carte), pour les representations du salarie dans ce mois, sur ses cartes validees et
 /// la carte qu'on remplit, les modifications en cours avec elles, comme l'apercu les compte (`compte_de_la_carte`), dits dans l'aide de chaque rubrique dont un
 /// minimum en depend, en tete des annexes qui viennent d'emblee ou de celles a deplier, la ou il y en a un, et la
@@ -467,19 +474,43 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         Ok(g) => g,
         Err(e) => return Ok(ConventionDuMetier { manque: Some(dit_ce_qui_manque(e)?), ..rien() }),
     };
-    // Ce que la fiche du salarie de la carte dit de ce qu'un minimum attend d'elle (l'echelon de la CCNEAC, ses cases du
-    // metier, que la grille trouvee ouvre ; celles d'un permanent ne disent rien sans la nature du contrat) : l'aide dit
-    // le minimum de son echelon, ou les douze quand la case est vide. Sans salarie, chacun.
     let du_salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
-    let dite = |si: &SiSalarie| du_salarie.as_ref().and_then(|s| si.dite(s.metier.ouvrir(&par_la_grille), None));
-    let fiche: Option<FicheLue> = du_salarie.is_some().then_some(&dite as FicheLue);
-    let (compte, manque) = match &c.salarie {
+    let (compte, manque, de_la_carte) = match &c.salarie {
         Some(s) => match compte_de_la_carte(ctx, c.mois, &c.carte, c.modifications.into_iter().flatten(), s) {
-            Ok(compte) => (Some(compte), None),
-            Err(e) => (None, Some(dit_ce_qui_manque(e)?)),
+            Ok((compte, Ok(nature_et_contrat))) => (Some(compte), None, Some(nature_et_contrat)),
+            // Une carte dont le contrat ne se lit pas (une fin avant le debut) : le mois se compte, et l'aide dit ce
+            // qui manque pour lire son salarie.
+            Ok((compte, Err(e))) => (Some(compte), Some(dit_ce_qui_manque(e)?), None),
+            Err(e) => (None, Some(dit_ce_qui_manque(e)?), None),
         },
         // Une carte sans salarie : personne dont compter les representations.
-        None => (None, None),
+        None => (None, None, None),
+    };
+    // Le salarie de la carte tel qu'un minimum le lit, par le chemin de l'avertissement (`SalarieDuMinimum`) : la
+    // majoration de la ligne de grille qu'il reprend (son anciennete dans le poste), l'abattement de sa categorie. Sans
+    // salarie, quand le mois ou le contrat ne se lit pas, ou quand la carte ne dit pas encore le jour que son contrat
+    // paie dans le mois (`CeQueFixeAuMetier::salarie`), le minimum entier.
+    let du_spectacle = c.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
+    let salarie_du_minimum = match (&du_salarie, &de_la_carte) {
+        (Some(s), Some((nature, contrat))) => f.salarie(s, du_spectacle.as_ref().map(|s| &s.champs), par_la_grille, nature, *contrat),
+        _ => None,
+    };
+    // Ce que la fiche du salarie de la carte dit de ce qu'un minimum attend d'elle (l'echelon de la CCNEAC, ses cases du
+    // metier, que la grille trouvee ouvre, et celles d'un permanent paye au mois) : par le salarie du minimum, comme
+    // l'avertissement la lit ; sans lui, ses seules cases du metier, celles d'un permanent ne disant rien sans le contrat.
+    // L'aide dit le minimum de son echelon, ou les douze quand la case est vide. Sans salarie, chacun.
+    let dite = |si: &SiSalarie| match &salarie_du_minimum {
+        Some(s) => s.dite(si),
+        None => du_salarie.as_ref().and_then(|s| si.dite(s.metier.ouvrir(&par_la_grille), None)),
+    };
+    let fiche: Option<FicheLue> = du_salarie.is_some().then_some(&dite as FicheLue);
+    let est;
+    let salarie_lu: Option<droit::minima::SalarieLu> = match &salarie_du_minimum {
+        Some(s) => {
+            est = |x: droit::minima::Conditions| s.conditions(x);
+            Some(&est)
+        }
+        None => None,
     };
     let jour = engagement::jour_du_tarif(&[], c.mois);
     // Le SMIC du calcul (`Contexte::smic_livre`) ; une annee dont le logiciel n'a pas le bareme ne ferme pas l'aide :
@@ -548,7 +579,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         let mut autres_sont_des_annexes = true;
         for a in &f.releve.annexes {
             let aide = match (a.rubrique(&code), regle_ailleurs) {
-                (Some(r), _) => aide_de_l_annexe(ctx, &f, grille, a, r, compte.as_ref(), fiche, &jour, smic)?,
+                (Some(r), _) => aide_de_l_annexe(ctx, &f, grille, a, r, compte.as_ref(), fiche, salarie_lu, &jour, smic)?,
                 (None, Some(r)) => ne_prevoit_pas(&a.annexe, &r.nom)?,
                 (None, None) if sans_minimum.contains(&code) => AideDeLAnnexe {
                     tete: titre_de(f.convention()?, &a.annexe)?,

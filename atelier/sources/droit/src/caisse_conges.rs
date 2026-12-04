@@ -68,7 +68,7 @@ pub fn douze_mois_ou_plus(contrat: &Periode) -> R<bool> {
 /// INFERENCE (ecrite) : l'employeur est dans le domaine de sa convention. Pour le spectacle vivant (1285, 3090), la
 /// liste n'ajoute que des categories que remplit tout employeur de la convention qui fait jouer un spectacle (licencie,
 /// ou organisateur occasionnel : art. 71, listes 6 et 7, l. 2949-2965). Pour les autres domaines, elle nomme aussi des
-/// codes NAF (art. 71, listes 1 a 5 et 8 a 10), que le moteur ne confronte pas au code APE de la fiche Entreprise, pour
+/// codes NAF (art. 71, listes 1 a 5 et 8 a 10), que le moteur ne confronte pas au code APE de la fiche Employeur, pour
 /// trois raisons : ces codes sont ceux de la NAF rev. 2, que la NAF 2025 remplace le 1er janvier 2027 sans
 /// correspondance mecanique (decret 2025-736, art. 2 ; `atelier/reference/sources/insee-naf-2025/LISEZ-MOI.md` : 90.01Z
 /// se scinde en 90.20Y et 90.39G) ; la liste les restreint par des mots qu'un code ne dit pas (« uniquement
@@ -91,7 +91,7 @@ pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
             Some(emplois::AnnexeChomage::X) => Ok(true),
             Some(emplois::AnnexeChomage::Viii) => {
                 let idcc = sal.idcc_de_l_employeur.as_ref().ok_or_else(|| {
-                    socle::echec::refus("La convention collective de l'employeur n'est pas dite : la liste de l'annexe 8 qui nomme le métier en dépend (Configuration › Entreprise).")
+                    socle::echec::refus("La convention collective de l'employeur n'est pas dite : la liste de l'annexe 8 qui nomme le métier en dépend (Configuration › Employeur).")
                 })?;
                 Ok(m.nomme_par_l_annexe8(idcc))
             }
@@ -120,7 +120,7 @@ pub fn usage_refuse(nat: &Nature, sal: &SalarieDuContrat) -> R<()> {
     }
     match sal.metier_de_la_paie()?.filter(|m| m.emploi_permanent()) {
         Some(m) => Err(socle::refus!(
-            "{} est un emploi permanent : il ne s'engage pas en {}. Choisir un CDI ou un CDD sur la carte de l'engagement ; si elle ne les offre pas, cocher « La compagnie emploie aussi des salariés au mois » (Configuration › Entreprise).",
+            "{} est un emploi permanent : il ne s'engage pas en {}. Choisir un CDI ou un CDD sur la carte de l'engagement ; si elle ne les offre pas, cocher « La compagnie emploie aussi des salariés au mois » (Configuration › Employeur).",
             m.libelle(),
             nat.libelle
         )),
@@ -173,7 +173,7 @@ pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat) -> R<Option<(Stri
         return Ok(None);
     };
     let idcc = sal.idcc_de_l_employeur.as_ref().ok_or_else(|| {
-        socle::echec::refus("La convention collective de l'employeur n'est pas dite : la liste de l'annexe 8 qui nomme le métier en dépend (Configuration › Entreprise).")
+        socle::echec::refus("La convention collective de l'employeur n'est pas dite : la liste de l'annexe 8 qui nomme le métier en dépend (Configuration › Employeur).")
     })?;
     if m.nomme_par_l_annexe8(idcc) {
         return Ok(None);

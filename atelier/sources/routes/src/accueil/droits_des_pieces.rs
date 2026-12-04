@@ -36,39 +36,62 @@
 //! du contrat le dirait se demande par la case « Dates d'embauche » (`debuts`) ; une ligne prevue ne dit que sa fin, et
 //! rien ne se demande pour elle.
 //!
-//! CE QUE LA ROUTE REND, pour la personne : d'abord la reponse, les 507 heures sur les 12 mois (365 jours) avant la
-//! derniere fin de contrat, lignes prevues comprises (art. 3 ; `droit::allocation::affiliation_des_droits`, sans
-//! readmission ni allongement, compte par le meme code que la route `droits` d'une compagnie, `droit::cumul::Position`,
-//! `archives::comptes_de_la_position`) : les heures, en vert, et l'allocation journaliere de son annexe
-//! (`droit::allocation`, chaque paie sous sa limite, art. 11 §3) ; ou ce qui manque et jusqu'a quand (la date
-//! anniversaire quand elle est a venir, sinon le jour ou la plus ancienne paie sort des 12 mois). Puis, avec une
-//! allocation visee, ce qu'il faudrait par cachet ou de l'heure, et une colonne du tableau des paies : le brut vise de
-//! chacune. Puis une ligne par paie (sa fin, les cachets, les heures, l'enseignement, la formation, le brut). Le reste
-//! (le compte des heures, l'estimation, ce qui arrete la hausse) est dans le detail, replie. Des chiffres, pas un
-//! conseil.
+//! CE QUE LA ROUTE REND, pour la personne (Léandre, 04/12/2026 : « L'idée c'est que ça soit simple ») : d'abord la
+//! reponse, la meme case des l'ouverture (`ReponseDite`) : rien de saisi, ce qu'il faut (le seuil que le moteur connait) ;
+//! des paies, les 507 heures sur les 12 mois (365 jours) avant la derniere fin de contrat, lignes prevues comprises
+//! (art. 3 ; `droit::allocation::affiliation_des_droits`, compte par le meme code que la route `droits` d'une compagnie,
+//! `droit::cumul::Position`, `archives::comptes_de_la_position`) ; une date anniversaire dite dit la readmission : faute
+//! des 507 heures, la periode remonte de 30 jours en 30 jours, 42 heures de plus chaque fois, sans passer la fin de
+//! contrat qui a ouvert le droit precedent (art. 9 §1 a et b), et la reponse dit alors la periode et les heures
+//! exigees. Les heures, en vert, et l'allocation journaliere de son annexe (`droit::allocation`, chaque paie sous sa
+//! limite, art. 11 §3) ; ou ce qui manque, jusqu'a quand (la date anniversaire quand elle est a venir, sinon le jour ou
+//! la plus ancienne paie sort de la periode) et la part faite. Puis une carte par paie (sa fin, sa nature, les cachets,
+//! les heures, le brut, l'employeur), la date anniversaire sous la ligne a saisir, et le depot, avant les paies tant qu'aucune piece n'est
+//! deposee, apres elles ensuite ; une ligne par piece (`PieceDite`). Le reste est sous
+//! « Avancé » (`AvanceDit`) : l'allocation visee, l'annee de chomage, les dates d'embauche, l'indemnite de maternite, le
+//! detail du calcul, et ce que la route lit de chaque piece. Des chiffres, pas un conseil.
 //!
 //! CE QUI NE SE COMPTE PAS ICI, et la route le dit : une DSN (ses contrats se comptent par leurs AEM ou leurs bulletins),
-//! une piece qui ne se lit pas ; et, dans l'estimation, le salaire annuel de reference (maternite, adoption, ALD), la
-//! clause de rattrapage, le differe d'indemnisation. UNE PIECE QUI NE SE LIT PAS N'EMPECHE PAS LE CALCUL (Léandre,
-//! 30/11/2026) : il se fait avec ce qui se lit ; la liste des pieces dit laquelle et pourquoi (ses dates, quand elles se
-//! lisent), et la reponse les compte et dit de saisir dans le tableau des paies la paie qu'elles seules porteraient.
+//! une piece qui ne se lit pas ; et, dans l'estimation, la clause de rattrapage, le differe d'indemnisation.
+//! LES ARRETS ET CONGES (`periodes`, une case en rangees sous les paies) se comptent dans `droit` (`droit::cumul`,
+//! `NatureDeLaPeriode::regle`) : cinq heures par jour et le salaire annuel de reference (annexes VIII et X, art. 3 §3 et
+//! art. 11 §2), ou la periode allongee (art. 3 §4) ; la route ne dit que ce que chaque rangee compte (`periodes_dit`). UNE PIECE QUI NE SE LIT PAS N'EMPECHE PAS LE CALCUL (Léandre,
+//! 30/11/2026) : il se fait avec ce qui se lit ; la ligne de la piece dit ce qu'elle est (`pieces_dites`).
 //! Un certificat Congés Spectacles dit son brut, sans heures (`contrat_du_certificat`, comme a l'import) ; l'AEM ou le
 //! bulletin du meme contrat le remplace. Celui d'un technicien compte des jours ; celui d'un artiste, des cachets ou des
 //! jours, sans dire lesquels : ni ses cachets ni ses jours ne sont dits. L'un et l'autre ne disent pas leurs heures :
-//! elles ne comptent pas zero, la paie ne compte pas, et la reponse dit de la saisir dans le tableau des paies, comme
-//! toute paie lue a qui manque une valeur. L'ALLOCATION S'ESTIME AVEC CE QUI SE LIT ; quand une
-//! valeur manque a son calcul, la reponse dit laquelle, pour quelle paie, et ou la saisir.
+//! elles ne comptent pas zero, la paie ne compte pas, et la ligne de sa piece le dit, avec le geste qui la complete
+//! (`RemplirALaMain`), comme pour toute paie lue a qui manque une valeur. L'ALLOCATION S'ESTIME AVEC CE QUI SE LIT.
+//!
+//! UNE PAIE DES PIECES SE COMPLETE OU SE CORRIGE PAR LA PERSONNE (`corrections`, `CorrectionDUnePaie`) : celle lue sur une
+//! image (« Modifier », dans ses paies), et celle a qui manque une valeur (« Remplir à la main », sur la ligne de sa
+//! piece). Une valeur dite remplace la valeur lue ; ce que ni la piece ni la personne ne dit reste a demander, et la paie
+//! ne compte pas : vide n'est pas zero (seule une ligne prevue, que la personne saisit entiere, compte sans ce qu'elle y
+//! laisse vide).
 //!
 //! UNE PIECE EN IMAGE (un PDF scanne, une photo JPEG ou PNG d'une page ; Léandre, 30/11/2026 : « on essaye au moins
 //! d'avoir le brut, le nombre d'heures et tout ça, et le nombre de cachets. On ne la prend pas comme une pièce complète »)
 //! : la route la dit (`sur_image`, son nombre de pages), et lit les mots qu'on y a reconnus hors du moteur (`lu_sur_image`)
-//! par le lecteur des bulletins ; elle n'en prend que la periode, les cachets, les heures, les jours et le brut, chacun
-//! sur quand le bulletin le recoupe, a verifier sinon, absent quand il ne se lit pas ou se contredit (`pris_sur_image`,
+//! par le lecteur des AEM (`aem_lu::lire_sur_image`, quand la page est son formulaire) ou des bulletins ; elle n'en
+//! prend que la periode, les cachets, les heures, les jours et le brut, chacun sur quand la piece le recoupe, a verifier
+//! sinon, absent quand il ne se lit pas ou se contredit (`page_de_l_image`, `pris_sur_image`,
 //! `bulletin_lu::ce_qu_une_image_dit` ; Léandre, 30/11/2026 : « pense aux salariés qui veulent savoir s'ils ont leurs
-//! heures »). Ce qu'elle en prend se dit ; chaque valeur a verifier, avec la boite de l'image ou elle se lit
-//! (`BoutAVerifier`), que la page montre. La paie se verifie, se corrige et se complete dans le tableau des paies
-//! (`corrections` : « Vérifier » ouvre sa rangee, remplie de ce qui se lit) ; une valeur dite remplace la valeur lue, et
+//! heures »). UN PDF DONT LE TEXTE NE FAIT LIRE AUCUNE PIECE se lit de meme sur son image (Léandre, 04/12/2026 : « si
+//! jamais on n'arrive pas à le lire avec le détecteur de texte, est-ce qu'on peut le faire passer par le détecteur
+//! d'images ? ») : une AEM imprimee dont le texte ne porte que les valeurs, ses intitules etant dans l'image du
+//! formulaire vierge. Une AEM lue sur l'image entre comme une AEM lue par son texte (`contrat_de_l_aem`), et le bulletin
+//! du meme contrat l'emporte. Ce qu'elle en prend se dit ; chaque valeur a verifier, avec la boite de l'image ou elle se lit
+//! (`BoutAVerifier`), que la page montre sous « Avancé ». La paie se corrige et se complete dans ses paies
+//! (`corrections` : « Modifier » ouvre sa rangee, remplie de ce qui se lit) ; une valeur dite remplace la valeur lue, et
 //! la route dit qu'elle vient de la personne.
+//!
+//! LE MINIMUM DE LA CONVENTION, POUR UN BULLETIN DEPOSE (Léandre, 28/11/2026, ticket #736) : chaque paie d'un bulletin
+//! lu par son texte se confronte a la grille des minima de la convention qu'il imprime, pour le metier que son emploi
+//! nomme, par le chemin de l'aide et de l'avertissement d'une compagnie (`minimum_du_bulletin`,
+//! `engagement::minima::minimum_d_un_bulletin`) ; sous le minimum, la ligne de sa piece le dit, chiffres et article a
+//! l'appui (`SousLeMinimumDit`). Quand le bulletin ne permet pas de comparer, la page ne dit rien et un incident part
+//! chez l'editeur, sans rien de personnel (`noter_les_minimums_non_compares`). Une ligne prevue, une AEM, un certificat,
+//! une image ne se comparent pas.
 //!
 //! L'ANNEE DE CHOMAGE QUI VIENT, quand l'allocation s'estime (Léandre, 27/11/2026 ; `droit::annee_de_chomage`,
 //! `annee_dite`) : sans aucun travail, du lendemain de la derniere fin de contrat (ou de la date anniversaire dite, quand
@@ -78,6 +101,17 @@
 //! ce que rapporte un jour de travail (le salaire moyen de la personne, le chomage en moins ce mois-la, art. 30, et la
 //! difference) ; et l'annee si elle ressemble a la derniere (le meme travail aux memes mois, et ce qu'il donne de plus que
 //! sans travailler). La phrase de la reponse en dit le chiffre.
+//!
+//! CE QUE COUTE LE TRAVAIL A L'EMPLOYEUR, sous « Avancé », quand chaque paie des 12 mois le dit sur son bulletin
+//! (`CoutDUnePaie` : le total verse par l'employeur, art. R3243-1 14° du code du travail, sinon le brut et les
+//! cotisations patronales imprimees ; `cout_du_travail`) : le meme travail paye de moins en plus, et a chaque point ce
+//! que l'employeur verse face a ce que la personne recoit (le net, les conges de la caisse, `IndemniteDeConges`, et
+//! l'annee de chomage qui vient). Une attestation employeur, une image ou une ligne prevue ne disent pas ce que coute une
+//! paie : rien ne s'emprunte a une autre, et sans elles toutes le bloc n'existe pas.
+//!
+//! « MES INDEMNITÉS DE MATERNITÉ », sous « Avancé » (ticket #728, `MaterniteDite`) : le debut du conge et les jours payes
+//! par France Travail dans l'annee avant, deux cases de la charge ; l'ouverture du droit, le gain journalier et la duree
+//! se comptent par `droit::maternite`, sur les memes paies et les memes periodes indemnisees que le compte des droits.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -93,12 +127,12 @@ use engagement::importe::{Attestation, ContratLu};
 use import::attestes::{BlocDImport, Registre};
 use import::reponse::Source;
 use import::tri::Sorte;
-use socle::date::{Duree, Jour, Periode};
+use socle::date::{Anciennete, Duree, Jour, Periode};
 use socle::ecran::{ColonneRendue, RangeeRendue, SaisieDuTableau, SorteDeRangee, TableauRendu};
 use socle::echec::{Classe, R};
 use socle::fichiers::NomDeFichier;
 use socle::grandeurs::ecrit::sans_zero::dit;
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant};
+use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, Taux};
 use socle::mois::Annee;
 use socle::texte::euros;
 
@@ -116,7 +150,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire les droits d'un intermittent depuis ses pièces, et son allocation estimée.",
     charge: &ChargeDroitsDesPieces::CHARGE,
     exemple: r#"{"allocation_visee":80,"previsionnel":[{"fin":"2026-12-12","cachets":1,"nature":"artiste","brut":250}]}"#,
-    rend: "phrase (la réponse : les heures, jusqu'à quand, l'allocation), et ecran : les blocs dans l'ordre où ils se lisent, chacun son `est`. Avec un calcul : la personne (une case, quand elle se choisit), la réponse, l'allocation visée (quand une allocation s'estime), l'année de chômage (quand une allocation s'estime), la date anniversaire (une case), les paies, le dépôt, les dates d'embauche (une case, quand la route en demande pour une paie des pièces), les pièces, le détail ; sans calcul : la personne, la date anniversaire, les paies (vides, quand aucune pièce ne porte de personne), le dépôt, les pièces. case : libelle, forme, valeur (les nombres tels qu'on les lit), choix, parties (chacune sa forme, ses choix, et prerempli : la nature d'une ligne prévue vide prend l'annexe de base, quand les paies n'en disent qu'une), ajouter et retirer d'une rangée, dit. reponse : nom (seulement quand les pièces portent plusieurs personnes), couleur (vert : les heures sont là), heures (les 507 h sur les 12 mois avant la dernière fin de contrat, ou ce qui manque, compté à partir d'aujourd'hui quand cette fin est passée), jusqu_a (quand il en manque : la date anniversaire à venir, sinon le jour où la plus ancienne paie sort des 12 mois), allocation (celle de l'annexe qui s'applique, celle qui a le plus d'heures, ou ce qui l'empêche, en mots : la paie et la valeur qui manque, à saisir dans le tableau des paies), annee (le chômage de l'année qui vient sans aucun travail, « au plus » quand une franchise ou le délai d'attente ne se compte pas, du taux plein à l'exonération quand la CSG peut jouer et que le taux n'est pas dit), non_lues (quand des pièces ne se lisent pas : combien, que le calcul se fait sans elles, et qu'une paie qu'elles seules portent se saisit dans le tableau des paies ; puis chaque paie lue qui ne compte pas faute de ses heures, de ses cachets ou de son brut, à saisir dans le tableau des paies ; et chaque paie ou ligne prévue d'heures qui ne compte pas faute de sa nature, artiste ou technicien, quand les paies ne disent pas une seule annexe, à choisir dans le tableau des paies), sous (la fenêtre, et l'annexe qui s'applique avec ses heures contre celles de l'autre). visee : case (« Je voudrais »), unite, reponse (ce qu'il faudrait par cachet ou de l'heure), reinitialiser (vide la case). annee (l'année qui suit la dernière fin de contrat, ou la date anniversaire dite quand elle vient après, jusqu'au terme des douze mois qui suivent cette fin : annexes, art. 9, 19 à 23 et 30 ; absente quand la date anniversaire tombe à ce terme ou après, et une note le dit) : titre, sans_travail (titre, chiffre, sous, calculs [lignes [quoi, valeur], total [quoi, valeur]] : les jours payés, puis le montant ; aide), case (le taux de CSG, une liste fermée, vide par défaut ; seulement quand l'allocation brute passe le plancher de la CSG), rapporte (quand une paie dit le salaire moyen d'un exemple : un cachet au cachet moyen, une journée de 8 heures au salaire moyen de l'heure ; titre, aide : l'art. 30 en une phrase ; exemples [titre, calcul : le salaire brut, le chômage en moins ce mois-là, ce que la personne gagne ; detail : les heures, les jours de chômage en moins, puis le gain]), comme (quand la fenêtre a du travail : le même travail aux mêmes mois ; titre, aide, tableau des mois, barres [mois, chomage, salaire], calcul : le salaire brut de l'année plus le chômage avec ce travail, bilan : ce total de plus que sans travailler, et de plus que sans le chômage, dit : ce qui ne se dit que quand cela arrive), notes (de même), precisions (ce que le calcul suppose toujours, et le détail des formules). paies : tableau (titre, colonnes, rangées de cellules dites ; une ligne par paie que les 12 mois comptent, dans l'ordre des fins : fin, cachets, heures, nature, brut, et le brut visé quand l'allocation visée est remplie ; les lignes prévues s'y saisissent, chacune à sa fin, une ligne vide attendant en bas : saisie [case, retirer, corrige : la case des paies vérifiées et ses boutons ouvrir et retirer, quand une paie se lit sur une image], les parties que tient chaque colonne, le rang de chaque rangée prévue ; une paie lue sur une image, et celle à qui manque une valeur, porte corrige : son rang dans les paies vérifiées quand elle y est, et la rangée qu'ouvrir y pose, ce qui s'en lit), lignes (la case des lignes prévues : ses parties, ses rangées) et corrections (la case des paies vérifiées, quand une paie se lit sur une image : ses parties, la paie se choisissant parmi elles, ses rangées). depot : dossier (mes-pieces/, où poser les pièces), libelle, aide. pieces : pieces [fichier (le nom posé dans mes-pieces/), nature (quand elle est reconnue), employeurs (ceux que ses pièces disent), dit (ce qui en est lu ; d'une page lue sur une image, ce qui en est pris, ce qui reste à vérifier et ce qui ne se lit pas, ou ce que la personne en a corrigé), sur_image (une image, un scan ou une photo : son nombre de pages, dont les mots reconnus se lisent dans lu_sur_image), a_verifier (chaque valeur lue sur l'image qui reste à vérifier : page, lu, pourquoi, boite [x0, y0, x1, y1] en pixels de l'image de la page, où elle se lit, quand elle s'y retrouve, question)], retirer. details (replié ; la personne choisie, ou les lignes prévues seules sans pièce) : libelle, resume (en bref : les heures et le seuil, l'annexe ou ce qui manque, le salaire de référence, l'allocation par jour A + B + C, ce qui la rend approchée), precisions (ce que l'estimation suppose toujours, et sa formule), annexes (les heures de chaque annexe, celle qui s'applique et pourquoi, l'annexe de chaque paie et d'où elle se lit), nir, fenetre, compte [quoi, valeur], heures_exigees, manque, estimation (de l'annexe : a, b, c, calculee, salaire_de_reference, retenue, resume, paies : un tableau avec plafond, limite, ce qui compte), lignes (le jour butoir, l'estimation, la paie d'un mois qui dépasse sa limite, qui compte encore au salaire de référence, ce qui arrête la hausse, les notes)",
+    rend: "phrase (la réponse : les heures, jusqu'à quand, l'allocation), et ecran : les blocs dans l'ordre où ils se lisent, chacun son `est` : la personne (une case, quand elle se choisit), la réponse (toujours), puis le dépôt et les paies tant qu'aucune pièce n'est déposée, ensuite les paies, le dépôt et les pièces (les paies : sans calcul, seulement quand aucune pièce ne porte de personne ; sinon la date anniversaire, une case), avance (quand il y a de quoi : l'allocation visée quand une allocation s'estime, l'année de chômage, ce que coûte le travail à l'employeur quand chaque paie des 12 mois le dit sur son bulletin, les dates d'embauche (dit : une embauche dont la paie n'est plus là), l'indemnité de maternité, le détail, ce que la route lit de chaque pièce). maternite (le début du congé est celui du congé maternité des arrêts et congés) : titre, jours_france_travail (la case des jours payés par France Travail ; dit : les mois de l'attestation à demander, depuis le début du congé), reponse (le droit, l'indemnité par jour et les jours ; sans congé maternité dans les arrêts et congés, aucune), dit (ce qui ouvre le droit et ce qu'il y faut, ou ce qui manque, ou ce qu'il faut saisir ; sans congé maternité, où l'ajouter), voir et calcul (replié sous la dernière phrase : les conditions d'ouverture, les paies sous le plafond, le taux forfaitaire, le diviseur, le maximum, le minimum, la durée). case : libelle, forme, valeur (les nombres tels qu'on les lit, un brut au centime), choix, parties (chacune sa forme et ses choix ; rien n'est prérempli), ajouter et retirer d'une rangée, dit (sous la case ou sous chaque rangée : ce qui ne s'y lit pas, et quoi taper). reponse : nom (seulement quand les pièces portent plusieurs personnes), couleur (vert : les heures sont là), heures (sans calcul, ce qu'il y a à faire ; les heures sont là : le seuil ; sinon ce qui manque, compté à partir d'aujourd'hui quand la dernière fin de contrat est passée), sous (sans calcul, le seuil sur les 12 derniers mois ; les heures sur le seuil et jusqu'à quand : la date anniversaire à venir, sinon le jour où la plus ancienne paie sort de la période ; ou les heures, la fenêtre et l'annexe qui s'applique avec ses heures contre celles de l'autre ; avec une date anniversaire, la période allongée, ses jours et les heures exigées, quand elle s'allonge, et, quand il manque des heures, qu'en remontant jusqu'à la fin du contrat qui a ouvert le dernier droit il en manque encore), part (quand il en manque : la part du seuil faite, en pourcent), allocation (les heures là : celle de l'annexe qui s'applique, celle qui a le plus d'heures, ou ce qui l'empêche ; un seul montant par jour, après la participation retraite), attend (quand des paies des 12 mois ne sont pas comptées : combien, à remplir ou sans leur nature). avance : libelle, resume (ce qu'il range), blocs (dans l'ordre). visee : case (« Je voudrais »), unite, reponse (ce qu'il faudrait par cachet ou de l'heure, l'allocation visée après la participation retraite comme celle de la réponse ; « déjà » seulement quand elle est atteinte), reinitialiser (vide la case ; seulement quand elle est remplie). annee (l'année qui suit la dernière fin de contrat, ou la date anniversaire dite quand elle vient après, jusqu'au terme des douze mois qui suivent cette fin : annexes, art. 9, 19 à 23 et 30 ; absente quand la date anniversaire tombe à ce terme ou après, et une note le dit) : titre, sans_travail (titre, chiffre, sous, calculs [lignes [quoi, valeur], total [quoi, valeur]] : les jours payés, puis le montant : l'allocation, la participation retraite et ce qui reste, sur une seule base, avant la CSG et la CRDS ; aide : la CSG et la CRDS, qui se prennent ensuite, quand elles jouent), case (le taux de CSG, une liste fermée, vide par défaut ; seulement quand l'allocation brute passe le plancher de la CSG), rapporte (quand une paie dit le salaire moyen d'un exemple : un cachet au cachet moyen, une journée de 8 heures au salaire moyen de l'heure ; titre, exemples [titre, calcul : le salaire brut, le chômage en moins ce mois-là, ce que la personne gagne ; detail : les heures, les jours de chômage en moins, puis le gain]), comme (quand la fenêtre a du travail : le même travail aux mêmes mois ; titre, aide, tableau des mois, barres [mois, chomage, salaire], calcul : le salaire brut de l'année plus le chômage avec ce travail, bilan : ce total de plus que sans travailler, et de plus que sans le chômage, dit : ce qui ne se dit que quand cela arrive), notes (de même), precisions (ce que le calcul suppose toujours, et le détail des formules ; quand une paie des 12 mois dit son coût et une autre non, ce qui empêche de dire ce que coûte le travail). cout (le même travail aux mêmes mois, payé de moins en plus ; chaque paie dit son coût : le total versé par l'employeur, sinon le brut et les cotisations patronales de son bulletin) : titre, suppose (ce que le calcul suppose, en une phrase), ici (le rang du point payé comme les bulletins), points [brut, verse, net, conges, chomage (après la CSG et la CRDS, comme le net, ce que suppose dit toujours), recu (net, congés et chômage), ecart (reçu moins versé), allocation (par jour, après la participation retraite, comme le coude), pour_100_de_brut et pour_100_verses (ce que 100 € de plus rapportent), coude, balance, prochain (ce que chaque graphique dit de ce point)], reperes [est (coude, equilibre ou mur), titre, brut, dit], graphiques [est (coude, balance ou prochain_euro), titre, aide, axe, legendes], notes. paies : tableau (titre, colonnes, rangées de cellules dites ; une ligne par paie que les 12 mois comptent, dans l'ordre des fins : fin, employeur, cachets, heures, nature, brut, et le brut visé quand l'allocation visée est remplie ; les lignes prévues s'y saisissent, chacune à sa fin, une ligne vide attendant en bas : saisie [case, retirer, unites (l'unité qui suit la saisie d'une partie, « € » après un brut), corrige : la case des paies dites par vous, ses boutons ouvrir et retirer et ses unités, quand une paie se corrige], les parties que tient chaque colonne, le rang de chaque rangée prévue ; une paie lue sur une image, et celle à qui manque une valeur, porte corrige : son rang dans les paies dites par vous quand elle y est, la rangée qu'ouvrir y pose, ce qui s'en lit, et les parties qu'elle saisit, ouverte : sous_leur_colonne (la fin), puis en_grille, une grille où chaque case porte son libellé : les cachets, les heures, et, lue sur une image, les jours, puis le brut), lignes (la case des lignes prévues : ses parties, ses rangées ; dit : chaque modification d'une paie qui ne compte pas encore, sa paie nommée par ses dates et son employeur, et ce qui ne s'y lit pas), sous_les_lignes (quand il y en a : sous chaque ligne prévue, ce qui ne s'y lit pas, ou qu'elle finit trop tôt pour compter), corrections (la case des paies dites par vous, toujours, avec ce que la charge y dit même quand sa paie ne se lit pas encore : ses parties, la paie se choisissant parmi celles qui se corrigent, ses rangées), anniversaire (la case de la date anniversaire), periodes (la case des arrêts et congés : quoi, une liste fermée, du, au ; ajouter, retirer) et periodes_dit (quand il y en a : ce que compte chaque rangée envoyée, dans l'ordre de la charge : ses heures à 5 h par jour, les jours dont elle allonge la période, ou pourquoi elle ne compte pas). depot : dossier (mes-pieces/, où poser les pièces), libelle, aide. pieces : titre, pieces [fichier (le nom posé dans mes-pieces/), marque (lue, a_faire ou non_prise), phrase, remplir (quand une paie de la pièce manque d'une valeur : libelle, case des corrections, rang de sa rangée quand elle y est, valeur (la rangée, remplie de ce que les pièces disent), dit (l'employeur, la fin, la nature), parties à saisir, enregistrer, annuler), sur_image (une image, un scan ou une photo, ou un PDF dont le texte ne fait lire aucune pièce : son nombre de pages, dont les mots reconnus se lisent dans lu_sur_image, comme une AEM ou un bulletin), minimums (chaque paie d'un bulletin déposé sous le minimum de sa convention : phrase, lire [libelle, adresse] : l'article qui fixe le minimum ; une paie qui ne se compare pas n'y est pas, un incident part chez l'éditeur)], retirer, replie (quand aucune pièce n'a rien à faire ni de paie sous le minimum : marque (lue, ou non_prise quand une pièce ne compte pas), resume, voir). lu_des_pieces : titre, pieces [fichier, dit (ce qui en est lu ; d'une page lue sur une image, ce qui en est pris, ce qui reste à vérifier et ce qui ne se lit pas, ou ce que la personne en a corrigé), a_verifier (chaque valeur lue sur l'image qui reste à vérifier : page, lu, pourquoi, boite [x0, y0, x1, y1] en pixels de l'image de la page, où elle se lit, quand elle s'y retrouve, question)]. details (replié ; la personne choisie, ou les lignes prévues seules sans pièce) : libelle, resume (en bref : les heures et le seuil, l'annexe ou ce qui manque, le salaire de référence, l'allocation par jour A + B + C, ce qui la rend approchée), precisions (ce que l'estimation suppose toujours, et sa formule), annexes (les heures de chaque annexe, celle qui s'applique et pourquoi, l'annexe de chaque paie et d'où elle se lit), nir, fenetre, compte [quoi, valeur], heures_exigees, manque, estimation (de l'annexe : a, b, c, calculee, salaire_de_reference, retenue, resume, paies : un tableau avec plafond, limite, ce qui compte), lignes (le jour butoir, l'estimation, la paie d'un mois qui dépasse sa limite, qui compte encore au salaire de référence, ce qui arrête la hausse, les notes)",
     refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme ; rien n'est écrit" }, OPERATION],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -131,20 +165,86 @@ charge! {
     #[derive(Debug)]
     struct ChargeDroitsDesPieces {
         personne: Option<Nir> = legende("Personne", "son numéro de sécurité sociale, parmi ceux que portent les pièces ; absent : la seule qu'elles portent ; un numéro qu'elles ne portent plus ne compte pas").rendue(),
-        anniversaire: Option<Jour> = legende("Date anniversaire (si vous en avez une)", "celle que France Travail a notifiée : les heures qui manquent se comptent jusqu'à elle ; absente ou passée : jusqu'au jour où la plus ancienne paie sort des 12 mois ; elle dit aussi quand commence l'année de chômage, et son délai d'attente"),
+        anniversaire: Option<Jour> = legende("Date anniversaire (si vous en avez une)", "celle que France Travail a notifiée : elle dit une réadmission, où faute des 507 h la période remonte de 30 jours en 30 jours, 42 h de plus chaque fois, sans passer la fin du contrat qui a ouvert le droit précédent ; à venir, les heures qui manquent se comptent jusqu'à elle ; absente ou passée : jusqu'au jour où la plus ancienne paie sort de la période ; elle dit aussi quand commence l'année de chômage, et son délai d'attente"),
         allocation_visee: Option<Montant> = legende("Je voudrais", "l'allocation journalière qu'on voudrait, en euros par jour ; absente : rien ne se vise"),
-        previsionnel: Option<Vec<LignePrevue>> = legende("Lignes prévues", "le travail à venir, une ligne par engagement : sa fin, ses cachets ou ses heures, sa nature (artiste, technicien, enseignement ou formation ; vide : l'annexe de base, quand les paies n'en disent qu'une), son brut ; rien ne s'écrit"),
+        previsionnel: Option<Vec<LignePrevue>> = legende("Lignes prévues", "le travail à venir, une ligne par engagement : sa fin, ses cachets ou ses heures, sa nature (artiste, technicien, enseignement ou formation ; vide, une ligne d'heures ne compte pas), son brut ; rien ne s'écrit"),
         debuts: Option<Vec<DebutDUnContrat>> = legende("Dates d'embauche", "la date d'embauche d'une paie des pièces dont la route la demande (la case Dates d'embauche, ses choix), sous le nom de la paie ; absente : rien n'est dit"),
         csg: Option<TauxDeCsg> = legende("Votre CSG sur le chômage", "le taux de CSG de la personne sur son allocation, selon son revenu fiscal de référence ; elle ne compte que quand l'allocation brute passe le plancher de la CSG ; absente, l'année de chômage se dit du taux plein à l'exonération"),
-        lu_sur_image: Option<Vec<PieceLueSurImage>> = legende("Pièces lues sur une image", "les mots reconnus (OCR) sur les pièces que la route dit en image (`sur_image` d'une pièce) : le fichier, et page par page la taille de l'image en pixels et chaque mot avec sa boîte [x0, y0, x1, y1] en pixels (origine en haut à gauche) ; la route en lit la période, les cachets, les heures, les jours et le brut, chacun sûr quand le bulletin le recoupe, à vérifier sinon (avec le bout de l'image où il se lit), ou absent quand il ne se lit pas ou se contredit ; absente : les pièces en image ne se lisent pas"),
-        corrections: Option<Vec<CorrectionDUnePaie>> = legende("Paies vérifiées", "une paie lue sur une image, telle que la personne l'a vérifiée dans le tableau des paies : la paie (son nom, parmi les choix de la case), sa fin, ses cachets, ses heures, ses jours, son brut ; une valeur dite remplace la valeur lue, une valeur vide garde la valeur lue ; absente : les paies se comptent telles qu'elles se lisent"),
+        lu_sur_image: Option<Vec<PieceLueSurImage>> = legende("Pièces lues sur une image", "les mots reconnus (OCR) sur les pièces que la route dit en image (`sur_image` d'une pièce : un scan, une photo, ou un PDF dont le texte ne fait lire aucune pièce, l'image et le texte de la page dessinés ensemble) : le fichier, et page par page la taille de l'image en pixels et chaque mot avec sa boîte [x0, y0, x1, y1] en pixels (origine en haut à gauche) ; la route y lit une AEM ou un bulletin (d'un PDF à texte, sur les mots de son texte placés sur l'image et les mots reconnus que le texte ne recouvre pas), et en prend la période, les cachets, les heures, les jours et le brut, chacun sûr quand la pièce le recoupe, à vérifier sinon (avec le bout de l'image où il se lit), ou absent quand il ne se lit pas ou se contredit ; absente : les pièces en image ne se lisent pas"),
+        corrections: Option<Vec<CorrectionDUnePaie>> = legende("Paies dites par vous", "une paie des pièces que la personne corrige (lue sur une image : « Modifier ») ou complète (une valeur manque : « Remplir à la main ») : la paie (son nom, parmi les choix de la case), sa fin, ses cachets, ses heures, ses jours, son brut ; une valeur dite remplace la valeur lue, une valeur vide garde la valeur lue, et quand rien ne se lit elle reste à dire, la paie ne compte pas ; absente : les paies se comptent telles qu'elles se lisent"),
+        periodes: Option<Vec<PeriodeDite>> = legende("Arrêts et congés", "une période indemnisée par la Sécurité sociale, hors d'un contrat : quoi (maladie entre deux contrats, affection de longue durée, congé maternité, congé paternité, adoption, accident du travail), du, au ; le congé maternité, l'adoption, l'accident du travail et l'affection de longue durée (avec une date anniversaire : un droit déjà ouvert) comptent 5 h par jour dans la période, la maladie et le congé paternité l'allongent d'autant ; une période incomplète ne compte pas ; absente : aucune"),
+        jours_france_travail: Option<Jours> = legende("Jours payés par France Travail", "le total des jours que l'attestation des périodes indemnisées de France Travail donne sur les douze mois civils avant le congé maternité ; ils se retirent des 365 jours du gain journalier ; absent : le montant de l'indemnité ne se compte pas"),
     }
 }
 
-/// UNE PAIE LUE SUR UNE IMAGE, VERIFIEE PAR LA PERSONNE (Léandre, 30/11/2026 : « permets aux gens de modifier, de remplir
-/// ou de compléter ») : la paie, par le nom que la route lui donne (`Attestee::piece` : le fichier pose, sa page), et ce
-/// que la personne y dit. Une valeur dite remplace celle qui se lit sur l'image ; vide, la valeur lue reste. Sa rangee
-/// s'ouvre dans le tableau des paies, remplie de ce qui se lit (`tableau_des_paies`), et s'y corrige.
+/// UNE PERIODE INDEMNISEE TELLE QUE LA PERSONNE LA SAISIT (la maquette de Léandre, 04/12/2026, ticket #727 : « Quoi »,
+/// « Du », « Au ») : sa nature (`droit::cumul::NatureDeLaPeriode`, une liste fermee) et ses jours. Chacune peut etre
+/// vide pendant qu'on la saisit : elle ne compte pas, et ce qui se dit sous elle demande ce qui manque
+/// (`ce_que_compte_la_periode`). Complete, elle est une `droit::cumul::PeriodeIndemnisee`.
+#[derive(Debug, Clone, serde::Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct PeriodeDite {
+    quoi: Option<droit::cumul::NatureDeLaPeriode>,
+    du: Option<Jour>,
+    au: Option<Jour>,
+}
+
+/// Les cases d'une periode indemnisee, chacune la forme de son type.
+const PARTIES_D_UNE_PERIODE: &[crate::catalogue::Partie] = &[
+    crate::catalogue::Partie { cle: "quoi", libelle: Affiche::new("Quoi"), forme: Forme::Choix(crate::catalogue::ListeDeChoix::de::<droit::cumul::NatureDeLaPeriode>()), toujours: true },
+    crate::catalogue::Partie { cle: "du", libelle: Affiche::new("Du"), forme: Forme::Date, toujours: true },
+    crate::catalogue::Partie { cle: "au", libelle: Affiche::new("Au"), forme: Forme::Date, toujours: true },
+];
+
+/// Dans la charge, une periode indemnisee est une valeur faite de parties : les periodes, des rangees.
+impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for PeriodeDite {
+    const FORME: Forme = Forme::Parties(PARTIES_D_UNE_PERIODE);
+}
+
+/// Les boutons des periodes indemnisees : celui qui en ajoute une (sous le tableau des paies), et celui qui la retire.
+const AJOUTER_UNE_PERIODE: Affiche = Affiche::new("Un arrêt maladie, un congé maternité…");
+const RETIRER_LA_PERIODE: Affiche = Affiche::new("Retirer");
+
+impl PeriodeDite {
+    /// Complete et ses jours dans l'ordre, la periode indemnisee qu'elle dit ; sinon, ce qui lui manque, en mots.
+    fn indemnisee(&self) -> Result<droit::cumul::PeriodeIndemnisee, String> {
+        let manque: Vec<&str> = [(self.quoi.is_none(), "« Quoi »"), (self.du.is_none(), "« Du »"), (self.au.is_none(), "« Au »")].into_iter().filter(|(m, _)| *m).map(|(_, q)| q).collect();
+        match (self.quoi, self.du, self.au) {
+            (Some(nature), Some(du), Some(au)) => match Periode::du_au(du, au) {
+                Ok(periode) => Ok(droit::cumul::PeriodeIndemnisee { nature, periode }),
+                Err(_) => Err(format!("Elle finit le {}, avant de commencer le {} : échangez « Du » et « Au ».", au.jj_mm_aaaa(), du.jj_mm_aaaa())),
+            },
+            _ => Err(format!("Remplissez {}.", et_dits(&manque))),
+        }
+    }
+}
+
+/// CE QUE COMPTE UNE PERIODE INDEMNISEE `p` dans la position `pos` (`x`, son compte : `droit::cumul::Position::comptes`),
+/// en mots, sous sa rangee (la maquette : « compte 600 h (5 h par jour) ») ; ses jours qu'une periode d'avant compte deja
+/// se disent, pour que les phrases fassent le total compte.
+fn ce_que_compte_la_periode(pos: &droit::cumul::Position, p: &droit::cumul::PeriodeIndemnisee, x: &droit::cumul::CompteDeLaPeriode) -> String {
+    use droit::cumul::RegleDeLaPeriode;
+    let toute = x.jours.jours_a_ecrire() == p.periode.duree().jours_a_ecrire();
+    let par_jour = dit(pos.constantes.heures_par_jour_indemnise);
+    let deja = match x.deja.nulle() {
+        true => String::new(),
+        false => format!(", {} déjà comptés par une autre période", x.deja),
+    };
+    match (x.regle, x.jours.nulle(), x.deja.nulle()) {
+        (RegleDeLaPeriode::SansDroitOuvert, _, _) => "ne compte qu'après un premier droit ouvert d'artiste ou de technicien : dites votre date anniversaire".to_string(),
+        (_, true, true) => "hors de la période comptée : elle ne compte pas".to_string(),
+        (_, true, false) => format!("ses {} dans la période sont déjà comptés par une autre période : elle ne compte rien de plus", x.deja),
+        (RegleDeLaPeriode::CinqHeuresParJour { .. }, false, _) if toute => format!("compte {} h ({} h par jour)", dit(x.heures), par_jour),
+        (RegleDeLaPeriode::CinqHeuresParJour { .. }, false, _) => format!("compte {} h ({} h par jour, {} sur {} dans la période{})", dit(x.heures), par_jour, x.jours, p.periode.duree(), deja),
+        (RegleDeLaPeriode::AllongeLaPeriode, false, true) => format!("allonge la période de {}", x.jours),
+        (RegleDeLaPeriode::AllongeLaPeriode, false, false) => format!("allonge la période de {} ({} déjà comptés par une autre période)", x.jours, x.deja),
+    }
+}
+
+/// UNE PAIE DES PIECES DITE PAR LA PERSONNE (Léandre, 30/11/2026 : « permets aux gens de modifier, de remplir ou de
+/// compléter ») : la paie, par le nom que la route lui donne (`Attestee::piece` : le fichier pose, sa page), et ce que la
+/// personne y dit. Une valeur dite remplace celle qui se lit ; vide, la valeur lue reste. Sa rangee s'ouvre dans ses
+/// paies (« Modifier », `tableau_des_paies`) ou depuis la ligne de sa piece (`RemplirALaMain`), remplie de ce qui se lit.
 /// Elle s'ecrit aussi dans la valeur de sa case, ses nombres tels qu'on les lit (`a_lire`).
 #[derive(Debug, Clone, serde::Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -157,11 +257,21 @@ struct CorrectionDUnePaie {
     heures: Option<Heures>,
     #[serde(serialize_with = "a_lire")]
     jours: Option<Jours>,
-    #[serde(serialize_with = "a_lire")]
+    #[serde(serialize_with = "en_euros_a_lire")]
     brut: Option<Montant>,
 }
 
-/// Les cases d'une paie verifiee, chacune la forme de son type ; la paie se choisit parmi les paies lues sur une image.
+/// UN MONTANT DANS LA VALEUR D'UNE CASE, au centime comme le bulletin l'imprime (« 1 244,20 »,
+/// `socle::texte::chiffres_en_euros`), que `tapee` relit tel quel. Vide, `null`.
+fn en_euros_a_lire<S: serde::Serializer>(m: &Option<Montant>, s: S) -> Result<S::Ok, S::Error> {
+    match m {
+        Some(m) => s.serialize_str(&socle::texte::chiffres_en_euros(*m)),
+        None => s.serialize_none(),
+    }
+}
+
+/// Les cases d'une paie dite par la personne, chacune la forme de son type ; la paie se choisit parmi celles qui se
+/// corrigent.
 const PARTIES_D_UNE_CORRECTION: &[crate::catalogue::Partie] = &[
     crate::catalogue::Partie { cle: "paie", libelle: Affiche::new("Paie"), forme: Forme::ChoixRendu, toujours: true },
     crate::catalogue::Partie { cle: "fin", libelle: Affiche::new("Fin"), forme: Forme::Date, toujours: true },
@@ -171,20 +281,35 @@ const PARTIES_D_UNE_CORRECTION: &[crate::catalogue::Partie] = &[
     crate::catalogue::Partie { cle: "brut", libelle: Affiche::new("Brut"), forme: Forme::Montant, toujours: true },
 ];
 
-/// Dans la charge, une paie verifiee est une valeur faite de parties : les corrections, des rangees.
+/// Dans la charge, une paie dite par la personne est une valeur faite de parties : les corrections, des rangees.
 impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for CorrectionDUnePaie {
     const FORME: Forme = Forme::Parties(PARTIES_D_UNE_CORRECTION);
 }
 
-/// Les boutons d'une paie lue sur une image dans le tableau des paies : celui qui ouvre sa rangee, remplie de ce qui se
-/// lit, et celui qui la referme (la paie revient a ce qui se lit).
-const VERIFIER_LA_PAIE: Affiche = Affiche::new("Vérifier");
+/// Les boutons d'une paie qui se corrige dans ses paies : celui qui ouvre sa rangee, remplie de ce qui se lit, et celui
+/// qui la referme (la paie revient a ce qui se lit).
+const MODIFIER_LA_PAIE: Affiche = Affiche::new("Modifier");
 const REVENIR_A_LA_LECTURE: Affiche = Affiche::new("Revenir à ce qui est lu");
 
-/// UNE PAIE LUE SUR UNE IMAGE, dans le tableau des paies : ce qui s'en lit, corrections comprises (la rangee que sa
-/// verification ouvre, `CorrectionDUnePaie`), et le rang de sa correction dans la charge, quand elle y est.
+/// LES PARTIES QU'OUVRE LA RANGEE D'UNE PAIE QUI SE CORRIGE, sous les colonnes du tableau des paies : celle d'une paie lue
+/// sur une image saisit aussi ses jours (Léandre, 04/12/2026, la maquette du ticket #762), que l'image dit et que
+/// l'annee de chomage compte (`annee_dite` : la franchise des conges payes) ; celle d'une piece a texte, non. La fin
+/// reste sous sa colonne ; les autres se saisissent ensemble, chacune sous son libelle (le rapport d'essai du
+/// 04/12/2026 : sous les colonnes, « 0 | 16 | Jours 4 » se lisait mal).
+const SOUS_LEUR_COLONNE: &[&str] = &["fin"];
+const RANGEE_LUE_SUR_IMAGE: &[&str] = &["cachets", "heures", "jours", "brut"];
+const RANGEE_D_UNE_PIECE_A_TEXTE: &[&str] = &["cachets", "heures", "brut"];
+
+/// L'unite qui suit la saisie d'un brut, dans une rangee du tableau des paies.
+fn unites_des_rangees() -> BTreeMap<&'static str, socle::ecran::UniteDUnePartie> {
+    BTreeMap::from([(cle!(LignePrevue, brut), socle::ecran::UniteDUnePartie::Euro)])
+}
+
+/// UNE PAIE DES PIECES QUI SE CORRIGE (lue sur une image, ou a qui manque une valeur) : ce qui s'en lit (la rangee que
+/// « Modifier » ou « Remplir à la main » ouvre, `CorrectionDUnePaie`), et le rang de sa correction dans la charge, quand
+/// elle y est.
 #[derive(Debug, Clone)]
-struct PaieDUneImage {
+struct PaieACorriger {
     lue: CorrectionDUnePaie,
     correction: Option<usize>,
 }
@@ -204,13 +329,13 @@ struct BoutAVerifier {
 }
 
 /// La question d'un bout a verifier.
-const C_EST_BIEN_CA: &str = "C'est bien ça ? Sinon, corrigez-le dans le tableau des paies (« Vérifier »).";
+const C_EST_BIEN_CA: &str = "C'est bien ça ? Sinon, corrigez-le dans vos paies (« Modifier »).";
 
 /// UNE PIECE EN IMAGE, LUE HORS DU MOTEUR (Léandre, 30/11/2026 : « si jamais c'est une image, on essaye au moins d'avoir
 /// le brut, le nombre d'heures et tout ça, et le nombre de cachets ») : le fichier pose dans `mes-pieces/`, et les mots
 /// reconnus sur chacune de ses pages (`PageLueSurImage`), dans l'ordre des pages. La reconnaissance (l'OCR) est le
 /// confort de la main, comme rendre une image : elle ne decide rien ; c'est la route qui lit ces mots, par le lecteur des
-/// bulletins (`import::bulletin_lu::lire_sur_image`).
+/// AEM ou des bulletins (`page_de_l_image`).
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PieceLueSurImage {
@@ -263,7 +388,7 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for De
 
 /// UNE LIGNE PREVUE : un contrat a venir, saisi a la main pour un previsionnel. Sa fin seule (la ligne declaree se situe
 /// par elle, `droit::cumul::Declare` ; son debut ne se demande pas, Léandre, 27/11/2026 : « on s'en fiche ») ; des
-/// cachets ou des heures ; sa nature (`NatureDUneLigne` ; vide : l'annexe de base, `AnnexesDesPaies::base`) ; son brut,
+/// cachets ou des heures ; sa nature (`NatureDUneLigne` ; vide, elle se demande : `PaieComptee::annexe_ou`) ; son brut,
 /// facultatif (sans lui, la ligne compte pour les heures, pas pour l'allocation).
 /// Elle s'ecrit aussi dans la valeur de sa case (`cases`), ses nombres tels qu'on les lit (`a_lire`).
 #[derive(Debug, Clone, serde::Deserialize, Serialize)]
@@ -325,7 +450,17 @@ impl socle::liste::ListeFermee for NatureDUneLigne {
 }
 
 impl NatureDUneLigne {
-    /// Son libelle : ce que la liste deroulante et le tableau des paies en montrent.
+    /// Son nom court, sans l'annexe : ce que le tableau des paies et la reponse en montrent.
+    fn en_court(self) -> &'static str {
+        match self {
+            NatureDUneLigne::Artiste => "Artiste",
+            NatureDUneLigne::Technicien => "Technicien",
+            NatureDUneLigne::Enseignement => "Enseignement",
+            NatureDUneLigne::Formation => "Formation",
+        }
+    }
+
+    /// Son libelle : ce que la liste deroulante en montre.
     fn dite(self) -> &'static str {
         match self {
             NatureDUneLigne::Artiste => "Artiste (annexe 10)",
@@ -401,112 +536,396 @@ const DEPOSER_AIDE: &str = "Glissez-les ici, ou cliquez pour les choisir.";
 const PAR_JOUR: &str = "€ par jour";
 const REINITIALISER: &str = "Réinitialiser";
 
-/// L'ECRAN DES DROITS, BLOC PAR BLOC, dans l'ordre ou il se lit (la maquette de Léandre, 27/11/2026 : « Les gens, ils
-/// viennent là pour savoir s'ils ont leurs heures […] c'est la première information qu'il faut voir ») ; chaque case
-/// porte ce que la charge y dit, ses nombres tels qu'on les lit (`a_lire`).
-/// - Avec un calcul (`CalculDesDroits`) : la personne quand elle se choisit ; la reponse (les heures, l'allocation) ;
-///   l'allocation visee quand une allocation s'estime ou que la charge en dit une ; la date anniversaire ; le tableau des
-///   paies, ou les lignes prevues se saisissent (leur nature montre l'annexe de base pour une ligne qui ne la dit pas) ;
-///   le depot ; les dates d'embauche quand la route en demande ou que la charge en dit ; les pieces deposees ; le detail
-///   du calcul, replie.
-/// - Sans calcul : la personne quand elle se choisit ; la date anniversaire ; le tableau des paies, vide, ou
-///   les lignes prevues se saisissent, quand aucune piece ne porte de personne (`sans_personne`) ; le depot ; les pieces
-///   deposees.
+/// L'ECRAN DES DROITS, BLOC PAR BLOC, dans l'ordre ou il se lit (la maquette de Léandre, 04/12/2026 : la reponse
+/// d'abord, la meme boite des l'ouverture ; les paies ; le depot et la liste des pieces ; tout le reste sous « Avancé ») ;
+/// chaque case porte ce que la charge y dit, ses nombres tels qu'on les lit (`a_lire`).
+/// - La personne, quand elle se choisit ; la reponse (`reponse`, sans calcul ce qu'il y a a faire) ;
+/// - avec un calcul (`CalculDesDroits`), le tableau des paies, ou les lignes prevues se saisissent (leur nature montre
+///   l'annexe de base pour une ligne qui ne la dit pas), et la date anniversaire sous elles ; sans calcul, le tableau
+///   vide quand aucune piece ne porte de personne (`sans_personne`), sinon la date anniversaire seule ;
+/// - le depot ; les pieces deposees, une ligne chacune (`pieces_dites`) ;
+/// - « Avancé » (`AvanceDit`), quand il range quelque chose : l'allocation visee quand une allocation s'estime ou que la
+///   charge en dit une, l'annee de chomage, les dates d'embauche quand la route en demande ou que la charge en dit,
+///   l'indemnite de maternite (toujours avec un calcul ; son resume ne la nomme pas, comme la maquette de Léandre du
+///   04/12/2026), le detail du calcul, et ce qui est lu de chaque piece.
 /// La personne se choisit quand les pieces en portent plusieurs ou que la charge en dit une, meme qu'elles ne portent
 /// plus (`personnes` : ses choix, celles des pieces, et ce qui se dit sous elle ; on la vide pour en sortir).
+#[allow(clippy::too_many_arguments)]
 fn ecran(
-    c: &ChargeDroitsDesPieces,
+    ecartees: &Ecartees,
     personnes: Option<(Vec<crate::ouverture::Choix>, Vec<String>)>,
+    reponse: ReponseDite,
     calcul: Option<CalculDesDroits>,
     sans_personne: bool,
     dossier: PathBuf,
     pieces: DitDesPieces,
+    attestees: &[Attestee],
 ) -> R<Vec<BlocDesDroits>> {
     use socle::ecriture::ValeurDeCase;
     use socle::liste::ListeFermee;
+    let c = &ecartees.lue;
     let mut ecran = Vec::new();
-    if let Some((offerts, dit)) = personnes {
-        let case = case_simple(cle!(ChargeDroitsDesPieces, personne), c.personne.as_ref().and_then(ValeurDeCase::de))?;
-        ecran.push(BlocDesDroits::Case(case.offrant(offerts).disant(dit)));
+    let cle_personne = cle!(ChargeDroitsDesPieces, personne);
+    // Sans personne a offrir (aucune piece n'en nomme), la case ne s'ouvre que pour dire ce qui y etait mal ecrit.
+    let ouverte = match personnes {
+        Some(p) => Some(p),
+        None if ecartees.cases.contains_key(cle_personne) => Some((Vec::new(), Vec::new())),
+        None => None,
+    };
+    if let Some((offerts, dit)) = ouverte {
+        let case = case_simple(cle_personne, c.personne.as_ref().and_then(ValeurDeCase::de))?;
+        ecran.push(BlocDesDroits::Case(case.offrant(offerts).disant(dit.into_iter().chain(ecartees.sous(cle_personne)).collect())));
     }
-    let anniversaire = BlocDesDroits::Case(case_simple(cle!(ChargeDroitsDesPieces, anniversaire), c.anniversaire.as_ref().and_then(ValeurDeCase::de))?);
+    ecran.push(BlocDesDroits::Reponse(reponse));
+    let cle_anniversaire = cle!(ChargeDroitsDesPieces, anniversaire);
+    let anniversaire = case_simple(cle_anniversaire, c.anniversaire.as_ref().and_then(ValeurDeCase::de))?.disant(ecartees.sous(cle_anniversaire));
     let depot = BlocDesDroits::Depot(DepotDit { dossier, libelle: DEPOSER, aide: DEPOSER_AIDE });
     // Les lignes prevues : leurs parties et ce que la charge en dit ; elles se saisissent dans le tableau des paies, qui
     // dit ou chacune se pose, et ses boutons (`tableau_des_paies`). Leur nature se choisit parmi ses quatre valeurs ;
-    // vide, la ligne prend l'annexe de base (`AnnexesDesPaies::base`), que la case montre sans l'ecrire.
+    // vide, elle reste vide, avant comme apres un depot (`PaieComptee::annexe_ou`) : la rangee dit de la choisir.
     let nom = cle!(ChargeDroitsDesPieces, previsionnel);
     let natures = NatureDUneLigne::TOUTES.iter().map(|n| Ok(crate::ouverture::Choix::de(n.code()?, n.libelle()?))).collect::<R<Vec<_>>>()?;
-    let base = calcul.as_ref().and_then(|x| x.base).map(NatureDUneLigne::de_l_annexe);
     let parties = PARTIES_D_UNE_LIGNE_PREVUE
         .iter()
         .map(|p| match p.cle {
-            "nature" => crate::fiches::PartieDeLaFiche::de(p, Some(natures.clone())).preremplie(base.as_ref().and_then(ValeurDeCase::de)),
+            "nature" => crate::fiches::PartieDeLaFiche::de(p, Some(natures.clone())),
             _ => crate::fiches::PartieDeLaFiche::de(p, None),
         })
         .collect();
     let champ_des_lignes = champ(nom)?;
     let lignes = crate::fiches::CaseDeLaFiche::de_rangees(nom, champ_des_lignes.libelle, c.previsionnel.as_ref().and_then(ValeurDeCase::de), parties);
-    let mut details = None;
-    match calcul {
+    // LES PAIES DITES PAR VOUS se corrigent dans le tableau : leur case est toujours avec lui, comme celle des lignes
+    // prevues, et porte ce que la charge y dit, meme quand sa paie ne se lit pas (ou pas encore : une image qui se
+    // relit) ; la paie se choisit parmi celles qui se corrigent (`a_corriger`, aucune sans calcul).
+    let corrections = |a_corriger: Vec<crate::ouverture::Choix>| -> R<crate::fiches::CaseDeLaFiche<&'static str>> {
+        let parties = PARTIES_D_UNE_CORRECTION
+            .iter()
+            .map(|p| crate::fiches::PartieDeLaFiche::de(p, (p.forme == Forme::ChoixRendu).then(|| a_corriger.clone())))
+            .collect();
+        let nom = cle!(ChargeDroitsDesPieces, corrections);
+        Ok(crate::fiches::CaseDeLaFiche::de_rangees(nom, champ(nom)?.libelle, c.corrections.as_ref().and_then(ValeurDeCase::de), parties))
+    };
+    // Ce qui ne se lit pas dans une paie modifiee se dit au-dessus du tableau ; dans une ligne prevue, sous elle.
+    // Elle nomme sa paie quand elle se lit parmi celles qui se corrigent (`paies_en_mots`).
+    let corrections_ecartees = |paies_en_mots: &BTreeMap<String, String>| -> Vec<String> {
+        ecartees
+            .des_rangees(cle!(ChargeDroitsDesPieces, corrections))
+            .map(|(r, p)| match ecartees.paies_des_corrections.get(&r).and_then(|id| paies_en_mots.get(id)) {
+                Some(la_paie) => format!("Votre modification de {} ne compte pas encore. {}", la_paie, p),
+                None => format!("Votre modification d'une paie ne compte pas encore. {}", p),
+            })
+            .collect()
+    };
+    let sous_les_lignes = |gardees: Vec<String>| ecartees.sous_chaque_rangee(nom, &ecartees.rangs_des_lignes, gardees);
+    let sous_les_periodes = |gardees: Vec<String>| ecartees.sous_chaque_rangee(cle!(ChargeDroitsDesPieces, periodes), &ecartees.rangs_des_periodes, gardees);
+    // LES ARRETS ET CONGES : leur nature se choisit dans sa liste fermee ; leurs rangees s'ajoutent sous le tableau.
+    let nom_des_periodes = cle!(ChargeDroitsDesPieces, periodes);
+    let quoi = droit::cumul::NatureDeLaPeriode::TOUTES.iter().map(|n| Ok(crate::ouverture::Choix::de(n.code()?, n.libelle()?))).collect::<R<Vec<_>>>()?;
+    let parties_des_periodes =
+        PARTIES_D_UNE_PERIODE.iter().map(|p| crate::fiches::PartieDeLaFiche::de(p, matches!(p.forme, Forme::Choix(_)).then(|| quoi.clone()))).collect();
+    let periodes = case_en_rangees(nom_des_periodes, c.periodes.as_ref().and_then(ValeurDeCase::de), parties_des_periodes, AJOUTER_UNE_PERIODE, RETIRER_LA_PERIODE)?;
+    // LES DATES D'EMBAUCHE : la paie se choisit parmi celles dont la route demande le debut (`embauches`) ; la case se
+    // rend quand une paie le demande, ou que la charge en dit, avec ou sans calcul.
+    let cle_debuts = cle!(ChargeDroitsDesPieces, debuts);
+    let debuts_ecartes: Vec<String> = ecartees.des_rangees(cle_debuts).map(|(_, p)| p.clone()).collect();
+    let dit_des_debuts = c.debuts.as_ref().is_some_and(|d| !d.is_empty()) || !debuts_ecartes.is_empty();
+    let debuts = |embauches: Vec<crate::ouverture::Choix>, dit: Vec<String>| -> R<crate::fiches::CaseDeLaFiche<&'static str>> {
+        let parties = PARTIES_D_UN_DEBUT
+            .iter()
+            .map(|p| crate::fiches::PartieDeLaFiche::de(p, (p.forme == Forme::ChoixRendu).then(|| embauches.clone())))
+            .collect();
+        Ok(case_en_rangees(cle_debuts, c.debuts.as_ref().and_then(ValeurDeCase::de), parties, AJOUTER_UNE_EMBAUCHE, RETIRER_LA_DATE)?.disant(dit.into_iter().chain(debuts_ecartes.iter().cloned()).collect()))
+    };
+    // Ce qui se range sous « Avancé », dans l'ordre, et ce qu'il range, en bref.
+    let mut avance: Vec<BlocDesDroits> = Vec::new();
+    let mut range: Vec<&str> = Vec::new();
+    let mut a_faire = BTreeMap::new();
+    let cle_visee = cle!(ChargeDroitsDesPieces, allocation_visee);
+    let paies = match calcul {
         Some(x) => {
-            ecran.push(BlocDesDroits::Reponse(x.reponse));
-            if x.visee_offerte || c.allocation_visee.is_some() {
+            a_faire = x.a_faire;
+            let corrections = corrections(x.a_corriger)?;
+            let paies = BlocDesDroits::Paies(PaiesDites {
+                tableau: x.paies,
+                lignes: lignes.disant(corrections_ecartees(&x.paies_en_mots)),
+                corrections,
+                anniversaire,
+                periodes,
+                periodes_dit: sous_les_periodes(x.periodes_dit),
+                sous_les_lignes: sous_les_lignes(x.sous_les_lignes),
+            });
+            if x.visee_offerte || c.allocation_visee.is_some() || ecartees.cases.contains_key(cle_visee) {
+                let remplie = c.allocation_visee.is_some() || ecartees.cases.contains_key(cle_visee);
+                let reinitialiser = remplie.then_some(REINITIALISER);
                 let valeur = c.allocation_visee.map(|m| ValeurDeCase::texte(socle::texte::virgule(m)));
-                let case = case_simple(cle!(ChargeDroitsDesPieces, allocation_visee), valeur)?;
-                ecran.push(BlocDesDroits::Visee(ViseeDite { case, unite: PAR_JOUR, reponse: x.visee, reinitialiser: REINITIALISER }));
+                let case = case_simple(cle_visee, valeur)?.disant(ecartees.sous(cle_visee));
+                avance.push(BlocDesDroits::Visee(ViseeDite { case, unite: PAR_JOUR, reponse: x.visee, reinitialiser }));
+                range.push("l'allocation visée");
             }
             if let Some(a) = x.annee {
-                ecran.push(BlocDesDroits::Annee(Box::new(a)));
+                avance.push(BlocDesDroits::Annee(Box::new(a)));
+                range.push("l'année de chômage");
             }
-            ecran.push(anniversaire);
-            // Les paies lues sur une image se verifient dans le tableau : la case de leurs corrections, ses parties (la
-            // paie se choisit parmi elles) et ce que la charge y porte.
-            let corrections = match !x.a_corriger.is_empty() || c.corrections.as_ref().is_some_and(|v| !v.is_empty()) {
-                true => {
-                    let parties = PARTIES_D_UNE_CORRECTION
-                        .iter()
-                        .map(|p| crate::fiches::PartieDeLaFiche::de(p, (p.forme == Forme::ChoixRendu).then(|| x.a_corriger.clone())))
-                        .collect();
-                    let nom = cle!(ChargeDroitsDesPieces, corrections);
-                    Some(crate::fiches::CaseDeLaFiche::de_rangees(nom, champ(nom)?.libelle, c.corrections.as_ref().and_then(ValeurDeCase::de), parties))
-                }
-                false => None,
-            };
-            ecran.push(BlocDesDroits::Paies(PaiesDites { tableau: x.paies, lignes, corrections }));
-            ecran.push(depot);
-            if !x.embauches.is_empty() || c.debuts.as_ref().is_some_and(|d| !d.is_empty()) {
-                let parties = PARTIES_D_UN_DEBUT
-                    .iter()
-                    .map(|p| crate::fiches::PartieDeLaFiche::de(p, (p.forme == Forme::ChoixRendu).then(|| x.embauches.clone())))
-                    .collect();
-                let case = case_en_rangees(cle!(ChargeDroitsDesPieces, debuts), c.debuts.as_ref().and_then(ValeurDeCase::de), parties, AJOUTER_UNE_EMBAUCHE, RETIRER_LA_DATE)?;
-                ecran.push(BlocDesDroits::Case(case.disant(x.demande.into_iter().collect())));
+            if let Some(cout) = x.cout {
+                avance.push(BlocDesDroits::Cout(Box::new(cout)));
+                range.push("ce que coûte votre travail");
             }
-            details = Some(x.details);
+            if !x.embauches.is_empty() || dit_des_debuts {
+                avance.push(BlocDesDroits::Case(debuts(x.embauches, x.demande.into_iter().chain(x.debuts_dit).collect())?));
+                range.push("les dates d'embauche");
+            }
+            avance.push(BlocDesDroits::Maternite(Box::new(x.maternite)));
+            range.push("l'indemnité de maternité");
+            avance.push(BlocDesDroits::Details(Box::new(x.details)));
+            range.push("le détail du calcul");
+            paies
         }
+        // Sans calcul, la case des dates d'embauche porte encore ce que la charge y dit (sa paie ne se lit pas, ou pas
+        // encore : des pieces qui se redeposent apres un rechargement), comme celle des paies dites par vous.
         None => {
-            ecran.push(anniversaire);
-            if sans_personne {
-                ecran.push(BlocDesDroits::Paies(PaiesDites { tableau: tableau_des_paies(&[], &[], None, None)?, lignes, corrections: None }));
+            if dit_des_debuts {
+                avance.push(BlocDesDroits::Case(debuts(Vec::new(), Vec::new())?));
+                range.push("les dates d'embauche");
             }
-            ecran.push(depot);
+            match sans_personne {
+                true => BlocDesDroits::Paies(PaiesDites {
+                    tableau: tableau_des_paies(&[], &[], None, None, ecartees)?,
+                    lignes: lignes.disant(corrections_ecartees(&BTreeMap::new())),
+                    corrections: corrections(Vec::new())?,
+                    anniversaire,
+                    periodes,
+                    periodes_dit: sous_les_periodes(Vec::new()),
+                    sous_les_lignes: sous_les_lignes(Vec::new()),
+                }),
+                false => BlocDesDroits::Case(anniversaire),
+            }
         }
+    };
+    // LE DEPOT, avant les paies tant qu'aucune piece n'est deposee (sur un telephone, il se voit sans passer un tableau
+    // vide) ; apres elles ensuite.
+    let (pieces, lu) = pieces_dites(pieces, attestees, a_faire);
+    match pieces {
+        None => ecran.extend([depot, paies]),
+        Some(p) => ecran.extend([paies, depot, BlocDesDroits::Pieces(p)]),
     }
-    let pieces = pieces.dites();
-    if !pieces.is_empty() {
-        ecran.push(BlocDesDroits::Pieces(PiecesDites { pieces, retirer: RETIRER_LA_PIECE }));
+    if let Some(l) = lu {
+        avance.push(BlocDesDroits::LuDesPieces(l));
+        range.push("ce que dit chaque pièce");
     }
-    if let Some(d) = details {
-        ecran.push(BlocDesDroits::Details(Box::new(d)));
+    if !avance.is_empty() {
+        ecran.push(BlocDesDroits::Avance(AvanceDit { libelle: AVANCE, resume: majuscule(&range.join(", ")), blocs: avance }));
     }
     Ok(ecran)
 }
 
 pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
     match nom {
-        Route::DroitsDesPieces => en_json(droits_des_pieces(inst, charge.lire()?)?),
+        Route::DroitsDesPieces => {
+            let (douces, en_rangees) = tapees();
+            en_json(droits_des_pieces(inst, Ecartees::de(charge.lire_en_ecartant(&douces, &en_rangees)?)?)?)
+        }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
+}
+
+// ------------------------------------------------------------------ ce qui est tape et ne se lit pas
+
+/// LES CASES QUE LA PERSONNE TAPE : une valeur qui ne s'y lit pas s'ecarte seule (`Charge::lire_en_ecartant`), avec sa
+/// rangee, et la route dit sous la case quoi y mettre : une case fausse ne vide pas la reponse (AGENTS, « Le logiciel
+/// est doux »). Les mots reconnus sur une image (`lu_sur_image`), que la page envoie sans qu'on les tape, se lisent
+/// stricts. Celles d'une seule valeur, puis les listes de rangees ; une modification ecartee garde le nom de sa paie, que
+/// sa phrase dit.
+fn tapees() -> ([&'static str; 5], [socle::forme::RangeesDouces<'static>; 4]) {
+    use socle::forme::RangeesDouces;
+    type C = ChargeDroitsDesPieces;
+    let sans_nom = |cle| RangeesDouces { cle, nommee_par: None };
+    (
+        [cle!(C, personne), cle!(C, anniversaire), cle!(C, allocation_visee), cle!(C, csg), cle!(C, jours_france_travail)],
+        [
+            sans_nom(cle!(C, previsionnel)),
+            sans_nom(cle!(C, debuts)),
+            RangeesDouces { cle: cle!(C, corrections), nommee_par: Some(cle!(CorrectionDUnePaie, paie)) },
+            sans_nom(cle!(C, periodes)),
+        ],
+    )
+}
+
+/// LA CHARGE LUE, ET CE QUI S'EN ECARTE (`socle::forme::SaisieDouce`) : ce qui se lit ; ce qui ne se lit pas, en phrases
+/// qui disent quoi y mettre, par case (une case d'une seule valeur) et par rangee (son rang envoye) ; et le rang envoye de
+/// chaque rangee gardee des lignes prevues, des paies dites et des periodes, que l'ecran retrouve par lui
+/// (`RangeeRendue::saisie`, `periodes_dit`). Un nombre negatif, que sa forme lit, s'ecarte aussi : aucune de ces cases
+/// n'en prend (« Un nombre positif »).
+struct Ecartees {
+    lue: ChargeDroitsDesPieces,
+    cases: BTreeMap<String, String>,
+    rangees: BTreeMap<(String, usize), String>,
+    rangs_des_lignes: Vec<usize>,
+    rangs_des_corrections: Vec<usize>,
+    rangs_des_periodes: Vec<usize>,
+    /// Le nom de la paie de chaque modification ecartee qui le dit, par son rang envoye.
+    paies_des_corrections: BTreeMap<usize, String>,
+}
+
+impl Ecartees {
+    fn de(mut s: socle::forme::SaisieDouce<ChargeDroitsDesPieces>) -> R<Ecartees> {
+        use socle::forme::CaseEcartee;
+        // Les lignes prevues et les paies dites qui portent un nombre negatif.
+        let cle_l = cle!(ChargeDroitsDesPieces, previsionnel);
+        let mut a_ecarter = Vec::new();
+        if let Some(v) = s.lue.previsionnel.as_mut() {
+            let mut i = 0;
+            while i < v.len() {
+                let l = &v[i];
+                let faute = [
+                    (cle!(LignePrevue, cachets), l.cachets.filter(|x| *x < Cachets::ZERO).map(socle::texte::virgule)),
+                    (cle!(LignePrevue, heures), l.heures.filter(|x| *x < Heures::ZERO).map(socle::texte::virgule)),
+                    (cle!(LignePrevue, brut), l.brut.filter(|x| *x < Montant::ZERO).map(socle::texte::virgule)),
+                ]
+                .into_iter()
+                .find_map(|(p, g)| g.map(|g| (p, g)));
+                match faute {
+                    Some((p, g)) => {
+                        v.remove(i);
+                        a_ecarter.push((i, p, g));
+                    }
+                    None => i += 1,
+                }
+            }
+        }
+        for (i, p, g) in a_ecarter {
+            s.ecarter(cle_l, i, p, Some(g), None);
+        }
+        let cle_c = cle!(ChargeDroitsDesPieces, corrections);
+        let mut a_ecarter = Vec::new();
+        if let Some(v) = s.lue.corrections.as_mut() {
+            let mut i = 0;
+            while i < v.len() {
+                let c = &v[i];
+                let faute = [
+                    (cle!(CorrectionDUnePaie, cachets), c.cachets.filter(|x| *x < Cachets::ZERO).map(socle::texte::virgule)),
+                    (cle!(CorrectionDUnePaie, heures), c.heures.filter(|x| *x < Heures::ZERO).map(socle::texte::virgule)),
+                    (cle!(CorrectionDUnePaie, jours), c.jours.filter(|x| *x < Jours::ZERO).map(socle::texte::virgule)),
+                    (cle!(CorrectionDUnePaie, brut), c.brut.filter(|x| *x < Montant::ZERO).map(socle::texte::virgule)),
+                ]
+                .into_iter()
+                .find_map(|(p, g)| g.map(|g| (p, g)));
+                match faute {
+                    Some((p, g)) => {
+                        let paie = v.remove(i).paie;
+                        a_ecarter.push((i, p, g, paie));
+                    }
+                    None => i += 1,
+                }
+            }
+        }
+        for (i, p, g, paie) in a_ecarter {
+            s.ecarter(cle_c, i, p, Some(g), Some(paie));
+        }
+        // La paie de chaque modification ecartee, par son rang envoye : sa phrase la nomme.
+        let paies_des_corrections: BTreeMap<usize, String> = s
+            .ecartees
+            .iter()
+            .filter(|e| e.cle == cle_c)
+            .filter_map(|e| Some((e.rang?, e.nommee.clone()?)))
+            .collect();
+        if let Some(m) = s.lue.allocation_visee.filter(|m| *m < Montant::ZERO) {
+            s.lue.allocation_visee = None;
+            s.ecartees.push(CaseEcartee { cle: cle!(ChargeDroitsDesPieces, allocation_visee).to_string(), rang: None, partie: None, ecrit: Some(socle::texte::virgule(m)), nommee: None });
+        }
+        if let Some(j) = s.lue.jours_france_travail.filter(|j| *j < Jours::ZERO) {
+            s.lue.jours_france_travail = None;
+            s.ecartees.push(CaseEcartee { cle: cle!(ChargeDroitsDesPieces, jours_france_travail).to_string(), rang: None, partie: None, ecrit: Some(socle::texte::virgule(j)), nommee: None });
+        }
+        let mut cases = BTreeMap::new();
+        let mut rangees = BTreeMap::new();
+        for e in &s.ecartees {
+            let phrase = ce_qu_il_faut_y_mettre(e)?;
+            match e.rang {
+                Some(r) => rangees.insert((e.cle.clone(), r), phrase),
+                None => cases.insert(e.cle.clone(), phrase),
+            };
+        }
+        let rangs = |cle: &str, n: usize| (0..n).map(|i| s.rang(cle, i)).collect::<Vec<usize>>();
+        let rangs_des_lignes = rangs(cle_l, s.lue.previsionnel.iter().flatten().count());
+        let rangs_des_corrections = rangs(cle_c, s.lue.corrections.iter().flatten().count());
+        let rangs_des_periodes = rangs(cle!(ChargeDroitsDesPieces, periodes), s.lue.periodes.iter().flatten().count());
+        Ok(Ecartees { lue: s.lue, cases, rangees, rangs_des_lignes, rangs_des_corrections, rangs_des_periodes, paies_des_corrections })
+    }
+
+    /// Ce qui se dit sous la case d'une seule valeur `cle` quand elle ne se lit pas.
+    fn sous(&self, cle: &str) -> Vec<String> {
+        self.cases.get(cle).cloned().into_iter().collect()
+    }
+
+    /// Les phrases des rangees ecartees de la liste `cle`.
+    fn des_rangees<'a>(&'a self, cle: &'a str) -> impl Iterator<Item = (usize, &'a String)> + 'a {
+        self.rangees.iter().filter(move |((k, _), _)| k == cle).map(|((_, r), p)| (*r, p))
+    }
+
+    /// Ce qui se dit sous chaque rangee envoyee de la liste `cle`, dans l'ordre envoye : la phrase de la rangee ecartee,
+    /// ou ce que `gardees` dit de chaque rangee gardee (`rangs` : leur rang envoye) ; vide quand rien ne s'y dit.
+    fn sous_chaque_rangee(&self, cle: &str, rangs: &[usize], gardees: Vec<String>) -> Vec<String> {
+        let mut dit: BTreeMap<usize, String> = rangs.iter().copied().zip(gardees).collect();
+        dit.extend(self.des_rangees(cle).map(|(r, p)| (r, p.clone())));
+        // Une liste par rang envoye ; la phrase vide est le rang ou rien ne se dit.
+        let n = match dit.keys().next_back() {
+            Some(r) => r + 1,
+            None => return Vec::new(),
+        };
+        let out: Vec<String> = (0..n)
+            .map(|r| match dit.remove(&r) {
+                Some(p) => p,
+                None => String::new(),
+            })
+            .collect();
+        match out.iter().all(String::is_empty) {
+            true => Vec::new(),
+            false => out,
+        }
+    }
+}
+
+/// Des mots en une liste qu'on lit : « a », « a et b », « a, b et c ».
+fn et_dits(mots: &[&str]) -> String {
+    match mots {
+        [] => String::new(),
+        [seul] => seul.to_string(),
+        [tete @ .., dernier] => format!("{} et {}", tete.join(", "), dernier),
+    }
+}
+
+/// CE QU'IL FAUT METTRE DANS UNE CASE ECARTEE `e`, en une phrase, sous la case nommee par son
+/// libelle : ce qu'on y tape, par la forme de la case, et ce qui y est ecrit (une date bien formee qui n'existe
+/// pas, un nombre negatif).
+fn ce_qu_il_faut_y_mettre(e: &socle::forme::CaseEcartee) -> R<String> {
+    type C = ChargeDroitsDesPieces;
+    let parties_de = |cle: &str| -> Option<&'static [crate::catalogue::Partie]> {
+        [
+            (cle!(C, previsionnel), PARTIES_D_UNE_LIGNE_PREVUE),
+            (cle!(C, corrections), PARTIES_D_UNE_CORRECTION),
+            (cle!(C, periodes), PARTIES_D_UNE_PERIODE),
+            (cle!(C, debuts), PARTIES_D_UN_DEBUT),
+        ]
+        .into_iter()
+        .find_map(|(c, parties)| (c == cle).then_some(parties))
+    };
+    let defaut = || socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la case {} de droits-des-pieces n'a pas de libellé.", e.cle));
+    let (libelle, forme) = match &e.partie {
+        Some(p) => parties_de(&e.cle).and_then(|parties| parties.iter().find(|x| x.cle == p.as_str())).map(|x| (x.libelle.texte(), &x.forme)).ok_or_else(defaut)?,
+        None => ChargeDroitsDesPieces::CHARGE.champs.iter().find(|c| c.champ.nom == e.cle).map(|c| (c.champ.libelle.texte(), &c.champ.forme)).ok_or_else(defaut)?,
+    };
+    let date_bien_formee = |x: &str| x.len() == 10 && x.char_indices().all(|(i, c)| if i == 4 || i == 7 { c == '-' } else { c.is_ascii_digit() });
+    let quoi = match (forme, e.ecrit.as_deref()) {
+        (Forme::Date, None) => "mettez la date.",
+        (Forme::Date, Some(x)) if date_bien_formee(x) => "cette date n'existe pas.",
+        (Forme::Date, Some(_)) => "une date, par exemple 15/03/2026.",
+        (Forme::Nombre | Forme::Montant, Some(x)) if x.starts_with('-') || x.starts_with('−') => "un nombre positif.",
+        (Forme::Nombre, _) => "en chiffres, par exemple 12 ou 7,5.",
+        (Forme::Montant, _) => "en euros, par exemple 244,20.",
+        (Forme::Choix(_) | Forme::ChoixRendu, _) => "choisissez dans la liste.",
+        _ => return Err(defaut()),
+    };
+    Ok(socle::forme::case_refusee(libelle, quoi))
 }
 
 // ------------------------------------------------------------------ ce que les pieces attestent
@@ -526,6 +945,8 @@ enum CleDEmployeur {
 struct Attestee {
     /// La piece, telle que la route la nomme (le fichier pose, sa page).
     piece: String,
+    /// Le fichier pose d'ou elle vient (`fichier_pose`), dont la ligne la dit (`pieces_dites`).
+    fichier: String,
     nir: Nir,
     employeur: CleDEmployeur,
     raison_sociale: Option<String>,
@@ -542,8 +963,41 @@ struct Attestee {
     /// Le salaire de l'enseignement que la piece dit a part (`salaire_d_enseignement`, les lignes d'un bulletin) ;
     /// aucun : elle ne le dit pas (une AEM, un certificat).
     salaire_d_enseignement: Option<Montant>,
-    /// Une page lue sur une image : ce qui s'en lit, et sa correction (`PaieDUneImage`) ; aucune : une piece a texte.
-    sur_image: Option<PaieDUneImage>,
+    /// Une page lue sur une image : ce qui s'en lit, et sa correction (`PaieACorriger`) ; aucune : une piece a texte.
+    sur_image: Option<PaieACorriger>,
+    /// Ce que sa paie coute et verse, quand un bulletin a texte le dit (`cout_lu`) ; aucun : une AEM, un certificat, une
+    /// page lue sur une image, ou un bulletin qui ne le dit pas.
+    cout: Option<CoutDUnePaie>,
+}
+
+/// CE QUE COUTE UNE PAIE A SON EMPLOYEUR ET CE QU'ELLE VERSE, tels que son bulletin les imprime (Léandre, 28/11/2026 :
+/// « Sans bulletin on peut pas ») : son brut (R. 3243-1, 7°) ; le total verse par l'employeur (R. 3243-1, 14° : « la
+/// somme de la rémunération mentionnée au 7° et des cotisations et contributions à la charge de l'employeur », relevé
+/// dans `code-du-travail/LISEZ-MOI.md`), ou, quand il ne l'imprime pas, le brut et le total des cotisations patronales
+/// qu'il imprime ; le net a payer avant l'impot (R. 3243-1, 10°) ; la base conge de sa ligne de la caisse des Conges
+/// Spectacles (aucune : il ne l'imprime pas a part). Rien ne s'emprunte d'une autre paie.
+#[derive(Debug, Clone, Copy)]
+struct CoutDUnePaie {
+    brut: Montant,
+    verse: Montant,
+    net: Montant,
+    base_conge: Option<Montant>,
+}
+
+/// CE QU'UN BULLETIN LU DIT DE SON COUT (`CoutDUnePaie`) ; aucun : il n'imprime ni le total verse par l'employeur, ni le
+/// total des cotisations patronales, ou pas son net avant impot.
+fn cout_lu(b: &import::bulletin_lu::BulletinLu) -> Option<CoutDUnePaie> {
+    use engagement::ecarts::RegroupementDeComparaison;
+    let verse = b.cout_employeur.or(b.total_employeur.map(|t| b.brut + t))?;
+    let net = b.net_avant_impot?;
+    let caisse = RegroupementDeComparaison::Cotisation(droit::forme_bareme::CONGES_SPEC);
+    let base_conge = b
+        .cotisations
+        .iter()
+        .find(|c| c.cotisation.as_ref() == Some(&caisse))
+        .and_then(|c| c.base)
+        .and_then(|n| engagement::calcul::BaseDeCotisation::imprimee(Some(&droit::forme_bareme::CONGES_SPEC), n).montant());
+    Some(CoutDUnePaie { brut: b.brut, verse, net, base_conge })
 }
 
 /// LE SALAIRE DE L'ENSEIGNEMENT QU'UN BULLETIN DIT A PART, qui sort du salaire de reference (guide de France Travail,
@@ -627,43 +1081,51 @@ fn cle_d_employeur(siren: Option<Siren>, raison_sociale: Option<&String>) -> Opt
 #[derive(Default)]
 struct Seules {
     rang: usize,
-    dites: std::collections::BTreeSet<(String, Option<usize>)>,
+    dites: std::collections::BTreeSet<String>,
 }
 
 impl Seules {
-    /// La cle d'un contrat de la piece `chemin` (a sa page `page`) : celle que dit `lue`, sinon une a lui seul ; la piece
-    /// se dit une fois dans `pieces`, avec `pourquoi` et l'effet.
-    fn cle(&mut self, lue: Option<CleDEmployeur>, chemin: &str, page: Option<usize>, pourquoi: &str, pieces: &mut DitDesPieces) -> CleDEmployeur {
+    /// La cle d'un contrat de la piece `chemin` : celle que dit `lue`, sinon une a lui seul ; la piece se dit une fois
+    /// dans `pieces`, avec `pourquoi` et l'effet.
+    fn cle(&mut self, lue: Option<CleDEmployeur>, chemin: &str, pourquoi: &str, pieces: &mut DitDesPieces) -> CleDEmployeur {
         if let Some(c) = lue {
             return c;
         }
         self.rang += 1;
-        if self.dites.insert((chemin.to_string(), page)) {
-            pieces.dire(
-                chemin,
-                page,
-                &format!("{} ; son contrat compte à part, sans se rapprocher d'aucune autre pièce : ses heures peuvent compter deux fois si une autre pièce dit le même contrat, et le seuil paraître atteint à tort.", pourquoi),
-            );
+        if self.dites.insert(chemin.to_string()) {
+            pieces.dire(chemin, &format!("{} : si une autre pièce dit le même contrat, ses heures comptent deux fois.", pourquoi));
         }
         CleDEmployeur::Seule(self.rang)
     }
 }
 
 /// Pourquoi une piece n'a pas d'employeur.
-const SANS_EMPLOYEUR: &str = "elle ne dit pas son employeur (ni Siret ni raison sociale)";
+const SANS_EMPLOYEUR: &str = "elle ne dit pas son employeur";
 
 /// Ce que la route dit d'une page (ou d'un fichier entier) ou rien ne se reconnait.
-const PIECE_INCONNUE: &str = "le logiciel n'y reconnaît ni un bulletin de paie, ni une AEM, ni un certificat Congés Spectacles qu'il sache lire : elle ne compte pas.";
+const PIECE_INCONNUE: &str = "Ce n'est ni un bulletin de paie, ni une AEM, ni un certificat Congés Spectacles : elle ne compte pas.";
 
-/// Ce que la route dit d'un PDF que les lecteurs n'ouvrent pas (`e`, leur refus, le chemin sur le disque remplace par
-/// le nom du fichier pose `nom`, comme a l'import) : il ne compte pas, les autres pieces se lisent. Une erreur du disque
-/// ou du logiciel n'est pas un fait de la piece : elle remonte.
-fn fichier_illisible(e: socle::echec::Echec, f: &import::tri::Fichier, nom: &str) -> R<String> {
+/// Ce que la route dit d'une page d'un PDF a texte qui n'est qu'une image.
+const PAGE_EN_IMAGE: &str = "Une page est une image qui ne s'est pas lue : elle ne compte pas.";
+
+/// Ce que la route dit d'un zip range dans trop de zips l'un dans l'autre (`import::tri::Sorte::ArchiveTropProfonde`).
+const ARCHIVE_TROP_PROFONDE: &str = "Cette archive est rangée dans trop d'archives : elle ne s'ouvre pas, ses fichiers ne comptent pas. Sortez-les et déposez-les.";
+
+/// Ce que la route dit d'une page seule ou rien ne se reconnait, dans une piece dont d'autres pages se lisent.
+const PAGE_INCONNUE: &str = "Une page n'est ni un bulletin de paie, ni une AEM, ni un certificat Congés Spectacles : elle ne compte pas.";
+
+/// Ce que la route dit d'un PDF que les lecteurs n'ouvrent pas (`e`, leur refus, que la personne n'a pas a lire) : il ne
+/// compte pas, les autres pieces se lisent. Une erreur du disque ou du logiciel n'est pas un fait de la piece : elle
+/// remonte.
+fn fichier_illisible(e: socle::echec::Echec) -> R<String> {
     match e.classe {
         Some(Classe::Disque | Classe::DefautDuLogiciel) => Err(e),
-        _ => Ok(format!("ce fichier ne se lit pas ({}). {}", e.phrase.replace(&*f.disque.to_string_lossy(), nom), import::tri::ACCEPTE)),
+        _ => Ok(format!("Ce fichier ne s'ouvre pas : il ne compte pas. {}", ACCEPTEES)),
     }
 }
+
+/// Ce que la page compte, dit a qui depose autre chose.
+const ACCEPTEES: &str = "Déposez des bulletins de paie, des AEM ou des certificats Congés Spectacles, en PDF ou en photo.";
 
 /// UNE IMAGE D'UNE PAGE, telle qu'un appareil ou un scanner l'ecrit : un JPEG (ses trois premiers octets `FF D8 FF`) ou un
 /// PNG (sa signature, ISO/CEI 15948, 5.2) ; une erreur du disque remonte.
@@ -678,24 +1140,194 @@ fn est_une_image(chemin: &Path) -> R<bool> {
 }
 
 /// Ce que la route dit d'une piece en image dont la charge ne porte pas les mots reconnus.
-const IMAGE_NON_LUE: &str = "ce document est une image dont le texte n'a pas été reconnu : il ne compte pas ; déposez le PDF d'origine, ou saisissez sa paie dans le tableau des paies.";
+const IMAGE_NON_LUE: &str = "C'est une image qui ne s'est pas lue : elle ne compte pas. Déposez le PDF d'origine, ou ajoutez sa paie à la main.";
 
 /// Ce que la route dit, sous une page lue sur une image, de ce qu'elle en prend.
-const VERIFIEZ: &str = "vérifiez-la sur la pièce, et corrigez-la s'il le faut dans le tableau des paies (« Vérifier »).";
+const VERIFIEZ: &str = "Vérifiez-la, et corrigez-la avec « Modifier ».";
 
-/// UNE PIECE EN IMAGE (un PDF scanne, une photo d'une page) de `pages` page(s), le fichier pose `nom` : ses pages se
-/// lisent sur les mots que la charge porte (`lues`), par le lecteur des bulletins (`bulletin_lu::lire_sur_image`), et
-/// chacune n'apporte que ce que les droits comptent (sa periode, ses cachets, ses heures, ses jours, son brut), chaque
-/// valeur sure, a verifier ou absente (`pris_sur_image`) ; une page dont la personne, l'employeur ou la periode ne se
-/// lisent pas ne compte pas, et la route le dit. Ce qui en est pris se dit, pour que la personne le verifie
+/// Ce que la route dit d'un PDF dont le texte ne donne aucune piece qu'elle sache lire, et dont la charge ne porte pas
+/// les mots reconnus sur son image.
+const TEXTE_NON_LU: &str = "Ce n'est ni un bulletin de paie, ni une AEM, ni un certificat Congés Spectacles qui se lise : il ne compte pas. Déposez le PDF d'origine, ou ajoutez sa paie à la main.";
+
+/// Ce que la route dit d'une page d'un PDF a texte dont le texte ne se place pas sur l'image (la page n'a pas de taille).
+const TEXTE_SANS_PLACE: &str = "Une page ne se lit pas : elle ne compte pas.";
+
+/// UNE PAGE LUE SUR UNE IMAGE, telle qu'elle se prend (`page_de_l_image`) : la personne, ses valeurs (sures, a verifier
+/// ou absentes), le contrat qu'elle atteste tel qu'il se lit, et ce qu'elle dit de son employeur et de la personne.
+struct PageDUneImage {
+    nir: Nir,
+    v: import::bulletin_lu::ValeursDUneImage,
+    ligne: ContratLu,
+    raison_sociale: Option<String>,
+    siren: Option<Siren>,
+    statut: Option<droit::fiche::Statut>,
+    nom: Option<String>,
+    naissance: Option<Jour>,
+    source: Source,
+    bloc: BlocDImport,
+    salaire_d_enseignement: Option<Montant>,
+    /// Les jours travailles qu'elle imprime (un bulletin), pour montrer ou se lisent ses jours.
+    jours_travailles: Vec<Jour>,
+}
+
+/// Ce que donne une page lue sur une image : prise, inconnue (ni l'AEM, ni un bulletin : un PDF a texte dont rien ne
+/// se lit le dit comme son texte, `PIECE_INCONNUE`), annexe d'un bulletin (rien a en dire), ou ce qui l'empeche de
+/// compter, en mots, avec ses dates quand elles se lisent (la ligne de la piece dit si le bulletin de cette paie est deja
+/// la, `DitDesPieces::dates`), et si c'est une AEM (la piece en est une, meme sans compter).
+enum LectureDUneImage {
+    Prise(Box<PageDUneImage>),
+    Inconnue,
+    Annexe,
+    NeComptePas(String, Option<Periode>, NatureDUnePiece),
+}
+
+/// LES MOTS D'UNE PAGE D'UN PDF A TEXTE LUE SUR SON IMAGE (une AEM imprimee : le formulaire vierge en image, les valeurs
+/// en texte) : les mots du texte de la page (`texte`, son releve), places sur l'image que la page a reconnue (`p`), et les
+/// mots reconnus sur l'image que le texte ne recouvre pas (les intitules du formulaire). Le texte dit ses valeurs
+/// exactement, la reconnaissance non (un 3 lu 5, un nombre isole manque) : la ou les deux disent un mot, c'est le texte.
+///
+/// Un mot du texte se place a l'echelle de l'image : son abscisse fois la largeur de l'image en pixels sur celle de la
+/// page en points, son ordonnee de meme par les hauteurs ; sa boite, relevee dans la page non tournee, tourne d'abord
+/// avec la page (`/Rotate`, ISO 32000-1, table 30, dans le sens des aiguilles d'une montre), comme l'image est dessinee.
+/// Un mot reconnu est recouvert quand un mot du texte couvre plus de la moitie de la largeur du plus etroit des deux, et
+/// au moins la moitie de la hauteur du plus bas. `None` : la page relevee n'a pas de taille, son texte ne se place pas.
+fn avec_son_texte(p: &PageLueSurImage, texte: &import::releve::PageRelevee) -> Option<PageLueSurImage> {
+    use fabrique_pdf::inspection::Rotation;
+    use import::releve::Mesure;
+    let (l, h) = (texte.largeur, texte.hauteur);
+    // Les dimensions de la page non tournee : celles de la page tournee d'un quart de tour sont echangees.
+    let (lu, hu) = match texte.rotation {
+        Rotation::Aucune | Rotation::DemiTour => (l, h),
+        Rotation::QuartDeTour | Rotation::TroisQuartsDeTour => (h, l),
+    };
+    if l.est_nulle() || h.est_nulle() {
+        return None;
+    }
+    let (lx, hy) = (Mesure::par_son_texte(p.largeur)?, Mesure::par_son_texte(p.hauteur)?);
+    let en_pixels = |v: Mesure, image: Mesure, page: Mesure| -> Option<u32> { v.fois_rapport(image, page)?.en_pixels() };
+    let mut places: Vec<MotLuSurImage> = Vec::new();
+    for m in texte.mots.iter().filter(|m| !m.texte.trim().is_empty()) {
+        let [x0, y0, x1, y1] = m.rect.connue();
+        let [a, b, c, d] = match texte.rotation {
+            Rotation::Aucune => [x0, y0, x1, y1],
+            Rotation::QuartDeTour => [hu - y1, x0, hu - y0, x1],
+            Rotation::DemiTour => [lu - x1, hu - y1, lu - x0, hu - y0],
+            Rotation::TroisQuartsDeTour => [y0, lu - x1, y1, lu - x0],
+        };
+        // Un mot du texte hors de l'image (sous zero, au-dela d'un u32) ne s'y place pas : il ne se lit pas sur elle.
+        let (Some(x0), Some(y0), Some(x1), Some(y1)) = (en_pixels(a, lx, l), en_pixels(b, hy, h), en_pixels(c, lx, l), en_pixels(d, hy, h)) else { continue };
+        places.push(MotLuSurImage { texte: m.texte.clone(), boite: [x0, y0, x1, y1] });
+    }
+    let recouvre = |a: &[u32; 4], b: &[u32; 4]| {
+        let large = a[2].min(b[2]).saturating_sub(a[0].max(b[0]));
+        let haut = a[3].min(b[3]).checked_sub(a[1].max(b[1]));
+        let etroite = a[2].saturating_sub(a[0]).min(b[2].saturating_sub(b[0]));
+        let basse = a[3].saturating_sub(a[1]).min(b[3].saturating_sub(b[1]));
+        2 * large > etroite && haut.is_some_and(|haut| 2 * haut >= basse)
+    };
+    let reconnus = p.mots.iter().filter(|m| !places.iter().any(|t| recouvre(&t.boite, &m.boite))).cloned().collect::<Vec<_>>();
+    places.extend(reconnus);
+    Some(PageLueSurImage { largeur: p.largeur, hauteur: p.hauteur, mots: places })
+}
+
+/// LA PAGE `page` D'UNE PIECE EN IMAGE, sur ses mots reconnus (`p`) : l'AEM, quand c'est son formulaire
+/// (`aem_lu::lire_sur_image`), sinon un bulletin (`bulletin_lu::lire_sur_image`) ; chacune n'apporte que ce que les
+/// droits comptent, chaque valeur sure, a verifier ou absente. `de_texte` : un PDF a texte que son texte ne fait pas
+/// lire (une page qui n'est ni l'une ni l'autre est inconnue, comme par son texte).
+fn page_de_l_image(inst: &Path, p: &PageLueSurImage, page: usize, de_texte: bool, table: &import::bulletin_lu::Table, copie: &NomDeFichier) -> R<LectureDUneImage> {
+    let mots: Vec<import::bulletin_lu::MotSurImage<'_>> = p.mots.iter().map(|m| import::bulletin_lu::MotSurImage { texte: &m.texte, boite: m.boite }).collect();
+    // Ce qui l'empeche de compter, en une phrase qui nomme la piece (« AEM du … au … : … ») : la liste des pieces la dit
+    // telle quelle.
+    let ne_se_verifie_pas = |aem: bool, periode: Option<Periode>, raison: &str| {
+        let nature = if aem { NatureDUnePiece::AemSurImage } else { NatureDUnePiece::Image };
+        LectureDUneImage::NeComptePas(ne_compte_pas(nature, periode, raison), periode, nature)
+    };
+    if let Some((a, v)) = import::aem_lu::lire_sur_image(p.largeur, &mots, page) {
+        // UNE AEM : complementaire ou rectificative, elle ne se reprend pas, comme par son texte (`Aem::manque`) ; la
+        // personne par son NIR et sa cle, l'employeur par un Siret dont la cle est juste, comme pour un bulletin
+        // (`pris_sur_image`).
+        if let Some(c) = a.corrige {
+            return Ok(ne_se_verifie_pas(true, a.periode, &format!("c'est une AEM {}, qui corrige une autre attestation", c.en_mots())));
+        }
+        let Some(nir) = a.identite.nir.clone() else {
+            return Ok(ne_se_verifie_pas(true, a.periode, "le numéro de sécurité sociale ne se lit pas"));
+        };
+        let Some(siret) = a.employeur.siret.as_ref().filter(|s| s.cle_juste()) else {
+            return Ok(ne_se_verifie_pas(true, a.periode, "le Siret de l'employeur ne se lit pas"));
+        };
+        if let Some(raison) = v.periode.absente() {
+            return Ok(ne_se_verifie_pas(true, None, raison));
+        }
+        let ligne = match contrat_de_l_aem(&a, None, copie) {
+            Ok((ligne, _)) => ligne,
+            Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
+            Err(_) => return Ok(LectureDUneImage::NeComptePas(ne_se_lit_pas_en_entier(NatureDUnePiece::AemSurImage, a.periode), a.periode, NatureDUnePiece::AemSurImage)),
+        };
+        return Ok(LectureDUneImage::Prise(Box::new(PageDUneImage {
+            nir,
+            ligne,
+            raison_sociale: a.employeur.raison_sociale.clone(),
+            siren: Some(siret.siren()),
+            statut: a.statut,
+            nom: nom_de(&a.identite),
+            naissance: a.identite.naissance.and_then(|n| n.jour()),
+            source: Source::Aem,
+            bloc: BlocDImport::AemPdf,
+            salaire_d_enseignement: None,
+            jours_travailles: Vec::new(),
+            v,
+        })));
+    }
+    let b = match import::bulletin_lu::lire_sur_image(p.largeur, p.hauteur, &mots, page, table) {
+        Ok(b) => b,
+        Err(import::bulletin_lu::Refus::Annexe) if de_texte => return Ok(LectureDUneImage::Annexe),
+        Err(import::bulletin_lu::Refus::SansEntetes(_) | import::bulletin_lu::Refus::SansTexte(_)) if de_texte => return Ok(LectureDUneImage::Inconnue),
+        Err(_) => return Ok(LectureDUneImage::NeComptePas(bulletin_de_la_page(page), None, NatureDUnePiece::Image)),
+    };
+    let (nir, v) = match pris_sur_image(inst, &b)? {
+        Ok(x) => x,
+        Err(raison) => return Ok(ne_se_verifie_pas(false, Some(b.periode), &raison)),
+    };
+    // Artiste ou technicien : quand l'emploi ne le dit pas, la paie ne compte pas, et la ligne de sa piece dit quoi faire
+    // (`a_faire`).
+    let statut = match crate::importation::bulletins::statut_et_metier(b.salarie.statut.as_deref(), b.salarie.emploi.as_deref(), false, None) {
+        Ok(e) => e.ecrit.statut,
+        Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
+        Err(_) => None,
+    };
+    Ok(LectureDUneImage::Prise(Box::new(PageDUneImage {
+        nir,
+        ligne: contrat_d_une_image(&b, page, &v, copie),
+        raison_sociale: b.entreprise.employeur.raison_sociale.clone(),
+        siren: b.entreprise.employeur.siret.as_ref().map(droit::fiche::Siret::siren),
+        statut,
+        nom: b.salarie.nom_complet.clone().or_else(|| nom_de(&b.salarie.identite)),
+        naissance: b.salarie.identite.naissance.and_then(|n| n.jour()),
+        source: Source::Bulletin,
+        bloc: BlocDImport::Bulletins,
+        salaire_d_enseignement: salaire_d_enseignement(inst, &b)?,
+        jours_travailles: b.jours_travailles.clone(),
+        v,
+    })))
+}
+
+/// UNE PIECE EN IMAGE (un PDF scanne, une photo d'une page ; ou un PDF dont le texte ne donne aucune piece que la route
+/// sache lire, une AEM imprimee dont les intitules sont dans l'image du formulaire : `texte`, le releve de ses pages) de
+/// `pages` page(s), le fichier pose `nom` : ses pages se lisent sur les mots que la charge porte (`lues`), et, pour un PDF
+/// a texte, sur les mots du texte de chaque page places sur son image (`avec_son_texte`), chacune comme une AEM ou un
+/// bulletin (`page_de_l_image`), et n'apporte que ce que les droits comptent (sa periode, ses cachets, ses heures, ses
+/// jours, son brut), chaque valeur sure, a verifier ou absente ; une page dont la personne, l'employeur ou la periode ne
+/// se lisent pas ne compte pas, et la route le dit. Ce qui en est pris se dit, pour que la personne le verifie
 /// (`VERIFIEZ`), chaque valeur a verifier avec le bout de l'image ou elle se lit (`BoutAVerifier`) ; la personne la
-/// verifie, la corrige ou la complete dans le tableau des paies (`corrections`, `paie_de_l_image`).
+/// verifie, la corrige ou la complete dans ses paies (`corrections`, `paie_de_l_image`). Un PDF a texte dont l'image ne
+/// dit rien non plus se dit comme par son texte (`PIECE_INCONNUE`), sans nature : il n'est pas pris en compte.
 #[allow(clippy::too_many_arguments)]
 fn piece_en_image(
     inst: &Path,
     f: &import::tri::Fichier,
     nom: &str,
     pages: usize,
+    texte: Option<&[import::releve::PageRelevee]>,
     lues: Option<&PieceLueSurImage>,
     corrections: Option<&[CorrectionDUnePaie]>,
     table: &import::bulletin_lu::Table,
@@ -703,11 +1335,15 @@ fn piece_en_image(
     pieces: &mut DitDesPieces,
     attestees: &mut Vec<Attestee>,
 ) -> R<()> {
-    pieces.nature(nom, "image");
+    // Un scan est une image d'emblee ; un PDF a texte ne l'est que si son image donne une paie (plus bas), sinon il n'est
+    // pas pris en compte, comme par son texte.
+    let de_texte = texte.is_some();
+    if !de_texte {
+        pieces.nature(nom, NatureDUnePiece::Image);
+    }
     pieces.sur_image(nom, pages);
     let Some(lues) = lues else {
-        pieces.dire(nom, None, IMAGE_NON_LUE);
-        pieces.non_lue(nom);
+        pieces.dire(nom, if de_texte { TEXTE_NON_LU } else { IMAGE_NON_LUE });
         return Ok(());
     };
     let Some(empreinte) = f.empreinte.as_ref() else {
@@ -715,114 +1351,143 @@ fn piece_en_image(
     };
     let copie = NomDeFichier::lire(&format!("{}.image", empreinte.courte()))?;
     if lues.pages.len() != pages {
-        pieces.dire(nom, None, &format!("la charge porte {} page(s) lue(s) sur l'image, la pièce en a {} : seules les pages portées se lisent.", lues.pages.len(), pages));
+        pieces.dire(nom, &format!("{} pages sur {} se sont lues : les autres ne comptent pas.", lues.pages.len(), pages));
     }
     let mut prises = 0usize;
+    let mut aem = 0usize;
+    // Les pages lues comme une AEM qui ne comptent pas : la piece en est une, et sa ligne le dit.
+    let mut aem_refusees = 0usize;
+    // Les pages ou rien ne se reconnait, et celles qui se disent autrement : comme par le texte, une phrase pour le
+    // fichier quand aucune page ne se lit, sinon une par page.
+    let mut inconnues: Vec<usize> = Vec::new();
+    let mut autres = 0usize;
     for (i, p) in lues.pages.iter().enumerate() {
         let page = i + 1;
-        let mots: Vec<import::bulletin_lu::MotSurImage<'_>> = p.mots.iter().map(|m| import::bulletin_lu::MotSurImage { texte: &m.texte, boite: m.boite }).collect();
-        let b = match import::bulletin_lu::lire_sur_image(p.largeur, p.hauteur, &mots, page, table) {
-            Ok(b) => b,
-            Err(r) => {
-                pieces.dire(nom, Some(page), &format!("lue sur une image, elle ne se lit pas comme un bulletin ({}) : elle ne compte pas.", r.raison()));
+        // Un PDF a texte : un seul jeu de mots, ceux du texte et les mots reconnus qu'il ne recouvre pas.
+        let avec;
+        let p = match texte.and_then(|t| t.get(i)) {
+            Some(t) => match avec_son_texte(p, t) {
+                Some(x) => {
+                    avec = x;
+                    &avec
+                }
+                None => {
+                    pieces.dire(nom, TEXTE_SANS_PLACE);
+                    autres += 1;
+                    continue;
+                }
+            },
+            None => p,
+        };
+        let lue = match page_de_l_image(inst, p, page, de_texte, table, &copie)? {
+            LectureDUneImage::Prise(l) => *l,
+            LectureDUneImage::Annexe => continue,
+            LectureDUneImage::Inconnue => {
+                inconnues.push(page);
+                continue;
+            }
+            LectureDUneImage::NeComptePas(phrase, periode, nature) => {
+                pieces.dire(nom, &phrase);
+                pieces.dates(nom, periode);
+                autres += 1;
+                if nature == NatureDUnePiece::AemSurImage {
+                    aem_refusees += 1;
+                }
                 continue;
             }
         };
-        let (nir, v) = match pris_sur_image(inst, &b)? {
-            Ok(x) => x,
-            Err(raison) => {
-                pieces.dire(nom, Some(page), &format!("{}lue sur une image, elle ne se vérifie pas ({}) : elle ne compte pas.", dates_lues(Some(b.periode)), raison));
-                continue;
-            }
-        };
+        let PageDUneImage { nir, v, ligne, raison_sociale, siren, statut, nom: nom_lu, naissance, source, bloc, salaire_d_enseignement, jours_travailles } = lue;
         let id = format!("{}, page {}", nom, page);
         let rang = corrections.and_then(|cs| cs.iter().position(|c| c.paie == id));
         let correction = corrections.zip(rang).map(|(cs, r)| &cs[r]);
-        let (periode, ligne, corrigees) = match paie_de_l_image(&b, page, &v, correction, &copie)? {
+        let (periode, ligne, corrigees) = match paie_de_l_image(ligne, &v, correction)? {
             Ok(x) => x,
             Err(raison) => {
-                pieces.dire(nom, Some(page), &format!("{}lue sur une image, elle ne se vérifie pas ({}) : elle ne compte pas.", dates_lues(Some(b.periode)), raison));
+                let nature = if source == Source::Aem { NatureDUnePiece::AemSurImage } else { NatureDUnePiece::Image };
+                pieces.dire(nom, &ne_compte_pas(nature, v.periode.valeur(), &raison));
+                if source == Source::Aem {
+                    aem_refusees += 1;
+                }
+                pieces.dates(nom, v.periode.valeur());
+                autres += 1;
                 continue;
             }
         };
         let c = &ligne.contrat;
         // CE QUI EN EST PRIS, ce qui reste a verifier (et le bout de l'image ou il se lit) et ce qui ne se lit pas : une
-        // paie que la personne a verifiee (sa rangee ouverte dans le tableau des paies) n'a plus rien a verifier.
-        let mut phrase = format!(
-            "lue sur une image{}, {}{}",
-            if correction.is_some() { " et vérifiée par vous" } else { "" },
-            dates_lues(Some(periode)),
-            import::attestes::en_mots(c.heures, c.cachets, c.jours, c.brut)
-        );
+        // paie que la personne a dite (sa rangee ouverte dans ses paies) n'a plus rien a verifier.
+        let mut phrase = format!("{}{}.", majuscule(&dates_lues(Some(periode))), chiffres_dits(c.heures, c.cachets, c.jours, c.brut));
         if !corrigees.is_empty() {
-            phrase.push_str(&format!(" ; corrigé par vous : {}", corrigees.join(", ")));
+            phrase.push_str(&format!(" Corrigé par vous : {}.", corrigees.join(", ")));
         }
         let doutes = doutes_de_l_image(&v, correction);
         if !doutes.is_empty() {
-            let dits: Vec<String> = doutes.iter().map(|(quoi, lu, pourquoi, _)| format!("{} ({} : {})", quoi, lu, pourquoi)).collect();
-            phrase.push_str(&format!(" ; à vérifier : {}", dits.join(", ")));
+            let dits: Vec<String> = doutes.iter().map(|(quoi, lu, _, _)| format!("{} ({})", quoi, lu)).collect();
+            phrase.push_str(&format!(" À vérifier : {}.", et_dits(&dits.iter().map(String::as_str).collect::<Vec<_>>())));
         }
-        // Ce qui ne se lit pas, les valeurs d'une meme raison ensemble.
-        let mut absentes: Vec<(Vec<&str>, &str)> = Vec::new();
-        for (quoi, raison) in [
-            ("les cachets", v.cachets.absente().filter(|_| c.cachets.is_none())),
-            ("les heures", v.heures.absente().filter(|_| c.heures.is_none())),
-            ("les jours", v.jours.absente().filter(|_| c.jours.is_none())),
-            ("le brut", v.brut.absente().filter(|_| c.brut.is_none())),
-        ] {
-            let Some(r) = raison else { continue };
-            match absentes.iter_mut().find(|(_, x)| *x == r) {
-                Some((quois, _)) => quois.push(quoi),
-                None => absentes.push((vec![quoi], r)),
-            }
-        }
-        let absentes: Vec<String> = absentes.into_iter().map(|(quois, r)| format!("{} ({})", quois.join(", "), r)).collect();
+        // Ce qui ne se lit pas : la personne le complete, sans la raison de la lecture.
+        let absentes: Vec<&str> = [
+            ("les cachets", v.cachets.absente().is_some() && c.cachets.is_none()),
+            ("les heures", v.heures.absente().is_some() && c.heures.is_none()),
+            ("les jours", v.jours.absente().is_some() && c.jours.is_none()),
+            ("le brut", v.brut.absente().is_some() && c.brut.is_none()),
+        ]
+        .into_iter()
+        .filter_map(|(quoi, absente)| absente.then_some(quoi))
+        .collect();
         if !absentes.is_empty() {
-            phrase.push_str(&format!(" ; ne se lisent pas : {}, à compléter dans le tableau des paies (« Vérifier »)", absentes.join(", ")));
+            phrase.push_str(&format!(" Ne se lisent pas : {}.", et_dits(&absentes)));
         }
-        match correction {
-            Some(_) => phrase.push('.'),
-            None => phrase.push_str(&format!(" ; {}", VERIFIEZ)),
+        if correction.is_none() {
+            phrase.push_str(&format!(" {}", VERIFIEZ));
         }
-        pieces.dire(nom, Some(page), &phrase);
+        pieces.dire(nom, &phrase);
         for (_, lu, pourquoi, ou) in doutes {
-            let boite = ou_sur_l_image(p, ou, &b, &v);
+            let boite = ou_sur_l_image(p, ou, &jours_travailles, &v);
             pieces.a_verifier(nom, BoutAVerifier { page, lu, pourquoi: pourquoi.to_string(), boite, question: C_EST_BIEN_CA });
         }
         let telle_que_lue = CorrectionDUnePaie { paie: id.clone(), fin: Some(periode.fin()), cachets: c.cachets, heures: c.heures, jours: c.jours, brut: c.brut };
-        let raison = b.entreprise.employeur.raison_sociale.clone();
-        let lue = cle_d_employeur(b.entreprise.employeur.siret.as_ref().map(droit::fiche::Siret::siren), raison.as_ref());
-        let employeur = seules.cle(lue, nom, Some(page), SANS_EMPLOYEUR, pieces);
-        pieces.employeur(nom, employeur_lu(raison.as_ref(), &employeur));
-        let statut = match crate::importation::bulletins::statut_et_metier(b.salarie.statut.as_deref(), b.salarie.emploi.as_deref(), false, None) {
-            Ok(e) => e.ecrit.statut,
-            Err(e) => {
-                pieces.dire(nom, Some(page), &format!("artiste ou technicien ne se lit pas ({}).", e.phrase));
-                None
-            }
-        };
+        let lue = cle_d_employeur(siren, raison_sociale.as_ref());
+        let employeur = seules.cle(lue, nom, SANS_EMPLOYEUR, pieces);
+        pieces.employeur(nom, employeur_lu(raison_sociale.as_ref(), &employeur));
+        if source == Source::Aem {
+            aem += 1;
+        }
         attestees.push(Attestee {
             statut,
-            salaire_d_enseignement: salaire_d_enseignement(inst, &b)?,
+            salaire_d_enseignement,
             piece: id,
+            fichier: fichier_pose(nom).to_string(),
             nir,
             employeur,
-            raison_sociale: raison,
-            nom: b.salarie.nom_complet.clone().or_else(|| nom_de(&b.salarie.identite)),
-            naissance: b.salarie.identite.naissance.and_then(|n| n.jour()),
+            raison_sociale,
+            nom: nom_lu,
+            naissance,
             periode,
             ligne,
-            source: Source::Bulletin,
-            bloc: BlocDImport::Bulletins,
+            source,
+            bloc,
             // Le plafond imprime ne se prend pas d'une image : rien sur la page ne le verifie ; il se calcule sur la
             // periode, comme pour une piece qui n'en imprime pas.
             plafond: SourceDuPlafond::DuContrat { contrat: None, paie: periode },
-            sur_image: Some(PaieDUneImage { lue: telle_que_lue, correction: rang }),
+            sur_image: Some(PaieACorriger { lue: telle_que_lue, correction: rang }),
+            // Ce que coute une paie ne se prend pas d'une image : seuls la periode, les compteurs et le brut s'en lisent.
+            cout: None,
         });
         prises += 1;
     }
-    if prises == 0 {
-        pieces.non_lue(nom);
+    match (inconnues.len(), prises + autres) {
+        (0, _) => {}
+        (_, 0) => pieces.dire(nom, PIECE_INCONNUE),
+        (1, _) => pieces.dire(nom, PAGE_INCONNUE),
+        (n, _) => pieces.dire(nom, &format!("{} pages ne sont ni un bulletin de paie, ni une AEM, ni un certificat Congés Spectacles : elles ne comptent pas.", n)),
+    }
+    // Ce que l'image a donne : des AEM seules (comptees ou non), ou au moins un bulletin (un PDF a texte devient alors une
+    // image lue).
+    match (aem + aem_refusees, prises > aem) {
+        (0, false) => {}
+        (_, false) => pieces.nature(nom, NatureDUnePiece::AemSurImage),
+        (_, true) => pieces.nature(nom, NatureDUnePiece::Image),
     }
     Ok(())
 }
@@ -835,33 +1500,30 @@ fn piece_en_image(
 fn pris_sur_image(inst: &Path, b: &import::bulletin_lu::BulletinLu) -> R<Result<(Nir, import::bulletin_lu::ValeursDUneImage), String>> {
     let nir = match nir_lu(b) {
         Ok(Some((nir, Some(_)))) => nir,
-        Ok(Some((_, None))) => return Ok(Err("le numéro de sécurité sociale s'y lit sans sa clé".into())),
-        Ok(None) => return Ok(Err("le numéro de sécurité sociale ne s'y lit pas".into())),
-        Err(e) => return Ok(Err(e.phrase)),
+        Ok(Some((_, None))) | Ok(None) => return Ok(Err("le numéro de sécurité sociale ne se lit pas".into())),
+        Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
+        Err(_) => return Ok(Err("le numéro de sécurité sociale ne se lit pas".into())),
     };
     if !b.entreprise.employeur.siret.as_ref().is_some_and(droit::fiche::Siret::cle_juste) || b.entreprise.faute_siret.is_some() {
-        return Ok(Err("le Siret de l'employeur ne s'y lit pas".into()));
+        return Ok(Err("le Siret de l'employeur ne se lit pas".into()));
     }
     Ok(Ok((nir, import::bulletin_lu::ce_qu_une_image_dit(b, inst)?)))
 }
 
-/// LA PAIE D'UNE PAGE LUE SUR UNE IMAGE, telle qu'elle compte : ses valeurs lues (`v` ; une valeur absente reste vide,
-/// `contrat_d_une_image`), et celles que la personne y dit (`correction`), qui remplacent les valeurs lues (une fin dite
-/// ramene le debut a elle quand elle le precede). Rend la periode, le contrat et, en mots, ce que la correction change.
-/// `Err` : la periode ne se lit pas, et la personne ne dit pas de fin.
+/// LA PAIE D'UNE PAGE LUE SUR UNE IMAGE, telle qu'elle compte : le contrat qu'elle atteste tel qu'il se lit (`ligne` :
+/// ses valeurs lues, `v` ; une valeur absente reste vide), et les valeurs que la personne y dit (`correction`), qui
+/// remplacent les valeurs lues (une fin dite ramene le debut a elle quand elle le precede). Rend la periode, le contrat
+/// et, en mots, ce que la correction change. `Err` : la periode ne se lit pas.
 fn paie_de_l_image(
-    b: &import::bulletin_lu::BulletinLu,
-    page: usize,
+    mut ligne: ContratLu,
     v: &import::bulletin_lu::ValeursDUneImage,
     correction: Option<&CorrectionDUnePaie>,
-    copie: &NomDeFichier,
 ) -> R<Result<(Periode, ContratLu, Vec<String>), String>> {
     let lue = match (v.periode.valeur(), v.periode.absente()) {
         (Some(p), _) => p,
         (None, Some(raison)) => return Ok(Err(raison.to_string())),
         (None, None) => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une période d'image ni lue ni absente.".to_string())),
     };
-    let mut ligne = contrat_d_une_image(b, page, v, copie);
     let mut periode = lue;
     let mut corrigees = Vec::new();
     if let Some(c) = correction {
@@ -876,6 +1538,10 @@ fn paie_de_l_image(
         corriger(&mut a.brut, c.brut, "le brut", &mut corrigees);
     }
     ligne.periode = Some(periode.into());
+    // Le numero d'objet ne se prend pas d'une image : rien sur la page ne le verifie, et une lettre mal reconnue
+    // (« 177Z… » pour « 1777… ») ferait deux contrats de l'AEM et du bulletin d'une meme paie. Sans lui, deux pieces
+    // du meme employeur aux memes dates se rapprochent par leurs compteurs (`retenues`).
+    ligne.contrat.numero_objet = None;
     Ok(Ok((periode, ligne, corrigees)))
 }
 
@@ -918,8 +1584,10 @@ fn doutes_de_l_image<'v>(v: &'v import::bulletin_lu::ValeursDUneImage, correctio
 
 /// OU SE LIT, SUR L'IMAGE DE LA PAGE `p`, UNE VALEUR A VERIFIER (`ou`) : la boite des mots reconnus qui la portent, et de
 /// leur rang (en pixels, avec une marge), pour que la personne la voie telle qu'elle est imprimee. La recherche ne decide
-/// rien : elle dit ou regarder. Aucune : rien ne s'y retrouve.
-fn ou_sur_l_image(p: &PageLueSurImage, ou: &import::bulletin_lu::OuElleSeLit, b: &import::bulletin_lu::BulletinLu, v: &import::bulletin_lu::ValeursDUneImage) -> Option<[u32; 4]> {
+/// rien : elle dit ou regarder. Aucune : rien ne s'y retrouve. Une valeur que la lecture a deja placee (`OuElleSeLit::Ici`,
+/// une AEM) se montre la ou elle se lit ; les jours travailles d'un bulletin (`jours_travailles`) disent ou se lisent ses
+/// jours.
+fn ou_sur_l_image(p: &PageLueSurImage, ou: &import::bulletin_lu::OuElleSeLit, jours_travailles: &[Jour], v: &import::bulletin_lu::ValeursDUneImage) -> Option<[u32; 4]> {
     use import::bulletin_lu::{NomDeCumul, OuElleSeLit};
     // Un mot pour s'y retrouver : ses lettres et ses chiffres, en minuscules ; un nombre, ses chiffres et sa virgule, sans
     // les zeros qui finissent ses decimales (« 244,20 » et « 244,2 » se retrouvent).
@@ -937,6 +1605,7 @@ fn ou_sur_l_image(p: &PageLueSurImage, ou: &import::bulletin_lu::OuElleSeLit, b:
     let rang = |m: &MotLuSurImage| p.mots.iter().filter(|x| (m.boite[1]..=m.boite[3]).contains(&milieu(x))).fold(m.boite, |a, x| union(a, x.boite));
     let meme_rang = |a: &MotLuSurImage, x: &MotLuSurImage| (a.boite[1]..=a.boite[3]).contains(&milieu(x));
     let trouve: Option<[u32; 4]> = match ou {
+        OuElleSeLit::Ici(b) => Some(*b),
         OuElleSeLit::Lignes(libelles) => libelles
             .iter()
             .filter_map(|l| {
@@ -957,7 +1626,7 @@ fn ou_sur_l_image(p: &PageLueSurImage, ou: &import::bulletin_lu::OuElleSeLit, b:
         OuElleSeLit::DatesTravaillees => {
             // Le rang qui porte le plus de jours travailles (« 13/05 », chacun une fois) : celui des dates travaillees,
             // pas celui de la periode.
-            let jours: Vec<String> = b.jours_travailles.iter().map(|j| j.jj_mm_aaaa().chars().take(5).collect()).collect();
+            let jours: Vec<String> = jours_travailles.iter().map(|j| j.jj_mm_aaaa().chars().take(5).collect()).collect();
             let porte = |m: &MotLuSurImage| jours.iter().any(|j| m.texte.contains(j.as_str()));
             let sur_son_rang = |m: &MotLuSurImage| jours.iter().filter(|j| p.mots.iter().any(|x| meme_rang(m, x) && x.texte.contains(j.as_str()))).count();
             p.mots.iter().filter(|m| porte(m)).max_by_key(|m| (sur_son_rang(m), std::cmp::Reverse(m.boite[1]))).map(rang)
@@ -1001,6 +1670,117 @@ fn dates_lues(p: Option<Periode>) -> String {
     }
 }
 
+/// LA SORTE D'UNE PIECE, telle qu'une phrase la nomme, et son pronom.
+fn sorte_dite(nature: NatureDUnePiece) -> (&'static str, &'static str) {
+    match nature {
+        NatureDUnePiece::Aem | NatureDUnePiece::AemSurImage => ("AEM", "elle"),
+        NatureDUnePiece::Certificat => ("Certificat Congés Spectacles", "il"),
+        NatureDUnePiece::Bulletin | NatureDUnePiece::Image => ("Bulletin", "il"),
+        NatureDUnePiece::Archive => ("Archive", "elle"),
+        NatureDUnePiece::Copie => ("Copie", "elle"),
+    }
+}
+
+/// UNE PAGE QUI NE COMPTE PAS, en une phrase qui la nomme (« AEM du … au … : raison, elle ne compte pas. ») : la liste
+/// des pieces la dit telle quelle.
+fn ne_compte_pas(nature: NatureDUnePiece, periode: Option<Periode>, raison: &str) -> String {
+    let (quoi, pronom) = sorte_dite(nature);
+    let ou = match dates_lues(periode) {
+        d if d.is_empty() => " : ".to_string(),
+        d => format!(" {}", d),
+    };
+    format!("{}{}{}, {} ne compte pas.", quoi, ou, raison, pronom)
+}
+
+/// UNE PIECE QUI NE SE LIT PAS EN ENTIER : ce qui l'empeche (la raison du lecteur) ne se dit pas, la personne n'en a
+/// rien a faire ; elle peut saisir sa paie elle-meme.
+fn ne_se_lit_pas_en_entier(nature: NatureDUnePiece, periode: Option<Periode>) -> String {
+    let (_, pronom) = sorte_dite(nature);
+    format!("{} Ajoutez sa paie en bas de vos paies.", ne_compte_pas(nature, periode, &format!("{} ne se lit pas en entier", pronom)))
+}
+
+/// CE QUI NE SE LIT PAS DANS UNE AEM DEPOSEE (`import::dsn_aem::PourquoiUneAem`), en mots simples, avec quoi faire : un
+/// contrat qui ne se lit pas se saisit en bas des paies. Sa copie que le disque ne rend pas est une erreur du disque.
+fn aem_qui_ne_se_lit_pas(n: &import::dsn_aem::NoteDUneAem) -> R<String> {
+    use import::dsn_aem::PourquoiUneAem as P;
+    let contrat = match &n.pourquoi {
+        P::Fichier(e) => return Err(socle::echec::erreur(Classe::Disque, format!("La copie de l'AEM {} ne se lit pas : {}.", n.fichier, e))),
+        P::Nir => "Le numéro de sécurité sociale d'un contrat de cette AEM ne se lit pas",
+        P::Dates => "Les dates d'un contrat de cette AEM ne se lisent pas",
+        P::FinAvantDebut => "Un contrat de cette AEM finit avant de commencer",
+        P::DateDAttestation => "La date d'attestation d'un contrat de cette AEM ne se lit pas",
+        P::Compteurs => "Les heures, les cachets ou les jours d'un contrat de cette AEM ne se lisent pas",
+        P::NumeroObjet(_) => return Ok("Le numéro d'objet d'un contrat de cette AEM ne se lit pas : le contrat compte sans lui.".to_string()),
+    };
+    Ok(format!("{} : ce contrat ne compte pas. Ajoutez sa paie en bas de vos paies.", contrat))
+}
+
+/// UNE PAGE D'AEM QUI N'ATTESTE PAS DE CONTRAT (`import::aem_lu::Aem::ce_qui_manque` ; `partiel` : ce qui s'en lit,
+/// aucun quand ses libelles ne se lisent pas), en mots simples, avec quoi faire. Ce que la page dit d'elle-meme qui ne
+/// tient pas (`ManqueDUneAem::Faute`) est la phrase du lecteur : elle ne se montre pas, l'AEM ne se lit pas en entier.
+/// Une AEM lue que le lecteur refuse sans rien lui trouver a redire est un defaut du logiciel.
+fn aem_refusee(partiel: Option<&import::aem_lu::Aem>) -> R<String> {
+    use import::aem_lu::{CaseDUneAem as C, ManqueDUneAem as M};
+    let periode = partiel.and_then(|a| a.periode);
+    let ajoutez = "Ajoutez sa paie en bas de vos paies.";
+    let Some(a) = partiel else {
+        return Ok(format!("{} {}", ne_compte_pas(NatureDUnePiece::Aem, None, "ses libellés s'impriment en signes qui ne se lisent pas"), ajoutez));
+    };
+    Ok(match a.ce_qui_manque() {
+        None => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une AEM lue est refusée sans rien qui lui manque.".to_string())),
+        Some(M::Corrige(c)) => format!(
+            "{} Déposez le bulletin du même mois.",
+            ne_compte_pas(NatureDUnePiece::Aem, periode, &format!("c'est une AEM {}, qui corrige une autre attestation", c.en_mots()))
+        ),
+        Some(M::Faute(_)) => ne_se_lit_pas_en_entier(NatureDUnePiece::Aem, periode),
+        Some(M::Cases(cases)) => {
+            // Chaque case, et si elle se dit au pluriel.
+            let dits: Vec<(&str, bool)> = cases
+                .iter()
+                .map(|c| match c {
+                    C::Nir => ("le numéro de sécurité sociale", false),
+                    C::Mois => ("le mois", false),
+                    C::Dates => ("les dates du contrat", true),
+                    C::Compteurs => ("les heures, les cachets et les jours", true),
+                    C::Brut => ("le salaire brut", false),
+                    C::Periode => ("des dates dans le mois de l'attestation", true),
+                })
+                .collect();
+            let verbe = match dits.as_slice() {
+                [(_, false)] => "ne se lit pas",
+                _ => "ne se lisent pas",
+            };
+            let mots: Vec<&str> = dits.iter().map(|(m, _)| *m).collect();
+            format!("{} {}", ne_compte_pas(NatureDUnePiece::Aem, periode, &format!("{} {}", et_dits(&mots), verbe)), ajoutez)
+        }
+    })
+}
+
+/// UN BULLETIN QUI NE SE LIT PAS EN ENTIER, dont les dates ne se lisent pas : sa page `page` (a partir de 1) le situe
+/// dans son fichier ; la personne peut saisir sa paie elle-meme.
+fn bulletin_de_la_page(page: usize) -> String {
+    format!("Le bulletin de la page {} ne se lit pas en entier : il ne compte pas. Ajoutez sa paie en bas de vos paies.", page)
+}
+
+/// LES CHIFFRES D'UNE PAIE, tels que la personne les lit (« 16 h, 2 cachets, 4 jours, 244,20 € ») : seulement ceux qui
+/// sont dits, au singulier sous deux ; « aucun chiffre » quand rien ne l'est.
+fn chiffres_dits(heures: Option<Heures>, cachets: Option<Cachets>, jours: Option<Jours>, brut: Option<Montant>) -> String {
+    use socle::texte::{au_pluriel, par_milliers};
+    let dits: Vec<String> = [
+        heures.map(socle::texte::heures),
+        cachets.map(|c| format!("{} {}", par_milliers(c), if au_pluriel(c) { "cachets" } else { "cachet" })),
+        jours.map(|j| format!("{} {}", par_milliers(j), if au_pluriel(j) { "jours" } else { "jour" })),
+        brut.map(euros),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    match dits.is_empty() {
+        true => "aucun chiffre".to_string(),
+        false => dits.join(", "),
+    }
+}
+
 /// Le nom d'une personne, tel qu'une piece l'imprime.
 fn nom_de(identite: &declarations::identite::IdentiteDeclaree) -> Option<String> {
     let mots: Vec<&str> = [identite.prenoms.as_deref(), identite.nom.as_deref()].into_iter().flatten().filter(|m| !m.trim().is_empty()).collect();
@@ -1011,29 +1791,90 @@ fn nom_de(identite: &declarations::identite::IdentiteDeclaree) -> Option<String>
 struct DossierDesPieces {
     attestees: Vec<Attestee>,
     pieces: DitDesPieces,
+    /// Les paies des bulletins deposes qui ne se comparent pas au minimum de leur convention, pour l'editeur.
+    non_comparees: Vec<MinimumNonCompare>,
+}
+
+/// CE QU'EST UNE PIECE DEPOSEE, tel que le tri et la lecture l'ont reconnu : sa ligne le dit (`pieces_dites`). Une piece
+/// que rien ne reconnait n'en a pas (un contrat, une DSN, un fichier qui ne se lit pas).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NatureDUnePiece {
+    Bulletin,
+    Image,
+    /// Une piece en image (un scan, ou un PDF dont le texte ne porte que les valeurs) dont les pages lues sont des AEM.
+    AemSurImage,
+    Certificat,
+    Aem,
+    Archive,
+    Copie,
 }
 
 /// CE QUE LA ROUTE DIT DES PIECES DEPOSEES, fichier par fichier : chaque fichier pose a la racine de `mes-pieces/` (une
-/// archive tient ce qu'elle contient), meme s'il n'y a rien a en dire : sa nature, ses employeurs, et ses phrases ; et
-/// les pieces dont rien ne se lit (`non_lues`, par leur chemin : une piece d'une archive compte pour elle seule), que la
-/// reponse compte : le calcul se fait sans elles (Léandre, 30/11/2026 : « ça n'empêche pas de faire le calcul »).
+/// archive tient ce qu'elle contient), meme s'il n'y a rien a en dire : sa nature, ses employeurs, ses phrases, et les
+/// dates qu'une piece qui ne compte pas laisse lire. Le calcul se fait sans les pieces dont rien ne se lit (Léandre,
+/// 30/11/2026 : « ça n'empêche pas de faire le calcul ») ; la ligne de chacune le dit (`pieces_dites`).
 #[derive(Default)]
 struct DitDesPieces {
     fichiers: BTreeMap<String, CeQuiSeDitDUnFichier>,
-    non_lues: std::collections::BTreeSet<String>,
 }
 
 /// Ce que la route dit d'un fichier pose : sa nature (ce que le tri et la lecture en ont reconnu ; aucune : rien de
-/// reconnu), les employeurs que ses pieces disent (aucun : aucun n'est lu), et ses phrases.
+/// reconnu), les employeurs que ses pieces disent (aucun : aucun n'est lu), ses phrases, et les dates de ses pages qui
+/// ne comptent pas, quand elles se lisent (`dates`).
 #[derive(Default)]
 struct CeQuiSeDitDUnFichier {
-    nature: Option<&'static str>,
+    nature: Option<NatureDUnePiece>,
     employeurs: std::collections::BTreeSet<String>,
     dit: Vec<String>,
+    dates: Vec<Periode>,
     /// Une piece en image, pose lui-meme : son nombre de pages, que la charge peut porter lues (`lu_sur_image`).
     sur_image: Option<usize>,
     /// Ses valeurs lues sur l'image qui restent a verifier, chacune avec le bout de l'image ou elle se lit.
     a_verifier: Vec<BoutAVerifier>,
+    /// Ses paies sous le minimum de leur convention (`minimum_du_bulletin`).
+    minimums: Vec<SousLeMinimumDit>,
+    /// Ce que sa ligne dit toujours, quoi qu'il s'en lise d'autre, avec ce qu'il faut faire (`a_faire_dire` : une
+    /// archive rangee dedans qui ne s'ouvre pas).
+    a_faire: Vec<String>,
+}
+
+/// UNE PAIE D'UN BULLETIN DEPOSE SOUS LE MINIMUM DE SA CONVENTION, sur la ligne de sa piece (la maquette de Leandre du
+/// 04/12/2026, ticket #736) : la phrase, chiffres a l'appui, et le lien qui ouvre l'article qui fixe le minimum
+/// (`droit::source::TexteALire::l_article`, l'adresse de la bulle « i » du logiciel).
+#[derive(Debug, Serialize)]
+struct SousLeMinimumDit {
+    phrase: String,
+    lire: droit::source::TexteALire,
+}
+
+/// UNE PAIE D'UN BULLETIN DEPOSE QUI NE SE COMPARE PAS AU MINIMUM DE SA CONVENTION, telle qu'elle part chez l'editeur
+/// (`noter_les_minimums_non_compares`) : rien de personnel, ni nom, ni NIR, ni montant ; la convention lue, l'emploi tel
+/// qu'imprime, la regle de la rubrique de la ligne, et ce qui a manque.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+struct MinimumNonCompare {
+    idcc: Option<droit::fiche::Idcc>,
+    emploi: Option<String>,
+    rubrique: Option<droit::catalogue::RegleDeRubrique>,
+    manque: engagement::minima::ManqueAuMinimum,
+}
+
+/// LES DATES D'UNE PAIE, en mots : « du 12/05/2026 au 15/05/2026 », « le 12/05/2026 », ou sa seule fin quand son debut
+/// n'est pas dit.
+fn dates_en_mots(debut: Option<Jour>, fin: Jour) -> String {
+    match debut {
+        Some(d) if d != fin => format!("du {} au {}", d.jj_mm_aaaa(), fin.jj_mm_aaaa()),
+        Some(_) => format!("le {}", fin.jj_mm_aaaa()),
+        None => format!("finissant le {}", fin.jj_mm_aaaa()),
+    }
+}
+
+/// UNE PAIE EN MOTS, telle que la personne la reconnait, la seule facon de la dire : ses dates, et son employeur quand
+/// il se lit (« la paie du 12/05/2026 au 15/05/2026 chez Théâtre X »).
+fn paie_en_mots(debut: Option<Jour>, fin: Jour, employeur: Option<&str>) -> String {
+    match employeur {
+        Some(e) => format!("la paie {} chez {}", dates_en_mots(debut, fin), e),
+        None => format!("la paie {}", dates_en_mots(debut, fin)),
+    }
 }
 
 /// L'EMPLOYEUR D'UNE PIECE, en mots, tel que le moteur l'a lu : sa raison sociale, sinon son Siren ; aucun quand la
@@ -1060,26 +1901,38 @@ impl DitDesPieces {
         self.fichiers.entry(fichier_pose(chemin).to_string()).or_default();
     }
 
-    /// Rien ne se lit de la piece `chemin` : elle ne compte pas, et la reponse le dit.
-    fn non_lue(&mut self, chemin: &str) {
-        self.non_lues.insert(chemin.to_string());
+    /// Les dates `periode` d'une page de `chemin` qui ne compte pas, quand elles se lisent : sa ligne dit si le bulletin
+    /// de cette paie est deja la (`pieces_dites`).
+    fn dates(&mut self, chemin: &str, periode: Option<Periode>) {
+        if let Some(p) = periode {
+            self.fichiers.entry(fichier_pose(chemin).to_string()).or_default().dates.push(p);
+        }
     }
 
-    /// Ce que la route dit de `chemin`, a sa page `page` quand elle en a une : la phrase, sous le fichier pose, precedee
-    /// du chemin dans l'archive et de la page.
-    fn dire(&mut self, chemin: &str, page: Option<usize>, phrase: &str) {
+    /// Ce que la route dit de `chemin` : la phrase, sous le fichier pose, precedee du chemin dans l'archive. Une page ne
+    /// se nomme pas par son numero, qui ne dit rien a la personne : ses dates la disent.
+    fn dire(&mut self, chemin: &str, phrase: &str) {
         let pose = fichier_pose(chemin);
-        let dedans = chemin.strip_prefix(pose).and_then(|r| r.strip_prefix('/')).map(str::to_string);
-        let ou: Vec<String> = dedans.into_iter().chain(page.map(|p| format!("page {}", p))).collect();
-        let dite = match ou.is_empty() {
-            true => {
+        let dedans = chemin.strip_prefix(pose).and_then(|r| r.strip_prefix('/'));
+        let dite = match dedans {
+            None => {
                 // La phrase seule commence par une capitale ; le reste tel qu'il s'ecrit (« AEM », « DSN »).
                 let mut c = phrase.chars();
                 c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
             }
-            false => format!("{} : {}", ou.join(", "), phrase),
+            Some(d) => format!("{} : {}", d, phrase),
         };
         self.fichiers.entry(pose.to_string()).or_default().dit.push(dite);
+    }
+
+    /// Ce que la route dit de `chemin` (`dire`), que la ligne du fichier pose dit aussi, avec ce qu'il faut faire, meme
+    /// quand d'autres de ses pieces se lisent.
+    fn a_faire_dire(&mut self, chemin: &str, phrase: &str) {
+        self.dire(chemin, phrase);
+        let f = self.fichiers.entry(fichier_pose(chemin).to_string()).or_default();
+        if let Some(d) = f.dit.last().cloned() {
+            f.a_faire.push(d);
+        }
     }
 
     /// La phrase `phrase` sous le fichier pose d'ou vient `chemin`, telle quelle.
@@ -1088,7 +1941,7 @@ impl DitDesPieces {
     }
 
     /// La nature du fichier `chemin`, quand il est pose lui-meme (un fichier dans une archive : l'archive a la sienne).
-    fn nature(&mut self, chemin: &str, nature: &'static str) {
+    fn nature(&mut self, chemin: &str, nature: NatureDUnePiece) {
         if fichier_pose(chemin) == chemin {
             self.fichiers.entry(chemin.to_string()).or_default().nature = Some(nature);
         }
@@ -1106,19 +1959,16 @@ impl DitDesPieces {
         self.fichiers.entry(fichier_pose(chemin).to_string()).or_default().a_verifier.push(bout);
     }
 
+    /// Une paie du fichier pose d'ou vient `chemin` sous le minimum de sa convention.
+    fn sous_le_minimum(&mut self, chemin: &str, dit: SousLeMinimumDit) {
+        self.fichiers.entry(fichier_pose(chemin).to_string()).or_default().minimums.push(dit);
+    }
+
     /// Un employeur que dit une piece du fichier pose d'ou vient `chemin` ; aucun : rien a noter.
     fn employeur(&mut self, chemin: &str, employeur: Option<String>) {
         if let Some(e) = employeur {
             self.fichiers.entry(fichier_pose(chemin).to_string()).or_default().employeurs.insert(e);
         }
-    }
-
-    /// Les pieces, telles que la route les rend.
-    fn dites(self) -> Vec<PieceDite> {
-        self.fichiers
-            .into_iter()
-            .map(|(fichier, f)| PieceDite { fichier, nature: f.nature, employeurs: f.employeurs.into_iter().collect(), dit: f.dit, sur_image: f.sur_image, a_verifier: f.a_verifier })
-            .collect()
     }
 }
 
@@ -1126,6 +1976,9 @@ impl DitDesPieces {
 /// ouvertes, les AEM deposees copiees pour leur lecteur), efface par l'appelant ; `lu_sur_image` et `corrections` : les
 /// mots reconnus sur les pieces en image, et les paies que la personne en a verifiees.
 fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Option<&[PieceLueSurImage]>, corrections: Option<&[CorrectionDUnePaie]>) -> R<DossierDesPieces> {
+    // Chaque PDF se releve une fois pour toute la lecture (`import::releve`) : le tri, ses lecteurs, et les mots du texte
+    // d'un PDF qui se lit sur son image.
+    let _releves = import::releve::Releves::ouvrir();
     let tri = import::tri::trier(dossier, &travail.join("tri"))?;
     let table = import::bulletin_lu::Table::livree()?;
     let mut pieces = DitDesPieces::default();
@@ -1139,18 +1992,9 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
         };
         pieces.fichier(&sous);
         pieces.dire_tel_quel(&sous, m.dit());
-        // Elle ne compte pas, par son chemin (son nom, ou son rang, sous ce qui la porte) : deux entrees de meme phrase
-        // sont deux pieces.
-        let entree = match &m.entree {
-            import::tri::EntreeDeCote::Nommee(n) => n.clone(),
-            import::tri::EntreeDeCote::SansNom(rang) => format!("entrée n° {}", rang),
-        };
-        pieces.non_lue(&match &m.dans {
-            Some(d) => format!("{}/{}", d.texte(), entree),
-            None => entree,
-        });
     }
     let mut attestees = Vec::new();
+    let mut non_comparees = Vec::new();
     let mut bulletins: Vec<(String, usize, NomDeFichier, import::bulletin_lu::BulletinLu, Nir)> = Vec::new();
     let aem_dir = travail.join("aem");
     // Les AEM deposees, par leur copie : le nom du fichier pose, et l'employeur s'il est seul.
@@ -1168,8 +2012,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                 let e = import::dsn_aem::employeur_aem(&f.disque)?;
                 let siren = (e.sirens.len() == 1).then(|| e.sirens.keys().next().cloned()).flatten();
                 aem_employeurs.insert(copie.texte().to_string(), (nom.clone(), cle_d_employeur(siren, None), e.sirens.len()));
-                pieces.dire(&nom, None, "AEM déposée, lue.");
-                pieces.nature(&nom, "AEM déposée");
+                pieces.nature(&nom, NatureDUnePiece::Aem);
             }
             Sorte::PdfTexte => {
                 let Some(copie) = nom_copie(f)? else { continue };
@@ -1180,8 +2023,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                 let (certificats, aem) = match (import::certificat_lu::lire(&f.disque), import::aem_lu::lire(&f.disque)) {
                     (Ok(c), Ok(a)) => (c, a),
                     (Err(e), _) | (_, Err(e)) => {
-                        pieces.dire(&nom, None, &fichier_illisible(e, f, &nom)?);
-                        pieces.non_lue(&nom);
+                        pieces.dire(&nom, &fichier_illisible(e)?);
                         continue;
                     }
                 };
@@ -1189,8 +2031,9 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                     pages_certificats.insert(pc.page);
                     let c = match pc.resultat {
                         Ok(c) => c,
-                        Err((raison, partiel)) => {
-                            pieces.dire(&nom, Some(pc.page), &format!("{}{} ; il ne compte pas.", dates_lues(partiel.periode), raison));
+                        Err((_, partiel)) => {
+                            pieces.dire(&nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Certificat, partiel.periode));
+                            pieces.dates(&nom, partiel.periode);
                             continue;
                         }
                     };
@@ -1200,31 +2043,34 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                             (false, true) => "pas de numéro de sécurité sociale",
                             (true, _) => "pas ses dates",
                         };
-                        pieces.dire(&nom, Some(pc.page), &format!("{}le certificat Congés Spectacles n'imprime {} : il ne compte pas.", dates_lues(c.periode), manque));
+                        pieces.dire(&nom, &ne_compte_pas(NatureDUnePiece::Certificat, c.periode, &format!("il n'imprime {}", manque)));
+                        pieces.dates(&nom, c.periode);
                         continue;
                     };
                     // Artiste ou technicien : l'emploi, quand il nomme un metier du catalogue, comme pour un bulletin ; il
                     // dit si le nombre du certificat compte des cachets ou des jours (`contrat_du_certificat`).
+                    // Quand il ne se lit pas, la paie ne compte pas, et la ligne de sa piece dit quoi faire (`a_faire`).
                     let statut = match crate::importation::bulletins::statut_et_metier(None, c.emploi.as_deref(), false, None) {
                         Ok(e) => e.ecrit.statut,
-                        Err(e) => {
-                            pieces.dire(&nom, Some(pc.page), &format!("artiste ou technicien ne se lit pas ({}).", e.phrase));
-                            None
-                        }
+                        Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
+                        Err(_) => None,
                     };
                     let ligne = match contrat_du_certificat(&c, statut, None, &copie) {
                         Ok((ligne, _)) => ligne,
-                        Err(e) => {
-                            pieces.dire(&nom, Some(pc.page), &format!("{}le certificat ne compte pas : {}.", dates_lues(Some(periode)), e.phrase));
+                        Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
+                        Err(_) => {
+                            pieces.dire(&nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Certificat, Some(periode)));
+                            pieces.dates(&nom, Some(periode));
                             continue;
                         }
                     };
                     let lue = cle_d_employeur(c.employeur.siret.as_ref().map(droit::fiche::Siret::siren), c.employeur.raison_sociale.as_ref());
                     let piece = format!("{}, page {}", nom, pc.page);
-                    let employeur = seules.cle(lue, &nom, Some(pc.page), SANS_EMPLOYEUR, &mut pieces);
+                    let employeur = seules.cle(lue, &nom, SANS_EMPLOYEUR, &mut pieces);
                     pieces.employeur(&nom, employeur_lu(c.employeur.raison_sociale.as_ref(), &employeur));
                     attestees.push(Attestee {
                         piece,
+                        fichier: fichier_pose(&nom).to_string(),
                         nir,
                         employeur,
                         raison_sociale: c.employeur.raison_sociale.clone(),
@@ -1239,22 +2085,23 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                         statut,
                         salaire_d_enseignement: None,
                         sur_image: None,
+                        cout: None,
                     });
                     certificats_lus += 1;
                 }
                 if certificats_lus > 0 {
-                    pieces.dire(&nom, None, &format!("certificat Congés Spectacles, {} page(s) lue(s) ; il ne dit pas les heures, seulement les cachets ou les jours.", certificats_lus));
-                    pieces.nature(&nom, "certificat Congés Spectacles");
+                    pieces.nature(&nom, NatureDUnePiece::Certificat);
                 }
                 if !aem.is_empty() {
-                    let mut lues = 0usize;
                     for p in aem {
                         if pages_certificats.contains(&p.page) {
                             continue;
                         }
                         let import::aem_lu::Lecture::Lue(a) = p.lecture else {
-                            if let import::aem_lu::Lecture::Refusee { raison, partiel, .. } = p.lecture {
-                                pieces.dire(&nom, Some(p.page), &format!("{}{}.", dates_lues(partiel.and_then(|a| a.periode)), raison));
+                            if let import::aem_lu::Lecture::Refusee { partiel, .. } = p.lecture {
+                                let dates = partiel.as_ref().and_then(|a| a.periode);
+                                pieces.dire(&nom, &aem_refusee(partiel.as_ref())?);
+                                pieces.dates(&nom, dates);
                             }
                             continue;
                         };
@@ -1264,13 +2111,15 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                                 (false, true) => "pas de numéro de sécurité sociale",
                                 (true, _) => "pas de période",
                             };
-                            pieces.dire(&nom, Some(p.page), &format!("l'AEM n'imprime {} : elle ne se compte pas.", manque));
+                            pieces.dire(&nom, &ne_compte_pas(NatureDUnePiece::Aem, a.periode, &format!("elle n'imprime {}", manque)));
                             continue;
                         };
                         let ligne = match contrat_de_l_aem(&a, None, &copie) {
                             Ok((ligne, _)) => ligne,
-                            Err(e) => {
-                                pieces.dire(&nom, Some(p.page), &format!("{}{} : elle ne compte pas.", dates_lues(Some(periode)), e.phrase));
+                            Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
+                            Err(_) => {
+                                pieces.dire(&nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Aem, Some(periode)));
+                                pieces.dates(&nom, Some(periode));
                                 continue;
                             }
                         };
@@ -1281,7 +2130,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                             (Some(d), Some(f)) => match Periode::du_au(d, f) {
                                 Ok(c) => Some(c),
                                 Err(_) => {
-                                    pieces.dire(&nom, Some(p.page), &format!("l'AEM imprime une embauche le {}, après la fin du contrat le {} : ses dates sont incohérentes.", d.jj_mm_aaaa(), f.jj_mm_aaaa()));
+                                    pieces.dire(&nom, &format!("AEM {}son embauche, le {}, est après la fin de son contrat, le {} : vérifiez ses dates.", dates_lues(Some(periode)), d.jj_mm_aaaa(), f.jj_mm_aaaa()));
                                     None
                                 }
                             },
@@ -1289,10 +2138,11 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                         };
                         let lue = cle_d_employeur(a.employeur.siret.as_ref().map(droit::fiche::Siret::siren), a.employeur.raison_sociale.as_ref());
                         let piece = format!("{}, page {}", nom, p.page);
-                        let employeur = seules.cle(lue, &nom, Some(p.page), SANS_EMPLOYEUR, &mut pieces);
+                        let employeur = seules.cle(lue, &nom, SANS_EMPLOYEUR, &mut pieces);
                         pieces.employeur(&nom, employeur_lu(a.employeur.raison_sociale.as_ref(), &employeur));
                         attestees.push(Attestee {
                             piece,
+                            fichier: fichier_pose(&nom).to_string(),
                             nir,
                             employeur,
                             raison_sociale: a.employeur.raison_sociale.clone(),
@@ -1306,23 +2156,16 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                             statut: a.statut,
                             salaire_d_enseignement: None,
                             sur_image: None,
+                            cout: None,
                         });
-                        lues += 1;
                     }
-                    pieces.dire(&nom, None, &format!("AEM en PDF, {} page(s) lue(s).", lues));
-                    pieces.nature(&nom, "AEM en PDF");
-                    if lues + certificats_lus == 0 {
-                        pieces.non_lue(&nom);
-                    }
+                    pieces.nature(&nom, NatureDUnePiece::Aem);
                     continue;
                 }
                 let lectures = match import::bulletin_lu::lire_avec(&f.disque, &table) {
                     Ok(l) => l,
                     Err(e) => {
-                        pieces.dire(&nom, None, &fichier_illisible(e, f, &nom)?);
-                        if certificats_lus == 0 {
-                            pieces.non_lue(&nom);
-                        }
+                        pieces.dire(&nom, &fichier_illisible(e)?);
                         continue;
                     }
                 };
@@ -1343,12 +2186,13 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                             continue;
                         }
                         Err(import::bulletin_lu::Refus::SansTexte(_)) => {
-                            pieces.dire(&nom, Some(l.page), &format!("{}.", import::tri::IMAGE));
+                            pieces.dire(&nom, PAGE_EN_IMAGE);
                             autres += 1;
                             continue;
                         }
-                        Err(r) => {
-                            pieces.dire(&nom, Some(l.page), &format!("ce bulletin ne se lit pas en entier ({}) : il ne compte pas.", r.raison()));
+                        Err(_) => {
+                            // Ses dates ne se lisent pas : sa page le situe dans le fichier.
+                            pieces.dire(&nom, &bulletin_de_la_page(l.page));
                             autres += 1;
                             continue;
                         }
@@ -1358,76 +2202,95 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                             bulletins.push((nom.clone(), l.page, copie.clone(), b, nir));
                             lues += 1;
                         }
-                        Ok(None) => pieces.dire(&nom, Some(l.page), "le bulletin n'imprime pas de numéro de sécurité sociale, il ne se range à personne."),
-                        Err(e) => pieces.dire(&nom, Some(l.page), &e.phrase),
+                        Ok(None) => pieces.dire(&nom, &ne_compte_pas(NatureDUnePiece::Bulletin, Some(b.periode), "il n'imprime pas de numéro de sécurité sociale")),
+                        Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
+                        Err(_) => pieces.dire(&nom, &ne_compte_pas(NatureDUnePiece::Bulletin, Some(b.periode), "son numéro de sécurité sociale ne se lit pas")),
                     }
                 }
                 match (inconnues.len(), lues + autres + certificats_lus) {
                     (0, _) => {}
-                    (_, 0) => pieces.dire(&nom, None, PIECE_INCONNUE),
-                    _ => {
-                        for page in inconnues {
-                            pieces.dire(&nom, Some(page), PIECE_INCONNUE);
-                        }
+                    // RIEN NE SE RECONNAIT PAR LE TEXTE : le PDF se lit sur son image, comme un scan (une AEM imprimee
+                    // dont le texte ne porte que les valeurs, ses intitules etant dans l'image du formulaire), avec les mots
+                    // de son texte, que le releve deja fait pour ses bulletins donne une seconde fois sans relire le PDF.
+                    (_, 0) => {
+                        let lues = lu_sur_image.into_iter().flatten().find(|p| p.fichier == nom);
+                        let releve = match import::releve::du_pdf(&f.disque) {
+                            Ok(r) => r,
+                            Err(r) => {
+                                pieces.dire(&nom, &fichier_illisible(r.en_echec())?);
+                                continue;
+                            }
+                        };
+                        piece_en_image(inst, f, &nom, f.pages.len(), Some(&releve.releve.pages), lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?;
+                        continue;
                     }
+                    (1, _) => pieces.dire(&nom, PAGE_INCONNUE),
+                    (n, _) => pieces.dire(&nom, &format!("{} pages ne sont ni un bulletin de paie, ni une AEM, ni un certificat Congés Spectacles : elles ne comptent pas.", n)),
                 }
-                if lues > 0 {
-                    pieces.dire(&nom, None, &format!("{} bulletin(s) lu(s).", lues));
-                    pieces.nature(&nom, "bulletin de paie");
-                }
-                if lues + certificats_lus == 0 {
-                    pieces.non_lue(&nom);
+                // Un bulletin, meme quand aucune de ses pages ne se lit en entier : sa ligne dit qu'il est a refaire.
+                if lues + autres > 0 && certificats_lus == 0 {
+                    pieces.nature(&nom, NatureDUnePiece::Bulletin);
                 }
             }
             Sorte::Dsn => {
-                pieces.dire(&nom, None, "une DSN ne se compte pas ici ; déposez les bulletins de ses paies.");
-                pieces.nature(&nom, "DSN");
+                pieces.dire(&nom, "Une DSN ne compte pas ici : déposez les bulletins de ses paies.");
             }
-            // Une archive se dit par ce qu'elle contient ; une copie exacte, par ce que le tri en dit.
-            Sorte::Archive | Sorte::Doublon => {
-                if let Some(r) = &f.raison {
-                    pieces.dire(&nom, None, r);
+            // Une archive se dit par ce qu'elle contient : ses fichiers ont chacun leur ligne.
+            Sorte::Archive => pieces.nature(&nom, NatureDUnePiece::Archive),
+            // Un zip range dans trop de zips ne s'ouvre pas : sa ligne dit de deposer ses fichiers sortis.
+            Sorte::ArchiveTropProfonde => {
+                pieces.a_faire_dire(&nom, ARCHIVE_TROP_PROFONDE);
+                pieces.nature(&nom, NatureDUnePiece::Archive);
+            }
+            // Une copie exacte d'une piece deja deposee : la piece dont elle est la copie.
+            Sorte::Doublon => {
+                if let Some(premier) = &f.doublon_de {
+                    pieces.dire(&nom, &format!("C'est la même pièce que {} : elle ne compte qu'une fois.", premier.texte()));
                 }
-                if f.sorte == Sorte::Archive {
-                    pieces.nature(&nom, "archive");
-                }
+                pieces.nature(&nom, NatureDUnePiece::Copie);
             }
             Sorte::PdfSansTexte if !f.pages.is_empty() => {
                 let lues = lu_sur_image.into_iter().flatten().find(|p| p.fichier == nom);
-                piece_en_image(inst, f, &nom, f.pages.len(), lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?;
+                piece_en_image(inst, f, &nom, f.pages.len(), None, lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?;
             }
             Sorte::PdfSansTexte => {
-                pieces.dire(&nom, None, &format!("{}.", import::tri::IMAGE));
-                pieces.nature(&nom, "image");
-                pieces.non_lue(&nom);
+                pieces.dire(&nom, IMAGE_NON_LUE);
+                pieces.nature(&nom, NatureDUnePiece::Image);
             }
             Sorte::Autre if est_une_image(&f.disque)? => {
                 let lues = lu_sur_image.into_iter().flatten().find(|p| p.fichier == nom);
-                piece_en_image(inst, f, &nom, 1, lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?;
+                piece_en_image(inst, f, &nom, 1, None, lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?;
             }
             Sorte::Contrat => {
-                pieces.dire(&nom, None, &format!("{}.", import::tri::CONTRAT));
-                pieces.nature(&nom, "contrat");
+                pieces.dire(&nom, "C'est un contrat : il ne compte pas. Déposez les bulletins de ses paies.");
             }
+            // Dans une archive (une archive rangee dedans qui ne s'ouvre pas, une entree qui ne s'extrait pas), la ligne de
+            // l'archive le dit, meme quand ses autres pieces se lisent.
             Sorte::Illisible | Sorte::Autre => {
-                pieces.dire(&nom, None, &format!("ce fichier ne se lit pas. {}", import::tri::ACCEPTE));
-                pieces.non_lue(&nom);
+                let phrase = format!("Ce fichier ne se lit pas : il ne compte pas. {}", ACCEPTEES);
+                match f.archive {
+                    Some(_) => pieces.a_faire_dire(&nom, &phrase),
+                    None => pieces.dire(&nom, &phrase),
+                }
             }
         }
     }
     // Les AEM deposees, par le lecteur de l'import (`dsn_aem::lire_aem`), dans leur copie : ce qu'il dit d'une copie se
     // dit du fichier pose.
     if aem_dir.is_dir() {
-        let (contrats, illisibles, fautes) = import::dsn_aem::lire_aem(&aem_dir)?;
-        let n_illisibles = illisibles.len();
-        for (i, n) in illisibles.into_iter().chain(fautes).enumerate() {
+        // Une case laissee vide (le numero d'objet) ne retire pas le contrat, et les droits ne la lisent pas : seul ce
+        // qui ne se lit pas se dit.
+        let (contrats, illisibles, _) = import::dsn_aem::lire_aem(&aem_dir)?;
+        // Ce qui ne se lit pas dans une AEM se dit en mots simples, avec quoi faire : une fois par raison et par fichier.
+        let mut dites = std::collections::BTreeSet::new();
+        for n in illisibles {
             let pose = match aem_employeurs.get(&n.fichier) {
                 Some((pose, _, _)) => pose.clone(),
                 None => n.fichier.clone(),
             };
-            pieces.dire(&pose, None, &n.phrase);
-            if i < n_illisibles {
-                pieces.non_lue(&pose);
+            let phrase = aem_qui_ne_se_lit_pas(&n)?;
+            if dites.insert((pose.clone(), phrase.clone())) {
+                pieces.dire(&pose, &phrase);
             }
         }
         for c in contrats {
@@ -1437,11 +2300,12 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
             };
             let pourquoi = match sirens {
                 0 | 1 => SANS_EMPLOYEUR.to_string(),
-                n => format!("l'AEM porte {} employeurs (Siren), et la route ne lit pas lequel est celui de chaque contrat", n),
+                n => format!("l'AEM porte {} employeurs, sans dire lequel est celui de chaque contrat", n),
             };
-            let employeur = seules.cle(lue, &piece, None, &pourquoi, &mut pieces);
+            let employeur = seules.cle(lue, &piece, &pourquoi, &mut pieces);
             pieces.employeur(&piece, employeur_lu(None, &employeur));
             attestees.push(Attestee {
+                fichier: fichier_pose(&piece).to_string(),
                 piece,
                 nir: c.nir.clone(),
                 employeur,
@@ -1457,6 +2321,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                 statut: None,
                 salaire_d_enseignement: None,
                 sur_image: None,
+                cout: None,
             });
         }
     }
@@ -1473,30 +2338,33 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
         let compte = import::bulletin_lu::compteurs(b, &freres, inst).and_then(|c| contrat_du_bulletin(b, *page, &c, &None, copie));
         let ligne = match compte {
             Ok((_, ligne)) => ligne,
-            Err(e) => {
-                pieces.dire(nom, Some(*page), &format!("le contrat ne se compte pas ({}).", e.phrase));
+            Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
+            Err(_) => {
+                pieces.dire(nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Bulletin, Some(b.periode)));
+                pieces.dates(nom, Some(b.periode));
                 continue;
             }
         };
         let raison = b.entreprise.employeur.raison_sociale.clone();
         let lue = cle_d_employeur(b.entreprise.employeur.siret.as_ref().map(droit::fiche::Siret::siren), raison.as_ref());
         let piece = format!("{}, page {}", nom, page);
-        let employeur = seules.cle(lue, nom, Some(*page), SANS_EMPLOYEUR, &mut pieces);
+        let employeur = seules.cle(lue, nom, SANS_EMPLOYEUR, &mut pieces);
         pieces.employeur(nom, employeur_lu(raison.as_ref(), &employeur));
         // Artiste ou technicien : le statut imprime, sinon l'emploi quand il nomme un metier du catalogue, comme a
-        // l'import (`statut_et_metier`) ; un emploi qui ne se resout pas se dit, et le bulletin ne dit rien.
+        // l'import (`statut_et_metier`) ; un emploi qui ne se resout pas : la paie ne compte pas, et la ligne de sa piece
+        // dit quoi faire (`a_faire`).
         let statut = match crate::importation::bulletins::statut_et_metier(b.salarie.statut.as_deref(), b.salarie.emploi.as_deref(), false, None) {
             Ok(e) => e.ecrit.statut,
-            Err(e) => {
-                pieces.dire(nom, Some(*page), &format!("artiste ou technicien ne se lit pas ({}).", e.phrase));
-                None
-            }
+            Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
+            Err(_) => None,
         };
         attestees.push(Attestee {
             statut,
             salaire_d_enseignement: salaire_d_enseignement(inst, b)?,
             sur_image: None,
+            cout: cout_lu(b),
             piece,
+            fichier: fichier_pose(nom).to_string(),
             nir: nir.clone(),
             employeur,
             raison_sociale: raison,
@@ -1511,8 +2379,185 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                 None => SourceDuPlafond::DuContrat { contrat: None, paie: b.periode },
             },
         });
+        minimum_du_bulletin(inst, &bulletins, i, &mut pieces, &mut non_comparees)?;
     }
-    Ok(DossierDesPieces { attestees, pieces })
+    Ok(DossierDesPieces { attestees, pieces, non_comparees })
+}
+
+/// LA PAIE DU BULLETIN DEPOSE `bulletins[i]` CONFRONTEE AU MINIMUM DE SA CONVENTION (Léandre, 28/11/2026 : « voir les
+/// minimums sur la page pour savoir si notre employeur nous a payé moins que le syndical », ticket #736), par le chemin
+/// de l'aide et de l'avertissement d'une compagnie (`engagement::minima::minimum_d_un_bulletin`) : la convention que le
+/// bulletin imprime (`idcc_du_bulletin`, comme a l'import), le metier que son emploi nomme (`droit::emplois::par_intitule`,
+/// comme `statut_et_metier`), ses lignes de salaire (celles dont le travail se declare en heures ou en cachets,
+/// `droit::catalogue::Rubrique::declaree_en`) au prix d'une unite qu'elles impriment, et les representations que les
+/// bulletins deposes du meme salarie chez le meme employeur comptent dans le mois de sa fin (aucune : une ligne de
+/// representation ne dit pas ses cachets). Une ligne sous le minimum se dit sur la ligne de la piece ; ce qui empeche de
+/// comparer ne se dit pas, et part chez l'editeur (`non_comparees`). Le bulletin lu sur une image n'est pas ici : ses
+/// lignes ne se lisent pas.
+fn minimum_du_bulletin(
+    inst: &Path,
+    bulletins: &[(String, usize, NomDeFichier, import::bulletin_lu::BulletinLu, Nir)],
+    i: usize,
+    pieces: &mut DitDesPieces,
+    non_comparees: &mut Vec<MinimumNonCompare>,
+) -> R<()> {
+    use engagement::minima::ManqueAuMinimum as Manque;
+    let (nom, page, _, b, nir) = &bulletins[i];
+    let jour = b.periode.fin();
+    let emploi = b.salarie.emploi.as_deref().map(str::trim).filter(|e| !e.is_empty()).map(str::to_string);
+    let idcc = crate::importation::bulletins::idcc_du_bulletin(b)?;
+    let mut manque = |rubrique: Option<droit::catalogue::RegleDeRubrique>, m: Manque| {
+        let n = MinimumNonCompare { idcc: idcc.clone(), emploi: emploi.clone(), rubrique, manque: m };
+        if !non_comparees.contains(&n) {
+            non_comparees.push(n);
+        }
+    };
+    // Les lignes de salaire, chacune au prix d'une unite qu'elle imprime, et l'unite de sa rubrique.
+    let mut lignes: Vec<(engagement::minima::LigneImprimee, droit::catalogue::Unite)> = Vec::new();
+    for l in b.lignes.iter().filter(|l| l.soumis) {
+        let Some(code) = &l.rubrique else { continue };
+        let r = droit::catalogue::rubrique(inst, code, &jour)?;
+        if r.declaree_en().is_none() {
+            continue;
+        }
+        // Le prix d'une unite que la ligne imprime ; une quantite ou un taux absent, ou des cachets a virgule (qui ne sont
+        // pas un nombre de cachets, la seule erreur de `imprime`), et la ligne ne se compare pas : l'editeur le recoit.
+        let paye = match (l.quantite.clone(), l.taux.clone()) {
+            (Some(q), Some(t)) => match engagement::ligne::PaiementDeLigne::imprime(r.unite, q, t) {
+                Ok(p) => p.taux().par_unite().ok_or(Manque::TauxNonImprime),
+                Err(_) => Err(Manque::CachetsAVirgule),
+            },
+            _ => Err(Manque::TauxNonImprime),
+        };
+        match paye {
+            Ok(paye) => lignes.push((engagement::minima::LigneImprimee { regle: r.regle(), paye }, r.unite)),
+            Err(m) => manque(Some(r.regle()), m),
+        }
+    }
+    if lignes.is_empty() {
+        return Ok(());
+    }
+    let Some(idcc) = idcc.clone() else {
+        manque(None, Manque::ConventionNonLue);
+        return Ok(());
+    };
+    let Some((metier, _)) = (match &emploi {
+        Some(e) => droit::emplois::par_intitule(e, crate::importation::bulletins::compare)?,
+        None => None,
+    }) else {
+        manque(None, Manque::EmploiNonReconnu);
+        return Ok(());
+    };
+    // Les representations du mois chez cet employeur : celles des bulletins deposes du meme salarie, du meme employeur
+    // (son Siren, sinon sa raison sociale) et du meme mois ; un employeur qui ne se lit pas, ce bulletin seul.
+    let employeur = |x: &import::bulletin_lu::BulletinLu| cle_d_employeur(x.entreprise.employeur.siret.as_ref().map(droit::fiche::Siret::siren), x.entreprise.employeur.raison_sociale.as_ref());
+    let le_sien = employeur(b);
+    let mut representations = Some(Cachets::ZERO);
+    for (k, (_, _, _, x, n)) in bulletins.iter().enumerate() {
+        let du_mois = n == nir && x.periode.fin().mois_civil() == jour.mois_civil() && le_sien.is_some() && employeur(x) == le_sien;
+        if k != i && !du_mois {
+            continue;
+        }
+        for l in x.lignes.iter().filter(|l| l.soumis) {
+            let Some(code) = &l.rubrique else { continue };
+            if !engagement::minima::est_une_representation(&droit::catalogue::rubrique(inst, code, &x.periode.fin())?.regle())? {
+                continue;
+            }
+            representations = match (representations, l.quantite.clone().map(|q| q.cachets())) {
+                (Some(total), Some(Ok(c))) => Some(total + c),
+                _ => None,
+            };
+        }
+    }
+    let lues: Vec<engagement::minima::LigneImprimee> = lignes.iter().map(|(l, _)| l.clone()).collect();
+    let dit = engagement::minima::minimum_d_un_bulletin(&idcc, &metier, jour, representations, &lues)?;
+    for (rubrique, m) in dit.manques {
+        manque(rubrique, m);
+    }
+    // Un fichier de plusieurs bulletins dit la page de la paie.
+    let plusieurs = bulletins.iter().filter(|x| x.0 == *nom).count() > 1;
+    for s in dit.sous {
+        let unite = match lignes.iter().find(|(l, _)| l.regle == s.regle).map(|(_, u)| *u) {
+            Some(droit::catalogue::Unite::Cachet) => "le cachet",
+            Some(droit::catalogue::Unite::Heure) => "l'heure",
+            Some(droit::catalogue::Unite::Jour) => "la journée",
+            Some(droit::catalogue::Unite::Service) => "le service",
+            Some(droit::catalogue::Unite::Semaine) => "la semaine",
+            Some(droit::catalogue::Unite::Mois) => "le mois",
+            Some(droit::catalogue::Unite::Forfait) => "l'unité",
+            // Une ligne sous le minimum est une des lignes lues, au prix d'une unite : ni introuvable, ni en pourcentage.
+            Some(droit::catalogue::Unite::Pourcentage) | None => {
+                return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une ligne sous le minimum n'a pas d'unité.".to_string()));
+            }
+        };
+        let ou = if plusieurs { format!("Page {} : s", page) } else { "S".to_string() };
+        let phrase = format!(
+            "{}ous le minimum de la convention : payé {} {}, le minimum est de {} ({}, convention {})",
+            ou,
+            euros(s.paye),
+            unite,
+            euros(s.minimum),
+            minuscule(&s.metier),
+            idcc
+        );
+        pieces.sous_le_minimum(nom, SousLeMinimumDit { phrase, lire: droit::source::TexteALire::l_article(&idcc, &s.sources) });
+    }
+    Ok(())
+}
+
+/// LES PAIES DES BULLETINS DEPOSES QUI NE SE COMPARENT PAS AU MINIMUM DE LEUR CONVENTION (`minimum_du_bulletin`) : un
+/// incident chacune, pour l'editeur, par le journal des incidents du poste (la boite du poste : la route est sans
+/// compagnie), puis l'envoi ordinaire (`incidents::envoyer`, qui ne part que si l'envoi a l'editeur est actif ; dans
+/// l'onglet du navigateur, l'envoi de la demo). La page n'en dit rien (Léandre, 28/11/2026 : « Elle dit rien ! Simple.
+/// Par contre si on lit pas ça fait un incident pour nous »). Le genre nomme la cause (ce qui a manque, la convention) ;
+/// le resume dit l'emploi imprime et la rubrique. Une cause deja au journal, au meme resume, ne se note plus : la route
+/// se recalcule a chaque saisie. Un journal qui ne se lit pas, ou un incident qui ne s'ecrit pas, se dit au fil et ne
+/// retient pas la route.
+fn noter_les_minimums_non_compares(inst: &Path, non_comparees: &[MinimumNonCompare]) {
+    use compagnie::incidents;
+    const OU: &str = "droits/minimum";
+    if non_comparees.is_empty() {
+        return;
+    }
+    let boite = compagnie::problemes::boite_du_poste(inst);
+    let racine = boite.dossier();
+    let deja: Vec<(incidents::CleDIncident, String)> = match incidents::lire(racine, None, false) {
+        Ok(lignes) => lignes.into_iter().map(|l| (l.empreinte, l.resume)).collect(),
+        Err(e) => {
+            compagnie::diagnostic::noter_moteur(&format!("Le journal des incidents ne se lit pas : une paie non comparée au minimum ne s'y note pas : {}", e.phrase));
+            return;
+        }
+    };
+    let mut notes = 0;
+    for n in non_comparees {
+        let convention = match &n.idcc {
+            Some(i) => format!("convention {}", i),
+            None => "convention non lue".to_string(),
+        };
+        let genre = format!("minimum non comparé : {} ({})", n.manque.dit(), convention);
+        let dit: Vec<String> = std::iter::once(convention.clone())
+            .chain(n.emploi.as_ref().map(|e| format!("emploi « {} »", e)))
+            .chain(n.rubrique.as_ref().map(|r| format!("rubrique {}", r)))
+            .collect();
+        let resume = format!(
+            "Droits : une paie d'un bulletin déposé ne se compare pas au minimum de sa convention : {} ({}).",
+            n.manque.dit(),
+            dit.join(" ; "),
+        );
+        let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
+        if deja.iter().any(|(e, r)| *e == empreinte && *r == resume) {
+            continue;
+        }
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail: n, trace: None, sans_contexte: true };
+        match incidents::noter(racine, &note) {
+            Ok(Some(_)) => notes += 1,
+            Ok(None) => {}
+            Err(e) => compagnie::diagnostic::noter_moteur(&format!("Une paie non comparée au minimum ne se note pas au journal des incidents : {}", e.phrase)),
+        }
+    }
+    if notes > 0 && incidents::envoi_actif(racine) {
+        incidents::envoyer(racine);
+    }
 }
 
 // ------------------------------------------------------------------ les paies comptees
@@ -1548,27 +2593,85 @@ struct PaieComptee {
     /// Son annexe, quand sa piece, sa nature ou ses cachets la disent (`annexe_de_la_paie`), et d'ou elle se lit ;
     /// aucune : elle prend celle de base (`AnnexesDesPaies::base`), s'il en est une.
     annexe: Option<(AnnexeChomage, String)>,
-    /// Une paie lue sur une image : ce qui s'en lit, et sa correction, qui se saisit dans le tableau des paies ; aucune :
-    /// une paie d'une piece a texte, ou une ligne prevue.
-    sur_image: Option<PaieDUneImage>,
+    /// Une paie des pieces qui se corrige (lue sur une image, a qui manque une valeur, ou que la personne a dite) : ce
+    /// qui s'en lit, et sa correction ; aucune : une paie d'une piece a texte entiere, ou une ligne prevue.
+    a_corriger: Option<PaieACorriger>,
+    /// Lue sur une image : sa rangee, ouverte, saisit aussi ses jours (`RANGEE_LUE_SUR_IMAGE`).
+    lue_sur_image: bool,
+    /// Le fichier pose d'ou vient sa piece ; aucun : une ligne prevue.
+    fichier: Option<String>,
+    /// Ce que son bulletin dit qu'elle coute et verse (`Attestee::cout`) ; aucun : sa piece ne le dit pas, ou une ligne
+    /// prevue.
+    cout: Option<CoutDUnePaie>,
 }
 
 impl PaieComptee {
+    /// Ce qu'elle coute et verse, quand son bulletin le dit et que son brut est celui du bulletin (une paie que la
+    /// personne a corrigee, ou un contrat que le registre compte autrement, ne le dit plus).
+    fn cout_dit(&self) -> Option<CoutDUnePaie> {
+        self.cout.filter(|c| self.brut == Some(c.brut))
+    }
+
     /// Ses dates, en mots.
     fn dates(&self) -> String {
-        match self.debut {
-            Some(d) if d != self.fin => format!("du {} au {}", d.jj_mm_aaaa(), self.fin.jj_mm_aaaa()),
-            Some(_) => format!("le {}", self.fin.jj_mm_aaaa()),
-            None => format!("finissant le {}", self.fin.jj_mm_aaaa()),
+        dates_en_mots(self.debut, self.fin)
+    }
+
+    /// SES HEURES, telles qu'elles se comptent : celles que sa piece dit ; aucune, quand une piece lue par son texte paie
+    /// des cachets sans imprimer d'heures (un cachet vaut 12 heures, annexe X, art. 3 §1 : ce n'est pas un manque, rien
+    /// n'est a demander) ; vide quand elles ne se lisent pas sur une image (la valeur existe, elle se demande).
+    fn heures_comptees(&self) -> Option<Heures> {
+        match self.heures {
+            Some(h) => Some(h),
+            None if !self.lue_sur_image && self.cachets.is_some_and(|c| !c.est_nul()) => Some(Heures::ZERO),
+            None => None,
         }
+    }
+
+    /// Ses cachets : ceux que sa piece ou la personne dit ; une paie de technicien (annexe 8) n'en a aucun quand rien ne
+    /// s'en lit : seul un artiste recoit des cachets (annexe 10, art. 3), la case n'a pas de sens pour elle.
+    fn cachets_comptes(&self) -> Option<Cachets> {
+        match (self.cachets, &self.annexe) {
+            (Some(c), _) => Some(c),
+            (None, Some((AnnexeChomage::Viii, _))) => Some(Cachets::ZERO),
+            (None, _) => None,
+        }
+    }
+
+    /// Ce qui lui manque pour compter, en mots (« ses heures », « son brut ») : rien pour une ligne prevue, que la personne
+    /// saisit entiere, comme une ligne d'engagement (ce qu'elle y laisse vide n'y est pas : `declaree`). Une paie des
+    /// pieces, meme corrigee ou completee, garde a demander ce que ni sa piece ni la personne ne dit : sa piece atteste
+    /// une valeur qui ne se lit pas, et vide n'est pas zero.
+    fn manque(&self) -> Vec<&'static str> {
+        if self.prevue.is_some() {
+            return Vec::new();
+        }
+        [(self.heures_comptees().is_none(), "ses heures"), (self.cachets_comptes().is_none(), "ses cachets"), (self.brut.is_none(), "son brut")]
+            .into_iter()
+            .filter_map(|(manque, quoi)| manque.then_some(quoi))
+            .collect()
+    }
+
+    /// Ce qui lui manque, en une phrase : « n'a ni ses heures ni son brut », « n'a pas ses heures » ; aucune : rien ne
+    /// lui manque.
+    fn manque_dit(&self) -> Option<String> {
+        match self.manque().as_slice() {
+            [] => None,
+            [x] => Some(format!("n'a pas {}", x)),
+            [a, b] => Some(format!("n'a ni {} ni {}", a, b)),
+            xs => Some(format!("n'a ni {}", xs.join(", ni "))),
+        }
+    }
+
+    /// Ce qui lui manque, a remplir : « ses heures et ses cachets » ; aucun : rien ne lui manque.
+    fn manque_a_remplir(&self) -> Option<String> {
+        let manque = self.manque();
+        (!manque.is_empty()).then(|| et_dits(&manque))
     }
 
     /// Elle, en mots : la paie, ses dates et son employeur ; une ligne prevue, ses dates.
     fn en_mots(&self) -> String {
-        match &self.employeur {
-            Some(e) => format!("la paie {} chez {}", self.dates(), e),
-            None => format!("la ligne prévue {}", self.dates()),
-        }
+        paie_en_mots(self.debut, self.fin, self.employeur.as_deref())
     }
 
     /// Ses heures d'enseignement.
@@ -1596,9 +2699,15 @@ impl PaieComptee {
         }
     }
 
-    /// Son annexe : celle qu'elle dit, sinon celle de base (`AnnexesDesPaies::base`) ; aucune : ni l'une ni l'autre.
+    /// Son annexe : celle qu'elle dit, sinon, pour une paie des pieces, celle de base (`AnnexesDesPaies::base`) ; aucune :
+    /// ni l'une ni l'autre. Une ligne de la personne n'en prend pas d'autre que la sienne (Léandre, 01/12/2026 : « si la
+    /// personne fait qu'écrire, il faut demander artiste ou technicien ») : sa nature est la meme avant et apres un depot.
     fn annexe_ou(&self, base: Option<AnnexeChomage>) -> Option<AnnexeChomage> {
-        self.annexe.as_ref().map(|(a, _)| *a).or(base)
+        let dite = self.annexe.as_ref().map(|(a, _)| *a);
+        match self.prevue {
+            Some(_) => dite,
+            None => dite.or(base),
+        }
     }
 
     /// SON ANNEXE SE DEMANDE-T-ELLE ? Elle a des heures de travail (hors de l'enseignement) et ne dit pas son annexe, et
@@ -1673,18 +2782,23 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
             Source::Bulletin => pareils.iter().find(|p| p.contrat().atteste_par != Attestation::Aem),
             _ => pareils.first(),
         };
+        // La paie se nomme par ses dates et son employeur, jamais par sa piece (un fichier, une page).
+        let la_paie = majuscule(&paie_en_mots(Some(a.periode.debut()), a.periode.fin(), employeur_lu(a.raison_sociale.as_ref(), &a.employeur).as_deref()));
         if let Some(p) = garde {
+            let (h, ca, j, b) = p.compte();
             notes.push(format!(
-                "{} : un contrat attesté aux mêmes dates ({}) porte d'autres compteurs ; il est gardé, celui de cette pièce n'est pas ajouté (le contrat attesté dit {}, la pièce {}).",
-                a.piece,
-                p.d_ou(),
-                p.en_mots(),
-                import::attestes::en_mots(c.heures, c.cachets, c.jours, c.brut)
+                "{} : une autre pièce dit d'autres chiffres aux mêmes dates ({}, contre {} dans celle-ci) : c'est elle qui compte.",
+                la_paie,
+                chiffres_dits(h, ca, j, b),
+                chiffres_dits(c.heures, c.cachets, c.jours, c.brut)
             ));
             continue;
         }
-        // Ce que l'ajout fait des contrats qu'il remplace se dit, comme a l'import (`importation::bulletins`).
-        notes.extend(registre.ajouter(&a.nir, a.ligne.clone(), a.periode, a.source, a.bloc)?.into_iter().map(|r| format!("{} : {}.", a.piece, r)));
+        // Ce que l'ajout remplace se dit simplement (le registre en dit le detail, pour l'import d'une compagnie) : une
+        // piece qui remplace ce qu'une autre disait aux memes dates.
+        if !registre.ajouter(&a.nir, a.ligne.clone(), a.periode, a.source, a.bloc)?.is_empty() {
+            notes.push(format!("{} : une pièce déposée remplace ce qu'une autre disait aux mêmes dates ; ce sont ses chiffres qui comptent.", la_paie));
+        }
     }
     let mut out = Vec::new();
     for (cle, (registre, raison)) in registres {
@@ -1695,19 +2809,19 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
         for (_, ligne, _) in registre.retenus {
             let a = &ligne.contrat;
             let Some(periode) = ligne.periode.and_then(|p| p.fermee()) else {
-                notes.push(format!("Un contrat chez {} ({}) n'a pas de fin : il ne se compte pas.", employeur, import::attestes::en_mots(a.heures, a.cachets, a.jours, a.brut)));
+                notes.push(format!("Une paie chez {} ({}) n'a pas de date de fin : elle ne compte pas.", employeur, chiffres_dits(a.heures, a.cachets, a.jours, a.brut)));
                 continue;
             };
-            // La piece d'ou vient le contrat retenu (sa copie, sa page, ses dates) : son nom et son plafond ; une piece
-            // qui ne se retrouve pas se dit, et son plafond se calcule sur la periode.
-            let (id, plafond, salaire_d_enseignement, sur_image) = match siennes().find(|x| x.periode == periode && x.ligne.contrat.fichier == a.fichier && x.ligne.contrat.page == a.page) {
-                Some(x) => (x.piece.clone(), x.plafond.clone(), x.salaire_d_enseignement, x.sur_image.clone()),
-                None => {
-                    let id = format!("paie du {} au {} chez {}", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa(), employeur);
-                    notes.push(format!("La pièce de la {} ne se retrouve pas : son plafond se calcule sur ses dates. Le signaler au développeur.", id));
-                    (id, SourceDuPlafond::DuContrat { contrat: None, paie: periode }, None, None)
-                }
+            // La piece d'ou vient le contrat retenu (sa copie, sa page, ses dates) : son nom et son plafond. Le registre
+            // ne retient que des contrats de ces pieces : une piece qui ne se retrouve pas est un defaut du logiciel.
+            let Some(x) = siennes().find(|x| x.periode == periode && x.ligne.contrat.fichier == a.fichier && x.ligne.contrat.page == a.page) else {
+                return Err(socle::echec::erreur(
+                    Classe::DefautDuLogiciel,
+                    format!("Défaut du logiciel : la pièce de la paie du {} au {} ne se retrouve pas.", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()),
+                ));
             };
+            let (id, plafond, salaire_d_enseignement, a_corriger, fichier, cout) =
+                (x.piece.clone(), x.plafond.clone(), x.salaire_d_enseignement, x.sur_image.clone(), Some(x.fichier.clone()), x.cout);
             // Son annexe : celle que dit sa piece, ou une autre piece du meme contrat (l'AEM qu'un bulletin a remplacee).
             let dite = siennes()
                 .filter(|x| x.employeur == cle && x.periode == periode)
@@ -1732,30 +2846,71 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
                 salaire_d_enseignement,
                 prevue: None,
                 annexe,
-                sur_image,
+                // Seule une paie lue sur une image se corrige des sa lecture (`Attestee::sur_image`) ; celle d'une piece
+                // a texte, quand elle se complete (`completees`).
+                lue_sur_image: a_corriger.is_some(),
+                a_corriger,
+                fichier,
+                cout,
             });
         }
     }
     Ok(out)
 }
 
-/// Les lignes prevues de la charge, en paies comptees ; une ligne qui ne se compte pas le dit dans `notes`.
-fn prevues(lignes: &[LignePrevue], notes: &mut Vec<String>) -> R<Vec<PaieComptee>> {
+/// LES PAIES DES PIECES A TEXTE QUE LA PERSONNE COMPLETE OU CORRIGE (`corrections`) : une paie a qui manque une valeur
+/// (ses heures, ses cachets, son brut) ou que la personne a dite se corrige (`PaieComptee::a_corriger`, remplie de ce
+/// qui se lit) ; dite, ses valeurs remplacent celles qui se lisent, une valeur vide garde la valeur lue (`corriger`), et
+/// une fin dite ramene le debut a elle quand elle le precede, comme pour une paie lue sur une image (`paie_de_l_image`).
+/// Ce que la correction change se dit dans `notes`.
+fn completees(comptees: &mut [PaieComptee], corrections: Option<&[CorrectionDUnePaie]>, notes: &mut Vec<String>) -> R<()> {
+    for p in comptees.iter_mut().filter(|p| p.prevue.is_none() && p.a_corriger.is_none()) {
+        let rang = corrections.and_then(|cs| cs.iter().position(|c| c.paie == p.id));
+        if rang.is_none() && p.manque().is_empty() {
+            continue;
+        }
+        let lue = CorrectionDUnePaie { paie: p.id.clone(), fin: Some(p.fin), cachets: p.cachets, heures: p.heures, jours: p.jours, brut: p.brut };
+        if let Some(c) = corrections.zip(rang).map(|(cs, r)| &cs[r]) {
+            let mut corrigees = Vec::new();
+            if let Some(fin) = c.fin.filter(|f| *f != p.fin) {
+                corrigees.push(format!("la fin ({} lue, {} dite)", p.fin.jj_mm_aaaa(), fin.jj_mm_aaaa()));
+                p.debut = p.debut.map(|d| d.min(fin));
+                p.fin = fin;
+                if let SourceDuPlafond::DuContrat { paie, .. } = &mut p.plafond {
+                    *paie = Periode::du_au(paie.debut().min(fin), fin)?;
+                }
+            }
+            corriger(&mut p.cachets, c.cachets, "les cachets", &mut corrigees);
+            corriger(&mut p.heures, c.heures, "les heures", &mut corrigees);
+            corriger(&mut p.jours, c.jours, "les jours", &mut corrigees);
+            corriger(&mut p.brut, c.brut, "le brut", &mut corrigees);
+            // Des cachets dits disent l'annexe, quand aucune piece ne la dit (`annexe_de_la_paie`).
+            if p.annexe.is_none() {
+                p.annexe = annexe_de_la_paie(None, p.cachets);
+            }
+            if !corrigees.is_empty() {
+                notes.push(format!("{} : dit par vous : {}.", majuscule(&p.en_mots()), corrigees.join(", ")));
+            }
+        }
+        p.a_corriger = Some(PaieACorriger { lue, correction: rang });
+    }
+    Ok(())
+}
+
+/// Les lignes prevues de la charge, en paies comptees, chacune nommee par son rang envoye (`rangs`) ; une ligne qui ne
+/// se compte pas, ou dont les cachets ne comptent pas, le dit sous elle (`sous`, dans l'ordre des lignes).
+fn prevues(lignes: &[LignePrevue], rangs: &[usize], sous: &mut [String]) -> R<Vec<PaieComptee>> {
     let mut out = Vec::new();
     for (rang, l) in lignes.iter().enumerate() {
         if l.cachets.is_none() && l.heures.is_none() {
-            notes.push(format!("La ligne prévue qui finit le {} ne dit ni cachets ni heures : elle ne compte rien.", l.fin.jj_mm_aaaa()));
+            sous[rang] = "Elle ne compte pas : mettez ses cachets ou ses heures.".to_string();
             continue;
         }
         // L'enseignement et la formation se comptent en heures : les cachets d'une telle ligne ne comptent pas.
         let (cachets, heures, enseignement, formation) = match l.nature {
             Some(n @ (NatureDUneLigne::Enseignement | NatureDUneLigne::Formation)) => {
                 if l.cachets.is_some_and(|c| !c.est_nul()) {
-                    notes.push(format!(
-                        "La ligne prévue qui finit le {} est de {} : elle se compte en heures, ses cachets ne comptent pas.",
-                        l.fin.jj_mm_aaaa(),
-                        if n == NatureDUneLigne::Enseignement { "l'enseignement" } else { "la formation" }
-                    ));
+                    sous[rang] = format!("Ses cachets ne comptent pas : {} se compte en heures.", if n == NatureDUneLigne::Enseignement { "l'enseignement" } else { "la formation" });
                 }
                 match n {
                     // Les heures d'enseignement sont dans les heures (`droit::cumul::Declare::heures`) ; celles de la
@@ -1773,7 +2928,7 @@ fn prevues(lignes: &[LignePrevue], notes: &mut Vec<String>) -> R<Vec<PaieComptee
             None => annexe_de_la_paie(None, cachets),
         };
         out.push(PaieComptee {
-            id: format!("ligne prévue n° {}", rang + 1),
+            id: format!("ligne prévue n° {}", rangs[rang] + 1),
             employeur: None,
             employeur_de_la_ligne: droit::cumul::EmployeurDeLaLigne::NonDit,
             debut: None,
@@ -1785,27 +2940,32 @@ fn prevues(lignes: &[LignePrevue], notes: &mut Vec<String>) -> R<Vec<PaieComptee
             jours: None,
             brut: l.brut,
             salaire_d_enseignement: None,
-            sur_image: None,
+            a_corriger: None,
+            lue_sur_image: false,
+            fichier: None,
             plafond: SourceDuPlafond::SansDebut,
             prevue: Some(rang),
             annexe,
+            cout: None,
         });
     }
     Ok(out)
 }
 
 /// LA LIGNE DECLAREE D'UNE PAIE COMPTEE (`droit::cumul::Declare`), sous la cle `cle` de la personne ; aucune quand sa
-/// piece ne dit pas ses heures, ses cachets et son brut. Un contrat prevu
-/// declare ce qu'on y saisit : sans heures, il n'en declare aucune, sans cachets aucun, comme une paie de ce logiciel
-/// (`engagement::cumul`) ; son brut, s'il le dit. Son annexe : la sienne, sinon celle de base (`annexe_de_base`, `base`),
-/// comme le tableau des paies la dit ; aucune ligne quand elle se demande (`PaieComptee::annexe_a_demander`).
+/// piece ne dit pas ses heures, ses cachets et son brut, ni la personne quand elle la corrige ou la complete
+/// (`PaieComptee::manque`). Une ligne prevue, que la personne saisit entiere, declare ce qu'on y saisit : sans heures,
+/// elle n'en declare aucune, sans cachets aucun, comme une paie de ce logiciel (`engagement::cumul`) ; son brut, s'il le
+/// dit. Son annexe : la sienne, sinon celle de base (`annexe_de_base`, `base`), comme le tableau des paies la dit ; aucune
+/// ligne quand elle se demande (`PaieComptee::annexe_a_demander`).
 fn declaree(p: &PaieComptee, cle: &droit::contexte::IdSalarie, base: Option<AnnexeChomage>) -> Option<Declare> {
-    let (heures, cachets) = match (p.heures, p.cachets, p.prevue) {
+    let prevue = p.prevue.is_some();
+    let (heures, cachets) = match (p.heures_comptees(), p.cachets_comptes(), prevue) {
         (Some(h), Some(c), _) => (h, c),
-        (h, c, Some(_)) => (h.into_iter().sum(), c.into_iter().sum()),
-        (_, _, None) => return None,
+        (h, c, true) => (h.into_iter().sum(), c.into_iter().sum()),
+        (_, _, false) => return None,
     };
-    if p.prevue.is_none() && p.brut.is_none() || p.annexe_a_demander(base) {
+    if !prevue && p.brut.is_none() || p.annexe_a_demander(base) {
         return None;
     }
     Some(Declare {
@@ -1828,61 +2988,69 @@ fn declaree(p: &PaieComptee, cle: &droit::contexte::IdSalarie, base: Option<Anne
 /// (`socle::ecran::TableauRendu`), dans l'ordre des fins : sa
 /// fin, ses cachets, ses heures (l'enseignement compris ; la formation d'une ligne prevue), sa nature (`nature_dite` :
 /// son annexe, celle de base, l'enseignement, la formation ; pour une ligne prevue, la case de sa nature), son brut ; un
-/// compteur que la piece ne dit pas reste vide. L'employeur et la piece ne s'y montrent pas (Leandre, 27/11/2026 : « ça
-/// alourdit ») : la liste des pieces les dit. Avec une allocation visee (`visee` : son montant, et le brut vise de
-/// chaque paie par son nom), une colonne de plus, « Pour … € / jour » : le brut qu'il faudrait a chaque paie (Leandre,
-/// 27/11/2026 : « pour qu'on voie le brut »).
+/// compteur que la piece ne dit pas reste vide ; l'employeur, en discret (sur un telephone, chaque paie est une carte :
+/// la maquette de Leandre, 04/12/2026, le montre en tete de la carte). Avec une allocation visee (`visee` : son montant,
+/// et le brut vise de chaque paie par son nom), une colonne de plus, « Pour … € / jour » : le brut qu'il faudrait a
+/// chaque paie (Leandre, 27/11/2026 : « pour qu'on voie le brut »).
 /// Les lignes prevues s'y saisissent, chacune a sa place parmi les paies (son rang dans la case `previsionnel`) ; une
 /// ligne prevue qui ne se compte pas (ni cachets ni heures) prend aussi sa place, a sa fin : `lignes`, celles de la
 /// charge.
-/// Une paie lue sur une image se corrige dans sa rangee (`RangeeACorriger`) : « Vérifier » l'ouvre, remplie de ce qui
-/// s'en lit, dans la case `corrections` ; ouverte, ses parties s'y saisissent sous les colonnes qui les tiennent.
-fn tableau_des_paies(paies: &[&PaieComptee], lignes: &[LignePrevue], base: Option<AnnexeChomage>, visee: Option<(Montant, &BTreeMap<String, Montant>)>) -> R<TableauRendu> {
+/// Une paie des pieces qui se corrige (`PaieComptee::a_corriger` : lue sur une image, a qui manque une valeur, ou deja
+/// dite par la personne) se corrige dans sa rangee (`RangeeACorriger`) : « Modifier » l'ouvre, remplie de ce qui s'en
+/// lit, dans la case `corrections` ; ouverte, ses parties s'y saisissent sous les colonnes qui les tiennent : la fin, les
+/// cachets, les heures, le brut, et, lue sur une image, ses jours, sous ses heures (`RANGEE_LUE_SUR_IMAGE`).
+/// Chaque rangee saisie porte son rang tel qu'il a ete envoye (`Ecartees` : une rangee ecartee ne decale pas les autres).
+fn tableau_des_paies(paies: &[&PaieComptee], lignes: &[LignePrevue], base: Option<AnnexeChomage>, visee: Option<(Montant, &BTreeMap<String, Montant>)>, ecartees: &Ecartees) -> R<TableauRendu> {
+    let (rangs_l, rangs_c) = (&ecartees.rangs_des_lignes, &ecartees.rangs_des_corrections);
     let mut colonnes = vec![
         ColonneRendue::de_texte("Fin").tenant(&["fin"]),
+        ColonneRendue::discrete("Employeur"),
         ColonneRendue::de_nombres("Cachets").tenant(&["cachets"]),
-        ColonneRendue::de_nombres("Heures").tenant(&["heures"]),
+        // Les jours d'une paie lue sur une image se saisissent sous ses heures (`RANGEE_LUE_SUR_IMAGE`).
+        ColonneRendue::de_nombres("Heures").tenant(&["heures", "jours"]),
         ColonneRendue::de_texte("Nature").tenant(&["nature"]),
         ColonneRendue::de_nombres("Brut").tenant(&["brut"]),
     ];
     if let Some((v, _)) = visee {
-        colonnes.push(ColonneRendue::de_nombres_dite(format!("Pour {} € / jour", socle::texte::virgule(v))));
+        colonnes.push(ColonneRendue::de_la_visee(format!("Pour {} € / jour", socle::texte::virgule(v))));
     }
     let vise = |id: &str| visee.map(|(_, par_paie)| par_paie.get(id).copied().map(euros));
     let mut rangees: Vec<(Jour, RangeeRendue)> = paies
         .iter()
         .map(|p| {
             let heures = p.heures.or(p.formation).map(dit);
-            let mut cellules = vec![Some(p.fin.jj_mm_aaaa()), p.cachets.map(dit), heures, Some(p.nature_dite(base)), p.brut.map(euros)];
+            let mut cellules = vec![Some(p.fin.jj_mm_aaaa()), p.employeur.clone(), p.cachets.map(dit), heures, Some(p.nature_dite(base)), p.brut.map(euros)];
             cellules.extend(vise(&p.id));
-            let rangee = match (p.prevue, &p.sur_image) {
-                (Some(rang), _) => RangeeRendue::saisie(cellules, rang),
+            let rangee = match (p.prevue, &p.a_corriger) {
+                (Some(rang), _) => RangeeRendue::saisie(cellules, rangs_l[rang]),
                 (None, Some(i)) => {
                     let valeur = socle::ecriture::ValeurDeCase::de(&i.lue)
                         .ok_or_else(|| socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la paie {} ne s'écrit pas.", p.id)))?;
-                    RangeeRendue::a_corriger(cellules, socle::ecran::RangeeACorriger { rang: i.correction, valeur })
+                    let en_grille = if p.lue_sur_image { RANGEE_LUE_SUR_IMAGE } else { RANGEE_D_UNE_PIECE_A_TEXTE };
+                    RangeeRendue::a_corriger(cellules, socle::ecran::RangeeACorriger { rang: i.correction.map(|r| rangs_c[r]), valeur, sous_leur_colonne: SOUS_LEUR_COLONNE, en_grille })
                 }
                 (None, None) => RangeeRendue::de(SorteDeRangee::Ligne, cellules),
             };
             Ok((p.fin, rangee))
         })
         .collect::<R<_>>()?;
-    let corrige = paies.iter().any(|p| p.sur_image.is_some());
+    let corrige = paies.iter().any(|p| p.a_corriger.is_some());
     for (rang, l) in lignes.iter().enumerate().filter(|(rang, _)| !paies.iter().any(|p| p.prevue == Some(*rang))) {
         let nature = l.nature.map(|n| n.dite().to_string());
-        let mut cellules = vec![Some(l.fin.jj_mm_aaaa()), l.cachets.map(dit), l.heures.map(dit), nature, l.brut.map(euros)];
+        let mut cellules = vec![Some(l.fin.jj_mm_aaaa()), None, l.cachets.map(dit), l.heures.map(dit), nature, l.brut.map(euros)];
         cellules.extend(visee.map(|_| None));
-        rangees.push((l.fin, RangeeRendue::saisie(cellules, rang)));
+        rangees.push((l.fin, RangeeRendue::saisie(cellules, rangs_l[rang])));
     }
     // Le tri est stable : a la meme fin, les paies gardent l'ordre de `paies`, puis viennent les lignes qui ne se comptent pas.
     rangees.sort_by_key(|(fin, _)| *fin);
     let rangees = rangees.into_iter().map(|(_, r)| r).collect();
     let corrige = corrige.then(|| socle::ecran::CorrectionDuTableau {
         case: cle!(ChargeDroitsDesPieces, corrections),
-        ouvrir: VERIFIER_LA_PAIE.texte(),
+        ouvrir: MODIFIER_LA_PAIE.texte(),
         retirer: REVENIR_A_LA_LECTURE.texte(),
+        unites: unites_des_rangees(),
     });
-    let saisie = SaisieDuTableau { case: cle!(ChargeDroitsDesPieces, previsionnel), retirer: RETIRER_LA_LIGNE.texte(), corrige };
+    let saisie = SaisieDuTableau { case: cle!(ChargeDroitsDesPieces, previsionnel), retirer: RETIRER_LA_LIGNE.texte(), unites: unites_des_rangees(), corrige };
     Ok(TableauRendu::de(colonnes, rangees).intitule("Vos paies des 12 derniers mois").saisissant(saisie))
 }
 
@@ -1921,6 +3089,33 @@ struct EstimationDite {
     /// En bref : le salaire de reference, l'allocation par jour (A + B + C), et ce qui la rend approchee.
     resume: Vec<String>,
     paies: TableauRendu,
+    /// De quoi refaire l'estimation, chaque paie augmentee ou baissee (`cout_du_travail`) ; il ne se rend pas.
+    #[serde(skip)]
+    refaire: SalaireEstime,
+}
+
+/// CE QUI REFAIT UNE ESTIMATION, chaque paie augmentee ou baissee dans la meme proportion (comme l'allocation visee,
+/// `viser`) : chaque paie du salaire de reference, son brut et sa limite (`droit::allocation::salaire_limite`), les heures
+/// travaillees, le plafond de l'allocation, et le salaire annuel de reference quand il s'applique (art. 11 §2).
+#[derive(Debug)]
+struct SalaireEstime {
+    bruts: Vec<(Montant, Option<Montant>)>,
+    nht: Heures,
+    plafond: Montant,
+    annuel: Option<droit::allocation::SalaireAnnuel>,
+}
+
+impl SalaireEstime {
+    /// Le salaire de reference des paies, chacune multipliee par `k` et sous sa limite (art. 11 §3), et celui que prend
+    /// la partie A : le salaire annuel de reference quand il s'applique (art. 11 §2), sinon le meme.
+    fn de_reference(&self, k: Coefficient) -> (Montant, Montant) {
+        let sr = droit::allocation::salaire_limite(&self.bruts, k);
+        let de_la_partie_a = match &self.annuel {
+            Some(a) => a.du_salaire(sr),
+            None => sr,
+        };
+        (sr, de_la_partie_a)
+    }
 }
 
 /// CE QUE L'ALLOCATION VISEE DEMANDE, calcule (`viser`) : la reponse (ce qu'il faudrait par cachet ou de l'heure), ce
@@ -1931,42 +3126,46 @@ struct ViseeCalculee {
     par_paie: BTreeMap<String, Montant>,
 }
 
-/// LA REPONSE, en tete de l'ecran (Leandre, 27/11/2026 : « Est-ce qu'on les a, est-ce qu'on les a pas ? Et le
-/// logiciel, il sert à faire le calcul de taux ») : le nom, quand les pieces portent plusieurs personnes ; sa couleur
-/// (`socle::ecran::couleur_de_l_etat` : vert quand les heures sont la, gris sinon) ; les heures (ou ce qui manque) ;
-/// jusqu'a quand, quand il en manque ; l'allocation de l'annexe de la personne (ou la demande de l'annexe) ; et la
-/// fenetre, en petit.
-#[derive(Debug, Serialize)]
+/// LA REPONSE, en tete de l'ecran, la meme boite des l'ouverture (Leandre, 04/12/2026, sa maquette : « vide »,
+/// « manque », « atteint ») : le nom, quand les pieces portent plusieurs personnes ; sa couleur
+/// (`socle::ecran::couleur_de_l_etat` : vert quand les heures sont la, gris sinon) ; les heures (sans calcul, ce qu'il y
+/// a a faire ; sinon le seuil atteint, ou ce qui manque) ; en petit, ce qui les explique (le seuil sur les 12 mois ; les
+/// heures faites sur le seuil et jusqu'a quand ; ou les heures, la fenetre et l'annexe) ; la part du seuil faite, quand
+/// il en manque (la barre) ; l'allocation de l'annexe de la personne, quand les heures sont la.
+#[derive(Debug, Clone, Serialize)]
 struct ReponseDite {
     #[serde(skip_serializing_if = "Option::is_none")]
     nom: Option<String>,
     couleur: &'static str,
     heures: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    jusqu_a: Option<String>,
+    sous: String,
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
+    part: Option<Taux>,
     #[serde(skip_serializing_if = "Option::is_none")]
     allocation: Option<String>,
-    /// Le chomage de l'annee qui vient, sans aucun travail (`AnneeDite`), quand l'allocation s'estime.
+    /// Les paies qui ne comptent pas encore, en une phrase sous les heures (le rapport d'essai du 04/12/2026 : le haut ne
+    /// disait pas qu'une paie attendait) ; aucune : rien.
     #[serde(skip_serializing_if = "Option::is_none")]
-    annee: Option<String>,
-    /// Les pieces dont rien ne se lit, quand il y en a : le calcul se fait sans elles, et ce qui y manquerait se saisit
-    /// dans le tableau des paies (`non_lues_dites`) ; puis chaque paie lue qui ne compte pas faute d'une valeur (ses
-    /// heures, ses cachets, son brut, ou sa nature quand elle se demande : `PaieComptee::annexe_a_demander`), laquelle
-    /// et ce qui lui manque, qui se saisit dans le tableau des paies.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    non_lues: Option<String>,
-    sous: String,
+    attend: Option<String>,
 }
 
-/// CE QUE LA REPONSE DIT DES `n` PIECES DONT RIEN NE SE LIT (Léandre, 30/11/2026 : « Il faut dire : certaines pièces ne
-/// sont pas lues […] ça n'empêche pas de faire le calcul ») : le calcul se fait sans elles ; une paie qu'elles seules
-/// portent se saisit dans le tableau des paies, la seule case ou la page en recoit une a la main. Aucune : rien.
-fn non_lues_dites(n: usize) -> Option<String> {
-    match n {
-        0 => None,
-        1 => Some("Une pièce ne se lit pas (la liste des pièces dit pourquoi) : le calcul se fait sans elle. Si elle porte une paie qu'aucune autre pièce ne dit, saisissez-la dans le tableau des paies : sa fin, ses cachets ou ses heures, son brut.".to_string()),
-        n => Some(format!("{} pièces ne se lisent pas (la liste des pièces dit pourquoi) : le calcul se fait sans elles. Si l'une porte une paie qu'aucune autre pièce ne dit, saisissez-la dans le tableau des paies : sa fin, ses cachets ou ses heures, son brut.", n)),
-    }
+/// LA REPONSE SANS CALCUL (aucune piece ne porte de personne, ou les pieces en portent plusieurs et aucune n'est
+/// choisie) : ce qu'il y a a faire, et le seuil, que dit le moteur (`droit::cumul::Constantes`).
+fn reponse_sans_calcul(inst: &Path, personnes: usize) -> R<ReponseDite> {
+    let seuil = Constantes::lire(inst, &droit::contexte::aujourdhui()?)?.seuil_heures;
+    let heures = match personnes {
+        0 | 1 => "Déposez vos bulletins ou remplissez vos paies ci-dessous pour savoir si vous avez droit à l'assurance chômage.".to_string(),
+        n => format!("Les pièces portent {} personnes : choisissez-en une.", n),
+    };
+    Ok(ReponseDite {
+        nom: None,
+        couleur: socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::Information),
+        heures,
+        sous: format!("Il faut {} h sur les 12 derniers mois.", dit(seuil)),
+        part: None,
+        allocation: None,
+        attend: None,
+    })
 }
 
 /// L'ANNEE DE CHOMAGE, telle que l'ecran la dit (Léandre, 27/11/2026 : le chiffre principal est le chomage de l'annee
@@ -2010,22 +3209,21 @@ struct SansTravailDit {
     aide: Vec<String>,
 }
 
-/// CE QUE RAPPORTE UN JOUR DE TRAVAIL : son titre, l'explication chiffree (art. 30, et les salaires moyens des exemples),
-/// et des exemples.
+/// CE QUE RAPPORTE UN JOUR DE TRAVAIL : son titre, et des exemples.
 #[derive(Debug, Serialize)]
 struct CeQueRapporteUnJourDit {
     titre: &'static str,
-    aide: String,
     exemples: Vec<ExempleDit>,
 }
 
 /// UN EXEMPLE CHIFFRE : son titre, ce qu'il rapporte (le salaire brut, le chomage en moins ce mois-la, ce que la personne
-/// gagne), et son detail (les heures, les jours de chomage en moins, puis le gain).
+/// gagne), et son detail, replie : ce que le calcul ne montre pas (les heures, les jours de travail, les jours de chomage
+/// en moins et leur prix), sans rien redire du calcul.
 #[derive(Debug, Serialize)]
 struct ExempleDit {
     titre: String,
     calcul: CalculDit,
-    detail: CalculDit,
+    detail: Vec<String>,
 }
 
 /// L'ANNEE SI ELLE RESSEMBLE A LA DERNIERE : le meme travail aux memes mois ; son titre, ce qu'il est, le tableau des mois
@@ -2054,14 +3252,15 @@ struct BarreDite {
 }
 
 /// L'ALLOCATION VISEE, telle que l'ecran la dit : sa case (« Je voudrais »), son unite (« € par jour »), la reponse quand
-/// elle est remplie (ce qu'il faudrait par cachet ou de l'heure), et le bouton qui la vide.
+/// elle est remplie (ce qu'il faudrait par cachet ou de l'heure), et le bouton qui la vide, quand elle a de quoi l'être.
 #[derive(Debug, Serialize)]
 struct ViseeDite {
     case: crate::fiches::CaseDeLaFiche<&'static str>,
     unite: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     reponse: Option<String>,
-    reinitialiser: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reinitialiser: Option<&'static str>,
 }
 
 /// LE DETAIL DU CALCUL, replie en bas de l'ecran : son libelle ; la fenetre ; le compte des heures (`[quoi, valeur]`,
@@ -2104,13 +3303,218 @@ struct CalculDesDroits {
     visee_offerte: bool,
     visee: Option<String>,
     annee: Option<AnneeDite>,
-    base: Option<AnnexeChomage>,
+    /// Ce que coute le travail a l'employeur, quand chaque paie des 12 mois le dit (sous « Avancé »).
+    cout: Option<CoutDuTravailDit>,
     paies: TableauRendu,
-    /// Les paies lues sur une image, que la personne verifie : les choix de la case des corrections.
+    /// Les paies des pieces qui se corrigent : les choix de la case des corrections.
     a_corriger: Vec<crate::ouverture::Choix>,
+    /// Les memes paies en mots (`PaieComptee::en_mots`), par leur nom : une modification qui ne compte pas encore
+    /// nomme la sienne.
+    paies_en_mots: BTreeMap<String, String>,
+    /// Ce qu'il y a a faire de chaque piece dont une paie ne compte pas, par son fichier pose (`pieces_dites`).
+    a_faire: BTreeMap<String, Vec<AFaireDUnePiece>>,
+    /// Ce qui se dit sous chaque ligne prevue lue, dans l'ordre de la charge lue (vide : rien) : ce qui lui manque pour
+    /// compter.
+    sous_les_lignes: Vec<String>,
+    /// Ce que compte chaque periode indemnisee de la charge, dans son ordre (`ce_que_compte_la_periode`).
+    periodes_dit: Vec<String>,
     embauches: Vec<crate::ouverture::Choix>,
     demande: Option<String>,
+    /// Ce que la case des dates d'embauche dit d'une rangee dont la paie n'est plus dans les paies.
+    debuts_dit: Vec<String>,
+    /// « Mes indemnités de maternité » (sous « Avancé »).
+    maternite: MaterniteDite,
     details: DetailsDits,
+}
+
+/// « MES INDEMNITÉS DE MATERNITÉ » (les maquettes de Léandre, 04/12/2026, ticket #728) : le titre, la case des jours
+/// payes par France Travail (son aide dit les mois de l'attestation a demander, depuis le debut du conge) ; la reponse,
+/// en gras (le droit, le montant par jour et les jours) ; ce qui se dit dessous (`dit` : ce qui ouvre le droit, ou ce
+/// qui manque, ou ce qu'il faut saisir), la derniere phrase portant « le calcul » (`voir`) quand il y en a un, replie,
+/// une ligne par etape (`droit::maternite`). Le debut du conge est celui du conge maternite que la personne dit une
+/// fois, dans ses arrets et conges (`periodes`) : le bloc n'a pas de case pour lui.
+#[derive(Debug, Serialize)]
+struct MaterniteDite {
+    titre: &'static str,
+    jours_france_travail: crate::fiches::CaseDeLaFiche<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reponse: Option<String>,
+    dit: Vec<String>,
+    voir: &'static str,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    calcul: Vec<String>,
+}
+
+/// Le titre du bloc de la maternite, et le libelle de son calcul replie.
+const MATERNITE: &str = "Mes indemnités de maternité";
+const LE_CALCUL: &str = "le calcul";
+
+/// LA FENETRE D'UNE CONDITION D'OUVERTURE, en mots : « l'année », « les 3 mois », « les 90 jours ».
+fn fenetre_dite(c: &droit::maternite::ConditionDOuverture) -> String {
+    match c.en_mois_civils {
+        true => match c.sur.mois().len() {
+            12 => "dans l'année avant le congé".to_string(),
+            n => format!("dans les {} mois avant le congé", n),
+        },
+        false => format!("dans les {} jours avant le congé", c.sur.duree().jours_a_ecrire()),
+    }
+}
+
+/// CE QU'UNE CONDITION D'OUVERTURE COMPTE, en mots, et ce qu'il y faut : « 48 cachets dans l'année avant le congé (il en
+/// faut 36) ».
+fn condition_dite(c: &droit::maternite::ConditionDOuverture) -> String {
+    use droit::maternite::CompteDOuverture;
+    let (fait, exige) = match c.compte {
+        CompteDOuverture::Cachets { fait, exige } => (format!("{} cachet{}", socle::texte::virgule(fait), if fait > Cachets::fixes(1) { "s" } else { "" }), socle::texte::virgule(exige)),
+        CompteDOuverture::Heures { fait, exige } => (format!("{} heures", socle::texte::virgule(fait)), socle::texte::virgule(exige)),
+        CompteDOuverture::Salaire { fait, exige } => (format!("{} de salaire brut", euros(fait)), euros(exige)),
+    };
+    format!("{} {} (il en faut {})", fait, fenetre_dite(c), exige)
+}
+
+/// L'AIDE DE LA CASE DES JOURS PAYES PAR FRANCE TRAVAIL (validee par Léandre, 04/12/2026) : les mois de l'attestation a
+/// demander, ceux du gain (`droit::maternite::PeriodeDuGain`), depuis le debut du conge ; sans lui, sans dates.
+fn aide_france_travail(debut: Option<Jour>) -> R<String> {
+    let t = droit::maternite::maternite()?;
+    let mois = match debut {
+        Some(d) => {
+            let m = socle::mois::Mois::du_jour(&d);
+            format!("date de début {}, date de fin {}", m.avant(Duree::mois(t.gain.mois_civils))?.mm_aaaa(), m.precedent().mm_aaaa())
+        }
+        None => format!("sur les {} mois avant votre congé", t.gain.mois_civils),
+    };
+    Ok(format!(
+        "Sur votre espace France Travail : Mes documents › Demander une attestation, choisissez « Attestation des périodes indemnisées », {}. Mettez ici le total de jours qu'elle donne.",
+        mois
+    ))
+}
+
+/// « MES INDEMNITÉS DE MATERNITÉ » de la personne (`MaterniteDite`) : ses paies `lignes` et ses periodes indemnisees
+/// `periodes`, celles que le compte des droits prend (completes) ; le debut du conge : celui du dernier conge maternite
+/// de ces periodes ; les jours payes par France Travail, de la charge (`ecartees`).
+fn maternite_dite(ecartees: &Ecartees, lignes: &[Declare], periodes: &[droit::cumul::PeriodeIndemnisee]) -> R<MaterniteDite> {
+    use droit::cumul::NatureDeLaPeriode;
+    use socle::ecriture::ValeurDeCase;
+    let c = &ecartees.lue;
+    let conge = periodes.iter().filter(|p| p.nature == NatureDeLaPeriode::Maternite).map(|p| p.periode.debut()).max();
+    let cle_jft = cle!(ChargeDroitsDesPieces, jours_france_travail);
+    let jft = case_simple(cle_jft, c.jours_france_travail.map(|j| ValeurDeCase::texte(socle::texte::virgule(j))))?
+        .disant(std::iter::once(aide_france_travail(conge)?).chain(ecartees.sous(cle_jft)).collect());
+    let mut bloc = MaterniteDite { titre: MATERNITE, jours_france_travail: jft, reponse: None, dit: Vec::new(), voir: LE_CALCUL, calcul: Vec::new() };
+    let Some(conge) = conge else {
+        // Un conge maternite dit, mais incomplet (ou dont une date ne se lit pas), ne compte pas : sa rangee dit quoi y
+        // mettre.
+        let commence = c.periodes.iter().flatten().any(|p| p.quoi == Some(NatureDeLaPeriode::Maternite));
+        let illisible = ecartees.des_rangees(cle!(ChargeDroitsDesPieces, periodes)).next().is_some();
+        bloc.dit.push(match (commence, illisible) {
+            (true, _) => "Complétez votre congé maternité sous vos paies, dans « Arrêts et congés ».".to_string(),
+            (false, true) => "Un de vos arrêts et congés ne se lit pas : corrigez-le sous vos paies.".to_string(),
+            (false, false) => format!("Ajoutez votre congé maternité sous vos paies : « {} ».", AJOUTER_UNE_PERIODE.texte()),
+        });
+        return Ok(bloc);
+    };
+    let x = droit::maternite::indemnite(&conge, lignes, periodes, c.jours_france_travail)?;
+    let jours = dit(x.duree);
+    // LE CALCUL, une ligne par etape : les conditions, puis le gain.
+    for cond in &x.conditions {
+        let marque = if cond.remplie() { "oui" } else { "non" };
+        bloc.calcul.push(format!("{} : {}, du {} au {}.", majuscule(&condition_dite(cond)), marque, cond.sur.debut().jj_mm_aaaa(), cond.sur.fin().jj_mm_aaaa()));
+    }
+    bloc.calcul.push("Il faut aussi six mois d'affiliation à la Sécurité sociale à la date prévue de l'accouchement : vos paies ne le disent pas.".to_string());
+    match &x.gain {
+        Ok(g) => {
+            let bruts: Montant = g.paies.iter().map(|p| p.brut).sum();
+            bloc.calcul.push(format!(
+                "Vos paies du {} au {} : {} paie{}, {} brut ; chacune compte au plus le plafond de la Sécurité sociale, {} par mois : {}.",
+                g.reference.debut().jj_mm_aaaa(),
+                g.reference.fin().jj_mm_aaaa(),
+                g.paies.len(),
+                if g.paies.len() > 1 { "s" } else { "" },
+                euros(bruts),
+                euros(g.plafond),
+                euros(g.total)
+            ));
+            if g.sans_brut > 0 {
+                bloc.calcul.push(format!("{} paie{} sans brut ne compte{} pas : dites son brut dans vos paies.", g.sans_brut, if g.sans_brut > 1 { "s" } else { "" }, if g.sans_brut > 1 { "nt" } else { "" }));
+            }
+            bloc.calcul.push(format!("Moins {} % de cotisations : {}.", socle::texte::virgule(g.abattement), euros(g.diminue)));
+            let conges = match g.jours_securite_sociale.est_nul() {
+                true => String::new(),
+                false => format!(" et {} jours de congé maternité, paternité ou d'adoption", dit(g.jours_securite_sociale)),
+            };
+            match g.par_jour {
+                Some(p) => bloc.calcul.push(format!(
+                    "Divisé par {} jours : {} moins {} jours payés par France Travail{} : {} par jour.",
+                    dit(g.diviseur),
+                    dit(g.jours_de_l_annee),
+                    dit(g.jours_france_travail),
+                    conges,
+                    euros(p)
+                )),
+                None => bloc.calcul.push(format!("{} jours moins {} jours payés par France Travail{} : il ne reste aucun jour.", dit(g.jours_de_l_annee), dit(g.jours_france_travail), conges)),
+            }
+            if g.periodes_non_comptees > 0 {
+                bloc.calcul.push(format!("Vos arrêts maladie ou accident de l'année ne se retirent pas des {} jours : leurs jours indemnisés ne se lisent pas de leurs dates. Si la caisse les retire, l'indemnité est un peu plus haute.", dit(g.jours_de_l_annee)));
+            }
+            bloc.calcul.push(format!(
+                "Au plus {} par jour : {} plafonds mensuels, moins {} %, sur {} jours.",
+                euros(g.maximum),
+                g.plafonds_du_maximum,
+                socle::texte::virgule(g.abattement),
+                dit(g.jours_de_l_annee)
+            ));
+            // Un minimum nul (aucun salaire dans le trimestre qu'il regarde) ne dit rien.
+            match &g.minimum {
+                Some(m) if m.retenu.est_nul() => {}
+                Some(m) => bloc.calcul.push(format!(
+                    "Au moins {} par jour : 1/{} du minimum annuel de la pension d'invalidité ({} par mois), sans dépasser votre salaire moyen par jour du {} au {} ({}) ; plus avec trois enfants ou plus à charge.",
+                    euros(m.retenu),
+                    dit(g.jours_de_l_annee),
+                    euros(m.pension_mensuelle),
+                    m.trimestre.debut().jj_mm_aaaa(),
+                    m.trimestre.fin().jj_mm_aaaa(),
+                    euros(m.moyen_du_trimestre)
+                )),
+                None => bloc.calcul.push("Le minimum ne se compte pas : celui de la pension d'invalidité de cette date manque.".to_string()),
+            }
+            bloc.calcul.push("Les congés payés que verse la caisse des Congés Spectacles comptent aussi ; ils ne sont pas sur vos bulletins : l'indemnité peut être un peu plus haute.".to_string());
+        }
+        Err(_) => {}
+    }
+    bloc.calcul.push(format!("{} jours : {} semaines, pour un premier ou un deuxième enfant ; plus pour des jumeaux, un troisième enfant ou une grossesse pathologique.", jours, x.semaines));
+    // LA REPONSE, et ce qui se dit dessous.
+    let Some(ouvre) = x.ouvre() else {
+        bloc.reponse = Some("D'après vos paies, vous n'y avez pas encore droit.".to_string());
+        let longues: Vec<String> = x
+            .conditions
+            .iter()
+            .filter(|c| c.longueur == droit::maternite::LongueurDOuverture::Longue)
+            .filter(|c| !matches!(c.compte, droit::maternite::CompteDOuverture::Cachets { fait, .. } if fait.est_nul()))
+            .filter(|c| !matches!(c.compte, droit::maternite::CompteDOuverture::Salaire { .. }))
+            .map(condition_dite)
+            .collect();
+        bloc.dit.push(format!("{}. Les conditions se regardent aussi au début du 9e mois avant la date prévue de l'accouchement.", majuscule(&longues.join(", "))));
+        return Ok(bloc);
+    };
+    match &x.gain {
+        Ok(g) => match g.indemnite {
+            Some(ij) => bloc.reponse = Some(format!("Vous y avez droit : environ {} par jour, {} jours.", euros(ij), jours)),
+            None => {
+                bloc.reponse = Some(format!("Vous y avez droit, {} jours.", jours));
+                bloc.dit.push("Le montant ne se compte pas : vérifiez les jours payés par France Travail.".to_string());
+            }
+        },
+        Err(droit::maternite::ManqueDuGain::JoursFranceTravail) => {
+            bloc.reponse = Some(format!("Vous y avez droit, {} jours.", jours));
+            bloc.dit.push("Pour le montant, mettez le nombre de jours de l'attestation de France Travail.".to_string());
+        }
+        Err(droit::maternite::ManqueDuGain::Plafond(an)) => {
+            bloc.reponse = Some(format!("Vous y avez droit, {} jours.", jours));
+            bloc.dit.push(format!("Le montant ne se compte pas : le plafond de la Sécurité sociale de {} manque.", an));
+        }
+    }
+    bloc.dit.push(condition_dite(ouvre));
+    Ok(bloc)
 }
 
 /// LES ANNEXES DES PAIES D'UNE PERSONNE (annexes VIII et X, art. 65 §9 ; voir le module) : l'annexe de base, celle que
@@ -2183,8 +3587,9 @@ struct DroitsDesPieces {
 }
 
 /// UN BLOC DE L'ECRAN DES DROITS, dans l'ordre que la route lui donne (`ecran`) : une case de la charge ; la reponse
-/// (les heures, l'allocation) ; l'allocation visee ; le tableau des paies, ou les lignes prevues se saisissent ; le
-/// depot des pieces ; les pieces deposees et ce qui en est lu ; le detail du calcul.
+/// (les heures, l'allocation) ; l'allocation visee ; l'annee de chomage ; le tableau des paies, ou les lignes prevues se
+/// saisissent ; le depot des pieces ; les pieces deposees, une ligne chacune ; ce qui est lu de chaque piece ; le detail
+/// du calcul ; « Avancé », replie, qui en range plusieurs.
 #[derive(Debug, Serialize)]
 #[serde(tag = "est", rename_all = "snake_case")]
 enum BlocDesDroits {
@@ -2192,22 +3597,94 @@ enum BlocDesDroits {
     Reponse(ReponseDite),
     Visee(ViseeDite),
     Annee(Box<AnneeDite>),
+    Cout(Box<CoutDuTravailDit>),
+    Maternite(Box<MaterniteDite>),
     Paies(PaiesDites),
     Depot(DepotDit),
     Pieces(PiecesDites),
+    LuDesPieces(LuDesPieces),
     Details(Box<DetailsDits>),
+    Avance(AvanceDit),
 }
 
-/// LE TABLEAU DES PAIES : une ligne par paie, les lignes prevues s'y saisissant (`TableauRendu::saisie`), et la case des
-/// lignes prevues (son libelle, son sens, ses parties et leurs formes, ses rangees).
+/// LE TABLEAU DES PAIES : une ligne par paie, les lignes prevues s'y saisissant (`TableauRendu::saisie`), la case des
+/// lignes prevues (son libelle, son sens, ses parties et leurs formes, ses rangees ; ce qui ne compte pas faute de sa
+/// nature), celle des paies dites par vous, et la date anniversaire, sous la ligne a saisir (la maquette de Leandre,
+/// 04/12/2026).
 #[derive(Debug, Serialize)]
 struct PaiesDites {
     tableau: TableauRendu,
     lignes: crate::fiches::CaseDeLaFiche<&'static str>,
-    /// La case des paies lues sur une image que la personne verifie (`corrections`), dont les rangees se saisissent dans
-    /// le tableau ; aucune : aucune paie ne se lit sur une image, et la charge n'en verifie aucune.
+    /// La case des paies dites par vous (`corrections`), dont les rangees se saisissent dans le tableau : toujours, pour
+    /// que ce qui y est dit se garde pendant qu'une paie ne se lit pas encore.
+    corrections: crate::fiches::CaseDeLaFiche<&'static str>,
+    anniversaire: crate::fiches::CaseDeLaFiche<&'static str>,
+    /// La case des arrets et conges (`periodes`), sous le tableau (la maquette de Léandre, 04/12/2026, ticket #727) : ses
+    /// rangees s'ajoutent et se retirent ; et ce que compte chacune, dans l'ordre de la charge (vide sans calcul).
+    periodes: crate::fiches::CaseDeLaFiche<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    periodes_dit: Vec<String>,
+    /// Ce qui se dit sous chaque ligne prevue envoyee, dans l'ordre de la charge (vide : rien) : ce qui lui manque pour
+    /// compter, ou ce qu'il faut mettre dans une case qui ne se lit pas (`Ecartees`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    sous_les_lignes: Vec<String>,
+}
+
+/// « AVANCÉ », replie en bas de l'ecran (Leandre, 04/12/2026 : rien de cela hors d'« Avancé ») : son libelle, ce qu'il
+/// range, en bref, et ses blocs, dans l'ordre.
+#[derive(Debug, Serialize)]
+struct AvanceDit {
+    libelle: &'static str,
+    resume: String,
+    blocs: Vec<BlocDesDroits>,
+}
+
+/// Le libelle d'« Avancé ».
+const AVANCE: &str = "Avancé";
+
+/// « REMPLIR À LA MAIN » une paie d'une piece a qui manque une valeur : le bouton, la case des paies dites par vous et
+/// le rang de sa rangee quand elle y est deja, la rangee qu'il y pose (remplie de ce que les pieces disent), ce que les
+/// autres pieces en disent (l'employeur, la fin, la nature), les parties qui se saisissent, et les deux boutons. La
+/// paie s'enregistre dans la case des corrections, comme « Modifier » dans ses paies : un seul chemin.
+#[derive(Debug, Clone, Serialize)]
+struct RemplirALaMain {
+    libelle: &'static str,
+    case: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
-    corrections: Option<crate::fiches::CaseDeLaFiche<&'static str>>,
+    rang: Option<usize>,
+    valeur: socle::ecriture::ValeurDeCase,
+    dit: String,
+    parties: &'static [&'static str],
+    enregistrer: &'static str,
+    annuler: &'static str,
+}
+
+/// Le geste « Remplir à la main » de la paie `p` (`p.a_corriger` : ce qui s'en lit) ; sa nature, telle que ses paies la
+/// disent (`base`) ; le rang de sa rangee, tel qu'il a ete envoye (`rangs` : celui de chaque correction lue).
+fn remplir_a_la_main(p: &PaieComptee, base: Option<AnnexeChomage>, rangs: &[usize]) -> R<RemplirALaMain> {
+    let defaut = || socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la paie {} ne s'écrit pas.", p.id));
+    let a = p.a_corriger.as_ref().ok_or_else(defaut)?;
+    let valeur = socle::ecriture::ValeurDeCase::de(&a.lue).ok_or_else(defaut)?;
+    // L'employeur quand il se lit, la fin, la nature.
+    let dit: Vec<String> = p.employeur.clone().into_iter().chain([format!("fin le {}", p.fin.jj_mm_aaaa()), p.nature_dite(base)]).collect();
+    Ok(RemplirALaMain {
+        libelle: "Remplir à la main",
+        case: cle!(ChargeDroitsDesPieces, corrections),
+        rang: a.correction.map(|r| rangs[r]),
+        valeur,
+        dit: dit.join(" · "),
+        parties: &["cachets", "heures", "brut"],
+        enregistrer: "Enregistrer",
+        annuler: "Annuler",
+    })
+}
+
+/// Ce qu'il y a a faire d'une piece dont une paie ne compte pas : la phrase, et « Remplir à la main » quand ce sont ses
+/// compteurs qui manquent.
+#[derive(Debug)]
+struct AFaireDUnePiece {
+    phrase: String,
+    remplir: Option<RemplirALaMain>,
 }
 
 /// LE DEPOT DES PIECES : le dossier ou elles se posent (`mes-pieces/`), son libelle et ce qu'on y fait.
@@ -2219,34 +3696,164 @@ struct DepotDit {
     aide: &'static str,
 }
 
-/// LES PIECES DEPOSEES, une par fichier pose, et le bouton qui en retire une.
+/// LES PIECES DEPOSEES, une ligne par fichier pose (la maquette de Leandre, 04/12/2026), le bouton qui en retire une,
+/// et, quand aucune n'a rien a faire, ce que dit la liste repliee.
 #[derive(Debug, Serialize)]
 struct PiecesDites {
+    titre: &'static str,
     pieces: Vec<PieceDite>,
     retirer: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    replie: Option<ListeRepliee>,
 }
 
-/// UNE PIECE DEPOSEE : le fichier pose (son nom dans `mes-pieces/`), sa nature (aucune : rien de reconnu), ses
-/// employeurs (Leandre, 27/11/2026 : « ça peut apparaître dans le résumé des pièces en bas. L'employeur et la nature »),
-/// et ce que la route en lit, une phrase chacune.
+/// La liste des pieces, repliee : sa marque (lue quand toutes le sont, non prise quand une ne compte pas), ce qu'elle
+/// compte, et le bouton qui l'ouvre.
+#[derive(Debug, Serialize)]
+struct ListeRepliee {
+    marque: MarqueDUnePiece,
+    resume: String,
+    voir: &'static str,
+}
+
+/// LA MARQUE D'UNE PIECE : lue (✓), quelque chose a faire (!), ou non prise en compte (–).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum MarqueDUnePiece {
+    Lue,
+    AFaire,
+    NonPrise,
+}
+
+/// UNE PIECE DEPOSEE, en une ligne : le fichier pose (son nom dans `mes-pieces/`), sa marque, sa phrase courte, « Remplir
+/// à la main » pour chaque paie a qui manque un compteur, et, pour une image (un PDF scanne, une photo), son nombre de
+/// pages, dont les mots reconnus se lisent dans la charge (`lu_sur_image`).
 #[derive(Debug, Serialize)]
 struct PieceDite {
     fichier: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    nature: Option<&'static str>,
-    employeurs: Vec<String>,
-    dit: Vec<String>,
-    /// Une image (un PDF scanne, une photo) : son nombre de pages ; ses mots reconnus se lisent dans la charge
-    /// (`lu_sur_image`).
+    marque: MarqueDUnePiece,
+    phrase: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    remplir: Vec<RemplirALaMain>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sur_image: Option<usize>,
-    /// Ce qui reste a verifier de ce qui s'en lit sur l'image, chaque valeur avec le bout de l'image ou elle se lit.
+    /// Ses paies sous le minimum de leur convention (un bulletin depose), chacune sa phrase et son lien vers l'article.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    minimums: Vec<SousLeMinimumDit>,
+}
+
+/// CE QUE LA ROUTE LIT DE CHAQUE PIECE, sous « Avancé » : une phrase par piece lue (sa page, ce qu'elle atteste, ce qui
+/// ne compte pas et pourquoi), et ce qui reste a verifier d'une image, chaque valeur avec le bout de l'image ou elle se
+/// lit.
+#[derive(Debug, Serialize)]
+struct LuDesPieces {
+    titre: &'static str,
+    pieces: Vec<LuDUnePiece>,
+}
+
+/// Ce que la route lit d'une piece deposee.
+#[derive(Debug, Serialize)]
+struct LuDUnePiece {
+    fichier: String,
+    dit: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     a_verifier: Vec<BoutAVerifier>,
 }
 
 /// Le bouton qui retire une piece deposee.
 const RETIRER_LA_PIECE: &str = "Retirer";
+
+/// LES PIECES DEPOSEES, une ligne chacune (`PieceDite`), et ce qui en est lu (`LuDesPieces`) ; `a_faire` : ce qu'il y a
+/// a faire des pieces dont une paie ne compte pas (`droits_d_une_personne`) ; `attestees` : les paies que les pieces
+/// attestent. Une piece :
+/// - dont une paie ne compte pas : ce qu'il y a a faire ;
+/// - qui atteste une paie : lue, et ce qu'elle est (« Bulletin lu · <employeur> ») ;
+/// - copie exacte d'une autre : non prise ;
+/// - dont les dates sont celles d'un bulletin lu d'un autre fichier : non prise, le bulletin de cette paie est deja la ;
+/// - une image qui ne se lit pas : sa paie se saisit ;
+/// - que rien ne reconnait : non prise (ni bulletin, ni AEM, ni certificat Congés Spectacles) ;
+/// - reconnue mais qui n'atteste rien : ce qu'en dit sa premiere phrase.
+fn pieces_dites(pieces: DitDesPieces, attestees: &[Attestee], mut a_faire: BTreeMap<String, Vec<AFaireDUnePiece>>) -> (Option<PiecesDites>, Option<LuDesPieces>) {
+    let mut lignes = Vec::new();
+    let mut lu = Vec::new();
+    for (fichier, f) in pieces.fichiers {
+        let siennes: Vec<&Attestee> = attestees.iter().filter(|a| a.fichier == fichier).collect();
+        let employeurs: Vec<String> = f.employeurs.iter().cloned().collect();
+        let chez = match employeurs.is_empty() {
+            true => String::new(),
+            false => format!(" · {}", employeurs.join(", ")),
+        };
+        let d_un_autre_bulletin = f.dates.iter().any(|d| attestees.iter().any(|a| a.fichier != fichier && a.source == Source::Bulletin && a.periode.croise(d).is_some()));
+        // Ce que la ligne dit toujours (une archive rangee dedans qui ne s'ouvre pas) vient avec ce qu'il y a a faire.
+        if !f.a_faire.is_empty() {
+            a_faire.entry(fichier.clone()).or_default().extend(f.a_faire.iter().map(|p| AFaireDUnePiece { phrase: p.clone(), remplir: None }));
+        }
+        let (marque, phrase, remplir) = match a_faire.remove(&fichier) {
+            Some(faits) => {
+                let phrase = faits.iter().map(|x| x.phrase.as_str()).collect::<Vec<_>>().join(" ");
+                (MarqueDUnePiece::AFaire, phrase, faits.into_iter().filter_map(|x| x.remplir).collect())
+            }
+            None => {
+                let (marque, phrase) = match (f.nature, siennes.is_empty()) {
+                    (Some(NatureDUnePiece::Image), false) if f.a_verifier.is_empty() => (MarqueDUnePiece::Lue, format!("Bulletin lu sur une image{}", chez)),
+                    (Some(NatureDUnePiece::Image), false) => (MarqueDUnePiece::AFaire, format!("Bulletin lu sur une image{} : à vérifier (« Modifier » dans vos paies)", chez)),
+                    (Some(NatureDUnePiece::AemSurImage), false) if f.a_verifier.is_empty() => (MarqueDUnePiece::Lue, format!("AEM lue sur une image{}", chez)),
+                    (Some(NatureDUnePiece::AemSurImage), false) => (MarqueDUnePiece::AFaire, format!("AEM lue sur une image{} : à vérifier (« Modifier » dans vos paies)", chez)),
+                    (Some(NatureDUnePiece::Certificat), false) => (MarqueDUnePiece::Lue, "Certificat Congés Spectacles lu".to_string()),
+                    (Some(NatureDUnePiece::Aem), false) => (MarqueDUnePiece::Lue, format!("AEM lue{}", chez)),
+                    (Some(NatureDUnePiece::Archive), false) => (MarqueDUnePiece::Lue, "Archive lue".to_string()),
+                    (_, false) => (MarqueDUnePiece::Lue, format!("Bulletin lu{}", chez)),
+                    (Some(NatureDUnePiece::Copie), true) => (MarqueDUnePiece::NonPrise, "Ne compte pas : la même pièce est déjà là.".to_string()),
+                    (_, true) if d_un_autre_bulletin => (MarqueDUnePiece::NonPrise, "Ne compte pas : le bulletin de cette paie est déjà là.".to_string()),
+                    (Some(NatureDUnePiece::Image), true) => (MarqueDUnePiece::AFaire, "Cette image ne se lit pas : ajoutez sa paie en bas de vos paies.".to_string()),
+                    (None, true) => match f.dit.first() {
+                        Some(d) => (MarqueDUnePiece::NonPrise, d.clone()),
+                        None => (MarqueDUnePiece::NonPrise, PIECE_INCONNUE.to_string()),
+                    },
+                    (Some(_), true) => match f.dit.first() {
+                        Some(d) => (MarqueDUnePiece::AFaire, d.clone()),
+                        None => (MarqueDUnePiece::NonPrise, "Ne compte pas.".to_string()),
+                    },
+                };
+                (marque, phrase, Vec::new())
+            }
+        };
+        if !f.dit.is_empty() || !f.a_verifier.is_empty() {
+            lu.push(LuDUnePiece { fichier: fichier.clone(), dit: f.dit, a_verifier: f.a_verifier });
+        }
+        lignes.push(PieceDite { fichier, marque, phrase, remplir, sur_image: f.sur_image, minimums: f.minimums });
+    }
+    if lignes.is_empty() {
+        return (None, None);
+    }
+    // Rien a faire, et aucune paie sous le minimum de sa convention : la liste se replie, et dit ce qu'elle compte.
+    let replie = lignes.iter().all(|l| l.marque != MarqueDUnePiece::AFaire && l.minimums.is_empty()).then(|| {
+        let lues = lignes.iter().filter(|l| l.marque == MarqueDUnePiece::Lue).count();
+        let non_prises = lignes.len() - lues;
+        let mut resume = match lues {
+            1 => "1 pièce lue".to_string(),
+            n => format!("{} pièces lues", n),
+        };
+        match non_prises {
+            0 => {}
+            1 => resume.push_str(", 1 non prise en compte"),
+            n => resume.push_str(&format!(", {} non prises en compte", n)),
+        }
+        let marque = if non_prises == 0 { MarqueDUnePiece::Lue } else { MarqueDUnePiece::NonPrise };
+        ListeRepliee { marque, resume, voir: "voir la liste" }
+    });
+    let lu = (!lu.is_empty()).then_some(LuDesPieces { titre: "Ce que dit chaque pièce", pieces: lu });
+    (Some(PiecesDites { titre: "Vos pièces", pieces: lignes, retirer: RETIRER_LA_PIECE, replie }), lu)
+}
+
+/// La phrase `phrase`, sa premiere lettre en minuscule (« AEM », « DSN » restent tels quels).
+fn minuscule(phrase: &str) -> String {
+    let mut c = phrase.chars();
+    match (c.next(), c.clone().next()) {
+        (Some(p), Some(s)) if !s.is_uppercase() => p.to_lowercase().chain(c).collect(),
+        _ => phrase.to_string(),
+    }
+}
 
 impl Dite for DroitsDesPieces {
     fn phrase(&self) -> &Phrase {
@@ -2263,7 +3870,8 @@ fn annexe_dite(annexe: AnnexeChomage) -> &'static str {
 }
 
 /// LES DROITS D'UN INTERMITTENT DEPUIS SES PIECES (voir le module).
-fn droits_des_pieces(inst: &Path, c: ChargeDroitsDesPieces) -> R<DroitsDesPieces> {
+fn droits_des_pieces(inst: &Path, ecartees: Ecartees) -> R<DroitsDesPieces> {
+    let c = &ecartees.lue;
     let dossier = inst.join(MES_PIECES.texte());
     if !dossier.exists() {
         std::fs::create_dir_all(&dossier).map_err(|e| socle::echec::du_disque(&dossier, &e).reclasser(Classe::Disque))?;
@@ -2273,7 +3881,8 @@ fn droits_des_pieces(inst: &Path, c: ChargeDroitsDesPieces) -> R<DroitsDesPieces
     if travail.exists() {
         std::fs::remove_dir_all(&travail).map_err(|e| socle::echec::du_disque(&travail, &e).reclasser(Classe::Disque))?;
     }
-    let DossierDesPieces { attestees, pieces } = lu?;
+    let DossierDesPieces { attestees, pieces, non_comparees } = lu?;
+    noter_les_minimums_non_compares(inst, &non_comparees);
     // Les personnes des pieces, par leur NIR, chacune son nom tel qu'une piece l'imprime.
     let mut personnes: BTreeMap<Nir, Option<String>> = BTreeMap::new();
     for a in &attestees {
@@ -2302,29 +3911,25 @@ fn droits_des_pieces(inst: &Path, c: ChargeDroitsDesPieces) -> R<DroitsDesPieces
     // Sans piece qui porte une personne, les lignes prevues se comptent seules.
     let lignes_seules = personnes.is_empty() && c.previsionnel.as_ref().is_some_and(|v| !v.is_empty());
     // Le nom ne se dit que quand les pieces portent plusieurs personnes : il dit laquelle est choisie.
-    // Les pieces dont rien ne se lit ne ferment pas le calcul : la reponse les compte (`non_lues_dites`).
-    let non_lues = non_lues_dites(pieces.non_lues.len());
     let calcul = match &choisie {
-        Some(nir) => Some(droits_d_une_personne(inst, &attestees, Some(nir), (personnes.len() > 1).then(|| nom_de(nir)), non_lues, &c)?),
-        None if lignes_seules => Some(droits_d_une_personne(inst, &attestees, None, None, non_lues, &c)?),
+        Some(nir) => Some(droits_d_une_personne(inst, &attestees, Some(nir), (personnes.len() > 1).then(|| nom_de(nir)), &ecartees)?),
+        None if lignes_seules => Some(droits_d_une_personne(inst, &attestees, None, None, &ecartees)?),
         None => None,
     };
-    // La phrase de la route : la reponse, en une ligne (les heures, jusqu'a quand, l'allocation).
-    let phrase = match (&calcul, personnes.len()) {
-        (Some(x), _) => {
-            let r = &x.reponse;
-            let heures: Vec<&str> = [Some(r.heures.as_str()), r.jusqu_a.as_deref()].into_iter().flatten().collect();
-            let heures = heures.join(" ");
-            let dite: Vec<&str> = [Some(heures.as_str()), r.allocation.as_deref(), r.annee.as_deref()].into_iter().flatten().collect();
-            match &r.nom {
-                Some(nom) => socle::phrase!("{} : {}.", nom, dite.join(". ")),
-                None => socle::phrase!("{}.", dite.join(". ")),
-            }
-        }
-        (None, 0) => Phrase::fixe("Aucune pièce ne se compte encore : posez vos bulletins, de tous vos employeurs, ou remplissez des lignes prévues."),
-        (None, n) => socle::phrase!("Les pièces portent {} personnes : choisissez-en une, ses droits se comptent seuls.", n),
+    let reponse = match &calcul {
+        Some(x) => x.reponse.clone(),
+        None => reponse_sans_calcul(inst, personnes.len())?,
     };
-    let ecran = ecran(&c, offerts.map(|o| (o, sous_la_personne)), calcul, personnes.is_empty(), dossier, pieces)?;
+    // La phrase de la route : la reponse, en une ligne (les heures, ce qui les explique, l'allocation).
+    let dite: Vec<String> = [Some(reponse.heures.trim_end_matches('.').to_string()), Some(reponse.sous.trim_end_matches('.').to_string()), reponse.allocation.clone()]
+        .into_iter()
+        .flatten()
+        .collect();
+    let phrase = match &reponse.nom {
+        Some(nom) => socle::phrase!("{} : {}.", nom, dite.join(". ")),
+        None => socle::phrase!("{}.", dite.join(". ")),
+    };
+    let ecran = ecran(&ecartees, offerts.map(|o| (o, sous_la_personne)), reponse, calcul, personnes.is_empty(), dossier, pieces, &attestees)?;
     Ok(DroitsDesPieces { phrase, ecran })
 }
 
@@ -2332,7 +3937,7 @@ fn droits_des_pieces(inst: &Path, c: ChargeDroitsDesPieces) -> R<DroitsDesPieces
 fn pss(an: Annee) -> R<droit::plafond::Pss> {
     match droit::contexte::socle_livre_lu(an)?.and_then(|p| p.plafond_securite_sociale) {
         Some(x) => Ok(droit::plafond::Pss::en_euros_entiers(x.mensuel, x.horaire)),
-        None => Err(socle::refus!("le logiciel n'a pas le plafond de la Sécurité sociale de {}", an)),
+        None => Err(socle::refus!("le plafond de la Sécurité sociale de {} manque", an)),
     }
 }
 
@@ -2383,7 +3988,8 @@ fn plafond_le_plus_bas(fin: Jour, artiste: bool) -> Result<Montant, PlafondIncon
 /// annexe, le tableau de ses paies, les paies dont la date d'embauche se choisit (celles dont la route la demande, et
 /// celles que la charge en dit deja), et le detail du calcul. `nom` : celui qui se dit, quand les pieces portent
 /// plusieurs personnes.
-fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>, nom: Option<String>, non_lues: Option<String>, c: &ChargeDroitsDesPieces) -> R<CalculDesDroits> {
+fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>, nom: Option<String>, ecartees: &Ecartees) -> R<CalculDesDroits> {
+    let c = &ecartees.lue;
     let aujourdhui = droit::contexte::aujourdhui()?;
     let constantes = Constantes::lire(inst, &aujourdhui)?;
     let t = droit::allocation::allocation()?;
@@ -2393,8 +3999,10 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         Some(nir) => retenues(attestees, nir, &mut notes)?,
         None => Vec::new(),
     };
+    completees(&mut comptees, c.corrections.as_deref(), &mut notes)?;
+    let mut sous_les_lignes = vec![String::new(); c.previsionnel.iter().flatten().count()];
     if let Some(v) = &c.previsionnel {
-        comptees.extend(prevues(v, &mut notes)?);
+        comptees.extend(prevues(v, &ecartees.rangs_des_lignes, &mut sous_les_lignes)?);
     }
     // PAR DATE DE FIN, les paies lues et les lignes prevues melees : une ligne prevue prend sa place des qu'elle a sa fin
     // (Leandre, 27/11/2026 : « si on choisit le 2 mars, elle va se mettre a l'endroit du 2 mars »).
@@ -2406,79 +4014,152 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         None => LIGNES_SEULES,
     })?;
     let mut declarees: Vec<(Declare, usize)> = Vec::new();
-    // UNE PAIE LUE QUI MANQUE D'UNE VALEUR ne compte pas, et la reponse le dit en tete (avec les pieces qui ne se lisent
-    // pas, `non_lues`) : laquelle, ce qui manque, et le geste qui la fait compter.
-    let mut manquent = Vec::new();
+    // UNE PAIE QUI MANQUE D'UNE VALEUR ne compte pas, et la ligne de sa piece le dit (`a_faire`), avec le geste qui la
+    // fait compter : « Remplir à la main » (`RemplirALaMain`) quand ce sont ses compteurs ; sa nature, elle, se saisit
+    // dans ses paies (« Remplir à la main » ne dit que les compteurs). Une ligne prevue declare toujours ce qu'on y
+    // saisit : seule sa nature peut lui manquer, et sa rangee le dit (`sous_les_lignes`).
+    let mut a_faire: BTreeMap<String, Vec<AFaireDUnePiece>> = BTreeMap::new();
     let base = annexe_de_base(&comptees);
     for (i, p) in comptees.iter().enumerate() {
-        match declaree(p, &cle, base) {
-            Some(d) => declarees.push((d, i)),
-            None => {
-                // Une ligne prevue declare toujours ce qu'on y saisit : seule sa nature peut lui manquer.
-                let quoi: Vec<&str> = [(p.heures.is_none(), "ses heures"), (p.cachets.is_none(), "ses cachets"), (p.brut.is_none(), "son brut")]
-                    .into_iter()
-                    .filter_map(|(manque, quoi)| (manque && p.prevue.is_none()).then_some(quoi))
-                    .collect();
-                // Sa nature se choisit dans le tableau des paies : la case de la ligne prevue, ou, pour une paie des
-                // pieces (sur une image comme a texte : « Vérifier » ne corrige que ses compteurs), sa paie saisie avec
-                // sa nature.
-                let mut phrase = match (quoi.is_empty(), p.prevue, &p.sur_image) {
-                    (true, Some(_), _) => format!("{} ne compte pas : choisissez sa nature, artiste ou technicien, dans le tableau des paies.", p.en_mots()),
-                    (true, None, _) => format!("{} ne compte pas : sa pièce ne dit pas si elle est d'artiste ou de technicien ; saisissez-la dans le tableau des paies, avec sa nature.", p.en_mots()),
-                    (false, _, Some(_)) => format!("{} ne compte pas : son image ne dit pas {} ; complétez-la dans le tableau des paies (« {} »).", p.en_mots(), quoi.join(" ni "), VERIFIER_LA_PAIE.texte()),
-                    (false, _, None) => format!("{} ne compte pas : sa pièce ne dit pas {} ; saisissez-la dans le tableau des paies.", p.en_mots(), quoi.join(" ni ")),
-                };
-                if let Some(c) = phrase.get(..1) {
-                    phrase = format!("{}{}", c.to_uppercase(), &phrase[1..]);
-                }
-                manquent.push(phrase);
-            }
+        if let Some(d) = declaree(p, &cle, base) {
+            declarees.push((d, i));
+            continue;
         }
+        // Une ligne prevue ne manque que de sa nature ; une paie dont la piece ne se retrouve pas, de ce qui lui manque.
+        let fichier = match (&p.fichier, p.prevue) {
+            (_, Some(k)) => {
+                sous_les_lignes[k] = "Elle ne compte pas : choisissez Artiste ou Technicien dans « Nature ».".to_string();
+                continue;
+            }
+            (None, None) => {
+                let manque = match p.manque_dit() {
+                    Some(m) => m,
+                    None => "ne dit pas si elle est d'artiste ou de technicien".to_string(),
+                };
+                notes.push(format!("{} ne compte pas : elle {}.", majuscule(&p.en_mots()), manque));
+                continue;
+            }
+            (Some(f), None) => f,
+        };
+        // Ses dates, et son employeur quand il se lit.
+        let quelle: Vec<String> = std::iter::once(p.dates()).chain(p.employeur.clone()).collect();
+        let quelle = quelle.join(", ");
+        let fait = match p.manque_a_remplir() {
+            Some(manque) => AFaireDUnePiece { phrase: format!("La paie {} : il manque {}.", quelle, manque), remplir: Some(remplir_a_la_main(p, base, &ecartees.rangs_des_corrections)?) },
+            None => AFaireDUnePiece {
+                phrase: format!("La paie {} ne dit pas si elle est d'artiste ou de technicien : elle ne compte pas. Ajoutez-la en bas de vos paies, avec sa nature.", quelle),
+                remplir: None,
+            },
+        };
+        a_faire.entry(fichier.clone()).or_default().push(fait);
     }
-    let dits: Vec<String> = non_lues.into_iter().chain(manquent).collect();
-    let non_lues = (!dits.is_empty()).then(|| dits.join(" "));
     let lignes: Vec<Declare> = declarees.iter().map(|(d, _)| d.clone()).collect();
     // UNE SEULE QUESTION : la personne a-t-elle ses 507 heures sur les 12 mois (365 jours) avant sa derniere fin de
-    // contrat, lignes prevues comprises (art. 3) ? Ni readmission, ni allongement (Leandre, 27/11/2026 : « on fait sur
-    // 1 an […] les gens ils veulent savoir si ils ont leurs heures »). Par le seul compte des droits
-    // (`droit::allocation::affiliation_des_droits`), sans date anniversaire : elle ne dit ici que jusqu'a quand.
+    // contrat, lignes prevues comprises (art. 3) (Leandre, 27/11/2026 : « les gens ils veulent savoir si ils ont leurs
+    // heures ») ? Par le seul compte des droits (`droit::allocation::affiliation_des_droits`). Une date anniversaire
+    // dite dit la readmission (Leandre, 01/12/2026 : « qu'ils puissent calculer aussi un peu en arrière, […] les 42
+    // heures en plus tous les mois ») : faute des 507 heures, la periode remonte de 30 jours en 30 jours, 42 heures de
+    // plus chaque fois, sans remonter a la fin de contrat qui a ouvert le droit precedent (annexes VIII et X, art. 9 §1 a
+    // et b) ; passee, la date anniversaire la dit encore (art. 9 §1 c : la situation « est réexaminée en vue de sa
+    // réadmission dès la rupture d'un contrat de travail »).
     let r = &t.readmission;
-    let aff = droit::allocation::affiliation_des_droits(inst, &constantes, r, &lignes, &cle, None, None, naissance)?;
+    // LES ARRETS ET CONGES que la personne dit (annexes VIII et X, art. 3 §3 et §4) : ceux qui sont complets se comptent,
+    // par le meme compte que les paies.
+    let periodes: Vec<droit::cumul::PeriodeIndemnisee> = c.periodes.iter().flatten().filter_map(|p| p.indemnisee().ok()).collect();
+    let maternite = maternite_dite(ecartees, &lignes, &periodes)?;
+    let aff = droit::allocation::affiliation_des_droits(inst, &constantes, r, &lignes, &periodes, &cle, c.anniversaire, None, naissance)?;
     let fin = aff.position.periode.fin();
     let atteintes = aff.manque.est_nul();
+    // LES PAIES QUI NE COMPTENT PAS ENCORE se disent en haut, sous les heures, chacune ailleurs avec ce qu'il y faut :
+    // celles des 12 mois (une plus ancienne n'y changerait rien), a remplir, ou a qui ne manque que sa nature.
+    let (mut a_remplir, mut sans_nature) = (0usize, 0usize);
+    for (i, p) in comptees.iter().enumerate() {
+        if declarees.iter().any(|(_, j)| *j == i) || p.fin < aff.position.periode.debut() {
+            continue;
+        }
+        match p.prevue.is_none() && p.manque_a_remplir().is_some() {
+            true => a_remplir += 1,
+            false => sans_nature += 1,
+        }
+    }
+    let attend = match (a_remplir, sans_nature) {
+        (0, 0) => None,
+        (1, 0) => Some("1 paie n'est pas comptée : remplissez-la.".to_string()),
+        (n, 0) => Some(format!("{} paies ne sont pas comptées : remplissez-les.", n)),
+        (0, 1) => Some("1 paie n'est pas comptée : elle ne dit pas si elle est d'artiste ou de technicien. Choisissez sa nature dans vos paies.".to_string()),
+        (0, n) => Some(format!(
+            "{} paies ne sont pas comptées : elles ne disent pas si elles sont d'artiste ou de technicien. Choisissez leur nature dans vos paies.",
+            n
+        )),
+        (a, n) => Some(format!(
+            "{} paies ne sont pas comptées : {} à remplir, {} qui ne {} pas si elle{} d'artiste ou de technicien. Remplissez-les et choisissez {} nature dans vos paies.",
+            a + n,
+            a,
+            n,
+            if n > 1 { "disent" } else { "dit" },
+            if n > 1 { "s sont" } else { " est" },
+            if n > 1 { "leur" } else { "sa" }
+        )),
+    };
     // CE QUI MANQUE, compte a partir d'aujourd'hui quand cette fin est passee : un contrat de plus finira au plus tot
-    // aujourd'hui. Le meme compte (`droit::allocation::affiliation`), a une autre fin.
+    // aujourd'hui. Le meme compte (`droit::allocation::affiliation`), a une autre fin, la meme readmission.
     let a_partir = match aujourdhui > fin && !atteintes {
-        true => droit::allocation::affiliation(inst, &constantes, r, &lignes, &cle, aujourdhui, None, naissance)?,
+        true => droit::allocation::affiliation(inst, &constantes, r, &lignes, &periodes, &cle, aujourdhui, aff.precedente, naissance)?,
         false => aff.clone(),
     };
+    // Ce que compte chaque periode de la charge, sous sa rangee, dans la periode de la reponse : les periodes completes
+    // sont celles de la position (`periodes`), dans le meme ordre, et chacune y a son compte.
+    let mut comptes = a_partir.position.periodes.iter().zip(a_partir.position.comptes());
+    let mut periodes_dit: Vec<String> = Vec::new();
+    for p in c.periodes.iter().flatten() {
+        periodes_dit.push(match p.indemnisee() {
+            Ok(_) => match comptes.next() {
+                Some((x, compte)) => ce_que_compte_la_periode(&a_partir.position, x, &compte),
+                None => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une période de la charge n'est pas dans la position.".to_string())),
+            },
+            Err(manque) => manque,
+        });
+    }
     // JUSQU'A QUAND : la date anniversaire, quand elle est a venir ; sinon le jour ou la plus ancienne paie de la
-    // fenetre en sort (`droit::allocation::butoir`, sans allongement).
+    // periode en sort (`droit::allocation::butoir`, la periode allongee comme a cette fin).
     let anniversaire = c.anniversaire.filter(|da| *da >= aujourdhui);
     let butoir = match (atteintes, anniversaire) {
-        (false, None) => droit::allocation::butoir(inst, &constantes, r, &lignes, &cle, naissance, &a_partir)?,
+        (false, None) => droit::allocation::butoir(inst, &constantes, r, &lignes, &periodes, &cle, naissance, &a_partir)?,
         (true, _) | (false, Some(_)) => None,
     };
-    let (lignes_du_compte, notes_du_compte) = crate::archives::comptes_de_la_position(&aff, "des pièces")?;
+    let (lignes_du_compte, notes_du_compte) = crate::archives::comptes_de_la_position(&aff)?;
     notes.extend(notes_du_compte);
+    if crate::archives::naissance_manque(&aff) {
+        notes.push("Vos pièces ne disent pas votre date de naissance : l'enseignement compte au plus bas de son plafond, qui monte avec l'âge.".to_string());
+    }
     // Pourquoi ce jour, replie dans le detail : la paie qui sort des 12 mois, et ce qui manquera ensuite.
     if let Some(b) = &butoir {
-        notes.push(pourquoi_le_butoir(b, &a_partir));
+        let veille = droit::allocation::affiliation(inst, &constantes, r, &lignes, &periodes, &cle, b.jour, a_partir.precedente, naissance)?;
+        notes.push(pourquoi_le_butoir(b, &veille));
     }
     // Les paies que la fenetre compte : celles de la position retenue.
     let fenetre: Vec<(&Declare, &PaieComptee)> = declarees.iter().filter(|(d, _)| aff.position.engagements.contains(d)).map(|(d, i)| (d, &comptees[*i])).collect();
     let dans_la_fenetre: Vec<&PaieComptee> = fenetre.iter().map(|(_, p)| *p).collect();
+    // Une ligne de la personne qui finit avant la periode comptee n'y compte pas, et sa rangee le dit (le rapport d'essai
+    // du 04/12/2026 : une fin en 2020 comptait 0 h sans un mot).
+    let debut_compte = aff.position.periode.debut();
+    for (d, i) in &declarees {
+        if let Some(k) = comptees[*i].prevue.filter(|_| !aff.position.engagements.contains(d) && comptees[*i].fin < debut_compte) {
+            sous_les_lignes[k] = format!("Elle finit avant le {} : elle est trop ancienne pour compter.", debut_compte.jj_mm_aaaa());
+        }
+    }
     // L'ANNEXE : chaque paie la sienne, ou celle de base ; celle qui a le plus d'heures s'applique (`AnnexesDesPaies`).
     let annexes = annexes_des_paies(&comptees, &fenetre, &aff.position.constantes);
     let appliquee = annexes.appliquee();
     // Les debuts de contrat que la charge dit des paies des pieces, par le nom de leur paie ; un nom qu'aucune ne porte se
-    // dit.
+    // dit sur la case.
     let mut debuts: BTreeMap<String, Jour> = BTreeMap::new();
+    let mut debuts_dit = Vec::new();
     for d in c.debuts.iter().flatten() {
         if comptees.iter().any(|p| p.id == d.paie && p.prevue.is_none()) {
             debuts.insert(d.paie.clone(), d.debut);
         } else {
-            notes.push(format!("« {} » (Dates d'embauche) n'est le nom d'aucune paie des pièces : cette date ne dit rien.", d.paie));
+            debuts_dit.push(format!("L'embauche du {} ne compte pas : sa paie n'est plus dans vos paies. Choisissez sa paie dans la liste.",d.debut.jj_mm_aaaa()));
         }
     }
     // L'ALLOCATION, quand les heures sont la : sous l'annexe qui s'applique, le chiffre exact (Léandre, 27/11/2026 : « il
@@ -2493,7 +4174,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // L'ANNEE DE CHOMAGE QUI VIENT, quand l'allocation s'estime (`droit::annee_de_chomage`).
     let annee = match (appliquee, &estimee) {
         (AnnexeAppliquee::Une(a), Some(Ok((e, _)))) => {
-            let annee = annee_dite(&t, a, annexes.base, e, &aff, &dans_la_fenetre, c)?;
+            let annee = annee_dite(&t, a, annexes.base, e, &aff, &dans_la_fenetre, ecartees)?;
             if annee.is_none() {
                 notes.push(format!(
                     "L'année de chômage ne se compte pas : votre date anniversaire tombe au terme des douze mois qui suivent la dernière fin de contrat, le {}, ou après.",
@@ -2504,25 +4185,46 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         }
         _ => None,
     };
-    // LA REPONSE : les heures d'abord, puis l'allocation (la maquette de Léandre, 27/11/2026).
+    let (annee, cout) = match annee {
+        Some((a, _, cout)) => (Some(a), cout),
+        None => (None, None),
+    };
+    // LA REPONSE : les heures d'abord, puis l'allocation (la maquette de Léandre, 04/12/2026).
     let exigees = dit(a_partir.heures_exigees);
-    let jusqu_a = match (atteintes, anniversaire, &butoir) {
+    // Rien ne manque a la date du jour (`a_partir`) : il n'y a pas de jour jusqu'ou chercher les heures.
+    let jusqu_a = match (atteintes || a_partir.manque.est_nul(), anniversaire, &butoir) {
         (true, _, _) | (false, None, None) => None,
         (false, Some(da), _) => Some(format!("d'ici votre date anniversaire, le {}", da.jj_mm_aaaa())),
         (false, None, Some(b)) => Some(format!("d'ici le {}", b.jour.jj_mm_aaaa())),
     };
+    let faites = a_partir.position.heures_ouverture()?.au_centieme();
     let reponse = match atteintes {
         true => {
             let allocation = match (appliquee, &estimee) {
-                (AnnexeAppliquee::Une(_), Some(Ok((e, _)))) => format!("Votre allocation : {} par jour", euros(e.retenue)),
+                (AnnexeAppliquee::Une(a), Some(Ok((e, _)))) => format!("Votre allocation : {} par jour", euros(par_jour_dit(&t, a, e, &aff)?)),
                 (AnnexeAppliquee::Une(_), Some(Err(raison))) => format!("L'allocation ne s'estime pas : {}", raison),
                 (AnnexeAppliquee::Une(_), None) => {
                     return Err(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'allocation d'une annexe qui s'applique n'a pas été estimée.".to_string()))
                 }
-                (AnnexeAppliquee::Egales, _) => "L'allocation ne s'estime pas : autant d'heures en annexe 8 qu'en annexe 10, et le texte ne dit que celle qui en a le plus".to_string(),
+                (AnnexeAppliquee::Egales, _) => "L'allocation ne s'estime pas : autant d'heures de technicien que d'artiste, et le texte ne prend que l'activité qui en a le plus".to_string(),
             };
             // L'annexe qui s'applique, et pourquoi, quand les paies en disent deux (la consigne de Léandre, 27/11/2026 :
             // « annexe 10 (artiste) : 260 h, contre 250 h en annexe 8 »).
+            // Les heures et leur periode : les 12 mois, ou la periode allongee par la date anniversaire.
+            let periode = match periode_allongee(&a_partir, faites) {
+                Some(p) => {
+                    let mut pourquoi = Vec::new();
+                    if a_partir.periodes_en_plus > 0 {
+                        pourquoi.push(format!("votre date anniversaire permet de remonter {} de plus, {}", Duree::jours(r.jours_par_periode).fois(a_partir.periodes_en_plus), par_periode(r)));
+                    }
+                    let arrets = a_partir.position.jours_qui_allongent();
+                    if !arrets.nulle() {
+                        pourquoi.push(format!("vos arrêts l'allongent de {}", arrets));
+                    }
+                    format!("{} : {}", p, pourquoi.join(", "))
+                }
+                None => format!("{} h sur les 12 mois au {}", dit(faites), fin.jj_mm_aaaa()),
+            };
             let sous = match appliquee {
                 AnnexeAppliquee::Une(a) => {
                     let autre = match a {
@@ -2530,45 +4232,93 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
                         AnnexeChomage::Viii => AnnexeChomage::X,
                     };
                     match annexes.heures(autre).est_nul() {
-                        true => format!("Sur les 12 mois au {} · {}", fin.jj_mm_aaaa(), annexe_en_petit(a)),
+                        true => format!("{} · {}", periode, NatureDUneLigne::de_l_annexe(a).en_court()),
                         false => format!(
-                            "Sur les 12 mois au {} · {} : {} h, contre {} h en annexe {}",
-                            fin.jj_mm_aaaa(),
-                            annexe_en_petit(a),
+                            "{} · {} : {} h, contre {} h comme {}",
+                            periode,
+                            NatureDUneLigne::de_l_annexe(a).en_court(),
                             dit(annexes.heures(a)),
                             dit(annexes.heures(autre)),
-                            autre.numero()
+                            NatureDUneLigne::de_l_annexe(autre).en_court().to_lowercase()
                         ),
                     }
                 }
-                AnnexeAppliquee::Egales => format!("Sur les 12 mois au {} · {} h en annexe 8, autant en annexe 10", fin.jj_mm_aaaa(), dit(annexes.viii)),
+                AnnexeAppliquee::Egales => format!("{} · {} h comme technicien, autant comme artiste", periode, dit(annexes.viii)),
+            };
+            // Une date anniversaire a venir, apres la derniere fin de contrat : le droit se reexamine au lendemain de la
+            // date anniversaire, au titre de cette fin de contrat, et la date anniversaire suivante tombe douze mois de
+            // date a date apres elle (circulaire Unédic 2016-25, `unedic-circulaire-2016-25-annexes-8-10.txt`, fiche 1,
+            // 2.4.1.1 et 2.4.1.2 ; l'exemple du 2.4.4 : date anniversaire au 1er février, droit rouvert au titre de la fin
+            // de contrat du 15 janvier). L'ecart entre la fin de contrat et la date anniversaire est autant de temps en
+            // moins pour faire les heures du reexamen suivant ; a partir d'un mois, il se dit (Léandre, 04/12/2026 : « On
+            // considère que 1 mois, ça va », « à partir d'1 mois, on rajoute la phrase »).
+            let sous = match anniversaire.filter(|da| fin <= *da) {
+                Some(da) => {
+                    let suivante = Anciennete::ans(1).atteinte(&fin).ok_or_else(|| {
+                        socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la date anniversaire qui suit le {} ne se compte pas.", fin.jj_mm_aaaa()))
+                    })?;
+                    let mois = Anciennete::revolue(&fin, &da).fois_entieres(Anciennete::mois_fixes(1))?;
+                    let prochaine = format!("{} · votre prochaine date anniversaire sera le {}", sous, suivante.jj_mm_aaaa());
+                    match mois {
+                        0 => prochaine,
+                        m => {
+                            let atteint = Anciennete::mois_fixes(m).atteinte(&fin).ok_or_else(|| {
+                                socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : {} mois après le {} ne se comptent pas.", m, fin.jj_mm_aaaa()))
+                            })?;
+                            let jours = Duree::ecoulee(&atteint, &da);
+                            let ecart = match jours.nulle() {
+                                true => format!("{} mois", m),
+                                false => format!("{} mois et {}", m, jours),
+                            };
+                            format!("{} : vous aurez {} de moins pour faire vos {} h", prochaine, ecart, exigees)
+                        }
+                    }
+                }
+                None => sous,
             };
             ReponseDite {
                 nom,
                 couleur: socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::Fait),
-                heures: format!("Vous avez vos heures : {} h sur {}", dit(aff.position.heures_ouverture()?.au_centieme()), exigees),
-                jusqu_a: None,
-                allocation: Some(allocation),
-                annee: annee.as_ref().map(|(_, phrase)| phrase.clone()),
-                non_lues,
+                heures: format!("Vous avez vos {} h", exigees),
                 sous,
+                part: None,
+                allocation: Some(allocation),
+                attend,
             }
         }
         false => {
+            // La part du seuil faite, en pourcent (la barre de la reponse), jamais au-dela du seuil.
+            let part = faites.rapport(a_partir.heures_exigees).map(|r| r.en_taux().au_pair(0).min(Taux::CENT_POUR_CENT));
+            // Les heures sur ce qu'il faut, et jusqu'a quand : sur les 12 mois (sans butoir ni date anniversaire, la
+            // fenetre dit quand), ou sur la periode allongee par la date anniversaire, qui remonte au plus pres de la fin
+            // de contrat qui a ouvert le droit precedent (art. 9 §1 a) sans les donner.
             let a_la_date = a_partir.position.periode.fin();
-            let fenetre = match a_la_date == aujourdhui {
-                true => "sur les 12 derniers mois".to_string(),
-                false => format!("sur les 12 mois au {}", a_la_date.jj_mm_aaaa()),
+            let heures_sur = match (periode_allongee(&a_partir, faites), jusqu_a) {
+                (Some(p), Some(j)) => format!("{}, {}", p, j),
+                (Some(p), None) => p,
+                (None, Some(j)) => format!("{} h sur {}, {}", dit(faites), exigees, j),
+                (None, None) if a_la_date == aujourdhui => format!("{} h sur {}, sur les 12 derniers mois", dit(faites), exigees),
+                (None, None) => format!("{} h sur {}, sur les 12 mois au {}", dit(faites), exigees, a_la_date.jj_mm_aaaa()),
+            };
+            let sous = match a_partir.precedente {
+                Some(p) => format!("{} · même en remontant jusqu'au {}, la fin du contrat qui a ouvert votre dernier droit, il en manque", heures_sur, p.jj_mm_aaaa()),
+                None => heures_sur,
+            };
+            // Les heures sont la a la date du jour, mais pas a la derniere fin de contrat : les 507 heures se cherchent au
+            // cours des 12 mois qui precedent la fin de contrat de travail (circulaire Unédic 2016-25,
+            // `unedic-circulaire-2016-25-annexes-8-10.txt`, fiche 1, l. 2009) ; le droit s'ouvre a la prochaine.
+            let (heures, sous) = match a_partir.manque.est_nul() {
+                true => (format!("Vous avez vos {} h", exigees), format!("{} · le droit s'ouvre à la fin de votre prochain contrat", sous)),
+                false => (format!("Il vous manque {} h", dit(a_partir.manque.au_centieme())), sous),
             };
             ReponseDite {
                 nom,
                 couleur: socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::Information),
-                heures: format!("Il vous manque {} h", dit(a_partir.manque.au_centieme())),
-                jusqu_a,
+                heures,
+                sous,
+                part,
                 allocation: None,
-                annee: None,
-                non_lues,
-                sous: format!("{} h sur {} {}", dit(a_partir.position.heures_ouverture()?.au_centieme()), exigees, fenetre),
+                attend,
             }
         }
     };
@@ -2604,18 +4354,23 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // La colonne de l'allocation visee, quand une paie s'y augmente.
     let par_paie = visee.as_ref().map(|v| &v.par_paie).filter(|p| !p.is_empty());
     // Le tableau ne montre que les paies des pieces que la fenetre compte, celle des heures dites (Léandre, 27/11/2026 :
-    // « Si elle ne compte pas, elle n'a pas à être affichée »), les lignes prevues, qui s'y saisissent, et les paies lues
-    // sur une image a qui manque une valeur, qui s'y completent.
+    // « Si elle ne compte pas, elle n'a pas à être affichée »), les lignes prevues, qui s'y saisissent, et les paies des
+    // pieces a qui manque une valeur, qui s'y completent.
     let comptent = |i: usize| declarees.iter().any(|(d, j)| *j == i && a_partir.position.engagements.contains(d));
     let a_completer = |i: usize| !declarees.iter().any(|(_, j)| *j == i);
     let du_tableau: Vec<&PaieComptee> =
-        comptees.iter().enumerate().filter(|(i, p)| p.prevue.is_some() || comptent(*i) || (p.sur_image.is_some() && a_completer(*i))).map(|(_, p)| p).collect();
-    let paies = tableau_des_paies(&du_tableau, lignes_prevues, annexes.base, c.allocation_visee.zip(par_paie))?;
-    // Les paies lues sur une image, que la personne verifie : les choix de la case des corrections.
-    let a_corriger: Vec<crate::ouverture::Choix> = comptees.iter().filter(|p| p.sur_image.is_some()).map(|p| crate::ouverture::Choix::de(&p.id, majuscule(&p.en_mots()))).collect();
+        comptees.iter().enumerate().filter(|(i, p)| p.prevue.is_some() || comptent(*i) || (p.a_corriger.is_some() && a_completer(*i))).map(|(_, p)| p).collect();
+    let paies = tableau_des_paies(&du_tableau, lignes_prevues, annexes.base, c.allocation_visee.zip(par_paie), ecartees)?;
+    // Les paies des pieces qui se corrigent : les choix de la case des corrections.
+    let a_corriger: Vec<crate::ouverture::Choix> = comptees.iter().filter(|p| p.a_corriger.is_some()).map(|p| crate::ouverture::Choix::de(&p.id, majuscule(&p.en_mots()))).collect();
+    let paies_en_mots: BTreeMap<String, String> = comptees.iter().filter(|p| p.a_corriger.is_some()).map(|p| (p.id.clone(), p.en_mots())).collect();
     // Une correction dont la paie ne se lit pas (ou pas encore) ne dit rien, et se garde dans sa case.
-    for x in c.corrections.iter().flatten().filter(|x| !comptees.iter().any(|p| p.sur_image.is_some() && p.id == x.paie)) {
-        notes.push(format!("« {} » (Paies vérifiées) n'est le nom d'aucune paie lue sur une image : cette correction ne dit rien.", x.paie));
+    for x in c.corrections.iter().flatten().filter(|x| !comptees.iter().any(|p| p.a_corriger.is_some() && p.id == x.paie)) {
+        let quand = match x.fin {
+            Some(f) => format!(" (fin le {})", f.jj_mm_aaaa()),
+            None => String::new(),
+        };
+        notes.push(format!("Une paie que vous aviez modifiée{} n'est plus dans vos pièces : sa modification ne compte pas. Retirez-la de vos paies.", quand));
     }
     // EN BREF : les heures (« 60 cachets × 12 h = 720 h »), le seuil, et l'annexe ou ce qui manque ; puis le salaire de
     // reference et l'allocation par jour, quand elle s'estime.
@@ -2636,13 +4391,17 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         (true, _) => format!("{} h", montant),
     };
     let ouverture = pos.heures_ouverture()?;
-    let somme = match ouverture == pos.heures_montant() {
-        true => somme,
-        false => format!("{}, et {} h avec l'enseignement et la formation retenus", somme, dit(ouverture.au_centieme())),
+    let indemnisees = pos.heures_indemnisees();
+    let somme = match (ouverture - indemnisees == pos.heures_montant(), indemnisees.est_nul()) {
+        (true, true) => somme,
+        (false, true) => format!("{}, et {} h avec l'enseignement et la formation retenus", somme, dit(ouverture.au_centieme())),
+        (true, false) => format!("{}, et {} h avec vos arrêts et congés ({} h)", somme, dit(ouverture.au_centieme()), dit(indemnisees)),
+        (false, false) => format!("{}, et {} h avec l'enseignement et la formation retenus et vos arrêts et congés ({} h)", somme, dit(ouverture.au_centieme()), dit(indemnisees)),
     };
     let mut resume = vec![match (atteintes, appliquee) {
         (true, AnnexeAppliquee::Une(a)) => format!("{}. Il en faut {} : vos droits s'ouvrent à l'{}.", somme, exigees, annexe_en_petit(a)),
         (true, AnnexeAppliquee::Egales) => format!("{}. Il en faut {}.", somme, exigees),
+        (false, _) if a_partir.manque.est_nul() => format!("{} : vous avez vos {}.", somme, exigees),
         (false, _) => format!("{}. Il en faut {} : il en manque {}.", somme, exigees, dit(a_partir.manque.au_centieme())),
     }];
     if atteintes && !matches!(appliquee, AnnexeAppliquee::Une(_)) {
@@ -2655,12 +4414,18 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         reponse,
         visee_offerte: estimation.is_some(),
         visee: visee.map(|v| v.reponse),
-        annee: annee.map(|(a, _)| a),
-        base: annexes.base,
+        annee,
+        cout,
         paies,
         a_corriger,
+        paies_en_mots,
+        a_faire,
+        sous_les_lignes,
+        periodes_dit,
         embauches,
         demande,
+        debuts_dit,
+        maternite,
         details: DetailsDits {
             libelle: DETAILS,
             resume,
@@ -2730,9 +4495,9 @@ fn majuscule(s: &str) -> String {
     c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
 }
 
-/// Le libelle d'une paie des pieces parmi les choix des dates d'embauche : son nom, ses dates, son employeur.
+/// Le libelle d'une paie des pieces parmi les choix des dates d'embauche : ses dates, son employeur.
 fn choix_d_embauche(x: &PaieComptee) -> String {
-    format!("{} : {}", x.id, x.en_mots())
+    majuscule(&x.en_mots())
 }
 
 /// LA PHRASE QUI DIT CE QUE L'ESTIMATION SUPPOSE, une fois pour toutes les paies `supposees` (par leur nom : la plus
@@ -2753,21 +4518,41 @@ fn demande_dite(supposees: &BTreeMap<String, (Option<Montant>, bool)>) -> Option
     })
 }
 
-/// POURQUOI LE JOUR BUTOIR, en une phrase des details : les paies qui sortent des 12 mois le lendemain, et ce qui
-/// manquera alors ; le texte (art. 3).
-fn pourquoi_le_butoir(b: &droit::allocation::Butoir, aff: &Affiliation) -> String {
-    let c = &aff.position.constantes;
-    let sortent: Vec<&Declare> = aff.position.engagements.iter().filter(|d| !b.lendemain.position.engagements.contains(d)).collect();
+/// POURQUOI LE JOUR BUTOIR, en une phrase des details : ce qui sort des 12 mois le lendemain (les paies qui comptent a
+/// la `veille`, ce jour-la, et plus le lendemain ; sinon un jour d'un arret ou d'un conge qui compte cinq heures,
+/// art. 3 §3), et ce qui manquera alors (art. 3).
+fn pourquoi_le_butoir(b: &droit::allocation::Butoir, veille: &Affiliation) -> String {
+    let c = &veille.position.constantes;
+    let sortent: Vec<&Declare> = veille.position.engagements.iter().filter(|d| !b.lendemain.position.engagements.contains(d)).collect();
     let heures: Heures = sortent.iter().map(|d| d.heures_equivalentes(c)).sum();
     let fins: Vec<String> = sortent.iter().map(|d| d.fin.jj_mm_aaaa()).collect();
-    format!(
-        "Après le {}, les {} h {} le {} sortent des 12 mois : il vous manquera {} h (annexes VIII et X, art. 3).",
-        b.jour.jj_mm_aaaa(),
-        dit(heures),
-        if fins.len() > 1 { "des paies qui finissent" } else { "de la paie qui finit" },
-        fins.join(" et le "),
-        dit(b.lendemain.manque.au_centieme())
-    )
+    let ou = if veille.precedente.is_some() { "de la période comptée" } else { "des 12 mois" };
+    let manque = dit(b.lendemain.manque.au_centieme());
+    match fins.is_empty() {
+        true => format!("Après le {}, un jour de vos arrêts et congés sort {} : il vous manquera {} h.", b.jour.jj_mm_aaaa(), ou, manque),
+        false => format!(
+            "Après le {}, les {} h {} le {} sortent {} : il vous manquera {} h.",
+            b.jour.jj_mm_aaaa(),
+            dit(heures),
+            if fins.len() > 1 { "des paies qui finissent" } else { "de la paie qui finit" },
+            fins.join(" et le "),
+            ou,
+            manque
+        ),
+    }
+}
+
+/// LA PERIODE QUI COMPTE, quand elle s'est allongee a la readmission (`Affiliation::periodes_en_plus` ; annexes VIII et
+/// X, art. 9 §1 b) ou par des arrets (art. 3 §4, `Position::jours_qui_allongent`) : les heures `faites`, ses jours et
+/// les heures exigees (la maquette de Leandre, 04/12/2026 : « 560 h sur 395 jours (549 h exigées) ») ; aucune : elle est
+/// des 12 mois.
+fn periode_allongee(a: &Affiliation, faites: Heures) -> Option<String> {
+    (a.periodes_en_plus > 0 || !a.position.jours_qui_allongent().nulle()).then(|| format!("{} h sur {} ({} h exigées)", dit(faites), a.position.periode.duree(), dit(a.heures_exigees)))
+}
+
+/// Ce que chaque periode de plus demande, en mots (art. 9 §1 b : « majorée de 42 heures par période de 30 jours »).
+fn par_periode(r: &droit::allocation::Readmission) -> String {
+    format!("{} h de plus par période de {}", dit(r.heures_par_periode), Duree::jours(r.jours_par_periode))
 }
 
 /// L'ALLOCATION DE L'ANNEXE `annexe` sur la fenetre de `aff`, et ce que demande l'allocation `visee` ; `Err` quand elle
@@ -2802,7 +4587,7 @@ fn estimer(
     let p = &aff.position;
     if let Some(m) = paies.iter().find(|x| x.melee()) {
         return Ok(Err(format!(
-            "{} ne dit pas à part le salaire de ses {} h d'enseignement, qui sort du salaire de référence ; retirez sa pièce et saisissez sa paie dans le tableau des paies, l'enseignement sur une ligne à part",
+            "{} ne dit pas à part le salaire de ses {} h d'enseignement, qui sort du salaire de référence ; retirez sa pièce et saisissez sa paie dans vos paies, l'enseignement sur une ligne à part",
             m.en_mots(),
             dit(m.heures_d_enseignement())
         )));
@@ -2817,7 +4602,7 @@ fn estimer(
     let annee = fin.annee();
     let pss_annuel = match droit::contexte::socle_livre_lu(annee)?.and_then(|s| s.plafond_securite_sociale) {
         Some(x) => x.annuel,
-        None => return Ok(Err(format!("le logiciel n'a pas le plafond de la Sécurité sociale de {}", annee))),
+        None => return Ok(Err(format!("le plafond de la Sécurité sociale de {} manque", annee))),
     };
     for x in du_salaire.iter().filter(|x| x.brut_de_reference() != x.brut) {
         if let Some(e) = x.salaire_d_enseignement {
@@ -2825,8 +4610,16 @@ fn estimer(
         }
     }
     let plafond = t.plafond(pss_annuel);
-    let nht = p.heures_montant();
-    precisions.push("Estimation : sans maternité, adoption ou ALD dans la fenêtre ; l'allocation par jour est avant la participation retraite de 0,93 % (art. 19) et les franchises, que l'année de chômage déduit.".to_string());
+    // Les heures travaillees : celles du montant, et celles des arrets et conges a cinq heures par jour (le guide de
+    // France Travail, l. 506-511 : NHT).
+    let nht = p.heures_travaillees();
+    // LE SALAIRE ANNUEL DE REFERENCE, quand un conge maternite, d'adoption ou une affection de longue duree compte dans
+    // les heures (art. 11 §2) : la partie A le prend a la place du salaire de reference.
+    let annuel = droit::allocation::SalaireAnnuel::de(p.periode.duree(), p.jours_du_salaire_annuel());
+    precisions.push(format!(
+        "Estimation : l'allocation par jour se dit après la participation retraite de {} (art. 19), avant la CSG et la CRDS, qui se prennent ensuite ; l'année de chômage compte en plus le délai d'attente et les franchises.",
+        taux_dit(t.participation.taux)
+    ));
     // D'ou vient le plafond de chaque paie, avec le debut de son contrat quand la charge le dit (`debuts`).
     let mut sources = Vec::new();
     for x in &du_salaire {
@@ -2933,8 +4726,9 @@ fn estimer(
         ));
     }
     let total: Montant = bruts.iter().fold(Montant::ZERO, |a, (b, _)| a + *b);
-    let sr = droit::allocation::salaire_limite(&bruts, Coefficient::UN);
-    let e = t.estimer(annexe, sr, nht, plafond)?;
+    let refaire = SalaireEstime { bruts, nht, plafond, annuel };
+    let (sr, de_la_partie_a) = refaire.de_reference(Coefficient::UN);
+    let e = t.estimer(annexe, de_la_partie_a, nht, plafond)?;
     let borne = match e.borne {
         Some(Borne::Plancher) => format!(" ; le calcul donne {}, le plancher de l'annexe est de {}", euros(e.calculee), euros(e.plancher)),
         Some(Borne::Plafond) => format!(" ; le calcul donne {}, le plafond est de {}", euros(e.calculee), euros(e.plafond)),
@@ -2942,10 +4736,11 @@ fn estimer(
     };
     let limitee = if sr < total { format!(" ; les paies ne comptent qu'à quatre fois leur plafond (art. 11 §3) : {} de salaire, {} retenus", euros(total), euros(sr)) } else { String::new() };
     precisions.push(format!(
-        "{} : A {} pour {} de salaire de référence, B {} pour {} h, C {}{}{}.",
+        "{} : A {} pour {} de salaire {}de référence, B {} pour {} h, C {}{}{}.",
         annexe_dite(annexe),
         euros(e.a),
-        euros(sr),
+        euros(de_la_partie_a),
+        if annuel.is_some() { "annuel " } else { "" },
         euros(e.b),
         dit(nht.au_centieme()),
         euros(e.c),
@@ -2962,35 +4757,55 @@ fn estimer(
         (_, true) => format!("Salaire de référence : {}, vos {} paies ({}), chacune comptée à quatre fois son plafond au plus.", euros(sr), n, euros(total)),
         (_, false) => format!("Salaire de référence : {}, vos {} paies.", euros(sr), n),
     }];
-    let par_jour = format!("Par jour : {} + {} + {} = {}", euros(e.a), euros(e.b), euros(e.c), euros(e.calculee));
+    if let Some(a) = &annuel {
+        let (periode, conges) = a.jours();
+        resume.push(format!(
+            "Ramené à l'année : {} sur les {} hors congé, pour {}, soit {}.",
+            euros(sr),
+            Duree::jours(periode.jours_a_ecrire() - conges.jours_a_ecrire()),
+            periode,
+            euros(de_la_partie_a)
+        ));
+    }
+    // Les trois parts de la formule (art. 16) : celle du salaire, celle des heures, la part fixe.
+    let par_jour = format!(
+        "Par jour : {} pour votre salaire, {} pour vos heures et {} de part fixe, soit {}",
+        euros(e.a),
+        euros(e.b),
+        euros(e.c),
+        euros(e.calculee)
+    );
     resume.push(match e.borne {
         Some(Borne::Plancher) => format!("{}, relevés au plancher de {}.", par_jour, euros(e.plancher)),
         Some(Borne::Plafond) => format!("{}, ramenés au plafond de {}.", par_jour, euros(e.plafond)),
         None => format!("{}.", par_jour),
     });
+    let (_, _, apres) = droit::annee_de_chomage::participation_retraite(t, annexe, de_la_partie_a, heures_du_salaire_journalier(aff), e.retenue)?;
+    resume.push(format!("Moins {} de participation retraite : {} par jour.", euros(e.retenue - apres), euros(apres)));
     // Approchee : une paie au plafond inconnu dont le brut pourrait passer sa limite, et que l'estimation compte entiere.
     if !approchees.is_empty() {
         let toutes_prevues = approchees.iter().all(|prevue| *prevue);
         resume.push(match (toutes_prevues, approchees.len()) {
-            (true, _) => "Environ : sans bulletin, le plafond de chaque paie ne se connaît pas.".to_string(),
-            (false, 1) => "Environ : le plafond d'une paie ne se connaît pas.".to_string(),
-            (false, k) => format!("Environ : le plafond de {} paies ne se connaît pas.", k),
+            (true, _) => "Montant approché, faute de bulletins.".to_string(),
+            (false, 1) => "Montant approché : le plafond d'une paie ne se connaît pas.".to_string(),
+            (false, k) => format!("Montant approché : le plafond de {} paies ne se connaît pas.", k),
         });
     }
+    let visee = match visee {
+        Some(v) => Some(viser(t, annexe, v, sr, refaire.annuel, nht, heures_du_salaire_journalier(aff), plafond, &refaire.bruts, &a_viser, &inconnues, supposees)?),
+        None => None,
+    };
     let estimation = EstimationDite {
         annexe: annexe_dite(annexe),
         a: e.a,
         b: e.b,
         c: e.c,
         calculee: e.calculee,
-        salaire_de_reference: sr,
+        salaire_de_reference: de_la_partie_a,
         retenue: e.retenue,
         resume,
         paies: tableau_du_salaire(lignes),
-    };
-    let visee = match visee {
-        Some(v) => Some(viser(t, annexe, v, sr, nht, plafond, &bruts, &a_viser, &inconnues, supposees)?),
-        None => None,
+        refaire,
     };
     Ok(Ok((estimation, visee)))
 }
@@ -3027,7 +4842,9 @@ fn viser(
     annexe: AnnexeChomage,
     v: Montant,
     sr: Montant,
+    annuel: Option<droit::allocation::SalaireAnnuel>,
     nht: Heures,
+    heures_sjm: Heures,
     plafond: Montant,
     bruts: &[(Montant, Option<Montant>)],
     a_viser: &[(&PaieComptee, Montant, Option<Montant>)],
@@ -3035,28 +4852,71 @@ fn viser(
     supposees: &mut BTreeMap<String, (Option<Montant>, bool)>,
 ) -> R<ViseeCalculee> {
     let au_plus = droit::allocation::salaire_au_plus(bruts);
-    let aj_de = |s: Montant| t.estimer(annexe, s, nht, plafond).map(|e| e.retenue);
+    // Les salaires se disent en salaire de reference, celui des paies ; la partie A prend le salaire annuel de reference
+    // quand il s'applique (art. 11 §2) : l'un se ramene a l'autre.
+    let vers_a = |s: Montant| match &annuel {
+        Some(a) => a.du_salaire(s),
+        None => s,
+    };
+    let depuis_a = |s: Montant| match &annuel {
+        Some(a) => a.salaire_pour(s),
+        None => s,
+    };
+    let aj_de = |s: Montant| t.estimer(annexe, vers_a(s), nht, plafond).map(|e| e.retenue);
+    // L'allocation d'un jour telle qu'elle se dit partout, apres la participation retraite (`par_jour_dit`) : c'est
+    // elle que la personne vise.
+    let apres_de = |s: Montant| -> R<Montant> { Ok(droit::annee_de_chomage::participation_retraite(t, annexe, vers_a(s), heures_sjm, aj_de(s)?)?.2) };
     let pour_le_plafond = match t.salaire_vise(annexe, plafond, nht, plafond)? {
-        Visee::Salaire(s) => Some(s),
+        Visee::Salaire(s) => Some(depuis_a(s)),
         Visee::DesLePlancher | Visee::SansSalaire | Visee::AuDelaDuPlafond => None,
     };
+    // Le plafond se dit sur la base de la visee, apres la participation retraite : celle du salaire qui y mene ; sans ce
+    // salaire, le plafond se dit tel quel, et sa base avec lui.
     let arret = match (au_plus, pour_le_plafond) {
         (Some(m), Some(s)) if m < s => format!(
             "Ce qui arrête la hausse, c'est la limite des paies (art. 11 §3) : chacune ne compte qu'à quatre fois son plafond, soit au plus {} de salaire de référence et {} par jour, avant le plafond de {} par jour (art. 16).",
             euros(m),
-            euros(aj_de(m)?),
-            euros(plafond)
+            euros(apres_de(m)?),
+            euros(apres_de(s)?)
         ),
-        (_, Some(s)) => format!("Au-delà de {} par jour, le plafond (art. 16), l'allocation ne monte plus : il y faut {} de salaire de référence.", euros(plafond), euros(s)),
-        (Some(m), None) => format!("Les paies ne comptent qu'à quatre fois leur plafond (art. 11 §3) : au plus {} de salaire de référence ; le plafond de l'allocation est de {} par jour.", euros(m), euros(plafond)),
-        (None, None) => format!("Le plafond de l'allocation est de {} par jour (art. 16).", euros(plafond)),
+        (_, Some(s)) => format!("Au-delà de {} par jour, le plafond (art. 16), l'allocation ne monte plus : il y faut {} de salaire de référence.", euros(apres_de(s)?), euros(s)),
+        (Some(m), None) => format!(
+            "Les paies ne comptent qu'à quatre fois leur plafond (art. 11 §3) : au plus {} de salaire de référence, soit {} par jour.",
+            euros(m),
+            euros(apres_de(m)?)
+        ),
+        (None, None) => format!("Le plafond de l'allocation est de {} par jour avant la participation retraite (art. 16).", euros(plafond)),
     };
     let vide = |reponse: String| ViseeCalculee { reponse, arret: arret.clone(), par_paie: BTreeMap::new() };
-    let cible = match t.salaire_vise(annexe, v, nht, plafond)? {
-        Visee::Salaire(s) => s,
-        Visee::AuDelaDuPlafond => return Ok(vide(format!("{} par jour dépasse le plafond de l'allocation, {} par jour : aucun salaire n'y mène.", euros(v), euros(plafond)))),
-        Visee::DesLePlancher => return Ok(vide(format!("{} par jour ne passe pas le plancher de l'annexe, {} par jour, qui s'applique dès que le droit est ouvert.", euros(v), euros(t.formule(annexe).plancher)))),
-        Visee::SansSalaire => return Ok(vide(format!("Les heures seules donnent déjà {} par jour.", euros(v)))),
+    // L'allocation brute qui donne `v` apres la participation retraite : la participation depend du salaire qui y mene,
+    // et ce salaire de l'allocation brute ; on les ajuste l'un a l'autre jusqu'au centime (la participation n'est que
+    // quelques pour cent du salaire journalier : chaque tour divise l'ecart). Une allocation brute au plancher (ou que
+    // les parties B et C donnent seules) ne demande aucun salaire : la personne l'a deja si, apres sa participation, elle
+    // atteint la visee ; sinon, la participation la fait passer dessous, et la visee demande une brute au-dessus du
+    // plancher, ou il faut un salaire.
+    let deja = apres_de(sr)?;
+    let plancher = t.formule(annexe).plancher;
+    let mut brute = v;
+    for _ in 0..20 {
+        let suivante = match t.salaire_vise(annexe, brute, nht, plafond)? {
+            Visee::Salaire(s) => {
+                let s = depuis_a(s);
+                (v + aj_de(s)? - apres_de(s)?).au_centime()
+            }
+            Visee::AuDelaDuPlafond => break,
+            Visee::DesLePlancher | Visee::SansSalaire if deja >= v => return Ok(vide(format!("Vous avez déjà {} par jour.", euros(deja)))),
+            Visee::DesLePlancher | Visee::SansSalaire => (brute + (v - deja)).max(plancher + Montant::UN_CENTIME),
+        };
+        if suivante == brute {
+            break;
+        }
+        brute = suivante;
+    }
+    let cible = match t.salaire_vise(annexe, brute, nht, plafond)? {
+        Visee::Salaire(s) => depuis_a(s),
+        Visee::AuDelaDuPlafond => return Ok(vide(format!("{} par jour dépasse le plafond de l'allocation : aucun salaire n'y mène. Visez une allocation plus basse.", euros(v)))),
+        Visee::DesLePlancher | Visee::SansSalaire if deja >= v => return Ok(vide(format!("Vous avez déjà {} par jour.", euros(deja)))),
+        Visee::DesLePlancher | Visee::SansSalaire => return Ok(vide(format!("Vous avez {} par jour ; {} par jour ne s'estime pas depuis vos paies.", euros(deja), euros(v)))),
     };
     let Some(k) = droit::allocation::facteur_vise(bruts, cible) else {
         return Ok(match au_plus {
@@ -3064,7 +4924,7 @@ fn viser(
                 "Il faudrait {} de salaire de référence ; la limite des paies (art. 11 §3) l'arrête à {}, soit {} par jour.",
                 euros(cible),
                 euros(m),
-                euros(aj_de(m)?)
+                euros(apres_de(m)?)
             )),
             _ => vide(format!("Il faudrait {} de salaire de référence ; les paies des 12 mois n'ont aucun brut à augmenter.", euros(cible))),
         });
@@ -3083,7 +4943,7 @@ fn viser(
         true => format!("{} Le calcul suppose que ces paies ne sont pas limitées.", arret),
         false => arret,
     };
-    let atteinte = aj_de(cible)?;
+    let atteinte = apres_de(cible)?;
     // Chaque paie augmentee dans la meme proportion : son brut vise (la colonne du tableau des paies) ; et ce que cela
     // fait par cachet (les paies faites de cachets seuls) et de l'heure (celles faites d'heures seules), aujourd'hui et
     // pour l'allocation visee (Léandre, 27/11/2026 : « on donne les deux montants »).
@@ -3160,16 +5020,16 @@ fn taux_dit(t: socle::grandeurs::Taux) -> String {
 /// pas dire, et son chomage est « au plus ».
 fn manque_dit(m: &ManqueDeLAnnee, fin: Jour) -> String {
     match m {
-        ManqueDeLAnnee::JoursTravailles => "La franchise de congés payés ne se compte pas : une paie des pièces ne dit pas ses jours de travail (ceux de l'attestation employeur), ou une ligne prévue ne dit pas sa nature ; le chômage dit est au plus.".to_string(),
-        ManqueDeLAnnee::DelaiDAttente => "Le délai d'attente ne se compte pas : il ne s'applique pas plus de sept jours sur douze mois (art. 22), et votre date anniversaire ne dit pas s'il vous en a été appliqué un dans les douze mois ; le chômage dit est au plus.".to_string(),
-        ManqueDeLAnnee::SalairesDeLaPeriode => "La franchise de salaires ne se compte pas : une paie ou une ligne prévue des 12 mois ne dit pas son brut ; le chômage dit est au plus.".to_string(),
-        ManqueDeLAnnee::Smic => format!("La franchise de salaires ne se compte pas : le logiciel n'a pas le SMIC du {} ; le chômage dit est au plus.", fin.jj_mm_aaaa()),
+        ManqueDeLAnnee::JoursTravailles => "La franchise de congés payés ne se compte pas : une paie ne dit pas ses jours de travail, ou sa nature ; le chômage dit est au plus.".to_string(),
+        ManqueDeLAnnee::DelaiDAttente => "Le délai d'attente ne se compte pas : il est de 7 jours si aucun ne vous a été appliqué dans les 12 mois ; le chômage dit est au plus.".to_string(),
+        ManqueDeLAnnee::SalairesDeLaPeriode => "La franchise de salaires ne se compte pas : une paie des 12 mois ne dit pas son brut ; le chômage dit est au plus.".to_string(),
+        ManqueDeLAnnee::Smic => format!("La franchise de salaires ne se compte pas : le SMIC du {} manque ; le chômage dit est au plus.", fin.jj_mm_aaaa()),
         ManqueDeLAnnee::SalaireDuMois(mois) => format!(
             "En {}, une paie ne dit pas son brut : le plafond du cumul ne se compte pas, et le chômage du mois est au plus.",
             mois.libelle(socle::mois::Graphie::Accentuee)
         ),
         ManqueDeLAnnee::PlafondDeLAnnee(an) => format!(
-            "Le logiciel n'a aucun plafond de la Sécurité sociale jusqu'à {} : le plafond du cumul ne se compte pas en {}, et le chômage d'un mois travaillé est au plus.",
+            "Le plafond de la Sécurité sociale de {} manque : le plafond du cumul ne se compte pas en {}, et le chômage d'un mois travaillé est au plus.",
             an, an
         ),
     }
@@ -3178,7 +5038,7 @@ fn manque_dit(m: &ManqueDeLAnnee, fin: Jour) -> String {
 /// LE PLAFOND DE LA SECURITE SOCIALE QU'UNE ANNEE `an` PREND A L'ANNEE `de` (`droit::annee_de_chomage::plafond_mensuel_livre`),
 /// en une phrase.
 fn plafond_repris_dit(an: Annee, de: Annee) -> String {
-    format!("Le plafond de la Sécurité sociale de {} n'est pas encore paru : le plafond du cumul prend celui de {}.", an, de)
+    format!("Le plafond de la Sécurité sociale de {} manque : le plafond du cumul prend celui de {}.", an, de)
 }
 
 /// CE QUE LA DATE ANNIVERSAIRE DITE FAIT AU DEBUT DE L'ANNEE ET A SON DELAI D'ATTENTE (`droit::annee_de_chomage`) ; rien
@@ -3186,68 +5046,54 @@ fn plafond_repris_dit(an: Annee, de: Annee) -> String {
 fn delai_dit(t: &Allocation, o: &OuvertureDesDroits, a: &droit::annee_de_chomage::AnneeDeChomage) -> Option<String> {
     let da = o.anniversaire?;
     match a.delai? {
+        // A la readmission a la date anniversaire, le guide de France Travail (exemple 9) n'applique pas de delai ; mais
+        // il s'applique quand aucun ne l'a ete dans les douze mois (art. 22), ce que la date ne dit pas : la phrase le
+        // dit sous condition.
         d if d.est_nul() => Some(format!(
-            "Avec votre date anniversaire du {}, l'année commence le {}, sans délai d'attente (guide de France Travail, exemple 9 : à la réadmission à la date anniversaire, « pas d'application du délai d'attente ») ; il ne s'applique pas plus de sept jours sur douze mois (art. 22) : si aucun ne vous a été appliqué dans les douze mois, il en vient un de {} jours.",
+            "Avec votre date anniversaire du {}, l'année commence le {}. Délai d'attente : {} jours si aucun ne vous a été appliqué dans les 12 mois ; il n'est pas compté ici.",
             da.jj_mm_aaaa(),
             a.periode.debut().jj_mm_aaaa(),
             jours_dits(t.delai_d_attente.jours)
         )),
-        d => Some(format!(
-            "Votre date anniversaire du {} précède de plus de douze mois l'année qui vient : aucun délai d'attente ne tombe dans ces douze mois, et celui de {} jours s'applique (art. 22).",
-            da.jj_mm_aaaa(),
-            jours_dits(d)
-        )),
+        d => Some(format!("Avec votre date anniversaire du {}, un délai d'attente de {} jours s'applique.", da.jj_mm_aaaa(), jours_dits(d))),
     }
 }
 
 /// UN EXEMPLE DE TRAVAIL (art. 30), payé `salaire` brut : `quoi` (son titre), ce qu'il rapporte (le salaire, le chomage
 /// en moins ce mois-la, la difference), et son detail (ses heures `heures`, decrites par `detail`, ses jours de chomage
 /// en moins, ce qu'ils valent, et la difference).
-fn exemple_de_jours(t: &Allocation, annexe: AnnexeChomage, (bas, haut): (&AllocationDuJour, &AllocationDuJour), quoi: String, detail: String, heures: Heures, salaire: Montant) -> R<ExempleDit> {
+fn exemple_de_jours(t: &Allocation, annexe: AnnexeChomage, jour: &AllocationDuJour, quoi: String, detail: String, heures: Heures, salaire: Montant) -> R<ExempleDit> {
     let a = t.activite(annexe);
     let activite = droit::annee_de_chomage::activite_du_mois(t, annexe, Jours::ZERO, heures)?;
     let (jt, en_moins) = (activite.jours_de_travail, activite.retires);
-    let (chomage_bas, chomage_haut) = (bas.pour_les_jours(en_moins), haut.pour_les_jours(en_moins));
-    let chomage = format!("−\u{a0}{}", bouts(chomage_bas, chomage_haut, euros::<Montant>));
+    // Le chomage en moins, sur la base du haut : apres la participation retraite, avant la CSG et la CRDS.
+    let en_moins_vaut = jour.pour_les_jours(en_moins);
+    let chomage = format!("−\u{a0}{}", euros(en_moins_vaut));
     // Ce que la personne y gagne ; quand le chomage en moins passe le salaire, ce qu'elle y perd, sans signe (Leandre,
     // 28/11/2026 : « Vous perdez il faut écrire »).
-    let (g_bas, g_haut) = (salaire - chomage_bas, salaire - chomage_haut);
-    // Une fourchette du taux de CSG qui passe par zero : gagne ou perdu selon le taux.
-    let (bilan, gain) = match (g_bas.max(g_haut) < Montant::ZERO, g_bas.min(g_haut) < Montant::ZERO) {
-        (true, _) => ("Vous perdez", bouts(g_bas.abs(), g_haut.abs(), euros::<Montant>)),
-        (false, true) => ("Selon votre taux de CSG", signes(g_bas, g_haut)),
-        (false, false) => ("Vous gagnez", signes(g_bas, g_haut)),
+    let g = salaire - en_moins_vaut;
+    let (bilan, gain) = match g < Montant::ZERO {
+        true => ("Vous perdez", euros(g.abs())),
+        false => ("Vous gagnez", format!("+\u{a0}{}", euros(g))),
     };
     Ok(ExempleDit {
         titre: quoi,
         calcul: CalculDit {
             lignes: vec![("Salaire brut".to_string(), format!("+\u{a0}{}", euros(salaire))), ("Chômage en moins ce mois-là".to_string(), chomage.clone())],
-            total: (bilan.to_string(), gain.clone()),
-        },
-        detail: CalculDit {
-            lignes: vec![
-                (detail, socle::texte::heures(heures)),
-                (format!("Jours de travail ({} ÷ {})", socle::texte::virgule(heures), socle::texte::virgule(a.heures_par_jour)), jours_dits(jt)),
-                (format!("Jours de chômage en moins ({} × {})", jours_dits(jt), socle::texte::virgule(a.coefficient)), jours_dits(en_moins)),
-                (format!("Chômage en moins ({} jours à {})", jours_dits(en_moins), bouts(bas.nette, haut.nette, euros::<Montant>)), chomage),
-            ],
             total: (bilan.to_string(), gain),
         },
+        detail: vec![
+            format!("{} : {}, soit {} jour{} de travail ({} ÷ {}).", detail, socle::texte::heures(heures), jours_dits(jt), if socle::texte::au_pluriel(jt) { "s" } else { "" }, socle::texte::virgule(heures), socle::texte::virgule(a.heures_par_jour)),
+            format!(
+                "{} × {} = {} jours de chômage en moins, à {} par jour : {}.",
+                jours_dits(jt),
+                socle::texte::virgule(a.coefficient),
+                jours_dits(en_moins),
+                euros(jour.apres_participation()),
+                chomage
+            ),
+        ],
     })
-}
-
-/// Un montant signe (« + 106,57 € », « − 12,00 € »), ou les deux bouts de la fourchette du taux de CSG quand ils
-/// different.
-fn signes(a: Montant, b: Montant) -> String {
-    let signe = |m: Montant| match m < Montant::ZERO {
-        true => format!("−\u{a0}{}", euros(m.abs())),
-        false => format!("+\u{a0}{}", euros(m)),
-    };
-    match (a == b, a.min(b) >= Montant::ZERO) {
-        (true, _) => signe(a),
-        (false, true) => format!("+\u{a0}{} à {}", euros(a.min(b)), euros(a.max(b))),
-        (false, false) => format!("{} à {}", signe(a.min(b)), signe(a.max(b))),
-    }
 }
 
 /// CE QUE L'ANNEE AVEC CE TRAVAIL DONNE DE PLUS, en une phrase, aux deux bouts de la fourchette du taux de CSG : de plus
@@ -3293,6 +5139,23 @@ fn salaires_moyens(paies: &[&PaieComptee]) -> (Option<(Montant, Montant, Cachets
     )
 }
 
+/// LES HEURES DU SALAIRE JOURNALIER MOYEN (art. 19) : « En cas de prise en compte d'un salaire annuel de référence, le
+/// nombre d'heures fixé au dénominateur tient compte des périodes assimilées à raison de cinq heures par jour »
+/// (`Position::heures_travaillees`) ; sinon, les heures de travail.
+fn heures_du_salaire_journalier(aff: &Affiliation) -> Heures {
+    match droit::allocation::SalaireAnnuel::de(aff.position.periode.duree(), aff.position.jours_du_salaire_annuel()) {
+        Some(_) => aff.position.heures_travaillees(),
+        None => aff.position.heures_montant(),
+    }
+}
+
+/// L'ALLOCATION D'UN JOUR TELLE QU'ELLE SE DIT, partout (Léandre, 04/12/2026 : un seul montant par jour) : apres la
+/// participation retraite (art. 19, `droit::annee_de_chomage::participation_retraite`), avant la CSG et la CRDS, qui
+/// dependent du revenu de la personne.
+fn par_jour_dit(t: &Allocation, annexe: AnnexeChomage, e: &EstimationDite, aff: &Affiliation) -> R<Montant> {
+    Ok(droit::annee_de_chomage::participation_retraite(t, annexe, e.salaire_de_reference, heures_du_salaire_journalier(aff), e.retenue)?.2)
+}
+
 /// Un montant, ou les deux bouts de la fourchette du taux de CSG quand ils different (« 80,12 € à 85,90 € »).
 fn bouts(a: Montant, b: Montant, dire: fn(Montant) -> String) -> String {
     match a == b {
@@ -3313,7 +5176,8 @@ fn bouts(a: Montant, b: Montant, dire: fn(Montant) -> String) -> String {
 /// tard ; ses heures, ses cachets aux heures du catalogue des rubriques (`Constantes::heures_par_cachet`) et
 /// l'enseignement compris ; la formation, qu'on suit, n'est pas un travail et ne retire rien (art. 30 : « les heures de
 /// travail effectuées » ; INFERENCE).
-fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>, e: &EstimationDite, aff: &Affiliation, paies: &[&PaieComptee], c: &ChargeDroitsDesPieces) -> R<Option<(AnneeDite, String)>> {
+fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>, e: &EstimationDite, aff: &Affiliation, paies: &[&PaieComptee], ecartees: &Ecartees) -> R<Option<(AnneeDite, String, Option<CoutDuTravailDit>)>> {
+    let c = &ecartees.lue;
     use socle::ecriture::ValeurDeCase;
     use socle::liste::ListeFermee;
     let fin = aff.position.periode.fin();
@@ -3362,7 +5226,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         annexe,
         allocation: e.retenue,
         salaire_de_reference: e.salaire_de_reference,
-        heures: aff.position.heures_montant(),
+        heures: heures_du_salaire_journalier(aff),
         fin,
         anniversaire: c.anniversaire,
         salaires_de_la_periode: salaires,
@@ -3408,14 +5272,15 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     }
     let comme = match travail.is_empty() {
         true => None,
-        false => aux_bouts(&travail)?,
+        // Le meme travail se dit avant la CSG et la CRDS, comme le chiffre : le taux n'y change rien.
+        false => droit::annee_de_chomage::annee(t, &o_bas, &travail, &pmss)?,
     };
-    let (jour, jour_haut) = (&sans.jour, &sans_haut.jour);
+    let jour = &sans.jour;
     let au_plus = !sans.manques.is_empty();
-    let chiffre = match fourchette {
-        true => format!("entre {} (taux plein) et {} (exonéré)", environ(sans.versee), environ(sans_haut.versee)),
-        false => environ(sans.versee),
-    };
+    // LE CHIFFRE DE L'ANNEE, sur la base de l'allocation d'un jour telle qu'elle se dit partout (`par_jour_dit`) : apres
+    // la participation retraite, avant la CSG et la CRDS ; ses jours payes fois ce montant (`sous`), au centime pres de
+    // chaque mois.
+    let chiffre = environ(sans.apres_participation());
     let phrase = format!("Sans travailler, {} {} sur l'année qui vient", if au_plus { "au plus" } else { "environ" }, chiffre);
     let chiffre = match au_plus {
         true => format!("au plus {}", chiffre),
@@ -3427,7 +5292,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     let conges = match (&sans.conges, jours_travailles) {
         (Some(f), Some(jt)) => {
             precisions.push(format!("Franchise congés payés : vos {}{} jours de travail ont acquis {} jours de congés.", if jours_environ { "environ " } else { "" }, jours_dits(jt), jours_dits(f.jours)));
-            (format!("Franchise congés payés ({}{} jours de travail)", if jours_environ { "environ " } else { "" }, jours_dits(jt)), moins(somme(|m| m.conges)))
+            ("Franchise congés payés".to_string(), moins(somme(|m| m.conges)))
         }
         _ => ("Franchise congés payés".to_string(), "non comptée".to_string()),
     };
@@ -3457,48 +5322,38 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         total: ("Jours payés".to_string(), jours_dits(sans.jours_payes)),
     };
     precisions.push(format!(
-        "Participation retraite : {} par jour, {} de votre salaire journalier moyen de {} (art. 19).",
+        "Participation retraite : {} par jour, {} de votre salaire journalier moyen de {}, sans faire descendre l'allocation sous {} (art. 19).",
         euros(jour.participation),
         taux_dit(t.participation.taux),
-        euros(jour.salaire_journalier_moyen)
+        euros(jour.salaire_journalier_moyen),
+        euros(t.aj_minimale.montant)
     ));
-    let mut lignes = vec![
+    // LE MONTANT, sur la base du chiffre : l'allocation, moins la participation retraite ; la CSG et la CRDS, qui se
+    // prennent ensuite, se disent sous lui, sans changer le chiffre.
+    let lignes = vec![
         (format!("Allocation : {} jours à {}", jours_dits(sans.jours_payes), euros(jour.brute)), euros(sans.brute)),
         (format!("Participation retraite ({})", taux_dit(t.participation.taux)), format!("−\u{a0}{}", euros(sans.participation))),
     ];
-    match fourchette {
-        true => lignes.push((
-            format!("CSG et CRDS : de 0 à {} par jour, selon votre taux", euros(jour.contributions)),
-            format!("−\u{a0}{}", bouts(sans_haut.contributions, sans.contributions, euros::<Montant>)),
-        )),
-        false if !sans.contributions.est_nul() => lignes.push((format!("CSG et CRDS : {} par jour", euros(jour.contributions)), format!("−\u{a0}{}", euros(sans.contributions)))),
-        false => {}
-    }
-    let montant = CalculDit { lignes, total: ("Sur l'année".to_string(), bouts(sans.versee, sans_haut.versee, euros::<Montant>)) };
+    let total = match joue {
+        true => "Sur l'année, avant la CSG et la CRDS",
+        false => "Sur l'année",
+    };
+    let montant = CalculDit { lignes, total: (total.to_string(), euros(sans.apres_participation())) };
     // Sous le plancher, la CSG ne joue pas : aucune phrase n'en parle.
     let mut aide = Vec::new();
     if joue {
         aide.push(match (c.csg, fourchette) {
             (_, true) => format!(
-                "Votre taux de CSG n'est pas dit : le chiffre va du taux plein (CSG de {} et CRDS de {}, prises sur l'allocation abattue de {}, sans faire passer l'allocation brute sous {} par jour) à l'exonération. Choisissez votre taux ci-dessous pour le chiffre exact.",
-                taux_dit(k.csg),
-                taux_dit(k.crds),
-                taux_dit(k.abattement),
-                euros(k.plancher)
+                "La CSG et la CRDS se prennent ensuite, selon votre taux : de 0 à {} sur l'année. Choisissez votre taux ci-dessous.",
+                euros(sans_haut.contributions.max(sans.contributions))
             ),
             (Some(TauxDeCsg::ExonereDeCsgEtDeCrds), false) => "Exonéré de CSG et de CRDS : ni l'une ni l'autre.".to_string(),
             (Some(TauxDeCsg::ExonereDeCsg), false) => format!(
-                "Exonéré de CSG : la CRDS seule, {} par jour, prise sur l'allocation abattue de {}, sans faire passer l'allocation brute sous {}.",
+                "Exonéré de CSG : la CRDS seule se prend ensuite, {} par jour, {} sur l'année.",
                 euros(jour.contributions),
-                taux_dit(k.abattement),
-                euros(k.plancher)
+                euros(sans.contributions)
             ),
-            (_, false) => format!(
-                "CSG et CRDS : {} par jour, prises sur l'allocation abattue de {}, sans faire passer l'allocation brute sous {}.",
-                euros(jour.contributions),
-                taux_dit(k.abattement),
-                euros(k.plancher)
-            ),
+            (_, false) => format!("La CSG et la CRDS se prennent ensuite : {} par jour, {} sur l'année.", euros(jour.contributions), euros(sans.contributions)),
         });
         // La cotisation au regime local d'Alsace-Moselle (circulaire Unedic 2026-06, fiche 2, § 7) n'est pas comptee :
         // elle ne touche que les affilies a ce regime, et une case de plus pour eux seuls alourdirait la case de tous ; la
@@ -3520,18 +5375,18 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     let sans_travail = SansTravailDit {
         titre: SANS_TRAVAIL,
         chiffre,
-        sous: format!("{} jours payés à {} par jour", jours_dits(sans.jours_payes), bouts(jour.nette, jour_haut.nette, euros::<Montant>)),
+        sous: format!(
+            "{} jours payés à {} par jour{}",
+            jours_dits(sans.jours_payes),
+            euros(jour.apres_participation()),
+            if joue { ", avant la CSG et la CRDS" } else { "" }
+        ),
         calculs: vec![jours, montant],
         aide,
     };
     // CE QUE RAPPORTE UN JOUR DE TRAVAIL (art. 30), et ses exemples : un cachet et une journee de repetition pour un
     // artiste ; une journee pour un technicien, qui n'a pas de cachets.
     let huit = Heures::fixes(8);
-    let aide_du_jour = format!(
-        "{} h de travail font un jour, qui retire {} jour de chômage du mois.",
-        socle::texte::virgule(a.heures_par_jour),
-        socle::texte::virgule(a.coefficient)
-    );
     let mut regle_du_jour = format!(
         "Le chômage se compte en heures : toutes celles du mois, cachets et répétitions ensemble ; {} heures font un jour de travail, et chaque jour de travail fait {} jour de chômage en moins le même mois (annexe {}, art. 30). À {} jours de travail dans le mois, rien n'est versé.",
         socle::texte::virgule(a.heures_par_jour),
@@ -3547,7 +5402,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     let mut moyennes = Vec::new();
     if let (AnnexeChomage::X, Some((prix, brut, n))) = (annexe, cachet_moyen) {
         let cachet = Cachets::UN * hpc;
-        exemples.push(exemple_de_jours(t, annexe, (jour, jour_haut), format!("Un cachet à {} (votre cachet moyen)", euros(prix)), "Heures : un cachet".to_string(), cachet, prix)?);
+        exemples.push(exemple_de_jours(t, annexe, jour, format!("Un cachet à {} (votre cachet moyen)", euros(prix)), "Un cachet".to_string(), cachet, prix)?);
         moyennes.push(format!("{} par cachet ({} de brut pour {} cachet{})", euros(prix), euros(brut), socle::texte::virgule(n), if socle::texte::au_pluriel(n) { "s" } else { "" }));
     }
     if let Some((prix, brut, h)) = heure_moyenne {
@@ -3555,7 +5410,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
             AnnexeChomage::X => "Une journée de répétition de 8 heures",
             AnnexeChomage::Viii => "Une journée de 8 heures",
         };
-        exemples.push(exemple_de_jours(t, annexe, (jour, jour_haut), format!("{} (votre salaire moyen de l'heure, {})", titre, euros(prix)), "Heures : une journée".to_string(), huit, huit * prix)?);
+        exemples.push(exemple_de_jours(t, annexe, jour, format!("{} (votre salaire moyen de l'heure, {})", titre, euros(prix)), "Une journée".to_string(), huit, huit * prix)?);
         moyennes.push(format!("{} de l'heure ({} de brut pour {})", euros(prix), euros(brut), socle::texte::heures(h)));
     }
     let rapporte = match exemples.is_empty() {
@@ -3563,7 +5418,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         false => {
             regle_du_jour.push_str(&format!(" Le salaire de chaque exemple est votre moyenne sur vos paies des 12 mois : {}.", moyennes.join(", et ")));
             precisions.push(regle_du_jour);
-            Some(CeQueRapporteUnJourDit { titre: UN_JOUR_DE_TRAVAIL, aide: aide_du_jour, exemples })
+            Some(CeQueRapporteUnJourDit { titre: UN_JOUR_DE_TRAVAIL, exemples })
         }
     };
     // L'ANNEE SI ELLE RESSEMBLE A LA DERNIERE.
@@ -3572,7 +5427,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     precisions.push("La franchise de congés payés compte les jours de travail de l'attestation employeur, pas les heures.".to_string());
     let comme = match comme {
         None => None,
-        Some((cm, cm_haut)) => {
+        Some(cm) => {
             let mot =|n: Cachets, h: Heures| -> String {
                 let c = (!n.est_nul()).then(|| format!("{} cachet{}", socle::texte::virgule(n), if socle::texte::au_pluriel(n) { "s" } else { "" }));
                 let h = (!h.est_nul()).then(|| socle::texte::heures(h));
@@ -3583,42 +5438,30 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
             let mut rangees: Vec<RangeeRendue> = cm
                 .mois
                 .iter()
-                .zip(&cm_haut.mois)
-                .map(|(m, h)| {
-                    RangeeRendue::de(
-                        SorteDeRangee::Ligne,
-                        vec![Some(m.mois.libelle(socle::mois::Graphie::Abregee)), m.salaire.map(euros), Some(bouts(m.versee, h.versee, euros::<Montant>))],
-                    )
-                })
+                .map(|m| RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(m.mois.libelle(socle::mois::Graphie::Abregee)), m.salaire.map(euros), Some(euros(m.apres_participation()))]))
                 .collect();
             let brut = cm.salaires();
-            rangees.push(RangeeRendue::de(SorteDeRangee::TotalGeneral, vec![Some("Sur l'année".to_string()), brut.map(euros), Some(bouts(cm.versee, cm_haut.versee, euros::<Montant>))]));
-            // Les barres disent le chomage du bas de la fourchette (le taux plein, quand le taux n'est pas dit).
-            let barres = cm.mois.iter().map(|m| BarreDite { mois: m.mois.nom(socle::mois::Graphie::Abregee).to_string(), chomage: m.versee, salaire: m.salaire }).collect();
+            let (avec, sans_rien) = (cm.apres_participation(), sans.apres_participation());
+            rangees.push(RangeeRendue::de(SorteDeRangee::TotalGeneral, vec![Some("Sur l'année".to_string()), brut.map(euros), Some(euros(avec))]));
+            let barres = cm.mois.iter().map(|m| BarreDite { mois: m.mois.nom(socle::mois::Graphie::Abregee).to_string(), chomage: m.apres_participation(), salaire: m.salaire }).collect();
             // Le bilan : le salaire brut et le chomage avec ce travail, face au chomage sans travail (Léandre, 28/11/2026 :
             // « Il faut pas ce qu'on perd en total mais ce qu'on gagne »).
-            let avec = bouts(cm.versee, cm_haut.versee, euros::<Montant>);
             let (calcul, bilan) = match brut {
                 Some(b) => (
                     CalculDit {
-                        lignes: vec![("Salaire brut de l'année".to_string(), euros(b)), ("Chômage avec ce travail".to_string(), avec)],
-                        total: ("Vous touchez".to_string(), bouts(b + cm.versee, b + cm_haut.versee, euros::<Montant>)),
+                        lignes: vec![("Salaire brut de l'année".to_string(), euros(b)), ("Chômage avec ce travail".to_string(), euros(avec))],
+                        total: ("Vous touchez".to_string(), euros(b + avec)),
                     },
-                    de_plus_dit(
-                        (b + cm.versee - sans.versee, b + cm_haut.versee - sans_haut.versee),
-                        bouts(sans.versee, sans_haut.versee, environ),
-                        (cm.versee, cm_haut.versee),
-                        b,
-                    ),
+                    de_plus_dit((b + avec - sans_rien, b + avec - sans_rien), environ(sans_rien), (avec, avec), b),
                 ),
                 None => (
-                    CalculDit { lignes: vec![("Chômage sans travailler".to_string(), bouts(sans.versee, sans_haut.versee, euros::<Montant>))], total: ("Chômage avec ce travail".to_string(), avec) },
+                    CalculDit { lignes: vec![("Chômage sans travailler".to_string(), euros(sans_rien))], total: ("Chômage avec ce travail".to_string(), euros(avec)) },
                     "Une paie ne dit pas son brut : le salaire de l'année ne se dit pas, ni ce que vous touchez en tout.".to_string(),
                 ),
             };
             let mut dit = Vec::new();
-            if fourchette {
-                dit.push("Votre taux de CSG n'est pas dit : chaque chômage va du taux plein à l'exonération, et les barres le montrent au taux plein.".to_string());
+            if joue {
+                dit.push("Le chômage se dit avant la CSG et la CRDS, comme plus haut.".to_string());
             }
             precisions.push("Le salaire net et les congés de la Caisse des Congés Spectacles ne se disent pas ici : il y faudrait les bulletins d'une compagnie.".to_string());
             for m in &cm.manques {
@@ -3667,9 +5510,355 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     let case = match joue {
         true => {
             let choix = TauxDeCsg::TOUTES.iter().map(|x| Ok(crate::ouverture::Choix::de(x.code()?, x.libelle()?))).collect::<R<Vec<_>>>()?;
-            Some(case_simple(cle!(ChargeDroitsDesPieces, csg), c.csg.as_ref().and_then(ValeurDeCase::de))?.offrant(choix))
+            Some(case_simple(cle!(ChargeDroitsDesPieces, csg), c.csg.as_ref().and_then(ValeurDeCase::de))?.offrant(choix).disant(ecartees.sous(cle!(ChargeDroitsDesPieces, csg))))
         }
         false => None,
     };
-    Ok(Some((AnneeDite { titre: L_ANNEE, sans_travail, case, rapporte, comme, notes, precisions }, phrase)))
+    let cout = cout_du_travail(t, annexe, e, &o_bas, &travail, paies, c.csg, &mut precisions)?;
+    Ok(Some((AnneeDite { titre: L_ANNEE, sans_travail, case, rapporte, comme, notes, precisions }, phrase, cout)))
+}
+
+// ------------------------------------------------------------------ ce que coute le travail a l'employeur
+
+/// Le titre du bloc (la maquette de Léandre, 04/12/2026 : sous « Avancé », « Ce que coûte votre travail à
+/// l'employeur ») et de ses graphiques (les maquettes validees le 27/11/2026 : le coude, la balance, le prochain euro).
+const LE_COUT: &str = "Ce que coûte votre travail à l'employeur";
+const LE_COUDE: &str = "Le coude";
+const LA_BALANCE: &str = "La balance";
+const LE_PROCHAIN_EURO: &str = "Le prochain euro";
+/// L'axe des trois graphiques : ce que le travail des 12 mois est paye.
+const AXE_DU_COUT: &str = "salaire brut de l'année";
+/// Les points de l'axe, de zero au plus haut, en plus de celui de la personne.
+const POINTS_DU_COUT: u32 = 48;
+
+/// CE QUE COUTE LE TRAVAIL A L'EMPLOYEUR, tel que l'ecran le dit (#734, #737 ; Léandre, 28/11/2026 : « si bulletins on
+/// fait bilan plus complet ») : le travail des 12 mois, paye de moins en plus, chaque point du meme travail aux memes
+/// mois (`PointDuCout`), celui de la personne (`ici` : paye comme ses bulletins le disent), les reperes (le coude,
+/// l'equilibre, le mur), les graphiques que la page dessine de ces points, ce que le calcul suppose, et ce qui ne se dit
+/// que quand cela arrive. Il n'existe que quand chaque paie des 12 mois dit son cout (`CoutDUnePaie`).
+#[derive(Debug, Serialize)]
+struct CoutDuTravailDit {
+    titre: &'static str,
+    suppose: String,
+    ici: usize,
+    points: Vec<PointDuCout>,
+    reperes: Vec<RepereDit>,
+    graphiques: Vec<GraphiqueDuCout>,
+    notes: Vec<String>,
+}
+
+/// UN POINT DU COUT : le meme travail, ses paies toutes augmentees ou baissees dans la meme proportion. Son salaire brut
+/// de l'annee, ce que l'employeur verse, ce que la personne recoit (le net, les conges, le chomage de l'annee qui vient,
+/// leur somme), l'ecart entre les deux, l'allocation par jour ; ce que la personne recoit en plus pour 100 € de brut en
+/// plus, et pour 100 € de plus verses par l'employeur (aucun : un seul point) ; et ce que chaque graphique en dit.
+#[derive(Debug, Serialize)]
+struct PointDuCout {
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
+    brut: Montant,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
+    verse: Montant,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
+    net: Montant,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
+    conges: Montant,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
+    chomage: Montant,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
+    recu: Montant,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
+    ecart: Montant,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
+    allocation: Montant,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
+    pour_100_de_brut: Option<Montant>,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
+    pour_100_verses: Option<Montant>,
+    coude: String,
+    balance: String,
+    /// Ce que 100 € de plus rapportent, en une phrase ; aucune quand l'un des trois chiffres ne se dit pas.
+    prochain: Option<String>,
+}
+
+/// UN REPERE DE L'AXE : sa sorte, son titre, le salaire brut de l'annee ou il tombe, et ce qu'il dit.
+#[derive(Debug, Serialize)]
+struct RepereDit {
+    est: SorteDeRepere,
+    titre: &'static str,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
+    brut: Montant,
+    dit: String,
+}
+
+/// LES REPERES : le coude (le salaire de reference passe le seuil de l'annexe, art. 14), l'equilibre (la personne recoit
+/// autant que l'employeur verse), le mur (le plafond du cumul ramene le chomage d'un mois, art. 30).
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum SorteDeRepere {
+    Coude,
+    Equilibre,
+    Mur,
+}
+
+/// UN GRAPHIQUE DU COUT, que la page dessine des points : sa sorte, son titre, ce qu'il montre, son axe, et ses legendes
+/// (le coude : la courbe ; la balance : la rangee de l'employeur, celle de la personne, puis le net, les conges et le
+/// chomage ; le prochain euro : pour 100 € de brut, pour 100 € verses).
+#[derive(Debug, Serialize)]
+struct GraphiqueDuCout {
+    est: SorteDeGraphique,
+    titre: &'static str,
+    aide: String,
+    axe: &'static str,
+    legendes: Vec<String>,
+}
+
+/// LES GRAPHIQUES DU COUT (les maquettes validees le 27/11/2026) : le coude (l'allocation par jour), la balance (ce que
+/// l'employeur verse face a ce que la personne recoit, au point choisi), le prochain euro (ce que 100 € de plus
+/// rapportent).
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum SorteDeGraphique {
+    Coude,
+    Balance,
+    ProchainEuro,
+}
+
+/// Un ecart signe en mots : « 7 530 € de plus », « 1 200 € de moins ».
+fn de_plus_ou_de_moins(m: Montant) -> String {
+    match m < Montant::ZERO {
+        true => format!("{} de moins", environ(m.abs())),
+        false => format!("{} de plus", environ(m)),
+    }
+}
+
+/// CE QUE COUTE LE TRAVAIL A L'EMPLOYEUR (`CoutDuTravailDit`), de l'annexe `annexe`, de son estimation `e` et de
+/// l'ouverture `o` de l'annee qui vient, avec le travail de ses mois `travail` (`annee_dite`) ; aucun quand une paie des
+/// 12 mois ne dit pas ce qu'elle coute (Léandre, 28/11/2026 : « Sans bulletin on peut pas, et alors on fait simple »),
+/// et une precision le dit quand d'autres le disent.
+/// Chaque point paie le meme travail aux memes mois, chaque paie augmentee ou baissee dans la meme proportion (comme
+/// l'allocation visee, `viser`) : son salaire de reference (chaque paie sous sa limite, art. 11 §3), son allocation (art.
+/// 14 a 16), son annee de chomage (`droit::annee_de_chomage::annee`, au taux de CSG que la personne dit, ou au taux plein,
+/// comme les barres de l'annee), et ce que l'employeur verse, le net et les conges au rapport de ses bulletins
+/// (INFERENCE : au-dessus du plafond de la Securite sociale, des cotisations ne suivent plus le salaire ; la phrase
+/// `suppose` le dit). Les conges : `IndemniteDeConges` de la base conge que chaque bulletin imprime.
+#[allow(clippy::too_many_arguments)]
+fn cout_du_travail(
+    t: &Allocation,
+    annexe: AnnexeChomage,
+    e: &EstimationDite,
+    o: &OuvertureDesDroits,
+    travail: &[TravailDuMois],
+    paies: &[&PaieComptee],
+    csg: Option<TauxDeCsg>,
+    precisions: &mut Vec<String>,
+) -> R<Option<CoutDuTravailDit>> {
+    let couts: Vec<CoutDUnePaie> = paies.iter().filter_map(|p| p.cout_dit()).collect();
+    if couts.is_empty() {
+        return Ok(None);
+    }
+    if couts.len() < paies.len() {
+        precisions.push(format!(
+            "Ce que coûte votre travail à l'employeur ne se dit pas : {} de vos {} paies des 12 mois ne disent pas ce qu'elles coûtent (seul un bulletin le dit : ni une attestation employeur, ni une image, ni une ligne prévue).",
+            paies.len() - couts.len(),
+            paies.len()
+        ));
+        return Ok(None);
+    }
+    let somme = |f: fn(&CoutDUnePaie) -> Montant| couts.iter().map(f).fold(Montant::ZERO, |a, b| a + b);
+    let (brut, verse, net) = (somme(|c| c.brut), somme(|c| c.verse), somme(|c| c.net));
+    let base_conge = couts.iter().filter_map(|c| c.base_conge).fold(Montant::ZERO, |a, b| a + b);
+    let conges = base_conge.fois_taux(t.indemnite_conges.part_de_la_base);
+    if brut <= Montant::ZERO {
+        return Ok(None);
+    }
+    let mut notes = Vec::new();
+    match couts.iter().filter(|c| c.base_conge.is_none()).count() {
+        0 => {}
+        n => notes.push(format!(
+            "Les congés de {} ne se comptent pas : {} n'imprime pas la base de la caisse des Congés Spectacles ; vous recevez au moins ce qui est dit.",
+            if n == 1 { "une paie".to_string() } else { format!("{} paies", n) },
+            if n == 1 { "son bulletin" } else { "leur bulletin" }
+        )),
+    }
+    let employeurs: std::collections::BTreeSet<&String> = paies.iter().filter_map(|p| p.employeur.as_ref()).collect();
+    let (qui, depense) = match employeurs.len() {
+        1 => ("votre employeur", "dépense"),
+        _ => ("vos employeurs", "dépensent"),
+    };
+    let f = t.formule(annexe);
+    let refaire = &e.refaire;
+    // L'axe : de zero au double de ce que paient les bulletins, ou du coude quand il vient plus loin.
+    let k_coude = droit::allocation::facteur_vise(&refaire.bruts, f.seuil_du_salaire);
+    let coude = k_coude.map(|k| (brut * k).au_centime());
+    let haut = match coude {
+        Some(c) => (brut + brut).max(c + c),
+        None => brut + brut,
+    };
+    let k_haut = haut.rapport(brut).ok_or_else(|| socle::fichiers::absent("le salaire brut des bulletins"))?;
+    let n = std::num::NonZeroU32::new(POINTS_DU_COUT).ok_or_else(|| socle::fichiers::absent("les points du coût"))?;
+    let mut ks: Vec<Coefficient> = (1..=POINTS_DU_COUT).map(|i| k_haut * Coefficient::fraction(i, n)).collect();
+    ks.push(Coefficient::UN);
+    ks.sort();
+    ks.dedup();
+    let ici = ks.iter().position(|k| *k == Coefficient::UN).ok_or_else(|| socle::fichiers::absent("le point de vos bulletins"))?;
+    // Le plafond de la Securite sociale de chaque annee, lu une fois.
+    let lus: std::cell::RefCell<BTreeMap<Annee, Option<(Annee, Montant)>>> = std::cell::RefCell::new(BTreeMap::new());
+    let pmss = |an: Annee| -> R<Option<(Annee, Montant)>> {
+        if let Some(x) = lus.borrow().get(&an) {
+            return Ok(*x);
+        }
+        let x = droit::annee_de_chomage::plafond_mensuel_livre(an)?;
+        lus.borrow_mut().insert(an, x);
+        Ok(x)
+    };
+    // Chaque point : (brut, verse, net, conges, chomage, allocation, le plafond du cumul joue-t-il ?).
+    let mut calcules = Vec::new();
+    for k in &ks {
+        // Le salaire de reference du point, et celui que prend la partie A, comme l'estimation (`SalaireEstime`).
+        let (_, de_la_partie_a) = refaire.de_reference(*k);
+        let aj = t.estimer(annexe, de_la_partie_a, refaire.nht, refaire.plafond)?.retenue;
+        // Au-dessus du plancher de la CSG, le taux que la personne dit ; sinon le bas de la fourchette, comme les barres
+        // de l'annee (`annee_dite`), et la phrase `suppose` le dit.
+        let [bas, _] = TauxDeCsg::FOURCHETTE;
+        let taux = match (t.contributions.jouent(aj), csg) {
+            (false, _) => None,
+            (true, Some(x)) => Some(x),
+            (true, None) => Some(bas),
+        };
+        let ok = OuvertureDesDroits { allocation: aj, salaire_de_reference: de_la_partie_a, salaires_de_la_periode: o.salaires_de_la_periode.map(|s| s * *k), csg: taux, ..o.clone() };
+        let mois: Vec<TravailDuMois> = travail.iter().map(|m| TravailDuMois { mois: m.mois, heures: m.heures, salaire: m.salaire.map(|s| s * *k) }).collect();
+        let Some(a) = droit::annee_de_chomage::annee(t, &ok, &mois, &pmss)? else {
+            return Ok(None);
+        };
+        let mur = a.mois.iter().any(|m| matches!(m.cumul, PlafondDuCumul::Plafonne(_)));
+        let au = |m: Montant| (m * *k).au_centime();
+        // L'allocation d'un jour telle que le haut la dit : apres la participation retraite.
+        calcules.push((au(brut), au(verse), au(net), au(conges), a.versee, a.jour.apres_participation(), mur));
+    }
+    let par_100 = euros(Montant::euros(100));
+    let verse_pour_100 = verse.rapport(brut).map(|r| (Montant::euros(100) * r).au_centime());
+    let mut points = Vec::new();
+    for (i, &(b, v, nt, cg, ch, aj, _)) in calcules.iter().enumerate() {
+        let recu = nt + cg + ch;
+        let ecart = recu - v;
+        let (avant, apres) = (i.saturating_sub(1), (i + 1).min(calcules.len() - 1));
+        let recu_de = |j: usize| calcules[j].2 + calcules[j].3 + calcules[j].4;
+        let pente = |de: Montant, a: Montant| -> Option<Montant> {
+            (avant != apres).then(|| Montant::euros(100).rapport(a - de)).flatten().map(|r| ((recu_de(apres) - recu_de(avant)) * r).au_centime())
+        };
+        let pour_100_de_brut = pente(calcules[avant].0, calcules[apres].0);
+        let pour_100_verses = pente(calcules[avant].1, calcules[apres].1);
+        let a_ce_brut = match i == ici {
+            true => format!("Payé comme sur vos bulletins, {} de brut sur l'année", environ(b)),
+            false => format!("À {} de brut sur l'année", environ(b)),
+        };
+        let prochain = match (pour_100_de_brut, pour_100_verses, verse_pour_100) {
+            (Some(pb), Some(pv), Some(c)) => Some(format!(
+                "{}, {} de salaire brut en plus vous donnent {} de plus ; ils coûtent {} à {}, si bien que {} de plus dépensés vous rapportent {}.",
+                a_ce_brut,
+                par_100,
+                euros(pb),
+                euros(c),
+                qui,
+                par_100,
+                euros(pv)
+            )),
+            _ => None,
+        };
+        points.push(PointDuCout {
+            brut: b,
+            verse: v,
+            net: nt,
+            conges: cg,
+            chomage: ch,
+            recu,
+            ecart,
+            allocation: aj,
+            pour_100_de_brut,
+            pour_100_verses,
+            coude: format!("{} : {} par jour.", a_ce_brut, euros(aj)),
+            balance: format!(
+                "{}, {} {} {} ; vous recevez {} ({} net, {} de congés, {} de chômage sur l'année qui vient) : {}.",
+                a_ce_brut,
+                qui,
+                depense,
+                environ(v),
+                environ(recu),
+                environ(nt),
+                environ(cg),
+                environ(ch),
+                de_plus_ou_de_moins(ecart)
+            ),
+            prochain,
+        });
+    }
+    // LES REPERES.
+    let mut reperes = Vec::new();
+    if let Some(c) = coude {
+        let par_mille = |part: Coefficient| Montant::euros(1000).rapport(f.diviseur_du_salaire).map(|m| (t.aj_minimale.montant * (m * part)).au_centime());
+        if let (Some(avant), Some(apres)) = (par_mille(f.part_du_salaire), par_mille(f.part_du_salaire_au_dela)) {
+            reperes.push(RepereDit {
+                est: SorteDeRepere::Coude,
+                titre: LE_COUDE,
+                brut: c,
+                dit: format!(
+                    "Vers {} de brut sur l'année, votre salaire de référence atteint {} : jusque-là, 1 000 € de salaire de référence en plus donnent {} de plus par jour ; au-delà, {} (annexe {}, art. 14).",
+                    environ(c),
+                    environ(f.seuil_du_salaire),
+                    euros(avant),
+                    euros(apres),
+                    annexe.numero()
+                ),
+            });
+        }
+    }
+    if let Some(i) = (1..points.len()).find(|i| points[*i - 1].ecart >= Montant::ZERO && points[*i].ecart < Montant::ZERO) {
+        reperes.push(RepereDit {
+            est: SorteDeRepere::Equilibre,
+            titre: "L'équilibre",
+            brut: points[i].brut,
+            dit: format!("Vers {} de brut sur l'année, vous recevez autant que ce que {} {} ; au-delà, moins.", environ(points[i].brut), qui, depense),
+        });
+    }
+    if let Some(i) = calcules.iter().position(|x| x.6) {
+        reperes.push(RepereDit {
+            est: SorteDeRepere::Mur,
+            titre: "Le mur",
+            brut: points[i].brut,
+            dit: format!(
+                "Dès {} de brut sur l'année, le plafond du cumul ramène le chômage d'un mois au moins : ce mois-là, un euro de salaire en plus retire un euro de chômage (art. 30).",
+                environ(points[i].brut)
+            ),
+        });
+    }
+    let graphiques = vec![
+        GraphiqueDuCout {
+            est: SorteDeGraphique::Coude,
+            titre: LE_COUDE,
+            aide: "Votre allocation par jour selon ce que le même travail est payé ; le point bleu, vos bulletins.".to_string(),
+            axe: AXE_DU_COUT,
+            legendes: vec!["votre allocation par jour".to_string()],
+        },
+        GraphiqueDuCout {
+            est: SorteDeGraphique::Balance,
+            titre: LA_BALANCE,
+            aide: format!("Ce que {} {} sur l'année, et ce que vous recevez : le salaire net, les congés de la caisse des Congés Spectacles et le chômage de l'année qui vient.", qui, depense),
+            axe: AXE_DU_COUT,
+            legendes: vec![majuscule(qui), "vous".to_string(), "salaire net".to_string(), "congés".to_string(), "chômage".to_string()],
+        },
+        GraphiqueDuCout {
+            est: SorteDeGraphique::ProchainEuro,
+            titre: LE_PROCHAIN_EURO,
+            aide: format!("Ce que vous recevez de plus pour {} de salaire brut en plus, et pour {} de plus dépensés par {}.", par_100, par_100, qui),
+            axe: AXE_DU_COUT,
+            legendes: vec![format!("pour {} de brut", par_100), format!("pour {} dépensés", par_100)],
+        },
+    ];
+    let suppose = format!(
+        "Le même travail aux mêmes mois, payé plus ou moins : chaque paie dans la même proportion, et ce qu'elle coûte, son net et ses congés au même rapport que sur son bulletin ; les congés bruts ; le chômage après la CSG et la CRDS, comme le net{}.",
+        match csg {
+            Some(_) => "",
+            None => ", au taux plein de CSG, votre taux n'étant pas dit",
+        }
+    );
+    Ok(Some(CoutDuTravailDit { titre: LE_COUT, suppose, ici, points, reperes, graphiques, notes }))
 }

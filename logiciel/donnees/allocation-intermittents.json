@@ -219,5 +219,16 @@
         {"fichier": "atelier/reference/sources/chomage-permanents/unedic-circulaire-2026-06-reglementation-20260901.txt", "emetteur": "unedic", "article": "fiche 2, exemple 20", "citation": "Montant CSG = 6,63 € (106,90 € x 6,2 %)"}
       ]
     }
+  },
+  "indemnite_conges": {
+    "part_de_la_base": 10,
+    "quoi": "L'indemnité de congés que la caisse des Congés Spectacles verse au salarié : 10 % de la base congé déclarée, brute (les parts salariales des cotisations s'en déduisent). La route droits-des-pieces la compte sur la base congé qu'un bulletin imprime (la ligne de la caisse des Congés Spectacles), pour ce que coûte le travail et ce qu'il rapporte.",
+    "source": {
+      "sources": [
+        {"fichier": "atelier/reference/sources/chomage-intermittents/audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt", "emetteur": "audiens", "citation": "Le montant brut de l’indemnité de congé correspond à"},
+        {"fichier": "atelier/reference/sources/chomage-intermittents/audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt", "emetteur": "audiens", "citation": "10 % de la base congé déclarée au cours de la période"},
+        {"fichier": "atelier/reference/sources/chomage-intermittents/audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt", "emetteur": "audiens", "citation": "Les parts salariales des charges sociales sont déduites"}
+      ]
+    }
   }
 }

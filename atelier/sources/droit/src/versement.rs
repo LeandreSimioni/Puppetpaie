@@ -1,5 +1,5 @@
 //! LE JOUR DU VERSEMENT DES SALAIRES : le jour ou part l'argent d'une paie. La compagnie le dit dans sa configuration
-//! (fiche entreprise, datee comme elle), une fois pour ses permanents (`date_de_versement_permanents` : un contrat paye au
+//! (fiche Employeur, datee comme elle), une fois pour ses permanents (`date_de_versement_permanents` : un contrat paye au
 //! mois, `Nature::mensuelle`) et une fois pour ses intermittents (`date_de_versement_intermittents` : les autres, au
 //! cachet ou a l'heure) ; un engagement paye un autre jour le dit
 //! sur sa carte (`date_paiement`). C'est la « Date à laquelle le débiteur effectue le versement » (S21.G00.50.001,
@@ -106,7 +106,7 @@ impl Versement {
         VersementEcrit { quand: Some(quand), jour }
     }
 
-    /// La case de la fiche entreprise `ent` qui dit le jour d'un contrat de nature `nat`. Aucun texte ne fixe ce jour :
+    /// La case de la fiche Employeur `ent` qui dit le jour d'un contrat de nature `nat`. Aucun texte ne fixe ce jour :
     /// seule la compagnie le connait, et le calcul refuse en nommant la case quand elle est vide.
     pub fn de_la_fiche(ent: &crate::fiche::ChampsEntreprise, nat: &Nature) -> R<Versement> {
         let (dit, cle, qui) = match nat.au_mois() {
@@ -117,7 +117,7 @@ impl Versement {
             Some(v) => Ok(*v),
             None => Err(socle::echec::cle(
                 format!(
-                    "La fiche entreprise ne dit pas le jour du versement des salaires des {qui} : le choisir dans la configuration, \
+                    "La fiche Employeur ne dit pas le jour du versement des salaires des {qui} : le choisir dans la configuration, \
                      case « Jour du versement des {qui} »."
                 ),
                 cle,

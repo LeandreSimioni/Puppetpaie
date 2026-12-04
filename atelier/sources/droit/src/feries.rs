@@ -1,7 +1,7 @@
 //! Les jours feries et ceux qui sont chomes.
 //!
 //! Un ferie n'est pas forcement chome : la loi ne rend chome d'office que
-//! le 1er mai. Le reste se lit dans la fiche entreprise
+//! le 1er mai. Le reste se lit dans la fiche Employeur
 //! (`jours_feries_chomes`). Les dates mobiles se comptent depuis Paques (`socle::feries::paques`).
 //!
 //! `Jours` : la date et le nom de chaque jour, dans l'ordre du fichier livre.

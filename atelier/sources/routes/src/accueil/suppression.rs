@@ -1,7 +1,7 @@
 //! SUPPRIMER UNE COMPAGNIE, ET GARDER AU DEBLOCAGE CELLES QU'ON A AJOUTEES EN DEMO. Tout se decide ici ; la fenetre (`interface/mod.rs`) passe la saisie de la page et lache ce qu'elle tient
 //! de la compagnie (sa veille, sa file sur le fil des calculs, son journal) au moment ou on le lui dit.
 //!
-//! SUPPRIMER (`supprimer`). Une FICTIVE LIVREE ne se supprime pas : elle se remet a zero (`installation::remettre_a_zero`),
+//! SUPPRIMER (`supprimer`). Une FICTIVE LIVREE ne se supprime pas : elle se remet a zero (`maj::fictive_au_clic`),
 //! et la route le refuse (`genre`). Une FICTIVE AJOUTEE (`installation::est_ajoutee`) se supprime sur une confirmation simple
 //! de la page. Une COMPAGNIE REELLE (`prive/`, `compagnies/<nom>`) porte des documents qu'un employeur conserve (le double
 //! des bulletins, cinq ans : code du travail, article L3243-4, `atelier/reference/sources/code-du-travail/
@@ -65,7 +65,7 @@ pub enum Genre {
 }
 
 /// La compagnie `racine` est-elle une compagnie de l'installation `inst` qui se supprime -- `prive/`, `compagnies/<nom>`,
-/// `fictives/<nom>` (`IdDeCompagnie::dans`), avec sa fiche entreprise, et rien d'autre : ni le logiciel lui-meme (le
+/// `fictives/<nom>` (`IdDeCompagnie::dans`), avec sa fiche Employeur, et rien d'autre : ni le logiciel lui-meme (le
 /// supprimer effacerait le programme), ni la copie de developpement (regle 11 : la ligne de commande seulement), ni un
 /// dossier cache ?
 fn de_l_installation(inst: &Path, racine: &Path) -> R<bool> {

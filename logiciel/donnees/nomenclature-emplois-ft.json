@@ -1,6 +1,6 @@
 {
- "quoi": "La nomenclature des emplois du spectacle de France Travail (ex-Pole emploi) : le code que la DSN porte en S21.G00.40.005 (complement PCS-ESE) pour un intermittent, avec l'annexe de rattachement -- 8 (ouvriers et techniciens) ou 10 (artistes). 1 236 codes. Fichier GENERE depuis la source, ne pas corriger a la main : voir sources.json, entree francetravail-nomenclature-emplois-2016.",
- "note": "Source : francetravail-nomenclature-emplois-2016, version du 2016-12-12. Evolution 2016 : C = code cree au 12/12/2016, M = intitule modifie a cette date.",
+ "quoi": "La nomenclature des emplois du spectacle : les codes de la table ART du cahier DSN (« Code détaillé des professions du spectacle (complément PCS-ESE) »), que la DSN porte en S21.G00.40.005 pour un intermittent, avec leur libellé, l'annexe de l'assurance chômage dont relève l'emploi -- 8 (ouvriers et techniciens) ou 10 (artistes). Un code fermé n'y est que si un métier du catalogue l'a pour clé, avec sa date de fin de validité (`fin`) : ce métier déclare un code ouvert voisin. Fichier GÉNÉRÉ par `moteur-atelier extraire emplois`, ne pas corriger à la main.",
+ "note": "Sources : la table ART (table-ART-20260924.txt, transcrite du fichier cumulé NEODeS P27V01 du 24/09/2026, atelier/reference/sources/dsn-nomenclatures/) pour les codes, les libellés et les fins ; l'annexe d'un code de la liste France Travail du 12/12/2016 (francetravail-nomenclature-emplois-spectacle-20161212.txt, sources.json, francetravail-nomenclature-emplois-2016), qui marque aussi evolution_2016 (C : créé au 12/12/2016, M : intitulé modifié à cette date) ; l'annexe 8 d'un code plus récent, par les listes de l'annexe VIII du 15/11/2024 (unedic-annexe8-convention-20241115.txt) ; les codes fermés gardés, par les clés du catalogue (emplois-base.json). Extrait par `moteur-atelier extraire emplois` le 04/12/2026.",
  "emplois": {
   "ACC010": {
    "libelle": "ACCESSOIRISTE",
@@ -18,16 +18,12 @@
    "libelle": "ACCESSOIRISTE ADJOINT",
    "annexe": 8
   },
-  "ACC015": {
-   "libelle": "ACCESSOIRISTE SPECIALISE",
-   "annexe": 8
-  },
   "ACC030": {
    "libelle": "ACCESSOIRISTE VOLUME",
    "annexe": 8
   },
   "ACC040": {
-   "libelle": "ACCOMPAGNATEUR REPETITEUR",
+   "libelle": "ACCOMPAGNATEUR-REPETITEUR",
    "annexe": 10
   },
   "ACC050": {
@@ -60,6 +56,10 @@
   },
   "ACC096": {
    "libelle": "ACCESSOIRISTE DE PLATEAU CINEMA",
+   "annexe": 8
+  },
+  "ACC100": {
+   "libelle": "ACCROCHEUR-RIGGER",
    "annexe": 8
   },
   "ACR010": {
@@ -110,10 +110,6 @@
    "libelle": "ADMINISTRATEUR DE PRODUCTION ADJOINT",
    "annexe": 8
   },
-  "ADM025": {
-   "libelle": "ADMINISTRATEUR DE PRODUCTION SPECIALISE",
-   "annexe": 8
-  },
   "ADM026": {
    "libelle": "ADMINISTRATEUR DE PRODUCTION CINEMA",
    "annexe": 8
@@ -138,8 +134,8 @@
    "libelle": "ADMINISTRATEUR SYSTEME ET RESEAU",
    "annexe": 8
   },
-  "AGE040": {
-   "libelle": "AGENT DE DUPLICATION AV",
+  "AGE050": {
+   "libelle": "AGENT DE MAINTENANCE",
    "annexe": 8
   },
   "AID010": {
@@ -177,10 +173,6 @@
   },
   "ANI010": {
    "libelle": "ANIMATEUR",
-   "annexe": 8
-  },
-  "ANI030": {
-   "libelle": "ANIMATEUR D'EMISSION",
    "annexe": 8
   },
   "ANI040": {
@@ -439,10 +431,6 @@
    "libelle": "ASSISTANT DE PRODUCTION",
    "annexe": 8
   },
-  "ASS145": {
-   "libelle": "ASSISTANT DE PRODUCTION SPECIALISE",
-   "annexe": 8
-  },
   "ASS150": {
    "libelle": "ASSISTANT DE PRODUCTION ADJOINT",
    "annexe": 8
@@ -453,10 +441,6 @@
   },
   "ASS180": {
    "libelle": "ASSISTANT DECORATEUR VOLUME",
-   "annexe": 8
-  },
-  "ASS200": {
-   "libelle": "ASSISTANT DESSINATEUR D'ANIMATION",
    "annexe": 8
   },
   "ASS240": {
@@ -475,28 +459,12 @@
    "libelle": "ASSIST INFOGRAPHISTE RENDU ET ECLAIRAGE",
    "annexe": 8
   },
-  "ASS290": {
-   "libelle": "ASSISTANT DESSINATEUR LAY-OUT",
-   "annexe": 8
-  },
   "ASS310": {
    "libelle": "ASSISTANT MONTEUR",
    "annexe": 8
   },
-  "ASS315": {
-   "libelle": "ASSISTANT MONTEUR SPECIALISE",
-   "annexe": 8
-  },
   "ASS320": {
    "libelle": "ASSISTANT MONTEUR ADJOINT",
-   "annexe": 8
-  },
-  "ASS340": {
-   "libelle": "ASSISTANT MOULAGE",
-   "annexe": 8
-  },
-  "ASS360": {
-   "libelle": "ASSISTANT OPERATEUR COMPOSITING",
    "annexe": 8
   },
   "ASS390": {
@@ -540,7 +508,7 @@
    "annexe": 8
   },
   "ASS520": {
-   "libelle": "ASSISTANT SCRIPTE ADJOINT",
+   "libelle": "ASSISTANT SCRIPTE ADJOINTE",
    "annexe": 8
   },
   "ASS526": {
@@ -571,10 +539,6 @@
    "libelle": "ASSISTANT D'EXPLOITATION AV",
    "annexe": 8
   },
-  "ASS610": {
-   "libelle": "ASSISTANT D'EXPLOITATION EN PRODUCTION",
-   "annexe": 8
-  },
   "ASS620": {
    "libelle": "ASSISTANT DE PLATEAU AV",
    "annexe": 8
@@ -591,10 +555,6 @@
    "libelle": "ASSISTANT ETALONNEUR NUMERIQUE",
    "annexe": 8
   },
-  "ASS670": {
-   "libelle": "ASSISTANT INFOGRAPHISTE 2D",
-   "annexe": 8
-  },
   "ASS680": {
    "libelle": "ASSIST INFOGRAPH EFFETS VISUELS NUMERIQ",
    "annexe": 8
@@ -605,10 +565,6 @@
   },
   "ASS710": {
    "libelle": "ASSISTANT MONTEUR AV",
-   "annexe": 8
-  },
-  "ASS720": {
-   "libelle": "ASSISTANT OPERATEUR TRANSFERT DE DONNEES",
    "annexe": 8
   },
   "ASS730": {
@@ -640,7 +596,7 @@
    "annexe": 10
   },
   "ASS820": {
-   "libelle": "CHEF DE CHŒUR ASSISTANT",
+   "libelle": "CHEF DE CHOEUR ASSISTANT",
    "annexe": 10
   },
   "ASS830": {
@@ -648,7 +604,7 @@
    "annexe": 8
   },
   "ASS840": {
-   "libelle": "ASSIST DIRECTEUR PRODUCTION ARTISTIQUE",
+   "libelle": "ASSISTANT DIRECTEUR PRODUCTION ARTISTIQU",
    "annexe": 8
   },
   "ASS856": {
@@ -709,6 +665,114 @@
    "libelle": "ASSISTANT TAPISSIER",
    "annexe": 8,
    "evolution_2016": "C"
+  },
+  "ASS980": {
+   "libelle": "ASSISTANT D EXPLOITATION AV ET NUMERIQUE",
+   "annexe": 8
+  },
+  "ASS990": {
+   "libelle": "ASSISTANT D EXPLOITATION NUMERIQUE",
+   "annexe": 8
+  },
+  "AST010": {
+   "libelle": "ASSISTANT DE TOURNAGE",
+   "annexe": 8
+  },
+  "AST020": {
+   "libelle": "ASSISTANT ETALONNEUR",
+   "annexe": 8
+  },
+  "AST030": {
+   "libelle": "ASSISTANT VIDEO",
+   "annexe": 8
+  },
+  "AST040": {
+   "libelle": "ASSISTANT DESSINATEUR",
+   "annexe": 8
+  },
+  "AST050": {
+   "libelle": "ASSISTANT INFOGRAPHISTE COMPOSITING",
+   "annexe": 8
+  },
+  "AST060": {
+   "libelle": "ASSISTANT INFOGRAPHISTE EFFETS DYNAMIQUE",
+   "annexe": 8
+  },
+  "AST070": {
+   "libelle": "ASSISTANT INFOGRAPHISTE MATTE PAINTER",
+   "annexe": 8
+  },
+  "AST080": {
+   "libelle": "ASSISTANT INFOGRAPHISTE PIPELINE",
+   "annexe": 8
+  },
+  "AST090": {
+   "libelle": "ASSISTANT INFOGRAPHISTE RIGGING",
+   "annexe": 8
+  },
+  "AST100": {
+   "libelle": "ASSISTANT INFOGRAPHISTE SET UP",
+   "annexe": 8
+  },
+  "AST110": {
+   "libelle": "ASSISTANT INFOGRAPHISTE SIMULATIONS",
+   "annexe": 8
+  },
+  "AST130": {
+   "libelle": "ASSIST INFOGRAPHISTE TEXTURES ET SHADING",
+   "annexe": 8
+  },
+  "AST140": {
+   "libelle": "ASSISTANT LASER",
+   "annexe": 8
+  },
+  "AST150": {
+   "libelle": "ASSISTANT MECANICIEN VOLUME",
+   "annexe": 8
+  },
+  "AST160": {
+   "libelle": "ASSISTANT MONTEUR ANIMATIQUE",
+   "annexe": 8
+  },
+  "AST170": {
+   "libelle": "ASSISTANT MONTEUR D'IMAGE",
+   "annexe": 8
+  },
+  "AST180": {
+   "libelle": "ASSISTANT MONTEUR SON CINEMA",
+   "annexe": 8
+  },
+  "AST190": {
+   "libelle": "ASSISTANT MOULEUR VOLUME",
+   "annexe": 8
+  },
+  "AST200": {
+   "libelle": "ASSISTANT OPERATEUR CAPTURE MOUVEMENT",
+   "annexe": 8
+  },
+  "AST210": {
+   "libelle": "ASSISTANT OPERATEUR HEADCAM",
+   "annexe": 8
+  },
+  "AST220": {
+   "libelle": "ASSISTANT OPERATEUR RETOUCHE TEMPS REEL",
+   "annexe": 8
+  },
+  "AST230": {
+   "libelle": "ASSIST OPERATEUR TRAITEMENT ET INTEGRA",
+   "annexe": 8
+  },
+  "AST240": {
+   "libelle": "ASSISTANT SCULPTEUR 3D",
+   "annexe": 8
+  },
+  "AST250": {
+   "libelle": "ASSISTANT STEREOGRAPHE",
+   "annexe": 8
+  },
+  "AST260": {
+   "libelle": "ASSISTANT TECHNIQUE WEB",
+   "annexe": 8
   },
   "ATT010": {
    "libelle": "ATTACHE DE PRODUCTION",
@@ -838,16 +902,8 @@
    "libelle": "CADREUR SPECIALISE CINEMA",
    "annexe": 8
   },
-  "CAD015": {
-   "libelle": "CADREUR SPECIALISE",
-   "annexe": 8
-  },
   "CAD016": {
    "libelle": "CADREUR CINEMA",
-   "annexe": 8
-  },
-  "CAD020": {
-   "libelle": "CADREUR D'ANIMATION",
    "annexe": 8
   },
   "CAD040": {
@@ -858,10 +914,6 @@
    "libelle": "CADREUR SV",
    "annexe": 8,
    "evolution_2016": "C"
-  },
-  "CAL010": {
-   "libelle": "CALLIGRAPHE",
-   "annexe": 8
   },
   "CAM010": {
    "libelle": "CAMERAMAN",
@@ -944,7 +996,7 @@
    "annexe": 8
   },
   "CHA070": {
-   "libelle": "CHARGE DE POST- PRODUCTION",
+   "libelle": "CHARGE DE POST-PRODUCTION",
    "annexe": 8
   },
   "CHA080": {
@@ -1008,6 +1060,26 @@
    "annexe": 8,
    "evolution_2016": "C"
   },
+  "CHA220": {
+   "libelle": "CHARGE ARTISTIQUE",
+   "annexe": 8
+  },
+  "CHA230": {
+   "libelle": "CHARGE D EXPLOITATION AV",
+   "annexe": 8
+  },
+  "CHA240": {
+   "libelle": "CHARGE D EXPLOITATION AV ET NUMERIQUE",
+   "annexe": 8
+  },
+  "CHA250": {
+   "libelle": "CHARGE D EXPLOITATION NUMERIQUE",
+   "annexe": 8
+  },
+  "CHA260": {
+   "libelle": "CHARGE DE COORDINATION LINGUISTIQUE",
+   "annexe": 8
+  },
   "CHE010": {
    "libelle": "CHEF ACCESSOIRISTE VOLUME",
    "annexe": 8
@@ -1020,16 +1092,8 @@
    "libelle": "CHEF ANIMATEUR VOLUME",
    "annexe": 8
   },
-  "CHE040": {
-   "libelle": "CHEF ASSISTANT",
-   "annexe": 8
-  },
   "CHE050": {
    "libelle": "CHEF COIFFEUR PERRUQUIER",
-   "annexe": 8
-  },
-  "CHE060": {
-   "libelle": "CHEF COMPOSITING",
    "annexe": 8
   },
   "CHE070": {
@@ -1042,10 +1106,6 @@
   },
   "CHE080": {
    "libelle": "CHEF COSTUMIER",
-   "annexe": 8
-  },
-  "CHE085": {
-   "libelle": "CHEF COSTUMIER SPECIALISE",
    "annexe": 8
   },
   "CHE086": {
@@ -1062,10 +1122,6 @@
   },
   "CHE150": {
    "libelle": "CHEF DECORATEUR",
-   "annexe": 8
-  },
-  "CHE155": {
-   "libelle": "CHEF DECORATEUR SPECIALISE",
    "annexe": 8
   },
   "CHE156": {
@@ -1096,24 +1152,12 @@
    "libelle": "CHEF ELECTRICIEN",
    "annexe": 8
   },
-  "CHE230": {
-   "libelle": "CHEF FEUILLE D'EXPOSITION",
-   "annexe": 8
-  },
-  "CHE260": {
-   "libelle": "CHEF LAY-OUT",
-   "annexe": 8
-  },
   "CHE270": {
    "libelle": "CHEF MACHINISTE",
    "annexe": 8
   },
   "CHE280": {
    "libelle": "CHEF MAQUILLEUR",
-   "annexe": 8
-  },
-  "CHE285": {
-   "libelle": "CHEF MAQUILLEUR SPECIALISE",
    "annexe": 8
   },
   "CHE286": {
@@ -1136,16 +1180,8 @@
    "libelle": "CHEF MONTEUR",
    "annexe": 8
   },
-  "CHE325": {
-   "libelle": "CHEF MONTEUR SPECIALISE",
-   "annexe": 8
-  },
   "CHE326": {
    "libelle": "CHEF MONTEUR CINEMA",
-   "annexe": 8
-  },
-  "CHE340": {
-   "libelle": "CHEF MOULAGE",
    "annexe": 8
   },
   "CHE350": {
@@ -1164,10 +1200,6 @@
    "libelle": "CHEF OPS / CHEF OPERATEUR PRISE DE SON",
    "annexe": 8,
    "evolution_2016": "M"
-  },
-  "CHE375": {
-   "libelle": "CHEF OPS SPECIALISE",
-   "annexe": 8
   },
   "CHE376": {
    "libelle": "CHEF OPERATEUR DE SON CINEMA",
@@ -1201,10 +1233,6 @@
    "libelle": "CHEF STAFFEUR",
    "annexe": 8
   },
-  "CHE470": {
-   "libelle": "CHEF STORY-BOARDER",
-   "annexe": 8
-  },
   "CHE490": {
    "libelle": "CHEF VERIFICATEUR D'ANIMATION",
    "annexe": 8
@@ -1212,10 +1240,6 @@
   "CHE510": {
    "libelle": "CHEF D'ORCHESTRE SYMPHONIQUE",
    "annexe": 10
-  },
-  "CHE520": {
-   "libelle": "CHEF CADREUR D'ANIMATION",
-   "annexe": 8
   },
   "CHE530": {
    "libelle": "CHEF CONSTRUCTEUR (DE) DECORS",
@@ -1233,10 +1257,6 @@
    "libelle": "CHEF D'ATELIER LUMIERE",
    "annexe": 8
   },
-  "CHE580": {
-   "libelle": "CHEF D'EQUIPE",
-   "annexe": 8
-  },
   "CHE590": {
    "libelle": "CHEF D'EQUIPEMENT AV",
    "annexe": 8
@@ -1249,16 +1269,8 @@
    "libelle": "CHEF DE PLATEAU AV",
    "annexe": 8
   },
-  "CHE620": {
-   "libelle": "CHEF DE PROJET MULTIMEDIA",
-   "annexe": 8
-  },
   "CHE630": {
    "libelle": "CHEF DE TIR",
-   "annexe": 8
-  },
-  "CHE640": {
-   "libelle": "CHEF ELECTRICIEN PRISE DE VUE",
    "annexe": 8
   },
   "CHE646": {
@@ -1273,16 +1285,8 @@
    "libelle": "CHEF GRAPHISTE AV",
    "annexe": 8
   },
-  "CHE670": {
-   "libelle": "CHEF INFOGRAPHISTE 2D",
-   "annexe": 8
-  },
   "CHE680": {
    "libelle": "CHEF MACHINISTE AV",
-   "annexe": 8
-  },
-  "CHE700": {
-   "libelle": "CHEF MONTEUR FLUX",
    "annexe": 8
   },
   "CHE710": {
@@ -1295,14 +1299,6 @@
   },
   "CHE730": {
    "libelle": "CHEF OPERATEUR DE PRISES DE VUE AV",
-   "annexe": 8
-  },
-  "CHE740": {
-   "libelle": "CHEF POURSUITEUR AV",
-   "annexe": 8
-  },
-  "CHE770": {
-   "libelle": "CHEF TRACE-COLORISATION",
    "annexe": 8
   },
   "CHE790": {
@@ -1383,6 +1379,26 @@
    "annexe": 8,
    "evolution_2016": "C"
   },
+  "CHE970": {
+   "libelle": "CHEF DE MAINTENANCE",
+   "annexe": 8
+  },
+  "CHE980": {
+   "libelle": "CHEF ELECTRICIEN AV",
+   "annexe": 8
+  },
+  "CHE990": {
+   "libelle": "CHEF MONTEUR AV",
+   "annexe": 8
+  },
+  "CHF010": {
+   "libelle": "CHEF ASSISTANTS ANIMATEURS",
+   "annexe": 8
+  },
+  "CHF020": {
+   "libelle": "CHEF D'EQUIPE DECOR",
+   "annexe": 8
+  },
   "CHO010": {
    "libelle": "CHOREGRAPHE",
    "annexe": 10
@@ -1447,10 +1463,6 @@
    "libelle": "COIFFEUR ADJOINT",
    "annexe": 8
   },
-  "COI015": {
-   "libelle": "COIFFEUR SPECIALISE",
-   "annexe": 8
-  },
   "COI016": {
    "libelle": "COIFFEUR CINEMA",
    "annexe": 8
@@ -1459,16 +1471,12 @@
    "libelle": "COIFFEUR PERRUQUIER",
    "annexe": 8
   },
-  "COI025": {
-   "libelle": "COIFFEUR PERRUQUIER SPECIALISE",
-   "annexe": 8
-  },
   "COL010": {
    "libelle": "COLLABORATEUR ARTISTIQUE",
    "annexe": 8
   },
   "COL020": {
-   "libelle": "COLLABORATEUR ARTISTIQUE CHOREGRAPHE",
+   "libelle": "COLLABORATEUR ARTISTIQUE DU CHOREGRAPHE",
    "annexe": 8
   },
   "COL021": {
@@ -1523,8 +1531,8 @@
    "libelle": "COLLABORATEUR SPECIALISE D'EMISSION",
    "annexe": 8
   },
-  "COL090": {
-   "libelle": "COLORISTE MODELE",
+  "COL070": {
+   "libelle": "COLORISTE",
    "annexe": 8
   },
   "COL100": {
@@ -1537,10 +1545,6 @@
   },
   "COM020": {
    "libelle": "COMPTABLE DE PRODUCTION",
-   "annexe": 8
-  },
-  "COM025": {
-   "libelle": "COMPTABLE DE PRODUCTION SPECIALISE",
    "annexe": 8
   },
   "CON010": {
@@ -1651,6 +1655,10 @@
    "libelle": "CONSTRUCTEUR DE DECORS / EN DECORS",
    "annexe": 8
   },
+  "CON173": {
+   "libelle": "CONSTRUCTEUR DE DECORS ADJOINT",
+   "annexe": 8
+  },
   "CON180": {
    "libelle": "CONCEPTEUR TECHNIQUE DECOR",
    "annexe": 8
@@ -1713,24 +1721,57 @@
   },
   "CON270": {
    "libelle": "CONSEILLER TECHNIQUE AUX EFFETS SPECIAUX",
-   "annexe": 8
-  },
-  "CON271": {
-   "libelle": "CHEF CONSEILLER TECHNIQ EFFETS SPECIAUX",
-   "annexe": 8
-  },
-  "CON272": {
-   "libelle": "ASSIST CONSEILLER TECH EFFETS SPECIAUX",
-   "annexe": 8
-  },
-  "CON273": {
-   "libelle": "CONSEILLER TECHNIQUE EFFETS SPECIAUX ADJ",
-   "annexe": 8
+   "annexe": 8,
+   "fin": "2020-10-12"
   },
   "CON280": {
    "libelle": "CONCEPTEUR MOTORISATION ASSERVIE",
    "annexe": 8,
    "evolution_2016": "C"
+  },
+  "CON290": {
+   "libelle": "CONCEPTEUR COIFFURE",
+   "annexe": 8
+  },
+  "CON291": {
+   "libelle": "CHEF CONCEPTEUR COIFFURE",
+   "annexe": 8
+  },
+  "CON292": {
+   "libelle": "ASSISTANT CONCEPTEUR COIFFURE",
+   "annexe": 8
+  },
+  "CON293": {
+   "libelle": "CONCEPTEUR COIFFURE ADJOINT",
+   "annexe": 8
+  },
+  "CON300": {
+   "libelle": "CONCEPTEUR MAQUILLAGES ET PERRUQUES",
+   "annexe": 8
+  },
+  "CON301": {
+   "libelle": "CHEF CONCEPTEUR MAQUILLAGES ET PERRUQUES",
+   "annexe": 8
+  },
+  "CON302": {
+   "libelle": "ASSIST CONCEPTEUR MAQUILLAGES PERRUQUES",
+   "annexe": 8
+  },
+  "CON303": {
+   "libelle": "CONCEPTEUR MAQUILLAGES ET PERRUQUES ADJT",
+   "annexe": 8
+  },
+  "CON310": {
+   "libelle": "CONCEPTEUR LASER",
+   "annexe": 8
+  },
+  "CON320": {
+   "libelle": "CONCEPTEUR MAQUILLAGE",
+   "annexe": 8
+  },
+  "CON330": {
+   "libelle": "CONCEPTEUR WEB",
+   "annexe": 8
   },
   "COO010": {
    "libelle": "COORDINATEUR D'ECRITURE",
@@ -1754,6 +1795,22 @@
   },
   "COO066": {
    "libelle": "COORDINATEUR DE POST-PRODUCTION CINEMA",
+   "annexe": 8
+  },
+  "COO070": {
+   "libelle": "COORDINATEUR DIFFUSION WEB",
+   "annexe": 8
+  },
+  "COO080": {
+   "libelle": "COORDINATEUR PRODUCTION WEB",
+   "annexe": 8
+  },
+  "COO090": {
+   "libelle": "COORDINATEUR MUSICAL",
+   "annexe": 8
+  },
+  "COP020": {
+   "libelle": "COPISTE",
    "annexe": 8
   },
   "COR010": {
@@ -1788,10 +1845,6 @@
    "libelle": "COSTUMIER ADJOINT",
    "annexe": 8
   },
-  "COS015": {
-   "libelle": "COSTUMIER SPECIALISE",
-   "annexe": 8
-  },
   "COS016": {
    "libelle": "COSTUMIER CINEMA",
    "annexe": 8
@@ -1820,10 +1873,6 @@
    "libelle": "CREATEUR DE COSTUME",
    "annexe": 8
   },
-  "CRE015": {
-   "libelle": "CREATEUR DE COSTUME SPECIALISE",
-   "annexe": 8
-  },
   "CRE016": {
    "libelle": "CREATEUR DE COSTUME CINEMA",
    "annexe": 8
@@ -1835,10 +1884,6 @@
   "CUI010": {
    "libelle": "CUIVRES",
    "annexe": 10
-  },
-  "DAC010": {
-   "libelle": "DACTYLOGRAPHE DE BANDE",
-   "annexe": 8
   },
   "DAN010": {
    "libelle": "DANSEUR",
@@ -1853,12 +1898,16 @@
    "annexe": 10
   },
   "DAN040": {
-   "libelle": "DANSEUR DE VARIETE",
+   "libelle": "DANSEUR DE VARIETES",
    "annexe": 10
   },
   "DAN050": {
    "libelle": "DANSEUR SOLISTE",
    "annexe": 10
+  },
+  "DAT010": {
+   "libelle": "DATA MANAGER",
+   "annexe": 8
   },
   "DEC010": {
    "libelle": "DECORATEUR",
@@ -1866,10 +1915,6 @@
   },
   "DEC013": {
    "libelle": "DECORATEUR ADJOINT",
-   "annexe": 8
-  },
-  "DEC015": {
-   "libelle": "DECORATEUR SPECIALISE",
    "annexe": 8
   },
   "DEC030": {
@@ -1880,16 +1925,8 @@
    "libelle": "DECORATEUR PEINTRE",
    "annexe": 8
   },
-  "DEC055": {
-   "libelle": "DECORATEUR PEINTRE SPECIALISE",
-   "annexe": 8
-  },
   "DEC060": {
    "libelle": "DECORATEUR TAPISSIER",
-   "annexe": 8
-  },
-  "DEC065": {
-   "libelle": "DECORATEUR TAPISSIER SPECIALISE",
    "annexe": 8
   },
   "DEC070": {
@@ -1906,10 +1943,6 @@
   },
   "DES030": {
    "libelle": "DESSINATEUR EN DECOR",
-   "annexe": 8
-  },
-  "DES035": {
-   "libelle": "DESSINATEUR EN DECOR SPECIALISE",
    "annexe": 8
   },
   "DES040": {
@@ -1930,6 +1963,18 @@
    "annexe": 8,
    "evolution_2016": "C"
   },
+  "DES080": {
+   "libelle": "DESIGNER",
+   "annexe": 8
+  },
+  "DES090": {
+   "libelle": "DESIGNER LASER",
+   "annexe": 8
+  },
+  "DES100": {
+   "libelle": "DESIGNER WEB",
+   "annexe": 8
+  },
   "DET010": {
    "libelle": "DETECTEUR",
    "annexe": 8
@@ -1942,20 +1987,12 @@
    "libelle": "2EME ASSISTANT DECORATEUR",
    "annexe": 8
   },
-  "DEU015": {
-   "libelle": "2EME ASSISTANT DECORATEUR SPECIALISE",
-   "annexe": 8
-  },
   "DEU016": {
    "libelle": "2EME ASSISTANT DECORATEUR CINEMA",
    "annexe": 8
   },
   "DEU020": {
    "libelle": "2EME ASSISTANT OPV",
-   "annexe": 8
-  },
-  "DEU025": {
-   "libelle": "2EME ASSISTANT OPV SPECIALISE",
    "annexe": 8
   },
   "DEU026": {
@@ -1966,20 +2003,8 @@
    "libelle": "2EME ASSISTANT REALISATEUR",
    "annexe": 8
   },
-  "DEU035": {
-   "libelle": "2EME ASSISTANT REALISATEUR SPECIALISE",
-   "annexe": 8
-  },
   "DEU036": {
    "libelle": "2ND ASSISTANT REALISATEUR CINEMA",
-   "annexe": 8
-  },
-  "DEU050": {
-   "libelle": "2EME ASSISTANT DE REALISATION AV",
-   "annexe": 8
-  },
-  "DEU060": {
-   "libelle": "2ND ASSISTANT DECORS",
    "annexe": 8
   },
   "DEU070": {
@@ -1998,12 +2023,20 @@
    "libelle": "2EME ASSISTANT MONTEUR CINEMA",
    "annexe": 8
   },
+  "DEU116": {
+   "libelle": "2ND ASSISTANT OPERATEUR DU SON CINEMA",
+   "annexe": 8
+  },
   "DIR010": {
    "libelle": "DIRECTEUR ANIMATION",
    "annexe": 8
   },
   "DIR020": {
    "libelle": "DIRECTEUR ARTISTIQUE",
+   "annexe": 8
+  },
+  "DIR023": {
+   "libelle": "DIRECTEUR ARTISTIQUE ADJOINT",
    "annexe": 8
   },
   "DIR030": {
@@ -2026,20 +2059,12 @@
    "libelle": "DIRECTEUR DE LA DISTRIBUTION",
    "annexe": 8
   },
-  "DIR075": {
-   "libelle": "DIRECTEUR DE LA DISTRIBUTION SPECIALISE",
-   "annexe": 8
-  },
   "DIR080": {
    "libelle": "DIRECTEUR DE LA DISTRIBUTION ARTISTIQUE",
    "annexe": 8
   },
   "DIR090": {
    "libelle": "DIRECTEUR (DE LA) PHOTO",
-   "annexe": 8
-  },
-  "DIR095": {
-   "libelle": "DIRECTEUR PHOTO SPECIALISE",
    "annexe": 8
   },
   "DIR096": {
@@ -2066,10 +2091,6 @@
    "libelle": "DIRECTEUR DE PRODUCTION ADJOINT",
    "annexe": 8
   },
-  "DIR125": {
-   "libelle": "DIRECTEUR DE PRODUCTION SPECIALISE",
-   "annexe": 8
-  },
   "DIR126": {
    "libelle": "DIRECTEUR DE PRODUCTION CINEMA",
    "annexe": 8
@@ -2091,7 +2112,7 @@
    "annexe": 8
   },
   "DIR200": {
-   "libelle": "DIRECTEUR RENDU ET ECLAIRAGE",
+   "libelle": "DIRECTEUR RENDU ET D'ECLAIRAGE",
    "annexe": 8
   },
   "DIR210": {
@@ -2120,10 +2141,6 @@
   },
   "DIR250": {
    "libelle": "DIRECTEUR TECHNIQUE DE POST-PRODUCTION",
-   "annexe": 8
-  },
-  "DIR260": {
-   "libelle": "DIRECTEUR TECHNIQUE DE PRODUCTION",
    "annexe": 8
   },
   "DIR270": {
@@ -2167,6 +2184,42 @@
    "libelle": "DIRECTEUR MAQUILLEUR",
    "annexe": 8,
    "evolution_2016": "C"
+  },
+  "DIR360": {
+   "libelle": "DIRECTEUR DE L'IMAGE",
+   "annexe": 8
+  },
+  "DIR370": {
+   "libelle": "DIRECTEUR DE PROJET",
+   "annexe": 8
+  },
+  "DIR380": {
+   "libelle": "DIRECTEUR DE PROJET ADJOINT",
+   "annexe": 8
+  },
+  "DIR390": {
+   "libelle": "DIRECTEUR EFFETS DYNAMIQ ET SIMULATIONS",
+   "annexe": 8
+  },
+  "DIR400": {
+   "libelle": "DIRECTEUR MATTE PAINTING",
+   "annexe": 8
+  },
+  "DIR410": {
+   "libelle": "DIRECTEUR MUSICAL",
+   "annexe": 8
+  },
+  "DIR420": {
+   "libelle": "DIRECTEUR RIGGING ET SET UP",
+   "annexe": 8
+  },
+  "DIR430": {
+   "libelle": "DIRECTEUR STEREOGRAPHE",
+   "annexe": 8
+  },
+  "DIR440": {
+   "libelle": "DIRECTEUR TEXTURES ET SHADING",
+   "annexe": 8
   },
   "DIS020": {
    "libelle": "DISC JOCKEY (ARTISTE DJ)",
@@ -2229,6 +2282,10 @@
    "libelle": "ECLAIRAGISTE ADJOINT",
    "annexe": 8
   },
+  "EDI010": {
+   "libelle": "EDITEUR ARTISTIQUE WEB",
+   "annexe": 8
+  },
   "ELE010": {
    "libelle": "ELECTRICIEN",
    "annexe": 8
@@ -2242,15 +2299,11 @@
    "annexe": 8
   },
   "ELE030": {
-   "libelle": "ELECTRICIEN PUPITREUR",
+   "libelle": "ELECTRICIEN (VIDEO) PUPITREUR",
    "annexe": 8
   },
   "ELE040": {
    "libelle": "ELECTRICIEN DECO",
-   "annexe": 8
-  },
-  "ELE050": {
-   "libelle": "ELECTRICIEN PRISE DE VUE",
    "annexe": 8
   },
   "ELE056": {
@@ -2259,6 +2312,10 @@
   },
   "ELE066": {
    "libelle": "ELECTRICIEN DE CONSTRUCTION CINEMA",
+   "annexe": 8
+  },
+  "ELE070": {
+   "libelle": "ELECTRICIEN AV",
    "annexe": 8
   },
   "ENC010": {
@@ -2278,32 +2335,25 @@
    "libelle": "ENSEMBLIER",
    "annexe": 8
   },
+  "ENS011": {
+   "libelle": "CHEF ENSEMBLIER",
+   "annexe": 8
+  },
+  "ENS013": {
+   "libelle": "ENSEMBLIER ADJOINT",
+   "annexe": 8
+  },
   "ENS016": {
    "libelle": "ENSEMBLIER CINEMA",
    "annexe": 8
   },
   "ENS020": {
    "libelle": "ENSEMBLIER DE SPECTACLE",
-   "annexe": 8
-  },
-  "ENS021": {
-   "libelle": "CHEF ENSEMBLIER DE SPECTACLE",
-   "annexe": 8
-  },
-  "ENS022": {
-   "libelle": "ASSISTANT ENSEMBLIER DE SPECTACLE",
-   "annexe": 8
-  },
-  "ENS023": {
-   "libelle": "ENSEMBLIER DE SPECTACLE ADJOINT",
-   "annexe": 8
+   "annexe": 8,
+   "fin": "2020-10-12"
   },
   "ENS030": {
    "libelle": "ENSEMBLIER-DECORATEUR",
-   "annexe": 8
-  },
-  "ENS035": {
-   "libelle": "ENSEMBLIER-DECORATEUR SPECIALISE",
    "annexe": 8
   },
   "ENS036": {
@@ -2338,10 +2388,6 @@
    "libelle": "FIGURANT BALLET",
    "annexe": 10
   },
-  "FIG030": {
-   "libelle": "FIGURANT MOCAP",
-   "annexe": 8
-  },
   "FIL010": {
    "libelle": "FILDEFERISTE",
    "annexe": 10
@@ -2354,8 +2400,28 @@
    "libelle": "FUNAMBULE",
    "annexe": 10
   },
-  "GES010": {
-   "libelle": "GESTIONNAIRE DE CALCULS",
+  "GAR010": {
+   "libelle": "GARCON OU FILLE D'ORCHESTRE",
+   "annexe": 8
+  },
+  "GAR011": {
+   "libelle": "CHEF GARCON OU FILLE D'ORCHESTRE",
+   "annexe": 8
+  },
+  "GAR012": {
+   "libelle": "ASSISTANT GARCON OU FILLE D'ORCHESTRE",
+   "annexe": 8
+  },
+  "GAR013": {
+   "libelle": "GARCON OU FILLE D'ORCHESTRE ADJOINT",
+   "annexe": 8
+  },
+  "GES020": {
+   "libelle": "GESTIONNAIRE CALCULS RENDUS IMAGES SYNTH",
+   "annexe": 8
+  },
+  "GES030": {
+   "libelle": "GESTIONNAIRE DE DIFFUSION INTERNET",
    "annexe": 8
   },
   "GOU010": {
@@ -2404,10 +2470,6 @@
   },
   "HAB013": {
    "libelle": "HABILLEUR ADJOINT",
-   "annexe": 8
-  },
-  "HAB015": {
-   "libelle": "HABILLEUR SPECIALISE",
    "annexe": 8
   },
   "HAB016": {
@@ -2466,10 +2528,6 @@
    "libelle": "INFOGRAPHISTE",
    "annexe": 8
   },
-  "INF060": {
-   "libelle": "INFOGRAPHISTE 2D",
-   "annexe": 8
-  },
   "INF070": {
    "libelle": "INFOGRAPHISTE AUDIOVISUEL",
    "annexe": 8
@@ -2482,12 +2540,52 @@
    "libelle": "INFOGRAPHISTE EFFETS VISUELS NUMERIQUES",
    "annexe": 8
   },
-  "INF100": {
-   "libelle": "INFOGRAPHISTE SCRIPTEUR",
-   "annexe": 8
-  },
   "INF116": {
    "libelle": "INFOGRAPHISTE DE DECOR CINEMA",
+   "annexe": 8
+  },
+  "INF120": {
+   "libelle": "INFOGRAPHISTE DEVELOPPEUR",
+   "annexe": 8
+  },
+  "INF130": {
+   "libelle": "INFOGRAPHISTE SUPERIEUR AV",
+   "annexe": 8
+  },
+  "INF140": {
+   "libelle": "INFOGRAPHISTE COMPOSITING",
+   "annexe": 8
+  },
+  "INF150": {
+   "libelle": "INFOGRAPHISTE EFFETS DYNAMIQUES",
+   "annexe": 8
+  },
+  "INF160": {
+   "libelle": "INFOGRAPHISTE MATTE PAINTER",
+   "annexe": 8
+  },
+  "INF170": {
+   "libelle": "INFOGRAPHISTE PIPELINE",
+   "annexe": 8
+  },
+  "INF180": {
+   "libelle": "INFOGRAPHISTE RIGGING",
+   "annexe": 8
+  },
+  "INF190": {
+   "libelle": "INFOGRAPHISTE SET UP",
+   "annexe": 8
+  },
+  "INF200": {
+   "libelle": "INFOGRAPHISTE SIMULATIONS",
+   "annexe": 8
+  },
+  "INF210": {
+   "libelle": "INFOGRAPHISTE TECHNIQUE",
+   "annexe": 8
+  },
+  "INF220": {
+   "libelle": "INFOGRAPHISTE TEXTURES ET SHADING",
    "annexe": 8
   },
   "ING010": {
@@ -2499,7 +2597,7 @@
    "annexe": 8
   },
   "ING030": {
-   "libelle": "INGENIEUR DU SON",
+   "libelle": "INGENIEUR (DU) SON",
    "annexe": 8
   },
   "ING031": {
@@ -2512,14 +2610,6 @@
   },
   "ING033": {
    "libelle": "INGENIEUR DU SON ADJOINT",
-   "annexe": 8
-  },
-  "ING035": {
-   "libelle": "INGENIEUR DU SON SPECIALISE",
-   "annexe": 8
-  },
-  "ING080": {
-   "libelle": "INGENIEUR DE MAINTENANCE",
    "annexe": 8
   },
   "INS010": {
@@ -2540,6 +2630,10 @@
   },
   "INT050": {
    "libelle": "INTERPRETE",
+   "annexe": 8
+  },
+  "INT060": {
+   "libelle": "INTERVENANT",
    "annexe": 8
   },
   "INV010": {
@@ -2607,16 +2701,12 @@
    "libelle": "MACHINISTE ADJOINT",
    "annexe": 8
   },
-  "MAC030": {
-   "libelle": "MAÇON",
-   "annexe": 8
-  },
   "MAC040": {
    "libelle": "MACHINISTE AV",
    "annexe": 8
   },
   "MAC060": {
-   "libelle": "MACHINISTE DECORATEUR",
+   "libelle": "MACHINISTE DECORATEUR/DECO",
    "annexe": 8
   },
   "MAC070": {
@@ -2631,8 +2721,12 @@
    "libelle": "MACHINISTE DE PRISE DE VUES CINEMA",
    "annexe": 8
   },
+  "MAC100": {
+   "libelle": "MACON DE DECOR",
+   "annexe": 8
+  },
   "MAC106": {
-   "libelle": "MAÇON DE DECOR CINEMA",
+   "libelle": "MACON DE DECOR CINEMA",
    "annexe": 8
   },
   "MAG010": {
@@ -2656,7 +2750,7 @@
    "annexe": 8
   },
   "MAQ030": {
-   "libelle": "MAQUILLAGE ET COIFFURE SPECIAUX",
+   "libelle": "MAQUILLEUR ET COIFFEUR EFFETS SPECIAUX",
    "annexe": 8
   },
   "MAQ040": {
@@ -2669,10 +2763,6 @@
   },
   "MAQ043": {
    "libelle": "MAQUILLEUR ADJOINT",
-   "annexe": 8
-  },
-  "MAQ045": {
-   "libelle": "MAQUILLEUR SPECIALISE",
    "annexe": 8
   },
   "MAQ046": {
@@ -2691,17 +2781,9 @@
    "libelle": "MARIONNETTISTE",
    "annexe": 10
   },
-  "MAT010": {
-   "libelle": "MATT PAINTER",
-   "annexe": 8
-  },
   "MAT020": {
    "libelle": "MATADOR",
    "annexe": 10
-  },
-  "MEC010": {
-   "libelle": "MECANICIEN",
-   "annexe": 8
   },
   "MEC020": {
    "libelle": "MECANICIEN VOLUME",
@@ -2711,8 +2793,20 @@
    "libelle": "MECANICIEN GROUPMAN",
    "annexe": 8
   },
+  "MEC040": {
+   "libelle": "MECANICIEN DE DECOR",
+   "annexe": 8
+  },
   "MEN010": {
    "libelle": "MENUISIER",
+   "annexe": 8
+  },
+  "MEN012": {
+   "libelle": "ASSISTANT MENUISIER",
+   "annexe": 8
+  },
+  "MEN013": {
+   "libelle": "MENUISIER ADJOINT",
    "annexe": 8
   },
   "MEN020": {
@@ -2745,39 +2839,13 @@
   },
   "MEN050": {
    "libelle": "MENUISIER DE SPECTACLES",
-   "annexe": 8
-  },
-  "MEN051": {
-   "libelle": "CHEF MENUISIER DE SPECTACLES",
-   "annexe": 8
-  },
-  "MEN052": {
-   "libelle": "ASSISTANT MENUISIER DE SPECTACLES",
-   "annexe": 8
-  },
-  "MEN053": {
-   "libelle": "MENUISIER DE SPECTACLES ADJOINT",
-   "annexe": 8
+   "annexe": 8,
+   "fin": "2020-10-12"
   },
   "MET010": {
    "libelle": "METALLIER",
-   "annexe": 8
-  },
-  "MET030": {
-   "libelle": "METTEUR EN PISTE (CIRQUES)",
-   "annexe": 8
-  },
-  "MET031": {
-   "libelle": "CHEF METTEUR EN PISTE (CIRQUES)",
-   "annexe": 8
-  },
-  "MET032": {
-   "libelle": "ASSISTANT METTEUR EN PISTE (CIRQUES)",
-   "annexe": 8
-  },
-  "MET033": {
-   "libelle": "METTEUR EN PISTE ADJOINT (CIRQUES)",
-   "annexe": 8
+   "annexe": 8,
+   "fin": "2020-10-12"
   },
   "MET040": {
    "libelle": "METTEUR EN SCENE",
@@ -2786,6 +2854,10 @@
   "MET042": {
    "libelle": "ASSISTANT METTEUR EN SCENE",
    "annexe": 10
+  },
+  "MET050": {
+   "libelle": "METALLIER DE DECOR",
+   "annexe": 8
   },
   "MEZ010": {
    "libelle": "MEZZO",
@@ -2807,21 +2879,26 @@
    "libelle": "MIXEUR (DIRECTS)",
    "annexe": 8
   },
+  "MOD010": {
+   "libelle": "MODISTE",
+   "annexe": 8
+  },
+  "MOD011": {
+   "libelle": "CHEF MODISTE",
+   "annexe": 8
+  },
+  "MOD012": {
+   "libelle": "ASSISTANT MODISTE",
+   "annexe": 8
+  },
+  "MOD013": {
+   "libelle": "MODISTE ADJOINT",
+   "annexe": 8
+  },
   "MOD020": {
    "libelle": "MODISTE DE SPECTACLES",
-   "annexe": 8
-  },
-  "MOD021": {
-   "libelle": "CHEF MODISTE DE SPECTACLES",
-   "annexe": 8
-  },
-  "MOD022": {
-   "libelle": "ASSISTANT MODISTE DE SPECTACLES",
-   "annexe": 8
-  },
-  "MOD023": {
-   "libelle": "MODISTE DE SPECTACLES ADJOINT",
-   "annexe": 8
+   "annexe": 8,
+   "fin": "2020-10-12"
   },
   "MON010": {
    "libelle": "MONTEUR",
@@ -2833,6 +2910,18 @@
   },
   "MON030": {
    "libelle": "MONTEUR DE STRUCTURES",
+   "annexe": 8
+  },
+  "MON031": {
+   "libelle": "CHEF MONTEUR DE STRUCTURE",
+   "annexe": 8
+  },
+  "MON032": {
+   "libelle": "ASSISTANT MONTEUR DE STRUCTURE",
+   "annexe": 8
+  },
+  "MON033": {
+   "libelle": "MONTEUR DE STRUCTURE ADJOINT",
    "annexe": 8
   },
   "MON040": {
@@ -2855,20 +2944,24 @@
    "libelle": "MONTEUR TRUQUISTE",
    "annexe": 8
   },
-  "MON080": {
-   "libelle": "MONTEUR FLUX",
-   "annexe": 8
-  },
-  "MON090": {
-   "libelle": "MONTEUR SOUS-TITRES",
-   "annexe": 8
-  },
   "MON100": {
    "libelle": "MONTEUR SYNCHRO",
    "annexe": 8
   },
   "MON110": {
    "libelle": "MONTEUR TRUQUISTE AV",
+   "annexe": 8
+  },
+  "MON120": {
+   "libelle": "MONTEUR AV",
+   "annexe": 8
+  },
+  "MON130": {
+   "libelle": "MONTEUR ANIMATIQUE",
+   "annexe": 8
+  },
+  "MON140": {
+   "libelle": "MONTEUR IMAGE",
    "annexe": 8
   },
   "MOU010": {
@@ -2884,7 +2977,7 @@
    "annexe": 10
   },
   "MUS020": {
-   "libelle": "MUSICIEN CHANSON VARIETE JAZZ",
+   "libelle": "MUSICIEN CHANSON, VARIETE, JAZZ",
    "annexe": 10
   },
   "MUS030": {
@@ -2917,22 +3010,6 @@
   },
   "OPE020": {
    "libelle": "OPERATEUR CAPTURE DE MOUVEMENT",
-   "annexe": 8
-  },
-  "OPE030": {
-   "libelle": "OPERATEUR COMPOSITING",
-   "annexe": 8
-  },
-  "OPE050": {
-   "libelle": "OPERATEUR DE VOIES",
-   "annexe": 8
-  },
-  "OPE060": {
-   "libelle": "OPERATEUR EFFETS TEMPS REEL",
-   "annexe": 8
-  },
-  "OPE080": {
-   "libelle": "OPERATEUR DIGITALISATION",
    "annexe": 8
   },
   "OPE090": {
@@ -2993,10 +3070,6 @@
    "libelle": "OPERATEUR MAGNETO(SOPE) RALENTI",
    "annexe": 8
   },
-  "OPE160": {
-   "libelle": "OPERATEUR PLAYBACK",
-   "annexe": 8
-  },
   "OPE190": {
    "libelle": "OPERATEUR PROJECTIONNISTE",
    "annexe": 8
@@ -3022,16 +3095,8 @@
    "libelle": "OPERATEUR SPECIAL (STEADICAMER)",
    "annexe": 8
   },
-  "OPE255": {
-   "libelle": "OPERATEUR SPECIAL (STEADICAM) SPECIALISE",
-   "annexe": 8
-  },
   "OPE260": {
    "libelle": "OPERATEUR SYNTHETISEUR",
-   "annexe": 8
-  },
-  "OPE300": {
-   "libelle": "OPERATEUR TELECINEMA",
    "annexe": 8
   },
   "OPE320": {
@@ -3054,10 +3119,6 @@
    "libelle": "OPERATEUR VOLUME",
    "annexe": 8
   },
-  "OPE350": {
-   "libelle": "OPERATEUR DE DUPLICATION AV",
-   "annexe": 8
-  },
   "OPE360": {
    "libelle": "OPERATEUR DE PAD",
    "annexe": 8
@@ -3074,28 +3135,12 @@
    "libelle": "OPERATEUR SIMULATION",
    "annexe": 8
   },
-  "OPE400": {
-   "libelle": "OPERATEUR DE SAISIE",
-   "annexe": 8
-  },
   "OPE410": {
    "libelle": "OPERATEUR EN RESTAURATION NUMERIQUE",
    "annexe": 8
   },
-  "OPE420": {
-   "libelle": "OPERATEUR GRAVEUR",
-   "annexe": 8
-  },
   "OPE440": {
    "libelle": "OPERATEUR RALENTI",
-   "annexe": 8
-  },
-  "OPE450": {
-   "libelle": "OPERATEUR REPIQUAGE",
-   "annexe": 8
-  },
-  "OPE460": {
-   "libelle": "OPERATEUR REPORT OPTIQUE",
    "annexe": 8
   },
   "OPE470": {
@@ -3106,29 +3151,58 @@
    "libelle": "OPERATEUR SCANNER IMAGEUR",
    "annexe": 8
   },
-  "OPE490": {
-   "libelle": "OPERATEUR SERVEUR VIDEO",
-   "annexe": 8
-  },
-  "OPE510": {
-   "libelle": "OPERATEUR SUPERIEUR DU SON",
-   "annexe": 8
-  },
   "OPE520": {
    "libelle": "OPERATEUR TRANSFERT DE DONNEES",
-   "annexe": 8
+   "annexe": 8,
+   "fin": "2020-10-12"
   },
   "OPE530": {
    "libelle": "OPERATEUR D'ENREGISTREMENT SV",
    "annexe": 8,
    "evolution_2016": "C"
   },
-  "OPV010": {
-   "libelle": "OPV / OPERATEUR DE PRISE DE VUE",
+  "OPE540": {
+   "libelle": "OPE SAUVEGARDE DONNEES (DATA WRANGLER)",
    "annexe": 8
   },
-  "OPV015": {
-   "libelle": "OPV SPECIALISE",
+  "OPE550": {
+   "libelle": "OPERATEUR IMAGEUR",
+   "annexe": 8
+  },
+  "OPE560": {
+   "libelle": "OPERATEUR SCANNEUR",
+   "annexe": 8
+  },
+  "OPE570": {
+   "libelle": "OPERATEUR DATA ET CALCUL",
+   "annexe": 8
+  },
+  "OPE580": {
+   "libelle": "OPERATEUR TRANSFERT TRAITEMENT NUMERIQUE",
+   "annexe": 8
+  },
+  "OPE590": {
+   "libelle": "OPERATEUR HEADCAM",
+   "annexe": 8
+  },
+  "OPE600": {
+   "libelle": "OPERATEUR MULTICAM WEB",
+   "annexe": 8
+  },
+  "OPE610": {
+   "libelle": "OPERATEUR SYSTEME RESEAU ET MAINTENANCE",
+   "annexe": 8
+  },
+  "OPE620": {
+   "libelle": "OPERATEUR TRAITEMENT ET INTEGRATION",
+   "annexe": 8
+  },
+  "OPE630": {
+   "libelle": "OPERATEUR WEB",
+   "annexe": 8
+  },
+  "OPV010": {
+   "libelle": "OPV / OPERATEUR DE PRISE DE VUE",
    "annexe": 8
   },
   "ORC010": {
@@ -3185,7 +3259,8 @@
   },
   "PEI040": {
    "libelle": "PEINTRE EN LETTRES / EN FAUX BOIS",
-   "annexe": 8
+   "annexe": 8,
+   "fin": "2020-10-12"
   },
   "PEI050": {
    "libelle": "PEINTRE PATINEUR",
@@ -3203,12 +3278,12 @@
    "libelle": "PEINTRE FAUX BOIS ET PATINE DECOR CINEMA",
    "annexe": 8
   },
-  "PER010": {
-   "libelle": "PERCHISTE",
+  "PEI090": {
+   "libelle": "PEINTRE LETTRE / FAUX BOIS DE DECOR",
    "annexe": 8
   },
-  "PER015": {
-   "libelle": "PERCHISTE SPECIALISE",
+  "PER010": {
+   "libelle": "PERCHISTE",
    "annexe": 8
   },
   "PER020": {
@@ -3243,10 +3318,6 @@
    "libelle": "PHOTOGRAPHE DE PLATEAU",
    "annexe": 8
   },
-  "PHO025": {
-   "libelle": "PHOTOGRAPHE DE PLATEAU SPECIALISE",
-   "annexe": 8
-  },
   "PHO026": {
    "libelle": "PHOTOGRAPHE DE PLATEAU CINEMA",
    "annexe": 8
@@ -3269,18 +3340,23 @@
   },
   "PLU010": {
    "libelle": "PLUMASSIER DE SPECTACLES",
+   "annexe": 8,
+   "fin": "2020-10-12"
+  },
+  "PLU020": {
+   "libelle": "PLUMASSIER",
    "annexe": 8
   },
-  "PLU011": {
-   "libelle": "CHEF PLUMASSIER DE SPECTACLES",
+  "PLU021": {
+   "libelle": "CHEF PLUMASSIER",
    "annexe": 8
   },
-  "PLU012": {
-   "libelle": "ASSISTANT PLUMASSIER DE SPECTACLES",
+  "PLU022": {
+   "libelle": "ASSISTANT PLUMASSIER",
    "annexe": 8
   },
-  "PLU013": {
-   "libelle": "PLUMASSIER DE SPECTACLES ADJOINT",
+  "PLU023": {
+   "libelle": "PLUMASSIER ADJOINT",
    "annexe": 8
   },
   "POE010": {
@@ -3289,14 +3365,6 @@
   },
   "POI010": {
    "libelle": "POINTEUR",
-   "annexe": 8
-  },
-  "POI015": {
-   "libelle": "POINTEUR SPECIALISE",
-   "annexe": 8
-  },
-  "POI030": {
-   "libelle": "POINTEUR AV",
    "annexe": 8
   },
   "POS010": {
@@ -3335,20 +3403,12 @@
    "libelle": "1ER ASSISTANT DECORATEUR",
    "annexe": 8
   },
-  "PRE015": {
-   "libelle": "1ER ASSISTANT DECORATEUR SPECIALISE",
-   "annexe": 8
-  },
   "PRE016": {
    "libelle": "1ER ASSISTANT DECORATEUR CINEMA",
    "annexe": 8
   },
   "PRE020": {
    "libelle": "1ER ASSISTANT OPV",
-   "annexe": 8
-  },
-  "PRE025": {
-   "libelle": "1ER ASSISTANT OPV SPECIALISE",
    "annexe": 8
   },
   "PRE026": {
@@ -3359,10 +3419,6 @@
    "libelle": "1ER ASSISTANT REALISATEUR",
    "annexe": 8
   },
-  "PRE035": {
-   "libelle": "1ER ASSISTANT REALISATEUR SPECIALISE",
-   "annexe": 8
-  },
   "PRE036": {
    "libelle": "1ER ASSISTANT REALISATEUR CINEMA",
    "annexe": 8
@@ -3371,12 +3427,8 @@
    "libelle": "1ER ASSISTANT SON",
    "annexe": 8
   },
-  "PRE055": {
-   "libelle": "1ER ASSISTANT SON SPECIALISE",
-   "annexe": 8
-  },
   "PRE060": {
-   "libelle": "1ER DANSEUR",
+   "libelle": "PREMIER DANSEUR",
    "annexe": 10
   },
   "PRE070": {
@@ -3431,6 +3483,14 @@
    "libelle": "1ER ASSISTANT MONTEUR CINEMA",
    "annexe": 8
   },
+  "PRE196": {
+   "libelle": "1ER ASSISTANT COSTUME CINEMA",
+   "annexe": 8
+  },
+  "PRE206": {
+   "libelle": "1ER ASSISTANT OPERATEUR DU SON CINEMA",
+   "annexe": 8
+  },
   "PRO020": {
    "libelle": "PRODUCTEUR ARTISTIQUE",
    "annexe": 8
@@ -3469,19 +3529,8 @@
   },
   "PRO080": {
    "libelle": "PROMPTEUR",
-   "annexe": 8
-  },
-  "PRO081": {
-   "libelle": "CHEF PROMPTEUR",
-   "annexe": 8
-  },
-  "PRO082": {
-   "libelle": "ASSISTANT PROMPTEUR",
-   "annexe": 8
-  },
-  "PRO083": {
-   "libelle": "PROMPTEUR ADJOINT",
-   "annexe": 8
+   "annexe": 8,
+   "fin": "2020-10-12"
   },
   "PRO090": {
    "libelle": "PROTHESISTE",
@@ -3494,10 +3543,6 @@
   },
   "PRO110": {
    "libelle": "PROGRAMMATEUR ARTISTIQUE D'EMISSION",
-   "annexe": 8
-  },
-  "PRO120": {
-   "libelle": "PROJECTIONNISTE AV",
    "annexe": 8
   },
   "PRO130": {
@@ -3695,16 +3740,8 @@
    "libelle": "CHEF REGISSEUR",
    "annexe": 8
   },
-  "REG015": {
-   "libelle": "REGISSEUR SPECIALISE",
-   "annexe": 8
-  },
   "REG020": {
    "libelle": "REGISSEUR ADJOINT",
-   "annexe": 8
-  },
-  "REG025": {
-   "libelle": "REGISSEUR ADJOINT SPECIALISE",
    "annexe": 8
   },
   "REG026": {
@@ -3811,10 +3848,6 @@
    "libelle": "REGISSEUR D'EXTERIEUR(S)",
    "annexe": 8
   },
-  "REG105": {
-   "libelle": "REGISSEUR D'EXTERIEURS SPECIALISE",
-   "annexe": 8
-  },
   "REG106": {
    "libelle": "REGISSEUR D'EXTERIEURS CINEMA",
    "annexe": 8
@@ -3849,10 +3882,6 @@
   },
   "REG123": {
    "libelle": "REGISSEUR GENERAL ADJOINT",
-   "annexe": 8
-  },
-  "REG125": {
-   "libelle": "REGISSEUR GENERAL SPECIALISE",
    "annexe": 8
   },
   "REG126": {
@@ -3907,10 +3936,6 @@
    "libelle": "REGISSEUR SON ADJOINT",
    "annexe": 8
   },
-  "REG180": {
-   "libelle": "REGISSEUR DECORS",
-   "annexe": 8
-  },
   "REG190": {
    "libelle": "REGISSEUR STRUCTURE",
    "annexe": 8
@@ -3943,6 +3968,22 @@
    "libelle": "REGISSEUR MOTORISATION ASSERVIE",
    "annexe": 8,
    "evolution_2016": "C"
+  },
+  "REG240": {
+   "libelle": "REGISSEUR VIDEO",
+   "annexe": 8
+  },
+  "REG241": {
+   "libelle": "CHEF REGISSEUR VIDEO",
+   "annexe": 8
+  },
+  "REG242": {
+   "libelle": "ASSISTANT REGISSEUR VIDEO",
+   "annexe": 8
+  },
+  "REG243": {
+   "libelle": "REGISSEUR VIDEO ADJOINT",
+   "annexe": 8
   },
   "REJ010": {
    "libelle": "REJONEADOR",
@@ -4008,10 +4049,6 @@
    "libelle": "RESPONSABLE REPERAGES",
    "annexe": 8
   },
-  "RES045": {
-   "libelle": "RESPONSABLE REPERAGES SPECIALISE",
-   "annexe": 8
-  },
   "RES050": {
    "libelle": "RESPONSABLE D'EXPLOITATION",
    "annexe": 8
@@ -4036,12 +4073,12 @@
    "libelle": "RESPONSABLE DE RECHERCHE",
    "annexe": 8
   },
-  "RES120": {
-   "libelle": "RESPONSABLE TECHNIQUE MULTIMEDIA",
-   "annexe": 8
-  },
   "RES130": {
    "libelle": "RESPONSABLE DE QUESTIONS",
+   "annexe": 8
+  },
+  "RES140": {
+   "libelle": "RESPONSABLE DE MAINTENANCE",
    "annexe": 8
   },
   "RET010": {
@@ -4053,11 +4090,11 @@
    "annexe": 8
   },
   "RET012": {
-   "libelle": "ASSISTANTE RETOUCHEUSE",
+   "libelle": "ASSISTANT RETOUCHEUSE",
    "annexe": 8
   },
   "RET013": {
-   "libelle": "RETOUCHEUSE ADJOINTE",
+   "libelle": "RETOUCHEUSE ADJOINT",
    "annexe": 8
   },
   "RIG010": {
@@ -4117,10 +4154,6 @@
    "libelle": "SCRIPT(E)",
    "annexe": 8
   },
-  "SCR015": {
-   "libelle": "SCRIPTE SPECIALISE",
-   "annexe": 8
-  },
   "SCR016": {
    "libelle": "SCRIPTE CINEMA",
    "annexe": 8
@@ -4133,28 +4166,8 @@
    "libelle": "SCRIPTE AV",
    "annexe": 8
   },
-  "SCU020": {
-   "libelle": "SCULPTEUR DE THEATRE",
-   "annexe": 8
-  },
-  "SCU021": {
-   "libelle": "CHEF SCULPTEUR DE THEATRE",
-   "annexe": 8
-  },
-  "SCU022": {
-   "libelle": "ASSISTANT SCULPTEUR DE THEATRE",
-   "annexe": 8
-  },
-  "SCU023": {
-   "libelle": "SCULPTEUR DE THEATRE ADJOINT",
-   "annexe": 8
-  },
   "SCU030": {
    "libelle": "SCULPTEUR DECORATEUR",
-   "annexe": 8
-  },
-  "SCU040": {
-   "libelle": "SCULPTEUR DECORS",
    "annexe": 8
   },
   "SCU046": {
@@ -4163,31 +4176,24 @@
   },
   "SCU050": {
    "libelle": "SCULPTEUR DE SPECTACLES",
-   "annexe": 8
-  },
-  "SCU051": {
-   "libelle": "CHEF SCULPTEUR DE SPECTACLES",
-   "annexe": 8
-  },
-  "SCU052": {
-   "libelle": "ASSISTANT SCULPTEUR DE SPECTACLES",
-   "annexe": 8
-  },
-  "SCU053": {
-   "libelle": "SCULPTEUR DE SPECTACLES ADJOINT",
-   "annexe": 8
+   "annexe": 8,
+   "fin": "2020-10-12"
   },
   "SCU060": {
    "libelle": "SCULPTEUR",
    "annexe": 8,
    "evolution_2016": "C"
   },
-  "SEC010": {
-   "libelle": "SECRETAIRE DE PRODUCTION",
+  "SCU063": {
+   "libelle": "SCULPTEUR ADJOINT",
    "annexe": 8
   },
-  "SEC015": {
-   "libelle": "SECRETAIRE DE PRODUCTION SPECIALISEE",
+  "SCU070": {
+   "libelle": "SCULPTEUR 3D",
+   "annexe": 8
+  },
+  "SEC010": {
+   "libelle": "SECRETAIRE DE PRODUCTION",
    "annexe": 8
   },
   "SEC016": {
@@ -4230,25 +4236,18 @@
    "libelle": "SERRURIER METALLIER",
    "annexe": 8
   },
+  "SER040": {
+   "libelle": "SERRURIER DE DECOR",
+   "annexe": 8
+  },
   "SER046": {
    "libelle": "SERRURIER DE DECOR CINEMA",
    "annexe": 8
   },
   "SER050": {
    "libelle": "SERRURIER DE SPECTACLES",
-   "annexe": 8
-  },
-  "SER051": {
-   "libelle": "CHEF SERRURIER DE SPECTACLES",
-   "annexe": 8
-  },
-  "SER052": {
-   "libelle": "ASSISTANT SERRURIER DE SPECTACLES",
-   "annexe": 8
-  },
-  "SER053": {
-   "libelle": "SERRURIER DE SPECTACLES ADJOINT",
-   "annexe": 8
+   "annexe": 8,
+   "fin": "2020-10-12"
   },
   "SIL010": {
    "libelle": "SILHOUETTE",
@@ -4318,6 +4317,26 @@
    "libelle": "SOUS-CHEF PEINTRE DE DECOR CINEMA",
    "annexe": 8
   },
+  "SOU140": {
+   "libelle": "SOUS-TITREUR SME",
+   "annexe": 8
+  },
+  "SOU150": {
+   "libelle": "SOUS TITREUR",
+   "annexe": 8
+  },
+  "SOU151": {
+   "libelle": "CHEF SOUS TITREUR",
+   "annexe": 8
+  },
+  "SOU152": {
+   "libelle": "ASSISTANT SOUS TITREUR",
+   "annexe": 8
+  },
+  "SOU153": {
+   "libelle": "SOUS TITREUR ADJOINT",
+   "annexe": 8
+  },
   "SPE010": {
    "libelle": "SPEAKER",
    "annexe": 10
@@ -4334,6 +4353,10 @@
    "libelle": "STAFFEUR ADJOINT",
    "annexe": 8
   },
+  "STA030": {
+   "libelle": "STAFFEUR DE DECOR",
+   "annexe": 8
+  },
   "STA036": {
    "libelle": "STAFFEUR DE DECOR CINEMA",
    "annexe": 8
@@ -4342,8 +4365,8 @@
    "libelle": "STEADICAMER",
    "annexe": 8
   },
-  "STE015": {
-   "libelle": "STEADICAMER SPECIALISE",
+  "STE020": {
+   "libelle": "STEREOGRAPHE",
    "annexe": 8
   },
   "STO010": {
@@ -4358,10 +4381,6 @@
    "libelle": "STYLISTE",
    "annexe": 8
   },
-  "SUP010": {
-   "libelle": "SUPERVISEUR",
-   "annexe": 8
-  },
   "SUP020": {
    "libelle": "SUPERVISEUR DE MODELISATION",
    "annexe": 8
@@ -4372,18 +4391,6 @@
   },
   "SUP040": {
    "libelle": "SUPERVISEUR RENDU ET ECLAIRAGE",
-   "annexe": 8
-  },
-  "SUP050": {
-   "libelle": "SUPERVISEUR EFFETS VISUELS NUMERIQUES",
-   "annexe": 8
-  },
-  "SUP070": {
-   "libelle": "SUPERVISEUR DE CALCULS",
-   "annexe": 8
-  },
-  "SUP080": {
-   "libelle": "SUPERVISEUR TRANSFERT DE DONNEES",
    "annexe": 8
   },
   "SUP096": {
@@ -4420,6 +4427,66 @@
    "annexe": 8,
    "evolution_2016": "C"
   },
+  "SUP160": {
+   "libelle": "SUPERVISEUR COMPOSITING",
+   "annexe": 8
+  },
+  "SUP170": {
+   "libelle": "SUPERVISEUR ANIMATION",
+   "annexe": 8
+  },
+  "SUP180": {
+   "libelle": "SUPERVISEUR DATA ET CALCUL",
+   "annexe": 8
+  },
+  "SUP190": {
+   "libelle": "SUPERVISEUR DE PRODUCTION",
+   "annexe": 8
+  },
+  "SUP200": {
+   "libelle": "SUPERVISEUR DE PROJET",
+   "annexe": 8
+  },
+  "SUP210": {
+   "libelle": "SUPERVISEUR DE PROJET ADJOINT",
+   "annexe": 8
+  },
+  "SUP220": {
+   "libelle": "SUPERVISEUR LAY-OUT",
+   "annexe": 8
+  },
+  "SUP230": {
+   "libelle": "SUPERVISEUR MOCAP",
+   "annexe": 8
+  },
+  "SUP240": {
+   "libelle": "SUPERVISEUR PIPELINE",
+   "annexe": 8
+  },
+  "SUP250": {
+   "libelle": "SUPERVISEUR RIGGING ET SET UP",
+   "annexe": 8
+  },
+  "SUP260": {
+   "libelle": "SUPERVISEUR TEXTURES ET SHADING",
+   "annexe": 8
+  },
+  "SUR010": {
+   "libelle": "SUR TITREUR",
+   "annexe": 8
+  },
+  "SUR011": {
+   "libelle": "CHEF SUR TITREUR",
+   "annexe": 8
+  },
+  "SUR012": {
+   "libelle": "ASSISTANT SUR TITREUR",
+   "annexe": 8
+  },
+  "SUR013": {
+   "libelle": "SUR TITREUR ADJOINT",
+   "annexe": 8
+  },
   "TAI010": {
    "libelle": "TAILLEUR",
    "annexe": 8
@@ -4440,20 +4507,8 @@
    "libelle": "TAPISSIER",
    "annexe": 8
   },
-  "TAP020": {
-   "libelle": "TAPISSIER DE THEATRE",
-   "annexe": 8
-  },
-  "TAP021": {
-   "libelle": "CHEF TAPISSIER DE THEATRE",
-   "annexe": 8
-  },
-  "TAP022": {
-   "libelle": "ASSISTANT TAPISSIER DE THEATRE",
-   "annexe": 8
-  },
-  "TAP023": {
-   "libelle": "TAPISSIER DE THEATRE ADJOINT",
+  "TAP013": {
+   "libelle": "TAPISSIER ADJOINT",
    "annexe": 8
   },
   "TAP030": {
@@ -4470,19 +4525,8 @@
   },
   "TAP050": {
    "libelle": "TAPISSIER DE SPECTACLES",
-   "annexe": 8
-  },
-  "TAP051": {
-   "libelle": "CHEF TAPISSIER DE SPECTACLES",
-   "annexe": 8
-  },
-  "TAP052": {
-   "libelle": "ASSISTANT TAPISSIER DE SPECTACLES",
-   "annexe": 8
-  },
-  "TAP053": {
-   "libelle": "TAPISSIER DE SPECTACLES ADJOINT",
-   "annexe": 8
+   "annexe": 8,
+   "fin": "2020-10-12"
   },
   "TEC010": {
    "libelle": "TECHNICIEN BACKLINER",
@@ -4521,19 +4565,19 @@
    "annexe": 8
   },
   "TEC040": {
-   "libelle": "TECHNICIEN MAINTENANCE (TOURNEE & FEST)",
+   "libelle": "TECHNICIEN MAINTENANCE TOURNEE & FESTIVAL",
    "annexe": 8
   },
   "TEC041": {
-   "libelle": "CHEF TECH MAINTENANCE (TOURNEE & FESTIV)",
+   "libelle": "CHEF TECH MAINTENANCE TOURNEE & FESTIVAL",
    "annexe": 8
   },
   "TEC042": {
-   "libelle": "ASSIST TECH MAINTENANCE (TOURNEE & FEST)",
+   "libelle": "ASSIST TECH MAINTENANCE TOURNEE & FESTIVAL",
    "annexe": 8
   },
   "TEC043": {
-   "libelle": "TECH MAINTENANCE ADJ (TOURNEE & FESTIVAL",
+   "libelle": "TECH MAINTENANCE ADJ TOURNEE & FESTIVAL",
    "annexe": 8
   },
   "TEC060": {
@@ -4696,10 +4740,6 @@
    "libelle": "TECHNICIEN LUMIERE ADJOINT",
    "annexe": 8
   },
-  "TEC235": {
-   "libelle": "ASSISTANT LUMIERE SPECIALISE",
-   "annexe": 8
-  },
   "TEC240": {
    "libelle": "TECHNICIEN REALISATEUR",
    "annexe": 8
@@ -4756,28 +4796,12 @@
    "libelle": "TECHNICIEN DE MAINTENANCE",
    "annexe": 8
   },
-  "TEC320": {
-   "libelle": "TECHNICIEN DE MAINTENANCE N1",
-   "annexe": 8
-  },
-  "TEC330": {
-   "libelle": "TECHNICIEN DE MAINTENANCE N2",
-   "annexe": 8
-  },
   "TEC350": {
    "libelle": "TECHNICIEN DE SCENE",
    "annexe": 8
   },
   "TEC380": {
    "libelle": "TECHNICIEN RENOVATION SON",
-   "annexe": 8
-  },
-  "TEC390": {
-   "libelle": "TECHNICIEN REPIQUAGE",
-   "annexe": 8
-  },
-  "TEC400": {
-   "libelle": "TECHNICIEN REPORT OPTIQUE",
    "annexe": 8
   },
   "TEC410": {
@@ -4794,11 +4818,8 @@
   },
   "TEC440": {
    "libelle": "TECHNICIEN SYSTEME ET RESEAU",
-   "annexe": 8
-  },
-  "TEC450": {
-   "libelle": "TECHNICIEN TRANSFERT SON",
-   "annexe": 8
+   "annexe": 8,
+   "fin": "2020-10-12"
   },
   "TEC470": {
    "libelle": "TECHNICIEN AUTHORING",
@@ -4852,24 +4873,93 @@
    "annexe": 8,
    "evolution_2016": "C"
   },
+  "TEC580": {
+   "libelle": "TECHNICIEN EXPLOITATION AV ET NUMERIQUE",
+   "annexe": 8
+  },
+  "TEC590": {
+   "libelle": "TECHNICIEN D EXPLOITATION NUMERIQUE",
+   "annexe": 8
+  },
+  "TEC600": {
+   "libelle": "TECHNICIEN DE REGIE FINALE",
+   "annexe": 8
+  },
+  "TEC610": {
+   "libelle": "TECHNICIEN IMAGE NUMERIQUE (DIT)",
+   "annexe": 8
+  },
+  "TEC620": {
+   "libelle": "TECH SUP EXPLOITATION AV ET NUMERIQUE",
+   "annexe": 8
+  },
+  "TEC630": {
+   "libelle": "TECH SUPERIEUR EXPLOITATION NUMERIQUE",
+   "annexe": 8
+  },
+  "TEC640": {
+   "libelle": "TECHNICIEN SUPERIEUR DE REGIE FINALE",
+   "annexe": 8
+  },
+  "TEC650": {
+   "libelle": "TECHNICIEN SUPERIEUR SERVEUR VIDEO",
+   "annexe": 8
+  },
+  "TEC660": {
+   "libelle": "TECHNICIEN DE DEVELOPPEMENT WEB",
+   "annexe": 8
+  },
+  "TEC670": {
+   "libelle": "TECHNICIEN LASER",
+   "annexe": 8
+  },
+  "TEC680": {
+   "libelle": "TECHNICIEN PROMPTEUR",
+   "annexe": 8
+  },
+  "TEC681": {
+   "libelle": "CHEF TECHNICIEN PROMPTEUR",
+   "annexe": 8
+  },
+  "TEC682": {
+   "libelle": "ASSISTANT TECHNICIEN PROMPTEUR",
+   "annexe": 8
+  },
+  "TEC683": {
+   "libelle": "TECHNICIEN PROMPTEUR ADJOINT",
+   "annexe": 8
+  },
+  "TEC690": {
+   "libelle": "TECHNICIEN SYSTEME RESEAU ET MAINTENANCE",
+   "annexe": 8
+  },
+  "TEC700": {
+   "libelle": "TECHNICIEN VIDEO WEB",
+   "annexe": 8
+  },
   "TEI020": {
    "libelle": "TEINTURIER COLORISTE DE SPECTACLES",
-   "annexe": 8
-  },
-  "TEI021": {
-   "libelle": "CHEF TEINTURIER COLORISTE DE SPECTACLES",
-   "annexe": 8
-  },
-  "TEI022": {
-   "libelle": "ASSISTANT TEINTURIER COLORISTE SPECTACLE",
-   "annexe": 8
-  },
-  "TEI023": {
-   "libelle": "TEINTURIER COLORISTE SPECTACLES ADJOINT",
-   "annexe": 8
+   "annexe": 8,
+   "fin": "2020-10-12"
   },
   "TEI036": {
    "libelle": "TEINTURIER PATINEUR COSTUMES CINEMA",
+   "annexe": 8
+  },
+  "TEI040": {
+   "libelle": "TEINTURIER COLORISTE",
+   "annexe": 8
+  },
+  "TEI041": {
+   "libelle": "CHEF TEINTURIER COLORISTE",
+   "annexe": 8
+  },
+  "TEI042": {
+   "libelle": "ASSISTANT TEINTURIER COLORISTE",
+   "annexe": 8
+  },
+  "TEI043": {
+   "libelle": "TEINTURIER COLORISTE ADJOINT",
    "annexe": 8
   },
   "TEL010": {
@@ -4899,6 +4989,11 @@
   },
   "TOU010": {
    "libelle": "TOUPILLEUR",
+   "annexe": 8,
+   "fin": "2020-10-12"
+  },
+  "TOU020": {
+   "libelle": "TOUPILLEUR DE DECOR",
    "annexe": 8
   },
   "TOU026": {
@@ -4927,6 +5022,10 @@
   },
   "TRA070": {
    "libelle": "TRADUCTEUR INTERPRETE",
+   "annexe": 8
+  },
+  "TRA080": {
+   "libelle": "TRACEUR DE DECOR",
    "annexe": 8
   },
   "TRO010": {

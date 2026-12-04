@@ -28,7 +28,7 @@ echo '{"route":"pour-demarrer","charge":{}}' | moteur route --racine <son chemin
 
 Sans `--racine`, une route de l'installation (l'accueil des compagnies : les lister, en ajouter une, l'administrateur)
 porte sur l'installation où le moteur est posé. `pour-demarrer`
-dit d'un coup tout ce qui manque à la compagnie (la fiche de l'entreprise,
+dit d'un coup tout ce qui manque à la compagnie (la fiche de l'employeur,
 l'effectif, le taux AT/MP, l'employeur de la DPAE…), ce que chaque manque
 bloque et où il se saisit ; l'écran le montre dans ses rappels. Rien n'est
 écrit.
@@ -133,7 +133,7 @@ garder, et redemande tant qu'il en reste : une compagnie gardée passe sous
 première ouverture, son coffre est gardé) et porte `config/demo.json`, qui fait
 dire à chaque mois saisi en démo que rien n'en est parti ; une compagnie
 décochée est supprimée. **Supprimer une compagnie** se fait sous la fiche
-Entreprise de sa Configuration : une compagnie créée en démo sur une simple
+Employeur de sa Configuration : une compagnie créée en démo sur une simple
 confirmation, une compagnie réelle sur le mot de passe du logiciel (le double
 des bulletins se conserve cinq ans, article L3243-4) ; une fictive livrée ne
 se supprime pas, elle se remet à zéro. Le dossier est renommé en dossier caché
@@ -148,13 +148,13 @@ code la déballe telle quelle : elle ne change plus (tête de `compagnie/src/maj
 
 **Les compagnies fictives voyagent à part** (`puppetpaie-<version>-fictives.zip`,
 signée, nommée dans `derniere.json` sous `fictives` avec l'empreinte de son
-contenu). Une installation ne la télécharge que si les fictives ont changé
-depuis celles qu'elle a (`fictives/.livraison.json`) ; elles remplacent alors,
-au lancement suivant, les fictives que la livraison avait posées, jouées ou
-non, photo d'origine comprise ; une fictive retirée disparaît, une nouvelle
-apparaît. Un dossier que la livraison n'a pas posé (une fictive copiée et
-renommée, une fictive faite sur le poste) n'est jamais touché, ni rien hors de
-`fictives/`. La mise à jour du logiciel, elle, ne touche jamais `fictives/`.
+contenu). Ni l'installeur, ni l'archive d'installation, ni la mise à jour n'en
+portent : le logiciel porte leur catalogue (`logiciel/donnees/fictives-livrees.json`),
+dont l'accueil fait les tuiles, et le premier clic sur une tuile télécharge
+l'archive de la version installée, la vérifie et pose les fictives qui manquent ;
+« Remettre à zéro » la retélécharge et remplace la fictive. Une fictive déjà là
+n'est jamais remplacée par un clic, ni rien hors de `fictives/` touché. Le dépôt
+de travail (`.git`) ne reçoit rien : ses fictives se refont.
 
 Le flux « Publier » compile les programmes des trois systèmes (Linux et Mac ne
 sont posés dans `logiciel/linux/` et `logiciel/mac/` que par lui : jamais
@@ -180,7 +180,7 @@ moteur interface       # sans fenêtre : la page dans le navigateur (--port N, -
 
 La page : le mois, les engagements, l'aperçu
 chiffré qui se recalcule à mesure, et ce qui part. Un second écran édite
-l'entreprise, les salariés et les spectacles, en vérifiant chaque champ au
+l'employeur, les salariés et les spectacles, en vérifiant chaque champ au
 format qu'exige la DSN. Le serveur n'écoute que la machine
 (127.0.0.1), sur un port propre à l'installation et stable d'un lancement à
 l'autre (7331 à 7429, retenu dans `.fenetre.json`) — pour que le navigateur
@@ -1228,7 +1228,7 @@ route rappels                     la même liste, en ligne de commande
 
 ### Les conseils « Le saviez-vous ? »
 
-Sur option (fiche Entreprise, bloc « Vos salariés », « Afficher des conseils », décochée par défaut). Cochée : un conseil
+Sur option (fiche Employeur, bloc « Vos salariés », « Afficher des conseils », décochée par défaut). Cochée : un conseil
 du jour à l'accueil (« un autre » en montre un suivant), un conseil d'une phrase sous la carte d'un engagement quand la
 saisie appelle quelque chose d'utile à savoir (les heures qui comptent pour les 507 heures, un mois au-delà de 28 cachets,
 un cachet de répétition que la convention prévoit…), son détail et sa référence derrière « pourquoi ? », et, dans la
@@ -1254,7 +1254,7 @@ fois l'embauche commencée.
 1. **Le taux AT/MP**, et lui seul, si vous êtes une compagnie : l'Assurance
    Maladie le notifie courant janvier (compte AT/MP sur net-entreprises), il
    est propre à votre établissement, et il s'inscrit, avec la date à partir
-   de laquelle il vaut, dans Configuration › Entreprise, « Accidents du
+   de laquelle il vaut, dans Configuration › Employeur, « Accidents du
    travail (AT/MP) », « Inscrire le taux d'une notification » ; reçu avec les
    retours de la DSN, il s'y inscrit de lui-même. Pour un risque « TC »
    (92.3AD, le spectacle vivant), le taux collectif de l'arrêté de l'année

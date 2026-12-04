@@ -85,7 +85,7 @@ forme! {
 }
 
 /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE (`HeuresSupplementairesDeLaSemaine`) qui visent un engagement de la compagnie
-/// (convention `idcc`, annexe `annexe` de sa fiche Entreprise) dont la carte dit ce `statut` : celles que la convention
+/// (convention `idcc`, annexe `annexe` de sa fiche Employeur) dont la carte dit ce `statut` : celles que la convention
 /// fixe a cette annexe, pour un salarie qui n'est pas artiste (les titres III des annexes II et IV visent le personnel
 /// technique ; un artiste au cachet est paye au forfait, sans heure). `None` : la convention n'en fixe pas a cette
 /// annexe, l'annexe n'est pas dite, le salarie est artiste, ou son statut n'est pas encore dit.
@@ -141,7 +141,7 @@ impl AmplitudeJournaliere {
 }
 
 /// LA MAJORATION DES JOURNEES DE GRANDE AMPLITUDE (`AmplitudeJournaliere`) qui vise un engagement de la compagnie
-/// (convention `idcc`, annexe `annexe` de sa fiche Entreprise) dont la carte dit ce `statut` : celle que la convention
+/// (convention `idcc`, annexe `annexe` de sa fiche Employeur) dont la carte dit ce `statut` : celle que la convention
 /// fixe a cette annexe, pour un salarie qui n'est pas artiste (le titre III de l'annexe IV vaut pour le personnel
 /// technique et le personnel administratif ; la note de l'avenant de salaires est sous les grilles des techniciens).
 /// `None` : la convention n'en fixe pas a cette annexe, l'annexe n'est pas dite, le salarie est artiste, ou son statut
@@ -219,7 +219,7 @@ forme! {
     /// LES CADRES DE DIRECTION D'UNE ANNEXE DE LA CONVENTION (`CategorieConventionnelle::CadreDeDirection`) : les
     /// fonctions d'une grille a un niveau, que son texte nomme ainsi (3090, annexe I, titre V, art. 5.1 : « les fonctions
     /// administratives classifiées en cadre groupe 1 »). Le metier de l'engagement le dit par son niveau
-    /// (`emplois-base.json`, `classification_3090`), dans l'annexe que la fiche de l'entreprise dit.
+    /// (`emplois-base.json`, `classification_3090`), dans l'annexe que la fiche de l'employeur dit.
     pub struct CadresDeDirection {
         pub annexe: AnnexeConvention,
         pub grille: CleDeGrille,
@@ -594,7 +594,7 @@ forme! {
     pub struct GrilleDeSalaires {
         pub depuis: Jour,
         pub costume: BTreeMap<CleDeGrille, Montant>,
-        /// Par jauge de la salle, la case de la fiche Entreprise (`jauge_annexe_1`).
+        /// Par jauge de la salle, la case de la fiche Employeur (`jauge_annexe_1`).
         #[serde(deserialize_with = "en_ordre")]
         pub technique: Vec<(JaugeAnnexe1, BTreeMap<CleDeGrille, Montant>)>,
     }
@@ -775,7 +775,7 @@ pub struct Profil {
     /// lisent (`LectureDuNonCadre::au_bulletin`) ; ce qui s'imprime de plus attend sa maquette.
     pub au_bulletin: Option<CategorieConventionnelle>,
     /// La phrase du calcul qui a besoin de l'annexe de la convention et ne l'a pas : le metier est une fonction de
-    /// direction (`CadresDeDirection`) et la fiche Entreprise ne dit pas son annexe. L'indemnite de licenciement et la
+    /// direction (`CadresDeDirection`) et la fiche Employeur ne dit pas son annexe. L'indemnite de licenciement et la
     /// mise a la retraite refusent en la disant ; le reste se calcule (le preavis d'un cadre de direction est celui d'un
     /// cadre).
     pub annexe_a_dire: Option<String>,
@@ -881,7 +881,7 @@ pub fn profil(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, fiche: &Cha
         Some(_) => lu,
         None => Profil {
             annexe_a_dire: Some(format!(
-                "le métier {} est une fonction de direction, que {} dit cadre de direction dans son annexe {} : dire l'annexe de la convention sur la fiche Entreprise (« Annexe »)",
+                "le métier {} est une fonction de direction, que {} dit cadre de direction dans son annexe {} : dire l'annexe de la convention sur la fiche Employeur (« Annexe »)",
                 code,
                 nom(idcc),
                 dir.annexe

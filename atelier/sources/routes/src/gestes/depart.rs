@@ -479,7 +479,7 @@ fn imprevus_declares(
         if !de_l_etablissement(fiche, nic, &engagement::imprevus::fiche_du_salarie(ctx, a)?)? {
             continue;
         }
-        let resume = crate::imprevus::resume_arret(ctx, nomenclature, a)?;
+        let motif_libelle = crate::imprevus::libelle_motif(nomenclature, a)?;
         let reprise = a.reprise;
         let fin = match reprise {
             Some(r) => r,
@@ -488,12 +488,14 @@ fn imprevus_declares(
         avis.push(info(format!(
             "Arret de travail reporte dans la DSN : {}, {}, du {} au {}{}.",
             a.salarie,
-            resume.motif_libelle,
+            motif_libelle,
             engagement::imprevus::dernier_jour_declare(a).map_err(|e| e.reclasser(Classe::Illisible))?.jj_mm_aaaa(),
             fin.jj_mm_aaaa(),
             if reprise.is_some() { " (reprise)" } else { " (fin previsionnelle)" }
         )));
-        if !resume.signale {
+        // Un signalement (04 ou 05) en est-il parti ? Ce qui ne s'en lit pas refuse la DSN, qui le reporte.
+        let envois = crate::obligations::ce_qui_est_parti(ctx, &engagement::imprevus::Imprevu::Arret(a.clone()))??;
+        if !envois.iter().any(|e| declarations::signalement::NatureSignalement::de(e.nature_declaration).is_some()) {
             non_signales += 1;
         }
     }
@@ -867,7 +869,7 @@ fn numero_en_nom(n: &NumeroDeBulletin) -> String {
 /// annexes VIII et X) ; tout ce qui manque, d'un coup, avant que rien ne s'ecrive.
 fn exiges_des_bulletins<'a>(ent: &droit::fiche::ChampsEntreprise, paies: impl Iterator<Item = &'a Paie>) -> R<()> {
     use declarations::champs::FicheAJuger;
-    let mut fiches: Vec<(FicheAJuger<'_>, String)> = vec![(FicheAJuger::Entreprise(ent), "la fiche entreprise".to_string())];
+    let mut fiches: Vec<(FicheAJuger<'_>, String)> = vec![(FicheAJuger::Entreprise(ent), "la fiche Employeur".to_string())];
     let mut spectacles: Vec<&str> = Vec::new();
     for p in paies {
         let Some(sp) = p.spectacle.as_ref() else { continue };

@@ -14,7 +14,7 @@
 //!   l'historique ») ;
 //! - la route `importation-nature` `{"salarie", "nature", "debut"?, "fin"?, "numero"?, "salaire"?, "quotite"?, "motif"?}` :
 //!   la nature dite, et le motif du CDD qu'elle demande (`Demande::Motif`), s'ecrivent sur l'engagement de chacun de ses
-//!   contrats a dire, et, payee au mois, la fiche Entreprise dit que la compagnie emploie
+//!   contrats a dire, et, payee au mois, la fiche Employeur dit que la compagnie emploie
 //!   des permanents. Ce que la charge tait se prend sur la derniere DSN reprise du salarie (`DeclareParLaDsn`). Une
 //!   nature que ses pieces ne permettent pas, un salarie sans contrat a dire, ce que `demande` exige et que ni la charge
 //!   ni la DSN ne disent : refus, rien n'est ecrit.
@@ -629,7 +629,7 @@ pub(crate) struct NatureDite {
     pub(crate) phrase: socle::texte::Phrase,
     pub(crate) ecrits: usize,
     pub(crate) a_dire: Vec<ADire>,
-    /// La fiche Entreprise vient de dire que la compagnie emploie des permanents.
+    /// La fiche Employeur vient de dire que la compagnie emploie des permanents.
     pub(crate) permanents_declares: bool,
     /// Les contrats de prevoyance et de sante des permanents que les DSN reprises declarent, poses.
     pub(crate) parametrage: Vec<String>,
@@ -823,7 +823,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
         crate::fiches::reprendre_anciennete(ctx, salarie, du, debut)?;
     }
     // LA COMPAGNIE EMPLOIE UN PERMANENT : c'est ce qu'on vient de dire (une nature payee au mois). La case « La
-    // compagnie emploie aussi des salaries au mois » de la fiche Entreprise (`Contexte::emploie_des_permanents_pendant`)
+    // compagnie emploie aussi des salaries au mois » de la fiche Employeur (`Contexte::emploie_des_permanents_pendant`)
     // se coche donc ici, sans la redemander, a partir du debut du contrat (sinon du premier jour que les bulletins repris
     // paient) : un contrat paye au mois qui commence sans elle se refuse (`engagement::engagements`), et ce qu'elle
     // ouvre (les contrats de prevoyance et de sante des permanents) se demande alors dans « Pour demarrer », comme pour

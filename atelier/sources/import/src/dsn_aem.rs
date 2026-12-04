@@ -96,7 +96,7 @@ impl SalarieDeclare {
     }
 }
 
-/// La fiche Entreprise que la DSN remplit (`champs-base.json`), telle que les fiches la lisent, et la faute de chaque case
+/// La fiche Employeur que la DSN remplit (`champs-base.json`), telle que les fiches la lisent, et la faute de chaque case
 /// qu'elle porte hors de son type.
 pub fn fiche_entreprise(e: &EntrepriseDeclaree) -> socle::echec::R<(ChampsEntreprise, Vec<FauteDeCase>)> {
     crate::proposee::de(e)
@@ -189,7 +189,7 @@ impl LectureDsn {
 
     /// LES CONVENTIONS QUI DIVERGENT, dites : des contrats d'une meme DSN qui declarent d'autres conventions que
     /// l'etablissement ou entre eux, une convention de l'etablissement qui change d'une DSN a l'autre. La fiche
-    /// Entreprise n'en porte qu'une, celle de la DSN la plus recente (`EntrepriseDeclaree::suivre`) : l'ecart se dit, rien
+    /// Employeur n'en porte qu'une, celle de la DSN la plus recente (`EntrepriseDeclaree::suivre`) : l'ecart se dit, rien
     /// ne se choisit en silence -- une convention etendue oblige tout employeur de son champ (C. trav. L2261-15,
     /// `atelier/reference/sources/conventions-champ-d-application/LISEZ-MOI.md`).
     pub fn conventions_divergentes(&self) -> Vec<String> {
@@ -201,7 +201,7 @@ impl LectureDsn {
             }
             let etablissement: String = c.etablissement.iter().map(|e| format!("l'établissement relève de la convention {} (S21.G00.11.022), ", e)).collect();
             out.push(format!(
-                "la DSN de {} déclare plusieurs conventions collectives : {}des contrats de la convention {} (S21.G00.40.017) ; la fiche Entreprise n'en porte qu'une, à vérifier",
+                "la DSN de {} déclare plusieurs conventions collectives : {}des contrats de la convention {} (S21.G00.40.017) ; la fiche Employeur n'en porte qu'une, à vérifier",
                 c.mois.libelle(Graphie::Accentuee),
                 etablissement,
                 autres.join(", ")
@@ -212,7 +212,7 @@ impl LectureDsn {
             let Some(i) = c.etablissement.as_deref() else { continue };
             if let Some((a, m)) = avant.filter(|(a, _)| *a != i) {
                 out.push(format!(
-                    "la convention collective déclarée change d'une DSN à l'autre : {} dans la DSN de {}, {} dans celle de {} ; la fiche Entreprise prend la plus récente, à vérifier",
+                    "la convention collective déclarée change d'une DSN à l'autre : {} dans la DSN de {}, {} dans celle de {} ; la fiche Employeur prend la plus récente, à vérifier",
                     a,
                     m.libelle(Graphie::Accentuee),
                     i,
@@ -406,17 +406,41 @@ pub fn ligne_du_contrat(c: &ContratAtteste, salarie: Option<droit::contexte::IdS
     ContratLu { salarie, periode: Some(c.periode.into()), numero: None, contrat: a }
 }
 
-/// CE QUE LE LECTEUR DES AEM DIT D'UN FICHIER du dossier lu : son nom, et la phrase (« un enregistrement illisible »).
-/// Ecrite, « fichier : phrase ».
+/// CE QUE LE LECTEUR DES AEM DIT D'UN FICHIER du dossier lu : son nom, et pourquoi (un enregistrement illisible, et ce
+/// qui ne s'y lit pas ; une case laissee vide). Ecrite, « fichier : phrase ».
 #[derive(Debug, Clone)]
 pub struct NoteDUneAem {
     pub fichier: String,
-    pub phrase: String,
+    pub pourquoi: PourquoiUneAem,
+}
+
+/// CE QUI NE SE LIT PAS DANS UNE AEM DEPOSEE : le fichier lui-meme (ce que le disque en dit) ; dans un enregistrement,
+/// le numero de securite sociale, une date du contrat, un contrat qui finit avant son debut, la date de l'attestation,
+/// ses heures, ses cachets ou ses jours (l'enregistrement est ignore) ; ou le numero d'objet, hors de sa forme (la case
+/// reste vide, le contrat se reprend sans lui : ce que la faute dit).
+#[derive(Debug, Clone)]
+pub enum PourquoiUneAem {
+    Fichier(String),
+    Nir,
+    Dates,
+    FinAvantDebut,
+    DateDAttestation,
+    Compteurs,
+    NumeroObjet(String),
 }
 
 impl std::fmt::Display for NoteDUneAem {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} : {}", self.fichier, self.phrase)
+        let phrase = match &self.pourquoi {
+            PourquoiUneAem::Fichier(e) => e.clone(),
+            PourquoiUneAem::Nir => "un enregistrement illisible (son NIR)".to_string(),
+            PourquoiUneAem::Dates => "un enregistrement illisible (ses dates)".to_string(),
+            PourquoiUneAem::FinAvantDebut => "un enregistrement illisible (sa fin avant son début)".to_string(),
+            PourquoiUneAem::DateDAttestation => "un enregistrement illisible (sa date d'attestation)".to_string(),
+            PourquoiUneAem::Compteurs => "un enregistrement illisible (ses heures, cachets ou jours)".to_string(),
+            PourquoiUneAem::NumeroObjet(faute) => format!("{} ; le contrat se reprend sans lui.", faute),
+        };
+        write!(f, "{} : {}", self.fichier, phrase)
     }
 }
 
@@ -437,7 +461,7 @@ pub fn lire_aem(dossier: &Path) -> Result<(Vec<ContratAtteste>, Vec<NoteDUneAem>
         let octets = match std::fs::read(&f) {
             Ok(o) => o,
             Err(e) => {
-                illisibles.push(NoteDUneAem { fichier: nom.clone(), phrase: e.to_string() });
+                illisibles.push(NoteDUneAem { fichier: nom.clone(), pourquoi: PourquoiUneAem::Fichier(e.to_string()) });
                 continue;
             }
         };
@@ -446,21 +470,21 @@ pub fn lire_aem(dossier: &Path) -> Result<(Vec<ContratAtteste>, Vec<NoteDUneAem>
             if l.len() < 700 {
                 continue;
             }
-            let illisible = |illisibles: &mut Vec<NoteDUneAem>| illisibles.push(NoteDUneAem { fichier: nom.clone(), phrase: "un enregistrement illisible".to_string() });
+            let illisible = |illisibles: &mut Vec<NoteDUneAem>, pourquoi: PourquoiUneAem| illisibles.push(NoteDUneAem { fichier: nom.clone(), pourquoi });
             let nir_ecrit: String = champ(&l, 375, 390).chars().take(13).collect();
             let Ok(nir) = Nir::lire(&nir_ecrit) else {
-                illisible(&mut illisibles);
+                illisible(&mut illisibles, PourquoiUneAem::Nir);
                 continue;
             };
             let (Some(debut), Some(fin)) =
                 (Zone::lue(&champ(&l, 618, 626), Aaaammjj).valeur(), Zone::lue(&champ(&l, 627, 635), Aaaammjj).valeur())
             else {
-                illisible(&mut illisibles);
+                illisible(&mut illisibles, PourquoiUneAem::Dates);
                 continue;
             };
             // Un contrat qui finirait avant son debut ne se lit pas.
             let Ok(periode) = socle::date::Periode::du_au(debut, fin) else {
-                illisible(&mut illisibles);
+                illisible(&mut illisibles, PourquoiUneAem::FinAvantDebut);
                 continue;
             };
             // La signature de l'attestation (`AAAAMMJJ`), quand l'AEM en porte une.
@@ -469,7 +493,7 @@ pub fn lire_aem(dossier: &Path) -> Result<(Vec<ContratAtteste>, Vec<NoteDUneAem>
                 Some(j) => Some(j),
                 None if signee.trim().is_empty() => None,
                 None => {
-                    illisible(&mut illisibles);
+                    illisible(&mut illisibles, PourquoiUneAem::DateDAttestation);
                     continue;
                 }
             };
@@ -479,7 +503,7 @@ pub fn lire_aem(dossier: &Path) -> Result<(Vec<ContratAtteste>, Vec<NoteDUneAem>
             let numero_objet = match NumeroObjetSpectacle::d_une_piece(&objet_ecrit) {
                 Ok(n) => n,
                 Err(e) => {
-                    fautes.push(NoteDUneAem { fichier: nom.clone(), phrase: format!("{} ; le contrat se reprend sans lui.", e.phrase) });
+                    fautes.push(NoteDUneAem { fichier: nom.clone(), pourquoi: PourquoiUneAem::NumeroObjet(e.phrase) });
                     None
                 }
             };
@@ -492,7 +516,7 @@ pub fn lire_aem(dossier: &Path) -> Result<(Vec<ContratAtteste>, Vec<NoteDUneAem>
                 texte_entier::<Jours>(&zone(657, 659)),
             );
             let (Some(heures), Some(c1), Some(c2), Some(jours)) = (heures, c1, c2, jours) else {
-                illisible(&mut illisibles);
+                illisible(&mut illisibles, PourquoiUneAem::Compteurs);
                 continue;
             };
             let brut_texte = champ(&l, 659, 668);
@@ -586,7 +610,7 @@ pub fn employeur_aem(chemin: &Path) -> Result<Employeur, Echec> {
     Ok(e)
 }
 
-/// LE SIREN DE LA COMPAGNIE, pour tout ce que l'import lit (DSN, AEM, bulletins) : celui de la fiche Entreprise ;
+/// LE SIREN DE LA COMPAGNIE, pour tout ce que l'import lit (DSN, AEM, bulletins) : celui de la fiche Employeur ;
 /// sinon celui des DSN, si elles n'en portent qu'un (plusieurs : aucune reference) ; sinon, sans DSN qui le dise, celui
 /// des autres pieces (bulletins, AEM) si elles n'en portent qu'un. `None` : rien ne dit laquelle est la compagnie.
 pub fn siren_de_reference(

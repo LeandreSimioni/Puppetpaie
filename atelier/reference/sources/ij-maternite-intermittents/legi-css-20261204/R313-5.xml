@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000045250320</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/45/25/03/LEGIARTI000045250320.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>R313-5</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2022-04-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006073189" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code de la sécurité sociale." debut="1958-10-16" fin="2999-01-01" id_txt="LEGITEXT000006073189">Code de la sécurité sociale</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1961-01-12" fin="2999-01-01" id="LEGISCTA000006106085">Partie réglementaire - Décrets en Conseil d'Etat</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006126956">Livre III : Dispositions relatives aux assurances sociales et à diverses catégories de personnes rattachées au régime général</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006141863">Titre I : Généralités</TITRE_TM>
+<TM>
+<TITRE_TM debut="2001-12-30" fin="2026-07-01" id="LEGISCTA000006156797">Chapitre 3 : Droit aux prestations (maladie, maternité, congé de paternité, invalidité, décès).</TITRE_TM>
+<TITRE_TM debut="2026-07-01" fin="2999-01-01" id="LEGISCTA000054167734">Chapitre 3 : Droit aux prestations (maladie, maternité, congé de paternité et d'accueil de l'enfant, congé d'adoption, congé supplémentaire de naissance, invalidité, décès)</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1985-12-21" etat="MODIFIE" fin="1993-03-28" id="LEGIARTI000006749148" num="R313-5" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1993-03-28" etat="MODIFIE" fin="2001-12-30" id="LEGIARTI000006749149" num="R313-5" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2001-12-30" etat="MODIFIE" fin="2013-12-30" id="LEGIARTI000006749150" num="R313-5" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2013-12-30" etat="MODIFIE" fin="2015-02-01" id="LEGIARTI000028423747" num="R313-5" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2015-02-01" etat="MODIFIE" fin="2017-05-06" id="LEGIARTI000030178879" num="R313-5" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2017-05-06" etat="MODIFIE" fin="2022-04-01" id="LEGIARTI000034623012" num="R313-5" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2022-04-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000045250320" num="R313-5" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément à l’article 2 du décret n° 2022-257 du 23 février 2022, ces dispositions s'appliquent aux arrérages de pension dus à compter du 1er avril 2022.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Pour invoquer le bénéfice de l'assurance invalidité, l'assuré social doit être affilié depuis douze mois au premier jour du mois au cours duquel est survenue l'interruption de travail suivie d'invalidité ou la constatation de l'état d'invalidité. Il doit justifier en outre :</p>
+<p>a) Soit que le montant des cotisations dues au titre des assurances maladie, maternité, invalidité et décès assises sur les rémunérations qu'il a perçues pendant les douze mois civils précédant l'interruption de travail est au moins égal au montant des mêmes cotisations dues pour un salaire égal à 2 030 fois la valeur du salaire minimum de croissance au 1er janvier qui précède la période de référence ;</p>
+<p>b) Soit qu'il a effectué au moins 600 heures de travail salarié ou assimilé au cours des douze mois civils ou des 365 jours précédant l'interruption de travail ou la constatation de l'état d'invalidité.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000879338" datesignatexte="1980-03-25" id="LEGIARTI000006760809" naturetexte="DECRET" nortexte="" num="5" numtexte="80-220" sens="source" typelien="CONCORDANCE">Décret n°80-220 du 25 mars 1980 - art. 5 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000000879338" datesignatexte="1980-03-25" id="LEGIARTI000006760809" naturetexte="DECRET" nortexte="" num="5" numtexte="80-220" sens="cible" typelien="CONCORDE">Décret n°80-220 du 25 mars 1980 - art. 5 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000000866621" datesignatexte="1985-12-17" id="JORFTEXT000000866621" naturetexte="DECRET" nortexte="" num="" numtexte="85-1353" sens="source" typelien="CODIFICATION">Décret n° 85-1353 du 17 décembre 1985</LIEN>
+<LIEN cidtexte="JORFTEXT000000253592" datesignatexte="2004-09-03" id="LEGIARTI000038025193" naturetexte="DECRET" nortexte="SANS0422327D" num="30-3" numtexte="2004-942" sens="cible" typelien="CITATION">Décret n°2004-942 du 3 septembre 2004 - art. 30-3 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000030171131" datesignatexte="2015-01-30" id="LEGIARTI000030172266" naturetexte="DECRET" nortexte="AFSS1430153D" num="2" numtexte="2015-86" sens="cible" typelien="CITATION">DÉCRET n°2015-86 du 30 janvier 2015 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000045245209" datesignatexte="2022-02-23" id="LEGIARTI000045247925" naturetexte="DECRET" nortexte="SSAS2126829D" num="1" numtexte="2022-257" sens="cible" typelien="MODIFIE">Décret n°2022-257 du 23 février 2022 - art. 1</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006749154" naturetexte="CODE" nortexte="" num="R313-7" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R313-7 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006749157" naturetexte="CODE" nortexte="" num="R313-8" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R313-8 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006749162" naturetexte="CODE" nortexte="" num="R313-9" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R313-9 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006749707" naturetexte="CODE" nortexte="" num="R382-31" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R382-31 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006752542" naturetexte="CODE" nortexte="" num="R742-21-6" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R742-21-6 (V)</LIEN>
+</LIENS>
+</ARTICLE>

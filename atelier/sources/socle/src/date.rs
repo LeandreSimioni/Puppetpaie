@@ -302,7 +302,7 @@ impl<'de> serde::Deserialize<'de> for JourDeLaSemaine {
         impl serde::de::Visitor<'_> for ParSonNom {
             type Value = JourDeLaSemaine;
             fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                f.write_str("variant identifier")
+                f.write_str("le nom d'un jour de la semaine")
             }
             fn visit_str<E: serde::de::Error>(self, mot: &str) -> Result<JourDeLaSemaine, E> {
                 match JourDeLaSemaine::TOUS.into_iter().find(|j| j.nom() == mot) {

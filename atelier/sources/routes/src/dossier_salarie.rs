@@ -259,7 +259,7 @@ fn marquer(chemin: &Path, aujourdhui: &Jour) -> R<()> {
 /// La periode `p` dans les phrases et le courriel du dossier.
 fn libelle_de(p: &PeriodeDemandee) -> String {
     match p {
-        PeriodeDemandee::Mois(m) => m.libelle(socle::mois::Graphie::Minuscule),
+        PeriodeDemandee::Mois(m) => m.libelle(socle::mois::Graphie::Accentuee),
         PeriodeDemandee::Annee(a) => a.to_string(),
         PeriodeDemandee::Toutes => "toute la période".to_string(),
     }

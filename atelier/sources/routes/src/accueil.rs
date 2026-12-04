@@ -30,7 +30,7 @@ use compagnie::installation as compagnies;
 use compagnie::installation::{entree, nom_de_dossier, Compagnie, CouleurDeCompagnie, Creation, IdDeCompagnie, Marqueur, Venue, FICHIER_CREATION, MARQUEUR, MARQUE_FICTIVE, PREFIXE_AJOUTEE};
 use socle::fichiers::NomDeFichier;
 use crate::gestes::administrateur;
-use crate::catalogue::{Acte, Ecran, Fiche, Place, Refus, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Place, Refus, FORME, ILLISIBLE, MANQUE, OPERATION};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit, Legende};
 use crate::enveloppe::{en_json, Charge, Dite, Options, Phrase, Rendu};
@@ -41,6 +41,18 @@ const ECRAN: Ecran = Ecran::Dessine(Place::Accueil);
 
 const COMPAGNIE: Legende = dit("Compagnie", "l'identifiant de la compagnie, tel que `compagnies` le rend");
 
+/// Les refus d'une fictive qui se telecharge (`compagnie::maj::fictive_au_clic`).
+const RESEAU: Refus = Refus { classe: Classe::Reseau, corriger: "la connexion, puis de nouveau ; rien n'est posé" };
+const ABSENTES: Refus = Refus { classe: Classe::FichierAbsent, corriger: "plus tard, ou le signaler ; rien n'est posé" };
+const DEFAUT: Refus = Refus { classe: Classe::DefautDuLogiciel, corriger: "de nouveau, puis le signaler ; rien n'est posé" };
+const ARCHIVE: Refus = Refus { classe: Classe::ArchiveIllisible, corriger: "de nouveau, puis le signaler : l'archive reçue n'est pas celle de l'éditeur ; rien n'est posé" };
+const ARCHIVE_NON_LUE: Refus = Refus { classe: Classe::ArchiveNonLue, corriger: "de nouveau, puis le signaler : l'archive reçue est coupée ; rien n'est posé" };
+/// Le disque refuse un fichier ou un dossier de l'installation.
+const DISQUE: Refus = Refus { classe: Classe::Disque, corriger: "le fichier ou le dossier que la phrase nomme (droits, place)" };
+const ABSENT: Refus = Refus { classe: Classe::FichierAbsent, corriger: "le fichier ou le dossier que la phrase nomme" };
+/// Les refus d'une fictive qui se telecharge ou se remet a zero.
+const DE_LA_FICTIVE: &[Refus] = &[MANQUE, FORME, OPERATION, ILLISIBLE, RESEAU, ABSENTES, ARCHIVE, ARCHIVE_NON_LUE, DISQUE, DEFAUT];
+
 /// Les routes de l'installation, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
     Fiche {
@@ -48,8 +60,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les compagnies de cette installation, et où est chacune.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, couleur), bride, a_garder (au déblocage), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse)",
-        refus: &[OPERATION],
+        rend: "compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), bride, a_garder (au déblocage), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse)",
+        refus: &[FORME, OPERATION, ILLISIBLE, DISQUE, ABSENT],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 80,
@@ -81,14 +93,26 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::CompagnieRemettreAZero,
-        geste: "Remettre une compagnie fictive livrée dans son état d'origine.",
-        charge: &ChargeCompagnie::CHARGE,
+        geste: "Remettre une fictive livrée à zéro : elle se télécharge de nouveau.",
+        charge: &ChargeFictive::CHARGE,
         exemple: r#"{"compagnie":"fictive:fictive-essai"}"#,
-        rend: "phrase",
-        refus: &[MANQUE, Refus { classe: Classe::Refuse, corriger: "une compagnie fictive livrée ; rien n'est effacé" }],
+        rend: "phrase, fini (faux : elle se télécharge, relire la route dans relire_ms ; moteur route attend la fin), recus, attendus, progression",
+        refus: DE_LA_FICTIVE,
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
-        phrase: 120,
+        phrase: 140,
+        ecran: ECRAN,
+    },
+    Fiche {
+        route: Route::FictivesTelecharger,
+        geste: "Télécharger une fictive livrée qui manque, et la poser.",
+        charge: &ChargeFictive::CHARGE,
+        exemple: r#"{"compagnie":"fictive:fictive-essai"}"#,
+        rend: "phrase, fini (faux : elle se télécharge, relire la route dans relire_ms ; moteur route attend la fin), recus, attendus, progression",
+        refus: DE_LA_FICTIVE,
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Ecrit,
+        phrase: 140,
         ecran: ECRAN,
     },
     Fiche {
@@ -204,9 +228,9 @@ charge! {
 }
 
 charge! {
-    /// La charge qui nomme une compagnie de l'accueil.
+    /// La charge qui nomme une fictive livree a telecharger ou a remettre a zero.
     #[derive(Debug)]
-    struct ChargeCompagnie {
+    struct ChargeFictive {
         compagnie: IdDeCompagnie = COMPAGNIE,
     }
 }
@@ -259,6 +283,8 @@ pub struct Tuile {
     chemin: PathBuf,
     pub reelle: bool,
     pub remise_a_zero: bool,
+    /// Une fictive livree qui n'est pas encore la : `fictives-telecharger` la pose.
+    pub a_telecharger: bool,
     pub couleur: CouleurDeCompagnie,
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
     pub logo: Option<PathBuf>,
@@ -293,11 +319,6 @@ struct Couleur {
     couleur: CouleurDeCompagnie,
 }
 
-/// Ce que rend une route qui n'a que sa phrase.
-#[derive(Debug, Serialize)]
-struct Dit {
-    phrase: Phrase,
-}
 
 /// Ce que rend `basculer` : l'etat du logiciel sur ce poste, et sa phrase.
 #[derive(Debug, Serialize)]
@@ -332,11 +353,6 @@ impl Dite for Couleur {
     }
 }
 
-impl Dite for Dit {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
 
 impl Dite for Bascule {
     fn phrase(&self) -> &Phrase {
@@ -364,7 +380,7 @@ pub fn garder_ou_supprimer(inst: &Path, c: ChargeGarder, lacher: &dyn Fn(&Path) 
 }
 
 pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
-    // `--racine` nomme une compagnie (son dossier porte sa fiche entreprise) : l'installation est la sienne. Un autre
+    // `--racine` nomme une compagnie (son dossier porte sa fiche Employeur) : l'installation est la sienne. Un autre
     // dossier n'en est pas une, et son parent n'est pas une installation : rien ne s'y ecrit.
     if let Some(r) = &o.racine {
         if !droit::contexte::ENTREPRISE.dans(&r).is_file() {
@@ -383,7 +399,7 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
     match nom {
         Route::Compagnies => {
             let super::SansCharge {} = charge.lire()?;
-            let compagnies: Liste = liste(&inst).map_err(|e| e.reclasser(Classe::Refuse))?;
+            let compagnies: Liste = liste(&inst)?;
             en_json(compagnies)
         }
         Route::CompagnieAjouter => {
@@ -402,9 +418,17 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             en_json(Couleur { phrase: socle::phrase!("Couleur posée : {}.", couleur), couleur })
         }
         Route::CompagnieRemettreAZero => {
-            let c: ChargeCompagnie = charge.lire()?;
-            let (n, deja) = compagnies::remettre_a_zero(&inst, &c.compagnie).map_err(|e| e.reclasser(Classe::Refuse))?;
-            en_json(Dit { phrase: socle::phrase!("{} est {}.", n, if deja { "déjà dans son état d'origine" } else { "revenue à son état d'origine" }) })
+            let c: ChargeFictive = charge.lire()?;
+            let f = compagnies::fictive_livree(&inst, &c.compagnie)?;
+            let demande = compagnie::maj::DemandeDeFictive::RemiseAZero(compagnies::nom_dossier(&f.racine)?);
+            let a: compagnie::maj::AvancementDesFictives = compagnie::maj::fictive_au_clic(&inst, demande, &f.nom, compagnie::maj::cles_de_l_editeur(), o.au_terminal)?;
+            en_json(a)
+        }
+        Route::FictivesTelecharger => {
+            let c: ChargeFictive = charge.lire()?;
+            let (dossier, nom) = fictive_du_catalogue(&inst, &c.compagnie)?;
+            let a: compagnie::maj::AvancementDesFictives = compagnie::maj::fictive_au_clic(&inst, compagnie::maj::DemandeDeFictive::Venue(dossier), &nom, compagnie::maj::cles_de_l_editeur(), o.au_terminal)?;
+            en_json(a)
         }
         Route::CompagniesGarder => garder_ou_supprimer(&inst, charge.lire()?, &|_| Ok(())),
         Route::AdministrateurTableau => {
@@ -451,6 +475,7 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
         cies.push(Tuile {
             chemin: c.racine.clone(),
             remise_a_zero: !c.reelle && compagnies::est_fictive_livree(&c.racine)?,
+            a_telecharger: false,
             logo: compagnies::logo(&c.racine),
             id: c.id,
             nom: c.nom,
@@ -459,11 +484,68 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
             couleur: c.couleur,
         });
     }
+    // Les fictives du catalogue qui ne sont pas encore la : leur tuile, que le premier clic telecharge. Un catalogue qui
+    // manque ou ne se lit pas ne ferme pas l'accueil : les compagnies presentes s'y montrent, il n'y a pas de tuile a
+    // telecharger, la phrase est celle du catalogue (elle dit quoi faire ; les tuiles disent combien de compagnies), et
+    // l'echec se note pour le diagnostic.
+    let fictives = inst.join(compagnies::DOSSIER_FICTIVES);
+    let (catalogue, sans_catalogue) = match compagnies::fictives_du_catalogue() {
+        Ok(c) => (c, None),
+        Err(e) => {
+            socle::echec::noter_echec(e.classe, &e.en_lignes());
+            (Vec::new(), Some(e.phrase))
+        }
+    };
+    for f in catalogue {
+        let chemin = fictives.join(&f.dossier);
+        if chemin.exists() {
+            continue;
+        }
+        cies.push(Tuile {
+            couleur: compagnies::couleur(&chemin)?,
+            id: IdDeCompagnie::Fictive(f.dossier),
+            nom: f.nom,
+            lieu: f.lieu,
+            chemin,
+            reelle: false,
+            remise_a_zero: false,
+            a_telecharger: true,
+            logo: None,
+        });
+    }
     let a_garder: Vec<suppression::Gardee> = suppression::a_garder(inst)?.into_iter().map(|c| suppression::Gardee { id: c.id, nom: c.nom }).collect();
     let reelles = cies.iter().filter(|c| c.reelle).count();
-    let phrase = socle::phrase!("{} compagnie(s), dont {} fictive(s).", cies.len(), cies.len() - reelles);
-    let phrases: Vec<Phrase> = cies.iter().map(|c| socle::phrase!("{}{}", c.nom, if c.reelle { "" } else { ", fictive" })).collect();
+    let phrase = match sans_catalogue {
+        Some(quoi_faire) => socle::phrase!("{}", quoi_faire),
+        None => socle::phrase!("{} compagnie(s), dont {} fictive(s).", cies.len(), cies.len() - reelles),
+    };
+    let phrases: Vec<Phrase> = cies
+        .iter()
+        .map(|c| socle::phrase!("{}{}", c.nom, if c.reelle { "" } else if c.a_telecharger { ", fictive, à télécharger" } else { ", fictive" }))
+        .collect();
     Ok(Liste { phrase, compagnies: cies, bride: compagnie::bridage::est_bride_de(inst), a_garder, phrases, auteur: compagnie::auteur::auteur() })
+}
+
+/// La fictive livree `id` a telecharger : son dossier, et son nom (celui de sa tuile). Deja la, elle est prise telle
+/// quelle ; sinon, le catalogue de la version la nomme.
+fn fictive_du_catalogue(inst: &Path, id: &IdDeCompagnie) -> R<(NomDeFichier, String)> {
+    let IdDeCompagnie::Fictive(d) = id else {
+        return Err(socle::echec::refus("Seule une compagnie fictive livrée se télécharge : choisissez l'une de leurs tuiles."));
+    };
+    let racine = inst.join(compagnies::DOSSIER_FICTIVES).join(d);
+    if racine.is_dir() {
+        return Ok((d.clone(), entree(id.clone(), &racine, false)?.nom));
+    }
+    match compagnies::fictives_du_catalogue()?.into_iter().find(|f| f.dossier == *d) {
+        Some(f) => Ok((f.dossier, f.nom)),
+        None => Err(socle::echec::refus("Cette compagnie fictive ne vient pas avec cette version : choisissez l'une des tuiles de l'accueil.")),
+    }
+}
+
+impl Dite for compagnie::maj::AvancementDesFictives {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
 }
 
 impl Dite for compagnie::maj::PortableComplete {

@@ -1,10 +1,10 @@
-//! L'IMPORT QUI PARAMETRE LA COMPAGNIE : ce que les DSN reprises disent de la configuration et que la fiche Entreprise ne
-//! porte pas, pose apres l'ecriture des fiches (`ecrite::importer`). La fiche Entreprise recoit deja des DSN ce qu'elle
+//! L'IMPORT QUI PARAMETRE LA COMPAGNIE : ce que les DSN reprises disent de la configuration et que la fiche Employeur ne
+//! porte pas, pose apres l'ecriture des fiches (`ecrite::importer`). La fiche Employeur recoit deja des DSN ce qu'elle
 //! declare (`declarations::dsn_lue::lire` : l'entreprise, le compte qui paie, le numero Conges Spectacles, la licence, le
 //! contact DSN, la medecine du travail interne) ; ici se pose ce qui vit ailleurs :
 //!
 //! - LE CODE RISQUE ET LE TAUX AT/MP (S21.G00.40.040, .043 ; `norme-dsn/texte/bloc-S21.G00.40.txt` l. 1224-1315) dans la
-//!   case de la fiche entreprise (`taux_atmp`, `routes::atmp`), une ligne au 1er janvier de chaque annee dont une DSN est
+//!   case de la fiche Employeur (`taux_atmp`, `routes::atmp`), une ligne au 1er janvier de chaque annee dont une DSN est
 //!   reprise, si aucune ne vaut deja a partir de ce jour ; puis, pour l'annee en cours, le taux collectif de l'arrete pour
 //!   un risque « TC » (`routes::atmp::inscrire_l_arrete`).
 //! - LES ORGANISMES ET LES CONTRATS DE LA DSN (`config/organismes.json`, `compagnie::organismes`) : chaque contrat

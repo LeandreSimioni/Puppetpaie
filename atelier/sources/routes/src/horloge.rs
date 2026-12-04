@@ -47,7 +47,7 @@
 //!   n'appelle jamais `crate::documents::client_courriel`.
 //!
 //! Elle ne leve jamais pour un PAS : un pas en echec devient sa phrase (« Le jj/mm/aaaa : ... — non joue (...) ») et les
-//! autres continuent. Seuls les refus du decor (une fiche entreprise illisible, une echeance introuvable) remontent.
+//! autres continuent. Seuls les refus du decor (une fiche Employeur illisible, une echeance introuvable) remontent.
 
 use std::collections::{BTreeMap, BTreeSet};
 use socle::echec::Classe;
@@ -739,7 +739,9 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             // ENCORE DU au jour du pas ? Le visiteur a pu le faire.
             let a = crate::metier::imprevus::tous_les_arrets(ctx)?.into_iter().find(|x| x.salarie == *salarie && x.dernier_jour_travaille == *dernier);
             let Some(a) = a else { return Ok(Joue::Rien) };
-            let obligations = crate::obligations::de_l_arret(ctx, &a, &crate::obligations::Suivi::lire(ctx)?, ctx.aujourdhui)?;
+            // Ce qui en est parti, lu entier : s'il ne se lit pas, le pas le dit au lieu de croire le signalement non du.
+            let parti = crate::obligations::ce_qui_est_parti(ctx, &engagement::imprevus::Imprevu::Arret(a.clone()))??;
+            let obligations = crate::obligations::de_l_arret(ctx, &a, Ok(&parti), &crate::obligations::Suivi::lire(ctx)?, ctx.aujourdhui)?;
             if !une_due(&obligations, *cle, ctx.aujourdhui) {
                 return Ok(Joue::Rien);
             }
@@ -949,7 +951,8 @@ fn signalements_dus(ctx: &Contexte, le_mois: Mois, jour: Jour, cloture: bool) ->
         if dernier.mois_civil() != le_mois {
             continue;
         }
-        let obligations = crate::obligations::de_l_arret(ctx, &a, &suivi, jour)?;
+        let parti = crate::obligations::ce_qui_est_parti(ctx, &engagement::imprevus::Imprevu::Arret(a.clone()))?;
+        let obligations = crate::obligations::de_l_arret(ctx, &a, parti.as_deref(), &suivi, jour)?;
         for (cle, nature, dit) in natures {
             let Some(o) = obligations.iter().find(|o| o.cle == cle) else { continue };
             let Some(butoir) = du(o) else { continue };

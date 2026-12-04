@@ -230,7 +230,7 @@ fn plafond_mensuel(mois: Mois) -> R<Option<Montant>> {
     }
 }
 
-/// L'EXEMPTION DE LA CASC-SVP AU MOIS `m` (« AAAA-MM ») : la fiche entreprise de ce mois, lue avec les cles de l'effectif
+/// L'EXEMPTION DE LA CASC-SVP AU MOIS `m` (« AAAA-MM ») : la fiche Employeur de ce mois, lue avec les cles de l'effectif
 /// `eff` de son annee (`droit::bareme::casc_exemptee`), comme la DSN du mois la lit.
 pub(crate) fn exemptee_au_mois(ctx: &Contexte, eff: &droit::contexte::EffectifsParAnnee, mois: Mois) -> R<bool> {
     let du_mois = ctx.au(&mois.dernier_jour())?;
@@ -262,7 +262,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     let idcc = ent.idcc.exigee("idcc").map_err(|e| e.reclasser(Classe::Refuse))?;
     if *idcc != base.idcc {
         return Err(refus(format!(
-            "La CASC-SVP est une cotisation de la convention 3090 ; la fiche entreprise dit {}. Il n'y a rien a regulariser.",
+            "La CASC-SVP est une cotisation de la convention 3090 ; la fiche Employeur dit {}. Il n'y a rien a regulariser.",
             idcc
         )));
     }

@@ -34,7 +34,7 @@ pub struct EffectifRepris {
 }
 
 /// LA PREMIERE EMBAUCHE QUE LES PIECES REPRISES DISENT, que « Pour démarrer » propose dans la case de la premiere
-/// embauche (`premiere_embauche` de la fiche Entreprise) quand la compagnie ne l'a pas dite : le jour le plus ancien ou
+/// embauche (`premiere_embauche` de la fiche Employeur) quand la compagnie ne l'a pas dite : le jour le plus ancien ou
 /// commence un contrat qu'une piece reprise porte (`jour` ; L. 130-1, I, CSS : « l'année de création du premier emploi
 /// salarié titulaire d'un contrat de travail », `atelier/reference/sources/code-de-la-securite-sociale/
 /// articles-20261011.md` l. 294), et la piece qui le dit (`d_ou`). Une proposition, que la compagnie valide ou corrige :

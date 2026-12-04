@@ -525,6 +525,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         pastille,
         etat: None,
         montre: None,
+        dossier: None,
         gestes: vec![geste_actualiser()],
     };
     let vus = match vus {
@@ -614,7 +615,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
                     .exigeant(Some(d.clone())),
             );
         }
-        rangs.push(RangDeLEcran { titre: vu.nom.clone(), dit, pastille, etat: None, montre: None, gestes });
+        rangs.push(RangDeLEcran { titre: vu.nom.clone(), dit, pastille, etat: None, montre: None, dossier: None, gestes });
     }
     let phrase = socle::phrase!("Le Drive de {} : {} dossier(s). {}", compte, vus.len(), lu);
     Ok(DriveDit { phrase, ecran: EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), historique: Vec::new(), enregistrer: None } })

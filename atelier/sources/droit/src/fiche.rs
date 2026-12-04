@@ -568,7 +568,7 @@ impl CodeMedecine {
             format!(
                 "« {} » n'est pas un code de service de santé au travail : la DPAE l'attend en MT suivi de trois chiffres, \
 MT542 par exemple, et MT999 pour une médecine interne à l'établissement (norme DPAE v5.3, zone « Code centre de médecine \
-du travail »). Choisissez votre service par son nom dans la liste de l'Urssaf (Configuration › Entreprise)",
+du travail »). Choisissez votre service par son nom dans la liste de l'Urssaf (Configuration › Employeur)",
                 texte
             )
         })
@@ -1424,7 +1424,7 @@ impl socle::liste::ListeFermee for NomDeFiche {
 
     fn libelle(&self) -> R<&'static str> {
         Ok(match self {
-            NomDeFiche::Entreprise => "Entreprise",
+            NomDeFiche::Entreprise => "Employeur",
             NomDeFiche::Salarie => "Salarié",
             NomDeFiche::Spectacle => "Spectacle",
         })
@@ -3029,7 +3029,7 @@ impl AsRef<str> for CategorieConventionnelle {
 choix! {
     /// LES DEUX MODELES DU BULLETIN (`documents::bulletin`, ou chacun se decrit) : le simplifie, le modele de l'arrete
     /// du 25/02/2016, art. 1, I ; le complet, le meme bulletin suivi d'une page annexe qui detaille chaque cotisation.
-    /// La case `modele_bulletin` de la fiche entreprise (la compagnie, pour tous) et de la fiche d'un salarie (qui
+    /// La case `modele_bulletin` de la fiche Employeur (la compagnie, pour tous) et de la fiche d'un salarie (qui
     /// l'emporte) ; la charge de la route de son bulletin d'exemple.
     pub enum ModeleBulletin { Simplifie = "simplifié", Complet = "complet" }
 }
@@ -3116,7 +3116,11 @@ impl Choix for JourDeLaSemaine {
 }
 
 choix! {
-    pub enum AnnexeConvention { A1 = "1", A2 = "2", A3 = "3", A4 = "4", A5 = "5", A6 = "6" }
+    /// L'ANNEXE DE LA CONVENTION DE LA STRUCTURE, celle de son activite principale : une des six de la 3090 (« 1 » a
+    /// « 6 ») ou de la 3252 (« I » a « VI », « pour l'ensemble de leurs salariés », art. 1er de chacune,
+    /// KALIARTI000050299545). Les annexes qu'une convention a sont celles de sa table (`minima::Convention::annexes`) :
+    /// la fiche n'offre qu'elles (`routes::fiches::rendue`).
+    pub enum AnnexeConvention { A1 = "1", A2 = "2", A3 = "3", A4 = "4", A5 = "5", A6 = "6", AI = "I", AII = "II", AIII = "III", AIV = "IV", AV = "V", AVI = "VI" }
 }
 
 choix! {
@@ -4210,7 +4214,7 @@ pub fn lire_fiche_posee<T: DeserializeOwned>(chemin: &std::path::Path, nom: NomD
 /// technique : ils vont a part.
 fn refus_de_fiche_posee(nom: NomDeFiche) -> String {
     let quelles = match nom {
-        NomDeFiche::Entreprise => "La fiche de l'entreprise ne se lit pas : elle n'a",
+        NomDeFiche::Entreprise => "La fiche de l'employeur ne se lit pas : elle n'a",
         NomDeFiche::Salarie => "Les fiches des salariés ne se lisent pas : elles n'ont",
         NomDeFiche::Spectacle => "Les fiches des spectacles ne se lisent pas : elles n'ont",
     };

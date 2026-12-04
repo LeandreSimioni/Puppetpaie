@@ -157,6 +157,14 @@ impl Charge {
         self.objet.lire_saisie(&[MOT_DE_PASSE], "La demande est mal formée.").map_err(|m| m.reclasser(Classe::MalFormee))
     }
 
+    /// LA CHARGE LUE EN SA FORME `T` comme `lire`, mais en douceur pour ses cases tapees, `douces` (d'une seule valeur)
+    /// et `en_rangees` (des listes de rangees) : une valeur qui ne s'y lit pas s'ecarte seule, avec sa rangee, et le
+    /// reste se lit (`socle::forme::Objet::lire_saisie_en_ecartant`) ; la route dit sous la case quoi corriger. Une page
+    /// ou l'on tape tout en continu ne se vide pas pour une case ; une charge mal formee refuse comme `lire`.
+    pub fn lire_en_ecartant<T: DeserializeOwned>(&self, douces: &[&str], en_rangees: &[socle::forme::RangeesDouces<'_>]) -> R<socle::forme::SaisieDouce<T>> {
+        self.objet.lire_saisie_en_ecartant(&[MOT_DE_PASSE], douces, en_rangees, "La demande est mal formée.").map_err(|m| m.reclasser(Classe::MalFormee))
+    }
+
     /// LA CHARGE LUE EN SA FORME `T` comme `lire`, sauf sa cle `cle_du_jour`, et le jour du mois que celle-ci dit, lu une
     /// fois dans le mois que la forme porte (`mois_de`) : le numero d'un jour n'existe qu'ecrit
     /// (`socle::forme::Objet::jour_du_mois`). Absent ou nul, aucun jour ; un jour qui n'est pas de ce mois se refuse a sa
@@ -241,17 +249,20 @@ pub struct Options {
     /// Ce qui tient la compagnie et la lache quand la route va remplacer son dossier (`LacherLaCompagnie`) : la fenetre
     /// seule le pose ; en ligne de commande, rien ne la tient.
     pub lacher: Option<LacherLaCompagnie>,
+    /// La route est servie par `moteur route` (`service::commande`) : rien ne la relit apres elle, un geste qui dure (une
+    /// fictive qui se telecharge) s'y attend jusqu'a sa fin ; la fenetre, elle, relit la route jusqu'a `fini`.
+    pub au_terminal: bool,
 }
 
 impl Options {
     /// Les options d'une route servie sans compagnie (l'accueil, un message au developpeur depuis l'accueil).
     pub fn sans_compagnie() -> Options {
-        Options { racine: None, date: None, lacher: None }
+        Options { racine: None, date: None, lacher: None, au_terminal: false }
     }
 
     /// Les options d'une route servie sur la compagnie `racine`, au jour de l'horloge.
     pub fn de_la_compagnie(racine: &std::path::Path) -> Options {
-        Options { racine: Some(racine.to_path_buf()), date: None, lacher: None }
+        Options { racine: Some(racine.to_path_buf()), date: None, lacher: None, au_terminal: false }
     }
 }
 

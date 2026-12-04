@@ -90,10 +90,10 @@ fn ecrite_dite(case: droit::fiche::CaseDeFiche, v: &socle::forme::ValeurIllisibl
     ecrite
 }
 
-/// LA FICHE EN MOTS : « l'entreprise », le nom du salarie (sa cle, si sa fiche ne le nomme pas), le titre du spectacle.
+/// LA FICHE EN MOTS : « l'employeur », le nom du salarie (sa cle, si sa fiche ne le nomme pas), le titre du spectacle.
 fn fiche_dite(ctx: &Contexte, f: &FicheNommee) -> String {
     match f {
-        FicheNommee::Entreprise => "l'entreprise".to_string(),
+        FicheNommee::Entreprise => "l'employeur".to_string(),
         FicheNommee::Salarie(k) => ctx.nomme(k),
         FicheNommee::Spectacle(k) => match ctx.spectacles.get(k).and_then(|s| s.titre.clone()) {
             Some(t) => format!("« {} »", t),
@@ -102,7 +102,7 @@ fn fiche_dite(ctx: &Contexte, f: &FicheNommee) -> String {
     }
 }
 
-/// « la fiche de l'entreprise », « la fiche de Solène Marchetot », « la fiche du spectacle « Titre » ».
+/// « la fiche de l'employeur », « la fiche de Solène Marchetot », « la fiche du spectacle « Titre » ».
 fn la_fiche(ctx: &Contexte, f: &FicheNommee) -> String {
     match f {
         FicheNommee::Spectacle(_) => format!("la fiche du spectacle {}", fiche_dite(ctx, f)),

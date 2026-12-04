@@ -124,6 +124,7 @@ formes! {
         u64,
         socle::mois::Annee,
         socle::grandeurs::Octets,
+        socle::grandeurs::Jours,
         socle::date::Duree<socle::date::EnJours>,
         droit::natures::NumeroDOrdre,
         engagement::numeros::NumeroDAvenant,
@@ -154,7 +155,7 @@ formes! {
 }
 
 /// CE QUE LE TYPE D'UN CHAMP NE PEUT PAS SAVOIR : son libelle (ce que l'ecran montre), son sens (ce que le LLM lit), s'il
-/// est « avance » (l'ecran le range sous Avancé). Un texte peut se preciser (`rendue`, `longue`, `fichier`) ; aucune autre forme.
+/// est « avance » (l'ecran le range sous Avancé). Un texte peut se preciser (`rendue`, `longue`, `fichier`, `dossier`) ; aucune autre forme.
 #[derive(Clone, Copy, Debug)]
 pub struct Legende {
     libelle: Affiche,
@@ -189,6 +190,11 @@ impl Legende {
     pub const fn fichier(self, admis: &'static [&'static str]) -> Legende {
         Legende { precise: Some(Forme::Fichier(admis)), ..self }
     }
+
+    /// Un texte qui porte un dossier du poste, dit en entier (`Forme::Dossier`).
+    pub const fn dossier(self) -> Legende {
+        Legende { precise: Some(Forme::Dossier), ..self }
+    }
 }
 
 /// Les legendes que bien des charges partagent.
@@ -218,7 +224,7 @@ impl ChampDuType {
                 Forme::Texte => p,
                 // Une liste de textes precisee l'est valeur par valeur (des salaries que la route rend a cote).
                 Forme::Liste => en_liste(p),
-                _ => panic!("seul un texte se précise (`rendue`, `longue`, `fichier`) : les autres formes, leur type les dit"),
+                _ => panic!("seul un texte se précise (`rendue`, `longue`, `fichier`, `dossier`) : les autres formes, leur type les dit"),
             },
         };
         ChampDuType { champ: Champ { nom, libelle: l.libelle, forme, sens: l.sens, avance: l.avance }, obligatoire: T::OBLIGATOIRE }

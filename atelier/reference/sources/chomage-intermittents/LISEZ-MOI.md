@@ -124,6 +124,18 @@ Ce qu'on en lit (le détail est dans le rapport de la séance) :
   de cette date, sans délai d'attente), et compte environ les jours de travail d'une ligne prévue comme le guide compte
   ceux d'une période sans AEM (p. 14, légendes : heures mensuelles ÷ 8 ou ÷ 10, au nombre entier obtenu ;
   `jours_travailles_environ`).
+- Les arrêts et congés hors contrat (ticket 727, 04/12/2026) : `droit::cumul::NatureDeLaPeriode::regle` suit les
+  annexes VIII et X, art. 3 §3 (cinq heures par jour de congé maternité, d'adoption, d'accident du travail prolongé
+  après le contrat, d'affection de longue durée après un premier droit ouvert ; `rubriques-base.json`,
+  `annexes.jour_indemnise`, avec le guide l. 337-349), art. 3 §4 (une autre période de l'assurance maladie hors contrat
+  allonge la période de référence d'autant ; le guide l. 135-140, congé paternité compris), et
+  `droit::allocation::SalaireAnnuel` l'art. 11 §2 (le salaire annuel de référence ; l'exemple 7 du guide, l. 523-536,
+  est un test de `droit`).
+- `logiciel/donnees/allocation-intermittents.json` (`indemnite_conges`, `droit::allocation::IndemniteDeConges`) cite le
+  mode d'emploi d'Audiens (l. 395-396 : « Le montant brut de l'indemnité de congé correspond à 10 % de la base congé
+  déclarée » ; l. 402 : les parts salariales s'en déduisent) : la route `droits-des-pieces`, sous « Avancé », compte
+  les congés de ce que coûte le travail à l'employeur sur la base congé que chaque bulletin imprime (la ligne de la caisse
+  des Congés Spectacles), brute.
 
 ## Empreintes
 

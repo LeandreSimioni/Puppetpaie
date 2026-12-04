@@ -166,7 +166,7 @@ pub(crate) mod datee {
     /// La valeur a la date de la lecture en cours.
     fn au_jour<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<T, D::Error> {
         let entrees = match Ecrite::<T>::deserialize(d).map_err(|_| {
-            D::Error::custom("la valeur n'a pas la forme attendue : la valeur seule, ou la liste de ses valeurs datées [{depuis, valeur}]")
+            D::Error::custom("on attend la valeur seule, ou la liste de ses valeurs datées (chacune son « depuis » et sa « valeur »)")
         })? {
             Ecrite::Seule(v) => return Ok(v),
             Ecrite::Datee(e) => e,
@@ -1525,7 +1525,7 @@ forme! {
 
 crate::cle_opaque! {
     /// L'ORGANISATION PATRONALE : la cle d'une couche du bareme (`par_organisation_patronale`, son sigle), la case de la
-    /// fiche entreprise qui la nomme, et un signataire d'un accord de salaires (`minima::Convention::signataires`, ecrit
+    /// fiche Employeur qui la nomme, et un signataire d'un accord de salaires (`minima::Convention::signataires`, ecrit
     /// par sa cle, compare a la cle que la porte reconnait). Une
     /// saisie se range en sigle (`FormeDeCase::RANGER`), se reconnait par son sigle ou un alias de sa couche dans le
     /// bareme du jour (`Pile::organisation`, la seule porte) et s'ecrit par sa cle ; une fiche ecrite avant sous un alias
@@ -1659,7 +1659,7 @@ forme! {
     /// LA SURCOUCHE DE LA COMPAGNIE (`config/baremes/<an>.json`) : le socle qu'elle reprend, son versement mobilite, et ce
     /// qu'elle decide au-dela d'un seuil d'effectif (`seuils_effectif`) : les rubriques et les cotisations qu'elle change,
     /// par leur `id` ou leur code (`code81` ou `code81:affectation`). Le moteur la lit, il ne l'ecrit pas ; le taux AT/MP
-    /// est dans la fiche entreprise (`fiche::ChampsEntreprise::taux_atmp`).
+    /// est dans la fiche Employeur (`fiche::ChampsEntreprise::taux_atmp`).
     pub struct Surcouche {
         pub annee: Annee,
         pub socle: Annee,
@@ -1818,7 +1818,7 @@ forme! {
     }
 }
 
-/// La case de la fiche entreprise qui dit le secteur d'une convention.
+/// La case de la fiche Employeur qui dit le secteur d'une convention.
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ChampDuSecteur {

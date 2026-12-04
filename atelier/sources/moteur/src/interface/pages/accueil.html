@@ -177,6 +177,19 @@
   /* « Un problème, une idée ? » en haut à droite, comme dans le bandeau d'une compagnie ; au-dessus de la bande qui tire
      la fenêtre. */
   .accueil-signaler { position:fixed; top:44px; right:24px; z-index:3; }
+  /* UNE FICTIVE QUI SE TELECHARGE (`fictives-telecharger`, `compagnie-remettre-a-zero`) : l'animation du logo avance
+     avec ce qui est recu, la barre dessous ; fini, le voile s'efface en fondu. */
+  .venue { position:fixed; inset:0; z-index:5; background:var(--fond); display:flex; flex-direction:column;
+           align-items:center; justify-content:center; padding:0 16px; }
+  .venue[hidden] { display:none; }
+  .venue .scene { width:min(800px,100%); margin:0 0 1.6rem; }
+  .venue .scene svg { display:block; width:100%; height:auto; }
+  .venue .barre { width:min(28rem,100%); height:4px; background:var(--bord); border-radius:2px; }
+  .venue .barre span { display:block; height:100%; width:0; background:var(--texte); border-radius:2px; }
+  .venue .barre.sans-total span { width:30%; animation:va 1.2s ease-in-out infinite alternate; }
+  @keyframes va { from { margin-left:0; } to { margin-left:70%; } }
+  .venue.fondu { opacity:0; transition:opacity .8s ease; }
+  @media (prefers-reduced-motion:reduce) { .venue.fondu { transition:none; } }
 </style>
 <!-- UN PROBLEME, UNE IDEE ? : la boite du poste, la meme que dans une compagnie (`js/filet.js`, `filet.css`). -->
 <button type="button" class="signaler accueil-signaler" id="signaler" data-place="Un problème, une idée ?" title="Écrire à l'éditeur">Un problème, une idée ?</button>
@@ -191,6 +204,10 @@
   <section class="tableau" id="tableau" data-place="L'accueil des compagnies" hidden></section>
   {{TUILES}}
   <div class="erreur" id="erreur"></div>
+  <div class="venue" id="venue" hidden>
+    <div class="scene" id="venue-scene" aria-hidden="true"></div>
+    <div class="barre" id="venue-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+  </div>
   <!-- OU EST LE LOGICIEL : l'ecran que rend la route de cette place (sa fiche, `routeQuiRend`), pose par le dessinateur
        du logiciel (`dessinerLEcranRendu`), ses gestes et leurs boites compris. -->
   <section class="logiciel-ou" id="logiciel-ou">
@@ -201,9 +218,77 @@
 </main>
 <script>
   const err = document.getElementById("erreur");
+  // UNE FICTIVE QUI SE TELECHARGE : la route se relit dans le delai qu'elle dit, jusqu'a ce qu'elle soit finie ;
+  // l'animation du logo (`/logo-anime.svg`, posee dans la page pour en tenir les animations), en pause, se place a la
+  // part recue, la barre dessous ; sans total connu, la barre va et vient et l'animation se joue seule.
+  const venue = document.getElementById("venue");
+  const scene = document.getElementById("venue-scene");
+  const barre = document.getElementById("venue-barre");
+  const DUREE_DE_L_ANIMATION = 9100; // ms : la duree de chaque animation de /logo-anime.svg
+  let partRecue = 0;
+  let animation = null;
+  function placerLaScene() {
+    scene.getAnimations({ subtree: true }).forEach((a) => {
+      a.pause();
+      a.currentTime = partRecue * DUREE_DE_L_ANIMATION;
+    });
+  }
+  function poserLaScene() {
+    animation = animation || fetch("/logo-anime.svg?v={{EMPREINTE}}")
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status))))
+      .then((svg) => { scene.innerHTML = svg; placerLaScene(); })
+      .catch((e) => console.error("L'animation de l'accueil ne se charge pas :", e));
+  }
+  function avancer(a) {
+    barre.setAttribute("aria-label", a.phrase);
+    if (!a.fini && a.progression === null) {
+      barre.classList.add("sans-total");
+      scene.getAnimations({ subtree: true }).forEach((x) => x.play());
+      return;
+    }
+    partRecue = a.fini ? 1 : Math.min(1, a.progression);
+    barre.classList.remove("sans-total");
+    barre.firstElementChild.style.width = (100 * partRecue).toFixed(1) + "%";
+    barre.setAttribute("aria-valuenow", Math.round(100 * partRecue));
+    placerLaScene();
+  }
+  // La route `route` relue jusqu'a `fini`, sous le voile ; rend sa derniere reponse. Finie, le voile s'efface en fondu.
+  async function suivre(route, charge) {
+    partRecue = 0;
+    venue.classList.remove("fondu");
+    venue.hidden = false;
+    poserLaScene();
+    let r;
+    for (;;) {
+      r = await appel(route, charge);
+      if (!r.ok) {
+        venue.hidden = true;
+        return r;
+      }
+      avancer(r.resultat);
+      if (r.resultat.fini) break;
+      await new Promise((ok) => setTimeout(ok, r.resultat.relire_ms));
+    }
+    const sans = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    await new Promise((ok) => {
+      if (sans) return ok();
+      venue.addEventListener("transitionend", ok, { once: true });
+      venue.classList.add("fondu");
+    });
+    venue.hidden = true;
+    return r;
+  }
   for (const t of document.querySelectorAll(".tuile[data-id]")) {
     // La reponse se lit : une compagnie qui ne s'ouvre pas le dit, au lieu de ne rien faire.
     t.addEventListener("click", async () => {
+      if (!venue.hidden) return;
+      if (t.hasAttribute("data-telecharger")) {
+        const v = await suivre("fictives-telecharger", { compagnie: t.dataset.id });
+        if (!v.ok) {
+          err.textContent = v.refus.phrase;
+          return;
+        }
+      }
       const r = await window.pywebview.api.choisir(t.dataset.id);
       err.textContent = r && r.ok ? "" : (r && r.refus && r.refus.phrase) || "{{P:ouvre_pas}}";
     });
@@ -223,7 +308,8 @@
       e.stopPropagation();
       const nom = tuile.querySelector(".nom").textContent;
       if (!confirm(nom + " — {{P:zero_confirmer}}")) return;
-      const r = await appel("compagnie-remettre-a-zero", { compagnie: tuile.dataset.id });
+      if (!venue.hidden) return;
+      const r = await suivre("compagnie-remettre-a-zero", { compagnie: tuile.dataset.id });
       err.textContent = r.ok ? r.resultat.phrase : r.refus.phrase;
     });
   }

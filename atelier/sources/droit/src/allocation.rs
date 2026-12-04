@@ -3,7 +3,7 @@
 //!
 //! - L'AFFILIATION (art. 3, art. 9 §1 a et b) : 507 heures sur les 365 jours qui precedent la fin de contrat ; a la
 //!   readmission, 42 heures de plus par periode de 30 jours au-dela du 365e jour, jamais avant la fin de contrat qui a
-//!   ouvert le droit precedent (`affiliation`) ; et le jour ou, sans contrat de plus, une ligne sort des 365 jours et il
+//!   ouvert le droit precedent (`affiliation`) ; et le jour ou, sans contrat de plus, une ligne sort de la fenetre et il
 //!   en faudra davantage (`butoir`).
 //! - L'ALLOCATION JOURNALIERE, ESTIMEE (art. 14 et 16) : AJ = A + B + C, A du salaire de reference, B des heures
 //!   travaillees, C de l'allocation journaliere minimale ; pas moins que le plancher de l'annexe, pas plus que le plafond ;
@@ -11,9 +11,11 @@
 //! - LA LIMITE DU SALAIRE DE REFERENCE (art. 11 §3) : chaque paie n'y compte qu'a quatre fois son plafond
 //!   (`salaire_limite`, `facteur_vise`).
 //!
+//! - LE SALAIRE ANNUEL DE REFERENCE (art. 11 §2) : le salaire de reference ramene a l'annee, quand des periodes de
+//!   maternite, d'adoption ou d'affection de longue duree comptent dans les heures (`SalaireAnnuel`).
+//!
 //! Les valeurs et leurs textes sont dans `allocation-intermittents.json` ; ce module n'a que les formules, et les formes
-//! de ce que l'annee d'indemnisation lit (art. 19 a 30 : `droit::annee_de_chomage`). Ni le salaire annuel de reference
-//! (art. 11 §2), ni la clause de rattrapage. Chaque partie
+//! de ce que l'annee d'indemnisation lit (art. 19 a 30 : `droit::annee_de_chomage`). Pas la clause de rattrapage. Chaque partie
 //! se tronque au centime, puis s'ajoute : c'est ce qu'ecrit l'exemple 6 du guide de France Travail
 //! (`chomage-intermittents/francetravail-guide-intermittents-20261020.txt` : un technicien, 800 heures, 18 000 € ; la
 //! partie A, 31,96 x 6 228 / 5 000 = 39,809…, s'y ecrit 39,80 € ; « 39,80 + 12,20 + 12,78 = 64,78 € ») ; aucun article
@@ -23,10 +25,10 @@ use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use crate::contexte::IdSalarie;
-use crate::cumul::{derniere_fin, fenetre_allongee, fenetre_douze_mois, position, Constantes, Declare, Position};
+use crate::cumul::{derniere_fin, fenetre_des_droits, jours_qui_allongent, position, Constantes, Declare, PeriodeIndemnisee, Position};
 use crate::emplois::AnnexeChomage;
 use crate::source::forme_notee;
-use socle::date::{Duree, Jour};
+use socle::date::{Duree, EnJours, Jour};
 use socle::echec::R;
 use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
 use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Jours, Montant, Taux};
@@ -48,6 +50,15 @@ forme_notee! {
         pub franchise_conges: FranchiseDeConges,
         pub franchise_salaires: FranchiseDeSalaires,
         pub contributions: ContributionsSurLAllocation,
+        pub indemnite_conges: IndemniteDeConges,
+    }
+}
+
+forme_notee! {
+    /// L'indemnite de conges que la caisse des Conges Spectacles verse au salarie (Audiens, mode d'emploi de l'employeur) :
+    /// `part_de_la_base` de la base conge declaree, en points, brute.
+    pub struct IndemniteDeConges {
+        pub part_de_la_base: Taux,
     }
 }
 
@@ -388,6 +399,53 @@ pub fn facteur_vise(paies: &[(Montant, Option<Montant>)], cible: Montant) -> Opt
     None
 }
 
+// ------------------------------------------------------------------ le salaire annuel de reference
+
+/// LE SALAIRE ANNUEL DE REFERENCE (annexes VIII et X, art. 11 §2, `plafond-intermittents/unedic-annexe8-convention-20241115.txt`
+/// l. 503-509, `…annexe10…` l. 483-490 : « Salaire annuel de référence = [salaire de référence / (jours calendaires de la
+/// période de référence - nombre de jours correspondant à la période de congé maternité, d'adoption ou d'arrêt maladie
+/// au titre d'une affection de longue durée)] x jours calendaires de la période de référence ») : les jours de la periode
+/// de reference, et ceux de ces conges (`cumul::Position::jours_du_salaire_annuel`). Au centime vers zero, comme
+/// l'exemple 7 du guide de France Travail l'ecrit (`chomage-intermittents/francetravail-guide-intermittents-20261020.txt`,
+/// l. 523-536 : « [8 000/(365-120)] x 365 = 11 918,36 € », 11 918,367… exactement).
+#[derive(Debug, Clone, Copy)]
+pub struct SalaireAnnuel {
+    jours_de_la_periode: Duree<EnJours>,
+    jours_des_conges: Duree<EnJours>,
+}
+
+impl SalaireAnnuel {
+    /// Celui d'une periode de reference de `periode` jours dont `conges` sont de ces conges ; aucun quand il n'y en a pas
+    /// (le salaire de reference reste le sien), ou qu'ils prennent toute la periode (rien ne se ramene).
+    pub fn de(periode: Duree<EnJours>, conges: Duree<EnJours>) -> Option<SalaireAnnuel> {
+        (!conges.nulle() && conges.jours_a_ecrire() < periode.jours_a_ecrire()).then_some(SalaireAnnuel { jours_de_la_periode: periode, jours_des_conges: conges })
+    }
+
+    /// Les jours de la periode hors de ces conges.
+    fn jours_hors_conges(&self) -> Jours {
+        Jours::de_dates((self.jours_de_la_periode.jours_a_ecrire() - self.jours_des_conges.jours_a_ecrire()) as usize)
+    }
+
+    fn jours_de_la_periode(&self) -> Jours {
+        Jours::de_dates(self.jours_de_la_periode.jours_a_ecrire() as usize)
+    }
+
+    /// Le salaire de reference `sr` ramene a l'annee.
+    pub fn du_salaire(&self, sr: Montant) -> Montant {
+        sr.prorata(self.jours_de_la_periode(), self.jours_hors_conges()).au_centime_vers_zero()
+    }
+
+    /// LE SALAIRE DE REFERENCE QUE DEMANDE le salaire annuel `sar` : la formule lue a l'envers, au centime.
+    pub fn salaire_pour(&self, sar: Montant) -> Montant {
+        sar.prorata(self.jours_hors_conges(), self.jours_de_la_periode()).au_centime()
+    }
+
+    /// Ses jours, en mots : ceux de la periode, et ceux des conges.
+    pub fn jours(&self) -> (Duree<EnJours>, Duree<EnJours>) {
+        (self.jours_de_la_periode, self.jours_des_conges)
+    }
+}
+
 // ------------------------------------------------------------------ l'affiliation
 
 /// L'AFFILIATION D'UNE PERSONNE A UNE FIN DE CONTRAT : sa position dans la fenetre retenue (365 jours, ou allongee), les
@@ -409,8 +467,10 @@ pub struct Affiliation {
 /// (notifiee par France Travail) dit la readmission : la fin de contrat qui a ouvert le droit precedent est douze mois
 /// avant (art. 9 §1 c : « la date anniversaire correspondant au terme des douze mois suivant la fin du contrat de travail
 /// retenue pour l'ouverture » ; INFERENCE, dite dans `allocation-intermittents.json`).
+/// Les periodes indemnisees `periodes` de la personne (aucune pour une compagnie, qui ne les connait pas) comptent comme
+/// `affiliation` le dit.
 #[allow(clippy::too_many_arguments)]
-pub fn affiliation_des_droits(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Declare], salarie: &IdSalarie, anniversaire: Option<Jour>, jusqu_au: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
+pub fn affiliation_des_droits(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, anniversaire: Option<Jour>, jusqu_au: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
     let siennes: Vec<Declare> = lignes.iter().filter(|l| l.salarie == *salarie && jusqu_au.is_none_or(|j| l.fin <= j)).cloned().collect();
     let fin = match (derniere_fin(&siennes, salarie), jusqu_au) {
         (Some(j), _) | (None, Some(j)) => j,
@@ -420,7 +480,7 @@ pub fn affiliation_des_droits(racine: &Path, c: &Constantes, r: &Readmission, li
         Some(a) => Some(a.avant(Duree::mois(12))?),
         None => None,
     };
-    affiliation(racine, c, r, &siennes, salarie, fin, precedente, naissance)
+    affiliation(racine, c, r, &siennes, periodes, salarie, fin, precedente, naissance)
 }
 
 /// L'AFFILIATION A LA FIN DE CONTRAT `fin` (art. 3 ; art. 9 §1 a et b) : les lignes `lignes` de `salarie` dont la fin
@@ -428,24 +488,26 @@ pub fn affiliation_des_droits(racine: &Path, c: &Constantes, r: &Readmission, li
 /// ouvert le droit precedent), seules comptent les lignes qui finissent apres elle, et, faute des 507 heures, la fenetre
 /// s'allonge de 30 jours en 30 jours (42 heures de plus chaque fois) tant qu'elle ne remonte pas a `precedente`. Rendue :
 /// la fenetre ou il manque le moins, la plus courte a egalite.
+/// LES PERIODES INDEMNISEES `periodes` (annexes VIII et X, art. 3 §3 et §4 ; `cumul::NatureDeLaPeriode`) : celles qui
+/// comptent des heures y ajoutent cinq heures par jour de la fenetre ; celles qui l'allongent l'allongent d'autant
+/// (`cumul::fenetre_des_droits`). Un droit deja ouvert, que demande une affection de longue duree (art. 3 §3 c), se
+/// dit par la readmission (`precedente`).
 #[allow(clippy::too_many_arguments)]
-pub fn affiliation(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Declare], salarie: &IdSalarie, fin: Jour, precedente: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
+pub fn affiliation(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, fin: Jour, precedente: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
     let siennes: Vec<Declare> = match precedente {
         Some(p) => lignes.iter().filter(|l| l.fin > p).cloned().collect(),
         None => lignes.to_vec(),
     };
+    let droit_ouvert = precedente.is_some();
     let mut meilleure: Option<Affiliation> = None;
     let mut k = 0u32;
     loop {
-        let fenetre = match k {
-            0 => fenetre_douze_mois(c, fin)?,
-            _ => fenetre_allongee(c, fin, Duree::jours(r.jours_par_periode).fois(k))?,
-        };
+        let fenetre = fenetre_des_droits(c, fin, Duree::jours(r.jours_par_periode).fois(k), periodes, droit_ouvert)?;
         if k > 0 && !precedente.is_some_and(|p| fenetre.0.debut() > p) {
             break;
         }
         let exigees = c.seuil_heures + r.heures_par_periode.fois(k as usize);
-        let p = position(racine, c, &siennes, salarie, &fenetre, naissance);
+        let p = position(racine, c, &siennes, salarie, &fenetre, naissance).avec_les_periodes(periodes, droit_ouvert);
         let manque = (exigees - p.heures_ouverture()?).max(Heures::ZERO);
         let atteinte = manque.est_nul();
         if meilleure.as_ref().is_none_or(|m| manque < m.manque) {
@@ -460,7 +522,8 @@ pub fn affiliation(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Dec
 }
 
 /// LE JOUR BUTOIR : le dernier jour ou, sans contrat de plus, l'affiliation a une fin de contrat demande ce qu'elle
-/// demande a `fin` ; le lendemain, une ligne sort des 365 jours (art. 3) et il en faut davantage. Ce n'est pas une
+/// demande a `fin` ; le lendemain, une ligne sort de la fenetre (art. 3 ; allongee a la readmission, art. 9 §1 b) et il
+/// en faut davantage. Ce n'est pas une
 /// echeance de France Travail. Rendu : ce jour, et l'affiliation du lendemain ; aucun quand il ne manque jamais davantage
 /// (rien ne se compte : il manque deja toutes les heures).
 #[derive(Debug, Clone)]
@@ -469,21 +532,62 @@ pub struct Butoir {
     pub lendemain: Affiliation,
 }
 
-/// Le jour butoir apres la fin de `a_la_fin` (voir `Butoir`), sur les 365 jours, sans readmission ni allongement (la
-/// page des droits compte sur un an, `droits-des-pieces`) : les jours ou une ligne sort de la fenetre, du plus proche au
+/// Le jour butoir apres la fin de `a_la_fin` (voir `Butoir`), compte comme `a_la_fin` (a la readmission, sa
+/// `precedente` : la fenetre s'allonge, `affiliation`) : les jours ou une ligne sort d'une fenetre, du plus proche au
 /// plus lointain, jusqu'au premier ou il manque davantage qu'a cette fin. Une ligne qui finit le jour L est dans la
-/// fenetre jusqu'a L + 364 (`cumul::fenetre_douze_mois`).
-pub fn butoir(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Declare], salarie: &IdSalarie, naissance: Option<Jour>, a_la_fin: &Affiliation) -> R<Option<Butoir>> {
+/// fenetre des 365 jours jusqu'a L + 364 (`cumul::fenetre_douze_mois`), dans celle allongee de k periodes de 30 jours
+/// jusqu'a L + 364 + 30 k ; a la readmission, aucune fenetre ne remonte a la fin de contrat precedente (art. 9 §1 a) :
+/// passe la periode qui l'atteindrait, la ligne ne compte plus.
+/// Les periodes indemnisees `periodes` (art. 3 §3 et §4) se comptent comme a cette fin : chaque jour d'une periode qui
+/// compte des heures sort de la fenetre comme une ligne qui finirait ce jour-la, et les jours qui l'allongent la
+/// prolongent d'autant (`cumul::jours_qui_allongent`).
+#[allow(clippy::too_many_arguments)]
+pub fn butoir(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, naissance: Option<Jour>, a_la_fin: &Affiliation) -> R<Option<Butoir>> {
     let fin = a_la_fin.position.periode.fin();
+    let precedente = a_la_fin.precedente;
+    let droit_ouvert = precedente.is_some();
+    // Les jours qui sortent : la fin de chaque ligne, et chaque jour d'une periode qui compte des heures (cinq heures par
+    // jour de la fenetre, art. 3 §3 : ses jours en sortent l'un apres l'autre, celui qui deborde deja le debut de la
+    // fenetre compris).
+    let premiers = lignes.iter().map(|l| l.fin).chain(
+        periodes
+            .iter()
+            .filter(|p| matches!(p.nature.regle(droit_ouvert), crate::cumul::RegleDeLaPeriode::CinqHeuresParJour { .. }))
+            .flat_map(|p| p.periode.jours().collect::<Vec<_>>()),
+    );
+    let premiers = premiers.filter(|j| precedente.is_none_or(|p| *j > p));
     let mut jours: Vec<Jour> = Vec::new();
-    for l in lignes {
-        jours.push(l.fin.apres(c.fenetre_jours)?);
+    for premier in premiers.collect::<Vec<_>>() {
+        let en_plus = match precedente {
+            Some(p) => Duree::ecoulee(&p, &premier)
+                .jours_a_ecrire()
+                .checked_div(r.jours_par_periode)
+                .ok_or_else(|| socle::refus!("la période de la réadmission est de 0 jour"))?
+                + 1,
+            None => 0,
+        };
+        for k in 0..=en_plus {
+            let fenetre = c.fenetre_jours.plus(Duree::jours(r.jours_par_periode).fois(k));
+            let sortie = premier.apres(fenetre)?;
+            jours.push(sortie);
+            // Allongee par les arrets (art. 3 §4) : le jour ou elle sort de la fenetre allongee a ce jour-la, jusqu'a
+            // ce qu'il ne bouge plus.
+            let mut j = sortie;
+            for _ in 0..periodes.len() + 1 {
+                let suivant = sortie.apres(jours_qui_allongent(j, fenetre, periodes, droit_ouvert)?)?;
+                if suivant == j {
+                    break;
+                }
+                j = suivant;
+                jours.push(j);
+            }
+        }
     }
     jours.retain(|j| *j > fin);
     jours.sort();
     jours.dedup();
     for j in jours {
-        let a = affiliation(racine, c, r, lignes, salarie, j, None, naissance)?;
+        let a = affiliation(racine, c, r, lignes, periodes, salarie, j, precedente, naissance)?;
         if a.manque > a_la_fin.manque {
             return Ok(Some(Butoir { jour: j.avant(Duree::jours(1))?, lendemain: a }));
         }

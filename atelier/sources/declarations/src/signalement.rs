@@ -469,7 +469,7 @@ annule-et-remplace (type 03)."
     if nature != NatureSignalement::Reprise && avec_subrogation(a)? && !banque.is_some_and(|b| b.iban.remplie().is_some() && b.bic.remplie().is_some()) {
         return impossible(
             "Subrogation demandee : l'IBAN et le BIC de la compagnie (S21.G00.60.007 et .008) sont obligatoires \
--- CCH-11. Ils se lisent dans la fiche entreprise, ils ne se saisissent pas dans l'arret."
+-- CCH-11. Ils se lisent dans la fiche Employeur, ils ne se saisissent pas dans l'arret."
                 .into(),
         );
     }

@@ -12,7 +12,8 @@ garde rien** : l'installation est déballée sur un disque en mémoire à chaque
 index.html + demo.js   la page : l'écran de chargement, puis la page du logiciel dans un cadre plein écran
    │  garde vivant
    ▼
-moteur.js              le worker du moteur : télécharge onglet.wasm.gz et demo.tar.gz, déballe l'installation sur le
+moteur.js              le worker du moteur : télécharge onglet.wasm.gz et demo.tar.gz (puis, au clic sur une tuile,
+   │                   l'archive de la fictive, `<dossier>.tar.gz`), déballe l'installation sur le
    ▲                   disque en mémoire (wasi-shim/), démarre le moteur (`onglet_demarrer`), puis sert chaque
    │ MessagePort       demande par `onglet_traiter` ; il garde le jeton de la fenêtre et le joint à chaque demande
    ▼
@@ -60,17 +61,27 @@ cadre « / »            la page du logiciel, inchangée : `/`, `/js/…`, `/api
 - `wasi-shim/` : `@bjorn3/browser_wasi_shim` **0.4.2** (MIT ou Apache-2.0, `LICENSE-MIT`, `LICENSE-APACHE`), les
   fichiers de `dist/` du paquet npm dont la démo a besoin (`wasi.js`, `wasi_defs.js`, `fd.js`, `fs_mem.js`,
   `debug.js`), tels quels : le disque en mémoire et les appels WASI.
-- `onglet.wasm.gz` et `demo.tar.gz` **ne sont pas dans Git** : « Publier » les fabrique (`publier.yml`, « La démo du
-  navigateur ») et les joint à la Release sous ces deux noms ; le déploiement du site les y prend et les pose à côté
-  de la page. La page et le moteur vont ensemble : un import ou un export de la crate `onglet` qui change demande un
+- `onglet.wasm.gz`, `demo.tar.gz` et les archives des fictives (`<dossier>.tar.gz`, une par fictive du catalogue)
+  **ne sont pas dans Git** : « Publier » les fabrique (`publier.yml`, « La démo du navigateur ») et les joint à la
+  Release sous ces noms ; le déploiement du site les y prend (la liste des fictives est le catalogue,
+  `logiciel/donnees/fictives-livrees.json`, lu dans `demo.tar.gz`) et les pose à côté de la page. La page et le moteur vont ensemble : un import ou un export de la crate `onglet` qui change demande un
   « Publier » avant le déploiement du site.
   - `onglet.wasm.gz` : le moteur, `cargo build --locked --profile navigateur --target wasm32-wasip1 -p onglet` (dans
     `atelier/sources`), le fichier `wasm32-wasip1/navigateur/onglet.wasm` de la cible, compressé (`gzip -9` : 24,3 Mo
     deviennent 9,2 Mo) ; la page le décompresse elle-même, et connaît ainsi le total à télécharger.
   - `demo.tar.gz` : l'installation de démo, `tar czf demo.tar.gz -C <arbre> .`, où l'arbre porte
     `logiciel/donnees/`, `logiciel/interface/` et `logiciel/VERSION` (copies de `logiciel/`),
-    `logiciel/EDITION.json` (`{"edition": "bride"}`), `PORTABLE.json` (il suffit qu'il existe) et `fictives/fictive-fil-de-fer/` (la fictive livrée par `scenario livrer`). Le
+    `logiciel/EDITION.json` (`{"edition": "bride"}`) et `PORTABLE.json` (il suffit qu'il existe) ; aucune fictive :
+    le catalogue en fait les tuiles de l'accueil. Le
     lecteur de tar de `moteur.js` ne prend que des dossiers et des fichiers ordinaires (ustar, GNU, pax).
+  - `<dossier>.tar.gz` : une fictive livrée, ce que l'archive signée des fictives en porte, aux mêmes exclusions
+    (`moteur maj --archiver-la-demo`, `publication::publier::archiver_la_demo`). Au clic sur sa tuile, la route
+    `fictives-telecharger` demande à la page, par l'import `puppetpaie.telecharger`, l'archive et le dossier où la
+    déballer (sous `/demo/maj/fictives-recues/`, que le moteur nomme : la page n'écrit aucun chemin) ; `moteur.js` la
+    télécharge sur le même site, dit l'avancement (reçus, attendus) à chaque relecture, et le moteur la pose. Seul un
+    échec du réseau se dit « hors ligne » ; un serveur qui répond une erreur, l'archive n'y est pas ; une archive qui
+    ne se décompresse ou ne se déballe pas, illisible. La démo ne vérifie pas de signature : l'archive vient du même
+    site que le moteur.
 
 ## Ce que le serveur doit servir sous `/demo/`
 
@@ -89,7 +100,7 @@ default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inli
   téléchargements.
 - Le cache : `Cache-Control: no-cache` (`expires -1`, comme le site) avec un `ETag` ; un rechargement revalide et ne
   retélécharge rien qui n'ait changé.
-- Les deux gros fichiers sont déjà compressés : le serveur les sert tels quels, avec leur longueur, et l'écran dit
+- Les archives sont déjà compressées : le serveur les sert tels quels, avec leur longueur, et l'écran dit
   « X Mo sur Y Mo ».
 - Un `add_header` posé dans un `location /demo/` de nginx annule ceux du `server` : ce bloc redit les en-têtes de
   sécurité du site (`Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`).
@@ -103,8 +114,8 @@ feuilles de style (`style-src 'self'`) et ses styles en ligne, ses images (`img-
 
 ## La jouer en local
 
-Il faut un serveur qui serve `atelier/site/` à la racine, avec les en-têtes ci-dessus, et `onglet.wasm.gz` et
-`demo.tar.gz` sous `/demo/`. Le service worker exige un contexte sûr : `http://127.0.0.1` en est un. Chromium joue la
+Il faut un serveur qui serve `atelier/site/` à la racine, avec les en-têtes ci-dessus, `/logo-anime.svg` (copie de
+`logiciel/interface/logo-anime.svg`), et `onglet.wasm.gz`, `demo.tar.gz` et les archives des fictives sous `/demo/`. Le service worker exige un contexte sûr : `http://127.0.0.1` en est un. Chromium joue la
 démo par Playwright (`require('playwright')`) ; dans un essai, le navigateur se lance sans réseau
 (`--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1`, `--no-proxy-server`) : l'envoi au filet rend alors une
 panne, et rien ne sort.

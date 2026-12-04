@@ -155,7 +155,7 @@
 
       <!-- LE SAVIEZ-VOUS ? : le conseil du jour et ce que vos contrats
            font pour les droits de vos salariés, quand l'option « conseils » de la
-           fiche Entreprise est cochée ; vide sinon. js/conseils.js. -->
+           fiche Employeur est cochée ; vide sinon. js/conseils.js. -->
       <div id="conseils-accueil"></div>
     </aside>
   </div>
@@ -172,12 +172,12 @@
        -- une fois, ou quand quelque chose a change (un mot de passe refuse,
        un nouveau signataire). -->
   <nav class="sous-onglets">
-    <!-- DU PLUS GROS AU PLUS PETIT : l'entreprise, ses
+    <!-- DU PLUS GROS AU PLUS PETIT : l'employeur, ses
          salariés, ses spectacles, les métiers. On ouvre toujours sur les
          salariés : c'est la fiche qu'on touche le plus. -->
-    <button data-fiche="entreprise" data-place="Configuration › Entreprise, Salariés, Spectacles">Entreprise</button>
-    <button data-fiche="salarie" data-place="Configuration › Entreprise, Salariés, Spectacles" class="actif">Salariés</button>
-    <button data-fiche="spectacle" data-place="Configuration › Entreprise, Salariés, Spectacles">Spectacles</button>
+    <button data-fiche="entreprise" data-place="Configuration › Employeur, Salariés, Spectacles">Employeur</button>
+    <button data-fiche="salarie" data-place="Configuration › Employeur, Salariés, Spectacles" class="actif">Salariés</button>
+    <button data-fiche="spectacle" data-place="Configuration › Employeur, Salariés, Spectacles">Spectacles</button>
     <!-- LES PORTES QUI SUIVENT ONT UNE ROUTE (`data-route`) : celle dont la fiche est avancée va, dans cet ordre, dans la
          liste « Avancé ▾ » (`rangerLAvance`, js/tuyau.js). -->
     <!-- LES MÉTIERS : la liste que la compagnie coche, et que
@@ -204,7 +204,7 @@
     </span>
     <span class="sous-onglets-installation">
       <!-- Signature et logo : la premiere route de fichier du
-           logiciel. Le cachet, lui, est DESSINE depuis la fiche Entreprise. -->
+           logiciel. Le cachet, lui, est DESSINE depuis la fiche Employeur. -->
       <button data-fiche="identite" data-place="Configuration › Signature &amp; tampon">Signature &amp; tampon</button>
       <!-- Les mots de passe : celui du logiciel, et ceux des
            organismes dans le coffre. La page ne voit jamais une valeur posee.
@@ -216,7 +216,7 @@
   </nav>
   <div id="config-liste"></div>
   <div id="config-formulaire"></div>
-  <!-- Supprimer la compagnie, sous la fiche Entreprise, et seulement si elle se supprime (`supprimable`
+  <!-- Supprimer la compagnie, sous la fiche Employeur, et seulement si elle se supprime (`supprimable`
        du moteur : jamais une fictive livrée, qui se remet à zéro). js/configuration.js, dessinerSuppression(). -->
   <div id="config-suppression"></div>
   <!-- Avancé : les routes de ce sous-onglet sans écran dessiné, montrées depuis leur fiche (js/avance.js). -->

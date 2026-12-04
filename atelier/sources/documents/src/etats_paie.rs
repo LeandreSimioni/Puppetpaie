@@ -1410,7 +1410,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande, ecarts_verses_avec: Ecart
         sections.push(Section::nouvelle(libelle_mois(m), rangs));
     }
     if compagnie.is_none() && virements > 0 {
-        avert.push("Remplir le nom d'usage (fiche Entreprise) : sans lui, les virements n'ont pas de motif.".to_string());
+        avert.push("Remplir le nom d'usage (fiche Employeur) : sans lui, les virements n'ont pas de motif.".to_string());
     }
     if let Some(e) = motif_refuse {
         avert.push(e.phrase);

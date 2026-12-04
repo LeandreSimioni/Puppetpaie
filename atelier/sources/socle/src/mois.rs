@@ -26,7 +26,6 @@ pub struct Mois {
 ///   ecritures comptables, en-tetes des colonnes d'un mois (abreges) ;
 /// - `TitreAccentue` (« Août ») : avec ses accents, la majuscule en tete : periodes, titres et sections des etats
 ///   (`documents::tableaux_export::libelle_mois`) ;
-/// - `Minuscule` (« aout ») : sans accent, dans une phrase (le libelle d'un mois d'engagement, d'un dossier) ;
 /// - `Accentuee` (« août ») : dans une phrase en francais (courriels, contrats, avenants, ecrans) ;
 /// - `Abregee` (« janv. ») : sous les jours d'une carte de la page Paie (une carte importee) ;
 /// - `TroisLettres` (« aou ») : dans le motif d'un virement de salaire (`documents::motif_de_virement`).
@@ -34,7 +33,6 @@ pub struct Mois {
 pub enum Graphie {
     Titre,
     TitreAccentue,
-    Minuscule,
     Accentuee,
     Abregee,
     TroisLettres,
@@ -42,11 +40,10 @@ pub enum Graphie {
 
 const MOIS_TITRE: [&str; 12] = ["Janvier", "Fevrier", "Mars", "Avril", "Mai", "Juin", "Juillet", "Aout", "Septembre", "Octobre", "Novembre", "Decembre"];
 const MOIS_TITRE_ACCENTUE: [&str; 12] = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
-const MOIS_MINUSCULE: [&str; 12] = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
 const MOIS_ACCENTUE: [&str; 12] = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const MOIS_ABREGE: [&str; 12] = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 /// Trois lettres sans accent, le choix de l'editeur (Leandre, 02/12/2026), aucun texte ne les fixant : les trois
-/// premieres lettres du nom sans accent (`MOIS_MINUSCULE`) ; juin et juillet, qui les partagent (« jui »), gardent leurs
+/// premieres lettres du nom, sans accent ; juin et juillet, qui les partagent (« jui »), gardent leurs
 /// deux premieres et la lettre qui les distingue, la derniere de juin (« jun ») et la quatrieme de juillet (« jul »).
 const MOIS_TROIS_LETTRES: [&str; 12] = ["jan", "fev", "mar", "avr", "mai", "jun", "jul", "aou", "sep", "oct", "nov", "dec"];
 
@@ -317,7 +314,6 @@ impl MoisDeLAnnee {
         let table = match g {
             Graphie::Titre => &MOIS_TITRE,
             Graphie::TitreAccentue => &MOIS_TITRE_ACCENTUE,
-            Graphie::Minuscule => &MOIS_MINUSCULE,
             Graphie::Accentuee => &MOIS_ACCENTUE,
             Graphie::Abregee => &MOIS_ABREGE,
             Graphie::TroisLettres => &MOIS_TROIS_LETTRES,

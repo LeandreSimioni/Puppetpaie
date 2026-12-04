@@ -9,8 +9,9 @@ Trois rôles, trois méthodes (`journal/methodes/` du privé).
 
 - **L'orchestrateur** est la séance que Léandre a ouverte : il parle à Léandre, **tout le temps**, et lui dit les choses
   simplement, avec une image ou un exemple plutôt qu'un résumé ; il trie ce qui remonte pour que Léandre ne reçoive
-  que des décisions. Il découpe, lance les sous-agents, fusionne, lance **la** suite complète avant chaque PR (en
-  arrière-plan : il reste disponible pour Léandre), pousse, ouvre la PR, commente et ferme les tickets, écrit le
+  que des décisions. Il découpe, lance les sous-agents, fusionne, lance **la** suite complète une fois, quand
+  Léandre s'apprête à fusionner (en arrière-plan : il reste disponible pour Léandre), pousse après chaque lot pour
+  sauvegarder et une dernière fois alors, ouvre la PR, commente et ferme les tickets, écrit le
   journal. « À la fin de la séance », « on ferme le ticket » : c'est lui (`methodes/ORCHESTRATEUR.md`).
 - **Le trieur des retours** (un Opus, bientôt lancé seul de temps en temps) ne croit aucun retour sur parole : il le
   rejoue, le vérifie contre les textes, le range, et prépare pour chaque vrai problème un traitement justifié que
@@ -161,7 +162,7 @@ dessinateur (`js/avance.js`), et la route dit les cases ouvertes, la forme, le l
 pré-rempli et la place de chacune. Une case qui se choisit déclare ses choix dans la route ; une valeur que le moteur
 propose arrive par la route (`propose`), et « Enregistrer » la valide. La fiche d'un spectacle
 est le modèle des fiches : la route `fiche` la rend telle qu'on la saisit, et le même dessin d'une case (`caseDeRoute`,
-`js/avance.js`) sert à la carte et à la fiche. Les trois fiches (Entreprise, Salarié,
+`js/avance.js`) sert à la carte et à la fiche. Les trois fiches (Employeur, Salarié,
 Spectacle) sont rendues par la route `fiche` et dessinées par ce même dessinateur : rien ne s'y ajoute qui décide
 dans la page. **Tout le logiciel suit, écran par écran** (Léandre, 21/11/2026 : « la même chose qu'on a fait pour la
 carte, il faut la faire pour tout le logiciel », « la page, il faut juste faire un petit peu de mise en forme »).
@@ -232,7 +233,12 @@ par son nom dans le JS : on lit sa fiche.
   qu'elle n'a pas joué. **Ce n'est pas un test de plus.**
 - **La vérification se fait à l'arrivée de chaque lot**, pas à la fin : compilé, testé, relu par l'orchestrateur puis
   par un agent neuf (« Une seule vérification, à l'arrivée ») : une passation crue sur parole cache ses replis, et des
-  lots compilés ensemble à la fin empilent les rouges.
+  lots compilés ensemble à la fin empilent les rouges. Le lot propre se fusionne sur la branche de séance, et la
+  branche se pousse aussitôt, **comme sauvegarde** (le conteneur est éphémère), sans rien recompiler : ce push passe
+  le garde (`git push --no-verify`), puisque le binaire de l'atelier n'est pas encore refait (Léandre, 04/12/2026).
+- **Une seule fois, quand Léandre s'apprête à fusionner** : le binaire de l'atelier refait, les cibles Windows et
+  navigateur, la suite complète, puis le dernier push, **qui passe le garde sans `--no-verify`** (« Faire tourner le
+  code dans le conteneur »). Jamais à chaque lot.
 - **Le glossaire se tient dans le lot** : le relecteur neuf de chaque lot répond aussi à « une notion neuve est-elle
   restée en texte, ou a-t-elle un type absent du glossaire ? » ; une notion neuve entre au glossaire
   (`docs/ARCHITECTURE.md`, « Le glossaire ») dans le lot qui la crée, et un test de structure vérifie que chaque type
@@ -420,6 +426,10 @@ une règle sans texte déposé est un souvenir.
   fichier déposé** ; chaque taux livré porte sa `source { fichier, article, citation }` (`{ idcc, article, citation }` pour une
   convention), qu'un test vérifie dans le
   texte. Les codes se relèvent par `moteur-atelier releve-codes`, jamais à la main.
+- **Les codes d'une déclaration sont ceux des tables du cahier DSN en vigueur** (`atelier/reference/sources/
+  dsn-nomenclatures/`), et ouverts à la date du jour : un code emploi du spectacle est une valeur de la table ART
+  (CCH-18), pas seulement de la liste France Travail de 2016 ; un code qui porte une date de fin ne se déclare plus
+  (Léandre, 04/12/2026, ticket #833).
 - **Le texte d'une convention collective se lit dans la version envoyée avec le logiciel**, `conventions/<forme>/<IDCC>.json`
   (Léandre, 03/12/2026 : « Toutes les références, elles doivent être faites à la nouvelle version ») : complète, tableaux
   compris, c'est elle qu'on lit pour ranger un métier ou citer un article (`moteur-atelier releve-conventions
@@ -482,10 +492,10 @@ journal des incidents. `PUPPETPAIE_INCIDENTS=<dossier>` déplace le journal des 
 `<dossier>/incidents.json`.
 
 **Une PR dont la suite est rouge ne se fusionne pas.** La suite complète (`cargo test --profile essais --no-fail-fast`,
-dans `atelier/sources`) se lance **une fois avant chaque PR, par l'orchestrateur**, en arrière-plan ; à l'arrivée d'un
+dans `atelier/sources`) se lance **une fois, par l'orchestrateur, quand Léandre s'apprête à fusionner**, en arrière-plan ; à l'arrivée d'un
 lot, il ne lance que les tests des crates que le lot touche (`-p <crate>` ; dans `moteur`, le binaire concerné :
 `-p moteur --test routes`, `--test rejeu`…). Avant, `rm -rf "${CARGO_TARGET_DIR:-target}/tmp"` (les dossiers de travail
-des tests, ~3 Go). **Avant chaque PR aussi, la cible Windows se vérifie**, celle que les compagnies reçoivent :
+des tests, ~3 Go). **À ce moment aussi, la cible Windows se vérifie**, celle que les compagnies reçoivent :
 `cargo check --locked --target x86_64-pc-windows-gnu --manifest-path moteur/Cargo.toml`, puis celui de
 `fenetre/Cargo.toml` (dans un conteneur neuf : `rustup target add x86_64-pc-windows-gnu` et le paquet
 `gcc-mingw-w64-x86-64`) ; le flux « Tests » le fait aussi (son passage `windows`), après chaque fusion sur `main` ou
@@ -525,8 +535,10 @@ refait après chaque fusion sur `main`). **Toute compilation et tout test de l'o
   feature `atelier` de ce qu'il prend, donc il se construit et se teste dans sa propre cible (`<cible>-atelier`,
   `-p atelier`) ; ce qui est sous `#[cfg(feature = "atelier")]` y compile sans avertissement. **Le dépôt le garde
   compilé** (`atelier/sources/atelier/bin/linux/moteur-atelier`) : le garde avant commit et la publication s'en servent
-  sans rien compiler. L'exécutant ne le compile jamais ; quand un lot change l'atelier, l'orchestrateur le refait à
-  l'arrivée du lot (`cargo build --release -p atelier`, dans la cible de l'atelier, puis copier le binaire).
+  sans rien compiler. Il embarque les routes et le calcul : à son lancement, il compare l'empreinte des sources qu'il
+  porte à celle des sources présentes (`atelier::fraicheur`) et dit « ATTENTION » s'il date d'avant elles ; ce qu'il
+  rejoue alors ne prouve rien. L'exécutant ne le compile jamais ; l'orchestrateur le refait une fois, avec la suite
+  complète, quand il en voit l'avertissement (`cargo build --release -p atelier`, dans la cible de l'atelier, puis copier le binaire).
 
 ## Les règles de fond du logiciel
 

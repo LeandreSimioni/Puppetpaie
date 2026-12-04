@@ -202,7 +202,7 @@ fn absente(rubrique: RubriqueDeLaNorme) -> socle::echec::Echec {
 }
 
 /// Le bloc `S10.G00.02` (contact émetteur), commun à la mensuelle et aux signalements : UNE personne, celle que les
-/// organismes contactent (`declarant_dsn` de la fiche entreprise), civilité, nom, courriel et téléphone. Cahier
+/// organismes contactent (`declarant_dsn` de la fiche Employeur), civilité, nom, courriel et téléphone. Cahier
 /// technique DSN 2026.1, p. 132 (`norme-dsn/texte/bloc-S10.G00.02.txt`, lignes 15-45) : « Acteur à contacter, chez
 /// le déclarant » ; `02.001` : « 01 - monsieur / 02 - madame » ; `02.002` : « Nom, prénom de l'agent de l'émetteur
 /// pouvant donner des précisions sur cet envoi ». Le nom ne vient plus du signataire (le courriel et le téléphone
@@ -214,7 +214,7 @@ pub fn contact_emetteur(f: &mut Fichier, ent: &ChampsEntreprise) -> R<()> {
         Some(c @ ("01" | "02")) => c,
         autre => {
             return Err(socle::echec::cle(format!(
-                "La civilité de la personne que les organismes contactent {} : la saisir dans Configuration › Entreprise, « Qui les organismes contactent », case Civilité (Monsieur ou Madame). Elle s'écrit en S10.G00.02.001 (cahier technique DSN, p. 132). Rien n'est écrit.",
+                "La civilité de la personne que les organismes contactent {} : la saisir dans Configuration › Employeur, « Qui les organismes contactent », case Civilité (Monsieur ou Madame). Elle s'écrit en S10.G00.02.001 (cahier technique DSN, p. 132). Rien n'est écrit.",
                 match autre {
                     Some(c) => format!("vaut « {} », ni 01 ni 02", c),
                     None => "manque".to_string(),
@@ -224,7 +224,7 @@ pub fn contact_emetteur(f: &mut Fichier, ent: &ChampsEntreprise) -> R<()> {
     };
     f.add(droit::rubrique!("S10.G00.02.001"), civilite);
     if decl.nom_prenom.remplie().is_none() {
-        return Err(socle::echec::cle("Le nom de la personne que les organismes contactent manque : le saisir dans Configuration › Entreprise, « Qui les organismes contactent ». Il s'écrit en S10.G00.02.002 et S20.G00.07.001. Rien n'est écrit.", "declarant_dsn.nom_prenom"));
+        return Err(socle::echec::cle("Le nom de la personne que les organismes contactent manque : le saisir dans Configuration › Employeur, « Qui les organismes contactent ». Il s'écrit en S10.G00.02.002 et S20.G00.07.001. Rien n'est écrit.", "declarant_dsn.nom_prenom"));
     }
     f.add_case(droit::rubrique!("S10.G00.02.002"), &decl.nom_prenom, "nom_prenom")?;
     f.add_case(droit::rubrique!("S10.G00.02.004"), &decl.email, "email")?;
@@ -309,7 +309,7 @@ fn contact_sante_travail(f: &mut Fichier, ent_e: &ChampsEntreprise) -> R<()> {
             .map(|(_, l)| l)
             .collect();
         return Err(refus!(
-            "La médecine du travail de la compagnie est interne (code MT999) : la DSN déclare qui y répond, le médecin du travail ou une personne sous sa responsabilité (S20.G00.07, type 17). Manque : {}. Le saisir dans Configuration › Entreprise, « Qui répond pour la médecine du travail interne ». Rien n'est écrit.",
+            "La médecine du travail de la compagnie est interne (code MT999) : la DSN déclare qui y répond, le médecin du travail ou une personne sous sa responsabilité (S20.G00.07, type 17). Manque : {}. Le saisir dans Configuration › Employeur, « Qui répond pour la médecine du travail interne ». Rien n'est écrit.",
             manque.join(", ")
         ));
     };
@@ -552,7 +552,7 @@ pub fn bloc_60(f: &mut Fichier, a: &Arret, nature: NatureDeLaDeclaration, banque
         if crate::signalement::avec_subrogation(a)? {
             let Some((iban, bic)) = banque.and_then(|b| b.iban.remplie().zip(b.bic.remplie())) else {
                 return Err(refus("Subrogation demandee : l'IBAN et le BIC de la compagnie (S21.G00.60.007 et .008) sont \
-obligatoires -- CCH-11. Ils se lisent dans la fiche entreprise, ils ne se saisissent pas dans l'arret."));
+obligatoires -- CCH-11. Ils se lisent dans la fiche Employeur, ils ne se saisissent pas dans l'arret."));
             };
             let sub = v.periode_de_subrogation.ok_or_else(|| socle::fichiers::absent("periode_de_subrogation"))?;
             f.add(droit::rubrique!("S21.G00.60.005"), sub.debut().jjmmaaaa());
@@ -1503,7 +1503,7 @@ fn roles_non_affilies(p: &Paie, ent: &ChampsEntreprise) -> R<Vec<RoleDuContrat>>
 /// (`depuis`, Thalie Sante au 01/01/2026) et une prevoyance que l'anciennete dans la branche ouvre
 /// (`prevoyance_branche_depuis`). La date s'ecrit chaque mois ou le contrat se declare (inference : la condition de la
 /// norme reste vraie ; la liste des cas d'usage de net-entreprises n'est pas dans le depot).
-/// `ent` : la fiche de l'entreprise que la paie a lue (`BaremeDuMois::entreprise`).
+/// `ent` : la fiche de l'employeur que la paie a lue (`BaremeDuMois::entreprise`).
 pub fn rattachements(p: &Paie, orgs: &Organismes, ent: &ChampsEntreprise, refs: Vec<ReferenceDAdhesion>) -> R<Vec<Affiliation>> {
     let e = &p.engagement;
     let permanent = affiliations_du_permanent(p, ent)?;
@@ -1829,7 +1829,7 @@ fn licence_du_contrat(f: &mut Fichier, nature_dsn: NatureDeLaDeclaration, ent: &
         return si_admise(f, nature_dsn, droit::rubrique!("S21.G00.40.049"), Some(licence));
     }
     if crate::demarrage::licence_exigee(ent, spectacle)? && usage_admet(f, droit::rubrique!("S21.G00.40.049"), nature_dsn)? {
-        return Err(refus("La licence d'entrepreneur de spectacles manque : la saisir dans Configuration › Entreprise, « Licence d'entrepreneur de spectacles » (le numéro attribué par la DRAC, ou la référence du récépissé de déclaration). L'entrepreneur de spectacles vivants la déclare dans chaque contrat (S21.G00.40.049). Rien n'est écrit.").reclasser(socle::echec::Classe::CaseExigee));
+        return Err(refus("La licence d'entrepreneur de spectacles manque : la saisir dans Configuration › Employeur, « Licence d'entrepreneur de spectacles » (le numéro attribué par la DRAC, ou la référence du récépissé de déclaration). L'entrepreneur de spectacles vivants la déclare dans chaque contrat (S21.G00.40.049). Rien n'est écrit.").reclasser(socle::echec::Classe::CaseExigee));
     }
     Ok(())
 }
@@ -2165,6 +2165,7 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
             None => return Err(socle::fichiers::absent("code_emploi_ft")),
         },
     };
+    droit::emplois::CodeEmploi::declarable_le(&complement, e.contrat().debut())?;
     // Une PCS a qui la norme impose son complement (CCH-14, la 643a : `CodePcsEse::complements_de_la_norme`) ne prend
     // que lui, et le « 999SPT » d'un emploi permanent y est interdit : le metier de la paie dit lequel
     // (`FicheDuCatalogue::complement_pcs_ese`). Dans l'autre sens, ces complements sont interdits a toute autre PCS
@@ -2514,7 +2515,7 @@ fn quotite_de_reference_sans_heures_supplementaires(f: &Fichier, p: &Paie, nat: 
     }
     let (reference, legale) = (socle::grandeurs::ecrit::sans_zero::dit(reference), socle::grandeurs::ecrit::sans_zero::dit(legale));
     Err(refus!(
-        "{} : quotite de reference de {} h (S21.G00.40.012, la durée de référence de la fiche entreprise ou de l'engagement), \
+        "{} : quotite de reference de {} h (S21.G00.40.012, la durée de référence de la fiche Employeur ou de l'engagement), \
 au-dessus de la duree legale ({} h par mois, 35 heures par semaine). En norme {}, elle << ne doit pas inclure les heures \
 supplementaires structurelles >> : {} Declarer la duree collective sans les heures supplementaires (une compagnie a 39 h \
 declare {} h ; ses quatre heures sont des heures supplementaires, payees comme telles). Rien n'est ecrit.",
@@ -2538,7 +2539,7 @@ declare {} h ; ses quatre heures sont des heures supplementaires, payees comme t
 /// absente de la table P26V01 : la table de la version du fichier decide. Elle dit ce que le calcul a fait, tel que la
 /// paie le porte (`Contenu::plafond_temps_partiel`) :
 /// - temps partiel, plafond proratise (la regle, fiche net-entreprises 3369) : 01 ;
-/// - temps partiel, l'etablissement renonce (fiche entreprise, `plafond_temps_partiel` = « entier ») : 02 (fiche 3369) ;
+/// - temps partiel, l'etablissement renonce (fiche Employeur, `plafond_temps_partiel` = « entier ») : 02 (fiche 3369) ;
 /// - temps partiel d'un artiste, exclu de la proratisation (L. 242-10, 1° ; BOSS § 1090) : 02. INFERENCE : la norme ne
 ///   dit rien d'un salarie que la loi exclut ; 02 (« Non ») est ce que le calcul fait, le plafond entier ;
 /// - temps plein, contrat d'usage : rien.
@@ -4102,7 +4103,7 @@ fn taux_at_du_ctp(ctp: &Ctp, bar: &Pile) -> R<Option<TauxDeLaLigne>> {
     // dit seulement « cette ligne porte le taux AT » ("bareme"), le taux ne se recopie pas.
     let Some(valeur) = bar.taux_atmp.as_ref().and_then(|t| t.valeur).filter(|v| !v.est_nul()) else {
         return Err(socle::echec::cle(
-            "Le bareme du mois n'a pas de taux AT/MP, et un CTP de la DSN le porte. C'est le taux notifie par l'Assurance Maladie (Configuration › Entreprise). Rien n'est ecrit.",
+            "Le bareme du mois n'a pas de taux AT/MP, et un CTP de la DSN le porte. C'est le taux notifie par l'Assurance Maladie (Configuration › Employeur). Rien n'est ecrit.",
             "taux_atmp.valeur",
         ));
     };
@@ -4660,7 +4661,7 @@ fn ctp_de_regularisation(code: &CodeCtp, siens: &[&Regularisation], rappels: &[&
     Ok(None)
 }
 
-/// S21.G00.20.002 d'un versement : la reference de l'organisme, le compte France Travail de la fiche entreprise.
+/// S21.G00.20.002 d'un versement : la reference de l'organisme, le compte France Travail de la fiche Employeur.
 pub fn reference_versement(v: &Versement, ent: &ChampsEntreprise) -> Option<String> {
     if v.siret != SIRET_FRANCE_TRAVAIL {
         return None;
@@ -4903,7 +4904,7 @@ fn versement_complementaire(
 pub const DGFIP: IdentifiantDOrganisme = IdentifiantDOrganisme::du_moteur("DGFIP");
 pub const DGFIP_PAS: &str = "DGFIP_PAS";
 
-/// Les coordonnees bancaires du compte preleve (S21.G00.20.003 et .004) : la fiche entreprise, `banque`. Absentes, la
+/// Les coordonnees bancaires du compte preleve (S21.G00.20.003 et .004) : la fiche Employeur, `banque`. Absentes, la
 /// DSN ne s'ecrit pas : un versement en prelevement SEPA (20.010 = 05) les exige (CCH-12 et SIG-13, p. 161).
 fn banque_du_prelevement(ent: &ChampsEntreprise) -> R<&droit::fiche::Banque> {
     let banque = ent.banque.dite();
@@ -4914,7 +4915,7 @@ fn banque_du_prelevement(ent: &ChampsEntreprise) -> R<&droit::fiche::Banque> {
         .collect();
     if !manque.is_empty() {
         return Err(socle::echec::cle(format!(
-            "Coordonnees bancaires absentes de la fiche entreprise : {}. Chaque versement de la DSN (Urssaf, DGFiP, \
+            "Coordonnees bancaires absentes de la fiche Employeur : {}. Chaque versement de la DSN (Urssaf, DGFiP, \
 caisses) se paie par prelevement SEPA sur ce compte, et la norme exige les deux (S21.G00.20.010 = 05 : CCH-12 et \
 SIG-13). Les saisir dans Configuration › Paiement des cotisations (le compte et son BIC, \
 sur le RIB de la compagnie). Rien n'est ecrit.",
@@ -5528,7 +5529,7 @@ pub fn exiges<'a>(ent: &ChampsEntreprise, salaries: impl Iterator<Item = &'a dro
         Some(n) => n,
         None => s.id.to_string(),
     };
-    let mut fiches = vec![(crate::champs::FicheAJuger::Entreprise(ent), "la fiche entreprise".to_string())];
+    let mut fiches = vec![(crate::champs::FicheAJuger::Entreprise(ent), "la fiche Employeur".to_string())];
     for s in &vues {
         fiches.push((crate::champs::FicheAJuger::Salarie(&s.champs), format!("la fiche de {}", nomme(s))));
     }
@@ -5682,7 +5683,7 @@ pub fn fabriquer(ctx: &Contexte, paies: &[Paie], mois: Mois, regs: &[Regularisat
     };
     let principal = nic == *principal_nic;
     if !principal && ent0.etablissement(&nic).is_none() {
-        return Err(refus!("Etablissement {} inconnu de la fiche entreprise (connus : {}).", nic, ent0.nics()?.iter().map(Nic::to_string).collect::<Vec<_>>().join(", ")));
+        return Err(refus!("Etablissement {} inconnu de la fiche Employeur (connus : {}).", nic, ent0.nics()?.iter().map(Nic::to_string).collect::<Vec<_>>().join(", ")));
     }
     let mut egares = BTreeSet::new();
     for s in paies.iter().map(|p| &p.salarie).chain(regs.iter().map(|r| &r.apres.salarie)) {
@@ -5722,7 +5723,7 @@ par periode, n'est pas faite par le logiciel. Rien n'est ecrit.",
     // La version de la norme suit le mois principal declare (`norme-dsn-base.json`, une inference : sa `note`) ; un
     // mois que la donnee ne couvre pas refuse ici, avant tout calcul. Un annule-et-remplace prend celle de son mois.
     let norme = crate::norme::de_la_mensuelle(mois)?;
-    // En P27V01, la fiche entreprise est en NAF 2025 (`naf::verifier_pour`), avant tout calcul.
+    // En P27V01, la fiche Employeur est en NAF 2025 (`naf::verifier_pour`), avant tout calcul.
     crate::naf::verifier_pour(&norme, ent0)?;
     let fin_m = mois.dernier_jour();
     let periode_du_mois = Periode::du_mois(mois);

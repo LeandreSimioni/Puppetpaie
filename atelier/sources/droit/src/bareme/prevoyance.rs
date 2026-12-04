@@ -244,7 +244,7 @@ en vigueur au {} dans le catalogue de branche.",
     // connait.
     let Some(choix) = choix else {
         return Err(socle::refus!(
-            "Fiche Entreprise, « Santé des permanents », part employeur : à remplir. La convention {} en met au moins {} % \
+            "Fiche Employeur, « Santé des permanents », part employeur : à remplir. La convention {} en met au moins {} % \
 à la charge de l'employeur ; la part de la compagnie est sur son contrat de complémentaire santé.",
             idcc,
             socle::grandeurs::ecrit::texte::dit(minimum)
@@ -253,7 +253,7 @@ en vigueur au {} dans le catalogue de branche.",
     let part: Taux = *choix;
     if part < minimum || part > Taux::CENT_POUR_CENT {
         return Err(socle::refus!(
-            "Fiche Entreprise, « Santé des permanents », part employeur {} % : \
+            "Fiche Employeur, « Santé des permanents », part employeur {} % : \
 la convention {} met au moins {} % de la cotisation sante a la \
 charge de l'employeur (XII.2.1.11), et pas plus de 100.",
             socle::texte::virgule(part),
@@ -505,13 +505,13 @@ pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Op
     }
     if reg.contrat_requis == Some(true) && !contrat {
         return Err(socle::echec::refus_avec(
-            "La prévoyance des permanents de cette convention suit le contrat de la compagnie : poser ses taux dans la fiche entreprise, « Prévoyance des permanents ».",
+            "La prévoyance des permanents de cette convention suit le contrat de la compagnie : poser ses taux dans la fiche Employeur, « Prévoyance des permanents ».",
             Lieu {
                 detail: Some(format!(
                     "Prevoyance des permanents, convention {} : {} fixe les garanties \
 et leur repartition, pas le taux -- c'est celui du contrat que \
 l'entreprise a souscrit.\n  \
-A poser : fiche Entreprise, « Prévoyance des permanents », \
+A poser : fiche Employeur, « Prévoyance des permanents », \
 regime « contrat », avec ses taux (t1_non_cadre, t1_cadre), \
 lus sur le contrat ou l'appel de cotisations. Rien n'est calcule.",
                     idcc, reg.texte
@@ -539,7 +539,7 @@ lus sur le contrat ou l'appel de cotisations. Rien n'est calcule.",
         let pour = if cadre { "cadres" } else { "non-cadres" };
         let Some(t1_contrat) = ent_taux.and_then(|t| if cadre { t.t1_cadre.dite() } else { t.t1_non_cadre.dite() }) else {
             return Err(socle::refus!(
-                "Fiche Entreprise, « Prévoyance des permanents » : le regime \
+                "Fiche Employeur, « Prévoyance des permanents » : le regime \
 est « contrat d'entreprise » mais son taux {} manque. Un contrat \
 d'entreprise remplace le taux conventionnel : il faut le dire \
 en entier, sinon le moteur ne sait pas s'il atteint le \
@@ -550,7 +550,7 @@ minimum de la branche.",
         let propose = socle::grandeurs::courte(*t1_contrat);
         if let Some((mini, origine)) = minimum.as_ref().filter(|(mini, _)| propose < *mini) {
             return Err(socle::refus!(
-                "Fiche Entreprise, « Prévoyance des permanents », taux {} : \
+                "Fiche Employeur, « Prévoyance des permanents », taux {} : \
 {} : c'est sous le minimum de la branche ({}, {}).\n  \
 Une entreprise peut souscrire mieux que la convention, \
 jamais moins : le minimum conventionnel s'impose a elle. \
@@ -571,7 +571,7 @@ Corriger le contrat, ou revenir au regime conventionnel.",
             None => {
                 return Err(socle::refus!(
                     "Prévoyance des permanents, convention {} : {} ne fixe pas de taux de tranche 1 ; celui du contrat de \
-la compagnie se pose dans la fiche Entreprise, « Prévoyance des permanents ».",
+la compagnie se pose dans la fiche Employeur, « Prévoyance des permanents ».",
                     idcc, reg.texte
                 ))
             }
@@ -580,7 +580,7 @@ la compagnie se pose dans la fiche Entreprise, « Prévoyance des permanents ».
 
     if cadre && part_pat < catalogue()?.obligation_cadre.part_patronale {
         return Err(socle::echec::refus(
-            "Fiche Entreprise, « Prévoyance des permanents » : la part \
+            "Fiche Employeur, « Prévoyance des permanents » : la part \
 patronale d'un cadre ne peut pas descendre sous 100 % -- les \
 1,50 % de la tranche A sont dus << a titre exclusif >> par \
 l'employeur (ANI du 17/11/2017, art. 1er).",

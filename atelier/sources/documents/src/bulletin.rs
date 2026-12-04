@@ -280,7 +280,7 @@ pub fn smic_de_la_reduction(p: &Paie) -> R<String> {
 /// classement que la fiche porte dans la grille (`classement_conventionnel`) ; `None` quand ni l'une ni l'autre ne se
 /// lisent. Le metier est celui de la paie (`SalarieDuContrat::metier_de_la_paie`), son niveau celui que l'engagement `e`
 /// dit (`Engagement::niveau`), cadre ou non tel que la DSN le declare de la fiche de la paie (`emplois::cadre_du_contrat`),
-/// dans l'annexe de la convention que la fiche de l'entreprise dit (`annexe`).
+/// dans l'annexe de la convention que la fiche de l'employeur dit (`annexe`).
 pub(crate) fn classification(
     idcc: Option<&droit::fiche::Idcc>,
     annexe: Option<droit::fiche::AnnexeConvention>,
@@ -337,7 +337,7 @@ pub(crate) fn emploi_imprime(e: &engagement::Engagement, sal: &ChampsSalarie) ->
 
 pub fn convention_du_contrat(ent: &ChampsEntreprise, sp: Option<&droit::fiche::Spectacle>, sal: &ChampsSalarie, metier: Option<&droit::emplois::Metier>, jour: &Jour) -> R<(droit::fiche::Idcc, String)> {
     let Some(idcc_compagnie) = &ent.idcc else {
-        return Err(socle::echec::cle("La fiche entreprise ne dit pas sa convention collective : la choisir dans Configuration › Entreprise.", "idcc"));
+        return Err(socle::echec::cle("La fiche Employeur ne dit pas sa convention collective : la choisir dans Configuration › Employeur.", "idcc"));
     };
     let idcc = engagement::minima::idcc_du_contrat(idcc_compagnie, sp, sal, metier)?;
     let libelle = if idcc == droit::fiche::IDCC_1734 {
@@ -524,7 +524,7 @@ const LARGEURS_ANNEXE: [Mesure; 6] = [mesure!("0.46"), mesure!("0.11"), mesure!(
 ///   n'ajoute donc ni colonne « Taux employeur » ni lignes « dont ... » DANS la rubrique, que Q 10 refuse.
 ///   L'annexe est une page qui suit celle du bulletin.
 ///
-/// QUI CHOISIT : la compagnie, pour tous (`modele_bulletin` de la fiche entreprise, ou il se
+/// QUI CHOISIT : la compagnie, pour tous (`modele_bulletin` de la fiche Employeur, ou il se
 /// choisit) ; un salarie qui demande l'autre modele l'obtient par la case `modele_bulletin` de sa fiche (Avance),
 /// qui l'emporte. Sans choix : le simplifie. Le modele est un choix de la fiche (`droit::fiche::ModeleBulletin`), lu par
 /// sa forme : une valeur inconnue refuse la fiche (regle 1).

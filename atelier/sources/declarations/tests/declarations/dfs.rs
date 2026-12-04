@@ -37,7 +37,7 @@ struct Dfs {
 #[test]
 fn la_fiche_salarie_dit_une_profession_et_son_accord_la_fiche_entreprise_l_option() {
     // La fiche salarie dit la PROFESSION de l'article 5 de l'annexe IV du CGI (plus une categorie, « 20 » ou
-    // « 25 »), et l'accord du salarie quand l'option repose sur lui ; la fiche entreprise dit l'option de l'employeur
+    // « 25 »), et l'accord du salarie quand l'option repose sur lui ; la fiche Employeur dit l'option de l'employeur
     // (arrete du 4 septembre 2025, art. 9, I, al. 2 et 3). Le moteur verifie les valeurs (`champs::verifier_fiche`).
     let erreur = |nom: droit::fiche::NomDeFiche, cle: &str, v: &str| -> bool {
         anomalies(nom, &[(cle, v)]).iter().any(|a| a.champ.nom() == cle && a.gravite == Gravite::Erreur)

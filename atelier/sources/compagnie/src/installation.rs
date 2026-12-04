@@ -25,7 +25,6 @@ pub const MARQUEUR: NomDeFichier = socle::fichiers::MARQUEUR_COPIE;
 const COULEUR_DE_LA_CHARTE: CouleurDeCompagnie = CouleurDeCompagnie(std::borrow::Cow::Borrowed("#B22222"));
 /// La couleur de la compagnie, sous sa racine.
 const AFFICHAGE: CheminRelatif = CheminRelatif::du_moteur("config/affichage.json");
-const DOSSIER_ORIGINE: NomDeFichier = NomDeFichier::du_moteur(".origine");
 /// Ce qui appartient au poste et survit a une remise a zero.
 const PROPRES_AU_POSTE: [CheminRelatif; 4] =
     [crate::incidents::DIAGNOSTIC, crate::problemes::SIGNALEMENTS, crate::incidents::INCIDENTS, JOURNAL_INTERFACE];
@@ -239,8 +238,8 @@ pub fn est_fictive(racine: &Path) -> R<bool> {
 /// LA FICTIVE AJOUTEE : la compagnie que le « + » d'un logiciel bride ajoute. C'est une
 /// fictive (`est_fictive` : elle vit sous `fictives/`, s'ouvre sans mot de passe, ne retient aucune version, rien ne part
 /// d'elle a l'editeur qu'un incident ou un message), mais elle porte des donnees qu'on y a mises, pas celles d'une
-/// fictive livree : ses envois NE SONT PAS JOUES, ILS SONT REFUSES (`bridage::branchement`), elle n'a pas de photo
-/// d'origine ni de remise a zero, et la livraison des fictives (`compagnie::maj`) ne la touche jamais. SA MARQUE : le champ
+/// fictive livree : ses envois NE SONT PAS JOUES, ILS SONT REFUSES (`bridage::branchement`), elle n'a pas de remise
+/// a zero, et la livraison des fictives (`compagnie::maj`) ne la touche jamais. SA MARQUE : le champ
 /// `ajoutee` de son marqueur (`Marqueur`, que `accueil::ajouter_venant` ecrit) -- lu ICI et nulle part ailleurs.
 ///
 /// UN DOSSIER DE `fictives/` SANS MARQUEUR DE FICTIVE (un marqueur retire) se lit aussi comme ajoute : l'accueil le
@@ -253,8 +252,8 @@ pub fn est_ajoutee(racine: &Path) -> R<bool> {
     Ok(marque || (sous_les_fictives && !fictive))
 }
 
-/// UNE FICTIVE LIVREE : une fictive qui n'est pas ajoutee. Ses envois sont joues ; elle a sa photo d'origine et sa remise
-/// a zero.
+/// UNE FICTIVE LIVREE : une fictive qui n'est pas ajoutee. Ses envois sont joues ; elle a sa remise a zero, qui la
+/// reprend telle que la version installee la livre (`maj::fictive_au_clic`).
 pub fn est_fictive_livree(racine: &Path) -> R<bool> {
     Ok(est_fictive(racine)? && !est_ajoutee(racine)?)
 }
@@ -264,13 +263,13 @@ pub fn est_fictive_livree(racine: &Path) -> R<bool> {
 /// pas une fictive dont le nom est pris (`maj::poser_les_fictives_pretes`), n'en est jamais empechee.
 pub const PREFIXE_AJOUTEE: &str = "ajoutee-";
 
-/// La fiche entreprise telle qu'elle vaut aujourd'hui.
+/// La fiche Employeur telle qu'elle vaut aujourd'hui.
 fn fiche(racine: &Path) -> R<droit::fiche::ChampsEntreprise> {
     let f: droit::fiche::FicheEntrepriseDatee = droit::fiche::lire_fiche_posee(&droit::contexte::ENTREPRISE.dans(racine), droit::fiche::NomDeFiche::Entreprise)?;
     Ok(f.au(&droit::contexte::jour_reel()))
 }
 
-/// La fiche Entreprise de `racine` se lit-elle ? (Absente, elle ne se lit pas.) Une reprise du Drive n'est au bout que
+/// La fiche Employeur de `racine` se lit-elle ? (Absente, elle ne se lit pas.) Une reprise du Drive n'est au bout que
 /// si elle se lit (`routes::accueil::drive`).
 pub fn fiche_se_lit(racine: &Path) -> bool {
     fiche(racine).is_ok()
@@ -644,8 +643,8 @@ pub fn entree(id: IdDeCompagnie, racine: &Path, reelle: bool) -> R<Compagnie> {
     Ok(Compagnie { id, nom: n, lieu, racine: racine.to_path_buf(), reelle, couleur: couleur(racine)? })
 }
 
-/// Un dossier dont le nom commence par un point n'est jamais une compagnie : la photo d'origine des fictives
-/// (`.origine/`), le reste d'une compagnie supprimee qui ne s'est pas efface (`suppression::effacer`).
+/// Un dossier dont le nom commence par un point n'est jamais une compagnie : une fictive qu'on reprend
+/// (`.<nom>.ancienne`), ce qu'une version d'avant a laisse (`ANCIENNES_PHOTOS`, jusqu'au lancement), le reste d'une compagnie supprimee qui ne s'est pas efface (`suppression::effacer`).
 pub fn est_cache(p: &Path) -> bool {
     p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'))
 }
@@ -674,7 +673,7 @@ pub fn en_reprise(d: &Path) -> bool {
     crate::restauration::REPRISE_EN_COURS.dans(d).is_file()
 }
 
-/// Les compagnies sous `dossier` (celles qui ont leur fiche entreprise), par ordre de dossier ; aucune s'il n'existe pas.
+/// Les compagnies sous `dossier` (celles qui ont leur fiche Employeur), par ordre de dossier ; aucune s'il n'existe pas.
 /// UNE COMPAGNIE QUE SA REPRISE DU DRIVE N'A PAS FINIE N'EN EST PAS ENCORE UNE (`en_reprise`) : ni une tuile, ni ouverte,
 /// ni tenue a jour, sinon on y ecrirait en passant et la suite de sa reprise se refuserait (« dossier non vide »).
 fn sous_dossiers(dossier: &Path) -> R<Vec<PathBuf>> {
@@ -682,7 +681,7 @@ fn sous_dossiers(dossier: &Path) -> R<Vec<PathBuf>> {
 }
 
 /// LES DOSSIERS DE L'INSTALLATION `inst` QUE REMPLIT UNE REPRISE DU DRIVE PAS FINIE (`restauration::RepriseEnCours`),
-/// cherches par leur marque dans chaque groupe (`GROUPES`), qu'ils aient ou non deja leur fiche Entreprise : chacun son
+/// cherches par leur marque dans chaque groupe (`GROUPES`), qu'ils aient ou non deja leur fiche Employeur : chacun son
 /// identifiant et sa racine, par groupe puis par ordre de dossier.
 pub fn reprises_commencees(inst: &Path) -> R<Vec<(IdDeCompagnie, PathBuf)>> {
     let mut v = Vec::new();
@@ -724,7 +723,7 @@ const GROUPES: [(CheminRelatif, fn(NomDeFichier) -> IdDeCompagnie); 2] = [(COMPA
 
 /// LES COMPAGNIES DE L'INSTALLATION `inst`, LA SEULE LISTE, bridee ou non, dans l'ordre des tuiles : la vraie, la ou
 /// `IdDeCompagnie::racine` la met (qu'elle y soit ou non), puis celles de chaque groupe (`GROUPES`) qui ont leur fiche
-/// entreprise (`sous_dossiers`), par ordre de dossier. Chaque lecteur dit le filtre qu'il veut ; `lu` dit les groupes
+/// Employeur (`sous_dossiers`), par ordre de dossier. Chaque lecteur dit le filtre qu'il veut ; `lu` dit les groupes
 /// qui se lisent (un groupe qu'il ecarte n'est pas lu sur le disque).
 pub fn compagnies(inst: &Path, lu: impl Fn(&CheminRelatif) -> bool) -> R<Vec<(IdDeCompagnie, PathBuf)>> {
     let mut v = vec![(IdDeCompagnie::Reelle, IdDeCompagnie::Reelle.racine(inst))];
@@ -878,30 +877,8 @@ pub fn venue(racine: &Path) -> R<Option<Venue>> {
     Ok(creation(racine)?.map(|c| c.venue))
 }
 
-fn origine(racine: &Path) -> R<PathBuf> {
-    Ok(dessus(racine).join(DOSSIER_ORIGINE).join(nom_dossier(racine)?))
-}
-
-fn copier_arbre(de: &Path, vers: &Path, rel: &Path, sauf: &[CheminRelatif]) -> std::io::Result<()> {
-    std::fs::create_dir_all(vers.join(rel))?;
-    for e in std::fs::read_dir(de.join(rel))? {
-        let e = e?;
-        let r = rel.join(e.file_name());
-        let rs = r.to_string_lossy().replace('\\', "/");
-        if sauf.iter().any(|c| c.texte() == rs) || e.file_name() == "__pycache__" {
-            continue;
-        }
-        if e.file_type()?.is_dir() {
-            copier_arbre(de, vers, &r, sauf)?;
-        } else {
-            std::fs::copy(e.path(), vers.join(&r))?;
-        }
-    }
-    Ok(())
-}
-
 /// Le dossier `d` retire, s'il est la.
-fn retirer_dossier(d: &Path) -> R<()> {
+pub fn retirer_dossier(d: &Path) -> R<()> {
     match std::fs::remove_dir_all(d) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -909,58 +886,118 @@ fn retirer_dossier(d: &Path) -> R<()> {
     }
 }
 
-/// La photo d'origine d'une fictive, prise avant le premier geste (un dossier `.origine/<nom>/`).
-pub fn figer_origine(racine: &Path) -> R<()> {
-    if !est_fictive_livree(racine)? {
-        return Ok(());
-    }
-    let o = origine(racine)?;
-    if o.is_dir() {
-        return Ok(());
-    }
-    let provisoire = o.with_extension("part");
-    retirer_dossier(&provisoire)?;
-    copier_arbre(racine, &provisoire, Path::new(""), &PROPRES_AU_POSTE).map_err(|e| socle::echec::du_disque(&provisoire, &e))?;
-    std::fs::rename(&provisoire, &o).map_err(|e| socle::echec::du_disque(&o, &e))
-}
-
-/// La fictive revient a sa photo d'origine ; ce qui appartient au poste est garde. Rend (nom, deja).
-pub fn remettre_a_zero(inst: &Path, id: &IdDeCompagnie) -> R<(String, bool)> {
-    let mut trouvee = None;
+/// La fictive livree `id` de l'installation `inst` : seule une fictive livree se remet a zero.
+pub fn fictive_livree(inst: &Path, id: &IdDeCompagnie) -> R<Compagnie> {
     for c in liste_de(inst)? {
         if c.id == *id && !c.reelle && est_fictive_livree(&c.racine)? {
-            trouvee = Some(c);
+            return Ok(c);
         }
     }
-    let c = trouvee.ok_or_else(|| socle::echec::refus("Seule une compagnie fictive livrée se remet à zéro."))?;
-    let o = origine(&c.racine)?;
-    if !o.is_dir() {
-        return Ok((c.nom, true));
-    }
-    let parent = dessus(&c.racine);
-    let n = nom_dossier(&c.racine)?;
-    let neuve = parent.join(format!(".{}.neuve", n));
-    let ancienne = parent.join(format!(".{}.ancienne", n));
-    for d in [&neuve, &ancienne] {
-        retirer_dossier(d)?;
-    }
-    copier_arbre(&o, &neuve, Path::new(""), &[]).map_err(|e| socle::echec::du_disque(&neuve, &e))?;
+    Err(socle::echec::refus("Seule une compagnie fictive livrée se remet à zéro : choisissez l'une de leurs tuiles."))
+}
+
+/// La fictive `racine` remplacee par `neuve`, telle que la version installee la livre ; ce qui appartient au poste
+/// (`PROPRES_AU_POSTE`) passe de l'une a l'autre.
+pub fn remplacer_la_fictive(racine: &Path, neuve: &Path) -> R<()> {
+    let ancienne = dessus(racine).join(format!(".{}.ancienne", nom_dossier(racine)?));
+    retirer_dossier(&ancienne)?;
     for rel in PROPRES_AU_POSTE {
-        let source = rel.dans(&c.racine);
+        let source = rel.dans(racine);
         let octets = match std::fs::read(&source) {
             Ok(o) => o,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
             Err(e) => return Err(socle::echec::du_disque(&source, &e)),
         };
-        let cible = rel.dans(&neuve);
+        let cible = rel.dans(neuve);
         let d = dessus(&cible);
         std::fs::create_dir_all(&d).map_err(|e| socle::echec::du_disque(&d, &e))?;
         std::fs::write(&cible, octets).map_err(|e| socle::echec::du_disque(&cible, &e))?;
     }
-    std::fs::rename(&c.racine, &ancienne).map_err(|e| socle::echec::du_disque(&c.racine, &e))?;
-    std::fs::rename(&neuve, &c.racine).map_err(|e| socle::echec::du_disque(&neuve, &e))?;
-    retirer_dossier(&ancienne)?;
-    Ok((c.nom, false))
+    std::fs::rename(racine, &ancienne).map_err(|e| socle::echec::du_disque(racine, &e))?;
+    // La neuve qui ne se pose pas : l'ancienne revient a sa place avant que l'erreur remonte (sinon la fictive
+    // disparaitrait de l'accueil) ; si elle ne revient pas non plus, c'est cet echec qui remonte, l'autre se note.
+    if let Err(e) = std::fs::rename(neuve, racine) {
+        let pose = socle::echec::du_disque(neuve, &e);
+        return match std::fs::rename(&ancienne, racine) {
+            Ok(()) => Err(pose),
+            Err(r) => {
+                socle::echec::noter_echec(pose.classe, &pose.en_lignes());
+                Err(socle::echec::du_disque(&ancienne, &r))
+            }
+        };
+    }
+    retirer_dossier(&ancienne)
+}
+
+/// LE CATALOGUE DES FICTIVES (`donnees/fictives-livrees.json`) : les compagnies fictives que livre cette version, que
+/// la publication ecrit apres les avoir refaites (`publication::marquer_les_fictives`). Les fictives ne voyagent plus
+/// avec le logiciel : chacune se telecharge au premier clic sur sa tuile (`maj::fictive_au_clic`), et l'accueil montre
+/// d'emblee la tuile de celles qui ne sont pas encore la (`routes::accueil::liste`).
+pub const CATALOGUE_DES_FICTIVES: NomDeFichier = NomDeFichier::du_moteur("fictives-livrees.json");
+
+/// Le catalogue des fictives d'une version (`CATALOGUE_DES_FICTIVES`).
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CatalogueDesFictives {
+    pub quoi: String,
+    pub fictives: Vec<FictiveDuCatalogue>,
+}
+
+/// L'ARCHIVE D'UNE FICTIVE DANS LA DEMO : `<dossier>.tar.gz`, a cote du module de l'onglet. La publication l'ecrit
+/// (`publication::publier::archiver_la_demo`), le moteur de l'onglet la demande (`maj::fictive_au_clic`).
+pub fn archive_de_la_fictive(dossier: &NomDeFichier) -> R<NomDeFichier> {
+    NomDeFichier::lire(&format!("{}.tar.gz", dossier))
+}
+
+/// Une fictive du catalogue : son dossier sous `fictives/` (et le nom de son archive, `archive_de_la_fictive`), le nom
+/// et le lieu de sa tuile.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FictiveDuCatalogue {
+    pub dossier: NomDeFichier,
+    pub nom: String,
+    pub lieu: String,
+}
+
+/// LES PHOTOS D'ORIGINE qu'une version d'avant prenait de chaque fictive, pour la remettre a zero
+/// (`fictives/.origine/`) : la remise a zero retelecharge la fictive, plus rien ne les lit ; elles s'effacent au
+/// lancement (`interface::preparer_l_installation`).
+const ANCIENNES_PHOTOS: NomDeFichier = NomDeFichier::du_moteur(".origine");
+
+/// Les photos d'origine d'une version d'avant (`ANCIENNES_PHOTOS`), effacees ; rien, s'il n'y en a pas.
+pub fn effacer_les_anciennes_photos(inst: &Path) -> R<()> {
+    socle::fichiers::effacer(&inst.join(DOSSIER_FICTIVES).join(ANCIENNES_PHOTOS))
+}
+
+/// LE DEPOT DE TRAVAIL : le logiciel qui tourne depuis le depot Git (`.git` a cote de `logiciel/`). Il ne recoit jamais
+/// de fictive (elles s'y refont de leur scenario) et n'a pas de catalogue tant qu'on ne l'a pas publie.
+pub fn est_le_depot_de_travail() -> bool {
+    dessus(&logiciel()).join(".git").exists()
+}
+
+/// Les fictives que livre la version installee. Le depot de travail sans catalogue n'en livre aucune ; une installation
+/// publiee sans catalogue est incomplete.
+pub fn fictives_du_catalogue() -> R<Vec<FictiveDuCatalogue>> {
+    let p = dossier_du_code().join(CATALOGUE_DES_FICTIVES);
+    match lire_s_il_est_la::<CatalogueDesFictives>(&p, "La liste des compagnies fictives ne se lit pas : réinstallez PuppetPaie.")? {
+        Some(c) => Ok(c.fictives),
+        None if est_le_depot_de_travail() => Ok(Vec::new()),
+        None => Err(socle::echec::erreur(socle::echec::Classe::FichierAbsent, "La liste des compagnies fictives manque : réinstallez PuppetPaie.").au_fichier(&p)),
+    }
+}
+
+/// Le catalogue des fictives livrees sous `fictives/` (`base`, a cote de `logiciel/`), dans l'ordre des dossiers.
+pub fn catalogue_de(dossiers: &[PathBuf]) -> R<CatalogueDesFictives> {
+    let mut fictives = Vec::new();
+    for d in dossiers {
+        let (nom, lieu) = nom_et_lieu(d)?;
+        let mut nom = nom;
+        for suffixe in NATURES_DITES {
+            nom = nom.replace(suffixe, "");
+        }
+        fictives.push(FictiveDuCatalogue { dossier: nom_dossier(d)?, nom, lieu });
+    }
+    Ok(CatalogueDesFictives { quoi: "Les compagnies fictives que livre cette version : chacune se télécharge au premier clic sur sa tuile.".into(), fictives })
 }
 
 /// L'etiquette du bandeau d'une compagnie qui n'est pas reelle (deja en HTML).

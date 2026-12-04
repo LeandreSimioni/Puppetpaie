@@ -142,7 +142,7 @@ pub(crate) struct ValeursDeLaDemande {
 }
 
 /// OU UNE CASE RENVOIE, que la route rend sous elle (`renvoi`) : le sous-onglet des metiers, ou la case d'une autre fiche
-/// (l'option de la deduction forfaitaire, dans la fiche de l'entreprise), chacun son libelle.
+/// (l'option de la deduction forfaitaire, dans la fiche de l'employeur), chacun son libelle.
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "vers", rename_all = "snake_case")]
 pub(crate) enum RenvoiDeLaFiche {
@@ -411,11 +411,6 @@ impl PartieDeLaFiche {
         PartieDeLaFiche { cle: p.cle.to_string(), libelle: p.libelle.texte().to_string(), forme: p.forme, aide: None, exemple: None, prerempli: None, choix, boutons: false, ouverte: p.toujours }
     }
 
-    /// La meme partie, le moteur prenant `prerempli` pour elle vide (il le propose, la case le montre sans l'ecrire).
-    pub(crate) fn preremplie(self, prerempli: Option<ValeurDeCase>) -> PartieDeLaFiche {
-        PartieDeLaFiche { prerempli, ..self }
-    }
-
     /// UNE PARTIE OUVERTE QUE LA ROUTE COMPOSE, d'une case qu'une boite de saisie rend (`CaseDeLaFiche::de_parties`) ou
     /// qu'un geste fait saisir (`imprevus::GesteDeRoute::en_parties`) : son chemin dans la valeur, son libelle (la suite du
     /// libelle de sa case, « à » ; le jour du virement d'une annee de la CASC-SVP ; vide, rien), sa forme et ce que le
@@ -528,7 +523,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
         anomalies_enregistrees::<F>(&enregistree)?
     };
     let (phrase, phrases) = verdict(F::NOM, &anomalies)?;
-    // L'entreprise d'une fiche de salarie ou de spectacle est celle de la compagnie ; celle de la fiche entreprise, la
+    // L'entreprise d'une fiche de salarie ou de spectacle est celle de la compagnie ; celle de la fiche Employeur, la
     // fiche elle-meme, telle qu'on la saisit.
     let entreprise: &ChampsEntreprise = match F::a_juger(&plate) {
         FicheAJuger::Entreprise(e) => e,
@@ -835,7 +830,7 @@ fn choix_de(choix: &[String], libelles: Option<&Libelles>) -> Vec<Choix> {
 /// LES LISTES QUE LA FICHE D'UN SALARIE OFFRE, lues une fois par reponse (la fiche rendue, ou toutes les lignes de
 /// « Pour démarrer ») : les pays de naissance (la table « Pays » de la DSN), les pays de nationalite (le COG de l'INSEE),
 /// les metiers qu'une fiche choisit (`metiers::metiers_d_une_fiche`), et
-/// ce que la fiche de l'entreprise dit de la deduction forfaitaire specifique (sa phrase, quand la compagnie l'exerce).
+/// ce que la fiche de l'employeur dit de la deduction forfaitaire specifique (sa phrase, quand la compagnie l'exerce).
 pub(crate) struct ListesDuSalarie {
     pays_naissance: Vec<Choix>,
     pays: Vec<Choix>,
@@ -953,7 +948,7 @@ impl ListesDuSalarie {
 /// naissance, ce que le numero dit d'une naissance en metropole (la route y propose France : `proposer_au_salarie`) ; la
 /// nationalite DSN ne s'ouvre que pour un pays absent de la liste ; le metier se choisit dans les metiers d'une fiche et renvoie a l'onglet ou l'on en ajoute ; la complementaire
 /// sante dit ses niveaux, ou pourquoi elle ne se choisit pas ici (ses cases ne s'ouvrent pas, sa valeur se garde) ; la
-/// deduction forfaitaire dit ce qu'en dit la fiche de l'entreprise, et y renvoie.
+/// deduction forfaitaire dit ce qu'en dit la fiche de l'employeur, et y renvoie.
 fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes: &ListesDuSalarie, sante: Option<&SanteDuSalarie>, case: &mut CaseDeLaFiche) -> R<bool> {
     use droit::fiche::CaseSalarie as S;
     let est = |k: S| case.cle == CaseDeFiche::from(k);
@@ -1019,7 +1014,7 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
         }
     } else if est(S::DeductionForfaitaire) {
         case.dit.extend(listes.deduction_forfaitaire.clone());
-        case.renvoi = Some(RenvoiDeLaFiche::Case { libelle: "Fiche de l'entreprise", fiche: NomDeFiche::Entreprise, case: CaseEntreprise::DeductionForfaitaireOption.into() });
+        case.renvoi = Some(RenvoiDeLaFiche::Case { libelle: "Fiche de l'employeur", fiche: NomDeFiche::Entreprise, case: CaseEntreprise::DeductionForfaitaireOption.into() });
     }
     Ok(true)
 }
@@ -1141,6 +1136,14 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
             }
         }
         case.dit = vec![r.consequence.to_string()];
+    } else if est(CaseEntreprise::AnnexeConvention) {
+        // LES ANNEXES DE SA CONVENTION, et elles seules : celles que sa table des minima porte (les six de la 3090, les six
+        // de la 3252), l'annexe deja ecrite restant offerte telle qu'elle est.
+        let siennes = droit::minima::table()?.annexes_de(e.idcc.dite());
+        let ecrite = e.annexe_convention.dite().copied();
+        if let Some(choix) = case.choix.as_mut() {
+            choix.retain(|c| c.code().is_empty() || siennes.iter().chain(ecrite.as_ref()).any(|a| a.as_str() == c.code()));
+        }
     } else if est(CaseEntreprise::ModeleBulletin) {
         // Les deux modeles en boutons, chacun avec son bulletin d'exemple ; sans choix ecrit, celui que le moteur applique
         // (`documents::bulletin::modele_de_la_compagnie`) se montre choisi, et rien ne s'ecrit tant qu'on n'en change pas.
@@ -1177,6 +1180,16 @@ fn historique<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, table: &[Ch
         out.push(HistoireDUneCase { libelle, temps: t.dits(&|v| Some(en_mots(champ, francaise.as_ref(), v))) });
     }
     Ok(out)
+}
+
+/// UNE VALEUR DE LA CASE `champ` DANS UNE PHRASE (`ecriture::avertissement_en_phrases`) : en mots, comme son historique
+/// la dit (`en_mots`), entre guillemets ; vide, « vide ».
+pub(super) fn valeur_dite(champ: &Champ, v: Option<ValeurDeCase>) -> R<String> {
+    if v.is_none() {
+        return Ok("vide".to_string());
+    }
+    let francaise = ALaFrancaise::de(champ, sorte_de_la_case(champ)?)?;
+    Ok(format!("« {} »", en_mots(Some(champ), Some(&francaise), v)))
 }
 
 /// UNE VALEUR D'UNE CASE, EN MOTS : le libelle d'une valeur d'une liste de choix, « oui » ou « non » d'une case a

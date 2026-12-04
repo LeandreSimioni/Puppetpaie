@@ -64,7 +64,21 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     pub(crate) etat: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) montre: Option<DocumentMontre<C>>,
+    /// Le dossier que le rang dit, en tete de ce qu'il dit, avec le bouton qui l'ouvre (aucun : rien a ouvrir).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) dossier: Option<DossierDuRang>,
     pub(crate) gestes: Vec<GesteDeRoute<C, V, X>>,
+}
+
+/// UN DOSSIER QU'UN RANG DIT, ET LE BOUTON QUI L'OUVRE dans l'explorateur du poste : la ligne qui le dit (`dit`), son
+/// chemin, et le libelle du bouton (`ouvrir`). La page l'ouvre par le geste de la fenetre `ouvrir`
+/// (`compagnie::poste::ouvrir`) ; en ligne de commande, on lit le chemin.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct DossierDuRang {
+    pub(crate) dit: String,
+    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
+    pub(crate) chemin: std::path::PathBuf,
+    pub(crate) ouvrir: &'static str,
 }
 
 /// LE GESTE QUI ENREGISTRE LES CASES D'UN ECRAN RENDU : sa route, sa charge (`C`), le champ de cette charge ou vont les

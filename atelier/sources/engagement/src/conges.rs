@@ -1731,9 +1731,9 @@ fn avertir_feries(ctx: &Contexte, e: &Carte, presence: &Periode) -> R<Vec<Avis>>
     if !restants.is_empty() && dits.is_none() {
         out.push(avertir(format!(
             "{} : {} est ferie, et il a ete compte comme un jour travaille : \
-             la fiche Entreprise ne dit pas quels jours feries la compagnie \
+             la fiche Employeur ne dit pas quels jours feries la compagnie \
              chome. A regler une fois pour toutes : Configuration › \
-             Entreprise, « Jours feries chomes ».",
+             Employeur, « Jours feries chomes ».",
             qui,
             liste(&restants).iter().map(|(j, n)| format!("{} ({})", n, j)).collect::<Vec<_>>().join(", ")
         )));

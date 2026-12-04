@@ -24,6 +24,7 @@ mod notification_atmp;
 mod net_a_virer;
 mod duree_du_travail;
 mod arret_prolonge;
+mod arret_qui_ne_se_lit_pas;
 mod signalement_apres_echeance;
 mod cdd_d_artiste;
 mod aer;

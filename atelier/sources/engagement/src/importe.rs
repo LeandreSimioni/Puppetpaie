@@ -546,7 +546,7 @@ struct GraineDuBulletin {
 }
 
 impl PaieVersee {
-    /// L'ETABLISSEMENT DE LA PAIE, dans la fiche entreprise `fiche` du mois : celui que sa DSN declare quand la fiche le
+    /// L'ETABLISSEMENT DE LA PAIE, dans la fiche Employeur `fiche` du mois : celui que sa DSN declare quand la fiche le
     /// porte parmi ses autres etablissements (`ChampsEntreprise::etablissement`) ; sinon le siege (`None`). Un NIC que la
     /// fiche ne porte pas est celui du siege avant un changement de NIC (un demenagement), que la fiche n'a pas date
     /// (INFERENCE : une compagnie qui reprend son passe a deja ses etablissements dans sa fiche ; l'ancien logiciel

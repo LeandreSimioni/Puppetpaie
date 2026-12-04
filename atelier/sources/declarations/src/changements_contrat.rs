@@ -72,9 +72,9 @@ struct Modalite {
 enum Origine {
     /// Une case de la fiche du salarie, que son historique date.
     Salarie(CaseSalarie),
-    /// Une case de la fiche entreprise, que son historique date.
+    /// Une case de la fiche Employeur, que son historique date.
     Entreprise(CaseEntreprise),
-    /// Une case d'une piece de la fiche entreprise, que son historique date.
+    /// Une case d'une piece de la fiche Employeur, que son historique date.
     PieceDeLEntreprise(CasePieceEntreprise),
     /// L'etablissement que la carte de l'engagement dit : il change par un avenant, que la saisie date.
     Etablissement,
@@ -154,7 +154,7 @@ const MODALITES: [Modalite; 20] = [
     // Norme 2027 (P27V01) : « Ancienne application de la proratisation du Plafond de Securite Sociale a hauteur de la
     // quotite de travail » (cahier 2027.1.1, p. 242, `texte-2027/bloc-S21.G00.41.txt` l. 1439-1450 ; modalite, § 4.4.14.1,
     // `chapitre-4-controles.txt` l. 1047). 40.084 change avec le temps partiel (un avenant, date par la saisie), avec
-    // la renonciation de l'etablissement (la fiche entreprise) ou avec le statut d'artiste, que la loi exclut de la
+    // la renonciation de l'etablissement (la fiche Employeur) ou avec le statut d'artiste, que la loi exclut de la
     // proratisation (`calcul::plafond_temps_partiel`). Absente des DSN de 2026 : rien de declare, pas de bloc 41.
     d("S21.G00.40.084", "S21.G00.41.066", true, &[S(CaseSalarie::Statut), PE(CasePieceEntreprise::PlafondTempsPartiel)]),
 ];
@@ -215,8 +215,8 @@ fn date_du_changement(ctx: &Contexte, p: &Paie, md: &Modalite, decl: &Declare, m
     for origine in md.origines {
         let (depuis, ou, c): (Vec<Option<Jour>>, &str, CaseDeFiche) = match *origine {
             S(c) => (ctx.salarie_brut(&p.salarie.id).into_iter().flat_map(|b| b.depuis(c.into())).collect(), "la fiche du salarie", c.into()),
-            E(c) => (ctx.entreprise_brute().depuis(c.into()), "la fiche entreprise", c.into()),
-            PE(c) => (ctx.entreprise_brute().depuis(c.into()), "la fiche entreprise", c.into()),
+            E(c) => (ctx.entreprise_brute().depuis(c.into()), "la fiche Employeur", c.into()),
+            PE(c) => (ctx.entreprise_brute().depuis(c.into()), "la fiche Employeur", c.into()),
             // L'etablissement est de la carte : un avenant le change, que la saisie date (`date_modification`).
             Etablissement => continue,
         };

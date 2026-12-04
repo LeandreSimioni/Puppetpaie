@@ -15,7 +15,7 @@ fn usage() -> std::process::ExitCode {
          \x20       moteur-atelier empreintes   (l'empreinte de chaque texte depose, dans le LISEZ-MOI de son dossier)\n\
          \x20       moteur-atelier formulaire-fiche   (le formulaire publie de « Remplir ma fiche », dans atelier/site/fiche/formulaires)\n\
          \x20       moteur-atelier generer-tables SOURCES ESPACE   (les tables Unicode du moteur, depuis atelier/reference/sources, dans atelier/sources)\n\
-         \x20       moteur-atelier extraire naf|usages|formats|urssaf SOURCES... SORTIE.json [--remplacer]   (les referentiels : moteur-atelier extraire --aide)\n\
+         \x20       moteur-atelier extraire naf|usages|formats|urssaf|spst|emplois SOURCES... SORTIE.json [--remplacer]   (les referentiels : moteur-atelier extraire --aide)\n\
          \x20       moteur-atelier releve-codes ... | moteur-atelier releve-conventions ...   (les textes LEGI et KALI de la DILA : --aide)\n\
          \x20       moteur-atelier releve-missions SOURCES DONNEES   (les tables des missions a l'etranger de la DGFiP, avant de publier)\n\
          \x20       moteur-atelier fabriquer-bulletins DESCRIPTION.json DOSSIER [--gabarit coolpaie|spaiectacle]   (des bulletins fictifs)\n\
@@ -29,6 +29,10 @@ fn main() -> std::process::ExitCode {
     if let Err(m) = atelier::redirection::verifier_environnement() {
         eprintln!("{}", m.phrase);
         return std::process::ExitCode::from(2);
+    }
+    // Un binaire d'avant les sources le dit, a chaque lancement (`atelier::fraicheur`).
+    if let Some(attention) = atelier::fraicheur::avertissement() {
+        eprintln!("{}", attention);
     }
     routes::brancher();
     let args = socle::ligne::arguments();

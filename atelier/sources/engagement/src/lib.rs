@@ -746,7 +746,7 @@ impl Engagement {
     /// la saisie dit pour lui, sinon celui que la compagnie a choisi (`droit::versement`). C'est le jour ou se fait la
     /// retenue a la source (CGI, art. 1671, 1, `atelier/reference/sources/code-general-des-impots/articles-20261021.md`),
     /// donc celui ou se lit le taux de PAS du salarie. Ce que le logiciel paie a toujours l'un ou l'autre (la case de la
-    /// fiche entreprise, exigee : `droit::versement::Versement::de_la_fiche`) ; une paie importee n'a que ce que ses
+    /// fiche Employeur, exigee : `droit::versement::Versement::de_la_fiche`) ; une paie importee n'a que ce que ses
     /// pieces disent : `None`, elles ne le disent pas.
     pub fn versement_dit(&self) -> R<Option<Jour>> {
         match (self.date_paiement, &self.versement) {
@@ -1207,6 +1207,33 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
         }
         (None, _, _) => (None, None),
     };
+    // Une carte sans metier declare le code que le metier de la fiche de son salarie fait declarer
+    // (`Metier::code_emploi_ft`) : le code ouvert voisin quand la table ART a ferme celui de la fiche (une fiche MEN050
+    // declare MEN010, CCH-18) ; le libelle reste celui de la fiche, dont le metier n'a pas change.
+    let voisin_de_la_fiche = match (&carte.metier, &carte.salarie) {
+        (None, Some(cle)) => {
+            let salarie = fiche_du_salarie(ctx, cle)?;
+            let code_de_la_fiche = droit::fiche::Lue::dite(&salarie.champs.code_emploi_ft);
+            match code_de_la_fiche.map(emplois::CodeEmploi::du_code_declare).transpose()?.flatten() {
+                Some(code) => {
+                    let mf = code.metier(&ctx.racine).map_err(nomme)?;
+                    let declare = mf.code_emploi_ft();
+                    match code_de_la_fiche.filter(|c| **c != declare) {
+                        Some(_) => {
+                            let affichage = match droit::fiche::Lue::dite(&salarie.champs.emploi_affichage) {
+                                Some(a) => a.clone(),
+                                None => mf.libelle(),
+                            };
+                            Some((declare, affichage))
+                        }
+                        None => None,
+                    }
+                }
+                None => None,
+            }
+        }
+        _ => None,
+    };
     // Ce que la carte ecrit de l'emploi passe avant ce que le catalogue dit de son metier.
     let (m, n) = (du_metier.as_ref(), du_niveau.as_ref());
     let a_la_main = carte.emploi.as_ref();
@@ -1214,10 +1241,13 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
     Ok(droit::emplois::EmploiEngagement {
         // Le libelle que `resoudre` a donne a CE metier, feminin compris, quand la carte n'ecrit pas d'emploi (un `emploi`
         // ecrit a la main dirait un autre metier que lui).
-        emploi_affichage: if emploi_ecrit.is_none() { m.map(|d| d.emploi_affichage.clone()) } else { None },
+        emploi_affichage: if emploi_ecrit.is_none() { m.map(|d| d.emploi_affichage.clone()).or_else(|| voisin_de_la_fiche.as_ref().map(|(_, a)| a.clone())) } else { None },
         ecrit: droit::emplois::EmploiEcrit {
             pcs_ese: a_la_main.and_then(|e| e.pcs_ese.clone()).or_else(|| n.and_then(|d| d.pcs_ese.clone())),
-            code_emploi_ft: a_la_main.and_then(|e| e.code_emploi_ft.clone()).or_else(|| m.and_then(|d| d.code_emploi_ft.clone())),
+            code_emploi_ft: a_la_main
+                .and_then(|e| e.code_emploi_ft.clone())
+                .or_else(|| m.and_then(|d| d.code_emploi_ft.clone()))
+                .or_else(|| voisin_de_la_fiche.as_ref().map(|(c, _)| c.clone())),
             statut: a_la_main.and_then(|e| e.statut).or_else(|| m.map(|d| d.statut)),
             statut_conventionnel: a_la_main.and_then(|e| e.statut_conventionnel).or_else(|| n.and_then(|d| d.statut_conventionnel)),
             statut_categoriel_rc: a_la_main.and_then(|e| e.statut_categoriel_rc).or_else(|| n.map(|d| d.statut_categoriel_rc)),
@@ -1296,7 +1326,7 @@ pub(crate) fn engagements(
                     "{} : cet engagement est un contrat payé au mois ({}) qui commence le {}, et la compagnie ne dit pas \
                      qu'elle emploie des salariés au mois ce jour-là.\n\
                      \x20 À faire, dans cet ordre : cocher « La compagnie emploie aussi des salariés au mois » dans \
-                     Configuration › Entreprise (bloc « Vos salariés »), puis remplir ce que la case ouvre : la \
+                     Configuration › Employeur (bloc « Vos salariés »), puis remplir ce que la case ouvre : la \
                      complémentaire santé de chaque permanent (obligatoire, art. L911-7, le logiciel ne paie pas sans \
                      elle) et, pour un non-cadre de moins d'un an dans l'entreprise, son entrée dans la branche.\n\
                      \x20 Si ce n'était pas voulu : la nature se change sur la carte ; un intermittent au cachet est \
@@ -3256,7 +3286,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
     // representations du salarie dans le mois, sur ses cartes validees et la carte de la paie, comme sa validation, et
     // les heures par semaine du contrat de cette carte (`minima::compte_du_salarie`).
     for (p, carte) in paies.iter_mut().zip(&data.engagements) {
-        let compte = crate::minima::compte_du_salarie(&ctx.racine, data, &p.salarie.id, Some(carte))?;
+        let compte = crate::minima::compte_du_salarie(&ctx.racine, data, &p.salarie.id, crate::minima::CarteDuCompte::Ecrite(carte))?;
         p.ecrire().compte_du_mois = Some(compte);
         let mut avis = crate::minima::avertissements(ctx, p)?;
         avis.extend(crate::minima::sous_le_smic(ctx, p)?);

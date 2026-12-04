@@ -55,6 +55,10 @@ fabrique-pdf = { path = "../fabrique-pdf" }
 # Les arguments du processus, que seul `socle::ligne` lit.
 socle = { path = "../socle" }
 tauri = { version = "2", features = [] }
+# Le selecteur de dossier du systeme (« Changer de dossier », a l'accueil) : la fenetre de l'explorateur sous Windows, en
+# mode dossier. Appele du seul Rust (`main.rs`, `choisir_un_dossier`) : la page n'a aucune permission sur lui. Epingle a
+# la 2.8.4, la derniere qui suit le tauri 2.12 du verrou (la 2.9 exige tauri 2.13).
+tauri-plugin-dialog = "=2.8.4"
 
 [profile.release]
 opt-level = "z"

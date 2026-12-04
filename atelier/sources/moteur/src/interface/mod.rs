@@ -94,13 +94,22 @@ const CALE: &str = r#"<script>
 ///   aux tuiles ;
 /// - `fermer`, `redemarrer` : fermer la fenetre, la rouvrir sur la version prete ; `maj` : ou en est la recherche que la
 ///   fenetre mene en fond (la version, elle, est la route `maj-etat`) ; `site` : ouvrir dans le navigateur du poste le site
-///   de l'editeur (le lien de l'auteur, `poste::ouvrir_site`, qui refuse toute autre adresse).
+///   de l'editeur (le lien de l'auteur, `poste::ouvrir_site`, qui refuse toute autre adresse) ; `ouvrir` : ouvrir dans
+///   l'explorateur un dossier de l'installation qu'une route a rendu (« Où est le logiciel »).
+/// Dans l'une et l'autre page, quand la fenetre sait faire choisir un dossier (`Fenetre::choisir_un_dossier`, posee par la
+/// fenetre Tauri) : `choisir_dossier`, le selecteur de dossier du systeme ; sans lui, la page ne le voit pas.
 /// Le parametre de l'adresse qui porte le jeton de la fenetre (`autorise`), la premiere fois : ensuite, un cookie.
 const JETON: &str = "jeton";
-const NOMS_ACCUEIL: &str = r#"["choisir", "verifier", "accueil", "fermer", "redemarrer", "maj", "site"]"#;
+const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "maj", "site", "ouvrir"];
 /// Dans la page d'une compagnie : revenir aux compagnies, la mise a jour (`js/mise-a-jour.js`), ouvrir ce qu'une route a
 /// rendu (`poste.rs`), le site de l'editeur (`site`), la veille de la fenetre (`js/veille.js`).
-const NOMS_LOGICIEL: &str = r#"["accueil", "maj", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant"]"#;
+const NOMS_LOGICIEL: &[&str] = &["accueil", "maj", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant"];
+/// Le selecteur de dossier du systeme, quand la fenetre en a un.
+const CHOISIR_DOSSIER: &str = "choisir_dossier";
+
+/// CE QUE FAIT « CHOISIR UN DOSSIER » : ouvrir le selecteur de dossier du systeme, depuis le dossier donne s'il en est
+/// un, et rendre le dossier choisi ; aucun : on a annule. `Err` : le systeme rend ce qui n'est pas un dossier du disque.
+pub type ChoisirUnDossier = Arc<dyn Fn(Option<&Path>) -> R<Option<PathBuf>> + Send + Sync>;
 
 /// UN ARGUMENT D'UN GESTE DE LA FENETRE (`window.pywebview.api.<nom>(...)`, poste en liste) : un texte, ou un oui-non.
 #[derive(Debug, Deserialize)]
@@ -134,6 +143,12 @@ enum Geste {
     /// Fait ; `recharger` : la fenetre revient sur `/`, le serveur sait quelle page montrer.
     Fait { ok: bool, recharger: bool },
     Dit { ok: bool, phrase: String },
+    /// Le dossier choisi dans le selecteur du systeme ; aucun : on a annule.
+    Dossier {
+        ok: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        chemin: Option<String>,
+    },
     Veille { ok: bool, etat: Box<EtatDeLaVeille> },
     Etape { ok: bool, etat: veille::EtapeDeLaVeille },
     Maj { ok: bool, etat: compagnie::maj::EtatDeLaRecherche },
@@ -206,6 +221,8 @@ pub struct Fenetre {
     /// Ce que fait « fermer » : arreter le processus (le navigateur), ou fermer la fenetre Tauri ; vrai si la fermeture
     /// est partie.
     pub fermer: Mutex<Option<Box<dyn Fn() -> bool + Send>>>,
+    /// Le selecteur de dossier du systeme (la fenetre Tauri le pose) ; aucun : le navigateur, la demo, ou il n'y en a pas.
+    pub choisir_un_dossier: Mutex<Option<ChoisirUnDossier>>,
 }
 
 /// La cle d'une compagnie dans la fenetre : son dossier resolu ; un dossier qui ne se resout plus (efface, deplace) se
@@ -396,12 +413,13 @@ fn json_dans_la_page(v: &impl serde::Serialize) -> String {
     socle::ecriture::json_en_ligne(v).replace('<', "\\u003c").replace('>', "\\u003e").replace('&', "\\u0026")
 }
 
-fn page(corps: &str, jeton: &socle::secret::Secret, noms: &str) -> String {
+fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
+    let noms = socle::ecriture::json_en_ligne(noms);
     // Ce que l'accueil et les pages du mot de passe disent : les phrases de la fenetre (`{{P:...}}`), la page n'en ecrit aucune.
     let corps = PHRASES_DE_L_ACCUEIL.iter().fold(corps.to_string(), |c, (cle, phrase)| c.replace(&format!("{{{{P:{}}}}}", cle), phrase));
     format!(
         "<!doctype html>\n<html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>PuppetPaie</title>\n{}</head><body>\n{}\n</body></html>",
-        CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", noms),
+        CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &noms),
         corps
     )
 }
@@ -437,10 +455,12 @@ fn page_accueil() -> R<String> {
         tuiles.push((
             c.reelle,
             format!(
-                "<div class=\"tuile{}\" data-id=\"{}\"{}><div class=\"tete\"><div class=\"medaillon\">{}</div>{}</div><div class=\"corps\"><span class=\"nom\">{}</span><span class=\"lieu\">{}</span></div></div>",
+                "<div class=\"tuile{}\" data-id=\"{}\"{}{}><div class=\"tete\"><div class=\"medaillon\">{}</div>{}</div><div class=\"corps\"><span class=\"nom\">{}</span><span class=\"lieu\">{}</span></div></div>",
                 if c.reelle { "" } else { " fictive" },
                 echapper(&c.id.to_string()),
                 if c.reelle { format!(" style=\"--cie:{}\"", c.couleur) } else { String::new() },
+                // Une fictive livree pas encore la : le clic la telecharge (`fictives-telecharger`) avant de l'ouvrir.
+                if c.a_telecharger { " data-telecharger" } else { "" },
                 medaillon,
                 marque,
                 echapper(&c.nom),
@@ -509,7 +529,7 @@ fn page_de_la_convention(racine: &Path, reponse: &RouteReponse) -> R<String> {
 }
 
 /// La page du logiciel, telle que la fenetre la recoit (publique pour `tests/interface_fichiers.rs`).
-pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret) -> R<String> {
+pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]) -> R<String> {
     let brut = std::fs::read_to_string(ressources().join("index.html")).map_err(|e| socle::echec::du_disque(&ressources().join("index.html"), &e))?;
     let copie = installation::est_copie(racine);
     let mut p = brut
@@ -520,7 +540,7 @@ pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret) -> R<String> 
         .replace("{{STYLE_COMPAGNIE}}", &style_de_la_compagnie(racine)?)
         .replace("{{PHRASES}}", &socle::ecriture::json_en_ligne(&PHRASES_DE_LA_FENETRE))
         .replace("{{VERSION_DITE}}", &format!("version {}{}", version(), if compagnie::bridage::est_bride() { " &middot; d&eacute;mo" } else { "" }));
-    let cale = CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", NOMS_LOGICIEL);
+    let cale = CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms));
     // Avant le PREMIER script de la page (`/js/montrer.js`, puis `/js/tuyau.js`, qui definit `api`) : la cale doit exister
     // avant eux.
     p = p.replacen("<script src=\"/js/", &format!("{}<script src=\"/js/", cale), 1);
@@ -541,6 +561,7 @@ impl Fenetre {
             journal: Mutex::new(None),
             veille,
             fermer: Mutex::new(None),
+            choisir_un_dossier: Mutex::new(None),
         }))
     }
 
@@ -647,9 +668,6 @@ impl Fenetre {
 
     /// La compagnie choisie devient celle de la fenetre ; une fictive s'ouvre sans mot de passe.
     fn prendre(&self, racine: PathBuf) -> R<()> {
-        if let Err(e) = installation::figer_origine(&racine) {
-            self.ecrire(&format!("Photo d'origine non prise : {}\n", e.en_lignes()));
-        }
         // Aucune variable du processus ne dit la compagnie : chaque route la recoit (`--racine`, `o["racine"]`,
         // le `Contexte`), et la fenetre pourra en servir plusieurs a la fois.
         let journal = JOURNAL_INTERFACE.dans(&racine);
@@ -916,6 +934,16 @@ impl Fenetre {
         api::route_de_l_installation(nom, charge)
     }
 
+    /// Les gestes de la fenetre qu'une page voit : les siens (`de_la_page`), et le selecteur de dossier quand la fenetre en
+    /// a un.
+    fn noms(&self, de_la_page: &[&'static str]) -> Vec<&'static str> {
+        let mut noms = de_la_page.to_vec();
+        if tenu(&self.choisir_un_dossier).is_some() {
+            noms.push(CHOISIR_DOSSIER);
+        }
+        noms
+    }
+
     /// Les gestes de la fenetre elle-meme (`window.pywebview.api.<nom>(...)`, `NOMS_ACCUEIL`, `NOMS_LOGICIEL`).
     fn lanceur(&self, nom: &str, args: &[Argument]) -> Geste {
         match self.geste(nom, args) {
@@ -954,6 +982,37 @@ impl Fenetre {
             ("ouvrir", Phase::Ouverte { racine, .. }) => {
                 let phrase = poste::ouvrir_pour_la_page(&racine, texte(args, 0)?, oui_non(args, 1)?)?;
                 Ok(Geste::Dit { ok: true, phrase })
+            }
+            // A l'accueil : le seul dossier que la route rend (« Où est le logiciel ») est celui de l'installation, et
+            // seul lui s'ouvre ; tout autre chemin se refuse (l'explorateur lancerait un programme qu'on lui donne).
+            ("ouvrir", Phase::Accueil) => {
+                let base = installation::base();
+                let [Argument::Texte(chemin), Argument::OuiNon(false)] = args else {
+                    return Err(socle::echec::refus("À l'accueil, ce geste de la fenêtre n'ouvre que le dossier du logiciel."));
+                };
+                if Path::new(chemin.trim()) != base {
+                    return Err(socle::echec::refus_avec(
+                        "À l'accueil, seul le dossier du logiciel s'ouvre.",
+                        socle::echec::Lieu { chemin: Some(chemin.clone()), ..Default::default() },
+                    ));
+                }
+                Ok(Geste::Dit { ok: true, phrase: poste::ouvrir(&base)? })
+            }
+            // LE SELECTEUR DE DOSSIER DU SYSTEME, depuis le dossier que la case porte deja s'il en est un : le dossier
+            // choisi, ou rien si l'on a annule. Une fenetre sans selecteur ne l'offre pas (`noms`).
+            (CHOISIR_DOSSIER, _) => {
+                let depuis = match args.first() {
+                    Some(Argument::Texte(t)) if !t.trim().is_empty() => Some(PathBuf::from(t.trim())),
+                    Some(Argument::Texte(_)) | None => None,
+                    Some(Argument::OuiNon(_)) => return Err(socle::refus!("Ce geste de la fenêtre attend un texte en argument 1.")),
+                };
+                // Le selecteur se prend hors du verrou : la page se sert pendant qu'il est ouvert.
+                let choisir = tenu(&self.choisir_un_dossier).clone();
+                let Some(choisir) = choisir else {
+                    return Err(socle::echec::refus("Cette fenêtre ne sait pas faire choisir un dossier : tapez-le dans sa case."));
+                };
+                let depuis = depuis.filter(|d| d.is_dir());
+                Ok(Geste::Dossier { ok: true, chemin: choisir(depuis.as_deref())?.map(|d| d.to_string_lossy().into_owned()) })
             }
             // LA VEILLE DE LA FENETRE : son etat, l'etape du passage en cours, un passage tout de suite (un passage appelle
             // la route `ouverture`, qui releve et sauvegarde).
@@ -1135,7 +1194,7 @@ impl Fenetre {
                 }
                 let html = match self.phase() {
                     Phase::Accueil => match page_accueil() {
-                        Ok(p) => page(&p, &self.jeton, NOMS_ACCUEIL),
+                        Ok(p) => page(&p, &self.jeton, &self.noms(NOMS_ACCUEIL)),
                         Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
                     },
                     Phase::MotDePasse { racine, premiere } => {
@@ -1146,9 +1205,9 @@ impl Fenetre {
                             Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
                         };
                         let gabarit = if premiere { CHOIX_MOT_DE_PASSE } else { MOT_DE_PASSE };
-                        page(&gabarit.replace("{{ADMINISTRATEUR}}", &json_dans_la_page(&etat)), &self.jeton, NOMS_ACCUEIL)
+                        page(&gabarit.replace("{{ADMINISTRATEUR}}", &json_dans_la_page(&etat)), &self.jeton, &self.noms(NOMS_ACCUEIL))
                     }
-                    Phase::Ouverte { racine, .. } => match page_logiciel(&racine, &self.jeton) {
+                    Phase::Ouverte { racine, .. } => match page_logiciel(&racine, &self.jeton, &self.noms(NOMS_LOGICIEL)) {
                         Ok(p) => p,
                         Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
                     },
@@ -1229,7 +1288,7 @@ impl Fenetre {
     }
 
     /// L'apercu d'un modele de bulletin : le PDF d'une paie fictive, que la route `bulletin-modele-apercu` fait dans le
-    /// processus de la fenetre, comme toute route ; la fiche Entreprise l'ouvre a cote de chaque modele.
+    /// processus de la fenetre, comme toute route ; la fiche Employeur l'ouvre a cote de chaque modele.
     fn apercu_bulletin(&self, r: &Requete) -> Reponse {
         let interdit = Reponse::nouvelle(403, "text/plain", Vec::new());
         let Phase::Ouverte { racine, .. } = self.phase() else { return interdit };
@@ -1342,9 +1401,13 @@ pub fn ligne_de_route(nom: Route, duree: Duration, rendu: &RouteReponse) -> Stri
 /// (`maj::noter`).
 pub fn preparer_l_installation() {
     let inst = compagnie::maj::installation();
-    // Une livraison de compagnies fictives prete (`maj::preparer_les_fictives`) remplace celles du poste, avant toute fenetre.
+    // Une livraison de compagnies fictives qu'une version d'avant a preparee remplace celles du poste, avant toute fenetre.
     if let Some(t) = compagnie::maj::poser_les_fictives_pretes(&inst) {
         compagnie::maj::noter(&inst, &t);
+    }
+    // Les photos d'origine des fictives qu'une version d'avant prenait : plus rien ne les lit.
+    if let Err(e) = installation::effacer_les_anciennes_photos(&inst) {
+        compagnie::maj::noter(&inst, &format!("Les anciennes photos d'origine des fictives ne s'effacent pas : {}", e.phrase));
     }
     // Une compagnie supprimee dont un fichier resistait (`suppression::effacer`) : son reste cache part maintenant.
     match suppression::effacer_les_restes(&inst) {

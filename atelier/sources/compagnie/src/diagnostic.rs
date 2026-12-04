@@ -365,7 +365,7 @@ fn construire(racine: &Path) -> Personnes {
                 }
                 ajouter(noms, "compagnie".to_string(), &mut inconnues);
             }
-            Err(e) => inconnues = Some(format!("la fiche de l'entreprise ne se lit pas ({})", e.phrase)),
+            Err(e) => inconnues = Some(format!("la fiche de l'employeur ne se lit pas ({})", e.phrase)),
         }
     }
     tous.sort_by_key(|m| std::cmp::Reverse(m.len()));

@@ -203,14 +203,7 @@ fn majuscule(t: &str) -> String {
 /// « Message d'erreur » a afficher (`gip-mds-specifications-schema-bilans-vt2.2-20201118.txt`, l. 251-252). Un corps qui
 /// ne se lit pas en bilan n'en donne aucun : la phrase dit alors ou l'avis se relit, et le corps entier part a part.
 fn motifs_du_rejet(corps: &[u8]) -> Vec<String> {
-    let lu = if corps.starts_with(&[0x1f, 0x8b]) {
-        match gunzip(corps) {
-            Ok(o) => o,
-            Err(_) => return Vec::new(),
-        }
-    } else {
-        corps.to_vec()
-    };
+    let Ok(lu) = corps_d_erreur_lu(corps) else { return Vec::new() };
     let mut motifs: Vec<String> = Vec::new();
     for a in crate::retours::anomalies_codees_d_octets(&lu).into_iter().flatten() {
         let m = socle::texte::strip(&a.message).to_string();
@@ -843,11 +836,23 @@ pub fn debut_lisible(o: &[u8], n: usize) -> String {
     debut(&utf8_remplace(o), n)
 }
 
-/// Le debut lisible du corps d'une reponse d'erreur, ou la panne de sa lecture.
+/// Le debut lisible du corps d'une reponse d'erreur (`corps_d_erreur_lu`), ou la panne de sa lecture.
 fn debut_du_corps(corps: Result<Vec<u8>, Box<Panne>>, n: usize) -> String {
-    match corps {
+    match corps.and_then(|c| corps_d_erreur_lu(&c).map_err(Box::new)) {
         Ok(c) => debut_lisible(&c, n),
         Err(illisible) => format!("Le corps de la reponse ne s'est pas lu : {}", echec_brut(*illisible).echec.phrase),
+    }
+}
+
+/// LE CORPS D'UNE REPONSE D'ERREUR, TEL QU'IL SE LIT : un organisme peut le servir compresse (le 404 d'un telechargement
+/// de retour DPAE), ce que ses deux premiers octets montrent (0x1f 0x8b, l'en-tete que `gunzip` verifie) ; il se
+/// decompresse alors. Le detail d'une panne (`debut_du_corps`) et les motifs d'un avis de rejet (`motifs_du_rejet`) le
+/// lisent ainsi.
+fn corps_d_erreur_lu(corps: &[u8]) -> Result<Vec<u8>, Panne> {
+    if corps.starts_with(&[0x1f, 0x8b]) {
+        gunzip(corps)
+    } else {
+        Ok(corps.to_vec())
     }
 }
 

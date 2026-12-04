@@ -21,7 +21,7 @@ use socle::echec::{de_cote, Classe, R};
 const TITRE_A_COMPLETER: &str = "A COMPLETER";
 
 /// Où une ligne mène : ce que l'écran en dit (`ou`), et l'onglet de la Configuration qu'elle ouvre (`onglet`).
-const ENTREPRISE: (&str, &str) = ("Configuration › Entreprise", "entreprise");
+const ENTREPRISE: (&str, &str) = ("Configuration › Employeur", "entreprise");
 
 /// UNE LIGNE DE « POUR DEMARRER » : la case a remplir (`case`, son chemin dans la fiche, que l'ecran dessine ; `champ`, la
 /// racine de ce chemin ; aucune pour ce qui ne se remplit pas dans une fiche), ou elle vit (`ou`, `onglet`), ou la
@@ -193,19 +193,19 @@ pub struct PourDemarrer {
     pub poses: Vec<Pose>,
 }
 
-/// Le champ `cle` de la fiche entreprise (`champs-base.json`), que cette table doit porter.
+/// Le champ `cle` de la fiche Employeur (`champs-base.json`), que cette table doit porter.
 fn champ_entreprise(cle: impl Into<CaseDeFiche>) -> R<crate::champs::Champ> {
     let cle = cle.into();
     crate::champs::champ(NomDeFiche::Entreprise, cle)?.ok_or_else(|| socle::echec::livree(&crate::champs::BASE, &format!("entreprise.{}", cle)))
 }
 
-/// Le libelle et l'aide du champ `cle` de la fiche entreprise (`champs-base.json`).
+/// Le libelle et l'aide du champ `cle` de la fiche Employeur (`champs-base.json`).
 fn champ(cle: impl Into<CaseDeFiche>) -> R<(String, String)> {
     let c = champ_entreprise(cle)?;
     Ok((c.libelle, c.aide))
 }
 
-/// Une ligne qui bloque, sur une case de la fiche entreprise ; une structure dit ses cases (leur nom, leur forme, leurs
+/// Une ligne qui bloque, sur une case de la fiche Employeur ; une structure dit ses cases (leur nom, leur forme, leurs
 /// valeurs), d'apres la table qui les decrit.
 fn manque_de_la_case(cle: impl Into<CaseDeFiche>, libelle: String, bloque: &str, trouver: String) -> R<Manque> {
     let nom: CaseDeFiche = cle.into();
@@ -502,7 +502,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         },
     }
     // LE TAUX AT/MP DES ANNEES D'AVANT dont une paie reprise ne se compare pas sans lui (son bulletin ne l'imprime pas :
-    // `engagement::ecarts::annees_du_taux_atmp_a_dire`). La fiche Entreprise le porte, une ligne par annee, datee de
+    // `engagement::ecarts::annees_du_taux_atmp_a_dire`). La fiche Employeur le porte, une ligne par annee, datee de
     // l'effet de sa notification (`droit::bareme::taux_atmp_de_l_annee`). Rien ne se refuse sans lui : la paie reprise
     // ne se compare pas, et se compare quand il est dit.
     let annees_atmp = engagement::ecarts::annees_du_taux_atmp_a_dire(ctx, an)?;
@@ -579,7 +579,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
 /// forfaitaire specifique est un choix de la compagnie, salarie par salarie, que la fiche porte par la profession
 /// (Léandre, 23/11/2026 : « on fait l'abattement qu'on veut » ; arrete du 4 septembre 2025, art. 9, I). L'import n'en
 /// ecrit rien ; ce que les bulletins faisaient se garde, propose (Léandre, 24/11/2026 : « on garde au max les choix
-/// qu'avait faits la compagnie avant »). Tant que la compagnie n'exerce pas l'option (fiche entreprise), une ligne la
+/// qu'avait faits la compagnie avant »). Tant que la compagnie n'exerce pas l'option (fiche Employeur), une ligne la
 /// demande, qui dit le fait : la profession d'un salarie ne s'ouvre pas sans elle (`si_entreprise` de
 /// `champs-base.json`). Le fondement de l'option (accord collectif, du CSE, de chaque salarie) ne s'imprime sur aucun
 /// bulletin : il ne se propose pas ; vide, aucune paie n'est abattue. L'option posee, la ligne de chaque salarie dont la

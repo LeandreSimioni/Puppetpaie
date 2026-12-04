@@ -145,7 +145,7 @@ pub fn dsn_qui_porte(ctx: &Contexte, mois: Mois) -> R<Mois> {
 }
 
 /// LE PREMIER MOIS DONT LA COMPAGNIE DOIT UNE DSN, quand on le sait. Une compagnie neuve n'est en retard de rien : le
-/// premier mois du est celui de sa premiere embauche (`premiere_embauche` de la fiche Entreprise) ; sans cette date, une
+/// premier mois du est celui de sa premiere embauche (`premiere_embauche` de la fiche Employeur) ; sans cette date, une
 /// compagnie qui n'a ni paie saisie ni DSN au journal n'a encore rien a declarer avant le mois courant (des fiches ne
 /// sont pas un passe). `None` : rien ne borne -- une compagnie qui a deja des paies ou des declarations.
 pub fn premier_mois_du(ctx: &Contexte) -> R<Option<Mois>> {

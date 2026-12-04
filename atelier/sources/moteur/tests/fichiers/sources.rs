@@ -1,6 +1,6 @@
 //! LE VERIFICATEUR DES SOURCES : toute valeur qu'un fichier livre fonde sur un texte le cite (`droit::source`), et la citation
 //! s'y lit (atelier/AGENTS.md, « Les sources »). Pour chaque `source` des baremes (`logiciel/donnees/baremes/`), des
-//! regles des permanents (`permanents-base.json`), des natures de contrat (`contrats-base.json`), de la prevoyance de branche (`prevoyance-conventionnelle-base.json`), des organismes (`organismes-base.json`), de la CASC-SVP (`casc-svp-base.json`), des clauses conventionnelles (`clauses-conventionnelles-base.json`), de la table MNATA (`mnata-base.json`), des minima conventionnels (`minima-conventionnels.json`), de l'allocation des intermittents (`allocation-intermittents.json`), de la PCS-ESE d'un niveau dit (`emplois-base.json`), des rubriques livrees (`rubriques-base.json` : le `fondement` d'une rubrique, et les sections `hors_du_contrat`, `heures_deja_comptees`, `repetitions`, `representations`) et de la banque des conseils (`conseils.json`) : le fichier est depose dans le depot, la citation s'y lit a l'identique (a la
+//! regles des permanents (`permanents-base.json`), des natures de contrat (`contrats-base.json`), de la prevoyance de branche (`prevoyance-conventionnelle-base.json`), des organismes (`organismes-base.json`), de la CASC-SVP (`casc-svp-base.json`), des clauses conventionnelles (`clauses-conventionnelles-base.json`), de la table MNATA (`mnata-base.json`), des minima conventionnels (`minima-conventionnels.json`), de l'allocation des intermittents (`allocation-intermittents.json`), de l'indemnite de maternite d'une intermittente (`maternite-intermittents.json`), de la PCS-ESE d'un niveau dit (`emplois-base.json`), des rubriques livrees (`rubriques-base.json` : le `fondement` d'une rubrique, et les sections `hors_du_contrat`, `heures_deja_comptees`, `repetitions`, `representations`) et de la banque des conseils (`conseils.json`) : le fichier est depose dans le depot, la citation s'y lit a l'identique (a la
 //! casse, aux blancs, aux apostrophes et aux guillemets pres ; « […] » separe des fragments ; l'article d'un entrepot de la
 //! DILA, toutes ses versions deposees ; une version datee d'un article de code, `xml-versions/`, en vigueur l'annee du
 //! bareme qui la cite) ; les textes d'un fondement `Texte` ont un seul emetteur, une convergence en a au
@@ -282,7 +282,7 @@ fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
     for nom in &baremes {
         fondements(&lu(nom), nom, &mut tous);
     }
-    for nom in ["permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json"] {
+    for nom in ["permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "maternite-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json"] {
         fondements(&lu(nom), nom, &mut tous);
     }
     let banque = lu("conseils.json");
@@ -417,6 +417,10 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                 }
                 let grilles: Vec<&Value> = std::iter::once(c).chain(c["accords"].as_array().into_iter().flatten()).collect();
                 let repris = x["montant"].is_object();
+                // Une ligne de grille reprise n'est que dans les grilles qui la portent (`droit::minima::MinimumDeLAnnexe::peut_valoir`) :
+                // au moins une.
+                let d_une_ligne = x["montant"].get("ligne").is_some();
+                let mut portee = false;
                 for g in grilles.iter().take(if repris { grilles.len() } else { 1 }) {
                     let valeur = match &x["montant"] {
                         Value::Object(o) if o.contains_key("cachets") => {
@@ -425,10 +429,19 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                         }
                         // Le mensuel repris, celui que le passage porte, meme quand le minimum le ramene a l'heure
                         // (`a_l_heure`).
+                        // La ligne de la grille reprise (`droit::minima::LigneReprise`), mensuelle meme ramenee a l'heure.
+                        Value::Object(o) if o.contains_key("ligne") => {
+                            let grille = g["grilles"].as_array().into_iter().flatten().find(|x| x["nom"] == o["grille"]);
+                            grille.map(|x| &x["valeurs"][o["ligne"].as_str().unwrap_or("")]).unwrap_or(&Value::Null)
+                        }
                         Value::Object(o) if o.contains_key("montants") => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["montants"][o["montants"].as_str().unwrap_or("")]["montant"],
                         Value::Object(o) => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
                         ecrit => ecrit,
                     };
+                    if d_une_ligne && valeur.is_null() {
+                        continue;
+                    }
+                    portee = true;
                     let Ok(montant) = socle::forme::lire::<socle::grandeurs::MontantUnitaire>(valeur, "un montant") else {
                         fautes.push(format!("{} : le montant manque ({})", ou, x["montant"]));
                         continue;
@@ -437,6 +450,9 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                     if fondement.passages_du_montant(montant).is_empty() {
                         fautes.push(format!("{} : aucun passage, avec son article, ne porte {} ({:?})", ou, ecrit, g["texte"]));
                     }
+                }
+                if d_une_ligne && !portee {
+                    fautes.push(format!("{} : la ligne qu'il reprend n'est dans aucune grille ({})", ou, x["montant"]));
                 }
                 // L'abattement qu'il applique au montant repris : dans un passage, avec son article.
                 if let Some(a) = x["montant"].get("abattement") {

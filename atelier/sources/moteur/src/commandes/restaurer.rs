@@ -2,7 +2,7 @@
 //! et rien d'autre (Leandre : « tout doit etre des routes ») : la meme charge (`{"dossier": DOSSIER_DRIVE}`, l'identifiant
 //! du dossier tel que `drive-compagnies` le rend), servie comme `moteur route` la sert, la meme reponse en une ligne de
 //! JSON, le meme code de sortie (1 pour un refus). Le compte Google est celui de l'accueil (`drive-lier`), la compagnie
-//! revient dans un dossier neuf de l'installation, et ce poste n'en prend la main qu'au bout, fiche Entreprise lue
+//! revient dans un dossier neuf de l'installation, et ce poste n'en prend la main qu'au bout, fiche Employeur lue
 //! (`routes::accueil::drive::reprendre`).
 
 use std::process::ExitCode;

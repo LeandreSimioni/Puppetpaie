@@ -1,0 +1,48 @@
+#!/bin/sh
+# Refuse un push que la PR ne doit pas recevoir (atelier/AGENTS.md, « Faire tourner le code dans le conteneur ») :
+# - le binaire de l'atelier que le depot garde (atelier/sources/atelier/bin/linux/moteur-atelier) a ete compile sur
+#   d'autres sources que celles poussees : il le dit a chaque lancement (`atelier::fraicheur`), et ce qu'il rejoue ne
+#   prouve plus rien ;
+# - un article cite par une donnee ne se trouve plus dans le texte de sa convention
+#   (`moteur-atelier releve-conventions comparer conventions conventions`, qui echoue sur un lien casse).
+#
+# Pose avec le garde avant commit : git config core.hooksPath atelier/.githooks
+#
+# Pour passer outre en connaissance de cause : git push --no-verify.
+# Ne le faire qu'apres avoir REGARDE ce qui est signale, ou pour le push de sauvegarde qui suit chaque lot : le dernier
+# push, quand Leandre s'apprete a fusionner, le passe toujours (atelier/AGENTS.md, « La preuve d'un lot »).
+
+racine=$(git rev-parse --show-toplevel) || exit 1
+binaire="$racine/atelier/sources/atelier/bin/linux/moteur-atelier"
+
+if [ ! -x "$binaire" ]; then
+    echo "Push refuse : $binaire manque."
+    exit 1
+fi
+
+erreurs=$(mktemp) || exit 1
+sortie=$(cd "$racine" && PUPPETPAIE_CODE=logiciel/donnees "$binaire" releve-conventions comparer conventions conventions 2>"$erreurs")
+code=$?
+
+if grep -q "ATTENTION : ce moteur-atelier" "$erreurs"; then
+    cat "$erreurs"
+    rm -f "$erreurs"
+    echo
+    echo "Push refuse : le binaire de l'atelier date d'avant les sources. Le refaire (cargo build --release -p atelier,"
+    echo "dans la cible de l'atelier), le copier dans atelier/sources/atelier/bin/linux/, le commiter, puis pousser."
+    echo "Pour passer outre malgre tout : git push --no-verify"
+    exit 1
+fi
+
+if [ "$code" -ne 0 ]; then
+    printf '%s\n' "$sortie"
+    cat "$erreurs"
+    rm -f "$erreurs"
+    echo
+    echo "Push refuse : un article cite ne se trouve plus dans le texte de sa convention (code $code)."
+    echo "Pour passer outre malgre tout : git push --no-verify"
+    exit 1
+fi
+
+rm -f "$erreurs"
+exit 0

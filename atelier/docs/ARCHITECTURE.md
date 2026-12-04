@@ -81,7 +81,7 @@ que par la structure :
   (`ChampsEntreprise::avec_permanents`) ne s'ouvre que par la case « emploie des permanents » cochée. Les cases du
   métier (l'échelon de la CCNEAC, le poste, l'artiste stagiaire, l'expérience de la 3241) ne s'ouvrent que par
   `droit::minima::ParLaGrille`, que seule une grille trouvée donne (`grille_au`, et la prime d'ancienneté d'un
-  technicien de l'annexe I) ; la jauge de la salle de l'annexe I, sur la fiche Entreprise, par cette clé et
+  technicien de l'annexe I) ; la jauge de la salle de l'annexe I, sur la fiche Employeur, par cette clé et
   `AuMois` ensemble (`ChampsEntreprise::metier`). La représentation du personnel ne s'ouvre que par
   `droit::contexte::UnCsePossible`, que seul l'effectif donne quand un comité peut exister (`EffectifsParAnnee::cse`) ;
   l'exemption de la CASC-SVP, par `droit::fiche::ExemptionCasc`, que seuls cinquante salariés
@@ -593,6 +593,9 @@ un libellé, chacun sa forme.
 | qui ouvre le coffre d'une compagnie, donc le seul mot de passe du logiciel qu'elle accepte (elle, ou l'administrateur auquel elle est rattachée ; `routes::coffre::qui_ouvre` le dit) | `compagnie::demande::QuiOuvre` | `compagnie/src/demande.rs` |
 | demande du mot de passe du logiciel (lequel, de qui, pour quel geste ; la même dans la page, la fenêtre du système et le terminal, et dans le refus d'un mot de passe faux ; composée par `routes::coffre::demande`) | `compagnie::demande::DemandeDuMotDePasse` | `compagnie/src/demande.rs` |
 | échec d'une mise à jour | `EchecDeMiseAJour` | `compagnie/src/maj.rs` |
+| catalogue des fictives d'une version (`logiciel/donnees/fictives-livrees.json`, que « Publier » écrit : le dossier, le nom et le lieu de chaque fictive livrée, qui fait sa tuile avant qu'elle soit là), une de ses fictives | `CatalogueDesFictives`, `FictiveDuCatalogue` | `compagnie/src/installation.rs` |
+| ce qu'un clic demande d'une fictive livrée (la recevoir, absente ; la remettre à zéro) | `DemandeDeFictive` | `compagnie/src/maj.rs` |
+| avancement d'une fictive qui se télécharge (la phrase, reçus, attendus, la progression, quand relire ; `fini` une fois posée) | `AvancementDesFictives` | `compagnie/src/maj.rs` |
 | numéro du ticket qui suit un retour chez l'éditeur (que le serveur du filet rend ; pas le numéro du retour, `NumeroDeRetour`) | `NumeroDeTicket` | `compagnie/src/editeur.rs` |
 | système | `Systeme` | `compagnie/src/maj.rs` |
 | clé d'archive | `CleDArchive` | `compagnie/src/maj.rs` |
@@ -684,6 +687,7 @@ un libellé, chacun sa forme.
 | ce que Google dit de son erreur par sa raison, lue à la porte (l'autorisation perdue, le jeton refusé, une permission qui manque, le Drive plein, un fichier refusé, la limite de débit) | `RaisonDeGoogle` | `envois/src/drive.rs` |
 | sorte d'un refus de la boîte courriel (le mot de passe refusé, la boîte injoignable, autre) ; le refus et sa sorte : `RefusDeLaBoite` | `SorteDeRefusDeLaBoite` | `envois/src/courriel.rs` |
 | une demande de la page dans un onglet du navigateur, sans serveur ; la réponse que la fenêtre lui sert : `ReponseALOnglet` ; la première page que l'hôte demande, la fenêtre née : `PremierePageDeLOnglet` | `DemandeDeLOnglet` | `moteur/src/interface/onglet.rs` |
+| ce que fait « choisir un dossier », un geste de la fenêtre (`choisir_dossier`, offert seulement quand la fenêtre Tauri l'a posé) : le sélecteur de dossier du système, ouvert sur le dossier donné s'il en est un ; le dossier choisi, ou rien si l'on a annulé | `moteur::interface::ChoisirUnDossier` | `moteur/src/interface/mod.rs` |
 | ce qui arrête un envoi SMTP (la réponse négative et son code, le délai, le TLS, l'échange interrompu), avant sa phrase ; le dialogue SMTP sur un flux : `Smtp`, une réponse : `ReponseSmtp`, ce que le serveur offre : `Extensions` | `ArretDeLEnvoi` | `envois/src/courriel.rs` |
 | ce qu'on faisait quand un organisme ou Google a mal répondu (s'identifier, relever, déposer, se servir du Drive, lier Google : la phrase de la panne en suit le conseil) | `CeQuOnFaisait` | `envois/src/transport.rs` |
 | plage d'un relevé des retours | `PlageDuReleve` | `envois/src/releve_retours.rs` |
@@ -701,6 +705,7 @@ un libellé, chacun sa forme.
 | identifiant Drive | `IdDrive` | `envois/src/drive.rs` |
 | adresse | `Url` | `socle/src/garde_reseau.rs` |
 | un POST du module que l'hôte du navigateur fait vers le filet (sa seule porte vers dehors) ; ce que l'hôte en rend : `ReponseDeLHote`, lue en `RenduDeLHoteLu` ; la réponse du serveur ainsi reçue : `RenduDeLHote` | `DemandeALHote` | `socle/src/garde_reseau.rs` |
+| l'archive d'une fictive que le moteur de l'onglet demande à l'hôte du navigateur de télécharger, et le dossier où la déballer ; ce que l'hôte en dit (reçus, attendus, `fini`) : `TelechargementDeLHote` ; la panne qui l'arrête (hors ligne, introuvable, illisible) : `PanneDeLHote` | `ATelecharger` | `compagnie/src/maj.rs` |
 | le temps d'un travail du fil de fond fait par qui l'attend (le navigateur, sans second fil) | `LeTempsDUnTravail` | `socle/src/fil_de_fond.rs` |
 | un envoi parti en fond, dans la fenêtre (ce qu'il dit en partant : `EnvoiQuiPart` ; où il en est, et sa phrase : `EtatDUnEnvoi` ; tel que le bandeau et le cadre du mois le disent : `EnvoiDit`) | `EnvoiEnFond` | `routes/src/envois_en_fond.rs` |
 | où un envoi parti en fond se dit, en plus du bandeau : l'étape du mois d'où il part, la fiche d'où part une demande de fiche, ailleurs | `PlaceDeLEnvoi` | `routes/src/envois_en_fond.rs` |
@@ -727,6 +732,8 @@ un libellé, chacun sa forme.
 | accord de salaires | `AccordDeSalaires` | `droit/src/minima.rs` |
 | classe d'un échec noté | `ClasseNotee` | `socle/src/echec.rs` |
 | case d'une saisie qu'un refus nomme (la clé de la charge, ou la case que nomme un changement de la carte) | `CaseDeLaSaisie` (le refus qui la porte : `CaseRefusee`) | `socle/src/echec.rs` |
+| saisie lue en douceur (`Objet::lire_saisie_en_ecartant` : une case tapée qui ne se lit pas s'écarte seule, avec sa rangée, au lieu de refuser la charge), ce qui s'en lit et ses cases écartées ; une case écartée : la clé qui la porte, le rang envoyé de sa rangée et sa partie, ce qui y était écrit, et le nom que sa rangée portait, quand sa liste dit la partie qui la nomme ; une liste de rangées lue ainsi : sa clé et cette partie ; seule la valeur d'une partie déclarée s'écarte, une clé inconnue ou une liste mal formée refuse la charge (rien ne se refuse : ce n'est pas une `CaseDeLaSaisie`) | `SaisieDouce` ; `CaseEcartee` ; `RangeesDouces` | `socle/src/forme.rs` |
+| ce qui s'écarte de la charge de `droits-des-pieces`, en phrases qui disent quoi taper, sous chaque case et chaque rangée, et le rang envoyé de chaque rangée gardée | `Ecartees` | `routes/src/accueil/droits_des_pieces.rs` |
 
 **Le détail**
 
@@ -767,9 +774,9 @@ un libellé, chacun sa forme.
 - **employeur lu d'une pièce** : la raison sociale et le SIRET qu'une pièce d'autrui imprime (un bulletin, une AEM, un
   certificat d'emploi Congés Spectacles), chacun vide quand elle ne l'imprime pas ou, pour le SIRET, hors de sa forme
   (`Siret::d_une_piece` ; le SIRET imprimé d'un bulletin se lit à sa porte, `bulletin_lu::Entreprise`, sa faute à côté).
-  La raison sociale est du texte tel qu'imprimé ; la fiche Entreprise proposée la range (`RaisonSociale`). Ce que l'AEM
+  La raison sociale est du texte tel qu'imprimé ; la fiche Employeur proposée la range (`RaisonSociale`). Ce que l'AEM
   dit en commun avec un certificat (`Aem::commun`) le passe tel quel. L'entreprise d'une DSN lue
-  (`dsn_lue::EntrepriseDeclaree`) est une forme de la fiche Entreprise, ses SIREN et NIC typés.
+  (`dsn_lue::EntrepriseDeclaree`) est une forme de la fiche Employeur, ses SIREN et NIC typés.
 - **case d'identité** : un des quatre identifiants que le bloc « Changements individu » reporte quand il change : NIR,
   nom de famille, prénoms, date de naissance (S21.G00.31.008 à .011). Une liste de la norme : `TOUTES` dans l'ordre du
   bloc 31, sa rubrique (`r31`), son libellé, la case de la fiche qui la porte ; sa valeur telle que le bloc 30 l'écrit
@@ -1056,7 +1063,7 @@ un libellé, chacun sa forme.
   les reprises commencées se cherchent par elle (`installation::reprises_commencees`), et chacune se voit à l'accueil,
   que son dossier du Drive se voie ou non, avec le geste qui l'abandonne (son dossier sur ce poste s'efface ; le Drive
   ne change pas). Une reprise coupée (la connexion, un fichier à retenter) se continue dans ce dossier, et dans aucun
-  autre ; allée au bout (`Restauration::complete`, la fiche Entreprise revenue et lisible), elle s'efface. Commencée
+  autre ; allée au bout (`Restauration::complete`, la fiche Employeur revenue et lisible), elle s'efface. Commencée
   dans `fictives/`, elle reste une fictive ; dans `compagnies/`, une compagnie réelle.
 - **provenance du coffre** : un coffre qu'une restauration laisse est descendu du Drive (par elle, ou dans le dossier
   d'une reprise), ou il était là. Seul le premier, s'il ne s'ouvre pas ici, se met de côté
@@ -1235,7 +1242,7 @@ un libellé, chacun sa forme.
 - **code Urssaf de la DPAE** : l'organisme de recouvrement que la DPAE vise en C_URSSAF (positions 133-136, annexe II.1
   du Format 120) : trois chiffres, s'écrit et se trie comme son texte ; ceux qui existent sont ceux de
   `urssaf-dpae-base.json` (`existe`). Que portent un organisme de la table et celui du territoire d'un département,
-  les paramètres d'une DPAE, ce que la route `fiche` dit du code postal tapé (le choix vide de la case) ; celui que la fiche Entreprise tape
+  les paramètres d'une DPAE, ce que la route `fiche` dit du code postal tapé (le choix vide de la case) ; celui que la fiche Employeur tape
   (`code_urssaf`, du texte) se lit par `dpae::code_urssaf_saisi`, qui nomme la case.
 - **code du service de santé au travail, identifiant d'un SPST** : le service de prévention et de santé au travail
   auquel la compagnie adhère. La DPAE l'écrit en C_MT_DCL, « MT » et trois chiffres, et MT999 pour une médecine interne
@@ -1314,9 +1321,10 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | marqueur | `droit::marqueurs::Marqueur` | `droit/src/marqueurs.rs` |
 | modèle de contrat choisi | `IdDeModele` | `engagement/src/carte.rs` |
 | carte que le calcul lit (une carte valide, `CarteValide`, seule voie de ce qui se saisit, se valide, se montre ou se déclare : un CDDU y joue toujours son spectacle ; ou, pour la seule comparaison d'une paie importée, un CDDU dont les pièces ne désignent aucun spectacle, calculé sans lui, sur la convention de la compagnie) ; qui lit les cartes (la saisie, ou la comparaison, dont la preuve ne se fabrique que dans `ecarts::refaire`) | `CarteLue`, `LectureDesCartes`, `PourLaComparaison` | `engagement/src/carte.rs`, `engagement/src/lib.rs`, `engagement/src/ecarts.rs` |
-| fait qui ouvre une case de la carte (plusieurs établissements, contrat écrit ici, modèles au choix, numéro à dire, fin ce mois, motif avant terme, fait que le motif de la fin appelle, préavis non effectué, paie importée, temps plein, heures décomptées par semaine, temps partiel, niveau du métier à dire) | `FaitQuiOuvre` | `engagement/src/carte.rs` |
+| fait qui ouvre une case de la carte (plusieurs établissements, contrat écrit ici, modèles au choix, numéro à dire, fin ce mois, motif avant terme, fait que le motif de la fin appelle, préavis non effectué, paie importée, temps plein, heures décomptées par semaine, temps partiel, niveau du métier à dire, lignes à saisir : la carte de CDDU nomme son salarié ou porte des lignes) | `FaitQuiOuvre` | `engagement/src/carte.rs` |
 | fait de la fin qu'un motif appelle (notification, engagement du licenciement, signature de la convention, transaction, droit à la retraite, préavis non effectué, précarité due) | `droit::permanents::FaitDeRupture` | `droit/src/permanents.rs` |
-| carte d'un engagement telle que la route la rend (ses cases ouvertes et leur place, ses choix, son pré-remplissage, ses lignes, sa faute) | `routes::mois::CarteRendue` | `routes/src/mois.rs` |
+| carte d'un engagement telle que la route la rend (ses cases ouvertes et leur place, le geste « + une ligne » quand elle nomme son salarié, ses choix, son pré-remplissage, ses lignes, sa faute) | `routes::mois::CarteRendue` | `routes/src/mois.rs` |
+| ce qu'une carte montre tant que l'aperçu n'a pas rendu sa paie (ses cases ouvertes sans rien lire du moteur, `CarteValide::cases_de_la_saisie`, et le geste « + une ligne » quand elle nomme son salarié), que rendent les routes `saisie`, `copier-engagement` et `enregistrer-saisie` (`ouvertes`) | `routes::mois::CasesDeLaSaisie` | `routes/src/mois.rs` |
 | ligne de paie d'une carte telle que la route la rend (sa place, sa quantité, la somme de ses jours quand ils disent la leur, son montant, s'il se vise, le « Détail » de ses jours, ce que le moteur pose sous elle, ses cases obligatoires vides, `a_remplir`, d'où l'étoile de chacune, et les choix de ses cases qui ne valent que pour elle, `choix` : les mois qu'un rappel de salaire peut corriger) | `routes::mois::LigneRendue` | `routes/src/mois.rs` |
 | faute qui empêche les lignes d'une carte de se rendre en entier, dite une fois sur la carte (le mois où elle vit qui ne se lit pas, la carte, ou l'une de ses lignes avec son `RangDeLigne`) | `routes::mois::FauteDesLignes` | `routes/src/mois.rs` |
 | ce qui se vise d'une paie (le brut, le net, le coût employeur, avec ou sans les indemnités de frais) | `engagement::viser::Cible` | `engagement/src/viser.rs` |
@@ -1346,7 +1354,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | paie de la semaine d'un salarié, telle que le décompte de ses heures supplémentaires la désigne et range ses heures un même jour (le début de son engagement, son mois, son rang dans l'écran de ce mois) ; et ce qu'un de ses jours apporte à la semaine (ses heures, son taux, la majoration d'amplitude qu'il paie) | `engagement::heures_en_plus::PaieDeLaSemaine`, `engagement::heures_en_plus::Apport` | `engagement/src/heures_en_plus.rs` |
 | jour des lignes d'une carte : ses heures sur toutes ses lignes d'heures de travail, s'il est coché « Amplitude de plus de 10 heures », le taux le plus haut de ses lignes et le rang de la première qui le porte ; la majoration d'amplitude et les heures supplémentaires de la semaine le lisent (`engagement::amplitude::par_jour`) | `engagement::amplitude::JourDeTravail` | `engagement/src/amplitude.rs` |
 | case d'un jour d'une ligne (sa quantité, son détail, son lieu : sa clé, celle du jour ou celle de la ligne, `de_la_ligne`, pour le lieu du premier jour, libellé, forme, valeur, pré-rempli, si elle est obligatoire et si elle manque, obligatoire et vide, d'où son étoile, et rien d'autre ; elle porte sa valeur, quand `engagement::carte::CaseOuverte` ne dit que quelle case de la carte s'ouvre et sa place, la valeur restant sur la carte ; elle n'a ni bloc, ni largeur, ni place, ni aide, que `routes::fiches::CaseDeLaFiche` exige d'une case de fiche : sa place est sa rangée dans le détail inscrit au contrat) | `routes::mois::CaseDuJour` | `routes/src/mois.rs` |
-| carte proposée à un autre salarié (la copie d'un engagement du mois sans son salarié ni ce qui est au salarié ou à un acte, `Brouillon::proposee_a_un_autre_salarie` : les changements qui la font d'une carte neuve ; la route `copier-engagement` la rend avec le geste qui l'écrit, `enregistrer-saisie` sur une carte neuve. Ni la copie d'une paie versée, `Copie` d'une pièce importée, ni une copie de compagnie, `SorteDeCopie`) | `routes::mois::CarteProposee` | `routes/src/mois.rs` |
+| carte proposée à un autre salarié (la copie d'un engagement du mois, lignes et rubriques comprises, sans son salarié, son métier et son niveau, ni ce qui est au salarié ou à un acte, `Brouillon::proposee_a_un_autre_salarie` : les changements qui la font d'une carte neuve ; la route `copier-engagement` la rend avec le geste qui l'écrit, `enregistrer-saisie` sur une carte neuve. Ni la copie d'une paie versée, `Copie` d'une pièce importée, ni une copie de compagnie, `SorteDeCopie`) | `routes::mois::CarteProposee` | `routes/src/mois.rs` |
 | fiche telle que la route la rend, telle qu'on la saisit (route `fiche` : son en-tête, l'encart de ses erreurs, ses cases ouvertes dans l'ordre de `champs-base.json`, si « Avancé » s'ouvre, les cases dont la route a récrit la saisie, l'historique de ses cases datées en mots) | `routes::fiches::FicheRendue` | `routes/src/fiches/rendue.rs` |
 | case ouverte d'une fiche telle que la route la rend (sa clé, son bloc, sa largeur, son libellé, sa forme, sa place, son aide, son exemple, sa valeur, son pré-rempli, ses choix et s'ils se cochent en boutons, ses parties, ce que le moteur dit sous elle, où elle renvoie, ses temps en mots, sa faute ; aussi la case qu'une ligne de « Pour démarrer » fait remplir, et la case d'un écran rendu, sous sa propre clé : un contrat de la DSN) | `routes::fiches::CaseDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | écran qu'une route rend tel qu'on le voit et le saisit (ce qu'il dit en tête, ses encarts ; les gestes de l'écran entier, « Remettre les comptes livrés » ; ses rangs ; ses cases ; l'historique de ses cases datées en mots ; le geste qui enregistre ses cases ; ce qu'il n'a pas ne s'écrit pas ; la route le dit par sa fiche, `catalogue::Ecran::Rendu`, ou `catalogue::Ecran::RenduAvance` sous « Avancé », et la page le pose, `poserLEcranRendu` : Configuration › Organismes et contrats et Configuration › Plan comptable, des cases ; Configuration › Signature & tampon et Configuration › Mots de passe, des rangs) | `routes::ecran::EcranRendu` | `routes/src/ecran.rs` |
@@ -1355,19 +1363,21 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ligne de la page « Plan comptable » : un compte que l'export comptable écrit, par sa place dans le plan (le brut, les frais, le net, le prélèvement à la source, une retenue, une cotisation, un regroupement, un organisme, les congés), sa section, et les comptes qu'elle porte (de charge, de tiers) ; ce que la page en montre et ce qu'elle envoie | `documents::plan_comptable::LigneDuPlan`, `documents::plan_comptable::SectionDuPlan`, `documents::plan_comptable::ComptesDeLaLigne`, `documents::plan_comptable::LigneMontree`, `documents::plan_comptable::ComptesSaisis` | `documents/src/plan_comptable.rs` |
 | plan comptable que la compagnie écrit (`config/plan-comptable.json` : les seuls comptes qui diffèrent du plan livré, et ce qui n'est pas un compte, tel qu'elle l'écrivait), tel que la route l'écrit | `documents::plan_comptable::PlanDeLaCompagnie` | `documents/src/plan_comptable.rs` |
 | geste qui enregistre les cases d'un écran rendu (sa route, sa charge, le champ de la charge où vont toutes les cases de l'écran, chacune sous sa clé, ou aucun : chacune sous sa clé dans la charge même, celles d'une boîte de saisie ; son libellé ; pas un `GesteDeRoute`, qui fait saisir dans sa boîte des champs de la charge que sa fiche décrit) | `routes::ecran::EnregistrerLEcran` | `routes/src/ecran.rs` |
-| colonne d'un tableau qu'une route rend à l'écran (son en-tête, à droite pour un nombre, discrète pour ce qui précise la ligne, les parties qu'elle tient dans un tableau qui se saisit : le livre de paie des Exports, les lignes du bulletin d'une carte importée ; pas une colonne d'un état exporté, `documents::tableaux_export::Colonne`, que sa clé d'état et son genre font) | `socle::ecran::ColonneRendue` | `socle/src/ecran.rs` |
+| colonne d'un tableau qu'une route rend à l'écran (son en-tête, à droite pour un nombre, discrète pour ce qui précise la ligne, les parties qu'elle tient dans un tableau qui se saisit, la marque de la colonne de ce que vise la personne : le livre de paie des Exports, les lignes du bulletin d'une carte importée ; pas une colonne d'un état exporté, `documents::tableaux_export::Colonne`, que sa clé d'état et son genre font) | `socle::ecran::ColonneRendue` | `socle/src/ecran.rs` |
 | tableau qu'une route rend à l'écran (son titre s'il en a un, ses colonnes, ses rangées : le livre de paie des Exports, les lignes du bulletin d'une carte importée, les paies de `droits-des-pieces`) | `socle::ecran::TableauRendu` | `socle/src/ecran.rs` |
 | rangée d'un tableau qu'une route rend à l'écran (ce qu'elle est : une ligne, le sous-total d'un groupe, le total général ; ses cellules déjà dites, une par colonne ; dans un tableau qui se saisit, son rang dans la case) ; la sorte d'une rangée, la même pour un état exporté : une ligne, le **détail** d'une ligne (une paie sous le virement qui la compte, que la réponse de la route porte sous sa ligne, `detail`, que le PDF et le classeur écrivent en gris et en retrait, et que le CSV et le TSV disent dans leur colonne « Rangée »), un sous-total, le total général | `socle::ecran::RangeeRendue`, `socle::ecran::SorteDeRangee` | `socle/src/ecran.rs` |
-| rangées qui se saisissent dans un tableau rendu (la case de la charge dont elles sont les rangées, le bouton qui en ajoute une, celui qui en retire une ; chaque colonne dit les parties qu'elle tient, chaque rangée son rang : les lignes prévues dans le tableau des paies de `droits-des-pieces`) | `socle::ecran::SaisieDuTableau` | `socle/src/ecran.rs` |
-| ce que le lecteur des AEM déposées dit d'un fichier du dossier lu (son nom, la phrase : un enregistrement illisible, une case laissée vide) | `import::dsn_aem::NoteDUneAem` | `import/src/dsn_aem.rs` |
+| rangées qui se saisissent dans un tableau rendu (la case de la charge dont elles sont les rangées, le bouton qui en ajoute une, celui qui en retire une ; chaque colonne dit les parties qu'elle tient, chaque rangée son rang, l'unité qui suit la saisie d'une partie : les lignes prévues dans le tableau des paies de `droits-des-pieces`) ; cette unité, telle qu'elle s'écrit (l'euro) | `socle::ecran::SaisieDuTableau` ; `socle::ecran::UniteDUnePartie` | `socle/src/ecran.rs` |
+| ce que le lecteur des AEM déposées dit d'un fichier du dossier lu (son nom, et pourquoi : le fichier ne se lit pas ; dans un enregistrement ignoré, son numéro de sécurité sociale, ses dates, une fin avant son début, sa date d'attestation, ses heures, cachets ou jours ; ou une case laissée vide, son numéro d'objet) | `import::dsn_aem::NoteDUneAem` ; `import::dsn_aem::PourquoiUneAem` | `import/src/dsn_aem.rs` |
+| ce qui manque à une AEM lue dans un PDF pour attester un contrat (elle en corrige une autre, ce qu'elle dit d'elle-même ne tient pas, ou ses cases qui ne se lisent pas : le numéro de sécurité sociale, le mois, les dates, les heures, cachets et jours, le brut, une période dans le mois) | `import::aem_lu::ManqueDUneAem` ; `import::aem_lu::CaseDUneAem` | `import/src/aem_lu.rs` |
 | pièce en image de l'écran des droits d'un intermittent, lue hors du moteur (le fichier posé dans `mes-pieces/`, et page par page la taille de l'image en pixels et les mots reconnus, chacun sa boîte : la charge `lu_sur_image` de `droits-des-pieces`) | `PieceLueSurImage`, `PageLueSurImage`, `MotLuSurImage` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que donne une page lue sur une image dans `droits-des-pieces` : prise (la personne, ses valeurs, le contrat qu'elle atteste tel qu'il se lit, son employeur), inconnue, annexe d'un bulletin, ou ce qui l'empêche de compter ; la page prise elle-même | `LectureDUneImage` ; `PageDUneImage` | `routes/src/accueil/droits_des_pieces.rs` |
 | mot reconnu sur l'image d'une page, que le lecteur des bulletins lit comme un mot d'un PDF (son texte, sa boîte en pixels ; `lire_sur_image`) | `import::bulletin_lu::MotSurImage` | `import/src/bulletin_lu.rs` |
 | ce qu'est la page que lit le lecteur des bulletins : la page d'un PDF, ou une image dont on a reconnu les mots (où la somme versée peut ne pas se reconnaître) | `Support` | `import/src/bulletin_lu.rs` |
-| ce qu'une page lue sur une image apporte aux droits (la période, le brut, les cachets, les heures, les jours), chaque valeur sûre (deux choses du bulletin la disent), à vérifier (elle se lit sans se recouper : pourquoi, et où elle se lit) ou absente (elle ne se lit pas, ou le bulletin se contredit : pourquoi) | `import::bulletin_lu::ValeursDUneImage` ; `import::bulletin_lu::ValeurDUneImage` ; `import::bulletin_lu::OuElleSeLit` | `import/src/bulletin_lu.rs` |
-| paie lue sur une image que la personne vérifie dans le tableau des paies de `droits-des-pieces` (la paie par son nom, sa fin, ses cachets, ses heures, ses jours, son brut ; une valeur dite remplace la valeur lue : la charge `corrections`) ; la paie lue sur une image telle que le tableau la montre (ce qui s'en lit, le rang de sa correction) ; une valeur à vérifier, avec la boîte de l'image où elle se lit et la question | `CorrectionDUnePaie` ; `PaieDUneImage` ; `BoutAVerifier` | `routes/src/accueil/droits_des_pieces.rs` |
-| rangées déjà lues qui se corrigent dans un tableau rendu (la case où leurs corrections se saisissent, le bouton qui en ouvre une, remplie de ce qui est lu, celui qui la referme) ; une telle rangée (son rang dans la case quand elle y est, la rangée qu'ouvrir y pose) : les paies lues sur une image dans le tableau des paies de `droits-des-pieces` | `socle::ecran::CorrectionDuTableau` ; `socle::ecran::RangeeACorriger` | `socle/src/ecran.rs` |
-| pièce déposée sur l'écran des droits d'un intermittent (le fichier posé dans `mes-pieces/`, sa nature, ses employeurs, ce que la route en lit ; ce que dit chaque fichier se range sous lui, `DitDesPieces`, `CeQuiSeDitDUnFichier`, avec les pièces dont rien ne se lit, que la réponse compte) | `PieceDite` | `routes/src/accueil/droits_des_pieces.rs` |
-| bloc de l'écran des droits d'un intermittent, dans l'ordre que la route `droits-des-pieces` lui donne (une case de sa charge, la réponse, l'allocation visée, le tableau des paies et ses lignes prévues, le dépôt des pièces, les pièces déposées, le détail du calcul ; pas un rang d'un `EcranRendu`, qui n'a ni tableau ni dépôt) | `BlocDesDroits` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce qu'une page lue sur une image apporte aux droits (la période, le brut, les cachets, les heures, les jours), chaque valeur sûre (deux choses du bulletin ou de l'AEM la disent), à vérifier (elle se lit sans se recouper : pourquoi, et où elle se lit) ou absente (elle ne se lit pas, ou la pièce se contredit : pourquoi) | `import::bulletin_lu::ValeursDUneImage` ; `import::bulletin_lu::ValeurDUneImage` ; `import::bulletin_lu::OuElleSeLit` | `import/src/bulletin_lu.rs` |
+| paie des pièces que la personne dit dans `droits-des-pieces` (lue sur une image, ou à qui manque une valeur : la paie par son nom, sa fin, ses cachets, ses heures, ses jours, son brut ; une valeur dite remplace la valeur lue : la charge `corrections`) ; une paie des pièces qui se corrige, telle que le tableau la montre (ce qui s'en lit, le rang de sa correction) ; « Remplir à la main » une telle paie depuis la ligne de sa pièce (la rangée qu'il pose, ce que les pièces en disent, les cases à saisir) ; une valeur à vérifier, avec la boîte de l'image où elle se lit et la question | `CorrectionDUnePaie` ; `PaieACorriger` ; `RemplirALaMain` ; `BoutAVerifier` | `routes/src/accueil/droits_des_pieces.rs` |
+| rangées déjà lues qui se corrigent dans un tableau rendu (la case où leurs corrections se saisissent, le bouton qui en ouvre une, remplie de ce qui est lu, celui qui la referme) ; une telle rangée (son rang dans la case quand elle y est, la rangée qu'ouvrir y pose, les parties qu'elle saisit, ouverte : celles qui restent sous leur colonne, puis celles qui se saisissent en grille, les jours d'une paie lue sur une image seulement ; l'unité qui suit chaque partie qui en a une) : les paies lues sur une image dans le tableau des paies de `droits-des-pieces` | `socle::ecran::CorrectionDuTableau` ; `socle::ecran::RangeeACorriger` | `socle/src/ecran.rs` |
+| pièce déposée sur l'écran des droits d'un intermittent, en une ligne (le fichier posé dans `mes-pieces/`, sa marque : lue, à faire, non prise, sa phrase, « Remplir à la main ») ; la liste des pièces, et ce qu'elle dit repliée ; ce que la route lit de chaque pièce, sous « Avancé » ; ce qu'est une pièce, tel que le tri et la lecture l'ont reconnu ; ce qu'il y a à faire d'une pièce dont une paie ne compte pas ; ce que dit chaque fichier se range sous lui (`DitDesPieces`, `CeQuiSeDitDUnFichier`) | `PieceDite` ; `MarqueDUnePiece` ; `PiecesDites` ; `ListeRepliee` ; `LuDesPieces` ; `LuDUnePiece` ; `NatureDUnePiece` ; `AFaireDUnePiece` | `routes/src/accueil/droits_des_pieces.rs` |
+| bloc de l'écran des droits d'un intermittent, dans l'ordre que la route `droits-des-pieces` lui donne (une case de sa charge, la réponse, l'allocation visée, l'année de chômage, le tableau des paies et ses lignes prévues, le dépôt des pièces, les pièces déposées, ce que dit chaque pièce, le détail du calcul, « Avancé » qui en range plusieurs ; pas un rang d'un `EcranRendu`, qui n'a ni tableau ni dépôt) ; « Avancé » lui-même (son libellé, ce qu'il range, ses blocs) | `BlocDesDroits` ; `AvanceDit` | `routes/src/accueil/droits_des_pieces.rs` |
 | quand, sur une carte fermée (celle d'un engagement validé, celle d'une paie importée : ses jours du mois en clair et au plus court, un seul compositeur ; une période quand ils ne sont pas lus ; s'ils sont épars ; au survol, ce qu'ils sont ; le mois abrégé) | `socle::ecran::QuandDeLaCarte` | `socle/src/ecran.rs` |
 | carte fermée d'une paie importée (quand, et au survol ses dates ; si ses jours sont épars ; le mois abrégé ; qui, le mot « importé », ce qu'il est ; ses pastilles ; le montant qu'elle dit et ce qu'il est) | `ResumeDeLaCarte` | `import/src/mois.rs` |
 | pastille d'un acte d'une carte importée (son titre : DPAE, Contrat, Documents ; son état, `EtatDeCarte` : sa couleur, son mot court, sa phrase au survol ; pas une `socle::ecran::Pastille`, qui n'a que sa couleur et ses mots) | `PastilleDeLaCarte` | `import/src/mois.rs` |
@@ -1375,7 +1385,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | spectacle d'une carte importée, par la seule règle du spectacle d'une paie importée : le titre de sa fiche, ou ce qui manque pour la retrouver, que la carte dit sous sa case | `SpectacleDeLaCarte` | `import/src/mois.rs` |
 | boîte qui saisit un imprévu, telle qu'une lecture la rend pour les faits déjà dits (`arret-obligations` pour un arrêt, `suspension-saisie` pour une absence : son titre, ses cases ouvertes, chacune sous la clé d'un champ du geste qui l'enregistre, ce qu'elle dit sous ses cases, et ce geste, sa charge déjà remplie ; la page la redemande à chaque case changée et la redessine) | `SaisieDUnImprevu` | `routes/src/imprevus.rs` |
 | contrat qu'un imprévu en saisie suspend, tel que sa boîte le traite (rien à demander : un seul contrat couvre le jour, ou le jour n'est pas dit ; le sien, celui de la carte d'où l'on vient ; à choisir parmi plusieurs ; aucun, et la phrase qui le dit) | `ContratDeLaSaisie` | `routes/src/imprevus.rs` |
-| où une case de fiche renvoie, rendu sous elle (le sous-onglet des métiers, ou la case d'une autre fiche : l'option de la déduction forfaitaire de l'entreprise) | `routes::fiches::RenvoiDeLaFiche` | `routes/src/fiches/rendue.rs` |
+| où une case de fiche renvoie, rendu sous elle (le sous-onglet des métiers, ou la case d'une autre fiche : l'option de la déduction forfaitaire de l'employeur) | `routes::fiches::RenvoiDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | ce qui se fait depuis la fiche d'un salarié enregistré, dans son en-tête (sa clé, d'où ses imprévus et ses droits se lisent, le geste vers ses documents, ses gestes : le supprimer quand rien ne le lie, et, sous « Avancé », demander son taux de PAS) | `routes::fiches::SalarieDeLEntete` | `routes/src/fiches/rendue.rs` |
 | fiche d'un salarié neuf à faire remplir par la personne, dans son en-tête (ce que la demande fait, son geste `fiche-demander` ou ce qui lui manque, la demande du mot de passe) | `routes::fiches::InvitationDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | ce que les cases de la demande de fiche montrent d'abord (le courriel que la fiche dit déjà) | `routes::fiches::ValeursDeLaDemande` | `routes/src/fiches/rendue.rs` |
@@ -1388,8 +1398,11 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | choix d'une liste qu'une route rend (son code et son libellé ; s'il est le défaut, ce qu'il dit de lui-même une fois choisi, son groupe, le document qui le montre ; ce qu'il ouvre, `ouvre` : les parties d'une valeur faite de parties, le type d'un préavis ouvrant ses dates, ou les cases de son geste qui ne valent que pour lui, la nature d'un contrat repris ouvrant ce qu'elle demande ; une partie ou une case qu'aucun choix n'ouvre est toujours là, une autre seulement quand l'un de ceux qui l'ouvrent est choisi) | `routes::ouverture::Choix` | `routes/src/ouverture.rs` |
 | case de texte libre qui se propose pendant qu'on tape (sa clé, celle de la case ; la route `propositions` dit sous elle ce que la compagnie a déjà écrit qui ressemble à ce qu'on tape : le lieu de la carte, d'une ligne ou d'un jour) | `routes::propositions::TexteAPropositions` | `routes/src/propositions.rs` |
 | document qu'une route nomme pour qu'on le regarde (un aperçu, un exemple, une image posée : nommé par la route qui le rend et sa charge, par l'adresse où la fenêtre le sert à la page, et par son libellé ; le bulletin d'exemple de chaque modèle du bulletin, à côté de son choix ; la signature, le tampon et le logo de l'écran Signature & tampon) | `routes::ouverture::DocumentMontre` | `routes/src/ouverture.rs` |
-| rang d'un écran qu'une route rend (son titre, ce qu'il dit, sa pastille et son état, le document qui s'y regarde, ses gestes) | `routes::ecran::RangDeLEcran` | `routes/src/ecran.rs` |
+| rang d'un écran qu'une route rend (son titre, ce qu'il dit, sa pastille et son état, le document qui s'y regarde, le dossier qu'il dit, ses gestes) | `routes::ecran::RangDeLEcran` | `routes/src/ecran.rs` |
+| dossier qu'un rang dit, et le bouton qui l'ouvre dans l'explorateur du poste (la ligne qui le dit, son chemin, le libellé du bouton ; la page l'ouvre par le geste de la fenêtre `ouvrir` : où est le logiciel, à l'accueil, où ce geste n'ouvre que le dossier de l'installation) | `routes::ecran::DossierDuRang` | `routes/src/ecran.rs` |
+| question qui confirme un dossier choisi dans le sélecteur du système (une phrase dont le trou `{}`, une fois, reçoit le chemin choisi, que la page ne fait que remplir : « Déplacer PuppetPaie dans {} ? » ; sans sélecteur, le dossier se tape dans sa case) | `routes::imprevus::QuestionDuDossier` | `routes/src/imprevus.rs` |
 | ce qu'un arrêt pour accident du travail ou de trajet dit à son récapitulatif, à recopier dans la déclaration d'accident (`accident-recapitulatif` : le motif, le jour de l'accident, quand la compagnie l'a connu, le dernier jour travaillé, l'arrêt prescrit, le délai de la déclaration et sa date butoir, la déclaration notée faite) | `documents::recapitulatif_accident::AccidentDit` | `documents/src/recapitulatif_accident.rs` |
+| ce qui est parti d'un imprévu, lu une fois pour son résumé (`routes::obligations::ce_qui_est_parti`) : les mois des DSN qui l'ont reporté, combien de fois chaque signalement est parti, et d'un arrêt ses signalements et l'état du sien (`SignalementsDUnArret`) ; ou le refus qui empêche de le lire, entier, que l'imprévu dit une fois, sans fermer la lecture des autres : ce qui en dépend (ses signalements dus, les gestes qui le lisent) ne se dit pas | `CeQuiEnEstParti` | `routes/src/imprevus.rs` |
 | obligation due d'un arrêt, dans ce qui est dû du mois (`imprevus`, `dus` : pour qui, son rang parmi ce qui est dû, qui se range en texte avec celui des fins de contrat dues de `fins-de-contrat`, `Obligation::rang`, l'obligation, ses gestes) | `ObligationDue` | `routes/src/imprevus.rs` |
 | avertissement d'un retrait d'engagement dont un envoi est parti (`retirer-engagement` : ce qui est parti, et la boîte qui le montre : son titre, garder l'engagement, ou le rendre non actif) | `AvertissementDuRetrait` | `routes/src/engagement.rs` |
 | ce qu'un imprévu qu'on vient d'enregistrer appelle encore (`arret-enregistrer`, `suspension-enregistrer` : le titre de la page qui le dit, ce qu'elle dit au-dessus des jours payés, le mot qui la laisse pour plus tard et celui qui enregistre, quand il a le geste de ses indemnités ou des jours payés pendant lui ; rien sinon) | `EncoreAppele` | `routes/src/imprevus.rs` |
@@ -1474,7 +1487,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | sorte d'une case de fiche (ce que sa valeur est : un texte, un texte déclaré, des chiffres, un courriel, du HTML collé, un jour, un mois, un moment, un montant, un taux, un nombre, un choix, un pays, un code risque, un oui-non, une structure ; dite par le type de la case, `FormeDeCase::SORTE`, obligatoire, et par lui seul ; la route `fiche` en tire sa forme, `routes::fiches::forme_de`, et rend une grandeur écrite à la française, `socle::texte::dans_sa_case`) | `droit::fiche::SorteDeCase` | `droit/src/fiche.rs`, `routes/src/fiches/rendue.rs` |
 | ce que la table des fiches dit d'un texte libre (`texte` d'une ligne de `champs-base.json` : un texte déclaré, des chiffres, du HTML collé ; seulement sur une case dont le type ne dit que `Texte`, faute d'un type qui tienne la règle) | `declarations::champs::SorteDeTexte` | `declarations/src/champs.rs` |
 | ligne de paie (ses formes écrites, qui lisent aussi les anciennes : `FraisEcrit`, celle d'un frais, et `UnitesEtHeuresEcrites`, celle d'une ligne qui dit ses heures, qui n'écrit pas sur elle celles que ses jours font ; leur place, `UnitesEtHeures::tenue`) | `engagement::ligne::LignePaie` | `engagement/src/ligne.rs` |
-| forme d'une case (ce qu'on y saisit : un texte, un texte libre qui se propose pendant qu'on tape (`Forme::TextePropose` : la route `propositions` dit, sous la clé de la case, ce qui est déjà écrit et lui ressemble ; un clic l'écrit tel quel ; le lieu), un texte long sur plusieurs lignes (`Forme::TexteLong`, une zone de texte), un nombre, un mois, un jour, des jours, un oui-non, une liste, la quantité d'une ligne dans l'unité de sa rubrique, des lignes de paie, un objet, un mot de passe qu'un humain tape, que la case masque et que la page ne garde pas, plusieurs valeurs d'une liste fermée, qui se cochent, plusieurs valeurs que la route rend à côté, qui se cochent de même (`Forme::PlusieursChoixRendus` : les salariés d'un départ des documents), une valeur d'une liste fermée, que la fiche porte ou que la route rend à côté, sous la clé de la case : `choix` de la route etat, `nouvelle_carte.choix` de la route saisie, `rubriques[].choix` ; écrite par son mot ; la page dessine chaque forme d'une seule façon, `js/avance.js`. Une case de la carte la tient de son champ, à un seul endroit, `Forme::de_la_case`, que prennent les cases que les fiches nomment ; une clé d'une ligne de paie, `Forme::de_la_cle`. La portent le champ d'une fiche, `routes::catalogue::Champ`, la case d'une nature décrite, générique sur sa forme parce qu'`engagement` est au-dessous des routes, et la clé d'une ligne que la route etat rend) | `routes::catalogue::Forme` (ses porteurs : `engagement::carte::CaseDecrite`, `routes::ouverture::CleDeLaLigne`) | `routes/src/catalogue.rs`, `engagement/src/carte.rs`, `routes/src/ouverture.rs` |
+| forme d'une case (ce qu'on y saisit : un texte, un texte libre qui se propose pendant qu'on tape (`Forme::TextePropose` : la route `propositions` dit, sous la clé de la case, ce qui est déjà écrit et lui ressemble ; un clic l'écrit tel quel ; le lieu), un texte long sur plusieurs lignes (`Forme::TexteLong`, une zone de texte), un dossier du poste, dit en entier (`Forme::Dossier`, mot `dossier` : il se tape comme un texte, et la fenêtre qui a le sélecteur du système le fait choisir), un nombre, un mois, un jour, des jours, un oui-non, une liste, la quantité d'une ligne dans l'unité de sa rubrique, des lignes de paie, un objet, un mot de passe qu'un humain tape, que la case masque et que la page ne garde pas, plusieurs valeurs d'une liste fermée, qui se cochent, plusieurs valeurs que la route rend à côté, qui se cochent de même (`Forme::PlusieursChoixRendus` : les salariés d'un départ des documents), une valeur d'une liste fermée, que la fiche porte ou que la route rend à côté, sous la clé de la case : `choix` de la route etat, `nouvelle_carte.choix` de la route saisie, `rubriques[].choix` ; écrite par son mot ; la page dessine chaque forme d'une seule façon, `js/avance.js`. Une case de la carte la tient de son champ, à un seul endroit, `Forme::de_la_case`, que prennent les cases que les fiches nomment ; une clé d'une ligne de paie, `Forme::de_la_cle`. La portent le champ d'une fiche, `routes::catalogue::Champ`, la case d'une nature décrite, générique sur sa forme parce qu'`engagement` est au-dessous des routes, et la clé d'une ligne que la route etat rend) | `routes::catalogue::Forme` (ses porteurs : `engagement::carte::CaseDecrite`, `routes::ouverture::CleDeLaLigne`) | `routes/src/catalogue.rs`, `engagement/src/carte.rs`, `routes/src/ouverture.rs` |
 | liste fermée (un type dont les valeurs se comptent : chacune, son code, celui que sa lecture attend, et son libellé, dits par le type lui-même ; une `enum` que serde écrit en un mot tire son code de son écriture, `socle::liste::code_ecrit` ; `socle::noms_fermes!` la déclare avec ses libellés. Le champ d'une charge qu'elle lit a la forme `choix`, une liste de ses valeurs la forme `plusieurs_choix`, dont les valeurs ne se tirent que de son type, `routes::catalogue::ListeDeChoix::de` ; une valeur hors de la liste se refuse par une seule phrase, `socle::liste::pas_de_la_liste`, celle de la porte pour une `enum`. Tenu par le compilateur : une liste fermée à qui l'on donnerait aussi une forme à la main ne se déclare pas) | `socle::liste::ListeFermee` (sa forme au catalogue : `routes::catalogue::ListeDeChoix`) | `socle/src/liste.rs`, `routes/src/catalogue.rs` |
 | charge d'une route déclarée (une seule déclaration, `charge!`, donne la structure que la route lit, `Deserialize` et `deny_unknown_fields` compris, et les champs que sa fiche dit, dans l'ordre de la structure : le nom de chacun est celui du champ, sa forme celle que son type donne, il est obligatoire si son type n'est pas `Option` ; une liste fermée est un `choix` par son type, un autre type a sa forme dite une fois, dans la table du module ou à côté de lui, et une liste fermée à qui l'on donnerait aussi une forme à la main ne compile pas ; ne s'écrivent à la main que le libellé, le sens et « avancé », sa légende, et un texte peut s'y préciser en choix rendu ou en fichier. Le mot de passe tapé, que l'enveloppe lit et retire avant la structure, s'y dit en tête (`motdepasse = légende;`) : la charge le porte en dernier, sa forme tirée du type que l'enveloppe lit. La fiche la nomme, `charge: &Type::CHARGE` ; une charge que la macro ne déclare pas (une énumération, une structure d'une autre crate, une clé lue hors de la structure) s'écrit champ par champ, chacun tiré de son type, son nom seul à la main. Un geste rendu nomme ses cases par `cle!`, que le compilateur tient) | `routes::declaration::ValeurDeLaCharge` (sa légende : `routes::declaration::Legende` ; un champ : `routes::declaration::ChampDuType` ; la charge : `routes::declaration::ChargeDuType`) | `routes/src/declaration.rs`, `routes/src/catalogue.rs` |
 | ligne de rémunération (ce qu'une ligne de paie paie, sa rubrique et son montant. Celle que le calcul rend dit toujours ce qu'elle paie, `LigneBrut` (son paiement obligatoire) ; celle d'un bulletin importé que l'import a rattachée à sa rubrique garde son montant lu, et ce qu'elle paie quand il l'imprime, `LigneRattachee` (la même ligne, son paiement facultatif : un forfait imprimé à son seul montant) ; un seul rattachement, `importe::LigneImprimee::rattachee` : une rubrique et un montant ; elle n'est pas une ligne de paie (`LignePaie`). Ses formes : la paie écrite, la ligne du calcul elle-même (son paiement écrit sans zéro, `EcritSansZero`) ; la zone `importe`, `LigneImprimee`, qu'une ligne non rattachée garde. Un état la lit d'une paie du mois sans recopie, `etats::RemunerationDuMois` : la ligne calculée, la ligne rattachée, ou ce que le bulletin importé imprime) | `engagement::calcul::LigneBrut`, `engagement::calcul::LigneRattachee` | `engagement/src/calcul.rs` |
@@ -1517,7 +1530,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce que `importation-apercu` et `importer` rendent : ce que l'import lit ou a écrit (`import::reponse::Importation`), le geste « Reprendre » tant que rien n'est écrit, et les titres du compte rendu | `CompteRenduDeLImport` | `routes/src/import.rs` |
 | titres du compte rendu de l'import (ses parties, les colonnes de ses tableaux) | `MotsDuCompteRenduDeLImport` | `routes/src/import.rs` |
 | ce qui clôt le compte rendu de l'import, que la route tranche : ce qui est repris (titre, fichiers écrits, notes), qu'il n'y a rien à reprendre, ou, avant d'écrire, ce que le geste reprendrait et les personnes mises de côté | `ClotureDuCompteRendu` | `routes/src/import.rs` |
-| geste qu'une route rend et que la page dessine en bouton (sa route, sa charge, son libellé, ses cases, ce qu'elles montrent d'abord et ce qu'elles offrent, ce que sa boîte dit, et la demande du mot de passe du logiciel quand il l'exige : la page le fait taper avant de partir ; un geste sans case qui dit des phrases ouvre sa boîte pour les dire, une confirmation ; un geste dont la route est avancée se range sous « Avancé » de son rang) : celui d'un imprévu, d'une question d'identité, de l'onglet Métiers (créer un métier, sa charge `AucunMetier` ; modifier un métier créé, `MetierDesigne` ; leurs cases montrent `ValeursDuMetier` et offrent `ChoixDuMetier`), de l'écran Signature & tampon (poser une image, ses cases montrent `ValeursDeLaPose` et offrent `ChoixDeLaPose`, l'allègement, « alléger » ouvrant le poids visé, et sa boîte montre l'aperçu que rend `identite-allegement` ; la retirer), de l'écran Mots de passe (sa charge `ServiceDuRang`, le service du rang ; poser un mot de passe d'organisme, ses cases montrent `CompteMontre`), de l'écran Modèles de contrat (`GesteDuModele` : sa charge `SurLeModele`, la nature, le modèle, sa partie, un paragraphe et son sens ; renommer un modèle, ses cases montrent `ValeursDuModele`), de l'Historique d'un mois (`GesteDuMois` : sa charge `ChargeMois` ; déposer ses documents dans le Drive), de l'import (`GesteDeLImport` : il ne désigne rien, `SansCharge` ; importer, l'aperçu, reprendre ce que l'aperçu a lu ; importer et reprendre partent sans case, sauf quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie : ils font alors choisir la case `compagnie` de `ChargeImporter`, une `EntrepriseChoisie`, parmi les entreprises des pièces, qu'offre `ChoixDeLImport` ; enregistrer la nature à dire d'un salarié, `GesteDeLaNature`, sa charge `NatureDuSalarie`, ce qui désigne le salarié, ses cases montrent `ValeursDeLaNature` et offrent `ChoixDeLaNature`, les natures proposées, chacune ouvrant les cases de ce qu'elle demande ; donner ou changer le salaire brut d'une paie reprise que ses pièces taisent, `GesteDuBrut`, sa charge `PaieDesignee`, ses cases montrent `ValeursDuBrut`, le brut que la compagnie a donné ; ouvrir pour la compléter une fiche que l'import a créée, `GesteDeLaFiche`, sa charge celle de la route `fiche` (`FicheARendre`, la fiche telle qu'elle est enregistrée), porté par chaque fiche du compte rendu, `FicheDuCompteRendu`), de la tête de l'Historique (reprendre le journal, sa charge `ChargeReprise` ; clore une année ouverte, sa boîte fait cocher « Clore malgré tout », et rouvrir une année close, leur charge `ChargeCloture`), du dossier d'un salarié dans les Exports (`GesteDuDossier` : sa charge `DemandeDeDossier` ; l'aperçu, l'écrire, l'envoyer ; ses cases, saisies ensemble, montrent `ValeursDuDossier` et offrent `ChoixDuDossier`), de la régularisation CASC-SVP dans les Exports (noter une année régularisée, un geste par année : sa charge `ChargeAnnee`, ses cases montrent `ValeursDeLaCasc`), d'une échéance de l'échéancier et des rappels (`GesteDEcheance` : sa charge `ChargeDuGeste` ; « C'est fait » et « Pas encore fait », `ChargeFaite` ; choisir les spectacles qui continuent, `ChargeRevue`, ses cases montrent `ValeursDeLEcheance` et offrent `ChoixDeLEcheance`), d'une obligation due d'un arrêt ou d'une fin de contrat, dans ce qui est dû des imprévus et dans les rappels (les mêmes `GesteDEcheance` : signaler l'arrêt, sa reprise, la fin, dont la réponse rend le dépôt en `suite`, un `etapes::Action` ; noter faite une obligation hors DSN, sa charge `ChargeObligationDArret`, ses cases montrent ce qui en est dit et offrent ses lieux ; dire le jour où on l'a su, `ChargeConnaissance` ; les papiers de fin, `ChargeFinContratDocuments`), d'un dépôt (`GesteDuDepot` : sa charge `ChargeDeposer` ; le test, le réel une fois le test conforme, le réel sans test et son motif), de l'en-tête de la fiche d'un salarié (supprimer ce salarié, sa charge `ChargeSupprimerSalarie` ; sous « Avancé », demander son taux de PAS quand la demande n'est pas partie avec la DPAE, sa charge `ChargeDemanderTaux`), des documents du mois (`GesteDesDocuments` : imprimer, envoyer par courriel ; leur case des salariés montre `ValeursDesDocuments`, tous, et offre `ChoixDesDocuments`, chaque message) et des contrats (`GesteDesContrats` : imprimer, envoyer à la signature ; leurs cases montrent `ValeursDesContrats`, ce qui part si l'on ne décoche rien ; poser le courriel qui manque au salarié d'un contrat à envoyer, `GesteDuCourriel`, sa charge `SalarieSansCourriel`), et de l'aperçu d'un avenant (`GesteDeLAvenant` : envoyer l'avenant, que complète la case que la route rend avec lui, des rangées qui ne s'ajoutent ni ne se retirent, l'avenant et sa date d'effet ; annule et remplace), de l'aperçu du mois (préparer les virements : l'état des virements du mois en PDF, par `exporter`, sa charge `ChargeDesVirements`, dès qu'un engagement du mois est validé) et d'un arrêt pour accident du travail ou de trajet (son récapitulatif, `accident-recapitulatif`) | `GesteDeRoute` | `routes/src/imprevus.rs` |
+| geste qu'une route rend et que la page dessine en bouton (sa route, sa charge, son libellé, ses cases, ce qu'elles montrent d'abord et ce qu'elles offrent, ce que sa boîte dit, et la demande du mot de passe du logiciel quand il l'exige : la page le fait taper avant de partir ; un geste sans case qui dit des phrases ouvre sa boîte pour les dire, une confirmation ; un geste dont la route est avancée se range sous « Avancé » de son rang ; le bouton de sa boîte qui le fait partir, `bouton`, quand ce n'est pas son libellé ; la question qui confirme le dossier que le sélecteur du système a fait choisir, `dossier`, une `QuestionDuDossier`) : celui d'un imprévu, de « Où est le logiciel » à l'accueil (sa charge et ce que ses cases montrent d'abord, `VersLeDossier` : rien, ou un dossier ; changer de dossier, le ranger dans Documents, annuler une demande, le rendre portable, lui ajouter les systèmes qui manquent), d'une question d'identité, de l'onglet Métiers (créer un métier, sa charge `AucunMetier` ; modifier un métier créé, `MetierDesigne` ; leurs cases montrent `ValeursDuMetier` et offrent `ChoixDuMetier`), de l'écran Signature & tampon (poser une image, ses cases montrent `ValeursDeLaPose` et offrent `ChoixDeLaPose`, l'allègement, « alléger » ouvrant le poids visé, et sa boîte montre l'aperçu que rend `identite-allegement` ; la retirer), de l'écran Mots de passe (sa charge `ServiceDuRang`, le service du rang ; poser un mot de passe d'organisme, ses cases montrent `CompteMontre`), de l'écran Modèles de contrat (`GesteDuModele` : sa charge `SurLeModele`, la nature, le modèle, sa partie, un paragraphe et son sens ; renommer un modèle, ses cases montrent `ValeursDuModele`), de l'Historique d'un mois (`GesteDuMois` : sa charge `ChargeMois` ; déposer ses documents dans le Drive), de l'import (`GesteDeLImport` : il ne désigne rien, `SansCharge` ; importer, l'aperçu, reprendre ce que l'aperçu a lu ; importer et reprendre partent sans case, sauf quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie : ils font alors choisir la case `compagnie` de `ChargeImporter`, une `EntrepriseChoisie`, parmi les entreprises des pièces, qu'offre `ChoixDeLImport` ; enregistrer la nature à dire d'un salarié, `GesteDeLaNature`, sa charge `NatureDuSalarie`, ce qui désigne le salarié, ses cases montrent `ValeursDeLaNature` et offrent `ChoixDeLaNature`, les natures proposées, chacune ouvrant les cases de ce qu'elle demande ; donner ou changer le salaire brut d'une paie reprise que ses pièces taisent, `GesteDuBrut`, sa charge `PaieDesignee`, ses cases montrent `ValeursDuBrut`, le brut que la compagnie a donné ; ouvrir pour la compléter une fiche que l'import a créée, `GesteDeLaFiche`, sa charge celle de la route `fiche` (`FicheARendre`, la fiche telle qu'elle est enregistrée), porté par chaque fiche du compte rendu, `FicheDuCompteRendu`), de la tête de l'Historique (reprendre le journal, sa charge `ChargeReprise` ; clore une année ouverte, sa boîte fait cocher « Clore malgré tout », et rouvrir une année close, leur charge `ChargeCloture`), du dossier d'un salarié dans les Exports (`GesteDuDossier` : sa charge `DemandeDeDossier` ; l'aperçu, l'écrire, l'envoyer ; ses cases, saisies ensemble, montrent `ValeursDuDossier` et offrent `ChoixDuDossier`), de la régularisation CASC-SVP dans les Exports (noter une année régularisée, un geste par année : sa charge `ChargeAnnee`, ses cases montrent `ValeursDeLaCasc`), d'une échéance de l'échéancier et des rappels (`GesteDEcheance` : sa charge `ChargeDuGeste` ; « C'est fait » et « Pas encore fait », `ChargeFaite` ; choisir les spectacles qui continuent, `ChargeRevue`, ses cases montrent `ValeursDeLEcheance` et offrent `ChoixDeLEcheance`), d'une obligation due d'un arrêt ou d'une fin de contrat, dans ce qui est dû des imprévus et dans les rappels (les mêmes `GesteDEcheance` : signaler l'arrêt, sa reprise, la fin, dont la réponse rend le dépôt en `suite`, un `etapes::Action` ; noter faite une obligation hors DSN, sa charge `ChargeObligationDArret`, ses cases montrent ce qui en est dit et offrent ses lieux ; dire le jour où on l'a su, `ChargeConnaissance` ; les papiers de fin, `ChargeFinContratDocuments`), d'un dépôt (`GesteDuDepot` : sa charge `ChargeDeposer` ; le test, le réel une fois le test conforme, le réel sans test et son motif), de l'en-tête de la fiche d'un salarié (supprimer ce salarié, sa charge `ChargeSupprimerSalarie` ; sous « Avancé », demander son taux de PAS quand la demande n'est pas partie avec la DPAE, sa charge `ChargeDemanderTaux`), des documents du mois (`GesteDesDocuments` : imprimer, envoyer par courriel ; leur case des salariés montre `ValeursDesDocuments`, tous, et offre `ChoixDesDocuments`, chaque message) et des contrats (`GesteDesContrats` : imprimer, envoyer à la signature ; leurs cases montrent `ValeursDesContrats`, ce qui part si l'on ne décoche rien ; poser le courriel qui manque au salarié d'un contrat à envoyer, `GesteDuCourriel`, sa charge `SalarieSansCourriel`), et de l'aperçu d'un avenant (`GesteDeLAvenant` : envoyer l'avenant, que complète la case que la route rend avec lui, des rangées qui ne s'ajoutent ni ne se retirent, l'avenant et sa date d'effet ; annule et remplace), de l'aperçu du mois (préparer les virements : l'état des virements du mois en PDF, par `exporter`, sa charge `ChargeDesVirements`, dès qu'un engagement du mois est validé) et d'un arrêt pour accident du travail ou de trajet (son récapitulatif, `accident-recapitulatif`) | `GesteDeRoute` | `routes/src/imprevus.rs` |
 | rang d'un geste rendu dans son écran : le geste principal (« Importer », « Reprendre », « Envoyer le réel »), que le dessinateur seul dessine en bouton principal (`classeDuGeste`), un geste second, en lien, ou un geste secondaire, en bouton secondaire à côté du principal (« Annuler » de la carte ouverte d'un engagement) ; aucune réponse ne porte un `principal` à côté ; le portent aussi le geste d'un clic (`etapes::Action`, principal dans un rappel), les gestes des pièces d'un engagement et le mot qui mène à la case qui manque à une fin (`VersLaCase`) | `RangDuGeste` | `routes/src/imprevus.rs` |
 | gestes de la carte ouverte d'un engagement, que sa ligne d'`etat-par-engagement` rend (`gestes`) et dont la page dessine les boutons sans en décider aucun : en brouillon, retirer et valider ; validé, retirer, réduire (relire le mois, rien ne s'écrit ; en bouton secondaire), annuler (de même) et modifier, à la charge de qui la page ajoute les changements : tant qu'aucune case n'a changé, réduire, sinon annuler et modifier ; une carte neuve jamais écrite, celui que la route `saisie` rend pour elle (`nouvelle_carte.gestes`) : « Retirer cet engagement », qui relit le mois sans rien écrire ; un engagement validé n'a pas de geste qui le valide, chacun un `etapes::Action` | `routes::engagement::GestesDeLaCarte` | `routes/src/engagement.rs` |
 | mot qui mène, dans la carte de son contrat, à la case qui manque à une fin de contrat pour la signaler (son libellé, son rang) | `VersLaCase` | `routes/src/imprevus.rs` |
@@ -1635,7 +1648,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | emploi d'un engagement (ce qu'un engagement dit de l'emploi qu'il fait déclarer, chaque champ seulement quand il est dit : le métier de sa carte résolu sous ce que la carte écrit à la main, ou ce qu'un bulletin importé imprime, `PaieVersee.emploi_imprime` ; et le libellé lisible de son métier, que l'engagement résout ; le reste vient de la fiche, `emploi_de` ; écrit à plat, ses sept champs) | `EmploiEngagement` | `droit/src/emplois.rs` |
 | emploi écrit (les six champs de l'emploi qu'une carte écrit à la main ou qu'un bulletin importé imprime, sans libellé lisible ; un emploi qui n'en dit aucun n'est pas écrit, sa case est vide, `EmploiEcrit::dit`. La carte le porte en une case, `engagement::saisie::Carte.emploi`, et un changement de la carte l'écrit entier, `{"case": "emploi", "valeur": {…}}` ; chacun de ses champs reste un champ de la carte, `saisie::Champ`, qu'un avenant change et retire seul ; l'import y pose l'emploi qu'un bulletin imprime, `EmploiEngagement.ecrit`) | `EmploiEcrit` | `droit/src/emplois.rs` |
 | code d'un métier | `CodeEmploi` | `droit/src/emplois.rs` |
-| code voisin d'un métier du catalogue que la nomenclature ne nomme pas (son code est propre au catalogue, `CAT-` et son nom ; il déclare ce code de la nomenclature, et la carte le dit en gris) | `CodeVoisin` | `droit/src/emplois.rs` |
+| code voisin d'un métier du catalogue que la nomenclature ne nomme pas (son code est propre au catalogue, `CAT-` et son nom) ou dont la table ART a fermé le code ; il déclare ce code ouvert de la nomenclature, et la carte le dit en gris | `CodeVoisin` | `droit/src/emplois.rs` |
 | métier créé (copié d'un métier par la compagnie, puis modifié ; son fichier, `MetiersCrees`, une forme ; le code de la nomenclature qu'il fait déclarer, `code_declare` ; la même ligne, telle qu'un engagement l'a choisie, dans sa saisie : `Saisie::metiers_crees`) | `MetierCree` | `droit/src/emplois.rs` |
 | métier figé (un métier tel que le calcul d'une paie l'a lu, écrit dans la fiche figée de chaque paie, `paies/AAAA-MM.json` : son code, le code qu'il fait déclarer, sa fiche du catalogue entière ou de la nomenclature ; une forme écrite chez les compagnies) | `MetierFige` | `droit/src/emplois.rs` |
 | métier d'un contrat (celui que la carte choisit, ou celui que nomme le code déclaré de la fiche, lu au calcul et figé dans la paie écrite, ou absent d'une fiche écrite avant qu'il s'écrive ; écrit sous la clé `metier` de la fiche figée, `MetierEcrit`) | `MetierDuContrat` | `droit/src/fiche.rs` |
@@ -1645,21 +1658,31 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | sorte DSN d'une rubrique | `SorteDsnDeRubrique` ; le `dsn_type` qui la porte : `DsnTypeDeRubrique` | `droit/src/catalogue.rs` |
 | annexe du règlement d'assurance chômage (celle d'un métier ; aucune pour un emploi permanent du spectacle, `FicheDuCatalogue::annexe` vide, `Metier::emploi_permanent`) | `AnnexeChomage` | `droit/src/emplois.rs` |
 | allocation journalière estimée d'un intermittent (annexes VIII et X, art. 14 et 16 : ses parties A, B et C, son plancher, le plafond, la borne qui la ramène, `Borne`) ; et ce qu'une allocation visée demande au salaire de référence | `Estimation` ; `Visee` | `droit/src/allocation.rs` |
-| affiliation d'un intermittent à une fin de contrat (art. 3, art. 9 §1 a et b : sa position dans la fenêtre de 365 jours, allongée de 30 jours en 30 jours à la réadmission, les heures exigées, ce qui manque ; les valeurs de la réadmission, `Readmission`, et la limite du salaire de référence, `LimiteDuSalaire`, sont des formes de `allocation-intermittents.json`) ; et le jour butoir, le dernier où, sans contrat de plus, aucune ligne ne sort des 365 jours | `Affiliation` ; `Butoir` | `droit/src/allocation.rs` |
+| affiliation d'un intermittent à une fin de contrat (art. 3, art. 9 §1 a et b : sa position dans la fenêtre de 365 jours, allongée de 30 jours en 30 jours à la réadmission, les heures exigées, ce qui manque ; les valeurs de la réadmission, `Readmission`, et la limite du salaire de référence, `LimiteDuSalaire`, sont des formes de `allocation-intermittents.json`) ; et le jour butoir, le dernier où, sans contrat de plus, aucune ligne ne sort de la fenêtre (allongée comme à la fin de contrat, à la réadmission) | `Affiliation` ; `Butoir` | `droit/src/allocation.rs` |
 | limite mensuelle d'un mois de la fenêtre des droits (annexe VIII, art. 3 §1 : 208 heures de travail, 250 quand le salarié a travaillé pour plusieurs employeurs au cours du mois ; annexe X, art. 3 §1 : 28 cachets ; les heures et les cachets d'un artiste ensemble, la conversion de 28 cachets, circulaire Unédic 2016-25 ; proratisées pour un mois que la période de référence ne couvre qu'en partie, les cachets à l'entier supérieur) : ce qu'un mois déclare et ses limites, `MoisCompte` (`Position::mois`), ce qui les dépasse étant travaillé, payé et déclaré, mais sans effet sur les droits ; l'employeur d'une ligne déclarée, tel qu'il compte pour la limite (celui que sa pièce dit, la compagnie qui ne connaît que ses paies, ou non dit), `EmployeurDeLaLigne` ; l'employeur qu'une pièce dit (son Siren, sinon sa raison sociale), `EmployeurDit` ; les employeurs d'un mois (un, plusieurs, deux Siren distincts, ou on ne sait pas : seule la limite d'un employeur est sûre, et se compte), `EmployeursDuMois` ; la forme livrée de la limite (`rubriques-base.json`, `annexes.limite_mensuelle`), `LimiteMensuelle` (`droit/src/catalogue.rs`) | `MoisCompte` ; `EmployeurDeLaLigne` ; `EmployeurDit` ; `EmployeursDuMois` ; `LimiteMensuelle` | `droit/src/cumul.rs`, `droit/src/catalogue.rs` |
+| période indemnisée par la Sécurité sociale hors d'un contrat, dans le compte des droits d'un intermittent (annexes VIII et X, art. 3 §3 et §4, art. 11 §2) : sa nature (maladie entre deux contrats, affection de longue durée, congé maternité, congé paternité, adoption, accident du travail), la règle que suit chaque nature (cinq heures par jour, avec ou sans le salaire annuel de référence ; la période allongée ; rien sans droit déjà ouvert), la période dite et ce qu'elle compte dans une fenêtre (ses jours qu'aucune période d'avant ne compte déjà, ses heures, ceux qu'une période d'avant compte déjà) ; la forme livrée des cinq heures (`rubriques-base.json`, `annexes.jour_indemnise`) | `NatureDeLaPeriode` ; `RegleDeLaPeriode` ; `PeriodeIndemnisee` ; `CompteDeLaPeriode` ; `JourIndemnise` | `droit/src/cumul.rs`, `droit/src/catalogue.rs` |
+| salaire annuel de référence (annexes VIII et X, art. 11 §2 : le salaire de référence ramené aux jours de la période hors les jours de congé maternité, d'adoption, d'ALD) | `SalaireAnnuel` | `droit/src/allocation.rs` |
+| période saisie sur la page des droits (quoi, du, au), telle que la charge la dit avant qu'elle ne devienne une période indemnisée | `PeriodeDite` | `routes/src/accueil/droits_des_pieces.rs` |
 | table livrée de l'allocation des intermittents, entière (`allocation-intermittents.json`) | `Allocation` | `droit/src/allocation.rs` |
 | allocation journalière minimale des annexes VIII et X (art. 14) | `AjMinimale` | `droit/src/allocation.rs` |
 | formule d'une annexe : ses seuils, ses parts, ses diviseurs, son plancher (art. 14) | `Formule` | `droit/src/allocation.rs` |
 | plafond de l'allocation (art. 16 : une part de 1/365e de quatre plafonds annuels) | `PlafondDeLAllocation` | `droit/src/allocation.rs` |
 | réadmission : les heures de plus par période de jours au-delà de la fenêtre (art. 9 §1 b) | `Readmission` | `droit/src/allocation.rs` |
+| indemnité de congés que la caisse des Congés Spectacles verse au salarié : la part de la base congé déclarée, brute (Audiens, mode d'emploi de l'employeur) ; une forme de `allocation-intermittents.json`, que lit ce que coûte le travail à l'employeur | `IndemniteDeConges` | `droit/src/allocation.rs` |
 | limite du salaire de référence : les plafonds d'une paie qu'il compte au plus (art. 11 §3, art. 49) | `LimiteDuSalaire` | `droit/src/allocation.rs` |
 | activité reprise pendant l'indemnisation (art. 30) : les heures d'un cachet, le plafond du cumul, et par annexe les heures d'un jour de travail (aussi celles du salaire journalier moyen, art. 19), le coefficient, le seuil ; la participation de 0,93 % (art. 19) ; le délai d'attente (art. 22) ; la franchise de congés payés et celle de salaires (art. 21, 23 §2) ; la CSG et la CRDS sur l'allocation (circulaire Unédic 2026-06) : des formes de `allocation-intermittents.json`, que lisent l'année de chômage et les conseils | `ActivitesReprises`, `ActiviteReprise` ; `Participation` ; `DelaiDAttente` ; `FranchiseDeConges`, `FranchiseDeSalaires` ; `ContributionsSurLAllocation` | `droit/src/allocation.rs` |
 | année d'indemnisation d'un intermittent, estimée mois par mois, du lendemain de la fin de contrat à sa date anniversaire (`annee`) : ce que l'ouverture lui donne, le travail d'un mois, l'allocation d'un jour payé (participation, CSG et CRDS), les franchises comptées, un mois (son activité, art. 30, et le plafond du cumul), l'année, et ce qui lui manque pour se compter entière ; le taux de CSG de la personne, une liste fermée | `OuvertureDesDroits` ; `TravailDuMois` ; `AllocationDuJour` ; `FranchiseComptee`, `FranchiseDeSalairesComptee` ; `ActiviteIndemnisee`, `PlafondDuCumul`, `MoisDeChomage` ; `AnneeDeChomage` ; `ManqueDeLAnnee` ; `TauxDeCsg` | `droit/src/annee_de_chomage.rs` |
 | l'année de chômage telle que l'écran de `droits-des-pieces` la dit : sans aucun travail, ce que rapporte un jour de travail et ses exemples (chacun ce qu'il rapporte et son détail), l'année comme la dernière et ses barres, un calcul en lignes | `AnneeDite` ; `SansTravailDit` ; `CeQueRapporteUnJourDit`, `ExempleDit` ; `CommeLaDerniereDite`, `BarreDite` ; `CalculDit` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que coûte une paie d'un intermittent, lu sur son bulletin (son brut, le total versé par l'employeur, R3243-1 14°, sinon le brut et les cotisations patronales imprimées ; son net ; la base de la caisse des Congés Spectacles) ; aucun pour une attestation employeur, une image ou une ligne prévue | `CoutDUnePaie` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce qu'une estimation de l'allocation garde pour se refaire à un autre salaire (les bruts des paies et leurs limites, les heures, le plafond, le salaire annuel de référence quand il s'applique, art. 11 §2) | `SalaireEstime` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que coûte le travail à l'employeur, tel que l'écran de `droits-des-pieces` le dit sous « Avancé » : ce qu'il suppose, ses points (le même travail payé de moins en plus : le brut, ce que l'employeur verse, ce que la personne reçoit, l'écart, l'allocation, ce que 100 € de plus rapportent, la phrase de chaque graphique), ses repères (le coude, l'équilibre, le mur), ses graphiques (le coude, la balance, le prochain euro) | `CoutDuTravailDit`, `PointDuCout` ; `RepereDit`, `SorteDeRepere` ; `GraphiqueDuCout`, `SorteDeGraphique` | `routes/src/accueil/droits_des_pieces.rs` |
+| table livrée de l'indemnité de maternité d'une intermittente, entière (`maternite-intermittents.json`) ; ses formes : les conditions d'ouverture d'une période (R. 313-3, 1° ; R. 313-7 ; arrêté du 4 mai 2017), les heures d'un cachet, les mois du gain, son diviseur, son maximum, son minimum et le minimum mensuel de la pension d'invalidité daté (arrêté du 22 décembre 1955), la durée du congé (L. 331-3) | `Maternite` ; `SeuilsDOuverture`, `HeuresDUnCachet`, `PeriodeDuGain`, `DiviseurDuGain`, `MaximumDuGain`, `MinimumDeLIndemnite`, `PensionMinimale`, `DureeDuConge` | `droit/src/maternite.rs` |
+| indemnité de maternité d'une intermittente, estimée pour un congé (ce que le calcul dit : les conditions d'ouverture, le gain, la durée) ; une condition d'ouverture (sa période, courte ou longue ; ce qu'elle compte et ce qu'il y faut : cachets, heures ou salaire) ; le gain journalier (les paies retenues sous le plafond, le taux forfaitaire, le diviseur, le maximum, le minimum compté sur le trimestre civil précédent, l'indemnité par jour) ; ce qui manque au gain (les jours payés par France Travail, le plafond de l'année) | `IndemniteDeMaternite` ; `ConditionDOuverture`, `LongueurDOuverture`, `CompteDOuverture` ; `GainJournalier`, `PaieDuGain`, `MinimumRetenu` ; `ManqueDuGain` | `droit/src/maternite.rs` |
+| « Mes indemnités de maternité », tel que l'écran de `droits-des-pieces` le dit sous « Avancé » : le titre, la case du début du congé et celle des jours payés par France Travail (son aide dit les mois de l'attestation), la réponse, ce qui se dit dessous et « le calcul », replié | `MaterniteDite` | `routes/src/accueil/droits_des_pieces.rs` |
 | contrat prévu d'un intermittent, saisi pour un prévisionnel (la charge de `droits-des-pieces`) ; sa nature, une liste fermée (artiste, technicien, enseignement, formation) | `LignePrevue` ; `NatureDUneLigne` | `routes/src/accueil/droits_des_pieces.rs` |
 | date de début du contrat d'une paie des pièces, que `droits-des-pieces` demande quand le plafond de la paie ne se connaît pas (une ligne prévue ne dit que sa fin) | `DebutDUnContrat` | `routes/src/accueil/droits_des_pieces.rs` |
 | les annexes des paies d'un intermittent (l'annexe de base, les heures de chaque annexe dans les 12 mois, d'où chacune se lit) ; l'annexe qui s'applique, celle qui a le plus d'heures (annexes VIII et X, art. 65 §9), ou l'égalité | `AnnexesDesPaies` ; `AnnexeAppliquee` | `routes/src/accueil/droits_des_pieces.rs` |
-| ce que le calcul des droits d'un intermittent donne à l'écran de `droits-des-pieces` (la réponse, la visée, l'annexe de base, le tableau des paies, les dates d'embauche demandées, le détail) ; la réponse elle-même (les heures, en vert quand elles sont là, jusqu'à quand, l'allocation) ; l'allocation visée telle que l'écran la dit, et calculée (ce qu'il faudrait par cachet ou de l'heure, le brut visé de chaque paie) ; le détail du calcul, replié | `CalculDesDroits` ; `ReponseDite` ; `ViseeDite`, `ViseeCalculee` ; `DetailsDits` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que le calcul des droits d'un intermittent donne à l'écran de `droits-des-pieces` (la réponse, la visée, l'annexe de base, le tableau des paies, ce qu'il y a à faire des pièces, les dates d'embauche demandées, le détail) ; la réponse elle-même, la même boîte dès l'ouverture (sans calcul, ce qu'il y a à faire et le seuil ; les heures, en vert quand elles sont là, ou ce qui manque, jusqu'à quand et la part faite ; l'allocation) ; l'allocation visée telle que l'écran la dit, et calculée (ce qu'il faudrait par cachet ou de l'heure, le brut visé de chaque paie) ; le détail du calcul, replié | `CalculDesDroits` ; `ReponseDite` ; `ViseeDite`, `ViseeCalculee` ; `DetailsDits` | `routes/src/accueil/droits_des_pieces.rs` |
 | clé qui range les contrats des pièces d'un intermittent (l'employeur qu'elles disent, `droit::cumul::EmployeurDit`, ou la pièce seule) ; et le compte des pièces seules | `CleDEmployeur` ; `Seules` | `routes/src/accueil/droits_des_pieces.rs` |
 | pièce d'un intermittent lue, avant son registre (de qui, chez quel employeur, son nom, sa naissance, le contrat qu'elle atteste, d'où vient son plafond) ; elle entre dans le registre de son employeur, `import::attestes::Atteste`, qui ne garde ni l'employeur, ni le nom de la pièce, ni le plafond | `Attestee` | `routes/src/accueil/droits_des_pieces.rs` |
 | d'où vient le plafond d'une paie des pièces (imprimé, calculé du contrat, à calculer du contrat d'un bulletin, ou inconnu d'une ligne prévue qui ne dit que sa fin) ; pourquoi il ne se connaît pas ; une paie dont le plafond ne se connaît pas, qui compte entière (sa plus basse limite possible, au-dessus de laquelle l'estimation la suppose non limitée) | `SourceDuPlafond` ; `PlafondInconnu` ; `PlafondSuppose` | `routes/src/accueil/droits_des_pieces.rs` |
@@ -1677,7 +1700,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce que les minimums d'une rubrique disent pour ce que le salarié compte : le plus bas de ceux qui valent, aucun (le plus bas ne se sait pas), ou un palier qui ne se compte pas, et aucun taux ne se choisit | `LePlusBas` | `droit/src/minima.rs` |
 | les heures par mois du contrat signé (S21.G00.40.013), la seule lecture de la case « Heures par mois » : la DSN, les congés et le palier d'un minimum ; vide ou nulle, elle se demande | `Nature::heures_par_mois_du_contrat` | `droit/src/natures.rs` |
 | la seule conversion des heures par mois en heures par semaine : × 12 / 52, au centième ; L3242-1 pose ce rapport pour la durée légale, et c'est une INFÉRENCE qu'il vaille pour toute durée | `heures_par_semaine` | `droit/src/natures.rs` |
-| le montant d'un minimum relevé (aucun : le texte nomme le cas sans montant qui se lise, `MinimumDeLAnnexe::montant` vide) : écrit pour le métier, ou repris de la répétition que l'annexe fixe à tous ses artistes, moins l'abattement qu'un texte permet sur lui, ou du palier d'une grille de cachets de l'annexe qui finit où il finit, ou de la part de ce palier qu'un texte fixe (« 75 % du cachet de base »), ou d'un montant que l'annexe fixe à plusieurs métiers sans palier (l'indemnité vestimentaire par costume fourni, le mensuel d'un échelon d'un groupe de la CCNEAC, `montants` de l'annexe), tel quel ou ramené à l'heure sur les heures du mois de la grille qui le date (`MontantRepris::a_l_heure`, `Convention::heures_mensuelles`) (leur seule place, lue par le relevé comme par les autres métiers) ; une reprise se lit dans la grille qui lie la compagnie au jour de la paie (`grille_au` : la convention, ou l'accord de salaires qui la suit, chacun avec les montants de ses parties), et une convention qui a des accords ne relève que des montants repris (`table`) ; une convention sans accords cite à chaque rubrique son texte de salaires (`RubriqueDeLAnnexe::texte`, exigé par `table`) | `MontantDuMinimum`, `RepetitionReprise`, `MontantDeLaRepetition`, `CachetRepris`, `MontantRepris`, `MontantDeLAnnexe` | `droit/src/minima.rs` |
+| le montant d'un minimum relevé (aucun : le texte nomme le cas sans montant qui se lise, `MinimumDeLAnnexe::montant` vide) : écrit pour le métier, ou repris de la répétition que l'annexe fixe à tous ses artistes, moins l'abattement qu'un texte permet sur lui, ou du palier d'une grille de cachets de l'annexe qui finit où il finit, ou de la part de ce palier qu'un texte fixe (« 75 % du cachet de base »), ou d'un montant que l'annexe fixe à plusieurs métiers sans palier (l'indemnité vestimentaire par costume fourni, le mensuel d'un échelon d'un groupe de la CCNEAC, `montants` de l'annexe), tel quel ou ramené à l'heure sur les heures du mois de la grille qui le date (`MontantRepris::a_l_heure`, `Convention::heures_mensuelles`), ou de la ligne d'une grille de salaires de la convention (`grilles`, une ligne par fonction de la 3252, qui ne vaut que pour la population de sa grille et qu'aux jours où la grille qui lie la compagnie a cette ligne, `Convention::grille_de_la_ligne` : une ligne que seule la base, ou seul un accord, porte est dans au moins une grille, `table`, et ne vaut pas, sans rien refuser, les autres jours ; elle prend les majorations de la grille qui valent pour le salarié, `Grille::valeurs_pour`), tel quel ou, d'une grille au mois, ramené à l'heure sur ses heures du mois (`LigneReprise`) (leur seule place, lue par le relevé comme par les autres métiers) ; une reprise se lit dans la grille qui lie la compagnie au jour de la paie (`grille_au` : la convention, ou l'accord de salaires qui la suit, chacun avec les montants de ses parties), et une convention qui a des accords ne relève que des montants repris (`table`) ; une convention sans accords cite à chaque rubrique son texte de salaires (`RubriqueDeLAnnexe::texte`, exigé par `table`) | `MontantDuMinimum`, `RepetitionReprise`, `MontantDeLaRepetition`, `CachetRepris`, `MontantRepris`, `MontantDeLAnnexe`, `LigneReprise` | `droit/src/minima.rs` |
 | le tarif du barème qu'un minimum relevé reprend sans le recopier, un montant que le texte fixe « sur la base d'un minimum » et que ses accords datent à part de leurs grilles (la prime de feux de la CCNEAC) ; il se lit dans les tarifs du jour d'une paie ou d'une aide (`Tarifs`, `engagement::minima::tarifs_repris`) | `TarifRepris` | `droit/src/minima.rs` |
 | la journée qu'un minimum relevé paie en plusieurs cachets ensemble, une rubrique par cachet (`journee` : « montant à verser sous la forme de 2 cachets ») : sa somme se compare un jour où la carte paie ces cachets-là (`JourneeEnCachets::paie`, `MetierDansLAnnexe::journee_pour`), et aucun d'eux seul | `JourneeEnCachets` | `droit/src/minima.rs` |
 | un tarif que la convention fixe, par le nom de son champ du barème (`Tarifs::du`) : celui qu'une rubrique au taux vide prend (`engagement::AU_TARIF`), ou qu'un minimum reprend (`TarifRepris`) | `TarifDeLaConvention` | `droit/src/forme_bareme.rs` |
@@ -1685,14 +1708,22 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | l'artiste stagiaire de la CCNEAC, de 1re ou de 2e année (la case `stagiaire_ccneac` de la fiche du salarié, une case du métier : seule une grille qui la nomme l'ouvre, `minima::ParLaGrille`) : ce que lit la condition d'un abattement (`SiSalarie`, `AbattementDUneCategorie`) | `droit::fiche::StagiaireCcneac` | `droit/src/fiche.rs` |
 | l'échelon d'un emploi autre qu'artistique de la CCNEAC, de 1 à 12, que l'employeur attribue (X.4.1 ; la case `echelon_ccneac` de la fiche du salarié, une case du métier, que montre la fiche d'un salarié dont un minimum relevé l'attend, `engagement::minima::cases_du_metier`) : ce qu'attend un minimum d'un échelon (`MinimumDeLAnnexe::si_salarie`, `SiSalarie`) | `droit::fiche::EchelonCcneac` | `droit/src/fiche.rs` |
 | ce que la fiche d'un salarié dit de ce qu'un minimum relevé attend d'elle (`MinimumDeLAnnexe::si_salarie` : `SiSalarie::dite`, oui, non, ou elle ne le dit pas) : ce par quoi un minimum peut valoir pour lui (`MinimumDeLAnnexe::peut_valoir`) ; une case vide, ou pas de fiche (une carte sans salarié, le plancher des cachets), laisse valoir chacun, et le plus bas se compare | `FicheLue` | `droit/src/minima.rs` |
-| ce que le salarié compte dans le mois, que les paliers d'un minimum relevé peuvent compter : ses représentations, sur ses cartes validées et la carte qu'on remplit, et les heures par semaine du contrat de cette carte | `CompteDuMois` | `droit/src/minima.rs` |
-| ce que la convention de la compagnie relève pour un métier pour une carte d'un mois, la partie que dit sa fiche Entreprise, et la grille qui la lie ce mois-là, lue au même jour et par le même chemin que l'avertissement de minimum (`grille_du_mois`) (ce que lisent l'aide d'une ligne de paie, route `convention-du-metier`, et les rubriques qu'une carte propose en tête) | `CeQueFixeAuMetier` | `engagement/src/minima.rs` |
+| le salarié d'une paie ou d'une carte tel qu'un minimum le lit : les conditions d'une grille ou d'une majoration valent-elles pour lui (sa catégorie, les cases de sa fiche, son ancienneté) ; par lui une majoration de grille s'ajoute (`Grille::valeurs_pour`, seul calcul du montant d'une ligne de grille) et un abattement se retire ; sans lui (une carte sans salarié), le minimum entier | `SalarieLu` | `droit/src/minima.rs` |
+| ce qu'un minimum lit du salarié d'une ligne : la convention du contrat et son métier, sa fiche, le spectacle et la fiche Employeur, la durée du contrat, le jour où son ancienneté se compte ; le seul chemin de ses conditions (`conditions`, le `SalarieLu` de l'avertissement, tiré de la paie, et de l'aide d'une ligne, tiré de la carte : `CeQueFixeAuMetier::salarie`) ; ce que `droit` ne voit pas (il ne prend pas à `engagement`) : `SalarieLu` n'est que la question que `droit` lui pose, et lui seul y répond, ce n'est pas un doublon | `SalarieDuMinimum` | `engagement/src/minima.rs` |
+| ce que le salarié compte dans le mois, que les paliers d'un minimum relevé peuvent compter : ses représentations, sur ses cartes validées et la carte qu'on remplit, et les heures par semaine du contrat de cette carte ; et la population de cette carte (la face de paie de sa nature), la seule que vise un minimum qui reprend la ligne d'une grille | `CompteDuMois` | `droit/src/minima.rs` |
+| la carte dont une ligne se compare à un minimum, telle que le compte du mois la lit : neuve, sa seule nature ; écrite, la carte | `CarteDuCompte` | `engagement/src/minima.rs` |
+| une ligne de salaire qu'un bulletin déposé imprime (la page des droits, sans compagnie) : la règle de sa rubrique et le prix d'une unité qu'elle imprime | `LigneImprimee` | `engagement/src/minima.rs` |
+| ce qu'une paie d'un bulletin déposé dit du minimum de sa convention (`minimum_d_un_bulletin`, par le chemin de l'aide : `minimum_aux_tarifs`) : ses lignes sous le minimum (`SousLeMinimumImprime` : ce qu'elle paie, le minimum, le métier dans l'annexe, les passages), et ce qui empêche d'en comparer une | `MinimumDUnBulletin` | `engagement/src/minima.rs` |
+| une paie d'un bulletin déposé sous le minimum de sa convention, telle que la ligne de sa pièce la dit sur la page des droits (la phrase, ce qui a été payé et le minimum, et le lien vers l'article : ce que l'écran dit de `engagement::minima::SousLeMinimumImprime`) ; une paie d'un bulletin déposé qui ne se compare pas, telle qu'elle part chez l'éditeur en incident (la convention lue, l'emploi imprimé, la rubrique, et la cause, un `engagement::minima::ManqueAuMinimum` ; rien de personnel) | `SousLeMinimumDit` ; `MinimumNonCompare` | `routes/src/accueil/droits_des_pieces.rs` |
+| une ligne d'un bulletin déposé sous le minimum de sa convention | `SousLeMinimumImprime` | `engagement/src/minima.rs` |
+| ce qui empêche de comparer une paie d'un bulletin déposé à la grille de sa convention (la convention ne se lit pas ou n'a pas de grille, l'emploi ne nomme pas un métier ou la grille ne le relève pas, la rubrique hors de la grille, un palier qui ne se compte pas, un montant qui ne se lit pas, un abattement, une ligne sans taux, une ligne de cachets à virgule) : la page n'en dit rien, l'éditeur le reçoit | `ManqueAuMinimum` | `engagement/src/minima.rs` |
+| ce que la convention de la compagnie relève pour un métier pour une carte d'un mois, la partie que dit sa fiche Employeur, et la grille qui la lie ce mois-là, lue au même jour et par le même chemin que l'avertissement de minimum (`grille_du_mois`) (ce que lisent l'aide d'une ligne de paie, route `convention-du-metier`, et les rubriques qu'une carte propose en tête) | `CeQueFixeAuMetier` | `engagement/src/minima.rs` |
 | un jour de la carte dont les cachets sont ceux d'une journée que la convention paie en plusieurs cachets ensemble (`droit::minima::JourneeEnCachets::paie`) : ses cachets et ce qu'ils paient ensemble, les lignes qui les paient, et le plus bas de ce que la convention permet pour eux ce jour-là, sur chaque partie qui vaut (`minimum_du_jour`, `plancher_du_jour`), ou qu'il ne se sait pas, ou ce qui empêche de lire un tarif (`journees_de_la_carte`, que l'avertissement de minimum lit) | `JourneeDeLaCarte` | `engagement/src/minima.rs` |
 | catégorie dans la convention | `CategorieConventionnelle` | `droit/src/fiche.rs` |
 | les cadres de direction d'une annexe de la convention : les fonctions d'une grille à un niveau que son texte nomme ainsi (3090, annexe I, titre V, art. 5.1), que le métier de l'engagement dit par son niveau, dans l'annexe que dit la fiche de l'entreprise (`clauses::profil`) | `droit::clauses::CadresDeDirection` | `droit/src/clauses.rs` |
 | la catégorie d'un métier non cadre selon le texte de la convention de l'engagement (2642 IV.1, 3090 tableau des niveaux, 1285 XI.3.1), seule lecture que suivent le profil, le bulletin et la DSN 40.002 (`clauses::categorie_du_non_cadre`) | `droit::clauses::LectureDuNonCadre` | `droit/src/clauses.rs` |
-| annexe de la convention 3090 | `AnnexeConvention` | `droit/src/fiche.rs` |
-| partie d'une convention, par laquelle un relevé range ce qu'elle fixe à un métier et la clé de ses grilles (`Convention::annexes`, son nom et son passage dans `Annexe`) : une annexe de la 3090 (le code de la case de la fiche Entreprise, `de_l_annexe`), un titre par personnel de la 1285, la grille d'un article de ses accords de salaires qui vaut pour plusieurs titres (l'art. 1.1.1, pour les artistes dramatiques et chorégraphiques), ou une grille de cet article pour une partie d'un personnel (un des quatre ensembles des musiciens de X.3.3, les chœurs ou les solistes de X.3.4), qu'aucune case ne dit ; un de ses relevés nomme-t-il un métier dans une partie (`Convention::nomme_dans` : l'artiste de cirque, `ARTISTES_DE_CIRQUE`, dont la date de paiement suit X.3.5.4) ; celle de la compagnie, quand la fiche la dit et que la convention l'a (`Convention::partie_de_l_entreprise`), et telle qu'une phrase la nomme (`Convention::partie_dite`) | `PartieDeLaConvention` | `droit/src/minima.rs` |
+| annexe de la convention 3090 ou 3252, celle de l'activité principale, que la fiche Employeur offre parmi les annexes de sa convention (`annexes` de la table des minima) | `AnnexeConvention` | `droit/src/fiche.rs` |
+| partie d'une convention, par laquelle un relevé range ce qu'elle fixe à un métier et la clé de ses grilles (`Convention::annexes`, son nom et son passage dans `Annexe`) : une annexe de la 3090 (le code de la case de la fiche Employeur, `de_l_annexe`), un titre par personnel de la 1285, la grille d'un article de ses accords de salaires qui vaut pour plusieurs titres (l'art. 1.1.1, pour les artistes dramatiques et chorégraphiques), ou une grille de cet article pour une partie d'un personnel (un des quatre ensembles des musiciens de X.3.3, les chœurs ou les solistes de X.3.4), qu'aucune case ne dit ; un de ses relevés nomme-t-il un métier dans une partie (`Convention::nomme_dans` : l'artiste de cirque, `ARTISTES_DE_CIRQUE`, dont la date de paiement suit X.3.5.4) ; celle de la compagnie, quand la fiche la dit et que la convention l'a (`Convention::partie_de_l_entreprise`), et telle qu'une phrase la nomme (`Convention::partie_dite`) | `PartieDeLaConvention` | `droit/src/minima.rs` |
 | texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde (`config/conventions/<IDCC>.json`, que `moteur-atelier releve-conventions fichier` fabrique et que la route `convention` montre) : son plan dans l'ordre du texte reçu (les rubriques du conteneur, `RubriqueDuPlan` ; leurs textes, `TexteDuPlan` ; ce qu'ils portent, `ElementDuPlan` : une section, `SectionDuPlan`, ou un article), qui porte chacun de ses articles, toutes leurs versions, finies comprises, à sa place (le plan de la route `convention` montre ceux en vigueur, ceux finis dans les douze mois et l'article ouvert) : un lien du plan vers un article absent, un article hors du plan ne s'écrivent pas ; porte-t-il un article (`porte_un_article`, le seul chemin de la question) ; le texte que le logiciel envoie, pour les conventions qu'il envoie (`ENVOYEES` : la 1285 et la 3090), compressé dans ses données (`envoye_sous`, `logiciel/donnees/conventions/<IDCC>.json.gz`, le texte servi de la même version, qu'un test de structure tient égal), et qui se pose chez toute compagnie à chaque ouverture s'il y manque ou en diffère (`routes::convention::poser_le_texte_envoye`) | `droit::texte_de_convention::TexteDeLaConvention` ; un article : `ArticleDeLaConvention` | `droit/src/texte_de_convention.rs` |
 | article de convention que citent nos données (un identifiant KALIARTI écrit dans un fichier de `logiciel/donnees/`, `source` ou note) : l'article, sa convention (celle dont un texte servi le porte, `textes_servis`) et chaque endroit qui le cite (`CitationDeConvention` : le fichier, le pointeur JSON ou la ligne, ce que dit l'entrée qui le porte) ; le texte servi le garde quelle que soit sa fin, le passage de la semaine compare l'ancien et le neuf pour lui (`comparer` : les liens cassés, cités et absents du neuf, puis les articles cités qui changent), et le test `conventions_servies` le cherche dans le texte servi de sa convention | `ArticleCiteParNosDonnees` ; un endroit : `CitationDeConvention` ; ce que le passage a à traiter : `ComparaisonDesArticlesCites` ; le balayage d'un JSON qui les trouve, dans le socle (seul à lire le JSON brut) : `socle::forme::TexteDuJson` | `atelier/src/releve/texte_kali.rs`, `socle/src/forme.rs` |
 | bloc du contenu d'un article d'une convention (ce que le XML de la DILA porte, et rien d'autre : un paragraphe, du texte hors de tout paragraphe, un tableau, une division) ; ses pièces, chacune nommée « de convention » (la fabrique de PDF et les exports ont leur `Alignement`, leur `Tableau`, leur `Morceau`) : un alinéa et ses lignes (`AlineaDeConvention`), un morceau de texte (`MorceauDeConvention`) et ses styles (`StyleDeConvention`), un alignement (`AlignementDeConvention`, `AlignementVerticalDeConvention`), un tableau (`TableauDeConvention`), sa rangée (`RangeeDeConvention`), sa case (`CaseDeConvention`, d'en-tête ou de donnée) et ce qu'elle porte (`ContenuDeCaseDeConvention`), une division (`DivisionDeConvention`). **Un tableau d'une convention n'est pas un `socle::ecran::TableauRendu`** : celui-ci a des colonnes fixes et des cellules déjà dites en un texte, quand le tableau reçu a des cases qui couvrent plusieurs colonnes ou rangées (`colspan`, `rowspan`), ses alignements, du texte en gras ou en exposant, et parfois un tableau dans une case ; le rendre en `TableauRendu` perdrait la forme reçue | `droit::texte_de_convention::BlocDuTexte` | `droit/src/texte_de_convention.rs` |
@@ -1702,7 +1733,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | colonne de la répartition de branche | `ColonneDeRepartition` | `droit/src/bareme.rs` |
 | répartition de la tranche 1 | `RepartitionDeLaTrancheUne` | `droit/src/bareme.rs` |
 | majoration de la caisse des congés | `MajorationCaisseConges` | `droit/src/forme_bareme.rs` |
-| plafond de la base Congés Spectacles d'une convention (le montant journalier qu'un accord écrit pour des emplois qu'il nomme, C. trav. D. 7121-37 ; la case `plafond_conges_spectacles` de la fiche Entreprise dit si l'accord lie la compagnie) | `PlafondCongesSpectacles` ; ses montants par emplois : `PlafondDesEmplois` | `droit/src/clauses.rs` |
+| plafond de la base Congés Spectacles d'une convention (le montant journalier qu'un accord écrit pour des emplois qu'il nomme, C. trav. D. 7121-37 ; la case `plafond_conges_spectacles` de la fiche Employeur dit si l'accord lie la compagnie) | `PlafondCongesSpectacles` ; ses montants par emplois : `PlafondDesEmplois` | `droit/src/clauses.rs` |
 | chômage du CDD d'usage hors des annexes (la section du barème qui paie au règlement général, à l'Urssaf, le CDDU d'un technicien que la liste de l'annexe 8 de sa convention ne nomme pas ; qui en relève : `caisse_conges::cddu_hors_des_annexes`) | `ChomageHorsDesAnnexes` | `droit/src/forme_bareme.rs` |
 | catégorie du barème | `CategorieDuBareme` | `droit/src/forme_bareme.rs` |
 | section d'un statut dans une nature du barème (`par_nature.<nature>.par_statut` : ce que la nature, écrite pour tous ses salariés, change pour un seul statut, ses rubriques et ses cotisations de la DSN modifiées, posé juste après elle, `bareme::bareme_du_statut_dans_la_nature` ; l'artiste en CDI y garde ses taux abattus de 30 %, arrêté du 24/01/1975, art. 1 ; une couche, la convention ou la compagnie, la change par la même forme, `NatureModifiee::par_statut`, fondue par `contexte::modifier_la_nature` ; un effet de seuil y porte, `Section::StatutDansLaNature`, écrit `{"statut_dans_la_nature": {"nature": …, "statut": …}}` : le FNAL de l'artiste en CDI à cinquante salariés) | `CoucheStatutDeLaNature` | `droit/src/forme_bareme.rs` |
@@ -1719,7 +1750,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | DFS d'un salarié (sa profession, son taux, ses lignes abattues, son plafond) | `DfsDuSalarie` | `engagement/src/calcul.rs` |
 | déduction forfaitaire spécifique d'une paie (sa catégorie, sa profession, son taux, ses lignes abattues, ce qu'elle retient, les frais qu'elle réintègre, ce que l'année avait déjà déduit) | `DeductionForfaitaire` | `engagement/src/calcul.rs` |
 | option de l'employeur pour la DFS (une case de sa fiche, une condition de la DFS d'un salarié) | `droit::fiche::OptionDfs` | `droit/src/fiche.rs` |
-| jour du versement des salaires que la compagnie choisit (à la fin du mois, à la fin du contrat, un jour du mois, un jour du mois suivant ; les cases `date_de_versement_permanents` et `date_de_versement_intermittents` de la fiche entreprise l'écrivent dans sa forme, `droit::fiche::VersementEcrit` : un choix, `droit::fiche::QuandDuVersement`, et le numéro du jour pour les deux derniers) | `droit::versement::Versement` | `droit/src/versement.rs` |
+| jour du versement des salaires que la compagnie choisit (à la fin du mois, à la fin du contrat, un jour du mois, un jour du mois suivant ; les cases `date_de_versement_permanents` et `date_de_versement_intermittents` de la fiche Employeur l'écrivent dans sa forme, `droit::fiche::VersementEcrit` : un choix, `droit::fiche::QuandDuVersement`, et le numéro du jour pour les deux derniers) | `droit::versement::Versement` | `droit/src/versement.rs` |
 | taux de PAS reçu (son taux, son type, son identifiant, l'instant de sa mise à disposition, la DSN mensuelle à laquelle il répond ; la case `taux_pas` de la fiche d'un salarié le porte, qui ne se saisit pas ; il se reçoit pour un salarié, la clé de sa fiche à côté ; la paie applique celui en vigueur, `taux_dgfip`. Ses formes, à leur porte : ce qu'un compte rendu de nature 94 dit, `envois::retours::ReleveTauxPas` ; ce qu'un scénario du banc annonce, `envois::organismes_simules::TauxPasAnnonce` ; la situation du taux d'un salarié, `Situation`) | `droit::pas::TauxRecu` | `droit/src/pas.rs` |
 | prélèvement d'un versement (le taux appliqué, son type et son identifiant, l'abattement, le montant soumis, l'impôt prélevé : S21.G00.50.006 à .013 ; ce que les pièces d'une paie importée en disent, sans abattement ni montant soumis, `engagement::importe::PasImporte`) | `droit::pas::Versement` | `droit/src/pas.rs` |
 | taux de PAS que la dernière DSN déposée d'un salarié dit (un taux transmis, qui se reçoit, ou un taux illisible, qui ne pose rien) | `compagnie::taux_pas::TauxDUneDsn` | `compagnie/src/taux_pas.rs` |
@@ -1784,7 +1815,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 - **modèle du bulletin** : le bulletin que la compagnie remet, le simplifié (le modèle de l'arrêté du 25/02/2016, art.
   1, I) ou le complet (le même, suivi d'une page annexe) ; un choix de la fiche (`modele_bulletin`, écrit `simplifié`,
   `complet`), celui du salarié l'emportant ; sans choix, le simplifié, que l'arrêté donne
-  (`documents::bulletin::modele_de_la_compagnie`, qui le cite). Que portent les fiches Entreprise et Salarié, la charge
+  (`documents::bulletin::modele_de_la_compagnie`, qui le cite). Que portent les fiches Employeur et Salarié, la charge
   et la réponse de la route de son bulletin d'exemple (`bulletin-modele-apercu`) ; l'adresse d'un aperçu l'écrit sans accent (`dans_l_adresse`).
 - **catégorie d'un document** : une sorte de pièce du dossier d'un salarié : bulletins, contrats, contrats signés,
   certificats Congés Spectacles, attestations, documents de fin, fiche récapitulative. Une liste du logiciel, dans
@@ -2010,9 +2041,10 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   due, une échéance de l'année. `Dsn`, `Dpae`, `Obligation`, `DeLAnnee(CleDAnnuelle)` ; écrit `dsn`, `dpae`,
   `obligation` ou la clé ; que porte une échéance, que les rappels rendent (`quoi`) et que lit le tableau de
   l'administrateur.
-- **ce que vise l'échéance d'un salarié** : la fin de son contrat à signaler, ou une obligation qu'un arrêt fait naître.
-  `FinContrat` (écrit `fin-contrat`), `Obligation(CleDObligation)` (écrit son nom) ; le `quoi` d'une clé d'échéance
-  `<quoi>:<salarié>:<jour>`.
+- **ce que vise l'échéance d'un salarié** : la fin de son contrat à signaler, une obligation qu'un arrêt fait naître, ou
+  un arrêt dont ce qui est parti ne se lit pas (son rappel dit pourquoi, à la place de ses signalements, qu'on ne sait
+  pas dus). `FinContrat` (écrit `fin-contrat`), `Obligation(CleDObligation)` (écrit son nom), `PartiIllisible` (écrit
+  `parti-illisible`) ; le `quoi` d'une clé d'échéance `<quoi>:<salarié>:<jour>`.
 - **étape d'une échéance** : où en est ce qu'elle rappelle : le mois d'une DSN (à saisir, à produire, à déposer, à
   corriger), ou l'état d'une obligation (`DUneObligation(EtatDObligation)`) ; écrite par son nom (`a_saisir`… ; celui
   de l'état), vide pour une échéance qui n'en a pas ; que lit le tableau de l'administrateur.
@@ -2184,7 +2216,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   niveau 3090, lus par `de_la_convention`) et le profil d'un salarié pour un engagement (`clauses::Profil`), que le
   métier de l'engagement dit seul (`clauses::profil`) : la fiche du salarié ne la porte pas.
 - **annexe de la convention 3090** : l'annexe (`1` à `6`) de la convention du spectacle vivant privé dont relève
-  l'entreprise, un choix de sa fiche. Que portent la fiche Entreprise, les annexes des minima, les annexes où la 3090
+  l'entreprise, un choix de sa fiche. Que portent la fiche Employeur, les annexes des minima, les annexes où la 3090
   relève un métier, les clauses d'annexe de l'indemnité de licenciement, la prime d'ancienneté, la prévoyance par annexe.
 - **statut** : artiste ou technicien ; écrit `artiste`, `technicien`. Que portent la fiche, les sections `par_statut` du
   barème (d'une catégorie aussi), la section d'un effet de seuil, les `statuts` de la réduction générale, le `statut`
@@ -2203,7 +2235,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   son dénominateur tels qu'écrits, sans les réduire (le calcul reste `c × 100 / 90`) ; réécrite comme lue.
 - **catégorie du barème** : la section d'un cadre dans le barème (`par_categorie` : `cadre`, `cadre_permanent`). Une clé
   du logiciel (`droit::cle_opaque!`), qui se trie comme son texte ; celles que le moteur lit, `CADRE`, `CADRE_PERMANENT`.
-- **établissement** : un lieu d'emploi ; son `Nic` a cinq chiffres. Que portent la fiche entreprise et ses autres
+- **établissement** : un lieu d'emploi ; son `Nic` a cinq chiffres. Que portent la fiche Employeur et ses autres
   établissements (`nic_principal`, `nics`, `etablissement`), la carte et l'engagement, la fiche d'un contrat
   (`SalarieDuContrat`), la DSN fabriquée et lue, le journal des envois, la désignation d'un dépôt ; aucun (`None`) : le
   siège.
@@ -2231,7 +2263,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   niveaux du relevé santé du barème, des options d'un contrat d'organisme, la case `sante_svp.niveau` ; une clé du
   logiciel, non vide.
 - **organisation patronale** : la clé d'une couche du barème par organisation (`par_organisation_patronale`, son
-  sigle), la case de la fiche entreprise, et un signataire d'un accord de salaires (`minima::Convention::signataires`,
+  sigle), la case de la fiche Employeur, et un signataire d'un accord de salaires (`minima::Convention::signataires`,
   écrit par sa clé du barème ; le nom que l'accord lui donne reste dans sa source). Lue à l'entrée par sigle ou alias :
   une saisie se range en sigle, se reconnaît (`enregistrer-fiche` et `fiche`, une seule fonction,
   `SorteDeFiche::reconnaitre`) dans le socle que le barème de l'année de l'écran reprend (`Contexte::socle_repris` :
@@ -2391,7 +2423,7 @@ des fictives), et ce que l'écran lit d'un mois : `apercu_dsn.rs`, `historique_m
 | dossier | ce qu'il porte |
 |---|---|
 | `interface/` | le serveur local de la page (127.0.0.1, un jeton par appel), l'accueil et ses compagnies, une fenêtre par installation, la veille qui tourne ; dans le navigateur (la cible WASI), la même fenêtre sert les demandes de l'onglet sans serveur (`onglet.rs`) |
-| `publication/` | ce que le flux « Publier » appelle sur le `moteur` qu'il vient de compiler (`moteur maj --publier-github`, `--cle-github`, `--marquer-fictives`, `--poser-fictives`) : les archives, la signature par la graine de GitHub, les fictives livrées |
+| `publication/` | ce que le flux « Publier » appelle sur le `moteur` qu'il vient de compiler (`moteur maj --publier-github`, `--cle-github`, `--marquer-fictives`, qui écrit aussi le catalogue des fictives) : les archives, la signature par la graine de GitHub, les fictives livrées |
 | `commandes/` | ce qui n'est pas un geste de l'écran : le coffre, la restauration, la mise à jour ; l'aiguillage de la ligne de commande (`ligne_de_commande`), que `moteur-atelier` reprend avec ses commandes ; les gestes passent par `moteur route` |
 
 À la racine : `lib.rs`, `main.rs`.
@@ -2471,18 +2503,39 @@ n'écrit rien ; un choix pré-rempli (le métier) le montre dans sa case vide, e
 celle qui est montrée comprise. **Un pré-remplissage ne refuse ni ne ferme rien** : celui qui ne se lit pas laisse sa
 case vide, la `faute` de la carte dit pourquoi (la phrase de la route `saisie` pour une carte neuve), et l'écriture
 d'une carte n'en dépend jamais. **Le métier est sur l'engagement, et il s'écrit** : une carte de CDDU qui nomme son
-salarié sans dire de métier écrit celui de son dernier contrat (`routes::mois`, `metier_a_preremplir`), un des
-métiers de la compagnie ; le dernier contrat dont le métier ne se lit pas arrête la recherche, et rien ne s'écrit.
+salarié sans dire de métier écrit celui de son dernier contrat (`engagement::carte::dernier_contrat`, lu une fois par
+`enregistrer-saisie` pour le métier, le niveau et la rubrique, et seulement quand la carte nomme un autre salarié que
+celui qu'elle portait et qu'elle n'a pas de métier, ou pas de ligne et n'est pas au mois), un des métiers de la
+compagnie, et le niveau de ce contrat quand la carte n'en dit pas et qu'il est encore un choix de ce métier
+(`engagement::carte::Brouillon::preremplir_le_metier`) ; le dernier contrat qui ne se lit pas arrête la recherche (un
+contrat plus ancien n'est pas le dernier) : rien ne s'en écrit, et la `faute` de la carte le dit
+(`routes::mois::dernier_contrat_illisible` : « n'en reprend rien » quand le contrat ou son métier ne se lisent pas, « n'en
+reprend pas la rubrique » quand seules ses lignes ne se lisent pas).
 Sans dernier contrat qui en dise un, rien ne s'écrit non plus : la paie applique l'emploi de la fiche du salarié, tel
 que la fiche le dit, et l'écrire à sa place par le métier du catalogue changerait la paie. Une carte sans métier
 montre celui que la paie applique (`prerempli.metier`, celui de la fiche), et rien ne s'y écrit tant qu'on ne le
-choisit pas. **La rubrique d'une ligne suit ce que la carte propose tant que personne ne l'a choisie** : une carte
-s'ouvre avec la ligne de la rubrique qu'elle propose alors (`propose.par_defaut`, avant que son salarié ou son métier
-soient dits) ; à chaque écriture d'une carte en saisie, une ligne qui porte encore la rubrique proposée avant, et rien
-d'autre que ses jours, prend celle que la carte propose après (`engagement::carte::Brouillon::avec_les_lignes_qui_suivent`,
-appelé par `enregistrer-saisie` après le métier écrit) : un machiniste de la 1285 passe d'« Activités connexes » à
-« Heure de travail ». Une rubrique choisie à la main, ou une ligne où l'on a saisi autre chose que ses jours, ne bouge
-plus. **La carte n'a pas de case « Cadre »** (Léandre, 20/11/2026 : « J'enlève la case cadre. Si quelqu'un un
+choisit pas. **Pas de ligne avant le salarié** (Léandre, 04/12/2026 : « je veux pas de plus une ligne sinon les gens
+vont peut-être cliquer dans le désordre ») : une carte de CDDU neuve s'ouvre sans ligne (ses lignes ne s'ouvrent que
+quand elle nomme son salarié ou en porte, `FaitQuiOuvre::LignesASaisir`), et aucune carte n'offre « + une ligne » tant
+qu'elle ne nomme pas son salarié (`ajouter_une_ligne`, que la carte rendue et `routes::mois::CasesDeLaSaisie` disent ;
+celle-ci, ce qu'une carte montre avant que l'aperçu rende sa paie, rendue par `saisie`, `copier-engagement`, et
+`enregistrer-saisie` quand l'écriture a fait naître la première ligne, `ouvertes`). Une carte au mois (CDI, CDD) garde ses lignes ouvertes : son salaire se calcule.
+**Sa première ligne naît quand elle nomme son salarié**, sur une carte qui n'est pas au mois (`enregistrer-saisie`,
+posée par `Changements::d_une_ligne`, et montrée dès sa réponse) : de la rubrique des lignes de travail (de nature
+salaire) du dernier contrat du salarié, quand elles n'en portent qu'une, que la carte l'emploie et qu'elle dit le même
+métier que ce contrat (comme le niveau), sinon de celle que la carte propose
+(`engagement::proposees::de_la_premiere_ligne`, `routes::mois::rubrique_de_la_premiere_ligne`) : une carte neuve qui
+nomme un salarié payé en « Service de répétition » à son dernier contrat naît avec cette ligne. La naissance ne refuse
+jamais l'écriture : la ligne qui ne se pose pas laisse naître celle que la carte propose, ou aucune. Une copie arrive
+avec ses lignes et n'en reçoit pas de plus. **La rubrique d'une ligne suit le métier que la personne change, tant que
+personne ne l'a choisie**, sur une carte déjà écrite : à chaque écriture, une ligne qui porte encore la rubrique proposée
+avant (`propose.par_defaut`, `engagement::proposees::par_defaut_de_la_carte`), et rien d'autre que ses jours, prend
+celle que la carte propose après les changements de la charge
+(`engagement::carte::Brouillon::avec_les_lignes_qui_suivent`, appelé par `enregistrer-saisie` avant tout
+pré-remplissage : le métier qu'apporte le dernier contrat ne fait rien suivre) : un machiniste de la 1285 dont la ligne
+est en « Activités connexes » passe en « Heure de travail » quand on choisit son métier. La première écriture d'une
+carte (une copie) garde ses lignes telles qu'elle les porte. Une rubrique choisie à la main, ou une ligne où l'on a
+saisi autre chose que ses jours, ne bouge plus. **La carte n'a pas de case « Cadre »** (Léandre, 20/11/2026 : « J'enlève la case cadre. Si quelqu'un un
 jour veut créer un marionnettiste cadre, il peut toujours le créer dans le métier ») : le cadre se lit du métier
 (`droit::emplois::resoudre`), et un métier cadre se crée dans Configuration › Métiers. La clé `cadre` d'une carte
 écrite avant reste gardée (`#[garde]` de `engagement::saisie::Carte`) : elle se relit telle quelle, chaque mois la porte
@@ -2517,7 +2570,7 @@ tape repart à la même route, qui redit les cases, leurs fautes et l'encart : u
 numéro et sa clé, le métier choisi remplit l'intitulé, le PCS-ESE, le statut et les classements (`emplois::resoudre`) ; ce
 que le moteur écrit à l'enregistrement dans une case vide (le département et le pays de naissance lus dans le NIR,
 `SorteDeFiche::deriver`), la route le propose avant (`prerempli`). Une case qui renvoie ailleurs le dit
-(`routes::fiches::RenvoiDeLaFiche` : les métiers, l'option de la déduction forfaitaire de l'entreprise). L'en-tête d'un
+(`routes::fiches::RenvoiDeLaFiche` : les métiers, l'option de la déduction forfaitaire de l'employeur). L'en-tête d'un
 salarié dit son coût de l'année, ce qui se fait depuis sa fiche et, neuf, la demande qui le fait remplir par la personne
 (`fiche-demander`). **La mise en page est dans la donnée** : chaque case de `champs-base.json` nomme son bloc
 (`bloc`, un des `blocs` déclarés pour sa fiche, dans leur ordre : la table se range bloc par bloc) et sa largeur
@@ -2547,6 +2600,10 @@ de ses cases datées ; et le geste qui enregistre ses cases (`routes::ecran::Enr
 le champ où vont les cases, chacune sous sa clé), dont la route rend l'écran enregistré. Sa lecture reçoit le mois de
 l'onglet Engagements quand sa fiche prend un `mois`. Un fichier que la personne choisit sur son poste est une forme de case
 (`Forme::Fichier`, les types qu'elle admet dans la fiche) : il part en base64, comme la ligne de commande le donne.
+Un dossier du poste aussi (`Forme::Dossier`, `Legende::dossier`) : il se tape comme un texte ; la fenêtre qui a le
+sélecteur de dossier du système (son geste `choisir_dossier`, que seule la fenêtre Tauri pose) l'ouvre d'abord quand
+le geste en a la question (`QuestionDuDossier`), puis la boîte la pose avec le chemin choisi ; annulé, rien ne s'ouvre.
+Le bouton qui fait partir une boîte est le libellé du geste, ou celui que la route lui donne (`bouton`).
 Configuration › Signature & tampon a des rangs (route `identite`, l'image par `identite-image`). **Un geste peut
 nommer son aperçu** (`apercu` du `GesteDeRoute`, une lecture, `Ecran::Lecture`) : à chaque case changée de sa boîte, le
 dessinateur l'appelle avec la charge en cours et pose sous les cases ce qu'elle rend, ses phrases et son image
@@ -2846,10 +2903,15 @@ Trois fichiers de données livrés avec le moteur, et une règle : **toute
 donnée réglementaire part d'une source officielle téléchargée, décrite,
 datée, vérifiable**.
 
-- `logiciel/donnees/nomenclature-emplois-ft.json` — les **1 236 codes emploi** France
-  Travail (annexes 8 et 10), **générés** depuis le PDF de la nomenclature.
-- `logiciel/donnees/emplois-base.json` — **129 métiers du spectacle vivant** en onze
-  familles. Chaque métier : libellé (et féminin), `emploi` officiel
+- `logiciel/donnees/nomenclature-emplois-ft.json` — les **1 257 codes emploi** du
+  spectacle (annexes 8 et 10), **relevés** de la table ART de la DSN
+  (`dsn-nomenclatures/table-ART-20260924.txt`, `moteur-atelier extraire emplois`) ; l'annexe vient de la liste France
+  Travail de 2016 (1 079 codes), sinon des listes de l'annexe VIII (178). Un code fermé n'y est, avec sa date de fin,
+  que si un métier du catalogue l'a pour clé (15) ; les 157 autres codes fermés et les 21 codes de la table qu'aucun de
+  ces textes ne range n'y sont pas.
+- `logiciel/donnees/emplois-base.json` — **1 030 métiers** en vingt familles, du spectacle vivant, de
+  l'audiovisuel, du cinéma, du disque, de la radio, de la télévision, de l'animation et de l'événement (dont 344 clés
+  `CAT-` propres au catalogue et 231 emplois permanents, sans annexe). Chaque métier : libellé (et féminin), `emploi` officiel
   (S21.G00.40.006), `pcs_ese` (40.004, depuis les fiches Insee), `statut`
   (déduit de l'annexe, jamais saisi), `cadre_par_defaut`,
   `statut_conventionnel` (40.002 : cadre → 04, artiste et agent de maîtrise
@@ -2867,8 +2929,9 @@ datée, vérifiable**.
   (Configuration › Métiers, `routes::metiers::metiers`, la liste que la route etat rend), un autre se refuse en disant
   d'aller l'y ajouter (`engagement::carte::Changements::appliquer`) ; une carte de CDDU qui nomme son salarié prend le
   métier de son dernier contrat, d'ici ou repris d'un ancien logiciel, quand il est dans ces métiers
-  (`engagement::carte::metier_du_dernier_contrat` : le début le plus tard, puis le fichier du mois le plus tard, puis
-  le rang ; un contrat qui ne se lit pas est passé, sans rien refuser), sinon la paie prend l'emploi de sa fiche. La
+  (`engagement::carte::dernier_contrat` et `engagement::carte::metier_de` : le début le plus tard, puis le fichier du mois le plus tard, puis
+  le rang ; le dernier contrat qui ne se lit pas arrête la recherche, sans rien refuser, et la carte le dit), sinon la
+  paie prend l'emploi de sa fiche. La
   PCS-ESE, le code France Travail, les statuts et le cadre se lisent de son métier, jamais de sa carte. **Le métier
   d'une paie se lit par un seul chemin** (`droit::emplois::metier_paye`, `SalarieDuContrat::metier_de_la_paie`) : celui
   que la carte choisit (la fiche du contrat le porte, `SalarieDuContrat::metier_de_la_carte`, que
@@ -2887,6 +2950,14 @@ datée, vérifiable**.
   créé) et déclare le code voisin que l'éditeur choisit, avec la phrase qui le dit (`FicheDuCatalogue::code_declare`,
   `CodeVoisin`, lu par le même `Metier` : `Metier::code_emploi_ft`) ; sa `note` dit pourquoi ce voisin. La carte d'un
   engagement de ce métier porte cette phrase en information (`Avis::info`, `informations` de la route `mois`).
+  **Un code que la table ART a fermé** (sa date de fin, `EmploiFt::fin` : PRO080, le prompteur, fermé le 12/10/2020)
+  ne se déclare plus. Il ne reste dans la nomenclature que si un métier du catalogue l'a pour clé : ce métier déclare,
+  comme un `CAT-`, le code ouvert voisin que l'éditeur choisit (TEC680, technicien prompteur), avec sa phrase
+  (`BaseEmplois::tenue` exige ce voisin, et le refuse fermé) ; les autres codes fermés ne se choisissent plus. Un
+  métier créé ne déclare pas un code fermé (`MetierCree::declarer`), et une carte sans métier déclare le code déclaré
+  du métier de la fiche (`Metier::code_emploi_ft`). **Un `CAT-` dont la table a maintenant le code** devient ce code.
+  Un test de structure tient que chaque code que le
+  catalogue déclare est ouvert dans la table (`chaque_code_declare_par_le_catalogue_est_ouvert`).
   **Un emploi permanent du spectacle** (l'ouvreur, le caissier, le serveur de cabaret, le chargé de diffusion : ticket
   #790) est au catalogue sous un code propre (`CAT-`), **sans annexe** (`FicheDuCatalogue::annexe` vide) ni code voisin
   (`BaseEmplois::tenue` tient les deux ensemble) : aucune annexe de l'assurance chômage ne le range. Il déclare
@@ -2956,11 +3027,14 @@ datée, vérifiable**.
   relevés métier par métier, chaque partie — un titre, une grille de l'accord de salaires, un des quatre ensembles des
   musiciens — avec ses montants ; ses emplois autres qu'artistiques par la grille par classement de leur partie
   (`Annexe::par_classement`), un classement par groupe de XI.3, que le catalogue donne au métier, `classement` ; les
-  accords suivants sous `accords`, chacun avec sa grille entière et la date où il lie la compagnie, `droit::minima::lie_depuis`).
+  accords suivants sous `accords`, chacun avec sa grille entière et la date où il lie la compagnie, `droit::minima::lie_depuis`)
+  et de la **3252** (ses fonctions relevées métier par métier dans leur annexe, chaque montant repris de sa ligne dans
+  ses grilles, une ligne par fonction, `LigneReprise` ; un métier qu'elle ne relève pas dans l'annexe de la compagnie se compare à
+  sa grille de fonctions, `engagement::minima::minimum_dans`).
   `engagement::minima::avertissements` compare chaque ligne à son plancher et
   rend une phrase : un salaire sous son minimum ne se refuse pas. **Toute inconnue tire vers le bas** :
   jauge minimale, palier du mois pour un barème trimestriel, la plus basse
-  des annexes quand la fiche entreprise ne dit pas la sienne
+  des annexes quand la fiche Employeur ne dit pas la sienne
   (`annexe_convention`), l'échelon d'un emploi autre qu'artistique de la CCNEAC quand la fiche ne le dit pas
   (`echelon_ccneac`, un entier de 1 à 12, attribué par l'employeur, X.4.1, Léandre, 30/11/2026) : chaque minimum
   d'un échelon attend la case de la fiche (`MinimumDeLAnnexe::si_salarie`) et peut valoir tant qu'elle ne dit pas un
@@ -3080,7 +3154,7 @@ datée, vérifiable**.
   dites d'emblée sous l'annexe, chacune une fois ; les
   représentations du mois ne se disent que dans l'aide d'une rubrique dont un minimum en dépend
   (`RubriqueDeLAnnexe::compte_les_representations`), en tête des annexes qui viennent d'emblée, ou de celles à
-  déplier, là où il y en a un, de la même façon ; l'annexe de la fiche Entreprise vient
+  déplier, là où il y en a un, de la même façon ; l'annexe de la fiche Employeur vient
   seule, les autres se déplient (sans annexe dite, toutes). Ce que le relevé note d'une règle (une inférence, ce que
   le texte tait : `RegleDeLAnnexe::note`) ne se dit pas dans l'aide, qui dit le texte. Le relevé
   écrit chaque minimum tel que son texte le dit, même sous le SMIC ; l'aide met par-dessus le SMIC horaire du jour de
@@ -3217,7 +3291,7 @@ le module la dit avec ses textes (`atelier/reference/sources/`) :
   complément, `maintien::DuMois::jours_maintenus` ; aucun dans un mois sans jour
   travaillé où une prime de la carte est versée, § 860 et 920 :
   `conges::plafond_du_mois`) ; à **temps partiel**, proratisé
-  aussi à sa quotité (CSS L. 242-8), sauf si la fiche entreprise dit que
+  aussi à sa quotité (CSS L. 242-8), sauf si la fiche Employeur dit que
   l'établissement y renonce (`plafond_temps_partiel` : « entier ») ; un
   artiste à temps partiel garde le plafond entier (BOSS § 1090). Le choix se
   déclare en `S21.G00.40.084` à partir de P27V01 (`calcul::plafond_temps_partiel`,
@@ -3466,12 +3540,14 @@ Le compte est un seul, `droit::allocation::affiliation_des_droits` : celui de la
 jours en 30 jours à la réadmission (`droit::allocation::affiliation`, art. 9 §1 b ; la date anniversaire de la fiche
 dit la réadmission : la fin de contrat précédente est douze mois avant). La page, elle, ne pose qu'une question, sur
 un an (Léandre, 27/11/2026 : « on fait sur 1 an […] les gens ils veulent savoir si ils ont leurs heures ») : les
-507 heures sur les 365 jours avant la dernière fin de contrat, lignes prévues comprises, sans réadmission ni
-allongement. La réponse vient d'abord (`ReponseDite`) : les heures, en vert quand elles sont là
+507 heures sur les 365 jours avant la dernière fin de contrat, lignes prévues comprises ; une date anniversaire dite
+dit la réadmission (Léandre, 01/12/2026 : « qu'ils puissent calculer aussi un peu en arrière ») : faute des 507 heures,
+la période remonte de 30 jours en 30 jours, 42 heures de plus chaque fois, sans passer la fin de contrat qui a ouvert
+le droit précédent, et la réponse dit ses jours et les heures exigées. La réponse vient d'abord (`ReponseDite`) : les heures, en vert quand elles sont là
 (`socle::ecran::couleur_de_l_etat`), puis l'allocation journalière, le chiffre exact, de l'annexe de la personne ; ou
 ce qui manque (compté à partir d'aujourd'hui quand cette fin est passée) et jusqu'à quand : la date anniversaire dite,
 quand elle est à venir ; sinon le jour butoir (`droit::allocation::butoir`, le dernier où, sans contrat de plus, aucune
-paie ne sort des 365 jours), dont le détail dit pourquoi. Chaque paie a son annexe (`AnnexeChomage`) : celle que sa
+paie ne sort de la période comptée), dont le détail dit pourquoi. Chaque paie a son annexe (`AnnexeChomage`) : celle que sa
 pièce dit (la case d'une AEM, le statut ou l'emploi d'un bulletin), la nature d'une ligne prévue, ou ses cachets ;
 sinon celle de base, quand les paies n'en disent qu'une. Les heures des deux annexes s'additionnent pour les 507 heures,
 et l'annexe qui s'applique est celle qui a le plus d'heures dans les 12 mois, toute l'activité comptant sous elle
@@ -3487,7 +3563,7 @@ DSN ne s'y compte pas ; un certificat Congés Spectacles dit son brut, sans heur
 bulletin du même contrat le remplace ; son « NB JOURS OU CACHETS » compte les jours d'un technicien, et, d'un artiste,
 des cachets ou des jours sans dire lesquels : ni ses cachets ni ses jours ne sont dits (l'import ne le compte pas aux
 droits de la compagnie, `engagement::cumul`). Ses heures ne sont pas dites, et ne comptent pas zéro : sa paie ne
-compte pas, et la réponse dit de la saisir dans le tableau des paies. Une pièce en image (un PDF scanné, une photo JPEG ou
+compte pas, et la ligne de sa pièce offre « Remplir à la main » (`RemplirALaMain`). Une pièce en image (un PDF scanné, une photo JPEG ou
 PNG) se lit sur les mots qu'on y a reconnus hors du moteur (Léandre, 30/11/2026 : « on ne la prend pas comme une pièce
 complète ») : la route la dit (`sur_image`, son nombre de pages), la page de puppetpaie.fr en reconnaît les mots dans
 l'onglet (`atelier/site/droits/LISEZ-MOI.md`) et les renvoie dans la charge (`lu_sur_image`, `PieceLueSurImage`), et le
@@ -3499,16 +3575,21 @@ salariés qui veulent savoir s'ils ont leurs heures ») : sûr quand deux choses
 (chaque ligne de salaire, quantité fois taux, et leur somme, le brut ; une période qu'une date travaillée ou le jour du
 règlement confirme ; un cumul de la période qui dit pareil) ; à vérifier quand il se lit sans que rien ne le recoupe ;
 absent quand il ne se lit pas ou que le bulletin se contredit à son sujet, et cette contradiction ne fait tomber que ce
-qu'elle touche. Jamais son plafond imprimé. La route dit ce qu'elle en prend, ce qui reste à vérifier, chaque valeur
+qu'elle touche. Jamais son plafond imprimé. Le formulaire de l'AEM se lit de même sur une image
+(`import::aem_lu::lire_sur_image`), chaque valeur par l'intitulé qui la porte, et entre comme une AEM lue par son texte
+(`aem_lu::Aem`) ; un PDF dont le texte ne fait lire aucune pièce (une AEM imprimée dont seules les valeurs sont du
+texte) se lit sur son image, comme un scan (Léandre, 04/12/2026). La route dit ce qu'elle en prend, ce qui reste à vérifier, chaque valeur
 avec la boîte de l'image où elle se lit (`BoutAVerifier`, que la page découpe et montre), et ce qui ne se lit pas ; la
-paie se vérifie, se corrige et se complète dans le tableau des paies (`corrections`, `CorrectionDUnePaie` : « Vérifier »
+paie se vérifie, se corrige et se complète dans le tableau des paies (`corrections`, `CorrectionDUnePaie` : « Modifier »
 ouvre sa rangée, remplie de ce qui se lit, `socle::ecran::RangeeACorriger`), une valeur dite remplaçant la valeur lue,
-et la route dit qu'elle vient de la personne. Une pièce qui ne se lit pas n'empêche pas le calcul
-(Léandre, 30/11/2026) : il se fait avec ce qui se lit, la liste des pièces dit laquelle et pourquoi, et la réponse
-les compte et dit de saisir dans le tableau des paies la paie qu'elles seules porteraient. Une paie toute d'enseignement
-sort du salaire de référence, et le salaire de l'enseignement qu'un bulletin dit à part ; une paie qui mêle
-l'enseignement à d'autres heures sans le dire empêche l'estimation, et la réponse dit laquelle, en tête, comme toute
-valeur qui manque au calcul (Léandre, #757 : « plutôt que ce message cryptique »). Sans pièce qui porte une personne, les
+et la route dit qu'elle vient de la personne. Une paie d'une pièce à texte à qui manque une valeur se complète de même
+(`PaieACorriger`), depuis ses paies ou depuis la ligne de sa pièce (« Remplir à la main ») ; une paie dite par la
+personne se compte comme une ligne saisie : ce qu'elle laisse vide n'y est pas. Une pièce qui ne se lit pas n'empêche
+pas le calcul (Léandre, 30/11/2026) : il se fait avec ce qui se lit, et la ligne de chaque pièce dit, en une phrase,
+ce qu'elle est (lue, à faire, non prise en compte, `MarqueDUnePiece`) ; ce que la route en lit en détail se range sous
+« Avancé » (`LuDesPieces`). Une paie toute d'enseignement sort du salaire de référence, et le salaire de l'enseignement
+qu'un bulletin dit à part ; une paie qui mêle l'enseignement à d'autres heures sans le dire empêche l'estimation, et la
+réponse dit laquelle, à la place de l'allocation (Léandre, #757 : « plutôt que ce message cryptique »). Sans pièce qui porte une personne, les
 lignes prévues se comptent seules.
 Quand l'allocation s'estime, la route dit aussi l'année de chômage qui vient (`droit::annee_de_chomage`, Léandre,
 27/11/2026 : le chiffre principal est l'année sans aucun travail) : du lendemain de la dernière fin de contrat (ou de la
@@ -3531,12 +3612,15 @@ même travail aux mêmes mois, sous le plafond du cumul (1,18 fois le plafond me
 du mois ; une année que le barème ne porte pas encore prend le dernier qu'il porte, Léandre, 28/11/2026), et son
 bilan : le salaire brut de l'année plus le chômage avec ce travail, et ce total de plus que sans travailler, puis de plus que sans le chômage. L'article 30 n'est que dans `allocation-intermittents.json` : les
 conseils de saisie le lisent là.
-La route rend son écran bloc par bloc, dans l'ordre où il se lit (`ecran`, des `BlocDesDroits` : la réponse,
-l'allocation visée, les cases de sa charge, chacune tirée de la déclaration de son champ, le tableau des paies où les
-lignes prévues se saisissent, le dépôt, les pièces, le détail du calcul, replié) : la page `puppetpaie.fr/droits/` (`atelier/site/droits/`) les pose dans cet ordre,
-le moteur tournant dans l'onglet par le worker de la démo, et pose les bulletins déposés dans `mes-pieces/`. Pendant
-que le moteur se charge, elle pose ce que la route rend sans charge, figé dans `premier-ecran.json` (un test de
-structure le tient égal à la route) ; le moteur prêt, « Calculer » fait le premier calcul.
+La route rend son écran bloc par bloc, dans l'ordre où il se lit (`ecran`, des `BlocDesDroits` ; la maquette de
+Léandre, 04/12/2026) : la réponse, la même boîte dès l'ouverture ; le tableau des paies où les lignes prévues se
+saisissent, la date anniversaire sous lui ; le dépôt ; les pièces, une ligne chacune ; puis « Avancé » (`AvanceDit`),
+replié, qui range l'allocation visée, l'année de chômage, les dates d'embauche, le détail du calcul et ce que dit
+chaque pièce ; chaque case est tirée de la déclaration de son champ. La page `puppetpaie.fr/droits/`
+(`atelier/site/droits/`) les pose dans cet ordre, le moteur tournant dans l'onglet par le worker de la démo, et pose
+les pièces déposées dans `mes-pieces/`. Pendant que le moteur se charge, elle pose ce que la route rend sans charge,
+figé dans `premier-ecran.json` (un test de structure le tient égal à la route) ; le moteur prêt, elle fait le premier
+calcul seule.
 
 ### Le modèle d'un contrat, et le contrat parti
 
@@ -3568,7 +3652,7 @@ ailleurs suit le modèle que son engagement suit (`routes::modeles_contrat`).
 
 ### Les conseils « Le saviez-vous ? »
 
-Une **option de la compagnie** (fiche Entreprise, `conseils`, décochée par défaut) : sans elle, aucune route ne rend
+Une **option de la compagnie** (fiche Employeur, `conseils`, décochée par défaut) : sans elle, aucune route ne rend
 rien. Le texte, ses chiffres et ses sources sont des données (`logiciel/donnees/conseils.json`, chaque citation lue à
 l'identique dans un texte déposé, `tests/fichiers/sources.rs`) ; `routes/src/gestes/conseils.rs` n'a que les conditions.
 Trois familles, qui parlent à l'employeur :
@@ -3603,15 +3687,15 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
 
 - **Le tri** (`import/tri.rs`) : chaque fichier reçoit une sorte, par son contenu, jamais par son nom (`dsn`, `aem`,
   `pdf_texte`, `pdf_sans_texte`, `archive`…). Une DSN d'une autre entreprise que la compagnie n'est pas lue. Quand
-  les pièces portent plusieurs entreprises et que ni la fiche Entreprise ni une seule DSN ne dit laquelle est la
+  les pièces portent plusieurs entreprises et que ni la fiche Employeur ni une seule DSN ne dit laquelle est la
   compagnie (`import::dsn_aem::siren_de_reference`), c'est à elle de le dire, pas un défaut de lecture : le geste
   « Importer » (et « Reprendre ») le lui demande, une case à choisir parmi les entreprises des pièces
   (`importation::bulletins::entreprises_du_dossier`), l'`EntrepriseChoisie`. Elle fait la référence de l'import, comme
-  l'aurait fait une seule entreprise : l'import écrit la fiche Entreprise avec le reste, et les pièces des autres sont
+  l'aurait fait une seule entreprise : l'import écrit la fiche Employeur avec le reste, et les pièces des autres sont
   « autre entreprise ». Sans réponse, `importer` refuse en nommant les entreprises et n'écrit rien ; l'aperçu les montre
   qui attendent (`entreprise_a_dire`), sans incident. « Importer » ne pose la question qu'avant la première reprise
-  (`importation-etat` ne relit les pièces que tant que rien n'est repris et que la fiche Entreprise n'a pas de Siren) :
-  ensuite, la fiche Entreprise dit son Siren dès qu'une pièce reprise le portait. Si aucune ne le portait, un import
+  (`importation-etat` ne relit les pièces que tant que rien n'est repris et que la fiche Employeur n'a pas de Siren) :
+  ensuite, la fiche Employeur dit son Siren dès qu'une pièce reprise le portait. Si aucune ne le portait, un import
   suivant de pièces de plusieurs entreprises part sans case, `importer` refuse en les nommant, et la case n'est rendue
   que par « Reprendre » de l'aperçu (`importation-apercu`, qui lit le dossier).
 - **Les DSN et les AEM d'abord** (`import/dsn_aem.rs`) : l'identité, l'emploi, les numéros d'objet, l'entreprise, ce
@@ -3684,7 +3768,7 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   Le taux AT/MP de l'année n'y entre que si l'import a repris une paie de cette année (une DSN ne déclare que celui de
   la sienne) ; celui d'une année d'avant se demande quand une paie reprise de cette année, dont le bulletin ne
   l'imprime pas, ne se compare pas sans lui (`engagement::ecarts::annees_du_taux_atmp_a_dire`), sur une ligne utile,
-  non exigée : la fiche Entreprise le porte, daté de l'effet de sa notification, et la case s'ouvre au 1er janvier de
+  non exigée : la fiche Employeur le porte, daté de l'effet de sa notification, et la case s'ouvre au 1er janvier de
   la première année demandée (`Manque::depart`). Cette ligne ne ferme pas la liste : un engagement importé qui ne se
   lit pas, une année dont le barème ne se lit pas, n'y demandent rien (seul le disque qui refuse remonte), et les
   engagements ne s'y relisent que si un fichier d'engagements est d'une année d'avant ; la nature d'un contrat de permanent à dire y entre pour le salarié dont la fiche a un NIR, et reste à dire
@@ -3880,7 +3964,7 @@ tables P27V01 sont relevées des classeurs 2027.1.2 de net-entreprises (fiches
 La part patronale de la CET se déclare en `146` en P26V01 et en `148` en P27V01,
 sous la base 78 du `131` qui la porte (type 23 d'un intermittent, cadre ou non ; 03, avec la tranche 2, d'un permanent : la CET
 « entièrement sous l'assiette déplafonnée »), à l'Urssaf (fiche net-entreprises 2556 ;
-`cotisation_cet_patronale` de la donnée). Le code APE de la fiche entreprise se
+`cotisation_cet_patronale` de la donnée). Le code APE de la fiche Employeur se
 saisit en NAF rév. 2 ou en NAF 2025 (`logiciel/donnees/naf-base.json`, relevé
 de l'INSEE) ; un fichier P27V01 refuse un code NAF rév. 2 et dit vers quels codes
 NAF 2025 il passe, sans choisir (`declarations/src/naf.rs`).
@@ -4069,7 +4153,7 @@ avec ce que la nature du contrat change. La prévoyance des permanents est un ta
 logiciel le livre**.
 
 **La case « emploie des permanents » ne règle que ce que le moteur propose.** Elle est datée (l'historique de la fiche
-Entreprise) et se lit par une seule fonction, à la date qui compte : `Contexte::emploie_des_permanents_pendant(debut,
+Employeur) et se lit par une seule fonction, à la date qui compte : `Contexte::emploie_des_permanents_pendant(debut,
 fin)`. Ce que le moteur propose et ce qui est dû sur une période, une seule réponse le dit,
 `engagement::permanents::Permanents::de` : `proposes` (la case sur la période : un CDI ou un CDD neuf s'y propose) et
 `dus` (les engagements payés au mois qui y courent et ont commencé la case cochée). Les natures d'une carte neuve
@@ -4229,7 +4313,7 @@ conventions), formation 2,00 %, Thalie Santé 0,42 %. Ce qu'une **convention**
 change est dans sa couche : la cotisation conventionnelle (CASC-SVP 0,50 %
 pour la 3090, **FNAS 1,45 %** pour la CCNEAC) et la prévoyance des
 intermittents **cadres** (1,69 interbranche, **2,14** en CCNEAC, plus 0,95 en
-tranche B). C'est `idcc` de la fiche entreprise qui choisit — pas le code.
+tranche B). C'est `idcc` de la fiche Employeur qui choisit — pas le code.
 
 **Une convention sans couche fait refuser le moteur**, et c'est le point :
 payer un salarié d'une autre branche avec la CASC-SVP de la 3090 — une
@@ -4280,7 +4364,7 @@ dangereux dans les deux sens — une surcouche prise pour un barème complet pai
 un barème complet pris pour une surcouche hériterait de taux qu'il a de
 bonnes raisons de ne pas avoir.
 
-**Le taux AT/MP se lit dans la configuration** : la fiche entreprise (`taux_atmp`, datée comme toute la configuration)
+**Le taux AT/MP se lit dans la configuration** : la fiche Employeur (`taux_atmp`, datée comme toute la configuration)
 pour le siège, la ligne de chaque autre établissement (`etablissements[].taux_atmp`) ; `droit::contexte` le pose sur la
 pile, la surcouche ne le porte pas. Chaque ligne de la case dit le code, le taux, la date à partir de laquelle il vaut
 et d'où il vient (l'import, la notification reçue, la saisie, le taux collectif de l'arrêté pour un risque « TC », inscrit
@@ -4527,7 +4611,7 @@ décident. Les articles sont relevés et datés dans
     (53 type 02) les heures réelles ;
   - la **complémentaire santé** : en 3090 les garanties sont suspendues (accord du 19/07/2024, art. 4.2) —
     pas de mutuelle sur le bulletin, pas de rattachement santé dans la DSN ce mois-là (inférence pour la DSN :
-    aucune fiche ne le dit) ; ailleurs, la fiche entreprise dit ce que fait le contrat de santé,
+    aucune fiche ne le dit) ; ailleurs, la fiche Employeur dit ce que fait le contrat de santé,
     `sante_suspension_non_indemnisee` = « suspendue » ou « maintenue », et sans réponse le mois refuse
     (`calcul::sante_de_la_suspension`) ;
   - un **net fiscal négatif** (une part patronale de santé maintenue et réintégrée) se déclare tel quel en
@@ -4804,7 +4888,7 @@ Un enregistrement par contrat, encodage latin-1. Zones dans `declarations/src/dp
 Le gabarit (celui de la compagnie s'il en a un, sinon l'enregistrement neutre livré,
 `logiciel/donnees/modeles/due_tel_gabarit.txt`) ne donne que l'en-tête constante : marqueur `DUE`, `912` (N_LG_MESS,
 la longueur du message hors entête — pas un code Urssaf), `120` (C_VERSION). Les zones de l'employeur se lisent dans
-la fiche entreprise (`dpae::employeur` : SIRET, raison sociale, adresse, téléphone, code NAF, et le code du service de
+la fiche Employeur (`dpae::employeur` : SIRET, raison sociale, adresse, téléphone, code NAF, et le code du service de
 santé au travail, `medecine_travail`, qui ne se devine pas : sans lui, la DPAE refuse, sauf quand le gabarit est celui
 de la compagnie, au même SIRET, et le porte).
 
@@ -5068,28 +5152,44 @@ jamais en perdre ni rien gagner sous `archives` qui ne soit un système.
 `derniere.json` nomme sous `fictives` avec l'**empreinte** de leur contenu
 (SHA-256 des fichiers livrés et de leurs noms, ni compression ni dates). Les
 **archives d'installation** (`puppetpaie-<version>-<système>-installation.zip`,
-Linux, Mac et tous ; `publication::publier::archiver_installation`) : `logiciel/` et
-`fictives/`, ce qu'on décompresse pour installer ; ni signées ni nommées,
-comme l'installeur Windows.
+Linux, Mac et tous ; `publication::publier::archiver_installation`) : `logiciel/`,
+ce qu'on décompresse pour installer, sans aucune fictive ; ni signées ni nommées,
+comme l'installeur Windows, qui n'en pose pas non plus.
 
-**Les fictives se mettent à jour à part.** Une
-installation retient la livraison qu'elle a dans `fictives/.livraison.json`
-(`empreinte`, et `posees` : le nom et l'empreinte de chaque fictive qu'elle a
-posée) ; chaque fictive posée porte sa marque, `.livree.json` (son empreinte).
-L'archive d'installation les porte, l'installeur Windows aussi (le flux les
-pose avant, `moteur maj --marquer-fictives`). `maj::preparer_les_fictives` ne
-télécharge l'archive des fictives que si l'empreinte publiée n'est pas celle
-retenue (un dépôt de travail, qui porte `.git`, ne la reçoit jamais), la
-vérifie comme une archive du logiciel et la range dans `maj/fictives-pretes/`.
-Au lancement suivant, avant toute fenêtre, `maj::poser_les_fictives_pretes`
-remplace ce que la livraison avait posé (un dossier dont le nom est dans
-`posees` et dont la marque dit l'empreinte retenue ; sans livraison retenue,
-un dossier au nom d'une fictive livrée dont `COPIE-DE-DEVELOPPEMENT.json` dit
-« compagnie fictive <ce nom> »), joué ou non, photo d'origine comprise (elle
-se reprend à la prochaine ouverture) ; retire ce qu'elle avait posé et ne
-porte plus ; pose ce qui est nouveau. Un dossier qu'elle n'a pas posé n'est
-jamais touché : si une fictive livrée en porte le nom, elle n'est pas posée,
-et `maj/journal.log` le dit.
+**Les fictives se téléchargent au clic.** Le logiciel porte le catalogue des
+fictives de sa version (`logiciel/donnees/fictives-livrees.json`,
+`installation::CatalogueDesFictives`, que `moteur maj --marquer-fictives` écrit ;
+une installation publiée qui ne l'a pas est abîmée, et le dit ; le dépôt de
+travail, qui porte `.git` à côté de `logiciel/`, n'en a pas besoin : ses fictives
+se refont) : l'accueil en fait les tuiles, `a_telecharger` pour celles qui ne sont
+pas là. Ni la mise à jour ni l'installeur ne téléchargent de fictive. Le clic
+appelle `fictives-telecharger` (`maj::fictive_au_clic`, `DemandeDeFictive::Venue`) :
+un fil prend l'archive des fictives de la version installée (`derniere.json` doit
+nommer cette version, sinon « mettez d'abord PuppetPaie à jour »), la vérifie
+(condensat, signature, puis l'empreinte de ce qu'elle porte), la déballe dans
+`maj/fictives-recues/` et pose les fictives qui manquent, sans jamais toucher à
+une fictive déjà là ; la route rend l'avancement (`AvancementDesFictives`), que la
+page relit jusqu'à `fini` ; `moteur route` attend la fin (`Options::au_terminal`).
+« Remettre à zéro » (`DemandeDeFictive::RemiseAZero`) retélécharge de même et
+remplace la fictive, en gardant ce qui appartient au poste (`PROPRES_AU_POSTE`) ;
+hors ligne, rien n'est effacé. Le dépôt de travail ne reçoit rien. Les photos
+d'origine qu'une version d'avant prenait (`fictives/.origine/`) s'effacent au
+lancement (`installation::effacer_les_anciennes_photos`). Une
+installation retient ce qu'elle a posé dans `fictives/.livraison.json`
+(`empreinte`, et `posees` : le nom et l'empreinte de chaque fictive) ; chaque
+fictive posée porte sa marque, `.livree.json` (son empreinte). Dans la démo du
+navigateur, la page télécharge l'archive de la seule fictive (`<dossier>.tar.gz`,
+import `puppetpaie.telecharger`, `atelier/site/demo/LISEZ-MOI.md`).
+
+Une livraison qu'une version d'avant a rangée dans `maj/fictives-pretes/` se pose
+encore au lancement, avant toute fenêtre (`maj::poser_les_fictives_pretes`) : elle
+remplace ce que la livraison avait posé (un dossier dont le nom est dans `posees`
+et dont la marque dit l'empreinte retenue ; sans livraison retenue, un dossier au
+nom d'une fictive livrée dont `COPIE-DE-DEVELOPPEMENT.json` dit « compagnie
+fictive <ce nom> »), joué ou non ; retire ce qu'elle avait posé et ne porte plus ;
+pose ce qui est nouveau. Un dossier qu'elle n'a pas posé n'est jamais touché : si
+une fictive livrée en porte le nom, elle n'est pas posée, et `maj/journal.log` le
+dit.
 
 - `verifier` — au lancement, en fond : lit `derniere.json`, prend une version
   plus récente, télécharge l'archive de son système (`maj::SYSTEME`), ou celle

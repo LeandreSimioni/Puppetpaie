@@ -33,7 +33,7 @@ use crate::saisie::{Carte, RangDansLeMois};
 pub const MAJORATION_AMPLITUDE: CodeDeRubrique = CodeDeRubrique::du_moteur("majoration_amplitude");
 
 /// LA MAJORATION QUI VISE LA CARTE `carte` (`droit::clauses::amplitude_journaliere`) : celle de l'annexe de la fiche
-/// Entreprise, pour un salarie que sa carte dit technicien ou administratif, comme la paie le lira
+/// Employeur, pour un salarie que sa carte dit technicien ou administratif, comme la paie le lira
 /// (`proposees::lu_sur_la_carte` : son statut ecrit, sinon celui de son metier, sinon celui de sa fiche). `None` : aucune.
 pub fn regle(ctx: &Contexte, carte: &Carte) -> R<Option<AmplitudeJournaliere>> {
     let (mensuelle, statut, _) = crate::proposees::lu_sur_la_carte(ctx, carte)?;

@@ -637,7 +637,7 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .champ .aide { font-size: 12px; color: var(--discret); margin-top: 3px; }
 
 /* ------------------------------------------ la fiche en sections */
-/* Une fiche entreprise est un formulaire d'etat civil, pas une liste de
+/* La fiche Employeur est un formulaire d'etat civil, pas une liste de
    trente cases : des blocs titres, et l'aide repliee derriere un « ? ». */
 .bloc { margin-top: 22px; }
 .bloc:first-of-type { margin-top: 4px; }

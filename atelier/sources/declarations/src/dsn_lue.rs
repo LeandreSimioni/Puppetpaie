@@ -169,7 +169,7 @@ const S21_81_003: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.003");
 // ------------------------------------------------------------------ la forme
 
 /// Le compte qui paie : le BIC et l'IBAN « du compte sur lequel doit etre preleve le montant de l'ordre de reglement »
-/// (S21.G00.20.003, .004 ; cahier technique 2026.1, p. 156, `bloc-S21.G00.20.txt`), la `banque` de la fiche Entreprise
+/// (S21.G00.20.003, .004 ; cahier technique 2026.1, p. 156, `bloc-S21.G00.20.txt`), la `banque` de la fiche Employeur
 /// que le moteur y ecrit (`dsn.rs`).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Banque {
@@ -187,7 +187,7 @@ struct Bloc20 {
 }
 
 /// Un contact chez le declare (S20.G00.07 : « nom et prenom » en une rubrique, .001 ; telephone .002 ; courriel .003 ;
-/// type .004 ; cahier technique 2026.1, p. 139, `bloc-S20.G00.07.txt` l. 63-84), tel que la fiche Entreprise le porte
+/// type .004 ; cahier technique 2026.1, p. 139, `bloc-S20.G00.07.txt` l. 63-84), tel que la fiche Employeur le porte
 /// (`declarant_dsn`). Son courriel se garde tel que la DSN le declare, capitales comprises : la casse de ce qui precede
 /// l'arobase est a l'adresse (« The local-part of a mailbox MUST BE treated as case sensitive », RFC 5321, § 2.4 :
 /// `ietf/ietf-rfc5321-simple-mail-transfer-protocol-20081001.txt`, l. 869).
@@ -835,7 +835,7 @@ impl DsnLue {
 }
 
 impl EntrepriseDeclaree {
-    /// La DSN ne dit rien de ce que la fiche Entreprise porte (la licence, que la fiche date a part, n'y compte pas).
+    /// La DSN ne dit rien de ce que la fiche Employeur porte (la licence, que la fiche date a part, n'y compte pas).
     pub fn est_vide(&self) -> bool {
         self.siren.is_none()
             && self.nic.is_none()

@@ -16,7 +16,7 @@
 //! compagnie du poste (`installation::liste_de` l'ecarte : ni tuile, ni ouverte) ; les reprises commencees se cherchent par
 //! leur marque (`installation::reprises_commencees`), et aucune route ne s'y sert (`service::contexte`). Coupee (le
 //! reseau, un fichier a retenter), elle se continue dans ce dossier-la, et dans aucun autre. Allee au bout (chaque
-//! fichier descendu, sauf ceux qui ne descendront jamais par cette voie, et la fiche Entreprise revenue et lisible), la
+//! fichier descendu, sauf ceux qui ne descendront jamais par cette voie, et la fiche Employeur revenue et lisible), la
 //! compagnie recoit une copie du jeton de l'accueil (elle est liee au meme compte, et sa sauvegarde repart dans le meme
 //! dossier du Drive, qui ne perd rien : elle n'y supprime jamais), ce poste prend la main sur ce dossier
 //! (`compagnie::restauration::prendre_la_main`), sa marque s'efface, et l'ecran de fin de reprise
@@ -451,6 +451,7 @@ fn rang_a_abandonner(titre: String, dit: Vec<String>, reprise: &IdDeCompagnie, n
         pastille: Pastille::de(EtatDEcran::EnAttente, "reprise pas finie"),
         etat: None,
         montre: None,
+        dossier: None,
         gestes: vec![geste_abandonner(reprise, nom).principal()],
     }
 }
@@ -481,7 +482,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
             Err("Le jeton du compte Google ne se lit pas : le relier."),
         ),
     };
-    let mut rangs = vec![RangDeLEcran { titre: "Compte Google".to_string(), dit: vec![dit.to_string()], pastille, etat: compte.clone().ok(), montre: None, gestes }];
+    let mut rangs = vec![RangDeLEcran { titre: "Compte Google".to_string(), dit: vec![dit.to_string()], pastille, etat: compte.clone().ok(), montre: None, dossier: None, gestes }];
     // Ce qui ne se lit pas sur ce poste se dit en mots (une erreur du disque porte un chemin), et ne ferme pas l'ecran ;
     // mais tant qu'il ne se lit pas, la reprise se refuserait (elle ne saurait pas ce qui est deja ici) : son geste ne se
     // propose pas.
@@ -592,7 +593,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
                 (Pastille::de(EtatDEcran::Information, "dans le Drive"), gestes)
             }
         };
-        rangs.push(RangDeLEcran { titre: vu.nom.clone(), dit, pastille, etat: None, montre: None, gestes });
+        rangs.push(RangDeLEcran { titre: vu.nom.clone(), dit, pastille, etat: None, montre: None, dossier: None, gestes });
     }
     // LES REPRISES PAS FINIES QU'AUCUN DOSSIER DU DRIVE NE MONTRE : leur dossier n'y est plus (supprime, a la corbeille, sur
     // un autre compte), ou le Drive ne se lit pas ; rien ne les continue d'ici, le geste les abandonne.
@@ -838,7 +839,7 @@ fn arretee(vu: &DossierVu, id: IdDeCompagnie, pourquoi: &str, dit: &str, reprend
     if let Some(boite) = reprendre {
         gestes.push(GesteDeRoute::avec_cases(Route::DriveReprendre, GesteDeLaReprise::Reprendre(ChargeReprendre { dossier: vu.id.clone() }), REPRENDRE, Vec::new(), SansCharge {}, SansCharge {}).disant(boite));
     }
-    let rang = RangDeLEcran { titre: vu.nom.clone(), dit: vec![dit.to_string()], pastille: Pastille::de(EtatDEcran::EnAttente, "reprise pas finie"), etat: None, montre: None, gestes };
+    let rang = RangDeLEcran { titre: vu.nom.clone(), dit: vec![dit.to_string()], pastille: Pastille::de(EtatDEcran::EnAttente, "reprise pas finie"), etat: None, montre: None, dossier: None, gestes };
     Reprise {
         phrase: socle::phrase!("La reprise de « {} » ne continue pas : rien n'est écrit.", vu.nom),
         apres: ApresLeGeste::PoserLEcran,
@@ -855,7 +856,7 @@ fn arretee(vu: &DossierVu, id: IdDeCompagnie, pourquoi: &str, dit: &str, reprend
 
 /// L'ECRAN DE FIN DE REPRISE : ce qui est revenu ; ce qui ne reviendra pas par cette voie et reste dans le Drive (en
 /// mots, le detail dans `Reprise::incidents`) ; pourquoi elle n'est pas finie (la connexion tombee, des fichiers a
-/// retenter, la fiche Entreprise absente ou illisible) et ce qui se fait vraiment : la continuer quand une nouvelle
+/// retenter, la fiche Employeur absente ou illisible) et ce qui se fait vraiment : la continuer quand une nouvelle
 /// tentative peut changer quelque chose, sinon l'abandonner ; allee au bout, ce qui reste a faire pour son coffre
 /// (`a_faire`, une compagnie reelle), la main prise sur le dossier du Drive qu'elle garde (`main`), ou pourquoi elle ne
 /// l'est pas, et le geste qui l'ouvre. `reprendre` : ce que dit la boite du geste qui la continue, la main comprise.
@@ -883,9 +884,9 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
             format!("{} fichier(s) ne sont pas revenus : Google n'a pas répondu à temps, un contenu est arrivé abîmé, ou le disque a refusé. « Reprendre » les retente.", r.a_retenter.len()),
         ));
     } else if fiche == FicheRevenue::Illisible {
-        encarts.push(Encart::de(EtatDEcran::Refuse, "Sa fiche Entreprise ne se lit pas", "Elle est revenue telle que le Drive la porte, mais ne se lit pas : la compagnie ne s'ouvre pas. Reprendre n'y change rien ; l'abandonner."));
+        encarts.push(Encart::de(EtatDEcran::Refuse, "Sa fiche Employeur ne se lit pas", "Elle est revenue telle que le Drive la porte, mais ne se lit pas : la compagnie ne s'ouvre pas. Reprendre n'y change rien ; l'abandonner."));
     } else {
-        encarts.push(Encart::de(EtatDEcran::Refuse, "Sa fiche Entreprise n'est pas revenue", "Le Drive ne la donne pas : sans elle, la compagnie ne s'ouvre pas, et reprendre n'y change rien tant que le Drive ne change pas. L'abandonner."));
+        encarts.push(Encart::de(EtatDEcran::Refuse, "Sa fiche Employeur n'est pas revenue", "Le Drive ne la donne pas : sans elle, la compagnie ne s'ouvre pas, et reprendre n'y change rien tant que le Drive ne change pas. L'abandonner."));
     }
     if !r.incidents.is_empty() {
         encarts.push(Encart::de(
@@ -906,10 +907,10 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
             encarts.push(Encart::de(etat, titre, dit));
         }
         if !a_faire.is_empty() {
-            rangs.push(RangDeLEcran { titre: "Son coffre des mots de passe".to_string(), dit: a_faire, pastille: Pastille::de(EtatDEcran::AFaire, "à faire"), etat: None, montre: None, gestes: Vec::new() });
+            rangs.push(RangDeLEcran { titre: "Son coffre des mots de passe".to_string(), dit: a_faire, pastille: Pastille::de(EtatDEcran::AFaire, "à faire"), etat: None, montre: None, dossier: None, gestes: Vec::new() });
         }
         let ouvrir = GesteDeRoute::avec_cases(Route::CompagnieOuvrir, GesteDeLaReprise::Ouvrir(ChargeOuvrir { compagnie: id.clone() }), OUVRIR, Vec::new(), SansCharge {}, SansCharge {}).principal();
-        rangs.push(RangDeLEcran { titre: nom.to_string(), dit: vec!["Reprise de votre Drive.".to_string()], pastille: Pastille::de(EtatDEcran::Fait, "sur ce poste"), etat: None, montre: None, gestes: vec![ouvrir] });
+        rangs.push(RangDeLEcran { titre: nom.to_string(), dit: vec!["Reprise de votre Drive.".to_string()], pastille: Pastille::de(EtatDEcran::Fait, "sur ce poste"), etat: None, montre: None, dossier: None, gestes: vec![ouvrir] });
     } else if continuer {
         let mut gestes = Vec::new();
         // L'autorisation perdue : relier d'abord, puis reprendre.
@@ -917,7 +918,7 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
             gestes.push(geste_lier(RELIER));
         }
         gestes.extend([geste_reprendre(&vu.id, reprendre), geste_abandonner(id, &vu.nom)]);
-        rangs.push(RangDeLEcran { titre: nom.to_string(), dit: vec!["Reprise pas finie : la compagnie ne s'ouvre pas encore.".to_string()], pastille: Pastille::de(EtatDEcran::EnAttente, "reprise pas finie"), etat: None, montre: None, gestes });
+        rangs.push(RangDeLEcran { titre: nom.to_string(), dit: vec!["Reprise pas finie : la compagnie ne s'ouvre pas encore.".to_string()], pastille: Pastille::de(EtatDEcran::EnAttente, "reprise pas finie"), etat: None, montre: None, dossier: None, gestes });
     } else {
         rangs.push(rang_a_abandonner(nom.to_string(), vec!["Reprise pas finie : la compagnie ne s'ouvre pas.".to_string()], id, &vu.nom));
     }

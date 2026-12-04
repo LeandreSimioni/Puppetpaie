@@ -1800,12 +1800,18 @@ pub fn des_fautes(nom: NomDeFiche, fautes: &[droit::fiche::FauteDeCase]) -> R<Ve
     Ok(fautes
         .iter()
         .map(|f| {
-            let case = match champs.iter().find(|c| c.cle == f.case) {
+            let champ = champs.iter().find(|c| c.cle == f.case);
+            let case = match champ {
                 Some(c) => c.a_l_ecran(),
                 None => f.case,
             };
+            // Une case d'une structure se nomme par son libelle, quand la table le porte (`champs`).
+            let sous_case = |chemin: &str| champ.and_then(|c| c.champs.as_ref()).and_then(|l| l.iter().find(|s| s.cle.to_string() == chemin)).map(|s| s.libelle.clone());
             let message = match &f.chemin {
-                Some(chemin) => format!("« {} » : {}", chemin, f.phrase),
+                Some(chemin) => match sous_case(chemin) {
+                    Some(libelle) => socle::forme::case_refusee(&libelle, &f.phrase),
+                    None => socle::forme::case_refusee(&format!("« {} »", chemin), &f.phrase),
+                },
                 None => f.phrase.clone(),
             };
             constat(case, Gravite::Erreur, message).dit(false, "La fiche ne se relirait pas : la valeur se corrige.")
@@ -2070,7 +2076,7 @@ fn verifier<F: FicheSaisie>(donnees: &F, croises: Vec<Constat>, inactive: bool) 
     Ok(anomalies)
 }
 
-/// La signature des courriels de la fiche Entreprise (`courriel_signature`) : du HTML colle, dont la seule regle est le
+/// La signature des courriels de la fiche Employeur (`courriel_signature`) : du HTML colle, dont la seule regle est le
 /// poids : 150 Ko, tout le HTML compris.
 pub const LIMITE_OCTETS: socle::grandeurs::Octets = socle::grandeurs::Octets::en_ko(150);
 
@@ -2130,7 +2136,7 @@ mod tests {
 
     /// La fiche offre ce que la norme 2026.1 admet : 40.003, 01, 02, 04, 98, 99, pas 03 ; 40.002, 03 « cadre dirigeant »,
     /// que la CCH-11 de 40.003 admet pour un cadre (cahier technique 2026.1, p. 182-183, `bloc-S21.G00.40.txt` l. 133-196).
-    /// La fiche entreprise admet un code de la NAF rev. 2 ou de la NAF 2025 (decret n° 2025-736), et refuse le reste
+    /// La fiche Employeur admet un code de la NAF rev. 2 ou de la NAF 2025 (decret n° 2025-736), et refuse le reste
     /// (`atelier/reference/sources/insee-naf-2025/legifrance-decret-2025-736-naf-2025-20250731.txt`).
     #[test]
     fn la_fiche_entreprise_admet_un_code_des_deux_nomenclatures() {

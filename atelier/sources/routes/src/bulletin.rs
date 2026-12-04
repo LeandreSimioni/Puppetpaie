@@ -1,4 +1,4 @@
-//! Le bulletin d'exemple d'un modele du bulletin (simplifie ou complet), sur une paie fictive : la fiche Entreprise
+//! Le bulletin d'exemple d'un modele du bulletin (simplifie ou complet), sur une paie fictive : la fiche Employeur
 //! l'ouvre a cote de chaque modele (`fiches::rendue`, la case `modele_bulletin`).
 
 use std::collections::HashMap;
@@ -74,7 +74,7 @@ pub struct ApercuModele {
     pub pdf: String,
 }
 
-/// L'adresse ou la fenetre sert l'apercu d'un modele (`interface::Fenetre::apercu_bulletin`) : la fiche Entreprise la
+/// L'adresse ou la fenetre sert l'apercu d'un modele (`interface::Fenetre::apercu_bulletin`) : la fiche Employeur la
 /// rend sous chaque modele du bulletin (`ouverture::DocumentMontre`).
 pub(crate) fn adresse_apercu(m: ModeleBulletin) -> String {
     format!("/apercu/bulletin?modele={}", m.dans_l_adresse())

@@ -35,7 +35,7 @@ classes! {
     Refuse,
     /// Une donnee manque : le champ de la demande, la fiche ou la ligne que la phrase nomme.
     Manque,
-    /// Le taux AT/MP de l'annee manque : la notification de la CARSAT le dit, la fiche Entreprise le porte.
+    /// Le taux AT/MP de l'annee manque : la notification de la CARSAT le dit, la fiche Employeur le porte.
     TauxAtmpAbsent,
     /// L'effectif d'une annee manque : celui que l'Urssaf a calcule, ou la date de la premiere embauche.
     EffectifAbsent,
@@ -295,10 +295,16 @@ impl Echec {
 /// (`Echec::vient_du_disque`, que la porte pose). Le fichier qui ne se lit pas se dit avec sa phrase la ou il se regarde
 /// (le mois, `routes::ouverture::bilan_des_mois`).
 pub fn de_cote<T>(r: R<T>) -> R<Option<T>> {
+    Ok(ou_son_refus(r)?.ok())
+}
+
+/// La meme lecture, qui garde son refus entier (sa classe, sa phrase, ce qu'il porte a part) pour le dire sur la chose
+/// qui ne se lit pas ; seul le disque qui refuse remonte, comme `de_cote`.
+pub fn ou_son_refus<T>(r: R<T>) -> R<Result<T, Echec>> {
     match r {
-        Ok(t) => Ok(Some(t)),
+        Ok(t) => Ok(Ok(t)),
         Err(e) if e.vient_du_disque() => Err(e),
-        Err(_) => Ok(None),
+        Err(e) => Ok(Err(e)),
     }
 }
 

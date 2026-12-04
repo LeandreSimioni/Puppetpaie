@@ -1,4 +1,4 @@
-//! LES CONSEILS « Le saviez-vous ? ». Une option de la compagnie (fiche Entreprise, `conseils`, decochee
+//! LES CONSEILS « Le saviez-vous ? ». Une option de la compagnie (fiche Employeur, `conseils`, decochee
 //! par defaut : sans elle, rien ne s'affiche nulle part) ouvre trois familles, qui parlent a l'employeur :
 //!
 //! - le conseil du demarrage (`conseil-du-jour`) : un conseil general de la banque (`quand` = « toujours »), a
@@ -234,7 +234,7 @@ fn annexes_en_jeu(annexe: Option<Annexe>) -> Vec<Annexe> {
     }
 }
 
-/// L'option de la fiche Entreprise : absente vaut NON.
+/// L'option de la fiche Employeur : absente vaut NON.
 fn actifs(entreprise: &droit::fiche::ChampsEntreprise) -> bool {
     entreprise.conseils.oui()
 }

@@ -190,7 +190,7 @@ function gestesDemarrage(liste) {
 }
 
 /* CE QUE LA LISTE PORTE, ÉCRITURE PAR ÉCRITURE : les lignes que la même route enregistre avec la même charge (une
- * fiche : l'entreprise, un salarié, un spectacle) partent ensemble, chacune sa case dans les `changements` de la charge
+ * fiche : l'employeur, un salarié, un spectacle) partent ensemble, chacune sa case dans les `changements` de la charge
  * (`ecrireDansUneFiche`, comme la fiche), telle qu'elle la dit ; la route garde ce qui ne change pas. Deux lignes des
  * parties d'une même case (une structure) en font une : la seconde pose ses parties sur ce que la première a dit. */
 function changementsDemarrage(liste) {
@@ -253,7 +253,7 @@ document.addEventListener("click", (e) => {
   if (b) enregistrerDemarrage(b.closest(".demarrage-liste"));
 });
 
-/* La liste relue, partout où elle est peinte ; la fiche Entreprise, si elle
+/* La liste relue, partout où elle est peinte ; la fiche Employeur, si elle
  * est ouverte et qu'on n'y a rien tapé, montre ce qui vient de s'écrire. */
 async function repeindreDemarrage() {
   try { await lireDemarrage(api); } catch (e) { dire(e.message, "erreur"); return; }
@@ -342,7 +342,7 @@ document.addEventListener("click", (e) => {
   allerAuManque(b.dataset.manqueChamp, b.dataset.manqueOnglet, b.dataset.manqueFiche, b.dataset.manqueCle);
 });
 
-/** La liste « Pour démarrer », en tête de Configuration › Entreprise. */
+/** La liste « Pour démarrer », en tête de Configuration › Employeur. */
 let DEMARRAGE_PEINT = null;   // la peinture en cours de la liste, pour `allerAuManque`
 function peindreDemarrage(conteneur) {
   DEMARRAGE_PEINT = peindreDemarrageDans(conteneur);

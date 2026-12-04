@@ -1085,7 +1085,7 @@ fn point_de<P: Copy + PartialEq>(c: &Colonne, points: &[Point], ligne: fn(&Point
 
 // ------------------------------------------------------------ petits outils
 
-/// Le nom d'un etablissement dans une case : sa commune (celle de la fiche entreprise pour le principal), sinon son NIC.
+/// Le nom d'un etablissement dans une case : sa commune (celle de la fiche Employeur pour le principal), sinon son NIC.
 fn nom_de_l_etablissement(ent: &droit::fiche::ChampsEntreprise, nic: &Nic) -> String {
     let commune = if Some(nic) == ent.nic_principal() {
         ent.commune_affichage.remplie().or(ent.commune.portee()).map(|c| c.trim().to_string())

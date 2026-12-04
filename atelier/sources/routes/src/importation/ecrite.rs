@@ -950,7 +950,7 @@ fn copier_repris(ctx: &Contexte, lu: &crate::importation::bulletins::DossierLu) 
 /// `importer` : la boite aux lettres `import/` de la compagnie -- la copie de ce qui est repris, l'apercu relu dans la
 /// copie, l'ecriture. `choisie` : l'entreprise des pieces que la compagnie dit etre, quand les pieces en portent
 /// plusieurs et que rien d'autre ne le dit (`import::la_compagnie_dite`, controlee sur le dossier lu avant d'ecrire) ;
-/// elle fait la reference de l'import, et la fiche Entreprise s'ecrit avec le reste, par l'import.
+/// elle fait la reference de l'import, et la fiche Employeur s'ecrit avec le reste, par l'import.
 pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::EntrepriseChoisie>) -> R<Importation> {
     let aujourdhui = ctx.date;
     let dossier = crate::import::boite_d_import(ctx)?;
@@ -1049,7 +1049,7 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     // Les fiches ecrites, par sorte : l'entreprise, les salaries, les spectacles.
     let mut fiches: Vec<String> = Vec::new();
     if reponse.entreprise.as_ref().is_some_and(ecrite) {
-        fiches.push("l'entreprise".into());
+        fiches.push("l'employeur".into());
     }
     if de(&reponse.salaries) > 0 {
         fiches.push(socle::ecran::compte(de(&reponse.salaries), "salarié", "salariés"));

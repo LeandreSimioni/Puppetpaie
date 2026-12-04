@@ -1,6 +1,21 @@
 // Les téléchargements de puppetpaie.fr : le bouton du système du visiteur passe en tête, les deux autres
 // en dessous, plus discrets. Sans script, ou sur un téléphone, les trois restent égaux.
 (() => {
+  // Ce que Windows ou un antivirus dira au premier lancement : caché, puis montré quand on clique sur un lien de
+  // l'installeur Windows ; le téléchargement part en même temps, la page reste.
+  const avertir = document.getElementById('avertir');
+  if (avertir) {
+    avertir.hidden = true;
+    document.addEventListener('click', e => {
+      const lien = e.target.closest && e.target.closest('a[href$="PuppetPaie-installeur-windows.exe"]');
+      if (!lien) return;
+      avertir.hidden = false;
+      avertir.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
+})();
+
+(() => {
   const liste = document.getElementById('systemes');
   if (!liste) return;
   const ua = navigator.userAgent || '';

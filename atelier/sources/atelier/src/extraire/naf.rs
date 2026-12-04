@@ -9,7 +9,7 @@
 //!     vers NAF 2025 » : pour chaque sous-classe NAF rev. 2, une ligne par sous-classe NAF 2025 ou passe une partie de son
 //!     contenu, avec ce contenu et le type (« Unique », « Multiple »).
 //!
-//! Les codes s'ecrivent dans le JSON comme la fiche entreprise les porte : quatre chiffres et une lettre, sans le point
+//! Les codes s'ecrivent dans le JSON comme la fiche Employeur les porte : quatre chiffres et une lettre, sans le point
 //! (`9020Y`) ; le code INSEE, avec son point, est garde a cote. Rien n'est interprete : le releve recopie. La date
 //! d'entree en vigueur vient du decret n° 2025-736 du 31/07/2025, depose a cote
 //! (`legifrance-decret-2025-736-naf-2025-20250731.txt`, art. 2 et 6).
@@ -29,7 +29,7 @@ use socle::lecture_xlsx;
 use socle::echec::R;
 
 const QUOI: &str = "La NAF 2025 (sous-classes) et la correspondance de chaque sous-classe NAF rev. 2 vers la NAF 2025. \
-                    La fiche entreprise porte le code APE sans point (`9020Y`). Le moteur s'en sert pour reconnaitre un \
+                    La fiche Employeur porte le code APE sans point (`9020Y`). Le moteur s'en sert pour reconnaitre un \
                     code saisi et pour refuser, dans un fichier DSN P27V01, un code NAF rev. 2 qui n'a plus cours, en \
                     disant vers quels codes NAF 2025 il passe : il ne choisit jamais entre eux, c'est l'INSEE qui \
                     attribue le code (`declarations/src/naf.rs`).";

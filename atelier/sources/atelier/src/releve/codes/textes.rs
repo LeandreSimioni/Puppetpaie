@@ -366,6 +366,12 @@ pub static TEXTES: &[Texte] = &[
             // LA CSG DES INDEMNITES JOURNALIERES : 6,2 % (L136-8, II, 1°, b), sur les revenus de remplacement (L136-1-2).
             // L'assiette du PAS d'une indemnite subrogee en retire la part deductible (CGI 154 quinquies).
             Domaine { cle: "csg_remplacement", titre: "La CSG des revenus de remplacement", numeros: &["L136-1-2", "L136-8"] },
+            // L'INDEMNITE DE MATERNITE D'UNE INTERMITTENTE (ticket #728, `ij-maternite-intermittents/`) : l'ouverture du
+            // droit (L313-1, R313-1, R313-3 a R313-9 ; les jours assimiles de R313-8 et les maintiens de droits de L161-8,
+            // R161-3, L311-5 et R311-1 qu'il exclut), le gain journalier et sa reconstitution (R323-7, R323-8 ; R323-4 et
+            // R331-5 sont plus haut ; le plafond de L241-3 aussi), la duree du conge (L331-3 a L331-5, R331-6, R331-7).
+            // `droit::maternite`, la route `droits-des-pieces`.
+            Domaine { cle: "maternite_intermittents", titre: "L'indemnite de maternite d'une intermittente : l'ouverture, le gain journalier, la duree", numeros: &["L161-8", "L311-5", "L313-1", "L331-3", "L331-4", "L331-5", "R161-3", "R311-1", "R313-1", "R313-3", "R313-4", "R313-5", "R313-6", "R313-7", "R313-8", "R313-9", "R323-7", "R323-8", "R331-6", "R331-7"] },
         ],
     },
     // ------------------------------------------------------------------
@@ -545,6 +551,10 @@ pub static TEXTES: &[Texte] = &[
         dossier: droit::dila::CodeDeLoi::Impots.dossier(),
         titre: "Code general des impots -- ce que la paie lit",
         domaines: &[
+            // CE QUI EST IMPOSABLE COMME UN SALAIRE : 79 (les traitements, indemnites, emoluments et salaires entrent au
+            // revenu global) et 82 (leur montant net, avec les avantages en argent ou en nature). `imposable` d'une
+            // rubrique que l'employeur verse sans qu'un texte l'exonere (`indemnite_trajet` de `rubriques-base.json`).
+            Domaine { cle: "revenu_imposable", titre: "Les traitements, salaires et indemnites imposables", numeros: &["79", "82"] },
             Domaine { cle: "rupture", titre: "Le regime fiscal des indemnites de rupture", numeros: &["80 duodecies"] },
             Domaine { cle: "peec", titre: "La participation des employeurs a l'effort de construction (la cotisation de 2 %)", numeros: &["235 bis"] },
             // LA TAXE SUR LES SALAIRES : l'employeur qui

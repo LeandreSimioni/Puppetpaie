@@ -238,7 +238,7 @@ struct Echeancier {
     bienvenue: &'static str,
     /// Le nom de la compagnie ; `null` : la fiche ne le dit pas encore.
     compagnie: Option<String>,
-    /// La convention de la fiche de l'entreprise ; `null` : la fiche ne la dit pas.
+    /// La convention de la fiche de l'employeur ; `null` : la fiche ne la dit pas.
     idcc: Option<droit::fiche::Idcc>,
     ce_mois: Vec<EcheanceDite>,
     a_venir: Vec<EcheanceDite>,
@@ -514,13 +514,19 @@ const FIN_CONTRAT: &str = "fin-contrat";
 pub(crate) enum QuoiDuSalarie {
     FinContrat,
     Obligation(crate::obligations::CleDObligation),
+    /// Ce qui est parti d'un arret ne se lit pas : on ne sait pas si ses signalements sont dus.
+    PartiIllisible,
 }
 
 impl QuoiDuSalarie {
-    /// Ce que `texte` nomme ; `None` s'il ne nomme ni la fin d'un contrat ni une obligation.
+    /// Ce que `texte` nomme ; `None` s'il ne nomme ni la fin d'un contrat, ni une obligation, ni un arret dont ce qui
+    /// est parti ne se lit pas.
     fn lire(texte: &str) -> Option<QuoiDuSalarie> {
         if texte == FIN_CONTRAT {
             return Some(QuoiDuSalarie::FinContrat);
+        }
+        if texte == PARTI_ILLISIBLE {
+            return Some(QuoiDuSalarie::PartiIllisible);
         }
         crate::obligations::CleDObligation::de_son_nom(texte).map(QuoiDuSalarie::Obligation)
     }
@@ -531,9 +537,15 @@ impl std::fmt::Display for QuoiDuSalarie {
         match self {
             QuoiDuSalarie::FinContrat => f.write_str(FIN_CONTRAT),
             QuoiDuSalarie::Obligation(c) => c.fmt(f),
+            QuoiDuSalarie::PartiIllisible => f.write_str(PARTI_ILLISIBLE),
         }
     }
 }
+
+/// Ce que nomme la cle du rappel d'un arret dont ce qui est parti ne se lit pas.
+const PARTI_ILLISIBLE: &str = "parti-illisible";
+/// Le titre de ce rappel, avant le nom du salarie.
+const PARTI_ILLISIBLE_TITRE: &str = "Ce qui est parti de l'arrêt ne se lit pas";
 
 /// L'ETAT D'UNE ECHEANCE. « À faire » ne se dit que de ce qui est du ; ce qui ne l'est pas encore (la DSN d'un mois qui
 /// n'est pas fini, une echeance de l'annee dont le premier mois n'est pas venu, une DPAE plus de huit jours avant
@@ -808,7 +820,7 @@ impl Echeance {
 
     /// L'echeance en rang de l'echeancier, disant `dit`.
     fn en_rang(&self, dit: Vec<String>) -> R<RangDEcheance> {
-        Ok(RangDeLEcran { titre: self.titre.clone(), dit, pastille: self.pastille(), etat: None, montre: None, gestes: self.gestes()? })
+        Ok(RangDeLEcran { titre: self.titre.clone(), dit, pastille: self.pastille(), etat: None, montre: None, dossier: None, gestes: self.gestes()? })
     }
 }
 
@@ -1592,20 +1604,38 @@ fn rappels_obligations(st: &Etat) -> R<Vec<Echeance>> {
     }
 
     // CE QU'UN ARRET FAIT NAITRE : tous les arrets du magasin des imprevus (`crate::metier::imprevus::tous_les_arrets`), leurs
-    // obligations comptees par `obligations::de_l_arret` au jour du rappel.
+    // obligations comptees par `obligations::de_l_arret` au jour du rappel, ce qui en est parti lu une fois
+    // (`obligations::ce_qui_est_parti`). Un arret dont ce qui est parti ne se lit pas a un rappel qui dit pourquoi, a la
+    // place de ses signalements, qu'on ne sait pas dus ; il ne ferme pas les rappels des autres.
     let arrets = crate::metier::imprevus::tous_les_arrets(st.ctx)?;
     if !arrets.is_empty() {
         let n = crate::metier::imprevus::nomenclatures()?;
         let suivi = crate::obligations::Suivi::lire(st.ctx)?;
         for a in &arrets {
-            let obligations = crate::obligations::de_l_arret(st.ctx, a, &suivi, st.aujourdhui)?;
-            if !obligations.iter().any(du) {
+            let envois = crate::obligations::ce_qui_est_parti(st.ctx, &engagement::imprevus::Imprevu::Arret(a.clone()))?;
+            let obligations = crate::obligations::de_l_arret(st.ctx, a, envois.as_deref(), &suivi, st.aujourdhui)?;
+            let illisible = envois.as_ref().err().map(|e| e.phrase.clone());
+            if illisible.is_none() && !obligations.iter().any(du) {
                 continue;
             }
-            let resume = crate::imprevus::resume_d_arret_complet(st.ctx, &n, a, &suivi, st.aujourdhui)?;
+            let resume = crate::imprevus::resume_d_arret_complet(st.ctx, &n, a, envois, obligations)?;
             let nom = st.ctx.nomme(&a.salarie);
             let dernier = a.dernier_jour_travaille;
-            for o in obligations.iter().filter(|o| du(o)) {
+            if let Some(pourquoi) = illisible {
+                let mut r = Echeance::nouveau(
+                    GenreDEcheance::Obligation,
+                    CleDEcheance::DuSalarie { quoi: QuoiDuSalarie::PartiIllisible, salarie: a.salarie.clone(), jour: dernier },
+                    format!("{} — {}", PARTI_ILLISIBLE_TITRE, nom),
+                    format!("{}.", resume.en_clair()),
+                    None,
+                );
+                r.detail = pourquoi;
+                r.mois = Some(dernier.mois_civil());
+                r.salarie = Some(a.salarie.clone());
+                r.objet = Some(Objet::Arret(Box::new(resume.clone())));
+                out.push(r);
+            }
+            for o in resume.obligations().iter().filter(|o| du(o)) {
                 let mut r = rappel_d_obligation(
                     o,
                     CleDEcheance::DuSalarie { quoi: QuoiDuSalarie::Obligation(o.cle), salarie: a.salarie.clone(), jour: dernier },

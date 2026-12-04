@@ -339,7 +339,20 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             }
             // Ce qui ne porte que sur une compagnie reelle, une fictive livree ou une compagnie creee en demo se joue dans
             // une installation a part.
-            Route::CompagnieCouleur | Route::CompagnieRemettreAZero | Route::CompagniesGarder => route(&installation_a_part(&c, f.nom()).1, f.nom(), exemple, "2026-11-02"),
+            Route::CompagnieCouleur | Route::CompagniesGarder => route(&installation_a_part(&c, f.nom()).1, f.nom(), exemple, "2026-11-02"),
+            // La remise a zero retelecharge la fictive, signee de l'editeur : le binaire des essais ne porte aucune cle d'un
+            // depot local, et rien ne sort de la machine. `moteur route` attend la fin : le refus est celui du reseau, rien
+            // n'est touche.
+            Route::CompagnieRemettreAZero => {
+                let (inst, reelle) = installation_a_part(&c, f.nom());
+                let r = route(&reelle, f.nom(), exemple, "2026-11-02");
+                assert_eq!(crate::outils::refus(&r).0, "Reseau", "{} : hors ligne, le refus du réseau : {}", f.nom(), r);
+                assert!(inst.join("fictives/fictive-essai/COPIE-DE-DEVELOPPEMENT.json").is_file(), "{} : hors ligne, la fictive est restée", f.nom());
+                continue;
+            }
+            // La fictive de l'exemple est celle de l'installation a part, deja la (rien ne sort de la machine) : elle
+            // s'ouvre telle quelle.
+            Route::FictivesTelecharger => route(&installation_a_part(&c, f.nom()).1, f.nom(), exemple, "2026-11-02"),
             Route::AdministrateurRattacher | Route::AdministrateurDetacher => administrateur(&c, f.route, exemple),
             // Le dossier de l'exemple est celui d'un poste ; ici, celui ou l'installation est deja : rien ne bouge.
             Route::LogicielDeplacer => route(&c, f.nom(), json!({ "dossier": inst }), "2026-11-02"),
@@ -411,7 +424,7 @@ fn le_premier_ecran_des_droits_est_ce_que_la_route_rend_sans_charge() {
 
 /// L'exemple de `drive-reprendre`, sur un faux Drive local (rien ne sort de la machine), apres celui de `drive-lier`
 /// (le jeton de l'accueil) : sous `PuppetPaie`, le dossier d'une compagnie (`cie-essai`, sa marque) dont la sauvegarde
-/// ne porte que sa fiche Entreprise. L'installation des exemples est bridee : la compagnie reprise est une fictive.
+/// ne porte que sa fiche Employeur. L'installation des exemples est bridee : la compagnie reprise est une fictive.
 fn drive_reprendre(c: &Path, exemple: Value) -> Value {
     let fiche = std::fs::read(c.join("config/entreprise.json")).unwrap();
     let md5 = envois::drive::EmpreinteMd5::des_octets(&fiche).texte().to_string();
@@ -710,6 +723,35 @@ fn une_liste_de_la_norme_est_celle_des_versions_livrees() {
     confronter::<droit::nature_declaration::NatureDEvenementDeclencheur>(&mut fautes);
     confronter::<droit::apprentissage::CodeTaxe>(&mut fautes);
     assert!(fautes.is_empty(), "une liste de la norme declaree en `enum` est l'union des listes livrees :\n{}", fautes.join("\n"));
+}
+
+/// Chaque code qu'un metier du catalogue fait declarer (S21.G00.40.005 : le sien, ou son `code_declare`) est ouvert ce
+/// jour dans la table ART de la DSN deposee (`dsn-nomenclatures/table-ART-20260924.txt` : `ART;code;libelle;trigramme;
+/// debut;fin`, la fin vide ou a venir).
+#[test]
+fn chaque_code_declare_par_le_catalogue_est_ouvert() {
+    let table = std::fs::read_to_string(espace().join("../reference/sources/dsn-nomenclatures/table-ART-20260924.txt")).unwrap();
+    let aujourd_hui = socle::temps::jour_de_paris().iso();
+    let ouverts: BTreeSet<&str> = table
+        .lines()
+        .filter_map(|l| {
+            let c: Vec<&str> = l.split(';').collect();
+            let fin = c.get(5)?.split('/').rev().collect::<Vec<_>>().join("-");
+            (c[0] == "ART" && (fin.is_empty() || fin >= aujourd_hui)).then_some(c[1])
+        })
+        .collect();
+    let fermes: Vec<String> = droit::emplois::base()
+        .unwrap()
+        .emplois
+        .iter()
+        .filter(|(_, f)| f.annexe.is_some())
+        .map(|(code, f)| match &f.code_declare {
+            Some(v) => v.code.to_string(),
+            None => code.to_string(),
+        })
+        .filter(|c| !ouverts.contains(c.as_str()))
+        .collect();
+    assert!(fermes.is_empty(), "codes declares absents ou fermes dans la table ART : {:?}", fermes);
 }
 
 /// La section « Le glossaire » de `atelier/docs/ARCHITECTURE.md`, jusqu'a la section suivante.

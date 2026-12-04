@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000047983341</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/47/98/33/LEGIARTI000047983341.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>R313-4</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2023-08-20</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006073189" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code de la sécurité sociale." debut="1958-10-16" fin="2999-01-01" id_txt="LEGITEXT000006073189">Code de la sécurité sociale</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1961-01-12" fin="2999-01-01" id="LEGISCTA000006106085">Partie réglementaire - Décrets en Conseil d'Etat</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006126956">Livre III : Dispositions relatives aux assurances sociales et à diverses catégories de personnes rattachées au régime général</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006141863">Titre I : Généralités</TITRE_TM>
+<TM>
+<TITRE_TM debut="2001-12-30" fin="2026-07-01" id="LEGISCTA000006156797">Chapitre 3 : Droit aux prestations (maladie, maternité, congé de paternité, invalidité, décès).</TITRE_TM>
+<TITRE_TM debut="2026-07-01" fin="2999-01-01" id="LEGISCTA000054167734">Chapitre 3 : Droit aux prestations (maladie, maternité, congé de paternité et d'accueil de l'enfant, congé d'adoption, congé supplémentaire de naissance, invalidité, décès)</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1985-12-21" etat="MODIFIE" fin="1993-03-28" id="LEGIARTI000006749145" num="R313-4" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1993-03-28" etat="MODIFIE" fin="2001-12-30" id="LEGIARTI000006749146" num="R313-4" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2001-12-30" etat="MODIFIE" fin="2015-02-01" id="LEGIARTI000006749147" num="R313-4" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2015-02-01" etat="MODIFIE" fin="2017-05-06" id="LEGIARTI000030178884" num="R313-4" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2017-05-06" etat="MODIFIE" fin="2023-08-20" id="LEGIARTI000034623112" num="R313-4" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2023-08-20" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000047983341" num="R313-4" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Se reporter aux conditions d'application prévues à l'article 3 du décret n° 2023-790 du 17 août 2023.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<br/>
+<p>Pour avoir droit à l'indemnité journalière de repos prévue à l'article L. 331-7, l'assuré ou l'assurée doit justifier à la date de référence prévue au 4° de l'article R. 313-1 :</p>
+<p>a) Soit que le montant des cotisations dues au titre des assurances maladie, maternité, invalidité et décès assises sur les rémunérations qu'il ou elle a perçues pendant les six mois civils précédant la date d'arrivée de l'enfant au foyer est au moins égale au montant des mêmes cotisations dues pour un salaire égale à 1 015 fois la valeur du salaire minimum de croissance au premier jour de la période de référence ;</p>
+<p>b) Soit qu'il ou elle a effectué au moins 150 heures de travail salarié ou assimilé au cours des trois mois civils ou des trois mois précédant la date d'arrivée de l'enfant au foyer.</p>
+<p>Il ou elle doit, en outre, justifier de six mois d'affiliation à la date d'arrivée de l'enfant au foyer.</p>
+<p>Pour permettre le service de l'indemnité journalière de repos, il est remis à l'assuré ou à l'assurée, par le service départemental de l'aide sociale à l'enfance ou par l'oeuvre d'adoption autorisée, une attestation justifiant qu'un enfant lui est confié en vue de son adoption et précisant la date d'arrivée de l'enfant au foyer.</p>
+<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000879338" datesignatexte="1980-03-25" id="LEGIARTI000006760808" naturetexte="DECRET" nortexte="" num="4" numtexte="80-220" sens="source" typelien="CONCORDANCE">Décret n°80-220 du 25 mars 1980 - art. 4 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000000879338" datesignatexte="1980-03-25" id="LEGIARTI000006760808" naturetexte="DECRET" nortexte="" num="4" numtexte="80-220" sens="cible" typelien="CONCORDE">Décret n°80-220 du 25 mars 1980 - art. 4 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000000866621" datesignatexte="1985-12-17" id="JORFTEXT000000866621" naturetexte="DECRET" nortexte="" num="" numtexte="85-1353" sens="source" typelien="CODIFICATION">Décret n° 85-1353 du 17 décembre 1985</LIEN>
+<LIEN cidtexte="JORFTEXT000042475357" datesignatexte="2020-10-19" id="LEGIARTI000042478400" naturetexte="ARRETE" nortexte="SSAS2028033A" num="1" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 octobre 2020 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000046865681" datesignatexte="2023-01-02" id="LEGIARTI000046891924" naturetexte="DECRET" nortexte="SPRS2233369D" num="2" numtexte="2023-1" sens="cible" typelien="CITATION">Décret n°2023-1 du 2 janvier 2023 - art. 2</LIEN>
+<LIEN cidtexte="JORFTEXT000047980275" datesignatexte="2023-08-17" id="LEGIARTI000047981710" naturetexte="DECRET" nortexte="FAMS2314320D" num="1" numtexte="2023-790" sens="cible" typelien="MODIFIE">Décret n°2023-790 du 17 août 2023 - art. 1</LIEN>
+
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742558" naturetexte="CODE" nortexte="" num="L331-7" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L331-7</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006749154" naturetexte="CODE" nortexte="" num="R313-7" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R313-7 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006749157" naturetexte="CODE" nortexte="" num="R313-8" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R313-8 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006749162" naturetexte="CODE" nortexte="" num="R313-9" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R313-9 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006749707" naturetexte="CODE" nortexte="" num="R382-31" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R382-31 (M)</LIEN>
+</LIENS>
+</ARTICLE>

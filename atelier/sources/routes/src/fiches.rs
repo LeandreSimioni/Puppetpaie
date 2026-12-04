@@ -1,4 +1,4 @@
-//! Configuration › Entreprise, Salariés, Spectacles : les fiches des salaries, des spectacles et de l'entreprise
+//! Configuration › Employeur, Salariés, Spectacles : les fiches des salaries, des spectacles et de l'entreprise
 //! (`fiche`, la fiche rendue telle qu'on la saisit : `rendue` ; `activer-fiche`, `enregistrer-fiche`, leur avertissement ; `supprimer-salarie`), leur demande par courriel
 //! (`fiche-demander`, `fiches-relever`, `fiche-oublier-demande`), le taux AT/MP (`taux-atmp`), le regime de la taxe sur
 //! les salaires, le cout de l'annee (`couts`), la sauvegarde et la suppression de la compagnie.
@@ -42,7 +42,7 @@ pub(crate) use rendue::{case_a_redire, case_a_remplir, CaseDeLaFiche, FicheARend
 pub(crate) use ecriture::{anomalies_enregistrees, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
 
 const NOM_FICHE: Legende = dit("Fiche", "la fiche ; seuls un salarié et un spectacle s'archivent");
-const CLE_FICHE: Legende = dit("Clé", "la clé d'un salarié ou d'un spectacle ; absente pour une fiche neuve ou l'entreprise");
+const CLE_FICHE: Legende = dit("Clé", "la clé d'un salarié ou d'un spectacle ; absente pour une fiche neuve ou celle de l'employeur");
 
 // Les charges de `fiche`, `enregistrer-fiche` et `activer-fiche`, champ par champ : chacune est une enumeration etiquetee
 // par `nom` (`FicheARendre`, `ecriture::ChargeEnregistrer`, `ChargeActiver`), que `charge!` ne declare pas. La cle d'un
@@ -50,7 +50,7 @@ const CLE_FICHE: Legende = dit("Clé", "la clé d'un salarié ou d'un spectacle 
 const CHARGE_FICHE: ChargeDuType = ChargeDuType {
     champs: &[
         ChampDuType::du_type::<_, NomDeFiche>("nom", NOM_FICHE),
-        ChampDuType::du_type::<_, Option<IdSalarie>>("cle", dit("Clé", "la clé d'un salarié ou d'un spectacle enregistré ; absente pour une fiche neuve ou l'entreprise")),
+        ChampDuType::du_type::<_, Option<IdSalarie>>("cle", dit("Clé", "la clé d'un salarié ou d'un spectacle enregistré ; absente pour une fiche neuve ou celle de l'employeur")),
         ChampDuType::du_type::<_, Option<socle::forme::Liste>>("changements", dit("Cases saisies", "[{case, valeur}, …] : ce qui est saisi, posé sur la fiche enregistrée comme à l'écriture (une case non nommée garde sa valeur, null la vide) ; absents : la fiche telle qu'elle est enregistrée")),
         ChampDuType::du_type::<_, Option<Vec<CaseDeFiche>>>("changees", dit("Cases qui viennent de changer", "[case, …], de la plus ancienne à la plus récente : le métier qu'on vient de choisir remplit les cases qu'il décide, sauf celles changées après lui ; absentes : aucune").avancee()),
     ],
@@ -110,7 +110,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::EnregistrerFiche,
-        geste: "Écrire une fiche (entreprise, salarié, spectacle) ; ce qui change se date.",
+        geste: "Écrire une fiche (employeur, salarié, spectacle) ; ce qui change se date.",
         charge: &CHARGE_ENREGISTRER,
         exemple: r#"{"nom":"spectacle","changements":[{"case":"titre","valeur":"Les Bancs publics"},{"case":"numero_objet","valeur":"266Z00952012"}]}"#,
         rend: "une valeur existante change, ou un choix se confirme : avertissement (changements, metier : une case que le métier décide ; depuis proposé, pourquoi ; usage, la phrase à confirmer) et ses phrases, rien n'est écrit ; sinon : cle, ecrits (les champs changés), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé), phrase",
@@ -482,7 +482,7 @@ pub(crate) struct Montres {
     pub(crate) cases: Vec<CaseDeFiche>,
 }
 
-/// La case des permanents de la fiche entreprise telle que l'ecran la saisit.
+/// La case des permanents de la fiche Employeur telle que l'ecran la saisit.
 fn permanents_de(entreprise: &ChampsEntreprise) -> bool {
     entreprise.emploie_des_permanents.oui()
 }
@@ -635,7 +635,7 @@ fn paye_au_mois(s: &engagement::stock::Saisie) -> R<bool> {
 
 // ------------------------------------------------------- taxe-sur-les-salaires-regime
 
-/// Les reponses de la taxe sur les salaires, dans une charge : un objet, tel que la fiche Entreprise l'ecrit.
+/// Les reponses de la taxe sur les salaires, dans une charge : un objet, tel que la fiche Employeur l'ecrit.
 impl ValeurDeLaCharge<ParSaForme> for droit::fiche::AssujettissementALaTaxe {
     const FORME: Forme = Forme::Objet;
 }
@@ -1120,7 +1120,7 @@ use crate::catalogue::{Ecran, Place};
 
 /// LE DERNIER MOIS PARTI pour la fiche `nom` (`cle` pour un salarie) : le dernier dont les documents ou la DSN sont
 /// partis (`engagement::departs`), ou que l'ancien logiciel a verse et declare (un engagement importe), pour ce salarie,
-/// ou pour quiconque quand c'est la fiche de l'entreprise. `None` : aucun ; une fiche de spectacle n'en a pas.
+/// ou pour quiconque quand c'est la fiche de l'employeur. `None` : aucun ; une fiche de spectacle n'en a pas.
 pub(crate) fn dernier_mois_parti(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>) -> R<Option<socle::mois::Mois>> {
     use engagement::departs::Envoi;
     if nom == NomDeFiche::Spectacle {
@@ -1182,7 +1182,7 @@ pub(crate) fn poser_taux_recu(ctx: &Contexte, salarie: &IdSalarie, valeur: droit
     ecriture::poser_au::<FicheSalarieDatee>(ctx, Some(salarie), vec![ChangementSalarie::TauxPas(Some(valeur))], true, Some(depuis), Some(note), &depuis)
 }
 
-/// Une case de la fiche entreprise (`poser`).
+/// Une case de la fiche Employeur (`poser`).
 pub(crate) fn poser_entreprise(ctx: &Contexte, case: ChangementEntreprise, depuis: Option<Jour>) -> R<()> {
     poser::<FicheEntrepriseDatee>(ctx, None, vec![case], depuis, None)
 }
@@ -1235,7 +1235,7 @@ pub(crate) fn dater_licences_suivantes(ctx: &Contexte, licences: &[(socle::mois:
     Ok(())
 }
 
-/// Une case de la fiche entreprise, a partir de `jour`, avec sa note.
+/// Une case de la fiche Employeur, a partir de `jour`, avec sa note.
 fn poser_entreprise_note(ctx: &Contexte, case: ChangementEntreprise, jour: Jour, note: Option<&str>) -> R<()> {
     poser::<FicheEntrepriseDatee>(ctx, None, vec![case], Some(jour), note)
 }

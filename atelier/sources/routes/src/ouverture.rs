@@ -346,7 +346,7 @@ fn temps_des_etablissements(ctx: &Contexte, jour: &socle::date::Jour) -> R<Optio
 
 /// La fiche telle que l'ecran la montre. Ses cases sont COMBLEES : une fiche d'avant ne porte que la forme declaree, et
 /// l'ecran doit proposer une forme lisible de depart. Rien n'est ecrit pour autant. `montres` : les cases que la page en
-/// montre (`fiches::montres`, que la fiche de l'entreprise `ent` et les permanents du jour `p` commandent).
+/// montre (`fiches::montres`, que la fiche de l'employeur `ent` et les permanents du jour `p` commandent).
 fn fiche_verifiee<F: SorteDeFiche>(
     ctx: &Contexte,
     cle: Option<&F::Cle>,
@@ -530,7 +530,7 @@ fn documents_identite(quoi: documents::SorteDImage) -> &'static [&'static str] {
     }
 }
 
-/// La personne qui signe, telle que la fiche Entreprise la nomme, en forme lisible.
+/// La personne qui signe, telle que la fiche Employeur la nomme, en forme lisible.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct Signataire {
     /// Son prenom et son nom ; vide quand la fiche ne dit pas qui signe.
@@ -538,7 +538,7 @@ pub(crate) struct Signataire {
     pub(crate) fonction: Option<String>,
 }
 
-/// `signataire_de` : la personne qui signe, telle que la fiche Entreprise la nomme, en forme lisible.
+/// `signataire_de` : la personne qui signe, telle que la fiche Employeur la nomme, en forme lisible.
 pub(crate) fn signataire_de(ent: &droit::fiche::ChampsEntreprise) -> Signataire {
     let Some(s) = ent.signataire.dite() else { return Signataire { nom: None, fonction: None } };
     let lisible = |affichage: &Option<String>, brut: &Option<String>| -> Option<String> {
@@ -648,7 +648,7 @@ pub(crate) fn identite(ctx: &Contexte, gabarits: &Path) -> R<Identite> {
         Ok(e)
     };
     let mut signature = image(documents::SorteDImage::Signature)?;
-    // LA SIGNATURE EST CELLE D'UNE PERSONNE : celle que la fiche Entreprise nomme sous « Qui signe ». Si l'image a ete
+    // LA SIGNATURE EST CELLE D'UNE PERSONNE : celle que la fiche Employeur nomme sous « Qui signe ». Si l'image a ete
     // posee pour une autre, la page le dit.
     let signataire = signataire_de(&ctx.entreprise);
     let pour = if signature.pose { registre_identite(&dossier)?.signature.and_then(|s| s.de) } else { None };
@@ -788,7 +788,7 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         &du_jour
     };
     let jour = ctx.aujourdhui;
-    // La fiche de l'entreprise : ses autres etablissements sont ceux que la fiche dit en dernier (`etablissements::ecrire`),
+    // La fiche de l'employeur : ses autres etablissements sont ceux que la fiche dit en dernier (`etablissements::ecrire`),
     // ceux qui ouvrent plus tard compris ; les temps de leurs cases se disent ligne par ligne.
     let ent = ctx.entreprise.clone();
     let autres = ctx.etablissements_dits();
@@ -882,7 +882,7 @@ pub(crate) fn deduction_forfaitaire_dite(ctx: &Contexte) -> R<Option<String>> {
         Some(n) => n,
         None => option.to_string(),
     };
-    Ok(Some(format!("La compagnie l'applique (fiche de l'entreprise) : « {} ».", nom)))
+    Ok(Some(format!("La compagnie l'applique (fiche de l'employeur) : « {} ».", nom)))
 }
 
 // ------------------------------------------------------------- l'historique
@@ -934,7 +934,7 @@ impl serde::Serialize for DsnDuBilan {
 /// UN MOIS DE L'HISTORIQUE : le mois et son titre, s'il a des documents (`produit`), ou en est sa DSN, sa pastille, le
 /// jour du depot, ses documents en mots, son echeance, s'il se corrige, s'il est tenu avant ce logiciel, le geste qui le
 /// reprend s'il reste a faire (`reprendre`, et ce qu'en dit `reste_dit`), ses sortes et ses fichiers, et si son exercice
-/// est clos (`clos_dit` le dit en mots). Un mois dont la DSN ne se lit pas (une fiche entreprise incomplete) ne dit que
+/// est clos (`clos_dit` le dit en mots). Un mois dont la DSN ne se lit pas (une fiche Employeur incomplete) ne dit que
 /// ses fichiers (`MoisDuBilan::nu`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct MoisDuBilan {
@@ -1225,7 +1225,7 @@ pub(crate) struct Choix {
 /// UN DOCUMENT QU'UNE ROUTE NOMME POUR QU'ON LE REGARDE (un aperçu, un exemple, une image posee). La route le nomme par
 /// la route qui le rend et sa charge (`C` ; qui lit la reponse en ligne de commande l'obtient par elles), par l'adresse
 /// ou la fenetre sert ce meme document a la page, et par son libelle. Le bulletin d'exemple de chaque modele du bulletin
-/// sur la fiche Entreprise (`bulletin-modele-apercu`, `bulletin::adresse_apercu`) ; la signature, le tampon et le logo
+/// sur la fiche Employeur (`bulletin-modele-apercu`, `bulletin::adresse_apercu`) ; la signature, le tampon et le logo
 /// de l'ecran Signature & tampon (`identite-image`, `identite::adresse_de_l_image`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct DocumentMontre<C> {
@@ -1936,7 +1936,7 @@ pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, Stri
     Ok(Ok(releve
         .into_iter()
         .flat_map(|r| r.niveaux.iter())
-        .map(|(n, t)| NiveauDeSante { niveau: n.clone(), libelle: format!("niveau {} — {} % du PMSS pour l'assuré seul", n, socle::grandeurs::ecrit::texte::dit(t.assure)) })
+        .map(|(n, t)| NiveauDeSante { niveau: n.clone(), libelle: format!("niveau {} — {} du PMSS pour l'assuré seul", n, socle::texte::pourcent(t.assure)) })
         .collect()))
 }
 

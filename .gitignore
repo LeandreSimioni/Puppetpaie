@@ -97,7 +97,7 @@ demo/*/config/maj-cle-privee.bin
 # est ecrit par la fenetre a chaque lancement, avec le chemin du dossier sur
 # le poste. Le moteur le range parmi ce qui appartient au poste et non a la
 # compagnie fictive (PROPRES_AU_POSTE, moteur/src/compagnie/installation.rs) : une
-# remise a zero le garde, la photo d'origine ne le porte pas. Une fictive n'en
+# remise a zero le garde, l'archive des fictives ne le porte pas. Une fictive n'en
 # a pas besoin pour tourner.
 fictives/*/journal/interface.log
 demo/*/journal/interface.log
@@ -121,9 +121,8 @@ atelier/sources/target/
 atelier/sources/target-atelier/
 atelier/sources/fenetre/target/
 
-# LES PHOTOS D'ORIGINE DES FICTIVES (02/10/2026) : prises a la premiere
-# ouverture, sur chaque poste, pour « Remettre a zero » (moteur/compagnies.py).
-# Elles se refont toutes seules ; 20 Mo qui n'ont rien a faire dans l'histoire.
+# LES PHOTOS D'ORIGINE DES FICTIVES, qu'une version d'avant prenait sur chaque poste ; un poste peut les garder.
+# 20 Mo qui n'ont rien a faire dans l'histoire.
 fictives/.origine/
 demo/.origine/
 
@@ -152,6 +151,8 @@ atelier/prive-dev/
 import/
 !atelier/sources/import/
 logiciel/donnees/google-application.json
+# Le catalogue des fictives de la version : « Publier » l'ecrit en refaisant les fictives (`moteur maj --marquer-fictives`).
+logiciel/donnees/fictives-livrees.json
 
 # La sortie de atelier/installeur/construire.sh (Publier la refait a chaque version).
 atelier/depot/

@@ -86,7 +86,7 @@ fn hors_bulletin(ctx: &Contexte, an: Annee, idcc: &Idcc) -> R<Option<droit::form
     Ok(socle.par_convention.get(idcc).and_then(|c| c.hors_bulletin.clone()))
 }
 
-/// L'IDCC de la fiche entreprise, que chacun de ces etats exige.
+/// L'IDCC de la fiche Employeur, que chacun de ces etats exige.
 fn idcc_de(ctx: &Contexte) -> R<Idcc> {
     ctx.entreprise.idcc.exigee("idcc").cloned().map_err(|e| e.reclasser(Classe::Refuse))
 }
@@ -510,7 +510,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let idcc = idcc_de(ctx)?;
     let Some(fp) = droit::bareme::prevoyance::financement(&idcc).map_err(|e| e.reclasser(Classe::Refuse))? else {
         return Err(refus(format!(
-            "Le FCAP-SVP est la contribution de la convention 3090 (titre V) ; la fiche entreprise dit IDCC {}. Il n'y a rien à calculer.",
+            "Le FCAP-SVP est la contribution de la convention 3090 (titre V) ; la fiche Employeur dit IDCC {}. Il n'y a rien à calculer.",
             idcc
         )));
     };
@@ -578,7 +578,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         // partir d'un mois apres janvier ; les mois d'avant manquent, la tranche A et la contribution sont partielles.
         let premier = p.dispo.keys().next().copied().filter(|m| m.annee() == an);
         let regle = if let Some(premier) = premier.filter(|m| m.numero() > 1) {
-            let titre = |m: socle::mois::Mois| m.libelle(socle::mois::Graphie::Titre);
+            let titre = |m: socle::mois::Mois| m.libelle(socle::mois::Graphie::Accentuee);
             let (janvier, avant) = (premier.annee().janvier(), premier.precedent());
             let manquent = if avant == janvier { titre(avant) } else { format!("{} à {}", titre(janvier), titre(avant)) };
             avert.push(format!(
@@ -638,7 +638,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         "les espaces de loisirs, d'attractions et culturels (IDCC 1790)"
     } else {
         return Err(refus(format!(
-            "Les contributions Afdas de cet état sont celles de la production audiovisuelle (IDCC 2642), de la production cinématographique (IDCC 3097) et des espaces de loisirs (IDCC 1790) ; la fiche entreprise dit IDCC {}.",
+            "Les contributions Afdas de cet état sont celles de la production audiovisuelle (IDCC 2642), de la production cinématographique (IDCC 3097) et des espaces de loisirs (IDCC 1790) ; la fiche Employeur dit IDCC {}.",
             idcc
         )));
     };

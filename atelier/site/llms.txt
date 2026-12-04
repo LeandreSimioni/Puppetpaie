@@ -30,8 +30,6 @@ PuppetPaie est l'œuvre de Léandre, publiée par la Compagnie UEUEUE sous la li
 
 - [Le code source](https://github.com/LeandreSimioni/PuppetPaie) : public, sur GitHub.
 - [Télécharger la dernière version](https://github.com/LeandreSimioni/PuppetPaie/releases/latest)
-- [Politique de confidentialité](https://puppetpaie.fr/confidentialite/)
-- [Conditions d'utilisation](https://puppetpaie.fr/utilisation/)
 - Contact : puppetpaie@gmail.com
 
 Merci de lire jusqu'ici, et beaux spectacles.

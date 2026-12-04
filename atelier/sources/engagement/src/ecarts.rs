@@ -579,7 +579,7 @@ fn atmp_du_bulletin(cotisations: &[CotisationImprimee]) -> Option<(Option<Taux>,
 /// LES ANNEES D'AVANT `an` DONT LE TAUX AT/MP MANQUE A UNE PAIE IMPORTEE QUI SE COMPARE (« Pour démarrer » les demande,
 /// `declarations::demarrage`) : l'annee d'une paie a comparer (`saisies_refaites`, ses cotisations imprimees) dont le
 /// bulletin n'imprime pas l'AT/MP (`atmp_du_bulletin` : la comparaison le lirait), que le logiciel sait calculer (le
-/// bareme de son annee est livre) et dont la fiche Entreprise ne donne pas le taux (`Contexte::taux_atmp_de` : aucun
+/// bareme de son annee est livre) et dont la fiche Employeur ne donne pas le taux (`Contexte::taux_atmp_de` : aucun
 /// code, ou le taux de l'annee qui manque, ou une ligne de taux illisible, a ressaisir). L'annee du jour a sa propre ligne.
 ///
 /// Une liste qui se regarde ne se ferme pas sur ce qui ne se lit pas : un engagement importe qui ne se lit pas, ou
@@ -681,7 +681,7 @@ fn refaire<'a>(
     };
     // La convention fait la couche du bareme (regle 8) : sans elle, le calcul n'est pas celui de la compagnie.
     if !ctx.entreprise.idcc.est_dite() {
-        return Err(a_refaire(c, refus("la convention collective de l'entreprise n'est pas renseignée : le calcul n'aurait pas sa couche").reclasser(socle::echec::Classe::Manque)));
+        return Err(a_refaire(c, refus("la convention collective de l'employeur n'est pas renseignée : le calcul n'aurait pas sa couche").reclasser(socle::echec::Classe::Manque)));
     }
     // L'EFFECTIF D'UNE ANNEE D'AVANT QUE LA COMPAGNIE N'A PAS DIT (Léandre, 23/11/2026, « B ») : la comparaison prend celui
     // que « Pour démarrer » propose d'apres les paies reprises (`effectif_repris::effectifs_repris`, le meme calcul), sans
@@ -709,7 +709,7 @@ fn refaire<'a>(
     // pas (`si_entreprise` de `champs-base.json`), puis la profession du salarie.
     if let Some(t) = p.abattement.filter(|t| *t > Taux::ZERO) {
         let manque = if !ctx.entreprise.deduction_forfaitaire_option.est_dite() {
-            Some("la fiche de l'entreprise ne dit pas si la compagnie l'applique : la paie se compare quand elle le dit")
+            Some("la fiche de l'employeur ne dit pas si la compagnie l'applique : la paie se compare quand elle le dit")
         } else if !fiche.deduction_forfaitaire.est_dite() {
             Some("la fiche du salarié ne dit pas sa profession : la paie se compare quand elle la dit")
         } else {

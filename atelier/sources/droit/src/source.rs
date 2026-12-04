@@ -187,6 +187,10 @@ pub enum Emetteur {
     /// L'Insee : la nomenclature des professions (PCS-ESE).
     Insee,
     NetEntreprises,
+    /// L'Assurance maladie : ses pages d'ameli.fr (le minimum de la pension d'invalidite de l'annee).
+    AssuranceMaladie,
+    /// Un syndicat : ses fiches pratiques (le SNAM-CGT, le diviseur du gain journalier d'une intermittente).
+    Syndicat,
     /// Le mode d'emploi du logiciel : ce que PuppetPaie fait, pas une regle.
     Puppetpaie,
 }
@@ -327,12 +331,26 @@ impl TexteALire {
     /// passage que cite le premier des passages `cites` qui est un article du texte de cette convention (l'avenant de
     /// salaires d'un minimum, sa ligne de la grille surlignee) ; sans un tel passage, au texte entier.
     pub fn la_convention(idcc: &crate::fiche::Idcc, cites: &[Source]) -> TexteALire {
+        let (adresse, _) = Self::ouverte(idcc, cites);
+        TexteALire { libelle: VOIR_LA_CONVENTION.to_string(), adresse: Some(adresse) }
+    }
+
+    /// « L'ARTICLE » : la meme adresse que `la_convention`, dite par ce qu'elle ouvre (la page des droits, sous une paie
+    /// d'un bulletin depose sous le minimum de sa convention) : « l'article » quand un passage cite est un article de son
+    /// texte, « la convention » sinon.
+    pub fn l_article(idcc: &crate::fiche::Idcc, cites: &[Source]) -> TexteALire {
+        let (adresse, a_l_article) = Self::ouverte(idcc, cites);
+        TexteALire { libelle: if a_l_article { "l'article" } else { "la convention" }.to_string(), adresse: Some(adresse) }
+    }
+
+    /// L'adresse du texte de la convention `idcc`, ouvert a l'article et au passage que cite le premier des passages
+    /// `cites` qui en est un article, et s'il l'est ; sans un tel passage, le texte entier.
+    fn ouverte(idcc: &crate::fiche::Idcc, cites: &[Source]) -> (String, bool) {
         let article = cites.iter().find_map(|s| match s.article_de_convention() {
             Some((i, a)) if i == idcc => Some((a, &s.citation)),
             _ => None,
         });
-        let adresse = crate::texte_de_convention::adresse(idcc, article.map(|(a, _)| a), article.map(|(_, c)| c));
-        TexteALire { libelle: VOIR_LA_CONVENTION.to_string(), adresse: Some(adresse) }
+        (crate::texte_de_convention::adresse(idcc, article.map(|(a, _)| a), article.map(|(_, c)| c)), article.is_some())
     }
 
     /// « Voir la convention » tel qu'un avis ecrit avant l'a garde : l'adresse qu'il porte (`engagement::Avis`), relue
@@ -462,15 +480,20 @@ impl Fondement {
 
     /// LES PASSAGES QUI CITENT LE MONTANT `montant`, avec leur article : les sources dont la citation le porte entier tel
     /// que les textes l'impriment (`socle::texte::chiffres_en_euros` : « 135,54 », « 2 094,16 » ; un montant rond aussi
-    /// sans ses centimes, « 135 € »), aux espaces insecables pres : ni « 7,30 » dans « 17,30 », ni « 98,7 » dans « 98,70 »,
+    /// sans ses centimes, « 135 € », et un montant aux dizaines de centimes sans son zero final, « 34,1 € », comme les
+    /// grilles de la 3252 l'impriment), aux espaces insecables pres : ni « 7,30 » dans « 17,30 », ni « 98,7 » dans « 98,70 »,
     /// ni « 234,00 » dans « 1 234,00 » (une espace precedee d'un groupe d'un a trois chiffres qui n'est pas la fin d'un
-    /// autre montant separe des milliers). Deux montants d'une ligne de tableau (« 135,54 120,67 ») restent deux. La seule
+    /// autre montant separe des milliers, devant un montant qui commence par trois chiffres). Deux montants d'une ligne de tableau (« 135,54 120,67 ») restent deux. La seule
     /// lecture : l'aide d'une ligne cite ces passages pour un tarif (`engagement::tarif_et_passages`), et le test des
     /// sources verifie qu'il y en a un pour chaque montant livre.
     pub fn passages_du_montant(&self, montant: socle::grandeurs::MontantUnitaire) -> Vec<&Source> {
         let ecrit = socle::texte::chiffres_en_euros(montant).replace(['\u{a0}', '\u{202f}'], " ");
         let rond = ecrit.strip_suffix(",00").map(str::to_string);
+        let aux_dizaines = ecrit.strip_suffix('0').filter(|e| !e.ends_with(",0") && e.len() > 1 && e.as_bytes()[e.len() - 2] == b',').map(str::to_string);
+        // Un montant ne prolonge un nombre que s'il commence par un groupe de trois chiffres : « 2 007 » apres le niveau
+        // « 3 » d'une ligne de grille (« 3 2 007 € ») n'est pas la fin d'un nombre, que « 3 2 007 » ne peut ecrire.
         let porte = |citation: &str, ecrit: &str| {
+            let tete = ecrit.chars().take_while(char::is_ascii_digit).count();
             citation.match_indices(ecrit).any(|(i, _)| {
                 let mut avant = citation[..i].chars().rev().peekable();
                 let juste_avant = avant.next();
@@ -481,7 +504,7 @@ impl Fondement {
                 while avant.next_if(char::is_ascii_digit).is_some() {
                     groupe += 1;
                 }
-                let millier = juste_avant == Some(' ') && (1..=3).contains(&groupe) && !avant.peek().is_some_and(|c| *c == ',' || *c == '.');
+                let millier = tete == 3 && juste_avant == Some(' ') && (1..=3).contains(&groupe) && !avant.peek().is_some_and(|c| *c == ',' || *c == '.');
                 !colle && !millier && !apres.is_some_and(|c| c.is_ascii_digit())
             })
         };
@@ -490,7 +513,9 @@ impl Fondement {
             .filter(|s| s.article_dit().is_some())
             .filter(|s| {
                 let citation = s.citation.replace(['\u{a0}', '\u{202f}'], " ");
-                porte(&citation, &ecrit) || rond.as_deref().is_some_and(|r| porte(&citation, r))
+                porte(&citation, &ecrit)
+                    || rond.as_deref().is_some_and(|r| porte(&citation, r))
+                    || aux_dizaines.as_deref().is_some_and(|d| porte(&citation, d))
             })
             .collect()
     }

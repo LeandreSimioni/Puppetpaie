@@ -35,7 +35,7 @@ fn route(racine: &Path, nom: &str, charge: Value) -> Value {
     crate::outils::route(racine, nom, charge, JOUR)
 }
 
-/// La fiche entreprise ecrite, lue au jour du test.
+/// La fiche Employeur ecrite, lue au jour du test.
 fn entreprise_lue(racine: &Path) -> Value {
     fiche_au::<droit::fiche::FicheEntrepriseDatee>(&lire(racine, "config/entreprise.json"), le_jour())
 }

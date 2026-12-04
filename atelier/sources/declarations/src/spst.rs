@@ -2,7 +2,7 @@
 //! referentiel « sst_dpae » de l'Urssaf, un service par identifiant (`droit::fiche::IdentifiantSpst`), son nom et sa
 //! commune. La page du jeu le dit la liste « qui doit être utilisée dans le cadre de la Déclaration Préalable à
 //! l'Embauche (DPAE) » (`atelier/reference/sources/urssaf-sst-dpae/`), la fiche consigne 3370 celle de la DSN. La case
-//! « Service de santé au travail » de la fiche Entreprise s'y choisit par le nom du service (`choix`). `base`
+//! « Service de santé au travail » de la fiche Employeur s'y choisit par le nom du service (`choix`). `base`
 //! est sa seule lecture.
 
 use std::sync::{Arc, OnceLock};

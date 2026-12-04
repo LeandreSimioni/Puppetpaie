@@ -1,0 +1,92 @@
+{
+  "quoi": "L'INDEMNITÉ JOURNALIÈRE DE MATERNITÉ D'UNE INTERMITTENTE, estimée depuis ses paies (Code de la sécurité sociale, R. 313-3, R. 313-7, R. 323-4, R. 331-5, L. 331-3 ; arrêtés du 4 mai 2017, du 28 mars 2013 et du 22 décembre 1955). Lue par sa forme (`droit::maternite::Maternite`) ; la route `droits-des-pieces` la dit sous « Avancé », « Mes indemnités de maternité ». Les textes et ce qui reste à trancher : `atelier/reference/sources/ij-maternite-intermittents/LISEZ-MOI.md`.",
+  "note": "Le taux forfaitaire de R. 331-5 (21 %) n'est pas ici : il est lu, une fois pour tout le logiciel, dans `permanents-base.json` (`indemnites_journalieres.principe_accident.taux_forfaitaire`, arrêté du 28 mars 2013). Le plafond de la Sécurité sociale (L. 241-3) et le SMIC horaire se lisent dans le barème livré de l'année. INFÉRENCES, que la route dit : la condition de montant (R. 313-3, 1°, a ; R. 313-7, a) compare des cotisations aux mêmes taux, donc le brut soumis à cotisations au salaire de référence ; une paie compte dans le mois de sa fin ; le salaire journalier moyen du trimestre civil précédent se compte sur ses jours de calendrier.",
+  "courte": {
+    "mois_civils": 3,
+    "jours": 90,
+    "heures": 150,
+    "cachets": 9,
+    "mois_du_salaire": 6,
+    "fois_le_smic": 1015,
+    "quoi": "L'ouverture du droit sur une courte période (R. 313-3, 1°) : 150 heures de travail salarié sur les trois mois civils ou les 90 jours avant le congé ; 9 cachets pour un artiste ou un musicien (arrêté du 4 mai 2017, art. 1, a) ; ou, sur les six mois civils avant, des cotisations au moins égales à celles de 1 015 fois le SMIC horaire du premier jour de la période. Six mois d'affiliation sont exigés en outre.",
+    "source": {
+      "sources": [
+        {"fichier": "atelier/reference/sources/ij-maternite-intermittents/legi-css-20261204.md", "emetteur": "loi", "article": "R313-3, 1°, a", "citation": "assises sur les rémunérations qu'il a perçues pendant les six mois civils précédents est au moins égale au montant des mêmes cotisations dues pour un salaire égal à 1 015 fois la valeur du salaire minimum de croissance au premier jour de la période de référence"},
+        {"fichier": "atelier/reference/sources/ij-maternite-intermittents/legi-css-20261204.md", "emetteur": "loi", "article": "R313-3, 1°, b", "citation": "Soit avoir effectué au moins 150 heures de travail salarié ou assimilé au cours des trois mois civils ou des quatre-vingt-dix jours précédents."},
+        {"fichier": "atelier/reference/sources/ij-maternite-intermittents/legifrance-arrete-2017-05-04-cachets-artistes-prestations-maladie-20261201.txt", "emetteur": "loi", "article": "Arrêté du 4 mai 2017, art. 1, a", "citation": "Au 1° de l'article R. 313-3 du code de la sécurité sociale s'ils justifient de neuf cachets au cours de la période mentionnée au b de ce 1°"}
+      ]
+    }
+  },
+  "longue": {
+    "mois_civils": 12,
+    "jours": 365,
+    "heures": 600,
+    "cachets": 36,
+    "mois_du_salaire": 12,
+    "fois_le_smic": 2030,
+    "quoi": "L'ouverture du droit d'une profession à caractère discontinu, quand la courte période ne suffit pas (R. 313-7) : 600 heures sur les douze mois civils ou les 365 jours avant le congé ; 36 cachets pour un artiste ou un musicien (arrêté du 4 mai 2017, art. 1, f) ; ou, sur les douze mois civils, des cotisations au moins égales à celles de 2 030 fois le SMIC horaire du 1er janvier qui précède le début de cette période.",
+    "source": {
+      "sources": [
+        {"fichier": "atelier/reference/sources/ij-maternite-intermittents/legi-css-20261204.md", "emetteur": "loi", "article": "R313-7, a", "citation": "assises sur les rémunérations qu'ils ont perçues au cours des douze mois civils est au moins égal au montant des mêmes cotisations dues pour un salaire égal à 2 030 fois la valeur du salaire minimum de croissance au 1er janvier qui précède immédiatement le début de cette période"},
+        {"fichier": "atelier/reference/sources/ij-maternite-intermittents/legi-css-20261204.md", "emetteur": "loi", "article": "R313-7, b", "citation": "Soit qu'ils ont effectué au moins 600 heures de travail salarié ou assimilé au cours de douze mois civils ou de 365 jours consécutifs."},
+        {"fichier": "atelier/reference/sources/ij-maternite-intermittents/legifrance-arrete-2017-05-04-cachets-artistes-prestations-maladie-20261201.txt", "emetteur": "loi", "article": "Arrêté du 4 mai 2017, art. 1, f", "citation": "A l'article R. 313-7 du code de la sécurité sociale s'ils justifient de trente-six cachets au cours de la période mentionnée au b de cet article."}
+      ]
+    }
+  },
+  "heures_d_un_cachet": {
+    "heures": 16,
+    "quoi": "Les heures d'un cachet quand les paies de la période mêlent des cachets et des heures : 16 (circulaire DSS du 19 avril 2017). Sans heures, les cachets se comptent seuls (arrêté du 4 mai 2017).",
+    "source": {"fichier": "atelier/reference/sources/ij-maternite-intermittents/dss-circulaire-2017-126-prestations-saisonniers-discontinus-20170419.txt", "emetteur": "ministere", "article": "Circulaire DSS/2A/5B/2017/126 du 19 avril 2017","citation": "En cas de cumul sur la période de référence entre des rémunérations aux cachets et des rémunérations de droit commun, chaque cachet est pris en compte pour 16 heures de travail."}
+  },
+  "gain": {
+    "mois_civils": 12,
+    "quoi": "Le gain journalier de base (R. 331-5, al. 1 et 2, qui renvoie à R. 323-4) : les paies des douze mois civils avant le congé, quand le travail n'est pas continu (R. 323-4, 3°), chacune dans la limite du plafond de la Sécurité sociale en vigueur le dernier jour du mois civil qui précède le congé, puis diminuées du taux forfaitaire de R. 331-5.",
+    "source": {
+      "sources": [
+        {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md", "emetteur": "loi", "article": "R323-4, 3°", "citation": "1/365 du montant du revenu d'activité antérieur des douze mois civils antérieurs à la date de l'interruption de travail, lorsque le travail n'est pas continu ou présente un caractère saisonnier."},
+        {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md", "emetteur": "loi", "article": "R331-5, al. 2", "citation": "le salaire pris en compte est le salaire servant de base, lors de chaque paie, au calcul de la cotisation due pour les risques maladie, maternité, invalidité et décès dans la limite du plafond mentionné à l'article L. 241-3 en vigueur le dernier jour du mois civil précédant celui de l'interruption de travail"}
+      ]
+    }
+  },
+  "diviseur": {
+    "jours": 365,
+    "quoi": "Le diviseur du gain journalier : les 365 jours de R. 323-4, 3°, moins les jours payés par France Travail et les jours indemnisés par la Sécurité sociale dans l'année avant le congé, auxquels ne correspond aucun salaire.",
+    "source": {
+      "sources": [
+        {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md", "emetteur": "loi", "article": "R323-4, 3°", "citation": "1/365 du montant du revenu d'activité antérieur des douze mois civils antérieurs à la date de l'interruption de travail"},
+        {"fichier": "atelier/reference/sources/ij-maternite-intermittents/dss-circulaire-2017-126-prestations-saisonniers-discontinus-20170419.txt", "emetteur": "ministere", "article": "Circulaire DSS/2A/5B/2017/126 du 19 avril 2017","citation": "le gain journalier est, par mesure de commodité, obtenu en divisant les salaires de la période de référence par le nombre de jours ouvrables ou non auxquels correspondent les salaires soumis à cotisations"},
+        {"fichier": "atelier/reference/sources/ij-maternite-intermittents/snam-cgt-conge-maternite-paternite-20261127.txt", "emetteur": "syndicat", "citation": "La formule de calcul du diviseur est : D = 365 – JIPE – JISS."}
+      ],
+      "raisonnement": "R. 323-4, 3°, divise le revenu des douze mois civils par 365 ; la circulaire de 2017 divise, « par mesure de commodité », par les jours auxquels correspondent les salaires ; le SNAM-CGT en tire 365 moins les jours indemnisés par France Travail et par la Sécurité sociale. Deux émetteurs distincts (le ministère, un syndicat) convergent sur ce diviseur ; aucun texte réglementaire ne dit si un mois travaillé et indemnisé par France Travail se reconstitue (LISEZ-MOI, « Ce qui reste à trancher », point 1)."
+    }
+  },
+  "maximum": {
+    "plafonds_mensuels": 12,
+    "quoi": "Le maximum de l'indemnité journalière : douze plafonds mensuels de la Sécurité sociale, diminués du taux forfaitaire, sur 365 jours (4 005 × 12 × 0,79 / 365 = 104,02 € en 2026).",
+    "source": {
+      "sources": [
+        {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md", "emetteur": "loi", "article": "R331-5, al. 1", "citation": "dans la limite du plafond prévu à l'article L. 241-3 appliqué à la totalité des revenus d'activité antérieurs soumis à cotisations"},
+        {"fichier": "atelier/reference/sources/ij-maternite-intermittents/ameli-conge-paternite-accueil-enfant-ij-20260601.txt", "emetteur": "assurance_maladie", "citation": "Le montant maximum au 1er janvier 2026 de l'indemnité journalière versée pendant le congé de paternité et d'accueil de l'enfant est de 104,02 € par jour."}
+      ],
+      "raisonnement": "R. 331-5, al. 1, plafonne la totalité des revenus antérieurs ; sur douze mois civils, ce sont douze plafonds mensuels. Ameli donne pour 2026 un maximum de 104,02 € par jour, qui est 4 005 × 12 × (1 − 21 %) / 365 : les deux convergent. Ameli le dit du congé de paternité ; qu'il vaille pour la maternité, que R. 331-5 plafonne de même, est une inférence."
+    }
+  },
+  "minimum": {
+    "jours": 365,
+    "quoi": "Le minimum de l'indemnité journalière de maternité (R. 331-5, al. 3 ; arrêté du 22 décembre 1955, art. 1 et 2) : 1/365 du minimum annuel de la pension d'invalidité, porté aux 4/3 avec trois enfants ou plus à charge, sans dépasser le salaire journalier moyen du trimestre civil qui précède le congé.",
+    "source": {"fichier": "atelier/reference/sources/ij-maternite-intermittents/legifrance-arrete-1955-12-22-minimum-ij-20261204.txt", "emetteur": "loi", "article": "Arrêté du 22 décembre 1955, art. 1 et 2", "citation": "est fixé au 1/365 du montant minimum de la pension d'invalidité […] ne peut, en aucun cas, dépasser le salaire journalier moyen résultant des cotisations versées pour le compte de l'assuré au cours du trimestre civil précédant l'arrêt du travail […] également applicables au calcul du montant minimum de l'indemnité journalière allouée aux assurés bénéficiaires de l'assurance maternité"},
+    "pension_minimale": [
+      {
+        "depuis": "2026-01-01",
+        "mensuelle": 338.31,
+        "quoi": "Le minimum de la pension d'invalidité au 1er janvier 2026, par mois (le décret qui le fixe n'est pas déposé : ameli.fr le donne).",
+        "source": {"fichier": "atelier/reference/sources/ij-maternite-intermittents/ameli-pensions-invalidite-montants-20260331.txt", "emetteur": "assurance_maladie", "citation": "Montants des pensions d’invalidité au 1er janvier 2026 par catégorie […] Montant minimum par mois Montant maximum par mois Pension d'invalidité de 1re 338,31 € 1 201,50 €"}
+      }
+    ]
+  },
+  "duree": {
+    "semaines": 16,
+    "quoi": "La durée du congé indemnisé pour un enfant, quand la mère en a déjà moins de deux : seize semaines, six avant la date présumée de l'accouchement et dix après (L. 331-3) ; plus longue pour des naissances multiples (L. 331-3), dès le troisième enfant (L. 331-4) ou en cas d'état pathologique résultant de la grossesse (L. 331-5).",
+    "source": {"fichier": "atelier/reference/sources/ij-maternite-intermittents/legi-css-20261204.md", "emetteur": "loi", "article": "L331-3", "citation": "Pendant une période qui débute six semaines avant la date présumée de l'accouchement et se termine dix semaines après celui-ci […] la période d'indemnisation de seize ou de trente-quatre semaines"}
+  }
+}
