@@ -4673,28 +4673,43 @@ fn viser(
         Visee::Salaire(s) => Some(depuis_a(s)),
         Visee::DesLePlancher | Visee::SansSalaire | Visee::AuDelaDuPlafond => None,
     };
+    // Le plafond se dit sur la base de la visee, apres la participation retraite : celle du salaire qui y mene ; sans ce
+    // salaire, le plafond se dit tel quel, et sa base avec lui.
     let arret = match (au_plus, pour_le_plafond) {
         (Some(m), Some(s)) if m < s => format!(
             "Ce qui arrête la hausse, c'est la limite des paies (art. 11 §3) : chacune ne compte qu'à quatre fois son plafond, soit au plus {} de salaire de référence et {} par jour, avant le plafond de {} par jour (art. 16).",
             euros(m),
             euros(apres_de(m)?),
-            euros(plafond)
+            euros(apres_de(s)?)
         ),
-        (_, Some(s)) => format!("Au-delà de {} par jour, le plafond (art. 16), l'allocation ne monte plus : il y faut {} de salaire de référence.", euros(plafond), euros(s)),
-        (Some(m), None) => format!("Les paies ne comptent qu'à quatre fois leur plafond (art. 11 §3) : au plus {} de salaire de référence ; le plafond de l'allocation est de {} par jour.", euros(m), euros(plafond)),
-        (None, None) => format!("Le plafond de l'allocation est de {} par jour (art. 16).", euros(plafond)),
+        (_, Some(s)) => format!("Au-delà de {} par jour, le plafond (art. 16), l'allocation ne monte plus : il y faut {} de salaire de référence.", euros(apres_de(s)?), euros(s)),
+        (Some(m), None) => format!(
+            "Les paies ne comptent qu'à quatre fois leur plafond (art. 11 §3) : au plus {} de salaire de référence, soit {} par jour.",
+            euros(m),
+            euros(apres_de(m)?)
+        ),
+        (None, None) => format!("Le plafond de l'allocation est de {} par jour avant la participation retraite (art. 16).", euros(plafond)),
     };
     let vide = |reponse: String| ViseeCalculee { reponse, arret: arret.clone(), par_paie: BTreeMap::new() };
     // L'allocation brute qui donne `v` apres la participation retraite : la participation depend du salaire qui y mene,
     // et ce salaire de l'allocation brute ; on les ajuste l'un a l'autre jusqu'au centime (la participation n'est que
-    // quelques pour cent du salaire journalier : chaque tour divise l'ecart).
+    // quelques pour cent du salaire journalier : chaque tour divise l'ecart). Une allocation brute au plancher (ou que
+    // les parties B et C donnent seules) ne demande aucun salaire : la personne l'a deja si, apres sa participation, elle
+    // atteint la visee ; sinon, la participation la fait passer dessous, et la visee demande une brute au-dessus du
+    // plancher, ou il faut un salaire.
+    let deja = apres_de(sr)?;
+    let plancher = t.formule(annexe).plancher;
     let mut brute = v;
     for _ in 0..20 {
-        let s = match t.salaire_vise(annexe, brute, nht, plafond)? {
-            Visee::Salaire(s) => depuis_a(s),
-            Visee::DesLePlancher | Visee::SansSalaire | Visee::AuDelaDuPlafond => break,
+        let suivante = match t.salaire_vise(annexe, brute, nht, plafond)? {
+            Visee::Salaire(s) => {
+                let s = depuis_a(s);
+                (v + aj_de(s)? - apres_de(s)?).au_centime()
+            }
+            Visee::AuDelaDuPlafond => break,
+            Visee::DesLePlancher | Visee::SansSalaire if deja >= v => return Ok(vide(format!("Vous avez déjà {} par jour.", euros(deja)))),
+            Visee::DesLePlancher | Visee::SansSalaire => (brute + (v - deja)).max(plancher + Montant::UN_CENTIME),
         };
-        let suivante = (v + aj_de(s)? - apres_de(s)?).au_centime();
         if suivante == brute {
             break;
         }
@@ -4703,7 +4718,8 @@ fn viser(
     let cible = match t.salaire_vise(annexe, brute, nht, plafond)? {
         Visee::Salaire(s) => depuis_a(s),
         Visee::AuDelaDuPlafond => return Ok(vide(format!("{} par jour dépasse le plafond de l'allocation : aucun salaire n'y mène.", euros(v)))),
-        Visee::DesLePlancher | Visee::SansSalaire => return Ok(vide(format!("Vous avez déjà {} par jour.", euros(apres_de(sr)?)))),
+        Visee::DesLePlancher | Visee::SansSalaire if deja >= v => return Ok(vide(format!("Vous avez déjà {} par jour.", euros(deja)))),
+        Visee::DesLePlancher | Visee::SansSalaire => return Ok(vide(format!("Vous avez {} par jour ; {} par jour ne s'estime pas depuis vos paies.", euros(deja), euros(v)))),
     };
     let Some(k) = droit::allocation::facteur_vise(bruts, cible) else {
         return Ok(match au_plus {
