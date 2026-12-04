@@ -2880,13 +2880,15 @@ Trois fichiers de données livrés avec le moteur, et une règle : **toute
 donnée réglementaire part d'une source officielle téléchargée, décrite,
 datée, vérifiable**.
 
-- `logiciel/donnees/nomenclature-emplois-ft.json` — les **1 408 codes emploi** du
+- `logiciel/donnees/nomenclature-emplois-ft.json` — les **1 257 codes emploi** du
   spectacle (annexes 8 et 10), **relevés** de la table ART de la DSN
-  (`dsn-nomenclatures/table-ART-20260924.txt`, `moteur-atelier extraire emplois`) avec leur date de fin s'ils sont
-  fermés ; l'annexe vient de la liste France Travail de 2016, sinon des listes de l'annexe VIII. Les 27 codes de la
-  table qu'aucun de ces textes ne range n'y sont pas.
-- `logiciel/donnees/emplois-base.json` — **129 métiers du spectacle vivant** en onze
-  familles. Chaque métier : libellé (et féminin), `emploi` officiel
+  (`dsn-nomenclatures/table-ART-20260924.txt`, `moteur-atelier extraire emplois`) ; l'annexe vient de la liste France
+  Travail de 2016 (1 079 codes), sinon des listes de l'annexe VIII (178). Un code fermé n'y est, avec sa date de fin,
+  que si un métier du catalogue l'a pour clé (15) ; les 157 autres codes fermés et les 21 codes de la table qu'aucun de
+  ces textes ne range n'y sont pas.
+- `logiciel/donnees/emplois-base.json` — **1 030 métiers** en vingt familles, du spectacle vivant, de
+  l'audiovisuel, du cinéma, du disque, de la radio, de la télévision, de l'animation et de l'événement (dont 344 clés
+  `CAT-` propres au catalogue et 231 emplois permanents, sans annexe). Chaque métier : libellé (et féminin), `emploi` officiel
   (S21.G00.40.006), `pcs_ese` (40.004, depuis les fiches Insee), `statut`
   (déduit de l'annexe, jamais saisi), `cadre_par_defaut`,
   `statut_conventionnel` (40.002 : cadre → 04, artiste et agent de maîtrise
