@@ -2,43 +2,57 @@
 
 Le site puppetpaie.fr l'héberge sous `https://puppetpaie.fr/droits/` : son déploiement prend ce dossier sur `main`
 (sans ce fichier). Aucun lien de l'accueil n'y mène pour l'instant. Un intermittent y dépose ses bulletins de paie (de
-tous ses employeurs) ou remplit des lignes, et voit d'abord s'il a ses heures (en vert) et son allocation, ou ce qui
-lui manque et jusqu'à quand. Elle ne garde rien ailleurs que dans cet onglet : recharger la page reprend ce que vous avez saisi, fermer l'onglet efface tout.
+tous ses employeurs) ou remplit ses paies, et voit d'abord s'il a ses heures (en vert) et son allocation, ou ce qui
+lui manque et jusqu'à quand. Tout se calcule dans le navigateur ; la page ne garde rien ailleurs que dans cet onglet :
+recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface tout.
 
 - `index.html` (le style y est, sauf celui de la boîte « Un problème, une idée ? », `logiciel/filet.css`) et
-  `droits.js` : la page. Elle ne
-  décide rien : elle demande la route `droits-des-pieces` (`atelier/sources/routes/src/accueil/droits_des_pieces.rs`)
-  et pose son écran bloc par bloc, dans l'ordre où la route le rend (`ecran`). Avec un calcul : la réponse (sa
-  couleur, celle que la route dit ; en petit, combien de pièces ne se lisent pas, quand la route le dit), l'allocation visée (« Je voudrais … € par jour », « Réinitialiser » vide la case),
-  l'année de chômage (sans aucun travail, son chiffre, puis ses calculs repliés, et la case du taux de CSG, quand la route la rend ;
-  ce que rapporte un jour de travail et ses exemples, chacun son calcul, son détail replié ; l'année comme la dernière, ses
-  barres dessinées à l'échelle de la plus haute, son calcul et son bilan, puis, repliés, le tableau des mois et ses
-  remarques ; les `precisions` de la route ne se montrent pas), la date
-  anniversaire, le tableau des paies (celles que les 12 mois comptent) où les lignes prévues se saisissent
-  (leur nature dans une liste déroulante : artiste, technicien, enseignement, formation ; vide, celle de base que la
-  route y montre ; une paie lue dit la sienne en texte), le dépôt, les dates d'embauche, les pièces, et « Détails du
-  calcul », replié (son `resume`, puis les `lignes` : ce qui ne se dit que quand cela arrive). Sans
-  calcul : la date anniversaire, le tableau vide, le dépôt.
-- `premier-ecran.json` : ce que la route rend sans charge (la date anniversaire, le tableau vide, le dépôt), le dossier
-  du dépôt à `null`. La page le pose dès l'ouverture, avec les mêmes fonctions que toute réponse, pendant que le moteur
-  se charge : on y tape, on y dépose, on y ajoute des lignes. Un test de structure le tient égal à la route
-  (`moteur/tests/fichiers/structure.rs`) : la route changée, il se recopie. Le moteur prêt, le bouton « Calculer »
-  apparaît ; son appui fait le premier calcul, et ensuite tout se recalcule seul.
+  `droits.js` : la page, telle que la maquette de Léandre du 04/12/2026 la dessine. Elle ne décide rien : elle demande
+  la route `droits-des-pieces` (`atelier/sources/routes/src/accueil/droits_des_pieces.rs`) et pose son écran bloc par
+  bloc, dans l'ordre où la route le rend (`ecran`) ; phrases, états et gestes sont ceux de la route, la mise en page
+  est la sienne. De haut en bas :
+  - le chapeau, une phrase ;
+  - la réponse (`reponse`), la même boîte dès l'ouverture, à sa place, assez haute pour que rien ne saute : sans calcul,
+    ce qu'il y a à faire et le seuil ; il manque des heures, combien, en petit les heures faites sur le seuil et
+    jusqu'à quand, et la barre de la part faite (`part`) ; les heures sont là, en vert, avec l'annexe et l'allocation.
+    Dans son coin, le témoin : « à jour », ou « recalcul… » qui tourne tant que la page attend le moteur (il se charge,
+    il calcule, une image se lit) ;
+  - « Vos paies des 12 derniers mois » (`paies`) : sur un grand écran un tableau, sur un téléphone une carte par
+    paie, chaque valeur son libellé au-dessus ; les lignes prévues s'y saisissent (une ligne vide attend en bas ; leur
+    nature dans une liste déroulante, vide celle de base que la route y montre) ; une paie des pièces qui se corrige
+    porte « Modifier » ; sous la ligne à saisir, la date anniversaire ;
+  - le dépôt, puis « Vos pièces » (`pieces`), une ligne par pièce : sa marque (✓ lue, ! à faire, – non prise), son
+    nom, la phrase de la route, « Remplir à la main » quand la route l'offre, « Retirer » ; une pièce que la page lit
+    encore dit « lecture… ». Quand aucune n'a rien à faire, la liste se replie (« 9 pièces lues ▸ voir la liste ») ;
+  - « ▸ Avancé » (`avance`), replié : ce que la route y range (l'allocation visée, l'année de chômage et ses
+    graphiques, les dates d'embauche, « Détails du calcul », et ce que dit chaque pièce, avec les bouts d'image à
+    vérifier), dessiné comme le reste. Rien de cela ne se montre hors d'« Avancé ».
+- « Remplir à la main » : sur tout l'écran d'un téléphone (une grande fenêtre sur un ordinateur), en haut la pièce
+  déposée telle quelle, chaque page dessinée (pdf.js pour un PDF, le navigateur pour une photo), qui défile et qu'un
+  toucher agrandit ; en bas, fixes, ce que les pièces en disent déjà (`dit` : l'employeur, la fin, la nature), les
+  cases que la route nomme (`parties`), « Enregistrer » et « Annuler ». Enregistrer pose la paie dans la case des
+  corrections (`corrections`), remplie de ce que la route dit (`valeur`), comme « Modifier » dans les paies : un seul
+  chemin, et la route recalcule ; la pièce passe à ✓.
+- `premier-ecran.json` : ce que la route rend sans charge (la réponse vide, le tableau vide et la date anniversaire,
+  le dépôt), le dossier du dépôt à `null`. La page le pose dès l'ouverture, avec les mêmes fonctions que toute
+  réponse, pendant que le moteur se charge : on y tape, on y dépose, on y ajoute des lignes. Un test de structure le
+  tient égal à la route (`moteur/tests/fichiers/structure.rs`) : la route changée, il se recopie. Le moteur prêt, la
+  page fait le premier calcul seule, et ensuite tout se recalcule seul.
 - Le moteur : le worker de la démo (`/demo/moteur.js`), avec les deux mêmes fichiers (`/demo/onglet.wasm.gz`,
   `/demo/demo.tar.gz`), sans relais ni cadre : la page tient elle-même le bout du port où elle demande
   `/api/droits-des-pieces`, et fait poser les bulletins déposés dans le dossier que le dépôt nomme (`dossier`, le
   message `poser` du worker). Elle s'ouvre tout de suite ; le moteur se charge derrière, et le premier calcul part
-  à l'appui sur « Calculer ». Un envoi au filet, s'il y en a, est celui de la démo (l'import `poster` du worker).
+  dès qu'il est prêt. Un envoi au filet, s'il y en a, est celui de la démo (l'import `poster` du worker).
 - **Les pièces en image** (un PDF scanné, une photo JPEG ou PNG d'un bulletin) : la route les dit (`sur_image`, leur
   nombre de pages) ; la page en reconnaît les mots dans l'onglet, comme elle rendrait une image, et les envoie tels quels
   à la route (`lu_sur_image` : la taille de chaque page en pixels, chaque mot et sa boîte), qui seule les lit et dit
   chaque valeur sûre, à vérifier ou absente (`droits_des_pieces.rs`, `pris_sur_image`) ; la page n'en tire rien. Elle
   garde l'image de chaque page, réduite de moitié, dans l'onglet : pour chaque valeur que la route dit à vérifier
-  (`a_verifier` d'une pièce : la page et la boîte en pixels), elle en découpe le bout et le montre sous la pièce, avec ce
-  qui est lu et la question. Dans le tableau des paies, une paie lue sur une image porte « Vérifier » (`corrige` de sa
-  rangée) : la page pose sa rangée dans la case des corrections, remplie de ce que la route dit lu, et ses cases s'y
-  saisissent comme celles d'une ligne prévue ; la croix la referme.
-  Pendant la reconnaissance (quelques secondes par page), la pièce est « en lecture » sous le dépôt. Les fichiers de la
+  (`a_verifier`, sous « Avancé », dans ce que dit chaque pièce : la page et la boîte en pixels), elle en découpe le
+  bout et le montre, avec ce qui est lu et la question. Dans le tableau des paies, une paie lue sur une image porte
+  « Modifier » (`corrige` de sa rangée) : la page pose sa rangée dans la case des corrections, remplie de ce que la
+  route dit lu, et ses cases s'y saisissent comme celles d'une ligne prévue ; la croix la referme.
+  Pendant la reconnaissance (quelques secondes par page), la ligne de la pièce dit « lecture… » et le témoin tourne. Les fichiers de la
   reconnaissance sont sous `ocr/`, servis par le site, et ne se chargent qu'à la première pièce en image ; rien ne
   s'en garde ailleurs que dans l'onglet (ni cache, ni IndexedDB : `cacheMethod: "none"`). Le logiciel
   (`logiciel/interface/`) n'en a pas.

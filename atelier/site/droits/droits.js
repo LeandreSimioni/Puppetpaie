@@ -1,13 +1,13 @@
 // LA PAGE DES DROITS D'UN INTERMITTENT (puppetpaie.fr/droits/). Elle s'ouvre tout de suite ; le moteur se charge
 // derrière, dans le worker de la démo (/demo/moteur.js : les deux mêmes fichiers, onglet.wasm.gz et demo.tar.gz).
 // Elle ne décide rien : elle demande la route `droits-des-pieces` et pose son écran, bloc par bloc dans l'ordre où la
-// route le rend (`ecran` : la réponse, l'allocation visée, les cases, dessinées depuis la forme que la route leur
-// donne, le tableau des paies, le dépôt, les pièces, le détail du calcul). Avant que le moteur soit prêt, elle pose ce que la route rend sans charge
-// (`premier-ecran.json`) ; le moteur prêt, « Calculer » (ou un bulletin déposé) fait le premier calcul. Ensuite, chaque
-// changement (un bulletin déposé ou retiré, une case) redemande la route. Les
-// bulletins déposés vont dans le dossier que le dépôt nomme (`dossier`), sur le disque en mémoire du moteur. Ce qui est
-// saisi et déposé se garde dans l'onglet seul (`sessionStorage`) : recharger la page le reprend, fermer l'onglet
-// l'efface ; rien ne part ailleurs.
+// route le rend (`ecran` : la réponse, les paies, le dépôt, les pièces, « Avancé »). Avant que le moteur soit prêt, elle
+// pose ce que la route rend sans charge (`premier-ecran.json`) ; le moteur prêt, elle fait le premier calcul seule, puis
+// chaque changement (une pièce déposée ou retirée, une case) redemande la route. Le témoin de la réponse dit si ce
+// qu'on voit est à jour (le confort de la main : la page sait seule si elle attend le moteur). Les pièces déposées vont
+// dans le dossier que le dépôt nomme (`dossier`), sur le disque en mémoire du moteur. Ce qui est saisi et déposé se
+// garde dans l'onglet seul (`sessionStorage`) : recharger la page le reprend, fermer l'onglet l'efface ; rien ne part
+// ailleurs.
 "use strict";
 
 // « UN PROBLÈME, UNE IDÉE ? » : la boîte du logiciel elle-même (logiciel/js/filet.js et ce qu'elle prend, servis sous
@@ -83,7 +83,6 @@ var dire = null;
           if (f) f(r.data);
         };
         pret = true;
-        offrirLeCalcul();
         api = function (nom, charge) {
           return route(nom, charge || {}).then(function (r) {
             if (!r.ok) throw new Error(r.refus.phrase);
@@ -91,6 +90,8 @@ var dire = null;
           });
         };
         $("signaler").classList.remove("cache");
+        // LE PREMIER CALCUL, DÈS QUE LE MOTEUR EST PRÊT (Léandre, 04/12/2026 : le bouton « Calculer » disparaît).
+        calculer();
       } else if (m.quoi === "pose") {
         var f = poses.shift();
         if (f) f(m.ok);
@@ -105,10 +106,10 @@ var dire = null;
     };
     worker.postMessage({ quoi: "demarrer" });
     // LE PREMIER ÉCRAN, SANS ATTENDRE LE MOTEUR (Léandre, 27/11/2026 : « Il suffit de précharger juste ça ») : le moteur
-    // met quelques secondes à se charger ; en attendant, la page pose ce que la route rend sans charge (la date
-    // anniversaire, le dépôt, le tableau vide), figé dans `premier-ecran.json` (un test de structure le tient égal à la
-    // route : moteur/tests/fichiers/structure.rs), avec les mêmes fonctions que toute réponse. Ce qu'on y saisit ou
-    // dépose attend « Calculer ».
+    // met quelques secondes à se charger ; en attendant, la page pose ce que la route rend sans charge (la réponse vide,
+    // le tableau vide, la date anniversaire, le dépôt), figé dans `premier-ecran.json` (un test de structure le tient
+    // égal à la route : moteur/tests/fichiers/structure.rs), avec les mêmes fonctions que toute réponse. Ce qu'on y
+    // saisit ou dépose attend le moteur.
     fetch("premier-ecran.json").then(function (r) {
       if (!r.ok) throw new Error("premier-ecran.json : code " + r.status);
       return r.json();
@@ -116,32 +117,6 @@ var dire = null;
       if (dernier === null) montrer(d, {}, true);
     }).catch(function (e) {
       avis("Défaut du logiciel : " + texteDErreur(e));
-    });
-  }
-
-  // LE BOUTON « CALCULER » apparaît quand le moteur est prêt (Léandre, 27/11/2026 : « Le bouton calculer arrive avec
-  // le moteur ») ; un appui fait le premier calcul, et il s'en va : ensuite tout se recalcule seul à chaque changement.
-  // Un bulletin déposé vaut un appui : on attend sa lecture, pas un bouton (Léandre, 27/11/2026 : « j'aurais aimé qu'il
-  // y ait un petit signal qui me dise que les trucs avaient bien été pris en compte ») ; une page rechargée après un
-  // premier calcul recalcule seule.
-  var lance = false;
-  function lancer() {
-    lance = true;
-    var b = $("calculer");
-    if (b) b.remove();
-    garder();
-  }
-  function offrirLeCalcul() {
-    if (lance) {
-      lancer();
-      calculer();
-      return;
-    }
-    var b = $("calculer");
-    b.classList.remove("cache");
-    b.addEventListener("click", function () {
-      lancer();
-      calculer();
     });
   }
 
@@ -163,7 +138,7 @@ var dire = null;
     });
   }
 
-  // Les bulletins déposés, dans le dossier que le dépôt nomme.
+  // Les pièces déposées, dans le dossier que le dépôt nomme.
   function poser(dossier) {
     return new Promise(function (rendre) {
       poses.push(rendre);
@@ -175,7 +150,7 @@ var dire = null;
 
   var fichiers = [];
   var aPoser = false;
-  // Les bulletins déposés que la route n'a pas encore lus : le dépôt les montre « en lecture » jusqu'à sa réponse.
+  // Les pièces déposées que la route n'a pas encore lues : leur ligne dit « lecture… » jusqu'à sa réponse.
   var enLecture = [];
   // Ce qui est saisi dans chaque case, sous sa clé : un texte, oui-non, ou des rangées (chacune ses parties).
   var saisie = {};
@@ -203,7 +178,6 @@ var dire = null;
       });
       aPoser = true;
       garderFichiers();
-      if (!lance) lancer();
       redessiner();
       calculer();
     });
@@ -223,19 +197,16 @@ var dire = null;
   // ---------------------------------------------------------------- ce que l'onglet garde
 
   // Recharger la page par mégarde (sur un téléphone, d'un geste) ne perd rien (Léandre, 27/11/2026 : « tu fais
-  // actualiser sans faire exprès et hop, tu perds tout ») : la saisie et les bulletins se gardent dans l'onglet
-  // (`sessionStorage`, que le navigateur efface avec lui). Des bulletins trop lourds pour lui restent tant que la page
-  // est ouverte, et le dépôt le dit.
+  // actualiser sans faire exprès et hop, tu perds tout ») : la saisie et les pièces se gardent dans l'onglet
+  // (`sessionStorage`, que le navigateur efface avec lui). Des pièces trop lourdes pour lui restent tant que la page
+  // est ouverte.
   var GARDE = "puppetpaie-droits";
   var GARDE_FICHIERS = "puppetpaie-droits-bulletins";
-  var gardeRatee = null;
 
   function garder() {
     try {
-      sessionStorage.setItem(GARDE, JSON.stringify({ saisie: saisie, lance: lance }));
-    } catch (e) {
-      gardeRatee = "Ce navigateur ne garde pas ce que vous saisissez : recharger la page l'effacerait (" + texteDErreur(e) + ").";
-    }
+      sessionStorage.setItem(GARDE, JSON.stringify({ saisie: saisie }));
+    } catch (e) { /* l'onglet ne garde rien : la page marche sans */ }
   }
 
   function enBase64(octets) {
@@ -253,10 +224,8 @@ var dire = null;
   function garderFichiers() {
     try {
       sessionStorage.setItem(GARDE_FICHIERS, JSON.stringify(fichiers.map(function (f) { return { nom: f.nom, octets: enBase64(f.octets) }; })));
-      gardeRatee = null;
     } catch (e) {
-      try { sessionStorage.removeItem(GARDE_FICHIERS); } catch (e2) { /* le message ci-dessous le dit déjà */ }
-      gardeRatee = "Vos bulletins sont trop lourds pour que ce navigateur les garde : si la page se recharge, il faudra les redéposer. Vos lignes, elles, sont gardées.";
+      try { sessionStorage.removeItem(GARDE_FICHIERS); } catch (e2) { /* rien à effacer */ }
     }
   }
 
@@ -270,11 +239,7 @@ var dire = null;
       return;
     }
     try {
-      if (g) {
-        var lu = JSON.parse(g);
-        saisie = lu.saisie || {};
-        lance = lu.lance === true;
-      }
+      if (g) saisie = JSON.parse(g).saisie || {};
       if (f) {
         fichiers = JSON.parse(f).map(function (x) { return { nom: x.nom, octets: deBase64(x.octets) }; });
         enLecture = fichiers.map(function (x) { return x.nom; });
@@ -284,7 +249,6 @@ var dire = null;
       saisie = {};
       fichiers = [];
       enLecture = [];
-      lance = false;
       aPoser = false;
       try { sessionStorage.removeItem(GARDE); sessionStorage.removeItem(GARDE_FICHIERS); } catch (e2) { /* rien à effacer */ }
       avis("Ce que la page gardait de votre dernière visite ne se relit pas : elle repart vide (" + texteDErreur(e) + ").");
@@ -393,8 +357,9 @@ var dire = null;
   }
 
   // Les pages du fichier, chacune dessinée dans un canevas, l'une après l'autre (`faire`, pour chacune) : un PDF à
-  // 300 points par pouce environ (2480 pixels de large pour une page A4), une photo telle qu'elle est.
-  function chaquePage(f, faire) {
+  // `largeur` pixels de large (2480, environ 300 points par pouce pour une page A4, pour en reconnaître les mots), une
+  // photo telle qu'elle est.
+  function chaquePage(f, faire, largeur) {
     if (estUnPdf(f.octets)) {
       return lecteurDePdf().then(function (lib) {
         return lib.getDocument({ data: new Uint8Array(f.octets.slice(0)), isEvalSupported: false }).promise;
@@ -404,7 +369,7 @@ var dire = null;
           suite = suite.then((function (n) {
             return function () {
               return doc.getPage(n).then(function (page) {
-                var vue = page.getViewport({ scale: 2480 / page.getViewport({ scale: 1 }).width });
+                var vue = page.getViewport({ scale: (largeur || 2480) / page.getViewport({ scale: 1 }).width });
                 var c = document.createElement("canvas");
                 c.width = Math.round(vue.width);
                 c.height = Math.round(vue.height);
@@ -467,7 +432,7 @@ var dire = null;
   }
 
   // Les pièces que la route dit en image et que la page n'a pas encore lues : leurs mots se reconnaissent, l'une après
-  // l'autre, et chacune lue fait recalculer. Pendant ce temps, la pièce est « en lecture » sous le dépôt.
+  // l'autre, et chacune lue fait recalculer. Pendant ce temps, sa ligne dit « lecture… » et le témoin tourne.
   function lireLesImages(d) {
     d.ecran.filter(function (b) { return b.est === "pieces"; }).forEach(function (b) {
       b.pieces.forEach(function (p) {
@@ -496,26 +461,43 @@ var dire = null;
 
   var enCours = false;
   var encore = false;
+  // La route a-t-elle déjà répondu ? Avant, l'écran est le premier, que le moteur n'a pas encore calculé.
+  var repondu = false;
 
-  // Les bulletins de `postes` sont lus (ou refusés) : ils quittent « en lecture », sauf une image dont les mots se
+  // Les pièces de `postes` sont lues (ou refusées) : elles quittent « lecture… », sauf une image dont les mots se
   // reconnaissent encore.
   function lus(postes) {
     enLecture = enLecture.filter(function (n) { return postes.indexOf(n) < 0 || enReconnaissance[n]; });
   }
 
+  // LE TÉMOIN DE LA RÉPONSE : « à jour », ou « recalcul… » qui tourne tant que la page attend le moteur (il se charge,
+  // il calcule, ou les mots d'une image se reconnaissent).
+  function aJour() {
+    return repondu && !enCours && !encore && !enLecture.length && !Object.keys(enReconnaissance).length;
+  }
+
+  function temoin() {
+    var t = $("temoin");
+    if (!t) return;
+    var ok = aJour();
+    t.className = "temoin" + (ok ? "" : " tourne");
+    t.lastChild.textContent = ok ? "à jour" : "recalcul…";
+  }
+
   function calculer() {
     garder();
-    if (!pret || !lance) return;
-    if (enCours) { encore = true; return; }
+    if (!pret) return;
+    if (enCours) { encore = true; temoin(); return; }
     enCours = true;
     encore = false;
+    temoin();
     var suite = Promise.resolve();
     var postes = [];
     if (aPoser && dossier !== null) {
       aPoser = false;
       postes = enLecture.slice();
       suite = poser(dossier).then(function (ok) {
-        if (!ok) avis("Les bulletins ne se sont pas posés sur le disque du logiciel : le dossier " + dossier + " n'est pas mes-pieces de l'installation, ou n'existe pas. C'est un défaut du logiciel.");
+        if (!ok) avis("Les pièces ne se sont pas posées sur le disque du logiciel : le dossier " + dossier + " n'est pas mes-pieces de l'installation, ou n'existe pas. C'est un défaut du logiciel.");
       });
     }
     // Une erreur, où qu'elle tombe, se dit dans l'avis et ne fige rien : le calcul suivant part.
@@ -526,6 +508,7 @@ var dire = null;
       return route("droits-des-pieces", x.charge);
     }).then(function (r) {
       lus(postes);
+      repondu = true;
       if (r.ok && r.resultat) {
         montrer(r.resultat, envoi);
         lireLesImages(r.resultat);
@@ -541,8 +524,9 @@ var dire = null;
       avis("Défaut du logiciel : " + texteDErreur(e));
     }).then(function () {
       enCours = false;
-      // Des bulletins déposés avant que la route ait nommé leur dossier se posent maintenant.
+      // Des pièces déposées avant que la route ait nommé leur dossier se posent maintenant.
       if (encore || (aPoser && dossier !== null)) calculer();
+      else temoin();
     });
   }
 
@@ -747,18 +731,27 @@ var dire = null;
     return ul;
   }
 
-  // LA RÉPONSE, en tête : son nom, quand la route le dit (les pièces portent plusieurs personnes), les heures (ou ce
-  // qui manque) et jusqu'à quand, l'allocation, et en petit les pièces qui ne se lisent pas, puis la fenêtre ; sa
-  // couleur, celle que la route dit.
+  // LA RÉPONSE, en tête, la même boîte dès l'ouverture : son nom, quand la route le dit (les pièces portent plusieurs
+  // personnes), les heures (ou ce qu'il y a à faire, ou ce qui manque), en petit ce qui les explique, la barre de la
+  // part faite quand la route la dit, l'allocation ; sa couleur, celle que la route dit. Dans son coin, le témoin.
   function reponse(p) {
     var r = el("section", "reponse " + p.couleur);
+    var t = el("span", "temoin");
+    t.id = "temoin";
+    t.setAttribute("aria-hidden", "true");
+    t.append(el("i"), el("span"));
+    r.append(t);
     if (p.nom) r.append(el("h2", null, p.nom));
     r.append(el("p", "heures", p.heures));
-    if (p.jusqu_a) r.append(el("p", "jusqu", p.jusqu_a));
-    if (p.allocation) r.append(el("p", "allocation", p.allocation));
-    if (p.annee) r.append(el("p", "annee", p.annee));
-    if (p.non_lues) r.append(el("p", "sous", p.non_lues));
     r.append(el("p", "sous", p.sous));
+    if (p.part !== undefined && p.part !== null) {
+      var b = el("div", "barre");
+      var f = el("i");
+      f.style.width = Math.max(0, Math.min(100, parseFloat(p.part))) + "%";
+      b.append(f);
+      r.append(b);
+    }
+    if (p.allocation) r.append(el("p", "allocation", p.allocation));
     return r;
   }
 
@@ -818,14 +811,14 @@ var dire = null;
     return svg;
   }
 
-  // UN DÉTAIL REPLIÉ (Léandre, 28/11/2026 : « Replie le détail, simple pour les simples mais on doit voir les chiffres
-  // importants pour avoir envie de cliquer détails ») : ouvert, il le reste d'un calcul à l'autre (le confort de la main).
+  // UN REPLI (« Le détail », « Avancé », la liste des pièces) : ouvert, il le reste d'un calcul à l'autre (le confort
+  // de la main).
   var replisOuverts = {};
-  function replie(nom, enfants) {
-    var d = el("details", "replie");
+  function replie(nom, enfants, titre, classe) {
+    var d = el("details", classe || "replie");
     d.open = replisOuverts[nom] === true;
     d.addEventListener("toggle", function () { replisOuverts[nom] = d.open; });
-    d.append(el("summary", null, "Le détail"));
+    d.append(typeof titre === "object" && titre ? titre : el("summary", null, titre || "Le détail"));
     enfants.forEach(function (x) { d.append(x); });
     return d;
   }
@@ -881,25 +874,18 @@ var dire = null;
     return s;
   }
 
-  var detailOuvert = false;
-
-  // LE DÉTAIL DU CALCUL, replié en bas : en bref (les heures, l'annexe, le salaire de référence, l'allocation par jour),
-  // puis ce qui ne se dit que quand cela arrive. Le compte, les annexes et le tableau des paies restent dans la réponse
-  // de la route (Léandre, 28/11/2026 : « C'est beaucoup trop bavard »).
+  // LE DÉTAIL DU CALCUL : en bref (les heures, l'annexe, le salaire de référence, l'allocation par jour), puis ce qui
+  // ne se dit que quand cela arrive.
   function details(d) {
-    var det = el("details", "details");
-    // Ouvert, il le reste d'un calcul à l'autre (le confort de la main).
-    det.open = detailOuvert;
-    det.addEventListener("toggle", function () { detailOuvert = det.open; });
-    det.append(el("summary", null, d.libelle));
-    det.append(liste(d.resume.concat(d.lignes)));
-    return det;
+    return replie("details", [liste(d.resume.concat(d.lignes))], d.libelle, "details");
   }
 
   // LE TABLEAU DES PAIES : les paies lues, et les lignes prévues qui s'y saisissent (`tableau.saisie` : la case, ses
   // boutons). Une rangée qui se saisit (`saisie`, son rang dans la charge envoyée) pose, sous chaque colonne qui tient
   // des parties, leurs cases ; ailleurs, ses cellules dites. Une rangée saisie que le tableau ne place pas (vide, ou qui
-  // ne se compte pas) se pose après les autres. « Ajouter une ligne » sous le tableau.
+  // ne se compte pas) se pose après les autres. Sur un téléphone, chaque rangée est une carte, chaque cellule son
+  // libellé au-dessus (la colonne, `data-libelle`) : le dessin seul change (le style de la page). Sous le tableau, la
+  // date anniversaire.
   function paies(b) {
     var t = b.tableau, c = b.lignes, cle = t.saisie.case;
     var parties = {};
@@ -922,8 +908,13 @@ var dire = null;
       if (!col.parties || !col.parties.length) { if (/^Pour /.test(col.libelle)) k.push("vise"); }
       return k.length ? k.join(" ") : null;
     };
+    var cellule = function (col) {
+      var td = el("td", classe(col));
+      td.setAttribute("data-libelle", col.libelle);
+      return td;
+    };
     var s = el("section", "bloc");
-    if (t.titre) s.append(el("h3", null, t.titre));
+    if (t.titre) s.append(el("h2", null, t.titre));
     (c.dit || []).forEach(function (d) { s.append(el("p", "aide", d)); });
     var table = el("table", "saisie");
     var tr = el("tr");
@@ -938,7 +929,7 @@ var dire = null;
       placees[n] = true;
       var r = el("tr", "prevue");
       t.colonnes.forEach(function (col, i) {
-        var td = el("td", classe(col));
+        var td = cellule(col);
         if (col.parties && col.parties.length) {
           col.parties.filter(function (k) { return parties[k].ouverte; }).forEach(function (k) {
             var p = parties[k];
@@ -953,19 +944,21 @@ var dire = null;
             // Un montant porte « € », le dessin de sa forme.
             if (p.forme === "montant") td.append(el("span", "unite", "€"));
           });
-        } else if (cellules) {
-          td.textContent = cellules[i] || "";
+        } else if (cellules && cellules[i]) {
+          td.textContent = cellules[i];
+        } else {
+          td.classList.add("vide");
         }
         r.append(td);
       });
-      var fin = el("td");
+      var fin = el("td", "geste");
       if (n < rangs.length - 1) fin.append(boutonRetirer(cle, t.saisie.retirer, n, "×"));
       r.append(fin);
       corps.append(r);
     };
-    // UNE PAIE LUE SUR UNE IMAGE (`corrige`) se vérifie dans sa rangée : fermée, ses cellules et le bouton qui l'ouvre
-    // (sa rangée se pose dans la case des corrections, remplie de ce que la route dit lu) ; ouverte, sous chaque colonne
-    // qui en tient une partie, sa case, et la croix qui la referme.
+    // UNE PAIE DES PIÈCES QUI SE CORRIGE (`corrige`) se modifie dans sa rangée : fermée, ses cellules et le bouton qui
+    // l'ouvre (sa rangée se pose dans la case des corrections, remplie de ce que la route dit lu) ; ouverte, sous chaque
+    // colonne qui en tient une partie, sa case, et la croix qui la referme.
     var co = t.saisie.corrige, cc = b.corrections;
     var cparties = {};
     if (cc) cc.parties.forEach(function (p) { cparties[p.cle] = p; });
@@ -974,9 +967,12 @@ var dire = null;
       var n = cr.findIndex(function (r) { return r.paie === g.corrige.valeur.paie; });
       var r = el("tr", n >= 0 ? "corrigee" : null);
       t.colonnes.forEach(function (col, i) {
-        var td = el("td", classe(col));
+        var td = cellule(col);
         var tenues = n < 0 ? [] : (col.parties || []).filter(function (k) { return cparties[k] && cparties[k].ouverte; });
-        if (!tenues.length) td.textContent = g.cellules[i] || "";
+        if (!tenues.length) {
+          td.textContent = g.cellules[i] || "";
+          if (!g.cellules[i]) td.classList.add("vide");
+        }
         tenues.forEach(function (k) {
           var p = cparties[k];
           var i2 = champ(p.forme, p.choix, cr[n][k], function (v) { cr[n][k] = v; calculer(); }, "case-" + co.case + "-" + n + "-" + k);
@@ -986,7 +982,7 @@ var dire = null;
         });
         r.append(td);
       });
-      var fin = el("td");
+      var fin = el("td", "geste");
       if (n >= 0) {
         fin.append(boutonRetirer(co.case, co.retirer, n, "×"));
       } else {
@@ -1016,8 +1012,13 @@ var dire = null;
       }
       if (g.saisie !== undefined) return;
       var r = el("tr", g.sorte === "ligne" ? null : "total");
-      g.cellules.forEach(function (v, i) { r.append(el("td", classe(t.colonnes[i]), v)); });
-      r.append(el("td"));
+      g.cellules.forEach(function (v, i) {
+        var td = cellule(t.colonnes[i]);
+        td.textContent = v || "";
+        if (!v) td.classList.add("vide");
+        r.append(td);
+      });
+      r.append(el("td", "geste"));
       corps.append(r);
     });
     rangs.forEach(function (r, n) { if (!placees[n]) ligneSaisie(n, null); });
@@ -1029,10 +1030,12 @@ var dire = null;
     var d = el("div", "tableau");
     d.append(table);
     s.append(d);
+    if (b.anniversaire) s.append(dessinerCase(b.anniversaire));
     return s;
   }
 
-  // LE DÉPÔT : la zone où l'on glisse ou choisit ses bulletins (son libellé et son aide, ceux de la route).
+  // LE DÉPÔT : la zone où l'on glisse ou choisit ses pièces (son libellé et son aide, ceux de la route), et les pièces
+  // déposées que la route ne dit pas encore (« lecture… ») : on voit qu'elles sont prises.
   function depot(b) {
     dossier = b.dossier;
     var s = el("section", "bloc");
@@ -1054,41 +1057,45 @@ var dire = null;
     });
     zone.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files.length) ajouterFichiers(e.dataTransfer.files); });
     s.append(zone);
-    // Les bulletins déposés que la route n'a pas encore lus, tout de suite sous le dépôt : on voit qu'ils sont pris.
-    if (enLecture.length) {
-      var ul = el("ul", "fichiers en-lecture");
-      enLecture.forEach(function (n) {
+    var ditesParLaRoute = {};
+    dernier.ecran.filter(function (x) { return x.est === "pieces"; }).forEach(function (x) {
+      x.pieces.forEach(function (p) { ditesParLaRoute[p.fichier] = true; });
+    });
+    var neuves = enLecture.filter(function (n) { return !ditesParLaRoute[n]; });
+    if (neuves.length) {
+      var ul = el("ul", "fichiers");
+      neuves.forEach(function (n) {
         var li = el("li");
-        li.append(el("span", "nom", n), el("span", "aide", pret ? "lecture…" : "le logiciel se charge, la lecture suit…"));
+        var quoi = el("div");
+        quoi.append(el("span", "nom", n), el("div", "aide", "lecture…"));
+        li.append(el("span", "marque lecture"), quoi);
         ul.append(li);
       });
       s.append(ul);
     }
-    if (gardeRatee) s.append(el("p", "aide", gardeRatee));
     return s;
   }
 
-  // LES PIÈCES DÉPOSÉES, une ligne chacune : le fichier, ce que la route en lit, et le bouton qui le retire (son
-  // libellé, celui de la route ; son nom, avec le fichier).
+  // LES PIÈCES DÉPOSÉES, une ligne chacune (la maquette de Léandre, 04/12/2026) : la marque (✓ lue, ! à faire, – non
+  // prise), le fichier, la phrase de la route, « Remplir à la main » quand la route l'offre, et le bouton qui retire la
+  // pièce. Une pièce que la page lit encore (ses mots se reconnaissent) dit « lecture… ». Quand aucune n'a rien à faire,
+  // la liste se replie (`replie` : ce qu'elle compte, et le bouton qui l'ouvre).
+  var MARQUES = { lue: "✓", a_faire: "!", non_prise: "–" };
   function pieces(b) {
     var s = el("section", "bloc");
+    s.append(el("h2", null, b.titre));
     var ul = el("ul", "fichiers");
     b.pieces.forEach(function (p) {
       var li = el("li");
+      var lit = enLecture.indexOf(p.fichier) >= 0;
+      li.append(el("span", "marque " + (lit ? "lecture" : p.marque), lit ? "" : MARQUES[p.marque]));
       var quoi = el("div");
-      quoi.append(el("span", "nom", p.fichier));
-      // Sa nature et ses employeurs, quand la route les dit.
-      var qui = (p.nature ? [p.nature] : []).concat(p.employeurs);
-      if (qui.length) quoi.append(el("div", "aide", qui.join(" · ")));
-      if (p.dit.length) quoi.append(liste(p.dit));
-      // CE QUI RESTE À VÉRIFIER (`a_verifier`) : le bout de l'image où la route dit que chaque valeur se lit, ce qui est
-      // lu, pourquoi, et la question.
-      (p.a_verifier || []).forEach(function (a) {
-        var d = el("div", "bout");
-        var image = boutDImage(p.fichier, a.page, a.boite);
-        if (image) d.append(image);
-        d.append(el("p", null, "Page " + a.page + " : « " + a.lu + " » (" + a.pourquoi + ")."), el("p", null, a.question));
-        quoi.append(d);
+      quoi.append(el("span", "nom", p.fichier), el("div", "aide", lit ? "lecture…" : p.phrase));
+      (p.remplir || []).forEach(function (r) {
+        var bouton = el("button", "remplir", r.libelle);
+        bouton.type = "button";
+        bouton.addEventListener("click", function () { remplirALaMain(p.fichier, r); });
+        quoi.append(bouton);
       });
       var x = el("button", "lien", b.retirer);
       x.type = "button";
@@ -1097,8 +1104,128 @@ var dire = null;
       li.append(quoi, x);
       ul.append(li);
     });
+    if (!b.replie) {
+      s.append(ul);
+      return s;
+    }
+    var titre = el("summary");
+    titre.append(el("span", "marque lue", MARQUES.lue), el("span", null, b.replie.resume), el("span", "voir", b.replie.voir));
+    s.append(replie("pieces", [ul], titre, "pieces-repliees"));
+    return s;
+  }
+
+  // CE QUE DIT CHAQUE PIÈCE, sous « Avancé » : ce que la route en lit, et ce qui reste à vérifier d'une image, avec le
+  // bout de l'image où la route dit que chaque valeur se lit, ce qui est lu, pourquoi, et la question.
+  function luDesPieces(b) {
+    var s = el("section", "bloc");
+    s.append(el("h3", null, b.titre));
+    var ul = el("ul", "fichiers");
+    b.pieces.forEach(function (p) {
+      var li = el("li");
+      var quoi = el("div");
+      quoi.append(el("span", "nom", p.fichier));
+      if (p.dit.length) quoi.append(liste(p.dit));
+      (p.a_verifier || []).forEach(function (a) {
+        var d = el("div", "bout");
+        var image = boutDImage(p.fichier, a.page, a.boite);
+        if (image) d.append(image);
+        d.append(el("p", null, "Page " + a.page + " : « " + a.lu + " » (" + a.pourquoi + ")."), el("p", null, a.question));
+        quoi.append(d);
+      });
+      li.append(quoi);
+      ul.append(li);
+    });
     s.append(ul);
     return s;
+  }
+
+  // « AVANCÉ », replié en bas : son libellé, ce qu'il range (la route le dit), et ses blocs, dessinés comme les autres.
+  function avance(b) {
+    var titre = el("summary");
+    titre.append(el("span", "titre", b.libelle), el("span", "resume", b.resume));
+    return replie("avance", b.blocs.map(bloc), titre, "avance");
+  }
+
+  // ---------------------------------------------------------------- « Remplir à la main »
+  //
+  // LA PIÈCE À CÔTÉ DE SA PAIE (la maquette de Léandre, 04/12/2026) : sur tout l'écran, en haut la pièce déposée telle
+  // quelle (chaque page dessinée ; un toucher l'agrandit, et elle défile), en bas, fixes, ce que les pièces disent déjà
+  // (la route : l'employeur, la fin, la nature), les cases à saisir et les deux boutons. « Enregistrer » pose la paie
+  // dans la case des corrections, remplie de ce que la route dit (`valeur`), comme « Modifier » dans les paies : un seul
+  // chemin, et la route recalcule.
+
+  function remplirALaMain(fichier, r) {
+    var cc = null;
+    dernier.ecran.forEach(function (x) { if (x.est === "paies" && x.corrections && x.corrections.cle === r.case) cc = x.corrections; });
+    var formes = {};
+    if (cc) cc.parties.forEach(function (p) { formes[p.cle] = p; });
+    var valeurs = {};
+    Object.keys(r.valeur).forEach(function (k) { valeurs[k] = texteDe(r.valeur[k]); });
+    var cr = saisie[r.case] || [];
+    var deja = cr.filter(function (x) { return x.paie === r.valeur.paie; })[0];
+    if (deja) Object.keys(deja).forEach(function (k) { valeurs[k] = deja[k]; });
+
+    var voile = el("div", "a-la-main");
+    voile.setAttribute("role", "dialog");
+    voile.setAttribute("aria-modal", "true");
+    voile.setAttribute("aria-label", r.libelle + " : " + fichier);
+    var tete = el("div", "tete");
+    tete.append(el("strong", null, fichier));
+    var doc = el("div", "document");
+    doc.append(el("p", "aide", "lecture…"));
+    doc.addEventListener("click", function () { doc.classList.toggle("agrandi"); });
+    var bas = el("div", "bas");
+    bas.append(el("p", "dit", r.dit));
+    var cases = el("div", "cases");
+    r.parties.forEach(function (k) {
+      var p = formes[k] || { cle: k, libelle: k, forme: "nombre" };
+      var c = el("div");
+      var id = "a-la-main-" + k;
+      var l = el("label", null, p.libelle);
+      l.htmlFor = id;
+      c.append(l, champ(p.forme, p.choix, valeurs[k], function (v) { valeurs[k] = v; }, id));
+      cases.append(c);
+    });
+    bas.append(cases);
+    var gestes = el("div", "gestes");
+    var enregistrer = el("button", "primaire", r.enregistrer);
+    enregistrer.type = "button";
+    var annuler = el("button", "lien", r.annuler);
+    annuler.type = "button";
+    gestes.append(enregistrer, annuler);
+    bas.append(gestes);
+    voile.append(tete, doc, bas);
+    document.body.append(voile);
+    document.body.classList.add("sans-defilement");
+
+    var clore = function () {
+      voile.remove();
+      document.body.classList.remove("sans-defilement");
+    };
+    annuler.addEventListener("click", clore);
+    voile.addEventListener("keydown", function (e) { if (e.key === "Escape") clore(); });
+    enregistrer.addEventListener("click", function () {
+      // Une valeur tapée et pas encore quittée compte : la case perd le focus avant.
+      if (document.activeElement && voile.contains(document.activeElement)) document.activeElement.blur();
+      var liste = saisie[r.case] || (saisie[r.case] = []);
+      var n = liste.findIndex(function (x) { return x.paie === r.valeur.paie; });
+      if (n >= 0) liste[n] = valeurs; else liste.push(valeurs);
+      clore();
+      redessiner();
+      calculer();
+    });
+
+    var f = fichiers.filter(function (x) { return x.nom === fichier; })[0];
+    if (!f) {
+      doc.replaceChildren(el("p", "aide", "Cette pièce n'est plus dans l'onglet : redéposez-la pour la voir ici."));
+      return;
+    }
+    var pages = [];
+    chaquePage(f, function (c) { pages.push(c); return Promise.resolve(); }, 1400).then(function () {
+      doc.replaceChildren.apply(doc, pages);
+    }, function (e) {
+      doc.replaceChildren(el("p", "aide", "Cette pièce ne se dessine pas dans ce navigateur (" + texteDErreur(e) + ")."));
+    });
   }
 
   // ---------------------------------------------------------------- l'écran
@@ -1120,6 +1247,19 @@ var dire = null;
   // Pour le dernier écran rendu : la rangée saisie que porte chaque rang envoyé, par case (`charge`).
   var envoiRendu = {};
 
+  // Les cases d'un bloc, et celles des blocs qu'il range (« Avancé »).
+  function casesDe(b, cases) {
+    if (b.est === "case") cases.push(b);
+    if (b.est === "visee") cases.push(b.case);
+    if (b.est === "annee" && b.case) cases.push(b.case);
+    if (b.est === "paies") {
+      cases.push(b.lignes);
+      if (b.corrections) cases.push(b.corrections);
+      if (b.anniversaire) cases.push(b.anniversaire);
+    }
+    if (b.est === "avance") b.blocs.forEach(function (x) { casesDe(x, cases); });
+  }
+
   // L'ÉCRAN : les blocs que la route rend, dans son ordre. Une case que la route ne rend plus perd ce qui y était saisi
   // (rendue de nouveau, elle repart de ce que la route dit) ; ce qui est saisi dans les autres reste.
   // Le premier écran (`premier`) ne retire rien de la saisie : ce que l'onglet gardait d'un calcul (une case que seul un
@@ -1131,13 +1271,7 @@ var dire = null;
     $("refus").classList.add("cache");
     annoncer(d.phrase);
     var cases = [];
-    d.ecran.forEach(function (b) {
-      if (b.est === "case") cases.push(b);
-      if (b.est === "visee") cases.push(b.case);
-      if (b.est === "annee" && b.case) cases.push(b.case);
-      if (b.est === "paies") cases.push(b.lignes);
-      if (b.est === "paies" && b.corrections) cases.push(b.corrections);
-    });
+    d.ecran.forEach(function (b) { casesDe(b, cases); });
     var avant = rendues;
     rendues = cases.map(function (c) { return c.cle; });
     if (!premier) {
@@ -1151,6 +1285,21 @@ var dire = null;
     redessiner();
   }
 
+  // Un bloc de l'écran, dessiné.
+  function bloc(b) {
+    if (b.est === "case") return dessinerCase(b);
+    if (b.est === "reponse") return reponse(b);
+    if (b.est === "visee") return visee(b);
+    if (b.est === "annee") return annee(b);
+    if (b.est === "paies") return paies(b);
+    if (b.est === "depot") return depot(b);
+    if (b.est === "pieces") return pieces(b);
+    if (b.est === "lu_des_pieces") return luDesPieces(b);
+    if (b.est === "details") return details(b);
+    if (b.est === "avance") return avance(b);
+    throw new Error("bloc inconnu de la route : " + b.est);
+  }
+
   // Redessine le dernier écran rendu, en gardant la case où l'on était et ce qu'on y tapait sans l'avoir quittée.
   function redessiner() {
     if (!dernier) return;
@@ -1158,18 +1307,8 @@ var dire = null;
     var ici = actif && actif.id;
     var tape = actif && actif.tagName === "INPUT" && actif.type !== "checkbox" && actif.type !== "file" ? actif.value : null;
     var ecran = $("ecran");
-    ecran.replaceChildren();
-    dernier.ecran.forEach(function (b) {
-      if (b.est === "case") ecran.append(dessinerCase(b));
-      else if (b.est === "reponse") ecran.append(reponse(b));
-      else if (b.est === "visee") ecran.append(visee(b));
-      else if (b.est === "annee") ecran.append(annee(b));
-      else if (b.est === "paies") ecran.append(paies(b));
-      else if (b.est === "depot") ecran.append(depot(b));
-      else if (b.est === "pieces") ecran.append(pieces(b));
-      else if (b.est === "details") ecran.append(details(b));
-      else throw new Error("bloc inconnu de la route : " + b.est);
-    });
+    ecran.replaceChildren.apply(ecran, dernier.ecran.map(bloc));
+    temoin();
     if (ici && $(ici)) {
       if (tape !== null) $(ici).value = tape;
       $(ici).focus();
