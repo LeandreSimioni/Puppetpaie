@@ -984,16 +984,32 @@ impl Brouillon {
         }
     }
 
-    /// LE METIER D'UNE CARTE DE CDDU QUI VIENT DE NOMMER SON SALARIE, PRE-REMPLI ET ECRIT AVEC ELLE : `metier`, celui que
-    /// la route a trouve pour ce salarie (celui de son dernier contrat, `metier_du_dernier_contrat`, sinon celui de sa
-    /// fiche), quand la carte n'en dit pas. Le metier est lie a l'engagement, pas a la personne : il se change sur la
-    /// carte. Un pre-remplissage ne refuse rien : sans metier trouve, la carte reste sans metier.
-    pub fn preremplir_le_metier(&mut self, metier: Option<droit::emplois::CodeEmploi>) {
-        if let Brouillon::CdduSpectacle(b) = self {
-            if b.salarie.is_some() && b.metier.is_none() {
-                b.metier = metier;
+    /// LE METIER ET LE NIVEAU D'UNE CARTE DE CDDU QUI VIENT DE NOMMER SON SALARIE, PRE-REMPLIS ET ECRITS AVEC ELLE, quand
+    /// elle ne dit pas de metier : `metier`, celui que la route a trouve pour ce salarie (celui de son dernier contrat,
+    /// `dernier_contrat`, `metier_de`) ; `niveau`, celui de ce meme contrat (`niveau_de`), quand la carte n'en dit pas et
+    /// qu'il est l'un des choix de ce metier aujourd'hui (`niveau_parmi_les_choix`, sur la carte de `mois`) : le niveau est
+    /// celui du metier dans sa grille (Leandre, 04/12/2026 : « oui pour le niveau »). Le metier est lie a l'engagement, pas
+    /// a la personne : il se change sur la carte. Un pre-remplissage ne refuse rien : un niveau qui n'est plus un choix
+    /// laisse la case vide ; seul le disque qui refuse remonte. `qui` : le salarie que la carte nomme.
+    pub fn preremplir_le_metier(&mut self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, metier: droit::emplois::CodeEmploi, niveau: Option<droit::minima::CleDeGrille>, qui: &str) -> R<()> {
+        let nature = self.nature();
+        let Brouillon::CdduSpectacle(b) = self else { return Ok(()) };
+        if b.salarie.is_none() || b.metier.is_some() {
+            return Ok(());
+        }
+        b.metier = Some(metier);
+        if b.niveau.is_none() {
+            if let Some(n) = niveau {
+                let mut c = self.en_carte();
+                c.niveau = Some(n.clone());
+                if socle::echec::de_cote(niveau_parmi_les_choix(ctx, mois, nature, &c, qui, false))? == Some(true) {
+                    if let Brouillon::CdduSpectacle(b) = self {
+                        b.niveau = Some(n);
+                    }
+                }
             }
         }
+        Ok(())
     }
 
     /// LES LIGNES DONT PERSONNE N'A CHOISI LA RUBRIQUE SUIVENT CELLE QUE LA CARTE PROPOSE
@@ -1003,13 +1019,18 @@ impl Brouillon {
     /// propose change (un metier dit : sa convention prevoit d'autres rubriques en tete, `minima::rubriques_prevues`),
     /// une ligne qui porte encore la rubrique proposee avant, et rien d'autre que ses jours, prend la rubrique proposee
     /// apres, avec ses jours. Une ligne dont on a choisi la rubrique (une autre que celle proposee), ou dans laquelle on a
-    /// saisi autre chose que ses jours, ne bouge pas. `qui` : le salarie que le refus nomme.
-    pub fn avec_les_lignes_qui_suivent(&self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, avant: &Carte, qui: &str) -> R<Brouillon> {
+    /// saisi autre chose que ses jours, ne bouge pas. Ce que la carte propose est d'abord la rubrique des lignes de travail
+    /// du dernier contrat de son salarie (Leandre, 04/12/2026 : « le dernier métier et rubrique doit aussi vivre avec le
+    /// salarié ») : `du_dernier_avant` et `du_dernier`, les rubriques des lignes de celui du salarie qu'elle nommait avant
+    /// et de celui qu'elle nomme apres (`rubriques_du_contrat` ; aucune sans salarie ou sans contrat). Une carte neuve qui
+    /// nomme son salarie fait ainsi passer sa ligne a la rubrique de son dernier contrat. `qui` : le salarie que le refus
+    /// nomme.
+    pub fn avec_les_lignes_qui_suivent(&self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, avant: &Carte, du_dernier_avant: &[droit::catalogue::CodeDeRubrique], du_dernier: &[droit::catalogue::CodeDeRubrique], qui: &str) -> R<Brouillon> {
         let jour = mois.premier_jour();
         let mut carte = self.en_carte();
         let Some(lignes) = carte.lignes.take() else { return Ok(self.clone()) };
-        let ancienne = crate::proposees::par_defaut_de_la_carte(ctx, avant, &jour)?;
-        let nouvelle = crate::proposees::par_defaut_de_la_carte(ctx, &carte, &jour)?;
+        let ancienne = crate::proposees::par_defaut_de_la_carte(ctx, avant, &jour, du_dernier_avant)?;
+        let nouvelle = crate::proposees::par_defaut_de_la_carte(ctx, &carte, &jour, du_dernier)?;
         let (Some(ancienne), Some(nouvelle)) = (ancienne, nouvelle) else { return Ok(self.clone()) };
         if ancienne == nouvelle {
             return Ok(self.clone());
@@ -1060,14 +1081,12 @@ fn ligne_qui_suit(racine: &std::path::Path, mois: socle::mois::Mois, l: &LignePa
     Ok(crate::ligne::ranger(racine, mois, vec![suivie], qui)?.into_iter().next())
 }
 
-/// LE METIER DU DERNIER CONTRAT DU SALARIE `s`, d'ici ou repris d'un ancien logiciel (l'historique du salarie est d'un
-/// seul tenant) : le contrat actif de debut le plus tard (`sauf` mis a part) ; a debut egal, celui du fichier du mois le
-/// plus tard, puis du rang le plus haut dans ce fichier (le dernier ecrit). Son metier est celui de son dernier mois ;
-/// celui d'un contrat repris, qui n'ecrit pas de metier, est celui que nomme le code emploi que son bulletin imprime
-/// (`CodeEmploi::du_code_declare`), quand il en nomme un. `None` sans aucun contrat, ou s'il ne dit pas de metier. Le
-/// dernier contrat dont le metier ne se lit pas arrete la recherche : un contrat plus ancien n'est pas le dernier, et
-/// l'erreur dit pourquoi rien ne se pre-remplit (l'appelant ne refuse rien pour elle).
-pub fn metier_du_dernier_contrat(racine: &std::path::Path, s: &IdSalarie, sauf: Option<&crate::stock::Objet>) -> R<Option<droit::emplois::CodeEmploi>> {
+/// LE DERNIER CONTRAT DU SALARIE `s`, d'ici ou repris d'un ancien logiciel (l'historique du salarie est d'un seul
+/// tenant) : le contrat actif de debut le plus tard (`sauf` mis a part : l'engagement de la carte elle-meme) ; a debut
+/// egal, celui du fichier du mois le plus tard, puis du rang le plus haut dans ce fichier (le dernier ecrit). `None` sans
+/// aucun contrat. C'est la seule lecture de ce qu'une carte qui nomme son salarie en prend : son metier (`metier_de`),
+/// son niveau (`niveau_de`) et la rubrique de ses lignes de travail (`rubriques_du_contrat`).
+pub fn dernier_contrat(racine: &std::path::Path, s: &IdSalarie, sauf: Option<&crate::stock::Objet>) -> R<Option<crate::stock::Objet>> {
     let mut dernier: Option<((Jour, socle::mois::Mois, crate::stock::PlaceEcrite), crate::stock::Objet)> = None;
     for o in crate::stock::objets(racine)? {
         let c = o.carte();
@@ -1084,21 +1103,44 @@ pub fn metier_du_dernier_contrat(racine: &std::path::Path, s: &IdSalarie, sauf: 
         }
         dernier = Some((cle, o));
     }
-    match dernier {
-        Some((_, o)) => metier_de(&o),
-        None => Ok(None),
-    }
+    Ok(dernier.map(|(_, o)| o))
 }
 
-/// Le metier du contrat `o` a son dernier avenant (`metier_du_dernier_contrat`) : le metier et l'emploi sont des termes
-/// du contrat (`saisie::Groupe::Terme`), qui valent jusqu'a ce qu'un avenant les change (`stock::Objet::derniers_termes`).
-pub(crate) fn metier_de(o: &crate::stock::Objet) -> R<Option<droit::emplois::CodeEmploi>> {
+/// LE METIER DU CONTRAT `o` a son dernier avenant (`dernier_contrat`) : le metier et l'emploi sont des termes du contrat
+/// (`saisie::Groupe::Terme`), qui valent jusqu'a ce qu'un avenant les change (`stock::Objet::derniers_termes`). Celui
+/// d'un contrat repris, qui n'ecrit pas de metier, est celui que nomme le code emploi que son bulletin imprime
+/// (`CodeEmploi::du_code_declare`), quand il en nomme un. `None` s'il ne dit pas de metier. Le metier qui ne se lit pas
+/// est une erreur : elle dit pourquoi rien ne se pre-remplit (l'appelant ne refuse rien pour elle), et un contrat plus
+/// ancien n'est pas lu a sa place.
+pub fn metier_de(o: &crate::stock::Objet) -> R<Option<droit::emplois::CodeEmploi>> {
     let v = o.derniers_termes();
     Ok(match (v.metier, v.emploi.and_then(|e| e.code_emploi_ft)) {
         (Some(m), _) => Some(m),
         (None, Some(ft)) => droit::emplois::CodeEmploi::du_code_declare(&ft)?,
         (None, None) => None,
     })
+}
+
+/// Le niveau du contrat `o` a son dernier avenant (`dernier_contrat`), un terme comme son metier ; `None` s'il n'en dit
+/// pas.
+pub fn niveau_de(o: &crate::stock::Objet) -> Option<droit::minima::CleDeGrille> {
+    o.derniers_termes().niveau
+}
+
+/// LES RUBRIQUES DES LIGNES DU CONTRAT `o` (`dernier_contrat`), sur chacun des mois que sa saisie touche
+/// (`stock::Objet::mois_saisis`, chacun tel que sa vue le montre), chacune une fois, dans l'ordre ou elles viennent ;
+/// celles de ses lignes de travail se reconnaissent au catalogue (`proposees::par_defaut_de_la_carte`).
+pub fn rubriques_du_contrat(o: &crate::stock::Objet) -> R<Vec<droit::catalogue::CodeDeRubrique>> {
+    let mut codes: Vec<droit::catalogue::CodeDeRubrique> = Vec::new();
+    for m in o.mois_saisis() {
+        let Some(v) = o.vue(m)? else { continue };
+        for l in v.lignes.iter().flatten() {
+            if !codes.contains(l.rubrique()) {
+                codes.push(l.rubrique().clone());
+            }
+        }
+    }
+    Ok(codes)
 }
 
 /// LES CHANGEMENTS D'UNE CASE, declares une fois : chaque case qui se saisit (ni ce que la vue deduit, ni ce qu'elle dit

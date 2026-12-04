@@ -259,9 +259,20 @@ pub fn de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour, dans_les_paies: &
     proposees(ctx, mensuelle, statut, metier.as_ref(), jour, dans_les_paies)
 }
 
-/// La rubrique d'une ligne neuve d'une carte qui ne se calcule pas encore, lue sur sa saisie (`lu_sur_la_carte`).
-pub fn par_defaut_de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour) -> R<Option<CodeDeRubrique>> {
+/// LA RUBRIQUE D'UNE LIGNE QUE PERSONNE N'A CHOISIE sur une carte qui ne se calcule pas encore, lue sur sa saisie
+/// (`lu_sur_la_carte`) : celle des lignes de travail (de nature salaire) du dernier contrat de son salarie, parmi
+/// `du_dernier` (`carte::rubriques_du_contrat`), quand elles n'en portent qu'une et que la carte l'emploie ; sinon celle
+/// d'une ligne neuve de la carte (`Employees::par_defaut`). Un dernier contrat qui en porte plusieurs ne dit pas
+/// laquelle reprendre : la carte propose alors la sienne.
+pub fn par_defaut_de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour, du_dernier: &[CodeDeRubrique]) -> R<Option<CodeDeRubrique>> {
     let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, carte)?;
     let cat = catalogue(&ctx.racine, jour)?;
-    Ok(employees(ctx, &cat, mensuelle, statut, metier.as_ref(), jour)?.par_defaut.map(|r| r.code.clone()))
+    let e = employees(ctx, &cat, mensuelle, statut, metier.as_ref(), jour)?;
+    let de_travail: Vec<&Rubrique> = cat.iter().filter(|r| du_dernier.contains(&r.code) && r.nature == droit::catalogue::NatureDeRubrique::Salaire).collect();
+    if let [une] = de_travail.as_slice() {
+        if e.employees.iter().any(|r| r.code == une.code) {
+            return Ok(Some(une.code.clone()));
+        }
+    }
+    Ok(e.par_defaut.map(|r| r.code.clone()))
 }

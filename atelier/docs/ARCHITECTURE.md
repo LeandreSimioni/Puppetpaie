@@ -2479,8 +2479,11 @@ n'écrit rien ; un choix pré-rempli (le métier) le montre dans sa case vide, e
 celle qui est montrée comprise. **Un pré-remplissage ne refuse ni ne ferme rien** : celui qui ne se lit pas laisse sa
 case vide, la `faute` de la carte dit pourquoi (la phrase de la route `saisie` pour une carte neuve), et l'écriture
 d'une carte n'en dépend jamais. **Le métier est sur l'engagement, et il s'écrit** : une carte de CDDU qui nomme son
-salarié sans dire de métier écrit celui de son dernier contrat (`routes::mois`, `metier_a_preremplir`), un des
-métiers de la compagnie ; le dernier contrat dont le métier ne se lit pas arrête la recherche, et rien ne s'écrit.
+salarié sans dire de métier écrit celui de son dernier contrat (`engagement::carte::dernier_contrat`, lu une fois par
+`enregistrer-saisie` pour le métier, le niveau et la rubrique), un des métiers de la compagnie, et le niveau de ce
+contrat quand la carte n'en dit pas et qu'il est encore un choix de ce métier
+(`engagement::carte::Brouillon::preremplir_le_metier`) ; le dernier contrat dont le métier ne se lit pas arrête la
+recherche, et rien ne s'écrit.
 Sans dernier contrat qui en dise un, rien ne s'écrit non plus : la paie applique l'emploi de la fiche du salarié, tel
 que la fiche le dit, et l'écrire à sa place par le métier du catalogue changerait la paie. Une carte sans métier
 montre celui que la paie applique (`prerempli.metier`, celui de la fiche), et rien ne s'y écrit tant qu'on ne le
@@ -2489,7 +2492,10 @@ s'ouvre avec la ligne de la rubrique qu'elle propose alors (`propose.par_defaut`
 soient dits) ; à chaque écriture d'une carte en saisie, une ligne qui porte encore la rubrique proposée avant, et rien
 d'autre que ses jours, prend celle que la carte propose après (`engagement::carte::Brouillon::avec_les_lignes_qui_suivent`,
 appelé par `enregistrer-saisie` après le métier écrit) : un machiniste de la 1285 passe d'« Activités connexes » à
-« Heure de travail ». Une rubrique choisie à la main, ou une ligne où l'on a saisi autre chose que ses jours, ne bouge
+« Heure de travail ». Ce que la carte propose ainsi est d'abord la rubrique des lignes de travail (de nature salaire)
+du dernier contrat de son salarié, quand elles n'en portent qu'une et que la carte l'emploie
+(`engagement::proposees::par_defaut_de_la_carte`, `engagement::carte::rubriques_du_contrat`) : une carte neuve qui
+nomme un salarié payé en « Service de répétition » à son dernier contrat y passe sa ligne. Une rubrique choisie à la main, ou une ligne où l'on a saisi autre chose que ses jours, ne bouge
 plus. **La carte n'a pas de case « Cadre »** (Léandre, 20/11/2026 : « J'enlève la case cadre. Si quelqu'un un
 jour veut créer un marionnettiste cadre, il peut toujours le créer dans le métier ») : le cadre se lit du métier
 (`droit::emplois::resoudre`), et un métier cadre se crée dans Configuration › Métiers. La clé `cadre` d'une carte
@@ -2879,7 +2885,7 @@ datée, vérifiable**.
   (Configuration › Métiers, `routes::metiers::metiers`, la liste que la route etat rend), un autre se refuse en disant
   d'aller l'y ajouter (`engagement::carte::Changements::appliquer`) ; une carte de CDDU qui nomme son salarié prend le
   métier de son dernier contrat, d'ici ou repris d'un ancien logiciel, quand il est dans ces métiers
-  (`engagement::carte::metier_du_dernier_contrat` : le début le plus tard, puis le fichier du mois le plus tard, puis
+  (`engagement::carte::dernier_contrat` et `engagement::carte::metier_de` : le début le plus tard, puis le fichier du mois le plus tard, puis
   le rang ; un contrat qui ne se lit pas est passé, sans rien refuser), sinon la paie prend l'emploi de sa fiche. La
   PCS-ESE, le code France Travail, les statuts et le cadre se lisent de son métier, jamais de sa carte. **Le métier
   d'une paie se lit par un seul chemin** (`droit::emplois::metier_paye`, `SalarieDuContrat::metier_de_la_paie`) : celui

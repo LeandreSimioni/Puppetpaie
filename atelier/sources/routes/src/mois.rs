@@ -1168,20 +1168,22 @@ pub(crate) fn metiers_de_la_compagnie(ctx: &Contexte) -> R<Vec<emplois::CodeEmpl
     Ok(crate::metiers::metiers(ctx)?.into_iter().map(|m| m.code).collect())
 }
 
-/// LE METIER QU'UNE CARTE DE CDDU ECRIT QUAND ELLE NOMME LE SALARIE `s` (`engagement::carte::Brouillon::preremplir_le_metier`) :
-/// celui de son dernier contrat (`engagement::carte::metier_du_dernier_contrat`, sans l'engagement `id` de la carte,
-/// deja ecrit) ; seulement un metier de la compagnie (`metiers` : ceux que la carte offre au choix). Sans dernier
-/// contrat qui en dise un, RIEN NE S'ECRIT : la paie applique l'emploi de la fiche du salarie, tel que la fiche le dit
-/// (ses statuts, sa PCS-ESE), et la case le montre (`Prerempli::metier`). Ecrire a sa place le metier du catalogue que
-/// nomme son code changerait la paie : le rejeu des fictives le montre. L'erreur dit pourquoi rien ne se pre-remplit :
-/// elle ne refuse rien.
-fn metier_a_preremplir(ctx: &Contexte, mois: Mois, id: Option<&Identite>, s: &IdSalarie, metiers: &[emplois::CodeEmploi]) -> R<Option<emplois::CodeEmploi>> {
-    let ecrit = match id {
-        Some(i) => Some(engagement::stock::designe(&ctx.racine, mois, i)?.1),
-        None => None,
-    };
-    let offert = |m: &emplois::CodeEmploi| metiers.contains(m);
-    Ok(engagement::carte::metier_du_dernier_contrat(&ctx.racine, s, ecrit.as_ref())?.filter(offert))
+/// LE DERNIER CONTRAT DU SALARIE DE LA CARTE `c` (`engagement::carte::dernier_contrat`, sans l'engagement `ecrit` de la
+/// carte elle-meme), lu une fois par salarie pour ce qu'elle en prend : son metier, son niveau, sa rubrique. Un
+/// pre-remplissage ne refuse jamais l'ecriture d'une carte : le contrat qui ne se lit pas est `None` (la carte rendue dit
+/// pourquoi, `metier_du_dernier_contrat_illisible`) ; le disque qui refuse remonte.
+fn dernier_contrat_de(ctx: &Contexte, c: &engagement::saisie::Carte, ecrit: Option<&engagement::stock::Objet>) -> R<Option<engagement::stock::Objet>> {
+    let Some(s) = &c.salarie else { return Ok(None) };
+    Ok(socle::echec::de_cote(engagement::carte::dernier_contrat(&ctx.racine, s, ecrit))?.flatten())
+}
+
+/// LES RUBRIQUES DES LIGNES DU CONTRAT `o` (`engagement::carte::rubriques_du_contrat`) ; aucune sans contrat, ou s'il ne
+/// se lit pas (le disque qui refuse remonte).
+fn rubriques_du(o: Option<&engagement::stock::Objet>) -> R<Vec<droit::catalogue::CodeDeRubrique>> {
+    match o {
+        Some(o) => Ok(socle::echec::de_cote(engagement::carte::rubriques_du_contrat(o))?.unwrap_or_default()),
+        None => Ok(Vec::new()),
+    }
 }
 
 fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
@@ -1244,23 +1246,40 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     }
     let _verrou = verrou?;
     applique.map_err(|m| m.reclasser(Classe::Refuse))?;
-    // Une carte qui nomme son salarie ecrit son metier, si elle n'en dit pas (`metier_a_preremplir`). Un pre-remplissage
-    // ne refuse jamais l'ecriture d'une carte : si le metier de son dernier contrat ne se lit pas, la carte s'ecrit sans
-    // metier, et sa carte rendue dit pourquoi, elle seule (`metier_du_dernier_contrat_illisible`, la meme lecture) ; le
-    // disque qui refuse remonte (`socle::echec::de_cote`).
-    if nomme {
-        if let Some(s) = brouillon.salarie_sans_metier().cloned() {
-            if let Some(m) = socle::echec::de_cote(metier_a_preremplir(ctx, mois, id.as_ref(), &s, &metiers))? {
-                brouillon.preremplir_le_metier(m);
+    // LE DERNIER CONTRAT DU SALARIE QUE LA CARTE NOMME, lu une fois (`dernier_contrat_de`) : la carte en prend son metier,
+    // son niveau et la rubrique de ses lignes (Leandre, 04/12/2026 : « le dernier métier et rubrique doit aussi vivre avec
+    // le salarié »).
+    let dernier = dernier_contrat_de(ctx, &brouillon.en_carte(), ecrit.as_ref())?;
+    // Une carte qui nomme son salarie ecrit le metier de son dernier contrat, si elle n'en dit pas, et le niveau de ce
+    // contrat avec lui (`Brouillon::preremplir_le_metier`) ; seulement un metier de la compagnie (`metiers` : ceux que la
+    // carte offre au choix). Sans dernier contrat qui en dise un, RIEN NE S'ECRIT : la paie applique l'emploi de la fiche
+    // du salarie, tel que la fiche le dit (ses statuts, sa PCS-ESE), et la case le montre (`Prerempli::metier`). Ecrire a
+    // sa place le metier du catalogue que nomme son code changerait la paie : le rejeu des fictives le montre. Un
+    // pre-remplissage ne refuse jamais l'ecriture d'une carte : si le metier de son dernier contrat ne se lit pas, la
+    // carte s'ecrit sans metier, et sa carte rendue dit pourquoi, elle seule (`metier_du_dernier_contrat_illisible`, la
+    // meme lecture) ; le disque qui refuse remonte (`socle::echec::de_cote`).
+    if nomme && brouillon.salarie_sans_metier().is_some() {
+        if let Some(o) = &dernier {
+            if let Some(m) = socle::echec::de_cote(engagement::carte::metier_de(o))?.flatten().filter(|m| metiers.contains(m)) {
+                let qui = qui_de_la_carte(ctx, &brouillon.en_carte());
+                brouillon.preremplir_le_metier(ctx, mois, m, engagement::carte::niveau_de(o), &qui)?;
             }
         }
     }
-    // Une ligne dont personne n'a choisi la rubrique prend celle que la carte propose maintenant (son metier dit,
-    // `Brouillon::avec_les_lignes_qui_suivent`). Comme le metier, c'est un pre-remplissage, qui ne refuse jamais
-    // l'ecriture : si ce que la carte propose ne se lit pas, les lignes s'ecrivent telles quelles, et l'ecran du mois, qui
-    // lit ce qu'elle propose (`Propose`, `engagement::proposees`, sur le meme catalogue), dit pourquoi ; le disque qui
-    // refuse remonte.
-    if let Some(b) = socle::echec::de_cote(brouillon.avec_les_lignes_qui_suivent(ctx, mois, &avant, &qui_de_la_carte(ctx, &brouillon.en_carte())))? {
+    // Une ligne dont personne n'a choisi la rubrique prend celle que la carte propose maintenant : celle des lignes de
+    // travail du dernier contrat de son salarie, sinon celle que son metier fait proposer
+    // (`Brouillon::avec_les_lignes_qui_suivent`). Avant, la carte proposait celle du dernier contrat du salarie qu'elle
+    // nommait alors : le meme quand il n'a pas change, lu une seconde fois sinon. Comme le metier, c'est un
+    // pre-remplissage, qui ne refuse jamais l'ecriture : si ce que la carte propose ne se lit pas, les lignes s'ecrivent
+    // telles quelles, et l'ecran du mois, qui lit ce qu'elle propose (`Propose`, `engagement::proposees`, sur le meme
+    // catalogue), dit pourquoi ; le disque qui refuse remonte.
+    let du_dernier = rubriques_du(dernier.as_ref())?;
+    let du_dernier_avant = if avant.salarie == brouillon.en_carte().salarie {
+        du_dernier.clone()
+    } else {
+        rubriques_du(dernier_contrat_de(ctx, &avant, ecrit.as_ref())?.as_ref())?
+    };
+    if let Some(b) = socle::echec::de_cote(brouillon.avec_les_lignes_qui_suivent(ctx, mois, &avant, &du_dernier_avant, &du_dernier, &qui_de_la_carte(ctx, &brouillon.en_carte())))? {
         brouillon = b;
     }
     let a_venir = heures_a_venir(&brouillon)?;
@@ -3291,10 +3310,11 @@ fn lignes_ou_vide(lignes: &R<LignesPreremplies>, fautes: &mut Vec<String>) -> Li
 }
 
 /// POURQUOI UNE CARTE DE CDDU QUI NE DIT PAS SON METIER N'A PAS RECU CELUI DU DERNIER CONTRAT DE SON SALARIE, quand il ne
-/// se lit pas (`metier_a_preremplir`, qui n'ecrit alors rien et ne refuse rien) : la carte le dit dans sa `faute`.
+/// se lit pas (`enregistrer_saisie`, qui n'ecrit alors rien et ne refuse rien) : la carte le dit dans sa `faute`.
 fn metier_du_dernier_contrat_illisible(ctx: &Contexte, e: &SaisieCarte, fautes: &mut Vec<String>) {
     let (Some(NatureDeContrat::CdduSpectacle), None, Some(s)) = (e.nature, &e.metier, &e.salarie) else { return };
-    if let Err(m) = engagement::carte::metier_du_dernier_contrat(&ctx.racine, s, None) {
+    let lu = engagement::carte::dernier_contrat(&ctx.racine, s, None).and_then(|o| o.as_ref().map(engagement::carte::metier_de).transpose());
+    if let Err(m) = lu {
         fautes.push(format!("Le métier du dernier contrat ne se lit pas, la carte ne le reprend pas : {}", m.phrase));
     }
 }
