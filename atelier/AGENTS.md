@@ -426,6 +426,10 @@ une règle sans texte déposé est un souvenir.
   fichier déposé** ; chaque taux livré porte sa `source { fichier, article, citation }` (`{ idcc, article, citation }` pour une
   convention), qu'un test vérifie dans le
   texte. Les codes se relèvent par `moteur-atelier releve-codes`, jamais à la main.
+- **Les codes d'une déclaration sont ceux des tables du cahier DSN en vigueur** (`atelier/reference/sources/
+  dsn-nomenclatures/`), et ouverts à la date du jour : un code emploi du spectacle est une valeur de la table ART
+  (CCH-18), pas seulement de la liste France Travail de 2016 ; un code qui porte une date de fin ne se déclare plus
+  (Léandre, 04/12/2026, ticket #833).
 - **Le texte d'une convention collective se lit dans la version envoyée avec le logiciel**, `conventions/<forme>/<IDCC>.json`
   (Léandre, 03/12/2026 : « Toutes les références, elles doivent être faites à la nouvelle version ») : complète, tableaux
   compris, c'est elle qu'on lit pour ranger un métier ou citer un article (`moteur-atelier releve-conventions
