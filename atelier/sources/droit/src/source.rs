@@ -462,7 +462,8 @@ impl Fondement {
 
     /// LES PASSAGES QUI CITENT LE MONTANT `montant`, avec leur article : les sources dont la citation le porte entier tel
     /// que les textes l'impriment (`socle::texte::chiffres_en_euros` : « 135,54 », « 2 094,16 » ; un montant rond aussi
-    /// sans ses centimes, « 135 € »), aux espaces insecables pres : ni « 7,30 » dans « 17,30 », ni « 98,7 » dans « 98,70 »,
+    /// sans ses centimes, « 135 € », et un montant aux dizaines de centimes sans son zero final, « 34,1 € », comme les
+    /// grilles de la 3252 l'impriment), aux espaces insecables pres : ni « 7,30 » dans « 17,30 », ni « 98,7 » dans « 98,70 »,
     /// ni « 234,00 » dans « 1 234,00 » (une espace precedee d'un groupe d'un a trois chiffres qui n'est pas la fin d'un
     /// autre montant separe des milliers, devant un montant qui commence par trois chiffres). Deux montants d'une ligne de tableau (« 135,54 120,67 ») restent deux. La seule
     /// lecture : l'aide d'une ligne cite ces passages pour un tarif (`engagement::tarif_et_passages`), et le test des
@@ -470,6 +471,7 @@ impl Fondement {
     pub fn passages_du_montant(&self, montant: socle::grandeurs::MontantUnitaire) -> Vec<&Source> {
         let ecrit = socle::texte::chiffres_en_euros(montant).replace(['\u{a0}', '\u{202f}'], " ");
         let rond = ecrit.strip_suffix(",00").map(str::to_string);
+        let aux_dizaines = ecrit.strip_suffix('0').filter(|e| !e.ends_with(",0") && e.len() > 1 && e.as_bytes()[e.len() - 2] == b',').map(str::to_string);
         // Un montant ne prolonge un nombre que s'il commence par un groupe de trois chiffres : « 2 007 » apres le niveau
         // « 3 » d'une ligne de grille (« 3 2 007 € ») n'est pas la fin d'un nombre, que « 3 2 007 » ne peut ecrire.
         let porte = |citation: &str, ecrit: &str| {
@@ -493,7 +495,9 @@ impl Fondement {
             .filter(|s| s.article_dit().is_some())
             .filter(|s| {
                 let citation = s.citation.replace(['\u{a0}', '\u{202f}'], " ");
-                porte(&citation, &ecrit) || rond.as_deref().is_some_and(|r| porte(&citation, r))
+                porte(&citation, &ecrit)
+                    || rond.as_deref().is_some_and(|r| porte(&citation, r))
+                    || aux_dizaines.as_deref().is_some_and(|d| porte(&citation, d))
             })
             .collect()
     }
