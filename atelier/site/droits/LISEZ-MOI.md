@@ -43,10 +43,14 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   `/api/droits-des-pieces`, et fait poser les bulletins déposés dans le dossier que le dépôt nomme (`dossier`, le
   message `poser` du worker). Elle s'ouvre tout de suite ; le moteur se charge derrière, et le premier calcul part
   dès qu'il est prêt. Un envoi au filet, s'il y en a, est celui de la démo (l'import `poster` du worker).
-- **Les pièces en image** (un PDF scanné, une photo JPEG ou PNG d'un bulletin) : la route les dit (`sur_image`, leur
-  nombre de pages) ; la page en reconnaît les mots dans l'onglet, comme elle rendrait une image, et les envoie tels quels
-  à la route (`lu_sur_image` : la taille de chaque page en pixels, chaque mot et sa boîte), qui seule les lit et dit
-  chaque valeur sûre, à vérifier ou absente (`droits_des_pieces.rs`, `pris_sur_image`) ; la page n'en tire rien. Elle
+- **Les pièces en image** (un PDF scanné, une photo JPEG ou PNG d'un bulletin ou d'une AEM ; et un PDF dont le texte ne
+  fait lire aucune pièce, comme une AEM imprimée dont seules les valeurs sont du texte, les intitulés étant dans l'image
+  du formulaire) : la route les dit (`sur_image`, leur nombre de pages) ; la page en reconnaît les mots dans l'onglet,
+  sur la page dessinée entière (pdf.js dessine l'image et le texte), comme elle rendrait une image, et les envoie tels
+  quels à la route (`lu_sur_image` : la taille de chaque page en pixels, chaque mot et sa boîte), qui seule les lit,
+  comme une AEM (`aem_lu::lire_sur_image` : chaque valeur par l'intitulé du formulaire qui la porte) ou un bulletin, et
+  dit chaque valeur sûre, à vérifier ou absente (`droits_des_pieces.rs`, `page_de_l_image`) ; la page n'en tire rien.
+  Un PDF dont l'image ne dit rien non plus n'est pas pris en compte, comme un document que rien ne reconnaît. Elle
   garde l'image de chaque page, réduite de moitié, dans l'onglet : pour chaque valeur que la route dit à vérifier
   (`a_verifier`, sous « Avancé », dans ce que dit chaque pièce : la page et la boîte en pixels), elle en découpe le
   bout et le montre, avec ce qui est lu et la question. Dans le tableau des paies, une paie lue sur une image porte

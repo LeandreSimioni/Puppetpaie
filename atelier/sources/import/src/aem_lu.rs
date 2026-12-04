@@ -844,3 +844,377 @@ fn entier(t: &str) -> Option<EntierDUneZone> {
     };
     Zone::lue(chiffres, format::Chiffres).valeur()
 }
+
+// ------------------------------------------------------------------ une AEM lue sur une image
+
+/// Les intitules du formulaire que la lecture sur une image cherche : (cle, leurs lettres, sans accents ni blancs).
+/// Ceux qui ne se lisent pas ici bornent la valeur de leur voisin de ligne (« Code APE/NAF » finit le Siret, « Date de
+/// naissance » le NIR, « Numéro d'objet » l'emploi, « Taux » le brut soumis).
+const INTITULES_SUR_IMAGE: [(&str, &str); 18] = [
+    ("taux", "taux"),
+    ("fin", "datedefinducontratdetravail"),
+    ("naissance", "datedenaissance"),
+    ("embauche", "datedembauche"),
+    ("raison", "raisonsociale"),
+    ("brut", "salairesbruts"),
+    ("nom", "nomdefamille"),
+    ("emploi", "emploioccupe"),
+    ("affiliation", "ndaffiliation"),
+    ("objet", "numerodobjet"),
+    ("en_cours", "contratencours"),
+    ("attestation", "attestationn"),
+    ("ape", "codeapenaf"),
+    ("siret", "nsiret"),
+    ("prenom", "prenom"),
+    ("sinon", "sinon"),
+    ("mois", "mois"),
+    ("nir", "nir"),
+];
+
+/// Un mot reconnu sur l'image : son texte, ses lettres (minuscules, sans accents) et sa boite en pixels.
+struct MotDImage {
+    texte: String,
+    lettres: String,
+    b: [i64; 4],
+}
+
+impl MotDImage {
+    fn cy(&self) -> i64 {
+        (self.b[1] + self.b[3]) / 2
+    }
+    fn cx(&self) -> i64 {
+        (self.b[0] + self.b[2]) / 2
+    }
+    fn h(&self) -> i64 {
+        (self.b[3] - self.b[1]).max(1)
+    }
+}
+
+/// Un intitule trouve sur l'image : sa cle, les mots qui le font, sa boite.
+struct IntituleSurImage {
+    cle: &'static str,
+    mots: Vec<usize>,
+    b: [i64; 4],
+}
+
+/// La distance d'edition de deux suites de lettres (insertions, suppressions, substitutions).
+fn distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut prec: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.chars().enumerate() {
+        let mut cour = vec![i + 1; b.len() + 1];
+        for (j, cb) in b.iter().enumerate() {
+            cour[j + 1] = (prec[j] + usize::from(ca != *cb)).min(prec[j + 1] + 1).min(cour[j] + 1);
+        }
+        prec = cour;
+    }
+    prec[b.len()]
+}
+
+/// Deux boites sont sur la meme ligne quand leurs milieux verticaux s'ecartent de moins de six dixiemes de la plus haute.
+fn meme_ligne(a: [i64; 4], b: [i64; 4]) -> bool {
+    let (ca, cb) = ((a[1] + a[3]) / 2, (b[1] + b[3]) / 2);
+    let h = (a[3] - a[1]).max(b[3] - b[1]).max(1);
+    (ca - cb).abs() * 10 <= h * 6
+}
+
+fn union(a: [i64; 4], b: [i64; 4]) -> [i64; 4] {
+    [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
+}
+
+fn en_pixels(b: [i64; 4]) -> [u32; 4] {
+    b.map(|n| u32::try_from(n.max(0)).unwrap_or(u32::MAX))
+}
+
+/// `lire_sur_image(largeur, mots, page)` : UNE AEM LUE SUR UNE IMAGE (un scan, une photo, ou une AEM en PDF dont le
+/// texte ne porte que les valeurs, ses intitules etant dans l'image du formulaire vierge), sur les mots qu'on y a
+/// reconnus (par OCR, hors du moteur) et leurs boites en pixels. `None` : la page n'est pas le formulaire de l'AEM
+/// (« annexes 8 et 10 », « Date d'embauche », « Salaires bruts » ne s'y lisent pas).
+///
+/// CHAQUE VALEUR SE LIT PAR L'INTITULE DU FORMULAIRE QUI LA PORTE, comme sur une AEM a texte (`lire_page`), jamais par
+/// une position sur la page : a sa droite, sur sa ligne, jusqu'a l'intitule suivant (le Siret, la raison sociale, le nom
+/// et le prenom, le NIR, l'emploi, les dates du contrat, le mois) ; sous lui, dans sa case (les nombres du mois sous
+/// leur en-tete « heures », « cachets », « jours », le plus proche a l'aplomb ; le brut sous « Salaires bruts », de son
+/// bord gauche a l'intitule suivant). Un intitule se reconnait a ses lettres, a une faute de lecture pres par six
+/// lettres (la reconnaissance lit « N°sieT » pour « N° SIRET ») ; une valeur, elle, se lit telle quelle : une lettre
+/// dans un nombre ne fait pas un chiffre. Les cases cochees, par leur marque juste a droite de leur libelle (`MARQUES`).
+///
+/// L'AEM rendue a la forme d'une AEM lue par le texte (`Aem`), ses valeurs du mois telles que `ValeursDUneImage` les dit,
+/// chacune sure, a verifier ou absente (une lettre mal reconnue ne fait jamais une valeur sure) :
+/// - LA PERIODE : sure quand le mois de l'attestation se lit et que les dates du contrat y tombent ; a verifier quand le
+///   mois ne se lit pas et que l'embauche et la fin tombent dans un meme mois (c'est alors celui de l'attestation :
+///   inference, tiree du formulaire) ; absente sinon.
+/// - LE BRUT : sur quand les « Salaires bruts » et les « Salaires bruts soumis » disent le meme montant ; a verifier
+///   quand un seul se lit, ou que le soumis est plus bas (il s'arrete a quatre plafonds) ; absent quand le soumis est
+///   plus haut, ou qu'aucun ne se lit.
+/// - LES HEURES ET LES CACHETS (isoles et groupes ensemble) : a verifier, rien ne les recoupe (une colonne sans nombre
+///   compte zero, comme sur une AEM a texte) ; absents quand leur en-tete ne se lit pas, ou que deux nombres tombent
+///   sous lui.
+/// - LES JOURS : surs quand ils sont les jours de la periode, absents quand ils les depassent, a verifier sinon.
+///
+/// Le NIR ne se garde qu'avec sa cle juste ; le Siret, tel qu'il se lit (la route ne prend qu'un Siret dont la cle est
+/// juste). Une AEM complementaire ou rectificative se dit (`Aem::corrige`).
+pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>], page: usize) -> Option<(Aem, crate::bulletin_lu::ValeursDUneImage)> {
+    use crate::bulletin_lu::{OuElleSeLit, ValeurDUneImage, ValeursDUneImage};
+    use ValeurDUneImage::{AVerifier, Absente, Sure};
+    let largeur = i64::from(largeur.max(1));
+    // Des points de la page A4 (595 points de large) en pixels de l'image.
+    let pt = |n: i64| n * largeur / 595;
+    let mots: Vec<MotDImage> = mots
+        .iter()
+        .filter(|m| m.texte.chars().any(char::is_alphanumeric))
+        .map(|m| MotDImage {
+            texte: m.texte.trim().to_string(),
+            lettres: socle::texte::ascii_nfkd(m.texte).to_lowercase().chars().filter(char::is_ascii_alphabetic).collect(),
+            b: m.boite.map(i64::from),
+        })
+        .collect();
+    let tout: String = mots.iter().flat_map(|m| socle::texte::ascii_nfkd(&m.texte).to_lowercase().chars().filter(char::is_ascii_alphanumeric).collect::<Vec<_>>()).collect();
+    if !tout.contains("annexes8et10") || !tout.contains("datedembauche") || !tout.contains("salairesbruts") {
+        return None;
+    }
+
+    // LES INTITULES : les plus longs d'abord ; un mot ne sert qu'a un intitule ; les mots d'un intitule se suivent sur sa
+    // ligne, chacun entier.
+    let mut ordre: Vec<usize> = (0..mots.len()).collect();
+    ordre.sort_by_key(|&k| (mots[k].b[1], mots[k].b[0]));
+    let mut pris = vec![false; mots.len()];
+    let mut intitules: Vec<IntituleSurImage> = Vec::new();
+    let mut cherches: Vec<(&'static str, &'static str)> = INTITULES_SUR_IMAGE.to_vec();
+    cherches.sort_by_key(|(_, l)| std::cmp::Reverse(l.len()));
+    for (cle, lettres) in cherches {
+        let tolere = lettres.len() / 6;
+        for &i in &ordre {
+            if pris[i] || mots[i].lettres.is_empty() {
+                continue;
+            }
+            let mut ligne: Vec<usize> = (0..mots.len()).filter(|&k| k != i && !pris[k] && mots[k].b[0] >= mots[i].b[0] && meme_ligne(mots[k].b, mots[i].b)).collect();
+            ligne.sort_by_key(|&k| mots[k].b[0]);
+            let mut suite = vec![i];
+            let mut lu = mots[i].lettres.clone();
+            let mut trouve: Option<(usize, usize)> = None;
+            loop {
+                let d = distance(&lu, lettres);
+                if d <= tolere && trouve.is_none_or(|(_, x)| d < x) {
+                    trouve = Some((suite.len(), d));
+                }
+                if lu.len() > lettres.len() + tolere {
+                    break;
+                }
+                let dernier = &mots[*suite.last().unwrap_or(&i)];
+                let Some(&k) = ligne.iter().find(|&&k| !suite.contains(&k) && mots[k].b[0] >= dernier.b[0] && mots[k].b[0] - dernier.b[2] <= 2 * dernier.h()) else { break };
+                suite.push(k);
+                lu.push_str(&mots[k].lettres);
+            }
+            let Some((n, _)) = trouve else { continue };
+            let faits: Vec<usize> = suite[..n].to_vec();
+            for k in &faits {
+                pris[*k] = true;
+            }
+            let b = faits.iter().map(|k| mots[*k].b).reduce(union).unwrap_or(mots[i].b);
+            intitules.push(IntituleSurImage { cle, mots: faits, b });
+        }
+    }
+    let marque = |m: &MotDImage| MARQUES.contains(&m.texte.as_str());
+    // La valeur d'un intitule : les mots a sa droite, sur sa ligne, jusqu'a l'intitule suivant ; et leur boite.
+    let a_droite = |r: &IntituleSurImage| -> (Vec<String>, Option<[i64; 4]>) {
+        let suivant = intitules.iter().filter(|o| o.b[0] > r.b[2] && meme_ligne(o.b, r.b)).map(|o| o.b[0]).min().unwrap_or(i64::MAX);
+        let mut v: Vec<usize> = (0..mots.len())
+            .filter(|&k| !pris[k] && !marque(&mots[k]) && mots[k].b[0] >= r.b[2] - pt(1) && mots[k].b[0] < suivant && meme_ligne(mots[k].b, r.b))
+            .collect();
+        v.sort_by_key(|&k| mots[k].b[0]);
+        let b = v.iter().map(|k| mots[*k].b).reduce(union);
+        (v.into_iter().map(|k| mots[k].texte.clone()).collect(), b)
+    };
+    // La valeur de l'intitule `cle` : celle de chacune de ses lectures qui en a une ; deux lectures qui se contredisent
+    // n'en font aucune.
+    let lu = |cle: &str| -> Option<(Vec<String>, [i64; 4])> {
+        let mut vs = intitules.iter().filter(|r| r.cle == cle).map(&a_droite).filter_map(|(v, b)| b.map(|b| (v, b)));
+        let premiere = vs.next()?;
+        vs.all(|(v, _)| v == premiere.0).then_some(premiere)
+    };
+    let texte = |v: Option<(Vec<String>, [i64; 4])>| v.map(|(v, _)| v.join(" ").trim().to_string()).filter(|t| !t.is_empty());
+    let un = |cle: &str| intitules.iter().find(|r| r.cle == cle);
+    // Une case cochee : la marque juste a droite d'un mot dont les lettres sont `libelle`.
+    let coche = |libelle: &str| {
+        mots.iter().enumerate().any(|(j, w)| {
+            (w.lettres == libelle || intitules.iter().any(|r| r.cle == libelle && r.mots.contains(&j)))
+                && mots.iter().any(|m| marque(m) && m.b[0] + pt(1) >= w.b[2] && m.b[0] - w.b[2] <= pt(12) && (m.cy() - w.cy()).abs() <= pt(5))
+        })
+    };
+
+    let mut a = Aem {
+        page,
+        mois: None,
+        numero: None,
+        employeur: EmployeurLu::default(),
+        ape: None,
+        idcc: None,
+        employeur_code_postal: None,
+        employeur_commune: None,
+        adherent: None,
+        identite: IdentiteDeclaree::default(),
+        cle_nir: None,
+        nom_usage: None,
+        rue: None,
+        code_postal: None,
+        commune: None,
+        emploi: None,
+        numero_objet: None,
+        cadre: None,
+        statut: None,
+        embauche: None,
+        fin_contrat: None,
+        en_cours: false,
+        periode: None,
+        heures: None,
+        cachets_isoles: None,
+        cachets_groupes: None,
+        jours: None,
+        brut: None,
+        corrige: None,
+        aer: false,
+        faute: None,
+    };
+    // L'EMPLOYEUR : le Siret, ses chiffres seuls (un mot qui n'en est pas fait un Siret illisible), et la raison sociale.
+    a.employeur.siret = lu("siret")
+        .map(|(v, _)| v)
+        .filter(|v| v.iter().all(|m| m.chars().all(|c| c.is_ascii_digit())))
+        .and_then(|v| droit::fiche::Siret::lire(&v.concat()).ok());
+    a.employeur.raison_sociale = texte(lu("raison"));
+    // LE SALARIE : son nom, son prenom (celui de sa ligne : le signataire en a un autre), son NIR avec sa cle juste.
+    a.identite.nom = texte(lu("nom"));
+    a.identite.prenoms = un("nom").and_then(|n| intitules.iter().find(|r| r.cle == "prenom" && meme_ligne(r.b, n.b))).map(&a_droite).map(|(v, _)| v.join(" ").trim().to_string()).filter(|t| !t.is_empty());
+    if let Some((nir, Some(cle), _)) = lu("nir").and_then(|(v, _)| nir_en_tete(&v)) {
+        if let Some(c) = droit::fiche::CleNir::du_nir(&nir).filter(|c| **c == *cle) {
+            a.identite.nir = Some(nir);
+            a.cle_nir = Some(c);
+        }
+    }
+    a.identite.naissance = lu("naissance").and_then(|(v, _)| date_en_tete(&v)).map(|d| NaissanceDeclaree::du_jour(d.0));
+    // LE CONTRAT : l'emploi, le numero d'objet, artiste ou technicien, les dates, en cours ou non.
+    a.emploi = texte(lu("emploi"));
+    a.numero_objet = objet_de_la_piece(lu("objet").and_then(|(v, _)| v.first().cloned()).as_deref());
+    a.statut = match (coche("artiste"), coche("technicien") || coche("ouvrier")) {
+        (true, false) => Some(Statut::Artiste),
+        (false, true) => Some(Statut::Technicien),
+        _ => None,
+    };
+    let embauche = lu("embauche").and_then(|(v, b)| date_en_tete(&v).map(|d| (d.0, b)));
+    let fin = lu("fin").and_then(|(v, b)| date_en_tete(&v).map(|d| (d.0, b)));
+    a.embauche = embauche.map(|d| d.0);
+    a.fin_contrat = fin.map(|d| d.0);
+    a.en_cours = coche("en_cours");
+    // Le mois, ses chiffres imprimes case a case (« 0 4 20 2 3 ») : MM puis AAAA.
+    let chiffres: String = lu("mois").map(|(v, _)| v).into_iter().flatten().take_while(|m| m.chars().all(|c| c.is_ascii_digit())).collect();
+    a.mois = Zone::lue(&chiffres, format::Mmaaaa).valeur();
+    a.corrige = match (coche("complementaire"), coche("positive") || coche("negative")) {
+        (true, _) => Some(NatureDUneAem::Complementaire),
+        (false, true) => Some(NatureDUneAem::Rectificative),
+        (false, false) => None,
+    };
+
+    // LA PERIODE.
+    let ou_dates = embauche.map(|d| d.1).into_iter().chain(fin.map(|d| d.1)).reduce(union).map(|b| OuElleSeLit::Ici(en_pixels(b)));
+    let periode: ValeurDUneImage<Periode> = match (a.embauche, a.fin_contrat, a.mois) {
+        (None, _, _) => Absente("la date d'embauche ne se lit pas".into()),
+        (Some(_), None, _) if !a.en_cours => Absente("la date de fin du contrat ne se lit pas".into()),
+        (Some(_), _, Some(_)) => match periode_attestee(a.mois, a.embauche, a.fin_contrat, a.en_cours) {
+            Some(p) => Sure(p),
+            None => Absente("les dates du contrat ne tombent pas dans le mois de l'attestation".into()),
+        },
+        (Some(d), Some(f), None) if d.mois_civil() == f.mois_civil() => match (Periode::du_au(d, f), ou_dates.clone()) {
+            (Ok(p), Some(ou)) => AVerifier(p, "le mois de l'attestation ne se lit pas : la période est celle des dates du contrat".into(), ou),
+            _ => Absente("la date d'embauche vient après la fin du contrat".into()),
+        },
+        (Some(_), _, None) => Absente("le mois de l'attestation ne se lit pas, et le contrat court sur plusieurs mois".into()),
+    };
+
+    // LES NOMBRES DU MOIS, sous leur en-tete, entre les dates du contrat et les salaires bruts.
+    let haut = un("embauche").map_or(0, |r| r.b[3]);
+    let bas = intitules.iter().filter(|r| r.cle == "brut").map(|r| r.b[1]).min();
+    let en_tetes: Vec<(&str, &MotDImage)> = match bas {
+        Some(bas) => mots
+            .iter()
+            .enumerate()
+            .filter(|(k, m)| !pris[*k] && m.b[1] > haut && m.b[3] < bas)
+            .filter_map(|(_, m)| {
+                [("heures", "heures"), ("cachets", "cachets"), ("cachets", "isoles"), ("cachets", "groupes"), ("jours", "jours")]
+                    .into_iter()
+                    .find(|(_, l)| distance(&m.lettres, l) <= l.len() / 6)
+                    .map(|(c, _)| (c, m))
+            })
+            .collect(),
+        None => Vec::new(),
+    };
+    let mut par_colonne: std::collections::BTreeMap<&str, Vec<(EntierDUneZone, [i64; 4])>> = std::collections::BTreeMap::new();
+    if let Some(bas) = bas {
+        for (k, m) in mots.iter().enumerate() {
+            if pris[k] || m.b[1] <= haut || m.b[3] >= bas {
+                continue;
+            }
+            let Some(n) = entier(&m.texte) else { continue };
+            // L'en-tete le plus proche a l'aplomb, au-dessus du nombre ; aucun : le nombre n'est pas dans une colonne.
+            if let Some((c, _)) = en_tetes.iter().filter(|(_, t)| t.b[3] <= m.b[1]).map(|(c, t)| (*c, (t.cx() - m.cx()).abs())).filter(|x| x.1 <= pt(45)).min_by_key(|x| x.1) {
+                par_colonne.entry(c).or_default().push((n, m.b));
+            }
+        }
+    }
+    fn colonne<G: socle::grandeurs::Grandeur>(
+        c: &str,
+        nom: &str,
+        zero: G,
+        en_tetes: &[(&str, &MotDImage)],
+        par_colonne: &std::collections::BTreeMap<&str, Vec<(EntierDUneZone, [i64; 4])>>,
+    ) -> crate::bulletin_lu::ValeurDUneImage<G> {
+        use crate::bulletin_lu::{OuElleSeLit, ValeurDUneImage};
+        let tetes: Vec<[i64; 4]> = en_tetes.iter().filter(|(x, _)| *x == c).map(|(_, t)| t.b).collect();
+        let Some(tete) = tetes.into_iter().reduce(union) else {
+            return ValeurDUneImage::Absente(format!("l'en-tête « {} » ne se lit pas", nom));
+        };
+        match par_colonne.get(c).map(Vec::as_slice).unwrap_or_default() {
+            [] => ValeurDUneImage::AVerifier(zero, format!("aucun nombre ne se lit sous « {} » : rien n'y est compté", nom), OuElleSeLit::Ici(en_pixels(tete))),
+            [(n, b)] => ValeurDUneImage::AVerifier(n.en::<G>(), format!("se lit seul sous « {} », rien ne le recoupe", nom), OuElleSeLit::Ici(en_pixels(union(*b, tete)))),
+            _ => ValeurDUneImage::Absente(format!("plusieurs nombres se lisent sous « {} »", nom)),
+        }
+    }
+    let heures = colonne("heures", "Nombre d'heures", Heures::ZERO, &en_tetes, &par_colonne);
+    let cachets = colonne("cachets", "Nombre de cachets", Cachets::ZERO, &en_tetes, &par_colonne);
+    let jours = match (colonne("jours", "Nombre de jours", Jours::ZERO, &en_tetes, &par_colonne), periode.valeur()) {
+        (AVerifier(j, _, _), Some(p)) if j == Jours::de_dates(p.jours().count()) => Sure(j),
+        (AVerifier(j, _, _), Some(p)) if j > Jours::de_dates(p.jours().count()) => {
+            Absente(format!("{} jour(s) se lisent, plus que les {} jour(s) de la période", socle::grandeurs::ecrit::sans_zero::dit(j), p.jours().count()))
+        }
+        (v, _) => v,
+    };
+
+    // LE BRUT : sous « Salaires bruts », de son bord gauche a l'intitule suivant ; puis le soumis, a sa droite.
+    let mut bruts: Vec<&IntituleSurImage> = intitules.iter().filter(|r| r.cle == "brut").collect();
+    bruts.sort_by_key(|r| r.b[0]);
+    let sous = |r: &IntituleSurImage| -> Option<(socle::grandeurs::Montant, [i64; 4])> {
+        let suivant = intitules.iter().filter(|o| o.b[0] > r.b[2] && meme_ligne(o.b, r.b)).map(|o| o.b[0]).min().unwrap_or(i64::MAX);
+        mots.iter()
+            .enumerate()
+            .filter(|(k, m)| !pris[*k] && m.b[1] > r.b[3] && m.b[1] < r.b[3] + pt(40) && m.b[0] >= r.b[0] - pt(2) && m.b[0] < suivant)
+            .filter_map(|(_, m)| crate::bulletin_lu::lire_montant(&m.texte).filter(|_| m.texte.chars().any(|c| c.is_ascii_digit())).map(|n| (m.b[1], n, m.b)))
+            .min_by_key(|x| x.0)
+            .map(|x| (x.1, x.2))
+    };
+    let premier = bruts.first().copied();
+    let soumis = premier.and_then(|p| bruts.iter().find(|r| r.b[0] > p.b[2] && meme_ligne(r.b, p.b))).copied();
+    let brut = match (premier.and_then(sous), soumis.and_then(sous)) {
+        (Some((b, _)), Some((s, _))) if s == b => Sure(b),
+        (Some((b, bb)), Some((s, _))) if s < b => AVerifier(b, "les salaires bruts soumis à contributions sont plus bas que les salaires bruts".into(), OuElleSeLit::Ici(en_pixels(bb))),
+        (Some(_), Some(_)) => Absente("les salaires bruts soumis à contributions sont plus hauts que les salaires bruts".into()),
+        (Some((b, bb)), None) => AVerifier(b, "les salaires bruts se lisent seuls, les salaires soumis à contributions ne les recoupent pas".into(), OuElleSeLit::Ici(en_pixels(bb))),
+        (None, _) => Absente("les salaires bruts ne se lisent pas".into()),
+    };
+
+    a.periode = periode.valeur();
+    a.heures = heures.valeur();
+    a.cachets_isoles = cachets.valeur();
+    a.jours = jours.valeur();
+    a.brut = brut.valeur();
+    let v = ValeursDUneImage { periode, brut, cachets, heures, heures_enseignement: None, jours };
+    Some((a, v))
+}
