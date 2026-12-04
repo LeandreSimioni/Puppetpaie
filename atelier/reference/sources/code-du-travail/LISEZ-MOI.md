@@ -307,6 +307,11 @@ d'un permanent y lit ses heures par mois quand aucune DSN ne déclare la quotit�
 désignation de l'établissement dont dépend le salarié », et le 2° le code APE « de l'établissement d'emploi » :
 `atelier/sources/documents/src/bulletin.rs` (`blocs_un`) imprime, pour un contrat d'un autre établissement que le siège,
 « Établissement : » et le SIRET de cet établissement dans le cadre EMPLOYEUR (`droit::bareme::entreprise_du_salarie`).
+Le 14° dit ce total : « la somme de la rémunération mentionnée au 7° et des cotisations et contributions à la charge de
+l'employeur mentionnées au a du 8°, déduction faite des exonérations » : la route `droits-des-pieces`
+(`atelier/sources/routes/src/accueil/droits_des_pieces.rs`, `CoutDUnePaie`) le lit comme ce que coûte une paie
+(`cout_employeur` du bulletin lu), ou, quand le bulletin ne l'imprime pas, le brut et le total des cotisations
+patronales qu'il imprime (`total_employeur`), sous « Avancé », « Ce que coûte votre travail à l'employeur ».
 
 ## Le contrat écrit : L1242-12 (CDD), L1221-5-1 et R1221-34 à R1221-40 (tout salarié), L3123-6 (temps partiel) (relevé du 29/10/2026, #285)
 
