@@ -1315,9 +1315,10 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | marqueur | `droit::marqueurs::Marqueur` | `droit/src/marqueurs.rs` |
 | modèle de contrat choisi | `IdDeModele` | `engagement/src/carte.rs` |
 | carte que le calcul lit (une carte valide, `CarteValide`, seule voie de ce qui se saisit, se valide, se montre ou se déclare : un CDDU y joue toujours son spectacle ; ou, pour la seule comparaison d'une paie importée, un CDDU dont les pièces ne désignent aucun spectacle, calculé sans lui, sur la convention de la compagnie) ; qui lit les cartes (la saisie, ou la comparaison, dont la preuve ne se fabrique que dans `ecarts::refaire`) | `CarteLue`, `LectureDesCartes`, `PourLaComparaison` | `engagement/src/carte.rs`, `engagement/src/lib.rs`, `engagement/src/ecarts.rs` |
-| fait qui ouvre une case de la carte (plusieurs établissements, contrat écrit ici, modèles au choix, numéro à dire, fin ce mois, motif avant terme, fait que le motif de la fin appelle, préavis non effectué, paie importée, temps plein, heures décomptées par semaine, temps partiel, niveau du métier à dire) | `FaitQuiOuvre` | `engagement/src/carte.rs` |
+| fait qui ouvre une case de la carte (plusieurs établissements, contrat écrit ici, modèles au choix, numéro à dire, fin ce mois, motif avant terme, fait que le motif de la fin appelle, préavis non effectué, paie importée, temps plein, heures décomptées par semaine, temps partiel, niveau du métier à dire, lignes à saisir : la carte de CDDU nomme son salarié ou porte des lignes) | `FaitQuiOuvre` | `engagement/src/carte.rs` |
 | fait de la fin qu'un motif appelle (notification, engagement du licenciement, signature de la convention, transaction, droit à la retraite, préavis non effectué, précarité due) | `droit::permanents::FaitDeRupture` | `droit/src/permanents.rs` |
-| carte d'un engagement telle que la route la rend (ses cases ouvertes et leur place, ses choix, son pré-remplissage, ses lignes, sa faute) | `routes::mois::CarteRendue` | `routes/src/mois.rs` |
+| carte d'un engagement telle que la route la rend (ses cases ouvertes et leur place, le geste « + une ligne » quand elle nomme son salarié, ses choix, son pré-remplissage, ses lignes, sa faute) | `routes::mois::CarteRendue` | `routes/src/mois.rs` |
+| ce qu'une carte montre tant que l'aperçu n'a pas rendu sa paie (ses cases ouvertes sans rien lire du moteur, `CarteValide::cases_de_la_saisie`, et le geste « + une ligne » quand elle nomme son salarié), que rendent les routes `saisie`, `copier-engagement` et `enregistrer-saisie` (`ouvertes`) | `routes::mois::CasesDeLaSaisie` | `routes/src/mois.rs` |
 | ligne de paie d'une carte telle que la route la rend (sa place, sa quantité, la somme de ses jours quand ils disent la leur, son montant, s'il se vise, le « Détail » de ses jours, ce que le moteur pose sous elle, ses cases obligatoires vides, `a_remplir`, d'où l'étoile de chacune, et les choix de ses cases qui ne valent que pour elle, `choix` : les mois qu'un rappel de salaire peut corriger) | `routes::mois::LigneRendue` | `routes/src/mois.rs` |
 | faute qui empêche les lignes d'une carte de se rendre en entier, dite une fois sur la carte (le mois où elle vit qui ne se lit pas, la carte, ou l'une de ses lignes avec son `RangDeLigne`) | `routes::mois::FauteDesLignes` | `routes/src/mois.rs` |
 | ce qui se vise d'une paie (le brut, le net, le coût employeur, avec ou sans les indemnités de frais) | `engagement::viser::Cible` | `engagement/src/viser.rs` |
@@ -2481,28 +2482,37 @@ case vide, la `faute` de la carte dit pourquoi (la phrase de la route `saisie` p
 d'une carte n'en dépend jamais. **Le métier est sur l'engagement, et il s'écrit** : une carte de CDDU qui nomme son
 salarié sans dire de métier écrit celui de son dernier contrat (`engagement::carte::dernier_contrat`, lu une fois par
 `enregistrer-saisie` pour le métier, le niveau et la rubrique, et seulement quand la carte nomme un autre salarié que
-celui qu'elle portait et qu'elle n'a pas de métier ou pas de ligne), un des métiers de la compagnie, et le niveau de ce
-contrat quand la carte n'en dit pas et qu'il est encore un choix de ce métier
-(`engagement::carte::Brouillon::preremplir_le_metier`) ; le dernier contrat qui ne se lit pas (son métier, ses lignes)
-arrête la recherche, rien ne s'en écrit, et la `faute` de la carte le dit.
+celui qu'elle portait et qu'elle n'a pas de métier, ou pas de ligne et n'est pas au mois), un des métiers de la
+compagnie, et le niveau de ce contrat quand la carte n'en dit pas et qu'il est encore un choix de ce métier
+(`engagement::carte::Brouillon::preremplir_le_metier`) ; le dernier contrat qui ne se lit pas arrête la recherche (un
+contrat plus ancien n'est pas le dernier) : rien ne s'en écrit, et la `faute` de la carte le dit
+(`routes::mois::dernier_contrat_illisible` : « n'en reprend rien » quand le contrat ou son métier ne se lisent pas, « n'en
+reprend pas la rubrique » quand seules ses lignes ne se lisent pas).
 Sans dernier contrat qui en dise un, rien ne s'écrit non plus : la paie applique l'emploi de la fiche du salarié, tel
 que la fiche le dit, et l'écrire à sa place par le métier du catalogue changerait la paie. Une carte sans métier
 montre celui que la paie applique (`prerempli.metier`, celui de la fiche), et rien ne s'y écrit tant qu'on ne le
-choisit pas. **Pas de ligne avant le salarié** (Léandre, 04/12/2026) : une carte neuve s'ouvre sans ligne, et sans
-« + une ligne » (ses lignes ne s'ouvrent que quand elle nomme son salarié ou en porte, `FaitQuiOuvre::LignesASaisir` ;
-la route `saisie` et `copier-engagement` disent les cases d'une carte qui n'a pas encore de paie, `ouvertes`). **Sa
-première ligne naît quand elle nomme son salarié** (`enregistrer-saisie`, posée par `Changements::d_une_ligne`) : de la
-rubrique des lignes de travail (de nature salaire) du dernier contrat du salarié, quand elles n'en portent qu'une et que
-la carte l'emploie, sinon de celle que la carte propose (`engagement::proposees::de_la_premiere_ligne`,
-`engagement::carte::rubriques_du_contrat`) : une carte neuve qui nomme un salarié payé en « Service de répétition » à
-son dernier contrat naît avec cette ligne. Une copie arrive avec ses lignes et n'en reçoit pas de plus. **La rubrique
-d'une ligne suit ce que la carte propose tant que personne ne l'a choisie**, sur une carte déjà écrite : à chaque
-écriture, une ligne qui porte encore la rubrique proposée avant (`propose.par_defaut`,
-`engagement::proposees::par_defaut_de_la_carte`), et rien d'autre que ses jours, prend celle que la carte propose après
-(`engagement::carte::Brouillon::avec_les_lignes_qui_suivent`, appelé par `enregistrer-saisie` après le métier écrit) :
-un machiniste de la 1285 dont la ligne est en « Activités connexes » passe en « Heure de travail » quand son métier est
-dit. La première écriture d'une carte (une copie) garde ses lignes telles qu'elle les porte. Une rubrique choisie à la
-main, ou une ligne où l'on a saisi autre chose que ses jours, ne bouge plus. **La carte n'a pas de case « Cadre »** (Léandre, 20/11/2026 : « J'enlève la case cadre. Si quelqu'un un
+choisit pas. **Pas de ligne avant le salarié** (Léandre, 04/12/2026 : « je veux pas de plus une ligne sinon les gens
+vont peut-être cliquer dans le désordre ») : une carte de CDDU neuve s'ouvre sans ligne (ses lignes ne s'ouvrent que
+quand elle nomme son salarié ou en porte, `FaitQuiOuvre::LignesASaisir`), et aucune carte n'offre « + une ligne » tant
+qu'elle ne nomme pas son salarié (`ajouter_une_ligne`, que la carte rendue et `routes::mois::CasesDeLaSaisie` disent ;
+celle-ci, ce qu'une carte montre avant que l'aperçu rende sa paie, rendue par `saisie`, `copier-engagement` et
+`enregistrer-saisie`, `ouvertes`). Une carte au mois (CDI, CDD) garde ses lignes ouvertes : son salaire se calcule.
+**Sa première ligne naît quand elle nomme son salarié**, sur une carte qui n'est pas au mois (`enregistrer-saisie`,
+posée par `Changements::d_une_ligne`, et montrée dès sa réponse) : de la rubrique des lignes de travail (de nature
+salaire) du dernier contrat du salarié, quand elles n'en portent qu'une, que la carte l'emploie et qu'elle dit le même
+métier que ce contrat (comme le niveau), sinon de celle que la carte propose
+(`engagement::proposees::de_la_premiere_ligne`, `routes::mois::rubrique_de_la_premiere_ligne`) : une carte neuve qui
+nomme un salarié payé en « Service de répétition » à son dernier contrat naît avec cette ligne. La naissance ne refuse
+jamais l'écriture : la ligne qui ne se pose pas laisse naître celle que la carte propose, ou aucune. Une copie arrive
+avec ses lignes et n'en reçoit pas de plus. **La rubrique d'une ligne suit le métier que la personne change, tant que
+personne ne l'a choisie**, sur une carte déjà écrite : à chaque écriture, une ligne qui porte encore la rubrique proposée
+avant (`propose.par_defaut`, `engagement::proposees::par_defaut_de_la_carte`), et rien d'autre que ses jours, prend
+celle que la carte propose après les changements de la charge
+(`engagement::carte::Brouillon::avec_les_lignes_qui_suivent`, appelé par `enregistrer-saisie` avant tout
+pré-remplissage : le métier qu'apporte le dernier contrat ne fait rien suivre) : un machiniste de la 1285 dont la ligne
+est en « Activités connexes » passe en « Heure de travail » quand on choisit son métier. La première écriture d'une
+carte (une copie) garde ses lignes telles qu'elle les porte. Une rubrique choisie à la main, ou une ligne où l'on a
+saisi autre chose que ses jours, ne bouge plus. **La carte n'a pas de case « Cadre »** (Léandre, 20/11/2026 : « J'enlève la case cadre. Si quelqu'un un
 jour veut créer un marionnettiste cadre, il peut toujours le créer dans le métier ») : le cadre se lit du métier
 (`droit::emplois::resoudre`), et un métier cadre se crée dans Configuration › Métiers. La clé `cadre` d'une carte
 écrite avant reste gardée (`#[garde]` de `engagement::saisie::Carte`) : elle se relit telle quelle, chaque mois la porte
@@ -2892,7 +2902,8 @@ datée, vérifiable**.
   d'aller l'y ajouter (`engagement::carte::Changements::appliquer`) ; une carte de CDDU qui nomme son salarié prend le
   métier de son dernier contrat, d'ici ou repris d'un ancien logiciel, quand il est dans ces métiers
   (`engagement::carte::dernier_contrat` et `engagement::carte::metier_de` : le début le plus tard, puis le fichier du mois le plus tard, puis
-  le rang ; un contrat qui ne se lit pas est passé, sans rien refuser), sinon la paie prend l'emploi de sa fiche. La
+  le rang ; le dernier contrat qui ne se lit pas arrête la recherche, sans rien refuser, et la carte le dit), sinon la
+  paie prend l'emploi de sa fiche. La
   PCS-ESE, le code France Travail, les statuts et le cadre se lisent de son métier, jamais de sa carte. **Le métier
   d'une paie se lit par un seul chemin** (`droit::emplois::metier_paye`, `SalarieDuContrat::metier_de_la_paie`) : celui
   que la carte choisit (la fiche du contrat le porte, `SalarieDuContrat::metier_de_la_carte`, que
