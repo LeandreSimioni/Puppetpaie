@@ -782,7 +782,8 @@ pub struct MontantRepris {
 /// convention, `Convention::grilles`), et la ligne, par sa cle (`Grille::valeurs` : une fonction et sa famille, un
 /// niveau). Une grille qui fixe un salaire par fonction, au mois et a l'heure, a chaque fonction (« le niveau et le salaire
 /// minimum mensuel brut associés pour un temps plein », « En CDDU (par heure) ») : le minimum du metier y renvoie sans
-/// recopier le montant, qui se date avec la grille (`grille_au`). Un minimum d'une heure que la grille fixe au mois le
+/// recopier le montant, qui se date avec la grille (`grille_au`) ; une ligne que seule une grille porte (la base, ou
+/// l'accord qui la cree) ne vaut qu'aux jours ou cette grille lie la compagnie (`MinimumDeLAnnexe::peut_valoir`). Un minimum d'une heure que la grille fixe au mois le
 /// ramene a l'heure (`a_l_heure`), sur les heures du mois de cette grille (`Grille::heures_du_mois`), comme tout mensuel
 /// ramene a l'heure (`horaire_du_mensuel`) ; absent : il reprend le montant tel quel.
 #[derive(Debug, Clone, Deserialize)]
@@ -1127,10 +1128,18 @@ impl Convention {
         }
     }
 
+    /// LA GRILLE QUI PORTE LA LIGNE QU'UN MINIMUM REPREND (`l`), dans cette grille de la convention (la base, ou un
+    /// accord) : la grille de ce nom, quand elle a cette ligne ; rien sinon. Une ligne que seule une grille porte ne vaut
+    /// qu'aux jours ou cette grille lie la compagnie (`MinimumDeLAnnexe::peut_valoir`).
+    pub fn grille_de_la_ligne(&self, l: &LigneReprise) -> Option<&Grille> {
+        self.grilles.iter().flatten().find(|g| g.nom == l.grille).filter(|g| g.valeurs.iter().any(|(k, _)| k.as_str() == l.ligne.as_str()))
+    }
+
     /// LE MONTANT DE LA LIGNE DE GRILLE QU'UN MINIMUM REPREND (`l`), pour le salarie `salarie` : la valeur de la ligne,
     /// majorations comprises (`Grille::valeurs_pour`, le meme calcul que pour la grille qui vise une ligne de paie ; sans
     /// salarie, la valeur seule), ramenee a l'heure sur les heures du mois de la grille quand il le dit (`a_l_heure`), et
-    /// les majorations ajoutees. Une grille ou une ligne que la table n'a pas refuse (`livree`).
+    /// les majorations ajoutees. Une grille ou une ligne que la table n'a pas refuse (`livree`) : seul un minimum qui
+    /// peut valoir dans cette grille se lit (`MinimumDeLAnnexe::peut_valoir`, `grille_de_la_ligne`).
     fn ligne_reprise(&self, l: &LigneReprise, salarie: Option<SalarieLu>) -> R<(MontantUnitaire, Vec<String>)> {
         let ou = || format!("grilles.{}, la ligne {}", l.grille, l.ligne);
         let grille = self.grilles.iter().flatten().find(|g| g.nom == l.grille).ok_or_else(|| socle::echec::livree(&BASE, &ou()))?;
@@ -1346,20 +1355,22 @@ impl MinimumDeLAnnexe {
     /// pas ; des bornes qui comptent ce que le logiciel ne compte pas ; les heures d'un contrat qui ne les dit pas) peut
     /// valoir. Et ce qu'il attend de la fiche (`si_salarie`), tant qu'elle ne dit pas autre chose : une case vide, ou pas
     /// de fiche, le laissent valoir. Un minimum qui reprend la ligne d'une grille de la convention `c` (`LigneReprise`)
-    /// ne vaut que pour la population que vise cette grille (`Grille::population` : la grille des CDD d'usage pour un
-    /// engagement paye a l'activite, celle des permanents pour un engagement au mois), comme la grille elle-meme ; une
-    /// carte que rien ne compte (l'aide sans salarie) le laisse valoir ; une grille que la convention n'a pas aussi, et
-    /// c'est la lecture du montant qui la refuse (`Convention::ligne_reprise`).
+    /// ne vaut qu'aux jours ou `c` est la grille qui lie la compagnie (`grille_au`) et a cette ligne
+    /// (`Convention::grille_de_la_ligne`) : une ligne que seule une autre grille porte (la base, ou un accord qui la cree
+    /// ou la renomme) ne vaut pas ce jour-la, et rien ne se refuse. Il ne vaut aussi que pour la population que vise
+    /// cette grille (`Grille::population` : la grille des CDD d'usage pour un engagement paye a l'activite, celle des
+    /// permanents pour un engagement au mois), comme la grille elle-meme ; une carte que rien ne compte (l'aide sans
+    /// salarie) le laisse valoir pour toute population.
     pub fn peut_valoir(&self, compte: Option<&CompteDuMois>, fiche: Option<FicheLue>, c: &Convention) -> bool {
         let par_la_fiche = self.si_salarie.as_ref().is_none_or(|si| fiche.is_none_or(|f| f(si) != Some(false)));
-        let par_la_population = match (&self.montant, compte) {
-            (Some(MontantDuMinimum::DUneLigne(l)), Some(x)) => match c.grilles.iter().flatten().find(|g| g.nom == l.grille) {
-                Some(g) => g.population.is_none_or(|p| p == x.population),
-                None => true,
+        let par_la_ligne = match &self.montant {
+            Some(MontantDuMinimum::DUneLigne(l)) => match c.grille_de_la_ligne(l) {
+                Some(g) => compte.is_none_or(|x| g.population.is_none_or(|p| p == x.population)),
+                None => false,
             },
             _ => true,
         };
-        par_la_fiche && par_la_population && self.selon_le_palier(compte) != SelonLePalier::NeVautPas
+        par_la_fiche && par_la_ligne && self.selon_le_palier(compte) != SelonLePalier::NeVautPas
     }
 
     /// CE QUE SON PALIER DIT DE CE QUE LE SALARIE COMPTE (`compte`) : sans palier, ou sans compte, ou des bornes qui
@@ -2104,7 +2115,8 @@ pub fn table() -> R<Arc<Table>> {
             let par_niveau = c.clauses_communes.iter().map(|x| &x.techniciens).chain(c.annexes.iter().flat_map(|a| a.values()).filter_map(|a| a.techniciens.as_ref()));
             let par_classement = c.annexes.iter().flat_map(|a| a.values()).filter_map(|a| a.par_classement.as_ref()).flat_map(|p| p.values());
             let niveaux = par_niveau.flat_map(|g| g.niveaux()).chain(par_classement).flat_map(|n| &n.rubriques);
-            // Il l'est aussi dans chacun de ses accords, ou il se date (`grille_au`) : une convention qui a des accords ne
+            // Il l'est aussi dans chacun de ses accords, ou il se date (`grille_au`), sauf une ligne de grille reprise, qui
+            // n'est que dans les grilles qui la portent (ci-dessous) : une convention qui a des accords ne
             // releve que des montants repris, et ne cite pas de texte de salaires fixe (`RubriqueDeLAnnexe::texte`) ; une
             // convention sans accords cite le sien, a chaque rubrique.
             let grilles: Vec<&Convention> = std::iter::once(c).chain(c.accords.iter().flatten()).collect();
@@ -2122,10 +2134,24 @@ pub fn table() -> R<Arc<Table>> {
                     }
                     // Un tarif repris vit au bareme, qui le date : la table n'en a rien a lire (le test des sources le
                     // retrouve dans chaque bareme livre).
-                    if m.tarif_repris().is_none() {
-                        for g in &grilles {
-                            g.montant_du(m, None)?;
+                    // Une ligne de grille reprise vaut aux jours de la grille qui la porte (`peut_valoir`) : au moins
+                    // une la porte (la base ou un accord), et chacune qui la porte en lit le montant.
+                    match &m.montant {
+                        Some(MontantDuMinimum::DUneLigne(l)) => {
+                            let portent: Vec<&&Convention> = grilles.iter().filter(|g| g.grille_de_la_ligne(l).is_some()).collect();
+                            if portent.is_empty() {
+                                return Err(socle::echec::livree(&BASE, &format!("grilles.{}, la ligne {}", l.grille, l.ligne)));
+                            }
+                            for g in portent {
+                                g.montant_du(m, None)?;
+                            }
                         }
+                        _ if m.tarif_repris().is_none() => {
+                            for g in &grilles {
+                                g.montant_du(m, None)?;
+                            }
+                        }
+                        _ => {}
                     }
                     // Le minimum d'une journee en plusieurs cachets s'ecrit sous la rubrique de l'un d'eux.
                     if m.journee.as_ref().is_some_and(|j| !j.rubriques().contains(&r.rubrique)) {
