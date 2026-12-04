@@ -65,7 +65,7 @@ pub enum Genre {
 }
 
 /// La compagnie `racine` est-elle une compagnie de l'installation `inst` qui se supprime -- `prive/`, `compagnies/<nom>`,
-/// `fictives/<nom>` (`IdDeCompagnie::dans`), avec sa fiche entreprise, et rien d'autre : ni le logiciel lui-meme (le
+/// `fictives/<nom>` (`IdDeCompagnie::dans`), avec sa fiche Employeur, et rien d'autre : ni le logiciel lui-meme (le
 /// supprimer effacerait le programme), ni la copie de developpement (regle 11 : la ligne de commande seulement), ni un
 /// dossier cache ?
 fn de_l_installation(inst: &Path, racine: &Path) -> R<bool> {

@@ -16,7 +16,7 @@
 //! compagnie du poste (`installation::liste_de` l'ecarte : ni tuile, ni ouverte) ; les reprises commencees se cherchent par
 //! leur marque (`installation::reprises_commencees`), et aucune route ne s'y sert (`service::contexte`). Coupee (le
 //! reseau, un fichier a retenter), elle se continue dans ce dossier-la, et dans aucun autre. Allee au bout (chaque
-//! fichier descendu, sauf ceux qui ne descendront jamais par cette voie, et la fiche Entreprise revenue et lisible), la
+//! fichier descendu, sauf ceux qui ne descendront jamais par cette voie, et la fiche Employeur revenue et lisible), la
 //! compagnie recoit une copie du jeton de l'accueil (elle est liee au meme compte, et sa sauvegarde repart dans le meme
 //! dossier du Drive, qui ne perd rien : elle n'y supprime jamais), ce poste prend la main sur ce dossier
 //! (`compagnie::restauration::prendre_la_main`), sa marque s'efface, et l'ecran de fin de reprise
@@ -856,7 +856,7 @@ fn arretee(vu: &DossierVu, id: IdDeCompagnie, pourquoi: &str, dit: &str, reprend
 
 /// L'ECRAN DE FIN DE REPRISE : ce qui est revenu ; ce qui ne reviendra pas par cette voie et reste dans le Drive (en
 /// mots, le detail dans `Reprise::incidents`) ; pourquoi elle n'est pas finie (la connexion tombee, des fichiers a
-/// retenter, la fiche Entreprise absente ou illisible) et ce qui se fait vraiment : la continuer quand une nouvelle
+/// retenter, la fiche Employeur absente ou illisible) et ce qui se fait vraiment : la continuer quand une nouvelle
 /// tentative peut changer quelque chose, sinon l'abandonner ; allee au bout, ce qui reste a faire pour son coffre
 /// (`a_faire`, une compagnie reelle), la main prise sur le dossier du Drive qu'elle garde (`main`), ou pourquoi elle ne
 /// l'est pas, et le geste qui l'ouvre. `reprendre` : ce que dit la boite du geste qui la continue, la main comprise.
@@ -884,9 +884,9 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
             format!("{} fichier(s) ne sont pas revenus : Google n'a pas répondu à temps, un contenu est arrivé abîmé, ou le disque a refusé. « Reprendre » les retente.", r.a_retenter.len()),
         ));
     } else if fiche == FicheRevenue::Illisible {
-        encarts.push(Encart::de(EtatDEcran::Refuse, "Sa fiche Entreprise ne se lit pas", "Elle est revenue telle que le Drive la porte, mais ne se lit pas : la compagnie ne s'ouvre pas. Reprendre n'y change rien ; l'abandonner."));
+        encarts.push(Encart::de(EtatDEcran::Refuse, "Sa fiche Employeur ne se lit pas", "Elle est revenue telle que le Drive la porte, mais ne se lit pas : la compagnie ne s'ouvre pas. Reprendre n'y change rien ; l'abandonner."));
     } else {
-        encarts.push(Encart::de(EtatDEcran::Refuse, "Sa fiche Entreprise n'est pas revenue", "Le Drive ne la donne pas : sans elle, la compagnie ne s'ouvre pas, et reprendre n'y change rien tant que le Drive ne change pas. L'abandonner."));
+        encarts.push(Encart::de(EtatDEcran::Refuse, "Sa fiche Employeur n'est pas revenue", "Le Drive ne la donne pas : sans elle, la compagnie ne s'ouvre pas, et reprendre n'y change rien tant que le Drive ne change pas. L'abandonner."));
     }
     if !r.incidents.is_empty() {
         encarts.push(Encart::de(

@@ -752,7 +752,7 @@ fn verifier_la_signature(octets: &[u8], signature: &str, cle_publique: &str) -> 
 }
 
 /// Les compagnies de l'installation (`installation::compagnies`), bridee ou non : la compagnie du poste la ou elle est,
-/// si elle a sa fiche entreprise et n'est pas un dossier cache, les autres (`compagnies/*`), les fictives ; pas une copie
+/// si elle a sa fiche Employeur et n'est pas un dossier cache, les autres (`compagnies/*`), les fictives ; pas une copie
 /// de developpement.
 pub fn compagnies_de(inst: &Path) -> R<Vec<PathBuf>> {
     let mut gardees = Vec::new();
