@@ -4,20 +4,43 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const Mo = (n) => (n / 1048576).toLocaleString("fr-FR", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + " Mo";
 
 let worker = null;
 let enMarche = false;
 let remplacee = false;
 
-function etape(nom) {
-  const ordre = ["telecharger", "preparer", "demarrer"];
-  const i = ordre.indexOf(nom);
-  ordre.forEach((n, j) => {
-    const li = $("e-" + n);
-    li.classList.toggle("fait", j < i);
-    li.classList.toggle("encours", j === i);
+// L'ANIMATION DE L'ACCUEIL, posée dans la page (le fichier lui-même, pour que la page en tienne les animations CSS) :
+// en pause, elle se place à la part reçue du téléchargement ; le téléchargement fini, elle est à sa fin.
+const DUREE_DE_L_ANIMATION = 9100; // ms : la durée de chaque animation de /logo-anime.svg
+let partRecue = 0;
+
+function placerLaScene() {
+  $("scene").getAnimations({ subtree: true }).forEach((a) => {
+    a.pause();
+    a.currentTime = partRecue * DUREE_DE_L_ANIMATION;
   });
+}
+
+function avancer(part) {
+  partRecue = Math.min(1, part);
+  const barre = $("barre");
+  barre.classList.remove("sans-total");
+  barre.firstElementChild.style.width = (100 * partRecue).toFixed(1) + "%";
+  barre.setAttribute("aria-valuenow", Math.round(100 * partRecue));
+  placerLaScene();
+}
+
+fetch("/logo-anime.svg?v=20261126")
+  .then((r) => (r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status))))
+  .then((svg) => {
+    $("scene").innerHTML = svg;
+    placerLaScene();
+  })
+  .catch((e) => console.error("L'animation de la démo ne se charge pas :", e));
+
+function etape(nom) {
+  // Après le téléchargement, la préparation et l'ouverture : tout est reçu.
+  if (nom !== "telecharger") avancer(1);
   performance.mark("demo:" + nom);
 }
 
@@ -144,8 +167,14 @@ function ouvrirLeCadre() {
     if (!cadre.hidden) return;
     performance.mark("demo:affiche");
     etape("fin");
+    // Le logiciel apparaît en fondu par-dessus l'animation, puis l'accueil se retire.
+    cadre.classList.add("entre");
     cadre.hidden = false;
-    $("accueil").hidden = true;
+    cadre.getBoundingClientRect();
+    cadre.classList.replace("entre", "fondu");
+    const fini = () => { $("accueil").hidden = true; };
+    if (getComputedStyle(cadre).transitionDuration === "0s") fini();
+    else cadre.addEventListener("transitionend", fini, { once: true });
     cadre.focus();
   }, { once: false });
   document.body.appendChild(cadre);
@@ -155,6 +184,7 @@ function lancerLeMoteur() {
   $("arret").hidden = true;
   $("accueil").hidden = false;
   $("etapes").hidden = false;
+  avancer(0);
   etape("telecharger");
   worker = new Worker("moteur.js", { type: "module" });
   worker.onerror = (e) => {
@@ -164,14 +194,12 @@ function lancerLeMoteur() {
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.quoi === "avance") {
-      const barre = $("barre");
       if (m.total) {
-        $("e-taille").textContent = " : " + Mo(m.recus) + " sur " + Mo(m.total);
-        barre.classList.remove("sans-total");
-        barre.firstElementChild.style.width = Math.min(100, (100 * m.recus) / m.total).toFixed(1) + "%";
+        avancer(m.recus / m.total);
       } else {
-        $("e-taille").textContent = " : " + Mo(m.recus) + " reçus";
-        barre.classList.add("sans-total");
+        // Sans total connu, la barre va et vient, et l'animation se joue seule.
+        $("barre").classList.add("sans-total");
+        $("scene").getAnimations({ subtree: true }).forEach((a) => a.play());
       }
     } else if (m.quoi === "etape") {
       etape(m.etape);

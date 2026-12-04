@@ -15,15 +15,12 @@ html,body{height:100%;margin:0}
 body{background:var(--papier);color:var(--encre);font:400 1rem/1.5 "Libre Franklin",system-ui,sans-serif}
 #accueil{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
   padding:3rem 16px;text-align:center}
-h1{margin:0 0 .4rem;font-weight:500;font-size:clamp(1.6rem,5vw,2.2rem);color:var(--logo)}
-.sous{margin:0 0 2.2rem;color:var(--gris)}
-ol{list-style:none;margin:0 0 2rem;padding:0;width:min(28rem,100%);text-align:left}
-li{padding:.55rem 0;border-top:1px solid var(--filet);color:var(--gris)}
-li:last-child{border-bottom:1px solid var(--filet)}
-li.encours{color:var(--encre)}
-li.fait{color:var(--encre)}
-li.fait::after{content:" — fait";color:var(--gris)}
-.barre{height:4px;margin-top:.45rem;background:var(--filet);border-radius:2px;overflow:hidden}
+.cache{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* L'animation de l'accueil (/logo-anime.svg), posée dans la page : elle avance avec le téléchargement (demo.js). */
+#etapes{width:100%;display:flex;flex-direction:column;align-items:center;margin:0 0 2rem}
+#scene{width:min(800px,calc(100% + 32px));margin:0 0 1.6rem}
+#scene svg{display:block;width:100%;height:auto}
+.barre{width:min(28rem,100%);height:4px;background:var(--filet);border-radius:2px;overflow:hidden}
 .barre span{display:block;height:100%;width:0;background:var(--logo)}
 .barre.sans-total span{width:30%;animation:va 1.2s ease-in-out infinite alternate}
 @keyframes va{from{margin-left:0}to{margin-left:70%}}
@@ -33,7 +30,11 @@ li.fait::after{content:" — fait";color:var(--gris)}
 button,.lien{font:inherit;padding:.55rem 1.1rem;border:1px solid var(--logo);border-radius:4px;background:var(--logo);
   color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
 .lien.discret{background:none;color:var(--logo)}
-#cadre{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+#cadre{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:var(--papier)}
+/* Le logiciel prêt apparaît en fondu par-dessus l'animation. */
+#cadre.entre{opacity:0}
+#cadre.fondu{opacity:1;transition:opacity .8s ease}
+@media (prefers-reduced-motion:reduce){#cadre.fondu{transition:none}}
 #montre{position:fixed;inset:0;z-index:2;background:var(--papier);display:flex;flex-direction:column}
 .montre-tete{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding:.6rem 16px;border-bottom:1px solid var(--filet)}
 .montre-tete strong{font-weight:500;margin-right:auto;overflow-wrap:anywhere}
@@ -50,14 +51,11 @@ button,.lien{font:inherit;padding:.55rem 1.1rem;border:1px solid var(--logo);bor
 </style>
 
 <main id="accueil" aria-live="polite">
-  <h1>PuppetPaie — démo</h1>
-  <p class="sous">Le logiciel, avec une compagnie fictive, dans votre navigateur.</p>
-  <ol id="etapes">
-    <li id="e-telecharger">Le logiciel se télécharge<span id="e-taille"></span>
-      <div class="barre" id="barre"><span></span></div></li>
-    <li id="e-preparer">Il se prépare</li>
-    <li id="e-demarrer">Il s'ouvre</li>
-  </ol>
+  <h1 class="cache">PuppetPaie — démo</h1>
+  <div id="etapes">
+    <div id="scene" aria-hidden="true"></div>
+    <div class="barre" id="barre" role="progressbar" aria-label="Le logiciel se prépare" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+  </div>
   <div id="impossible" hidden>
     <p class="message" id="impossible-phrase"></p>
     <p><a class="lien" href="/#t-demo">Télécharger la démo</a></p>
