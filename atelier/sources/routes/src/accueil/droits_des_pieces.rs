@@ -1933,12 +1933,14 @@ fn noter_les_minimums_non_compares(inst: &Path, non_comparees: &[MinimumNonCompa
             None => "convention non lue".to_string(),
         };
         let genre = format!("minimum non comparé : {} ({})", n.manque.dit(), convention);
+        let dit: Vec<String> = std::iter::once(convention.clone())
+            .chain(n.emploi.as_ref().map(|e| format!("emploi « {} »", e)))
+            .chain(n.rubrique.as_ref().map(|r| format!("rubrique {}", r)))
+            .collect();
         let resume = format!(
-            "Droits : une paie d'un bulletin déposé ne se compare pas au minimum de sa convention : {} ({} ; emploi « {} » ; rubrique {}).",
+            "Droits : une paie d'un bulletin déposé ne se compare pas au minimum de sa convention : {} ({}).",
             n.manque.dit(),
-            convention,
-            n.emploi.as_deref().unwrap_or("non imprimé"),
-            n.rubrique.as_ref().map(ToString::to_string).as_deref().unwrap_or("aucune"),
+            dit.join(" ; "),
         );
         let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
         if deja.iter().any(|(e, r)| *e == empreinte && *r == resume) {
