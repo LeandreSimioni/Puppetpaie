@@ -81,6 +81,14 @@
 //! (`corrections` : « Modifier » ouvre sa rangee, remplie de ce qui se lit) ; une valeur dite remplace la valeur lue, et
 //! la route dit qu'elle vient de la personne.
 //!
+//! LE MINIMUM DE LA CONVENTION, POUR UN BULLETIN DEPOSE (Léandre, 28/11/2026, ticket #736) : chaque paie d'un bulletin
+//! lu par son texte se confronte a la grille des minima de la convention qu'il imprime, pour le metier que son emploi
+//! nomme, par le chemin de l'aide et de l'avertissement d'une compagnie (`minimum_du_bulletin`,
+//! `engagement::minima::minimum_d_un_bulletin`) ; sous le minimum, la ligne de sa piece le dit, chiffres et article a
+//! l'appui (`SousLeMinimumDit`). Quand le bulletin ne permet pas de comparer, la page ne dit rien et un incident part
+//! chez l'editeur, sans rien de personnel (`noter_les_minimums_non_compares`). Une ligne prevue, une AEM, un certificat,
+//! une image ne se comparent pas.
+//!
 //! L'ANNEE DE CHOMAGE QUI VIENT, quand l'allocation s'estime (Léandre, 27/11/2026 ; `droit::annee_de_chomage`,
 //! `annee_dite`) : sans aucun travail, du lendemain de la derniere fin de contrat (ou de la date anniversaire dite, quand
 //! elle vient apres) au terme des douze mois qui suivent cette fin, le delai d'attente, les franchises, la participation
@@ -127,7 +135,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire les droits d'un intermittent depuis ses pièces, et son allocation estimée.",
     charge: &ChargeDroitsDesPieces::CHARGE,
     exemple: r#"{"allocation_visee":80,"previsionnel":[{"fin":"2026-12-12","cachets":1,"nature":"artiste","brut":250}]}"#,
-    rend: "phrase (la réponse : les heures, jusqu'à quand, l'allocation), et ecran : les blocs dans l'ordre où ils se lisent, chacun son `est` : la personne (une case, quand elle se choisit), la réponse (toujours), les paies (sans calcul, seulement quand aucune pièce ne porte de personne ; sinon la date anniversaire, une case), le dépôt, les pièces (quand il y en a), avance (quand il y a de quoi : l'allocation visée quand une allocation s'estime, l'année de chômage, les dates d'embauche, le détail, ce que la route lit de chaque pièce). case : libelle, forme, valeur (les nombres tels qu'on les lit), choix, parties (chacune sa forme, ses choix, et prerempli : la nature d'une ligne prévue vide prend l'annexe de base, quand les paies n'en disent qu'une), ajouter et retirer d'une rangée, dit. reponse : nom (seulement quand les pièces portent plusieurs personnes), couleur (vert : les heures sont là), heures (sans calcul, ce qu'il y a à faire ; les heures sont là : le seuil ; sinon ce qui manque, compté à partir d'aujourd'hui quand la dernière fin de contrat est passée), sous (sans calcul, le seuil sur les 12 derniers mois ; les heures sur le seuil et jusqu'à quand : la date anniversaire à venir, sinon le jour où la plus ancienne paie sort de la période ; ou les heures, la fenêtre et l'annexe qui s'applique avec ses heures contre celles de l'autre ; avec une date anniversaire, la période allongée, ses jours et les heures exigées, quand elle s'allonge, et, quand il manque des heures, qu'en remontant jusqu'à la fin du contrat qui a ouvert le dernier droit il en manque encore), part (quand il en manque : la part du seuil faite, en pourcent), allocation (les heures là : celle de l'annexe qui s'applique, celle qui a le plus d'heures, ou ce qui l'empêche). avance : libelle, resume (ce qu'il range), blocs (dans l'ordre). visee : case (« Je voudrais »), unite, reponse (ce qu'il faudrait par cachet ou de l'heure), reinitialiser (vide la case). annee (l'année qui suit la dernière fin de contrat, ou la date anniversaire dite quand elle vient après, jusqu'au terme des douze mois qui suivent cette fin : annexes, art. 9, 19 à 23 et 30 ; absente quand la date anniversaire tombe à ce terme ou après, et une note le dit) : titre, sans_travail (titre, chiffre, sous, calculs [lignes [quoi, valeur], total [quoi, valeur]] : les jours payés, puis le montant ; aide), case (le taux de CSG, une liste fermée, vide par défaut ; seulement quand l'allocation brute passe le plancher de la CSG), rapporte (quand une paie dit le salaire moyen d'un exemple : un cachet au cachet moyen, une journée de 8 heures au salaire moyen de l'heure ; titre, aide : l'art. 30 en une phrase ; exemples [titre, calcul : le salaire brut, le chômage en moins ce mois-là, ce que la personne gagne ; detail : les heures, les jours de chômage en moins, puis le gain]), comme (quand la fenêtre a du travail : le même travail aux mêmes mois ; titre, aide, tableau des mois, barres [mois, chomage, salaire], calcul : le salaire brut de l'année plus le chômage avec ce travail, bilan : ce total de plus que sans travailler, et de plus que sans le chômage, dit : ce qui ne se dit que quand cela arrive), notes (de même), precisions (ce que le calcul suppose toujours, et le détail des formules). paies : tableau (titre, colonnes, rangées de cellules dites ; une ligne par paie que les 12 mois comptent, dans l'ordre des fins : fin, employeur, cachets, heures, nature, brut, et le brut visé quand l'allocation visée est remplie ; les lignes prévues s'y saisissent, chacune à sa fin, une ligne vide attendant en bas : saisie [case, retirer, corrige : la case des paies dites par vous et ses boutons ouvrir et retirer, quand une paie se corrige], les parties que tient chaque colonne, le rang de chaque rangée prévue ; une paie lue sur une image, et celle à qui manque une valeur, porte corrige : son rang dans les paies dites par vous quand elle y est, la rangée qu'ouvrir y pose, ce qui s'en lit, et les parties qu'elle saisit, ouverte : la fin, les cachets, les heures, le brut, et, lue sur une image, les jours, sous les heures), lignes (la case des lignes prévues : ses parties, ses rangées ; dit : chaque ligne qui ne compte pas faute de sa nature), corrections (la case des paies dites par vous, toujours, avec ce que la charge y dit même quand sa paie ne se lit pas encore : ses parties, la paie se choisissant parmi celles qui se corrigent, ses rangées) et anniversaire (la case de la date anniversaire). depot : dossier (mes-pieces/, où poser les pièces), libelle, aide. pieces : titre, pieces [fichier (le nom posé dans mes-pieces/), marque (lue, a_faire ou non_prise), phrase, remplir (quand une paie de la pièce manque d'une valeur : libelle, case des corrections, rang de sa rangée quand elle y est, valeur (la rangée, remplie de ce que les pièces disent), dit (l'employeur, la fin, la nature), parties à saisir, enregistrer, annuler), sur_image (une image, un scan ou une photo, ou un PDF dont le texte ne fait lire aucune pièce : son nombre de pages, dont les mots reconnus se lisent dans lu_sur_image, comme une AEM ou un bulletin)], retirer, replie (quand aucune pièce n'a rien à faire : resume, voir). lu_des_pieces : titre, pieces [fichier, dit (ce qui en est lu ; d'une page lue sur une image, ce qui en est pris, ce qui reste à vérifier et ce qui ne se lit pas, ou ce que la personne en a corrigé), a_verifier (chaque valeur lue sur l'image qui reste à vérifier : page, lu, pourquoi, boite [x0, y0, x1, y1] en pixels de l'image de la page, où elle se lit, quand elle s'y retrouve, question)]. details (replié ; la personne choisie, ou les lignes prévues seules sans pièce) : libelle, resume (en bref : les heures et le seuil, l'annexe ou ce qui manque, le salaire de référence, l'allocation par jour A + B + C, ce qui la rend approchée), precisions (ce que l'estimation suppose toujours, et sa formule), annexes (les heures de chaque annexe, celle qui s'applique et pourquoi, l'annexe de chaque paie et d'où elle se lit), nir, fenetre, compte [quoi, valeur], heures_exigees, manque, estimation (de l'annexe : a, b, c, calculee, salaire_de_reference, retenue, resume, paies : un tableau avec plafond, limite, ce qui compte), lignes (le jour butoir, l'estimation, la paie d'un mois qui dépasse sa limite, qui compte encore au salaire de référence, ce qui arrête la hausse, les notes)",
+    rend: "phrase (la réponse : les heures, jusqu'à quand, l'allocation), et ecran : les blocs dans l'ordre où ils se lisent, chacun son `est` : la personne (une case, quand elle se choisit), la réponse (toujours), les paies (sans calcul, seulement quand aucune pièce ne porte de personne ; sinon la date anniversaire, une case), le dépôt, les pièces (quand il y en a), avance (quand il y a de quoi : l'allocation visée quand une allocation s'estime, l'année de chômage, les dates d'embauche, le détail, ce que la route lit de chaque pièce). case : libelle, forme, valeur (les nombres tels qu'on les lit), choix, parties (chacune sa forme, ses choix, et prerempli : la nature d'une ligne prévue vide prend l'annexe de base, quand les paies n'en disent qu'une), ajouter et retirer d'une rangée, dit. reponse : nom (seulement quand les pièces portent plusieurs personnes), couleur (vert : les heures sont là), heures (sans calcul, ce qu'il y a à faire ; les heures sont là : le seuil ; sinon ce qui manque, compté à partir d'aujourd'hui quand la dernière fin de contrat est passée), sous (sans calcul, le seuil sur les 12 derniers mois ; les heures sur le seuil et jusqu'à quand : la date anniversaire à venir, sinon le jour où la plus ancienne paie sort de la période ; ou les heures, la fenêtre et l'annexe qui s'applique avec ses heures contre celles de l'autre ; avec une date anniversaire, la période allongée, ses jours et les heures exigées, quand elle s'allonge, et, quand il manque des heures, qu'en remontant jusqu'à la fin du contrat qui a ouvert le dernier droit il en manque encore), part (quand il en manque : la part du seuil faite, en pourcent), allocation (les heures là : celle de l'annexe qui s'applique, celle qui a le plus d'heures, ou ce qui l'empêche). avance : libelle, resume (ce qu'il range), blocs (dans l'ordre). visee : case (« Je voudrais »), unite, reponse (ce qu'il faudrait par cachet ou de l'heure), reinitialiser (vide la case). annee (l'année qui suit la dernière fin de contrat, ou la date anniversaire dite quand elle vient après, jusqu'au terme des douze mois qui suivent cette fin : annexes, art. 9, 19 à 23 et 30 ; absente quand la date anniversaire tombe à ce terme ou après, et une note le dit) : titre, sans_travail (titre, chiffre, sous, calculs [lignes [quoi, valeur], total [quoi, valeur]] : les jours payés, puis le montant ; aide), case (le taux de CSG, une liste fermée, vide par défaut ; seulement quand l'allocation brute passe le plancher de la CSG), rapporte (quand une paie dit le salaire moyen d'un exemple : un cachet au cachet moyen, une journée de 8 heures au salaire moyen de l'heure ; titre, aide : l'art. 30 en une phrase ; exemples [titre, calcul : le salaire brut, le chômage en moins ce mois-là, ce que la personne gagne ; detail : les heures, les jours de chômage en moins, puis le gain]), comme (quand la fenêtre a du travail : le même travail aux mêmes mois ; titre, aide, tableau des mois, barres [mois, chomage, salaire], calcul : le salaire brut de l'année plus le chômage avec ce travail, bilan : ce total de plus que sans travailler, et de plus que sans le chômage, dit : ce qui ne se dit que quand cela arrive), notes (de même), precisions (ce que le calcul suppose toujours, et le détail des formules). paies : tableau (titre, colonnes, rangées de cellules dites ; une ligne par paie que les 12 mois comptent, dans l'ordre des fins : fin, employeur, cachets, heures, nature, brut, et le brut visé quand l'allocation visée est remplie ; les lignes prévues s'y saisissent, chacune à sa fin, une ligne vide attendant en bas : saisie [case, retirer, corrige : la case des paies dites par vous et ses boutons ouvrir et retirer, quand une paie se corrige], les parties que tient chaque colonne, le rang de chaque rangée prévue ; une paie lue sur une image, et celle à qui manque une valeur, porte corrige : son rang dans les paies dites par vous quand elle y est, la rangée qu'ouvrir y pose, ce qui s'en lit, et les parties qu'elle saisit, ouverte : la fin, les cachets, les heures, le brut, et, lue sur une image, les jours, sous les heures), lignes (la case des lignes prévues : ses parties, ses rangées ; dit : chaque ligne qui ne compte pas faute de sa nature), corrections (la case des paies dites par vous, toujours, avec ce que la charge y dit même quand sa paie ne se lit pas encore : ses parties, la paie se choisissant parmi celles qui se corrigent, ses rangées) et anniversaire (la case de la date anniversaire). depot : dossier (mes-pieces/, où poser les pièces), libelle, aide. pieces : titre, pieces [fichier (le nom posé dans mes-pieces/), marque (lue, a_faire ou non_prise), phrase, remplir (quand une paie de la pièce manque d'une valeur : libelle, case des corrections, rang de sa rangée quand elle y est, valeur (la rangée, remplie de ce que les pièces disent), dit (l'employeur, la fin, la nature), parties à saisir, enregistrer, annuler), sur_image (une image, un scan ou une photo, ou un PDF dont le texte ne fait lire aucune pièce : son nombre de pages, dont les mots reconnus se lisent dans lu_sur_image, comme une AEM ou un bulletin), minimums (chaque paie d'un bulletin déposé sous le minimum de sa convention : phrase, lire [libelle, adresse] : l'article qui fixe le minimum ; une paie qui ne se compare pas n'y est pas, un incident part chez l'éditeur)], retirer, replie (quand aucune pièce n'a rien à faire ni de paie sous le minimum : resume, voir). lu_des_pieces : titre, pieces [fichier, dit (ce qui en est lu ; d'une page lue sur une image, ce qui en est pris, ce qui reste à vérifier et ce qui ne se lit pas, ou ce que la personne en a corrigé), a_verifier (chaque valeur lue sur l'image qui reste à vérifier : page, lu, pourquoi, boite [x0, y0, x1, y1] en pixels de l'image de la page, où elle se lit, quand elle s'y retrouve, question)]. details (replié ; la personne choisie, ou les lignes prévues seules sans pièce) : libelle, resume (en bref : les heures et le seuil, l'annexe ou ce qui manque, le salaire de référence, l'allocation par jour A + B + C, ce qui la rend approchée), precisions (ce que l'estimation suppose toujours, et sa formule), annexes (les heures de chaque annexe, celle qui s'applique et pourquoi, l'annexe de chaque paie et d'où elle se lit), nir, fenetre, compte [quoi, valeur], heures_exigees, manque, estimation (de l'annexe : a, b, c, calculee, salaire_de_reference, retenue, resume, paies : un tableau avec plafond, limite, ce qui compte), lignes (le jour butoir, l'estimation, la paie d'un mois qui dépasse sa limite, qui compte encore au salaire de référence, ce qui arrête la hausse, les notes)",
     refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme ; rien n'est écrit" }, OPERATION],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -1246,6 +1254,8 @@ fn nom_de(identite: &declarations::identite::IdentiteDeclaree) -> Option<String>
 struct DossierDesPieces {
     attestees: Vec<Attestee>,
     pieces: DitDesPieces,
+    /// Les paies des bulletins deposes qui ne se comparent pas au minimum de leur convention, pour l'editeur.
+    non_comparees: Vec<MinimumNonCompare>,
 }
 
 /// CE QU'EST UNE PIECE DEPOSEE, tel que le tri et la lecture l'ont reconnu : sa ligne le dit (`pieces_dites`). Une piece
@@ -1284,6 +1294,28 @@ struct CeQuiSeDitDUnFichier {
     sur_image: Option<usize>,
     /// Ses valeurs lues sur l'image qui restent a verifier, chacune avec le bout de l'image ou elle se lit.
     a_verifier: Vec<BoutAVerifier>,
+    /// Ses paies sous le minimum de leur convention (`minimum_du_bulletin`).
+    minimums: Vec<SousLeMinimumDit>,
+}
+
+/// UNE PAIE D'UN BULLETIN DEPOSE SOUS LE MINIMUM DE SA CONVENTION, sur la ligne de sa piece (la maquette de Leandre du
+/// 04/12/2026, ticket #736) : la phrase, chiffres a l'appui, et le lien qui ouvre l'article qui fixe le minimum
+/// (`droit::source::TexteALire::l_article`, l'adresse de la bulle « i » du logiciel).
+#[derive(Debug, Serialize)]
+struct SousLeMinimumDit {
+    phrase: String,
+    lire: droit::source::TexteALire,
+}
+
+/// UNE PAIE D'UN BULLETIN DEPOSE QUI NE SE COMPARE PAS AU MINIMUM DE SA CONVENTION, telle qu'elle part chez l'editeur
+/// (`noter_les_minimums_non_compares`) : rien de personnel, ni nom, ni NIR, ni montant ; la convention lue, l'emploi tel
+/// qu'imprime, la regle de la rubrique de la ligne, et ce qui a manque.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+struct MinimumNonCompare {
+    idcc: Option<droit::fiche::Idcc>,
+    emploi: Option<String>,
+    rubrique: Option<droit::catalogue::RegleDeRubrique>,
+    manque: engagement::minima::ManqueAuMinimum,
 }
 
 /// L'EMPLOYEUR D'UNE PIECE, en mots, tel que le moteur l'a lu : sa raison sociale, sinon son Siren ; aucun quand la
@@ -1359,6 +1391,11 @@ impl DitDesPieces {
         self.fichiers.entry(fichier_pose(chemin).to_string()).or_default().a_verifier.push(bout);
     }
 
+    /// Une paie du fichier pose d'ou vient `chemin` sous le minimum de sa convention.
+    fn sous_le_minimum(&mut self, chemin: &str, dit: SousLeMinimumDit) {
+        self.fichiers.entry(fichier_pose(chemin).to_string()).or_default().minimums.push(dit);
+    }
+
     /// Un employeur que dit une piece du fichier pose d'ou vient `chemin` ; aucun : rien a noter.
     fn employeur(&mut self, chemin: &str, employeur: Option<String>) {
         if let Some(e) = employeur {
@@ -1389,6 +1426,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
         pieces.dire_tel_quel(&sous, m.dit());
     }
     let mut attestees = Vec::new();
+    let mut non_comparees = Vec::new();
     let mut bulletins: Vec<(String, usize, NomDeFichier, import::bulletin_lu::BulletinLu, Nir)> = Vec::new();
     let aem_dir = travail.join("aem");
     // Les AEM deposees, par leur copie : le nom du fichier pose, et l'employeur s'il est seul.
@@ -1751,8 +1789,171 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                 None => SourceDuPlafond::DuContrat { contrat: None, paie: b.periode },
             },
         });
+        minimum_du_bulletin(inst, &bulletins, i, &mut pieces, &mut non_comparees)?;
     }
-    Ok(DossierDesPieces { attestees, pieces })
+    Ok(DossierDesPieces { attestees, pieces, non_comparees })
+}
+
+/// LA PAIE DU BULLETIN DEPOSE `bulletins[i]` CONFRONTEE AU MINIMUM DE SA CONVENTION (Léandre, 28/11/2026 : « voir les
+/// minimums sur la page pour savoir si notre employeur nous a payé moins que le syndical », ticket #736), par le chemin
+/// de l'aide et de l'avertissement d'une compagnie (`engagement::minima::minimum_d_un_bulletin`) : la convention que le
+/// bulletin imprime (`idcc_du_bulletin`, comme a l'import), le metier que son emploi nomme (`droit::emplois::par_intitule`,
+/// comme `statut_et_metier`), ses lignes de salaire (celles dont le travail se declare en heures ou en cachets,
+/// `droit::catalogue::Rubrique::declaree_en`) au prix d'une unite qu'elles impriment, et les representations que les
+/// bulletins deposes du meme salarie chez le meme employeur comptent dans le mois de sa fin (aucune : une ligne de
+/// representation ne dit pas ses cachets). Une ligne sous le minimum se dit sur la ligne de la piece ; ce qui empeche de
+/// comparer ne se dit pas, et part chez l'editeur (`non_comparees`). Le bulletin lu sur une image n'est pas ici : ses
+/// lignes ne se lisent pas.
+fn minimum_du_bulletin(
+    inst: &Path,
+    bulletins: &[(String, usize, NomDeFichier, import::bulletin_lu::BulletinLu, Nir)],
+    i: usize,
+    pieces: &mut DitDesPieces,
+    non_comparees: &mut Vec<MinimumNonCompare>,
+) -> R<()> {
+    use engagement::minima::ManqueAuMinimum as Manque;
+    let (nom, page, _, b, nir) = &bulletins[i];
+    let jour = b.periode.fin();
+    let emploi = b.salarie.emploi.as_deref().map(str::trim).filter(|e| !e.is_empty()).map(str::to_string);
+    let idcc = crate::importation::bulletins::idcc_du_bulletin(b)?;
+    let mut manque = |rubrique: Option<droit::catalogue::RegleDeRubrique>, m: Manque| {
+        let n = MinimumNonCompare { idcc: idcc.clone(), emploi: emploi.clone(), rubrique, manque: m };
+        if !non_comparees.contains(&n) {
+            non_comparees.push(n);
+        }
+    };
+    // Les lignes de salaire, chacune au prix d'une unite qu'elle imprime, et l'unite de sa rubrique.
+    let mut lignes: Vec<(engagement::minima::LigneImprimee, droit::catalogue::Unite)> = Vec::new();
+    for l in b.lignes.iter().filter(|l| l.soumis) {
+        let Some(code) = &l.rubrique else { continue };
+        let r = droit::catalogue::rubrique(inst, code, &jour)?;
+        if r.declaree_en().is_none() {
+            continue;
+        }
+        // Le prix d'une unite que la ligne imprime ; une quantite ou un taux absent, ou des cachets a virgule (qui ne sont
+        // pas un nombre de cachets), et la ligne ne se compare pas : l'editeur le recoit.
+        let paye = match (l.quantite.clone(), l.taux.clone()) {
+            (Some(q), Some(t)) => match engagement::ligne::PaiementDeLigne::imprime(r.unite, q, t) {
+                Ok(p) => p.taux().par_unite(),
+                Err(_cachets_a_virgule) => None,
+            },
+            _ => None,
+        };
+        match paye {
+            Some(paye) => lignes.push((engagement::minima::LigneImprimee { regle: r.regle(), paye }, r.unite)),
+            None => manque(Some(r.regle()), Manque::TauxNonImprime),
+        }
+    }
+    if lignes.is_empty() {
+        return Ok(());
+    }
+    let Some(idcc) = idcc.clone() else {
+        manque(None, Manque::ConventionNonLue);
+        return Ok(());
+    };
+    let Some((metier, _)) = (match &emploi {
+        Some(e) => droit::emplois::par_intitule(e, crate::importation::bulletins::compare)?,
+        None => None,
+    }) else {
+        manque(None, Manque::EmploiNonReconnu);
+        return Ok(());
+    };
+    // Les representations du mois chez cet employeur : celles des bulletins deposes du meme salarie, du meme employeur
+    // (son Siren, sinon sa raison sociale) et du meme mois ; un employeur qui ne se lit pas, ce bulletin seul.
+    let employeur = |x: &import::bulletin_lu::BulletinLu| cle_d_employeur(x.entreprise.employeur.siret.as_ref().map(droit::fiche::Siret::siren), x.entreprise.employeur.raison_sociale.as_ref());
+    let le_sien = employeur(b);
+    let mut representations = Some(Cachets::ZERO);
+    for (k, (_, _, _, x, n)) in bulletins.iter().enumerate() {
+        let du_mois = n == nir && x.periode.fin().mois_civil() == jour.mois_civil() && le_sien.is_some() && employeur(x) == le_sien;
+        if k != i && !du_mois {
+            continue;
+        }
+        for l in x.lignes.iter().filter(|l| l.soumis) {
+            let Some(code) = &l.rubrique else { continue };
+            if !engagement::minima::est_une_representation(&droit::catalogue::rubrique(inst, code, &x.periode.fin())?.regle())? {
+                continue;
+            }
+            representations = match (representations, l.quantite.clone().map(|q| q.cachets())) {
+                (Some(total), Some(Ok(c))) => Some(total + c),
+                _ => None,
+            };
+        }
+    }
+    let lues: Vec<engagement::minima::LigneImprimee> = lignes.iter().map(|(l, _)| l.clone()).collect();
+    let dit = engagement::minima::minimum_d_un_bulletin(&idcc, &metier, jour, representations, &lues)?;
+    for (rubrique, m) in dit.manques {
+        manque(rubrique, m);
+    }
+    // Un fichier de plusieurs bulletins dit la page de la paie.
+    let plusieurs = bulletins.iter().filter(|x| x.0 == *nom).count() > 1;
+    for s in dit.sous {
+        let unite = match lignes.iter().find(|(l, _)| l.regle == s.regle).map(|(_, u)| *u) {
+            Some(droit::catalogue::Unite::Cachet) => "le cachet",
+            Some(droit::catalogue::Unite::Heure) => "l'heure",
+            Some(droit::catalogue::Unite::Jour) => "la journée",
+            Some(droit::catalogue::Unite::Service) => "le service",
+            Some(droit::catalogue::Unite::Semaine) => "la semaine",
+            Some(droit::catalogue::Unite::Mois) => "le mois",
+            Some(droit::catalogue::Unite::Forfait | droit::catalogue::Unite::Pourcentage) | None => "l'unité",
+        };
+        let ou = if plusieurs { format!("Page {} : s", page) } else { "S".to_string() };
+        let phrase = format!("{}ous le minimum de la convention : {} {} ({}, convention {})", ou, euros(s.minimum), unite, minuscule(&s.metier), idcc);
+        pieces.sous_le_minimum(nom, SousLeMinimumDit { phrase, lire: droit::source::TexteALire::l_article(&idcc, &s.sources) });
+    }
+    Ok(())
+}
+
+/// LES PAIES DES BULLETINS DEPOSES QUI NE SE COMPARENT PAS AU MINIMUM DE LEUR CONVENTION (`minimum_du_bulletin`) : un
+/// incident chacune, pour l'editeur, par le journal des incidents du poste (la boite du poste : la route est sans
+/// compagnie), puis l'envoi ordinaire (`incidents::envoyer`, qui ne part que si l'envoi a l'editeur est actif ; dans
+/// l'onglet du navigateur, l'envoi de la demo). La page n'en dit rien (Léandre, 28/11/2026 : « Elle dit rien ! Simple.
+/// Par contre si on lit pas ça fait un incident pour nous »). Le genre nomme la cause (ce qui a manque, la convention) ;
+/// le resume dit l'emploi imprime et la rubrique. Une cause deja au journal, au meme resume, ne se note plus : la route
+/// se recalcule a chaque saisie. Un journal qui ne se lit pas, ou un incident qui ne s'ecrit pas, se dit au fil et ne
+/// retient pas la route.
+fn noter_les_minimums_non_compares(inst: &Path, non_comparees: &[MinimumNonCompare]) {
+    use compagnie::incidents;
+    const OU: &str = "droits/minimum";
+    if non_comparees.is_empty() {
+        return;
+    }
+    let boite = compagnie::problemes::boite_du_poste(inst);
+    let racine = boite.dossier();
+    let deja: Vec<(incidents::CleDIncident, String)> = match incidents::lire(racine, None, false) {
+        Ok(lignes) => lignes.into_iter().map(|l| (l.empreinte, l.resume)).collect(),
+        Err(e) => {
+            compagnie::diagnostic::noter_moteur(&format!("Le journal des incidents ne se lit pas : une paie non comparée au minimum ne s'y note pas : {}", e.phrase));
+            return;
+        }
+    };
+    let mut notes = 0;
+    for n in non_comparees {
+        let convention = match &n.idcc {
+            Some(i) => format!("convention {}", i),
+            None => "convention non lue".to_string(),
+        };
+        let genre = format!("minimum non comparé : {} ({})", n.manque.dit(), convention);
+        let resume = format!(
+            "Droits : une paie d'un bulletin déposé ne se compare pas au minimum de sa convention : {} ({} ; emploi « {} » ; rubrique {}).",
+            n.manque.dit(),
+            convention,
+            n.emploi.as_deref().unwrap_or("non imprimé"),
+            n.rubrique.as_ref().map(ToString::to_string).as_deref().unwrap_or("aucune"),
+        );
+        let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
+        if deja.iter().any(|(e, r)| *e == empreinte && *r == resume) {
+            continue;
+        }
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail: n, trace: None, sans_contexte: true };
+        match incidents::noter(racine, &note) {
+            Ok(Some(_)) => notes += 1,
+            Ok(None) => {}
+            Err(e) => compagnie::diagnostic::noter_moteur(&format!("Une paie non comparée au minimum ne se note pas au journal des incidents : {}", e.phrase)),
+        }
+    }
+    if notes > 0 && incidents::envoi_actif(racine) {
+        incidents::envoyer(racine);
+    }
 }
 
 // ------------------------------------------------------------------ les paies comptees
@@ -2646,6 +2847,9 @@ struct PieceDite {
     remplir: Vec<RemplirALaMain>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sur_image: Option<usize>,
+    /// Ses paies sous le minimum de leur convention (un bulletin depose), chacune sa phrase et son lien vers l'article.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    minimums: Vec<SousLeMinimumDit>,
 }
 
 /// CE QUE LA ROUTE LIT DE CHAQUE PIECE, sous « Avancé » : une phrase par piece lue (sa page, ce qu'elle atteste, ce qui
@@ -2723,13 +2927,13 @@ fn pieces_dites(pieces: DitDesPieces, attestees: &[Attestee], mut a_faire: BTree
         if !f.dit.is_empty() || !f.a_verifier.is_empty() {
             lu.push(LuDUnePiece { fichier: fichier.clone(), dit: f.dit, a_verifier: f.a_verifier });
         }
-        lignes.push(PieceDite { fichier, marque, phrase, remplir, sur_image: f.sur_image });
+        lignes.push(PieceDite { fichier, marque, phrase, remplir, sur_image: f.sur_image, minimums: f.minimums });
     }
     if lignes.is_empty() {
         return (None, None);
     }
-    // Rien a faire : la liste se replie, et dit ce qu'elle compte.
-    let replie = lignes.iter().all(|l| l.marque != MarqueDUnePiece::AFaire).then(|| {
+    // Rien a faire, et aucune paie sous le minimum de sa convention : la liste se replie, et dit ce qu'elle compte.
+    let replie = lignes.iter().all(|l| l.marque != MarqueDUnePiece::AFaire && l.minimums.is_empty()).then(|| {
         let lues = lignes.iter().filter(|l| l.marque == MarqueDUnePiece::Lue).count();
         let non_prises = lignes.len() - lues;
         let mut resume = match lues {
@@ -2781,7 +2985,8 @@ fn droits_des_pieces(inst: &Path, c: ChargeDroitsDesPieces) -> R<DroitsDesPieces
     if travail.exists() {
         std::fs::remove_dir_all(&travail).map_err(|e| socle::echec::du_disque(&travail, &e).reclasser(Classe::Disque))?;
     }
-    let DossierDesPieces { attestees, pieces } = lu?;
+    let DossierDesPieces { attestees, pieces, non_comparees } = lu?;
+    noter_les_minimums_non_compares(inst, &non_comparees);
     // Les personnes des pieces, par leur NIR, chacune son nom tel qu'une piece l'imprime.
     let mut personnes: BTreeMap<Nir, Option<String>> = BTreeMap::new();
     for a in &attestees {

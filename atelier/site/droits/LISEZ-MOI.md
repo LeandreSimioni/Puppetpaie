@@ -26,7 +26,14 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     porte « Modifier » ; sous la ligne à saisir, la date anniversaire ;
   - le dépôt, puis « Vos pièces » (`pieces`), une ligne par pièce : sa marque (✓ lue, ! à faire, – non prise), son
     nom, la phrase de la route, « Remplir à la main » quand la route l'offre, « Retirer » ; une pièce que la page lit
-    encore dit « lecture… ». Quand aucune n'a rien à faire, la liste se replie (« 9 pièces lues ▸ voir la liste ») ;
+    encore dit « lecture… ». Sous un bulletin déposé dont une paie est sous le minimum de sa convention, sur fond
+    ambre, la phrase de la route (`minimums` : « Sous le minimum de la convention : 98,70 € le cachet (artiste
+    musicien, convention 3090) ») et son lien « ▸ l'article », qui ouvre `puppetpaie.fr/convention/` à l'article
+    dans un nouvel onglet (la même adresse que la bulle « i » du logiciel). Quand le bulletin ne permet pas de comparer
+    (une convention sans grille, un emploi que la grille ne nomme pas, un palier qui dépend d'un fait absent), la page
+    ne dit rien, et le moteur note un incident pour l'éditeur (la convention, l'emploi imprimé, la rubrique, ce qui a
+    manqué ; ni nom, ni NIR, ni montant) et l'envoie par l'envoi de la démo. Quand aucune n'a rien à faire ni de paie
+    sous le minimum, la liste se replie (« 9 pièces lues ▸ voir la liste ») ;
   - « ▸ Avancé » (`avance`), replié : ce que la route y range (l'allocation visée, l'année de chômage et ses
     graphiques, les dates d'embauche, « Détails du calcul », et ce que dit chaque pièce, avec les bouts d'image à
     vérifier), dessiné comme le reste. Rien de cela ne se montre hors d'« Avancé ».

@@ -327,12 +327,26 @@ impl TexteALire {
     /// passage que cite le premier des passages `cites` qui est un article du texte de cette convention (l'avenant de
     /// salaires d'un minimum, sa ligne de la grille surlignee) ; sans un tel passage, au texte entier.
     pub fn la_convention(idcc: &crate::fiche::Idcc, cites: &[Source]) -> TexteALire {
+        let (adresse, _) = Self::ouverte(idcc, cites);
+        TexteALire { libelle: VOIR_LA_CONVENTION.to_string(), adresse: Some(adresse) }
+    }
+
+    /// « L'ARTICLE » : la meme adresse que `la_convention`, dite par ce qu'elle ouvre (la page des droits, sous une paie
+    /// d'un bulletin depose sous le minimum de sa convention) : « l'article » quand un passage cite est un article de son
+    /// texte, « la convention » sinon.
+    pub fn l_article(idcc: &crate::fiche::Idcc, cites: &[Source]) -> TexteALire {
+        let (adresse, a_l_article) = Self::ouverte(idcc, cites);
+        TexteALire { libelle: if a_l_article { "l'article" } else { "la convention" }.to_string(), adresse: Some(adresse) }
+    }
+
+    /// L'adresse du texte de la convention `idcc`, ouvert a l'article et au passage que cite le premier des passages
+    /// `cites` qui en est un article, et s'il l'est ; sans un tel passage, le texte entier.
+    fn ouverte(idcc: &crate::fiche::Idcc, cites: &[Source]) -> (String, bool) {
         let article = cites.iter().find_map(|s| match s.article_de_convention() {
             Some((i, a)) if i == idcc => Some((a, &s.citation)),
             _ => None,
         });
-        let adresse = crate::texte_de_convention::adresse(idcc, article.map(|(a, _)| a), article.map(|(_, c)| c));
-        TexteALire { libelle: VOIR_LA_CONVENTION.to_string(), adresse: Some(adresse) }
+        (crate::texte_de_convention::adresse(idcc, article.map(|(a, _)| a), article.map(|(_, c)| c)), article.is_some())
     }
 
     /// « Voir la convention » tel qu'un avis ecrit avant l'a garde : l'adresse qu'il porte (`engagement::Avis`), relue
