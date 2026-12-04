@@ -1,7 +1,7 @@
 //! L'INDEMNITE JOURNALIERE DE MATERNITE D'UNE INTERMITTENTE, estimee depuis ses paies (ticket #728 ; les textes :
 //! `atelier/reference/sources/ij-maternite-intermittents/LISEZ-MOI.md`) :
 //!
-//! - L'OUVERTURE (`Condition`) : sur la courte periode de R. 313-3, 1° (150 heures sur les trois mois civils ou les 90
+//! - L'OUVERTURE (`ConditionDOuverture`) : sur la courte periode de R. 313-3, 1° (150 heures sur les trois mois civils ou les 90
 //!   jours avant le conge ; 9 cachets, arrete du 4 mai 2017, art. 1, a ; ou le salaire de 1 015 SMIC horaires sur six
 //!   mois civils), sinon sur la longue de R. 313-7 (600 heures sur douze mois civils ou 365 jours ; 36 cachets, art. 1,
 //!   f ; ou 2 030 SMIC horaires sur douze mois civils). Les jours assimiles de R. 313-8 ne se comptent pas : ceux
@@ -30,8 +30,8 @@ use socle::mois::{Annee, Mois};
 forme_notee! {
     /// `maternite-intermittents.json`, entier.
     pub struct Maternite {
-        pub courte: ConditionsDOuverture,
-        pub longue: ConditionsDOuverture,
+        pub courte: SeuilsDOuverture,
+        pub longue: SeuilsDOuverture,
         pub heures_d_un_cachet: HeuresDUnCachet,
         pub gain: PeriodeDuGain,
         pub diviseur: DiviseurDuGain,
@@ -44,7 +44,7 @@ forme_notee! {
 forme_notee! {
     /// Les conditions d'ouverture d'une periode (R. 313-3, 1° ; R. 313-7) : ses mois civils, ou ses jours ; les heures
     /// et les cachets qu'il y faut ; les mois civils du salaire et le nombre de SMIC horaires qu'il doit atteindre.
-    pub struct ConditionsDOuverture {
+    pub struct SeuilsDOuverture {
         pub mois_civils: u32,
         pub jours: u32,
         pub heures: Heures,
@@ -114,7 +114,7 @@ pub fn maternite() -> R<Arc<Maternite>> {
 
 /// LA PERIODE D'OUVERTURE dont une condition se compte : la courte (R. 313-3, 1°) ou la longue (R. 313-7).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Longueur {
+pub enum LongueurDOuverture {
     Courte,
     Longue,
 }
@@ -122,7 +122,7 @@ pub enum Longueur {
 /// CE QU'UNE CONDITION D'OUVERTURE COMPTE, et ce qu'il y faut : des cachets, des heures (chaque cachet pour ses heures),
 /// ou le salaire brut.
 #[derive(Debug, Clone, Copy)]
-pub enum Compte {
+pub enum CompteDOuverture {
     Cachets { fait: Cachets, exige: Cachets },
     Heures { fait: Heures, exige: Heures },
     Salaire { fait: Montant, exige: Montant },
@@ -131,20 +131,20 @@ pub enum Compte {
 /// UNE CONDITION D'OUVERTURE, comptee sur sa periode : en mois civils (`en_mois_civils`) ou en jours avant le conge,
 /// celle des deux qui compte le plus.
 #[derive(Debug, Clone, Copy)]
-pub struct Condition {
-    pub longueur: Longueur,
-    pub compte: Compte,
+pub struct ConditionDOuverture {
+    pub longueur: LongueurDOuverture,
+    pub compte: CompteDOuverture,
     pub sur: Periode,
     pub en_mois_civils: bool,
 }
 
-impl Condition {
+impl ConditionDOuverture {
     /// Est-elle remplie ?
     pub fn remplie(&self) -> bool {
         match self.compte {
-            Compte::Cachets { fait, exige } => fait >= exige,
-            Compte::Heures { fait, exige } => fait >= exige,
-            Compte::Salaire { fait, exige } => fait >= exige,
+            CompteDOuverture::Cachets { fait, exige } => fait >= exige,
+            CompteDOuverture::Heures { fait, exige } => fait >= exige,
+            CompteDOuverture::Salaire { fait, exige } => fait >= exige,
         }
     }
 }
@@ -160,7 +160,7 @@ pub struct PaieDuGain {
 /// LE MINIMUM DE L'INDEMNITE : 1/365 du minimum annuel de la pension d'invalidite, et le salaire journalier moyen du
 /// trimestre civil precedent, qu'il ne depasse pas (aucun : aucun jour dans le trimestre, ce qui n'arrive pas).
 #[derive(Debug, Clone, Copy)]
-pub struct MinimumCompte {
+pub struct MinimumRetenu {
     pub pension_mensuelle: Montant,
     pub par_jour: MontantUnitaire,
     pub trimestre: Periode,
@@ -193,7 +193,7 @@ pub struct GainJournalier {
     pub plafonds_du_maximum: usize,
     pub par_jour: Option<MontantUnitaire>,
     pub maximum: MontantUnitaire,
-    pub minimum: Option<MinimumCompte>,
+    pub minimum: Option<MinimumRetenu>,
     pub indemnite: Option<MontantUnitaire>,
 }
 
@@ -203,15 +203,15 @@ pub struct GainJournalier {
 /// semaines.
 #[derive(Debug, Clone)]
 pub struct IndemniteDeMaternite {
-    pub conditions: Vec<Condition>,
-    pub gain: Result<GainJournalier, CeQuiManque>,
+    pub conditions: Vec<ConditionDOuverture>,
+    pub gain: Result<GainJournalier, ManqueDuGain>,
     pub duree: Jours,
     pub semaines: u32,
 }
 
 impl IndemniteDeMaternite {
     /// La premiere condition remplie, s'il y en a une.
-    pub fn ouvre(&self) -> Option<&Condition> {
+    pub fn ouvre(&self) -> Option<&ConditionDOuverture> {
         self.conditions.iter().find(|c| c.remplie())
     }
 }
@@ -219,7 +219,7 @@ impl IndemniteDeMaternite {
 /// CE QUI MANQUE AU GAIN : les jours payes par France Travail (une case vide n'est pas zero), ou le plafond de la
 /// Securite sociale de l'annee (le bareme n'est pas livre).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CeQuiManque {
+pub enum ManqueDuGain {
     JoursFranceTravail,
     Plafond(Annee),
 }
@@ -250,24 +250,24 @@ fn smic(j: &Jour) -> R<Option<MontantUnitaire>> {
 
 /// LES CONDITIONS D'OUVERTURE D'UNE PERIODE `o` : les cachets, les heures, le salaire (quand le SMIC de la date est
 /// livre), chacun sur la fenetre, en mois civils ou en jours, qui compte le plus.
-fn conditions_de(o: &ConditionsDOuverture, longueur: Longueur, debut: &Jour, paies: &[Declare], heures_d_un_cachet: HeuresParUnite) -> R<[Option<Condition>; 3]> {
+fn conditions_de(o: &SeuilsDOuverture, longueur: LongueurDOuverture, debut: &Jour, paies: &[Declare], heures_d_un_cachet: HeuresParUnite) -> R<[Option<ConditionDOuverture>; 3]> {
     let fenetres = [(mois_civils_avant(debut, o.mois_civils)?, true), (jours_avant(debut, o.jours)?, false)];
     let cachets = |p: &Periode| -> Cachets { dans(paies, p).map(|d| d.cachets).sum() };
     let heures = |p: &Periode| -> Heures { dans(paies, p).map(|d| d.heures + d.cachets * heures_d_un_cachet).sum() };
     let (pc, mc) = if cachets(&fenetres[1].0) > cachets(&fenetres[0].0) { (fenetres[1].0, false) } else { (fenetres[0].0, true) };
     let (ph, mh) = if heures(&fenetres[1].0) > heures(&fenetres[0].0) { (fenetres[1].0, false) } else { (fenetres[0].0, true) };
-    let c = Condition { longueur, compte: Compte::Cachets { fait: cachets(&pc), exige: o.cachets }, sur: pc, en_mois_civils: mc };
-    let h = Condition { longueur, compte: Compte::Heures { fait: heures(&ph), exige: o.heures }, sur: ph, en_mois_civils: mh };
+    let c = ConditionDOuverture { longueur, compte: CompteDOuverture::Cachets { fait: cachets(&pc), exige: o.cachets }, sur: pc, en_mois_civils: mc };
+    let h = ConditionDOuverture { longueur, compte: CompteDOuverture::Heures { fait: heures(&ph), exige: o.heures }, sur: ph, en_mois_civils: mh };
     // LE SALAIRE : des cotisations aux memes taux se comparent comme les salaires qui les portent (inference) ; le SMIC
     // est celui du premier jour de la periode (R. 313-3, 1°, a), ou du 1er janvier qui precede son debut (R. 313-7, a).
     let ps = mois_civils_avant(debut, o.mois_du_salaire)?;
     let jour_du_smic = match longueur {
-        Longueur::Courte => ps.debut(),
-        Longueur::Longue => Annee::du_jour(&ps.debut()).premier_jour(),
+        LongueurDOuverture::Courte => ps.debut(),
+        LongueurDOuverture::Longue => Annee::du_jour(&ps.debut()).premier_jour(),
     };
     let s = smic(&jour_du_smic)?.map(|smic| {
         let fait: Montant = dans(paies, &ps).filter_map(|d| d.brut).sum();
-        Condition { longueur, compte: Compte::Salaire { fait, exige: o.fois_le_smic * smic }, sur: ps, en_mois_civils: true }
+        ConditionDOuverture { longueur, compte: CompteDOuverture::Salaire { fait, exige: o.fois_le_smic * smic }, sur: ps, en_mois_civils: true }
     });
     Ok([Some(c), Some(h), s])
 }
@@ -276,25 +276,25 @@ fn conditions_de(o: &ConditionsDOuverture, longueur: Longueur, debut: &Jour, pai
 /// indemnisees `periodes` et les jours payes par France Travail dans l'annee avant (`None` : pas dits).
 pub fn indemnite(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jours_france_travail: Option<Jours>) -> R<IndemniteDeMaternite> {
     let t = maternite()?;
-    let [cl, hl, sl] = conditions_de(&t.longue, Longueur::Longue, debut, paies, t.heures_d_un_cachet.heures)?;
-    let [cc, hc, sc] = conditions_de(&t.courte, Longueur::Courte, debut, paies, t.heures_d_un_cachet.heures)?;
+    let [cl, hl, sl] = conditions_de(&t.longue, LongueurDOuverture::Longue, debut, paies, t.heures_d_un_cachet.heures)?;
+    let [cc, hc, sc] = conditions_de(&t.courte, LongueurDOuverture::Courte, debut, paies, t.heures_d_un_cachet.heures)?;
     let conditions = [cl, cc, hl, hc, sl, sc].into_iter().flatten().collect();
     let duree = Jours::fixes(t.duree.semaines * 7);
     let gain = match jours_france_travail {
-        None => Err(CeQuiManque::JoursFranceTravail),
+        None => Err(ManqueDuGain::JoursFranceTravail),
         Some(jft) => gain(&t, debut, paies, periodes, jft)?,
     };
     Ok(IndemniteDeMaternite { conditions, gain, duree, semaines: t.duree.semaines })
 }
 
 /// LE GAIN JOURNALIER (voir `GainJournalier`) ; `Err` : le plafond de l'annee n'est pas livre.
-fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jours) -> R<Result<GainJournalier, CeQuiManque>> {
+fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jours) -> R<Result<GainJournalier, ManqueDuGain>> {
     let reference = mois_civils_avant(debut, t.gain.mois_civils)?;
     // Le plafond en vigueur le dernier jour du mois civil qui precede le conge (R. 331-5, al. 2).
     let veille = Mois::du_jour(debut).precedent().dernier_jour();
     let an = Annee::du_jour(&veille);
     let Some(plafond) = crate::contexte::socle_livre_lu(an)?.and_then(|p| p.plafond_securite_sociale).map(|p| p.mensuel) else {
-        return Ok(Err(CeQuiManque::Plafond(an)));
+        return Ok(Err(ManqueDuGain::Plafond(an)));
     };
     let mut retenues = Vec::new();
     let mut sans_brut = 0;
@@ -359,7 +359,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
 /// LE MINIMUM (arrete du 22 decembre 1955, art. 1 et 2) : 1/365 du minimum annuel de la pension d'invalidite en vigueur
 /// au debut du conge, sans depasser le salaire journalier moyen du trimestre civil precedent, sur ses jours de
 /// calendrier (inference) ; aucun : le minimum de la pension n'est pas livre pour cette date.
-fn minimum(t: &Maternite, debut: &Jour, paies: &[Declare]) -> R<Option<MinimumCompte>> {
+fn minimum(t: &Maternite, debut: &Jour, paies: &[Declare]) -> R<Option<MinimumRetenu>> {
     let Some(pension) = t.minimum.pension_minimale.iter().filter(|p| p.depuis <= *debut).max_by_key(|p| p.depuis) else { return Ok(None) };
     let Some(par_jour) = pension.mensuelle.fois(12).par_jour(t.minimum.jours) else { return Ok(None) };
     let m = Mois::du_jour(debut);
@@ -367,5 +367,5 @@ fn minimum(t: &Maternite, debut: &Jour, paies: &[Declare]) -> R<Option<MinimumCo
     let trimestre = Periode::du_au(premier_du_trimestre.avant(Duree::mois(3))?.premier_jour(), premier_du_trimestre.precedent().dernier_jour())?;
     let brut: Montant = dans(paies, &trimestre).filter_map(|d| d.brut).sum();
     let Some(moyen_du_trimestre) = brut.par_jour(Jours::de_dates(trimestre.duree().jours_a_ecrire() as usize)) else { return Ok(None) };
-    Ok(Some(MinimumCompte { pension_mensuelle: pension.mensuelle, par_jour, trimestre, moyen_du_trimestre, retenu: par_jour.min(moyen_du_trimestre) }))
+    Ok(Some(MinimumRetenu { pension_mensuelle: pension.mensuelle, par_jour, trimestre, moyen_du_trimestre, retenu: par_jour.min(moyen_du_trimestre) }))
 }
