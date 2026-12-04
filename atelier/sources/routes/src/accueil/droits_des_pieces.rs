@@ -45,8 +45,8 @@
 //! contrat qui a ouvert le droit precedent (art. 9 §1 a et b), et la reponse dit alors la periode et les heures
 //! exigees. Les heures, en vert, et l'allocation journaliere de son annexe (`droit::allocation`, chaque paie sous sa
 //! limite, art. 11 §3) ; ou ce qui manque, jusqu'a quand (la date anniversaire quand elle est a venir, sinon le jour ou
-//! la plus ancienne paie sort de la periode) et la part faite. Puis une carte par paie (sa fin, sa nature, les cachets, les heures, le brut, l'employeur),
-//! la date anniversaire sous la ligne a saisir ; le depot ; une ligne par piece (`PieceDite`). Le reste est sous
+//! la plus ancienne paie sort de la periode) et la part faite. Puis une carte par paie (sa fin, sa nature, les cachets,
+//! les heures, le brut, l'employeur), la date anniversaire sous la ligne a saisir ; le depot ; une ligne par piece (`PieceDite`). Le reste est sous
 //! « Avancé » (`AvanceDit`) : l'allocation visee, l'annee de chomage, les dates d'embauche, le detail du calcul, et ce
 //! que la route lit de chaque piece. Des chiffres, pas un conseil.
 //!
@@ -2980,20 +2980,18 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
             }
         }
         false => {
-            // Jusqu'a quand ; sans butoir ni date anniversaire, la fenetre.
-            let a_la_date = a_partir.position.periode.fin();
-            let quand = match (jusqu_a, a_la_date == aujourdhui) {
-                (Some(j), _) => j,
-                (None, true) => "sur les 12 derniers mois".to_string(),
-                (None, false) => format!("sur les 12 mois au {}", a_la_date.jj_mm_aaaa()),
-            };
             // La part du seuil faite, en pourcent (la barre de la reponse), jamais au-dela du seuil.
             let part = faites.rapport(a_partir.heures_exigees).map(|r| r.en_taux().au_pair(0).min(Taux::CENT_POUR_CENT));
-            // Les heures sur ce qu'il faut : sur les 12 mois, ou sur la periode allongee par la date anniversaire, qui
-            // remonte au plus pres de la fin de contrat qui a ouvert le droit precedent (art. 9 §1 a) sans les donner.
-            let heures_sur = match periode_allongee(&a_partir, faites) {
-                Some(p) => format!("{}, {}", p, quand),
-                None => format!("{} h sur {}, {}", dit(faites), exigees, quand),
+            // Les heures sur ce qu'il faut, et jusqu'a quand : sur les 12 mois (sans butoir ni date anniversaire, la
+            // fenetre dit quand), ou sur la periode allongee par la date anniversaire, qui remonte au plus pres de la fin
+            // de contrat qui a ouvert le droit precedent (art. 9 §1 a) sans les donner.
+            let a_la_date = a_partir.position.periode.fin();
+            let heures_sur = match (periode_allongee(&a_partir, faites), jusqu_a) {
+                (Some(p), Some(j)) => format!("{}, {}", p, j),
+                (Some(p), None) => p,
+                (None, Some(j)) => format!("{} h sur {}, {}", dit(faites), exigees, j),
+                (None, None) if a_la_date == aujourdhui => format!("{} h sur {}, sur les 12 derniers mois", dit(faites), exigees),
+                (None, None) => format!("{} h sur {}, sur les 12 mois au {}", dit(faites), exigees, a_la_date.jj_mm_aaaa()),
             };
             let sous = match a_partir.precedente {
                 Some(p) => format!("{} · même en remontant jusqu'au {}, la fin du contrat qui a ouvert votre dernier droit, il en manque", heures_sur, p.jj_mm_aaaa()),
