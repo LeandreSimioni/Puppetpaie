@@ -74,11 +74,14 @@ cadre « / »            la page du logiciel, inchangée : `/`, `/js/…`, `/api
     `logiciel/EDITION.json` (`{"edition": "bride"}`) et `PORTABLE.json` (il suffit qu'il existe) ; aucune fictive :
     le catalogue en fait les tuiles de l'accueil. Le
     lecteur de tar de `moteur.js` ne prend que des dossiers et des fichiers ordinaires (ustar, GNU, pax).
-  - `<dossier>.tar.gz` : une fictive livrée (`tar czf … -C fictives/<dossier> .`, sans coffre, jeton ni journal de la
-    fenêtre). Au clic sur sa tuile, la route `fictives-telecharger` demande à la page, par l'import
-    `puppetpaie.telecharger`, l'archive et le dossier où la déballer (`/demo/maj/fictives-recues/…`, seul chemin
-    admis) ; `moteur.js` la télécharge sur le même site, dit l'avancement (reçus, attendus) à chaque relecture, et
-    le moteur la pose. La démo ne vérifie pas de signature : l'archive vient du même site que le moteur.
+  - `<dossier>.tar.gz` : une fictive livrée, ce que l'archive signée des fictives en porte, aux mêmes exclusions
+    (`moteur maj --archiver-la-demo`, `publication::publier::archiver_la_demo`). Au clic sur sa tuile, la route
+    `fictives-telecharger` demande à la page, par l'import `puppetpaie.telecharger`, l'archive et le dossier où la
+    déballer (sous `/demo/maj/fictives-recues/`, que le moteur nomme : la page n'écrit aucun chemin) ; `moteur.js` la
+    télécharge sur le même site, dit l'avancement (reçus, attendus) à chaque relecture, et le moteur la pose. Seul un
+    échec du réseau se dit « hors ligne » ; un serveur qui répond une erreur, l'archive n'y est pas ; une archive qui
+    ne se décompresse ou ne se déballe pas, illisible. La démo ne vérifie pas de signature : l'archive vient du même
+    site que le moteur.
 
 ## Ce que le serveur doit servir sous `/demo/`
 

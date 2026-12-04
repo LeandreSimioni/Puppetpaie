@@ -893,7 +893,7 @@ pub fn fictive_livree(inst: &Path, id: &IdDeCompagnie) -> R<Compagnie> {
             return Ok(c);
         }
     }
-    Err(socle::echec::refus("Seule une compagnie fictive livrée se remet à zéro."))
+    Err(socle::echec::refus("Seule une compagnie fictive livrée se remet à zéro : choisissez l'une de leurs tuiles."))
 }
 
 /// La fictive `racine` remplacee par `neuve`, telle que la version installee la livre ; ce qui appartient au poste

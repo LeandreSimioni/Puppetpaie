@@ -5165,10 +5165,12 @@ nommer cette version, sinon « mettez d'abord PuppetPaie à jour »), la vérifi
 (condensat, signature, puis l'empreinte de ce qu'elle porte), la déballe dans
 `maj/fictives-recues/` et pose les fictives qui manquent, sans jamais toucher à
 une fictive déjà là ; la route rend l'avancement (`AvancementDesFictives`), que la
-page relit jusqu'à `fini` (`patienter` attend la fin, en ligne de commande).
+page relit jusqu'à `fini` ; `moteur route` attend la fin (`Options::au_terminal`).
 « Remettre à zéro » (`DemandeDeFictive::RemiseAZero`) retélécharge de même et
 remplace la fictive, en gardant ce qui appartient au poste (`PROPRES_AU_POSTE`) ;
-hors ligne, rien n'est effacé. Le dépôt de travail ne reçoit rien. Une
+hors ligne, rien n'est effacé. Le dépôt de travail ne reçoit rien. Les photos
+d'origine qu'une version d'avant prenait (`fictives/.origine/`) s'effacent au
+lancement (`installation::effacer_les_anciennes_photos`). Une
 installation retient ce qu'elle a posé dans `fictives/.livraison.json`
 (`empreinte`, et `posees` : le nom et l'empreinte de chaque fictive) ; chaque
 fictive posée porte sa marque, `.livree.json` (son empreinte). Dans la démo du

@@ -485,14 +485,14 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
         });
     }
     // Les fictives du catalogue qui ne sont pas encore la : leur tuile, que le premier clic telecharge. Un catalogue qui
-    // manque ou ne se lit pas ne ferme pas l'accueil : il n'y a pas de tuile a telecharger, la phrase dit quoi faire, et
-    // l'echec se note pour le diagnostic.
+    // manque ou ne se lit pas ne ferme pas l'accueil : les compagnies presentes s'y montrent, il n'y a pas de tuile a
+    // telecharger, la phrase dit quoi faire, et l'echec se note pour le diagnostic.
     let fictives = inst.join(compagnies::DOSSIER_FICTIVES);
     let (catalogue, sans_catalogue) = match compagnies::fictives_du_catalogue() {
-        Ok(c) => (c, None),
+        Ok(c) => (c, false),
         Err(e) => {
-            socle::echec::noter_echec(Some(e.classe), &e.en_lignes());
-            (Vec::new(), Some(e.phrase))
+            socle::echec::noter_echec(e.classe, &e.en_lignes());
+            (Vec::new(), true)
         }
     };
     for f in catalogue {
@@ -514,9 +514,10 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
     }
     let a_garder: Vec<suppression::Gardee> = suppression::a_garder(inst)?.into_iter().map(|c| suppression::Gardee { id: c.id, nom: c.nom }).collect();
     let reelles = cies.iter().filter(|c| c.reelle).count();
-    let phrase = match sans_catalogue {
-        None => socle::phrase!("{} compagnie(s), dont {} fictive(s).", cies.len(), cies.len() - reelles),
-        Some(quoi_faire) => socle::phrase!("{} compagnie(s), dont {} fictive(s). {}", cies.len(), cies.len() - reelles, quoi_faire),
+    let phrase = if sans_catalogue {
+        socle::phrase!("{} compagnie(s), dont {} fictive(s). Réinstallez pour les autres fictives.", cies.len(), cies.len() - reelles)
+    } else {
+        socle::phrase!("{} compagnie(s), dont {} fictive(s).", cies.len(), cies.len() - reelles)
     };
     let phrases: Vec<Phrase> = cies
         .iter()

@@ -101,7 +101,7 @@ Page custom PageMode PageModeQuitter
 !insertmacro MUI_PAGE_FINISH
 
 ; --- Les pages du desinstalleur ---
-!define MUI_UNCONFIRMPAGE_TEXT_TOP "Le désinstalleur retire le programme (« logiciel ») et les compagnies fictives (« fictives ») tels qu'ils ont été installés, la mise à jour préparée (« maj »), le raccourci du menu Démarrer, et le choix bridé / débloqué retenu sur ce poste.$\r$\n$\r$\nIl LAISSE vos données : « prive », « compagnies », et tout ce que le logiciel a écrit dans ce dossier."
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "Le désinstalleur retire le programme (« logiciel ») tel qu'il a été installé, la mise à jour préparée (« maj »), le raccourci du menu Démarrer, et le choix bridé / débloqué retenu sur ce poste.$\r$\n$\r$\nIl LAISSE vos données : « prive », « compagnies », et tout ce que le logiciel a écrit dans ce dossier."
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "${NOM} est désinstallé"
