@@ -187,6 +187,10 @@ pub enum Emetteur {
     /// L'Insee : la nomenclature des professions (PCS-ESE).
     Insee,
     NetEntreprises,
+    /// L'Assurance maladie : ses pages d'ameli.fr (le minimum de la pension d'invalidite de l'annee).
+    AssuranceMaladie,
+    /// Un syndicat : ses fiches pratiques (le SNAM-CGT, le diviseur du gain journalier d'une intermittente).
+    Syndicat,
     /// Le mode d'emploi du logiciel : ce que PuppetPaie fait, pas une regle.
     Puppetpaie,
 }

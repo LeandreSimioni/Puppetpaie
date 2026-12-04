@@ -89,6 +89,7 @@ pub mod kilometrique;
 pub mod maintien;
 pub mod majoration_chomage;
 pub mod marqueurs;
+pub mod maternite;
 pub mod minima;
 pub mod missions;
 pub mod nationalite;

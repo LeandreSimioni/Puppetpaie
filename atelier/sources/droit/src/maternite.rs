@@ -1,0 +1,363 @@
+//! L'INDEMNITE JOURNALIERE DE MATERNITE D'UNE INTERMITTENTE, estimee depuis ses paies (ticket #728 ; les textes :
+//! `atelier/reference/sources/ij-maternite-intermittents/LISEZ-MOI.md`) :
+//!
+//! - L'OUVERTURE (`Condition`) : sur la courte periode de R. 313-3, 1° (150 heures sur les trois mois civils ou les 90
+//!   jours avant le conge ; 9 cachets, arrete du 4 mai 2017, art. 1, a ; ou le salaire de 1 015 SMIC horaires sur six
+//!   mois civils), sinon sur la longue de R. 313-7 (600 heures sur douze mois civils ou 365 jours ; 36 cachets, art. 1,
+//!   f ; ou 2 030 SMIC horaires sur douze mois civils). Les jours assimiles de R. 313-8 ne se comptent pas : ceux
+//!   qu'indemnise un maintien de droits (L. 161-8, L. 311-5) en sont exclus, et rien ne dit ici lesquels le sont.
+//! - LE GAIN JOURNALIER (`GainJournalier`) : les paies des douze mois civils avant le conge (R. 323-4, 3°), chacune dans
+//!   la limite du plafond mensuel en vigueur le dernier jour du mois qui precede le conge (R. 331-5, al. 2), diminuees du
+//!   taux forfaitaire (21 %, arrete du 28 mars 2013, lu dans `permanents-base.json`), divisees par 365 moins les jours
+//!   payes par France Travail et les jours indemnises par la Securite sociale (la circulaire de 2017 et le SNAM-CGT) ;
+//!   au plus douze plafonds sur 365 jours (R. 331-5, al. 1, et Ameli) ; au moins 1/365 du minimum annuel de la pension
+//!   d'invalidite, sans depasser le salaire journalier moyen du trimestre civil precedent (arrete du 22 decembre 1955).
+//! - LA DUREE (L. 331-3) : seize semaines.
+//!
+//! Les valeurs et leurs textes sont dans `maternite-intermittents.json` ; ce module n'a que les formules. Il rend des
+//! grandeurs ; la route `droits-des-pieces` les dit.
+
+use std::sync::{Arc, OnceLock};
+
+use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
+use crate::source::forme_notee;
+use socle::date::{Duree, Jour, Periode};
+use socle::echec::R;
+use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
+use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, Taux};
+use socle::mois::{Annee, Mois};
+
+forme_notee! {
+    /// `maternite-intermittents.json`, entier.
+    pub struct Maternite {
+        pub courte: ConditionsDOuverture,
+        pub longue: ConditionsDOuverture,
+        pub heures_d_un_cachet: HeuresDUnCachet,
+        pub gain: PeriodeDuGain,
+        pub diviseur: DiviseurDuGain,
+        pub maximum: MaximumDuGain,
+        pub minimum: MinimumDeLIndemnite,
+        pub duree: DureeDuConge,
+    }
+}
+
+forme_notee! {
+    /// Les conditions d'ouverture d'une periode (R. 313-3, 1° ; R. 313-7) : ses mois civils, ou ses jours ; les heures
+    /// et les cachets qu'il y faut ; les mois civils du salaire et le nombre de SMIC horaires qu'il doit atteindre.
+    pub struct ConditionsDOuverture {
+        pub mois_civils: u32,
+        pub jours: u32,
+        pub heures: Heures,
+        pub cachets: Cachets,
+        pub mois_du_salaire: u32,
+        pub fois_le_smic: Heures,
+    }
+}
+
+forme_notee! {
+    /// Les heures d'un cachet quand une periode mele cachets et heures (circulaire DSS du 19 avril 2017).
+    pub struct HeuresDUnCachet {
+        pub heures: HeuresParUnite,
+    }
+}
+
+forme_notee! {
+    /// Les mois civils dont les paies font le gain journalier (R. 323-4, 3°).
+    pub struct PeriodeDuGain {
+        pub mois_civils: u32,
+    }
+}
+
+forme_notee! {
+    /// Les jours que divise le gain, avant d'en retirer ceux de France Travail et de la Securite sociale.
+    pub struct DiviseurDuGain {
+        pub jours: Jours,
+    }
+}
+
+forme_notee! {
+    /// Le maximum : tant de plafonds mensuels, diminues du taux forfaitaire, sur les jours du diviseur.
+    pub struct MaximumDuGain {
+        pub plafonds_mensuels: usize,
+    }
+}
+
+forme_notee! {
+    /// Le minimum : le minimum annuel de la pension d'invalidite sur `jours` (arrete du 22 decembre 1955), et ce minimum,
+    /// mensuel, date.
+    pub struct MinimumDeLIndemnite {
+        pub jours: Jours,
+        pub pension_minimale: Vec<PensionMinimale>,
+    }
+}
+
+forme_notee! {
+    /// Le minimum mensuel de la pension d'invalidite, depuis `depuis`.
+    pub struct PensionMinimale {
+        pub depuis: Jour,
+        pub mensuelle: Montant,
+    }
+}
+
+forme_notee! {
+    /// La duree du conge pour un enfant, en semaines (L. 331-3).
+    pub struct DureeDuConge {
+        pub semaines: u32,
+    }
+}
+
+/// LA SEULE LECTURE DE `maternite-intermittents.json` : sa forme.
+pub fn maternite() -> R<Arc<Maternite>> {
+    static CACHE: OnceLock<FormeGardee<Maternite>> = OnceLock::new();
+    forme_en_cache(&CACHE, &const { CheminRelatif::du_moteur("maternite-intermittents.json") }, "La table livrée de l'indemnité de maternité ne se lit pas : le signaler au développeur.", Ok)
+}
+
+/// LA PERIODE D'OUVERTURE dont une condition se compte : la courte (R. 313-3, 1°) ou la longue (R. 313-7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Longueur {
+    Courte,
+    Longue,
+}
+
+/// CE QU'UNE CONDITION D'OUVERTURE COMPTE, et ce qu'il y faut : des cachets, des heures (chaque cachet pour ses heures),
+/// ou le salaire brut.
+#[derive(Debug, Clone, Copy)]
+pub enum Compte {
+    Cachets { fait: Cachets, exige: Cachets },
+    Heures { fait: Heures, exige: Heures },
+    Salaire { fait: Montant, exige: Montant },
+}
+
+/// UNE CONDITION D'OUVERTURE, comptee sur sa periode : en mois civils (`en_mois_civils`) ou en jours avant le conge,
+/// celle des deux qui compte le plus.
+#[derive(Debug, Clone, Copy)]
+pub struct Condition {
+    pub longueur: Longueur,
+    pub compte: Compte,
+    pub sur: Periode,
+    pub en_mois_civils: bool,
+}
+
+impl Condition {
+    /// Est-elle remplie ?
+    pub fn remplie(&self) -> bool {
+        match self.compte {
+            Compte::Cachets { fait, exige } => fait >= exige,
+            Compte::Heures { fait, exige } => fait >= exige,
+            Compte::Salaire { fait, exige } => fait >= exige,
+        }
+    }
+}
+
+/// UNE PAIE DU GAIN : sa fin, son brut, et ce qui en compte sous le plafond.
+#[derive(Debug, Clone, Copy)]
+pub struct PaieDuGain {
+    pub fin: Jour,
+    pub brut: Montant,
+    pub retenu: Montant,
+}
+
+/// LE MINIMUM DE L'INDEMNITE : 1/365 du minimum annuel de la pension d'invalidite, et le salaire journalier moyen du
+/// trimestre civil precedent, qu'il ne depasse pas (aucun : aucun jour dans le trimestre, ce qui n'arrive pas).
+#[derive(Debug, Clone, Copy)]
+pub struct MinimumCompte {
+    pub pension_mensuelle: Montant,
+    pub par_jour: MontantUnitaire,
+    pub trimestre: Periode,
+    pub moyen_du_trimestre: MontantUnitaire,
+    pub retenu: MontantUnitaire,
+}
+
+/// LE GAIN JOURNALIER ET L'INDEMNITE : la periode de reference, le plafond du mois, les paies et ce qui en compte, les
+/// paies sans brut (qui ne comptent pas), le total, le taux forfaitaire et le total diminue, les jours retires du
+/// diviseur, le diviseur, le gain par jour, le maximum, le minimum (aucun : le minimum de la pension n'est pas livre
+/// pour la date), et l'indemnite par jour, au centime. `diviseur` nul ou negatif : rien ne se divise (`par_jour` vide).
+#[derive(Debug, Clone)]
+pub struct GainJournalier {
+    pub reference: Periode,
+    pub plafond: Montant,
+    pub paies: Vec<PaieDuGain>,
+    pub sans_brut: usize,
+    pub total: Montant,
+    pub abattement: Taux,
+    pub diminue: Montant,
+    pub jours_france_travail: Jours,
+    pub jours_securite_sociale: Jours,
+    /// Les periodes de maladie, d'affection de longue duree, d'accident du travail ou d'arret pendant un contrat qui
+    /// touchent la reference : leurs jours indemnises ne se lisent pas de leurs dates (le delai de carence, R. 323-1).
+    pub periodes_non_comptees: usize,
+    pub diviseur: Jours,
+    pub par_jour: Option<MontantUnitaire>,
+    pub maximum: MontantUnitaire,
+    pub minimum: Option<MinimumCompte>,
+    pub indemnite: Option<MontantUnitaire>,
+}
+
+/// CE QUE LE CALCUL DIT, pour un conge qui commence `debut` : les conditions d'ouverture, dans l'ordre ou elles se
+/// disent (les cachets, puis les heures, puis le salaire ; la longue periode d'abord) ; le gain, quand les jours payes
+/// par France Travail sont dits et le plafond de l'annee livre (`Err` : la phrase de ce qui manque) ; la duree.
+#[derive(Debug, Clone)]
+pub struct IndemniteDeMaternite {
+    pub conditions: Vec<Condition>,
+    pub gain: Result<GainJournalier, CeQuiManque>,
+    pub duree: Jours,
+}
+
+impl IndemniteDeMaternite {
+    /// La premiere condition remplie, s'il y en a une.
+    pub fn ouvre(&self) -> Option<&Condition> {
+        self.conditions.iter().find(|c| c.remplie())
+    }
+}
+
+/// CE QUI MANQUE AU GAIN : les jours payes par France Travail (une case vide n'est pas zero), ou le plafond de la
+/// Securite sociale de l'annee (le bareme n'est pas livre).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CeQuiManque {
+    JoursFranceTravail,
+    Plafond(Annee),
+}
+
+/// Les mois civils `n` qui precedent le mois du jour `debut`, en une periode.
+fn mois_civils_avant(debut: &Jour, n: u32) -> R<Periode> {
+    let m = Mois::du_jour(debut);
+    Periode::du_au(m.avant(Duree::mois(n))?.premier_jour(), m.precedent().dernier_jour())
+}
+
+/// Les `n` jours qui precedent `debut`, en une periode.
+fn jours_avant(debut: &Jour, n: u32) -> R<Periode> {
+    Periode::du_au(debut.avant(Duree::jours(n))?, debut.avant(Duree::jours(1))?)
+}
+
+/// Les paies dont la fin tombe dans `p` (une paie compte dans le mois de sa fin : inference).
+fn dans<'a>(paies: &'a [Declare], p: &'a Periode) -> impl Iterator<Item = &'a Declare> + 'a {
+    paies.iter().filter(move |d| p.contient(&d.fin))
+}
+
+/// Le SMIC horaire en vigueur le jour `j`, du bareme livre de son annee ; aucun : le bareme n'est pas livre.
+fn smic(j: &Jour) -> R<Option<MontantUnitaire>> {
+    match crate::contexte::socle_livre_lu(Annee::du_jour(j))? {
+        Some(p) => Ok(crate::contexte::smic_en_vigueur(&p.smic_horaire, j)?.map(|(_, v)| v)),
+        None => Ok(None),
+    }
+}
+
+/// LES CONDITIONS D'OUVERTURE D'UNE PERIODE `o` : les cachets, les heures, le salaire (quand le SMIC de la date est
+/// livre), chacun sur la fenetre, en mois civils ou en jours, qui compte le plus.
+fn conditions_de(o: &ConditionsDOuverture, longueur: Longueur, debut: &Jour, paies: &[Declare], heures_d_un_cachet: HeuresParUnite) -> R<[Option<Condition>; 3]> {
+    let fenetres = [(mois_civils_avant(debut, o.mois_civils)?, true), (jours_avant(debut, o.jours)?, false)];
+    let cachets = |p: &Periode| -> Cachets { dans(paies, p).map(|d| d.cachets).sum() };
+    let heures = |p: &Periode| -> Heures { dans(paies, p).map(|d| d.heures + d.cachets * heures_d_un_cachet).sum() };
+    let (pc, mc) = if cachets(&fenetres[1].0) > cachets(&fenetres[0].0) { (fenetres[1].0, false) } else { (fenetres[0].0, true) };
+    let (ph, mh) = if heures(&fenetres[1].0) > heures(&fenetres[0].0) { (fenetres[1].0, false) } else { (fenetres[0].0, true) };
+    let c = Condition { longueur, compte: Compte::Cachets { fait: cachets(&pc), exige: o.cachets }, sur: pc, en_mois_civils: mc };
+    let h = Condition { longueur, compte: Compte::Heures { fait: heures(&ph), exige: o.heures }, sur: ph, en_mois_civils: mh };
+    // LE SALAIRE : des cotisations aux memes taux se comparent comme les salaires qui les portent (inference) ; le SMIC
+    // est celui du premier jour de la periode (R. 313-3, 1°, a), ou du 1er janvier qui precede son debut (R. 313-7, a).
+    let ps = mois_civils_avant(debut, o.mois_du_salaire)?;
+    let jour_du_smic = match longueur {
+        Longueur::Courte => ps.debut(),
+        Longueur::Longue => Annee::du_jour(&ps.debut()).premier_jour(),
+    };
+    let s = smic(&jour_du_smic)?.map(|smic| {
+        let fait: Montant = dans(paies, &ps).filter_map(|d| d.brut).sum();
+        Condition { longueur, compte: Compte::Salaire { fait, exige: o.fois_le_smic * smic }, sur: ps, en_mois_civils: true }
+    });
+    Ok([Some(c), Some(h), s])
+}
+
+/// L'INDEMNITE DE MATERNITE d'un conge qui commence `debut`, depuis les paies `paies` de la personne, ses periodes
+/// indemnisees `periodes` et les jours payes par France Travail dans l'annee avant (`None` : pas dits).
+pub fn indemnite(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jours_france_travail: Option<Jours>) -> R<IndemniteDeMaternite> {
+    let t = maternite()?;
+    let [cl, hl, sl] = conditions_de(&t.longue, Longueur::Longue, debut, paies, t.heures_d_un_cachet.heures)?;
+    let [cc, hc, sc] = conditions_de(&t.courte, Longueur::Courte, debut, paies, t.heures_d_un_cachet.heures)?;
+    let conditions = [cl, cc, hl, hc, sl, sc].into_iter().flatten().collect();
+    let duree = Jours::fixes(t.duree.semaines * 7);
+    let gain = match jours_france_travail {
+        None => Err(CeQuiManque::JoursFranceTravail),
+        Some(jft) => gain(&t, debut, paies, periodes, jft)?,
+    };
+    Ok(IndemniteDeMaternite { conditions, gain, duree })
+}
+
+/// LE GAIN JOURNALIER (voir `GainJournalier`) ; `Err` : le plafond de l'annee n'est pas livre.
+fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jours) -> R<Result<GainJournalier, CeQuiManque>> {
+    let reference = mois_civils_avant(debut, t.gain.mois_civils)?;
+    // Le plafond en vigueur le dernier jour du mois civil qui precede le conge (R. 331-5, al. 2).
+    let veille = Mois::du_jour(debut).precedent().dernier_jour();
+    let an = Annee::du_jour(&veille);
+    let Some(plafond) = crate::contexte::socle_livre_lu(an)?.and_then(|p| p.plafond_securite_sociale).map(|p| p.mensuel) else {
+        return Ok(Err(CeQuiManque::Plafond(an)));
+    };
+    let mut retenues = Vec::new();
+    let mut sans_brut = 0;
+    for d in dans(paies, &reference) {
+        match d.brut {
+            Some(brut) => retenues.push(PaieDuGain { fin: d.fin, brut, retenu: brut.min(plafond) }),
+            None => sans_brut += 1,
+        }
+    }
+    retenues.sort_by_key(|p| p.fin);
+    let total: Montant = retenues.iter().map(|p| p.retenu).sum();
+    let abattement = crate::permanents::regles()?.indemnites_journalieres.principe_accident.taux_forfaitaire;
+    let diminue = total - total.fois_taux(abattement);
+    // Les jours indemnises par la Securite sociale : ceux d'un conge de maternite, de paternite ou d'adoption, qui le
+    // sont tous ; ceux d'une maladie ou d'un accident ne se lisent pas de leurs dates (le delai de carence, R. 323-1).
+    let mut jiss = Jours::ZERO;
+    let mut periodes_non_comptees = 0;
+    for p in periodes {
+        let Some(commun) = p.periode.croise(&reference) else { continue };
+        match p.nature {
+            NatureDeLaPeriode::Maternite | NatureDeLaPeriode::Paternite | NatureDeLaPeriode::Adoption => jiss += Jours::de_dates(commun.duree().jours_a_ecrire() as usize),
+            NatureDeLaPeriode::Maladie | NatureDeLaPeriode::AffectionDeLongueDuree | NatureDeLaPeriode::AccidentDuTravail | NatureDeLaPeriode::ArretPendantUnContrat => periodes_non_comptees += 1,
+        }
+    }
+    let diviseur = t.diviseur.jours - jft - jiss;
+    let par_jour = match diviseur > Jours::ZERO {
+        true => diminue.par_jour(diviseur),
+        false => None,
+    };
+    let douze = plafond.fois(t.maximum.plafonds_mensuels);
+    let maximum = (douze - douze.fois_taux(abattement)).par_jour(t.diviseur.jours).ok_or_else(|| socle::refus!("La table livrée de l'indemnité de maternité dit un diviseur nul : le signaler au développeur."))?;
+    let minimum = minimum(t, debut, paies)?;
+    let indemnite = par_jour.map(|g| {
+        let borne = g.min(maximum);
+        match minimum {
+            Some(m) => borne.max(m.retenu),
+            None => borne,
+        }
+        .au_centime()
+    });
+    Ok(Ok(GainJournalier {
+        reference,
+        plafond,
+        paies: retenues,
+        sans_brut,
+        total,
+        abattement,
+        diminue,
+        jours_france_travail: jft,
+        jours_securite_sociale: jiss,
+        periodes_non_comptees,
+        diviseur,
+        par_jour,
+        maximum,
+        minimum,
+        indemnite,
+    }))
+}
+
+/// LE MINIMUM (arrete du 22 decembre 1955, art. 1 et 2) : 1/365 du minimum annuel de la pension d'invalidite en vigueur
+/// au debut du conge, sans depasser le salaire journalier moyen du trimestre civil precedent, sur ses jours de
+/// calendrier (inference) ; aucun : le minimum de la pension n'est pas livre pour cette date.
+fn minimum(t: &Maternite, debut: &Jour, paies: &[Declare]) -> R<Option<MinimumCompte>> {
+    let Some(pension) = t.minimum.pension_minimale.iter().filter(|p| p.depuis <= *debut).max_by_key(|p| p.depuis) else { return Ok(None) };
+    let Some(par_jour) = pension.mensuelle.fois(12).par_jour(t.minimum.jours) else { return Ok(None) };
+    let m = Mois::du_jour(debut);
+    let premier_du_trimestre = m.avant(Duree::mois((m.numero() - 1) % 3))?;
+    let trimestre = Periode::du_au(premier_du_trimestre.avant(Duree::mois(3))?.premier_jour(), premier_du_trimestre.precedent().dernier_jour())?;
+    let brut: Montant = dans(paies, &trimestre).filter_map(|d| d.brut).sum();
+    let Some(moyen_du_trimestre) = brut.par_jour(Jours::de_dates(trimestre.duree().jours_a_ecrire() as usize)) else { return Ok(None) };
+    Ok(Some(MinimumCompte { pension_mensuelle: pension.mensuelle, par_jour, trimestre, moyen_du_trimestre, retenu: par_jour.min(moyen_du_trimestre) }))
+}
