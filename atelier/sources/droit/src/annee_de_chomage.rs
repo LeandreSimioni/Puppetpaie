@@ -133,8 +133,9 @@ pub struct TravailDuMois {
     pub salaire: Option<Montant>,
 }
 
-/// L'ALLOCATION D'UN JOUR PAYE : la brute ; le salaire journalier moyen (art. 19) et la participation qu'il donne, exacts ;
-/// la CSG et la CRDS ; et la nette, ce qu'un jour paye verse.
+/// L'ALLOCATION D'UN JOUR PAYE : la brute ; le salaire journalier moyen (art. 19) et la participation retenue
+/// (`participation_retraite` : sans faire descendre l'allocation sous l'allocation minimale), exacts ; la CSG et la
+/// CRDS ; et la nette, ce qu'un jour paye verse.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AllocationDuJour {
     pub brute: Montant,
@@ -281,10 +282,10 @@ pub fn plafond_mensuel_livre(an: Annee) -> R<Option<(Annee, Montant)>> {
 }
 
 /// LA PARTICIPATION RETRAITE D'UN JOUR (art. 19) sur l'allocation brute `allocation` de l'annexe `annexe` : le salaire
-/// journalier moyen (le salaire de reference `salaire` sur les jours de ses heures `heures`), la participation (son taux
-/// de ce salaire), et l'allocation apres elle, qui ne descend pas sous l'allocation minimale ni ne passe la brute. C'est
-/// l'allocation d'un jour telle qu'on la dit (Léandre, 04/12/2026 : un seul montant par jour, apres la participation
-/// retraite).
+/// journalier moyen (le salaire de reference `salaire` sur les jours de ses heures `heures`), la participation retenue
+/// (son taux de ce salaire, sans faire descendre l'allocation sous l'allocation minimale, ni plus que la brute), et
+/// l'allocation apres elle. C'est l'allocation d'un jour telle qu'on la dit (Léandre, 04/12/2026 : un seul montant par
+/// jour, apres la participation retraite), et la seule participation que retient un jour paye (`annee`).
 pub fn participation_retraite(t: &Allocation, annexe: AnnexeChomage, salaire: Montant, heures: Heures, allocation: Montant) -> R<(MontantUnitaire, Montant, Montant)> {
     let a = t.activite(annexe);
     let jours = heures.en_jours(a.heures_par_jour).ok_or_else(|| socle::fichiers::absent("heures_par_jour"))?;
@@ -292,9 +293,9 @@ pub fn participation_retraite(t: &Allocation, annexe: AnnexeChomage, salaire: Mo
         Some(s) => s,
         None => return Err(socle::refus!("le salaire journalier moyen ne se calcule pas : aucune heure travaillée")),
     };
-    let participation = sjm.fois_taux(t.participation.taux).fois(1);
-    let apres = (allocation - participation).max(t.aj_minimale.montant).min(allocation);
-    Ok((sjm, participation, apres))
+    let due = sjm.fois_taux(t.participation.taux).fois(1);
+    let apres = (allocation - due).max(t.aj_minimale.montant).min(allocation);
+    Ok((sjm, allocation - apres, apres))
 }
 
 /// L'ALLOCATION D'UN JOUR PAYE (art. 19 ; circulaire Unedic 2026-06, fiche 2, § 7, exemple 20) : voir le module. La CSG

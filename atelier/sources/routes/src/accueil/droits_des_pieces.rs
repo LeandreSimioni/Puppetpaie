@@ -5071,7 +5071,8 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     }
     let comme = match travail.is_empty() {
         true => None,
-        false => aux_bouts(&travail)?,
+        // Le meme travail se dit avant la CSG et la CRDS, comme le chiffre : le taux n'y change rien.
+        false => droit::annee_de_chomage::annee(t, &o_bas, &travail, &pmss)?,
     };
     let (jour, jour_haut) = (&sans.jour, &sans_haut.jour);
     let au_plus = !sans.manques.is_empty();
@@ -5079,6 +5080,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     // la participation retraite, avant la CSG et la CRDS ; ses jours payes fois ce montant (`sous`), au centime pres de
     // chaque mois.
     let apres_participation = |x: &droit::annee_de_chomage::AnneeDeChomage| x.brute - x.participation;
+    let du_mois = |m: &droit::annee_de_chomage::MoisDeChomage| m.brute - m.participation;
     let chiffre = environ(apres_participation(&sans));
     let phrase = format!("Sans travailler, {} {} sur l'année qui vient", if au_plus { "au plus" } else { "environ" }, chiffre);
     let chiffre = match au_plus {
@@ -5121,48 +5123,38 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         total: ("Jours payés".to_string(), jours_dits(sans.jours_payes)),
     };
     precisions.push(format!(
-        "Participation retraite : {} par jour, {} de votre salaire journalier moyen de {} (art. 19).",
+        "Participation retraite : {} par jour, {} de votre salaire journalier moyen de {}, sans faire descendre l'allocation sous {} (art. 19).",
         euros(jour.participation),
         taux_dit(t.participation.taux),
-        euros(jour.salaire_journalier_moyen)
+        euros(jour.salaire_journalier_moyen),
+        euros(t.aj_minimale.montant)
     ));
-    let mut lignes = vec![
+    // LE MONTANT, sur la base du chiffre : l'allocation, moins la participation retraite ; la CSG et la CRDS, qui se
+    // prennent ensuite, se disent sous lui, sans changer le chiffre.
+    let lignes = vec![
         (format!("Allocation : {} jours à {}", jours_dits(sans.jours_payes), euros(jour.brute)), euros(sans.brute)),
         (format!("Participation retraite ({})", taux_dit(t.participation.taux)), format!("−\u{a0}{}", euros(sans.participation))),
     ];
-    match fourchette {
-        true => lignes.push((
-            format!("CSG et CRDS : de 0 à {} par jour, selon votre taux", euros(jour.contributions)),
-            format!("−\u{a0}{}", bouts(sans_haut.contributions, sans.contributions, euros::<Montant>)),
-        )),
-        false if !sans.contributions.est_nul() => lignes.push((format!("CSG et CRDS : {} par jour", euros(jour.contributions)), format!("−\u{a0}{}", euros(sans.contributions)))),
-        false => {}
-    }
-    let montant = CalculDit { lignes, total: ("Sur l'année".to_string(), bouts(sans.versee, sans_haut.versee, euros::<Montant>)) };
+    let total = match joue {
+        true => "Sur l'année, avant la CSG et la CRDS",
+        false => "Sur l'année",
+    };
+    let montant = CalculDit { lignes, total: (total.to_string(), euros(apres_participation(&sans))) };
     // Sous le plancher, la CSG ne joue pas : aucune phrase n'en parle.
     let mut aide = Vec::new();
     if joue {
         aide.push(match (c.csg, fourchette) {
             (_, true) => format!(
-                "Votre taux de CSG n'est pas dit : le chiffre va du taux plein (CSG de {} et CRDS de {}, prises sur l'allocation abattue de {}, sans faire passer l'allocation brute sous {} par jour) à l'exonération. Choisissez votre taux ci-dessous pour le chiffre exact.",
-                taux_dit(k.csg),
-                taux_dit(k.crds),
-                taux_dit(k.abattement),
-                euros(k.plancher)
+                "La CSG et la CRDS se prennent ensuite, selon votre taux : de 0 à {} sur l'année. Choisissez votre taux ci-dessous.",
+                euros(sans_haut.contributions.max(sans.contributions))
             ),
             (Some(TauxDeCsg::ExonereDeCsgEtDeCrds), false) => "Exonéré de CSG et de CRDS : ni l'une ni l'autre.".to_string(),
             (Some(TauxDeCsg::ExonereDeCsg), false) => format!(
-                "Exonéré de CSG : la CRDS seule, {} par jour, prise sur l'allocation abattue de {}, sans faire passer l'allocation brute sous {}.",
+                "Exonéré de CSG : la CRDS seule se prend ensuite, {} par jour, {} sur l'année.",
                 euros(jour.contributions),
-                taux_dit(k.abattement),
-                euros(k.plancher)
+                euros(sans.contributions)
             ),
-            (_, false) => format!(
-                "CSG et CRDS : {} par jour, prises sur l'allocation abattue de {}, sans faire passer l'allocation brute sous {}.",
-                euros(jour.contributions),
-                taux_dit(k.abattement),
-                euros(k.plancher)
-            ),
+            (_, false) => format!("La CSG et la CRDS se prennent ensuite : {} par jour, {} sur l'année.", euros(jour.contributions), euros(sans.contributions)),
         });
         // La cotisation au regime local d'Alsace-Moselle (circulaire Unedic 2026-06, fiche 2, § 7) n'est pas comptee :
         // elle ne touche que les affilies a ce regime, et une case de plus pour eux seuls alourdirait la case de tous ; la
@@ -5236,7 +5228,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     precisions.push("La franchise de congés payés compte les jours de travail de l'attestation employeur, pas les heures.".to_string());
     let comme = match comme {
         None => None,
-        Some((cm, cm_haut)) => {
+        Some(cm) => {
             let mot =|n: Cachets, h: Heures| -> String {
                 let c = (!n.est_nul()).then(|| format!("{} cachet{}", socle::texte::virgule(n), if socle::texte::au_pluriel(n) { "s" } else { "" }));
                 let h = (!h.est_nul()).then(|| socle::texte::heures(h));
@@ -5247,42 +5239,30 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
             let mut rangees: Vec<RangeeRendue> = cm
                 .mois
                 .iter()
-                .zip(&cm_haut.mois)
-                .map(|(m, h)| {
-                    RangeeRendue::de(
-                        SorteDeRangee::Ligne,
-                        vec![Some(m.mois.libelle(socle::mois::Graphie::Abregee)), m.salaire.map(euros), Some(bouts(m.versee, h.versee, euros::<Montant>))],
-                    )
-                })
+                .map(|m| RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(m.mois.libelle(socle::mois::Graphie::Abregee)), m.salaire.map(euros), Some(euros(du_mois(m)))]))
                 .collect();
             let brut = cm.salaires();
-            rangees.push(RangeeRendue::de(SorteDeRangee::TotalGeneral, vec![Some("Sur l'année".to_string()), brut.map(euros), Some(bouts(cm.versee, cm_haut.versee, euros::<Montant>))]));
-            // Les barres disent le chomage du bas de la fourchette (le taux plein, quand le taux n'est pas dit).
-            let barres = cm.mois.iter().map(|m| BarreDite { mois: m.mois.nom(socle::mois::Graphie::Abregee).to_string(), chomage: m.versee, salaire: m.salaire }).collect();
+            let (avec, sans_rien) = (apres_participation(&cm), apres_participation(&sans));
+            rangees.push(RangeeRendue::de(SorteDeRangee::TotalGeneral, vec![Some("Sur l'année".to_string()), brut.map(euros), Some(euros(avec))]));
+            let barres = cm.mois.iter().map(|m| BarreDite { mois: m.mois.nom(socle::mois::Graphie::Abregee).to_string(), chomage: du_mois(m), salaire: m.salaire }).collect();
             // Le bilan : le salaire brut et le chomage avec ce travail, face au chomage sans travail (Léandre, 28/11/2026 :
             // « Il faut pas ce qu'on perd en total mais ce qu'on gagne »).
-            let avec = bouts(cm.versee, cm_haut.versee, euros::<Montant>);
             let (calcul, bilan) = match brut {
                 Some(b) => (
                     CalculDit {
-                        lignes: vec![("Salaire brut de l'année".to_string(), euros(b)), ("Chômage avec ce travail".to_string(), avec)],
-                        total: ("Vous touchez".to_string(), bouts(b + cm.versee, b + cm_haut.versee, euros::<Montant>)),
+                        lignes: vec![("Salaire brut de l'année".to_string(), euros(b)), ("Chômage avec ce travail".to_string(), euros(avec))],
+                        total: ("Vous touchez".to_string(), euros(b + avec)),
                     },
-                    de_plus_dit(
-                        (b + cm.versee - sans.versee, b + cm_haut.versee - sans_haut.versee),
-                        bouts(sans.versee, sans_haut.versee, environ),
-                        (cm.versee, cm_haut.versee),
-                        b,
-                    ),
+                    de_plus_dit((b + avec - sans_rien, b + avec - sans_rien), environ(sans_rien), (avec, avec), b),
                 ),
                 None => (
-                    CalculDit { lignes: vec![("Chômage sans travailler".to_string(), bouts(sans.versee, sans_haut.versee, euros::<Montant>))], total: ("Chômage avec ce travail".to_string(), avec) },
+                    CalculDit { lignes: vec![("Chômage sans travailler".to_string(), euros(sans_rien))], total: ("Chômage avec ce travail".to_string(), euros(avec)) },
                     "Une paie ne dit pas son brut : le salaire de l'année ne se dit pas, ni ce que vous touchez en tout.".to_string(),
                 ),
             };
             let mut dit = Vec::new();
-            if fourchette {
-                dit.push("Votre taux de CSG n'est pas dit : chaque chômage va du taux plein à l'exonération, et les barres le montrent au taux plein.".to_string());
+            if joue {
+                dit.push("Le chômage se dit avant la CSG et la CRDS, comme plus haut.".to_string());
             }
             precisions.push("Le salaire net et les congés de la Caisse des Congés Spectacles ne se disent pas ici : il y faudrait les bulletins d'une compagnie.".to_string());
             for m in &cm.manques {
