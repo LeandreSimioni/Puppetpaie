@@ -177,6 +177,10 @@ pub enum FaitQuiOuvre {
     /// catalogue ne sait pas sans hesiter celui du metier de la carte (`droit::emplois::Metier::niveau_a_dire`), et la
     /// prime d'anciennete ou le statut DSN le lisent sur la carte (`crate::minima::niveaux_a_dire`).
     NiveauADire,
+    /// La carte nomme son salarie, ou porte deja des lignes (une copie) : une carte neuve n'a ni ligne, ni « + une
+    /// ligne » avant son salarie, et sa premiere ligne nait quand elle le nomme (Leandre, 04/12/2026 : « pas de ligne
+    /// avant le salarié »).
+    LignesASaisir,
 }
 
 /// QUAND UNE CASE EXISTE POUR UN ENGAGEMENT : toujours, ou si un fait est vrai pour lui.
@@ -189,6 +193,12 @@ pub enum Ouverture {
 
 /// Une case de toute carte de sa nature.
 const TOUJOURS: Ouverture = Ouverture::Toujours;
+
+/// LES LIGNES DE LA CARTE `c` SE SAISISSENT-ELLES (`FaitQuiOuvre::LignesASaisir`) : elle nomme son salarie, ou elle porte
+/// deja des lignes.
+pub fn lignes_a_saisir(c: &Carte) -> bool {
+    c.salarie.is_some() || c.lignes.as_ref().is_some_and(|l| !l.is_empty())
+}
 
 use droit::permanents::FaitDeRupture as D;
 use FaitQuiOuvre as F;
@@ -331,7 +341,7 @@ nature! {
         obligatoire {
             salarie: IdSalarie = Salarie si TOUJOURS => Base,
             spectacle: IdSpectacle = Spectacle si TOUJOURS => Base,
-            lignes: Vec<LignePaie> = Lignes si TOUJOURS => Base,
+            lignes: Vec<LignePaie> = Lignes si Ouverture::Si(F::LignesASaisir) => Base,
         }
         facultatif {
             debut: Jour = Debut si TOUJOURS => Rendue,
@@ -380,7 +390,7 @@ nature! {
             repartition_horaire: String = RepartitionHoraire si Ouverture::Si(F::TempsPartiel) => Avance,
             clauses_particulieres: String = ClausesParticulieres si TOUJOURS => Avance,
             modele_contrat: IdDeModele = ModeleContrat si TOUJOURS => Avance,
-            lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
+            lignes: Vec<LignePaie> = Lignes si Ouverture::Si(F::LignesASaisir) => Avance,
             conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
             primes: Vec<Prime> = Primes si TOUJOURS => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
@@ -432,7 +442,7 @@ nature! {
             repartition_horaire: String = RepartitionHoraire si Ouverture::Si(F::TempsPartiel) => Avance,
             clauses_particulieres: String = ClausesParticulieres si TOUJOURS => Avance,
             modele_contrat: IdDeModele = ModeleContrat si TOUJOURS => Avance,
-            lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
+            lignes: Vec<LignePaie> = Lignes si Ouverture::Si(F::LignesASaisir) => Avance,
             conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
             primes: Vec<Prime> = Primes si TOUJOURS => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
@@ -597,9 +607,12 @@ impl CarteValide {
         Ok(out)
     }
 
-    /// Les cases que toute carte de nature `n` ouvre, sans aucun fait (`Ouverture::Toujours`).
-    pub fn cases_toujours_ouvertes(n: NatureDeContrat) -> Vec<CaseOuverte> {
-        CarteValide::ouvertures_de(n).iter().filter(|(_, o, _)| *o == Ouverture::Toujours).map(|(c, _, place)| CaseOuverte { cle: *c, place: *place }).collect()
+    /// LES CASES QUE LA CARTE `c` DE NATURE `n` OUVRE SANS RIEN LIRE DU MOTEUR : celles de toute carte
+    /// (`Ouverture::Toujours`), et ses lignes quand elle nomme son salarie ou en porte (`lignes_a_saisir`). Ce que rend
+    /// une carte qui n'a pas encore de paie (une carte neuve, une copie), ou dont un fait ne se lit pas.
+    pub fn cases_de_la_saisie(n: NatureDeContrat, c: &Carte) -> R<Vec<CaseOuverte>> {
+        let lignes = lignes_a_saisir(c);
+        CarteValide::cases_ouvertes(n, &|f| Ok(f == FaitQuiOuvre::LignesASaisir && lignes))
     }
 
     /// Les cases qu'un motif de recours de la nature `n` porte en plus des siennes.
@@ -1014,23 +1027,18 @@ impl Brouillon {
 
     /// LES LIGNES DONT PERSONNE N'A CHOISI LA RUBRIQUE SUIVENT CELLE QUE LA CARTE PROPOSE
     /// (`proposees::par_defaut_de_la_carte`), le brouillon rendu (rien ne s'ecrit ici) : `avant`, la carte telle qu'elle etait avant ses
-    /// changements, et le brouillon, telle qu'elle est apres. Une carte s'ouvre avec la ligne de la rubrique qu'elle
-    /// propose alors, avant que son salarie ou son metier soient dits (`Changements::d_une_ligne`) ; quand ce qu'elle
+    /// changements, et le brouillon, telle qu'elle est apres : une carte deja ecrite (la premiere ecriture d'une carte,
+    /// une copie, garde ses lignes telles qu'elle les porte). Quand ce qu'elle
     /// propose change (un metier dit : sa convention prevoit d'autres rubriques en tete, `minima::rubriques_prevues`),
     /// une ligne qui porte encore la rubrique proposee avant, et rien d'autre que ses jours, prend la rubrique proposee
     /// apres, avec ses jours. Une ligne dont on a choisi la rubrique (une autre que celle proposee), ou dans laquelle on a
-    /// saisi autre chose que ses jours, ne bouge pas. Ce que la carte propose est d'abord la rubrique des lignes de travail
-    /// du dernier contrat de son salarie (Leandre, 04/12/2026 : « le dernier métier et rubrique doit aussi vivre avec le
-    /// salarié ») : `du_dernier_avant` et `du_dernier`, les rubriques des lignes de celui du salarie qu'elle nommait avant
-    /// et de celui qu'elle nomme apres (`rubriques_du_contrat` ; aucune sans salarie ou sans contrat). Une carte neuve qui
-    /// nomme son salarie fait ainsi passer sa ligne a la rubrique de son dernier contrat. `qui` : le salarie que le refus
-    /// nomme.
-    pub fn avec_les_lignes_qui_suivent(&self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, avant: &Carte, du_dernier_avant: &[droit::catalogue::CodeDeRubrique], du_dernier: &[droit::catalogue::CodeDeRubrique], qui: &str) -> R<Brouillon> {
+    /// saisi autre chose que ses jours, ne bouge pas. `qui` : le salarie que le refus nomme.
+    pub fn avec_les_lignes_qui_suivent(&self, ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, avant: &Carte, qui: &str) -> R<Brouillon> {
         let jour = mois.premier_jour();
         let mut carte = self.en_carte();
         let Some(lignes) = carte.lignes.take() else { return Ok(self.clone()) };
-        let ancienne = crate::proposees::par_defaut_de_la_carte(ctx, avant, &jour, du_dernier_avant)?;
-        let nouvelle = crate::proposees::par_defaut_de_la_carte(ctx, &carte, &jour, du_dernier)?;
+        let ancienne = crate::proposees::par_defaut_de_la_carte(ctx, avant, &jour)?;
+        let nouvelle = crate::proposees::par_defaut_de_la_carte(ctx, &carte, &jour)?;
         let (Some(ancienne), Some(nouvelle)) = (ancienne, nouvelle) else { return Ok(self.clone()) };
         if ancienne == nouvelle {
             return Ok(self.clone());
@@ -1129,7 +1137,7 @@ pub fn niveau_de(o: &crate::stock::Objet) -> Option<droit::minima::CleDeGrille> 
 
 /// LES RUBRIQUES DES LIGNES DU CONTRAT `o` (`dernier_contrat`), sur chacun des mois que sa saisie touche
 /// (`stock::Objet::mois_saisis`, chacun tel que sa vue le montre), chacune une fois, dans l'ordre ou elles viennent ;
-/// celles de ses lignes de travail se reconnaissent au catalogue (`proposees::par_defaut_de_la_carte`).
+/// celles de ses lignes de travail se reconnaissent au catalogue (`proposees::de_la_premiere_ligne`).
 pub fn rubriques_du_contrat(o: &crate::stock::Objet) -> R<Vec<droit::catalogue::CodeDeRubrique>> {
     let mut codes: Vec<droit::catalogue::CodeDeRubrique> = Vec::new();
     for m in o.mois_saisis() {
@@ -1371,11 +1379,6 @@ impl Changements {
     /// l'on avait demande « + une ligne ».
     pub fn d_une_ligne(rubrique: &droit::catalogue::Rubrique) -> R<Changements> {
         Ok(Changements(vec![Changement::Lignes(Some(vec![LigneDonnee::neuve(rubrique)?]))]))
-    }
-
-    /// Un de ses changements nomme-t-il le salarie de la carte ?
-    pub fn nomment_le_salarie(&self) -> bool {
-        self.0.iter().any(|c| matches!(c, Changement::Salarie(Some(_))))
     }
 
     /// CHAQUE CHANGEMENT APPLIQUE AU BROUILLON `b` d'une carte de `mois`, dans l'ordre (`Brouillon::changer`), tout ou

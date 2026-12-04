@@ -80,7 +80,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les engagements d'un mois, leurs identités et le cachet par défaut.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "saisie (les engagements du mois), identites, a_completer (ce qui manque à chacun pour se lire, ou null), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, nouvelle_carte (les natures qu'une carte neuve du mois peut prendre, la case de la nature quand plus d'une se choisit, choix (ce que les cases qui se choisissent dans les fiches offrent : salarie, spectacle, metier, etablissement, relus à chaque lecture ; nature, quand elle se choisit), nature par nature les rubriques qu'elle propose avant de nommer son salarié (propose : par_defaut et rubriques, comme celui d'une paie de l'aperçu), et prerempli.lignes : ce qu'une ligne neuve prend, le taux du cachet par défaut ; gestes : celui d'une carte neuve jamais écrite, annuler, « Retirer cet engagement », qui relit le mois ; brouillon : la carte neuve telle qu'elle s'ouvre, avec une ligne de la rubrique par défaut de sa nature, et enregistrer : le geste qui l'écrit à son premier changement, avec cette ligne), phrase (ce que l'écran dit de la saisie), vide_dit (ce que dit le mois quand l'aperçu n'a aucune paie d'ici), demo (la mention d'un mois saisi en démo)",
+        rend: "saisie (les engagements du mois), identites, a_completer (ce qui manque à chacun pour se lire, ou null), ouvertes (les cases que chacun ouvre tant que l'aperçu n'a pas rendu sa paie, chacune sa place : ses lignes, quand il nomme son salarié ou en porte),importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, nouvelle_carte (les natures qu'une carte neuve du mois peut prendre, la case de la nature quand plus d'une se choisit, choix (ce que les cases qui se choisissent dans les fiches offrent : salarie, spectacle, metier, etablissement, relus à chaque lecture ; nature, quand elle se choisit), nature par nature les rubriques qu'elle propose avant de nommer son salarié (propose : par_defaut et rubriques, comme celui d'une paie de l'aperçu), et prerempli.lignes : ce qu'une ligne neuve prend, le taux du cachet par défaut ; gestes : celui d'une carte neuve jamais écrite, annuler, « Retirer cet engagement », qui relit le mois ; brouillon : la carte neuve telle qu'elle s'ouvre, sans ligne (sa première naît quand elle nomme son salarié), et enregistrer : le geste qui l'écrit à son premier changement), phrase (ce que l'écran dit de la saisie), vide_dit (ce que dit le mois quand l'aperçu n'a aucune paie d'ici), demo (la mention d'un mois saisi en démo)",
         refus: &[MANQUE, ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -140,7 +140,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Copier un engagement du mois pour un autre salarié, sans rien écrire.",
         charge: &ChargeCarteProposee::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0}}"#,
-        rend: "phrase, brouillon (la carte neuve proposée : le spectacle, les lignes, leurs rubriques et leurs dates, les termes du contrat et la date du paiement ; vides : le salarié, son métier et son niveau (la carte qui le nomme prend ceux de son dernier contrat), le numéro, ce que la carte rend sans le faire saisir, ce que le salarié a fait ou pris ce mois, la fin du contrat, le justificatif des frais), enregistrer (le geste qui l'écrit : enregistrer-saisie sur une carte neuve, avec les changements qui la font ; s'y ajoutent ceux qu'on y fait) ; rien n'est écrit",
+        rend: "phrase, brouillon (la carte neuve proposée : le spectacle, les lignes, leurs rubriques et leurs dates, les termes du contrat et la date du paiement ; vides : le salarié, son métier et son niveau (la carte qui le nomme prend ceux de son dernier contrat), le numéro, ce que la carte rend sans le faire saisir, ce que le salarié a fait ou pris ce mois, la fin du contrat, le justificatif des frais), ouvertes (les cases qu'elle ouvre tant qu'elle n'a pas de paie, chacune sa place : ses lignes comprises), enregistrer (le geste qui l'écrit : enregistrer-saisie sur une carte neuve, avec les changements qui la font ; s'y ajoutent ceux qu'on y fait) ; rien n'est écrit",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -278,9 +278,9 @@ struct NouvelleCarte {
     prerempli: Prerempli,
     /// Les gestes d'une carte neuve, tant que rien ne l'a ecrite (`GestesDeLaCarte::neuve`).
     gestes: crate::engagement::GestesDeLaCarte,
-    /// LA CARTE NEUVE TELLE QU'ELLE S'OUVRE (« + un engagement »), dans la nature `nature` : avec une ligne de la rubrique
-    /// que sa nature propose par defaut (`propose`, `Changements::d_une_ligne` ; sans rubrique par defaut, sans ligne).
-    /// Rien n'est ecrit : elle s'ecrit a son premier changement, avec cette ligne (`enregistrer`, comme une carte copiee).
+    /// LA CARTE NEUVE TELLE QU'ELLE S'OUVRE (« + un engagement »), dans la nature `nature` : sans ligne, ni « + une
+    /// ligne », avant son salarie (`carte_neuve`). Rien n'est ecrit : elle s'ecrit a son premier changement
+    /// (`enregistrer`, comme une carte copiee).
     brouillon: Brouillon,
     enregistrer: crate::etapes::Action,
 }
@@ -309,6 +309,9 @@ struct SaisieDuMois {
     /// Ce qui manque a chaque engagement de `saisie.engagements` pour se lire, dans son ordre (`null` : rien) : la case
     /// de la fiche de son salarie, une saisie pas finie (`avec_les_lignes_calculees_des_permanents`).
     a_completer: Vec<Option<String>>,
+    /// Les cases que chaque carte de `saisie.engagements` ouvre, dans son ordre, tant que l'apercu n'a pas rendu sa paie
+    /// (`CarteValide::cases_de_la_saisie` : ses lignes, quand elle nomme son salarie ou en porte).
+    ouvertes: Vec<Vec<engagement::carte::CaseOuverte>>,
 }
 
 /// Une carte ecrite (`enregistrer-saisie`).
@@ -337,6 +340,9 @@ struct CarteEcrite {
 struct CarteProposee {
     phrase: Phrase,
     brouillon: Brouillon,
+    /// Les cases qu'elle ouvre tant qu'elle n'a pas de paie, chacune sa place (`CarteValide::cases_de_la_saisie` : ses
+    /// lignes, qu'elle porte).
+    ouvertes: Vec<engagement::carte::CaseOuverte>,
     enregistrer: crate::etapes::Action,
 }
 
@@ -674,7 +680,7 @@ fn saisie(ctx: &Contexte, mois: Mois) -> R<SaisieDuMois> {
     if au_choix {
         choix.insert(nature.nom(), offertes);
     }
-    let (brouillon, enregistrer) = carte_neuve(ctx, mois, NatureDeContrat::CdduSpectacle, propose.get(&NatureDeContrat::CdduSpectacle))?;
+    let (brouillon, enregistrer) = carte_neuve(mois, NatureDeContrat::CdduSpectacle);
     let nouvelle_carte = NouvelleCarte {
         brouillon,
         enregistrer,
@@ -712,6 +718,13 @@ fn saisie(ctx: &Contexte, mois: Mois) -> R<SaisieDuMois> {
         saisie.engagements.push(v.carte);
         a_completer.push(None);
     }
+    let mut ouvertes = Vec::with_capacity(saisie.engagements.len());
+    for e in &saisie.engagements {
+        ouvertes.push(match e.nature {
+            Some(n) => engagement::carte::CarteValide::cases_de_la_saisie(n, e)?,
+            None => Vec::new(),
+        });
+    }
     Ok(SaisieDuMois {
         mois,
         phrase,
@@ -725,6 +738,7 @@ fn saisie(ctx: &Contexte, mois: Mois) -> R<SaisieDuMois> {
         saisie,
         identites,
         a_completer,
+        ouvertes,
     })
 }
 
@@ -1168,21 +1182,20 @@ pub(crate) fn metiers_de_la_compagnie(ctx: &Contexte) -> R<Vec<emplois::CodeEmpl
     Ok(crate::metiers::metiers(ctx)?.into_iter().map(|m| m.code).collect())
 }
 
-/// LE DERNIER CONTRAT DU SALARIE DE LA CARTE `c` (`engagement::carte::dernier_contrat`, sans l'engagement `ecrit` de la
-/// carte elle-meme), lu une fois par salarie pour ce qu'elle en prend : son metier, son niveau, sa rubrique. Un
-/// pre-remplissage ne refuse jamais l'ecriture d'une carte : le contrat qui ne se lit pas est `None` (la carte rendue dit
-/// pourquoi, `metier_du_dernier_contrat_illisible`) ; le disque qui refuse remonte.
-fn dernier_contrat_de(ctx: &Contexte, c: &engagement::saisie::Carte, ecrit: Option<&engagement::stock::Objet>) -> R<Option<engagement::stock::Objet>> {
-    let Some(s) = &c.salarie else { return Ok(None) };
-    Ok(socle::echec::de_cote(engagement::carte::dernier_contrat(&ctx.racine, s, ecrit))?.flatten())
-}
-
-/// LES RUBRIQUES DES LIGNES DU CONTRAT `o` (`engagement::carte::rubriques_du_contrat`) ; aucune sans contrat, ou s'il ne
-/// se lit pas (le disque qui refuse remonte).
-fn rubriques_du(o: Option<&engagement::stock::Objet>) -> R<Vec<droit::catalogue::CodeDeRubrique>> {
-    match o {
-        Some(o) => Ok(socle::echec::de_cote(engagement::carte::rubriques_du_contrat(o))?.unwrap_or_default()),
-        None => Ok(Vec::new()),
+/// LA RUBRIQUE DE LA PREMIERE LIGNE DE LA CARTE `c`, qui nait quand elle nomme son salarie
+/// (`engagement::proposees::de_la_premiere_ligne`) : celle des lignes de travail du dernier contrat `dernier` du salarie,
+/// sinon celle que la carte propose (`engagement::proposees::par_defaut_de_la_carte`) ; celle-ci aussi quand le salarie
+/// n'a pas de contrat, ou que les lignes du sien ne se lisent pas (la carte rendue dit pourquoi,
+/// `dernier_contrat_illisible`).
+fn rubrique_de_la_premiere_ligne(ctx: &Contexte, mois: Mois, c: &engagement::saisie::Carte, dernier: Option<&engagement::stock::Objet>) -> R<Option<droit::catalogue::CodeDeRubrique>> {
+    let jour = mois.premier_jour();
+    let lues = match dernier {
+        Some(o) => socle::echec::de_cote(engagement::carte::rubriques_du_contrat(o))?,
+        None => None,
+    };
+    match lues {
+        Some(rubriques) => engagement::proposees::de_la_premiere_ligne(ctx, c, &jour, &rubriques),
+        None => engagement::proposees::par_defaut_de_la_carte(ctx, c, &jour),
     }
 }
 
@@ -1208,7 +1221,6 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
             (b, Some(id), Some(o))
         }
     };
-    let nomme = c.changements.nomment_le_salarie();
     // Les heures que la charge dit sur un jour d'un mois suivant celui ou la carte vit (`b`, les changements appliques)
     // ne s'ecrivent pas : la reponse le dit (`engagement::ligne::heures_qui_ne_s_ecrivent_pas`). Elles se lisent avant que
     // les changements s'appliquent ; leur faute (une rubrique qui ne se lit pas) est celle que l'application dit d'abord.
@@ -1246,41 +1258,54 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     }
     let _verrou = verrou?;
     applique.map_err(|m| m.reclasser(Classe::Refuse))?;
-    // LE DERNIER CONTRAT DU SALARIE QUE LA CARTE NOMME, lu une fois (`dernier_contrat_de`) : la carte en prend son metier,
-    // son niveau et la rubrique de ses lignes (Leandre, 04/12/2026 : « le dernier métier et rubrique doit aussi vivre avec
-    // le salarié »).
-    let dernier = dernier_contrat_de(ctx, &brouillon.en_carte(), ecrit.as_ref())?;
-    // Une carte qui nomme son salarie ecrit le metier de son dernier contrat, si elle n'en dit pas, et le niveau de ce
-    // contrat avec lui (`Brouillon::preremplir_le_metier`) ; seulement un metier de la compagnie (`metiers` : ceux que la
-    // carte offre au choix). Sans dernier contrat qui en dise un, RIEN NE S'ECRIT : la paie applique l'emploi de la fiche
-    // du salarie, tel que la fiche le dit (ses statuts, sa PCS-ESE), et la case le montre (`Prerempli::metier`). Ecrire a
-    // sa place le metier du catalogue que nomme son code changerait la paie : le rejeu des fictives le montre. Un
-    // pre-remplissage ne refuse jamais l'ecriture d'une carte : si le metier de son dernier contrat ne se lit pas, la
-    // carte s'ecrit sans metier, et sa carte rendue dit pourquoi, elle seule (`metier_du_dernier_contrat_illisible`, la
-    // meme lecture) ; le disque qui refuse remonte (`socle::echec::de_cote`).
-    if nomme && brouillon.salarie_sans_metier().is_some() {
-        if let Some(o) = &dernier {
-            if let Some(m) = socle::echec::de_cote(engagement::carte::metier_de(o))?.flatten().filter(|m| metiers.contains(m)) {
-                let qui = qui_de_la_carte(ctx, &brouillon.en_carte());
-                brouillon.preremplir_le_metier(ctx, mois, m, engagement::carte::niveau_de(o), &qui)?;
-            }
+    // LE DERNIER CONTRAT DU SALARIE QUE LA CARTE NOMME, quand ce n'est pas celui qu'elle portait, et seulement si elle en
+    // prend quelque chose : son metier (une carte de CDDU qui n'en dit pas) ou sa premiere ligne (une carte sans ligne).
+    // Lu une fois (`engagement::carte::dernier_contrat`, sans l'engagement de la carte elle-meme), pour le metier, le
+    // niveau et la rubrique (Leandre, 04/12/2026 : « le dernier métier et rubrique doit aussi vivre avec le salarié »). Un
+    // pre-remplissage ne refuse jamais l'ecriture d'une carte : le contrat qui ne se lit pas ne pre-remplit rien, et la
+    // carte rendue dit pourquoi, elle seule (`dernier_contrat_illisible`, la meme lecture) ; le disque qui refuse remonte
+    // (`socle::echec::de_cote`).
+    let apres = brouillon.en_carte();
+    let nouveau = apres.salarie.clone().filter(|s| avant.salarie.as_ref() != Some(s));
+    let sans_ligne = !apres.lignes.as_ref().is_some_and(|l| !l.is_empty());
+    let dernier = match &nouveau {
+        Some(s) if sans_ligne || brouillon.salarie_sans_metier().is_some() => socle::echec::de_cote(engagement::carte::dernier_contrat(&ctx.racine, s, ecrit.as_ref()))?.flatten(),
+        _ => None,
+    };
+    // Une carte de CDDU qui nomme son salarie ecrit le metier de son dernier contrat, si elle n'en dit pas, et le niveau de
+    // ce contrat avec lui (`Brouillon::preremplir_le_metier`) ; seulement un metier de la compagnie (`metiers` : ceux que
+    // la carte offre au choix). Sans dernier contrat qui en dise un, RIEN NE S'ECRIT : la paie applique l'emploi de la
+    // fiche du salarie, tel que la fiche le dit (ses statuts, sa PCS-ESE), et la case le montre (`Prerempli::metier`).
+    // Ecrire a sa place le metier du catalogue que nomme son code changerait la paie : le rejeu des fictives le montre.
+    if let (Some(o), true) = (&dernier, brouillon.salarie_sans_metier().is_some()) {
+        if let Some(m) = socle::echec::de_cote(engagement::carte::metier_de(o))?.flatten().filter(|m| metiers.contains(m)) {
+            let qui = qui_de_la_carte(ctx, &brouillon.en_carte());
+            brouillon.preremplir_le_metier(ctx, mois, m, engagement::carte::niveau_de(o), &qui)?;
         }
     }
-    // Une ligne dont personne n'a choisi la rubrique prend celle que la carte propose maintenant : celle des lignes de
-    // travail du dernier contrat de son salarie, sinon celle que son metier fait proposer
-    // (`Brouillon::avec_les_lignes_qui_suivent`). Avant, la carte proposait celle du dernier contrat du salarie qu'elle
-    // nommait alors : le meme quand il n'a pas change, lu une seconde fois sinon. Comme le metier, c'est un
-    // pre-remplissage, qui ne refuse jamais l'ecriture : si ce que la carte propose ne se lit pas, les lignes s'ecrivent
+    // Sur une carte deja ecrite, une ligne dont personne n'a choisi la rubrique prend celle que la carte propose
+    // maintenant (son metier dit, `Brouillon::avec_les_lignes_qui_suivent`) ; la premiere ecriture d'une carte (une
+    // copie) garde ses lignes telles qu'elle les porte (Leandre, 04/12/2026 : « on copie tout »). Comme le metier, c'est
+    // un pre-remplissage, qui ne refuse jamais l'ecriture : si ce que la carte propose ne se lit pas, les lignes s'ecrivent
     // telles quelles, et l'ecran du mois, qui lit ce qu'elle propose (`Propose`, `engagement::proposees`, sur le meme
     // catalogue), dit pourquoi ; le disque qui refuse remonte.
-    let du_dernier = rubriques_du(dernier.as_ref())?;
-    let du_dernier_avant = if avant.salarie == brouillon.en_carte().salarie {
-        du_dernier.clone()
-    } else {
-        rubriques_du(dernier_contrat_de(ctx, &avant, ecrit.as_ref())?.as_ref())?
-    };
-    if let Some(b) = socle::echec::de_cote(brouillon.avec_les_lignes_qui_suivent(ctx, mois, &avant, &du_dernier_avant, &du_dernier, &qui_de_la_carte(ctx, &brouillon.en_carte())))? {
-        brouillon = b;
+    if ecrit.is_some() {
+        if let Some(b) = socle::echec::de_cote(brouillon.avec_les_lignes_qui_suivent(ctx, mois, &avant, &qui_de_la_carte(ctx, &brouillon.en_carte())))? {
+            brouillon = b;
+        }
+    }
+    // LA PREMIERE LIGNE NAIT QUAND LA CARTE NOMME SON SALARIE (Leandre, 04/12/2026 : « pas de ligne avant le salarié ») :
+    // une carte sans ligne qui nomme un autre salarie que celui qu'elle portait prend une ligne de la rubrique de son
+    // dernier contrat, sinon de celle qu'elle propose (`rubrique_de_la_premiere_ligne`), posee par le seul chemin d'une
+    // carte (`Changements::appliquer`). Sans rubrique proposee, la carte reste sans ligne. Comme les lignes qui suivent,
+    // un pre-remplissage : ce que la carte propose qui ne se lit pas ne pose rien, et l'ecran du mois dit pourquoi.
+    if nouveau.is_some() && sans_ligne {
+        let carte = brouillon.en_carte();
+        if let Some(code) = socle::echec::de_cote(rubrique_de_la_premiere_ligne(ctx, mois, &carte, dernier.as_ref()))?.flatten() {
+            let r = droit::catalogue::rubrique_du_code(&ctx.racine, &code, &mois.premier_jour())?
+                .ok_or_else(|| socle::echec::refus(format!("la rubrique {} que la carte propose n'est pas au catalogue : le signaler au développeur", code)))?;
+            engagement::carte::Changements::d_une_ligne(&r)?.appliquer(ctx, mois, ecrit.as_ref(), &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()))?;
+        }
     }
     let a_venir = heures_a_venir(&brouillon)?;
     // UNE CARTE EN SAISIE QUI NE VERSE PLUS QUE DES RAPPELS D'UN CONTRAT FINI devient son versement de rappels
@@ -1459,22 +1484,11 @@ impl Propose {
     }
 }
 
-/// LA CARTE NEUVE DE NATURE `n` TELLE QU'ELLE S'OUVRE, et le geste qui l'ecrit : sa ligne de la rubrique par defaut de
-/// sa nature (`proposees`), posee sur une carte neuve par le seul chemin d'une carte (`Changements::appliquer`), comme
-/// une carte copiee (`copier_engagement`). Sans rubrique par defaut, la carte neuve seule.
-fn carte_neuve(ctx: &Contexte, mois: Mois, n: NatureDeContrat, proposees: Option<&Propose>) -> R<(Brouillon, crate::etapes::Action)> {
-    let changements = match proposees.and_then(|p| p.par_defaut.as_ref()) {
-        Some(code) => {
-            let r = droit::catalogue::rubrique_du_code(&ctx.racine, code, &mois.premier_jour())?.ok_or_else(|| socle::echec::refus(format!("la rubrique {} que la carte neuve propose n'est pas au catalogue : le signaler au développeur", code)))?;
-            engagement::carte::Changements::d_une_ligne(&r)?
-        }
-        None => engagement::carte::Changements::aucun(),
-    };
-    let mut brouillon = Brouillon::neuf(n);
-    let metiers = metiers_de_la_compagnie(ctx)?;
-    changements.clone().appliquer(ctx, mois, None, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()))?;
-    let enregistrer = crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(n), changements }, None, "Enregistrer".into());
-    Ok((brouillon, enregistrer))
+/// LA CARTE NEUVE DE NATURE `n` TELLE QU'ELLE S'OUVRE, et le geste qui l'ecrit : sans ligne, puisqu'elle ne nomme pas
+/// encore son salarie (sa premiere ligne nait quand elle le nomme, `enregistrer_saisie`).
+fn carte_neuve(mois: Mois, n: NatureDeContrat) -> (Brouillon, crate::etapes::Action) {
+    let enregistrer = crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(n), changements: engagement::carte::Changements::aucun() }, None, "Enregistrer".into());
+    (Brouillon::neuf(n), enregistrer)
 }
 
 /// `copier-engagement` : la carte proposee a un autre salarie, copiee de l'engagement `c.engagement`
@@ -1501,6 +1515,7 @@ fn copier_engagement(ctx: &Contexte, c: ChargeCarteProposee) -> R<CarteProposee>
     changements.clone().appliquer(ctx, mois, None, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte())).map_err(|m| m.reclasser(Classe::Refuse))?;
     Ok(CarteProposee {
         phrase: socle::phrase!("Copie de l'engagement de {}, sans son salarié : choisissez-le. La carte s'écrit à sa première case changée.", qui),
+        ouvertes: engagement::carte::CarteValide::cases_de_la_saisie(n, &brouillon.en_carte())?,
         brouillon,
         enregistrer: crate::etapes::action(
             Route::EnregistrerSaisie,
@@ -3309,13 +3324,24 @@ fn lignes_ou_vide(lignes: &R<LignesPreremplies>, fautes: &mut Vec<String>) -> Li
     }
 }
 
-/// POURQUOI UNE CARTE DE CDDU QUI NE DIT PAS SON METIER N'A PAS RECU CELUI DU DERNIER CONTRAT DE SON SALARIE, quand il ne
-/// se lit pas (`enregistrer_saisie`, qui n'ecrit alors rien et ne refuse rien) : la carte le dit dans sa `faute`.
-fn metier_du_dernier_contrat_illisible(ctx: &Contexte, e: &SaisieCarte, fautes: &mut Vec<String>) {
-    let (Some(NatureDeContrat::CdduSpectacle), None, Some(s)) = (e.nature, &e.metier, &e.salarie) else { return };
-    let lu = engagement::carte::dernier_contrat(&ctx.racine, s, None).and_then(|o| o.as_ref().map(engagement::carte::metier_de).transpose());
+/// POURQUOI UNE CARTE QUI NOMME SON SALARIE N'A RIEN REPRIS DE SON DERNIER CONTRAT, quand il ne se lit pas : son metier
+/// (une carte de CDDU qui n'en dit pas, la ou sa premiere ligne a pris la rubrique que la carte propose), ni la rubrique
+/// de sa premiere ligne (une carte sans ligne). La meme lecture que celle d'`enregistrer_saisie`, qui n'ecrit alors rien du contrat
+/// et ne refuse rien : le contrat (`engagement::carte::dernier_contrat`), son metier (`metier_de`) et les rubriques de ses
+/// lignes (`rubriques_du_contrat`). La carte le dit dans sa `faute`.
+fn dernier_contrat_illisible(ctx: &Contexte, e: &SaisieCarte, fautes: &mut Vec<String>) {
+    let Some(s) = &e.salarie else { return };
+    let sans_metier = e.nature == Some(NatureDeContrat::CdduSpectacle) && e.metier.is_none();
+    let sans_ligne = !e.lignes.as_ref().is_some_and(|l| !l.is_empty());
+    if !(sans_metier || sans_ligne) {
+        return;
+    }
+    let lu = engagement::carte::dernier_contrat(&ctx.racine, s, None).and_then(|o| match &o {
+        Some(o) => engagement::carte::metier_de(o).and_then(|_| engagement::carte::rubriques_du_contrat(o)).map(|_| ()),
+        None => Ok(()),
+    });
     if let Err(m) = lu {
-        fautes.push(format!("Le métier du dernier contrat ne se lit pas, la carte ne le reprend pas : {}", m.phrase));
+        fautes.push(format!("Le dernier contrat du salarié ne se lit pas, la carte n'en reprend rien : {}", m.phrase));
     }
 }
 
@@ -3388,16 +3414,19 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
             d_une_fiche,
             faute: dite(None),
         },
-        Err(faute) => CarteRendue {
-            avance: titre(&engagement::carte::CarteValide::cases_toujours_ouvertes(n)),
-            cases: engagement::carte::CarteValide::cases_toujours_ouvertes(n),
-            choix: avec_les_metiers(BTreeMap::new()),
-            prerempli,
-            fin_ouverte: false,
-            lignes,
-            d_une_fiche,
-            faute: dite(Some(faute.phrase)),
-        },
+        Err(faute) => {
+            let cases = engagement::carte::CarteValide::cases_de_la_saisie(n, e)?;
+            CarteRendue {
+                avance: titre(&cases),
+                cases,
+                choix: avec_les_metiers(BTreeMap::new()),
+                prerempli,
+                fin_ouverte: false,
+                lignes,
+                d_une_fiche,
+                faute: dite(Some(faute.phrase)),
+            }
+        }
     })
 }
 
@@ -3486,6 +3515,7 @@ fn carte_lue(
             F::HeuresDecompteesParSemaine => par_semaine,
             F::TempsPartiel => partiel,
             F::NiveauADire => !niveaux.is_empty(),
+            F::LignesASaisir => engagement::carte::lignes_a_saisir(e),
         })
     };
     let cases = engagement::carte::CarteValide::cases_ouvertes(n, &vrai)?;
@@ -3851,7 +3881,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Iden
     let du_mois = lignes_ou_vide(lignes, f);
     let metier = brut.metier.clone().or(prerempli.metier.clone());
     let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, brut, metier.as_ref(), data.mois, f), ..prerempli };
-    metier_du_dernier_contrat_illisible(ctx, brut, &mut ne_se_preremplit);
+    dernier_contrat_illisible(ctx,brut, &mut ne_se_preremplit);
     let sait = CeQueLeMoteurSait { contrat: contrat_appelle(ctx, e, &nat), rupture: &rupture, temps: temps(), prerempli, ne_se_preremplit, paie: Some(p) };
     let carte = carte_rendue(ctx, &data.engagements, rang, data.mois, sait)?;
     let rupture = FinDuContrat::de(rupture);
@@ -4509,7 +4539,7 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Cal
                 let du_mois = lignes_ou_vide(lignes, f);
                 let metier = e.metier.clone().or(prerempli.metier.clone());
                 let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, e, metier.as_ref(), mois, f), ..prerempli };
-                metier_du_dernier_contrat_illisible(ctx, e, &mut ne_se_preremplit);
+                dernier_contrat_illisible(ctx,e, &mut ne_se_preremplit);
                 let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, ne_se_preremplit, paie: None };
                 let carte = carte_rendue(ctx, tous, rang, mois, sait)?;
                 r.paies.push(PaieVue::ACompleter(PaieACompleter {
