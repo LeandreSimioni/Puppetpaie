@@ -545,6 +545,10 @@ pub static TEXTES: &[Texte] = &[
         dossier: droit::dila::CodeDeLoi::Impots.dossier(),
         titre: "Code general des impots -- ce que la paie lit",
         domaines: &[
+            // CE QUI EST IMPOSABLE COMME UN SALAIRE : 79 (les traitements, indemnites, emoluments et salaires entrent au
+            // revenu global) et 82 (leur montant net, avec les avantages en argent ou en nature). `imposable` d'une
+            // rubrique que l'employeur verse sans qu'un texte l'exonere (`indemnite_trajet` de `rubriques-base.json`).
+            Domaine { cle: "revenu_imposable", titre: "Les traitements, salaires et indemnites imposables", numeros: &["79", "82"] },
             Domaine { cle: "rupture", titre: "Le regime fiscal des indemnites de rupture", numeros: &["80 duodecies"] },
             Domaine { cle: "peec", titre: "La participation des employeurs a l'effort de construction (la cotisation de 2 %)", numeros: &["235 bis"] },
             // LA TAXE SUR LES SALAIRES : l'employeur qui
