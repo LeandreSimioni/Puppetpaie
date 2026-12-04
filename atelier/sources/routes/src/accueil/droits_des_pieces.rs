@@ -4419,7 +4419,10 @@ fn estimer(
     // LE SALAIRE ANNUEL DE REFERENCE, quand un conge maternite, d'adoption ou une affection de longue duree compte dans
     // les heures (art. 11 §2) : la partie A le prend a la place du salaire de reference.
     let annuel = droit::allocation::SalaireAnnuel::de(p.periode.duree(), p.jours_du_salaire_annuel());
-    precisions.push("Estimation : l'allocation par jour est avant la participation retraite de 0,93 % (art. 19) et les franchises, que l'année de chômage déduit.".to_string());
+    precisions.push(format!(
+        "Estimation : l'allocation par jour se dit après la participation retraite de {} (art. 19), avant la CSG, la CRDS et les franchises, que l'année de chômage déduit.",
+        taux_dit(t.participation.taux)
+    ));
     // D'ou vient le plafond de chaque paie, avec le debut de son contrat quand la charge le dit (`debuts`).
     let mut sources = Vec::new();
     for x in &du_salaire {
@@ -4846,20 +4849,19 @@ fn delai_dit(t: &Allocation, o: &OuvertureDesDroits, a: &droit::annee_de_chomage
 /// UN EXEMPLE DE TRAVAIL (art. 30), payé `salaire` brut : `quoi` (son titre), ce qu'il rapporte (le salaire, le chomage
 /// en moins ce mois-la, la difference), et son detail (ses heures `heures`, decrites par `detail`, ses jours de chomage
 /// en moins, ce qu'ils valent, et la difference).
-fn exemple_de_jours(t: &Allocation, annexe: AnnexeChomage, (bas, haut): (&AllocationDuJour, &AllocationDuJour), quoi: String, detail: String, heures: Heures, salaire: Montant) -> R<ExempleDit> {
+fn exemple_de_jours(t: &Allocation, annexe: AnnexeChomage, jour: &AllocationDuJour, quoi: String, detail: String, heures: Heures, salaire: Montant) -> R<ExempleDit> {
     let a = t.activite(annexe);
     let activite = droit::annee_de_chomage::activite_du_mois(t, annexe, Jours::ZERO, heures)?;
     let (jt, en_moins) = (activite.jours_de_travail, activite.retires);
-    let (chomage_bas, chomage_haut) = (bas.pour_les_jours(en_moins), haut.pour_les_jours(en_moins));
-    let chomage = format!("−\u{a0}{}", bouts(chomage_bas, chomage_haut, euros::<Montant>));
+    // Le chomage en moins, sur la base du haut : apres la participation retraite, avant la CSG et la CRDS.
+    let en_moins_vaut = jour.pour_les_jours(en_moins);
+    let chomage = format!("−\u{a0}{}", euros(en_moins_vaut));
     // Ce que la personne y gagne ; quand le chomage en moins passe le salaire, ce qu'elle y perd, sans signe (Leandre,
     // 28/11/2026 : « Vous perdez il faut écrire »).
-    let (g_bas, g_haut) = (salaire - chomage_bas, salaire - chomage_haut);
-    // Une fourchette du taux de CSG qui passe par zero : gagne ou perdu selon le taux.
-    let (bilan, gain) = match (g_bas.max(g_haut) < Montant::ZERO, g_bas.min(g_haut) < Montant::ZERO) {
-        (true, _) => ("Vous perdez", bouts(g_bas.abs(), g_haut.abs(), euros::<Montant>)),
-        (false, true) => ("Selon votre taux de CSG", signes(g_bas, g_haut)),
-        (false, false) => ("Vous gagnez", signes(g_bas, g_haut)),
+    let g = salaire - en_moins_vaut;
+    let (bilan, gain) = match g < Montant::ZERO {
+        true => ("Vous perdez", euros(g.abs())),
+        false => ("Vous gagnez", format!("+\u{a0}{}", euros(g))),
     };
     Ok(ExempleDit {
         titre: quoi,
@@ -4874,25 +4876,11 @@ fn exemple_de_jours(t: &Allocation, annexe: AnnexeChomage, (bas, haut): (&Alloca
                 jours_dits(jt),
                 socle::texte::virgule(a.coefficient),
                 jours_dits(en_moins),
-                bouts(bas.nette, haut.nette, euros::<Montant>),
+                euros(jour.apres_participation()),
                 chomage
             ),
         ],
     })
-}
-
-/// Un montant signe (« + 106,57 € », « − 12,00 € »), ou les deux bouts de la fourchette du taux de CSG quand ils
-/// different.
-fn signes(a: Montant, b: Montant) -> String {
-    let signe = |m: Montant| match m < Montant::ZERO {
-        true => format!("−\u{a0}{}", euros(m.abs())),
-        false => format!("+\u{a0}{}", euros(m)),
-    };
-    match (a == b, a.min(b) >= Montant::ZERO) {
-        (true, _) => signe(a),
-        (false, true) => format!("+\u{a0}{} à {}", euros(a.min(b)), euros(a.max(b))),
-        (false, false) => format!("{} à {}", signe(a.min(b)), signe(a.max(b))),
-    }
 }
 
 /// CE QUE L'ANNEE AVEC CE TRAVAIL DONNE DE PLUS, en une phrase, aux deux bouts de la fourchette du taux de CSG : de plus
@@ -5074,7 +5062,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         // Le meme travail se dit avant la CSG et la CRDS, comme le chiffre : le taux n'y change rien.
         false => droit::annee_de_chomage::annee(t, &o_bas, &travail, &pmss)?,
     };
-    let (jour, jour_haut) = (&sans.jour, &sans_haut.jour);
+    let jour = &sans.jour;
     let au_plus = !sans.manques.is_empty();
     // LE CHIFFRE DE L'ANNEE, sur la base de l'allocation d'un jour telle qu'elle se dit partout (`par_jour_dit`) : apres
     // la participation retraite, avant la CSG et la CRDS ; ses jours payes fois ce montant (`sous`), au centime pres de
@@ -5179,7 +5167,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         sous: format!(
             "{} jours payés à {} par jour{}",
             jours_dits(sans.jours_payes),
-            euros(jour.nette + jour.contributions),
+            euros(jour.apres_participation()),
             if joue { ", avant la CSG et la CRDS" } else { "" }
         ),
         calculs: vec![jours, montant],
@@ -5203,7 +5191,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     let mut moyennes = Vec::new();
     if let (AnnexeChomage::X, Some((prix, brut, n))) = (annexe, cachet_moyen) {
         let cachet = Cachets::UN * hpc;
-        exemples.push(exemple_de_jours(t, annexe, (jour, jour_haut), format!("Un cachet à {} (votre cachet moyen)", euros(prix)), "Un cachet".to_string(), cachet, prix)?);
+        exemples.push(exemple_de_jours(t, annexe, jour, format!("Un cachet à {} (votre cachet moyen)", euros(prix)), "Un cachet".to_string(), cachet, prix)?);
         moyennes.push(format!("{} par cachet ({} de brut pour {} cachet{})", euros(prix), euros(brut), socle::texte::virgule(n), if socle::texte::au_pluriel(n) { "s" } else { "" }));
     }
     if let Some((prix, brut, h)) = heure_moyenne {
@@ -5211,7 +5199,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
             AnnexeChomage::X => "Une journée de répétition de 8 heures",
             AnnexeChomage::Viii => "Une journée de 8 heures",
         };
-        exemples.push(exemple_de_jours(t, annexe, (jour, jour_haut), format!("{} (votre salaire moyen de l'heure, {})", titre, euros(prix)), "Une journée".to_string(), huit, huit * prix)?);
+        exemples.push(exemple_de_jours(t, annexe, jour, format!("{} (votre salaire moyen de l'heure, {})", titre, euros(prix)), "Une journée".to_string(), huit, huit * prix)?);
         moyennes.push(format!("{} de l'heure ({} de brut pour {})", euros(prix), euros(brut), socle::texte::heures(h)));
     }
     let rapporte = match exemples.is_empty() {
@@ -5532,7 +5520,8 @@ fn cout_du_travail(
         };
         let mur = a.mois.iter().any(|m| matches!(m.cumul, PlafondDuCumul::Plafonne(_)));
         let au = |m: Montant| (m * *k).au_centime();
-        calcules.push((au(brut), au(verse), au(net), au(conges), a.versee, aj, mur));
+        // L'allocation d'un jour telle que le haut la dit : apres la participation retraite.
+        calcules.push((au(brut), au(verse), au(net), au(conges), a.versee, a.jour.brute - a.jour.participation, mur));
     }
     let par_100 = euros(Montant::euros(100));
     let verse_pour_100 = verse.rapport(brut).map(|r| (Montant::euros(100) * r).au_centime());

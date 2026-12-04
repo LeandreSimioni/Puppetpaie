@@ -146,10 +146,15 @@ pub struct AllocationDuJour {
 }
 
 impl AllocationDuJour {
-    /// Ce que versent les jours payes `jours` (la nette), au centime : ce qu'un mois de ces jours touche, ou ce que des
-    /// jours retires lui font perdre.
+    /// L'allocation d'un jour telle qu'on la dit : apres la participation retraite, avant la CSG et la CRDS.
+    pub fn apres_participation(&self) -> Montant {
+        self.brute - self.participation
+    }
+
+    /// Ce que valent les jours payes `jours` a l'allocation d'un jour telle qu'on la dit (`apres_participation`), au
+    /// centime : ce que des jours retires font perdre a un mois.
     pub fn pour_les_jours(&self, jours: Jours) -> Montant {
-        pour(jours, self.nette).au_centime()
+        pour(jours, self.apres_participation()).au_centime()
     }
 }
 
