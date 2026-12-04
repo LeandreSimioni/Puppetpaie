@@ -186,7 +186,11 @@ pub struct GainJournalier {
     /// Les periodes de maladie, d'affection de longue duree, d'accident du travail ou d'arret pendant un contrat qui
     /// touchent la reference : leurs jours indemnises ne se lisent pas de leurs dates (le delai de carence, R. 323-1).
     pub periodes_non_comptees: usize,
+    /// Les jours de l'annee du diviseur, avant d'en retirer (365).
+    pub jours_de_l_annee: Jours,
     pub diviseur: Jours,
+    /// Les plafonds mensuels du maximum (douze).
+    pub plafonds_du_maximum: usize,
     pub par_jour: Option<MontantUnitaire>,
     pub maximum: MontantUnitaire,
     pub minimum: Option<MinimumCompte>,
@@ -195,12 +199,14 @@ pub struct GainJournalier {
 
 /// CE QUE LE CALCUL DIT, pour un conge qui commence `debut` : les conditions d'ouverture, dans l'ordre ou elles se
 /// disent (les cachets, puis les heures, puis le salaire ; la longue periode d'abord) ; le gain, quand les jours payes
-/// par France Travail sont dits et le plafond de l'annee livre (`Err` : la phrase de ce qui manque) ; la duree.
+/// par France Travail sont dits et le plafond de l'annee livre (`Err` : ce qui manque) ; la duree, en jours et en
+/// semaines.
 #[derive(Debug, Clone)]
 pub struct IndemniteDeMaternite {
     pub conditions: Vec<Condition>,
     pub gain: Result<GainJournalier, CeQuiManque>,
     pub duree: Jours,
+    pub semaines: u32,
 }
 
 impl IndemniteDeMaternite {
@@ -278,7 +284,7 @@ pub fn indemnite(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee]
         None => Err(CeQuiManque::JoursFranceTravail),
         Some(jft) => gain(&t, debut, paies, periodes, jft)?,
     };
-    Ok(IndemniteDeMaternite { conditions, gain, duree })
+    Ok(IndemniteDeMaternite { conditions, gain, duree, semaines: t.duree.semaines })
 }
 
 /// LE GAIN JOURNALIER (voir `GainJournalier`) ; `Err` : le plafond de l'annee n'est pas livre.
@@ -340,7 +346,9 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
         jours_france_travail: jft,
         jours_securite_sociale: jiss,
         periodes_non_comptees,
+        jours_de_l_annee: t.diviseur.jours,
         diviseur,
+        plafonds_du_maximum: t.maximum.plafonds_mensuels,
         par_jour,
         maximum,
         minimum,

@@ -167,6 +167,8 @@ charge! {
         lu_sur_image: Option<Vec<PieceLueSurImage>> = legende("Pièces lues sur une image", "les mots reconnus (OCR) sur les pièces que la route dit en image (`sur_image` d'une pièce : un scan, une photo, ou un PDF dont le texte ne fait lire aucune pièce, l'image et le texte de la page dessinés ensemble) : le fichier, et page par page la taille de l'image en pixels et chaque mot avec sa boîte [x0, y0, x1, y1] en pixels (origine en haut à gauche) ; la route y lit une AEM ou un bulletin (d'un PDF à texte, sur les mots de son texte placés sur l'image et les mots reconnus que le texte ne recouvre pas), et en prend la période, les cachets, les heures, les jours et le brut, chacun sûr quand la pièce le recoupe, à vérifier sinon (avec le bout de l'image où il se lit), ou absent quand il ne se lit pas ou se contredit ; absente : les pièces en image ne se lisent pas"),
         corrections: Option<Vec<CorrectionDUnePaie>> = legende("Paies dites par vous", "une paie des pièces que la personne corrige (lue sur une image : « Modifier ») ou complète (une valeur manque : « Remplir à la main ») : la paie (son nom, parmi les choix de la case), sa fin, ses cachets, ses heures, ses jours, son brut ; une valeur dite remplace la valeur lue, une valeur vide garde la valeur lue, et quand rien ne se lit la paie n'en compte pas, comme une ligne prévue ; absente : les paies se comptent telles qu'elles se lisent"),
         periodes: Option<Vec<PeriodeDite>> = legende("Arrêts et congés", "une période indemnisée par la Sécurité sociale, hors d'un contrat : quoi (maladie entre deux contrats, affection de longue durée, congé maternité, congé paternité, adoption, accident du travail), du, au ; le congé maternité, l'adoption, l'accident du travail et l'affection de longue durée (avec une date anniversaire : un droit déjà ouvert) comptent 5 h par jour dans la période, la maladie et le congé paternité l'allongent d'autant ; une période incomplète ne compte pas ; absente : aucune"),
+        conge_maternite: Option<Jour> = legende("Début de votre congé maternité", "le premier jour du congé maternité : l'indemnité de maternité se compte sur les paies des mois qui le précèdent ; absent : elle ne se compte pas"),
+        jours_france_travail: Option<Jours> = legende("Jours payés par France Travail", "le total des jours que l'attestation des périodes indemnisées de France Travail donne sur les douze mois civils avant le congé maternité ; ils se retirent des 365 jours du gain journalier ; absent : le montant de l'indemnité ne se compte pas"),
     }
 }
 
@@ -594,6 +596,7 @@ fn ecran(
                 avance.push(BlocDesDroits::Case(case.disant(x.demande.into_iter().collect())));
                 range.push("les dates d'embauche");
             }
+            avance.push(BlocDesDroits::Maternite(Box::new(x.maternite)));
             avance.push(BlocDesDroits::Details(Box::new(x.details)));
             range.push("le détail du calcul");
         }
@@ -2795,7 +2798,186 @@ struct CalculDesDroits {
     periodes_dit: Vec<String>,
     embauches: Vec<crate::ouverture::Choix>,
     demande: Option<String>,
+    /// « Mes indemnités de maternité » (sous « Avancé »).
+    maternite: MaterniteDite,
     details: DetailsDits,
+}
+
+/// « MES INDEMNITÉS DE MATERNITÉ » (les maquettes de Léandre, 04/12/2026, ticket #728) : le titre, la case du debut du
+/// conge, celle des jours payes par France Travail (son aide dit les mois de l'attestation a demander, depuis le debut
+/// du conge) ; la reponse, en gras (le droit, le montant par jour et les jours) ; ce qui se dit dessous (`dit` : ce qui
+/// ouvre le droit, ou ce qui manque, ou ce qu'il faut saisir), la derniere phrase portant « le calcul » (`voir`) quand
+/// il y en a un, replie, une ligne par etape (`droit::maternite`).
+#[derive(Debug, Serialize)]
+struct MaterniteDite {
+    titre: &'static str,
+    debut: crate::fiches::CaseDeLaFiche<&'static str>,
+    jours_france_travail: crate::fiches::CaseDeLaFiche<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reponse: Option<String>,
+    dit: Vec<String>,
+    voir: &'static str,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    calcul: Vec<String>,
+}
+
+/// Le titre du bloc de la maternite, et le libelle de son calcul replie.
+const MATERNITE: &str = "Mes indemnités de maternité";
+const LE_CALCUL: &str = "le calcul";
+
+/// LA FENETRE D'UNE CONDITION D'OUVERTURE, en mots : « l'année », « les 3 mois », « les 90 jours ».
+fn fenetre_dite(c: &droit::maternite::Condition) -> String {
+    match c.en_mois_civils {
+        true => match c.sur.mois().len() {
+            12 => "dans l'année avant le congé".to_string(),
+            n => format!("dans les {} mois avant le congé", n),
+        },
+        false => format!("dans les {} jours avant le congé", c.sur.duree().jours_a_ecrire()),
+    }
+}
+
+/// CE QU'UNE CONDITION D'OUVERTURE COMPTE, en mots, et ce qu'il y faut : « 48 cachets dans l'année avant le congé (il en
+/// faut 36) ».
+fn condition_dite(c: &droit::maternite::Condition) -> String {
+    use droit::maternite::Compte;
+    let (fait, exige) = match c.compte {
+        Compte::Cachets { fait, exige } => (format!("{} cachet{}", socle::texte::virgule(fait), if fait > Cachets::fixes(1) { "s" } else { "" }), socle::texte::virgule(exige)),
+        Compte::Heures { fait, exige } => (format!("{} heures", socle::texte::virgule(fait)), socle::texte::virgule(exige)),
+        Compte::Salaire { fait, exige } => (format!("{} de salaire brut", euros(fait)), euros(exige)),
+    };
+    format!("{} {} (il en faut {})", fait, fenetre_dite(c), exige)
+}
+
+/// L'AIDE DE LA CASE DES JOURS PAYES PAR FRANCE TRAVAIL (validee par Léandre, 04/12/2026) : les mois de l'attestation a
+/// demander, ceux du gain (`droit::maternite::PeriodeDuGain`), depuis le debut du conge ; sans lui, sans dates.
+fn aide_france_travail(debut: Option<Jour>) -> R<String> {
+    let t = droit::maternite::maternite()?;
+    let mois = match debut {
+        Some(d) => {
+            let m = socle::mois::Mois::du_jour(&d);
+            format!("date de début {}, date de fin {}", m.avant(Duree::mois(t.gain.mois_civils))?.mm_aaaa(), m.precedent().mm_aaaa())
+        }
+        None => format!("sur les {} mois avant votre congé", t.gain.mois_civils),
+    };
+    Ok(format!(
+        "Sur votre espace France Travail : Mes documents › Demander une attestation, choisissez « Attestation des périodes indemnisées », {}. Mettez ici le total de jours qu'elle donne.",
+        mois
+    ))
+}
+
+/// « MES INDEMNITÉS DE MATERNITÉ » de la personne (`MaterniteDite`) : ses paies `lignes` et ses periodes indemnisees
+/// `periodes`, celles que le compte des droits prend ; le debut du conge et les jours payes par France Travail, de la
+/// charge.
+fn maternite_dite(c: &ChargeDroitsDesPieces, lignes: &[Declare], periodes: &[droit::cumul::PeriodeIndemnisee]) -> R<MaterniteDite> {
+    use socle::ecriture::ValeurDeCase;
+    let debut = case_simple(cle!(ChargeDroitsDesPieces, conge_maternite), c.conge_maternite.as_ref().and_then(ValeurDeCase::de))?;
+    let jft = case_simple(cle!(ChargeDroitsDesPieces, jours_france_travail), c.jours_france_travail.map(|j| ValeurDeCase::texte(socle::texte::virgule(j))))?
+        .disant(vec![aide_france_travail(c.conge_maternite)?]);
+    let mut bloc = MaterniteDite { titre: MATERNITE, debut, jours_france_travail: jft, reponse: None, dit: Vec::new(), voir: LE_CALCUL, calcul: Vec::new() };
+    let Some(conge) = c.conge_maternite else {
+        bloc.dit.push("Dites la date de début de votre congé : les droits se comptent sur l'année qui la précède.".to_string());
+        return Ok(bloc);
+    };
+    let x = droit::maternite::indemnite(&conge, lignes, periodes, c.jours_france_travail)?;
+    let jours = dit(x.duree);
+    // LE CALCUL, une ligne par etape : les conditions, puis le gain.
+    for cond in &x.conditions {
+        let marque = if cond.remplie() { "oui" } else { "non" };
+        bloc.calcul.push(format!("{} : {}, du {} au {}.", majuscule(&condition_dite(cond)), marque, cond.sur.debut().jj_mm_aaaa(), cond.sur.fin().jj_mm_aaaa()));
+    }
+    bloc.calcul.push("Il faut aussi six mois d'affiliation à la Sécurité sociale à la date prévue de l'accouchement : vos paies ne le disent pas.".to_string());
+    match &x.gain {
+        Ok(g) => {
+            let bruts: Montant = g.paies.iter().map(|p| p.brut).sum();
+            bloc.calcul.push(format!(
+                "Vos paies du {} au {} : {} paie{}, {} brut ; chacune compte au plus le plafond de la Sécurité sociale, {} par mois : {}.",
+                g.reference.debut().jj_mm_aaaa(),
+                g.reference.fin().jj_mm_aaaa(),
+                g.paies.len(),
+                if g.paies.len() > 1 { "s" } else { "" },
+                euros(bruts),
+                euros(g.plafond),
+                euros(g.total)
+            ));
+            if g.sans_brut > 0 {
+                bloc.calcul.push(format!("{} paie{} sans brut ne compte{} pas : dites son brut dans vos paies.", g.sans_brut, if g.sans_brut > 1 { "s" } else { "" }, if g.sans_brut > 1 { "nt" } else { "" }));
+            }
+            bloc.calcul.push(format!("Moins {} % (la part salariale des cotisations, forfaitaire) : {}.", socle::texte::virgule(g.abattement), euros(g.diminue)));
+            let conges = match g.jours_securite_sociale.est_nul() {
+                true => String::new(),
+                false => format!(" et {} jours de congé maternité, paternité ou d'adoption", dit(g.jours_securite_sociale)),
+            };
+            match g.par_jour {
+                Some(p) => bloc.calcul.push(format!(
+                    "Divisé par {} jours : {} moins {} jours payés par France Travail{} : {} par jour.",
+                    dit(g.diviseur),
+                    dit(g.jours_de_l_annee),
+                    dit(g.jours_france_travail),
+                    conges,
+                    euros(p)
+                )),
+                None => bloc.calcul.push(format!("{} jours moins {} jours payés par France Travail{} : il ne reste aucun jour.", dit(g.jours_de_l_annee), dit(g.jours_france_travail), conges)),
+            }
+            if g.periodes_non_comptees > 0 {
+                bloc.calcul.push(format!("Vos arrêts maladie ou accident de l'année ne se retirent pas des {} jours : leurs jours indemnisés ne se lisent pas de leurs dates. Si la caisse les retire, l'indemnité est un peu plus haute.", dit(g.jours_de_l_annee)));
+            }
+            bloc.calcul.push(format!(
+                "Au plus {} par jour : {} plafonds mensuels, moins {} %, sur {} jours.",
+                euros(g.maximum),
+                g.plafonds_du_maximum,
+                socle::texte::virgule(g.abattement),
+                dit(g.jours_de_l_annee)
+            ));
+            match &g.minimum {
+                Some(m) => bloc.calcul.push(format!(
+                    "Au moins {} par jour : 1/{} du minimum annuel de la pension d'invalidité ({} par mois), sans dépasser votre salaire moyen par jour du {} au {} ({}) ; plus avec trois enfants ou plus à charge.",
+                    euros(m.retenu),
+                    dit(g.jours_de_l_annee),
+                    euros(m.pension_mensuelle),
+                    m.trimestre.debut().jj_mm_aaaa(),
+                    m.trimestre.fin().jj_mm_aaaa(),
+                    euros(m.moyen_du_trimestre)
+                )),
+                None => bloc.calcul.push("Le minimum ne se compte pas : le logiciel n'a pas le minimum de la pension d'invalidité de cette date.".to_string()),
+            }
+            bloc.calcul.push("Les congés payés que verse la caisse des Congés Spectacles comptent aussi ; ils ne sont pas sur vos bulletins : l'indemnité peut être un peu plus haute.".to_string());
+        }
+        Err(_) => {}
+    }
+    bloc.calcul.push(format!("{} jours : {} semaines, pour un premier ou un deuxième enfant ; plus pour des jumeaux, un troisième enfant ou une grossesse pathologique.", jours, x.semaines));
+    // LA REPONSE, et ce qui se dit dessous.
+    let Some(ouvre) = x.ouvre() else {
+        bloc.reponse = Some("D'après vos paies, vous n'y avez pas encore droit.".to_string());
+        let longues: Vec<String> = x
+            .conditions
+            .iter()
+            .filter(|c| c.longueur == droit::maternite::Longueur::Longue)
+            .filter(|c| !matches!(c.compte, droit::maternite::Compte::Cachets { fait, .. } if fait.est_nul()))
+            .filter(|c| !matches!(c.compte, droit::maternite::Compte::Salaire { .. }))
+            .map(condition_dite)
+            .collect();
+        bloc.dit.push(format!("{}. Les conditions se regardent aussi au début du 9e mois avant la date prévue de l'accouchement.", majuscule(&longues.join(", "))));
+        return Ok(bloc);
+    };
+    match &x.gain {
+        Ok(g) => match g.indemnite {
+            Some(ij) => bloc.reponse = Some(format!("Vous y avez droit : environ {} par jour, {} jours.", euros(ij), jours)),
+            None => {
+                bloc.reponse = Some(format!("Vous y avez droit, {} jours.", jours));
+                bloc.dit.push("Le montant ne se compte pas : vérifiez les jours payés par France Travail.".to_string());
+            }
+        },
+        Err(droit::maternite::CeQuiManque::JoursFranceTravail) => {
+            bloc.reponse = Some(format!("Vous y avez droit, {} jours.", jours));
+            bloc.dit.push("Pour le montant, dites les jours payés par France Travail dans l'année avant.".to_string());
+        }
+        Err(droit::maternite::CeQuiManque::Plafond(an)) => {
+            bloc.reponse = Some(format!("Vous y avez droit, {} jours.", jours));
+            bloc.dit.push(format!("Le montant ne se compte pas : le logiciel n'a pas le plafond de la Sécurité sociale de {}.", an));
+        }
+    }
+    bloc.dit.push(condition_dite(ouvre));
+    Ok(bloc)
 }
 
 /// LES ANNEXES DES PAIES D'UNE PERSONNE (annexes VIII et X, art. 65 §9 ; voir le module) : l'annexe de base, celle que
@@ -2879,6 +3061,7 @@ enum BlocDesDroits {
     Visee(ViseeDite),
     Annee(Box<AnneeDite>),
     Cout(Box<CoutDuTravailDit>),
+    Maternite(Box<MaterniteDite>),
     Paies(PaiesDites),
     Depot(DepotDit),
     Pieces(PiecesDites),
@@ -3321,6 +3504,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // LES ARRETS ET CONGES que la personne dit (annexes VIII et X, art. 3 §3 et §4) : ceux qui sont complets se comptent,
     // par le meme compte que les paies.
     let periodes: Vec<droit::cumul::PeriodeIndemnisee> = c.periodes.iter().flatten().filter_map(|p| p.indemnisee().ok()).collect();
+    let maternite = maternite_dite(c, &lignes, &periodes)?;
     let aff = droit::allocation::affiliation_des_droits(inst, &constantes, r, &lignes, &periodes, &cle, c.anniversaire, None, naissance)?;
     let fin = aff.position.periode.fin();
     let atteintes = aff.manque.est_nul();
@@ -3577,6 +3761,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         periodes_dit,
         embauches,
         demande,
+        maternite,
         details: DetailsDits {
             libelle: DETAILS,
             resume,

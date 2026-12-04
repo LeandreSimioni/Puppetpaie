@@ -124,6 +124,7 @@ formes! {
         u64,
         socle::mois::Annee,
         socle::grandeurs::Octets,
+        socle::grandeurs::Jours,
         socle::date::Duree<socle::date::EnJours>,
         droit::natures::NumeroDOrdre,
         engagement::numeros::NumeroDAvenant,
