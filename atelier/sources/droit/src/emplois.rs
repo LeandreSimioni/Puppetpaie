@@ -43,6 +43,10 @@ pub struct BaseEmplois {
     /// categorie du personnel technique des spectacles (`resoudre`), a la place de la PCS du catalogue que l'entree
     /// remplace (`PcsDUneCategorie::remplace`). Une categorie absente, ou une autre PCS, garde la PCS du catalogue.
     pub pcs_par_categorie: BTreeMap<crate::fiche::CategorieConventionnelle, PcsDUneCategorie>,
+    /// Une cle `CAT-` qu'une version publiee a livree et qu'une compagnie a pu ecrire -> le code de la table ART qui
+    /// la remplace (`atelier/reference/sources/dsn-nomenclatures/table-ART-20260924.txt`) : l'ancienne cle se lit
+    /// encore et mene a son metier (`CodeEmploi::metier`).
+    pub remplaces: BTreeMap<CodeEmploi, CodeEmploi>,
 }
 
 /// LA PCS-ESE QUE LES FICHES INSEE DONNENT A UNE CATEGORIE DE LA CONVENTION (`BaseEmplois::pcs_par_categorie`), les
@@ -270,10 +274,13 @@ impl CodeEmploi {
         }
     }
 
-    /// Le metier d'un code de la nomenclature ou propre au catalogue : celui du catalogue, sinon celui de la nomenclature.
+    /// Le metier d'un code de la nomenclature ou propre au catalogue : celui du catalogue (sous le code qui le remplace,
+    /// `BaseEmplois::remplaces`), sinon celui de la nomenclature.
     fn du_catalogue_ou_de_la_nomenclature(&self) -> R<Metier> {
-        if let Some((_, f)) = base()?.emplois.iter().find(|(c, _)| c == self) {
-            return Ok(Metier::du_catalogue(self, f));
+        let base = base()?;
+        let code = base.remplaces.get(self).unwrap_or(self);
+        if let Some((c, f)) = base.emplois.iter().find(|(c, _)| c == code) {
+            return Ok(Metier::du_catalogue(c, f));
         }
         if self.propre_au_catalogue() {
             return Err(socle::refus!("Le métier {} n'est plus dans le catalogue des métiers livré avec le logiciel : en choisir un autre.", self));
@@ -394,8 +401,9 @@ pub struct FicheDuCatalogue {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
     /// Le code de la nomenclature que declare un metier du catalogue que la nomenclature ne nomme pas (son code est
-    /// propre au catalogue, `CodeEmploi::propre_au_catalogue`) : le code voisin que l'editeur a choisi, et la phrase qui
-    /// le dit sur la carte. Absent : le metier declare son propre code. Un metier cree ne le porte pas : il a le sien
+    /// propre au catalogue, `CodeEmploi::propre_au_catalogue`), ou dont la table ART a ferme le code (`EmploiFt::fin` :
+    /// il ne se declare plus) : le code ouvert voisin que l'editeur a choisi, et la phrase qui le dit sur la carte.
+    /// Absent : le metier declare son propre code. Un metier cree ne le porte pas : il a le sien
     /// (`MetierCree::code_declare`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub code_declare: Option<CodeVoisin>,
@@ -407,8 +415,8 @@ pub struct FicheDuCatalogue {
     pub complement_pcs_ese: Option<crate::fiche::CodeEmploiFt>,
 }
 
-/// LE CODE VOISIN QUE DECLARE UN METIER DU CATALOGUE QUE LA NOMENCLATURE DE FRANCE TRAVAIL NE NOMME PAS
-/// (`FicheDuCatalogue::code_declare`) : un code de la nomenclature (S21.G00.40.005, CCH-18 : « une valeur présente dans
+/// LE CODE VOISIN QUE DECLARE UN METIER DU CATALOGUE QUE LA NOMENCLATURE NE NOMME PAS, OU DONT LE CODE EST FERME
+/// (`FicheDuCatalogue::code_declare`) : un code ouvert de la nomenclature (S21.G00.40.005, CCH-18 : « une valeur présente dans
 /// la table de nomenclature des emplois du spectacle »), choisi par ce que le texte de la fonction dit (la meme famille,
 /// le meme travail ; la `note` du metier dit pourquoi), et la phrase que la carte d'un engagement de ce metier montre en
 /// gris (`engagement::charger_donnees`, un `Avis` d'information).
@@ -522,13 +530,21 @@ impl NomenclatureLue {
     }
 }
 
-/// Un code de la nomenclature : son libelle et son annexe (8 technicien, 10 artiste).
+/// Un code de la nomenclature : son libelle et son annexe (8 technicien, 10 artiste), et, s'il est ferme, sa date de fin
+/// de validite dans la table ART (`fin`).
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct EmploiFt {
     pub libelle: String,
     #[serde(with = "annexe_en_nombre")]
     pub annexe: AnnexeChomage,
+    /// LA FIN DE VALIDITE DU CODE dans la table ART du cahier DSN (`atelier/reference/sources/dsn-nomenclatures/
+    /// table-ART-20260924.txt`, sixieme case) : apres elle, il ne se declare plus (CCH-18 : « une valeur présente dans
+    /// la table de nomenclature des emplois du spectacle »). Il se lit encore : une paie, un engagement, une fiche qui le
+    /// portent se relisent tels quels. Un metier du catalogue de ce code declare un code ouvert voisin
+    /// (`FicheDuCatalogue::code_declare`, `BaseEmplois::tenue`). Absente : le code est ouvert.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fin: Option<Jour>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub evolution_2016: Option<String>,
 }
@@ -542,13 +558,16 @@ pub fn base() -> R<Arc<BaseEmplois>> {
 }
 
 impl BaseEmplois {
-    /// Le catalogue, si chaque metier d'une annexe declare un code de la nomenclature : un code propre au catalogue a son
-    /// code voisin (`FicheDuCatalogue::code_declare`), qui est de la nomenclature ; un code de la nomenclature n'en a pas.
-    /// Un emploi permanent (sans annexe) a un code propre au catalogue, et aucun code voisin : il n'en declare aucun.
+    /// Le catalogue, si chaque metier d'une annexe declare un code ouvert de la nomenclature : un code propre au catalogue,
+    /// ou un code que la table ART a ferme (`EmploiFt::fin`), a son code voisin (`FicheDuCatalogue::code_declare`), un
+    /// code ouvert de la nomenclature ; un code ouvert de la nomenclature n'en a pas. Un emploi permanent (sans annexe) a
+    /// un code propre au catalogue, et aucun code voisin : il n'en declare aucun.
     fn tenue(self) -> R<BaseEmplois> {
+        let nomenclature = nomenclature()?;
+        let ferme = |c: &CodeEmploi| nomenclature.emplois.get(c).is_some_and(|e| e.fin.is_some());
         for (code, f) in &self.emplois {
-            let voisin_de_la_nomenclature = f.code_declare.as_ref().map(|v| !v.code.propre_au_catalogue() && v.code.numero_cree().is_none());
-            let attendu = (code.propre_au_catalogue() && f.annexe.is_some()).then_some(true);
+            let voisin_de_la_nomenclature = f.code_declare.as_ref().map(|v| !v.code.propre_au_catalogue() && v.code.numero_cree().is_none() && !ferme(&v.code));
+            let attendu = ((code.propre_au_catalogue() || ferme(code)) && f.annexe.is_some()).then_some(true);
             if voisin_de_la_nomenclature != attendu {
                 return Err(socle::echec::livree(&BASE, &format!("emplois.{}.code_declare", code)));
             }
@@ -564,6 +583,12 @@ impl BaseEmplois {
             };
             if !tenu {
                 return Err(socle::echec::livree(&BASE, &format!("emplois.{}.complement_pcs_ese", code)));
+            }
+        }
+        let au_catalogue = |c: &CodeEmploi| self.emplois.iter().any(|(k, _)| k == c);
+        for (ancien, neuf) in &self.remplaces {
+            if !ancien.propre_au_catalogue() || au_catalogue(ancien) || !au_catalogue(neuf) {
+                return Err(socle::echec::livree(&BASE, &format!("remplaces.{}", ancien)));
             }
         }
         Ok(self)
@@ -689,7 +714,10 @@ impl Metier {
                     v.dit.clear();
                 }
             }
-            FicheDuMetier::Nomenclature(n) => n.evolution_2016 = None,
+            FicheDuMetier::Nomenclature(n) => {
+                n.evolution_2016 = None;
+                n.fin = None;
+            }
         }
         m
     }

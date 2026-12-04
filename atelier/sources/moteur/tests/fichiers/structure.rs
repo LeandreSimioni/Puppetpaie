@@ -712,6 +712,32 @@ fn une_liste_de_la_norme_est_celle_des_versions_livrees() {
     assert!(fautes.is_empty(), "une liste de la norme declaree en `enum` est l'union des listes livrees :\n{}", fautes.join("\n"));
 }
 
+/// Chaque code qu'un metier du catalogue fait declarer (S21.G00.40.005 : le sien, ou son `code_declare`) est ouvert ce
+/// jour dans la table ART de la DSN deposee (`dsn-nomenclatures/table-ART-20260924.txt` : `ART;code;libelle;trigramme;
+/// debut;fin`, la fin vide ou a venir).
+#[test]
+fn chaque_code_declare_par_le_catalogue_est_ouvert() {
+    let table = std::fs::read_to_string(espace().join("../reference/sources/dsn-nomenclatures/table-ART-20260924.txt")).unwrap();
+    let aujourd_hui = socle::temps::jour_de_paris().iso();
+    let ouverts: BTreeSet<&str> = table
+        .lines()
+        .filter_map(|l| {
+            let c: Vec<&str> = l.split(';').collect();
+            let fin = c.get(5)?.split('/').rev().collect::<Vec<_>>().join("-");
+            (c[0] == "ART" && (fin.is_empty() || fin >= aujourd_hui)).then_some(c[1])
+        })
+        .collect();
+    let fermes: Vec<String> = droit::emplois::base()
+        .unwrap()
+        .emplois
+        .iter()
+        .filter(|(_, f)| f.annexe.is_some())
+        .map(|(code, f)| f.code_declare.as_ref().map_or(code, |v| &v.code).to_string())
+        .filter(|c| !ouverts.contains(c.as_str()))
+        .collect();
+    assert!(fermes.is_empty(), "codes declares absents ou fermes dans la table ART : {:?}", fermes);
+}
+
 /// La section « Le glossaire » de `atelier/docs/ARCHITECTURE.md`, jusqu'a la section suivante.
 fn glossaire() -> String {
     let doc = std::fs::read_to_string(espace().parent().unwrap().join("docs").join("ARCHITECTURE.md")).unwrap();
