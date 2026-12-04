@@ -558,8 +558,13 @@ fn ecran(
     let c = &ecartees.lue;
     let mut ecran = Vec::new();
     let cle_personne = cle!(ChargeDroitsDesPieces, personne);
-    if personnes.is_some() || ecartees.cases.contains_key(cle_personne) {
-        let (offerts, dit) = personnes.unwrap_or_default();
+    // Sans personne a offrir (aucune piece n'en nomme), la case ne s'ouvre que pour dire ce qui y etait mal ecrit.
+    let ouverte = match personnes {
+        Some(p) => Some(p),
+        None if ecartees.cases.contains_key(cle_personne) => Some((Vec::new(), Vec::new())),
+        None => None,
+    };
+    if let Some((offerts, dit)) = ouverte {
         let case = case_simple(cle_personne, c.personne.as_ref().and_then(ValeurDeCase::de))?;
         ecran.push(BlocDesDroits::Case(case.offrant(offerts).disant(dit.into_iter().chain(ecartees.sous(cle_personne)).collect())));
     }
@@ -730,43 +735,51 @@ impl Ecartees {
         use socle::forme::CaseEcartee;
         // Les lignes prevues et les paies dites qui portent un nombre negatif.
         let cle_l = cle!(ChargeDroitsDesPieces, previsionnel);
-        let mut i = 0;
-        while i < s.lue.previsionnel.as_ref().map_or(0, Vec::len) {
-            let l = &s.lue.previsionnel.as_ref().map_or(&[][..], Vec::as_slice)[i];
-            let faute = [("cachets", l.cachets.filter(|x| *x < Cachets::ZERO).map(socle::texte::virgule)), ("heures", l.heures.filter(|x| *x < Heures::ZERO).map(socle::texte::virgule)), ("brut", l.brut.filter(|x| *x < Montant::ZERO).map(socle::texte::virgule))]
-                .into_iter()
-                .find_map(|(p, g)| g.map(|g| (p, g)));
-            match faute {
-                Some((p, g)) => {
-                    if let Some(v) = s.lue.previsionnel.as_mut() {
+        let mut a_ecarter = Vec::new();
+        if let Some(v) = s.lue.previsionnel.as_mut() {
+            let mut i = 0;
+            while i < v.len() {
+                let l = &v[i];
+                let faute = [("cachets", l.cachets.filter(|x| *x < Cachets::ZERO).map(socle::texte::virgule)), ("heures", l.heures.filter(|x| *x < Heures::ZERO).map(socle::texte::virgule)), ("brut", l.brut.filter(|x| *x < Montant::ZERO).map(socle::texte::virgule))]
+                    .into_iter()
+                    .find_map(|(p, g)| g.map(|g| (p, g)));
+                match faute {
+                    Some((p, g)) => {
                         v.remove(i);
+                        a_ecarter.push((i, p, g));
                     }
-                    s.ecarter(cle_l, i, p, Some(g));
+                    None => i += 1,
                 }
-                None => i += 1,
             }
         }
+        for (i, p, g) in a_ecarter {
+            s.ecarter(cle_l, i, p, Some(g));
+        }
         let cle_c = cle!(ChargeDroitsDesPieces, corrections);
-        let mut i = 0;
-        while i < s.lue.corrections.as_ref().map_or(0, Vec::len) {
-            let c = &s.lue.corrections.as_ref().map_or(&[][..], Vec::as_slice)[i];
-            let faute = [
-                ("cachets", c.cachets.filter(|x| *x < Cachets::ZERO).map(socle::texte::virgule)),
-                ("heures", c.heures.filter(|x| *x < Heures::ZERO).map(socle::texte::virgule)),
-                ("jours", c.jours.filter(|x| *x < Jours::ZERO).map(socle::texte::virgule)),
-                ("brut", c.brut.filter(|x| *x < Montant::ZERO).map(socle::texte::virgule)),
-            ]
-            .into_iter()
-            .find_map(|(p, g)| g.map(|g| (p, g)));
-            match faute {
-                Some((p, g)) => {
-                    if let Some(v) = s.lue.corrections.as_mut() {
+        let mut a_ecarter = Vec::new();
+        if let Some(v) = s.lue.corrections.as_mut() {
+            let mut i = 0;
+            while i < v.len() {
+                let c = &v[i];
+                let faute = [
+                    ("cachets", c.cachets.filter(|x| *x < Cachets::ZERO).map(socle::texte::virgule)),
+                    ("heures", c.heures.filter(|x| *x < Heures::ZERO).map(socle::texte::virgule)),
+                    ("jours", c.jours.filter(|x| *x < Jours::ZERO).map(socle::texte::virgule)),
+                    ("brut", c.brut.filter(|x| *x < Montant::ZERO).map(socle::texte::virgule)),
+                ]
+                .into_iter()
+                .find_map(|(p, g)| g.map(|g| (p, g)));
+                match faute {
+                    Some((p, g)) => {
                         v.remove(i);
+                        a_ecarter.push((i, p, g));
                     }
-                    s.ecarter(cle_c, i, p, Some(g));
+                    None => i += 1,
                 }
-                None => i += 1,
             }
+        }
+        for (i, p, g) in a_ecarter {
+            s.ecarter(cle_c, i, p, Some(g));
         }
         if let Some(m) = s.lue.allocation_visee.filter(|m| *m < Montant::ZERO) {
             s.lue.allocation_visee = None;
@@ -786,9 +799,9 @@ impl Ecartees {
             };
         }
         let rangs = |cle: &str, n: usize| (0..n).map(|i| s.rang(cle, i)).collect::<Vec<usize>>();
-        let rangs_des_lignes = rangs(cle_l, s.lue.previsionnel.as_ref().map_or(0, Vec::len));
-        let rangs_des_corrections = rangs(cle_c, s.lue.corrections.as_ref().map_or(0, Vec::len));
-        let rangs_des_periodes = rangs(cle!(ChargeDroitsDesPieces, periodes), s.lue.periodes.as_ref().map_or(0, Vec::len));
+        let rangs_des_lignes = rangs(cle_l, s.lue.previsionnel.iter().flatten().count());
+        let rangs_des_corrections = rangs(cle_c, s.lue.corrections.iter().flatten().count());
+        let rangs_des_periodes = rangs(cle!(ChargeDroitsDesPieces, periodes), s.lue.periodes.iter().flatten().count());
         Ok(Ecartees { lue: s.lue, cases, rangees, rangs_des_lignes, rangs_des_corrections, rangs_des_periodes })
     }
 
@@ -807,8 +820,17 @@ impl Ecartees {
     fn sous_chaque_rangee(&self, cle: &str, rangs: &[usize], gardees: Vec<String>) -> Vec<String> {
         let mut dit: BTreeMap<usize, String> = rangs.iter().copied().zip(gardees).collect();
         dit.extend(self.des_rangees(cle).map(|(r, p)| (r, p.clone())));
-        let n = dit.keys().next_back().map_or(0, |r| r + 1);
-        let out: Vec<String> = (0..n).map(|r| dit.remove(&r).unwrap_or_default()).collect();
+        // Une liste par rang envoye ; la phrase vide est le rang ou rien ne se dit.
+        let n = match dit.keys().next_back() {
+            Some(r) => r + 1,
+            None => return Vec::new(),
+        };
+        let out: Vec<String> = (0..n)
+            .map(|r| match dit.remove(&r) {
+                Some(p) => p,
+                None => String::new(),
+            })
+            .collect();
         match out.iter().all(String::is_empty) {
             true => Vec::new(),
             false => out,
@@ -3812,7 +3834,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         None => Vec::new(),
     };
     completees(&mut comptees, c.corrections.as_deref(), &mut notes)?;
-    let mut sous_les_lignes = vec![String::new(); c.previsionnel.as_ref().map_or(0, Vec::len)];
+    let mut sous_les_lignes = vec![String::new(); c.previsionnel.iter().flatten().count()];
     if let Some(v) = &c.previsionnel {
         comptees.extend(prevues(v, &ecartees.rangs_des_lignes, &mut sous_les_lignes)?);
     }
