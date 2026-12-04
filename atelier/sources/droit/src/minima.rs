@@ -1100,7 +1100,8 @@ impl Convention {
     /// LE MONTANT DU MINIMUM `m` POUR LE SALARIE (`montant_du`, parmi les `tarifs` du jour) : pour un salarie dont la
     /// fiche se lit (`salarie`), la ligne de grille qu'il reprend avec les majorations qui valent pour lui
     /// (`ligne_reprise`), moins l'abattement que sa partie fixe a la categorie dont il est (`abattement_pour`), rendu avec
-    /// lui ; sans salarie (l'aide), le montant entier. Rien : il n'a pas de montant qui se lise.
+    /// lui ; sans salarie (une carte qui n'en a pas, le detail de l'aide), le montant entier. Rien : il n'a pas de
+    /// montant qui se lise.
     pub fn montant_pour(&self, m: &MinimumDeLAnnexe, salarie: Option<SalarieLu>, tarifs: Option<&crate::forme_bareme::Tarifs>) -> R<Option<(MontantUnitaire, Option<&AbattementDUneCategorie>)>> {
         let montant = match &m.montant {
             Some(MontantDuMinimum::DUneLigne(l)) => Some(self.ligne_reprise(l, salarie)?.0),
@@ -2016,17 +2017,19 @@ pub struct Conditions<'a> {
     pub duree_contrat_max_jours: Option<Duree<EnJours>>,
 }
 
-/// LE SALARIE D'UNE PAIE, tel qu'un minimum le lit : les conditions d'une grille ou d'une majoration (`Conditions` : sa
-/// categorie, son metier, les cases de sa fiche, son anciennete, son contrat, son spectacle, son entreprise)
-/// valent-elles pour lui ? C'est par lui qu'une majoration s'ajoute (`Grille::valeurs_pour`) et qu'un abattement se
-/// retire (`Convention::abattement_pour`). Il refuse quand ce qu'une condition lit lui manque (la date d'ou se compte
-/// son anciennete) : le minimum le dit. Sans salarie (l'aide), le minimum entier.
+/// LE SALARIE D'UNE PAIE OU D'UNE CARTE, tel qu'un minimum le lit : les conditions d'une grille ou d'une majoration
+/// (`Conditions` : sa categorie, son metier, les cases de sa fiche, son anciennete, son contrat, son spectacle, son
+/// entreprise) valent-elles pour lui ? C'est par lui qu'une majoration s'ajoute (`Grille::valeurs_pour`) et qu'un
+/// abattement se retire (`Convention::abattement_pour`). Il refuse quand ce qu'une condition lit lui manque (la date
+/// d'ou se compte son anciennete) : le minimum le dit. L'avertissement et l'aide d'une ligne le lisent par le meme
+/// chemin (`engagement::minima::SalarieDuMinimum::conditions`). Sans salarie (une carte qui n'en a pas, le detail de
+/// l'aide), le minimum entier.
 pub type SalarieLu<'a> = &'a dyn Fn(Conditions) -> R<bool>;
 
 impl Grille {
     /// SES VALEURS POUR LE SALARIE `salarie`, majorations comprises (dans un meme groupe, seule la derniere qui vaut pour
     /// lui compte ; sans groupe, une majoration est seule dans le sien), et le nom de chacune qui s'y ajoute ; sans
-    /// salarie (l'aide), ses valeurs telles qu'elles sont, sans majoration. La seule lecture du montant d'une ligne de
+    /// salarie (une carte qui n'en a pas, le detail de l'aide), ses valeurs telles qu'elles sont, sans majoration. La seule lecture du montant d'une ligne de
     /// grille : la grille qui vise une ligne de paie (`engagement::minima`, `plancher_grilles`) et le minimum qui en
     /// reprend une ligne (`LigneReprise`, `Convention::montant_pour`).
     pub fn valeurs_pour(&self, salarie: Option<SalarieLu>) -> R<(Vec<(String, MontantUnitaire)>, Vec<String>)> {
