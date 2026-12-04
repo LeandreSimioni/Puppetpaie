@@ -9,7 +9,8 @@
 # Pose avec le garde avant commit : git config core.hooksPath atelier/.githooks
 #
 # Pour passer outre en connaissance de cause : git push --no-verify.
-# Ne le faire qu'apres avoir REGARDE ce qui est signale.
+# Ne le faire qu'apres avoir REGARDE ce qui est signale, ou pour le push de sauvegarde qui suit chaque lot : le dernier
+# push, quand Leandre s'apprete a fusionner, le passe toujours (atelier/AGENTS.md, « La preuve d'un lot »).
 
 racine=$(git rev-parse --show-toplevel) || exit 1
 binaire="$racine/atelier/sources/atelier/bin/linux/moteur-atelier"

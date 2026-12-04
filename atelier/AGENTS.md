@@ -10,7 +10,8 @@ Trois rôles, trois méthodes (`journal/methodes/` du privé).
 - **L'orchestrateur** est la séance que Léandre a ouverte : il parle à Léandre, **tout le temps**, et lui dit les choses
   simplement, avec une image ou un exemple plutôt qu'un résumé ; il trie ce qui remonte pour que Léandre ne reçoive
   que des décisions. Il découpe, lance les sous-agents, fusionne, lance **la** suite complète une fois, quand
-  Léandre s'apprête à fusionner (en arrière-plan : il reste disponible pour Léandre), pousse alors, ouvre la PR, commente et ferme les tickets, écrit le
+  Léandre s'apprête à fusionner (en arrière-plan : il reste disponible pour Léandre), pousse après chaque lot pour
+  sauvegarder et une dernière fois alors, ouvre la PR, commente et ferme les tickets, écrit le
   journal. « À la fin de la séance », « on ferme le ticket » : c'est lui (`methodes/ORCHESTRATEUR.md`).
 - **Le trieur des retours** (un Opus, bientôt lancé seul de temps en temps) ne croit aucun retour sur parole : il le
   rejoue, le vérifie contre les textes, le range, et prépare pour chaque vrai problème un traitement justifié que
@@ -232,10 +233,12 @@ par son nom dans le JS : on lit sa fiche.
   qu'elle n'a pas joué. **Ce n'est pas un test de plus.**
 - **La vérification se fait à l'arrivée de chaque lot**, pas à la fin : compilé, testé, relu par l'orchestrateur puis
   par un agent neuf (« Une seule vérification, à l'arrivée ») : une passation crue sur parole cache ses replis, et des
-  lots compilés ensemble à la fin empilent les rouges. Le lot propre se fusionne sur la branche de séance, **sans
-  pousser** (Léandre, 04/12/2026).
+  lots compilés ensemble à la fin empilent les rouges. Le lot propre se fusionne sur la branche de séance, et la
+  branche se pousse aussitôt, **comme sauvegarde** (le conteneur est éphémère), sans rien recompiler : ce push passe
+  le garde (`git push --no-verify`), puisque le binaire de l'atelier n'est pas encore refait (Léandre, 04/12/2026).
 - **Une seule fois, quand Léandre s'apprête à fusionner** : le binaire de l'atelier refait, les cibles Windows et
-  navigateur, la suite complète, puis le push (« Faire tourner le code dans le conteneur »). Jamais à chaque lot.
+  navigateur, la suite complète, puis le dernier push, **qui passe le garde sans `--no-verify`** (« Faire tourner le
+  code dans le conteneur »). Jamais à chaque lot.
 - **Le glossaire se tient dans le lot** : le relecteur neuf de chaque lot répond aussi à « une notion neuve est-elle
   restée en texte, ou a-t-elle un type absent du glossaire ? » ; une notion neuve entre au glossaire
   (`docs/ARCHITECTURE.md`, « Le glossaire ») dans le lot qui la crée, et un test de structure vérifie que chaque type
