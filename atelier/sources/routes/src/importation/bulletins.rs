@@ -2261,7 +2261,7 @@ fn fiche_entreprise(lus: &[Lu], l: &Lu) -> R<(ChampsEntreprise, Vec<FauteDeCase>
 
 /// LA CONVENTION COLLECTIVE QU'UN BULLETIN IMPRIME : son IDCC (« IDCC n° 3090 »), sinon la convention que son nom
 /// designe, et elle seule (`droit::clauses::idcc_nomme`, les conventions du catalogue) ; rien s'il ne la dit pas.
-fn idcc_du_bulletin(b: &BulletinLu) -> R<Option<droit::fiche::Idcc>> {
+pub(crate) fn idcc_du_bulletin(b: &BulletinLu) -> R<Option<droit::fiche::Idcc>> {
     let Some(c) = b.entreprise.convention.as_deref() else { return Ok(None) };
     match idcc_lu(c) {
         Some(i) => Ok(Some(i)),
