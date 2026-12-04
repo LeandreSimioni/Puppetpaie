@@ -3393,19 +3393,23 @@ fn lignes_ou_vide(lignes: &R<LignesPreremplies>, fautes: &mut Vec<String>) -> Li
 /// metier, ni niveau, ni rubrique, qui ne valent qu'avec son metier) ; ses lignes illisibles (`rubriques_du_contrat`),
 /// la carte n'en reprend pas la rubrique de sa premiere ligne. Cela ne se dit que la ou la carte l'aurait repris : le
 /// metier, sur une carte de CDDU qui n'en dit pas ; la rubrique, sur une carte qui n'est pas au mois et qui n'a pas plus
-/// d'une ligne (celle qui est nee). La carte le dit dans sa `faute`.
-fn dernier_contrat_illisible(ctx: &Contexte, e: &SaisieCarte, fautes: &mut Vec<String>) -> R<()> {
+/// d'une ligne (celle qui est nee), et du meme metier que le contrat (`rubrique_de_la_premiere_ligne`). La carte le dit
+/// dans sa `faute`. Le dernier contrat se cherche sans l'engagement `id` de la carte elle-meme, comme a l'ecriture.
+fn dernier_contrat_illisible(ctx: &Contexte, mois: Mois, id: &Identite, e: &SaisieCarte, fautes: &mut Vec<String>) -> R<()> {
     let (Some(s), Some(n), false) = (&e.salarie, e.nature, e.est_validee()) else { return Ok(()) };
     let sans_metier = n == NatureDeContrat::CdduSpectacle && e.metier.is_none();
     let une_ligne_au_plus = !n.proprietes()?.mensuelle() && e.lignes.as_ref().is_none_or(|l| l.len() <= 1);
     if !(sans_metier || une_ligne_au_plus) {
         return Ok(());
     }
-    let lu = engagement::carte::dernier_contrat(&ctx.racine, s, None).and_then(|o| {
-        if let Some(o) = &o {
-            engagement::carte::metier_de(o)?;
+    // La carte rendue est sur l'ecran de `mois` : qu'elle n'y soit pas est un defaut, pas un contrat illisible.
+    let (_, soi) = engagement::stock::designe(&ctx.racine, mois, id).map_err(|m| m.reclasser(Classe::DefautDuLogiciel))?;
+    let lu = engagement::carte::dernier_contrat(&ctx.racine, s, Some(&soi)).and_then(|o| match o {
+        Some(o) => {
+            let metier = engagement::carte::metier_de(&o)?;
+            Ok(Some((o, metier)))
         }
-        Ok(o)
+        None => Ok(None),
     });
     let o = match socle::echec::ou_son_refus(lu)? {
         Ok(o) => o,
@@ -3414,7 +3418,10 @@ fn dernier_contrat_illisible(ctx: &Contexte, e: &SaisieCarte, fautes: &mut Vec<S
             return Ok(());
         }
     };
-    if let (Some(o), true) = (o, une_ligne_au_plus) {
+    if let (Some((o, metier)), true) = (o, une_ligne_au_plus) {
+        if metier.as_ref() != e.metier.as_ref() {
+            return Ok(());
+        }
         if let Err(m) = socle::echec::ou_son_refus(engagement::carte::rubriques_du_contrat(&o))? {
             fautes.push(format!("Les lignes du dernier contrat ne se lisent pas, la carte n'en reprend pas la rubrique : {}", m.phrase));
         }
@@ -3960,7 +3967,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Iden
     let du_mois = lignes_ou_vide(lignes, f);
     let metier = brut.metier.clone().or(prerempli.metier.clone());
     let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, brut, metier.as_ref(), data.mois, f), ..prerempli };
-    dernier_contrat_illisible(ctx, brut, &mut ne_se_preremplit)?;
+    dernier_contrat_illisible(ctx, data.mois, id, brut, &mut ne_se_preremplit)?;
     let sait = CeQueLeMoteurSait { contrat: contrat_appelle(ctx, e, &nat), rupture: &rupture, temps: temps(), prerempli, ne_se_preremplit, paie: Some(p) };
     let carte = carte_rendue(ctx, &data.engagements, rang, data.mois, sait)?;
     let rupture = FinDuContrat::de(rupture);
@@ -4624,7 +4631,7 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Cal
                 let du_mois = lignes_ou_vide(lignes, f);
                 let metier = e.metier.clone().or(prerempli.metier.clone());
                 let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, e, metier.as_ref(), mois, f), ..prerempli };
-                dernier_contrat_illisible(ctx, e, &mut ne_se_preremplit)?;
+                dernier_contrat_illisible(ctx, mois, id, e, &mut ne_se_preremplit)?;
                 let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, ne_se_preremplit, paie: None };
                 let carte = carte_rendue(ctx, tous, rang, mois, sait)?;
                 r.paies.push(PaieVue::ACompleter(PaieACompleter {
