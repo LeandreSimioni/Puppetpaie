@@ -598,7 +598,16 @@ fn ecran(
         Ok(crate::fiches::CaseDeLaFiche::de_rangees(nom, champ(nom)?.libelle, c.corrections.as_ref().and_then(ValeurDeCase::de), parties))
     };
     // Ce qui ne se lit pas dans une paie modifiee se dit au-dessus du tableau ; dans une ligne prevue, sous elle.
-    let corrections_ecartees: Vec<String> = ecartees.des_rangees(cle!(ChargeDroitsDesPieces, corrections)).map(|(_, p)| format!("Votre modification d'une paie ne compte pas encore. {}", p)).collect();
+    // Elle nomme sa paie quand elle se lit parmi celles qui se corrigent (`paies_en_mots`).
+    let corrections_ecartees = |paies_en_mots: &BTreeMap<String, String>| -> Vec<String> {
+        ecartees
+            .des_rangees(cle!(ChargeDroitsDesPieces, corrections))
+            .map(|(r, p)| match ecartees.paies_des_corrections.get(&r).and_then(|id| paies_en_mots.get(id)) {
+                Some(la_paie) => format!("Votre modification de {} ne compte pas encore. {}", la_paie, p),
+                None => format!("Votre modification d'une paie ne compte pas encore. {}", p),
+            })
+            .collect()
+    };
     let sous_les_lignes = |gardees: Vec<String>| ecartees.sous_chaque_rangee(nom, &ecartees.rangs_des_lignes, gardees);
     let sous_les_periodes = |gardees: Vec<String>| ecartees.sous_chaque_rangee(cle!(ChargeDroitsDesPieces, periodes), &ecartees.rangs_des_periodes, gardees);
     // LES ARRETS ET CONGES : leur nature se choisit dans sa liste fermee ; leurs rangees s'ajoutent sous le tableau.
@@ -630,7 +639,7 @@ fn ecran(
             let corrections = corrections(x.a_corriger)?;
             let paies = BlocDesDroits::Paies(PaiesDites {
                 tableau: x.paies,
-                lignes: lignes.disant(corrections_ecartees),
+                lignes: lignes.disant(corrections_ecartees(&x.paies_en_mots)),
                 corrections,
                 anniversaire,
                 periodes,
@@ -673,7 +682,7 @@ fn ecran(
             match sans_personne {
                 true => BlocDesDroits::Paies(PaiesDites {
                     tableau: tableau_des_paies(&[], &[], None, None, ecartees)?,
-                    lignes: lignes.disant(corrections_ecartees),
+                    lignes: lignes.disant(corrections_ecartees(&BTreeMap::new())),
                     corrections: corrections(Vec::new())?,
                     anniversaire,
                     periodes,
@@ -737,6 +746,8 @@ struct Ecartees {
     rangs_des_lignes: Vec<usize>,
     rangs_des_corrections: Vec<usize>,
     rangs_des_periodes: Vec<usize>,
+    /// Le nom de la paie de chaque modification ecartee qui le dit, par son rang envoye.
+    paies_des_corrections: BTreeMap<usize, String>,
 }
 
 impl Ecartees {
@@ -749,32 +760,10 @@ impl Ecartees {
             let mut i = 0;
             while i < v.len() {
                 let l = &v[i];
-                let faute = [("cachets", l.cachets.filter(|x| *x < Cachets::ZERO).map(socle::texte::virgule)), ("heures", l.heures.filter(|x| *x < Heures::ZERO).map(socle::texte::virgule)), ("brut", l.brut.filter(|x| *x < Montant::ZERO).map(socle::texte::virgule))]
-                    .into_iter()
-                    .find_map(|(p, g)| g.map(|g| (p, g)));
-                match faute {
-                    Some((p, g)) => {
-                        v.remove(i);
-                        a_ecarter.push((i, p, g));
-                    }
-                    None => i += 1,
-                }
-            }
-        }
-        for (i, p, g) in a_ecarter {
-            s.ecarter(cle_l, i, p, Some(g));
-        }
-        let cle_c = cle!(ChargeDroitsDesPieces, corrections);
-        let mut a_ecarter = Vec::new();
-        if let Some(v) = s.lue.corrections.as_mut() {
-            let mut i = 0;
-            while i < v.len() {
-                let c = &v[i];
                 let faute = [
-                    ("cachets", c.cachets.filter(|x| *x < Cachets::ZERO).map(socle::texte::virgule)),
-                    ("heures", c.heures.filter(|x| *x < Heures::ZERO).map(socle::texte::virgule)),
-                    ("jours", c.jours.filter(|x| *x < Jours::ZERO).map(socle::texte::virgule)),
-                    ("brut", c.brut.filter(|x| *x < Montant::ZERO).map(socle::texte::virgule)),
+                    (cle!(LignePrevue, cachets), l.cachets.filter(|x| *x < Cachets::ZERO).map(socle::texte::virgule)),
+                    (cle!(LignePrevue, heures), l.heures.filter(|x| *x < Heures::ZERO).map(socle::texte::virgule)),
+                    (cle!(LignePrevue, brut), l.brut.filter(|x| *x < Montant::ZERO).map(socle::texte::virgule)),
                 ]
                 .into_iter()
                 .find_map(|(p, g)| g.map(|g| (p, g)));
@@ -788,15 +777,53 @@ impl Ecartees {
             }
         }
         for (i, p, g) in a_ecarter {
-            s.ecarter(cle_c, i, p, Some(g));
+            s.ecarter(cle_l, i, p, Some(g), None);
+        }
+        let cle_c = cle!(ChargeDroitsDesPieces, corrections);
+        let mut a_ecarter = Vec::new();
+        if let Some(v) = s.lue.corrections.as_mut() {
+            let mut i = 0;
+            while i < v.len() {
+                let c = &v[i];
+                let faute = [
+                    (cle!(CorrectionDUnePaie, cachets), c.cachets.filter(|x| *x < Cachets::ZERO).map(socle::texte::virgule)),
+                    (cle!(CorrectionDUnePaie, heures), c.heures.filter(|x| *x < Heures::ZERO).map(socle::texte::virgule)),
+                    (cle!(CorrectionDUnePaie, jours), c.jours.filter(|x| *x < Jours::ZERO).map(socle::texte::virgule)),
+                    (cle!(CorrectionDUnePaie, brut), c.brut.filter(|x| *x < Montant::ZERO).map(socle::texte::virgule)),
+                ]
+                .into_iter()
+                .find_map(|(p, g)| g.map(|g| (p, g)));
+                match faute {
+                    Some((p, g)) => {
+                        let paie = v.remove(i).paie;
+                        a_ecarter.push((i, p, g, paie));
+                    }
+                    None => i += 1,
+                }
+            }
+        }
+        // La paie de chaque modification ecartee, par son rang envoye : sa phrase la nomme.
+        let mut paies_des_corrections = BTreeMap::new();
+        for (i, p, g, paie) in a_ecarter {
+            s.ecarter(cle_c, i, p, Some(g), None);
+            if let Some(r) = s.ecartees.last().and_then(|e| e.rang) {
+                paies_des_corrections.insert(r, paie);
+            }
+        }
+        // Celles que la forme a ecartees portent leur paie dans leur rangee envoyee.
+        let cle_paie = cle!(CorrectionDUnePaie, paie);
+        for e in s.ecartees.iter().filter(|e| e.cle == cle_c) {
+            if let (Some(r), Some(paie)) = (e.rang, e.rangee.as_ref().and_then(|v| v.get(cle_paie)).and_then(|p| p.as_str())) {
+                paies_des_corrections.insert(r, paie.to_string());
+            }
         }
         if let Some(m) = s.lue.allocation_visee.filter(|m| *m < Montant::ZERO) {
             s.lue.allocation_visee = None;
-            s.ecartees.push(CaseEcartee { cle: cle!(ChargeDroitsDesPieces, allocation_visee).to_string(), rang: None, partie: None, ecrit: Some(socle::texte::virgule(m)) });
+            s.ecartees.push(CaseEcartee { cle: cle!(ChargeDroitsDesPieces, allocation_visee).to_string(), rang: None, partie: None, ecrit: Some(socle::texte::virgule(m)), rangee: None });
         }
         if let Some(j) = s.lue.jours_france_travail.filter(|j| *j < Jours::ZERO) {
             s.lue.jours_france_travail = None;
-            s.ecartees.push(CaseEcartee { cle: cle!(ChargeDroitsDesPieces, jours_france_travail).to_string(), rang: None, partie: None, ecrit: Some(socle::texte::virgule(j)) });
+            s.ecartees.push(CaseEcartee { cle: cle!(ChargeDroitsDesPieces, jours_france_travail).to_string(), rang: None, partie: None, ecrit: Some(socle::texte::virgule(j)), rangee: None });
         }
         let mut cases = BTreeMap::new();
         let mut rangees = BTreeMap::new();
@@ -811,7 +838,7 @@ impl Ecartees {
         let rangs_des_lignes = rangs(cle_l, s.lue.previsionnel.iter().flatten().count());
         let rangs_des_corrections = rangs(cle_c, s.lue.corrections.iter().flatten().count());
         let rangs_des_periodes = rangs(cle!(ChargeDroitsDesPieces, periodes), s.lue.periodes.iter().flatten().count());
-        Ok(Ecartees { lue: s.lue, cases, rangees, rangs_des_lignes, rangs_des_corrections, rangs_des_periodes })
+        Ok(Ecartees { lue: s.lue, cases, rangees, rangs_des_lignes, rangs_des_corrections, rangs_des_periodes, paies_des_corrections })
     }
 
     /// Ce qui se dit sous la case d'une seule valeur `cle` quand elle ne se lit pas.
@@ -1751,6 +1778,19 @@ struct MinimumNonCompare {
     manque: engagement::minima::ManqueAuMinimum,
 }
 
+/// UNE PAIE EN MOTS, telle que la personne la reconnait : ses dates (`periode`), et son employeur quand il se lit
+/// (« la paie du 12/05/2026 au 15/05/2026 chez Théâtre X »).
+fn paie_en_mots(periode: &Periode, employeur: Option<&str>) -> String {
+    let dates = match periode.debut() == periode.fin() {
+        true => format!("du {}", periode.fin().jj_mm_aaaa()),
+        false => format!("du {} au {}", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()),
+    };
+    match employeur {
+        Some(e) => format!("la paie {} chez {}", dates, e),
+        None => format!("la paie {}", dates),
+    }
+}
+
 /// L'EMPLOYEUR D'UNE PIECE, en mots, tel que le moteur l'a lu : sa raison sociale, sinon son Siren ; aucun quand la
 /// piece ne dit pas un employeur seul.
 fn employeur_lu(raison_sociale: Option<&String>, cle: &CleDEmployeur) -> Option<String> {
@@ -2527,7 +2567,7 @@ impl PaieComptee {
     fn en_mots(&self) -> String {
         match &self.employeur {
             Some(e) => format!("la paie {} chez {}", self.dates(), e),
-            None => format!("la ligne prévue {}", self.dates()),
+            None => format!("la paie {}", self.dates()),
         }
     }
 
@@ -2639,11 +2679,13 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
             Source::Bulletin => pareils.iter().find(|p| p.contrat().atteste_par != Attestation::Aem),
             _ => pareils.first(),
         };
+        // La paie se nomme par ses dates et son employeur, jamais par sa piece (un fichier, une page).
+        let la_paie = majuscule(&paie_en_mots(&a.periode, employeur_lu(a.raison_sociale.as_ref(), &a.employeur).as_deref()));
         if let Some(p) = garde {
             let (h, ca, j, b) = p.compte();
             notes.push(format!(
-                "{} : une autre pièce dit d'autres chiffres aux mêmes dates ({}, contre {} ici) : c'est elle qui compte.",
-                a.piece,
+                "{} : une autre pièce dit d'autres chiffres aux mêmes dates ({}, contre {} dans celle-ci) : c'est elle qui compte.",
+                la_paie,
                 chiffres_dits(h, ca, j, b),
                 chiffres_dits(c.heures, c.cachets, c.jours, c.brut)
             ));
@@ -2652,7 +2694,7 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
         // Ce que l'ajout remplace se dit simplement (le registre en dit le detail, pour l'import d'une compagnie) : une
         // piece qui remplace ce qu'une autre disait aux memes dates.
         if !registre.ajouter(&a.nir, a.ligne.clone(), a.periode, a.source, a.bloc)?.is_empty() {
-            notes.push(format!("{} : elle remplace ce qu'une autre pièce disait aux mêmes dates ; ce sont ses chiffres qui comptent.", a.piece));
+            notes.push(format!("{} : une pièce déposée remplace ce qu'une autre disait aux mêmes dates ; ce sont ses chiffres qui comptent.", la_paie));
         }
     }
     let mut out = Vec::new();
@@ -3162,6 +3204,9 @@ struct CalculDesDroits {
     paies: TableauRendu,
     /// Les paies des pieces qui se corrigent : les choix de la case des corrections.
     a_corriger: Vec<crate::ouverture::Choix>,
+    /// Les memes paies en mots (`PaieComptee::en_mots`), par leur nom : une modification qui ne compte pas encore
+    /// nomme la sienne.
+    paies_en_mots: BTreeMap<String, String>,
     /// Ce qu'il y a a faire de chaque piece dont une paie ne compte pas, par son fichier pose (`pieces_dites`).
     a_faire: BTreeMap<String, Vec<AFaireDUnePiece>>,
     /// Ce qui se dit sous chaque ligne prevue lue, dans l'ordre de la charge lue (vide : rien) : ce qui lui manque pour
@@ -3981,7 +4026,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         if comptees.iter().any(|p| p.id == d.paie && p.prevue.is_none()) {
             debuts.insert(d.paie.clone(), d.debut);
         } else {
-            debuts_dit.push(format!("L'embauche du {} ne compte pas : « {} » n'est plus dans vos paies. Choisissez sa paie dans la liste.", d.debut.jj_mm_aaaa(), d.paie));
+            debuts_dit.push(format!("L'embauche du {} ne compte pas : sa paie n'est plus dans vos paies. Choisissez-la dans la liste.", d.debut.jj_mm_aaaa()));
         }
     }
     // L'ALLOCATION, quand les heures sont la : sous l'annexe qui s'applique, le chiffre exact (Léandre, 27/11/2026 : « il
@@ -4185,9 +4230,14 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     let paies = tableau_des_paies(&du_tableau, lignes_prevues, annexes.base, c.allocation_visee.zip(par_paie), ecartees)?;
     // Les paies des pieces qui se corrigent : les choix de la case des corrections.
     let a_corriger: Vec<crate::ouverture::Choix> = comptees.iter().filter(|p| p.a_corriger.is_some()).map(|p| crate::ouverture::Choix::de(&p.id, majuscule(&p.en_mots()))).collect();
+    let paies_en_mots: BTreeMap<String, String> = comptees.iter().filter(|p| p.a_corriger.is_some()).map(|p| (p.id.clone(), p.en_mots())).collect();
     // Une correction dont la paie ne se lit pas (ou pas encore) ne dit rien, et se garde dans sa case.
     for x in c.corrections.iter().flatten().filter(|x| !comptees.iter().any(|p| p.a_corriger.is_some() && p.id == x.paie)) {
-        notes.push(format!("« {} » (Paies dites par vous) n'est le nom d'aucune paie des pièces : cette correction ne dit rien.", x.paie));
+        let quand = match x.fin {
+            Some(f) => format!(" (fin le {})", f.jj_mm_aaaa()),
+            None => String::new(),
+        };
+        notes.push(format!("Une paie que vous aviez modifiée{} n'est plus dans vos pièces : sa modification ne compte pas.", quand));
     }
     // EN BREF : les heures (« 60 cachets × 12 h = 720 h »), le seuil, et l'annexe ou ce qui manque ; puis le salaire de
     // reference et l'allocation par jour, quand elle s'estime.
@@ -4235,6 +4285,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         cout,
         paies,
         a_corriger,
+        paies_en_mots,
         a_faire,
         sous_les_lignes,
         periodes_dit,
@@ -4311,9 +4362,9 @@ fn majuscule(s: &str) -> String {
     c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
 }
 
-/// Le libelle d'une paie des pieces parmi les choix des dates d'embauche : son nom, ses dates, son employeur.
+/// Le libelle d'une paie des pieces parmi les choix des dates d'embauche : ses dates, son employeur.
 fn choix_d_embauche(x: &PaieComptee) -> String {
-    format!("{} : {}", x.id, x.en_mots())
+    majuscule(&x.en_mots())
 }
 
 /// LA PHRASE QUI DIT CE QUE L'ESTIMATION SUPPOSE, une fois pour toutes les paies `supposees` (par leur nom : la plus
