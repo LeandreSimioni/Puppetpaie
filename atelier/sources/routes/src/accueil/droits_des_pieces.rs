@@ -569,6 +569,16 @@ fn ecran(
     let parties_des_periodes =
         PARTIES_D_UNE_PERIODE.iter().map(|p| crate::fiches::PartieDeLaFiche::de(p, matches!(p.forme, Forme::Choix(_)).then(|| quoi.clone()))).collect();
     let periodes = case_en_rangees(nom_des_periodes, c.periodes.as_ref().and_then(ValeurDeCase::de), parties_des_periodes, AJOUTER_UNE_PERIODE, RETIRER_LA_PERIODE)?;
+    // LES DATES D'EMBAUCHE : la paie se choisit parmi celles dont la route demande le debut (`embauches`) ; la case se
+    // rend quand une paie le demande, ou que la charge en dit, avec ou sans calcul.
+    let dit_des_debuts = c.debuts.as_ref().is_some_and(|d| !d.is_empty());
+    let debuts = |embauches: Vec<crate::ouverture::Choix>| {
+        let parties = PARTIES_D_UN_DEBUT
+            .iter()
+            .map(|p| crate::fiches::PartieDeLaFiche::de(p, (p.forme == Forme::ChoixRendu).then(|| embauches.clone())))
+            .collect();
+        case_en_rangees(cle!(ChargeDroitsDesPieces, debuts), c.debuts.as_ref().and_then(ValeurDeCase::de), parties, AJOUTER_UNE_EMBAUCHE, RETIRER_LA_DATE)
+    };
     // Ce qui se range sous « Avancé », dans l'ordre, et ce qu'il range, en bref.
     let mut avance: Vec<BlocDesDroits> = Vec::new();
     let mut range: Vec<&str> = Vec::new();
@@ -592,29 +602,32 @@ fn ecran(
                 avance.push(BlocDesDroits::Cout(Box::new(cout)));
                 range.push("ce que coûte votre travail");
             }
-            if !x.embauches.is_empty() || c.debuts.as_ref().is_some_and(|d| !d.is_empty()) {
-                let parties = PARTIES_D_UN_DEBUT
-                    .iter()
-                    .map(|p| crate::fiches::PartieDeLaFiche::de(p, (p.forme == Forme::ChoixRendu).then(|| x.embauches.clone())))
-                    .collect();
-                let case = case_en_rangees(cle!(ChargeDroitsDesPieces, debuts), c.debuts.as_ref().and_then(ValeurDeCase::de), parties, AJOUTER_UNE_EMBAUCHE, RETIRER_LA_DATE)?;
-                avance.push(BlocDesDroits::Case(case.disant(x.demande.into_iter().collect())));
+            if !x.embauches.is_empty() || dit_des_debuts {
+                avance.push(BlocDesDroits::Case(debuts(x.embauches)?.disant(x.demande.into_iter().collect())));
                 range.push("les dates d'embauche");
             }
             avance.push(BlocDesDroits::Details(Box::new(x.details)));
             range.push("le détail du calcul");
         }
-        None => match sans_personne {
-            true => ecran.push(BlocDesDroits::Paies(PaiesDites {
-                tableau: tableau_des_paies(&[], &[], None, None)?,
-                lignes,
-                corrections: corrections(Vec::new())?,
-                anniversaire,
-                periodes,
-                periodes_dit: Vec::new(),
-            })),
-            false => ecran.push(BlocDesDroits::Case(anniversaire)),
-        },
+        // Sans calcul, la case des dates d'embauche porte encore ce que la charge y dit (sa paie ne se lit pas, ou pas
+        // encore : des pieces qui se redeposent apres un rechargement), comme celle des paies dites par vous.
+        None => {
+            match sans_personne {
+                true => ecran.push(BlocDesDroits::Paies(PaiesDites {
+                    tableau: tableau_des_paies(&[], &[], None, None)?,
+                    lignes,
+                    corrections: corrections(Vec::new())?,
+                    anniversaire,
+                    periodes,
+                    periodes_dit: Vec::new(),
+                })),
+                false => ecran.push(BlocDesDroits::Case(anniversaire)),
+            }
+            if dit_des_debuts {
+                avance.push(BlocDesDroits::Case(debuts(Vec::new())?));
+                range.push("les dates d'embauche");
+            }
+        }
     }
     ecran.push(depot);
     let (pieces, lu) = pieces_dites(pieces, attestees, a_faire);
