@@ -1258,6 +1258,18 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     }
     let _verrou = verrou?;
     applique.map_err(|m| m.reclasser(Classe::Refuse))?;
+    // Sur une carte deja ecrite, une ligne dont personne n'a choisi la rubrique prend celle que la carte propose apres
+    // les changements de la charge (un metier dit, `Brouillon::avec_les_lignes_qui_suivent`), avant tout
+    // pre-remplissage : seul un metier que la personne change fait suivre les lignes, pas celui qu'apporte le dernier
+    // contrat du salarie (plus bas). La premiere ecriture d'une carte (une copie) garde ses lignes telles qu'elle les
+    // porte (Leandre, 04/12/2026 : « on copie tout »). C'est un pre-remplissage, qui ne refuse jamais l'ecriture : si ce
+    // que la carte propose ne se lit pas, les lignes s'ecrivent telles quelles, et l'ecran du mois, qui lit ce qu'elle
+    // propose (`Propose`, `engagement::proposees`, sur le meme catalogue), dit pourquoi ; le disque qui refuse remonte.
+    if ecrit.is_some() {
+        if let Some(b) = socle::echec::de_cote(brouillon.avec_les_lignes_qui_suivent(ctx, mois, &avant, &qui_de_la_carte(ctx, &brouillon.en_carte())))? {
+            brouillon = b;
+        }
+    }
     // LE DERNIER CONTRAT DU SALARIE QUE LA CARTE NOMME, quand ce n'est pas celui qu'elle portait, et seulement si elle en
     // prend quelque chose : son metier (une carte de CDDU qui n'en dit pas) ou sa premiere ligne (une carte sans ligne qui
     // n'est pas au mois : une carte au mois, dont le salaire se calcule, n'en recoit pas).
@@ -1283,17 +1295,6 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
         if let Some(m) = socle::echec::de_cote(engagement::carte::metier_de(o))?.flatten().filter(|m| metiers.contains(m)) {
             let qui = qui_de_la_carte(ctx, &brouillon.en_carte());
             brouillon.preremplir_le_metier(ctx, mois, m, engagement::carte::niveau_de(o), &qui)?;
-        }
-    }
-    // Sur une carte deja ecrite, une ligne dont personne n'a choisi la rubrique prend celle que la carte propose
-    // maintenant (son metier dit, `Brouillon::avec_les_lignes_qui_suivent`) ; la premiere ecriture d'une carte (une
-    // copie) garde ses lignes telles qu'elle les porte (Leandre, 04/12/2026 : « on copie tout »). Comme le metier, c'est
-    // un pre-remplissage, qui ne refuse jamais l'ecriture : si ce que la carte propose ne se lit pas, les lignes s'ecrivent
-    // telles quelles, et l'ecran du mois, qui lit ce qu'elle propose (`Propose`, `engagement::proposees`, sur le meme
-    // catalogue), dit pourquoi ; le disque qui refuse remonte.
-    if ecrit.is_some() {
-        if let Some(b) = socle::echec::de_cote(brouillon.avec_les_lignes_qui_suivent(ctx, mois, &avant, &qui_de_la_carte(ctx, &brouillon.en_carte())))? {
-            brouillon = b;
         }
     }
     // LA PREMIERE LIGNE NAIT QUAND LA CARTE NOMME SON SALARIE (Leandre, 04/12/2026 : « pas de ligne avant le salarié ») :
