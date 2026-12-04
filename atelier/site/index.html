@@ -134,6 +134,14 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
 .autres{margin:0;font-size:.78rem;color:var(--gris)}
 .autres a{color:var(--gris);text-decoration-color:var(--filet);text-underline-offset:.25em}
 .autres a:hover{color:var(--carmin)}
+/* Ce que Windows ou un antivirus dira au premier lancement : sous le bouton, montré au clic sur « Windows »
+   (telecharger.js) ; sans script, toujours là. */
+.avertir{margin:1.6rem auto 0;max-width:40em}
+.avertir p{margin:0 0 1rem;font:400 1.05rem/1.5 "EB Garamond",Georgia,serif}
+.captures{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.captures figure{margin:0;width:190px}
+.captures img{display:block;width:190px;height:auto;border:1px solid var(--filet);border-radius:var(--rayon)}
+.captures figcaption{margin-top:.4rem;font:400 .78rem/1.4 "Libre Franklin",sans-serif;color:var(--gris);text-align:center}
 .pied{margin-top:4.5rem;font-size:.75rem;color:var(--gris)}
 .pied a{color:var(--gris);text-decoration-color:var(--filet);text-underline-offset:.2em}
 .pied a:hover{color:var(--carmin)}
@@ -184,8 +192,19 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
       <li data-systeme="mac"><a href="https://github.com/LeandreSimioni/PuppetPaie/releases/latest/download/PuppetPaie-mac.zip">macOS</a></li>
     </ul>
     <p class="autres"><a href="https://github.com/LeandreSimioni/PuppetPaie/releases/latest/download/PuppetPaie-portable.zip">ou le dossier portable, pour une clé USB (Windows, Linux et macOS)</a></p>
+    <div class="avertir" id="avertir">
+      <p><strong>Au premier lancement, Windows ou votre antivirus peut avertir</strong>&nbsp;: le logiciel n’est pas
+         signé par un certificat payant, et ils ne connaissent pas ce fichier. Sous Windows, cliquez sur
+         <em>Informations complémentaires</em>, puis sur <em>Exécuter quand même</em>&nbsp;; avec un antivirus, sur
+         <em>Ouvrir quand même</em>. Le code est public&nbsp;: chacun peut vérifier ce qu’il fait.</p>
+      <div class="captures">
+        <figure><a href="/windows/1-informations.png"><img src="/windows/1-informations.png" width="380" height="353" alt="La boîte « Windows a protégé votre ordinateur », le lien Informations complémentaires entouré"></a><figcaption>1. Informations complémentaires</figcaption></figure>
+        <figure><a href="/windows/2-executer.png"><img src="/windows/2-executer.png" width="380" height="364" alt="La même boîte, le bouton Exécuter quand même entouré"></a><figcaption>2. Exécuter quand même</figcaption></figure>
+        <figure><a href="/windows/antivirus.png"><img src="/windows/antivirus.png" width="380" height="251" alt="Un antivirus (Avast) demande « Êtes-vous sûr ? », le bouton Ouvrir quand même entouré"></a><figcaption>Avec un antivirus&nbsp;: Ouvrir quand même</figcaption></figure>
+      </div>
+    </div>
   </section>
-  <script src="/telecharger.js?v=20261102"></script>
+  <script src="/telecharger.js?v=20261204"></script>
 
   <section class="telecharger" aria-labelledby="t-conventions">
     <h2 id="t-conventions">Conventions prises en charge</h2>
