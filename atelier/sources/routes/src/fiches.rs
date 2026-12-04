@@ -42,7 +42,7 @@ pub(crate) use rendue::{case_a_redire, case_a_remplir, CaseDeLaFiche, FicheARend
 pub(crate) use ecriture::{anomalies_enregistrees, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
 
 const NOM_FICHE: Legende = dit("Fiche", "la fiche ; seuls un salarié et un spectacle s'archivent");
-const CLE_FICHE: Legende = dit("Clé", "la clé d'un salarié ou d'un spectacle ; absente pour une fiche neuve ou l'employeur");
+const CLE_FICHE: Legende = dit("Clé", "la clé d'un salarié ou d'un spectacle ; absente pour une fiche neuve ou celle de l'employeur");
 
 // Les charges de `fiche`, `enregistrer-fiche` et `activer-fiche`, champ par champ : chacune est une enumeration etiquetee
 // par `nom` (`FicheARendre`, `ecriture::ChargeEnregistrer`, `ChargeActiver`), que `charge!` ne declare pas. La cle d'un
@@ -50,7 +50,7 @@ const CLE_FICHE: Legende = dit("Clé", "la clé d'un salarié ou d'un spectacle 
 const CHARGE_FICHE: ChargeDuType = ChargeDuType {
     champs: &[
         ChampDuType::du_type::<_, NomDeFiche>("nom", NOM_FICHE),
-        ChampDuType::du_type::<_, Option<IdSalarie>>("cle", dit("Clé", "la clé d'un salarié ou d'un spectacle enregistré ; absente pour une fiche neuve ou l'employeur")),
+        ChampDuType::du_type::<_, Option<IdSalarie>>("cle", dit("Clé", "la clé d'un salarié ou d'un spectacle enregistré ; absente pour une fiche neuve ou celle de l'employeur")),
         ChampDuType::du_type::<_, Option<socle::forme::Liste>>("changements", dit("Cases saisies", "[{case, valeur}, …] : ce qui est saisi, posé sur la fiche enregistrée comme à l'écriture (une case non nommée garde sa valeur, null la vide) ; absents : la fiche telle qu'elle est enregistrée")),
         ChampDuType::du_type::<_, Option<Vec<CaseDeFiche>>>("changees", dit("Cases qui viennent de changer", "[case, …], de la plus ancienne à la plus récente : le métier qu'on vient de choisir remplit les cases qu'il décide, sauf celles changées après lui ; absentes : aucune").avancee()),
     ],
