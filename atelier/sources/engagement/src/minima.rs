@@ -1842,8 +1842,8 @@ impl CeQueFixeAuMetier {
     /// LE SALARIE DE LA CARTE, tel qu'un minimum le lit (`SalarieDuMinimum`, le meme que l'avertissement lit de la
     /// paie) : sa fiche `fiche`, le spectacle `spectacle` de la carte, la cle des cases du metier que donne la grille du
     /// mois (`grille`), la nature et le contrat de la carte (`CarteDuCompte::nature_et_contrat`). Son anciennete se compte
-    /// au dernier jour que le contrat paie dans le mois, comme la paie la compte ; une carte qui ne dit pas son contrat,
-    /// au dernier jour du mois.
+    /// au dernier jour que le contrat paie dans le mois, comme la paie la compte. Une carte qui ne dit pas son contrat
+    /// (neuve), ou dont le contrat ne touche pas le mois, n'a pas ce jour : rien, et l'aide dit le minimum sans lui.
     pub fn salarie<'a>(
         &'a self,
         fiche: &'a droit::fiche::ChampsSalarie,
@@ -1851,9 +1851,9 @@ impl CeQueFixeAuMetier {
         par_la_grille: droit::minima::ParLaGrille,
         nature: &droit::natures::Nature,
         contrat: Option<socle::date::PeriodeOuverte>,
-    ) -> SalarieDuMinimum<'a> {
-        let paye = contrat.and_then(|c| c.croise(&socle::date::Periode::du_mois(self.mois)));
-        SalarieDuMinimum {
+    ) -> Option<SalarieDuMinimum<'a>> {
+        let paye = contrat.and_then(|c| c.croise(&socle::date::Periode::du_mois(self.mois)))?;
+        Some(SalarieDuMinimum {
             idcc: &self.idcc,
             metier: &self.metier,
             fiche,
@@ -1862,11 +1862,8 @@ impl CeQueFixeAuMetier {
             ent: &self.entreprise,
             au_mois: nature.au_mois(),
             duree_du_contrat: contrat.and_then(|c| c.fermee()).map(|c| c.duree()),
-            jour: match paye {
-                Some(p) => p.fin(),
-                None => self.mois.dernier_jour(),
-            },
-        }
+            jour: paye.fin(),
+        })
     }
 
     /// La convention de la compagnie, dans la table livree : ses releves et ses parties.
