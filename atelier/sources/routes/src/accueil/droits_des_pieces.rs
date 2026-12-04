@@ -2593,12 +2593,26 @@ struct EstimationDite {
 
 /// CE QUI REFAIT UNE ESTIMATION, chaque paie augmentee ou baissee dans la meme proportion (comme l'allocation visee,
 /// `viser`) : chaque paie du salaire de reference, son brut et sa limite (`droit::allocation::salaire_limite`), les heures
-/// travaillees et le plafond de l'allocation.
+/// travaillees, le plafond de l'allocation, et le salaire annuel de reference quand il s'applique (art. 11 §2).
 #[derive(Debug)]
 struct SalaireEstime {
     bruts: Vec<(Montant, Option<Montant>)>,
     nht: Heures,
     plafond: Montant,
+    annuel: Option<droit::allocation::SalaireAnnuel>,
+}
+
+impl SalaireEstime {
+    /// Le salaire de reference des paies, chacune multipliee par `k` et sous sa limite (art. 11 §3), et celui que prend
+    /// la partie A : le salaire annuel de reference quand il s'applique (art. 11 §2), sinon le meme.
+    fn de_reference(&self, k: Coefficient) -> (Montant, Montant) {
+        let sr = droit::allocation::salaire_limite(&self.bruts, k);
+        let de_la_partie_a = match &self.annuel {
+            Some(a) => a.du_salaire(sr),
+            None => sr,
+        };
+        (sr, de_la_partie_a)
+    }
 }
 
 /// CE QUE L'ALLOCATION VISEE DEMANDE, calcule (`viser`) : la reponse (ce qu'il faudrait par cachet ou de l'heure), ce
@@ -3869,13 +3883,8 @@ fn estimer(
         ));
     }
     let total: Montant = bruts.iter().fold(Montant::ZERO, |a, (b, _)| a + *b);
-    let sr = droit::allocation::salaire_limite(&bruts, Coefficient::UN);
-    // Le salaire que prend la partie A : le salaire annuel de reference quand il s'applique (art. 11 §2), sinon le
-    // salaire de reference.
-    let de_la_partie_a = match &annuel {
-        Some(a) => a.du_salaire(sr),
-        None => sr,
-    };
+    let refaire = SalaireEstime { bruts, nht, plafond, annuel };
+    let (sr, de_la_partie_a) = refaire.de_reference(Coefficient::UN);
     let e = t.estimer(annexe, de_la_partie_a, nht, plafond)?;
     let borne = match e.borne {
         Some(Borne::Plancher) => format!(" ; le calcul donne {}, le plancher de l'annexe est de {}", euros(e.calculee), euros(e.plancher)),
@@ -3930,6 +3939,10 @@ fn estimer(
             (false, k) => format!("Environ : le plafond de {} paies ne se connaît pas.", k),
         });
     }
+    let visee = match visee {
+        Some(v) => Some(viser(t, annexe, v, sr, refaire.annuel, nht, plafond, &refaire.bruts, &a_viser, &inconnues, supposees)?),
+        None => None,
+    };
     let estimation = EstimationDite {
         annexe: annexe_dite(annexe),
         a: e.a,
@@ -3940,11 +3953,7 @@ fn estimer(
         retenue: e.retenue,
         resume,
         paies: tableau_du_salaire(lignes),
-        refaire: SalaireEstime { bruts: bruts.clone(), nht, plafond },
-    };
-    let visee = match visee {
-        Some(v) => Some(viser(t, annexe, v, sr, annuel, nht, plafond, &bruts, &a_viser, &inconnues, supposees)?),
-        None => None,
+        refaire,
     };
     Ok(Ok((estimation, visee)))
 }
@@ -4840,15 +4849,18 @@ fn cout_du_travail(
     // Chaque point : (brut, verse, net, conges, chomage, allocation, le plafond du cumul joue-t-il ?).
     let mut calcules = Vec::new();
     for k in &ks {
-        let sr = droit::allocation::salaire_limite(&refaire.bruts, *k);
-        let aj = t.estimer(annexe, sr, refaire.nht, refaire.plafond)?.retenue;
-        // Au-dessus du plancher de la CSG, le taux que la personne dit ; sinon le taux plein, comme les barres de l'annee.
+        // Le salaire de reference du point, et celui que prend la partie A, comme l'estimation (`SalaireEstime`).
+        let (_, de_la_partie_a) = refaire.de_reference(*k);
+        let aj = t.estimer(annexe, de_la_partie_a, refaire.nht, refaire.plafond)?.retenue;
+        // Au-dessus du plancher de la CSG, le taux que la personne dit ; sinon le bas de la fourchette, comme les barres
+        // de l'annee (`annee_dite`), et la phrase `suppose` le dit.
+        let [bas, _] = TauxDeCsg::FOURCHETTE;
         let taux = match (t.contributions.jouent(aj), csg) {
             (false, _) => None,
             (true, Some(x)) => Some(x),
-            (true, None) => Some(TauxDeCsg::Plein),
+            (true, None) => Some(bas),
         };
-        let ok = OuvertureDesDroits { allocation: aj, salaire_de_reference: sr, salaires_de_la_periode: o.salaires_de_la_periode.map(|s| s * *k), csg: taux, ..o.clone() };
+        let ok = OuvertureDesDroits { allocation: aj, salaire_de_reference: de_la_partie_a, salaires_de_la_periode: o.salaires_de_la_periode.map(|s| s * *k), csg: taux, ..o.clone() };
         let mois: Vec<TravailDuMois> = travail.iter().map(|m| TravailDuMois { mois: m.mois, heures: m.heures, salaire: m.salaire.map(|s| s * *k) }).collect();
         let Some(a) = droit::annee_de_chomage::annee(t, &ok, &mois, &pmss)? else {
             return Ok(None);
