@@ -90,7 +90,7 @@ var dire = null;
           });
         };
         $("signaler").classList.remove("cache");
-        // LE PREMIER CALCUL, DÈS QUE LE MOTEUR EST PRÊT (Léandre, 04/12/2026 : le bouton « Calculer » disparaît).
+        // LE PREMIER CALCUL, DÈS QUE LE MOTEUR EST PRÊT, sans bouton (la maquette de Léandre, 04/12/2026).
         calculer();
       } else if (m.quoi === "pose") {
         var f = poses.shift();
