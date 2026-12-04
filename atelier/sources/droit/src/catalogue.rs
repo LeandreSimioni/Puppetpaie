@@ -767,8 +767,19 @@ pub struct Annexes {
     pub fenetre_jours: socle::date::Duree<socle::date::EnJours>,
     /// La limite mensuelle des heures de travail retenues, et le diviseur de son prorata (`LimiteMensuelle`).
     pub limite_mensuelle: LimiteMensuelle,
+    /// Les heures qu'un jour d'une periode indemnisee par la Securite sociale fait compter (`JourIndemnise`).
+    pub jour_indemnise: JourIndemnise,
     #[serde(rename = "note")]
     _note: String,
+}
+
+crate::source::forme_notee! {
+    /// UN JOUR D'UNE PERIODE INDEMNISEE PAR LA SECURITE SOCIALE (`rubriques-base.json`, `annexes.jour_indemnise`, sa
+    /// `source` : annexes VIII et X, art. 3 §3) : les heures qu'il fait compter pour les 507 heures (5), quand la nature
+    /// de la periode le veut (`cumul::NatureDeLaPeriode`).
+    pub struct JourIndemnise {
+        pub heures: socle::grandeurs::HeuresParUnite,
+    }
 }
 
 crate::source::forme_notee! {

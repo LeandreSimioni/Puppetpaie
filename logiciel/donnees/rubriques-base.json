@@ -2877,6 +2877,35 @@
         "raisonnement": "L'annexe VIII renvoie aux limites de l'article L. 3121-21 du code du travail et majore la limite mensuelle de 20 %, « soit 250 heures » ; elle n'écrit pas la limite de base. La circulaire Unédic 2016-25 et le guide de France Travail la disent : 208 heures par mois (208 × 1,2 = 249,6, les 250 heures de l'annexe ; 48 heures par semaine, la durée maximale de l'article L. 3121-20, fois 52 semaines, divisées par 12 mois, font 208 : inférence). La circulaire compte les heures d'un artiste « selon les conditions énoncées pour les ressortissants de l'annexe VIII » : la limite vaut pour les heures de toute ligne, les cachets ayant la leur. Le diviseur 20,8 est celui des deux annexes. La circulaire arrondit la limite proratisée des cachets à l'entier supérieur (28 / 20,8 × 15 = 20,19 : 21 cachets) ; le moteur arrondit de même celle des heures, en heures entières comme les lignes déclarées (inférence). Les 260 heures sur dérogation de la DREETS que le guide cite ne se connaissent pas : elles ne se comptent pas."
       }
     },
+    "jour_indemnise": {
+      "quoi": "Les heures qu'un jour d'une periode indemnisee par la Securite sociale fait compter pour les 507 heures (`droit::cumul::NatureDeLaPeriode`) : le conge maternite, le conge d'adoption, l'arret au titre d'une affection de longue duree, situes en dehors du contrat de travail, l'arret consecutif a un accident du travail qui se prolonge a l'issue du contrat (art. 3 §3). Une maladie entre deux contrats, un conge paternite, n'en font compter aucune : ils allongent la periode (art. 3 §4).",
+      "heures": 5,
+      "source": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
+            "emetteur": "unedic",
+            "article": "art. 3 §3",
+            "annexe": "VIII",
+            "citation": "Sont également retenues, à raison de cinq heures de travail par journée, les périodes :"
+          },
+          {
+            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
+            "emetteur": "unedic",
+            "article": "art. 3 §3",
+            "annexe": "X",
+            "citation": "Sont également retenues, à raison de cinq heures de travail par journée, les périodes :"
+          },
+          {
+            "fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt",
+            "emetteur": "france_travail",
+            "article": "« Les autres périodes »",
+            "citation": "raison de 5 heures par jour,"
+          }
+        ],
+        "raisonnement": "Les deux annexes retiennent les memes periodes a cinq heures par jour ; le guide de France Travail le redit pour chacune (« à raison de 5 heures par jour »)."
+      }
+    },
     "note": "Reglement d'assurance chomage, annexes VIII et X (decret du 13 juillet 2016 et suivants) : 507 heures sur les 12 mois (365 jours) precedant la fin du contrat retenu. Depuis le decret du 13 juillet 2016, les DEUX annexes demandent 507 heures sur 12 mois -- auparavant 10 mois pour les techniciens (annexe VIII) et 10,5 mois pour les artistes (annexe X). La duree ne les distingue donc plus. Ce qui les distingue : l'artiste peut etre paye au cachet (12 h, 28 par mois au plus), le technicien est paye a l'heure et ses heures sont les heures faites. Les heures d'enseignement valent pour les deux, dans les memes limites d'age. Deux compteurs : les heures ne comptent pas toutes pour la meme chose. `compte_pour` le dit : les heures d'enseignement ouvrent les droits mais n'entrent pas dans le calcul du montant de l'ARE. Un cumul qui les melangerait annoncerait une allocation fausse. C'est au cumul (`droit/src/cumul.rs`) de tenir les deux decomptes, pas a la rubrique. plafond_formation_heures : annexes VIII et X, art. 3 §1 (`plafond-intermittents/unedic-annexe10-convention-20241115.txt`, l. 124-136 ; annexe VIII, l. 134-146) : « Les actions concourant au développement des compétences [...], à l'exception de celles rémunérées par le régime d'assurance chômage, sont assimilées à des heures de travail dans la limite des deux tiers du nombre d'heures fixé par le présent article » ; « Les heures d'enseignement ainsi prises en compte sont imputées sur le contingent des actions de formation » ; les deux tiers de 507 : le guide de France Travail (`chomage-intermittents/francetravail-guide-intermittents-20261020.txt`, l. 333-336) : « les périodes de formation seront retenues dans la limite de 338 h. Le total d'heures de formation ajouté aux heures d'enseignement artistique ou technique ne peut dépasser 338 heures. » Elles ne comptent pas dans les heures du montant (même guide, l. 514-516)."
   }
 }

@@ -23,7 +23,11 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   - « Vos paies des 12 derniers mois » (`paies`) : sur un grand écran un tableau, sur un téléphone une carte par
     paie, chaque valeur son libellé au-dessus ; les lignes prévues s'y saisissent (une ligne vide attend en bas ; leur
     nature dans une liste déroulante, vide celle de base que la route y montre) ; une paie des pièces qui se corrige
-    porte « Modifier » ; sous la ligne à saisir, la date anniversaire ;
+    porte « Modifier » ; sous le tableau, « + Un arrêt maladie, un congé maternité… » (`periodes`) ouvre une
+    rangée : « Quoi » (la liste fermée que la route déclare), « Du », « Au », « Retirer », et dessous ce qu'elle compte,
+    la phrase de la route (`periodes_dit` : « compte 600 h (5 h par jour) », « allonge la période de 30 jours », ou
+    pourquoi elle ne compte pas) ; ce qu'on y a dit se garde au rechargement, comme les lignes prévues ; puis la date
+    anniversaire ;
   - le dépôt, puis « Vos pièces » (`pieces`), une ligne par pièce : sa marque (✓ lue, ! à faire, – non prise), son
     nom, la phrase de la route, « Remplir à la main » quand la route l'offre, « Retirer » ; une pièce que la page lit
     encore dit « lecture… ». Sous un bulletin déposé dont une paie est sous le minimum de sa convention, sur fond
@@ -43,7 +47,7 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   cases que la route nomme (`parties`), « Enregistrer » et « Annuler ». Enregistrer pose la paie dans la case des
   corrections (`corrections`), remplie de ce que la route dit (`valeur`), comme « Modifier » dans les paies : un seul
   chemin, et la route recalcule ; la pièce passe à ✓.
-- `premier-ecran.json` : ce que la route rend sans charge (la réponse vide, le tableau vide et la date anniversaire,
+- `premier-ecran.json` : ce que la route rend sans charge (la réponse vide, le tableau vide, les arrêts et congés, la date anniversaire,
   le dépôt), le dossier du dépôt à `null`. La page le pose dès l'ouverture, avec les mêmes fonctions que toute
   réponse, pendant que le moteur se charge : on y tape, on y dépose, on y ajoute des lignes. Un test de structure le
   tient égal à la route (`moteur/tests/fichiers/structure.rs`) : la route changée, il se recopie. Le moteur prêt, la

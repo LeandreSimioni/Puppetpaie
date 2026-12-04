@@ -18,3 +18,55 @@ fn l_exemple_6_du_guide_donne_64_78_euros() {
     let m = |x: &str| -> Montant { en_texte(x).unwrap() };
     assert_eq!((e.a, e.b, e.c, e.retenue), (m("39.80"), m("12.20"), m("12.78"), m("64.78")));
 }
+
+/// L'exemple 7 du guide de France Travail (l. 523-536) : un technicien, 8 000 € sur la periode de reference, un conge
+/// maternite de 120 jours ; « [8 000/(365-120)] x 365 = 11 918,36 € » (annexes VIII et X, art. 11 §2).
+#[test]
+fn l_exemple_7_du_guide_ramene_8000_euros_a_11918_36() {
+    use droit::allocation::SalaireAnnuel;
+    use socle::date::Duree;
+    let sar = SalaireAnnuel::de(Duree::jours(365), Duree::jours(120)).unwrap();
+    let sr: Montant = en_texte("8000").unwrap();
+    assert_eq!(sar.du_salaire(sr), en_texte::<Montant>("11918.36").unwrap());
+}
+
+/// Les periodes indemnisees (annexes VIII et X, art. 3 §3 et §4) : un conge maternite de 120 jours hors contrat compte
+/// 600 heures (cinq par jour) ; une maladie de 30 jours entre deux contrats allonge d'autant la periode, ou entre alors
+/// un contrat plus ancien.
+#[test]
+fn un_conge_maternite_compte_5_heures_par_jour_et_une_maladie_allonge_la_periode() {
+    use crate::outils::le_jour;
+    use droit::cumul::{Constantes, Declare, EmployeurDeLaLigne, NatureDeLaPeriode, PeriodeIndemnisee};
+    use socle::date::Periode;
+    let racine = std::env::temp_dir();
+    let c = Constantes::lire(&racine, &le_jour("2026-06-30")).unwrap();
+    let r = &allocation().unwrap().readmission;
+    let x = droit::contexte::IdSalarie::lire("X").unwrap();
+    let ligne = |fin: &str, heures: &str| Declare {
+        salarie: x.clone(),
+        debut: None,
+        fin: le_jour(fin),
+        heures: en_texte(heures).unwrap(),
+        cachets: socle::grandeurs::Cachets::ZERO,
+        brut: None,
+        heures_enseignement: Heures::ZERO,
+        heures_formation: Heures::ZERO,
+        employeur: EmployeurDeLaLigne::NonDit,
+        annexe: Some(AnnexeChomage::Viii),
+    };
+    let periode = |nature, du: &str, au: &str| PeriodeIndemnisee { nature, periode: Periode::du_au(le_jour(du), le_jour(au)).unwrap() };
+    let h = |x: &str| -> Heures { en_texte(x).unwrap() };
+
+    let maternite = [periode(NatureDeLaPeriode::Maternite, "2026-01-01", "2026-04-30")];
+    let a = droit::allocation::affiliation(&racine, &c, r, &[ligne("2026-06-30", "100")], &maternite, &x, le_jour("2026-06-30"), None, None).unwrap();
+    assert_eq!((a.position.heures_indemnisees(), a.position.heures_ouverture().unwrap()), (h("600"), h("700")));
+    assert_eq!(a.position.jours_du_salaire_annuel().jours_a_ecrire(), 120);
+
+    // Chaque mois sous sa limite de 208 heures (art. 3 §1).
+    let lignes = [ligne("2025-05-20", "200"), ligne("2026-05-31", "200")];
+    let sans = droit::allocation::affiliation(&racine, &c, r, &lignes, &[], &x, le_jour("2026-05-31"), None, None).unwrap();
+    let maladie = [periode(NatureDeLaPeriode::Maladie, "2025-09-01", "2025-09-30")];
+    let avec = droit::allocation::affiliation(&racine, &c, r, &lignes, &maladie, &x, le_jour("2026-05-31"), None, None).unwrap();
+    assert_eq!((sans.position.heures_ouverture().unwrap(), avec.position.heures_ouverture().unwrap()), (h("200"), h("400")));
+    assert_eq!(avec.position.periode.duree().jours_a_ecrire(), 395);
+}
