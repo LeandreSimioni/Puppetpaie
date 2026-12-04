@@ -160,7 +160,10 @@ fn mots(texte: &str) -> Vec<String> {
     let net: String = socle::texte::sans_accent(texte).chars().flat_map(char::to_uppercase).map(|c| if c.is_ascii_alphanumeric() { c } else { ' ' }).collect();
     net.split_whitespace()
         .filter(|m| !PETITS_MOTS.contains(m))
-        .map(|m| ABREVIATIONS.iter().find(|(a, _)| *a == m).map_or(m, |(_, d)| *d))
+        .map(|m| match ABREVIATIONS.iter().find(|(a, _)| *a == m) {
+            Some((_, d)) => *d,
+            None => m,
+        })
         .map(|m| match m.strip_suffix('S') {
             Some(s) if m.len() > 3 => s.to_string(),
             _ => m.to_string(),
@@ -181,8 +184,9 @@ fn formes_d_une_fonction(f: &str) -> Vec<String> {
             continue;
         }
         let complement = |p: &str| {
-            let premier = socle::texte::sans_accent(p.split(|c: char| c.is_whitespace() || c == '\'' || c == '’').next().unwrap_or("")).to_uppercase();
-            matches!(premier.as_str(), "DU" | "DE" | "DES" | "D" | "LA" | "LE" | "AU" | "AUX")
+            p.split(|c: char| c.is_whitespace() || c == '\'' || c == '’')
+                .next()
+                .is_some_and(|premier| matches!(socle::texte::sans_accent(premier).to_uppercase().as_str(), "DU" | "DE" | "DES" | "D" | "LA" | "LE" | "AU" | "AUX"))
         };
         let parts: Vec<Vec<String>> = bruts.iter().filter(|p| !complement(p)).map(|p| mots(p)).filter(|p| !p.is_empty()).collect();
         let (Some(premier), Some(dernier)) = (parts.first(), parts.last()) else { continue };

@@ -732,7 +732,10 @@ fn chaque_code_declare_par_le_catalogue_est_ouvert() {
         .emplois
         .iter()
         .filter(|(_, f)| f.annexe.is_some())
-        .map(|(code, f)| f.code_declare.as_ref().map_or(code, |v| &v.code).to_string())
+        .map(|(code, f)| match &f.code_declare {
+            Some(v) => v.code.to_string(),
+            None => code.to_string(),
+        })
         .filter(|c| !ouverts.contains(c.as_str()))
         .collect();
     assert!(fermes.is_empty(), "codes declares absents ou fermes dans la table ART : {:?}", fermes);

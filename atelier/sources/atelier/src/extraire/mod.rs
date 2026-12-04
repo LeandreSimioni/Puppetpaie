@@ -1,4 +1,4 @@
-//! `moteur-atelier extraire naf|usages|formats|urssaf|spst <sources...> <sortie.json> [--remplacer]` (et `transcrire`, la lecture d'un
+//! `moteur-atelier extraire naf|usages|formats|urssaf|spst|emplois <sources...> <sortie.json> [--remplacer]` (et `transcrire`, la lecture d'un
 //! cahier technique en PDF, une fois : `Transcription`) : les releves de l'atelier, qui
 //! fabriquent des referentiels de `logiciel/donnees/` a partir des textes deposes dans `atelier/reference/`.
 //!
@@ -8,7 +8,7 @@
 //! l'aide de bas niveau (`moteur` sans argument), avec les autres outils d'atelier.
 //!
 //! Chaque releve redonne, a l'octet, le referentiel livre, hors la `note` (qui nomme la commande, le fichier depose et
-//! la date du releve). La preuve : `tests/fichiers/extraction.rs`, qui rejoue chaque releve sur `atelier/reference/`.
+//! la date du releve). La preuve : `tests/atelier/referentiels.rs`, qui rejoue chaque releve sur `atelier/reference/`.
 //!
 //! UN REFERENTIEL NE S'ECRASE PAS PAR ACCIDENT. La sortie se nomme toujours (pas de cible par defaut) ; elle finit en `.json` ; un fichier deja la n'est
 //! remplace qu'avec `--remplacer` ; et rien ne s'ecrit avant que le releve soit entierement fait (fichier temporaire, puis

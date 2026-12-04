@@ -1640,7 +1640,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | emploi d'un engagement (ce qu'un engagement dit de l'emploi qu'il fait déclarer, chaque champ seulement quand il est dit : le métier de sa carte résolu sous ce que la carte écrit à la main, ou ce qu'un bulletin importé imprime, `PaieVersee.emploi_imprime` ; et le libellé lisible de son métier, que l'engagement résout ; le reste vient de la fiche, `emploi_de` ; écrit à plat, ses sept champs) | `EmploiEngagement` | `droit/src/emplois.rs` |
 | emploi écrit (les six champs de l'emploi qu'une carte écrit à la main ou qu'un bulletin importé imprime, sans libellé lisible ; un emploi qui n'en dit aucun n'est pas écrit, sa case est vide, `EmploiEcrit::dit`. La carte le porte en une case, `engagement::saisie::Carte.emploi`, et un changement de la carte l'écrit entier, `{"case": "emploi", "valeur": {…}}` ; chacun de ses champs reste un champ de la carte, `saisie::Champ`, qu'un avenant change et retire seul ; l'import y pose l'emploi qu'un bulletin imprime, `EmploiEngagement.ecrit`) | `EmploiEcrit` | `droit/src/emplois.rs` |
 | code d'un métier | `CodeEmploi` | `droit/src/emplois.rs` |
-| code voisin d'un métier du catalogue que la nomenclature ne nomme pas (son code est propre au catalogue, `CAT-` et son nom ; il déclare ce code de la nomenclature, et la carte le dit en gris) | `CodeVoisin` | `droit/src/emplois.rs` |
+| code voisin d'un métier du catalogue que la nomenclature ne nomme pas (son code est propre au catalogue, `CAT-` et son nom) ou dont la table ART a fermé le code ; il déclare ce code ouvert de la nomenclature, et la carte le dit en gris | `CodeVoisin` | `droit/src/emplois.rs` |
 | métier créé (copié d'un métier par la compagnie, puis modifié ; son fichier, `MetiersCrees`, une forme ; le code de la nomenclature qu'il fait déclarer, `code_declare` ; la même ligne, telle qu'un engagement l'a choisie, dans sa saisie : `Saisie::metiers_crees`) | `MetierCree` | `droit/src/emplois.rs` |
 | métier figé (un métier tel que le calcul d'une paie l'a lu, écrit dans la fiche figée de chaque paie, `paies/AAAA-MM.json` : son code, le code qu'il fait déclarer, sa fiche du catalogue entière ou de la nomenclature ; une forme écrite chez les compagnies) | `MetierFige` | `droit/src/emplois.rs` |
 | métier d'un contrat (celui que la carte choisit, ou celui que nomme le code déclaré de la fiche, lu au calcul et figé dans la paie écrite, ou absent d'une fiche écrite avant qu'il s'écrive ; écrit sous la clé `metier` de la fiche figée, `MetierEcrit`) | `MetierDuContrat` | `droit/src/fiche.rs` |
@@ -2880,8 +2880,11 @@ Trois fichiers de données livrés avec le moteur, et une règle : **toute
 donnée réglementaire part d'une source officielle téléchargée, décrite,
 datée, vérifiable**.
 
-- `logiciel/donnees/nomenclature-emplois-ft.json` — les **1 236 codes emploi** France
-  Travail (annexes 8 et 10), **générés** depuis le PDF de la nomenclature.
+- `logiciel/donnees/nomenclature-emplois-ft.json` — les **1 408 codes emploi** du
+  spectacle (annexes 8 et 10), **relevés** de la table ART de la DSN
+  (`dsn-nomenclatures/table-ART-20260924.txt`, `moteur-atelier extraire emplois`) avec leur date de fin s'ils sont
+  fermés ; l'annexe vient de la liste France Travail de 2016, sinon des listes de l'annexe VIII. Les 27 codes de la
+  table qu'aucun de ces textes ne range n'y sont pas.
 - `logiciel/donnees/emplois-base.json` — **129 métiers du spectacle vivant** en onze
   familles. Chaque métier : libellé (et féminin), `emploi` officiel
   (S21.G00.40.006), `pcs_ese` (40.004, depuis les fiches Insee), `statut`
@@ -2922,6 +2925,13 @@ datée, vérifiable**.
   créé) et déclare le code voisin que l'éditeur choisit, avec la phrase qui le dit (`FicheDuCatalogue::code_declare`,
   `CodeVoisin`, lu par le même `Metier` : `Metier::code_emploi_ft`) ; sa `note` dit pourquoi ce voisin. La carte d'un
   engagement de ce métier porte cette phrase en information (`Avis::info`, `informations` de la route `mois`).
+  **Un code que la table ART a fermé** (sa date de fin, `EmploiFt::fin` : PRO080, le prompteur, fermé le 12/10/2020)
+  se lit encore (une paie, un engagement, une fiche qui le portent se relisent) mais ne se déclare plus : le métier du
+  catalogue de ce code déclare, comme un `CAT-`, le code ouvert voisin que l'éditeur choisit (TEC680, technicien
+  prompteur), avec sa phrase (`BaseEmplois::tenue` exige ce voisin, et le refuse fermé). **Un `CAT-` dont la table a
+  maintenant le code** devient ce code ; s'il était livré, sa clé mène encore au code neuf
+  (`BaseEmplois::remplaces`, lu par `CodeEmploi::metier`). Un test de structure tient que chaque code que le
+  catalogue déclare est ouvert dans la table (`chaque_code_declare_par_le_catalogue_est_ouvert`).
   **Un emploi permanent du spectacle** (l'ouvreur, le caissier, le serveur de cabaret, le chargé de diffusion : ticket
   #790) est au catalogue sous un code propre (`CAT-`), **sans annexe** (`FicheDuCatalogue::annexe` vide) ni code voisin
   (`BaseEmplois::tenue` tient les deux ensemble) : aucune annexe de l'assurance chômage ne le range. Il déclare

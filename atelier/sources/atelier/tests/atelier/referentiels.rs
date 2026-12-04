@@ -90,6 +90,16 @@ fn chaque_referentiel_livre_et_chaque_table_sont_ce_que_les_textes_deposes_donne
     let r = extraire::urssaf::relever(&reference(&format!("sources/{}", table)), &reference(&format!("sources/{}", sites)), &reference(&format!("sources/{}", cog)), &jour);
     redonne_le_livre(r.unwrap(), "urssaf-dpae-base.json", "moteur extraire urssaf", &[table, sites, cog]);
 
+    // Les codes des emplois du spectacle : la table ART de la DSN, la liste France Travail de 2016, l'annexe VIII.
+    let (art, liste, annexe8) = ("table-ART-20260924.txt", "francetravail-nomenclature-emplois-spectacle-20161212.txt", "unedic-annexe8-convention-20241115.txt");
+    let r = extraire::emplois::relever(
+        &reference(&format!("sources/dsn-nomenclatures/{}", art)),
+        &reference(&format!("sources/{}", liste)),
+        &reference(&format!("sources/plafond-intermittents/{}", annexe8)),
+        &jour,
+    );
+    redonne_le_livre(r.unwrap(), "nomenclature-emplois-ft.json", "moteur-atelier extraire emplois", &[art, liste, annexe8]);
+
     // Les services de sante au travail : le referentiel « sst_dpae » de l'Urssaf.
     let x = "urssaf-sst-dpae-20261121.csv";
     let r = extraire::spst::relever(&reference(&format!("sources/urssaf-sst-dpae/{}", x)), &jour);

@@ -84,12 +84,29 @@
       "titre": "Liste des emplois occupés - codes emploi France Travail (ex-Pôle emploi) du spectacle",
       "editeur": "Pole emploi (aujourd'hui France Travail) ; copie hebergee par coolpaie.fr",
       "url": "https://coolpaie.fr/Documents/LISTE_EMPLOI_OCCUPE_121216.pdf",
-      "contenu": "La nomenclature des 1 236 codes emploi (ACC010 ACCESSOIRISTE, ART120 ARTISTE DRAMATIQUE...) avec l'annexe de rattachement (8 ou 10) et la marque C/M des codes crees ou modifies au 12/12/2016. C'est le code que la DSN porte en S21.G00.40.005 et que l'AEM portait. ATTENTION : l'original n'a pas ete retrouve sur francetravail.fr le 13/09/2026 ; cette copie est celle qu'un editeur de paie redistribue (GHS en heberge une de 2008 au meme format). A remplacer par l'URL officielle des qu'elle est connue.",
+      "contenu": "La nomenclature des 1 236 codes emploi (ACC010 ACCESSOIRISTE, ART120 ARTISTE DRAMATIQUE...) avec l'annexe de rattachement (8 ou 10) et la marque C/M des codes crees ou modifies au 12/12/2016. Le moteur en lit l'annexe et la marque de chaque code ; les codes, les libelles et les fins viennent de la table ART (net-entreprises-table-art). C'est le code que la DSN porte en S21.G00.40.005 et que l'AEM portait. ATTENTION : l'original n'a pas ete retrouve sur francetravail.fr le 13/09/2026 ; cette copie est celle qu'un editeur de paie redistribue (GHS en heberge une de 2008 au meme format). A remplacer par l'URL officielle des qu'elle est connue.",
       "version": "2016-12-12",
       "version_lue_dans": "titre du document (NOUVELLE LISTE DES EMPLOIS INTERMITTENTS AU 12/12/2016)",
       "releve_le": "2026-09-13",
       "fichier": "francetravail-nomenclature-emplois-spectacle-20161212.pdf",
       "sha256": "433677e797eef54a45cb0c738602c038ccacb6bffe427fd983525c4e496712f6",
+      "verification": "telechargement",
+      "nourrit": [
+        "nomenclature-emplois-ft.json",
+        "emplois-base.json"
+      ]
+    },
+    "net-entreprises-table-art": {
+      "titre": "Nomenclatures de la DSN P27V01, fichier cumulé (NEODESP27_CUMUL_P27V01.csv) : la table ART des emplois du spectacle",
+      "editeur": "net-entreprises.fr (GIP-MDS)",
+      "url": "https://portail.net-entreprises.fr/nmcl/telechargeFichierGenere/NEODESP27_P27V01_NEODESP27_CUMUL_P27V01.csv",
+      "page_de_veille": "https://www.net-entreprises.fr/nomenclatures-dsn-p27v01/",
+      "contenu": "La table ART : les 1 436 codes emploi du spectacle que la DSN admet en S21.G00.40.005 (CCH-18), leur libelle, leur date de debut et, pour 172, leur date de fin de validite. Transcrite en UTF-8 dans dsn-nomenclatures/table-ART-20260924.txt ; `moteur-atelier extraire emplois` en tire les codes, les libelles et les fins de nomenclature-emplois-ft.json (l'annexe vient de la liste de 2016 et des listes de l'annexe VIII). Detail dans dsn-nomenclatures/LISEZ-MOI.md.",
+      "version": "2026-09-24",
+      "version_lue_dans": "premiere cellule de l'en-tete du fichier",
+      "releve_le": "2026-10-11",
+      "fichier": "dsn-nomenclatures/net-entreprises-neodes-nomenclatures-P27V01-20260924.csv",
+      "sha256": "e6db327b2cd8341f1626ff92df98d2eeb4217650c376a233262765b27296f732",
       "verification": "telechargement",
       "nourrit": [
         "nomenclature-emplois-ft.json",
