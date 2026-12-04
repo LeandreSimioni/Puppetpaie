@@ -906,9 +906,11 @@ impl Brouillon {
 }
 
 /// UNE CASE D'UNE CARTE DE NATURE `n` QUI SE COPIE POUR UN AUTRE SALARIE (`Brouillon::proposee_a_un_autre_salarie`) :
-/// ce que l'engagement fait faire (le spectacle, les lignes et leurs dates, le metier, les termes du contrat, la date du
-/// paiement). Ne se copie pas ce qui appartient au salarie ou a un acte : le salarie ; le numero (celui d'un contrat
-/// deja declare) ; ce que la carte rend sans le faire saisir (`PlaceDeLaCase::Rendue` : les bornes, les jours et
+/// ce que l'engagement fait faire (le spectacle, les lignes, leurs rubriques et leurs dates, les termes du contrat, la
+/// date du paiement). Ne se copie pas ce qui appartient au salarie ou a un acte : le salarie, son metier et son niveau
+/// (Leandre, 04/12/2026 : « tu copies tout sauf le salarié et son métier et ce qui est attaché », « oui pour le
+/// niveau » ; la carte qui nomme le nouveau salarie prend ceux de son dernier contrat, `routes::mois`) ; le numero
+/// (celui d'un contrat deja declare) ; ce que la carte rend sans le faire saisir (`PlaceDeLaCase::Rendue` : les bornes, les jours et
 /// l'emploi d'un CDDU, tires de ses lignes ou d'une piece) ; ce que le salarie a fait ou pris ce mois (ses conges, ses
 /// primes, ses jours, ses heures en plus) ; la fin de son contrat et ce qu'elle appelle (le groupe `Fin`, l'indemnite de
 /// licenciement, la faute grave) ; ce que la vue deduit ou dit de l'engagement ecrit.
@@ -921,8 +923,6 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::Debut
             | Champ::Fin
             | Champ::Etablissement
-            | Champ::Metier
-            | Champ::Niveau
             | Champ::Lieu
             | Champ::MotifRecours
             | Champ::QuotiteContrat
@@ -943,6 +943,8 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::Lignes
             | Champ::DatePaiement => true,
             Champ::Salarie
+            | Champ::Metier
+            | Champ::Niveau
             | Champ::Numero
             | Champ::CongesPris
             | Champ::Primes
