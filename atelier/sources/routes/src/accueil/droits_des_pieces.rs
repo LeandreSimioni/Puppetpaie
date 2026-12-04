@@ -1858,16 +1858,22 @@ struct MinimumNonCompare {
     manque: engagement::minima::ManqueAuMinimum,
 }
 
-/// UNE PAIE EN MOTS, telle que la personne la reconnait : ses dates (`periode`), et son employeur quand il se lit
-/// (« la paie du 12/05/2026 au 15/05/2026 chez Théâtre X »).
-fn paie_en_mots(periode: &Periode, employeur: Option<&str>) -> String {
-    let dates = match periode.debut() == periode.fin() {
-        true => format!("du {}", periode.fin().jj_mm_aaaa()),
-        false => format!("du {} au {}", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()),
-    };
+/// LES DATES D'UNE PAIE, en mots : « du 12/05/2026 au 15/05/2026 », « le 12/05/2026 », ou sa seule fin quand son debut
+/// n'est pas dit.
+fn dates_en_mots(debut: Option<Jour>, fin: Jour) -> String {
+    match debut {
+        Some(d) if d != fin => format!("du {} au {}", d.jj_mm_aaaa(), fin.jj_mm_aaaa()),
+        Some(_) => format!("le {}", fin.jj_mm_aaaa()),
+        None => format!("finissant le {}", fin.jj_mm_aaaa()),
+    }
+}
+
+/// UNE PAIE EN MOTS, telle que la personne la reconnait, la seule facon de la dire : ses dates, et son employeur quand
+/// il se lit (« la paie du 12/05/2026 au 15/05/2026 chez Théâtre X »).
+fn paie_en_mots(debut: Option<Jour>, fin: Jour, employeur: Option<&str>) -> String {
     match employeur {
-        Some(e) => format!("la paie {} chez {}", dates, e),
-        None => format!("la paie {}", dates),
+        Some(e) => format!("la paie {} chez {}", dates_en_mots(debut, fin), e),
+        None => format!("la paie {}", dates_en_mots(debut, fin)),
     }
 }
 
@@ -2608,11 +2614,7 @@ impl PaieComptee {
 
     /// Ses dates, en mots.
     fn dates(&self) -> String {
-        match self.debut {
-            Some(d) if d != self.fin => format!("du {} au {}", d.jj_mm_aaaa(), self.fin.jj_mm_aaaa()),
-            Some(_) => format!("le {}", self.fin.jj_mm_aaaa()),
-            None => format!("finissant le {}", self.fin.jj_mm_aaaa()),
-        }
+        dates_en_mots(self.debut, self.fin)
     }
 
     /// SES HEURES, telles qu'elles se comptent : celles que sa piece dit ; aucune, quand une piece lue par son texte paie
@@ -2669,10 +2671,7 @@ impl PaieComptee {
 
     /// Elle, en mots : la paie, ses dates et son employeur ; une ligne prevue, ses dates.
     fn en_mots(&self) -> String {
-        match &self.employeur {
-            Some(e) => format!("la paie {} chez {}", self.dates(), e),
-            None => format!("la paie {}", self.dates()),
-        }
+        paie_en_mots(self.debut, self.fin, self.employeur.as_deref())
     }
 
     /// Ses heures d'enseignement.
@@ -2784,7 +2783,7 @@ fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec
             _ => pareils.first(),
         };
         // La paie se nomme par ses dates et son employeur, jamais par sa piece (un fichier, une page).
-        let la_paie = majuscule(&paie_en_mots(&a.periode, employeur_lu(a.raison_sociale.as_ref(), &a.employeur).as_deref()));
+        let la_paie = majuscule(&paie_en_mots(Some(a.periode.debut()), a.periode.fin(), employeur_lu(a.raison_sociale.as_ref(), &a.employeur).as_deref()));
         if let Some(p) = garde {
             let (h, ca, j, b) = p.compte();
             notes.push(format!(
@@ -4160,7 +4159,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         if comptees.iter().any(|p| p.id == d.paie && p.prevue.is_none()) {
             debuts.insert(d.paie.clone(), d.debut);
         } else {
-            debuts_dit.push(format!("L'embauche du {} ne compte pas : sa paie n'est plus dans vos paies. Choisissez-la dans la liste.", d.debut.jj_mm_aaaa()));
+            debuts_dit.push(format!("L'embauche du {} ne compte pas : sa paie n'est plus dans vos paies. Choisissez sa paie dans la liste.",d.debut.jj_mm_aaaa()));
         }
     }
     // L'ALLOCATION, quand les heures sont la : sous l'annexe qui s'applique, le chiffre exact (Léandre, 27/11/2026 : « il
@@ -4371,7 +4370,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
             Some(f) => format!(" (fin le {})", f.jj_mm_aaaa()),
             None => String::new(),
         };
-        notes.push(format!("Une paie que vous aviez modifiée{} n'est plus dans vos pièces : sa modification ne compte pas.", quand));
+        notes.push(format!("Une paie que vous aviez modifiée{} n'est plus dans vos pièces : sa modification ne compte pas. Retirez-la de vos paies.", quand));
     }
     // EN BREF : les heures (« 60 cachets × 12 h = 720 h »), le seuil, et l'annexe ou ce qui manque ; puis le salaire de
     // reference et l'allocation par jour, quand elle s'estime.
@@ -4915,7 +4914,7 @@ fn viser(
     }
     let cible = match t.salaire_vise(annexe, brute, nht, plafond)? {
         Visee::Salaire(s) => depuis_a(s),
-        Visee::AuDelaDuPlafond => return Ok(vide(format!("{} par jour dépasse le plafond de l'allocation : aucun salaire n'y mène.", euros(v)))),
+        Visee::AuDelaDuPlafond => return Ok(vide(format!("{} par jour dépasse le plafond de l'allocation : aucun salaire n'y mène. Visez une allocation plus basse.", euros(v)))),
         Visee::DesLePlancher | Visee::SansSalaire if deja >= v => return Ok(vide(format!("Vous avez déjà {} par jour.", euros(deja)))),
         Visee::DesLePlancher | Visee::SansSalaire => return Ok(vide(format!("Vous avez {} par jour ; {} par jour ne s'estime pas depuis vos paies.", euros(deja), euros(v)))),
     };

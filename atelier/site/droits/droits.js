@@ -1472,7 +1472,7 @@ var dire = null;
     document.body.classList.add("sans-defilement");
     // Sur un ordinateur, la boîte s'ouvre là où la paie se remplit : ses cases en vue, le curseur dans la première (sur
     // un téléphone, le clavier ne s'ouvre qu'au toucher de la case).
-    if (window.matchMedia("(pointer: fine)").matches) {
+    if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) {
       var premiere = cases.querySelector("input, select, textarea");
       bas.scrollIntoView({ block: "nearest" });
       if (premiere) premiere.focus({ preventScroll: true });
