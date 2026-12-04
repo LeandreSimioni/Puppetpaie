@@ -48,6 +48,15 @@ forme_notee! {
         pub franchise_conges: FranchiseDeConges,
         pub franchise_salaires: FranchiseDeSalaires,
         pub contributions: ContributionsSurLAllocation,
+        pub indemnite_conges: IndemniteDeConges,
+    }
+}
+
+forme_notee! {
+    /// L'indemnite de conges que la caisse des Conges Spectacles verse au salarie (Audiens, mode d'emploi de l'employeur) :
+    /// `part_de_la_base` de la base conge declaree, en points, brute.
+    pub struct IndemniteDeConges {
+        pub part_de_la_base: Taux,
     }
 }
 

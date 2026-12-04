@@ -124,6 +124,11 @@ Ce qu'on en lit (le détail est dans le rapport de la séance) :
   de cette date, sans délai d'attente), et compte environ les jours de travail d'une ligne prévue comme le guide compte
   ceux d'une période sans AEM (p. 14, légendes : heures mensuelles ÷ 8 ou ÷ 10, au nombre entier obtenu ;
   `jours_travailles_environ`).
+- `logiciel/donnees/allocation-intermittents.json` (`indemnite_conges`, `droit::allocation::IndemniteDeConges`) cite le
+  mode d'emploi d'Audiens (l. 395-396 : « Le montant brut de l'indemnité de congé correspond à 10 % de la base congé
+  déclarée » ; l. 402 : les parts salariales s'en déduisent) : la route `droits-des-pieces`, sous « Avancé », compte
+  les congés de ce que coûte le travail à l'employeur sur la base congé que chaque bulletin imprime (la ligne de la caisse
+  des Congés Spectacles), brute.
 
 ## Empreintes
 
