@@ -2165,6 +2165,7 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
             None => return Err(socle::fichiers::absent("code_emploi_ft")),
         },
     };
+    droit::emplois::CodeEmploi::declarable_le(&complement, e.contrat().debut())?;
     // Une PCS a qui la norme impose son complement (CCH-14, la 643a : `CodePcsEse::complements_de_la_norme`) ne prend
     // que lui, et le « 999SPT » d'un emploi permanent y est interdit : le metier de la paie dit lequel
     // (`FicheDuCatalogue::complement_pcs_ese`). Dans l'autre sens, ces complements sont interdits a toute autre PCS

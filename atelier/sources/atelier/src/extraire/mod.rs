@@ -1,4 +1,4 @@
-//! `moteur-atelier extraire naf|usages|formats|urssaf|spst <sources...> <sortie.json> [--remplacer]` (et `transcrire`, la lecture d'un
+//! `moteur-atelier extraire naf|usages|formats|urssaf|spst|emplois <sources...> <sortie.json> [--remplacer]` (et `transcrire`, la lecture d'un
 //! cahier technique en PDF, une fois : `Transcription`) : les releves de l'atelier, qui
 //! fabriquent des referentiels de `logiciel/donnees/` a partir des textes deposes dans `atelier/reference/`.
 //!
@@ -8,12 +8,13 @@
 //! l'aide de bas niveau (`moteur` sans argument), avec les autres outils d'atelier.
 //!
 //! Chaque releve redonne, a l'octet, le referentiel livre, hors la `note` (qui nomme la commande, le fichier depose et
-//! la date du releve). La preuve : `tests/fichiers/extraction.rs`, qui rejoue chaque releve sur `atelier/reference/`.
+//! la date du releve). La preuve : `tests/atelier/referentiels.rs`, qui rejoue chaque releve sur `atelier/reference/`.
 //!
 //! UN REFERENTIEL NE S'ECRASE PAS PAR ACCIDENT. La sortie se nomme toujours (pas de cible par defaut) ; elle finit en `.json` ; un fichier deja la n'est
 //! remplace qu'avec `--remplacer` ; et rien ne s'ecrit avant que le releve soit entierement fait (fichier temporaire, puis
 //! renommage).
 
+pub mod emplois;
 pub mod formats;
 pub mod naf;
 pub mod spst;
@@ -79,6 +80,7 @@ const USAGE: &str = "usage : moteur-atelier extraire naf <structure.xlsx> <corre
 \x20       moteur-atelier extraireformats <dsn-cahier-technique-V.pdf | dsn-cahier-technique-V-formats.txt | dsn-tableaux-categories-controles-datatypes-usages-V-AAAAMMJJ.xlsx> <sortie.json> [--remplacer]\n\
 \x20       moteur-atelier extraireurssaf <urssaf-table-des-urssaf-AAAAMMJJ.csv> <urssaf-liste-des-sites-et-des-activites.csv> <insee-cog-2015-departements.zip> <sortie.json> [--remplacer]\n\
 \x20       moteur-atelier extraire spst <urssaf-sst-dpae-AAAAMMJJ.csv> <sortie.json> [--remplacer]\n\
+\x20       moteur-atelier extraire emplois <table-ART-AAAAMMJJ.txt> <francetravail-nomenclature-emplois-spectacle-20161212.txt> <unedic-annexe8-convention-AAAAMMJJ.txt> <emplois-base.json> <sortie.json> [--remplacer]\n\
 \x20       moteur-atelier extrairetranscrire <dsn-cahier-technique-V.pdf> <usages.txt> <formats.txt> [--remplacer]\n\
 La sortie se nomme toujours ; un fichier deja la ne se remplace qu'avec --remplacer.";
 
@@ -102,6 +104,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> ExitCode {
         Some("naf") => 3,
         Some("usages") | Some("formats") | Some("spst") => 2,
         Some("urssaf") => 4,
+        Some("emplois") => 5,
         _ => {
             eprintln!("{}", USAGE);
             return ExitCode::from(2);
@@ -126,6 +129,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> ExitCode {
         "usages" => usages::relever(&sources[0], &jour),
         "formats" => formats::relever(&sources[0], &jour),
         "spst" => spst::relever(&sources[0], &jour),
+        "emplois" => emplois::relever(&sources[0], &sources[1], &sources[2], &sources[3], &jour),
         _ => urssaf::relever(&sources[0], &sources[1], &sources[2], &jour),
     };
     let releve = match releve {

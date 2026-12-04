@@ -1207,6 +1207,33 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
         }
         (None, _, _) => (None, None),
     };
+    // Une carte sans metier declare le code que le metier de la fiche de son salarie fait declarer
+    // (`Metier::code_emploi_ft`) : le code ouvert voisin quand la table ART a ferme celui de la fiche (une fiche MEN050
+    // declare MEN010, CCH-18) ; le libelle reste celui de la fiche, dont le metier n'a pas change.
+    let voisin_de_la_fiche = match (&carte.metier, &carte.salarie) {
+        (None, Some(cle)) => {
+            let salarie = fiche_du_salarie(ctx, cle)?;
+            let code_de_la_fiche = droit::fiche::Lue::dite(&salarie.champs.code_emploi_ft);
+            match code_de_la_fiche.map(emplois::CodeEmploi::du_code_declare).transpose()?.flatten() {
+                Some(code) => {
+                    let mf = code.metier(&ctx.racine).map_err(nomme)?;
+                    let declare = mf.code_emploi_ft();
+                    match code_de_la_fiche.filter(|c| **c != declare) {
+                        Some(_) => {
+                            let affichage = match droit::fiche::Lue::dite(&salarie.champs.emploi_affichage) {
+                                Some(a) => a.clone(),
+                                None => mf.libelle(),
+                            };
+                            Some((declare, affichage))
+                        }
+                        None => None,
+                    }
+                }
+                None => None,
+            }
+        }
+        _ => None,
+    };
     // Ce que la carte ecrit de l'emploi passe avant ce que le catalogue dit de son metier.
     let (m, n) = (du_metier.as_ref(), du_niveau.as_ref());
     let a_la_main = carte.emploi.as_ref();
@@ -1214,10 +1241,13 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
     Ok(droit::emplois::EmploiEngagement {
         // Le libelle que `resoudre` a donne a CE metier, feminin compris, quand la carte n'ecrit pas d'emploi (un `emploi`
         // ecrit a la main dirait un autre metier que lui).
-        emploi_affichage: if emploi_ecrit.is_none() { m.map(|d| d.emploi_affichage.clone()) } else { None },
+        emploi_affichage: if emploi_ecrit.is_none() { m.map(|d| d.emploi_affichage.clone()).or_else(|| voisin_de_la_fiche.as_ref().map(|(_, a)| a.clone())) } else { None },
         ecrit: droit::emplois::EmploiEcrit {
             pcs_ese: a_la_main.and_then(|e| e.pcs_ese.clone()).or_else(|| n.and_then(|d| d.pcs_ese.clone())),
-            code_emploi_ft: a_la_main.and_then(|e| e.code_emploi_ft.clone()).or_else(|| m.and_then(|d| d.code_emploi_ft.clone())),
+            code_emploi_ft: a_la_main
+                .and_then(|e| e.code_emploi_ft.clone())
+                .or_else(|| m.and_then(|d| d.code_emploi_ft.clone()))
+                .or_else(|| voisin_de_la_fiche.as_ref().map(|(c, _)| c.clone())),
             statut: a_la_main.and_then(|e| e.statut).or_else(|| m.map(|d| d.statut)),
             statut_conventionnel: a_la_main.and_then(|e| e.statut_conventionnel).or_else(|| n.and_then(|d| d.statut_conventionnel)),
             statut_categoriel_rc: a_la_main.and_then(|e| e.statut_categoriel_rc).or_else(|| n.map(|d| d.statut_categoriel_rc)),
