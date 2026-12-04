@@ -259,8 +259,8 @@ impl Declare {
     }
 }
 
-/// LA NATURE D'UNE PERIODE INDEMNISEE PAR LA SECURITE SOCIALE, hors d'un contrat de travail, telle que les annexes VIII
-/// et X la distinguent (art. 3 §3 et §4, `plafond-intermittents/unedic-annexe8-convention-20241115.txt` l. 161-175,
+/// LA NATURE D'UNE PERIODE INDEMNISEE PAR LA SECURITE SOCIALE, hors d'un contrat de travail ou pendant (sa suspension),
+/// telle que les annexes VIII et X la distinguent (art. 3 §2, §3 et §4, `plafond-intermittents/unedic-annexe8-convention-20241115.txt` l. 161-175,
 /// `…annexe10…` l. 143-165 ; le guide de France Travail, `chomage-intermittents/francetravail-guide-intermittents-20261020.txt`,
 /// l. 135-140 et 337-349) : ce qu'elle compte, `regle`. Elle se dit d'un intermittent, qui la saisit
 /// (`routes::accueil::droits_des_pieces`) : aucune piece ne la porte.
@@ -281,6 +281,10 @@ pub enum NatureDeLaPeriode {
     Adoption,
     /// Un arret consecutif a un accident du travail, qui se prolonge a l'issue du contrat (art. 3 §3 d).
     AccidentDuTravail,
+    /// Un arret pendant un contrat, quelle qu'en soit la cause (art. 3 §2 : « Les périodes de suspension du contrat de
+    /// travail sont retenues à raison de cinq heures de travail par journée de suspension », annexe VIII l. 148,
+    /// annexe X l. 138).
+    ArretPendantUnContrat,
 }
 
 /// La nature d'une periode est une liste fermee : la charge l'ecrit par son code (`maternite`…), l'ecran la fait choisir.
@@ -292,6 +296,7 @@ impl socle::liste::ListeFermee for NatureDeLaPeriode {
         NatureDeLaPeriode::Paternite,
         NatureDeLaPeriode::Adoption,
         NatureDeLaPeriode::AccidentDuTravail,
+        NatureDeLaPeriode::ArretPendantUnContrat,
     ];
 
     fn code(&self) -> R<String> {
@@ -306,6 +311,7 @@ impl socle::liste::ListeFermee for NatureDeLaPeriode {
             NatureDeLaPeriode::Paternite => "Congé paternité",
             NatureDeLaPeriode::Adoption => "Adoption",
             NatureDeLaPeriode::AccidentDuTravail => "Accident du travail",
+            NatureDeLaPeriode::ArretPendantUnContrat => "Arrêt pendant un contrat",
         })
     }
 }
@@ -332,7 +338,7 @@ impl NatureDeLaPeriode {
             NatureDeLaPeriode::Maternite | NatureDeLaPeriode::Adoption => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: true },
             NatureDeLaPeriode::AffectionDeLongueDuree if droit_ouvert => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: true },
             NatureDeLaPeriode::AffectionDeLongueDuree => RegleDeLaPeriode::SansDroitOuvert,
-            NatureDeLaPeriode::AccidentDuTravail => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: false },
+            NatureDeLaPeriode::AccidentDuTravail | NatureDeLaPeriode::ArretPendantUnContrat => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: false },
         }
     }
 }
@@ -365,9 +371,9 @@ fn jours_couverts(dans: &Periode, periodes: &[PeriodeIndemnisee], droit_ouvert: 
         .collect()
 }
 
-/// Un nombre de jours, en duree.
-fn en_duree(n: usize) -> Duree<EnJours> {
-    Duree::jours(u32::try_from(n).unwrap_or(u32::MAX))
+/// Les jours `jours`, comptes en duree (ceux d'une fenetre de quelques centaines de jours).
+fn en_duree(jours: &std::collections::BTreeSet<Jour>) -> Duree<EnJours> {
+    Duree::jours(jours.iter().fold(0u32, |n, _| n + 1))
 }
 
 /// LES JOURS QUI ALLONGENT LA PERIODE de `jours` jours qui finit a `fin` (art. 3 §4 : elles « allongent d'autant la
@@ -377,7 +383,7 @@ pub fn jours_qui_allongent(fin: Jour, jours: Duree<EnJours>, periodes: &[Periode
     let mut n = Duree::jours(0);
     loop {
         let p = jours_jusqu_au(fin, jours.plus(n))?;
-        let m = en_duree(jours_couverts(&p, periodes, droit_ouvert, |r| r == RegleDeLaPeriode::AllongeLaPeriode).len());
+        let m = en_duree(&jours_couverts(&p, periodes, droit_ouvert, |r| r == RegleDeLaPeriode::AllongeLaPeriode));
         if m.jours_a_ecrire() == n.jours_a_ecrire() {
             return Ok(n);
         }
@@ -412,7 +418,11 @@ impl Position {
     /// CE QUE LA PERIODE `p` COMPTE ICI : ses jours dans la fenetre, et cinq heures pour chacun quand sa regle le veut.
     pub fn compte_de(&self, p: &PeriodeIndemnisee) -> CompteDeLaPeriode {
         let regle = p.nature.regle(self.droit_ouvert);
-        let jours = p.periode.croise(&self.periode).map(|x| x.duree()).unwrap_or(Duree::jours(0));
+        // Une periode qui ne croise pas la fenetre n'y a aucun jour.
+        let jours = match p.periode.croise(&self.periode) {
+            Some(x) => x.duree(),
+            None => Duree::jours(0),
+        };
         let heures = match regle {
             RegleDeLaPeriode::CinqHeuresParJour { .. } => Jours::de_dates(jours.jours_a_ecrire() as usize) * self.constantes.heures_par_jour_indemnise,
             RegleDeLaPeriode::AllongeLaPeriode | RegleDeLaPeriode::SansDroitOuvert => Heures::ZERO,
@@ -429,12 +439,12 @@ impl Position {
     /// LES JOURS DE LA FENETRE QUI RAMENENT LE SALAIRE DE REFERENCE A L'ANNEE (art. 11 §2 : le conge maternite,
     /// d'adoption, l'arret au titre d'une affection de longue duree, retenus au §3 de l'art. 3), chacun une fois.
     pub fn jours_du_salaire_annuel(&self) -> Duree<EnJours> {
-        en_duree(jours_couverts(&self.periode, &self.periodes, self.droit_ouvert, |r| r == RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: true }).len())
+        en_duree(&jours_couverts(&self.periode, &self.periodes, self.droit_ouvert, |r| r == RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: true }))
     }
 
     /// Les jours de la fenetre des periodes qui l'allongent (art. 3 §4).
     pub fn jours_qui_allongent(&self) -> Duree<EnJours> {
-        en_duree(jours_couverts(&self.periode, &self.periodes, self.droit_ouvert, |r| r == RegleDeLaPeriode::AllongeLaPeriode).len())
+        en_duree(&jours_couverts(&self.periode, &self.periodes, self.droit_ouvert, |r| r == RegleDeLaPeriode::AllongeLaPeriode))
     }
 
     /// LES HEURES TRAVAILLEES DE L'ALLOCATION (NHT, annexes VIII et X, art. 14) : celles du montant, et les heures des

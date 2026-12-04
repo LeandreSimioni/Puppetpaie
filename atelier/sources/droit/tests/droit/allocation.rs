@@ -62,10 +62,11 @@ fn un_conge_maternite_compte_5_heures_par_jour_et_une_maladie_allonge_la_periode
     assert_eq!((a.position.heures_indemnisees(), a.position.heures_ouverture().unwrap()), (h("600"), h("700")));
     assert_eq!(a.position.jours_du_salaire_annuel().jours_a_ecrire(), 120);
 
-    let lignes = [ligne("2025-05-20", "300"), ligne("2026-05-31", "300")];
+    // Chaque mois sous sa limite de 208 heures (art. 3 §1).
+    let lignes = [ligne("2025-05-20", "200"), ligne("2026-05-31", "200")];
     let sans = droit::allocation::affiliation(&racine, &c, r, &lignes, &[], &x, le_jour("2026-05-31"), None, None).unwrap();
     let maladie = [periode(NatureDeLaPeriode::Maladie, "2025-09-01", "2025-09-30")];
     let avec = droit::allocation::affiliation(&racine, &c, r, &lignes, &maladie, &x, le_jour("2026-05-31"), None, None).unwrap();
-    assert_eq!((sans.position.heures_ouverture().unwrap(), avec.position.heures_ouverture().unwrap()), (h("300"), h("600")));
+    assert_eq!((sans.position.heures_ouverture().unwrap(), avec.position.heures_ouverture().unwrap()), (h("200"), h("400")));
     assert_eq!(avec.position.periode.duree().jours_a_ecrire(), 395);
 }
