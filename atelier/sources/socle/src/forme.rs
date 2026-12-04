@@ -109,16 +109,24 @@ fn lire_saisie_au_chemin<T: DeserializeOwned>(v: &Value, phrase: &str) -> Result
 
 /// UNE CASE ECARTEE D'UNE SAISIE LUE EN DOUCEUR (`Objet::lire_saisie_en_ecartant`) : la cle de la saisie qui la porte ;
 /// dans une liste de rangees, le rang de la rangee ecartee tel qu'il a ete envoye, et la partie fautive ; ce qui y etait
-/// ecrit (aucun : la valeur manquait) ; et, d'une rangee, ses autres parties telles qu'elles ont ete envoyees, qui la
-/// font reconnaitre. La route en fait la phrase qui dit quoi corriger, sous la case, par la forme de la case et ce qui
-/// y est ecrit.
+/// ecrit (aucun : la valeur manquait) ; et, d'une rangee dont une partie la nomme (`RangeesDouces::nommee_par`), ce
+/// nom tel qu'il a ete envoye, quand c'est un texte. La route en fait la phrase qui dit quoi corriger, sous la case, par
+/// la forme de la case et ce qui y est ecrit.
 #[derive(Debug, Clone)]
 pub struct CaseEcartee {
     pub cle: String,
     pub rang: Option<usize>,
     pub partie: Option<String>,
     pub ecrit: Option<String>,
-    pub rangee: Option<Value>,
+    pub nommee: Option<String>,
+}
+
+/// UNE LISTE DE RANGEES TAPEES, lue en douceur (`Objet::lire_saisie_en_ecartant`) : sa cle, et la partie qui nomme
+/// chacune de ses rangees, quand elle en a une (la paie d'une correction).
+#[derive(Debug, Clone, Copy)]
+pub struct RangeesDouces<'a> {
+    pub cle: &'a str,
+    pub nommee_par: Option<&'a str>,
 }
 
 /// UNE SAISIE LUE EN DOUCEUR (`Objet::lire_saisie_en_ecartant`) : ce qui se lit, les cases ecartees, et pour chaque
@@ -153,9 +161,9 @@ impl<T> SaisieDouce<T> {
 
     /// Ecarte la rangee `i` gardee de la liste `cle` (que la route a deja retiree de sa valeur lue), pour la partie
     /// `partie` ecrite `ecrit` : une valeur que sa forme lit, mais que la route refuse (un nombre negatif).
-    pub fn ecarter(&mut self, cle: &str, i: usize, partie: &str, ecrit: Option<String>, rangee: Option<Value>) {
+    pub fn ecarter(&mut self, cle: &str, i: usize, partie: &str, ecrit: Option<String>, nommee: Option<String>) {
         let rang = self.retirer(cle, i);
-        self.ecartees.push(CaseEcartee { cle: cle.to_string(), rang: Some(rang), partie: Some(partie.to_string()), ecrit, rangee });
+        self.ecartees.push(CaseEcartee { cle: cle.to_string(), rang: Some(rang), partie: Some(partie.to_string()), ecrit, nommee });
     }
 }
 
@@ -352,7 +360,7 @@ impl Objet {
     /// rangee qui porte la faute, quand c'est la valeur d'une de ses parties (ou une partie exigee qui manque). Une
     /// faute de forme (une cle inconnue, d'une rangee ou de la racine ; une liste qui n'en est pas une ; une valeur
     /// d'une autre cle ; un chemin que la saisie ne nomme pas par ses cles et ses rangs) refuse comme `lire_saisie`.
-    pub fn lire_saisie_en_ecartant<T: DeserializeOwned>(&self, sans: &[&str], douces: &[&str], en_rangees: &[&str], phrase: &str) -> R<SaisieDouce<T>> {
+    pub fn lire_saisie_en_ecartant<T: DeserializeOwned>(&self, sans: &[&str], douces: &[&str], en_rangees: &[RangeesDouces<'_>], phrase: &str) -> R<SaisieDouce<T>> {
         use serde_path_to_error::Segment;
         let mut m = self.0.clone();
         for c in sans {
@@ -377,11 +385,12 @@ impl Objet {
                 [Segment::Map { key }] if douces.contains(&key.as_str()) => {
                     let ecrit = ecrit_de(m.get(key));
                     m.remove(key);
-                    douce.ecartees.push(CaseEcartee { cle: key.clone(), rang: None, partie: None, ecrit, rangee: None });
+                    douce.ecartees.push(CaseEcartee { cle: key.clone(), rang: None, partie: None, ecrit, nommee: None });
                 }
                 // Une rangee d'une liste : la valeur d'une de ses parties, ou une partie exigee qui manque (une cle
                 // inconnue de la rangee n'a ni l'une ni l'autre : elle refuse).
-                [Segment::Map { key }, Segment::Seq { index }, reste @ ..] if en_rangees.contains(&key.as_str()) => {
+                [Segment::Map { key }, Segment::Seq { index }, reste @ ..] if en_rangees.iter().any(|l| l.cle == key.as_str()) => {
+                    let nommee_par = en_rangees.iter().find(|l| l.cle == key.as_str()).and_then(|l| l.nommee_par);
                     let partie = match (reste, manque) {
                         ([Segment::Map { key: p }], _) => p.clone(),
                         ([], Some(p)) => p,
@@ -390,10 +399,11 @@ impl Objet {
                     let Some(Value::Array(rangees)) = m.get_mut(key) else { return Err(echec) };
                     let Some(rangee) = rangees.get(*index) else { return Err(echec) };
                     let ecrit = ecrit_de(rangee.get(partie.as_str()));
-                    let rangee = rangees.remove(*index);
+                    let nommee = nommee_par.and_then(|n| rangee.get(n)).and_then(Value::as_str).map(str::to_string);
+                    rangees.remove(*index);
                     let cle = key.clone();
                     let rang = douce.retirer(&cle, *index);
-                    douce.ecartees.push(CaseEcartee { cle, rang: Some(rang), partie: Some(partie), ecrit, rangee: Some(rangee) });
+                    douce.ecartees.push(CaseEcartee { cle, rang: Some(rang), partie: Some(partie), ecrit, nommee });
                 }
                 _ => return Err(echec),
             }

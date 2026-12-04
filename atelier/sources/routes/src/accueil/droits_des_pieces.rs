@@ -733,12 +733,20 @@ pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
 /// LES CASES QUE LA PERSONNE TAPE : une valeur qui ne s'y lit pas s'ecarte seule (`Charge::lire_en_ecartant`), avec sa
 /// rangee, et la route dit sous la case quoi y mettre : une case fausse ne vide pas la reponse (AGENTS, « Le logiciel
 /// est doux »). Les mots reconnus sur une image (`lu_sur_image`), que la page envoie sans qu'on les tape, se lisent
-/// stricts. Celles d'une seule valeur, puis les listes de rangees.
-fn tapees() -> ([&'static str; 5], [&'static str; 4]) {
+/// stricts. Celles d'une seule valeur, puis les listes de rangees ; une modification ecartee garde le nom de sa paie, que
+/// sa phrase dit.
+fn tapees() -> ([&'static str; 5], [socle::forme::RangeesDouces<'static>; 4]) {
+    use socle::forme::RangeesDouces;
     type C = ChargeDroitsDesPieces;
+    let sans_nom = |cle| RangeesDouces { cle, nommee_par: None };
     (
         [cle!(C, personne), cle!(C, anniversaire), cle!(C, allocation_visee), cle!(C, csg), cle!(C, jours_france_travail)],
-        [cle!(C, previsionnel), cle!(C, debuts), cle!(C, corrections), cle!(C, periodes)],
+        [
+            sans_nom(cle!(C, previsionnel)),
+            sans_nom(cle!(C, debuts)),
+            RangeesDouces { cle: cle!(C, corrections), nommee_par: Some(cle!(CorrectionDUnePaie, paie)) },
+            sans_nom(cle!(C, periodes)),
+        ],
     )
 }
 
@@ -810,28 +818,23 @@ impl Ecartees {
                 }
             }
         }
-        // La paie de chaque modification ecartee, par son rang envoye : sa phrase la nomme.
-        let mut paies_des_corrections = BTreeMap::new();
         for (i, p, g, paie) in a_ecarter {
-            s.ecarter(cle_c, i, p, Some(g), None);
-            if let Some(r) = s.ecartees.last().and_then(|e| e.rang) {
-                paies_des_corrections.insert(r, paie);
-            }
+            s.ecarter(cle_c, i, p, Some(g), Some(paie));
         }
-        // Celles que la forme a ecartees portent leur paie dans leur rangee envoyee.
-        let cle_paie = cle!(CorrectionDUnePaie, paie);
-        for e in s.ecartees.iter().filter(|e| e.cle == cle_c) {
-            if let (Some(r), Some(paie)) = (e.rang, e.rangee.as_ref().and_then(|v| v.get(cle_paie)).and_then(|p| p.as_str())) {
-                paies_des_corrections.insert(r, paie.to_string());
-            }
-        }
+        // La paie de chaque modification ecartee, par son rang envoye : sa phrase la nomme.
+        let paies_des_corrections: BTreeMap<usize, String> = s
+            .ecartees
+            .iter()
+            .filter(|e| e.cle == cle_c)
+            .filter_map(|e| Some((e.rang?, e.nommee.clone()?)))
+            .collect();
         if let Some(m) = s.lue.allocation_visee.filter(|m| *m < Montant::ZERO) {
             s.lue.allocation_visee = None;
-            s.ecartees.push(CaseEcartee { cle: cle!(ChargeDroitsDesPieces, allocation_visee).to_string(), rang: None, partie: None, ecrit: Some(socle::texte::virgule(m)), rangee: None });
+            s.ecartees.push(CaseEcartee { cle: cle!(ChargeDroitsDesPieces, allocation_visee).to_string(), rang: None, partie: None, ecrit: Some(socle::texte::virgule(m)), nommee: None });
         }
         if let Some(j) = s.lue.jours_france_travail.filter(|j| *j < Jours::ZERO) {
             s.lue.jours_france_travail = None;
-            s.ecartees.push(CaseEcartee { cle: cle!(ChargeDroitsDesPieces, jours_france_travail).to_string(), rang: None, partie: None, ecrit: Some(socle::texte::virgule(j)), rangee: None });
+            s.ecartees.push(CaseEcartee { cle: cle!(ChargeDroitsDesPieces, jours_france_travail).to_string(), rang: None, partie: None, ecrit: Some(socle::texte::virgule(j)), nommee: None });
         }
         let mut cases = BTreeMap::new();
         let mut rangees = BTreeMap::new();

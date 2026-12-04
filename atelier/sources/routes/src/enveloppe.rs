@@ -161,7 +161,7 @@ impl Charge {
     /// et `en_rangees` (des listes de rangees) : une valeur qui ne s'y lit pas s'ecarte seule, avec sa rangee, et le
     /// reste se lit (`socle::forme::Objet::lire_saisie_en_ecartant`) ; la route dit sous la case quoi corriger. Une page
     /// ou l'on tape tout en continu ne se vide pas pour une case ; une charge mal formee refuse comme `lire`.
-    pub fn lire_en_ecartant<T: DeserializeOwned>(&self, douces: &[&str], en_rangees: &[&str]) -> R<socle::forme::SaisieDouce<T>> {
+    pub fn lire_en_ecartant<T: DeserializeOwned>(&self, douces: &[&str], en_rangees: &[socle::forme::RangeesDouces<'_>]) -> R<socle::forme::SaisieDouce<T>> {
         self.objet.lire_saisie_en_ecartant(&[MOT_DE_PASSE], douces, en_rangees, "La demande est mal formée.").map_err(|m| m.reclasser(Classe::MalFormee))
     }
 
