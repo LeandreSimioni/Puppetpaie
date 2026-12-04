@@ -54,27 +54,32 @@ pub struct ColonneRendue {
     /// fin d'une ligne prevue) ; aucune : elle ne se saisit pas.
     #[serde(skip_serializing_if = "<[&str]>::is_empty")]
     pub parties: &'static [&'static str],
+    /// La colonne de ce que vise la personne (le brut qu'il faudrait pour l'allocation visee, dans `droits-des-pieces`) ;
+    /// absente : une autre.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub visee: bool,
 }
 
 impl ColonneRendue {
     /// Une colonne de texte.
     pub fn de_texte(libelle: &'static str) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: false, parties: &[] }
+        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: false, parties: &[], visee: false }
     }
 
     /// Une colonne de nombres, a droite.
     pub fn de_nombres(libelle: &'static str) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[] }
+        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: false }
     }
 
-    /// Une colonne de nombres dont l'en-tete se compose (« Pour 100 € / jour », la valeur que la charge dit).
-    pub fn de_nombres_dite(libelle: String) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[] }
+    /// La colonne de nombres de ce que vise la personne, dont l'en-tete se compose (« Pour 100 € / jour », la valeur que
+    /// la charge dit).
+    pub fn de_la_visee(libelle: String) -> ColonneRendue {
+        ColonneRendue { libelle: libelle.into(), a_droite: true, discrete: false, parties: &[], visee: true }
     }
 
     /// Une colonne qui precise la ligne, en retrait.
     pub fn discrete(libelle: &'static str) -> ColonneRendue {
-        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: true, parties: &[] }
+        ColonneRendue { libelle: libelle.into(), a_droite: false, discrete: true, parties: &[], visee: false }
     }
 
     /// La meme, qui tient les parties `parties` d'une rangee qui se saisit.
@@ -106,7 +111,7 @@ pub struct SaisieDuTableau {
     pub case: &'static str,
     pub retirer: &'static str,
     /// L'unite qui suit la saisie de chaque partie qui en a une (« € » apres un brut), par sa cle.
-    pub unites: std::collections::BTreeMap<&'static str, &'static str>,
+    pub unites: std::collections::BTreeMap<&'static str, UniteDUnePartie>,
     /// Les rangees deja lues qui se corrigent dans le tableau (une paie lue sur une image), quand il en a
     /// (`RangeeRendue::corrige`) ; aucune : le tableau n'en a pas.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -124,7 +129,14 @@ pub struct CorrectionDuTableau {
     pub ouvrir: &'static str,
     pub retirer: &'static str,
     /// L'unite qui suit la saisie de chaque partie qui en a une (« € » apres un brut), par sa cle.
-    pub unites: std::collections::BTreeMap<&'static str, &'static str>,
+    pub unites: std::collections::BTreeMap<&'static str, UniteDUnePartie>,
+}
+
+/// L'UNITE QUI SUIT LA SAISIE D'UNE PARTIE dans un tableau qui se saisit, telle qu'elle s'ecrit : l'euro d'un montant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub enum UniteDUnePartie {
+    #[serde(rename = "€")]
+    Euro,
 }
 
 /// UNE RANGEE DEJA LUE QUI SE CORRIGE (`CorrectionDuTableau`) : son rang dans la case des corrections quand elle y est

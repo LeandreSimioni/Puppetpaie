@@ -1087,12 +1087,12 @@ var dire = null;
     if (!rangs.length || remplie(rangs[rangs.length - 1])) rangs.push(rangeeVide(c));
     // L'AFFICHAGE EST CELUI DE LA PAGE (Léandre, 27/11/2026 : « les calculs, ça doit être les mêmes, il ne doit y avoir
     // aucun calcul dans la page. Mais sinon, tout le reste, on le sort comme on veut ») : la colonne de l'allocation
-    // visée est verte.
+    // visée, que la route marque (`visee`), est verte.
     var classe = function (col) {
       var k = [];
       if (col.a_droite) k.push("n");
       if (col.discrete) k.push("discret");
-      if (!col.parties || !col.parties.length) { if (/^Pour /.test(col.libelle)) k.push("vise"); }
+      if (col.visee) k.push("vise");
       return k.length ? k.join(" ") : null;
     };
     var cellule = function (col) {

@@ -301,8 +301,8 @@ const RANGEE_LUE_SUR_IMAGE: &[&str] = &["cachets", "heures", "jours", "brut"];
 const RANGEE_D_UNE_PIECE_A_TEXTE: &[&str] = &["cachets", "heures", "brut"];
 
 /// L'unite qui suit la saisie d'un brut, dans une rangee du tableau des paies.
-fn unites_des_rangees() -> BTreeMap<&'static str, &'static str> {
-    BTreeMap::from([(cle!(LignePrevue, brut), "€")])
+fn unites_des_rangees() -> BTreeMap<&'static str, socle::ecran::UniteDUnePartie> {
+    BTreeMap::from([(cle!(LignePrevue, brut), socle::ecran::UniteDUnePartie::Euro)])
 }
 
 /// UNE PAIE DES PIECES QUI SE CORRIGE (lue sur une image, ou a qui manque une valeur) : ce qui s'en lit (la rangee que
@@ -3010,7 +3010,7 @@ fn tableau_des_paies(paies: &[&PaieComptee], lignes: &[LignePrevue], base: Optio
         ColonneRendue::de_nombres("Brut").tenant(&["brut"]),
     ];
     if let Some((v, _)) = visee {
-        colonnes.push(ColonneRendue::de_nombres_dite(format!("Pour {} € / jour", socle::texte::virgule(v))));
+        colonnes.push(ColonneRendue::de_la_visee(format!("Pour {} € / jour", socle::texte::virgule(v))));
     }
     let vise = |id: &str| visee.map(|(_, par_paie)| par_paie.get(id).copied().map(euros));
     let mut rangees: Vec<(Jour, RangeeRendue)> = paies
