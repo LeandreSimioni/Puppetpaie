@@ -884,8 +884,8 @@ var dire = null;
   // boutons). Une rangée qui se saisit (`saisie`, son rang dans la charge envoyée) pose, sous chaque colonne qui tient
   // des parties, leurs cases ; ailleurs, ses cellules dites. Une rangée saisie que le tableau ne place pas (vide, ou qui
   // ne se compte pas) se pose après les autres. Sur un téléphone, chaque rangée est une carte, chaque cellule son
-  // libellé au-dessus (la colonne, `data-libelle`) : le dessin seul change (le style de la page). Sous le tableau, la
-  // date anniversaire.
+  // libellé au-dessus (la colonne, `data-libelle`) : le dessin seul change (le style de la page). Sous le tableau, les
+  // arrêts et congés, puis la date anniversaire.
   function paies(b) {
     var t = b.tableau, c = b.lignes, cle = t.saisie.case;
     var parties = {};
@@ -1034,8 +1034,41 @@ var dire = null;
     var d = el("div", "tableau");
     d.append(table);
     s.append(d);
+    if (b.periodes) s.append(periodes(b.periodes, b.periodes_dit || []));
     if (b.anniversaire) s.append(dessinerCase(b.anniversaire));
     return s;
+  }
+
+  // LES ARRÊTS ET CONGÉS, sous le tableau : le lien qui ouvre une rangée (son libellé, celui de la route), puis chaque
+  // rangée (ses parties, le bouton qui la retire) et, dessous, ce qu'elle compte, la phrase que la route rend pour le rang
+  // envoyé qui la porte (`dit`, dans l'ordre de la charge).
+  function periodes(c, dit) {
+    var bloc = el("div", "case");
+    var id = "case-" + c.cle;
+    var envoi = envoiRendu[c.cle] || [];
+    var ajouter = el("button", "lien", "+ " + c.ajouter);
+    ajouter.type = "button";
+    ajouter.addEventListener("click", function () {
+      saisie[c.cle].push(rangeeVide(c));
+      redessiner();
+    });
+    bloc.append(ajouter);
+    saisie[c.cle].forEach(function (r, n) {
+      var ligne = el("div", "rangee");
+      c.parties.forEach(function (p) {
+        var cellule = el("div");
+        var idp = id + "-" + n + "-" + p.cle;
+        var lp = el("label", null, p.libelle);
+        lp.htmlFor = idp;
+        cellule.append(lp, champ(p.forme, p.choix, r[p.cle], function (v) { r[p.cle] = v; calculer(); }, idp));
+        ligne.append(cellule);
+      });
+      ligne.append(boutonRetirer(c.cle, c.retirer, n));
+      bloc.append(ligne);
+      var k = envoi.indexOf(n);
+      if (k >= 0 && dit[k]) bloc.append(el("p", "aide", dit[k]));
+    });
+    return bloc;
   }
 
   // LE DÉPÔT : la zone où l'on glisse ou choisit ses pièces (son libellé et son aide, ceux de la route), et les pièces
@@ -1260,6 +1293,7 @@ var dire = null;
       cases.push(b.lignes);
       if (b.corrections) cases.push(b.corrections);
       if (b.anniversaire) cases.push(b.anniversaire);
+      if (b.periodes) cases.push(b.periodes);
     }
     if (b.est === "avance") b.blocs.forEach(function (x) { casesDe(x, cases); });
   }
