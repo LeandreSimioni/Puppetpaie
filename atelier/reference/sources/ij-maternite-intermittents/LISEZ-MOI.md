@@ -22,6 +22,16 @@ Déposés le 01/12/2026, apportés par Léandre (impressions de Légifrance fait
 | `legifrance-decret-2013-266-dsn-20261201` (.pdf, .txt) | Décret n° 2013-266 du 28 mars 2013 relatif à la DSN, dont l'art. 8 (indemnités journalières maladie, maternité, paternité ; arrêts à compter du 1er juillet 2013). Version initiale. Transcription `pdftotext -layout`. | `https://www.legifrance.gouv.fr/eli/decret/2013/3/28/BUDS1240161D/jo/texte` |
 | `dss-circulaire-2013-163-professions-discontinues-20130416` (.pdf, .txt) | Circulaire DSS/2A n° 2013-163 du 16 avril 2013 « relative au régime juridique applicable aux personnes exerçant une profession discontinue pour l'accès aux prestations en espèces servies au titre de la maladie et de la maternité » (NOR AFSS1309923C). Transcription `pdftotext -layout`. | Bulletin officiel Santé, protection sociale, solidarité (le PDF apporté s'appelle `ste_20130005_0000_0095.pdf`) |
 
+Déposés le 04/12/2026, apportés par Léandre (impressions de Légifrance faites le 04/12/2026) :
+
+| Fichier | Ce que c'est | Provenance |
+|---|---|---|
+| `legifrance-arrete-1955-12-22-minimum-ij-20261204` (.pdf, .txt) | Arrêté du 22 décembre 1955 « relatif au montant minimum des indemnités journalières des assurances maladie et maternité », en vigueur (dernière mise à jour des données : 21/01/1986) : art. 1, le minimum est « 1/365 du montant minimum de la pension d'invalidité », porté aux 4/3 avec trois enfants à charge, et ne peut « dépasser le salaire journalier moyen résultant des cotisations versées […] au cours du trimestre civil précédant l'arrêt du travail » ; art. 2, applicable à l'assurance maternité. Transcription `pdftotext -layout`. | Légifrance |
+| `legifrance-css-r341-1-a-r341-24-invalidite-20261204` (.pdf, .txt) | Code de la sécurité sociale, R. 341-1 à R. 341-24 (assurance invalidité, droits propres), version en vigueur au 04/12/2026. Ne donne pas le montant du minimum de la pension d'invalidité (fixé par décret, L. 341-5). Transcription `pdftotext -layout`. | Légifrance |
+
+L'arrêté du 4 mai 2017, réimprimé de Légifrance le 04/12/2026, n'y a toujours que sa « version initiale » : il n'a jamais
+été modifié, son texte est celui déjà déposé (comparé ligne à ligne, la mise en page seule diffère).
+
 ## Ce qu'il faut savoir avant de s'en servir
 
 - **Les cachets** : l'arrêté du 4 mai 2017 (déposé) dit les seuils d'un artiste ou musicien rémunéré au cachet : 9
@@ -107,8 +117,11 @@ Les citations renvoient aux lignes de `legi-css-20261204.md` (« css »), de `..
   2026, soit 4 005 × 12 × 0,79 / 365 = 104,02 : le plafond s'applique mois par mois).
 - **Le minimum** : R. 331-5, al. 3 : « ne peut être inférieure à un minimum fixé par arrêté » (relevé CSS l. 1028) ;
   la circulaire de 2017 (l. 580-588) le dit égal à 1/365 du minimum de la pension d'invalidité (L. 341-5), « arrêté du
-  22 décembre 1955 », et plafonné au salaire journalier moyen du trimestre civil précédent. **Cet arrêté n'est pas
-  déposé** (voir « Ce qui manque »).
+  22 décembre 1955 », et plafonné au salaire journalier moyen du trimestre civil précédent. L'arrêté (déposé) le dit,
+  art. 1 et 2. Son art. 1 ne fixe ce minimum, pour la maladie, qu'au-delà du sixième mois d'arrêt continu ; l'art. 2
+  l'étend à la maternité, et la circulaire (l. 580-588) l'applique à toute indemnité de maternité, sans cette
+  condition : **lecture retenue, celle de la circulaire** (inférence). Le montant du minimum de la pension d'invalidité
+  n'est pas déposé (voir « Ce qui manque »).
 - **La reconstitution** : R. 323-8 (css l. 136-151) : un mois de la période où l'assurée « n'a pas travaillé […] par
   suite de maladie, accident, maternité, chômage involontaire total ou partiel » a son revenu « calculé pour l'ensemble
   de ce ou ces mois concernés […] à partir du revenu d'activité journalier effectivement perçu ».
@@ -149,14 +162,9 @@ Les citations renvoient aux lignes de `legi-css-20261204.md` (« css »), de `..
 
 ### Ce qui manque, et que le nuage n'atteint pas
 
-- **L'arrêté du 22 décembre 1955** « relatif au montant minimum des indemnités journalières » (cité par la circulaire de
-  2017, l. 150 et 583) et le montant en vigueur du minimum de la pension d'invalidité (L. 341-5) : texte non codifié,
-  absent de l'entrepôt ; Légifrance répond 403 depuis le conteneur, et l'archive globale LEGI (1,2 Go) n'a pas pu être
-  lue entière. À relever par Léandre sur Légifrance (recherche « Arrêté du 22 décembre 1955 indemnités journalières
-  minimum » ; aucune URL exacte connue d'ici).
-- **L'arrêté du 4 mai 2017** est déposé dans sa version initiale : sa version en vigueur n'a pas pu être vérifiée
-  (même raison) : à relever depuis `https://www.legifrance.gouv.fr/eli/arrete/2017/5/4/AFSS1713716A/jo/texte`, sa
-  version en vigueur.
+- **Le montant en vigueur du minimum de la pension d'invalidité** (L. 341-5, fixé par décret et revalorisé chaque
+  année) : ni R. 341-1 à R. 341-24 ni l'arrêté de 1955 ne le chiffrent. À relever par Léandre (le décret, ou le montant
+  2026 publié par l'Assurance maladie).
 
 ## Empreintes
 
@@ -190,10 +198,14 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `legi-css-20261204/R331-6.xml` : `b060911bd0a97a4b3c1ef4a2fafd038dbf65bdba771f655d3c6f63c51e548397`
 - `legi-css-20261204/R331-7.xml` : `fd9f7cda5a6770a78edfe499595cba0c44387e5b26a006d659e09c0a4e921cdb`
 - `legi-css-20261204.md` : `e28022d9c2f02e9f13e7e10bb752a2d8378eaa7429a48ce85adb4bdcaa7b0ecf`
+- `legifrance-arrete-1955-12-22-minimum-ij-20261204.pdf` : `fe94a02b0fa79e94e580640ac5bdb1ee0ab06110afde5ff6dc1690612bc509dc`
+- `legifrance-arrete-1955-12-22-minimum-ij-20261204.txt` : `5083b0ba9652f9d69ba2847dee81b61fa95e7e951f8847728c818917a3a6c90a`
 - `legifrance-arrete-2013-03-28-taux-forfaitaire-r331-5-20261201.pdf` : `2438513cdc618f09c1541e4067070166f2b4f20cfee72def42e658b2313a2912`
 - `legifrance-arrete-2013-03-28-taux-forfaitaire-r331-5-20261201.txt` : `af9d3962739a269fd081bc8eb0c75e704adbf6b14f889805309f3e64a5f9a8ea`
 - `legifrance-arrete-2017-05-04-cachets-artistes-prestations-maladie-20261201.pdf` : `1d64c9afa4d24664051d2e8a1114f9d0f72e24e1c3abc1936a2daa660232ce89`
 - `legifrance-arrete-2017-05-04-cachets-artistes-prestations-maladie-20261201.txt` : `dd0cbced23e221a38d0506e30bdf940c1d1e1334ab8cd4aeacb3aa5bd0ff3eb4`
+- `legifrance-css-r341-1-a-r341-24-invalidite-20261204.pdf` : `574b4cb55f888a00dc05043deb8fbfb8ad816fdc911b4f7338af7f3d6376a643`
+- `legifrance-css-r341-1-a-r341-24-invalidite-20261204.txt` : `7f8083c4a9546e4fc06151e22a0569ddcffd92bac1d084c4e1694332ebe1174f`
 - `legifrance-decret-2013-266-dsn-20261201.pdf` : `63d9fff4a78bc7e228a8474446063160ee28560756e569af54343f294e22d112`
 - `legifrance-decret-2013-266-dsn-20261201.txt` : `f338a4f5ee6009885eef8348fcfc791d1d0773bbd330a6bcad753bda959ed59d`
 - `snam-cgt-conge-maternite-paternite-20261127.txt` : `e320623ea96cf22d2a789eef8405ddef7dac4ec576d5405d649cdc927318a22c`
