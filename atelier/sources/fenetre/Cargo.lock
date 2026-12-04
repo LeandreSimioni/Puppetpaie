@@ -2402,6 +2402,7 @@ dependencies = [
  "engagement",
  "envois",
  "fabrique-pdf",
+ "flate2",
  "getrandom 0.3.4",
  "mailparse",
  "routes",
