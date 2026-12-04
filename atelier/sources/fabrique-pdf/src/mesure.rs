@@ -136,7 +136,7 @@ impl Mesure {
     }
 
     /// Le nombre entier le plus proche, la moitié loin de zéro.
-    pub(crate) fn arrondi(self) -> i64 {
+    pub fn arrondi(self) -> i64 {
         produit_sur(self.0, 1, UN) as i64
     }
 
