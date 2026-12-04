@@ -1083,11 +1083,26 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     // LE SALARIE : son nom, son prenom (celui de sa ligne : le signataire en a un autre), son NIR avec sa cle juste.
     a.identite.nom = texte(lu("nom"));
     a.identite.prenoms = un("nom").and_then(|n| intitules.iter().find(|r| r.cle == "prenom" && meme_ligne(r.b, n.b))).map(&a_droite).map(|(v, _)| v.join(" ").trim().to_string()).filter(|t| !t.is_empty());
-    if let Some((nir, Some(cle), _)) = lu("nir").and_then(|(v, _)| nir_en_tete(&v)) {
-        if let Some(c) = droit::fiche::CleNir::du_nir(&nir).filter(|c| **c == *cle) {
-            a.identite.nir = Some(nir);
-            a.cle_nir = Some(c);
-        }
+    // Le NIR se lit a droite de son intitule ; quand l'intitule ne se reconnait pas (imprime en blanc sur fond sombre),
+    // le NIR est le seul mot de quinze chiffres de la page dont la cle est celle du NIR : la cle (son reste par 97) le
+    // designe, aucun autre numero de l'AEM n'a cette forme.
+    let nir_et_cle = |v: &[String]| -> Option<(droit::fiche::Nir, droit::fiche::CleNir)> {
+        let (nir, cle, _) = nir_en_tete(v)?;
+        let c = droit::fiche::CleNir::du_nir(&nir).filter(|c| cle.as_deref().is_some_and(|k| **c == *k))?;
+        Some((nir, c))
+    };
+    let seul = |v: Vec<(droit::fiche::Nir, droit::fiche::CleNir)>| -> Option<(droit::fiche::Nir, droit::fiche::CleNir)> {
+        let mut v = v.into_iter();
+        let un = v.next()?;
+        v.next().is_none().then_some(un)
+    };
+    let nir = match lu("nir") {
+        Some((v, _)) => nir_et_cle(&v),
+        None => seul(mots.iter().filter(|m| m.texte.len() == 15).filter_map(|m| nir_et_cle(std::slice::from_ref(&m.texte))).collect()),
+    };
+    if let Some((nir, c)) = nir {
+        a.identite.nir = Some(nir);
+        a.cle_nir = Some(c);
     }
     a.identite.naissance = lu("naissance").and_then(|(v, _)| date_en_tete(&v)).map(|d| NaissanceDeclaree::du_jour(d.0));
     // LE CONTRAT : l'emploi, le numero d'objet, artiste ou technicien, les dates, en cours ou non.
