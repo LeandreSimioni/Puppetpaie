@@ -3,7 +3,7 @@
 //!
 //! - L'AFFILIATION (art. 3, art. 9 §1 a et b) : 507 heures sur les 365 jours qui precedent la fin de contrat ; a la
 //!   readmission, 42 heures de plus par periode de 30 jours au-dela du 365e jour, jamais avant la fin de contrat qui a
-//!   ouvert le droit precedent (`affiliation`) ; et le jour ou, sans contrat de plus, une ligne sort des 365 jours et il
+//!   ouvert le droit precedent (`affiliation`) ; et le jour ou, sans contrat de plus, une ligne sort de la fenetre et il
 //!   en faudra davantage (`butoir`).
 //! - L'ALLOCATION JOURNALIERE, ESTIMEE (art. 14 et 16) : AJ = A + B + C, A du salaire de reference, B des heures
 //!   travaillees, C de l'allocation journaliere minimale ; pas moins que le plancher de l'annexe, pas plus que le plafond ;
@@ -460,7 +460,8 @@ pub fn affiliation(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Dec
 }
 
 /// LE JOUR BUTOIR : le dernier jour ou, sans contrat de plus, l'affiliation a une fin de contrat demande ce qu'elle
-/// demande a `fin` ; le lendemain, une ligne sort des 365 jours (art. 3) et il en faut davantage. Ce n'est pas une
+/// demande a `fin` ; le lendemain, une ligne sort de la fenetre (art. 3 ; allongee a la readmission, art. 9 §1 b) et il
+/// en faut davantage. Ce n'est pas une
 /// echeance de France Travail. Rendu : ce jour, et l'affiliation du lendemain ; aucun quand il ne manque jamais davantage
 /// (rien ne se compte : il manque deja toutes les heures).
 #[derive(Debug, Clone)]
@@ -469,21 +470,35 @@ pub struct Butoir {
     pub lendemain: Affiliation,
 }
 
-/// Le jour butoir apres la fin de `a_la_fin` (voir `Butoir`), sur les 365 jours, sans readmission ni allongement (la
-/// page des droits compte sur un an, `droits-des-pieces`) : les jours ou une ligne sort de la fenetre, du plus proche au
+/// Le jour butoir apres la fin de `a_la_fin` (voir `Butoir`), compte comme `a_la_fin` (a la readmission, sa
+/// `precedente` : la fenetre s'allonge, `affiliation`) : les jours ou une ligne sort d'une fenetre, du plus proche au
 /// plus lointain, jusqu'au premier ou il manque davantage qu'a cette fin. Une ligne qui finit le jour L est dans la
-/// fenetre jusqu'a L + 364 (`cumul::fenetre_douze_mois`).
+/// fenetre des 365 jours jusqu'a L + 364 (`cumul::fenetre_douze_mois`), dans celle allongee de k periodes de 30 jours
+/// jusqu'a L + 364 + 30 k ; a la readmission, aucune fenetre ne remonte a la fin de contrat precedente (art. 9 §1 a) :
+/// passe la periode qui l'atteindrait, la ligne ne compte plus.
 pub fn butoir(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Declare], salarie: &IdSalarie, naissance: Option<Jour>, a_la_fin: &Affiliation) -> R<Option<Butoir>> {
     let fin = a_la_fin.position.periode.fin();
+    let precedente = a_la_fin.precedente;
     let mut jours: Vec<Jour> = Vec::new();
-    for l in lignes {
-        jours.push(l.fin.apres(c.fenetre_jours)?);
+    for l in lignes.iter().filter(|l| precedente.is_none_or(|p| l.fin > p)) {
+        let periodes = match precedente {
+            Some(p) => Duree::ecoulee(&p, &l.fin)
+                .jours_a_ecrire()
+                .checked_div(r.jours_par_periode)
+                .ok_or_else(|| socle::refus!("la période de la réadmission est de 0 jour"))?
+                + 1,
+            None => 0,
+        };
+        let sortie = l.fin.apres(c.fenetre_jours)?;
+        for k in 0..=periodes {
+            jours.push(sortie.apres(Duree::jours(r.jours_par_periode).fois(k))?);
+        }
     }
     jours.retain(|j| *j > fin);
     jours.sort();
     jours.dedup();
     for j in jours {
-        let a = affiliation(racine, c, r, lignes, salarie, j, None, naissance)?;
+        let a = affiliation(racine, c, r, lignes, salarie, j, precedente, naissance)?;
         if a.manque > a_la_fin.manque {
             return Ok(Some(Butoir { jour: j.avant(Duree::jours(1))?, lendemain: a }));
         }
