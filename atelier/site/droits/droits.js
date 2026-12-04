@@ -199,14 +199,17 @@ var dire = null;
   // Recharger la page par mégarde (sur un téléphone, d'un geste) ne perd rien (Léandre, 27/11/2026 : « tu fais
   // actualiser sans faire exprès et hop, tu perds tout ») : la saisie et les pièces se gardent dans l'onglet
   // (`sessionStorage`, que le navigateur efface avec lui). Des pièces trop lourdes pour lui restent tant que la page
-  // est ouverte.
+  // est ouverte, et le dépôt le dit.
   var GARDE = "puppetpaie-droits";
   var GARDE_FICHIERS = "puppetpaie-droits-bulletins";
+  var gardeRatee = null;
 
   function garder() {
     try {
       sessionStorage.setItem(GARDE, JSON.stringify({ saisie: saisie }));
-    } catch (e) { /* l'onglet ne garde rien : la page marche sans */ }
+    } catch (e) {
+      gardeRatee = "Ce navigateur ne garde pas ce que vous saisissez : recharger la page l'effacerait (" + texteDErreur(e) + ").";
+    }
   }
 
   function enBase64(octets) {
@@ -224,8 +227,10 @@ var dire = null;
   function garderFichiers() {
     try {
       sessionStorage.setItem(GARDE_FICHIERS, JSON.stringify(fichiers.map(function (f) { return { nom: f.nom, octets: enBase64(f.octets) }; })));
+      gardeRatee = null;
     } catch (e) {
-      try { sessionStorage.removeItem(GARDE_FICHIERS); } catch (e2) { /* rien à effacer */ }
+      try { sessionStorage.removeItem(GARDE_FICHIERS); } catch (e2) { /* le message ci-dessous le dit déjà */ }
+      gardeRatee = "Vos bulletins sont trop lourds pour que ce navigateur les garde : si la page se recharge, il faudra les redéposer. Vos lignes, elles, sont gardées.";
     }
   }
 
@@ -1246,6 +1251,7 @@ var dire = null;
       });
       s.append(ul);
     }
+    if (gardeRatee) s.append(el("p", "aide", gardeRatee));
     return s;
   }
 
@@ -1364,7 +1370,13 @@ var dire = null;
     bas.append(el("p", "dit", r.dit));
     var cases = el("div", "cases");
     r.parties.forEach(function (k) {
-      var p = formes[k] || { cle: k, libelle: k, forme: "nombre" };
+      // Chaque partie a sa forme dans la case des corrections que la route rend ; une partie sans forme est un défaut de
+      // la route : il se dit, la page n'invente pas la case.
+      var p = formes[k];
+      if (!p) {
+        console.error("Défaut du logiciel : la route ne donne pas la forme de la partie « " + k + " » (" + r.case + ").");
+        return;
+      }
       var c = el("div");
       var id = "a-la-main-" + k;
       var l = el("label", null, p.libelle);
