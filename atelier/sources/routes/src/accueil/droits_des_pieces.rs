@@ -126,7 +126,7 @@ use engagement::importe::{Attestation, ContratLu};
 use import::attestes::{BlocDImport, Registre};
 use import::reponse::Source;
 use import::tri::Sorte;
-use socle::date::{Duree, Jour, Periode};
+use socle::date::{Anciennete, Duree, Jour, Periode};
 use socle::ecran::{ColonneRendue, RangeeRendue, SaisieDuTableau, SorteDeRangee, TableauRendu};
 use socle::echec::{Classe, R};
 use socle::fichiers::NomDeFichier;
@@ -3708,6 +3708,27 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
                 }
                 AnnexeAppliquee::Egales => format!("{} · {} h en annexe 8, autant en annexe 10", periode, dit(annexes.viii)),
             };
+            // Une date anniversaire a venir, apres la derniere fin de contrat : le droit se reexamine au lendemain de la
+            // date anniversaire, au titre de cette fin de contrat, et la date anniversaire suivante tombe douze mois de
+            // date a date apres elle (circulaire Unédic 2016-25, `unedic-circulaire-2016-25-annexes-8-10.txt`, fiche 1,
+            // 2.4.1.1 et 2.4.1.2 ; l'exemple du 2.4.4 : date anniversaire au 1er février, droit rouvert au titre de la fin
+            // de contrat du 15 janvier).
+            let sous = match anniversaire.filter(|da| fin <= *da) {
+                Some(da) => {
+                    let reexamen = da.apres(Duree::jours(1))?;
+                    let suivante = Anciennete::ans(1).atteinte(&fin).ok_or_else(|| {
+                        socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la date anniversaire qui suit le {} ne se compte pas.", fin.jj_mm_aaaa()))
+                    })?;
+                    format!(
+                        "{} · réexamen le {}, au titre de votre contrat fini le {} ; prochaine date anniversaire : {}",
+                        sous,
+                        reexamen.jj_mm_aaaa(),
+                        fin.jj_mm_aaaa(),
+                        suivante.jj_mm_aaaa()
+                    )
+                }
+                None => sous,
+            };
             ReponseDite {
                 nom,
                 couleur: socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::Fait),
@@ -3735,10 +3756,17 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
                 Some(p) => format!("{} · même en remontant jusqu'au {}, la fin du contrat qui a ouvert votre dernier droit, il en manque", heures_sur, p.jj_mm_aaaa()),
                 None => heures_sur,
             };
+            // Les heures sont la a la date du jour, mais pas a la derniere fin de contrat : les 507 heures se cherchent au
+            // cours des 12 mois qui precedent la fin de contrat de travail (circulaire Unédic 2016-25,
+            // `unedic-circulaire-2016-25-annexes-8-10.txt`, fiche 1, l. 2009) ; le droit s'ouvre a la prochaine.
+            let (heures, sous) = match a_partir.manque.est_nul() {
+                true => (format!("Vous avez vos {} h", exigees), format!("{} · le droit s'ouvre à la fin de votre prochain contrat", sous)),
+                false => (format!("Il vous manque {} h", dit(a_partir.manque.au_centieme())), sous),
+            };
             ReponseDite {
                 nom,
                 couleur: socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::Information),
-                heures: format!("Il vous manque {} h", dit(a_partir.manque.au_centieme())),
+                heures,
                 sous,
                 part,
                 allocation: None,
