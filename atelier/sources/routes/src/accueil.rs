@@ -98,7 +98,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::FictivesTelecharger,
-        geste: "Télécharger une compagnie fictive livrée qui n'est pas encore là, puis la poser ; celles déjà là ne changent pas.",
+        geste: "Télécharger une fictive livrée qui manque, et la poser.",
         charge: &ChargeFictive::CHARGE,
         exemple: r#"{"compagnie":"fictive:fictive-fil-de-fer","patienter":true}"#,
         rend: "phrase, fini (faux : elle se télécharge, relire la route dans relire_ms), recus, attendus, progression",
