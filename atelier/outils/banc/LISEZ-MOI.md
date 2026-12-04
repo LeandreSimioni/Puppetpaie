@@ -232,7 +232,7 @@ Ce que l'import lit d'un bulletin, et ce qu'il demande après :
 Rien, sur le chemin d'une compagnie neuve, du « + » à la DSN de son premier mois : `exemple.js` le fait par la seule
 page, sans `api(...)` (rejoué le 23/10/2026, lot A du #236). Ce que le modèle y montre :
 
-- « Pour démarrer » (en tête de Configuration › Entreprise) dit ce qui manque encore ; chaque ligne mène à sa case,
+- « Pour démarrer » (en tête de Configuration › Employeur) dit ce qui manque encore ; chaque ligne mène à sa case,
   visible et le curseur dedans (le code du service de santé au travail, la taxe sur les salaires…), sans quitter la
   fiche en cours de saisie.
 - La qualité du contact DSN ne se demande pas : le moteur écrit le type 04 (`dsn::type_du_contact`).
