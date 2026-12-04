@@ -1772,7 +1772,13 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                     // de son texte, que le releve deja fait pour ses bulletins donne une seconde fois sans relire le PDF.
                     (_, 0) => {
                         let lues = lu_sur_image.into_iter().flatten().find(|p| p.fichier == nom);
-                        let releve = import::releve::du_pdf(&f.disque).map_err(import::releve::Refus::en_echec)?;
+                        let releve = match import::releve::du_pdf(&f.disque) {
+                            Ok(r) => r,
+                            Err(r) => {
+                                pieces.dire(&nom, None, &fichier_illisible(r.en_echec(), f, &nom)?);
+                                continue;
+                            }
+                        };
                         piece_en_image(inst, f, &nom, f.pages.len(), Some(&releve.releve.pages), lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?;
                         continue;
                     }
@@ -4724,7 +4730,8 @@ struct PointDuCout {
     pour_100_verses: Option<Montant>,
     coude: String,
     balance: String,
-    prochain: String,
+    /// Ce que 100 € de plus rapportent, en une phrase ; aucune quand l'un des trois chiffres ne se dit pas.
+    prochain: Option<String>,
 }
 
 /// UN REPERE DE L'AXE : sa sorte, son titre, le salaire brut de l'annee ou il tombe, et ce qu'il dit.
@@ -4899,7 +4906,7 @@ fn cout_du_travail(
             false => format!("À {} de brut sur l'année", environ(b)),
         };
         let prochain = match (pour_100_de_brut, pour_100_verses, verse_pour_100) {
-            (Some(pb), Some(pv), Some(c)) => format!(
+            (Some(pb), Some(pv), Some(c)) => Some(format!(
                 "{}, {} de salaire brut en plus vous donnent {} de plus ; ils coûtent {} à {}, si bien que {} de plus dépensés vous rapportent {}.",
                 a_ce_brut,
                 par_100,
@@ -4908,8 +4915,8 @@ fn cout_du_travail(
                 qui,
                 par_100,
                 euros(pv)
-            ),
-            _ => String::new(),
+            )),
+            _ => None,
         };
         points.push(PointDuCout {
             brut: b,
