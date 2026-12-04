@@ -9,6 +9,9 @@
 html, body { height: 100%; }
 body { display: flex; flex-direction: column; overflow: auto; }
 main { flex: 1 1 auto; min-height: 0; overflow: auto; }
+/* LA MOLETTE NE DEPLACE PAS LA FENETRE : arrive en haut ou en bas de ce qui defile, la fenetre de Windows (WebView2)
+   ne rebondit pas et ne passe pas la molette au corps, qui descendrait sous une bande vide. */
+html, body, main { overscroll-behavior: none; }
 
 .pied {
   flex: none;
