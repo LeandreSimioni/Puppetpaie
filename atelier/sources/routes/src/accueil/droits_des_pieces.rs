@@ -2185,6 +2185,16 @@ impl PaieComptee {
         }
     }
 
+    /// Ses cachets : ceux que sa piece ou la personne dit ; une paie de technicien (annexe 8) n'en a aucun quand rien ne
+    /// s'en lit : seul un artiste recoit des cachets (annexe 10, art. 3), la case n'a pas de sens pour elle.
+    fn cachets_comptes(&self) -> Option<Cachets> {
+        match (self.cachets, &self.annexe) {
+            (Some(c), _) => Some(c),
+            (None, Some((AnnexeChomage::Viii, _))) => Some(Cachets::ZERO),
+            (None, _) => None,
+        }
+    }
+
     /// Ce qui lui manque pour compter, en mots (« ses heures », « son brut ») : rien pour une ligne prevue, que la personne
     /// saisit entiere, comme une ligne d'engagement (ce qu'elle y laisse vide n'y est pas : `declaree`). Une paie des
     /// pieces, meme corrigee ou completee, garde a demander ce que ni sa piece ni la personne ne dit : sa piece atteste
@@ -2193,7 +2203,7 @@ impl PaieComptee {
         if self.prevue.is_some() {
             return Vec::new();
         }
-        [(self.heures.is_none(), "ses heures"), (self.cachets.is_none(), "ses cachets"), (self.brut.is_none(), "son brut")]
+        [(self.heures.is_none(), "ses heures"), (self.cachets_comptes().is_none(), "ses cachets"), (self.brut.is_none(), "son brut")]
             .into_iter()
             .filter_map(|(manque, quoi)| manque.then_some(quoi))
             .collect()
@@ -2496,7 +2506,7 @@ fn prevues(lignes: &[LignePrevue], notes: &mut Vec<String>) -> R<Vec<PaieComptee
 /// ligne quand elle se demande (`PaieComptee::annexe_a_demander`).
 fn declaree(p: &PaieComptee, cle: &droit::contexte::IdSalarie, base: Option<AnnexeChomage>) -> Option<Declare> {
     let prevue = p.prevue.is_some();
-    let (heures, cachets) = match (p.heures, p.cachets, prevue) {
+    let (heures, cachets) = match (p.heures, p.cachets_comptes(), prevue) {
         (Some(h), Some(c), _) => (h, c),
         (h, c, true) => (h.into_iter().sum(), c.into_iter().sum()),
         (_, _, false) => return None,
