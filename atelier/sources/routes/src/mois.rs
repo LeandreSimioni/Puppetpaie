@@ -1185,11 +1185,19 @@ pub(crate) fn metiers_de_la_compagnie(ctx: &Contexte) -> R<Vec<emplois::CodeEmpl
 /// LA RUBRIQUE DE LA PREMIERE LIGNE DE LA CARTE `c`, qui nait quand elle nomme son salarie
 /// (`engagement::proposees::de_la_premiere_ligne`) : celle des lignes de travail du dernier contrat `dernier` du salarie,
 /// sinon celle que la carte propose (`engagement::proposees::par_defaut_de_la_carte`) ; celle-ci aussi quand le salarie
-/// n'a pas de contrat, ou que les lignes du sien ne se lisent pas (la carte rendue dit pourquoi,
+/// n'a pas de contrat, que la carte dit un autre metier que lui (la rubrique, comme le niveau, est celle du metier du
+/// contrat), ou que son metier ou ses lignes ne se lisent pas (la carte rendue dit pourquoi,
 /// `dernier_contrat_illisible`).
 fn rubrique_de_la_premiere_ligne(ctx: &Contexte, mois: Mois, c: &engagement::saisie::Carte, dernier: Option<&engagement::stock::Objet>) -> R<Option<droit::catalogue::CodeDeRubrique>> {
     let jour = mois.premier_jour();
-    let lues = match dernier {
+    let du_meme_metier = match dernier {
+        Some(o) => match socle::echec::de_cote(engagement::carte::metier_de(o))? {
+            Some(m) if m.as_ref() == c.metier.as_ref() => Some(o),
+            _ => None,
+        },
+        None => None,
+    };
+    let lues = match du_meme_metier {
         Some(o) => socle::echec::de_cote(engagement::carte::rubriques_du_contrat(o))?,
         None => None,
     };
