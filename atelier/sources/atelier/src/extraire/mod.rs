@@ -80,7 +80,7 @@ const USAGE: &str = "usage : moteur-atelier extraire naf <structure.xlsx> <corre
 \x20       moteur-atelier extraireformats <dsn-cahier-technique-V.pdf | dsn-cahier-technique-V-formats.txt | dsn-tableaux-categories-controles-datatypes-usages-V-AAAAMMJJ.xlsx> <sortie.json> [--remplacer]\n\
 \x20       moteur-atelier extraireurssaf <urssaf-table-des-urssaf-AAAAMMJJ.csv> <urssaf-liste-des-sites-et-des-activites.csv> <insee-cog-2015-departements.zip> <sortie.json> [--remplacer]\n\
 \x20       moteur-atelier extraire spst <urssaf-sst-dpae-AAAAMMJJ.csv> <sortie.json> [--remplacer]\n\
-\x20       moteur-atelier extraire emplois <table-ART-AAAAMMJJ.txt> <francetravail-nomenclature-emplois-spectacle-20161212.txt> <unedic-annexe8-convention-AAAAMMJJ.txt> <sortie.json> [--remplacer]\n\
+\x20       moteur-atelier extraire emplois <table-ART-AAAAMMJJ.txt> <francetravail-nomenclature-emplois-spectacle-20161212.txt> <unedic-annexe8-convention-AAAAMMJJ.txt> <emplois-base.json> <sortie.json> [--remplacer]\n\
 \x20       moteur-atelier extrairetranscrire <dsn-cahier-technique-V.pdf> <usages.txt> <formats.txt> [--remplacer]\n\
 La sortie se nomme toujours ; un fichier deja la ne se remplace qu'avec --remplacer.";
 
@@ -103,7 +103,8 @@ pub fn commande(args: &[socle::ligne::Argument]) -> ExitCode {
     let attendus = match pos.first().copied() {
         Some("naf") => 3,
         Some("usages") | Some("formats") | Some("spst") => 2,
-        Some("urssaf") | Some("emplois") => 4,
+        Some("urssaf") => 4,
+        Some("emplois") => 5,
         _ => {
             eprintln!("{}", USAGE);
             return ExitCode::from(2);
@@ -128,7 +129,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> ExitCode {
         "usages" => usages::relever(&sources[0], &jour),
         "formats" => formats::relever(&sources[0], &jour),
         "spst" => spst::relever(&sources[0], &jour),
-        "emplois" => emplois::relever(&sources[0], &sources[1], &sources[2], &jour),
+        "emplois" => emplois::relever(&sources[0], &sources[1], &sources[2], &sources[3], &jour),
         _ => urssaf::relever(&sources[0], &sources[1], &sources[2], &jour),
     };
     let releve = match releve {

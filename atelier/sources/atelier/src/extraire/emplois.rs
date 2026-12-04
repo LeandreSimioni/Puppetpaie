@@ -16,14 +16,18 @@
 //!   du 15/11/2024 (`plafond-intermittents/unedic-annexe8-convention-20241115.txt` : « L'activité du salarié doit
 //!   correspondre à une des fonctions suivantes ») ; ou, les listes 6 et 7 le disant de leurs emplois de base (« la
 //!   fonction de chef, d'assistant ou d'adjoint peut être appliquée à l'ensemble des emplois de base désignés
-//!   ci-dessous »), quand son libellé est celui d'une fonction des listes précédé de CHEF ou d'ASSISTANT, ou suivi
-//!   d'ADJOINT (inférence pour les autres listes : la liste de 2016 donne la même annexe à chaque emploi et à son
-//!   chef, son assistant et son adjoint). Un libellé et une fonction se comparent sans accents, sans casse, sans
+//!   ci-dessous », l. 2964 et 3146), quand son libellé est celui d'une fonction de ces deux listes précédé de CHEF ou
+//!   d'ASSISTANT, ou suivi d'ADJOINT. Un libellé et une fonction se comparent sans accents, sans casse, sans
 //!   ponctuation ni petits mots (de, du, et...), au singulier, les abréviations de la table dépliées (ASSIST,
-//!   OPE, TECH SUP...) ; une fonction qui en nomme plusieurs (« Chapelier/modiste », « Métallier-serrurier-mécanicien
-//!   de décor », « Monteur d'image/son/animatique ») vaut pour chacune ; un libellé que la table coupe à 40 caractères
-//!   se compare au début de la fonction. Le bilan de la commande dit, pour chaque code, la fonction qui le range.
+//!   OPE, TECH SUP...) et les ordinaux ramenés à une écriture (1ER et Premier, 2ND et Second) ; une fonction qui en
+//!   nomme plusieurs (« Chapelier/modiste », « Métallier-serrurier-mécanicien de décor », « Coordinateur, directeur
+//!   musical », « AV et/ou numérique ») vaut pour chacune (`formes_d_une_fonction`), avec ou sans sa parenthèse
+//!   finale ; un libellé que la table coupe se compare au début de la fonction. Le bilan de la commande dit, pour
+//!   chaque code, la fonction qui le range, celle des listes 6 et 7 quand elles le nomment.
 //! - Un code qu'aucun de ces deux textes ne range n'entre pas : la commande le nomme, il attend un texte.
+//!
+//! LES CODES FERMÉS : seul entre celui qu'un métier du catalogue (`emplois-base.json`) a pour clé ; ce métier déclare
+//! un code ouvert voisin. Les autres ne se choisissent ni ne se déclarent plus.
 //!
 //! La sortie se nomme.
 
@@ -112,12 +116,15 @@ fn liste_2016(chemin: &Path) -> R<BTreeMap<String, (AnnexeChomage, Option<String
 /// Les fonctions des listes de l'annexe VIII (le texte de l'Unedic), chacune sous ses formes comparables
 /// (`formes_d_une_fonction`) : la forme -> la fonction telle que la liste l'ecrit, et sa liste (« liste 6 et 7 :
 /// Sculpteur »). Une liste commence a son titre (« 1. Production audiovisuelle (IDCC 2642) », « 6 et 7. Spectacle
-/// vivant... ») ; une fonction est une ligne « numero fonction » ; les listes finissent a celle des entreprises.
-fn fonctions_de_l_annexe_8(chemin: &Path) -> R<BTreeMap<String, String>> {
+/// vivant... ») ; une fonction est une ligne « numero fonction » (« 61 bis fonction ») ; les listes finissent a celle
+/// des entreprises. Rend toutes les fonctions, une forme gardant la liste 6 et 7 quand elle la nomme, puis celles des
+/// listes 6 et 7 seules : les seules a qui « la fonction de chef, d'assistant ou d'adjoint peut être appliquée » (le
+/// texte, l. 2964 et 3146 ; la liste 8 renvoie a elles).
+fn fonctions_de_l_annexe_8(chemin: &Path) -> R<(BTreeMap<String, String>, BTreeMap<String, String>)> {
     let texte = std::fs::read_to_string(chemin).map_err(|e| refus!("{} illisible ({})", chemin.display(), e))?;
     let titre = regex::Regex::new(r"\A(\d+(?: et \d+)?)\. \S").expect("motif");
-    let fonction = regex::Regex::new(r"\A\s*\d+\s+(\S.*?)\s*\z").expect("motif");
-    let mut fonctions = BTreeMap::new();
+    let fonction = regex::Regex::new(r"\A\s*\d+(?:\s+bis)?\s+(\S.*?)\s*\z").expect("motif");
+    let (mut fonctions, mut de_base) = (BTreeMap::new(), BTreeMap::new());
     let mut liste: Option<String> = None;
     for l in texte.lines() {
         if l.starts_with("Liste des entreprises et établissements publics") {
@@ -128,18 +135,30 @@ fn fonctions_de_l_annexe_8(chemin: &Path) -> R<BTreeMap<String, String>> {
             continue;
         }
         let (Some(n), Some(c)) = (&liste, fonction.captures(l)) else { continue };
+        let dite = format!("liste {} : {}", n, &c[1]);
         for f in formes_d_une_fonction(&c[1]) {
-            fonctions.entry(f).or_insert_with(|| format!("liste {} : {}", n, &c[1]));
+            if n == LISTES_6_ET_7 {
+                if !de_base.contains_key(&f) {
+                    de_base.insert(f.clone(), dite.clone());
+                    fonctions.insert(f, dite.clone());
+                }
+            } else {
+                fonctions.entry(f).or_insert_with(|| dite.clone());
+            }
         }
     }
-    if fonctions.is_empty() {
-        return Err(refus!("{} : aucune fonction lue dans les listes de l'annexe VIII ; relire la source.", chemin.display()));
+    if fonctions.is_empty() || de_base.is_empty() {
+        return Err(refus!("{} : aucune fonction lue dans les listes de l'annexe VIII, ou aucune dans les listes 6 et 7 ; relire la source.", chemin.display()));
     }
-    Ok(fonctions)
+    Ok((fonctions, de_base))
 }
 
-/// Les abreviations de la table ART, depliees.
-const ABREVIATIONS: [(&str, &str); 9] = [
+/// Le titre des listes 6 et 7 (spectacle vivant prive et subventionne).
+const LISTES_6_ET_7: &str = "6 et 7";
+
+/// Les abreviations de la table ART, depliees, et les ordinaux, ramenes a une ecriture (« 1ER » de la table,
+/// « Premier » de la liste).
+const ABREVIATIONS: [(&str, &str); 16] = [
     ("ASSIST", "ASSISTANT"),
     ("OPE", "OPERATEUR"),
     ("TECH", "TECHNICIEN"),
@@ -148,7 +167,14 @@ const ABREVIATIONS: [(&str, &str); 9] = [
     ("INFOGRAPH", "INFOGRAPHISTE"),
     ("DYNAMIQ", "DYNAMIQUE"),
     ("SYNTH", "SYNTHESE"),
+    ("PREMIER", "1ER"),
+    ("PREMIERE", "1ER"),
+    ("1ERE", "1ER"),
+    ("SECOND", "2E"),
+    ("SECONDE", "2E"),
     ("2ND", "2E"),
+    ("2EME", "2E"),
+    ("DEUXIEME", "2E"),
 ];
 
 /// Les petits mots qu'une comparaison ne lit pas.
@@ -171,33 +197,74 @@ fn mots(texte: &str) -> Vec<String> {
         .collect()
 }
 
-/// Les formes comparables d'une fonction de la liste : elle entiere, et chacun des emplois qu'elle nomme quand elle en
-/// nomme plusieurs, separes par une barre ou un tiret. Un emploi d'un seul mot prend la fin du dernier quand il le
-/// precede (« Sur/ sous titreur » : sur titreur, sous titreur ; « Menuisier-traceur-toupilleur de décor » : traceur de
-/// decor), le debut du premier quand il le suit (« Monteur d'image/son/animatique » : monteur son, monteur
-/// animatique). Un complement (« /du directeur musical ») ne nomme pas d'emploi.
-fn formes_d_une_fonction(f: &str) -> Vec<String> {
-    let mut formes = vec![mots(f).join(" ")];
-    for sep in ['/', '-'] {
-        let bruts: Vec<&str> = f.split(sep).map(str::trim).filter(|p| !p.is_empty()).collect();
-        if bruts.len() < 2 {
+/// Les textes d'une fonction : elle, et, quand elle finit par une parenthese qui la precise (« Gestionnaire de
+/// diffusion internet (traffic manager) »), elle sans la parenthese ; « A et/ou B » s'y lit « A et B », « A » et « B »
+/// (« Assistant d'exploitation AV et/ou numérique »).
+fn textes_d_une_fonction(f: &str) -> Vec<String> {
+    let parenthese = regex::Regex::new(r"\A(.*\S)\s*\([^()]*\)\.?\z").expect("motif");
+    let mut textes = vec![f.trim().to_string()];
+    if let Some(c) = parenthese.captures(f.trim()) {
+        textes.push(c[1].to_string());
+    }
+    let mut tous = Vec::new();
+    for t in textes {
+        let Some((avant, apres)) = t.split_once("et/ou") else {
+            tous.push(t);
             continue;
-        }
-        let complement = |p: &str| {
-            p.split(|c: char| c.is_whitespace() || c == '\'' || c == '’')
-                .next()
-                .is_some_and(|premier| matches!(socle::texte::sans_accent(premier).to_uppercase().as_str(), "DU" | "DE" | "DES" | "D" | "LA" | "LE" | "AU" | "AUX"))
         };
-        let parts: Vec<Vec<String>> = bruts.iter().filter(|p| !complement(p)).map(|p| mots(p)).filter(|p| !p.is_empty()).collect();
-        let (Some(premier), Some(dernier)) = (parts.first(), parts.last()) else { continue };
-        let (debut, fin) = (&premier[..premier.len() - 1], &dernier[1..]);
-        for (i, p) in parts.iter().enumerate() {
-            formes.push(p.join(" "));
-            if p.len() == 1 && i + 1 < parts.len() && !fin.is_empty() {
-                formes.push(format!("{} {}", p[0], fin.join(" ")));
+        tous.push(format!("{} et {}", avant, apres));
+        if let Some((sans_a, _)) = avant.trim_end().rsplit_once(char::is_whitespace) {
+            tous.push(format!("{} {}", sans_a, apres));
+        }
+        match apres.trim_start().split_once(char::is_whitespace) {
+            Some((_, reste)) => tous.push(format!("{} {}", avant, reste)),
+            None => tous.push(avant.to_string()),
+        }
+    }
+    tous
+}
+
+/// Une partie de fonction qui commence par un petit mot (« du directeur musical », « des maquillages et des
+/// perruques ») complete le premier emploi : elle n'est pas un emploi seule.
+fn complement(p: &str) -> bool {
+    p.split(|c: char| c.is_whitespace() || c == '\'' || c == '’')
+        .next()
+        .is_some_and(|premier| matches!(socle::texte::sans_accent(premier).to_uppercase().as_str(), "DU" | "DE" | "DES" | "D" | "LA" | "LE" | "AU" | "AUX"))
+}
+
+/// Les formes comparables d'une fonction de la liste (chacun de ses textes, `textes_d_une_fonction`) : elle entiere,
+/// et chacun des emplois qu'elle nomme quand elle en nomme plusieurs, separes par une barre, un tiret ou une virgule.
+/// Un emploi d'un seul mot prend la fin du dernier quand il le precede (« Sur/ sous titreur » : sur titreur, sous
+/// titreur ; « Coordinateur, directeur musical » : coordinateur musical) ; un emploi qui suit le premier prend aussi
+/// chaque debut du premier (« Monteur d'image/son/animatique » : monteur son ; « Infographiste rigging/set up » :
+/// infographiste set up ; « Infographiste d'effets dynamiques/simulations » : infographiste simulations). Un
+/// complement (« / des maquillages et des perruques ») ne se lit qu'apres un debut du premier (concepteur des
+/// maquillages et des perruques).
+fn formes_d_une_fonction(f: &str) -> Vec<String> {
+    let mut formes = Vec::new();
+    for t in textes_d_une_fonction(f) {
+        formes.push(mots(&t).join(" "));
+        for sep in ['/', '-', ','] {
+            let bruts: Vec<&str> = t.split(sep).map(str::trim).filter(|p| !p.is_empty()).collect();
+            if bruts.len() < 2 {
+                continue;
             }
-            if p.len() == 1 && i > 0 && !debut.is_empty() {
-                formes.push(format!("{} {}", debut.join(" "), p[0]));
+            let parts: Vec<(bool, Vec<String>)> = bruts.iter().map(|p| (complement(p), mots(p))).filter(|(_, m)| !m.is_empty()).collect();
+            let emplois: Vec<&Vec<String>> = parts.iter().filter(|(c, _)| !c).map(|(_, m)| m).collect();
+            let (Some(premier), Some(dernier)) = (emplois.first(), emplois.last()) else { continue };
+            let fin = &dernier[1..];
+            for (i, (est_complement, p)) in parts.iter().enumerate() {
+                if !est_complement {
+                    formes.push(p.join(" "));
+                    if p.len() == 1 && i + 1 < parts.len() && !fin.is_empty() {
+                        formes.push(format!("{} {}", p[0], fin.join(" ")));
+                    }
+                }
+                if i > 0 {
+                    for k in 1..premier.len() {
+                        formes.push(format!("{} {}", premier[..k].join(" "), p.join(" ")));
+                    }
+                }
             }
         }
     }
@@ -205,8 +272,9 @@ fn formes_d_une_fonction(f: &str) -> Vec<String> {
     formes
 }
 
-/// La fonction des listes que nomme `forme`, celle du libelle `libelle` de la table ART, ou `None` ; un libelle coupe a
-/// 40 caracteres se compare au debut d'une fonction.
+/// La fonction des listes que nomme `forme`, celle du libelle `libelle` de la table ART, ou `None`. Un libelle que la
+/// table coupe se compare au debut d'une fonction : a 40 caracteres, n'importe ou ; avant, dans son dernier mot (au
+/// moins quatre lettres : « ASSIST OPERATEUR TRAITEMENT ET INTEGRA »).
 fn nomme<'a>(libelle: &str, forme: &str, fonctions: &'a BTreeMap<String, String>) -> Option<&'a String> {
     if forme.is_empty() {
         return None;
@@ -214,12 +282,26 @@ fn nomme<'a>(libelle: &str, forme: &str, fonctions: &'a BTreeMap<String, String>
     if let Some(f) = fonctions.get(forme) {
         return Some(f);
     }
-    (libelle.chars().count() >= LIBELLE_COUPE).then(|| fonctions.iter().find(|(f, _)| f.starts_with(forme)).map(|(_, t)| t)).flatten()
+    if libelle.chars().count() >= LIBELLE_COUPE {
+        return fonctions.iter().find(|(f, _)| f.starts_with(forme)).map(|(_, t)| t);
+    }
+    let m: Vec<&str> = forme.split(' ').collect();
+    let (Some(dernier), tete) = (m.last(), &m[..m.len() - 1]) else { return None };
+    if dernier.len() < 4 {
+        return None;
+    }
+    fonctions
+        .iter()
+        .find(|(f, _)| {
+            let g: Vec<&str> = f.split(' ').collect();
+            g.len() == m.len() && g[..tete.len()] == *tete && g[tete.len()].len() > dernier.len() && g[tete.len()].starts_with(dernier)
+        })
+        .map(|(_, t)| t)
 }
 
-/// La fonction des listes de l'annexe VIII qui range le libelle `libelle` en annexe 8 : celle qu'il nomme, ou l'emploi
-/// de base dont il est le chef, l'assistant ou l'adjoint ; `None` sinon.
-fn de_l_annexe_8<'a>(libelle: &str, fonctions: &'a BTreeMap<String, String>) -> Option<&'a String> {
+/// La fonction des listes de l'annexe VIII qui range le libelle `libelle` en annexe 8 : celle qu'il nomme (`fonctions`),
+/// ou l'emploi de base des listes 6 et 7 (`de_base`) dont il est le chef, l'assistant ou l'adjoint ; `None` sinon.
+fn de_l_annexe_8<'a>(libelle: &str, fonctions: &'a BTreeMap<String, String>, de_base: &'a BTreeMap<String, String>) -> Option<&'a String> {
     let m = mots(libelle);
     if let Some(f) = nomme(libelle, &m.join(" "), fonctions) {
         return Some(f);
@@ -229,18 +311,29 @@ fn de_l_annexe_8<'a>(libelle: &str, fonctions: &'a BTreeMap<String, String>) -> 
         (_, Some("ADJOINT")) => &m[..m.len() - 1],
         _ => return None,
     };
-    nomme(libelle, &base.join(" "), fonctions)
+    nomme(libelle, &base.join(" "), de_base)
 }
 
-/// Le releve : chaque code de la table ART, son libelle, sa fin, son annexe ; les codes sans annexe, nommes au bilan.
-pub fn relever(art: &Path, liste: &Path, annexe8: &Path, jour: &Jour) -> R<Releve> {
+/// Le releve : chaque code de la table ART, son libelle, sa fin, son annexe ; les codes sans annexe, nommes au bilan. Un
+/// code ferme n'entre que si un metier du catalogue (`catalogue`, `emplois-base.json`) l'a pour cle : ce metier declare
+/// son voisin ouvert (`FicheDuCatalogue::code_declare`) ; aucun autre ne peut plus le choisir ni le declarer.
+pub fn relever(art: &Path, liste: &Path, annexe8: &Path, catalogue: &Path, jour: &Jour) -> R<Releve> {
     let codes = table_art(art)?;
     let anciens = liste_2016(liste)?;
-    let fonctions = fonctions_de_l_annexe_8(annexe8)?;
+    let (fonctions, de_base) = fonctions_de_l_annexe_8(annexe8)?;
+    let base: droit::emplois::BaseEmplois = socle::forme::lire_fichier(catalogue, "Le catalogue des métiers ne se lit pas.")?;
+    let au_catalogue: std::collections::BTreeSet<String> = base.emplois.iter().map(|(c, _)| c.to_string()).collect();
+    if let Some(perdu) = anciens.keys().find(|k| !codes.iter().any(|c| c.code == **k)) {
+        return Err(refus!("Le code {} de la liste de 2016 n'est pas dans la table ART : relire la source.", perdu));
+    }
     let mut emplois = BTreeMap::new();
-    let (mut de_2016, mut par_la_liste, mut sans_annexe) = (0, Vec::new(), Vec::new());
+    let (mut de_2016, mut par_la_liste, mut sans_annexe, mut fermes_retires) = (0, Vec::new(), Vec::new(), 0);
     for c in codes {
         if c.code == EMPLOI_PERMANENT {
+            continue;
+        }
+        if c.fin.is_some() && !au_catalogue.contains(&c.code) {
+            fermes_retires += 1;
             continue;
         }
         let (annexe, evolution_2016) = match anciens.get(&c.code) {
@@ -248,7 +341,7 @@ pub fn relever(art: &Path, liste: &Path, annexe8: &Path, jour: &Jour) -> R<Relev
                 de_2016 += 1;
                 (*a, e.clone())
             }
-            None => match de_l_annexe_8(&c.libelle, &fonctions) {
+            None => match de_l_annexe_8(&c.libelle, &fonctions, &de_base) {
                 Some(f) => {
                     par_la_liste.push(format!("{} {} <- {}", c.code, c.libelle, f));
                     (AnnexeChomage::Viii, None)
@@ -261,12 +354,16 @@ pub fn relever(art: &Path, liste: &Path, annexe8: &Path, jour: &Jour) -> R<Relev
         };
         emplois.insert(c.code, EmploiFt { libelle: c.libelle, annexe, fin: c.fin, evolution_2016 });
     }
-    if let Some(perdu) = anciens.keys().find(|k| !emplois.contains_key(*k)) {
-        return Err(refus!("Le code {} de la liste de 2016 n'est pas dans la table ART : relire la source.", perdu));
-    }
     let fermes = emplois.values().filter(|e| e.fin.is_some()).count();
     let mut bilan = vec![
-        format!("{} codes : {} de la liste de 2016, {} rangés en annexe 8 par les listes de l'Unédic ; {} fermés", emplois.len(), de_2016, par_la_liste.len(), fermes),
+        format!(
+            "{} codes : {} de la liste de 2016, {} rangés en annexe 8 par les listes de l'Unédic ; {} fermés, clés du catalogue ; {} fermés laissés hors de la nomenclature",
+            emplois.len(),
+            de_2016,
+            par_la_liste.len(),
+            fermes,
+            fermes_retires
+        ),
         format!("Annexe 8 par les listes de l'Unédic : {}", par_la_liste.join(" | ")),
     ];
     if !sans_annexe.is_empty() {
@@ -275,19 +372,20 @@ pub fn relever(art: &Path, liste: &Path, annexe8: &Path, jour: &Jour) -> R<Relev
     let quoi = "La nomenclature des emplois du spectacle : les codes de la table ART du cahier DSN (« Code détaillé des \
                 professions du spectacle (complément PCS-ESE) »), que la DSN porte en S21.G00.40.005 pour un \
                 intermittent, avec leur libellé, l'annexe de l'assurance chômage dont relève l'emploi -- 8 (ouvriers et \
-                techniciens) ou 10 (artistes) -- et, pour un code fermé, sa date de fin de validité (`fin`), après \
-                laquelle il ne se déclare plus. Fichier GÉNÉRÉ par `moteur-atelier extraire emplois`, ne pas corriger à \
+                techniciens) ou 10 (artistes). Un code fermé n'y est que si un métier du catalogue l'a pour clé, avec \
+                sa date de fin de validité (`fin`) : ce métier déclare un code ouvert voisin. Fichier GÉNÉRÉ par `moteur-atelier extraire emplois`, ne pas corriger à \
                 la main.";
     let note = format!(
         "Sources : la table ART ({}, transcrite du fichier cumulé NEODeS P27V01 du 24/09/2026, \
          atelier/reference/sources/dsn-nomenclatures/) pour les codes, les libellés et les fins ; l'annexe d'un code \
          de la liste France Travail du 12/12/2016 ({}, sources.json, francetravail-nomenclature-emplois-2016), qui \
          marque aussi evolution_2016 (C : créé au 12/12/2016, M : intitulé modifié à cette date) ; l'annexe 8 d'un code \
-         plus récent, par les listes de l'annexe VIII du 15/11/2024 ({}). Extrait par `moteur-atelier extraire emplois` \
-         le {}.",
+         plus récent, par les listes de l'annexe VIII du 15/11/2024 ({}) ; les codes fermés gardés, par les clés du \
+         catalogue ({}). Extrait par `moteur-atelier extraire emplois` le {}.",
         NomDeFichier::du(art)?,
         NomDeFichier::du(liste)?,
         NomDeFichier::du(annexe8)?,
+        NomDeFichier::du(catalogue)?,
         date_du_releve(jour)
     );
     Ok(Releve::nouveau(quoi, note, Nomenclature { emplois }, 1, false, bilan))

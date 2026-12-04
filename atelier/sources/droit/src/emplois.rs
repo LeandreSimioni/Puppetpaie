@@ -534,9 +534,10 @@ pub struct EmploiFt {
     pub annexe: AnnexeChomage,
     /// LA FIN DE VALIDITE DU CODE dans la table ART du cahier DSN (`atelier/reference/sources/dsn-nomenclatures/
     /// table-ART-20260924.txt`, sixieme case) : apres elle, il ne se declare plus (CCH-18 : « une valeur présente dans
-    /// la table de nomenclature des emplois du spectacle »). Il se lit encore : une paie, un engagement, une fiche qui le
-    /// portent se relisent tels quels. Un metier du catalogue de ce code declare un code ouvert voisin
-    /// (`FicheDuCatalogue::code_declare`, `BaseEmplois::tenue`). Absente : le code est ouvert.
+    /// la table de nomenclature des emplois du spectacle »). La nomenclature n'a un code ferme que si un metier du
+    /// catalogue l'a pour cle : ce metier declare un code ouvert voisin (`FicheDuCatalogue::code_declare`,
+    /// `BaseEmplois::tenue`), et aucun metier ne se cree sur un code ferme (`MetierCree::declarer`). Absente : le code
+    /// est ouvert.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fin: Option<Jour>,
     #[serde(skip_serializing_if = "Option::is_none")]

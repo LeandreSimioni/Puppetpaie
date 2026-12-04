@@ -102,8 +102,10 @@ attendaient cette table (« Reste à déposer ») : elle est ici.
   relève `logiciel/donnees/nomenclature-emplois-ft.json` : chaque code, son libellé, sa date de fin (`fin`) ; l'annexe
   vient de la liste France Travail de 2016 (`../francetravail-nomenclature-emplois-spectacle-20161212.txt`), sinon des
   listes de l'annexe VIII (`../plafond-intermittents/unedic-annexe8-convention-20241115.txt`) ; un code qu'aucun de ces
-  textes ne range n'est pas relevé. Le moteur lit `fin` (`droit::emplois::EmploiFt::fin`) : un métier du catalogue dont
-  le code est fermé déclare un code ouvert voisin (`BaseEmplois::tenue`). Le test de structure
+  textes ne range n'est pas relevé. Un code fermé n'est relevé que si un métier du catalogue
+  (`logiciel/donnees/emplois-base.json`) l'a pour clé ; ce métier déclare un code ouvert voisin (`BaseEmplois::tenue`,
+  qui lit `droit::emplois::EmploiFt::fin`), et une saisie ne crée pas de métier sur un code fermé
+  (`MetierCree::declarer`). Le test de structure
   `chaque_code_declare_par_le_catalogue_est_ouvert` (`moteur/tests/fichiers/structure.rs`) lit cette table ;
   `atelier/tests/atelier/referentiels.rs` rejoue le relevé.
 

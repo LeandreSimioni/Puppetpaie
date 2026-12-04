@@ -96,9 +96,10 @@ fn chaque_referentiel_livre_et_chaque_table_sont_ce_que_les_textes_deposes_donne
         &reference(&format!("sources/dsn-nomenclatures/{}", art)),
         &reference(&format!("sources/{}", liste)),
         &reference(&format!("sources/plafond-intermittents/{}", annexe8)),
+        &code_livre().join("emplois-base.json"),
         &jour,
     );
-    redonne_le_livre(r.unwrap(), "nomenclature-emplois-ft.json", "moteur-atelier extraire emplois", &[art, liste, annexe8]);
+    redonne_le_livre(r.unwrap(), "nomenclature-emplois-ft.json", "moteur-atelier extraire emplois", &[art, liste, annexe8, "emplois-base.json"]);
 
     // Les services de sante au travail : le referentiel « sst_dpae » de l'Urssaf.
     let x = "urssaf-sst-dpae-20261121.csv";

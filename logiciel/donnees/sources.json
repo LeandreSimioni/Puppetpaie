@@ -101,7 +101,7 @@
       "editeur": "net-entreprises.fr (GIP-MDS)",
       "url": "https://portail.net-entreprises.fr/nmcl/telechargeFichierGenere/NEODESP27_P27V01_NEODESP27_CUMUL_P27V01.csv",
       "page_de_veille": "https://www.net-entreprises.fr/nomenclatures-dsn-p27v01/",
-      "contenu": "La table ART : les 1 436 codes emploi du spectacle que la DSN admet en S21.G00.40.005 (CCH-18), leur libelle, leur date de debut et, pour 172, leur date de fin de validite. Transcrite en UTF-8 dans dsn-nomenclatures/table-ART-20260924.txt ; `moteur-atelier extraire emplois` en tire les codes, les libelles et les fins de nomenclature-emplois-ft.json (l'annexe vient de la liste de 2016 et des listes de l'annexe VIII). Detail dans dsn-nomenclatures/LISEZ-MOI.md.",
+      "contenu": "La table ART : les 1 436 codes emploi du spectacle que la DSN admet en S21.G00.40.005 (CCH-18), leur libelle, leur date de debut et, pour 172, leur date de fin de validite. Transcrite en UTF-8 dans dsn-nomenclatures/table-ART-20260924.txt ; `moteur-atelier extraire emplois` en tire les codes, les libelles et les fins de nomenclature-emplois-ft.json, un code ferme n'y entrant que si un metier du catalogue l'a pour cle (l'annexe vient de la liste de 2016 et des listes de l'annexe VIII). Detail dans dsn-nomenclatures/LISEZ-MOI.md.",
       "version": "2026-09-24",
       "version_lue_dans": "premiere cellule de l'en-tete du fichier",
       "releve_le": "2026-10-11",

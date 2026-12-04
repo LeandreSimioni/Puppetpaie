@@ -83,9 +83,9 @@ sociale, texte `artistes-1975`), et déposés à côté.
 - `unedic-annexe8-convention-20241115.txt`, les listes des fonctions de l'annexe VIII (listes 1 à 10, jusqu'à « Liste
   des entreprises et établissements publics ») : `moteur-atelier extraire emplois` (`atelier/src/extraire/emplois.rs`)
   range en annexe 8 un code de la table ART que la liste France Travail de 2016 n'a pas, quand une de ces fonctions le
-  nomme, ou en nomme l'emploi de base dont il est le chef, l'assistant ou l'adjoint (le texte le dit des listes 6 et 7,
-  l. 2964 et 3146 ; pour les autres listes, c'est une INFERENCE, tirée de la liste de 2016 qui range chaque chef,
-  assistant et adjoint dans l'annexe de son emploi) ; `logiciel/donnees/nomenclature-emplois-ft.json`.
+  nomme, ou quand les listes 6 et 7 en nomment l'emploi de base dont il est le chef, l'assistant ou l'adjoint (elles
+  seules le disent, l. 2964 et 3146 ; un chef, un assistant ou un adjoint qu'aucune liste ne nomme et dont l'emploi de
+  base n'est que dans une autre liste n'est pas relevé) ; `logiciel/donnees/nomenclature-emplois-ft.json`.
 - `paie/src/calcul.rs`, `calculer` (7.6) : pour un intermittent, `brut_plafonne` = min(brut, plafond),
   `brut_x115_plafonne`, `brut_chomage` = min(brut, 4 × plafond) ; `plafond_de_l_engagement` (la seule source du
   plafond, celle du bas de bulletin).
