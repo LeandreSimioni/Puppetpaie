@@ -86,16 +86,9 @@ pub fn lire_saisie<T: DeserializeOwned>(v: &Value, phrase: &str) -> R<T> {
     lire_saisie_au_chemin(v, phrase).map_err(|(_, e)| e)
 }
 
-/// UN PAS DU CHEMIN D'UNE FAUTE DANS UNE SAISIE : une cle d'un objet, ou le rang d'une rangee d'une liste.
-enum PasDuChemin {
-    Cle(String),
-    Rang(usize),
-}
-
-/// `lire_saisie`, et, sur un refus, le chemin de la faute (ses cles et ses rangs), puis la cle exigee qui manque au bout
-/// de ce chemin, quand c'est elle la faute.
-fn lire_saisie_au_chemin<T: DeserializeOwned>(v: &Value, phrase: &str) -> Result<T, ((Vec<PasDuChemin>, Option<String>), Echec)> {
-    use serde_path_to_error::Segment;
+/// `lire_saisie`, et, sur un refus, le chemin de la faute (`serde_path_to_error::Segment`, ses cles et ses rangs), puis
+/// la cle exigee qui manque au bout de ce chemin, quand c'est elle la faute.
+fn lire_saisie_au_chemin<T: DeserializeOwned>(v: &Value, phrase: &str) -> Result<T, ((Vec<serde_path_to_error::Segment>, Option<String>), Echec)> {
     let _remise = EnSaisie::ouverte();
     let texte = v.to_string();
     let mut d = serde_json::Deserializer::from_str(&texte);
@@ -105,15 +98,7 @@ fn lire_saisie_au_chemin<T: DeserializeOwned>(v: &Value, phrase: &str) -> Result
     };
     let detail = en_clair(e.inner(), true, &texte, false);
     let manque = cle_qui_manque(&e.inner().to_string());
-    let chemin: Vec<PasDuChemin> = e
-        .path()
-        .iter()
-        .filter_map(|s| match s {
-            Segment::Map { key } => Some(PasDuChemin::Cle(key.clone())),
-            Segment::Seq { index } => Some(PasDuChemin::Rang(*index)),
-            Segment::Enum { .. } | Segment::Unknown => None,
-        })
-        .collect();
+    let chemin: Vec<serde_path_to_error::Segment> = e.path().iter().cloned().collect();
     let echec = match (case_au_chemin(v, e.path()), manque.clone()) {
         (Some(case), _) => case_refusee_a(phrase, case, e.path().to_string(), detail),
         (None, Some(cle)) => case_refusee_a(phrase, crate::echec::CaseDeLaSaisie::Cle(cle.clone()), cle, detail),
@@ -359,11 +344,14 @@ impl Objet {
         lire_saisie(&Value::Object(m), phrase)
     }
 
-    /// L'OBJET, UNE SAISIE, LU EN SA FORME `T` comme `lire_saisie`, mais en douceur pour ses cles `douces` : une valeur
-    /// qui ne se lit pas sous l'une d'elles ne refuse pas la saisie, elle s'ecarte (`CaseEcartee`), seule : la rangee
-    /// qui la porte dans une liste de rangees, sinon la cle entiere ; le reste se lit. Une faute ailleurs (une cle
-    /// inconnue, une cle exigee qui manque a la racine, une valeur d'une autre cle) refuse comme `lire_saisie`.
-    pub fn lire_saisie_en_ecartant<T: DeserializeOwned>(&self, sans: &[&str], douces: &[&str], phrase: &str) -> R<SaisieDouce<T>> {
+    /// L'OBJET, UNE SAISIE, LU EN SA FORME `T` comme `lire_saisie`, mais en douceur pour ses cases tapees : une valeur
+    /// qui ne se lit pas ne refuse pas la saisie, elle s'ecarte (`CaseEcartee`), seule ; le reste se lit. Sous une cle
+    /// `douces` (une case d'une seule valeur), la cle entiere ; sous une cle `en_rangees` (une liste de rangees), la
+    /// rangee qui porte la faute, quand c'est la valeur d'une de ses parties (ou une partie exigee qui manque). Une
+    /// faute de forme (une cle inconnue, d'une rangee ou de la racine ; une liste qui n'en est pas une ; une valeur
+    /// d'une autre cle ; un chemin que la saisie ne nomme pas par ses cles et ses rangs) refuse comme `lire_saisie`.
+    pub fn lire_saisie_en_ecartant<T: DeserializeOwned>(&self, sans: &[&str], douces: &[&str], en_rangees: &[&str], phrase: &str) -> R<SaisieDouce<T>> {
+        use serde_path_to_error::Segment;
         let mut m = self.0.clone();
         for c in sans {
             m.remove(*c);
@@ -377,31 +365,35 @@ impl Objet {
             if echec.case_refusee().is_none() {
                 return Err(echec);
             }
-            let cle = match chemin.first() {
-                Some(PasDuChemin::Cle(k)) if douces.contains(&k.as_str()) => k.clone(),
-                _ => return Err(echec),
-            };
             let ecrit_de = |v: Option<&Value>| match v {
                 None | Some(Value::Null) => None,
                 Some(Value::String(s)) => Some(s.clone()),
                 Some(autre) => Some(autre.to_string()),
             };
-            match (chemin.get(1), m.get_mut(&cle)) {
-                (Some(PasDuChemin::Rang(i)), Some(Value::Array(rangees))) if *i < rangees.len() => {
-                    let partie = match chemin.get(2) {
-                        Some(PasDuChemin::Cle(p)) => Some(p.clone()),
-                        _ => manque,
+            match chemin.as_slice() {
+                // Une case d'une seule valeur : la valeur elle-meme ne se lit pas.
+                [Segment::Map { key }] if douces.contains(&key.as_str()) => {
+                    let ecrit = ecrit_de(m.get(key));
+                    m.remove(key);
+                    douce.ecartees.push(CaseEcartee { cle: key.clone(), rang: None, partie: None, ecrit });
+                }
+                // Une rangee d'une liste : la valeur d'une de ses parties, ou une partie exigee qui manque (une cle
+                // inconnue de la rangee n'a ni l'une ni l'autre : elle refuse).
+                [Segment::Map { key }, Segment::Seq { index }, reste @ ..] if en_rangees.contains(&key.as_str()) => {
+                    let partie = match (reste, manque) {
+                        ([Segment::Map { key: p }], _) => p.clone(),
+                        ([], Some(p)) => p,
+                        _ => return Err(echec),
                     };
-                    let ecrit = ecrit_de(partie.as_ref().and_then(|p| rangees[*i].get(p.as_str())));
-                    rangees.remove(*i);
-                    let rang = douce.retirer(&cle, *i);
-                    douce.ecartees.push(CaseEcartee { cle, rang: Some(rang), partie, ecrit });
+                    let Some(Value::Array(rangees)) = m.get_mut(key) else { return Err(echec) };
+                    let Some(rangee) = rangees.get(*index) else { return Err(echec) };
+                    let ecrit = ecrit_de(rangee.get(partie.as_str()));
+                    rangees.remove(*index);
+                    let cle = key.clone();
+                    let rang = douce.retirer(&cle, *index);
+                    douce.ecartees.push(CaseEcartee { cle, rang: Some(rang), partie: Some(partie), ecrit });
                 }
-                (_, valeur) => {
-                    let ecrit = ecrit_de(valeur.as_deref());
-                    m.remove(&cle);
-                    douce.ecartees.push(CaseEcartee { cle, rang: None, partie: None, ecrit });
-                }
+                _ => return Err(echec),
             }
         }
     }

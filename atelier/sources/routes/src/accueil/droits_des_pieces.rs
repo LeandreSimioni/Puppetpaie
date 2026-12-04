@@ -703,7 +703,10 @@ fn ecran(
 
 pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
     match nom {
-        Route::DroitsDesPieces => en_json(droits_des_pieces(inst, Ecartees::de(charge.lire_en_ecartant(TAPEES)?)?)?),
+        Route::DroitsDesPieces => {
+            let (douces, en_rangees) = tapees();
+            en_json(droits_des_pieces(inst, Ecartees::de(charge.lire_en_ecartant(&douces, &en_rangees)?)?)?)
+        }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
 }
@@ -713,8 +716,14 @@ pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
 /// LES CASES QUE LA PERSONNE TAPE : une valeur qui ne s'y lit pas s'ecarte seule (`Charge::lire_en_ecartant`), avec sa
 /// rangee, et la route dit sous la case quoi y mettre : une case fausse ne vide pas la reponse (AGENTS, « Le logiciel
 /// est doux »). Les mots reconnus sur une image (`lu_sur_image`), que la page envoie sans qu'on les tape, se lisent
-/// stricts.
-const TAPEES: &[&str] = &["personne", "anniversaire", "allocation_visee", "previsionnel", "debuts", "csg", "corrections", "periodes", "jours_france_travail"];
+/// stricts. Celles d'une seule valeur, puis les listes de rangees.
+fn tapees() -> ([&'static str; 5], [&'static str; 4]) {
+    type C = ChargeDroitsDesPieces;
+    (
+        [cle!(C, personne), cle!(C, anniversaire), cle!(C, allocation_visee), cle!(C, csg), cle!(C, jours_france_travail)],
+        [cle!(C, previsionnel), cle!(C, debuts), cle!(C, corrections), cle!(C, periodes)],
+    )
+}
 
 /// LA CHARGE LUE, ET CE QUI S'EN ECARTE (`socle::forme::SaisieDouce`) : ce qui se lit ; ce qui ne se lit pas, en phrases
 /// qui disent quoi y mettre, par case (une case d'une seule valeur) et par rangee (son rang envoye) ; et le rang envoye de
@@ -851,16 +860,20 @@ fn et_dits(mots: &[&str]) -> String {
 /// libelle : ce qu'on y tape, par la forme de la case, et ce qui y est ecrit (une date bien formee qui n'existe
 /// pas, un nombre negatif).
 fn ce_qu_il_faut_y_mettre(e: &socle::forme::CaseEcartee) -> R<String> {
-    let parties: &[crate::catalogue::Partie] = match e.cle.as_str() {
-        "previsionnel" => PARTIES_D_UNE_LIGNE_PREVUE,
-        "corrections" => PARTIES_D_UNE_CORRECTION,
-        "periodes" => PARTIES_D_UNE_PERIODE,
-        "debuts" => PARTIES_D_UN_DEBUT,
-        _ => &[],
+    type C = ChargeDroitsDesPieces;
+    let parties_de = |cle: &str| -> Option<&'static [crate::catalogue::Partie]> {
+        [
+            (cle!(C, previsionnel), PARTIES_D_UNE_LIGNE_PREVUE),
+            (cle!(C, corrections), PARTIES_D_UNE_CORRECTION),
+            (cle!(C, periodes), PARTIES_D_UNE_PERIODE),
+            (cle!(C, debuts), PARTIES_D_UN_DEBUT),
+        ]
+        .into_iter()
+        .find_map(|(c, parties)| (c == cle).then_some(parties))
     };
     let defaut = || socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la case {} de droits-des-pieces n'a pas de libellé.", e.cle));
     let (libelle, forme) = match &e.partie {
-        Some(p) => parties.iter().find(|x| x.cle == p.as_str()).map(|x| (x.libelle.texte(), &x.forme)).ok_or_else(defaut)?,
+        Some(p) => parties_de(&e.cle).and_then(|parties| parties.iter().find(|x| x.cle == p.as_str())).map(|x| (x.libelle.texte(), &x.forme)).ok_or_else(defaut)?,
         None => ChargeDroitsDesPieces::CHARGE.champs.iter().find(|c| c.champ.nom == e.cle).map(|c| (c.champ.libelle.texte(), &c.champ.forme)).ok_or_else(defaut)?,
     };
     let date_bien_formee = |x: &str| x.len() == 10 && x.char_indices().all(|(i, c)| if i == 4 || i == 7 { c == '-' } else { c.is_ascii_digit() });
