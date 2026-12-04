@@ -2480,23 +2480,29 @@ celle qui est montrée comprise. **Un pré-remplissage ne refuse ni ne ferme rie
 case vide, la `faute` de la carte dit pourquoi (la phrase de la route `saisie` pour une carte neuve), et l'écriture
 d'une carte n'en dépend jamais. **Le métier est sur l'engagement, et il s'écrit** : une carte de CDDU qui nomme son
 salarié sans dire de métier écrit celui de son dernier contrat (`engagement::carte::dernier_contrat`, lu une fois par
-`enregistrer-saisie` pour le métier, le niveau et la rubrique), un des métiers de la compagnie, et le niveau de ce
+`enregistrer-saisie` pour le métier, le niveau et la rubrique, et seulement quand la carte nomme un autre salarié que
+celui qu'elle portait et qu'elle n'a pas de métier ou pas de ligne), un des métiers de la compagnie, et le niveau de ce
 contrat quand la carte n'en dit pas et qu'il est encore un choix de ce métier
-(`engagement::carte::Brouillon::preremplir_le_metier`) ; le dernier contrat dont le métier ne se lit pas arrête la
-recherche, et rien ne s'écrit.
+(`engagement::carte::Brouillon::preremplir_le_metier`) ; le dernier contrat qui ne se lit pas (son métier, ses lignes)
+arrête la recherche, rien ne s'en écrit, et la `faute` de la carte le dit.
 Sans dernier contrat qui en dise un, rien ne s'écrit non plus : la paie applique l'emploi de la fiche du salarié, tel
 que la fiche le dit, et l'écrire à sa place par le métier du catalogue changerait la paie. Une carte sans métier
 montre celui que la paie applique (`prerempli.metier`, celui de la fiche), et rien ne s'y écrit tant qu'on ne le
-choisit pas. **La rubrique d'une ligne suit ce que la carte propose tant que personne ne l'a choisie** : une carte
-s'ouvre avec la ligne de la rubrique qu'elle propose alors (`propose.par_defaut`, avant que son salarié ou son métier
-soient dits) ; à chaque écriture d'une carte en saisie, une ligne qui porte encore la rubrique proposée avant, et rien
-d'autre que ses jours, prend celle que la carte propose après (`engagement::carte::Brouillon::avec_les_lignes_qui_suivent`,
-appelé par `enregistrer-saisie` après le métier écrit) : un machiniste de la 1285 passe d'« Activités connexes » à
-« Heure de travail ». Ce que la carte propose ainsi est d'abord la rubrique des lignes de travail (de nature salaire)
-du dernier contrat de son salarié, quand elles n'en portent qu'une et que la carte l'emploie
-(`engagement::proposees::par_defaut_de_la_carte`, `engagement::carte::rubriques_du_contrat`) : une carte neuve qui
-nomme un salarié payé en « Service de répétition » à son dernier contrat y passe sa ligne. Une rubrique choisie à la main, ou une ligne où l'on a saisi autre chose que ses jours, ne bouge
-plus. **La carte n'a pas de case « Cadre »** (Léandre, 20/11/2026 : « J'enlève la case cadre. Si quelqu'un un
+choisit pas. **Pas de ligne avant le salarié** (Léandre, 04/12/2026) : une carte neuve s'ouvre sans ligne, et sans
+« + une ligne » (ses lignes ne s'ouvrent que quand elle nomme son salarié ou en porte, `FaitQuiOuvre::LignesASaisir` ;
+la route `saisie` et `copier-engagement` disent les cases d'une carte qui n'a pas encore de paie, `ouvertes`). **Sa
+première ligne naît quand elle nomme son salarié** (`enregistrer-saisie`, posée par `Changements::d_une_ligne`) : de la
+rubrique des lignes de travail (de nature salaire) du dernier contrat du salarié, quand elles n'en portent qu'une et que
+la carte l'emploie, sinon de celle que la carte propose (`engagement::proposees::de_la_premiere_ligne`,
+`engagement::carte::rubriques_du_contrat`) : une carte neuve qui nomme un salarié payé en « Service de répétition » à
+son dernier contrat naît avec cette ligne. Une copie arrive avec ses lignes et n'en reçoit pas de plus. **La rubrique
+d'une ligne suit ce que la carte propose tant que personne ne l'a choisie**, sur une carte déjà écrite : à chaque
+écriture, une ligne qui porte encore la rubrique proposée avant (`propose.par_defaut`,
+`engagement::proposees::par_defaut_de_la_carte`), et rien d'autre que ses jours, prend celle que la carte propose après
+(`engagement::carte::Brouillon::avec_les_lignes_qui_suivent`, appelé par `enregistrer-saisie` après le métier écrit) :
+un machiniste de la 1285 dont la ligne est en « Activités connexes » passe en « Heure de travail » quand son métier est
+dit. La première écriture d'une carte (une copie) garde ses lignes telles qu'elle les porte. Une rubrique choisie à la
+main, ou une ligne où l'on a saisi autre chose que ses jours, ne bouge plus. **La carte n'a pas de case « Cadre »** (Léandre, 20/11/2026 : « J'enlève la case cadre. Si quelqu'un un
 jour veut créer un marionnettiste cadre, il peut toujours le créer dans le métier ») : le cadre se lit du métier
 (`droit::emplois::resoudre`), et un métier cadre se crée dans Configuration › Métiers. La clé `cadre` d'une carte
 écrite avant reste gardée (`#[garde]` de `engagement::saisie::Carte`) : elle se relit telle quelle, chaque mois la porte
