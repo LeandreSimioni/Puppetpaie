@@ -79,15 +79,21 @@ function casesDeLaCarte(div) {
   return [...NOUVELLE_CARTE.cases, ...n.cases, ...(m ? m.cases : [])];
 }
 
-/** LA PLACE DE CHAQUE CASE, telle que la route la dit : pour une case de sa nature, celle que la carte rendue donne
- *  (`carte.cases` de sa paie : une case qu'elle ne rend pas est fermée), sinon celle que la route qui l'a ouverte dit
- *  (`ouvertes` de la route saisie, ou d'une copie) ; sans l'une ni l'autre, et pour une case qui n'est pas de sa nature (la nature, ce qu'un motif de recours porte), celle de sa description quand elle est de toute carte
+/** CE QUE LA ROUTE DIT DES CASES DE LA CARTE (`cases`, et `ajouter_une_ligne`, le geste qui ajoute une ligne) : sa
+ *  carte rendue (`carte` de sa paie), sinon ce que la route qui l'a ouverte ou écrite en dit (`ouvertes` de la route
+ *  saisie, d'une copie, d'enregistrer-saisie) ; rien pour une carte neuve jamais écrite. */
+function ceQueDitLaRoute(div) {
+  return rendueDe(div) || div._ouvertes || null;
+}
+
+/** LA PLACE DE CHAQUE CASE, telle que la route la dit : pour une case de sa nature, celle que la route donne
+ *  (`ceQueDitLaRoute` : une case qu'elle ne rend pas est fermée) ; sans elle, et pour une case qui n'est pas de sa
+ *  nature (la nature, ce qu'un motif de recours porte), celle de sa description quand elle est de toute carte
  *  (`ouverte` : « toujours »). Les lignes, par leur forme, ont leur rangée. Une case `rendue` ne se dessine pas dans la
  *  grille : elle se lit au-dessus des montants, dans ce que l'aperçu dit du contrat (`peindreLeContrat`). */
 function placesDesCases(div) {
-  const r = rendueDe(div);
-  // Sans carte rendue, celles que la route qui l'a ouverte dit (`ouvertes` : ses lignes, quand elle en a).
-  const dites = r ? r.cases : div._ouvertes;
+  const dite = ceQueDitLaRoute(div);
+  const dites = dite ? dite.cases : null;
   const ouvertes = new Map((dites || []).map((x) => [x.cle, x.place]));
   const deSaNature = new Set(natureDe(div._carte.nature).carte.cases.map((d) => d.cle));
   const places = { base: [], lignes: [], avance: [], imprevu: [], rendue: [] };
@@ -105,7 +111,7 @@ function placesDesCases(div) {
     l.forEach((d, i) => { if (rang.has(d.cle)) l[i] = rendues.shift(); });
   });
   // Les cases d'une autre fiche que la route montre sur la carte (`d_une_fiche`), à la place qu'elle leur donne.
-  ((r && r.d_une_fiche) || []).forEach((x) => places[x.place].push({ cle: x.case.cle, deFiche: x }));
+  ((dite && dite.d_une_fiche) || []).forEach((x) => places[x.place].push({ cle: x.case.cle, deFiche: x }));
   return places;
 }
 
@@ -185,13 +191,16 @@ function caseDeLaCarte(div, d, choix) {
   if (d.deFiche) return caseDeRoute({ ...d.deFiche.case, valeur: valeurDUneFiche(div, d.deFiche) });
   const v = div._carte[d.cle];
   if (d.forme === "lignes") {
-    // Des lignes de paie se dessinent en rangées titrées colonne par colonne : leur case n'a pas d'autre titre.
+    // Des lignes de paie se dessinent en rangées titrées colonne par colonne : leur case n'a pas d'autre titre. Le
+    // geste qui en ajoute une, la route le dit (`ajouter_une_ligne`, seulement quand la carte nomme son salarié).
+    const dite = ceQueDitLaRoute(div);
+    const ajout = dite && dite.ajouter_une_ligne;
     return `<div class="case case-lignes" data-cle="${d.cle}">
       ${lignesDePaie(v || [], lignesChoixDe(div), { choix: choixDesLignes(div, v || []), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
         bulles: bullesDeLaCarte(div), aides: div._paie && div._paie.aides_de_ligne ? div._paie.aides_de_ligne : [],
         ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
         parJour: joursOuverts(div) })}
-      <button type="button" class="lien ajouter-ligne">+ une ligne</button></div>`;
+      ${ajout ? `<button type="button" class="lien ajouter-ligne">${echapper(ajout)}</button>` : ""}</div>`;
   }
   const r = rendueDe(div);
   return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: ETAT.aides[d.cle], valeur: v, choix: choix[d.cle],
