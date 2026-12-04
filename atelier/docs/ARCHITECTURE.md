@@ -1366,10 +1366,10 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | mot reconnu sur l'image d'une page, que le lecteur des bulletins lit comme un mot d'un PDF (son texte, sa boîte en pixels ; `lire_sur_image`) | `import::bulletin_lu::MotSurImage` | `import/src/bulletin_lu.rs` |
 | ce qu'est la page que lit le lecteur des bulletins : la page d'un PDF, ou une image dont on a reconnu les mots (où la somme versée peut ne pas se reconnaître) | `Support` | `import/src/bulletin_lu.rs` |
 | ce qu'une page lue sur une image apporte aux droits (la période, le brut, les cachets, les heures, les jours), chaque valeur sûre (deux choses du bulletin la disent), à vérifier (elle se lit sans se recouper : pourquoi, et où elle se lit) ou absente (elle ne se lit pas, ou le bulletin se contredit : pourquoi) | `import::bulletin_lu::ValeursDUneImage` ; `import::bulletin_lu::ValeurDUneImage` ; `import::bulletin_lu::OuElleSeLit` | `import/src/bulletin_lu.rs` |
-| paie lue sur une image que la personne vérifie dans le tableau des paies de `droits-des-pieces` (la paie par son nom, sa fin, ses cachets, ses heures, ses jours, son brut ; une valeur dite remplace la valeur lue : la charge `corrections`) ; la paie lue sur une image telle que le tableau la montre (ce qui s'en lit, le rang de sa correction) ; une valeur à vérifier, avec la boîte de l'image où elle se lit et la question | `CorrectionDUnePaie` ; `PaieDUneImage` ; `BoutAVerifier` | `routes/src/accueil/droits_des_pieces.rs` |
+| paie des pièces que la personne dit dans `droits-des-pieces` (lue sur une image, ou à qui manque une valeur : la paie par son nom, sa fin, ses cachets, ses heures, ses jours, son brut ; une valeur dite remplace la valeur lue : la charge `corrections`) ; une paie des pièces qui se corrige, telle que le tableau la montre (ce qui s'en lit, le rang de sa correction) ; « Remplir à la main » une telle paie depuis la ligne de sa pièce (la rangée qu'il pose, ce que les pièces en disent, les cases à saisir) ; une valeur à vérifier, avec la boîte de l'image où elle se lit et la question | `CorrectionDUnePaie` ; `PaieACorriger` ; `RemplirALaMain` ; `BoutAVerifier` | `routes/src/accueil/droits_des_pieces.rs` |
 | rangées déjà lues qui se corrigent dans un tableau rendu (la case où leurs corrections se saisissent, le bouton qui en ouvre une, remplie de ce qui est lu, celui qui la referme) ; une telle rangée (son rang dans la case quand elle y est, la rangée qu'ouvrir y pose) : les paies lues sur une image dans le tableau des paies de `droits-des-pieces` | `socle::ecran::CorrectionDuTableau` ; `socle::ecran::RangeeACorriger` | `socle/src/ecran.rs` |
-| pièce déposée sur l'écran des droits d'un intermittent (le fichier posé dans `mes-pieces/`, sa nature, ses employeurs, ce que la route en lit ; ce que dit chaque fichier se range sous lui, `DitDesPieces`, `CeQuiSeDitDUnFichier`, avec les pièces dont rien ne se lit, que la réponse compte) | `PieceDite` | `routes/src/accueil/droits_des_pieces.rs` |
-| bloc de l'écran des droits d'un intermittent, dans l'ordre que la route `droits-des-pieces` lui donne (une case de sa charge, la réponse, l'allocation visée, le tableau des paies et ses lignes prévues, le dépôt des pièces, les pièces déposées, le détail du calcul ; pas un rang d'un `EcranRendu`, qui n'a ni tableau ni dépôt) | `BlocDesDroits` | `routes/src/accueil/droits_des_pieces.rs` |
+| pièce déposée sur l'écran des droits d'un intermittent, en une ligne (le fichier posé dans `mes-pieces/`, sa marque : lue, à faire, non prise, sa phrase, « Remplir à la main ») ; la liste des pièces, et ce qu'elle dit repliée ; ce que la route lit de chaque pièce, sous « Avancé » ; ce qu'est une pièce, tel que le tri et la lecture l'ont reconnu ; ce qu'il y a à faire d'une pièce dont une paie ne compte pas ; ce que dit chaque fichier se range sous lui (`DitDesPieces`, `CeQuiSeDitDUnFichier`) | `PieceDite` ; `MarqueDUnePiece` ; `PiecesDites` ; `ListeRepliee` ; `LuDesPieces` ; `LuDUnePiece` ; `NatureDUnePiece` ; `AFaireDUnePiece` | `routes/src/accueil/droits_des_pieces.rs` |
+| bloc de l'écran des droits d'un intermittent, dans l'ordre que la route `droits-des-pieces` lui donne (une case de sa charge, la réponse, l'allocation visée, l'année de chômage, le tableau des paies et ses lignes prévues, le dépôt des pièces, les pièces déposées, ce que dit chaque pièce, le détail du calcul, « Avancé » qui en range plusieurs ; pas un rang d'un `EcranRendu`, qui n'a ni tableau ni dépôt) ; « Avancé » lui-même (son libellé, ce qu'il range, ses blocs) | `BlocDesDroits` ; `AvanceDit` | `routes/src/accueil/droits_des_pieces.rs` |
 | quand, sur une carte fermée (celle d'un engagement validé, celle d'une paie importée : ses jours du mois en clair et au plus court, un seul compositeur ; une période quand ils ne sont pas lus ; s'ils sont épars ; au survol, ce qu'ils sont ; le mois abrégé) | `socle::ecran::QuandDeLaCarte` | `socle/src/ecran.rs` |
 | carte fermée d'une paie importée (quand, et au survol ses dates ; si ses jours sont épars ; le mois abrégé ; qui, le mot « importé », ce qu'il est ; ses pastilles ; le montant qu'elle dit et ce qu'il est) | `ResumeDeLaCarte` | `import/src/mois.rs` |
 | pastille d'un acte d'une carte importée (son titre : DPAE, Contrat, Documents ; son état, `EtatDeCarte` : sa couleur, son mot court, sa phrase au survol ; pas une `socle::ecran::Pastille`, qui n'a que sa couleur et ses mots) | `PastilleDeLaCarte` | `import/src/mois.rs` |
@@ -1664,7 +1664,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | contrat prévu d'un intermittent, saisi pour un prévisionnel (la charge de `droits-des-pieces`) ; sa nature, une liste fermée (artiste, technicien, enseignement, formation) | `LignePrevue` ; `NatureDUneLigne` | `routes/src/accueil/droits_des_pieces.rs` |
 | date de début du contrat d'une paie des pièces, que `droits-des-pieces` demande quand le plafond de la paie ne se connaît pas (une ligne prévue ne dit que sa fin) | `DebutDUnContrat` | `routes/src/accueil/droits_des_pieces.rs` |
 | les annexes des paies d'un intermittent (l'annexe de base, les heures de chaque annexe dans les 12 mois, d'où chacune se lit) ; l'annexe qui s'applique, celle qui a le plus d'heures (annexes VIII et X, art. 65 §9), ou l'égalité | `AnnexesDesPaies` ; `AnnexeAppliquee` | `routes/src/accueil/droits_des_pieces.rs` |
-| ce que le calcul des droits d'un intermittent donne à l'écran de `droits-des-pieces` (la réponse, la visée, l'annexe de base, le tableau des paies, les dates d'embauche demandées, le détail) ; la réponse elle-même (les heures, en vert quand elles sont là, jusqu'à quand, l'allocation) ; l'allocation visée telle que l'écran la dit, et calculée (ce qu'il faudrait par cachet ou de l'heure, le brut visé de chaque paie) ; le détail du calcul, replié | `CalculDesDroits` ; `ReponseDite` ; `ViseeDite`, `ViseeCalculee` ; `DetailsDits` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que le calcul des droits d'un intermittent donne à l'écran de `droits-des-pieces` (la réponse, la visée, l'annexe de base, le tableau des paies, ce qu'il y a à faire des pièces, les dates d'embauche demandées, le détail) ; la réponse elle-même, la même boîte dès l'ouverture (sans calcul, ce qu'il y a à faire et le seuil ; les heures, en vert quand elles sont là, ou ce qui manque, jusqu'à quand et la part faite ; l'allocation) ; l'allocation visée telle que l'écran la dit, et calculée (ce qu'il faudrait par cachet ou de l'heure, le brut visé de chaque paie) ; le détail du calcul, replié | `CalculDesDroits` ; `ReponseDite` ; `ViseeDite`, `ViseeCalculee` ; `DetailsDits` | `routes/src/accueil/droits_des_pieces.rs` |
 | clé qui range les contrats des pièces d'un intermittent (l'employeur qu'elles disent, `droit::cumul::EmployeurDit`, ou la pièce seule) ; et le compte des pièces seules | `CleDEmployeur` ; `Seules` | `routes/src/accueil/droits_des_pieces.rs` |
 | pièce d'un intermittent lue, avant son registre (de qui, chez quel employeur, son nom, sa naissance, le contrat qu'elle atteste, d'où vient son plafond) ; elle entre dans le registre de son employeur, `import::attestes::Atteste`, qui ne garde ni l'employeur, ni le nom de la pièce, ni le plafond | `Attestee` | `routes/src/accueil/droits_des_pieces.rs` |
 | d'où vient le plafond d'une paie des pièces (imprimé, calculé du contrat, à calculer du contrat d'un bulletin, ou inconnu d'une ligne prévue qui ne dit que sa fin) ; pourquoi il ne se connaît pas ; une paie dont le plafond ne se connaît pas, qui compte entière (sa plus basse limite possible, au-dessus de laquelle l'estimation la suppose non limitée) | `SourceDuPlafond` ; `PlafondInconnu` ; `PlafondSuppose` | `routes/src/accueil/droits_des_pieces.rs` |
@@ -3525,7 +3525,7 @@ DSN ne s'y compte pas ; un certificat Congés Spectacles dit son brut, sans heur
 bulletin du même contrat le remplace ; son « NB JOURS OU CACHETS » compte les jours d'un technicien, et, d'un artiste,
 des cachets ou des jours sans dire lesquels : ni ses cachets ni ses jours ne sont dits (l'import ne le compte pas aux
 droits de la compagnie, `engagement::cumul`). Ses heures ne sont pas dites, et ne comptent pas zéro : sa paie ne
-compte pas, et la réponse dit de la saisir dans le tableau des paies. Une pièce en image (un PDF scanné, une photo JPEG ou
+compte pas, et la ligne de sa pièce offre « Remplir à la main » (`RemplirALaMain`). Une pièce en image (un PDF scanné, une photo JPEG ou
 PNG) se lit sur les mots qu'on y a reconnus hors du moteur (Léandre, 30/11/2026 : « on ne la prend pas comme une pièce
 complète ») : la route la dit (`sur_image`, son nombre de pages), la page de puppetpaie.fr en reconnaît les mots dans
 l'onglet (`atelier/site/droits/LISEZ-MOI.md`) et les renvoie dans la charge (`lu_sur_image`, `PieceLueSurImage`), et le
@@ -3539,14 +3539,16 @@ règlement confirme ; un cumul de la période qui dit pareil) ; à vérifier qua
 absent quand il ne se lit pas ou que le bulletin se contredit à son sujet, et cette contradiction ne fait tomber que ce
 qu'elle touche. Jamais son plafond imprimé. La route dit ce qu'elle en prend, ce qui reste à vérifier, chaque valeur
 avec la boîte de l'image où elle se lit (`BoutAVerifier`, que la page découpe et montre), et ce qui ne se lit pas ; la
-paie se vérifie, se corrige et se complète dans le tableau des paies (`corrections`, `CorrectionDUnePaie` : « Vérifier »
+paie se vérifie, se corrige et se complète dans le tableau des paies (`corrections`, `CorrectionDUnePaie` : « Modifier »
 ouvre sa rangée, remplie de ce qui se lit, `socle::ecran::RangeeACorriger`), une valeur dite remplaçant la valeur lue,
-et la route dit qu'elle vient de la personne. Une pièce qui ne se lit pas n'empêche pas le calcul
-(Léandre, 30/11/2026) : il se fait avec ce qui se lit, la liste des pièces dit laquelle et pourquoi, et la réponse
-les compte et dit de saisir dans le tableau des paies la paie qu'elles seules porteraient. Une paie toute d'enseignement
-sort du salaire de référence, et le salaire de l'enseignement qu'un bulletin dit à part ; une paie qui mêle
-l'enseignement à d'autres heures sans le dire empêche l'estimation, et la réponse dit laquelle, en tête, comme toute
-valeur qui manque au calcul (Léandre, #757 : « plutôt que ce message cryptique »). Sans pièce qui porte une personne, les
+et la route dit qu'elle vient de la personne. Une paie d'une pièce à texte à qui manque une valeur se complète de même
+(`PaieACorriger`), depuis ses paies ou depuis la ligne de sa pièce (« Remplir à la main ») ; une paie dite par la
+personne se compte comme une ligne saisie : ce qu'elle laisse vide n'y est pas. Une pièce qui ne se lit pas n'empêche
+pas le calcul (Léandre, 30/11/2026) : il se fait avec ce qui se lit, et la ligne de chaque pièce dit, en une phrase,
+ce qu'elle est (lue, à faire, non prise en compte, `MarqueDUnePiece`) ; ce que la route en lit en détail se range sous
+« Avancé » (`LuDesPieces`). Une paie toute d'enseignement sort du salaire de référence, et le salaire de l'enseignement
+qu'un bulletin dit à part ; une paie qui mêle l'enseignement à d'autres heures sans le dire empêche l'estimation, et la
+réponse dit laquelle, à la place de l'allocation (Léandre, #757 : « plutôt que ce message cryptique »). Sans pièce qui porte une personne, les
 lignes prévues se comptent seules.
 Quand l'allocation s'estime, la route dit aussi l'année de chômage qui vient (`droit::annee_de_chomage`, Léandre,
 27/11/2026 : le chiffre principal est l'année sans aucun travail) : du lendemain de la dernière fin de contrat (ou de la
@@ -3569,12 +3571,15 @@ même travail aux mêmes mois, sous le plafond du cumul (1,18 fois le plafond me
 du mois ; une année que le barème ne porte pas encore prend le dernier qu'il porte, Léandre, 28/11/2026), et son
 bilan : le salaire brut de l'année plus le chômage avec ce travail, et ce total de plus que sans travailler, puis de plus que sans le chômage. L'article 30 n'est que dans `allocation-intermittents.json` : les
 conseils de saisie le lisent là.
-La route rend son écran bloc par bloc, dans l'ordre où il se lit (`ecran`, des `BlocDesDroits` : la réponse,
-l'allocation visée, les cases de sa charge, chacune tirée de la déclaration de son champ, le tableau des paies où les
-lignes prévues se saisissent, le dépôt, les pièces, le détail du calcul, replié) : la page `puppetpaie.fr/droits/` (`atelier/site/droits/`) les pose dans cet ordre,
-le moteur tournant dans l'onglet par le worker de la démo, et pose les bulletins déposés dans `mes-pieces/`. Pendant
-que le moteur se charge, elle pose ce que la route rend sans charge, figé dans `premier-ecran.json` (un test de
-structure le tient égal à la route) ; le moteur prêt, « Calculer » fait le premier calcul.
+La route rend son écran bloc par bloc, dans l'ordre où il se lit (`ecran`, des `BlocDesDroits` ; la maquette de
+Léandre, 04/12/2026) : la réponse, la même boîte dès l'ouverture ; le tableau des paies où les lignes prévues se
+saisissent, la date anniversaire sous lui ; le dépôt ; les pièces, une ligne chacune ; puis « Avancé » (`AvanceDit`),
+replié, qui range l'allocation visée, l'année de chômage, les dates d'embauche, le détail du calcul et ce que dit
+chaque pièce ; chaque case est tirée de la déclaration de son champ. La page `puppetpaie.fr/droits/`
+(`atelier/site/droits/`) les pose dans cet ordre, le moteur tournant dans l'onglet par le worker de la démo, et pose
+les pièces déposées dans `mes-pieces/`. Pendant que le moteur se charge, elle pose ce que la route rend sans charge,
+figé dans `premier-ecran.json` (un test de structure le tient égal à la route) ; le moteur prêt, elle fait le premier
+calcul seule.
 
 ### Le modèle d'un contrat, et le contrat parti
 
