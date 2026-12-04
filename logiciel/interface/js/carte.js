@@ -79,30 +79,40 @@ function casesDeLaCarte(div) {
   return [...NOUVELLE_CARTE.cases, ...n.cases, ...(m ? m.cases : [])];
 }
 
-/** LA PLACE DE CHAQUE CASE, telle que la route la dit : pour une case de sa nature, celle que la carte rendue donne
- *  (`carte.cases` de sa paie : une case qu'elle ne rend pas est fermée) ; sans carte rendue, et pour une case qui n'est
- *  pas de sa nature (la nature, ce qu'un motif de recours porte), celle de sa description quand elle est de toute carte
+/** CE QUE LA ROUTE DIT DES CASES DE LA CARTE (`cases`, et `ajouter_une_ligne`, le geste qui ajoute une ligne), la
+ *  dernière réponse d'abord : ce que la route qui l'a ouverte ou écrite en dit (`ouvertes` de la route saisie, d'une
+ *  copie, d'enregistrer-saisie), jusqu'à ce que l'aperçu rende sa paie (`poserLesPaies` l'oublie alors), puis sa carte
+ *  rendue (`carte` de sa paie) ; rien pour une carte neuve jamais écrite. */
+function ceQueDitLaRoute(div) {
+  return div._ouvertes || rendueDe(div) || null;
+}
+
+/** LA PLACE DE CHAQUE CASE, telle que la route la dit : pour une case de sa nature, celle que la route donne
+ *  (`ceQueDitLaRoute` : une case qu'elle ne rend pas est fermée) ; sans elle, et pour une case qui n'est pas de sa
+ *  nature (la nature, ce qu'un motif de recours porte), celle de sa description quand elle est de toute carte
  *  (`ouverte` : « toujours »). Les lignes, par leur forme, ont leur rangée. Une case `rendue` ne se dessine pas dans la
  *  grille : elle se lit au-dessus des montants, dans ce que l'aperçu dit du contrat (`peindreLeContrat`). */
 function placesDesCases(div) {
-  const r = rendueDe(div);
-  const ouvertes = new Map((r ? r.cases : []).map((x) => [x.cle, x.place]));
+  const dite = ceQueDitLaRoute(div);
+  const dites = dite ? dite.cases : null;
+  const ouvertes = new Map((dites || []).map((x) => [x.cle, x.place]));
   const deSaNature = new Set(natureDe(div._carte.nature).carte.cases.map((d) => d.cle));
   const places = { base: [], lignes: [], avance: [], imprevu: [], rendue: [] };
   casesDeLaCarte(div).forEach((d) => {
-    const place = r && deSaNature.has(d.cle) ? ouvertes.get(d.cle) : d.ouverte === "toujours" ? d.place : undefined;
+    const place = dites && deSaNature.has(d.cle) ? ouvertes.get(d.cle) : d.ouverte === "toujours" ? d.place : undefined;
     if (!place) return;
     if (d.forme === "lignes") places.lignes.push(d);
     else places[place].push(d);
   });
   // Les cases de sa nature, dans chaque place, dans l'ordre que la route rend (`carte.cases`) : une case qu'elle fait
   // passer à une autre place y vient où elle la met.
-  const rang = new Map((r ? r.cases : []).map((x, i) => [x.cle, i]));
+  const rang = new Map((dites || []).map((x, i) => [x.cle, i]));
   Object.values(places).forEach((l) => {
     const rendues = l.filter((d) => rang.has(d.cle)).sort((a, b) => rang.get(a.cle) - rang.get(b.cle));
     l.forEach((d, i) => { if (rang.has(d.cle)) l[i] = rendues.shift(); });
   });
   // Les cases d'une autre fiche que la route montre sur la carte (`d_une_fiche`), à la place qu'elle leur donne.
+  const r = rendueDe(div);
   ((r && r.d_une_fiche) || []).forEach((x) => places[x.place].push({ cle: x.case.cle, deFiche: x }));
   return places;
 }
@@ -183,13 +193,16 @@ function caseDeLaCarte(div, d, choix) {
   if (d.deFiche) return caseDeRoute({ ...d.deFiche.case, valeur: valeurDUneFiche(div, d.deFiche) });
   const v = div._carte[d.cle];
   if (d.forme === "lignes") {
-    // Des lignes de paie se dessinent en rangées titrées colonne par colonne : leur case n'a pas d'autre titre.
+    // Des lignes de paie se dessinent en rangées titrées colonne par colonne : leur case n'a pas d'autre titre. Le
+    // geste qui en ajoute une, la route le dit (`ajouter_une_ligne`, seulement quand la carte nomme son salarié).
+    const dite = ceQueDitLaRoute(div);
+    const ajout = dite && dite.ajouter_une_ligne;
     return `<div class="case case-lignes" data-cle="${d.cle}">
       ${lignesDePaie(v || [], lignesChoixDe(div), { choix: choixDesLignes(div, v || []), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
         bulles: bullesDeLaCarte(div), aides: div._paie && div._paie.aides_de_ligne ? div._paie.aides_de_ligne : [],
         ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
         parJour: joursOuverts(div) })}
-      <button type="button" class="lien ajouter-ligne">+ une ligne</button></div>`;
+      ${ajout ? `<button type="button" class="lien ajouter-ligne">${echapper(ajout)}</button>` : ""}</div>`;
   }
   const r = rendueDe(div);
   return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: ETAT.aides[d.cle], valeur: v, choix: choix[d.cle],
@@ -267,11 +280,13 @@ function lignesChoixDe(div) {
     ? { cases: div._paie.cases.filter((x) => x.ligne === i).map((x) => ({ code: x.case, libelle: x.libelle, aide: x.aide && x.aide.aide })) } : {});
 }
 
-/** UNE CARTE NEUVE OU LUE : son élément, sa carte (`c`, ce qu'elle écrit), son identité (`id`, absente : jamais écrite). */
-function carteDEngagement(c, id) {
+/** UNE CARTE NEUVE OU LUE : son élément, sa carte (`c`, ce qu'elle écrit), son identité (`id`, absente : jamais écrite),
+ *  et les cases qu'elle ouvre tant qu'elle n'a pas de paie, quand la route qui l'ouvre les dit (`ouvertes`). */
+function carteDEngagement(c, id, ouvertes) {
   const div = document.createElement("div");
   div.className = "engagement";
   div._carte = c;
+  div._ouvertes = ouvertes;
   if (id) div.dataset.engagement = JSON.stringify(id);
   dessinerCarte(div);
   return div;
@@ -448,6 +463,9 @@ async function changer(div, changements) {
   oublierLesBulles();
   div._proposee = null;
   div._carte = r.brouillon;
+  // Quand l'écriture a fait naître sa première ligne, la route rend ce que la carte montre (`ouvertes`) : il vaut
+  // jusqu'à la paie que l'aperçu rendra. Sinon (`null`), la carte garde ce qu'elle montrait.
+  if (r.ouvertes) div._ouvertes = r.ouvertes;
   div._aCompleter = r.a_completer;
   // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
   if (r.mois !== mois) {
@@ -599,6 +617,9 @@ function poserLesPaies(a) {
     const p = div.dataset.engagement ? a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement) : null;
     const avant = div._paie;
     div._paie = p || null;
+    // Sa paie rendue, ce que la route disait de ses cases avant elle (`ouvertes`) ne vaut plus : la carte se redessine.
+    const oubliees = !!(p && p.carte && div._ouvertes);
+    if (oubliees) div._ouvertes = null;
     // Un engagement validé ouvert et changé : sa carte est celle que le moteur a faite de ses changements.
     if (p && p.brouillon && div._modif) div._carte = p.brouillon;
     // Ce que la carte propose, ce qui ouvre ses branches et ce qu'elle offre de choisir viennent de sa paie : la carte se
@@ -606,7 +627,7 @@ function poserLesPaies(a) {
     // doigts).
     const forme = (x) => JSON.stringify(x ? [x.propose, x.contrat, x.cases, x.aides_de_ligne, x.carte, x.brouillon, !x.a_completer] : null);
     try {
-      if (forme(avant) !== forme(div._paie) && !onYTape(div) && !CALENDRIER_OUVERT) dessinerCarte(div);
+      if ((oubliees || forme(avant) !== forme(div._paie)) && !onYTape(div) && !CALENDRIER_OUVERT) dessinerCarte(div);
       else if (carteFermee(div)) dessinerLaLigne(div);
       else peindreLaPaie(div);
     } catch (e) {
@@ -1013,14 +1034,14 @@ function poserLesCartes(r) {
   const cible = document.getElementById("engagements");
   cible.innerHTML = "";
   r.saisie.engagements.forEach((e, i) => {
-    const div = carteDEngagement(e, r.identites[i]);
+    const div = carteDEngagement(e, r.identites[i], r.ouvertes[i]);
     div._aCompleter = r.a_completer[i];
     cible.appendChild(div);
   });
 }
 
-/* UNE CARTE NEUVE s'ouvre telle que la route la rend (`nouvelle_carte.brouillon` de la route saisie : sa nature et sa
- * ligne) ; elle s'écrit à sa première case remplie, avec ce qu'elle montrait (`enregistrer`), comme une carte copiée. */
+/* UNE CARTE NEUVE s'ouvre telle que la route la rend (`nouvelle_carte.brouillon` de la route saisie : sa nature,
+ * sans ligne avant son salarié) ; elle s'écrit à sa première case remplie, avec ce qu'elle montrait (`enregistrer`), comme une carte copiée. */
 document.getElementById("ajouter-engagement").onclick = () => {
   const div = carteDEngagement(NOUVELLE_CARTE.brouillon, null);
   div._proposee = NOUVELLE_CARTE.enregistrer;
@@ -1038,7 +1059,7 @@ async function copierLEngagement(geste) {
     dire(`${r.phrase} Elle ne s'ouvre pas ici : l'écran a quitté le mois de l'engagement. Revenez-y et copiez de nouveau.`, "erreur");
     return;
   }
-  const div = carteDEngagement(r.brouillon, null);
+  const div = carteDEngagement(r.brouillon, null, r.ouvertes);
   div._proposee = r.enregistrer;
   document.getElementById("engagements").appendChild(div);
   noteSaisie(r.phrase);
