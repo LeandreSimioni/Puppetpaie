@@ -265,3 +265,22 @@ pub fn par_defaut_de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour) -> R<O
     let cat = catalogue(&ctx.racine, jour)?;
     Ok(employees(ctx, &cat, mensuelle, statut, metier.as_ref(), jour)?.par_defaut.map(|r| r.code.clone()))
 }
+
+/// LA RUBRIQUE DE LA PREMIERE LIGNE D'UNE CARTE, qui nait quand elle nomme son salarie (Leandre, 04/12/2026 : « pas de
+/// ligne avant le salarié », « le dernier métier et rubrique doit aussi vivre avec le salarié ») : celle des lignes de
+/// travail (de nature salaire) du dernier contrat du salarie, parmi `du_dernier` (`carte::rubriques_du_contrat`), quand
+/// elles n'en portent qu'une et que la carte l'emploie ; sinon celle d'une ligne neuve de la carte
+/// (`par_defaut_de_la_carte`) ; `None` : la carte n'en propose aucune, et la ligne ne nait pas. Un dernier contrat qui en
+/// porte plusieurs ne dit pas laquelle reprendre : la carte propose alors la sienne.
+pub fn de_la_premiere_ligne(ctx: &Contexte, carte: &Carte, jour: &Jour, du_dernier: &[CodeDeRubrique]) -> R<Option<CodeDeRubrique>> {
+    let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, carte)?;
+    let cat = catalogue(&ctx.racine, jour)?;
+    let e = employees(ctx, &cat, mensuelle, statut, metier.as_ref(), jour)?;
+    let de_travail: Vec<&Rubrique> = cat.iter().filter(|r| du_dernier.contains(&r.code) && r.nature == droit::catalogue::NatureDeRubrique::Salaire).collect();
+    if let [une] = de_travail.as_slice() {
+        if e.employees.iter().any(|r| r.code == une.code) {
+            return Ok(Some(une.code.clone()));
+        }
+    }
+    Ok(e.par_defaut.map(|r| r.code.clone()))
+}
