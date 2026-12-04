@@ -79,11 +79,12 @@ function casesDeLaCarte(div) {
   return [...NOUVELLE_CARTE.cases, ...n.cases, ...(m ? m.cases : [])];
 }
 
-/** CE QUE LA ROUTE DIT DES CASES DE LA CARTE (`cases`, et `ajouter_une_ligne`, le geste qui ajoute une ligne) : sa
- *  carte rendue (`carte` de sa paie), sinon ce que la route qui l'a ouverte ou écrite en dit (`ouvertes` de la route
- *  saisie, d'une copie, d'enregistrer-saisie) ; rien pour une carte neuve jamais écrite. */
+/** CE QUE LA ROUTE DIT DES CASES DE LA CARTE (`cases`, et `ajouter_une_ligne`, le geste qui ajoute une ligne), la
+ *  dernière réponse d'abord : ce que la route qui l'a ouverte ou écrite en dit (`ouvertes` de la route saisie, d'une
+ *  copie, d'enregistrer-saisie), jusqu'à ce que l'aperçu rende sa paie (`poserLesPaies` l'oublie alors), puis sa carte
+ *  rendue (`carte` de sa paie) ; rien pour une carte neuve jamais écrite. */
 function ceQueDitLaRoute(div) {
-  return rendueDe(div) || div._ouvertes || null;
+  return div._ouvertes || rendueDe(div) || null;
 }
 
 /** LA PLACE DE CHAQUE CASE, telle que la route la dit : pour une case de sa nature, celle que la route donne
@@ -111,7 +112,8 @@ function placesDesCases(div) {
     l.forEach((d, i) => { if (rang.has(d.cle)) l[i] = rendues.shift(); });
   });
   // Les cases d'une autre fiche que la route montre sur la carte (`d_une_fiche`), à la place qu'elle leur donne.
-  ((dite && dite.d_une_fiche) || []).forEach((x) => places[x.place].push({ cle: x.case.cle, deFiche: x }));
+  const r = rendueDe(div);
+  ((r && r.d_une_fiche) || []).forEach((x) => places[x.place].push({ cle: x.case.cle, deFiche: x }));
   return places;
 }
 
@@ -461,6 +463,8 @@ async function changer(div, changements) {
   oublierLesBulles();
   div._proposee = null;
   div._carte = r.brouillon;
+  // Ce que la carte écrite montre, la route le rend (`ouvertes`) : il vaut jusqu'à la paie que l'aperçu rendra.
+  div._ouvertes = r.ouvertes;
   div._aCompleter = r.a_completer;
   // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
   if (r.mois !== mois) {
@@ -612,6 +616,9 @@ function poserLesPaies(a) {
     const p = div.dataset.engagement ? a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement) : null;
     const avant = div._paie;
     div._paie = p || null;
+    // Sa paie rendue, ce que la route disait de ses cases avant elle (`ouvertes`) ne vaut plus : la carte se redessine.
+    const oubliees = !!(p && p.carte && div._ouvertes);
+    if (oubliees) div._ouvertes = null;
     // Un engagement validé ouvert et changé : sa carte est celle que le moteur a faite de ses changements.
     if (p && p.brouillon && div._modif) div._carte = p.brouillon;
     // Ce que la carte propose, ce qui ouvre ses branches et ce qu'elle offre de choisir viennent de sa paie : la carte se
@@ -619,7 +626,7 @@ function poserLesPaies(a) {
     // doigts).
     const forme = (x) => JSON.stringify(x ? [x.propose, x.contrat, x.cases, x.aides_de_ligne, x.carte, x.brouillon, !x.a_completer] : null);
     try {
-      if (forme(avant) !== forme(div._paie) && !onYTape(div) && !CALENDRIER_OUVERT) dessinerCarte(div);
+      if ((oubliees || forme(avant) !== forme(div._paie)) && !onYTape(div) && !CALENDRIER_OUVERT) dessinerCarte(div);
       else if (carteFermee(div)) dessinerLaLigne(div);
       else peindreLaPaie(div);
     } catch (e) {

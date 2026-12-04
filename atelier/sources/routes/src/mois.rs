@@ -128,7 +128,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Changer des cases du brouillon d'une carte, et l'écrire.",
         charge: &ChargeCase::CHARGE,
         exemple: r#"{"mois":"2026-11","carte":{"neuve":"cddu_spectacle"},"changements":[{"case":"salarie","valeur":"FULLER"},{"case":"spectacle","valeur":"le-banc-des-menteurs"},{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":1},"taux":150,"lieu":null,"dates":["2026-11-20"],"planning":[]}]}]}"#,
-        rend: "engagement (l'identité écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), a_completer (ce qui lui manque pour être validé, ou null), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé)",
+        rend: "engagement (l'identité écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), ouvertes (ce que la carte écrite montre jusqu'à ce que l'aperçu rende sa paie : cases, chacune sa place, sa ligne née comprise, et ajouter_une_ligne), a_completer (ce qui lui manque pour être validé, ou null), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé)",
         refus: &[OPERATION, FORME, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -324,6 +324,9 @@ struct CarteEcrite {
     engagement: Identite,
     /// Le brouillon tel qu'il est ecrit, chacune de ses cases (`null` : pas encore remplie).
     brouillon: Brouillon,
+    /// Ce que la carte ecrite montre avant que l'apercu rende sa paie (`CasesDeLaSaisie`) : la ligne nee quand elle
+    /// nomme son salarie se montre des cette reponse.
+    ouvertes: CasesDeLaSaisie,
     a_completer: Option<String>,
     /// Quand la carte s'est ecrite ; `null` quand rien n'a change (rien n'est ecrit).
     #[serde(with = "socle::paris::ecrit::seconde::option")]
@@ -714,11 +717,12 @@ fn saisie(ctx: &Contexte, mois: Mois) -> R<SaisieDuMois> {
     // (`engagement::etats::cartes_de_l_ecran`) : ce qui leur manque se dit dans l'apercu, a leur calcul.
     let (_, versements, identites) = engagement::etats::cartes_de_l_ecran(ctx, mois)?;
     let (mut saisie, mut a_completer, identites) = par_date(ctx, saisie, a_completer, identites);
+    let mut ouvertes = saisie.engagements.iter().map(CasesDeLaSaisie::de).collect::<R<Vec<_>>>()?;
     for v in versements {
+        ouvertes.push(CasesDeLaSaisie::du_versement(&v.carte));
         saisie.engagements.push(v.carte);
         a_completer.push(None);
     }
-    let ouvertes = saisie.engagements.iter().map(CasesDeLaSaisie::de).collect::<R<Vec<_>>>()?;
     Ok(SaisieDuMois {
         mois,
         phrase,
@@ -1247,11 +1251,13 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
         if ecrit.as_ref().is_some_and(|o| o.est_valide()) || verrou.is_err() {
             let vue = engagement::stock::vue_du_mois(&ctx.racine, mois)?.ok_or_else(|| refus(format!("{} : la carte ne s'y lit pas.", mois.libelle(Graphie::Accentuee))))?;
             let (k, _) = engagement::stock::designe(&ctx.racine, mois, i)?;
+            let ecrit = brouillon_ecrit(ctx, mois, i)?;
             return Ok(CarteEcrite {
                 phrase: avec_les_heures_a_venir(Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE), heures_a_venir(&brouillon)?),
                 mois,
                 engagement: i.clone(),
-                brouillon: brouillon_ecrit(ctx, mois, i)?,
+                ouvertes: CasesDeLaSaisie::de(&ecrit.en_carte())?,
+                brouillon: ecrit,
                 a_completer: manque_de(ctx, &vue, k).map(|m| m.phrase),
                 enregistre_dit: crate::enveloppe::enregistre_dit(None),
                 enregistre_a: None,
@@ -1373,6 +1379,7 @@ fn carte_ecrite(ctx: &Contexte, mois: Mois, fichiers: engagement::stock::Brouill
         ),
         mois: ecran,
         engagement: id,
+        ouvertes: CasesDeLaSaisie::de(&brouillon.en_carte())?,
         brouillon,
         a_completer,
         enregistre_dit: crate::enveloppe::enregistre_dit(Some(a)),
@@ -1399,6 +1406,7 @@ fn enregistrer_le_versement(
             phrase: Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE),
             mois,
             engagement: id,
+            ouvertes: CasesDeLaSaisie::du_versement(&brouillon.en_carte()),
             brouillon,
             a_completer: manque_du_versement(ctx, mois, &v, &v.carte)?,
             enregistre_dit: crate::enveloppe::enregistre_dit(None),
@@ -1442,6 +1450,7 @@ fn versement_ecrit(ctx: &Contexte, mois: Mois, fichiers: engagement::stock::Brou
         },
         mois,
         engagement: id,
+        ouvertes: CasesDeLaSaisie::du_versement(&v.carte),
         brouillon,
         a_completer,
         enregistre_dit: crate::enveloppe::enregistre_dit(Some(a)),
@@ -2117,6 +2126,11 @@ impl CasesDeLaSaisie {
             None => Vec::new(),
         };
         Ok(CasesDeLaSaisie { cases, ajouter_une_ligne: ajouter_une_ligne(c) })
+    }
+
+    /// Celles de la carte `c` d'un versement de rappels (`CASES_DU_VERSEMENT`, comme sa carte rendue).
+    fn du_versement(c: &SaisieCarte) -> CasesDeLaSaisie {
+        CasesDeLaSaisie { cases: cases_du_versement(), ajouter_une_ligne: ajouter_une_ligne(c) }
     }
 }
 
@@ -4055,6 +4069,11 @@ const CASES_DU_VERSEMENT: [(engagement::saisie::Champ, engagement::carte::PlaceD
     (engagement::saisie::Champ::DatePaiement, engagement::carte::PlaceDeLaCase::Avance),
 ];
 
+/// Les cases ouvertes d'une carte de versement de rappels (`CASES_DU_VERSEMENT`).
+fn cases_du_versement() -> Vec<engagement::carte::CaseOuverte> {
+    CASES_DU_VERSEMENT.iter().map(|&(cle, place)| engagement::carte::CaseOuverte { cle, place }).collect()
+}
+
 /// LA CARTE RENDUE D'UN VERSEMENT DE RAPPELS (`CASES_DU_VERSEMENT`), telle que `carte` le dit dans l'ecran de `mois`, ses
 /// lignes rendues comme celles de toute carte (`lignes_rendues`), et le jour du versement que le moteur prend (`paie` :
 /// le versement calcule ; `None` : il ne se calcule pas).
@@ -4070,7 +4089,7 @@ fn carte_du_versement(ctx: &Contexte, v: &engagement::etats::CarteDeVersement, c
             lignes
         }
     };
-    let cases: Vec<engagement::carte::CaseOuverte> = CASES_DU_VERSEMENT.iter().map(|&(cle, place)| engagement::carte::CaseOuverte { cle, place }).collect();
+    let cases = cases_du_versement();
     Ok(CarteRendue {
         avance: engagement::carte::titre_de_l_avance(cases.iter().map(|c| (c.cle, c.place))),
         cases,
