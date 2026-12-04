@@ -189,6 +189,27 @@ pub struct Aem {
     pub faute: Option<String>,
 }
 
+/// CE QUI MANQUE A UNE AEM LUE POUR ATTESTER UN CONTRAT (`Aem::ce_qui_manque`) : elle en corrige une autre ; ce qu'elle
+/// dit d'elle-meme ne tient pas (la faute, en une phrase) ; ou ses cases qui ne se lisent pas.
+#[derive(Clone, Debug)]
+pub enum ManqueDUneAem {
+    Corrige(NatureDUneAem),
+    Faute(String),
+    Cases(Vec<CaseDUneAem>),
+}
+
+/// UNE CASE D'UNE AEM QUI NE SE LIT PAS : le numero de securite sociale, le mois, les dates du contrat, ses heures,
+/// cachets et jours, son salaire brut, ou, tout le reste lu, une periode dans le mois de l'attestation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CaseDUneAem {
+    Nir,
+    Mois,
+    Dates,
+    Compteurs,
+    Brut,
+    Periode,
+}
+
 /// CE QU'EST UNE AEM QUI CORRIGE : complementaire (sa case cochee), ou rectificative (« positive » ou « negative »).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NatureDUneAem {
@@ -227,36 +248,57 @@ impl Aem {
     }
 
     /// Ce qui manque pour que l'AEM atteste un contrat ; `None` : rien.
-    pub fn manque(&self) -> Option<String> {
+    pub fn ce_qui_manque(&self) -> Option<ManqueDUneAem> {
         if let Some(c) = self.corrige {
-            return Some(format!(
-                "AEM {} : elle corrige une attestation initiale que l'import ne lit pas, elle ne se reprend pas seule ; déposez le bulletin du même mois",
-                c.en_mots()
-            ));
+            return Some(ManqueDUneAem::Corrige(c));
         }
         if let Some(f) = &self.faute {
-            return Some(format!("AEM : {}", f));
+            return Some(ManqueDUneAem::Faute(f.clone()));
         }
-        let mut m: Vec<&str> = Vec::new();
+        let mut m: Vec<CaseDUneAem> = Vec::new();
         if self.identite.nir.is_none() {
-            m.push("le NIR");
+            m.push(CaseDUneAem::Nir);
         }
         if self.mois.is_none() {
-            m.push("le mois");
+            m.push(CaseDUneAem::Mois);
         }
         if self.embauche.is_none() || (self.fin_contrat.is_none() && !self.en_cours) {
-            m.push("les dates du contrat");
+            m.push(CaseDUneAem::Dates);
         }
         if self.heures.is_none() && self.cachets_isoles.is_none() && self.cachets_groupes.is_none() && self.jours.is_none() {
-            m.push("les heures, cachets et jours");
+            m.push(CaseDUneAem::Compteurs);
         }
         if self.brut.is_none() {
-            m.push("le salaire brut");
+            m.push(CaseDUneAem::Brut);
         }
         if m.is_empty() && self.periode.is_none() {
-            m.push("une période dans le mois de l'attestation");
+            m.push(CaseDUneAem::Periode);
         }
-        (!m.is_empty()).then(|| format!("AEM dont {} ne se lit pas", m.join(", ")))
+        (!m.is_empty()).then_some(ManqueDUneAem::Cases(m))
+    }
+
+    /// Ce qui manque, en une phrase (`ce_qui_manque`) ; `None` : rien.
+    pub fn manque(&self) -> Option<String> {
+        Some(match self.ce_qui_manque()? {
+            ManqueDUneAem::Corrige(c) => {
+                format!("AEM {} : elle corrige une attestation initiale que l'import ne lit pas, elle ne se reprend pas seule ; déposez le bulletin du même mois", c.en_mots())
+            }
+            ManqueDUneAem::Faute(f) => format!("AEM : {}", f),
+            ManqueDUneAem::Cases(m) => {
+                let dits: Vec<&str> = m
+                    .iter()
+                    .map(|c| match c {
+                        CaseDUneAem::Nir => "le NIR",
+                        CaseDUneAem::Mois => "le mois",
+                        CaseDUneAem::Dates => "les dates du contrat",
+                        CaseDUneAem::Compteurs => "les heures, cachets et jours",
+                        CaseDUneAem::Brut => "le salaire brut",
+                        CaseDUneAem::Periode => "une période dans le mois de l'attestation",
+                    })
+                    .collect();
+                format!("AEM dont {} ne se lit pas", dits.join(", "))
+            }
+        })
     }
 
     /// Ce que l'AEM dit en commun avec un certificat d'emploi : l'employeur, le salarie, le contrat du mois.

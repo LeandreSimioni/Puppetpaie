@@ -1696,6 +1696,58 @@ fn ne_se_lit_pas_en_entier(nature: NatureDUnePiece, periode: Option<Periode>) ->
     format!("{} Ajoutez sa paie en bas de vos paies.", ne_compte_pas(nature, periode, &format!("{} ne se lit pas en entier", pronom)))
 }
 
+/// CE QUI NE SE LIT PAS DANS UNE AEM DEPOSEE (`import::dsn_aem::PourquoiUneAem`), en mots simples, avec quoi faire : le
+/// fichier se redepose ; un contrat qui ne se lit pas se saisit en bas des paies.
+fn aem_qui_ne_se_lit_pas(pourquoi: &import::dsn_aem::PourquoiUneAem) -> String {
+    use import::dsn_aem::PourquoiUneAem as P;
+    let contrat = match pourquoi {
+        P::Fichier(_) => return "Ce fichier ne s'ouvre pas : il ne compte pas. Déposez-le de nouveau.".to_string(),
+        P::Nir => "Le numéro de sécurité sociale d'un contrat de cette AEM ne se lit pas",
+        P::Dates => "Les dates d'un contrat de cette AEM ne se lisent pas",
+        P::FinAvantDebut => "Un contrat de cette AEM finit avant de commencer",
+        P::DateDAttestation => "La date d'attestation d'un contrat de cette AEM ne se lit pas",
+        P::Compteurs => "Les heures, les cachets ou les jours d'un contrat de cette AEM ne se lisent pas",
+        P::NumeroObjet(_) => return "Le numéro d'objet d'un contrat de cette AEM ne se lit pas : le contrat compte sans lui.".to_string(),
+    };
+    format!("{} : ce contrat ne compte pas. Ajoutez sa paie en bas de vos paies.", contrat)
+}
+
+/// UNE PAGE D'AEM QUI N'ATTESTE PAS DE CONTRAT (`import::aem_lu::Aem::ce_qui_manque` ; `partiel` : ce qui s'en lit,
+/// aucun quand ses libelles ne se lisent pas), en mots simples, avec quoi faire.
+fn aem_refusee(partiel: Option<&import::aem_lu::Aem>) -> String {
+    use import::aem_lu::{CaseDUneAem as C, ManqueDUneAem as M};
+    let periode = partiel.and_then(|a| a.periode);
+    let ajoutez = "Ajoutez sa paie en bas de vos paies.";
+    match partiel.and_then(|a| a.ce_qui_manque()) {
+        None => format!("{} {}", ne_compte_pas(NatureDUnePiece::Aem, periode, "ses libellés s'impriment en signes qui ne se lisent pas"), ajoutez),
+        Some(M::Corrige(c)) => format!(
+            "{} Déposez le bulletin du même mois.",
+            ne_compte_pas(NatureDUnePiece::Aem, periode, &format!("c'est une AEM {}, qui corrige une autre attestation", c.en_mots()))
+        ),
+        Some(M::Faute(f)) => format!("{} {}", ne_compte_pas(NatureDUnePiece::Aem, periode, &f), ajoutez),
+        Some(M::Cases(cases)) => {
+            // Chaque case, et si elle se dit au pluriel.
+            let dits: Vec<(&str, bool)> = cases
+                .iter()
+                .map(|c| match c {
+                    C::Nir => ("le numéro de sécurité sociale", false),
+                    C::Mois => ("le mois", false),
+                    C::Dates => ("les dates du contrat", true),
+                    C::Compteurs => ("les heures, les cachets et les jours", true),
+                    C::Brut => ("le salaire brut", false),
+                    C::Periode => ("des dates dans le mois de l'attestation", true),
+                })
+                .collect();
+            let verbe = match dits.as_slice() {
+                [(_, false)] => "ne se lit pas",
+                _ => "ne se lisent pas",
+            };
+            let mots: Vec<&str> = dits.iter().map(|(m, _)| *m).collect();
+            format!("{} {}", ne_compte_pas(NatureDUnePiece::Aem, periode, &format!("{} {}", et_dits(&mots), verbe)), ajoutez)
+        }
+    }
+}
+
 /// UN BULLETIN QUI NE SE LIT PAS EN ENTIER, dont les dates ne se lisent pas : sa page `page` (a partir de 1) le situe
 /// dans son fichier ; la personne peut saisir sa paie elle-meme.
 fn bulletin_de_la_page(page: usize) -> String {
@@ -2033,8 +2085,8 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                         }
                         let import::aem_lu::Lecture::Lue(a) = p.lecture else {
                             if let import::aem_lu::Lecture::Refusee { partiel, .. } = p.lecture {
-                                let dates = partiel.and_then(|a| a.periode);
-                                pieces.dire(&nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Aem, dates));
+                                let dates = partiel.as_ref().and_then(|a| a.periode);
+                                pieces.a_faire_dire(&nom, &aem_refusee(partiel.as_ref()));
                                 pieces.dates(&nom, dates);
                             }
                             continue;
@@ -2212,17 +2264,20 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
     // Les AEM deposees, par le lecteur de l'import (`dsn_aem::lire_aem`), dans leur copie : ce qu'il dit d'une copie se
     // dit du fichier pose.
     if aem_dir.is_dir() {
-        let (contrats, illisibles, fautes) = import::dsn_aem::lire_aem(&aem_dir)?;
-        // Ce que le lecteur dit d'une AEM qui ne se lit pas est technique : la personne lit qu'elle ne compte pas, une fois
+        // Une case laissee vide (le numero d'objet) ne retire pas le contrat, et les droits ne la lisent pas : seul ce
+        // qui ne se lit pas se dit.
+        let (contrats, illisibles, _) = import::dsn_aem::lire_aem(&aem_dir)?;
+        // Ce qui ne se lit pas dans une AEM se dit sur sa ligne, en mots simples, avec quoi faire : une fois par raison et
         // par fichier.
         let mut dites = std::collections::BTreeSet::new();
-        for n in illisibles.into_iter().chain(fautes) {
+        for n in illisibles {
             let pose = match aem_employeurs.get(&n.fichier) {
                 Some((pose, _, _)) => pose.clone(),
                 None => n.fichier.clone(),
             };
-            if dites.insert(pose.clone()) {
-                pieces.dire(&pose, &ne_se_lit_pas_en_entier(NatureDUnePiece::Aem, None));
+            let phrase = aem_qui_ne_se_lit_pas(&n.pourquoi);
+            if dites.insert((pose.clone(), phrase.clone())) {
+                pieces.a_faire_dire(&pose, &phrase);
             }
         }
         for c in contrats {
