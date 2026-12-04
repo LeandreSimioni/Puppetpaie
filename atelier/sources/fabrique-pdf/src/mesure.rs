@@ -136,8 +136,14 @@ impl Mesure {
     }
 
     /// Le nombre entier le plus proche, la moitié loin de zéro.
-    pub fn arrondi(self) -> i64 {
+    pub(crate) fn arrondi(self) -> i64 {
         produit_sur(self.0, 1, UN) as i64
+    }
+
+    /// Le nombre entier le plus proche, en pixels d'une image : aucun quand la mesure est sous zéro (hors de l'image)
+    /// ou trop grande pour un `u32`.
+    pub fn en_pixels(self) -> Option<u32> {
+        u32::try_from(self.arrondi()).ok()
     }
 
     /// Le plus petit entier qui n'est pas en dessous.

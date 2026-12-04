@@ -764,8 +764,11 @@ fn avec_son_texte(p: &PageLueSurImage, texte: &import::releve::PageRelevee) -> O
         Rotation::Aucune | Rotation::DemiTour => (l, h),
         Rotation::QuartDeTour | Rotation::TroisQuartsDeTour => (h, l),
     };
+    if l.est_nulle() || h.est_nulle() {
+        return None;
+    }
     let (lx, hy) = (Mesure::par_son_texte(p.largeur)?, Mesure::par_son_texte(p.hauteur)?);
-    let en_pixels = |v: Mesure, image: Mesure, page: Mesure| -> Option<u32> { u32::try_from(v.fois_rapport(image, page)?.arrondi().max(0)).ok() };
+    let en_pixels = |v: Mesure, image: Mesure, page: Mesure| -> Option<u32> { v.fois_rapport(image, page)?.en_pixels() };
     let mut places: Vec<MotLuSurImage> = Vec::new();
     for m in texte.mots.iter().filter(|m| !m.texte.trim().is_empty()) {
         let [x0, y0, x1, y1] = m.rect.connue();
@@ -775,8 +778,9 @@ fn avec_son_texte(p: &PageLueSurImage, texte: &import::releve::PageRelevee) -> O
             Rotation::DemiTour => [lu - x1, hu - y1, lu - x0, hu - y0],
             Rotation::TroisQuartsDeTour => [y0, lu - x1, y1, lu - x0],
         };
-        let boite = [en_pixels(a, lx, l)?, en_pixels(b, hy, h)?, en_pixels(c, lx, l)?, en_pixels(d, hy, h)?];
-        places.push(MotLuSurImage { texte: m.texte.clone(), boite });
+        // Un mot du texte hors de l'image (sous zero, au-dela d'un u32) ne s'y place pas : il ne se lit pas sur elle.
+        let (Some(x0), Some(y0), Some(x1), Some(y1)) = (en_pixels(a, lx, l), en_pixels(b, hy, h), en_pixels(c, lx, l), en_pixels(d, hy, h)) else { continue };
+        places.push(MotLuSurImage { texte: m.texte.clone(), boite: [x0, y0, x1, y1] });
     }
     let recouvre = |a: &[u32; 4], b: &[u32; 4]| {
         let large = a[2].min(b[2]).saturating_sub(a[0].max(b[0]));
