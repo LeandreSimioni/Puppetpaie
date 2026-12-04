@@ -604,7 +604,8 @@ var dire = null;
   }
 
   function enIso(texte) {
-    var m = /^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})$/.exec(texte);
+    // « 15/03/2026 », « 15.3.2026 », ou les huit chiffres seuls, « 15032026 » (un clavier de chiffres n'a pas de barre).
+    var m = /^(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4})$/.exec(texte) || /^(\d{2})(\d{2})(\d{4})$/.exec(texte);
     if (!m) return texte;
     var deux = function (x) { return x.length === 1 ? "0" + x : x; };
     return m[3] + "-" + deux(m[2]) + "-" + deux(m[1]);
@@ -622,8 +623,11 @@ var dire = null;
     cal.type = "date";
     cal.tabIndex = -1;
     cal.setAttribute("aria-hidden", "true");
-    if (typeof cal.showPicker === "function") {
-      // Sur un téléphone, le calendrier, pas le clavier ; un navigateur qui ne l'ouvre pas rend le clavier.
+    // Avec une souris, la case se tape : un calendrier ouvert au clic prendrait les touches, et ce qu'on tape après un
+    // clic se perdrait (le rapport d'essai du 04/12/2026, reproduit en Playwright). Au doigt, le calendrier, pas le
+    // clavier ; un navigateur qui ne l'ouvre pas rend le clavier.
+    var auDoigt = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    if (auDoigt && typeof cal.showPicker === "function") {
       i.inputMode = "none";
       i.addEventListener("click", function () {
         cal.value = /^\d{4}-\d{2}-\d{2}$/.test(enIso(i.value)) ? enIso(i.value) : "";
@@ -1126,33 +1130,49 @@ var dire = null;
       }
     };
     // UNE PAIE DES PIÈCES QUI SE CORRIGE (`corrige`) se modifie dans sa rangée : fermée, ses cellules et le bouton qui
-    // l'ouvre (sa rangée se pose dans la case des corrections, remplie de ce que la route dit lu) ; ouverte, sous chaque
-    // colonne qui en tient une, les parties que la route dit de la rangée (`corrige.parties`), et la croix qui la
-    // referme. Une partie qui n'est pas celle que dit la colonne (les jours, sous les heures) porte son libellé.
+    // l'ouvre (sa rangée se pose dans la case des corrections, remplie de ce que la route dit lu) ; ouverte, la fin sous
+    // sa colonne, puis, sur toute la largeur qui suit l'employeur, une petite grille des autres parties que la route dit
+    // de la rangée (`corrige.parties`, dans son ordre), chacune sous son libellé (le rapport d'essai du 04/12/2026 : sous
+    // les colonnes, « 0 | 16 | Jours 4 » se lisait mal), et la croix qui la referme.
     var co = t.saisie.corrige, cc = b.corrections;
     var cparties = {};
     if (cc) cc.parties.forEach(function (p) { cparties[p.cle] = p; });
+    var caseCorrigee = function (cr, n, k) {
+      var p = cparties[k];
+      var i2 = champ(p.forme, p.choix, cr[n][k], function (v) { cr[n][k] = v; calculer(); }, "case-" + co.case + "-" + n + "-" + k);
+      (i2.querySelector("input") || i2).setAttribute("aria-label", p.libelle + " " + (n + 1));
+      return i2;
+    };
     var ligneCorrigee = function (g) {
       var cr = saisie[co.case] || (saisie[co.case] = []);
       var n = cr.findIndex(function (r) { return r.paie === g.corrige.valeur.paie; });
       var r = el("tr", n >= 0 ? "corrigee" : null);
+      var ouvertes = n < 0 ? [] : g.corrige.parties.filter(function (k) { return cparties[k] && cparties[k].ouverte; });
+      var grille = ouvertes.filter(function (k) { return k !== "fin"; });
+      // La grille commence à la première colonne qui tient une de ses parties.
+      var debut = grille.length ? t.colonnes.findIndex(function (col) {
+        return (col.parties || []).some(function (k) { return grille.indexOf(k) >= 0; });
+      }) : -1;
       t.colonnes.forEach(function (col, i) {
+        if (debut >= 0 && i > debut) return;
         var td = cellule(col);
-        var tenues = n < 0 ? [] : (col.parties || []).filter(function (k) {
-          return cparties[k] && cparties[k].ouverte && g.corrige.parties.indexOf(k) >= 0;
-        });
-        if (!tenues.length) {
+        if (i === debut) {
+          td.colSpan = t.colonnes.length - debut;
+          td.className = "grille";
+          var gr = el("div", "grille");
+          grille.forEach(function (k) {
+            var l = el("label");
+            l.append(el("span", "partie", cparties[k].libelle), caseCorrigee(cr, n, k));
+            if (cparties[k].forme === "montant") l.append(el("span", "unite", "€"));
+            gr.append(l);
+          });
+          td.append(gr);
+        } else if (ouvertes.indexOf("fin") >= 0 && (col.parties || []).indexOf("fin") >= 0) {
+          td.append(caseCorrigee(cr, n, "fin"));
+        } else {
           td.textContent = g.cellules[i] || "";
           if (!g.cellules[i]) td.classList.add("vide");
         }
-        tenues.forEach(function (k) {
-          var p = cparties[k];
-          if (p.libelle !== col.libelle) td.append(el("span", "partie", p.libelle));
-          var i2 = champ(p.forme, p.choix, cr[n][k], function (v) { cr[n][k] = v; calculer(); }, "case-" + co.case + "-" + n + "-" + k);
-          (i2.querySelector("input") || i2).setAttribute("aria-label", p.libelle + " " + (n + 1));
-          td.append(i2);
-          if (p.forme === "montant") td.append(el("span", "unite", "€"));
-        });
         r.append(td);
       });
       var fin = el("td", "geste");

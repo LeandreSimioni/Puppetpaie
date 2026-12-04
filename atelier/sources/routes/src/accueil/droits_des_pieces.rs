@@ -256,8 +256,17 @@ struct CorrectionDUnePaie {
     heures: Option<Heures>,
     #[serde(serialize_with = "a_lire")]
     jours: Option<Jours>,
-    #[serde(serialize_with = "a_lire")]
+    #[serde(serialize_with = "en_euros_a_lire")]
     brut: Option<Montant>,
+}
+
+/// UN MONTANT DANS LA VALEUR D'UNE CASE, au centime comme le bulletin l'imprime (« 1 244,20 »,
+/// `socle::texte::chiffres_en_euros`), que `tapee` relit tel quel. Vide, `null`.
+fn en_euros_a_lire<S: serde::Serializer>(m: &Option<Montant>, s: S) -> Result<S::Ok, S::Error> {
+    match m {
+        Some(m) => s.serialize_str(&socle::texte::chiffres_en_euros(*m)),
+        None => s.serialize_none(),
+    }
 }
 
 /// Les cases d'une paie dite par la personne, chacune la forme de son type ; la paie se choisit parmi celles qui se
@@ -637,7 +646,7 @@ fn ecran(
                 range.push("ce que coûte votre travail");
             }
             if !x.embauches.is_empty() || dit_des_debuts {
-                avance.push(BlocDesDroits::Case(debuts(x.embauches, x.demande.into_iter().collect())?));
+                avance.push(BlocDesDroits::Case(debuts(x.embauches, x.demande.into_iter().chain(x.debuts_dit).collect())?));
                 range.push("les dates d'embauche");
             }
             avance.push(BlocDesDroits::Maternite(Box::new(x.maternite)));
@@ -3123,6 +3132,8 @@ struct CalculDesDroits {
     periodes_dit: Vec<String>,
     embauches: Vec<crate::ouverture::Choix>,
     demande: Option<String>,
+    /// Ce que la case des dates d'embauche dit d'une rangee dont la paie n'est plus dans les paies.
+    debuts_dit: Vec<String>,
     /// « Mes indemnités de maternité » (sous « Avancé »).
     maternite: MaterniteDite,
     details: DetailsDits,
@@ -3923,13 +3934,14 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     let annexes = annexes_des_paies(&comptees, &fenetre, &aff.position.constantes);
     let appliquee = annexes.appliquee();
     // Les debuts de contrat que la charge dit des paies des pieces, par le nom de leur paie ; un nom qu'aucune ne porte se
-    // dit.
+    // dit sur la case.
     let mut debuts: BTreeMap<String, Jour> = BTreeMap::new();
+    let mut debuts_dit = Vec::new();
     for d in c.debuts.iter().flatten() {
         if comptees.iter().any(|p| p.id == d.paie && p.prevue.is_none()) {
             debuts.insert(d.paie.clone(), d.debut);
         } else {
-            notes.push(format!("« {} » (Dates d'embauche) n'est le nom d'aucune paie des pièces : cette date ne dit rien.", d.paie));
+            debuts_dit.push(format!("L'embauche du {} ne compte pas : « {} » n'est plus dans vos paies. Choisissez sa paie dans la liste.", d.debut.jj_mm_aaaa(), d.paie));
         }
     }
     // L'ALLOCATION, quand les heures sont la : sous l'annexe qui s'applique, le chiffre exact (Léandre, 27/11/2026 : « il
@@ -4188,6 +4200,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         periodes_dit,
         embauches,
         demande,
+        debuts_dit,
         maternite,
         details: DetailsDits {
             libelle: DETAILS,
