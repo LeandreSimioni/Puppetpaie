@@ -247,7 +247,20 @@ pub struct AnneeDeChomage {
     pub plafonds_repris: Vec<(Annee, Annee)>,
 }
 
+impl MoisDeChomage {
+    /// L'allocation du mois telle qu'on la dit (`AllocationDuJour::apres_participation`) : apres la participation
+    /// retraite, avant la CSG et la CRDS.
+    pub fn apres_participation(&self) -> Montant {
+        self.brute - self.participation
+    }
+}
+
 impl AnneeDeChomage {
+    /// L'allocation de l'annee telle qu'on la dit (`AllocationDuJour::apres_participation`).
+    pub fn apres_participation(&self) -> Montant {
+        self.brute - self.participation
+    }
+
     /// Les jours de l'annee.
     pub fn jours(&self) -> Jours {
         Jours::de_dates(self.periode.jours().count())
