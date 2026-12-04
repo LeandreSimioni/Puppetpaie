@@ -1957,6 +1957,7 @@ pub(crate) fn poser_les_paies_ecrites(mois: Mois, objets: &[Objet], cartes: &mut
 
 /// La saisie `data` telle que l'ecran la calcule : chaque carte validee avec les lignes de sa paie ecrite du mois, comme
 /// sa validation la refait (`poser_les_paies_ecrites`). La vue du mois (`stock::vue_du_mois`) ne les porte pas.
+#[cfg(feature = "ecran")]
 pub(crate) fn avec_les_paies_ecrites(racine: &Path, data: &crate::saisie::VueDuMois) -> R<crate::saisie::VueDuMois> {
     let mut data = data.clone();
     if data.engagements.iter().any(|e| e.valide.is_some()) {
