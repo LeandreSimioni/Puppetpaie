@@ -240,23 +240,31 @@ fn archiver_installation(code: &Path, cle: CleDArchive) -> R<Vec<u8>> {
 
 /// LES ARCHIVES DES FICTIVES DE LA DEMO (`moteur maj --archiver-la-demo --logiciel L --sortie S`) : une par fictive du
 /// catalogue (`<code>/donnees/fictives-livrees.json`), `<dossier>.tar.gz` dans `sortie`, que la page de la demo
-/// telecharge au clic sur sa tuile (`atelier/site/demo/moteur.js`, l'import `telecharger`). Chacune porte ce que livre sa
-/// fictive (`fictives_livrees` : les memes exclusions que l'archive signee, `hors_d_une_fictive_livree`), chemins
-/// relatifs a son dossier, en tar (ustar ; un nom de plus de 100 octets passe en nom long GNU), compresse en gzip ; dates
-/// fixes : deux publications aux memes fictives ecrivent les memes octets. Rend les noms ecrits.
+/// telecharge au clic sur sa tuile (`atelier/site/demo/moteur.js`, l'import `telecharger`). Chacune porte exactement ce
+/// que l'archive signee des fictives porte pour elle (`entrees_des_fictives` : ses fichiers livres, aux exclusions de
+/// `hors_d_une_fictive_livree`, et sa marque `LIVREE`), chemins relatifs a son dossier, en tar (ustar ; un nom de plus
+/// de 100 octets passe en nom long GNU), compresse en gzip ; dates fixes : deux publications aux memes fictives ecrivent
+/// les memes octets. Rend les noms ecrits.
 pub fn archiver_la_demo(code: &Path, sortie: &Path) -> R<Vec<NomDeFichier>> {
     let catalogue: compagnie::installation::CatalogueDesFictives =
         socle::forme::lire_fichier(&code.join("donnees").join(compagnie::installation::CATALOGUE_DES_FICTIVES), "Le catalogue des compagnies fictives ne se lit pas : marquez d'abord les fictives.")?;
     let dossier = base(code)?.join(compagnie::installation::DOSSIER_FICTIVES);
-    let livres = fictives_livrees(code)?;
+    let (entrees, en_plus, _) = entrees_des_fictives(code)?;
     std::fs::create_dir_all(sortie).map_err(|e| du_disque(sortie, &e))?;
     let mut ecrites = Vec::new();
     for f in catalogue.fictives {
+        let tete = format!("{}/{}/", compagnie::installation::DOSSIER_FICTIVES, f.dossier);
         let mut tar = Vec::new();
-        for rel in livres.iter().filter_map(|r| r.strip_prefix(&f.dossier).ok()) {
-            let chemin = dossier.join(&f.dossier).join(rel);
-            let octets = std::fs::read(&chemin).map_err(|e| du_disque(&chemin, &e))?;
-            entree_tar(&mut tar, rel.to_string_lossy().replace('\\', "/").as_bytes(), &octets);
+        for (nom, chemin, _) in &entrees {
+            if let Some(rel) = nom.strip_prefix(&tete) {
+                let octets = std::fs::read(chemin).map_err(|e| du_disque(chemin, &e))?;
+                entree_tar(&mut tar, rel.as_bytes(), &octets);
+            }
+        }
+        for (nom, octets) in &en_plus {
+            if let Some(rel) = nom.strip_prefix(&tete) {
+                entree_tar(&mut tar, rel.as_bytes(), octets);
+            }
         }
         if tar.is_empty() {
             return Err(au_chemin("Une compagnie fictive du catalogue n'est pas livrée : son archive serait vide.", &dossier.join(&f.dossier)));
