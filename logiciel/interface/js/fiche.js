@@ -156,7 +156,7 @@ async function ouvrirLaFicheRendue(fiche) {
   retenirLEcran(cases, { enregistrer: () => enregistrerFiche(fiche), jeter: () => dessinerFormulaire(fiche), quandChange: montrerModifie });
 }
 
-/* CE QUE LA FICHE MONTRE QUAND ON Y TAPE : la mention « modifié », et « Annuler », qu'une fiche sans liste (Entreprise)
+/* CE QUE LA FICHE MONTRE QUAND ON Y TAPE : la mention « modifié », et « Annuler », qu'une fiche sans liste (Employeur)
  * ne montre qu'après un changement ; revenu à ce qui était, elles s'effacent. */
 function montrerModifie(change) {
   const t = document.getElementById("config-modifie");
@@ -330,7 +330,7 @@ function enEuros(v, max = 20) {
  * qu'on a tapé ne s'écrit pas. Enregistrer referme la fiche et revient à la
  * liste (ecrireFiche) ; Annuler aussi, sans rien écrire : une fiche neuve
  * n'est pas créée, une fiche existante reste telle qu'elle est enregistrée.
- * La fiche Entreprise n'a pas de liste où revenir : Annuler y reprend ce
+ * La fiche Employeur n'a pas de liste où revenir : Annuler y reprend ce
  * qui est enregistré, et ne se montre que si l'on a changé quelque chose.
  * C'est le « jeter » de la boîte des changements non enregistrés
  * (`quitterLEcran`), demandé d'un geste : il ne redemande pas. */

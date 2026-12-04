@@ -1,6 +1,6 @@
 {
   "quoi": "La PREVOYANCE des salaries permanents, telle que la fixe la convention collective -- pas telle que la facture un organisme. C'est un catalogue de BRANCHE, livre avec le logiciel et le meme pour toutes les compagnies : le taux obligatoire, son assiette, sa repartition, qui en beneficie et a partir de quand, et les options que la branche laisse a l'entreprise. Ce que chaque compagnie decide, elle l'ecrit sur sa fiche (`prevoyance_permanents`) ; ce que la loi impose, le moteur l'applique sans le demander. Lu par `droit::bareme::prevoyance` (sa forme : `Catalogue`).",
-  "note": "Un bareme est la paie d'UNE compagnie : ses taux notifies (AT), son plafond, ses choix. Un taux conventionnel, lui, est le meme pour toutes les entreprises de la branche, et une compagnie qui installe PuppetPaie ne doit pas avoir a le retrouver elle-meme : il est donc livre avec le code, comme `minima-conventionnels.json`. Ce fichier porte le MINIMUM conventionnel, jamais le contrat d'une entreprise. Une entreprise peut souscrire mieux (fiche Entreprise, « Prévoyance des permanents », regime « contrat » avec ses taux t1_non_cadre, t1_cadre, part_patronale) ; le moteur verifie alors que son contrat atteint le minimum de la branche, et refuse sinon. Elle ne peut pas souscrire moins, ni rien souscrire : l'adhesion est obligatoire des lors qu'on applique la convention. L'extension facultative de la garantie a la tranche 2 conventionnelle (du plafond a QUATRE plafonds), « tous » ou « cadres », se souscrit aupres de l'organisme ; la dire sur la fiche sans l'avoir souscrite ferait cotiser dans le vide. La reference d'adhesion (S21.G00.70.013) se lit sur la fiche de parametrage de l'organisme. Dix conventions sont relevees ici ; Audiens en sert treize (guide pratique 2026, p. 42). Pour une convention qui n'y est pas, le moteur REFUSE de payer un permanent plutot que d'appliquer le taux d'une branche voisine, et dit quoi relever : le titre prevoyance de la convention, puis une entree ici avec ses sources. Les taux de prevoyance des INTERMITTENTS ne sont pas ici : ils sont dans le bareme (l'accord interbranches, et la couche `par_convention` de la 1285 pour son complement).",
+  "note": "Un bareme est la paie d'UNE compagnie : ses taux notifies (AT), son plafond, ses choix. Un taux conventionnel, lui, est le meme pour toutes les entreprises de la branche, et une compagnie qui installe PuppetPaie ne doit pas avoir a le retrouver elle-meme : il est donc livre avec le code, comme `minima-conventionnels.json`. Ce fichier porte le MINIMUM conventionnel, jamais le contrat d'une entreprise. Une entreprise peut souscrire mieux (fiche Employeur, « Prévoyance des permanents », regime « contrat » avec ses taux t1_non_cadre, t1_cadre, part_patronale) ; le moteur verifie alors que son contrat atteint le minimum de la branche, et refuse sinon. Elle ne peut pas souscrire moins, ni rien souscrire : l'adhesion est obligatoire des lors qu'on applique la convention. L'extension facultative de la garantie a la tranche 2 conventionnelle (du plafond a QUATRE plafonds), « tous » ou « cadres », se souscrit aupres de l'organisme ; la dire sur la fiche sans l'avoir souscrite ferait cotiser dans le vide. La reference d'adhesion (S21.G00.70.013) se lit sur la fiche de parametrage de l'organisme. Dix conventions sont relevees ici ; Audiens en sert treize (guide pratique 2026, p. 42). Pour une convention qui n'y est pas, le moteur REFUSE de payer un permanent plutot que d'appliquer le taux d'une branche voisine, et dit quoi relever : le titre prevoyance de la convention, puis une entree ici avec ses sources. Les taux de prevoyance des INTERMITTENTS ne sont pas ici : ils sont dans le bareme (l'accord interbranches, et la couche `par_convention` de la 1285 pour son complement).",
   "obligation_cadre": {
     "taux_t1": 1.5,
     "part_patronale": 100,
@@ -144,7 +144,7 @@
       "en_vigueur": "2015-01-01",
       "etat": "version de l'article IX.2 en vigueur etendue depuis le 01/01/2015 (avenant n° 5 du 31/05/2013), sans modification depuis dans la base KALI au 25/09/2026",
       "applicable": true,
-      "note": "La 2642 n'a PAS de regime de frais de sante (rien au titre IX ni ailleurs dans la base KALI au 25/09/2026) : c'est le contrat de chaque entreprise, au minimum legal (art. L911-7 CSS, la moitie a la charge de l'employeur), son taux sur la fiche Entreprise (`sante_permanents.taux_contrat`).",
+      "note": "La 2642 n'a PAS de regime de frais de sante (rien au titre IX ni ailleurs dans la base KALI au 25/09/2026) : c'est le contrat de chaque entreprise, au minimum legal (art. L911-7 CSS, la moitie a la charge de l'employeur), son taux sur la fiche Employeur (`sante_permanents.taux_contrat`).",
       "obligatoire": {
         "taux": 1.0,
         "base": "t1_mensuelle",
@@ -171,7 +171,7 @@
       "en_vigueur": "2022-09-01",
       "etat": "chapitre VII du titre IV dans sa version de l'avenant du 19/07/2022 (en vigueur etendue au 01/09/2022), sans modification depuis dans la base KALI au 25/09/2026",
       "applicable": true,
-      "note": "Aucun taux, aucun organisme. L'article 25 du titre Ier renvoie la prevoyance aux titres II a IV ; l'article 45 du titre II ne vise que les techniciens INTERMITTENTS. Sante : pas de regime de branche, le contrat de chaque entreprise au minimum legal (art. L911-7 CSS), son taux sur la fiche Entreprise (`sante_permanents.taux_contrat`), comme pour la 2642.",
+      "note": "Aucun taux, aucun organisme. L'article 25 du titre Ier renvoie la prevoyance aux titres II a IV ; l'article 45 du titre II ne vise que les techniciens INTERMITTENTS. Sante : pas de regime de branche, le contrat de chaque entreprise au minimum legal (art. L911-7 CSS), son taux sur la fiche Employeur (`sante_permanents.taux_contrat`), comme pour la 2642.",
       "obligatoire": {
         "taux": 0.0,
         "base": "t1_mensuelle",
@@ -228,7 +228,7 @@
       "etat": "annexe 6 en vigueur etendue au 01/01/2024 (arrete du 30/11/2023), sans modification dans la base KALI au 27/09/2026",
       "applicable": true,
       "contrat_requis": true,
-      "note": "L'annexe 6 institue un socle minimum de garanties identiques pour l'ensemble des salaries, cadres et non cadres, seule la contribution patronale differant (preambule) -- deces, incapacite, invalidite (4.1), sur la remuneration brute annuelle dans la limite des tranches A et B, quatre plafonds (article 3). L'article 5 fixe la REPARTITION, pas le taux : le taux est celui du contrat de l'entreprise, que le moteur demande (`contrat_requis`) et n'invente pas. Sante : pas de regime de branche, une assurance frais medicaux mise en place dans chaque entreprise (article 54.2), au panier de soins ; son taux sur la fiche Entreprise (`sante_permanents.taux_contrat`), comme pour la 2642.",
+      "note": "L'annexe 6 institue un socle minimum de garanties identiques pour l'ensemble des salaries, cadres et non cadres, seule la contribution patronale differant (preambule) -- deces, incapacite, invalidite (4.1), sur la remuneration brute annuelle dans la limite des tranches A et B, quatre plafonds (article 3). L'article 5 fixe la REPARTITION, pas le taux : le taux est celui du contrat de l'entreprise, que le moteur demande (`contrat_requis`) et n'invente pas. Sante : pas de regime de branche, une assurance frais medicaux mise en place dans chaque entreprise (article 54.2), au panier de soins ; son taux sur la fiche Employeur (`sante_permanents.taux_contrat`), comme pour la 2642.",
       "obligatoire": {
         "base": "t1_mensuelle",
         "part_patronale": 50,
@@ -291,7 +291,7 @@
       "en_vigueur": "2012-05-30",
       "etat": "article 4 dans sa version du 30/05/2012, sans modification dans la base KALI au 27/09/2026",
       "applicable": true,
-      "note": "Sante : pas de regime de branche (rien dans la base KALI au 27/09/2026) ; le contrat de chaque entreprise, au minimum legal (L911-7 CSS), son taux sur la fiche Entreprise (`sante_permanents.taux_contrat`).",
+      "note": "Sante : pas de regime de branche (rien dans la base KALI au 27/09/2026) ; le contrat de chaque entreprise, au minimum legal (L911-7 CSS), son taux sur la fiche Employeur (`sante_permanents.taux_contrat`).",
       "obligatoire": {
         "taux": 1.07,
         "base": "t1_mensuelle",
@@ -328,7 +328,7 @@
       "en_vigueur": "2025-01-01",
       "etat": "accord du 13/12/2024 (VIGUEUR_ETEN dans la base KALI au 25/09/2026) ; ses taux ne sont pas dans KALI (« tableau non reproduit »), ils sont au BOCC 2025/4, fascicule 10, p. 41-42",
       "applicable": true,
-      "note": "L'accord « se substitue à l'ancien article 21.2 et l'ancienne sous-annexe 3 de l'annexe 1 » de la CCN de l'edition phonographique (article 1er). Sante : pas de regime de branche pour le disque (rien dans la base KALI au 25/09/2026 ; la garantie « aide aux aidants » de l'avenant du 05/09/2025 est propre a l'edition de livres) ; le contrat de chaque entreprise, au minimum legal (L911-7 CSS), son taux sur la fiche Entreprise (`sante_permanents.taux_contrat`).",
+      "note": "L'accord « se substitue à l'ancien article 21.2 et l'ancienne sous-annexe 3 de l'annexe 1 » de la CCN de l'edition phonographique (article 1er). Sante : pas de regime de branche pour le disque (rien dans la base KALI au 25/09/2026 ; la garantie « aide aux aidants » de l'avenant du 05/09/2025 est propre a l'edition de livres) ; le contrat de chaque entreprise, au minimum legal (L911-7 CSS), son taux sur la fiche Employeur (`sante_permanents.taux_contrat`).",
       "obligatoire": {
         "taux": 1.3,
         "base": "t1_mensuelle",

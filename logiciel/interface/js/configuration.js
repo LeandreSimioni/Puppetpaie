@@ -39,7 +39,7 @@ function comparerCases(x, y, ...options) {
 
 function dessinerConfig() {
   const liste = document.getElementById("config-liste");
-  // L'encart de suppression suit la fiche Entreprise : il ne se pose qu'avec elle (`ouvrirLaFicheRendue`), sinon il
+  // L'encart de suppression suit la fiche Employeur : il ne se pose qu'avec elle (`ouvrirLaFicheRendue`), sinon il
   // s'affiche seul en haut le temps que la route `fiche` réponde.
   const suppression = document.getElementById("config-suppression");
   if (suppression) suppression.innerHTML = "";
@@ -873,7 +873,7 @@ function poserLesRubriques(cible, r) {
   peindre();
 }
 
-/* SUPPRIMER LA COMPAGNIE , sous la fiche Entreprise. Le moteur dit si elle se supprime
+/* SUPPRIMER LA COMPAGNIE , sous la fiche Employeur. Le moteur dit si elle se supprime
    (`supprimable` de la route `etat` : jamais une fictive livrée, qui se remet à zéro) et ce que la boîte demande
    (`compagnie-supprimer`, sans `confirme`) : ce qui sera effacé ; une compagnie réelle, le rappel de la conservation des
    bulletins, la sauvegarde si un Drive est lié, puis le mot de passe du logiciel (le popup de chaque acte qui engage,

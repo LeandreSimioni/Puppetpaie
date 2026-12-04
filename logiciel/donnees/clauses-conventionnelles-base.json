@@ -28,7 +28,7 @@
         },
         "cadres_de_direction": {
           "quoi": "Annexe I, titre V, art. 5.1 : les fonctions administratives classées cadre groupe 1 (le directeur général, le directeur, le directeur délégué, l'administrateur général, le secrétaire général, le directeur administratif et financier, le directeur artistique).",
-          "note": "Le métier de l'engagement le dit par son niveau dans la grille administrative (`emplois-base.json`, `classification_3090`), et seulement dans l'annexe I que dit la fiche de l'entreprise (`annexe_convention`). La norme DSN classe 03 le « cadre dirigeant (votant au collège employeur des élections prud'homales) » (S21.G00.40.002) : aucun texte déposé ne dit que le cadre de direction de l'annexe I en est un ; la DSN le déclare 04, comme tout cadre de la convention.",
+          "note": "Le métier de l'engagement le dit par son niveau dans la grille administrative (`emplois-base.json`, `classification_3090`), et seulement dans l'annexe I que dit la fiche de l'employeur (`annexe_convention`). La norme DSN classe 03 le « cadre dirigeant (votant au collège employeur des élections prud'homales) » (S21.G00.40.002) : aucun texte déposé ne dit que le cadre de direction de l'annexe I en est un ; la DSN le déclare 04, comme tout cadre de la convention.",
           "source": {
             "idcc": "3090",
             "emetteur": "convention",

@@ -1535,7 +1535,7 @@ async function ecrireDansUneFiche(geste, donnees, en_plus = {}) {
  *  de ses cases, ce qu'elles disaient à l'ouverture (`lesCasesLues`), ce qui l'enregistre (`enregistrer` : vrai quand
  *  c'est écrit), ce qui le reprend tel qu'il est enregistré quand on jette (`jeter`, s'il en a), et ce qui montre, à
  *  chaque frappe, s'il a changé (`quandChange`, s'il en a). Plusieurs peuvent être à l'écran ensemble : la fiche
- *  Entreprise et « Pour démarrer » au-dessus d'elle. */
+ *  Employeur et « Pour démarrer » au-dessus d'elle. */
 let ECRANS_RETENUS = [];
 
 /** Ce que disent les cases d'un bloc, tel qu'on le compare. */

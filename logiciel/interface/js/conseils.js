@@ -1,5 +1,5 @@
 /* LES CONSEILS « LE SAVIEZ-VOUS ? ». Une option de
- * la fiche Entreprise, décochée par défaut : sans elle, le moteur ne rend
+ * la fiche Employeur, décochée par défaut : sans elle, le moteur ne rend
  * rien, et rien ne s'affiche. Tout se décide dans le moteur
  * (moteur/src/compagnie/conseils.rs, la banque dans donnees/conseils.json) ; la page
  * affiche :
