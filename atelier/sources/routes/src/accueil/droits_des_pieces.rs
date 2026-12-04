@@ -2436,8 +2436,6 @@ impl PaieComptee {
         }
     }
 
-    /// Ses cachets : ceux que sa piece ou la personne dit ; une paie de technicien (annexe 8) n'en a aucun quand rien ne
-    /// s'en lit : seul un artiste recoit des cachets (annexe 10, art. 3), la case n'a pas de sens pour elle.
     /// SES HEURES, telles qu'elles se comptent : celles que sa piece dit ; aucune, quand une piece lue par son texte paie
     /// des cachets sans imprimer d'heures (un cachet vaut 12 heures, annexe X, art. 3 §1 : ce n'est pas un manque, rien
     /// n'est a demander) ; vide quand elles ne se lisent pas sur une image (la valeur existe, elle se demande).
@@ -2449,6 +2447,8 @@ impl PaieComptee {
         }
     }
 
+    /// Ses cachets : ceux que sa piece ou la personne dit ; une paie de technicien (annexe 8) n'en a aucun quand rien ne
+    /// s'en lit : seul un artiste recoit des cachets (annexe 10, art. 3), la case n'a pas de sens pour elle.
     fn cachets_comptes(&self) -> Option<Cachets> {
         match (self.cachets, &self.annexe) {
             (Some(c), _) => Some(c),
