@@ -778,6 +778,27 @@ var dire = null;
     return s;
   }
 
+  // MES INDEMNITÉS DE MATERNITÉ : le titre, les deux cases, la réponse en gras, puis ce que la route dit dessous ; la
+  // dernière phrase porte « le calcul », replié, quand la route en rend un. Tout est dit par la route.
+  function maternite(b) {
+    var s = el("section", "bloc");
+    s.append(el("h3", null, b.titre), dessinerCase(b.debut), dessinerCase(b.jours_france_travail));
+    if (b.reponse) {
+      var p = el("p");
+      p.append(el("b", null, b.reponse));
+      s.append(p);
+    }
+    var dit = b.dit.slice();
+    var derniere = b.calcul && dit.length ? dit.pop() : null;
+    dit.forEach(function (d) { s.append(el("p", null, d)); });
+    if (derniere !== null) {
+      var titre = el("summary");
+      titre.append(el("span", null, derniere + " ·"), el("span", "voir", b.voir));
+      s.append(replie("maternite", [liste(b.calcul)], titre, "pieces-repliees"));
+    }
+    return s;
+  }
+
   // UN CALCUL EN LIGNES que la route rend : chaque ligne [quoi, valeur], puis le total, en gras.
   function calcul(c) {
     var g = el("div", "calcul");
@@ -1450,6 +1471,7 @@ var dire = null;
     if (b.est === "case") cases.push(b);
     if (b.est === "visee") cases.push(b.case);
     if (b.est === "annee" && b.case) cases.push(b.case);
+    if (b.est === "maternite") cases.push(b.debut, b.jours_france_travail);
     if (b.est === "paies") {
       cases.push(b.lignes);
       if (b.corrections) cases.push(b.corrections);
@@ -1491,6 +1513,7 @@ var dire = null;
     if (b.est === "visee") return visee(b);
     if (b.est === "annee") return annee(b);
     if (b.est === "cout") return cout(b);
+    if (b.est === "maternite") return maternite(b);
     if (b.est === "paies") return paies(b);
     if (b.est === "depot") return depot(b);
     if (b.est === "pieces") return pieces(b);

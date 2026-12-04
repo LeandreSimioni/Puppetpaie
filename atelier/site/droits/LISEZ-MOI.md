@@ -39,9 +39,16 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     manqué ; ni nom, ni NIR, ni montant) et l'envoie par l'envoi de la démo. Quand aucune n'a rien à faire ni de paie
     sous le minimum, la liste se replie (« 9 pièces lues ▸ voir la liste ») ;
   - « ▸ Avancé » (`avance`), replié : ce que la route y range (l'allocation visée, l'année de chômage et ses
-    graphiques, ce que coûte le travail à l'employeur, les dates d'embauche, « Détails du calcul », et ce que dit
-    chaque pièce, avec les bouts d'image à vérifier), dessiné comme le reste. Rien de cela ne se montre hors
-    d'« Avancé ».
+    graphiques, ce que coûte le travail à l'employeur, les dates d'embauche, « Mes indemnités de maternité »,
+    « Détails du calcul », et ce que dit chaque pièce, avec les bouts d'image à vérifier), dessiné comme le reste. Rien
+    de cela ne se montre hors d'« Avancé ».
+  - « Mes indemnités de maternité » (`maternite`, les maquettes de Léandre du 04/12/2026, ticket 728) : la case du début
+    du congé et celle des jours payés par France Travail, dont l'aide, que la route rend, dit les mois de l'attestation
+    à demander ; puis la réponse en gras (« Vous y avez droit : environ … € par jour, 112 jours. »), ce qui ouvre le
+    droit (« … cachets dans l'année avant le congé (il en faut 36) »), ou ce qui manque, ou ce qu'il faut saisir, et
+    « ▸ le calcul », replié sous la dernière phrase : chaque étape, une ligne. Sans début du congé, le bloc ne dit que de
+    le saisir. Le calcul est celui du moteur (`droit::maternite`, sur les textes de
+    `atelier/reference/sources/ij-maternite-intermittents/`) ; la page ne calcule rien.
   - « Ce que coûte votre travail à l'employeur » (`cout`), seulement quand chaque paie des 12 mois dit son coût sur son
     bulletin (le total versé par l'employeur, sinon le brut et les cotisations patronales imprimées ; une attestation
     employeur, une image ou une ligne prévue ne le disent pas, et le bloc n'existe pas) : la phrase de ce que le calcul
