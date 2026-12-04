@@ -1105,6 +1105,9 @@ const PIECE_INCONNUE: &str = "Ce n'est ni un bulletin de paie, ni une AEM, ni un
 /// Ce que la route dit d'une page d'un PDF a texte qui n'est qu'une image.
 const PAGE_EN_IMAGE: &str = "Une page est une image qui ne s'est pas lue : elle ne compte pas.";
 
+/// Ce que la route dit d'un zip range dans trop de zips l'un dans l'autre (`import::tri::Sorte::ArchiveTropProfonde`).
+const ARCHIVE_TROP_PROFONDE: &str = "Cette archive est rangée dans trop d'archives : elle ne s'ouvre pas, ses fichiers ne comptent pas. Sortez-les et déposez-les.";
+
 /// Ce que la route dit d'une page seule ou rien ne se reconnait, dans une piece dont d'autres pages se lisent.
 const PAGE_INCONNUE: &str = "Une page n'est ni un bulletin de paie, ni une AEM, ni un certificat Congés Spectacles : elle ne compte pas.";
 
@@ -1770,6 +1773,9 @@ struct CeQuiSeDitDUnFichier {
     a_verifier: Vec<BoutAVerifier>,
     /// Ses paies sous le minimum de leur convention (`minimum_du_bulletin`).
     minimums: Vec<SousLeMinimumDit>,
+    /// Ce que sa ligne dit toujours, quoi qu'il s'en lise d'autre, avec ce qu'il faut faire (`a_faire_dire` : une
+    /// archive rangee dedans qui ne s'ouvre pas).
+    a_faire: Vec<String>,
 }
 
 /// UNE PAIE D'UN BULLETIN DEPOSE SOUS LE MINIMUM DE SA CONVENTION, sur la ligne de sa piece (la maquette de Leandre du
@@ -1851,6 +1857,16 @@ impl DitDesPieces {
             Some(d) => format!("{} : {}", d, phrase),
         };
         self.fichiers.entry(pose.to_string()).or_default().dit.push(dite);
+    }
+
+    /// Ce que la route dit de `chemin` (`dire`), que la ligne du fichier pose dit aussi, avec ce qu'il faut faire, meme
+    /// quand d'autres de ses pieces se lisent.
+    fn a_faire_dire(&mut self, chemin: &str, phrase: &str) {
+        self.dire(chemin, phrase);
+        let f = self.fichiers.entry(fichier_pose(chemin).to_string()).or_default();
+        if let Some(d) = f.dit.last().cloned() {
+            f.a_faire.push(d);
+        }
     }
 
     /// La phrase `phrase` sous le fichier pose d'ou vient `chemin`, telle quelle.
@@ -2155,6 +2171,11 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
             }
             // Une archive se dit par ce qu'elle contient : ses fichiers ont chacun leur ligne.
             Sorte::Archive => pieces.nature(&nom, NatureDUnePiece::Archive),
+            // Un zip range dans trop de zips ne s'ouvre pas : sa ligne dit de deposer ses fichiers sortis.
+            Sorte::ArchiveTropProfonde => {
+                pieces.a_faire_dire(&nom, ARCHIVE_TROP_PROFONDE);
+                pieces.nature(&nom, NatureDUnePiece::Archive);
+            }
             // Une copie exacte d'une piece deja deposee : la piece dont elle est la copie.
             Sorte::Doublon => {
                 if let Some(premier) = &f.doublon_de {
@@ -2177,8 +2198,14 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
             Sorte::Contrat => {
                 pieces.dire(&nom, "C'est un contrat : il ne compte pas. Déposez les bulletins de ses paies.");
             }
+            // Dans une archive (une archive rangee dedans qui ne s'ouvre pas, une entree qui ne s'extrait pas), la ligne de
+            // l'archive le dit, meme quand ses autres pieces se lisent.
             Sorte::Illisible | Sorte::Autre => {
-                pieces.dire(&nom, &format!("Ce fichier ne se lit pas : il ne compte pas. {}", ACCEPTEES));
+                let phrase = format!("Ce fichier ne se lit pas : il ne compte pas. {}", ACCEPTEES);
+                match f.archive {
+                    Some(_) => pieces.a_faire_dire(&nom, &phrase),
+                    None => pieces.dire(&nom, &phrase),
+                }
             }
         }
     }
@@ -3696,6 +3723,10 @@ fn pieces_dites(pieces: DitDesPieces, attestees: &[Attestee], mut a_faire: BTree
             false => format!(" · {}", employeurs.join(", ")),
         };
         let d_un_autre_bulletin = f.dates.iter().any(|d| attestees.iter().any(|a| a.fichier != fichier && a.source == Source::Bulletin && a.periode.croise(d).is_some()));
+        // Ce que la ligne dit toujours (une archive rangee dedans qui ne s'ouvre pas) vient avec ce qu'il y a a faire.
+        if !f.a_faire.is_empty() {
+            a_faire.entry(fichier.clone()).or_default().extend(f.a_faire.iter().map(|p| AFaireDUnePiece { phrase: p.clone(), remplir: None }));
+        }
         let (marque, phrase, remplir) = match a_faire.remove(&fichier) {
             Some(faits) => {
                 let phrase = faits.iter().map(|x| x.phrase.as_str()).collect::<Vec<_>>().join(" ");

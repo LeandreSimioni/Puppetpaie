@@ -58,6 +58,9 @@ pub enum Sorte {
     PdfSansTexte,
     Contrat,
     Archive,
+    /// Un zip range dans trop de zips l'un dans l'autre (`PROFONDEUR_MAX`) : il ne s'ouvre pas, ses fichiers se
+    /// deposent sortis.
+    ArchiveTropProfonde,
     Doublon,
     Illisible,
     Autre,
@@ -72,6 +75,7 @@ impl Sorte {
             Sorte::PdfSansTexte => "pdf_sans_texte",
             Sorte::Contrat => "contrat",
             Sorte::Archive => "archive",
+            Sorte::ArchiveTropProfonde => "archive_trop_profonde",
             Sorte::Doublon => "doublon",
             Sorte::Illisible => "illisible",
             Sorte::Autre => "autre",
@@ -366,6 +370,7 @@ impl Trieur {
     /// Un zip : ouvert dans son propre sous-dossier de `travail/`, puis son contenu trie a la suite.
     fn ouvrir_archive(&mut self, mut f: Fichier, octets: &[u8], empreinte: &Empreinte, profondeur: usize) -> R<()> {
         if profondeur >= PROFONDEUR_MAX {
+            f.sorte = Sorte::ArchiveTropProfonde;
             f.raison = Some(format!("zip rangé à plus de {} niveaux de zips l'un dans l'autre : pas ouvert", PROFONDEUR_MAX));
             self.fichiers.push(f);
             return Ok(());

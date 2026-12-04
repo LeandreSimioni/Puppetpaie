@@ -1609,7 +1609,7 @@ fn trier_et_lire(
             Sorte::Contrat => (Sort::Contrat, tri_raison),
             Sorte::Archive => (Sort::Archive, tri_raison),
             Sorte::Doublon => (Sort::Doublon, tri_raison),
-            Sorte::Illisible | Sorte::Autre => (Sort::NonReconnu, tri_raison),
+            Sorte::ArchiveTropProfonde | Sorte::Illisible | Sorte::Autre => (Sort::NonReconnu, tri_raison),
             Sorte::PdfTexte => match illisibles.get(&i) {
                 Some(m) => (Sort::NonReconnu, m.clone()),
                 None => {
@@ -1643,7 +1643,7 @@ fn trier_et_lire(
             Sorte::Dsn => matches!(sort, Sort::Repris | Sort::DejaRepris | Sort::DejaSaisi),
             Sorte::Aem => matches!(sort, Sort::Repris | Sort::DejaRepris),
             Sorte::PdfTexte => ps.iter().any(|p| matches!(p.sort, Sort::Repris | Sort::LibelleInconnu | Sort::DejaRepris)),
-            Sorte::PdfSansTexte | Sorte::Contrat | Sorte::Archive | Sorte::Doublon | Sorte::Illisible | Sorte::Autre => false,
+            Sorte::PdfSansTexte | Sorte::Contrat | Sorte::Archive | Sorte::ArchiveTropProfonde | Sorte::Doublon | Sorte::Illisible | Sorte::Autre => false,
         };
         let copie = nom_copie(f)?.filter(|_| repris);
         if let Some(c) = &copie {
