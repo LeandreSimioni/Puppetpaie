@@ -232,6 +232,20 @@ impl CodeEmploi {
         CodeEmploi::de_la_nomenclature(c.as_str())
     }
 
+    /// LE CODE EMPLOI DECLARE `c`, s'il se declare encore le `jour` : un code que la table ART a ferme avant ce jour
+    /// (`EmploiFt::ferme_avant`) ne se declare plus (CCH-18), d'ou qu'il vienne (le metier, la fiche du salarie, la carte).
+    pub fn declarable_le(c: &crate::fiche::CodeEmploiFt, jour: Jour) -> R<()> {
+        let nomenclature = nomenclature()?;
+        match nomenclature.emplois.get(&CodeEmploi(c.as_str().to_string())).and_then(|e| e.ferme_avant(jour)) {
+            Some(fin) => Err(socle::refus!(
+                "Le code emploi {} est fermé depuis le {} dans la nomenclature des emplois du spectacle (DSN, S21.G00.40.005) : choisir un code ouvert pour le métier de l'engagement.",
+                c.as_str(),
+                fin.jj_mm_aaaa()
+            )),
+            None => Ok(()),
+        }
+    }
+
     /// Le texte saisi `texte` dans sa forme, avant d'etre lu : sans ses blancs de bord, en capitales.
     pub fn rangee(texte: &str) -> String {
         socle::texte::en_capitales(texte)
@@ -544,6 +558,18 @@ pub struct EmploiFt {
     pub evolution_2016: Option<String>,
 }
 
+impl EmploiFt {
+    /// Le code est ferme : la table ART lui donne une fin de validite.
+    pub fn ferme(&self) -> bool {
+        self.fin.is_some()
+    }
+
+    /// Sa fin de validite, si elle precede le `jour` : il ne se declare plus ce jour-la.
+    pub fn ferme_avant(&self, jour: Jour) -> Option<Jour> {
+        self.fin.filter(|fin| *fin < jour)
+    }
+}
+
 const CATALOGUE_ILLISIBLE: &str = "Le catalogue des métiers livré avec le logiciel ne se lit pas : le signaler au développeur.";
 
 /// LA SEULE LECTURE D'`emplois-base.json`.
@@ -559,7 +585,7 @@ impl BaseEmplois {
     /// un code propre au catalogue, et aucun code voisin : il n'en declare aucun.
     fn tenue(self) -> R<BaseEmplois> {
         let nomenclature = nomenclature()?;
-        let ferme = |c: &CodeEmploi| nomenclature.emplois.get(c).is_some_and(|e| e.fin.is_some());
+        let ferme = |c: &CodeEmploi| nomenclature.emplois.get(c).is_some_and(EmploiFt::ferme);
         for (code, f) in &self.emplois {
             let voisin_de_la_nomenclature = f.code_declare.as_ref().map(|v| !v.code.propre_au_catalogue() && v.code.numero_cree().is_none() && !ferme(&v.code));
             let attendu = ((code.propre_au_catalogue() || ferme(code)) && f.annexe.is_some()).then_some(true);
@@ -1535,11 +1561,9 @@ impl MetierCree {
         }
         let m = code.du_catalogue_ou_de_la_nomenclature()?;
         // Un code que la table ART a ferme ne se declare plus (CCH-18) : seul un metier du catalogue le garde pour cle, et
-        // il dit le code ouvert voisin (`FicheDuCatalogue::code_declare`), celui que la phrase fait choisir. Le code que le
-        // metier declare deja, renvoye tel quel, ne se refuse pas.
+        // il dit le code ouvert voisin (`FicheDuCatalogue::code_declare`), celui que la phrase fait choisir.
         let nomenclature = nomenclature()?;
-        let deja = self.code_declare.as_ref() == Some(&code);
-        if let Some(fin) = nomenclature.emplois.get(&code).and_then(|e| e.fin.as_ref()).filter(|_| !deja) {
+        if let Some(fin) = nomenclature.emplois.get(&code).and_then(|e| e.fin.as_ref()) {
             let ferme = format!("Le code {} est fermé depuis le {} dans la nomenclature des emplois du spectacle (DSN, S21.G00.40.005)", code, fin.jj_mm_aaaa());
             let voisin = m.au_catalogue().and_then(|c| c.code_declare.as_ref()).and_then(|v| nomenclature.emplois.get(&v.code).map(|e| (&v.code, e)));
             return Err(match voisin {
