@@ -35,7 +35,7 @@ classes! {
     Refuse,
     /// Une donnee manque : le champ de la demande, la fiche ou la ligne que la phrase nomme.
     Manque,
-    /// Le taux AT/MP de l'annee manque : la notification de la CARSAT le dit, la fiche Entreprise le porte.
+    /// Le taux AT/MP de l'annee manque : la notification de la CARSAT le dit, la fiche Employeur le porte.
     TauxAtmpAbsent,
     /// L'effectif d'une annee manque : celui que l'Urssaf a calcule, ou la date de la premiere embauche.
     EffectifAbsent,

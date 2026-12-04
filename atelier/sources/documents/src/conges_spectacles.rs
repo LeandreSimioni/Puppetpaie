@@ -23,7 +23,7 @@ use socle::echec::{erreur, refus, Classe, R};
 
 // ------------------------------------------------- le numero d'adherent, et le code que la DSN en tire
 
-/// La cle de la fiche entreprise : le numero d'adherent a la Caisse des Conges Spectacles, le SEUL numero Conges
+/// La cle de la fiche Employeur : le numero d'adherent a la Caisse des Conges Spectacles, le SEUL numero Conges
 /// Spectacles que la compagnie saisit. Il va dans la case COMPTE des certificats, dans les contrats, et la DSN
 /// le declare precede de 97 (`code_dsn`).
 pub const CLE_ADHERENT: droit::fiche::CaseEntreprise = droit::fiche::CaseEntreprise::CongesspectaclesAdherent;
@@ -57,14 +57,14 @@ pub fn adherent(ent: &ChampsEntreprise) -> R<String> {
         Some(v) => forme_adherent(v),
         _ => {
             return Err(refus(
-                "le numéro d'adhérent Congés Spectacles manque dans la fiche de l'entreprise (Entreprise, « Vos \
+                "le numéro d'adhérent Congés Spectacles manque dans la fiche de l'employeur (Employeur, « Vos \
                  numéros chez les organismes ») : dix chiffres suivis d'une lettre, tel qu'il figure sur les \
                  courriers d'Audiens",
             ))
         }
     };
     match faute_adherent(&v) {
-        Some(faute) => Err(socle::refus!("fiche de l'entreprise : {}", faute)),
+        Some(faute) => Err(socle::refus!("fiche de l'employeur : {}", faute)),
         None => Ok(v),
     }
 }
@@ -727,7 +727,7 @@ pub fn description(certs: &[(Certificat, &ContratDuCertificat)], ent: &Entrepris
 /// `ecrire_numerotes` : chaque paie vient avec le N CE qui EST le sien ; la description du PDF.
 pub fn description_numerotee(paires: &[(&ContratDuCertificat, NumeroDeCertificat)], ent: &EntrepriseDuDocument) -> R<pdf::Description> {
     if ent.congesspectacles_adherent.remplie().is_none() {
-        return Err(socle::echec::cle("La fiche entreprise ne dit pas son numéro d'adhérent Congés Spectacles : le saisir dans Configuration › Entreprise.", "congesspectacles_adherent").reclasser(Classe::Manque));
+        return Err(socle::echec::cle("La fiche Employeur ne dit pas son numéro d'adhérent Congés Spectacles : le saisir dans Configuration › Employeur.", "congesspectacles_adherent").reclasser(Classe::Manque));
     }
     let mut tous: Vec<(Certificat, &ContratDuCertificat)> = Vec::new();
     for (p, premier) in paires {

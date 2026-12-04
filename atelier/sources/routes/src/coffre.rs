@@ -669,7 +669,7 @@ fn manque_du_compte(identifiant: &Identifiant) -> Option<String> {
 }
 
 /// Range le mot de passe d'un organisme, ou de la boite courriel avec son adresse (`compte`) ; pour l'Urssaf, avec le
-/// nom et le prenom du compte qui depose les DPAE (`nom`, `prenom`), ecrits dans la fiche entreprise s'ils changent. Un
+/// nom et le prenom du compte qui depose les DPAE (`nom`, `prenom`), ecrits dans la fiche Employeur s'ils changent. Un
 /// seul geste, une seule preuve : tout se verifie avant d'ecrire. Rend l'etat du coffre, sans valeur. Rien a poser se
 /// refuse avant la porte du mot de passe du logiciel : il n'y a rien a autoriser.
 fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secret>) -> R<EtatDuCoffre> {
@@ -751,7 +751,7 @@ fn compte_dpae_change(ctx: &Contexte, nom: Option<&str>, prenom: Option<&str>) -
     Ok(Some(dits))
 }
 
-/// Ecrit le compte DPAE dans la fiche entreprise, par l'ecrivain de la fiche (`fiches::poser_entreprise`), date du jour ;
+/// Ecrit le compte DPAE dans la fiche Employeur, par l'ecrivain de la fiche (`fiches::poser_entreprise`), date du jour ;
 /// les autres cles d'`api_dpae` sont gardees. Rend la fiche telle qu'elle vaut aujourd'hui.
 fn ecrire_compte_dpae(ctx: &Contexte, propres: Vec<(&'static str, String)>) -> R<droit::fiche::ChampsEntreprise> {
     // Une fiche qui ne dit pas encore de compte DPAE en recoit un, avec ce nom et ce prenom.
@@ -1161,7 +1161,7 @@ fn identifiant_du_compte(ent: &droit::fiche::ChampsEntreprise, service: &str) ->
                 _ => None,
             };
             let incomplet_dit = (!manque.is_empty()).then(|| format!("identifiant incomplet ({})", d.manquants().join(", ")));
-            Ok(Identifiant { texte, manque, ici: false, incomplet_dit, ou: Some("fiche Entreprise › Qui les organismes contactent"), manque_dit: None, nom: None, prenom: None })
+            Ok(Identifiant { texte, manque, ici: false, incomplet_dit, ou: Some("fiche Employeur › Qui les organismes contactent"), manque_dit: None, nom: None, prenom: None })
         }
         "urssaf" => {
             let cfg = ent.api_dpae.dite();
@@ -1200,7 +1200,7 @@ fn coffre_etat(ctx: &Contexte) -> R<EtatDuCoffre> {
     coffre_etat_de_la_fiche(&ctx.racine, &ctx.entreprise)
 }
 
-/// L'etat du coffre sur une fiche entreprise donnee : `coffre_poser` le relit sur la fiche qu'il vient d'ecrire, les
+/// L'etat du coffre sur une fiche Employeur donnee : `coffre_poser` le relit sur la fiche qu'il vient d'ecrire, les
 /// rappels y lisent les acces qui manquent (`routes::rappels`).
 pub(crate) fn coffre_etat_de_la_fiche(racine: &Path, entreprise: &droit::fiche::ChampsEntreprise) -> R<EtatDuCoffre> {
     let coffre = compagnie::coffre::Coffre::du_poste(racine);
@@ -1268,7 +1268,7 @@ struct ServiceDuRang {
 }
 
 /// Ce que montrent d'abord les cases du geste qui pose un mot de passe d'organisme : le compte Urssaf que la fiche
-/// Entreprise dit (son prenom, son nom), l'adresse de la boite courriel posee.
+/// Employeur dit (son prenom, son nom), l'adresse de la boite courriel posee.
 #[derive(Debug, Clone, Default, Serialize)]
 struct CompteMontre {
     #[serde(skip_serializing_if = "Option::is_none")]

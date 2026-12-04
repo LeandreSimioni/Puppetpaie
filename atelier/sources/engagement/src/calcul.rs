@@ -777,7 +777,7 @@ pub(crate) fn ligne_de_reduction(rg: &ReductionGenerale, brut: Montant) -> Ligne
     }
 }
 
-/// Les bases de l'option de l'employeur (fiche entreprise, `deduction_forfaitaire_option`) : arrete du 4 septembre 2025
+/// Les bases de l'option de l'employeur (fiche Employeur, `deduction_forfaitaire_option`) : arrete du 4 septembre 2025
 /// relatif aux frais professionnels, art. 9, I, al. 2 et 3 (`atelier/reference/sources/dfs/`). « L'employeur peut opter
 /// pour la deduction forfaitaire specifique lorsqu'une convention ou un accord collectif l'a explicitement prevu ou
 /// lorsque le comite d'entreprise, le comite social et economique ou les delegues du personnel ont donne leur accord. A
@@ -817,7 +817,7 @@ fn refus_detaille(phrase: impl Into<String>, cle: Option<&str>, detail: String) 
 }
 
 /// La DFS que la fiche exerce, ou `None`. La decision vit ici (regle 2) : la profession de la fiche salarie
-/// (`deduction_forfaitaire`), l'option de l'employeur (fiche entreprise, `deduction_forfaitaire_option`) et, quand
+/// (`deduction_forfaitaire`), l'option de l'employeur (fiche Employeur, `deduction_forfaitaire_option`) et, quand
 /// l'option repose sur chaque salarie, son accord (`deduction_forfaitaire_accord`). Arrete du 4 septembre 2025, art. 9
 /// (`atelier/reference/sources/dfs/arrete-2025-frais-professionnels/`) ; les professions, l'article 5 de l'annexe IV du
 /// CGI dans sa redaction en vigueur au 31/12/2000 (`atelier/reference/sources/dfs/cgi-annexe4-art5/`) et l'annexe 1 de
@@ -854,7 +854,7 @@ taux et les frais que l'annexe 2 de l'arrete laisse hors de l'assiette : choisir
         None => {
             return Err(socle::refus!(
                 "Deduction forfaitaire specifique de {} : sa fiche dit qu'il l'exerce ({}), mais la compagnie n'a pas \
-opte pour elle (fiche entreprise, << Deduction forfaitaire specifique >>). C'est une option de l'EMPLOYEUR (arrete du \
+opte pour elle (fiche Employeur, << Deduction forfaitaire specifique >>). C'est une option de l'EMPLOYEUR (arrete du \
 4 septembre 2025, art. 9, I, al. 2) : par un accord collectif qui l'a explicitement prevue, avec l'accord du comite \
 social et economique, ou, a defaut, salarie par salarie. Rien n'est calcule.",
                 qui, profession
@@ -1163,7 +1163,7 @@ fn pss_du_contexte(ctx: &Contexte) -> impl Fn(socle::mois::Annee) -> socle::eche
 }
 
 /// `bareme_applique(&ctx.bareme(fin), sal, nat, fin, caisse)`, garde : la pile ne
-/// depend que des fichiers du bareme, de la fiche entreprise, du salarie, de
+/// depend que des fichiers du bareme, de la fiche Employeur, du salarie, de
 /// la nature, de la caisse de conges et du jour. Un mois et ses mois anterieurs la recomposaient a
 /// chaque paie, et c'etait l'essentiel du temps de calcul.
 pub(crate) fn bareme_du_salarie(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool) -> R<Arc<Pile>> {
@@ -1172,7 +1172,7 @@ pub(crate) fn bareme_du_salarie(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Na
 
 /// LE PLAFOND JOURNALIER DE LA BASE CONGES SPECTACLES d'un contrat (`droit::clauses::plafond_conges_spectacles`) : sur la
 /// convention du contrat, celle que la DSN declare (S21.G00.40.017) et que le bulletin imprime
-/// (`minima::idcc_du_contrat`), la case de la fiche Entreprise et le metier de la fiche. La paie (`calculer_periode`) et le
+/// (`minima::idcc_du_contrat`), la case de la fiche Employeur et le metier de la fiche. La paie (`calculer_periode`) et le
 /// certificat d'un mois importe (`routes::dossier_salarie`) le lisent ici.
 pub fn plafond_conges_spectacles(ctx: &Contexte, spectacle: Option<&droit::fiche::Spectacle>, sal: &SalarieDuContrat) -> R<Option<socle::grandeurs::MontantUnitaire>> {
     let idcc_du_contrat = match ctx.entreprise.idcc.dite() {
@@ -1459,7 +1459,7 @@ jusqu'au »), si l'organisme et la convention le permettent ; sinon c'est a tran
 ///   d'entreprise) : AUCUN TEXTE DEPOSE ne dit ce que devient la sante ; le droit commun laisse le maintien facultatif
 ///   (instruction DSS/3C/5B/2021/127, II.B, `atelier/reference/sources/suspension-non-remuneree/dss-instruction-3c5b-2021-
 ///   127-suspension-contrat-prevoyance-20210617.txt`) et c'est le contrat d'adhesion de la compagnie qui tranche. La fiche
-///   entreprise le dit (`SANTE_SUSPENSION`) : « suspendue », comme la 3090 ; « maintenue », la paie cotise comme un mois
+///   Employeur le dit (`SANTE_SUSPENSION`) : « suspendue », comme la 3090 ; « maintenue », la paie cotise comme un mois
 ///   ordinaire (la part patronale se reintegre alors au net fiscal, CGI 83, 1° quater, et le montant soumis au PAS reste a
 ///   0.00 : `pas::du_versement`). Sans reponse, refus (regle 1).
 ///
@@ -1488,18 +1488,18 @@ accord sante du 19/07/2024, art. 4.2 et 15)",
         match ent.permanent.ouvrir(au_mois).sante_suspension_non_indemnisee.dite() {
             Some(droit::fiche::SanteSuspension::Suspendue) => format!(
                 "contrat suspendu sans indemnisation tout le mois (motif {}) : les garanties de sante sont suspendues (fiche \
-entreprise, « {} »)",
+Employeur, « {} »)",
                 motifs.join(", "),
                 SANTE_SUSPENSION_SUSPENDUE
             ),
             Some(droit::fiche::SanteSuspension::Maintenue) => return Ok(fiche),
             None => {
                 let qui = [fiche.prenom.portee(), fiche.nom.portee()].into_iter().flatten().filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" ");
-                return Err(refus_detaille(format!("{} : son contrat est suspendu sans indemnisation, et la fiche entreprise ne dit pas ce que devient sa complémentaire santé : le dire dans Configuration › Entreprise, « Santé d'un permanent suspendu sans indemnisation ».", if qui.is_empty() { cle.clone() } else { qui.clone() }), Some(SANTE_SUSPENSION.nom()), format!(
+                return Err(refus_detaille(format!("{} : son contrat est suspendu sans indemnisation, et la fiche Employeur ne dit pas ce que devient sa complémentaire santé : le dire dans Configuration › Employeur, « Santé d'un permanent suspendu sans indemnisation ».", if qui.is_empty() { cle.clone() } else { qui.clone() }), Some(SANTE_SUSPENSION.nom()), format!(
                     "{} : son contrat est suspendu sans indemnisation sur toute la periode payee (du {} au {} ; suspension {} \
 depuis le {}). Que devient sa complementaire sante ce mois-la ? Sous la convention {}, aucun texte ne le dit : c'est le \
 contrat de sante de la compagnie qui tranche (le maintien est facultatif, instruction DSS du 17/06/2021, II.B). A dire\
-une fois pour toutes : Configuration › Entreprise, « Santé d'un permanent suspendu sans indemnisation » (`{}`) -- « {} » \
+une fois pour toutes : Configuration › Employeur, « Santé d'un permanent suspendu sans indemnisation » (`{}`) -- « {} » \
 si le contrat suspend les garanties (rien sur la paie), « {} » s'il les maintient avec les cotisations. Rien n'est calcule.",
                     if qui.is_empty() { cle.clone() } else { qui },
                     payee.debut().jj_mm_aaaa(),
@@ -2714,7 +2714,7 @@ pub enum PlafondTempsPartiel {
     NonConcerne,
     /// Temps partiel : le plafond se corrige a la duree du contrat (la regle).
     Proratise,
-    /// Temps partiel, et l'etablissement a renonce a la proratisation (la fiche entreprise le dit) : le plafond entier.
+    /// Temps partiel, et l'etablissement a renonce a la proratisation (la fiche Employeur le dit) : le plafond entier.
     Entier,
     /// Temps partiel d'un artiste du spectacle : exclu de la proratisation (L. 242-10, 1° ; BOSS § 1090), le plafond
     /// entier quel que soit le choix de l'etablissement.
@@ -2722,7 +2722,7 @@ pub enum PlafondTempsPartiel {
 }
 
 /// Le plafond du salarie `sal` (sa fiche telle que la paie la lit, pour son statut) a temps partiel de l'engagement `e`,
-/// d'apres la fiche entreprise `ent` (`plafond_temps_partiel`). Le temps partiel est celui que la DSN declare en
+/// d'apres la fiche Employeur `ent` (`plafond_temps_partiel`). Le temps partiel est celui que la DSN declare en
 /// S21.G00.40.014 (20) : une duree du contrat inferieure a la duree de reference (L. 3123-1 du code du travail,
 /// `engagement::modalite_temps_travail`). Sans reponse dans la fiche, la regle : proratise (L. 242-8, fiche 3369). Un
 /// artiste est exclu (L. 242-10, 1° ; BOSS § 1090) : la reponse de la fiche ne le concerne pas. Le calcul l'ecrit dans

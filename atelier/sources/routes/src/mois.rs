@@ -255,7 +255,7 @@ charge! {
 
 /// UNE CARTE NEUVE DU MOIS S'OUVRE EN CDDU, sa nature ecrite des l'ouverture : le logiciel paie surtout des
 /// intermittents, un permanent s'ajoute rarement. Les natures qu'elle peut prendre sont celles que le mois propose
-/// (`engagement::permanents::Permanents::natures_neuves`) : un CDI ou un CDD neuf seulement quand la fiche Entreprise dit
+/// (`engagement::permanents::Permanents::natures_neuves`) : un CDI ou un CDD neuf seulement quand la fiche Employeur dit
 /// employer des permanents ce mois-la ; sinon rien ne se choisit, et la carte n'a pas de case nature. Une carte qui a
 /// deja sa nature la garde. Changer de nature change la carte de variante (`engagement::carte::CarteValide`).
 #[derive(Debug, Serialize)]
@@ -1149,7 +1149,7 @@ fn refuser_si_importe(ctx: &Contexte, mois: Mois) -> R<()> {
 }
 
 /// UN MOIS D'AVANT LA PREMIERE EMBAUCHE NE SE SAISIT PAS : la DSN est due par l'employeur pour les salaries qu'il
-/// emploie, et le premier mois du est celui de la premiere embauche (`premiere_embauche` de la fiche Entreprise, la
+/// emploie, et le premier mois du est celui de la premiere embauche (`premiere_embauche` de la fiche Employeur, la
 /// borne que l'echeancier, les rappels et le panneau lisent : `compagnie::etat_dsn::premier_mois_du`), une fois l'echeance
 /// de sa DSN passee (`echeance_dsn`). Avant elle, une compagnie qui commence saisit ce mois, et sa DSN se depose a temps.
 /// Un mois qui a deja des engagements se modifie.
@@ -1162,7 +1162,7 @@ pub(crate) fn refuser_si_avant_la_premiere_embauche(ctx: &Contexte, mois: Mois) 
     {
         return Err(refus(format!(
             "{} precede la premiere embauche de la compagnie ({}) : aucune DSN n'y est due, rien ne s'y saisit. Si la \
-             compagnie employait deja, corriger la date de premiere embauche (Configuration › Entreprise). Rien n'est ecrit.",
+             compagnie employait deja, corriger la date de premiere embauche (Configuration › Employeur). Rien n'est ecrit.",
             mois,
             embauche.jj_mm_aaaa()
         )));

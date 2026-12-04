@@ -1,7 +1,7 @@
 //! UN ARRET DONT CE QUI EST PARTI NE SE LIT PAS NE FERME NI LES IMPREVUS NI LES RAPPELS (ticket #812 du prive). Une
-//! compagnie a deux etablissements ; son salarie est rattache a un etablissement que la fiche Entreprise ne porte plus, et
+//! compagnie a deux etablissements ; son salarie est rattache a un etablissement que la fiche Employeur ne porte plus, et
 //! la DSN mensuelle de janvier a reporte son arret de janvier : pour dire ce qui en est parti, le moteur lit son
-//! rattachement, que la fiche Entreprise ne porte pas. Cet arret le dit sur lui, une fois, sans geste qui le lirait ; une
+//! rattachement, que la fiche Employeur ne porte pas. Cet arret le dit sur lui, une fois, sans geste qui le lirait ; une
 //! route qui ecrit et le lit refuse sans rien ecrire ; celui de fevrier, qu'aucune DSN n'a reporte, se lit (« Le logiciel
 //! est doux », `atelier/AGENTS.md`).
 
@@ -55,7 +55,7 @@ fn l_arret_dont_ce_qui_est_parti_ne_se_lit_pas_le_dit_et_les_autres_se_lisent() 
     e.mois = Some(le_mois("2026-01"));
     let date = envois::journal::Datation::Lue { quand: socle::paris::Moment::a_paris(lendemain, const { socle::paris::HeureDuJour::a(10, 0) }).unwrap().into(), origine: "le test".into() };
     envois::journal::noter(&c, envois::journal::Ligne::Dsn(e), None, date).unwrap();
-    // La fiche Entreprise ne porte plus l'etablissement de SVOBODA.
+    // La fiche Employeur ne porte plus l'etablissement de SVOBODA.
     etablissements(&["00029"]);
 
     let l = imprevus();

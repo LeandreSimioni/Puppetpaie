@@ -2,7 +2,7 @@
 //! taux AT », guide de l'API DSN v6.8, §5.26.1), au format des bilans : la declaration a laquelle elle est rattachee
 //! (`SIREN`, `nic_affectation`) et un element `taux_AT` (`code_risque`, `taux`, `date_effet`, `date_calcul`…), specification
 //! du schema des bilans VT2.2 (`atelier/reference/sources/gip-mds-api-dsn/`, LISEZ-MOI, « La notification du taux AT/MP »).
-//! Le code et le taux se lisent (regle 1) et se posent dans la fiche entreprise a leur date d'effet ; un etablissement qui
+//! Le code et le taux se lisent (regle 1) et se posent dans la fiche Employeur a leur date d'effet ; un etablissement qui
 //! n'est pas celui de la compagnie ne pose rien.
 
 use std::path::{Path, PathBuf};

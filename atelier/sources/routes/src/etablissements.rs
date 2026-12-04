@@ -1,5 +1,5 @@
-//! LES AUTRES ETABLISSEMENTS DE LA COMPAGNIE (`etablissements` de la fiche entreprise) : ce que l'ecran en dit
-//! (Configuration › Entreprise › Avance, « Autres etablissements ») et comment la fiche les date.
+//! LES AUTRES ETABLISSEMENTS DE LA COMPAGNIE (`etablissements` de la fiche Employeur) : ce que l'ecran en dit
+//! (Configuration › Employeur › Avance, « Autres etablissements ») et comment la fiche les date.
 //!
 //! La fiche porte une liste datee des etablissements ouverts : une version a chaque ouverture, a chaque modification et a
 //! chaque fermeture. Toute la configuration est datee : une ligne qu'on modifie vaut a partir de la date d'effet que la
@@ -148,8 +148,8 @@ fn jour_du_changement(avant: &Etablissement, apres: &Etablissement, d: Jour) -> 
     }
 }
 
-/// ECRIRE LA LISTE QUE L'ECRAN DONNE (`liste_ecran`) dans la fiche entreprise `contenu`, datee : voir l'en-tete. `siege`
-/// est la fiche entreprise ecrite (son SIREN, son NIC) ; `depuis` est la date d'effet de la boite « Ce qui change » ; sans
+/// ECRIRE LA LISTE QUE L'ECRAN DONNE (`liste_ecran`) dans la fiche Employeur `contenu`, datee : voir l'en-tete. `siege`
+/// est la fiche Employeur ecrite (son SIREN, son NIC) ; `depuis` est la date d'effet de la boite « Ce qui change » ; sans
 /// elle, un changement qui se date se refuse.
 pub(crate) fn ecrire(ctx: &Contexte, contenu: &mut FicheEntrepriseDatee, siege: &ChampsEntreprise, liste_ecran: &[Etablissement], depuis: Option<Jour>, note: Option<&str>) -> R<()> {
     if contenu.etablissements.is_none() && liste_ecran.is_empty() {

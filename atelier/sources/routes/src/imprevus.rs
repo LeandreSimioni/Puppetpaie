@@ -1173,7 +1173,7 @@ pub(crate) struct ArretResume {
 /// CE QUI EST PARTI D'UN IMPREVU, lu une fois au journal des envois pour tout son resume (`obligations::ce_qui_est_parti`) :
 /// les mois des DSN mensuelles qui l'ont reporte (`reporte_par_dit`), combien de fois chaque signalement est deja parti
 /// (`deja_signale`), et d'un arret ses signalements (04, 05) et l'etat du sien ; ou le refus qui empeche de le lire (le
-/// rattachement du salarie a un etablissement que la fiche Entreprise ne porte pas...), que l'imprevu dit une fois, dans
+/// rattachement du salarie a un etablissement que la fiche Employeur ne porte pas...), que l'imprevu dit une fois, dans
 /// ce qui en est parti (`Parti`), sans fermer la lecture des autres (« Le logiciel est doux »). Ce qui en depend ne se
 /// dit pas : ni l'etat de son signalement, ni ses signalements dus (`obligations::de_l_arret`), ni les gestes qui le
 /// lisent (signaler, retirer, prolonger, corriger la reprise).

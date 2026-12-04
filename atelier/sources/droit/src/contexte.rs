@@ -60,7 +60,7 @@ fn levenshtein(a: &str, b: &str) -> usize {
 
 // ------------------------------------------------- la configuration datee (`fiche::dater`)
 
-/// LES AUTRES ETABLISSEMENTS OUVERTS UN JOUR AU MOINS de la `periode` (la fiche entreprise datee : `etablissements`
+/// LES AUTRES ETABLISSEMENTS OUVERTS UN JOUR AU MOINS de la `periode` (la fiche Employeur datee : `etablissements`
 /// est la liste de ceux qui sont ouverts, une version par ouverture, modification ou fermeture), chacun dans sa derniere
 /// valeur de la periode. Un etablissement ferme en cours de mois a encore sa DSN de ce mois. `None` : la fiche n'en dit
 /// rien.
@@ -160,7 +160,7 @@ const PLUS_PETIT_SEUIL: socle::grandeurs::Effectif = socle::grandeurs::Effectif:
 #[derive(Debug, Clone)]
 pub struct EffectifsParAnnee {
     pub annees: BTreeMap<Annee, socle::grandeurs::Effectif>,
-    /// L'annee de la premiere embauche (fiche entreprise) : avant elle, zero.
+    /// L'annee de la premiere embauche (fiche Employeur) : avant elle, zero.
     pub premiere_embauche: Option<Annee>,
     /// La fiche dit la compagnie d'au moins cinquante salaries (`cinquante_salaries_et_plus`, une compagnie qui emploie des
     /// permanents) : sans elle, aucun seuil de cinquante et plus n'est atteint, et l'effectif ne se lit pas pour eux.
@@ -324,8 +324,8 @@ impl EffectifsParAnnee {
         Err(socle::echec::erreur(socle::echec::Classe::EffectifAbsent, format!(
             "Effectif de l'entreprise pour payer en {} : {}. Le seuil de {} salariés ne se franchit qu'après cinq années civiles \
 consécutives au-dessus (CSS, art. L. 130-1, II) : il manque l'effectif de {}. Une compagnie de moins de cinq ans dit la date \
-de sa première embauche (Configuration › Entreprise) ; une plus ancienne dit l'effectif de chacune de ces années, tel que \
-l'Urssaf l'a calculé (Configuration › Entreprise, « Pour démarrer » ou Avancé, « Dire ou poser l'effectif »). Le compte \
+de sa première embauche (Configuration › Employeur) ; une plus ancienne dit l'effectif de chacune de ces années, tel que \
+l'Urssaf l'a calculé (Configuration › Employeur, « Pour démarrer » ou Avancé, « Dire ou poser l'effectif »). Le compte \
 rendu de nature 118 de l'Urssaf le remplace à son arrivée.{}",
             annee_paie,
             if connues.is_empty() {
@@ -339,7 +339,7 @@ rendu de nature 118 de l'Urssaf le remplace à son arrivée.{}",
             sans_zero::dit(seuil),
             manquent.join(", "),
             if grand {
-                " Une compagnie de moins de cinquante salariés décoche « Au moins 50 salariés » (Configuration › Entreprise, Avancé)."
+                " Une compagnie de moins de cinquante salariés décoche « Au moins 50 salariés » (Configuration › Employeur, Avancé)."
             } else {
                 ""
             }
@@ -695,7 +695,7 @@ pub fn controler_etablissements(fiche: &ChampsEntreprise, pile: &Pile) -> R<()> 
         if e.taux_atmp.dite().and_then(|t| t.code_risque.dite()).is_none() {
             griefs.push(format!(
                 "{} : son code risque AT/MP, tel que la CARSAT le notifie a CET etablissement (Configuration › \
-Entreprise › Avancé, « Établissements »)",
+Employeur › Avancé, « Établissements »)",
                 nom
             ));
         }
@@ -703,7 +703,7 @@ Entreprise › Avancé, « Établissements »)",
             griefs.push(format!(
                 "{} : le siège paie un versement mobilité ; celui de cet établissement dépend de sa commune et de \
 l'effectif qu'il y emploie (CGCT, L. 2333-64, I) : son taux et le code INSEE de sa commune, ou 0 s'il n'en paie pas \
-(Configuration › Entreprise › Avancé, « Autres établissements »)",
+(Configuration › Employeur › Avancé, « Autres établissements »)",
                 nom
             ));
         }
@@ -712,7 +712,7 @@ l'effectif qu'il y emploie (CGCT, L. 2333-64, I) : son taux et le code INSEE de 
         return Ok(());
     }
     Err(socle::echec::refus_avec(
-        "Les établissements de la fiche entreprise se mêlent : chacun se déclare dans sa propre DSN, avec ce qui est à lui.",
+        "Les établissements de la fiche Employeur se mêlent : chacun se déclare dans sa propre DSN, avec ce qui est à lui.",
         Lieu {
             detail: Some(format!(
                 "config/entreprise.json, etablissements : chaque etablissement se \
@@ -732,9 +732,9 @@ fn controler_secteur(pile: &Pile, fiche: &ChampsEntreprise) -> R<()> {
         return Ok(());
     }
     // Les secteurs viennent de la couche d'une convention : celle que la fiche dit.
-    let idcc = fiche.idcc.dite().ok_or_else(|| socle::refus!("Le barème porte les secteurs d'une convention que la fiche Entreprise ne dit pas."))?;
+    let idcc = fiche.idcc.dite().ok_or_else(|| socle::refus!("Le barème porte les secteurs d'une convention que la fiche Employeur ne dit pas."))?;
     Err(socle::refus!(
-        "Convention {} : {}\n  Fiche Entreprise, « {} » : {}. Portés : {}.",
+        "Convention {} : {}\n  Fiche Employeur, « {} » : {}. Portés : {}.",
         idcc,
         sec.refus,
         sec.libelle,
@@ -758,7 +758,7 @@ fn controler_organisation_patronale(pile: &Pile, fiche: &ChampsEntreprise) -> R<
             "L'organisation patronale de la compagnie n'est pas couverte par le barème : le signaler au développeur.",
             Lieu {
                 detail: Some(format!(
-                    "Bareme {} : la fiche entreprise declare une adhesion a \
+                    "Bareme {} : la fiche Employeur declare une adhesion a \
 l'organisation patronale {}, et le socle n'a pas de couche pour \
 elle.\n\
 \x20 Couvertes a ce jour : {}.\n\
@@ -1214,7 +1214,7 @@ pub struct Contexte {
     pub lue_au: Jour,
     /// Quel jour on est, pour les gardes du calendrier (distinct de `date`).
     pub aujourdhui: Jour,
-    /// La fiche entreprise a `lue_au`.
+    /// La fiche Employeur a `lue_au`.
     pub entreprise: ChampsEntreprise,
     /// Les fiches telles qu'ecrites, datees, lues par leur forme : une periode se lit a sa date (`salarie_au`, `au`).
     fiches: Arc<Fiches>,
@@ -1424,7 +1424,7 @@ impl Contexte {
         self.au(&mois.dernier_jour())
     }
 
-    /// La fiche entreprise a `jour`.
+    /// La fiche Employeur a `jour`.
     pub fn entreprise_au(&self, jour: &Jour) -> ChampsEntreprise {
         if *jour == self.lue_au {
             return self.entreprise.clone();
@@ -1460,7 +1460,7 @@ impl Contexte {
         self.salaries.iter().filter(|(_, v)| !v.archivee()).map(|(k, _)| k).collect()
     }
 
-    /// LA CASE DES PERMANENTS, SUR UNE PERIODE : la fiche Entreprise dit-elle, a un jour au moins de `debut..=fin`, que la
+    /// LA CASE DES PERMANENTS, SUR UNE PERIODE : la fiche Employeur dit-elle, a un jour au moins de `debut..=fin`, que la
     /// compagnie emploie des salaries payes au mois (`emploie_des_permanents`, datee par son historique) ? Une case
     /// jamais cochee ne le dit pas.
     /// La seule lecture de la case : elle ne regle que ce que le moteur PROPOSE (un CDI ou un CDD neuf), jamais ce qui est
@@ -1515,12 +1515,12 @@ impl Contexte {
         self.racine.join(GABARITS)
     }
 
-    /// La fiche entreprise de ce contexte, telle qu'un document la lit.
+    /// La fiche Employeur de ce contexte, telle qu'un document la lit.
     pub fn entreprise_et_gabarits(&self) -> EntrepriseDuDocument {
         self.pour_un_modele(&self.entreprise)
     }
 
-    /// Ce dont depend le bareme lu a `jour` : la compagnie, sa fiche entreprise a ce jour, et la signature (date, taille)
+    /// Ce dont depend le bareme lu a `jour` : la compagnie, sa fiche Employeur a ce jour, et la signature (date, taille)
     /// des fichiers qui le composent.
     pub fn empreinte_bareme(&self, jour: &Jour) -> R<String> {
         self.empreinte_bareme_de(jour.annee(), &self.entreprise_au(jour))
@@ -1539,7 +1539,7 @@ impl Contexte {
     }
 
     /// LA PILE DE `jour` : le socle livre + la couche de la convention que la fiche `ent` nomme + la surcouche de la
-    /// compagnie, lus a ce jour et confrontes aux faits d'entreprise de cette fiche. `ent` est la fiche entreprise au jour
+    /// compagnie, lus a ce jour et confrontes aux faits d'entreprise de cette fiche. `ent` est la fiche Employeur au jour
     /// lu : une compagnie qui change de convention en cours d'annee lit chaque jour sous la sienne. Garde tant que les
     /// fichiers et la fiche sont les memes, avec ce qu'il a lu (`garde_notee`) ; un refus ne se garde pas. Le taux AT/MP
     /// du siege qui manque la refuse (`exiger_le_taux_atmp`).
@@ -1595,7 +1595,7 @@ impl Contexte {
                 None,
                 Some(socle::echec::erreur(
                     socle::echec::Classe::TauxAtmpAbsent,
-                    format!("Le code risque et le taux AT/MP de {} ne sont pas dits. Ils se lisent sur la notification de la CARSAT (compte AT/MP sur net-entreprises) et se saisissent dans Configuration › Entreprise, « Accidents du travail (AT/MP) ».",
+                    format!("Le code risque et le taux AT/MP de {} ne sont pas dits. Ils se lisent sur la notification de la CARSAT (compte AT/MP sur net-entreprises) et se saisissent dans Configuration › Employeur, « Accidents du travail (AT/MP) ».",
                     an),
                 )),
             ),
@@ -1617,7 +1617,7 @@ impl Contexte {
         crate::forme_bareme::socle_seul(&fichier, an).map(Ok)
     }
 
-    /// L'ORGANISATION PATRONALE `o` (la case de la fiche entreprise, un alias peut-etre) RECONNUE DANS LE SOCLE QUE LE
+    /// L'ORGANISATION PATRONALE `o` (la case de la fiche Employeur, un alias peut-etre) RECONNUE DANS LE SOCLE QUE LE
     /// BAREME DE L'ANNEE `an` REPREND (`socle_repris`, `Pile::organisation`, la seule porte) : sa cle, celle que nomment
     /// les signataires d'un accord (`minima::signataire`). `None` : la fiche n'en dit pas, ou ce socle ne la couvre pas
     /// (le bareme la refuse alors, `controler_organisation_patronale`).
@@ -1633,7 +1633,7 @@ impl Contexte {
     }
 
     /// LE LOGICIEL LIVRE-T-IL DE QUOI CALCULER UNE PAIE A `jour` POUR CETTE COMPAGNIE : le bareme de l'annee
-    /// (`socle_de_l_annee`) et, quand la fiche entreprise nomme sa convention, la couche de celle-ci dans ce socle
+    /// (`socle_de_l_annee`) et, quand la fiche Employeur nomme sa convention, la couche de celle-ci dans ce socle
     /// (`convention`), les memes lectures que le bareme compose. `Ok(Err)` : ce que le logiciel ne livre pas
     /// (`RienDeLivre`) ; `Err` : tout le reste (le disque, une surcouche ou un socle illisibles).
     pub fn de_quoi_calculer(&self, jour: &Jour) -> R<Result<(), RienDeLivre>> {
@@ -1740,7 +1740,7 @@ impl Contexte {
         }
     }
 
-    /// LE TAUX AT/MP DE L'ANNEE `an` TEL QUE LE BAREME LE LIT : celui que la fiche entreprise dit (`taux_atmp`), lue au
+    /// LE TAUX AT/MP DE L'ANNEE `an` TEL QUE LE BAREME LE LIT : celui que la fiche Employeur dit (`taux_atmp`), lue au
     /// jour de l'annee (`jour_du_taux_atmp`), avec sa date et d'ou il vient (`taux_atmp_du_siege`). `Some(Err)` : le taux
     /// de l'annee manque, ou un socle illisible ; `None` : aucun code dit. Tout ce qui demande « le taux de l'annee
     /// est-il pose ? » lit ici.
@@ -1802,14 +1802,14 @@ impl Contexte {
     }
 
     /// LES CONTRIBUTIONS DE BRANCHE QUE LA DSN DECLARE A CE JOUR : `contributions_dsn` de la couche de la convention que
-    /// la fiche entreprise nomme ce jour-la, dans le socle de l'annee (la meme liste que le bareme fondu porte). Elles ne
+    /// la fiche Employeur nomme ce jour-la, dans le socle de l'annee (la meme liste que le bareme fondu porte). Elles ne
     /// dependent que de la convention : un bareme que l'effectif ou le taux AT/MP rendent illisible les a quand meme.
     /// Une annee sans socle, ou une fiche sans convention couverte, n'en a aucune (le refus se dit au bareme).
     pub fn contributions_dsn(&self, jour: &Jour) -> R<Vec<crate::forme_bareme::ContributionDsn>> {
         Ok(self.dans_la_couche(jour, |couche| couche.contributions_dsn.iter().flatten().cloned().collect::<Vec<_>>())?.into_iter().flatten().collect())
     }
 
-    /// Ce que `lire` tire de la couche de la convention que la fiche entreprise nomme a `jour`, dans le socle de l'annee ;
+    /// Ce que `lire` tire de la couche de la convention que la fiche Employeur nomme a `jour`, dans le socle de l'annee ;
     /// `None` : une annee sans socle, une fiche sans convention, ou une convention que le socle ne couvre pas.
     fn dans_la_couche<T>(&self, jour: &Jour, lire: impl FnOnce(&CoucheConvention) -> T) -> R<Option<T>> {
         let Some(fichier) = fichier_du_socle(&self.code.join("baremes"), jour.annee())? else { return Ok(None) };
@@ -1857,7 +1857,7 @@ impl Contexte {
         })
     }
 
-    /// Le plafond de la Securite sociale de l'annee, ses deux valeurs en euros entiers, d'apres la fiche entreprise de ce
+    /// Le plafond de la Securite sociale de l'annee, ses deux valeurs en euros entiers, d'apres la fiche Employeur de ce
     /// contexte.
     pub fn plafond_securite_sociale(&self, annee: Annee) -> R<crate::plafond::Pss> {
         let jour = annee.premier_jour();
@@ -1885,7 +1885,7 @@ PSS_H_METROP).",
     /// Le SMIC horaire applicable a la date (le bareme liste les revalorisations ; la derniere dont `depuis <= date`
     /// gagne). Le SMIC est la loi : il ne depend ni de la convention ni de la compagnie, et seul le socle de l'annee le
     /// porte ; il se lit dans le socle que le bareme de l'annee reprend (`socle_repris`), sans rien demander a la fiche
-    /// Entreprise. Un bareme que le logiciel n'a pas, ou un SMIC qu'il ne dit pas a ce jour, se refuse.
+    /// Employeur. Un bareme que le logiciel n'a pas, ou un SMIC qu'il ne dit pas a ce jour, se refuse.
     pub fn smic(&self, jour: &Jour) -> R<MontantUnitaire> {
         match self.smic_livre(jour)? {
             Ok(Some(v)) => Ok(v),
@@ -1913,7 +1913,7 @@ PSS_H_METROP).",
         derniere.into_iter().flatten().filter(|e| e.nic.dite() != principal).cloned().collect()
     }
 
-    /// La fiche entreprise d'un mois : lue au dernier jour du mois, avec chaque autre etablissement ouvert un
+    /// La fiche Employeur d'un mois : lue au dernier jour du mois, avec chaque autre etablissement ouvert un
     /// jour au moins du mois (`etablissements_entre`).
     pub fn entreprise_du_mois(&self, mois: Mois) -> ChampsEntreprise {
         let dernier = mois.dernier_jour();
@@ -1924,12 +1924,12 @@ PSS_H_METROP).",
         ent
     }
 
-    /// La fiche entreprise `ent` telle qu'un document de cette compagnie la lit (`EntrepriseDuDocument`).
+    /// La fiche Employeur `ent` telle qu'un document de cette compagnie la lit (`EntrepriseDuDocument`).
     pub fn pour_un_modele(&self, ent: &ChampsEntreprise) -> EntrepriseDuDocument {
         EntrepriseDuDocument { fiche: ent.clone(), gabarits: self.gabarits() }
     }
 
-    /// Le numero de licence de la fiche entreprise a la date (`None` : pas de licence).
+    /// Le numero de licence de la fiche Employeur a la date (`None` : pas de licence).
     pub fn licence(&self, jour: &Jour) -> Option<String> {
         self.entreprise_au(jour).licence_spectacle
     }
@@ -1949,7 +1949,7 @@ PSS_H_METROP).",
         out
     }
 
-    /// La fiche entreprise telle qu'ecrite, datee.
+    /// La fiche Employeur telle qu'ecrite, datee.
     pub fn entreprise_brute(&self) -> &FicheEntrepriseDatee {
         &self.fiches.entreprise
     }

@@ -71,7 +71,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Reprendre les pièces du dossier d'import : fiches, engagements importés.",
         charge: &ChargeImporter::CHARGE,
         exemple: r#"{}"#,
-        rend: "ce que importation-apercu rend, écrit : les fiches créées ou complétées, les mois importés, dsn_fait_foi (ce que la DSN qui arrive déclare autrement qu'une carte ou une fiche, et son sort), mots (les titres du compte rendu), cloture (ce qui est repris, les fichiers écrits et ses notes ; avant d'écrire, ce que Reprendre reprendrait et les questions des personnes mises de côté) ; compagnie dite (des pièces de plusieurs entreprises) : l'import la prend pour la compagnie, sa fiche Entreprise s'écrit avec le reste, et les pièces des autres sont « autre entreprise »",
+        rend: "ce que importation-apercu rend, écrit : les fiches créées ou complétées, les mois importés, dsn_fait_foi (ce que la DSN qui arrive déclare autrement qu'une carte ou une fiche, et son sort), mots (les titres du compte rendu), cloture (ce qui est repris, les fichiers écrits et ses notes ; avant d'écrire, ce que Reprendre reprendrait et les questions des personnes mises de côté) ; compagnie dite (des pièces de plusieurs entreprises) : l'import la prend pour la compagnie, sa fiche Employeur s'écrit avec le reste, et les pièces des autres sont « autre entreprise »",
         refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme ; ou la compagnie, à choisir parmi les entreprises des pièces que la phrase nomme quand elles en portent plusieurs et que rien ne dit laquelle elle est ; rien n'est écrit" }, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -243,7 +243,7 @@ fn fiche_salarie(decl: &SalarieDeclare) -> R<(ChampsSalarie, Vec<FauteDeCase>)> 
     Ok((crate::fiches::comblee::<FicheSalarieDatee>(&f)?, fautes))
 }
 
-/// La fiche entreprise `f`, comblee de ses formes lisibles ; son nom en clair, celui de sa raison sociale en capitales
+/// La fiche Employeur `f`, comblee de ses formes lisibles ; son nom en clair, celui de sa raison sociale en capitales
 /// initiales, quand rien ne le dit.
 pub(crate) fn entreprise_comblee(f: &ChampsEntreprise) -> R<ChampsEntreprise> {
     let mut f = crate::fiches::comblee::<FicheEntrepriseDatee>(f)?;
@@ -448,17 +448,17 @@ pub(crate) fn apercu_lu(
         None => dsn_aem::LectureDsn::aucune(),
     };
     let mut avertissements: Vec<String> = lecture.illisibles.iter().map(|f| format!("DSN illisible, ignoree : {}", f)).collect();
-    // DES DSN DE PLUSIEURS ETABLISSEMENTS : la paie reprise de chacun compte a son etablissement quand la fiche Entreprise
+    // DES DSN DE PLUSIEURS ETABLISSEMENTS : la paie reprise de chacun compte a son etablissement quand la fiche Employeur
     // le porte, sinon au siege (`engagement::importe::PaieVersee::etablissement_dans`) ; ce qui manque a la fiche se dit.
     if lecture.etablissements.len() > 1 {
         avertissements.push(format!(
-            "les DSN déclarent plusieurs établissements (S21.G00.11.001 : {}) : ajoutez à la fiche Entreprise ceux qu'elle ne porte pas (Configuration › Entreprise › Avancé, « Autres établissements ») ; d'ici là, leurs paies comptent au siège",
+            "les DSN déclarent plusieurs établissements (S21.G00.11.001 : {}) : ajoutez à la fiche Employeur ceux qu'elle ne porte pas (Configuration › Employeur › Avancé, « Autres établissements ») ; d'ici là, leurs paies comptent au siège",
             lecture.etablissements.iter().map(|n| &**n).collect::<Vec<_>>().join(", ")
         ));
     }
     if lecture.nics_siege.iter().any(|n| !lecture.etablissements.contains(n)) && !lecture.etablissements.is_empty() {
         avertissements.push(format!(
-            "le siège de l'entreprise (S21.G00.06.002 : {}) n'est pas l'établissement déclaré (S21.G00.11.001) : la fiche Entreprise porte l'établissement, et le moteur déclare son NIC aux deux places",
+            "le siège de l'entreprise (S21.G00.06.002 : {}) n'est pas l'établissement déclaré (S21.G00.11.001) : la fiche Employeur porte l'établissement, et le moteur déclare son NIC aux deux places",
             lecture.nics_siege.iter().map(|n| &**n).collect::<Vec<_>>().join(", ")
         ));
     }
@@ -475,7 +475,7 @@ pub(crate) fn apercu_lu(
         if ctx.entreprise.siren.is_none() {
             let libelle = match e.raison_sociale.en_texte() {
                 Some(r) => r,
-                None => "L'entreprise, sans raison sociale".to_string(),
+                None => "L'employeur, sans raison sociale".to_string(),
             };
             let e = FicheProposee::Entreprise(e);
             let anomalies = crate::importation::fiches::verifier_comme_a_l_ecriture(&e, &fautes)?;
@@ -484,7 +484,7 @@ pub(crate) fn apercu_lu(
         } else {
             let libelle = match ctx.entreprise.raison_sociale.portee() {
                 Some(r) => r.to_string(),
-                None => "L'entreprise, sans raison sociale".to_string(),
+                None => "L'employeur, sans raison sociale".to_string(),
             };
             let fiche: &ChampsEntreprise = &ctx.entreprise;
             // L'entreprise ne se lit que dans les DSN : sans DSN, rien a quoi comparer la fiche.
@@ -777,7 +777,7 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
     let attend_editeur = editeur.iter().filter(|x| !x.repondu).count();
     let reprises = reprises_faites(racine, &contrats, &paies)?;
     // LE GESTE QUI IMPORTE demande la compagnie quand les pieces portent plusieurs entreprises (`entreprises_a_dire`).
-    // La question ne se pose qu'avant la premiere reprise : une entreprise choisie, l'import ecrit la fiche Entreprise
+    // La question ne se pose qu'avant la premiere reprise : une entreprise choisie, l'import ecrit la fiche Employeur
     // avec son Siren, qui fait ensuite la reference ; les pieces ne se relisent donc que pour une compagnie qui n'a rien
     // repris. Regarder n'est jamais refuse : des pieces qui ne se lisent pas, le geste le dit dans sa boite, et
     // `importer`, qui les relit, le refusera de meme ; une panne remonte.
@@ -932,7 +932,7 @@ fn nom_de_l_entreprise(siren: &droit::fiche::Siren, e: &declarations::identite::
 }
 
 /// LES ENTREPRISES QUE LA COMPAGNIE DOIT DEPARTAGER : celles des pieces du dossier quand rien ne dit laquelle elle est
-/// (`importation::bulletins::entreprises_du_dossier`) ; aucune quand la fiche Entreprise dit son Siren, qui fait la
+/// (`importation::bulletins::entreprises_du_dossier`) ; aucune quand la fiche Employeur dit son Siren, qui fait la
 /// reference de l'import (`import::dsn_aem::siren_de_reference`).
 fn entreprises_a_dire(ctx: &Contexte) -> R<BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>> {
     if ctx.entreprise.siren.is_some() {
@@ -974,7 +974,7 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for En
 }
 
 /// LA COMPAGNIE DITE, devant les pieces lues (`importation::ecrite::importer`, avant d'ecrire) : la reference des pieces
-/// (`reference`, celle de la fiche Entreprise ou des pieces) et les entreprises a departager quand rien ne tranche
+/// (`reference`, celle de la fiche Employeur ou des pieces) et les entreprises a departager quand rien ne tranche
 /// (`a_dire`). Sans choix, des entreprises a departager se nomment, et rien ne s'ecrit. Un choix n'est admis que parmi
 /// ce que le geste propose ; redire la reference ne change rien ; une reference deja tranchee ne se renverse pas.
 pub(crate) fn la_compagnie_dite(
@@ -990,7 +990,7 @@ pub(crate) fn la_compagnie_dite(
         (Some(c), _) if a_dire.contains_key(c.siren()) => return Ok(()),
         (Some(c), Some(r)) if r == c.siren() => return Ok(()),
         (Some(c), Some(r)) => match ctx.entreprise.siren.is_some() {
-            true => format!("La fiche Entreprise dit déjà le Siren {} : c'est lui qui dit la compagnie, pas {}. Rien n'a été écrit.", r, c.siren()),
+            true => format!("La fiche Employeur dit déjà le Siren {} : c'est lui qui dit la compagnie, pas {}. Rien n'a été écrit.", r, c.siren()),
             false => format!("Les pièces disent déjà la compagnie, Siren {} : pas {}. Rien n'a été écrit.", r, c.siren()),
         },
         (Some(c), None) if a_dire.is_empty() => format!("Aucune pièce du dossier d'import ne porte de Siren à choisir, pas même {} : rien n'a été écrit.", c.siren()),
@@ -1136,7 +1136,7 @@ const MOTS_DU_COMPTE_RENDU: MotsDuCompteRenduDeLImport = MotsDuCompteRenduDeLImp
     bulletins: "Bulletins de paie",
     certificats: "Certificats Congés Spectacles",
     aem_pdf: "AEM en PDF",
-    entreprise: "Entreprise",
+    entreprise: "Employeur",
     salaries: "Salariés",
     spectacles: "Spectacles",
     ecarts: "Écarts des bulletins",

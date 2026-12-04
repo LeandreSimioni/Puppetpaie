@@ -121,7 +121,7 @@ pub(crate) fn categorie_dite(t: Option<&str>) -> Option<droit::fiche::CategorieC
     })
 }
 
-/// Une annexe de la CCNEAC des oracles : celle de la case de la fiche Entreprise, que la compagnie choisit dans sa
+/// Une annexe de la CCNEAC des oracles : celle de la case de la fiche Employeur, que la compagnie choisit dans sa
 /// liste ; un texte hors de la liste (`""`, `"10"`, `"zzz"`) ne dit aucune annexe.
 pub(crate) fn annexe_dite(t: &str) -> Option<droit::fiche::AnnexeConvention> {
     droit::fiche::AnnexeConvention::du_code(t)

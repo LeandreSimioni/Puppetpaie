@@ -421,7 +421,7 @@ pub(crate) fn ecrire_ligne_atmp(brute: &mut FicheEntrepriseDatee, t: droit::fich
 }
 
 /// UNE LIGNE DU TAUX AT/MP QU'UNE SOURCE DONNE (l'import, la notification recue, l'arrete : `routes::atmp`), ecrite
-/// dans la fiche entreprise (`ecrire_ligne_atmp`), l'ancien fichier sauvegarde. Rend vrai si elle a change.
+/// dans la fiche Employeur (`ecrire_ligne_atmp`), l'ancien fichier sauvegarde. Rend vrai si elle a change.
 pub(crate) fn inscrire_taux_atmp(ctx: &Contexte, t: droit::fiche::TauxAtmp, note: &str) -> R<bool> {
     let mut contenu = lire_fichier::<FicheEntrepriseDatee>(ctx)?;
     let ecrit = ecrire_ligne_atmp(&mut contenu, t, Some(note))?;
@@ -1252,7 +1252,7 @@ fn refuser_les_fermees<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres:
     Ok(())
 }
 
-/// LA PHRASE QUI REFUSE L'ANNEXE DE LA CONVENTION de la fiche Entreprise `apres` quand elle n'est pas une de celles de
+/// LA PHRASE QUI REFUSE L'ANNEXE DE LA CONVENTION de la fiche Employeur `apres` quand elle n'est pas une de celles de
 /// la convention qu'elle dit (`droit::minima::Table::annexes_de`, les choix que la fiche offre), en disant quoi
 /// corriger ; rien quand elle en est une, quand elle est vide, ou quand ni elle ni la convention ne changent depuis
 /// `avant` (une annexe deja ecrite reste telle qu'elle est, et enregistrer sans rien changer n'est jamais une faute).

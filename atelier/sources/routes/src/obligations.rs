@@ -1042,7 +1042,7 @@ fn connaissance(dit: CeQueDitLaCompagnie, de: DeQuoi, quoi: &str) -> Option<Depa
 /// reportent). Seul compte un depot reel accepte : un signalement refuse au bilan n'est pas recu (cahier technique DSN,
 /// `norme-dsn/texte/chapitre-4-controles.txt` §4.2) et reste du.
 ///
-/// Ce qui empeche de le lire (le rattachement du salarie a un etablissement que la fiche Entreprise ne porte pas, un jour
+/// Ce qui empeche de le lire (le rattachement du salarie a un etablissement que la fiche Employeur ne porte pas, un jour
 /// de l'imprevu illisible...) est rendu entier (`Err`), pour se dire sur cet imprevu sans fermer la lecture des autres
 /// (« Le logiciel est doux ») ; seul le disque qui refuse remonte (`socle::echec::ou_son_refus`). Une route qui ecrit et
 /// en a besoin refuse de ce refus, avant d'ecrire.
@@ -1074,7 +1074,7 @@ fn lire_ce_qui_est_parti(ctx: &Contexte, lu: &Imprevu) -> R<Vec<EnvoiDeLArret>> 
     // Le salarie, rattache a l'etablissement du contrat que l'imprevu suspend : seule la DSN mensuelle de cet
     // etablissement le declare (une DSN par etablissement, `gestes::depart`). Sa fiche ne se lit que pour une ligne
     // mensuelle qui reporte l'imprevu, d'une compagnie qui a plusieurs etablissements ce mois-la.
-    // Une fiche du salarie qui ne se lit pas, ou un rattachement que la fiche Entreprise ne porte pas (ce que la DSN du mois
+    // Une fiche du salarie qui ne se lit pas, ou un rattachement que la fiche Employeur ne porte pas (ce que la DSN du mois
     // refuse elle-meme), remonte avec sa classe, comme `reporte` ci-dessous.
     let mut du_contrat: Option<droit::fiche::SalarieDuContrat> = None;
     let mut de_son_etablissement = |mois: socle::mois::Mois, nic: Option<&droit::fiche::Nic>| -> R<bool> {

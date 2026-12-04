@@ -82,7 +82,7 @@ pub const CHAMPS: [(&str, usize, usize); 14] = [
 /// enregistrement REEL de la compagnie du poste --, et toute autre compagnie
 /// aurait declare ses embauches sous le SIRET, la raison sociale, l'adresse et
 /// le telephone de celle-la. Releve par les compagnies fictives. Elles
-/// viennent maintenant de la fiche entreprise (`employeur`), positions du
+/// viennent maintenant de la fiche Employeur (`employeur`), positions du
 /// dessin Format 120 v5.3, categories II et III, comptees a partir de 0.
 pub const EMPLOYEUR: [(&str, usize, usize); 10] = [
     ("siret", 136, 150),            // N_SIRET
@@ -193,7 +193,7 @@ fn chiffres(t: &str) -> String {
 // ------------------------------------------------------- le gabarit
 
 /// Ou chercher le gabarit : `defaut` quand l'appelant n'a pas de fiche
-/// entreprise (le gabarit trouve a l'import), `poste` (le
+/// Employeur (le gabarit trouve a l'import), `poste` (le
 /// dossier `gabarits/` du poste) sinon.
 #[derive(Debug, Clone)]
 pub struct Chemins {
@@ -234,7 +234,7 @@ fn siret_de(ent: &ChampsEntreprise) -> R<String> {
 fn medecine_de(ent: &ChampsEntreprise) -> R<String> {
     match ent.medecine_travail.portee() {
         Some(mt) => Ok(strip(mt).to_string()),
-        None => Err(socle::echec::cle("La fiche entreprise ne dit pas le service de santé au travail, dont la DPAE exige le code : le choisir par son nom dans Configuration › Entreprise, « Service de santé au travail ».", "medecine_travail")),
+        None => Err(socle::echec::cle("La fiche Employeur ne dit pas le service de santé au travail, dont la DPAE exige le code : le choisir par son nom dans Configuration › Employeur, « Service de santé au travail ».", "medecine_travail")),
     }
 }
 
@@ -301,7 +301,7 @@ pub fn code_urssaf_saisi(brut: &str) -> R<CodeUrssafDpae> {
     match CodeUrssafDpae::lire(strip(brut)) {
         Ok(code) => Ok(code),
         Err(_) => Err(socle::echec::a_la_cle(
-            &format!("Le code Urssaf de la fiche entreprise s'écrit en {} chiffres : le lire sur un bordereau Urssaf.", b - a),
+            &format!("Le code Urssaf de la fiche Employeur s'écrit en {} chiffres : le lire sur un bordereau Urssaf.", b - a),
             "code_urssaf",
             repr(brut),
         )),
@@ -311,14 +311,14 @@ pub fn code_urssaf_saisi(brut: &str) -> R<CodeUrssafDpae> {
 /// L'Urssaf qui recoit la DPAE d'un salarie d'un autre etablissement que le siege : celle « dans le ressort territorial
 /// duquel est situe l'etablissement devant employer le salarie » (code du travail, R. 1221-3, 1°,
 /// `atelier/reference/sources/code-du-travail/xml/R1221-3.xml`), lue au departement de son code postal
-/// (`urssaf-dpae-base.json`, `par_departement`). Le code de la fiche entreprise est celui du siege.
+/// (`urssaf-dpae-base.json`, `par_departement`). Le code de la fiche Employeur est celui du siege.
 fn urssaf_d_un_etablissement(vue: &ChampsEntreprise) -> R<CodeUrssafDpae> {
     let (siret, cp) = (vue.siret.ecrite("siret")?, vue.code_postal.ecrite("code_postal")?);
     match crate::urssaf::base()?.du_code_postal(cp) {
         Some(code) => Ok(code),
         None => Err(socle::refus!(
             "La DPAE ne sait pas a quelle Urssaf aller : l'etablissement {} a le code postal {}, qu'aucune Urssaf de la table \
-ne couvre (Configuration › Entreprise › Avancé, « Autres établissements »).",
+ne couvre (Configuration › Employeur › Avancé, « Autres établissements »).",
             siret,
             repr(cp)
         )),
@@ -409,7 +409,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
         // datee.
         if !crate::urssaf::base()?.existe(code) {
             return Err(socle::echec::a_la_cle(
-                "Le code Urssaf de la fiche entreprise n'est pas celui d'un organisme de recouvrement connu : le point de dépôt le refuserait. Le code se lit sur les bordereaux Urssaf de la compagnie.",
+                "Le code Urssaf de la fiche Employeur n'est pas celui d'un organisme de recouvrement connu : le point de dépôt le refuserait. Le code se lit sur les bordereaux Urssaf de la compagnie.",
                 "code_urssaf",
                 repr(code.as_str()),
             ));
@@ -522,7 +522,7 @@ pub fn enregistrements(embauches: &[Embauche], p: &Parametres) -> R<Vec<String>>
     // `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`) : tout ce qui manque, d'un coup, avant d'ecrire.
     let mut fiches: Vec<(crate::champs::FicheAJuger<'_>, String)> = Vec::new();
     if let Some(e) = p.ent {
-        fiches.push((crate::champs::FicheAJuger::Entreprise(&e.fiche), "la fiche entreprise".to_string()));
+        fiches.push((crate::champs::FicheAJuger::Entreprise(&e.fiche), "la fiche Employeur".to_string()));
     }
     for e in embauches {
         let qui = match e.salarie.nomme() {

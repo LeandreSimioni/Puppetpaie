@@ -411,7 +411,7 @@ fn le_premier_ecran_des_droits_est_ce_que_la_route_rend_sans_charge() {
 
 /// L'exemple de `drive-reprendre`, sur un faux Drive local (rien ne sort de la machine), apres celui de `drive-lier`
 /// (le jeton de l'accueil) : sous `PuppetPaie`, le dossier d'une compagnie (`cie-essai`, sa marque) dont la sauvegarde
-/// ne porte que sa fiche Entreprise. L'installation des exemples est bridee : la compagnie reprise est une fictive.
+/// ne porte que sa fiche Employeur. L'installation des exemples est bridee : la compagnie reprise est une fictive.
 fn drive_reprendre(c: &Path, exemple: Value) -> Value {
     let fiche = std::fs::read(c.join("config/entreprise.json")).unwrap();
     let md5 = envois::drive::EmpreinteMd5::des_octets(&fiche).texte().to_string();

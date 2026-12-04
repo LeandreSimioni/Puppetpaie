@@ -2,7 +2,7 @@
 //! natures d'une carte, les modeles de contrat, les cases des fiches, les contrats des organismes, « Pour demarrer » et
 //! les etats d'export.
 //!
-//! La case « emploie des permanents » de la fiche Entreprise (datee par son historique,
+//! La case « emploie des permanents » de la fiche Employeur (datee par son historique,
 //! `Contexte::emploie_des_permanents_pendant`) ne regle que ce qui se PROPOSE : un CDI ou un CDD neuf. Ce qui est du a un
 //! permanent engage quand elle etait cochee se montre toujours : sa paie, sa fin, ses documents, la portabilite de ses
 //! garanties (CSS L. 911-8, `atelier/reference/sources/code-de-la-securite-sociale/xml/L911-8.xml`), les cases de sa
@@ -30,7 +30,7 @@ pub struct Du {
 /// La reponse sur une periode (`Permanents::de`).
 #[derive(Debug, Clone)]
 pub struct Permanents {
-    /// La case de la fiche Entreprise, cochee a un jour au moins de la periode : un CDI ou un CDD neuf s'y propose.
+    /// La case de la fiche Employeur, cochee a un jour au moins de la periode : un CDI ou un CDD neuf s'y propose.
     pub proposes: bool,
     /// Les engagements payes au mois qui courent sur la periode (commences au plus tard a sa fin, pas finis avant son
     /// debut) et qui ont commence la case cochee : ce qui leur est du se montre, la case cochee ou non aujourd'hui.
@@ -60,7 +60,7 @@ impl Permanents {
         Ok(Permanents { proposes: ctx.emploie_des_permanents_pendant(periode), dus })
     }
 
-    /// Ce qui ne vaut que pour les permanents se montre-t-il (les blocs de la fiche Entreprise, les contrats de prevoyance
+    /// Ce qui ne vaut que pour les permanents se montre-t-il (les blocs de la fiche Employeur, les contrats de prevoyance
     /// et de sante des permanents, les etats qui ne concernent qu'eux, « Pour demarrer ») ? Un permanent neuf s'y
     /// propose, ou un permanent y est du.
     pub fn ouverts(&self) -> bool {

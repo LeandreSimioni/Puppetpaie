@@ -1,4 +1,4 @@
-//! La taxe sur les salaires (CGI art. 231) : ce que la fiche entreprise en dit et ce que le moteur en conclut, les
+//! La taxe sur les salaires (CGI art. 231) : ce que la fiche Employeur en dit et ce que le moteur en conclut, les
 //! plafonds de la franchise en base de TVA, l'assiette d'une paie et les fractions aux taux majores. L'etat « taxe sur
 //! les salaires » (`etats_compta`), la base de chaque salarie de chaque DSN mensuelle (`declarations::dsn`, composant 91)
 //! et le bloc S21.G00.44 de la DSN de decembre (`declarations::assujettissement`) lisent les memes fonctions.
@@ -8,7 +8,7 @@ use socle::echec::R;
 use socle::texte::{euros, virgule, Phrase};
 use socle::grandeurs::{Montant, Taux};
 
-/// Le champ de la fiche entreprise qui dit la taxe sur les salaires.
+/// Le champ de la fiche Employeur qui dit la taxe sur les salaires.
 pub const CHAMP_TAXE_SUR_LES_SALAIRES: droit::fiche::CaseEntreprise = droit::fiche::CaseEntreprise::TaxeSurLesSalaires;
 
 // ------------------------------------------------------------ la taxe sur les salaires, salarie par salarie
@@ -148,7 +148,7 @@ pub enum Decision {
     ADire(String),
 }
 
-/// `taxe_sur_les_salaires` de la fiche entreprise `ent`, et ce que le moteur en conclut (CGI art. 231, 1). `plafonds` :
+/// `taxe_sur_les_salaires` de la fiche Employeur `ent`, et ce que le moteur en conclut (CGI art. 231, 1). `plafonds` :
 /// ceux de la franchise en base de TVA, lus au bareme de l'annee (`plafonds_franchise`) ; la conclusion les nomme quand
 /// on les a, elle dit « les plafonds » sinon. Ils ne changent rien a la decision.
 pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafonds: Option<(Montant, Montant)>) -> RegimeTaxeSalaires {
@@ -165,7 +165,7 @@ pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafon
     let mut champs = vec!["tva"];
     let manque = |champs: Vec<&'static str>, quoi: String, consequence: Phrase| RegimeTaxeSalaires {
         decision: Decision::ADire(format!(
-            "Configuration › Entreprise, « Taxe sur les salaires » : {} (CGI art. 231, 1). Sans cette reponse, la DSN \
+            "Configuration › Employeur, « Taxe sur les salaires » : {} (CGI art. 231, 1). Sans cette reponse, la DSN \
 d'un mois qui a des paies ne se fait pas : elle declare, si la compagnie la doit, la base de chaque salarie.",
             quoi
         )),

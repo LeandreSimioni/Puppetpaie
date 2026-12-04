@@ -1,4 +1,4 @@
-//! La taxe d'apprentissage : la fiche entreprise dit-elle un motif de non-assujettissement (table MNATA), et vaut-il pour
+//! La taxe d'apprentissage : la fiche Employeur dit-elle un motif de non-assujettissement (table MNATA), et vaut-il pour
 //! la periode payee ? Le bareme du contrat, le bordereau et le bloc 44 de la DSN lisent cette meme decision.
 
 use std::sync::OnceLock;
@@ -48,7 +48,7 @@ pub struct MotifMnata {
     pub libelle: String,
 }
 
-/// Le champ de la fiche entreprise qui dit pourquoi la compagnie ne doit pas la taxe d'apprentissage (un code MNATA).
+/// Le champ de la fiche Employeur qui dit pourquoi la compagnie ne doit pas la taxe d'apprentissage (un code MNATA).
 pub const CHAMP_MOTIF_TAXE_APPRENTISSAGE: crate::fiche::CaseEntreprise = crate::fiche::CaseEntreprise::TaxeApprentissageMotifNonAssujettissement;
 /// Le motif MNATA 007, « Associations sans but lucratif ».
 pub const MNATA_ASSOCIATIONS: MotifNonAssujettissement = MotifNonAssujettissement::M007;
@@ -75,12 +75,12 @@ pub fn motifs_mnata() -> R<Vec<(MotifNonAssujettissement, String)>> {
     Ok(t.motifs.iter().map(|m| (m.code, m.libelle.trim().to_string())).collect())
 }
 
-/// Ou la fiche entreprise dit le motif de non-assujettissement a la taxe d'apprentissage.
+/// Ou la fiche Employeur dit le motif de non-assujettissement a la taxe d'apprentissage.
 pub fn champ_du_motif() -> String {
-    format!("Configuration › Entreprise, « Taxe d'apprentissage : motif de non-assujettissement » (`{}`)", crate::fiche::NomDeCase::from(CHAMP_MOTIF_TAXE_APPRENTISSAGE))
+    format!("Configuration › Employeur, « Taxe d'apprentissage : motif de non-assujettissement » (`{}`)", crate::fiche::NomDeCase::from(CHAMP_MOTIF_TAXE_APPRENTISSAGE))
 }
 
-/// Le motif MNATA que dit la fiche entreprise, avec son libelle, lu dans la table livree : `None` quand la fiche n'en dit
+/// Le motif MNATA que dit la fiche Employeur, avec son libelle, lu dans la table livree : `None` quand la fiche n'en dit
 /// pas ; refus quand il n'est pas dans la table (la DSN n'admet que ses valeurs, CRE-11 de 44.004).
 pub fn motif_de_la_fiche(ent: &ChampsEntreprise) -> R<Option<(MotifNonAssujettissement, String)>> {
     let Some(&motif) = ent.taxe_apprentissage_motif_non_assujettissement.dite() else {
@@ -99,7 +99,7 @@ de la DSN (S21.G00.44.004 : {}). {}. Rien n'est ecrit.",
     }
 }
 
-/// La taxe d'apprentissage des salaires de l'annee `an` est-elle hors du bordereau Urssaf ? Oui quand la fiche entreprise
+/// La taxe d'apprentissage des salaires de l'annee `an` est-elle hors du bordereau Urssaf ? Oui quand la fiche Employeur
 /// dit un motif de non-assujettissement (table MNATA) qui vaut pour cette annee : un motif dit que la taxe n'est pas due.
 /// Le 007 (associations) ne vaut que jusqu'au millesime 2025
 /// (`MILLESIME_ASSOCIATIONS_REDEVABLES`, INFERENCE ecrite la-bas) : une association la paie pour 2026. Le

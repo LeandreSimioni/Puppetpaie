@@ -1,4 +1,4 @@
-//! Le code APE (NAF) de la fiche entreprise, en NAF rev. 2 ou en NAF 2025.
+//! Le code APE (NAF) de la fiche Employeur, en NAF rev. 2 ou en NAF 2025.
 //!
 //! La NAF 2025 « entre en vigueur le 1er janvier 2027 » et remplace la NAF rev. 2 a la meme date (decret n° 2025-736 du
 //! 31/07/2025, art. 2 et 6 ; `atelier/reference/sources/insee-naf-2025/legifrance-decret-2025-736-naf-2025-20250731.txt`).
@@ -16,7 +16,7 @@
 //!   2027, il est prevu que la nomenclature NAF 2025 s'applique quelle que soit la version de norme (P27 et P26) »
 //!   (actualite net-entreprises du 08/10/2026, `atelier/reference/sources/net-entreprises-actualites/
 //!   net-entreprises-actualite-naf-2025-en-dsn-janvier-2027-20261008.txt`). Un fichier P27V01 n'existe qu'apres cette
-//!   mise en production : la fiche entreprise (et chaque etablissement qui porte son code) doit alors etre en NAF 2025.
+//!   mise en production : la fiche Employeur (et chaque etablissement qui porte son code) doit alors etre en NAF 2025.
 //!   La regle se lit dans la version (`regles.code_naf_en_naf_2025` de `norme-dsn-base.json`). Un fichier P26V01 ne se
 //!   controle pas : avant la mise en production il se depose en NAF rev. 2, apres en NAF 2025, et le jour de la mise en
 //!   production n'est pas publie (D1).
@@ -156,7 +156,7 @@ fn refus_rev2(ou: &str, code: &str, version: droit::natures::VersionDeLaNorme) -
 (decret n° 2025-736, art. 2 et 6). Un fichier DSN en norme {} se depose apres la mise en production de janvier 2027, \
 quand « la nomenclature NAF 2025 s'applique quelle que soit la version de norme » (net-entreprises, 08/10/2026). En NAF \
 2025, {} {}. C'est l'INSEE qui attribue le code (notification, avis de situation Sirene) : le logiciel ne le choisit \
-pas. Saisir le code notifie dans Configuration › Entreprise, « Code APE (NAF) », sans le point. Rien n'est ecrit.",
+pas. Saisir le code notifie dans Configuration › Employeur, « Code APE (NAF) », sans le point. Rien n'est ecrit.",
         ou,
         code,
         e.intitule,
@@ -166,12 +166,12 @@ pas. Saisir le code notifie dans Configuration › Entreprise, « Code APE (NAF)
     ))
 }
 
-/// Le code APE que porte la fiche entreprise (un autre etablissement n'en porte pas).
+/// Le code APE que porte la fiche Employeur (un autre etablissement n'en porte pas).
 fn codes_de(ent: &droit::fiche::ChampsEntreprise) -> Vec<(String, String)> {
-    ent.naf.remplie().filter(|c| !c.trim().is_empty()).map(|c| ("de la fiche entreprise".to_string(), net(c))).into_iter().collect()
+    ent.naf.remplie().filter(|c| !c.trim().is_empty()).map(|c| ("de la fiche Employeur".to_string(), net(c))).into_iter().collect()
 }
 
-/// Un fichier DSN de la version `norme` peut-il partir avec les codes APE de cette fiche entreprise ? Seule une version
+/// Un fichier DSN de la version `norme` peut-il partir avec les codes APE de cette fiche Employeur ? Seule une version
 /// qui porte la regle `code_naf_en_naf_2025` les controle : un code NAF rev. 2 refuse avec la phrase qui dit vers quels
 /// codes il passe ; un code que la NAF 2025 ne connait pas refuse.
 pub fn verifier_pour(norme: &Norme, ent: &droit::fiche::ChampsEntreprise) -> R<()> {
@@ -188,7 +188,7 @@ pub fn verifier_pour(norme: &Norme, ent: &droit::fiche::ChampsEntreprise) -> R<(
         return Err(refus_avec(
             format!(
                 "Code APE (NAF) {} : « {} » n'est pas un code de la NAF 2025 (INSEE), que tout fichier DSN \
-en norme {} demande (net-entreprises, 08/10/2026). Saisir dans Configuration › Entreprise, « Code APE (NAF) », le code que \
+en norme {} demande (net-entreprises, 08/10/2026). Saisir dans Configuration › Employeur, « Code APE (NAF) », le code que \
 l'INSEE a notifie, sans le point. Rien n'est ecrit.",
                 ou, code, norme.version
             ),

@@ -151,8 +151,8 @@ fn appliquer_taux_atmp(
     use std::collections::BTreeMap;
     let mut a_faire = Vec::new();
     let la_fiche = match ctx.entreprise.siren.portee() {
-        Some(s) => format!("d'une entreprise qui n'est pas celle de la fiche Entreprise (SIREN {})", s),
-        None => "et la fiche Entreprise ne dit pas son SIREN".to_string(),
+        Some(s) => format!("d'une entreprise qui n'est pas celle de la fiche Employeur (SIREN {})", s),
+        None => "et la fiche Employeur ne dit pas son SIREN".to_string(),
     };
     for (retour, chemin) in notifications {
         let le_jour = retour.publication.map(|p| p.jour_de_paris());
@@ -187,7 +187,7 @@ fn appliquer_taux_atmp(
             let codes: std::collections::BTreeSet<&droit::bareme::CodeRisqueAt> = taux.iter().map(|t| &t.code_risque).collect();
             if codes.len() > 1 {
                 a_faire.push(format!(
-                    "{} : plusieurs codes risques pour l'établissement de NIC {} en {} ({}). La configuration n'en porte qu'un par année : rien n'est posé ; saisissez celui de l'activité principale dans Configuration › Entreprise (« Accidents du travail (AT/MP) » pour le siège, « Autres établissements » sous Avancé pour un autre).",
+                    "{} : plusieurs codes risques pour l'établissement de NIC {} en {} ({}). La configuration n'en porte qu'un par année : rien n'est posé ; saisissez celui de l'activité principale dans Configuration › Employeur (« Accidents du travail (AT/MP) » pour le siège, « Autres établissements » sous Avancé pour un autre).",
                     source, nic, an, codes.into_iter().map(droit::bareme::CodeRisqueAt::as_str).collect::<Vec<_>>().join(", ")
                 ));
                 continue;

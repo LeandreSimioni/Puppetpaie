@@ -258,7 +258,7 @@ fn adresse_de_l_image(quoi: SorteDImage) -> String {
 }
 
 /// `identite-image` : l'image posee pour `quoi`, ou, pour le cachet sans image posee, celui que le logiciel dessine
-/// depuis la fiche Entreprise.
+/// depuis la fiche Employeur.
 fn image(ctx: &Contexte, c: ChargeQuoi) -> R<ImageDeLIdentite> {
     let quoi = c.quoi;
     let nom = nom_de(quoi);
@@ -268,9 +268,9 @@ fn image(ctx: &Contexte, c: ChargeQuoi) -> R<ImageDeLIdentite> {
     }
     match (quoi, documents::cachet::svg(&ctx.entreprise)) {
         (SorteDImage::Cachet, Some(d)) => {
-            Ok(ImageDeLIdentite { phrase: socle::phrase!("Le tampon que le logiciel dessine depuis la fiche Entreprise, en SVG."), media: FormatDImage::Svg.mime().to_string(), image: socle::base64::ecrire(d.as_bytes()) })
+            Ok(ImageDeLIdentite { phrase: socle::phrase!("Le tampon que le logiciel dessine depuis la fiche Employeur, en SVG."), media: FormatDImage::Svg.mime().to_string(), image: socle::base64::ecrire(d.as_bytes()) })
         }
-        (SorteDImage::Cachet, None) => Err(refus("Aucun tampon n'est posé, et la fiche Entreprise ne dit rien que le logiciel puisse y dessiner.")),
+        (SorteDImage::Cachet, None) => Err(refus("Aucun tampon n'est posé, et la fiche Employeur ne dit rien que le logiciel puisse y dessiner.")),
         (SorteDImage::Signature | SorteDImage::Logo, _) => Err(refus(format!("{} : rien n'est posé.", nom))),
     }
 }
@@ -453,7 +453,7 @@ const RETIRER: Affiche = Affiche::new("Retirer");
 const TAMPON_DU_LOGICIEL: Affiche = Affiche::new("Tampon du logiciel");
 
 /// L'ECRAN DE LA SIGNATURE ET DU TAMPON, dans l'ordre signature, tampon, logo (`Identite::images`) : pour chaque image
-/// son titre et ce qu'elle dit (ou elle va, ce qu'elle engage, et ce qui la contredit dans la fiche Entreprise), sa
+/// son titre et ce qu'elle dit (ou elle va, ce qu'elle engage, et ce qui la contredit dans la fiche Employeur), sa
 /// pastille et ce qui la suit (l'image posee, ou le tampon dessine), l'image qui se regarde, et ses gestes : la poser
 /// (ou la changer), et la retirer quand elle est posee (le tampon revient alors au dessin du logiciel).
 fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
@@ -470,17 +470,17 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
     };
     let mut dit = format!("{}. Elle engage la personne qui signe au nom de la compagnie ; sans elle, aucun contrat ne part se faire signer.", ou(sig));
     if nom.is_none() {
-        dit.push_str(" La fiche Entreprise ne dit pas qui signe.");
+        dit.push_str(" La fiche Employeur ne dit pas qui signe.");
     }
     if let (Some(true), Some(pour), Some(n)) = (sig.autre_personne, &sig.posee_pour, &nom) {
-        dit.push_str(&format!(" Cette image a été posée pour {} ; la personne qui signe est maintenant {}. Importer sa signature à elle, ou corriger la fiche Entreprise.", pour, n));
+        dit.push_str(&format!(" Cette image a été posée pour {} ; la personne qui signe est maintenant {}. Importer sa signature à elle, ou corriger la fiche Employeur.", pour, n));
     }
     let dits = [
         (titre_signature, dit),
         ("Le tampon".to_string(), format!("{}. Il identifie la compagnie, il n'engage personne.", ou(&v.cachet))),
         ("Le logo".to_string(), format!("{}, en haut à droite ; sans lui, rien n'y est imprimé.", ou(&v.logo))),
     ];
-    // Le tampon que le logiciel dessine ne se montre que si la fiche Entreprise lui donne de quoi le dessiner.
+    // Le tampon que le logiciel dessine ne se montre que si la fiche Employeur lui donne de quoi le dessiner.
     let dessine = documents::cachet::svg(&ctx.entreprise).is_some();
     let choix = choix_de_la_pose()?;
     // Ce qu'une image posee pese dans chaque document.
@@ -493,7 +493,7 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
             (true, Some(format), Some(poids), Some(quand)) => Some(format!("{}, {} dans chaque document, posé le {}", format.nom().to_uppercase(), poids, quand.dit())),
             (true, Some(format), None, Some(quand)) => Some(format!("{}, posé le {}", format.nom().to_uppercase(), quand.dit())),
             (true, ..) => None,
-            (false, ..) if e.automatique => Some("dessiné depuis la fiche Entreprise, il la suit : rien à faire".to_string()),
+            (false, ..) if e.automatique => Some("dessiné depuis la fiche Employeur, il la suit : rien à faire".to_string()),
             (false, ..) => None,
         };
         let montre = if e.pose {

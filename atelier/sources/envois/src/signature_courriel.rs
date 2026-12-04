@@ -1,7 +1,7 @@
 //! LA SIGNATURE DES COURRIELS.
 //!
 //! Une seule signature pour tous les courriels du logiciel (documents, contrats, avenants, demandes de fiche, CASC),
-//! et un nom affiche devant l'adresse de la boite (vide : le nom de la compagnie). Les deux se posent dans la fiche Entreprise :
+//! et un nom affiche devant l'adresse de la boite (vide : le nom de la compagnie). Les deux se posent dans la fiche Employeur :
 //! `courriel_nom` (« Compagnie du Fil ») et `courriel_signature` (du HTML colle depuis une messagerie).
 //!
 //! Elle s'applique a UN endroit, `envoi::envoyer_suivi`, que tout courriel traverse : la boite (`Courriel::racine`)
@@ -47,7 +47,7 @@ pub struct CorpsDeSignature {
     pub texte: String,
 }
 
-/// La signature d'une fiche Entreprise. `Err` : elle est posee mais trop lourde.
+/// La signature d'une fiche Employeur. `Err` : elle est posee mais trop lourde.
 pub fn de_la_fiche(ent: &droit::fiche::ChampsEntreprise) -> R<Option<Signature>> {
     // Le nom affiche est celui de la case ; vide, celui de la compagnie (Léandre, 24/11/2026, #685).
     let nom = ent.courriel_nom.portee().or_else(|| ent.nommee()).map(|n| nom_sur(n.trim()));
@@ -58,7 +58,7 @@ pub fn de_la_fiche(ent: &droit::fiche::ChampsEntreprise) -> R<Option<Signature>>
     let mut corps = None;
     if let Some(brut) = brut {
         if let Some(m) = trop_lourde(brut) {
-            return Err(socle::refus!("Rien n'est parti : {}. Allegez-la dans la fiche Entreprise.", m));
+            return Err(socle::refus!("Rien n'est parti : {}. Allegez-la dans la fiche Employeur.", m));
         }
         let html = nettoyer(brut);
         corps = Some(CorpsDeSignature { texte: en_texte(&html), html });

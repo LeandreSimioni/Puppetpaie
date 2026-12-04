@@ -1,5 +1,5 @@
 //! LE CODE RISQUE ET LE TAUX AT/MP DE LA COMPAGNIE : une case de la configuration, comme les autres, datee. Le siege l'a
-//! dans la fiche entreprise (`taux_atmp`), chaque autre etablissement sur sa ligne (`routes::etablissements`) : la meme
+//! dans la fiche Employeur (`taux_atmp`), chaque autre etablissement sur sa ligne (`routes::etablissements`) : la meme
 //! forme (`droit::fiche::TauxAtmp` : code risque, taux, `depuis`, `provenance`, notification), la meme regle, le meme
 //! affichage. La case dit le present : le taux en vigueur aujourd'hui ; sous elle, la ligne d'avant et celle a venir.
 //!
@@ -46,7 +46,7 @@ fn socle_de(an: Annee) -> R<Option<droit::forme_bareme::Pile>> {
 // ------------------------------------------------------------------ les sources
 
 /// Ou s'inscrit a la main le taux du siege.
-const CASE_DU_SIEGE: &str = "Configuration › Entreprise, « Accidents du travail (AT/MP) »";
+const CASE_DU_SIEGE: &str = "Configuration › Employeur, « Accidents du travail (AT/MP) »";
 
 /// LE CODE ET LE TAUX QUE LA CARSAT NOTIFIE (retour DSN de nature 34, `envois::retours::taux_atmp_d_octets`) s'inscrivent
 /// a leur date d'effet, avec la notification (`le` : le jour ou elle a paru), sur l'etablissement que son SIREN et son
@@ -65,7 +65,7 @@ pub(crate) fn recue(ctx: &Contexte, n: &envois::retours::TauxAtmpNotifie, le: Op
     let au_siege = Some(&n.nic) == ctx.entreprise.nic.dite();
     let ou = match au_siege {
         true => CASE_DU_SIEGE.to_string(),
-        false => format!("Configuration › Entreprise › Avancé, « Autres établissements », sur la ligne de l'établissement {}{}", n.siren, n.nic),
+        false => format!("Configuration › Employeur › Avancé, « Autres établissements », sur la ligne de l'établissement {}{}", n.siren, n.nic),
     };
     if n.code_risque == bareme::SANS_NOTIFICATION {
         return Ok(Some(format!("{} : code risque {} ; rien n'est inscrit. Le code et le taux se lisent sur la notification (compte AT/MP sur net-entreprises) et s'inscrivent dans {}.", source, n.code_risque, ou)));
@@ -129,7 +129,7 @@ fn recue_par_un_etablissement(ctx: &Contexte, t: TauxAtmp, n: &envois::retours::
     let mut liste: Vec<Etablissement> = derniere_liste.into_iter().flatten().collect();
     let Some(e) = liste.iter_mut().find(|e| e.nic.dite() == Some(&n.nic)) else {
         return Ok(Some(format!(
-            "{} : le taux {} (code risque {}) est celui de l'établissement {}{}, qui n'est ni le siège ni un des autres établissements de la fiche Entreprise. Rien n'est posé ; ajoutez-le dans Configuration › Entreprise › Avancé, « Autres établissements ».",
+            "{} : le taux {} (code risque {}) est celui de l'établissement {}{}, qui n'est ni le siège ni un des autres établissements de la fiche Employeur. Rien n'est posé ; ajoutez-le dans Configuration › Employeur › Avancé, « Autres établissements ».",
             source, socle::texte::virgule(n.taux), n.code_risque, n.siren, n.nic
         )));
     };
@@ -408,7 +408,7 @@ impl Dite for TauxAtmpDit {
     }
 }
 
-/// CE QUE LA CASE DU TAUX AT/MP DU SIEGE DIT SOUS ELLE, sur la fiche Entreprise (route `fiche`) : ce que `taux-atmp` en
+/// CE QUE LA CASE DU TAUX AT/MP DU SIEGE DIT SOUS ELLE, sur la fiche Employeur (route `fiche`) : ce que `taux-atmp` en
 /// sait, en phrases (le taux de l'annee tel que la paie le lit, ce qui manque, la ligne en vigueur et d'ou elle vient, le
 /// risque tel que l'arrete l'ecrit, ou lire la notification), et la date qu'une ligne neuve propose.
 pub(crate) fn dit_sous_la_case(ctx: &Contexte) -> R<(Vec<String>, Jour)> {

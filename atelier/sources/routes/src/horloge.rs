@@ -47,7 +47,7 @@
 //!   n'appelle jamais `crate::documents::client_courriel`.
 //!
 //! Elle ne leve jamais pour un PAS : un pas en echec devient sa phrase (« Le jj/mm/aaaa : ... — non joue (...) ») et les
-//! autres continuent. Seuls les refus du decor (une fiche entreprise illisible, une echeance introuvable) remontent.
+//! autres continuent. Seuls les refus du decor (une fiche Employeur illisible, une echeance introuvable) remontent.
 
 use std::collections::{BTreeMap, BTreeSet};
 use socle::echec::Classe;

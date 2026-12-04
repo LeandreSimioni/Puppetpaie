@@ -1001,7 +1001,7 @@ pub fn paies_du_mois(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<(Vec<Pa
 ///   l'etablissement de la paie d'ici. La garde se fait sur toutes les
 ///   paies du mois, AVANT l'etablissement : une reprise est de l'etablissement que sa DSN declare
 ///   (`PaieVersee::etablissement`), la paie d'ici peut etre d'un autre.
-/// - `nic` : puis seulement l'etablissement `nic` (son rattachement, la fiche entreprise du mois), AVANT tout refus :
+/// - `nic` : puis seulement l'etablissement `nic` (son rattachement, la fiche Employeur du mois), AVANT tout refus :
 ///   une paie d'un autre etablissement, rangee ou mise de cote, n'y est pas ; `None` : toute la compagnie.
 /// - `lire` : ce que le lecteur tire d'une paie reprise qui reste, APRES la garde et l'etablissement : sa paie rangee
 ///   (`importe::Importe::paie`, un etat) ou ce que lisent les montants de l'annee (`RepriseDeLAnnee`) ; ou une paie
@@ -1038,7 +1038,7 @@ pub fn paies_du_mois_de<T>(
         }
     }
     de_cote.extend(doublons);
-    // L'etablissement `nic` : la fiche entreprise du mois ne se lit que s'il y a quelque chose a ranger.
+    // L'etablissement `nic` : la fiche Employeur du mois ne se lit que s'il y a quelque chose a ranger.
     if let Some(nic) = nic.filter(|_| !(validees.is_empty() && a_lire.is_empty() && de_cote.is_empty())) {
         let ent = ctx.du_mois(mois)?.entreprise;
         let est_de = |dit: Option<&droit::fiche::Nic>, nom: Option<&str>| droit::bareme::est_de_l_etablissement(&ent, dit, nom, nic);

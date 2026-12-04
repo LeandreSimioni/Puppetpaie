@@ -306,7 +306,7 @@ fn contrats_choisis(ctx: &Contexte, choisis: &Choisis, mois: Mois, paies: &[Paie
 /// avenant est un contrat : il passe par le meme controle.
 fn controler_contrat<'a>(ctx: &'a Contexte, salaries: impl Iterator<Item = (&'a IdSalarie, &'a ChampsSalarie)>) -> R<()> {
     use declarations::champs::FicheAJuger;
-    let mut fiches: Vec<(FicheAJuger<'_>, String)> = vec![(FicheAJuger::Entreprise(&ctx.entreprise), "la fiche entreprise".into())];
+    let mut fiches: Vec<(FicheAJuger<'_>, String)> = vec![(FicheAJuger::Entreprise(&ctx.entreprise), "la fiche Employeur".into())];
     for (cle, s) in salaries {
         fiches.push((FicheAJuger::Salarie(s), format!("la fiche de {}", crate::nom_a_l_ecran(s, cle))));
     }

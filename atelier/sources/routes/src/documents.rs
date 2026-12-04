@@ -587,7 +587,7 @@ struct Message {
 
 /// Un message par salarie, et les pieces qui lui sont DUES, nommees sans etre fabriquees : le bulletin d'une paie qui a des
 /// cachets, le certificat Conges Spectacles d'un contrat qui finit (`certificats_dus`), l'AER que France Travail a rendue
-/// et qui est rangee. Le corps n'est pas compose : seuls ses refus (`Manque` d'une fiche entreprise sans nom
+/// et qui est rangee. Le corps n'est pas compose : seuls ses refus (`Manque` d'une fiche Employeur sans nom
 /// d'affichage ou sans signataire) sont gardes. Chaque piece, dans le dossier de sa sorte sous les sorties du mois
 /// `sorties`.
 fn preparer(ctx: &Contexte, paies: &[engagement::calcul::Paie], mois: Mois, sorties: &Path) -> R<Vec<Message>> {
@@ -666,7 +666,7 @@ fn envoi_apercu(ctx: &Contexte, le_mois: Mois) -> R<ApercuEnvoi> {
             let sg = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?;
             if let Some(signataire) = sg.email.portee().map(str::to_lowercase).filter(|s| *s != expediteur) {
                 avertissements.push(format!(
-                    "Les messages partiront de {} (la boite posee), pas de {} (le courriel du signataire, fiche Entreprise).",
+                    "Les messages partiront de {} (la boite posee), pas de {} (le courriel du signataire, fiche Employeur).",
                     expediteur, signataire
                 ));
             }
@@ -773,12 +773,12 @@ fn changements_dits(r: &envoi::Renvoi) -> Vec<String> {
 }
 
 /// L'adresse de la boite qui enverrait. Celle de la compagnie fictive est le courriel du signataire (sa fiche
-/// Entreprise le demande) ; sinon l'adresse posee avec le mot de passe (jamais le mot de passe), ou celle de
+/// Employeur le demande) ; sinon l'adresse posee avec le mot de passe (jamais le mot de passe), ou celle de
 /// `COURRIEL_COMPTE` quand elle est posee.
 fn compte_de_la_boite(ctx: &Contexte) -> R<String> {
     if compagnie::bridage::branchement(&ctx.racine)?.joue() {
         let mail = ctx.entreprise.signataire.dite().and_then(|s| s.email.remplie()).map(String::from);
-        return mail.ok_or_else(|| erreur(Classe::Manque, "Le courriel du signataire manque (fiche Entreprise) : la compagnie fictive envoie de lui."));
+        return mail.ok_or_else(|| erreur(Classe::Manque, "Le courriel du signataire manque (fiche Employeur) : la compagnie fictive envoie de lui."));
     }
     let a = match std::env::var("COURRIEL_COMPTE") {
         Ok(a) => a,
@@ -1145,7 +1145,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, mois: Mois, seulement: Option<&[IdS
     }
     if let Some(signataire) = signataire.filter(|s| *s != *expediteur) {
         avertissements.push(format!(
-            "Les messages partiront de {} (la boite posee), pas de {} (le courriel du signataire, fiche Entreprise).",
+            "Les messages partiront de {} (la boite posee), pas de {} (le courriel du signataire, fiche Employeur).",
             expediteur, signataire
         ));
     }

@@ -39,7 +39,7 @@ impl IdentiteDeclaree {
 
 /// L'EMPLOYEUR LU D'UNE PIECE d'autrui (un bulletin, une AEM, un certificat d'emploi Congés Spectacles) : la raison
 /// sociale et le SIRET qu'elle imprime, chacun vide quand elle ne l'imprime pas (ou l'imprime hors de sa forme, pour le
-/// SIRET : `Siret::d_une_piece`). La raison sociale est du texte, telle qu'imprimee ; la fiche Entreprise la range a sa
+/// SIRET : `Siret::d_une_piece`). La raison sociale est du texte, telle qu'imprimee ; la fiche Employeur la range a sa
 /// porte (`droit::fiche::RaisonSociale`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct EmployeurLu {

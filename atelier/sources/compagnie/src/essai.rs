@@ -364,7 +364,7 @@ fn source(fictive: &str) -> R<PathBuf> {
         crate::installation::IdDeCompagnie::Fictive(socle::fichiers::NomDeFichier::lire(fictive)?).racine(&crate::installation::base())
     };
     if !droit::contexte::ENTREPRISE.dans(&d).is_file() {
-        return Err(refus_avec("Ce dossier n'est pas une compagnie : il n'a pas de fiche entreprise. Rien n'est écrit.", a_part(&d)));
+        return Err(refus_avec("Ce dossier n'est pas une compagnie : il n'a pas de fiche Employeur. Rien n'est écrit.", a_part(&d)));
     }
     // Seulement une FICTIVE : jamais `prive/` ni une autre compagnie reelle, dont les salaries partiraient sous un autre SIREN.
     if !crate::installation::est_fictive_livree(&d)? {

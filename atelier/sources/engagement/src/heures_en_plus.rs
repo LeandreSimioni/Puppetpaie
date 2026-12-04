@@ -129,7 +129,7 @@ pub(crate) fn lignes(ctx: &Contexte, e: &Carte, mois: Mois, salaire: MontantUnit
 }
 
 /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE QUI VISENT LA CARTE `carte` (`droit::clauses::heures_supplementaires_de_la_semaine`) :
-/// celles de l'annexe de la fiche Entreprise, pour un salarie que sa carte dit technicien ou administratif, comme la
+/// celles de l'annexe de la fiche Employeur, pour un salarie que sa carte dit technicien ou administratif, comme la
 /// majoration d'amplitude (`amplitude::regle`). Une carte payee au mois a les siennes (`lignes`). `None` : aucune.
 fn regle_de_la_semaine(ctx: &Contexte, carte: &Carte) -> R<Option<droit::clauses::HeuresSupplementairesDeLaSemaine>> {
     let (mensuelle, statut, _) = crate::proposees::lu_sur_la_carte(ctx, carte)?;

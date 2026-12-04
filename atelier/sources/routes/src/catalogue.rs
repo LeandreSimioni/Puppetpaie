@@ -335,7 +335,7 @@ impl Place {
     pub fn nom(self) -> &'static str {
         match self {
             Place::Paie => "Engagements",
-            Place::Fiches => "Configuration › Entreprise, Salariés, Spectacles",
+            Place::Fiches => "Configuration › Employeur, Salariés, Spectacles",
             Place::Metiers => "Configuration › Métiers",
             Place::Rubriques => "Configuration › Rubriques",
             Place::PlanComptable => "Configuration › Plan comptable",

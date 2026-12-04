@@ -202,7 +202,7 @@ fn representations_dites(n: Cachets) -> String {
     }
 }
 
-/// Le titre d'une partie de la convention `c` : celui d'une annexe de la fiche Entreprise, tel que la fiche le dit
+/// Le titre d'une partie de la convention `c` : celui d'une annexe de la fiche Employeur, tel que la fiche le dit
 /// (`champs-base.json`, les libelles de « Annexe de la convention » : son numero et son nom court) ; celui d'une autre
 /// partie, son nom dans la table (`Convention::partie_dite`).
 fn titre_de(c: &Convention, partie: &PartieDeLaConvention) -> R<String> {
@@ -447,7 +447,7 @@ fn compte_de_la_carte(
 }
 
 /// `convention-du-metier` : ce que releve la convention du contrat pour une carte du mois
-/// (`engagement::minima::ce_que_fixe_la_convention`, la fiche Entreprise et la convention que l'avertissement lit : celle
+/// (`engagement::minima::ce_que_fixe_la_convention`, la fiche Employeur et la convention que l'avertissement lit : celle
 /// du salarie et du spectacle de la carte), pour les representations du salarie dans ce mois, sur ses cartes validees et
 /// la carte qu'on remplit, les modifications en cours avec elles, comme l'apercu les compte (`compte_de_la_carte`), dits dans l'aide de chaque rubrique dont un
 /// minimum en depend, en tete des annexes qui viennent d'emblee ou de celles a deplier, la ou il y en a un, et la

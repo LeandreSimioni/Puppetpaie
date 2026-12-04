@@ -433,7 +433,7 @@ pub fn modification_d_apercu(m: &Modele, v: &Valeurs) -> R<Modification> {
     Ok(Modification { numero: m.numero_imprime(i, v), article: texte_brut(titre, v)?, blocs: (0..textes.len()).collect(), avant: textes.clone(), apres: textes })
 }
 
-/// La fiche entreprise, avec la licence du mois et les gabarits de la compagnie.
+/// La fiche Employeur, avec la licence du mois et les gabarits de la compagnie.
 pub fn ent_du_mois(ctx: &Contexte, mois: Mois) -> droit::contexte::EntrepriseDuDocument {
     let mut ent = ctx.entreprise.clone();
     ent.licence_spectacle = ctx.licence(&mois.premier_jour());

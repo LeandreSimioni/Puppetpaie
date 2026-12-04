@@ -96,7 +96,7 @@ impl SalarieDeclare {
     }
 }
 
-/// La fiche Entreprise que la DSN remplit (`champs-base.json`), telle que les fiches la lisent, et la faute de chaque case
+/// La fiche Employeur que la DSN remplit (`champs-base.json`), telle que les fiches la lisent, et la faute de chaque case
 /// qu'elle porte hors de son type.
 pub fn fiche_entreprise(e: &EntrepriseDeclaree) -> socle::echec::R<(ChampsEntreprise, Vec<FauteDeCase>)> {
     crate::proposee::de(e)
@@ -189,7 +189,7 @@ impl LectureDsn {
 
     /// LES CONVENTIONS QUI DIVERGENT, dites : des contrats d'une meme DSN qui declarent d'autres conventions que
     /// l'etablissement ou entre eux, une convention de l'etablissement qui change d'une DSN a l'autre. La fiche
-    /// Entreprise n'en porte qu'une, celle de la DSN la plus recente (`EntrepriseDeclaree::suivre`) : l'ecart se dit, rien
+    /// Employeur n'en porte qu'une, celle de la DSN la plus recente (`EntrepriseDeclaree::suivre`) : l'ecart se dit, rien
     /// ne se choisit en silence -- une convention etendue oblige tout employeur de son champ (C. trav. L2261-15,
     /// `atelier/reference/sources/conventions-champ-d-application/LISEZ-MOI.md`).
     pub fn conventions_divergentes(&self) -> Vec<String> {
@@ -201,7 +201,7 @@ impl LectureDsn {
             }
             let etablissement: String = c.etablissement.iter().map(|e| format!("l'établissement relève de la convention {} (S21.G00.11.022), ", e)).collect();
             out.push(format!(
-                "la DSN de {} déclare plusieurs conventions collectives : {}des contrats de la convention {} (S21.G00.40.017) ; la fiche Entreprise n'en porte qu'une, à vérifier",
+                "la DSN de {} déclare plusieurs conventions collectives : {}des contrats de la convention {} (S21.G00.40.017) ; la fiche Employeur n'en porte qu'une, à vérifier",
                 c.mois.libelle(Graphie::Accentuee),
                 etablissement,
                 autres.join(", ")
@@ -212,7 +212,7 @@ impl LectureDsn {
             let Some(i) = c.etablissement.as_deref() else { continue };
             if let Some((a, m)) = avant.filter(|(a, _)| *a != i) {
                 out.push(format!(
-                    "la convention collective déclarée change d'une DSN à l'autre : {} dans la DSN de {}, {} dans celle de {} ; la fiche Entreprise prend la plus récente, à vérifier",
+                    "la convention collective déclarée change d'une DSN à l'autre : {} dans la DSN de {}, {} dans celle de {} ; la fiche Employeur prend la plus récente, à vérifier",
                     a,
                     m.libelle(Graphie::Accentuee),
                     i,
@@ -586,7 +586,7 @@ pub fn employeur_aem(chemin: &Path) -> Result<Employeur, Echec> {
     Ok(e)
 }
 
-/// LE SIREN DE LA COMPAGNIE, pour tout ce que l'import lit (DSN, AEM, bulletins) : celui de la fiche Entreprise ;
+/// LE SIREN DE LA COMPAGNIE, pour tout ce que l'import lit (DSN, AEM, bulletins) : celui de la fiche Employeur ;
 /// sinon celui des DSN, si elles n'en portent qu'un (plusieurs : aucune reference) ; sinon, sans DSN qui le dise, celui
 /// des autres pieces (bulletins, AEM) si elles n'en portent qu'un. `None` : rien ne dit laquelle est la compagnie.
 pub fn siren_de_reference(

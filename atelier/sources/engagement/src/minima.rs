@@ -187,7 +187,7 @@ fn heures_mensuelles(c: &Convention, idcc: &str) -> R<Heures> {
 /// LE SALARIE D'UNE LIGNE QUI SE COMPARE A UN MINIMUM, tel qu'un minimum le lit (`droit::minima::SalarieLu`, par
 /// `conditions`) : la convention du contrat (`idcc`) et son metier, sa fiche (les cases du metier, que la grille
 /// trouvee ouvre, `par_la_grille`, et celles d'un permanent quand son contrat est paye au mois, `au_mois`), le
-/// spectacle et la fiche Entreprise du contrat, la duree du contrat quand elle se compte, et le jour ou son anciennete
+/// spectacle et la fiche Employeur du contrat, la duree du contrat quand elle se compte, et le jour ou son anciennete
 /// se compte. Le seul chemin des conditions d'une grille, d'une majoration et d'un abattement pour un salarie :
 /// l'avertissement le tire de la paie (`Cx::salarie`), l'aide d'une ligne de la carte (`CeQueFixeAuMetier::salarie`).
 pub struct SalarieDuMinimum<'a> {
@@ -274,13 +274,13 @@ struct Cx<'a> {
     m: &'a emplois::Metier,
     /// Ce que la convention fixe a ce metier (`droit::minima::Convention::releve_du_metier` : ses releves, les grilles
     /// par niveau d'un technicien, la grille de son classement), quand elle lui fixe quelque chose : ses minimums se lisent
-    /// alors la seulement, dans l'annexe de la fiche Entreprise, ou dans toutes celles qui le nomment quand elle ne dit
+    /// alors la seulement, dans l'annexe de la fiche Employeur, ou dans toutes celles qui le nomment quand elle ne dit
     /// pas la sienne (`minimum_releve`), comme l'aide de la ligne les dit.
     releve: Option<droit::minima::MetierDansLaConvention>,
     fiche: &'a droit::fiche::SalarieDuContrat,
     paie: &'a Paie,
     ent: &'a droit::fiche::ChampsEntreprise,
-    /// La partie de la convention que la fiche Entreprise dit (`Convention::partie_de_l_entreprise`).
+    /// La partie de la convention que la fiche Employeur dit (`Convention::partie_de_l_entreprise`).
     annexe: Option<PartieDeLaConvention>,
     /// L'organisation patronale de la compagnie, reconnue par le bareme (`Contexte::organisation_reconnue`) : sa cle.
     organisation: Option<droit::forme_bareme::OrganisationPatronale>,
@@ -1773,7 +1773,7 @@ pub fn cases_du_metier(ctx: &Contexte, m: &emplois::Metier, jour: &Jour) -> R<BT
 /// (`droit::minima::grille_au`), au premier jour du mois : le seul chemin de l'avertissement de minimum (`avec_cx`) et de
 /// l'aide d'une ligne (`CeQueFixeAuMetier::grille`), qui la lisent au meme jour. Avec elle, ce que `grille_au` rend (le
 /// jour depuis lequel elle lie la compagnie quand c'est celle d'un accord, la cle des cases du metier), et
-/// l'organisation patronale de la fiche Entreprise (`organisation`), reconnue dans le bareme de l'annee du mois ; une
+/// l'organisation patronale de la fiche Employeur (`organisation`), reconnue dans le bareme de l'annee du mois ; une
 /// annee dont le logiciel n'a pas le bareme ne la reconnait pas : le refus le dit (`Contexte::organisation_reconnue`),
 /// et ni l'aide ni l'avertissement ne supposent la compagnie hors des signataires. Seule une convention qui a des
 /// accords de salaires (`Convention::accords`) lit l'organisation : sans accord, elle ne change pas la grille, et une
@@ -1794,9 +1794,9 @@ fn grille_du_mois<'t>(
 }
 
 /// CE QUE LA CONVENTION DE LA COMPAGNIE RELEVE POUR UN METIER, pour une carte d'un mois : sa convention, ce qu'elle
-/// releve pour lui, partie par partie (`droit::minima::MetierDansLaConvention`), la partie que la fiche Entreprise dit,
+/// releve pour lui, partie par partie (`droit::minima::MetierDansLaConvention`), la partie que la fiche Employeur dit,
 /// quand elle la dit (celle qui vient seule dans l'aide, et la seule que l'avertissement lit), et ce qui dit quel accord
-/// de salaires la lie ce mois-la (`grille`) : le mois, et l'organisation patronale que la fiche Entreprise dit.
+/// de salaires la lie ce mois-la (`grille`) : le mois, et l'organisation patronale que la fiche Employeur dit.
 #[derive(Debug, Clone)]
 pub struct CeQueFixeAuMetier {
     pub idcc: Idcc,
@@ -1809,7 +1809,7 @@ pub struct CeQueFixeAuMetier {
     /// Le niveau de la grille administrative de la 3090 qui range aussi le metier
     /// (`droit::emplois::Classification3090::administratif`), dans une compagnie de la 3090.
     administratif: Option<CleDeGrille>,
-    /// Le metier, et la fiche Entreprise au premier jour du mois, tels que la convention s'est lue : ce que lit le
+    /// Le metier, et la fiche Employeur au premier jour du mois, tels que la convention s'est lue : ce que lit le
     /// salarie de la carte (`salarie`).
     metier: emplois::Metier,
     entreprise: droit::fiche::ChampsEntreprise,
@@ -1907,7 +1907,7 @@ impl CeQueFixeAuMetier {
     }
 }
 
-/// LA CONVENTION QUI LIE UN CONTRAT DU MOIS `mois` : la fiche Entreprise au premier jour du mois, et la convention de la
+/// LA CONVENTION QUI LIE UN CONTRAT DU MOIS `mois` : la fiche Employeur au premier jour du mois, et la convention de la
 /// compagnie, ou celle que le spectacle `spectacle` impose a son salarie `salarie` (`idcc_du_contrat` : une emission de
 /// television, pour le metier de la paie `metier`). Le seul chemin de l'aide d'une ligne et de l'avertissement de
 /// minimum. Une compagnie sans convention : rien.
@@ -1920,7 +1920,7 @@ pub fn convention_du_contrat(ctx: &Contexte, mois: socle::mois::Mois, spectacle:
 
 /// CE QUE LA CONVENTION RELEVE POUR LE METIER `code`, pour une carte du mois `mois` (`metiers` de la table livree, et
 /// pour un technicien les grilles par niveau : `droit::minima::Convention::releve_du_metier`), et
-/// l'annexe de la fiche Entreprise : la convention du contrat de son salarie et de son spectacle (`contrat`,
+/// l'annexe de la fiche Employeur : la convention du contrat de son salarie et de son spectacle (`contrat`,
 /// `convention_du_contrat`), comme l'avertissement la lit (`avec_cx`) ; une carte sans salarie, la convention de la
 /// compagnie. Le niveau du metier est celui que la carte dit (`niveau`) quand il est a dire, sinon celui du catalogue
 /// (`emplois::Metier::niveau_de_l_aide`) ; son classement dans la convention, celui du catalogue

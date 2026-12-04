@@ -709,7 +709,7 @@ fn trier_et_lire(
         nirs_dsn.extend(a.nir().cloned());
     }
 
-    // LA CONVENTION COLLECTIVE DE L'IMPORT : celle de la fiche Entreprise, sinon celle que les DSN declarent
+    // LA CONVENTION COLLECTIVE DE L'IMPORT : celle de la fiche Employeur, sinon celle que les DSN declarent
     // (S21.G00.11.022, S21.G00.40.017), sinon celle que les bulletins impriment, sinon celle des AEM (`EMP_IDCC`, « N°
     // IDCC »). C'est sous elle que se resout le metier d'un salarie qu'une fiche cree (`statut_et_metier`) ; un bulletin
     // qui imprime la sienne se resout sous la sienne. Aucune : la fiche la demandera (`idcc`), rien ne se suppose : le
@@ -1729,7 +1729,7 @@ fn trier_et_lire(
     if bulletins_d_une_autre_convention > 0 {
         let reference: String = convention.iter().map(|c| format!(" ({})", c)).collect();
         reponse.avertissements.push(format!(
-            "{} bulletin(s) impriment une autre convention collective que celle de la compagnie{} : la fiche Entreprise n'en porte qu'une, à vérifier ; le compte rendu dit lesquels, page par page.",
+            "{} bulletin(s) impriment une autre convention collective que celle de la compagnie{} : la fiche Employeur n'en porte qu'une, à vérifier ; le compte rendu dit lesquels, page par page.",
             bulletins_d_une_autre_convention, reference
         ));
     }
@@ -1832,7 +1832,7 @@ fn creer_l_entreprise(ctx: &Contexte, a_creer: &mut Vec<ACreer>, reponse: &mut I
     ri::garder_le_nom(ctx, &mut e);
     let libelle = match e.raison_sociale.en_texte() {
         Some(r) => r,
-        None => "L'entreprise, sans raison sociale".to_string(),
+        None => "L'employeur, sans raison sociale".to_string(),
     };
     let e = FicheProposee::Entreprise(e);
     let anomalies = verifier_comme_a_l_ecriture(&e, &fautes)?;
@@ -1860,12 +1860,12 @@ fn fiche_existante<'a>(liste: &'a mut Vec<FicheImportee>, fiche: &FicheNommee, l
     &mut liste[rang]
 }
 
-/// La fiche Entreprise existante de la reponse, ajoutee si elle ne la porte pas encore, sous sa raison sociale.
+/// La fiche Employeur existante de la reponse, ajoutee si elle ne la porte pas encore, sous sa raison sociale.
 fn entreprise_existante<'a>(reponse: &'a mut Importation, ctx: &Contexte) -> &'a mut FicheImportee {
     reponse.entreprise.get_or_insert_with(|| {
         let libelle = match ctx.entreprise.raison_sociale.portee() {
             Some(r) => r,
-            None => "L'entreprise, sans raison sociale",
+            None => "L'employeur, sans raison sociale",
         };
         FicheImportee::new(FicheVisee::Nommee(FicheNommee::Entreprise), libelle, EtatFiche::Existante, Vec::new(), Vec::new(), &FicheProposee::vide(NomDeFiche::Entreprise))
     })
@@ -2233,7 +2233,7 @@ fn licences_lues(lus: &[Lu]) -> Vec<(Mois, String)> {
     licences
 }
 
-/// La fiche de l'entreprise, des bulletins : le plus recent pour l'identite, la premiere licence (`poser_licence`).
+/// La fiche de l'employeur, des bulletins : le plus recent pour l'identite, la premiere licence (`poser_licence`).
 fn fiche_entreprise(lus: &[Lu], l: &Lu) -> R<(ChampsEntreprise, Vec<FauteDeCase>)> {
     use droit::fiche::CaseEntreprise as E;
     let e = &l.b.entreprise;
@@ -2298,7 +2298,7 @@ struct EntrepriseLue {
     adherent: Option<String>,
 }
 
-/// La fiche de l'entreprise que proposent ses pieces : ce qu'elles impriment, ses formes lisibles (celles que la piece
+/// La fiche de l'employeur que proposent ses pieces : ce qu'elles impriment, ses formes lisibles (celles que la piece
 /// imprime en minuscules, `lisibles_de_la_piece`), et son nom en clair (`routes::import::entreprise_comblee`) ; et la
 /// faute de chaque case qu'elles impriment hors de son type (la case reste vide).
 fn entreprise_proposee(e: EntrepriseLue) -> R<(ChampsEntreprise, Vec<FauteDeCase>)> {
@@ -2675,7 +2675,7 @@ fn fiche_de_certificats(nir: &Nir, ls: &[&Attestee], idcc: Option<&droit::fiche:
     Ok((fiche, fautes))
 }
 
-/// La fiche de l'entreprise qu'un certificat ou une AEM donne : son Siret, sa raison sociale, son numero d'adherent a la
+/// La fiche de l'employeur qu'un certificat ou une AEM donne : son Siret, sa raison sociale, son numero d'adherent a la
 /// Caisse des Congés Spectacles (la case « COMPTE » du certificat, « N° d'affiliation à la caisse de congés spectacles »
 /// de l'AEM : `documents::conges_spectacles::CLE_ADHERENT`) ; l'AEM dit aussi le code APE, l'IDCC, le code postal et la
 /// commune.

@@ -364,7 +364,7 @@ pub fn garder_ou_supprimer(inst: &Path, c: ChargeGarder, lacher: &dyn Fn(&Path) 
 }
 
 pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
-    // `--racine` nomme une compagnie (son dossier porte sa fiche entreprise) : l'installation est la sienne. Un autre
+    // `--racine` nomme une compagnie (son dossier porte sa fiche Employeur) : l'installation est la sienne. Un autre
     // dossier n'en est pas une, et son parent n'est pas une installation : rien ne s'y ecrit.
     if let Some(r) = &o.racine {
         if !droit::contexte::ENTREPRISE.dans(&r).is_file() {

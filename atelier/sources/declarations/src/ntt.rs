@@ -105,7 +105,7 @@ pub fn numero(siren: &str, salarie: &FicheSalarie) -> R<Ntt> {
     if siren.chars().count() != 9 || !siren.chars().all(|c| c.is_ascii_digit()) {
         return Err(socle::echec::a_la_cle(
             &format!(
-                "Le numero technique temporaire ({}) porte le SIREN de l'entreprise en 2e a 10e position (CCH-13), et celui de la fiche entreprise n'a pas neuf chiffres : le corriger dans Configuration › Entreprise.",
+                "Le numero technique temporaire ({}) porte le SIREN de l'entreprise en 2e a 10e position (CCH-13), et celui de la fiche Employeur n'a pas neuf chiffres : le corriger dans Configuration › Employeur.",
                 RUBRIQUE
             ),
             "siren",

@@ -238,7 +238,7 @@ struct Echeancier {
     bienvenue: &'static str,
     /// Le nom de la compagnie ; `null` : la fiche ne le dit pas encore.
     compagnie: Option<String>,
-    /// La convention de la fiche de l'entreprise ; `null` : la fiche ne la dit pas.
+    /// La convention de la fiche de l'employeur ; `null` : la fiche ne la dit pas.
     idcc: Option<droit::fiche::Idcc>,
     ce_mois: Vec<EcheanceDite>,
     a_venir: Vec<EcheanceDite>,

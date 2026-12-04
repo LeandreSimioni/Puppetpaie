@@ -264,13 +264,13 @@ pub fn est_fictive_livree(racine: &Path) -> R<bool> {
 /// pas une fictive dont le nom est pris (`maj::poser_les_fictives_pretes`), n'en est jamais empechee.
 pub const PREFIXE_AJOUTEE: &str = "ajoutee-";
 
-/// La fiche entreprise telle qu'elle vaut aujourd'hui.
+/// La fiche Employeur telle qu'elle vaut aujourd'hui.
 fn fiche(racine: &Path) -> R<droit::fiche::ChampsEntreprise> {
     let f: droit::fiche::FicheEntrepriseDatee = droit::fiche::lire_fiche_posee(&droit::contexte::ENTREPRISE.dans(racine), droit::fiche::NomDeFiche::Entreprise)?;
     Ok(f.au(&droit::contexte::jour_reel()))
 }
 
-/// La fiche Entreprise de `racine` se lit-elle ? (Absente, elle ne se lit pas.) Une reprise du Drive n'est au bout que
+/// La fiche Employeur de `racine` se lit-elle ? (Absente, elle ne se lit pas.) Une reprise du Drive n'est au bout que
 /// si elle se lit (`routes::accueil::drive`).
 pub fn fiche_se_lit(racine: &Path) -> bool {
     fiche(racine).is_ok()
@@ -674,7 +674,7 @@ pub fn en_reprise(d: &Path) -> bool {
     crate::restauration::REPRISE_EN_COURS.dans(d).is_file()
 }
 
-/// Les compagnies sous `dossier` (celles qui ont leur fiche entreprise), par ordre de dossier ; aucune s'il n'existe pas.
+/// Les compagnies sous `dossier` (celles qui ont leur fiche Employeur), par ordre de dossier ; aucune s'il n'existe pas.
 /// UNE COMPAGNIE QUE SA REPRISE DU DRIVE N'A PAS FINIE N'EN EST PAS ENCORE UNE (`en_reprise`) : ni une tuile, ni ouverte,
 /// ni tenue a jour, sinon on y ecrirait en passant et la suite de sa reprise se refuserait (« dossier non vide »).
 fn sous_dossiers(dossier: &Path) -> R<Vec<PathBuf>> {
@@ -682,7 +682,7 @@ fn sous_dossiers(dossier: &Path) -> R<Vec<PathBuf>> {
 }
 
 /// LES DOSSIERS DE L'INSTALLATION `inst` QUE REMPLIT UNE REPRISE DU DRIVE PAS FINIE (`restauration::RepriseEnCours`),
-/// cherches par leur marque dans chaque groupe (`GROUPES`), qu'ils aient ou non deja leur fiche Entreprise : chacun son
+/// cherches par leur marque dans chaque groupe (`GROUPES`), qu'ils aient ou non deja leur fiche Employeur : chacun son
 /// identifiant et sa racine, par groupe puis par ordre de dossier.
 pub fn reprises_commencees(inst: &Path) -> R<Vec<(IdDeCompagnie, PathBuf)>> {
     let mut v = Vec::new();
@@ -724,7 +724,7 @@ const GROUPES: [(CheminRelatif, fn(NomDeFichier) -> IdDeCompagnie); 2] = [(COMPA
 
 /// LES COMPAGNIES DE L'INSTALLATION `inst`, LA SEULE LISTE, bridee ou non, dans l'ordre des tuiles : la vraie, la ou
 /// `IdDeCompagnie::racine` la met (qu'elle y soit ou non), puis celles de chaque groupe (`GROUPES`) qui ont leur fiche
-/// entreprise (`sous_dossiers`), par ordre de dossier. Chaque lecteur dit le filtre qu'il veut ; `lu` dit les groupes
+/// Employeur (`sous_dossiers`), par ordre de dossier. Chaque lecteur dit le filtre qu'il veut ; `lu` dit les groupes
 /// qui se lisent (un groupe qu'il ecarte n'est pas lu sur le disque).
 pub fn compagnies(inst: &Path, lu: impl Fn(&CheminRelatif) -> bool) -> R<Vec<(IdDeCompagnie, PathBuf)>> {
     let mut v = vec![(IdDeCompagnie::Reelle, IdDeCompagnie::Reelle.racine(inst))];

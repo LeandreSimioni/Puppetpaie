@@ -41,7 +41,7 @@ fn par_champ<'a>(m: &'a [Value], champ: &str) -> Vec<&'a Value> {
 /// AUCUN MANQUE NE POINTE VERS UN CHAMP MASQUE, POUR AUCUNE CONVENTION (un bug qui a echappe : « Licence d'entrepreneur de spectacles —
 /// bloque la DSN » en 1790, alors que la case y etait repliee). Pour chaque convention du bareme 2026 (et la compagnie qui
 /// n'a pas encore dit la sienne), avec et sans permanents, avec et sans spectacle : tout ce que « Pour demarrer » demande
-/// dans la fiche Entreprise est une case que l'ecran montre (les cases que la route `fiche` rend a la page),
+/// dans la fiche Employeur est une case que l'ecran montre (les cases que la route `fiche` rend a la page),
 /// et tout champ EXIGE (`exige_si`) est montre.
 ///
 /// La licence (`demarrage::licence_exigee`) : « est entrepreneur de spectacles vivants toute personne qui exerce une
@@ -71,12 +71,12 @@ fn aucun_manque_ne_pointe_vers_un_champ_masque_pour_aucune_convention() {
                 ecrire(&racine, "config/spectacles.json", &json!({"266Z00910022": datee(&json!({"titre": "Le Banc", "actif": true}))}));
             }
             let m = manques(&racine);
-            // Ce que la fiche Entreprise montre, tel que le moteur le rend a la page (route `fiche`).
+            // Ce que la fiche Employeur montre, tel que le moteur le rend a la page (route `fiche`).
             let montres: Vec<Value> = reussi(&route(&racine, "fiche", json!({"nom": "entreprise"}), JOUR))["cases"].as_array().unwrap().iter().map(|c| c["cle"].clone()).collect();
             let montre = |cle: &str| montres.contains(&json!(cle));
             for x in &m {
                 let Some(champ) = x["champ"].as_str() else { continue };
-                if x["ou"] != json!("Configuration › Entreprise") || champ == "taux_atmp" {
+                if x["ou"] != json!("Configuration › Employeur") || champ == "taux_atmp" {
                     continue; // le taux AT/MP a son propre encart, hors des cases de la fiche (`ATMP_HTML`)
                 }
                 let c = fiche.iter().find(|c| c.cle.nom() == champ.split('.').next().unwrap()).unwrap_or_else(|| panic!("{} : pas un champ", champ));

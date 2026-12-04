@@ -746,7 +746,7 @@ impl Engagement {
     /// la saisie dit pour lui, sinon celui que la compagnie a choisi (`droit::versement`). C'est le jour ou se fait la
     /// retenue a la source (CGI, art. 1671, 1, `atelier/reference/sources/code-general-des-impots/articles-20261021.md`),
     /// donc celui ou se lit le taux de PAS du salarie. Ce que le logiciel paie a toujours l'un ou l'autre (la case de la
-    /// fiche entreprise, exigee : `droit::versement::Versement::de_la_fiche`) ; une paie importee n'a que ce que ses
+    /// fiche Employeur, exigee : `droit::versement::Versement::de_la_fiche`) ; une paie importee n'a que ce que ses
     /// pieces disent : `None`, elles ne le disent pas.
     pub fn versement_dit(&self) -> R<Option<Jour>> {
         match (self.date_paiement, &self.versement) {
@@ -1326,7 +1326,7 @@ pub(crate) fn engagements(
                     "{} : cet engagement est un contrat payé au mois ({}) qui commence le {}, et la compagnie ne dit pas \
                      qu'elle emploie des salariés au mois ce jour-là.\n\
                      \x20 À faire, dans cet ordre : cocher « La compagnie emploie aussi des salariés au mois » dans \
-                     Configuration › Entreprise (bloc « Vos salariés »), puis remplir ce que la case ouvre : la \
+                     Configuration › Employeur (bloc « Vos salariés »), puis remplir ce que la case ouvre : la \
                      complémentaire santé de chaque permanent (obligatoire, art. L911-7, le logiciel ne paie pas sans \
                      elle) et, pour un non-cadre de moins d'un an dans l'entreprise, son entrée dans la branche.\n\
                      \x20 Si ce n'était pas voulu : la nature se change sur la carte ; un intermittent au cachet est \

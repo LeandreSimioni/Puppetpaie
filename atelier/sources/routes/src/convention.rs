@@ -7,7 +7,7 @@
 //! Elle ne lit qu'un fichier et rend du texte : rien que le moteur du navigateur (la cible `wasm32-wasip1`) n'ait.
 //!
 //! LE FICHIER VIENT DE L'ADRESSE OU LE DEPOT PUBLIC LE SERT, au tag de la version publiee de l'installation
-//! (`adresse_servie`) : celui de la convention de la fiche Entreprise, pris a l'ouverture du logiciel (`tenir_a_jour`). Seule
+//! (`adresse_servie`) : celui de la convention de la fiche Employeur, pris a l'ouverture du logiciel (`tenir_a_jour`). Seule
 //! la convention de la compagnie se prend (Leandre, 02/12/2026 : « on prend que la convention de la compagnie, ça sert à
 //! rien de livrer plein de conventions »).
 

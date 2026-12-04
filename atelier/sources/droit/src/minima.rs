@@ -1167,7 +1167,7 @@ impl Convention {
         self.annexes.as_ref().is_some_and(|a| a.contains_key(&p)).then_some(p)
     }
 
-    /// LA PARTIE `p`, telle qu'une phrase la nomme : « annexe 1 » pour une annexe de la fiche Entreprise, son libelle
+    /// LA PARTIE `p`, telle qu'une phrase la nomme : « annexe 1 » pour une annexe de la fiche Employeur, son libelle
     /// sinon (`Annexe::libelle`, « artistes dramatiques »). Une partie que la table n'a pas refuse : chaque releve ne
     /// nomme que les siennes (`table`).
     pub fn partie_dite(&self, p: &PartieDeLaConvention) -> R<String> {
@@ -2344,18 +2344,18 @@ pub const ACTEUR: CleDeGrille = CleDeGrille::du_moteur("acteur");
 crate::cle_opaque! {
     /// UNE PARTIE D'UNE CONVENTION : ce par quoi un releve range ce qu'elle fixe a un metier (`MetierDansLAnnexe::annexe`),
     /// et la cle de ses grilles (`Convention::annexes`, ou `Annexe` dit son nom et son passage) : une annexe de la 3090,
-    /// « 1 » a « 6 », le code de la case de la fiche Entreprise (`fiche::AnnexeConvention`, `de_l_annexe`) ; un titre par
+    /// « 1 » a « 6 », le code de la case de la fiche Employeur (`fiche::AnnexeConvention`, `de_l_annexe`) ; un titre par
     /// personnel de la 1285 (« artistes_dramatiques »), qu'aucune case ne dit.
     pub struct PartieDeLaConvention, "partie d'une convention";
 }
 
 impl PartieDeLaConvention {
-    /// La partie qu'est l'annexe `a` de la fiche Entreprise.
+    /// La partie qu'est l'annexe `a` de la fiche Employeur.
     pub fn de_l_annexe(a: crate::fiche::AnnexeConvention) -> PartieDeLaConvention {
         PartieDeLaConvention::du_moteur(a.as_str())
     }
 
-    /// L'annexe de la fiche Entreprise qu'elle est, quand elle en est une.
+    /// L'annexe de la fiche Employeur qu'elle est, quand elle en est une.
     pub fn annexe(&self) -> Option<crate::fiche::AnnexeConvention> {
         crate::fiche::AnnexeConvention::du_code(self.as_str())
     }

@@ -146,7 +146,7 @@ fn accident(a: &AccidentDit) -> Rubrique {
     ("L'accident", lignes)
 }
 
-/// Le signataire de la déclaration, tel que la fiche de l'entreprise le dit.
+/// Le signataire de la déclaration, tel que la fiche de l'employeur le dit.
 fn signataire(ctx: &Contexte) -> Rubrique {
     let sig = ctx.entreprise.signataire.dite();
     let nom = sig.map(|s| [s.nom.remplie(), s.prenom.remplie()].into_iter().flatten().collect::<Vec<_>>().join(" "));
