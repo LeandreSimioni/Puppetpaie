@@ -2926,11 +2926,12 @@ datée, vérifiable**.
   `CodeVoisin`, lu par le même `Metier` : `Metier::code_emploi_ft`) ; sa `note` dit pourquoi ce voisin. La carte d'un
   engagement de ce métier porte cette phrase en information (`Avis::info`, `informations` de la route `mois`).
   **Un code que la table ART a fermé** (sa date de fin, `EmploiFt::fin` : PRO080, le prompteur, fermé le 12/10/2020)
-  se lit encore (une paie, un engagement, une fiche qui le portent se relisent) mais ne se déclare plus : le métier du
-  catalogue de ce code déclare, comme un `CAT-`, le code ouvert voisin que l'éditeur choisit (TEC680, technicien
-  prompteur), avec sa phrase (`BaseEmplois::tenue` exige ce voisin, et le refuse fermé). **Un `CAT-` dont la table a
-  maintenant le code** devient ce code ; s'il était livré, sa clé mène encore au code neuf
-  (`BaseEmplois::remplaces`, lu par `CodeEmploi::metier`). Un test de structure tient que chaque code que le
+  ne se déclare plus. Il ne reste dans la nomenclature que si un métier du catalogue l'a pour clé : ce métier déclare,
+  comme un `CAT-`, le code ouvert voisin que l'éditeur choisit (TEC680, technicien prompteur), avec sa phrase
+  (`BaseEmplois::tenue` exige ce voisin, et le refuse fermé) ; les autres codes fermés ne se choisissent plus. Un
+  métier créé ne déclare pas un code fermé (`MetierCree::declarer`), et une carte sans métier déclare le code déclaré
+  du métier de la fiche (`Metier::code_emploi_ft`). **Un `CAT-` dont la table a maintenant le code** devient ce code.
+  Un test de structure tient que chaque code que le
   catalogue déclare est ouvert dans la table (`chaque_code_declare_par_le_catalogue_est_ouvert`).
   **Un emploi permanent du spectacle** (l'ouvreur, le caissier, le serveur de cabaret, le chargé de diffusion : ticket
   #790) est au catalogue sous un code propre (`CAT-`), **sans annexe** (`FicheDuCatalogue::annexe` vide) ni code voisin

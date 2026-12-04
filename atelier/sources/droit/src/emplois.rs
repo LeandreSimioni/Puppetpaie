@@ -43,10 +43,6 @@ pub struct BaseEmplois {
     /// categorie du personnel technique des spectacles (`resoudre`), a la place de la PCS du catalogue que l'entree
     /// remplace (`PcsDUneCategorie::remplace`). Une categorie absente, ou une autre PCS, garde la PCS du catalogue.
     pub pcs_par_categorie: BTreeMap<crate::fiche::CategorieConventionnelle, PcsDUneCategorie>,
-    /// Une cle `CAT-` qu'une version publiee a livree et qu'une compagnie a pu ecrire -> le code de la table ART qui
-    /// la remplace (`atelier/reference/sources/dsn-nomenclatures/table-ART-20260924.txt`) : l'ancienne cle se lit
-    /// encore et mene a son metier (`CodeEmploi::metier`).
-    pub remplaces: BTreeMap<CodeEmploi, CodeEmploi>,
 }
 
 /// LA PCS-ESE QUE LES FICHES INSEE DONNENT A UNE CATEGORIE DE LA CONVENTION (`BaseEmplois::pcs_par_categorie`), les
@@ -274,16 +270,10 @@ impl CodeEmploi {
         }
     }
 
-    /// Le metier d'un code de la nomenclature ou propre au catalogue : celui du catalogue (sous le code qui le remplace,
-    /// `BaseEmplois::remplaces`), sinon celui de la nomenclature.
+    /// Le metier d'un code de la nomenclature ou propre au catalogue : celui du catalogue, sinon celui de la nomenclature.
     fn du_catalogue_ou_de_la_nomenclature(&self) -> R<Metier> {
-        let base = base()?;
-        let code = match base.remplaces.get(self) {
-            Some(neuf) => neuf,
-            None => self,
-        };
-        if let Some((c, f)) = base.emplois.iter().find(|(c, _)| c == code) {
-            return Ok(Metier::du_catalogue(c, f));
+        if let Some((_, f)) = base()?.emplois.iter().find(|(c, _)| c == self) {
+            return Ok(Metier::du_catalogue(self, f));
         }
         if self.propre_au_catalogue() {
             return Err(socle::refus!("Le métier {} n'est plus dans le catalogue des métiers livré avec le logiciel : en choisir un autre.", self));
@@ -587,12 +577,6 @@ impl BaseEmplois {
             };
             if !tenu {
                 return Err(socle::echec::livree(&BASE, &format!("emplois.{}.complement_pcs_ese", code)));
-            }
-        }
-        let au_catalogue = |c: &CodeEmploi| self.emplois.iter().any(|(k, _)| k == c);
-        for (ancien, neuf) in &self.remplaces {
-            if !ancien.propre_au_catalogue() || au_catalogue(ancien) || !au_catalogue(neuf) {
-                return Err(socle::echec::livree(&BASE, &format!("remplaces.{}", ancien)));
             }
         }
         Ok(self)
