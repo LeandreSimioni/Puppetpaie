@@ -2486,13 +2486,14 @@ fn remplir_a_la_main(p: &PaieComptee, base: Option<AnnexeChomage>) -> R<RemplirA
     let defaut = || socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la paie {} ne s'écrit pas.", p.id));
     let a = p.a_corriger.as_ref().ok_or_else(defaut)?;
     let valeur = socle::ecriture::ValeurDeCase::de(&a.lue).ok_or_else(defaut)?;
-    let employeur = p.employeur.clone().unwrap_or_default();
+    // L'employeur quand il se lit, la fin, la nature.
+    let dit: Vec<String> = p.employeur.clone().into_iter().chain([format!("fin le {}", p.fin.jj_mm_aaaa()), p.nature_dite(base)]).collect();
     Ok(RemplirALaMain {
         libelle: "Remplir à la main",
         case: cle!(ChargeDroitsDesPieces, corrections),
         rang: a.correction,
         valeur,
-        dit: format!("{} · fin le {} · {}", employeur, p.fin.jj_mm_aaaa(), p.nature_dite(base)),
+        dit: dit.join(" · "),
         parties: &["cachets", "heures", "brut"],
         enregistrer: "Enregistrer",
         annuler: "Annuler",
@@ -2836,11 +2837,13 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
             lignes_dit.push(format!("{} ne compte pas : choisissez sa nature, artiste ou technicien.", majuscule(&p.en_mots())));
             continue;
         };
-        let employeur = p.employeur.clone().unwrap_or_default();
+        // Ses dates, et son employeur quand il se lit.
+        let quelle: Vec<String> = std::iter::once(p.dates()).chain(p.employeur.clone()).collect();
+        let quelle = quelle.join(", ");
         let fait = match p.manque_dit() {
-            Some(manque) => AFaireDUnePiece { phrase: format!("Non lu : cette paie ({}, {}) {}.", p.dates(), employeur, manque), remplir: Some(remplir_a_la_main(p, base)?) },
+            Some(manque) => AFaireDUnePiece { phrase: format!("Non lu : cette paie ({}) {}.", quelle, manque), remplir: Some(remplir_a_la_main(p, base)?) },
             None => AFaireDUnePiece {
-                phrase: format!("Non lu : cette paie ({}, {}) ne dit pas si elle est d'artiste ou de technicien ; saisissez-la dans vos paies, avec sa nature.", p.dates(), employeur),
+                phrase: format!("Non lu : cette paie ({}) ne dit pas si elle est d'artiste ou de technicien ; saisissez-la dans vos paies, avec sa nature.", quelle),
                 remplir: None,
             },
         };
