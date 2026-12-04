@@ -28,6 +28,7 @@ Déposés le 04/12/2026, apportés par Léandre (impressions de Légifrance fait
 |---|---|---|
 | `legifrance-arrete-1955-12-22-minimum-ij-20261204` (.pdf, .txt) | Arrêté du 22 décembre 1955 « relatif au montant minimum des indemnités journalières des assurances maladie et maternité », en vigueur (dernière mise à jour des données : 21/01/1986) : art. 1, le minimum est « 1/365 du montant minimum de la pension d'invalidité », porté aux 4/3 avec trois enfants à charge, et ne peut « dépasser le salaire journalier moyen résultant des cotisations versées […] au cours du trimestre civil précédant l'arrêt du travail » ; art. 2, applicable à l'assurance maternité. Transcription `pdftotext -layout`. | Légifrance |
 | `legifrance-css-r341-1-a-r341-24-invalidite-20261204` (.pdf, .txt) | Code de la sécurité sociale, R. 341-1 à R. 341-24 (assurance invalidité, droits propres), version en vigueur au 04/12/2026. Ne donne pas le montant du minimum de la pension d'invalidité (fixé par décret, L. 341-5). Transcription `pdftotext -layout`. | Légifrance |
+| `ameli-pensions-invalidite-montants-20260331` (.pdf, .txt) | « Les pensions d'invalidité : catégories et montants », ameli.fr (Assurance maladie, espace Entreprise), article du 31/03/2026 : montants au 1er janvier 2026, minimum « 338,31 € » par mois pour les trois catégories (« Les montants plancher et plafond sont révisés chaque année par décret »). Le décret lui-même n'est pas déposé. Transcription `pdftotext -layout`. | ameli.fr, impression faite par Léandre le 04/12/2026 |
 
 L'arrêté du 4 mai 2017, réimprimé de Légifrance le 04/12/2026, n'y a toujours que sa « version initiale » : il n'a jamais
 été modifié, son texte est celui déjà déposé (comparé ligne à ligne, la mise en page seule diffère).
@@ -162,9 +163,10 @@ Les citations renvoient aux lignes de `legi-css-20261204.md` (« css »), de `..
 
 ### Ce qui manque, et que le nuage n'atteint pas
 
-- **Le montant en vigueur du minimum de la pension d'invalidité** (L. 341-5, fixé par décret et revalorisé chaque
-  année) : ni R. 341-1 à R. 341-24 ni l'arrêté de 1955 ne le chiffrent. À relever par Léandre (le décret, ou le montant
-  2026 publié par l'Assurance maladie).
+- **Le décret qui fixe le minimum de la pension d'invalidité** (L. 341-5) : son montant 2026, 338,31 € par mois, se lit
+  sur ameli.fr (déposé) ; le décret lui-même n'est pas déposé. Le minimum de l'indemnité journalière de maternité en
+  2026 : 338,31 × 12 / 365 = 11,12 € (arrêté du 22 décembre 1955, art. 1 et 2), porté aux 4/3 avec trois enfants à
+  charge, sans dépasser le salaire journalier moyen du trimestre civil précédent.
 
 ## Empreintes
 
@@ -172,6 +174,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 
 - `ameli-conge-paternite-accueil-enfant-ij-20260601.pdf` : `8c1441dbe4c0d1f88d907c4b751466bb251a9695d4d837fa049964fd52403a63`
 - `ameli-conge-paternite-accueil-enfant-ij-20260601.txt` : `1ee27c24556c2ff42df7b9eead6655052b9b2c3ab45c3b7754084592dd8b5287`
+- `ameli-pensions-invalidite-montants-20260331.pdf` : `8437fa8c1be5bfaf2da978ed3b512c9929c92ffdb1eb3d5ecde294c649ebced3`
+- `ameli-pensions-invalidite-montants-20260331.txt` : `5d9d803039c360e6d3db8c324bbaf79beb4762b8128e6f174e1623c508bf982f`
 - `dss-circulaire-2013-163-professions-discontinues-20130416.pdf` : `5e393e9ff32b9573bfe5322bb78f23f00d70cf1d3ec48c9650b82317de3a4066`
 - `dss-circulaire-2013-163-professions-discontinues-20130416.txt` : `c5ac86c7d27283b0f3e8a9bd6fbb3b4f16287c71eb3cea474c25aafb099bdfb9`
 - `dss-circulaire-2017-126-prestations-saisonniers-discontinus-20170419.pdf` : `a268f9e361148cb4979ca8ed3960c1e8ac1a08038a60d137ead98966bb138007`
