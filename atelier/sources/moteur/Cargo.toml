@@ -50,14 +50,15 @@ mailparse = "0.16"
 # La publication par GitHub (`publication`) : la signature Ed25519 de l'editeur, et l'archive zip.
 ed25519-dalek = { version = "2", default-features = false, features = ["std", "zeroize"] }
 zip = { workspace = true }
+# Gzip (deja lie par les routes) : les archives des fictives de la demo (`publication`) ; les essais lisent aussi les
+# livraisons gzip de LEGI (`tests/fichiers/sources.rs`).
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 
 [dev-dependencies]
 # Les essais lisent la reponse d'une route telle que la page la recoit : du JSON.
 serde_json = { workspace = true }
 # Les gardes de structure (`tests/fichiers/structure.rs`, `sources.rs`) cherchent des motifs dans les sources.
 regex = { version = "1", default-features = false, features = ["std", "unicode"] }
-# Le verrou des sources (`tests/fichiers/sources.rs`) lit les livraisons gzip de LEGI.
-flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 # Les essais des declarations et de l'import passent par les routes et lisent ce qu'elles ecrivent.
 declarations = { path = "../declarations" }
 import = { path = "../import" }

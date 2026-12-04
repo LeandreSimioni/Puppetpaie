@@ -238,6 +238,77 @@ fn archiver_installation(code: &Path, cle: CleDArchive) -> R<Vec<u8>> {
     zipper(&entrees, &en_plus)
 }
 
+/// LES ARCHIVES DES FICTIVES DE LA DEMO (`moteur maj --archiver-la-demo --logiciel L --sortie S`) : une par fictive du
+/// catalogue (`<code>/donnees/fictives-livrees.json`), `<dossier>.tar.gz` dans `sortie`, que la page de la demo
+/// telecharge au clic sur sa tuile (`atelier/site/demo/moteur.js`, l'import `telecharger`). Chacune porte ce que livre sa
+/// fictive (`fictives_livrees` : les memes exclusions que l'archive signee, `hors_d_une_fictive_livree`), chemins
+/// relatifs a son dossier, en tar (ustar ; un nom de plus de 100 octets passe en nom long GNU), compresse en gzip ; dates
+/// fixes : deux publications aux memes fictives ecrivent les memes octets. Rend les noms ecrits.
+pub fn archiver_la_demo(code: &Path, sortie: &Path) -> R<Vec<NomDeFichier>> {
+    let catalogue: compagnie::installation::CatalogueDesFictives =
+        socle::forme::lire_fichier(&code.join("donnees").join(compagnie::installation::CATALOGUE_DES_FICTIVES), "Le catalogue des compagnies fictives ne se lit pas : marquez d'abord les fictives.")?;
+    let dossier = base(code)?.join(compagnie::installation::DOSSIER_FICTIVES);
+    let livres = fictives_livrees(code)?;
+    std::fs::create_dir_all(sortie).map_err(|e| du_disque(sortie, &e))?;
+    let mut ecrites = Vec::new();
+    for f in catalogue.fictives {
+        let mut tar = Vec::new();
+        for rel in livres.iter().filter_map(|r| r.strip_prefix(&f.dossier).ok()) {
+            let chemin = dossier.join(&f.dossier).join(rel);
+            let octets = std::fs::read(&chemin).map_err(|e| du_disque(&chemin, &e))?;
+            entree_tar(&mut tar, rel.to_string_lossy().replace('\\', "/").as_bytes(), &octets);
+        }
+        if tar.is_empty() {
+            return Err(au_chemin("Une compagnie fictive du catalogue n'est pas livrée : son archive serait vide.", &dossier.join(&f.dossier)));
+        }
+        tar.extend_from_slice(&[0u8; 1024]);
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+        gz.write_all(&tar).map_err(|e| refus(e.to_string()))?;
+        let nom = NomDeFichier::lire(&format!("{}.tar.gz", f.dossier))?;
+        let p = sortie.join(&nom);
+        std::fs::write(&p, gz.finish().map_err(|e| refus(e.to_string()))?).map_err(|e| du_disque(&p, &e))?;
+        ecrites.push(nom);
+    }
+    Ok(ecrites)
+}
+
+/// Un fichier dans un tar (ustar) : son entete, ses octets, completes au bloc de 512 ; un nom de plus de 100 octets est
+/// d'abord dit par une entree de nom long (GNU, `././@LongLink`, type `L`), que lisent GNU tar et la page de la demo.
+fn entree_tar(tar: &mut Vec<u8>, nom: &[u8], octets: &[u8]) {
+    if nom.len() > 100 {
+        let mut long = nom.to_vec();
+        long.push(0);
+        entete_tar(tar, b"././@LongLink", long.len(), b'L');
+        bloc_tar(tar, &long);
+    }
+    entete_tar(tar, &nom[..nom.len().min(100)], octets.len(), b'0');
+    bloc_tar(tar, octets);
+}
+
+fn entete_tar(tar: &mut Vec<u8>, nom: &[u8], taille: usize, genre: u8) {
+    // Le 1er janvier 2020, comme les entrees du zip (`zipper`).
+    const DATE: u64 = 1_577_836_800;
+    let mut h = [0u8; 512];
+    h[..nom.len()].copy_from_slice(nom);
+    h[100..108].copy_from_slice(b"0000644\0");
+    h[108..116].copy_from_slice(b"0000000\0");
+    h[116..124].copy_from_slice(b"0000000\0");
+    h[124..136].copy_from_slice(format!("{:011o}\0", taille).as_bytes());
+    h[136..148].copy_from_slice(format!("{:011o}\0", DATE).as_bytes());
+    h[148..156].copy_from_slice(b"        ");
+    h[156] = genre;
+    h[257..263].copy_from_slice(b"ustar\0");
+    h[263..265].copy_from_slice(b"00");
+    let somme: u32 = h.iter().map(|b| u32::from(*b)).sum();
+    h[148..156].copy_from_slice(format!("{:06o}\0 ", somme).as_bytes());
+    tar.extend_from_slice(&h);
+}
+
+fn bloc_tar(tar: &mut Vec<u8>, octets: &[u8]) {
+    tar.extend_from_slice(octets);
+    tar.resize(tar.len().div_ceil(512) * 512, 0);
+}
+
 /// Le nom de l'archive des fictives d'une version : `puppetpaie-<version>-fictives.zip`.
 fn nom_des_fictives(version: &VersionDuLogiciel) -> R<NomDeFichier> {
     NomDeFichier::lire(&format!("puppetpaie-{}-fictives.zip", version))

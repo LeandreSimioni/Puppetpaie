@@ -290,14 +290,11 @@ function poser(chemin, fichiers) {
 }
 
 // LES FICTIVES QUI SE TÉLÉCHARGENT (l'import `telecharger`), par archive : où chacune en est. Le dossier où la
-// déballer est celui que le moteur nomme, sous `/demo/maj/fictives-recues/` et nulle part ailleurs ; il est refait neuf.
+// déballer est celui que le moteur nomme ; il est refait neuf. Seul un échec du réseau est « hors ligne » : un serveur
+// qui répond une erreur, l'archive n'y est pas ; une archive qui ne se décompresse ou ne se déballe pas, illisible.
 const fictives = new Map();
 async function venir(d, t) {
   const parties = d.dossier.split("/").filter((x) => x !== "" && x !== ".");
-  if (parties.length < 5 || parties[0] !== "demo" || parties[1] !== "maj" || parties[2] !== "fictives-recues" || parties.includes("..")) {
-    t.panne = { illisible: "le dossier nommé n'est pas celui des fictives reçues : " + d.dossier };
-    return;
-  }
   let r;
   try {
     r = await fetch(new URL(d.archive, import.meta.url));
@@ -305,20 +302,20 @@ async function venir(d, t) {
     t.panne = { hors_ligne: String((e && e.message) || e) };
     return;
   }
-  if (r.status === 404) { t.panne = { introuvable: d.archive + " n'est pas sur le serveur" }; return; }
-  if (!r.ok) { t.panne = { hors_ligne: d.archive + " : le serveur a répondu " + r.status }; return; }
+  if (!r.ok) { t.panne = { introuvable: d.archive + " : le serveur a répondu " + r.status }; return; }
   const longueur = r.headers.get("Content-Length");
   t.attendus = r.headers.get("Content-Encoding") === null && longueur !== null ? Number(longueur) : null;
-  let o;
+  let brut;
   try {
-    o = await lireTout(r.body.pipeThrough(new TransformStream({
+    brut = await lireTout(r.body.pipeThrough(new TransformStream({
       transform(morceau, suite) { t.recus += morceau.byteLength; suite.enqueue(morceau); },
-    })).pipeThrough(new DecompressionStream("gzip")));
+    })));
   } catch (e) {
     t.panne = { hors_ligne: String((e && e.message) || e) };
     return;
   }
   try {
+    const o = await lireTout(new Blob([brut]).stream().pipeThrough(new DecompressionStream("gzip")));
     let ici = disque.get(parties[0]);
     for (const p of parties.slice(1, -1)) {
       let suivant = ici.contents.get(p);

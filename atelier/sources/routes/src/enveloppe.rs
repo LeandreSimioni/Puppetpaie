@@ -241,17 +241,20 @@ pub struct Options {
     /// Ce qui tient la compagnie et la lache quand la route va remplacer son dossier (`LacherLaCompagnie`) : la fenetre
     /// seule le pose ; en ligne de commande, rien ne la tient.
     pub lacher: Option<LacherLaCompagnie>,
+    /// La route est servie par `moteur route` (`service::commande`) : rien ne la relit apres elle, un geste qui dure (une
+    /// fictive qui se telecharge) s'y attend jusqu'a sa fin ; la fenetre, elle, relit la route jusqu'a `fini`.
+    pub au_terminal: bool,
 }
 
 impl Options {
     /// Les options d'une route servie sans compagnie (l'accueil, un message au developpeur depuis l'accueil).
     pub fn sans_compagnie() -> Options {
-        Options { racine: None, date: None, lacher: None }
+        Options { racine: None, date: None, lacher: None, au_terminal: false }
     }
 
     /// Les options d'une route servie sur la compagnie `racine`, au jour de l'horloge.
     pub fn de_la_compagnie(racine: &std::path::Path) -> Options {
-        Options { racine: Some(racine.to_path_buf()), date: None, lacher: None }
+        Options { racine: Some(racine.to_path_buf()), date: None, lacher: None, au_terminal: false }
     }
 }
 

@@ -1405,6 +1405,10 @@ pub fn preparer_l_installation() {
     if let Some(t) = compagnie::maj::poser_les_fictives_pretes(&inst) {
         compagnie::maj::noter(&inst, &t);
     }
+    // Les photos d'origine des fictives qu'une version d'avant prenait : plus rien ne les lit.
+    if let Err(e) = installation::effacer_les_anciennes_photos(&inst) {
+        compagnie::maj::noter(&inst, &format!("Les anciennes photos d'origine des fictives ne s'effacent pas : {}", e.phrase));
+    }
     // Une compagnie supprimee dont un fichier resistait (`suppression::effacer`) : son reste cache part maintenant.
     match suppression::effacer_les_restes(&inst) {
         Ok(restes) => {

@@ -644,7 +644,7 @@ pub fn entree(id: IdDeCompagnie, racine: &Path, reelle: bool) -> R<Compagnie> {
 }
 
 /// Un dossier dont le nom commence par un point n'est jamais une compagnie : une fictive qu'on reprend
-/// (`.<nom>.ancienne`), ce qu'une version d'avant a laisse (`.origine/`), le reste d'une compagnie supprimee qui ne s'est pas efface (`suppression::effacer`).
+/// (`.<nom>.ancienne`), ce qu'une version d'avant a laisse (`ANCIENNES_PHOTOS`, jusqu'au lancement), le reste d'une compagnie supprimee qui ne s'est pas efface (`suppression::effacer`).
 pub fn est_cache(p: &Path) -> bool {
     p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'))
 }
@@ -942,6 +942,16 @@ pub struct FictiveDuCatalogue {
     pub lieu: String,
 }
 
+/// LES PHOTOS D'ORIGINE qu'une version d'avant prenait de chaque fictive, pour la remettre a zero
+/// (`fictives/.origine/`) : la remise a zero retelecharge la fictive, plus rien ne les lit ; elles s'effacent au
+/// lancement (`interface::preparer_l_installation`).
+const ANCIENNES_PHOTOS: NomDeFichier = NomDeFichier::du_moteur(".origine");
+
+/// Les photos d'origine d'une version d'avant (`ANCIENNES_PHOTOS`), effacees ; rien, s'il n'y en a pas.
+pub fn effacer_les_anciennes_photos(inst: &Path) -> R<()> {
+    socle::fichiers::effacer(&inst.join(DOSSIER_FICTIVES).join(ANCIENNES_PHOTOS))
+}
+
 /// LE DEPOT DE TRAVAIL : le logiciel qui tourne depuis le depot Git (`.git` a cote de `logiciel/`). Il ne recoit jamais
 /// de fictive (elles s'y refont de leur scenario) et n'a pas de catalogue tant qu'on ne l'a pas publie.
 pub fn est_le_depot_de_travail() -> bool {
@@ -952,10 +962,10 @@ pub fn est_le_depot_de_travail() -> bool {
 /// publiee sans catalogue est incomplete.
 pub fn fictives_du_catalogue() -> R<Vec<FictiveDuCatalogue>> {
     let p = dossier_du_code().join(CATALOGUE_DES_FICTIVES);
-    match lire_s_il_est_la::<CatalogueDesFictives>(&p, "Le catalogue des compagnies fictives (donnees/fictives-livrees.json) ne se lit pas.")? {
+    match lire_s_il_est_la::<CatalogueDesFictives>(&p, "La liste des compagnies fictives ne se lit pas : réinstallez PuppetPaie.")? {
         Some(c) => Ok(c.fictives),
         None if est_le_depot_de_travail() => Ok(Vec::new()),
-        None => Err(socle::echec::erreur(socle::echec::Classe::FichierAbsent, "Il manque un fichier à cette installation de PuppetPaie : réinstallez-la.").au_fichier(&p)),
+        None => Err(socle::echec::erreur(socle::echec::Classe::FichierAbsent, "La liste des compagnies fictives manque : réinstallez PuppetPaie.").au_fichier(&p)),
     }
 }
 

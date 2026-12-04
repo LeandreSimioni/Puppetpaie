@@ -1169,7 +1169,7 @@ fn deballer_les_fictives(octets: &[u8], cible: &Path) -> R<()> {
         let rel = f
             .enclosed_name()
             .filter(|r| r.starts_with(crate::installation::DOSSIER_FICTIVES))
-            .ok_or_else(|| avec_le_detail(refus(PAS_DE_L_EDITEUR), f.name().to_string()))?;
+            .ok_or_else(|| avec_le_detail(pas_de_l_editeur(), f.name().to_string()))?;
         let chemin = cible.join(rel);
         if f.is_dir() {
             std::fs::create_dir_all(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
@@ -1185,7 +1185,17 @@ fn deballer_les_fictives(octets: &[u8], cible: &Path) -> R<()> {
 }
 
 const RECUES_ILLISIBLES: &str = "Les compagnies fictives reçues ne se lisent pas : rien n'est posé. Cliquez de nouveau ; si cela revient, signalez-le.";
-const PAS_DE_L_EDITEUR: &str = "Les compagnies fictives reçues ne sont pas celles de l'éditeur : rien n'est posé. Cliquez de nouveau ; si cela revient, signalez-le.";
+
+/// DES FICTIVES RECUES QUI NE SONT PAS CELLES DE L'EDITEUR (signature ou condensat faux, empreinte qui ne correspond pas,
+/// un nom hors de `fictives/`) : une erreur technique, pas un refus du geste. Aucune classe de `socle` ne dit « pas de
+/// l'editeur » ; `ArchiveIllisible` est celle de l'objet qui echoue : l'archive recue n'est pas une archive de l'editeur
+/// qu'on sache lire, et ce qu'on fait est le meme (rien n'est pose, recommencer, puis signaler).
+fn pas_de_l_editeur() -> Echec {
+    socle::echec::erreur(
+        socle::echec::Classe::ArchiveIllisible,
+        "Les compagnies fictives reçues ne sont pas celles de l'éditeur : rien n'est posé. Cliquez de nouveau ; si cela revient, signalez-le.",
+    )
+}
 
 /// `e`, la raison de la machine mise a part (`Lieu::detail`) : l'ecran ne montre que la phrase.
 fn avec_le_detail(mut e: Echec, detail: String) -> Echec {
@@ -1261,7 +1271,7 @@ fn dit_au_clic((mot, e): Rate) -> Echec {
         EchecDeMiseAJour::HorsLigne => erreur(Classe::Reseau, "Le téléchargement n'a pas abouti : vérifiez la connexion, puis cliquez de nouveau."),
         EchecDeMiseAJour::Introuvable => erreur(Classe::FichierAbsent, "Les compagnies fictives de cette version ne sont pas en ligne : réessayez plus tard ; si cela dure, signalez-le."),
         EchecDeMiseAJour::DepotIllisible => erreur(Classe::Illisible, "La version publiée ne se lit pas : réessayez plus tard ; si cela dure, signalez-le."),
-        EchecDeMiseAJour::SignatureRefusee | EchecDeMiseAJour::ArchiveAlteree => refus(PAS_DE_L_EDITEUR),
+        EchecDeMiseAJour::SignatureRefusee | EchecDeMiseAJour::ArchiveAlteree => pas_de_l_editeur(),
         EchecDeMiseAJour::RefuseeAuControle | EchecDeMiseAJour::ReglageIllisible => return e,
     };
     avec_le_detail(dite, detail)
@@ -1275,11 +1285,11 @@ fn dit_au_clic((mot, e): Rate) -> Echec {
 /// `maj/fictives-recues/` ; puis, venue, chaque fictive absente du poste s'y pose, et AUCUNE PRESENTE N'EST TOUCHEE ;
 /// remise a zero, seule la demandee est remplacee, ce qui est au poste garde (`installation::remplacer_la_fictive`).
 /// Le telechargement se fait sur un fil a part : chaque appel dit ou il en est, et l'issue se rend une fois ;
-/// `patienter` attend l'issue (la ligne de commande). Dans le navigateur, c'est l'hote de l'onglet qui telecharge
+/// `attendre_la_fin` attend l'issue (la ligne de commande, que rien ne relit). Dans le navigateur, c'est l'hote de l'onglet qui telecharge
 /// l'archive de la fictive (`<dossier>.tar.gz`, a cote du module) et la deballe ou le moteur la lui nomme
 /// (`socle::systeme::telecharger_par_l_hote`). Le DEPOT DE TRAVAIL (`.git` dans l'installation : les fictives s'y
 /// refont de leur scenario) ne recoit rien.
-pub fn fictive_au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static str>, patienter: bool) -> R<AvancementDesFictives> {
+pub fn fictive_au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static str>, attendre_la_fin: bool) -> R<AvancementDesFictives> {
     if let DemandeDeFictive::Venue(d) = &demande {
         if dossier_des_fictives(inst).join(d).is_dir() {
             oublier_l_issue(&demande);
@@ -1287,9 +1297,9 @@ pub fn fictive_au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: 
         }
     }
     if inst.join(".git").exists() {
-        return Err(refus("Ce dossier est le dépôt de travail de PuppetPaie : les compagnies fictives s'y refont, elles ne s'y téléchargent pas."));
+        return Err(refus("Dans le dépôt de travail de PuppetPaie, les compagnies fictives ne se téléchargent pas : refaites-les depuis leur scénario."));
     }
-    au_clic(inst, demande, nom, cles, patienter)
+    au_clic(inst, demande, nom, cles, attendre_la_fin)
 }
 
 #[cfg(not(target_os = "wasi"))]
@@ -1319,7 +1329,7 @@ fn oublier_l_issue(demande: &DemandeDeFictive) {
 fn oublier_l_issue(_: &DemandeDeFictive) {}
 
 #[cfg(not(target_os = "wasi"))]
-fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static str>, patienter: bool) -> R<AvancementDesFictives> {
+fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static str>, attendre_la_fin: bool) -> R<AvancementDesFictives> {
     let mut g = socle::memoire::tenu(&EN_COURS);
     match g.as_ref() {
         Some(e) if e.demande == demande => {}
@@ -1348,7 +1358,7 @@ fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static
             }
         }
     }
-    while patienter && g.as_ref().is_some_and(|e| e.issue.is_none()) {
+    while attendre_la_fin && g.as_ref().is_some_and(|e| e.issue.is_none()) {
         g = socle::memoire::repris(ISSUE_RENDUE.wait(g));
     }
     match g.as_mut() {
@@ -1386,7 +1396,7 @@ fn recevoir(inst: &Path, demande: &DemandeDeFictive, cles: &[&str]) -> R<()> {
     let posees = deballer_les_fictives(&octets, &recues).and_then(|()| {
         let fictives = recues.join(crate::installation::DOSSIER_FICTIVES);
         if empreinte_retenue(&fictives)?.as_ref() != Some(&d.fictives.empreinte) {
-            return Err(avec_le_detail(refus(PAS_DE_L_EDITEUR), format!("empreinte attendue {}", d.fictives.empreinte)));
+            return Err(avec_le_detail(pas_de_l_editeur(), format!("empreinte attendue {}", d.fictives.empreinte)));
         }
         poser_les_recues(inst, &fictives, demande)
     });
@@ -1426,9 +1436,9 @@ enum PanneDeLHote {
 }
 
 #[cfg(target_os = "wasi")]
-fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, _: Vec<&'static str>, patienter: bool) -> R<AvancementDesFictives> {
-    if patienter {
-        return Err(refus("Dans le navigateur, le téléchargement ne s'attend pas : redemandez sans patienter, jusqu'à ce qu'il soit fini."));
+fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, _: Vec<&'static str>, attendre_la_fin: bool) -> R<AvancementDesFictives> {
+    if attendre_la_fin {
+        return Err(refus("Dans le navigateur, le téléchargement ne s'attend pas : relisez la route jusqu'à ce qu'elle dise fini."));
     }
     let recues = dossier_maj(inst).join(FICTIVES_RECUES).join(crate::installation::DOSSIER_FICTIVES);
     let dossier = recues.join(demande.dossier());
@@ -1491,7 +1501,7 @@ fn poser_les_recues(inst: &Path, recues: &Path, demande: &DemandeDeFictive) -> R
         DemandeDeFictive::RemiseAZero(demandee) => {
             let neuve = recues.join(demandee);
             if !neuve.is_dir() {
-                return Err(refus("Cette compagnie fictive n'est plus livrée avec la version installée : elle ne se remet pas à zéro."));
+                return Err(refus("Cette compagnie fictive n'est plus livrée avec cette version : gardez-la telle quelle, ou supprimez-la."));
             }
             crate::installation::remplacer_la_fictive(&poste.join(demandee), &neuve)?;
             retenir(demandee);

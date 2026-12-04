@@ -16,7 +16,7 @@ use crate::enveloppe::{Options, Refus, Reponse};
 /// Les options de `moteur route` (`--racine R`, `--date D`), en leur forme. `None` : la commande est mal dite (usage) ;
 /// une date qui ne se lit pas refuse la route (`Illisible`), rien ne s'ecrit.
 fn options(args: &[&Argument]) -> Option<R<Options>> {
-    let mut o = Options::sans_compagnie();
+    let mut o = Options { au_terminal: true, ..Options::sans_compagnie() };
     let mut i = 0;
     while i < args.len() {
         let valeur = args.get(i + 1)?;

@@ -339,10 +339,20 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             }
             // Ce qui ne porte que sur une compagnie reelle, une fictive livree ou une compagnie creee en demo se joue dans
             // une installation a part.
-            Route::CompagnieCouleur | Route::CompagnieRemettreAZero | Route::CompagniesGarder => route(&installation_a_part(&c, f.nom()).1, f.nom(), exemple, "2026-11-02"),
+            Route::CompagnieCouleur | Route::CompagniesGarder => route(&installation_a_part(&c, f.nom()).1, f.nom(), exemple, "2026-11-02"),
+            // La remise a zero retelecharge la fictive, signee de l'editeur : le binaire des essais ne porte aucune cle d'un
+            // depot local, et rien ne sort de la machine. `moteur route` attend la fin : le refus est celui du reseau, rien
+            // n'est touche.
+            Route::CompagnieRemettreAZero => {
+                let (inst, reelle) = installation_a_part(&c, f.nom());
+                let r = route(&reelle, f.nom(), exemple, "2026-11-02");
+                assert_eq!(crate::outils::refus(&r).0, "Reseau", "{} : hors ligne, le refus du réseau : {}", f.nom(), r);
+                assert!(inst.join("fictives/fictive-essai/COPIE-DE-DEVELOPPEMENT.json").is_file(), "{} : hors ligne, la fictive est restée", f.nom());
+                continue;
+            }
             // La fictive de l'exemple vient d'une Release : ici, celle de l'installation a part, deja la (rien ne sort de la
             // machine), qui s'ouvre telle quelle.
-            Route::FictivesTelecharger => route(&installation_a_part(&c, f.nom()).1, f.nom(), json!({"compagnie": "fictive:fictive-essai", "patienter": true}), "2026-11-02"),
+            Route::FictivesTelecharger => route(&installation_a_part(&c, f.nom()).1, f.nom(), json!({"compagnie": "fictive:fictive-essai"}), "2026-11-02"),
             Route::AdministrateurRattacher | Route::AdministrateurDetacher => administrateur(&c, f.route, exemple),
             // Le dossier de l'exemple est celui d'un poste ; ici, celui ou l'installation est deja : rien ne bouge.
             Route::LogicielDeplacer => route(&c, f.nom(), json!({ "dossier": inst }), "2026-11-02"),

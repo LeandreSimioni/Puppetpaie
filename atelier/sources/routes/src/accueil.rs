@@ -30,7 +30,7 @@ use compagnie::installation as compagnies;
 use compagnie::installation::{entree, nom_de_dossier, Compagnie, CouleurDeCompagnie, Creation, IdDeCompagnie, Marqueur, Venue, FICHIER_CREATION, MARQUEUR, MARQUE_FICTIVE, PREFIXE_AJOUTEE};
 use socle::fichiers::NomDeFichier;
 use crate::gestes::administrateur;
-use crate::catalogue::{Acte, Ecran, Fiche, Place, Refus, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Place, Refus, FORME, ILLISIBLE, MANQUE, OPERATION};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit, Legende};
 use crate::enveloppe::{en_json, Charge, Dite, Options, Phrase, Rendu};
@@ -45,6 +45,13 @@ const COMPAGNIE: Legende = dit("Compagnie", "l'identifiant de la compagnie, tel 
 const RESEAU: Refus = Refus { classe: Classe::Reseau, corriger: "la connexion, puis de nouveau ; rien n'est posé" };
 const ABSENTES: Refus = Refus { classe: Classe::FichierAbsent, corriger: "plus tard, ou le signaler ; rien n'est posé" };
 const DEFAUT: Refus = Refus { classe: Classe::DefautDuLogiciel, corriger: "de nouveau, puis le signaler ; rien n'est posé" };
+const ARCHIVE: Refus = Refus { classe: Classe::ArchiveIllisible, corriger: "de nouveau, puis le signaler : l'archive reçue n'est pas celle de l'éditeur ; rien n'est posé" };
+const ARCHIVE_NON_LUE: Refus = Refus { classe: Classe::ArchiveNonLue, corriger: "de nouveau, puis le signaler : l'archive reçue est coupée ; rien n'est posé" };
+/// Le disque refuse un fichier ou un dossier de l'installation.
+const DISQUE: Refus = Refus { classe: Classe::Disque, corriger: "le fichier ou le dossier que la phrase nomme (droits, place)" };
+const ABSENT: Refus = Refus { classe: Classe::FichierAbsent, corriger: "le fichier ou le dossier que la phrase nomme" };
+/// Les refus d'une fictive qui se telecharge ou se remet a zero.
+const DE_LA_FICTIVE: &[Refus] = &[MANQUE, FORME, OPERATION, ILLISIBLE, RESEAU, ABSENTES, ARCHIVE, ARCHIVE_NON_LUE, DISQUE, DEFAUT];
 
 /// Les routes de l'installation, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -54,7 +61,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), bride, a_garder (au déblocage), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse)",
-        refus: &[OPERATION, Refus { classe: Classe::FichierAbsent, corriger: "réinstaller le logiciel : un fichier lui manque" }],
+        refus: &[FORME, OPERATION, ILLISIBLE, DISQUE, ABSENT],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 80,
@@ -89,8 +96,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Remettre une fictive livrée à zéro : elle se télécharge de nouveau.",
         charge: &ChargeFictive::CHARGE,
         exemple: r#"{"compagnie":"fictive:fictive-essai"}"#,
-        rend: "phrase, fini (faux : elle se télécharge, relire la route dans relire_ms), recus, attendus, progression",
-        refus: &[MANQUE, OPERATION, RESEAU, ABSENTES, DEFAUT],
+        rend: "phrase, fini (faux : elle se télécharge, relire la route dans relire_ms ; moteur route attend la fin), recus, attendus, progression",
+        refus: DE_LA_FICTIVE,
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 140,
@@ -100,9 +107,9 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::FictivesTelecharger,
         geste: "Télécharger une fictive livrée qui manque, et la poser.",
         charge: &ChargeFictive::CHARGE,
-        exemple: r#"{"compagnie":"fictive:fictive-fil-de-fer","patienter":true}"#,
-        rend: "phrase, fini (faux : elle se télécharge, relire la route dans relire_ms), recus, attendus, progression",
-        refus: &[MANQUE, OPERATION, RESEAU, ABSENTES, DEFAUT],
+        exemple: r#"{"compagnie":"fictive:fictive-fil-de-fer"}"#,
+        rend: "phrase, fini (faux : elle se télécharge, relire la route dans relire_ms ; moteur route attend la fin), recus, attendus, progression",
+        refus: DE_LA_FICTIVE,
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 140,
@@ -225,7 +232,6 @@ charge! {
     #[derive(Debug)]
     struct ChargeFictive {
         compagnie: IdDeCompagnie = COMPAGNIE,
-        patienter: Option<bool> = dit("Attendre qu'elle soit posée", "vrai : la route ne rend la main qu'une fois la compagnie posée (fini), ou le refus"),
     }
 }
 
@@ -415,13 +421,13 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             let c: ChargeFictive = charge.lire()?;
             let f = compagnies::fictive_livree(&inst, &c.compagnie)?;
             let demande = compagnie::maj::DemandeDeFictive::RemiseAZero(compagnies::nom_dossier(&f.racine)?);
-            let a: compagnie::maj::AvancementDesFictives = compagnie::maj::fictive_au_clic(&inst, demande, &f.nom, compagnie::maj::cles_de_l_editeur(), c.patienter == Some(true))?;
+            let a: compagnie::maj::AvancementDesFictives = compagnie::maj::fictive_au_clic(&inst, demande, &f.nom, compagnie::maj::cles_de_l_editeur(), o.au_terminal)?;
             en_json(a)
         }
         Route::FictivesTelecharger => {
             let c: ChargeFictive = charge.lire()?;
             let (dossier, nom) = fictive_du_catalogue(&inst, &c.compagnie)?;
-            let a: compagnie::maj::AvancementDesFictives = compagnie::maj::fictive_au_clic(&inst, compagnie::maj::DemandeDeFictive::Venue(dossier), &nom, compagnie::maj::cles_de_l_editeur(), c.patienter == Some(true))?;
+            let a: compagnie::maj::AvancementDesFictives = compagnie::maj::fictive_au_clic(&inst, compagnie::maj::DemandeDeFictive::Venue(dossier), &nom, compagnie::maj::cles_de_l_editeur(), o.au_terminal)?;
             en_json(a)
         }
         Route::CompagniesGarder => garder_ou_supprimer(&inst, charge.lire()?, &|_| Ok(())),
@@ -478,9 +484,18 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
             couleur: c.couleur,
         });
     }
-    // Les fictives du catalogue qui ne sont pas encore la : leur tuile, que le premier clic telecharge.
+    // Les fictives du catalogue qui ne sont pas encore la : leur tuile, que le premier clic telecharge. Un catalogue qui
+    // manque ou ne se lit pas ne ferme pas l'accueil : il n'y a pas de tuile a telecharger, la phrase dit quoi faire, et
+    // l'echec se note pour le diagnostic.
     let fictives = inst.join(compagnies::DOSSIER_FICTIVES);
-    for f in compagnies::fictives_du_catalogue()? {
+    let (catalogue, sans_catalogue) = match compagnies::fictives_du_catalogue() {
+        Ok(c) => (c, None),
+        Err(e) => {
+            socle::echec::noter_echec(Some(e.classe), &e.en_lignes());
+            (Vec::new(), Some(e.phrase))
+        }
+    };
+    for f in catalogue {
         let chemin = fictives.join(&f.dossier);
         if chemin.exists() {
             continue;
@@ -499,7 +514,10 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
     }
     let a_garder: Vec<suppression::Gardee> = suppression::a_garder(inst)?.into_iter().map(|c| suppression::Gardee { id: c.id, nom: c.nom }).collect();
     let reelles = cies.iter().filter(|c| c.reelle).count();
-    let phrase = socle::phrase!("{} compagnie(s), dont {} fictive(s).", cies.len(), cies.len() - reelles);
+    let phrase = match sans_catalogue {
+        None => socle::phrase!("{} compagnie(s), dont {} fictive(s).", cies.len(), cies.len() - reelles),
+        Some(quoi_faire) => socle::phrase!("{} compagnie(s), dont {} fictive(s). {}", cies.len(), cies.len() - reelles, quoi_faire),
+    };
     let phrases: Vec<Phrase> = cies
         .iter()
         .map(|c| socle::phrase!("{}{}", c.nom, if c.reelle { "" } else if c.a_telecharger { ", fictive, à télécharger" } else { ", fictive" }))
