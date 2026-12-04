@@ -65,6 +65,17 @@ pub enum CarteDuCompte<'a> {
     Ecrite(&'a crate::saisie::Carte),
 }
 
+impl CarteDuCompte<'_> {
+    /// SA NATURE, et la periode de son contrat (`saisie::Carte::contrat`) : une carte neuve n'en dit pas ; une carte
+    /// ecrite qui ne dit pas sa nature, ou dont la fin precede le debut, se refuse.
+    pub fn nature_et_contrat(&self) -> R<(std::sync::Arc<droit::natures::Nature>, Option<socle::date::PeriodeOuverte>)> {
+        match self {
+            CarteDuCompte::Neuve(n) => Ok((n.proprietes()?, None)),
+            CarteDuCompte::Ecrite(c) => Ok((c.nature_lue()?, c.contrat()?)),
+        }
+    }
+}
+
 /// CE QUE LE SALARIE `salarie` COMPTE DANS LE MOIS `vue` POUR LA CARTE `en_cours` (`droit::minima::CompteDuMois`) : ses
 /// representations (« Nombre de représentations par mois », CCN 3090, avenant du 21/07/2025), sur ses cartes validees du
 /// mois et sur la carte elle-meme, comme sa validation les comptera (une carte en saisie ne lit que les cartes validees de
@@ -173,6 +184,82 @@ fn heures_mensuelles(c: &Convention, idcc: &str) -> R<Heures> {
     c.heures_mensuelles.ok_or_else(|| manque(&format!("{}.heures_mensuelles", idcc)))
 }
 
+/// LE SALARIE D'UNE LIGNE QUI SE COMPARE A UN MINIMUM, tel qu'un minimum le lit (`droit::minima::SalarieLu`, par
+/// `conditions`) : la convention du contrat (`idcc`) et son metier, sa fiche (les cases du metier, que la grille
+/// trouvee ouvre, `par_la_grille`, et celles d'un permanent quand son contrat est paye au mois, `au_mois`), le
+/// spectacle et la fiche Entreprise du contrat, la duree du contrat quand elle se compte, et le jour ou son anciennete
+/// se compte. Le seul chemin des conditions d'une grille, d'une majoration et d'un abattement pour un salarie :
+/// l'avertissement le tire de la paie (`Cx::salarie`), l'aide d'une ligne de la carte (`CeQueFixeAuMetier::salarie`).
+pub struct SalarieDuMinimum<'a> {
+    idcc: &'a Idcc,
+    metier: &'a emplois::Metier,
+    fiche: &'a droit::fiche::ChampsSalarie,
+    par_la_grille: droit::minima::ParLaGrille,
+    spectacle: Option<&'a droit::fiche::ChampsSpectacle>,
+    ent: &'a droit::fiche::ChampsEntreprise,
+    au_mois: Option<droit::natures::AuMois>,
+    duree_du_contrat: Option<Duree<EnJours>>,
+    jour: Jour,
+}
+
+impl SalarieDuMinimum<'_> {
+    /// Ce que sa fiche dit de ce qu'un minimum attend d'elle (`droit::minima::SiSalarie::dite`) : ses cases du metier,
+    /// et celles d'un permanent pour un contrat paye au mois ; pour un autre, elles ne disent rien. Ce par quoi un
+    /// minimum releve peut valoir pour lui (`droit::minima::MinimumDeLAnnexe::peut_valoir`).
+    pub fn dite(&self, si: &droit::minima::SiSalarie) -> Option<bool> {
+        si.dite(self.fiche.metier.ouvrir(&self.par_la_grille), self.au_mois.as_ref().map(|au| self.fiche.permanent.ouvrir(au)))
+    }
+
+    /// LES CONDITIONS `c` (d'une grille, d'une majoration, d'un abattement) VALENT-ELLES POUR LUI ? Une case qui ne dit
+    /// rien ne remplit aucune condition ; un contrat dont la duree ne se compte pas n'est pas d'une duree au plus le
+    /// maximum. L'anciennete, en dernier : elle ne se demande que si tout le reste vise la ligne ; seule la compagnie sait
+    /// depuis quand, et sans la case, il refuse en la nommant (`Classe::CaseExigee`) : la ligne la demande.
+    pub fn conditions(&self, c: Conditions) -> R<bool> {
+        if let Some(cats) = c.categories {
+            let ref_ = self.metier.au_catalogue().and_then(|f| f.minima.ligne(self.idcc));
+            if !cats.iter().any(|x| Some(x) == ref_) {
+                return Ok(false);
+            }
+        }
+        if let Some(codes) = c.codes {
+            if !codes.iter().any(|x| *x == self.metier.code) {
+                return Ok(false);
+            }
+        }
+        if c.si_spectacle.is_some_and(|si| !si.remplie(self.spectacle)) {
+            return Ok(false);
+        }
+        if c.si_entreprise.is_some_and(|si| !si.remplie(self.ent)) {
+            return Ok(false);
+        }
+        if c.si_salarie.is_some_and(|si| self.dite(si) != Some(true)) {
+            return Ok(false);
+        }
+        if let Some(max) = c.duree_contrat_max_jours {
+            if !self.duree_du_contrat.is_some_and(|j| j <= max) {
+                return Ok(false);
+            }
+        }
+        if let Some(a) = c.anciennete {
+            let Some(depuis) = a.champ.dans(self.fiche.metier.ouvrir(&self.par_la_grille)) else {
+                return Err(socle::echec::cle(
+                    format!(
+                        "La fiche de {} ne dit pas la date d'où se compte son ancienneté, et un minimum de la convention en dépend : il change après {} ans. La dire sur sa fiche.",
+                        crate::qui_de(self.fiche)?,
+                        a.ans.ans_revolus_dits()
+                    ),
+                    a.champ.cle().nom(),
+                )
+                .reclasser(socle::echec::Classe::CaseExigee));
+            };
+            if socle::date::Anciennete::revolue(&depuis, &self.jour) < a.ans {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+}
+
 /// Les donnees d'une ligne et de la paie qu'un plancher lit.
 struct Cx<'a> {
     ctx: &'a Contexte,
@@ -210,24 +297,20 @@ struct Cx<'a> {
 }
 
 impl<'a> Cx<'a> {
-    /// LES CASES DE LA FICHE DU SALARIE qu'une condition de grille lit (`droit::minima::SiSalarie`) : celles du metier,
-    /// par la cle de la grille ; celles de la piece d'un permanent (le forfait en jours) ne se lisent que pour un contrat
-    /// paye au mois ; pour un autre, elles ne disent rien.
-    fn condition_du_salarie(&self, si: &droit::minima::SiSalarie) -> R<bool> {
-        let au = self.paie.engagement.nat()?.au_mois();
-        Ok(self.remplie(si, au.as_ref()))
-    }
-
-    /// La meme condition, la cle d'un contrat paye au mois `au` en main (`None` : il ne l'est pas).
-    fn remplie(&self, si: &droit::minima::SiSalarie, au: Option<&droit::natures::AuMois>) -> bool {
-        self.dite(si, au) == Some(true)
-    }
-
-    /// Ce que la fiche du salarie dit de ce qu'un minimum attend d'elle (`droit::minima::SiSalarie::dite`), la cle d'un
-    /// contrat paye au mois `au` en main : ce par quoi un minimum releve peut valoir pour lui
-    /// (`droit::minima::MinimumDeLAnnexe::peut_valoir`).
-    fn dite(&self, si: &droit::minima::SiSalarie, au: Option<&droit::natures::AuMois>) -> Option<bool> {
-        si.dite(self.fiche.metier.ouvrir(&self.par_la_grille), au.map(|au| self.fiche.permanent.ouvrir(au)))
+    /// LE SALARIE DE LA PAIE, tel qu'un minimum le lit (`SalarieDuMinimum`) : la nature de son engagement, la duree de
+    /// son contrat, et le dernier jour de la periode payee, ou son anciennete se compte.
+    fn salarie(&self) -> R<SalarieDuMinimum<'a>> {
+        Ok(SalarieDuMinimum {
+            idcc: self.idcc,
+            metier: self.m,
+            fiche: self.fiche,
+            par_la_grille: self.par_la_grille,
+            spectacle: self.paie.spectacle.as_ref().map(|s| &s.champs),
+            ent: self.ent,
+            au_mois: self.paie.engagement.nat()?.au_mois(),
+            duree_du_contrat: jours_du_contrat(&self.paie.engagement),
+            jour: jour_de_paie(self.paie)?,
+        })
     }
 
     /// La ligne de minima du metier dans une convention qui n'en a qu'une (2642, 3097), ou rien.
@@ -260,10 +343,10 @@ impl<'a> Cx<'a> {
         let mut trouves = Vec::new();
         // Le salarie, tel qu'une condition de grille le lit (`conditions`) : la categorie dont un abattement depend
         // (l'artiste stagiaire), l'anciennete dont une majoration de la grille reprise depend.
-        let au = self.paie.engagement.nat()?.au_mois();
-        let est = |c: droit::minima::Conditions| self.conditions(c);
+        let salarie = self.salarie()?;
+        let est = |c: droit::minima::Conditions| salarie.conditions(c);
         // Ce que la fiche dit de ce qu'un minimum attend d'elle (l'echelon) : une case vide laisse valoir chacun.
-        let dite = |si: &droit::minima::SiSalarie| self.dite(si, au.as_ref());
+        let dite = |si: &droit::minima::SiSalarie| salarie.dite(si);
         // Une annexe dont le tarif ne se lit pas ne fait pas oublier les autres : ce qui s'y lit se garde ; le refus ne
         // se rend que si aucune ne dit rien. Les montants se lisent dans la grille qui lie la compagnie (`grille`).
         let mut illisible = None;
@@ -535,57 +618,9 @@ impl<'a> Cx<'a> {
         self.grille.grilles.as_ref().is_some_and(|g| !g.is_empty())
     }
 
+    /// Les conditions `c` valent-elles pour le salarie de la paie (`SalarieDuMinimum::conditions`) ?
     fn conditions(&self, c: Conditions) -> R<bool> {
-        if let Some(cats) = c.categories {
-            let ref_ = self.ligne_de_minima(self.idcc);
-            if !cats.iter().any(|x| Some(x) == ref_) {
-                return Ok(false);
-            }
-        }
-        if let Some(codes) = c.codes {
-            if !codes.iter().any(|x| *x == self.m.code) {
-                return Ok(false);
-            }
-        }
-        // Les conditions nomment les cases du spectacle, de la fiche entreprise et de celle du salarie.
-        // Une case qui ne dit rien ne remplit aucune condition.
-        if c.si_spectacle.is_some_and(|si| !si.remplie(self.paie.spectacle.as_ref().map(|s| &s.champs))) {
-            return Ok(false);
-        }
-        if c.si_entreprise.is_some_and(|si| !si.remplie(self.ent)) {
-            return Ok(false);
-        }
-        if let Some(si) = c.si_salarie {
-            if !self.condition_du_salarie(si)? {
-                return Ok(false);
-            }
-        }
-        // Un contrat dont la duree ne se compte pas n'est pas d'une duree au plus `max`.
-        if let Some(max) = c.duree_contrat_max_jours {
-            if !jours_du_contrat(&self.paie.engagement).is_some_and(|j| j <= max) {
-                return Ok(false);
-            }
-        }
-        // L'anciennete, en dernier : elle ne se demande que si tout le reste vise la ligne. Seule la compagnie sait depuis
-        // quand ; sans la case, le minimum refuse en la nommant, et l'avertissement de la ligne la demande
-        // (`minimum_dans`).
-        if let Some(a) = c.anciennete {
-            let Some(depuis) = a.champ.dans(self.fiche.metier.ouvrir(&self.par_la_grille)) else {
-                return Err(socle::echec::cle(
-                    format!(
-                        "La fiche de {} ne dit pas la date d'où se compte son ancienneté, et un minimum de la convention en dépend : il change après {} ans. La dire sur sa fiche.",
-                        crate::qui_de(self.fiche)?,
-                        a.ans.ans_revolus_dits()
-                    ),
-                    a.champ.cle().nom(),
-                )
-                .reclasser(socle::echec::Classe::CaseExigee));
-            };
-            if socle::date::Anciennete::revolue(&depuis, &jour_de_paie(self.paie)?) < a.ans {
-                return Ok(false);
-            }
-        }
-        Ok(true)
+        self.salarie()?.conditions(c)
     }
 
     /// Les grilles de cette convention qui visent cette ligne.
@@ -1289,9 +1324,9 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
     let compte = Some(&cx.compte);
     // Le salarie, tel qu'une condition de grille le lit (la categorie dont un abattement depend), et ce que sa fiche dit
     // de ce qu'un minimum attend d'elle, comme pour un cachet.
-    let au = cx.paie.engagement.nat()?.au_mois();
-    let est = |c: droit::minima::Conditions| cx.conditions(c);
-    let dite = |si: &droit::minima::SiSalarie| cx.dite(si, au.as_ref());
+    let salarie = cx.salarie()?;
+    let est = |c: droit::minima::Conditions| salarie.conditions(c);
+    let dite = |si: &droit::minima::SiSalarie| salarie.dite(si);
     let fiche: Option<droit::minima::FicheLue> = Some(&dite);
     if !releve.annexes_de(cx.annexe.as_ref()).any(|a| a.journees_qui_peuvent_valoir(cachets, compte, fiche, cx.grille).next().is_some()) {
         return Ok(None);
@@ -1774,6 +1809,10 @@ pub struct CeQueFixeAuMetier {
     /// Le niveau de la grille administrative de la 3090 qui range aussi le metier
     /// (`droit::emplois::Classification3090::administratif`), dans une compagnie de la 3090.
     administratif: Option<CleDeGrille>,
+    /// Le metier, et la fiche Entreprise au premier jour du mois, tels que la convention s'est lue : ce que lit le
+    /// salarie de la carte (`salarie`).
+    metier: emplois::Metier,
+    entreprise: droit::fiche::ChampsEntreprise,
 }
 
 impl CeQueFixeAuMetier {
@@ -1798,6 +1837,36 @@ impl CeQueFixeAuMetier {
         }
         let heures = heures_mensuelles(grille, "3090")?;
         Ok(Some((format!("{}, ramené à l'heure sur {}", quoi, socle::texte::heures(heures)), horaire_du_mensuel(mensuel, heures, "3090.heures_mensuelles")?)))
+    }
+
+    /// LE SALARIE DE LA CARTE, tel qu'un minimum le lit (`SalarieDuMinimum`, le meme que l'avertissement lit de la
+    /// paie) : sa fiche `fiche`, le spectacle `spectacle` de la carte, la cle des cases du metier que donne la grille du
+    /// mois (`grille`), la nature et le contrat de la carte (`CarteDuCompte::nature_et_contrat`). Son anciennete se compte
+    /// au dernier jour que le contrat paie dans le mois, comme la paie la compte ; une carte qui ne dit pas son contrat,
+    /// au dernier jour du mois.
+    pub fn salarie<'a>(
+        &'a self,
+        fiche: &'a droit::fiche::ChampsSalarie,
+        spectacle: Option<&'a droit::fiche::ChampsSpectacle>,
+        par_la_grille: droit::minima::ParLaGrille,
+        nature: &droit::natures::Nature,
+        contrat: Option<socle::date::PeriodeOuverte>,
+    ) -> SalarieDuMinimum<'a> {
+        let paye = contrat.and_then(|c| c.croise(&socle::date::Periode::du_mois(self.mois)));
+        SalarieDuMinimum {
+            idcc: &self.idcc,
+            metier: &self.metier,
+            fiche,
+            par_la_grille,
+            spectacle,
+            ent: &self.entreprise,
+            au_mois: nature.au_mois(),
+            duree_du_contrat: contrat.and_then(|c| c.fermee()).map(|c| c.duree()),
+            jour: match paye {
+                Some(p) => p.fin(),
+                None => self.mois.dernier_jour(),
+            },
+        }
     }
 
     /// La convention de la compagnie, dans la table livree : ses releves et ses parties.
@@ -1889,7 +1958,7 @@ pub fn ce_que_fixe_la_convention(
     let annexe = c.partie_de_l_entreprise(ent.annexe_convention.dite().copied());
     let organisation = ent.organisation_patronale.dite().cloned();
     let administratif = metier.classification_3090().and_then(|c| c.administratif.clone()).filter(|_| idcc == IDCC_3090);
-    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe, mois, organisation, administratif }))
+    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe, mois, organisation, administratif, metier, entreprise: ent }))
 }
 
 /// LES NIVEAUX QU'UNE CARTE DU MOIS `mois` PEUT DIRE POUR SON METIER `metier`, lu tel que l'engagement l'a choisi
@@ -1951,9 +2020,10 @@ pub const LE_TARIF: &str = "le tarif de la convention";
 /// contrat qui ne les dit pas (`palier_qui_ne_se_compte_pas`), ou la fiche du salarie ne dit pas une case que la
 /// majoration d'une ligne de grille reprise demande (`droit::minima::Grille::valeurs_pour`) ; l'aide le dit, et l'avertissement de la ligne aussi,
 /// sans fermer le calcul du mois (`minimum_dans`, `avertissements`). Pour un salarie dont la fiche se lit (`salarie`,
-/// l'avertissement), le minimum avec les majorations de la ligne de grille qu'il reprend
-/// (`droit::minima::Convention::majorations_pour`), moins l'abattement que sa partie fixe a la categorie dont il est
-/// (`droit::minima::Convention::abattement_pour`), et ce qu'il paie le dit ; sans salarie (l'aide), le minimum entier.
+/// celui de la paie pour l'avertissement, celui de la carte pour l'aide : `SalarieDuMinimum`), le minimum avec les
+/// majorations de la ligne de grille qu'il reprend (`droit::minima::Convention::majorations_pour`), moins l'abattement
+/// que sa partie fixe a la categorie dont il est (`droit::minima::Convention::abattement_pour`), et ce qu'il paie le
+/// dit ; sans salarie (une carte qui n'en a pas), le minimum entier.
 /// Le tarif vient avec les passages de la source des tarifs qui le portent (`crate::tarif_et_passages`, la meme
 /// lecture), que l'aide cite ; un minimum releve, ceux de sa source (`MinimumDeLAnnexe::source`), ou l'avertissement
 /// ouvre la convention (`droit::minima::Minimum::sources`). Un minimum
