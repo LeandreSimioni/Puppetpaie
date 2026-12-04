@@ -3003,7 +3003,9 @@ pub enum ValeurDUneImage<G> {
 }
 
 /// OU SE LIT UNE VALEUR A VERIFIER D'UNE PAGE LUE SUR UNE IMAGE, pour en montrer le bout de l'image : des lignes du
-/// tableau (leurs libelles), un rang des cumuls de la periode, les dates travaillees, la periode, le brut.
+/// tableau (leurs libelles), un rang des cumuls de la periode, les dates travaillees, la periode, le brut ; ou la boite,
+/// en pixels de l'image, des mots qui la portent et de leur intitule (une AEM lue sur une image,
+/// `aem_lu::lire_sur_image`).
 #[derive(Clone, Debug, PartialEq)]
 pub enum OuElleSeLit {
     Lignes(Vec<String>),
@@ -3011,6 +3013,7 @@ pub enum OuElleSeLit {
     DatesTravaillees,
     Periode,
     Brut,
+    Ici([u32; 4]),
 }
 
 impl<G: Copy> ValeurDUneImage<G> {

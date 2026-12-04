@@ -2718,14 +2718,18 @@ fn statut_de(ctx: &Contexte, par_nir: &HashMap<Nir, IdSalarie>, a_creer: &[ACree
 
 /// Le contrat qu'une AEM en PDF atteste, tel qu'un engagement importe le porte (la forme du contrat d'une AEM deposee,
 /// `import::ecrite`), et ce qu'il compte en mots : la periode du mois (`aem_lu::Aem::periode`), ses heures, ses
-/// cachets isoles et groupes, ses jours, son brut et son numero d'objet, tels qu'imprimes.
+/// cachets isoles et groupes, ses jours, son brut et son numero d'objet, tels qu'imprimes. Une valeur que l'AEM ne dit
+/// pas reste vide (une AEM lue sur une image, `aem_lu::lire_sur_image` : la personne la saisit) ; sans periode, pas de
+/// contrat.
 pub(crate) fn contrat_de_l_aem(a: &import::aem_lu::Aem, salarie: Option<IdSalarie>, copie: &NomDeFichier) -> R<(ContratLu, String)> {
-    let (Some(periode), Some(brut)) = (a.periode, a.brut) else {
+    let Some(periode) = a.periode else {
         return Err(socle::echec::refus("l'AEM ne dit pas tout ce qu'un contrat demande"));
     };
     // Ce que l'AEM dit, et seulement cela : une colonne qu'elle ne porte pas reste vide (les cachets sont leur somme).
-    let (heures, cachets, jours) = (a.heures, Some(a.cachets()), a.jours);
-    let brut = brut.au_centime();
+    // Une AER compte zero cachet quand sa case est vide ; une AEM dont aucune colonne de cachets ne se lit ne les dit pas.
+    let cachets = (a.aer || a.cachets_isoles.is_some() || a.cachets_groupes.is_some()).then(|| a.cachets());
+    let (heures, jours) = (a.heures, a.jours);
+    let brut = a.brut.map(socle::grandeurs::Montant::au_centime);
     let pluriel = |n: String, plus_d_un: bool, mot: &str| format!("{} {}{}", n, mot, if plus_d_un { "s" } else { "" });
     use socle::grandeurs::ecrit::sans_zero::dit as nombre;
     let quoi: Vec<String> = [
@@ -2739,7 +2743,7 @@ pub(crate) fn contrat_de_l_aem(a: &import::aem_lu::Aem, salarie: Option<IdSalari
     let plein = |x: &Option<String>| x.clone().filter(|s| !s.trim().is_empty());
     let mut c = ContratAtteste::vide(Attestation::Aem, Some(NATURE_ATTESTEE));
     c.numero_objet.clone_from(&a.numero_objet);
-    (c.heures, c.cachets, c.jours, c.brut) = (heures, cachets, jours, Some(brut));
+    (c.heures, c.cachets, c.jours, c.brut) = (heures, cachets, jours, brut);
     c.numero_attestation = plein(&a.numero);
     (c.fichier, c.page) = (Some(copie.clone()), Some(a.page as u64));
     let ligne = ContratLu { salarie, periode: Some(periode.into()), numero: None, contrat: c };
