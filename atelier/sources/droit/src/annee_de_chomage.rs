@@ -280,18 +280,28 @@ pub fn plafond_mensuel_livre(an: Annee) -> R<Option<(Annee, Montant)>> {
     Ok(None)
 }
 
-/// L'ALLOCATION D'UN JOUR PAYE (art. 19 ; circulaire Unedic 2026-06, fiche 2, § 7, exemple 20) : voir le module. La CSG
-/// puis la CRDS se comparent au plancher sur l'allocation brute, diminuee de ce qui est deja pris (exemple 20 : « Base
-/// d'exonération = 108,80 € », puis « Base d'exonération = ARE – CSG = 102,17 € »), et ne la font pas passer dessous.
-pub fn allocation_du_jour(t: &Allocation, o: &OuvertureDesDroits) -> R<AllocationDuJour> {
-    let a = t.activite(o.annexe);
-    let jours = o.heures.en_jours(a.heures_par_jour).ok_or_else(|| socle::fichiers::absent("heures_par_jour"))?;
-    let sjm = match o.salaire_de_reference.par_jour(jours) {
+/// LA PARTICIPATION RETRAITE D'UN JOUR (art. 19) sur l'allocation brute `allocation` de l'annexe `annexe` : le salaire
+/// journalier moyen (le salaire de reference `salaire` sur les jours de ses heures `heures`), la participation (son taux
+/// de ce salaire), et l'allocation apres elle, qui ne descend pas sous l'allocation minimale ni ne passe la brute. C'est
+/// l'allocation d'un jour telle qu'on la dit (Léandre, 04/12/2026 : un seul montant par jour, apres la participation
+/// retraite).
+pub fn participation_retraite(t: &Allocation, annexe: AnnexeChomage, salaire: Montant, heures: Heures, allocation: Montant) -> R<(MontantUnitaire, Montant, Montant)> {
+    let a = t.activite(annexe);
+    let jours = heures.en_jours(a.heures_par_jour).ok_or_else(|| socle::fichiers::absent("heures_par_jour"))?;
+    let sjm = match salaire.par_jour(jours) {
         Some(s) => s,
         None => return Err(socle::refus!("le salaire journalier moyen ne se calcule pas : aucune heure travaillée")),
     };
     let participation = sjm.fois_taux(t.participation.taux).fois(1);
-    let apres_participation = (o.allocation - participation).max(t.aj_minimale.montant).min(o.allocation);
+    let apres = (allocation - participation).max(t.aj_minimale.montant).min(allocation);
+    Ok((sjm, participation, apres))
+}
+
+/// L'ALLOCATION D'UN JOUR PAYE (art. 19 ; circulaire Unedic 2026-06, fiche 2, § 7, exemple 20) : voir le module. La CSG
+/// puis la CRDS se comparent au plancher sur l'allocation brute, diminuee de ce qui est deja pris (exemple 20 : « Base
+/// d'exonération = 108,80 € », puis « Base d'exonération = ARE – CSG = 102,17 € »), et ne la font pas passer dessous.
+pub fn allocation_du_jour(t: &Allocation, o: &OuvertureDesDroits) -> R<AllocationDuJour> {
+    let (sjm, participation, apres_participation) = participation_retraite(t, o.annexe, o.salaire_de_reference, o.heures, o.allocation)?;
     let c = &t.contributions;
     let assiette = (o.allocation - o.allocation.fois_taux(c.abattement)).au_centime();
     // Ce qu'une contribution prend : son montant sur l'assiette, au plus ce qui depasse le plancher de la base.

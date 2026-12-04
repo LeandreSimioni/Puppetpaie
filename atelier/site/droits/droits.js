@@ -778,11 +778,12 @@ var dire = null;
     return s;
   }
 
-  // MES INDEMNITÉS DE MATERNITÉ : le titre, les deux cases, la réponse en gras, puis ce que la route dit dessous ; la
-  // dernière phrase porte « le calcul », replié, quand la route en rend un. Tout est dit par la route.
+  // MES INDEMNITÉS DE MATERNITÉ : le titre, la case des jours payés par France Travail, la réponse en gras, puis ce que
+  // la route dit dessous ; la dernière phrase porte « le calcul », replié, quand la route en rend un. Tout est dit par la
+  // route ; le début du congé est celui que la personne dit dans ses arrêts et congés.
   function maternite(b) {
     var s = el("section", "bloc");
-    s.append(el("h3", null, b.titre), dessinerCase(b.debut), dessinerCase(b.jours_france_travail));
+    s.append(el("h3", null, b.titre), dessinerCase(b.jours_france_travail));
     if (b.reponse) {
       var p = el("p");
       p.append(el("b", null, b.reponse));
@@ -793,7 +794,7 @@ var dire = null;
     dit.forEach(function (d) { s.append(el("p", null, d)); });
     if (derniere !== null) {
       var titre = el("summary");
-      titre.append(el("span", null, derniere + " ·"), el("span", "voir", b.voir));
+      titre.append(el("span", null, derniere), el("span", "voir", b.voir));
       s.append(replie("maternite", [liste(b.calcul)], titre, "pieces-repliees"));
     }
     return s;
@@ -866,16 +867,12 @@ var dire = null;
     if (b.rapporte) {
       var ra = b.rapporte;
       s.append(el("h3", null, ra.titre));
-      ra.exemples.forEach(function (x) {
+      // Chaque exemple, et sous lui son détail replié : ce que son calcul ne montre pas.
+      ra.exemples.forEach(function (x, i) {
         var e = el("div", "exemple");
-        e.append(el("p", null, x.titre), calcul(x.calcul));
+        e.append(el("p", null, x.titre), calcul(x.calcul), replie("rapporte-" + i, [liste(x.detail)]));
         s.append(e);
       });
-      s.append(replie("rapporte", [el("p", "aide", ra.aide)].concat(ra.exemples.map(function (x) {
-        var e = el("div", "exemple");
-        e.append(el("p", null, x.titre), calcul(x.detail));
-        return e;
-      }))));
     }
     if (b.comme) {
       var cm = b.comme;
@@ -1117,6 +1114,15 @@ var dire = null;
       if (n < rangs.length - 1) fin.append(boutonRetirer(cle, t.saisie.retirer, n, "×"));
       r.append(fin);
       corps.append(r);
+      // Sous la ligne, ce que la route en dit pour le rang envoyé qui la porte (ce qui lui manque pour compter).
+      var k = envoi.indexOf(n), sous = b.sous_les_lignes || [];
+      if (k >= 0 && sous[k]) {
+        var tr2 = el("tr", "dit-de-la-ligne");
+        var td2 = el("td", "aide", sous[k]);
+        td2.colSpan = t.colonnes.length + 1;
+        tr2.append(td2);
+        corps.append(tr2);
+      }
     };
     // UNE PAIE DES PIÈCES QUI SE CORRIGE (`corrige`) se modifie dans sa rangée : fermée, ses cellules et le bouton qui
     // l'ouvre (sa rangée se pose dans la case des corrections, remplie de ce que la route dit lu) ; ouverte, sous chaque
@@ -1471,7 +1477,7 @@ var dire = null;
     if (b.est === "case") cases.push(b);
     if (b.est === "visee") cases.push(b.case);
     if (b.est === "annee" && b.case) cases.push(b.case);
-    if (b.est === "maternite") cases.push(b.debut, b.jours_france_travail);
+    if (b.est === "maternite") cases.push(b.jours_france_travail);
     if (b.est === "paies") {
       cases.push(b.lignes);
       if (b.corrections) cases.push(b.corrections);

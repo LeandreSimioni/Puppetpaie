@@ -305,7 +305,9 @@ impl socle::liste::ListeFermee for NatureDeLaPeriode {
 
     fn libelle(&self) -> R<&'static str> {
         Ok(match self {
-            NatureDeLaPeriode::Maladie => "Maladie (entre deux contrats)",
+            // Court, pour se lire entier dans sa liste sur un ecran etroit ; « hors contrat » la distingue de l'arret
+            // pendant un contrat.
+            NatureDeLaPeriode::Maladie => "Maladie hors contrat",
             NatureDeLaPeriode::AffectionDeLongueDuree => "Affection de longue durée",
             NatureDeLaPeriode::Maternite => "Congé maternité",
             NatureDeLaPeriode::Paternite => "Congé paternité",

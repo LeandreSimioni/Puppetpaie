@@ -57,6 +57,8 @@ table.saisie button.croix:hover{color:#B22222}
 table .vise{color:var(--vert);font-weight:500}
 table.saisie button.lien{font-size:.8rem;text-align:left}
 tr.prevue{background:var(--voile)}
+/* Sous une ligne saisie, ce qui lui manque pour compter. */
+table.saisie tr.dit-de-la-ligne td{padding-top:0;font-size:.85rem;color:var(--gris)}
 /* Sur un téléphone, chaque paie est une carte : chaque cellule son libellé au-dessus (sa colonne), l'employeur sur
    toute la largeur ; une cellule vide d'une paie lue ne se montre pas. La ligne à saisir garde toutes ses cases. */
 @media (max-width:40rem){
@@ -77,6 +79,8 @@ tr.prevue{background:var(--voile)}
   table.saisie td:has(.unite) input{width:calc(100% - 1rem)}
   table.saisie select{width:100%;max-width:none}
   table.saisie .partie{display:block;margin:.45rem 0 0}
+  table.saisie tr.dit-de-la-ligne{display:block;border:0;padding:0 .8rem;margin:-.4rem 0 .8rem}
+  table.saisie tr.dit-de-la-ligne td::before{content:none}
 }
 /* La réponse, en tête, la même boîte dès l'ouverture, à sa place, assez haute pour que rien ne saute d'un état à
    l'autre : verte quand la route le dit (les heures sont là). Dans son coin, le témoin : « à jour », ou qui tourne. */
