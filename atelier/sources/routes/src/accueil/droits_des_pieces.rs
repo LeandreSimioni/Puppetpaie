@@ -147,7 +147,7 @@ charge! {
         previsionnel: Option<Vec<LignePrevue>> = legende("Lignes prévues", "le travail à venir, une ligne par engagement : sa fin, ses cachets ou ses heures, sa nature (artiste, technicien, enseignement ou formation ; vide : l'annexe de base, quand les paies n'en disent qu'une), son brut ; rien ne s'écrit"),
         debuts: Option<Vec<DebutDUnContrat>> = legende("Dates d'embauche", "la date d'embauche d'une paie des pièces dont la route la demande (la case Dates d'embauche, ses choix), sous le nom de la paie ; absente : rien n'est dit"),
         csg: Option<TauxDeCsg> = legende("Votre CSG sur le chômage", "le taux de CSG de la personne sur son allocation, selon son revenu fiscal de référence ; elle ne compte que quand l'allocation brute passe le plancher de la CSG ; absente, l'année de chômage se dit du taux plein à l'exonération"),
-        lu_sur_image: Option<Vec<PieceLueSurImage>> = legende("Pièces lues sur une image", "les mots reconnus (OCR) sur les pièces que la route dit en image (`sur_image` d'une pièce : un scan, une photo, ou un PDF dont le texte ne fait lire aucune pièce, l'image et le texte de la page dessinés ensemble) : le fichier, et page par page la taille de l'image en pixels et chaque mot avec sa boîte [x0, y0, x1, y1] en pixels (origine en haut à gauche) ; la route y lit une AEM ou un bulletin, et en prend la période, les cachets, les heures, les jours et le brut, chacun sûr quand la pièce le recoupe, à vérifier sinon (avec le bout de l'image où il se lit), ou absent quand il ne se lit pas ou se contredit ; absente : les pièces en image ne se lisent pas"),
+        lu_sur_image: Option<Vec<PieceLueSurImage>> = legende("Pièces lues sur une image", "les mots reconnus (OCR) sur les pièces que la route dit en image (`sur_image` d'une pièce : un scan, une photo, ou un PDF dont le texte ne fait lire aucune pièce, l'image et le texte de la page dessinés ensemble) : le fichier, et page par page la taille de l'image en pixels et chaque mot avec sa boîte [x0, y0, x1, y1] en pixels (origine en haut à gauche) ; la route y lit une AEM ou un bulletin (d'un PDF à texte, sur les mots de son texte placés sur l'image et les mots reconnus que le texte ne recouvre pas), et en prend la période, les cachets, les heures, les jours et le brut, chacun sûr quand la pièce le recoupe, à vérifier sinon (avec le bout de l'image où il se lit), ou absent quand il ne se lit pas ou se contredit ; absente : les pièces en image ne se lisent pas"),
         corrections: Option<Vec<CorrectionDUnePaie>> = legende("Paies dites par vous", "une paie des pièces que la personne corrige (lue sur une image : « Modifier ») ou complète (une valeur manque : « Remplir à la main ») : la paie (son nom, parmi les choix de la case), sa fin, ses cachets, ses heures, ses jours, son brut ; une valeur dite remplace la valeur lue, une valeur vide garde la valeur lue, et quand rien ne se lit la paie n'en compte pas, comme une ligne prévue ; absente : les paies se comptent telles qu'elles se lisent"),
     }
 }
@@ -718,6 +718,9 @@ const VERIFIEZ: &str = "vérifiez-la sur la pièce, et corrigez-la s'il le faut 
 /// les mots reconnus sur son image.
 const TEXTE_NON_LU: &str = "son texte ne dit ni un bulletin de paie, ni une AEM, ni un certificat Congés Spectacles : il se lit sur son image, dont le texte n'a pas été reconnu ; il ne compte pas.";
 
+/// Ce que la route dit d'une page d'un PDF a texte dont le texte ne se place pas sur l'image (la page n'a pas de taille).
+const TEXTE_SANS_PLACE: &str = "le texte de cette page ne se place pas sur son image : elle ne compte pas.";
+
 /// UNE PAGE LUE SUR UNE IMAGE, telle qu'elle se prend (`page_de_l_image`) : la personne, ses valeurs (sures, a verifier
 /// ou absentes), le contrat qu'elle atteste tel qu'il se lit, et ce qu'elle dit de son employeur et de la personne.
 struct PageDUneImage {
@@ -747,6 +750,51 @@ enum LectureDUneImage {
     Inconnue,
     Annexe,
     NeComptePas(String, Option<Periode>),
+}
+
+/// LES MOTS D'UNE PAGE D'UN PDF A TEXTE LUE SUR SON IMAGE (une AEM imprimee : le formulaire vierge en image, les valeurs
+/// en texte) : les mots du texte de la page (`texte`, son releve), places sur l'image que la page a reconnue (`p`), et les
+/// mots reconnus sur l'image que le texte ne recouvre pas (les intitules du formulaire). Le texte dit ses valeurs
+/// exactement, la reconnaissance non (un 3 lu 5, un nombre isole manque) : la ou les deux disent un mot, c'est le texte.
+///
+/// Un mot du texte se place a l'echelle de l'image : son abscisse fois la largeur de l'image en pixels sur celle de la
+/// page en points, son ordonnee de meme par les hauteurs ; sa boite, relevee dans la page non tournee, tourne d'abord
+/// avec la page (`/Rotate`, ISO 32000-1, table 30, dans le sens des aiguilles d'une montre), comme l'image est dessinee.
+/// Un mot reconnu est recouvert quand un mot du texte couvre plus de la moitie de la largeur du plus etroit des deux, et
+/// au moins la moitie de la hauteur du plus bas. `None` : la page relevee n'a pas de taille, son texte ne se place pas.
+fn avec_son_texte(p: &PageLueSurImage, texte: &import::releve::PageRelevee) -> Option<PageLueSurImage> {
+    use fabrique_pdf::inspection::Rotation;
+    use import::releve::Mesure;
+    let (l, h) = (texte.largeur, texte.hauteur);
+    // Les dimensions de la page non tournee : celles de la page tournee d'un quart de tour sont echangees.
+    let (lu, hu) = match texte.rotation {
+        Rotation::Aucune | Rotation::DemiTour => (l, h),
+        Rotation::QuartDeTour | Rotation::TroisQuartsDeTour => (h, l),
+    };
+    let (lx, hy) = (Mesure::par_son_texte(p.largeur)?, Mesure::par_son_texte(p.hauteur)?);
+    let en_pixels = |v: Mesure, image: Mesure, page: Mesure| -> Option<u32> { u32::try_from(v.fois_rapport(image, page)?.arrondi().max(0)).ok() };
+    let mut places: Vec<MotLuSurImage> = Vec::new();
+    for m in texte.mots.iter().filter(|m| !m.texte.trim().is_empty()) {
+        let [x0, y0, x1, y1] = m.rect.connue();
+        let [a, b, c, d] = match texte.rotation {
+            Rotation::Aucune => [x0, y0, x1, y1],
+            Rotation::QuartDeTour => [hu - y1, x0, hu - y0, x1],
+            Rotation::DemiTour => [lu - x1, hu - y1, lu - x0, hu - y0],
+            Rotation::TroisQuartsDeTour => [y0, lu - x1, y1, lu - x0],
+        };
+        let boite = [en_pixels(a, lx, l)?, en_pixels(b, hy, h)?, en_pixels(c, lx, l)?, en_pixels(d, hy, h)?];
+        places.push(MotLuSurImage { texte: m.texte.clone(), boite });
+    }
+    let recouvre = |a: &[u32; 4], b: &[u32; 4]| {
+        let large = a[2].min(b[2]).saturating_sub(a[0].max(b[0]));
+        let haut = a[3].min(b[3]).checked_sub(a[1].max(b[1]));
+        let etroite = a[2].saturating_sub(a[0]).min(b[2].saturating_sub(b[0]));
+        let basse = a[3].saturating_sub(a[1]).min(b[3].saturating_sub(b[1]));
+        2 * large > etroite && haut.is_some_and(|haut| 2 * haut >= basse)
+    };
+    let reconnus = p.mots.iter().filter(|m| !places.iter().any(|t| recouvre(&t.boite, &m.boite))).cloned().collect::<Vec<_>>();
+    places.extend(reconnus);
+    Some(PageLueSurImage { largeur: p.largeur, hauteur: p.hauteur, mots: places })
 }
 
 /// LA PAGE `page` D'UNE PIECE EN IMAGE, sur ses mots reconnus (`p`) : l'AEM, quand c'est son formulaire
@@ -824,9 +872,10 @@ fn page_de_l_image(inst: &Path, p: &PageLueSurImage, page: usize, de_texte: bool
     })))
 }
 
-/// UNE PIECE EN IMAGE (un PDF scanne, une photo d'une page ; ou, `de_texte`, un PDF dont le texte ne donne aucune piece
-/// que la route sache lire, une AEM imprimee dont les intitules sont dans l'image du formulaire) de `pages` page(s), le
-/// fichier pose `nom` : ses pages se lisent sur les mots que la charge porte (`lues`), chacune comme une AEM ou un
+/// UNE PIECE EN IMAGE (un PDF scanne, une photo d'une page ; ou un PDF dont le texte ne donne aucune piece que la route
+/// sache lire, une AEM imprimee dont les intitules sont dans l'image du formulaire : `texte`, le releve de ses pages) de
+/// `pages` page(s), le fichier pose `nom` : ses pages se lisent sur les mots que la charge porte (`lues`), et, pour un PDF
+/// a texte, sur les mots du texte de chaque page places sur son image (`avec_son_texte`), chacune comme une AEM ou un
 /// bulletin (`page_de_l_image`), et n'apporte que ce que les droits comptent (sa periode, ses cachets, ses heures, ses
 /// jours, son brut), chaque valeur sure, a verifier ou absente ; une page dont la personne, l'employeur ou la periode ne
 /// se lisent pas ne compte pas, et la route le dit. Ce qui en est pris se dit, pour que la personne le verifie
@@ -839,7 +888,7 @@ fn piece_en_image(
     f: &import::tri::Fichier,
     nom: &str,
     pages: usize,
-    de_texte: bool,
+    texte: Option<&[import::releve::PageRelevee]>,
     lues: Option<&PieceLueSurImage>,
     corrections: Option<&[CorrectionDUnePaie]>,
     table: &import::bulletin_lu::Table,
@@ -849,6 +898,7 @@ fn piece_en_image(
 ) -> R<()> {
     // Un scan est une image d'emblee ; un PDF a texte ne l'est que si son image donne une paie (plus bas), sinon il n'est
     // pas pris en compte, comme par son texte.
+    let de_texte = texte.is_some();
     if !de_texte {
         pieces.nature(nom, NatureDUnePiece::Image);
     }
@@ -872,6 +922,22 @@ fn piece_en_image(
     let mut autres = 0usize;
     for (i, p) in lues.pages.iter().enumerate() {
         let page = i + 1;
+        // Un PDF a texte : un seul jeu de mots, ceux du texte et les mots reconnus qu'il ne recouvre pas.
+        let avec;
+        let p = match texte.and_then(|t| t.get(i)) {
+            Some(t) => match avec_son_texte(p, t) {
+                Some(x) => {
+                    avec = x;
+                    &avec
+                }
+                None => {
+                    pieces.dire(nom, Some(page), TEXTE_SANS_PLACE);
+                    autres += 1;
+                    continue;
+                }
+            },
+            None => p,
+        };
         let lue = match page_de_l_image(inst, p, page, de_texte, table, &copie)? {
             LectureDUneImage::Prise(l) => *l,
             LectureDUneImage::Annexe => continue,
@@ -1301,6 +1367,9 @@ impl DitDesPieces {
 /// ouvertes, les AEM deposees copiees pour leur lecteur), efface par l'appelant ; `lu_sur_image` et `corrections` : les
 /// mots reconnus sur les pieces en image, et les paies que la personne en a verifiees.
 fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Option<&[PieceLueSurImage]>, corrections: Option<&[CorrectionDUnePaie]>) -> R<DossierDesPieces> {
+    // Chaque PDF se releve une fois pour toute la lecture (`import::releve`) : le tri, ses lecteurs, et les mots du texte
+    // d'un PDF qui se lit sur son image.
+    let _releves = import::releve::Releves::ouvrir();
     let tri = import::tri::trier(dossier, &travail.join("tri"))?;
     let table = import::bulletin_lu::Table::livree()?;
     let mut pieces = DitDesPieces::default();
@@ -1531,10 +1600,12 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                 match (inconnues.len(), lues + autres + certificats_lus) {
                     (0, _) => {}
                     // RIEN NE SE RECONNAIT PAR LE TEXTE : le PDF se lit sur son image, comme un scan (une AEM imprimee
-                    // dont le texte ne porte que les valeurs, ses intitules etant dans l'image du formulaire).
+                    // dont le texte ne porte que les valeurs, ses intitules etant dans l'image du formulaire), avec les mots
+                    // de son texte, que le releve deja fait pour ses bulletins donne une seconde fois sans relire le PDF.
                     (_, 0) => {
                         let lues = lu_sur_image.into_iter().flatten().find(|p| p.fichier == nom);
-                        piece_en_image(inst, f, &nom, f.pages.len(), true, lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?;
+                        let releve = import::releve::du_pdf(&f.disque).map_err(import::releve::Refus::en_echec)?;
+                        piece_en_image(inst, f, &nom, f.pages.len(), Some(&releve.releve.pages), lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?;
                         continue;
                     }
                     _ => {
@@ -1563,7 +1634,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
             }
             Sorte::PdfSansTexte if !f.pages.is_empty() => {
                 let lues = lu_sur_image.into_iter().flatten().find(|p| p.fichier == nom);
-                piece_en_image(inst, f, &nom, f.pages.len(), false, lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?;
+                piece_en_image(inst, f, &nom, f.pages.len(), None, lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?;
             }
             Sorte::PdfSansTexte => {
                 pieces.dire(&nom, None, &format!("{}.", import::tri::IMAGE));
@@ -1571,7 +1642,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
             }
             Sorte::Autre if est_une_image(&f.disque)? => {
                 let lues = lu_sur_image.into_iter().flatten().find(|p| p.fichier == nom);
-                piece_en_image(inst, f, &nom, 1, false, lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?;
+                piece_en_image(inst, f, &nom, 1, None, lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?;
             }
             Sorte::Contrat => {
                 pieces.dire(&nom, None, &format!("{}.", import::tri::CONTRAT));
@@ -2501,13 +2572,14 @@ fn remplir_a_la_main(p: &PaieComptee, base: Option<AnnexeChomage>) -> R<RemplirA
     let defaut = || socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la paie {} ne s'écrit pas.", p.id));
     let a = p.a_corriger.as_ref().ok_or_else(defaut)?;
     let valeur = socle::ecriture::ValeurDeCase::de(&a.lue).ok_or_else(defaut)?;
-    let employeur = p.employeur.clone().unwrap_or_default();
+    // L'employeur quand il se lit, la fin, la nature.
+    let dit: Vec<String> = p.employeur.clone().into_iter().chain([format!("fin le {}", p.fin.jj_mm_aaaa()), p.nature_dite(base)]).collect();
     Ok(RemplirALaMain {
         libelle: "Remplir à la main",
         case: cle!(ChargeDroitsDesPieces, corrections),
         rang: a.correction,
         valeur,
-        dit: format!("{} · fin le {} · {}", employeur, p.fin.jj_mm_aaaa(), p.nature_dite(base)),
+        dit: dit.join(" · "),
         parties: &["cachets", "heures", "brut"],
         enregistrer: "Enregistrer",
         annuler: "Annuler",
@@ -2851,11 +2923,13 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
             lignes_dit.push(format!("{} ne compte pas : choisissez sa nature, artiste ou technicien.", majuscule(&p.en_mots())));
             continue;
         };
-        let employeur = p.employeur.clone().unwrap_or_default();
+        // Ses dates, et son employeur quand il se lit.
+        let quelle: Vec<String> = std::iter::once(p.dates()).chain(p.employeur.clone()).collect();
+        let quelle = quelle.join(", ");
         let fait = match p.manque_dit() {
-            Some(manque) => AFaireDUnePiece { phrase: format!("Non lu : cette paie ({}, {}) {}.", p.dates(), employeur, manque), remplir: Some(remplir_a_la_main(p, base)?) },
+            Some(manque) => AFaireDUnePiece { phrase: format!("Non lu : cette paie ({}) {}.", quelle, manque), remplir: Some(remplir_a_la_main(p, base)?) },
             None => AFaireDUnePiece {
-                phrase: format!("Non lu : cette paie ({}, {}) ne dit pas si elle est d'artiste ou de technicien ; saisissez-la dans vos paies, avec sa nature.", p.dates(), employeur),
+                phrase: format!("Non lu : cette paie ({}) ne dit pas si elle est d'artiste ou de technicien ; saisissez-la dans vos paies, avec sa nature.", quelle),
                 remplir: None,
             },
         };

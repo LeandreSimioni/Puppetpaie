@@ -875,18 +875,18 @@ const INTITULES_SUR_IMAGE: [(&str, &str); 18] = [
 struct MotDImage {
     texte: String,
     lettres: String,
-    b: [i64; 4],
+    b: [u32; 4],
 }
 
 impl MotDImage {
-    fn cy(&self) -> i64 {
-        (self.b[1] + self.b[3]) / 2
+    fn cy(&self) -> u32 {
+        self.b[1] / 2 + self.b[3] / 2
     }
-    fn cx(&self) -> i64 {
-        (self.b[0] + self.b[2]) / 2
+    fn cx(&self) -> u32 {
+        self.b[0] / 2 + self.b[2] / 2
     }
-    fn h(&self) -> i64 {
-        (self.b[3] - self.b[1]).max(1)
+    fn h(&self) -> u32 {
+        self.b[3].saturating_sub(self.b[1]).max(1)
     }
 }
 
@@ -894,7 +894,7 @@ impl MotDImage {
 struct IntituleSurImage {
     cle: &'static str,
     mots: Vec<usize>,
-    b: [i64; 4],
+    b: [u32; 4],
 }
 
 /// La distance d'edition de deux suites de lettres (insertions, suppressions, substitutions).
@@ -912,18 +912,14 @@ fn distance(a: &str, b: &str) -> usize {
 }
 
 /// Deux boites sont sur la meme ligne quand leurs milieux verticaux s'ecartent de moins de six dixiemes de la plus haute.
-fn meme_ligne(a: [i64; 4], b: [i64; 4]) -> bool {
-    let (ca, cb) = ((a[1] + a[3]) / 2, (b[1] + b[3]) / 2);
-    let h = (a[3] - a[1]).max(b[3] - b[1]).max(1);
-    (ca - cb).abs() * 10 <= h * 6
+fn meme_ligne(a: [u32; 4], b: [u32; 4]) -> bool {
+    let (ca, cb) = (a[1] / 2 + a[3] / 2, b[1] / 2 + b[3] / 2);
+    let h = a[3].saturating_sub(a[1]).max(b[3].saturating_sub(b[1])).max(1);
+    u64::from(ca.abs_diff(cb)) * 10 <= u64::from(h) * 6
 }
 
-fn union(a: [i64; 4], b: [i64; 4]) -> [i64; 4] {
+fn union(a: [u32; 4], b: [u32; 4]) -> [u32; 4] {
     [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
-}
-
-fn en_pixels(b: [i64; 4]) -> [u32; 4] {
-    b.map(|n| u32::try_from(n.max(0)).unwrap_or(u32::MAX))
 }
 
 /// `lire_sur_image(largeur, mots, page)` : UNE AEM LUE SUR UNE IMAGE (un scan, une photo, ou une AEM en PDF dont le
@@ -957,16 +953,16 @@ fn en_pixels(b: [i64; 4]) -> [u32; 4] {
 pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>], page: usize) -> Option<(Aem, crate::bulletin_lu::ValeursDUneImage)> {
     use crate::bulletin_lu::{OuElleSeLit, ValeurDUneImage, ValeursDUneImage};
     use ValeurDUneImage::{AVerifier, Absente, Sure};
-    let largeur = i64::from(largeur.max(1));
+    let largeur = largeur.max(1);
     // Des points de la page A4 (595 points de large) en pixels de l'image.
-    let pt = |n: i64| n * largeur / 595;
+    let pt = |n: u32| n.saturating_mul(largeur) / 595;
     let mots: Vec<MotDImage> = mots
         .iter()
         .filter(|m| m.texte.chars().any(char::is_alphanumeric))
         .map(|m| MotDImage {
             texte: m.texte.trim().to_string(),
             lettres: socle::texte::ascii_nfkd(m.texte).to_lowercase().chars().filter(char::is_ascii_alphabetic).collect(),
-            b: m.boite.map(i64::from),
+            b: m.boite,
         })
         .collect();
     let tout: String = mots.iter().flat_map(|m| socle::texte::ascii_nfkd(&m.texte).to_lowercase().chars().filter(char::is_ascii_alphanumeric).collect::<Vec<_>>()).collect();
@@ -1001,8 +997,8 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
                 if lu.len() > lettres.len() + tolere {
                     break;
                 }
-                let dernier = &mots[*suite.last().unwrap_or(&i)];
-                let Some(&k) = ligne.iter().find(|&&k| !suite.contains(&k) && mots[k].b[0] >= dernier.b[0] && mots[k].b[0] - dernier.b[2] <= 2 * dernier.h()) else { break };
+                let Some(dernier) = suite.last().map(|&d| &mots[d]) else { break };
+                let Some(&k) = ligne.iter().find(|&&k| !suite.contains(&k) && mots[k].b[0] >= dernier.b[0] && mots[k].b[0].saturating_sub(dernier.b[2]) <= 2 * dernier.h()) else { break };
                 suite.push(k);
                 lu.push_str(&mots[k].lettres);
             }
@@ -1011,16 +1007,18 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
             for k in &faits {
                 pris[*k] = true;
             }
-            let b = faits.iter().map(|k| mots[*k].b).reduce(union).unwrap_or(mots[i].b);
+            // `faits` commence par le mot `i`.
+            let b = faits.iter().fold(mots[i].b, |b, k| union(b, mots[*k].b));
             intitules.push(IntituleSurImage { cle, mots: faits, b });
         }
     }
     let marque = |m: &MotDImage| MARQUES.contains(&m.texte.as_str());
     // La valeur d'un intitule : les mots a sa droite, sur sa ligne, jusqu'a l'intitule suivant ; et leur boite.
-    let a_droite = |r: &IntituleSurImage| -> (Vec<String>, Option<[i64; 4]>) {
-        let suivant = intitules.iter().filter(|o| o.b[0] > r.b[2] && meme_ligne(o.b, r.b)).map(|o| o.b[0]).min().unwrap_or(i64::MAX);
+    let a_droite = |r: &IntituleSurImage| -> (Vec<String>, Option<[u32; 4]>) {
+        // L'intitule suivant sur la ligne ; aucun : jusqu'au bout de la ligne.
+        let suivant = intitules.iter().filter(|o| o.b[0] > r.b[2] && meme_ligne(o.b, r.b)).map(|o| o.b[0]).min();
         let mut v: Vec<usize> = (0..mots.len())
-            .filter(|&k| !pris[k] && !marque(&mots[k]) && mots[k].b[0] >= r.b[2] - pt(1) && mots[k].b[0] < suivant && meme_ligne(mots[k].b, r.b))
+            .filter(|&k| !pris[k] && !marque(&mots[k]) && mots[k].b[0] + pt(1) >= r.b[2] && suivant.is_none_or(|s| mots[k].b[0] < s) && meme_ligne(mots[k].b, r.b))
             .collect();
         v.sort_by_key(|&k| mots[k].b[0]);
         let b = v.iter().map(|k| mots[*k].b).reduce(union);
@@ -1028,18 +1026,18 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     };
     // La valeur de l'intitule `cle` : celle de chacune de ses lectures qui en a une ; deux lectures qui se contredisent
     // n'en font aucune.
-    let lu = |cle: &str| -> Option<(Vec<String>, [i64; 4])> {
+    let lu = |cle: &str| -> Option<(Vec<String>, [u32; 4])> {
         let mut vs = intitules.iter().filter(|r| r.cle == cle).map(&a_droite).filter_map(|(v, b)| b.map(|b| (v, b)));
         let premiere = vs.next()?;
         vs.all(|(v, _)| v == premiere.0).then_some(premiere)
     };
-    let texte = |v: Option<(Vec<String>, [i64; 4])>| v.map(|(v, _)| v.join(" ").trim().to_string()).filter(|t| !t.is_empty());
+    let texte = |v: Option<(Vec<String>, [u32; 4])>| v.map(|(v, _)| v.join(" ").trim().to_string()).filter(|t| !t.is_empty());
     let un = |cle: &str| intitules.iter().find(|r| r.cle == cle);
     // Une case cochee : la marque juste a droite d'un mot dont les lettres sont `libelle`.
     let coche = |libelle: &str| {
         mots.iter().enumerate().any(|(j, w)| {
             (w.lettres == libelle || intitules.iter().any(|r| r.cle == libelle && r.mots.contains(&j)))
-                && mots.iter().any(|m| marque(m) && m.b[0] + pt(1) >= w.b[2] && m.b[0] - w.b[2] <= pt(12) && (m.cy() - w.cy()).abs() <= pt(5))
+                && mots.iter().any(|m| marque(m) && m.b[0] + pt(1) >= w.b[2] && m.b[0].saturating_sub(w.b[2]) <= pt(12) && m.cy().abs_diff(w.cy()) <= pt(5))
         })
     };
 
@@ -1105,8 +1103,15 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     a.embauche = embauche.map(|d| d.0);
     a.fin_contrat = fin.map(|d| d.0);
     a.en_cours = coche("en_cours");
-    // Le mois, ses chiffres imprimes case a case (« 0 4 20 2 3 ») : MM puis AAAA.
+    // Le mois, ses chiffres imprimes case a case (« 0 4 20 2 3 ») : MM puis AAAA. Le formulaire imprime lui-meme le « 20 »
+    // du siecle entre le mois et les deux derniers chiffres de l'annee : quatre chiffres seuls (« 0 4 2 3 », le texte
+    // d'une AEM imprimee ne portant que les cases saisies) sont MM et AA, le « 20 » est celui du formulaire (inference,
+    // tiree du formulaire).
     let chiffres: String = lu("mois").map(|(v, _)| v).into_iter().flatten().take_while(|m| m.chars().all(|c| c.is_ascii_digit())).collect();
+    let chiffres = match chiffres.len() {
+        4 => format!("{}20{}", &chiffres[..2], &chiffres[2..]),
+        _ => chiffres,
+    };
     a.mois = Zone::lue(&chiffres, format::Mmaaaa).valeur();
     a.corrige = match (coche("complementaire"), coche("positive") || coche("negative")) {
         (true, _) => Some(NatureDUneAem::Complementaire),
@@ -1115,7 +1120,7 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     };
 
     // LA PERIODE.
-    let ou_dates = embauche.map(|d| d.1).into_iter().chain(fin.map(|d| d.1)).reduce(union).map(|b| OuElleSeLit::Ici(en_pixels(b)));
+    let ou_dates = embauche.map(|d| d.1).into_iter().chain(fin.map(|d| d.1)).reduce(union).map(OuElleSeLit::Ici);
     let periode: ValeurDUneImage<Periode> = match (a.embauche, a.fin_contrat, a.mois) {
         (None, _, _) => Absente("la date d'embauche ne se lit pas".into()),
         (Some(_), None, _) if !a.en_cours => Absente("la date de fin du contrat ne se lit pas".into()),
@@ -1131,13 +1136,14 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     };
 
     // LES NOMBRES DU MOIS, sous leur en-tete, entre les dates du contrat et les salaires bruts.
-    let haut = un("embauche").map_or(0, |r| r.b[3]);
+    // Sous les dates du contrat ; sans elles, depuis le haut de la page.
+    let haut = un("embauche").map(|r| r.b[3]);
     let bas = intitules.iter().filter(|r| r.cle == "brut").map(|r| r.b[1]).min();
     let en_tetes: Vec<(&str, &MotDImage)> = match bas {
         Some(bas) => mots
             .iter()
             .enumerate()
-            .filter(|(k, m)| !pris[*k] && m.b[1] > haut && m.b[3] < bas)
+            .filter(|(k, m)| !pris[*k] && haut.is_none_or(|h| m.b[1] > h) && m.b[3] < bas)
             .filter_map(|(_, m)| {
                 [("heures", "heures"), ("cachets", "cachets"), ("cachets", "isoles"), ("cachets", "groupes"), ("jours", "jours")]
                     .into_iter()
@@ -1147,15 +1153,15 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
             .collect(),
         None => Vec::new(),
     };
-    let mut par_colonne: std::collections::BTreeMap<&str, Vec<(EntierDUneZone, [i64; 4])>> = std::collections::BTreeMap::new();
+    let mut par_colonne: std::collections::BTreeMap<&str, Vec<(EntierDUneZone, [u32; 4])>> = std::collections::BTreeMap::new();
     if let Some(bas) = bas {
         for (k, m) in mots.iter().enumerate() {
-            if pris[k] || m.b[1] <= haut || m.b[3] >= bas {
+            if pris[k] || haut.is_some_and(|h| m.b[1] <= h) || m.b[3] >= bas {
                 continue;
             }
             let Some(n) = entier(&m.texte) else { continue };
             // L'en-tete le plus proche a l'aplomb, au-dessus du nombre ; aucun : le nombre n'est pas dans une colonne.
-            if let Some((c, _)) = en_tetes.iter().filter(|(_, t)| t.b[3] <= m.b[1]).map(|(c, t)| (*c, (t.cx() - m.cx()).abs())).filter(|x| x.1 <= pt(45)).min_by_key(|x| x.1) {
+            if let Some((c, _)) = en_tetes.iter().filter(|(_, t)| t.b[3] <= m.b[1]).map(|(c, t)| (*c, t.cx().abs_diff(m.cx()))).filter(|x| x.1 <= pt(45)).min_by_key(|x| x.1) {
                 par_colonne.entry(c).or_default().push((n, m.b));
             }
         }
@@ -1165,17 +1171,17 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
         nom: &str,
         zero: G,
         en_tetes: &[(&str, &MotDImage)],
-        par_colonne: &std::collections::BTreeMap<&str, Vec<(EntierDUneZone, [i64; 4])>>,
+        par_colonne: &std::collections::BTreeMap<&str, Vec<(EntierDUneZone, [u32; 4])>>,
     ) -> crate::bulletin_lu::ValeurDUneImage<G> {
         use crate::bulletin_lu::{OuElleSeLit, ValeurDUneImage};
-        let tetes: Vec<[i64; 4]> = en_tetes.iter().filter(|(x, _)| *x == c).map(|(_, t)| t.b).collect();
+        let tetes: Vec<[u32; 4]> = en_tetes.iter().filter(|(x, _)| *x == c).map(|(_, t)| t.b).collect();
         let Some(tete) = tetes.into_iter().reduce(union) else {
             return ValeurDUneImage::Absente(format!("l'en-tête « {} » ne se lit pas", nom));
         };
-        match par_colonne.get(c).map(Vec::as_slice).unwrap_or_default() {
-            [] => ValeurDUneImage::AVerifier(zero, format!("aucun nombre ne se lit sous « {} » : rien n'y est compté", nom), OuElleSeLit::Ici(en_pixels(tete))),
-            [(n, b)] => ValeurDUneImage::AVerifier(n.en::<G>(), format!("se lit seul sous « {} », rien ne le recoupe", nom), OuElleSeLit::Ici(en_pixels(union(*b, tete)))),
-            _ => ValeurDUneImage::Absente(format!("plusieurs nombres se lisent sous « {} »", nom)),
+        match par_colonne.get(c).map(Vec::as_slice) {
+            None | Some([]) => ValeurDUneImage::AVerifier(zero, format!("aucun nombre ne se lit sous « {} » : rien n'y est compté", nom), OuElleSeLit::Ici(tete)),
+            Some([(n, b)]) => ValeurDUneImage::AVerifier(n.en::<G>(), format!("se lit seul sous « {} », rien ne le recoupe", nom), OuElleSeLit::Ici(union(*b, tete))),
+            Some(_) => ValeurDUneImage::Absente(format!("plusieurs nombres se lisent sous « {} »", nom)),
         }
     }
     let heures = colonne("heures", "Nombre d'heures", Heures::ZERO, &en_tetes, &par_colonne);
@@ -1191,11 +1197,11 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     // LE BRUT : sous « Salaires bruts », de son bord gauche a l'intitule suivant ; puis le soumis, a sa droite.
     let mut bruts: Vec<&IntituleSurImage> = intitules.iter().filter(|r| r.cle == "brut").collect();
     bruts.sort_by_key(|r| r.b[0]);
-    let sous = |r: &IntituleSurImage| -> Option<(socle::grandeurs::Montant, [i64; 4])> {
-        let suivant = intitules.iter().filter(|o| o.b[0] > r.b[2] && meme_ligne(o.b, r.b)).map(|o| o.b[0]).min().unwrap_or(i64::MAX);
+    let sous = |r: &IntituleSurImage| -> Option<(socle::grandeurs::Montant, [u32; 4])> {
+        let suivant = intitules.iter().filter(|o| o.b[0] > r.b[2] && meme_ligne(o.b, r.b)).map(|o| o.b[0]).min();
         mots.iter()
             .enumerate()
-            .filter(|(k, m)| !pris[*k] && m.b[1] > r.b[3] && m.b[1] < r.b[3] + pt(40) && m.b[0] >= r.b[0] - pt(2) && m.b[0] < suivant)
+            .filter(|(k, m)| !pris[*k] && m.b[1] > r.b[3] && m.b[1] < r.b[3] + pt(40) && m.b[0] + pt(2) >= r.b[0] && suivant.is_none_or(|s| m.b[0] < s))
             .filter_map(|(_, m)| crate::bulletin_lu::lire_montant(&m.texte).filter(|_| m.texte.chars().any(|c| c.is_ascii_digit())).map(|n| (m.b[1], n, m.b)))
             .min_by_key(|x| x.0)
             .map(|x| (x.1, x.2))
@@ -1204,9 +1210,9 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     let soumis = premier.and_then(|p| bruts.iter().find(|r| r.b[0] > p.b[2] && meme_ligne(r.b, p.b))).copied();
     let brut = match (premier.and_then(sous), soumis.and_then(sous)) {
         (Some((b, _)), Some((s, _))) if s == b => Sure(b),
-        (Some((b, bb)), Some((s, _))) if s < b => AVerifier(b, "les salaires bruts soumis à contributions sont plus bas que les salaires bruts".into(), OuElleSeLit::Ici(en_pixels(bb))),
+        (Some((b, bb)), Some((s, _))) if s < b => AVerifier(b, "les salaires bruts soumis à contributions sont plus bas que les salaires bruts".into(), OuElleSeLit::Ici(bb)),
         (Some(_), Some(_)) => Absente("les salaires bruts soumis à contributions sont plus hauts que les salaires bruts".into()),
-        (Some((b, bb)), None) => AVerifier(b, "les salaires bruts se lisent seuls, les salaires soumis à contributions ne les recoupent pas".into(), OuElleSeLit::Ici(en_pixels(bb))),
+        (Some((b, bb)), None) => AVerifier(b, "les salaires bruts se lisent seuls, les salaires soumis à contributions ne les recoupent pas".into(), OuElleSeLit::Ici(bb)),
         (None, _) => Absente("les salaires bruts ne se lisent pas".into()),
     };
 
