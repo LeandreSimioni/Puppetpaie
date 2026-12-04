@@ -974,19 +974,24 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
 
 impl Brouillon {
     /// LE METIER D'UNE CARTE DE CDDU DONT LE SALARIE VIENT DE CHANGER (`avant` : celui qu'elle nommait juste avant) : celui
-    /// que sa case promet pour ce salarie, et non celui qu'elle portait (une copie porte celui de sa source) : le metier
-    /// de son dernier contrat (`metier_du_dernier_contrat`, hors de l'engagement `ecrit` de la carte elle-meme), s'il est
-    /// un metier de la compagnie (`metiers`) ; sinon aucun, et la case montre celui que propose la fiche du salarie
-    /// (`Prerempli::metier`, que la paie applique). Ecrire a sa place le metier du catalogue que nomme le code de la fiche
-    /// changerait la paie : le rejeu des fictives le montre. Un pre-remplissage ne refuse rien : si le metier du dernier
-    /// contrat ne se lit pas, la carte reste sans metier, et sa carte rendue dit pourquoi
-    /// (`routes::mois::metier_du_dernier_contrat_illisible`) ; le disque qui refuse remonte (`socle::echec::de_cote`).
-    /// Le metier est lie a l'engagement, pas a la personne : il se change ensuite sur la carte, y compris par un
-    /// changement qui suit celui du salarie dans la meme charge.
+    /// que sa case promet pour ce salarie, le metier de son dernier contrat (`metier_du_dernier_contrat`, hors de
+    /// l'engagement `ecrit` de la carte elle-meme), s'il est un metier de la compagnie (`metiers`), et non celui que la
+    /// carte portait (une copie porte celui de sa source) ; le niveau, qui etait celui de l'ancien metier, s'efface
+    /// alors. Sans dernier contrat qui en dise un, la carte garde le sien, ou n'en a toujours aucun, et la case montre
+    /// celui que propose la fiche du salarie (`Prerempli::metier`, que la paie applique) : ecrire a sa place le metier du
+    /// catalogue que nomme le code de la fiche changerait la paie, le rejeu des fictives le montre. Un pre-remplissage ne
+    /// refuse rien : si le metier du dernier contrat ne se lit pas, la carte garde le sien ; sans metier, sa carte rendue
+    /// dit pourquoi (`routes::mois::metier_du_dernier_contrat_illisible`) ; le disque qui refuse remonte
+    /// (`socle::echec::de_cote`). Le metier est lie a l'engagement, pas a la personne : il se change ensuite sur la
+    /// carte, y compris par un changement qui suit celui du salarie dans la meme charge.
     fn metier_du_salarie_change(&mut self, avant: Option<&IdSalarie>, racine: &std::path::Path, ecrit: Option<&crate::stock::Objet>, metiers: &[droit::emplois::CodeEmploi]) -> R<()> {
         let Brouillon::CdduSpectacle(b) = self else { return Ok(()) };
         let Some(s) = b.salarie.as_ref().filter(|s| Some(*s) != avant) else { return Ok(()) };
-        b.metier = socle::echec::de_cote(metier_du_dernier_contrat(racine, s, ecrit))?.flatten().filter(|m| metiers.contains(m));
+        let Some(m) = socle::echec::de_cote(metier_du_dernier_contrat(racine, s, ecrit))?.flatten().filter(|m| metiers.contains(m)) else { return Ok(()) };
+        if b.metier.as_ref() != Some(&m) {
+            b.metier = Some(m);
+            b.niveau = None;
+        }
         Ok(())
     }
 
