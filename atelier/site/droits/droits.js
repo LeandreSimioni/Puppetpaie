@@ -208,7 +208,7 @@ var dire = null;
     try {
       sessionStorage.setItem(GARDE, JSON.stringify({ saisie: saisie }));
     } catch (e) {
-      gardeRatee = "Ce navigateur ne garde pas ce que vous saisissez : recharger la page l'effacerait (" + texteDErreur(e) + ").";
+      gardeRatee = "Si vous rechargez la page, ce que vous avez saisi sera perdu.";
     }
   }
 
@@ -230,7 +230,7 @@ var dire = null;
       gardeRatee = null;
     } catch (e) {
       try { sessionStorage.removeItem(GARDE_FICHIERS); } catch (e2) { /* le message ci-dessous le dit déjà */ }
-      gardeRatee = "Vos bulletins sont trop lourds pour que ce navigateur les garde : si la page se recharge, il faudra les redéposer. Vos lignes, elles, sont gardées.";
+      gardeRatee = "Si vous rechargez la page, redéposez vos bulletins.";
     }
   }
 
@@ -475,8 +475,8 @@ var dire = null;
     enLecture = enLecture.filter(function (n) { return postes.indexOf(n) < 0 || enReconnaissance[n]; });
   }
 
-  // LE TÉMOIN DE LA RÉPONSE : « à jour », ou « recalcul… » qui tourne tant que la page attend le moteur (il se charge,
-  // il calcule, ou les mots d'une image se reconnaissent).
+  // LE TÉMOIN DE LA RÉPONSE : « recalcul… » qui tourne tant que la page attend le moteur (il se charge, il calcule, ou
+  // les mots d'une image se reconnaissent) ; à jour, il ne se voit pas (le rapport d'essai du 04/12/2026).
   function aJour() {
     return repondu && !enCours && !encore && !enLecture.length && !Object.keys(enReconnaissance).length;
   }
@@ -486,7 +486,7 @@ var dire = null;
     if (!t) return;
     var ok = aJour();
     t.className = "temoin" + (ok ? "" : " tourne");
-    t.lastChild.textContent = ok ? "à jour" : "recalcul…";
+    t.lastChild.textContent = ok ? "" : "recalcul…";
   }
 
   function calculer() {
@@ -757,6 +757,7 @@ var dire = null;
       r.append(b);
     }
     if (p.allocation) r.append(el("p", "allocation", p.allocation));
+    if (p.attend) r.append(el("p", "attend", p.attend));
     return r;
   }
 

@@ -83,7 +83,8 @@ table.saisie tr.dit-de-la-ligne td{padding-top:0;font-size:.85rem;color:var(--gr
   table.saisie tr.dit-de-la-ligne td::before{content:none}
 }
 /* La réponse, en tête, la même boîte dès l'ouverture, à sa place, assez haute pour que rien ne saute d'un état à
-   l'autre : verte quand la route le dit (les heures sont là). Dans son coin, le témoin : « à jour », ou qui tourne. */
+   l'autre : verte quand la route le dit (les heures sont là). Dans son coin, le témoin, qui tourne pendant le calcul
+   et ne se voit pas sinon. Sous les heures, en orange, les paies qui ne comptent pas encore. */
 .reponse{position:relative;min-height:9.5rem;border:2px solid var(--filet);border-radius:8px;padding:1.3rem 6.5rem 1.3rem 1.4rem;margin:0 0 1.8rem}
 .reponse.vert{background:var(--vert-fond);border-color:var(--vert)}
 .reponse h2{margin:0 0 .5rem}
@@ -93,9 +94,11 @@ table.saisie tr.dit-de-la-ligne td{padding-top:0;font-size:.85rem;color:var(--gr
 .reponse.vert .heures::before{content:"✓ "}
 .reponse .allocation{font-size:1.25rem;margin:.6rem 0 0}
 .reponse .sous{font-size:.9rem;color:var(--gris);margin:.4rem 0 0}
+.reponse .attend{font-size:.95rem;color:#C77700;font-weight:500;margin:.6rem 0 0}
 .reponse .barre{height:.4rem;margin:.8rem 0 0;border-radius:.2rem;background:var(--filet);overflow:hidden}
 .reponse .barre i{display:block;height:100%;background:var(--bleu)}
-.temoin{position:absolute;top:1rem;right:1rem;display:flex;align-items:center;gap:.35rem;font-size:.8rem;color:var(--gris)}
+.temoin{position:absolute;top:1rem;right:1rem;display:none;align-items:center;gap:.35rem;font-size:.8rem;color:var(--gris)}
+.temoin.tourne{display:flex}
 .temoin i{width:.85rem;height:.85rem;border:1.5px solid #C9C7C2;border-radius:50%}
 .temoin.tourne i{border-color:var(--filet);border-top-color:var(--bleu);animation:tourne 1s linear infinite}
 @keyframes tourne{to{transform:rotate(360deg)}}

@@ -166,7 +166,7 @@ charge! {
         personne: Option<Nir> = legende("Personne", "son numéro de sécurité sociale, parmi ceux que portent les pièces ; absent : la seule qu'elles portent ; un numéro qu'elles ne portent plus ne compte pas").rendue(),
         anniversaire: Option<Jour> = legende("Date anniversaire (si vous en avez une)", "celle que France Travail a notifiée : elle dit une réadmission, où faute des 507 h la période remonte de 30 jours en 30 jours, 42 h de plus chaque fois, sans passer la fin du contrat qui a ouvert le droit précédent ; à venir, les heures qui manquent se comptent jusqu'à elle ; absente ou passée : jusqu'au jour où la plus ancienne paie sort de la période ; elle dit aussi quand commence l'année de chômage, et son délai d'attente"),
         allocation_visee: Option<Montant> = legende("Je voudrais", "l'allocation journalière qu'on voudrait, en euros par jour ; absente : rien ne se vise"),
-        previsionnel: Option<Vec<LignePrevue>> = legende("Lignes prévues", "le travail à venir, une ligne par engagement : sa fin, ses cachets ou ses heures, sa nature (artiste, technicien, enseignement ou formation ; vide : l'annexe de base, quand les paies n'en disent qu'une), son brut ; rien ne s'écrit"),
+        previsionnel: Option<Vec<LignePrevue>> = legende("Lignes prévues", "le travail à venir, une ligne par engagement : sa fin, ses cachets ou ses heures, sa nature (artiste, technicien, enseignement ou formation ; vide, une ligne d'heures ne compte pas), son brut ; rien ne s'écrit"),
         debuts: Option<Vec<DebutDUnContrat>> = legende("Dates d'embauche", "la date d'embauche d'une paie des pièces dont la route la demande (la case Dates d'embauche, ses choix), sous le nom de la paie ; absente : rien n'est dit"),
         csg: Option<TauxDeCsg> = legende("Votre CSG sur le chômage", "le taux de CSG de la personne sur son allocation, selon son revenu fiscal de référence ; elle ne compte que quand l'allocation brute passe le plancher de la CSG ; absente, l'année de chômage se dit du taux plein à l'exonération"),
         lu_sur_image: Option<Vec<PieceLueSurImage>> = legende("Pièces lues sur une image", "les mots reconnus (OCR) sur les pièces que la route dit en image (`sur_image` d'une pièce : un scan, une photo, ou un PDF dont le texte ne fait lire aucune pièce, l'image et le texte de la page dessinés ensemble) : le fichier, et page par page la taille de l'image en pixels et chaque mot avec sa boîte [x0, y0, x1, y1] en pixels (origine en haut à gauche) ; la route y lit une AEM ou un bulletin (d'un PDF à texte, sur les mots de son texte placés sur l'image et les mots reconnus que le texte ne recouvre pas), et en prend la période, les cachets, les heures, les jours et le brut, chacun sûr quand la pièce le recoupe, à vérifier sinon (avec le bout de l'image où il se lit), ou absent quand il ne se lit pas ou se contredit ; absente : les pièces en image ne se lisent pas"),
@@ -370,7 +370,7 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for De
 
 /// UNE LIGNE PREVUE : un contrat a venir, saisi a la main pour un previsionnel. Sa fin seule (la ligne declaree se situe
 /// par elle, `droit::cumul::Declare` ; son debut ne se demande pas, Léandre, 27/11/2026 : « on s'en fiche ») ; des
-/// cachets ou des heures ; sa nature (`NatureDUneLigne` ; vide : l'annexe de base, `AnnexesDesPaies::base`) ; son brut,
+/// cachets ou des heures ; sa nature (`NatureDUneLigne` ; vide, elle se demande : `PaieComptee::annexe_ou`) ; son brut,
 /// facultatif (sans lui, la ligne compte pour les heures, pas pour l'allocation).
 /// Elle s'ecrit aussi dans la valeur de sa case (`cases`), ses nombres tels qu'on les lit (`a_lire`).
 #[derive(Debug, Clone, serde::Deserialize, Serialize)]
@@ -559,14 +559,13 @@ fn ecran(
     let depot = BlocDesDroits::Depot(DepotDit { dossier, libelle: DEPOSER, aide: DEPOSER_AIDE });
     // Les lignes prevues : leurs parties et ce que la charge en dit ; elles se saisissent dans le tableau des paies, qui
     // dit ou chacune se pose, et ses boutons (`tableau_des_paies`). Leur nature se choisit parmi ses quatre valeurs ;
-    // vide, la ligne prend l'annexe de base (`AnnexesDesPaies::base`), que la case montre sans l'ecrire.
+    // vide, elle reste vide, avant comme apres un depot (`PaieComptee::annexe_ou`) : la rangee dit de la choisir.
     let nom = cle!(ChargeDroitsDesPieces, previsionnel);
     let natures = NatureDUneLigne::TOUTES.iter().map(|n| Ok(crate::ouverture::Choix::de(n.code()?, n.libelle()?))).collect::<R<Vec<_>>>()?;
-    let base = calcul.as_ref().and_then(|x| x.base).map(NatureDUneLigne::de_l_annexe);
     let parties = PARTIES_D_UNE_LIGNE_PREVUE
         .iter()
         .map(|p| match p.cle {
-            "nature" => crate::fiches::PartieDeLaFiche::de(p, Some(natures.clone())).preremplie(base.as_ref().and_then(ValeurDeCase::de)),
+            "nature" => crate::fiches::PartieDeLaFiche::de(p, Some(natures.clone())),
             _ => crate::fiches::PartieDeLaFiche::de(p, None),
         })
         .collect();
@@ -1090,7 +1089,7 @@ enum LectureDUneImage {
     Prise(Box<PageDUneImage>),
     Inconnue,
     Annexe,
-    NeComptePas(String, Option<Periode>, bool),
+    NeComptePas(String, Option<Periode>, NatureDUnePiece),
 }
 
 /// LES MOTS D'UNE PAGE D'UN PDF A TEXTE LUE SUR SON IMAGE (une AEM imprimee : le formulaire vierge en image, les valeurs
@@ -1151,7 +1150,8 @@ fn page_de_l_image(inst: &Path, p: &PageLueSurImage, page: usize, de_texte: bool
     // Ce qui l'empeche de compter, en une phrase qui nomme la piece (« AEM du … au … : … ») : la liste des pieces la dit
     // telle quelle.
     let ne_se_verifie_pas = |aem: bool, periode: Option<Periode>, raison: &str| {
-        LectureDUneImage::NeComptePas(ne_compte_pas_sur_image(aem, periode, raison), periode, aem)
+        let nature = if aem { NatureDUnePiece::AemSurImage } else { NatureDUnePiece::Image };
+        LectureDUneImage::NeComptePas(ne_compte_pas(nature, periode, raison), periode, nature)
     };
     if let Some((a, v)) = import::aem_lu::lire_sur_image(p.largeur, &mots, page) {
         // UNE AEM : complementaire ou rectificative, elle ne se reprend pas, comme par son texte (`Aem::manque`) ; la
@@ -1172,7 +1172,7 @@ fn page_de_l_image(inst: &Path, p: &PageLueSurImage, page: usize, de_texte: bool
         let ligne = match contrat_de_l_aem(&a, None, copie) {
             Ok((ligne, _)) => ligne,
             Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
-            Err(e) => return Ok(ne_se_verifie_pas(true, a.periode, &e.phrase)),
+            Err(_) => return Ok(ne_se_verifie_pas(true, a.periode, "elle ne se lit pas en entier")),
         };
         return Ok(LectureDUneImage::Prise(Box::new(PageDUneImage {
             nir,
@@ -1297,11 +1297,11 @@ fn piece_en_image(
                 inconnues.push(page);
                 continue;
             }
-            LectureDUneImage::NeComptePas(phrase, periode, est_aem) => {
+            LectureDUneImage::NeComptePas(phrase, periode, nature) => {
                 pieces.dire(nom, &phrase);
                 pieces.dates(nom, periode);
                 autres += 1;
-                if est_aem {
+                if nature == NatureDUnePiece::AemSurImage {
                     aem_refusees += 1;
                 }
                 continue;
@@ -1314,7 +1314,8 @@ fn piece_en_image(
         let (periode, ligne, corrigees) = match paie_de_l_image(ligne, &v, correction)? {
             Ok(x) => x,
             Err(raison) => {
-                pieces.dire(nom, &ne_compte_pas_sur_image(source == Source::Aem, v.periode.valeur(), &raison));
+                let nature = if source == Source::Aem { NatureDUnePiece::AemSurImage } else { NatureDUnePiece::Image };
+                pieces.dire(nom, &ne_compte_pas(nature, v.periode.valeur(), &raison));
                 if source == Source::Aem {
                     aem_refusees += 1;
                 }
@@ -1580,25 +1581,33 @@ fn dates_lues(p: Option<Periode>) -> String {
     }
 }
 
-/// UNE PIECE QUI NE SE LIT PAS EN ENTIER (`quoi`, sa sorte ; `pronom`, « il » ou « elle ») : ce qui l'empeche (la raison
-/// du lecteur) ne se dit pas, la personne n'en a rien a faire ; elle peut saisir sa paie elle-meme.
-fn ne_se_lit_pas_en_entier(quoi: &str, periode: Option<Periode>, pronom: &str) -> String {
-    let ou = match dates_lues(periode) {
-        d if d.is_empty() => " : ".to_string(),
-        d => format!(" {}", d),
-    };
-    format!("{}{}{} ne se lit pas en entier, {} ne compte pas. Ajoutez sa paie en bas de vos paies.", quoi, ou, pronom, pronom)
+/// LA SORTE D'UNE PIECE, telle qu'une phrase la nomme, et son pronom.
+fn sorte_dite(nature: NatureDUnePiece) -> (&'static str, &'static str) {
+    match nature {
+        NatureDUnePiece::Aem | NatureDUnePiece::AemSurImage => ("AEM", "elle"),
+        NatureDUnePiece::Certificat => ("Certificat Congés Spectacles", "il"),
+        NatureDUnePiece::Bulletin | NatureDUnePiece::Image => ("Bulletin", "il"),
+        NatureDUnePiece::Archive => ("Archive", "elle"),
+        NatureDUnePiece::Copie => ("Copie", "elle"),
+    }
 }
 
-/// UNE PAGE LUE SUR UNE IMAGE QUI NE COMPTE PAS, en une phrase qui la nomme (« AEM du … au … : raison, elle ne compte
-/// pas. ») : la liste des pieces la dit telle quelle.
-fn ne_compte_pas_sur_image(aem: bool, periode: Option<Periode>, raison: &str) -> String {
-    let (quoi, pronom) = if aem { ("AEM", "elle") } else { ("Bulletin", "il") };
+/// UNE PAGE QUI NE COMPTE PAS, en une phrase qui la nomme (« AEM du … au … : raison, elle ne compte pas. ») : la liste
+/// des pieces la dit telle quelle.
+fn ne_compte_pas(nature: NatureDUnePiece, periode: Option<Periode>, raison: &str) -> String {
+    let (quoi, pronom) = sorte_dite(nature);
     let ou = match dates_lues(periode) {
         d if d.is_empty() => " : ".to_string(),
         d => format!(" {}", d),
     };
     format!("{}{}{}, {} ne compte pas.", quoi, ou, raison, pronom)
+}
+
+/// UNE PIECE QUI NE SE LIT PAS EN ENTIER : ce qui l'empeche (la raison du lecteur) ne se dit pas, la personne n'en a
+/// rien a faire ; elle peut saisir sa paie elle-meme.
+fn ne_se_lit_pas_en_entier(nature: NatureDUnePiece, periode: Option<Periode>) -> String {
+    let (_, pronom) = sorte_dite(nature);
+    format!("{} Ajoutez sa paie en bas de vos paies.", ne_compte_pas(nature, periode, &format!("{} ne se lit pas en entier", pronom)))
 }
 
 /// LES CHIFFRES D'UNE PAIE, tels que la personne les lit (« 16 h, 2 cachets, 4 jours, 244,20 € ») : seulement ceux qui
@@ -1840,7 +1849,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                     let c = match pc.resultat {
                         Ok(c) => c,
                         Err((_, partiel)) => {
-                            pieces.dire(&nom, &ne_se_lit_pas_en_entier("Certificat Congés Spectacles", partiel.periode, "il"));
+                            pieces.dire(&nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Certificat, partiel.periode));
                             pieces.dates(&nom, partiel.periode);
                             continue;
                         }
@@ -1851,7 +1860,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                             (false, true) => "pas de numéro de sécurité sociale",
                             (true, _) => "pas ses dates",
                         };
-                        pieces.dire(&nom, &format!("Certificat Congés Spectacles {}il n'imprime {} : il ne compte pas.", dates_lues(c.periode), manque));
+                        pieces.dire(&nom, &ne_compte_pas(NatureDUnePiece::Certificat, c.periode, &format!("il n'imprime {}", manque)));
                         pieces.dates(&nom, c.periode);
                         continue;
                     };
@@ -1867,7 +1876,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                         Ok((ligne, _)) => ligne,
                         Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
                         Err(_) => {
-                            pieces.dire(&nom, &ne_se_lit_pas_en_entier("Certificat Congés Spectacles", Some(periode), "il"));
+                            pieces.dire(&nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Certificat, Some(periode)));
                             pieces.dates(&nom, Some(periode));
                             continue;
                         }
@@ -1908,7 +1917,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                         let import::aem_lu::Lecture::Lue(a) = p.lecture else {
                             if let import::aem_lu::Lecture::Refusee { partiel, .. } = p.lecture {
                                 let dates = partiel.and_then(|a| a.periode);
-                                pieces.dire(&nom, &ne_se_lit_pas_en_entier("AEM", dates, "elle"));
+                                pieces.dire(&nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Aem, dates));
                                 pieces.dates(&nom, dates);
                             }
                             continue;
@@ -1919,14 +1928,14 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                                 (false, true) => "pas de numéro de sécurité sociale",
                                 (true, _) => "pas de période",
                             };
-                            pieces.dire(&nom, &format!("AEM {}elle n'imprime {} : elle ne compte pas.", dates_lues(a.periode), manque));
+                            pieces.dire(&nom, &ne_compte_pas(NatureDUnePiece::Aem, a.periode, &format!("elle n'imprime {}", manque)));
                             continue;
                         };
                         let ligne = match contrat_de_l_aem(&a, None, &copie) {
                             Ok((ligne, _)) => ligne,
                             Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
                             Err(_) => {
-                                pieces.dire(&nom, &ne_se_lit_pas_en_entier("AEM", Some(periode), "elle"));
+                                pieces.dire(&nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Aem, Some(periode)));
                                 pieces.dates(&nom, Some(periode));
                                 continue;
                             }
@@ -1999,7 +2008,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                             continue;
                         }
                         Err(_) => {
-                            pieces.dire(&nom, &ne_se_lit_pas_en_entier("Bulletin", None, "il"));
+                            pieces.dire(&nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Bulletin, None));
                             autres += 1;
                             continue;
                         }
@@ -2009,9 +2018,9 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                             bulletins.push((nom.clone(), l.page, copie.clone(), b, nir));
                             lues += 1;
                         }
-                        Ok(None) => pieces.dire(&nom, &format!("Bulletin {}il n'imprime pas de numéro de sécurité sociale : il ne compte pas.", dates_lues(Some(b.periode)))),
+                        Ok(None) => pieces.dire(&nom, &ne_compte_pas(NatureDUnePiece::Bulletin, Some(b.periode), "il n'imprime pas de numéro de sécurité sociale")),
                         Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
-                        Err(_) => pieces.dire(&nom, &format!("Bulletin {}son numéro de sécurité sociale ne se lit pas : il ne compte pas.", dates_lues(Some(b.periode)))),
+                        Err(_) => pieces.dire(&nom, &ne_compte_pas(NatureDUnePiece::Bulletin, Some(b.periode), "son numéro de sécurité sociale ne se lit pas")),
                     }
                 }
                 match (inconnues.len(), lues + autres + certificats_lus) {
@@ -2084,7 +2093,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
                 None => n.fichier.clone(),
             };
             if dites.insert(pose.clone()) {
-                pieces.dire(&pose, &ne_se_lit_pas_en_entier("AEM", None, "elle"));
+                pieces.dire(&pose, &ne_se_lit_pas_en_entier(NatureDUnePiece::Aem, None));
             }
         }
         for c in contrats {
@@ -2134,7 +2143,7 @@ fn lire_le_dossier(inst: &Path, dossier: &Path, travail: &Path, lu_sur_image: Op
             Ok((_, ligne)) => ligne,
             Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
             Err(_) => {
-                pieces.dire(nom, &ne_se_lit_pas_en_entier("Bulletin", Some(b.periode), "il"));
+                pieces.dire(nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Bulletin, Some(b.periode)));
                 pieces.dates(nom, Some(b.periode));
                 continue;
             }
@@ -2500,9 +2509,15 @@ impl PaieComptee {
         }
     }
 
-    /// Son annexe : celle qu'elle dit, sinon celle de base (`AnnexesDesPaies::base`) ; aucune : ni l'une ni l'autre.
+    /// Son annexe : celle qu'elle dit, sinon, pour une paie des pieces, celle de base (`AnnexesDesPaies::base`) ; aucune :
+    /// ni l'une ni l'autre. Une ligne de la personne n'en prend pas d'autre que la sienne (Léandre, 01/12/2026 : « si la
+    /// personne fait qu'écrire, il faut demander artiste ou technicien ») : sa nature est la meme avant et apres un depot.
     fn annexe_ou(&self, base: Option<AnnexeChomage>) -> Option<AnnexeChomage> {
-        self.annexe.as_ref().map(|(a, _)| *a).or(base)
+        let dite = self.annexe.as_ref().map(|(a, _)| *a);
+        match self.prevue {
+            Some(_) => dite,
+            None => dite.or(base),
+        }
     }
 
     /// SON ANNEXE SE DEMANDE-T-ELLE ? Elle a des heures de travail (hors de l'enseignement) et ne dit pas son annexe, et
@@ -2935,6 +2950,10 @@ struct ReponseDite {
     part: Option<Taux>,
     #[serde(skip_serializing_if = "Option::is_none")]
     allocation: Option<String>,
+    /// Les paies qui ne comptent pas encore, en une phrase sous les heures (le rapport d'essai du 04/12/2026 : le haut ne
+    /// disait pas qu'une paie attendait) ; aucune : rien.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    attend: Option<String>,
 }
 
 /// LA REPONSE SANS CALCUL (aucune piece ne porte de personne, ou les pieces en portent plusieurs et aucune n'est
@@ -2952,6 +2971,7 @@ fn reponse_sans_calcul(inst: &Path, personnes: usize) -> R<ReponseDite> {
         sous: format!("Il faut {} h sur les 12 derniers mois.", dit(seuil)),
         part: None,
         allocation: None,
+        attend: None,
     })
 }
 
@@ -3091,7 +3111,6 @@ struct CalculDesDroits {
     annee: Option<AnneeDite>,
     /// Ce que coute le travail a l'employeur, quand chaque paie des 12 mois le dit (sous « Avancé »).
     cout: Option<CoutDuTravailDit>,
-    base: Option<AnnexeChomage>,
     paies: TableauRendu,
     /// Les paies des pieces qui se corrigent : les choix de la case des corrections.
     a_corriger: Vec<crate::ouverture::Choix>,
@@ -3831,6 +3850,12 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         };
         a_faire.entry(fichier.clone()).or_default().push(fait);
     }
+    // Les paies qui ne comptent pas encore se disent en haut, sous les heures : chacune dit ailleurs quoi faire.
+    let attend = match comptees.len() - declarees.len() {
+        0 => None,
+        1 => Some("1 paie n'est pas comptée : remplissez-la.".to_string()),
+        n => Some(format!("{} paies ne sont pas comptées : remplissez-les.", n)),
+    };
     let lignes: Vec<Declare> = declarees.iter().map(|(d, _)| d.clone()).collect();
     // UNE SEULE QUESTION : la personne a-t-elle ses 507 heures sur les 12 mois (365 jours) avant sa derniere fin de
     // contrat, lignes prevues comprises (art. 3) (Leandre, 27/11/2026 : « les gens ils veulent savoir si ils ont leurs
@@ -3886,6 +3911,14 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // Les paies que la fenetre compte : celles de la position retenue.
     let fenetre: Vec<(&Declare, &PaieComptee)> = declarees.iter().filter(|(d, _)| aff.position.engagements.contains(d)).map(|(d, i)| (d, &comptees[*i])).collect();
     let dans_la_fenetre: Vec<&PaieComptee> = fenetre.iter().map(|(_, p)| *p).collect();
+    // Une ligne de la personne qui finit avant la periode comptee n'y compte pas, et sa rangee le dit (le rapport d'essai
+    // du 04/12/2026 : une fin en 2020 comptait 0 h sans un mot).
+    let debut_compte = aff.position.periode.debut();
+    for (d, i) in &declarees {
+        if let Some(k) = comptees[*i].prevue.filter(|_| !aff.position.engagements.contains(d) && comptees[*i].fin < debut_compte) {
+            sous_les_lignes[k] = format!("Elle finit avant le {} : elle est trop ancienne pour compter.", debut_compte.jj_mm_aaaa());
+        }
+    }
     // L'ANNEXE : chaque paie la sienne, ou celle de base ; celle qui a le plus d'heures s'applique (`AnnexesDesPaies`).
     let annexes = annexes_des_paies(&comptees, &fenetre, &aff.position.constantes);
     let appliquee = annexes.appliquee();
@@ -4020,6 +4053,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
                 sous,
                 part: None,
                 allocation: Some(allocation),
+                attend,
             }
         }
         false => {
@@ -4054,6 +4088,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
                 sous,
                 part,
                 allocation: None,
+                attend,
             }
         }
     };
@@ -4146,7 +4181,6 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         visee: visee.map(|v| v.reponse),
         annee,
         cout,
-        base: annexes.base,
         paies,
         a_corriger,
         a_faire,
