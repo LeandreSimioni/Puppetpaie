@@ -28,8 +28,17 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     nom, la phrase de la route, « Remplir à la main » quand la route l'offre, « Retirer » ; une pièce que la page lit
     encore dit « lecture… ». Quand aucune n'a rien à faire, la liste se replie (« 9 pièces lues ▸ voir la liste ») ;
   - « ▸ Avancé » (`avance`), replié : ce que la route y range (l'allocation visée, l'année de chômage et ses
-    graphiques, les dates d'embauche, « Détails du calcul », et ce que dit chaque pièce, avec les bouts d'image à
-    vérifier), dessiné comme le reste. Rien de cela ne se montre hors d'« Avancé ».
+    graphiques, ce que coûte le travail à l'employeur, les dates d'embauche, « Détails du calcul », et ce que dit
+    chaque pièce, avec les bouts d'image à vérifier), dessiné comme le reste. Rien de cela ne se montre hors
+    d'« Avancé ».
+  - « Ce que coûte votre travail à l'employeur » (`cout`), seulement quand chaque paie des 12 mois dit son coût sur son
+    bulletin (le total versé par l'employeur, sinon le brut et les cotisations patronales imprimées ; une attestation
+    employeur, une image ou une ligne prévue ne le disent pas, et le bloc n'existe pas) : la phrase de ce que le calcul
+    suppose, puis trois graphiques, le coude (l'allocation par jour), la balance (ce que l'employeur dépense face au
+    net, aux congés et au chômage) et le prochain euro (ce que 100 € de plus rapportent), chacun avec la phrase que la
+    route dit du point choisi. La route rend les points (le même travail payé de moins en plus) et toutes les phrases ;
+    le point bleu est celui des bulletins, et toucher un graphique puis glisser choisit le point rendu le plus proche,
+    le même pour les trois. La page ne calcule rien.
 - « Remplir à la main » : sur tout l'écran d'un téléphone (une grande fenêtre sur un ordinateur), en haut la pièce
   déposée telle quelle, chaque page dessinée (pdf.js pour un PDF, le navigateur pour une photo), qui défile et qu'un
   toucher agrandit ; en bas, fixes, ce que les pièces en disent déjà (`dit` : l'employeur, la fin, la nature), les

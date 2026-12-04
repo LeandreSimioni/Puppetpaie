@@ -89,6 +89,13 @@
 //! ce que rapporte un jour de travail (le salaire moyen de la personne, le chomage en moins ce mois-la, art. 30, et la
 //! difference) ; et l'annee si elle ressemble a la derniere (le meme travail aux memes mois, et ce qu'il donne de plus que
 //! sans travailler). La phrase de la reponse en dit le chiffre.
+//!
+//! CE QUE COUTE LE TRAVAIL A L'EMPLOYEUR, sous « Avancé », quand chaque paie des 12 mois le dit sur son bulletin
+//! (`CoutDUnePaie` : le total verse par l'employeur, art. R3243-1 14° du code du travail, sinon le brut et les
+//! cotisations patronales imprimees ; `cout_du_travail`) : le meme travail paye de moins en plus, et a chaque point ce
+//! que l'employeur verse face a ce que la personne recoit (le net, les conges de la caisse, `IndemniteDeConges`, et
+//! l'annee de chomage qui vient). Une attestation employeur, une image ou une ligne prevue ne disent pas ce que coute une
+//! paie : rien ne s'emprunte a une autre, et sans elles toutes le bloc n'existe pas.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

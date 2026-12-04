@@ -874,6 +874,142 @@ var dire = null;
     return s;
   }
 
+  // CE QUE COÛTE VOTRE TRAVAIL À L'EMPLOYEUR : trois graphiques (le coude, la balance, le prochain euro), dessinés des
+  // points que la route rend, chacun avec la phrase que la route dit du point choisi. Le point bleu est celui des
+  // bulletins (`ici`) ; toucher un graphique et glisser choisit un autre point, le même pour les trois (le confort de la
+  // main : la page ne calcule rien, elle prend le point rendu le plus proche). Se replie : les notes.
+  var pointDuCout = null;
+  function cout(b) {
+    var NS = "http://www.w3.org/2000/svg";
+    var s = el("section", "bloc cout");
+    s.append(el("h2", null, b.titre));
+    s.append(el("p", "aide", b.suppose));
+    var pts = b.points, nombre = function (v) { return v === null || v === undefined ? null : parseFloat(v); };
+    if (pointDuCout === null || pointDuCout >= pts.length) pointDuCout = b.ici;
+    var G = { g: 10, d: 630, h: 14, b: 220 };
+    var bas = nombre(pts[0].brut), haut = nombre(pts[pts.length - 1].brut);
+    var X = function (v) { return G.g + (G.d - G.g) * (v - bas) / Math.max(haut - bas, 1); };
+    var dessins = [];
+    var regler = function (n) { pointDuCout = n; dessins.forEach(function (f) { f(); }); };
+    // Le point le plus proche de l'endroit touché.
+    var proche = function (svg, e) {
+      var r = svg.getBoundingClientRect();
+      var x = (e.clientX - r.left) / Math.max(r.width, 1) * 640;
+      var meilleur = 0, ecart = Infinity;
+      pts.forEach(function (p, i) { var d = Math.abs(X(nombre(p.brut)) - x); if (d < ecart) { ecart = d; meilleur = i; } });
+      return meilleur;
+    };
+    var graphique = function (g, legendes, classes, dessiner, phrase) {
+      s.append(el("h3", null, g.titre));
+      s.append(el("p", "aide", g.aide));
+      var svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "0 0 640 250");
+      svg.setAttribute("class", "barres glisse");
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", g.titre);
+      var n = function (nom, a, t) {
+        var x = document.createElementNS(NS, nom);
+        Object.keys(a).forEach(function (k) { x.setAttribute(k, a[k]); });
+        if (t !== undefined) x.textContent = t;
+        svg.append(x);
+        return x;
+      };
+      var dit = el("p", "dit-du-point");
+      var touche = false;
+      svg.addEventListener("pointerdown", function (e) { touche = true; svg.setPointerCapture(e.pointerId); regler(proche(svg, e)); });
+      svg.addEventListener("pointermove", function (e) { if (touche) regler(proche(svg, e)); });
+      ["pointerup", "pointercancel"].forEach(function (t) { svg.addEventListener(t, function () { touche = false; }); });
+      dessins.push(function () {
+        svg.replaceChildren();
+        n("line", { x1: G.g, x2: G.d, y1: G.b, y2: G.b, stroke: "#E6E5E2" });
+        dessiner(n, pts[pointDuCout]);
+        n("text", { x: G.d, y: G.b + 22, "text-anchor": "end", "font-size": 13, fill: "#6E6B66" }, g.axe);
+        dit.textContent = phrase(pts[pointDuCout]);
+      });
+      s.append(svg);
+      var lg = el("div", "legende");
+      legendes.forEach(function (l, i) {
+        var p = el("span");
+        p.append(el("i", "pastille " + (classes[i] || "")), l);
+        lg.append(p);
+      });
+      s.append(lg, dit);
+    };
+    var courbe = function (n, valeurs, couleur, Y) {
+      var d = "";
+      pts.forEach(function (p, i) {
+        var v = valeurs(p);
+        if (v === null) return;
+        d += (d ? " L " : "M ") + X(nombre(p.brut)).toFixed(1) + " " + Y(v).toFixed(1);
+      });
+      if (d) n("path", { d: d, fill: "none", stroke: couleur, "stroke-width": 2.5 });
+    };
+    var curseur = function (n, p, Y, v) {
+      var x = X(nombre(p.brut));
+      n("line", { x1: x, x2: x, y1: G.h, y2: G.b, stroke: "#6E6B66", "stroke-dasharray": "3 3" });
+      if (v !== null) n("circle", { cx: x, cy: Y(v), r: 6, fill: "#FFFFFF", stroke: "#141413", "stroke-width": 2 });
+    };
+    var leurs = function (est) { return b.graphiques.filter(function (g) { return g.est === est; })[0]; };
+    // LE COUDE : l'allocation par jour ; les repères en traits fins, avec leur titre.
+    var gc = leurs("coude");
+    if (gc) {
+      var hc = 1;
+      pts.forEach(function (p) { hc = Math.max(hc, nombre(p.allocation)); });
+      var Yc = function (v) { return G.b - (G.b - G.h) * v / hc; };
+      graphique(gc, gc.legendes, ["chomage"], function (n, p) {
+        b.reperes.forEach(function (r) {
+          var x = X(nombre(r.brut));
+          n("line", { x1: x, x2: x, y1: G.h, y2: G.b, stroke: "#E6E5E2" });
+          n("text", { x: x + 4, y: G.h + 12, "font-size": 12, fill: "#6E6B66" }, r.titre);
+        });
+        courbe(n, function (q) { return nombre(q.allocation); }, "#2350C4", Yc);
+        var ici = pts[b.ici];
+        n("circle", { cx: X(nombre(ici.brut)), cy: Yc(nombre(ici.allocation)), r: 6, fill: "#2350C4" });
+        curseur(n, p, Yc, nombre(p.allocation));
+      }, function (p) { return p.coude; });
+    }
+    // LA BALANCE : au point choisi, ce que l'employeur verse, et en dessous ce que la personne reçoit (le net, les
+    // congés, le chômage) ; l'échelle est celle du point le plus haut, pour que les barres grandissent en glissant.
+    var gb = leurs("balance");
+    if (gb) {
+      var hb = 1;
+      pts.forEach(function (p) { hb = Math.max(hb, nombre(p.verse), nombre(p.recu)); });
+      var L = function (v) { return (G.d - 150) * v / hb; };
+      // Les deux premières légendes nomment les rangées ; les trois suivantes, les parts de ce que la personne reçoit.
+      graphique(gb, gb.legendes.slice(2), ["salaire", "conges", "chomage"], function (n, p) {
+        var rang = function (y, titre, parts) {
+          n("text", { x: G.g, y: y + 26, "font-size": 14, fill: "#141413" }, titre);
+          var x = 150;
+          parts.forEach(function (q) {
+            var l = L(q[0]);
+            n("rect", { x: x, y: y, width: Math.max(l, 0), height: 40, fill: q[1] });
+            x += l;
+          });
+        };
+        rang(40, gb.legendes[0], [[nombre(p.verse), "#141413"]]);
+        rang(130, gb.legendes[1], [[nombre(p.net), "#1E7A46"], [nombre(p.conges), "#8DBF9F"], [nombre(p.chomage), "#2350C4"]]);
+      }, function (p) { return p.balance; });
+    }
+    // LE PROCHAIN EURO : ce que 100 € de plus rapportent, pour 100 € de brut et pour 100 € dépensés ; le trait fin, 100 €.
+    var gp = leurs("prochain_euro");
+    if (gp) {
+      var hp = 100;
+      pts.forEach(function (p) { [p.pour_100_de_brut, p.pour_100_verses].forEach(function (v) { if (v !== null) hp = Math.max(hp, nombre(v)); }); });
+      var Yp = function (v) { return G.b - (G.b - G.h) * Math.max(v, 0) / hp; };
+      graphique(gp, gp.legendes, ["chomage", "employeur"], function (n, p) {
+        n("line", { x1: G.g, x2: G.d, y1: Yp(100), y2: Yp(100), stroke: "#E6E5E2", "stroke-dasharray": "4 4" });
+        courbe(n, function (q) { return nombre(q.pour_100_de_brut); }, "#2350C4", Yp);
+        courbe(n, function (q) { return nombre(q.pour_100_verses); }, "#141413", Yp);
+        curseur(n, p, Yp, nombre(p.pour_100_de_brut));
+      }, function (p) { return p.prochain; });
+    }
+    regler(pointDuCout);
+    var dedans = b.reperes.map(function (r) { return el("p", "aide", r.dit); });
+    if (b.notes.length) dedans.push(liste(b.notes));
+    if (dedans.length) s.append(replie("cout", dedans));
+    return s;
+  }
+
   // LE DÉTAIL DU CALCUL : en bref (les heures, l'annexe, le salaire de référence, l'allocation par jour), puis ce qui
   // ne se dit que quand cela arrive.
   function details(d) {
@@ -1295,6 +1431,7 @@ var dire = null;
     if (b.est === "reponse") return reponse(b);
     if (b.est === "visee") return visee(b);
     if (b.est === "annee") return annee(b);
+    if (b.est === "cout") return cout(b);
     if (b.est === "paies") return paies(b);
     if (b.est === "depot") return depot(b);
     if (b.est === "pieces") return pieces(b);
