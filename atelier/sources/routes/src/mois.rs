@@ -703,10 +703,11 @@ fn saisie(ctx: &Contexte, mois: Mois) -> R<SaisieDuMois> {
     let n_importes = importes.len();
     let vide_dit = crate::ouverture::aide(if n_importes > 0 { "importes" } else { nouvelle_carte.aide_vide })?;
     let demo = crate::accueil::suppression::mention(&ctx.racine)?.and_then(|m| m.du_mois(mois).map(str::to_string));
-    let (mut saisie, mut a_completer) = avec_les_lignes_calculees_des_permanents(ctx, saisie)?;
+    let (saisie, a_completer) = avec_les_lignes_calculees_des_permanents(ctx, saisie)?;
     // LES VERSEMENTS DE RAPPELS D'UN CONTRAT FINI sont des cartes du mois comme les autres, apres les engagements
     // (`engagement::etats::cartes_de_l_ecran`) : ce qui leur manque se dit dans l'apercu, a leur calcul.
     let (_, versements, identites) = engagement::etats::cartes_de_l_ecran(ctx, mois)?;
+    let (mut saisie, mut a_completer, identites) = par_date(ctx, saisie, a_completer, identites);
     for v in versements {
         saisie.engagements.push(v.carte);
         a_completer.push(None);
@@ -725,6 +726,29 @@ fn saisie(ctx: &Contexte, mois: Mois) -> R<SaisieDuMois> {
         identites,
         a_completer,
     })
+}
+
+/// L'ORDRE DES CARTES DU MOIS (Léandre, 04/12/2026 : « par date ») : par la premiere date du contrat de chaque
+/// engagement (`Identite::debut`), puis par le nom de son salarie ; une carte qui ne dit encore ni debut ni jour vient
+/// apres les autres. Le tri est stable : deux cartes du meme salarie au meme debut gardent leur ordre, donc leur
+/// identite (`Identite::rang`). Seul l'ordre rendu change : les fichiers et les rangs n'en savent rien.
+fn par_date(ctx: &Contexte, saisie: VueDuMois, a_completer: Vec<Option<String>>, identites: Vec<Identite>) -> (VueDuMois, Vec<Option<String>>, Vec<Identite>) {
+    let n = saisie.engagements.len();
+    let mut identites = identites;
+    let versements = identites.split_off(n.min(identites.len()));
+    let nom = |id: &Identite| id.salarie.as_ref().and_then(|s| ctx.salaries.get(s)).and_then(|f| f.nomme());
+    let mut cartes: Vec<_> = saisie.engagements.iter().cloned().zip(a_completer).zip(identites).collect();
+    cartes.sort_by_cached_key(|((_, _), id)| (id.debut.is_none(), id.debut, nom(id)));
+    let mut engagements = Vec::with_capacity(n);
+    let mut manques = Vec::with_capacity(n);
+    let mut ids = Vec::with_capacity(n + versements.len());
+    for ((e, m), id) in cartes {
+        engagements.push(e);
+        manques.push(m);
+        ids.push(id);
+    }
+    ids.extend(versements);
+    (VueDuMois { engagements, ..saisie }, manques, ids)
 }
 
 // ------------------------------------------------------- les jours d'un engagement
