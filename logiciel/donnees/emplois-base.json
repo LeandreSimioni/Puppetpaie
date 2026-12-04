@@ -8993,7 +8993,8 @@
    ],
    "classement": {
     "3252": "Technicien réseaux [Régie générale]"
-   }
+   },
+   "note": "3252 : « Technicien réseaux », filière « Régie générale » de l'annexe II (art. 3.2.2, KALIARTI000051948351, puis KALIARTI000055045275 au 01/10/2026), niveau 4, CDD d'usage possible : sa ligne. La grille des fonctions communes le nomme aussi, en fonction associée du « Technicien informatique » [Informatique et gestion de données], niveau 4, sans CDD d'usage (art. 7.2, KALIARTI000051948360, puis KALIARTI000055045271) : le même montant mensuel (2 245 € au 01/10/2026) ; cette ligne n'est pas relevée, la 7.2 n'ayant pas de relevé."
   },
   "LOG013": {
    "libelle": "Logisticien adjoint",
@@ -10870,7 +10871,7 @@
    "classement": {
     "3252": "Graphiste [Communication/web/presse]"
    },
-   "note": "3252 : « Graphiste », filière « Communication/web/presse » de la grille des fonctions communes (art. 7.2, KALIARTI000051948360, puis KALIARTI000055045271 au 01/10/2026), niveau 5, un emploi permanent : la grille ne lui fixe qu'un salaire mensuel pour un temps plein, sans CDD d'usage."
+   "note": "3252 : « Graphiste », filière « Communication/web/presse » de la grille des fonctions communes (art. 7.2, KALIARTI000051948360, puis KALIARTI000055045271 au 01/10/2026), niveau 5, un emploi permanent : la grille ne lui fixe qu'un salaire mensuel pour un temps plein, sans CDD d'usage, et aucune autre fonction de la 3252 ne le nomme. En CDI ou en CDD, la nature de son contrat lui fait déclarer 999SPT ; son annexe 8 est celle de la nomenclature de France Travail (le code GRAPHISTE) et de la 3241, qui le tient en CDD d'usage."
   },
   "VID010": {
    "libelle": "Vidéographiste",
