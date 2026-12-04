@@ -1328,7 +1328,7 @@ var dire = null;
       return s;
     }
     var titre = el("summary");
-    titre.append(el("span", "marque lue", MARQUES.lue), el("span", null, b.replie.resume), el("span", "voir", b.replie.voir));
+    titre.append(el("span", "marque " + b.replie.marque, MARQUES[b.replie.marque]), el("span", null, b.replie.resume), el("span", "voir", b.replie.voir));
     s.append(replie("pieces", [ul], titre, "pieces-repliees"));
     return s;
   }
