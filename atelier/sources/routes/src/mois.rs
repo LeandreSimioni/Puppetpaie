@@ -1309,14 +1309,27 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     // une carte sans ligne, qui n'est pas au mois, et qui nomme un autre salarie que celui qu'elle portait (`naitra`)
     // prend une ligne de la rubrique de son dernier contrat, sinon de celle qu'elle propose
     // (`rubrique_de_la_premiere_ligne`), posee par le seul chemin d'une carte (`Changements::appliquer`). Sans rubrique
-    // proposee, la carte reste sans ligne. Comme les lignes qui suivent, un pre-remplissage : ce que la carte propose qui
-    // ne se lit pas ne pose rien, et l'ecran du mois dit pourquoi.
+    // proposee, la carte reste sans ligne. Comme les lignes qui suivent, un pre-remplissage, qui ne refuse jamais
+    // l'ecriture : la ligne du dernier contrat qui ne se pose pas laisse naitre celle que la carte propose
+    // (`par_defaut_de_la_carte`), et celle-ci qui ne se pose pas laisse la carte sans ligne ; ce que la carte propose qui
+    // ne se lit pas, l'ecran du mois le dit (`Propose`) ; le disque qui refuse remonte.
     if naitra {
         let carte = brouillon.en_carte();
-        if let Some(code) = socle::echec::de_cote(rubrique_de_la_premiere_ligne(ctx, mois, &carte, dernier.as_ref()))?.flatten() {
-            let r = droit::catalogue::rubrique_du_code(&ctx.racine, &code, &mois.premier_jour())?
+        let jour = mois.premier_jour();
+        let poser = |code: &droit::catalogue::CodeDeRubrique, b: &mut Brouillon| -> R<()> {
+            let r = droit::catalogue::rubrique_du_code(&ctx.racine, code, &jour)?
                 .ok_or_else(|| socle::echec::refus(format!("la rubrique {} que la carte propose n'est pas au catalogue : le signaler au développeur", code)))?;
-            engagement::carte::Changements::d_une_ligne(&r)?.appliquer(ctx, mois, ecrit.as_ref(), &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()))?;
+            engagement::carte::Changements::d_une_ligne(&r)?.appliquer(ctx, mois, ecrit.as_ref(), b, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()))
+        };
+        let choisie = socle::echec::de_cote(rubrique_de_la_premiere_ligne(ctx, mois, &carte, dernier.as_ref()))?.flatten();
+        let posee = match &choisie {
+            Some(code) => socle::echec::de_cote(poser(code, &mut brouillon))?.is_some(),
+            None => false,
+        };
+        if !posee {
+            if let Some(code) = socle::echec::de_cote(engagement::proposees::par_defaut_de_la_carte(ctx, &carte, &jour))?.flatten().filter(|p| Some(p) != choisie.as_ref()) {
+                socle::echec::de_cote(poser(&code, &mut brouillon))?;
+            }
         }
     }
     let a_venir = heures_a_venir(&brouillon)?;
