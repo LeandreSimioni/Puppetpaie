@@ -177,9 +177,9 @@ pub enum FaitQuiOuvre {
     /// catalogue ne sait pas sans hesiter celui du metier de la carte (`droit::emplois::Metier::niveau_a_dire`), et la
     /// prime d'anciennete ou le statut DSN le lisent sur la carte (`crate::minima::niveaux_a_dire`).
     NiveauADire,
-    /// La carte nomme son salarie, ou porte deja des lignes (une copie) : une carte neuve n'a ni ligne, ni « + une
-    /// ligne » avant son salarie, et sa premiere ligne nait quand elle le nomme (Leandre, 04/12/2026 : « pas de ligne
-    /// avant le salarié »).
+    /// La carte nomme son salarie, ou porte deja des lignes (une copie) : une carte de CDDU neuve n'a pas de ligne avant
+    /// son salarie, et sa premiere ligne nait quand elle le nomme (Leandre, 04/12/2026 : « pas de ligne avant le
+    /// salarié ») ; une carte au mois garde ses lignes ouvertes (elles sont sous « Avancé », son salaire se calcule).
     LignesASaisir,
 }
 
@@ -390,7 +390,7 @@ nature! {
             repartition_horaire: String = RepartitionHoraire si Ouverture::Si(F::TempsPartiel) => Avance,
             clauses_particulieres: String = ClausesParticulieres si TOUJOURS => Avance,
             modele_contrat: IdDeModele = ModeleContrat si TOUJOURS => Avance,
-            lignes: Vec<LignePaie> = Lignes si Ouverture::Si(F::LignesASaisir) => Avance,
+            lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
             conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
             primes: Vec<Prime> = Primes si TOUJOURS => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
@@ -442,7 +442,7 @@ nature! {
             repartition_horaire: String = RepartitionHoraire si Ouverture::Si(F::TempsPartiel) => Avance,
             clauses_particulieres: String = ClausesParticulieres si TOUJOURS => Avance,
             modele_contrat: IdDeModele = ModeleContrat si TOUJOURS => Avance,
-            lignes: Vec<LignePaie> = Lignes si Ouverture::Si(F::LignesASaisir) => Avance,
+            lignes: Vec<LignePaie> = Lignes si TOUJOURS => Avance,
             conges_pris: Vec<CongePris> = CongesPris si TOUJOURS => Avance,
             primes: Vec<Prime> = Primes si TOUJOURS => Avance,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,

@@ -1259,7 +1259,8 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     let _verrou = verrou?;
     applique.map_err(|m| m.reclasser(Classe::Refuse))?;
     // LE DERNIER CONTRAT DU SALARIE QUE LA CARTE NOMME, quand ce n'est pas celui qu'elle portait, et seulement si elle en
-    // prend quelque chose : son metier (une carte de CDDU qui n'en dit pas) ou sa premiere ligne (une carte sans ligne).
+    // prend quelque chose : son metier (une carte de CDDU qui n'en dit pas) ou sa premiere ligne (une carte sans ligne qui
+    // n'est pas au mois : une carte au mois, dont le salaire se calcule, n'en recoit pas).
     // Lu une fois (`engagement::carte::dernier_contrat`, sans l'engagement de la carte elle-meme), pour le metier, le
     // niveau et la rubrique (Leandre, 04/12/2026 : « le dernier métier et rubrique doit aussi vivre avec le salarié »). Un
     // pre-remplissage ne refuse jamais l'ecriture d'une carte : le contrat qui ne se lit pas ne pre-remplit rien, et la
@@ -1268,8 +1269,9 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     let apres = brouillon.en_carte();
     let nouveau = apres.salarie.clone().filter(|s| avant.salarie.as_ref() != Some(s));
     let sans_ligne = !apres.lignes.as_ref().is_some_and(|l| !l.is_empty());
+    let naitra = nouveau.is_some() && sans_ligne && !brouillon.nature().proprietes()?.mensuelle();
     let dernier = match &nouveau {
-        Some(s) if sans_ligne || brouillon.salarie_sans_metier().is_some() => socle::echec::de_cote(engagement::carte::dernier_contrat(&ctx.racine, s, ecrit.as_ref()))?.flatten(),
+        Some(s) if naitra || brouillon.salarie_sans_metier().is_some() => socle::echec::de_cote(engagement::carte::dernier_contrat(&ctx.racine, s, ecrit.as_ref()))?.flatten(),
         _ => None,
     };
     // Une carte de CDDU qui nomme son salarie ecrit le metier de son dernier contrat, si elle n'en dit pas, et le niveau de
@@ -1295,11 +1297,12 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
         }
     }
     // LA PREMIERE LIGNE NAIT QUAND LA CARTE NOMME SON SALARIE (Leandre, 04/12/2026 : « pas de ligne avant le salarié ») :
-    // une carte sans ligne qui nomme un autre salarie que celui qu'elle portait prend une ligne de la rubrique de son
-    // dernier contrat, sinon de celle qu'elle propose (`rubrique_de_la_premiere_ligne`), posee par le seul chemin d'une
-    // carte (`Changements::appliquer`). Sans rubrique proposee, la carte reste sans ligne. Comme les lignes qui suivent,
-    // un pre-remplissage : ce que la carte propose qui ne se lit pas ne pose rien, et l'ecran du mois dit pourquoi.
-    if nouveau.is_some() && sans_ligne {
+    // une carte sans ligne, qui n'est pas au mois, et qui nomme un autre salarie que celui qu'elle portait (`naitra`)
+    // prend une ligne de la rubrique de son dernier contrat, sinon de celle qu'elle propose
+    // (`rubrique_de_la_premiere_ligne`), posee par le seul chemin d'une carte (`Changements::appliquer`). Sans rubrique
+    // proposee, la carte reste sans ligne. Comme les lignes qui suivent, un pre-remplissage : ce que la carte propose qui
+    // ne se lit pas ne pose rien, et l'ecran du mois dit pourquoi.
+    if naitra {
         let carte = brouillon.en_carte();
         if let Some(code) = socle::echec::de_cote(rubrique_de_la_premiere_ligne(ctx, mois, &carte, dernier.as_ref()))?.flatten() {
             let r = droit::catalogue::rubrique_du_code(&ctx.racine, &code, &mois.premier_jour())?
