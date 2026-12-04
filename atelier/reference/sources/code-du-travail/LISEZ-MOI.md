@@ -660,6 +660,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `articles-20261103.md` : `c8b8f90709205c049ad1e8185506d087d770172d9ac9639719e86b63c62be066`
 - `articles-20261110.md` : `da26ce0e65042c9cccfac66b206ea04a07db366907647054f6aac1f43bc819c9`
 - `articles-20261202.md` : `1cccb564ba81f88c081b576c808b978bd47b7c834ab9ca3b227c78c7e479887a`
+- `articles-20261203.md` : `b13a6ec3d00c2db4ce4201b97af40d5d0b3403bdbd5865e73f1a544497846643`
 - `legifrance-code-du-travail-L1111-3-20261118.pdf` : `6f877dd1a86df1c3c5aefe77b97ad0509e577321d701c52e32874258db68ad88`
 - `legifrance-code-du-travail-L1111-3-20261118.txt` : `781049694678fefbeb8db30c7d356d3bf5fac544344df05bec8934b23128f8b8`
 - `legifrance-code-du-travail-l3121-20-a-26-20261202.pdf` : `0c44e9a4518a4f7066abdf3c9f833c2586bb9a5ff875f1d0f875ff7fad050da9`

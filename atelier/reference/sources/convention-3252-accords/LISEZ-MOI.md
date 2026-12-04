@@ -11,3 +11,11 @@ que son fichier KALI (`conventions/<forme>/3252.json`) ne porte pas. Léandre le
 
 **Où le moteur s'en sert.** Nulle part encore : ils serviront au relevé de l'annexe I de la 3252 (le doublage, les
 laboratoires).
+
+## Empreintes
+
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+
+- `accord-doublage-artistes-interpretes-20261203.pdf` : `c1e958826972feb899807fbcdf5d22d40d9521be1963fc5f04838d92d30fb36d`
+- `legifrance-accord-laboratoires-20080221-20261204.pdf` : `b19b87453579f9d4d883682c9e34ba0b00ae0cea2520a28c0bd4782bee693acf`
+- `legifrance-accord-laboratoires-avenant-1-2009-20261203.pdf` : `483ca7b4a59374991fe2b192fde353309345cf993add193f3a1632d342ec4222`

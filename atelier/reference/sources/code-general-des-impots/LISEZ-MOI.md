@@ -103,6 +103,27 @@ peut dépasser le montant maximal entre 900 € par an et le montant de l'avanta
 `abonnement_transport_au_dela` et `forfait_mobilites_durables` cite l'article dans le relevé `articles-20261110.md` (« 81 », `LEGIARTI000053560507`),
 avec son nom et son lien sur Légifrance (`droit::dila::CodeDeLoi::Impots`).
 
+## Le revenu imposable : 79 et 82 (déposés le 04/12/2026, depuis Légifrance)
+
+`legifrance/legifrance-cgi-articles-79-a-90-20261204.pdf` : la page de Légifrance « V : Traitements, salaires, pensions
+et rentes viagères (Articles 79 à 90) » du Code général des impôts, « version en vigueur au 04/12/2026», imprimée en PDF
+par Léandre le 04/12/2026 (`https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069577/`, section des
+articles 79 à 90) ; sa transcription, `legifrance-cgi-articles-79-a-90-20261204.txt` (`pdftotext -layout`, faite le
+04/12/2026 sur le PDF déposé). Déposé à la main parce que le relevé LEGI (`releve-codes moissonner --reconstruire`, où le
+domaine `revenu_imposable` du texte `impots` suit ces deux articles) n'a pas pu télécharger l'archive globale ce jour-là
+(trois essais, connexion coupée) ; le relevé suivant qui aboutit les écrit dans `articles-*.md` et `xml/`.
+
+- **CGI art. 79** (en vigueur depuis le 01/01/2011, loi n° 2010-1658 du 29/12/2010, art. 59) : « Les traitements,
+  indemnités, émoluments, salaires, pensions et rentes viagères concourent à la formation du revenu global servant de
+  base à l'impôt sur le revenu. »
+- **CGI art. 82** (en vigueur depuis le 07/05/2012, décret n° 2012-653 du 04/05/2012, art. 1) : « Pour la détermination
+  des bases d'imposition, il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions
+  et rentes viagères, ainsi que de tous les avantages en argent ou en nature accordés aux intéressés en sus des
+  traitements, indemnités, émoluments, salaires, pensions et rentes viagères proprement dits. »
+
+**Où le moteur s'en sert** : le `fondement` de la rubrique `indemnite_trajet` (`logiciel/donnees/rubriques-base.json`),
+qui la dit imposable.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
@@ -119,12 +140,15 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `articles-20261103.md` : `5545a70bbafa728d49757f8dc2ee60a31cd4f5dc9e931fe50d8942085f2518af`
 - `articles-20261110.md` : `542b7e1e5168813d484ae0bd3351760dffbee4b8541675eeeb81af9764e75d49`
 - `articles-20261202.md` : `9b6c1f47ec3c543e5593731df041004184121c59ae9d98b2bcfacbe0337feaa9`
+- `articles-20261203.md` : `837424a9aebe1f301a1b306e88d3e87ccdba3704144e5fe762276cc008f9958a`
 - `formulaires/impots-2501-sd-2025-notice.pdf` : `eb24a1341c4b5b2a6237cbc5a54cfed803d00fef3cf0c6f7e1c2b1faaa9c3ee5`
 - `formulaires/impots-2501-sd-2025-notice.txt` : `13c0878828b08a0c9e530badcad3a8f95ca286daf77eff6f40b17c4ba29a3ae1`
 - `formulaires/impots-2501-sd-2026-notice.pdf` : `6bac48cbafca098014c98fe3e0337edb5a351c70433af5261de3264d35d39a2e`
 - `formulaires/impots-2501-sd-2026-notice.txt` : `7426c910632fa8391d96b0babda6ce43247e30db4da5f037f23b5131d9143cde`
 - `formulaires/impots-2502-sd-2025-notice.pdf` : `5594dd62ec563ef38062d4c733d2560fe4df440b686c3c160a7234b776d4cdbd`
 - `formulaires/impots-2502-sd-2025-notice.txt` : `a94dfe761e611c731a998cb6b29fb3990b6bd5195db763ae9e88bb18b4444551`
+- `legifrance/legifrance-cgi-articles-79-a-90-20261204.pdf` : `c2fd39ad4bd2c0d985bad9a4c5c6fd7229f03ef76dff36b0c8afcd7416076b8c`
+- `legifrance/legifrance-cgi-articles-79-a-90-20261204.txt` : `40d66dc96808fdb5e33cfc8f897f260f2f84644d54773d0ec1224f4d9c608c3e`
 - `releve.json` : `a9b171ad8b58d384ce44b98240f040fa579ea2780b1498a746d126870d899e12`
 - `xml/154_quinquies.xml` : `4740d7a7e0e5b2f8712267eb5cc50c0066b13ebf198fda854cd743573e193305`
 - `xml/1671.xml` : `44f430a37a535e841beee6e1da24f2a01bd45f56bf4e84b9740eb081db6da8b9`

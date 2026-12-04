@@ -1,0 +1,1959 @@
+Code général des impôts
+VERSION EN VIGUEUR AU 04/12/2026
+
+
+   Livre premier : Assiette et liquidation de l'impôt (Articles 1 A à 1656 quater)
+       Première Partie : Impôts d'État (Articles 1 A à 1378 nonies)
+           Titre premier : Impôts directs et taxes assimilées (Articles 1 A à 248 G)
+                  Chapitre premier : Impôt sur le revenu (Articles 1 A à 204 N)
+                      Section II : Revenus imposables (Articles 12 à 168)
+                          1re Sous-section : Détermination des bénéfices ou revenus nets des
+                          diverses catégories de revenus (Articles 14 à 155 B)
+
+                           V : Traitements, salaires, pensions et rentes viagères (Articles 79 à 90)
+
+
+
+     1 : Définition des revenus imposables (Articles 79 à 81 quater)
+     Article 79
+     EN VIGUEUR DEPUIS LE 01 JANV. 2011
+
+     Modifié par LOI n°2010-1658 du 29 décembre 2010 - art. 59
+
+     Les traitements, indemnités, émoluments, salaires, pensions et rentes viagères concourent à
+     la formation du revenu global servant de base à l'impôt sur le revenu.
+
+     Il en est de même des prestations de retraite servies sous forme de capital.
+
+
+
+
+     Article 80
+     EN VIGUEUR DEPUIS LE 29 JANV. 2017
+
+     Modifié par LOI n°2017-86 du 27 janvier 2017 - art. 12 (V)
+
+     Pour l'établissement de l'impôt, les gains réalisés dans l'exercice de leur profession par les
+     travailleurs à domicile n'ayant pas d'autres concours que ceux prévus au 2° de l'article
+     L. 7412-1 du code du travail et répondant pour le surplus à la définition donnée par les
+     articles L. 7412-1, L. 7412-2 et L. 7413-2 du même code sont considérés comme des salaires.
+De même, sont considérés comme des salaires, pour l'établissement de l'impôt, les gains
+réalisés dans l'exercice de leur profession par les gérants non salariés répondant à la
+définition donnée par l'article L. 7322-2 du code du travail .
+
+Sont également imposées comme des traitements et salaires les rémunérations perçues par
+les dirigeants d'organismes mentionnés au troisième alinéa du d du 1° du 7 de l'article 261
+lorsque le versement de ces rémunérations s'effectue dans le respect des conditions
+prévues par les troisième à onzième alinéas du d du 1° du 7 de l'article 261.
+
+Sont également imposées comme des traitements et salaires les indemnités, au-delà d'un
+million d'euros, perçues au titre du préjudice moral fixées par décision de justice.
+
+
+
+
+Article 80 bis
+EN VIGUEUR DEPUIS LE 07 JUIN 2013
+
+Modifié par Décret n°2013-463 du 3 juin 2013 - art. 1
+
+I. L'avantage correspondant à la différence entre la valeur réelle de l'action à la date de
+levée d'une option accordée dans les conditions prévues aux articles L. 225-177 à L. 225-186
+du code de commerce, et le prix de souscription ou d'achat de cette action est imposé
+dans la catégorie des traitements et salaires.
+
+II. Lorsque le prix d'acquisition des actions offertes dans les conditions prévues au I est
+inférieur à 95 % de la moyenne des cours ou du cours moyen d'achat respectivement
+mentionnés aux articles L. 225-177 et L. 225-179 du code de commerce, la différence est
+imposée dans la catégorie des traitements et salaires au titre de l'année au cours de laquelle
+l'option est levée.
+
+II bis.-L'avantage défini au I, le cas échéant diminué de la différence mentionnée au II, est
+imposé au titre de l'année de disposition, de cession, de conversion au porteur ou de mise
+en location des titres correspondants.
+
+En cas d'échange sans soulte d'actions résultant d'une opération d'offre publique, de
+fusion, de scission, de division ou de regroupement réalisée conformément à la
+réglementation en vigueur ou de l'apport à une société créée dans les conditions prévues à
+l'article 220 nonies , l'impôt est dû au titre de l'année de disposition, de cession, de
+conversion au porteur ou de mise en location des actions reçues en échange.
+
+III. Les dispositions des I à II bis s'appliquent lorsque l'option est accordée, dans les mêmes
+conditions, par une société dont le siège est situé à l'étranger et qui est mère ou filiale de
+l'entreprise dans laquelle le bénéficiaire exerce son activité.
+
+Les obligations déclaratives incombent alors à la filiale ou à la société mère française.
+
+IV.-Le gain net, égal à la différence entre le prix de cession et le prix de souscription ou
+d'achat des actions, augmenté, le cas échéant, de l'avantage défini au I, est imposé dans les
+conditions prévues à l'article 150-0 A.
+Si les actions sont cédées pour un prix inférieur à leur valeur réelle à la date de levée
+d'option, la moins-value est déductible du montant brut de l'avantage mentionné au I et
+dans la limite de ce montant.
+
+
+
+
+Article 80 ter
+EN VIGUEUR DEPUIS LE 01 JUIL. 1979
+
+a Les indemnités, remboursements et allocations forfaitaires pour frais versés aux dirigeants
+de sociétés sont, quel que soit leur objet, soumis à l'impôt sur le revenu.
+
+b Ces dispositions sont applicables :
+
+1° Dans les sociétés anonymes :
+
+au président du conseil d'administration;
+
+au directeur général;
+
+à l'administrateur provisoirement délégué;
+
+aux membres du directoire;
+
+à tout administrateur ou membre du conseil de surveillance chargé de fonctions spéciales;
+
+2° Dans les sociétés à responsabilité limitée : aux gérants minoritaires;
+
+3° Dans les autres entreprises ou établissements passibles de l'impôt sur les sociétés : aux
+dirigeants soumis au régime fiscal des salariés;
+
+4° Dans toute entreprise : à toute personne occupant un emploi salarié dont la
+rémunération totale excède la plus faible des rémunérations allouées aux dirigeants de
+cette entreprise. Toutefois, il n'est pas tenu compte des rémunérations versées aux
+administrateurs ou aux membres du conseil de surveillance chargés de fonctions spéciales
+pour l'application de cette disposition.
+
+
+
+
+Article 80 quater
+EN VIGUEUR DEPUIS LE 31 DÉC. 2020
+
+Modifié par LOI n°2020-1721 du 29 décembre 2020 - art. 3
+
+Sont soumis au même régime fiscal que les pensions alimentaires les versements de
+sommes d'argent mentionnés à l'article 275 du code civil lorsqu'ils sont effectués sur une
+période supérieure à douze mois à compter de la date à laquelle la convention de divorce
+par consentement mutuel mentionnée à l'article 229-1 du même code a acquis force
+exécutoire ou le jugement de divorce, que celui-ci résulte ou non d'une demande conjointe,
+est passé en force de chose jugée et les rentes versées en application des articles 276, 278
+ou 279-1 du même code, la rente prévue à l'article 373-2-3 du code civil dans la limite de 2
+700 € ainsi que la contribution aux charges du mariage définie à l'article 214 du code civil
+lorsque les époux font l'objet d'une imposition distincte.
+
+
+NOTA :
+Aux termes de l'article 115 II de la loi n° 2016-1918 du 29 décembre 2016, les présentes
+dispositions s'appliquent à compter de l'imposition des revenus de l'année 2017.
+
+
+
+
+Article 80 quinquies
+EN VIGUEUR DEPUIS LE 01 JANV. 2010
+
+Modifié par LOI n°2009-1673 du 30 décembre 2009 - art. 85 (V)
+
+Les indemnités journalières versées par les organismes de sécurité sociale et de la mutualité
+sociale agricole ou pour leur compte, sont soumises à l'impôt sur le revenu suivant les règles
+applicables aux traitements et salaires, à l'exclusion de la fraction des indemnités allouées
+aux victimes d'accidents du travail exonérée en application du 8° de l'article 81 et des
+indemnités qui sont allouées à des personnes atteintes d'une affection comportant un
+traitement prolongé et une thérapeutique particulièrement coûteuse.
+
+
+NOTA :
+Loi n° 2009-1673 du 30 décembre 2009 de finances pour 2010 article 85 II : Le I de l'article
+85 s'applique aux indemnités versées à compter du 1er janvier 2010.
+
+
+
+
+Article 80 sexies
+EN VIGUEUR DEPUIS LE 12 JUIN 2011
+
+Modifié par Décret n°2011-645 du 9 juin 2011 - art. 1
+
+Pour l'assiette de l'impôt sur le revenu dont sont redevables les assistants maternels et les
+assistants familiaux régis par les articles L. 421-1 et suivants et L. 423-1 et suivants du code de
+l'action sociale et des familles, le revenu brut à retenir est égal à la différence entre, d'une
+part, le total des sommes versées tant à titre de rémunération que d'indemnités pour
+l'entretien et l'hébergement des enfants et, d'autre part, une somme égale à trois fois le
+montant horaire du salaire minimum de croissance, par jour et pour chacun des enfants qui
+leur sont confiés.
+
+Cette somme est portée à quatre fois le montant horaire du salaire minimum de croissance
+par jour et par enfant ouvrant droit à la majoration prévue à
+l'article L. 423-13 du code de l'action sociale et des familles.
+Il est ajouté aux sommes prévues ci-dessus une somme égale à une fois le montant horaire
+du salaire minimum de croissance lorsque la durée de garde de l'enfant est de vingt-quatre
+heures consécutives.
+
+Le montant de l'abattement retenu pour déterminer la rémunération imposable des
+assistants maternels et des assistants familiaux ne peut excéder le total des sommes versées
+tant à titre de rémunération que d'indemnités pour l'entretien et l'hébergement des
+enfants.
+
+Les dispositions du présent article sont applicables aux revenus professionnels des
+assistants maternels exerçant leur activité dans les conditions prévues aux
+articles L. 424-1 à L. 424-7 du code de l'action sociale et des familles, sauf si ces derniers
+sont salariés d'une personne morale de droit privé.
+
+
+NOTA :
+Modification effectuée en conséquence des articles 1, 3 et 5 de la loi n° 2010-625 du 9 juin
+2010.
+
+
+
+
+Article 80 septies
+EN VIGUEUR DEPUIS LE 01 JANV. 2003
+
+Modifié par Loi - art. 30 (V) JORF 31 décembre 2002
+
+Les pensions alimentaires versées à un enfant majeur sont soumises à l'impôt sur le revenu
+dans les limites admises pour leur déduction. Les pensions alimentaires versées pour un
+enfant mineur résidant en alternance chez ses parents et pris en compte pour la
+détermination du quotient familial de chacun d'eux ne sont pas imposables entre les mains
+de celui qui les reçoit (1).
+
+
+NOTA :
+(1) Ces dispositions s'appliquent pour l'imposition des revenus des années 2003 et suivantes.
+
+
+
+
+Article 80 octies
+EN VIGUEUR DEPUIS LE 10 AVR. 2009
+
+Modifié par Décret n°2009-389 du 7 avril 2009 - art. 1
+
+Conformément aux articles L. 442-1 et L. 443-10 du code de l'action sociale et des familles,
+les rémunérations journalières des service rendus et les indemnités mentionnées au 1° et 2°
+de l'article L. 442-1 et au 1° de l'article L. 443-10 du même code obéissent au même régime
+fiscal et de cotisations sociales que les salaires.
+Article 80 nonies
+EN VIGUEUR DEPUIS LE 24 JUIN 1991
+
+Création Loi n°90-1002 du 7 novembre 1990 - art. 8 (V) JORF 11 novembre 1990
+
+Les dividendes des actions du travail qui sont attribuées aux salariés des sociétés anonymes
+à participation ouvrière régies par la loi du 26 avril 1917 sont soumis à l'impôt sur le revenu
+suivant les règles applicables aux traitements et salaires.
+
+Cette disposition s'applique à compter du 1er janvier 1991.
+
+
+
+
+Article 80 decies
+EN VIGUEUR DEPUIS LE 21 FÉVR. 2026
+
+Modifié par LOI n°2026-103 du 19 février 2026 - art. 78
+
+Les prestations servies par le régime de prévoyance des joueurs professionnels de football
+institué par la charte du football professionnel sont, à l'exclusion du capital en cas de décès
+ou d'invalidité totale et définitive de l'assuré, imposables dans la catégorie des pensions
+selon les modalités définies au premier alinéa de l'article 163-0 A bis .
+
+Il en est de même des prestations servies au titre du pécule de reconversion des joueurs
+professionnels de rugby institué par la convention collective du rugby professionnel, à
+l'exclusion de la part de ces prestations égale au montant des cotisations destinées à
+financer ce pécule qui ont été versées par ces joueurs professionnels avant le 1er janvier
+2026.
+
+
+
+
+Article 80 undecies
+EN VIGUEUR DEPUIS LE 01 JANV. 2023
+
+Modifié par LOI n°2022-1726 du 30 décembre 2022 - art. 35 (V)
+
+L'indemnité parlementaire, définie à l'article 1er de l'ordonnance n° 58-1210 du 13 décembre
+1958 portant loi organique relative à l'indemnité des membres du Parlement et les
+indemnités de fonction complémentaires versées en vertu d'une décision prise par le
+bureau de chaque assemblée, ainsi que l'indemnité de résidence et, par dérogation au 1° de
+l'article 81 du présent code, l'indemnité de fonction définie à l'article 2 de l'ordonnance n°
+58-1210 du 13 décembre 1958 précitée, sont imposables à l'impôt sur le revenu suivant les
+règles applicables aux traitements et salaires.
+
+Il en est de même des indemnités prévues à l'article 1er de la loi n° 79-563 du 6 juillet 1979
+relative à l'indemnité des représentants au Parlement européen et à l'article 9 de la décision
+du Parlement européen 2005/684/ CE du 28 septembre 2005 portant adoption du statut
+des députés au Parlement européen.
+NOTA :
+Conformément au II de l’article 35 de la loi n° 2022-1726 du 30 décembre 2022, ces
+dispositions s'appliquent aux indemnités et pensions perçues à compter du 1er janvier
+2022.
+
+
+
+
+Article 80 undecies A
+EN VIGUEUR DEPUIS LE 01 JANV. 2017
+
+Modifié par LOI n°2016-1917 du 29 décembre 2016 - art. 64
+
+Le traitement brut mensuel et l'indemnité de résidence que reçoivent le Président de la
+République, le Premier ministre et les autres membres du Gouvernement en application du
+I de l'article 14 de la loi de finances rectificative pour 2002 (n° 2002-1050 du 6 août 2002 )
+et, par dérogation au 1° de l'article 81 du présent code, l'indemnité de fonction définie à
+l'article 14 de la loi de finances rectificative pour 2002 du 6 août 2002 précitée sont
+imposables à l'impôt sur le revenu suivant les règles applicables aux traitements et salaires.
+
+Il en est de même de l'indemnité prévue à
+l'article 5 de l'ordonnance n° 58-1099 du 17 novembre 1958 portant loi organique pour
+l'application de l'article 23 de la Constitution et définie au II de l'article 14 précité, pour la
+part de cette indemnité égale à la somme du traitement brut mensuel et de l'indemnité de
+résidence.
+
+
+
+
+Article 80 undecies B
+EN VIGUEUR DEPUIS LE 01 JANV. 2017
+
+Modifié par LOI n°2016-1917 du 29 décembre 2016 - art. 10 (V)
+
+I. – Les indemnités de fonction perçues par les élus locaux en application du code général
+des collectivités territoriales sont imposables à l'impôt sur le revenu suivant les règles
+applicables aux traitements et salaires. (1)
+
+II. – Les pensions de retraite versées par les régimes facultatifs de retraite des élus locaux
+mis en place avant l'entrée en vigueur de la loi n° 92-108 du 3 février 1992 relative aux
+conditions d'exercice des mandats locaux sont imposables à l'impôt sur le revenu suivant
+les règles applicables aux rentes viagères constituées à titre onéreux.
+
+
+NOTA :
+(1) Loi n° 2016-1917 du 29 décembre 2016 art. 9 IV : Ces dispositions s'appliquent aux
+indemnités de fonction perçues à compter du 1er janvier 2017.
+Article 80 duodecies
+EN VIGUEUR DEPUIS LE 16 FÉVR. 2025
+
+Modifié par LOI n°2025-127 du 14 février 2025 - art. 3
+
+1. Toute indemnité versée à l'occasion de la rupture du contrat de travail constitue une
+rémunération imposable, sous réserve des dispositions suivantes.
+
+Ne constituent pas une rémunération imposable :
+
+1° Les indemnités mentionnées aux
+articles L. 1235-1, L. 1235-2, L. 1235-3, L. 1235-3-1, L. 1235-11 à L. 1235-13, L. 1235-16, au 7° de
+l'article L. 1237-18-2 et au 5° de l'article L. 1237-19-1 du code du travail
+ainsi que celles versées dans le cadre des mesures prévues au 7° du même article L. 1237-19-1
+;
+
+2° Les indemnités de licenciement ou de départ volontaire versées dans le cadre d'un plan
+de sauvegarde de l'emploi au sens des articles L. 1233-32 et
+L. 1233-61 à L. 1233-64 du code du travail ;
+
+3° La fraction des indemnités de licenciement versées en dehors du cadre d'un plan de
+sauvegarde de l'emploi au sens des articles L. 1233-32 et L. 1233-61 à L. 1233-64 du code du
+travail, qui n'excède pas :
+
+a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours
+de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de
+l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à
+l'article L. 241-3 du code de la sécurité sociale en vigueur à la date du versement des
+indemnités ;
+
+b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de
+branche, par l'accord professionnel ou interprofessionnel ou, à défaut, par la loi ;
+
+4° La fraction des indemnités de mise à la retraite qui n'excède pas :
+
+a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours
+de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de
+l'indemnité si ce seuil est supérieur, dans la limite de cinq fois le plafond mentionné à
+l'article L. 241-3 du code de la sécurité sociale en vigueur à la date du versement des
+indemnités ;
+
+b) Soit le montant de l'indemnité de mise à la retraite prévue par la convention collective
+de branche, par l'accord professionnel ou interprofessionnel ou, à défaut, par la loi ;
+
+5° (Abrogé)
+
+6° La fraction des indemnités prévues à l'article L. 1237-13 du code du travail versées à
+l'occasion de la rupture conventionnelle du contrat de travail d'un salarié, ainsi que la
+fraction des indemnités prévues aux articles 3 et 7-2 de l'annexe à l'article 33 du Statut du
+personnel administratif des chambres de commerce et d'industrie et les indemnités
+spécifiques de rupture conventionnelle versées en application de l'article 39 bis du statut
+du personnel administratif des chambres de métiers et de l'artisanat et de son annexe
+XXVIII, versées à l'occasion de la cessation d'un commun accord de la relation de travail
+d'un agent, lorsqu'ils ne sont pas en droit de bénéficier d'une pension de retraite d'un
+régime légalement obligatoire, qui n'excède pas :
+
+a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours
+de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de
+l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article
+L. 241-3 du code de la sécurité sociale en vigueur à la date de versement des indemnités ;
+
+b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de
+branche, par l'accord professionnel ou interprofessionnel, par le Statut du personnel
+administratif des chambres de commerce et d'industrie, par le statut du personnel
+administratif des chambres de métiers et de l'artisanat ou, à défaut, par la loi.
+
+Le présent 6° est applicable aux indemnités spécifiques de rupture conventionnelle versées
+en application du I de l’article 72 de la loi n° 2019-828 du 6 août 2019 de transformation de
+la fonction publique et de l’article L. 552-1 du code général de la fonction publique.
+
+2. Constitue également une rémunération imposable toute indemnité versée, à l'occasion
+de la cessation de leurs fonctions, aux mandataires sociaux, dirigeants et personnes visés à
+l'article 80 ter . Toutefois, en cas de cessation forcée des fonctions, notamment de
+révocation, seule la fraction des indemnités qui excède trois fois le plafond mentionné à
+l'article L. 241-3 du code de la sécurité sociale est imposable.
+
+
+
+
+Article 80 terdecies
+EN VIGUEUR DEPUIS LE 31 MARS 2002
+
+Création Loi n°2001-1275 du 28 décembre 2001 - art. 6
+
+Les indemnités, remboursements et allocations forfaitaires pour frais versés aux personnes
+mentionnées au troisième alinéa de l'article 80 sont, quel que soit leur objet, soumis à
+l'impôt sur le revenu.
+
+
+
+
+Article 80 quaterdecies
+EN VIGUEUR DEPUIS LE 01 JANV. 2021
+
+Modifié par Ordonnance n°2020-1142 du 16 septembre 2020 - art. 13
+
+I. – L'avantage salarial correspondant à la valeur, à leur date d'acquisition, des actions
+attribuées dans les conditions définies aux articles L. 225-197-1 à L. 225-197-5, L. 22-10-59 et
+L. 22-10-60 du code de commerce est imposé entre les mains de l'attributaire dans la
+catégorie des traitements et salaires selon les modalités prévues au 3 de l'article 200 A ,
+dans une limite annuelle de 300 000 €. La fraction de l'avantage qui excède cette limite est
+imposée entre les mains de l'attributaire suivant les règles de droit commun des traitements
+et salaires.
+
+II. – L'impôt est dû au titre de l'année au cours de laquelle le bénéficiaire a disposé de ses
+actions, les a cédées, converties au porteur ou mises en location.
+
+III. – En cas d'échange sans soulte d'actions résultant d'une opération d'offre publique, de
+fusion, de scission, de division ou de regroupement réalisée conformément à la
+réglementation en vigueur, l'impôt est dû au titre de l'année de disposition, de cession, de
+conversion au porteur ou de mise en location des actions reçues en échange.
+
+Il en est de même en cas d'opérations d'apport d'actions réalisées dans les conditions
+prévues au second alinéa du III de l'article L. 225-197-1 du code de commerce par une
+personne détenant, directement ou indirectement, moins de 10 % du capital de la société
+émettrice lorsque l'attribution a été réalisée au profit de l'ensemble des salariés de
+l'entreprise et que la société bénéficiaire de l'apport détient, directement ou
+indirectement, moins de 40 % du capital et des droits de vote de la société émettrice.
+
+IV. – Les I à III s'appliquent lorsque l'attribution est effectuée, dans les mêmes conditions,
+par une société dont le siège social est situé à l'étranger et qui est société mère ou filiale de
+l'entreprise dans laquelle l'attributaire exerce son activité.
+
+Les obligations déclaratives incombent alors à la filiale ou à la société mère française.
+
+V. – Le gain net, égal à la différence entre le prix de cession et la valeur des actions à leur
+date d'acquisition, est imposé dans les conditions prévues à l'article 150-0 A .
+
+Si les actions sont cédées pour un prix inférieur à leur valeur à la date d'acquisition, la
+moins-value est déduite du montant de l'avantage mentionné au I, dans la limite de ce
+montant.
+
+
+NOTA :
+Conformément à l'article 19 de l'ordonnance n° 2020-1142 du 16 septembre 2020, ces
+dispositions entrent en vigueur le 1er janvier 2021.
+
+
+
+
+Article 80 quindecies
+EN VIGUEUR DEPUIS LE 01 JANV. 2020
+
+Modifié par LOI n° 2019-1479 du 28 décembre 2019 - art. 8 (V)
+
+Les distributions et les gains nets afférents à des parts de fonds communs de placement à
+risques, de fonds professionnels spécialisés relevant de l'article L. 214-37 du code monétaire
+et financier dans sa rédaction antérieure à l'ordonnance n° 2013-676 du 25 juillet 2013
+modifiant le cadre juridique de la gestion d'actifs, de fonds professionnels de capital
+investissement, des actions de sociétés de capital-risque ou des droits représentatifs d'un
+placement financier dans une entité mentionnée au dernier alinéa du 8 du II de
+l'article 150-0 A , donnant lieu à des droits différents sur l'actif net ou les produits du fonds,
+de la société ou de l'entité et attribués en fonction de la qualité de la personne, ainsi que
+les distributions et gains nets mentionnés au 9 du même II, sont imposables à l'impôt sur le
+revenu suivant les règles applicables aux traitements et salaires lorsque les conditions
+prévues aux 8 ou 9 ou aux deuxième à dernier alinéas du 1 du II de l'article 163 quinquies C
+ne sont pas respectées.
+
+
+NOTA :
+Conformément au II de l'article 8 de la loi n° 2019-1479 du 28 décembre 2019, ces
+dispositions s'appliquent aux gains nets réalisés et aux distributions perçues à compter du
+1er janvier 2020.
+
+
+
+
+Article 80 sexdecies
+EN VIGUEUR DEPUIS LE 24 MAI 2019
+
+Création LOI n°2019-486 du 22 mai 2019 - art. 162
+
+Les sommes mentionnées au 2° de l'article L. 3332-11 du code du travail sont imposables à
+l'impôt sur le revenu selon les règles applicables aux traitements et salaires, à l'exception de
+celles n'excédant pas le plafond prévu au même 2° qui bénéficient de l'exonération prévue
+au a du 18° de l'article 81 du présent code.
+
+
+
+
+Article 81
+EN VIGUEUR DEPUIS LE 31 OCT. 2026
+
+Modifié par LOI n°2026-1008 du 29 octobre 2026 - art. 5
+
+Sont affranchis de l'impôt :
+
+1° Les allocations spéciales destinées à couvrir les frais inhérents à la fonction ou à l'emploi
+et effectivement utilisées conformément à leur objet. Les rémunérations des journalistes,
+rédacteurs, photographes, directeurs de journaux et critiques dramatiques et musicaux
+perçues ès qualités constituent de telles allocations à concurrence de 7 650 €. Il en est de
+même des indemnités de fonction mentionnées au I de l'article 80 undecies B, à
+concurrence d'un montant égal à 17 % du montant du traitement correspondant à l'indice
+brut terminal de l'échelle indiciaire de la fonction publique en cas de mandat unique ou, en
+cas de cumul de mandats, à une fois et demie ce même montant, et, pour les élus locaux de
+communes de moins de 3 500 habitants, à concurrence d'un montant égal à 38,75 % du
+montant du traitement correspondant à l'indice brut terminal de l'échelle indiciaire de la
+fonction publique, quel que soit le nombre de mandats. Ces dispositions ne s'appliquent
+qu'aux journalistes, rédacteurs, photographes, directeurs de journaux et critiques
+dramatiques et musicaux dont le revenu brut annuel n'excède pas 93 510 €.
+Toutefois, lorsque leur montant est fixé par voie législative, ces allocations sont toujours
+réputées utilisées conformément à leur objet et ne peuvent donner lieu à aucune
+vérification de la part de l'administration. Il en est de même des frais de mandat pris en
+charge dans les conditions prévues à l'
+article 4 sexies de l'ordonnance n° 58-1100 du 17 novembre 1958 relative au
+fonctionnement des assemblées parlementaires ;
+
+1° bis a et c (Abrogés) ;
+
+b (Transféré sous le b de l'article 80 ter) ;
+
+2° Les prestations familiales énumérées par l'article L. 511-1 du code de la sécurité sociale ,
+l'allocation de salaire unique, l'allocation de la mère au foyer et l'allocation pour frais de
+garde, maintenues dans le cadre des articles 12 et 13 de la loi n° 77-765 du 12 juillet 1977
+instituant le complément familial, l'allocation aux adultes handicapés et l'allocation
+personnalisée d'autonomie prévue par le
+chapitre II du titre III du livre II du code de l'action sociale et des familles ;
+
+2° bis L'aide personnalisée au logement prévue au 1° de l'
+article L. 821-1 du code de la construction et de l'habitation et l'allocation de logement
+prévue au b du 2° du même article ;
+
+2° ter (Abrogé) ;
+
+3° (Abrogé) ;
+
+4° a. Les pensions servies en vertu des dispositions du
+code des pensions militaires d'invalidité et des victimes de guerre ainsi que l'allocation de
+reconnaissance du combattant mentionnée aux articles L. 321-1 à L. 321-3 du même code ;
+
+b. L'allocation de reconnaissance prévue à l'article 6 de la loi n° 2005-158 du 23 février 2005
+portant reconnaissance de la Nation et contribution nationale en faveur des Français
+rapatriés ;
+
+c. L'allocation prévue à l'article 133 de la loi n° 2015-1785 du 29 décembre 2015 de finances
+pour 2016 ;
+
+d. La somme forfaitaire valant réparation prévue à l'
+article 3 de la loi n° 2022-229 du 23 février 2022 portant reconnaissance de la Nation
+envers les harkis et les autres personnes rapatriées d'Algérie anciennement de statut civil de
+droit local et réparation des préjudices subis par ceux-ci et leurs familles du fait de
+l'indignité de leurs conditions d'accueil et de vie dans certaines structures sur le territoire
+français ;
+
+d bis. La somme forfaitaire valant réparation prévue à l'
+article 3 de la loi n° 2026-1008 du 29 octobre 2026 portant reconnaissance de la Nation
+envers les rapatriés d'Indochine et réparation des préjudices subis par ceux-ci et leurs
+familles du fait de l'indignité de leurs conditions d'accueil et de vie dans certaines
+structures sur le territoire français ;
+
+e. Les rentes ou capitaux versés en application du décret n° 2000-657 du 13 juillet 2000
+instituant une mesure de réparation pour les orphelins dont les parents ont été victimes de
+persécutions antisémites ou du décret n° 2004-751 du 27 juillet 2004 instituant une aide
+financière en reconnaissance des souffrances endurées par les orphelins dont les parents
+ont été victimes d'actes de barbarie durant la Deuxième Guerre mondiale ;
+
+4° bis Les prestations de retraite versées sous forme de capital :
+
+a) En application des troisième à septième alinéas de l'
+article L. 132-23 du code des assurances ou des 1° à 5° du I de l'
+article L. 224-4 du code monétaire et financier ;
+
+b) Lorsqu'elles sont issues des versements mentionnés au 2° de l'article L. 224-2 du code
+monétaire et financier qui sont exonérés ;
+
+c) Pour la part correspondant au montant des versements mentionnés au 1° de l'article L.
+224-2 du code monétaire et financier qui n'ont pas fait l'objet d'une déduction du revenu
+imposable en application de l'option prévue au deuxième alinéa de l'
+article L. 224-20 du même code , celle correspondant au montant des versements
+mentionnés au 2° de l'article L. 224-2 du code précité qui ne sont pas exonérés ou celle
+correspondant au montant des versements mentionnés au dernier alinéa de l'article 163
+quinvicies du présent code ;
+
+5° et 6° (Repris avec le 4°) ;
+
+7° (Abrogé) ;
+
+8° Les indemnités temporaires, à hauteur de 50 % de leur montant, ainsi que les prestations
+et rentes viagères, servies aux victimes d'accidents du travail ou à leurs ayants droit ;
+
+9° Les allocations, indemnités et prestations servies, sous quelque forme que ce soit, par
+l'Etat, les collectivités et les établissements publics, en application des lois et décrets
+d'assistance et d'assurance ;
+
+9° bis Les rentes viagères servies en représentation de dommages-intérêts pour la réparation
+d'un préjudice corporel ayant entraîné pour la victime une incapacité permanente totale
+l'obligeant à avoir recours à l'assistance d'une tierce personne pour effectuer les actes
+ordinaires de la vie ;
+
+9° ter a. La prestation de compensation servie en application des dispositions de l'
+article L. 245-1 du code de l'action sociale et des familles ;
+
+b. Les sommes perçues à titre de dédommagement par les aidants familiaux dans les
+conditions définies à l'article L. 245-12 du code de l'action sociale et des familles ;
+9° quater (Abrogé) ;
+
+9° quinquies La prime d'activité mentionnée à l'
+article L. 841-1 du code de la sécurité sociale ;
+
+9° septies (Abrogé) ;
+
+10° Les rentes viagères servies par application de l'article 96 de la loi du 30 décembre 1928,
+de l'article 5 de la loi du 17 septembre 1932, de l'article 1er de la loi du 1er octobre 1936 et
+de l'article 6 de la loi n° 652 du 26 juin 1942 ;
+
+11° (Abrogé) ;
+
+12° Les retraites mutuelles servies aux anciens combattants et victimes de la guerre dans le
+cadre des dispositions de l'article L222-2 du code de la mutualité ;
+
+13° (Dispositions périmées) ;
+
+14° La fraction des pensions temporaires d'orphelins qui correspond au montant des
+prestations familiales auxquelles aurait eu droit le parent décédé ;
+
+14° bis Les pensions temporaires d'orphelin, à concurrence de l'allocation aux adultes
+handicapés, lorsqu'elles remplacent cette allocation en tout ou partie du fait de la loi ;
+
+14° ter L'indemnité prévue par l'article L. 1121-11 du code de la santé publique ;
+
+15° Les prestations, visées aux articles L. 325-1 et
+L. 325-2 du code rural et de la pêche maritime dans le cadre de l'entraide entre
+agriculteurs.
+
+Ces dispositions pourront être étendues par décret en conseil d'Etat aux départements
+d'outre-mer ;
+
+16° (disjoint) ;
+
+16° bis et 16 ter (Transférés sous l'article 81 ter) ;
+
+16° quater (Périmé) ;
+
+17° a. Les prestations de subsistance, d'équipement et de logement ainsi que l'indemnité
+forfaitaire d'entretien allouées, en application de l'
+article L. 104 du code du service national , au personnel accomplissant le service national
+actif dans le service de la coopération ou dans le service de l'aide technique ;
+
+b. L'indemnité mensuelle et l'indemnité supplémentaire versées dans le cadre de
+l'accomplissement d'un volontariat international en application de l'
+article L. 122-12 du code du service national ;
+c. L'allocation et la prime versées dans le cadre du contrat de volontariat pour l'insertion
+conformément à l'article L. 130-3 du code du service national ;
+
+d. L'indemnité versée dans le cadre d'un contrat de volontariat de solidarité internationale
+en application de l'article 7 de la loi n° 2005-159 du 23 février 2005 relative au contrat de
+volontariat de solidarité internationale ;
+
+e. L'indemnité versée, les prestations de subsistance, d'équipement et de logement ainsi
+que l'avantage résultant de la contribution de la personne morale agréée au financement
+des titres-repas dans le cadre d'un engagement de service civique ou d'un volontariat
+associatif en application des articles L. 120-21 et L. 120-22 du code du service national ;
+
+f. L'avantage résultant pour le bénévole de la contribution de l'association au financement
+de chèques-repas en application de l'article 12 de la loi n° 2006-586 du 23 mai 2006 relative
+à l'engagement éducatif ;
+
+17° bis (Sans objet) ;
+
+17° ter Le versement complémentaire effectué par les sociétés coopératives de production
+en application de l'article 40 de la loi n° 78-763 du 19 juillet 1978 portant statut de ces
+sociétés, à l'occasion de l'émission de parts sociales destinées exclusivement à leurs salariés
+;
+
+18° a) Les sommes versées par l'entreprise en application de plans d'épargne constitués
+conformément aux dispositions du titre III du livre III de la troisième partie du code du
+travail ;
+
+a bis) Dans la limite du plafond prévu à l'article L. 3332-11 du code du travail diminué du
+montant des versements mentionnés au a, les versements des entreprises prévus au titre III
+du livre III de la troisième partie de ce code ou ceux issus des droits inscrits au compte-
+épargne temps qui correspondent à un abondement de l'employeur en temps ou en argent,
+mentionnés au 2° de l'article L. 224-2 du code monétaire et financier, dans un plan
+d'épargne retraite mentionné à l'article L. 224-13 du même code ;
+
+a ter) Dans la limite du plafond prévu au troisième alinéa du 2° de l'article 83, les sommes
+issues des droits inscrits au compte-épargne temps qui correspondent à un abondement de
+l'employeur en temps ou en argent mentionnées au 2° de l'article L. 224-2 du code
+monétaire et financier, versées dans un plan d'épargne retraite mentionné à l'article L. 224-
+23 du même code ;
+
+b) Les sommes versées par le salarié pour alimenter un plan d'épargne pour la retraite
+collectif dans les conditions fixées à l'article L. 3152-4 du code du travail ou du deuxième
+alinéa de l'article L. 3334-8 du même code ;
+
+b bis) Dans la limite de dix jours par an, les sommes mentionnées au 2° de l'article L. 224-2
+du code monétaire et financier issues de droits inscrits au compte épargne-temps qui ne
+correspondent pas à un abondement de l'employeur en temps ou en argent ou, en
+l'absence de compte d'épargne temps dans l'entreprise, à celles correspondant à des jours
+de repos non pris, qui sont versées dans un plan d'épargne retraite mentionné à l'article L.
+224-13 ou à l'article L. 224-23 du même code ;
+
+18° bis Dans la limite du montant prévu au premier alinéa de l'
+article L. 3315-2 du code du travail , les sommes reçues au titre de l'intéressement et
+affectées à la réalisation de plans d'épargne constitués conformément au
+titre III du livre III de la troisième partie du code du travail ou, en application du 2° de l'
+article L. 224-2 du code monétaire et financier , à la réalisation d'un plan d'épargne retraite
+mentionné à l'article L. 224-13 ou à l'article L. 224-23 du même code .
+
+L'exonération s'applique sous réserve du dépôt de l'accord d'intéressement, dans les
+conditions prévues aux articles L. 3313-3 et L. 3314-4 du code du travail , auprès de
+l'autorité administrative compétente.
+
+Les dispositions du premier alinéa bénéficient également, dans les mêmes conditions et
+limites aux dividendes des actions de travail attribuées aux salariés des sociétés anonymes à
+participation ouvrière régies par la loi du 26 avril 1917, à compter du 1er janvier 1991 ;
+
+18° ter Les sommes versées par les employeurs au titre du financement de contrats de
+retraite qui sont assujetties à la contribution mentionnée à l'
+article L. 137-11-2 du code de la sécurité sociale , ainsi que le montant de la revalorisation
+des droits correspondants prévue au 5° du I du même article ;
+
+19° Dans la limite de 7,32 € par titre, le complément de rémunération résultant de la
+contribution de l'employeur à l'acquisition par le salarié des titres-restaurant émis
+conformément aux dispositions du
+chapitre II du titre VI du livre II de la troisième partie du code du travail , lorsque cette
+contribution est comprise entre un minimum et un maximum fixés par arrêté du ministre
+chargé du budget. La limite d'exonération est relevée chaque année dans la même
+proportion que la variation de l'indice des prix à la consommation hors tabac entre le 1er
+octobre de l'avant-dernière année et le 1er octobre de l'année précédant celle de
+l'acquisition des titres-restaurant et arrondie, s'il y a lieu, au centime d'euro le plus proche.
+
+Cette exonération est subordonnée à la condition que le salarié se conforme aux
+obligations qui sont mises à sa charge par le même chapitre II ;
+
+19° bis l'avantage résultant de la contribution de l'employeur à l'acquisition des chèques-
+vacances dans les conditions et limite prévues à la
+section 1 du chapitre Ier du titre Ier du livre IV du code du tourisme ;
+
+19° ter a. L'avantage résultant de la prise en charge obligatoire par l'employeur du prix des
+titres d'abonnement souscrits par les salariés pour les déplacements effectués au moyen de
+transports publics de voyageurs ou de services publics de location de vélos entre leur
+résidence habituelle et leur lieu de travail, conformément à l'article L. 3261-2 du code du
+travail ;
+b. L'avantage résultant de la prise en charge par l'employeur des frais de carburant ou des
+frais exposés pour l'alimentation de véhicules électriques, hybrides rechargeables ou
+hydrogène engagés par les salariés dans les conditions prévues à l'
+article L. 3261-3 du code du travail et des frais mentionnés à l'article L. 3261-3-1 du même
+code, dans la limite globale de 600 € par an, dont 300 € au maximum pour les frais de
+carburant ;
+
+Lorsque la prise en charge des frais de transport personnel engagés par les salariés en
+application de l'article L. 3261-3-1 du code du travail est cumulée avec la prise en charge
+prévue à l'article L. 3261-2 du même code, l'avantage résultant de ces deux prises en charge
+ne peut dépasser le montant maximal entre 900 € par an et le montant de l'avantage
+mentionné au a du présent 19° ter ;
+
+c. En l'absence de prise en charge prévue à l'article L. 3261-2 du code du travail , l'avantage
+résultant de la prise en charge, par une collectivité territoriale, par un établissement public
+de coopération intercommunale ou par l'opérateur France Travail, des frais de carburant ou
+d'alimentation de véhicules électriques engagés par les salariés pour leurs déplacements
+entre leur résidence habituelle et leur lieu de travail lorsque ceux-ci sont situés à une
+distance d'au moins trente kilomètres l'un de l'autre, ou pour leurs déplacements entre leur
+résidence habituelle et leur lieu de travail en tant que conducteur en covoiturage quelle que
+soit la distance, dans la limite de 310 € par an ;
+
+19° quater L'avantage résultant de l'allocation versée par les autorités mentionnées aux
+articles L. 1231-1, L. 1231-3 et L. 1241-1 du code des transports au conducteur qui effectue un
+déplacement ou propose un trajet ou au passager qui effectue un déplacement en
+covoiturage dans les conditions prévues aux troisième à sixième alinéas de l'article L. 1231-15
+et aux neuvième à douzième alinéas du I de l'article L. 1241-1du même code ;
+
+19° quinquies L'avantage résultant de l'allocation versée par les autorités mentionnées aux
+articles L. 1231-1 , L. 1231-3 et L. 1241-1 dudit code au conducteur qui effectue un
+déplacement en covoiturage dans les conditions prévues à l'avant-dernier alinéa de l'article
+L. 1231-15 et au dernier alinéa du I de l'article L. 1241-1 du même code , jusqu'au 31
+décembre 2022 ;
+
+20° Les attributions gratuites d'actions :
+
+a. (Abrogé)
+
+b. (Abrogé)
+
+c. Des sociétés centrales d'assurances définies à l'article L. 322-12 du code des assurances ,
+faites au personnel des entreprises nationales d'assurances en application des articles L.
+322-13 et L. 322-22 du code précité ;
+
+d. (disjoint)
+
+21° (Abrogé)
+22° (Abrogé)
+
+23° L'indemnité compensatoire pour frais de transport attribuée aux magistrats, militaires,
+fonctionnaires et agents de la fonction publique de l'Etat, aux fonctionnaires et agents de la
+fonction publique hospitalière, aux fonctionnaires et agents des collectivités territoriales et
+de leurs établissements publics et aux agents de droit public de La Poste et de France
+Télécom en service dans les départements de la Haute-Corse et de la Corse-du-Sud ;
+
+23° bis Les indemnités versées aux militaires au titre de leur participation aux opérations
+visant à la défense de la souveraineté de la France et à la préservation de l'intégrité de son
+territoire, engagées ou renforcées à la suite des attentats commis sur le territoire national
+en 2015 ;
+
+23° ter L'indemnité journalière d'absence temporaire versée aux personnels des compagnies
+républicaines de sécurité en application du décret n° 61-1066 du 26 septembre 1961
+instituant une indemnité journalière d'absence temporaire en faveur des personnels des
+compagnies républicaines de sécurité se déplaçant en unité ou fraction d'unité dans les
+départements métropolitains et les départements d'outre-mer, ainsi que celle versée aux
+gendarmes mobiles en application du décret n° 76-826 du 24 août 1976 instituant en
+métropole une indemnité journalière d'absence temporaire en faveur des militaires de la
+gendarmerie déplacés en unité ou fraction d'unité, du décret n° 76-827 du 24 août 1976
+instituant dans les départements et territoires d'outre-mer une indemnité journalière
+d'absence temporaire en faveur des militaires de la gendarmerie déplacés en unité ou
+fraction d'unité sur réquisition de l'autorité civile et du décret n° 79-148 du 15 février 1979
+instituant dans les territoires d'outre-mer une indemnité journalière d'absence temporaire
+en faveur des militaires de la gendarmerie déplacés en unité ou fraction d'unité sur
+réquisition de l'autorité civile ;
+
+24° (Abrogé) ;
+
+25° La valeur des actions de la société Air France que l'Etat cède gratuitement à ceux de ses
+salariés qui consentent une réduction de leurs salaires pendant une durée de trois ans, dans
+les conditions fixées par l'article 17 de la loi n° 94-679 du 8 août 1994 et pour la durée de
+leur carrière professionnelle dans les conditions fixées par l'
+article 51 de la loi n° 98-546 du 2 juillet 1998 portant diverses dispositions d'ordre
+économique et financier ;
+
+26° L'indemnisation ou, le cas échéant, la valeur des actions attribuées à ce titre, prévue à l'
+article L. 225-270 du code de commerce ;
+
+27° L'allocation forfaitaire complémentaire, les aides spécifiques au logement et les aides
+spécifiques en faveur des conjoints survivants servies en application de la
+loi n° 94-488 du 11 juin 1994 relative aux rapatriés anciens membres des formations
+supplétives et assimilés ou victimes de la captivité en Algérie ;
+
+28° (Sans objet)
+29° Les indemnités, l'allocation de vétérance personnelle ou de reversion, la prestation de
+fidélisation et de reconnaissance et la nouvelle prestation de fidélisation et de
+reconnaissance servies aux sapeurs-pompiers volontaires ou à leurs ayants droit, en
+application du titre III de la loi n° 96-370 du 3 mai 1996 relative au développement du
+volontariat dans les corps de sapeurs-pompiers ;
+
+29° bis La solde et les accessoires versés en application du premier alinéa de l'
+article L. 4251-1 du code de la défense ainsi que la prime de fidélité et les autres mesures
+d'encouragement versées en application du second alinéa du même article L. 4251-1 ;
+
+30° Le pécule modulable d'incitation au départ des militaires, versé en application du I de l'
+article 38 de la loi n° 2013-1168 du 18 décembre 2013 relative à la programmation militaire
+pour les années 2014 à 2019 et portant diverses dispositions concernant la défense et la
+sécurité nationale ;
+
+30° bis L'indemnité de départ volontaire versée en application du I de l'
+article 150 de la loi n° 2008-1425 du 27 décembre 2008 de finances pour 2009 ;
+
+31° (Périmé)
+
+31° bis (Abrogé) (1)
+
+32° L'indemnité de cessation d'activité prévue au V de l'article 41 de la loi de financement
+de la sécurité sociale pour 1999 (n° 98-1194 du 23 décembre 1998) ;
+
+33° L'indemnité de cessation anticipée d'activité versée en application d'une convention
+collective de branche, d'un accord professionnel ou interprofessionnel, d'un accord
+d'entreprise, du contrat de travail ou d'une disposition unilatérale de l'employeur aux
+marins exposés ou ayant été exposés à l'amiante admis au bénéfice d'une allocation de
+cessation anticipée d'activité visée au 9° de l'article L. 12 du
+code des pensions de retraite des marins français du commerce, de pêche ou de plaisance ;
+
+33° bis Les indemnités versées, sous quelque forme que ce soit, aux victimes de l'amiante
+ou à leurs ayants droit par le Fonds d'indemnisation des victimes de l'amiante en
+application de l'article 53 de la loi de financement de la sécurité sociale pour 2001 (n° 2000-
+1257 du 23 décembre 2000) ou par décision de justice ;
+
+33° ter Les indemnités versées aux personnes souffrant de maladies radio-induites ou à leurs
+ayants droit, en application de la loi n° 2010-2 du 5 janvier 2010 relative à la reconnaissance
+et à l'indemnisation des victimes des essais nucléaires français ;
+
+34° (Abrogé) ;
+
+35° (Abrogé) ;
+
+36° Sur option des bénéficiaires, dans le cadre d'une déclaration des revenus personnelle
+ou de celle du foyer fiscal de rattachement, les salaires versés aux personnes âgées de vingt-
+cinq ans au plus au 1er janvier de l'année d'imposition, à l'exception des agents publics
+percevant une rémunération dans le cadre de leur formation, en rémunération d'activités
+exercées pendant leurs études, secondaires ou supérieures, ou exercées durant leurs congés
+scolaires ou universitaires, dans la limite de trois fois le montant mensuel du salaire
+minimum de croissance ;
+
+37° L'aide financière mentionnée aux articles L. 7233-4 et L. 7233-5 du code du travail ;
+
+38° Le revenu supplémentaire temporaire d'activité versé, en application du
+décret n° 2009-602 du 27 mai 2009 relatif au revenu supplémentaire temporaire d'activité,
+dans les départements de la Guadeloupe, de la Guyane, de la Martinique et de La Réunion ;
+
+39° Les primes liées aux performances versées par l'Etat, en 2018, aux sportifs de l'équipe
+de France médaillés aux jeux Olympiques et Paralympiques et, le cas échéant, à leurs guides.
+
+
+NOTA :
+Conformément au II de l'article 9 de la loi n° 2026-103 du 19 février 2026, ces dispositions,
+dans leur rédaction résultant du I du même article, s'appliquent à compter du 1er janvier
+2026.
+
+Conformément au II de l'article 4 de la loi n° 2021-1900 du 30 décembre 2021, la
+modification du montant du c du 19° ter du present article prévue par le I dudit article 4
+s'applique a l'imposition des revenus de l'année 2022.
+
+
+
+
+Article 81 bis
+EN VIGUEUR DEPUIS LE 12 JUIL. 2014
+
+Modifié par LOI n°2014-788 du 10 juillet 2014 - art. 7
+
+Les salaires versés aux apprentis munis d'un contrat répondant aux conditions posées par le
+code du travail ainsi que la gratification mentionnée à l'article L. 124-6 du code de
+l'éducation versée aux stagiaires lors d'un stage ou d'une période de formation en milieu
+professionnel sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du
+salaire minimum de croissance. Cette disposition s'applique à l'apprenti ou au stagiaire
+personnellement imposable ou au contribuable qui l'a à sa charge.
+
+
+
+
+Article 81 ter
+EN VIGUEUR DEPUIS LE 06 JUIN 2015
+
+Modifié par DÉCRET n°2015-608 du 3 juin 2015 - art. 1
+
+Sont affranchis de l'impôt dans la limite annuelle de 460 € :
+
+1. (Sans objet) ;
+2. Le montant des prélèvements opérés sur les salaires à l'occasion de la souscription des
+parts sociales émises par les sociétés coopératives de production et destinées
+exclusivement à leurs salariés, dans les conditions fixées par les articles 35 à 44 de la loi n°
+78-763 du 19 juillet 1978 portant statut de ces sociétés.
+
+
+NOTA :
+Modifications effectuées en conséquence de l'article 29-I [4°] de la loi n° 2001-152 du 19
+février 2001 et de l'article 30-I de la loi n° 2014-856 du 31 juillet 2014.
+
+
+
+
+Article 81 quater
+EN VIGUEUR DU 22 AOÛT 2008 AU 18 AOÛT 2012
+
+Abrogé par LOI n°2012-958 du 16 août 2012 - art. 3 (V)
+Modifié par Décret n°2011-645 du 9 juin 2011 - art. 1 (V)
+Modifié par Ordonnance n°2010-462 du 6 mai 2010 - art. 1
+Modifié par LOI n°2008-789 du 20 août 2008 - art. 23 (V)
+
+I.-Sont exonérés de l'impôt sur le revenu :
+
+1° Les salaires versés aux salariés au titre des heures supplémentaires de travail définies à
+l'article L. 3121-11 du code du travail et, pour les salariés relevant de conventions de forfait
+annuel en heures prévues à l'article L. 3121-42 du même code, des heures effectuées au-delà
+de 1 607 heures, ainsi que des heures effectuées en application du troisième alinéa de
+l'article L. 3123-7 du même code. Sont exonérés les salaires versés au titre des heures
+supplémentaires mentionnées à l'article L. 3122-4 du même code, à l'exception des heures
+effectuées entre 1 607 heures et la durée annuelle fixée par l'accord lorsqu'elle lui est
+inférieure.
+
+L'exonération mentionnée au premier alinéa est également applicable à la majoration de
+salaire versée, dans le cadre des conventions de forfait annuel en jours, en contrepartie de
+la renonciation par les salariés, au-delà du plafond de deux cent dix-huit jours mentionné à
+l'article L. 3121-44 du code du travail , à des jours de repos dans les conditions prévues à
+l'article L. 3121-45 du même code ;
+
+2° Les salaires versés aux salariés à temps partiel au titre des heures complémentaires de
+travail définies au 4° de l'article L. 3123-14 , aux articles
+L. 3123-17 et L. 3123-18 du code du travail ou définies au onzième alinéa de l'article
+L. 212-4-3 du même code applicable à la date de publication de la
+loi n° 2000-37 du 19 janvier 2000 relative à la réduction négociée du temps de travail ;
+
+3° Les salaires versés aux salariés par les particuliers employeurs au titre des heures
+supplémentaires qu'ils réalisent ;
+
+4° Les salaires versés aux assistants maternels régis par les articles L. 421-1 et suivants et
+L. 423-1 et suivants du code de l'action sociale et des familles au titre des heures
+supplémentaires qu'ils accomplissent au-delà d'une durée hebdomadaire de quarante-cinq
+heures, ainsi que les salaires qui leur sont versés au titre des heures complémentaires
+accomplies au sens de la convention collective nationale qui leur est applicable ;
+
+5° Les éléments de rémunération versés aux agents publics titulaires ou non titulaires au
+titre, selon des modalités prévues par décret, des heures supplémentaires qu'ils réalisent ou
+du temps de travail additionnel effectif ;
+
+6° Les salaires versés aux autres salariés dont la durée du travail ne relève pas des
+dispositions du titre II du livre Ier de la troisième partie du code du travail ou du chapitre III
+du titre Ier du livre VII du code rural et de la pêche maritime au titre, selon des modalités
+prévues par décret, des heures supplémentaires ou complémentaires de travail qu'ils
+effectuent ou, dans le cadre de conventions de forfait en jours, les salaires versés en
+contrepartie des jours de repos auxquels les salariés auront renoncé au-delà du plafond de
+deux cent dix-huit jours.
+
+II.-L'exonération prévue au premier alinéa du I s'applique :
+
+1° Aux rémunérations mentionnées aux 1° à 4° et au 6° du I et, en ce qui concerne la
+majoration salariale correspondante, dans la limite :
+
+a) Des taux prévus par la convention collective ou l'accord professionnel ou
+interprofessionnel applicable ;
+
+b) A défaut d'une telle convention ou d'un tel accord :
+
+-pour les heures supplémentaires, des taux de 25 % ou 50 %, selon le cas, prévus au premier
+alinéa de l'article L. 3121-22 du code du travail et au I de l'article L. 713-6 du code rural et de
+la pêche maritime ;
+
+-pour les heures complémentaires, du taux de 25 % ;
+
+-pour les heures effectuées au-delà de 1 607 heures dans le cadre de la convention de
+forfait prévue à l'article L. 3121-46 du code du travail , du taux de 25 % de la rémunération
+horaire déterminée à partir du rapport entre la rémunération annuelle forfaitaire et le
+nombre d'heures de travail prévu dans le forfait, les heures au-delà de la durée légale étant
+pondérées en fonction des taux de majoration applicables à leur rémunération ;
+
+2° A la majoration de salaire versée dans le cadre des conventions de forfait mentionnées
+au second alinéa du 1° du I et au 6° du I, dans la limite de la rémunération journalière
+déterminée à partir du rapport entre la rémunération annuelle forfaitaire et le nombre de
+jours de travail prévu dans le forfait, majorée de 25 % ;
+
+3° Aux éléments de rémunération mentionnés au 5° du I dans la limite des dispositions
+applicables aux agents concernés.
+
+III.-Les I et II sont applicables sous réserve du respect par l'employeur des dispositions
+légales et conventionnelles relatives à la durée du travail.
+Les I et II ne sont pas applicables lorsque les salaires ou éléments de rémunération qui y
+sont mentionnés se substituent à d'autres éléments de rémunération au sens de l'article 79 ,
+à moins qu'un délai de douze mois ne se soit écoulé entre le dernier versement de l'élément
+de rémunération en tout ou partie supprimé et le premier versement des salaires ou
+éléments de rémunération précités.
+
+De même, ils ne sont pas applicables :
+
+-à la rémunération des heures complémentaires lorsque ces heures sont accomplies de
+manière régulière au sens de l'article L. 3123-15 du code du travail , sauf si elles sont
+intégrées à l'horaire contractuel de travail pendant une durée minimale fixée par décret ;
+
+-à la rémunération d'heures qui n'auraient pas été des heures supplémentaires sans
+abaissement, après le 20 juin 2007, de la limite haute hebdomadaire mentionnée à l'article
+L. 3122-4 du code du travail.
+
+
+
+
+Article 81 quater
+EN VIGUEUR DEPUIS LE 18 AOÛT 2022
+
+Modifié par LOI n°2022-1157 du 16 août 2022 - art. 4 (V)
+
+I.- Sont exonérés de l'impôt sur le revenu les rémunérations, les majorations et les éléments
+de rémunérations mentionnés aux I et III de l'article L. 241-17 du code de la sécurité sociale ,
+dans les conditions et limites fixées au même article L. 241-17 et dans une limite annuelle
+égale à 7 500 €.
+
+II.-(Abrogé).
+
+III.- Le bénéfice de l'exonération prévue au présent article est subordonné au respect de la
+condition prévue au V de l'article L. 241-17 du code de la sécurité sociale .
+
+
+NOTA :
+Conformément au II de l’article 4 de la loi n° 2022-1157 du 16 août 2022, ces dispositions
+s'appliquent aux rémunérations versées à raison des heures supplémentaires et
+complémentaires réalisées à compter du 1er janvier 2022.
+
+
+
+1 bis : Dispositions applicables aux salariés détachés à l'étranger et à certains
+personnels navigants (Article 81 A)
+Article 81 A
+EN VIGUEUR DEPUIS LE 21 FÉVR. 2026
+
+Modifié par LOI n°2026-103 du 19 février 2026 - art. 3 (V)
+I. – Les personnes domiciliées en France au sens de l'article 4 B qui exercent une activité
+salariée et sont envoyées par un employeur dans un Etat autre que la France et que celui du
+lieu d'établissement de cet employeur peuvent bénéficier d'une exonération d'impôt sur le
+revenu à raison des salaires perçus en rémunération de l'activité exercée dans l'Etat où elles
+sont envoyées.
+
+L'employeur doit être établi en France ou dans un autre Etat membre de l'Union
+européenne, ou dans un autre Etat partie à l'accord sur l'Espace économique européen
+ayant conclu avec la France une convention d'assistance administrative en vue de lutter
+contre la fraude et l'évasion fiscales.
+
+L'exonération d'impôt sur le revenu mentionnée au premier alinéa est accordée si les
+personnes justifient remplir l'une des conditions suivantes :
+
+1° Avoir été effectivement soumises, sur les rémunérations en cause, à un impôt sur le
+revenu dans l'Etat où s'exerce leur activité et sous réserve que cet impôt soit au moins égal
+aux deux tiers de celui qu'elles auraient à supporter en France sur la même base
+d'imposition ;
+
+2° Avoir exercé l'activité salariée dans les conditions mentionnées aux premier et deuxième
+alinéas :
+
+– soit pendant une durée supérieure à cent quatre-vingt-trois jours au cours d'une période
+de douze mois consécutifs lorsqu'elle se rapporte aux domaines suivants :
+
+a) Chantiers de construction ou de montage, installation d'ensembles industriels, leur mise
+en route, leur exploitation et l'ingénierie y afférente ;
+
+b) Recherche ou extraction de ressources naturelles ;
+
+c) Navigation à bord de navires armés au commerce et immatriculés au registre
+international français ;
+
+d) Navigation à bord de navires armés au commerce et immatriculés à Wallis-et-Futuna ;
+
+– soit pendant une durée supérieure à cent vingt jours au cours d'une période de douze
+mois consécutifs lorsqu'elle se rapporte à des activités de prospection commerciale.
+
+Les dispositions du 2° ne s'appliquent ni aux travailleurs frontaliers ni aux agents de la
+fonction publique.
+
+II. – Lorsque les personnes mentionnées au premier alinéa du I ne remplissent pas les
+conditions définies aux 1° et 2° du même I, les suppléments de rémunération qui leur sont
+éventuellement versés au titre de leur séjour dans un autre Etat sont exonérés d'impôt sur
+le revenu en France s'ils réunissent les conditions suivantes :
+
+1° Etre versés en contrepartie de séjours effectués dans l'intérêt direct et exclusif de
+l'employeur ;
+2° Etre justifiés par un déplacement nécessitant une résidence d'une durée effective d'au
+moins vingt-quatre heures dans un autre Etat ;
+
+3° Etre déterminés dans leur montant préalablement aux séjours dans un autre Etat et en
+rapport, d'une part, avec le nombre, la durée et le lieu de ces séjours et, d'autre part, avec
+la rémunération versée aux salariés compte non tenu des suppléments mentionnés au
+premier alinéa. Le montant des suppléments de rémunération ne peut pas excéder 40 % de
+celui de la rémunération précédemment définie.
+
+
+NOTA :
+Conformément au II de l'article 3 de la loi n° 2026-103 du 19 février 2026 de finances pour
+2026, ces dispositions, dans leur rédaction issue du I dudit article, s'appliquent à compter
+du 1er janvier 2026.
+
+
+
+
+1 ter : Dispositions applicables aux impatriés (Article 81 D)
+    a : Personnes détachées en France
+    Article 81 B
+    EN VIGUEUR DU 31 DÉC. 2005 AU 01 JANV. 2017
+
+    Abrogé par LOI n°2016-1917 du 29 décembre 2016 - art. 71 (V)
+    Modifié par Loi n°2005-1720 du 30 décembre 2005 - art. 54 (V) JORF 31 décembre 2005
+
+    I.-Les salariés et les personnes mentionnées aux 1°, 2° et 3° du b de l'article 80 ter
+    appelés par une entreprise établie dans un autre Etat à occuper un emploi dans une
+    entreprise établie en France pendant une période limitée ne sont pas soumis à l'impôt à
+    raison des éléments de leur rémunération directement liés à cette situation. Cette
+    disposition s'applique jusqu'au 31 décembre de la cinquième année suivant celle de leur
+    prise de fonctions et à la condition que les personnes concernées n'aient pas été
+    fiscalement domiciliées en France au cours des cinq années civiles précédant celle de
+    cette prise de fonctions.
+
+    II.-Si la part de la rémunération soumise à l'impôt sur le revenu en application du I est
+    inférieure à la rémunération versée au titre de fonctions analogues dans l'entreprise ou,
+    à défaut, dans des entreprises similaires établies en France, la différence est réintégrée
+    dans les bases imposables de l'intéressé.
+
+    III.-Les salariés et personnes mentionnés au I sont, sur option, exonérés pour la fraction
+    de leur rémunération correspondant à l'activité qu'ils exercent à l'étranger pendant la
+    période définie au I, sans que la fraction ainsi exonérée puisse excéder 20 % de la
+    rémunération imposable résultant des I et II.
+
+
+
+
+    b : Salariés et dirigeants de la Chambre de commerce internationale (Article 81 D)
+    Article 81 D
+    EN VIGUEUR DEPUIS LE 12 JUIN 2011
+
+    Modifié par Décret n°2011-645 du 9 juin 2011 - art. 1
+
+    Les salariés et dirigeants appelés de l'étranger pour occuper un emploi auprès de la
+    Chambre de commerce internationale en France ne sont pas soumis à l'impôt sur le
+    revenu à raison des traitements et salaires qui leur sont versés à ce titre.
+
+    Le premier alinéa est applicable sous réserve que les personnes concernées n'aient pas
+    été fiscalement domiciliées en France au cours des cinq années civiles précédant celle
+    de leur prise de fonctions et, jusqu'au 31 décembre de la cinquième année civile suivant
+    celle de cette prise de fonctions, au titre des années à raison desquelles elles sont
+    fiscalement domiciliées en France au sens des a et b du 1 de l'article 4 B .
+
+    Les salariés et personnes mentionnées au premier alinéa ne peuvent se prévaloir de
+    l'article 155 B .
+
+
+
+
+2 : Détermination du revenu imposable (Articles 82 à 84 A)
+Article 82
+EN VIGUEUR DEPUIS LE 07 MAI 2012
+
+Modifié par Décret n°2012-653 du 4 mai 2012 - art. 1
+
+Pour la détermination des bases d'imposition, il est tenu compte du montant net des
+traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de
+tous les avantages en argent ou en nature accordés aux intéressés en sus des traitements,
+indemnités, émoluments, salaires, pensions et rentes viagères proprement dits. Toutefois les
+logements mis à la disposition des personnels de la gendarmerie, dans les conditions
+prévues par l'article D. 14 du code du domaine de l'Etat ou par
+l'article D. 2124-75 du code général de la propriété des personnes publiques , ne sont pas
+considérés comme un avantage en nature.
+
+Le montant des rémunérations allouées sous la forme d'avantages en nature est évalué
+selon les règles établies pour le calcul des cotisations de sécurité sociale en application de
+l'article L. 242-1 du code de la sécurité sociale ou de
+l'article L. 741-10 du code rural et de la pêche maritime .
+
+
+NOTA :
+Modifications effectuées en conséquence des articles 2 et 3-I [2°] du décret n° 2011-1612 du
+22 novembre 2011.
+Article 83
+EN VIGUEUR DEPUIS LE 01 JUIL. 2026
+
+Modifié par Décret n°2026-562 du 29 juin 2026 - art. 2
+
+Le montant net du revenu imposable est déterminé en déduisant du montant brut des
+sommes payées et des avantages en argent ou en nature accordés :
+
+1° Les cotisations de sécurité sociale, y compris :
+
+a) Les cotisations d'assurance vieillesse versées en exercice des facultés de rachat prévues
+aux articles L. 351-14-1 du code de la sécurité sociale, L. 9 bis du code des pensions civiles et
+militaires de retraite, ainsi que celles prévues par des dispositions réglementaires ayant le
+même objet prises sur le fondement de l'article L. 711-1 du code de la sécurité sociale ;
+
+b) Les cotisations versées aux régimes de retraite complémentaire mentionnés au
+chapitre Ier du titre II du livre IX du code de la sécurité sociale ;
+
+c) Les cotisations au régime public de retraite additionnel obligatoire institué par
+l'article 76 de la loi n° 2003-775 du 21 août 2003 portant réforme des retraites ;
+
+1° 0 bis Les cotisations versées conformément aux dispositions du règlement CEE n° 1408/71
+du Conseil du 14 juin 1971 relatif à l'application des régimes de sécurité sociale aux
+travailleurs salariés et aux membres de leur famille qui se déplacent à l'intérieur de la
+Communauté ou conformément aux stipulations d'une convention ou d'un accord
+international relatif à l'application des régimes de sécurité sociale ;
+
+1° bis (Abrogé)
+
+1° ter (Abrogé à compter de l'entrée en vigueur de la loi n° 2002-73 du 17 janvier 2002 ).
+
+1° quater Les cotisations ou primes versées aux régimes de prévoyance complémentaire
+obligatoires et collectifs, au sens du sixième alinéa de l'article L. 242-1 du code de la sécurité
+sociale, à condition, lorsque ces cotisations ou primes financent des garanties portant sur le
+remboursement ou l'indemnisation de frais occasionnés par une maladie, une maternité ou
+un accident, que ces garanties respectent les conditions mentionnées à l'article L. 871-1 du
+code de la sécurité sociale. Il en va de même des cotisations ou primes versées par les
+employeurs publics et leurs agents aux contrats collectifs de protection sociale
+complémentaire pour lesquels la souscription des agents est rendue obligatoire en
+application d'un accord prévu à l'article L. 827-2 du code général de la fonction publique
+ou en application de l'arrêté mentionné au II de l'article L. 4123-3 du code de la défense.
+
+Les cotisations ou les primes mentionnées au premier alinéa s'entendent, s'agissant des
+cotisations à la charge de l'employeur, de celles correspondant à des garanties autres que
+celles portant sur le remboursement ou l'indemnisation de frais occasionnés par une
+maladie, une maternité ou un accident.
+Les cotisations à la charge de l'employeur correspondant à des garanties portant sur le
+remboursement ou l'indemnisation de frais occasionnés par une maladie, une maternité ou
+un accident sont ajoutées à la rémunération prise en compte pour la détermination des
+bases d'imposition.
+
+Les cotisations ou les primes déductibles en application des premier et deuxième alinéas le
+sont dans la limite d'un montant égal à la somme de 5 % du montant annuel du plafond
+mentionné à l'article L. 241-3 du code de la sécurité sociale et de 2 % de la rémunération
+annuelle brute, sans que le total ainsi obtenu puisse excéder 2 % de huit fois le montant
+annuel du plafond précité. En cas d'excédent, celui-ci est ajouté à la rémunération.
+
+2° Les cotisations ou primes versées aux régimes de retraite supplémentaire, y compris ceux
+gérés par une institution mentionnée à l'article L. 370-1 du code des assurances pour les
+contrats mentionnés à l'article L. 143-1 dudit code lorsqu'ils ont pour objet l'acquisition et la
+jouissance de droits viagers, auxquels le salarié est affilié à titre obligatoire, les cotisations
+versées, à compter du 1er janvier 1993, à titre obligatoire au régime de prévoyance des
+joueurs professionnels de football institué par la charte du football professionnel ainsi que
+les cotisations versées, à compter du 1er janvier 2026, par les joueurs professionnels de
+rugby au titre du pécule de reconversion institué par la convention collective du rugby
+professionnel.
+
+Il en va de même des versements mentionnés au 3° de l'article L. 224-2 du code monétaire
+et financier dans un plan d'épargne retraite mentionné à l'article L. 224-13 ou à l'article L.
+224-23 du même code.
+
+Les versements mentionnés aux alinéas précédents sont déductibles dans la limite, y
+compris les versements de l'employeur, de 8 % de la rémunération annuelle brute retenue à
+concurrence de huit fois le montant annuel du plafond mentionné à l'article L. 241-3 du
+code de la sécurité sociale. En cas d'excédent, celui-ci est ajouté à la rémunération ;
+
+La limite mentionnée au troisième alinéa est réduite, le cas échéant, des sommes versées
+aux plans d'épargne retraite qui sont exonérées en application du 18° de l'article 81 ;
+
+2°-0 bis (Abrogé) ;
+
+2°-0 ter Dans les limites prévues au quatrième alinéa du 1° quater, les cotisations versées aux
+régimes de prévoyance complémentaire et, dans les limites prévues aux troisième et dernier
+alinéas du 2°, les cotisations versées aux régimes de retraite complémentaire répondant aux
+conditions fixées à l'article 3 de la directive 98/49/ CE du Conseil du 29 juin 1998 relative à
+la sauvegarde des droits à pension complémentaire des travailleurs salariés et non salariés
+qui se déplacent à l'intérieur de la Communauté ou à celles prévues par les conventions ou
+accords internationaux de sécurité sociale, auxquels les personnes désignées au 1 du I de
+l'article 155 B étaient affiliées ès qualités dans un autre Etat avant leur prise de fonctions en
+France. Les cotisations sont déductibles jusqu'au 31 décembre de la huitième année suivant
+celle de leur prise de fonctions ;
+
+2°-0 quater La contribution prévue à l'article L. 137-11-1 du code de la sécurité sociale dans la
+limite de la fraction acquittée au titre des premiers 1 000 € de rente mensuelle ;
+2° bis Les contributions versées par les salariés en application des dispositions de
+l'article L. 5422-9 du code du travail et destinées à financer le régime d'assurance des
+travailleurs privés d'emploi ;
+
+2° ter (Abrogé).
+
+2° quater (Abrogé).
+
+2° quinquies (Abrogé).
+
+3° Les frais inhérents à la fonction ou à l'emploi lorsqu'ils ne sont pas couverts par des
+allocations spéciales.
+
+La déduction à effectuer du chef des frais professionnels est calculée forfaitairement en
+fonction du revenu brut, après défalcation des cotisations, contributions et intérêts
+mentionnés aux 1° à 2° ter ; elle est fixée à 10 % du montant de ce revenu. Elle est limitée à
+14 555 € pour l'imposition des rémunérations perçues en 2025 ; chaque année, le plafond
+retenu pour l'imposition des revenus de l'année précédente est relevé dans la même
+proportion que la limite supérieure de la première tranche du barème de l'impôt sur le
+revenu.
+
+Le montant de la déduction forfaitaire pour frais professionnels ne peut être inférieur à 509
+€, sans pouvoir excéder le montant brut des traitements et salaires. Cette disposition
+s'applique séparément aux rémunérations perçues par chaque membre du foyer fiscal
+désigné aux 1 et 3 de l'article 6.
+
+La somme figurant au troisième alinéa est révisée chaque année dans la même proportion
+que la limite supérieure de la première tranche du barème de l'impôt sur le revenu.
+
+Les bénéficiaires de traitements et salaires sont également admis à justifier du montant de
+leurs frais réels, soit dans la déclaration visée à l'article 170 , soit sous forme de réclamation
+adressée au service des impôts dans le délai prévu aux articles R* 196-1 et R* 196-3 du livre
+des procédures fiscales. Le montant des frais réels à prendre en compte au titre de
+l'acquisition des immeubles, des véhicules et autres biens dont la durée d'utilisation est
+supérieure à un an s'entend de la dépréciation que ces biens ont subie au cours de l'année
+d'imposition.
+
+Sont assimilées à des frais professionnels réels les dépenses exposées en vue de l'obtention
+d'un diplôme ou d'une qualification professionnelle dans la perspective d'une insertion ou
+d'une conversion professionnelle par les personnes tirant un revenu de la pratique d'un
+sport.
+
+Les frais de déplacement de moins de quarante kilomètres entre le domicile et le lieu de
+travail sont admis, sur justificatifs, au titre des frais professionnels réels. Lorsque la distance
+est supérieure, la déduction admise porte sur les quarante premiers kilomètres, sauf
+circonstances particulières notamment liées à l'emploi justifiant une prise en compte
+complète. Les frais de déplacement mentionnés au présent alinéa engagés par un passager
+au titre du partage des frais dans le cadre d'un covoiturage défini à l'article L. 3132-1 du
+code des transports sont admis, sur justificatifs, au titre des frais professionnels réels.
+
+Lorsque les bénéficiaires de traitements et salaires optent pour le régime des frais réels,
+l'évaluation des frais de déplacement, autres que les frais de péage, de garage ou de parking
+et d'intérêts annuels afférents à l'achat à crédit du véhicule utilisé, peut s'effectuer sur le
+fondement d'un barème forfaitaire fixé par arrêté du ministre chargé du budget en fonction
+de la puissance administrative du véhicule, retenue dans la limite maximale de sept
+chevaux, du type de motorisation du véhicule, et de la distance annuelle parcourue.
+
+Lorsque les bénéficiaires mentionnés au huitième alinéa ne font pas application dudit
+barème, les frais réels déductibles, autres que les frais de péage, de garage ou de parking et
+d'intérêts annuels afférents à l'achat à crédit du véhicule utilisé, ne peuvent excéder le
+montant qui serait admis en déduction en application du barème précité, à distance
+parcourue identique, pour un véhicule de la puissance administrative maximale retenue par
+le barème.
+
+Les frais, droits et intérêts d'emprunt versés pour acquérir ou souscrire des parts ou des
+actions d'une société ayant une activité industrielle, commerciale, artisanale, agricole ou
+libérale dans laquelle le salarié ou le dirigeant exerce son activité professionnelle principale
+sont admis, sur justificatifs, au titre des frais professionnels réels dès lors que ces dépenses
+sont utiles à l'acquisition ou à la conservation de ses revenus. Les intérêts admis en
+déduction sont ceux qui correspondent à la part de l'emprunt dont le montant est
+proportionné à la rémunération annuelle perçue ou escomptée au moment où l'emprunt
+est contracté. La rémunération prise en compte s'entend des revenus mentionnés à l'
+article 79 et imposés sur le fondement de cet article. La fraction des versements effectués
+au titre des souscriptions ou acquisitions de titres donnant lieu aux réductions d'impôt
+prévues aux articles 199 terdecies-0A, 199 terdecies-0 AB ou 199 terdecies-0 B, ainsi que les
+souscriptions et acquisitions de titres figurant dans un plan d'épargne en actions défini à
+l'article 163 quinquies D ou dans un plan d'épargne salariale prévu au titre III du livre III de la
+troisième partie du code du travail, ne peuvent donner lieu à aucune déduction d'intérêts
+d'emprunt.
+
+
+NOTA :
+Modification effectuée en conséquence de l'article 4-I B 1° a de la loi n° 2026-103 du 19
+février 2026.
+
+
+
+
+Article 83 bis
+EN VIGUEUR DU 01 JANV. 2006 AU 01 JANV. 2017
+
+Abrogé par LOI n°2013-1278 du 29 décembre 2013 - art. 26
+Modifié par Ordonnance n°2005-1512 du 7 décembre 2005 - art. 22 () JORF 8 décembre
+2005 en vigueur le 1er janvier 2006
+I. Lorsqu'une société est créée dans les conditions prévues à l'article 220 quater , les
+dispositions du 2° quater de l'article 83 sont applicables aux emprunts contractés en vue de
+la souscription au capital de la société créée ou en vue de l'acquisition des actions ou des
+parts de la société rachetée à la suite d'options consenties aux salariés, soit en vertu des
+articles L. 225-177 à L. 225-184 du code de commerce, soit par des actionnaires ou porteurs
+de parts à un prix convenu lors de la promesse de vente.
+
+Pour l'acquisition de titres à la suite d'options, l'application des dispositions du premier
+alinéa est subordonnée aux conditions suivantes :
+
+1° Les salariés doivent faire apport des titres ainsi acquis à la société créée dès sa
+constitution, ou, si celle-ci est antérieure à la date de l'agrément prévu par l'article 220
+quater, dans un délai de deux mois à compter de cette dernière date ;
+
+2° La demande d'agrément visée à l'article 220 quater doit être déposée dans les cinq ans
+de la date à laquelle les options ont été consenties ;
+
+3° Les options ne peuvent être levées qu'après l'octroi de l'agrément.
+
+La déduction des intérêts est pratiquée sur les salaires versés par la société rachetée.
+
+Les conditions énoncées aux septième et huitième alinéas du 2° quater de l'article 83
+s'appliquent aux titres de la société créée.
+
+II. Sont déductibles du montant brut des sommes payées, dans les conditions prévues au II
+de l'article 220 quater A, les intérêts des emprunts contractés à compter du 15 avril 1987
+par les salariés d'une entreprise pour la constitution du capital d'une société ayant pour
+objet exclusif de racheter tout ou partie du capital de leur entreprise et pour la souscription
+à une augmentation de ce capital effectuée au cours de l'année de la création de cette
+société, si le montant de cette augmentation de capital est affecté à la réduction des
+emprunts mentionnés au deuxième alinéa du I de l'article 220 quater A .
+
+Ces intérêts restent déductibles si les titres de la société sont apportés à une société
+mentionnée au cinquième alinéa du c du II de l'article 220 quater A.
+
+Les salariés d'une filiale dont le capital est détenu pour plus de 50 % par cette entreprise
+peuvent, s'ils participent au rachat de cette dernière, bénéficier de la déduction dans les
+mêmes conditions.
+
+La déduction ne peut excéder le montant brut du salaire versé à l'emprunteur par
+l'entreprise. Elle ne peut être supérieure à 150.000 F. Elle est limitée aux intérêts afférents
+aux emprunts utilisés pour libérer le capital au cours de l'année de création de la société.
+Les neuvième et dixième alinéas du 2° quater de l'article 83 s'appliquent à cette déduction.
+
+La déduction des intérêts prévue au premier alinéa du présent II n'est plus admise à
+compter de l'année au cours de laquelle une des conditions fixées par l'article 220 quater A
+cesse d'être satisfaite.
+III. Les dispositions du II sont applicables aux intérêts des emprunts contractés par les
+salariés pour l'acquisition d'actions de la société rachetée en exécution d'options qui leur
+ont été consenties dans le cadre des dispositions des articles L. 225-177 à L. 225-184 du
+code de commerce et si les conditions suivantes sont réunies :
+
+1° Les options ont été consenties au cours des cinq années précédant la constitution de la
+société créée en vue du rachat ;
+
+2° Les options ont été levées au cours des deux mois précédant la constitution de la société
+créée en vue du rachat ;
+
+3° Les salariés font apport des titres ainsi acquis à la société créée dès sa constitution.
+
+IV. Lorsque le rachat d'une entreprise a été soumis à l'accord du ministre chargé des
+finances, prévu à l'article 220 quater B, le bénéfice des dispositions des II et III est
+subordonné à cet accord.
+
+V.-Les avantages prévus aux II et III ne sont plus applicables à compter de l'année au cours
+de laquelle l'une des conditions prévues à l'article 220 quater A cesse d'être satisfaite.
+
+
+
+
+Article 83 A
+EN VIGUEUR DEPUIS LE 31 AOÛT 2004
+
+Modifié par Loi n°99-209 du 19 mars 1999 - art. 1 (V) JORF 21 mars 1999
+Modifié par Loi n°99-209 du 19 mars 1999 - art. 233 (V) JORF 21 mars 1999
+
+Un abattement de 40 % est pratiqué sur le montant brut des pensions servies par un
+débiteur établi ou domicilié en France métropolitaine à des personnes ayant leur domicile
+fiscal en Polynésie française, aux îles Wallis et Futuna, dans les Terres australes et
+antarctiques françaises et en Nouvelle-Calédonie.
+
+
+
+
+Article 84 A
+EN VIGUEUR DEPUIS LE 01 MAI 2008
+
+Modifié par Décret n°2008-294 du 1er avril 2008 - art. 1
+
+Les dispositions prévues par l'article 100 bis du code général des impôts sont applicables,
+sous les mêmes conditions, pour la détermination des salaires imposables des artistes du
+spectacle, titulaires d'un contrat entrant dans les prévisions des
+articles L. 7121-3 à L. 7121-7 du code du travail et des salaires imposables des sportifs perçus
+au titre de la pratique d'un sport.
+
+
+NOTA :
+Modifications effectuées en conséquence des articles 1er, 3, 12-I de l'ordonnance n° 2007-
+329 du 12 mars 2007.
+
+
+
+
+3 : Obligations des employeurs et débirentiers (Articles 86 à 89 A)
+Article 86
+EN VIGUEUR DEPUIS LE 01 JANV. 1982
+
+Toute personne physique ou morale qui paye des sommes imposables est tenue, pour
+chaque bénéficiaire d'un paiement imposable, de mentionner sur son livre, fichier ou autre
+document destiné à l'enregistrement de la paye, ou, à défaut, sur un livre spécial (1) :
+
+- la date, la nature et le montant de ce paiement ;
+
+- le nombre de personnes déclarées par le bénéficiaire comme étant à sa charge.
+
+
+NOTA :
+(1) Voir également les articles L82 B et L102 B du livre des procédures fiscales.
+
+
+
+
+Article 87
+EN VIGUEUR DEPUIS LE 01 FÉVR. 2016
+
+Modifié par ORDONNANCE n°2015-682 du 18 juin 2015 - art. 11
+
+Toute personne physique ou morale versant des traitements, émoluments, salaires ou
+rétributions imposables est tenue de souscrire, dans les conditions prévues à l'article 87 A,
+une déclaration dont le contenu est fixé par décret (1).
+
+Cette déclaration doit, en outre, faire ressortir distinctement, pour chaque bénéficiaire
+appartenant au personnel dirigeant ou aux cadres, le montant des indemnités pour frais
+d'emploi qu'il a perçues ainsi que le montant des frais de représentation, des frais de
+déplacement, des frais de mission et des autres frais professionnels qui lui ont été alloués
+ou remboursés au cours de l'année précédente.
+
+
+NOTA :
+(1) Voir l'article 39 de l'annexe III, et également les obligations résultant de l'article 240.
+
+
+
+
+Article 87-0 A
+EN VIGUEUR DEPUIS LE 01 JANV. 2019
+
+Création LOI n°2016-1917 du 29 décembre 2016 - art. 60 (VD)
+Les personnes tenues d'effectuer la retenue à la source prévue au 1° du 2 de l'article 204 A
+déclarent chaque mois à l'administration fiscale, directement ou, pour les employeurs ayant
+recours aux dispositifs simplifiés prévus à l'article L. 133-5-6 du code de la sécurité sociale ,
+par l'intermédiaire de l'organisme mentionné à l'article L. 133-5-10 du même code ou, pour
+les employeurs mentionnés à l'article L. 7122-22 du code du travail , par l'intermédiaire de
+l'organisme mentionné à l'article L. 7122-23 du même code, des informations relatives au
+montant prélevé sur le revenu versé à chaque bénéficiaire.
+
+
+NOTA :
+Conformément à l'article 1er de l'ordonnance n° 2017-1390 du 22 septembre 2017, les
+dispositions du présent article s'appliquent aux revenus perçus ou réalisés à compter du 1er
+janvier 2019.
+
+
+
+
+Article 87-0 A bis
+EN VIGUEUR DEPUIS LE 01 JANV. 2023
+
+Modifié par Décret n°2023-422 du 31 mai 2023 - art. 1
+
+Les débiteurs mentionnés au a du 2° du B de l'article 204 C qui versent des traitements et
+salaires dans les conditions prévues au même 2° déclarent chaque année à l'administration
+fiscale, pour chaque bénéficiaire, des informations relatives au montant net imposable à
+l'impôt sur le revenu de ces revenus, déterminé dans les conditions prévues à l'article 204 F,
+à une date fixée par arrêté du ministre chargé du budget.
+
+
+NOTA :
+Modification effectuée en conséquence de l'article 3-I-1° et II de la loi n° 2022-1726 du 30
+décembre 2022.
+
+
+
+
+Article 87 A
+EN VIGUEUR DEPUIS LE 30 DÉC. 2019
+
+Modifié par LOI n°2021-1900 du 30 décembre 2021 - art. 132 (V)
+Modifié par LOI n° 2019-1479 du 28 décembre 2019 - art. 7
+
+Les déclarations mentionnées aux articles 87 et 87-0 A sont transmises mensuellement selon
+les modalités prévues au I de l'article L. 133-5-3 ou à l'article L. 133-5-8 du code de la
+sécurité sociale ou à l'article L. 7122-23 du code du travail.
+
+Pour les personnes n'entrant pas dans le champ d'application du I de l'article L. 133-5-3 du
+code de la sécurité sociale, les déclarations mentionnées aux articles 87 et 87-0 A du
+présent code sont souscrites auprès de l'organisme ou de l'administration désigné par
+décret :
+1° Au plus tard le 31 janvier de l'année suivant celle au cours de laquelle les sommes ont été
+versées, pour la déclaration mentionnée à l'article 87 ;
+
+2° Au plus tard le mois suivant celui au cours duquel les sommes ont été précomptées, à
+une date fixée par arrêté du ministre chargé du budget, pour la déclaration mentionnée à
+l'article 87-0 A.
+
+
+
+
+Article 88
+EN VIGUEUR DEPUIS LE 01 FÉVR. 2016
+
+Modifié par LOI n°2021-1900 du 30 décembre 2021 - art. 132 (V)
+Modifié par ORDONNANCE n°2015-682 du 18 juin 2015 - art. 11
+
+Toute personne physique et morale payant des pensions ou rentes viagères est tenue de
+déclarer les sommes versées et de fournir les indications relatives aux titulaires de ces
+pensions ou rentes.
+
+Cette déclaration est souscrite auprès de l'administration fiscale, au plus tard le 31 janvier
+de l'année civile suivant celle au cours de laquelle ces sommes ont été versées.
+
+
+
+
+Article 89
+EN VIGUEUR DEPUIS LE 01 JANV. 2019
+
+Modifié par LOI n°2016-1917 du 29 décembre 2016 - art. 60 (VD)
+
+Dans le cas de cession ou de cessation en totalité ou en partie de l'entreprise ou de
+cessation de l'exercice de la profession, la déclaration visée à l'article 87 doit être produite,
+en ce qui concerne les rémunérations payées pendant l'année de la cession ou de la
+cessation, dans le délai indiqué à l'article 201 ou 202 .
+
+Il en est de même de l'état concernant les rémunérations versées au cours de l'année
+précédente s'il n'a pas encore été produit.
+
+En cas de décès de l'employeur ou du débirentier, les déclarations mentionnées aux articles
+87, 87-0 A et 88 sont souscrites par les héritiers dans les six mois du décès. Ce délai ne peut,
+toutefois, s'étendre au-delà du 31 janvier de l'année suivante.
+
+
+NOTA :
+Conformément à l'article 1er de l'ordonnance n° 2017-1390 du 22 septembre 2017, les
+dispositions du présent article s'appliquent aux revenus perçus ou réalisés à compter du 1er
+janvier 2019.
+Article 89 A
+EN VIGUEUR DEPUIS LE 03 JUIN 2023
+
+Modifié par Décret n°2023-422 du 31 mai 2023 - art. 1
+
+Les déclarations mentionnées aux articles 87, 87-0 A, 87-0 A bis, 88, 240 et 241 sont
+transmises par le déclarant à l'administration fiscale selon un procédé informatique.
+
+
+NOTA :
+Modification effectuée en conséquence de l'article 3-I-2° et II de la loi n° 2022-1726 du 30
+décembre 2022.
+
+
+
+
+4 : Mesures d'application (Article 90)
+Article 90
+EN VIGUEUR DEPUIS LE 10 AOÛT 1987
+
+Modifié par Décret 87-940 1987-11-23 art. 1 JORF 26 novembre 1987
+
+Un décret (1) détermine les conditions d'application des articles 79 à 89 .
+
+(1) Annexe III, art. 369 à 374 .
+
+
+
+
+  ABROGÉ     5 : Plan d'épargne en vue de la retraite
+
+Article 91
+EN VIGUEUR DU 18 JUIN 1987 AU 31 MARS 2000
+
+Abrogé par Loi - art. 12 (V) JORF 31 décembre 1999 en vigueur le 30 juin 2000
+Modifié par Loi n°87-416 du 17 juin 1987 - art. 5 (V) JORF 18 juin 1987
+Modifié par Loi n°87-416 du 17 juin 1987 - art. 6 (V) JORF 18 juin 1987
+
+En cas de retrait de tout ou partie des sommes figurant sur un plan d'épargne en vue de la
+retraite ou de versement d'une pension présentant ou non un caractère viager, les sommes
+retirées ou la pension perçue sont imposables dans les conditions prévues au d du 5 de
+l'article 158, sans préjudice de l'application des dispositions des articles 91 A à 91 G.
+
+La donation de tout ou partie des titres acquis dans le cadre d'un plan d'épargne en vue de
+la retraite est considérée comme un retrait au sens de l'alinéa précédent et donne lieu à
+imposition sur la base de la valeur atteinte par ces titres à la date de la donation.
+
+
+
+
+         ABROGÉ   a : Retraits ou versements de pension avant 60 ans.
+Article 91 A
+EN VIGUEUR DU 31 MARS 1999 AU 31 MARS 2000
+
+Abrogé par Loi - art. 12 (V) JORF 31 décembre 1999 en vigueur le 30 juin 2000
+Modifié par Loi - art. 41 (V) JORF 31 décembre 1998
+
+Lorsque le retrait ou le versement d'une échéance de la pension s'effectue moins de dix
+ans après l'ouverture du plan et avant le soixantième anniversaire du contribuable ou
+du plus âgé des époux soumis à imposition commune, l'organisme ou l'établissement
+prélève un impôt égal à 10 p. 100 du montant retiré ou de l'échéance de pension. Cet
+impôt est versé au Trésor dans les conditions prévues aux articles 125-0 A et 125 A et
+sous les mêmes sanctions.
+
+L'imposition prévue à l'article 91 est assise sur la somme, nette de prélèvement, perçue
+par le contribuable. Toutefois, ces dispositions ne s'appliquent qu'à la fraction du retrait
+ou de l'arrérage de pension qui bénéficie des abattements prévus au a du 5 de l'article
+158 ; la fraction de prélèvement qui correspond à la partie du retrait ou de l'arrérage de
+pension qui ne bénéficie pas de ces abattements constitue un crédit d'impôt régi par
+les dispositions des deux derniers alinéas du I de l'article 158 bis.
+
+
+
+
+Article 91 B
+EN VIGUEUR DU 18 JUIN 1987 AU 31 MARS 2000
+
+Abrogé par Loi - art. 12 (V) JORF 31 décembre 1999 en vigueur le 30 juin 2000
+Création Loi n°87-416 du 17 juin 1987 - art. 8 (V) JORF 18 juin 1987
+
+Lorsque le retrait ou le versement d'une échéance de pension s'effectue dix ans ou plus
+après l'ouverture du plan, mais avant le soixantième anniversaire du contribuable ou du
+plus âgé des époux soumis à imposition commune, il est fait application de l'article 91
+A, le taux du prélèvement étant toutefois ramené à 5 p. 100.
+
+
+
+
+Article 91 C
+EN VIGUEUR DU 02 SEPT. 1994 AU 31 MARS 2000
+
+Abrogé par Loi - art. 12 (V) JORF 31 décembre 1999 en vigueur le 30 juin 2000
+
+Les dispositions des articles 91 A et 91 B ne s'appliquent pas en cas :
+
+a) De décès du contribuable ou de l'un des époux soumis à imposition commune ;
+
+b) D'invalidité du contribuable ou de l'un des époux soumis à imposition commune
+correspondant au classement dans la deuxième ou la troisième des catégories prévues
+respectivement aux 2° et 3° de l'article L. 341-4 du code de la sécurité sociale ;
+ c) De licenciement du contribuable ou de l'un des époux soumis à imposition
+ commune, lorsque celui-ci a plus de cinquante-cinq ans et a épuisé ses droits aux
+ allocations d'assurance mentionnées dans le code du travail ;
+
+ d) De cessation de l'activité non salariée exercée par le contribuable ou l'un des époux
+ soumis à imposition commune, qui a fait l'objet, après cinquante-cinq ans, d'un
+ jugement de liquidation judiciaires en application des dispositions de la loi n° 85-98 du
+ 25 janvier 1985 modifiée relative au redressement et à la liquidation judiciaires des
+ entreprises ;
+
+ e) De retraits ou de versements de pension effectués à compter du 1er janvier 1990.
+
+
+
+
+ABROGÉ   Retraits ou versements de pension avant 60 ans.
+
+
+   ABROGÉ    b : Retraits ou versements de pension à partir de 60 ans
+
+         ABROGÉ   1° : Crédit d'impôt.
+
+     Article 91 D
+     EN VIGUEUR DU 31 MARS 1999 AU 31 MARS 2000
+
+     Abrogé par Loi - art. 12 (V) JORF 31 décembre 1999 en vigueur le 30 juin 2000
+     Modifié par Loi - art. 41 (V) JORF 31 décembre 1998
+
+     Lorsque aucun retrait ou aucune liquidation de pension n'est effectué dans le cadre
+     d'un plan d'épargne en vue de la retraite entre les soixantième et soixante-troisième
+     anniversaires du contribuable ou du plus âgé des époux soumis à imposition
+     commune, les retraits ou les liquidations de pension ultérieurs ouvrent droit à un
+     crédit d'impôt. Le taux du crédit d'impôt est fixé lors du premier retrait ou de la
+     première liquidation intervenant après le soixante-troisième anniversaire de
+     l'intéressé.
+
+     Lorsque ce premier retrait ou cette première liquidation de pension intervient entre
+     les soixante-troisième et soixante-cinquième anniversaires de l'intéressé et cinq ans
+     au moins après l'ouverture du plan, les sommes retirées ou les arrérages de pension
+     sont augmentés d'un crédit d'impôt égal à 5 p. 100 de leur montant.
+
+     Le crédit d'impôt est porté, sous les mêmes conditions, à 10 p. 100 lorsque ce
+     premier retrait ou cette première liquidation intervient après le soixante-cinquième
+     anniversaire de l'intéressé.
+
+     Les taux du crédit d'impôt mentionnés aux deuxième et troisième alinéas sont
+     augmentés de trois points lorsque le premier retrait ou la première liquidation
+     intervient vingt ans au moins après l'ouverture du plan.
+Le crédit d'impôt ne s'applique pas aux arrérages correspondant à une pension
+liquidée avant le soixantième anniversaire du contribuable ou du plus âgé des
+époux soumis à imposition commune.
+
+Le crédit d'impôt est régi, en toute hypothèse, par les règles du I de l'article 158 bis.
+
+
+
+
+  ABROGÉ    2° : Option pour un prélèvement libératoire.
+
+Article 91 E
+EN VIGUEUR DU 18 JUIN 1987 AU 31 MARS 2000
+
+Abrogé par Loi - art. 12 (V) JORF 31 décembre 1999 en vigueur le 30 juin 2000
+Création Loi n°87-416 du 17 juin 1987 - art. 11 (V) JORF 18 juin 1987
+
+Le contribuable qui effectue des retraits ou perçoit des arrérages de pension à
+partir de son soixantième anniversaire peut opter pour un prélèvement qui libère
+les sommes retirées ou les arrérages perçus de l'impôt sur le revenu.
+
+Le taux du prélèvement est fixé à 36 p. 100 du montant retiré ou de l'échéance de
+pension.
+
+Toutefois, lorsque aucun retrait ou aucune liquidation de pension n'est effectué
+dans le cadre du plan entre les soixantième et soixante-troisième anniversaires du
+contribuable ou du plus âgé des époux soumis à imposition commune, ce taux est
+ramené à 33 p. 100, 30 p. 100 ou 26 p. 100 en fonction de la date du premier retrait
+ou de la première liquidation intervenant après le soixante-troisième anniversaire
+de l'intéressé.
+
+Le taux est ramené à :
+
+33 p. 100 lorsque ce premier retrait ou cette première liquidation de pension
+s'effectue entre les soixante-troisième et soixante-cinquième anniversaires du
+contribuable ou du plus âgé des époux soumis à imposition commune et cinq ans
+au moins après l'ouverture du plan ;
+
+30 p. 100 lorsque ce premier retrait ou cette première liquidation de pension
+s'effectue entre les soixante-cinquième et soixante-septième anniversaires du
+contribuable ou du plus âgé des époux soumis à imposition commune et cinq ans
+au moins après l'ouverture du plan ;
+
+26 p. 100 lorsque ce premier retrait ou cette première liquidation de pension
+s'effectue après le soixante-septième anniversaire du contribuable ou du plus âgé
+des époux soumis à imposition commune et cinq ans au moins après l'ouverture du
+plan.
+    Les taux de 33 p. 100, 30 p. 100 et 26 p. 100 ne s'appliquent pas aux arrérages
+    correspondant à une pension liquidée avant le soixantième anniversaire du
+    contribuable ou du plus âgé des époux soumis à imposition commune.
+
+    Le prélèvement est liquidé et recouvré dans les mêmes conditions et sous les
+    mêmes garanties et sanctions que celui mentionné à l'article 125 A.
+
+
+
+
+  ABROGÉ    c : Dispositions particulières.
+
+Article 91 F
+EN VIGUEUR DU 18 JUIN 1987 AU 31 MARS 2000
+
+Abrogé par Loi - art. 12 (V) JORF 31 décembre 1999 en vigueur le 30 juin 2000
+Création Loi n°87-416 du 17 juin 1987 - art. 12 (V) JORF 18 juin 1987
+
+En cas de décès du titulaire d'un plan d'épargne en vue de la retraite, ses héritiers
+peuvent affecter les sommes qui y figurent à un nouveau plan.
+
+Les dispositions de l'article 91 ne s'appliquent pas à cette opération de transfert lorsque
+l'ensemble des sommes demeurent inscrites sur des plans d'épargne en vue de la
+retraite. Ces dispositions s'appliquent en cas de retrait ou de versement d'une
+échéance de pension au titre de ce nouveau plan.
+
+Les délais prévus aux articles 91 A, 91 B, 91 D et 91 E s'apprécient pour les héritiers
+autres que le conjoint survivant à compter de la date d'ouverture de ce nouveau plan.
+
+
+
+
+Article 91 G
+EN VIGUEUR DU 18 JUIN 1987 AU 31 MARS 2000
+
+Abrogé par Loi - art. 12 (V) JORF 31 décembre 1999 en vigueur le 30 juin 2000
+Création Loi n°87-416 du 17 juin 1987 - art. 13 (V) JORF 18 juin 1987
+
+En cas de divorce, de séparation de corps ou de biens de contribuables titulaires d'un
+plan d'épargne en vue de la retraite soumis à imposition commune et mariés selon l'un
+des régimes prévus au chapitre II du titre cinquième du livre troisième du code civil,
+chaque contribuable peut affecter les sommes figurant à ce plan qu'il reçoit à la suite
+de la dissolution de la communauté à un nouveau plan. Les dispositions de l'article 91
+ne s'appliquent pas à cette opération de transfert. Ces dispositions s'appliquent en cas
+de retrait ou de versement d'une échéance de pension au titre de ce nouveau plan.
+
+Les délais prévus aux articles 91 A, 91 B, 91 D et 91 E s'apprécient à compter de la date
+d'ouverture du plan antérieure à la dissolution de la communauté.
+Article 91 H
+EN VIGUEUR DU 18 JUIN 1987 AU 31 MARS 2000
+
+Abrogé par Loi - art. 12 (V) JORF 31 décembre 1999 en vigueur le 30 juin 2000
+Création Loi n°87-416 du 17 juin 1987 - art. 70 (V) JORF 18 juin 1987
+
+Un décret précise les modalités d'application des articles 91 à 91 G ainsi que les
+obligations déclaratives des contribuables ou des intermédiaires (1).
+
+(1) Annexe III, art. 41 Z à art. 41 ZP.
+
+
+
+
+  ABROGÉ       d : Transfert à un plan d'épargne populaire.
+
+Article 91 I
+EN VIGUEUR DU 15 JUIN 1990 AU 31 MARS 2000
+
+Abrogé par Loi - art. 12 (V) JORF 31 décembre 1999 en vigueur le 30 juin 2000
+Création Loi 89-935 1989-12-29 art. 109 VI VIII Finances pour 1990 JORF 30 décembre
+1989
+
+1 Les sommes qui figurent sur un plan d'épargne en vue de la retraite ouvert avant le 1er
+octobre 1989 peuvent être transférées à un plan d'épargne populaire jusqu'au 31
+décembre 1990.
+
+Cette disposition s'applique sans limitation de durée dans les situations mentionnées
+aux articles 91 F et 91 G.
+
+Cette opération de transfert ne constitue pas un retrait au sens de l'article 91.
+
+2 Un décret en Conseil d'Etat précise les modalités d'application du présent article ainsi
+que les obligations déclaratives des contribuables et des intermédiaires.
+

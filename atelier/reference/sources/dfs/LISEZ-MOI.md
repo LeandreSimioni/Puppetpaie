@@ -300,6 +300,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `arrete-2019-reduction-generale/articles-20261103.md` : `f4b364f9b17bffe639692b140bca7bd7ca20679dc280adc8d2a1c95222c08021`
 - `arrete-2019-reduction-generale/articles-20261110.md` : `23081ab095968c590073f43bfb1fea75323dd63e2d78fc39f9cacacb33c8e0a6`
 - `arrete-2019-reduction-generale/articles-20261202.md` : `68c95cb053b2b4909882d13bb8eeff7cc28433163e1dbdf83561f33836256e80`
+- `arrete-2019-reduction-generale/articles-20261203.md` : `a12bceae03b7df03e62593440f2662eb9380dcfce897cca47b29af4b4e5d83f9`
 - `arrete-2019-reduction-generale/releve.json` : `73c969ef397aabf4a41c3a9411820b8ed95bf03ddf7ff330e68c6e0a709c1833`
 - `arrete-2019-reduction-generale/xml/1.xml` : `91b8ea4c353f6d123c49c6509a5a73a7a7ee7f33ca73fefff6194193efd2aeca`
 - `arrete-2019-reduction-generale/xml/2.xml` : `723738266d111f18a4bccadc2f80c8dde7e9deef7a7c951bd7f74549274f240b`
@@ -311,6 +312,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `arrete-2025-frais-professionnels/articles-20261103.md` : `f53d6c5a772b8329d685ecf38cfa8fab2f761a5d201eeaf26450e7a27a69ed65`
 - `arrete-2025-frais-professionnels/articles-20261110.md` : `9cb557bc8624342798dbf58a6256d2bd0a4b66695700b98056403fa5e5b57b29`
 - `arrete-2025-frais-professionnels/articles-20261202.md` : `aa9381b8245ed33a0fabcba5d85994cda2eca7a78dbab6de00372808e3b458cd`
+- `arrete-2025-frais-professionnels/articles-20261203.md` : `09ab5bea4aa4f44656e46823635c532d619ee4a1433186ab0715ed15b96f9add`
 - `arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.pdf` : `1cb95366e1ff9e90bad41f74b920dd0cd4e5f80d9182853bca92d9f53ad48c29`
 - `arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt` : `30ca9067a9ee1adc3f2b71f2cf7c9348afc7e7ab609868db78efcc0d17d965a2`
 - `arrete-2025-frais-professionnels/releve.json` : `00632a94039ce8165b18267d203b33514ebf2e928d8641c8c67441e383505cd4`
