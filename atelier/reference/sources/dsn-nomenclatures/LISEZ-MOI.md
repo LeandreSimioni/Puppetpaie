@@ -28,10 +28,15 @@ Dessin : `<table>;<code>;<libellé>;<trigramme>;<date de début de validité>;<d
 | `table-PCSESE-20260924.txt` | PCS-ESE 2017 (`S21.G00.40.004`) | 430 |
 | `table-IDCC-20260924.txt` | IDCC (`S21.G00.40.017`), avec dates | 789 |
 | `tables-organismes-20260924.txt` | OPCO, PREV, MUT, ASSU, OCI, IVO, CPCP, RRC (organismes des blocs 15, 20, 70, 71, 81) | 1 058 |
+| `table-ART-20260924.txt` | ART, les emplois du spectacle (`S21.G00.40.005`, CCH-18), avec dates ; en tête, la ligne d'en-tête du cumul | 1 436 |
+
+`table-ART-20260924.txt` est extraite du cumul P27V01 par `iconv -f latin1 -t utf8`, puis `grep -E '^(24/09/2026;code;|ART;)'` ;
+ses lignes ART sont identiques à celles du cumul P26V01. 172 de ses 1 436 codes ont une date de fin : 139 le 12/10/2020,
+33 le 21/10/2017.
 
 Les autres tables du fichier (non transcrites) : RAT (codes risque AT, 512), NAF, INSEE (communes, 36 816), HEX
 (codes de la Hexaposte), EFE (établissements de la fonction publique, 115 002), BAR (barème du PAS par année et
-tranche), NNE, NET, NEHMED, NEHNMED, ART, DET, CMET, CCLA, CCP, FESAIEG, AAETH, ERADS, IBC, ICI, ODRT, DLG*.
+tranche), NNE, NET, NEHMED, NEHNMED, DET, CMET, CCLA, CCP, FESAIEG, AAETH, ERADS, IBC, ICI, ODRT, DLG*.
 
 ## Ce qu'on en lit
 
@@ -93,6 +98,16 @@ attendaient cette table (« Reste à déposer ») : elle est ici.
   aux lignes MNATA du cumul P27V01 brut) ; `paie/src/assujettissement.rs` (`taxe_d_apprentissage`, `motifs_mnata`)
   écrit 002 et `44.004` avec le motif de la fiche entreprise quand le bordereau ne paie pas la taxe. Q8 : l'ancienne
   rédaction de L. 6241-1 est relevée (`../code-du-travail/xml-anterieur/L6241-1-anterieures-20261011.md`).
+- **La table ART (ticket #833, 04/12/2026)** : `moteur-atelier extraire emplois` (`atelier/src/extraire/emplois.rs`) en
+  relève `logiciel/donnees/nomenclature-emplois-ft.json` : chaque code, son libellé, sa date de fin (`fin`) ; l'annexe
+  vient de la liste France Travail de 2016 (`../francetravail-nomenclature-emplois-spectacle-20161212.txt`), sinon des
+  listes de l'annexe VIII (`../plafond-intermittents/unedic-annexe8-convention-20241115.txt`) ; un code qu'aucun de ces
+  textes ne range n'est pas relevé. Un code fermé n'est relevé que si un métier du catalogue
+  (`logiciel/donnees/emplois-base.json`) l'a pour clé ; ce métier déclare un code ouvert voisin (`BaseEmplois::tenue`,
+  qui lit `droit::emplois::EmploiFt::fin`), et une saisie ne crée pas de métier sur un code fermé
+  (`MetierCree::declarer`). Le test de structure
+  `chaque_code_declare_par_le_catalogue_est_ouvert` (`moteur/tests/fichiers/structure.rs`) lit cette table ;
+  `atelier/tests/atelier/referentiels.rs` rejoue le relevé.
 
 ## Empreintes
 
@@ -100,6 +115,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 
 - `net-entreprises-neodes-nomenclatures-P26V01-20260924.csv` : `b1753b1bb7cbe781e45b4ff6e4bd7bfc455eae39e2f4baea4e6c740e820c75e1`
 - `net-entreprises-neodes-nomenclatures-P27V01-20260924.csv` : `e6db327b2cd8341f1626ff92df98d2eeb4217650c376a233262765b27296f732`
+- `table-ART-20260924.txt` : `f1f74bfb90ba3b9319e603856e483008773170b45d43eb2d8cb810baf4ca800c`
 - `table-IDCC-20260924.txt` : `8b7f283f8bc01a572d37778414b6381728f2f66c8e851d152dbee01fe2d5fb0d`
 - `table-MNATA-20260924.txt` : `209fd6a0ca7fd589b2ec655823dff193046fdf13dd437d200f3ffd62ef3472e2`
 - `table-PCSESE-20260924.txt` : `ba5b95a22e57868d38c3463aeecdd5822c20fc3d08dc4672bcffc5ad32494667`

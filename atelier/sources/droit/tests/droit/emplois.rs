@@ -58,7 +58,7 @@ fn resoudre_un_metier() {
     let cas: Vec<CasResolu> = cas_de("emplois-resolus.json");
     let refus = cas.iter().map(resolution).filter(|r| matches!(r, Resolution::Refus(_))).count();
     assert!(cas.len() - refus > 700, "{}", cas.len());
-    assert_eq!(refus, 40); // XXX999 et le code vide (quatre variantes chacun), et les 16 metiers hors catalogue sans `cadre` dit (deux variantes)
+    assert_eq!(refus, 28); // XXX999 et le code vide (quatre variantes chacun), et les 10 metiers hors catalogue sans `cadre` dit (deux variantes)
     verifier("emplois-resolus.json", cas.into_iter().map(|c| Ligne { attendu: resolution(&c), cas: c }).collect());
     // Le dramaturge est cadre dans la 1285 (groupe B de la filiere artistique, art. XI.2.1) ; la grille 3090 ne le
     // nomme pas, le defaut du catalogue vaut.

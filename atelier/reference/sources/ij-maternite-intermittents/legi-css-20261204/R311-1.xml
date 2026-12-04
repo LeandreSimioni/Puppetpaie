@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000044338045</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/44/33/80/LEGIARTI000044338045.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>R311-1</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2021-11-19</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006073189" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code de la sécurité sociale." debut="1958-10-16" fin="2999-01-01" id_txt="LEGITEXT000006073189">Code de la sécurité sociale</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1961-01-12" fin="2999-01-01" id="LEGISCTA000006106085">Partie réglementaire - Décrets en Conseil d'Etat</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006126956">Livre III : Dispositions relatives aux assurances sociales et à diverses catégories de personnes rattachées au régime général</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006141863">Titre I : Généralités</TITRE_TM>
+<TM>
+<TITRE_TM debut="2006-11-22" fin="2999-01-01" id="LEGISCTA000006156600">Chapitre 1 : Champ d'application des assurances sociales</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2006-11-22" etat="MODIFIE" fin="2021-11-19" id="LEGIARTI000006749118" num="R311-1" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2021-11-19" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000044338045" num="R311-1" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Se reporter aux conditions d'application prévues par l'article 3 du décret n° 2021-1496 du 17 novembre 2021.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>La durée, prévue au premier alinéa de l'article L. 311-5, pendant lequel un assuré qui ne remplit pas, après sa reprise d'activité, les conditions d'ouverture du droit à prestations prévues à l'article L. 313-1 continue à bénéficier des droits aux prestations d'assurance maladie, maternité, invalidité et décès acquis auprès du régime obligatoire dont il relevait antérieurement, est fixée à douze mois à compter de la date de cette reprise d'activité.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000866621" datesignatexte="1985-12-17" id="JORFTEXT000000866621" naturetexte="DECRET" nortexte="" num="" numtexte="85-1353" sens="source" typelien="CODIFICATION">Décret n° 85-1353 du 17 décembre 1985</LIEN>
+<LIEN cidtexte="JORFTEXT000044336502" datesignatexte="2021-11-17" id="LEGIARTI000044337457" naturetexte="DECRET" nortexte="SSAS2118663D" num="1" numtexte="2021-1496" sens="cible" typelien="MODIFIE">Décret n°2021-1496 du 17 novembre 2021 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000046865681" datesignatexte="2023-01-02" id="LEGIARTI000046891924" naturetexte="DECRET" nortexte="SPRS2233369D" num="2" numtexte="2023-1" sens="cible" typelien="CITATION">Décret n°2023-1 du 2 janvier 2023 - art. 2</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742896" naturetexte="CODE" nortexte="" num="L311-5" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L311-5</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742450" naturetexte="CODE" nortexte="" num="L313-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L313-1</LIEN>
+</LIENS>
+</ARTICLE>
