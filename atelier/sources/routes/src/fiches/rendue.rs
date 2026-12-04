@@ -1187,6 +1187,16 @@ fn historique<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>, table: &[Ch
     Ok(out)
 }
 
+/// UNE VALEUR DE LA CASE `champ` DANS UNE PHRASE (`ecriture::avertissement_en_phrases`) : en mots, comme son historique
+/// la dit (`en_mots`), entre guillemets ; vide, « vide ».
+pub(super) fn valeur_dite(champ: &Champ, v: Option<ValeurDeCase>) -> R<String> {
+    if v.is_none() {
+        return Ok("vide".to_string());
+    }
+    let francaise = ALaFrancaise::de(champ, sorte_de_la_case(champ)?)?;
+    Ok(format!("« {} »", en_mots(Some(champ), Some(&francaise), v)))
+}
+
 /// UNE VALEUR D'UNE CASE, EN MOTS : le libelle d'une valeur d'une liste de choix, « oui » ou « non » d'une case a
 /// cocher, une grandeur a la francaise (`francaise`), le texte tel qu'il s'ecrit (`ValeurDeCase::en_mots`) ; une case
 /// vide, un tiret.
