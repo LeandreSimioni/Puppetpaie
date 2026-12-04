@@ -149,6 +149,65 @@ charge! {
         csg: Option<TauxDeCsg> = legende("Votre CSG sur le chômage", "le taux de CSG de la personne sur son allocation, selon son revenu fiscal de référence ; elle ne compte que quand l'allocation brute passe le plancher de la CSG ; absente, l'année de chômage se dit du taux plein à l'exonération"),
         lu_sur_image: Option<Vec<PieceLueSurImage>> = legende("Pièces lues sur une image", "les mots reconnus (OCR) sur les pièces que la route dit en image (`sur_image` d'une pièce : un scan, une photo, ou un PDF dont le texte ne fait lire aucune pièce, l'image et le texte de la page dessinés ensemble) : le fichier, et page par page la taille de l'image en pixels et chaque mot avec sa boîte [x0, y0, x1, y1] en pixels (origine en haut à gauche) ; la route y lit une AEM ou un bulletin (d'un PDF à texte, sur les mots de son texte placés sur l'image et les mots reconnus que le texte ne recouvre pas), et en prend la période, les cachets, les heures, les jours et le brut, chacun sûr quand la pièce le recoupe, à vérifier sinon (avec le bout de l'image où il se lit), ou absent quand il ne se lit pas ou se contredit ; absente : les pièces en image ne se lisent pas"),
         corrections: Option<Vec<CorrectionDUnePaie>> = legende("Paies dites par vous", "une paie des pièces que la personne corrige (lue sur une image : « Modifier ») ou complète (une valeur manque : « Remplir à la main ») : la paie (son nom, parmi les choix de la case), sa fin, ses cachets, ses heures, ses jours, son brut ; une valeur dite remplace la valeur lue, une valeur vide garde la valeur lue, et quand rien ne se lit la paie n'en compte pas, comme une ligne prévue ; absente : les paies se comptent telles qu'elles se lisent"),
+        periodes: Option<Vec<PeriodeDite>> = legende("Arrêts et congés", "une période indemnisée par la Sécurité sociale, hors d'un contrat : quoi (maladie entre deux contrats, affection de longue durée, congé maternité, congé paternité, adoption, accident du travail), du, au ; le congé maternité, l'adoption, l'accident du travail et l'affection de longue durée (avec une date anniversaire : un droit déjà ouvert) comptent 5 h par jour dans la période, la maladie et le congé paternité l'allongent d'autant ; une période incomplète ne compte pas ; absente : aucune"),
+    }
+}
+
+/// UNE PERIODE INDEMNISEE TELLE QUE LA PERSONNE LA SAISIT (la maquette de Léandre, 04/12/2026, ticket #727 : « Quoi »,
+/// « Du », « Au ») : sa nature (`droit::cumul::NatureDeLaPeriode`, une liste fermee) et ses jours. Chacune peut etre
+/// vide pendant qu'on la saisit : elle ne compte pas, et ce qui se dit sous elle demande ce qui manque
+/// (`ce_que_compte_la_periode`). Complete, elle est une `droit::cumul::PeriodeIndemnisee`.
+#[derive(Debug, Clone, serde::Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct PeriodeDite {
+    quoi: Option<droit::cumul::NatureDeLaPeriode>,
+    du: Option<Jour>,
+    au: Option<Jour>,
+}
+
+/// Les cases d'une periode indemnisee, chacune la forme de son type.
+const PARTIES_D_UNE_PERIODE: &[crate::catalogue::Partie] = &[
+    crate::catalogue::Partie { cle: "quoi", libelle: Affiche::new("Quoi"), forme: Forme::Choix(crate::catalogue::ListeDeChoix::de::<droit::cumul::NatureDeLaPeriode>()), toujours: true },
+    crate::catalogue::Partie { cle: "du", libelle: Affiche::new("Du"), forme: Forme::Date, toujours: true },
+    crate::catalogue::Partie { cle: "au", libelle: Affiche::new("Au"), forme: Forme::Date, toujours: true },
+];
+
+/// Dans la charge, une periode indemnisee est une valeur faite de parties : les periodes, des rangees.
+impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for PeriodeDite {
+    const FORME: Forme = Forme::Parties(PARTIES_D_UNE_PERIODE);
+}
+
+/// Les boutons des periodes indemnisees : celui qui en ajoute une (sous le tableau des paies), et celui qui la retire.
+const AJOUTER_UNE_PERIODE: Affiche = Affiche::new("Un arrêt maladie, un congé maternité…");
+const RETIRER_LA_PERIODE: Affiche = Affiche::new("Retirer");
+
+impl PeriodeDite {
+    /// Complete et ses jours dans l'ordre, la periode indemnisee qu'elle dit ; sinon, ce qui lui manque, en mots.
+    fn indemnisee(&self) -> Result<droit::cumul::PeriodeIndemnisee, String> {
+        let manque: Vec<&str> = [(self.quoi.is_none(), "quoi"), (self.du.is_none(), "du"), (self.au.is_none(), "au")].into_iter().filter(|(m, _)| *m).map(|(_, q)| q).collect();
+        match (self.quoi, self.du, self.au) {
+            (Some(nature), Some(du), Some(au)) => match Periode::du_au(du, au) {
+                Ok(periode) => Ok(droit::cumul::PeriodeIndemnisee { nature, periode }),
+                Err(_) => Err("« Du » est après « Au » : elle ne compte pas".to_string()),
+            },
+            _ => Err(format!("à compléter : {}", manque.join(", "))),
+        }
+    }
+}
+
+/// CE QUE COMPTE UNE PERIODE INDEMNISEE `p` dans la position `pos` (`droit::cumul::Position::compte_de`), en mots, sous sa
+/// rangee (la maquette : « compte 600 h (5 h par jour) »).
+fn ce_que_compte_la_periode(pos: &droit::cumul::Position, p: &droit::cumul::PeriodeIndemnisee) -> String {
+    use droit::cumul::RegleDeLaPeriode;
+    let x = pos.compte_de(p);
+    let toute = x.jours.jours_a_ecrire() == p.periode.duree().jours_a_ecrire();
+    let par_jour = dit(pos.constantes.heures_par_jour_indemnise);
+    match (x.regle, x.jours.nulle()) {
+        (_, true) if x.regle != RegleDeLaPeriode::SansDroitOuvert => "hors de la période comptée : elle ne compte pas".to_string(),
+        (RegleDeLaPeriode::CinqHeuresParJour { .. }, _) if toute => format!("compte {} h ({} h par jour)", dit(x.heures), par_jour),
+        (RegleDeLaPeriode::CinqHeuresParJour { .. }, _) => format!("compte {} h ({} h par jour, {} sur {} dans la période)", dit(x.heures), par_jour, x.jours, p.periode.duree()),
+        (RegleDeLaPeriode::AllongeLaPeriode, _) => format!("allonge la période de {}", x.jours),
+        (RegleDeLaPeriode::SansDroitOuvert, _) => "ne compte qu'après un premier droit ouvert en annexe 8 ou 10 : dites votre date anniversaire".to_string(),
     }
 }
 
@@ -480,6 +539,12 @@ fn ecran(
         let nom = cle!(ChargeDroitsDesPieces, corrections);
         Ok(crate::fiches::CaseDeLaFiche::de_rangees(nom, champ(nom)?.libelle, c.corrections.as_ref().and_then(ValeurDeCase::de), parties))
     };
+    // LES ARRETS ET CONGES : leur nature se choisit dans sa liste fermee ; leurs rangees s'ajoutent sous le tableau.
+    let nom_des_periodes = cle!(ChargeDroitsDesPieces, periodes);
+    let quoi = droit::cumul::NatureDeLaPeriode::TOUTES.iter().map(|n| Ok(crate::ouverture::Choix::de(n.code()?, n.libelle()?))).collect::<R<Vec<_>>>()?;
+    let parties_des_periodes =
+        PARTIES_D_UNE_PERIODE.iter().map(|p| crate::fiches::PartieDeLaFiche::de(p, matches!(p.forme, Forme::Choix(_)).then(|| quoi.clone()))).collect();
+    let periodes = case_en_rangees(nom_des_periodes, c.periodes.as_ref().and_then(ValeurDeCase::de), parties_des_periodes, AJOUTER_UNE_PERIODE, RETIRER_LA_PERIODE)?;
     // Ce qui se range sous « Avancé », dans l'ordre, et ce qu'il range, en bref.
     let mut avance: Vec<BlocDesDroits> = Vec::new();
     let mut range: Vec<&str> = Vec::new();
@@ -488,7 +553,7 @@ fn ecran(
         Some(x) => {
             a_faire = x.a_faire;
             let corrections = corrections(x.a_corriger)?;
-            ecran.push(BlocDesDroits::Paies(PaiesDites { tableau: x.paies, lignes: lignes.disant(x.lignes_dit), corrections, anniversaire }));
+            ecran.push(BlocDesDroits::Paies(PaiesDites { tableau: x.paies, lignes: lignes.disant(x.lignes_dit), corrections, anniversaire, periodes, periodes_dit: x.periodes_dit }));
             if x.visee_offerte || c.allocation_visee.is_some() {
                 let valeur = c.allocation_visee.map(|m| ValeurDeCase::texte(socle::texte::virgule(m)));
                 let case = case_simple(cle!(ChargeDroitsDesPieces, allocation_visee), valeur)?;
@@ -512,7 +577,14 @@ fn ecran(
             range.push("le détail du calcul");
         }
         None => match sans_personne {
-            true => ecran.push(BlocDesDroits::Paies(PaiesDites { tableau: tableau_des_paies(&[], &[], None, None)?, lignes, corrections: corrections(Vec::new())?, anniversaire })),
+            true => ecran.push(BlocDesDroits::Paies(PaiesDites {
+                tableau: tableau_des_paies(&[], &[], None, None)?,
+                lignes,
+                corrections: corrections(Vec::new())?,
+                anniversaire,
+                periodes,
+                periodes_dit: Vec::new(),
+            })),
             false => ecran.push(BlocDesDroits::Case(anniversaire)),
         },
     }
@@ -2430,6 +2502,8 @@ struct CalculDesDroits {
     a_faire: BTreeMap<String, Vec<AFaireDUnePiece>>,
     /// Chaque ligne prevue qui ne compte pas faute de sa nature, sous la case des lignes prevues.
     lignes_dit: Vec<String>,
+    /// Ce que compte chaque periode indemnisee de la charge, dans son ordre (`ce_que_compte_la_periode`).
+    periodes_dit: Vec<String>,
     embauches: Vec<crate::ouverture::Choix>,
     demande: Option<String>,
     details: DetailsDits,
@@ -2535,6 +2609,11 @@ struct PaiesDites {
     /// que ce qui y est dit se garde pendant qu'une paie ne se lit pas encore.
     corrections: crate::fiches::CaseDeLaFiche<&'static str>,
     anniversaire: crate::fiches::CaseDeLaFiche<&'static str>,
+    /// La case des arrets et conges (`periodes`), sous le tableau (la maquette de Léandre, 04/12/2026, ticket #727) : ses
+    /// rangees s'ajoutent et se retirent ; et ce que compte chacune, dans l'ordre de la charge (vide sans calcul).
+    periodes: crate::fiches::CaseDeLaFiche<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    periodes_dit: Vec<String>,
 }
 
 /// « AVANCÉ », replie en bas de l'ecran (Leandre, 04/12/2026 : rien de cela hors d'« Avancé ») : son libelle, ce qu'il
@@ -2945,20 +3024,33 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // et b) ; passee, la date anniversaire la dit encore (art. 9 §1 c : la situation « est réexaminée en vue de sa
     // réadmission dès la rupture d'un contrat de travail »).
     let r = &t.readmission;
-    let aff = droit::allocation::affiliation_des_droits(inst, &constantes, r, &lignes, &cle, c.anniversaire, None, naissance)?;
+    // LES ARRETS ET CONGES que la personne dit (annexes VIII et X, art. 3 §3 et §4) : ceux qui sont complets se comptent,
+    // par le meme compte que les paies.
+    let periodes: Vec<droit::cumul::PeriodeIndemnisee> = c.periodes.iter().flatten().filter_map(|p| p.indemnisee().ok()).collect();
+    let aff = droit::allocation::affiliation_des_droits(inst, &constantes, r, &lignes, &periodes, &cle, c.anniversaire, None, naissance)?;
     let fin = aff.position.periode.fin();
     let atteintes = aff.manque.est_nul();
     // CE QUI MANQUE, compte a partir d'aujourd'hui quand cette fin est passee : un contrat de plus finira au plus tot
     // aujourd'hui. Le meme compte (`droit::allocation::affiliation`), a une autre fin, la meme readmission.
     let a_partir = match aujourdhui > fin && !atteintes {
-        true => droit::allocation::affiliation(inst, &constantes, r, &lignes, &cle, aujourdhui, aff.precedente, naissance)?,
+        true => droit::allocation::affiliation(inst, &constantes, r, &lignes, &periodes, &cle, aujourdhui, aff.precedente, naissance)?,
         false => aff.clone(),
     };
+    // Ce que compte chaque periode de la charge, sous sa rangee, dans la periode de la reponse.
+    let periodes_dit: Vec<String> = c
+        .periodes
+        .iter()
+        .flatten()
+        .map(|p| match p.indemnisee() {
+            Ok(x) => ce_que_compte_la_periode(&a_partir.position, &x),
+            Err(manque) => manque,
+        })
+        .collect();
     // JUSQU'A QUAND : la date anniversaire, quand elle est a venir ; sinon le jour ou la plus ancienne paie de la
     // periode en sort (`droit::allocation::butoir`, la periode allongee comme a cette fin).
     let anniversaire = c.anniversaire.filter(|da| *da >= aujourdhui);
     let butoir = match (atteintes, anniversaire) {
-        (false, None) => droit::allocation::butoir(inst, &constantes, r, &lignes, &cle, naissance, &a_partir)?,
+        (false, None) => droit::allocation::butoir(inst, &constantes, r, &lignes, &periodes, &cle, naissance, &a_partir)?,
         (true, _) | (false, Some(_)) => None,
     };
     let (lignes_du_compte, notes_du_compte) = crate::archives::comptes_de_la_position(&aff, "des pièces")?;
@@ -3028,7 +3120,17 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
             // « annexe 10 (artiste) : 260 h, contre 250 h en annexe 8 »).
             // Les heures et leur periode : les 12 mois, ou la periode allongee par la date anniversaire.
             let periode = match periode_allongee(&a_partir, faites) {
-                Some(p) => format!("{} : votre date anniversaire permet de remonter {} de plus, {}", p, Duree::jours(r.jours_par_periode).fois(a_partir.periodes_en_plus), par_periode(r)),
+                Some(p) => {
+                    let mut pourquoi = Vec::new();
+                    if a_partir.periodes_en_plus > 0 {
+                        pourquoi.push(format!("votre date anniversaire permet de remonter {} de plus, {}", Duree::jours(r.jours_par_periode).fois(a_partir.periodes_en_plus), par_periode(r)));
+                    }
+                    let arrets = a_partir.position.jours_qui_allongent();
+                    if !arrets.nulle() {
+                        pourquoi.push(format!("vos arrêts l'allongent de {}", arrets));
+                    }
+                    format!("{} : {}", p, pourquoi.join(", "))
+                }
                 None => format!("{} h sur les 12 mois au {}", dit(faites), fin.jj_mm_aaaa()),
             };
             let sous = match appliquee {
@@ -3145,9 +3247,12 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         (true, _) => format!("{} h", montant),
     };
     let ouverture = pos.heures_ouverture()?;
-    let somme = match ouverture == pos.heures_montant() {
-        true => somme,
-        false => format!("{}, et {} h avec l'enseignement et la formation retenus", somme, dit(ouverture.au_centieme())),
+    let indemnisees = pos.heures_indemnisees();
+    let somme = match (ouverture - indemnisees == pos.heures_montant(), indemnisees.est_nul()) {
+        (true, true) => somme,
+        (false, true) => format!("{}, et {} h avec l'enseignement et la formation retenus", somme, dit(ouverture.au_centieme())),
+        (true, false) => format!("{}, et {} h avec vos arrêts et congés ({} h)", somme, dit(ouverture.au_centieme()), dit(indemnisees)),
+        (false, false) => format!("{}, et {} h avec l'enseignement et la formation retenus et vos arrêts et congés ({} h)", somme, dit(ouverture.au_centieme()), dit(indemnisees)),
     };
     let mut resume = vec![match (atteintes, appliquee) {
         (true, AnnexeAppliquee::Une(a)) => format!("{}. Il en faut {} : vos droits s'ouvrent à l'{}.", somme, exigees, annexe_en_petit(a)),
@@ -3170,6 +3275,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
         a_corriger,
         a_faire,
         lignes_dit,
+        periodes_dit,
         embauches,
         demande,
         details: DetailsDits {
@@ -3284,10 +3390,11 @@ fn pourquoi_le_butoir(b: &droit::allocation::Butoir, aff: &Affiliation) -> Strin
 }
 
 /// LA PERIODE QUI COMPTE, quand elle s'est allongee a la readmission (`Affiliation::periodes_en_plus` ; annexes VIII et
-/// X, art. 9 §1 b) : les heures `faites`, ses jours et les heures exigees (la maquette de Leandre, 04/12/2026 : « 560 h
-/// sur 395 jours (549 h exigées) ») ; aucune : elle est des 12 mois.
+/// X, art. 9 §1 b) ou par des arrets (art. 3 §4, `Position::jours_qui_allongent`) : les heures `faites`, ses jours et
+/// les heures exigees (la maquette de Leandre, 04/12/2026 : « 560 h sur 395 jours (549 h exigées) ») ; aucune : elle est
+/// des 12 mois.
 fn periode_allongee(a: &Affiliation, faites: Heures) -> Option<String> {
-    (a.periodes_en_plus > 0).then(|| format!("{} h sur {} ({} h exigées)", dit(faites), a.position.periode.duree(), dit(a.heures_exigees)))
+    (a.periodes_en_plus > 0 || !a.position.jours_qui_allongent().nulle()).then(|| format!("{} h sur {} ({} h exigées)", dit(faites), a.position.periode.duree(), dit(a.heures_exigees)))
 }
 
 /// Ce que chaque periode de plus demande, en mots (art. 9 §1 b : « majorée de 42 heures par période de 30 jours »).
@@ -3350,8 +3457,13 @@ fn estimer(
         }
     }
     let plafond = t.plafond(pss_annuel);
-    let nht = p.heures_montant();
-    precisions.push("Estimation : sans maternité, adoption ou ALD dans la fenêtre ; l'allocation par jour est avant la participation retraite de 0,93 % (art. 19) et les franchises, que l'année de chômage déduit.".to_string());
+    // Les heures travaillees : celles du montant, et celles des arrets et conges a cinq heures par jour (le guide de
+    // France Travail, l. 506-511 : NHT).
+    let nht = p.heures_travaillees();
+    // LE SALAIRE ANNUEL DE REFERENCE, quand un conge maternite, d'adoption ou une affection de longue duree compte dans
+    // les heures (art. 11 §2) : la partie A le prend a la place du salaire de reference.
+    let annuel = droit::allocation::SalaireAnnuel::de(p.periode.duree(), p.jours_du_salaire_annuel());
+    precisions.push("Estimation : l'allocation par jour est avant la participation retraite de 0,93 % (art. 19) et les franchises, que l'année de chômage déduit.".to_string());
     // D'ou vient le plafond de chaque paie, avec le debut de son contrat quand la charge le dit (`debuts`).
     let mut sources = Vec::new();
     for x in &du_salaire {
@@ -3459,7 +3571,13 @@ fn estimer(
     }
     let total: Montant = bruts.iter().fold(Montant::ZERO, |a, (b, _)| a + *b);
     let sr = droit::allocation::salaire_limite(&bruts, Coefficient::UN);
-    let e = t.estimer(annexe, sr, nht, plafond)?;
+    // Le salaire que prend la partie A : le salaire annuel de reference quand il s'applique (art. 11 §2), sinon le
+    // salaire de reference.
+    let de_la_partie_a = match &annuel {
+        Some(a) => a.du_salaire(sr),
+        None => sr,
+    };
+    let e = t.estimer(annexe, de_la_partie_a, nht, plafond)?;
     let borne = match e.borne {
         Some(Borne::Plancher) => format!(" ; le calcul donne {}, le plancher de l'annexe est de {}", euros(e.calculee), euros(e.plancher)),
         Some(Borne::Plafond) => format!(" ; le calcul donne {}, le plafond est de {}", euros(e.calculee), euros(e.plafond)),
@@ -3467,10 +3585,11 @@ fn estimer(
     };
     let limitee = if sr < total { format!(" ; les paies ne comptent qu'à quatre fois leur plafond (art. 11 §3) : {} de salaire, {} retenus", euros(total), euros(sr)) } else { String::new() };
     precisions.push(format!(
-        "{} : A {} pour {} de salaire de référence, B {} pour {} h, C {}{}{}.",
+        "{} : A {} pour {} de salaire {}de référence, B {} pour {} h, C {}{}{}.",
         annexe_dite(annexe),
         euros(e.a),
-        euros(sr),
+        euros(de_la_partie_a),
+        if annuel.is_some() { "annuel " } else { "" },
         euros(e.b),
         dit(nht.au_centieme()),
         euros(e.c),
@@ -3487,6 +3606,16 @@ fn estimer(
         (_, true) => format!("Salaire de référence : {}, vos {} paies ({}), chacune comptée à quatre fois son plafond au plus.", euros(sr), n, euros(total)),
         (_, false) => format!("Salaire de référence : {}, vos {} paies.", euros(sr), n),
     }];
+    if let Some(a) = &annuel {
+        let (periode, conges) = a.jours();
+        resume.push(format!(
+            "Ramené à l'année (art. 11 § 2) : {} sur les {} hors congé, pour {}, soit {}.",
+            euros(sr),
+            Duree::jours(periode.jours_a_ecrire() - conges.jours_a_ecrire()),
+            periode,
+            euros(de_la_partie_a)
+        ));
+    }
     let par_jour = format!("Par jour : {} + {} + {} = {}", euros(e.a), euros(e.b), euros(e.c), euros(e.calculee));
     resume.push(match e.borne {
         Some(Borne::Plancher) => format!("{}, relevés au plancher de {}.", par_jour, euros(e.plancher)),
@@ -3508,13 +3637,13 @@ fn estimer(
         b: e.b,
         c: e.c,
         calculee: e.calculee,
-        salaire_de_reference: sr,
+        salaire_de_reference: de_la_partie_a,
         retenue: e.retenue,
         resume,
         paies: tableau_du_salaire(lignes),
     };
     let visee = match visee {
-        Some(v) => Some(viser(t, annexe, v, sr, nht, plafond, &bruts, &a_viser, &inconnues, supposees)?),
+        Some(v) => Some(viser(t, annexe, v, sr, annuel, nht, plafond, &bruts, &a_viser, &inconnues, supposees)?),
         None => None,
     };
     Ok(Ok((estimation, visee)))
@@ -3552,6 +3681,7 @@ fn viser(
     annexe: AnnexeChomage,
     v: Montant,
     sr: Montant,
+    annuel: Option<droit::allocation::SalaireAnnuel>,
     nht: Heures,
     plafond: Montant,
     bruts: &[(Montant, Option<Montant>)],
@@ -3560,9 +3690,19 @@ fn viser(
     supposees: &mut BTreeMap<String, (Option<Montant>, bool)>,
 ) -> R<ViseeCalculee> {
     let au_plus = droit::allocation::salaire_au_plus(bruts);
-    let aj_de = |s: Montant| t.estimer(annexe, s, nht, plafond).map(|e| e.retenue);
+    // Les salaires se disent en salaire de reference, celui des paies ; la partie A prend le salaire annuel de reference
+    // quand il s'applique (art. 11 §2) : l'un se ramene a l'autre.
+    let vers_a = |s: Montant| match &annuel {
+        Some(a) => a.du_salaire(s),
+        None => s,
+    };
+    let depuis_a = |s: Montant| match &annuel {
+        Some(a) => a.salaire_pour(s),
+        None => s,
+    };
+    let aj_de = |s: Montant| t.estimer(annexe, vers_a(s), nht, plafond).map(|e| e.retenue);
     let pour_le_plafond = match t.salaire_vise(annexe, plafond, nht, plafond)? {
-        Visee::Salaire(s) => Some(s),
+        Visee::Salaire(s) => Some(depuis_a(s)),
         Visee::DesLePlancher | Visee::SansSalaire | Visee::AuDelaDuPlafond => None,
     };
     let arret = match (au_plus, pour_le_plafond) {
@@ -3578,7 +3718,7 @@ fn viser(
     };
     let vide = |reponse: String| ViseeCalculee { reponse, arret: arret.clone(), par_paie: BTreeMap::new() };
     let cible = match t.salaire_vise(annexe, v, nht, plafond)? {
-        Visee::Salaire(s) => s,
+        Visee::Salaire(s) => depuis_a(s),
         Visee::AuDelaDuPlafond => return Ok(vide(format!("{} par jour dépasse le plafond de l'allocation, {} par jour : aucun salaire n'y mène.", euros(v), euros(plafond)))),
         Visee::DesLePlancher => return Ok(vide(format!("{} par jour ne passe pas le plancher de l'annexe, {} par jour, qui s'applique dès que le droit est ouvert.", euros(v), euros(t.formule(annexe).plancher)))),
         Visee::SansSalaire => return Ok(vide(format!("Les heures seules donnent déjà {} par jour.", euros(v)))),
@@ -3887,7 +4027,13 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         annexe,
         allocation: e.retenue,
         salaire_de_reference: e.salaire_de_reference,
-        heures: aff.position.heures_montant(),
+        // Le salaire journalier moyen (art. 19) : « En cas de prise en compte d'un salaire annuel de référence, le nombre
+        // d'heures fixé au dénominateur tient compte des périodes assimilées à raison de cinq heures par jour »
+        // (`Position::heures_travaillees`) ; sinon, les heures de travail.
+        heures: match droit::allocation::SalaireAnnuel::de(aff.position.periode.duree(), aff.position.jours_du_salaire_annuel()) {
+            Some(_) => aff.position.heures_travaillees(),
+            None => aff.position.heures_montant(),
+        },
         fin,
         anniversaire: c.anniversaire,
         salaires_de_la_periode: salaires,

@@ -34,6 +34,9 @@ pub struct Constantes {
     pub limite_heures_plusieurs_employeurs: Heures,
     /// Le diviseur de la limite proratisee d'un mois que la periode de reference ne couvre qu'en partie (20,8).
     pub jours_du_prorata: NonNul<Jours>,
+    /// Les heures qu'un jour d'une periode indemnisee fait compter, quand sa nature le veut (5 : annexes VIII et X, art.
+    /// 3 §3 ; `NatureDeLaPeriode`).
+    pub heures_par_jour_indemnise: HeuresParUnite,
 }
 
 
@@ -53,6 +56,7 @@ impl Constantes {
             jours_du_prorata: NonNul::de(l.jours_du_prorata).ok_or_else(|| {
                 socle::echec::livree(&const { socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json") }, "annexes.limite_mensuelle.jours_du_prorata")
             })?,
+            heures_par_jour_indemnise: a.jour_indemnise.heures,
         })
     }
 }
@@ -255,6 +259,132 @@ impl Declare {
     }
 }
 
+/// LA NATURE D'UNE PERIODE INDEMNISEE PAR LA SECURITE SOCIALE, hors d'un contrat de travail, telle que les annexes VIII
+/// et X la distinguent (art. 3 §3 et §4, `plafond-intermittents/unedic-annexe8-convention-20241115.txt` l. 161-175,
+/// `…annexe10…` l. 143-165 ; le guide de France Travail, `chomage-intermittents/francetravail-guide-intermittents-20261020.txt`,
+/// l. 135-140 et 337-349) : ce qu'elle compte, `regle`. Elle se dit d'un intermittent, qui la saisit
+/// (`routes::accueil::droits_des_pieces`) : aucune piece ne la porte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NatureDeLaPeriode {
+    /// Une maladie entre deux contrats (art. 3 §4 : « Les périodes de prise en charge par l'assurance maladie, autres que
+    /// celles mentionnées au §3 »).
+    Maladie,
+    /// Un arret maladie au titre d'une affection de longue duree (art. 3 §3 c).
+    AffectionDeLongueDuree,
+    /// Un conge maternite (art. 3 §3 a et b).
+    Maternite,
+    /// Un conge paternite, que le guide range avec la maladie entre deux contrats (l. 135-137 : « Les périodes de
+    /// maladie intervenant entre deux contrats de travail (y compris le congé paternité) »).
+    Paternite,
+    /// Un conge d'adoption (art. 3 §3 a : « d'indemnisation accordée à la mère ou au père adoptif »).
+    Adoption,
+    /// Un arret consecutif a un accident du travail, qui se prolonge a l'issue du contrat (art. 3 §3 d).
+    AccidentDuTravail,
+}
+
+/// La nature d'une periode est une liste fermee : la charge l'ecrit par son code (`maternite`…), l'ecran la fait choisir.
+impl socle::liste::ListeFermee for NatureDeLaPeriode {
+    const TOUTES: &'static [NatureDeLaPeriode] = &[
+        NatureDeLaPeriode::Maladie,
+        NatureDeLaPeriode::AffectionDeLongueDuree,
+        NatureDeLaPeriode::Maternite,
+        NatureDeLaPeriode::Paternite,
+        NatureDeLaPeriode::Adoption,
+        NatureDeLaPeriode::AccidentDuTravail,
+    ];
+
+    fn code(&self) -> R<String> {
+        socle::liste::code_ecrit(self)
+    }
+
+    fn libelle(&self) -> R<&'static str> {
+        Ok(match self {
+            NatureDeLaPeriode::Maladie => "Maladie (entre deux contrats)",
+            NatureDeLaPeriode::AffectionDeLongueDuree => "Affection de longue durée",
+            NatureDeLaPeriode::Maternite => "Congé maternité",
+            NatureDeLaPeriode::Paternite => "Congé paternité",
+            NatureDeLaPeriode::Adoption => "Adoption",
+            NatureDeLaPeriode::AccidentDuTravail => "Accident du travail",
+        })
+    }
+}
+
+/// CE QU'UNE PERIODE INDEMNISEE COMPTE pour les droits (annexes VIII et X, art. 3 §3 et §4, art. 11 §2) : cinq heures par
+/// jour (`Constantes::heures_par_jour_indemnise`), et le salaire de reference ramene a l'annee
+/// (`allocation::SalaireAnnuel`) pour celles que l'art. 11 §2 nomme ; ou elle allonge d'autant la periode ou se
+/// cherchent les heures ; ou rien, une affection de longue duree sans droit deja ouvert.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RegleDeLaPeriode {
+    CinqHeuresParJour { salaire_annuel: bool },
+    AllongeLaPeriode,
+    /// Art. 3 §3 c : « L'allocataire doit justifier d'au moins une ouverture de droit au titre de la présente annexe ou
+    /// au titre de l'annexe X ».
+    SansDroitOuvert,
+}
+
+impl NatureDeLaPeriode {
+    /// CE QU'ELLE COMPTE, `droit_ouvert` : la personne a deja eu un droit ouvert sous l'une des annexes (une date
+    /// anniversaire le dit : `allocation::affiliation`).
+    pub fn regle(self, droit_ouvert: bool) -> RegleDeLaPeriode {
+        match self {
+            NatureDeLaPeriode::Maladie | NatureDeLaPeriode::Paternite => RegleDeLaPeriode::AllongeLaPeriode,
+            NatureDeLaPeriode::Maternite | NatureDeLaPeriode::Adoption => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: true },
+            NatureDeLaPeriode::AffectionDeLongueDuree if droit_ouvert => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: true },
+            NatureDeLaPeriode::AffectionDeLongueDuree => RegleDeLaPeriode::SansDroitOuvert,
+            NatureDeLaPeriode::AccidentDuTravail => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: false },
+        }
+    }
+}
+
+/// UNE PERIODE INDEMNISEE PAR LA SECURITE SOCIALE, hors d'un contrat de travail : sa nature et ses jours. Seuls ses jours
+/// dans la periode ou se cherchent les heures comptent (`Position::compte_de`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PeriodeIndemnisee {
+    pub nature: NatureDeLaPeriode,
+    pub periode: Periode,
+}
+
+/// CE QU'UNE PERIODE INDEMNISEE COMPTE DANS UNE POSITION : sa regle, ses jours dans la periode ou se cherchent les heures,
+/// et les heures qu'ils font compter (aucune, sauf a cinq heures par jour).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CompteDeLaPeriode {
+    pub regle: RegleDeLaPeriode,
+    pub jours: Duree<EnJours>,
+    pub heures: Heures,
+}
+
+/// LES JOURS DE `dans` QUE LES PERIODES `periodes` DE REGLE `garder` COUVRENT, chacun une fois (deux periodes qui se
+/// recouvrent ne le comptent pas deux fois).
+fn jours_couverts(dans: &Periode, periodes: &[PeriodeIndemnisee], droit_ouvert: bool, garder: impl Fn(RegleDeLaPeriode) -> bool) -> std::collections::BTreeSet<Jour> {
+    periodes
+        .iter()
+        .filter(|p| garder(p.nature.regle(droit_ouvert)))
+        .filter_map(|p| p.periode.croise(dans))
+        .flat_map(|p| p.jours().collect::<Vec<_>>())
+        .collect()
+}
+
+/// Un nombre de jours, en duree.
+fn en_duree(n: usize) -> Duree<EnJours> {
+    Duree::jours(u32::try_from(n).unwrap_or(u32::MAX))
+}
+
+/// LES JOURS QUI ALLONGENT LA PERIODE de `jours` jours qui finit a `fin` (art. 3 §4 : elles « allongent d'autant la
+/// période au cours de laquelle est recherchée la condition d'affiliation ») : ceux des periodes qui l'allongent, dans la
+/// periode allongee d'autant, jusqu'a ce qu'elle ne s'allonge plus (une periode plus ancienne y entre a son tour).
+pub fn jours_qui_allongent(fin: Jour, jours: Duree<EnJours>, periodes: &[PeriodeIndemnisee], droit_ouvert: bool) -> R<Duree<EnJours>> {
+    let mut n = Duree::jours(0);
+    loop {
+        let p = jours_jusqu_au(fin, jours.plus(n))?;
+        let m = en_duree(jours_couverts(&p, periodes, droit_ouvert, |r| r == RegleDeLaPeriode::AllongeLaPeriode).len());
+        if m.jours_a_ecrire() == n.jours_a_ecrire() {
+            return Ok(n);
+        }
+        n = m;
+    }
+}
+
 /// Etat d'un salarie sur une fenetre.
 #[derive(Debug, Clone)]
 pub struct Position {
@@ -266,9 +396,55 @@ pub struct Position {
     pub engagements: Vec<Declare>,
     /// Pour le plafond d'enseignement (age a la fin de la fenetre).
     pub date_naissance: Option<Jour>,
+    /// Les periodes indemnisees de la personne (`avec_les_periodes`) ; une compagnie n'en connait aucune.
+    pub periodes: Vec<PeriodeIndemnisee>,
+    /// Un droit deja ouvert sous l'une des annexes (`NatureDeLaPeriode::regle`).
+    pub droit_ouvert: bool,
 }
 
 impl Position {
+    /// LA MEME, AVEC LES PERIODES INDEMNISEES `periodes` de la personne, qui a deja eu un droit ouvert quand
+    /// `droit_ouvert`.
+    pub fn avec_les_periodes(self, periodes: &[PeriodeIndemnisee], droit_ouvert: bool) -> Position {
+        Position { periodes: periodes.to_vec(), droit_ouvert, ..self }
+    }
+
+    /// CE QUE LA PERIODE `p` COMPTE ICI : ses jours dans la fenetre, et cinq heures pour chacun quand sa regle le veut.
+    pub fn compte_de(&self, p: &PeriodeIndemnisee) -> CompteDeLaPeriode {
+        let regle = p.nature.regle(self.droit_ouvert);
+        let jours = p.periode.croise(&self.periode).map(|x| x.duree()).unwrap_or(Duree::jours(0));
+        let heures = match regle {
+            RegleDeLaPeriode::CinqHeuresParJour { .. } => Jours::de_dates(jours.jours_a_ecrire() as usize) * self.constantes.heures_par_jour_indemnise,
+            RegleDeLaPeriode::AllongeLaPeriode | RegleDeLaPeriode::SansDroitOuvert => Heures::ZERO,
+        };
+        CompteDeLaPeriode { regle, jours, heures }
+    }
+
+    /// LES HEURES DES PERIODES INDEMNISEES, a cinq heures par jour de la fenetre (art. 3 §3), chaque jour une fois.
+    pub fn heures_indemnisees(&self) -> Heures {
+        let jours = jours_couverts(&self.periode, &self.periodes, self.droit_ouvert, |r| matches!(r, RegleDeLaPeriode::CinqHeuresParJour { .. }));
+        Jours::de_dates(jours.len()) * self.constantes.heures_par_jour_indemnise
+    }
+
+    /// LES JOURS DE LA FENETRE QUI RAMENENT LE SALAIRE DE REFERENCE A L'ANNEE (art. 11 §2 : le conge maternite,
+    /// d'adoption, l'arret au titre d'une affection de longue duree, retenus au §3 de l'art. 3), chacun une fois.
+    pub fn jours_du_salaire_annuel(&self) -> Duree<EnJours> {
+        en_duree(jours_couverts(&self.periode, &self.periodes, self.droit_ouvert, |r| r == RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: true }).len())
+    }
+
+    /// Les jours de la fenetre des periodes qui l'allongent (art. 3 §4).
+    pub fn jours_qui_allongent(&self) -> Duree<EnJours> {
+        en_duree(jours_couverts(&self.periode, &self.periodes, self.droit_ouvert, |r| r == RegleDeLaPeriode::AllongeLaPeriode).len())
+    }
+
+    /// LES HEURES TRAVAILLEES DE L'ALLOCATION (NHT, annexes VIII et X, art. 14) : celles du montant, et les heures des
+    /// periodes indemnisees (le guide de France Travail, l. 506-511 : « NHT = heures travaillées en annexe 8 et 10 […],
+    /// heures assimilées au titre du congé maternité, du congé d’adoption, de l’accident du travail, de l’affection de
+    /// longue durée (ALD) »).
+    pub fn heures_travaillees(&self) -> Heures {
+        self.heures_montant() + self.heures_indemnisees()
+    }
+
     pub fn cachets(&self) -> Cachets {
         self.engagements.iter().map(|e| e.cachets).sum()
     }
@@ -390,9 +566,10 @@ impl Position {
         Ok(self.heures_formation() - self.heures_formation_retenues()?)
     }
 
-    /// Les heures qui comptent pour les 507 (l'enseignement et la formation y entrent, plafonnes).
+    /// Les heures qui comptent pour les 507 (l'enseignement et la formation y entrent, plafonnes ; les periodes
+    /// indemnisees, a cinq heures par jour : art. 3 §3).
     pub fn heures_ouverture(&self) -> R<Heures> {
-        Ok(self.heures_montant() + self.heures_enseignement_retenues()? + self.heures_formation_retenues()?)
+        Ok(self.heures_montant() + self.heures_enseignement_retenues()? + self.heures_formation_retenues()? + self.heures_indemnisees())
     }
 
     pub fn enseignement_perdu(&self) -> R<Heures> {
@@ -446,6 +623,21 @@ pub fn fenetre_allongee(c: &Constantes, fin: Jour, en_plus: Duree<EnJours>) -> R
     Ok((jours_jusqu_au(fin, jours)?, format!("{} jours au {}, réadmission", jours.jours_a_ecrire(), fin.jj_mm_aaaa())))
 }
 
+/// LA FENETRE DES DROITS A LA FIN DE CONTRAT `fin` : les 365 jours, plus `en_plus` a la readmission (`fenetre_allongee`),
+/// plus les jours des periodes indemnisees qui l'allongent (art. 3 §4, `jours_qui_allongent`).
+pub fn fenetre_des_droits(c: &Constantes, fin: Jour, en_plus: Duree<EnJours>, periodes: &[PeriodeIndemnisee], droit_ouvert: bool) -> R<Fenetre> {
+    let allongee = jours_qui_allongent(fin, c.fenetre_jours.plus(en_plus), periodes, droit_ouvert)?;
+    match (en_plus.nulle(), allongee.nulle()) {
+        (true, true) => fenetre_douze_mois(c, fin),
+        (false, true) => fenetre_allongee(c, fin, en_plus),
+        (sans_readmission, false) => {
+            let jours = c.fenetre_jours.plus(en_plus).plus(allongee);
+            let quoi = if sans_readmission { "" } else { ", réadmission" };
+            Ok((jours_jusqu_au(fin, jours)?, format!("{} jours au {}{}, dont {} d'arrêt (art. 3 §4)", jours.jours_a_ecrire(), fin.jj_mm_aaaa(), quoi, allongee)))
+        }
+    }
+}
+
 /// Les engagements du salarie dont la FIN est dans la fenetre. `racine` : la compagnie, dont le catalogue dit le plafond
 /// de l'enseignement ; sans compagnie (les pieces d'un intermittent), un dossier sans `config/` : le catalogue livre.
 pub fn position(
@@ -465,6 +657,8 @@ pub fn position(
         libelle_fenetre: libelle.clone(),
         engagements: engagements.iter().filter(|e| e.salarie == *salarie && periode.contient(&e.fin)).cloned().collect(),
         date_naissance,
+        periodes: Vec::new(),
+        droit_ouvert: false,
     }
 }
 
@@ -491,7 +685,7 @@ pub fn position_droits(
 ) -> R<crate::allocation::Affiliation> {
     let c = Constantes::lire(&ctx.racine, &ctx.lue_au)?;
     let r = &crate::allocation::allocation()?.readmission;
-    crate::allocation::affiliation_des_droits(&ctx.racine, &c, r, engagements, salarie, anniversaire, jusqu_au, naissance(ctx, salarie)?)
+    crate::allocation::affiliation_des_droits(&ctx.racine, &c, r, engagements, &[], salarie, anniversaire, jusqu_au, naissance(ctx, salarie)?)
 }
 
 // ------------------------------------------------------- bloc du bulletin

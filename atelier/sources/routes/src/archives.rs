@@ -1473,7 +1473,12 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation, naissan
         lignes.push(("Formation".into(), h(p.heures_formation())));
         lignes.push((format!("Formation retenue (plafond {} h, enseignement compris)", dit(c.plafond_formation)), h(p.heures_formation_retenues()?)));
     }
-    if !p.heures_enseignement().est_nul() || !p.heures_formation().est_nul() {
+    let indemnisees = p.heures_indemnisees();
+    if !indemnisees.est_nul() {
+        // Les arrets et conges indemnises, a cinq heures par jour (annexes VIII et X, art. 3 §3), ouvrent les droits.
+        lignes.push((format!("Arrêts et congés ({} h par jour)", dit(c.heures_par_jour_indemnise)), h(indemnisees)));
+    }
+    if !p.heures_enseignement().est_nul() || !p.heures_formation().est_nul() || !indemnisees.est_nul() {
         lignes.push(("Pour l'ouverture des droits".into(), h(p.heures_ouverture()?)));
         lignes.push(("Pour le montant de l'allocation".into(), h(p.heures_montant())));
     }
