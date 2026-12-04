@@ -624,19 +624,40 @@ var dire = null;
     cal.tabIndex = -1;
     cal.setAttribute("aria-hidden", "true");
     // Avec une souris, la case se tape : un calendrier ouvert au clic prendrait les touches, et ce qu'on tape après un
-    // clic se perdrait (le rapport d'essai du 04/12/2026, reproduit en Playwright). Au doigt, le calendrier, pas le
-    // clavier ; un navigateur qui ne l'ouvre pas rend le clavier.
+    // clic se perdrait (le rapport d'essai du 04/12/2026, reproduit en Playwright). Au doigt, le toucher ouvre le
+    // calendrier ; refermé sans date, le toucher suivant ouvre le clavier (des chiffres), et la case se tape. Une date
+    // prise ou tapée rend le calendrier au toucher suivant. Un navigateur qui n'ouvre pas le calendrier rend le clavier.
     var auDoigt = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
     if (auDoigt && typeof cal.showPicker === "function") {
       i.inputMode = "none";
+      var calendrierOuvert = false;
+      // Le clavier ne s'ouvre qu'en reprenant la case avec sa nouvelle forme de saisie.
+      var auClavier = function () {
+        i.inputMode = "numeric";
+        i.blur();
+        i.focus();
+      };
       i.addEventListener("click", function () {
+        if (i.inputMode !== "none") return;
+        if (calendrierOuvert) {
+          auClavier();
+          return;
+        }
         cal.value = /^\d{4}-\d{2}-\d{2}$/.test(enIso(i.value)) ? enIso(i.value) : "";
         try {
           cal.showPicker();
+          calendrierOuvert = true;
         } catch (e) {
-          i.inputMode = "numeric";
+          auClavier();
         }
       });
+      // Une date prise au calendrier, ou tapée : le toucher suivant rouvre le calendrier.
+      var rendreLeCalendrier = function () {
+        calendrierOuvert = false;
+        i.inputMode = "none";
+      };
+      cal.addEventListener("change", rendreLeCalendrier);
+      i.addEventListener("change", rendreLeCalendrier);
     } else {
       i.inputMode = "numeric";
     }
@@ -1449,6 +1470,13 @@ var dire = null;
     voile.append(tete, doc, bas);
     document.body.append(voile);
     document.body.classList.add("sans-defilement");
+    // Sur un ordinateur, la boîte s'ouvre là où la paie se remplit : ses cases en vue, le curseur dans la première (sur
+    // un téléphone, le clavier ne s'ouvre qu'au toucher de la case).
+    if (window.matchMedia("(pointer: fine)").matches) {
+      var premiere = cases.querySelector("input, select, textarea");
+      bas.scrollIntoView({ block: "nearest" });
+      if (premiere) premiere.focus({ preventScroll: true });
+    }
 
     var clore = function () {
       voile.remove();
