@@ -179,6 +179,7 @@ details.avance > summary .titre{display:block;font-size:1.1rem}
 details.avance > summary .titre::before{content:"▸ "}
 details.avance[open] > summary .titre::before{content:"▾ "}
 details.avance > summary .resume{display:block;font-size:.9rem;color:var(--gris)}
+details.avance[open] > summary .resume{display:none}
 details.avance[open] > summary{margin-bottom:1.2rem}
 /* « Remplir à la main » : sur tout l'écran, la pièce en haut (un toucher l'agrandit, elle défile), en bas, fixes, ce
    que les pièces disent, les cases et les deux boutons. */
@@ -230,6 +231,7 @@ th,td{text-align:left;padding:.4rem .5rem;border-bottom:1px solid var(--filet);v
 th{font-weight:500;color:var(--gris);white-space:nowrap}
 td.n,th.n{text-align:right;white-space:nowrap}
 td.discret{color:var(--gris)}
+th.discret{font-size:inherit}
 tr.total td{font-weight:500}
 details{margin:.3rem 0 1rem;font-size:.9rem}
 summary{cursor:pointer;color:var(--bleu)}

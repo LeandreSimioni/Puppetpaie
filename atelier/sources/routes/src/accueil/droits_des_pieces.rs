@@ -632,9 +632,11 @@ fn ecran(
                 sous_les_lignes: sous_les_lignes(x.sous_les_lignes),
             });
             if x.visee_offerte || c.allocation_visee.is_some() || ecartees.cases.contains_key(cle_visee) {
+                let remplie = c.allocation_visee.is_some() || ecartees.cases.contains_key(cle_visee);
+                let reinitialiser = remplie.then_some(REINITIALISER);
                 let valeur = c.allocation_visee.map(|m| ValeurDeCase::texte(socle::texte::virgule(m)));
                 let case = case_simple(cle_visee, valeur)?.disant(ecartees.sous(cle_visee));
-                avance.push(BlocDesDroits::Visee(ViseeDite { case, unite: PAR_JOUR, reponse: x.visee, reinitialiser: REINITIALISER }));
+                avance.push(BlocDesDroits::Visee(ViseeDite { case, unite: PAR_JOUR, reponse: x.visee, reinitialiser }));
                 range.push("l'allocation visée");
             }
             if let Some(a) = x.annee {
@@ -3068,14 +3070,15 @@ struct BarreDite {
 }
 
 /// L'ALLOCATION VISEE, telle que l'ecran la dit : sa case (« Je voudrais »), son unite (« € par jour »), la reponse quand
-/// elle est remplie (ce qu'il faudrait par cachet ou de l'heure), et le bouton qui la vide.
+/// elle est remplie (ce qu'il faudrait par cachet ou de l'heure), et le bouton qui la vide, quand elle a de quoi l'être.
 #[derive(Debug, Serialize)]
 struct ViseeDite {
     case: crate::fiches::CaseDeLaFiche<&'static str>,
     unite: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     reponse: Option<String>,
-    reinitialiser: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reinitialiser: Option<&'static str>,
 }
 
 /// LE DETAIL DU CALCUL, replie en bas de l'ecran : son libelle ; la fenetre ; le compte des heures (`[quoi, valeur]`,

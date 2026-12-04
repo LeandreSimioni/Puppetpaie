@@ -765,8 +765,8 @@ var dire = null;
     return r;
   }
 
-  // L'ALLOCATION VISÉE : sa case sur une ligne (son libellé, la case, son unité), le bouton qui la vide, et la réponse
-  // de la route quand elle est remplie.
+  // L'ALLOCATION VISÉE : sa case sur une ligne (son libellé, la case, son unité), le bouton qui la vide quand la route
+  // le rend, et la réponse de la route quand elle est remplie.
   function visee(b) {
     var c = b.case, id = "case-" + c.cle;
     var s = el("section", "visee");
@@ -774,10 +774,12 @@ var dire = null;
     var l = el("label", null, c.libelle);
     l.htmlFor = id;
     ligne.append(l, champ(c.forme, c.choix, saisie[c.cle], function (v) { saisie[c.cle] = v; calculer(); }, id), el("span", null, b.unite));
-    var vider = el("button", "lien", b.reinitialiser);
-    vider.type = "button";
-    vider.addEventListener("click", function () { saisie[c.cle] = ""; redessiner(); calculer(); });
-    ligne.append(vider);
+    if (b.reinitialiser) {
+      var vider = el("button", "lien", b.reinitialiser);
+      vider.type = "button";
+      vider.addEventListener("click", function () { saisie[c.cle] = ""; redessiner(); calculer(); });
+      ligne.append(vider);
+    }
     s.append(ligne);
     if (b.reponse) s.append(el("p", null, b.reponse));
     return s;
