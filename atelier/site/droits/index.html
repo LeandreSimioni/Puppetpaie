@@ -80,7 +80,11 @@ table.saisie tr.dit-de-la-ligne td{padding-top:0;font-size:.85rem;color:var(--gr
   table.saisie td.n input{text-align:left}
   table.saisie input,table.saisie td.n:last-of-type input,table.saisie td.n:nth-last-child(2) input,
   table.saisie .date,table.saisie .date input{width:100%}
-  table.saisie td:has(.unite) input{width:calc(100% - 1rem)}
+  /* Une case suivie de son unité (« € ») : la case prend la place qui reste, l'unité reste à sa droite. */
+  table.saisie td:not(.grille):has(.unite){display:flex;flex-wrap:wrap;align-items:flex-end}
+  table.saisie td:not(.grille):has(.unite)::before{flex-basis:100%}
+  table.saisie td:not(.grille):has(.unite) input,table.saisie div.grille label:has(.unite) input{flex:1 1 0;width:auto;min-width:0}
+  table.saisie .unite{flex:none}
   table.saisie select{width:100%;max-width:none}
   table.saisie td.grille{grid-column:1/-1}
   table.saisie td.grille::before{content:none}

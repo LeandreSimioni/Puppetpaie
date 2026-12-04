@@ -435,7 +435,7 @@ impl std::fmt::Display for NoteDUneAem {
             PourquoiUneAem::Fichier(e) => e.clone(),
             PourquoiUneAem::Nir => "un enregistrement illisible (son NIR)".to_string(),
             PourquoiUneAem::Dates => "un enregistrement illisible (ses dates)".to_string(),
-            PourquoiUneAem::FinAvantDebut => "un enregistrement illisible (sa fin avant son debut)".to_string(),
+            PourquoiUneAem::FinAvantDebut => "un enregistrement illisible (sa fin avant son début)".to_string(),
             PourquoiUneAem::DateDAttestation => "un enregistrement illisible (sa date d'attestation)".to_string(),
             PourquoiUneAem::Compteurs => "un enregistrement illisible (ses heures, cachets ou jours)".to_string(),
             PourquoiUneAem::NumeroObjet(faute) => format!("{} ; le contrat se reprend sans lui.", faute),
