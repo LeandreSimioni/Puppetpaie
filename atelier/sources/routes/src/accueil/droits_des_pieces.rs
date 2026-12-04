@@ -3662,7 +3662,8 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     };
     // LA REPONSE : les heures d'abord, puis l'allocation (la maquette de Léandre, 04/12/2026).
     let exigees = dit(a_partir.heures_exigees);
-    let jusqu_a = match (atteintes, anniversaire, &butoir) {
+    // Rien ne manque a la date du jour (`a_partir`) : il n'y a pas de jour jusqu'ou chercher les heures.
+    let jusqu_a = match (atteintes || a_partir.manque.est_nul(), anniversaire, &butoir) {
         (true, _, _) | (false, None, None) => None,
         (false, Some(da), _) => Some(format!("d'ici votre date anniversaire, le {}", da.jj_mm_aaaa())),
         (false, None, Some(b)) => Some(format!("d'ici le {}", b.jour.jj_mm_aaaa())),
