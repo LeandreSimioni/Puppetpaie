@@ -64,8 +64,9 @@
 //!
 //! UNE PAIE DES PIECES SE COMPLETE OU SE CORRIGE PAR LA PERSONNE (`corrections`, `CorrectionDUnePaie`) : celle lue sur une
 //! image (« Modifier », dans ses paies), et celle a qui manque une valeur (« Remplir à la main », sur la ligne de sa
-//! piece). Une valeur dite remplace la valeur lue ; une paie que la personne a dite se compte comme une ligne saisie : ce
-//! qu'elle laisse vide n'y est pas.
+//! piece). Une valeur dite remplace la valeur lue ; ce que ni la piece ni la personne ne dit reste a demander, et la paie
+//! ne compte pas : vide n'est pas zero (seule une ligne prevue, que la personne saisit entiere, compte sans ce qu'elle y
+//! laisse vide).
 //!
 //! UNE PIECE EN IMAGE (un PDF scanne, une photo JPEG ou PNG d'une page ; Léandre, 30/11/2026 : « on essaye au moins
 //! d'avoir le brut, le nombre d'heures et tout ça, et le nombre de cachets. On ne la prend pas comme une pièce complète »)
@@ -165,7 +166,7 @@ charge! {
         debuts: Option<Vec<DebutDUnContrat>> = legende("Dates d'embauche", "la date d'embauche d'une paie des pièces dont la route la demande (la case Dates d'embauche, ses choix), sous le nom de la paie ; absente : rien n'est dit"),
         csg: Option<TauxDeCsg> = legende("Votre CSG sur le chômage", "le taux de CSG de la personne sur son allocation, selon son revenu fiscal de référence ; elle ne compte que quand l'allocation brute passe le plancher de la CSG ; absente, l'année de chômage se dit du taux plein à l'exonération"),
         lu_sur_image: Option<Vec<PieceLueSurImage>> = legende("Pièces lues sur une image", "les mots reconnus (OCR) sur les pièces que la route dit en image (`sur_image` d'une pièce : un scan, une photo, ou un PDF dont le texte ne fait lire aucune pièce, l'image et le texte de la page dessinés ensemble) : le fichier, et page par page la taille de l'image en pixels et chaque mot avec sa boîte [x0, y0, x1, y1] en pixels (origine en haut à gauche) ; la route y lit une AEM ou un bulletin (d'un PDF à texte, sur les mots de son texte placés sur l'image et les mots reconnus que le texte ne recouvre pas), et en prend la période, les cachets, les heures, les jours et le brut, chacun sûr quand la pièce le recoupe, à vérifier sinon (avec le bout de l'image où il se lit), ou absent quand il ne se lit pas ou se contredit ; absente : les pièces en image ne se lisent pas"),
-        corrections: Option<Vec<CorrectionDUnePaie>> = legende("Paies dites par vous", "une paie des pièces que la personne corrige (lue sur une image : « Modifier ») ou complète (une valeur manque : « Remplir à la main ») : la paie (son nom, parmi les choix de la case), sa fin, ses cachets, ses heures, ses jours, son brut ; une valeur dite remplace la valeur lue, une valeur vide garde la valeur lue, et quand rien ne se lit la paie n'en compte pas, comme une ligne prévue ; absente : les paies se comptent telles qu'elles se lisent"),
+        corrections: Option<Vec<CorrectionDUnePaie>> = legende("Paies dites par vous", "une paie des pièces que la personne corrige (lue sur une image : « Modifier ») ou complète (une valeur manque : « Remplir à la main ») : la paie (son nom, parmi les choix de la case), sa fin, ses cachets, ses heures, ses jours, son brut ; une valeur dite remplace la valeur lue, une valeur vide garde la valeur lue, et quand rien ne se lit elle reste à dire, la paie ne compte pas ; absente : les paies se comptent telles qu'elles se lisent"),
         periodes: Option<Vec<PeriodeDite>> = legende("Arrêts et congés", "une période indemnisée par la Sécurité sociale, hors d'un contrat : quoi (maladie entre deux contrats, affection de longue durée, congé maternité, congé paternité, adoption, accident du travail), du, au ; le congé maternité, l'adoption, l'accident du travail et l'affection de longue durée (avec une date anniversaire : un droit déjà ouvert) comptent 5 h par jour dans la période, la maladie et le congé paternité l'allongent d'autant ; une période incomplète ne compte pas ; absente : aucune"),
     }
 }
@@ -2165,15 +2166,12 @@ impl PaieComptee {
         }
     }
 
-    /// Dite par la personne (une ligne prevue, ou une paie des pieces qu'elle a corrigee ou completee) : ce qu'elle y
-    /// laisse vide n'y est pas, comme dans une ligne saisie.
-    fn dite(&self) -> bool {
-        self.prevue.is_some() || self.a_corriger.as_ref().is_some_and(|x| x.correction.is_some())
-    }
-
-    /// Ce qui lui manque pour compter, en mots (« ses heures », « son brut ») : rien pour une paie dite par la personne.
+    /// Ce qui lui manque pour compter, en mots (« ses heures », « son brut ») : rien pour une ligne prevue, que la personne
+    /// saisit entiere, comme une ligne d'engagement (ce qu'elle y laisse vide n'y est pas : `declaree`). Une paie des
+    /// pieces, meme corrigee ou completee, garde a demander ce que ni sa piece ni la personne ne dit : sa piece atteste
+    /// une valeur qui ne se lit pas, et vide n'est pas zero.
     fn manque(&self) -> Vec<&'static str> {
-        if self.dite() {
+        if self.prevue.is_some() {
             return Vec::new();
         }
         [(self.heures.is_none(), "ses heures"), (self.cachets.is_none(), "ses cachets"), (self.brut.is_none(), "son brut")]
@@ -2472,18 +2470,19 @@ fn prevues(lignes: &[LignePrevue], notes: &mut Vec<String>) -> R<Vec<PaieComptee
 }
 
 /// LA LIGNE DECLAREE D'UNE PAIE COMPTEE (`droit::cumul::Declare`), sous la cle `cle` de la personne ; aucune quand sa
-/// piece ne dit pas ses heures, ses cachets et son brut. Une paie dite par la personne (`PaieComptee::dite` : un contrat
-/// prevu, une paie des pieces qu'elle a corrigee ou completee) declare ce qu'on y saisit : sans heures, elle n'en declare
-/// aucune, sans cachets aucun, comme une paie de ce logiciel (`engagement::cumul`) ; son brut, s'il le dit. Son annexe :
-/// la sienne, sinon celle de base (`annexe_de_base`, `base`), comme le tableau des paies la dit ; aucune ligne quand elle
-/// se demande (`PaieComptee::annexe_a_demander`).
+/// piece ne dit pas ses heures, ses cachets et son brut, ni la personne quand elle la corrige ou la complete
+/// (`PaieComptee::manque`). Une ligne prevue, que la personne saisit entiere, declare ce qu'on y saisit : sans heures,
+/// elle n'en declare aucune, sans cachets aucun, comme une paie de ce logiciel (`engagement::cumul`) ; son brut, s'il le
+/// dit. Son annexe : la sienne, sinon celle de base (`annexe_de_base`, `base`), comme le tableau des paies la dit ; aucune
+/// ligne quand elle se demande (`PaieComptee::annexe_a_demander`).
 fn declaree(p: &PaieComptee, cle: &droit::contexte::IdSalarie, base: Option<AnnexeChomage>) -> Option<Declare> {
-    let (heures, cachets) = match (p.heures, p.cachets, p.dite()) {
+    let prevue = p.prevue.is_some();
+    let (heures, cachets) = match (p.heures, p.cachets, prevue) {
         (Some(h), Some(c), _) => (h, c),
         (h, c, true) => (h.into_iter().sum(), c.into_iter().sum()),
         (_, _, false) => return None,
     };
-    if !p.dite() && p.brut.is_none() || p.annexe_a_demander(base) {
+    if !prevue && p.brut.is_none() || p.annexe_a_demander(base) {
         return None;
     }
     Some(Declare {
@@ -3324,9 +3323,21 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
             declarees.push((d, i));
             continue;
         }
-        let Some(fichier) = &p.fichier else {
-            lignes_dit.push(format!("{} ne compte pas : choisissez sa nature, artiste ou technicien.", majuscule(&p.en_mots())));
-            continue;
+        // Une ligne prevue ne manque que de sa nature ; une paie dont la piece ne se retrouve pas, de ce qui lui manque.
+        let fichier = match (&p.fichier, p.prevue) {
+            (_, Some(_)) => {
+                lignes_dit.push(format!("{} ne compte pas : choisissez sa nature, artiste ou technicien.", majuscule(&p.en_mots())));
+                continue;
+            }
+            (None, None) => {
+                let manque = match p.manque_dit() {
+                    Some(m) => m,
+                    None => "ne dit pas si elle est d'artiste ou de technicien".to_string(),
+                };
+                notes.push(format!("{} ne compte pas : elle {}.", majuscule(&p.en_mots()), manque));
+                continue;
+            }
+            (Some(f), None) => f,
         };
         // Ses dates, et son employeur quand il se lit.
         let quelle: Vec<String> = std::iter::once(p.dates()).chain(p.employeur.clone()).collect();
