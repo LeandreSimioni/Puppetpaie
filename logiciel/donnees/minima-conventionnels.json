@@ -7447,7 +7447,7 @@
       "VI": {"libelle": "Festivals de cinéma et d'audiovisuel", "source": {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051433230", "citation": "Son champ d'application professionnel couvre les structures œuvrant à titre principal à l'organisation de festival de cinéma ou d'audiovisuel"},
         "a_tout_un_personnel": [
           {"pour": "tout_le_personnel", "rubrique": "heure", "nom": "Heure de travail", "regles": [
-            {"dit": "En CDD d'usage, pour les seules fonctions que la grille ouvre au CDD d'usage, le salaire horaire minimum est le mensuel de la fonction divisé par 151,67, majoré de 4 % : c'est la colonne « en CDDU » de la grille.", "source": {"sources": [
+            {"dit": "En CDD d'usage, pour les seules fonctions que la grille ouvre au CDD d'usage, le salaire horaire minimum est celui de la colonne « en CDDU » de la grille : le mensuel de la fonction divisé par 151,67, majoré de 4 %, ou davantage quand la grille l'écrit.", "source": {"sources": [
               {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000051948345", "citation": "Le salaire horaire minimum brut applicable correspond au montant horaire minimal de référence majorés de 4 %. Les montants horaires des salaires minimaux de référence sont obtenus en divisant leur montant mensuel par 151,67."},
               {"idcc": "3252", "emetteur": "convention", "article": "KALIARTI000055045283", "citation": "Le salaire horaire minimum brut applicable correspond au montant horaire minimal de référence majorés de 4 %. Les montants horaires des salaires minimaux de référence sont obtenus en divisant leur montant mensuel par 151,67."}]}}]},
           {"pour": "tout_le_personnel", "rubrique": "mois", "nom": "Salaire mensuel", "regles": [
@@ -8592,8 +8592,8 @@
                   "Assistant tapissier [Décors]": 56,
                   "Assistant staffeur [Décors]": 56,
                   "Assistant/aide décors [Décors]": 56,
-                  "Directeur costumier [Costumes, accessoires, maquillage et coiffure]": 82,
-                  "Directeur coiffeur/maquilleur [Costumes, accessoires, maquillage et coiffure]": 82,
+                  "Directeur costumier [Costumes, accessoires, maquillage et coiffure]": 104,
+                  "Directeur coiffeur/maquilleur [Costumes, accessoires, maquillage et coiffure]": 104,
                   "Chef costumier/chapelier modiste [Costumes, accessoires, maquillage et coiffure]": 67,
                   "Chef coiffeur/maquilleur [Costumes, accessoires, maquillage et coiffure]": 67,
                   "Chef accessoiriste [Costumes, accessoires, maquillage et coiffure]": 67,
@@ -8689,8 +8689,8 @@
                   "Délégué général adjoint de festival de cinéma et d'audiovisuel [Direction]": 77,
                   "Secrétaire général de festival de cinéma et d'audiovisuel [Administration/gestion]": 89,
                   "Secrétaire général adjoint de festival de cinéma et d'audiovisuel [Administration/gestion]": 77,
-                  "Administrateur de festival de cinéma et d'audiovisuel [Administration/gestion]": 77,
-                  "Coordinateur général de festival de cinéma et d'audiovisuel [Administration/gestion]": 77,
+                  "Administrateur de festival de cinéma et d'audiovisuel [Administration/gestion]": 98,
+                  "Coordinateur général de festival de cinéma et d'audiovisuel [Administration/gestion]": 98,
                   "Chargé de coordination de festival de cinéma et d'audiovisuel [Administration/gestion]": 67,
                   "Assistant à la coordination générale de festival de cinéma et d'audiovisuel [Administration/gestion]": 56,
                   "Chargé des partenariats de festival de cinéma et d'audiovisuel [Administration/gestion]": 67,
@@ -8718,7 +8718,7 @@
                   "Régisseur général de festival de cinéma et d'audiovisuel [Production]": 77,
                   "Assistant du ou de la régisseur(euse) de festival de cinéma et d'audiovisuel [Production]": 56,
                   "Chargé de captation vidéo de festival de cinéma et d'audiovisuel [Production]": 67,
-                  "Monteur de festival de cinéma et d'audiovisuel [Production]": 67,
+                  "Monteur de festival de cinéma et d'audiovisuel [Production]": 90,
                   "Technicien lumière de festival de cinéma et d'audiovisuel [Production]": 61,
                   "Technicien son de festival de cinéma et d'audiovisuel [Production]": 61,
                   "Coordinateur des bénévoles de festival de cinéma et d'audiovisuel [Production]": 67,
@@ -8728,8 +8728,8 @@
                   "Responsable des publications de festival de cinéma et d'audiovisuel [Production]": 77,
                   "Chargé des publications de festival de cinéma et d'audiovisuel [Production]": 67,
                   "Assistant aux publications de festival de cinéma et d'audiovisuel [Production]": 56,
-                  "Manutentionnaire de festival de cinéma et d'audiovisuel [Production]": 56,
-                  "Coursier de festival de cinéma et d'audiovisuel [Production]": 56,
+                  "Manutentionnaire de festival de cinéma et d'audiovisuel [Production]": 106,
+                  "Coursier de festival de cinéma et d'audiovisuel [Production]": 106,
                   "Chauffeur de festival de cinéma et d'audiovisuel [Production]": 56,
                   "Responsable d'éducation artistique et d'action culturelle et/ou jeune public de festival de cinéma et d'audiovisuel [Public]": 77,
                   "Chargé d'éducation artistique et d'action culturelle et/ou jeune public de festival de cinéma et d'audiovisuel [Public]": 67,
@@ -8737,7 +8737,7 @@
                   "Intervenant en festival de cinéma et d'audiovisuel [Public]": 67,
                   "Modérateur de festival en cinéma et d'audiovisuel [Public]": 67
                 },
-                "note": "Le montant de la majoration du niveau de la fonction (niveaux ci-dessus, article 7.3 KALIARTI000055045269) : les tableaux de fonctions ne portent pas les colonnes d'anciennete, la regle des annexes I a VI renvoie au niveau (<< salaire minimum mensuel brut de base applicable au niveau auquel est rattache le salarie majore de 3 % >>). Source kali-3252-anciennete-3-8-ans-20260929."
+                "note": "Le montant de la majoration du niveau de la fonction (niveaux ci-dessus, article 7.3 KALIARTI000055045269) : les tableaux de fonctions ne portent pas les colonnes d'anciennete, la regle des annexes I a VI renvoie au niveau (<< salaire minimum mensuel brut de base applicable au niveau auquel est rattache le salarie majore de 3 % >>). Une fonction que l'avenant paie sous le minimum de son niveau (Administrateur et Coordinateur general de festival 2535, niveau 6 a 2556 ; Monteur de festival 2222, niveau 4 a 2245 ; Manutentionnaire et Coursier de festival 1824, niveau 2 a 1874 ; Directeur costumier et Directeur coiffeur/maquilleur 2712, niveau 7 a 2734) recoit en plus l'ecart jusqu'a ce minimum, pour atteindre le niveau majore (2633, 2312, 1930, 2816). Source kali-3252-anciennete-3-8-ans-20260929."
               },
               {
                 "nom": "8 ans dans l'entreprise et le poste (+8 %)",
@@ -9022,8 +9022,8 @@
                   "Assistant tapissier [Décors]": 150,
                   "Assistant staffeur [Décors]": 150,
                   "Assistant/aide décors [Décors]": 150,
-                  "Directeur costumier [Costumes, accessoires, maquillage et coiffure]": 219,
-                  "Directeur coiffeur/maquilleur [Costumes, accessoires, maquillage et coiffure]": 219,
+                  "Directeur costumier [Costumes, accessoires, maquillage et coiffure]": 241,
+                  "Directeur coiffeur/maquilleur [Costumes, accessoires, maquillage et coiffure]": 241,
                   "Chef costumier/chapelier modiste [Costumes, accessoires, maquillage et coiffure]": 180,
                   "Chef coiffeur/maquilleur [Costumes, accessoires, maquillage et coiffure]": 180,
                   "Chef accessoiriste [Costumes, accessoires, maquillage et coiffure]": 180,
@@ -9119,8 +9119,8 @@
                   "Délégué général adjoint de festival de cinéma et d'audiovisuel [Direction]": 205,
                   "Secrétaire général de festival de cinéma et d'audiovisuel [Administration/gestion]": 237,
                   "Secrétaire général adjoint de festival de cinéma et d'audiovisuel [Administration/gestion]": 205,
-                  "Administrateur de festival de cinéma et d'audiovisuel [Administration/gestion]": 205,
-                  "Coordinateur général de festival de cinéma et d'audiovisuel [Administration/gestion]": 205,
+                  "Administrateur de festival de cinéma et d'audiovisuel [Administration/gestion]": 226,
+                  "Coordinateur général de festival de cinéma et d'audiovisuel [Administration/gestion]": 226,
                   "Chargé de coordination de festival de cinéma et d'audiovisuel [Administration/gestion]": 180,
                   "Assistant à la coordination générale de festival de cinéma et d'audiovisuel [Administration/gestion]": 150,
                   "Chargé des partenariats de festival de cinéma et d'audiovisuel [Administration/gestion]": 180,
@@ -9148,7 +9148,7 @@
                   "Régisseur général de festival de cinéma et d'audiovisuel [Production]": 205,
                   "Assistant du ou de la régisseur(euse) de festival de cinéma et d'audiovisuel [Production]": 150,
                   "Chargé de captation vidéo de festival de cinéma et d'audiovisuel [Production]": 180,
-                  "Monteur de festival de cinéma et d'audiovisuel [Production]": 180,
+                  "Monteur de festival de cinéma et d'audiovisuel [Production]": 203,
                   "Technicien lumière de festival de cinéma et d'audiovisuel [Production]": 163,
                   "Technicien son de festival de cinéma et d'audiovisuel [Production]": 163,
                   "Coordinateur des bénévoles de festival de cinéma et d'audiovisuel [Production]": 180,
@@ -9158,8 +9158,8 @@
                   "Responsable des publications de festival de cinéma et d'audiovisuel [Production]": 205,
                   "Chargé des publications de festival de cinéma et d'audiovisuel [Production]": 180,
                   "Assistant aux publications de festival de cinéma et d'audiovisuel [Production]": 150,
-                  "Manutentionnaire de festival de cinéma et d'audiovisuel [Production]": 150,
-                  "Coursier de festival de cinéma et d'audiovisuel [Production]": 150,
+                  "Manutentionnaire de festival de cinéma et d'audiovisuel [Production]": 200,
+                  "Coursier de festival de cinéma et d'audiovisuel [Production]": 200,
                   "Chauffeur de festival de cinéma et d'audiovisuel [Production]": 150,
                   "Responsable d'éducation artistique et d'action culturelle et/ou jeune public de festival de cinéma et d'audiovisuel [Public]": 205,
                   "Chargé d'éducation artistique et d'action culturelle et/ou jeune public de festival de cinéma et d'audiovisuel [Public]": 180,
@@ -9167,7 +9167,7 @@
                   "Intervenant en festival de cinéma et d'audiovisuel [Public]": 180,
                   "Modérateur de festival en cinéma et d'audiovisuel [Public]": 180
                 },
-                "note": "Le montant de la majoration du niveau de la fonction (niveaux ci-dessus, article 7.3 KALIARTI000055045269), comme pour 3 ans. Source kali-3252-anciennete-3-8-ans-20260929."
+                "note": "Le montant de la majoration du niveau de la fonction (niveaux ci-dessus, article 7.3 KALIARTI000055045269), comme pour 3 ans, ecart jusqu'au minimum du niveau compris pour une fonction payee sous lui (niveau majore : 2761, 2425, 2024, 2953). Source kali-3252-anciennete-3-8-ans-20260929."
               }
             ]
           },
