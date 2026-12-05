@@ -421,6 +421,22 @@ fn le_premier_ecran_des_droits_est_ce_que_la_route_rend_sans_charge() {
     assert_eq!(rendu, fige, "{} n'est plus ce que la route rend sans charge : recopie-y sa reponse (`resultat`), le dossier du depot a null", fichier.display());
 }
 
+/// LES CONVENTIONS DE L'ACCUEIL DE PUPPETPAIE.FR (`atelier/site/conventions-prises.js`), que la page dessine sans charger
+/// le moteur (sa politique de securite n'admet aucune requete : la reponse y entre en script, sous
+/// `window.conventionsPrises`), sont ce que la route `conventions-prises` rend.
+#[test]
+fn les_conventions_de_l_accueil_sont_ce_que_la_route_rend() {
+    let inst = crate::outils::installation(&dossier_de_test("structure", "conventions-prises"), "2026.10.22");
+    let c = ajouter_venant(&inst, "Demo", Venue::Neuve).unwrap().racine;
+    let rendu = crate::outils::reussi(&route(&c, "conventions-prises", json!({}), "2026-11-02")).clone();
+    let fichier = espace().join("../site/conventions-prises.js");
+    let texte = std::fs::read_to_string(&fichier).unwrap();
+    let json = texte.split_once("window.conventionsPrises = ").and_then(|(_, r)| r.strip_suffix(";\n"));
+    let json = json.unwrap_or_else(|| panic!("{} n'est pas `window.conventionsPrises = <la reponse>;`", fichier.display()));
+    let fige: Value = serde_json::from_str(json).unwrap();
+    assert_eq!(rendu, fige, "{} n'est plus ce que la route rend : recopie-y sa reponse (`resultat`)", fichier.display());
+}
+
 
 /// L'exemple de `drive-reprendre`, sur un faux Drive local (rien ne sort de la machine), apres celui de `drive-lier`
 /// (le jeton de l'accueil) : sous `PuppetPaie`, le dossier d'une compagnie (`cie-essai`, sa marque) dont la sauvegarde

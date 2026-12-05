@@ -24,6 +24,11 @@ y écrit « PuppetPaie est utilisé par N employeurs. » (Léandre, 26/11/2026 :
 utilisateurs actifs). Le filet injoignable, ou aucun poste, la ligne s'efface : on n'écrit pas un
 chiffre qu'on n'a pas lu. La politique de sécurité interdit à la page d'aller le chercher elle-même.
 
+**Les conventions prises en charge.** La liste de l'accueil est la réponse de la route `conventions-prises`, gardée
+dans `conventions-prises.js` (un test de structure du moteur la tient égale à la route : quand il rougit, on y recopie
+la réponse) et dessinée par `conventions.js` ; sans script, la section reste cachée. La liste des conventions se
+déclare dans `logiciel/donnees/conventions-visees.json` ; une convention est cochée quand le logiciel envoie son texte.
+
 Ce `LISEZ-MOI.md` n'est pas mis en ligne.
 
 ## Ce que le site admet

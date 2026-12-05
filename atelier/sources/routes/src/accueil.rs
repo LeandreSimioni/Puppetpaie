@@ -17,6 +17,7 @@
 //! marqueur, sa tuile) : `compagnie::installation`. Le dossier portable complete (`compagnie::maj::PortableComplete`, la
 //! route `portable-completer`) se dit ici (`Dite`).
 
+pub mod conventions_prises;
 pub mod deplacement;
 pub mod drive;
 pub mod droits_des_pieces;
@@ -193,8 +194,9 @@ pub const ROUTES: &[Fiche] = &[
 
 /// LES ROUTES DE L'INSTALLATION, chaque module de l'accueil sa liste (sa place) : celles-ci, et reprendre une compagnie de
 /// son Drive (`drive::ROUTES`), dire ou est le logiciel et le deplacer (`deplacement::ROUTES`), les droits d'un
-/// intermittent depuis ses pieces (`droits_des_pieces::ROUTES`). Elles se servent sans compagnie (`route`).
-pub const DE_L_INSTALLATION: [&[Fiche]; 4] = [ROUTES, drive::ROUTES, deplacement::ROUTES, droits_des_pieces::ROUTES];
+/// intermittent depuis ses pieces (`droits_des_pieces::ROUTES`), les conventions prises en charge
+/// (`conventions_prises::ROUTES`). Elles se servent sans compagnie (`route`).
+pub const DE_L_INSTALLATION: [&[Fiche]; 5] = [ROUTES, drive::ROUTES, deplacement::ROUTES, droits_des_pieces::ROUTES, conventions_prises::ROUTES];
 
 /// `route` est-elle une route de l'installation (`DE_L_INSTALLATION`) ?
 pub fn est_de_l_installation(route: Route) -> bool {
@@ -442,6 +444,7 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
         _ if crate::catalogue::dans(drive::ROUTES, nom).is_some() => drive::route(&inst, nom, charge),
         _ if crate::catalogue::dans(deplacement::ROUTES, nom).is_some() => deplacement::route(&inst, nom, charge),
         _ if crate::catalogue::dans(droits_des_pieces::ROUTES, nom).is_some() => droits_des_pieces::route(&inst, nom, charge),
+        _ if crate::catalogue::dans(conventions_prises::ROUTES, nom).is_some() => conventions_prises::route(&inst, nom, charge),
         Route::Basculer => {
             compagnie::bridage::basculer_de(&inst)?;
             let bride = compagnie::bridage::est_bride_de(&inst);
