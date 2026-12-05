@@ -1,10 +1,10 @@
 {
-  "phrase": "Déposez vos bulletins ou remplissez vos paies ci-dessous pour savoir si vous avez droit à l'assurance chômage. Il faut 507 h sur les 12 derniers mois.",
+  "phrase": "Déposez vos bulletins ou remplissez vos paies pour connaître vos droits au chômage et leur montant. Il faut 507 h sur les 12 derniers mois.",
   "ecran": [
     {
       "est": "reponse",
       "couleur": "gris",
-      "heures": "Déposez vos bulletins ou remplissez vos paies ci-dessous pour savoir si vous avez droit à l'assurance chômage.",
+      "heures": "Déposez vos bulletins ou remplissez vos paies pour connaître vos droits au chômage et leur montant.",
       "sous": "Il faut 507 h sur les 12 derniers mois."
     },
     {
