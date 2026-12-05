@@ -12,7 +12,7 @@ use droit::fiche::Lue as _;
 use serde::Serialize;
 
 use droit::contexte::Contexte;
-use droit::fiche::{CaseDeFiche, CaseEntreprise, ChampsEntreprise, NomDeFiche};
+use droit::fiche::{CaseARemplir, CaseDeFiche, CaseEntreprise, ChampsEntreprise, NomDeFiche, OuRemplir};
 use crate::dsn_lue::PieceQuiLaPorte;
 use socle::date::Jour;
 use socle::echec::{de_cote, Classe, R};
@@ -20,11 +20,30 @@ use socle::echec::{de_cote, Classe, R};
 /// Le titre d'un spectacle que l'import n'a pas ecrit.
 const TITRE_A_COMPLETER: &str = "A COMPLETER";
 
-/// Où une ligne mène : ce que l'écran en dit (`ou`), et l'onglet de la Configuration qu'elle ouvre (`onglet`).
-const ENTREPRISE: (&str, &str) = ("Configuration › Employeur", "entreprise");
+/// LA CASE A REMPLIR D'UNE LIGNE, telle que la page la lit : l'endroit de sa fiche en mots (`ou`, son lien), la cle du
+/// sous-onglet qui l'ouvre (`onglet`), la racine de la case (`champ`), et la cle du salarie ou du spectacle dont la
+/// fiche s'ouvre.
+fn remplir_ecrite<S: serde::Serializer>(c: &CaseARemplir, s: S) -> Result<S::Ok, S::Error> {
+    #[derive(Serialize)]
+    struct Ecrite<'a> {
+        ou: String,
+        onglet: &'static str,
+        champ: Option<CaseDeFiche>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        salarie: Option<&'a droit::contexte::IdSalarie>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        spectacle: Option<&'a droit::contexte::IdSpectacle>,
+    }
+    let (salarie, spectacle) = match &c.ou {
+        OuRemplir::Salarie { cle, .. } => (Some(cle), None),
+        OuRemplir::Spectacle { cle, .. } => (None, Some(cle)),
+        _ => (None, None),
+    };
+    Ecrite { ou: c.ou.endroit(), onglet: c.ou.onglet(), champ: c.case, salarie, spectacle }.serialize(s)
+}
 
-/// UNE LIGNE DE « POUR DEMARRER » : la case a remplir (`case`, son chemin dans la fiche, que l'ecran dessine ; `champ`, la
-/// racine de ce chemin ; aucune pour ce qui ne se remplit pas dans une fiche), ou elle vit (`ou`, `onglet`), ou la
+/// UNE LIGNE DE « POUR DEMARRER » : la case a remplir (`remplir` : ou elle vit, et la racine de son chemin, aucune pour ce
+/// qui ne se remplit pas dans une fiche ; `case`, son chemin dans la fiche, que l'ecran dessine), ou la
 /// compagnie trouve la valeur (`trouver`). Elle dit ce qu'elle bloque (`bloque`), ou, quand rien ne se refuse sans elle,
 /// ce qu'elle sert (`utile`) et ce qui se passe sinon (`sinon`). Celle d'un salarie ou d'un spectacle dit aussi qui
 /// (`qui`), sous le nom duquel elle se range ; une structure dit ses cases (`cases`) ; une valeur que le moteur propose
@@ -39,17 +58,12 @@ pub struct Manque {
     pub utile: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sinon: Option<String>,
-    pub ou: String,
-    pub onglet: String,
-    pub champ: Option<CaseDeFiche>,
+    #[serde(flatten, serialize_with = "remplir_ecrite")]
+    pub remplir: CaseARemplir,
     pub case: Option<crate::champs::CheminDeFiche>,
     pub trouver: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cases: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub salarie: Option<droit::contexte::IdSalarie>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub spectacle: Option<droit::contexte::IdSpectacle>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub qui: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -105,23 +119,19 @@ impl ValeurProposee {
 }
 
 impl Manque {
-    /// Une ligne qui bloque `bloque`, sur la case `champ` (aucune : ce qui ne se remplit pas dans une fiche) ; aucune piece
-    /// ne la porte, sauf a le dire (`portee_par`).
-    fn bloquante(cle: &str, libelle: String, bloque: &str, ou: (&str, &str), champ: Option<CaseDeFiche>, trouver: String) -> Manque {
+    /// Une ligne qui bloque `bloque`, sur la case `remplir` (sans case : ce qui ne se remplit pas dans une fiche) ; aucune
+    /// piece ne la porte, sauf a le dire (`portee_par`).
+    fn bloquante(cle: &str, libelle: String, bloque: &str, remplir: CaseARemplir, trouver: String) -> Manque {
         Manque {
             cle: cle.to_string(),
             libelle,
             bloque: Some(bloque.to_string()),
             utile: None,
             sinon: None,
-            ou: ou.0.to_string(),
-            onglet: ou.1.to_string(),
-            champ,
-            case: champ.map(crate::champs::CheminDeFiche::de),
+            case: remplir.case.map(crate::champs::CheminDeFiche::de),
+            remplir,
             trouver,
             cases: None,
-            salarie: None,
-            spectacle: None,
             qui: None,
             propose: None,
             depart: None,
@@ -134,8 +144,14 @@ impl Manque {
     }
 
     /// Une ligne utile a `utile`, sans laquelle `sinon` ; aucune piece ne la porte, sauf a le dire (`portee_par`).
-    pub fn utile(cle: String, libelle: String, utile: String, sinon: &str, ou: (&str, &str), champ: Option<CaseDeFiche>, trouver: String) -> Manque {
-        Manque { bloque: None, utile: Some(utile), sinon: Some(sinon.to_string()), ..Manque::bloquante(&cle, libelle, "", ou, champ, trouver) }
+    pub fn utile(cle: String, libelle: String, utile: String, sinon: &str, remplir: CaseARemplir, trouver: String) -> Manque {
+        Manque { bloque: None, utile: Some(utile), sinon: Some(sinon.to_string()), ..Manque::bloquante(&cle, libelle, "", remplir, trouver) }
+    }
+
+    /// La fiche dont la ligne demande une case, quand c'en est une (le salarie ou le spectacle qu'elle nomme, ou
+    /// l'employeur) ; aucune pour une page de la Configuration.
+    pub fn fiche(&self) -> Option<droit::fiche::FicheNommee> {
+        self.remplir.ou.fiche()
     }
 
     /// La meme ligne, que `piece` porte.
@@ -174,9 +190,8 @@ pub struct Pose {
     pub cle: String,
     pub libelle: String,
     pub texte: String,
-    pub ou: String,
-    pub onglet: String,
-    pub champ: Option<CaseDeFiche>,
+    #[serde(flatten, serialize_with = "remplir_ecrite")]
+    pub remplir: CaseARemplir,
 }
 
 /// `pour-demarrer` : sa phrase, chaque ligne et chaque pose en phrase entiere (`phrases`), son titre et sa note, les
@@ -210,7 +225,7 @@ fn champ(cle: impl Into<CaseDeFiche>) -> R<(String, String)> {
 fn manque_de_la_case(cle: impl Into<CaseDeFiche>, libelle: String, bloque: &str, trouver: String) -> R<Manque> {
     let nom: CaseDeFiche = cle.into();
     let piece = PieceQuiLaPorte::de_la_case(NomDeFiche::Entreprise, &crate::champs::CheminDeFiche::de(nom));
-    let mut l = Manque::bloquante(nom.nom(), libelle, bloque, ENTREPRISE, Some(nom), trouver).portee_par(piece);
+    let mut l = Manque::bloquante(nom.nom(), libelle, bloque, CaseARemplir::de_l_entreprise(nom), trouver).portee_par(piece);
     l.cases = match champ_entreprise(nom)?.champs.as_deref() {
         Some(cases) => Some(crate::champs::cases_dites(cases)?),
         None => None,
@@ -280,31 +295,37 @@ fn une_suspension_non_remuneree(ctx: &Contexte) -> R<Option<droit::natures::AuMo
 }
 
 /// La ligne d'une case vide qu'un acte exige ou qu'un geste sert (`champs::manquants`), ou elle vit, et la piece qui la
-/// porterait (`piece`, jugee sur la case declaree) ; celle d'un salarie dit qui (`salarie` : sa cle et son nom).
-fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: String, onglet: &str, salarie: Option<(&droit::contexte::IdSalarie, &str)>) -> Manque {
+/// porterait (`piece`, jugee sur la case declaree) ; celle d'un salarie ou d'un spectacle dit qui (son nom) et porte sa
+/// cle dans la sienne.
+fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: OuRemplir) -> Manque {
     let racine = m.ecran.champ;
     let (bloque, utile, sinon) = match m.sert {
         crate::champs::Sert::Exigee(actes) => (crate::champs::actes_en_clair(&actes), None, None),
         crate::champs::Sert::Utile { gestes, sinon } => (None, crate::champs::actes_en_clair(&gestes), sinon),
     };
+    let (cle, qui) = match &ou {
+        OuRemplir::Salarie { cle, nom } => (format!("{}.{}", m.ecran, cle), Some(nom.clone())),
+        OuRemplir::Spectacle { cle, nom } => (format!("{}.{}", m.ecran, cle), Some(nom.clone())),
+        OuRemplir::Entreprise
+        | OuRemplir::Metiers
+        | OuRemplir::Organismes
+        | OuRemplir::ModelesContrat
+        | OuRemplir::Rubriques
+        | OuRemplir::Identite
+        | OuRemplir::Coffre
+        | OuRemplir::Import => (m.ecran.to_string(), None),
+    };
     Manque {
-        cle: match salarie {
-            Some((s, _)) => format!("{}.{}", m.ecran, s),
-            None => m.ecran.to_string(),
-        },
+        cle,
         libelle: m.libelle,
         bloque,
         utile,
         sinon,
-        ou,
-        onglet: onglet.to_string(),
-        champ: Some(racine),
+        remplir: CaseARemplir { ou, case: Some(racine) },
         case: Some(m.ecran),
         trouver: m.aide,
         cases: m.cases,
-        salarie: salarie.map(|(s, _)| s.clone()),
-        spectacle: None,
-        qui: salarie.map(|(_, n)| n.to_string()),
+        qui,
         propose: None,
         depart: None,
         annees_d_effectif: Vec::new(),
@@ -343,7 +364,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             continue;
         }
         let piece = piece_de(ent, &m);
-        out.push(ligne(m, piece, ENTREPRISE.0.to_string(), ENTREPRISE.1, None));
+        out.push(ligne(m, piece, OuRemplir::Entreprise));
     }
     for (cle, s) in ctx.salaries.iter().filter(|(_, s)| !s.archivee()) {
         let nom = match s.nomme() {
@@ -361,7 +382,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         let du_metier = |m: &crate::champs::Manquant| droit::emplois::ChampsDuMetier::CASES.iter().any(|k| droit::fiche::CaseDeFiche::from(*k) == m.cle.champ);
         for m in crate::champs::manquants(&s.champs)?.into_iter().filter(|m| !du_metier(m)) {
             let piece = if rattache { piece_de(&s.champs, &m) } else { PieceQuiLaPorte::Aucune };
-            out.push(ligne(m, piece, format!("Configuration › Salariés, la fiche de {}", nom), "salarie", Some((cle, &nom))));
+            out.push(ligne(m, piece, OuRemplir::Salarie { cle: cle.clone(), nom: nom.clone() }));
         }
     }
     // Un spectacle ne se dit que si un engagement dont la nature declare le numero d'objet (S21.G00.40.050, `champs` de
@@ -374,11 +395,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         };
         for m in crate::champs::manquants(sp)? {
             let piece = piece_de(sp, &m);
-            let mut l = ligne(m, piece, format!("Configuration › Spectacles, la fiche de {}", titre), "spectacle", None);
-            l.cle = format!("{}.{}", l.cle, cle);
-            l.spectacle = Some(cle.clone());
-            l.qui = Some(titre.clone());
-            out.push(l);
+            out.push(ligne(m, piece, OuRemplir::Spectacle { cle: cle.clone(), nom: titre.clone() }));
         }
     }
     // LE TITRE D'UN SPECTACLE QUE L'IMPORT N'A PAS ECRIT (« A COMPLETER » sur une fiche active : le contrat et le bulletin
@@ -406,11 +423,9 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             "Titre".into(),
             "les contrats et les bulletins".into(),
             "ils impriment « A COMPLETER »",
-            (&format!("Configuration › Spectacles, la fiche du numéro d'objet {}", objet), "spectacle"),
-            Some(droit::fiche::CaseSpectacle::Titre.into()),
+            CaseARemplir::du_spectacle(cle, &format!("numéro d'objet {}", objet), droit::fiche::CaseSpectacle::Titre),
             trouver,
         );
-        l.spectacle = Some(cle.clone());
         l.qui = Some(format!("Numéro d'objet {}", objet));
         // Le titre propose se dit dans `trouver`, avec la case et le numero d'objet d'ou il vient : une fois.
         l.propose = propose.map(ValeurProposee::DejaDite);
@@ -453,8 +468,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             "effectif",
             format!("L'effectif de {}", annees),
             "l'effectif de toute paie (seuils de 11 et 50 salariés)",
-            ENTREPRISE,
-            None,
+            CaseARemplir::page(OuRemplir::Entreprise),
             "Ces années sont d'avant PuppetPaie : leur effectif se dit tel que l'Urssaf l'a calculé (l'effectif annuel moyen de l'année, sur le compte rendu « Effectifs » de nature 118 reçu au début de l'année suivante). Le compte rendu 118 de l'Urssaf le remplace à son arrivée.".to_string(),
         );
         l.annees_d_effectif = manquent;
@@ -484,8 +498,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
                         "effectif",
                         format!("L'effectif de {}", avant),
                         "la contribution au FNAS de chaque paie",
-                        ENTREPRISE,
-                        None,
+                        CaseARemplir::page(OuRemplir::Entreprise),
                         format!("La CCNEAC fixe la contribution au FNAS par l'effectif (article III.3.1) : celui de {} tel que l'Urssaf l'a calculé (compte rendu « Effectifs » de nature 118).", avant),
                     );
                     l.annees_d_effectif = vec![avant];
@@ -498,7 +511,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         Err(e) => match e.classe {
             Some(Classe::TauxAtmpAbsent) => out.push(manque_de_la_case(CaseEntreprise::TauxAtmp, format!("Le taux AT/MP {}", an), "toute paie", e.phrase)?),
             Some(Classe::EffectifAbsent) => {}
-            _ => out.push(Manque::bloquante("bareme", format!("Le barème {}", an), "toute paie", ENTREPRISE, None, e.phrase)),
+            _ => out.push(Manque::bloquante("bareme", format!("Le barème {}", an), "toute paie", CaseARemplir::page(OuRemplir::Entreprise), e.phrase)),
         },
     }
     // LE TAUX AT/MP DES ANNEES D'AVANT dont une paie reprise ne se compare pas sans lui (son bulletin ne l'imprime pas :
@@ -555,8 +568,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
             "organismes_permanents",
             "Les contrats de prévoyance et de santé des permanents".into(),
             "le mois d'un salarié au mois",
-            ("Configuration › Organismes et contrats", "organismes"),
-            None,
+            CaseARemplir::page(OuRemplir::Organismes),
             "La compagnie emploie des salariés au mois : leurs contrats de prévoyance et de santé se disent avec ceux des intermittents. La référence du contrat se lit sur le certificat d'adhésion de l'assureur.".into(),
         // Aucune piece : la DSN dit la reference d'une adhesion, pas ce qu'elle couvre (S21.G00.15) ; l'import ne la
         // pose sur un contrat que par inference, quand elle est seule ou que son libelle nomme son role
@@ -627,8 +639,7 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
             libelle,
             "l'abattement des paies, tel que l'ancien logiciel le faisait".into(),
             "les paies se calculent sans abattement",
-            ENTREPRISE,
-            Some(cle.into()),
+            CaseARemplir::de_l_entreprise(cle),
             format!(
                 "Vos bulletins importés appliquent la déduction forfaitaire spécifique ({}) : dites si la compagnie l'applique, et sur quel accord ; les bulletins ne le disent pas. Laissée vide, aucune paie n'est abattue.",
                 noms.join(", ")
@@ -672,11 +683,9 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
             "Déduction forfaitaire spécifique".into(),
             "l'abattement de ses paies, tel que l'ancien logiciel le faisait".into(),
             "ses paies se calculent sans abattement",
-            (&format!("Configuration › Salariés, la fiche de {}", nom), "salarie"),
-            Some(droit::fiche::CaseSalarie::DeductionForfaitaire.into()),
+            CaseARemplir::du_salarie(&cle, &nom, droit::fiche::CaseSalarie::DeductionForfaitaire),
             trouver,
         );
-        l.salarie = Some(cle.clone());
         l.qui = Some(nom.to_string());
         l.propose = propose;
         out.push(l);
@@ -723,12 +732,10 @@ pub fn conges_a_dire(salarie: &droit::contexte::IdSalarie, nom: &str, depuis: Jo
         format!("Ses congés payés acquis avant le {}", le),
         "le compteur de ses congés payés".into(),
         "il part de zéro",
-        (&format!("la fiche de {}, « Congés payés à la reprise »", nom), "salarie"),
-        Some(droit::fiche::CasePieceSalarie::CongesReprise.into()),
+        CaseARemplir::du_salarie(salarie, nom, droit::fiche::CasePieceSalarie::CongesReprise),
         format!("Son contrat a commencé avant que PuppetPaie le paie : recopiez de son dernier bulletin de votre ancien logiciel les jours acquis et pris, avec le {} pour date de reprise.", le),
     );
     l.qui = Some(nom.to_string());
-    l.salarie = Some(salarie.clone());
     l
 }
 
@@ -829,9 +836,7 @@ fn pose_atmp(an: socle::mois::Annee, t: droit::fiche::TauxAtmp) -> R<Option<Pose
         cle: "taux_atmp".into(),
         libelle: format!("Accidents du travail : code risque {}{} en {}", nom, taux, an),
         texte: format!("{}{}", de, d_ou),
-        ou: ENTREPRISE.0.into(),
-        onglet: ENTREPRISE.1.into(),
-        champ: Some(CaseEntreprise::TauxAtmp.into()),
+        remplir: CaseARemplir::de_l_entreprise(CaseEntreprise::TauxAtmp),
     }))
 }
 
@@ -852,8 +857,7 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
             &format!("nature.{}", cle),
             "Nature du contrat (CDI ou CDD)".into(),
             "la DSN et les documents de fin de contrat",
-            (&format!("Configuration › Reprendre l'historique, le contrat de {}", nom), "importer"),
-            None,
+            CaseARemplir::page(OuRemplir::Import),
             "Un bulletin ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée le déclare.".into(),
         )
         .portee_par(PieceQuiLaPorte::Dsn);
@@ -883,7 +887,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
         // une paie. Une compagnie qui change de logiciel en janvier n'a que des DSN de l'annee d'avant.
         let an = ctx.aujourdhui.annee();
         let atmp = Some(CaseDeFiche::from(CaseEntreprise::TauxAtmp));
-        for l in lignes.iter_mut().filter(|l| l.qui.is_none() && l.champ == atmp && !annees.contains(&an)) {
+        for l in lignes.iter_mut().filter(|l| l.remplir.ou == OuRemplir::Entreprise && l.remplir.case == atmp &&!annees.contains(&an)) {
             l.piece = Some(PieceQuiLaPorte::Aucune);
         }
         lignes.extend(natures_par_une_dsn(ctx, natures_a_dire));
@@ -906,7 +910,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
         d_ou_l_embauche = embauche.as_ref().map(|e| e.d_ou.clone());
         for l in lignes.iter_mut() {
             l.effectifs = repris.iter().filter(|e| l.annees_d_effectif.contains(&e.annee)).cloned().collect();
-            if l.qui.is_none() && l.champ == premiere_embauche {
+            if l.remplir.ou == OuRemplir::Entreprise && l.remplir.case == premiere_embauche {
                 l.propose = embauche.as_ref().map(|e| ValeurProposee::Jour(e.jour));
                 // Sans date de premiere embauche et sans aucune paie reprise de ces annees, la date suffit : l'effectif
                 // ne se demande que pour les annees depuis l'embauche, que la ligne de l'effectif dira une fois la date
@@ -925,7 +929,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
         };
         // Une valeur que le moteur propose (`propose`) se dit dans la phrase : la ligne de commande la lit comme l'ecran.
         let de_l_embauche = match (&l.propose, &d_ou_l_embauche) {
-            (Some(p), Some(d)) if l.qui.is_none() && l.champ == premiere_embauche => p.dite().map(|p| format!(" Proposé : « {} », {}. Validez-la ou corrigez-la.", p, d)),
+            (Some(p), Some(d)) if l.remplir.ou == OuRemplir::Entreprise && l.remplir.case == premiere_embauche =>p.dite().map(|p| format!(" Proposé : « {} », {}. Validez-la ou corrigez-la.", p, d)),
             _ => None,
         };
         let propose: String = match &de_l_embauche {
@@ -942,7 +946,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
             }
         }
         let reserves: String = reserves.iter().map(|r| format!(" {}", r)).collect();
-        l.phrase = Some(format!("{} › {} : {}.{}{}{}", l.ou, l.libelle, pour, propose, effectifs, reserves));
+        l.phrase = Some(format!("{} › {} : {}.{}{}{}", l.remplir.ou.endroit(), l.libelle, pour, propose, effectifs, reserves));
         let mut c = pour.chars();
         let initiale: String = c.next().into_iter().flat_map(char::to_uppercase).collect();
         // La page montre `pour` sous la ligne : la provenance de la date proposee et ce que valident les effectifs
@@ -1001,7 +1005,7 @@ pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<String>> {
             t.is_empty() || !deja_dit.contains(t)
         })
         .filter(|(x, _)| !(deja_dit.contains(&x.libelle) && x.qui.as_deref().is_none_or(|q| deja_dit.contains(q))))
-        .map(|(x, b)| format!("« {} » pour {}, dans {}", x.libelle, b, x.ou))
+        .map(|(x, b)| format!("« {} » pour {}, dans {}", x.libelle, b, x.remplir.ou.endroit()))
         .collect();
     if lignes.is_empty() {
         return Ok(None);
