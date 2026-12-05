@@ -55,7 +55,7 @@
 //!
 //! LE RELAIS, AU LANCEMENT, que personne ne voit. Sous Windows, un programme ne se remplace pas pendant qu'il tourne. Le
 //! programme qu'on lance regarde donc, AVANT TOUTE FENETRE, si l'installation a une version prete (`au_lancement`) : il
-//! copie le programme NEUF hors de `logiciel/` (`maj/relais-<version>`), le lance avec `maj-relais`, et s'arrete sans rien
+//! copie le programme NEUF hors de `logiciel/` (`maj/PuppetPaie-mise-a-jour-<version>`), le lance avec `maj-relais`, et s'arrete sans rien
 //! avoir montre. Le relais attend la fin de ce processus (par son numero, pas par un port), bascule, lance la fenetre
 //! neuve, et s'arrete : on voit s'ouvrir directement la neuve.
 //!
@@ -2341,7 +2341,8 @@ pub fn lancer_relais(inst: &Path, version: &VersionDuLogiciel) -> R<bool> {
     if !source.is_file() {
         return Err(refus_avec(format!("Le programme de la fenêtre manque dans la version {}.", version), a_part_chemin(&source)));
     }
-    let relais = maj.join(format!("relais-{}{}", version, if cfg!(windows) { ".exe" } else { "" }));
+    // Le nom dit ce qu'est le programme a qui le voit passer (un antivirus, le gestionnaire des taches).
+    let relais = maj.join(format!("PuppetPaie-mise-a-jour-{}{}", version, if cfg!(windows) { ".exe" } else { "" }));
     std::fs::copy(&source, &relais).map_err(|e| refus(e.to_string()))?;
     // La fenetre Windows compilee hors MSVC charge WebView2Loader.dll au demarrage : elle doit suivre le relais.
     let chargeur = dossier_programmes(&neuf).join("WebView2Loader.dll");
