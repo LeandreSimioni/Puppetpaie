@@ -68,6 +68,19 @@ function rangerLAvance() {
     groupe.querySelector(":scope > .avance-liste").appendChild(porte);
     groupe.hidden = false;
   });
+  document.querySelectorAll(".sous-onglets-avance").forEach((groupe) => {
+    new MutationObserver(() => montrerLaPorteAvancee(groupe))
+      .observe(groupe.querySelector(":scope > .avance-liste"), { subtree: true, attributes: true, attributeFilter: ["class"] });
+    montrerLaPorteAvancee(groupe);
+  });
+}
+/** LA PORTE DE « AVANCÉ ▾ » QU'ON REGARDE se montre dans sa barre, juste avant « Avancé ▾ », sous le nom que la liste
+ *  lui donne : c'est elle qui est soulignée. Aucune ouverte (on regarde une porte de la barre) : rien ne se montre. */
+function montrerLaPorteAvancee(groupe) {
+  const montree = groupe.parentElement.querySelector(":scope > .avance-montree");
+  const ouverte = groupe.querySelector(":scope > .avance-liste > button.actif");
+  montree.hidden = !ouverte;
+  montree.textContent = ouverte ? ouverte.textContent : "";
 }
 /* La liste « Avancé ▾ » : son mot l'ouvre ou la ferme ; tout autre clic (une porte de la liste comprise) ou Échap la
  * ferme. */
@@ -79,6 +92,12 @@ function fermerLesListesAvancees(sauf) {
   });
 }
 document.addEventListener("click", (e) => {
+  // La porte montrée dans la barre est la porte ouverte : la cliquer, c'est cliquer la porte.
+  const montree = e.target instanceof Element && e.target.closest(".avance-montree");
+  if (montree) {
+    const ouverte = montree.parentElement.querySelector(":scope > .sous-onglets-avance > .avance-liste > button.actif");
+    if (ouverte) ouverte.click();
+  }
   const mot = e.target instanceof Element && e.target.closest(".sous-onglets-avance > .avance-ouvrir");
   if (mot) {
     const liste = mot.parentElement.querySelector(":scope > .avance-liste");
@@ -544,7 +563,14 @@ document.querySelectorAll(".onglets button").forEach((b) => {
   b.onclick = async () => {
     // Quitter un écran en cours de saisie sans rien dire, c'est perdre ce qui vient d'être tapé : la boîte ne s'ouvre
     // que si quelque chose a changé (`quitterLEcran`).
+    // La Configuration s'ouvre toujours sur l'Employeur. Cachée, elle y revient tout de suite : un geste qui l'ouvre sur
+    // un autre sous-onglet le clique juste après, et c'est lui qui reste. Regardée, elle n'y revient qu'une fois l'écran
+    // quitté.
+    const configuration = b.dataset.vue === "configuration";
+    const configurationCachee = document.getElementById("vue-configuration").classList.contains("cachee");
+    if (configuration && configurationCachee) revenirALEmployeur();
     if (!(await quitterLEcran())) return;
+    if (configuration && !configurationCachee) revenirALEmployeur();
     document.querySelectorAll(".onglets button").forEach((x) => x.classList.remove("actif"));
     b.classList.add("actif");
     document.querySelectorAll(".vue").forEach((v) => v.classList.add("cachee"));

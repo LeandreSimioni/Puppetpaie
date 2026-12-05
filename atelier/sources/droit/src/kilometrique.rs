@@ -14,8 +14,12 @@ use socle::grandeurs::{Montant, Unites};
 use crate::fiche::{ChampsSalarie, PuissanceAdministrative, VehiculePersonnel};
 use crate::forme_bareme::BaremeKilometrique;
 
-/// Ce que dit la ligne d'un salarie dont la fiche ne dit pas son vehicule entier : ou le remplir.
+/// Ce que dit la ligne d'un salarie dont la fiche ne dit pas son vehicule : ou le remplir.
 pub const VEHICULE_A_DIRE: &str = "Il manque son véhicule : remplissez-le sur sa fiche (Avancé › Véhicule personnel).";
+
+/// Ce que dit la ligne d'un salarie dont la fiche dit un vehicule dont le tableau distingue les puissances, sans dire la
+/// sienne : ou la remplir.
+pub const PUISSANCE_A_DIRE: &str = "Il manque la puissance de son véhicule : remplissez-la sur sa fiche (Avancé › Véhicule personnel).";
 
 /// Ce que dit la ligne d'un salarie dont la fiche dit une puissance d'un autre vehicule que le sien.
 pub const PUISSANCE_A_REDIRE: &str =
@@ -45,15 +49,16 @@ pub struct Vehicule {
 impl Vehicule {
     /// LE VEHICULE QUE DIT LA FICHE `f` (les cases `vehicule_personnel`, `puissance_vehicule`, `vehicule_electrique`, a
     /// un jour) ; `Err` : la phrase qui dit quoi remplir. Un cyclomoteur ne lit pas de puissance : sa case n'existe pas
-    /// pour lui.
+    /// pour lui. « 100 % électrique » est une case a cocher : decochee, elle dit non (`droit::fiche::cochee`).
     pub fn de_la_fiche(f: &ChampsSalarie) -> Result<Vehicule, &'static str> {
-        let (Some(genre), Some(electrique)) = (f.vehicule_personnel, f.vehicule_electrique) else {
+        let Some(genre) = f.vehicule_personnel else {
             return Err(VEHICULE_A_DIRE);
         };
+        let electrique = crate::fiche::cochee(f.vehicule_electrique);
         let possibles = puissances_de(genre);
         let puissance = match (possibles.is_empty(), f.puissance_vehicule) {
             (true, _) => None,
-            (false, None) => return Err(VEHICULE_A_DIRE),
+            (false, None) => return Err(PUISSANCE_A_DIRE),
             (false, Some(p)) if possibles.contains(&p) => Some(p),
             (false, Some(_)) => return Err(PUISSANCE_A_REDIRE),
         };

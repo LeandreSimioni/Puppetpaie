@@ -70,7 +70,10 @@ function envoisArrives(v) {
    (js/mise-a-jour.js). */
 /** Aller aux mots de passe, d'où qu'on soit. */
 function allerAuxMotsDePasse() {
-  document.querySelector('.onglets button[data-vue="configuration"]').click();
+  // Déjà dans la configuration : on n'y retourne pas, elle reviendrait à l'Employeur après le coffre.
+  if (document.getElementById("vue-configuration").classList.contains("cachee")) {
+    document.querySelector('.onglets button[data-vue="configuration"]').click();
+  }
   document.querySelector('.sous-onglets button[data-fiche="coffre"]').click();
 }
 

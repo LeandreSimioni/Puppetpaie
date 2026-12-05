@@ -369,6 +369,8 @@ async function nouvelleFiche(nom) {
   const sous = document.querySelector(`.sous-onglets button[data-fiche="${nom}"]`);
   if (!onglet.classList.contains("actif")) onglet.click();
   if (!sous.classList.contains("actif")) sous.click();
+  // La fiche ouverte est déjà la sienne quand les onglets redessinent : le sous-onglet ne la prend pas pour une autre.
+  FICHE_ACTIVE = nom;
   CLE_ACTIVE = null;
   FICHE_NEUVE = true;
   dessinerConfig();
