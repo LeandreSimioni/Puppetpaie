@@ -4,7 +4,7 @@
 /* =======================================================================
    CONFIGURATION
    ===================================================================== */
-let FICHE_ACTIVE = "salarie";
+let FICHE_ACTIVE = "entreprise";
 let CLE_ACTIVE = null;
 /* Une fiche neuve est ouverte : `dessinerConfig` ne l'efface pas. */
 let FICHE_NEUVE = false;
@@ -20,6 +20,15 @@ document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((b) => {
     dessinerConfig();
   };
 });
+
+/* L'onglet « Configuration » s'ouvre toujours sur l'Employeur (js/tuyau.js, la navigation) : le sous-onglet qui se
+ * dessine ensuite. */
+function revenirALEmployeur() {
+  document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((x) => x.classList.toggle("actif", x.dataset.fiche === "entreprise"));
+  FICHE_ACTIVE = "entreprise";
+  CLE_ACTIVE = null;
+  FICHE_NEUVE = false;
+}
 
 const ARCHIVES_VISIBLES = { salarie: false, spectacle: false };
 /* Ce qu'on cherche dans chaque liste ; gardé quand la liste se redessine. */
