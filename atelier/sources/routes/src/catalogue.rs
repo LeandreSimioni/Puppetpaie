@@ -149,6 +149,7 @@ routes! {
         DossierEnvoyer = "dossier-envoyer",
         Droits = "droits",
         DroitsDesPieces = "droits-des-pieces",
+        ConventionsPrises = "conventions-prises",
         CascEnvoyer = "casc-envoyer",
         Exercices = "exercices",
         Regularisations = "regularisations",
@@ -954,7 +955,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 39] = [
+pub const FICHES: [&[Fiche]; 40] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
@@ -994,6 +995,7 @@ pub const FICHES: [&[Fiche]; 39] = [
     crate::accueil::drive::ROUTES,
     crate::accueil::deplacement::ROUTES,
     crate::accueil::droits_des_pieces::ROUTES,
+    crate::accueil::conventions_prises::ROUTES,
     crate::accueil::ROUTES,
     ROUTES,
 ];

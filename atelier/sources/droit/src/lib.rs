@@ -77,6 +77,7 @@ pub mod cotisation_etablissement;
 pub mod cumul;
 pub mod cpf_cdd;
 pub mod contexte;
+pub mod conventions_visees;
 pub mod dila;
 pub mod echeances;
 pub mod effectif;

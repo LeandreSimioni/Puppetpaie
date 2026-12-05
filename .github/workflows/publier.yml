@@ -140,6 +140,22 @@ jobs:
           atelier/sources/atelier/bin/linux/moteur-atelier releve-missions atelier/reference/sources logiciel/donnees \
             || echo "::warning::Les tables des missions n'ont pas ete relevees : celles du depot partent."
 
+      # LE TABLEAU DES CONVENTIONS DE L'ACCUEIL DE PUPPETPAIE.FR (`moteur-atelier conventions-accueil`,
+      # atelier/src/conventions_accueil.rs, par le meme binaire de l'atelier) : le titre et la liste de la section des
+      # conventions, depuis la route `conventions-prises` sur les donnees qui partent. La Release le joint sous un nom
+      # fixe, `conventions-accueil.html` ; le deploiement du site le pose a la place de `<!--CONVENTIONS-->`
+      # (atelier/site/LISEZ-MOI.md). S'il ne se fabrique pas, la version se publie sans lui et le site garde le sien.
+      - name: Le tableau des conventions de l'accueil
+        run: |
+          mkdir -p publication
+          if atelier/sources/atelier/bin/linux/moteur-atelier conventions-accueil publication/conventions-accueil.html \
+             && grep -q '<ul class="conventions">' publication/conventions-accueil.html; then
+            cat publication/conventions-accueil.html
+          else
+            rm -f publication/conventions-accueil.html
+            echo "::warning::Le tableau des conventions ne s'est pas fabrique : la version se publie sans lui, et le site garde le sien."
+          fi
+
       # LES MARQUES DE LA LIVRAISON DE FICTIVES (`fictives/.livraison.json`, `fictives/<nom>/.livree.json` : publier.rs,
       # `marquer_les_fictives`) et LE CATALOGUE (`logiciel/donnees/fictives-livrees.json`), avant les archives et
       # l'installeur, qui le portent. D'abord, les fictives de reference se refont de leur scenario
@@ -403,6 +419,8 @@ jobs:
           # La demo du navigateur, sous ses noms fixes (`onglet.wasm.gz`, `demo.tar.gz`, et `<dossier>.tar.gz` pour chaque
           # fictive du catalogue), si elle s'est fabriquee (`fabriquer`, « La demo du navigateur »).
           if [ "${{ needs.fabriquer.outputs.demo }}" = success ]; then cp publication/demo/*.gz stables/; fi
+          # Le tableau des conventions de l'accueil, sous son nom fixe, s'il s'est fabrique (`fabriquer`).
+          if [ -f publication/conventions-accueil.html ]; then cp publication/conventions-accueil.html stables/; fi
           ls -l "${ARCHIVES[@]}" stables/*
           gh release create "v$V" -R "$DEPOT" --target "${{ github.sha }}" --latest \
             --title "PuppetPaie ${L/-/ (}$([ "${#V}" -gt 10 ] && echo ")")" --notes "${NOTES:-PuppetPaie $L}" \
