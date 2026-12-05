@@ -1,0 +1,70 @@
+//! UN CONTRAT SOUS LE MINIMUM DE SA CONVENTION LE DIT, CHIFFRE, AVEC L'ARTICLE ; UN BRUT SEUL SE PARTAGE (ticket #844,
+//! la route `relecture-des-contrats`). Deux contrats fictifs deposes dans `mes-contrats/`. Le premier, de la 3090 : un
+//! comedien engage du 23 au 25/01/2026 pour 3 cachets de representation a 87,00 €, juste sous le plus bas minimum du
+//! cachet que la grille lui fixe a ce jour, 87,03 € (annexe 1, salle jusqu'a 200 places, plus de 48 representations
+//! garanties sur 3 mois : avenant du 21/07/2025, KALIARTI000053721752, `logiciel/donnees/minima-conventionnels.json`) :
+//! il manque 3 x 0,03 = 0,09 €, et le lien ouvre cet article. Le second, l'exemple de Leandre en deux phrases (« 4
+//! cachets de représentation », « 600 euros bruts ») : 600 € pour 4 cachets, soit 150,00 € le cachet. Le troisieme, un
+//! prix « par cachet » dans une autre phrase (« Rémunération brute de 150 € par cachet. ») : le prix des 4 cachets, au
+//! minimum, et aucun partage. Rien de reel :
+//! les employeurs, le spectacle et les montants sont inventes.
+
+use compagnie::installation::{IdDeCompagnie, Venue};
+use serde_json::json;
+
+use crate::bulletins_fictifs::{m, pdf_octets, t};
+use crate::outils::{dossier_de_test, reussi, route};
+
+#[test]
+fn un_contrat_sous_le_minimum_le_dit_et_un_brut_seul_se_partage() {
+    let inst = crate::outils::installation(&dossier_de_test("relecture_des_contrats", "sous_le_minimum"), "2026.10.22");
+    let c = routes::accueil::ajouter_venant(&inst, "Demo", Venue::Neuve).unwrap().racine;
+    let dossier = IdDeCompagnie::installation_de(&c).join("mes-contrats");
+    std::fs::create_dir_all(&dossier).unwrap();
+
+    let mut b = Vec::new();
+    t(&mut b, m!("40"), m!("40"), "CONTRAT DE TRAVAIL A DUREE DETERMINEE D'USAGE");
+    t(&mut b, m!("40"), m!("70"), "L'employeur : Compagnie des Essais, 12 rue Imaginaire, 99998 Nullepart");
+    t(&mut b, m!("40"), m!("90"), "L'artiste est engagé(e) en qualité de Comédien pour le spectacle Essai.");
+    t(&mut b, m!("40"), m!("110"), "La convention collective applicable est la convention collective nationale « Spectacle vivant privé » (IDCC 3090).");
+    t(&mut b, m!("40"), m!("130"), "Le contrat prend effet le 23/01/2026 et prend fin le 25/01/2026.");
+    t(&mut b, m!("40"), m!("150"), "L'artiste perçoit 3 cachets de représentation à 87,00 € brut, soit une rémunération brute totale de 261,00 €.");
+    std::fs::write(dossier.join("a-sous-le-minimum.pdf"), pdf_octets(vec![b]).unwrap()).unwrap();
+
+    let mut b = Vec::new();
+    t(&mut b, m!("40"), m!("40"), "CONTRAT DE TRAVAIL A DUREE DETERMINEE D'USAGE");
+    t(&mut b, m!("40"), m!("70"), "L'employeur : Théâtre des Essais, 3 place Imaginaire, 99997 Nullepart");
+    t(&mut b, m!("40"), m!("90"), "L'artiste effectue 4 cachets de représentation.");
+    t(&mut b, m!("40"), m!("110"), "Rémunération : 600 euros bruts.");
+    std::fs::write(dossier.join("b-partage.pdf"), pdf_octets(vec![b]).unwrap()).unwrap();
+
+    let mut b = Vec::new();
+    t(&mut b, m!("40"), m!("40"), "CONTRAT DE TRAVAIL A DUREE DETERMINEE D'USAGE");
+    t(&mut b, m!("40"), m!("70"), "L'employeur : Compagnie du Prix, 5 allée Imaginaire, 99996 Nullepart");
+    t(&mut b, m!("40"), m!("90"), "L'artiste est engagé(e) en qualité de Comédien pour le spectacle Essai.");
+    t(&mut b, m!("40"), m!("110"), "La convention collective applicable est la convention collective nationale « Spectacle vivant privé » (IDCC 3090).");
+    t(&mut b, m!("40"), m!("130"), "Le contrat prend effet le 26/01/2026 et prend fin le 29/01/2026.");
+    t(&mut b, m!("40"), m!("150"), "L'artiste effectue 4 cachets de représentation.");
+    t(&mut b, m!("40"), m!("170"), "Rémunération brute de 150 € par cachet.");
+    std::fs::write(dossier.join("c-par-cachet.pdf"), pdf_octets(vec![b]).unwrap()).unwrap();
+
+    let r = reussi(&route(&c, "relecture-des-contrats", json!({}), "2026-02-01")).clone();
+    let sous = &r["contrats"]["contrats"][0];
+    assert_eq!(sous["marque"], json!("sous"), "le contrat est sous le minimum : {}", r);
+    let ligne = &sous["lignes"][0];
+    assert_eq!(ligne["marque"], json!("sous"), "{}", r);
+    let phrase = ligne["phrase"].as_str().unwrap();
+    assert!(phrase.contains("le minimum est de 87,03\u{a0}€ par cachet"), "{}", r);
+    assert!(phrase.contains("Il vous manque 0,09\u{a0}€"), "{}", r);
+    assert_eq!(ligne["lire"]["libelle"], json!("Lire l'article"), "{}", r);
+    assert!(ligne["lire"]["adresse"].as_str().unwrap().contains("KALIARTI000053721752"), "le lien ouvre l'article de la grille : {}", r);
+
+    let partage = &r["contrats"]["contrats"][1];
+    let phrase = partage["lignes"][0]["phrase"].as_str().unwrap();
+    assert!(phrase.starts_with("600,00\u{a0}€ pour 4 ") && phrase.contains("soit 150,00\u{a0}€ le cachet"), "le brut se partage : {}", r);
+
+    let par_cachet = &r["contrats"]["contrats"][2];
+    assert_eq!(par_cachet["marque"], json!("au_minimum"), "150 € par cachet est le prix d'un cachet, pas le brut : {}", r);
+    let phrase = par_cachet["lignes"][0]["phrase"].as_str().unwrap();
+    assert!(phrase.starts_with("4 cachets de représentation à 150,00\u{a0}€"), "le prix du cachet, sans partage : {}", r);
+}

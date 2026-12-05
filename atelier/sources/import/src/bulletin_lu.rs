@@ -861,6 +861,13 @@ impl Table {
         &self.lignes
     }
 
+    /// LA LIGNE QUE LE LIBELLE IMPRIME `libelle` NOMME, au catalogue d'abord (le libelle que le bulletin de PuppetPaie
+    /// imprime pour une rubrique), sinon dans la table : la lecture d'un contrat (`crate::contrat_lu`), qui imprime son
+    /// travail avec les mots d'une ligne de paie (« 3 cachets de représentation »).
+    pub fn ligne_nommee(&self, libelle: &str) -> Option<&LigneTable> {
+        self.ligne(&canon(libelle), true)
+    }
+
     /// LA LIGNE CONNUE DU LIBELLE CANONIQUE `canon` : sur une page dont les lignes se lisent au catalogue (`catalogue`),
     /// la rubrique qui l'imprime, sinon la table ; ailleurs, la table.
     fn ligne(&self, canon: &str, catalogue: bool) -> Option<&LigneTable> {
