@@ -624,16 +624,17 @@ var dire = null;
       });
     }
     // Une erreur, où qu'elle tombe, se dit dans l'avis et ne fige rien : le calcul suivant part.
-    var envoi = null;
+    var envoi = null, envoyee = null;
     suite.then(function () {
       var x = charge();
       envoi = x.envoi;
+      envoyee = x.charge;
       return route("droits-des-pieces", x.charge);
     }).then(function (r) {
       lus(postes);
       repondu = true;
       if (r.ok && r.resultat) {
-        montrer(r.resultat, envoi);
+        montrer(r.resultat, envoi, false, envoyee);
         lireLesImages(r.resultat);
       } else if (r.refus) {
         redessiner();
@@ -699,7 +700,7 @@ var dire = null;
       i.type = "checkbox";
       i.checked = valeur === true;
       i.addEventListener("change", function () { changer(i.checked); });
-    } else if (forme === "date") {
+    } else if (forme === "date" || forme === "date_ou_jour_et_mois") {
       return champDate(valeur, changer, id);
     } else {
       i = el("input");
@@ -1252,8 +1253,10 @@ var dire = null;
             var p = parties[k];
             var i2 = champ(p.forme, p.choix, rangs[n][k], function (v) {
               rangs[n][k] = v;
-              // La ligne vide qu'on remplit en fait paraître une autre, même avant que le moteur soit prêt.
-              if (n === rangs.length - 1) redessiner();
+              // La ligne vide qu'on remplit en fait paraître une autre, même avant que le moteur soit prêt. Le redessin
+              // attend que la case quittée ait rendu le focus (Tab : la case suivante) : refaite pendant ce passage, la
+              // ligne perdrait la case où il allait, et ce qui s'y tape.
+              if (n === rangs.length - 1) setTimeout(redessiner, 0);
               calculer();
             }, "case-" + cle + "-" + n + "-" + k, texteDe(p.prerempli));
             (i2.querySelector("input") || i2).setAttribute("aria-label", p.libelle + " " + (n + 1));
@@ -1689,8 +1692,9 @@ var dire = null;
   // (rendue de nouveau, elle repart de ce que la route dit) ; ce qui est saisi dans les autres reste.
   // Le premier écran (`premier`) ne retire rien de la saisie : ce que l'onglet gardait d'un calcul (une case que seul un
   // calcul rend) attend la réponse de la route. Une case gardée qui reparaît, remplie, sans être partie dans la charge,
-  // fait recalculer une fois.
-  function montrer(d, envoi, premier) {
+  // fait recalculer une fois. Une date que la route complète (`completees` des paies : une fin tapée sans année) se
+  // montre entière dans sa case, quand la case porte encore ce qui est parti dans la charge (`envoyee`).
+  function montrer(d, envoi, premier, envoyee) {
     dernier = d;
     envoiRendu = envoi;
     $("refus").classList.add("cache");
@@ -1707,6 +1711,14 @@ var dire = null;
       });
     }
     cases.forEach(function (c) { if (!(c.cle in saisie)) saisie[c.cle] = depart(c); });
+    d.ecran.forEach(function (b) {
+      if (b.est !== "paies" || !b.completees || !envoyee) return;
+      b.completees.forEach(function (x) {
+        var r = (saisie[x.case] || [])[(envoi[x.case] || [])[x.rang]];
+        var partie = ((envoyee[x.case] || [])[x.rang] || {})[x.partie];
+        if (r && partie !== undefined && r[x.partie] === partie) r[x.partie] = x.date;
+      });
+    });
     redessiner();
   }
 

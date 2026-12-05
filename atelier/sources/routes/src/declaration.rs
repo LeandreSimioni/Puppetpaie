@@ -133,6 +133,7 @@ formes! {
     Forme::Montant => [socle::grandeurs::Montant, socle::grandeurs::MontantUnitaire],
     Forme::OuiNon => [bool],
     Forme::Date => [socle::date::Jour],
+    Forme::DateOuJourEtMois => [socle::date::DateOuJourEtMois],
     Forme::Mois => [socle::mois::Mois],
     Forme::Periode => [socle::mois::PeriodeDemandee],
     Forme::MotDePasse => [socle::secret::Secret],
