@@ -19,7 +19,7 @@ use crate::SansCharge;
 /// La route de ce module, et sa fiche.
 pub const ROUTES: &[Fiche] = &[Fiche {
     route: Route::ConventionsPrises,
-    geste: "Dire les conventions collectives que le logiciel prend en charge, et celles qu'il vise.",
+    geste: "Dire les conventions collectives prises en charge, et celles visées.",
     charge: &SansCharge::CHARGE,
     exemple: r#"{}"#,
     rend: "phrase (combien sont prises en charge, sur combien), titre, conventions (dans l'ordre où elles se montrent) [idcc, nom, prise (vrai : le logiciel envoie son texte entier), phrase (prise seulement : le jour où ce texte est à jour)]",
