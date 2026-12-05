@@ -52,7 +52,8 @@ var dire = null;
     a.classList.remove("cache");
   }
 
-  dire = function (texte) { avis(texte); };
+  // Une phrase, ou le refus d'une route (`refusDe`, logiciel/js/avance.js), dont la phrase se dit.
+  dire = function (texte) { avis(texte !== null && typeof texte === "object" ? refusDe(texte).phrase : texte); };
 
   // Le texte d'une erreur attrapée, tel qu'elle le porte.
   function texteDErreur(e) {

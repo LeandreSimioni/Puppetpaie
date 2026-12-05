@@ -67,7 +67,7 @@ async function dessinerMoisHistorique(d) {
   try {
     h = await api("historique-mois", { mois });
   } catch (e) {
-    vue.innerHTML = `<p class="discret">${echapper(e.message)}</p>`;
+    vue.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`;
     return;
   }
   const r = m.reprendre;
@@ -168,7 +168,7 @@ function dessinerRetour(r, ecran) {
  *  le restent. */
 async function rafraichirHistorique() {
   let etat;
-  try { etat = await api("etat"); } catch (e) { dire(e.message, "erreur"); return; }
+  try { etat = await api("etat"); } catch (e) { dire(e, "erreur"); return; }
   if (JSON.stringify(etat.historique) === JSON.stringify(ETAT.historique)) return;
   ETAT.historique = etat.historique;
   ETAT.historique_dit = etat.historique_dit;

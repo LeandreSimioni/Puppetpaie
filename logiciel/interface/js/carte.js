@@ -45,7 +45,7 @@ function choixDeLaCarte(div) {
 async function relireLesChoix(div, x, cle) {
   const mois = MOIS_AFFICHE;
   let r;
-  try { r = await api("saisie", { mois }); } catch (e) { dire(e.message, "erreur"); return; }
+  try { r = await api("saisie", { mois }); } catch (e) { dire(e, "erreur"); return; }
   if (mois !== MOIS_AFFICHE || !x.isConnected) return;
   NOUVELLE_CARTE = r.nouvelle_carte;
   const rendue = rendueDe(div);
@@ -156,7 +156,7 @@ async function changerLaFiche(div, x, valeur) {
     r = await aSonTour(() => ecrireDansUneFiche(x.enregistrer, { [x.case.cle]: valeur }));
   } catch (e) {
     noteSaisie("Non enregistré — " + e.message);
-    dire(e.message, "erreur");
+    dire(e, "erreur");
     dessinerCarte(div);
     return;
   }
@@ -268,7 +268,7 @@ function bullesDeLaCarte(div) {
     if (r.rubriques.length && div.isConnected && !div.contains(document.activeElement) && !CALENDRIER_OUVERT) dessinerCarte(div);
   }, (e) => {
     CONVENTION_DU_METIER.set(cle, {});
-    dire(e.message, "erreur");
+    dire(e, "erreur");
   });
   return {};
 }
@@ -304,7 +304,7 @@ function dessinerCarte(div) {
     dessinerLaCarte(div);
   } catch (e) {
     div.innerHTML = `<div class="encart erreur">${erreurEnClair(e)}</div><div class="e-imprevus"></div><div class="etats"></div>`;
-    try { peindreLesEtats(div); } catch (x) { dire(x.message, "erreur"); }
+    try { peindreLesEtats(div); } catch (x) { dire(x, "erreur"); }
   }
 }
 
@@ -454,7 +454,7 @@ async function changer(div, changements) {
     });
   } catch (e) {
     noteSaisie("Non enregistré — " + e.message);
-    dire(e.message, "erreur");
+    dire(e, "erreur");
     dessinerCarte(div);
     return;
   }
@@ -470,7 +470,7 @@ async function changer(div, changements) {
   // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
   if (r.mois !== mois) {
     await relireLEtat();
-    try { await suivreLaCarte(div, r); } catch (e) { dire(e.message, "erreur"); }
+    try { await suivreLaCarte(div, r); } catch (e) { dire(e, "erreur"); }
     noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
     return;
   }
@@ -514,7 +514,7 @@ async function apresUneEcriture(mois) {
 /** Après une écriture : les coûts et l'historique des mois se relisent. */
 async function relireLEtat() {
   oublierCouts();
-  try { ETAT.historique = (await api("etat")).historique; } catch (e) { dire(e.message, "erreur"); }
+  try { ETAT.historique = (await api("etat")).historique; } catch (e) { dire(e, "erreur"); }
 }
 
 /** L'ÉCRAN SUIT LA CARTE ÉCRITE `div`, là où la route la montre (`r.mois`, et `r.engagement`, son identité dans cet
@@ -586,7 +586,7 @@ function peindreLesMontants(div) {
   // La paie de la carte dit ce qui lui manque ; une carte sans paie (jamais calculée) garde ce que sa lecture en a dit.
   const manque = p ? p.a_completer : div._aCompleter;
   if (manque) {
-    cible.innerHTML = `<div class="encart attention"><b>À compléter</b> ${erreurEnClair(manque)}</div>`;
+    cible.innerHTML = `<div class="encart attention"><b>À compléter</b> ${erreurEnClair(manque.phrase)}${htmlDeLaCaseARemplir(manque.remplir)}</div>`;
     return;
   }
   if (!p) { cible.innerHTML = ""; return; }
@@ -663,7 +663,7 @@ async function ouvrirLaVisee(div, b, ligne) {
   try {
     r = await aSonTour(() => api("ajuster", contexteDuVise(div, ligne)));
   } catch (e) {
-    dire(e.message, "erreur");
+    dire(e, "erreur");
     return;
   }
   fermerLaVisee(div);
@@ -705,7 +705,7 @@ function poserLaVisee(div) {
         <select class="visee-cible">${v.depart.map((d) => `<option value="${echapper(d.cible)}"${d.cible === v.cible ? " selected" : ""}>${
           echapper(d.libelle)}</option>`).join("")}</select>
         <button type="button" class="secondaire visee-ok">${echapper(f.bouton)}</button></p>
-      ${v.erreur ? `<p class="erreur">${echapper(v.erreur)}</p>` : ""}`;
+      ${v.erreur ? `<p class="erreur">${htmlDuRefus(v.erreur)}</p>` : ""}`;
     // Ses cases ne sont pas celles de la carte : leur changement n'écrit rien, un clic dedans ne la ferme pas.
     boite.onchange = (ev) => ev.stopPropagation();
     boite.onclick = (ev) => ev.stopPropagation();
@@ -744,7 +744,7 @@ async function viserLeMontant(div) {
   try {
     r = await aSonTour(() => api("ajuster", { ...contexteDuVise(div, v.ligne), cible: v.cible, montant: v.valeur }));
   } catch (e) {
-    v.erreur = e.message;
+    v.erreur = e;
     oterLaBoiteVisee(div);
     poserLaVisee(div);
     return;
@@ -830,7 +830,7 @@ function peindreLesEtats(div) {
   const gestes = g
     ? [bouton(g.retirer, "retirer-engagement"), bouton(annuler, "v-annuler"), rien ? "" : bouton(g.modifier, "v-modifier"),
       bouton(g.valider, "v-valider")].join("")
-    : div.dataset.engagement && ETATS_REFUS ? `<span class="encart erreur">${echapper(ETATS_REFUS)}</span>` : "";
+    : div.dataset.engagement && ETATS_REFUS ? `<span class="encart erreur">${htmlDuRefus(ETATS_REFUS)}</span>` : "";
   const valide = !!(ligne && ligne.valide);
   // Les pièces parties s'ouvrent par leur carré (`lien`, `bandeauEtats`) : la ligne de la validation ne les redit pas,
   // ni le nom et le spectacle, que les cases de la carte disent.
@@ -878,14 +878,14 @@ async function validerLaCarte(geste) {
     // Une carte validée compte au palier des autres cartes de son salarié : leur aide se redemande.
     oublierLesBulles();
     await chargerMois(mois, true);
-  } catch (e) { dire(e.message, "erreur"); }
+  } catch (e) { dire(e, "erreur"); }
 }
 
 /** « Annuler » (`geste`), et « Retirer cet engagement » d'une carte neuve jamais écrite : rien ne s'écrit ; l'action
  *  rendue relit le mois (la route `saisie` sur son mois), ce que fait la lecture du mois (`chargerMois`) : la carte
  *  ouverte se referme en sa ligne, la carte neuve n'y est plus. */
 async function annulerLaCarte(geste) {
-  try { await chargerMois(geste.charge.mois, true); } catch (e) { dire(e.message, "erreur"); }
+  try { await chargerMois(geste.charge.mois, true); } catch (e) { dire(e, "erreur"); }
 }
 
 /** « Retirer cet engagement » (`geste`) : la route décide (rien de parti, il s'efface ; un envoi parti, elle avertit, et
@@ -902,7 +902,7 @@ async function retirerLaCarte(geste) {
     }
     dire(r.phrase);
     await chargerMois(mois, true);
-  } catch (e) { dire(e.message, "erreur"); }
+  } catch (e) { dire(e, "erreur"); }
 }
 
 /** UN CLIC SUR UN ENGAGEMENT VALIDÉ L'OUVRE, toutes ses cases modifiables ; rien ne s'écrit avant « Modifier
@@ -945,7 +945,7 @@ async function modifierLaCarte(div, geste) {
     // L'engagement modifié change le palier des autres cartes de son salarié : leur aide se redemande.
     oublierLesBulles();
     await chargerMois(mois, true);
-  } catch (e) { dire(e.message, "erreur"); }
+  } catch (e) { dire(e, "erreur"); }
 }
 
 /** Les engagements validés ouverts et changés, pas encore écrits : l'aperçu les calcule (`modifications`). */
@@ -1065,7 +1065,7 @@ document.getElementById("ajouter-engagement").onclick = () => {
  *  pendant la lecture : la carte ne s'ouvre pas dans un autre mois, et la page le dit. */
 async function copierLEngagement(geste) {
   let r;
-  try { r = await api(geste.route, geste.charge); } catch (e) { dire(e.message, "erreur"); return; }
+  try { r = await api(geste.route, geste.charge); } catch (e) { dire(e, "erreur"); return; }
   if (MOIS_AFFICHE !== geste.charge.mois) {
     dire(`${r.phrase} Elle ne s'ouvre pas ici : l'écran a quitté le mois de l'engagement. Revenez-y et copiez de nouveau.`, "erreur");
     return;
@@ -1081,7 +1081,7 @@ async function copierLEngagement(geste) {
  * en dit, et « Reprendre » écrit l'engagement qu'elle rend pour lui, case par case. */
 async function poserContratsEnCours(mois) {
   let r;
-  try { r = await api("contrats-en-cours", { mois }); } catch (e) { dire(e.message, "erreur"); return; }
+  try { r = await api("contrats-en-cours", { mois }); } catch (e) { dire(e, "erreur"); return; }
   if (MOIS_AFFICHE !== mois) return;
   const cible = document.getElementById("engagements");
   r.contrats.filter((c) => !c.deja_repris).forEach((c) => {

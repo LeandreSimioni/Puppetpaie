@@ -306,9 +306,9 @@ fn contrats_choisis(ctx: &Contexte, choisis: &Choisis, mois: Mois, paies: &[Paie
 /// avenant est un contrat : il passe par le meme controle.
 fn controler_contrat<'a>(ctx: &'a Contexte, salaries: impl Iterator<Item = (&'a IdSalarie, &'a ChampsSalarie)>) -> R<()> {
     use declarations::champs::FicheAJuger;
-    let mut fiches: Vec<(FicheAJuger<'_>, String)> = vec![(FicheAJuger::Entreprise(&ctx.entreprise), "la fiche Employeur".into())];
+    let mut fiches: Vec<(FicheAJuger<'_>, droit::fiche::OuRemplir)> = vec![(FicheAJuger::Entreprise(&ctx.entreprise), droit::fiche::OuRemplir::Entreprise)];
     for (cle, s) in salaries {
-        fiches.push((FicheAJuger::Salarie(s), format!("la fiche de {}", crate::nom_a_l_ecran(s, cle))));
+        fiches.push((FicheAJuger::Salarie(s), droit::fiche::OuRemplir::Salarie { cle: cle.clone(), nom: crate::nom_a_l_ecran(s, cle) }));
     }
     match declarations::champs::refus_des_manques(declarations::champs::ActeExigeant::Contrat, &fiches, &[])? {
         Some(m) => Err(m),

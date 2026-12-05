@@ -24,9 +24,9 @@ let RAPPELS_MONTRES = null;   // ce que la boîte de l'ouverture a montré : `{l
 async function montrerRappels(lu = api) {
   // Une lecture refusée se dit ; l'échéancier ou la liste « Pour démarrer » refusés, la boîte montre le reste.
   let r, ech = null, manques = [];
-  try { r = await lu("rappels"); } catch (e) { dire(e.message, "erreur"); return; }
-  try { ech = await lu("echeancier"); } catch (e) { dire(e.message, "erreur"); }
-  try { manques = await lireDemarrage(lu); } catch (e) { dire(e.message, "erreur"); }
+  try { r = await lu("rappels"); } catch (e) { dire(e, "erreur"); return; }
+  try { ech = await lu("echeancier"); } catch (e) { dire(e, "erreur"); }
+  try { manques = await lireDemarrage(lu); } catch (e) { dire(e, "erreur"); }
   const liste = r.rappels;
   // L'ÉCHÉANCIER : « un pop-up au démarrage : on est le…,
   // bienvenue sur PuppetPaie, n'oublie pas de faire la DSN ». Elle n'apparaît que s'il y a quelque chose à montrer, et
@@ -70,7 +70,7 @@ function dejaMontres(montres) {
     sessionStorage.setItem(cle, empreinte);
   } catch (e) {
     // Le navigateur refuse sa mémoire : la boîte s'ouvre, et le refus se dit.
-    dire(e.message, "erreur");
+    dire(e, "erreur");
   }
   return false;
 }
@@ -238,7 +238,8 @@ async function enregistrerDemarrage(liste) {
     // Un refus de fiche porte ses anomalies à part (`a_part.anomalies`) ; un autre refus, sa phrase.
     const aPart = e.detail && e.detail.a_part;
     const anomalies = aPart && aPart.anomalies ? aPart.anomalies.filter((a) => a.gravite === "erreur") : [];
-    dit.textContent = anomalies.length ? anomalies.map((a) => `${a.libelle || a.champ} : ${a.message}`).join(" ; ") : e.message;
+    if (anomalies.length) dit.textContent = anomalies.map((a) => `${a.libelle || a.champ} : ${a.message}`).join(" ; ");
+    else dit.innerHTML = htmlDuRefus(e);
     dit.hidden = false;
     await relireEtat();
     return false;
@@ -256,7 +257,7 @@ document.addEventListener("click", (e) => {
 /* La liste relue, partout où elle est peinte ; la fiche Employeur, si elle
  * est ouverte et qu'on n'y a rien tapé, montre ce qui vient de s'écrire. */
 async function repeindreDemarrage() {
-  try { await lireDemarrage(api); } catch (e) { dire(e.message, "erreur"); return; }
+  try { await lireDemarrage(api); } catch (e) { dire(e, "erreur"); return; }
   document.querySelectorAll(".demarrage-liste").forEach((l) => {
     const neuf = document.createElement("div");
     neuf.innerHTML = htmlDemarrage(DEMARRAGE.manques);
@@ -299,8 +300,9 @@ async function lireDemarrage(lu) {
 /** Aller à ce qui manque : l'onglet, puis la case (son tiroir ouvert, le
  *  curseur dedans). Les organismes ont leur onglet ; ce qui se dit sur la
  *  fiche d'un salarié ou d'un spectacle (`salarie`, `spectacle`, du moteur)
- *  ouvre sa fiche. */
-async function allerAuManque(champ, onglet, nom, cle) {
+ *  ouvre sa fiche. `partie` : la case de sa structure qui manque, quand le
+ *  moteur la nomme ; le curseur y va. */
+async function allerAuManque(champ, onglet, nom, cle, partie) {
   if (!document.getElementById("voile").classList.contains("cachee")) {
     if (!(await quitterLEcran(document.getElementById("boite")))) return;
     fermerBoite();
@@ -323,7 +325,8 @@ async function allerAuManque(champ, onglet, nom, cle) {
   let essais = 0;
   const viser = () => {
     // Une case de route porte sa clé sur son libellé : le curseur va dans sa case.
-    const x = trouver()?.querySelector("[data-case]");
+    const dans = partie ? trouver()?.querySelector(`[data-partie="${CSS.escape(partie)}"]`) : null;
+    const x = (dans || trouver())?.querySelector("[data-case]");
     const c = (x && zoneDeLaCase(x)) || trouver();
     if (!c) { if (++essais < 20) setTimeout(viser, 100); return; }
     const tiroir = c.closest("details");
@@ -339,7 +342,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-manque-onglet]");
   if (!b) return;
   e.preventDefault();
-  allerAuManque(b.dataset.manqueChamp, b.dataset.manqueOnglet, b.dataset.manqueFiche, b.dataset.manqueCle);
+  allerAuManque(b.dataset.manqueChamp, b.dataset.manqueOnglet, b.dataset.manqueFiche, b.dataset.manqueCle, b.dataset.manquePartie);
 });
 
 /** La liste « Pour démarrer », en tête de Configuration › Employeur. */
@@ -350,7 +353,7 @@ function peindreDemarrage(conteneur) {
 }
 async function peindreDemarrageDans(conteneur) {
   let manques;
-  try { manques = await lireDemarrage(api); } catch (e) { dire(e.message, "erreur"); return; }
+  try { manques = await lireDemarrage(api); } catch (e) { dire(e, "erreur"); return; }
   conteneur.innerHTML = htmlDemarrage(manques);
   const b = conteneur.querySelector("[data-aller-configuration]");
   if (b) b.remove();
@@ -399,8 +402,8 @@ function poserLesRappels(liste, ech, fermerDit) {
   const relire = async () => {
     await relireEtat();
     let r2, ech2 = null;
-    try { r2 = await api("rappels"); } catch (e) { dire(e.message, "erreur"); return; }
-    try { ech2 = await api("echeancier"); } catch (e) { dire(e.message, "erreur"); }
+    try { r2 = await api("rappels"); } catch (e) { dire(e, "erreur"); return; }
+    try { ech2 = await api("echeancier"); } catch (e) { dire(e, "erreur"); }
     poserLesRappels(r2.rappels, ech2, r2.fermer_dit);
   };
   cible.querySelectorAll("[data-rang-echeance]").forEach((li) => {
@@ -467,7 +470,7 @@ async function dessinerExercices() {
   const cible = document.getElementById("exercices");
   let r;
   try { r = await api("exercices"); }
-  catch (e) { cible.innerHTML = `<p class="discret">${echapper(e.message)}</p>`; return; }
+  catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   if (!r.exercices.length) { cible.innerHTML = `<p class="discret">${echapper(r.exercices_dit)}</p>`; return; }
   // Chaque année, ses actions (la boîte de leur route, `ouvrirGeste`) puis ses gestes (clore, rouvrir : chacun sa boîte,
   // `brancherLesGestes`), tels que la route les rend.

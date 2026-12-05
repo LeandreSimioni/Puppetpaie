@@ -778,7 +778,11 @@ fn changements_dits(r: &envoi::Renvoi) -> Vec<String> {
 fn compte_de_la_boite(ctx: &Contexte) -> R<String> {
     if compagnie::bridage::branchement(&ctx.racine)?.joue() {
         let mail = ctx.entreprise.signataire.dite().and_then(|s| s.email.remplie()).map(String::from);
-        return mail.ok_or_else(|| erreur(Classe::Manque, "Le courriel du signataire manque (fiche Employeur) : la compagnie fictive envoie de lui."));
+        return mail.ok_or_else(|| {
+            droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Signataire)
+                .a_la_case(droit::fiche::CaseSignataire::Email)
+                .refus(Classe::Manque, "Le courriel du signataire manque : la compagnie fictive envoie de lui.")
+        });
     }
     let a = match std::env::var("COURRIEL_COMPTE") {
         Ok(a) => a,
@@ -1118,11 +1122,14 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, mois: Mois, seulement: Option<&[IdS
     // (`documents-imprimer`) ; les autres partent.
     let (cles, sans): (Vec<IdSalarie>, Vec<IdSalarie>) = cles.into_iter().partition(|c| a_un_courriel(&paies, c));
     let noms_sans = sans.iter().map(|c| nom_de_la_paie(&paies, c)).collect::<Vec<_>>().join(", ");
-    if cles.is_empty() {
-        return Err(refus(format!(
-            "Pas de courriel dans la fiche de {} : ses documents ne partent pas par courriel. Imprimez-les pour les remettre en main propre, ou saisissez son courriel dans sa fiche. Rien n'est parti.",
-            noms_sans
-        )));
+    if let ([], [premier, ..]) = (cles.as_slice(), sans.as_slice()) {
+        return Err(droit::fiche::CaseARemplir::du_salarie(premier, &nom_de_la_paie(&paies, premier), droit::fiche::CaseSalarie::Email).refus(
+            Classe::Refuse,
+            format!(
+                "Pas de courriel pour {} : ses documents ne partent pas par courriel. Imprimez-les pour les remettre en main propre, ou saisissez son courriel. Rien n'est parti.",
+                noms_sans
+            ),
+        ));
     }
     // La boite, puis LA PREUVE, AVANT TOUTE FABRIQUE : un mot de passe refuse n'ecrit rien.
     let client = ouvrir()?;

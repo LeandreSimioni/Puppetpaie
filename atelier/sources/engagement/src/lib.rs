@@ -2152,14 +2152,15 @@ pub(crate) fn kilometres_au_bareme(
         }
         x.taux = None;
         let fiche = ctx.salarie_au(salarie, &jour)?;
-        let vehicule = match droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs) {
+        let vehicule = match droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs, salarie, &ctx.nomme(salarie)) {
             Ok(v) => v,
-            Err(phrase) => {
+            Err(e) if e.manque_une_case() => {
                 if manque.is_none() {
-                    manque = Some(socle::echec::erreur(socle::echec::Classe::Manque, format!("{} : {}", qui, phrase)));
+                    manque = Some(e.reformuler(|p| format!("{} : {}", qui, p)));
                 }
                 continue;
             }
+            Err(e) => return Err(e),
         };
         match &avant_inconnu {
             Some(e) => {

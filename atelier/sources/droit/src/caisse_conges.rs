@@ -119,10 +119,13 @@ pub fn usage_refuse(nat: &Nature, sal: &SalarieDuContrat) -> R<()> {
         return Ok(());
     }
     match sal.metier_de_la_paie()?.filter(|m| m.emploi_permanent()) {
-        Some(m) => Err(socle::refus!(
-            "{} est un emploi permanent : il ne s'engage pas en {}. Choisir un CDI ou un CDD sur la carte de l'engagement ; si elle ne les offre pas, cocher « La compagnie emploie aussi des salariés au mois » (Configuration › Employeur).",
-            m.libelle(),
-            nat.libelle
+        Some(m) => Err(crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::EmploieDesPermanents).refus(
+            socle::echec::Classe::Refuse,
+            format!(
+                "{} est un emploi permanent : il ne s'engage pas en {}. Choisir un CDI ou un CDD sur la carte de l'engagement ; si elle ne les offre pas, cocher « La compagnie emploie aussi des salariés au mois ».",
+                m.libelle(),
+                nat.libelle
+            ),
         )),
         None => Ok(()),
     }

@@ -281,6 +281,18 @@ impl Echec {
         self
     }
 
+    /// LA FORME `T` QU'IL PORTE A PART, s'il en porte une de ce type (`APart::forme`) : la couche qui la connait la reprend
+    /// typee. Une autre forme, un lieu, une case ou rien : aucune.
+    pub fn forme_a_part<T: std::any::Any>(&self) -> Option<&T> {
+        match &self.a_part {
+            Some(APart::Forme(f)) => {
+                let quelconque: &dyn std::any::Any = f.as_ref();
+                quelconque.downcast_ref::<T>()
+            }
+            Some(APart::Lieu(_)) | Some(APart::Case(_)) | None => None,
+        }
+    }
+
     /// LA CASE D'UNE SAISIE QUI LE FAIT, s'il est le refus d'une saisie a l'une de ses cases (`forme::lire_saisie`).
     pub fn case_refusee(&self) -> Option<&CaseRefusee> {
         match &self.a_part {
@@ -422,7 +434,7 @@ pub fn echecs_notes() -> MutexGuard<'static, VecDeque<Echoue>> {
 #[serde(untagged)]
 pub enum APart {
     Lieu(Lieu),
-    Forme(#[serde(serialize_with = "forme_ecrite")] std::sync::Arc<dyn erased_serde::Serialize + Send + Sync>),
+    Forme(#[serde(serialize_with = "forme_ecrite")] std::sync::Arc<dyn FormeAPart>),
     Case(CaseRefusee),
 }
 
@@ -467,9 +479,16 @@ impl From<Lieu> for APart {
 }
 
 /// Une forme d'une couche, ecrite telle qu'elle se declare.
-fn forme_ecrite<S: serde::Serializer>(f: &std::sync::Arc<dyn erased_serde::Serialize + Send + Sync>, s: S) -> Result<S::Ok, S::Error> {
-    erased_serde::serialize(f.as_ref(), s)
+fn forme_ecrite<S: serde::Serializer>(f: &std::sync::Arc<dyn FormeAPart>, s: S) -> Result<S::Ok, S::Error> {
+    let ecrite: &dyn erased_serde::Serialize = f.as_ref();
+    erased_serde::serialize(ecrite, s)
 }
+
+/// LA FORME QU'UNE COUCHE MET A PART D'UN REFUS (`APart::forme`) : elle s'ecrit telle qu'elle se declare, et la couche
+/// au-dessus qui connait son type la reprend telle quelle (`Echec::forme_a_part`), sans la relire.
+pub trait FormeAPart: erased_serde::Serialize + std::any::Any + Send + Sync {}
+
+impl<T: serde::Serialize + std::any::Any + Send + Sync> FormeAPart for T {}
 
 impl std::fmt::Debug for APart {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

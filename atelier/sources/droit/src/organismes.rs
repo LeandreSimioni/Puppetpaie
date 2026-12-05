@@ -963,8 +963,8 @@ impl ParNature {
 }
 
 /// Pourquoi les permanents n'ont pas de rattachement.
-const PERMANENTS_A_SAISIR: &str = "La prévoyance et la santé des permanents ne sont pas toutes deux saisies (Configuration › \
-Organismes et contrats) : un permanent est refusé tant qu'elles manquent.";
+const PERMANENTS_A_SAISIR: &str = "La prévoyance et la santé des permanents ne sont pas toutes deux saisies : un permanent \
+est refusé tant qu'elles manquent.";
 
 /// LES ORGANISMES COMPOSES d'une compagnie a une date : la partie normative (`base`), ses adhesions (bloc S21.G00.15,
 /// dans l'ordre de leurs identifiants) et ce que chaque nature rattache.
@@ -1072,10 +1072,13 @@ pub fn composer(
             if (spec.piece() == Some(Piece::Permanent) && !permanents) || !spec.couvre(periode) {
                 continue;
             }
-            return Err(socle::refus!(
-                "{} : la référence du contrat manque. Elle se lit sur la fiche de paramétrage DSN de l'organisme \
+            return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Organismes).refus(
+                socle::echec::Classe::Refuse,
+                format!(
+                    "{} : la référence du contrat manque. Elle se lit sur la fiche de paramétrage DSN de l'organisme \
 (« référence contrat »).",
-                quoi
+                    quoi
+                ),
             ));
         };
         // La longueur du cahier technique : S21.G00.15.002 de 5 a 9.

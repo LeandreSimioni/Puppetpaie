@@ -376,16 +376,19 @@ fn servir(o: &Options, route: Route, charge: &Charge) -> R<Rendu> {
     let bloque_au_demarrage = |e: &Echec| matches!(e.classe, Some(Classe::CaseExigee | Classe::TauxAtmpAbsent | Classe::EffectifAbsent));
     match rendu {
         Err(e) if est_une_ecriture(route) && bloque_au_demarrage(&e) => {
-            // Un refus qui porte une donnee a part (l'etat d'un mois, les anomalies d'une fiche, un chemin) se dit seul.
-            if e.a_part.is_some() {
+            // Un refus qui porte une autre donnee a part que la case a remplir (l'etat d'un mois, les anomalies d'une
+            // fiche, un chemin) se dit seul ; celui qui porte sa case la garde, et la suite s'y ajoute.
+            let sa_case = e.forme_a_part::<droit::fiche::CaseARemplir>().is_some();
+            if e.a_part.is_some() && !sa_case {
                 return Err(e);
             }
             match declarations::demarrage::a_la_suite(&ctx, &e.phrase) {
                 Ok(Some(suite)) => Err(e.reformuler(|p| format!("{}{}", p, suite))),
                 Ok(None) => Err(e),
                 // « Pour demarrer » qui ne se lit pas : une panne remonte telle quelle, sa classe avec elle ; un manque
-                // qu'il rencontre se dit a la suite du refus.
+                // qu'il rencontre se dit a la suite du refus, qui garde sa case s'il en porte une.
                 Err(m) if !m.dit_un_manque() => Err(m),
+                Err(m) if sa_case => Err(e.reformuler(|p| format!("{} {}", p, m.phrase))),
                 Err(m) => Err(Echec { a_part: m.a_part, ..e.reformuler(|p| format!("{} {}", p, m.phrase)) }),
             }
         }

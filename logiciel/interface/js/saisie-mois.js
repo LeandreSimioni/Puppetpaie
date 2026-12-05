@@ -6,8 +6,11 @@
 function erreurEnClair(e) {
   const lignes = String(e.message || e).split("\n").map((l) => l.trim()).filter(Boolean);
   const tete = lignes.shift() || "Erreur";
+  // Le refus d'une route (`refusDe`) dit dessous la case à remplir qu'il porte.
+  const refus = e !== null && typeof e === "object" ? refusDe(e) : null;
   return `${echapper(tete)}${lignes.length ? `<details class="discret"><summary>en savoir plus</summary>
-    ${lignes.map((l) => `<div>${echapper(l)}</div>`).join("")}</details>` : ""}`;
+    ${lignes.map((l) => `<div>${echapper(l)}</div>`).join("")}</details>` : ""}${
+    htmlDeLaCaseARemplir(refus && refus.a_part ? refus.a_part.remplir : null)}`;
 }
 
 /** Un net payé : vide tant que le prélèvement à la source ne l'est pas (la paie n'est pas encore validée). */
@@ -46,7 +49,7 @@ function brancherLesGestesDuMois(cible, a) {
 
 /** L'APERÇU DU MOIS (`apercu`), et la paie de chaque carte (`poserLesPaies`). `lu` : l'aperçu tel que la lecture du
  *  mois le porte (la saisie enregistrée, sans modification en cours) ; sans lui, on le demande au moteur. Rend le refus
- *  du moteur, s'il refuse (il se lit aussi à la place de l'aperçu). */
+ *  du moteur (l'erreur qui le porte, `refusDe`), s'il refuse (il se lit aussi à la place de l'aperçu). */
 async function calculerApercu(lu) {
   const cible = document.getElementById("apercu");
   const mois = MOIS_AFFICHE;
@@ -64,7 +67,7 @@ async function calculerApercu(lu) {
     return null;
   } catch (e) {
     cible.innerHTML = `<div class="encart erreur">${erreurEnClair(e)}</div>`;
-    return e.message;
+    return e;
   } finally {
     cible.classList.remove("attente");
   }
