@@ -869,7 +869,7 @@ fn numero_en_nom(n: &NumeroDeBulletin) -> String {
 /// annexes VIII et X) ; tout ce qui manque, d'un coup, avant que rien ne s'ecrive.
 fn exiges_des_bulletins<'a>(ent: &droit::fiche::ChampsEntreprise, paies: impl Iterator<Item = &'a Paie>) -> R<()> {
     use declarations::champs::FicheAJuger;
-    let mut fiches: Vec<(FicheAJuger<'_>, String)> = vec![(FicheAJuger::Entreprise(ent), "la fiche Employeur".to_string())];
+    let mut fiches: Vec<(FicheAJuger<'_>, droit::fiche::OuRemplir)> = vec![(FicheAJuger::Entreprise(ent), droit::fiche::OuRemplir::Entreprise)];
     let mut spectacles: Vec<&str> = Vec::new();
     for p in paies {
         let Some(sp) = p.spectacle.as_ref() else { continue };
@@ -877,11 +877,11 @@ fn exiges_des_bulletins<'a>(ent: &droit::fiche::ChampsEntreprise, paies: impl It
             continue;
         }
         spectacles.push(&sp.cle);
-        let qui = match sp.titre.portee() {
-            Some(titre) => format!("Spectacles, la fiche de {}", titre),
-            None => format!("Spectacles, la fiche {}", sp.cle),
+        let nom = match sp.titre.portee() {
+            Some(titre) => titre.to_string(),
+            None => sp.cle.to_string(),
         };
-        fiches.push((FicheAJuger::Spectacle(&sp.champs), qui));
+        fiches.push((FicheAJuger::Spectacle(&sp.champs), droit::fiche::OuRemplir::Spectacle { cle: sp.cle.clone(), nom }));
     }
     match declarations::champs::refus_des_manques(declarations::champs::ActeExigeant::Bulletin, &fiches, &[])? {
         Some(m) => Err(m),

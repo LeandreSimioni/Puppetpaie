@@ -1055,28 +1055,43 @@ impl FicheAJuger<'_> {
 }
 
 /// LE REFUS D'UN ACTE quand une fiche qu'il lit n'a pas ce qu'il exige (`exige_par`) : tout ce qui manque, d'un coup,
-/// fiche par fiche. `fiches` : (`entreprise` ou `salarie`, qui, la fiche) ; `sauf` : les cases qu'un fait de l'acte ne demande
-/// pas. `None` : rien ne manque. Le refus a sa classe (`Classe::CaseExigee`) : c'est lui, et lui seul parmi les refus
-/// d'une case de fiche, qui dit aussi tout ce qui manque encore pour demarrer (`routes`, `demarrage::a_la_suite`).
+/// fiche par fiche. `fiches` : (la fiche, ou elle se remplit) ; `sauf` : les cases qu'un fait de l'acte ne demande
+/// pas. `None` : rien ne manque. La phrase dit les cases, a qui ; le refus porte a part la premiere a remplir
+/// (`CaseARemplir`), ou la route mene. Le refus a sa classe (`Classe::CaseExigee`) : c'est lui, et lui seul parmi les
+/// refus d'une case de fiche, qui dit aussi tout ce qui manque encore pour demarrer (`routes`, `demarrage::a_la_suite`).
 #[track_caller]
-pub fn refus_des_manques(acte: ActeExigeant, fiches: &[(FicheAJuger<'_>, String)], sauf: &[CaseDeFiche]) -> R<Option<Echec>> {
+pub fn refus_des_manques(acte: ActeExigeant, fiches: &[(FicheAJuger<'_>, droit::fiche::OuRemplir)], sauf: &[CaseDeFiche]) -> R<Option<Echec>> {
+    use droit::fiche::OuRemplir;
     let mut lignes = Vec::new();
-    for (fiche, qui) in fiches {
-        let manque: Vec<String> = fiche.manquants()?
+    let mut premiere: Option<droit::fiche::CaseARemplir> = None;
+    for (fiche, ou) in fiches {
+        let manquent: Vec<Manquant> = fiche.manquants()?
             .into_iter()
             .filter(|m| matches!(&m.sert, Sert::Exigee(actes) if actes.contains(&acte)) && !m.cle.seul().is_some_and(|c| sauf.contains(&c)))
-            .map(|m| format!("« {} »", m.libelle))
             .collect();
-        if !manque.is_empty() {
-            lignes.push(format!("{} dans {}", manque.join(", "), qui));
+        let Some(m) = manquent.first() else { continue };
+        if premiere.is_none() {
+            premiere = Some(droit::fiche::CaseARemplir { ou: ou.clone(), case: Some(m.ecran.champ) });
         }
+        let a_qui = match ou {
+            OuRemplir::Salarie { nom, .. } => format!("à {}", nom),
+            OuRemplir::Spectacle { nom, .. } => format!("au spectacle {}", nom),
+            OuRemplir::Entreprise => "à l'employeur".to_string(),
+            OuRemplir::Metiers
+            | OuRemplir::Organismes
+            | OuRemplir::ModelesContrat
+            | OuRemplir::Rubriques
+            | OuRemplir::Identite
+            | OuRemplir::Coffre
+            | OuRemplir::Import => format!("dans {}", ou.endroit()),
+        };
+        let cases: Vec<String> = manquent.iter().map(|m| format!("« {} »", m.libelle)).collect();
+        lignes.push(format!("{} {}", a_qui, cases.join(", ")));
     }
-    if lignes.is_empty() {
-        return Ok(None);
-    }
-    Ok(Some(socle::echec::erreur(
+    let Some(premiere) = premiere else { return Ok(None) };
+    Ok(Some(premiere.refus(
         socle::echec::Classe::CaseExigee,
-        format!("Pour {}, il manque, à remplir dans Configuration : {}. Rien n'est écrit.", acte.en_clair(), lignes.join(" ; ")),
+        format!("Pour {}, il manque {}. Rien n'est écrit.", acte.en_clair(), lignes.join(" ; ")),
     )))
 }
 

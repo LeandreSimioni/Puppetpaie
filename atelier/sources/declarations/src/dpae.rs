@@ -520,16 +520,16 @@ pub fn enregistrements(embauches: &[Embauche], p: &Parametres) -> R<Vec<String>>
     // CE QUE LA DPAE EXIGE DES FICHES (`exige_par` de `champs-base.json`, la liste que « Pour demarrer » lit : la naissance,
     // zones D_NAISSANCE_SAL, L_LIEU_NAISS_SAL et le departement de naissance, « O », et le sexe sans NIR, zone SEXE,
     // `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`) : tout ce qui manque, d'un coup, avant d'ecrire.
-    let mut fiches: Vec<(crate::champs::FicheAJuger<'_>, String)> = Vec::new();
+    let mut fiches: Vec<(crate::champs::FicheAJuger<'_>, droit::fiche::OuRemplir)> = Vec::new();
     if let Some(e) = p.ent {
-        fiches.push((crate::champs::FicheAJuger::Entreprise(&e.fiche), "la fiche Employeur".to_string()));
+        fiches.push((crate::champs::FicheAJuger::Entreprise(&e.fiche), droit::fiche::OuRemplir::Entreprise));
     }
     for e in embauches {
-        let qui = match e.salarie.nomme() {
+        let nom = match e.salarie.nomme() {
             Some(n) => n,
             None => e.salarie.fiche.id.to_string(),
         };
-        fiches.push((crate::champs::FicheAJuger::Salarie(&e.salarie.champs), format!("la fiche de {}", qui)));
+        fiches.push((crate::champs::FicheAJuger::Salarie(&e.salarie.champs), droit::fiche::OuRemplir::Salarie { cle: e.salarie.fiche.id.clone(), nom }));
     }
     if let Some(m) = crate::champs::refus_des_manques(crate::champs::ActeExigeant::Dpae, &fiches, &[])? {
         return Err(m);

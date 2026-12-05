@@ -5529,9 +5529,9 @@ pub fn exiges<'a>(ent: &ChampsEntreprise, salaries: impl Iterator<Item = &'a dro
         Some(n) => n,
         None => s.id.to_string(),
     };
-    let mut fiches = vec![(crate::champs::FicheAJuger::Entreprise(ent), "la fiche Employeur".to_string())];
+    let mut fiches = vec![(crate::champs::FicheAJuger::Entreprise(ent), droit::fiche::OuRemplir::Entreprise)];
     for s in &vues {
-        fiches.push((crate::champs::FicheAJuger::Salarie(&s.champs), format!("la fiche de {}", nomme(s))));
+        fiches.push((crate::champs::FicheAJuger::Salarie(&s.champs), droit::fiche::OuRemplir::Salarie { cle: s.id.clone(), nom: nomme(s) }));
     }
     let sauf: Vec<droit::fiche::CaseDeFiche> = if caisse_conges { Vec::new() } else { vec![documents::conges_spectacles::CLE_ADHERENT.into()] };
     match crate::champs::refus_des_manques(crate::champs::ActeExigeant::Dsn, &fiches, &sauf)? {
