@@ -657,21 +657,8 @@ impl CaseARemplirVue {
     /// La case `c`, rendue : la case que sa fiche montre (la forme lisible dont elle se deduit), et l'endroit en mots.
     /// Une case que la table de sa fiche ne connait pas est un defaut du logiciel.
     pub(crate) fn de(c: &droit::fiche::CaseARemplir) -> R<CaseARemplirVue> {
-        use droit::fiche::OuRemplir;
-        use crate::catalogue::Place;
-        let (debut, nom) = match &c.ou {
-            OuRemplir::Entreprise => ("Configuration › Employeur".to_string(), Some(NomDeFiche::Entreprise)),
-            OuRemplir::Salarie { nom, .. } => (format!("Configuration › Salariés › {}", nom), Some(NomDeFiche::Salarie)),
-            OuRemplir::Spectacle { nom, .. } => (format!("Configuration › Spectacles › {}", nom), Some(NomDeFiche::Spectacle)),
-            OuRemplir::Metiers => (Place::Metiers.nom().to_string(), None),
-            OuRemplir::Organismes => (Place::Organismes.nom().to_string(), None),
-            OuRemplir::ModelesContrat => (Place::ModelesContrat.nom().to_string(), None),
-            OuRemplir::Rubriques => (Place::Rubriques.nom().to_string(), None),
-            OuRemplir::Identite => (Place::Identite.nom().to_string(), None),
-            OuRemplir::Coffre => (Place::Coffre.nom().to_string(), None),
-            OuRemplir::Import => (Place::Import.nom().to_string(), None),
-        };
-        let mut endroit = vec![debut];
+        let nom = c.ou.fiche().map(|f| f.nom());
+        let mut endroit = vec![c.ou.endroit()];
         let mut case = None;
         if let (Some(nom), Some(k)) = (nom, c.case) {
             let defaut = || socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la case « {} » n'est pas dans la fiche {}.", k, nom));

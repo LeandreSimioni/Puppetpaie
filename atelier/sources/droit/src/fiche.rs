@@ -1486,6 +1486,39 @@ impl OuRemplir {
             OuRemplir::Metiers | OuRemplir::Organismes | OuRemplir::ModelesContrat | OuRemplir::Rubriques | OuRemplir::Identite | OuRemplir::Coffre | OuRemplir::Import => None,
         }
     }
+
+    /// La cle du sous-onglet de la Configuration qui l'ouvre, telle qu'elle s'ecrit (`fiche`).
+    pub fn onglet(&self) -> &'static str {
+        match self {
+            OuRemplir::Entreprise => "entreprise",
+            OuRemplir::Salarie { .. } => "salarie",
+            OuRemplir::Spectacle { .. } => "spectacle",
+            OuRemplir::Metiers => "metiers",
+            OuRemplir::Organismes => "organismes",
+            OuRemplir::ModelesContrat => "contrats",
+            OuRemplir::Rubriques => "rubriques",
+            OuRemplir::Identite => "identite",
+            OuRemplir::Coffre => "coffre",
+            OuRemplir::Import => "importer",
+        }
+    }
+
+    /// L'ENDROIT EN MOTS, tel que l'ecran le montre : le sous-onglet de la Configuration, puis le nom du salarie ou du
+    /// spectacle (« Configuration › Salariés › NOM Prénom »).
+    pub fn endroit(&self) -> String {
+        match self {
+            OuRemplir::Entreprise => "Configuration › Employeur".to_string(),
+            OuRemplir::Salarie { nom, .. } => format!("Configuration › Salariés › {}", nom),
+            OuRemplir::Spectacle { nom, .. } => format!("Configuration › Spectacles › {}", nom),
+            OuRemplir::Metiers => "Configuration › Métiers".to_string(),
+            OuRemplir::Organismes => "Configuration › Organismes et contrats".to_string(),
+            OuRemplir::ModelesContrat => "Configuration › Modèles de contrat".to_string(),
+            OuRemplir::Rubriques => "Configuration › Rubriques".to_string(),
+            OuRemplir::Identite => "Configuration › Signature & tampon".to_string(),
+            OuRemplir::Coffre => "Configuration › Mots de passe".to_string(),
+            OuRemplir::Import => "Configuration › Reprendre l'historique".to_string(),
+        }
+    }
 }
 
 /// LA CASE A REMPLIR : ou elle vit (`OuRemplir`), et la case de la fiche (aucune : la page, ou la fiche, sans case a
