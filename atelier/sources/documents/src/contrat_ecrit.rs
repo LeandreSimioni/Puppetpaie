@@ -19,7 +19,7 @@ use serde::Serialize;
 use crate::marqueurs::{ModeleLu, Valeurs};
 use droit::marqueurs::Marqueur;
 
-use crate::avenant::{de_devant, et, fait_le_brut, ligne_citee, remuneration_hors_brut};
+use crate::avenant::{de_devant, et, fait_le_brut, ligne_citee, minuscule_initiale, remuneration_hors_brut};
 use socle::texte::chiffres_en_euros;
 use droit::contexte::Contexte;
 use droit::natures::{self, Nature, NatureDeContrat};
@@ -57,7 +57,7 @@ fn posee(m: &Valeurs, k: Marqueur) -> R<String> {
 /// Les valeurs du contrat d'un permanent, paye au mois, que les parties (`avenant::parties`) ne portent pas : le motif
 /// et le terme d'un CDD, le lieu, la remuneration, sa periodicite, la duree du travail ; la remuneration, le brut et le
 /// net sont ceux de la paie `paie` du mois.
-pub fn marqueurs_au_mois(paie: &Paie, nat: &Nature, m: &mut Valeurs) -> R<()> {
+pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &Nature, m: &mut Valeurs) -> R<()> {
     let eng = &paie.engagement;
     let nom = qui(m)?;
     // LE TERME (L1242-12, 2°) : un contrat a duree determinee le dit ; un CDI n'en a pas.
@@ -107,7 +107,7 @@ pub fn marqueurs_au_mois(paie: &Paie, nat: &Nature, m: &mut Valeurs) -> R<()> {
             // Le taux du salaire de base, le salaire du mois entier.
             base = Some(format!("un salaire mensuel brut de {}", l.paiement.taux().dit()));
         } else if l.montant > Montant::ZERO {
-            morceaux.push(ligne_citee(l));
+            morceaux.push(ligne_citee(l, regles));
         }
     }
     if let Some(b) = base {
@@ -117,7 +117,7 @@ pub fn marqueurs_au_mois(paie: &Paie, nat: &Nature, m: &mut Valeurs) -> R<()> {
         return Err(socle::refus!("Le contrat de {} ne dit aucune rémunération : la paie de son premier mois n'a pas de salaire de base. Rien n'est écrit.", nom));
     }
     m.insert(Marqueur::RemunerationDetail, et(&morceaux));
-    if let Some(h) = remuneration_hors_brut(&remuneration) {
+    if let Some(h) = remuneration_hors_brut(&remuneration, regles) {
         m.insert(Marqueur::RemunerationHorsBrut, h);
     }
     m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(paie.brut));
@@ -167,15 +167,6 @@ pub fn marqueurs_au_mois(paie: &Paie, nat: &Nature, m: &mut Valeurs) -> R<()> {
     }
     m.insert(Marqueur::ContratDureeTravail, duree);
     Ok(())
-}
-
-/// « Accroissement… » -> « accroissement… » : un libelle qui suit « pour ».
-fn minuscule_initiale(s: &str) -> String {
-    let mut c = s.chars();
-    match c.next() {
-        Some(p) => p.to_lowercase().chain(c).collect(),
-        None => s.to_string(),
-    }
 }
 
 /// Un organisme que le contrat nomme : son nom, et son adresse quand la donnee la porte.
