@@ -12,7 +12,7 @@ Trois rôles, trois méthodes (`journal/methodes/` du privé).
   que des décisions. Il découpe, lance les sous-agents, fusionne, lance **la** suite complète une fois, quand
   Léandre s'apprête à fusionner (en arrière-plan : il reste disponible pour Léandre), pousse après chaque lot pour
   sauvegarder et une dernière fois alors, ouvre la PR, commente et ferme les tickets, écrit le
-  journal. « À la fin de la séance », « on ferme le ticket » : c'est lui (`methodes/ORCHESTRATEUR.md`).
+  journal quand il sort la PR du brouillon. « On ferme le ticket » : c'est lui (`methodes/ORCHESTRATEUR.md`).
 - **Le trieur des retours** (un Opus, bientôt lancé seul de temps en temps) ne croit aucun retour sur parole : il le
   rejoue, le vérifie contre les textes, le range, et prépare pour chaque vrai problème un traitement justifié que
   Léandre n'a plus qu'à accepter ou refuser ; il ne change pas le logiciel (`methodes/TRIER-LES-RETOURS.md`).
@@ -285,8 +285,11 @@ par son nom dans le JS : on lit sa fiche.
   ce qu'aucun texte ne dit.
 - **À Léandre**, une décision se présente entière, avec ses contre-arguments, et s'explique par un exemple ; réponses
   courtes ; un point de passation ne se répète qu'une fois vu.
-- **La branche** part de `main`, PR en brouillon, Léandre fusionne. **Il dit la fin de séance** ; puis la suite, le
-  journal, `ETAT.md` remplacé.
+- **La branche** part de `main`, PR en brouillon, Léandre fusionne. **Sortir la PR du brouillon clôt la séance**
+  (Léandre, 05/12/2026 : « à chaque fois que tu fais une PR et que tu la sors du brouillon, c'est-à-dire à chaque fois
+  que tu veux publier, il faudrait que le journal de séance s'écrive ») : la suite verte, le journal s'écrit et
+  `ETAT.md` se remplace dans le même geste ; fusionner suffit, il n'y a pas de « fin de séance » à attendre. Ce qui se
+  fait ensuite part d'une branche neuve et sa PR écrit la suite du journal.
 
 ## Les sous-agents : des Opus
 
