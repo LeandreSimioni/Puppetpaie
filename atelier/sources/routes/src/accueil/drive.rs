@@ -670,8 +670,9 @@ fn ou_revient(inst: &Path, vu: &DossierVu, bride: bool, commencee: Option<&Comme
 /// dossier neuf qu'elle aurait rempli s'efface ; une reprise continuee qui se refuse rend l'ecran qui dit pourquoi et
 /// propose de l'abandonner (`reprise_arretee`).
 pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
-    // En ligne de commande, rien ne tient le compte de l'accueil d'une commande a l'autre : la reprise le lie d'abord.
-    if crate::coffre::compte_de_l_accueil(inst).ok().flatten().is_none() {
+    // En ligne de commande, rien ne tient le compte de l'accueil d'une commande a l'autre : la reprise le lie d'abord. Un
+    // jeton d'avant qui ne se lit pas se dit (l'ecran propose de le relier) : rien n'est repris.
+    if crate::coffre::compte_de_l_accueil(inst)?.is_none() {
         crate::coffre::lier_l_accueil(inst)?;
     }
     let racine_drive = compagnie::sauvegarde::RACINE_DRIVE;

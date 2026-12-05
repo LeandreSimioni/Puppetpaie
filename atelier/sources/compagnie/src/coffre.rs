@@ -817,11 +817,14 @@ impl Coffre {
         self.racine.join(socle::fichiers::CONFIG).join(FICHIER)
     }
 
-    /// Ou l'ancienne cle du poste peut se trouver : le dossier de ce poste, et le dossier portable, ou elle vivait
-    /// quand l'installation l'etait.
+    /// Ou l'ancienne cle du poste peut se trouver : le dossier portable d'abord, ou elle vivait quand l'installation
+    /// l'etait (c'est elle qui scellait ses coffres, sur n'importe quel ordinateur), puis le dossier de ce poste.
     fn chemins_de_l_ancienne_cle(&self) -> Vec<PathBuf> {
-        let mut chemins = vec![self.dossier_cle.join(FICHIER_CLE)];
-        chemins.extend(dossier_portable().map(|d| d.join(FICHIER_CLE)).filter(|p| !chemins.contains(p)));
+        let mut chemins: Vec<PathBuf> = dossier_portable().map(|d| d.join(FICHIER_CLE)).into_iter().collect();
+        let du_poste = self.dossier_cle.join(FICHIER_CLE);
+        if !chemins.contains(&du_poste) {
+            chemins.push(du_poste);
+        }
         chemins
     }
 
@@ -842,7 +845,12 @@ impl Coffre {
     /// usage) : le Drive le reconnait ; un poste neuf en tire une. Elle ne livre rien et ne scelle rien.
     pub fn empreinte_du_poste(&self) -> R<String> {
         use sha2::{Digest, Sha256};
-        let p = self.dossier_cle.join(FICHIER_POSTE);
+        // Une installation portable emporte son identite avec elle, comme elle emportait sa cle : sur chaque ordinateur
+        // ou on la branche, elle reste le meme poste pour le Drive.
+        let p = match dossier_portable() {
+            Some(d) => d.join(FICHIER_POSTE),
+            None => self.dossier_cle.join(FICHIER_POSTE),
+        };
         let lue = |p: &Path| -> R<String> {
             let t = String::from_utf8(lire_octets(p)?).map_err(|e| socle::echec::abime(p, e))?;
             let t = t.trim().to_string();
@@ -854,7 +862,7 @@ impl Coffre {
         if existe(&p)? {
             return lue(&p);
         }
-        let empreinte: String = match self.ancienne_cle()? {
+        let empreinte: String = match self.anciennes_cles()?.into_iter().next() {
             Some(cle) => {
                 let mut h = Sha256::new();
                 h.update(b"PuppetPaie : le poste qui tient le Drive d'une compagnie\0");
@@ -875,14 +883,24 @@ impl Coffre {
         Ok(empreinte)
     }
 
-    /// L'ANCIENNE CLE DU POSTE, la ou elle est, ou None : elle ne se pose plus.
-    fn ancienne_cle(&self) -> R<Option<Vec<u8>>> {
+    /// LES ANCIENNES CLES DU POSTE, la ou elles sont (`chemins_de_l_ancienne_cle`, dans cet ordre) : elles ne se posent
+    /// plus. Une cle qui n'a pas ses 32 octets n'ouvre rien : elle ne compte pas (elle ne bloque pas ce que la cle
+    /// maitresse a deja rescelle) ; un disque qui refuse de la lire remonte.
+    fn anciennes_cles(&self) -> R<Vec<Vec<u8>>> {
+        // Le fil de fond de la fenetre ne dechiffre rien : aucune cle ne s'y sert.
+        if socle::fil_de_fond::ici() {
+            return Err(refus(socle::fil_de_fond::refus("le coffre")));
+        }
+        let mut cles = Vec::new();
         for p in self.chemins_de_l_ancienne_cle() {
-            if let Some(cle) = cle_dans(&p, false)? {
-                return Ok(Some(cle));
+            if existe(&p)? {
+                let cle = lire_cle_posee(&p)?;
+                if cle.len() == 32 {
+                    cles.push(cle);
+                }
             }
         }
-        Ok(None)
+        Ok(cles)
     }
 
     /// LA CLE DES SEANCES de ce poste, ou None ; `creer` en tire une neuve.
@@ -902,7 +920,7 @@ impl Coffre {
     /// rescelle par la cle maitresse (`Deprotege::rescelle`), que l'appelant ecrit a sa place ; coffre ferme, il se
     /// rescellera a la lecture suivante.
     pub fn deproteger(&self, donnees: &[u8], description: &str) -> R<Deprotege> {
-        if let Some(cle) = self.ancienne_cle()? {
+        for cle in self.anciennes_cles()? {
             match desceller(&cle, donnees, description.as_bytes()) {
                 Ok(clair) => {
                     let rescelle = match self.proteger(&clair, description) {
@@ -1093,12 +1111,14 @@ impl Coffre {
     /// Un coffre d'avant, par l'enveloppe de l'ancienne cle du poste : sa cle maitresse, ou None.
     fn ouvrir_a_l_ancienne(&self, contenu: &Contenu) -> R<Option<Vec<u8>>> {
         let Some(e) = &contenu.enveloppes.poste else { return Ok(None) };
-        let Some(cle) = self.ancienne_cle()? else { return Ok(None) };
-        match desceller(&cle, &d64(e)?, AAD_POSTE) {
-            Ok(m) => Ok(Some(m)),
-            Err(x) if x.classe == Some(Classe::Coffre) => Ok(None),
-            Err(x) => Err(x),
+        for cle in self.anciennes_cles()? {
+            match desceller(&cle, &d64(e)?, AAD_POSTE) {
+                Ok(m) => return Ok(Some(m)),
+                Err(x) if x.classe == Some(Classe::Coffre) => {}
+                Err(x) => return Err(x),
+            }
         }
+        Ok(None)
     }
 
     /// Le coffre ouvert : sa cle maitresse et son contenu. Sans coffre, rien ne s'y pose avant le mot de passe du
@@ -1124,6 +1144,15 @@ impl Coffre {
              \x20 moteur coffre seance",
             &self.chemin(),
         )
+    }
+
+    /// LE COFFRE S'OUVRE-T-IL MAINTENANT, sans rien demander (l'ancienne cle, le mot de passe tenu par la fenetre, la
+    /// seance) ? Faux sans coffre. Ce qui lit le jeton de Google dit ainsi « coffre ferme » plutot qu'« illisible ».
+    pub fn est_ouvert(&self) -> R<bool> {
+        match self.lire_fichier()? {
+            Some(contenu) => Ok(self.ouvrir(&contenu, None)?.is_some()),
+            None => Ok(false),
+        }
     }
 
     /// Un coffre d'avant, que l'ancienne cle de ce poste ouvre encore sans mot de passe ? Vrai aussi sans coffre : il n'y
@@ -1236,7 +1265,8 @@ impl Coffre {
         let mut secrets = self.secrets(&contenu, &maitresse)?;
         contenu.fiches.remove(service);
         secrets.remove(service);
-        if contenu.fiches.is_empty() && contenu.enveloppes.motdepasse.is_none() {
+        // Un coffre d'avant sans mot de passe qui n'a plus rien s'efface ; pas s'il scelle encore le jeton de Google.
+        if contenu.fiches.is_empty() && contenu.enveloppes.motdepasse.is_none() && !existe(&socle::fichiers::JETON_GOOGLE.dans(&self.racine))? {
             effacer(&self.chemin())?;
             return Ok(true);
         }

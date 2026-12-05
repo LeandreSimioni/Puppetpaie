@@ -469,8 +469,9 @@ pub fn lire_pour_la_session(racine: &Path) -> R<()> {
         return Ok(());
     }
     match crate::coffre::compte_autorise(racine) {
-        Ok(Some(c)) => le_drive(racine, c, true).map(|_| ()),
-        Ok(None) | Err(_) => Ok(()),
+        crate::coffre::CompteGoogle::Lie(c) => le_drive(racine, c, true).map(|_| ()),
+        // Rien a relire : aucun compte, un coffre ferme, un jeton illisible (l'ecran du Drive le dit).
+        crate::coffre::CompteGoogle::Aucun | crate::coffre::CompteGoogle::Ferme(_) | crate::coffre::CompteGoogle::Illisible => Ok(()),
     }
 }
 
@@ -505,13 +506,18 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         return Ok(fini(encarts, Phrase::fixe("Compagnie fictive : rien ne part au Drive.")));
     }
     let compte = match crate::coffre::compte_autorise(&ctx.racine) {
-        Ok(Some(c)) => c,
-        Ok(None) => {
+        crate::coffre::CompteGoogle::Lie(c) => c,
+        crate::coffre::CompteGoogle::Aucun => {
             encarts.push(Encart::de(EtatDEcran::AFaire, "Aucun compte Google lié", "Lier le Drive : Configuration › Mots de passe."));
             return Ok(fini(encarts, Phrase::fixe("Aucun compte Google lié.")));
         }
+        // Un coffre fermé n'est pas un jeton illisible : sa phrase dit comment l'ouvrir.
+        crate::coffre::CompteGoogle::Ferme(e) => {
+            encarts.push(Encart::de(EtatDEcran::Refuse, "Le coffre est fermé", &e.phrase));
+            return Ok(fini(encarts, socle::phrase!("{}", e.phrase)));
+        }
         // Un jeton illisible n'est pas « aucun compte » : il se dit, et se relie.
-        Err(_) => {
+        crate::coffre::CompteGoogle::Illisible => {
             encarts.push(Encart::de(EtatDEcran::Refuse, "Le jeton du compte Google ne se lit pas", "Relier le Drive de nouveau : Configuration › Mots de passe."));
             return Ok(fini(encarts, Phrase::fixe("Le jeton du compte Google ne se lit pas.")));
         }

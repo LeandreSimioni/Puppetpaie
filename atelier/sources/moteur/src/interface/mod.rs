@@ -708,13 +708,14 @@ impl Fenetre {
         let cle = cle_du_dossier(racine);
         // Un envoi en fond ecrit dans ce dossier : il va au bout avant que la compagnie s'en aille, et rien de neuf ne part.
         routes::envois_en_fond::lacher(racine)?;
-        compagnie::coffre::Coffre::du_poste(racine).lacher_ouvert()?;
         if let Phase::Ouverte { racine: r, veille, .. } = self.phase() {
             if cle_du_dossier(&r) == cle {
                 veille.arreter_et_attendre();
                 self.poser_phase(Phase::Accueil);
             }
         }
+        // Le coffre se referme une fois la veille arretee : un tour en cours le lisait encore.
+        compagnie::coffre::Coffre::du_poste(racine).lacher_ouvert()?;
         // Le journal de la fenetre est celui de la derniere compagnie ouverte, meme revenu a l'accueil : il ne doit plus
         // recreer son dossier.
         {
@@ -977,8 +978,10 @@ impl Fenetre {
                 Ok(fait(true))
             }
             ("accueil", phase) => {
-                // La compagnie quittee referme son coffre : la rouvrir redemande le mot de passe.
-                if let Phase::Ouverte { racine, .. } = phase {
+                // La compagnie quittee referme son coffre, sa veille arretee d'abord (un tour en cours le lit) : la
+                // rouvrir redemande le mot de passe.
+                if let Phase::Ouverte { racine, veille, .. } = phase {
+                    veille.arreter_et_attendre();
                     compagnie::coffre::Coffre::du_poste(&racine).lacher_ouvert()?;
                 }
                 self.ecrire("Retour a l'accueil.\n");

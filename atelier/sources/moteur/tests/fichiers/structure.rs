@@ -349,7 +349,9 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 let seule = c.parent().unwrap().join("mot-de-passe-seul");
                 crate::outils::copier(&c.join("config"), &seule.join("config"));
                 for p in ["config/coffre.bin", "config/google-jeton.bin"] {
-                    let _ = std::fs::remove_file(seule.join(p));
+                    if let Err(e) = std::fs::remove_file(seule.join(p)) {
+                        assert_eq!(e.kind(), std::io::ErrorKind::NotFound, "{} : {}", p, e);
+                    }
                 }
                 std::fs::copy(c.join("COPIE-DE-DEVELOPPEMENT.json"), seule.join("COPIE-DE-DEVELOPPEMENT.json")).unwrap();
                 compagnie::coffre::Coffre::sur(&seule, seule.join("pas-de-cle"), quand).poser_ouverture(&socle::secret::Secret::nouveau("exemple"), None).unwrap();

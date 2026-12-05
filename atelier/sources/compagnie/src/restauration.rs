@@ -614,11 +614,7 @@ pub fn a_faire(coffre: &Coffre, origine: OrigineDuCoffre) -> Vec<String> {
                         porte
                     ));
                 } else {
-                    lignes.push(format!(
-                        "Le coffre est revenu ; il porte : {}. Ce poste ne l'ouvre pas seul (la clé de l'ancien poste ne voyage pas) : le mot de passe du logiciel de cette compagnie, oui. Dans {}, « Changer… » le mot de passe du logiciel (l'actuel, puis le nouveau, qui peut être le même) l'attache à ce poste.",
-                        porte,
-                        OU
-                    ));
+                    lignes.push(format!("Le coffre est revenu ; il porte : {}. Il s'ouvre avec le mot de passe du logiciel de cette compagnie.", porte));
                 }
                 if !manquants.is_empty() {
                     lignes.push(format!("Ce qu'il ne porte pas, à poser s'il le faut dans {} : {}.", OU, a_poser(&manquants)));
@@ -626,6 +622,8 @@ pub fn a_faire(coffre: &Coffre, origine: OrigineDuCoffre) -> Vec<String> {
             }
         }
     }
+    // Le lien au Drive ne voyage pas avec la sauvegarde : la compagnie le refait, et sa sauvegarde repart.
+    lignes.push(format!("Pour que la sauvegarde reparte : relier le Drive dans {}.", OU));
     lignes
 }
 
