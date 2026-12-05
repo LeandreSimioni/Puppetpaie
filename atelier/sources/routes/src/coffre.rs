@@ -314,8 +314,6 @@ pub(crate) struct EtatDuCoffre {
     phrase: Phrase,
     pub(crate) services: Vec<ServiceDit>,
     mot_de_passe_pose: bool,
-    cle_poste: bool,
-    chemin_cle: String,
     pastille_mot_de_passe: Pastille,
     #[serde(skip_serializing_if = "Option::is_none")]
     couleur: Option<&'static str>,
@@ -915,10 +913,12 @@ impl Jeton {
     fn ouvrir(racine: &Path, p: &Path) -> R<JetonEcrit> {
         // Une lecture impossible (droits) se range avec les refus du coffre : l'etat se lit.
         let brut = std::fs::read(p).map_err(|e| socle::echec::du_disque(p, &e))?;
-        let clair = compagnie::coffre::Coffre::du_poste(racine).deproteger(&brut, DESCRIPTION).map_err(|e| {
-            e.reformuler(|m| format!("{} Pour le jeton Google, le remede est : relier de nouveau le Drive (Configuration > Mots de passe).", m))
-        })?;
-        let texte = String::from_utf8(clair).map_err(|e| socle::echec::abime(p, e))?;
+        let lu = compagnie::coffre::Coffre::du_poste(racine).deproteger(&brut, DESCRIPTION)?;
+        // Scelle autrefois par l'ancienne cle du poste : il se recrit, scelle par le coffre.
+        if let Some(rescelle) = &lu.rescelle {
+            std::fs::write(p, rescelle).map_err(|e| socle::echec::du_disque(p, &e))?;
+        }
+        let texte = String::from_utf8(lu.clair).map_err(|e| socle::echec::abime(p, e))?;
         socle::forme::lire_texte(&texte, "Le jeton Google ne se lit pas : relier de nouveau le Drive (Configuration › Mots de passe).")
     }
 }
@@ -1238,13 +1238,10 @@ pub(crate) fn coffre_etat_de_la_fiche(racine: &Path, entreprise: &droit::fiche::
         });
     }
     let mot_de_passe_pose = coffre.ouverture_exigee()?;
-    let cle_poste = coffre.cle_posee()?;
     Ok(EtatDuCoffre {
         phrase: Phrase::fixe(""),
         services,
         mot_de_passe_pose,
-        cle_poste,
-        chemin_cle: coffre.chemin_cle().to_string_lossy().into_owned(),
         // La pastille du mot de passe du logiciel (rattache a l'administrateur, son rang dit a combien de compagnies).
         pastille_mot_de_passe: if simule {
             Pastille::de(socle::ecran::EtatDEcran::Information, "simulé")
@@ -1307,7 +1304,7 @@ const RELIER: Affiche = Affiche::new("Relier le Drive");
 /// compagnie lui est rattachee ou peut l'etre), chaque service du coffre, le compte Google. Pour chacun son titre, ce
 /// qu'il dit, sa pastille et ce qui la suit, et les gestes que le moteur ouvre, chacun ses cases, ce que sa boite dit et
 /// la demande du mot de passe du logiciel quand il est pose. En tete : ce que l'ecran est, et l'encart d'une compagnie
-/// fictive (rien ne s'y pose : aucun geste) ou d'un poste sans cle. Le compte Google se dit sans reseau (`compte_autorise`) ;
+/// fictive (rien ne s'y pose : aucun geste). Le compte Google se dit sans reseau (`compte_autorise`) ;
 /// « Vérifier » l'essaie (`google-etat`).
 fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     let fictive = compagnie::bridage::branchement(&ctx.racine)?.joue();
@@ -1324,8 +1321,6 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     };
     let encart = if fictive {
         Some(super::Encart::de(socle::ecran::EtatDEcran::Information, "Compagnie fictive : rien ne se pose ici", "Les dépôts de DPAE et de DSN, leurs retours, les courriels et les signatures sont simulés : aucun mot de passe n'est demandé, et rien ne quitte le poste. Dans une compagnie réelle, c'est ici que se posent les accès à net-entreprises, à l'Urssaf et à la boîte courriel."))
-    } else if !e.cle_poste {
-        Some(super::Encart::de(socle::ecran::EtatDEcran::Information, "Cet ordinateur n'a pas encore sa clé du coffre", "Rien n'est perdu : elle se refait toute seule la prochaine fois que le mot de passe du logiciel est tapé (ou posé, ci-dessous). Elle vit à part des données, pour qu'une sauvegarde n'emporte jamais de quoi ouvrir le coffre."))
     } else {
         None
     };

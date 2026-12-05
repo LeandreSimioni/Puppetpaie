@@ -299,13 +299,21 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     let fuller = json!({"salarie": "FULLER", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": [{"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-11-27"], "planning": []}]});
     let r = crate::outils::saisir(&c, "2026-11", None, &fuller, "2026-11-02");
     assert_eq!(r["ok"], json!(true), "la carte des exemples : {}", r);
-    // Le retrait de l'engagement en dernier : les exemples des imprevus portent sur celui que valider-engagement pose.
+    // Le retrait de l'engagement en dernier : les exemples des imprevus portent sur celui que valider-engagement pose ; et le
+    // retrait du mot de passe du logiciel apres tout ce qui se pose dans son coffre (il ne se retire que vide).
     let mut fiches = catalogue();
-    fiches.sort_by_key(|f| f.route == Route::RetirerEngagement);
+    fiches.sort_by_key(|f| (f.route == Route::MotDePasseRetirer, f.route == Route::RetirerEngagement));
     // Un administrateur, pour son tableau et son dépôt groupé : la compagnie est rattachée à son registre, après les
     // exemples du mot de passe du logiciel (celui d'une compagnie seule).
     let inst = c.parent().unwrap().parent().unwrap();
     let registre = json!({"quoi": "Le registre de l'administrateur.", "compagnies": [{"dossier": c.strip_prefix(inst).unwrap().to_string_lossy(), "depuis": "2026-01-02T09:00"}]});
+    // Une compagnie a son mot de passe du logiciel (la fenetre le fait poser a sa premiere ouverture) : celui que tape la
+    // fausse demande des essais, qui seul ouvre son coffre ; la seance le garde, comme `moteur coffre seance`.
+    let quand = socle::piece::Zone::lue("2026-11-02T00:00:00", socle::piece::format::InstantIso).valeur().unwrap();
+    let fin = socle::piece::Zone::lue("2026-11-03T12:00:00", socle::piece::format::InstantIso).valeur().unwrap();
+    let coffre = compagnie::coffre::Coffre::sur(&c, c.join("pas-de-cle"), quand);
+    coffre.poser_ouverture(&socle::secret::Secret::nouveau("exemple"), None).unwrap();
+    coffre.garder_ouverture(&socle::secret::Secret::nouveau("exemple"), fin).unwrap();
     let mut phrases_fautives = Vec::new();
     for f in &fiches {
         if (f.route == Route::AdministrateurTableau || f.route == Route::AdministrateurDeposer) && !inst.join("administrateur.json").exists() {

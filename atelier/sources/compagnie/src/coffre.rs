@@ -1,10 +1,14 @@
 //! Le coffre (`moteur coffre`) : les mots de passe des organismes, scelles par
-//! AES-256-GCM. Le fichier `coffre.bin` porte sa forme (`VERSION = 2`) ; la cle du poste est a part (`dossier_cle`).
+//! AES-256-GCM. Le fichier `coffre.bin` porte sa forme (`VERSION = 2`).
 //!
-//! Une cle maitresse de 32 octets scelle les secrets. Elle est scellee deux
-//! fois : par la cle du poste (hors des donnees) et par le mot de passe du
-//! logiciel (scrypt, parametres ecrits dans le fichier). Les fiches (ce qui est
+//! Une cle maitresse de 32 octets scelle les secrets et le jeton de Google. Elle est scellee par le mot de passe du
+//! logiciel (scrypt, parametres ecrits dans le fichier), et par lui seul : sans lui, on ne relit rien (Leandre,
+//! 05/12/2026 : « Évidemment qu'il faut l'ouvrir quand on ouvre le logiciel »). La fenetre le tient pour la compagnie
+//! ouverte (`tenir_ouvert`) ; en ligne de commande, la seance le garde 12 h (`garder_ouverture`). Les fiches (ce qui est
 //! pose, depuis quand) sont en clair et scellent les secrets avec elles.
+//!
+//! UN COFFRE D'AVANT porte encore une enveloppe scellee par la cle du poste (`cle-poste.bin`) : elle se lit, l'ouvre, et
+//! disparait a sa premiere reecriture ; aucune ne se pose plus.
 //!
 //! Les secrets ne passent que par l'entree et la sortie standard.
 
@@ -23,7 +27,13 @@ use socle::paris::Moment;
 use socle::secret::Secret;
 
 pub const FICHIER: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur("coffre.bin");
+/// L'ANCIENNE CLE DU POSTE : elle ne se pose plus ; elle se lit pour rouvrir un coffre ou un jeton d'avant, et donner au
+/// poste son identite d'avant (`empreinte_du_poste`).
 pub const FICHIER_CLE: &str = "cle-poste.bin";
+/// LA CLE DES SEANCES de ce poste : elle ne scelle que la seance gardee (`garder_ouverture`), jamais le coffre.
+pub const FICHIER_CLE_SEANCE: &str = "cle-seance.bin";
+/// L'IDENTITE DE CE POSTE sur le Drive d'une compagnie (`empreinte_du_poste`), en clair : elle ne scelle rien.
+pub const FICHIER_POSTE: &str = "poste.txt";
 /// Le nom de la seance gardee, que `Coffre::chemin_gardee` complete de l'empreinte du coffre (un fichier par coffre).
 pub const GARDEE: &str = "ouverture-gardee.bin";
 pub const VERSION: VersionDuCoffre = VersionDuCoffre(2);
@@ -137,12 +147,13 @@ pub struct Kdf {
     pub sel: String,
 }
 
-/// LES ENVELOPPES DE LA CLE MAITRESSE, en base64 : scellee par la cle du poste, et par le mot de passe du logiciel
-/// quand il est pose.
+/// LES ENVELOPPES DE LA CLE MAITRESSE, en base64 : scellee par le mot de passe du logiciel ; `poste`, celle d'un coffre
+/// d'avant, scellee par l'ancienne cle du poste, se lit et ne se recrit pas.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Enveloppes {
-    poste: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    poste: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     motdepasse: Option<String>,
 }
@@ -582,6 +593,19 @@ pub fn mot_de_passe_retenu() -> Option<Secret> {
     TAPE.with(|t| t.borrow().clone())
 }
 
+/// LES COFFRES QUE LA FENETRE TIENT OUVERTS : le mot de passe du logiciel tape a l'ouverture d'une compagnie, par le
+/// chemin de son coffre, pour tout ce processus (ses routes et sa veille), jusqu'a ce qu'elle la lache (`lacher_ouvert`).
+/// En memoire seulement : rien ne s'en ecrit.
+static TENUS: std::sync::Mutex<BTreeMap<String, Secret>> = std::sync::Mutex::new(BTreeMap::new());
+
+fn tenus() -> std::sync::MutexGuard<'static, BTreeMap<String, Secret>> {
+    // Un fil tombe en tenant le verrou ne change rien a ce qui est tenu : la table se relit telle quelle.
+    match TENUS.lock() {
+        Ok(t) => t,
+        Err(e) => e.into_inner(),
+    }
+}
+
 /// Le mot de passe tape pour cette commande : celui de la demande, sinon `PUPPETPAIE_MOTDEPASSE`.
 fn mot_de_passe_tape() -> Option<Secret> {
     TAPE.with(|t| t.borrow().clone()).or_else(|| env_non_vide("PUPPETPAIE_MOTDEPASSE").map(Secret::nouveau))
@@ -778,9 +802,10 @@ impl Coffre {
         Coffre { racine: racine.into(), dossier_cle: dossier_cle.into(), maintenant, variables: BTreeMap::new() }
     }
 
-    /// Le dossier de la cle de CE poste, tel que `du_poste` le trouve.
+    /// Le dossier de ce poste (sa cle des seances, son identite, l'ancienne cle du poste), tel que `du_poste` le trouve :
+    /// sur la machine, jamais dans le dossier d'une installation portable (une seance ne voyage pas).
     pub fn dossier_cle_du_poste() -> PathBuf {
-        dossier_cle_de(&env_du_poste, dossier_portable().as_deref())
+        dossier_cle_de(&env_du_poste, None)
     }
 
     /// L'heure de ce coffre, a laquelle la seance gardee expire.
@@ -792,12 +817,16 @@ impl Coffre {
         self.racine.join(socle::fichiers::CONFIG).join(FICHIER)
     }
 
-    pub fn chemin_cle(&self) -> PathBuf {
-        self.dossier_cle.join(FICHIER_CLE)
+    /// Ou l'ancienne cle du poste peut se trouver : le dossier de ce poste, et le dossier portable, ou elle vivait
+    /// quand l'installation l'etait.
+    fn chemins_de_l_ancienne_cle(&self) -> Vec<PathBuf> {
+        let mut chemins = vec![self.dossier_cle.join(FICHIER_CLE)];
+        chemins.extend(dossier_portable().map(|d| d.join(FICHIER_CLE)).filter(|p| !chemins.contains(p)));
+        chemins
     }
 
-    /// LA SEANCE GARDEE DE CE COFFRE (`ouverture-gardee-<empreinte>.bin`, a cote de la cle du poste). Une par coffre :
-    /// la cle du poste sert a toutes les compagnies et a toutes les installations d'une machine ; avec une seule
+    /// LA SEANCE GARDEE DE CE COFFRE (`ouverture-gardee-<empreinte>.bin`, a cote de la cle des seances). Une par coffre :
+    /// la cle des seances sert a toutes les compagnies et a toutes les installations d'une machine ; avec une seule
     /// seance pour toutes, celle qu'on ouvrait pour l'une effacait celle de l'autre. Le nom porte l'empreinte du chemin du
     /// coffre : deux coffres ne se marchent jamais dessus ; la seance garde en plus ce chemin, et ne sert qu'a lui.
     pub fn chemin_gardee(&self) -> R<PathBuf> {
@@ -807,43 +836,139 @@ impl Coffre {
         Ok(self.dossier_cle.join(format!("{}-{}.bin", GARDEE.trim_end_matches(".bin"), court)))
     }
 
-    pub fn cle_posee(&self) -> R<bool> {
-        existe(&self.chemin_cle())
-    }
-
-    /// L'EMPREINTE DE CE POSTE : 16 octets du SHA-256 de sa cle, precedee d'un libelle propre a cet usage, en
-    /// hexadecimal. Elle nomme le poste sans rien livrer de sa cle (le SHA-256 ne se remonte pas) ; elle ne change pas
-    /// tant que la cle ne change pas, et c'est la meme pour toutes les compagnies et toutes les installations du poste.
-    /// La lire ne pose rien : sans cle, il n'y a pas d'empreinte, et c'est dit (la cle se pose en liant le Drive, qui
-    /// scelle le jeton de Google par elle).
+    /// L'IDENTITE DE CE POSTE sur le Drive d'une compagnie (`FICHIER_POSTE`) : 32 chiffres hexadecimaux, les memes pour
+    /// toutes les compagnies et toutes les installations du poste, et qui ne changent pas. Un poste qui avait l'ancienne
+    /// cle garde l'identite qu'elle lui donnait (16 octets du SHA-256 de la cle, precedee d'un libelle propre a cet
+    /// usage) : le Drive le reconnait ; un poste neuf en tire une. Elle ne livre rien et ne scelle rien.
     pub fn empreinte_du_poste(&self) -> R<String> {
         use sha2::{Digest, Sha256};
-        let Some(cle) = self.cle_poste(false)? else {
-            return Err(refus(format!(
-                "La clé de ce poste n'est pas posée ({}) : sans elle, ce poste ne se nomme pas sur le Drive. Elle se pose en liant le Drive.",
-                affiche(&self.chemin_cle())
-            )));
+        let p = self.dossier_cle.join(FICHIER_POSTE);
+        let lue = |p: &Path| -> R<String> {
+            let t = String::from_utf8(lire_octets(p)?).map_err(|e| socle::echec::abime(p, e))?;
+            let t = t.trim().to_string();
+            match t.len() == 32 && t.bytes().all(|o| o.is_ascii_hexdigit()) {
+                true => Ok(t),
+                false => Err(refus_a("L'identité de ce poste ne se lit pas : effacer ce fichier, il se refait (le Drive verra un poste neuf).", p)),
+            }
         };
-        let mut h = Sha256::new();
-        h.update(b"PuppetPaie : le poste qui tient le Drive d'une compagnie\0");
-        h.update(&cle);
-        Ok(h.finalize().iter().take(16).map(|o| format!("{:02x}", o)).collect())
+        if existe(&p)? {
+            return lue(&p);
+        }
+        let empreinte: String = match self.ancienne_cle()? {
+            Some(cle) => {
+                let mut h = Sha256::new();
+                h.update(b"PuppetPaie : le poste qui tient le Drive d'une compagnie\0");
+                h.update(&cle);
+                h.finalize().iter().take(16).map(|o| format!("{:02x}", o)).collect()
+            }
+            None => aleas(16)?.iter().map(|o| format!("{:02x}", o)).collect(),
+        };
+        dossier_de(&p)?;
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        match options.open(&p) {
+            Ok(mut f) => f.write_all(format!("{}\n", empreinte).as_bytes()).map_err(|e| socle::fichiers::effacer_apres(oserr(&e, &p), &p))?,
+            // Une autre commande l'a posee entre `existe` et ici : c'est la sienne qui vaut.
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return lue(&p),
+            Err(e) => return Err(oserr(&e, &p)),
+        }
+        Ok(empreinte)
     }
 
-    /// Les 32 octets de ce poste, ou None. `creer` en tire de neufs.
-    fn cle_poste(&self, creer: bool) -> R<Option<Vec<u8>>> {
-        // Le fil de fond de la fenetre ne dechiffre rien : la cle du poste ne s'y sert pas.
+    /// L'ANCIENNE CLE DU POSTE, la ou elle est, ou None : elle ne se pose plus.
+    fn ancienne_cle(&self) -> R<Option<Vec<u8>>> {
+        for p in self.chemins_de_l_ancienne_cle() {
+            if let Some(cle) = cle_dans(&p, false)? {
+                return Ok(Some(cle));
+            }
+        }
+        Ok(None)
+    }
+
+    /// LA CLE DES SEANCES de ce poste, ou None ; `creer` en tire une neuve.
+    fn cle_des_seances(&self, creer: bool) -> R<Option<Vec<u8>>> {
+        cle_dans(&self.dossier_cle.join(FICHIER_CLE_SEANCE), creer)
+    }
+
+    // -------------------------------------------- proteger / deproteger
+
+    /// Scelle `donnees` (le jeton de Google) par la cle maitresse : il ne se relit qu'avec le coffre ouvert.
+    pub fn proteger(&self, donnees: &[u8], description: &str) -> R<Vec<u8>> {
+        let (maitresse, _) = self.ouvrir_ou_lever(None)?;
+        sceller(&maitresse, donnees, description.as_bytes())
+    }
+
+    /// Relit ce que `proteger` a scelle. Scelle autrefois par l'ancienne cle du poste, il se relit encore, et revient
+    /// rescelle par la cle maitresse (`Deprotege::rescelle`), que l'appelant ecrit a sa place ; coffre ferme, il se
+    /// rescellera a la lecture suivante.
+    pub fn deproteger(&self, donnees: &[u8], description: &str) -> R<Deprotege> {
+        if let Some(cle) = self.ancienne_cle()? {
+            match desceller(&cle, donnees, description.as_bytes()) {
+                Ok(clair) => {
+                    let rescelle = match self.proteger(&clair, description) {
+                        Ok(o) => Some(o),
+                        Err(x) if x.classe == Some(Classe::Coffre) => None,
+                        Err(x) => return Err(x),
+                    };
+                    return Ok(Deprotege { clair, rescelle });
+                }
+                Err(x) if x.classe == Some(Classe::Coffre) => {}
+                Err(x) => return Err(x),
+            }
+        }
+        let (maitresse, _) = self.ouvrir_ou_lever(None)?;
+        let clair = desceller(&maitresse, donnees, description.as_bytes())
+            .map_err(|e| e.reformuler(|m| format!("{} Ce fichier a ete scelle par un autre coffre : il faut reposer ce qu'il contenait.", m)))?;
+        Ok(Deprotege { clair, rescelle: None })
+    }
+
+    // ------------------------------------------------------------ les tenus
+
+    /// LA FENETRE TIENT CE COFFRE OUVERT avec `motdepasse`, qui l'ouvre (verifie ici), pour tout le processus. Un coffre
+    /// d'avant se recrit au passage sans l'enveloppe de l'ancienne cle du poste : seul le mot de passe l'ouvre ensuite.
+    pub fn tenir_ouvert(&self, motdepasse: &Secret) -> R<()> {
+        if !self.verifier_ouverture(motdepasse)? {
+            return Err(refus("Mot de passe refusé."));
+        }
+        tenus().insert(affiche(&resoudre(&self.chemin())?), motdepasse.clone());
+        if let Some(contenu) = self.lire_fichier()?.filter(|c| c.enveloppes.poste.is_some()) {
+            let Some(maitresse) = self.ouvrir_par(&contenu, motdepasse)? else { return Err(self.refus_ferme()) };
+            let secrets = self.secrets(&contenu, &maitresse)?;
+            self.enregistrer(contenu, &maitresse, &secrets)?;
+        }
+        Ok(())
+    }
+
+    /// La fenetre lache ce coffre : il ne s'ouvre plus sans qu'on retape le mot de passe.
+    pub fn lacher_ouvert(&self) -> R<()> {
+        tenus().remove(&affiche(&resoudre(&self.chemin())?));
+        Ok(())
+    }
+
+    fn tenu(&self) -> R<Option<Secret>> {
+        Ok(tenus().get(&affiche(&resoudre(&self.chemin())?)).cloned())
+    }
+}
+
+/// Ce que `deproteger` relit, et ce qu'il faut ecrire a sa place quand il etait scelle a l'ancienne.
+pub struct Deprotege {
+    pub clair: Vec<u8>,
+    pub rescelle: Option<Vec<u8>>,
+}
+
+/// Les 32 octets de la cle `p`, ou None ; `creer` en tire de neufs.
+fn cle_dans(p: &Path, creer: bool) -> R<Option<Vec<u8>>> {
+        // Le fil de fond de la fenetre ne dechiffre rien : aucune cle ne s'y sert.
         if socle::fil_de_fond::ici() {
             return Err(refus(socle::fil_de_fond::refus("le coffre")));
         }
-        let p = self.chemin_cle();
+        let p = p.to_path_buf();
         if existe(&p)? {
             let cle = lire_cle_posee(&p)?;
             if cle.len() != 32 {
                 return Err(refus(format!(
-                    "La cle de ce poste ({}) fait {} octets au lieu de 32 : elle \
-                     est abimee. La supprimer, puis rouvrir le coffre avec le mot \
-                     de passe du logiciel -- une cle neuve sera posee.",
+                    "La cle {} fait {} octets au lieu de 32 : elle est abimee. La \
+                     supprimer, puis retaper le mot de passe du logiciel.",
                     affiche(&p),
                     cle.len()
                 )));
@@ -870,35 +995,14 @@ impl Coffre {
             Ok(f) => f,
             // Une autre commande l'a posee entre `existe` et ici : c'est la sienne qui vaut, sinon le
             // coffre se scellerait avec deux cles. On la relit, elle et elle seule.
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return self.cle_poste(false),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return cle_dans(&p, false),
             Err(e) => return Err(oserr(&e, &p)),
         };
         f.write_all(&cle).map_err(|e| oserr(&e, &p))?;
         Ok(Some(cle))
-    }
+}
 
-    fn cle_ou_creer(&self) -> R<Vec<u8>> {
-        self.cle_poste(true)?.ok_or_else(|| echec(Classe::Disque, "la cle de ce poste n'a pas pu etre posee"))
-    }
-
-    // -------------------------------------------- proteger / deproteger
-
-    pub fn proteger(&self, donnees: &[u8], description: &str) -> R<Vec<u8>> {
-        sceller(&self.cle_ou_creer()?, donnees, description.as_bytes())
-    }
-
-    pub fn deproteger(&self, donnees: &[u8], description: &str) -> R<Vec<u8>> {
-        let Some(cle) = self.cle_poste(false)? else {
-            return Err(refus(format!(
-                "La cle de ce poste est absente ({}) : ce fichier a ete protege \
-                 sur une autre machine, ou la cle a ete perdue. Il faut reposer ce \
-                 qu'il contenait.",
-                affiche(&self.chemin_cle())
-            )));
-        };
-        desceller(&cle, donnees, description.as_bytes())
-    }
-
+impl Coffre {
     // ------------------------------------------------------------ le fichier
 
     /// Le coffre tel qu'il est sur le disque ; `None` s'il n'y en a pas. Un coffre d'une autre forme ou d'une autre
@@ -939,87 +1043,94 @@ impl Coffre {
         ) }
     }
 
-    /// Un coffre neuf : (cle maitresse, le contenu a ecrire). L'enveloppe du
-    /// poste est posee tout de suite ; celle du mot de passe vient avec lui.
-    fn creer(&self) -> R<(Vec<u8>, Contenu)> {
+    /// Un coffre neuf, ferme par `motdepasse` : (cle maitresse, le contenu a ecrire).
+    fn creer(&self, motdepasse: &Secret) -> R<(Vec<u8>, Contenu)> {
         let maitresse = aleas(32)?;
         let kdf = Kdf { algo: "scrypt".into(), n: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P, sel: b64(&aleas(16)?) };
-        let enveloppes = Enveloppes { poste: b64(&sceller(&self.cle_ou_creer()?, &maitresse, AAD_POSTE)?), motdepasse: None };
-        Ok((maitresse, Contenu { version: VERSION, kdf, enveloppes, fiches: BTreeMap::new(), secrets: None, logiciel_pose_le: None }))
+        let enveloppes = Enveloppes { poste: None, motdepasse: Some(b64(&sceller(&deriver(motdepasse, &kdf)?, &maitresse, AAD_MOTDEPASSE)?)) };
+        Ok((maitresse, Contenu { version: VERSION, kdf, enveloppes, fiches: BTreeMap::new(), secrets: None, logiciel_pose_le: Some(self.pose_le()) }))
     }
 
-    /// La cle maitresse, ou None si rien ne l'ouvre ici : la cle du poste
-    /// d'abord, le mot de passe du logiciel ensuite -- celui qu'on donne, sinon
-    /// celui qu'un humain a tape pour cette commande (`mot_de_passe_tape`).
-    ///
-    /// LA SEANCE EN TROISIEME : si ni la cle du poste ni un mot de passe donne ou tape n'ouvrent, le mot de passe
-    /// GARDE par `garder_ouverture` (12 h) est essaye. Il ouvre le coffre ; il n'AUTORISE aucun acte reel (cela, seule
-    /// `demande::autoriser_acte` le fait).
+    /// La cle maitresse, ou None si rien ne l'ouvre ici. Le mot de passe du logiciel l'ouvre : celui qu'on donne, sinon
+    /// celui qu'un humain a tape pour cette commande (`mot_de_passe_tape`) ; sinon celui que la fenetre tient pour cette
+    /// compagnie ouverte (`tenir_ouvert`) ; sinon celui que la seance garde 12 h (`garder_ouverture`). La seance ouvre le
+    /// coffre ; elle n'AUTORISE aucun acte reel (cela, seule `demande::autoriser_acte` le fait). Un coffre d'avant
+    /// s'ouvre aussi par l'ancienne cle du poste, jusqu'a sa premiere reecriture.
     fn ouvrir(&self, contenu: &Contenu, motdepasse: Option<&Secret>) -> R<Option<Vec<u8>>> {
-        let tape = mot_de_passe_tape();
-        let donne = motdepasse.filter(|m| !m.devoiler().is_empty()).or(tape.as_ref());
-        if let Some(m) = self.ouvrir_avec(contenu, donne)? {
+        // Le fil de fond de la fenetre ne dechiffre rien.
+        if socle::fil_de_fond::ici() {
+            return Err(refus(socle::fil_de_fond::refus("le coffre")));
+        }
+        if let Some(m) = self.ouvrir_a_l_ancienne(contenu)? {
             return Ok(Some(m));
         }
-        if donne.is_some() {
-            // Un mot de passe donne qui n'ouvre pas : la seance ne le repare pas, et ne le contredit pas.
-            return Ok(None);
+        let tape = mot_de_passe_tape();
+        if let Some(donne) = motdepasse.filter(|m| !m.devoiler().is_empty()).or(tape.as_ref()) {
+            // Un mot de passe donne qui n'ouvre pas : ni la fenetre ni la seance ne le reparent, ni ne le contredisent.
+            return self.ouvrir_par(contenu, donne);
+        }
+        if let Some(tenu) = self.tenu()? {
+            if let Some(m) = self.ouvrir_par(contenu, &tenu)? {
+                return Ok(Some(m));
+            }
         }
         match self.ouverture_gardee()? {
-            Some(garde) => self.ouvrir_avec(contenu, Some(&garde)),
+            Some(garde) => self.ouvrir_par(contenu, &garde),
             None => Ok(None),
         }
     }
 
-    fn ouvrir_avec(&self, contenu: &Contenu, motdepasse: Option<&Secret>) -> R<Option<Vec<u8>>> {
-        if let Some(cle) = self.cle_poste(false)? {
-            match desceller(&cle, &d64(&contenu.enveloppes.poste)?, AAD_POSTE) {
-                Ok(m) => return Ok(Some(m)),
-                Err(x) if x.classe == Some(Classe::Coffre) => {}
-                Err(x) => return Err(x),
-            }
+    /// Le mot de passe du logiciel `motdepasse` ouvre-t-il le coffre : sa cle maitresse, ou None.
+    fn ouvrir_par(&self, contenu: &Contenu, motdepasse: &Secret) -> R<Option<Vec<u8>>> {
+        let (false, Some(e)) = (motdepasse.devoiler().is_empty(), &contenu.enveloppes.motdepasse) else { return Ok(None) };
+        match deriver(motdepasse, &contenu.kdf).and_then(|k| desceller(&k, &d64(e)?, AAD_MOTDEPASSE)) {
+            Ok(m) => Ok(Some(m)),
+            Err(x) if x.classe == Some(Classe::Coffre) => Ok(None),
+            Err(x) => Err(x),
         }
-        if let (Some(mdp), Some(e)) = (motdepasse.filter(|m| !m.devoiler().is_empty()), &contenu.enveloppes.motdepasse) {
-            let r = deriver(mdp, &contenu.kdf).and_then(|k| desceller(&k, &d64(e)?, AAD_MOTDEPASSE));
-            return match r {
-                Ok(m) => Ok(Some(m)),
-                Err(x) if x.classe == Some(Classe::Coffre) => Ok(None),
-                Err(x) => Err(x),
-            };
-        }
-        Ok(None)
     }
 
+    /// Un coffre d'avant, par l'enveloppe de l'ancienne cle du poste : sa cle maitresse, ou None.
+    fn ouvrir_a_l_ancienne(&self, contenu: &Contenu) -> R<Option<Vec<u8>>> {
+        let Some(e) = &contenu.enveloppes.poste else { return Ok(None) };
+        let Some(cle) = self.ancienne_cle()? else { return Ok(None) };
+        match desceller(&cle, &d64(e)?, AAD_POSTE) {
+            Ok(m) => Ok(Some(m)),
+            Err(x) if x.classe == Some(Classe::Coffre) => Ok(None),
+            Err(x) => Err(x),
+        }
+    }
+
+    /// Le coffre ouvert : sa cle maitresse et son contenu. Sans coffre, rien ne s'y pose avant le mot de passe du
+    /// logiciel, qui le cree (`preparer_ouverture`).
     fn ouvrir_ou_lever(&self, motdepasse: Option<&Secret>) -> R<(Vec<u8>, Contenu)> {
         let Some(contenu) = self.lire_fichier()? else {
-            return self.creer();
+            return Err(refus_a(
+                "Aucun mot de passe du logiciel n'est posé : c'est lui qui ferme le coffre. Le poser d'abord (la fenêtre PuppetPaie le demande à sa première ouverture), puis recommencer. Rien n'a été posé.",
+                &self.chemin(),
+            ));
         };
         match self.ouvrir(&contenu, motdepasse)? {
             Some(m) => Ok((m, contenu)),
-            None => Err(self.refus_ferme()?),
+            None => Err(self.refus_ferme()),
         }
     }
 
-    /// Le refus d'un coffre que rien n'ouvre ici.
-    fn refus_ferme(&self) -> R<Echec> {
-        let absente = if self.cle_posee()? { "" } else { ", et elle est absente" };
-        Ok(refus_a(
-            format!(
-                "Ce coffre ne s'ouvre pas ici : la cle de ce poste n'est pas \
-                 celle qui l'a ferme{}. Le mot de passe du logiciel l'ouvre -- et \
-                 reposera une cle pour ce poste :\n\
-                 \x20 route mot-de-passe-changer",
-                absente
-            ),
-            &self.chemin_cle(),
-        ))
+    /// Le refus d'un coffre ferme : seul le mot de passe du logiciel l'ouvre.
+    fn refus_ferme(&self) -> Echec {
+        refus_a(
+            "Le coffre est fermé : seul le mot de passe du logiciel l'ouvre. Ouvrir la compagnie dans la fenêtre PuppetPaie \
+             (elle le demande), ou, en ligne de commande, ouvrir la séance :\n\
+             \x20 moteur coffre seance",
+            &self.chemin(),
+        )
     }
 
-    /// La cle de CE poste ouvre-t-elle le coffre qui est la ? Vrai aussi sans
-    /// coffre : il n'y a rien qui resiste.
+    /// Un coffre d'avant, que l'ancienne cle de ce poste ouvre encore sans mot de passe ? Vrai aussi sans coffre : il n'y
+    /// a rien qui resiste.
     pub fn ouvre_a_ce_poste(&self) -> R<bool> {
         let ouvert = match self.lire_fichier()? {
-            Some(contenu) => Some(self.ouvrir_avec(&contenu, None)?.is_some()),
+            Some(contenu) => Some(self.ouvrir_a_l_ancienne(&contenu)?.is_some()),
             None => None,
         };
         Ok(ouvert.is_none_or(|o| o))
@@ -1037,19 +1148,6 @@ impl Coffre {
             })
             .transpose()?;
         Ok(lus.into_iter().flatten().collect())
-    }
-
-    /// La cle de ce poste ouvre-t-elle l'enveloppe du poste ? Sans cle, elle n'ouvre rien.
-    fn poste_ouvre(&self, enveloppes: &Enveloppes, maitresse: &[u8]) -> R<bool> {
-        let ouvre = self
-            .cle_poste(false)?
-            .map(|cle| match desceller(&cle, &d64(&enveloppes.poste)?, AAD_POSTE) {
-                Ok(m) => Ok(m == maitresse),
-                Err(x) if x.classe == Some(Classe::Coffre) => Ok(false),
-                Err(x) => Err(x),
-            })
-            .transpose()?;
-        Ok(ouvre.is_some_and(|o| o))
     }
 
     /// Reecrit le coffre : les fiches en clair, les secrets scelles avec elles.
@@ -1073,11 +1171,10 @@ impl Coffre {
         c.version = VERSION;
         let clair = dumps(secrets, None, false, true);
         c.secrets = Some(b64(&sceller(maitresse, clair.as_bytes(), &aad_fiches(&c.fiches))?));
-        // L'enveloppe du poste est refaite si elle ne vaut plus ici :
-        // une sauvegarde restauree, ouverte par le mot de passe, rend son
-        // autonomie a la machine.
-        if !self.poste_ouvre(&c.enveloppes, maitresse)? {
-            c.enveloppes.poste = b64(&sceller(&self.cle_ou_creer()?, maitresse, AAD_POSTE)?);
+        // L'enveloppe de l'ancienne cle du poste ne se recrit pas : le mot de passe du logiciel seul ouvre le coffre. Un
+        // coffre d'avant qui n'a pas de mot de passe la garde, sinon plus rien ne l'ouvrirait.
+        if c.enveloppes.motdepasse.is_some() {
+            c.enveloppes.poste = None;
         }
         Ok(dumps(&c, Some(2), false, true).into_bytes())
     }
@@ -1210,20 +1307,10 @@ impl Coffre {
             return Ok(None);
         }
         let Some(maitresse) = self.ouvrir(&contenu, ouverture)? else {
-            let absente = if self.cle_posee()? { "" } else { ", et elle est absente" };
-            let donne = if ouverture.is_some_and(|o| !o.devoiler().is_empty()) || mot_de_passe_tape().is_some() { "ne l'ouvre pas non plus" } else { "n'a pas ete donne" };
-            return Err(refus_a(
-                format!(
-                    "Le secret {} est dans le coffre, mais rien ici ne l'ouvre : la \
-                     cle de ce poste n'est pas celle qui l'a ferme{}, et le mot \
-                     de passe du logiciel {}.\n\
-                     Le donner ouvre le coffre sans rien changer au poste ; le \
-                     reposer rend a cette machine son ouverture sans mot de passe :\n\
-                     \x20 route mot-de-passe-changer",
-                    nom, absente, donne
-                ),
-                &self.chemin_cle(),
-            ));
+            if ouverture.is_some_and(|o| !o.devoiler().is_empty()) || mot_de_passe_tape().is_some() {
+                return Err(refus_a(format!("Le secret {} est dans le coffre, mais le mot de passe du logiciel donné ne l'ouvre pas.", nom), &self.chemin()));
+            }
+            return Err(self.refus_ferme());
         };
         let mut secrets = self.secrets(&contenu, &maitresse)?;
         Ok(secrets.remove(nom).filter(|s| !s.is_empty()).map(Secret::nouveau))
@@ -1236,8 +1323,8 @@ impl Coffre {
 
     // ------------------------------------------- le mot de passe du logiciel
 
-    /// Pose (ou change) le mot de passe du logiciel. `ancien` sert quand la cle
-    /// du poste n'ouvre pas le coffre.
+    /// Pose (ou change) le mot de passe du logiciel. `ancien` ouvre le coffre qui est la, quand ni la fenetre ni la
+    /// seance ne le tiennent ouvert ; sans coffre, le mot de passe le cree.
     pub fn poser_ouverture(&self, motdepasse: &Secret, ancien: Option<&Secret>) -> R<PathBuf> {
         let octets = self.preparer_ouverture(motdepasse, ancien)?;
         self.ecrire_octets(&octets)
@@ -1255,7 +1342,10 @@ impl Coffre {
                 LONGUEUR_MINIMALE_LOGICIEL
             )));
         }
-        let (maitresse, mut c) = self.ouvrir_ou_lever(ancien)?;
+        let (maitresse, mut c) = match self.lire_fichier()? {
+            None => self.creer(motdepasse)?,
+            Some(_) => self.ouvrir_ou_lever(ancien)?,
+        };
         c.enveloppes.motdepasse = Some(b64(&sceller(&deriver(motdepasse, &c.kdf)?, &maitresse, AAD_MOTDEPASSE)?));
         c.logiciel_pose_le = Some(self.pose_le());
         let secrets = self.secrets(&c, &maitresse)?;
@@ -1271,20 +1361,19 @@ impl Coffre {
         }
     }
 
-    /// Retire l'enveloppe du mot de passe du logiciel.
+    /// Retire le mot de passe du logiciel : le coffre, qu'il ferme seul, s'efface avec lui. Tant que le coffre garde un
+    /// mot de passe d'organisme ou le jeton de Google, il ne se retire pas : il se change.
     pub fn oublier_ouverture(&self, ancien: Option<&Secret>) -> R<bool> {
         if !self.lire_fichier()?.is_some_and(|c| c.enveloppes.motdepasse.is_some()) {
             return Ok(false);
         }
-        let (maitresse, mut c) = self.ouvrir_ou_lever(ancien)?;
-        if c.fiches.is_empty() {
-            effacer(&self.chemin())?;
-            return Ok(true);
+        let (_, c) = self.ouvrir_ou_lever(ancien)?;
+        if !c.fiches.is_empty() || existe(&socle::fichiers::JETON_GOOGLE.dans(&self.racine))? {
+            return Err(refus(
+                "Le mot de passe du logiciel ferme le coffre, qui garde les mots de passe des organismes et le lien au Drive : il se change, il ne se retire pas. Rien n'a été modifié.",
+            ));
         }
-        let secrets = self.secrets(&c, &maitresse)?;
-        c.enveloppes.motdepasse = None;
-        c.logiciel_pose_le = None;
-        self.enregistrer(c, &maitresse, &secrets)?;
+        effacer(&self.chemin())?;
         Ok(true)
     }
 
@@ -1323,14 +1412,15 @@ impl Coffre {
         let clair = dumps(&d, None, false, false);
         let p = self.chemin_gardee()?;
         dossier_de(&p)?;
-        std::fs::write(&p, sceller(&self.cle_ou_creer()?, clair.as_bytes(), AAD_GARDEE)?).map_err(|e| oserr(&e, &p))?;
+        let cle = self.cle_des_seances(true)?.ok_or_else(|| echec(Classe::Disque, "la cle des seances de ce poste n'a pas pu etre posee"))?;
+        std::fs::write(&p, sceller(&cle, clair.as_bytes(), AAD_GARDEE)?).map_err(|e| oserr(&e, &p))?;
         Ok(fin)
     }
 
     /// La gardee dechiffree, s'il y en a une ; `CoffreIllisible` si elle ne s'ouvre pas ou ne se lit pas.
     fn gardee(&self) -> R<Option<Gardee>> {
         let p = self.chemin_gardee()?;
-        let Some(cle) = self.cle_poste(false)? else { return Ok(None) };
+        let Some(cle) = self.cle_des_seances(false)? else { return Ok(None) };
         if !existe(&p)? {
             return Ok(None);
         }

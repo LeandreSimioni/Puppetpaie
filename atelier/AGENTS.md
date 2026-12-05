@@ -458,7 +458,7 @@ prive/config/google-jeton.bin    le jeton du compte Google
 
 **Ne jamais lire, afficher, copier ni recopier leur contenu**, ni en extraire une valeur, ni en les décodant ni par
 `coffre.lire()`. C'est une **convention, pas une garantie** : la clé maîtresse est scellée par le mot de passe du
-logiciel et par la clé du poste (`cle-poste.bin`) ; sur le poste, un agent *pourrait* les ouvrir sans mot de passe. Ce
+logiciel et par lui seul (le jeton de Google, par elle) ; pendant une séance ouverte, un agent *pourrait* les ouvrir. Ce
 qui tient la règle, c'est qu'elle est écrite ici et qu'aucune commande n'affiche jamais un mot de passe. `moteur coffre`
 dit ce qui est posé, et cela suffit.
 
@@ -475,7 +475,7 @@ dit ce qui est posé, et cela suffit.
 avant la première commande qui touche au coffre ; jamais `getpass` ; sans terminal, refus). Un acte réel = le popup, à
 chaque fois ; la séance n'est jamais une preuve. **Ne pas contourner** : un agent ne tape pas le mot de passe, ne pose
 pas `PUPPETPAIE_MOTDEPASSE` ni la variable d'un organisme, n'ouvre pas le coffre dans un script ; le LLM ne voit ni le
-mot de passe ni le coffre. Si la clé du poste n'ouvre pas le coffre, le dire et donner la commande.
+mot de passe ni le coffre. Si le coffre est fermé, le dire et donner la commande.
 
 **Un dépôt de test ne conserve rien et c'est le seul validateur du projet** (règle 10). Dans le nuage, un dépôt réel est
 mécaniquement impossible (`PreuveInsuffisante`) ; un dépôt de test passe par la compagnie d'essai si Léandre a posé

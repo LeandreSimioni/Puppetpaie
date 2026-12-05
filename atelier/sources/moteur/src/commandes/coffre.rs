@@ -49,17 +49,7 @@ fn vers(e: Echec) -> Echec {
 fn faire(cadre: &Cadre) -> Result<ExitCode, Echec> {
     let c = Coffre::du_poste(&cadre.racine);
     dire!("Coffre : {}", c.chemin().display());
-    dire!("  scelle (AES-256-GCM). Cle de ce poste : {}", c.chemin_cle().display());
-    if !c.cle_posee().map_err(vers)? {
-        // Pas de coffre non plus : il n'y a rien d'anormal a signaler, la cle sera tiree au premier secret pose.
-        if c.chemin().exists() {
-            dire!("  Elle est ABSENTE, et le coffre est la : il ne s'ouvrira");
-            dire!("  qu'avec le mot de passe du logiciel, qui reposera une");
-            dire!("  cle pour ce poste au passage.");
-        } else {
-            dire!("  Pas encore tiree -- elle le sera au premier secret pose.");
-        }
-    }
+    dire!("  scelle (AES-256-GCM) par le mot de passe du logiciel.");
     dire!();
     for s in c.services().map_err(vers)? {
         let marque = match (s.dans_environnement, s.pose) {
