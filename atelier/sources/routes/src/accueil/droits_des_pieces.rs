@@ -89,7 +89,7 @@
 //! LE MINIMUM DE LA CONVENTION, POUR UN BULLETIN DEPOSE (Léandre, 28/11/2026, ticket #736) : chaque paie d'un bulletin
 //! lu par son texte se confronte a la grille des minima de la convention qu'il imprime, pour le metier que son emploi
 //! nomme, par le chemin de l'aide et de l'avertissement d'une compagnie (`minimum_du_bulletin`,
-//! `engagement::minima::minimum_d_un_bulletin`) ; sous le minimum, la ligne de sa piece le dit, chiffres et article a
+//! `engagement::minima::minimum_d_une_piece`) ; sous le minimum, la ligne de sa piece le dit, chiffres et article a
 //! l'appui (`SousLeMinimumDit`). Quand le bulletin ne permet pas de comparer, la page ne dit rien et un incident part
 //! chez l'editeur, sans rien de personnel (`noter_les_minimums_non_compares`). Une ligne prevue, une AEM, un certificat,
 //! une image ne se comparent pas.
@@ -2570,7 +2570,7 @@ fn lire_le_dossier(
 
 /// LA PAIE DU BULLETIN DEPOSE `bulletins[i]` CONFRONTEE AU MINIMUM DE SA CONVENTION (Léandre, 28/11/2026 : « voir les
 /// minimums sur la page pour savoir si notre employeur nous a payé moins que le syndical », ticket #736), par le chemin
-/// de l'aide et de l'avertissement d'une compagnie (`engagement::minima::minimum_d_un_bulletin`) : la convention que le
+/// de l'aide et de l'avertissement d'une compagnie (`engagement::minima::minimum_d_une_piece`) : la convention que le
 /// bulletin imprime (`idcc_du_bulletin`, comme a l'import), le metier que son emploi nomme (`droit::emplois::par_intitule`,
 /// comme `statut_et_metier`), ses lignes de salaire (celles dont le travail se declare en heures ou en cachets,
 /// `droit::catalogue::Rubrique::declaree_en`) au prix d'une unite qu'elles impriment, et les representations que les
@@ -2654,13 +2654,13 @@ fn minimum_du_bulletin(
         }
     }
     let lues: Vec<engagement::minima::LigneImprimee> = lignes.iter().map(|(l, _)| l.clone()).collect();
-    let dit = engagement::minima::minimum_d_un_bulletin(&idcc, &metier, jour, representations, &lues)?;
+    let dit = engagement::minima::minimum_d_une_piece(&idcc, &metier, jour, representations, &lues)?;
     for (rubrique, m) in dit.manques {
         manque(rubrique, m);
     }
     // Un fichier de plusieurs bulletins dit la page de la paie.
     let plusieurs = bulletins.iter().filter(|x| x.0 == *nom).count() > 1;
-    for s in dit.sous {
+    for s in dit.comparees.into_iter().filter(engagement::minima::MinimumDUneLigne::sous) {
         let unite = match lignes.iter().find(|(l, _)| l.regle == s.regle).map(|(_, u)| *u) {
             Some(droit::catalogue::Unite::Cachet) => "le cachet",
             Some(droit::catalogue::Unite::Heure) => "l'heure",

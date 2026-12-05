@@ -2047,7 +2047,7 @@ pub fn minimum_de_la_rubrique(
 
 /// LE MINIMUM QU'UNE ANNEXE DE LA CONVENTION `c` FIXE A LA RUBRIQUE `r`, les tarifs du jour deja lus (`tarifs` ; aucun :
 /// un minimum qui reprend un tarif n'a pas de montant qui se lise) : la lecture commune de l'aide et de l'avertissement
-/// (`minimum_de_la_rubrique`) et d'une paie qu'un bulletin depose imprime, sans compagnie (`minimum_d_un_bulletin`). Le
+/// (`minimum_de_la_rubrique`) et d'une paie qu'une piece deposee imprime, sans compagnie (`minimum_d_une_piece`). Le
 /// plus bas de ses minimums qui vaut (`droit::minima::RubriqueDeLAnnexe::minimum_pour`), ce qu'il paie et ses sources ;
 /// rien : aucun ne vaut, ou l'un d'eux n'a pas de montant qui se lise ; `Ok(Err)` : un palier qui ne se compte pas, ou
 /// une case de la fiche que demande la majoration d'une ligne de grille reprise.
@@ -2114,21 +2114,21 @@ pub fn rubriques_prevues(ctx: &Contexte, code: &emplois::CodeEmploi, jour: Jour)
     })
 }
 
-// ------------------------------------------------------------ une paie qu'un bulletin depose imprime, sans compagnie
+// ------------------------------------------------------------ une paie qu'une piece deposee imprime, sans compagnie
 
-/// UNE LIGNE DE SALAIRE QU'UN BULLETIN DEPOSE IMPRIME (la page des droits d'un intermittent, sans compagnie) : la regle
-/// de sa rubrique (`droit::catalogue::Rubrique::regle`) et ce qu'elle paie d'une unite de cette rubrique, tel que le
-/// bulletin l'imprime (`crate::ligne::PaiementDeLigne::imprime`).
+/// UNE LIGNE DE SALAIRE QU'UNE PIECE DEPOSEE IMPRIME (un bulletin de la page des droits, un contrat de la relecture des
+/// contrats, sans compagnie) : la regle de sa rubrique (`droit::catalogue::Rubrique::regle`) et ce qu'elle paie d'une
+/// unite de cette rubrique, tel que la piece l'imprime (`crate::ligne::PaiementDeLigne::imprime`).
 #[derive(Debug, Clone)]
 pub struct LigneImprimee {
     pub regle: RegleDeRubrique,
     pub paye: MontantUnitaire,
 }
 
-/// UNE LIGNE IMPRIMEE SOUS LE MINIMUM DE SA CONVENTION (`minimum_d_un_bulletin`) : la regle de sa rubrique, ce qu'elle
+/// UNE LIGNE IMPRIMEE COMPAREE AU MINIMUM DE SA CONVENTION (`minimum_d_une_piece`) : la regle de sa rubrique, ce qu'elle
 /// paie d'une unite, le minimum, le nom que l'annexe qui le fixe donne au metier, et les passages qui le disent.
 #[derive(Debug, Clone)]
-pub struct SousLeMinimumImprime {
+pub struct MinimumDUneLigne {
     pub regle: RegleDeRubrique,
     pub paye: MontantUnitaire,
     pub minimum: MontantUnitaire,
@@ -2136,7 +2136,14 @@ pub struct SousLeMinimumImprime {
     pub sources: Vec<droit::source::Source>,
 }
 
-/// CE QUI EMPECHE DE COMPARER UNE PAIE D'UN BULLETIN DEPOSE A LA GRILLE DE SA CONVENTION (`minimum_d_un_bulletin`) :
+impl MinimumDUneLigne {
+    /// La ligne paie-t-elle moins que son minimum ?
+    pub fn sous(&self) -> bool {
+        self.paye < self.minimum
+    }
+}
+
+/// CE QUI EMPECHE DE COMPARER UNE PAIE D'UNE PIECE DEPOSEE A LA GRILLE DE SA CONVENTION (`minimum_d_une_piece`) :
 /// la page n'en dit rien, et l'editeur le recoit (la lecture ou la grille s'ameliore). Rien ne se devine (regle 1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -2183,16 +2190,16 @@ impl ManqueAuMinimum {
     }
 }
 
-/// CE QU'UNE PAIE D'UN BULLETIN DEPOSE DIT DU MINIMUM DE SA CONVENTION : ses lignes sous le minimum, et, pour chaque
-/// ligne qui ne se compare pas, sa rubrique et ce qui a manque.
+/// CE QU'UNE PAIE D'UNE PIECE DEPOSEE DIT DU MINIMUM DE SA CONVENTION : chaque ligne comparee, et, pour chaque ligne
+/// qui ne se compare pas, sa rubrique et ce qui a manque.
 #[derive(Debug, Clone, Default)]
-pub struct MinimumDUnBulletin {
-    pub sous: Vec<SousLeMinimumImprime>,
+pub struct MinimumDUnePiece {
+    pub comparees: Vec<MinimumDUneLigne>,
     pub manques: Vec<(Option<RegleDeRubrique>, ManqueAuMinimum)>,
 }
 
-/// LE MINIMUM DE LA CONVENTION `idcc` POUR CHAQUE LIGNE DE SALAIRE `lignes` D'UN BULLETIN DEPOSE, au `jour` de la fin de
-/// sa periode, pour le metier `metier` que son emploi nomme : sans compagnie, par le meme chemin que l'aide et
+/// LE MINIMUM DE LA CONVENTION `idcc` POUR CHAQUE LIGNE DE SALAIRE `lignes` D'UNE PIECE DEPOSEE (un bulletin, un
+/// contrat), au `jour` de la fin de sa periode, pour le metier `metier` que son emploi nomme : sans compagnie, par le meme chemin que l'aide et
 /// l'avertissement (`Convention::releve_du_metier`, la grille qui lie au jour, `grille_au`, et `minimum_aux_tarifs`).
 /// Ce que le bulletin dit tient lieu de compagnie : aucune organisation patronale (la grille liee est la base, ou un
 /// accord qui lie sans signataire), aucune fiche (un minimum qui attend une case de la fiche peut valoir : le plus bas),
@@ -2202,8 +2209,8 @@ pub struct MinimumDUnBulletin {
 /// `representations` (aucune : une ligne de representation ne dit pas ses cachets), les heures du contrat non dites
 /// (un palier qui les compte ne se choisit pas), et la paie a l'activite (INFERENCE : une ligne payee au cachet ou a
 /// l'heure, comme une paie d'intermittent, `droit::natures::Paie::Activite`).
-pub fn minimum_d_un_bulletin(idcc: &Idcc, metier: &emplois::Metier, jour: Jour, representations: Option<Cachets>, lignes: &[LigneImprimee]) -> R<MinimumDUnBulletin> {
-    let mut dit = MinimumDUnBulletin::default();
+pub fn minimum_d_une_piece(idcc: &Idcc, metier: &emplois::Metier, jour: Jour, representations: Option<Cachets>, lignes: &[LigneImprimee]) -> R<MinimumDUnePiece> {
+    let mut dit = MinimumDUnePiece::default();
     let t = table()?;
     let (Some(base), Some((grille, _, _))) = (t.convention(idcc), grille_au(&t, idcc, None, Some(jour))) else {
         dit.manques.push((None, ManqueAuMinimum::ConventionSansGrille));
@@ -2264,16 +2271,14 @@ pub fn minimum_d_un_bulletin(idcc: &Idcc, metier: &emplois::Metier, jour: Jour, 
             continue;
         }
         if let Some((minimum, nom, sources)) = le_plus_bas {
-            if l.paye < minimum {
-                dit.sous.push(SousLeMinimumImprime { regle: l.regle.clone(), paye: l.paye, minimum, metier: nom, sources });
-            }
+            dit.comparees.push(MinimumDUneLigne { regle: l.regle.clone(), paye: l.paye, minimum, metier: nom, sources });
         }
     }
     Ok(dit)
 }
 
 /// UN CACHET DE REPRESENTATION, celui que les paliers des grilles comptent (`cachet`) : la lecture que la page des droits
-/// fait des lignes d'un bulletin depose pour compter les representations du mois (`minimum_d_un_bulletin`).
+/// fait des lignes d'un bulletin depose pour compter les representations du mois (`minimum_d_une_piece`).
 pub fn est_une_representation(c: &RegleDeRubrique) -> R<bool> {
     cachet(c)
 }
