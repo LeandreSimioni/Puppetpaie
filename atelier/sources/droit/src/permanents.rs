@@ -1334,7 +1334,7 @@ pub fn faits_de_rupture(n: &Nature, motif: Option<MotifDeRupture>) -> R<Vec<Fait
         LicenciementEconomique | LicenciementAutreMotif | LicenciementFauteGrave | LicenciementFauteLourde | InaptitudeNonProfessionnelle | InaptitudeProfessionnelle | RuptureAnticipeeFauteGrave | RuptureAnticipeeFauteLourde
     );
     let mut faits = Vec::new();
-    // La rupture conventionnelle, ou le moteur refuse sans le fait (CGI 80 duodecies 6°).
+    // La rupture conventionnelle : le fait change l'impot de son indemnite (CGI 80 duodecies 6°).
     let sec = rupture(Some(m))?;
     if sec.is_some_and(|(fin, _)| fin == FinDeCdi::RuptureConventionnelle) {
         faits.push(F::EnDroitALaRetraite);
