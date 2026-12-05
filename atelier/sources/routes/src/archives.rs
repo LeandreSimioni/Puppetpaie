@@ -1033,7 +1033,8 @@ fn adresses_de(ctx: &Contexte, cles: &[droit::contexte::IdSalarie]) -> R<Vec<Str
         .map(|cle| {
             let s = ctx.salaries.get(cle).ok_or_else(|| socle::fichiers::manque(cle.as_str()))?;
             s.email.en_texte().ok_or_else(|| {
-                refus(format!("Pas d'adresse e-mail pour {} : compléter sa fiche avant d'envoyer. Rien n'est parti.", ctx.nomme(cle)))
+                droit::fiche::CaseARemplir::du_salarie(cle, &ctx.nomme(cle), droit::fiche::CaseSalarie::Email)
+                    .refus(socle::echec::Classe::Refuse, format!("Il manque l'adresse e-mail de {}. Rien n'est parti.", ctx.nomme(cle)))
             })
         })
         .collect()

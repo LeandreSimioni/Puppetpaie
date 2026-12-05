@@ -435,8 +435,13 @@ pub fn refuser_un_modele_incomplet(m: &ModeleDuContrat, nat: &Nature, valeurs: &
     if dits.is_empty() {
         return Ok(());
     }
-    let quoi_faire = if m.base { "C'est un défaut du logiciel : le signaler." } else { "Corriger ce modèle (Configuration › Modèles de contrat), ou choisir un autre modèle pour ce contrat." };
-    Err(erreur(Classe::ModeleIncomplet, format!("{} ne fait pas ce contrat : {} {} Rien n'est écrit.", m.nom, dits.join(" "), quoi_faire)))
+    let phrase = |quoi_faire: &str| format!("{} ne fait pas ce contrat : {} {} Rien n'est écrit.", m.nom, dits.join(" "), quoi_faire);
+    Err(if m.base {
+        erreur(Classe::ModeleIncomplet, phrase("C'est un défaut du logiciel : le signaler."))
+    } else {
+        droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::ModelesContrat)
+            .refus(Classe::ModeleIncomplet, phrase("Corriger ce modèle, ou choisir un autre modèle pour ce contrat."))
+    })
 }
 
 const TOUS: &[NatureDeContrat] = &NatureDeContrat::TOUTES;

@@ -1399,16 +1399,17 @@ pub fn affiliations(orgs: &Organismes, nat: &Nature, contributions: &[Contributi
     if sec.references.is_empty() {
         let pourquoi = match sec.a_confirmer {
             Some(p) => p,
-            None => "Leurs références se saisissent dans Configuration › Organismes et contrats ; elles se lisent sur le certificat \
-d'adhésion de l'assureur.",
+            None => "Leurs références se lisent sur le certificat d'adhésion de l'assureur.",
         };
-        return Err(refus!(
-            "Contrat {} : la DSN rattache chaque salarié à ses contrats de prévoyance et de santé (S21.G00.70.013), et ceux \
+        return Err(droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::Organismes).refus(
+            socle::echec::Classe::CaseExigee,
+            format!(
+                "Contrat {} : la DSN rattache chaque salarié à ses contrats de prévoyance et de santé (S21.G00.70.013), et ceux \
 d'un salarié « {} » ne sont pas connus.\n  {}\n  Déclarer quand même le rattacherait aux contrats d'une autre \
 population, ce que la plate-forme accepte sans rien dire. Rien n'est écrit.",
-            nat.libelle, cle.population(), pourquoi
-        )
-        .reclasser(socle::echec::Classe::CaseExigee));
+                nat.libelle, cle.population(), pourquoi
+            ),
+        ));
     }
     let mut out: Vec<ReferenceDAdhesion> = sec.references.iter().filter(|r| orgs.adhesion_en_vigueur(r, periode)).cloned().collect();
     for c in contributions {
