@@ -1141,7 +1141,7 @@ fn est_une_image(chemin: &Path) -> R<bool> {
 }
 
 /// LE PREMIER JOUR QU'UNE PAIE DOIT ATTEINDRE POUR COMPTER, tel que le calcul le tire de la charge `c` et de `derniere`,
-/// une fin de paie qui compte de toute facon (`lire_le_dossier`) ; aucun quand rien ne le borne.
+/// un jour avant lequel la derniere fin de contrat ne tombe pas (`lire_le_dossier`) ; aucun quand rien ne le borne.
 /// - Une date anniversaire dite : a la readmission, seules comptent les lignes qui finissent apres la fin de contrat qui
 ///   a ouvert le droit precedent (annexes VIII et X, art. 9 §1 a ; `droit::allocation::affiliation`, et son jour,
 ///   `droit::allocation::fin_qui_a_ouvert`), quelle que soit la fin ou se compte la periode ; le lendemain de ce jour.
@@ -1149,7 +1149,7 @@ fn est_une_image(chemin: &Path) -> R<bool> {
 ///   conges dits (art. 3 §1, §3 et §4 ; `droit::allocation::affiliation_des_droits`, qui ne remonte pas de 30 jours en
 ///   30 jours sans la readmission) ; cette fin est au plus tot `derniere` : la periode commence au plus tot au debut de
 ///   la periode a `derniere` (`droit::cumul::fenetre_des_droits`), les arrets comptes au plus jusqu'a elle. Aucune fin
-///   qui compte de toute facon : rien ne s'ecarte.
+///   ainsi bornee : rien ne s'ecarte.
 /// - Un conge maternite dit : l'indemnite regarde les paies d'avant le conge, sans la readmission
 ///   (`droit::maternite::indemnite`) : rien ne s'ecarte.
 fn premier_jour_qui_compte(inst: &Path, c: &ChargeDroitsDesPieces, derniere: Option<Jour>, aujourdhui: Jour) -> R<Option<Jour>> {
@@ -2041,20 +2041,20 @@ impl DitDesPieces {
     }
 
     /// Le PDF pose `chemin`, que la route lirait sur son image, dit avoir ete fait le `fait` (aucun : rien qui vaille) ;
-    /// fait avant `premier` (aucun : rien ne s'ecarte), il est trop ancien pour compter, sa ligne le dit, et il ne se lit
-    /// pas sur son image : rendu `true`. Un fichier dans une archive ne se lit pas sur son image (`sur_image`) : rien ne
-    /// s'en note.
+    /// fait dans un mois qui finit avant `premier` (aucun : rien ne s'ecarte), il est trop ancien pour compter, sa ligne
+    /// le dit, et il ne se lit pas sur son image : rendu `true`. Le mois entier : la periode d'un bulletin peut etre son
+    /// mois entier, et le bulletin s'editer avant la fin du mois (INFERENCE : la paie d'un mois ne finit pas apres lui).
+    /// Un fichier dans une archive ne se lit pas sur son image (`sur_image`) : rien ne s'en note.
     fn fait_le(&mut self, chemin: &str, fait: Option<Jour>, premier: Option<Jour>) -> bool {
         if fichier_pose(chemin) != chemin {
             return false;
         }
         let f = self.fichiers.entry(chemin.to_string()).or_default();
         f.fait_le = fait;
-        let Some(j) = fait.filter(|j| premier.is_some_and(|p| *j < p)) else {
+        let Some(j) = fait.filter(|j| premier.is_some_and(|p| j.mois_civil().dernier_jour() < p)) else {
             return false;
         };
         f.trop_ancienne = Some(j);
-        self.dire(chemin, &trop_ancienne_dite(j));
         true
     }
 
@@ -2081,7 +2081,6 @@ impl DitDesPieces {
 /// mots reconnus sur les pieces en image, et les paies que la personne en a verifiees, dans la charge `charge` ; un PDF
 /// fait (`fait_le`, au plus tard `aujourdhui`) avant le premier jour qu'une paie doit atteindre pour compter
 /// (`premier_jour_qui_compte`) ne se lit pas sur son image.
-#[allow(clippy::too_many_arguments)]
 fn lire_le_dossier(
     inst: &Path,
     dossier: &Path,
@@ -2092,10 +2091,10 @@ fn lire_le_dossier(
     let lu_sur_image = charge.lu_sur_image.as_deref();
     let corrections = charge.corrections.as_deref();
     // Les pieces qui se lisent sur leur image se lisent apres celles qui se lisent par leur texte : la derniere paie de
-    // celles-ci borne ce qu'une image peut encore compter (`premier_jour_qui_compte`). Chacune : le fichier, son nom, ses
-    // pages, et si c'est un PDF a texte (`true`, ses mots se reprennent du releve) ou un PDF sans texte (`false`) ; une
-    // photo n'a pas de date de fabrication que la route lise (`None`).
-    let mut sur_image: Vec<(&import::tri::Fichier, String, usize, Option<bool>)> = Vec::new();
+    // celles-ci borne ce qu'une image peut encore compter (`premier_jour_qui_compte`). Chacune : le fichier (sa sorte : un
+    // PDF a texte, dont les mots se reprennent du releve, un PDF sans texte, ou une photo, qui n'a pas de date de
+    // fabrication que la route lise), son nom, ses pages.
+    let mut sur_image: Vec<(&import::tri::Fichier, String, usize)> = Vec::new();
     // Chaque PDF se releve une fois pour toute la lecture (`import::releve`) : le tri, ses lecteurs, et les mots du texte
     // d'un PDF qui se lit sur son image.
     let _releves = import::releve::Releves::ouvrir();
@@ -2333,7 +2332,7 @@ fn lire_le_dossier(
                     // dont le texte ne porte que les valeurs, ses intitules etant dans l'image du formulaire), avec les mots
                     // de son texte, que le releve deja fait pour ses bulletins donne une seconde fois sans relire le PDF.
                     (_, 0) => {
-                        sur_image.push((f, nom.clone(), f.pages.len(), Some(true)));
+                        sur_image.push((f, nom.clone(), f.pages.len()));
                         continue;
                     }
                     (1, _) => pieces.dire(&nom, PAGE_INCONNUE),
@@ -2361,12 +2360,12 @@ fn lire_le_dossier(
                 }
                 pieces.nature(&nom, NatureDUnePiece::Copie);
             }
-            Sorte::PdfSansTexte if !f.pages.is_empty() => sur_image.push((f, nom.clone(), f.pages.len(), Some(false))),
+            Sorte::PdfSansTexte if !f.pages.is_empty() => sur_image.push((f, nom.clone(), f.pages.len())),
             Sorte::PdfSansTexte => {
                 pieces.dire(&nom, IMAGE_NON_LUE);
                 pieces.nature(&nom, NatureDUnePiece::Image);
             }
-            Sorte::Autre if est_une_image(&f.disque)? => sur_image.push((f, nom.clone(), 1, None)),
+            Sorte::Autre if est_une_image(&f.disque)? => sur_image.push((f, nom.clone(), 1)),
             Sorte::Contrat => {
                 pieces.dire(&nom, "C'est un contrat : il ne compte pas. Déposez les bulletins de ses paies.");
             }
@@ -2487,29 +2486,34 @@ fn lire_le_dossier(
         });
         minimum_du_bulletin(inst, &bulletins, i, &mut pieces, &mut non_comparees)?;
     }
-    // Les pieces en image, une fois lues celles qui se lisent par leur texte : la derniere fin d'une paie que celles-ci
-    // attestent entiere pour chaque salarie (la plus tot de ces fins, quand elles disent plusieurs salaries) borne ce
-    // qu'une image peut encore compter (`premier_jour_qui_compte`). Entiere : sa nature, ses heures, ses cachets et son
-    // brut se lisent, et elle compte (`declaree`) ; une paie a qui il manque une valeur pourrait ne pas compter, et sa fin
-    // ne borne rien.
-    let mut dernieres: BTreeMap<&Nir, Jour> = BTreeMap::new();
-    for a in attestees.iter().filter(|a| {
-        let c = &a.ligne.contrat;
-        a.statut.is_some() && c.heures.is_some() && c.cachets.is_some() && c.brut.is_some()
-    }) {
-        let d = dernieres.entry(&a.nir).or_insert(a.periode.fin());
-        *d = (*d).max(a.periode.fin());
-    }
-    let premier = premier_jour_qui_compte(inst, charge, dernieres.values().min().copied(), aujourdhui)?;
-    for (f, nom, pages, pdf) in sur_image {
+    // Les pieces en image, une fois lues celles qui se lisent par leur texte : le plus tard des debuts des paies que
+    // celles-ci attestent entieres borne ce qu'une image peut encore compter (`premier_jour_qui_compte`).
+    // - Entiere : sa nature, ses heures, ses cachets et son brut se lisent, la personne ne la corrige pas, et elle compte
+    //   (`declaree`) ; une paie a qui il manque une valeur, ou dont la personne dit une autre fin, ne borne rien.
+    // - Son debut : deux pieces du meme contrat se rapprochent et une seule compte (`retenues`) ; elles se chevauchent,
+    //   et celle qui compte finit au plus tot au debut de l'autre.
+    // - Des pieces de plusieurs personnes : rien ne s'ecarte, la periode de l'une ne borne pas les images de l'autre.
+    let entieres: Vec<&Attestee> = attestees
+        .iter()
+        .filter(|a| {
+            let c = &a.ligne.contrat;
+            a.statut.is_some() && c.heures.is_some() && c.cachets.is_some() && c.brut.is_some() && !corrections.into_iter().flatten().any(|c| c.paie == a.piece)
+        })
+        .collect();
+    let une_personne = attestees.windows(2).all(|w| w[0].nir == w[1].nir);
+    let premier = match une_personne {
+        true => premier_jour_qui_compte(inst, charge, entieres.iter().map(|a| a.periode.debut()).max(), aujourdhui)?,
+        false => None,
+    };
+    for (f, nom, pages) in sur_image {
         // Une piece que la personne demande de compter quand meme se lit sur son image, quelle que soit sa date.
         let quand_meme = charge.compter_quand_meme.iter().flatten().any(|n| *n == nom);
-        if pdf.is_some() && !quand_meme && pieces.fait_le(&nom, fait_le(&f.disque, aujourdhui)?, premier) {
+        if f.sorte != Sorte::Autre && !quand_meme && pieces.fait_le(&nom, fait_le(&f.disque, aujourdhui)?, premier) {
             continue;
         }
         let lues = lu_sur_image.into_iter().flatten().find(|p| p.fichier == nom);
-        match pdf {
-            Some(true) => {
+        match f.sorte {
+            Sorte::PdfTexte => {
                 let releve = match import::releve::du_pdf(&f.disque) {
                     Ok(r) => r,
                     Err(r) => {
