@@ -4,12 +4,15 @@
 //! refuses (`branchement` : le message) ; debloque, il propose aussi les compagnies reelles. Rien d'autre ne change :
 //! le meme moteur, la meme mise a jour (le bridage n'y joue aucun role, `compagnie::maj`).
 //!
-//! BRIDE TANT QUE RIEN NE DIT QU'IL EST DEBLOQUE : le logiciel n'est jamais debloque par defaut. Une installation neuve -- l'installeur, une archive de la Release decompressee dans un dossier
-//! neuf, un `logiciel/` dont un fichier aurait disparu -- part bridee ; seul un fichier qui dit « debloque » la debloque.
+//! DEBLOQUE TANT QUE RIEN NE DIT QU'IL EST BRIDE (Léandre, 05/12/2026 : « tu peux arriver débloqué maintenant […] tu
+//! peux débloquer pour tout le monde ») : une installation neuve -- l'installeur, une archive de la Release decompressee
+//! dans un dossier neuf -- part debloquee, et une installation posee sans `.edition.json` l'est a sa mise a jour ; seul
+//! un fichier qui dit « bride » la bride, et un `.edition.json` qui ne se lit pas la laisse bridee (rien de ce qui ne se
+//! lit pas ne debloque).
 //!
 //! Deux fichiers le disent, lus ici et nulle part ailleurs :
 //! - `.edition.json`, a cote de `logiciel/` : ce que le geste de l'accueil a retenu sur ce poste, `"edition": "bride"` ou
-//!   `"debloque"`. C'est le seul chemin du deblocage.
+//!   `"debloque"`. C'est le seul chemin du bridage.
 //! - `logiciel/EDITION.json`, `"edition": "bride"` : le PAQUET SOUDE, bride pour toujours, dont les envois sont joues et
 //!   qui ne poste a l'editeur que ses incidents ; le geste n'y fait rien. Propre a l'installation : la mise a jour ne le
 //!   touche pas (`compagnie::maj`, `PROPRES_A_L_INSTALLATION`), aucune archive n'en porte.
@@ -98,18 +101,19 @@ pub fn est_bride() -> bool {
 }
 
 /// Bride ou debloque, pour l'installation `inst` : le paquet soude reste bride ; sinon ce que le geste a retenu sur le
-/// poste (`.edition.json`) ; SINON BRIDE -- rien d'autre ne debloque.
+/// poste (`.edition.json`) ; SANS ELLE, DEBLOQUE. Un `.edition.json` qui ne se lit pas ne debloque pas.
 pub fn est_bride_de(inst: &Path) -> bool {
     if paquet_soude_de(inst) {
         return true;
     }
-    dit(&inst.join(FICHIER_GESTE)) != Some(EtatDuBridage::Debloque)
+    let geste = inst.join(FICHIER_GESTE);
+    geste.exists() && dit(&geste) != Some(EtatDuBridage::Debloque)
 }
 
 /// LE REFUS D'UN ENVOI DEPUIS UNE FICTIVE AJOUTEE, mot pour mot : le meme pour tout geste
 /// qui ferait partir quelque chose vers un organisme ou une personne. Sa classe : `EnvoiBride` (la page la reconnait et
 /// montre la phrase dans sa boite, `js/tuyau.js`).
-pub const REFUS_D_ENVOI: &str = "L'envoi n'est pas possible depuis la version démo. Pour 2027, et afin d'offrir un service de qualité, le nombre d'utilisateurs est restreint. N'hésitez pas à contacter Léandre (puppetpaie@gmail.com) avec une courte présentation et votre motivation pour débloquer le logiciel et faire partie des premiers utilisateurs.";
+pub const REFUS_D_ENVOI: &str = "L'envoi n'est pas possible depuis la version démo.";
 
 /// LE BRANCHEMENT DE LA COMPAGNIE `racine` (`envois::branchement`), choisi ici et nulle part ailleurs :
 /// - une FICTIVE AJOUTEE (`compagnies::est_ajoutee`) n'envoie rien : le message, `REFUS_D_ENVOI` ;
