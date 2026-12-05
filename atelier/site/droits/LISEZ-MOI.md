@@ -70,8 +70,8 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   cases que la route nomme (`parties`), « Enregistrer » et « Annuler ». Enregistrer pose la paie dans la case des
   corrections (`corrections`), remplie de ce que la route dit (`valeur`), comme « Modifier » dans les paies : un seul
   chemin, et la route recalcule ; la pièce passe à ✓.
-- `premier-ecran.json` : ce que la route rend sans charge (la réponse vide, le tableau vide, les arrêts et congés, la date anniversaire,
-  le dépôt), le dossier du dépôt à `null`. La page le pose dès l'ouverture, avec les mêmes fonctions que toute
+- `premier-ecran.json` : ce que la route rend sans charge (la réponse vide, la ligne qui mène aux indemnités de maternité, le tableau vide, les arrêts et congés, la date anniversaire,
+  le dépôt, les indemnités de maternité), le dossier du dépôt à `null`. La page le pose dès l'ouverture, avec les mêmes fonctions que toute
   réponse, pendant que le moteur se charge : on y tape, on y dépose, on y ajoute des lignes. Un test de structure le
   tient égal à la route (`moteur/tests/fichiers/structure.rs`) : la route changée, il se recopie. Le moteur prêt, la
   page fait le premier calcul seule, et ensuite tout se recalcule seul.

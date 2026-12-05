@@ -923,12 +923,24 @@ var dire = null;
     return s;
   }
 
+  // UNE LIGNE QUI MÈNE PLUS BAS : la question, et le lien vers le bloc que la route nomme (`vers`).
+  function renvoi(b) {
+    var p = el("p", "aide renvoi", b.question + " ");
+    var a = el("a", null, b.lien);
+    a.href = "#" + b.vers;
+    p.append(a, " ↓");
+    return p;
+  }
+
   // MES INDEMNITÉS DE MATERNITÉ : le titre, la case des jours payés par France Travail, la réponse en gras, puis ce que
   // la route dit dessous ; la dernière phrase porte « le calcul », replié, quand la route en rend un. Tout est dit par la
-  // route ; le début du congé est celui que la personne dit dans ses arrêts et congés.
+  // route ; le début du congé est celui que la personne dit dans ses arrêts et congés. Le bloc porte l'ancre où mène la
+  // ligne du haut (`renvoi`) ; la case des jours n'y est que quand la route la rend.
   function maternite(b) {
     var s = el("section", "bloc");
-    s.append(el("h3", null, b.titre), dessinerCase(b.jours_france_travail));
+    s.id = b.ancre;
+    s.append(el("h2", null, b.titre));
+    if (b.jours_france_travail) s.append(dessinerCase(b.jours_france_travail));
     if (b.reponse) {
       var p = el("p");
       p.append(el("b", null, b.reponse));
@@ -1662,7 +1674,7 @@ var dire = null;
     if (b.est === "case") cases.push(b);
     if (b.est === "visee") cases.push(b.case);
     if (b.est === "annee" && b.case) cases.push(b.case);
-    if (b.est === "maternite") cases.push(b.jours_france_travail);
+    if (b.est === "maternite" && b.jours_france_travail) cases.push(b.jours_france_travail);
     if (b.est === "paies") {
       cases.push(b.lignes);
       if (b.corrections) cases.push(b.corrections);
@@ -1701,6 +1713,7 @@ var dire = null;
   function bloc(b) {
     if (b.est === "case") return dessinerCase(b);
     if (b.est === "reponse") return reponse(b);
+    if (b.est === "renvoi") return renvoi(b);
     if (b.est === "visee") return visee(b);
     if (b.est === "annee") return annee(b);
     if (b.est === "cout") return cout(b);
