@@ -149,6 +149,8 @@ var dire = null;
   // ---------------------------------------------------------------- ce qu'on dépose et ce qu'on saisit
 
   var fichiers = [];
+  // Les pièces trop anciennes que la personne demande de compter quand même (`compter_quand_meme`), par leur nom.
+  var quandMeme = [];
   var aPoser = false;
   // Les pièces déposées que la route n'a pas encore lues : leur ligne dit « lecture… » jusqu'à sa réponse.
   var enLecture = [];
@@ -295,6 +297,7 @@ var dire = null;
   function retirerFichier(nom) {
     fichiers = fichiers.filter(function (f) { return f.nom !== nom; });
     enLecture = enLecture.filter(function (n) { return n !== nom; });
+    quandMeme = quandMeme.filter(function (n) { return n !== nom; });
     delete luesSurImage[nom];
     delete imagesDesPages[nom];
     delete reconnaissanceRatee[nom];
@@ -315,7 +318,7 @@ var dire = null;
 
   function garder() {
     try {
-      sessionStorage.setItem(GARDE, JSON.stringify({ saisie: saisie }));
+      sessionStorage.setItem(GARDE, JSON.stringify({ saisie: saisie, quandMeme: quandMeme }));
     } catch (e) {
       gardeRatee = "Si vous rechargez la page, ce que vous avez saisi sera perdu.";
     }
@@ -353,7 +356,10 @@ var dire = null;
       return;
     }
     try {
-      if (g) saisie = JSON.parse(g).saisie || {};
+      if (g) {
+        saisie = JSON.parse(g).saisie || {};
+        quandMeme = JSON.parse(g).quandMeme || [];
+      }
       if (f) {
         fichiers = JSON.parse(f).map(function (x) { return { nom: x.nom, octets: deBase64(x.octets) }; });
         enLecture = fichiers.map(function (x) { return x.nom; });
@@ -397,6 +403,8 @@ var dire = null;
     // Les mots reconnus sur les pièces en image encore déposées (`lu_sur_image`).
     var lues = fichiers.filter(function (f) { return luesSurImage[f.nom]; }).map(function (f) { return luesSurImage[f.nom]; });
     if (lues.length) c.lu_sur_image = lues;
+    var aCompter = quandMeme.filter(function (n) { return fichiers.some(function (f) { return f.nom === n; }); });
+    if (aCompter.length) c.compter_quand_meme = aCompter;
     return { charge: c, envoi: envoi };
   }
 
@@ -1473,6 +1481,19 @@ var dire = null;
         bouton.addEventListener("click", function () { remplirALaMain(p.fichier, r); });
         quoi.append(bouton);
       });
+      // Trop ancienne : le bouton que la route nomme la fait lire quand même.
+      if (p.compter) {
+        var compter = el("button", "remplir", p.compter);
+        compter.type = "button";
+        compter.addEventListener("click", function () {
+          quandMeme.push(p.fichier);
+          enLecture.push(p.fichier);
+          garder();
+          redessiner();
+          calculer();
+        });
+        quoi.append(compter);
+      }
       var x = el("button", "lien", b.retirer);
       x.type = "button";
       x.setAttribute("aria-label", b.retirer + " " + p.fichier);
