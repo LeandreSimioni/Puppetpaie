@@ -1041,17 +1041,9 @@ fn indemnite_de_rupture(
     }
     if fin_cdi == permanents::FinDeCdi::RuptureConventionnelle {
         // Deux rubriques pour une seule indemnite : l'impot depend d'un fait du salarie.
-        let Some(droit) = e.en_droit_a_la_retraite else {
-            return Err(socle::echec::cle(format!(
-                "{} : rupture conventionnelle -- il manque un fait, et il \
-                 change l'impot du salarie : est-il EN DROIT DE BENEFICIER \
-                 D'UNE PENSION de retraite d'un regime legalement \
-                 obligatoire ? S'il ne l'est pas, son indemnite n'est pas \
-                 imposable (CGI 80 duodecies 6°) ; s'il l'est, elle l'est. Le dire sur l'engagement.",
-                qui
-            ), "en_droit_a_la_retraite"));
-        };
-        if droit {
+        // « En droit à la retraite » est une case a cocher : decochee, il ne l'est pas, et l'indemnite n'est pas
+        // imposable (CGI 80 duodecies 6°) ; cochee, elle l'est.
+        if droit::fiche::cochee(e.en_droit_a_la_retraite) {
             rubrique = const { droit::catalogue::CodeDeRubrique::du_moteur("indemnite_rupture_conventionnelle_imposable") };
             supplement_rub = "indemnite_rupture_conventionnelle_supplement_imposable".into();
         }

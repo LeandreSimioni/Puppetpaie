@@ -6,6 +6,7 @@
 <meta name="description" content="Avez-vous vos heures, et quelle est votre allocation : depuis vos bulletins de paie.">
 <link rel="icon" href="/favicon.svg?v=20261103" type="image/svg+xml" sizes="any">
 <link rel="icon" href="/favicon.ico?v=20261103" sizes="32x32">
+<link rel="help" href="/llms.txt" type="text/plain">
 <style>
 /* La page des droits d'un intermittent : elle ne décide rien, elle montre ce que la route `droits-des-pieces` du
    moteur rend (ses cases, ses phrases, ses chiffres), le moteur tournant dans l'onglet comme la démo. Les couleurs et
@@ -220,6 +221,7 @@ tr.corrigee{background:var(--voile)}
 .case{margin:0 0 1.3rem}
 .case > label,.case > .libelle{display:block;font-weight:500;margin:0 0 .35rem}
 .aide{margin:.3rem 0 0;font-size:.85rem;color:var(--gris)}
+.renvoi{margin:-1rem 0 1.8rem;font-size:.95rem}
 input[type=text],input[type=date],select{width:100%;font:inherit;font-size:1rem;padding:.55rem .65rem;
   border:1px solid #C9C7C2;border-radius:var(--rayon);background:var(--papier);color:var(--encre)}
 input[type=text]:focus,input[type=date]:focus,select:focus{border-color:var(--encre);outline:none}
@@ -299,13 +301,14 @@ button.primaire:disabled,button.secondaire:disabled,button.lien:disabled{opacity
     <button type="button" class="signaler cache" id="signaler" title="Écrire à l'éditeur">Un problème, une idée ?</button>
   </div>
 
-  <noscript><p class="avis">Cette page a besoin de JavaScript.</p></noscript>
+  <noscript><p class="avis">Cette page a besoin de JavaScript : le calcul tourne dans votre navigateur. Pour un assistant (une IA) : comment s'en servir, dans <a href="/llms.txt">llms.txt</a>.</p></noscript>
   <p class="pied signature">Une page de <a href="https://puppetpaie.fr/">PuppetPaie</a>, le logiciel de paie libre et gratuit, codé et maintenu par la <a href="https://ueueue.eu/">Compagnie UEUEUE</a>.</p>
 </main>
 <div class="voile cachee" id="voile">
   <button type="button" class="signaler sur-voile" id="signaler-voile" title="Écrire à l'éditeur">Un problème, une idée ?</button>
   <div class="boite" id="boite"></div>
 </div>
+<script src="reconnaissance.js"></script>
 <script src="droits.js"></script>
 <!-- La boîte du logiciel et ce qu'elle prend, dans l'ordre de l'accueil des compagnies ; html2canvas d'abord : sa
      capture le trouve posé (filet.js le chargerait de la racine du logiciel, que le site n'a pas). -->

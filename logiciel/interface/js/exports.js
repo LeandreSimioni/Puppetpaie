@@ -24,7 +24,7 @@ async function dessinerExports() {
   brancherDroits();
   const cible = document.getElementById("exports-formulaire");
   try { EXPORTS = await api("exports-periodes"); }
-  catch (e) { cible.innerHTML = `<p class="discret">${echapper(e.message)}</p>`; return; }
+  catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   const p = EXPORTS;
   if (p.ecran.vide) {
     cible.innerHTML = `<p class="discret">${echapper(p.ecran.vide)}</p>`;
@@ -74,7 +74,7 @@ async function dessinerDossier() {
   const cible = document.getElementById("dossier-formulaire");
   if (!cible) return;
   try { DOSSIER = await api("dossier-formes"); }
-  catch (e) { cible.innerHTML = `<p class="discret">${echapper(e.message)}</p>`; return; }
+  catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   const f = DOSSIER;
   // Les cases de tous les gestes, chacune une fois, dans l'ordre où ils les nomment.
   const champs = [];
@@ -126,7 +126,7 @@ async function lancerDossier(g, bloc) {
   const repere = g.demande ? await repereCourrielsFictifs() : null;
   let r;
   try { r = await api(g.route, charge); }
-  catch (e) { cible.innerHTML = `<div class="encart erreur">${echapper(e.message)}</div>`; return; }
+  catch (e) { cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
   // Parti en fond : le bandeau dit la suite.
   if (partiEnFond(r)) { cible.innerHTML = `<p class="note">${echapper(r.phrase)}</p>`; return; }
   if (r.envoi) fenetreCourrielsFictifs("documents", repere);
@@ -201,7 +201,7 @@ function dessinerQuestions(opt) {
       if (logiciel) charge.logiciel = logiciel;
       try {
         EXPORTS.compta = await api("retenir-logiciel", charge);
-      } catch (e) { dire(e.message, "erreur"); }
+      } catch (e) { dire(e, "erreur"); }
       montrerLogiciel();
     };
     document.getElementById("x-logiciel").onchange = retenir;
@@ -246,7 +246,7 @@ async function montrerCourts(format) {
   if (!cible) return;
   let r;
   try { r = await api("libelles-courts", { format }); }
-  catch (e) { cible.innerHTML = `<div class="encart erreur">${echapper(e.message)}</div>`; return; }
+  catch (e) { cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
   cible.innerHTML = r.libelles.length ? `<div class="encart alerte">${echapper(r.phrase)}
     <button class="lien" id="x-courts-ouvrir">${echapper(r.ecran.raccourcir)}</button></div>` : "";
   if (r.libelles.length) document.getElementById("x-courts-ouvrir").onclick = () => ouvrirCourts(r.format);
@@ -259,7 +259,7 @@ async function montrerCourts(format) {
 async function ouvrirCourts(format, phrase) {
   let r;
   try { r = await api("libelles-courts", { format }); }
-  catch (e) { dire(e.message, "erreur"); return; }
+  catch (e) { dire(e, "erreur"); return; }
   const lignes = r.libelles.map((l, i) => `<tr>
       <td>${echapper(l.zone)}</td><td>${echapper(l.long)}</td>
       <td><input type="text" class="x-court" data-i="${i}" size="${l.largeur + 2}" value="${echapper(l.valeur)}"></td>
@@ -283,7 +283,7 @@ async function ouvrirCourts(format, phrase) {
     } catch (e) {
       const dit = document.getElementById("x-courts-dit");
       dit.className = "encart erreur";
-      dit.textContent = e.message;
+      dit.innerHTML = htmlDuRefus(e);
     }
   };
 }
@@ -316,7 +316,7 @@ async function lancerExport(apercu) {
   catch (e) {
     // Des libellés trop longs pour le format : le refus y renvoie.
     const courts = e.detail && e.detail.a_part && e.detail.a_part.libelles_courts;
-    cible.innerHTML = `<div class="encart erreur">${echapper(e.message)}${courts
+    cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}${courts
       ? ` <button class="lien" id="x-courts-refus">${echapper(EXPORTS.ecran.raccourcir)}</button>` : ""}</div>`;
     if (courts) document.getElementById("x-courts-refus").onclick = () => ouvrirCourts(courts);
     return;
@@ -469,7 +469,7 @@ function dessinerLivre(r, apercu) {
  *  clore n'ouvre rien. */
 async function boiteCloture(action) {
   let r;
-  try { r = await api("exercices"); } catch (e) { dire(e.message, "erreur"); return; }
+  try { r = await api("exercices"); } catch (e) { dire(e, "erreur"); return; }
   const x = r.exercices.find((e) => String(e.annee) === String(action.charge.annee));
   const g = x && x.gestes.find((y) => y.route === action.route);
   // L'année n'est plus à clore (close entre-temps) : ce que l'Historique en dit se dit ici.
@@ -482,7 +482,7 @@ async function boiteCloture(action) {
 async function lancerExportCompta(annee) {
   let r;
   try { r = await api("export-compta", { annee }); }
-  catch (e) { dire(e.message, "erreur"); return; }
+  catch (e) { dire(e, "erreur"); return; }
   const x = r.ecran;
   // Le débit et le crédit s'alignent à droite (les colonnes 3 et 4), l'analytique se lit en retrait.
   const classe = ["", "", "", "r", "r", "discret"];
@@ -524,7 +524,7 @@ async function dessinerDroits(charge) {
   cible.innerHTML = `<p class="discret">Lecture…</p>`;
   let d;
   try { d = await api("droits", charge); }
-  catch (e) { cible.innerHTML = `<p class="discret">${echapper(e.message)}</p>`; return; }
+  catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   const s = d.salarie;
   cible.innerHTML = `${d.case ? `<div class="e-cases" data-droits-cases>${caseDeRoute(d.case)}</div>` : ""}${!s ? "" : `
       <div class="droits-salarie">

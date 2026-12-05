@@ -167,16 +167,15 @@
 <section id="vue-configuration" class="vue cachee">
   <!-- LES SOUS-ONGLETS, DANS L'ORDRE OU L'ON VIENT. On ouvre la
        Configuration pour une personne, parfois pour un spectacle, rarement
-       pour la compagnie : c'est l'ordre du premier groupe, et la page
-       s'ouvre sur les salariés. Le second groupe ne sert qu'a l'installation
+       pour la compagnie. L'onglet s'ouvre toujours sur l'Employeur
+       (`revenirALEmployeur`, js/configuration.js). Le second groupe ne sert qu'a l'installation
        -- une fois, ou quand quelque chose a change (un mot de passe refuse,
        un nouveau signataire). -->
   <nav class="sous-onglets">
     <!-- DU PLUS GROS AU PLUS PETIT : l'employeur, ses
-         salariés, ses spectacles, les métiers. On ouvre toujours sur les
-         salariés : c'est la fiche qu'on touche le plus. -->
-    <button data-fiche="entreprise" data-place="Configuration › Employeur, Salariés, Spectacles">Employeur</button>
-    <button data-fiche="salarie" data-place="Configuration › Employeur, Salariés, Spectacles" class="actif">Salariés</button>
+         salariés, ses spectacles, les métiers. -->
+    <button data-fiche="entreprise" data-place="Configuration › Employeur, Salariés, Spectacles" class="actif">Employeur</button>
+    <button data-fiche="salarie" data-place="Configuration › Employeur, Salariés, Spectacles">Salariés</button>
     <button data-fiche="spectacle" data-place="Configuration › Employeur, Salariés, Spectacles">Spectacles</button>
     <!-- LES PORTES QUI SUIVENT ONT UNE ROUTE (`data-route`) : celle dont la fiche est avancée va, dans cet ordre, dans la
          liste « Avancé ▾ » (`rangerLAvance`, js/tuyau.js). -->
@@ -197,6 +196,8 @@
          dossier, tout dedans, aucun logiciel nomme. -->
     <!-- « Historique » nomme l'onglet des mois : le mot ne nomme qu'une chose. -->
     <button data-fiche="importer" data-route="importation-etat" data-place="Configuration › Reprendre l'historique">Reprendre l'historique</button>
+    <!-- LA PORTE D'AVANCÉ QU'ON REGARDE, sous son nom, soulignée (`montrerLaPorteAvancee`, js/tuyau.js). -->
+    <button type="button" class="avance-montree actif" hidden></button>
     <!-- AVANCÉ : un mot ; un clic ouvre la liste des portes rangées là, un clic ailleurs la ferme (js/tuyau.js). -->
     <span class="sous-onglets-avance" hidden>
       <button type="button" class="avance-ouvrir" aria-haspopup="menu" aria-expanded="false">Avancé ▾</button>

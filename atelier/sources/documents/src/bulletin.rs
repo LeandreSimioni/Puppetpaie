@@ -337,7 +337,8 @@ pub(crate) fn emploi_imprime(e: &engagement::Engagement, sal: &ChampsSalarie) ->
 
 pub fn convention_du_contrat(ent: &ChampsEntreprise, sp: Option<&droit::fiche::Spectacle>, sal: &ChampsSalarie, metier: Option<&droit::emplois::Metier>, jour: &Jour) -> R<(droit::fiche::Idcc, String)> {
     let Some(idcc_compagnie) = &ent.idcc else {
-        return Err(socle::echec::cle("La fiche Employeur ne dit pas sa convention collective : la choisir dans Configuration › Employeur.", "idcc"));
+        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Idcc)
+            .refus(socle::echec::Classe::Refuse, "Il manque la convention collective de la compagnie."));
     };
     let idcc = engagement::minima::idcc_du_contrat(idcc_compagnie, sp, sal, metier)?;
     let libelle = if idcc == droit::fiche::IDCC_1734 {

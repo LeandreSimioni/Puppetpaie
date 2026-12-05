@@ -509,15 +509,12 @@ pub(crate) fn noter_le_texte_qui_ne_se_pose_pas(racine: &std::path::Path, idcc: 
 /// logiciel n'envoie pas n'a rien a poser. Le texte envoye se lit d'abord par sa forme stricte et doit porter la
 /// convention et un article : sinon, rien ne se pose, et l'erreur remonte (l'ouverture en fait un incident).
 pub(crate) fn poser_le_texte_envoye(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
-    use std::io::Read as _;
     use droit::texte_de_convention::{envoye_sous, ENVOYEES};
     if !ENVOYEES.contains(idcc) {
         return Ok(());
     }
     let envoye = envoye_sous(&socle::fichiers::dossier_du_code(), idcc);
-    let compresse = std::fs::read(&envoye).map_err(|e| socle::echec::du_disque(&envoye, &e))?;
-    let mut octets = Vec::new();
-    flate2::read::GzDecoder::new(compresse.as_slice()).read_to_end(&mut octets).map_err(|e| socle::echec::du_disque(&envoye, &e))?;
+    let octets = octets_envoyes(&envoye)?.ok_or_else(|| socle::echec::du_disque(&envoye, &std::io::Error::from(std::io::ErrorKind::NotFound)))?;
     let chemin = fichier_de(racine, idcc)?;
     match std::fs::read(&chemin) {
         Ok(garde) if garde == octets => return Ok(()),
@@ -525,15 +522,48 @@ pub(crate) fn poser_le_texte_envoye(racine: &std::path::Path, idcc: &Idcc) -> R<
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(socle::echec::du_disque(&chemin, &e)),
     }
-    let texte = std::str::from_utf8(&octets).map_err(|e| socle::echec::au_chemin(format!("Ce n'est pas du texte ({}).", e), &envoye))?;
+    texte_envoye_lu(&octets, &envoye, idcc)?;
+    socle::ecriture::ecrire_octets_sur_le_disque(&chemin, &octets)
+}
+
+/// LE TEXTE QUE LE LOGICIEL ENVOIE de la convention `idcc` (`envoye_sous` dans le dossier des donnees livrees), lu ; aucun
+/// quand le logiciel n'envoie pas son texte (`ENVOYEES`, la seule liste qui le dit). Une convention envoyee dont le
+/// fichier manque est une installation abimee : l'erreur remonte, comme pour `poser_le_texte_envoye`.
+pub(crate) fn texte_envoye(idcc: &Idcc) -> R<Option<TexteDeLaConvention>> {
+    use droit::texte_de_convention::{envoye_sous, ENVOYEES};
+    if !ENVOYEES.contains(idcc) {
+        return Ok(None);
+    }
+    let envoye = envoye_sous(&socle::fichiers::dossier_du_code(), idcc);
+    let octets = octets_envoyes(&envoye)?.ok_or_else(|| socle::echec::du_disque(&envoye, &std::io::Error::from(std::io::ErrorKind::NotFound)))?;
+    Ok(Some(texte_envoye_lu(&octets, &envoye, idcc)?))
+}
+
+/// Les octets du texte envoye `envoye`, decompresses ; aucun s'il n'est pas la.
+fn octets_envoyes(envoye: &std::path::Path) -> R<Option<Vec<u8>>> {
+    use std::io::Read as _;
+    let compresse = match std::fs::read(envoye) {
+        Ok(o) => o,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(socle::echec::du_disque(envoye, &e)),
+    };
+    let mut octets = Vec::new();
+    flate2::read::GzDecoder::new(compresse.as_slice()).read_to_end(&mut octets).map_err(|e| socle::echec::du_disque(envoye, &e))?;
+    Ok(Some(octets))
+}
+
+/// Le texte envoye `envoye`, ses octets `octets`, lu par sa forme stricte : il doit porter la convention `idcc` et un
+/// article.
+fn texte_envoye_lu(octets: &[u8], envoye: &std::path::Path, idcc: &Idcc) -> R<TexteDeLaConvention> {
+    let texte = std::str::from_utf8(octets).map_err(|e| socle::echec::au_chemin(format!("Ce n'est pas du texte ({}).", e), envoye))?;
     let lu: TexteDeLaConvention = socle::forme::lire_texte(texte, "Le texte envoyé de la convention ne se lit pas.")?;
     if lu.idcc != *idcc {
-        return Err(socle::echec::au_chemin(format!("Il porte la convention {}, pas la {}.", lu.idcc, idcc), &envoye));
+        return Err(socle::echec::au_chemin(format!("Il porte la convention {}, pas la {}.", lu.idcc, idcc), envoye));
     }
     if !lu.porte_un_article() {
-        return Err(socle::echec::au_chemin("Il ne porte aucun article.", &envoye));
+        return Err(socle::echec::au_chemin("Il ne porte aucun article.", envoye));
     }
-    socle::ecriture::ecrire_octets_sur_le_disque(&chemin, &octets)
+    Ok(lu)
 }
 
 /// Le texte servi de la convention `idcc`, pris et pose (`tenir_a_jour`) ; l'echec du reseau porte la classe `Reseau`.

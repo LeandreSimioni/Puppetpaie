@@ -5,7 +5,8 @@ domaine (`index.html` est la page d'accueil, `utilisation/`, `confidentialite/` 
 ce que le logiciel ne fait pas, que demande la charte éditeurs DSN, art. 3), `fiche/` la page où
 un salarié prépare sa réponse à « Remplir ma fiche », `demo/` la démo du logiciel dans le navigateur, qui a sa propre
 politique de sécurité : `demo/LISEZ-MOI.md` ; `droits/` la page où un intermittent voit ses droits depuis ses
-bulletins, par le moteur de la démo, qui a aussi la sienne : `droits/LISEZ-MOI.md` ; `convention/` le texte d'une
+bulletins, par le moteur de la démo, qui a aussi la sienne : `droits/LISEZ-MOI.md` ; `contrat/` la page où un artiste ou un technicien voit si
+son contrat est au minimum de sa convention, par le même moteur, qui a la même : `contrat/LISEZ-MOI.md` ; `convention/` le texte d'une
 convention collective, par la route `convention` du même moteur, qui a la sienne : `convention/LISEZ-MOI.md`).
 
 ## Comment il part en ligne
@@ -23,6 +24,15 @@ servis du logiciel dans les trente derniers jours : le déploiement le demande a
 y écrit « PuppetPaie est utilisé par N employeurs. » (Léandre, 26/11/2026 : sur trente jours, ce sont les
 utilisateurs actifs). Le filet injoignable, ou aucun poste, la ligne s'efface : on n'écrit pas un
 chiffre qu'on n'a pas lu. La politique de sécurité interdit à la page d'aller le chercher elle-même.
+
+**Les conventions prises en charge.** La ligne `<!--CONVENTIONS-->` d'`index.html` est la place du tableau des
+conventions (le titre de sa section et sa liste). Personne ne l'écrit : à chaque « Publier », le logiciel publié le
+fabrique depuis sa route `conventions-prises` (`moteur-atelier conventions-accueil`) et la Release le joint sous le nom
+`conventions-accueil.html` ; le déploiement le prend dans la dernière Release et le pose à la place de la ligne, sans
+script. L'accueil dit ainsi ce que la dernière version publiée prend en charge. Si la Release ne le porte pas, le
+déploiement reprend le tableau déjà en ligne. La liste des conventions se déclare dans
+`logiciel/donnees/conventions-visees.json` ; une convention est cochée quand le logiciel envoie son texte. Cette marque
+ne s'écrit nulle part ailleurs dans la page : le déploiement remplace toute ligne qui la porte.
 
 Ce `LISEZ-MOI.md` n'est pas mis en ligne.
 

@@ -50,9 +50,9 @@ async function dessinerImprevus(mois) {
   let imprevus, fins;
   // Une lecture refusée se dit ; ce qu'elle aurait montré ne se montre pas.
   try { imprevus = await api("imprevus", { mois }); }
-  catch (e) { imprevus = null; dire(e.message, "erreur"); }
+  catch (e) { imprevus = null; dire(e, "erreur"); }
   try { fins = await api("fins-de-contrat", { mois }); }
-  catch (e) { fins = null; dire(e.message, "erreur"); }
+  catch (e) { fins = null; dire(e, "erreur"); }
   if (MOIS_AFFICHE && MOIS_AFFICHE !== mois) return;      // on a changé de mois entre-temps
   IMPREVUS = imprevus;
   FINS = fins;
@@ -237,7 +237,7 @@ function fermerMenuImprevu() {
 async function menuImprevu(ancre, ou) {
   fermerMenuImprevu();
   let n;
-  try { n = await nomenclaturesImprevus(); } catch (e) { dire(e.message, "erreur"); return; }
+  try { n = await nomenclaturesImprevus(); } catch (e) { dire(e, "erreur"); return; }
   const rupture = ou.div ? ruptureOuverte(ou.div) : null;
   const menu = poserLeMenu(ancre, `
     ${n.porte.map((c) => `<button type="button" data-choix="${echapper(c.code)}">${echapper(c.libelle)}
@@ -385,7 +385,7 @@ async function boiteDUnImprevu(lecture, ou) {
   if (p.carte && p.carte.numero) base.carte_numero = p.carte.numero;
   if (p.carte && p.carte.debut) base.carte_debut = p.carte.debut;
   let r;
-  try { r = await api(lecture, base); } catch (e) { dire(e.message, "erreur"); return; }
+  try { r = await api(lecture, base); } catch (e) { dire(e, "erreur"); return; }
   ouvrirBoite(`
     <h3 data-titre></h3>
     <div data-cases></div>
@@ -415,7 +415,7 @@ async function boiteDUnImprevu(lecture, ou) {
   bloc.addEventListener("change", async () => {
     const n = ++tour;
     let x;
-    try { x = await api(lecture, { ...base, ...saisiDans(bloc) }); } catch (e) { dire(e.message, "erreur"); return; }
+    try { x = await api(lecture, { ...base, ...saisiDans(bloc) }); } catch (e) { dire(e, "erreur"); return; }
     if (n === tour && bloc.isConnected) poser(x);
   });
   const enregistrer = async () => {
@@ -424,7 +424,7 @@ async function boiteDUnImprevu(lecture, ou) {
     if (!g) { dire(vue.dit.join(" "), "erreur"); return false; }
     let x;
     try { x = await api(g.route, { ...g.charge, ...saisiDans(bloc) }); }
-    catch (e) { dire(e.message, "erreur"); return false; }
+    catch (e) { dire(e, "erreur"); return false; }
     oublierLEcran(bloc);
     return (await etapeSuite(x, x.arret || x.suspension, p)) ? ENREGISTRE_PUIS_SUITE : true;
   };
@@ -477,7 +477,7 @@ async function etapeSuite(r, i, p) {
     const charge = g && chargeDuGeste(document.getElementById("su-geste"), g);
     if (charge) {
       try { await api(g.route, charge); }
-      catch (e) { dire(e.message, "erreur"); return; }
+      catch (e) { dire(e, "erreur"); return; }
     }
     const retirer = [...document.querySelectorAll("#boite [data-jour]:checked")]
       .map((x) => ({ rubrique: jours[+x.dataset.jour].rubrique, iso: x.value }));
@@ -498,7 +498,7 @@ async function dessinerImprevusDuSalarie(cle) {
   if (!cible || !cle) return;
   let r;
   try { r = await api("imprevus", { salarie: cle }); }
-  catch (e) { cible.innerHTML = `<p class="discret">${echapper(e.message)}</p>`; return; }
+  catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   NOMENCLATURES_IMPREVUS = NOMENCLATURES_IMPREVUS || r;
   if (CLE_ACTIVE !== cle) return;      // une autre fiche s'est ouverte entre-temps
   // Le plus récent d'abord, sous leur titre : la route les rend ainsi (`imprevus`, un salarié).

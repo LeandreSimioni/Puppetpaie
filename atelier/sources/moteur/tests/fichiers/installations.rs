@@ -15,6 +15,9 @@ fn le_fil_de_fond_ne_sort_pas_et_ne_touche_a_aucune_cle() {
     let racine = dossier_de_test("installations", "fil-de-fond");
     std::fs::create_dir_all(racine.join("config")).unwrap();
     let coffre = move |r: &Path| compagnie::coffre::Coffre::sur(r, r.join("cle"), socle::piece::Zone::lue("2026-10-22T10:00:00", socle::piece::format::InstantIso).valeur().unwrap());
+    let sesame = socle::secret::Secret::nouveau("sesame-123");
+    coffre(&racine).poser_ouverture(&sesame, None).unwrap();
+    coffre(&racine).tenir_ouvert(&sesame).unwrap();
     let r = racine.clone();
     let (reseau, cle) = std::thread::spawn(move || {
         socle::fil_de_fond::marquer();

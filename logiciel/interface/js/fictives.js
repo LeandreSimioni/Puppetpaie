@@ -18,7 +18,7 @@ const noteFictive = () => encart(ETAT && ETAT.note_fictive);
 async function repereCourrielsFictifs() {
   if (!enFictive()) return null;
   try { return (await api("courriels-fictifs", { apres: "￿" })).dernier; }
-  catch (e) { dire(e.message, "erreur"); return null; }
+  catch (e) { dire(e, "erreur"); return null; }
 }
 
 /* Le retour d'une signature jouée, le moteur le dit (`contresigne` de `courriels-fictifs`). Le circuit de chaque genre (ce que reçoit le destinataire,
@@ -43,7 +43,7 @@ async function fenetreCourrielsFictifs(genre, repere) {
   try {
     lu = await api("courriels-fictifs", { apres: repere });
     partis = lu.courriels;
-  } catch (e) { dire(e.message, "erreur"); return; }
+  } catch (e) { dire(e, "erreur"); return; }
   const c = lu.circuits[genre];
   if (!partis.length) return;
   let premier = partis[0];
@@ -140,7 +140,7 @@ async function fenetreCourrielsFictifs(genre, repere) {
       if (genre === "signature") {
         api("courriels-fictifs", { apres: partis[partis.length - 1].nom }).then((r) => {
           retours = r.courriels.filter((m) => m.contresigne && m.a === premier.a);
-        }).catch((e) => dire(e.message, "erreur"));
+        }).catch((e) => dire(e, "erreur"));
       }
     };
   });
@@ -164,7 +164,7 @@ async function fenetreCourrielsFictifs(genre, repere) {
         // Déjà relevée par la veille : plus rien n'attend, la fiche est là.
         else if (!r.attendues) fiche = premier.a;
       }
-    } catch (e) { dire(e.message, "erreur"); }
+    } catch (e) { dire(e, "erreur"); }
     if (retours.length || fiche) {
       if (etape === 2) dessiner();
       else document.querySelectorAll(".fictive-bulle")[2].classList.add("fait");

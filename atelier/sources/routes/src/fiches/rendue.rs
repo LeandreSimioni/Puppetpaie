@@ -634,6 +634,75 @@ pub(crate) fn case_a_redire(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche) -> 
     case_du_champ(ctx, &c, None, &|_: &[&str]| MotEcrit::Vide, mobilite)
 }
 
+/// Le libelle du lien qui ouvre une fiche sur la case a remplir, et celui qui ouvre une page de la Configuration.
+const REMPLIR_SUR_SA_FICHE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Remplir sur sa fiche");
+const Y_ALLER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Y aller");
+
+/// LA CASE A REMPLIR TELLE QUE LA ROUTE LA REND (`droit::fiche::CaseARemplir`), sous un refus (`enveloppe::APart`) ou
+/// sur la carte (`mois::ACompleter`) : ou elle vit (`ou`, par la cle du sous-onglet qui l'ouvre), la case que la fiche
+/// montre (`case`), l'endroit complet en mots, compose depuis la place de la case dans sa fiche (`champs-base.json` :
+/// son libelle, « Avancé ») et le nom de la fiche, et le libelle du lien qui y mene (`aller`). La page le dessine sous
+/// la phrase ; la ligne de commande le lit tel quel.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CaseARemplirVue {
+    ou: droit::fiche::OuRemplir,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    case: Option<CaseDeFiche>,
+    /// La case de sa structure qui manque, quand le refus la connait (`droit::fiche::CaseARemplir::dans`) : le lien y
+    /// porte le curseur.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dans: Option<droit::fiche::NomDeCase>,
+    endroit: String,
+    aller: String,
+}
+
+impl CaseARemplirVue {
+    /// La case `c`, rendue : la case que sa fiche montre (la forme lisible dont elle se deduit), sa case qui manque
+    /// quand le refus la connait, et l'endroit en mots. Une case que la table de sa fiche ne connait pas est un defaut
+    /// du logiciel.
+    pub(crate) fn de(c: &droit::fiche::CaseARemplir) -> R<CaseARemplirVue> {
+        let nom = c.ou.fiche().map(|f| f.nom());
+        let mut endroit = vec![c.ou.endroit()];
+        let mut case = None;
+        let mut dans = None;
+        if let (Some(nom), Some(k)) = (nom, c.case) {
+            let defaut = |k: &dyn std::fmt::Display| {
+                socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la case « {} » n'est pas dans la fiche {}.", k, nom))
+            };
+            let champ = champs::champ(nom, k)?.ok_or_else(|| defaut(&k))?;
+            let montre = champs::champ(nom, champ.a_l_ecran())?.ok_or_else(|| defaut(&k))?;
+            if montre.avance.is_some() {
+                endroit.push("Avancé".to_string());
+            }
+            endroit.push(montre.libelle.clone());
+            if let Some(d) = c.dans {
+                // La case de la structure que l'ecran montre : la forme lisible dont elle se deduit, ou elle-meme.
+                let parties = montre.champs.as_deref().ok_or_else(|| defaut(&format!("{}.{}", k, d)))?;
+                let de = |n: droit::fiche::NomDeCase| parties.iter().find(|p| p.cle.seul() == Some(n));
+                let partie = de(d).ok_or_else(|| defaut(&format!("{}.{}", k, d)))?;
+                let partie = match partie.derive_de.as_ref().and_then(|x| x.seul()) {
+                    Some(lisible) => de(lisible).ok_or_else(|| defaut(&format!("{}.{}", k, lisible)))?,
+                    None => partie,
+                };
+                endroit.push(partie.libelle.clone());
+                dans = partie.cle.seul();
+            }
+            case = Some(montre.cle);
+        }
+        let aller = match nom {
+            Some(_) => REMPLIR_SUR_SA_FICHE,
+            None => Y_ALLER,
+        };
+        Ok(CaseARemplirVue { ou: c.ou.clone(), case, dans, endroit: endroit.join(" › "), aller: aller.texte().to_string() })
+    }
+
+    /// La case a remplir que le refus `e` porte a part, rendue ; aucune s'il n'en porte pas.
+    pub(crate) fn du_refus(e: &socle::echec::Echec) -> R<Option<CaseARemplirVue>> {
+        e.forme_a_part::<droit::fiche::CaseARemplir>().map(CaseARemplirVue::de).transpose()
+    }
+}
+
 /// La case que la fiche montre pour la cle `k` : la forme lisible dont elle se deduit, ou elle-meme.
 fn a_l_ecran(table: &[Champ], k: CaseDeFiche) -> CaseDeFiche {
     match table.iter().find(|c| c.cle == k) {

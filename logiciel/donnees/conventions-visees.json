@@ -1,0 +1,19 @@
+{
+  "quoi": "Les conventions collectives que le logiciel veut porter, dans l'ordre ou l'accueil de puppetpaie.fr les montre (la section « Conventions prises en charge »), chacune son IDCC et son nom tel que l'accueil l'ecrit. La route `conventions-prises` les rend ; `droit::conventions_visees` les lit.",
+  "note": "Decision d'editeur (Leandre, 05/12/2026 : « les 13 en tout, c'est vraiment celles qu'on veut avoir dans le logiciel […] tu les laisses les 13 »). Qu'une convention soit prise en charge ne s'ecrit pas ici : elle l'est quand le logiciel envoie son texte entier (`conventions/<IDCC>.json.gz` de ces donnees), et la route le lit.",
+  "conventions": [
+    {"idcc": "3090", "nom": "Entreprises du secteur privé du spectacle vivant"},
+    {"idcc": "1285", "nom": "Entreprises artistiques et culturelles"},
+    {"idcc": "3097", "nom": "Production cinématographique"},
+    {"idcc": "2642", "nom": "Production audiovisuelle"},
+    {"idcc": "2412", "nom": "Production de films d’animation"},
+    {"idcc": "1734", "nom": "Artistes-interprètes engagés pour des émissions de télévision"},
+    {"idcc": "3241", "nom": "Télédiffusion"},
+    {"idcc": "1922", "nom": "Radiodiffusion"},
+    {"idcc": "1790", "nom": "Espaces de loisirs, d’attractions et culturels"},
+    {"idcc": "3252", "nom": "Entreprises au service de la création et de l’événement"},
+    {"idcc": "2121", "nom": "Édition"},
+    {"idcc": "2770", "nom": "Édition phonographique"},
+    {"idcc": "2411", "nom": "Chaînes thématiques"}
+  ]
+}

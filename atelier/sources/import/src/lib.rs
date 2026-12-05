@@ -11,6 +11,7 @@ pub mod aem_lu;
 pub mod attestes;
 pub mod bulletin_lu;
 pub mod certificat_lu;
+pub mod contrat_lu;
 pub mod caviardage;
 pub mod derniere_piece;
 pub mod dsn_aem;

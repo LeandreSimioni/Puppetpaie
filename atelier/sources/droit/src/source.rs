@@ -343,6 +343,14 @@ impl TexteALire {
         TexteALire { libelle: if a_l_article { "l'article" } else { "la convention" }.to_string(), adresse: Some(adresse) }
     }
 
+    /// « LIRE L'ARTICLE » : la meme adresse que `l_article`, dite au bout de la phrase d'une ligne d'un contrat depose
+    /// (route `relecture-des-contrats`, la maquette validee du 05/12/2026) : « Lire l'article » quand un passage cite
+    /// est un article de son texte, « Lire la convention » sinon.
+    pub fn lire_l_article(idcc: &crate::fiche::Idcc, cites: &[Source]) -> TexteALire {
+        let (adresse, a_l_article) = Self::ouverte(idcc, cites);
+        TexteALire { libelle: if a_l_article { "Lire l'article" } else { "Lire la convention" }.to_string(), adresse: Some(adresse) }
+    }
+
     /// L'adresse du texte de la convention `idcc`, ouvert a l'article et au passage que cite le premier des passages
     /// `cites` qui en est un article, et s'il l'est ; sans un tel passage, le texte entier.
     fn ouverte(idcc: &crate::fiche::Idcc, cites: &[Source]) -> (String, bool) {

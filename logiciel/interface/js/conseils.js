@@ -49,7 +49,7 @@ async function dessinerConseils(lus) {
       api("conseil-du-jour", { decalage: CONSEIL_DECALAGE }),
       api("conseils-resume"),
     ]);
-  } catch (e) { cible.innerHTML = ""; cible.dataset.peint = ""; dire(e.message, "erreur"); return; }
+  } catch (e) { cible.innerHTML = ""; cible.dataset.peint = ""; dire(e, "erreur"); return; }
   // Une lecture refusée à l'ouverture (`conseilsDe` l'a dite) ne montre rien.
   const c = jour && jour.conseil;
   const r = resume ? resume.conseils : [];
@@ -68,7 +68,7 @@ async function dessinerConseils(lus) {
       const j = await api("conseil-du-jour", { decalage: CONSEIL_DECALAGE });
       const bloc = cible.querySelector(".conseil-du-jour");
       if (bloc && j && j.conseil) bloc.firstElementChild.outerHTML = conseilHtml(j.conseil);
-    } catch (e) { dire(e.message, "erreur"); }
+    } catch (e) { dire(e, "erreur"); }
   };
 }
 
@@ -78,7 +78,7 @@ async function dessinerConseilsDuSalarie(cle) {
   if (!cible || !cle) return;
   let r;
   try { r = await api("conseils-salarie", { salarie: cle }); }
-  catch (e) { cible.innerHTML = ""; dire(e.message, "erreur"); return; }
+  catch (e) { cible.innerHTML = ""; dire(e, "erreur"); return; }
   if (CLE_ACTIVE !== cle) return;      // une autre fiche s'est ouverte entre-temps
   const liste = r.conseils;
   cible.innerHTML = liste.length

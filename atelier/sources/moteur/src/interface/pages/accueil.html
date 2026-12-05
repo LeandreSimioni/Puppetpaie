@@ -219,42 +219,45 @@
 <script>
   const err = document.getElementById("erreur");
   // UNE FICTIVE QUI SE TELECHARGE : la route se relit dans le delai qu'elle dit, jusqu'a ce qu'elle soit finie ;
-  // l'animation du logo (`/logo-anime.svg`, posee dans la page pour en tenir les animations), en pause, se place a la
-  // part recue, la barre dessous ; sans total connu, la barre va et vient et l'animation se joue seule.
+  // l'animation du logo (`/logo-anime.svg`, posee dans la page pour en tenir les animations) se joue pour de vrai, a sa
+  // vitesse, une fois, une demi-seconde apres le debut, et reste sur sa derniere image (le titre) jusqu'a la fin ; seule
+  // la barre dessous dit l'avancement (Leandre, 05/12/2026 : « c'est une vraie animation, pas un truc saccade ») ; sans
+  // total connu, la barre va et vient.
   const venue = document.getElementById("venue");
   const scene = document.getElementById("venue-scene");
   const barre = document.getElementById("venue-barre");
-  const DUREE_DE_L_ANIMATION = 9100; // ms : la duree de chaque animation de /logo-anime.svg
-  let partRecue = 0;
+  const ATTENTE_DE_L_ANIMATION = 500; // ms
   let animation = null;
+  let animationLancee = false;
   function placerLaScene() {
     scene.getAnimations({ subtree: true }).forEach((a) => {
-      a.pause();
-      a.currentTime = partRecue * DUREE_DE_L_ANIMATION;
+      a.currentTime = 0;
+      if (animationLancee) a.play();
+      else a.pause();
     });
   }
   function poserLaScene() {
+    animationLancee = false;
     animation = animation || fetch("/logo-anime.svg?v={{EMPREINTE}}")
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status))))
       .then((svg) => { scene.innerHTML = svg; placerLaScene(); })
       .catch((e) => console.error("L'animation de l'accueil ne se charge pas :", e));
+    placerLaScene();
+    setTimeout(() => { animationLancee = true; placerLaScene(); }, ATTENTE_DE_L_ANIMATION);
   }
   function avancer(a) {
     barre.setAttribute("aria-label", a.phrase);
     if (!a.fini && a.progression === null) {
       barre.classList.add("sans-total");
-      scene.getAnimations({ subtree: true }).forEach((x) => x.play());
       return;
     }
-    partRecue = a.fini ? 1 : Math.min(1, a.progression);
+    const p = a.fini ? 1 : Math.min(1, a.progression);
     barre.classList.remove("sans-total");
-    barre.firstElementChild.style.width = (100 * partRecue).toFixed(1) + "%";
-    barre.setAttribute("aria-valuenow", Math.round(100 * partRecue));
-    placerLaScene();
+    barre.firstElementChild.style.width = (100 * p).toFixed(1) + "%";
+    barre.setAttribute("aria-valuenow", Math.round(100 * p));
   }
   // La route `route` relue jusqu'a `fini`, sous le voile ; rend sa derniere reponse. Finie, le voile s'efface en fondu.
   async function suivre(route, charge) {
-    partRecue = 0;
     venue.classList.remove("fondu");
     venue.hidden = false;
     poserLaScene();
@@ -566,10 +569,11 @@
     if (e.target.closest("#venue-drive")) ouDire = "venue-drive-dit";
     else if (e.target.closest("#logiciel-ou")) ouDire = "logiciel-ou-dit";
   }, true);
+  // `texte` : une phrase, ou le refus d'une route (`refusDe`, js/avance.js), dont la phrase se dit.
   function dire(texte, type) {
     const el = document.getElementById(ouDire);
     if (!el) return;
-    el.textContent = texte || "";
+    el.textContent = (texte !== null && typeof texte === "object" ? refusDe(texte).phrase : texte) || "";
     el.className = type === "erreur" ? "dit erreur" : "dit";
   }
   (function () {

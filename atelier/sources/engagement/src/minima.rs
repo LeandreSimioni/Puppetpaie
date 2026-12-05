@@ -357,7 +357,7 @@ impl<'a> Cx<'a> {
             if let Some(m) = r.palier_qui_ne_se_compte_pas(Some(&self.compte), Some(&dite), self.grille) {
                 return Ok(Err(palier_qui_ne_se_compte_pas(m)));
             }
-            match minimum_de_la_rubrique(self.ctx, self.grille, r, Some(&self.compte), Some(&dite), jour, Some(&est))? {
+            match minimum_de_la_rubrique(&LuPour::Compagnie(self.ctx), self.grille, r, Some(&self.compte), Some(&dite), jour, Some(&est))? {
                 Ok(Some((montant, quoi, sources))) => trouves.push((&a.annexe, r, montant, quoi, sources)),
                 Ok(None) => {}
                 Err(e) => {
@@ -1101,7 +1101,7 @@ pub(crate) fn cachet_de_repetition(ctx: &Contexte, paie: &Paie) -> R<Option<Mini
             let Some(r) = a.rubrique(&droit::catalogue::CACHET_REPETITION) else { continue };
             // Les tarifs ne se lisent que si l'un de ses minimums en reprend un (`tarifs_repris`) ; ce qui empeche alors de
             // les lire remonte.
-            let tarifs = tarifs_repris(cx.ctx, &r.minima, Some(&cx.mois.premier_jour()))??;
+            let tarifs = tarifs_repris(&LuPour::Compagnie(cx.ctx), &r.minima, Some(&cx.mois.premier_jour()))??;
             let (m, montant) = match r.minimum_pour(Some(&cx.compte), None, cx.grille, None, tarifs.as_ref())? {
                 droit::minima::LePlusBas::Vaut((m, montant, _)) => (m, montant),
                 droit::minima::LePlusBas::Aucun => continue,
@@ -1145,7 +1145,7 @@ fn plancher_des_cachets(cx: &Cx) -> R<Result<Option<(MontantUnitaire, String)>, 
             if !declaree {
                 continue;
             }
-            let tarifs = match tarifs_repris(cx.ctx, &r.minima, Some(&cx.mois.premier_jour()))? {
+            let tarifs = match tarifs_repris(&LuPour::Compagnie(cx.ctx), &r.minima, Some(&cx.mois.premier_jour()))? {
                 Ok(t) => t,
                 Err(e) => return Ok(Err(e)),
             };
@@ -1333,7 +1333,7 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
     }
     let mut le_plus_bas: Option<Minimum> = None;
     'parties: for a in releve.annexes_de(cx.annexe.as_ref()) {
-        let tarifs = match tarifs_repris(cx.ctx, a.rubriques.iter().flat_map(|r| &r.minima), Some(jour))? {
+        let tarifs = match tarifs_repris(&LuPour::Compagnie(cx.ctx), a.rubriques.iter().flat_map(|r| &r.minima), Some(jour))? {
             Ok(t) => t,
             Err(e) => return Ok(Some(Err(e))),
         };
@@ -1350,7 +1350,7 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
                 let mut premiere = None;
                 for (code, n) in cachets {
                     let Some(r) = a.rubrique(code) else { continue 'parties };
-                    match minimum_de_la_rubrique(cx.ctx, cx.grille, r, compte, fiche, Some(jour), Some(&est))? {
+                    match minimum_de_la_rubrique(&LuPour::Compagnie(cx.ctx), cx.grille, r, compte, fiche, Some(jour), Some(&est))? {
                         Ok(Some((montant, quoi, sources))) => {
                             somme += *n * montant;
                             dits.push(if *n == Cachets::UN {
@@ -1398,7 +1398,7 @@ fn plancher_du_jour(cx: &Cx, c: &Convention, cachets: &BTreeMap<RegleDeRubrique,
     let jour = cx.mois.premier_jour();
     let mut le_plus_bas: Option<Minimum> = None;
     for a in parties {
-        let tarifs = match tarifs_repris(cx.ctx, a.rubriques.iter().flat_map(|r| &r.minima), Some(&jour))? {
+        let tarifs = match tarifs_repris(&LuPour::Compagnie(cx.ctx), a.rubriques.iter().flat_map(|r| &r.minima), Some(&jour))? {
             Ok(t) => t,
             Err(e) => return Ok(Some(Err(e))),
         };
@@ -1695,8 +1695,8 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
 /// compare a lui quand l'unite de sa rubrique est l'heure ; un cachet (ses heures sont un forfait) jamais, et une
 /// journee, une semaine ou un mois ne se ramene a l'heure qu'avec les heures de sa ligne, que l'aide d'une rubrique n'a
 /// pas. Rien : le minimum n'est pas sous le SMIC, ou ne se compare pas a lui.
-pub fn smic_par_dessus(ctx: &Contexte, code: &RegleDeRubrique, montant: MontantUnitaire, smic: MontantUnitaire) -> R<Option<MontantUnitaire>> {
-    if rubrique(&ctx.racine, code.code(), &ctx.lue_au)?.unite != Unite::Heure {
+pub fn smic_par_dessus(lu: &LuPour, code: &RegleDeRubrique, montant: MontantUnitaire, smic: MontantUnitaire) -> R<Option<MontantUnitaire>> {
+    if rubrique(lu.racine(), code.code(), &lu.lue_au())?.unite != Unite::Heure {
         return Ok(None);
     }
     Ok((montant < smic).then_some(smic))
@@ -1810,9 +1810,9 @@ pub struct CeQueFixeAuMetier {
     /// (`droit::emplois::Classification3090::administratif`), dans une compagnie de la 3090.
     administratif: Option<CleDeGrille>,
     /// Le metier, et la fiche Employeur au premier jour du mois, tels que la convention s'est lue : ce que lit le
-    /// salarie de la carte (`salarie`).
+    /// salarie de la carte (`salarie`). Un contrat depose n'a pas de fiche Employeur, ni de salarie.
     metier: emplois::Metier,
-    entreprise: droit::fiche::ChampsEntreprise,
+    entreprise: Option<droit::fiche::ChampsEntreprise>,
 }
 
 impl CeQueFixeAuMetier {
@@ -1853,13 +1853,14 @@ impl CeQueFixeAuMetier {
         contrat: Option<socle::date::PeriodeOuverte>,
     ) -> Option<SalarieDuMinimum<'a>> {
         let paye = contrat.and_then(|c| c.croise(&socle::date::Periode::du_mois(self.mois)))?;
+        let ent = self.entreprise.as_ref()?;
         Some(SalarieDuMinimum {
             idcc: &self.idcc,
             metier: &self.metier,
             fiche,
             par_la_grille,
             spectacle,
-            ent: &self.entreprise,
+            ent,
             au_mois: nature.au_mois(),
             duree_du_contrat: contrat.and_then(|c| c.fermee()).map(|c| c.duree()),
             jour: paye.fin(),
@@ -1875,12 +1876,14 @@ impl CeQueFixeAuMetier {
     /// ou le montant de chaque minimum se lit (`Convention::montant_du`), et la cle des cases du metier de la fiche du
     /// salarie qu'elle donne (ce qu'un minimum attend d'elle : `droit::minima::MinimumDeLAnnexe::si_salarie`). Le refus
     /// de reconnaitre l'organisation de la fiche (le bareme de l'annee manque) remonte : l'aide le dit (route
-    /// `convention-du-metier`).
-    pub fn grille(&self, ctx: &Contexte) -> R<(&Convention, droit::minima::ParLaGrille)> {
-        match grille_du_mois(ctx, &self.table, &self.idcc, self.organisation.as_ref(), self.mois)? {
-            Some((grille, _, par_la_grille, _)) => Ok((grille, par_la_grille)),
-            None => Err(manque(&self.idcc.to_string())),
-        }
+    /// `convention-du-metier`). Pour un contrat depose, sans compagnie, la grille qui lie au jour du contrat sans
+    /// organisation patronale (`grille_au`, comme `minimum_d_une_piece` la lit).
+    pub fn grille(&self, lu: &LuPour) -> R<(&Convention, droit::minima::ParLaGrille)> {
+        let trouvee = match lu {
+            LuPour::Compagnie(ctx) => grille_du_mois(ctx, &self.table, &self.idcc, self.organisation.as_ref(), self.mois)?.map(|(grille, _, par_la_grille, _)| (grille, par_la_grille)),
+            LuPour::Contrat { jour, .. } => grille_au(&self.table, &self.idcc, None, Some(*jour)).map(|(grille, _, par_la_grille)| (grille, par_la_grille)),
+        };
+        trouvee.ok_or_else(|| manque(&self.idcc.to_string()))
     }
 
     /// LES POURCENTAGES QU'UNE LIGNE NEUVE PREND, rubrique par rubrique : celui que chaque annexe de l'aide
@@ -1947,15 +1950,33 @@ pub fn ce_que_fixe_la_convention(
         }
     };
     let Some((ent, idcc)) = lue else { return Ok(None) };
+    releve_au_metier(idcc, metier, niveau, mois, Some(ent))
+}
+
+/// CE QUE LA CONVENTION `idcc` RELEVE POUR LE METIER `metier` D'UN CONTRAT DEPOSE, au `jour` du contrat, sans compagnie
+/// (la route `relecture-des-contrats`) : le meme releve que `ce_que_fixe_la_convention` (`releve_au_metier`), sans fiche
+/// Employeur : aucune annexe dite (l'aide les dit toutes), aucune organisation patronale, le niveau du catalogue. Une
+/// lecture : un metier que la convention ne releve pas, ou une convention sans table, rien.
+pub fn ce_que_fixe_la_convention_au_contrat(idcc: &Idcc, metier: &emplois::Metier, jour: Jour) -> R<Option<CeQueFixeAuMetier>> {
+    releve_au_metier(idcc.clone(), metier.clone(), None, jour.mois_civil(), None)
+}
+
+/// LE RELEVE DU METIER `metier` DANS LA CONVENTION `idcc` (`Convention::releve_du_metier`, le niveau `niveau` dit, sinon
+/// celui du catalogue, et le classement du catalogue), pour le mois `mois`, et ce que dit la fiche Employeur `entreprise`
+/// quand il y en a une (l'annexe, l'organisation patronale) : le seul chemin de `ce_que_fixe_la_convention` et de
+/// `ce_que_fixe_la_convention_au_contrat`.
+fn releve_au_metier(idcc: Idcc, metier: emplois::Metier, niveau: Option<&droit::minima::CleDeGrille>, mois: socle::mois::Mois, entreprise: Option<droit::fiche::ChampsEntreprise>) -> R<Option<CeQueFixeAuMetier>> {
     let tab = table()?;
-    let niveau = metier.niveau_de_l_aide(niveau);
     let classement = metier.cle_par_classement(&idcc)?;
     let Some(c) = tab.convention(&idcc) else { return Ok(None) };
-    let Some(releve) = c.releve_du_metier(code, niveau, classement.as_ref(), metier.personnel()) else { return Ok(None) };
-    let annexe = c.partie_de_l_entreprise(ent.annexe_convention.dite().copied());
-    let organisation = ent.organisation_patronale.dite().cloned();
+    let Some(releve) = c.releve_du_metier(&metier.code, metier.niveau_de_l_aide(niveau), classement.as_ref(), metier.personnel()) else { return Ok(None) };
+    let annexe = match &entreprise {
+        Some(ent) => c.partie_de_l_entreprise(ent.annexe_convention.dite().copied()),
+        None => None,
+    };
+    let organisation = entreprise.as_ref().and_then(|ent| ent.organisation_patronale.dite().cloned());
     let administratif = metier.classification_3090().and_then(|c| c.administratif.clone()).filter(|_| idcc == IDCC_3090);
-    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe, mois, organisation, administratif, metier, entreprise: ent }))
+    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe, mois, organisation, administratif, metier, entreprise }))
 }
 
 /// LES NIVEAUX QU'UNE CARTE DU MOIS `mois` PEUT DIRE POUR SON METIER `metier`, lu tel que l'engagement l'a choisi
@@ -2026,7 +2047,7 @@ pub const LE_TARIF: &str = "le tarif de la convention";
 /// ouvre la convention (`droit::minima::Minimum::sources`). Un minimum
 /// qui reprend un tarif du bareme (`droit::minima::TarifRepris`) le lit au meme jour (`tarifs_repris`).
 pub fn minimum_de_la_rubrique(
-    ctx: &Contexte,
+    lu: &LuPour,
     c: &Convention,
     r: &droit::minima::RubriqueDeLAnnexe,
     compte: Option<&droit::minima::CompteDuMois>,
@@ -2036,9 +2057,9 @@ pub fn minimum_de_la_rubrique(
 ) -> R<Result<Option<(MontantUnitaire, String, Vec<droit::source::Source>)>, Echec>> {
     if r.minima.is_empty() {
         let Some(jour) = jour else { return Ok(Ok(None)) };
-        return Ok(crate::tarif_et_passages(ctx, &r.rubrique, jour)?.map(|t| t.map(|(t, passages)| (t, LE_TARIF.to_string(), passages))));
+        return Ok(crate::tarif_et_passages(lu, &r.rubrique, jour)?.map(|t| t.map(|(t, passages)| (t, LE_TARIF.to_string(), passages))));
     }
-    let tarifs = match tarifs_repris(ctx, &r.minima, jour)? {
+    let tarifs = match tarifs_repris(lu, &r.minima, jour)? {
         Ok(t) => t,
         Err(e) => return Ok(Err(e)),
     };
@@ -2047,7 +2068,7 @@ pub fn minimum_de_la_rubrique(
 
 /// LE MINIMUM QU'UNE ANNEXE DE LA CONVENTION `c` FIXE A LA RUBRIQUE `r`, les tarifs du jour deja lus (`tarifs` ; aucun :
 /// un minimum qui reprend un tarif n'a pas de montant qui se lise) : la lecture commune de l'aide et de l'avertissement
-/// (`minimum_de_la_rubrique`) et d'une paie qu'un bulletin depose imprime, sans compagnie (`minimum_d_un_bulletin`). Le
+/// (`minimum_de_la_rubrique`) et d'une paie qu'une piece deposee imprime, sans compagnie (`minimum_d_une_piece`). Le
 /// plus bas de ses minimums qui vaut (`droit::minima::RubriqueDeLAnnexe::minimum_pour`), ce qu'il paie et ses sources ;
 /// rien : aucun ne vaut, ou l'un d'eux n'a pas de montant qui se lise ; `Ok(Err)` : un palier qui ne se compte pas, ou
 /// une case de la fiche que demande la majoration d'une ligne de grille reprise.
@@ -2094,12 +2115,59 @@ fn dit_abattu(m: &droit::minima::MinimumDeLAnnexe, abattement: Option<&droit::mi
 /// rattache a sa ligne saisie), aucun : un tarif ne se lit qu'a son jour, et le minimum qui le reprend n'a pas de
 /// montant qui se lise ; de meme quand le logiciel n'a pas le bareme de l'annee. `Ok(Err)` : ce que la compagnie a pose
 /// empeche de lire les tarifs ; qui lit le minimum le dit.
-pub fn tarifs_repris<'m>(ctx: &Contexte, minima: impl IntoIterator<Item = &'m droit::minima::MinimumDeLAnnexe>, jour: Option<&Jour>) -> R<Result<Option<droit::forme_bareme::Tarifs>, Echec>> {
+pub fn tarifs_repris<'m>(lu: &LuPour, minima: impl IntoIterator<Item = &'m droit::minima::MinimumDeLAnnexe>, jour: Option<&Jour>) -> R<Result<Option<droit::forme_bareme::Tarifs>, Echec>> {
     let Some(jour) = jour else { return Ok(Ok(None)) };
     if !minima.into_iter().any(|m| m.tarif_repris().is_some()) {
         return Ok(Ok(None));
     }
-    ctx.tarifs_conventionnels(jour)
+    lu.tarifs_conventionnels(jour)
+}
+
+/// POUR QUI SE LIT CE QUE LA CONVENTION FIXE A UN METIER (`CeQueFixeAuMetier`, l'aide de la route `convention-du-metier`) :
+/// une compagnie (sa fiche Employeur, son bareme), ou un contrat depose, sans compagnie (la route
+/// `relecture-des-contrats`) : sa convention, le catalogue et le bareme livres, depuis la racine de l'installation, et
+/// le jour du contrat ou se lit une rubrique.
+#[derive(Clone, Copy)]
+pub enum LuPour<'a> {
+    Compagnie(&'a Contexte),
+    Contrat { racine: &'a std::path::Path, idcc: &'a Idcc, jour: Jour },
+}
+
+impl LuPour<'_> {
+    /// La racine ou se lit le catalogue des rubriques.
+    pub fn racine(&self) -> &std::path::Path {
+        match self {
+            LuPour::Compagnie(ctx) => &ctx.racine,
+            LuPour::Contrat { racine, .. } => racine,
+        }
+    }
+
+    /// Le jour ou se lit une rubrique qu'on regarde sans ligne (son unite) : celui de la configuration de la compagnie,
+    /// ou celui du contrat.
+    fn lue_au(&self) -> Jour {
+        match self {
+            LuPour::Compagnie(ctx) => ctx.lue_au,
+            LuPour::Contrat { jour, .. } => *jour,
+        }
+    }
+
+    /// Les tarifs de la convention a `jour` (`Contexte::tarifs_conventionnels` ; sans compagnie,
+    /// `droit::contexte::tarifs_conventionnels_livres`).
+    pub fn tarifs_conventionnels(&self, jour: &Jour) -> R<Result<Option<droit::forme_bareme::Tarifs>, Echec>> {
+        match self {
+            LuPour::Compagnie(ctx) => ctx.tarifs_conventionnels(jour),
+            LuPour::Contrat { idcc, .. } => droit::contexte::tarifs_conventionnels_livres(idcc, jour),
+        }
+    }
+
+    /// Le SMIC horaire du calcul a `jour` (`Contexte::smic_livre` ; sans compagnie, `droit::contexte::smic_livre_au`) ;
+    /// `None` : le logiciel n'a pas le bareme de l'annee, et rien ne se compare a lui.
+    pub fn smic(&self, jour: &Jour) -> R<Option<MontantUnitaire>> {
+        match self {
+            LuPour::Compagnie(ctx) => Ok(ctx.smic_livre(jour)?.ok().flatten()),
+            LuPour::Contrat { .. } => droit::contexte::smic_livre_au(jour),
+        }
+    }
 }
 
 /// LES RUBRIQUES QUE LA CONVENTION DE LA COMPAGNIE PREVOIT POUR LE METIER `code` au `jour`, dans son annexe ou, quand
@@ -2114,21 +2182,21 @@ pub fn rubriques_prevues(ctx: &Contexte, code: &emplois::CodeEmploi, jour: Jour)
     })
 }
 
-// ------------------------------------------------------------ une paie qu'un bulletin depose imprime, sans compagnie
+// ------------------------------------------------------------ une paie qu'une piece deposee imprime, sans compagnie
 
-/// UNE LIGNE DE SALAIRE QU'UN BULLETIN DEPOSE IMPRIME (la page des droits d'un intermittent, sans compagnie) : la regle
-/// de sa rubrique (`droit::catalogue::Rubrique::regle`) et ce qu'elle paie d'une unite de cette rubrique, tel que le
-/// bulletin l'imprime (`crate::ligne::PaiementDeLigne::imprime`).
+/// UNE LIGNE DE SALAIRE QU'UNE PIECE DEPOSEE IMPRIME (un bulletin de la page des droits, un contrat de la relecture des
+/// contrats, sans compagnie) : la regle de sa rubrique (`droit::catalogue::Rubrique::regle`) et ce qu'elle paie d'une
+/// unite de cette rubrique, tel que la piece l'imprime (`crate::ligne::PaiementDeLigne::imprime`).
 #[derive(Debug, Clone)]
 pub struct LigneImprimee {
     pub regle: RegleDeRubrique,
     pub paye: MontantUnitaire,
 }
 
-/// UNE LIGNE IMPRIMEE SOUS LE MINIMUM DE SA CONVENTION (`minimum_d_un_bulletin`) : la regle de sa rubrique, ce qu'elle
+/// UNE LIGNE IMPRIMEE COMPAREE AU MINIMUM DE SA CONVENTION (`minimum_d_une_piece`) : la regle de sa rubrique, ce qu'elle
 /// paie d'une unite, le minimum, le nom que l'annexe qui le fixe donne au metier, et les passages qui le disent.
 #[derive(Debug, Clone)]
-pub struct SousLeMinimumImprime {
+pub struct MinimumDUneLigne {
     pub regle: RegleDeRubrique,
     pub paye: MontantUnitaire,
     pub minimum: MontantUnitaire,
@@ -2136,7 +2204,14 @@ pub struct SousLeMinimumImprime {
     pub sources: Vec<droit::source::Source>,
 }
 
-/// CE QUI EMPECHE DE COMPARER UNE PAIE D'UN BULLETIN DEPOSE A LA GRILLE DE SA CONVENTION (`minimum_d_un_bulletin`) :
+impl MinimumDUneLigne {
+    /// La ligne paie-t-elle moins que son minimum ?
+    pub fn sous(&self) -> bool {
+        self.paye < self.minimum
+    }
+}
+
+/// CE QUI EMPECHE DE COMPARER UNE PAIE D'UNE PIECE DEPOSEE A LA GRILLE DE SA CONVENTION (`minimum_d_une_piece`) :
 /// la page n'en dit rien, et l'editeur le recoit (la lecture ou la grille s'ameliore). Rien ne se devine (regle 1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -2145,6 +2220,8 @@ pub enum ManqueAuMinimum {
     ConventionNonLue,
     /// La table des minima n'a pas de grille pour la convention.
     ConventionSansGrille,
+    /// La plus ancienne grille que la table connait pour la convention entre en vigueur apres la paie.
+    GrilleDApres,
     /// Le bulletin n'imprime pas d'emploi, ou l'emploi imprime ne nomme aucun metier du catalogue, ou plusieurs.
     EmploiNonReconnu,
     /// La grille de la convention ne releve pas le metier.
@@ -2166,33 +2243,43 @@ pub enum ManqueAuMinimum {
 }
 
 impl ManqueAuMinimum {
+    /// Ce qui part chez l'editeur, pour une paie qui finit le `jour` : tout, sauf la grille d'apres une paie d'avant 2026,
+    /// que le logiciel n'a pas a avoir (Léandre, 23/11/2026 : « Si ça arrive avant 2026, on compare pas d'après moi » ;
+    /// `ecarts::COMPAREE_TOUJOURS_DES`).
+    pub fn va_a_l_editeur(self, jour: Jour) -> bool {
+        self != ManqueAuMinimum::GrilleDApres || jour.annee() >= crate::ecarts::COMPAREE_TOUJOURS_DES
+    }
+
     /// Ce qui a manque, en mots, pour l'editeur.
     pub fn dit(self) -> &'static str {
         match self {
-            ManqueAuMinimum::ConventionNonLue => "la convention ne se lit pas sur le bulletin",
+            ManqueAuMinimum::ConventionNonLue => "la convention ne se lit pas sur la pièce",
             ManqueAuMinimum::ConventionSansGrille => "la convention n'a pas de grille des minima",
+            ManqueAuMinimum::GrilleDApres => "la grille des minima connue entre en vigueur après la paie",
             ManqueAuMinimum::EmploiNonReconnu => "l'emploi imprimé ne nomme pas un seul métier du catalogue",
             ManqueAuMinimum::EmploiHorsDeLaGrille => "la grille ne relève pas ce métier",
             ManqueAuMinimum::RubriqueHorsDeLaGrille => "la grille ne règle pas cette rubrique pour ce métier",
-            ManqueAuMinimum::PalierNonCompte => "un palier dépend d'un fait que le bulletin ne dit pas",
+            ManqueAuMinimum::PalierNonCompte => "un palier dépend d'un fait que la pièce ne dit pas",
             ManqueAuMinimum::MontantNonLu => "un minimum n'a pas de montant qui se lise",
-            ManqueAuMinimum::Abattement => "la grille abat ses minimums pour une catégorie que le bulletin ne dit pas",
+            ManqueAuMinimum::Abattement => "la grille abat ses minimums pour une catégorie que la pièce ne dit pas",
             ManqueAuMinimum::TauxNonImprime => "une ligne de salaire n'imprime pas sa quantité ou son taux",
             ManqueAuMinimum::CachetsAVirgule => "une ligne de cachets imprime un nombre à virgule",
         }
     }
 }
 
-/// CE QU'UNE PAIE D'UN BULLETIN DEPOSE DIT DU MINIMUM DE SA CONVENTION : ses lignes sous le minimum, et, pour chaque
-/// ligne qui ne se compare pas, sa rubrique et ce qui a manque.
-#[derive(Debug, Clone, Default)]
-pub struct MinimumDUnBulletin {
-    pub sous: Vec<SousLeMinimumImprime>,
+/// CE QU'UNE PAIE D'UNE PIECE DEPOSEE DIT DU MINIMUM DE SA CONVENTION : chaque ligne comparee, et, pour chaque ligne
+/// qui ne se compare pas, sa rubrique et ce qui a manque ; et ce que le salarie compte dans le mois, tel que la
+/// comparaison l'a lu (aucun : les representations ne se comptent pas).
+#[derive(Debug, Clone)]
+pub struct MinimumDUnePiece {
+    pub comparees: Vec<MinimumDUneLigne>,
     pub manques: Vec<(Option<RegleDeRubrique>, ManqueAuMinimum)>,
+    pub compte: Option<droit::minima::CompteDuMois>,
 }
 
-/// LE MINIMUM DE LA CONVENTION `idcc` POUR CHAQUE LIGNE DE SALAIRE `lignes` D'UN BULLETIN DEPOSE, au `jour` de la fin de
-/// sa periode, pour le metier `metier` que son emploi nomme : sans compagnie, par le meme chemin que l'aide et
+/// LE MINIMUM DE LA CONVENTION `idcc` POUR CHAQUE LIGNE DE SALAIRE `lignes` D'UNE PIECE DEPOSEE (un bulletin, un
+/// contrat), au `jour` de la fin de sa periode, pour le metier `metier` que son emploi nomme : sans compagnie, par le meme chemin que l'aide et
 /// l'avertissement (`Convention::releve_du_metier`, la grille qui lie au jour, `grille_au`, et `minimum_aux_tarifs`).
 /// Ce que le bulletin dit tient lieu de compagnie : aucune organisation patronale (la grille liee est la base, ou un
 /// accord qui lie sans signataire), aucune fiche (un minimum qui attend une case de la fiche peut valoir : le plus bas),
@@ -2202,13 +2289,26 @@ pub struct MinimumDUnBulletin {
 /// `representations` (aucune : une ligne de representation ne dit pas ses cachets), les heures du contrat non dites
 /// (un palier qui les compte ne se choisit pas), et la paie a l'activite (INFERENCE : une ligne payee au cachet ou a
 /// l'heure, comme une paie d'intermittent, `droit::natures::Paie::Activite`).
-pub fn minimum_d_un_bulletin(idcc: &Idcc, metier: &emplois::Metier, jour: Jour, representations: Option<Cachets>, lignes: &[LigneImprimee]) -> R<MinimumDUnBulletin> {
-    let mut dit = MinimumDUnBulletin::default();
+pub fn minimum_d_une_piece(idcc: &Idcc, metier: &emplois::Metier, jour: Jour, representations: Option<Cachets>, lignes: &[LigneImprimee]) -> R<MinimumDUnePiece> {
+    // Sans representations comptees, aucun compte : une rubrique dont un palier les compte ne se compare pas (plus bas),
+    // et un palier aux heures du contrat ne se compte pas plus qu'avec lui.
+    let compte = representations.map(|representations| droit::minima::CompteDuMois {
+        representations,
+        heures_du_contrat: droit::minima::HeuresDuContrat::NonDites,
+        population: droit::natures::Paie::Activite,
+    });
+    let mut dit = MinimumDUnePiece { comparees: Vec::new(), manques: Vec::new(), compte };
     let t = table()?;
-    let (Some(base), Some((grille, _, _))) = (t.convention(idcc), grille_au(&t, idcc, None, Some(jour))) else {
+    let (Some(base), Some((grille, depuis, _))) = (t.convention(idcc), grille_au(&t, idcc, None, Some(jour))) else {
         dit.manques.push((None, ManqueAuMinimum::ConventionSansGrille));
         return Ok(dit);
     };
+    // Une grille ne vaut que du jour ou elle entre en vigueur : une paie d'avant la plus ancienne que la table connait
+    // n'a pas de grille ici (`ManqueAuMinimum::va_a_l_editeur` dit quand l'editeur le recoit).
+    if depuis.or(base.en_vigueur).is_some_and(|d| jour < d) {
+        dit.manques.push((None, ManqueAuMinimum::GrilleDApres));
+        return Ok(dit);
+    }
     let classement = metier.cle_par_classement(idcc)?;
     let Some(releve) = base.releve_du_metier(&metier.code, metier.niveau_de_l_aide(None), classement.as_ref(), metier.personnel()) else {
         dit.manques.push((None, ManqueAuMinimum::EmploiHorsDeLaGrille));
@@ -2218,13 +2318,6 @@ pub fn minimum_d_un_bulletin(idcc: &Idcc, metier: &emplois::Metier, jour: Jour, 
     if releve.ne_fixe_rien() {
         return Ok(dit);
     }
-    // Sans representations comptees, aucun compte : une rubrique dont un palier les compte ne se compare pas (plus bas),
-    // et un palier aux heures du contrat ne se compte pas plus qu'avec lui.
-    let compte = representations.map(|representations| droit::minima::CompteDuMois {
-        representations,
-        heures_du_contrat: droit::minima::HeuresDuContrat::NonDites,
-        population: droit::natures::Paie::Activite,
-    });
     let compte = compte.as_ref();
     'lignes: for l in lignes {
         let mut le_plus_bas: Option<(MontantUnitaire, String, Vec<droit::source::Source>)> = None;
@@ -2264,16 +2357,14 @@ pub fn minimum_d_un_bulletin(idcc: &Idcc, metier: &emplois::Metier, jour: Jour, 
             continue;
         }
         if let Some((minimum, nom, sources)) = le_plus_bas {
-            if l.paye < minimum {
-                dit.sous.push(SousLeMinimumImprime { regle: l.regle.clone(), paye: l.paye, minimum, metier: nom, sources });
-            }
+            dit.comparees.push(MinimumDUneLigne { regle: l.regle.clone(), paye: l.paye, minimum, metier: nom, sources });
         }
     }
     Ok(dit)
 }
 
 /// UN CACHET DE REPRESENTATION, celui que les paliers des grilles comptent (`cachet`) : la lecture que la page des droits
-/// fait des lignes d'un bulletin depose pour compter les representations du mois (`minimum_d_un_bulletin`).
+/// fait des lignes d'un bulletin depose pour compter les representations du mois (`minimum_d_une_piece`).
 pub fn est_une_representation(c: &RegleDeRubrique) -> R<bool> {
     cachet(c)
 }

@@ -109,18 +109,15 @@ impl Versement {
     /// La case de la fiche Employeur `ent` qui dit le jour d'un contrat de nature `nat`. Aucun texte ne fixe ce jour :
     /// seule la compagnie le connait, et le calcul refuse en nommant la case quand elle est vide.
     pub fn de_la_fiche(ent: &crate::fiche::ChampsEntreprise, nat: &Nature) -> R<Versement> {
-        let (dit, cle, qui) = match nat.au_mois() {
-            Some(au_mois) => (&ent.permanent.ouvrir(&au_mois).date_de_versement_permanents, "date_de_versement_permanents", "permanents"),
-            None => (&ent.date_de_versement_intermittents, "date_de_versement_intermittents", "intermittents"),
+        let (dit, case, qui): (_, crate::fiche::CaseDeFiche, _) = match nat.au_mois() {
+            Some(au_mois) => (&ent.permanent.ouvrir(&au_mois).date_de_versement_permanents, crate::fiche::CasePieceEntreprise::DateDeVersementPermanents.into(), "permanents"),
+            None => (&ent.date_de_versement_intermittents, crate::fiche::CaseEntreprise::DateDeVersementIntermittents.into(), "intermittents"),
         };
         match dit {
             Some(v) => Ok(*v),
-            None => Err(socle::echec::cle(
-                format!(
-                    "La fiche Employeur ne dit pas le jour du versement des salaires des {qui} : le choisir dans la configuration, \
-                     case « Jour du versement des {qui} »."
-                ),
-                cle,
+            None => Err(crate::fiche::CaseARemplir::de_l_entreprise(case).refus(
+                socle::echec::Classe::Refuse,
+                format!("Il manque le jour du versement des salaires des {qui}."),
             )),
         }
     }

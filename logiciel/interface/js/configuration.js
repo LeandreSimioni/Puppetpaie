@@ -4,7 +4,7 @@
 /* =======================================================================
    CONFIGURATION
    ===================================================================== */
-let FICHE_ACTIVE = "salarie";
+let FICHE_ACTIVE = "entreprise";
 let CLE_ACTIVE = null;
 /* Une fiche neuve est ouverte : `dessinerConfig` ne l'efface pas. */
 let FICHE_NEUVE = false;
@@ -20,6 +20,15 @@ document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((b) => {
     dessinerConfig();
   };
 });
+
+/* L'onglet « Configuration » s'ouvre toujours sur l'Employeur (js/tuyau.js, la navigation) : le sous-onglet qui se
+ * dessine ensuite. */
+function revenirALEmployeur() {
+  document.querySelectorAll(".sous-onglets button[data-fiche]").forEach((x) => x.classList.toggle("actif", x.dataset.fiche === "entreprise"));
+  FICHE_ACTIVE = "entreprise";
+  CLE_ACTIVE = null;
+  FICHE_NEUVE = false;
+}
 
 const ARCHIVES_VISIBLES = { salarie: false, spectacle: false };
 /* Ce qu'on cherche dans chaque liste ; gardé quand la liste se redessine. */
@@ -275,7 +284,7 @@ function dessinerConfig() {
           poserEtat(rep.etat);
           dire(rep.phrase);
           dessinerConfig();
-        } catch (err) { dire(err.message, "erreur"); }
+        } catch (err) { dire(err, "erreur"); }
       };
       const ouvrir = async (c) => {
         if (c !== CLE_ACTIVE && !(await quitterLEcran())) return;
@@ -340,7 +349,7 @@ const fenetreDuPoste = () => !!window.fenetrePuppetPaie;
 async function dessinerImportation(cible) {
   let e;
   try { e = await api("importation-etat"); } catch (err) {
-    cible.innerHTML = `<div class="encart erreur">${echapper(err.message)}</div>`;
+    cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(err)}</div>`;
     return;
   }
   // Le dossier d'import (`dossier` de `importation-etat`) : la fenêtre du poste l'ouvre ; ailleurs, son chemin se lit.
@@ -638,7 +647,7 @@ async function rafraichirEtatImportation() {
     const g = document.getElementById("import-gestes");
     if (g) { g.innerHTML = boutonsRanges(e.gestes); brancherLesGestes(g, e.gestes, {}, apresLImport); }
     return e;
-  } catch (e) { dire(e.message, "erreur"); return null; }
+  } catch (e) { dire(e, "erreur"); return null; }
 }
 
 /* L'aperçu, ou ce qui a été repris. Aucun logiciel n'y est nommé : les
@@ -736,7 +745,7 @@ let METIERS_FILTRE = "";
 async function dessinerMetiers(cible) {
   let r;
   try { r = await api("metiers-catalogue"); }
-  catch (e) { cible.innerHTML = `<p class="discret">${echapper(e.message)}</p>`; return; }
+  catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   const sansAccent = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const peindre = () => {
     const filtre = sansAccent(METIERS_FILTRE.trim());
@@ -774,7 +783,7 @@ async function dessinerMetiers(cible) {
           document.querySelectorAll("#metiers-liste details").forEach((d) => {
             if (garde.includes(d.dataset.famille)) d.open = true;
           });
-        } catch (e) { c.checked = !c.checked; dire(e.message, "erreur"); }
+        } catch (e) { c.checked = !c.checked; dire(e, "erreur"); }
       };
     });
   };
@@ -794,7 +803,7 @@ async function dessinerMetiers(cible) {
     </div>`;
   // Après un geste, l'état relu (la carte propose les métiers de la route etat), puis l'onglet redessiné.
   const apresUnGeste = async () => {
-    try { await relireEtat(); } catch (e) { dire(e.message, "erreur"); }
+    try { await relireEtat(); } catch (e) { dire(e, "erreur"); }
     await dessinerMetiers(cible);
   };
   brancherLesGestes(document.getElementById("metiers-gestes"), r.gestes, {}, apresUnGeste);
@@ -814,7 +823,7 @@ async function dessinerRubriques(cible) {
   const route = document.querySelector('.sous-onglets button[data-fiche="rubriques"]').dataset.route;
   let r;
   try { r = await api(route); }
-  catch (e) { cible.innerHTML = `<p class="discret">${echapper(e.message)}</p>`; return; }
+  catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   poserLesRubriques(cible, r);
 }
 
@@ -861,7 +870,7 @@ function poserLesRubriques(cible, r) {
       c.onchange = async () => {
         let y;
         try { y = await api(x.cocher.route, x.cocher.charge); }
-        catch (e) { c.checked = !c.checked; dire(e.message, "erreur"); return; }
+        catch (e) { c.checked = !c.checked; dire(e, "erreur"); return; }
         dire(y.phrase);
         poserLesRubriques(cible, y);
       };
@@ -893,7 +902,7 @@ function dessinerSuppression() {
 async function boiteSuppression() {
   let q;
   try { q = await api("compagnie-supprimer"); }
-  catch (e) { dire(e.message, "erreur"); return; }
+  catch (e) { dire(e, "erreur"); return; }
   // Une compagnie qui ne se supprime pas : le moteur dit pourquoi.
   if (!q.genre) { dire(q.phrase, "erreur"); return; }
   const reelle = q.genre === "reelle";
@@ -921,7 +930,7 @@ async function boiteSuppression() {
     try {
       const v = await api("sauvegarde-maintenant");
       etat.textContent = v.phrase;
-    } catch (e) { etat.textContent = e.message; }
+    } catch (e) { etat.innerHTML = htmlDuRefus(e); }
     bSauve.disabled = false;
   };
   document.getElementById("sup-confirmer").onclick = async () => {
@@ -933,6 +942,6 @@ async function boiteSuppression() {
     try {
       await api("compagnie-supprimer", { confirme: true, ...(mdp ? { motdepasse: mdp } : {}) });
       location.replace("/");
-    } catch (e) { document.getElementById("sup-erreur").textContent = e.message; }
+    } catch (e) { document.getElementById("sup-erreur").innerHTML = htmlDuRefus(e); }
   };
 }

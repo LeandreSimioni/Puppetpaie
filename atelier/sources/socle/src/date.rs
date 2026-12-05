@@ -1398,3 +1398,61 @@ impl<'de> serde::Deserialize<'de> for Jour {
     }
 }
 
+/// UNE DATE TAPEE QUI PEUT TAIRE SON ANNEE (Léandre, 05/12/2026 : on tape « 10/11 », la case devient « 10/11/2026 ») :
+/// entiere, `AAAA-MM-JJ` comme toute date lue (`Jour`), ou le jour et le mois seuls, `JJ/MM` (la barre, le point, le
+/// tiret ou l'espace entre eux, ou les quatre chiffres `JJMM` d'un clavier de chiffres). Le jour et le mois disent un
+/// jour qui existe au moins une annee (le 29 fevrier compris). La route qui la lit lui donne son annee
+/// (`dans_les_douze_mois_jusqu_au`) ; ce qui n'est ni l'une ni l'autre ne se lit pas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DateOuJourEtMois {
+    Date(Jour),
+    JourEtMois { jour: u32, mois: u32 },
+}
+
+impl DateOuJourEtMois {
+    /// LE JOUR QU'ELLE DIT DANS LES 12 MOIS QUI FINISSENT LE `fin`, ce jour compris : entiere, elle-meme ; sans annee,
+    /// l'annee de `fin` quand son jour et son mois ne viennent pas apres lui, sinon l'annee d'avant. Aucun : un 29 fevrier
+    /// que cette annee n'a pas (ces 12 mois n'en ont aucun).
+    pub fn dans_les_douze_mois_jusqu_au(self, fin: Jour) -> Option<Jour> {
+        match self {
+            DateOuJourEtMois::Date(j) => Some(j),
+            DateOuJourEtMois::JourEtMois { jour, mois } => {
+                let an = if (mois, jour) <= (fin.mois, fin.jour) { fin.an } else { fin.an - 1 };
+                Jour::nouveau(an, mois, jour)
+            }
+        }
+    }
+
+    /// Telle qu'elle s'est tapee : `AAAA-MM-JJ`, ou `JJ/MM`.
+    pub fn ecrite(self) -> String {
+        match self {
+            DateOuJourEtMois::Date(j) => j.iso(),
+            DateOuJourEtMois::JourEtMois { jour, mois } => format!("{:02}/{:02}", jour, mois),
+        }
+    }
+
+    /// Le jour et le mois que `texte` tape sans annee, s'il en tape un qui existe au moins une annee.
+    fn jour_et_mois(texte: &str) -> Option<DateOuJourEtMois> {
+        let t = texte.trim();
+        let deux = |a: &str| (!a.is_empty() && a.len() <= 2 && a.bytes().all(|c| c.is_ascii_digit())).then(|| a.bytes().fold(0u32, |n, c| n * 10 + u32::from(c - b'0')));
+        let (j, m) = match t.split_once(['/', '.', '-', ' ']) {
+            Some((j, m)) => (deux(j)?, deux(m)?),
+            None if t.len() == 4 && t.is_char_boundary(2) => (deux(&t[..2])?, deux(&t[2..])?),
+            None => return None,
+        };
+        // Une annee bissextile a tous les jours de chaque mois.
+        Jour::nouveau(2000, m, j).map(|_| DateOuJourEtMois::JourEtMois { jour: j, mois: m })
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for DateOuJourEtMois {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<DateOuJourEtMois, D::Error> {
+        let s = String::deserialize(d)?;
+        match Jour::du_texte(&s) {
+            Some(j) if j.iso() == s => Ok(DateOuJourEtMois::Date(j)),
+            _ => DateOuJourEtMois::jour_et_mois(&s)
+                .ok_or_else(|| serde::de::Error::custom(format!("{} n'est pas une date AAAA-MM-JJ, ni un jour et un mois JJ/MM", repr_texte(&s)))),
+        }
+    }
+}
+

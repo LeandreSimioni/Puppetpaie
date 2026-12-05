@@ -321,12 +321,17 @@ impl EffectifsParAnnee {
             return Ok(true);
         }
         let manquent: Vec<String> = fenetre.into_iter().filter(|a| !connues.contains_key(a)).map(|a| a.to_string()).collect();
-        Err(socle::echec::erreur(socle::echec::Classe::EffectifAbsent, format!(
+        // Ce qui manque : la date de la premiere embauche tant qu'elle n'est pas dite ; dite, l'effectif des annees qui
+        // manquent, que la fiche Employeur demande (« Dire ou poser l'effectif »), comme la ligne de « Pour démarrer ».
+        let a_remplir = match self.premiere_embauche {
+            None => crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::PremiereEmbauche),
+            Some(_) => crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Entreprise),
+        };
+        Err(a_remplir.refus(socle::echec::Classe::EffectifAbsent, format!(
             "Effectif de l'entreprise pour payer en {} : {}. Le seuil de {} salariés ne se franchit qu'après cinq années civiles \
 consécutives au-dessus (CSS, art. L. 130-1, II) : il manque l'effectif de {}. Une compagnie de moins de cinq ans dit la date \
-de sa première embauche (Configuration › Employeur) ; une plus ancienne dit l'effectif de chacune de ces années, tel que \
-l'Urssaf l'a calculé (Configuration › Employeur, « Pour démarrer » ou Avancé, « Dire ou poser l'effectif »). Le compte \
-rendu de nature 118 de l'Urssaf le remplace à son arrivée.{}",
+de sa première embauche ; une plus ancienne dit l'effectif de chacune de ces années, tel que l'Urssaf l'a calculé (« Dire \
+ou poser l'effectif »). Le compte rendu de nature 118 de l'Urssaf le remplace à son arrivée.{}",
             annee_paie,
             if connues.is_empty() {
                 "rien de connu".to_string()
@@ -339,7 +344,7 @@ rendu de nature 118 de l'Urssaf le remplace à son arrivée.{}",
             sans_zero::dit(seuil),
             manquent.join(", "),
             if grand {
-                " Une compagnie de moins de cinquante salariés décoche « Au moins 50 salariés » (Configuration › Employeur, Avancé)."
+                " Une compagnie de moins de cinquante salariés décoche « Au moins 50 salariés » (Avancé)."
             } else {
                 ""
             }
@@ -428,6 +433,31 @@ pub fn socle_livre_lu(an: Annee) -> R<Option<Pile>> {
     let Some(fichier) = fichier_du_socle(&dossier_du_code().join("baremes"), an)? else { return Ok(None) };
     let jour = an.premier_jour();
     Ok(Some(crate::forme_bareme::lire_le_socle(&fichier, &jour, None)?.0))
+}
+
+/// LES TARIFS DE LA CONVENTION `idcc` A `jour` SANS COMPAGNIE (un contrat depose, la route `relecture-des-contrats`) :
+/// le socle livre de l'annee et la couche de cette convention, comme `Contexte::tarifs_conventionnels` les lit, sans
+/// surcouche ni organisation patronale (aucune fiche ne la dit). `None` : le logiciel n'a pas le bareme de l'annee, ou
+/// ni le socle ni la convention n'en fixent ; `Ok(Err)` : la convention n'a pas de couche dans le socle de l'annee.
+pub fn tarifs_conventionnels_livres(idcc: &Idcc, jour: &Jour) -> R<Result<Option<crate::forme_bareme::Tarifs>, socle::echec::Echec>> {
+    let Some(fichier) = fichier_du_socle(&dossier_du_code().join("baremes"), jour.annee())? else { return Ok(Ok(None)) };
+    let (socle_an, _) = crate::forme_bareme::lire_le_socle(&fichier, jour, None)?;
+    let de_la_convention = match convention(&socle_an, idcc) {
+        Ok(couche) => couche.and_then(|c| c.tarifs_conventionnels.clone()),
+        Err(non_couverte) => return Ok(Err(non_couverte.into())),
+    };
+    // La couche de la convention remplace les tarifs du socle, comme a la fonte.
+    Ok(Ok(match de_la_convention {
+        Some(de_la_convention) => Some(de_la_convention),
+        None => socle_an.tarifs_conventionnels,
+    }))
+}
+
+/// LE SMIC HORAIRE LIVRE A `jour`, sans compagnie (`socle_livre_lu`, `smic_en_vigueur`) ; `None` : le logiciel n'a pas
+/// le bareme de l'annee, ou aucun SMIC n'y vaut encore ce jour-la.
+pub fn smic_livre_au(jour: &Jour) -> R<Option<MontantUnitaire>> {
+    let Some(pile) = socle_livre_lu(jour.annee())? else { return Ok(None) };
+    Ok(smic_en_vigueur(&pile.smic_horaire, jour)?.map(|(_, v)| socle::grandeurs::courte(v)))
 }
 
 /// CE QUE LE LOGICIEL NE LIVRE PAS POUR CALCULER UNE PAIE DE L'ANNEE `an` : le bareme de l'annee (`BaremeAbsent`), ou
@@ -1442,11 +1472,13 @@ impl Contexte {
             .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarie inconnu : {}.", repr_texte(cle.as_str()))))?;
         let champs = brute.au(jour);
         if champs.est_vide() {
-            return Err(socle::echec::erreur(
+            // Ce qui manque est la date de sa fiche, qu'aucune case ne porte : le refus mene a la fiche.
+            let ou = crate::fiche::OuRemplir::Salarie { cle: id.clone(), nom: self.nomme(cle) };
+            return Err(crate::fiche::CaseARemplir::page(ou).refus(
                 socle::echec::Classe::Manque,
                 format!(
                     "La fiche de {} ne dit rien au {} : sa premiere valeur est posterieure. Dater sa fiche a partir de ce jour \
-(Configuration, « a partir du »).",
+(« a partir du »).",
                     cle,
                     jour.jj_mm_aaaa()
                 ),
@@ -1593,9 +1625,9 @@ impl Contexte {
             Some(Err(pourquoi)) => (None, Some(pourquoi)),
             None => (
                 None,
-                Some(socle::echec::erreur(
+                Some(crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::TauxAtmp).refus(
                     socle::echec::Classe::TauxAtmpAbsent,
-                    format!("Le code risque et le taux AT/MP de {} ne sont pas dits. Ils se lisent sur la notification de la CARSAT (compte AT/MP sur net-entreprises) et se saisissent dans Configuration › Employeur, « Accidents du travail (AT/MP) ».",
+                    format!("Le code risque et le taux AT/MP de {} ne sont pas dits. Ils se lisent sur la notification de la CARSAT (compte AT/MP sur net-entreprises).",
                     an),
                 )),
             ),

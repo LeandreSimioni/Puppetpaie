@@ -885,7 +885,7 @@ pub(crate) fn dfs_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &IdSalari
         regle: "Le plafond de 7 600 € par année civile (arrêté du 4 septembre 2025, art. 9)",
         manque: "la déduction forfaitaire spécifique qu'elle a retenue",
         cumule: "la déduction forfaitaire spécifique déjà pratiquée",
-        case: "deduction_forfaitaire",
+        case: droit::fiche::CaseCumulsReprise::DeductionForfaitaire,
     };
     cumul_de_l_annee(ctx, mois, cle, Montant::ZERO, de, |r| r.deduction_forfaitaire, &cumul)
 }
@@ -1024,9 +1024,8 @@ dire ses kilomètres : le logiciel ne sait pas combien l'année en compte déjà
 /// (`Classe::Manque`) dit la date de la modification a faire.
 pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: &str, jour: Jour, m: Mois) -> R<droit::kilometrique::Vehicule> {
     let fiche = ctx.salarie_au(cle, &jour)?;
-    droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs).map_err(|phrase| {
-        socle::echec::erreur(
-            socle::echec::Classe::Manque,
+    droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs, cle, &ctx.nomme(cle)).map_err(|e| {
+        e.reformuler(|phrase| {
             format!(
                 "{} : indemnité kilométrique payée en {} (le {}). {} Datez la modification du {} ou d'avant.",
                 qui,
@@ -1034,8 +1033,8 @@ pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: &
                 jour.jj_mm_aaaa(),
                 phrase,
                 jour.jj_mm_aaaa()
-            ),
-        )
+            )
+        })
     })
 }
 
@@ -1141,7 +1140,7 @@ pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, mois: M
         regle: "Le contingent annuel et ses paliers",
         manque: "les heures supplémentaires qu'elle a payées",
         cumule: "les heures supplémentaires déjà payées",
-        case: "heures_supplementaires",
+        case: droit::fiche::CaseCumulsReprise::HeuresSupplementaires,
     };
     cumul_de_l_annee(ctx, mois, cle, Heures::ZERO, de, |r| r.heures_supplementaires, &cumul)
 }
@@ -1179,24 +1178,21 @@ pub(crate) fn exonere_des_mois_anterieurs(ctx: &Contexte, mois: Mois, cle: &IdSa
         regle: "La limite annuelle de 7 500 € (CGI 81 quater)",
         manque: "le montant net des heures en plus exonéré d'impôt",
         cumule: "le montant net des heures en plus déjà exonéré d'impôt",
-        case: "heures_en_plus_exonerees",
+        case: droit::fiche::CaseCumulsReprise::HeuresEnPlusExonerees,
     };
     cumul_de_l_annee(ctx, mois, cle, Montant::ZERO, de, |r| r.heures_en_plus_exonerees, &cumul)
 }
 
 /// CE QU'UN CUMUL DE L'ANNEE DIT DE LUI DANS SES REFUS : ce qu'il compte (`qui`), sa regle (`regle`), ce qu'une paie
 /// reprise ne dit pas de lui (`manque`), ce que la reprise des cumuls de la fiche en dit (`cumule`), et sa case dans
-/// cette reprise (`case`, sous `cumuls_reprise`).
+/// cette reprise (`case`).
 struct Cumul {
     qui: &'static str,
     regle: &'static str,
     manque: &'static str,
     cumule: &'static str,
-    case: &'static str,
+    case: droit::fiche::CaseCumulsReprise,
 }
-
-/// LA CASE DE LA REPRISE DES CUMULS, telle que la fiche et ses refus la nomment.
-const CUMULS_REPRISE: &str = "cumuls_reprise";
 
 /// LE CUMUL DE L'ANNEE CIVILE, strictement avant `mois`, de ce que `de` lit de chaque paie versee au salarie `cle`,
 /// validee ou reprise d'un ancien logiciel (`paies_versees`), depuis `zero`. Le cumul de l'annee ne se devine pas : un
@@ -1238,45 +1234,46 @@ ne se connaît pas. Rien n'est calculé.",
         Some(cle_de_la_reprise) => ctx.fiche_de(cle)?.reprise.ouvrir(&cle_de_la_reprise).cumuls_reprise.dite().cloned(),
         None => None,
     };
+    // La case que chaque refus de la reprise fait remplir : la reprise des cumuls, sur la fiche du salarie, a la case
+    // qui manque quand le refus la connait (sa date, ou ce cumul).
+    let reprise_des_cumuls = || droit::fiche::CaseARemplir::du_salarie(cle, &ctx.nomme(cle), droit::fiche::CasePieceSalarie::CumulsReprise);
+    let a_reprendre = |dans: Option<droit::fiche::CaseCumulsReprise>, phrase: String| {
+        let c = match dans {
+            Some(d) => reprise_des_cumuls().a_la_case(d),
+            None => reprise_des_cumuls(),
+        };
+        c.refus(socle::echec::Classe::Refuse, phrase)
+    };
+    let a_la_date = Some(droit::fiche::CaseCumulsReprise::Date);
     if reprise.as_ref().is_some_and(|r| r.date.is_none()) {
-        return Err(socle::echec::cle(
-            format!(
-                "{} de {} : la reprise des cumuls de l'année ne dit pas sa date. Écrire le premier jour du premier mois que \
-                 PuppetPaie paie, sur la fiche du salarié. Rien n'est calculé.",
-                qui, cle
-            ),
-            &format!("{}.date", CUMULS_REPRISE),
-        ));
+        return Err(a_reprendre(a_la_date, format!(
+            "{} de {} : la reprise des cumuls de l'année ne dit pas sa date : le premier jour du premier mois que \
+             PuppetPaie paie. Rien n'est calculé.",
+            qui, cle
+        )));
     }
     let datee = reprise.as_ref().and_then(|r| r.date.dite().copied().map(|d| (d, r))).filter(|(d, _)| d.annee() == mois.annee());
     let (depuis, mut total) = match datee {
         Some((date, r)) => {
             if date.mois_civil() > mois {
-                return Err(socle::echec::cle(
-                    format!(
-                        "{} de {} : la reprise des cumuls de l'année est datée du {}, après la paie de {} ; PuppetPaie paie \
-                         à partir de cette date. Corriger sa date sur la fiche du salarié. Rien n'est calculé.",
-                        qui,
-                        cle,
-                        date.jj_mm_aaaa(),
-                        mois.libelle(socle::mois::Graphie::Accentuee)
-                    ),
-                    &format!("{}.date", CUMULS_REPRISE),
-                ));
+                return Err(a_reprendre(a_la_date, format!(
+                    "{} de {} : la reprise des cumuls de l'année est datée du {}, après la paie de {} ; PuppetPaie paie \
+                     à partir de cette date. Corriger sa date. Rien n'est calculé.",
+                    qui,
+                    cle,
+                    date.jj_mm_aaaa(),
+                    mois.libelle(socle::mois::Graphie::Accentuee)
+                )));
             }
             let Some(avant) = de_la_reprise(r) else {
-                return Err(socle::echec::cle(
-                    format!(
-                        "{} de {} : la reprise des cumuls de l'année, datée du {}, ne dit pas {}. L'écrire sur la fiche du \
-                         salarié, tel que l'ancien logiciel l'avait cumulé avant cette date, 0 s'il n'y en avait pas. Rien \
-                         n'est calculé.",
-                        qui,
-                        cle,
-                        date.jj_mm_aaaa(),
-                        cumule
-                    ),
-                    &format!("{}.{}", CUMULS_REPRISE, case),
-                ));
+                return Err(a_reprendre(Some(*case), format!(
+                    "{} de {} : la reprise des cumuls de l'année, datée du {}, ne dit pas {}. L'écrire tel que l'ancien \
+                     logiciel l'avait cumulé avant cette date, 0 s'il n'y en avait pas. Rien n'est calculé.",
+                    qui,
+                    cle,
+                    date.jj_mm_aaaa(),
+                    cumule
+                )));
             };
             (Some(date), avant)
         }
@@ -1285,17 +1282,14 @@ ne se connaît pas. Rien n'est calculé.",
     for (m, paies) in &lues {
         if let Some(date) = depuis.filter(|d| *m < d.mois_civil()) {
             if paies.iter().any(|p| matches!(p, PaieAnterieure::Validee(_))) {
-                return Err(socle::echec::cle(
-                    format!(
-                        "{} de {} : une paie est validée ici en {}, avant le {} où la reprise des cumuls de l'année dit que \
-                         PuppetPaie paie. Corriger la date de la reprise sur la fiche du salarié. Rien n'est calculé.",
-                        qui,
-                        cle,
-                        m.libelle(socle::mois::Graphie::Accentuee),
-                        date.jj_mm_aaaa()
-                    ),
-                    &format!("{}.date", CUMULS_REPRISE),
-                ));
+                return Err(a_reprendre(a_la_date, format!(
+                    "{} de {} : une paie est validée ici en {}, avant le {} où la reprise des cumuls de l'année dit que \
+                     PuppetPaie paie. Corriger la date de la reprise. Rien n'est calculé.",
+                    qui,
+                    cle,
+                    m.libelle(socle::mois::Graphie::Accentuee),
+                    date.jj_mm_aaaa()
+                )));
             }
             continue;
         }
@@ -1308,33 +1302,27 @@ ne se connaît pas. Rien n'est calculé.",
                 (Some(x), None) => total = total + x,
                 (Some(x), Some(_)) if !reprise => total = total + x,
                 (_, Some(date)) => {
-                    return Err(socle::echec::cle(
-                        format!(
-                            "{} de {} : la reprise des cumuls de l'année est datée du {}, et l'ancien logiciel a encore payé \
-                             {} : sa date est le premier jour du premier mois que PuppetPaie paie, après le dernier que \
-                             l'ancien logiciel a payé. Corriger sa date sur la fiche du salarié. Rien n'est calculé.",
-                            qui,
-                            cle,
-                            date.jj_mm_aaaa(),
-                            m.libelle(socle::mois::Graphie::Accentuee)
-                        ),
-                        &format!("{}.date", CUMULS_REPRISE),
-                    ));
+                    return Err(a_reprendre(a_la_date, format!(
+                        "{} de {} : la reprise des cumuls de l'année est datée du {}, et l'ancien logiciel a encore payé \
+                         {} : sa date est le premier jour du premier mois que PuppetPaie paie, après le dernier que \
+                         l'ancien logiciel a payé. Corriger sa date. Rien n'est calculé.",
+                        qui,
+                        cle,
+                        date.jj_mm_aaaa(),
+                        m.libelle(socle::mois::Graphie::Accentuee)
+                    )));
                 }
                 (None, None) => {
-                    return Err(socle::echec::cle(
-                        format!(
-                            "{} de {} : la paie reprise de l'ancien logiciel en {} ne dit pas {}. {} se suit sur toute \
-                             l'année : dire sur la fiche du salarié, dans la reprise des cumuls de l'année, ce que l'ancien \
-                             logiciel avait cumulé à la date où PuppetPaie a pris la suite. Rien n'est calculé.",
-                            qui,
-                            cle,
-                            m.libelle(socle::mois::Graphie::Accentuee),
-                            manque,
-                            regle
-                        ),
-                        CUMULS_REPRISE,
-                    ))
+                    return Err(a_reprendre(None, format!(
+                        "{} de {} : la paie reprise de l'ancien logiciel en {} ne dit pas {}. {} se suit sur toute \
+                         l'année : dire dans la reprise des cumuls de l'année ce que l'ancien logiciel avait cumulé à la \
+                         date où PuppetPaie a pris la suite. Rien n'est calculé.",
+                        qui,
+                        cle,
+                        m.libelle(socle::mois::Graphie::Accentuee),
+                        manque,
+                        regle
+                    )))
                 }
             }
         }

@@ -98,12 +98,11 @@ body {
 .sous-onglets button.actif { color: var(--texte); border-bottom-color: var(--action); font-weight: bold; }
 .sous-onglets-installation { display: flex; gap: 2px; margin-left: auto; }
 .sous-onglets-installation button { font-size: 12.5px; padding-left: 8px; padding-right: 8px; }
-/* « Avancé ▾ » : un mot ; sa liste s'ouvre dessous, par-dessus la page. Le mot se marque comme un sous-onglet ouvert
-   quand l'écran regardé est dans sa liste. */
+/* « Avancé ▾ » : un mot ; sa liste s'ouvre dessous, par-dessus la page. L'écran regardé qui est dans sa liste se montre
+   juste avant lui, sous son nom, en sous-onglet ouvert (`.avance-montree`) ; le mot, lui, ne se souligne pas. */
 .sous-onglets-avance { position: relative; display: flex; }
 .sous-onglets-avance[hidden] { display: none; }
-.sous-onglets-avance:has(.avance-liste button.actif) > .avance-ouvrir {
-  color: var(--texte); border-bottom-color: var(--action); font-weight: bold; }
+.sous-onglets-avance:has(.avance-liste button.actif) > .avance-ouvrir { color: var(--texte); }
 .sous-onglets-avance > .avance-liste { position: absolute; top: 100%; left: 0; z-index: 30; margin-top: 4px;
   min-width: 13rem; padding: 4px 0; background: var(--carte); border: 1px solid var(--bord); border-radius: 4px;
   box-shadow: 0 6px 20px rgba(0,0,0,.15); display: flex; flex-direction: column; }
@@ -208,6 +207,7 @@ h2:first-child { margin-top: 0; }
 #regularisation > h2:first-child { margin-top: 22px; }
 h2 .discret { text-transform: none; letter-spacing: 0; font-weight: normal; }
 .discret { color: var(--discret); font-weight: normal; }
+.case-a-remplir { display: block; }
 
 /* ------------------------------------------------------------ formulaires */
 label { display: block; font-size: 12px; color: var(--discret); }
@@ -538,6 +538,15 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 }
 .chevron-pluri.avant { left: -10px; }
 .chevron-pluri.apres { right: -10px; }
+/* « Réduire » une carte validée ouverte : un trait, en haut à droite. */
+.engagement > .v-reduire {
+  position: absolute; top: 8px; right: 8px; z-index: 1;
+  /* Le meme bouton que « Reduire » de la fenetre (.fenetre-boutons) : le meme trait, le meme dessin. */
+  width: 34px; height: 26px; border: 0; background: transparent; color: var(--discret);
+  font: 13px/1 Arial, sans-serif; border-radius: 4px;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+}
+.engagement > .v-reduire:hover { background: var(--fond); color: var(--texte); }
 .supprimer { color: var(--erreur); border: none; background: none; font-size: 18px; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }

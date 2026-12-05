@@ -23,7 +23,10 @@
 //!   cumuls sous « Période » et « Cumul » (`cumuls`) ;
 //! - les deux ADRESSES (employeur, salarie) sans libelle : chacune est un bloc de rangs alignes dont un porte un code
 //!   postal ; celui de l'employeur est suivi de son Siret, de son code APE ou de sa convention.
-//! Un logiciel connu se reconnait a sa signature (`logiciels`) : le compte rendu le nomme, la lecture n'en fait rien.
+//! Un logiciel connu se reconnait a sa signature (`logiciels`) : le compte rendu le nomme. Sur une page du logiciel
+//! dont la table dit `catalogue` (PuppetPaie), une ligne se lit d'abord d'apres le catalogue livre des rubriques,
+//! chacune sous les libelles que son bulletin imprime (`engagement::calcul::libelles_au_bulletin`, la regle de
+//! `LigneBrut::designation`) ; un libelle qu'aucune n'imprime se cherche ensuite dans `lignes`.
 //!
 //! RIEN NE SE DEVINE (regle 1). Une page :
 //! - sans un mot (lettres en traces, scan : pas d'OCR) -> refus `sans texte` ;
@@ -638,9 +641,11 @@ pub struct Table {
     cotisations: Vec<(RegroupementDeComparaison, Vec<String>)>,
     /// (cumul, libelles canoniques).
     cumuls: Vec<(NomDeCumul, Vec<String>)>,
-    /// (nom, signature : les libelles qui doivent tous se trouver).
-    logiciels: Vec<(LogicielDUnBulletin, Vec<Vec<String>>)>,
+    /// (nom, signature : les libelles qui doivent tous se trouver, ses lignes se lisent-elles d'abord au catalogue).
+    logiciels: Vec<(LogicielDUnBulletin, Vec<Vec<String>>, bool)>,
     lignes: Vec<LigneTable>,
+    /// Chaque rubrique du catalogue livre, sous chaque libelle que le bulletin de PuppetPaie imprime pour elle.
+    du_catalogue: Vec<LigneTable>,
 }
 
 /// LA TABLE TELLE QU'ELLE S'ECRIT (`bulletins-lecture-base.json`), lue en sa forme : une cle inconnue (une mention, un
@@ -703,11 +708,13 @@ struct ResumesEcrits {
     net_imposable: Libelles,
 }
 
-/// La signature d'un logiciel : les libelles qui doivent tous se trouver sur la page.
+/// La signature d'un logiciel : les libelles qui doivent tous se trouver sur la page ; `catalogue` : ses lignes
+/// impriment les rubriques du catalogue livre (le bulletin de PuppetPaie) et se lisent d'abord d'apres lui.
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Signature {
     signature: Libelles,
+    catalogue: bool,
 }
 
 /// Ce que la table dit d'un libelle de ligne : sa rubrique, ou sa rubrique et les heures d'une unite (`null` : connu,
@@ -832,7 +839,8 @@ impl Table {
             pas: r.pas.canoniques("resumes.pas")?,
             net_imposable: r.net_imposable.canoniques("resumes.net_imposable")?,
         };
-        let logiciels = t.logiciels.iter().map(|(k, x)| Ok((k.clone(), x.signature.phrases(&format!("logiciels.{}.signature", k))?))).collect::<R<_>>()?;
+        let logiciels = t.logiciels.iter().map(|(k, x)| Ok((k.clone(), x.signature.phrases(&format!("logiciels.{}.signature", k))?, x.catalogue))).collect::<R<_>>()?;
+        let livrees = droit::catalogue::livrees()?;
         Ok(Table {
             mentions,
             entetes,
@@ -843,13 +851,28 @@ impl Table {
             cotisations: groupes(&t.cotisations, "cotisations")?,
             cumuls: groupes(&t.cumuls, "cumuls")?,
             logiciels,
-            lignes: lignes_de(&t.lignes)?,
+            lignes: lignes_de(&t.lignes, &livrees)?,
+            du_catalogue: lignes_du_catalogue(&livrees)?,
         })
     }
 
     /// Les libelles de lignes de paie que la table connait, et leur rubrique.
     pub fn lignes(&self) -> &[LigneTable] {
         &self.lignes
+    }
+
+    /// LA LIGNE QUE LE LIBELLE IMPRIME `libelle` NOMME, au catalogue d'abord (le libelle que le bulletin de PuppetPaie
+    /// imprime pour une rubrique), sinon dans la table : la lecture d'un contrat (`crate::contrat_lu`), qui imprime son
+    /// travail avec les mots d'une ligne de paie (« 3 cachets de représentation »).
+    pub fn ligne_nommee(&self, libelle: &str) -> Option<&LigneTable> {
+        self.ligne(&canon(libelle), true)
+    }
+
+    /// LA LIGNE CONNUE DU LIBELLE CANONIQUE `canon` : sur une page dont les lignes se lisent au catalogue (`catalogue`),
+    /// la rubrique qui l'imprime, sinon la table ; ailleurs, la table.
+    fn ligne(&self, canon: &str, catalogue: bool) -> Option<&LigneTable> {
+        let du_catalogue = if catalogue { self.du_catalogue.iter().find(|x| x.canon == canon) } else { None };
+        du_catalogue.or_else(|| self.lignes.iter().find(|x| x.canon == canon))
     }
 
     /// La cotisation que la ligne de cotisation imprimee `libelle` est (`cotisations` de la table) ; `None` : un libelle
@@ -879,8 +902,25 @@ impl Table {
     }
 }
 
-fn lignes_de(l: &[(String, Option<LigneEcrite>)]) -> R<Vec<LigneTable>> {
-    let livrees = droit::catalogue::livrees()?;
+/// LES LIGNES QUE LE BULLETIN DE PUPPETPAIE IMPRIME, une par libelle de chaque rubrique livree
+/// (`engagement::calcul::libelles_au_bulletin`). Deux rubriques qui imprimeraient le meme libelle ne se distingueraient
+/// pas a la lecture : le catalogue livre se refuse en le nommant.
+fn lignes_du_catalogue(livrees: &[droit::catalogue::Rubrique]) -> R<Vec<LigneTable>> {
+    let mut lignes: Vec<LigneTable> = Vec::new();
+    for r in livrees {
+        for libelle in engagement::calcul::libelles_au_bulletin(&r.libelle, r.unite) {
+            let c = canon(&libelle);
+            match lignes.iter().find(|x| x.canon == c) {
+                Some(x) if x.rubrique.as_ref() == Some(&r.code) => continue,
+                Some(x) => return Err(socle::refus!("« {} » est imprimé par deux rubriques du catalogue ({} et {}) : un bulletin ne dit pas laquelle", libelle, x.rubrique.iter().map(CodeDeRubrique::as_str).collect::<String>(), r.code)),
+                None => lignes.push(LigneTable { libelle, canon: c, rubrique: Some(r.code.clone()), heures: None, non_soumise: !r.soumis }),
+            }
+        }
+    }
+    Ok(lignes)
+}
+
+fn lignes_de(l: &[(String, Option<LigneEcrite>)], livrees: &[droit::catalogue::Rubrique]) -> R<Vec<LigneTable>> {
     let hors_assiette = |code: &CodeDeRubrique| livrees.iter().any(|r| r.code == *code && !r.soumis);
     let mut lignes: Vec<LigneTable> = Vec::new();
     for (libelle, valeur) in l {
@@ -1304,33 +1344,26 @@ pub struct MotSurImage<'a> {
     pub boite: [u32; 4],
 }
 
-/// `lire_sur_image(largeur, hauteur, mots, numero, table)` : la page numero `numero`, une image de `largeur` sur `hauteur`
-/// pixels dont on a reconnu les mots (par OCR, hors du moteur), lue comme une page d'un PDF. Les pixels se ramenent a des
-/// points en prenant la largeur de l'image pour celle d'une page A4, sans deformer la page : les distances que la lecture
-/// mesure (l'ecart des mots d'un libelle, la place des colonnes) sont en points.
-pub fn lire_sur_image(largeur: u32, hauteur: u32, mots: &[MotSurImage<'_>], numero: usize, table: &Table) -> Result<BulletinLu, Refus> {
-    let px = |n: u32| Mesure::par_son_texte(n);
-    let Some(l) = px(largeur).filter(|l| !l.est_nulle()) else {
-        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels", largeur, hauteur)));
-    };
-    let en_points = |n: u32| px(n).and_then(|n| n.fois_rapport(LARGEUR_A4, l));
-    let Some(h) = en_points(hauteur) else {
-        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels", largeur, hauteur)));
-    };
-    // Ce que la reconnaissance rend sans lettre ni chiffre (un trait du tableau, un point de poussiere) n'est pas un mot.
-    // Sa boite serre l'encre des lettres, quand celle d'un mot d'un PDF va d'un bord a l'autre de leurs chasses : elle
-    // s'elargit, de chaque cote, d'un dixieme de sa hauteur (`CHASSE`), pour que les ecarts entre les mots soient ceux
-    // que la lecture mesure sur un PDF.
-    // Un nombre a virgule que la reconnaissance coupe a sa virgule (« 130, » puis « 00 », la virgule laissant un blanc)
-    // se recolle : un nombre imprime ne finit pas par sa virgule, ses decimales la suivent sur le meme rang, a moins
-    // d'une hauteur de lettre.
-    // Deux mots d'une page ne se recouvrent pas : ce que la reconnaissance lit dans un autre mot (l'accent de « libellé »
-    // lu « AE ») n'en est pas un ; il s'en va, quand l'autre couvre plus de la moitie de sa boite et fait plus du double
-    // de sa hauteur.
+/// Un mot reconnu sur une image qui a une lettre ou un chiffre : ce qui n'en a pas (un trait du tableau, un point de
+/// poussiere) n'est pas un mot.
+pub(crate) fn a_une_lettre_ou_un_chiffre(texte: &str) -> bool {
+    texte.chars().any(char::is_alphanumeric)
+}
+
+/// `mots_de_l_image(mots, est_un_mot)` : LES MOTS RECONNUS SUR UNE PAGE EN IMAGE, tels qu'on les lit (la porte image des
+/// bulletins, `lire_sur_image`, et celle des contrats, `contrat_lu::LecteurDeContrats::lire_sur_image`), dans l'ordre
+/// de la reconnaissance : leur texte et leur boite en pixels. Ce que `est_un_mot` ne dit pas un mot s'en va.
+/// Deux mots d'une page ne se recouvrent pas : ce que la reconnaissance lit dans un autre mot (l'accent de « libellé »
+/// lu « AE ») n'en est pas un ; il s'en va, quand l'autre couvre plus de la moitie de sa boite et fait plus du double de
+/// sa hauteur.
+/// Un nombre a virgule que la reconnaissance coupe a sa virgule (« 130, » puis « 00 », la virgule laissant un blanc) se
+/// recolle : un nombre imprime ne finit pas par sa virgule, ses decimales la suivent sur le meme rang, a moins d'une
+/// hauteur de lettre.
+pub(crate) fn mots_de_l_image(mots: &[MotSurImage<'_>], est_un_mot: fn(&str) -> bool) -> Vec<(String, [u32; 4])> {
     let hauteur_de = |b: &[u32; 4]| u64::from(b[3].saturating_sub(b[1]));
     let aire = |b: &[u32; 4]| u64::from(b[2].saturating_sub(b[0])) * hauteur_de(b);
     let commune = |a: &[u32; 4], b: &[u32; 4]| u64::from(a[2].min(b[2]).saturating_sub(a[0].max(b[0]))) * u64::from(a[3].min(b[3]).saturating_sub(a[1].max(b[1])));
-    let lisibles: Vec<&MotSurImage<'_>> = mots.iter().filter(|m| m.texte.chars().any(char::is_alphanumeric)).collect();
+    let lisibles: Vec<&MotSurImage<'_>> = mots.iter().filter(|m| est_un_mot(m.texte)).collect();
     let dans_un_autre = |i: usize| {
         let m = lisibles[i];
         lisibles.iter().enumerate().any(|(k, x)| k != i && hauteur_de(&x.boite) > 2 * hauteur_de(&m.boite) && 2 * commune(&x.boite, &m.boite) > aire(&m.boite))
@@ -1351,7 +1384,26 @@ pub fn lire_sur_image(largeur: u32, hauteur: u32, mots: &[MotSurImage<'_>], nume
         }
         recolles.push((texte.to_string(), m.boite));
     }
-    let mots: Option<Vec<crate::releve::MotReleve>> = recolles
+    recolles
+}
+
+/// `lire_sur_image(largeur, hauteur, mots, numero, table)` : la page numero `numero`, une image de `largeur` sur `hauteur`
+/// pixels dont on a reconnu les mots (par OCR, hors du moteur), lue comme une page d'un PDF. Les pixels se ramenent a des
+/// points en prenant la largeur de l'image pour celle d'une page A4, sans deformer la page : les distances que la lecture
+/// mesure (l'ecart des mots d'un libelle, la place des colonnes) sont en points.
+pub fn lire_sur_image(largeur: u32, hauteur: u32, mots: &[MotSurImage<'_>], numero: usize, table: &Table) -> Result<BulletinLu, Refus> {
+    let px = |n: u32| Mesure::par_son_texte(n);
+    let Some(l) = px(largeur).filter(|l| !l.est_nulle()) else {
+        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels", largeur, hauteur)));
+    };
+    let en_points = |n: u32| px(n).and_then(|n| n.fois_rapport(LARGEUR_A4, l));
+    let Some(h) = en_points(hauteur) else {
+        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels", largeur, hauteur)));
+    };
+    // La boite d'un mot reconnu serre l'encre des lettres, quand celle d'un mot d'un PDF va d'un bord a l'autre de leurs
+    // chasses : elle s'elargit, de chaque cote, d'un dixieme de sa hauteur (`CHASSE`), pour que les ecarts entre les
+    // mots soient ceux que la lecture mesure sur un PDF.
+    let mots: Option<Vec<crate::releve::MotReleve>> = mots_de_l_image(mots, a_une_lettre_ou_un_chiffre)
         .into_iter()
         .enumerate()
         .map(|(ligne, (texte, boite))| {
@@ -1417,11 +1469,13 @@ fn lire_page(p: &crate::releve::PageRelevee, numero: usize, signale: &[&str], ta
     if table.annexe.iter().any(|a| page.present(a)) {
         return Err(Refus::Annexe);
     }
-    let logiciel = table.logiciels.iter().find(|(_, s)| s.iter().all(|x| page.present(x))).map(|(n, _)| n.clone());
+    let signe = table.logiciels.iter().find(|(_, s, _)| s.iter().all(|x| page.present(x)));
+    let au_catalogue = signe.is_some_and(|(_, _, c)| *c);
+    let logiciel = signe.map(|(n, _, _)| n.clone());
     let debuts = (0..page.mots.len())
         .map(|i| table.mentions.iter().position(|m| page.libelle_en(i, &m.libelles).is_some()))
         .collect();
-    let mut l = Lecteur { t: table, page, numero, support, inconnus, debuts, pris: Vec::new(), avertissements: Vec::new() };
+    let mut l = Lecteur { t: table, page, numero, support, inconnus, debuts, pris: Vec::new(), avertissements: Vec::new(), au_catalogue };
     l.lire(logiciel)
 }
 
@@ -1565,6 +1619,8 @@ struct Lecteur<'a> {
     /// Les mots pris par la valeur d'une mention.
     pris: Vec<usize>,
     avertissements: Vec<Avertissement>,
+    /// Les lignes de la page se lisent-elles d'abord au catalogue (sa signature est celle d'un logiciel `catalogue`) ?
+    au_catalogue: bool,
 }
 
 /// Un rang du corps : son libelle et ses nombres, chacun avec sa colonne.
@@ -2352,6 +2408,7 @@ impl<'a> Lecteur<'a> {
     fn corps(&mut self, t: &Tableau) -> Result<CorpsLu, Refus> {
         let rangs = self.rangs_du_corps(t)?;
         let table = self.t;
+        let au_catalogue = self.au_catalogue;
         let r_ = &table.resumes;
         let est = |libelle: &str, liste: &[String]| liste.iter().any(|x| x == libelle);
         let mut lu = Corps::default();
@@ -2381,7 +2438,7 @@ impl<'a> Lecteur<'a> {
             };
             let cl = canon(&libelle);
             // Une ligne hors de l'assiette (un defraiement) n'est pas dans le brut, ou que le bulletin l'imprime.
-            let (rubrique, heures, soumis) = match table.lignes.iter().find(|x| x.canon == cl) {
+            let (rubrique, heures, soumis) = match table.ligne(&cl, au_catalogue) {
                 Some(x) => (x.rubrique.clone(), x.heures, soumis && !x.non_soumise),
                 None => {
                     avertissements.push(Avertissement::LibelleInconnu(libelle.clone()));
@@ -3022,6 +3079,15 @@ impl<G: Copy> ValeurDUneImage<G> {
         match self {
             ValeurDUneImage::Sure(g) | ValeurDUneImage::AVerifier(g, _, _) => Some(*g),
             ValeurDUneImage::Absente(_) => None,
+        }
+    }
+
+    /// La valeur si elle est sure ; a verifier ou absente : aucune. Pour ce qui compte sans se montrer (les jours d'une
+    /// page : Leandre, 05/12/2026, « soit on peut les lire, soit on les compte pas »).
+    pub fn sure(&self) -> Option<G> {
+        match self {
+            ValeurDUneImage::Sure(g) => Some(*g),
+            ValeurDUneImage::AVerifier(..) | ValeurDUneImage::Absente(_) => None,
         }
     }
 

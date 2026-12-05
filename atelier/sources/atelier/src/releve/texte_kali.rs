@@ -33,7 +33,7 @@ use droit::fiche::Idcc;
 use droit::texte_de_convention::{
     AlignementDeConvention, AlignementVerticalDeConvention, AlineaDeConvention, ArticleDeLaConvention, BlocDuTexte, CaseDeConvention, ContenuDeCaseDeConvention,
     DivisionDeConvention, ElementDuPlan, MorceauDeConvention, RangeeDeConvention, RubriqueDuPlan, SectionDuPlan, StyleDeConvention, TableauDeConvention,
-    TexteDeLaConvention, TexteDuPlan,
+    TexteDeLaConvention, TexteDuPlan, ArchiveKali, LivraisonsLues, SourceDuTexte,
 };
 use socle::date::Jour;
 use socle::echec::R;
@@ -170,7 +170,7 @@ fn conteneur_de(manifeste: &crate::sources::Manifeste, idcc: &Idcc) -> R<IdDila>
 
 /// Lit la base KALI (l'archive globale la plus recente, puis les livraisons parues depuis, dans l'ordre) une fois, et rend
 /// les fichiers de chaque convention de `conteneurs`, dans leur ordre, et ce qui a ete lu (la note `source` du fichier).
-fn lire_la_base(source: &dyn Source, conteneurs: Vec<IdDila>) -> R<(Vec<FichiersDeLaConvention>, String)> {
+fn lire_la_base(source: &dyn Source, conteneurs: Vec<IdDila>) -> R<(Vec<FichiersDeLaConvention>, SourceDuTexte)> {
     let mut f: Vec<FichiersDeLaConvention> = conteneurs
         .into_iter()
         .map(|conteneur| FichiersDeLaConvention {
@@ -186,7 +186,8 @@ fn lire_la_base(source: &dyn Source, conteneurs: Vec<IdDila>) -> R<(Vec<Fichiers
     let glob = crate::releve::conventions::globale(source)?;
     dire(&format!("== base KALI entiere : {} ==", glob));
     passer(&mut f, &mut dila::tar_gz(source.flux(&format!("{}{}", crate::releve::conventions::BASE, glob))?))?;
-    let date_globale = Regex::new(r"(\d{8})").expect("motif").captures(&glob).map(|c| c[1].to_string()).ok_or_else(|| refus!("« {} » : une archive globale sans date", glob))?;
+    let archive = ArchiveKali::lire(&glob)?;
+    let date_globale = archive.du().aaaammjj();
     let livraisons: Vec<LivraisonDila> =
         dila::livraisons(&dila::page(source, crate::releve::conventions::BASE)?, "KALI")?.into_iter().filter(|l| l.jour().aaaammjj() >= date_globale).collect();
     dire(&format!("== {} livraison(s) depuis ==", livraisons.len()));
@@ -206,11 +207,8 @@ fn lire_la_base(source: &dyn Source, conteneurs: Vec<IdDila>) -> R<(Vec<Fichiers
     if let Some(e) = panne {
         return Err(e);
     }
-    let source = match livraisons.last() {
-        Some(l) => format!("Base KALI de la DILA (open data) : l'archive {}, puis {} livraison(s) jusqu'à celle du {}.", glob, livraisons.len(), l.jour().jj_mm_aaaa()),
-        None => format!("Base KALI de la DILA (open data) : l'archive {}.", glob),
-    };
-    Ok((f, source))
+    let lues = livraisons.last().map(|l| LivraisonsLues { nombre: livraisons.len(), derniere: l.jour() });
+    Ok((f, SourceDuTexte::de_la_base(archive, lues)))
 }
 
 // ------------------------------------------------------------------ le XML d'un fichier de la base
@@ -751,7 +749,7 @@ fn plan_du_conteneur(a: &mut Assemblage, racine: Node, ou: &str) -> R<Vec<Rubriq
 /// pas se range a la fin de son texte (le dire le compte) ; un article dont le texte n'est pas dans le conteneur n'a pas
 /// de place : la commande refuse en le nommant, son texte serait perdu. Les articles se rangent d'abord sous les
 /// sections en vigueur (`Assemblage`).
-fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: String, aujourdhui: Jour) -> R<TexteDeLaConvention> {
+fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: SourceDuTexte, aujourdhui: Jour) -> R<TexteDeLaConvention> {
     let ou = f.conteneur.texte();
     let fiche = f.fiche.as_deref().ok_or_else(|| refus!("{} : le conteneur n'est pas dans la base lue", ou))?;
     let doc = document(fiche, ou)?;

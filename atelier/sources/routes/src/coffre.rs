@@ -314,8 +314,6 @@ pub(crate) struct EtatDuCoffre {
     phrase: Phrase,
     pub(crate) services: Vec<ServiceDit>,
     mot_de_passe_pose: bool,
-    cle_poste: bool,
-    chemin_cle: String,
     pastille_mot_de_passe: Pastille,
     #[serde(skip_serializing_if = "Option::is_none")]
     couleur: Option<&'static str>,
@@ -849,7 +847,7 @@ struct ApplicationEcrite {
 }
 
 /// LE JETON GOOGLE TEL QU'IL SE SCELLE (`sceller_le_jeton`) : le rafraichissement, le compte, les permissions accordees.
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct JetonEcrit {
     #[serde(serialize_with = "socle::secret::ecrit")]
@@ -896,6 +894,8 @@ pub(crate) fn identifiants(racine: &Path) -> R<(Application, String)> {
 enum Jeton {
     Absent,
     Lu(JetonEcrit),
+    /// Le jeton est la, mais le coffre qui le scelle est ferme : la phrase dit comment l'ouvrir.
+    Ferme(Echec),
     Illisible(Echec),
 }
 
@@ -903,30 +903,112 @@ impl Jeton {
     /// Le jeton scelle sous la racine de la compagnie.
     fn de(racine: &Path) -> Jeton {
         let p = socle::fichiers::JETON_GOOGLE.dans(racine);
-        if !p.exists() {
-            return Jeton::Absent;
+        match socle::fichiers::present(&p) {
+            Ok(false) => return Jeton::Absent,
+            Ok(true) => {}
+            Err(e) => return Jeton::Illisible(e),
         }
         match Jeton::ouvrir(racine, &p) {
             Ok(j) => Jeton::Lu(j),
-            Err(e) => Jeton::Illisible(e),
+            Err(e) => match compagnie::coffre::Coffre::du_poste(racine).est_ouvert() {
+                Ok(false) => Jeton::Ferme(e),
+                Ok(true) => Jeton::Illisible(e),
+                Err(x) => Jeton::Illisible(x),
+            },
         }
     }
 
     fn ouvrir(racine: &Path, p: &Path) -> R<JetonEcrit> {
         // Une lecture impossible (droits) se range avec les refus du coffre : l'etat se lit.
         let brut = std::fs::read(p).map_err(|e| socle::echec::du_disque(p, &e))?;
-        let clair = compagnie::coffre::Coffre::du_poste(racine).deproteger(&brut, DESCRIPTION).map_err(|e| {
-            e.reformuler(|m| format!("{} Pour le jeton Google, le remede est : relier de nouveau le Drive (Configuration > Mots de passe).", m))
-        })?;
-        let texte = String::from_utf8(clair).map_err(|e| socle::echec::abime(p, e))?;
+        let lu = compagnie::coffre::Coffre::du_poste(racine).deproteger(&brut, DESCRIPTION)?;
+        // Scelle autrefois par l'ancienne cle du poste : il se recrit, scelle par le coffre.
+        // Sa date reste celle de la liaison, que l'ecran dit (`lie_le`).
+        if let Some(rescelle) = &lu.rescelle {
+            let lie = std::fs::metadata(p).and_then(|m| m.modified()).map_err(|e| socle::echec::du_disque(p, &e))?;
+            socle::ecriture::ecrire_octets_sur_le_disque(p, rescelle)?;
+            std::fs::File::options().write(true).open(p).and_then(|f| f.set_modified(lie)).map_err(|e| socle::echec::du_disque(p, &e))?;
+        }
+        let texte = String::from_utf8(lu.clair).map_err(|e| socle::echec::abime(p, e))?;
         socle::forme::lire_texte(&texte, "Le jeton Google ne se lit pas : relier de nouveau le Drive (Configuration › Mots de passe).")
+    }
+
+    /// LE JETON DE L'ACCUEIL de l'installation `inst` : avant qu'une compagnie soit la, aucun mot de passe du logiciel ne
+    /// ferme un coffre ; il ne s'ecrit donc pas, le processus le tient (`ACCUEIL`), le temps de la reprise. Celui qu'une
+    /// installation d'avant a scelle par l'ancienne cle du poste se lit encore tant que le processus n'en tient pas ; il ne
+    /// s'efface que par un geste (le relier, l'oublier), jamais par une lecture.
+    fn de_l_accueil(inst: &Path) -> Jeton {
+        if let Some(j) = accueil().get(inst) {
+            return Jeton::Lu(j.clone());
+        }
+        let p = socle::fichiers::JETON_GOOGLE.dans(inst);
+        match socle::fichiers::present(&p) {
+            Ok(false) => Jeton::Absent,
+            Ok(true) => match Jeton::ouvrir(inst, &p) {
+                Ok(j) => Jeton::Lu(j),
+                Err(e) => Jeton::Illisible(e),
+            },
+            Err(e) => Jeton::Illisible(e),
+        }
     }
 }
 
-/// Y a-t-il un jeton utilisable, sans rien demander au reseau : un jeton qui se lit. Ne leve jamais (l'ouverture
-/// l'appelle) : un jeton illisible, un coffre qui refuse, c'est « non ».
+/// Les jetons de l'accueil que ce processus tient, par installation, nommee comme les routes la nomment
+/// (`IdDeCompagnie::installation_de`, `Jeton::de_l_accueil`).
+static ACCUEIL: std::sync::Mutex<std::collections::BTreeMap<PathBuf, JetonEcrit>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+fn accueil() -> std::sync::MutexGuard<'static, std::collections::BTreeMap<PathBuf, JetonEcrit>> {
+    // Un fil qui a paniqué en le tenant n'a rien laissé à moitié : une insertion ou un retrait est entier.
+    match ACCUEIL.lock() {
+        Ok(t) => t,
+        Err(e) => e.into_inner(),
+    }
+}
+
+/// L'adresse du compte Google de l'accueil, sans reseau ; `None` : aucun.
+pub(crate) fn compte_de_l_accueil(inst: &Path) -> R<Option<String>> {
+    match Jeton::de_l_accueil(inst) {
+        Jeton::Lu(j) => Ok(Some(j.compte)),
+        Jeton::Absent => Ok(None),
+        Jeton::Ferme(e) | Jeton::Illisible(e) => Err(e),
+    }
+}
+
+/// LE CLIENT DU DRIVE DE L'ACCUEIL : celui d'une compagnie (`client_drive`), avec le jeton que le processus tient.
+pub(crate) fn client_drive_de_l_accueil(inst: &Path) -> Result<envois::drive::Client, envois::drive::ErreurGoogle> {
+    let (autorisation, adresses) = autorisation_avec(inst, Jeton::de_l_accueil(inst))?;
+    Ok(envois::drive::Client::nouveau(autorisation, adresses))
+}
+
+/// LIER LE COMPTE GOOGLE DE L'ACCUEIL : la meme autorisation que celle d'une compagnie ; le processus tient le jeton.
+pub(crate) fn lier_l_accueil(inst: &Path) -> R<String> {
+    let jeton = autoriser(inst)?;
+    let ecrit = JetonEcrit { rafraichissement: jeton.rafraichissement.clone(), compte: jeton.compte.clone(), permissions: jeton.permissions.clone() };
+    accueil().insert(inst.to_path_buf(), ecrit);
+    // Le fichier d'une installation d'avant, illisible ou non, ne sert plus : le compte vient d'etre lie de nouveau.
+    let p = socle::fichiers::JETON_GOOGLE.dans(inst);
+    if socle::fichiers::present(&p)? {
+        socle::fichiers::effacer(&p)?;
+    }
+    Ok(jeton.compte)
+}
+
+/// OUBLIER LE COMPTE GOOGLE DE L'ACCUEIL : le processus le lache, et le fichier d'une installation d'avant s'efface. Rend
+/// s'il y en avait un.
+pub(crate) fn oublier_l_accueil(inst: &Path) -> R<bool> {
+    let tenu = accueil().remove(inst).is_some();
+    let p = socle::fichiers::JETON_GOOGLE.dans(inst);
+    let ecrit = socle::fichiers::present(&p)?;
+    if ecrit {
+        socle::fichiers::effacer(&p)?;
+    }
+    Ok(tenu || ecrit)
+}
+
+/// Y a-t-il un compte lie, sans rien demander au reseau : un jeton qui se lit, ou que le coffre ferme garde. Ne leve
+/// jamais (l'ouverture l'appelle) : un jeton illisible, c'est « non ».
 pub fn autorise(racine: &Path) -> bool {
-    matches!(Jeton::de(racine), Jeton::Lu(_))
+    matches!(Jeton::de(racine), Jeton::Lu(_) | Jeton::Ferme(_))
 }
 
 /// QUAND LE DRIVE A ETE LIE, sans rien ouvrir : la date du fichier du jeton scelle (`sceller_le_jeton` l'ecrit a chaque
@@ -940,13 +1022,21 @@ pub(crate) fn lie_le(racine: &Path) -> R<Option<socle::paris::Moment>> {
     }
 }
 
-/// L'adresse du compte lie, sans reseau ; `None` : aucun jeton. Un jeton qui ne se lit pas n'est pas « aucun » : il se
-/// refuse, et l'ecran le dit (le relier de nouveau).
-pub(crate) fn compte_autorise(racine: &Path) -> R<Option<String>> {
+/// CE QUE L'ON SAIT DU COMPTE GOOGLE LIE, sans reseau : aucun, son adresse, le coffre ferme (la phrase dit comment
+/// l'ouvrir : ce n'est pas le jeton qui manque), ou un jeton qui ne se lit pas (le relier de nouveau).
+pub(crate) enum CompteGoogle {
+    Aucun,
+    Lie(String),
+    Ferme(Echec),
+    Illisible,
+}
+
+pub(crate) fn compte_autorise(racine: &Path) -> CompteGoogle {
     match Jeton::de(racine) {
-        Jeton::Lu(j) => Ok(Some(j.compte)),
-        Jeton::Absent => Ok(None),
-        Jeton::Illisible(e) => Err(e),
+        Jeton::Lu(j) => CompteGoogle::Lie(j.compte),
+        Jeton::Absent => CompteGoogle::Aucun,
+        Jeton::Ferme(e) => CompteGoogle::Ferme(e),
+        Jeton::Illisible(_) => CompteGoogle::Illisible,
     }
 }
 
@@ -999,14 +1089,19 @@ pub fn client_drive(racine: &Path) -> Result<envois::drive::Client, envois::driv
 /// Ce que le client du Drive (`client_drive`) et la corbeille (`corbeille_du_drive`) recoivent : l'autorisation lue sous
 /// `racine` et les adresses du poste. Aucun appel reseau.
 fn autorisation_du_drive(racine: &Path) -> Result<(envois::drive::Autorisation, envois::drive::Adresses), envois::drive::ErreurGoogle> {
+    autorisation_avec(racine, Jeton::de(racine))
+}
+
+/// L'autorisation sous `racine` (son application), avec le jeton `jeton` (celui de la compagnie, ou de l'accueil).
+fn autorisation_avec(racine: &Path, jeton: Jeton) -> Result<(envois::drive::Autorisation, envois::drive::Adresses), envois::drive::ErreurGoogle> {
     if let Some(refus) = refus_de_copie(racine) {
         return Err(refus.into());
     }
     let (application, _origine) = identifiants(racine)?;
-    let (rafraichissement, compte) = match Jeton::de(racine) {
+    let (rafraichissement, compte) = match jeton {
         Jeton::Absent => (Ok(None), None),
         Jeton::Lu(j) => (Ok(Some(j.rafraichissement)), Some(j.compte)),
-        Jeton::Illisible(e) => (Err(envois::drive::ErreurGoogle::from(e.reclasser(Classe::Google))), None),
+        Jeton::Ferme(e) | Jeton::Illisible(e) => (Err(envois::drive::ErreurGoogle::from(e.reclasser(Classe::Google))), None),
     };
     Ok((envois::drive::Autorisation { application, rafraichissement, compte }, adresses_du_poste()?))
 }
@@ -1043,9 +1138,15 @@ fn google_autoriser(ctx: &Contexte, mdp: Option<&socle::secret::Secret>) -> R<St
     lier_google(&ctx.racine)
 }
 
-/// L'AUTORISATION DE GOOGLE, SCELLEE SOUS `racine` (`config/google-jeton.bin`) : celle d'une compagnie (`google-autoriser`),
-/// ou celle de l'accueil, sous l'installation (`drive-lier`, `accueil::drive`). Rend l'adresse du compte lie.
+/// L'AUTORISATION DE GOOGLE D'UNE COMPAGNIE, SCELLEE SOUS `racine` (`config/google-jeton.bin`, `google-autoriser`). Rend
+/// l'adresse du compte lie.
 pub(crate) fn lier_google(racine: &Path) -> R<String> {
+    let jeton = autoriser(racine)?;
+    sceller_le_jeton(racine, &jeton)
+}
+
+/// L'autorisation de Google, avec l'application lue sous `racine` (`google_autorisation::autoriser`).
+fn autoriser(racine: &Path) -> R<envois::google_autorisation::JetonGoogle> {
     let (application, _) = identifiants(racine).map_err(|e| e.reclasser(Classe::Refuse))?;
     let dire_url = |u: &socle::garde_reseau::Url| {
         eprintln!("La fenetre de Google, a ouvrir dans le navigateur si elle ne s'ouvre pas seule : {}", u);
@@ -1053,12 +1154,11 @@ pub(crate) fn lier_google(racine: &Path) -> R<String> {
             eprintln!("Le navigateur ne s'ouvre pas : {}", e.phrase);
         }
     };
-    let jeton = envois::google_autorisation::autoriser(&application, &adresses_de_l_autorisation()?,envois::google_autorisation::DELAI_AUTORISATION, &dire_url, &|m| eprintln!("{}", m))?;
-    sceller_le_jeton(racine, &jeton)
+    Ok(envois::google_autorisation::autoriser(&application, &adresses_de_l_autorisation()?, envois::google_autorisation::DELAI_AUTORISATION, &dire_url, &|m| eprintln!("{}", m))?)
 }
 
 /// Le jeton que l'autorisation a obtenu (`google_autorisation::autoriser`) et l'adresse du compte, dans un seul fichier
-/// scelle par la cle du poste. Rend l'adresse du compte lie.
+/// scelle par le coffre de la compagnie. Rend l'adresse du compte lie.
 fn sceller_le_jeton(racine: &Path, jeton: &envois::google_autorisation::JetonGoogle) -> R<String> {
     let ecrit = JetonEcrit { rafraichissement: jeton.rafraichissement.clone(), compte: jeton.compte.clone(), permissions: jeton.permissions.clone() };
     let brut = socle::json_ascii::dumps(&ecrit, None, false, false);
@@ -1136,6 +1236,8 @@ fn google_etat(ctx: &Contexte) -> R<EtatGoogle> {
     let jeton = match Jeton::de(&ctx.racine) {
         Jeton::Lu(j) => j,
         Jeton::Absent | Jeton::Illisible(_) => return Ok(etat(None, false, None, Vec::new())),
+        // Le coffre ferme : sa phrase dit comment l'ouvrir.
+        Jeton::Ferme(e) => return Ok(etat(None, false, Some(e.phrase), Vec::new())),
     };
     let accordees = if jeton.permissions.is_empty() { permissions.clone() } else { jeton.permissions.iter().map(|p| courte(p)).collect() };
     // Une copie de developpement ne rafraichit pas le jeton (`client_drive` la refuse aussi).
@@ -1238,13 +1340,10 @@ pub(crate) fn coffre_etat_de_la_fiche(racine: &Path, entreprise: &droit::fiche::
         });
     }
     let mot_de_passe_pose = coffre.ouverture_exigee()?;
-    let cle_poste = coffre.cle_posee()?;
     Ok(EtatDuCoffre {
         phrase: Phrase::fixe(""),
         services,
         mot_de_passe_pose,
-        cle_poste,
-        chemin_cle: coffre.chemin_cle().to_string_lossy().into_owned(),
         // La pastille du mot de passe du logiciel (rattache a l'administrateur, son rang dit a combien de compagnies).
         pastille_mot_de_passe: if simule {
             Pastille::de(socle::ecran::EtatDEcran::Information, "simulé")
@@ -1307,7 +1406,7 @@ const RELIER: Affiche = Affiche::new("Relier le Drive");
 /// compagnie lui est rattachee ou peut l'etre), chaque service du coffre, le compte Google. Pour chacun son titre, ce
 /// qu'il dit, sa pastille et ce qui la suit, et les gestes que le moteur ouvre, chacun ses cases, ce que sa boite dit et
 /// la demande du mot de passe du logiciel quand il est pose. En tete : ce que l'ecran est, et l'encart d'une compagnie
-/// fictive (rien ne s'y pose : aucun geste) ou d'un poste sans cle. Le compte Google se dit sans reseau (`compte_autorise`) ;
+/// fictive (rien ne s'y pose : aucun geste). Le compte Google se dit sans reseau (`compte_autorise`) ;
 /// « Vérifier » l'essaie (`google-etat`).
 fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     let fictive = compagnie::bridage::branchement(&ctx.racine)?.joue();
@@ -1324,8 +1423,6 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     };
     let encart = if fictive {
         Some(super::Encart::de(socle::ecran::EtatDEcran::Information, "Compagnie fictive : rien ne se pose ici", "Les dépôts de DPAE et de DSN, leurs retours, les courriels et les signatures sont simulés : aucun mot de passe n'est demandé, et rien ne quitte le poste. Dans une compagnie réelle, c'est ici que se posent les accès à net-entreprises, à l'Urssaf et à la boîte courriel."))
-    } else if !e.cle_poste {
-        Some(super::Encart::de(socle::ecran::EtatDEcran::Information, "Cet ordinateur n'a pas encore sa clé du coffre", "Rien n'est perdu : elle se refait toute seule la prochaine fois que le mot de passe du logiciel est tapé (ou posé, ci-dessous). Elle vit à part des données, pour qu'une sauvegarde n'emporte jamais de quoi ouvrir le coffre."))
     } else {
         None
     };
@@ -1423,24 +1520,26 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     // le verifier (une tentative), l'oublier.
     let dit = vec!["La sauvegarde du dossier privé et l'archivage des mois, dans son Drive ; rien d'autre.".to_string()];
     let mut dit = dit;
-    // Un jeton qui ne se lit pas n'est pas « aucun Drive lié » : il se dit, et se relie.
-    let (lie, illisible) = match if fictive { Ok(None) } else { compte_autorise(&ctx.racine) } {
-        Ok(compte) => (compte, false),
-        Err(_) => {
+    // Un jeton qui ne se lit pas n'est pas « aucun Drive lié » : il se dit, et se relie. Un coffre fermé ne se relie pas :
+    // sa phrase dit comment l'ouvrir.
+    let etat = if fictive { CompteGoogle::Aucun } else { compte_autorise(&ctx.racine) };
+    let (lie, pastille, peut_relier, connu) = match etat {
+        _ if fictive => (None, Pastille::de(socle::ecran::EtatDEcran::Information, "non lié"), false, false),
+        CompteGoogle::Lie(c) => (Some(c), Pastille::de(socle::ecran::EtatDEcran::Fait, "lié"), true, true),
+        CompteGoogle::Aucun => (None, Pastille::de(socle::ecran::EtatDEcran::AFaire, "aucun Drive lié"), true, false),
+        CompteGoogle::Ferme(e) => {
+            dit.push(e.phrase);
+            (None, Pastille::de(socle::ecran::EtatDEcran::Refuse, "coffre fermé"), false, false)
+        }
+        CompteGoogle::Illisible => {
             dit.push("Le jeton de ce compte Google ne se lit pas sur ce poste : relier le Drive de nouveau.".to_string());
-            (None, true)
+            (None, Pastille::de(socle::ecran::EtatDEcran::Refuse, "illisible"), true, true)
         }
     };
-    let pastille = match (fictive, &lie, illisible) {
-        (true, _, _) => Pastille::de(socle::ecran::EtatDEcran::Information, "non lié"),
-        (false, _, true) => Pastille::de(socle::ecran::EtatDEcran::Refuse, "illisible"),
-        (false, Some(_), false) => Pastille::de(socle::ecran::EtatDEcran::Fait, "lié"),
-        (false, None, false) => Pastille::de(socle::ecran::EtatDEcran::AFaire, "aucun Drive lié"),
-    };
     let mut gestes = Vec::new();
-    if !fictive {
-        gestes.push(geste(Route::GoogleAutoriser, None, if lie.is_some() || illisible { RELIER } else { LIER }, Vec::new()).disant(ouvrir_google_dit()).exigeant(exigee(GESTE_GOOGLE_LIER)?));
-        if lie.is_some() || illisible {
+    if peut_relier {
+        gestes.push(geste(Route::GoogleAutoriser, None, if connu { RELIER } else { LIER }, Vec::new()).disant(ouvrir_google_dit()).exigeant(exigee(GESTE_GOOGLE_LIER)?));
+        if connu {
             gestes.push(geste(Route::GoogleEtat, None, VERIFIER, Vec::new()));
             let oublier = "Oublier le compte Google ? Le jeton local est effacé : plus de sauvegarde ni d'archivage jusqu'à ce qu'un Drive soit relié. L'accès accordé côté Google, lui, se retire sur myaccount.google.com › Sécurité › Vos connexions à des applications tierces.";
             gestes.push(geste(Route::GoogleOublier, None, OUBLIER, Vec::new()).disant(vec![oublier.to_string()]).exigeant(exigee(GESTE_GOOGLE_OUBLIER)?));

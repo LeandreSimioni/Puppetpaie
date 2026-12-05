@@ -62,8 +62,9 @@ impl Cadre {
         ExitCode::FAILURE
     }
 
-    /// Ouvre le coffre si la cle du poste ne le fait pas :
-    /// rien a demander quand la cle du poste l'ouvre, ou qu'une seance est gardee ; sinon la seance se demande par
+    /// Ouvre le coffre :
+    /// rien a demander quand c'est un coffre d'avant que l'ancienne cle du poste ouvre, ou qu'une seance est gardee ;
+    /// sinon la seance se demande par
     /// `demande::ouvrir_seance`. Un refus ne coupe pas la commande : le secret vient peut-etre de
     /// l'environnement, et sinon la lecture du coffre dira elle-meme ce qui manque. La phrase est dite.
     pub fn ouvrir_le_coffre(&self) {
@@ -83,7 +84,7 @@ impl Cadre {
         }
         // Sur la sortie d'ERREUR : les phrases d'une seance ne doivent pas polluer la sortie standard d'un `--json`.
         eprintln!();
-        eprintln!("Le coffre de ce poste ne s'ouvre pas avec sa cle. Ouverture de la seance : le mot de passe du logiciel, une");
+        eprintln!("Le coffre est ferme. Ouverture de la seance : le mot de passe du logiciel, une");
         eprintln!("fois, pour {}.", socle::temps::ecrit::heures_dites(::compagnie::demande::DUREE_DE_LA_SEANCE));
         let verdict = match ::routes::coffre::qui_ouvre(&self.racine) {
             Ok(qui) => ::compagnie::demande::ouvrir_seance(&self.racine, &qui),

@@ -1583,7 +1583,7 @@ pub fn a_un_tarif_conventionnel(code: &RegleDeRubrique) -> bool {
 /// lire. Le calcul le refuse (`tarif_conventionnel`) ; une lecture qui peut s'en passer le dit et continue (l'aide d'une
 /// ligne, `engagement::minima::minimum_de_la_rubrique`).
 pub fn tarif_lu(ctx: &Contexte, code: &RegleDeRubrique, jour: &Jour) -> R<Result<Option<MontantUnitaire>, Echec>> {
-    Ok(tarif_et_passages(ctx, code, jour)?.map(|t| t.map(|(montant, _)| montant)))
+    Ok(tarif_et_passages(&minima::LuPour::Compagnie(ctx), code, jour)?.map(|t| t.map(|(montant, _)| montant)))
 }
 
 /// LE TARIF DE LA CONVENTION d'une rubrique a ce jour (`tarif_lu`), et les passages de la source des tarifs qui
@@ -1591,11 +1591,12 @@ pub fn tarif_lu(ctx: &Contexte, code: &RegleDeRubrique, jour: &Jour) -> R<Result
 /// lecture que le test des sources verifie), ceux que l'aide d'une ligne cite pour lui. Les tarifs se lisent tels que
 /// le bareme les date (`Contexte::tarifs_conventionnels`, lu aussi par `minima::tarifs_repris`), chacun par son nom
 /// (`droit::forme_bareme::Tarifs::du`). `None` : la convention ne le fixe pas, ou pas encore a ce jour, ou le logiciel
-/// n'a pas le bareme de l'annee.
-pub fn tarif_et_passages(ctx: &Contexte, code: &RegleDeRubrique, jour: &Jour) -> R<Result<Option<(MontantUnitaire, Vec<droit::source::Source>)>, Echec>> {
+/// n'a pas le bareme de l'annee. Sans compagnie (un contrat depose), les tarifs livres de sa convention
+/// (`minima::LuPour::tarifs_conventionnels`).
+pub fn tarif_et_passages(lu: &minima::LuPour, code: &RegleDeRubrique, jour: &Jour) -> R<Result<Option<(MontantUnitaire, Vec<droit::source::Source>)>, Echec>> {
     let Some((_, tarif)) = AU_TARIF.iter().find(|(c, _)| c == code) else { return Ok(Ok(None)) };
     let tarif = *tarif;
-    let tarifs = match ctx.tarifs_conventionnels(jour)? {
+    let tarifs = match lu.tarifs_conventionnels(jour)? {
         Ok(Some(t)) => t,
         Ok(None) => return Ok(Ok(None)),
         Err(e) => return Ok(Err(e)),
@@ -2151,14 +2152,15 @@ pub(crate) fn kilometres_au_bareme(
         }
         x.taux = None;
         let fiche = ctx.salarie_au(salarie, &jour)?;
-        let vehicule = match droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs) {
+        let vehicule = match droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs, salarie, &ctx.nomme(salarie)) {
             Ok(v) => v,
-            Err(phrase) => {
+            Err(e) if e.manque_une_case() => {
                 if manque.is_none() {
-                    manque = Some(socle::echec::erreur(socle::echec::Classe::Manque, format!("{} : {}", qui, phrase)));
+                    manque = Some(e.reformuler(|p| format!("{} : {}", qui, p)));
                 }
                 continue;
             }
+            Err(e) => return Err(e),
         };
         match &avant_inconnu {
             Some(e) => {

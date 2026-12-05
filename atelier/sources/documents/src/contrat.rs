@@ -223,8 +223,12 @@ pub fn ecrire_avenant(
     }
     let dits = crate::contrat_ecrit::manques_de_l_avenant(&modele.avenant.texte);
     if !dits.is_empty() {
-        let quoi_faire = if modele.base { "C'est un défaut du logiciel : le signaler." } else { "Corriger l'avenant de ce modèle (Configuration › Modèles de contrat)." };
-        return Err(erreur(Classe::ModeleIncomplet, format!("L'avenant de {} ne se fait pas : {} {} Rien n'est parti.", modele.nom, dits.join(" "), quoi_faire)));
+        let phrase = |quoi_faire: &str| format!("L'avenant de {} ne se fait pas : {} {} Rien n'est parti.", modele.nom, dits.join(" "), quoi_faire);
+        return Err(if modele.base {
+            erreur(Classe::ModeleIncomplet, phrase("C'est un défaut du logiciel : le signaler."))
+        } else {
+            droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::ModelesContrat).refus(Classe::ModeleIncomplet, phrase("Corriger l'avenant de ce modèle."))
+        });
     }
     let extra = Valeurs::from([
         (Marqueur::AvenantNumero, numero.to_string()),

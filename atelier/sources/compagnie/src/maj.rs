@@ -55,7 +55,7 @@
 //!
 //! LE RELAIS, AU LANCEMENT, que personne ne voit. Sous Windows, un programme ne se remplace pas pendant qu'il tourne. Le
 //! programme qu'on lance regarde donc, AVANT TOUTE FENETRE, si l'installation a une version prete (`au_lancement`) : il
-//! copie le programme NEUF hors de `logiciel/` (`maj/relais-<version>`), le lance avec `maj-relais`, et s'arrete sans rien
+//! copie le programme NEUF hors de `logiciel/` (`maj/PuppetPaie-mise-a-jour-<version>`), le lance avec `maj-relais`, et s'arrete sans rien
 //! avoir montre. Le relais attend la fin de ce processus (par son numero, pas par un port), bascule, lance la fenetre
 //! neuve, et s'arrete : on voit s'ouvrir directement la neuve.
 //!
@@ -1010,7 +1010,7 @@ fn depot_de_la_version(depot: &DepotDesMisesAJour, version: &VersionDuLogiciel) 
 /// depot, `depot_de_la_version`) : celle de chaque systeme manquant, sinon celle de tous qui le porte. Toutes sont
 /// recues et verifiees (`archive_verifiee`) avant que rien ne s'ecrive ; seuls les fichiers de ces systemes
 /// (`systeme_du_fichier`) vont dans `logiciel/`. Rendre le dossier portable n'est pas d'ici : c'est « Rendre portable »
-/// (`coffre::rendre_portable`), qui emporte la cle des coffres. La mise a jour tient ensuite tous ces systemes a jour
+/// (`coffre::rendre_portable`). La mise a jour tient ensuite tous ces systemes a jour
 /// (`systemes_poses`). Ce que le telechargement recoit se dit sur la sortie d'erreur (l'installeur Windows le montre ; la
 /// sortie standard reste la reponse de la route).
 pub fn completer_le_portable(inst: &Path, cles: &[&str]) -> R<PortableComplete> {
@@ -2237,6 +2237,7 @@ pub const LIVREE: NomDeFichier = NomDeFichier::du_moteur(".livree.json");
 /// jour, et l'ancienne version s'ouvre : une mise a jour ne doit jamais empecher une paie.
 pub fn au_lancement() -> bool {
     let inst = installation();
+    retirer_les_restes(&inst);
     let v = match a_installer(&inst) {
         Ok(Some(v)) => v,
         Ok(None) => return false,
@@ -2332,6 +2333,29 @@ pub fn noter(inst: &Path, t: &str) {
     }
 }
 
+/// LES RESTES DES MISES A JOUR PASSEES, dans `maj/`, au lancement, avant toute fenetre : le programme qu'un relais a lance
+/// tourne depuis `logiciel/`, donc aucune copie du relais (`lancer_relais`), ni son `WebView2Loader.dll`, ne sert plus ;
+/// une version telechargee qui n'est pas la version prete ne s'installera jamais (une plus neuve l'a remplacee). Chaque
+/// relais pese le programme entier : sans cela, chaque mise a jour en laisse un de plus. Ce qui ne s'efface pas (un
+/// relais encore en train de finir) se note, et s'efface au lancement suivant.
+fn retirer_les_restes(inst: &Path) {
+    let maj = dossier_maj(inst);
+    let Ok(entrees) = std::fs::read_dir(&maj) else { return };
+    let prete = match prete_dans(&maj) {
+        Ok(p) => p.map(|p| p.version),
+        // Une version prete qui ne se lit pas : son dossier reste, rien de ce qui pourrait etre elle ne s'efface.
+        Err(_) => return,
+    };
+    for e in entrees.flatten() {
+        let nom = e.file_name().to_string_lossy().into_owned();
+        let relais = nom.starts_with("PuppetPaie-mise-a-jour-") || nom.starts_with("relais-") || nom == "WebView2Loader.dll";
+        let version_perimee = e.path().is_dir() && VersionDuLogiciel::lire(&nom).is_ok_and(|v| Some(&v) != prete.as_ref());
+        if relais || version_perimee {
+            socle::fichiers::effacer_apres_coup(&e.path());
+        }
+    }
+}
+
 /// Le programme neuf, copie hors de `logiciel/`, prend le relais ; il attendra la fin de CE processus. Rend `true` si le
 /// relais est parti.
 pub fn lancer_relais(inst: &Path, version: &VersionDuLogiciel) -> R<bool> {
@@ -2341,7 +2365,8 @@ pub fn lancer_relais(inst: &Path, version: &VersionDuLogiciel) -> R<bool> {
     if !source.is_file() {
         return Err(refus_avec(format!("Le programme de la fenêtre manque dans la version {}.", version), a_part_chemin(&source)));
     }
-    let relais = maj.join(format!("relais-{}{}", version, if cfg!(windows) { ".exe" } else { "" }));
+    // Le nom dit ce qu'est le programme a qui le voit passer (un antivirus, le gestionnaire des taches).
+    let relais = maj.join(format!("PuppetPaie-mise-a-jour-{}{}", version, if cfg!(windows) { ".exe" } else { "" }));
     std::fs::copy(&source, &relais).map_err(|e| refus(e.to_string()))?;
     // La fenetre Windows compilee hors MSVC charge WebView2Loader.dll au demarrage : elle doit suivre le relais.
     let chargeur = dossier_programmes(&neuf).join("WebView2Loader.dll");

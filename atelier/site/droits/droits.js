@@ -52,7 +52,8 @@ var dire = null;
     a.classList.remove("cache");
   }
 
-  dire = function (texte) { avis(texte); };
+  // Une phrase, ou le refus d'une route (`refusDe`, logiciel/js/avance.js), dont la phrase se dit.
+  dire = function (texte) { avis(texte !== null && typeof texte === "object" ? refusDe(texte).phrase : texte); };
 
   // Le texte d'une erreur attrapée, tel qu'elle le porte.
   function texteDErreur(e) {
@@ -311,8 +312,9 @@ var dire = null;
   // Recharger la page par mégarde (sur un téléphone, d'un geste) ne perd rien (Léandre, 27/11/2026 : « tu fais
   // actualiser sans faire exprès et hop, tu perds tout ») : la saisie et les pièces se gardent dans l'onglet
   // (`sessionStorage`, que le navigateur efface avec lui). Des pièces trop lourdes pour lui restent tant que la page
-  // est ouverte, et le dépôt le dit.
-  var GARDE = "puppetpaie-droits";
+  // est ouverte, et le dépôt le dit. La saisie garde la forme de la charge de la route : quand cette forme change, le nom
+  // change, et une saisie gardée sous l'ancienne forme n'est plus reprise (la route la refuserait en bloc).
+  var GARDE = "puppetpaie-droits-saisie";
   var GARDE_FICHIERS = "puppetpaie-droits-bulletins";
   var gardeRatee = null;
 
@@ -414,10 +416,8 @@ var dire = null;
   // image : chaque page est dessinée (pdf.js pour un PDF, le navigateur pour une photo), ses mots sont reconnus
   // (tesseract.js), et la page les envoie tels quels à la route (`lu_sur_image` : la taille de l'image, chaque mot et sa
   // boîte). C'est la route qui les lit, et qui seule en prend quelque chose (droits_des_pieces.rs) : la page n'en tire
-  // rien. Les fichiers de la reconnaissance, servis par le site sous ocr/ (droits/LISEZ-MOI.md), ne se chargent qu'à la
-  // première pièce en image ; rien ne se garde ailleurs que dans l'onglet (ni cache, ni IndexedDB).
+  // rien. La reconnaissance est celle du site (reconnaissance.js, `Reconnaissance`), que la page d'un contrat prend aussi.
 
-  var OCR = new URL("ocr/", location.href).href;
   // Les mots reconnus, par fichier déposé : { fichier, pages: [{ largeur, hauteur, mots }] } ; et l'image de ses pages,
   // réduite (`reconnaitre`).
   var luesSurImage = {};
@@ -427,114 +427,13 @@ var dire = null;
   var reconnaissanceRatee = {};
   // Une reconnaissance à la fois : chaque page prend la mémoire d'une grande image.
   var fileDesImages = Promise.resolve();
-  var tesseract = null;
-  var pdfjs = null;
 
-  function chargerScript(adresse) {
-    return new Promise(function (ok, ko) {
-      var s = document.createElement("script");
-      s.src = adresse;
-      s.onload = ok;
-      s.onerror = function () { ko(new Error(adresse + " ne se charge pas")); };
-      document.head.append(s);
-    });
-  }
-
-  // Le lecteur des mots (tesseract.js, le modèle français), chargé une fois, sans cache.
-  function lecteurDeMots() {
-    if (!tesseract) {
-      tesseract = chargerScript(OCR + "tesseract.min.js").then(function () {
-        return Tesseract.createWorker("fra", 1, {
-          workerPath: OCR + "worker.min.js",
-          corePath: OCR + "tesseract-core-simd-lstm.js",
-          langPath: OCR.replace(/\/$/, ""),
-          workerBlobURL: false,
-          cacheMethod: "none",
-          gzip: true
-        });
-      }).then(function (w) {
-        // La page entière, ses blocs trouvés par tesseract (les en-têtes d'un tableau compris).
-        return w.setParameters({ tessedit_pageseg_mode: "3" }).then(function () { return w; });
-      });
-      tesseract.catch(function () { tesseract = null; });
-    }
-    return tesseract;
-  }
-
-  function lecteurDePdf() {
-    if (!pdfjs) {
-      pdfjs = chargerScript(OCR + "pdf.min.js").then(function () {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = OCR + "pdf.worker.min.js";
-        return pdfjsLib;
-      });
-      pdfjs.catch(function () { pdfjs = null; });
-    }
-    return pdfjs;
-  }
-
-  // Un PDF porte « %PDF- » dans ses premiers octets (ISO 32000-1, annexe H) ; sinon, c'est une image.
-  function estUnPdf(octets) {
-    var o = new Uint8Array(octets, 0, Math.min(1024, octets.byteLength));
-    return new TextDecoder("latin1").decode(o).indexOf("%PDF-") >= 0;
-  }
-
-  // Les pages du fichier, chacune dessinée dans un canevas, l'une après l'autre (`faire`, pour chacune) : un PDF à
-  // `largeur` pixels de large (2480, environ 300 points par pouce pour une page A4, pour en reconnaître les mots), une
-  // photo telle qu'elle est.
-  function chaquePage(f, faire, largeur) {
-    if (estUnPdf(f.octets)) {
-      return lecteurDePdf().then(function (lib) {
-        return lib.getDocument({ data: new Uint8Array(f.octets.slice(0)), isEvalSupported: false }).promise;
-      }).then(function (doc) {
-        var suite = Promise.resolve(), sortie = [];
-        for (var n = 1; n <= doc.numPages; n++) {
-          suite = suite.then((function (n) {
-            return function () {
-              return doc.getPage(n).then(function (page) {
-                var vue = page.getViewport({ scale: (largeur || 2480) / page.getViewport({ scale: 1 }).width });
-                var c = document.createElement("canvas");
-                c.width = Math.round(vue.width);
-                c.height = Math.round(vue.height);
-                return page.render({ canvasContext: c.getContext("2d"), viewport: vue }).promise.then(function () { return faire(c); });
-              }).then(function (r) { sortie.push(r); });
-            };
-          })(n));
-        }
-        return suite.then(function () { doc.destroy(); return sortie; });
-      });
-    }
-    return createImageBitmap(new Blob([f.octets])).then(function (i) {
-      var c = document.createElement("canvas");
-      c.width = i.width;
-      c.height = i.height;
-      c.getContext("2d").drawImage(i, 0, 0);
-      i.close();
-      return faire(c).then(function (r) { return [r]; });
-    });
-  }
-
-  // Les mots reconnus sur le fichier, page par page, tels que la route les lit. L'image de chaque page se garde, réduite
-  // de moitié (la mémoire d'une page entière est grande), pour en montrer les bouts que la route dit à vérifier.
+  // Les mots reconnus sur le fichier, page par page, tels que la route les lit (`Reconnaissance.reconnaitre`). L'image de
+  // chaque page se garde, réduite de moitié, pour en montrer les bouts que la route dit à vérifier.
   function reconnaitre(f) {
-    var images = [];
-    return lecteurDeMots().then(function (w) {
-      return chaquePage(f, function (c) {
-        var petite = document.createElement("canvas");
-        petite.width = Math.max(1, Math.round(c.width / 2));
-        petite.height = Math.max(1, Math.round(c.height / 2));
-        petite.getContext("2d").drawImage(c, 0, 0, petite.width, petite.height);
-        images.push({ image: petite, echelle: petite.width / c.width });
-        return w.recognize(c).then(function (r) {
-          return {
-            largeur: c.width,
-            hauteur: c.height,
-            mots: r.data.words.map(function (m) { return { texte: m.text, boite: [m.bbox.x0, m.bbox.y0, m.bbox.x1, m.bbox.y1] }; })
-          };
-        });
-      });
-    }).then(function (pages) {
-      imagesDesPages[f.nom] = images;
-      return pages;
+    return Reconnaissance.reconnaitre(f).then(function (lu) {
+      imagesDesPages[f.nom] = lu.images;
+      return lu.pages;
     });
   }
 
@@ -623,16 +522,17 @@ var dire = null;
       });
     }
     // Une erreur, où qu'elle tombe, se dit dans l'avis et ne fige rien : le calcul suivant part.
-    var envoi = null;
+    var envoi = null, envoyee = null;
     suite.then(function () {
       var x = charge();
       envoi = x.envoi;
+      envoyee = x.charge;
       return route("droits-des-pieces", x.charge);
     }).then(function (r) {
       lus(postes);
       repondu = true;
       if (r.ok && r.resultat) {
-        montrer(r.resultat, envoi);
+        montrer(r.resultat, envoi, false, envoyee);
         lireLesImages(r.resultat);
       } else if (r.refus) {
         redessiner();
@@ -698,7 +598,7 @@ var dire = null;
       i.type = "checkbox";
       i.checked = valeur === true;
       i.addEventListener("change", function () { changer(i.checked); });
-    } else if (forme === "date") {
+    } else if (forme === "date" || forme === "date_ou_jour_et_mois") {
       return champDate(valeur, changer, id);
     } else {
       i = el("input");
@@ -923,12 +823,24 @@ var dire = null;
     return s;
   }
 
+  // UNE LIGNE QUI MÈNE PLUS BAS : la question, et le lien vers le bloc que la route nomme (`vers`).
+  function renvoi(b) {
+    var p = el("p", "aide renvoi", b.question + " ");
+    var a = el("a", null, b.lien);
+    a.href = "#" + b.vers;
+    p.append(a, " ↓");
+    return p;
+  }
+
   // MES INDEMNITÉS DE MATERNITÉ : le titre, la case des jours payés par France Travail, la réponse en gras, puis ce que
   // la route dit dessous ; la dernière phrase porte « le calcul », replié, quand la route en rend un. Tout est dit par la
-  // route ; le début du congé est celui que la personne dit dans ses arrêts et congés.
+  // route ; le début du congé est celui que la personne dit dans ses arrêts et congés. Le bloc porte l'ancre où mène la
+  // ligne du haut (`renvoi`) ; la case des jours n'y est que quand la route la rend.
   function maternite(b) {
     var s = el("section", "bloc");
-    s.append(el("h3", null, b.titre), dessinerCase(b.jours_france_travail));
+    s.id = b.ancre;
+    s.append(el("h2", null, b.titre));
+    if (b.jours_france_travail) s.append(dessinerCase(b.jours_france_travail));
     if (b.reponse) {
       var p = el("p");
       p.append(el("b", null, b.reponse));
@@ -1239,8 +1151,10 @@ var dire = null;
             var p = parties[k];
             var i2 = champ(p.forme, p.choix, rangs[n][k], function (v) {
               rangs[n][k] = v;
-              // La ligne vide qu'on remplit en fait paraître une autre, même avant que le moteur soit prêt.
-              if (n === rangs.length - 1) redessiner();
+              // La ligne vide qu'on remplit en fait paraître une autre, même avant que le moteur soit prêt. Le redessin
+              // attend que la case quittée ait rendu le focus (Tab : la case suivante) : refaite pendant ce passage, la
+              // ligne perdrait la case où il allait, et ce qui s'y tape.
+              if (n === rangs.length - 1) setTimeout(redessiner, 0);
               calculer();
             }, "case-" + cle + "-" + n + "-" + k, texteDe(p.prerempli));
             (i2.querySelector("input") || i2).setAttribute("aria-label", p.libelle + " " + (n + 1));
@@ -1631,7 +1545,7 @@ var dire = null;
       return;
     }
     var pages = [];
-    chaquePage(f, function (c) { pages.push(c); return Promise.resolve(); }, 1400).then(function () {
+    Reconnaissance.chaquePage(f, function (c) { pages.push(c); return Promise.resolve(); }, 1400).then(function () {
       doc.replaceChildren.apply(doc, pages);
     }, function (e) {
       doc.replaceChildren(el("p", "aide", "Cette pièce ne se dessine pas dans ce navigateur (" + texteDErreur(e) + ")."));
@@ -1662,7 +1576,7 @@ var dire = null;
     if (b.est === "case") cases.push(b);
     if (b.est === "visee") cases.push(b.case);
     if (b.est === "annee" && b.case) cases.push(b.case);
-    if (b.est === "maternite") cases.push(b.jours_france_travail);
+    if (b.est === "maternite" && b.jours_france_travail) cases.push(b.jours_france_travail);
     if (b.est === "paies") {
       cases.push(b.lignes);
       if (b.corrections) cases.push(b.corrections);
@@ -1676,8 +1590,9 @@ var dire = null;
   // (rendue de nouveau, elle repart de ce que la route dit) ; ce qui est saisi dans les autres reste.
   // Le premier écran (`premier`) ne retire rien de la saisie : ce que l'onglet gardait d'un calcul (une case que seul un
   // calcul rend) attend la réponse de la route. Une case gardée qui reparaît, remplie, sans être partie dans la charge,
-  // fait recalculer une fois.
-  function montrer(d, envoi, premier) {
+  // fait recalculer une fois. Une date que la route complète (`completees` des paies : une fin tapée sans année) se
+  // montre entière dans sa case, quand la case porte encore ce qui est parti dans la charge (`envoyee`).
+  function montrer(d, envoi, premier, envoyee) {
     dernier = d;
     envoiRendu = envoi;
     $("refus").classList.add("cache");
@@ -1694,6 +1609,14 @@ var dire = null;
       });
     }
     cases.forEach(function (c) { if (!(c.cle in saisie)) saisie[c.cle] = depart(c); });
+    d.ecran.forEach(function (b) {
+      if (b.est !== "paies" || !b.completees || !envoyee) return;
+      b.completees.forEach(function (x) {
+        var r = (saisie[x.case] || [])[(envoi[x.case] || [])[x.rang]];
+        var partie = ((envoyee[x.case] || [])[x.rang] || {})[x.partie];
+        if (r && partie !== undefined && r[x.partie] === partie) r[x.partie] = x.date;
+      });
+    });
     redessiner();
   }
 
@@ -1701,6 +1624,7 @@ var dire = null;
   function bloc(b) {
     if (b.est === "case") return dessinerCase(b);
     if (b.est === "reponse") return reponse(b);
+    if (b.est === "renvoi") return renvoi(b);
     if (b.est === "visee") return visee(b);
     if (b.est === "annee") return annee(b);
     if (b.est === "cout") return cout(b);
@@ -1714,19 +1638,25 @@ var dire = null;
     throw new Error("bloc inconnu de la route : " + b.est);
   }
 
-  // Redessine le dernier écran rendu, en gardant la case où l'on était et ce qu'on y tapait sans l'avoir quittée.
+  // Redessine le dernier écran rendu, en gardant la case où l'on était, ce qu'on y tapait sans l'avoir quittée, et
+  // l'endroit de la page qu'on regardait : l'écran garde sa hauteur le temps d'être refait, et rien ne fait défiler,
+  // pour qu'on lise les heures monter sans que chaque calcul déplace la page.
   function redessiner() {
     if (!dernier) return;
     var actif = document.activeElement;
     var ici = actif && actif.id;
     var tape = actif && actif.tagName === "INPUT" && actif.type !== "checkbox" && actif.type !== "file" ? actif.value : null;
     var ecran = $("ecran");
+    var x = window.scrollX, y = window.scrollY;
+    ecran.style.minHeight = ecran.offsetHeight + "px";
     ecran.replaceChildren.apply(ecran, dernier.ecran.map(bloc));
     temoin();
     if (ici && $(ici)) {
       if (tape !== null) $(ici).value = tape;
-      $(ici).focus();
+      $(ici).focus({ preventScroll: true });
     }
+    window.scrollTo(x, y);
+    ecran.style.minHeight = "";
   }
 
   reprendre();

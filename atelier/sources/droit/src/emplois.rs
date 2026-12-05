@@ -265,7 +265,8 @@ impl CodeEmploi {
         }
         let crees = metiers_crees(racine)?;
         let Some(m) = crees.iter().find(|m| m.code == *self) else {
-            return Err(socle::refus!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord dans Configuration › Métiers.", self).reclasser(socle::echec::Classe::Manque));
+            return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Metiers)
+                .refus(socle::echec::Classe::Manque, format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
         };
         // Le calcul qui lit un metier cree depend de ce qu'il dit : son fichier se note dans l'empreinte de la paie.
         socle::fichiers::noter_si_besoin(&METIERS_CREES.dans(racine));

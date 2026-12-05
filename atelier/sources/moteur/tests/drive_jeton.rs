@@ -1,6 +1,7 @@
 //! Le jeton Google renouvele apres un 401, sans boucle (defaut 1), et le jeton revoque : rien ne part vers Drive.
-//! Le jeton se scelle et se lit par la cle du poste, que le moteur ne prend que dans l'environnement (`PUPPETPAIE_CLE`),
-//! d'ou ce fichier seul. Cle et jeton fictifs, dans `CARGO_TARGET_TMPDIR` ; un faux serveur sur `127.0.0.1`.
+//! Le jeton se scelle et se lit par le coffre, que la fenetre tient ouvert ; le dossier du poste (sa cle des seances),
+//! le moteur ne le prend que dans l'environnement (`PUPPETPAIE_CLE`), d'ou ce fichier seul. Mot de passe et jeton
+//! fictifs, dans `CARGO_TARGET_TMPDIR` ; un faux serveur sur `127.0.0.1`.
 #![forbid(unsafe_code)]
 
 #[path = "outils/mod.rs"]
@@ -25,7 +26,7 @@ fn serveur(f: impl Fn(&Requete) -> Vec<u8> + Send + Sync + 'static) -> (String, 
 }
 
 
-/// La cle du poste des tests, posee une fois, avant tout jeton.
+/// Le dossier du poste des tests, pose une fois, avant tout jeton.
 fn racine(nom: &str) -> PathBuf {
     static UNE_FOIS: Once = Once::new();
     UNE_FOIS.call_once(|| std::env::set_var("PUPPETPAIE_CLE", outils::dossier_du_processus("drive-jeton-poste")));
@@ -34,12 +35,16 @@ fn racine(nom: &str) -> PathBuf {
     r
 }
 
-/// Une compagnie avec un compte Google FICTIF : `google.json` inventé, jeton scelle par la cle du poste des tests.
+/// Une compagnie avec un compte Google FICTIF : `google.json` inventé, jeton scelle par son coffre.
 fn compagnie_liee(nom: &str) -> PathBuf {
     let r = racine(nom);
     std::fs::write(r.join("config").join("google.json"), r#"{"client_id": "id-fictif", "client_secret": "secret-fictif"}"#).unwrap();
     let jeton = json!({"rafraichissement": "rafraichissement-fictif", "compte": "compte@exemple.invalid", "permissions": []});
-    let scelle = Coffre::du_poste(&r).proteger(jeton.to_string().as_bytes(), "moteur de paie - jeton Google").unwrap();
+    let coffre = Coffre::du_poste(&r);
+    let sesame = socle::secret::Secret::nouveau("sesame-123");
+    coffre.poser_ouverture(&sesame, None).unwrap();
+    coffre.tenir_ouvert(&sesame).unwrap();
+    let scelle = coffre.proteger(jeton.to_string().as_bytes(), "moteur de paie - jeton Google").unwrap();
     std::fs::write(r.join("config").join("google-jeton.bin"), scelle).unwrap();
     r
 }

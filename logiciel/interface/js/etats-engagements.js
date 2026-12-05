@@ -7,7 +7,7 @@
 "use strict";
 
 let ETATS_ENGAGEMENTS = null;      // les lignes d'`etat-par-engagement`, par identité d'engagement ; null = pas lu
-let ETATS_REFUS = null;            // la phrase de son refus, quand `etat-par-engagement` a refusé ; null sinon
+let ETATS_REFUS = null;            // son refus (`refusDe`), quand `etat-par-engagement` a refusé ; null sinon
 
 /* LES TROIS CARRÉS DE LA LIGNE VALIDÉE : DPAE, Contrat, Documents. Le moteur
    rend chacun (`etat-par-engagement`, `carres`) : son nom, sa couleur, ce qui
@@ -61,7 +61,7 @@ async function noterRecu(mois, charge) {
   let r;
   try {
     r = await api("contrat-recu", charge);
-  } catch (e) { dire(e.message, "erreur"); return; }
+  } catch (e) { dire(e, "erreur"); return; }
   await dessinerEtatsDesEngagements(mois);
   await rafraichirActions();
   dire(r.phrase);
@@ -81,7 +81,7 @@ async function boitePieces(ligne, acte) {
   try {
     r = await api("pieces-parties", { salarie: ligne.salarie, numero: ligne.numero });
     lu = await api("etat-par-engagement", { mois });
-  } catch (e) { dire(e.message, "erreur"); return; }
+  } catch (e) { dire(e, "erreur"); return; }
   // Le moteur rend, avec le carré (`carres[].pieces`), ce que le détail montre : la phrase sans pièce, l'encart d'un
   // contrat qui n'est plus le bon, et les gestes.
   // Le carré d'un acte qui a des pièces (la DPAE, la signature du contrat) les porte toujours.
@@ -135,8 +135,8 @@ async function dessinerEtatsDesEngagements(mois) {
     peindreNonActifs(r.non_actifs);
   } catch (e) {
     ETATS_ENGAGEMENTS = null;
-    ETATS_REFUS = e.message;
-    dire(e.message, "erreur");
+    ETATS_REFUS = e;
+    dire(e, "erreur");
   }
   peindreEtats();
 }
@@ -242,7 +242,7 @@ async function boiteDpae(mois) {
     r = await api("etat-par-engagement", { mois });
   } catch (e) {
     // Un mois sans engagement rend une liste vide (plus bas) ; un refus est un refus, et il se dit tel quel.
-    dire(e.message, "erreur");
+    dire(e, "erreur");
     return;
   }
   const lignes = r.engagements;

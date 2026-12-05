@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon contrat — PuppetPaie</title>
+<meta name="description" content="Votre contrat est-il au minimum de votre convention collective : déposez-le, la page le relit, article à l'appui.">
+<link rel="icon" href="/favicon.svg?v=20261103" type="image/svg+xml" sizes="any">
+<link rel="icon" href="/favicon.ico?v=20261103" sizes="32x32">
+<link rel="help" href="/llms.txt" type="text/plain">
+<style>
+/* La page d'un contrat : elle ne décide rien, elle montre ce que la route `relecture-des-contrats` du moteur rend (ses
+   cases, ses phrases, ses chiffres), le moteur tournant dans l'onglet comme la démo. Les couleurs et les polices sont
+   celles de puppetpaie.fr. Le style est ici : la politique du site n'admet pas de feuille à part. */
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:400 800;
+  font-display:swap;src:url("/assets/fonts/eb-garamond-v33-latin-variable.woff2") format("woff2")}
+@font-face{font-family:"Libre Franklin";font-style:normal;font-weight:100 900;
+  font-display:swap;src:url("/assets/fonts/libre-franklin-v20-latin-variable.woff2") format("woff2")}
+:root{
+  --papier:#FFFFFF; --encre:#141413; --gris:#6E6B66; --filet:#E6E5E2;
+  --bleu:#2350C4; --voile:#F3F6FD; --rayon:4px; --vert:#1E7A46; --orange:#C77700;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--papier);color:var(--encre);
+     font:400 1rem/1.5 "Libre Franklin",system-ui,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:2.5rem 16px 4rem}
+h1{font:400 clamp(1.7rem,6vw,2.2rem)/1.2 "EB Garamond",Georgia,serif;margin:0 0 .4rem;
+   display:flex;align-items:center;gap:.4em}
+/* Le logo de l'accueil, petit, sur la ligne du titre : il ramène à l'accueil. */
+h1 .logo{display:inline-flex;flex:none;color:#2350c4}
+h1 .logo svg{width:.85em;height:.85em;overflow:visible}
+h1 .logo .trait{fill:none;stroke:currentColor;stroke-width:30.5;stroke-linecap:round;stroke-linejoin:round}
+h1 .logo .point{fill:currentColor}
+h2{font:400 1.45rem/1.25 "EB Garamond",Georgia,serif;margin:2.4rem 0 .8rem}
+h3{font-size:1rem;font-weight:500;margin:1.4rem 0 .5rem}
+.chapeau{margin:0 0 2rem;color:var(--gris)}
+.cache{display:none}
+/* Lue par les lecteurs d'écran seulement. */
+.pour-lecteur{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.bloc{margin:0 0 1.8rem}
+.aide{margin:.1rem 0 0;font-size:.9rem;color:var(--gris)}
+a{color:var(--bleu);text-underline-offset:2px}
+/* La réponse, en tête, la même boîte dès l'ouverture : combien de contrats sont sous le minimum, ce qui manque, en
+   orange ce qui attend. Dans son coin, le témoin, qui tourne pendant le calcul et ne se voit pas sinon. */
+.reponse{position:relative;min-height:8rem;border:2px solid var(--filet);border-radius:8px;padding:1.3rem 6.5rem 1.3rem 1.4rem;margin:0 0 1.8rem}
+.reponse .titre{font-size:1.5rem;font-weight:500;line-height:1.3;margin:0}
+.reponse .sous{font-size:.95rem;color:var(--gris);margin:.5rem 0 0}
+.reponse .attend{font-size:.95rem;color:var(--orange);font-weight:500;margin:.6rem 0 0}
+.temoin{position:absolute;top:1rem;right:1rem;display:none;align-items:center;gap:.35rem;font-size:.8rem;color:var(--gris)}
+.temoin.tourne{display:flex}
+.temoin i{width:.85rem;height:.85rem;border:1.5px solid #C9C7C2;border-radius:50%}
+.temoin.tourne i{border-color:var(--filet);border-top-color:var(--bleu);animation:tourne 1s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.temoin.tourne i{animation:none;border-color:var(--bleu)}}
+@media (max-width:30rem){.reponse{padding-right:1.1rem;padding-top:2.4rem}}
+/* Le dépôt des contrats. */
+.depot{position:relative;display:block;padding:1.6rem 1rem;border:1.5px dashed #C9C7C2;border-radius:var(--rayon);text-align:center;
+  cursor:pointer;background:var(--papier)}
+.depot:hover,.depot.survol{border-color:var(--bleu);background:var(--voile)}
+.depot:focus-within{border-color:var(--bleu);background:var(--voile);outline:2px solid var(--bleu);outline-offset:3px}
+.depot strong{display:block;font-weight:500;color:var(--bleu);font-size:1.1rem}
+.depot span{font-size:.95rem;color:var(--gris)}
+.depot input{position:absolute;width:1px;height:1px;opacity:0}
+/* Vos contrats, une ligne chacun : la marque, le fichier, ce qui s'en lit, ses lignes, ses cases, et « Retirer ». */
+.contrats{list-style:none;margin:.8rem 0 0;padding:0}
+.contrats li{display:flex;align-items:baseline;gap:.6rem;padding:.7rem 0;border-bottom:1px solid var(--filet);overflow-wrap:anywhere}
+.contrats .quoi{flex:1;min-width:0}
+.contrats .nom{font-size:1.05rem}
+.marque{flex:0 0 1rem;text-align:center;font-weight:600}
+.marque.sous,.marque.a_faire,.marque.non_lu{color:var(--orange)}
+.marque.au_minimum{color:var(--vert)}
+.marque.sans_minimum,.marque.hors_convention{color:var(--gris)}
+.marque.lecture{align-self:center;width:.85rem;height:.85rem;flex:0 0 .85rem;border:1.5px solid var(--filet);
+  border-top-color:var(--bleu);border-radius:50%;animation:tourne 1s linear infinite}
+button{font:500 .95rem/1.2 "Libre Franklin",sans-serif;padding:.6rem 1rem;border-radius:var(--rayon);
+  border:1px solid #C9C7C2;background:var(--papier);color:var(--encre);cursor:pointer}
+button:hover{border-color:var(--bleu);color:var(--bleu)}
+button.lien{border:0;padding:0;background:none;color:var(--bleu);font-weight:400;font-size:.95rem;text-decoration:underline;
+  text-underline-offset:2px}
+/* Les cases d'un contrat : ce qu'il faut dire pour le relire. */
+.case{margin:.5rem 0 .2rem;max-width:32rem}
+.case > .libelle{font-size:.9rem;color:var(--gris);margin:0 0 .3rem}
+.case .parties{display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:.5rem .7rem;align-items:end}
+.case .partie:has(select){grid-column:1/-1}
+.case label{display:block;font-size:.85rem;color:var(--gris);margin:0 0 .2rem}
+input[type=text],select{width:100%;font:inherit;font-size:1rem;padding:.55rem .65rem;
+  border:1px solid #C9C7C2;border-radius:var(--rayon);background:var(--papier);color:var(--encre)}
+input[type=text]:focus,select:focus{border-color:var(--encre);outline:none}
+.date{position:relative;display:block}
+.date input.natif{position:absolute;left:0;bottom:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+/* « Avancé », replié en bas : ce que la convention fixe à chaque métier, chaque règle et son lien. */
+details.avance{margin:2rem 0 1rem;padding-top:1rem;border-top:1px solid var(--filet)}
+details.avance > summary{list-style:none;cursor:pointer;color:var(--bleu);font-size:1.1rem}
+details.avance > summary::-webkit-details-marker{display:none}
+details.avance > summary::before{content:"▸ "}
+details.avance[open] > summary::before{content:"▾ "}
+.metier h3{font-size:1.05rem}
+.regles{margin:.3rem 0 .8rem;padding:0 0 0 1.2rem}
+.regles li{margin:.25rem 0;overflow-wrap:anywhere}
+.annexe .tete,.personnel .a-qui{margin:.8rem 0 .2rem;font-weight:500}
+.montant{white-space:nowrap}
+details.autres{margin:.6rem 0}
+details.autres > summary{cursor:pointer;color:var(--bleu)}
+.avis{margin:1rem 0;padding:.8rem 1rem;border-left:3px solid var(--bleu);background:var(--voile)}
+.pied{margin:3rem 0 0;font-size:.8rem;color:var(--gris)}
+.pied.signature{margin-top:.6rem;padding-top:.8rem;border-top:1px solid var(--filet)}
+.pied a{color:inherit}
+:focus-visible{outline:2px solid var(--bleu);outline-offset:3px}
+/* « Un problème, une idée ? » : la boîte du logiciel (/droits/logiciel/js/filet.js, son style /droits/logiciel/filet.css).
+   Ici, ce que la page qui la porte lui donne, comme la page des droits : le voile, la boîte, ses boutons et ses notes. */
+.ecrire{margin:2rem 0 0;text-align:center}
+.cachee{display:none !important}
+.voile{position:fixed;inset:0;background:rgba(20,20,19,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.boite{background:var(--papier);border-radius:var(--rayon);padding:22px;width:440px;max-width:92vw;max-height:86vh;overflow:auto}
+.boite h3{margin:0 0 10px;font-size:1rem}
+.boite button{width:auto;margin:0;padding:6px 14px}
+.boite textarea{font:inherit;padding:.55rem .65rem;border:1px solid #C9C7C2;border-radius:var(--rayon)}
+.champ-boite{display:block}
+.champ-boite > span{display:block;margin:0 0 .35rem}
+button.primaire{border-color:var(--bleu);background:var(--bleu);color:var(--papier)}
+button.primaire:disabled,button.secondaire:disabled,button.lien:disabled{opacity:.5;cursor:default}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;justify-content:flex-end;align-items:center}
+.note{font-size:.8rem;color:var(--gris);margin:8px 0 0}
+.discret{color:var(--gris);font-size:.8rem}
+.encart{border-left:3px solid var(--filet);padding:7px 11px;margin:0 0 10px;font-size:.85rem}
+.encart.erreur{border-left-color:#B22222}
+.pastille{display:inline-block;padding:1px 7px;border-radius:9px;font-size:.75rem;background:var(--filet)}
+.pastille.bien{color:#2E7D4F}.pastille.alerte{color:#C77700}.pastille.erreur{color:#B22222}.pastille.info{color:var(--gris)}
+.d-pre{font-size:.75rem;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--voile);padding:.6rem}
+</style>
+<link rel="stylesheet" href="/droits/logiciel/filet.css">
+<main data-ecran="Mon contrat">
+  <h1><a class="logo" href="/" aria-label="PuppetPaie, retour à l'accueil"><svg viewBox="40 125 515 515" aria-hidden="true">
+      <path class="trait" d="M262 164 C186 156 124 218 126 300 C128 382 188 446 266 438"/>
+      <path class="trait" d="M214 269 C176 265 130 264 92 268"/>
+      <path class="trait" d="M208 334 C172 331 134 329 98 332"/>
+      <path class="trait" d="M301 146 C298 280 305 450 297 618"/>
+      <path class="trait" d="M340 170 C420 132 504 196 504 298 C504 398 424 466 338 432"/>
+      <circle class="point" cx="92" cy="268" r="17"/>
+      <circle class="point" cx="98" cy="332" r="17"/>
+      <circle class="point" cx="266" cy="438" r="17"/>
+      <circle class="point" cx="338" cy="432" r="17"/>
+      <circle class="point" cx="297" cy="618" r="17"/>
+    </svg></a>Mon contrat</h1>
+  <p class="chapeau">Tout se calcule dans votre navigateur : aucun document n'est envoyé à PuppetPaie.</p>
+
+  <div id="avis" class="avis cache" role="alert"></div>
+
+  <p id="annonce" class="pour-lecteur" aria-live="polite"></p>
+  <p id="refus" class="avis cache"></p>
+  <div id="ecran"></div>
+  <div class="ecrire">
+    <button type="button" class="signaler cache" id="signaler" title="Écrire à l'éditeur">Un problème, une idée ?</button>
+  </div>
+
+  <noscript><p class="avis">Cette page a besoin de JavaScript : le calcul tourne dans votre navigateur. Pour un assistant (une IA) : comment s'en servir, dans <a href="/llms.txt">llms.txt</a>.</p></noscript>
+  <p class="pied signature">Une page de <a href="https://puppetpaie.fr/">PuppetPaie</a>, le logiciel de paie libre et gratuit, codé et maintenu par la <a href="https://ueueue.eu/">Compagnie UEUEUE</a>.</p>
+</main>
+<div class="voile cachee" id="voile">
+  <button type="button" class="signaler sur-voile" id="signaler-voile" title="Écrire à l'éditeur">Un problème, une idée ?</button>
+  <div class="boite" id="boite"></div>
+</div>
+<script src="/droits/reconnaissance.js"></script>
+<script src="contrat.js"></script>
+<!-- La boîte du logiciel et ce qu'elle prend, servis sous /droits/logiciel/ par le déploiement (droits/LISEZ-MOI.md),
+     dans l'ordre de l'accueil des compagnies ; html2canvas d'abord : sa capture le trouve posé. -->
+<script src="/droits/logiciel/html2canvas.min.js"></script>
+<script src="/droits/logiciel/js/montrer.js"></script>
+<script src="/droits/logiciel/js/boites.js"></script>
+<script src="/droits/logiciel/js/dates.js"></script>
+<script src="/droits/logiciel/js/calendrier.js"></script>
+<script src="/droits/logiciel/js/avance.js"></script>
+<script src="/droits/logiciel/js/filet.js"></script>
+</html>

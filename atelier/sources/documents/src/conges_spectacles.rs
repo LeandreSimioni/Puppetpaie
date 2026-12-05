@@ -19,7 +19,7 @@ use engagement::Engagement;
 use engagement::numeros::NumeroDeCertificat;
 use socle::grandeurs::ecrit::sans_zero::dit;
 use socle::grandeurs::{courte, Cachets, Heures, Jours, Montant};
-use socle::echec::{erreur, refus, Classe, R};
+use socle::echec::{erreur, Classe, R};
 
 // ------------------------------------------------- le numero d'adherent, et le code que la DSN en tire
 
@@ -56,10 +56,10 @@ pub fn adherent(ent: &ChampsEntreprise) -> R<String> {
     let v = match ent.congesspectacles_adherent.remplie() {
         Some(v) => forme_adherent(v),
         _ => {
-            return Err(refus(
-                "le numéro d'adhérent Congés Spectacles manque dans la fiche de l'employeur (Employeur, « Vos \
-                 numéros chez les organismes ») : dix chiffres suivis d'une lettre, tel qu'il figure sur les \
-                 courriers d'Audiens",
+            return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::CongesspectaclesAdherent).refus(
+                socle::echec::Classe::Refuse,
+                "le numéro d'adhérent Congés Spectacles manque : dix chiffres suivis d'une lettre, tel qu'il figure sur \
+                 les courriers d'Audiens",
             ))
         }
     };
@@ -727,7 +727,8 @@ pub fn description(certs: &[(Certificat, &ContratDuCertificat)], ent: &Entrepris
 /// `ecrire_numerotes` : chaque paie vient avec le N CE qui EST le sien ; la description du PDF.
 pub fn description_numerotee(paires: &[(&ContratDuCertificat, NumeroDeCertificat)], ent: &EntrepriseDuDocument) -> R<pdf::Description> {
     if ent.congesspectacles_adherent.remplie().is_none() {
-        return Err(socle::echec::cle("La fiche Employeur ne dit pas son numéro d'adhérent Congés Spectacles : le saisir dans Configuration › Employeur.", "congesspectacles_adherent").reclasser(Classe::Manque));
+        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::CongesspectaclesAdherent)
+            .refus(Classe::Manque, "Il manque le numéro d'adhérent Congés Spectacles de la compagnie."));
     }
     let mut tous: Vec<(Certificat, &ContratDuCertificat)> = Vec::new();
     for (p, premier) in paires {

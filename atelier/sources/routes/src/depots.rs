@@ -562,8 +562,8 @@ fn code_urssaf(ent: &droit::fiche::ChampsEntreprise) -> R<declarations::urssaf::
     let base = declarations::urssaf::base()?;
     let territoire = ent.code_postal.portee().and_then(|cp| base.du_code_postal(cp));
     territoire.ok_or_else(|| {
-        socle::echec::cle("L'Urssaf de la compagnie ne se lit pas dans son code postal : poser son code Urssaf dans la fiche Employeur.", "code_urssaf")
-            .reclasser(Classe::SaisieIncomplete)
+        droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::CodeUrssaf)
+            .refus(Classe::SaisieIncomplete, "L'Urssaf de la compagnie ne se lit pas dans son code postal : il manque son code Urssaf.")
     })
 }
 

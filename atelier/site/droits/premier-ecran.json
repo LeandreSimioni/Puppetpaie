@@ -8,6 +8,12 @@
       "sous": "Il faut 507 h sur les 12 derniers mois."
     },
     {
+      "est": "renvoi",
+      "question": "Un congé maternité ?",
+      "lien": "Calculez vos indemnités",
+      "vers": "maternite"
+    },
+    {
       "est": "depot",
       "dossier": null,
       "libelle": "Déposer mes bulletins",
@@ -44,8 +50,7 @@
             "a_droite": true,
             "discrete": false,
             "parties": [
-              "heures",
-              "jours"
+              "heures"
             ]
           },
           {
@@ -87,7 +92,7 @@
           {
             "cle": "fin",
             "libelle": "Fin",
-            "forme": "date",
+            "forme": "date_ou_jour_et_mois",
             "ouverte": true
           },
           {
@@ -154,7 +159,7 @@
           {
             "cle": "fin",
             "libelle": "Fin",
-            "forme": "date",
+            "forme": "date_ou_jour_et_mois",
             "ouverte": true
           },
           {
@@ -166,12 +171,6 @@
           {
             "cle": "heures",
             "libelle": "Heures",
-            "forme": "nombre",
-            "ouverte": true
-          },
-          {
-            "cle": "jours",
-            "libelle": "Jours",
             "forme": "nombre",
             "ouverte": true
           },
@@ -255,6 +254,15 @@
         "ajouter": "Un arrêt maladie, un congé maternité…",
         "retirer": "Retirer"
       }
+    },
+    {
+      "est": "maternite",
+      "ancre": "maternite",
+      "titre": "Mes indemnités de maternité",
+      "dit": [
+        "Ajoutez votre congé maternité avec ses dates (« Un arrêt maladie, un congé maternité… »), et déposez vos pièces de l'année d'avant : le montant par jour et le nombre de jours se calculent ici."
+      ],
+      "voir": "le calcul"
     }
   ]
 }

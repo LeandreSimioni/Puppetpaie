@@ -22,7 +22,7 @@ async function dessinerReprise() {
   try {
     r = await api("journal-reprise", {});
   } catch (e) {
-    cible.innerHTML = `<div class="encart erreur">${echapper(e.message)}</div>`;
+    cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
     return;
   }
   if (!r.ajoutes.length) { cible.innerHTML = ""; return; }
