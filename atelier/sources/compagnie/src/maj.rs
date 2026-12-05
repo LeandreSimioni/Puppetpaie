@@ -2237,6 +2237,7 @@ pub const LIVREE: NomDeFichier = NomDeFichier::du_moteur(".livree.json");
 /// jour, et l'ancienne version s'ouvre : une mise a jour ne doit jamais empecher une paie.
 pub fn au_lancement() -> bool {
     let inst = installation();
+    retirer_les_restes(&inst);
     let v = match a_installer(&inst) {
         Ok(Some(v)) => v,
         Ok(None) => return false,
@@ -2329,6 +2330,29 @@ pub fn noter(inst: &Path, t: &str) {
     // (`echec::noter_echec`, que les incidents lisent).
     if let Err(e) = ecrit {
         socle::echec::noter_echec(Some(socle::echec::Classe::du_disque(&e)), &format!("Le journal de la mise à jour ne s'écrit pas ({}) : {}", chemin.display(), e));
+    }
+}
+
+/// LES RESTES DES MISES A JOUR PASSEES, dans `maj/`, au lancement, avant toute fenetre : le programme qu'un relais a lance
+/// tourne depuis `logiciel/`, donc aucune copie du relais (`lancer_relais`), ni son `WebView2Loader.dll`, ne sert plus ;
+/// une version telechargee qui n'est pas la version prete ne s'installera jamais (une plus neuve l'a remplacee). Chaque
+/// relais pese le programme entier : sans cela, chaque mise a jour en laisse un de plus. Ce qui ne s'efface pas (un
+/// relais encore en train de finir) se note, et s'efface au lancement suivant.
+fn retirer_les_restes(inst: &Path) {
+    let maj = dossier_maj(inst);
+    let Ok(entrees) = std::fs::read_dir(&maj) else { return };
+    let prete = match prete_dans(&maj) {
+        Ok(p) => p.map(|p| p.version),
+        // Une version prete qui ne se lit pas : son dossier reste, rien de ce qui pourrait etre elle ne s'efface.
+        Err(_) => return,
+    };
+    for e in entrees.flatten() {
+        let nom = e.file_name().to_string_lossy().into_owned();
+        let relais = nom.starts_with("PuppetPaie-mise-a-jour-") || nom.starts_with("relais-") || nom == "WebView2Loader.dll";
+        let version_perimee = e.path().is_dir() && VersionDuLogiciel::lire(&nom).is_ok_and(|v| Some(&v) != prete.as_ref());
+        if relais || version_perimee {
+            socle::fichiers::effacer_apres_coup(&e.path());
+        }
     }
 }
 
