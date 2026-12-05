@@ -115,8 +115,26 @@ let LU_GENERATION = 0;
  *  `classe`, sa `phrase`, ce qu'il porte `a_part`). */
 function lireReponse(d) {
   if (!d) throw new Error(PHRASES_FENETRE.lecture_absente);
-  if (!d.ok) { const e = new Error(d.refus.phrase); e.detail = d.refus; throw e; }
+  if (!d.ok) {
+    DERNIER_REFUS = d.refus;
+    const e = new Error(d.refus.phrase); e.detail = d.refus; throw e;
+  }
   return d.resultat;
+}
+
+/* LE DERNIER REFUS LU : quand `dire` en montre la phrase, la case à remplir qu'il porte (`a_part.remplir`) se montre
+ * dessous. */
+let DERNIER_REFUS = null;
+
+/** LA CASE À REMPLIR qu'un manque nomme (`remplir`, du moteur : où elle vit, sa case, l'endroit en mots et le libellé du
+ *  lien) : l'endroit, puis le lien qui ouvre la fiche ou la page sur la case (`allerAuManque`, `js/rappels.js`). Sous la
+ *  phrase d'un refus (`dire`) comme sous « À compléter » sur la carte. */
+function htmlDeLaCaseARemplir(r) {
+  if (!r) return "";
+  const cle = r.ou.cle ? ` data-manque-fiche="${echapper(r.ou.fiche)}" data-manque-cle="${echapper(r.ou.cle)}"` : "";
+  const champ = r.case ? ` data-manque-champ="${echapper(r.case)}"` : "";
+  return `<div class="discret">${echapper(r.endroit)} <button type="button" class="lien"${champ}
+    data-manque-onglet="${echapper(r.ou.fiche)}"${cle}>${echapper(r.aller)}</button></div>`;
 }
 
 /** Tout ce que l'écran de `mois` lit, en une demande (partagée si elle est déjà en route).
@@ -517,7 +535,10 @@ function dire(texte, type) {
   // Le refus d'un envoi d'une fictive ajoutée est déjà dans sa boîte (`montrerEnvoiRefuse`).
   if (ton === "erreur" && ENVOI_REFUSE_MONTRE !== null && texte === ENVOI_REFUSE_MONTRE) return;
   const el = document.getElementById("message");
-  el.textContent = texte;
+  const remplir = ton === "erreur" && DERNIER_REFUS && DERNIER_REFUS.phrase === texte && DERNIER_REFUS.a_part
+    ? DERNIER_REFUS.a_part.remplir : null;
+  if (remplir) el.innerHTML = echapper(texte) + htmlDeLaCaseARemplir(remplir);
+  else el.textContent = texte;
   poserLeMessage(el, ton);
 }
 

@@ -634,6 +634,68 @@ pub(crate) fn case_a_redire(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche) -> 
     case_du_champ(ctx, &c, None, &|_: &[&str]| MotEcrit::Vide, mobilite)
 }
 
+/// Le libelle du lien qui ouvre une fiche sur la case a remplir, et celui qui ouvre une page de la Configuration.
+const REMPLIR_SUR_SA_FICHE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Remplir sur sa fiche");
+const Y_ALLER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Y aller");
+
+/// LA CASE A REMPLIR TELLE QUE LA ROUTE LA REND (`droit::fiche::CaseARemplir`), sous un refus (`enveloppe::APart`) ou
+/// sur la carte (`mois::ACompleter`) : ou elle vit (`ou`, par la cle du sous-onglet qui l'ouvre), la case que la fiche
+/// montre (`case`), l'endroit complet en mots, compose depuis la place de la case dans sa fiche (`champs-base.json` :
+/// son libelle, « Avancé ») et le nom de la fiche, et le libelle du lien qui y mene (`aller`). La page le dessine sous
+/// la phrase ; la ligne de commande le lit tel quel.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CaseARemplirVue {
+    ou: droit::fiche::OuRemplir,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    case: Option<CaseDeFiche>,
+    endroit: String,
+    aller: String,
+}
+
+impl CaseARemplirVue {
+    /// La case `c`, rendue : la case que sa fiche montre (la forme lisible dont elle se deduit), et l'endroit en mots.
+    /// Une case que la table de sa fiche ne connait pas est un defaut du logiciel.
+    pub(crate) fn de(c: &droit::fiche::CaseARemplir) -> R<CaseARemplirVue> {
+        use droit::fiche::OuRemplir;
+        use crate::catalogue::Place;
+        let (debut, nom) = match &c.ou {
+            OuRemplir::Entreprise => ("Configuration › Employeur".to_string(), Some(NomDeFiche::Entreprise)),
+            OuRemplir::Salarie { nom, .. } => (format!("Configuration › Salariés › {}", nom), Some(NomDeFiche::Salarie)),
+            OuRemplir::Spectacle { nom, .. } => (format!("Configuration › Spectacles › {}", nom), Some(NomDeFiche::Spectacle)),
+            OuRemplir::Metiers => (Place::Metiers.nom().to_string(), None),
+            OuRemplir::Organismes => (Place::Organismes.nom().to_string(), None),
+            OuRemplir::ModelesContrat => (Place::ModelesContrat.nom().to_string(), None),
+            OuRemplir::Rubriques => (Place::Rubriques.nom().to_string(), None),
+            OuRemplir::Identite => (Place::Identite.nom().to_string(), None),
+            OuRemplir::Coffre => (Place::Coffre.nom().to_string(), None),
+            OuRemplir::Import => (Place::Import.nom().to_string(), None),
+        };
+        let mut endroit = vec![debut];
+        let mut case = None;
+        if let (Some(nom), Some(k)) = (nom, c.case) {
+            let defaut = || socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la case « {} » n'est pas dans la fiche {}.", k, nom));
+            let champ = champs::champ(nom, k)?.ok_or_else(defaut)?;
+            let montre = champs::champ(nom, champ.a_l_ecran())?.ok_or_else(defaut)?;
+            if montre.avance.is_some() {
+                endroit.push("Avancé".to_string());
+            }
+            endroit.push(montre.libelle.clone());
+            case = Some(montre.cle);
+        }
+        let aller = match nom {
+            Some(_) => REMPLIR_SUR_SA_FICHE,
+            None => Y_ALLER,
+        };
+        Ok(CaseARemplirVue { ou: c.ou.clone(), case, endroit: endroit.join(" › "), aller: aller.texte().to_string() })
+    }
+
+    /// La case a remplir que le refus `e` porte a part, rendue ; aucune s'il n'en porte pas.
+    pub(crate) fn du_refus(e: &socle::echec::Echec) -> R<Option<CaseARemplirVue>> {
+        e.forme_a_part::<droit::fiche::CaseARemplir>().map(CaseARemplirVue::de).transpose()
+    }
+}
+
 /// La case que la fiche montre pour la cle `k` : la forme lisible dont elle se deduit, ou elle-meme.
 fn a_l_ecran(table: &[Champ], k: CaseDeFiche) -> CaseDeFiche {
     match table.iter().find(|c| c.cle == k) {

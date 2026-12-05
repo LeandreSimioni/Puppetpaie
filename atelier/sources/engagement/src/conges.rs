@@ -1024,9 +1024,8 @@ dire ses kilomètres : le logiciel ne sait pas combien l'année en compte déjà
 /// (`Classe::Manque`) dit la date de la modification a faire.
 pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: &str, jour: Jour, m: Mois) -> R<droit::kilometrique::Vehicule> {
     let fiche = ctx.salarie_au(cle, &jour)?;
-    droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs).map_err(|phrase| {
-        socle::echec::erreur(
-            socle::echec::Classe::Manque,
+    droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs, cle, &ctx.nomme(cle)).map_err(|e| {
+        e.reformuler(|phrase| {
             format!(
                 "{} : indemnité kilométrique payée en {} (le {}). {} Datez la modification du {} ou d'avant.",
                 qui,
@@ -1034,8 +1033,8 @@ pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: &
                 jour.jj_mm_aaaa(),
                 phrase,
                 jour.jj_mm_aaaa()
-            ),
-        )
+            )
+        })
     })
 }
 

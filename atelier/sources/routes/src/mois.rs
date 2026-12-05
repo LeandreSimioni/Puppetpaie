@@ -308,10 +308,32 @@ struct SaisieDuMois {
     identites: Vec<Identite>,
     /// Ce qui manque a chaque engagement de `saisie.engagements` pour se lire, dans son ordre (`null` : rien) : la case
     /// de la fiche de son salarie, une saisie pas finie (`avec_les_lignes_calculees_des_permanents`).
-    a_completer: Vec<Option<String>>,
+    a_completer: Vec<Option<ACompleter>>,
     /// Ce que chaque carte de `saisie.engagements` montre, dans son ordre, tant que l'apercu n'a pas rendu sa paie
     /// (`CasesDeLaSaisie`).
     ouvertes: Vec<CasesDeLaSaisie>,
+}
+
+/// CE QUI MANQUE A UNE CARTE POUR SE CALCULER (« À compléter ») : la phrase qui dit ce qui manque, et, quand le manque
+/// est une case d'une fiche ou d'une page de la Configuration, cette case, son endroit en mots et le lien qui y mene
+/// (`fiches::CaseARemplirVue`).
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct ACompleter {
+    phrase: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    remplir: Option<crate::fiches::CaseARemplirVue>,
+}
+
+impl ACompleter {
+    /// Ce que le refus `e` dit qu'il manque : sa phrase, et la case qu'il porte a part.
+    pub(crate) fn de(e: &Echec) -> R<ACompleter> {
+        Ok(ACompleter { phrase: e.phrase.clone(), remplir: crate::fiches::CaseARemplirVue::du_refus(e)? })
+    }
+
+    /// La phrase seule.
+    pub(crate) fn phrase(&self) -> &str {
+        &self.phrase
+    }
 }
 
 /// Une carte ecrite (`enregistrer-saisie`).
@@ -328,7 +350,7 @@ struct CarteEcrite {
     /// naitre sa premiere ligne : la ligne et « + une ligne » se montrent des cette reponse. `null` sinon : la carte
     /// montre ce qu'elle montrait.
     ouvertes: Option<CasesDeLaSaisie>,
-    a_completer: Option<String>,
+    a_completer: Option<ACompleter>,
     /// Quand la carte s'est ecrite ; `null` quand rien n'a change (rien n'est ecrit).
     #[serde(with = "socle::paris::ecrit::seconde::option")]
     enregistre_a: Option<socle::paris::Moment>,
@@ -534,7 +556,7 @@ dites!(SaisieDuMois, ContratsEnCours, ContratsPasses, CarteEcrite, CarteProposee
 /// et, dans le meme ordre, ce qui lui manque pour se lire (`None` : rien). Un engagement qui ne se lit pas encore (une
 /// saisie pas finie, une case de la fiche de son salarie) se rend tel qu'il est ecrit, avec sa phrase : ouvrir le mois
 /// n'est pas payer, et le refus vient au calcul de sa paie (`apercu`, `valider-engagement`), pas aux autres.
-fn avec_les_lignes_calculees_des_permanents(ctx: &Contexte, saisie: VueDuMois) -> R<(VueDuMois, Vec<Option<String>>)> {
+fn avec_les_lignes_calculees_des_permanents(ctx: &Contexte, saisie: VueDuMois) -> R<(VueDuMois, Vec<Option<ACompleter>>)> {
     let sans_engagement = VueDuMois { engagements: Vec::new(), ..saisie.clone() };
     let mut engagements = Vec::new();
     let mut a_completer = Vec::new();
@@ -551,7 +573,7 @@ fn avec_les_lignes_calculees_des_permanents(ctx: &Contexte, saisie: VueDuMois) -
                 }
                 a_completer.push(None);
             }
-            Err(m) if m.dit_un_manque() => a_completer.push(Some(m.phrase)),
+            Err(m) if m.dit_un_manque() => a_completer.push(Some(ACompleter::de(&m)?)),
             // Une panne (le disque, un fichier livre) n'est pas un manque de l'engagement : elle remonte.
             Err(m) => return Err(m),
         }
@@ -745,7 +767,7 @@ fn saisie(ctx: &Contexte, mois: Mois) -> R<SaisieDuMois> {
 /// engagement (`Identite::debut`), puis par le nom de son salarie ; une carte qui ne dit encore ni debut ni jour vient
 /// apres les autres. Le tri est stable : deux cartes du meme salarie au meme debut gardent leur ordre, donc leur
 /// identite (`Identite::rang`). Seul l'ordre rendu change : les fichiers et les rangs n'en savent rien.
-fn par_date(ctx: &Contexte, saisie: VueDuMois, a_completer: Vec<Option<String>>, identites: Vec<Identite>) -> (VueDuMois, Vec<Option<String>>, Vec<Identite>) {
+fn par_date(ctx: &Contexte, saisie: VueDuMois, a_completer: Vec<Option<ACompleter>>, identites: Vec<Identite>) -> (VueDuMois, Vec<Option<ACompleter>>, Vec<Identite>) {
     let n = saisie.engagements.len();
     let mut identites = identites;
     let versements = identites.split_off(n.min(identites.len()));
@@ -1258,7 +1280,7 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
                 engagement: i.clone(),
                 ouvertes: None,
                 brouillon: brouillon_ecrit(ctx, mois, i)?,
-                a_completer: manque_de(ctx, &vue, k).map(|m| m.phrase),
+                a_completer: manque_de(ctx, &vue, k).as_ref().map(ACompleter::de).transpose()?,
                 enregistre_dit: crate::enveloppe::enregistre_dit(None),
                 enregistre_a: None,
             });
@@ -1361,7 +1383,7 @@ fn carte_ecrite(ctx: &Contexte, mois: Mois, fichiers: engagement::stock::Brouill
     let brouillon = brouillon_ecrit(ctx, ecran, &id)?;
     let (k, _) = engagement::stock::designe(&ctx.racine, ecran, &id)?;
     let vue = engagement::stock::vue_du_mois(&ctx.racine, ecran)?.ok_or_else(|| refus(format!("{} : la carte écrite ne s'y lit pas.", ecran.libelle(Graphie::Accentuee))))?;
-    let a_completer = manque_de(ctx, &vue, k).map(|m| m.phrase);
+    let a_completer = manque_de(ctx, &vue, k).as_ref().map(ACompleter::de).transpose()?;
     fichiers.ecrire()?;
     // UN MOIS FAIT EN DEMO, retravaille dans la compagnie gardee : il cesse d'etre « de demo » (`suppression::sortir_de_la_demo`),
     // celui de la carte comme celui qui recoit l'engagement.
@@ -1372,7 +1394,7 @@ fn carte_ecrite(ctx: &Contexte, mois: Mois, fichiers: engagement::stock::Brouill
     Ok(CarteEcrite {
         phrase: avec_les_heures_a_venir(
             match &a_completer {
-                Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m),
+                Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m.phrase()),
                 None => Phrase::fixe("Carte enregistrée."),
             },
             a_venir,
@@ -1445,7 +1467,7 @@ fn versement_ecrit(ctx: &Contexte, mois: Mois, fichiers: engagement::stock::Brou
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
         phrase: match &a_completer {
-            Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m),
+            Some(m) => socle::phrase!("Carte enregistrée ; à compléter avant de valider : {}", m.phrase()),
             None => Phrase::fixe("Carte enregistrée."),
         },
         mois,
@@ -1460,14 +1482,14 @@ fn versement_ecrit(ctx: &Contexte, mois: Mois, fichiers: engagement::stock::Brou
 
 /// CE QUI MANQUE AU VERSEMENT `v` TEL QUE `carte` LE DIT POUR SE CALCULER (`engagement::etats::CarteDeVersement::paie_calculee`)
 /// ; un versement valide ne manque de rien. Une panne remonte.
-fn manque_du_versement(ctx: &Contexte, mois: Mois, v: &engagement::etats::CarteDeVersement, carte: &SaisieCarte) -> R<Option<String>> {
+fn manque_du_versement(ctx: &Contexte, mois: Mois, v: &engagement::etats::CarteDeVersement, carte: &SaisieCarte) -> R<Option<ACompleter>> {
     if v.versement.valide.is_some() {
         return Ok(None);
     }
     match v.paie_calculee(ctx, mois, carte) {
         Ok(_) => Ok(None),
         Err(m) if m.classe == Some(Classe::Disque) => Err(m),
-        Err(m) => Ok(Some(m.phrase)),
+        Err(m) => Ok(Some(ACompleter::de(&m)?)),
     }
 }
 
@@ -2841,7 +2863,11 @@ fn ligne_posee_de_la_semaine(m: &LignePaie, s: &droit::permanents::HeuresSupplem
 fn vehicule_a_dire(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<Option<String>> {
     let Some(salarie) = e.salarie.as_ref() else { return Ok(None) };
     let fiche = ctx.salarie_au(salarie, &mois.dernier_jour())?;
-    Ok(droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs).err().map(str::to_string))
+    match droit::kilometrique::Vehicule::de_la_fiche(&fiche.champs, salarie, &ctx.nomme(salarie)) {
+        Ok(_) => Ok(None),
+        Err(e) if e.manque_une_case() => Ok(Some(e.phrase)),
+        Err(e) => Err(e),
+    }
 }
 
 /// LA CLE `c` DE LA LIGNE `l` (de rubrique `r`, telle qu'elle se donne : `d`) EST-ELLE VIDE, ni dite ni prise par le
@@ -4142,7 +4168,7 @@ fn vue_du_versement(ctx: &Contexte, mois: Mois, v: &engagement::etats::CarteDeVe
         Err(m) => {
             return Ok(PaieVue::ACompleter(PaieACompleter {
                 carte: carte_du_versement(ctx, v, carte, mois, None)?,
-                a_completer: m.phrase,
+                a_completer: ACompleter::de(&m)?,
                 salarie: CleEcrite { cle: Some(v.salarie.clone()) },
                 avertissements: [],
                 informations: [],
@@ -4326,7 +4352,7 @@ struct ParSalarie {
 /// contrat ecrit qu'il appelle deja.
 #[derive(Debug, Serialize)]
 struct PaieACompleter {
-    a_completer: String,
+    a_completer: ACompleter,
     salarie: CleEcrite,
     avertissements: [AvisVu; 0],
     informations: [AvisVu; 0],
@@ -4650,7 +4676,7 @@ fn apercu_des_paies(ctx: &Contexte, data: &VueDuMois, ids: &[Identite]) -> R<Cal
                 let carte = carte_rendue(ctx, tous, rang, mois, sait)?;
                 r.paies.push(PaieVue::ACompleter(PaieACompleter {
                     carte,
-                    a_completer: m.phrase.clone(),
+                    a_completer: ACompleter::de(m)?,
                     salarie: CleEcrite { cle: e.salarie.clone() },
                     avertissements: [],
                     informations: [],

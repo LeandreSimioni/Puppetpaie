@@ -1456,6 +1456,78 @@ impl FicheNommee {
     }
 }
 
+/// OU VIT UNE CASE A REMPLIR : la fiche Employeur, celle d'un salarie ou d'un spectacle (sa cle, et son nom tel que
+/// l'ecran le dit : « NOM Prénom », le titre), ou une page de la Configuration qui n'est pas une fiche. Ecrit par la
+/// cle du sous-onglet qui l'ouvre (`fiche`), ce que la page et la ligne de commande lisent.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "fiche", rename_all = "snake_case", deny_unknown_fields)]
+pub enum OuRemplir {
+    Entreprise,
+    Salarie { cle: IdSalarie, nom: String },
+    Spectacle { cle: IdSpectacle, nom: String },
+    Metiers,
+    Organismes,
+    #[serde(rename = "contrats")]
+    ModelesContrat,
+    Rubriques,
+    Identite,
+    Coffre,
+    #[serde(rename = "importer")]
+    Import,
+}
+
+impl OuRemplir {
+    /// La fiche, quand c'en est une ; aucune pour une page de la Configuration.
+    pub fn fiche(&self) -> Option<FicheNommee> {
+        match self {
+            OuRemplir::Entreprise => Some(FicheNommee::Entreprise),
+            OuRemplir::Salarie { cle, .. } => Some(FicheNommee::Salarie(cle.clone())),
+            OuRemplir::Spectacle { cle, .. } => Some(FicheNommee::Spectacle(cle.clone())),
+            OuRemplir::Metiers | OuRemplir::Organismes | OuRemplir::ModelesContrat | OuRemplir::Rubriques | OuRemplir::Identite | OuRemplir::Coffre | OuRemplir::Import => None,
+        }
+    }
+}
+
+/// LA CASE A REMPLIR : ou elle vit (`OuRemplir`), et la case de la fiche (aucune : la page, ou la fiche, sans case a
+/// viser). Un refus qui manque d'elle la porte a part (`refus`), une ligne de « Pour démarrer » aussi
+/// (`declarations::demarrage::Manque`) ; la route compose l'endroit en mots (`routes::fiches::CaseARemplirVue`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CaseARemplir {
+    pub ou: OuRemplir,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub case: Option<CaseDeFiche>,
+}
+
+impl CaseARemplir {
+    /// La case `case` de la fiche Employeur.
+    pub fn de_l_entreprise(case: impl Into<CaseDeFiche>) -> CaseARemplir {
+        CaseARemplir { ou: OuRemplir::Entreprise, case: Some(case.into()) }
+    }
+
+    /// La case `case` de la fiche du salarie `cle`, que l'ecran nomme `nom`.
+    pub fn du_salarie(cle: &IdSalarie, nom: &str, case: impl Into<CaseDeFiche>) -> CaseARemplir {
+        CaseARemplir { ou: OuRemplir::Salarie { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()) }
+    }
+
+    /// La case `case` de la fiche du spectacle `cle`, que l'ecran nomme `nom`.
+    pub fn du_spectacle(cle: &IdSpectacle, nom: &str, case: impl Into<CaseDeFiche>) -> CaseARemplir {
+        CaseARemplir { ou: OuRemplir::Spectacle { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()) }
+    }
+
+    /// La page `ou`, sans case a viser.
+    pub fn page(ou: OuRemplir) -> CaseARemplir {
+        CaseARemplir { ou, case: None }
+    }
+
+    /// LE REFUS QUI MANQUE DE CETTE CASE : sa classe, sa phrase (ce qui manque, et seulement cela), et la case a part
+    /// (`socle::echec::APart::forme`), que la route rend avec l'endroit en mots.
+    #[track_caller]
+    pub fn refus(self, classe: socle::echec::Classe, phrase: impl Into<String>) -> socle::echec::Echec {
+        socle::echec::Echec { a_part: Some(socle::echec::APart::forme(self)), ..socle::echec::erreur(classe, phrase) }
+    }
+}
+
 /// LE NOM D'UNE CASE DECLAREE HORS DES PIECES : un champ d'une fiche ou une case d'une structure, tel que sa forme
 /// l'ecrit. Il ne se fabrique que de la forme (`Declaree`, les cles d'une fiche : `CaseSalarie`, `CaseEntreprise`...) ;
 /// un texte ne devient un nom de case qu'a la porte, contre la forme (`NomDeCase::lire`), et un nom que la forme ne

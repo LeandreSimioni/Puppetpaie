@@ -8,22 +8,23 @@
 //! elle comprise, moins ce qu'il donne aux kilometres de l'annee avant elle (`indemnite`), les kilometres comptes avec le
 //! vehicule de la ligne (`KilometresDeLAnnee`). Payer chaque mois ou tout en decembre revient au meme.
 
-use socle::echec::R;
+use socle::echec::{Classe, R};
 use socle::grandeurs::{Montant, Unites};
 
-use crate::fiche::{ChampsSalarie, PuissanceAdministrative, VehiculePersonnel};
+use crate::contexte::IdSalarie;
+use crate::fiche::{CaseARemplir, CaseSalarie, ChampsSalarie, PuissanceAdministrative, VehiculePersonnel};
 use crate::forme_bareme::BaremeKilometrique;
 
-/// Ce que dit la ligne d'un salarie dont la fiche ne dit pas son vehicule : ou le remplir.
-pub const VEHICULE_A_DIRE: &str = "Il manque son véhicule : remplissez-le sur sa fiche (Avancé › Véhicule personnel).";
+/// Ce que dit la ligne d'un salarie dont la fiche ne dit pas son vehicule ; la case a remplir va a part
+/// (`CaseARemplir`).
+pub const VEHICULE_A_DIRE: &str = "Il manque son véhicule.";
 
 /// Ce que dit la ligne d'un salarie dont la fiche dit un vehicule dont le tableau distingue les puissances, sans dire la
-/// sienne : ou la remplir.
-pub const PUISSANCE_A_DIRE: &str = "Il manque la puissance de son véhicule : remplissez-la sur sa fiche (Avancé › Véhicule personnel).";
+/// sienne.
+pub const PUISSANCE_A_DIRE: &str = "Il manque la puissance de son véhicule.";
 
 /// Ce que dit la ligne d'un salarie dont la fiche dit une puissance d'un autre vehicule que le sien.
-pub const PUISSANCE_A_REDIRE: &str =
-    "La puissance de son véhicule n'est pas une de celles de ce véhicule : choisissez-la de nouveau sur sa fiche (Avancé › Véhicule personnel).";
+pub const PUISSANCE_A_REDIRE: &str = "La puissance de son véhicule n'est pas une de celles de ce véhicule : choisissez-la de nouveau.";
 
 /// LES PUISSANCES D'UN VEHICULE, telles que son tableau les distingue : celles d'une voiture (tableau 5), celles d'une
 /// moto (tableau 6) ; un cyclomoteur n'en a pas (tableau 7).
@@ -48,19 +49,21 @@ pub struct Vehicule {
 
 impl Vehicule {
     /// LE VEHICULE QUE DIT LA FICHE `f` (les cases `vehicule_personnel`, `puissance_vehicule`, `vehicule_electrique`, a
-    /// un jour) ; `Err` : la phrase qui dit quoi remplir. Un cyclomoteur ne lit pas de puissance : sa case n'existe pas
+    /// un jour), celle du salarie `cle` que l'ecran nomme `nom` ; refus (`Classe::Manque`) : la phrase qui dit ce qui
+    /// manque, la case a remplir a part (`CaseARemplir`). Un cyclomoteur ne lit pas de puissance : sa case n'existe pas
     /// pour lui. « 100 % électrique » est une case a cocher : decochee, elle dit non (`droit::fiche::cochee`).
-    pub fn de_la_fiche(f: &ChampsSalarie) -> Result<Vehicule, &'static str> {
+    pub fn de_la_fiche(f: &ChampsSalarie, cle: &IdSalarie, nom: &str) -> R<Vehicule> {
+        let manque = |case: CaseSalarie, phrase: &str| CaseARemplir::du_salarie(cle, nom, case).refus(Classe::Manque, phrase);
         let Some(genre) = f.vehicule_personnel else {
-            return Err(VEHICULE_A_DIRE);
+            return Err(manque(CaseSalarie::VehiculePersonnel, VEHICULE_A_DIRE));
         };
         let electrique = crate::fiche::cochee(f.vehicule_electrique);
         let possibles = puissances_de(genre);
         let puissance = match (possibles.is_empty(), f.puissance_vehicule) {
             (true, _) => None,
-            (false, None) => return Err(PUISSANCE_A_DIRE),
+            (false, None) => return Err(manque(CaseSalarie::PuissanceVehicule, PUISSANCE_A_DIRE)),
             (false, Some(p)) if possibles.contains(&p) => Some(p),
-            (false, Some(_)) => return Err(PUISSANCE_A_REDIRE),
+            (false, Some(_)) => return Err(manque(CaseSalarie::PuissanceVehicule, PUISSANCE_A_REDIRE)),
         };
         Ok(Vehicule { genre, puissance, electrique })
     }
