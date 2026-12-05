@@ -4181,7 +4181,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // fait compter : « Remplir à la main » (`RemplirALaMain`) quand ce sont ses compteurs ; sa nature, elle, se saisit
     // dans ses paies (« Remplir à la main » ne dit que les compteurs). Une ligne prevue declare toujours ce qu'on y
     // saisit : seule sa nature peut lui manquer, et sa rangee le dit (`sous_les_lignes`).
-    let mut a_faire: BTreeMap<String, Vec<AFaireDUnePiece>> = BTreeMap::new();
+    let mut a_faire_des_paies: Vec<(String, AFaireDUnePiece, Jour)> = Vec::new();
     let base = annexe_de_base(&comptees);
     for (i, p) in comptees.iter().enumerate() {
         if let Some(d) = declaree(p, &cle, base) {
@@ -4214,7 +4214,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
                 remplir: None,
             },
         };
-        a_faire.entry(fichier.clone()).or_default().push(fait);
+        a_faire_des_paies.push((fichier.clone(), fait, p.fin));
     }
     let lignes: Vec<Declare> = declarees.iter().map(|(d, _)| d.clone()).collect();
     // UNE SEULE QUESTION : la personne a-t-elle ses 507 heures sur les 12 mois (365 jours) avant sa derniere fin de
@@ -4233,6 +4233,14 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     let aff = droit::allocation::affiliation_des_droits(inst, &constantes, r, &lignes, &periodes, &cle, c.anniversaire, None, naissance)?;
     let fin = aff.position.periode.fin();
     let atteintes = aff.manque.est_nul();
+    // Ce qu'il y a a faire sur une paie qui finit avant la periode ne la ferait pas compter : sa piece ne le dit pas,
+    // comme `attend` ne la compte pas.
+    let mut a_faire: BTreeMap<String, Vec<AFaireDUnePiece>> = BTreeMap::new();
+    for (fichier, fait, fin_de_la_paie) in a_faire_des_paies {
+        if fin_de_la_paie >= aff.position.periode.debut() {
+            a_faire.entry(fichier).or_default().push(fait);
+        }
+    }
     // LES PAIES QUI NE COMPTENT PAS ENCORE se disent en haut, sous les heures, chacune ailleurs avec ce qu'il y faut :
     // celles des 12 mois (une plus ancienne n'y changerait rien), a remplir, ou a qui ne manque que sa nature.
     let (mut a_remplir, mut sans_nature) = (0usize, 0usize);
