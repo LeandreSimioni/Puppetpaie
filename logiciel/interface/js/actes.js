@@ -42,7 +42,7 @@ function ouvrirGeste(action, mois, sur) {
     case "envoi-apercu": return boiteEnvoi(m);
     case "historique-mois": return ouvrirMoisHistorique(m);
     // Une pièce partie dont le fichier manque : la route la refait et rend son chemin, qui s'ouvre.
-    case "piece-partie": return api(action.route, c).then((r) => ouvrirEtDire(r.chemin), (e) => dire(e.message, "erreur"));
+    case "piece-partie": return api(action.route, c).then((r) => ouvrirEtDire(r.chemin), (e) => dire(e, "erreur"));
     case "contrat-recu": return noterRecu(m, c);
     case "avenant-apercu": return boiteAvenant(m, c.salarie, c.debut, c.numero);
     // La carte du contrat, sur la première case qui manque (`objet.a_saisir`) ; elle s'écrit par `puis`.
@@ -100,7 +100,7 @@ async function dessinerActions(mois) {
   try {
     e = await api("etat-du-mois", { mois });
   } catch (err) {
-    cible.innerHTML = `<p class="discret">${echapper(err.message)}</p>`;
+    cible.innerHTML = `<p class="discret">${htmlDuRefus(err)}</p>`;
     return;
   }
   const colonnes = e.colonnes.length ? e.colonnes : ["G"];
@@ -175,7 +175,7 @@ async function rafraichirActions() {
   const mois = document.getElementById("mois").value;
   await dessinerActions(mois);
   await dessinerEtatsDesEngagements(mois);
-  if (mois && toutEstEcrit()) lireLeMois(mois).then((lu) => calculerApercu(lu.lectures.apercu)).catch((e) => dire(e.message, "erreur"));
+  if (mois && toutEstEcrit()) lireLeMois(mois).then((lu) => calculerApercu(lu.lectures.apercu)).catch((e) => dire(e, "erreur"));
 }
 
 /* ---------------------------------------- le récapitulatif d'un dépôt */
@@ -270,7 +270,7 @@ async function boiteDepot(charge, { testerDabord = false } = {}) {
   let a;
   try {
     a = await api("depot-apercu", charge);
-  } catch (e) { dire(e.message, "erreur"); return; }
+  } catch (e) { dire(e, "erreur"); return; }
   const dit = [a.phrase, ...a.avertissements, ...a.informations].filter(Boolean);
   if (dit.length) direLesAvis(dit);
   rafraichirActions();
@@ -346,12 +346,12 @@ async function boiteDepot(charge, { testerDabord = false } = {}) {
       try {
         r = await api("bilan-repetition", charge);
         suiviRepris("bilan-repetition");
-      } catch (e) { direLeRefusDuSuivi("bilan-repetition", e.message); }
+      } catch (e) { direLeRefusDuSuivi("bilan-repetition", e); }
       if (r && (r.etat === "testee" || r.etat === "test_refuse")) {
         ecrire(encartRepetition(r));
         if (!ici()) dire(`${r.titre} · ${r.phrase}`, r.couleur);
         else {
-          try { poserLesDepots(await api("depot-apercu", charge)); } catch (e) { dire(e.message, "erreur"); }
+          try { poserLesDepots(await api("depot-apercu", charge)); } catch (e) { dire(e, "erreur"); }
         }
         rafraichirActions();
         return;
@@ -400,7 +400,7 @@ async function suivreDepot(quoi, flux, mois) {
     try {
       r = await api("suivre-depot", { quoi, flux, mois });
       suiviRepris("suivre-depot");
-    } catch (e) { direLeRefusDuSuivi("suivre-depot", e.message); continue; }
+    } catch (e) { direLeRefusDuSuivi("suivre-depot", e); continue; }
     const phrases = phrasesDuReleve(r.a_dire);
     if (r.fini) {
       dire([r.phrase, ...phrases].join(" "), r.couleur);
@@ -443,7 +443,7 @@ async function boiteEnvoi(mois) {
   let a;
   try {
     a = await api("envoi-apercu", { mois });
-  } catch (e) { dire(e.message, "erreur"); return; }
+  } catch (e) { dire(e, "erreur"); return; }
 
   // LES DÉPARTS QUE LA ROUTE OUVRE (`gestes`, le principal par son rang), chacun un geste dont la case `salaries` (ses
   // choix, ce qu'elle montre d'abord : `valeurs`) est la colonne cochée de la liste ; celui qui exige le mot de passe
@@ -501,7 +501,7 @@ async function boiteEnvoi(mois) {
         await rafraichirActions();
       } catch (e) {
         rendre();
-        dire(e.message, "erreur");
+        dire(e, "erreur");
       }
     };
   });
@@ -522,7 +522,7 @@ async function boiteSignature(charge) {
   let a;
   try {
     a = await api("signature-apercu", charge);
-  } catch (e) { dire(e.message, "erreur"); return; }
+  } catch (e) { dire(e, "erreur"); return; }
 
   const contrats = a.a_envoyer;
   // LES DÉPARTS QUE LA ROUTE OUVRE (`gestes`, le principal par son rang), chacun un geste dont les cases (`contrats`,
@@ -577,7 +577,7 @@ async function boiteSignature(charge) {
         await rafraichirActions();
       } catch (e) {
         rendre();
-        dire(e.message, "erreur");
+        dire(e, "erreur");
       }
     };
   });
@@ -615,7 +615,7 @@ async function boiteContratsEnAttente(mois, fait) {
   let a;
   try {
     a = await api("signature-apercu", { mois });
-  } catch (e) { dire(e.message, "erreur"); return; }
+  } catch (e) { dire(e, "erreur"); return; }
   const contrats = a.en_attente;
   ouvrirBoite(`
     <h3>${echapper(a.titre_en_attente)}</h3>
@@ -648,7 +648,7 @@ async function boiteContratsEnAttente(mois, fait) {
       await api(fait.annuler.route, fait.annuler.charge);
       await rafraichirActions();
       boiteContratsEnAttente(mois);
-    } catch (e) { rendre(); dire(e.message, "erreur"); }
+    } catch (e) { rendre(); dire(e, "erreur"); }
   };
   document.querySelectorAll(".a-recu").forEach((b) => {
     b.onclick = async () => {
@@ -658,7 +658,7 @@ async function boiteContratsEnAttente(mois, fait) {
         const r = await api(c.recu.route, c.recu.charge);
         await rafraichirActions();
         boiteContratsEnAttente(mois, { texte: r.phrase, annuler: r.annuler });
-      } catch (e) { rendre(); dire(e.message, "erreur"); }
+      } catch (e) { rendre(); dire(e, "erreur"); }
     };
   });
   document.querySelectorAll(".a-relancer").forEach((b) => {
@@ -673,7 +673,7 @@ async function boiteContratsEnAttente(mois, fait) {
         fermerBoite();
         dire(r.phrase, "envoye");
         await rafraichirActions();
-      } catch (e) { rendre(); dire(e.message, "erreur"); }
+      } catch (e) { rendre(); dire(e, "erreur"); }
     };
   });
 }
@@ -688,7 +688,7 @@ async function boiteAvenant(mois, salarie, debut, numero) {
   try {
     // Le numéro et le mois disent QUEL contrat, si le salarié en a deux qui commencent le même jour (retours Windows, B).
     a = await api("avenant-apercu", { salarie, debut, numero, mois });
-  } catch (e) { dire(e.message, "erreur"); return; }
+  } catch (e) { dire(e, "erreur"); return; }
   const mods = a.modifications;
   const cite = (textes) => textes.map((x) => `<p class="citation">« ${echapper(x)} »</p>`).join("");
   // LES ENVOIS QUE LA ROUTE OUVRE (`gestes` : annule et remplace, et l'avenant, le principal par son rang), chacun un

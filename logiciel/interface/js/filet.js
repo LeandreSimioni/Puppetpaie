@@ -44,7 +44,7 @@ function boiteSignalement() {
   const captures = [];                      // { type, donnees (data URL), octets }
   const enCours = new Set();                // les captures d'écran qui se dessinent encore (promesses)
   // L'outil de capture se charge dès l'ouverture, pas au clic.
-  chargerHtml2canvas().catch((e) => dire(e.message, "erreur"));
+  chargerHtml2canvas().catch((e) => dire(e, "erreur"));
   // La boîte déjà ouverte (une DPAE, un dépôt) attend dessous, et revient
   // quand celle-ci se ferme ou se réduit.
   let dessous = mettreDeCote();
@@ -77,7 +77,11 @@ function boiteSignalement() {
   dessinerAvance(boite.querySelector("#sg-avance"));
   const $ = (id) => boite.querySelector("#" + id);
   const texte = $("sg-texte"), envoyer = $("sg-envoyer");
-  const montrerErreur = (m) => { $("sg-erreur").textContent = m; $("sg-erreur").hidden = !m; };
+  // `m` : une phrase, ou le refus d'une route, dessiné avec sa case à remplir (`htmlDuRefus`).
+  const montrerErreur = (m) => {
+    if (m !== null && typeof m === "object") $("sg-erreur").innerHTML = htmlDuRefus(m); else $("sg-erreur").textContent = m;
+    $("sg-erreur").hidden = !m;
+  };
   const charge = () => ({ texte: texte.value, ecran,
     captures: captures.map((c) => ({ type: c.type, donnees: c.donnees })) });
   const changement = () => {
@@ -150,7 +154,7 @@ function boiteSignalement() {
         await api("signalements-lus");
         dessinerPastilleReponses();
       }
-    } catch (e) { montrerErreur(e.message); }
+    } catch (e) { montrerErreur(e); }
   })();
 
   // RÉDUIRE : la boîte sort de la page, intacte, et une pastille la rappelle.
@@ -216,7 +220,7 @@ function boiteSignalement() {
       const a = await api("signalement-apercu", charge());
       $("sg-pre").textContent = JSON.stringify(a.corps, null, 2);
       $("sg-pre").hidden = false;
-    } catch (e) { montrerErreur(e.message); }
+    } catch (e) { montrerErreur(e); }
   };
   // ENVOYER REND LA MAIN TOUT DE SUITE : le moteur
   // enregistre le message sur l'ordinateur et le fait partir en fond ; ce qui
@@ -243,7 +247,7 @@ function boiteSignalement() {
       texte.addEventListener("input", () => { $("sg-resultat").hidden = true; }, { once: true });
       texte.focus();
       suivreLesMessages(boite, Date.now());
-    } catch (e) { rendre(); montrerErreur(e.message); }
+    } catch (e) { rendre(); montrerErreur(e); }
   };
   texte.focus();
 }
@@ -365,7 +369,7 @@ function suivreLesMessages(boite, depuis) {
     if (!boite.isConnected && !SIGNALEMENT_REDUIT) return;
     if (Date.now() - depuis > 2 * 60 * 1000) return;
     let l;
-    try { l = retenirSignalements(await api("signalements")).signalements; } catch (e) { dire(e.message, "erreur"); return; }
+    try { l = retenirSignalements(await api("signalements")).signalements; } catch (e) { dire(e, "erreur"); return; }
     const nid = boite.querySelector("#sg-messages");
     if (nid) nid.innerHTML = vosMessages(l);
     const res = boite.querySelector("#sg-resultat");
@@ -378,7 +382,7 @@ function suivreLesMessages(boite, depuis) {
  *  les demande. */
 async function dessinerPastilleReponses(lus) {
   let s;
-  try { s = retenirSignalements(lus || await api("signalements")); } catch (e) { dire(e.message, "erreur"); return; }
+  try { s = retenirSignalements(lus || await api("signalements")); } catch (e) { dire(e, "erreur"); return; }
   document.getElementById("signaler").innerHTML = "Un problème, une idée ?"
     + (s.reponses_dit ? ` <span class="sg-nouvelles">· ${echapper(s.reponses_dit)}</span>` : "");
 }

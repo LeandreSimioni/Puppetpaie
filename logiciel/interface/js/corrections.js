@@ -11,7 +11,7 @@ async function dessinerRegularisation() {
   const cible = document.getElementById("regularisation");
   let r;
   try { r = await api("regularisations"); }
-  catch (e) { cible.innerHTML = `<p class="discret">${echapper(e.message)}</p>`; return; }
+  catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   // Le titre, et celui de chaque mois, sont ceux que la route rend (aucun titre quand il n'y a aucune correction).
   cible.innerHTML = (r.titre ? `<h2>${echapper(r.titre)}</h2>` : "") + r.corrections.map((m) => `
       <div class="corrections-mois">

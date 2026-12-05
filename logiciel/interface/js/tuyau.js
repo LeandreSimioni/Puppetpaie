@@ -116,15 +116,22 @@ let LU_GENERATION = 0;
 function lireReponse(d) {
   if (!d) throw new Error(PHRASES_FENETRE.lecture_absente);
   if (!d.ok) {
-    DERNIER_REFUS = d.refus;
     const e = new Error(d.refus.phrase); e.detail = d.refus; throw e;
   }
   return d.resultat;
 }
 
-/* LE DERNIER REFUS LU : quand `dire` en montre la phrase, la case à remplir qu'il porte (`a_part.remplir`) se montre
- * dessous. */
-let DERNIER_REFUS = null;
+/** LE REFUS D'UNE ROUTE (`refus` de sa réponse, ou l'erreur que `lireReponse` lève, qui le porte en `detail`), tel que
+ *  tout endroit qui le montre le dessine : sa phrase, puis la case à remplir qu'il porte (`a_part.remplir`), s'il en
+ *  porte une (`htmlDeLaCaseARemplir`). Une erreur qui n'est pas un refus de route : sa phrase seule. */
+function refusDe(e) {
+  if (e instanceof Error) return e.detail && typeof e.detail === "object" ? { ...e.detail, phrase: e.message } : { phrase: e.message };
+  return e;
+}
+function htmlDuRefus(e) {
+  const r = refusDe(e);
+  return echapper(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null);
+}
 
 /** LA CASE À REMPLIR qu'un manque nomme (`remplir`, du moteur : où elle vit, sa case, l'endroit en mots et le libellé du
  *  lien) : l'endroit, puis le lien qui ouvre la fiche ou la page sur la case (`allerAuManque`, `js/rappels.js`). Sous la
@@ -202,7 +209,7 @@ function verifierLeMois(mois, peint) {
     LU = frais;
     if (ancien) await repeindreLeMois(mois, ancien, frais);
   }).catch((e) => {
-    if (MOIS_AFFICHE === mois) dire(e.message, "erreur");
+    if (MOIS_AFFICHE === mois) dire(e, "erreur");
   }).finally(() => {
     if (VERIF && VERIF.promesse === promesse) { VERIF = null; marquerMiseAJour(false); }
   });
@@ -360,7 +367,7 @@ async function appelerMoteur(route, charge = {}) {
   // Une route qui a pu écrire (toute route qui écrit, même refusée ; une lecture qui a rangé des retours) : ce qui a été
   // lu part.
   if (d.ecrit) oublierLeMois();
-  if (!d.ok && d.refus.classe === "EnvoiBride") montrerEnvoiRefuse(d.refus.phrase);
+  if (!d.ok && d.refus.classe === "EnvoiBride") montrerEnvoiRefuse(d.refus);
   // Une valeur d'une fiche à saisir de nouveau : la route refuse et renvoie à la demande, que la page montre (js/demarrage.js).
   if (!d.ok && d.refus.classe === "ValeurARedire") montrerLaDemande();
   return lireReponse(d);
@@ -373,13 +380,13 @@ async function appelerMoteur(route, charge = {}) {
  * mailto:. Le geste qui l'a demandé reçoit aussi le refus (il rallume son
  * bouton) : sa ligne d'erreur ne répète pas la phrase (`dire`). */
 let ENVOI_REFUSE_MONTRE = null;
-function montrerEnvoiRefuse(message) {
-  ENVOI_REFUSE_MONTRE = message;
+function montrerEnvoiRefuse(refus) {
+  ENVOI_REFUSE_MONTRE = refus.phrase;
   const voile = document.getElementById("voile-envoi-refuse");
   if (!voile) return;
-  const texte = String(message).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const texte = String(refus.phrase).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   document.getElementById("envoi-refuse-texte").innerHTML = texte.replace(/([\w.+-]+@[\w-]+(\.[\w-]+)+)/g,
-    (a) => `<a href="mailto:${a}">${a}</a>`);
+    (a) => `<a href="mailto:${a}">${a}</a>`) + htmlDeLaCaseARemplir(refus.a_part ? refus.a_part.remplir : null);
   voile.classList.remove("cachee");
   const fermer = () => { voile.classList.add("cachee"); voile.onclick = null; };
   document.getElementById("envoi-refuse-ok").onclick = fermer;
@@ -525,20 +532,21 @@ async function ouvrirEtDire(chemin, quoi = "", creer = false) {
   try {
     const r = await fenetre("ouvrir", chemin, creer);
     dire([quoi, r.phrase].filter(Boolean).join(" "), quoi ? "envoye" : undefined);
-  } catch (e) { dire(e.message, "erreur"); }
+  } catch (e) { dire(e, "erreur"); }
 }
 
 /** `type` : "erreur" (en rouge, un refus du moteur), "envoye" (ce qui est parti : en vert, coché), rien pour une simple
  *  nouvelle ; ou la couleur que le moteur donne au message (`couleur` : vert, orange, rouge, gris). */
 const TON_DE_COULEUR = { vert: "envoye", orange: "alerte", rouge: "erreur", gris: "" };
-function dire(texte, type) {
+function dire(quoi, type) {
   const ton = type in TON_DE_COULEUR ? TON_DE_COULEUR[type] : type;
+  // `quoi` : une phrase, ou le refus d'une route (`refusDe`), dessiné avec sa case à remplir (`htmlDuRefus`).
+  const unRefus = quoi !== null && typeof quoi === "object";
+  const texte = unRefus ? refusDe(quoi).phrase : quoi;
   // Le refus d'un envoi d'une fictive ajoutée est déjà dans sa boîte (`montrerEnvoiRefuse`).
   if (ton === "erreur" && ENVOI_REFUSE_MONTRE !== null && texte === ENVOI_REFUSE_MONTRE) return;
   const el = document.getElementById("message");
-  const remplir = ton === "erreur" && DERNIER_REFUS && DERNIER_REFUS.phrase === texte && DERNIER_REFUS.a_part
-    ? DERNIER_REFUS.a_part.remplir : null;
-  if (remplir) el.innerHTML = echapper(texte) + htmlDeLaCaseARemplir(remplir);
+  if (unRefus) el.innerHTML = htmlDuRefus(quoi);
   else el.textContent = texte;
   poserLeMessage(el, ton);
 }
@@ -563,10 +571,11 @@ function poserLeMessage(el, ton) {
  * une fois, et un même refus déjà montré ne se remontre pas tant qu'il n'a pas changé. Chaque suivi a son nom ; un tour
  * qui passe (`suiviRepris`) l'oublie, et le prochain refus se dit de nouveau. */
 const REFUS_DES_SUIVIS = new Map();
-function direLeRefusDuSuivi(suivi, message) {
+function direLeRefusDuSuivi(suivi, e) {
+  const message = refusDe(e).phrase;
   if (REFUS_DES_SUIVIS.get(suivi) === message) return;
   REFUS_DES_SUIVIS.set(suivi, message);
-  dire(message, "erreur");
+  dire(e, "erreur");
 }
 function suiviRepris(suivi) { REFUS_DES_SUIVIS.delete(suivi); }
 
