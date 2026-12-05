@@ -154,6 +154,16 @@ impl Manque {
         self.remplir.ou.fiche()
     }
 
+    /// L'ENDROIT DE LA LIGNE EN MOTS, tel que sa phrase et la suite d'un refus le disent : celui de sa case
+    /// (`OuRemplir::endroit`), qui nomme la fiche d'un salarie ou d'un spectacle ; une ligne d'une page qui dit qui
+    /// (`qui`) ne vise que son contrat (la nature d'un contrat repris, `natures_par_une_dsn`) et le redit.
+    pub fn endroit(&self) -> String {
+        match (self.fiche(), &self.qui) {
+            (None, Some(qui)) => format!("{}, le contrat de {}", self.remplir.ou.endroit(), qui),
+            _ => self.remplir.ou.endroit(),
+        }
+    }
+
     /// La meme ligne, que `piece` porte.
     fn portee_par(self, piece: PieceQuiLaPorte) -> Manque {
         Manque { piece: Some(piece), ..self }
@@ -946,7 +956,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, pose: Option<Pose>, repris: 
             }
         }
         let reserves: String = reserves.iter().map(|r| format!(" {}", r)).collect();
-        l.phrase = Some(format!("{} › {} : {}.{}{}{}", l.remplir.ou.endroit(), l.libelle, pour, propose, effectifs, reserves));
+        l.phrase = Some(format!("{} › {} : {}.{}{}{}", l.endroit(), l.libelle, pour, propose, effectifs, reserves));
         let mut c = pour.chars();
         let initiale: String = c.next().into_iter().flat_map(char::to_uppercase).collect();
         // La page montre `pour` sous la ligne : la provenance de la date proposee et ce que valident les effectifs
@@ -1005,7 +1015,7 @@ pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<String>> {
             t.is_empty() || !deja_dit.contains(t)
         })
         .filter(|(x, _)| !(deja_dit.contains(&x.libelle) && x.qui.as_deref().is_none_or(|q| deja_dit.contains(q))))
-        .map(|(x, b)| format!("« {} » pour {}, dans {}", x.libelle, b, x.remplir.ou.endroit()))
+        .map(|(x, b)| format!("« {} » pour {}, dans {}", x.libelle, b, x.endroit()))
         .collect();
     if lignes.is_empty() {
         return Ok(None);
