@@ -321,6 +321,10 @@ struct PaieACorriger {
 #[derive(Debug, Clone, Serialize)]
 struct BoutAVerifier {
     page: usize,
+    /// La valeur a verifier (« les heures », « le brut » : `doutes_de_l_image`) : une autre piece du meme engagement qui dit
+    /// la meme la confirme (`Guichet::confirmees`).
+    #[serde(skip)]
+    quoi: &'static str,
     lu: String,
     pourquoi: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1320,6 +1324,10 @@ const IMAGE_NON_LUE: &str = "C'est une image qui ne s'est pas lue : elle ne comp
 /// Ce que la route dit, sous une page lue sur une image, de ce qu'elle en prend.
 const VERIFIEZ: &str = "Vérifiez-la, et corrigez-la avec « Modifier ».";
 
+/// Ce qui se dit d'une page lue sur son image quand une autre piece du meme engagement en dit les memes valeurs
+/// (`Guichet::confirmees`) : rien n'y reste a verifier.
+const CONFIRMEE: &str = "Une autre pièce dit la même chose.";
+
 /// Ce que la route dit d'un PDF dont le texte ne donne aucune piece qu'elle sache lire, et dont la charge ne porte pas
 /// les mots reconnus sur son image.
 const TEXTE_NON_LU: &str = "Ce n'est ni un bulletin de paie, ni une AEM, ni un certificat Congés Spectacles qui se lise : il ne compte pas. Déposez le PDF d'origine, ou ajoutez sa paie à la main.";
@@ -1602,11 +1610,9 @@ fn piece_en_image(
         if !corrigees.is_empty() {
             phrase.push_str(&format!(" Corrigé par vous : {}.", corrigees.join(", ")));
         }
+        // Ce qui reste a verifier se dit a part : une autre piece du meme engagement qui dit la meme chose le confirme, et
+        // une piece ecartee n'a rien a verifier (`pieces_dites`).
         let doutes = doutes_de_l_image(&v, correction);
-        if !doutes.is_empty() {
-            let dits: Vec<String> = doutes.iter().map(|(quoi, lu, _, _)| format!("{} ({})", quoi, lu)).collect();
-            phrase.push_str(&format!(" À vérifier : {}.", et_dits(&dits.iter().map(String::as_str).collect::<Vec<_>>())));
-        }
         // Ce qui ne se lit pas : la personne le complete, sans la raison de la lecture.
         let absentes: Vec<&str> = [
             ("les cachets", v.cachets.absente().is_some() && c.cachets.is_none()),
@@ -1619,13 +1625,11 @@ fn piece_en_image(
         if !absentes.is_empty() {
             phrase.push_str(&format!(" Ne se lisent pas : {}.", et_dits(&absentes)));
         }
-        if correction.is_none() {
-            phrase.push_str(&format!(" {}", VERIFIEZ));
-        }
-        pieces.dire(nom, &phrase);
-        for (_, lu, pourquoi, ou) in doutes {
+        let a_dire = ResteAVerifier { doutes: doutes.iter().map(|(quoi, lu, _, _)| (*quoi, lu.clone())).collect(), verifiez: correction.is_none() };
+        pieces.dire_a_verifier(nom, page, &phrase, a_dire);
+        for (quoi, lu, pourquoi, ou) in doutes {
             let boite = ou_sur_l_image(p, ou, &jours_travailles, &v);
-            pieces.a_verifier(nom, BoutAVerifier { page, lu, pourquoi: pourquoi.to_string(), boite, question: C_EST_BIEN_CA });
+            pieces.a_verifier(nom, BoutAVerifier { page, quoi, lu, pourquoi: pourquoi.to_string(), boite, question: C_EST_BIEN_CA });
         }
         let telle_que_lue = CorrectionDUnePaie { paie: id.clone(), fin: Some(periode.fin()), cachets: c.cachets, heures: c.heures, brut: c.brut };
         let lue = cle_d_employeur(siren, raison_sociale.as_ref());
@@ -1999,6 +2003,14 @@ struct DitDesPieces {
     fichiers: BTreeMap<String, CeQuiSeDitDUnFichier>,
 }
 
+/// CE QUI RESTE A VERIFIER D'UNE PAGE LUE SUR SON IMAGE, tant que rien ne le confirme : ses valeurs douteuses (« les
+/// heures », et ce qui s'en lit : `doutes_de_l_image`), et, quand la personne ne l'a pas encore dite, qu'elle se verifie
+/// (`VERIFIEZ`). Une autre piece du meme engagement qui dit la meme valeur la confirme (`pieces_dites`).
+struct ResteAVerifier {
+    doutes: Vec<(&'static str, String)>,
+    verifiez: bool,
+}
+
 /// Ce que la route dit d'un fichier pose : sa nature (ce que le tri et la lecture en ont reconnu ; aucune : rien de
 /// reconnu), les employeurs que ses pieces disent (aucun : aucun n'est lu), ses phrases, et les dates de ses pages qui
 /// ne comptent pas, quand elles se lisent (`dates`).
@@ -2015,6 +2027,9 @@ struct CeQuiSeDitDUnFichier {
     sur_image: Option<usize>,
     /// Ses valeurs lues sur l'image qui restent a verifier, chacune avec le bout de l'image ou elle se lit.
     a_verifier: Vec<BoutAVerifier>,
+    /// Ce qui reste a verifier d'une page lue sur son image, en mots : le rang de sa phrase dans `dit`, sa page, et ce qui
+    /// s'ajoute a la phrase quand rien ne le confirme (`pieces_dites`).
+    a_verifier_dit: Vec<(usize, usize, ResteAVerifier)>,
     /// Ses paies sous le minimum de leur convention (`minimum_du_bulletin`).
     minimums: Vec<MinimumDit>,
     /// Ce que sa ligne dit toujours, quoi qu'il s'en lise d'autre, avec ce qu'il faut faire (`a_faire_dire` : une
@@ -2179,6 +2194,15 @@ impl DitDesPieces {
         if let Some(e) = employeur {
             self.fichiers.entry(fichier_pose(chemin).to_string()).or_default().employeurs.insert(e);
         }
+    }
+
+    /// Ce que la route dit d'une page `page` de `chemin` lue sur son image (`dire`), et, a part, ce qui y reste a verifier
+    /// (`CeQuiSeDitDUnFichier::a_verifier_dit`).
+    fn dire_a_verifier(&mut self, chemin: &str, page: usize, phrase: &str, reste: ResteAVerifier) {
+        self.dire(chemin, phrase);
+        let f = self.fichiers.entry(fichier_pose(chemin).to_string()).or_default();
+        let rang = f.dit.len() - 1;
+        f.a_verifier_dit.push((rang, page, reste));
     }
 
     /// L'employeur verifie d'une page de `chemin` qui ne compte pas (`CeQuiSeDitDUnFichier::chez`).
@@ -3085,9 +3109,10 @@ struct Guichet {
     /// Les paies retenues, pour les pieces dont rien ne se lit que des dates : leur fichier pose, leurs dates, leur
     /// employeur, ce qui les atteste.
     retenues: Vec<(String, Periode, CleDEmployeur, Attestation)>,
-    /// Les pages lues sur une image (le fichier pose, la page) qu'une piece ecartee dit a l'identique : rien n'y reste a
-    /// verifier.
-    confirmees: std::collections::BTreeSet<(String, u64)>,
+    /// Les pages lues sur une image qui comptent (le fichier pose, la page), chacune avec les valeurs qu'une autre piece du
+    /// meme engagement dit a l'identique (« la période », « le brut », « les cachets », « les heures » :
+    /// `doutes_de_l_image`) : elles ne sont plus a verifier.
+    confirmees: BTreeMap<(String, u64), std::collections::BTreeSet<&'static str>>,
 }
 
 /// LES CONTRATS DE LA PERSONNE `nir`, AU GUICHET (Léandre, 05/12/2026 : « la première chose que je dois faire, c'est
@@ -3109,10 +3134,13 @@ fn retenues(attestees: &[Attestee], nir: &Nir, quand_meme: Option<&[String]>, no
     // La piece d'ou vient le contrat atteste `p` (sa copie, sa page).
     let sa_piece = |p: &import::attestes::Atteste| siennes().find(|x| x.ligne.contrat.fichier == p.contrat().fichier && x.ligne.contrat.page == p.contrat().page);
     let mut paquets: Vec<&Attestee> = siennes().collect();
-    // Celles que la personne demande de compter, la derniere demandee la premiere ; puis les pieces entieres, chacune a
-    // son rang ; une page a texte avant une page lue sur une image.
+    // Celles que la personne demande de compter, la derniere demandee la premiere ; puis les pieces entieres ; LA PIECE
+    // PROPRE AVANT LA PIECE TACHEE (Léandre, 05/12/2026 : « tu as un document, il y a une tache de café. Et tu as un autre
+    // document où il n'y a pas de tache de café. Tu prends évidemment le document où il n'y a pas de tache de café ») : un
+    // PDF a texte, qui se lit tel qu'il est ecrit, avant une page lue sur une image, dont les lettres se devinent ; enfin,
+    // a qualite egale, chacune a son rang.
     let demandee = |a: &Attestee| quand_meme.and_then(|q| q.iter().rposition(|n| *n == a.fichier)).map(std::cmp::Reverse);
-    paquets.sort_by_key(|a| (demandee(a).is_none(), demandee(a), !entiere(a), rang_au_guichet(a.source), a.sur_image.is_some()));
+    paquets.sort_by_key(|a| (demandee(a).is_none(), demandee(a), !entiere(a), a.sur_image.is_some(), rang_au_guichet(a.source)));
     // Les fichiers dont une paie compte : leur ligne dit qu'ils sont lus, meme quand une autre de leurs paies est ecartee.
     let mut comptent: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
     let mut ecartees: BTreeMap<&str, Attestation> = BTreeMap::new();
@@ -3131,12 +3159,21 @@ fn retenues(attestees: &[Attestee], nir: &Nir, quand_meme: Option<&[String]>, no
             continue;
         };
         ecartees.entry(&a.fichier).or_insert(p.contrat().atteste_par);
+        // ELLE CONFIRME, valeur par valeur, ce qui se lit sur l'image de celle qui compte (Léandre, 05/12/2026 : « il est
+        // là pour confirmer, s'il confirme ce qu'on a lu ») : chaque valeur qu'elle dit a l'identique.
+        if let Some((x, page)) = sa_piece(&p).filter(|x| x.sur_image.is_some()).and_then(|x| x.ligne.contrat.page.map(|page| (x, page))) {
+            let r = p.contrat();
+            let memes = [
+                ("la période", x.periode == a.periode),
+                ("le brut", r.brut.is_some() && r.brut == c.brut),
+                ("les cachets", r.cachets.is_some() && r.cachets == c.cachets),
+                ("les heures", r.heures.is_some() && r.heures == c.heures),
+            ];
+            guichet.confirmees.entry((x.fichier.clone(), page)).or_default().extend(memes.into_iter().filter_map(|(quoi, meme)| meme.then_some(quoi)));
+        }
         let le_sien = (c.heures, c.cachets, c.jours, c.brut);
         if p.compte() == le_sien {
             registre.confirmer(&p, c);
-            if let Some((x, page)) = sa_piece(&p).filter(|x| x.sur_image.is_some()).and_then(|x| x.ligne.contrat.page.map(|page| (x, page))) {
-                guichet.confirmees.insert((x.fichier.clone(), page));
-            }
             continue;
         }
         // Un certificat ne dit pas les heures : qu'il les taise n'est pas un ecart.
@@ -4245,12 +4282,30 @@ fn pieces_dites(
                 .map(|(_, _, _, par)| *par),
             None => None,
         };
-        // Ce qui reste a verifier sur son image : rien quand elle est ecartee ; rien sur une page qu'une piece ecartee
-        // dit a l'identique (`Guichet::confirmees`).
+        // Ce qui reste a verifier sur son image : rien quand elle est ecartee ; sinon, chaque valeur douteuse qu'aucune autre
+        // piece du meme engagement ne dit a l'identique (`Guichet::confirmees`).
+        let confirmees = |page: usize| u64::try_from(page).ok().and_then(|p| guichet.confirmees.get(&(fichier.clone(), p)));
+        let confirmee = |page: usize, quoi: &str| confirmees(page).is_some_and(|c| c.contains(quoi));
         let a_verifier: Vec<BoutAVerifier> = match ecartee {
             Some(_) => Vec::new(),
-            None => f.a_verifier.into_iter().filter(|b| !guichet.confirmees.iter().any(|(de, page)| *de == fichier && u64::try_from(b.page).is_ok_and(|p| p == *page))).collect(),
+            None => f.a_verifier.into_iter().filter(|b| !confirmee(b.page, b.quoi)).collect(),
         };
+        let mut dit = f.dit;
+        if ecartee.is_none() {
+            for (rang, page, reste) in f.a_verifier_dit {
+                let restent: Vec<String> = reste.doutes.iter().filter(|(quoi, _)| !confirmee(page, quoi)).map(|(quoi, lu)| format!("{} ({})", quoi, lu)).collect();
+                let ajout = match (restent.is_empty(), confirmees(page).is_some_and(|c| !c.is_empty()), reste.verifiez) {
+                    (false, _, true) => Some(format!(" À vérifier : {}. {}", et_dits(&restent.iter().map(String::as_str).collect::<Vec<_>>()), VERIFIEZ)),
+                    (false, _, false) => Some(format!(" À vérifier : {}.", et_dits(&restent.iter().map(String::as_str).collect::<Vec<_>>()))),
+                    (true, true, _) => Some(format!(" {}", CONFIRMEE)),
+                    (true, false, true) => Some(format!(" {}", VERIFIEZ)),
+                    (true, false, false) => None,
+                };
+                if let (Some(ajout), Some(phrase)) = (ajout, dit.get_mut(rang)) {
+                    phrase.push_str(&ajout);
+                }
+            }
+        }
         // Ce que la ligne dit toujours (une archive rangee dedans qui ne s'ouvre pas) vient avec ce qu'il y a a faire.
         if !f.a_faire.is_empty() {
             a_faire.entry(fichier.clone()).or_default().extend(f.a_faire.iter().map(|p| AFaireDUnePiece { phrase: p.clone(), remplir: None }));
@@ -4287,11 +4342,11 @@ fn pieces_dites(
                     (_, false) => (MarqueDUnePiece::Lue, format!("Bulletin lu{}", chez)),
                     (Some(NatureDUnePiece::Copie), true) => (MarqueDUnePiece::NonPrise, "Ne compte pas : la même pièce est déjà là.".to_string()),
                     (Some(NatureDUnePiece::Image), true) => (MarqueDUnePiece::AFaire, "Cette image ne se lit pas : ajoutez sa paie en bas de vos paies.".to_string()),
-                    (None, true) => match f.dit.first() {
+                    (None, true) => match dit.first() {
                         Some(d) => (MarqueDUnePiece::NonPrise, d.clone()),
                         None => (MarqueDUnePiece::NonPrise, PIECE_INCONNUE.to_string()),
                     },
-                    (Some(_), true) => match f.dit.first() {
+                    (Some(_), true) => match dit.first() {
                         Some(d) => (MarqueDUnePiece::AFaire, d.clone()),
                         None => (MarqueDUnePiece::NonPrise, "Ne compte pas.".to_string()),
                     },
@@ -4299,8 +4354,8 @@ fn pieces_dites(
                 (marque, phrase, Vec::new())
             }
         };
-        if !f.dit.is_empty() || !a_verifier.is_empty() {
-            lu.push(LuDUnePiece { fichier: fichier.clone(), dit: f.dit, a_verifier });
+        if !dit.is_empty() || !a_verifier.is_empty() {
+            lu.push(LuDUnePiece { fichier: fichier.clone(), dit, a_verifier });
         }
         lignes.push(PieceDite { fichier, marque, phrase, remplir, compter, sur_image: f.sur_image, minimums: f.minimums });
     }
