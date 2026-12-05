@@ -820,8 +820,8 @@ function peindreLesEtats(div) {
   if (rien) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "secondaire v-reduire";
-    b.textContent = "_";
+    b.className = "v-reduire";
+    b.textContent = "\u2014";
     b.title = g.reduire.libelle;
     b.setAttribute("aria-label", g.reduire.libelle);
     b.onclick = (ev) => { ev.preventDefault(); annulerLaCarte(g.reduire); };
