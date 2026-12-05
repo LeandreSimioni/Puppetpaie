@@ -31,7 +31,9 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     la phrase de la route (`periodes_dit` : « compte 600 h (5 h par jour) », « allonge la période de 30 jours », ou
     pourquoi elle ne compte pas) ; ce qu'on y a dit se garde au rechargement, comme les lignes prévues ; puis la date
     anniversaire ;
-  - le dépôt, puis « Vos pièces » (`pieces`), une ligne par pièce : sa marque (✓ lue, ! à faire, – non prise), son
+  - le dépôt, puis « Vos pièces » (`pieces`). Déposer un zip, c'est déposer ses fichiers : la page l'ouvre et pose
+    chacun sous son nom, sans ses dossiers, comme s'il avait été glissé seul (un zip dedans de même) ; un zip qu'elle
+    n'ouvre pas (chiffré, ZIP64, abîmé…) se pose tel quel, et la route dit ce qu'elle en sait. Une ligne par pièce : sa marque (✓ lue, ! à faire, – non prise), son
     nom, la phrase de la route, « Remplir à la main » quand la route l'offre, « Retirer » ; une pièce que la page lit
     encore dit « lecture… ». Sous un bulletin déposé dont une paie est sous le minimum de sa convention, sur fond
     ambre, la phrase de la route (`minimums` : « Sous le minimum de la convention : 98,70 € le cachet (artiste

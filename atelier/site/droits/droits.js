@@ -158,16 +158,93 @@ var dire = null;
   // Les clés des cases que la route a rendues en dernier : les seules que la charge porte.
   var rendues = [];
 
+  // UN ZIP, CE SONT SES FICHIERS : la page l'ouvre comme la personne l'ouvrirait à la main (le format : APPNOTE de
+  // PKWARE, 4.3 : le répertoire central à la fin, puis l'en-tête local de chaque entrée ; méthode 0, stockée, ou 8,
+  // deflate). Ce qu'elle n'ouvre pas (chiffré, autre méthode, ZIP64, abîmé, navigateur sans `DecompressionStream`) se
+  // pose tel quel : la route le lit avec le lecteur de l'import (`import::tri`) et dit ce qu'elle en sait.
+  // Un zip est ce qui commence comme un zip, comme à l'import (`import::tri::est_un_zip`).
+  function estUnZip(octets) {
+    var o = new Uint8Array(octets, 0, Math.min(4, octets.byteLength));
+    return o.length === 4 && o[0] === 0x50 && o[1] === 0x4b && ((o[2] === 3 && o[3] === 4) || (o[2] === 5 && o[3] === 6));
+  }
+
+  // Le nom d'une entrée : en UTF-8 quand le bit 11 le dit (APPNOTE, 4.4.4) ; sinon en UTF-8 s'il en est (ce qu'écrit un
+  // Mac sans le dire), et en CP437 (APPNOTE, annexe D).
+  var CP437 = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ";
+  function nomDEntree(o, utf8) {
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(o);
+    } catch (e) {
+      if (utf8) throw e;
+    }
+    return Array.prototype.map.call(o, function (b) { return b < 0x80 ? String.fromCharCode(b) : CP437[b - 0x80]; }).join("");
+  }
+
+  // Les fichiers du zip `octets`, chacun sous son nom sans ses dossiers ; `null` si la page ne l'ouvre pas, ou s'il n'en
+  // sort aucun fichier.
+  function ouvrirLeZip(octets) {
+    var entrees = [];
+    try {
+      var v = new DataView(octets), n = octets.byteLength, fin = -1;
+      for (var k = n - 22; k >= Math.max(0, n - 22 - 0xffff); k--) {
+        if (v.getUint32(k, true) === 0x06054b50) { fin = k; break; }
+      }
+      if (fin < 0) return Promise.resolve(null);
+      var nombre = v.getUint16(fin + 10, true), pos = v.getUint32(fin + 16, true);
+      if (nombre === 0xffff || pos === 0xffffffff) return Promise.resolve(null);
+      for (var i = 0; i < nombre; i++) {
+        if (v.getUint32(pos, true) !== 0x02014b50) return Promise.resolve(null);
+        var drapeaux = v.getUint16(pos + 8, true), methode = v.getUint16(pos + 10, true);
+        var taille = v.getUint32(pos + 20, true), local = v.getUint32(pos + 42, true);
+        var ln = v.getUint16(pos + 28, true);
+        var nom = nomDEntree(new Uint8Array(octets, pos + 46, ln), (drapeaux & 0x800) !== 0);
+        pos += 46 + ln + v.getUint16(pos + 30, true) + v.getUint16(pos + 32, true);
+        // Un dossier (son nom finit par sa barre ; `\` : le Compress-Archive de PowerShell) ne se pose pas.
+        if (/[\/\\]$/.test(nom)) continue;
+        var seul = nom.split(/[\/\\]/).pop();
+        if (seul === "." || seul === ".." || (drapeaux & 1) || (methode !== 0 && methode !== 8) || taille === 0xffffffff || local === 0xffffffff) return Promise.resolve(null);
+        if (v.getUint32(local, true) !== 0x04034b50) return Promise.resolve(null);
+        var debut = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+        if (debut + taille > n) return Promise.resolve(null);
+        entrees.push({ nom: seul, methode: methode, donnees: octets.slice(debut, debut + taille) });
+      }
+    } catch (e) {
+      // Un en-tête qui sort du fichier (DataView le refuse) ou un nom dit UTF-8 qui n'en est pas : un zip abîmé.
+      return Promise.resolve(null);
+    }
+    var sortis = entrees.map(function (e) {
+      if (e.methode === 0) return Promise.resolve({ nom: e.nom, octets: e.donnees });
+      var flux = new Blob([e.donnees]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return new Response(flux).arrayBuffer().then(function (o) { return { nom: e.nom, octets: o }; });
+    });
+    // Une entrée qui ne se décompresse pas (ou un navigateur qui n'a pas `DecompressionStream`) : le zip, tel quel.
+    return Promise.all(sortis).then(function (l) { return l.length ? l : null; }, function () { return null; });
+  }
+
+  // Ce que le fichier déposé `nom` pose : ses fichiers si c'est un zip que la page ouvre (un zip dedans de même, jusqu'à
+  // la profondeur où l'import s'arrête, `import::tri::PROFONDEUR_MAX` ; au-delà, il se pose tel quel et la route le
+  // dit), sinon lui-même.
+  var PROFONDEUR_DES_ZIPS = 4;
+  function sortir(nom, octets, profondeur) {
+    var lui = [{ nom: nom, octets: octets }];
+    if (profondeur >= PROFONDEUR_DES_ZIPS || !estUnZip(octets)) return Promise.resolve(lui);
+    return ouvrirLeZip(octets).then(function (dedans) {
+      if (dedans === null) return lui;
+      return Promise.all(dedans.map(function (d) { return sortir(d.nom, d.octets, profondeur + 1); })).then(function (l) { return [].concat.apply([], l); });
+    });
+  }
+
   function ajouterFichiers(liste) {
-    // Un fichier qui ne se lit pas se dit dans l'avis ; les autres se posent.
+    // Un fichier qui ne se lit pas se dit dans l'avis ; les autres se posent, chacun à sa place. Déposer un zip, c'est
+    // déposer ses fichiers (`sortir`) : chacun a sa ligne, comme s'il avait été glissé seul ; le zip ne se pose pas.
     var lus = Array.prototype.map.call(liste, function (f) {
       return f.arrayBuffer().then(
-        function (o) { return { nom: f.name, octets: o }; },
-        function (e) { avis("Le fichier " + f.name + " ne se lit pas : " + texteDErreur(e)); return null; }
+        function (o) { return sortir(f.name, o, 0); },
+        function (e) { avis("Le fichier " + f.name + " ne se lit pas : " + texteDErreur(e)); return []; }
       );
     });
     Promise.all(lus).then(function (neufs) {
-      neufs.filter(function (n) { return n !== null; }).forEach(function (n) {
+      [].concat.apply([], neufs).forEach(function (n) {
         // Deux fichiers du même nom (deux employeurs) restent deux fichiers.
         var nom = n.nom, k = 2;
         var point = nom.lastIndexOf(".");
