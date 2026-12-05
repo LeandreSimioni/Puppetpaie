@@ -14,6 +14,7 @@ fn usage() -> std::process::ExitCode {
          \x20       moteur-atelier verifier-avant-commit [--indexes]   (le garde avant commit : rien de reel dans ce que git emporterait)\n\
          \x20       moteur-atelier empreintes   (l'empreinte de chaque texte depose, dans le LISEZ-MOI de son dossier)\n\
          \x20       moteur-atelier formulaire-fiche   (le formulaire publie de « Remplir ma fiche », dans atelier/site/fiche/formulaires)\n\
+         \x20       moteur-atelier conventions-accueil SORTIE   (le tableau des conventions de l'accueil de puppetpaie.fr, que Publier joint a la Release)\n\
          \x20       moteur-atelier generer-tables SOURCES ESPACE   (les tables Unicode du moteur, depuis atelier/reference/sources, dans atelier/sources)\n\
          \x20       moteur-atelier extraire naf|usages|formats|urssaf|spst|emplois SOURCES... SORTIE.json [--remplacer]   (les referentiels : moteur-atelier extraire --aide)\n\
          \x20       moteur-atelier releve-codes ... | moteur-atelier releve-conventions ...   (les textes LEGI et KALI de la DILA : --aide)\n\

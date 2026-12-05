@@ -45,6 +45,8 @@ pub fn lancer(nom: &str, args: &[socle::ligne::Argument]) -> Option<std::process
         "empreintes" => super::empreintes::commande(args),
         // Le formulaire publie de « Remplir ma fiche », depuis la declaration du moteur (`formulaire_fiche`).
         "formulaire-fiche" => super::formulaire_fiche::commande(args),
+        // Le tableau des conventions de l'accueil de puppetpaie.fr, que « Publier » joint a la Release (`conventions_accueil`).
+        "conventions-accueil" => super::conventions_accueil::commande(args),
         // Les scenarios du banc d'essai : rejouer, verifier un banc, elaguer.
         "scenario" => routes::scenario::commande(args),
         _ => return None,

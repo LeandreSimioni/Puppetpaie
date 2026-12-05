@@ -24,10 +24,14 @@ y écrit « PuppetPaie est utilisé par N employeurs. » (Léandre, 26/11/2026 :
 utilisateurs actifs). Le filet injoignable, ou aucun poste, la ligne s'efface : on n'écrit pas un
 chiffre qu'on n'a pas lu. La politique de sécurité interdit à la page d'aller le chercher elle-même.
 
-**Les conventions prises en charge.** Le tableau de l'accueil est la réponse de la route `conventions-prises`, écrite
-dans `index.html` entre `<!--CONVENTIONS-->` et `<!--/CONVENTIONS-->`, sans script : un test de structure du moteur la
-tient égale à la route, et quand il rougit, il donne le bloc à y mettre. La liste des conventions se
-déclare dans `logiciel/donnees/conventions-visees.json` ; une convention est cochée quand le logiciel envoie son texte.
+**Les conventions prises en charge.** La ligne `<!--CONVENTIONS-->` d'`index.html` est la place du tableau des
+conventions (le titre de sa section et sa liste). Personne ne l'écrit : à chaque « Publier », le logiciel publié le
+fabrique depuis sa route `conventions-prises` (`moteur-atelier conventions-accueil`) et la Release le joint sous le nom
+`conventions-accueil.html` ; le déploiement le prend dans la dernière Release et le pose à la place de la ligne, sans
+script. L'accueil dit ainsi ce que la dernière version publiée prend en charge. Si la Release ne le porte pas, le
+déploiement reprend le tableau déjà en ligne. La liste des conventions se déclare dans
+`logiciel/donnees/conventions-visees.json` ; une convention est cochée quand le logiciel envoie son texte. Cette marque
+ne s'écrit nulle part ailleurs dans la page : le déploiement remplace toute ligne qui la porte.
 
 Ce `LISEZ-MOI.md` n'est pas mis en ligne.
 

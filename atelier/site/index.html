@@ -91,8 +91,9 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
          text-underline-offset:.2em}
 .bulle a:hover{color:var(--carmin)}
 @media (prefers-reduced-motion:reduce){.bulle{transition:none}}
-/* Les conventions prises en charge : ce que la route `conventions-prises` rend, écrit dans la page par le moteur
-   (le bloc de la section des conventions). */
+/* Les conventions prises en charge : le titre et la liste de leur section, que « Publier » fabrique depuis la route
+   `conventions-prises` (moteur-atelier conventions-accueil) et joint à la Release ; la mise en ligne les pose à la
+   place de la marque de la section (LISEZ-MOI.md). */
 /* Deux colonnes, une seule sur un écran étroit. */
 .conventions{list-style:none;margin:0;padding:0;max-width:800px;display:grid;
              grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem 2.4rem;text-align:left}
@@ -205,24 +206,7 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
   <script src="/telecharger.js?v=20261204"></script>
 
   <section class="telecharger" aria-labelledby="t-conventions">
-<!--CONVENTIONS-->
-    <h2 id="t-conventions">Conventions prises en charge</h2>
-    <ul class="conventions">
-      <li class="prise"><span class="case" aria-label="prise en charge">☑</span><span class="idcc">3090</span><span class="nom" title="Mis à jour le 01/12/2026">Entreprises du secteur privé du spectacle vivant</span></li>
-      <li class="prise"><span class="case" aria-label="prise en charge">☑</span><span class="idcc">1285</span><span class="nom" title="Mis à jour le 01/12/2026">Entreprises artistiques et culturelles</span></li>
-      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">3097</span><span class="nom">Production cinématographique</span></li>
-      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">2642</span><span class="nom">Production audiovisuelle</span></li>
-      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">2412</span><span class="nom">Production de films d’animation</span></li>
-      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">1734</span><span class="nom">Artistes-interprètes engagés pour des émissions de télévision</span></li>
-      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">3241</span><span class="nom">Télédiffusion</span></li>
-      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">1922</span><span class="nom">Radiodiffusion</span></li>
-      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">1790</span><span class="nom">Espaces de loisirs, d’attractions et culturels</span></li>
-      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">3252</span><span class="nom">Entreprises au service de la création et de l’événement</span></li>
-      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">2121</span><span class="nom">Édition</span></li>
-      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">2770</span><span class="nom">Édition phonographique</span></li>
-      <li><span class="case" aria-label="pas encore">☐</span><span class="idcc">2411</span><span class="nom">Chaînes thématiques</span></li>
-    </ul>
-<!--/CONVENTIONS-->
+    <!--CONVENTIONS-->
   </section>
 
   <section class="telecharger" aria-labelledby="t-droits">

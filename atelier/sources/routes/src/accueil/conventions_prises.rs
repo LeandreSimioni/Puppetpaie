@@ -2,8 +2,8 @@
 //! conventions que le logiciel vise (`droit::conventions_visees`), dans leur ordre, chacune cochee quand le logiciel envoie
 //! son texte entier (`convention::texte_envoye`), avec le jour de la derniere mise a jour de ce texte
 //! (`SourceDuTexte::mis_a_jour_le`).
-//! L'accueil de puppetpaie.fr l'ecrit dans sa page, sans script (`atelier/site/index.html`, entre `<!--CONVENTIONS-->`
-//! et `<!--/CONVENTIONS-->`, qu'un test de structure tient egal a la route).
+//! L'accueil de puppetpaie.fr en montre le tableau : a chaque publication, `moteur-atelier conventions-accueil` l'ecrit
+//! depuis cette reponse (`conventions_prises`), la Release le joint, et la mise en ligne le pose dans la page.
 
 use std::path::Path;
 
@@ -32,21 +32,21 @@ pub const ROUTES: &[Fiche] = &[Fiche {
 
 /// Ce que rend `conventions-prises`.
 #[derive(Debug, Serialize)]
-struct ConventionsPrises {
-    phrase: Phrase,
-    titre: &'static str,
-    conventions: Vec<LigneDeConvention>,
+pub struct ConventionsPrises {
+    pub phrase: Phrase,
+    pub titre: &'static str,
+    pub conventions: Vec<LigneDeConvention>,
 }
 
 /// UNE CONVENTION VISEE, telle qu'elle se montre : son IDCC, son nom, si elle est prise en charge, et, prise, la phrase
 /// qui dit le jour ou son texte est a jour.
 #[derive(Debug, Serialize)]
-struct LigneDeConvention {
-    idcc: Idcc,
-    nom: String,
-    prise: bool,
+pub struct LigneDeConvention {
+    pub idcc: Idcc,
+    pub nom: String,
+    pub prise: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    phrase: Option<Phrase>,
+    pub phrase: Option<Phrase>,
 }
 
 impl Dite for ConventionsPrises {
@@ -66,7 +66,8 @@ pub fn route(_inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
     }
 }
 
-fn conventions_prises() -> R<ConventionsPrises> {
+/// Ce que rend `conventions-prises`.
+pub fn conventions_prises() -> R<ConventionsPrises> {
     let mut conventions = Vec::new();
     for v in droit::conventions_visees::visees()? {
         let texte = crate::convention::texte_envoye(&v.idcc)?;
