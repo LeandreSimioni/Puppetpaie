@@ -1480,10 +1480,9 @@ impl Changements {
             let q = qui(&essai);
             if let Changement::Metier(Some(m)) = &ch {
                 if avant.metier.as_ref() != Some(m) && !metiers.contains(m) {
-                    return Err(socle::refus!(
-                        "{} : le métier {} n'est pas dans les métiers de la compagnie : ajoutez-le d'abord dans Configuration › Métiers. Rien n'est écrit.",
-                        q,
-                        m
+                    return Err(droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::Metiers).refus(
+                        socle::echec::Classe::Refuse,
+                        format!("{} : le métier {} n'est pas dans les métiers de la compagnie : ajoutez-le d'abord. Rien n'est écrit.", q, m),
                     ));
                 }
             }

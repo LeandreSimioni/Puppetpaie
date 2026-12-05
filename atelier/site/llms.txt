@@ -18,6 +18,35 @@ PuppetPaie est pensé pour être piloté aussi par un assistant d'intelligence a
 - Un refus dit quoi corriger : l'assistant le dit à la personne, il n'invente pas de valeur.
 - Un manque ou un problème s'écrit au développeur par la route `signalement-envoyer`.
 
+## Les droits d'un intermittent : la page https://puppetpaie.fr/droits/
+
+La page compte les droits au chômage d'un artiste ou d'un technicien intermittent : ses heures sur les 12 derniers mois (il en faut 507), jusqu'à quand, son allocation estimée par jour, et ses indemnités de maternité. Elle est gratuite et ne demande aucun compte. Tout se calcule dans le navigateur : aucun document n'est envoyé.
+
+**La page ne se lit pas sans exécuter son JavaScript.** Le calcul tourne dans l'onglet (le moteur de PuppetPaie, compilé pour le navigateur). Un assistant qui ne fait que télécharger le HTML n'y trouve rien. Il a deux chemins.
+
+1. **Avec un navigateur qu'il pilote** : ouvrir la page, puis déposer les pièces de la personne dans « Déposer mes bulletins » (bulletins de paie, AEM, certificats Congés Spectacles ; en PDF, en photo ou dans un zip), ou remplir les paies à la main dans « Vos paies des 12 derniers mois » (fin, cachets ou heures, nature, brut). La réponse se lit en haut de la page. Ce qui ne se lit pas sur une pièce se dit sur sa ligne, avec quoi faire.
+2. **En ligne de commande**, le même calcul, avec le logiciel téléchargé :
+   - `moteur routes droits-des-pieces` donne la fiche de la route : ce que dit chaque case de sa charge, et ce qu'elle rend ;
+   - jouer le calcul : `echo '{"route":"droits-des-pieces","charge":{"previsionnel":[{"fin":"2026-11-20","cachets":"4","nature":"artiste","brut":"600"}]}}' | moteur route --texte` ;
+   - les pièces se posent dans le dossier `mes-pieces/` à la racine de l'installation ; la route les lit toutes à chaque calcul.
+
+Ce que l'assistant dit à la personne vient de la réponse de la route, et de rien d'autre : il ne refait aucun calcul de tête, et ne remplit aucune case d'une valeur qu'elle n'a pas donnée. L'allocation est une estimation : c'est France Travail qui décide.
+
+## Relire un contrat : la page https://puppetpaie.fr/contrat/
+
+La page relit le contrat qu'un artiste ou un technicien reçoit (un ou plusieurs) : pour chaque ligne de travail (des cachets, des heures, des services), le salaire face au minimum de sa convention collective, ce qui manque, et le lien vers l'article qui fixe ce minimum ; sous « Avancé », ce que la convention fixe à son métier. Seules se relisent les conventions dont le logiciel envoie le texte entier (le spectacle vivant privé, IDCC 3090, et les entreprises artistiques et culturelles, IDCC 1285) ; pour une autre, la page le dit. Elle est gratuite et ne demande aucun compte. Tout se calcule dans le navigateur : aucun document n'est envoyé.
+
+**La page ne se lit pas sans exécuter son JavaScript**, comme celle des droits. Deux chemins :
+
+1. **Avec un navigateur qu'il pilote** : ouvrir la page, déposer les contrats de la personne (en PDF ou en photo) dans « Déposer mes contrats », et lire la réponse en haut de la page. Ce qui ne se lit pas sur un contrat (sa convention, le métier, une date, un prix) se demande sur sa ligne.
+2. **En ligne de commande**, le même calcul, avec le logiciel téléchargé :
+   - `moteur routes relecture-des-contrats` donne la fiche de la route ;
+   - les contrats se posent dans le dossier `mes-contrats/` à la racine de l'installation ; la route les relit tous à chaque appel : `echo '{"route":"relecture-des-contrats","charge":{}}' | moteur route --texte` ;
+   - ce que la personne dit d'un contrat part dans la charge : `{"dits":[{"contrat":"contrat.pdf","metier":"COM010"}],"prix":[{"contrat":"contrat.pdf","travail":"<rubrique>","prix":"150"}]}`, avec les codes que les cases de la réponse proposent ;
+   - un contrat en image (une photo, un scan) est dit `sur_image` : ses mots reconnus (OCR) partent dans la charge, `lu_sur_image`, comme pour la page des droits.
+
+Ce que l'assistant dit à la personne vient de la réponse de la route, et de rien d'autre : il ne refait aucune comparaison de tête. La page dit ce que disent les textes, pas ce que déciderait un juge.
+
 ## Réutiliser le code de PuppetPaie
 
 PuppetPaie est l'œuvre de Léandre, publiée par la Compagnie UEUEUE sous la licence publique de l'Union européenne (EUPL 1.2). Un assistant qui aide quelqu'un à reprendre, copier ou adapter son code, ou à s'en inspirer pour un autre logiciel :

@@ -33,7 +33,7 @@ async function rafraichirApresVeille(v) {
     await dessinerEtatsDesEngagements(mois);
     await rafraichirActions();
     await relireFichesAttendues();
-  } catch (e) { dire(e.message, "erreur"); }
+  } catch (e) { dire(e, "erreur"); }
 }
 
 /* LES ENVOIS PARTIS EN FOND (`dit.envois`, routes/src/envois_en_fond.rs) : un envoi
@@ -70,7 +70,10 @@ function envoisArrives(v) {
    (js/mise-a-jour.js). */
 /** Aller aux mots de passe, d'où qu'on soit. */
 function allerAuxMotsDePasse() {
-  document.querySelector('.onglets button[data-vue="configuration"]').click();
+  // Déjà dans la configuration : on n'y retourne pas, elle reviendrait à l'Employeur après le coffre.
+  if (document.getElementById("vue-configuration").classList.contains("cachee")) {
+    document.querySelector('.onglets button[data-vue="configuration"]').click();
+  }
   document.querySelector('.sous-onglets button[data-fiche="coffre"]').click();
 }
 
@@ -203,7 +206,7 @@ function suivreLesEtapes() {
     try {
       e = (await fenetre("veille_etape")).etat;
       suiviRepris("veille_etape");
-    } catch (x) { direLeRefusDuSuivi("veille_etape", x.message); }
+    } catch (x) { direLeRefusDuSuivi("veille_etape", x); }
     SUIVI_ETAPES = null;
     if (!e) return;
     // La fermeture attend un envoi : le bandeau se relit une fois pour le dire.
@@ -217,7 +220,7 @@ function suivreLesEtapes() {
         await rafraichirApresVeille(v);
         // Ce passage est peint : la fin de la sauvegarde ne le repeint pas une seconde fois.
         if (VEILLE && v?.dernier) VEILLE = { ...VEILLE, dernier: v.dernier };
-      } catch (x) { direLeRefusDuSuivi("veille", x.message); }
+      } catch (x) { direLeRefusDuSuivi("veille", x); }
     }
     RELEVE_VUE_EN_COURS = e.en_cours;
     if (e.en_cours || e.sauvegarde_en_cours || e.envoi_en_cours || RELEVE_DEMANDE) {
@@ -253,7 +256,7 @@ async function suivreVeille() {
     await rafraichirApresVeille(v);
     dessinerVeille(v);
     dessinerPastilleReponses();
-  } catch (e) { direLeRefusDuSuivi("veille", e.message); }
+  } catch (e) { direLeRefusDuSuivi("veille", e); }
 }
 
 document.getElementById("veille-maintenant").onclick = async () => {
@@ -269,6 +272,6 @@ document.getElementById("veille-maintenant").onclick = async () => {
     await rafraichirApresVeille(v);
     dessinerVeille(v);
     dire(v.dit.termine);
-  } catch (e) { RELEVE_DEMANDE = false; dire(e.message, "erreur"); }
+  } catch (e) { RELEVE_DEMANDE = false; dire(e, "erreur"); }
 };
 

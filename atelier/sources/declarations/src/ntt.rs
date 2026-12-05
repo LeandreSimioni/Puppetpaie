@@ -96,9 +96,12 @@ pub fn numero(siren: &str, salarie: &FicheSalarie) -> R<Ntt> {
             Some(nom) => nom.to_string(),
             None => salarie.id.to_string(),
         };
-        return Err(socle::refus!(
-            "Le numero technique temporaire ({}) de {} ne peut pas etre fabrique : sa fiche ne dit pas le sexe, et le NTT commence par lui (1 ou 2). D'ordinaire il se lit sur le NIR ; sans NIR, il faut le renseigner dans la fiche du salarie.",
-            RUBRIQUE, qui
+        return Err(droit::fiche::CaseARemplir::du_salarie(&salarie.id, &qui, droit::fiche::CaseSalarie::Sexe).refus(
+            socle::echec::Classe::Refuse,
+            format!(
+                "Le numero technique temporaire ({}) de {} ne peut pas etre fabrique : il manque son sexe, et le NTT commence par lui (1 ou 2). D'ordinaire il se lit sur le NIR ; sans NIR, il se dit.",
+                RUBRIQUE, qui
+            ),
         ));
     };
     let siren = strip(siren).to_string();

@@ -55,7 +55,7 @@ function peindreEtatGlobal() {
 
 /** Les conseils de l'ouverture, lus : `{jour, resume}` (un refus se dit, et ce conseil ne se montre pas). */
 function conseilsDe(o) {
-  const lu = (r) => { try { return lectureDe(o, r); } catch (e) { dire(e.message, "erreur"); return null; } };
+  const lu = (r) => { try { return lectureDe(o, r); } catch (e) { dire(e, "erreur"); return null; } };
   return { jour: lu("conseil-du-jour"), resume: lu("conseils-resume") };
 }
 
@@ -73,7 +73,7 @@ async function demarrer() {
   poserEtat(lectureDe(o, "etat"));
   if (window.poserAuteur) window.poserAuteur(ETAT.auteur);
   dessinerVeille(o.veille);
-  try { dessinerPastilleReponses(lireReponse(o.signalements)); } catch (e) { dire(e.message, "erreur"); }
+  try { dessinerPastilleReponses(lireReponse(o.signalements)); } catch (e) { dire(e, "erreur"); }
   if (window.miseAJourMontrer) window.miseAJourMontrer(o.maj);
   // Le conseil du jour, quand la compagnie a coché l'option : il ne retient rien.
   dessinerConseils(conseilsDe(o));
@@ -118,7 +118,7 @@ demarrer().catch((e) => {
   finirChargement();
   // Une valeur à saisir de nouveau : sa boîte le dit déjà (`montrerLaDemande`).
   if (e.detail && e.detail.classe === "ValeurARedire") return;
-  dire(e.message, "erreur");
+  dire(e, "erreur");
 });
 
 /* UNE VALEUR D'UNE FICHE QUI NE SE LIT PLUS : toute route que le moteur ne sert pas d'ici là refuse en renvoyant à la
@@ -132,7 +132,7 @@ async function montrerLaDemande() {
   DEMANDE_MONTREE = true;
   finirChargement();
   let d;
-  try { d = await appelerMoteur("valeurs-illisibles"); } catch (e) { DEMANDE_MONTREE = false; dire(e.message, "erreur"); return; }
+  try { d = await appelerMoteur("valeurs-illisibles"); } catch (e) { DEMANDE_MONTREE = false; dire(e, "erreur"); return; }
   if (!d.valeurs.length) { location.reload(); return; }
   const v = d.valeurs[0];
   ouvrirBoite(`
@@ -154,7 +154,7 @@ async function montrerLaDemande() {
     if (confirme) charge.confirme = true;
     let r;
     try { r = await appelerMoteur("enregistrer-fiche", charge); } catch (e) {
-      dit.innerHTML = `<div class="encart erreur">${echapper(e.message)}</div>`;
+      dit.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
       return;
     }
     // Un avertissement (une phrase à confirmer) : rien n'est écrit ; « Confirmer » renvoie la même charge, confirmée.

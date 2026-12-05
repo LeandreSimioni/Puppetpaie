@@ -17,10 +17,11 @@ fn coffre_de(racine: &Path) -> Coffre {
     Coffre::du_poste(racine)
 }
 
-/// La boite ne s'ouvre pas : un refus de classe `Courriel`.
+/// La boite ne s'ouvre pas : un refus de classe `Courriel`. Ce qui lui manque se pose dans les mots de passe : le
+/// refus y mene.
 #[track_caller]
-fn refus(m: impl Into<String>) -> Echec {
-    socle::echec::erreur(Classe::Courriel, m)
+fn a_poser(m: impl Into<String>) -> Echec {
+    droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::Coffre).refus(Classe::Courriel, m)
 }
 
 /// L'adresse de la boite, posee avec le mot de passe (`COURRIEL_COMPTE`, puis le coffre), en minuscules ; `None` si
@@ -46,14 +47,14 @@ pub fn mot_de_passe(racine: &Path) -> R<socle::secret::Secret> {
     let lu = coffre_de(racine).lire(SERVICE, CONSULTATION, false, None).map_err(|e| e.reclasser(Classe::Courriel))?;
     match lu {
         Some(m) if !m.devoiler().is_empty() => Ok(m.transforme(|t| t.replace(' ', ""))),
-        _ => Err(refus("Aucun mot de passe de boîte courriel n'est posé : le poser avec l'adresse de la boîte, dans Configuration › Mots de passe.")),
+        _ => Err(a_poser("Aucun mot de passe de boîte courriel n'est posé : le poser avec l'adresse de la boîte.")),
     }
 }
 
 /// Le vrai client de la boite, adresse et mot de passe lus au coffre.
 pub fn client(racine: &Path) -> R<Client> {
     let Some(adresse) = adresse(racine)? else {
-        return Err(refus("Aucune adresse de boîte courriel n'est posée avec le mot de passe : la poser dans Configuration › Mots de passe."));
+        return Err(a_poser("Aucune adresse de boîte courriel n'est posée avec le mot de passe."));
     };
     Client::nouveau(racine, &adresse, &mot_de_passe(racine)?)
 }

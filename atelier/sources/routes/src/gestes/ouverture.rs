@@ -711,6 +711,13 @@ fn souci_de_la_sauvegarde(ctx: &Contexte, r: &mut Ouverture) -> Option<String> {
 /// fichier, relatif a la compagnie `racine` quand il y est, et la donnee : une panne nomme ce qui la fait, sans quoi
 /// « Un fichier de la compagnie manque. » ne dit pas lequel.
 fn nomme(racine: &Path, e: &socle::echec::Echec) -> String {
+    // La case a remplir qu'il porte : la case de la fiche, et celle de sa structure quand le refus la connait.
+    if let Some(droit::fiche::CaseARemplir { case: Some(case), dans, .. }) = e.forme_a_part::<droit::fiche::CaseARemplir>() {
+        return match dans {
+            Some(d) => format!("{} (donnée « {}.{} »)", e.phrase, case, d),
+            None => format!("{} (donnée « {} »)", e.phrase, case),
+        };
+    }
     let Some(lieu) = e.a_part.as_ref().and_then(socle::echec::APart::lieu) else { return e.phrase.clone() };
     let chemin = lieu.chemin.as_deref().map(|c| match Path::new(c).strip_prefix(racine) {
         Ok(relatif) => relatif.display().to_string(),

@@ -14,7 +14,7 @@ use crate::outils::rejeu::rejouer;
 /// Une colonne de l'attestation : ce contrat, ces dates (`AAAA-MM-JJ`), ces cachets, aucune heure (une comedienne au
 /// cachet).
 fn colonne(numero: &str, debut: &str, fin: &str, cachets: u32) -> Ligne {
-    Ligne { debut: Some(j(debut)), fin: Some(j(fin)), numero: Some(NumeroContrat::lire(numero).unwrap()), cachets: Some(Cachets::fixes(cachets)), heures: None }
+    Ligne { debut: Some(j(debut)), fin: Some(j(fin)), numero: Some(NumeroContrat::lire(numero).unwrap()), cachets: Some(Cachets::fixes(cachets)), heures: None, objet: None, jours: None, brut: None, page: None }
 }
 
 #[test]
@@ -48,4 +48,49 @@ fn l_attestation_se_compare_a_la_paie_de_son_contrat() {
     // en trop, et la paie en moins.
     let e = aer::ecarts(&[colonne("FU1.26.02", "2026-11-20", "2026-11-21", 2)], &paies).unwrap();
     assert_eq!(e.len(), 2, "{:?}", e);
+}
+
+/// LA PAGE DES DROITS LIT L'AER PAR LES CASES DE SON FORMULAIRE (`import::aem_lu::lire_aer`) : celle de FULLER, telle que
+/// France Travail l'editerait depuis la DSN de novembre (`envois::aer_fictive`), deposee dans `mes-pieces/`, entre comme
+/// une AEM lue, et sa periode compte ses deux cachets.
+#[test]
+fn la_page_des_droits_lit_l_aer() {
+    let (r, c) = rejouer("treteaux-du-banc", &crate::outils::dossier_de_test("aer", "droits"));
+    let jour = r.fin.expect("un scenario sans geste").jour_de_paris();
+    let ctx = droit::contexte::Contexte::nouveau(&c, Some(jour)).unwrap();
+    let novembre = crate::outils::le_mois("2026-11");
+    let dsn = socle::fichiers::NomDeFichier::lire(&format!("DSN_{}.dsn", novembre.etiquette())).unwrap();
+    let octets = documents::sorties_du_mois::SortiesDuMois::du_mois(&c, novembre).unwrap().octets(documents::PieceDuMois::Dsn.dossier(), &dsn).unwrap().expect("la DSN de novembre");
+    let archive = envois::aer_fictive::archive(&ctx, &octets, novembre, jour).unwrap().expect("l'AER de novembre");
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(archive)).unwrap();
+    let noms: Vec<String> = zip.file_names().map(str::to_string).collect();
+    let nom = noms.iter().find(|n| n.contains("FULLER")).unwrap_or_else(|| panic!("aucune AER de FULLER : {:?}", noms));
+    let mut pdf = Vec::new();
+    std::io::Read::read_to_end(&mut zip.by_name(nom).unwrap(), &mut pdf).unwrap();
+    // `mes-pieces/` est a la racine de l'installation, au-dessus de la compagnie.
+    let pieces = compagnie::installation::IdDeCompagnie::installation_de(&c).join("mes-pieces");
+    std::fs::create_dir_all(&pieces).unwrap();
+    std::fs::write(pieces.join("aer-novembre.pdf"), &pdf).unwrap();
+
+    let rendu = crate::outils::reussi(&crate::outils::route(&c, "droits-des-pieces", serde_json::json!({}), &jour.iso())).clone();
+    let blocs = rendu["ecran"].as_array().unwrap();
+    let lignes: Vec<&serde_json::Value> = blocs.iter().filter(|b| b["est"] == "pieces").flat_map(|b| b["pieces"].as_array().into_iter().flatten()).collect();
+    let ligne = lignes.iter().find(|l| l["fichier"] == "aer-novembre.pdf").unwrap_or_else(|| panic!("l'AER n'est pas dans les pièces : {}", rendu));
+    assert!(ligne["phrase"].as_str().unwrap().starts_with("AER lue"), "{}", ligne);
+    // La paie du 20 au 21/11/2026 compte ses deux cachets dans le tableau des paies.
+    fn rangees(v: &serde_json::Value, out: &mut Vec<Vec<serde_json::Value>>) {
+        match v {
+            serde_json::Value::Object(o) => {
+                if let Some(c) = o.get("cellules").and_then(serde_json::Value::as_array) {
+                    out.push(c.clone());
+                }
+                o.values().for_each(|x| rangees(x, out));
+            }
+            serde_json::Value::Array(a) => a.iter().for_each(|x| rangees(x, out)),
+            _ => {}
+        }
+    }
+    let mut toutes = Vec::new();
+    rangees(&rendu, &mut toutes);
+    assert!(toutes.iter().any(|c| c.first() == Some(&serde_json::json!("21/11/2026")) && c.get(2) == Some(&serde_json::json!("2"))), "la paie de l'AER ne compte pas : {}", rendu);
 }

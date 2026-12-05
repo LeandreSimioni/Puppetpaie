@@ -302,22 +302,34 @@ fn racine() -> PathBuf {
 }
 
 
-/// UN BULLETIN PAR CONTRAT, UNE COLONNE « PERIODE » POUR LE MOIS : deux contrats d'un salarie le meme mois (3 cachets,
-/// puis un contrat sans cachet), chaque bulletin imprimant les 3 cachets du mois. Le contrat sans cachet en garde zero ;
-/// la colonne ne l'emporte pas sur les lignes d'un des deux.
+/// UN BULLETIN PAR CONTRAT, UNE COLONNE « PERIODE » POUR LE MOIS : trois contrats d'un salarie le meme mois (3 cachets,
+/// 2 cachets sous le libelle que le bulletin de PuppetPaie imprime, « 2 Cachets de représentation », puis un contrat
+/// sans cachet), chaque bulletin imprimant les 5 cachets du mois. Chaque contrat compte ses lignes ; la colonne ne
+/// l'emporte sur les lignes d'aucun.
 #[test]
 fn bulletin_lu_la_colonne_du_mois_ne_se_met_pas_dans_chaque_contrat() {
     let d = dossier("colonne-du-mois");
     let chemin = d.join("b.pdf");
-    pdf(vec![page_b(&b_cachets())], &chemin);
+    let du_mois = |lignes: Vec<(&'static str, &'static str, &'static str, &'static str)>, brut: &'static str| {
+        let mut b = b_cachets();
+        b.lignes = lignes;
+        b.brut = ("MONTANT BRUT", brut);
+        b.cumuls[0] = ("Cachets", "5,00", "9,00");
+        b
+    };
+    let trois = du_mois(vec![("3", "Cachets isolés", "110,00", "330,00")], "330,00");
+    let deux = du_mois(vec![("2", "Cachets de représentation", "175,00", "350,00")], "350,00");
+    pdf(vec![page_b(&trois), page_b(&deux)], &chemin);
     let l = lire(&chemin).unwrap();
-    let cachets = lu(&l[0]).clone();
-    let mut sans_cachet = cachets.clone();
+    let (trois, deux) = (lu(&l[0]).clone(), lu(&l[1]).clone());
+    let mut sans_cachet = trois.clone();
     sans_cachet.lignes.clear();
     sans_cachet.numero = Some("autre".into());
-    assert!(cachets.cumuls.iter().any(|(_, c)| matches!(c, import::bulletin_lu::Cumul::Cachets(c) if c.periode.map(socle::grandeurs::ecrit::sans_zero::dit).as_deref() == Some("3"))));
-    let de = |b: &BulletinLu, frere: &BulletinLu| socle::ecriture::en_valeur(&compteurs(b, &[frere], &racine()).unwrap());
-    assert_eq!(de(&sans_cachet, &cachets)["cachets"], json!("0"));
-    assert_eq!(de(&cachets, &sans_cachet)["cachets"], json!("3"));
-    assert!(!de(&sans_cachet, &cachets)["avertissements"].to_string().contains("cachets :"));
+    assert!(trois.cumuls.iter().any(|(_, c)| matches!(c, import::bulletin_lu::Cumul::Cachets(c) if c.periode.map(socle::grandeurs::ecrit::sans_zero::dit).as_deref() == Some("5"))));
+    let de = |b: &BulletinLu, freres: [&BulletinLu; 2]| socle::ecriture::en_valeur(&compteurs(b, &freres, &racine()).unwrap());
+    for (b, freres, attendu) in [(&trois, [&deux, &sans_cachet], "3"), (&deux, [&trois, &sans_cachet], "2"), (&sans_cachet, [&trois, &deux], "0")] {
+        let c = de(b, freres);
+        assert_eq!(c["cachets"], json!(attendu), "{}", c);
+        assert!(!c["avertissements"].to_string().contains("cachets :"), "{}", c);
+    }
 }

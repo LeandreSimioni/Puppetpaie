@@ -431,6 +431,10 @@ pub struct APart {
     /// Ou en est ce qui refuse un depot (`gestes::depot_acte`) : la DSN du mois, ou le test du fichier.
     #[serde(skip_serializing_if = "Option::is_none")]
     etat: Option<EtatAPart>,
+    /// La case d'une fiche ou la page de la Configuration a remplir, quand le refus manque d'elle
+    /// (`droit::fiche::CaseARemplir`), avec l'endroit en mots et le lien qui y mene.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    remplir: Option<crate::fiches::CaseARemplirVue>,
 }
 
 /// L'ETAT QU'UN REFUS DE DEPOT PORTE A PART : celui de la DSN du mois (une seconde DSN normale), ou celui du test du
@@ -449,9 +453,13 @@ impl APart {
     }
 
     /// CE QUE LE REFUS PORTE A PART, `a` (un `Lieu`, ou la forme de la couche qui refuse), lu en cette forme-ci : ecrit
-    /// une fois, relu strict. Ce qui ne s'y lit pas est refuse.
-    fn de(a: &socle::echec::APart) -> R<APart> {
-        socle::forme::relire(a, "Ce qu'un refus porte à part ne se lit pas.")
+    /// une fois, relu strict. Ce qui ne s'y lit pas est refuse. La case a remplir (`droit::fiche::CaseARemplir`) se
+    /// reprend typee et se rend avec son endroit (`fiches::CaseARemplirVue`).
+    fn de(e: &Echec, a: &socle::echec::APart) -> R<APart> {
+        match crate::fiches::CaseARemplirVue::du_refus(e)? {
+            Some(remplir) => Ok(APart { remplir: Some(remplir), ..APart::default() }),
+            None => socle::forme::relire(a, "Ce qu'un refus porte à part ne se lit pas."),
+        }
     }
 }
 
@@ -462,7 +470,7 @@ impl Refus {
     /// Ce qu'il porte a part et qui ne se lit pas en sa forme (`APart`) est un defaut du logiciel : le refus le dit, sa
     /// phrase gardee, la raison a part.
     pub fn de(route: Option<Route>, e: Echec) -> Refus {
-        let (classe, phrase, a_part) = match e.a_part.as_ref().map(APart::de) {
+        let (classe, phrase, a_part) = match e.a_part.as_ref().map(|a| APart::de(&e, a)) {
             None => (e.classe, e.phrase, None),
             Some(Ok(a)) => (e.classe, e.phrase, Some(a).filter(|a| !a.est_vide())),
             Some(Err(illisible)) => (

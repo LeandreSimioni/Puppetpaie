@@ -354,7 +354,10 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             let dit = |t: Option<&str>| t.filter(|t| !t.is_empty()).map(str::to_string);
             let (adresse, code_postal, commune) = (dit(f.adresse.portee()), dit(f.code_postal.portee()), dit(f.commune.portee()));
             let brut = p.brut;
-            let nir = f.nir.dite().cloned().ok_or_else(|| refus(format!("{} : la fiche du salarié « {} » n'a pas de NIR ; la liste nominative de la régularisation le demande.", m, p.salarie.id)))?;
+            let nir = f.nir.dite().cloned().ok_or_else(|| {
+                droit::fiche::CaseARemplir::du_salarie(&p.salarie.id, &ctx.nomme(&p.salarie.id), droit::fiche::CaseSalarie::Nir)
+                    .refus(Classe::Refuse, format!("{} : la fiche du salarié « {} » n'a pas de NIR ; la liste nominative de la régularisation le demande.", m, p.salarie.id))
+            })?;
             let individu = IndividuReg {
                 nir: nir.clone(),
                 nom: f.nom.clone(),
@@ -384,9 +387,9 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             par_salarie[pos].1.masse += brut;
             // La colonne « A » ou « T » de la liste nominative : un statut que rien ne dit se demande.
             let statut = p.statut.ok_or_else(|| {
-                socle::echec::cle(
-                    format!("{} : la fiche du salarié « {} » ne dit pas son statut, artiste ou technicien ; la liste nominative de la régularisation le demande : le dire sur sa fiche.", m, p.salarie.id),
-                    "statut",
+                droit::fiche::CaseARemplir::du_salarie(&p.salarie.id, &ctx.nomme(&p.salarie.id), droit::fiche::CaseSalarie::Statut).refus(
+                    Classe::Refuse,
+                    format!("{} : la fiche du salarié « {} » ne dit pas son statut, artiste ou technicien ; la liste nominative de la régularisation le demande.", m, p.salarie.id),
                 )
             })?;
             let contrat = ContratReg { numero: p.numero.clone(), periode: p.periode, statut, emploi: dit(f.emploi.portee()) };

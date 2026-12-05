@@ -689,7 +689,9 @@ impl Fenetre {
         let exigee = compagnie::coffre::Coffre::du_poste(&racine).ouverture_exigee()?;
         // UNE COMPAGNIE DE L'ADMINISTRATEUR, quand son mot de passe a deja ete tape dans cette fenetre : elle s'ouvre sans
         // le redemander (il ouvre encore son coffre : c'est verifie, pas suppose).
-        if exigee && self.administrateur_ouvre(&racine)? {
+        let administrateur = tenu(&self.administrateur).clone();
+        if let (true, Some(m)) = (exigee && self.administrateur_ouvre(&racine)?, administrateur) {
+            compagnie::coffre::Coffre::du_poste(&racine).tenir_ouvert(&m)?;
             self.ecrire("Ouverte par le mot de passe de l'administrateur, deja tape dans cette fenetre.\n");
             self.ouvrir(racine)?;
             return Ok(());
@@ -712,6 +714,8 @@ impl Fenetre {
                 self.poser_phase(Phase::Accueil);
             }
         }
+        // Le coffre se referme une fois la veille arretee : un tour en cours le lisait encore.
+        compagnie::coffre::Coffre::du_poste(racine).lacher_ouvert()?;
         // Le journal de la fenetre est celui de la derniere compagnie ouverte, meme revenu a l'accueil : il ne doit plus
         // recreer son dossier.
         {
@@ -962,14 +966,24 @@ impl Fenetre {
             }
             ("verifier", Phase::MotDePasse { racine, .. }) => {
                 let motdepasse = &socle::secret::Secret::nouveau(texte(args, 0)?);
-                if !compagnie::coffre::Coffre::du_poste(&racine).verifier_ouverture(motdepasse)? {
+                // Le coffre reste ouvert tant que la compagnie l'est : ses routes et sa veille relevent, deposent et
+                // sauvegardent sans redemander le mot de passe (un acte reel le redemande toujours).
+                let coffre = compagnie::coffre::Coffre::du_poste(&racine);
+                if !coffre.verifier_ouverture(motdepasse)? {
                     return Err(socle::echec::refus("Mot de passe refusé."));
                 }
+                coffre.tenir_ouvert(motdepasse)?;
                 self.retenir_administrateur(&racine, motdepasse)?;
                 self.ouvrir(racine)?;
                 Ok(fait(true))
             }
-            ("accueil", _) => {
+            ("accueil", phase) => {
+                // La compagnie quittee referme son coffre, sa veille arretee d'abord (un tour en cours le lit) : la
+                // rouvrir redemande le mot de passe.
+                if let Phase::Ouverte { racine, veille, .. } = phase {
+                    veille.arreter_et_attendre();
+                    compagnie::coffre::Coffre::du_poste(&racine).lacher_ouvert()?;
+                }
                 self.ecrire("Retour a l'accueil.\n");
                 self.poser_phase(Phase::Accueil);
                 Ok(fait(true))

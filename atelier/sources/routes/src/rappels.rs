@@ -29,6 +29,7 @@ use crate::SansCharge;
 use socle::ecran::Pastille;
 use declarations::demarrage::{Manque, Pose};
 use declarations::champs::FicheAJuger;
+use droit::fiche::{CaseARemplir, OuRemplir};
 use socle::echec::{de_cote, erreur, Classe};
 use crate::catalogue::{Affiche, Ecran, Place};
 use crate::ecran::RangDeLEcran;
@@ -1757,7 +1758,7 @@ fn acces_proposes(ctx: &Contexte) -> socle::echec::R<(Vec<Manque>, Option<(Pose,
         Branchement::Message(_) => ("Dans la démo, rien ne part de cette compagnie : ses mots de passe et ses comptes ne se demandent pas.", "démo"),
     };
     if !mots.is_empty() {
-        let sans_objet = Pose { cle: "acces".into(), libelle: "Les accès aux organismes".into(), texte: texte.into(), ou: OU_DES_ACCES.into(), onglet: "coffre".into(), champ: None };
+        let sans_objet = Pose { cle: "acces".into(), libelle: "Les accès aux organismes".into(), texte: texte.into(), remplir: CaseARemplir::page(OuRemplir::Coffre) };
         return Ok((Vec::new(), Some((sans_objet, Pastille::de(socle::ecran::EtatDEcran::Information, mots)))));
     }
     let etat = super::coffre::coffre_etat_de_la_fiche(&ctx.racine, &ctx.entreprise)?;
@@ -1780,7 +1781,7 @@ fn acces_proposes(ctx: &Contexte) -> socle::echec::R<(Vec<Manque>, Option<(Pose,
 /// UN ACCES PROPOSE, une ligne de « Pour demarrer » (`declarations::demarrage::route`, qui y ajoute sa phrase) : ce qu'il
 /// permet (`utile`), ce qui se fait sans lui (`sinon`), ou il se pose (l'onglet du coffre, aucune case).
 fn acces_propose(cle: String, libelle: String, utile: String, sinon: &str) -> Manque {
-    Manque::utile(cle, libelle, utile, sinon, (OU_DES_ACCES, "coffre"), None, String::new())
+    Manque::utile(cle, libelle, utile, sinon, CaseARemplir::page(OuRemplir::Coffre), String::new())
 }
 
 /// Une pose de « Pour demarrer » et sa pastille.
@@ -1845,21 +1846,16 @@ impl ManqueVu {
         // Ce que la case montre d'abord : ce que le moteur propose, sinon ce que la ligne ouvre (`Manque::depart`), sinon
         // ce que la fiche ecrit.
         let proposee = manque.propose.as_ref().and_then(droit::fiche::ValeurDeCase::de).or_else(|| manque.depart.clone());
-        let fiche = match (&manque.spectacle, &manque.salarie, manque.onglet.as_str()) {
-            (Some(s), _, _) => Some(droit::fiche::FicheNommee::Spectacle(s.clone())),
-            (None, Some(s), _) => Some(droit::fiche::FicheNommee::Salarie(s.clone())),
-            (None, None, "entreprise") => Some(droit::fiche::FicheNommee::Entreprise),
-            _ => None,
-        };
-        let case_rendue = match (&manque.spectacle, &manque.salarie, manque.onglet.as_str(), &manque.case) {
-            (Some(s), _, _, Some(chemin)) => match ctx.spectacles.get(s) {
+        let fiche = manque.fiche();
+        let case_rendue = match (&manque.remplir.ou, &manque.case) {
+            (OuRemplir::Spectacle { cle: s, .. }, Some(chemin)) => match ctx.spectacles.get(s) {
                 Some(f) => {
                     let valeur = proposee.or_else(|| f.valeur_ecrite(chemin.champ));
                     crate::fiches::case_a_remplir(ctx, listes, FicheAJuger::Spectacle(f), chemin, valeur, &|k, ch| f.ecrite_au_chemin(k, ch))?
                 }
                 None => None,
             },
-            (None, Some(s), _, Some(chemin)) => match ctx.salaries.get(s) {
+            (OuRemplir::Salarie { cle: s, .. }, Some(chemin)) => match ctx.salaries.get(s) {
                 Some(f) => {
                     let f = &f.champs;
                     let valeur = proposee.or_else(|| f.valeur_ecrite(chemin.champ));
@@ -1867,12 +1863,24 @@ impl ManqueVu {
                 }
                 None => None,
             },
-            (None, None, "entreprise", Some(chemin)) => {
+            (OuRemplir::Entreprise, Some(chemin)) => {
                 let e = &ctx.entreprise;
                 let valeur = proposee.or_else(|| e.valeur_ecrite(chemin.champ));
                 crate::fiches::case_a_remplir(ctx, listes, FicheAJuger::Entreprise(e), chemin, valeur, &|k, ch| e.ecrite_au_chemin(k, ch))?
             }
-            _ => None,
+            (
+                OuRemplir::Spectacle { .. }
+                | OuRemplir::Salarie { .. }
+                | OuRemplir::Entreprise
+                | OuRemplir::Metiers
+                | OuRemplir::Organismes
+                | OuRemplir::ModelesContrat
+                | OuRemplir::Rubriques
+                | OuRemplir::Identite
+                | OuRemplir::Coffre
+                | OuRemplir::Import,
+                _,
+            ) => None,
         };
         let a_enregistrer = std::mem::take(&mut manque.effectifs)
             .into_iter()
@@ -1917,8 +1925,6 @@ struct PourDemarrerVu {
     enregistrer: Option<&'static str>,
     configuration_dit: &'static str,
 }
-
-const OU_DES_ACCES: &str = "Configuration › Mots de passe";
 
 #[cfg(test)]
 mod tests {

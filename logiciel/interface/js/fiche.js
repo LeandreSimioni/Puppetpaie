@@ -64,7 +64,7 @@ async function ouvrirLaFicheRendue(fiche) {
   const charge = fiche.cle ? { nom: FICHE_ACTIVE, cle: fiche.cle } : { nom: FICHE_ACTIVE };
   let r;
   // Une fiche qui ne s'ouvre pas ne laisse pas celle d'avant à l'écran sous son nom.
-  try { r = await api("fiche", charge); } catch (e) { if (FICHE_COURANTE === fiche) form.innerHTML = ""; dire(e.message, "erreur"); return; }
+  try { r = await api("fiche", charge); } catch (e) { if (FICHE_COURANTE === fiche) form.innerHTML = ""; dire(e, "erreur"); return; }
   // Une autre fiche s'est ouverte pendant que la route répondait : c'est elle qui se dessine.
   if (FICHE_COURANTE !== fiche) return;
   FICHE_SANS_LISTE = !r.annuler;
@@ -111,7 +111,7 @@ async function ouvrirLaFicheRendue(fiche) {
     let r2;
     try {
       r2 = await api("fiche", { ...charge, ...casesDeLaCharge(lireLesCases(cases)), changees: [...changees.keys()] });
-    } catch (e) { dire(e.message, "erreur"); return; }
+    } catch (e) { dire(e, "erreur"); return; }
     if (n !== tour || !cases.isConnected) return;
     for (const [k, t] of [...changees]) if (t <= n) changees.delete(k);
     form.querySelector("[data-fiche-erreurs]").innerHTML = encart(r2);
@@ -226,7 +226,7 @@ async function demanderFiche(bouton, inv, bloc) {
     fenetreCourrielsFictifs("fiche", repere);
   } catch (e) {
     rendre();
-    dire(e.message, "erreur");
+    dire(e, "erreur");
   }
 }
 
@@ -251,7 +251,7 @@ function brancherFichesAttendues() {
       const r = await api("fiches-relever", {});
       await relireLaConfiguration(true);
       dire(r.phrase, undefined);
-    } catch (e) { relever.disabled = false; dire(e.message, "erreur"); }
+    } catch (e) { relever.disabled = false; dire(e, "erreur"); }
   };
   document.querySelectorAll("[data-oublier-fiche]").forEach((b) => {
     b.onclick = async () => {
@@ -261,7 +261,7 @@ function brancherFichesAttendues() {
         // La réponse ne porte plus la configuration (ni NIR ni IBAN) : la page la relit.
         await relireLaConfiguration(true);
         dire(r.phrase, undefined);
-      } catch (e) { b.disabled = false; dire(e.message, "erreur"); }
+      } catch (e) { b.disabled = false; dire(e, "erreur"); }
     };
   });
 }
@@ -556,7 +556,7 @@ async function ecrireFiche(fiche, donnees, daté, forcer = false) {
       // ne doit pas faire perdre au passage ce qu'on venait de dater.
       const forcer = document.getElementById("b-forcer");
       if (forcer) forcer.onclick = () => { fermerBoite(); ecrireFiche(fiche, donnees, e.daté || daté, true); };
-    } else { dire(e.message, "erreur"); }
+    } else { dire(e, "erreur"); }
     return false;
   }
 }

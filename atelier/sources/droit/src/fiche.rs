@@ -1456,6 +1456,119 @@ impl FicheNommee {
     }
 }
 
+/// OU VIT UNE CASE A REMPLIR : la fiche Employeur, celle d'un salarie ou d'un spectacle (sa cle, et son nom tel que
+/// l'ecran le dit : « NOM Prénom », le titre), ou une page de la Configuration qui n'est pas une fiche. Ecrit par la
+/// cle du sous-onglet qui l'ouvre (`fiche`), ce que la page et la ligne de commande lisent.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "fiche", rename_all = "snake_case", deny_unknown_fields)]
+pub enum OuRemplir {
+    Entreprise,
+    Salarie { cle: IdSalarie, nom: String },
+    Spectacle { cle: IdSpectacle, nom: String },
+    Metiers,
+    Organismes,
+    #[serde(rename = "contrats")]
+    ModelesContrat,
+    Rubriques,
+    Identite,
+    Coffre,
+    #[serde(rename = "importer")]
+    Import,
+}
+
+impl OuRemplir {
+    /// La fiche, quand c'en est une ; aucune pour une page de la Configuration.
+    pub fn fiche(&self) -> Option<FicheNommee> {
+        match self {
+            OuRemplir::Entreprise => Some(FicheNommee::Entreprise),
+            OuRemplir::Salarie { cle, .. } => Some(FicheNommee::Salarie(cle.clone())),
+            OuRemplir::Spectacle { cle, .. } => Some(FicheNommee::Spectacle(cle.clone())),
+            OuRemplir::Metiers | OuRemplir::Organismes | OuRemplir::ModelesContrat | OuRemplir::Rubriques | OuRemplir::Identite | OuRemplir::Coffre | OuRemplir::Import => None,
+        }
+    }
+
+    /// La cle du sous-onglet de la Configuration qui l'ouvre, telle qu'elle s'ecrit (`fiche`).
+    pub fn onglet(&self) -> &'static str {
+        match self {
+            OuRemplir::Entreprise => "entreprise",
+            OuRemplir::Salarie { .. } => "salarie",
+            OuRemplir::Spectacle { .. } => "spectacle",
+            OuRemplir::Metiers => "metiers",
+            OuRemplir::Organismes => "organismes",
+            OuRemplir::ModelesContrat => "contrats",
+            OuRemplir::Rubriques => "rubriques",
+            OuRemplir::Identite => "identite",
+            OuRemplir::Coffre => "coffre",
+            OuRemplir::Import => "importer",
+        }
+    }
+
+    /// L'ENDROIT EN MOTS, tel que l'ecran le montre : le sous-onglet de la Configuration, puis le nom du salarie ou du
+    /// spectacle (« Configuration › Salariés › NOM Prénom »).
+    pub fn endroit(&self) -> String {
+        match self {
+            OuRemplir::Entreprise => "Configuration › Employeur".to_string(),
+            OuRemplir::Salarie { nom, .. } => format!("Configuration › Salariés › {}", nom),
+            OuRemplir::Spectacle { nom, .. } => format!("Configuration › Spectacles › {}", nom),
+            OuRemplir::Metiers => "Configuration › Métiers".to_string(),
+            OuRemplir::Organismes => "Configuration › Organismes et contrats".to_string(),
+            OuRemplir::ModelesContrat => "Configuration › Modèles de contrat".to_string(),
+            OuRemplir::Rubriques => "Configuration › Rubriques".to_string(),
+            OuRemplir::Identite => "Configuration › Signature & tampon".to_string(),
+            OuRemplir::Coffre => "Configuration › Mots de passe".to_string(),
+            OuRemplir::Import => "Configuration › Reprendre l'historique".to_string(),
+        }
+    }
+}
+
+/// LA CASE A REMPLIR : ou elle vit (`OuRemplir`), la case de la fiche (aucune : la page, ou la fiche, sans case a
+/// viser), et, quand le refus la connait, la case de sa structure qui manque (`dans` : la date de la reprise des cumuls,
+/// le courriel du signataire). Un refus qui manque d'elle la porte a part (`refus`), une ligne de « Pour démarrer »
+/// aussi (`declarations::demarrage::Manque`) ; la route compose l'endroit en mots (`routes::fiches::CaseARemplirVue`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CaseARemplir {
+    pub ou: OuRemplir,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub case: Option<CaseDeFiche>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dans: Option<NomDeCase>,
+}
+
+impl CaseARemplir {
+    /// La case `case` de la fiche Employeur.
+    pub fn de_l_entreprise(case: impl Into<CaseDeFiche>) -> CaseARemplir {
+        CaseARemplir { ou: OuRemplir::Entreprise, case: Some(case.into()), dans: None }
+    }
+
+    /// La case `case` de la fiche du salarie `cle`, que l'ecran nomme `nom`.
+    pub fn du_salarie(cle: &IdSalarie, nom: &str, case: impl Into<CaseDeFiche>) -> CaseARemplir {
+        CaseARemplir { ou: OuRemplir::Salarie { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None }
+    }
+
+    /// La case `case` de la fiche du spectacle `cle`, que l'ecran nomme `nom`.
+    pub fn du_spectacle(cle: &IdSpectacle, nom: &str, case: impl Into<CaseDeFiche>) -> CaseARemplir {
+        CaseARemplir { ou: OuRemplir::Spectacle { cle: cle.clone(), nom: nom.to_string() }, case: Some(case.into()), dans: None }
+    }
+
+    /// La page `ou`, sans case a viser.
+    pub fn page(ou: OuRemplir) -> CaseARemplir {
+        CaseARemplir { ou, case: None, dans: None }
+    }
+
+    /// La meme case, visee a sa case `dans`, une case de sa structure (`CaseCumulsReprise`, `CaseSignataire`...).
+    pub fn a_la_case(self, dans: impl Into<NomDeCase>) -> CaseARemplir {
+        CaseARemplir { dans: Some(dans.into()), ..self }
+    }
+
+    /// LE REFUS QUI MANQUE DE CETTE CASE : sa classe, sa phrase (ce qui manque, et seulement cela), et la case a part
+    /// (`socle::echec::APart::forme`), que la route rend avec l'endroit en mots.
+    #[track_caller]
+    pub fn refus(self, classe: socle::echec::Classe, phrase: impl Into<String>) -> socle::echec::Echec {
+        socle::echec::Echec { a_part: Some(socle::echec::APart::forme(self)), ..socle::echec::erreur(classe, phrase) }
+    }
+}
+
 /// LE NOM D'UNE CASE DECLAREE HORS DES PIECES : un champ d'une fiche ou une case d'une structure, tel que sa forme
 /// l'ecrit. Il ne se fabrique que de la forme (`Declaree`, les cles d'une fiche : `CaseSalarie`, `CaseEntreprise`...) ;
 /// un texte ne devient un nom de case qu'a la porte, contre la forme (`NomDeCase::lire`), et un nom que la forme ne
@@ -1832,6 +1945,14 @@ impl FormeDeCase for String {
 }
 impl FormeDeCase for bool {
     const SORTE: SorteDeCase = SorteDeCase::OuiNon;
+}
+
+/// CE QUE DIT UNE CASE A COCHER (`SorteDeCase::OuiNon`, dessinee en case a cocher) : cochee, oui ; pas cochee, non. Une
+/// case qu'on voit n'est pas une absence (Leandre, 05/12/2026 : « une case qu'on voit, c'est pas une absence ») : decochee,
+/// elle n'ecrit rien, et ce vide dit non, celui d'une fiche ecrite avant comme celui d'aujourd'hui. Un oui-non ne manque
+/// donc jamais a un calcul. Le vide d'une case que le moteur pre-remplit dit ce qu'il prend (`prerempli` de la route).
+pub fn cochee(case: Option<bool>) -> bool {
+    case == Some(true)
 }
 impl FormeDeCase for Jour {
     const SORTE: SorteDeCase = SorteDeCase::Jour;
@@ -3273,11 +3394,11 @@ impl FormeDeCase for NumeroCongesSpectacles {
 
 cases! {
     /// La complementaire sante d'un permanent : le niveau souscrit et la composition couverte.
-    pub struct SanteSvp {
-        niveau: crate::forme_bareme::NiveauDeGarantie,
-        conjoint: bool,
+    pub struct SanteSvp, cles CaseSanteSvp {
+        Niveau(crate::forme_bareme::NiveauDeGarantie) = "niveau" => niveau,
+        Conjoint(bool) = "conjoint" => conjoint,
         #[serde(default, deserialize_with = "socle::grandeurs::lu::compte::option::deserialize")]
-        enfants: usize,
+        Enfants(usize) = "enfants" => enfants,
     }
 }
 
@@ -3331,14 +3452,14 @@ cases! {
     /// des heures en plus deja exonere d'impot sur le revenu (CGI 81 quater : « une limite annuelle égale à 7 500 € »,
     /// `atelier/reference/sources/code-general-des-impots/articles-20261110.md`). Vide n'est pas zero : un cumul qu'un
     /// calcul lit et que la reprise tait se refuse (`engagement::conges`).
-    pub struct CumulsReprise {
-        date: Jour,
+    pub struct CumulsReprise, cles CaseCumulsReprise {
+        Date(Jour) = "date" => date,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        deduction_forfaitaire: Montant,
+        DeductionForfaitaire(Montant) = "deduction_forfaitaire" => deduction_forfaitaire,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        heures_supplementaires: Heures,
+        HeuresSupplementaires(Heures) = "heures_supplementaires" => heures_supplementaires,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        heures_en_plus_exonerees: Montant,
+        HeuresEnPlusExonerees(Montant) = "heures_en_plus_exonerees" => heures_en_plus_exonerees,
     }
 }
 

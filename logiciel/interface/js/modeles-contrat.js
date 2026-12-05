@@ -28,7 +28,7 @@ async function dessinerModelesContrat(cible, ouvert = null) {
   try {
     m = await appelerMoteur("modeles-contrat", {});
   } catch (e) {
-    cible.innerHTML = `<div class="encart erreur">${echapper(e.message)}</div>`;
+    cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
     return;
   }
   // La base n'a pas d'id (absent de la charge) : `==` tient deux absences pour égales.
@@ -84,7 +84,7 @@ async function dessinerEditeurDeModele(cible, ici, redessiner) {
   try {
     lu = await appelerMoteur("modele-contrat", ici);
   } catch (e) {
-    cible.innerHTML = `<div class="encart erreur">${echapper(e.message)}</div>`;
+    cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
     return;
   }
   const ecrit = lu.articles.some((p) => p.ecrire);
@@ -140,7 +140,7 @@ async function dessinerEditeurDeModele(cible, ici, redessiner) {
       const r = await api(lu.apercu.route, { ...lu.apercu.charge, engagement: choisi ? choisi.engagement : null });
       await ouvrirEtDire(r.chemin, r.phrase);
     } catch (e) {
-      dire(e.message, "erreur");
+      dire(e, "erreur");
     } finally {
       rallumer();
     }
@@ -162,7 +162,7 @@ async function dessinerEditeurDeModele(cible, ici, redessiner) {
         dire((await api(p.ecrire.route, charge)).phrase);
         return true;
       } catch (e) {
-        dire(e.message, "erreur");
+        dire(e, "erreur");
         return false;
       }
     };

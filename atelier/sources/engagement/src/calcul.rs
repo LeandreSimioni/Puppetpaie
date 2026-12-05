@@ -98,6 +98,11 @@ pub type LigneRattachee = LigneBrut<Option<PaiementDeLigne>>;
 /// pas l'unite (« Enseignement (cours) »), ou l'unite ne se compte pas en choses (un mois, un forfait, un
 /// pourcentage) ; la quantite se dit alors dans son unite (`QuantiteDeLigne::unite_dite`).
 pub fn libelle_accorde(libelle: &str, unite: Unite, q: QuantiteDeLigne) -> Option<String> {
+    accorde(libelle, unite, q.au_pluriel())
+}
+
+/// Le libelle `libelle` d'une rubrique d'unite `unite`, au pluriel ou non sur son premier mot (`libelle_accorde`).
+fn accorde(libelle: &str, unite: Unite, pluriel: bool) -> Option<String> {
     let (tete, reste) = match libelle.split_once(' ') {
         Some((t, r)) => (t, Some(r)),
         None => (libelle, None),
@@ -113,11 +118,36 @@ pub fn libelle_accorde(libelle: &str, unite: Unite, q: QuantiteDeLigne) -> Optio
     if !compte.contains(&tete.to_lowercase().as_str()) {
         return None;
     }
-    let tete = if q.au_pluriel() && !tete.ends_with('s') { format!("{}s", tete) } else { tete.to_string() };
+    let tete = if pluriel && !tete.ends_with('s') { format!("{}s", tete) } else { tete.to_string() };
     Some(match reste {
         Some(r) => format!("{} {}", tete, r),
         None => tete,
     })
+}
+
+/// CE QUI SUIT LE NOMBRE D'HEURES d'une ligne a l'heure dont le libelle ne nomme pas l'unite : « h », puis le libelle,
+/// l'initiale en minuscule (« h d'enseignement (cours) »).
+fn en_heures(libelle: &str) -> String {
+    let mut l = libelle.chars();
+    let minuscule: String = l.next().into_iter().flat_map(|c| c.to_lowercase()).chain(l).collect();
+    format!("h {}", socle::texte::de(&minuscule))
+}
+
+/// LES LIBELLES QU'UNE LIGNE DE LA RUBRIQUE (`libelle`, `unite`) IMPRIME AU BULLETIN, sans sa quantite en tete ni ce
+/// qui suit le libelle (« (8 h) », « (4,92 jours) », « à <taux> ») : ce que `LigneBrut::designation` ecrit, et que le
+/// lecteur des bulletins relit sur un bulletin de PuppetPaie (`import::bulletin_lu`). Son libelle ; accorde au
+/// singulier et au pluriel quand son premier mot nomme l'unite (`libelle_accorde`) ; « h de <libelle> » pour une autre
+/// rubrique a l'heure (`en_heures`). Une ligne d'heures majorees (« <libelle>, <n> h ») n'y est pas : son nombre suit
+/// le libelle sans parentheses.
+pub fn libelles_au_bulletin(libelle: &str, unite: Unite) -> Vec<String> {
+    let mut l = vec![libelle.to_string()];
+    match (accorde(libelle, unite, false), accorde(libelle, unite, true)) {
+        (Some(un), Some(plusieurs)) => l.extend([un, plusieurs]),
+        _ if unite == Unite::Heure && !libelle.split(' ').next().is_some_and(|t| t.to_lowercase() == "heures") => l.push(en_heures(libelle)),
+        _ => {}
+    }
+    l.dedup();
+    l
 }
 
 /// LE MOT QUI SUIT LA QUANTITE `q` D'UNE RUBRIQUE (`libelle`, `unite`) dans une phrase : son libelle accorde
@@ -174,9 +204,7 @@ impl LigneBrut {
         }
         let Some(accorde) = libelle_accorde(&self.libelle, self.unite, q) else {
             if self.unite == Unite::Heure {
-                let mut l = self.libelle.chars();
-                let minuscule: String = l.next().into_iter().flat_map(|c| c.to_lowercase()).chain(l).collect();
-                return format!("{} h {}", nb, socle::texte::de(&minuscule));
+                return format!("{} {}", nb, en_heures(&self.libelle));
             }
             return format!("{} ({} {})", self.libelle, nb, q.unite_dite());
         };
@@ -852,12 +880,15 @@ taux et les frais que l'annexe 2 de l'arrete laisse hors de l'assiette : choisir
     // L'option de l'employeur, et l'accord qu'elle demande.
     match ent.deduction_forfaitaire_option.dite() {
         None => {
-            return Err(socle::refus!(
-                "Deduction forfaitaire specifique de {} : sa fiche dit qu'il l'exerce ({}), mais la compagnie n'a pas \
-opte pour elle (fiche Employeur, << Deduction forfaitaire specifique >>). C'est une option de l'EMPLOYEUR (arrete du \
-4 septembre 2025, art. 9, I, al. 2) : par un accord collectif qui l'a explicitement prevue, avec l'accord du comite \
-social et economique, ou, a defaut, salarie par salarie. Rien n'est calcule.",
-                qui, profession
+            return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeductionForfaitaireOption).refus(
+                socle::echec::Classe::Refuse,
+                format!(
+                    "Deduction forfaitaire specifique de {} : sa fiche dit qu'il l'exerce ({}), mais la compagnie n'a pas \
+opte pour elle. C'est une option de l'EMPLOYEUR (arrete du 4 septembre 2025, art. 9, I, al. 2) : par un accord collectif \
+qui l'a explicitement prevue, avec l'accord du comite social et economique, ou, a defaut, salarie par salarie. Rien \
+n'est calcule.",
+                    qui, profession
+                ),
             ))
         }
         Some(OptionDfs::AccordCollectif | OptionDfs::AccordCse) => {}

@@ -711,6 +711,22 @@ pub fn idcc_nomme(nom: &str) -> R<Option<crate::fiche::Idcc>> {
     }
 }
 
+/// LA CONVENTION COLLECTIVE QU'UNE PIECE IMPRIME (un bulletin, un contrat) : son IDCC (« IDCC n° 3090 - ... »), sinon
+/// la convention que son nom designe, et elle seule (`idcc_nomme`) ; rien si le texte ne la dit pas.
+pub fn idcc_imprime(texte: &str) -> R<Option<crate::fiche::Idcc>> {
+    let haut = texte.to_uppercase();
+    if let Some(i) = haut.find("IDCC") {
+        let apres: String = haut[i + 4..].chars().skip_while(|c| !c.is_ascii_digit()).take_while(char::is_ascii_digit).collect();
+        let saut = haut[i + 4..].chars().take_while(|c| !c.is_ascii_digit()).count();
+        if saut <= 6 {
+            if let Ok(idcc) = crate::fiche::Idcc::lire(&apres) {
+                return Ok(Some(idcc));
+            }
+        }
+    }
+    idcc_nomme(texte)
+}
+
 /// Une categorie de la convention dite en mots (« agent de maîtrise », « non-cadre »), telle que la fiche la nomme.
 pub fn categorie_en_mots(c: &CategorieConventionnelle) -> String {
     match c {

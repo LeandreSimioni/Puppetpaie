@@ -95,15 +95,129 @@ pub fn nom_du_fichier(idcc: &Idcc) -> socle::echec::R<NomDeFichier> {
 }
 
 /// LE TEXTE D'UNE CONVENTION : son IDCC, son titre (celui du conteneur KALI), d'ou il vient (`source` : les archives de la
-/// base KALI lues), le jour ou il a ete fabrique, et son plan, qui porte tous ses articles.
+/// base KALI lues, et le jour ou le texte est a jour), le jour ou il a ete fabrique, et son plan, qui porte tous ses
+/// articles.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TexteDeLaConvention {
     pub idcc: Idcc,
     pub titre: String,
-    pub source: String,
+    pub source: SourceDuTexte,
     pub fabrique_le: Jour,
     pub plan: Vec<RubriqueDuPlan>,
+}
+
+/// D'OU VIENT LE TEXTE D'UNE CONVENTION : la base KALI de la DILA, son archive globale, puis les livraisons parues depuis,
+/// jusqu'a la derniere (l'atelier les lit, `releve::texte_kali`). Le fichier l'ecrit en une phrase, sa note `source`
+/// (« Base KALI de la DILA (open data) : l'archive …, puis 16 livraison(s) jusqu'à celle du 01/12/2026. »), et elle se
+/// lit a la porte, en sa forme : une phrase qui ne se recrit pas a l'identique ne passe pas. Le jour de la derniere mise
+/// a jour du texte en vient (`mis_a_jour_le`), et non du jour de sa fabrication (`fabrique_le`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceDuTexte {
+    archive: ArchiveKali,
+    livraisons: Option<LivraisonsLues>,
+}
+
+/// L'ARCHIVE GLOBALE DE LA BASE KALI lue en premier : son nom tel que la DILA le sert
+/// (`Freemium_kali_global_AAAAMMJJ-HHMMSS.tar.gz`), et le jour qu'il porte.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArchiveKali {
+    nom: String,
+    du: Jour,
+}
+
+/// LES LIVRAISONS DE LA BASE KALI lues apres l'archive globale : combien, et le jour de la derniere.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LivraisonsLues {
+    pub nombre: usize,
+    pub derniere: Jour,
+}
+
+const ARCHIVE_DEBUT: &str = "Freemium_kali_global_";
+const ARCHIVE_FIN: &str = ".tar.gz";
+const SOURCE_DEBUT: &str = "Base KALI de la DILA (open data) : l'archive ";
+const SOURCE_PUIS: &str = ", puis ";
+const SOURCE_LIVRAISONS: &str = " livraison(s) jusqu'à celle du ";
+
+impl ArchiveKali {
+    /// L'archive globale nommee `nom` (`Freemium_kali_global_AAAAMMJJ-HHMMSS.tar.gz`), ou la phrase qui la refuse.
+    pub fn lire(nom: &str) -> socle::echec::R<ArchiveKali> {
+        let refus = || socle::echec::refus(format!("« {} » n'est pas le nom d'une archive globale de la base KALI ({}AAAAMMJJ-HHMMSS{}).", nom, ARCHIVE_DEBUT, ARCHIVE_FIN));
+        let estampille = nom.strip_prefix(ARCHIVE_DEBUT).and_then(|r| r.strip_suffix(ARCHIVE_FIN)).ok_or_else(refus)?;
+        let (jour, heure) = estampille.split_once('-').ok_or_else(refus)?;
+        if heure.len() != 6 || !heure.bytes().all(|c| c.is_ascii_digit()) {
+            return Err(refus());
+        }
+        let du = socle::piece::Zone::lue(jour, socle::piece::format::Aaaammjj).valeur().ok_or_else(refus)?;
+        Ok(ArchiveKali { nom: nom.to_string(), du })
+    }
+
+    /// Le jour que porte son nom.
+    pub fn du(&self) -> Jour {
+        self.du
+    }
+}
+
+impl SourceDuTexte {
+    /// Le texte lu dans l'archive `archive`, puis dans les livraisons `livraisons` (aucune : l'archive seule).
+    pub fn de_la_base(archive: ArchiveKali, livraisons: Option<LivraisonsLues>) -> SourceDuTexte {
+        SourceDuTexte { archive, livraisons }
+    }
+
+    /// LE JOUR DE LA DERNIERE MISE A JOUR DU TEXTE : celui de la derniere livraison lue, sinon celui de l'archive globale.
+    /// Le releve ne reecrit un texte que s'il change (`releve::texte_kali`, `deja_ecrit`) : c'est le jour ou il a change
+    /// pour la derniere fois, pas celui ou on l'a verifie.
+    pub fn mis_a_jour_le(&self) -> Jour {
+        match self.livraisons {
+            Some(l) => l.derniere,
+            None => self.archive.du,
+        }
+    }
+
+    /// La phrase `texte` (la note `source` du fichier), lue en sa forme, ou la phrase qui la refuse.
+    pub fn lire(texte: &str) -> socle::echec::R<SourceDuTexte> {
+        let refus = || socle::echec::refus(format!("« {} » ne dit pas d'où vient le texte de la convention (« {}…. »).", texte, SOURCE_DEBUT));
+        let reste = texte.strip_prefix(SOURCE_DEBUT).and_then(|r| r.strip_suffix('.')).ok_or_else(refus)?;
+        let (nom, livraisons) = match reste.split_once(SOURCE_PUIS) {
+            Some((nom, l)) => {
+                let (nombre, jour) = l.split_once(SOURCE_LIVRAISONS).ok_or_else(refus)?;
+                let nombre: usize = nombre.parse().map_err(|_| refus())?;
+                let derniere = match socle::piece::Zone::lue(jour, socle::piece::format::JjMmAaaa).valeur() {
+                    Some(Ok(j)) => j,
+                    Some(Err(_)) | None => return Err(refus()),
+                };
+                (nom, Some(LivraisonsLues { nombre, derniere }))
+            }
+            None => (reste, None),
+        };
+        let lu = SourceDuTexte { archive: ArchiveKali::lire(nom)?, livraisons };
+        if lu.to_string() != texte {
+            return Err(refus());
+        }
+        Ok(lu)
+    }
+}
+
+impl std::fmt::Display for SourceDuTexte {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.livraisons {
+            Some(l) => write!(f, "{}{}{}{}{}{}.", SOURCE_DEBUT, self.archive.nom, SOURCE_PUIS, l.nombre, SOURCE_LIVRAISONS, l.derniere.jj_mm_aaaa()),
+            None => write!(f, "{}{}.", SOURCE_DEBUT, self.archive.nom),
+        }
+    }
+}
+
+impl Serialize for SourceDuTexte {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for SourceDuTexte {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<SourceDuTexte, D::Error> {
+        let texte = String::deserialize(d)?;
+        SourceDuTexte::lire(&texte).map_err(|e| serde::de::Error::custom(e.phrase))
+    }
 }
 
 impl TexteDeLaConvention {

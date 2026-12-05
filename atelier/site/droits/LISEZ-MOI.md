@@ -25,7 +25,9 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     paie, chaque valeur son libellé au-dessus ; les lignes prévues s'y saisissent (une ligne vide attend en bas ; leur
     nature dans une liste déroulante, vide tant qu'on ne l'a pas choisie) ; une paie des pièces qui se corrige
     porte « Modifier », qui ouvre la fin sous sa colonne et une petite grille où chaque case a son libellé (cachets,
-    heures, jours d'une paie lue sur une image, brut au centime) ; une date se tape au clavier sur un ordinateur, et
+    heures, brut au centime) ; une date se tape au clavier sur un ordinateur (dans le tableau, le jour et le mois seuls
+    suffisent : la route y met l'année qui la place dans les 12 mois qui finissent à la date anniversaire, ou
+    aujourd'hui, et la page montre la date entière qu'elle rend, `completees`), et
     ouvre le calendrier sur un écran tactile (refermé sans date, le toucher suivant ouvre le clavier de chiffres) ; sous le tableau, « + Un arrêt maladie, un congé maternité… » (`periodes`) ouvre une
     rangée : « Quoi » (la liste fermée que la route déclare), « Du », « Au », « Retirer », et dessous ce qu'elle compte,
     la phrase de la route (`periodes_dit` : « compte 600 h (5 h par jour) », « allonge la période de 30 jours », ou
@@ -70,8 +72,8 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   cases que la route nomme (`parties`), « Enregistrer » et « Annuler ». Enregistrer pose la paie dans la case des
   corrections (`corrections`), remplie de ce que la route dit (`valeur`), comme « Modifier » dans les paies : un seul
   chemin, et la route recalcule ; la pièce passe à ✓.
-- `premier-ecran.json` : ce que la route rend sans charge (la réponse vide, le tableau vide, les arrêts et congés, la date anniversaire,
-  le dépôt), le dossier du dépôt à `null`. La page le pose dès l'ouverture, avec les mêmes fonctions que toute
+- `premier-ecran.json` : ce que la route rend sans charge (la réponse vide, la ligne qui mène aux indemnités de maternité, le tableau vide, les arrêts et congés, la date anniversaire,
+  le dépôt, les indemnités de maternité), le dossier du dépôt à `null`. La page le pose dès l'ouverture, avec les mêmes fonctions que toute
   réponse, pendant que le moteur se charge : on y tape, on y dépose, on y ajoute des lignes. Un test de structure le
   tient égal à la route (`moteur/tests/fichiers/structure.rs`) : la route changée, il se recopie. Le moteur prêt, la
   page fait le premier calcul seule, et ensuite tout se recalcule seul.
@@ -87,6 +89,8 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   quels à la route (`lu_sur_image` : la taille de chaque page en pixels, chaque mot et sa boîte), qui seule les lit,
   comme une AEM (`aem_lu::lire_sur_image` : chaque valeur par l'intitulé du formulaire qui la porte) ou un bulletin, et
   dit chaque valeur sûre, à vérifier ou absente (`droits_des_pieces.rs`, `page_de_l_image`) ; la page n'en tire rien.
+  Une page lue sur une image ne remplace jamais une pièce à texte (certificat, AEM, bulletin) aux mêmes dates : le
+  contrat de la pièce à texte compte, et l'écart se dit comme entre deux pièces (`retenues`).
   Pour un PDF à texte, la route lit un seul jeu de mots : ceux du texte de la page, placés sur l'image reconnue, et les
   mots reconnus que le texte ne recouvre pas (les intitulés du formulaire) (`avec_son_texte`).
   Un PDF dont l'image ne dit rien non plus n'est pas pris en compte, comme un document que rien ne reconnaît. Un PDF
@@ -119,7 +123,8 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
 
 ## Ce que le déploiement pose sous `/droits/logiciel/`
 
-Pris dans `demo.tar.gz` (la Release, comme `/demo/`), sous `./logiciel/interface/`, posés tels quels :
+Pris dans `demo.tar.gz` (la Release, comme `/demo/`), sous `./logiciel/interface/`, posés tels quels (la page d'un
+contrat, `/contrat/`, prend les mêmes, à cette place) :
 
 ```
 ./logiciel/interface/filet.css               -> droits/logiciel/filet.css
@@ -146,7 +151,9 @@ pdf.min.js, pdf.worker.min.js           pdfjs-dist 3.11.174, build/ : dessiner l
                                         LICENSE-pdf.js.txt)
 ```
 
-Ce que la page leur donne (`droits.js`, « les pièces en image ») : des chemins du site (`workerPath`, `corePath`,
+Ce qui les charge et s'en sert est un seul fichier du site, `reconnaissance.js` (`Reconnaissance.chaquePage`,
+`Reconnaissance.reconnaitre`), que cette page et celle d'un contrat (`/contrat/`) chargent toutes deux ; il les trouve
+sous `ocr/`, à côté de lui. Ce qu'il leur donne : des chemins du site (`workerPath`, `corePath`,
 `langPath`, `workerSrc`), le worker de tesseract chargé par son adresse et non par un `blob:` (`workerBlobURL: false`),
 pas de cache (`cacheMethod: "none"`), pdf.js sans `eval` (`isEvalSupported: false`), la page entière en blocs
 (`tessedit_pageseg_mode` 3 : sinon les en-têtes du tableau d'un bulletin se perdent). Un navigateur sans WebAssembly

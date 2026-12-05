@@ -45,6 +45,31 @@ function listeQuiSeCherche(attributs, options) {
 /** Ce qui prend le curseur pour la case `x` : la zone où l'on tape d'une liste qui se cherche, sinon la case. */
 const zoneDeLaCase = (x) => (x.matches && x.matches("select[data-cherchee]") ? x.previousElementSibling : x);
 
+/** LE REFUS D'UNE ROUTE (`refus` de sa réponse, ou l'erreur que `lireReponse` lève, qui le porte en `detail`), tel que
+ *  tout endroit qui le montre le dessine : sa phrase, puis la case à remplir qu'il porte (`a_part.remplir`), s'il en
+ *  porte une (`htmlDeLaCaseARemplir`). Une erreur qui n'est pas un refus de route : sa phrase seule. */
+function refusDe(e) {
+  if (e instanceof Error) return e.detail && typeof e.detail === "object" ? { ...e.detail, phrase: e.message } : { phrase: e.message };
+  return e;
+}
+function htmlDuRefus(e) {
+  const r = refusDe(e);
+  return echapper(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null);
+}
+
+/** LA CASE À REMPLIR qu'un manque nomme (`remplir`, du moteur : où elle vit, sa case, la case de sa structure qui
+ *  manque, l'endroit en mots et le libellé du lien) : l'endroit, puis le lien qui ouvre la fiche ou la page sur la case
+ *  (`allerAuManque`, `js/rappels.js`). Sous la phrase d'un refus (`htmlDuRefus`) comme sous « À compléter » sur la
+ *  carte. */
+function htmlDeLaCaseARemplir(r) {
+  if (!r) return "";
+  const cle = r.ou.cle ? ` data-manque-fiche="${echapper(r.ou.fiche)}" data-manque-cle="${echapper(r.ou.cle)}"` : "";
+  const champ = r.case ? ` data-manque-champ="${echapper(r.case)}"` : "";
+  const partie = r.dans ? ` data-manque-partie="${echapper(r.dans)}"` : "";
+  return `<span class="discret case-a-remplir">${echapper(r.endroit)} <button type="button" class="lien"${champ}${partie}
+    data-manque-onglet="${echapper(r.ou.fiche)}"${cle}>${echapper(r.aller)}</button></span>`;
+}
+
 /** Un libellé tel qu'on le cherche : sans accents ni majuscules. */
 const commeCherche = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -293,7 +318,7 @@ window.addEventListener("input", async (ev) => {
   // Seule la réponse à la dernière frappe se montre, et seulement si la case a encore le curseur.
   const derniere = () => frappe === FRAPPE_PROPOSEE && document.activeElement === x;
   let r;
-  try { r = await api("propositions", { cle: x.dataset.propose, tape: x.value || null }); } catch (e) { if (derniere()) dire(e.message, "erreur"); return; }
+  try { r = await api("propositions", { cle: x.dataset.propose, tape: x.value || null }); } catch (e) { if (derniere()) dire(e, "erreur"); return; }
   if (derniere()) montrerLesPropositions(x, r);
 }, true);
 window.addEventListener("keydown", (ev) => {
@@ -1244,7 +1269,7 @@ function dessinerAvance(cible) {
         const r = await api(f.nom, charge);
         rendu.innerHTML = phrasesDe(r).map((p) => `<p>${echapper(p)}</p>`).join("");
       } catch (e) {
-        rendu.innerHTML = `<div class="encart erreur">${echapper(e.message)}</div>`;
+        rendu.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
       }
     };
   });
@@ -1361,7 +1386,7 @@ function montrerLApercu(bloc, g, cible) {
     if (!charge || CATALOGUE[g.apercu].charge.some((c) => c.obligatoire && charge[c.nom] == null)) { cible.innerHTML = ""; return; }
     let r;
     try { r = await api(g.apercu, charge); } catch (e) {
-      if (n === numero) cible.innerHTML = `<div class="encart erreur">${echapper(e.message)}</div>`;
+      if (n === numero) cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
       return;
     }
     if (n !== numero) return;
@@ -1428,7 +1453,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
   let question = "";
   if (caseDossier && selecteur) {
     const choisi = await selecteur((g.valeurs && g.valeurs[caseDossier.nom]) || "");
-    if (!choisi.ok) { dire(choisi.refus.phrase, "erreur"); return; }
+    if (!choisi.ok) { dire(choisi.refus, "erreur"); return; }
     if (!choisi.chemin) return;
     question = g.dossier.replace("{}", choisi.chemin);
     g = { ...g, cases: g.cases.filter((k) => k !== caseDossier.nom), charge: { ...g.charge, [caseDossier.nom]: choisi.chemin } };
@@ -1447,7 +1472,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
     try { r = await api(g.route, motdepasse ? { ...charge, motdepasse } : charge); } catch (e) {
       rallumer();
       // Un refus que l'écran sait reprendre (`entete.refus` rend vrai) ne se dit pas deux fois.
-      if (!(entete.refus && entete.refus(e, g))) dire(e.message, "erreur");
+      if (!(entete.refus && entete.refus(e, g))) dire(e, "erreur");
       return false;
     }
     // Parti en fond : le bandeau dit la suite (`partiEnFond`).
@@ -1644,7 +1669,7 @@ async function dessinerLEcranRendu(cible, f) {
   cible.innerHTML = `<p class="discret">Lecture…</p>`;
   let r;
   try { r = await api(f.nom, mois); }
-  catch (e) { cible.innerHTML = `<div class="encart erreur">${echapper(e.message)}</div>`; return; }
+  catch (e) { cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
   poserLEcranRendu(cible, r, () => dessinerLEcranRendu(cible, f));
 }
 
@@ -1691,7 +1716,7 @@ function poserLEcranRendu(cible, r, relire) {
     const ouvrirDossier = b.querySelector("[data-ouvrir-dossier]");
     if (ouvrirDossier) ouvrirDossier.onclick = async () => {
       const o = await window.pywebview.api.ouvrir(x.dossier.chemin, false);
-      if (o.ok) dire(o.phrase); else dire(o.refus.phrase, "erreur");
+      if (o.ok) dire(o.phrase); else dire(o.refus, "erreur");
     };
     // Un fichier déposé sur le rang ouvre le geste du rang qui prend un fichier (quand il n'y en a qu'un), le fichier
     // déjà choisi dans sa case.
@@ -1714,7 +1739,7 @@ function poserLEcranRendu(cible, r, relire) {
   const enregistrer = async () => {
     let x;
     try { x = await api(g.route, { ...g.charge, [g.dans]: lireLesCases(bloc) }); }
-    catch (e) { dire(e.message, "erreur"); return false; }
+    catch (e) { dire(e, "erreur"); return false; }
     dire(x.phrase);
     poserLEcranRendu(cible, x, relire);
     return true;

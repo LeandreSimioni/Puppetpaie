@@ -92,6 +92,16 @@ impl CaseDIdentite {
         }
     }
 
+    /// Sa case dans la fiche du salarie.
+    fn case(self) -> droit::fiche::CaseSalarie {
+        match self {
+            CaseDIdentite::Nir => droit::fiche::CaseSalarie::Nir,
+            CaseDIdentite::Nom => droit::fiche::CaseSalarie::Nom,
+            CaseDIdentite::Prenoms => droit::fiche::CaseSalarie::Prenom,
+            CaseDIdentite::Naissance => droit::fiche::CaseSalarie::DateNaissance,
+        }
+    }
+
     /// Sa valeur dans la fiche, telle que le bloc 30 l'ecrit.
     fn ecrite(self, s: &ChampsSalarie) -> Option<ValeurDIdentite> {
         match self {
@@ -324,10 +334,20 @@ fn date_d_effet(brute: Option<&FicheSalarieDatee>, case: CaseDIdentite, declaree
 ///
 /// Le NIR qui ARRIVE (declare sans NIR, sous un NTT) n'a pas d'« ancien NIR » : la norme fait le lien par le NTT porte
 /// a cote du NIR (30.020, p. 175 ; `ntt.rs`), pas par le bloc 31.
-pub fn ecrire(f: &mut Fichier, salarie: &ChampsSalarie, brute: Option<&FicheSalarieDatee>, declaree: Option<&Declaree>, mois: Mois, fin: &Jour) -> R<()> {
+pub fn ecrire(f: &mut Fichier, fiche: &FicheSalarie, brute: Option<&FicheSalarieDatee>, declaree: Option<&Declaree>, mois: Mois, fin: &Jour) -> R<()> {
     let Some(d) = declaree else { return Ok(()) };
+    let salarie = &fiche.champs;
+    // La case de sa fiche que chaque refus fait remplir, ou dater.
+    let a_remplir = |case: CaseDIdentite| {
+        let nom = match salarie.nomme() {
+            Some(n) => n,
+            None => fiche.id.to_string(),
+        };
+        droit::fiche::CaseARemplir::du_salarie(&fiche.id, &nom, case.case())
+    };
     let mut par_date: BTreeMap<Jour, Vec<(droit::natures::RubriqueDeLaNorme, ValeurDIdentite)>> = BTreeMap::new();
     let mut sans_date: Vec<String> = Vec::new();
+    let mut premiere_sans_date: Option<CaseDIdentite> = None;
     for case in CaseDIdentite::TOUTES {
         let maintenant = case.ecrite(salarie);
         if d.valeur(case) == maintenant {
@@ -336,18 +356,23 @@ pub fn ecrire(f: &mut Fichier, salarie: &ChampsSalarie, brute: Option<&FicheSala
         // Une case que la DSN n'a pas portee n'a pas d'ancienne valeur : le NIR qui arrive se lie par le NTT.
         let Some(avant) = d.valeur(case) else { continue };
         if case == CaseDIdentite::Nir && maintenant.is_none() {
-            return Err(socle::refus!(
-                "{} a ete declare(e) sous le NIR {} (DSN de {}, la paie declaree), et sa fiche n'a plus de NIR : un NIR declare ne se \
-retire pas, il se reporte a l'identique d'une DSN a la suivante (cahier technique, § 2.1.1, p. 18). Remettre le NIR \
-dans la fiche, ou le remplacer par le NIR corrige, date. Rien n'est ecrit.",
-                qui(salarie),
-                avant,
-                d.mois
+            return Err(a_remplir(case).refus(
+                socle::echec::Classe::Refuse,
+                format!(
+                    "{} a ete declare(e) sous le NIR {} (DSN de {}, la paie declaree), et sa fiche n'a plus de NIR : un NIR declare ne se \
+retire pas, il se reporte a l'identique d'une DSN a la suivante (cahier technique, § 2.1.1, p. 18). Remettre le NIR, ou le \
+remplacer par le NIR corrige, date. Rien n'est ecrit.",
+                    qui(salarie),
+                    avant,
+                    d.mois
+                ),
             ));
         }
         match date_d_effet(brute, case, &avant, fin) {
             Some(j) => par_date.entry(j).or_default().push((case.r31(), avant.clone())),
-            None => sans_date.push(format!(
+            None => sans_date.push({
+                premiere_sans_date.get_or_insert(case);
+                format!(
                 "  - {} : declare(e) \u{ab} {} \u{bb} dans la DSN de {} (la paie declaree), {} dans la fiche",
                 case.libelle(),
                 avant,
@@ -356,19 +381,23 @@ dans la fiche, ou le remplacer par le NIR corrige, date. Rien n'est ecrit.",
                     Some(m) => format!("\u{ab} {} \u{bb}", m),
                     None => "rien".to_string(),
                 }
-            )),
+                )
+            }),
         }
     }
-    if !sans_date.is_empty() {
-        return Err(socle::refus!(
-            "La DSN de {} ne se fait pas : l'identite de {} a change depuis sa derniere declaration, et la fiche ne dit pas \
+    if let Some(case) = premiere_sans_date {
+        return Err(a_remplir(case).refus(
+            socle::echec::Classe::Refuse,
+            format!(
+                "La DSN de {} ne se fait pas : l'identite de {} a change depuis sa derniere declaration, et la fiche ne dit pas \
 depuis quand.\n{}\nLa DSN declare l'ancienne valeur et la date du changement (bloc \u{ab} Changements individu \u{bb} \
 S21.G00.31, cahier technique p. 177 ; \u{ab} obligatoirement des la premiere DSN mensuelle dans laquelle est utilisee \
-la nouvelle identite \u{bb}, p. 20) : dater ce changement dans la fiche du salarie (y remettre l'ancienne valeur, \
-enregistrer, puis saisir la nouvelle : l'ecran demande alors la date d'effet). Rien n'est ecrit.",
-            mois,
-            qui(salarie),
-            sans_date.join("\n")
+la nouvelle identite \u{bb}, p. 20) : dater ce changement (remettre l'ancienne valeur, enregistrer, puis saisir la \
+nouvelle : l'ecran demande alors la date d'effet). Rien n'est ecrit.",
+                mois,
+                qui(salarie),
+                sans_date.join("\n")
+            ),
         ));
     }
     for (jour, rubriques) in par_date {
@@ -411,6 +440,11 @@ mod tests {
         socle::forme::lire_texte(v, "la fiche").unwrap()
     }
 
+    /// La fiche du salarie du test, ses champs lus de `v`.
+    fn salarie(v: &str) -> FicheSalarie {
+        FicheSalarie { id: droit::contexte::IdSalarie::lire("CLAIRON").unwrap(), champs: lue(v) }
+    }
+
     /// Une fiche datee : chaque valeur de tout temps, puis `apres` (champ, depuis, valeur).
     fn fiche(valeurs: &str, apres: &[(&str, Jour, &str)]) -> FicheSalarieDatee {
         use droit::fiche::FicheDatee;
@@ -428,15 +462,15 @@ mod tests {
         let s = r#"{"nir": "2901075999009", "nom": "CLAIRON", "prenom": "LUCILE", "date_naissance": "1990-10-02", "code_salarie": "6"}"#;
         let b = fiche(s, &[]);
         let mut f = Fichier::nouveau();
-        ecrire(&mut f, &lue(s), Some(&b), Some(&declaree()), fin().mois_civil(), &fin()).unwrap();
+        ecrire(&mut f, &salarie(s), Some(&b), Some(&declaree()), fin().mois_civil(), &fin()).unwrap();
         assert!(f.lignes.is_empty());
-        ecrire(&mut f, &lue(s), Some(&b), None, fin().mois_civil(), &fin()).unwrap();
+        ecrire(&mut f, &salarie(s), Some(&b), None, fin().mois_civil(), &fin()).unwrap();
         assert!(f.lignes.is_empty());
     }
 
     #[test]
     fn un_changement_date_porte_l_ancienne_valeur_et_un_non_date_refuse() {
-        let s = lue(r#"{"nir": "2901075999009", "nom": "DUVAL", "prenom": "LUCILE", "date_naissance": "1990-10-02", "code_salarie": "6"}"#);
+        let s = salarie(r#"{"nir": "2901075999009", "nom": "DUVAL", "prenom": "LUCILE", "date_naissance": "1990-10-02", "code_salarie": "6"}"#);
         let b = fiche(r#"{"nom": "CLAIRON"}"#, &[("nom", j("2026-09-15"), "DUVAL")]);
         let mut f = Fichier::nouveau();
         ecrire(&mut f, &s, Some(&b), Some(&declaree()), fin().mois_civil(), &fin()).unwrap();
@@ -450,7 +484,7 @@ mod tests {
     #[test]
     fn un_nir_declare_ne_disparait_pas() {
         let s = r#"{"nom": "CLAIRON", "prenom": "LUCILE", "date_naissance": "1990-10-02", "code_salarie": "6"}"#;
-        let e = ecrire(&mut Fichier::nouveau(), &lue(s), Some(&fiche(s, &[])), Some(&declaree()), fin().mois_civil(), &fin()).unwrap_err();
+        let e = ecrire(&mut Fichier::nouveau(), &salarie(s), Some(&fiche(s, &[])), Some(&declaree()), fin().mois_civil(), &fin()).unwrap_err();
         assert!(e.phrase.contains("n'a plus de NIR"), "{}", e.phrase);
     }
 
