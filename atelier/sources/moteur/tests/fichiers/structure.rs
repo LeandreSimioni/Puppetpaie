@@ -346,9 +346,14 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             }
             // Le mot de passe du logiciel ne se retire que d'un coffre vide : celui d'une compagnie a part, qui n'a que lui.
             Route::MotDePasseRetirer => {
-                let (_, reelle) = installation_a_part(&c, f.nom());
-                compagnie::coffre::Coffre::sur(&reelle, reelle.join("pas-de-cle"), quand).poser_ouverture(&socle::secret::Secret::nouveau("exemple"), None).unwrap();
-                route_avec(&reelle, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")])
+                let seule = c.parent().unwrap().join("mot-de-passe-seul");
+                crate::outils::copier(&c.join("config"), &seule.join("config"));
+                for p in ["config/coffre.bin", "config/google-jeton.bin"] {
+                    let _ = std::fs::remove_file(seule.join(p));
+                }
+                std::fs::copy(c.join("COPIE-DE-DEVELOPPEMENT.json"), seule.join("COPIE-DE-DEVELOPPEMENT.json")).unwrap();
+                compagnie::coffre::Coffre::sur(&seule, seule.join("pas-de-cle"), quand).poser_ouverture(&socle::secret::Secret::nouveau("exemple"), None).unwrap();
+                route_avec(&seule, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")])
             }
             // Ce qui ne porte que sur une compagnie reelle, une fictive livree ou une compagnie creee en demo se joue dans
             // une installation a part.
