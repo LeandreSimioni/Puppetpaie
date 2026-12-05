@@ -726,7 +726,7 @@ fn ecran(
     };
     // LE DEPOT, avant les paies tant qu'aucune piece n'est deposee (sur un telephone, il se voit sans passer un tableau
     // vide) ; apres elles ensuite.
-    let (pieces, lu) = pieces_dites(pieces, attestees, a_faire, trop_anciennes, &guichet);
+    let (pieces, lu) = pieces_dites(pieces, attestees, a_faire, trop_anciennes, &guichet, c.au);
     match pieces {
         None => ecran.extend([depot, paies]),
         Some(p) => ecran.extend([paies, depot, BlocDesDroits::Pieces(p)]),
@@ -2637,7 +2637,8 @@ fn lire_le_dossier(
     // Les pieces en image, une fois lues celles qui se lisent par leur texte : le plus tard des debuts des paies que
     // celles-ci attestent entieres borne ce qu'une image peut encore compter (`premier_jour_qui_compte`).
     // - Entiere : sa nature, ses heures, ses cachets et son brut se lisent, la personne ne la corrige pas, et elle compte
-    //   (`declaree`) ; une paie a qui il manque une valeur, ou dont la personne dit une autre fin, ne borne rien.
+    //   (`declaree`), finie au jour du calcul ; une paie a qui il manque une valeur, ou dont la personne dit une autre fin,
+//   ne borne rien.
     // - Son debut : deux pieces du meme contrat se rapprochent et une seule compte (`retenues`) ; elles se chevauchent,
     //   et celle qui compte finit au plus tot au debut de l'autre.
     // - Des pieces de plusieurs personnes : rien ne s'ecarte, la periode de l'une ne borne pas les images de l'autre.
@@ -2645,7 +2646,7 @@ fn lire_le_dossier(
         .iter()
         .filter(|a| {
             let c = &a.ligne.contrat;
-            a.statut.is_some() && c.heures.is_some() && c.cachets.is_some() && c.brut.is_some() && !corrections.into_iter().flatten().any(|c| c.paie == a.piece)
+            a.statut.is_some() && c.heures.is_some() && c.cachets.is_some() && c.brut.is_some() && !corrections.into_iter().flatten().any(|c| c.paie == a.piece) && charge.au.is_none_or(|j| a.periode.fin() <= j)
         })
         .collect();
     let une_personne = attestees.windows(2).all(|w| w[0].nir == w[1].nir);
@@ -3099,11 +3100,12 @@ struct Guichet {
 /// LES CONTRATS DE LA PERSONNE `nir`, AU GUICHET (Léandre, 05/12/2026 : « la première chose que je dois faire, c'est
 /// faire des paquets ») : un registre par employeur, les pieces dans l'ordre du tri ci-dessous. Une piece dont
 /// l'engagement est deja la (`Registre::pareils`) est lue et ecartee : elle ne remplace rien, ne s'ajoute pas
-/// (`Guichet::ecartees`) ; quand elle dit un autre compte, l'ecart se dit dans `notes`.
-fn retenues(attestees: &[Attestee], nir: &Nir, quand_meme: Option<&[String]>, notes: &mut Vec<String>) -> R<(Vec<PaieComptee>, Guichet)> {
+/// (`Guichet::ecartees`) ; quand elle dit un autre compte, l'ecart se dit dans `notes`. Une paie qui finit apres le jour du
+/// calcul `au` n'y vient pas.
+fn retenues(attestees: &[Attestee], nir: &Nir, au: Option<Jour>, quand_meme: Option<&[String]>, notes: &mut Vec<String>) -> R<(Vec<PaieComptee>, Guichet)> {
     let mut registres: BTreeMap<CleDEmployeur, (Registre, Option<String>)> = BTreeMap::new();
     let mut guichet = Guichet::default();
-    let siennes = || attestees.iter().filter(|a| a.nir == *nir);
+    let siennes = || attestees.iter().filter(|a| a.nir == *nir && au.is_none_or(|j| a.periode.fin() <= j));
     let mut paquets: Vec<&Attestee> = siennes().collect();
     // Celles que la personne demande de compter (son bouton « Compter quand même »), la derniere demandee la premiere ;
     // puis les pieces entieres (un certificat, qui ne dit jamais les heures, ne passe pas devant le bulletin qui les dit) ;
@@ -4226,6 +4228,7 @@ fn pieces_dites(
     mut a_faire: BTreeMap<String, Vec<AFaireDUnePiece>>,
     mut trop_anciennes: BTreeMap<String, Jour>,
     guichet: &Guichet,
+    au: Option<Jour>,
 ) -> (Option<PiecesDites>, Option<LuDesPieces>) {
     let mut lignes = Vec::new();
     let mut lu = Vec::new();
@@ -4274,8 +4277,11 @@ fn pieces_dites(
             }
             // Trop ancienne pour compter, elle ne se lit pas sur son image : elle n'atteste rien.
             (None, Some(j), _, _) => (MarqueDUnePiece::NonPrise, trop_ancienne_dite(j), Vec::new()),
-            // Chacune de ses paies finit avant la periode des droits : aucune ne compte.
-            (None, None, Some(fin), _) => (MarqueDUnePiece::NonPrise, paie_trop_ancienne_dite(fin), Vec::new()),
+            // Chacune de ses paies finit avant la periode des droits, ou apres le jour du calcul : aucune ne compte.
+            (None, None, Some(fin), _) => match au.filter(|j| fin > *j) {
+                Some(j) => (MarqueDUnePiece::NonPrise, format!("Après le {} : ne compte pas.", j.jj_mm_aaaa()), Vec::new()),
+                None => (MarqueDUnePiece::NonPrise, paie_trop_ancienne_dite(fin), Vec::new()),
+            },
             // Son engagement est deja la : elle est lue, et ecartee.
             (None, None, None, Some(par)) => {
                 if guichet.ecartees.contains_key(&fichier) {
@@ -4487,7 +4493,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     let naissance = nir.and_then(|nir| attestees.iter().filter(|a| a.nir == *nir).find_map(|a| a.naissance));
     let mut notes = Vec::new();
     let (mut comptees, guichet) = match nir {
-        Some(nir) => retenues(attestees, nir, c.compter_quand_meme.as_deref(), &mut notes)?,
+        Some(nir) => retenues(attestees, nir, c.au, c.compter_quand_meme.as_deref(), &mut notes)?,
         None => (Vec::new(), Guichet::default()),
     };
     completees(&mut comptees, Some(&ecartees.corrections), &mut notes)?;
