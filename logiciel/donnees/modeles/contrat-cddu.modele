@@ -57,11 +57,13 @@ ARTICLE: Lieu de travail
 Les prestations sont exécutées {{contrat.lieu}}, ainsi qu'en tout lieu nécessaire à la préparation et à la représentation du spectacle.
 
 ARTICLE: Rémunération
-L'artiste perçoit **{{remuneration.detail}} brut**, soit une rémunération brute totale de **{{remuneration.brut}} €**. Le net à payer estimé est de {{remuneration.net_estime}} €.
-
-[si remuneration.periode] Ce total et ce net sont ceux de la paie pour {{remuneration.periode}}, le contrat se poursuivant au-delà.
+L'artiste perçoit **{{remuneration.detail}} brut**, soit une rémunération brute totale de **{{remuneration.brut}} €**.
 
 [si remuneration.hors_brut] S'y ajoutent, hors brut, {{remuneration.hors_brut}}.
+
+Le net à payer estimé est de {{remuneration.net_estime}} €.
+
+[si remuneration.periode] Ce total et ce net sont ceux de la paie pour {{remuneration.periode}}, le contrat se poursuivant au-delà.
 
 Le paiement intervient par virement le {{contrat.date_paiement}}. {{mentions.conges}}
 

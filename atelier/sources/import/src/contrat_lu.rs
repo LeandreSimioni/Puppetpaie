@@ -683,7 +683,9 @@ impl LecteurDeContrats {
                 break;
             }
             if porte_l_un(mots, k, &self.brut).is_some() {
-                return (Some(true), apres);
+                // « S'y ajoutent, hors brut, 80,00 € de repas » : ce qui est hors du brut n'en est pas.
+                let hors = k.checked_sub(1).is_some_and(|h| mots[h].canon == "hors");
+                return (if hors { None } else { Some(true) }, apres);
             }
             if porte_l_un(mots, k, &self.net).is_some() {
                 return (Some(false), apres);

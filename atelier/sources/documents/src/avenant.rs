@@ -131,6 +131,10 @@ pub(crate) fn ligne_citee(l: &LigneBrut, regles: &droit::catalogue::Regles) -> S
         P::Unites(q, _) if q == socle::grandeurs::une() => return total_de(),
         P::Unites(q, u) => return format!("{} ({} × {})", total_de(), par_milliers(q), socle::texte::euros_du_taux(u)),
         P::Base(base, part) => return format!("{} ({} de {})", total_de(), socle::texte::pourcent(part.en_taux()), euros(base)),
+        // « 11,25 € de majoration heures de nuit (3 h à 15,00 € × 25 %) » : le total d'abord, comme un forfait.
+        P::HeuresMajorees(h, ..) if l.montant > Montant::ZERO => {
+            return format!("{} ({} h à {})", total_de(), engagement::ligne::QuantiteDeLigne::Heures(h).au_centieme().dit(), l.paiement.taux().dit());
+        }
         _ => {}
     }
     let designation = l.designation();
@@ -159,8 +163,14 @@ pub(crate) fn fait_le_brut(l: &LigneBrut) -> bool {
 /// 200,00 € et 30,00 € de feu habillé (3 × 10,00 €) » (`ligne_citee`). Le modele la dit « brut » : elle ne cite que les
 /// lignes qui font le brut ; les autres (les defraiements...) sont dans `remuneration_hors_brut`.
 fn remuneration_detaillee(remuneration: &[&LigneBrut], e: &Engagement, regles: &droit::catalogue::Regles) -> R<String> {
-    let morceaux: Vec<String> = remuneration.iter().filter(|l| fait_le_brut(l)).map(|l| ligne_citee(l, regles)).collect();
+    let (retenues, versees): (Vec<&&LigneBrut>, Vec<&&LigneBrut>) = remuneration.iter().filter(|l| fait_le_brut(l)).partition(|l| l.montant < Montant::ZERO);
+    let morceaux: Vec<String> = versees.iter().map(|l| ligne_citee(l, regles)).collect();
     let mut phrase = et(&morceaux);
+    // Une absence retranche : « moins 96,00 € (8 h d'absence non rémunérée à 12,00 €) », jamais citee comme versee.
+    let retranches: Vec<String> = retenues.iter().map(|l| format!("{} ({})", socle::texte::euros(l.montant.abs()), ligne_citee(l, regles))).collect();
+    if !retranches.is_empty() {
+        phrase += &format!(", moins {}", et(&retranches));
+    }
     // Le contrat se poursuit apres le mois.
     if let PlaceDuMois::Premier | PlaceDuMois::Milieu = e.place_du_mois()? {
         let quand = e.mois.libelle(socle::mois::Graphie::Accentuee);
