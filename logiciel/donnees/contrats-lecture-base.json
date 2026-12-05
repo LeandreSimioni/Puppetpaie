@@ -1,0 +1,15 @@
+{
+  "quoi": "Ce que le lecteur de contrats (atelier/sources/import/src/contrat_lu.rs) cherche dans le texte d'un contrat déposé (la route relecture-des-contrats) : les mots qui annoncent l'employeur, l'emploi, la convention collective, le début et la fin, le prix d'une unité de travail, et ceux qui disent qu'un montant est brut ou net. Le travail lui-même (« 3 cachets de représentation ») se lit par les libellés des lignes de paie (bulletins-lecture-base.json et le catalogue des rubriques). Livré avec le logiciel : il ne décrit aucune compagnie. Un contrat que le lecteur ne lit pas s'affine ici, sans code.",
+  "note": "Ce qu'un contrat à durée déterminée écrit, et donc ce qui s'y cherche : code du travail, art. L1242-12 (atelier/reference/sources/code-du-travail/xml/L1242-12.xml) : le terme ou la durée minimale (2°), le poste de travail ou l'emploi occupé (4°), l'intitulé de la convention collective applicable (5°), le montant de la rémunération et de ses différentes composantes (7°). Les mots qui les annoncent sont une inférence : ceux du modèle de contrat que PuppetPaie envoie (logiciel/donnees/modeles/contrat-cddu.modele : « L'employeur : », « engagé(e) en qualité de », « La convention collective applicable », « prend effet le », « prend fin le », « à 150,00 € », « rémunération brute totale », « net à payer »), et les intitulés de case les plus simples d'un contrat écrit autrement (« Emploi : », « Fonction : », « Date de début : »). Chaque libellé se compare sans casse ni accents, mot à mot.",
+  "employeur": ["L'employeur :", "Employeur :", "Raison sociale :"],
+  "emploi": ["engagé(e) en qualité", "engagé en qualité", "engagée en qualité", "embauché(e) en qualité", "Emploi :", "Emploi occupé :", "Fonction :", "Poste :", "Qualification :"],
+  "convention": ["convention collective"],
+  "debut": ["prend effet le", "Date de début :", "Début du contrat :", "Début :"],
+  "fin": ["prend fin le", "Date de fin :", "Fin du contrat :", "Fin :"],
+  "du": ["du"],
+  "au": ["au"],
+  "prix": ["à", "de"],
+  "euros": ["€", "euros", "euro"],
+  "brut": ["brut", "brute", "bruts", "brutes"],
+  "net": ["net", "nette", "nets", "nettes"]
+}
