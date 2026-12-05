@@ -854,16 +854,22 @@ impl Ecartees {
         }
         // LES FINS TAPEES SANS ANNEE prennent celle qui les place dans les 12 mois qui finissent a la date anniversaire
         // dite, sinon aujourd'hui (Léandre, 05/12/2026 : avec la date anniversaire 03/03/2027, « 02/01 » est le
-        // 02/01/2027 et « 10/11 » le 10/11/2026 ; sans elle, le 05/12/2026, « 20/12 » est le 20/12/2025). Une fin qui n'a
-        // pas de jour dans ces 12 mois (un 29 fevrier) s'ecarte, comme une date qui ne se lit pas.
+        // 02/01/2027 et « 10/11 » le 10/11/2026). Une fin qui n'a pas de jour dans ces 12 mois (un 29 fevrier) s'ecarte,
+        // comme une date qui ne se lit pas. Une date anniversaire tapee mais illisible n'est pas vide : tant qu'elle ne
+        // se relit pas, aucune fin sans annee ne se complete, chacune s'ecarte (AGENTS, « Vide et illisible »).
+        let anniversaire_illisible = s.ecartees.iter().any(|e| e.cle == cle!(ChargeDroitsDesPieces, anniversaire));
         let jusqu_au = match s.lue.anniversaire {
             Some(a) => a,
             None => droit::contexte::aujourdhui()?,
         };
+        let completer = |f: DateOuJourEtMois| match f {
+            DateOuJourEtMois::JourEtMois { .. } if anniversaire_illisible => None,
+            f => f.dans_les_douze_mois_jusqu_au(jusqu_au),
+        };
         let mut lignes: Vec<LignePrevue> = Vec::new();
         let mut lignes_completees: Vec<(usize, Jour)> = Vec::new();
         for l in s.lue.previsionnel.take().into_iter().flatten() {
-            match l.fin.dans_les_douze_mois_jusqu_au(jusqu_au) {
+            match completer(l.fin) {
                 Some(fin) => {
                     if matches!(l.fin, DateOuJourEtMois::JourEtMois { .. }) {
                         lignes_completees.push((lignes.len(), fin));
@@ -877,7 +883,7 @@ impl Ecartees {
         let mut corrections_completees: Vec<(usize, Jour)> = Vec::new();
         for c in s.lue.corrections.take().into_iter().flatten() {
             let fin = match c.fin {
-                Some(f) => match f.dans_les_douze_mois_jusqu_au(jusqu_au) {
+                Some(f) => match completer(f) {
                     Some(fin) => {
                         if matches!(f, DateOuJourEtMois::JourEtMois { .. }) {
                             corrections_completees.push((corrections.len(), fin));
