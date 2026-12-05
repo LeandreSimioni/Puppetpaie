@@ -327,12 +327,18 @@ pub fn preparer_avec(
         let email = s.email.dite().filter(|e| !e.is_empty());
         // Une fiche sans adresse : un manque, la fiche ne dit pas ce que l'envoi demande.
         let Some(email) = email else {
-            return Err(socle::refus!(
-                "Pas d'adresse e-mail pour {} {} : saisir son courriel dans sa fiche, ou imprimer ses documents.",
-                s.nom.ecrite("nom")?,
-                s.prenom.ecrite("prenom")?
-            )
-            .reclasser(socle::echec::Classe::Manque));
+            let nomme = match s.nomme() {
+                Some(n) => n,
+                None => cle.to_string(),
+            };
+            return Err(droit::fiche::CaseARemplir::du_salarie(&cle, &nomme, droit::fiche::CaseSalarie::Email).refus(
+                socle::echec::Classe::Manque,
+                format!(
+                    "Pas d'adresse e-mail pour {} {} : saisir son courriel, ou imprimer ses documents.",
+                    s.nom.ecrite("nom")?,
+                    s.prenom.ecrite("prenom")?
+                ),
+            ));
         };
         let mut pieces = Vec::new();
         let mut libelles = Vec::new();

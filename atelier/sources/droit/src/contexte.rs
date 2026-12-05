@@ -1472,11 +1472,13 @@ impl Contexte {
             .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarie inconnu : {}.", repr_texte(cle.as_str()))))?;
         let champs = brute.au(jour);
         if champs.est_vide() {
-            return Err(socle::echec::erreur(
+            // Ce qui manque est la date de sa fiche, qu'aucune case ne porte : le refus mene a la fiche.
+            let ou = crate::fiche::OuRemplir::Salarie { cle: id.clone(), nom: self.nomme(cle) };
+            return Err(crate::fiche::CaseARemplir::page(ou).refus(
                 socle::echec::Classe::Manque,
                 format!(
                     "La fiche de {} ne dit rien au {} : sa premiere valeur est posterieure. Dater sa fiche a partir de ce jour \
-(Configuration, « a partir du »).",
+(« a partir du »).",
                     cle,
                     jour.jj_mm_aaaa()
                 ),
