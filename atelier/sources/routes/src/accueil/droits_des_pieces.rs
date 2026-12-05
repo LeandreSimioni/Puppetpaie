@@ -4244,7 +4244,9 @@ fn pieces_dites(
     });
     for (fichier, f) in fichiers {
         let siennes: Vec<&Attestee> = attestees.iter().filter(|a| a.fichier == fichier).collect();
-        let paie_trop_ancienne = trop_anciennes.remove(&fichier).filter(|_| f.a_verifier.is_empty());
+        // Apres le jour du calcul, elle ne compte pas, quoi qu'il y ait a verifier.
+        let apres = trop_anciennes.get(&fichier).zip(au).is_some_and(|(fin, j)| *fin > j);
+        let paie_trop_ancienne = trop_anciennes.remove(&fichier).filter(|_| apres || f.a_verifier.is_empty());
         let employeurs: Vec<String> = f.employeurs.iter().cloned().collect();
         let chez = match employeurs.is_empty() {
             true => String::new(),
@@ -4259,10 +4261,10 @@ fn pieces_dites(
                 .map(|(_, _, _, par)| *par),
             None => None,
         };
-        // Ecartee, elle n'a rien a verifier.
-        let a_verifier: Vec<BoutAVerifier> = match ecartee {
-            Some(_) => Vec::new(),
-            None => f.a_verifier,
+        // Ecartee, ou apres le jour du calcul, elle n'a rien a verifier.
+        let a_verifier: Vec<BoutAVerifier> = match (ecartee, apres) {
+            (None, false) => f.a_verifier,
+            _ => Vec::new(),
         };
         // Ce que la ligne dit toujours (une archive rangee dedans qui ne s'ouvre pas) vient avec ce qu'il y a a faire.
         if !f.a_faire.is_empty() {
