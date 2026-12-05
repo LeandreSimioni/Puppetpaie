@@ -6,7 +6,8 @@
 //
 // LA PAGE DES DROITS (/droits/, droits.js) prend le même worker, sans relais ni cadre : elle tient elle-même le bout
 // d'un port, y demande la route `droits-des-pieces`, et pose les bulletins déposés dans le dossier que la route nomme
-// (`poser`). Un seul moteur dans l'onglet, les deux mêmes fichiers téléchargés, rien en double.
+// (`poser`). La page d'un contrat (/contrat/, contrat.js) fait de même avec la route `relecture-des-contrats`. Un seul
+// moteur dans l'onglet, les deux mêmes fichiers téléchargés, rien en double.
 //
 // L'échange avec le moteur est celui de la crate `onglet` (atelier/sources/onglet/src/lib.rs) : `onglet_entree(n)`
 // rend l'adresse où écrire la demande, `onglet_demarrer` et `onglet_traiter` rendent la longueur de leur réponse,
@@ -256,15 +257,17 @@ function montrer(chemin) {
 }
 
 // POSER DES FICHIERS DANS UN DOSSIER DU DISQUE, qui ne garde qu'eux : rend vrai si le dossier existe. Il ne pose que
-// dans deux dossiers, qu'il vide d'abord ; tout autre chemin est refusé (faux) :
+// dans trois dossiers, qu'il vide d'abord ; tout autre chemin est refusé (faux) :
 // - `mes-pieces/` de l'installation (`/demo/mes-pieces`) : la page des droits (/droits/), les bulletins déposés, dans le
 //   dossier que la route `droits-des-pieces` nomme ;
+// - `mes-contrats/` de l'installation (`/demo/mes-contrats`) : la page d'un contrat (/contrat/), les contrats déposés,
+//   dans le dossier que la route `relecture-des-contrats` nomme ;
 // - `config/conventions/` d'une compagnie fictive (`/demo/fictives/<dossier>/config/conventions`, créé s'il manque) : la
 //   page d'une convention (/convention/), le texte servi, là où la route `convention` le lit.
 // Chaque fichier prend la date de sa pose, et le dossier aussi : le moteur voit qu'ils ont changé.
 function poser(chemin, fichiers) {
   const parties = chemin.split("/").filter((x) => x !== "" && x !== ".");
-  const pieces = parties.length === 2 && parties[0] === "demo" && parties[1] === "mes-pieces";
+  const pieces = parties.length === 2 && parties[0] === "demo" && (parties[1] === "mes-pieces" || parties[1] === "mes-contrats");
   const conventions = parties.length === 5 && parties[0] === "demo" && parties[1] === "fictives" && parties[3] === "config" && parties[4] === "conventions";
   if (!pieces && !conventions) return false;
   let ici = disque.get(parties[0]);

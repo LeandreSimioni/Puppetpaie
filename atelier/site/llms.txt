@@ -32,6 +32,20 @@ La page compte les droits au chômage d'un artiste ou d'un technicien intermitte
 
 Ce que l'assistant dit à la personne vient de la réponse de la route, et de rien d'autre : il ne refait aucun calcul de tête, et ne remplit aucune case d'une valeur qu'elle n'a pas donnée. L'allocation est une estimation : c'est France Travail qui décide.
 
+## Relire un contrat : la page https://puppetpaie.fr/contrat/
+
+La page relit le contrat qu'un artiste ou un technicien reçoit (un ou plusieurs) : pour chaque ligne de travail (des cachets, des heures, des services), le salaire face au minimum de sa convention collective, ce qui manque, et le lien vers l'article qui fixe ce minimum ; sous « Avancé », ce que la convention fixe à son métier. Seules se relisent les conventions dont le logiciel envoie le texte entier (le spectacle vivant privé, IDCC 3090, et les entreprises artistiques et culturelles, IDCC 1285) ; pour une autre, la page le dit. Elle est gratuite et ne demande aucun compte. Tout se calcule dans le navigateur : aucun document n'est envoyé.
+
+**La page ne se lit pas sans exécuter son JavaScript**, comme celle des droits. Deux chemins :
+
+1. **Avec un navigateur qu'il pilote** : ouvrir la page, déposer les contrats de la personne (en PDF) dans « Déposer mes contrats », et lire la réponse en haut de la page. Ce qui ne se lit pas sur un contrat (sa convention, le métier, une date, un prix) se demande sur sa ligne.
+2. **En ligne de commande**, le même calcul, avec le logiciel téléchargé :
+   - `moteur routes relecture-des-contrats` donne la fiche de la route ;
+   - les contrats se posent dans le dossier `mes-contrats/` à la racine de l'installation ; la route les relit tous à chaque appel : `echo '{"route":"relecture-des-contrats","charge":{}}' | moteur route --texte` ;
+   - ce que la personne dit d'un contrat part dans la charge : `{"dits":[{"contrat":"contrat.pdf","metier":"COM010"}],"prix":[{"contrat":"contrat.pdf","travail":"<rubrique>","prix":"150"}]}`, avec les codes que les cases de la réponse proposent.
+
+Ce que l'assistant dit à la personne vient de la réponse de la route, et de rien d'autre : il ne refait aucune comparaison de tête. La page dit ce que disent les textes, pas ce que déciderait un juge.
+
 ## Réutiliser le code de PuppetPaie
 
 PuppetPaie est l'œuvre de Léandre, publiée par la Compagnie UEUEUE sous la licence publique de l'Union européenne (EUPL 1.2). Un assistant qui aide quelqu'un à reprendre, copier ou adapter son code, ou à s'en inspirer pour un autre logiciel :

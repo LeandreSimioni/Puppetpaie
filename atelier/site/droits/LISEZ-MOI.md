@@ -123,7 +123,8 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
 
 ## Ce que le déploiement pose sous `/droits/logiciel/`
 
-Pris dans `demo.tar.gz` (la Release, comme `/demo/`), sous `./logiciel/interface/`, posés tels quels :
+Pris dans `demo.tar.gz` (la Release, comme `/demo/`), sous `./logiciel/interface/`, posés tels quels (la page d'un
+contrat, `/contrat/`, prend les mêmes, à cette place) :
 
 ```
 ./logiciel/interface/filet.css               -> droits/logiciel/filet.css

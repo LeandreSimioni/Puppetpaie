@@ -617,8 +617,9 @@ fn relire(
     let prix_de = |t: &TravailImprime| -> Option<MontantUnitaire> {
         t.prix.or(partage.map(|(_, p)| p)).or_else(|| charge.prix.iter().flatten().filter(|x| x.contrat == nom && x.travail == t.rubrique).filter_map(|x| x.prix).last())
     };
-    // Les questions : ce qui manque pour comparer, sur le contrat lui-meme.
-    let mut parties: Vec<PartieDeLaFiche> = vec![PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[0], None)];
+    // Les questions : ce qui manque pour comparer, sur le contrat lui-meme. Le contrat est nomme par la valeur de la case
+    // (`ContratNomme`), qui le garde telle quelle : il ne se saisit pas, et n'est pas une partie rendue.
+    let mut parties: Vec<PartieDeLaFiche> = Vec::new();
     let mut a_lire: Vec<ChoseALire> = Vec::new();
     if c.idcc.is_none() {
         let choix = envoyees.iter().map(|i| Choix::de(i, convention_dite(noms, i))).collect();
@@ -676,8 +677,8 @@ fn relire(
     let sans_prix: Vec<&&TravailImprime> = travail.iter().filter(|t| t.quantite.is_ok() && prix_de(t).is_none()).collect();
     for t in &sans_prix {
         let valeur = socle::ecriture::ValeurDeCase::de(&PrixNomme { contrat: nom, travail: &t.rubrique });
-        let choix = vec![Choix::de(&t.rubrique, &t.libelle)];
-        let parties = vec![PartieDeLaFiche::de(&PARTIES_DU_PRIX[0], None), PartieDeLaFiche::de(&PARTIES_DU_PRIX[1], Some(choix)), PartieDeLaFiche::de(&PARTIES_DU_PRIX[2], None)];
+        // Le contrat et le travail sont nommes par la valeur de la case (`PrixNomme`) : seul le prix se saisit.
+        let parties = vec![PartieDeLaFiche::de(&PARTIES_DU_PRIX[2], None)];
         cases.push(CaseDeLaFiche::de_parties("prix", format!("Prix d'une unité : {}", quantite_dite(t)), valeur, parties, Vec::new(), None));
     }
     if !sans_prix.is_empty() && demande.is_none() {
@@ -724,8 +725,7 @@ fn relire(
     });
     // Le metier que la grille ne releve pas se choisit parmi ceux de la convention.
     if compare.manques.iter().any(|(r, m)| r.is_none() && *m == ManqueAuMinimum::EmploiHorsDeLaGrille) {
-        let mut parties = vec![PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[0], None)];
-        parties.push(PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[2], Some(choix_des_metiers(inst, Some(&idcc), noms)?)));
+        let parties = vec![PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[2], Some(choix_des_metiers(inst, Some(&idcc), noms)?))];
         let valeur = socle::ecriture::ValeurDeCase::de(&ContratNomme { contrat: nom, metier: None, du: None, au: None });
         cases.insert(0, CaseDeLaFiche::de_parties("dits", "Ce que dit le contrat".to_string(), valeur, parties, Vec::new(), None));
         demande = Some(ManqueAuContrat::MetierHorsDeLaGrille);
