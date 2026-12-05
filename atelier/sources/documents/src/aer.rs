@@ -300,6 +300,16 @@ impl Ligne {
     }
 }
 
+/// LE NUMERO D'OBJET QU'UNE AEM OU UNE AER IMPRIME (`NumeroObjetSpectacle::d_une_piece`) : a blanc ou hors de sa forme, la
+/// case reste vide sans refuser la piece (#439) ; la faute d'un numero hors de sa forme ne se note pas ici, la piece n'a
+/// pas de case du spectacle ou la dire.
+pub fn objet_de_la_piece(texte: Option<&str>) -> Option<droit::fiche::NumeroObjetSpectacle> {
+    match texte.map(droit::fiche::NumeroObjetSpectacle::d_une_piece) {
+        Some(Ok(n)) => n,
+        Some(Err(_)) | None => None,
+    }
+}
+
 fn valeur(champs: &[ChampLu], nom: &str) -> Option<String> {
     champ(champs, nom).and_then(|c| c.valeur.texte()).map(str::to_string)
 }
@@ -318,10 +328,7 @@ pub fn lire_quantites(champs: &[ChampLu]) -> socle::echec::R<Vec<Ligne>> {
         // d'objet avec lui.
         if let Some(n) = valeur(champs, &nom(NUM_CONTRAT)).filter(|n| !n.trim().is_empty()) {
             numero_courant = Some(engagement::numeros::NumeroContrat::lire(n.trim())?);
-            objet_courant = match valeur(champs, &nom(OBJET)).map(|o| droit::fiche::NumeroObjetSpectacle::d_une_piece(&o)) {
-                Some(Ok(o)) => o,
-                Some(Err(_)) | None => None,
-            };
+            objet_courant = objet_de_la_piece(valeur(champs, &nom(OBJET)).as_deref());
         }
         let (deb, fin) = (valeur(champs, &nom(DEBUT)), valeur(champs, &nom(FIN)));
         let (deb, fin) = match (deb.filter(|v| !v.is_empty()), fin.filter(|v| !v.is_empty())) {

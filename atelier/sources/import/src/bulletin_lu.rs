@@ -3063,6 +3063,15 @@ impl<G: Copy> ValeurDUneImage<G> {
         }
     }
 
+    /// La valeur si elle est sure ; a verifier ou absente : aucune. Pour ce qui compte sans se montrer (les jours d'une
+    /// page : Leandre, 05/12/2026, « soit on peut les lire, soit on les compte pas »).
+    pub fn sure(&self) -> Option<G> {
+        match self {
+            ValeurDUneImage::Sure(g) => Some(*g),
+            ValeurDUneImage::AVerifier(..) | ValeurDUneImage::Absente(_) => None,
+        }
+    }
+
     /// Pourquoi elle est a verifier, et ou elle se lit ; aucun doute : sure ou absente.
     pub fn doute(&self) -> Option<(&str, &OuElleSeLit)> {
         match self {

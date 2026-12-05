@@ -311,8 +311,9 @@ var dire = null;
   // Recharger la page par mégarde (sur un téléphone, d'un geste) ne perd rien (Léandre, 27/11/2026 : « tu fais
   // actualiser sans faire exprès et hop, tu perds tout ») : la saisie et les pièces se gardent dans l'onglet
   // (`sessionStorage`, que le navigateur efface avec lui). Des pièces trop lourdes pour lui restent tant que la page
-  // est ouverte, et le dépôt le dit.
-  var GARDE = "puppetpaie-droits";
+  // est ouverte, et le dépôt le dit. La saisie garde la forme de la charge de la route : quand cette forme change, le nom
+  // change, et une saisie gardée sous l'ancienne forme n'est plus reprise (la route la refuserait en bloc).
+  var GARDE = "puppetpaie-droits-saisie";
   var GARDE_FICHIERS = "puppetpaie-droits-bulletins";
   var gardeRatee = null;
 

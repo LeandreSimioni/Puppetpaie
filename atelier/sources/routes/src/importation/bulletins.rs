@@ -2497,12 +2497,13 @@ pub(crate) fn contrat_du_bulletin(b: &BulletinLu, page: usize, c: &Compteurs, sa
 }
 
 /// LE CONTRAT D'UNE PAGE LUE SUR UNE IMAGE (`import::bulletin_lu::ce_qu_une_image_dit`), chacune de ses valeurs sure ou a
-/// verifier ; une valeur absente reste vide (elle ne se devine pas : la personne la saisit). Son employeur, sa nature et
-/// ses numeros, comme d'un bulletin a texte (`contrat_atteste`). Un nombre de cachets ou de jours non entier est une
-/// lecture fausse : il reste vide.
+/// verifier ; une valeur absente reste vide (elle ne se devine pas : la personne la saisit). Les jours, que la page ne
+/// montre pas et que la personne ne corrige pas, ne se prennent que surs : un nombre douteux n'est pas lu et ne compte
+/// pas. Son employeur, sa nature et ses numeros, comme d'un bulletin a texte (`contrat_atteste`). Un nombre de cachets
+/// ou de jours non entier est une lecture fausse : il reste vide.
 pub(crate) fn contrat_d_une_image(b: &BulletinLu, page: usize, v: &bulletin_lu::ValeursDUneImage, copie: &NomDeFichier) -> ContratLu {
     let cachets = v.cachets.valeur().and_then(socle::grandeurs::entiere).map(socle::grandeurs::sans_zero);
-    let jours = v.jours.valeur().and_then(socle::grandeurs::entiere);
+    let jours = v.jours.sure().and_then(socle::grandeurs::entiere);
     let heures = v.heures.valeur().map(Heures::entieres);
     let brut = v.brut.valeur().map(Montant::au_centime);
     contrat_atteste(b, page, (heures, cachets, jours, brut), v.heures_enseignement, &None, copie)

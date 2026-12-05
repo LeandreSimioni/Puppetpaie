@@ -744,7 +744,7 @@ fn lire_page(mots: &[Mot], inconnus: &[Inconnu], page: usize) -> Option<Aem> {
     a.commune = texte(lu("commune", Some(2)));
 
     a.emploi = texte(lu("emploi", Some(3)));
-    a.numero_objet = objet_de_la_piece(lu("objet", Some(3)).first().map(String::as_str));
+    a.numero_objet = documents::aer::objet_de_la_piece(lu("objet", Some(3)).first().map(String::as_str));
     a.embauche = date_en_tete(&lu("embauche", Some(3))).map(|d| d.0);
     a.fin_contrat = date_en_tete(&lu("fin", Some(3))).map(|d| d.0);
 
@@ -855,17 +855,6 @@ fn lire_page(mots: &[Mot], inconnus: &[Inconnu], page: usize) -> Option<Aem> {
     };
     a.periode = periode_attestee(a.mois, a.embauche, a.fin_contrat, a.en_cours);
     Some(a)
-}
-
-/// Un nombre entier du mois (« 1 », « 12 », « 8,00 ») ; `None` pour ce qui n'en est pas un.
-/// LE NUMERO D'OBJET QU'UNE AEM OU UNE AER IMPRIME (`NumeroObjetSpectacle::d_une_piece`) : a blanc ou hors de sa forme, la
-/// case reste vide sans refuser la piece (#439) ; la faute d'un numero hors de sa forme ne se note pas ici, l'AEM n'a
-/// pas de case du spectacle ou la dire.
-fn objet_de_la_piece(texte: Option<&str>) -> Option<NumeroObjetSpectacle> {
-    match texte.map(NumeroObjetSpectacle::d_une_piece) {
-        Some(Ok(n)) => n,
-        Some(Err(_)) | None => None,
-    }
 }
 
 /// Un nombre entier du formulaire, ecrit en chiffres seuls, des decimales nulles permises (`12`, `12,00`) : lu une fois,
@@ -1155,7 +1144,7 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     a.identite.naissance = lu("naissance").and_then(|(v, _)| date_en_tete(&v)).map(|d| NaissanceDeclaree::du_jour(d.0));
     // LE CONTRAT : l'emploi, le numero d'objet, artiste ou technicien, les dates, en cours ou non.
     a.emploi = texte(lu("emploi"));
-    a.numero_objet = objet_de_la_piece(lu("objet").and_then(|(v, _)| v.first().cloned()).as_deref());
+    a.numero_objet = documents::aer::objet_de_la_piece(lu("objet").and_then(|(v, _)| v.first().cloned()).as_deref());
     a.statut = match (coche("artiste"), coche("technicien") || coche("ouvrier")) {
         (true, false) => Some(Statut::Artiste),
         (false, true) => Some(Statut::Technicien),
