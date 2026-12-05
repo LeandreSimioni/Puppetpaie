@@ -1950,28 +1950,33 @@ pub fn ce_que_fixe_la_convention(
         }
     };
     let Some((ent, idcc)) = lue else { return Ok(None) };
-    let tab = table()?;
-    let niveau = metier.niveau_de_l_aide(niveau);
-    let classement = metier.cle_par_classement(&idcc)?;
-    let Some(c) = tab.convention(&idcc) else { return Ok(None) };
-    let Some(releve) = c.releve_du_metier(code, niveau, classement.as_ref(), metier.personnel()) else { return Ok(None) };
-    let annexe = c.partie_de_l_entreprise(ent.annexe_convention.dite().copied());
-    let organisation = ent.organisation_patronale.dite().cloned();
-    let administratif = metier.classification_3090().and_then(|c| c.administratif.clone()).filter(|_| idcc == IDCC_3090);
-    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe, mois, organisation, administratif, metier, entreprise: Some(ent) }))
+    releve_au_metier(idcc, metier, niveau, mois, Some(ent))
 }
 
 /// CE QUE LA CONVENTION `idcc` RELEVE POUR LE METIER `metier` D'UN CONTRAT DEPOSE, au `jour` du contrat, sans compagnie
-/// (la route `relecture-des-contrats`) : le meme releve que `ce_que_fixe_la_convention` (`Convention::releve_du_metier`,
-/// le niveau et le classement du catalogue), sans fiche Employeur : aucune annexe dite (l'aide les dit toutes), aucune
-/// organisation patronale. Une lecture : un metier que la convention ne releve pas, ou une convention sans table, rien.
+/// (la route `relecture-des-contrats`) : le meme releve que `ce_que_fixe_la_convention` (`releve_au_metier`), sans fiche
+/// Employeur : aucune annexe dite (l'aide les dit toutes), aucune organisation patronale, le niveau du catalogue. Une
+/// lecture : un metier que la convention ne releve pas, ou une convention sans table, rien.
 pub fn ce_que_fixe_la_convention_au_contrat(idcc: &Idcc, metier: &emplois::Metier, jour: Jour) -> R<Option<CeQueFixeAuMetier>> {
+    releve_au_metier(idcc.clone(), metier.clone(), None, jour.mois_civil(), None)
+}
+
+/// LE RELEVE DU METIER `metier` DANS LA CONVENTION `idcc` (`Convention::releve_du_metier`, le niveau `niveau` dit, sinon
+/// celui du catalogue, et le classement du catalogue), pour le mois `mois`, et ce que dit la fiche Employeur `entreprise`
+/// quand il y en a une (l'annexe, l'organisation patronale) : le seul chemin de `ce_que_fixe_la_convention` et de
+/// `ce_que_fixe_la_convention_au_contrat`.
+fn releve_au_metier(idcc: Idcc, metier: emplois::Metier, niveau: Option<&droit::minima::CleDeGrille>, mois: socle::mois::Mois, entreprise: Option<droit::fiche::ChampsEntreprise>) -> R<Option<CeQueFixeAuMetier>> {
     let tab = table()?;
-    let classement = metier.cle_par_classement(idcc)?;
-    let Some(c) = tab.convention(idcc) else { return Ok(None) };
-    let Some(releve) = c.releve_du_metier(&metier.code, metier.niveau_de_l_aide(None), classement.as_ref(), metier.personnel()) else { return Ok(None) };
-    let administratif = metier.classification_3090().and_then(|c| c.administratif.clone()).filter(|_| *idcc == IDCC_3090);
-    Ok(Some(CeQueFixeAuMetier { idcc: idcc.clone(), table: tab, releve, annexe: None, mois: jour.mois_civil(), organisation: None, administratif, metier: metier.clone(), entreprise: None }))
+    let classement = metier.cle_par_classement(&idcc)?;
+    let Some(c) = tab.convention(&idcc) else { return Ok(None) };
+    let Some(releve) = c.releve_du_metier(&metier.code, metier.niveau_de_l_aide(niveau), classement.as_ref(), metier.personnel()) else { return Ok(None) };
+    let annexe = match &entreprise {
+        Some(ent) => c.partie_de_l_entreprise(ent.annexe_convention.dite().copied()),
+        None => None,
+    };
+    let organisation = entreprise.as_ref().and_then(|ent| ent.organisation_patronale.dite().cloned());
+    let administratif = metier.classification_3090().and_then(|c| c.administratif.clone()).filter(|_| idcc == IDCC_3090);
+    Ok(Some(CeQueFixeAuMetier { idcc, table: tab, releve, annexe, mois, organisation, administratif, metier, entreprise }))
 }
 
 /// LES NIVEAUX QU'UNE CARTE DU MOIS `mois` PEUT DIRE POUR SON METIER `metier`, lu tel que l'engagement l'a choisi
@@ -2254,11 +2259,13 @@ impl ManqueAuMinimum {
 }
 
 /// CE QU'UNE PAIE D'UNE PIECE DEPOSEE DIT DU MINIMUM DE SA CONVENTION : chaque ligne comparee, et, pour chaque ligne
-/// qui ne se compare pas, sa rubrique et ce qui a manque.
-#[derive(Debug, Clone, Default)]
+/// qui ne se compare pas, sa rubrique et ce qui a manque ; et ce que le salarie compte dans le mois, tel que la
+/// comparaison l'a lu (aucun : les representations ne se comptent pas).
+#[derive(Debug, Clone)]
 pub struct MinimumDUnePiece {
     pub comparees: Vec<MinimumDUneLigne>,
     pub manques: Vec<(Option<RegleDeRubrique>, ManqueAuMinimum)>,
+    pub compte: Option<droit::minima::CompteDuMois>,
 }
 
 /// LE MINIMUM DE LA CONVENTION `idcc` POUR CHAQUE LIGNE DE SALAIRE `lignes` D'UNE PIECE DEPOSEE (un bulletin, un
@@ -2273,7 +2280,14 @@ pub struct MinimumDUnePiece {
 /// (un palier qui les compte ne se choisit pas), et la paie a l'activite (INFERENCE : une ligne payee au cachet ou a
 /// l'heure, comme une paie d'intermittent, `droit::natures::Paie::Activite`).
 pub fn minimum_d_une_piece(idcc: &Idcc, metier: &emplois::Metier, jour: Jour, representations: Option<Cachets>, lignes: &[LigneImprimee]) -> R<MinimumDUnePiece> {
-    let mut dit = MinimumDUnePiece::default();
+    // Sans representations comptees, aucun compte : une rubrique dont un palier les compte ne se compare pas (plus bas),
+    // et un palier aux heures du contrat ne se compte pas plus qu'avec lui.
+    let compte = representations.map(|representations| droit::minima::CompteDuMois {
+        representations,
+        heures_du_contrat: droit::minima::HeuresDuContrat::NonDites,
+        population: droit::natures::Paie::Activite,
+    });
+    let mut dit = MinimumDUnePiece { comparees: Vec::new(), manques: Vec::new(), compte };
     let t = table()?;
     let (Some(base), Some((grille, _, _))) = (t.convention(idcc), grille_au(&t, idcc, None, Some(jour))) else {
         dit.manques.push((None, ManqueAuMinimum::ConventionSansGrille));
@@ -2288,13 +2302,6 @@ pub fn minimum_d_une_piece(idcc: &Idcc, metier: &emplois::Metier, jour: Jour, re
     if releve.ne_fixe_rien() {
         return Ok(dit);
     }
-    // Sans representations comptees, aucun compte : une rubrique dont un palier les compte ne se compare pas (plus bas),
-    // et un palier aux heures du contrat ne se compte pas plus qu'avec lui.
-    let compte = representations.map(|representations| droit::minima::CompteDuMois {
-        representations,
-        heures_du_contrat: droit::minima::HeuresDuContrat::NonDites,
-        population: droit::natures::Paie::Activite,
-    });
     let compte = compte.as_ref();
     'lignes: for l in lignes {
         let mut le_plus_bas: Option<(MontantUnitaire, String, Vec<droit::source::Source>)> = None;

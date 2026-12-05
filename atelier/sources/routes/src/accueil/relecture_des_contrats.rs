@@ -16,10 +16,15 @@
 //!
 //! Les representations que comptent les paliers des grilles sont celles du mois (`droit::minima::CompteDuMois`) : un
 //! contrat d'un seul mois compte les siennes et celles des autres contrats deposes du meme employeur dans ce mois ; un
-//! contrat sur plusieurs mois ne dit pas lesquelles tombent dans chacun, et un minimum qui en depend ne se compare pas.
+//! contrat sur plusieurs mois ne dit pas lesquelles tombent dans chacun, et un contrat dont l'employeur ne se lit pas ne
+//! dit pas, quand d'autres contrats deposes tombent dans son mois, lesquels sont du meme employeur : un minimum qui en
+//! depend ne se compare pas (`RepresentationsNonComptees`). Seul dans son mois, il compte les siennes.
+//!
+//! Ce que la personne dit d'un fichier qui n'est pas dans `mes-contrats/` ne se perd pas : la reponse le lui dit.
 //!
 //! Sous « Avancé », chaque metier des contrats relus, et ce que sa convention lui fixe : la meme aide que la route
-//! `convention-du-metier` (`convention_du_metier::aide_d_un_contrat`), sans compagnie, l'argent d'abord.
+//! `convention-du-metier` (`convention_du_metier::aide_d_un_contrat`), sans compagnie, l'argent d'abord ; une aide par
+//! ce dont elle depend (la convention, le metier, le jour, le compte du mois et les rubriques du contrat).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -29,7 +34,7 @@ use serde::Serialize;
 use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Unite};
 use droit::emplois::{CodeEmploi, Metier};
 use droit::fiche::Idcc;
-use droit::minima::{CompteDuMois, HeuresDuContrat};
+use droit::minima::CompteDuMois;
 use droit::source::TexteALire;
 use engagement::ligne::{PaiementDeLigne, QuantiteDeLigne};
 use engagement::minima::{LigneImprimee, LuPour, ManqueAuMinimum};
@@ -61,7 +66,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Relire des contrats déposés : ce qui s'en lit, et le minimum de leur convention.",
     charge: &ChargeRelectureDesContrats::CHARGE,
     exemple: r#"{}"#,
-    rend: "phrase (la réponse), reponse : titre (combien de contrats sont sous le minimum, ou qu'ils l'atteignent), manque (ce qui manque sur chaque contrat sous le minimum, en euros, quand il y en a), attend (combien de contrats attendent une réponse, quand il y en a). depot : dossier (mes-contrats/, où poser les contrats), libelle, aide. contrats : titre, contrats (par le nom du fichier) [fichier, marque (sous, au_minimum, a_faire, sans_minimum, hors_convention ou non_lu), dit (les dates, l'employeur, le métier et la convention lus), lignes [marque (sous, au_minimum ou sans_minimum), phrase (le travail et son prix ; sous le minimum : le minimum et ce qui manque ; sans minimum : pourquoi), lire (sous ou au minimum : le lien vers l'article qui fixe le minimum : libelle, adresse)], demande (ce qu'il faut dire pour relire le contrat, ou pourquoi il ne se relit pas), cases (les questions : la case dits, ses parties à saisir, contrat et dates connues préremplis ; la case prix, une par sorte de travail sans prix)], retirer. avance (quand un contrat dit sa convention, son métier et ses dates) : libelle, metiers [titre (le métier et sa convention), aide : ce que la route convention-du-metier rend (phrase, manque, rubriques), l'argent d'abord].",
+    rend: "phrase (la réponse), reponse : titre (combien de contrats sont sous le minimum, ou qu'ils l'atteignent), manque (ce qui manque sur chaque contrat sous le minimum, en euros, quand il y en a), attend (combien de contrats attendent une réponse, quand il y en a), sans_contrat (les fichiers dont la charge parle et qui ne sont pas dans mes-contrats/, quand il y en a). depot : dossier (mes-contrats/, où poser les contrats), libelle, aide. contrats : titre, contrats (par le nom du fichier) [fichier, marque (sous, au_minimum, a_faire, sans_minimum, hors_convention ou non_lu), dit (les dates, l'employeur, le métier et la convention lus), lignes [marque (sous, au_minimum ou sans_minimum), phrase (le travail et son prix ; sous le minimum : le minimum et ce qui manque ; sans minimum : pourquoi), lire (sous ou au minimum : le lien vers l'article qui fixe le minimum : libelle, adresse)], demande (ce qu'il faut dire pour relire le contrat, ou pourquoi il ne se relit pas), cases (les questions : la case dits, ses parties à saisir, contrat et dates connues préremplis ; la case prix, une par sorte de travail sans prix)], retirer. avance (quand un contrat dit sa convention, son métier et ses dates) : libelle, metiers [titre (le métier et sa convention), aide : ce que la route convention-du-metier rend (phrase, manque, rubriques), l'argent d'abord].",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le dossier mes-contrats/ que la phrase dit illisible" }],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -161,6 +166,8 @@ struct ReponseDesContrats {
     manque: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     attend: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sans_contrat: Option<String>,
 }
 
 /// LE DEPOT DES CONTRATS : le dossier ou ils se posent (`mes-contrats/`), son libelle et ce qu'on y fait.
@@ -190,9 +197,117 @@ struct ContratRelu {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     lignes: Vec<LigneRelue>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    demande: Option<String>,
+    demande: Option<DemandeDuContrat>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     cases: Vec<CaseDeLaFiche<&'static str>>,
+}
+
+/// CE QU'UN CONTRAT DEMANDE, ecrit par sa phrase : ce qui lui manque pour se comparer, ou pourquoi il ne se relit pas.
+#[derive(Debug)]
+enum DemandeDuContrat {
+    Manque(ManqueAuContrat),
+    /// Le fichier ne se lit pas, ou sa convention ne se relit pas : la phrase qui le dit.
+    NeSeRelitPas(String),
+}
+
+impl Serialize for DemandeDuContrat {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            DemandeDuContrat::Manque(m) => s.serialize_str(&m.phrase()),
+            DemandeDuContrat::NeSeRelitPas(p) => s.serialize_str(p),
+        }
+    }
+}
+
+/// CE QUI MANQUE A UN CONTRAT POUR SE COMPARER, que la personne dit : ce qui ne s'y lit pas, un metier dit hors de sa
+/// convention ou que sa grille ne releve pas, des dates a l'envers, le prix d'une sorte de travail, ou le travail
+/// lui-meme.
+#[derive(Debug, Clone, PartialEq)]
+enum ManqueAuContrat {
+    /// Ce qui ne s'y lit pas, dans l'ordre de la case : la convention, le metier, le debut, la fin.
+    NeSeLitPas(Vec<ChoseALire>),
+    /// Le metier dit n'est pas parmi ceux de la convention du contrat.
+    MetierHorsDeLaConvention,
+    /// La grille de la convention ne releve pas le metier (`ManqueAuMinimum::EmploiHorsDeLaGrille`).
+    MetierHorsDeLaGrille,
+    /// La fin, lue ou dite, est avant le debut.
+    DatesALEnvers { debut: Jour, fin: Jour },
+    /// Une sorte de travail n'a pas de prix, ni imprime ni dit.
+    Prix,
+    /// Aucun travail ne se lit.
+    Travail,
+}
+
+/// Une chose d'un contrat qui ne se lit pas, et que la personne dit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ChoseALire {
+    Convention,
+    Metier,
+    Debut,
+    Fin,
+}
+
+impl ChoseALire {
+    fn dite(self) -> &'static str {
+        match self {
+            ChoseALire::Convention => "la convention",
+            ChoseALire::Metier => "le métier",
+            ChoseALire::Debut => "le début",
+            ChoseALire::Fin => "la fin",
+        }
+    }
+}
+
+impl ManqueAuContrat {
+    /// Ce que la personne a a faire.
+    fn phrase(&self) -> String {
+        match self {
+            ManqueAuContrat::NeSeLitPas(choses) => match choses.as_slice() {
+                [ChoseALire::Convention] => "La convention ne se lit pas : choisissez-la.".to_string(),
+                [ChoseALire::Metier] => "Le métier ne se lit pas : choisissez-le.".to_string(),
+                [ChoseALire::Debut] => "Le début ne se lit pas : dites-le.".to_string(),
+                [ChoseALire::Fin] => "La fin ne se lit pas : dites-la.".to_string(),
+                _ => format!("{} ne se lisent pas : dites-les.", majuscule(&et(&choses.iter().map(|c| c.dite()).collect::<Vec<_>>()))),
+            },
+            ManqueAuContrat::MetierHorsDeLaConvention => "Ce métier n'est pas dans la convention du contrat : choisissez-le.".to_string(),
+            ManqueAuContrat::MetierHorsDeLaGrille => "La convention ne relève pas ce métier : choisissez-le parmi les siens.".to_string(),
+            ManqueAuContrat::DatesALEnvers { debut, fin } => format!("La fin du contrat ({}) est avant son début ({}) : dites-les de nouveau.", fin.jj_mm_aaaa(), debut.jj_mm_aaaa()),
+            ManqueAuContrat::Prix => "Le contrat n'imprime pas le prix de chaque sorte de travail : dites-le.".to_string(),
+            ManqueAuContrat::Travail => "Le travail payé (des cachets, des heures, des services…) ne se lit pas dans ce contrat : déposez celui qui le dit.".to_string(),
+        }
+    }
+
+    /// Ce qu'un contrat qui attend la personne attend d'elle, dans la reponse.
+    fn attendu(&self) -> &'static str {
+        match self {
+            ManqueAuContrat::MetierHorsDeLaConvention | ManqueAuContrat::MetierHorsDeLaGrille => "son métier : choisissez-le",
+            ManqueAuContrat::NeSeLitPas(choses) if choses.as_slice() == [ChoseALire::Metier] => "son métier : choisissez-le",
+            _ => "une réponse : dites ce qui ne s'y lit pas",
+        }
+    }
+}
+
+/// CE QUI EMPECHE DE COMPTER LES REPRESENTATIONS DU MOIS D'UN CONTRAT : il court sur plusieurs mois sans dire lesquelles
+/// tombent dans chacun, ou son employeur ne se lit pas et d'autres contrats deposes tombent dans son mois.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RepresentationsNonComptees {
+    PlusieursMois,
+    EmployeurNonLu,
+}
+
+impl RepresentationsNonComptees {
+    /// Ce qu'une ligne dont le minimum en depend dit, apres elle.
+    fn pourquoi(self) -> &'static str {
+        match self {
+            RepresentationsNonComptees::PlusieursMois => "ce minimum dépend des représentations de chaque mois, que le contrat ne dit pas : comparez-le sur vos bulletins de paie",
+            RepresentationsNonComptees::EmployeurNonLu => "ce minimum dépend des représentations du mois chez l'employeur, qui ne se lit pas sur le contrat : comparez-le sur vos bulletins de paie",
+        }
+    }
+
+    /// La meme chose, en tete de l'aide sous « Avancé ».
+    fn phrase(self) -> String {
+        format!("{}.", majuscule(self.pourquoi()))
+    }
 }
 
 /// Ou en est un contrat.
@@ -248,6 +363,8 @@ struct ContratALire {
     metier: Option<Metier>,
     debut: Option<Jour>,
     fin: Option<Jour>,
+    /// Le metier que la personne a dit, tel qu'elle l'a dit : il revient dans la case qui le redemande.
+    metier_dit: Option<CodeEmploi>,
     /// Le metier dit qui n'est pas parmi ceux de la convention du contrat.
     metier_hors_choix: bool,
 }
@@ -270,7 +387,7 @@ impl ContratALire {
     fn representations(&self) -> R<Cachets> {
         let mut n = Cachets::ZERO;
         for t in self.lu.travail.iter().filter(|t| t.declaree) {
-            if let QuantiteDeLigne::Cachets(q) = t.quantite {
+            if let Ok(QuantiteDeLigne::Cachets(q)) = t.quantite {
                 if engagement::minima::est_une_representation(&t.regle)? {
                     n = n + q;
                 }
@@ -280,19 +397,24 @@ impl ContratALire {
     }
 }
 
-/// Un metier relu sous « Avancé » : sa convention, le metier, le jour du contrat, ses representations du mois (ou ce
-/// qui empeche de les compter), et les rubriques de salaire du contrat.
+/// Un metier relu sous « Avancé » : le contrat qui le dit, sa convention, le metier, le jour du contrat, ce que le
+/// salarie compte dans le mois (ou ce qui empeche de le compter), et les rubriques de salaire du contrat.
 struct MetierARelire {
+    fichier: String,
     idcc: Idcc,
     metier: Metier,
     jour: Jour,
     compte: Option<CompteDuMois>,
-    manque: Option<String>,
+    manque: Option<RepresentationsNonComptees>,
     salaire: Vec<RegleDeRubrique>,
 }
 
-/// Ce qu'un minimum qui depend des representations du mois dit d'un contrat sur plusieurs mois.
-const PLUSIEURS_MOIS: &str = "Le contrat court sur plusieurs mois sans dire quelles représentations tombent dans chacun : le minimum qui en dépend ne se compare pas.";
+impl MetierARelire {
+    /// Les deux metiers relus ont-ils la meme aide : tout ce dont elle depend est-il le meme ?
+    fn meme_aide(&self, autre: &MetierARelire) -> bool {
+        self.idcc == autre.idcc && self.metier.code == autre.metier.code && self.jour == autre.jour && self.compte == autre.compte && self.manque == autre.manque && self.salaire == autre.salaire
+    }
+}
 
 fn relecture(inst: &Path, charge: ChargeRelectureDesContrats) -> R<RelectureDite> {
     let dossier = inst.join(MES_CONTRATS.texte());
@@ -321,12 +443,20 @@ fn relecture(inst: &Path, charge: ChargeRelectureDesContrats) -> R<RelectureDite
             });
         }
     }
-    // Les representations de chaque employeur dans chaque mois, sur les contrats d'un seul mois.
-    let mut du_mois: BTreeMap<(Option<String>, Mois), Cachets> = BTreeMap::new();
+    // Ce que la personne dit d'un fichier qui n'est pas dans mes-contrats/ : la reponse le lui dit.
+    let mut sans_contrat: Vec<&str> = Vec::new();
+    let nommes = charge.dits.iter().flatten().map(|d| d.contrat.as_str()).chain(charge.prix.iter().flatten().map(|p| p.contrat.as_str()));
+    for n in nommes {
+        if !fichiers.iter().any(|(f, _)| f == n) && !sans_contrat.contains(&n) {
+            sans_contrat.push(n);
+        }
+    }
+    let sans_contrat = (!sans_contrat.is_empty()).then(|| sans_contrat.iter().map(|n| format!("« {} » n'est pas parmi vos contrats : déposez-le.", n)).collect::<Vec<_>>().join(" "));
+    // Chaque contrat d'un seul mois : son employeur, son mois et ses representations.
+    let mut du_mois: Vec<(Option<String>, Mois, Cachets)> = Vec::new();
     for c in lus.iter().flatten() {
         if let Some(mois) = c.mois() {
-            let n = du_mois.entry((c.lu.employeur.clone(), mois)).or_insert(Cachets::ZERO);
-            *n = *n + c.representations()?;
+            du_mois.push((c.lu.employeur.clone(), mois, c.representations()?));
         }
     }
     let mut contrats = Vec::new();
@@ -336,11 +466,15 @@ fn relecture(inst: &Path, charge: ChargeRelectureDesContrats) -> R<RelectureDite
     for l in lus {
         match l {
             Ok(c) => {
-                // Un employeur qui ne se lit pas : ses seuls cachets.
+                // Les representations du mois chez son employeur ; un employeur qui ne se lit pas : les siennes, quand
+                // aucun autre contrat depose ne tombe dans son mois.
                 let representations = match (c.mois(), &c.lu.employeur) {
-                    (Some(mois), Some(e)) => du_mois.get(&(Some(e.clone()), mois)).copied(),
-                    (Some(_), None) => Some(c.representations()?),
-                    (None, _) => None,
+                    (None, _) => Err(RepresentationsNonComptees::PlusieursMois),
+                    (Some(mois), Some(e)) => Ok(du_mois.iter().filter(|(x, m, _)| x.as_ref() == Some(e) && *m == mois).fold(Cachets::ZERO, |n, (_, _, r)| n + *r)),
+                    (Some(mois), None) => match du_mois.iter().filter(|(_, m, _)| *m == mois).count() {
+                        1 => Ok(c.representations()?),
+                        _ => Err(RepresentationsNonComptees::EmployeurNonLu),
+                    },
                 };
                 let (relu, manque) = relire(inst, c, representations, &charge, &noms, &mut a_relire, &mut non_comparees)?;
                 manques.extend(manque);
@@ -358,30 +492,34 @@ fn relecture(inst: &Path, charge: ChargeRelectureDesContrats) -> R<RelectureDite
         (false, 0, 0) => "Aucun contrat ne se compare encore au minimum.".to_string(),
         (false, 0, 1) => "Le contrat est au minimum.".to_string(),
         (false, 0, _) => "Les contrats sont au minimum.".to_string(),
-        (false, 1, _) => "1 contrat est sous le minimum".to_string(),
-        (false, n, _) => format!("{} contrats sont sous le minimum", n),
+        (false, 1, _) => "1 contrat est sous le minimum.".to_string(),
+        (false, n, _) => format!("{} contrats sont sous le minimum.", n),
     };
-    let attend = match attendent.len() {
-        0 => None,
-        1 if attendent[0].demande.as_deref() == Some(DEMANDE_METIER) => Some("1 contrat attend son métier : choisissez-le.".to_string()),
-        1 => Some("1 contrat attend une réponse : dites ce qui ne s'y lit pas.".to_string()),
-        n => Some(format!("{} contrats attendent une réponse : dites ce qui ne s'y lit pas.", n)),
+    let attend = match attendent.as_slice() {
+        [] => None,
+        [un] => Some(match &un.demande {
+            Some(DemandeDuContrat::Manque(m)) => format!("1 contrat attend {}.", m.attendu()),
+            _ => "1 contrat attend une réponse : dites ce qui ne s'y lit pas.".to_string(),
+        }),
+        n => Some(format!("{} contrats attendent une réponse : dites ce qui ne s'y lit pas.", n.len())),
     };
     let avance = avance(inst, a_relire, &noms)?;
     Ok(RelectureDite {
         phrase: socle::phrase!("{}", titre),
-        reponse: ReponseDesContrats { titre, manque: (!manques.is_empty()).then(|| manques.join(" ")), attend },
+        reponse: ReponseDesContrats { titre, manque: (!manques.is_empty()).then(|| manques.join(" ")), attend, sans_contrat },
         depot: DepotDesContrats { dossier, libelle: "Déposer mes contrats", aide: "Glissez-les ici, ou cliquez pour les choisir." },
         contrats: ContratsDits { titre: "Vos contrats", contrats, retirer: "Retirer" },
         avance,
     })
 }
 
-/// La valeur d'une case « Ce que dit le contrat » a l'ouverture : son contrat, nomme, et la date qui se sait quand
-/// l'autre se demande.
+/// La valeur d'une case « Ce que dit le contrat » a l'ouverture : son contrat, nomme, le metier que la personne a dit
+/// quand la case le redemande parmi des choix qui l'ont, et la date qui se sait quand l'autre se demande.
 #[derive(Serialize)]
 struct ContratNomme<'a> {
     contrat: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    metier: Option<&'a CodeEmploi>,
     #[serde(skip_serializing_if = "Option::is_none")]
     du: Option<Jour>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -395,13 +533,10 @@ struct PrixNomme<'a> {
     travail: &'a CodeDeRubrique,
 }
 
-/// Ce qui se demande quand seul le metier manque.
-const DEMANDE_METIER: &str = "Le métier ne se lit pas : choisissez-le.";
-
 /// LE FICHIER `nom` LU : ce qui s'imprime du contrat, ou ce qui dit qu'il ne se lit pas. Un fichier qui n'est pas un
 /// PDF, ou un PDF sans texte ou qui ne s'ouvre pas, ne se lit pas.
 fn lire_le_fichier(nom: &str, chemin: &Path, lecteur: &LecteurDeContrats) -> R<Result<ContratImprime, ContratRelu>> {
-    let non_lu = |demande: &str| ContratRelu { fichier: nom.to_string(), marque: MarqueDuContrat::NonLu, dit: String::new(), lignes: Vec::new(), demande: Some(demande.to_string()), cases: Vec::new() };
+    let non_lu = |demande: &str| ContratRelu { fichier: nom.to_string(), marque: MarqueDuContrat::NonLu, dit: String::new(), lignes: Vec::new(), demande: Some(DemandeDuContrat::NeSeRelitPas(demande.to_string())), cases: Vec::new() };
     let est_un_pdf = chemin.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
     if !est_un_pdf {
         return Ok(Err(non_lu("Ce fichier ne se lit pas : déposez le contrat en PDF.")));
@@ -423,14 +558,14 @@ fn lire_le_fichier(nom: &str, chemin: &Path, lecteur: &LecteurDeContrats) -> R<R
 }
 
 /// UN CONTRAT RELU, et ce qui manque sur lui quand il est sous le minimum (« Il vous manque 60,00 € sur le contrat du
-/// 23 au 25/01/2026. ») ; ses representations du mois (`representations`), quand elles se comptent. Chaque ligne qui
-/// ne se compare pas va dans `non_comparees`, et un contrat qui dit sa convention, son metier et ses dates dans
-/// `a_relire`.
+/// 23 au 25/01/2026. ») ; ses representations du mois (`representations`), ou ce qui empeche de les compter. Chaque
+/// ligne qui ne se compare pas va dans `non_comparees`, et un contrat qui dit sa convention, son metier et ses dates
+/// dans `a_relire`.
 #[allow(clippy::too_many_arguments)]
 fn relire(
     inst: &Path,
     c: ContratALire,
-    representations: Option<Cachets>,
+    representations: Result<Cachets, RepresentationsNonComptees>,
     charge: &ChargeRelectureDesContrats,
     noms: &BTreeMap<Idcc, String>,
     a_relire: &mut Vec<MetierARelire>,
@@ -456,13 +591,20 @@ fn relire(
             convention_dite(noms, i),
             envoyees.iter().map(|i| convention_dite(noms, i)).collect::<Vec<_>>().join(" et ")
         );
-        return Ok((ContratRelu { fichier: nom.to_string(), marque: MarqueDuContrat::HorsConvention, dit, lignes: Vec::new(), demande: Some(demande), cases: Vec::new() }, None));
+        return Ok((ContratRelu { fichier: nom.to_string(), marque: MarqueDuContrat::HorsConvention, dit, lignes: Vec::new(), demande: Some(DemandeDuContrat::NeSeRelitPas(demande)), cases: Vec::new() }, None));
     }
-    // Le travail que le minimum regarde : ce qui se declare en heures ou en cachets. Le brut se partage quand le contrat
-    // n'imprime qu'une sorte de travail, toutes lignes comprises, et pas son prix.
+    // Le travail que le minimum regarde : ce qui se declare en heures ou en cachets. Une ligne dont la quantite ne se lit
+    // pas reste du contrat, ne se compare pas, et part chez l'editeur.
     let travail: Vec<&TravailImprime> = c.lu.travail.iter().filter(|t| t.declaree).collect();
+    for t in &travail {
+        if let Err(manque) = t.quantite {
+            non_comparees.push(MinimumNonCompare { idcc: c.idcc.clone(), emploi: c.lu.emploi.clone(), rubrique: Some(t.regle.clone()), manque });
+        }
+    }
+    // Le brut se partage quand le contrat n'imprime qu'une sorte de travail, toutes lignes comprises, lue entiere, et pas
+    // son prix.
     let partage: Option<(Montant, MontantUnitaire)> = match (c.lu.travail.as_slice(), c.lu.brut) {
-        ([t], Some(brut)) if t.declaree && t.prix.is_none() => brut.par_unite(t.nombre.grandeur::<Unites>()).map(|p| (brut, p)),
+        ([t], Some(brut)) if t.declaree && t.prix.is_none() && t.quantite.is_ok() => brut.par_unite(t.nombre.grandeur::<Unites>()).map(|p| (brut, p)),
         _ => None,
     };
     let prix_de = |t: &TravailImprime| -> Option<MontantUnitaire> {
@@ -470,15 +612,21 @@ fn relire(
     };
     // Les questions : ce qui manque pour comparer, sur le contrat lui-meme.
     let mut parties: Vec<PartieDeLaFiche> = vec![PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[0], None)];
-    let mut demandes: Vec<&str> = Vec::new();
+    let mut a_lire: Vec<ChoseALire> = Vec::new();
     if c.idcc.is_none() {
         let choix = envoyees.iter().map(|i| Choix::de(i, convention_dite(noms, i))).collect();
         parties.push(PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[1], Some(choix)));
-        demandes.push("la convention");
+        a_lire.push(ChoseALire::Convention);
     }
+    // Le metier dit revient dans la case qui le redemande, quand il est parmi ses choix.
+    let mut metier_redit: Option<&CodeEmploi> = None;
     if c.metier.is_none() {
         parties.push(PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[2], Some(choix_des_metiers(inst, c.idcc.as_ref(), noms)?)));
-        demandes.push("le métier");
+        a_lire.push(ChoseALire::Metier);
+        metier_redit = match &c.metier_dit {
+            Some(code) if codes_des_metiers(c.idcc.as_ref())?.contains(code) => Some(code),
+            _ => None,
+        };
     }
     // Une fin avant le debut, lue ou dite : ni l'une ni l'autre ne se garde, les deux se redemandent.
     let a_l_envers: Option<(Jour, Jour)> = match (c.debut, c.fin) {
@@ -490,37 +638,35 @@ fn relire(
         (Some(_), Some(_)) if !dates_a_l_envers => {}
         (Some(_), None) => {
             parties.push(PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[4], None));
-            demandes.push("la fin");
+            a_lire.push(ChoseALire::Fin);
         }
         (None, Some(_)) => {
             parties.push(PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[3], None));
-            demandes.push("le début");
+            a_lire.push(ChoseALire::Debut);
         }
         _ => {
             parties.push(PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[3], None));
             parties.push(PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[4], None));
-            demandes.push("le début et la fin");
+            a_lire.push(ChoseALire::Debut);
+            a_lire.push(ChoseALire::Fin);
         }
     }
     let mut cases: Vec<CaseDeLaFiche<&'static str>> = Vec::new();
-    let mut demande: Option<String> = match (a_l_envers, demandes.as_slice()) {
-        (Some((d, f)), _) => Some(format!("La fin du contrat ({}) est avant son début ({}) : dites-les de nouveau.", f.jj_mm_aaaa(), d.jj_mm_aaaa())),
+    let mut demande: Option<ManqueAuContrat> = match (a_l_envers, a_lire.as_slice()) {
+        (Some((debut, fin)), _) => Some(ManqueAuContrat::DatesALEnvers { debut, fin }),
         (None, []) => None,
-        (None, ["le métier"]) if !c.metier_hors_choix => Some(DEMANDE_METIER.to_string()),
-        (None, ["le métier"]) => Some("Ce métier n'est pas dans la convention du contrat : choisissez-le.".to_string()),
-        (None, ["la fin"]) => Some("La fin ne se lit pas : dites-la.".to_string()),
-        (None, ["le début"]) => Some("Le début ne se lit pas : dites-le.".to_string()),
-        (None, d) => Some(format!("{} ne se lisent pas : dites-les.", majuscule(&et(d)))),
+        (None, [ChoseALire::Metier]) if c.metier_hors_choix => Some(ManqueAuContrat::MetierHorsDeLaConvention),
+        (None, _) => Some(ManqueAuContrat::NeSeLitPas(a_lire.clone())),
     };
-    if !demandes.is_empty() {
+    if !a_lire.is_empty() {
         let (du, au) = if dates_a_l_envers { (None, None) } else { (c.debut, c.fin) };
-        let valeur = socle::ecriture::ValeurDeCase::de(&ContratNomme { contrat: nom, du, au });
+        let valeur = socle::ecriture::ValeurDeCase::de(&ContratNomme { contrat: nom, metier: metier_redit, du, au });
         cases.push(CaseDeLaFiche::de_parties("dits", "Ce que dit le contrat".to_string(), valeur, parties, Vec::new(), None));
     }
     if travail.is_empty() {
-        demande.get_or_insert_with(|| "Aucun travail ne s'y lit (des cachets, des heures, des services…) : rien ne se compare.".to_string());
+        demande.get_or_insert(ManqueAuContrat::Travail);
     }
-    let sans_prix: Vec<&&TravailImprime> = travail.iter().filter(|t| prix_de(t).is_none()).collect();
+    let sans_prix: Vec<&&TravailImprime> = travail.iter().filter(|t| t.quantite.is_ok() && prix_de(t).is_none()).collect();
     for t in &sans_prix {
         let valeur = socle::ecriture::ValeurDeCase::de(&PrixNomme { contrat: nom, travail: &t.rubrique });
         let choix = vec![Choix::de(&t.rubrique, &t.libelle)];
@@ -528,7 +674,7 @@ fn relire(
         cases.push(CaseDeLaFiche::de_parties("prix", format!("Prix d'une unité : {}", quantite_dite(t)), valeur, parties, Vec::new(), None));
     }
     if !sans_prix.is_empty() && demande.is_none() {
-        demande = Some("Le contrat n'imprime pas le prix de chaque sorte de travail : dites-le.".to_string());
+        demande = Some(ManqueAuContrat::Prix);
     }
     // Chaque ligne, telle qu'elle se lit ; un prix partage, au centime.
     let ligne_lue = |t: &TravailImprime| match (t.prix, partage) {
@@ -539,33 +685,43 @@ fn relire(
             None => quantite_dite(t),
         },
     };
-    let (Some(idcc), Some(metier), Some(periode)) = (c.idcc.clone(), c.metier.clone(), c.periode()) else {
-        let lignes = travail.iter().map(|t| LigneRelue::SansMinimum { phrase: ligne_lue(t) }).collect();
-        let marque = if cases.is_empty() { MarqueDuContrat::SansMinimum } else { MarqueDuContrat::AFaire };
-        return Ok((ContratRelu { fichier: nom.to_string(), marque, dit, lignes, demande, cases }, None));
+    // Une ligne dont la quantite ne se lit pas le dit, ou qu'elle soit.
+    let ligne_sans_quantite = |t: &TravailImprime| match t.quantite {
+        Err(m) => Some(LigneRelue::SansMinimum { phrase: format!("{} : {}.", ligne_lue(t), pourquoi_sans_minimum(m, None)) }),
+        Ok(_) => None,
     };
-    // La comparaison : chaque ligne qui a son prix, au jour de la fin du contrat, pour les representations du mois.
+    let (Some(idcc), Some(metier), Some(periode)) = (c.idcc.clone(), c.metier.clone(), c.periode()) else {
+        let lignes = travail.iter().map(|t| match ligne_sans_quantite(t) {
+            Some(l) => l,
+            None => LigneRelue::SansMinimum { phrase: ligne_lue(t) },
+        });
+        let marque = if cases.is_empty() { MarqueDuContrat::SansMinimum } else { MarqueDuContrat::AFaire };
+        return Ok((ContratRelu { fichier: nom.to_string(), marque, dit, lignes: lignes.collect(), demande: demande.map(DemandeDuContrat::Manque), cases }, None));
+    };
+    // La comparaison : chaque ligne qui a sa quantite et son prix, au jour de la fin du contrat, pour les
+    // representations du mois.
     let jour = periode.fin();
-    let lues: Vec<LigneImprimee> = travail.iter().filter_map(|t| prix_de(t).map(|paye| LigneImprimee { regle: t.regle.clone(), paye })).collect();
-    let compare = engagement::minima::minimum_d_une_piece(&idcc, &metier, jour, representations, &lues)?;
+    let lues: Vec<LigneImprimee> = travail.iter().filter(|t| t.quantite.is_ok()).filter_map(|t| prix_de(t).map(|paye| LigneImprimee { regle: t.regle.clone(), paye })).collect();
+    let compare = engagement::minima::minimum_d_une_piece(&idcc, &metier, jour, representations.ok(), &lues)?;
     for (regle, manque) in &compare.manques {
         non_comparees.push(MinimumNonCompare { idcc: Some(idcc.clone()), emploi: c.lu.emploi.clone(), rubrique: regle.clone(), manque: *manque });
     }
     a_relire.push(MetierARelire {
+        fichier: nom.to_string(),
         idcc: idcc.clone(),
         metier: metier.clone(),
         jour,
-        compte: representations.map(|representations| CompteDuMois { representations, heures_du_contrat: HeuresDuContrat::NonDites, population: droit::natures::Paie::Activite }),
-        manque: representations.is_none().then(|| PLUSIEURS_MOIS.to_string()),
+        compte: compare.compte,
+        manque: representations.err(),
         salaire: travail.iter().map(|t| t.regle.clone()).collect(),
     });
     // Le metier que la grille ne releve pas se choisit parmi ceux de la convention.
     if compare.manques.iter().any(|(r, m)| r.is_none() && *m == ManqueAuMinimum::EmploiHorsDeLaGrille) {
         let mut parties = vec![PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[0], None)];
         parties.push(PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[2], Some(choix_des_metiers(inst, Some(&idcc), noms)?)));
-        let valeur = socle::ecriture::ValeurDeCase::de(&ContratNomme { contrat: nom, du: None, au: None });
+        let valeur = socle::ecriture::ValeurDeCase::de(&ContratNomme { contrat: nom, metier: None, du: None, au: None });
         cases.insert(0, CaseDeLaFiche::de_parties("dits", "Ce que dit le contrat".to_string(), valeur, parties, Vec::new(), None));
-        demande = Some("La convention ne relève pas ce métier : choisissez-le parmi les siens.".to_string());
+        demande = Some(ManqueAuContrat::MetierHorsDeLaGrille);
     }
     let pourquoi_d_une_piece = compare.manques.iter().find(|(r, _)| r.is_none()).map(|(_, m)| *m);
     let lu_pour = LuPour::Contrat { racine: inst, idcc: &idcc, jour };
@@ -573,11 +729,15 @@ fn relire(
     let mut lignes = Vec::new();
     let mut manque_total = Montant::ZERO;
     for t in &travail {
+        let Ok(quantite) = t.quantite else {
+            lignes.extend(ligne_sans_quantite(t));
+            continue;
+        };
         let Some(m) = compare.comparees.iter().find(|m| m.regle == t.regle) else {
             let de_la_ligne = compare.manques.iter().find(|(r, _)| r.as_ref() == Some(&t.regle)).map(|(_, m)| *m);
             let pourquoi = match (prix_de(t), pourquoi_d_une_piece, de_la_ligne) {
                 (None, _, _) => None,
-                (Some(_), Some(m), _) | (Some(_), None, Some(m)) => Some(pourquoi_sans_minimum(m, representations.is_none())),
+                (Some(_), Some(m), _) | (Some(_), None, Some(m)) => Some(pourquoi_sans_minimum(m, representations.err())),
                 (Some(_), None, None) => Some("la convention ne fixe pas de minimum à ce métier pour ce travail"),
             };
             let phrase = match pourquoi {
@@ -598,7 +758,7 @@ fn relire(
         };
         let lire = TexteALire::lire_l_article(&idcc, &m.sources);
         if m.paye < minimum {
-            let manque = PaiementDeLigne::de(t.quantite, minimum - m.paye).montant();
+            let manque = PaiementDeLigne::de(quantite, minimum - m.paye).montant();
             manque_total = manque_total + manque;
             let phrase = match par_dessus {
                 Some(_) => format!("{} : {} : {} {}. Il vous manque {}.", ligne_lue(t), quel, euros_du_taux(minimum), par_unite(t.unite), euros(manque)),
@@ -617,20 +777,22 @@ fn relire(
         (false, true, true) => MarqueDuContrat::AuMinimum,
         (false, false, true) => MarqueDuContrat::SansMinimum,
     };
-    let manque = sous.then(|| format!("Il vous manque {} sur le contrat {}.", euros(manque_total), minuscule(&periode_dite(&periode))));
-    Ok((ContratRelu { fichier: nom.to_string(), marque, dit, lignes, demande, cases }, manque))
+    let manque = sous.then(|| format!("Il vous manque {} sur le contrat {}.", euros(manque_total), du_contrat(&periode)));
+    Ok((ContratRelu { fichier: nom.to_string(), marque, dit, lignes, demande: demande.map(DemandeDuContrat::Manque), cases }, manque))
 }
 
-/// POURQUOI UNE LIGNE NE SE COMPARE PAS, dit a la personne (`ManqueAuMinimum`) ; `plusieurs_mois` : le contrat court
-/// sur plusieurs mois, et ses representations ne se comptent pas mois par mois.
-fn pourquoi_sans_minimum(m: ManqueAuMinimum, plusieurs_mois: bool) -> &'static str {
+/// POURQUOI UNE LIGNE NE SE COMPARE PAS, dit a la personne (`ManqueAuMinimum`) ; `non_comptees` : ce qui empeche de
+/// compter les representations du mois du contrat.
+fn pourquoi_sans_minimum(m: ManqueAuMinimum, non_comptees: Option<RepresentationsNonComptees>) -> &'static str {
     match m {
         ManqueAuMinimum::ConventionNonLue => "la convention ne se lit pas",
         ManqueAuMinimum::ConventionSansGrille => "le logiciel n'a pas la grille des minimums de la convention à la date du contrat",
         ManqueAuMinimum::EmploiNonReconnu | ManqueAuMinimum::EmploiHorsDeLaGrille => "la convention ne relève pas ce métier",
         ManqueAuMinimum::RubriqueHorsDeLaGrille => "la convention ne fixe pas de minimum à ce métier pour ce travail",
-        ManqueAuMinimum::PalierNonCompte if plusieurs_mois => "le minimum dépend des représentations du mois, et le contrat court sur plusieurs mois sans dire lesquelles tombent dans chacun",
-        ManqueAuMinimum::PalierNonCompte => "le minimum dépend d'un fait que le contrat ne dit pas",
+        ManqueAuMinimum::PalierNonCompte => match non_comptees {
+            Some(n) => n.pourquoi(),
+            None => "le minimum dépend d'un fait que le contrat ne dit pas",
+        },
         ManqueAuMinimum::MontantNonLu => "le texte de la convention ne donne pas le montant de ce minimum",
         ManqueAuMinimum::Abattement => "la convention abaisse ce minimum pour une catégorie de salariés que le contrat ne dit pas",
         ManqueAuMinimum::TauxNonImprime => "le prix ne se lit pas",
@@ -645,31 +807,48 @@ fn ce_que_dit_la_personne(inst: &Path, nom: &str, lu: ContratImprime, charge: &C
     let idcc = dit.and_then(|d| d.convention.clone()).or_else(|| lu.idcc.clone());
     let mut metier = lu.metier.clone();
     let mut metier_hors_choix = false;
-    // Un metier dit se verifie contre la convention du contrat ; sans elle, il attend qu'elle soit dite avec lui.
-    if let (Some(code), Some(i)) = (dit.and_then(|d| d.metier.as_ref()), &idcc) {
-        match metiers_de_la_convention(i)?.contains(code) {
+    let metier_dit = dit.and_then(|d| d.metier.clone());
+    // Un metier dit se verifie contre la convention du contrat ; sans elle, il attend qu'elle soit dite avec lui, et
+    // revient dans la case qui la demande.
+    match (&metier_dit, &idcc) {
+        (Some(code), Some(i)) => match metiers_de_la_convention(i)?.contains(code) {
             true => metier = Some(code.metier(inst)?),
             false => {
                 metier = None;
                 metier_hors_choix = true;
             }
-        }
+        },
+        (Some(_), None) => metier = None,
+        (None, _) => {}
     }
     let debut = dit.and_then(|d| d.du).or(lu.debut);
     let fin = dit.and_then(|d| d.au).or(lu.fin);
-    Ok(ContratALire { nom: nom.to_string(), lu, idcc, metier, debut, fin, metier_hors_choix })
+    Ok(ContratALire { nom: nom.to_string(), lu, idcc, metier, debut, fin, metier_dit, metier_hors_choix })
+}
+
+/// Les codes des choix de la case « Métier » (`choix_des_metiers`).
+fn codes_des_metiers(idcc: Option<&Idcc>) -> R<Vec<CodeEmploi>> {
+    let mut codes = Vec::new();
+    for i in &conventions_des_metiers(idcc) {
+        codes.extend(metiers_de_la_convention(i)?);
+    }
+    Ok(codes)
+}
+
+/// Les conventions dont la case « Métier » propose les metiers : celle du contrat, ou, quand elle ne se sait pas,
+/// chaque convention qui se relit.
+fn conventions_des_metiers(idcc: Option<&Idcc>) -> Vec<Idcc> {
+    match idcc {
+        Some(i) => vec![i.clone()],
+        None => droit::texte_de_convention::ENVOYEES.to_vec(),
+    }
 }
 
 /// Les choix de la case « Métier » : ceux que releve la convention `idcc`, ou, quand elle ne se sait pas, ceux de chaque
 /// convention qui se relit, sous son nom.
 fn choix_des_metiers(inst: &Path, idcc: Option<&Idcc>, noms: &BTreeMap<Idcc, String>) -> R<Vec<Choix>> {
-    let envoyees = droit::texte_de_convention::ENVOYEES;
-    let conventions: Vec<&Idcc> = match idcc {
-        Some(i) => vec![i],
-        None => envoyees.iter().collect(),
-    };
     let mut choix = Vec::new();
-    for i in conventions {
+    for i in &conventions_des_metiers(idcc) {
         for code in metiers_de_la_convention(i)? {
             let groupe = idcc.is_none().then(|| convention_dite(noms, i));
             choix.push(Choix::de(&code, code.metier(inst)?.libelle()).sous(groupe));
@@ -692,18 +871,30 @@ fn metiers_de_la_convention(idcc: &Idcc) -> R<Vec<CodeEmploi>> {
     Ok(codes)
 }
 
-/// SOUS « AVANCÉ » : chaque metier relu, une fois (au premier contrat qui le dit), et ce que sa convention lui fixe
-/// (`convention_du_metier::aide_d_un_contrat`).
+/// SOUS « AVANCÉ » : chaque metier relu et ce que sa convention lui fixe (`convention_du_metier::aide_d_un_contrat`),
+/// une fois par aide (`MetierARelire::meme_aide`) ; deux aides d'un meme metier et d'une meme convention nomment les
+/// contrats de chacune.
 fn avance(inst: &Path, a_relire: Vec<MetierARelire>, noms: &BTreeMap<Idcc, String>) -> R<Option<AvanceDesContrats>> {
-    let mut metiers: Vec<MetierRelu> = Vec::new();
-    let mut vus: Vec<(Idcc, CodeEmploi)> = Vec::new();
+    let mut aides: Vec<(MetierARelire, Vec<String>)> = Vec::new();
     for x in a_relire {
-        if vus.contains(&(x.idcc.clone(), x.metier.code.clone())) {
-            continue;
+        match aides.iter_mut().find(|(a, _)| a.meme_aide(&x)) {
+            Some((_, fichiers)) => fichiers.push(x.fichier),
+            None => {
+                let fichiers = vec![x.fichier.clone()];
+                aides.push((x, fichiers));
+            }
         }
-        vus.push((x.idcc.clone(), x.metier.code.clone()));
-        let aide = aide_d_un_contrat(inst, &x.idcc, &x.metier, x.jour, &x.salaire, x.compte.as_ref(), x.manque)?;
-        metiers.push(MetierRelu { titre: format!("{}, {}", x.metier.libelle(), convention_dite(noms, &x.idcc)), aide });
+    }
+    let titre = |x: &MetierARelire| format!("{}, {}", x.metier.libelle(), convention_dite(noms, &x.idcc));
+    let mut metiers: Vec<MetierRelu> = Vec::new();
+    for (x, fichiers) in &aides {
+        let seule = aides.iter().filter(|(a, _)| a.idcc == x.idcc && a.metier.code == x.metier.code).count() == 1;
+        let aide = aide_d_un_contrat(inst, &x.idcc, &x.metier, x.jour, &x.salaire, x.compte.as_ref(), x.manque.map(RepresentationsNonComptees::phrase))?;
+        let titre = match seule {
+            true => titre(x),
+            false => format!("{} · {}", titre(x), fichiers.join(", ")),
+        };
+        metiers.push(MetierRelu { titre, aide });
     }
     Ok((!metiers.is_empty()).then_some(AvanceDesContrats { libelle: "Avancé", metiers }))
 }
@@ -726,9 +917,17 @@ fn nom_de_la_convention(noms: &BTreeMap<Idcc, String>, idcc: &Idcc) -> String {
     }
 }
 
-/// « 3 cachets de représentation » : la quantite et le mot qui la suit (`engagement::calcul::mot_de_la_quantite`).
+/// « 3 cachets de représentation » : la quantite et le mot qui la suit (`engagement::calcul::mot_de_la_quantite`) ; une
+/// quantite qui ne se lit pas dans l'unite de sa rubrique, le nombre tel qu'il s'imprime (« 1,5 cachet de
+/// représentation »).
 fn quantite_dite(t: &TravailImprime) -> String {
-    format!("{} {}", t.quantite.dit(), engagement::calcul::mot_de_la_quantite(&t.libelle, t.unite, t.quantite))
+    match t.quantite {
+        Ok(q) => format!("{} {}", q.dit(), engagement::calcul::mot_de_la_quantite(&t.libelle, t.unite, q)),
+        Err(_) => {
+            let n = t.nombre.grandeur::<Unites>();
+            format!("{} {}", socle::texte::virgule(n), engagement::calcul::mot_de_la_quantite(&t.libelle, t.unite, QuantiteDeLigne::Unites(n)))
+        }
+    }
 }
 
 /// « le cachet », « l'heure » : l'unite d'un prix partage.
@@ -782,6 +981,14 @@ fn periode_dite(p: &Periode) -> String {
         format!("Du {} au {}", &d[..5], f)
     } else {
         format!("Du {} au {}", d, f)
+    }
+}
+
+/// « du 23 au 25/01/2026 », « du 23/01/2026 » : le contrat que nomme ce qui manque sur lui.
+fn du_contrat(p: &Periode) -> String {
+    match p.debut() == p.fin() {
+        true => format!("du {}", p.debut().jj_mm_aaaa()),
+        false => minuscule(&periode_dite(p)),
     }
 }
 

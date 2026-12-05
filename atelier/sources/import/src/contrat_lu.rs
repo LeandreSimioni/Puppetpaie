@@ -6,14 +6,18 @@
 //! mots), et le travail par les libelles des lignes de paie (`bulletin_lu::Table::ligne_nommee`) :
 //!
 //! - l'employeur, apres « L'employeur : », jusqu'a la virgule ou la fin de la ligne ;
-//! - l'emploi, apres « engagé(e) en qualité de », jusqu'a la ponctuation ou la fin de la ligne : le metier du catalogue
-//!   qu'il nomme, et lui seul (`droit::emplois::par_intitule`), le plus long debut qui en nomme un ;
+//! - l'emploi, apres « engagé(e) en qualité de », jusqu'a la ponctuation ou la fin de la ligne, tel qu'il s'imprime ;
+//!   a cote, le metier du catalogue qu'il nomme, et lui seul (`droit::emplois::par_intitule`), le plus long debut qui
+//!   en nomme un ;
 //! - la convention, dans la phrase qui la nomme, ou apres « IDCC » (`droit::clauses::idcc_imprime`) ;
 //! - le debut et la fin, apres « prend effet le » et « prend fin le », ou dans « du … au … » (« du 23 au 25 janvier
 //!   2026 », « du 23/01/2026 au 25/01/2026 ») ;
 //! - le travail : un nombre (ou « un », « une ») suivi du libelle d'une ligne de salaire (« 3 cachets de
 //!   représentation »), et son prix quand il le suit (« à 150,00 € ») ; un nombre que la table dit un delai (« dans un
-//!   délai de 24 heures ») n'est pas du travail ;
+//!   délai de 24 heures ») n'est pas du travail ; une ligne de cachets a virgule (« 1,5 cachet ») reste une ligne,
+//!   dont la quantite ne se lit pas ;
+//! - le prix d'une unite ailleurs dans le texte : un montant que suivent « par » et une unite (« 150 € par cachet ») est
+//!   le prix de la seule ligne de cette unite qui n'imprime pas le sien ;
 //! - le brut total : un montant en euros que « brut » qualifie, juste apres lui (« 600 euros bruts ») ou le plus pres
 //!   de lui avant lui dans sa phrase, qui n'est pas le prix d'une unite.
 //!
@@ -23,6 +27,7 @@ use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Unite};
 use droit::emplois::Metier;
 use droit::fiche::Idcc;
 use engagement::ligne::QuantiteDeLigne;
+use engagement::minima::ManqueAuMinimum;
 use socle::date::Jour;
 use socle::echec::R;
 use socle::forme::Nombre;
@@ -58,6 +63,20 @@ struct TableEcrite {
     net: Vec<String>,
     delai: Vec<String>,
     un: Vec<String>,
+    par: Vec<String>,
+    unites: UnitesEcrites,
+}
+
+/// LES MOTS QUI NOMMENT UNE UNITE DE TRAVAIL apres « par » (« 150 € par cachet »), unite par unite.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct UnitesEcrites {
+    cachet: Vec<String>,
+    heure: Vec<String>,
+    jour: Vec<String>,
+    service: Vec<String>,
+    semaine: Vec<String>,
+    mois: Vec<String>,
 }
 
 /// Des libelles, chacun en ses mots canoniques.
@@ -85,6 +104,9 @@ pub struct LecteurDeContrats {
     delai: Libelles,
     /// Le nombre un, ecrit en lettres (« une prime »).
     un: Libelles,
+    /// Ce qui dit qu'un montant est le prix d'une unite (« par »), et les mots de chaque unite qui le suivent.
+    par: Libelles,
+    unites: Vec<(Unite, Libelles)>,
     lignes: bulletin_lu::Table,
     rubriques: Vec<droit::catalogue::Rubrique>,
 }
@@ -121,7 +143,9 @@ pub struct TravailImprime {
     /// Son travail se declare en heures ou en cachets (`droit::catalogue::Rubrique::declaree_en`) : la ligne que le
     /// minimum d'une convention regarde.
     pub declaree: bool,
-    pub quantite: QuantiteDeLigne,
+    /// La quantite ; ce qui empeche de la lire dans l'unite de la rubrique (des cachets a virgule,
+    /// `ManqueAuMinimum::CachetsAVirgule`) : la ligne reste celle du contrat, et ne se compare pas.
+    pub quantite: Result<QuantiteDeLigne, ManqueAuMinimum>,
     /// La quantite, telle qu'elle s'imprime : ce qui partage le brut quand le prix ne s'imprime pas.
     pub nombre: Nombre,
     pub prix: Option<MontantUnitaire>,
@@ -301,6 +325,15 @@ impl LecteurDeContrats {
             net: libelles(&t.net, "net")?,
             delai: libelles(&t.delai, "delai")?,
             un: libelles(&t.un, "un")?,
+            par: libelles(&t.par, "par")?,
+            unites: vec![
+                (Unite::Cachet, libelles(&t.unites.cachet, "unites.cachet")?),
+                (Unite::Heure, libelles(&t.unites.heure, "unites.heure")?),
+                (Unite::Jour, libelles(&t.unites.jour, "unites.jour")?),
+                (Unite::Service, libelles(&t.unites.service, "unites.service")?),
+                (Unite::Semaine, libelles(&t.unites.semaine, "unites.semaine")?),
+                (Unite::Mois, libelles(&t.unites.mois, "unites.mois")?),
+            ],
             lignes: bulletin_lu::Table::livree()?,
             rubriques: droit::catalogue::livrees()?,
         })
@@ -333,13 +366,24 @@ impl LecteurDeContrats {
     /// LE CONTRAT QUE CES LIGNES DE TEXTE IMPRIMENT.
     pub fn lire_le_texte<'a>(&self, lignes: impl IntoIterator<Item = &'a str>) -> R<ContratImprime> {
         let mots = mots_des_lignes(lignes);
-        let (travail, prix_lus) = self.travail(&mots);
+        let (travail, mut prix_lus) = self.travail(&mots)?;
         let mut uniques: Vec<TravailImprime> = Vec::new();
         for t in travail {
             if !uniques.contains(&t) {
                 uniques.push(t);
             }
         }
+        // Un prix d'une unite (« 150 € par cachet ») est celui de la seule ligne de cette unite qui n'imprime pas le
+        // sien ; plusieurs lignes de cette unite, ou deux prix distincts : aucune ne le prend, et le prix se demande.
+        let par_unite = self.prix_par_unite(&mots, &prix_lus);
+        for (unite, _) in &self.unites {
+            let prix = une_seule(par_unite.iter().filter(|(_, u, _)| u == unite).map(|(_, _, p)| *p).collect());
+            let mut sans_prix = uniques.iter_mut().filter(|t| t.unite == *unite && t.prix.is_none());
+            if let (Some(p), Some(t), None) = (prix, sans_prix.next(), sans_prix.next()) {
+                t.prix = Some(p);
+            }
+        }
+        prix_lus.extend(par_unite.iter().map(|(i, _, _)| *i));
         let (emploi, metier) = self.emploi(&mots)?;
         let (debut, fin) = self.periode(&mots);
         Ok(ContratImprime {
@@ -393,17 +437,13 @@ impl LecteurDeContrats {
                 None => (ecrits(&mots[debut..fin]), None),
             });
         }
+        // L'emploi tel qu'il s'imprime : celui qui nomme le metier trouve, sinon le seul qui s'imprime.
         let metiers: Vec<_> = lus.iter().filter_map(|(_, m)| m.as_ref().map(|m| m.code.clone())).collect();
         let ecrits_lus: Vec<String> = lus.iter().map(|(e, _)| e.clone()).collect();
-        let metier = match une_seule(metiers) {
-            Some(code) => lus.into_iter().find_map(|(_, m)| m.filter(|m| m.code == code)),
-            None => None,
-        };
-        let emploi = match &metier {
-            Some(m) => Some(m.libelle()),
-            None => une_seule(ecrits_lus),
-        };
-        Ok((emploi, metier))
+        match une_seule(metiers) {
+            Some(code) => Ok(lus.into_iter().find_map(|(e, m)| m.filter(|m| m.code == code).map(|m| (Some(e), Some(m)))).ok_or_else(|| socle::refus!("{} : le métier lu ne se retrouve pas", FICHIER_TABLE).reclasser(socle::echec::Classe::DefautDuLogiciel))?),
+            None => Ok((une_seule(ecrits_lus), None)),
+        }
     }
 
     /// La convention : dans chaque phrase qui la nomme (son IDCC, sinon son nom entre guillemets, sinon la suite de la
@@ -497,7 +537,7 @@ impl LecteurDeContrats {
     }
 
     /// LE TRAVAIL : chaque nombre suivi du libelle d'une ligne de salaire ; et les rangs des montants qui en sont le prix.
-    fn travail(&self, mots: &[Mot]) -> (Vec<TravailImprime>, Vec<usize>) {
+    fn travail(&self, mots: &[Mot]) -> R<(Vec<TravailImprime>, Vec<usize>)> {
         let mut travail = Vec::new();
         let mut prix_lus = Vec::new();
         let mut i = 0;
@@ -527,19 +567,25 @@ impl LecteurDeContrats {
                 i += 1;
                 continue;
             };
+            // Une rubrique que la table des lignes rend et que le catalogue livre ignore : les deux fichiers livres ne
+            // s'accordent pas.
             let Some(r) = self.rubriques.iter().find(|r| r.code == code) else {
-                i = f;
-                continue;
+                return Err(socle::refus!("La table de lecture des lignes rend la rubrique {}, que le catalogue livré n'a pas : le signaler au développeur.", code).reclasser(socle::echec::Classe::DefautDuLogiciel));
             };
-            // Une ligne de salaire, a l'unite : ni un defraiement, ni un pourcentage.
-            let Ok(Some(quantite)) = QuantiteDeLigne::imprimee(r.unite, nombre) else {
-                i = f;
-                continue;
-            };
+            // Une ligne de salaire : ni un defraiement, ni un pourcentage.
             if !r.soumis {
                 i = f;
                 continue;
             }
+            let quantite = match QuantiteDeLigne::imprimee(r.unite, nombre) {
+                Ok(Some(q)) => Ok(q),
+                Ok(None) => {
+                    i = f;
+                    continue;
+                }
+                // Le seul refus de la lecture : des cachets a virgule, qui ne sont pas un nombre de cachets.
+                Err(_) => Err(ManqueAuMinimum::CachetsAVirgule),
+            };
             let mut prix = None;
             let mut suite = f;
             if let Some(n) = porte_l_un(mots, f, &self.prix) {
@@ -552,7 +598,21 @@ impl LecteurDeContrats {
             travail.push(TravailImprime { rubrique: code, libelle: r.libelle.clone(), unite: r.unite, regle: r.regle(), declaree: r.declaree_en().is_some(), quantite, nombre, prix });
             i = suite;
         }
-        (travail, prix_lus)
+        Ok((travail, prix_lus))
+    }
+
+    /// LES PRIX D'UNE UNITE : chaque montant en euros que « par » et le nom d'une unite suivent (« 150 € par
+    /// cachet »), qui n'est pas deja le prix d'une ligne (`prix_lus`) : son rang, l'unite, et le prix.
+    fn prix_par_unite(&self, mots: &[Mot], prix_lus: &[usize]) -> Vec<(usize, Unite, MontantUnitaire)> {
+        let mut lus = Vec::new();
+        for i in (0..mots.len()).filter(|i| !prix_lus.contains(i)) {
+            let Some((n, pris)) = self.en_euros(mots, i) else { continue };
+            let Some(p) = porte_l_un(mots, i + pris, &self.par) else { continue };
+            if let Some(u) = self.unites.iter().find(|(_, ls)| porte_l_un(mots, i + pris + p, ls).is_some()).map(|(u, _)| *u) {
+                lus.push((i, u, n.grandeur::<MontantUnitaire>()));
+            }
+        }
+        lus
     }
 
     /// LE BRUT TOTAL : chaque montant en euros que « brut » qualifie, juste apres lui ou le plus pres avant lui dans sa
