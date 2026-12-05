@@ -2,8 +2,8 @@
 //! conventions que le logiciel vise (`droit::conventions_visees`), dans leur ordre, chacune cochee quand le logiciel envoie
 //! son texte entier (`convention::texte_envoye`), avec le jour de la derniere mise a jour de ce texte
 //! (`SourceDuTexte::mis_a_jour_le`).
-//! L'accueil de puppetpaie.fr en garde la reponse (`atelier/site/conventions-prises.js`, qu'un test de structure tient
-//! egale a la route) et la dessine sans charger le moteur.
+//! L'accueil de puppetpaie.fr l'ecrit dans sa page, sans script (`atelier/site/index.html`, entre `<!--CONVENTIONS-->`
+//! et `<!--/CONVENTIONS-->`, qu'un test de structure tient egal a la route).
 
 use std::path::Path;
 

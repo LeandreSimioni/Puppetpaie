@@ -421,20 +421,35 @@ fn le_premier_ecran_des_droits_est_ce_que_la_route_rend_sans_charge() {
     assert_eq!(rendu, fige, "{} n'est plus ce que la route rend sans charge : recopie-y sa reponse (`resultat`), le dossier du depot a null", fichier.display());
 }
 
-/// LES CONVENTIONS DE L'ACCUEIL DE PUPPETPAIE.FR (`atelier/site/conventions-prises.js`), que la page dessine sans charger
-/// le moteur (sa politique de securite n'admet aucune requete : la reponse y entre en script, sous
-/// `window.conventionsPrises`), sont ce que la route `conventions-prises` rend.
+/// LES CONVENTIONS DE L'ACCUEIL DE PUPPETPAIE.FR, ecrites dans la page entre `<!--CONVENTIONS-->` et
+/// `<!--/CONVENTIONS-->` (lues sans script, par tous et par les moteurs de recherche), sont ce que la route
+/// `conventions-prises` rend.
 #[test]
 fn les_conventions_de_l_accueil_sont_ce_que_la_route_rend() {
     let inst = crate::outils::installation(&dossier_de_test("structure", "conventions-prises"), "2026.10.22");
     let c = ajouter_venant(&inst, "Demo", Venue::Neuve).unwrap().racine;
     let rendu = crate::outils::reussi(&route(&c, "conventions-prises", json!({}), "2026-11-02")).clone();
-    let fichier = espace().join("../site/conventions-prises.js");
-    let texte = std::fs::read_to_string(&fichier).unwrap();
-    let json = texte.split_once("window.conventionsPrises = ").and_then(|(_, r)| r.strip_suffix(";\n"));
-    let json = json.unwrap_or_else(|| panic!("{} n'est pas `window.conventionsPrises = <la reponse>;`", fichier.display()));
-    let fige: Value = serde_json::from_str(json).unwrap();
-    assert_eq!(rendu, fige, "{} n'est plus ce que la route rend : recopie-y sa reponse (`resultat`)", fichier.display());
+    let echappe = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
+    let texte_de = |v: &Value| echappe(v.as_str().unwrap_or_else(|| panic!("pas un texte : {}", v)));
+    let mut attendu = format!("\n    <h2 id=\"t-conventions\">{}</h2>\n    <ul class=\"conventions\">\n", texte_de(&rendu["titre"]));
+    for c in rendu["conventions"].as_array().unwrap() {
+        let prise = c["prise"].as_bool().unwrap();
+        let (classe, case, aria) = if prise { (" class=\"prise\"", "☑", "prise en charge") } else { ("", "☐", "pas encore") };
+        let titre = match c.get("phrase") {
+            Some(p) => format!(" title=\"{}\"", texte_de(p)),
+            None => String::new(),
+        };
+        attendu.push_str(&format!(
+            "      <li{}><span class=\"case\" aria-label=\"{}\">{}</span><span class=\"idcc\">{}</span><span class=\"nom\"{}>{}</span></li>\n",
+            classe, aria, case, texte_de(&c["idcc"]), titre, texte_de(&c["nom"])
+        ));
+    }
+    attendu.push_str("    </ul>\n");
+    let fichier = espace().join("../site/index.html");
+    let page = std::fs::read_to_string(&fichier).unwrap();
+    let ecrit = page.split_once("<!--CONVENTIONS-->").and_then(|(_, r)| r.split_once("<!--/CONVENTIONS-->")).map(|(b, _)| b);
+    let ecrit = ecrit.unwrap_or_else(|| panic!("{} n'a pas le bloc <!--CONVENTIONS--> … <!--/CONVENTIONS-->", fichier.display()));
+    assert_eq!(ecrit, attendu, "le tableau des conventions de {} n'est plus ce que la route rend : remplace le bloc par celui-ci", fichier.display());
 }
 
 
