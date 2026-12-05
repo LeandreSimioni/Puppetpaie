@@ -121,30 +121,6 @@ function lireReponse(d) {
   return d.resultat;
 }
 
-/** LE REFUS D'UNE ROUTE (`refus` de sa réponse, ou l'erreur que `lireReponse` lève, qui le porte en `detail`), tel que
- *  tout endroit qui le montre le dessine : sa phrase, puis la case à remplir qu'il porte (`a_part.remplir`), s'il en
- *  porte une (`htmlDeLaCaseARemplir`). Une erreur qui n'est pas un refus de route : sa phrase seule. */
-function refusDe(e) {
-  if (e instanceof Error) return e.detail && typeof e.detail === "object" ? { ...e.detail, phrase: e.message } : { phrase: e.message };
-  return e;
-}
-function htmlDuRefus(e) {
-  const r = refusDe(e);
-  return echapper(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null);
-}
-
-/** LA CASE À REMPLIR qu'un manque nomme (`remplir`, du moteur : où elle vit, sa case, l'endroit en mots et le libellé du
- *  lien) : l'endroit, puis le lien qui ouvre la fiche ou la page sur la case (`allerAuManque`, `js/rappels.js`). Sous la
- *  phrase d'un refus (`dire`) comme sous « À compléter » sur la carte. */
-function htmlDeLaCaseARemplir(r) {
-  if (!r) return "";
-  const cle = r.ou.cle ? ` data-manque-fiche="${echapper(r.ou.fiche)}" data-manque-cle="${echapper(r.ou.cle)}"` : "";
-  const champ = r.case ? ` data-manque-champ="${echapper(r.case)}"` : "";
-  const partie = r.dans ? ` data-manque-partie="${echapper(r.dans)}"` : "";
-  return `<div class="discret">${echapper(r.endroit)} <button type="button" class="lien"${champ}${partie}
-    data-manque-onglet="${echapper(r.ou.fiche)}"${cle}>${echapper(r.aller)}</button></div>`;
-}
-
 /** Tout ce que l'écran de `mois` lit, en une demande (partagée si elle est déjà en route).
  *  `perimeAdmis` (le changement de mois) : le dernier état connu, même périmé — il arrive tout de suite,
  *  marqué `perime`, et `verifierLeMois` le remplace par l'état frais. Sans lui (une relecture après une écriture) :

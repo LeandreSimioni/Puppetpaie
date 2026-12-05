@@ -45,6 +45,31 @@ function listeQuiSeCherche(attributs, options) {
 /** Ce qui prend le curseur pour la case `x` : la zone où l'on tape d'une liste qui se cherche, sinon la case. */
 const zoneDeLaCase = (x) => (x.matches && x.matches("select[data-cherchee]") ? x.previousElementSibling : x);
 
+/** LE REFUS D'UNE ROUTE (`refus` de sa réponse, ou l'erreur que `lireReponse` lève, qui le porte en `detail`), tel que
+ *  tout endroit qui le montre le dessine : sa phrase, puis la case à remplir qu'il porte (`a_part.remplir`), s'il en
+ *  porte une (`htmlDeLaCaseARemplir`). Une erreur qui n'est pas un refus de route : sa phrase seule. */
+function refusDe(e) {
+  if (e instanceof Error) return e.detail && typeof e.detail === "object" ? { ...e.detail, phrase: e.message } : { phrase: e.message };
+  return e;
+}
+function htmlDuRefus(e) {
+  const r = refusDe(e);
+  return echapper(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null);
+}
+
+/** LA CASE À REMPLIR qu'un manque nomme (`remplir`, du moteur : où elle vit, sa case, la case de sa structure qui
+ *  manque, l'endroit en mots et le libellé du lien) : l'endroit, puis le lien qui ouvre la fiche ou la page sur la case
+ *  (`allerAuManque`, `js/rappels.js`). Sous la phrase d'un refus (`htmlDuRefus`) comme sous « À compléter » sur la
+ *  carte. */
+function htmlDeLaCaseARemplir(r) {
+  if (!r) return "";
+  const cle = r.ou.cle ? ` data-manque-fiche="${echapper(r.ou.fiche)}" data-manque-cle="${echapper(r.ou.cle)}"` : "";
+  const champ = r.case ? ` data-manque-champ="${echapper(r.case)}"` : "";
+  const partie = r.dans ? ` data-manque-partie="${echapper(r.dans)}"` : "";
+  return `<div class="discret">${echapper(r.endroit)} <button type="button" class="lien"${champ}${partie}
+    data-manque-onglet="${echapper(r.ou.fiche)}"${cle}>${echapper(r.aller)}</button></div>`;
+}
+
 /** Un libellé tel qu'on le cherche : sans accents ni majuscules. */
 const commeCherche = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 

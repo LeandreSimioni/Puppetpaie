@@ -569,10 +569,11 @@
     if (e.target.closest("#venue-drive")) ouDire = "venue-drive-dit";
     else if (e.target.closest("#logiciel-ou")) ouDire = "logiciel-ou-dit";
   }, true);
+  // `texte` : une phrase, ou le refus d'une route (`refusDe`, js/avance.js), dont la phrase se dit.
   function dire(texte, type) {
     const el = document.getElementById(ouDire);
     if (!el) return;
-    el.textContent = texte || "";
+    el.textContent = (texte !== null && typeof texte === "object" ? refusDe(texte).phrase : texte) || "";
     el.className = type === "erreur" ? "dit erreur" : "dit";
   }
   (function () {
