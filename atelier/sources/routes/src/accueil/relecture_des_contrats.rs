@@ -39,6 +39,7 @@ use droit::minima::CompteDuMois;
 use droit::source::TexteALire;
 use engagement::ligne::{PaiementDeLigne, QuantiteDeLigne};
 use engagement::minima::{LigneImprimee, LuPour, ManqueAuMinimum};
+use import::bulletin_lu::MotSurImage;
 use import::contrat_lu::{ContratImprime, LecteurDeContrats, TravailImprime};
 use socle::date::{Jour, Periode};
 use socle::echec::{Classe, R};
@@ -47,7 +48,7 @@ use socle::grandeurs::{Cachets, Montant, MontantUnitaire, Unites};
 use socle::mois::Mois;
 use socle::texte::{euros, euros_du_taux};
 
-use super::droits_des_pieces::{est_une_image, noter_les_minimums_non_compares, MinimumDit, MinimumNonCompare, MotLuSurImage, PieceLueSurImage, PiecesComparees};
+use super::droits_des_pieces::{est_une_image, noter_les_minimums_non_compares, MinimumDit, MinimumNonCompare, PieceLueSurImage, PiecesComparees};
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Partie, Refus, Route, FORME};
 use crate::convention_du_metier::{aide_d_un_contrat, ConventionDuMetier};
 use crate::declaration::{charge, dit as legende};
@@ -569,17 +570,17 @@ fn lire_le_fichier(nom: &str, chemin: &Path, lecteur: &LecteurDeContrats, lues: 
     // Une image, ou un PDF sans texte, de `pages` page(s) : ses mots reconnus, ou ce qui dit qu'ils manquent.
     let sur_l_image = |pages: usize| -> R<Result<ContratImprime, ContratRelu>> {
         let Some(lues) = lues else { return Ok(Err(non_lu(A_RECONNAITRE, Some(pages)))) };
-        let lignes = lignes_de_l_image(lues);
-        if lignes.iter().all(|l| l.trim().is_empty()) {
-            return Ok(Err(non_lu("Le texte de ce contrat ne se reconnaît pas sur son image : déposez-en une photo plus nette, ou le PDF.", None)));
+        let pages: Vec<Vec<MotSurImage<'_>>> = lues.pages.iter().map(|p| p.mots.iter().map(|m| MotSurImage { texte: &m.texte, boite: m.boite }).collect()).collect();
+        match lecteur.lire_sur_image(&pages)? {
+            Some(lu) => Ok(Ok(lu)),
+            None => Ok(Err(non_lu("Le texte de ce contrat ne se reconnaît pas sur son image : déposez-en une photo plus nette, ou le PDF.", None))),
         }
-        lecteur.lire_le_texte(lignes.iter().map(String::as_str)).map(Ok)
     };
     let est_un_pdf = chemin.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
     if !est_un_pdf {
         return match est_une_image(chemin)? {
             true => sur_l_image(1),
-            false => Ok(Err(non_lu("Ce fichier ne se lit pas : déposez le contrat en PDF, ou une photo.", None))),
+            false => Ok(Err(non_lu("Ce fichier ne se lit pas : déposez le contrat en PDF, ou une photo en JPEG ou en PNG.", None))),
         };
     }
     let releve = match import::releve::du_pdf(chemin) {
@@ -601,30 +602,6 @@ fn lire_le_fichier(nom: &str, chemin: &Path, lecteur: &LecteurDeContrats, lues: 
 
 /// Ce que dit un contrat en image dont les mots ne sont pas encore reconnus.
 const A_RECONNAITRE: &str = "Ce contrat est une image : son texte reste à reconnaître.";
-
-/// LES LIGNES DE TEXTE D'UN CONTRAT EN IMAGE, page apres page, telles qu'on les lit : les mots reconnus, ranges par leur
-/// boite, de haut en bas puis de gauche a droite. Un mot est de la ligne en cours quand le milieu de sa hauteur tombe
-/// entre le haut et le bas du premier mot de cette ligne ; sinon il en ouvre une.
-fn lignes_de_l_image(lues: &PieceLueSurImage) -> Vec<String> {
-    let mut lignes: Vec<String> = Vec::new();
-    for page in &lues.pages {
-        let mut mots: Vec<&MotLuSurImage> = page.mots.iter().filter(|m| !m.texte.trim().is_empty()).collect();
-        mots.sort_by_key(|m| (m.boite[1], m.boite[0]));
-        let mut rangees: Vec<([u32; 2], Vec<&MotLuSurImage>)> = Vec::new();
-        for m in mots {
-            let milieu = m.boite[1] / 2 + m.boite[3] / 2;
-            match rangees.last_mut() {
-                Some(([haut, bas], r)) if *haut <= milieu && milieu <= *bas => r.push(m),
-                _ => rangees.push(([m.boite[1], m.boite[3]], vec![m])),
-            }
-        }
-        for (_, mut r) in rangees {
-            r.sort_by_key(|m| m.boite[0]);
-            lignes.push(r.iter().map(|m| m.texte.trim()).collect::<Vec<_>>().join(" "));
-        }
-    }
-    lignes
-}
 
 /// UN CONTRAT RELU, et ce qui manque sur lui quand il est sous le minimum (« Il vous manque 60,00 € sur le contrat du
 /// 23 au 25/01/2026. ») ; ses representations du mois (`representations`), ou ce qui empeche de les compter. Chaque

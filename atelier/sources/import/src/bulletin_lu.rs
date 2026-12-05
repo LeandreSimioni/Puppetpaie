@@ -1344,33 +1344,26 @@ pub struct MotSurImage<'a> {
     pub boite: [u32; 4],
 }
 
-/// `lire_sur_image(largeur, hauteur, mots, numero, table)` : la page numero `numero`, une image de `largeur` sur `hauteur`
-/// pixels dont on a reconnu les mots (par OCR, hors du moteur), lue comme une page d'un PDF. Les pixels se ramenent a des
-/// points en prenant la largeur de l'image pour celle d'une page A4, sans deformer la page : les distances que la lecture
-/// mesure (l'ecart des mots d'un libelle, la place des colonnes) sont en points.
-pub fn lire_sur_image(largeur: u32, hauteur: u32, mots: &[MotSurImage<'_>], numero: usize, table: &Table) -> Result<BulletinLu, Refus> {
-    let px = |n: u32| Mesure::par_son_texte(n);
-    let Some(l) = px(largeur).filter(|l| !l.est_nulle()) else {
-        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels", largeur, hauteur)));
-    };
-    let en_points = |n: u32| px(n).and_then(|n| n.fois_rapport(LARGEUR_A4, l));
-    let Some(h) = en_points(hauteur) else {
-        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels", largeur, hauteur)));
-    };
-    // Ce que la reconnaissance rend sans lettre ni chiffre (un trait du tableau, un point de poussiere) n'est pas un mot.
-    // Sa boite serre l'encre des lettres, quand celle d'un mot d'un PDF va d'un bord a l'autre de leurs chasses : elle
-    // s'elargit, de chaque cote, d'un dixieme de sa hauteur (`CHASSE`), pour que les ecarts entre les mots soient ceux
-    // que la lecture mesure sur un PDF.
-    // Un nombre a virgule que la reconnaissance coupe a sa virgule (« 130, » puis « 00 », la virgule laissant un blanc)
-    // se recolle : un nombre imprime ne finit pas par sa virgule, ses decimales la suivent sur le meme rang, a moins
-    // d'une hauteur de lettre.
-    // Deux mots d'une page ne se recouvrent pas : ce que la reconnaissance lit dans un autre mot (l'accent de « libellé »
-    // lu « AE ») n'en est pas un ; il s'en va, quand l'autre couvre plus de la moitie de sa boite et fait plus du double
-    // de sa hauteur.
+/// Un mot reconnu sur une image qui a une lettre ou un chiffre : ce qui n'en a pas (un trait du tableau, un point de
+/// poussiere) n'est pas un mot.
+pub(crate) fn a_une_lettre_ou_un_chiffre(texte: &str) -> bool {
+    texte.chars().any(char::is_alphanumeric)
+}
+
+/// `mots_de_l_image(mots, est_un_mot)` : LES MOTS RECONNUS SUR UNE PAGE EN IMAGE, tels qu'on les lit (la porte image des
+/// bulletins, `lire_sur_image`, et celle des contrats, `contrat_lu::LecteurDeContrats::lire_sur_image`), dans l'ordre
+/// de la reconnaissance : leur texte et leur boite en pixels. Ce que `est_un_mot` ne dit pas un mot s'en va.
+/// Deux mots d'une page ne se recouvrent pas : ce que la reconnaissance lit dans un autre mot (l'accent de « libellé »
+/// lu « AE ») n'en est pas un ; il s'en va, quand l'autre couvre plus de la moitie de sa boite et fait plus du double de
+/// sa hauteur.
+/// Un nombre a virgule que la reconnaissance coupe a sa virgule (« 130, » puis « 00 », la virgule laissant un blanc) se
+/// recolle : un nombre imprime ne finit pas par sa virgule, ses decimales la suivent sur le meme rang, a moins d'une
+/// hauteur de lettre.
+pub(crate) fn mots_de_l_image(mots: &[MotSurImage<'_>], est_un_mot: fn(&str) -> bool) -> Vec<(String, [u32; 4])> {
     let hauteur_de = |b: &[u32; 4]| u64::from(b[3].saturating_sub(b[1]));
     let aire = |b: &[u32; 4]| u64::from(b[2].saturating_sub(b[0])) * hauteur_de(b);
     let commune = |a: &[u32; 4], b: &[u32; 4]| u64::from(a[2].min(b[2]).saturating_sub(a[0].max(b[0]))) * u64::from(a[3].min(b[3]).saturating_sub(a[1].max(b[1])));
-    let lisibles: Vec<&MotSurImage<'_>> = mots.iter().filter(|m| m.texte.chars().any(char::is_alphanumeric)).collect();
+    let lisibles: Vec<&MotSurImage<'_>> = mots.iter().filter(|m| est_un_mot(m.texte)).collect();
     let dans_un_autre = |i: usize| {
         let m = lisibles[i];
         lisibles.iter().enumerate().any(|(k, x)| k != i && hauteur_de(&x.boite) > 2 * hauteur_de(&m.boite) && 2 * commune(&x.boite, &m.boite) > aire(&m.boite))
@@ -1391,7 +1384,26 @@ pub fn lire_sur_image(largeur: u32, hauteur: u32, mots: &[MotSurImage<'_>], nume
         }
         recolles.push((texte.to_string(), m.boite));
     }
-    let mots: Option<Vec<crate::releve::MotReleve>> = recolles
+    recolles
+}
+
+/// `lire_sur_image(largeur, hauteur, mots, numero, table)` : la page numero `numero`, une image de `largeur` sur `hauteur`
+/// pixels dont on a reconnu les mots (par OCR, hors du moteur), lue comme une page d'un PDF. Les pixels se ramenent a des
+/// points en prenant la largeur de l'image pour celle d'une page A4, sans deformer la page : les distances que la lecture
+/// mesure (l'ecart des mots d'un libelle, la place des colonnes) sont en points.
+pub fn lire_sur_image(largeur: u32, hauteur: u32, mots: &[MotSurImage<'_>], numero: usize, table: &Table) -> Result<BulletinLu, Refus> {
+    let px = |n: u32| Mesure::par_son_texte(n);
+    let Some(l) = px(largeur).filter(|l| !l.est_nulle()) else {
+        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels", largeur, hauteur)));
+    };
+    let en_points = |n: u32| px(n).and_then(|n| n.fois_rapport(LARGEUR_A4, l));
+    let Some(h) = en_points(hauteur) else {
+        return Err(Refus::SansTexte(format!("une image de {} sur {} pixels", largeur, hauteur)));
+    };
+    // La boite d'un mot reconnu serre l'encre des lettres, quand celle d'un mot d'un PDF va d'un bord a l'autre de leurs
+    // chasses : elle s'elargit, de chaque cote, d'un dixieme de sa hauteur (`CHASSE`), pour que les ecarts entre les
+    // mots soient ceux que la lecture mesure sur un PDF.
+    let mots: Option<Vec<crate::releve::MotReleve>> = mots_de_l_image(mots, a_une_lettre_ou_un_chiffre)
         .into_iter()
         .enumerate()
         .map(|(ligne, (texte, boite))| {

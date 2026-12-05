@@ -194,6 +194,43 @@ fn morceaux(piece: &str) -> Vec<(String, bool)> {
 }
 
 /// Les mots d'un texte, ligne par ligne.
+/// Un mot d'un contrat en image : ce qui a une lettre ou un chiffre (`bulletin_lu::a_une_lettre_ou_un_chiffre`), et
+/// l'euro que la reconnaissance detache de son montant (« 150,00 € ») : le prix d'un travail se lit par lui
+/// (`LecteurDeContrats::en_euros`).
+fn est_un_mot_du_contrat(texte: &str) -> bool {
+    bulletin_lu::a_une_lettre_ou_un_chiffre(texte) || texte.contains('€')
+}
+
+/// LES LIGNES DE TEXTE D'UNE PAGE DE CONTRAT EN IMAGE, telles qu'on les lit : ses mots (`bulletin_lu::mots_de_l_image`),
+/// ranges de haut en bas puis de gauche a droite. Une photo est souvent un peu penchee : un mot rejoint, parmi les
+/// rangees deja ouvertes, celle dont la bande (du haut au bas de tous ses mots) recouvre le plus sa hauteur, quand elle
+/// en recouvre plus de la moitie ; sinon il en ouvre une.
+fn lignes_de_l_image(mots: &[bulletin_lu::MotSurImage<'_>]) -> Vec<String> {
+    let mut mots = bulletin_lu::mots_de_l_image(mots, est_un_mot_du_contrat);
+    mots.sort_by_key(|(_, b)| (b[1], b[0]));
+    let mut rangees: Vec<([u32; 2], Vec<(String, [u32; 4])>)> = Vec::new();
+    for (texte, b) in mots {
+        let hauteur = b[3].saturating_sub(b[1]);
+        let recouvre = |[haut, bas]: [u32; 2]| bas.min(b[3]).saturating_sub(haut.max(b[1]));
+        let la_plus_proche = rangees.iter().enumerate().map(|(k, (bande, _))| (recouvre(*bande), k)).filter(|&(r, _)| 2 * r > hauteur).max_by_key(|&(r, k)| (r, std::cmp::Reverse(k)));
+        match la_plus_proche {
+            Some((_, k)) => {
+                let (bande, r) = &mut rangees[k];
+                *bande = [bande[0].min(b[1]), bande[1].max(b[3])];
+                r.push((texte, b));
+            }
+            None => rangees.push(([b[1], b[3]], vec![(texte, b)])),
+        }
+    }
+    rangees
+        .into_iter()
+        .map(|(_, mut r)| {
+            r.sort_by_key(|(_, b)| b[0]);
+            r.into_iter().map(|(t, _)| t).collect::<Vec<_>>().join(" ")
+        })
+        .collect()
+}
+
 fn mots_des_lignes<'a>(lignes: impl IntoIterator<Item = &'a str>) -> Vec<Mot> {
     let mut mots: Vec<Mot> = Vec::new();
     for ligne in lignes {
@@ -357,6 +394,17 @@ impl LecteurDeContrats {
                 derniere = Some(m.ligne);
             }
         }
+        if lignes.iter().all(|l| l.trim().is_empty()) {
+            return Ok(None);
+        }
+        self.lire_le_texte(lignes.iter().map(String::as_str)).map(Some)
+    }
+
+    /// LE CONTRAT QU'IMPRIME UNE IMAGE (une photo, un scan, un PDF sans texte), par les mots qu'on a reconnus sur ses
+    /// pages (`pages`, page apres page), ranges en lignes (`lignes_de_l_image`) et lus comme le texte d'un PDF ; rien :
+    /// aucun mot ne s'y lit.
+    pub fn lire_sur_image(&self, pages: &[Vec<bulletin_lu::MotSurImage<'_>>]) -> R<Option<ContratImprime>> {
+        let lignes: Vec<String> = pages.iter().flat_map(|p| lignes_de_l_image(p)).collect();
         if lignes.iter().all(|l| l.trim().is_empty()) {
             return Ok(None);
         }
