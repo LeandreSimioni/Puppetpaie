@@ -1642,13 +1642,19 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
         for (c, p) in contrats.iter().zip(&paies) {
             modeles.push(crate::modeles_contrat::du_contrat_parti(&ctx_j, c.modele.as_ref(), p)?);
         }
-        documents::contrat::ecrire_contrat(&ctx_j, &paies, &modeles, &ent, vers, &remplacements)
+        // Les phrases de la remuneration telles que le depart les a notees : le logiciel a pu les ecrire autrement depuis.
+        let notees: Vec<documents::marqueurs::Valeurs> = contrats
+            .iter()
+            .map(|c| c.clauses.iter().flatten().filter(|(k, _)| PHRASES_NOTEES.contains(k)).filter_map(|(k, v)| v.clone().map(|t| (*k, t))).collect())
+            .collect();
+        documents::contrat::ecrire_contrat_parti(&ctx_j, &paies, &modeles, &ent, vers, &remplacements, &notees)
     };
     socle::temps::pendant(instant, ecrire)?;
     let mut pareils = Ok(true);
     for (c, p) in contrats.iter().zip(&paies) {
         if let (Some(cl), Ok(true)) = (&c.clauses, &pareils) {
-            pareils = crate::gestes::signature::clauses_du_contrat(&ctx_j, p, &ent).map(|refaites| refaites == *cl);
+            let sauf_les_phrases = |m: &std::collections::BTreeMap<droit::marqueurs::Marqueur, Option<String>>| m.iter().filter(|(k, _)| !PHRASES_NOTEES.contains(k)).map(|(k, v)| (*k, v.clone())).collect::<Vec<_>>();
+            pareils = crate::gestes::signature::clauses_du_contrat(&ctx_j, p, &ent).map(|refaites| sauf_les_phrases(&refaites) == sauf_les_phrases(cl));
         }
     }
     match pareils {
@@ -1660,6 +1666,10 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
         Err(e) => Err(socle::fichiers::effacer_apres(e, vers)),
     }
 }
+
+/// Les clauses notees au depart d'un contrat qui sont des phrases, et non des valeurs : un contrat refait les reprend
+/// telles quelles (`ecrire_contrat_parti`), et ne les compare pas a celles que le logiciel ecrit aujourd'hui.
+const PHRASES_NOTEES: [droit::marqueurs::Marqueur; 2] = [droit::marqueurs::Marqueur::RemunerationDetail, droit::marqueurs::Marqueur::RemunerationHorsBrut];
 
 /// Le nom d'une archive de retour d'AER : `<instant>_nature46_…`, la nature 46 de France Travail.
 const NATURE_AER: &str = "nature46";

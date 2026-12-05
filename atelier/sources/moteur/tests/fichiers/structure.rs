@@ -388,8 +388,9 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 std::fs::remove_file(c.join("config/casc-svp.json")).unwrap();
                 route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")])
             }
-            // Le dossier portable : une installation a part qui porte deja les trois systemes (rien ne se telecharge).
-            Route::PortableCompleter => {
+            // Le dossier portable : une installation a part qui porte deja les trois systemes (rien ne se telecharge ; les
+            // autres que celui de ce programme se retirent).
+            Route::PortableCompleter | Route::PortableRetirer => {
                 let (inst, reelle) = installation_a_part(&c, f.nom());
                 for s in compagnie::maj::Systeme::TOUS {
                     let p = compagnie::maj::programme_de(&inst.join("logiciel"), s, "puppetpaie");

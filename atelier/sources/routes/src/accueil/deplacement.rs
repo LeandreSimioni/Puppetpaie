@@ -100,6 +100,10 @@ const COMPLETER: Affiche = Affiche::new("Ajouter les systèmes qui manquent");
 const AJOUTER: Affiche = Affiche::new("Ajouter");
 /// Ce que la boite de « Ajouter les systemes qui manquent » dit avant de partir.
 const COMPLETER_DIT: &str = "Le logiciel télécharge les programmes des systèmes qui manquent, pour la version installée : ce dossier s'ouvre alors aussi sous Windows, Linux et macOS. Rien d'autre ne change.";
+/// Le geste qui retire les systemes autres que celui de cet ordinateur, quand aucun ne manque.
+const RETIRER_LES_SYSTEMES: Affiche = Affiche::new("Retirer les autres systèmes");
+/// Le bouton de la boite qui confirme « Retirer les autres systemes ».
+const RETIRER: Affiche = Affiche::new("Retirer");
 /// Le bouton de la boite qui confirme « Changer de dossier ».
 const DEPLACER: Affiche = Affiche::new("Déplacer");
 /// La question qui confirme le dossier choisi pour « Changer de dossier ».
@@ -298,12 +302,17 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
         let annuler = ChargeDeplacer { dossier: inst.to_path_buf(), onedrive: None };
         gestes.push(GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::Dit(annuler), ANNULER, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {}).principal());
     }
-    // AJOUTER LES SYSTEMES QUI MANQUENT (`portable-completer`), a cote de « Rendre portable » : sans mot de passe, il ne
-    // fait que recevoir les programmes de la version installee. Aucun geste ne s'offre pendant un deplacement.
-    let completer = en_cours.is_none().then(|| {
-        GesteDeRoute::avec_cases(Route::PortableCompleter, VersLeDossier::ASaisir(SansCharge {}), COMPLETER, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {})
+    // LES SYSTEMES, a cote de « Rendre portable », sans mot de passe : quand il en manque, les ajouter
+    // (`portable-completer`, il ne fait que recevoir les programmes de la version installee) ; quand aucun ne manque, le
+    // meme bouton retire les autres que celui de cet ordinateur (`portable-retirer`). Aucun geste ne s'offre pendant un
+    // deplacement.
+    let completer = en_cours.is_none().then(|| match compagnie::maj::systemes_manquants(inst).is_empty() {
+        false => GesteDeRoute::avec_cases(Route::PortableCompleter, VersLeDossier::ASaisir(SansCharge {}), COMPLETER, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {})
             .disant(vec![COMPLETER_DIT.to_string()])
-            .parti_par(AJOUTER)
+            .parti_par(AJOUTER),
+        true => GesteDeRoute::avec_cases(Route::PortableRetirer, VersLeDossier::ASaisir(SansCharge {}), RETIRER_LES_SYSTEMES, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {})
+            .disant(vec![format!("Le logiciel retire les programmes des autres systèmes : ce dossier ne s'ouvrira plus que sous {}. Rien d'autre ne change.", compagnie::maj::Systeme::DE_CE_PROGRAMME.lu())])
+            .parti_par(RETIRER),
     });
     let portable = inst.join(compagnie::coffre::MARQUEUR_PORTABLE).is_file();
     if portable {

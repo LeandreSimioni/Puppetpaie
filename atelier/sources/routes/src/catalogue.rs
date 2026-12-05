@@ -235,6 +235,7 @@ routes! {
         AdministrateurDeposer = "administrateur-deposer",
         AdministrateurSuivre = "administrateur-suivre",
         PortableCompleter = "portable-completer",
+        PortableRetirer = "portable-retirer",
         LogicielOu = "logiciel-ou",
         LogicielDeplacer = "logiciel-deplacer",
         LogicielRendrePortable = "logiciel-rendre-portable",

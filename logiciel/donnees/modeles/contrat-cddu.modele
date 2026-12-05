@@ -57,11 +57,13 @@ ARTICLE: Lieu de travail
 Les prestations sont exécutées {{contrat.lieu}}, ainsi qu'en tout lieu nécessaire à la préparation et à la représentation du spectacle.
 
 ARTICLE: Rémunération
-L'artiste perçoit **{{remuneration.detail}} brut**, soit une rémunération brute totale de **{{remuneration.brut}} €**, dont le net à payer estimé est de {{remuneration.net_estime}} €.
-
-[si remuneration.periode] Ce total et ce net sont ceux de la paie pour {{remuneration.periode}}, le contrat se poursuivant au-delà.
+L'artiste perçoit **{{remuneration.detail}} brut**, soit une rémunération brute totale de **{{remuneration.brut}} €**.
 
 [si remuneration.hors_brut] S'y ajoutent, hors brut, {{remuneration.hors_brut}}.
+
+Le net à payer estimé est de {{remuneration.net_estime}} €.
+
+[si remuneration.periode] Ce total et ce net sont ceux de la paie pour {{remuneration.periode}}, le contrat se poursuivant au-delà.
 
 Le paiement intervient par virement le {{contrat.date_paiement}}. {{mentions.conges}}
 
@@ -141,7 +143,7 @@ Fait en double exemplaire à {{employeur.commune}}, le {{contrat.debut}}.
 #   remuneration.hors_brut
 #     ^ `detail` ne cite que ce qui fait le brut. Ce qui est verse en plus
 #       (defraiements, indemnites non soumises) est dans `hors_brut` :
-#       << 3 defraiements au forfait a 20,20 EUR >>, vide sans eux. Un
+#       << 80,00 EUR de repas (4 x 20,00 EUR) >>, vide sans eux. Un
 #       modele qui l'omet est refuse s'il y en a.
 #   spectacle.titre               spectacle.numero_objet (vide sans numero)
 #   spectacle.premiere

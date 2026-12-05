@@ -180,6 +180,19 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Geste(Place::Accueil),
     },
     Fiche {
+        route: Route::PortableRetirer,
+        geste: "Retirer du dossier les systèmes autres que celui de cet ordinateur.",
+        charge: &crate::SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "retires, reste (le système de cet ordinateur), phrase",
+        refus: &[Refus { classe: Classe::Refuse, corriger: "ce dossier n'est pas une installation, le programme de cet ordinateur n'y est pas, ou une mise à jour attend : redémarrer, puis recommencer ; rien n'est retiré" }, OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Ecrit,
+        phrase: 140,
+        // Un geste de « Où est le logiciel », a la place de « Ajouter les systemes qui manquent » quand aucun ne manque.
+        ecran: Ecran::Geste(Place::Accueil),
+    },
+    Fiche {
         route: Route::Basculer,
         geste: "Brider le logiciel (la démo) ou le débloquer, sur ce poste.",
         charge: &crate::SansCharge::CHARGE,
@@ -461,6 +474,11 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             let complete: compagnie::maj::PortableComplete = compagnie::maj::completer_le_portable(&inst, &cles).map_err(|e| e.reclasser(Classe::Refuse))?;
             en_json(complete)
         }
+        Route::PortableRetirer => {
+            let super::SansCharge {} = charge.lire()?;
+            let retires: compagnie::maj::AutresSystemesRetires = compagnie::maj::retirer_les_autres_systemes(&inst)?;
+            en_json(retires)
+        }
         Route::AdministrateurDeposer => {
             let c: ChargeDeposer = charge.lire()?;
             let depot: administrateur::DepotGroupe = administrateur::deposer(o, &inst, c.mode, charge.mot_de_passe().cloned())?;
@@ -556,6 +574,12 @@ impl Dite for compagnie::maj::AvancementDesFictives {
 }
 
 impl Dite for compagnie::maj::PortableComplete {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+impl Dite for compagnie::maj::AutresSystemesRetires {
     fn phrase(&self) -> &Phrase {
         &self.phrase
     }

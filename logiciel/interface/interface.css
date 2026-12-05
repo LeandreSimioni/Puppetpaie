@@ -424,6 +424,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 /* Le mot avant une case (« à » avant le taux) se pose dans l'espace entre deux colonnes : la case reste sous son titre. */
 .ligne-paie { column-gap: 18px; }
 .ligne-paie .colonne > .colonne-libelle + .mot { margin-left: -14px; width: 10px; }
+.ligne-paie .colonne > .mot.apres-seul { width: 0; margin-left: -4px; text-indent: 4px; overflow: visible; white-space: nowrap; }
 .ligne-paie .taux-rendu { flex: none; color: var(--texte); }
 /* Une majoration d'heures (« [10] % de 10,00 € », maquette validée le 02/12/2026) : la case du pourcentage garde sa
    largeur, ce que la route écrit la suit entier, sans se couper ni la tasser. */
@@ -516,6 +517,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   .ligne-paie .colonne.vide { display: none; }
   .ligne-paie .colonne-libelle { display: block; font-size: 11px; }
   .ligne-paie .colonne > .colonne-libelle + .mot { margin-left: 0; width: auto; }
+  .ligne-paie .colonne > .mot.apres-seul { margin-left: 0; width: auto; }
   .ligne-paie .retirer-ligne { margin-left: auto; }
   .ligne-sous { flex-basis: 100%; }
 }

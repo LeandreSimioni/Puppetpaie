@@ -103,8 +103,54 @@ pub(crate) fn et(morceaux: &[String]) -> String {
     }
 }
 
-/// « 2 cachets à 130,00 € » : une ligne de remuneration telle que le contrat la cite.
-pub(crate) fn ligne_citee(l: &LigneBrut) -> String {
+/// « Accroissement… » -> « accroissement… » : un libelle qui suit un mot de la phrase ; un sigle (« IK ») reste tel quel.
+pub(crate) fn minuscule_initiale(s: &str) -> String {
+    let mut c = s.chars();
+    match (c.next(), s.chars().nth(1)) {
+        (Some(_), Some(d)) if d.is_uppercase() => s.to_string(),
+        (Some(p), _) => p.to_lowercase().chain(c).collect(),
+        (None, _) => s.to_string(),
+    }
+}
+
+/// UNE LIGNE DE REMUNERATION TELLE QUE LE CONTRAT LA CITE, que le salarie lise seule (Leandre, 05/12/2026 : « toutes
+/// les rubriques doivent être compréhensibles ») : ce qui se compte (cachets, heures, journees, services, semaines,
+/// mois) par sa quantite a son taux, « 2 cachets de représentation à 130,00 € » ; ce qui ne se compte pas en unites de
+/// travail par son total, puis ce qui le fait, entre parentheses : un forfait, « 80,00 € de repas (4 × 20,00 €) », « 300,00 € de
+/// prime » ; une ligne en pourcentage, « 15,00 € de majoration (10,00 % de 150,00 €) » ; l'indemnite kilometrique par ses
+/// kilometres, son montant venant du bareme de l'annee (`engagement::kilometres_au_bareme`), et non d'un taux,
+/// « 10 336,24 € d'indemnité kilométrique (21 992 km au barème kilométrique) ». `regles` : les copies de rubriques de la
+/// compagnie, qui reconnaissent l'indemnite kilometrique sous son code (`droit::catalogue::Regles::de`).
+pub(crate) fn ligne_citee(l: &LigneBrut, regles: &droit::catalogue::Regles) -> String {
+    citee(l, regles).0
+}
+
+/// `ligne_citee`, et si elle s'ouvre sur son total (vrai) : une retenue (`remuneration_detaillee`) ne le redit pas.
+fn citee(l: &LigneBrut, regles: &droit::catalogue::Regles) -> (String, bool) {
+    use engagement::ligne::PaiementDeLigne as P;
+    use socle::texte::{euros, par_milliers};
+    let libelle = minuscule_initiale(&l.libelle);
+    let tete = format!("{} {}{}", euros(l.montant.abs()), de_devant(&libelle), libelle);
+    // « heures supplémentaires (majoration) » : ce qui fait la ligne rejoint la parenthese du libelle.
+    let avec = |detail: String| match tete.strip_suffix(')') {
+        Some(t) => format!("{}, {})", t, detail),
+        None => format!("{} ({})", tete, detail),
+    };
+    let dite = match l.paiement {
+        P::Unites(km, _) if regles.de(&l.code) == engagement::INDEMNITE_KILOMETRIQUE => Some(avec(format!("{} km au barème kilométrique", par_milliers(km)))),
+        P::Unites(q, _) if q == socle::grandeurs::une() => Some(tete.clone()),
+        P::Unites(q, u) => Some(avec(format!("{} × {}", par_milliers(q), socle::texte::euros_du_taux(u)))),
+        P::Base(_, part) if part == socle::grandeurs::Coefficient::UN => Some(tete.clone()),
+        P::Base(base, part) => Some(avec(format!("{} de {}", socle::texte::pourcent(part.en_taux()), euros(base)))),
+        // « 11,25 € de majoration heures de nuit (3 h à 15,00 € × 25 %) » : le total d'abord, comme un forfait.
+        P::HeuresMajorees(h, ..) if l.montant != Montant::ZERO => {
+            Some(avec(format!("{} h à {}", engagement::ligne::QuantiteDeLigne::Heures(h).au_centieme().dit(), l.paiement.taux().dit())))
+        }
+        _ => None,
+    };
+    if let Some(d) = dite {
+        return (d, true);
+    }
     let designation = l.designation();
     // La designation ouvre une phrase : « 2 Cachets » y devient « 2 cachets ». On ne touche
     // qu'a la premiere majuscule.
@@ -118,7 +164,7 @@ pub(crate) fn ligne_citee(l: &LigneBrut) -> String {
             texte.push(c);
         }
     }
-    format!("{} à {}", texte, l.paiement.taux().dit())
+    (format!("{} à {}", texte, l.paiement.taux().dit()), false)
 }
 
 /// La ligne fait-elle le brut ? (`soumis` de la rubrique.)
@@ -128,11 +174,23 @@ pub(crate) fn fait_le_brut(l: &LigneBrut) -> bool {
 
 
 /// « 2 cachets à 130,00 € », ou « 1 journée de travail à
-/// 200,00 € et 6 h de masterclass à 40,00 € ». Le modele la dit « brut » : elle ne cite que les
+/// 200,00 € et 30,00 € de feu habillé (3 × 10,00 €) » (`ligne_citee`). Le modele la dit « brut » : elle ne cite que les
 /// lignes qui font le brut ; les autres (les defraiements...) sont dans `remuneration_hors_brut`.
-fn remuneration_detaillee(remuneration: &[&LigneBrut], e: &Engagement) -> R<String> {
-    let morceaux: Vec<String> = remuneration.iter().filter(|l| fait_le_brut(l)).map(|l| ligne_citee(l)).collect();
+fn remuneration_detaillee(remuneration: &[&LigneBrut], e: &Engagement, regles: &droit::catalogue::Regles) -> R<String> {
+    let (retenues, versees): (Vec<&&LigneBrut>, Vec<&&LigneBrut>) = remuneration.iter().filter(|l| fait_le_brut(l)).partition(|l| l.montant < Montant::ZERO);
+    let morceaux: Vec<String> = versees.iter().map(|l| ligne_citee(l, regles)).collect();
     let mut phrase = et(&morceaux);
+    // Une absence retranche : « moins 96,00 € (8 h d'absence non rémunérée à 12,00 €) », jamais citee comme versee.
+    let retranches: Vec<String> = retenues
+        .iter()
+        .map(|l| match citee(l, regles) {
+            (t, true) => t,
+            (t, false) => format!("{} ({})", socle::texte::euros(l.montant.abs()), t),
+        })
+        .collect();
+    if !retranches.is_empty() {
+        phrase += &format!(", moins {}", et(&retranches));
+    }
     // Le contrat se poursuit apres le mois.
     if let PlaceDuMois::Premier | PlaceDuMois::Milieu = e.place_du_mois()? {
         let quand = e.mois.libelle(socle::mois::Graphie::Accentuee);
@@ -153,12 +211,12 @@ fn remuneration_detaillee(remuneration: &[&LigneBrut], e: &Engagement) -> R<Stri
 }
 
 /// Ce que le contrat verse EN PLUS du brut -- les lignes non soumises qui s'ajoutent (defraiements,
-/// indemnites hors assiette), convenues comme le reste : « 3 défraiements au forfait à 20,20 € ». `None` sans elles :
-/// l'alinea du modele qui les dit ne s'ecrit pas (`[si remuneration.hors_brut]`). Une ligne qui retranche (un acompte)
-/// n'est pas une clause du contrat.
-pub(crate) fn remuneration_hors_brut(remuneration: &[&LigneBrut]) -> Option<String> {
+/// indemnites hors assiette), convenues comme le reste, chacune son total puis ce qui le fait (`ligne_citee`) :
+/// « 80,00 € de repas (4 × 20,00 €) ». `None` sans elles : l'alinea du modele qui les dit ne s'ecrit pas
+/// (`[si remuneration.hors_brut]`). Une ligne qui retranche (un acompte) n'est pas une clause du contrat.
+pub(crate) fn remuneration_hors_brut(remuneration: &[&LigneBrut], regles: &droit::catalogue::Regles) -> Option<String> {
     let morceaux: Vec<String> =
-        remuneration.iter().filter(|l| !fait_le_brut(l) && l.montant > Montant::ZERO).map(|l| ligne_citee(l)).collect();
+        remuneration.iter().filter(|l| !fait_le_brut(l) && l.montant > Montant::ZERO).map(|l| ligne_citee(l, regles)).collect();
     (!morceaux.is_empty()).then(|| et(&morceaux))
 }
 
@@ -253,7 +311,7 @@ fn lieu_du_contrat(e: &Engagement) -> String {
 /// Les valeurs offertes au modele. `remuneration`, `brut` et `net` sont ceux
 /// de la paie calculee ; `fiche` celle du salarie telle qu'elle vaut pour cet engagement ; `numero`, celui que la paie
 /// porte vraiment.
-fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
+fn marqueurs(racine: &Path, regles: &droit::catalogue::Regles, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
     let e = &paie.engagement;
     let remuneration: Vec<&LigneBrut> = paie.remuneration.iter().collect();
     let licence = ent.licence_spectacle.ecrite("licence_spectacle")?.to_string();
@@ -270,11 +328,11 @@ fn marqueurs(racine: &Path, ent: &ChampsEntreprise, fiche: &droit::fiche::Champs
     // Le jour du versement que la paie dit (`engagement::Engagement::versement_dit`, que sa forme ecrite porte).
     let paiement = e.versement_dit()?.ok_or_else(|| socle::echec::cle("Un engagement ne se relit pas : le revalider.", "date_paiement"))?;
     poser(Marqueur::ContratDatePaiement, paiement.jj_mm_aaaa());
-    poser(Marqueur::RemunerationDetail, remuneration_detaillee(&remuneration, e)?);
+    poser(Marqueur::RemunerationDetail, remuneration_detaillee(&remuneration, e, regles)?);
     if let Some(p) = periode_remuneration(e)? {
         poser(Marqueur::RemunerationPeriode, p);
     }
-    if let Some(h) = remuneration_hors_brut(&remuneration) {
+    if let Some(h) = remuneration_hors_brut(&remuneration, regles) {
         poser(Marqueur::RemunerationHorsBrut, h);
     }
     poser(Marqueur::RemunerationCachets, socle::grandeurs::ecrit::sans_zero::dit(e.cachets));
@@ -450,14 +508,15 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, n
     let nat = eng.nature.proprietes()?;
     let fiche = ctx.fiche_de(&eng.salarie)?;
     let lue = emploi_de(&ctx.salarie_au(&fiche.id, &eng.contrat().debut())?, &eng.emploi)?;
+    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
     let mut m = match &eng.spectacle {
         Some(s) => {
             let sp = ctx.spectacle(s.as_str())?;
-            marqueurs(&ctx.racine, ent, &lue, &sp, paie, numero)?
+            marqueurs(&ctx.racine, &regles, ent, &lue, &sp, paie, numero)?
         }
         None => {
             let mut m = parties(ent, &lue, paie.salarie.metier_de_la_paie()?.as_ref(), None, eng, numero)?;
-            crate::contrat_ecrit::marqueurs_au_mois(paie, &nat, &mut m)?;
+            crate::contrat_ecrit::marqueurs_au_mois(paie, &regles, &nat, &mut m)?;
             m
         }
     };
