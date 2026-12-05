@@ -25,7 +25,7 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     paie, chaque valeur son libellé au-dessus ; les lignes prévues s'y saisissent (une ligne vide attend en bas ; leur
     nature dans une liste déroulante, vide tant qu'on ne l'a pas choisie) ; une paie des pièces qui se corrige
     porte « Modifier », qui ouvre la fin sous sa colonne et une petite grille où chaque case a son libellé (cachets,
-    heures, jours d'une paie lue sur une image, brut au centime) ; une date se tape au clavier sur un ordinateur, et
+    heures, brut au centime) ; une date se tape au clavier sur un ordinateur, et
     ouvre le calendrier sur un écran tactile (refermé sans date, le toucher suivant ouvre le clavier de chiffres) ; sous le tableau, « + Un arrêt maladie, un congé maternité… » (`periodes`) ouvre une
     rangée : « Quoi » (la liste fermée que la route déclare), « Du », « Au », « Retirer », et dessous ce qu'elle compte,
     la phrase de la route (`periodes_dit` : « compte 600 h (5 h par jour) », « allonge la période de 30 jours », ou

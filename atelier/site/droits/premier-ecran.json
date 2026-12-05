@@ -50,8 +50,7 @@
             "a_droite": true,
             "discrete": false,
             "parties": [
-              "heures",
-              "jours"
+              "heures"
             ]
           },
           {
@@ -172,12 +171,6 @@
           {
             "cle": "heures",
             "libelle": "Heures",
-            "forme": "nombre",
-            "ouverte": true
-          },
-          {
-            "cle": "jours",
-            "libelle": "Jours",
             "forme": "nombre",
             "ouverte": true
           },
