@@ -847,7 +847,7 @@ struct ApplicationEcrite {
 }
 
 /// LE JETON GOOGLE TEL QU'IL SE SCELLE (`sceller_le_jeton`) : le rafraichissement, le compte, les permissions accordees.
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct JetonEcrit {
     #[serde(serialize_with = "socle::secret::ecrit")]
@@ -921,6 +921,88 @@ impl Jeton {
         let texte = String::from_utf8(lu.clair).map_err(|e| socle::echec::abime(p, e))?;
         socle::forme::lire_texte(&texte, "Le jeton Google ne se lit pas : relier de nouveau le Drive (Configuration › Mots de passe).")
     }
+
+    /// LE JETON DE L'ACCUEIL de l'installation `inst` : avant qu'une compagnie soit la, aucun mot de passe du logiciel ne
+    /// ferme un coffre ; il ne s'ecrit donc pas, le processus le tient (`ACCUEIL`), le temps de la reprise. Celui qu'une
+    /// installation d'avant a scelle par l'ancienne cle du poste se lit une fois, passe au processus, et son fichier
+    /// s'efface.
+    fn de_l_accueil(inst: &Path) -> Jeton {
+        let cle = installation_tenue(inst);
+        if let Some(j) = accueil().get(&cle) {
+            return Jeton::Lu(j.clone());
+        }
+        let p = socle::fichiers::JETON_GOOGLE.dans(inst);
+        if !p.exists() {
+            return Jeton::Absent;
+        }
+        match Jeton::ouvrir(inst, &p).and_then(|j| socle::fichiers::effacer(&p).map(|_| j)) {
+            Ok(j) => {
+                accueil().insert(cle, j.clone());
+                Jeton::Lu(j)
+            }
+            Err(e) => Jeton::Illisible(e),
+        }
+    }
+}
+
+/// Les jetons de l'accueil que ce processus tient, par installation (`Jeton::de_l_accueil`).
+static ACCUEIL: std::sync::Mutex<std::collections::BTreeMap<PathBuf, JetonEcrit>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+fn accueil() -> std::sync::MutexGuard<'static, std::collections::BTreeMap<PathBuf, JetonEcrit>> {
+    // Un fil qui a paniqué en le tenant n'a rien laissé à moitié : une insertion ou un retrait est entier.
+    match ACCUEIL.lock() {
+        Ok(t) => t,
+        Err(e) => e.into_inner(),
+    }
+}
+
+/// L'installation telle que le processus la retient : son chemin resolu quand il se resout.
+fn installation_tenue(inst: &Path) -> PathBuf {
+    match std::fs::canonicalize(inst) {
+        Ok(p) => p,
+        // Une installation qui ne se resout pas (elle n'existe pas encore) se retient telle qu'elle est nommee.
+        Err(_) => inst.to_path_buf(),
+    }
+}
+
+/// L'adresse du compte Google de l'accueil, sans reseau ; `None` : aucun.
+pub(crate) fn compte_de_l_accueil(inst: &Path) -> R<Option<String>> {
+    match Jeton::de_l_accueil(inst) {
+        Jeton::Lu(j) => Ok(Some(j.compte)),
+        Jeton::Absent => Ok(None),
+        Jeton::Illisible(e) => Err(e),
+    }
+}
+
+/// LE CLIENT DU DRIVE DE L'ACCUEIL : celui d'une compagnie (`client_drive`), avec le jeton que le processus tient.
+pub(crate) fn client_drive_de_l_accueil(inst: &Path) -> Result<envois::drive::Client, envois::drive::ErreurGoogle> {
+    let (autorisation, adresses) = autorisation_avec(inst, Jeton::de_l_accueil(inst))?;
+    Ok(envois::drive::Client::nouveau(autorisation, adresses))
+}
+
+/// LIER LE COMPTE GOOGLE DE L'ACCUEIL : la meme autorisation que celle d'une compagnie ; le processus tient le jeton.
+pub(crate) fn lier_l_accueil(inst: &Path) -> R<String> {
+    let jeton = autoriser(inst)?;
+    let ecrit = JetonEcrit { rafraichissement: jeton.rafraichissement.clone(), compte: jeton.compte.clone(), permissions: jeton.permissions.clone() };
+    accueil().insert(installation_tenue(inst), ecrit);
+    // Le fichier d'une installation d'avant, illisible ou non, ne sert plus : le compte vient d'etre lie de nouveau.
+    let p = socle::fichiers::JETON_GOOGLE.dans(inst);
+    if socle::fichiers::present(&p)? {
+        socle::fichiers::effacer(&p)?;
+    }
+    Ok(jeton.compte)
+}
+
+/// OUBLIER LE COMPTE GOOGLE DE L'ACCUEIL : le processus le lache, et le fichier d'une installation d'avant s'efface. Rend
+/// s'il y en avait un.
+pub(crate) fn oublier_l_accueil(inst: &Path) -> R<bool> {
+    let tenu = accueil().remove(&installation_tenue(inst)).is_some();
+    let p = socle::fichiers::JETON_GOOGLE.dans(inst);
+    let ecrit = socle::fichiers::present(&p)?;
+    if ecrit {
+        socle::fichiers::effacer(&p)?;
+    }
+    Ok(tenu || ecrit)
 }
 
 /// Y a-t-il un jeton utilisable, sans rien demander au reseau : un jeton qui se lit. Ne leve jamais (l'ouverture
@@ -999,11 +1081,16 @@ pub fn client_drive(racine: &Path) -> Result<envois::drive::Client, envois::driv
 /// Ce que le client du Drive (`client_drive`) et la corbeille (`corbeille_du_drive`) recoivent : l'autorisation lue sous
 /// `racine` et les adresses du poste. Aucun appel reseau.
 fn autorisation_du_drive(racine: &Path) -> Result<(envois::drive::Autorisation, envois::drive::Adresses), envois::drive::ErreurGoogle> {
+    autorisation_avec(racine, Jeton::de(racine))
+}
+
+/// L'autorisation sous `racine` (son application), avec le jeton `jeton` (celui de la compagnie, ou de l'accueil).
+fn autorisation_avec(racine: &Path, jeton: Jeton) -> Result<(envois::drive::Autorisation, envois::drive::Adresses), envois::drive::ErreurGoogle> {
     if let Some(refus) = refus_de_copie(racine) {
         return Err(refus.into());
     }
     let (application, _origine) = identifiants(racine)?;
-    let (rafraichissement, compte) = match Jeton::de(racine) {
+    let (rafraichissement, compte) = match jeton {
         Jeton::Absent => (Ok(None), None),
         Jeton::Lu(j) => (Ok(Some(j.rafraichissement)), Some(j.compte)),
         Jeton::Illisible(e) => (Err(envois::drive::ErreurGoogle::from(e.reclasser(Classe::Google))), None),
@@ -1043,9 +1130,15 @@ fn google_autoriser(ctx: &Contexte, mdp: Option<&socle::secret::Secret>) -> R<St
     lier_google(&ctx.racine)
 }
 
-/// L'AUTORISATION DE GOOGLE, SCELLEE SOUS `racine` (`config/google-jeton.bin`) : celle d'une compagnie (`google-autoriser`),
-/// ou celle de l'accueil, sous l'installation (`drive-lier`, `accueil::drive`). Rend l'adresse du compte lie.
+/// L'AUTORISATION DE GOOGLE D'UNE COMPAGNIE, SCELLEE SOUS `racine` (`config/google-jeton.bin`, `google-autoriser`). Rend
+/// l'adresse du compte lie.
 pub(crate) fn lier_google(racine: &Path) -> R<String> {
+    let jeton = autoriser(racine)?;
+    sceller_le_jeton(racine, &jeton)
+}
+
+/// L'autorisation de Google, avec l'application lue sous `racine` (`google_autorisation::autoriser`).
+fn autoriser(racine: &Path) -> R<envois::google_autorisation::JetonGoogle> {
     let (application, _) = identifiants(racine).map_err(|e| e.reclasser(Classe::Refuse))?;
     let dire_url = |u: &socle::garde_reseau::Url| {
         eprintln!("La fenetre de Google, a ouvrir dans le navigateur si elle ne s'ouvre pas seule : {}", u);
@@ -1053,12 +1146,11 @@ pub(crate) fn lier_google(racine: &Path) -> R<String> {
             eprintln!("Le navigateur ne s'ouvre pas : {}", e.phrase);
         }
     };
-    let jeton = envois::google_autorisation::autoriser(&application, &adresses_de_l_autorisation()?,envois::google_autorisation::DELAI_AUTORISATION, &dire_url, &|m| eprintln!("{}", m))?;
-    sceller_le_jeton(racine, &jeton)
+    Ok(envois::google_autorisation::autoriser(&application, &adresses_de_l_autorisation()?, envois::google_autorisation::DELAI_AUTORISATION, &dire_url, &|m| eprintln!("{}", m))?)
 }
 
 /// Le jeton que l'autorisation a obtenu (`google_autorisation::autoriser`) et l'adresse du compte, dans un seul fichier
-/// scelle par la cle du poste. Rend l'adresse du compte lie.
+/// scelle par le coffre de la compagnie. Rend l'adresse du compte lie.
 fn sceller_le_jeton(racine: &Path, jeton: &envois::google_autorisation::JetonGoogle) -> R<String> {
     let ecrit = JetonEcrit { rafraichissement: jeton.rafraichissement.clone(), compte: jeton.compte.clone(), permissions: jeton.permissions.clone() };
     let brut = socle::json_ascii::dumps(&ecrit, None, false, false);

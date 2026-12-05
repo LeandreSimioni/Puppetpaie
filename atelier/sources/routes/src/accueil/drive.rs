@@ -6,19 +6,20 @@
 //! l'installation (`accueil::DE_L_INSTALLATION`), a leur place. Chaque geste dit ce que la page fait de sa reponse
 //! (`ecran::ApresLeGeste`).
 //!
-//! LE COMPTE GOOGLE DE L'ACCUEIL. Le jeton d'une compagnie vit sous elle (`config/google-jeton.bin`), scelle par la cle
-//! du poste (`routes::coffre`) ; avant qu'il y ait une compagnie, il vit de meme sous l'installation
-//! (`<installation>/config/google-jeton.bin`), scelle par la meme cle : la meme autorisation (`coffre::lier_google`), le
-//! meme client (`coffre::client_drive`). Rien de ce jeton n'entre dans une sauvegarde (`sauvegarde::ecarte`).
+//! LE COMPTE GOOGLE DE L'ACCUEIL. Le jeton d'une compagnie vit sous elle (`config/google-jeton.bin`), scelle par son
+//! coffre (`routes::coffre`) ; avant qu'il y ait une compagnie, aucun mot de passe du logiciel ne ferme un coffre : le
+//! jeton de l'accueil ne s'ecrit pas, le processus le tient le temps de la reprise (`coffre::lier_l_accueil`), avec le
+//! meme client (`coffre::client_drive_de_l_accueil`). En ligne de commande, rien ne le tient d'une commande a l'autre :
+//! `drive-reprendre` le lie d'abord.
 //!
 //! UNE REPRISE NE VA JAMAIS DANS UNE COMPAGNIE QUI EXISTE : elle cree un dossier neuf, y pose d'abord sa marque
 //! (`restauration::RepriseEnCours`), puis la restauration le remplit. Tant que la marque est la, ce dossier n'est pas une
 //! compagnie du poste (`installation::liste_de` l'ecarte : ni tuile, ni ouverte) ; les reprises commencees se cherchent par
 //! leur marque (`installation::reprises_commencees`), et aucune route ne s'y sert (`service::contexte`). Coupee (le
 //! reseau, un fichier a retenter), elle se continue dans ce dossier-la, et dans aucun autre. Allee au bout (chaque
-//! fichier descendu, sauf ceux qui ne descendront jamais par cette voie, et la fiche Employeur revenue et lisible), la
-//! compagnie recoit une copie du jeton de l'accueil (elle est liee au meme compte, et sa sauvegarde repart dans le meme
-//! dossier du Drive, qui ne perd rien : elle n'y supprime jamais), ce poste prend la main sur ce dossier
+//! fichier descendu, sauf ceux qui ne descendront jamais par cette voie, et la fiche Employeur revenue et lisible), ce
+//! poste prend la main sur ce dossier (la compagnie se relie a Google, ouverte par son mot de passe, et sa sauvegarde
+//! repart dans le meme dossier du Drive, qui ne perd rien : elle n'y supprime jamais)
 //! (`compagnie::restauration::prendre_la_main`), sa marque s'efface, et l'ecran de fin de reprise
 //! propose de l'ouvrir (`compagnie-ouvrir`) : rien ne l'ouvre avant ce geste.
 //!
@@ -117,10 +118,10 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::DriveOublier,
-        geste: "Oublier le compte Google de l'accueil : son jeton s'efface de ce poste.",
+        geste: "Oublier le compte Google de l'accueil : ce poste le lâche.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "apres (relire), efface (un jeton s'est effacé), phrase",
+        rend: "apres (relire), efface (un compte était lié), phrase",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
@@ -203,7 +204,7 @@ pub(crate) struct DriveLie {
     compte: String,
 }
 
-/// Ce que rend `drive-oublier` : si un jeton s'est efface.
+/// Ce que rend `drive-oublier` : si un compte etait lie.
 #[derive(Debug, Serialize)]
 pub(crate) struct DriveOublie {
     phrase: Phrase,
@@ -323,7 +324,7 @@ pub(crate) fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
 }
 
 /// Ce que dit la boite d'« Oublier ce compte ».
-const OUBLIER_DIT: &str = "Ce poste oublie le compte Google de l'accueil. Les compagnies déjà reprises gardent le leur. L'accès accordé côté Google se retire sur myaccount.google.com.";
+const OUBLIER_DIT: &str = "Ce poste oublie le compte Google de l'accueil. L'accès accordé côté Google se retire sur myaccount.google.com.";
 
 /// Une reprise pas finie sur ce poste : la compagnie qu'elle remplit, sa racine, sa marque.
 type Commencee = (IdDeCompagnie, PathBuf, RepriseEnCours);
@@ -467,7 +468,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
     if compagnie::bridage::est_bride_de(inst) {
         encarts.push(Encart::de(EtatDEcran::Information, "Logiciel en démo", "La compagnie reprise sera une compagnie fictive : on y regarde tout, rien n'en part."));
     }
-    let lu = crate::coffre::compte_autorise(inst);
+    let lu = crate::coffre::compte_de_l_accueil(inst);
     let lier = geste_lier;
     let oublier = || GesteDeRoute::avec_cases(Route::DriveOublier, GesteDeLaReprise::Compte(SansCharge {}), OUBLIER, Vec::new(), SansCharge {}, SansCharge {}).disant(vec![OUBLIER_DIT.to_string()]);
     // `compte` : l'adresse du compte lie, ou la phrase de la route quand aucun ne se lit.
@@ -512,7 +513,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
     let mut detail_du_drive = None;
     let drive = match &compte {
         Err(sans_compte) => Err(Phrase::fixe(*sans_compte)),
-        Ok(c) => match crate::coffre::client_drive(inst).and_then(|mut cl| compagnie::sur_le_drive::voir(&mut cl, compagnie::sauvegarde::RACINE_DRIVE)) {
+        Ok(c) => match crate::coffre::client_drive_de_l_accueil(inst).and_then(|mut cl| compagnie::sur_le_drive::voir(&mut cl, compagnie::sauvegarde::RACINE_DRIVE)) {
             Ok(v) => Ok((c.clone(), v.into_iter().filter(DossierVu::se_reprend).collect::<Vec<DossierVu>>())),
             Err(e) => {
                 let dit = if e.injoignable {
@@ -619,21 +620,17 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
     Ok(CompagniesDuDrive { phrase, ecran: EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), historique: Vec::new(), enregistrer: None }, detail_du_drive })
 }
 
-/// LIER LE COMPTE GOOGLE DE L'ACCUEIL (`drive-lier`) : la meme autorisation que celle d'une compagnie, scellee sous
-/// l'installation. Aucun mot de passe : il n'y a pas encore de compagnie, et rien ne part de l'accueil.
+/// LIER LE COMPTE GOOGLE DE L'ACCUEIL (`drive-lier`) : la meme autorisation que celle d'une compagnie, que le processus
+/// tient (`coffre::lier_l_accueil`). Aucun mot de passe : il n'y a pas encore de compagnie, et rien ne part de l'accueil.
 pub(crate) fn lier(inst: &Path) -> R<DriveLie> {
-    let compte = crate::coffre::lier_google(inst)?;
+    let compte = crate::coffre::lier_l_accueil(inst)?;
     Ok(DriveLie { phrase: socle::phrase!("Drive lié : {}.", compte), apres: ApresLeGeste::Relire, compte })
 }
 
-/// OUBLIER LE COMPTE GOOGLE DE L'ACCUEIL (`drive-oublier`) : son jeton s'efface, sans reseau. Les compagnies deja reprises
-/// gardent leur copie. L'acces accorde cote Google se retire sur myaccount.google.com.
+/// OUBLIER LE COMPTE GOOGLE DE L'ACCUEIL (`drive-oublier`) : son jeton se lache, sans reseau. L'acces accorde cote Google
+/// se retire sur myaccount.google.com.
 pub(crate) fn oublier(inst: &Path) -> R<DriveOublie> {
-    let p = socle::fichiers::JETON_GOOGLE.dans(inst);
-    let efface = socle::fichiers::present(&p)?;
-    if efface {
-        socle::fichiers::effacer(&p)?;
-    }
+    let efface = crate::coffre::oublier_l_accueil(inst)?;
     let phrase = if efface {
         Phrase::fixe("Compte Google de l'accueil oublié. L'accès accordé côté Google se retire sur myaccount.google.com.")
     } else {
@@ -665,19 +662,20 @@ fn ou_revient(inst: &Path, vu: &DossierVu, bride: bool, commencee: Option<&Comme
 /// (relue) et se reprend, revient sur ce poste (`ou_revient`), par la restauration ; une compagnie deja sur ce poste la
 /// refuse (`ce_qu_on_en_fait`). ALLEE AU BOUT : chaque fichier est descendu, sauf ceux qui ne descendront jamais par cette
 /// voie (`Restauration::complete` : ni la connexion tombee, que la panne dit, ni un fichier a retenter), et la fiche
-/// Entreprise est revenue et se lit (sans elle, ce ne serait pas une compagnie) ; alors la compagnie recoit le jeton de
-/// l'accueil (une fictive, d'un logiciel bride ou commencee dans `fictives/`, recoit sa marque de fictive ajoutee, et rien
+/// Entreprise est revenue et se lit (sans elle, ce ne serait pas une compagnie) ; alors
+/// une fictive (d'un logiciel bride ou commencee dans `fictives/`) recoit sa marque de fictive ajoutee (rien
 /// n'en part), son coffre descendu du Drive se range s'il ne s'ouvrira pas ici (`restauration::a_faire`), sa marque
 /// s'efface, et l'ecran de fin de reprise propose de l'ouvrir. Sinon la marque reste, et l'ecran propose de continuer
 /// quand une nouvelle tentative peut changer quelque chose, et d'abandonner. Un refus de la restauration n'ecrit rien : le
 /// dossier neuf qu'elle aurait rempli s'efface ; une reprise continuee qui se refuse rend l'ecran qui dit pourquoi et
 /// propose de l'abandonner (`reprise_arretee`).
 pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
-    if !crate::coffre::autorise(inst) {
-        return Err(erreur(Classe::Refuse, "Aucun compte Google lisible n'est lié à l'accueil : le lier d'abord (« Lier le Drive »). Rien n'est repris."));
+    // En ligne de commande, rien ne tient le compte de l'accueil d'une commande a l'autre : la reprise le lie d'abord.
+    if crate::coffre::compte_de_l_accueil(inst).ok().flatten().is_none() {
+        crate::coffre::lier_l_accueil(inst)?;
     }
     let racine_drive = compagnie::sauvegarde::RACINE_DRIVE;
-    let mut client = crate::coffre::client_drive(inst).map_err(|e| e.echec)?;
+    let mut client = crate::coffre::client_drive_de_l_accueil(inst).map_err(|e| e.echec)?;
     let vus = compagnie::sur_le_drive::voir(&mut client, racine_drive).map_err(|e| e.echec)?;
     let vu = compagnie::sur_le_drive::le_dossier(vus, dossier, racine_drive).map_err(|e| e.echec)?;
     if !vu.se_reprend() {
@@ -775,12 +773,6 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
             };
             socle::ecriture::ecrire_json(&racine.join(MARQUEUR), &marqueur, 2)?;
         } else {
-            // Le jeton de l'accueil, tel qu'il est scelle : la compagnie reprise est liee au meme compte.
-            let jeton = socle::fichiers::JETON_GOOGLE.dans(inst);
-            let le_sien = socle::fichiers::JETON_GOOGLE.dans(&racine);
-            if !socle::fichiers::present(&le_sien)? {
-                std::fs::copy(&jeton, &le_sien).map_err(|e| socle::echec::du_disque(&jeton, &e))?;
-            }
             // Le coffre revenu : ce qu'il reste a faire pour lui, apres l'avoir mis de cote s'il ne s'ouvrira pas ici. La
             // marque est encore la : le coffre de ce dossier est descendu du Drive (`Restauration::origine_du_coffre`).
             let coffre = compagnie::coffre::Coffre::du_poste(&racine);
@@ -936,8 +928,8 @@ pub(crate) fn ouvrir(inst: &Path, id: IdDeCompagnie) -> R<AOuvrir> {
 
 /// ABANDONNER UNE REPRISE PAS FINIE (`drive-abandonner`) : le dossier qu'elle remplit sur ce poste, et lui seul (une
 /// reprise commencee, cherchee par sa marque : `installation::reprises_commencees`, jamais une compagnie), s'efface. Rien
-/// ne se perd : tout ce qu'il porte est venu du Drive, qui n'est pas touche (le jeton de l'accueil n'y est copie qu'au
-/// bout). Sa marque peut ne pas se lire : elle s'abandonne de meme.
+/// ne se perd : tout ce qu'il porte est venu du Drive, qui n'est pas touche.
+/// Sa marque peut ne pas se lire : elle s'abandonne de meme.
 pub(crate) fn abandonner(inst: &Path, reprise: IdDeCompagnie) -> R<RepriseAbandonnee> {
     let (_, racine) = compagnie::installation::reprises_commencees(inst)?
         .into_iter()

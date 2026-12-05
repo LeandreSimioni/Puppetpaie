@@ -299,10 +299,9 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     let fuller = json!({"salarie": "FULLER", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": [{"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-11-27"], "planning": []}]});
     let r = crate::outils::saisir(&c, "2026-11", None, &fuller, "2026-11-02");
     assert_eq!(r["ok"], json!(true), "la carte des exemples : {}", r);
-    // Le retrait de l'engagement en dernier : les exemples des imprevus portent sur celui que valider-engagement pose ; et le
-    // retrait du mot de passe du logiciel apres tout ce qui se pose dans son coffre (il ne se retire que vide).
+    // Le retrait de l'engagement en dernier : les exemples des imprevus portent sur celui que valider-engagement pose.
     let mut fiches = catalogue();
-    fiches.sort_by_key(|f| (f.route == Route::MotDePasseRetirer, f.route == Route::RetirerEngagement));
+    fiches.sort_by_key(|f| f.route == Route::RetirerEngagement);
     // Un administrateur, pour son tableau et son dépôt groupé : la compagnie est rattachée à son registre, après les
     // exemples du mot de passe du logiciel (celui d'une compagnie seule).
     let inst = c.parent().unwrap().parent().unwrap();
@@ -344,6 +343,12 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 let r = route(&autre, f.nom(), exemple, "2026-11-02");
                 assert!(!autre.exists(), "compagnie-supprimer : la compagnie est encore la");
                 r
+            }
+            // Le mot de passe du logiciel ne se retire que d'un coffre vide : celui d'une compagnie a part, qui n'a que lui.
+            Route::MotDePasseRetirer => {
+                let (_, reelle) = installation_a_part(&c, f.nom());
+                compagnie::coffre::Coffre::sur(&reelle, reelle.join("pas-de-cle"), quand).poser_ouverture(&socle::secret::Secret::nouveau("exemple"), None).unwrap();
+                route_avec(&reelle, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")])
             }
             // Ce qui ne porte que sur une compagnie reelle, une fictive livree ou une compagnie creee en demo se joue dans
             // une installation a part.
@@ -441,7 +446,8 @@ fn drive_reprendre(c: &Path, exemple: Value) -> Value {
         let q = decoder(&r.requete);
         let dossiers = |l: Value| crate::outils::http_json(200, &json!({"files": l}));
         Some(match r.chemin.as_str() {
-            "/token" => crate::outils::http_json(200, &json!({"access_token": "essai", "expires_in": 3600})),
+            "/token" => crate::outils::http_json(200, &json!({"refresh_token": "essai", "access_token": "essai", "expires_in": 3600, "scope": ""})),
+            "/userinfo" => crate::outils::http_json(200, &json!({"email": "sauvegarde@exemple.invalid"})),
             "/drive/v3/files/entreprise-essai" => crate::outils::http(200, "application/json", &fiche),
             "/drive/v3/files" if q.contains("'root' in parents and mimeType") => dossiers(json!([{"id": "racine-essai", "name": "PuppetPaie"}])),
             "/drive/v3/files" if q.contains("'racine-essai' in parents and mimeType") => dossiers(json!([{"id": "cie-essai", "name": "La Reprise d'essai", "appProperties": {"puppetpaie_compagnie": "cie:0123456789abcdef0123456789abcdef", "puppetpaie_derniere": "2026-11-01T10:00"}}])),
@@ -455,7 +461,8 @@ fn drive_reprendre(c: &Path, exemple: Value) -> Value {
             _ => crate::outils::http(404, "text/plain", b""),
         })
     });
-    let r = route_avec(c, "drive-reprendre", exemple, "2026-11-02", &[(routes::coffre::VARIABLE_GOOGLE_ESSAIS, &google), (VARIABLE_ESSAIS, "exemple")]);
+    // En ligne de commande, la reprise lie d'abord le compte de l'accueil (rien ne le tient d'une commande a l'autre).
+    let r = avec_le_navigateur(c, "drive-reprendre", exemple, &google);
     let reprise = c.parent().unwrap().join("ajoutee-la-reprise-d-essai");
     assert!(reprise.join("config/entreprise.json").is_file() && reprise.join("COPIE-DE-DEVELOPPEMENT.json").is_file(), "drive-reprendre : la compagnie reprise n'est pas là : {}", r);
     r
@@ -485,8 +492,6 @@ fn decoder(t: &str) -> String {
 /// code a l'adresse locale qu'elle nomme) ; le faux Google rend un jeton et l'adresse du compte. `sous` : ou l'application
 /// de la compagnie se pose (la compagnie, ou l'installation pour l'accueil).
 fn google_autoriser(c: &Path, sous: &Path, route: &str, exemple: Value) -> Value {
-    use std::io::{BufRead, Read, Write};
-    use std::process::{Command, Stdio};
     let (google, _) = crate::outils::serveur(|r| {
         Some(match r.chemin.as_str() {
             "/token" => crate::outils::http_json(200, &json!({"refresh_token": "essai", "access_token": "essai", "scope": ""})),
@@ -497,6 +502,14 @@ fn google_autoriser(c: &Path, sous: &Path, route: &str, exemple: Value) -> Value
     // L'application du logiciel n'est livree qu'avec une version publiee : celle de la compagnie, inventee.
     std::fs::create_dir_all(sous.join("config")).unwrap();
     std::fs::write(sous.join("config/google.json"), json!({"client_id": "essai.apps.googleusercontent.com", "client_secret": "essai"}).to_string()).unwrap();
+    avec_le_navigateur(c, route, exemple, &google)
+}
+
+/// La route `route` jouee par `moteur route` sous le faux Google `google`, le test faisant le navigateur de
+/// l'autorisation (`google_autoriser`).
+fn avec_le_navigateur(c: &Path, route: &str, exemple: Value, google: &str) -> Value {
+    use std::io::{BufRead, Read, Write};
+    use std::process::{Command, Stdio};
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_moteur"));
     cmd.args(["route", "--racine", c.to_str().unwrap(), "--date", "2026-11-02"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     crate::outils::bac_a_sable(&mut cmd, c, "2026-11-02");
