@@ -11,11 +11,11 @@
 //! - la convention, dans la phrase qui la nomme, ou apres « IDCC » (`droit::clauses::idcc_imprime`) ;
 //! - le debut et la fin, apres « prend effet le » et « prend fin le », ou dans « du … au … » (« du 23 au 25 janvier
 //!   2026 », « du 23/01/2026 au 25/01/2026 ») ;
-//! - le travail : un nombre suivi du libelle d'une ligne de salaire (« 3 cachets de représentation »), et son prix
-//!   quand il le suit (« à 150,00 € ») ; sans prix, il ne compte que dans une phrase qui dit un montant brut (« dans un
-//!   délai de 24 heures » n'est pas du travail) ;
-//! - le brut total : un montant en euros que « brut » qualifie, le plus pres de lui avant lui dans sa phrase, qui
-//!   n'est pas le prix d'une unite.
+//! - le travail : un nombre (ou « un », « une ») suivi du libelle d'une ligne de salaire (« 3 cachets de
+//!   représentation »), et son prix quand il le suit (« à 150,00 € ») ; un nombre que la table dit un delai (« dans un
+//!   délai de 24 heures ») n'est pas du travail ;
+//! - le brut total : un montant en euros que « brut » qualifie, juste apres lui (« 600 euros bruts ») ou le plus pres
+//!   de lui avant lui dans sa phrase, qui n'est pas le prix d'une unite.
 //!
 //! Deux valeurs distinctes pour une meme chose n'en font aucune : rien ne se devine (regle 1), et la route la demande.
 
@@ -23,7 +23,7 @@ use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Unite};
 use droit::emplois::Metier;
 use droit::fiche::Idcc;
 use engagement::ligne::QuantiteDeLigne;
-use socle::date::{Jour, Periode};
+use socle::date::Jour;
 use socle::echec::R;
 use socle::forme::Nombre;
 use socle::grandeurs::{Montant, MontantUnitaire};
@@ -44,15 +44,20 @@ struct TableEcrite {
     _note: String,
     employeur: Vec<String>,
     emploi: Vec<String>,
+    apres_emploi: Vec<String>,
     convention: Vec<String>,
+    idcc: Vec<String>,
     debut: Vec<String>,
     fin: Vec<String>,
+    apres_date: Vec<String>,
     du: Vec<String>,
     au: Vec<String>,
     prix: Vec<String>,
     euros: Vec<String>,
     brut: Vec<String>,
     net: Vec<String>,
+    delai: Vec<String>,
+    un: Vec<String>,
 }
 
 /// Des libelles, chacun en ses mots canoniques.
@@ -62,15 +67,24 @@ type Libelles = Vec<Vec<String>>;
 pub struct LecteurDeContrats {
     employeur: Libelles,
     emploi: Libelles,
+    /// Ce qui se passe entre le libelle de l'emploi et sa valeur (« de », « d' »).
+    apres_emploi: Libelles,
     convention: Libelles,
+    idcc: Libelles,
     debut: Libelles,
     fin: Libelles,
+    /// Ce qui se passe entre le libelle d'une date et la date (« le »).
+    apres_date: Libelles,
     du: Libelles,
     au: Libelles,
     prix: Libelles,
     euros: Libelles,
     brut: Libelles,
     net: Libelles,
+    /// Ce qui dit que le nombre qui suit est une duree, pas du travail (« délai de »).
+    delai: Libelles,
+    /// Le nombre un, ecrit en lettres (« une prime »).
+    un: Libelles,
     lignes: bulletin_lu::Table,
     rubriques: Vec<droit::catalogue::Rubrique>,
 }
@@ -86,8 +100,10 @@ pub struct ContratImprime {
     /// Le metier du catalogue que l'emploi nomme, lui seul.
     pub metier: Option<Metier>,
     pub idcc: Option<Idcc>,
-    pub periode: Option<Periode>,
-    /// Le travail, dans l'ordre du contrat.
+    /// Le premier jour, et le dernier : chacun absent quand il ne se lit pas, ou se lit deux fois differemment.
+    pub debut: Option<Jour>,
+    pub fin: Option<Jour>,
+    /// Le travail, dans l'ordre du contrat : chaque ligne de salaire qu'il imprime, primes comprises.
     pub travail: Vec<TravailImprime>,
     /// Le brut total.
     pub brut: Option<Montant>,
@@ -102,6 +118,9 @@ pub struct TravailImprime {
     pub libelle: String,
     pub unite: Unite,
     pub regle: RegleDeRubrique,
+    /// Son travail se declare en heures ou en cachets (`droit::catalogue::Rubrique::declaree_en`) : la ligne que le
+    /// minimum d'une convention regarde.
+    pub declaree: bool,
     pub quantite: QuantiteDeLigne,
     /// La quantite, telle qu'elle s'imprime : ce qui partage le brut quand le prix ne s'imprime pas.
     pub nombre: Nombre,
@@ -172,8 +191,12 @@ fn mots_des_lignes<'a>(lignes: impl IntoIterator<Item = &'a str>) -> Vec<Mot> {
     while i + 1 < mots.len() {
         let (a, b) = (&mots[i], &mots[i + 1]);
         let groupe = |t: &str| t.len() <= 3 && !t.is_empty() && t.chars().all(|c| c.is_ascii_digit());
+        // Trois chiffres, et ses decimales quand il en a.
         let milliers = |t: &str| {
-            let (ent, dec) = t.split_once([',', '.']).unwrap_or((t, ""));
+            let (ent, dec) = match t.split_once([',', '.']) {
+                Some(deux) => deux,
+                None => (t, ""),
+            };
             ent.len() == 3 && ent.chars().all(|c| c.is_ascii_digit()) && dec.chars().all(|c| c.is_ascii_digit())
         };
         if groupe(&a.ecrit) && milliers(&b.ecrit) && !b.ligne_neuve {
@@ -224,6 +247,25 @@ fn ecrits(mots: &[Mot]) -> String {
     t
 }
 
+/// Le rang du premier mot de `de..` qui finit ce qu'on lit (`finit`), ou la fin du texte quand aucun ne le finit.
+fn jusqu_a(mots: &[Mot], de: usize, finit: impl Fn(usize) -> bool) -> usize {
+    let mut k = de;
+    while k < mots.len() && !finit(k) {
+        k += 1;
+    }
+    k
+}
+
+/// Le rang du premier mot apres `i` qui ne porte aucun des libelles `ls` (« de », « le ») : ce qui se passe entre un
+/// libelle et sa valeur.
+fn passe(mots: &[Mot], i: usize, ls: &Libelles) -> usize {
+    let mut k = i;
+    while let Some(n) = porte_l_un(mots, k, ls) {
+        k += n;
+    }
+    k
+}
+
 /// Le mot est-il une ponctuation qui clot ce qui le precede (une valeur, une phrase) ?
 fn clot(m: &Mot) -> bool {
     matches!(m.ecrit.as_str(), "," | ";" | "." | "(" | ")" | "«" | "»" | "!" | "?" | "[" | "]")
@@ -245,15 +287,20 @@ impl LecteurDeContrats {
         Ok(LecteurDeContrats {
             employeur: libelles(&t.employeur, "employeur")?,
             emploi: libelles(&t.emploi, "emploi")?,
+            apres_emploi: libelles(&t.apres_emploi, "apres_emploi")?,
             convention: libelles(&t.convention, "convention")?,
+            idcc: libelles(&t.idcc, "idcc")?,
             debut: libelles(&t.debut, "debut")?,
             fin: libelles(&t.fin, "fin")?,
+            apres_date: libelles(&t.apres_date, "apres_date")?,
             du: libelles(&t.du, "du")?,
             au: libelles(&t.au, "au")?,
             prix: libelles(&t.prix, "prix")?,
             euros: libelles(&t.euros, "euros")?,
             brut: libelles(&t.brut, "brut")?,
             net: libelles(&t.net, "net")?,
+            delai: libelles(&t.delai, "delai")?,
+            un: libelles(&t.un, "un")?,
             lignes: bulletin_lu::Table::livree()?,
             rubriques: droit::catalogue::livrees()?,
         })
@@ -287,20 +334,21 @@ impl LecteurDeContrats {
     pub fn lire_le_texte<'a>(&self, lignes: impl IntoIterator<Item = &'a str>) -> R<ContratImprime> {
         let mots = mots_des_lignes(lignes);
         let (travail, prix_lus) = self.travail(&mots);
-        let travail = self.sans_le_travail_hors_remuneration(&mots, travail);
         let mut uniques: Vec<TravailImprime> = Vec::new();
-        for (_, t) in travail {
+        for t in travail {
             if !uniques.contains(&t) {
                 uniques.push(t);
             }
         }
         let (emploi, metier) = self.emploi(&mots)?;
+        let (debut, fin) = self.periode(&mots);
         Ok(ContratImprime {
             employeur: self.employeur(&mots),
             emploi,
             metier,
             idcc: self.convention(&mots)?,
-            periode: self.periode(&mots),
+            debut,
+            fin,
             travail: uniques,
             brut: self.brut(&mots, &prix_lus),
         })
@@ -312,7 +360,7 @@ impl LecteurDeContrats {
         for i in 0..mots.len() {
             let Some(n) = porte_l_un(mots, i, &self.employeur) else { continue };
             let debut = i + n;
-            let fin = (debut..mots.len()).find(|&k| (k > debut && mots[k].ligne_neuve) || matches!(mots[k].ecrit.as_str(), "," | ";" | "." | "(" | "—" | "–")).unwrap_or(mots.len());
+            let fin = jusqu_a(mots, debut, |k| (k > debut && mots[k].ligne_neuve) || matches!(mots[k].ecrit.as_str(), "," | ";" | "." | "(" | "—" | "–"));
             if fin > debut {
                 lus.push(ecrits(&mots[debut..fin]));
             }
@@ -326,14 +374,12 @@ impl LecteurDeContrats {
         let mut lus: Vec<(String, Option<Metier>)> = Vec::new();
         for i in 0..mots.len() {
             let Some(n) = porte_l_un(mots, i, &self.emploi) else { continue };
-            let mut debut = i + n;
-            while debut < mots.len() && matches!(mots[debut].canon.as_str(), "de" | "d'" | "du" | ":") {
-                debut += 1;
-            }
-            let fin = (debut..mots.len()).find(|&k| (k > debut && mots[k].ligne_neuve) || clot(&mots[k]) || mots[k].ecrit == ":").unwrap_or(mots.len());
+            let debut = passe(mots, i + n, &self.apres_emploi);
+            let fin = jusqu_a(mots, debut, |k| (k > debut && mots[k].ligne_neuve) || clot(&mots[k]) || mots[k].ecrit == ":");
             if fin <= debut {
                 continue;
             }
+            // Le plus long debut de la valeur qui nomme un metier ; aucun : la valeur entiere, sans metier.
             let mut trouve = None;
             for f in (debut + 1..=fin).rev() {
                 let texte = ecrits(&mots[debut..f]);
@@ -342,7 +388,10 @@ impl LecteurDeContrats {
                     break;
                 }
             }
-            lus.push(trouve.unwrap_or_else(|| (ecrits(&mots[debut..fin]), None)));
+            lus.push(match trouve {
+                Some(lu) => lu,
+                None => (ecrits(&mots[debut..fin]), None),
+            });
         }
         let metiers: Vec<_> = lus.iter().filter_map(|(_, m)| m.as_ref().map(|m| m.code.clone())).collect();
         let ecrits_lus: Vec<String> = lus.iter().map(|(e, _)| e.clone()).collect();
@@ -363,7 +412,7 @@ impl LecteurDeContrats {
         let mut lues = Vec::new();
         for i in 0..mots.len() {
             if let Some(n) = porte_l_un(mots, i, &self.convention) {
-                let fin = (i + n..mots.len()).find(|&k| mots[k].ecrit == ".").unwrap_or(mots.len());
+                let fin = jusqu_a(mots, i + n, |k| mots[k].ecrit == ".");
                 let phrase = &mots[i + n..fin];
                 let entre = phrase.iter().position(|m| m.ecrit == "«").and_then(|a| phrase[a..].iter().position(|m| m.ecrit == "»").map(|b| &phrase[a + 1..a + b]));
                 let lue = match droit::clauses::idcc_imprime(&ecrits(phrase))? {
@@ -374,7 +423,7 @@ impl LecteurDeContrats {
                     },
                 };
                 lues.extend(lue);
-            } else if mots[i].canon == "idcc" {
+            } else if porte_l_un(mots, i, &self.idcc).is_some() {
                 let fin = (i + 4).min(mots.len());
                 lues.extend(droit::clauses::idcc_imprime(&ecrits(&mots[i..fin]))?);
             }
@@ -389,7 +438,12 @@ impl LecteurDeContrats {
         if let Some(j) = lire_date(&m.ecrit) {
             return Some((DateLue::Entiere(j), 1));
         }
-        let jour: u32 = m.canon.strip_suffix("er").unwrap_or(&m.canon).parse().ok().filter(|j| (1..=31).contains(j))?;
+        // « 1er » : le numero du jour, sans son suffixe.
+        let chiffres = match m.canon.strip_suffix("er") {
+            Some(c) => c,
+            None => m.canon.as_str(),
+        };
+        let jour: u32 = chiffres.parse().ok().filter(|j| (1..=31).contains(j))?;
         let mois = mots.get(i + 1).and_then(|x| socle::mois::MoisDeLAnnee::TOUS.iter().find(|n| jetons(n.nom(socle::mois::Graphie::Accentuee)).concat() == x.canon));
         match mois {
             Some(mois) => {
@@ -404,16 +458,11 @@ impl LecteurDeContrats {
         }
     }
 
-    /// La periode : du plus tot des debuts au plus tard des fins, dits par leurs libelles ou par « du … au … ».
-    fn periode(&self, mots: &[Mot]) -> Option<Periode> {
+    /// Le debut et la fin, dits par leurs libelles ou par « du … au … » : deux debuts (ou deux fins) distincts n'en font
+    /// aucun, et la route le demande.
+    fn periode(&self, mots: &[Mot]) -> (Option<Jour>, Option<Jour>) {
         let (mut debuts, mut fins): (Vec<Jour>, Vec<Jour>) = (Vec::new(), Vec::new());
-        let apres = |i: usize| {
-            let mut k = i;
-            while k < mots.len() && matches!(mots[k].canon.as_str(), "le" | ":" | "du" | "au") {
-                k += 1;
-            }
-            k
-        };
+        let apres = |i: usize| passe(mots, i, &self.apres_date);
         for i in 0..mots.len() {
             if let Some(n) = porte_l_un(mots, i, &self.debut) {
                 if let Some((DateLue::Entiere(j), _)) = Self::date(mots, apres(i + n)) {
@@ -437,8 +486,7 @@ impl LecteurDeContrats {
                 }
             }
         }
-        let (debut, fin) = (debuts.into_iter().min()?, fins.into_iter().max()?);
-        Periode::du_au(debut, fin).ok()
+        (une_seule(debuts), une_seule(fins))
     }
 
     /// Un montant en euros a partir du mot `i` : le nombre, et ce qu'il prend de mots avec son euro.
@@ -448,19 +496,26 @@ impl LecteurDeContrats {
         Some((n, 1 + e))
     }
 
-    /// LE TRAVAIL : chaque nombre suivi du libelle d'une ligne de salaire, avec le rang de son nombre ; et les rangs des
-    /// montants qui en sont le prix.
-    fn travail(&self, mots: &[Mot]) -> (Vec<(usize, TravailImprime)>, Vec<usize>) {
+    /// LE TRAVAIL : chaque nombre suivi du libelle d'une ligne de salaire ; et les rangs des montants qui en sont le prix.
+    fn travail(&self, mots: &[Mot]) -> (Vec<TravailImprime>, Vec<usize>) {
         let mut travail = Vec::new();
         let mut prix_lus = Vec::new();
         let mut i = 0;
         while i < mots.len() {
-            let Some(nombre) = lire_nombre(&mots[i].ecrit) else {
+            // Un nombre en chiffres, ou le nombre un en lettres (« une prime ») ; qu'un delai annonce (« délai de 24
+            // heures ») n'est pas du travail.
+            let nombre = match (lire_nombre(&mots[i].ecrit), porte_l_un(mots, i, &self.un)) {
+                (Some(n), _) => Some(n),
+                (None, Some(1)) => lire_nombre("1"),
+                (None, _) => None,
+            };
+            let annonce_un_delai = self.delai.iter().any(|l| l.len() <= i && porte(mots, i - l.len(), l));
+            let Some(nombre) = nombre.filter(|_| !annonce_un_delai) else {
                 i += 1;
                 continue;
             };
             // Le plus long libelle qui suit, jusqu'a la ponctuation.
-            let borne = (i + 1..mots.len()).find(|&k| clot(&mots[k]) || mots[k].ecrit == ":" || mots[k].ecrit == "€").unwrap_or(mots.len()).min(i + 9);
+            let borne = jusqu_a(mots, i + 1, |k| clot(&mots[k]) || mots[k].ecrit == ":" || mots[k].ecrit == "€").min(i + 9);
             let mut lue = None;
             for f in (i + 2..=borne).rev() {
                 if let Some(code) = self.lignes.ligne_nommee(&ecrits(&mots[i + 1..f])).and_then(|l| l.rubrique.clone()) {
@@ -494,39 +549,28 @@ impl LecteurDeContrats {
                     suite = f + n + e;
                 }
             }
-            travail.push((i, TravailImprime { rubrique: code, libelle: r.libelle.clone(), unite: r.unite, regle: r.regle(), quantite, nombre, prix }));
+            travail.push(TravailImprime { rubrique: code, libelle: r.libelle.clone(), unite: r.unite, regle: r.regle(), declaree: r.declaree_en().is_some(), quantite, nombre, prix });
             i = suite;
         }
         (travail, prix_lus)
     }
 
-    /// Le travail sans prix ne compte que dans une phrase qui dit un montant brut : « dans un délai de 24 heures » n'est
-    /// pas du travail.
-    fn sans_le_travail_hors_remuneration(&self, mots: &[Mot], travail: Vec<(usize, TravailImprime)>) -> Vec<(usize, TravailImprime)> {
-        travail
-            .into_iter()
-            .filter(|(i, t)| {
-                if t.prix.is_some() {
-                    return true;
-                }
-                let debut = (0..*i).rev().find(|&k| mots[k].ecrit == ".").map_or(0, |k| k + 1);
-                let fin = (*i..mots.len()).find(|&k| mots[k].ecrit == ".").unwrap_or(mots.len());
-                (debut..fin).any(|k| porte_l_un(mots, k, &self.brut).is_some())
-            })
-            .collect()
-    }
-
-    /// LE BRUT TOTAL : chaque montant en euros que « brut » qualifie, le plus pres avant lui dans sa phrase, et qui n'est
-    /// pas un prix ; deux montants distincts n'en font aucun.
+    /// LE BRUT TOTAL : chaque montant en euros que « brut » qualifie, juste apres lui ou le plus pres avant lui dans sa
+    /// phrase, et qui n'est pas un prix ; deux montants distincts n'en font aucun.
     fn brut(&self, mots: &[Mot], prix_lus: &[usize]) -> Option<Montant> {
         let mut lus = Vec::new();
         for i in 0..mots.len() {
             if prix_lus.contains(&i) {
                 continue;
             }
-            let Some((n, _)) = self.en_euros(mots, i) else { continue };
-            let mut qualifie = None;
-            for k in (i.saturating_sub(8)..i).rev() {
+            let Some((n, pris)) = self.en_euros(mots, i) else { continue };
+            // « 600 euros bruts » : le mot qui suit le montant le qualifie d'abord.
+            let mut qualifie = match (porte_l_un(mots, i + pris, &self.brut), porte_l_un(mots, i + pris, &self.net)) {
+                (Some(_), _) => Some(true),
+                (None, Some(_)) => Some(false),
+                (None, None) => None,
+            };
+            for k in (i.saturating_sub(8)..i).rev().filter(|_| qualifie.is_none()) {
                 if mots[k].ecrit == "." {
                     break;
                 }

@@ -90,7 +90,7 @@
 //! lu par son texte se confronte a la grille des minima de la convention qu'il imprime, pour le metier que son emploi
 //! nomme, par le chemin de l'aide et de l'avertissement d'une compagnie (`minimum_du_bulletin`,
 //! `engagement::minima::minimum_d_une_piece`) ; sous le minimum, la ligne de sa piece le dit, chiffres et article a
-//! l'appui (`SousLeMinimumDit`). Quand le bulletin ne permet pas de comparer, la page ne dit rien et un incident part
+//! l'appui (`MinimumDit`). Quand le bulletin ne permet pas de comparer, la page ne dit rien et un incident part
 //! chez l'editeur, sans rien de personnel (`noter_les_minimums_non_compares`). Une ligne prevue, une AEM, un certificat,
 //! une image ne se comparent pas.
 //!
@@ -1928,7 +1928,7 @@ struct CeQuiSeDitDUnFichier {
     /// Ses valeurs lues sur l'image qui restent a verifier, chacune avec le bout de l'image ou elle se lit.
     a_verifier: Vec<BoutAVerifier>,
     /// Ses paies sous le minimum de leur convention (`minimum_du_bulletin`).
-    minimums: Vec<SousLeMinimumDit>,
+    minimums: Vec<MinimumDit>,
     /// Ce que sa ligne dit toujours, quoi qu'il s'en lise d'autre, avec ce qu'il faut faire (`a_faire_dire` : une
     /// archive rangee dedans qui ne s'ouvre pas).
     a_faire: Vec<String>,
@@ -1940,24 +1940,26 @@ struct CeQuiSeDitDUnFichier {
     trop_ancienne: Option<Jour>,
 }
 
-/// UNE PAIE D'UN BULLETIN DEPOSE SOUS LE MINIMUM DE SA CONVENTION, sur la ligne de sa piece (la maquette de Leandre du
-/// 04/12/2026, ticket #736) : la phrase, chiffres a l'appui, et le lien qui ouvre l'article qui fixe le minimum
-/// (`droit::source::TexteALire::l_article`, l'adresse de la bulle « i » du logiciel).
+/// UNE LIGNE D'UNE PIECE DEPOSEE COMPAREE AU MINIMUM DE SA CONVENTION, sur la ligne de sa piece : une paie d'un
+/// bulletin sous le minimum (la maquette de Leandre du 04/12/2026, ticket #736), une ligne de travail d'un contrat
+/// (route `relecture-des-contrats`) ; la phrase, chiffres a l'appui, et le lien qui ouvre l'article qui fixe le minimum
+/// (`droit::source::TexteALire`, l'adresse de la bulle « i » du logiciel).
 #[derive(Debug, Serialize)]
-struct SousLeMinimumDit {
-    phrase: String,
-    lire: droit::source::TexteALire,
+pub(crate) struct MinimumDit {
+    pub(crate) phrase: String,
+    pub(crate) lire: droit::source::TexteALire,
 }
 
-/// UNE PAIE D'UN BULLETIN DEPOSE QUI NE SE COMPARE PAS AU MINIMUM DE SA CONVENTION, telle qu'elle part chez l'editeur
-/// (`noter_les_minimums_non_compares`) : rien de personnel, ni nom, ni NIR, ni montant ; la convention lue, l'emploi tel
-/// qu'imprime, la regle de la rubrique de la ligne, et ce qui a manque.
+/// UNE LIGNE D'UNE PIECE DEPOSEE QUI NE SE COMPARE PAS AU MINIMUM DE SA CONVENTION (une paie d'un bulletin, une ligne
+/// de travail d'un contrat), telle qu'elle part chez l'editeur (`noter_les_minimums_non_compares`) : rien de personnel,
+/// ni nom, ni NIR, ni montant ; la convention lue, l'emploi tel qu'imprime, la regle de la rubrique de la ligne, et ce
+/// qui a manque.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-struct MinimumNonCompare {
-    idcc: Option<droit::fiche::Idcc>,
-    emploi: Option<String>,
-    rubrique: Option<droit::catalogue::RegleDeRubrique>,
-    manque: engagement::minima::ManqueAuMinimum,
+pub(crate) struct MinimumNonCompare {
+    pub(crate) idcc: Option<droit::fiche::Idcc>,
+    pub(crate) emploi: Option<String>,
+    pub(crate) rubrique: Option<droit::catalogue::RegleDeRubrique>,
+    pub(crate) manque: engagement::minima::ManqueAuMinimum,
 }
 
 /// LES DATES D'UNE PAIE, en mots : « du 12/05/2026 au 15/05/2026 », « le 12/05/2026 », ou sa seule fin quand son debut
@@ -2080,7 +2082,7 @@ impl DitDesPieces {
     }
 
     /// Une paie du fichier pose d'ou vient `chemin` sous le minimum de sa convention.
-    fn sous_le_minimum(&mut self, chemin: &str, dit: SousLeMinimumDit) {
+    fn sous_le_minimum(&mut self, chemin: &str, dit: MinimumDit) {
         self.fichiers.entry(fichier_pose(chemin).to_string()).or_default().minimums.push(dit);
     }
 
@@ -2684,22 +2686,34 @@ fn minimum_du_bulletin(
             minuscule(&s.metier),
             idcc
         );
-        pieces.sous_le_minimum(nom, SousLeMinimumDit { phrase, lire: droit::source::TexteALire::l_article(&idcc, &s.sources) });
+        pieces.sous_le_minimum(nom, MinimumDit { phrase, lire: droit::source::TexteALire::l_article(&idcc, &s.sources) });
     }
     Ok(())
 }
 
-/// LES PAIES DES BULLETINS DEPOSES QUI NE SE COMPARENT PAS AU MINIMUM DE LEUR CONVENTION (`minimum_du_bulletin`) : un
+/// D'OU VIENNENT LES LIGNES QUI NE SE COMPARENT PAS AU MINIMUM (`noter_les_minimums_non_compares`) : la page des droits
+/// (les paies des bulletins deposes) ou la relecture des contrats (les lignes de travail d'un contrat depose) ; ce que
+/// l'incident nomme (`ou`), et ce que son resume dit de la ligne (`quoi`).
+pub(crate) struct PiecesComparees {
+    pub(crate) ou: &'static str,
+    pub(crate) quoi: &'static str,
+}
+
+/// Les paies des bulletins deposes sur la page des droits.
+const BULLETINS_DEPOSES: PiecesComparees = PiecesComparees { ou: "droits/minimum", quoi: "Droits : une paie d'un bulletin déposé" };
+
+/// LES LIGNES DES PIECES DEPOSEES QUI NE SE COMPARENT PAS AU MINIMUM DE LEUR CONVENTION (`minimum_du_bulletin`, la
+/// relecture d'un contrat) : un
 /// incident chacune, pour l'editeur, par le journal des incidents du poste (la boite du poste : la route est sans
 /// compagnie), puis l'envoi ordinaire (`incidents::envoyer`, qui ne part que si l'envoi a l'editeur est actif ; dans
-/// l'onglet du navigateur, l'envoi de la demo). La page n'en dit rien (Léandre, 28/11/2026 : « Elle dit rien ! Simple.
+/// l'onglet du navigateur, l'envoi de la demo). La page des droits n'en dit rien (Léandre, 28/11/2026 : « Elle dit rien ! Simple.
 /// Par contre si on lit pas ça fait un incident pour nous »). Le genre nomme la cause (ce qui a manque, la convention) ;
 /// le resume dit l'emploi imprime et la rubrique. Une cause deja au journal, au meme resume, ne se note plus : la route
 /// se recalcule a chaque saisie. Un journal qui ne se lit pas, ou un incident qui ne s'ecrit pas, se dit au fil et ne
 /// retient pas la route.
-fn noter_les_minimums_non_compares(inst: &Path, non_comparees: &[MinimumNonCompare]) {
+pub(crate) fn noter_les_minimums_non_compares(inst: &Path, pieces: &PiecesComparees, non_comparees: &[MinimumNonCompare]) {
     use compagnie::incidents;
-    const OU: &str = "droits/minimum";
+    let ou = pieces.ou;
     if non_comparees.is_empty() {
         return;
     }
@@ -2724,15 +2738,16 @@ fn noter_les_minimums_non_compares(inst: &Path, non_comparees: &[MinimumNonCompa
             .chain(n.rubrique.as_ref().map(|r| format!("rubrique {}", r)))
             .collect();
         let resume = format!(
-            "Droits : une paie d'un bulletin déposé ne se compare pas au minimum de sa convention : {} ({}).",
+            "{} ne se compare pas au minimum de sa convention : {} ({}).",
+            pieces.quoi,
             n.manque.dit(),
             dit.join(" ; "),
         );
-        let empreinte = incidents::empreinte(incidents::LOGICIEL, OU, &genre);
+        let empreinte = incidents::empreinte(incidents::LOGICIEL, ou, &genre);
         if deja.iter().any(|(e, r)| *e == empreinte && *r == resume) {
             continue;
         }
-        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou: OU, quoi: &genre, detail: n, trace: None, sans_contexte: true };
+        let note = incidents::Note { nature: incidents::LOGICIEL, resume: &resume, ou, quoi: &genre, detail: n, trace: None, sans_contexte: true };
         match incidents::noter(racine, &note) {
             Ok(Some(_)) => notes += 1,
             Ok(None) => {}
@@ -3958,7 +3973,7 @@ struct PieceDite {
     sur_image: Option<usize>,
     /// Ses paies sous le minimum de leur convention (un bulletin depose), chacune sa phrase et son lien vers l'article.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    minimums: Vec<SousLeMinimumDit>,
+    minimums: Vec<MinimumDit>,
 }
 
 /// CE QUE LA ROUTE LIT DE CHAQUE PIECE, sous « Avancé » : une phrase par piece lue (sa page, ce qu'elle atteste, ce qui
@@ -4142,7 +4157,7 @@ fn droits_des_pieces(inst: &Path, ecartees: Ecartees) -> R<DroitsDesPieces> {
         std::fs::remove_dir_all(&travail).map_err(|e| socle::echec::du_disque(&travail, &e).reclasser(Classe::Disque))?;
     }
     let DossierDesPieces { attestees, pieces, non_comparees } = lu?;
-    noter_les_minimums_non_compares(inst, &non_comparees);
+    noter_les_minimums_non_compares(inst, &BULLETINS_DEPOSES, &non_comparees);
     // Les personnes des pieces, par leur NIR, chacune son nom tel qu'une piece l'imprime.
     let mut personnes: BTreeMap<Nir, Option<String>> = BTreeMap::new();
     for a in &attestees {

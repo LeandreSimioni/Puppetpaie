@@ -430,6 +430,31 @@ pub fn socle_livre_lu(an: Annee) -> R<Option<Pile>> {
     Ok(Some(crate::forme_bareme::lire_le_socle(&fichier, &jour, None)?.0))
 }
 
+/// LES TARIFS DE LA CONVENTION `idcc` A `jour` SANS COMPAGNIE (un contrat depose, la route `relecture-des-contrats`) :
+/// le socle livre de l'annee et la couche de cette convention, comme `Contexte::tarifs_conventionnels` les lit, sans
+/// surcouche ni organisation patronale (aucune fiche ne la dit). `None` : le logiciel n'a pas le bareme de l'annee, ou
+/// ni le socle ni la convention n'en fixent ; `Ok(Err)` : la convention n'a pas de couche dans le socle de l'annee.
+pub fn tarifs_conventionnels_livres(idcc: &Idcc, jour: &Jour) -> R<Result<Option<crate::forme_bareme::Tarifs>, socle::echec::Echec>> {
+    let Some(fichier) = fichier_du_socle(&dossier_du_code().join("baremes"), jour.annee())? else { return Ok(Ok(None)) };
+    let (socle_an, _) = crate::forme_bareme::lire_le_socle(&fichier, jour, None)?;
+    let de_la_convention = match convention(&socle_an, idcc) {
+        Ok(couche) => couche.and_then(|c| c.tarifs_conventionnels.clone()),
+        Err(non_couverte) => return Ok(Err(non_couverte.into())),
+    };
+    // La couche de la convention remplace les tarifs du socle, comme a la fonte.
+    Ok(Ok(match de_la_convention {
+        Some(de_la_convention) => Some(de_la_convention),
+        None => socle_an.tarifs_conventionnels,
+    }))
+}
+
+/// LE SMIC HORAIRE LIVRE A `jour`, sans compagnie (`socle_livre_lu`, `smic_en_vigueur`) ; `None` : le logiciel n'a pas
+/// le bareme de l'annee, ou aucun SMIC n'y vaut encore ce jour-la.
+pub fn smic_livre_au(jour: &Jour) -> R<Option<MontantUnitaire>> {
+    let Some(pile) = socle_livre_lu(jour.annee())? else { return Ok(None) };
+    Ok(smic_en_vigueur(&pile.smic_horaire, jour)?.map(|(_, v)| socle::grandeurs::courte(v)))
+}
+
 /// CE QUE LE LOGICIEL NE LIVRE PAS POUR CALCULER UNE PAIE DE L'ANNEE `an` : le bareme de l'annee (`BaremeAbsent`), ou
 /// la couche de la convention collective de la compagnie dans le socle de l'annee, absente (`SansCouche` ; `couvertes` :
 /// celles que le socle couvre) ou relevee sans etre confirmee (`NonConfirmee`). Rien que la compagnie saisisse : ce qui
