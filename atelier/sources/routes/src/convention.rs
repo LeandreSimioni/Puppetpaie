@@ -527,14 +527,16 @@ pub(crate) fn poser_le_texte_envoye(racine: &std::path::Path, idcc: &Idcc) -> R<
 }
 
 /// LE TEXTE QUE LE LOGICIEL ENVOIE de la convention `idcc` (`envoye_sous` dans le dossier des donnees livrees), lu ; aucun
-/// quand le logiciel n'envoie pas son texte. C'est ce qui dit qu'une convention est prise en charge (la route
-/// `conventions-prises`) : le fichier est la, rien ne l'ecrit ailleurs.
+/// quand le logiciel n'envoie pas son texte (`ENVOYEES`, la seule liste qui le dit). Une convention envoyee dont le
+/// fichier manque est une installation abimee : l'erreur remonte, comme pour `poser_le_texte_envoye`.
 pub(crate) fn texte_envoye(idcc: &Idcc) -> R<Option<TexteDeLaConvention>> {
-    let envoye = droit::texte_de_convention::envoye_sous(&socle::fichiers::dossier_du_code(), idcc);
-    match octets_envoyes(&envoye)? {
-        Some(octets) => Ok(Some(texte_envoye_lu(&octets, &envoye, idcc)?)),
-        None => Ok(None),
+    use droit::texte_de_convention::{envoye_sous, ENVOYEES};
+    if !ENVOYEES.contains(idcc) {
+        return Ok(None);
     }
+    let envoye = envoye_sous(&socle::fichiers::dossier_du_code(), idcc);
+    let octets = octets_envoyes(&envoye)?.ok_or_else(|| socle::echec::du_disque(&envoye, &std::io::Error::from(std::io::ErrorKind::NotFound)))?;
+    Ok(Some(texte_envoye_lu(&octets, &envoye, idcc)?))
 }
 
 /// Les octets du texte envoye `envoye`, decompresses ; aucun s'il n'est pas la.

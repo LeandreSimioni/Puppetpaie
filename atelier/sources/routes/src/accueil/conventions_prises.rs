@@ -1,6 +1,7 @@
 //! LES CONVENTIONS PRISES EN CHARGE (`conventions-prises`) : une route de l'installation, sans compagnie. Elle rend les
 //! conventions que le logiciel vise (`droit::conventions_visees`), dans leur ordre, chacune cochee quand le logiciel envoie
-//! son texte entier (`convention::texte_envoye`), avec le jour ou ce texte est a jour (`SourceDuTexte::a_jour_du`).
+//! son texte entier (`convention::texte_envoye`), avec le jour de la derniere mise a jour de ce texte
+//! (`SourceDuTexte::mis_a_jour_le`).
 //! L'accueil de puppetpaie.fr en garde la reponse (`atelier/site/conventions-prises.js`, qu'un test de structure tient
 //! egale a la route) et la dessine sans charger le moteur.
 
@@ -71,7 +72,7 @@ fn conventions_prises() -> R<ConventionsPrises> {
         let texte = crate::convention::texte_envoye(&v.idcc)?;
         conventions.push(LigneDeConvention {
             prise: texte.is_some(),
-            phrase: texte.map(|t| socle::phrase!("Texte à jour du {}", t.source.a_jour_du().jj_mm_aaaa())),
+            phrase: texte.map(|t| socle::phrase!("Mis à jour le {}", t.source.mis_a_jour_le().jj_mm_aaaa())),
             idcc: v.idcc,
             nom: v.nom,
         });

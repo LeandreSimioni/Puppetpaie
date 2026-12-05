@@ -110,8 +110,8 @@ pub struct TexteDeLaConvention {
 /// D'OU VIENT LE TEXTE D'UNE CONVENTION : la base KALI de la DILA, son archive globale, puis les livraisons parues depuis,
 /// jusqu'a la derniere (l'atelier les lit, `releve::texte_kali`). Le fichier l'ecrit en une phrase, sa note `source`
 /// (« Base KALI de la DILA (open data) : l'archive …, puis 16 livraison(s) jusqu'à celle du 01/12/2026. »), et elle se
-/// lit a la porte, en sa forme : une phrase qui ne se recrit pas a l'identique ne passe pas. Le jour ou le texte est a
-/// jour en vient (`a_jour_du`), et non du jour de sa fabrication (`fabrique_le`).
+/// lit a la porte, en sa forme : une phrase qui ne se recrit pas a l'identique ne passe pas. Le jour de la derniere mise
+/// a jour du texte en vient (`mis_a_jour_le`), et non du jour de sa fabrication (`fabrique_le`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceDuTexte {
     archive: ArchiveKali,
@@ -164,8 +164,10 @@ impl SourceDuTexte {
         SourceDuTexte { archive, livraisons }
     }
 
-    /// LE JOUR OU LE TEXTE EST A JOUR : celui de la derniere livraison lue, sinon celui de l'archive globale.
-    pub fn a_jour_du(&self) -> Jour {
+    /// LE JOUR DE LA DERNIERE MISE A JOUR DU TEXTE : celui de la derniere livraison lue, sinon celui de l'archive globale.
+    /// Le releve ne reecrit un texte que s'il change (`releve::texte_kali`, `deja_ecrit`) : c'est le jour ou il a change
+    /// pour la derniere fois, pas celui ou on l'a verifie.
+    pub fn mis_a_jour_le(&self) -> Jour {
         match self.livraisons {
             Some(l) => l.derniere,
             None => self.archive.du,

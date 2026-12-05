@@ -5,8 +5,8 @@ window.conventionsPrises = {
   "phrase": "2 conventions prises en charge sur 13.",
   "titre": "Conventions prises en charge",
   "conventions": [
-    {"idcc": "3090", "nom": "Entreprises du secteur privé du spectacle vivant", "prise": true, "phrase": "Texte à jour du 01/12/2026"},
-    {"idcc": "1285", "nom": "Entreprises artistiques et culturelles", "prise": true, "phrase": "Texte à jour du 01/12/2026"},
+    {"idcc": "3090", "nom": "Entreprises du secteur privé du spectacle vivant", "prise": true, "phrase": "Mis à jour le 01/12/2026"},
+    {"idcc": "1285", "nom": "Entreprises artistiques et culturelles", "prise": true, "phrase": "Mis à jour le 01/12/2026"},
     {"idcc": "3097", "nom": "Production cinématographique", "prise": false},
     {"idcc": "2642", "nom": "Production audiovisuelle", "prise": false},
     {"idcc": "2412", "nom": "Production de films d’animation", "prise": false},
