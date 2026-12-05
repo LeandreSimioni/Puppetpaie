@@ -1833,6 +1833,14 @@ impl FormeDeCase for String {
 impl FormeDeCase for bool {
     const SORTE: SorteDeCase = SorteDeCase::OuiNon;
 }
+
+/// CE QUE DIT UNE CASE A COCHER (`SorteDeCase::OuiNon`, dessinee en case a cocher) : cochee, oui ; pas cochee, non. Une
+/// case qu'on voit n'est pas une absence (Leandre, 05/12/2026 : « une case qu'on voit, c'est pas une absence ») : decochee,
+/// elle n'ecrit rien, et ce vide dit non, celui d'une fiche ecrite avant comme celui d'aujourd'hui. Un oui-non ne manque
+/// donc jamais a un calcul. Le vide d'une case que le moteur pre-remplit dit ce qu'il prend (`prerempli` de la route).
+pub fn cochee(case: Option<bool>) -> bool {
+    case == Some(true)
+}
 impl FormeDeCase for Jour {
     const SORTE: SorteDeCase = SorteDeCase::Jour;
 }
