@@ -2220,6 +2220,8 @@ pub enum ManqueAuMinimum {
     ConventionNonLue,
     /// La table des minima n'a pas de grille pour la convention.
     ConventionSansGrille,
+    /// La plus ancienne grille que la table connait pour la convention entre en vigueur apres la paie.
+    GrilleDApres,
     /// Le bulletin n'imprime pas d'emploi, ou l'emploi imprime ne nomme aucun metier du catalogue, ou plusieurs.
     EmploiNonReconnu,
     /// La grille de la convention ne releve pas le metier.
@@ -2241,11 +2243,19 @@ pub enum ManqueAuMinimum {
 }
 
 impl ManqueAuMinimum {
+    /// Ce qui part chez l'editeur, pour une paie qui finit le `jour` : tout, sauf la grille d'apres une paie d'avant 2026,
+    /// que le logiciel n'a pas a avoir (Léandre, 23/11/2026 : « Si ça arrive avant 2026, on compare pas d'après moi » ;
+    /// `ecarts::COMPAREE_TOUJOURS_DES`).
+    pub fn va_a_l_editeur(self, jour: Jour) -> bool {
+        self != ManqueAuMinimum::GrilleDApres || jour.annee() >= crate::ecarts::COMPAREE_TOUJOURS_DES
+    }
+
     /// Ce qui a manque, en mots, pour l'editeur.
     pub fn dit(self) -> &'static str {
         match self {
             ManqueAuMinimum::ConventionNonLue => "la convention ne se lit pas sur la pièce",
             ManqueAuMinimum::ConventionSansGrille => "la convention n'a pas de grille des minima",
+            ManqueAuMinimum::GrilleDApres => "la grille des minima connue entre en vigueur après la paie",
             ManqueAuMinimum::EmploiNonReconnu => "l'emploi imprimé ne nomme pas un seul métier du catalogue",
             ManqueAuMinimum::EmploiHorsDeLaGrille => "la grille ne relève pas ce métier",
             ManqueAuMinimum::RubriqueHorsDeLaGrille => "la grille ne règle pas cette rubrique pour ce métier",
@@ -2289,10 +2299,16 @@ pub fn minimum_d_une_piece(idcc: &Idcc, metier: &emplois::Metier, jour: Jour, re
     });
     let mut dit = MinimumDUnePiece { comparees: Vec::new(), manques: Vec::new(), compte };
     let t = table()?;
-    let (Some(base), Some((grille, _, _))) = (t.convention(idcc), grille_au(&t, idcc, None, Some(jour))) else {
+    let (Some(base), Some((grille, depuis, _))) = (t.convention(idcc), grille_au(&t, idcc, None, Some(jour))) else {
         dit.manques.push((None, ManqueAuMinimum::ConventionSansGrille));
         return Ok(dit);
     };
+    // Une grille ne vaut que du jour ou elle entre en vigueur : une paie d'avant la plus ancienne que la table connait
+    // n'a pas de grille ici (`ManqueAuMinimum::va_a_l_editeur` dit quand l'editeur le recoit).
+    if depuis.or(base.en_vigueur).is_some_and(|d| jour < d) {
+        dit.manques.push((None, ManqueAuMinimum::GrilleDApres));
+        return Ok(dit);
+    }
     let classement = metier.cle_par_classement(idcc)?;
     let Some(releve) = base.releve_du_metier(&metier.code, metier.niveau_de_l_aide(None), classement.as_ref(), metier.personnel()) else {
         dit.manques.push((None, ManqueAuMinimum::EmploiHorsDeLaGrille));

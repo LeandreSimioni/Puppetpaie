@@ -2669,7 +2669,10 @@ fn minimum_du_bulletin(
     let emploi = b.salarie.emploi.as_deref().map(str::trim).filter(|e| !e.is_empty()).map(str::to_string);
     let idcc = crate::importation::bulletins::idcc_du_bulletin(b)?;
     let mut manque = |rubrique: Option<droit::catalogue::RegleDeRubrique>, m: Manque| {
-        let n = MinimumNonCompare { idcc: idcc.clone(), emploi: emploi.clone(), rubrique, manque: m };
+        if !m.va_a_l_editeur(jour) {
+            return;
+        }
+        let n =MinimumNonCompare { idcc: idcc.clone(), emploi: emploi.clone(), rubrique, manque: m };
         if !non_comparees.contains(&n) {
             non_comparees.push(n);
         }

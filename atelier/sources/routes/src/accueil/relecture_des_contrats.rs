@@ -750,7 +750,7 @@ fn relire(
     let jour = periode.fin();
     let lues: Vec<LigneImprimee> = travail.iter().filter(|t| t.quantite.is_ok()).filter_map(|t| prix_de(t).map(|paye| LigneImprimee { regle: t.regle.clone(), paye })).collect();
     let compare = engagement::minima::minimum_d_une_piece(&idcc, &metier, jour, representations.ok(), &lues)?;
-    for (regle, manque) in &compare.manques {
+    for (regle, manque) in compare.manques.iter().filter(|(_, m)| m.va_a_l_editeur(jour)) {
         non_comparees.push(MinimumNonCompare { idcc: Some(idcc.clone()), emploi: c.lu.emploi.clone(), rubrique: regle.clone(), manque: *manque });
     }
     a_relire.push(MetierARelire {
@@ -832,7 +832,9 @@ fn relire(
 fn pourquoi_sans_minimum(m: ManqueAuMinimum, non_comptees: Option<RepresentationsNonComptees>) -> &'static str {
     match m {
         ManqueAuMinimum::ConventionNonLue => "la convention ne se lit pas",
-        ManqueAuMinimum::ConventionSansGrille => "le logiciel n'a pas la grille des minimums de la convention à la date du contrat",
+        ManqueAuMinimum::ConventionSansGrille | ManqueAuMinimum::GrilleDApres => {
+            "le logiciel n'a pas la grille des minimums de la convention à la date du contrat"
+        }
         ManqueAuMinimum::EmploiNonReconnu | ManqueAuMinimum::EmploiHorsDeLaGrille => "la convention ne relève pas ce métier",
         ManqueAuMinimum::RubriqueHorsDeLaGrille => "la convention ne fixe pas de minimum à ce métier pour ce travail",
         ManqueAuMinimum::PalierNonCompte => match non_comptees {
