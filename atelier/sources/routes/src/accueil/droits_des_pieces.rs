@@ -2945,26 +2945,38 @@ fn annexe_de_la_paie(statut: Option<(droit::fiche::Statut, &str)>, cachets: Opti
 /// l'import d'une compagnie (`importation::bulletins`) : une piece aux memes dates qu'un contrat atteste qui porte
 /// d'autres compteurs (deux AEM, deux bulletins, une AEM apres un bulletin) laisse le contrat atteste ; elle n'est pas
 /// ajoutee, et l'ecart se dit dans `notes`, avec ses deux valeurs.
+/// UNE PAGE LUE SUR UNE IMAGE NE REMPLACE JAMAIS UNE PIECE A TEXTE (Léandre, 30/11/2026, d'une image : « On ne la prend
+/// pas comme une pièce complète ») : les pieces a texte (certificat, AEM, bulletin) entrent d'abord, puis les pages lues
+/// sur une image ; une page dont les dates chevauchent le contrat d'une piece a texte, certificat compris, laisse ce
+/// contrat tel qu'il se lit, et l'ecart se dit comme entre deux pieces.
 fn retenues(attestees: &[Attestee], nir: &Nir, notes: &mut Vec<String>) -> R<Vec<PaieComptee>> {
     let mut registres: BTreeMap<CleDEmployeur, (Registre, Option<String>)> = BTreeMap::new();
     let siennes = || attestees.iter().filter(|a| a.nir == *nir);
-    let de = |s: Source| siennes().filter(move |a| a.source == s);
-    for a in de(Source::Certificat).chain(de(Source::Aem)).chain(de(Source::Bulletin)) {
+    let de = |s: Source, sur_image: bool| siennes().filter(move |a| a.source == s && a.sur_image.is_some() == sur_image);
+    // Le contrat atteste `p` vient-il d'une page lue sur une image (sa copie, sa page) ?
+    let d_une_image = |p: &import::attestes::Atteste| siennes().any(|x| x.sur_image.is_some() && x.ligne.contrat.fichier == p.contrat().fichier && x.ligne.contrat.page == p.contrat().page);
+    let textes = de(Source::Certificat, false).chain(de(Source::Aem, false)).chain(de(Source::Bulletin, false));
+    for a in textes.chain(de(Source::Aem, true)).chain(de(Source::Bulletin, true)) {
         let (registre, raison) = registres.entry(a.employeur.clone()).or_insert_with(|| (Registre::vide(), None));
         if raison.is_none() {
             raison.clone_from(&a.raison_sociale);
         }
         let c = &a.ligne.contrat;
+        let sur_image = a.sur_image.is_some();
         // Un autre bulletin aux memes dates est une autre paie : il ne l'atteste pas (`Atteste::d_un_autre_bulletin`).
-        let pareils: Vec<_> = registre.pareils(&a.nir, &a.periode, c.numero_objet.as_ref(), c.nature, a.source).into_iter().filter(|p| !p.d_un_autre_bulletin(c)).collect();
+        // Une page lue sur une image se confronte a tout contrat qui chevauche ses dates, certificat compris.
+        let comme = if sur_image { Source::Certificat } else { a.source };
+        let pareils: Vec<_> = registre.pareils(&a.nir, &a.periode, c.numero_objet.as_ref(), c.nature, comme).into_iter().filter(|p| !p.d_un_autre_bulletin(c)).collect();
         let le_sien = (c.heures, c.cachets, c.jours, c.brut);
         if let Some(p) = pareils.iter().find(|p| p.compte() == le_sien) {
             registre.confirmer(p, c);
             continue;
         }
-        let garde = match a.source {
-            Source::Bulletin => pareils.iter().find(|p| p.contrat().atteste_par != Attestation::Aem),
-            _ => pareils.first(),
+        let du_texte = pareils.iter().find(|p| sur_image && !d_une_image(p));
+        let garde = match (du_texte, a.source) {
+            (Some(p), _) => Some(p),
+            (None, Source::Bulletin) => pareils.iter().find(|p| p.contrat().atteste_par != Attestation::Aem),
+            (None, _) => pareils.first(),
         };
         // La paie se nomme par ses dates et son employeur, jamais par sa piece (un fichier, une page).
         let la_paie = majuscule(&paie_en_mots(Some(a.periode.debut()), a.periode.fin(), employeur_lu(a.raison_sociale.as_ref(), &a.employeur).as_deref()));
