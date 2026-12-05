@@ -67,7 +67,8 @@ fn la_page_des_droits_lit_l_aer() {
     let nom = noms.iter().find(|n| n.contains("FULLER")).unwrap_or_else(|| panic!("aucune AER de FULLER : {:?}", noms));
     let mut pdf = Vec::new();
     std::io::Read::read_to_end(&mut zip.by_name(nom).unwrap(), &mut pdf).unwrap();
-    let pieces = c.join("mes-pieces");
+    // `mes-pieces/` est a la racine de l'installation, au-dessus de la compagnie.
+    let pieces = compagnie::installation::IdDeCompagnie::installation_de(&c).join("mes-pieces");
     std::fs::create_dir_all(&pieces).unwrap();
     std::fs::write(pieces.join("aer-novembre.pdf"), &pdf).unwrap();
 
