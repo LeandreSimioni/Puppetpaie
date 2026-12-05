@@ -196,37 +196,66 @@ var dire = null;
         if (v.getUint32(pos, true) !== 0x02014b50) return Promise.resolve(null);
         var drapeaux = v.getUint16(pos + 8, true), methode = v.getUint16(pos + 10, true);
         var taille = v.getUint32(pos + 20, true), local = v.getUint32(pos + 42, true);
+        var crc = v.getUint32(pos + 16, true), decompresse = v.getUint32(pos + 24, true);
         var ln = v.getUint16(pos + 28, true);
         var nom = nomDEntree(new Uint8Array(octets, pos + 46, ln), (drapeaux & 0x800) !== 0);
         pos += 46 + ln + v.getUint16(pos + 30, true) + v.getUint16(pos + 32, true);
         // Un dossier (son nom finit par sa barre ; `\` : le Compress-Archive de PowerShell) ne se pose pas.
         if (/[\/\\]$/.test(nom)) continue;
-        var seul = nom.split(/[\/\\]/).pop();
+        // Le nom tel qu'un Mac l'écrit (décomposé) et tel qu'un fichier déposé seul le porte (composé) est le même nom.
+        var seul = nom.split(/[\/\\]/).pop().normalize("NFC");
         // Ce que le Finder du Mac et l'Explorateur de Windows ajoutent seuls, que la personne ne voit pas dans son
-        // dossier (les métadonnées du Mac sous `__MACOSX/` et `._<nom>`, `.DS_Store`, `Thumbs.db`) : rien à poser.
-        if (/^__MACOSX[\/\\]/.test(nom) || /^\._/.test(seul) || seul === ".DS_Store" || seul === "Thumbs.db") continue;
-        if (seul === "." || seul === ".." || (drapeaux & 1) || (methode !== 0 && methode !== 8) || taille === 0xffffffff || local === 0xffffffff) return Promise.resolve(null);
+        // dossier (les métadonnées du Mac sous `__MACOSX/`, `.DS_Store`, `Thumbs.db` ; un `._<nom>` à côté de son
+        // fichier, reconnu à sa signature AppleDouble, plus bas) : rien à poser.
+        if (/^__MACOSX[\/\\]/.test(nom) || seul === ".DS_Store" || seul === "Thumbs.db") continue;
+        if (seul === "" || seul === "." || seul === ".." || (drapeaux & 1) || (methode !== 0 && methode !== 8) || taille === 0xffffffff || decompresse === 0xffffffff || local === 0xffffffff) return Promise.resolve(null);
         if (v.getUint32(local, true) !== 0x04034b50) return Promise.resolve(null);
         var debut = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
         if (debut + taille > n) return Promise.resolve(null);
-        entrees.push({ nom: seul, methode: methode, donnees: octets.slice(debut, debut + taille) });
+        entrees.push({ nom: seul, methode: methode, donnees: octets.slice(debut, debut + taille), crc: crc, decompresse: decompresse });
       }
     } catch (e) {
       // Un en-tête qui sort du fichier (DataView le refuse) ou un nom dit UTF-8 qui n'en est pas : un zip abîmé.
       return Promise.resolve(null);
     }
-    var sortis = entrees.map(function (e) {
-      if (e.methode === 0) return Promise.resolve({ nom: e.nom, octets: e.donnees });
-      var flux = new Blob([e.donnees]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-      return new Response(flux).arrayBuffer().then(function (o) { return { nom: e.nom, octets: o }; });
+    // Chaque entrée sortie, l'une après l'autre (une seule grande image en mémoire à la fois), vérifiée par sa taille et
+    // son CRC-32 (APPNOTE, 4.4.7 et 4.4.9), comme le lecteur de l'import le fait. Une entrée qui ne se décompresse pas
+    // ou ne se vérifie pas, ou un navigateur qui ne sait pas décompresser : le zip se pose tel quel.
+    var sortis = [];
+    var suite = Promise.resolve();
+    entrees.forEach(function (e) {
+      suite = suite.then(function () {
+        if (e.methode === 0 || e.donnees.byteLength === 0) return e.donnees;
+        return new Response(new Blob([e.donnees]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+      }).then(function (o) {
+        if (o.byteLength !== e.decompresse || crc32(o) !== e.crc) throw new Error("entrée abîmée : " + e.nom);
+        // Un `._<nom>` du Mac (signature AppleDouble 00 05 16 07, RFC 1740) ne se pose pas ; un vrai fichier de ce nom, si.
+        var d = new Uint8Array(o, 0, Math.min(4, o.byteLength));
+        if (/^\._/.test(e.nom) && d.length === 4 && d[0] === 0 && d[1] === 5 && d[2] === 0x16 && d[3] === 7) return;
+        sortis.push({ nom: e.nom, octets: o });
+      });
     });
-    // Une entrée qui ne se décompresse pas (ou un navigateur qui n'a pas `DecompressionStream`) : le zip, tel quel.
-    return Promise.all(sortis).then(function (l) { return l.length ? l : null; }, function () { return null; });
+    return suite.then(function () { return sortis.length ? sortis : null; }, function () { return null; });
   }
 
-  // Ce que le fichier déposé `nom` pose : ses fichiers si c'est un zip que la page ouvre (un zip dedans de même, jusqu'à
-  // la profondeur où l'import s'arrête, `import::tri::PROFONDEUR_MAX` ; au-delà, il se pose tel quel et la route le
-  // dit), sinon lui-même.
+  // Le CRC-32 d'un zip (APPNOTE, 4.4.7 : le polynôme 0xEDB88320).
+  var TABLE_CRC = null;
+  function crc32(octets) {
+    if (!TABLE_CRC) {
+      TABLE_CRC = new Uint32Array(256);
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        TABLE_CRC[n] = c >>> 0;
+      }
+    }
+    var o = new Uint8Array(octets), r = 0xffffffff;
+    for (var i = 0; i < o.length; i++) r = TABLE_CRC[(r ^ o[i]) & 0xff] ^ (r >>> 8);
+    return (r ^ 0xffffffff) >>> 0;
+  }
+
+  // Ce que le fichier déposé `nom` pose : ses fichiers si c'est un zip que la page ouvre (un zip dedans de même, sur
+  // quatre niveaux ; plus profond, il se pose tel quel et la route l'ouvre avec le lecteur de l'import), sinon lui-même.
   var PROFONDEUR_DES_ZIPS = 4;
   function sortir(nom, octets, profondeur) {
     var lui = [{ nom: nom, octets: octets }];
@@ -260,7 +289,7 @@ var dire = null;
       garderFichiers();
       redessiner();
       calculer();
-    });
+    }).catch(function (e) { avis("Défaut du logiciel : les pièces déposées ne se posent pas (" + texteDErreur(e) + ")."); });
   }
 
   function retirerFichier(nom) {
