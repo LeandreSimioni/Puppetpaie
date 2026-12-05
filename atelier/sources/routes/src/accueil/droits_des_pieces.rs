@@ -126,7 +126,7 @@ use droit::cumul::{Constantes, Declare, EmployeurDit};
 use droit::emplois::AnnexeChomage;
 use droit::fiche::{Nir, Siren};
 use engagement::importe::{Attestation, ContratLu};
-use import::attestes::{BlocDImport, Registre};
+use import::attestes::{BlocDImport, Registre, Reste};
 use import::reponse::Source;
 use import::tri::Sorte;
 use socle::date::{Anciennete, DateOuJourEtMois, Duree, Jour, Periode};
@@ -3095,9 +3095,9 @@ fn retenues(attestees: &[Attestee], nir: &Nir, quand_meme: Option<&[String]>, no
     let siennes = || attestees.iter().filter(|a| a.nir == *nir);
     let mut paquets: Vec<&Attestee> = siennes().collect();
     // Celles que la personne demande de compter (son bouton « Compter quand même »), la derniere demandee la premiere ;
-    // puis les pieces entieres ; la piece
-    // propre avant la piece lue sur une image (Léandre, 05/12/2026 : « Tu prends évidemment le document où il n'y a pas de
-    // tache de café ») ; enfin chacune a son rang.
+    // puis les pieces entieres (un certificat, qui ne dit jamais les heures, ne passe pas devant le bulletin qui les dit) ;
+    // a egalite, la piece propre avant la piece lue sur une image (Léandre, 05/12/2026 : « Tu prends évidemment le
+    // document où il n'y a pas de tache de café ») ; enfin chacune a son rang.
     let demandee = |a: &Attestee| quand_meme.and_then(|q| q.iter().rposition(|n| *n == a.fichier)).map(std::cmp::Reverse);
     paquets.sort_by_key(|a| (demandee(a).is_none(), demandee(a), !entiere(a), a.sur_image.is_some(), rang_au_guichet(a.source)));
     // Les fichiers dont une paie compte : leur ligne dit qu'ils sont lus, meme quand une autre de leurs paies est ecartee.
@@ -3117,6 +3117,22 @@ fn retenues(attestees: &[Attestee], nir: &Nir, quand_meme: Option<&[String]>, no
             comptent.insert(&a.fichier);
             continue;
         };
+        // La paie se nomme par ses dates et son employeur, jamais par sa piece (un fichier, une page).
+        let la_paie = majuscule(&paie_en_mots(Some(a.periode.debut()), a.periode.fin(), employeur_lu(a.raison_sociale.as_ref(), &a.employeur).as_deref()));
+        // UN CERTIFICAT QUI DEBORDE ce que disent deja les bulletins et les AEM garde ses autres mois
+        // (`Registre::reste_du_certificat`) : deux pieces justes ne s'effacent jamais l'une l'autre.
+        let autres = registre.pareils(&a.nir, &a.periode, c.numero_objet.as_ref(), c.nature, Source::Bulletin);
+        if a.source == Source::Certificat && !autres.is_empty() {
+            match registre.reste_du_certificat(&a.nir, &a.ligne, a.periode, &autres)? {
+                Reste::Seul(l, reste) => {
+                    registre.ajouter(&a.nir, l, reste, a.source, a.bloc)?;
+                    comptent.insert(&a.fichier);
+                    continue;
+                }
+                Reste::NeSeComptePas(m) => notes.push(format!("{} : {}.", la_paie, m)),
+                Reste::Rien => {}
+            }
+        }
         ecartees.entry(&a.fichier).or_insert(p.contrat().atteste_par);
         let le_sien = (c.heures, c.cachets, c.jours, c.brut);
         if p.compte() == le_sien {
@@ -3127,8 +3143,6 @@ fn retenues(attestees: &[Attestee], nir: &Nir, quand_meme: Option<&[String]>, no
         if a.source == Source::Certificat {
             continue;
         }
-        // La paie se nomme par ses dates et son employeur, jamais par sa piece (un fichier, une page).
-        let la_paie = majuscule(&paie_en_mots(Some(a.periode.debut()), a.periode.fin(), employeur_lu(a.raison_sociale.as_ref(), &a.employeur).as_deref()));
         let (h, ca, j, b) = p.compte();
         notes.push(format!(
             "{} : une autre pièce dit d'autres chiffres aux mêmes dates ({}, contre {} dans celle-ci) : c'est elle qui compte.",
@@ -3150,9 +3164,10 @@ fn retenues(attestees: &[Attestee], nir: &Nir, quand_meme: Option<&[String]>, no
                 notes.push(format!("Une paie chez {} ({}) n'a pas de date de fin : elle ne compte pas.", employeur, chiffres_dits(a.heures, a.cachets, a.jours, a.brut)));
                 continue;
             };
-            // La piece d'ou vient le contrat retenu (sa copie, sa page, ses dates) : son nom et son plafond. Le registre
-            // ne retient que des contrats de ces pieces : une piece qui ne se retrouve pas est un defaut du logiciel.
-            let Some(x) = siennes().find(|x| x.periode == periode && x.ligne.contrat.fichier == a.fichier && x.ligne.contrat.page == a.page) else {
+            // La piece d'ou vient le contrat retenu (sa copie, sa page, des dates qui contiennent les siennes : le reste d'un
+            // certificat n'en a qu'une part) : son nom et son plafond. Le registre ne retient que des contrats de ces
+            // pieces : une piece qui ne se retrouve pas est un defaut du logiciel.
+            let Some(x) = siennes().find(|x| x.periode.croise(&periode) == Some(periode) && x.ligne.contrat.fichier == a.fichier && x.ligne.contrat.page == a.page) else {
                 return Err(socle::echec::erreur(
                     Classe::DefautDuLogiciel,
                     format!("Défaut du logiciel : la pièce de la paie du {} au {} ne se retrouve pas.", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()),
@@ -3160,9 +3175,9 @@ fn retenues(attestees: &[Attestee], nir: &Nir, quand_meme: Option<&[String]>, no
             };
             let (id, plafond, salaire_d_enseignement, a_corriger, fichier, cout) =
                 (x.piece.clone(), x.plafond.clone(), x.salaire_d_enseignement, x.sur_image.clone(), Some(x.fichier.clone()), x.cout);
-            // Son annexe : celle que dit sa piece, ou une autre piece du meme contrat (l'AEM qu'un bulletin a remplacee).
+            // Son annexe : celle que dit sa piece, ou une autre piece du meme contrat (une AEM ecartee).
             let dite = siennes()
-                .filter(|x| x.employeur == cle && x.periode == periode)
+                .filter(|x| x.employeur == cle && x.periode.croise(&periode) == Some(periode))
                 .find_map(|x| x.statut.map(|s| (s, x.piece.as_str())));
             let annexe = annexe_de_la_paie(dite, a.cachets);
             guichet.retenues.push((x.fichier.clone(), periode, cle.clone(), a.atteste_par));
@@ -4145,8 +4160,8 @@ const RETIRER_LA_PIECE: &str = "Retirer";
 
 /// LES PIECES TROP ANCIENNES de la personne `nir` : chaque fichier dont aucune paie ne compte parce qu'elle finit avant la
 /// periode des droits (`debut`), avec la fin de la plus recente. Une paie de la piece compte quand une paie comptee qui
-/// finit dans la periode croise ses dates : la sienne, sa fin corrigee comprise, ou le contrat que le registre a fondu
-/// d'elle et d'une autre piece (`retenues`). Une piece lue sur une image dont une valeur reste a verifier n'en est pas :
+/// finit dans la periode croise ses dates : la sienne, sa fin corrigee comprise, ou le contrat retenu au guichet
+/// pour son engagement (`retenues`). Une piece lue sur une image dont une valeur reste a verifier n'en est pas :
 /// sa date peut etre mal lue (`pieces_dites`).
 fn trop_anciennes(attestees: &[Attestee], nir: &Nir, comptees: &[PaieComptee], debut: Jour) -> BTreeMap<String, Jour> {
     let dans_la_periode: Vec<&PaieComptee> = comptees.iter().filter(|p| p.prevue.is_none() && p.fin >= debut).collect();
@@ -4186,7 +4201,7 @@ fn ecartee_dite(nature: Option<NatureDUnePiece>, par: Attestation) -> String {
 /// - qui atteste une paie : lue, et ce qu'elle est (« Bulletin lu · <employeur> ») ;
 /// - copie exacte d'une autre : non prise ;
 /// - lue, dont chaque paie a son engagement deja la (`Guichet::ecartees`), ou dont rien ne se lit que des dates qu'un
-///   engagement retenu d'une autre piece chevauche, chez son employeur quand il se verifie : ecartee, et ce qui atteste
+///   engagement retenu d'une autre piece chevauche, chez son employeur verifie : ecartee, et ce qui atteste
 ///   deja l'engagement (`ecartee_dite`) ; ce qui s'y lit a verifier ne se demande pas ;
 /// - un PDF fait avant le premier jour qu'une paie doit atteindre pour compter : non pris, trop ancien, avec son jour ;
 /// - dont aucune paie ne compte parce qu'elle finit avant la periode des droits (`trop_anciennes`) : non prise, trop
@@ -4225,7 +4240,7 @@ fn pieces_dites(
             None if siennes.is_empty() => guichet
                 .retenues
                 .iter()
-                .find(|(de, periode, cle, _)| *de != fichier && f.dates.iter().any(|d| periode.croise(d).is_some()) && (f.chez.is_empty() || f.chez.contains(cle)))
+                .find(|(de, periode, cle, _)| *de != fichier && f.dates.iter().any(|d| periode.croise(d).is_some()) && f.chez.contains(cle))
                 .map(|(_, _, _, par)| *par),
             None => None,
         };
