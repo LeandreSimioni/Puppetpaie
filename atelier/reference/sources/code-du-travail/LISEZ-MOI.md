@@ -389,7 +389,10 @@ leur modèle tait une mention) ; les modèles `logiciel/donnees/modeles/contrat-
 `avenant-permanent.modele`, `contrat-cddu.modele` ; `routes/src/modeles_contrat.rs` (le modèle de la compagnie
 vérifié avant d'être posé) ; `routes/src/mois.rs` (`champs_du_contrat_ecrit` : la personne remplacée,
 L1242-12 1°, et la répartition d'un temps partiel, L3123-6, que l'engagement appelle). Tests :
-`documents/tests/documents/contrat_ecrit.rs`.
+`documents/tests/documents/contrat_ecrit.rs`. Ce que L1242-12 dit qu'un CDD écrit (le terme, 2° ; l'emploi occupé, 4° ;
+l'intitulé de la convention, 5° ; le montant de la rémunération et ses composantes, 7°) est aussi ce que le lecteur des
+contrats déposés y cherche (`atelier/sources/import/src/contrat_lu.rs`, sa table `logiciel/donnees/contrats-lecture-base.json`,
+la route `relecture-des-contrats`, ticket #844) ; test : `moteur/tests/routes/relecture_des_contrats.rs`.
 
 ## La modification du contrat : L1221-1, L1222-6, et l'avenant d'un contrat signé hors du logiciel (relevé du 02/11/2026, #338)
 
