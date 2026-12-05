@@ -1023,7 +1023,7 @@ pub fn completer_le_portable(inst: &Path, cles: &[&str]) -> R<PortableComplete> 
     if a_installer(inst)?.is_some() {
         return Err(socle::refus!("Une mise à jour attend le redémarrage : redémarrez PuppetPaie, puis recommencez. {}", rien));
     }
-    let manquants: Vec<Systeme> = Systeme::TOUS.into_iter().filter(|s| !programme_de(&code, *s, "puppetpaie").is_file()).collect();
+    let manquants = systemes_manquants(inst);
     let mut ajoutes: Vec<Systeme> = Vec::new();
     let mut absents: Vec<Systeme> = Vec::new();
     if !manquants.is_empty() {
@@ -1092,6 +1092,59 @@ pub fn completer_le_portable(inst: &Path, cles: &[&str]) -> R<PortableComplete> 
     let portable_dit = Phrase::fixe(if portable { "Le dossier est portable." } else { "" });
     let phrase = Phrase::jointes([ajoutes_dits, absents_dits, portable_dit].into_iter().filter(|p| !p.est_vide()), " ");
     Ok(PortableComplete { ajoutes, absents, version, portable, phrase })
+}
+
+/// LES SYSTEMES QUI MANQUENT a l'installation `inst` : ceux dont la fenetre n'est pas posee dans `logiciel/`
+/// (`programme_de`).
+pub fn systemes_manquants(inst: &Path) -> Vec<Systeme> {
+    let code = logiciel_de(inst);
+    Systeme::TOUS.into_iter().filter(|s| !programme_de(&code, *s, "puppetpaie").is_file()).collect()
+}
+
+/// LES AUTRES SYSTEMES RETIRES (Léandre, 05/12/2026 : « quand on a déjà ajouté les systèmes, il faut que le bouton il
+/// change et qu'il fasse retirer les systèmes à part celui utilisé ») : les programmes de chaque systeme pose autre que
+/// celui de ce programme quittent `logiciel/` (`systeme_du_fichier` : `linux/`, `mac/`, ou ce qui n'est que de Windows a
+/// sa racine) ; le commun (`donnees/`, `interface/`, `VERSION`) reste. La mise a jour ne tient ensuite que les systemes
+/// poses (`systemes_poses`) : rien ne revient. Une mise a jour qui attend le redemarrage a ete recue pour les systemes
+/// d'avant : elle se pose d'abord.
+pub fn retirer_les_autres_systemes(inst: &Path) -> R<AutresSystemesRetires> {
+    let rien = "Rien n'est retiré.";
+    let code = logiciel_de(inst);
+    if !code.join("VERSION").is_file() {
+        return Err(refus_avec(format!("Ce dossier n'est pas une installation de PuppetPaie. {}", rien), a_part_chemin(inst)));
+    }
+    if a_installer(inst)?.is_some() {
+        return Err(socle::refus!("Une mise à jour attend le redémarrage : redémarrez PuppetPaie, puis recommencez. {}", rien));
+    }
+    let mut retires = Vec::new();
+    for s in systemes_poses(&code).into_iter().filter(|s| *s != Systeme::DE_CE_PROGRAMME) {
+        match s {
+            Systeme::Windows => {
+                for f in PROPRES_A_WINDOWS.iter().map(|f| code.join(f)).filter(|f| f.exists()) {
+                    std::fs::remove_file(&f).map_err(|e| socle::echec::du_disque(&f, &e))?;
+                }
+            }
+            Systeme::Linux | Systeme::Mac => {
+                let d = dossier_programmes_de(&code, s);
+                std::fs::remove_dir_all(&d).map_err(|e| socle::echec::du_disque(&d, &e))?;
+            }
+        }
+        retires.push(s);
+    }
+    let reste = Systeme::DE_CE_PROGRAMME;
+    let phrase = match retires.is_empty() {
+        true => socle::phrase!("Seul {} est là : rien ne change.", reste.lu()),
+        false => socle::phrase!("Retirés : {}. Ce dossier ne s'ouvre plus que sous {}.", retires.iter().map(|s| s.lu()).collect::<Vec<_>>().join(", "), reste.lu()),
+    };
+    Ok(AutresSystemesRetires { retires, reste, phrase })
+}
+
+/// CE QUE REND `portable-retirer` (`retirer_les_autres_systemes`) : les systemes retires, celui qui reste, et la phrase.
+#[derive(Debug, Serialize)]
+pub struct AutresSystemesRetires {
+    pub retires: Vec<Systeme>,
+    pub reste: Systeme,
+    pub phrase: socle::texte::Phrase,
 }
 
 /// CE QUE REND `portable-completer` (`completer_le_portable`) : les systemes ajoutes, ceux que la version ne publie pas, la
