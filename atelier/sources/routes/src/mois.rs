@@ -3514,12 +3514,13 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
         },
         Err(faute) => {
             let cases = engagement::carte::CarteValide::cases_de_la_saisie(n, e)?;
+            let prerempli = prerempli.avec_la_precarite(e, &cases);
             CarteRendue {
                 avance: titre(&cases),
                 cases,
                 ajouter_une_ligne: ajouter_une_ligne(e),
                 choix: avec_les_metiers(BTreeMap::new()),
-                prerempli: prerempli.avec_la_precarite(e, &cases),
+                prerempli,
                 fin_ouverte: false,
                 lignes,
                 d_une_fiche,
