@@ -1767,6 +1767,7 @@ fn dates_lues(p: Option<Periode>) -> String {
 fn sorte_dite(nature: NatureDUnePiece) -> (&'static str, &'static str) {
     match nature {
         NatureDUnePiece::Aem | NatureDUnePiece::AemSurImage => ("AEM", "elle"),
+        NatureDUnePiece::Aer => ("AER", "elle"),
         NatureDUnePiece::Certificat => ("Certificat Congés Spectacles", "il"),
         NatureDUnePiece::Bulletin | NatureDUnePiece::Image => ("Bulletin", "il"),
         NatureDUnePiece::Archive => ("Archive", "elle"),
@@ -1898,6 +1899,8 @@ enum NatureDUnePiece {
     AemSurImage,
     Certificat,
     Aem,
+    /// L'AER Cinéma Spectacle de France Travail, lue par les cases de son formulaire (`aem_lu::lire_aer`).
+    Aer,
     Archive,
     Copie,
 }
@@ -2167,6 +2170,7 @@ fn lire_le_dossier(
                     Some(colonnes) => (colonnes, true),
                     None => (aem, false),
                 };
+                let sorte = if de_l_aer { NatureDUnePiece::Aer } else { NatureDUnePiece::Aem };
                 for pc in certificats {
                     pages_certificats.insert(pc.page);
                     let c = match pc.resultat {
@@ -2251,14 +2255,14 @@ fn lire_le_dossier(
                                 (false, true) => "pas de numéro de sécurité sociale",
                                 (true, _) => "pas de période",
                             };
-                            pieces.dire(&nom, &ne_compte_pas(NatureDUnePiece::Aem, a.periode, &format!("elle n'imprime {}", manque)));
+                            pieces.dire(&nom, &ne_compte_pas(sorte, a.periode, &format!("elle n'imprime {}", manque)));
                             continue;
                         };
                         let ligne = match contrat_de_l_aem(&a, None, &copie) {
                             Ok((ligne, _)) => ligne,
                             Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
                             Err(_) => {
-                                pieces.dire(&nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Aem, Some(periode)));
+                                pieces.dire(&nom, &ne_se_lit_pas_en_entier(sorte, Some(periode)));
                                 pieces.dates(&nom, Some(periode));
                                 continue;
                             }
@@ -2313,7 +2317,7 @@ fn lire_le_dossier(
                             cout: None,
                         });
                     }
-                    pieces.nature(&nom, NatureDUnePiece::Aem);
+                    pieces.nature(&nom, sorte);
                     continue;
                 }
                 let lectures = match import::bulletin_lu::lire_avec(&f.disque, &table) {
@@ -4054,6 +4058,7 @@ fn pieces_dites(pieces: DitDesPieces, attestees: &[Attestee], mut a_faire: BTree
                     (Some(NatureDUnePiece::AemSurImage), false) => (MarqueDUnePiece::AFaire, format!("AEM lue sur une image{} : à vérifier (« Modifier » dans vos paies)", chez)),
                     (Some(NatureDUnePiece::Certificat), false) => (MarqueDUnePiece::Lue, "Certificat Congés Spectacles lu".to_string()),
                     (Some(NatureDUnePiece::Aem), false) => (MarqueDUnePiece::Lue, format!("AEM lue{}", chez)),
+                    (Some(NatureDUnePiece::Aer), false) => (MarqueDUnePiece::Lue, format!("AER lue{}", chez)),
                     (Some(NatureDUnePiece::Archive), false) => (MarqueDUnePiece::Lue, "Archive lue".to_string()),
                     (_, false) => (MarqueDUnePiece::Lue, format!("Bulletin lu{}", chez)),
                     (Some(NatureDUnePiece::Copie), true) => (MarqueDUnePiece::NonPrise, "Ne compte pas : la même pièce est déjà là.".to_string()),

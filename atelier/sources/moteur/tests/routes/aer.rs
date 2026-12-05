@@ -76,7 +76,7 @@ fn la_page_des_droits_lit_l_aer() {
     let blocs = rendu["ecran"].as_array().unwrap();
     let lignes: Vec<&serde_json::Value> = blocs.iter().filter(|b| b["est"] == "pieces").flat_map(|b| b["pieces"].as_array().into_iter().flatten()).collect();
     let ligne = lignes.iter().find(|l| l["fichier"] == "aer-novembre.pdf").unwrap_or_else(|| panic!("l'AER n'est pas dans les pièces : {}", rendu));
-    assert!(ligne["phrase"].as_str().unwrap().starts_with("AEM lue"), "{}", ligne);
+    assert!(ligne["phrase"].as_str().unwrap().starts_with("AER lue"), "{}", ligne);
     // La paie du 20 au 21/11/2026 compte ses deux cachets dans le tableau des paies.
     fn rangees(v: &serde_json::Value, out: &mut Vec<Vec<serde_json::Value>>) {
         match v {
