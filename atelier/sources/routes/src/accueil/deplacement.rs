@@ -11,8 +11,8 @@
 //! « Ajouter les systemes qui manquent » (`portable-completer`, `compagnie::maj::completer_le_portable`).
 //!
 //! LE MEME DISQUE SEULEMENT ; POUR UNE CLE USB, RENDRE PORTABLE (Leandre, 25/11/2026). Le deplacement ne va que sur le
-//! disque ou est le logiciel ; a cote, le geste « Rendre portable » (`logiciel-rendre-portable`) met la cle du poste dans
-//! le dossier du logiciel et pose le marqueur (`compagnie::coffre::rendre_portable`) : la personne copie ensuite elle-meme
+//! disque ou est le logiciel ; a cote, le geste « Rendre portable » (`logiciel-rendre-portable`) pose le marqueur dans
+//! le dossier du logiciel (`compagnie::coffre::rendre_portable`) : la personne copie ensuite elle-meme
 //! le dossier sur la cle, et n'efface l'ancien qu'une fois la copie reussie. Deja portable, le geste n'est pas offert.
 //!
 //! DEPLACER SE PROUVE COMME UN ACTE REEL : le mot de passe du logiciel, tape par une personne au moment du geste (dans
@@ -76,13 +76,13 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::LogicielRendrePortable,
-        geste: "Rendre le logiciel portable : la clé du poste va dans son dossier.",
+        geste: "Rendre le logiciel portable, pour le copier sur une clé USB.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "phrase (ce qu'il reste à faire : copier soi-même le dossier sur une clé USB), dossier",
         refus: &[
             Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel d'une compagnie de ce poste, tapé par un humain ; rien n'a changé" },
-            Refus { classe: Classe::Refuse, corriger: "le dossier du logiciel porte déjà une autre clé du poste, ou ne s'écrit pas ; rien n'a changé" },
+            Refus { classe: Classe::Refuse, corriger: "le dossier du logiciel ne s'écrit pas ; rien n'a changé" },
         ],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Engage,
@@ -107,7 +107,7 @@ const DEPLACER_DANS: QuestionDuDossier = QuestionDuDossier::de("Déplacer Puppet
 /// Le bouton qui ouvre le dossier du logiciel dans l'explorateur.
 const OUVRIR_LE_DOSSIER: &str = "Ouvrir le dossier";
 /// Le geste, tel que la demande du mot de passe le dit.
-const GESTE_PORTABLE: &str = "rendre le logiciel portable : la clé de ce poste qui ouvre les coffres partira avec son dossier";
+const GESTE_PORTABLE: &str = "rendre le logiciel portable";
 /// Ce qu'il reste a faire une fois le logiciel portable : la copie, a la main.
 const COPIER_SOI_MEME: &str = "Copiez son dossier sur une clé USB, vérifiez que la copie a réussi, et seulement alors supprimez l'ancien.";
 /// Le geste, tel que la demande du mot de passe le dit, quand le dossier se saisit dans la meme boite.
@@ -342,7 +342,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                 if !portable {
                     match crate::coffre::demande(&qui, GESTE_PORTABLE) {
                         Ok(d) => {
-                            let phrases = vec![format!("La clé de ce poste qui ouvre les coffres va dans le dossier du logiciel, qui s'ouvre alors aussi sur un autre ordinateur. Ensuite : {}", COPIER_SOI_MEME)];
+                            let phrases = vec![format!("Le dossier du logiciel s'ouvre alors aussi sur un autre ordinateur, chaque compagnie avec son mot de passe. Ensuite : {}", COPIER_SOI_MEME)];
                             gestes.push(GesteDeRoute::avec_cases(Route::LogicielRendrePortable, VersLeDossier::ASaisir(SansCharge {}), PORTABLE, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {}).disant(phrases).exigeant(Some(d)));
                         }
                         Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Le rendre portable", e.phrase)),
@@ -432,7 +432,7 @@ fn deplacer(inst: &Path, c: ChargeDeplacer, mdp: Option<&Secret>) -> R<Rendu> {
 }
 
 /// `logiciel-rendre-portable` sur l'installation `inst` : deja portable, rien ne change et rien n'est exige ; sinon le
-/// mot de passe se prouve, puis la cle du poste va dans le dossier et le marqueur se pose
+/// mot de passe se prouve, puis le marqueur se pose
 /// (`compagnie::coffre::rendre_portable`). La phrase dit ce qu'il reste a faire a la main : la copie.
 fn rendre_portable(inst: &Path, mdp: Option<&Secret>) -> R<Rendu> {
     let deja = inst.join(compagnie::coffre::MARQUEUR_PORTABLE).is_file();
@@ -445,7 +445,7 @@ fn rendre_portable(inst: &Path, mdp: Option<&Secret>) -> R<Rendu> {
     })?;
     let phrase = match rendu {
         true => socle::phrase!(
-            "Le logiciel est portable : la clé de ce poste qui ouvre ses coffres est dans son dossier, et le poste garde la sienne. {} Sur un autre ordinateur, le coffre, les mots de passe et le compte Google s'y ouvrent avec la même clé.",
+            "Le logiciel est portable. {} Sur un autre ordinateur, chaque compagnie s'y ouvre avec son mot de passe.",
             COPIER_SOI_MEME
         ),
         false => socle::phrase!("Le logiciel est déjà portable : rien ne change. {}", COPIER_SOI_MEME),

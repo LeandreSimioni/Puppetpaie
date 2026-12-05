@@ -219,10 +219,10 @@ Section "PuppetPaie" SecProgramme
 
   SetOutPath "$INSTDIR"
   ${If} $Portable == 1
-    ; PORTABLE : le marqueur que le moteur lit (moteur/src/compagnie/coffre.rs, MARQUEUR_PORTABLE) ; la cle du poste
-    ; (cle-poste.bin) naitra a cote, dans ce dossier, et non sur la machine. Rien d'autre n'est ecrit hors du dossier.
+    ; PORTABLE : le marqueur que le moteur lit (compagnie/src/coffre.rs, MARQUEUR_PORTABLE, CONTENU_PORTABLE). Rien
+    ; d'autre n'est ecrit hors du dossier.
     FileOpen $1 "$INSTDIR\PORTABLE.json" w
-    FileWrite $1 '{"_quoi": "Ce dossier est une installation PORTABLE de PuppetPaie : le logiciel, ses donnees et la cle qui les scelle (cle-poste.bin) vivent ici, ensemble, et s$\'ouvrent sur n$\'importe quel ordinateur. Effacer ce fichier rattache le coffre a la machine."}$\r$\n'
+    FileWrite $1 '{"_quoi": "Ce dossier est une installation PORTABLE de PuppetPaie : le logiciel et ses donnees vivent ici, ensemble, et s$\'ouvrent sur n$\'importe quel ordinateur ; chaque compagnie s$\'y ouvre avec son mot de passe du logiciel."}$\r$\n'
     FileClose $1
     ${If} $AutresSystemes == 1
       Call AjouterLesAutresSystemes

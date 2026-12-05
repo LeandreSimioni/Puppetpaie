@@ -14,7 +14,7 @@
 //! d'abord RENOMME en dossier cache a cote (`.supprimee-<nom>-<instant>`) -- d'un coup : la tuile disparait --, puis
 //! efface ; ce qui ne s'efface pas reste cache (l'accueil, la mise a jour et l'administrateur ignorent un dossier qui
 //! commence par un point) et s'efface au lancement suivant (`effacer_les_restes`). Avec la compagnie partent : son
-//! entree au registre de l'administrateur (`administrateur::oublier`), sa seance gardee a cote de la cle du poste
+//! entree au registre de l'administrateur (`administrateur::oublier`), sa seance gardee a cote de la cle des seances
 //! (`Coffre::oublier_ouverture_gardee`). Le prechauffage (`installation::a_tenir_a_jour`) et la derniere ouverte (la date
 //! de son `journal/interface.log`) se lisent sur le disque : rien a defaire.
 //!
@@ -25,11 +25,11 @@
 //! qu'on ne garde pas est supprimee, par `supprimer` (une fictive ajoutee : sans mot de passe).
 //!
 //! CE QUI SUIT UNE COMPAGNIE GARDEE, tel quel : ses saisies, ses mois importes, ses journaux, ses fichiers ecrits. SON
-//! COFFRE AUSSI : dans une fictive ajoutee il n'est scelle que par la cle du poste (elle s'ouvre sans mot de passe) ; une
-//! compagnie reelle sans mot de passe du logiciel le fait choisir a sa premiere ouverture (`Phase::MotDePasse`, premiere),
-//! et `Coffre::poser_ouverture` rescelle alors ce coffre, la cle du poste l'ouvrant -- ce qui y a ete pose en demo (un mot
-//! de passe d'organisme) est garde, scelle comme celui de toute compagnie reelle. Rien n'est a reposer. Ses etats gardes
-//! se refont seuls : leur empreinte porte le chemin de la compagnie (`etat_garde::empreinte_de`).
+//! COFFRE AUSSI : seul le mot de passe du logiciel l'ouvre (une fictive ajoutee d'avant, scellee par l'ancienne cle
+//! du poste, s'ouvre encore par elle) ; une compagnie reelle sans mot de passe du logiciel le fait choisir a sa premiere
+//! ouverture (`Phase::MotDePasse`, premiere), et `Coffre::poser_ouverture` rescelle alors ce coffre -- ce qui y a ete pose
+//! en demo (un mot de passe d'organisme) est garde, scelle comme celui de toute compagnie reelle. Rien n'est a reposer.
+//! Ses etats gardes se refont seuls : leur empreinte porte le chemin de la compagnie (`etat_garde::empreinte_de`).
 //!
 //! LES PAIES FAITES EN DEMO n'ont ete ni declarees ni envoyees : en demo, tout envoi est refuse avant d'ecrire au journal
 //! des depots (`bridage::branchement`). La page d'un mois les montre donc a faire (une DPAE « rien n'est parti », meme

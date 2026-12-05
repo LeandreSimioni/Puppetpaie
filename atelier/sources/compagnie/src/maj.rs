@@ -1010,7 +1010,7 @@ fn depot_de_la_version(depot: &DepotDesMisesAJour, version: &VersionDuLogiciel) 
 /// depot, `depot_de_la_version`) : celle de chaque systeme manquant, sinon celle de tous qui le porte. Toutes sont
 /// recues et verifiees (`archive_verifiee`) avant que rien ne s'ecrive ; seuls les fichiers de ces systemes
 /// (`systeme_du_fichier`) vont dans `logiciel/`. Rendre le dossier portable n'est pas d'ici : c'est « Rendre portable »
-/// (`coffre::rendre_portable`), qui emporte la cle des coffres. La mise a jour tient ensuite tous ces systemes a jour
+/// (`coffre::rendre_portable`). La mise a jour tient ensuite tous ces systemes a jour
 /// (`systemes_poses`). Ce que le telechargement recoit se dit sur la sortie d'erreur (l'installeur Windows le montre ; la
 /// sortie standard reste la reponse de la route).
 pub fn completer_le_portable(inst: &Path, cles: &[&str]) -> R<PortableComplete> {
