@@ -103,12 +103,13 @@ pub(crate) fn et(morceaux: &[String]) -> String {
     }
 }
 
-/// « Accroissement… » -> « accroissement… » : un libelle qui suit un mot de la phrase.
+/// « Accroissement… » -> « accroissement… » : un libelle qui suit un mot de la phrase ; un sigle (« IK ») reste tel quel.
 pub(crate) fn minuscule_initiale(s: &str) -> String {
     let mut c = s.chars();
-    match c.next() {
-        Some(p) => p.to_lowercase().chain(c).collect(),
-        None => s.to_string(),
+    match (c.next(), s.chars().nth(1)) {
+        (Some(_), Some(d)) if d.is_uppercase() => s.to_string(),
+        (Some(p), _) => p.to_lowercase().chain(c).collect(),
+        (None, _) => s.to_string(),
     }
 }
 
@@ -121,21 +122,34 @@ pub(crate) fn minuscule_initiale(s: &str) -> String {
 /// « 10 336,24 € d'indemnité kilométrique (21 992 km au barème kilométrique) ». `regles` : les copies de rubriques de la
 /// compagnie, qui reconnaissent l'indemnite kilometrique sous son code (`droit::catalogue::Regles::de`).
 pub(crate) fn ligne_citee(l: &LigneBrut, regles: &droit::catalogue::Regles) -> String {
+    citee(l, regles).0
+}
+
+/// `ligne_citee`, et si elle s'ouvre sur son total (vrai) : une retenue (`remuneration_detaillee`) ne le redit pas.
+fn citee(l: &LigneBrut, regles: &droit::catalogue::Regles) -> (String, bool) {
     use engagement::ligne::PaiementDeLigne as P;
     use socle::texte::{euros, par_milliers};
-    let total_de = || format!("{} {}", euros(l.montant), socle::texte::de(&minuscule_initiale(&l.libelle)));
-    match l.paiement {
-        P::Unites(km, _) if regles.de(&l.code) == engagement::INDEMNITE_KILOMETRIQUE => {
-            return format!("{} ({} km au barème kilométrique)", total_de(), par_milliers(km));
-        }
-        P::Unites(q, _) if q == socle::grandeurs::une() => return total_de(),
-        P::Unites(q, u) => return format!("{} ({} × {})", total_de(), par_milliers(q), socle::texte::euros_du_taux(u)),
-        P::Base(base, part) => return format!("{} ({} de {})", total_de(), socle::texte::pourcent(part.en_taux()), euros(base)),
+    let libelle = minuscule_initiale(&l.libelle);
+    let tete = format!("{} {}{}", euros(l.montant.abs()), de_devant(&libelle), libelle);
+    // « heures supplémentaires (majoration) » : ce qui fait la ligne rejoint la parenthese du libelle.
+    let avec = |detail: String| match tete.strip_suffix(')') {
+        Some(t) => format!("{}, {})", t, detail),
+        None => format!("{} ({})", tete, detail),
+    };
+    let dite = match l.paiement {
+        P::Unites(km, _) if regles.de(&l.code) == engagement::INDEMNITE_KILOMETRIQUE => Some(avec(format!("{} km au barème kilométrique", par_milliers(km)))),
+        P::Unites(q, _) if q == socle::grandeurs::une() => Some(tete.clone()),
+        P::Unites(q, u) => Some(avec(format!("{} × {}", par_milliers(q), socle::texte::euros_du_taux(u)))),
+        P::Base(_, part) if part == socle::grandeurs::Coefficient::UN => Some(tete.clone()),
+        P::Base(base, part) => Some(avec(format!("{} de {}", socle::texte::pourcent(part.en_taux()), euros(base)))),
         // « 11,25 € de majoration heures de nuit (3 h à 15,00 € × 25 %) » : le total d'abord, comme un forfait.
-        P::HeuresMajorees(h, ..) if l.montant > Montant::ZERO => {
-            return format!("{} ({} h à {})", total_de(), engagement::ligne::QuantiteDeLigne::Heures(h).au_centieme().dit(), l.paiement.taux().dit());
+        P::HeuresMajorees(h, ..) if l.montant != Montant::ZERO => {
+            Some(avec(format!("{} h à {}", engagement::ligne::QuantiteDeLigne::Heures(h).au_centieme().dit(), l.paiement.taux().dit())))
         }
-        _ => {}
+        _ => None,
+    };
+    if let Some(d) = dite {
+        return (d, true);
     }
     let designation = l.designation();
     // La designation ouvre une phrase : « 2 Cachets » y devient « 2 cachets ». On ne touche
@@ -150,7 +164,7 @@ pub(crate) fn ligne_citee(l: &LigneBrut, regles: &droit::catalogue::Regles) -> S
             texte.push(c);
         }
     }
-    format!("{} à {}", texte, l.paiement.taux().dit())
+    (format!("{} à {}", texte, l.paiement.taux().dit()), false)
 }
 
 /// La ligne fait-elle le brut ? (`soumis` de la rubrique.)
@@ -167,7 +181,13 @@ fn remuneration_detaillee(remuneration: &[&LigneBrut], e: &Engagement, regles: &
     let morceaux: Vec<String> = versees.iter().map(|l| ligne_citee(l, regles)).collect();
     let mut phrase = et(&morceaux);
     // Une absence retranche : « moins 96,00 € (8 h d'absence non rémunérée à 12,00 €) », jamais citee comme versee.
-    let retranches: Vec<String> = retenues.iter().map(|l| format!("{} ({})", socle::texte::euros(l.montant.abs()), ligne_citee(l, regles))).collect();
+    let retranches: Vec<String> = retenues
+        .iter()
+        .map(|l| match citee(l, regles) {
+            (t, true) => t,
+            (t, false) => format!("{} ({})", socle::texte::euros(l.montant.abs()), t),
+        })
+        .collect();
     if !retranches.is_empty() {
         phrase += &format!(", moins {}", et(&retranches));
     }

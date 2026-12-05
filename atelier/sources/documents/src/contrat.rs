@@ -81,16 +81,20 @@ pub type Remplacements = [((droit::contexte::IdSalarie, Jour, engagement::numero
 /// `contrat.description` puis `fabrique.figer` : la description de ces contrats, un document par
 /// paie, son modele (`modeles`, un par paie, dans leur ordre) en texte. `remplacements` : ces contrats-la annulent et
 /// remplacent celui qui est parti avant eux, et le disent en tete.
-pub fn description(ctx: &Contexte, paies: &[Paie], modeles: &[ModeleDuContrat], ent: &EntrepriseDuDocument, remplacements: &Remplacements) -> R<Description> {
+pub fn description(ctx: &Contexte, paies: &[Paie], modeles: &[ModeleDuContrat], ent: &EntrepriseDuDocument, remplacements: &Remplacements, notees: &[Valeurs]) -> R<Description> {
     if paies.len() != modeles.len() {
         return Err(refus("description illisible : chaque contrat a son modèle"));
     }
     let signature = identite_de(&ent.gabarits, "signature")?;
     let mut documents = Vec::new();
-    for (p, modele) in paies.iter().zip(modeles) {
+    for (i, (p, modele)) in paies.iter().zip(modeles).enumerate() {
         let nat = p.engagement.nat()?;
         let lu = &modele.lu;
-        let v = valeurs_de_paie(ctx, ent, p)?;
+        let mut v = valeurs_de_paie(ctx, ent, p)?;
+        // Un contrat qui se refait tel qu'il est parti garde les phrases notees a son depart (`ecrire_contrat_parti`).
+        if let Some(n) = notees.get(i) {
+            v.extend(n.clone());
+        }
         let mut un = document_modele(lu, &v);
         let (salarie, debut) = (&p.salarie.id, p.engagement.contrat().debut());
         let remplace = p.engagement.numero.as_ref().and_then(|n| remplacements.iter().find(|((s, d, k), _)| s == salarie && *d == debut && k == n));
@@ -164,7 +168,14 @@ pub fn mention_signature(nom: &str, quand_lisible: &str, adresse: &str, code: &s
 /// l'engagement qui est partie ; son exemplaire contresigne est ce PDF-la, plus la mention de l'artiste
 /// (`fabrique_pdf::marquage::contresigner`).
 pub fn ecrire_contrat(ctx: &Contexte, paies: &[Paie], modeles: &[ModeleDuContrat], ent: &EntrepriseDuDocument, chemin: &Path, remplacements: &Remplacements) -> R<()> {
-    crate::fabrique::ecrire_pdf(&description(ctx, paies, modeles, ent, remplacements)?, chemin)
+    crate::fabrique::ecrire_pdf(&description(ctx, paies, modeles, ent, remplacements, &[])?, chemin)
+}
+
+/// LE CONTRAT PARTI, REFAIT TEL QU'IL EST PARTI : `ecrire_contrat`, chaque paie avec les phrases que son depart a notees
+/// (`notees`, une par paie, dans leur ordre ; vides pour un contrat parti sans elles). Une phrase que le logiciel ecrit
+/// autrement depuis ne change pas un contrat deja parti.
+pub fn ecrire_contrat_parti(ctx: &Contexte, paies: &[Paie], modeles: &[ModeleDuContrat], ent: &EntrepriseDuDocument, chemin: &Path, remplacements: &Remplacements, notees: &[Valeurs]) -> R<()> {
+    crate::fabrique::ecrire_pdf(&description(ctx, paies, modeles, ent, remplacements, notees)?, chemin)
 }
 
 
