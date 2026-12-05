@@ -54,7 +54,7 @@ use crate::cachet;
 use socle::date::{Jour, Periode};
 use socle::echec::refus;
 use socle::mois::Mois;
-use socle::grandeurs::{Cachets, Heures};
+use socle::grandeurs::{Cachets, Heures, Jours, Montant};
 use engagement::calcul::Paie;
 
 /// Les champs du cadre 5, et rien d'autre.
@@ -90,6 +90,13 @@ const QUANTITES: [(&str, &str); 2] = [("cachets", "SAL_NB_CACHET_"), ("heures", 
 const DEBUT: &str = "SAL_DT_DEB_";
 const FIN: &str = "SAL_DT_FIN_";
 const NUM_CONTRAT: &str = "CON_NUMERO_";
+// Le numero d'objet du contrat, imprime dans la colonne de sa premiere periode, comme son numero.
+const OBJET: &str = "CON_OBJET_";
+// « Nombre de jours travaillés » et « Salaire brut servant aux calculs des droits de l'assurance chômage (non plafonné) »,
+// les lignes du cadre 4 sous les heures et les cachets (relevé le 05/12/2026 sur une vraie AER de novembre 2026, au
+// depot prive).
+const JOURS: &str = "SAL_TPS_TRA_";
+const BRUT: &str = "SAL_MONTANT_";
 
 /// QUAND UNE AER CINEMA SPECTACLE EST DUE : au contrat d'un intermittent (`droit::caisse_conges::intermittent` : un CDD
 /// d'usage, le CDD d'un artiste ou d'un technicien de la liste ; annexes 8 et 10), le mois ou il FINIT -- une seule par
@@ -268,8 +275,9 @@ pub fn jour(t: &str) -> socle::echec::R<Option<Jour>> {
     }
 }
 
-/// Une colonne du cadre 4 telle qu'IMPRIMEE sur l'attestation : la periode, le numero du contrat (repris de la colonne
-/// precedente quand celle-ci ne l'imprime pas : la suite du meme contrat), les quantites (`None` : la case est vide).
+/// Une colonne du cadre 4 telle qu'IMPRIMEE sur l'attestation : la periode, le numero du contrat et son numero d'objet
+/// (repris de la colonne precedente quand celle-ci ne l'imprime pas : la suite du meme contrat), les quantites, les jours
+/// et le brut (`None` : la case est vide), et la page ou elle s'imprime.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ligne {
     pub debut: Option<Jour>,
@@ -277,6 +285,12 @@ pub struct Ligne {
     pub numero: Option<engagement::numeros::NumeroContrat>,
     pub cachets: Option<Cachets>,
     pub heures: Option<Heures>,
+    /// Le numero d'objet du contrat ; hors de sa forme, aucun (`NumeroObjetSpectacle::d_une_piece`).
+    pub objet: Option<droit::fiche::NumeroObjetSpectacle>,
+    pub jours: Option<Jours>,
+    pub brut: Option<Montant>,
+    /// La page de la case du debut de la periode ; aucune quand le formulaire ne la pose sur aucune page.
+    pub page: Option<usize>,
 }
 
 impl Ligne {
@@ -296,12 +310,18 @@ fn valeur(champs: &[ChampLu], nom: &str) -> Option<String> {
 pub fn lire_quantites(champs: &[ChampLu]) -> socle::echec::R<Vec<Ligne>> {
     let mut out: Vec<Ligne> = Vec::new();
     let mut numero_courant = None;
+    let mut objet_courant = None;
     for rang in 1..=5 {
         let nom = |p: &str| format!("{}{:02}", p, rang);
         // L'attestation imprime le numero que notre DSN a declare : un numero qui ne se lit pas se refuse en se nommant,
-        // il ne laisse pas la colonne prendre celui d'un autre contrat. A blanc : la suite du meme contrat.
+        // il ne laisse pas la colonne prendre celui d'un autre contrat. A blanc : la suite du meme contrat, et son numero
+        // d'objet avec lui.
         if let Some(n) = valeur(champs, &nom(NUM_CONTRAT)).filter(|n| !n.trim().is_empty()) {
             numero_courant = Some(engagement::numeros::NumeroContrat::lire(n.trim())?);
+            objet_courant = match valeur(champs, &nom(OBJET)).map(|o| droit::fiche::NumeroObjetSpectacle::d_une_piece(&o)) {
+                Some(Ok(o)) => o,
+                Some(Err(_)) | None => None,
+            };
         }
         let (deb, fin) = (valeur(champs, &nom(DEBUT)), valeur(champs, &nom(FIN)));
         let (deb, fin) = match (deb.filter(|v| !v.is_empty()), fin.filter(|v| !v.is_empty())) {
@@ -313,7 +333,17 @@ pub fn lire_quantites(champs: &[ChampLu]) -> socle::echec::R<Vec<Ligne>> {
             continue;
         }
         let q = |i: usize| valeur(champs, &nom(QUANTITES[i].1));
-        let ligne = Ligne { debut, fin, cachets: quantite(q(0).as_deref())?, heures: quantite(q(1).as_deref())?, numero: numero_courant.clone() };
+        let ligne = Ligne {
+            debut,
+            fin,
+            cachets: quantite(q(0).as_deref())?,
+            heures: quantite(q(1).as_deref())?,
+            numero: numero_courant.clone(),
+            objet: objet_courant.clone(),
+            jours: quantite(valeur(champs, &nom(JOURS)).as_deref())?,
+            brut: quantite(valeur(champs, &nom(BRUT)).as_deref())?,
+            page: champ(champs, &nom(DEBUT)).and_then(|c| c.page),
+        };
         match out.iter_mut().find(|l| l.debut == debut && l.fin == fin && l.numero == ligne.numero) {
             Some(l) => *l = ligne,
             None => out.push(ligne),

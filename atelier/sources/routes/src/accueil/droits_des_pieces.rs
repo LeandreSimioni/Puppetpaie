@@ -1,8 +1,8 @@
 //! LES DROITS D'UN INTERMITTENT DEPUIS SES PIECES (`droits-des-pieces`) : une route de l'installation, sans compagnie.
 //! La personne pose dans un seul dossier, `mes-pieces/` de l'installation (cree vide s'il manque, comme la boite de
-//! l'import), les pieces de tous ses employeurs : bulletins en PDF, AEM en PDF ou deposees, certificats Congés
-//! Spectacles. La route les lit par les lecteurs de l'import (`import::tri`, `certificat_lu`, `bulletin_lu`, `aem_lu`,
-//! `dsn_aem`), PAR PERSONNE (le NIR), jamais en melant deux
+//! l'import), les pieces de tous ses employeurs : bulletins en PDF, AEM en PDF ou deposees, AER Cinéma Spectacle,
+//! certificats Congés Spectacles. La route les lit par les lecteurs de l'import (`import::tri`, `certificat_lu`,
+//! `bulletin_lu`, `aem_lu`, `aem_lu::lire_aer`, `dsn_aem`), PAR PERSONNE (le NIR), jamais en melant deux
 //! personnes : plusieurs NIR, et la route fait choisir la personne (une case a choix), puis ne montre qu'elle. Une
 //! personne choisie qu'aucune piece ne porte plus ne compte pas, et la route le dit ; sa case reste, pour la vider.
 //!
@@ -2161,12 +2161,20 @@ fn lire_le_dossier(
                 // bulletins, comme a l'import (`importation::bulletins`) ; ses autres pages se lisent ensuite.
                 let mut pages_certificats = std::collections::HashSet::new();
                 let mut certificats_lus = 0usize;
-                let (certificats, aem) = match (import::certificat_lu::lire(&f.disque), import::aem_lu::lire(&f.disque)) {
-                    (Ok(c), Ok(a)) => (c, a),
-                    (Err(e), _) | (_, Err(e)) => {
+                let octets = std::fs::read(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
+                let (certificats, aem, aer) = match (import::certificat_lu::lire(&f.disque), import::aem_lu::lire(&f.disque), import::aem_lu::lire_aer(&octets)) {
+                    (Ok(c), Ok(a), Ok(r)) => (c, a, r),
+                    (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) => {
                         pieces.dire(&nom, &fichier_illisible(e)?);
                         continue;
                     }
+                };
+                // L'AER CINEMA SPECTACLE se lit par les cases de son formulaire (`aem_lu::lire_aer`), comme a l'import
+                // (`importation::bulletins`) : chaque periode de son cadre 4 entre comme une AEM du mois, et le fichier
+                // n'est rien d'autre. Plusieurs periodes tiennent sur une page : chacune se nomme aussi par ses dates.
+                let (aem, de_l_aer) = match aer {
+                    Some(colonnes) => (colonnes, true),
+                    None => (aem, false),
                 };
                 for pc in certificats {
                     pages_certificats.insert(pc.page);
@@ -2235,7 +2243,7 @@ fn lire_le_dossier(
                 }
                 if !aem.is_empty() {
                     for p in aem {
-                        if pages_certificats.contains(&p.page) {
+                        if !de_l_aer && pages_certificats.contains(&p.page) {
                             continue;
                         }
                         let import::aem_lu::Lecture::Lue(a) = p.lecture else {
@@ -2278,9 +2286,23 @@ fn lire_le_dossier(
                             _ => None,
                         };
                         let lue = cle_d_employeur(a.employeur.siret.as_ref().map(droit::fiche::Siret::siren), a.employeur.raison_sociale.as_ref());
-                        let piece = format!("{}, page {}", nom, p.page);
+                        let piece = match de_l_aer {
+                            true => format!("{}, page {}, du {} au {}", nom, p.page, periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()),
+                            false => format!("{}, page {}", nom, p.page),
+                        };
                         let employeur = seules.cle(lue, &nom, SANS_EMPLOYEUR, &mut pieces);
                         pieces.employeur(&nom, employeur_lu(a.employeur.raison_sociale.as_ref(), &employeur));
+                        // Artiste ou technicien : l'AER ne l'imprime pas ; son emploi, quand il nomme un metier du
+                        // catalogue, le dit, comme pour un certificat.
+                        let statut = match (a.statut, a.aer) {
+                            (Some(s), _) => Some(s),
+                            (None, true) => match crate::importation::bulletins::statut_et_metier(None, a.emploi.as_deref(), false, a.idcc.as_ref()) {
+                                Ok(e) => e.ecrit.statut,
+                                Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
+                                Err(_) => None,
+                            },
+                            (None, false) => None,
+                        };
                         attestees.push(Attestee {
                             piece,
                             fichier: fichier_pose(&nom).to_string(),
@@ -2294,7 +2316,7 @@ fn lire_le_dossier(
                             source: Source::Aem,
                             bloc: BlocDImport::AemPdf,
                             plafond: SourceDuPlafond::DuContrat { contrat: contrat_imprime, paie: periode },
-                            statut: a.statut,
+                            statut,
                             salaire_d_enseignement: None,
                             sur_image: None,
                             cout: None,

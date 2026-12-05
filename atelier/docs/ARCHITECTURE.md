@@ -3578,7 +3578,10 @@ absent quand il ne se lit pas ou que le bulletin se contredit à son sujet, et c
 qu'elle touche. Jamais son plafond imprimé. Le formulaire de l'AEM se lit de même sur une image
 (`import::aem_lu::lire_sur_image`), chaque valeur par l'intitulé qui la porte, et entre comme une AEM lue par son texte
 (`aem_lu::Aem`) ; un PDF dont le texte ne fait lire aucune pièce (une AEM imprimée dont seules les valeurs sont du
-texte) se lit sur son image, comme un scan (Léandre, 04/12/2026). La route dit ce qu'elle en prend, ce qui reste à vérifier, chaque valeur
+texte) se lit sur son image, comme un scan (Léandre, 04/12/2026). L'AER Cinéma Spectacle se lit par les cases de son
+formulaire (`import::aem_lu::lire_aer`, dont le cadre 4 est lu par `documents::aer::lire_quantites`, le lecteur qui la
+vérifie avant de la signer) : chaque période entre comme une AEM lue par son texte, et son emploi, quand il nomme un
+métier du catalogue, dit artiste ou technicien (Léandre, 05/12/2026). La route dit ce qu'elle en prend, ce qui reste à vérifier, chaque valeur
 avec la boîte de l'image où elle se lit (`BoutAVerifier`, que la page découpe et montre), et ce qui ne se lit pas ; la
 paie se vérifie, se corrige et se complète dans le tableau des paies (`corrections`, `CorrectionDUnePaie` : « Modifier »
 ouvre sa rangée, remplie de ce qui se lit, `socle::ecran::RangeeACorriger`), une valeur dite remplaçant la valeur lue,

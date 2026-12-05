@@ -381,8 +381,9 @@ pub fn lire(chemin: &Path) -> R<Vec<PageAem>> {
 /// l'emporte). `None` : ce PDF n'est pas une AER Cinéma Spectacle (un autre formulaire, l'AER du regime general
 /// comprise, n'a pas ces champs). Un formulaire que la fabrique ne lit pas se refuse, avec sa raison.
 ///
-/// Une case qui n'ecrit pas ce que sa rubrique attend (une date, un nombre) ne dit rien : l'AEM qu'elle fait dit alors
-/// ce qui lui manque (`Aem::manque`).
+/// Le cadre 4 se lit par le lecteur des cases de l'AER (`documents::aer::lire_quantites`) : une date qui n'existe pas,
+/// un numero de contrat hors de la norme ou une quantite qui n'est pas un nombre refusent l'attestation, en se nommant.
+/// Une case vide ne dit rien : l'AEM qu'elle fait dit alors ce qui lui manque (`Aem::manque`).
 pub fn lire_aer(octets: &[u8]) -> R<Option<Vec<PageAem>>> {
     let champs = match documents::aer::champs(octets) {
         Ok(c) => c,
@@ -394,8 +395,6 @@ pub fn lire_aer(octets: &[u8]) -> R<Option<Vec<PageAem>>> {
     if champ("SALARIE_NIR").is_none() || champ("SAL_DT_DEB_01").is_none() {
         return Ok(None);
     }
-    let jour = |nom: &str| v(nom).and_then(|t: String| socle::piece::Zone::lue(&t, socle::piece::format::JourEcrit).valeur());
-    let ecrit = |nom: &str| v(nom).map(|t| t.replace([' ', '\u{a0}'], ""));
     let nir = v("SALARIE_NIR").map(|n| n.replace(' ', ""));
     // La date de naissance, imprimee case a case : l'annee, le mois, puis le jour dans ce mois.
     let annee = v("SALARIE_DT_NAISSANCE_A").and_then(|t| Zone::lue(&t, format::AnneeEnChiffres).valeur()).and_then(Result::ok);
@@ -450,15 +449,11 @@ pub fn lire_aer(octets: &[u8]) -> R<Option<Vec<PageAem>>> {
     };
     let faute = (!fautes.is_empty()).then(|| fautes.join(" ; "));
     let mut out = Vec::new();
-    let mut numero_objet = None;
-    for rang in 1..=5 {
-        let nom = |p: &str| format!("{}{:02}", p, rang);
-        // Un contrat se dit dans la colonne de sa premiere periode ; la colonne sans contrat en est la suite.
-        if v(&nom("CON_NUMERO_")).is_some() {
-            numero_objet = objet_de_la_piece(v(&nom("CON_OBJET_")).as_deref());
-        }
-        let (Some(debut), Some(fin)) = (jour(&nom("SAL_DT_DEB_")), jour(&nom("SAL_DT_FIN_"))) else { continue };
-        let page = champ(&nom("SAL_DT_DEB_")).and_then(|c| c.page).ok_or_else(|| socle::refus!("la case {} de l'AER n'est sur aucune page", nom("SAL_DT_DEB_")))?;
+    // Les colonnes du cadre 4, par le lecteur des cases de l'AER (`documents::aer::lire_quantites`), le meme qui la
+    // verifie avant de la signer.
+    for colonne in documents::aer::lire_quantites(&champs)? {
+        let (Some(debut), Some(fin)) = (colonne.debut, colonne.fin) else { continue };
+        let page = colonne.page.ok_or_else(|| socle::refus!("une période de l'AER, du {} au {}, n'est sur aucune page", debut.jj_mm_aaaa(), fin.jj_mm_aaaa()))?;
         let a = Aem {
             page,
             mois: Some(debut.mois_civil()),
@@ -482,18 +477,18 @@ pub fn lire_aer(octets: &[u8]) -> R<Option<Vec<PageAem>>> {
             code_postal: v("SALARIE_CP"),
             commune: v("SALARIE_ADR_LOCALITE"),
             emploi: v("CON_LIB_EMPLOI"),
-            numero_objet: numero_objet.clone(),
+            numero_objet: colonne.objet,
             cadre: None,
             statut: None,
             embauche: Some(debut),
             fin_contrat: Some(fin),
             en_cours: false,
             periode: periode_attestee(Some(debut.mois_civil()), Some(debut), Some(fin), false),
-            heures: ecrit(&nom("SAL_NB_HEURES_")).and_then(|t| Zone::lue(&t, format::Chiffres).valeur()).map(EntierDUneZone::en),
-            cachets_isoles: ecrit(&nom("SAL_NB_CACHET_")).and_then(|t| Zone::lue(&t, format::Chiffres).valeur()).map(EntierDUneZone::en),
+            heures: colonne.heures,
+            cachets_isoles: colonne.cachets,
             cachets_groupes: None,
-            jours: None,
-            brut: v(&nom("SAL_MONTANT_")).and_then(|t| socle::grandeurs::lu::texte(&t)),
+            jours: colonne.jours,
+            brut: colonne.brut,
             corrige: None,
             aer: true,
             faute: faute.clone(),
