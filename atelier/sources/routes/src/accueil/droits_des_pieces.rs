@@ -641,16 +641,12 @@ fn ecran(
     let mut avance: Vec<BlocDesDroits> = Vec::new();
     let mut range: Vec<&str> = Vec::new();
     let mut a_faire = BTreeMap::new();
-    let mut paie_trop_ancienne_avant = None;
+    let mut trop_anciennes = BTreeMap::new();
     let cle_visee = cle!(ChargeDroitsDesPieces, allocation_visee);
     let paies = match calcul {
         Some(x) => {
             a_faire = x.a_faire;
-            // Un conge maternite dit : son indemnite regarde les paies d'avant le conge, qui peuvent preceder la periode
-            // des droits (`droit::maternite::indemnite`) ; aucune n'est trop ancienne.
-            if !avec_conge_maternite(c) {
-                paie_trop_ancienne_avant = Some(x.debut_de_la_periode);
-            }
+            trop_anciennes = x.trop_anciennes;
             let corrections = corrections(x.a_corriger)?;
             let paies = BlocDesDroits::Paies(PaiesDites {
                 tableau: x.paies,
@@ -710,7 +706,7 @@ fn ecran(
     };
     // LE DEPOT, avant les paies tant qu'aucune piece n'est deposee (sur un telephone, il se voit sans passer un tableau
     // vide) ; apres elles ensuite.
-    let (pieces, lu) = pieces_dites(pieces, attestees, a_faire, paie_trop_ancienne_avant);
+    let (pieces, lu) = pieces_dites(pieces, attestees, a_faire, trop_anciennes);
     match pieces {
         None => ecran.extend([depot, paies]),
         Some(p) => ecran.extend([paies, depot, BlocDesDroits::Pieces(p)]),
@@ -3486,8 +3482,9 @@ struct CalculDesDroits {
     /// « Mes indemnités de maternité » (sous « Avancé »).
     maternite: MaterniteDite,
     details: DetailsDits,
-    /// Le premier jour de la periode des droits : une paie qui finit avant ne compte pas (`pieces_dites`).
-    debut_de_la_periode: Jour,
+    /// Les pieces dont aucune paie ne compte parce qu'elle finit avant la periode des droits, chacune avec la fin de sa
+    /// paie la plus recente (`trop_anciennes`).
+    trop_anciennes: BTreeMap<String, Jour>,
 }
 
 /// « MES INDEMNITÉS DE MATERNITÉ » (les maquettes de Léandre, 04/12/2026, ticket #728) : le titre, la case des jours
@@ -3930,6 +3927,27 @@ struct LuDUnePiece {
 /// Le bouton qui retire une piece deposee.
 const RETIRER_LA_PIECE: &str = "Retirer";
 
+/// LES PIECES TROP ANCIENNES de la personne `nir` : chaque fichier dont aucune paie ne compte parce qu'elle finit avant la
+/// periode des droits (`debut`), avec la fin de la plus recente. Une paie de la piece compte quand une paie comptee qui
+/// finit dans la periode croise ses dates : la sienne, sa fin corrigee comprise, ou le contrat que le registre a fondu
+/// d'elle et d'une autre piece (`retenues`). Une piece lue sur une image n'en est pas : sa date peut etre mal lue, elle
+/// se verifie (`pieces_dites`).
+fn trop_anciennes(attestees: &[Attestee], nir: &Nir, comptees: &[PaieComptee], debut: Jour) -> BTreeMap<String, Jour> {
+    let dans_la_periode: Vec<&PaieComptee> = comptees.iter().filter(|p| p.prevue.is_none() && p.fin >= debut).collect();
+    let compte = |a: &Attestee| dans_la_periode.iter().any(|p| p.id == a.piece || p.debut.is_some_and(|d| d <= a.periode.fin() && a.periode.debut() <= p.fin));
+    let mut par_fichier: BTreeMap<String, Option<Jour>> = BTreeMap::new();
+    for a in attestees.iter().filter(|a| a.nir == *nir) {
+        let fin = match (a.sur_image.is_some() || compte(a), comptees.iter().find(|p| p.id == a.piece)) {
+            (true, _) => None,
+            (false, Some(p)) => Some(p.fin),
+            (false, None) => Some(a.periode.fin()),
+        };
+        let la = par_fichier.entry(a.fichier.clone()).or_insert(fin);
+        *la = la.zip(fin).map(|(x, y)| x.max(y));
+    }
+    par_fichier.into_iter().filter_map(|(fichier, fin)| fin.map(|f| (fichier, f))).collect()
+}
+
 /// LES PIECES DEPOSEES, une ligne chacune (`PieceDite`), et ce qui en est lu (`LuDesPieces`) ; `a_faire` : ce qu'il y a
 /// a faire des pieces dont une paie ne compte pas (`droits_d_une_personne`) ; `attestees` : les paies que les pieces
 /// attestent. Une piece :
@@ -3938,12 +3956,12 @@ const RETIRER_LA_PIECE: &str = "Retirer";
 /// - copie exacte d'une autre : non prise ;
 /// - dont les dates sont celles d'un bulletin lu d'un autre fichier : non prise, le bulletin de cette paie est deja la ;
 /// - un PDF fait avant le premier jour qu'une paie doit atteindre pour compter : non pris, trop ancien, avec son jour ;
-/// - dont chaque paie finit avant la periode des droits (`trop_ancienne_avant` ; aucun : un conge maternite, ou pas de
-///   calcul) : non prise, trop ancienne, avec la fin de sa paie la plus recente ;
+/// - dont aucune paie ne compte parce qu'elle finit avant la periode des droits (`trop_anciennes`) : non prise, trop
+///   ancienne, avec la fin de sa paie la plus recente ;
 /// - une image qui ne se lit pas : sa paie se saisit ;
 /// - que rien ne reconnait : non prise (ni bulletin, ni AEM, ni certificat Congés Spectacles) ;
 /// - reconnue mais qui n'atteste rien : ce qu'en dit sa premiere phrase.
-fn pieces_dites(pieces: DitDesPieces, attestees: &[Attestee], mut a_faire: BTreeMap<String, Vec<AFaireDUnePiece>>, trop_ancienne_avant: Option<Jour>) -> (Option<PiecesDites>, Option<LuDesPieces>) {
+fn pieces_dites(pieces: DitDesPieces, attestees: &[Attestee], mut a_faire: BTreeMap<String, Vec<AFaireDUnePiece>>, mut trop_anciennes: BTreeMap<String, Jour>) -> (Option<PiecesDites>, Option<LuDesPieces>) {
     let mut lignes = Vec::new();
     let mut lu = Vec::new();
     // DE LA PLUS RECENTE A LA PLUS ANCIENNE (Léandre, 05/12/2026 : « est-ce qu'on pourrait pas les trier par date
@@ -3957,8 +3975,7 @@ fn pieces_dites(pieces: DitDesPieces, attestees: &[Attestee], mut a_faire: BTree
     });
     for (fichier, f) in fichiers {
         let siennes: Vec<&Attestee> = attestees.iter().filter(|a| a.fichier == fichier).collect();
-        // La fin de sa paie la plus recente, quand elle tombe avant la periode des droits : aucune de ses paies ne compte.
-        let paie_trop_ancienne = siennes.iter().map(|a| a.periode.fin()).max().filter(|fin| trop_ancienne_avant.is_some_and(|debut| *fin < debut));
+        let paie_trop_ancienne = trop_anciennes.remove(&fichier);
         let employeurs: Vec<String> = f.employeurs.iter().cloned().collect();
         let chez = match employeurs.is_empty() {
             true => String::new(),
@@ -4606,8 +4623,14 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     if let Some(e) = &estimation {
         resume.extend(e.resume.iter().cloned());
     }
+    // Un conge maternite dit : son indemnite regarde les paies d'avant le conge, qui peuvent preceder la periode des
+    // droits (`droit::maternite::indemnite`) ; aucune piece n'est trop ancienne.
+    let trop_anciennes = match (nir, avec_conge_maternite(c)) {
+        (Some(nir), false) => trop_anciennes(attestees, nir, &comptees, aff.position.periode.debut()),
+        _ => BTreeMap::new(),
+    };
     Ok(CalculDesDroits {
-        debut_de_la_periode: aff.position.periode.debut(),
+        trop_anciennes,
         reponse,
         visee_offerte: estimation.is_some(),
         visee: visee.map(|v| v.reponse),
