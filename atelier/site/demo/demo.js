@@ -10,31 +10,38 @@ let enMarche = false;
 let remplacee = false;
 
 // L'ANIMATION DE L'ACCUEIL, posée dans la page (le fichier lui-même, pour que la page en tienne les animations CSS) :
-// en pause, elle se place à la part reçue du téléchargement ; le téléchargement fini, elle est à sa fin.
-const DUREE_DE_L_ANIMATION = 9100; // ms : la durée de chaque animation de /logo-anime.svg
-let partRecue = 0;
+// elle se joue pour de vrai, à sa vitesse, une fois, une demi-seconde après le début du téléchargement, et reste sur sa
+// dernière image (le titre) jusqu'à ce que le logiciel paraisse. Seule la barre dit l'avancement (Léandre, 05/12/2026 :
+// « c'est une vraie animation, pas un truc saccadé », « ça peut rester comme ça 3 secondes »).
+const ATTENTE_DE_L_ANIMATION = 500; // ms
+let animationLancee = false;
 
-function placerLaScene() {
+function poserLaScene() {
   $("scene").getAnimations({ subtree: true }).forEach((a) => {
-    a.pause();
-    a.currentTime = partRecue * DUREE_DE_L_ANIMATION;
+    a.currentTime = 0;
+    if (animationLancee) a.play();
+    else a.pause();
   });
 }
 
+function lancerLaScene() {
+  animationLancee = true;
+  poserLaScene();
+}
+
 function avancer(part) {
-  partRecue = Math.min(1, part);
+  const p = Math.min(1, part);
   const barre = $("barre");
   barre.classList.remove("sans-total");
-  barre.firstElementChild.style.width = (100 * partRecue).toFixed(1) + "%";
-  barre.setAttribute("aria-valuenow", Math.round(100 * partRecue));
-  placerLaScene();
+  barre.firstElementChild.style.width = (100 * p).toFixed(1) + "%";
+  barre.setAttribute("aria-valuenow", Math.round(100 * p));
 }
 
 fetch("/logo-anime.svg?v=20261126")
   .then((r) => (r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status))))
   .then((svg) => {
     $("scene").innerHTML = svg;
-    placerLaScene();
+    poserLaScene();
   })
   .catch((e) => console.error("L'animation de la démo ne se charge pas :", e));
 
@@ -186,6 +193,9 @@ function lancerLeMoteur() {
   $("etapes").hidden = false;
   avancer(0);
   etape("telecharger");
+  animationLancee = false;
+  poserLaScene();
+  setTimeout(lancerLaScene, ATTENTE_DE_L_ANIMATION);
   worker = new Worker("moteur.js", { type: "module" });
   worker.onerror = (e) => {
     console.error("Le worker du moteur :", e.message);
@@ -197,9 +207,8 @@ function lancerLeMoteur() {
       if (m.total) {
         avancer(m.recus / m.total);
       } else {
-        // Sans total connu, la barre va et vient, et l'animation se joue seule.
+        // Sans total connu, la barre va et vient.
         $("barre").classList.add("sans-total");
-        $("scene").getAnimations({ subtree: true }).forEach((a) => a.play());
       }
     } else if (m.quoi === "etape") {
       etape(m.etape);
