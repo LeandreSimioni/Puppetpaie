@@ -1714,19 +1714,25 @@ var dire = null;
     throw new Error("bloc inconnu de la route : " + b.est);
   }
 
-  // Redessine le dernier écran rendu, en gardant la case où l'on était et ce qu'on y tapait sans l'avoir quittée.
+  // Redessine le dernier écran rendu, en gardant la case où l'on était, ce qu'on y tapait sans l'avoir quittée, et
+  // l'endroit de la page qu'on regardait : l'écran garde sa hauteur le temps d'être refait, et rien ne fait défiler,
+  // pour qu'on lise les heures monter sans que chaque calcul déplace la page.
   function redessiner() {
     if (!dernier) return;
     var actif = document.activeElement;
     var ici = actif && actif.id;
     var tape = actif && actif.tagName === "INPUT" && actif.type !== "checkbox" && actif.type !== "file" ? actif.value : null;
     var ecran = $("ecran");
+    var x = window.scrollX, y = window.scrollY;
+    ecran.style.minHeight = ecran.offsetHeight + "px";
     ecran.replaceChildren.apply(ecran, dernier.ecran.map(bloc));
     temoin();
     if (ici && $(ici)) {
       if (tape !== null) $(ici).value = tape;
-      $(ici).focus();
+      $(ici).focus({ preventScroll: true });
     }
+    window.scrollTo(x, y);
+    ecran.style.minHeight = "";
   }
 
   reprendre();
