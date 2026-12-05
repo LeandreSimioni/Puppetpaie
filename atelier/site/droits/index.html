@@ -23,7 +23,13 @@
 body{margin:0;background:var(--papier);color:var(--encre);
      font:400 1rem/1.5 "Libre Franklin",system-ui,sans-serif}
 main{max-width:46rem;margin:0 auto;padding:2.5rem 16px 4rem}
-h1{font:400 clamp(1.7rem,6vw,2.2rem)/1.2 "EB Garamond",Georgia,serif;margin:0 0 .4rem}
+h1{font:400 clamp(1.7rem,6vw,2.2rem)/1.2 "EB Garamond",Georgia,serif;margin:0 0 .4rem;
+   display:flex;align-items:center;gap:.4em}
+/* Le logo de l'accueil, petit, sur la ligne du titre : il ramène à l'accueil. */
+h1 .logo{display:inline-flex;flex:none;color:#2350c4}
+h1 .logo svg{width:.85em;height:.85em;overflow:visible}
+h1 .logo .trait{fill:none;stroke:currentColor;stroke-width:30.5;stroke-linecap:round;stroke-linejoin:round}
+h1 .logo .point{fill:currentColor}
 h2{font:400 1.45rem/1.25 "EB Garamond",Georgia,serif;margin:2.4rem 0 .8rem}
 h3{font-size:1rem;font-weight:500;margin:1.6rem 0 .5rem}
 .chapeau{margin:0 0 2rem;color:var(--gris)}
@@ -270,7 +276,18 @@ button.primaire:disabled,button.secondaire:disabled,button.lien:disabled{opacity
 </style>
 <link rel="stylesheet" href="logiciel/filet.css">
 <main data-ecran="Mes droits d'intermittent">
-  <h1>Mes droits d'intermittent</h1>
+  <h1><a class="logo" href="/" aria-label="PuppetPaie, retour à l'accueil"><svg viewBox="40 125 515 515" aria-hidden="true">
+      <path class="trait" d="M262 164 C186 156 124 218 126 300 C128 382 188 446 266 438"/>
+      <path class="trait" d="M214 269 C176 265 130 264 92 268"/>
+      <path class="trait" d="M208 334 C172 331 134 329 98 332"/>
+      <path class="trait" d="M301 146 C298 280 305 450 297 618"/>
+      <path class="trait" d="M340 170 C420 132 504 196 504 298 C504 398 424 466 338 432"/>
+      <circle class="point" cx="92" cy="268" r="17"/>
+      <circle class="point" cx="98" cy="332" r="17"/>
+      <circle class="point" cx="266" cy="438" r="17"/>
+      <circle class="point" cx="338" cy="432" r="17"/>
+      <circle class="point" cx="297" cy="618" r="17"/>
+    </svg></a>Mes droits d'intermittent</h1>
   <p class="chapeau">Tout se calcule dans votre navigateur : aucun document n'est envoyé à PuppetPaie.</p>
 
   <div id="avis" class="avis cache" role="alert"></div>

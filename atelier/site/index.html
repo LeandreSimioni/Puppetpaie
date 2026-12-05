@@ -102,14 +102,6 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
 .conventions .nom{font:400 1.15rem/1.3 "EB Garamond",Georgia,serif;color:var(--gris)}
 .conventions .prise .case{color:var(--carmin)}
 .conventions .prise .nom{color:var(--encre)}
-.dates{list-style:none;padding:0;margin:4.5rem 0 0;
-       display:grid;grid-template-columns:auto auto;gap:.7rem 1.6rem;
-       text-align:left;align-items:baseline}
-.dates li{display:contents}
-.dates time{font:500 .78rem/1 "Libre Franklin",sans-serif;
-            letter-spacing:.16em;text-transform:uppercase;color:var(--carmin);
-            text-align:right}
-.dates span{font:400 1.15rem/1.3 "EB Garamond",Georgia,serif}
 /* Le mot de Léandre : la présentation, en Garamond, alignée à gauche. */
 .texte{margin:3.5rem 0 0;max-width:800px;text-align:left;
        font:400 1.15rem/1.55 "EB Garamond",Georgia,serif}
@@ -145,11 +137,12 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
 .pied{margin-top:4.5rem;font-size:.75rem;color:var(--gris)}
 .pied a{color:var(--gris);text-decoration-color:var(--filet);text-underline-offset:.2em}
 .pied a:hover{color:var(--carmin)}
-.mot{margin-top:4.5rem;max-width:34ch;font-size:.92rem;color:var(--encre)}
-.mot p{margin:0}
-.mot a{color:var(--encre);text-decoration-color:var(--carmin);
-       text-underline-offset:.2em}
-.mot a:hover{color:var(--carmin)}
+/* Essayer et télécharger, côte à côte sur un écran d'ordinateur, l'un sous l'autre sur un écran étroit. */
+.deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 2.4rem;max-width:800px;width:100%;
+      align-items:start}
+.deux .telecharger{text-align:center}
+.deux .avertir{grid-column:1/-1}
+@media (max-width:640px){.deux{grid-template-columns:1fr}}
 .signature{font:italic 400 1.15rem "EB Garamond",Georgia,serif;
            margin-top:.6rem !important}
 :focus-visible{outline:2px solid var(--carmin);outline-offset:3px;
@@ -176,6 +169,7 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
   <p class="faits">Les intermittents du spectacle, au cachet ou à l’heure, et les permanents. Le contrat, la DPAE, le bulletin, la DSN et les Congés Spectacles, selon la convention collective de la structure.</p>
   <!--COMPTEUR-->
 
+  <div class="deux">
   <section class="telecharger" aria-labelledby="t-essayer">
     <h2 id="t-essayer">Essayer sans rien installer</h2>
     <ul class="systemes">
@@ -185,13 +179,14 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
   </section>
 
   <section class="telecharger" aria-labelledby="t-demo">
-    <h2 id="t-demo">Télécharger la démo</h2>
+    <h2 id="t-demo">Télécharger le logiciel</h2>
     <ul class="systemes" id="systemes">
       <li data-systeme="windows"><a href="https://github.com/LeandreSimioni/PuppetPaie/releases/latest/download/PuppetPaie-installeur-windows.exe">Windows</a></li>
       <li data-systeme="linux"><a href="https://github.com/LeandreSimioni/PuppetPaie/releases/latest/download/PuppetPaie-linux.zip">Linux</a></li>
       <li data-systeme="mac"><a href="https://github.com/LeandreSimioni/PuppetPaie/releases/latest/download/PuppetPaie-mac.zip">macOS</a></li>
     </ul>
     <p class="autres"><a href="https://github.com/LeandreSimioni/PuppetPaie/releases/latest/download/PuppetPaie-portable.zip">ou le dossier portable, pour une clé USB (Windows, Linux et macOS)</a></p>
+  </section>
     <div class="avertir" id="avertir">
       <p><strong>Au premier lancement, Windows ou votre antivirus peut avertir</strong>&nbsp;: le logiciel n’est pas
          signé par un certificat payant, et ils ne connaissent pas ce fichier. Sous Windows, cliquez sur
@@ -203,7 +198,7 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
         <figure><a href="/windows/antivirus.png"><img src="/windows/antivirus.png" width="380" height="251" alt="Un antivirus (Avast) demande « Êtes-vous sûr ? », le bouton Ouvrir quand même entouré"></a><figcaption>Avec un antivirus&nbsp;: Ouvrir quand même</figcaption></figure>
       </div>
     </div>
-  </section>
+  </div>
   <script src="/telecharger.js?v=20261204"></script>
 
   <section class="telecharger" aria-labelledby="t-conventions">
@@ -225,15 +220,13 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
     </ul>
   </section>
 
-  <ol class="dates">
-    <li><time datetime="2027-01">Janvier 2027</time><span>Les premières structures.</span></li>
-    <li><time datetime="2027-06">Juin 2027</time><span>Ouvert à toutes les structures.</span></li>
-  </ol>
-
-  <div class="mot">
-    <p>Pour faire partie des premières structures, écrivez-moi.<br>
-       <a href="mailto:puppetpaie@gmail.com">puppetpaie@gmail.com</a></p>
-  </div>
+  <section class="telecharger" aria-labelledby="t-droits">
+    <h2 id="t-droits">Pour les intermittents</h2>
+    <ul class="systemes">
+      <li class="principal"><a href="/droits/">Mes droits d’intermittent</a></li>
+    </ul>
+    <p class="autres">Déposez vos bulletins&nbsp;: vos heures, jusqu’à quand, votre allocation. Rien ne quitte votre ordinateur.</p>
+  </section>
 
   <p class="pied"><a href="/confidentialite/">Confidentialité</a> · <a href="/utilisation/">Conditions d’utilisation</a> · <a href="/limites/">Ce qu’il ne fait pas</a></p>
 </main>

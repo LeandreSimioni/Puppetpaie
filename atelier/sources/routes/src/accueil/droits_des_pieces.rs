@@ -3299,7 +3299,7 @@ struct ReponseDite {
 fn reponse_sans_calcul(inst: &Path, personnes: usize) -> R<ReponseDite> {
     let seuil = Constantes::lire(inst, &droit::contexte::aujourdhui()?)?.seuil_heures;
     let heures = match personnes {
-        0 | 1 => "Déposez vos bulletins ou remplissez vos paies ci-dessous pour savoir si vous avez droit à l'assurance chômage.".to_string(),
+        0 | 1 => "Déposez vos bulletins ou remplissez vos paies pour connaître vos droits au chômage et leur montant.".to_string(),
         n => format!("Les pièces portent {} personnes : choisissez-en une.", n),
     };
     Ok(ReponseDite {
