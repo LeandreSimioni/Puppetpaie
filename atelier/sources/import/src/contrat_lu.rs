@@ -602,21 +602,50 @@ impl LecteurDeContrats {
     }
 
     /// LES PRIX D'UNE UNITE : chaque montant en euros que « par » et le nom d'une unite suivent (« 150 € par
-    /// cachet »), qui n'est pas deja le prix d'une ligne (`prix_lus`) : son rang, l'unite, et le prix.
+    /// cachet », « 150 € bruts par cachet »), qui n'est pas deja le prix d'une ligne (`prix_lus`) : son rang, l'unite,
+    /// et le prix. Un montant que « net » qualifie n'est pas un prix brut : il n'en donne aucun, et le prix se demande.
     fn prix_par_unite(&self, mots: &[Mot], prix_lus: &[usize]) -> Vec<(usize, Unite, MontantUnitaire)> {
         let mut lus = Vec::new();
         for i in (0..mots.len()).filter(|i| !prix_lus.contains(i)) {
             let Some((n, pris)) = self.en_euros(mots, i) else { continue };
-            let Some(p) = porte_l_un(mots, i + pris, &self.par) else { continue };
-            if let Some(u) = self.unites.iter().find(|(_, ls)| porte_l_un(mots, i + pris + p, ls).is_some()).map(|(u, _)| *u) {
+            let (qualifie, apres) = self.qualifie_brut(mots, i, pris);
+            if qualifie == Some(false) {
+                continue;
+            }
+            let Some(p) = porte_l_un(mots, apres, &self.par) else { continue };
+            if let Some(u) = self.unites.iter().find(|(_, ls)| porte_l_un(mots, apres + p, ls).is_some()).map(|(u, _)| *u) {
                 lus.push((i, u, n.grandeur::<MontantUnitaire>()));
             }
         }
         lus
     }
 
-    /// LE BRUT TOTAL : chaque montant en euros que « brut » qualifie, juste apres lui ou le plus pres avant lui dans sa
-    /// phrase, et qui n'est pas un prix ; deux montants distincts n'en font aucun.
+    /// CE QUI QUALIFIE LE MONTANT AU RANG `i` (de `pris` mots) : brut (oui), net (non), ou rien, lu dans le mot qui le
+    /// suit (« 600 euros bruts ») puis, a defaut, le plus pres avant lui dans sa phrase ; et le rang qui suit le montant
+    /// et le mot qui le qualifie apres lui.
+    fn qualifie_brut(&self, mots: &[Mot], i: usize, pris: usize) -> (Option<bool>, usize) {
+        let apres = i + pris;
+        match (porte_l_un(mots, apres, &self.brut), porte_l_un(mots, apres, &self.net)) {
+            (Some(b), _) => return (Some(true), apres + b),
+            (None, Some(n)) => return (Some(false), apres + n),
+            (None, None) => {}
+        }
+        for k in (i.saturating_sub(8)..i).rev() {
+            if mots[k].ecrit == "." {
+                break;
+            }
+            if porte_l_un(mots, k, &self.brut).is_some() {
+                return (Some(true), apres);
+            }
+            if porte_l_un(mots, k, &self.net).is_some() {
+                return (Some(false), apres);
+            }
+        }
+        (None, apres)
+    }
+
+    /// LE BRUT TOTAL : chaque montant en euros que « brut » qualifie (`qualifie_brut`) et qui n'est pas un prix ; deux
+    /// montants distincts n'en font aucun.
     fn brut(&self, mots: &[Mot], prix_lus: &[usize]) -> Option<Montant> {
         let mut lus = Vec::new();
         for i in 0..mots.len() {
@@ -624,26 +653,7 @@ impl LecteurDeContrats {
                 continue;
             }
             let Some((n, pris)) = self.en_euros(mots, i) else { continue };
-            // « 600 euros bruts » : le mot qui suit le montant le qualifie d'abord.
-            let mut qualifie = match (porte_l_un(mots, i + pris, &self.brut), porte_l_un(mots, i + pris, &self.net)) {
-                (Some(_), _) => Some(true),
-                (None, Some(_)) => Some(false),
-                (None, None) => None,
-            };
-            for k in (i.saturating_sub(8)..i).rev().filter(|_| qualifie.is_none()) {
-                if mots[k].ecrit == "." {
-                    break;
-                }
-                if porte_l_un(mots, k, &self.brut).is_some() {
-                    qualifie = Some(true);
-                    break;
-                }
-                if porte_l_un(mots, k, &self.net).is_some() {
-                    qualifie = Some(false);
-                    break;
-                }
-            }
-            if qualifie == Some(true) {
+            if self.qualifie_brut(mots, i, pris).0 == Some(true) {
                 lus.push(n.grandeur::<Montant>());
             }
         }

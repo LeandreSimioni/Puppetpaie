@@ -293,6 +293,8 @@ impl ManqueAuContrat {
 enum RepresentationsNonComptees {
     PlusieursMois,
     EmployeurNonLu,
+    /// Un contrat du mois imprime des cachets de representation dont le nombre ne se lit pas.
+    CachetsNonLus,
 }
 
 impl RepresentationsNonComptees {
@@ -301,6 +303,7 @@ impl RepresentationsNonComptees {
         match self {
             RepresentationsNonComptees::PlusieursMois => "ce minimum dépend des représentations de chaque mois, que le contrat ne dit pas : comparez-le sur vos bulletins de paie",
             RepresentationsNonComptees::EmployeurNonLu => "ce minimum dépend des représentations du mois chez l'employeur, qui ne se lit pas sur le contrat : comparez-le sur vos bulletins de paie",
+            RepresentationsNonComptees::CachetsNonLus => "ce minimum dépend des représentations du mois, dont un contrat ne dit pas un nombre entier : comparez-le sur vos bulletins de paie",
         }
     }
 
@@ -383,17 +386,21 @@ impl ContratALire {
         self.periode().map(|p| (p.debut().mois_civil(), p.fin().mois_civil())).filter(|(d, f)| d == f).map(|(d, _)| d)
     }
 
-    /// Les cachets de representation qu'il imprime (`engagement::minima::est_une_representation`).
-    fn representations(&self) -> R<Cachets> {
+    /// Les cachets de representation qu'il imprime (`engagement::minima::est_une_representation`) ; une ligne de
+    /// representation dont la quantite ne se lit pas empeche de les compter.
+    fn representations(&self) -> R<Result<Cachets, RepresentationsNonComptees>> {
         let mut n = Cachets::ZERO;
         for t in self.lu.travail.iter().filter(|t| t.declaree) {
-            if let Ok(QuantiteDeLigne::Cachets(q)) = t.quantite {
-                if engagement::minima::est_une_representation(&t.regle)? {
-                    n = n + q;
-                }
+            if !engagement::minima::est_une_representation(&t.regle)? {
+                continue;
+            }
+            match t.quantite {
+                Ok(QuantiteDeLigne::Cachets(q)) => n = n + q,
+                Ok(_) => {}
+                Err(_) => return Ok(Err(RepresentationsNonComptees::CachetsNonLus)),
             }
         }
-        Ok(n)
+        Ok(Ok(n))
     }
 }
 
@@ -453,7 +460,7 @@ fn relecture(inst: &Path, charge: ChargeRelectureDesContrats) -> R<RelectureDite
     }
     let sans_contrat = (!sans_contrat.is_empty()).then(|| sans_contrat.iter().map(|n| format!("« {} » n'est pas parmi vos contrats : déposez-le.", n)).collect::<Vec<_>>().join(" "));
     // Chaque contrat d'un seul mois : son employeur, son mois et ses representations.
-    let mut du_mois: Vec<(Option<String>, Mois, Cachets)> = Vec::new();
+    let mut du_mois: Vec<(Option<String>, Mois, Result<Cachets, RepresentationsNonComptees>)> = Vec::new();
     for c in lus.iter().flatten() {
         if let Some(mois) = c.mois() {
             du_mois.push((c.lu.employeur.clone(), mois, c.representations()?));
@@ -470,9 +477,9 @@ fn relecture(inst: &Path, charge: ChargeRelectureDesContrats) -> R<RelectureDite
                 // aucun autre contrat depose ne tombe dans son mois.
                 let representations = match (c.mois(), &c.lu.employeur) {
                     (None, _) => Err(RepresentationsNonComptees::PlusieursMois),
-                    (Some(mois), Some(e)) => Ok(du_mois.iter().filter(|(x, m, _)| x.as_ref() == Some(e) && *m == mois).fold(Cachets::ZERO, |n, (_, _, r)| n + *r)),
+                    (Some(mois), Some(e)) => du_mois.iter().filter(|(x, m, _)| x.as_ref() == Some(e) && *m == mois).try_fold(Cachets::ZERO, |n, (_, _, r)| r.map(|r| n + r)),
                     (Some(mois), None) => match du_mois.iter().filter(|(_, m, _)| *m == mois).count() {
-                        1 => Ok(c.representations()?),
+                        1 => c.representations()?,
                         _ => Err(RepresentationsNonComptees::EmployeurNonLu),
                     },
                 };
