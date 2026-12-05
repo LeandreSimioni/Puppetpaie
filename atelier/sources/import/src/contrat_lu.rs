@@ -19,8 +19,6 @@
 //!
 //! Deux valeurs distinctes pour une meme chose n'en font aucune : rien ne se devine (regle 1), et la route la demande.
 
-use std::path::Path;
-
 use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Unite};
 use droit::emplois::Metier;
 use droit::fiche::Idcc;
@@ -261,10 +259,9 @@ impl LecteurDeContrats {
         })
     }
 
-    /// LE CONTRAT QUE LE PDF `chemin` IMPRIME ; rien : le PDF n'a pas de texte (un scan, une photo). Un PDF que la
-    /// fabrique n'ouvre pas se refuse (`releve::Refus`).
-    pub fn lire_le_pdf(&self, chemin: &Path) -> R<Option<ContratImprime>> {
-        let releve = crate::releve::du_pdf(chemin).map_err(crate::releve::Refus::en_echec)?;
+    /// LE CONTRAT QU'UN PDF IMPRIME, de son releve (`releve::du_pdf`, qui dit d'un PDF qu'il ne s'ouvre pas) ; rien : le
+    /// PDF n'a pas de texte (un scan, une photo).
+    pub fn lire_le_releve(&self, releve: &crate::releve::Releve) -> R<Option<ContratImprime>> {
         let mut lignes: Vec<String> = Vec::new();
         for page in &releve.releve.pages {
             let mut derniere: Option<usize> = None;
