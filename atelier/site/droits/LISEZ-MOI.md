@@ -25,7 +25,9 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     paie, chaque valeur son libellé au-dessus ; les lignes prévues s'y saisissent (une ligne vide attend en bas ; leur
     nature dans une liste déroulante, vide tant qu'on ne l'a pas choisie) ; une paie des pièces qui se corrige
     porte « Modifier », qui ouvre la fin sous sa colonne et une petite grille où chaque case a son libellé (cachets,
-    heures, brut au centime) ; une date se tape au clavier sur un ordinateur, et
+    heures, brut au centime) ; une date se tape au clavier sur un ordinateur (dans le tableau, le jour et le mois seuls
+    suffisent : la route y met l'année qui la place dans les 12 mois qui finissent à la date anniversaire, ou
+    aujourd'hui, et la page montre la date entière qu'elle rend, `completees`), et
     ouvre le calendrier sur un écran tactile (refermé sans date, le toucher suivant ouvre le clavier de chiffres) ; sous le tableau, « + Un arrêt maladie, un congé maternité… » (`periodes`) ouvre une
     rangée : « Quoi » (la liste fermée que la route déclare), « Du », « Au », « Retirer », et dessous ce qu'elle compte,
     la phrase de la route (`periodes_dit` : « compte 600 h (5 h par jour) », « allonge la période de 30 jours », ou
@@ -87,6 +89,8 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   quels à la route (`lu_sur_image` : la taille de chaque page en pixels, chaque mot et sa boîte), qui seule les lit,
   comme une AEM (`aem_lu::lire_sur_image` : chaque valeur par l'intitulé du formulaire qui la porte) ou un bulletin, et
   dit chaque valeur sûre, à vérifier ou absente (`droits_des_pieces.rs`, `page_de_l_image`) ; la page n'en tire rien.
+  Une page lue sur une image ne remplace jamais une pièce à texte (certificat, AEM, bulletin) aux mêmes dates : le
+  contrat de la pièce à texte compte, et l'écart se dit comme entre deux pièces (`retenues`).
   Pour un PDF à texte, la route lit un seul jeu de mots : ceux du texte de la page, placés sur l'image reconnue, et les
   mots reconnus que le texte ne recouvre pas (les intitulés du formulaire) (`avec_son_texte`).
   Un PDF dont l'image ne dit rien non plus n'est pas pris en compte, comme un document que rien ne reconnaît. Un PDF
