@@ -4503,9 +4503,10 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     let par_paie = visee.as_ref().map(|v| &v.par_paie).filter(|p| !p.is_empty());
     // Le tableau ne montre que les paies des pieces que la fenetre compte, celle des heures dites (Léandre, 27/11/2026 :
     // « Si elle ne compte pas, elle n'a pas à être affichée »), les lignes prevues, qui s'y saisissent, et les paies des
-    // pieces a qui manque une valeur, qui s'y completent.
+    // pieces a qui manque une valeur, qui s'y completent : celles des 12 mois, comme celles que la reponse dit a remplir
+    // (`attend`) ; une plus ancienne n'y changerait rien.
     let comptent = |i: usize| declarees.iter().any(|(d, j)| *j == i && a_partir.position.engagements.contains(d));
-    let a_completer = |i: usize| !declarees.iter().any(|(_, j)| *j == i);
+    let a_completer = |i: usize| !declarees.iter().any(|(_, j)| *j == i) && comptees[i].fin >= aff.position.periode.debut();
     let du_tableau: Vec<&PaieComptee> =
         comptees.iter().enumerate().filter(|(i, p)| p.prevue.is_some() || comptent(*i) || (p.a_corriger.is_some() && a_completer(*i))).map(|(_, p)| p).collect();
     let paies = tableau_des_paies(&du_tableau, lignes_prevues, annexes.base, c.allocation_visee.zip(par_paie), ecartees)?;

@@ -953,10 +953,19 @@ fn distance(a: &str, b: &str) -> usize {
     prec[b.len()]
 }
 
-/// Deux boites sont sur la meme ligne quand leurs milieux verticaux s'ecartent de moins de six dixiemes de la plus haute.
+/// Deux boites sont sur la meme ligne quand leurs milieux verticaux s'ecartent de moins de six dixiemes de la moins
+/// haute. La reconnaissance donne a certains mots une boite qui deborde sur la ligne voisine (sur l'AEM, « de », « du »,
+/// « contrat » de « Date de fin du contrat de travail » ont la hauteur de deux lignes) : mesuree a la plus haute, la ligne
+/// prendrait le mot du dessous (« travail » de « Motif de cessation du contrat de travail »), qui se lirait dans la date.
+/// Un mot du texte place sur sa seule ligne de base (sa police ne dit pas la hauteur de ses glyphes) n'a pas de hauteur :
+/// la ligne se mesure alors a l'autre.
 fn meme_ligne(a: [u32; 4], b: [u32; 4]) -> bool {
     let (ca, cb) = (a[1] / 2 + a[3] / 2, b[1] / 2 + b[3] / 2);
-    let h = a[3].saturating_sub(a[1]).max(b[3].saturating_sub(b[1])).max(1);
+    let h = match (a[3].saturating_sub(a[1]), b[3].saturating_sub(b[1])) {
+        (0, h) | (h, 0) => h,
+        (ha, hb) => ha.min(hb),
+    }
+    .max(1);
     u64::from(ca.abs_diff(cb)) * 10 <= u64::from(h) * 6
 }
 
