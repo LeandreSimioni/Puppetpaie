@@ -789,7 +789,7 @@ mod tests {
         }
     }
 
-    /// Un coffre ferme par un poste A, mot de passe du logiciel pose, trois secrets ; le processus est sur un poste B.
+    /// Un coffre ferme par le mot de passe du logiciel, sur un poste A, trois secrets ; le processus est sur un poste B.
     fn monde() -> Monde {
         let tour = TOUR.lock().unwrap();
         let racine = crate::racine_d_essai(false);
@@ -802,9 +802,11 @@ mod tests {
         oublier_mot_de_passe_tape();
         let m = Monde { _tour: tour, racine, poste_a, poste_b };
         let c = m.coffre_a();
+        c.poser_ouverture(&Secret::nouveau(LOGICIEL), None).unwrap();
+        crate::coffre::retenir_mot_de_passe_tape(&Secret::nouveau(LOGICIEL));
         c.poser("net-entreprises", &Secret::nouveau(NET), None).unwrap();
         c.poser("courriel", &Secret::nouveau(BOITE), Some("moi@exemple.com")).unwrap();
-        c.poser_ouverture(&Secret::nouveau(LOGICIEL), None).unwrap();
+        oublier_mot_de_passe_tape();
         std::env::set_var("PUPPETPAIE_CLE", &m.poste_b);
         m
     }

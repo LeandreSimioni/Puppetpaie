@@ -590,6 +590,7 @@ un libellé, chacun sa forme.
 | expéditeur d'un courriel lu | `envois::courriel_lecture::Expediteur` | `envois/src/courriel_lecture.rs` |
 | version du logiciel | `compagnie::maj::VersionDuLogiciel` | `compagnie/src/maj.rs` |
 | version de la forme du coffre (`coffre.bin`, `version` : seule celle de ce logiciel se lit, une autre se refuse) | `compagnie::coffre::VersionDuCoffre` | `compagnie/src/coffre.rs` |
+| ce qu'un fichier scellé par le coffre (le jeton de Google) relit, et ce qui s'écrit à sa place quand il l'était par l'ancienne clé du poste | `compagnie::coffre::Deprotege` | `compagnie/src/coffre.rs` |
 | paramètres de la dérivation du mot de passe du logiciel (scrypt : `n`, `r`, `p`, que `coffre.bin` écrit en nombres) | `compagnie::coffre::ParametresDuCoffre` (bornés à leur lecture, les refus dans l'ordre d'OpenSSL ; ceux de la bibliothèque, `scrypt::Params`) | `compagnie/src/coffre.rs` |
 | qui ouvre le coffre d'une compagnie, donc le seul mot de passe du logiciel qu'elle accepte (elle, ou l'administrateur auquel elle est rattachée ; `routes::coffre::qui_ouvre` le dit) | `compagnie::demande::QuiOuvre` | `compagnie/src/demande.rs` |
 | demande du mot de passe du logiciel (lequel, de qui, pour quel geste ; la même dans la page, la fenêtre du système et le terminal, et dans le refus d'un mot de passe faux ; composée par `routes::coffre::demande`) | `compagnie::demande::DemandeDuMotDePasse` | `compagnie/src/demande.rs` |
@@ -633,7 +634,7 @@ un libellé, chacun sa forme.
 | dossier de la sauvegarde dans le Drive | `compagnie::sauvegarde::DossierDuDrive` | `compagnie/src/sauvegarde.rs` |
 | identité d'une compagnie sur le Drive | `compagnie::sauvegarde::IdentiteSurLeDrive` | `compagnie/src/sauvegarde.rs` |
 | marque du dossier d'une compagnie dans le Drive | `envois::drive::MarqueDuDossier` | `envois/src/drive.rs` |
-| poste nommé sur le Drive (`poste:` et l'empreinte de la clé du poste, jamais un secret ni un nom) | `compagnie::sauvegarde::PosteSurLeDrive` | `compagnie/src/sauvegarde.rs` |
+| poste nommé sur le Drive (`poste:` et l'identité du poste, `poste.txt`, jamais un secret ni un nom) | `compagnie::sauvegarde::PosteSurLeDrive` | `compagnie/src/sauvegarde.rs` |
 | main sur le Drive d'une compagnie : le seul poste qui sauvegarde dans son dossier, et depuis quand | `compagnie::sauvegarde::LaMain` | `compagnie/src/sauvegarde.rs` |
 | ce poste n'a pas la main (un autre poste la tient depuis une date, ou elle ne se lit pas), tel que le dernier passage l'a noté dans l'index ; tant qu'il le dit, ce poste ne sauvegarde ni n'archive sur le Drive, et la compagnie s'y sert comme avant | `compagnie::sauvegarde::SansLaMain` | `compagnie/src/sauvegarde.rs` |
 | geste « Prendre la main » que le bandeau propose à côté de ce qui persiste de la sauvegarde | `routes::veille::PrendreLaMain` | `routes/src/veille.rs` |
@@ -4973,7 +4974,7 @@ l'**administrateur**, qui peut y gérer plusieurs compagnies d'un seul mot de pa
 installe un second logiciel. `routes/src/gestes/administrateur.rs` :
 
 - **Rien de neuf dans le chiffrement.** Chaque compagnie garde son coffre (`config/coffre.bin`) et sa clé maîtresse, scellée
-  par la clé du poste et par le mot de passe du logiciel. Rattacher une compagnie, c'est sceller cette enveloppe par le mot
+  par le mot de passe du logiciel, et par lui seul. Rattacher une compagnie, c'est sceller cette enveloppe par le mot
   de passe de l'administrateur ; la détacher, la resceller par un mot de passe à elle. Le **registre**
   (`administrateur.json`, à la racine de l'installation, sans aucun secret) dit lesquelles s'ouvrent ensemble.
 - **Changer le mot de passe de l'administrateur** rescelle toutes ses compagnies : tout se prépare
@@ -4999,9 +5000,12 @@ installe un second logiciel. `routes/src/gestes/administrateur.rs` :
   retenu ; aucun créneau libre : la fenêtre s'ouvre quand même, sans verrou. Ce qui est propre à une fenêtre sur le poste
   (le profil de WebView2/WebKit ou du Chromium, le jeton de sa page, son journal d'avant toute compagnie) va dans
   `<profil>/fenetres/<port>/` — en portable, dans `.fenetre/` de l'installation ; le cookie du jeton porte le port
-  (`jeton-<port>`). Ce qui reste commun aux installations d'un poste : la clé du poste (hors mode portable), sans danger —
-  elle ne scelle que des enveloppes, chacune d'une clé maîtresse tirée au hasard pour sa compagnie, et se pose une fois
-  (`O_EXCL`) ; la séance gardée est **une par coffre** (`ouverture-gardee-<empreinte>.bin`). La mise à jour est déjà
+  (`jeton-<port>`). Ce qui reste commun aux installations d'un poste, toujours sur la machine : son identité
+  (`poste.txt`, celle que l'ancienne clé du poste lui donnait quand il l'avait) et la clé des séances (`cle-seance.bin`,
+  posée une fois, `O_EXCL`), qui ne scelle que les séances gardées, **une par coffre**
+  (`ouverture-gardee-<empreinte>.bin`). Le coffre, lui, ne s'ouvre que par le mot de passe du logiciel : la fenêtre le
+  tient ouvert pour la compagnie ouverte (`Coffre::tenir_ouvert`), en mémoire ; un coffre d'avant se rouvre par
+  l'ancienne clé du poste (`cle-poste.bin`, lue, jamais posée) et se recrit sans elle à sa première ouverture. La mise à jour est déjà
   par installation (`maj/`) ; son relais attend la fin de **sa** fenêtre (le processus sous Windows, le créneau de son
   installation ailleurs), et `moteur maj --appliquer` ne refuse que si **cette** installation est ouverte.
 - **Le logiciel se déplace entier, logiciel fermé, et rien ne se déplace d'office** (`compagnie/src/deplacement.rs`,
@@ -5048,7 +5052,7 @@ installe un second logiciel. `routes/src/gestes/administrateur.rs` :
   une paie qu'elle change attend son recalcul, à la lecture de son mois (`etats::Attente`). L'état d'ouverture, le tableau (compagnie de
   l'administrateur, sous l'empreinte de l'ouverture) et les mois se refont en fond ; ouvrir sert un état frais sans
   attendre ; minuit passé, tout se revérifie. **Avant le mot de passe, du calcul local seulement** : le fil est marqué
-  (`fil_de_fond`), et `garde_reseau` y refuse toute sortie, le coffre y refuse la clé du poste et toute dérivation de mot
+  (`fil_de_fond`), et `garde_reseau` y refuse toute sortie, le coffre y refuse toute clé et toute dérivation de mot
   de passe ; dans le navigateur, sans second fil, celui qui attend un état fait le travail de la file avec les mêmes
   refus, le temps de ce travail (`fil_de_fond::LeTempsDUnTravail`). La veille (réseau, coffre, relève, sauvegarde) ne démarre qu'à l'ouverture d'une compagnie ; le tableau de
   l'accueil ne relève les comptes rendus qu'une fois le mot de passe de l'administrateur tapé dans la fenêtre.

@@ -14,7 +14,7 @@
 //! CE QU'ELLE SAUVE : tout le dossier des donnees (`config/`, `engagements/`, `sorties/`, `retours/`,
 //! `gabarits/`, `journal/`, `reference/`), coffre compris (`coffre.bin`, scelle par le mot de passe du logiciel, qui
 //! l'ouvre sur un poste neuf apres une restauration), sauf ce qui est propre au poste (`chemins_exclus`, par leur chemin : le
-//! jeton Google, que la cle du poste scelle ; l'identite du poste chez l'editeur ; les etats et caches de la machine ; le
+//! jeton Google, scelle par le coffre de ce poste ; l'identite du poste chez l'editeur ; les etats et caches de la machine ; le
 //! journal de la fenetre et celui des incidents du poste ; la marque d'une reprise pas finie) et le rebut.
 //!
 //! ELLE NE SUPPRIME JAMAIS RIEN dans le Drive. Un fichier efface ici reste la-bas ; seul le geste « Supprimer » d'un
@@ -51,7 +51,7 @@ const PREFIXE_IDENTITE: &str = "cie:";
 
 /// CE QUI NE MONTE PAS, PARCE QU'IL EST PROPRE AU POSTE, par son chemin depuis la racine de la compagnie
 /// (`chemins_exclus` : un fichier du meme nom ailleurs, sous `import/` par exemple, monte comme les autres) :
-/// - le jeton Google, scelle par la cle de ce poste (`socle::fichiers::JETON_GOOGLE`) ;
+/// - le jeton Google, scelle par le coffre de ce poste (`socle::fichiers::JETON_GOOGLE`) ;
 /// - l'identite du poste chez l'editeur, son numero et sa cle (`incidents::DIAGNOSTIC`) ;
 /// - le journal des incidents de ce poste, dont chaque ligne porte la machine qui l'a ecrite (`incidents::INCIDENTS`) ;
 /// - le journal de la fenetre de ce poste (`installation::JOURNAL_INTERFACE`) ;
