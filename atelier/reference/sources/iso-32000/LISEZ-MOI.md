@@ -59,6 +59,12 @@ clé absente, une valeur par défaut ou une forme exigée vient de la norme, don
   de l'UTF-16 mal formé ou une séquence ouverte sans être fermée se refusent. L'écriture (la valeur et le nom d'un
   champ de formulaire) prend PDFDocEncoding quand chaque caractère y a un code que D.3 ne note pas « U », UTF-16BE
   sinon. Lecteurs : `/ActualText` (`texte.rs`), les métadonnées (`inspection.rs`), les champs (`formulaire.rs`).
+- `fabrique-pdf/src/lecture.rs` (`information`) : une entrée du dictionnaire `/Info` de la queue du fichier (14.3.3,
+  table 317), lue en chaîne de texte (7.9.2.2) ; absente, ou sans `/Info` : rien. `routes/src/accueil/droits_des_pieces.rs`
+  (`fait_le`, `jour_d_une_date_pdf`) : le jour d'un PDF que la page lirait sur son image est le plus tard de
+  `CreationDate` et `ModDate` (table 317), chacune lue en date (7.9.4 : `D:` exigé, puis l'année, le mois et le jour,
+  en heure locale ; une date sans mois ni jour, dont 7.9.4 met 01 par défaut, ne se prend pas). Les métadonnées XMP,
+  que 14.3.2 fait primer quand leur date est au moins celle de `ModDate`, ne se lisent pas.
 - `fabrique-pdf/src/inspection.rs` (`chiffrement`) : `Filter`, `R`, `P` exigés, `Length` qui vaut 40, `CFM` qui vaut
   `None` (tables 20, 21, 25).
 - `fabrique-pdf/src/formulaire.rs` (les champs) : `Fields` exigé (table 218) ; `Ff` qui vaut 0 (table 220) ; `DA`
@@ -70,4 +76,4 @@ clé absente, une valeur par défaut ou une forme exigée vient de la norme, don
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
 
 - `adobe-iso32000-1-annexe-d-20261111.txt` : `dc72e137722f92772c3c305ee12cf94e183db6c795c860a0292b089c0a868c78`
-- `adobe-iso32000-1-pdf17-extraits-20261111.md` : `1e1ff502c486ae08c020bfc2f3d175bed2f9ee4ec7d08762b0311f9bc0ca6954`
+- `adobe-iso32000-1-pdf17-extraits-20261111.md` : `6e408f69ea31879f02eeffd775bdf61f728061637867e12de9eb58b52ad5a6ee`

@@ -510,3 +510,69 @@ https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf,
 > c) (Optional) A 2-byte ISO 3166 country code.
 >
 > d) The Unicode value U+001B.
+
+## 7.9.4 Dates
+
+> Date values used in a PDF shall conform to a standard date format, which closely follows that of the
+> international standard ASN.1 (Abstract Syntax Notation One), defined in ISO/IEC 8824. A date shall be a text
+> string of the form
+>
+> ( D : YYYYMMDDHHmmSSOHH ' mm )
+>
+> where:
+>
+> YYYY shall be the year
+>
+> MM shall be the month (01–12)
+>
+> DD shall be the day (01–31)
+>
+> HH shall be the hour (00–23)
+>
+> mm shall be the minute (00–59)
+>
+> SS shall be the second (00–59)
+>
+> O shall be the relationship of local time to Universal Time (UT), and shall be denoted by one of the
+> characters PLUS SIGN (U+002B) (+), HYPHEN-MINUS (U+002D) (-), or LATIN CAPITAL LETTER Z
+> (U+005A) (Z) (see below)
+>
+> HH followed by APOSTROPHE (U+0027) (') shall be the absolute value of the offset from UT in hours
+> (00–23)
+>
+> mm shall be the absolute value of the offset from UT in minutes (00–59)
+>
+> The prefix D: shall be present, the year field (YYYY) shall be present and all other fields may be present but
+> only if all of their preceding fields are also present. The APOSTROPHE following the hour offset field (HH) shall
+> only be present if the HH field is present. The minute offset field (mm) shall only be present if the
+> APOSTROPHE following the hour offset field (HH) is present. The default values for MM and DD shall be both
+> 01; all other numerical fields shall default to zero values. A PLUS SIGN as the value of the O field signifies that
+> local time is later than UT, a HYPHEN-MINUS signifies that local time is earlier than UT, and the LATIN
+> CAPITAL LETTER Z signifies that local time is equal to UT. If no UT information is specified, the relationship of
+> the specified time to UT shall be considered to be GMT. Regardless of whether the time zone is specified, the
+> rest of the date shall be specified in local time.
+
+## 14.3.2 Metadata Streams (extrait)
+
+> A metadata stream may be attached to a document through the Metadata entry in the document catalogue
+> (see 7.7.2, “Document Catalog”). The metadata framework provides a date stamp for metadata expressed in
+> the framework. If this date stamp is equal to or later than the document modification date recorded in the
+> document information dictionary, the metadata stream shall be taken as authoritative. If, however, the
+> document modification date recorded in the document information dictionary is later than the metadata
+> stream’s date stamp, the document has likely been saved by a writer that is not aware of metadata streams. In
+> this case, information stored in the document information dictionary shall be taken to override any semantically
+> equivalent items in the metadata stream.
+
+## 14.3.3 Document Information Dictionary
+
+> The optional Info entry in the trailer of a PDF file (see 7.5.5, “File Trailer”) shall hold a document information
+> dictionary containing metadata for the document; Table 317 shows its contents. Any entry whose value is not
+> known should be omitted from the dictionary rather than included with an empty string as its value.
+
+## Table 317 – Entries in the document information dictionary (extrait)
+
+> CreationDate date (Optional) The date and time the document was created, in human-readable form (see 7.9.4,
+> “Dates”).
+>
+> ModDate date (Required if PieceInfo is present in the document catalogue; otherwise optional; PDF 1.1) The date
+> and time the document was most recently modified, in human-readable form (see 7.9.4, “Dates”).

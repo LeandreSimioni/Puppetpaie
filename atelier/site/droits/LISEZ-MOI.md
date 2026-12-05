@@ -34,7 +34,7 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   - le dépôt, puis « Vos pièces » (`pieces`). Déposer un zip, c'est déposer ses fichiers : la page l'ouvre et pose
     chacun sous son nom, sans ses dossiers, comme s'il avait été glissé seul (un zip dedans de même, sur quatre
     niveaux), sans ce que le Mac ou Windows y ajoutent seuls ; un zip qu'elle n'ouvre pas (chiffré, ZIP64, abîmé, une
-    entrée dont le CRC ne correspond pas…) se pose tel quel, et la route dit ce qu'elle en sait. Une ligne par pièce : sa marque (✓ lue, ! à faire, – non prise), son
+    entrée dont le CRC ne correspond pas…) se pose tel quel, et la route dit ce qu'elle en sait. Une ligne par pièce, de la plus récente à la plus ancienne (l'ordre de la route) : sa marque (✓ lue, ! à faire, – non prise), son
     nom, la phrase de la route, « Remplir à la main » quand la route l'offre, « Retirer » ; une pièce que la page lit
     encore dit « lecture… ». Sous un bulletin déposé dont une paie est sous le minimum de sa convention, sur fond
     ambre, la phrase de la route (`minimums` : « Sous le minimum de la convention : 98,70 € le cachet (artiste
@@ -89,7 +89,10 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   dit chaque valeur sûre, à vérifier ou absente (`droits_des_pieces.rs`, `page_de_l_image`) ; la page n'en tire rien.
   Pour un PDF à texte, la route lit un seul jeu de mots : ceux du texte de la page, placés sur l'image reconnue, et les
   mots reconnus que le texte ne recouvre pas (les intitulés du formulaire) (`avec_son_texte`).
-  Un PDF dont l'image ne dit rien non plus n'est pas pris en compte, comme un document que rien ne reconnaît. Elle
+  Un PDF dont l'image ne dit rien non plus n'est pas pris en compte, comme un document que rien ne reconnaît. Un PDF
+  fait (sa date de création ou de modification) avant le premier jour qu'une paie doit atteindre pour compter (avec une
+  date anniversaire, le lendemain de la fin du contrat qui a ouvert le droit précédent ; sans congé maternité) n'est
+  pas dit `sur_image` : la page ne le lit pas, et sa ligne dit qu'il est trop ancien. Elle
   garde l'image de chaque page, réduite de moitié, dans l'onglet : pour chaque valeur que la route dit à vérifier
   (`a_verifier`, sous « Avancé », dans ce que dit chaque pièce : la page et la boîte en pixels), elle en découpe le
   bout et le montre, avec ce qui est lu et la question. Dans le tableau des paies, une paie lue sur une image porte
