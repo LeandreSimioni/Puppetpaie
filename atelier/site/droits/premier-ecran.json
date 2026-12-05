@@ -92,7 +92,7 @@
           {
             "cle": "fin",
             "libelle": "Fin",
-            "forme": "date",
+            "forme": "date_ou_jour_et_mois",
             "ouverte": true
           },
           {
@@ -159,7 +159,7 @@
           {
             "cle": "fin",
             "libelle": "Fin",
-            "forme": "date",
+            "forme": "date_ou_jour_et_mois",
             "ouverte": true
           },
           {
