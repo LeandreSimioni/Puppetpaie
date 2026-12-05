@@ -149,6 +149,8 @@ var dire = null;
   // ---------------------------------------------------------------- ce qu'on dépose et ce qu'on saisit
 
   var fichiers = [];
+  // Les pièces trop anciennes que la personne demande de compter quand même (`compter_quand_meme`), par leur nom.
+  var quandMeme = [];
   var aPoser = false;
   // Les pièces déposées que la route n'a pas encore lues : leur ligne dit « lecture… » jusqu'à sa réponse.
   var enLecture = [];
@@ -158,16 +160,125 @@ var dire = null;
   // Les clés des cases que la route a rendues en dernier : les seules que la charge porte.
   var rendues = [];
 
+  // UN ZIP, CE SONT SES FICHIERS : la page l'ouvre comme la personne l'ouvrirait à la main (le format : APPNOTE de
+  // PKWARE, 4.3 : le répertoire central à la fin, puis l'en-tête local de chaque entrée ; méthode 0, stockée, ou 8,
+  // deflate). Ce qu'elle n'ouvre pas (chiffré, autre méthode, ZIP64, abîmé, navigateur sans `DecompressionStream`) se
+  // pose tel quel : la route le lit avec le lecteur de l'import (`import::tri`) et dit ce qu'elle en sait.
+  // Un zip est ce qui commence comme un zip, comme à l'import (`import::tri::est_un_zip`).
+  function estUnZip(octets) {
+    var o = new Uint8Array(octets, 0, Math.min(4, octets.byteLength));
+    return o.length === 4 && o[0] === 0x50 && o[1] === 0x4b && ((o[2] === 3 && o[3] === 4) || (o[2] === 5 && o[3] === 6));
+  }
+
+  // Le nom d'une entrée : en UTF-8 quand le bit 11 le dit (APPNOTE, 4.4.4) ; sinon en UTF-8 s'il en est (ce qu'écrit un
+  // Mac sans le dire), et en CP437 (APPNOTE, annexe D).
+  var CP437 = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ";
+  function nomDEntree(o, utf8) {
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(o);
+    } catch (e) {
+      if (utf8) throw e;
+    }
+    return Array.prototype.map.call(o, function (b) { return b < 0x80 ? String.fromCharCode(b) : CP437[b - 0x80]; }).join("");
+  }
+
+  // Les fichiers du zip `octets`, chacun sous son nom sans ses dossiers ; `null` si la page ne l'ouvre pas, ou s'il n'en
+  // sort aucun fichier.
+  function ouvrirLeZip(octets) {
+    var entrees = [];
+    try {
+      var v = new DataView(octets), n = octets.byteLength, fin = -1;
+      for (var k = n - 22; k >= Math.max(0, n - 22 - 0xffff); k--) {
+        if (v.getUint32(k, true) === 0x06054b50) { fin = k; break; }
+      }
+      if (fin < 0) return Promise.resolve(null);
+      var nombre = v.getUint16(fin + 10, true), pos = v.getUint32(fin + 16, true);
+      if (nombre === 0xffff || pos === 0xffffffff) return Promise.resolve(null);
+      for (var i = 0; i < nombre; i++) {
+        if (v.getUint32(pos, true) !== 0x02014b50) return Promise.resolve(null);
+        var drapeaux = v.getUint16(pos + 8, true), methode = v.getUint16(pos + 10, true);
+        var taille = v.getUint32(pos + 20, true), local = v.getUint32(pos + 42, true);
+        var crc = v.getUint32(pos + 16, true), decompresse = v.getUint32(pos + 24, true);
+        var ln = v.getUint16(pos + 28, true);
+        var nom = nomDEntree(new Uint8Array(octets, pos + 46, ln), (drapeaux & 0x800) !== 0);
+        pos += 46 + ln + v.getUint16(pos + 30, true) + v.getUint16(pos + 32, true);
+        // Un dossier (son nom finit par sa barre ; `\` : le Compress-Archive de PowerShell) ne se pose pas.
+        if (/[\/\\]$/.test(nom)) continue;
+        // Le nom tel qu'un Mac l'écrit (décomposé) et tel qu'un fichier déposé seul le porte (composé) est le même nom.
+        var seul = nom.split(/[\/\\]/).pop().normalize("NFC");
+        // Ce que le Finder du Mac et l'Explorateur de Windows ajoutent seuls, que la personne ne voit pas dans son
+        // dossier (les métadonnées du Mac sous `__MACOSX/`, `.DS_Store`, `Thumbs.db` ; un `._<nom>` à côté de son
+        // fichier, reconnu à sa signature AppleDouble, plus bas) : rien à poser.
+        if (/^__MACOSX[\/\\]/.test(nom) || seul === ".DS_Store" || seul === "Thumbs.db") continue;
+        if (seul === "" || seul === "." || seul === ".." || (drapeaux & 1) || (methode !== 0 && methode !== 8) || taille === 0xffffffff || decompresse === 0xffffffff || local === 0xffffffff) return Promise.resolve(null);
+        if (v.getUint32(local, true) !== 0x04034b50) return Promise.resolve(null);
+        var debut = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+        if (debut + taille > n) return Promise.resolve(null);
+        entrees.push({ nom: seul, methode: methode, donnees: octets.slice(debut, debut + taille), crc: crc, decompresse: decompresse });
+      }
+    } catch (e) {
+      // Un en-tête qui sort du fichier (DataView le refuse) ou un nom dit UTF-8 qui n'en est pas : un zip abîmé.
+      return Promise.resolve(null);
+    }
+    // Chaque entrée sortie, l'une après l'autre (une seule grande image en mémoire à la fois), vérifiée par sa taille et
+    // son CRC-32 (APPNOTE, 4.4.7 et 4.4.9), comme le lecteur de l'import le fait. Une entrée qui ne se décompresse pas
+    // ou ne se vérifie pas, ou un navigateur qui ne sait pas décompresser : le zip se pose tel quel.
+    var sortis = [];
+    var suite = Promise.resolve();
+    entrees.forEach(function (e) {
+      suite = suite.then(function () {
+        if (e.methode === 0 || e.donnees.byteLength === 0) return e.donnees;
+        return new Response(new Blob([e.donnees]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+      }).then(function (o) {
+        if (o.byteLength !== e.decompresse || crc32(o) !== e.crc) throw new Error("entrée abîmée : " + e.nom);
+        // Un `._<nom>` du Mac (signature AppleDouble 00 05 16 07, RFC 1740) ne se pose pas ; un vrai fichier de ce nom, si.
+        var d = new Uint8Array(o, 0, Math.min(4, o.byteLength));
+        if (/^\._/.test(e.nom) && d.length === 4 && d[0] === 0 && d[1] === 5 && d[2] === 0x16 && d[3] === 7) return;
+        sortis.push({ nom: e.nom, octets: o });
+      });
+    });
+    return suite.then(function () { return sortis.length ? sortis : null; }, function () { return null; });
+  }
+
+  // Le CRC-32 d'un zip (APPNOTE, 4.4.7 : le polynôme 0xEDB88320).
+  var TABLE_CRC = null;
+  function crc32(octets) {
+    if (!TABLE_CRC) {
+      TABLE_CRC = new Uint32Array(256);
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        TABLE_CRC[n] = c >>> 0;
+      }
+    }
+    var o = new Uint8Array(octets), r = 0xffffffff;
+    for (var i = 0; i < o.length; i++) r = TABLE_CRC[(r ^ o[i]) & 0xff] ^ (r >>> 8);
+    return (r ^ 0xffffffff) >>> 0;
+  }
+
+  // Ce que le fichier déposé `nom` pose : ses fichiers si c'est un zip que la page ouvre (un zip dedans de même, sur
+  // quatre niveaux ; plus profond, il se pose tel quel et la route l'ouvre avec le lecteur de l'import), sinon lui-même.
+  var PROFONDEUR_DES_ZIPS = 4;
+  function sortir(nom, octets, profondeur) {
+    var lui = [{ nom: nom, octets: octets }];
+    if (profondeur >= PROFONDEUR_DES_ZIPS || !estUnZip(octets)) return Promise.resolve(lui);
+    return ouvrirLeZip(octets).then(function (dedans) {
+      if (dedans === null) return lui;
+      return Promise.all(dedans.map(function (d) { return sortir(d.nom, d.octets, profondeur + 1); })).then(function (l) { return [].concat.apply([], l); });
+    });
+  }
+
   function ajouterFichiers(liste) {
-    // Un fichier qui ne se lit pas se dit dans l'avis ; les autres se posent.
+    // Un fichier qui ne se lit pas se dit dans l'avis ; les autres se posent, chacun à sa place. Déposer un zip, c'est
+    // déposer ses fichiers (`sortir`) : chacun a sa ligne, comme s'il avait été glissé seul ; le zip ne se pose pas.
     var lus = Array.prototype.map.call(liste, function (f) {
       return f.arrayBuffer().then(
-        function (o) { return { nom: f.name, octets: o }; },
-        function (e) { avis("Le fichier " + f.name + " ne se lit pas : " + texteDErreur(e)); return null; }
+        function (o) { return sortir(f.name, o, 0); },
+        function (e) { avis("Le fichier " + f.name + " ne se lit pas : " + texteDErreur(e)); return []; }
       );
     });
     Promise.all(lus).then(function (neufs) {
-      neufs.filter(function (n) { return n !== null; }).forEach(function (n) {
+      [].concat.apply([], neufs).forEach(function (n) {
         // Deux fichiers du même nom (deux employeurs) restent deux fichiers.
         var nom = n.nom, k = 2;
         var point = nom.lastIndexOf(".");
@@ -180,12 +291,13 @@ var dire = null;
       garderFichiers();
       redessiner();
       calculer();
-    });
+    }).catch(function (e) { avis("Défaut du logiciel : les pièces déposées ne se posent pas (" + texteDErreur(e) + ")."); });
   }
 
   function retirerFichier(nom) {
     fichiers = fichiers.filter(function (f) { return f.nom !== nom; });
     enLecture = enLecture.filter(function (n) { return n !== nom; });
+    quandMeme = quandMeme.filter(function (n) { return n !== nom; });
     delete luesSurImage[nom];
     delete imagesDesPages[nom];
     delete reconnaissanceRatee[nom];
@@ -206,7 +318,7 @@ var dire = null;
 
   function garder() {
     try {
-      sessionStorage.setItem(GARDE, JSON.stringify({ saisie: saisie }));
+      sessionStorage.setItem(GARDE, JSON.stringify({ saisie: saisie, quandMeme: quandMeme }));
     } catch (e) {
       gardeRatee = "Si vous rechargez la page, ce que vous avez saisi sera perdu.";
     }
@@ -244,7 +356,10 @@ var dire = null;
       return;
     }
     try {
-      if (g) saisie = JSON.parse(g).saisie || {};
+      if (g) {
+        saisie = JSON.parse(g).saisie || {};
+        quandMeme = JSON.parse(g).quandMeme || [];
+      }
       if (f) {
         fichiers = JSON.parse(f).map(function (x) { return { nom: x.nom, octets: deBase64(x.octets) }; });
         enLecture = fichiers.map(function (x) { return x.nom; });
@@ -288,6 +403,8 @@ var dire = null;
     // Les mots reconnus sur les pièces en image encore déposées (`lu_sur_image`).
     var lues = fichiers.filter(function (f) { return luesSurImage[f.nom]; }).map(function (f) { return luesSurImage[f.nom]; });
     if (lues.length) c.lu_sur_image = lues;
+    var aCompter = quandMeme.filter(function (n) { return fichiers.some(function (f) { return f.nom === n; }); });
+    if (aCompter.length) c.compter_quand_meme = aCompter;
     return { charge: c, envoi: envoi };
   }
 
@@ -1364,6 +1481,19 @@ var dire = null;
         bouton.addEventListener("click", function () { remplirALaMain(p.fichier, r); });
         quoi.append(bouton);
       });
+      // Trop ancienne : le bouton que la route nomme la fait lire quand même.
+      if (p.compter) {
+        var compter = el("button", "remplir", p.compter);
+        compter.type = "button";
+        compter.addEventListener("click", function () {
+          quandMeme.push(p.fichier);
+          enLecture.push(p.fichier);
+          garder();
+          redessiner();
+          calculer();
+        });
+        quoi.append(compter);
+      }
       var x = el("button", "lien", b.retirer);
       x.type = "button";
       x.setAttribute("aria-label", b.retirer + " " + p.fichier);

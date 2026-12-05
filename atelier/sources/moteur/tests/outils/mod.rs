@@ -41,12 +41,18 @@ pub fn installation(dossier: &Path, version: &str) -> PathBuf {
     dossier.to_path_buf()
 }
 
-/// Le geste de l'accueil sur une installation de test : `.edition.json` « debloque » a cote de `logiciel/`. Sans lui,
-/// une installation est BRIDEE (`compagnie/src/bridage.rs`) : elle ne propose ni ne rattache de compagnie reelle.
-/// Un test qui fait vivre des compagnies reelles dans son installation la debloque ainsi, et le dit.
+/// Le geste de l'accueil sur une installation de test : `.edition.json` « debloque » a cote de `logiciel/`, apres
+/// `brider` (sans `.edition.json`, une installation est debloquee, `compagnie/src/bridage.rs`).
 pub fn debloquer(installation: &Path) {
     std::fs::create_dir_all(installation).unwrap();
     std::fs::write(installation.join(".edition.json"), "{\"edition\": \"debloque\"}\n").unwrap();
+}
+
+/// Le geste de l'accueil qui BRIDE une installation de test : `.edition.json` « bride » ; elle ne propose ni ne
+/// rattache de compagnie reelle, et son « + » ajoute une fictive.
+pub fn brider(installation: &Path) {
+    std::fs::create_dir_all(installation).unwrap();
+    std::fs::write(installation.join(".edition.json"), "{\"edition\": \"bride\"}\n").unwrap();
 }
 
 /// Le `PUPPETPAIE_CODE` d'une installation.

@@ -477,10 +477,18 @@ pub fn affiliation_des_droits(racine: &Path, c: &Constantes, r: &Readmission, li
         (None, None) => crate::contexte::aujourdhui()?,
     };
     let precedente = match anniversaire {
-        Some(a) => Some(a.avant(Duree::mois(12))?),
+        Some(a) => Some(fin_qui_a_ouvert(a)?),
         None => None,
     };
     affiliation(racine, c, r, &siennes, periodes, salarie, fin, precedente, naissance)
+}
+
+/// LA FIN DE CONTRAT QUI A OUVERT LE DROIT PRECEDENT, que dit la date anniversaire `anniversaire` : douze mois avant
+/// (art. 9 §1 c : « la date anniversaire correspondant au terme des douze mois suivant la fin du contrat de travail
+/// retenue pour l'ouverture » ; INFERENCE, dite dans `allocation-intermittents.json`). Aucune ligne qui finit ce jour ou
+/// avant ne compte a la readmission (art. 9 §1 a, `affiliation`).
+pub fn fin_qui_a_ouvert(anniversaire: Jour) -> R<Jour> {
+    anniversaire.avant(Duree::mois(12))
 }
 
 /// L'AFFILIATION A LA FIN DE CONTRAT `fin` (art. 3 ; art. 9 §1 a et b) : les lignes `lignes` de `salarie` dont la fin

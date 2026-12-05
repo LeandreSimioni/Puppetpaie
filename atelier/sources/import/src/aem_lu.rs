@@ -932,11 +932,13 @@ impl MotDImage {
     }
 }
 
-/// Un intitule trouve sur l'image : sa cle, les mots qui le font, sa boite.
+/// Un intitule trouve sur l'image : sa cle, les mots qui le font, sa boite, et celle de son premier mot, qui dit sa ligne
+/// (la boite entiere prend les mots que la reconnaissance fait deborder sur la ligne du dessous, `meme_ligne`).
 struct IntituleSurImage {
     cle: &'static str,
     mots: Vec<usize>,
     b: [u32; 4],
+    ligne: [u32; 4],
 }
 
 /// La distance d'edition de deux suites de lettres (insertions, suppressions, substitutions).
@@ -953,10 +955,19 @@ fn distance(a: &str, b: &str) -> usize {
     prec[b.len()]
 }
 
-/// Deux boites sont sur la meme ligne quand leurs milieux verticaux s'ecartent de moins de six dixiemes de la plus haute.
+/// Deux boites sont sur la meme ligne quand leurs milieux verticaux s'ecartent de moins de six dixiemes de la moins
+/// haute. La reconnaissance donne a certains mots une boite qui deborde sur la ligne voisine (sur l'AEM, « de », « du »,
+/// « contrat » de « Date de fin du contrat de travail » debordent sur la ligne du dessous) : mesuree a la plus haute, la ligne
+/// prendrait le mot du dessous (« travail » de « Motif de cessation du contrat de travail »), qui se lirait dans la date.
+/// Un mot du texte place sur sa seule ligne de base (sa police ne dit pas la hauteur de ses glyphes) n'a pas de hauteur :
+/// la ligne se mesure alors a l'autre.
 fn meme_ligne(a: [u32; 4], b: [u32; 4]) -> bool {
     let (ca, cb) = (a[1] / 2 + a[3] / 2, b[1] / 2 + b[3] / 2);
-    let h = a[3].saturating_sub(a[1]).max(b[3].saturating_sub(b[1])).max(1);
+    let h = match (a[3].saturating_sub(a[1]), b[3].saturating_sub(b[1])) {
+        (0, h) | (h, 0) => h,
+        (ha, hb) => ha.min(hb),
+    }
+    .max(1);
     u64::from(ca.abs_diff(cb)) * 10 <= u64::from(h) * 6
 }
 
@@ -1051,16 +1062,16 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
             }
             // `faits` commence par le mot `i`.
             let b = faits.iter().fold(mots[i].b, |b, k| union(b, mots[*k].b));
-            intitules.push(IntituleSurImage { cle, mots: faits, b });
+            intitules.push(IntituleSurImage { cle, mots: faits, b, ligne: mots[i].b });
         }
     }
     let marque = |m: &MotDImage| MARQUES.contains(&m.texte.as_str());
     // La valeur d'un intitule : les mots a sa droite, sur sa ligne, jusqu'a l'intitule suivant ; et leur boite.
     let a_droite = |r: &IntituleSurImage| -> (Vec<String>, Option<[u32; 4]>) {
         // L'intitule suivant sur la ligne ; aucun : jusqu'au bout de la ligne.
-        let suivant = intitules.iter().filter(|o| o.b[0] > r.b[2] && meme_ligne(o.b, r.b)).map(|o| o.b[0]).min();
+        let suivant = intitules.iter().filter(|o| o.b[0] > r.b[2] && meme_ligne(o.ligne, r.ligne)).map(|o| o.b[0]).min();
         let mut v: Vec<usize> = (0..mots.len())
-            .filter(|&k| !pris[k] && !marque(&mots[k]) && mots[k].b[0] + pt(1) >= r.b[2] && suivant.is_none_or(|s| mots[k].b[0] < s) && meme_ligne(mots[k].b, r.b))
+            .filter(|&k| !pris[k] && !marque(&mots[k]) && mots[k].b[0] + pt(1) >= r.b[2] && suivant.is_none_or(|s| mots[k].b[0] < s) && meme_ligne(mots[k].b, r.ligne))
             .collect();
         v.sort_by_key(|&k| mots[k].b[0]);
         let b = v.iter().map(|k| mots[*k].b).reduce(union);
@@ -1124,7 +1135,7 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     a.employeur.raison_sociale = texte(lu("raison"));
     // LE SALARIE : son nom, son prenom (celui de sa ligne : le signataire en a un autre), son NIR avec sa cle juste.
     a.identite.nom = texte(lu("nom"));
-    a.identite.prenoms = un("nom").and_then(|n| intitules.iter().find(|r| r.cle == "prenom" && meme_ligne(r.b, n.b))).map(&a_droite).map(|(v, _)| v.join(" ").trim().to_string()).filter(|t| !t.is_empty());
+    a.identite.prenoms = un("nom").and_then(|n| intitules.iter().find(|r| r.cle == "prenom" && meme_ligne(r.ligne, n.ligne))).map(&a_droite).map(|(v, _)| v.join(" ").trim().to_string()).filter(|t| !t.is_empty());
     // Le NIR se lit a droite de son intitule ; quand l'intitule ne se reconnait pas (imprime en blanc sur fond sombre),
     // le NIR est le seul mot de quinze chiffres de la page dont la cle est celle du NIR : la cle (son reste par 97) le
     // designe, aucun autre numero de l'AEM n'a cette forme.
@@ -1255,7 +1266,7 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     let mut bruts: Vec<&IntituleSurImage> = intitules.iter().filter(|r| r.cle == "brut").collect();
     bruts.sort_by_key(|r| r.b[0]);
     let sous = |r: &IntituleSurImage| -> Option<(socle::grandeurs::Montant, [u32; 4])> {
-        let suivant = intitules.iter().filter(|o| o.b[0] > r.b[2] && meme_ligne(o.b, r.b)).map(|o| o.b[0]).min();
+        let suivant = intitules.iter().filter(|o| o.b[0] > r.b[2] && meme_ligne(o.ligne, r.ligne)).map(|o| o.b[0]).min();
         mots.iter()
             .enumerate()
             .filter(|(k, m)| !pris[*k] && m.b[1] > r.b[3] && m.b[1] < r.b[3] + pt(40) && m.b[0] + pt(2) >= r.b[0] && suivant.is_none_or(|s| m.b[0] < s))
@@ -1264,7 +1275,7 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
             .map(|x| (x.1, x.2))
     };
     let premier = bruts.first().copied();
-    let soumis = premier.and_then(|p| bruts.iter().find(|r| r.b[0] > p.b[2] && meme_ligne(r.b, p.b))).copied();
+    let soumis = premier.and_then(|p| bruts.iter().find(|r| r.b[0] > p.b[2] && meme_ligne(r.ligne, p.ligne))).copied();
     let brut = match (premier.and_then(sous), soumis.and_then(sous)) {
         (Some((b, _)), Some((s, _))) if s == b => Sure(b),
         (Some((b, bb)), Some((s, _))) if s < b => AVerifier(b, "les salaires bruts soumis à contributions sont plus bas que les salaires bruts".into(), OuElleSeLit::Ici(bb)),

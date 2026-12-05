@@ -192,6 +192,20 @@ pub fn lue<'a, T>(doc: &'a Document, d: &'a Dictionary, cle: &[u8], lire: impl F
     }
 }
 
+/// UNE ENTRÉE DU DICTIONNAIRE D'INFORMATION DU DOCUMENT, `cle` (ISO 32000-1, 14.3.3 : « The optional Info entry in the
+/// trailer of a PDF file […] shall hold a document information dictionary » ; table 317 : `CreationDate`, `ModDate`…),
+/// décodée comme une chaîne de texte (7.9.2.2) ; `None` quand le fichier n'a pas de `/Info`, ou pas cette entrée. Une
+/// entrée d'un autre type qu'une chaîne, ou qui ne se décode pas, se refuse en la nommant.
+pub fn information(doc: &Document, cle: &[u8]) -> Result<Option<String>, Refus> {
+    let Some(info) = lue(doc, &doc.trailer, b"Info", dictionnaire)? else {
+        return Ok(None);
+    };
+    match lue(doc, info, cle, chaine)? {
+        Some(s) => crate::encodages::chaine_de_texte(s).map(Some).map_err(|r| r.reformuler(|p| format!("{} : {}", nom_de(cle), p))),
+        None => Ok(None),
+    }
+}
+
 /// La clé telle qu'un PDF l'écrit (`/Widths`), pour une phrase.
 pub fn nom_de(cle: &[u8]) -> String {
     format!("/{}", String::from_utf8_lossy(cle))

@@ -519,6 +519,7 @@ fn google_autoriser(c: &Path, sous: &Path, route: &str, exemple: Value) -> Value
 /// fictive livree (`fictive:fictive-essai`), une compagnie reelle (`cie:la-compagnie`). Rend l'installation et la reelle.
 fn installation_a_part(c: &Path, test: &str) -> (PathBuf, PathBuf) {
     let inst = crate::outils::installation(&dossier_de_test("structure", test), "2026.10.22");
+    crate::outils::brider(&inst);
     ajouter_venant(&inst, "Demo", Venue::Neuve).unwrap();
     crate::outils::debloquer(&inst);
     let reelle = ajouter_venant(&inst, "La Compagnie", Venue::Neuve).unwrap().racine;
