@@ -537,6 +537,8 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 }
 .chevron-pluri.avant { left: -10px; }
 .chevron-pluri.apres { right: -10px; }
+/* « Réduire » une carte validée ouverte : un trait, en haut à droite. */
+.engagement > .v-reduire { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; padding: 0 0 8px; line-height: 1; font-weight: bold; z-index: 1; }
 .supprimer { color: var(--erreur); border: none; background: none; font-size: 18px; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }

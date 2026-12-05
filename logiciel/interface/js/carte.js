@@ -812,10 +812,21 @@ function peindreLesEtats(div) {
   const g = ligne ? ligne.gestes : !div.dataset.engagement ? NOUVELLE_CARTE.gestes : null;
   const imprevu = g && g.imprevu ? `<button type="button" class="lien e-imprevu-btn">${echapper(g.imprevu)}</button>` : "";
   const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");
-  // Validé et ouvert (`reduire` rendu) : « Réduire » tant qu'aucune case n'a changé (`_modif` vide), puis « Annuler »
-  // et « Modifier l'engagement ».
+  // Validé et ouvert (`reduire` rendu) : « Réduire », un trait en haut à droite de la carte, tant qu'aucune case n'a
+  // changé (`_modif` vide) ; ensuite « Annuler » et « Modifier l'engagement », en bas.
   const rien = !!(g && g.reduire) && !(div._modif && div._modif.length) && !(div._modifFiches && div._modifFiches.length);
-  const annuler = g ? (rien ? g.reduire : g.annuler) : null;
+  const annuler = g && !rien ? g.annuler : null;
+  div.querySelectorAll(":scope > .v-reduire").forEach((b) => b.remove());
+  if (rien) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "secondaire v-reduire";
+    b.textContent = "_";
+    b.title = g.reduire.libelle;
+    b.setAttribute("aria-label", g.reduire.libelle);
+    b.onclick = (ev) => { ev.preventDefault(); annulerLaCarte(g.reduire); };
+    div.prepend(b);
+  }
   const gestes = g
     ? [bouton(g.retirer, "retirer-engagement"), bouton(annuler, "v-annuler"), rien ? "" : bouton(g.modifier, "v-modifier"),
       bouton(g.valider, "v-valider")].join("")
