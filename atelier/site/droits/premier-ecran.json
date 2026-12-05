@@ -263,6 +263,24 @@
         "Ajoutez votre congé maternité avec ses dates (« Un arrêt maladie, un congé maternité… »), et déposez vos pièces de l'année d'avant : le montant par jour et le nombre de jours se calculent ici."
       ],
       "voir": "le calcul"
+    },
+    {
+      "est": "avance",
+      "libelle": "Avancé",
+      "resume": "Le jour du calcul",
+      "blocs": [
+        {
+          "est": "case",
+          "cle": "au",
+          "bloc": "",
+          "largeur": "demie",
+          "libelle": "Calculer au",
+          "forme": "date",
+          "place": "base",
+          "aide": "",
+          "valeur": null
+        }
+      ]
     }
   ]
 }
