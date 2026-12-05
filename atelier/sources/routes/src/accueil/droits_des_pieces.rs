@@ -4146,14 +4146,14 @@ const RETIRER_LA_PIECE: &str = "Retirer";
 /// LES PIECES TROP ANCIENNES de la personne `nir` : chaque fichier dont aucune paie ne compte parce qu'elle finit avant la
 /// periode des droits (`debut`), avec la fin de la plus recente. Une paie de la piece compte quand une paie comptee qui
 /// finit dans la periode croise ses dates : la sienne, sa fin corrigee comprise, ou le contrat que le registre a fondu
-/// d'elle et d'une autre piece (`retenues`). Une piece lue sur une image n'en est pas : sa date peut etre mal lue, elle
-/// se verifie (`pieces_dites`).
+/// d'elle et d'une autre piece (`retenues`). Une piece lue sur une image dont une valeur reste a verifier n'en est pas :
+/// sa date peut etre mal lue (`pieces_dites`).
 fn trop_anciennes(attestees: &[Attestee], nir: &Nir, comptees: &[PaieComptee], debut: Jour) -> BTreeMap<String, Jour> {
     let dans_la_periode: Vec<&PaieComptee> = comptees.iter().filter(|p| p.prevue.is_none() && p.fin >= debut).collect();
     let compte = |a: &Attestee| dans_la_periode.iter().any(|p| p.id == a.piece || p.debut.is_some_and(|d| d <= a.periode.fin() && a.periode.debut() <= p.fin));
     let mut par_fichier: BTreeMap<String, Option<Jour>> = BTreeMap::new();
     for a in attestees.iter().filter(|a| a.nir == *nir) {
-        let fin = match (a.sur_image.is_some() || compte(a), comptees.iter().find(|p| p.id == a.piece)) {
+        let fin = match (compte(a), comptees.iter().find(|p| p.id == a.piece)) {
             (true, _) => None,
             (false, Some(p)) => Some(p.fin),
             (false, None) => Some(a.periode.fin()),
@@ -4214,7 +4214,7 @@ fn pieces_dites(
     });
     for (fichier, f) in fichiers {
         let siennes: Vec<&Attestee> = attestees.iter().filter(|a| a.fichier == fichier).collect();
-        let paie_trop_ancienne = trop_anciennes.remove(&fichier);
+        let paie_trop_ancienne = trop_anciennes.remove(&fichier).filter(|_| f.a_verifier.is_empty());
         let employeurs: Vec<String> = f.employeurs.iter().cloned().collect();
         let chez = match employeurs.is_empty() {
             true => String::new(),
