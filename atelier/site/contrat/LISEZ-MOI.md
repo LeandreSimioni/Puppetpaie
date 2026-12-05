@@ -34,13 +34,22 @@ fermer l'onglet efface tout.
   `/demo/demo.tar.gz`), sans relais ni cadre, comme la page des droits : la page tient le bout du port où elle demande
   `/api/relecture-des-contrats`, et fait poser les contrats déposés dans le dossier que le dépôt nomme (`dossier`,
   `/demo/mes-contrats`, le message `poser` du worker). La première demande part dès que le moteur est prêt.
+- **Les contrats en image** (une photo JPEG ou PNG, un scan, un PDF sans texte) : la route les dit (`sur_image`, leur
+  nombre de pages) ; la page en reconnaît les mots dans l'onglet par la reconnaissance du site, la même que la page des
+  droits (`/droits/reconnaissance.js`, et ses fichiers sous `/droits/ocr/` : `droits/LISEZ-MOI.md`), et les envoie
+  tels quels à la route (`lu_sur_image`, le même type que celui de `droits-des-pieces`), qui les range en lignes, de haut
+  en bas puis de gauche à droite, et les lit comme le texte d'un PDF. Pendant la reconnaissance, la ligne du contrat dit
+  « lecture… » et le témoin tourne. Rien ne s'en garde ailleurs que dans l'onglet.
 - « Un problème, une idée ? » : la boîte du logiciel, telle que la page des droits la porte (`droits/LISEZ-MOI.md`) ;
   la page prend ses fichiers là où le déploiement les pose, sous `/droits/logiciel/`.
 
 ## Ce que le serveur doit servir sous `/contrat/`
 
 La même politique que `/droits/` : celle du site, plus `'wasm-unsafe-eval'` et `connect-src` pour le worker du moteur
-(et l'envoi au filet), `style-src 'self'` et `img-src data:` pour la boîte « Un problème, une idée ? ». Pas de cadre.
+(et l'envoi au filet), `style-src 'self'` et `img-src data:` pour la boîte « Un problème, une idée ? ». Elle suffit à
+la reconnaissance, comme sous `/droits/` : ses deux workers sont des fichiers du site chargés par leur adresse
+(`script-src 'self'`, faute de `worker-src` ; aucun `blob:`), son moteur se compile par `'wasm-unsafe-eval'`, le
+modèle se télécharge par `connect-src 'self'`. Pas de cadre.
 
 ```
 default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://filet.puppetpaie.fr; base-uri 'none'; form-action 'none'; frame-ancestors 'none'

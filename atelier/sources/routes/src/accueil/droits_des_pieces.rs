@@ -337,26 +337,26 @@ const C_EST_BIEN_CA: &str = "C'est bien ça ? Sinon, corrigez-le dans vos paies 
 /// AEM ou des bulletins (`page_de_l_image`).
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-struct PieceLueSurImage {
-    fichier: String,
-    pages: Vec<PageLueSurImage>,
+pub(crate) struct PieceLueSurImage {
+    pub(crate) fichier: String,
+    pub(crate) pages: Vec<PageLueSurImage>,
 }
 
 /// Une page d'une piece en image : la taille de l'image en pixels, et les mots reconnus.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-struct PageLueSurImage {
+pub(crate) struct PageLueSurImage {
     largeur: u32,
     hauteur: u32,
-    mots: Vec<MotLuSurImage>,
+    pub(crate) mots: Vec<MotLuSurImage>,
 }
 
 /// Un mot reconnu sur une image : son texte, et sa boite en pixels (x0, y0, x1, y1 ; origine en haut a gauche).
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-struct MotLuSurImage {
-    texte: String,
-    boite: [u32; 4],
+pub(crate) struct MotLuSurImage {
+    pub(crate) texte: String,
+    pub(crate) boite: [u32; 4],
 }
 
 /// Dans la charge, une piece lue sur une image est un objet.
@@ -1212,7 +1212,7 @@ const ACCEPTEES: &str = "Déposez des bulletins de paie, des AEM ou des certific
 
 /// UNE IMAGE D'UNE PAGE, telle qu'un appareil ou un scanner l'ecrit : un JPEG (ses trois premiers octets `FF D8 FF`) ou un
 /// PNG (sa signature, ISO/CEI 15948, 5.2) ; une erreur du disque remonte.
-fn est_une_image(chemin: &Path) -> R<bool> {
+pub(crate) fn est_une_image(chemin: &Path) -> R<bool> {
     use std::io::Read;
     let mut tete = [0u8; 8];
     let lus = std::fs::File::open(chemin)

@@ -151,7 +151,9 @@ pdf.min.js, pdf.worker.min.js           pdfjs-dist 3.11.174, build/ : dessiner l
                                         LICENSE-pdf.js.txt)
 ```
 
-Ce que la page leur donne (`droits.js`, « les pièces en image ») : des chemins du site (`workerPath`, `corePath`,
+Ce qui les charge et s'en sert est un seul fichier du site, `reconnaissance.js` (`Reconnaissance.chaquePage`,
+`Reconnaissance.reconnaitre`), que cette page et celle d'un contrat (`/contrat/`) chargent toutes deux ; il les trouve
+sous `ocr/`, à côté de lui. Ce qu'il leur donne : des chemins du site (`workerPath`, `corePath`,
 `langPath`, `workerSrc`), le worker de tesseract chargé par son adresse et non par un `blob:` (`workerBlobURL: false`),
 pas de cache (`cacheMethod: "none"`), pdf.js sans `eval` (`isEvalSupported: false`), la page entière en blocs
 (`tessedit_pageseg_mode` 3 : sinon les en-têtes du tableau d'un bulletin se perdent). Un navigateur sans WebAssembly

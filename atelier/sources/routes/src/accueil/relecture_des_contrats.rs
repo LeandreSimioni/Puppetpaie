@@ -1,7 +1,8 @@
 //! LA RELECTURE DES CONTRATS (ticket #844, la page « Mon contrat » de puppetpaie.fr) : une personne depose un ou
 //! plusieurs contrats dans `mes-contrats/`, a la racine de l'installation, et la route dit de chacun ce qui s'en lit
 //! (`import::contrat_lu`, le seul lecteur de contrats : l'employeur, l'emploi, la convention, les dates, chaque sorte de
-//! travail et son prix), puis, ligne par ligne, le minimum de sa convention, s'il est atteint, et l'article qui le fixe
+//! travail et son prix ; d'une photo, d'un scan ou d'un PDF sans texte, par les mots qu'on y a reconnus hors du moteur,
+//! `lu_sur_image`, comme les pieces en image de la page des droits), puis, ligne par ligne, le minimum de sa convention, s'il est atteint, et l'article qui le fixe
 //! (`engagement::minima::minimum_d_une_piece`, le chemin des bulletins de la page des droits : sans compagnie, la grille
 //! qui lie au jour de la fin du contrat), le SMIC par-dessus le minimum d'une ligne horaire
 //! (`engagement::minima::smic_par_dessus`, comme l'aide d'une ligne). Une ligne qui ne se compare pas dit pourquoi, et
@@ -46,7 +47,7 @@ use socle::grandeurs::{Cachets, Montant, MontantUnitaire, Unites};
 use socle::mois::Mois;
 use socle::texte::{euros, euros_du_taux};
 
-use super::droits_des_pieces::{noter_les_minimums_non_compares, MinimumDit, MinimumNonCompare, PiecesComparees};
+use super::droits_des_pieces::{est_une_image, noter_les_minimums_non_compares, MinimumDit, MinimumNonCompare, MotLuSurImage, PieceLueSurImage, PiecesComparees};
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Partie, Refus, Route, FORME};
 use crate::convention_du_metier::{aide_d_un_contrat, ConventionDuMetier};
 use crate::declaration::{charge, dit as legende};
@@ -66,7 +67,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Relire des contrats déposés : ce qui s'en lit, et le minimum de leur convention.",
     charge: &ChargeRelectureDesContrats::CHARGE,
     exemple: r#"{}"#,
-    rend: "phrase (la réponse), reponse : titre (combien de contrats sont sous le minimum, ou qu'ils l'atteignent), manque (ce qui manque sur chaque contrat sous le minimum, en euros, quand il y en a), attend (combien de contrats attendent une réponse, quand il y en a), sans_contrat (les fichiers dont la charge parle et qui ne sont pas dans mes-contrats/, quand il y en a). depot : dossier (mes-contrats/, où poser les contrats), libelle, aide. contrats : titre, contrats (par le nom du fichier) [fichier, marque (sous, au_minimum, a_faire, sans_minimum, hors_convention ou non_lu), dit (les dates, l'employeur, le métier et la convention lus), lignes [marque (sous, au_minimum ou sans_minimum), phrase (le travail et son prix ; sous le minimum : le minimum et ce qui manque ; sans minimum : pourquoi), lire (sous ou au minimum : le lien vers l'article qui fixe le minimum : libelle, adresse)], demande (ce qu'il faut dire pour relire le contrat, ou pourquoi il ne se relit pas), cases (les questions : la case dits, ses parties à saisir, contrat et dates connues préremplis ; la case prix, une par sorte de travail sans prix)], retirer. avance (quand un contrat dit sa convention, son métier et ses dates) : libelle, metiers [titre (le métier et sa convention), aide : ce que la route convention-du-metier rend (phrase, manque, rubriques), l'argent d'abord].",
+    rend: "phrase (la réponse), reponse : titre (combien de contrats sont sous le minimum, ou qu'ils l'atteignent), manque (ce qui manque sur chaque contrat sous le minimum, en euros, quand il y en a), attend (combien de contrats attendent une réponse, quand il y en a), sans_contrat (les fichiers dont la charge parle et qui ne sont pas dans mes-contrats/, quand il y en a). depot : dossier (mes-contrats/, où poser les contrats), libelle, aide. contrats : titre, contrats (par le nom du fichier) [fichier, marque (sous, au_minimum, a_faire, sans_minimum, hors_convention ou non_lu), dit (les dates, l'employeur, le métier et la convention lus), lignes [marque (sous, au_minimum ou sans_minimum), phrase (le travail et son prix ; sous le minimum : le minimum et ce qui manque ; sans minimum : pourquoi), lire (sous ou au minimum : le lien vers l'article qui fixe le minimum : libelle, adresse)], demande (ce qu'il faut dire pour relire le contrat, ou pourquoi il ne se relit pas), cases (les questions : la case dits, ses parties à saisir, contrat et dates connues préremplis ; la case prix, une par sorte de travail sans prix), sur_image (un contrat en image, une photo, un scan ou un PDF sans texte, dont les mots reconnus ne sont pas dans lu_sur_image : son nombre de pages ; ses mots reconnus y partent, et il se relit)], retirer. avance (quand un contrat dit sa convention, son métier et ses dates) : libelle, metiers [titre (le métier et sa convention), aide : ce que la route convention-du-metier rend (phrase, manque, rubriques), l'argent d'abord].",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le dossier mes-contrats/ que la phrase dit illisible" }],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -81,6 +82,7 @@ charge! {
     struct ChargeRelectureDesContrats {
         dits: Option<Vec<ContratDit>> = legende("Ce que dit le contrat", "un contrat (le nom de son fichier, parmi ceux de mes-contrats/) et ce que la personne en dit quand il ne se lit pas : sa convention, son métier (parmi les choix de la case), son début et sa fin ; une valeur dite remplace la valeur lue ; absente : les contrats tels qu'ils se lisent"),
         prix: Option<Vec<PrixDit>> = legende("Prix d'une unité", "le prix d'une unité d'une sorte de travail (sa rubrique, parmi les choix de la case) qu'un contrat n'imprime pas, en euros ; absent : le prix se demande"),
+        lu_sur_image: Option<Vec<PieceLueSurImage>> = legende("Contrats lus sur une image", "les mots reconnus (OCR) sur les contrats que la route dit en image (`sur_image` d'un contrat : une photo, un scan, ou un PDF sans texte) : le fichier, et page par page la taille de l'image en pixels et chaque mot avec sa boîte [x0, y0, x1, y1] en pixels (origine en haut à gauche) ; la route range les mots en lignes, de haut en bas puis de gauche à droite, et les lit comme le texte d'un PDF ; absente : un contrat en image ne se lit pas"),
     }
 }
 
@@ -200,6 +202,9 @@ struct ContratRelu {
     demande: Option<DemandeDuContrat>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     cases: Vec<CaseDeLaFiche<&'static str>>,
+    /// Un contrat en image (une photo, un scan) dont les mots reconnus ne sont pas dans la charge : son nombre de pages.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sur_image: Option<usize>,
 }
 
 /// CE QU'UN CONTRAT DEMANDE, ecrit par sa phrase : ce qui lui manque pour se comparer, ou pourquoi il ne se relit pas.
@@ -444,7 +449,8 @@ fn relecture(inst: &Path, charge: ChargeRelectureDesContrats) -> R<RelectureDite
     if !fichiers.is_empty() {
         let lecteur = LecteurDeContrats::livre()?;
         for (nom, chemin) in &fichiers {
-            lus.push(match lire_le_fichier(nom, chemin, &lecteur)? {
+            let lues = charge.lu_sur_image.iter().flatten().filter(|p| &p.fichier == nom).last();
+            lus.push(match lire_le_fichier(nom, chemin, &lecteur, lues)? {
                 Ok(lu) => Ok(ce_que_dit_la_personne(inst, nom, lu, &charge)?),
                 Err(non_lu) => Err(non_lu),
             });
@@ -452,7 +458,13 @@ fn relecture(inst: &Path, charge: ChargeRelectureDesContrats) -> R<RelectureDite
     }
     // Ce que la personne dit d'un fichier qui n'est pas dans mes-contrats/ : la reponse le lui dit.
     let mut sans_contrat: Vec<&str> = Vec::new();
-    let nommes = charge.dits.iter().flatten().map(|d| d.contrat.as_str()).chain(charge.prix.iter().flatten().map(|p| p.contrat.as_str()));
+    let nommes = charge
+        .dits
+        .iter()
+        .flatten()
+        .map(|d| d.contrat.as_str())
+        .chain(charge.prix.iter().flatten().map(|p| p.contrat.as_str()))
+        .chain(charge.lu_sur_image.iter().flatten().map(|p| p.fichier.as_str()));
     for n in nommes {
         if !fichiers.iter().any(|(f, _)| f == n) && !sans_contrat.contains(&n) {
             sans_contrat.push(n);
@@ -540,13 +552,35 @@ struct PrixNomme<'a> {
     travail: &'a CodeDeRubrique,
 }
 
-/// LE FICHIER `nom` LU : ce qui s'imprime du contrat, ou ce qui dit qu'il ne se lit pas. Un fichier qui n'est pas un
-/// PDF, ou un PDF sans texte ou qui ne s'ouvre pas, ne se lit pas.
-fn lire_le_fichier(nom: &str, chemin: &Path, lecteur: &LecteurDeContrats) -> R<Result<ContratImprime, ContratRelu>> {
-    let non_lu = |demande: &str| ContratRelu { fichier: nom.to_string(), marque: MarqueDuContrat::NonLu, dit: String::new(), lignes: Vec::new(), demande: Some(DemandeDuContrat::NeSeRelitPas(demande.to_string())), cases: Vec::new() };
+/// LE FICHIER `nom` LU : ce qui s'imprime du contrat, ou ce qui dit qu'il ne se lit pas. Un PDF se lit par son texte ;
+/// une image (une photo, un scan : `droits_des_pieces::est_une_image`), ou un PDF sans texte, par les mots qu'on y a
+/// reconnus (`lues`, de la charge `lu_sur_image`), le meme chemin que la page des droits ; tant qu'ils n'y sont pas, le
+/// contrat le dit (`sur_image`, son nombre de pages). Un autre fichier, ou un PDF qui ne s'ouvre pas, ne se lit pas.
+fn lire_le_fichier(nom: &str, chemin: &Path, lecteur: &LecteurDeContrats, lues: Option<&PieceLueSurImage>) -> R<Result<ContratImprime, ContratRelu>> {
+    let non_lu = |demande: &str, sur_image: Option<usize>| ContratRelu {
+        fichier: nom.to_string(),
+        marque: MarqueDuContrat::NonLu,
+        dit: String::new(),
+        lignes: Vec::new(),
+        demande: Some(DemandeDuContrat::NeSeRelitPas(demande.to_string())),
+        cases: Vec::new(),
+        sur_image,
+    };
+    // Une image, ou un PDF sans texte, de `pages` page(s) : ses mots reconnus, ou ce qui dit qu'ils manquent.
+    let sur_l_image = |pages: usize| -> R<Result<ContratImprime, ContratRelu>> {
+        let Some(lues) = lues else { return Ok(Err(non_lu(A_RECONNAITRE, Some(pages)))) };
+        let lignes = lignes_de_l_image(lues);
+        if lignes.iter().all(|l| l.trim().is_empty()) {
+            return Ok(Err(non_lu("Le texte de ce contrat ne se reconnaît pas sur son image : déposez-en une photo plus nette, ou le PDF.", None)));
+        }
+        lecteur.lire_le_texte(lignes.iter().map(String::as_str)).map(Ok)
+    };
     let est_un_pdf = chemin.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
     if !est_un_pdf {
-        return Ok(Err(non_lu("Ce fichier ne se lit pas : déposez le contrat en PDF.")));
+        return match est_une_image(chemin)? {
+            true => sur_l_image(1),
+            false => Ok(Err(non_lu("Ce fichier ne se lit pas : déposez le contrat en PDF, ou une photo.", None))),
+        };
     }
     let releve = match import::releve::du_pdf(chemin) {
         Ok(r) => r,
@@ -554,14 +588,42 @@ fn lire_le_fichier(nom: &str, chemin: &Path, lecteur: &LecteurDeContrats) -> R<R
             let e = r.en_echec();
             return match e.classe {
                 Some(Classe::Disque | Classe::DefautDuLogiciel) => Err(e),
-                _ => Ok(Err(non_lu("Ce PDF ne s'ouvre pas : déposez le contrat tel qu'il a été fait."))),
+                _ => Ok(Err(non_lu("Ce PDF ne s'ouvre pas : déposez le contrat tel qu'il a été fait.", None))),
             };
         }
     };
     match lecteur.lire_le_releve(&releve)? {
         Some(lu) => Ok(Ok(lu)),
-        None => Ok(Err(non_lu("Ce PDF n'a pas de texte (un scan, une photo) : déposez le contrat tel qu'il a été fait, en PDF."))),
+        None if releve.releve.pages.is_empty() => Ok(Err(non_lu("Ce PDF n'a aucune page : déposez le contrat tel qu'il a été fait.", None))),
+        None => sur_l_image(releve.releve.pages.len()),
     }
+}
+
+/// Ce que dit un contrat en image dont les mots ne sont pas encore reconnus.
+const A_RECONNAITRE: &str = "Ce contrat est une image : son texte reste à reconnaître.";
+
+/// LES LIGNES DE TEXTE D'UN CONTRAT EN IMAGE, page apres page, telles qu'on les lit : les mots reconnus, ranges par leur
+/// boite, de haut en bas puis de gauche a droite. Un mot est de la ligne en cours quand le milieu de sa hauteur tombe
+/// entre le haut et le bas du premier mot de cette ligne ; sinon il en ouvre une.
+fn lignes_de_l_image(lues: &PieceLueSurImage) -> Vec<String> {
+    let mut lignes: Vec<String> = Vec::new();
+    for page in &lues.pages {
+        let mut mots: Vec<&MotLuSurImage> = page.mots.iter().filter(|m| !m.texte.trim().is_empty()).collect();
+        mots.sort_by_key(|m| (m.boite[1], m.boite[0]));
+        let mut rangees: Vec<([u32; 2], Vec<&MotLuSurImage>)> = Vec::new();
+        for m in mots {
+            let milieu = m.boite[1] / 2 + m.boite[3] / 2;
+            match rangees.last_mut() {
+                Some(([haut, bas], r)) if *haut <= milieu && milieu <= *bas => r.push(m),
+                _ => rangees.push(([m.boite[1], m.boite[3]], vec![m])),
+            }
+        }
+        for (_, mut r) in rangees {
+            r.sort_by_key(|m| m.boite[0]);
+            lignes.push(r.iter().map(|m| m.texte.trim()).collect::<Vec<_>>().join(" "));
+        }
+    }
+    lignes
 }
 
 /// UN CONTRAT RELU, et ce qui manque sur lui quand il est sous le minimum (« Il vous manque 60,00 € sur le contrat du
@@ -598,7 +660,7 @@ fn relire(
             convention_dite(noms, i),
             envoyees.iter().map(|i| convention_dite(noms, i)).collect::<Vec<_>>().join(" et ")
         );
-        return Ok((ContratRelu { fichier: nom.to_string(), marque: MarqueDuContrat::HorsConvention, dit, lignes: Vec::new(), demande: Some(DemandeDuContrat::NeSeRelitPas(demande)), cases: Vec::new() }, None));
+        return Ok((ContratRelu { fichier: nom.to_string(), marque: MarqueDuContrat::HorsConvention, dit, lignes: Vec::new(), demande: Some(DemandeDuContrat::NeSeRelitPas(demande)), cases: Vec::new(), sur_image: None }, None));
     }
     // Le travail que le minimum regarde : ce qui se declare en heures ou en cachets. Une ligne dont la quantite ne se lit
     // pas reste du contrat, ne se compare pas, et part chez l'editeur.
@@ -704,7 +766,7 @@ fn relire(
             None => LigneRelue::SansMinimum { phrase: ligne_lue(t) },
         });
         let marque = if cases.is_empty() { MarqueDuContrat::SansMinimum } else { MarqueDuContrat::AFaire };
-        return Ok((ContratRelu { fichier: nom.to_string(), marque, dit, lignes: lignes.collect(), demande: demande.map(DemandeDuContrat::Manque), cases }, None));
+        return Ok((ContratRelu { fichier: nom.to_string(), marque, dit, lignes: lignes.collect(), demande: demande.map(DemandeDuContrat::Manque), cases, sur_image: None }, None));
     };
     // La comparaison : chaque ligne qui a sa quantite et son prix, au jour de la fin du contrat, pour les
     // representations du mois.
@@ -785,7 +847,7 @@ fn relire(
         (false, false, true) => MarqueDuContrat::SansMinimum,
     };
     let manque = sous.then(|| format!("Il vous manque {} sur le contrat {}.", euros(manque_total), du_contrat(&periode)));
-    Ok((ContratRelu { fichier: nom.to_string(), marque, dit, lignes, demande: demande.map(DemandeDuContrat::Manque), cases }, manque))
+    Ok((ContratRelu { fichier: nom.to_string(), marque, dit, lignes, demande: demande.map(DemandeDuContrat::Manque), cases, sur_image: None }, manque))
 }
 
 /// POURQUOI UNE LIGNE NE SE COMPARE PAS, dit a la personne (`ManqueAuMinimum`) ; `non_comptees` : ce qui empeche de

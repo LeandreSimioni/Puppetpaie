@@ -4,7 +4,8 @@
 // ligne de travail face au minimum de sa convention et le lien vers l'article, ce qui ne se lit pas et sa case), et sous
 // « Avancé » ce que la convention fixe à chaque métier. Elle ne calcule rien : phrases, chiffres, cases et choix sont
 // ceux de la route ; la mise en page est la sienne. Les contrats déposés vont dans le dossier que le dépôt nomme
-// (`dossier`), sur le disque en mémoire du moteur. Ce qui est déposé et dit se garde dans l'onglet seul
+// (`dossier`), sur le disque en mémoire du moteur ; un contrat en image s'y lit par les mots qu'on y reconnaît, comme
+// une pièce en image de la page des droits. Ce qui est déposé et dit se garde dans l'onglet seul
 // (`sessionStorage`) : recharger la page le reprend, fermer l'onglet l'efface ; rien ne part ailleurs.
 "use strict";
 
@@ -141,6 +142,16 @@ var dire = null;
   var dits = {};
   var prix = {};
 
+  // LES CONTRATS EN IMAGE (`sur_image` : une photo, un scan, un PDF sans texte) se lisent par la reconnaissance du site
+  // (/droits/reconnaissance.js, `Reconnaissance`, celle de la page des droits) : leurs mots reconnus partent tels quels à
+  // la route (`lu_sur_image`), qui seule les lit. Par fichier : ses mots reconnus ; ceux qu'on reconnaît encore ; ceux où
+  // la reconnaissance a échoué (elle ne se relance pas d'elle-même). Une reconnaissance à la fois : chaque page prend la
+  // mémoire d'une grande image.
+  var luesSurImage = {};
+  var enReconnaissance = {};
+  var reconnaissanceRatee = {};
+  var fileDesImages = Promise.resolve();
+
   function clePrix(v) {
     return v.contrat + "\u0001" + v.travail;
   }
@@ -175,6 +186,8 @@ var dire = null;
     enLecture = enLecture.filter(function (n) { return n !== nom; });
     delete dits[nom];
     Object.keys(prix).forEach(function (k) { if (prix[k].contrat === nom) delete prix[k]; });
+    delete luesSurImage[nom];
+    delete reconnaissanceRatee[nom];
     aPoser = true;
     garderFichiers();
     calculer();
@@ -275,7 +288,33 @@ var dire = null;
       return depose(x.contrat) && x.prix !== undefined;
     });
     if (p.length) c.prix = p;
+    var lues = fichiers.filter(function (f) { return luesSurImage[f.nom]; }).map(function (f) { return luesSurImage[f.nom]; });
+    if (lues.length) c.lu_sur_image = lues;
     return c;
+  }
+
+  // Les contrats que la route dit en image et que la page n'a pas encore lus : leurs mots se reconnaissent, l'un après
+  // l'autre, et chacun lu fait relire. Pendant ce temps, sa ligne dit « lecture… » et le témoin tourne.
+  function lireLesImages(d) {
+    d.contrats.contrats.forEach(function (x) {
+      var nom = x.fichier;
+      if (!x.sur_image || luesSurImage[nom] || enReconnaissance[nom] || reconnaissanceRatee[nom]) return;
+      var f = fichiers.filter(function (y) { return y.nom === nom; })[0];
+      if (!f) return;
+      enReconnaissance[nom] = true;
+      if (enLecture.indexOf(nom) < 0) enLecture.push(nom);
+      redessiner();
+      fileDesImages = fileDesImages.then(function () { return Reconnaissance.reconnaitre(f); }).then(function (lu) {
+        if (fichiers.indexOf(f) >= 0) luesSurImage[nom] = { fichier: nom, pages: lu.pages };
+      }, function (e) {
+        reconnaissanceRatee[nom] = true;
+        avis("Le texte de " + nom + " n'a pas pu être reconnu dans ce navigateur : " + texteDErreur(e));
+      }).then(function () {
+        delete enReconnaissance[nom];
+        enLecture = enLecture.filter(function (n) { return n !== nom; });
+        calculer();
+      });
+    });
   }
 
   // ---------------------------------------------------------------- le calcul
@@ -285,7 +324,7 @@ var dire = null;
   var repondu = false;
 
   function aJour() {
-    return repondu && !enCours && !encore && !enLecture.length;
+    return repondu && !enCours && !encore && !enLecture.length && !Object.keys(enReconnaissance).length;
   }
 
   // LE TÉMOIN DE LA RÉPONSE : « recalcul… » qui tourne tant que la page attend le moteur ; à jour, il ne se voit pas.
@@ -295,6 +334,12 @@ var dire = null;
     var ok = aJour();
     t.className = "temoin" + (ok ? "" : " tourne");
     t.lastChild.textContent = ok ? "" : "recalcul…";
+  }
+
+  // Les contrats de `postes` sont lus (ou refusés) : ils quittent « lecture… », sauf une image dont les mots se
+  // reconnaissent encore.
+  function lus(postes) {
+    enLecture = enLecture.filter(function (n) { return postes.indexOf(n) < 0 || enReconnaissance[n]; });
   }
 
   function calculer() {
@@ -316,10 +361,11 @@ var dire = null;
     suite.then(function () {
       return route("relecture-des-contrats", charge());
     }).then(function (r) {
-      enLecture = enLecture.filter(function (n) { return postes.indexOf(n) < 0; });
+      lus(postes);
       repondu = true;
       if (r.ok && r.resultat) {
         montrer(r.resultat);
+        lireLesImages(r.resultat);
       } else if (r.refus) {
         redessiner();
         montrerRefus(r.refus.phrase);
@@ -327,7 +373,7 @@ var dire = null;
         throw new Error("réponse du moteur sans résultat ni refus : " + JSON.stringify(r));
       }
     }).catch(function (e) {
-      enLecture = enLecture.filter(function (n) { return postes.indexOf(n) < 0; });
+      lus(postes);
       redessiner();
       avis("Défaut du logiciel : " + texteDErreur(e));
     }).then(function () {
