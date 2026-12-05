@@ -234,7 +234,10 @@ fn siret_de(ent: &ChampsEntreprise) -> R<String> {
 fn medecine_de(ent: &ChampsEntreprise) -> R<String> {
     match ent.medecine_travail.portee() {
         Some(mt) => Ok(strip(mt).to_string()),
-        None => Err(socle::echec::cle("La fiche Employeur ne dit pas le service de santé au travail, dont la DPAE exige le code : le choisir par son nom dans Configuration › Employeur, « Service de santé au travail ».", "medecine_travail")),
+        None => Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::MedecineTravail).refus(
+            socle::echec::Classe::Refuse,
+            "Il manque le service de santé au travail, dont la DPAE exige le code : le choisir par son nom.",
+        )),
     }
 }
 

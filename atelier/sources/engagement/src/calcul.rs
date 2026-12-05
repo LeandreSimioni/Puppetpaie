@@ -880,12 +880,15 @@ taux et les frais que l'annexe 2 de l'arrete laisse hors de l'assiette : choisir
     // L'option de l'employeur, et l'accord qu'elle demande.
     match ent.deduction_forfaitaire_option.dite() {
         None => {
-            return Err(socle::refus!(
-                "Deduction forfaitaire specifique de {} : sa fiche dit qu'il l'exerce ({}), mais la compagnie n'a pas \
-opte pour elle (fiche Employeur, << Deduction forfaitaire specifique >>). C'est une option de l'EMPLOYEUR (arrete du \
-4 septembre 2025, art. 9, I, al. 2) : par un accord collectif qui l'a explicitement prevue, avec l'accord du comite \
-social et economique, ou, a defaut, salarie par salarie. Rien n'est calcule.",
-                qui, profession
+            return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeductionForfaitaireOption).refus(
+                socle::echec::Classe::Refuse,
+                format!(
+                    "Deduction forfaitaire specifique de {} : sa fiche dit qu'il l'exerce ({}), mais la compagnie n'a pas \
+opte pour elle. C'est une option de l'EMPLOYEUR (arrete du 4 septembre 2025, art. 9, I, al. 2) : par un accord collectif \
+qui l'a explicitement prevue, avec l'accord du comite social et economique, ou, a defaut, salarie par salarie. Rien \
+n'est calcule.",
+                    qui, profession
+                ),
             ))
         }
         Some(OptionDfs::AccordCollectif | OptionDfs::AccordCse) => {}

@@ -14,7 +14,7 @@ use crate::assiette::Assiette;
 use crate::base_assujettie::{BaseAssujettie, TypeDeComposant};
 use crate::code_cotisation::CodeCotisation81;
 use crate::natures::{AuMois, Nature};
-use crate::fiche::{ChampsEntreprise, Lue, ChampsSalarie, Etablissement, Nic, SalarieDuContrat, Siret, Statut, StatutCategorielRc, IDCC_3090};
+use crate::fiche::{CaseARemplir, CaseEntreprise, ChampsEntreprise, Lue, ChampsSalarie, Etablissement, Nic, SalarieDuContrat, Siret, Statut, StatutCategorielRc, IDCC_3090};
 use socle::date::{Duree, EnMois, Jour};
 use socle::mois::Annee;
 use socle::echec::{Lieu, Echec, R};
@@ -728,18 +728,15 @@ impl AyantsDroit {
 /// la cotisation et la DSN : seule sa fiche sait qui le contrat couvre avec lui, et elle le dit meme a non ou a zero ; une
 /// case qu'elle ne dit pas refuse en la nommant.
 pub fn ayants_droit(sal: &SalarieDuContrat, choix: &crate::fiche::SanteSvp) -> R<AyantsDroit> {
-    let a_dire = |cle: &str, quoi: &str| {
-        socle::echec::refus_avec(
-            format!(
-                "{} : sa complémentaire santé ne dit pas {}. À dire sur sa fiche, Configuration › Salariés, « Complémentaire santé » (même à non ou à zéro) : son bulletin d'adhésion le dit.",
-                nom_du_salarie(sal),
-                quoi
-            ),
-            Lieu { cle: Some(format!("sante_svp.{}", cle)), ..Lieu::default() },
+    let a_dire = |quoi: &str| {
+        let nom = nom_du_salarie(sal);
+        CaseARemplir::du_salarie(&sal.id, &nom, crate::fiche::CasePieceSalarie::SanteSvp).refus(
+            socle::echec::Classe::Refuse,
+            format!("{} : sa complémentaire santé ne dit pas {} (même à non ou à zéro) : son bulletin d'adhésion le dit.", nom, quoi),
         )
     };
-    let conjoint = *choix.conjoint.dite().ok_or_else(|| a_dire("conjoint", "si son conjoint est couvert"))?;
-    let enfants = *choix.enfants.dite().ok_or_else(|| a_dire("enfants", "combien d'enfants sont couverts"))?;
+    let conjoint = *choix.conjoint.dite().ok_or_else(|| a_dire("si son conjoint est couvert"))?;
+    let enfants = *choix.enfants.dite().ok_or_else(|| a_dire("combien d'enfants sont couverts"))?;
     Ok(AyantsDroit { conjoint, enfants })
 }
 
@@ -760,13 +757,16 @@ pub fn bareme_sante(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, n
         // Une convention sans regime de sante a elle : le contrat de l'entreprise.
         let choix = ent.permanent.ouvrir(au_mois).sante_permanents.dite();
         let Some(taux_contrat) = choix.and_then(|c| c.taux_contrat.dite()) else {
-            return Err(socle::refus!(
-                "{} : sa complémentaire santé ne se calcule pas encore. Un salarié au mois y est affilié \
+            return Err(CaseARemplir::de_l_entreprise(crate::fiche::CasePieceEntreprise::SantePermanents).refus(
+                socle::echec::Classe::Refuse,
+                format!(
+                    "{} : sa complémentaire santé ne se calcule pas encore. Un salarié au mois y est affilié \
 d'office (article L911-7 du code de la sécurité sociale), et la convention {} n'a pas de régime de santé à elle : \
-c'est le contrat de la compagnie qui fixe la cotisation. À dire dans Configuration › Employeur, « Santé des \
-permanents » : le taux du contrat (en % du plafond mensuel, pour le salarié seul) et la part de l'employeur.",
-                nom_du_salarie(sal),
-                idcc
+c'est le contrat de la compagnie qui fixe la cotisation. Il manque le taux du contrat (en % du plafond mensuel, pour le \
+salarié seul) et la part de l'employeur.",
+                    nom_du_salarie(sal),
+                    idcc
+                ),
             ));
         };
         if sans_sante(sal, au_mois) {
@@ -816,11 +816,15 @@ la Securite sociale), et pas plus de 100.",
         let niveau = c.niveau.dite()?;
         releve.niveaux.get(niveau).map(|t| (c, niveau, t))
     }) else {
-        return Err(socle::refus!(
-            "{} : sa complémentaire santé n'est pas encore dite. Un salarié au mois y est affilié \
-d'office (article L911-7 du code de la sécurité sociale), et son niveau se lit sur son bulletin d'adhésion. \
-À choisir sur sa fiche, Configuration › Salariés, « Complémentaire santé » : le niveau, ou sa dispense s'il en a une.",
-            nom_du_salarie(sal)
+        let nom = nom_du_salarie(sal);
+        return Err(CaseARemplir::du_salarie(&sal.id, &nom, crate::fiche::CasePieceSalarie::SanteSvp).refus(
+            socle::echec::Classe::Refuse,
+            format!(
+                "{} : sa complémentaire santé n'est pas encore dite. Un salarié au mois y est affilié \
+d'office (article L911-7 du code de la sécurité sociale), et son niveau se lit sur son bulletin d'adhésion : le niveau, \
+ou sa dispense s'il en a une.",
+                nom
+            ),
         ));
     };
     controler_minimum_sante(ent, sal, niveau, taux.assure, fin)?;
@@ -862,15 +866,15 @@ pub fn bareme_atmp(mut bar: Pile, _ent: &ChampsEntreprise) -> R<Pile> {
         let a = annee(&bar);
         let t = bar.taux_atmp.as_ref();
         return Err(if t.and_then(|t| t.code_risque.as_ref()) == Some(&SANS_NOTIFICATION) {
-            socle::echec::erreur(
+            CaseARemplir::de_l_entreprise(CaseEntreprise::TauxAtmp).refus(
                 socle::echec::Classe::TauxAtmpAbsent,
-                format!("Le taux AT/MP {} manque : le code risque est 999ZZ (pas encore de notification de la CARSAT), que la DSN déclare sans taux, et aucun texte ne dit quel taux le bulletin cotise en attendant. Le code et le taux notifiés se saisissent dans Configuration › Employeur, « Accidents du travail (AT/MP) », dès que la notification arrive (compte AT/MP sur net-entreprises).",
+                format!("Le taux AT/MP {} manque : le code risque est 999ZZ (pas encore de notification de la CARSAT), que la DSN déclare sans taux, et aucun texte ne dit quel taux le bulletin cotise en attendant. Le code et le taux notifiés se saisissent dès que la notification arrive (compte AT/MP sur net-entreprises).",
                 a
             ))
         } else {
-            socle::echec::erreur(
+            CaseARemplir::de_l_entreprise(CaseEntreprise::TauxAtmp).refus(
                 socle::echec::Classe::TauxAtmpAbsent,
-                format!("Le taux AT/MP {} manque. Il se lit sur la notification de la CARSAT (compte AT/MP sur net-entreprises) et se saisit avec le code risque dans Configuration › Employeur, « Accidents du travail (AT/MP) ». Il est propre à l’établissement : le moteur ne le devine pas.",
+                format!("Le taux AT/MP {} manque. Il se lit sur la notification de la CARSAT (compte AT/MP sur net-entreprises) et se saisit avec le code risque. Il est propre à l’établissement : le moteur ne le devine pas.",
                 a
             ))
         });
@@ -978,9 +982,9 @@ contribution au FNAS de l'effectif et du comité social et économique (article 
 démarrer »."
                     .to_string(),
             )),
-            None => Err(socle::echec::erreur(socle::echec::Classe::CaseExigee,
+            None => Err(CaseARemplir::de_l_entreprise(crate::fiche::CasePieceEntreprise::RepresentationPersonnel).refus(socle::echec::Classe::CaseExigee,
             "Comité social et économique (CSE) : la compagnie compte au moins onze salariés, et la CCNEAC fait dépendre de son CSE \
-la contribution au FNAS (article III.3.1). Le dire dans Configuration › Employeur : pas de CSE (carence constatée), un CSE \
+la contribution au FNAS (article III.3.1). Le dire : pas de CSE (carence constatée), un CSE \
 conventionnel (11 à 49 salariés), ou un CSE de 50 salariés et plus, adhérent au FNAS ou non. Il ne se devine pas : le CSE \
 conventionnel est la règle « sauf carence »."
                     .to_string(),
@@ -1332,12 +1336,12 @@ fn rattachement(nics: &[Nic], dit: Option<&Nic>, nom: Option<&str>) -> R<Nic> {
     if !nics[1..].contains(&nic) {
         let suite = format!(
             "'engagement le rattache a l'etablissement {}, que la \
-fiche Employeur ne porte pas a cette date (Configuration › Employeur › Avancé, « Autres établissements » : son ouverture ; connus : {}).",
+fiche Employeur ne porte pas a cette date (son ouverture ; connus : {}).",
             nic,
             nics.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(", ")
         );
         // Un salarie sans nom : la phrase se tourne sans lui. La fiche Employeur ne porte pas l'etablissement : un manque.
-        return Err(socle::echec::erreur(socle::echec::Classe::Manque, match nom {
+        return Err(CaseARemplir::de_l_entreprise(CaseEntreprise::Etablissements).refus(socle::echec::Classe::Manque, match nom {
             Some(n) => format!("{} : l{}", n, suite),
             None => format!("L{}", suite),
         }));
@@ -1401,10 +1405,10 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
         return Ok(bar);
     }
     let Some(e) = fiche.etablissement(nic) else {
-        return Err(socle::echec::erreur(
+        return Err(CaseARemplir::de_l_entreprise(CaseEntreprise::Etablissements).refus(
             socle::echec::Classe::Manque,
             format!(
-                "L'établissement {} n'est pas dans la fiche Employeur à cette date (Configuration › Employeur › Avancé, « Autres établissements » : son ouverture).",
+                "L'établissement {} n'est pas dans la fiche Employeur à cette date (son ouverture).",
                 nic
             ),
         ));
@@ -1438,9 +1442,12 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
         // La case de l'etablissement se lit en versement mobilite, une fois ; sans son taux ou sans sa commune, c'est elle
         // qui se refuse.
         let (Some(taux), Some(code_insee)) = (taux_vm, v.code_insee.dite().cloned()) else {
-            return Err(socle::refus!(
-                "Établissement « {} » : son versement mobilité n'a pas son taux ou le code INSEE de sa commune ; les deux se lisent sur le bordereau Urssaf de l'établissement (Configuration › Employeur › Avancé, « Autres établissements »).",
-                nom
+            return Err(CaseARemplir::de_l_entreprise(CaseEntreprise::Etablissements).refus(
+                socle::echec::Classe::Refuse,
+                format!(
+                    "Établissement « {} » : son versement mobilité n'a pas son taux ou le code INSEE de sa commune ; les deux se lisent sur le bordereau Urssaf de l'établissement.",
+                    nom
+                ),
             ));
         };
         bar.versement_mobilite = Some(VersementMobiliteDit::Du(VersementMobilite { taux, code_insee, autorite: None }));
@@ -2276,9 +2283,9 @@ pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: O
         None => code.to_string(),
     };
     let manque = |pourquoi: String| {
-        Some(Err(socle::echec::erreur(
+        Some(Err(CaseARemplir::de_l_entreprise(CaseEntreprise::TauxAtmp).refus(
             socle::echec::Classe::TauxAtmpAbsent,
-            format!("Le taux AT/MP de {} manque (code risque {}). {} Il est sur la notification de la CARSAT (compte AT/MP sur net-entreprises) et s'inscrit dans Configuration › Employeur, « Accidents du travail (AT/MP) ».",
+            format!("Le taux AT/MP de {} manque (code risque {}). {} Il est sur la notification de la CARSAT (compte AT/MP sur net-entreprises).",
             an, nom, pourquoi),
         )))
     };

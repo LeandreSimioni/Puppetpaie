@@ -778,7 +778,10 @@ fn changements_dits(r: &envoi::Renvoi) -> Vec<String> {
 fn compte_de_la_boite(ctx: &Contexte) -> R<String> {
     if compagnie::bridage::branchement(&ctx.racine)?.joue() {
         let mail = ctx.entreprise.signataire.dite().and_then(|s| s.email.remplie()).map(String::from);
-        return mail.ok_or_else(|| erreur(Classe::Manque, "Le courriel du signataire manque (fiche Employeur) : la compagnie fictive envoie de lui."));
+        return mail.ok_or_else(|| {
+            droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Signataire)
+                .refus(Classe::Manque, "Le courriel du signataire manque : la compagnie fictive envoie de lui.")
+        });
     }
     let a = match std::env::var("COURRIEL_COMPTE") {
         Ok(a) => a,

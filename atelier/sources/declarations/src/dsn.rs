@@ -213,18 +213,21 @@ pub fn contact_emetteur(f: &mut Fichier, ent: &ChampsEntreprise) -> R<()> {
     let civilite = match decl.civilite.code() {
         Some(c @ ("01" | "02")) => c,
         autre => {
-            return Err(socle::echec::cle(format!(
-                "La civilité de la personne que les organismes contactent {} : la saisir dans Configuration › Employeur, « Qui les organismes contactent », case Civilité (Monsieur ou Madame). Elle s'écrit en S10.G00.02.001 (cahier technique DSN, p. 132). Rien n'est écrit.",
+            return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeclarantDsn).refus(socle::echec::Classe::Refuse, format!(
+                "La civilité de la personne que les organismes contactent {} : Monsieur ou Madame. Elle s'écrit en S10.G00.02.001 (cahier technique DSN, p. 132). Rien n'est écrit.",
                 match autre {
                     Some(c) => format!("vaut « {} », ni 01 ni 02", c),
                     None => "manque".to_string(),
                 }
-            ), "declarant_dsn.civilite"))
+            )))
         }
     };
     f.add(droit::rubrique!("S10.G00.02.001"), civilite);
     if decl.nom_prenom.remplie().is_none() {
-        return Err(socle::echec::cle("Le nom de la personne que les organismes contactent manque : le saisir dans Configuration › Employeur, « Qui les organismes contactent ». Il s'écrit en S10.G00.02.002 et S20.G00.07.001. Rien n'est écrit.", "declarant_dsn.nom_prenom"));
+        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeclarantDsn).refus(
+            socle::echec::Classe::Refuse,
+            "Il manque le nom de la personne que les organismes contactent. Il s'écrit en S10.G00.02.002 et S20.G00.07.001. Rien n'est écrit.",
+        ));
     }
     f.add_case(droit::rubrique!("S10.G00.02.002"), &decl.nom_prenom, "nom_prenom")?;
     f.add_case(droit::rubrique!("S10.G00.02.004"), &decl.email, "email")?;
@@ -308,9 +311,12 @@ fn contact_sante_travail(f: &mut Fichier, ent_e: &ChampsEntreprise) -> R<()> {
             .filter(|(k, _)| k.is_none())
             .map(|(_, l)| l)
             .collect();
-        return Err(refus!(
-            "La médecine du travail de la compagnie est interne (code MT999) : la DSN déclare qui y répond, le médecin du travail ou une personne sous sa responsabilité (S20.G00.07, type 17). Manque : {}. Le saisir dans Configuration › Employeur, « Qui répond pour la médecine du travail interne ». Rien n'est écrit.",
-            manque.join(", ")
+        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::ContactSanteTravail).refus(
+            socle::echec::Classe::Refuse,
+            format!(
+                "La médecine du travail de la compagnie est interne (code MT999) : la DSN déclare qui y répond, le médecin du travail ou une personne sous sa responsabilité (S20.G00.07, type 17). Manque : {}. Rien n'est écrit.",
+                manque.join(", ")
+            ),
         ));
     };
     f.add(droit::rubrique!("S20.G00.07.001"), nom_prenom);
@@ -1829,7 +1835,10 @@ fn licence_du_contrat(f: &mut Fichier, nature_dsn: NatureDeLaDeclaration, ent: &
         return si_admise(f, nature_dsn, droit::rubrique!("S21.G00.40.049"), Some(licence));
     }
     if crate::demarrage::licence_exigee(ent, spectacle)? && usage_admet(f, droit::rubrique!("S21.G00.40.049"), nature_dsn)? {
-        return Err(refus("La licence d'entrepreneur de spectacles manque : la saisir dans Configuration › Employeur, « Licence d'entrepreneur de spectacles » (le numéro attribué par la DRAC, ou la référence du récépissé de déclaration). L'entrepreneur de spectacles vivants la déclare dans chaque contrat (S21.G00.40.049). Rien n'est écrit.").reclasser(socle::echec::Classe::CaseExigee));
+        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::LicenceSpectacle).refus(
+            socle::echec::Classe::CaseExigee,
+            "Il manque la licence d'entrepreneur de spectacles (le numéro attribué par la DRAC, ou la référence du récépissé de déclaration). L'entrepreneur de spectacles vivants la déclare dans chaque contrat (S21.G00.40.049). Rien n'est écrit.",
+        ));
     }
     Ok(())
 }
@@ -4102,9 +4111,9 @@ fn taux_at_du_ctp(ctp: &Ctp, bar: &Pile) -> R<Option<TauxDeLaLigne>> {
     // LE TAUX DU BAREME DU MOIS DECLARE : il peut changer en cours d'annee (1,69 puis 1,65 au 01/06/2025) ; `taux_at` du CTP
     // dit seulement « cette ligne porte le taux AT » ("bareme"), le taux ne se recopie pas.
     let Some(valeur) = bar.taux_atmp.as_ref().and_then(|t| t.valeur).filter(|v| !v.est_nul()) else {
-        return Err(socle::echec::cle(
-            "Le bareme du mois n'a pas de taux AT/MP, et un CTP de la DSN le porte. C'est le taux notifie par l'Assurance Maladie (Configuration › Employeur). Rien n'est ecrit.",
-            "taux_atmp.valeur",
+        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::TauxAtmp).refus(
+            socle::echec::Classe::Refuse,
+            "Il manque le taux AT/MP du mois, qu'un CTP de la DSN porte : celui que notifie l'Assurance Maladie. Rien n'est écrit.",
         ));
     };
     // L'ARTISTE : au bloc 23, « il convient de renseigner le taux abattu » ; en 40.043, le taux notifie, « donc non
@@ -4914,13 +4923,12 @@ fn banque_du_prelevement(ent: &ChampsEntreprise) -> R<&droit::fiche::Banque> {
         .map(|(_, l)| *l)
         .collect();
     if !manque.is_empty() {
-        return Err(socle::echec::cle(format!(
+        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Banque).refus(socle::echec::Classe::Refuse, format!(
             "Coordonnees bancaires absentes de la fiche Employeur : {}. Chaque versement de la DSN (Urssaf, DGFiP, \
 caisses) se paie par prelevement SEPA sur ce compte, et la norme exige les deux (S21.G00.20.010 = 05 : CCH-12 et \
-SIG-13). Les saisir dans Configuration › Paiement des cotisations (le compte et son BIC, \
-sur le RIB de la compagnie). Rien n'est ecrit.",
+SIG-13). Le compte et son BIC sont sur le RIB de la compagnie. Rien n'est ecrit.",
             manque.join(" et ")
-        ), "banque"));
+        )));
     }
     ent.banque.exigee("banque")
 }

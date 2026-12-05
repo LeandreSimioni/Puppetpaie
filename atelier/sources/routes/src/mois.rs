@@ -1182,9 +1182,9 @@ pub(crate) fn refuser_si_avant_la_premiere_embauche(ctx: &Contexte, mois: Mois) 
         && declarations::echeance_dsn::de_la_compagnie(ctx, mois)?.passee_au(&ctx.aujourdhui)
         && !engagement::stock::a_une_saisie(&ctx.racine, mois)?
     {
-        return Err(refus(format!(
+        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::PremiereEmbauche).refus(socle::echec::Classe::Refuse, format!(
             "{} precede la premiere embauche de la compagnie ({}) : aucune DSN n'y est due, rien ne s'y saisit. Si la \
-             compagnie employait deja, corriger la date de premiere embauche (Configuration › Employeur). Rien n'est ecrit.",
+             compagnie employait deja, corriger la date de premiere embauche. Rien n'est ecrit.",
             mois,
             embauche.jj_mm_aaaa()
         )));

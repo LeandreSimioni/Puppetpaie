@@ -321,12 +321,11 @@ impl EffectifsParAnnee {
             return Ok(true);
         }
         let manquent: Vec<String> = fenetre.into_iter().filter(|a| !connues.contains_key(a)).map(|a| a.to_string()).collect();
-        Err(socle::echec::erreur(socle::echec::Classe::EffectifAbsent, format!(
+        Err(crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::PremiereEmbauche).refus(socle::echec::Classe::EffectifAbsent, format!(
             "Effectif de l'entreprise pour payer en {} : {}. Le seuil de {} salariés ne se franchit qu'après cinq années civiles \
 consécutives au-dessus (CSS, art. L. 130-1, II) : il manque l'effectif de {}. Une compagnie de moins de cinq ans dit la date \
-de sa première embauche (Configuration › Employeur) ; une plus ancienne dit l'effectif de chacune de ces années, tel que \
-l'Urssaf l'a calculé (Configuration › Employeur, « Pour démarrer » ou Avancé, « Dire ou poser l'effectif »). Le compte \
-rendu de nature 118 de l'Urssaf le remplace à son arrivée.{}",
+de sa première embauche ; une plus ancienne dit l'effectif de chacune de ces années, tel que l'Urssaf l'a calculé (« Dire \
+ou poser l'effectif »). Le compte rendu de nature 118 de l'Urssaf le remplace à son arrivée.{}",
             annee_paie,
             if connues.is_empty() {
                 "rien de connu".to_string()
@@ -339,7 +338,7 @@ rendu de nature 118 de l'Urssaf le remplace à son arrivée.{}",
             sans_zero::dit(seuil),
             manquent.join(", "),
             if grand {
-                " Une compagnie de moins de cinquante salariés décoche « Au moins 50 salariés » (Configuration › Employeur, Avancé)."
+                " Une compagnie de moins de cinquante salariés décoche « Au moins 50 salariés » (Avancé)."
             } else {
                 ""
             }
@@ -1618,9 +1617,9 @@ impl Contexte {
             Some(Err(pourquoi)) => (None, Some(pourquoi)),
             None => (
                 None,
-                Some(socle::echec::erreur(
+                Some(crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::TauxAtmp).refus(
                     socle::echec::Classe::TauxAtmpAbsent,
-                    format!("Le code risque et le taux AT/MP de {} ne sont pas dits. Ils se lisent sur la notification de la CARSAT (compte AT/MP sur net-entreprises) et se saisissent dans Configuration › Employeur, « Accidents du travail (AT/MP) ».",
+                    format!("Le code risque et le taux AT/MP de {} ne sont pas dits. Ils se lisent sur la notification de la CARSAT (compte AT/MP sur net-entreprises).",
                     an),
                 )),
             ),
