@@ -85,6 +85,9 @@ soient droits.
 - **Un champ facultatif ne s'écrit que s'il est rempli** : absent ou `null`, il est vide (`None`), et vide n'est pas
   zéro ; on n'invente rien pour lui. Une case qui n'a pas de sens pour ce qu'on saisit n'existe pas. Un repli, c'est une
   absence qui devient une valeur (0, CDDU, « 12 mois ») : c'est cela qui est interdit.
+- **Une case à cocher n'a que deux états : cochée, c'est oui ; pas cochée, c'est non** (Léandre, 05/12/2026 : « une
+  case qu'on voit, c'est pas une absence », « ça vaut pour des valeurs, ça vaut pas pour un oui-non »). Le vide ne vaut
+  que pour une valeur (un montant, une date, un nom) : un oui-non non coché ne manque jamais à un calcul.
 - **Vide et illisible sont deux choses, et c'est la porte qui les distingue** (Léandre, 21/11/2026 : « dans le typage
   y a déjà la différence entre illisible et null », « si c'est illisible on demande de renommer »). Le type de chaque
   case lit sa valeur : absente ou `null`, la case est vide ; écrite mais refusée par son type, elle est illisible.
