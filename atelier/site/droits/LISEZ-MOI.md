@@ -90,8 +90,9 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   Pour un PDF à texte, la route lit un seul jeu de mots : ceux du texte de la page, placés sur l'image reconnue, et les
   mots reconnus que le texte ne recouvre pas (les intitulés du formulaire) (`avec_son_texte`).
   Un PDF dont l'image ne dit rien non plus n'est pas pris en compte, comme un document que rien ne reconnaît. Un PDF
-  fait (sa date de création ou de modification) avant le premier jour qu'une paie doit atteindre pour compter (avec une
-  date anniversaire, le lendemain de la fin du contrat qui a ouvert le droit précédent ; sans congé maternité) n'est
+  fait (sa date de création ou de modification) avant le premier jour qu'une paie peut atteindre pour compter (avec une
+  date anniversaire, le lendemain de la fin du contrat qui a ouvert le droit précédent ; sinon, le début de la période
+  qui finit à la dernière paie entière que les pièces à texte attestent ; sans congé maternité) n'est
   pas dit `sur_image` : la page ne le lit pas, et sa ligne dit qu'il est trop ancien. Elle
   garde l'image de chaque page, réduite de moitié, dans l'onglet : pour chaque valeur que la route dit à vérifier
   (`a_verifier`, sous « Avancé », dans ce que dit chaque pièce : la page et la boîte en pixels), elle en découpe le
