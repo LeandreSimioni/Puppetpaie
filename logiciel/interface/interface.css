@@ -207,6 +207,7 @@ h2:first-child { margin-top: 0; }
 #regularisation > h2:first-child { margin-top: 22px; }
 h2 .discret { text-transform: none; letter-spacing: 0; font-weight: normal; }
 .discret { color: var(--discret); font-weight: normal; }
+.case-a-remplir { display: block; }
 
 /* ------------------------------------------------------------ formulaires */
 label { display: block; font-size: 12px; color: var(--discret); }

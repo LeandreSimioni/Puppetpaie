@@ -392,7 +392,7 @@ remplacer par le NIR corrige, date. Rien n'est ecrit.",
                 "La DSN de {} ne se fait pas : l'identite de {} a change depuis sa derniere declaration, et la fiche ne dit pas \
 depuis quand.\n{}\nLa DSN declare l'ancienne valeur et la date du changement (bloc \u{ab} Changements individu \u{bb} \
 S21.G00.31, cahier technique p. 177 ; \u{ab} obligatoirement des la premiere DSN mensuelle dans laquelle est utilisee \
-la nouvelle identite \u{bb}, p. 20) : dater ce changement (y remettre l'ancienne valeur, enregistrer, puis saisir la \
+la nouvelle identite \u{bb}, p. 20) : dater ce changement (remettre l'ancienne valeur, enregistrer, puis saisir la \
 nouvelle : l'ecran demande alors la date d'effet). Rien n'est ecrit.",
                 mois,
                 qui(salarie),

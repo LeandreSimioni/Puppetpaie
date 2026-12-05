@@ -66,8 +66,8 @@ function htmlDeLaCaseARemplir(r) {
   const cle = r.ou.cle ? ` data-manque-fiche="${echapper(r.ou.fiche)}" data-manque-cle="${echapper(r.ou.cle)}"` : "";
   const champ = r.case ? ` data-manque-champ="${echapper(r.case)}"` : "";
   const partie = r.dans ? ` data-manque-partie="${echapper(r.dans)}"` : "";
-  return `<div class="discret">${echapper(r.endroit)} <button type="button" class="lien"${champ}${partie}
-    data-manque-onglet="${echapper(r.ou.fiche)}"${cle}>${echapper(r.aller)}</button></div>`;
+  return `<span class="discret case-a-remplir">${echapper(r.endroit)} <button type="button" class="lien"${champ}${partie}
+    data-manque-onglet="${echapper(r.ou.fiche)}"${cle}>${echapper(r.aller)}</button></span>`;
 }
 
 /** Un libellé tel qu'on le cherche : sans accents ni majuscules. */
