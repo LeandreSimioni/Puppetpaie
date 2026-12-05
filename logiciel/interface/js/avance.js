@@ -882,11 +882,12 @@ function lignesDePaie(lignes, choixDe, o) {
     // Les mots de sa rubrique autour de ses nombres (`mots`) : après le premier ; avant et après le second ; après le
     // seul.
     const nombres = cles.filter((c) => c.forme === "quantite" || c.forme === "nombre" || c.forme === "montant").map((c) => c.cle);
-    const mot = (k) => (k ? `<span class="mot">${echapper(k)}</span>` : "");
+    const mot = (k, sorte = "") => (k ? `<span class="mot${sorte}">${echapper(k)}</span>` : "");
     const mots = (cle) => {
       const k = nombres.indexOf(cle);
       if (!r || k < 0 || k > 1) return ["", ""];
-      if (nombres.length === 1) return ["", mot(r.mots[2])];
+      // Après le seul nombre (« km »), le mot se pose dans l'écart qui suit la colonne : la case garde sa largeur.
+      if (nombres.length === 1) return ["", mot(r.mots[2], " apres-seul")];
       return k === 0 ? ["", mot(r.mots[0])] : [mot(r.mots[1]), mot(r.mots[2])];
     };
     // Le taux horaire qu'une majoration d'heures majore n'est pas une case : la route l'écrit (`majoration.taux`, après
