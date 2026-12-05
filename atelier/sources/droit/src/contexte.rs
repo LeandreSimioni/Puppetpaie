@@ -321,7 +321,13 @@ impl EffectifsParAnnee {
             return Ok(true);
         }
         let manquent: Vec<String> = fenetre.into_iter().filter(|a| !connues.contains_key(a)).map(|a| a.to_string()).collect();
-        Err(crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::PremiereEmbauche).refus(socle::echec::Classe::EffectifAbsent, format!(
+        // Ce qui manque : la date de la premiere embauche tant qu'elle n'est pas dite ; dite, l'effectif des annees qui
+        // manquent, que la fiche Employeur demande (« Dire ou poser l'effectif »), comme la ligne de « Pour démarrer ».
+        let a_remplir = match self.premiere_embauche {
+            None => crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::PremiereEmbauche),
+            Some(_) => crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Entreprise),
+        };
+        Err(a_remplir.refus(socle::echec::Classe::EffectifAbsent, format!(
             "Effectif de l'entreprise pour payer en {} : {}. Le seuil de {} salariés ne se franchit qu'après cinq années civiles \
 consécutives au-dessus (CSS, art. L. 130-1, II) : il manque l'effectif de {}. Une compagnie de moins de cinq ans dit la date \
 de sa première embauche ; une plus ancienne dit l'effectif de chacune de ces années, tel que l'Urssaf l'a calculé (« Dire \
