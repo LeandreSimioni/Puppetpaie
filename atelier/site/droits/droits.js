@@ -202,6 +202,9 @@ var dire = null;
         // Un dossier (son nom finit par sa barre ; `\` : le Compress-Archive de PowerShell) ne se pose pas.
         if (/[\/\\]$/.test(nom)) continue;
         var seul = nom.split(/[\/\\]/).pop();
+        // Ce que le Finder du Mac et l'Explorateur de Windows ajoutent seuls, que la personne ne voit pas dans son
+        // dossier (les métadonnées du Mac sous `__MACOSX/` et `._<nom>`, `.DS_Store`, `Thumbs.db`) : rien à poser.
+        if (/^__MACOSX[\/\\]/.test(nom) || /^\._/.test(seul) || seul === ".DS_Store" || seul === "Thumbs.db") continue;
         if (seul === "." || seul === ".." || (drapeaux & 1) || (methode !== 0 && methode !== 8) || taille === 0xffffffff || local === 0xffffffff) return Promise.resolve(null);
         if (v.getUint32(local, true) !== 0x04034b50) return Promise.resolve(null);
         var debut = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
