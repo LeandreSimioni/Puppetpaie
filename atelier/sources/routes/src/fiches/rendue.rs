@@ -678,7 +678,7 @@ impl CaseARemplirVue {
             endroit.push(montre.libelle.clone());
             if let Some(d) = c.dans {
                 // La case de la structure que l'ecran montre : la forme lisible dont elle se deduit, ou elle-meme.
-                let parties = montre.champs.as_deref().unwrap_or_default();
+                let parties = montre.champs.as_deref().ok_or_else(|| defaut(&format!("{}.{}", k, d)))?;
                 let de = |n: droit::fiche::NomDeCase| parties.iter().find(|p| p.cle.seul() == Some(n));
                 let partie = de(d).ok_or_else(|| defaut(&format!("{}.{}", k, d)))?;
                 let partie = match partie.derive_de.as_ref().and_then(|x| x.seul()) {
