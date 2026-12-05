@@ -185,7 +185,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "retires, reste (le système de cet ordinateur), phrase",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "la mise à jour en attente : redémarrer, puis recommencer ; rien n'est retiré" }, OPERATION],
+        refus: &[Refus { classe: Classe::Refuse, corriger: "ce dossier n'est pas une installation, le programme de cet ordinateur n'y est pas, ou une mise à jour attend : redémarrer, puis recommencer ; rien n'est retiré" }, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
         phrase: 140,

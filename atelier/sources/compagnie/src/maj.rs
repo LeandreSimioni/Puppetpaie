@@ -23,7 +23,8 @@
 //! installation prend celle de chacun de ses systemes (`systemes_poses` : le sien, et ceux d'un dossier portable), ou la
 //! tout-systeme si elle les porte tous (`telecharger`). Seules les archives fabriquees sont nommees, la tout-systeme dit
 //! sous `systemes` ceux qu'elle porte, et une installation dont l'un des systemes n'est pas publie garde sa version et le
-//! dit. Un dossier portable recoit les systemes qui lui manquent par la route `portable-completer` (`completer_le_portable`).
+//! dit. Un dossier portable recoit les systemes qui lui manquent par la route `portable-completer` (`completer_le_portable`)
+//! et perd ceux des autres ordinateurs par `portable-retirer` (`retirer_les_autres_systemes`) ; la bascule ne les remet pas.
 //!
 //! ====================================================================================================================
 //! LA FORME DE L'ARCHIVE DE MISE A JOUR EST UN CONTRAT AVEC TOUTES LES INSTALLATIONS POSEES. ELLE NE CHANGE PLUS.
@@ -241,6 +242,11 @@ pub fn systeme_du_fichier(rel: &str) -> Option<Systeme> {
         Some((tete, _)) => Systeme::TOUS.into_iter().find(|s| *s != Systeme::Windows && s.texte() == tete),
         None => PROPRES_A_WINDOWS.contains(&rel).then_some(Systeme::Windows),
     }
+}
+
+/// Le systeme d'une entree a la racine de `logiciel/` : son dossier (`linux`, `mac`) ou un fichier propre a Windows.
+fn systeme_de_l_entree(nom: &str) -> Option<Systeme> {
+    systeme_du_fichier(nom).or_else(|| Systeme::TOUS.into_iter().find(|s| *s != Systeme::Windows && s.texte() == nom))
 }
 
 /// Le nom de l'archive d'une version pour un systeme (ou celle de tous) : `puppetpaie-<version>-<cle>.zip`.
@@ -1110,28 +1116,39 @@ pub fn systemes_manquants(inst: &Path) -> Vec<Systeme> {
 pub fn retirer_les_autres_systemes(inst: &Path) -> R<AutresSystemesRetires> {
     let rien = "Rien n'est retiré.";
     let code = logiciel_de(inst);
+    let reste = Systeme::DE_CE_PROGRAMME;
     if !code.join("VERSION").is_file() {
         return Err(refus_avec(format!("Ce dossier n'est pas une installation de PuppetPaie. {}", rien), a_part_chemin(inst)));
+    }
+    if !programme(&code, "puppetpaie").is_file() {
+        return Err(socle::refus!("Le programme de cet ordinateur ({}) n'est pas dans ce dossier. {}", reste.lu(), rien));
     }
     if a_installer(inst)?.is_some() {
         return Err(socle::refus!("Une mise à jour attend le redémarrage : redémarrez PuppetPaie, puis recommencez. {}", rien));
     }
+    // Chaque autre systeme, pose ou non : ce qu'un arret avait laisse de lui part aussi.
     let mut retires = Vec::new();
-    for s in systemes_poses(&code).into_iter().filter(|s| *s != Systeme::DE_CE_PROGRAMME) {
-        match s {
-            Systeme::Windows => {
-                for f in PROPRES_A_WINDOWS.iter().map(|f| code.join(f)).filter(|f| f.exists()) {
-                    std::fs::remove_file(&f).map_err(|e| socle::echec::du_disque(&f, &e))?;
+    for s in Systeme::TOUS.into_iter().filter(|s| *s != reste) {
+        let siens: Vec<PathBuf> = match s {
+            Systeme::Windows => PROPRES_A_WINDOWS.iter().map(|f| code.join(f)).filter(|f| f.exists()).collect(),
+            Systeme::Linux | Systeme::Mac => Some(dossier_programmes_de(&code, s)).filter(|d| d.exists()).into_iter().collect(),
+        };
+        if siens.is_empty() {
+            continue;
+        }
+        for f in siens {
+            let efface = if f.is_dir() { std::fs::remove_dir_all(&f) } else { std::fs::remove_file(&f) };
+            efface.map_err(|e| {
+                let e = socle::echec::du_disque(&f, &e);
+                if !retires.is_empty() {
+                    let avant = retires.iter().map(|s: &Systeme| s.lu()).collect::<Vec<_>>().join(", ");
+                    return e.reformuler(|m| format!("{} Retirés avant l'arrêt : {}.", m, avant));
                 }
-            }
-            Systeme::Linux | Systeme::Mac => {
-                let d = dossier_programmes_de(&code, s);
-                std::fs::remove_dir_all(&d).map_err(|e| socle::echec::du_disque(&d, &e))?;
-            }
+                e
+            })?;
         }
         retires.push(s);
     }
-    let reste = Systeme::DE_CE_PROGRAMME;
     let phrase = match retires.is_empty() {
         true => socle::phrase!("Seul {} est là : rien ne change.", reste.lu()),
         false => socle::phrase!("Retirés : {}. Ce dossier ne s'ouvre plus que sous {}.", retires.iter().map(|s| s.lu()).collect::<Vec<_>>().join(", "), reste.lu()),
@@ -2197,7 +2214,13 @@ fn appliquer_depuis(maj: &Path, code: &Path) -> R<Basculee> {
             deplacer(&p, &avant.join(&nom)).map_err(|e| socle::echec::du_disque(&p, &e))?;
             deplaces.push(nom);
         }
+        // Un systeme retire du dossier (`retirer_les_autres_systemes`) ne revient pas, meme par l'archive de tous.
+        let poses = systemes_poses(code);
         for nom in entrees(&neuf)? {
+            let d_un_autre = nom.to_str().and_then(systeme_de_l_entree).is_some_and(|s| s != Systeme::DE_CE_PROGRAMME && !poses.contains(&s));
+            if d_un_autre {
+                continue;
+            }
             let p = neuf.join(&nom);
             deplacer(&p, &code.join(&nom)).map_err(|e| socle::echec::du_disque(&p, &e))?;
             arrives.push(nom);
