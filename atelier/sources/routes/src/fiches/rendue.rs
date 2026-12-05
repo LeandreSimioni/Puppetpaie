@@ -649,32 +649,52 @@ pub(crate) struct CaseARemplirVue {
     ou: droit::fiche::OuRemplir,
     #[serde(skip_serializing_if = "Option::is_none")]
     case: Option<CaseDeFiche>,
+    /// La case de sa structure qui manque, quand le refus la connait (`droit::fiche::CaseARemplir::dans`) : le lien y
+    /// porte le curseur.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dans: Option<droit::fiche::NomDeCase>,
     endroit: String,
     aller: String,
 }
 
 impl CaseARemplirVue {
-    /// La case `c`, rendue : la case que sa fiche montre (la forme lisible dont elle se deduit), et l'endroit en mots.
-    /// Une case que la table de sa fiche ne connait pas est un defaut du logiciel.
+    /// La case `c`, rendue : la case que sa fiche montre (la forme lisible dont elle se deduit), sa case qui manque
+    /// quand le refus la connait, et l'endroit en mots. Une case que la table de sa fiche ne connait pas est un defaut
+    /// du logiciel.
     pub(crate) fn de(c: &droit::fiche::CaseARemplir) -> R<CaseARemplirVue> {
         let nom = c.ou.fiche().map(|f| f.nom());
         let mut endroit = vec![c.ou.endroit()];
         let mut case = None;
+        let mut dans = None;
         if let (Some(nom), Some(k)) = (nom, c.case) {
-            let defaut = || socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la case « {} » n'est pas dans la fiche {}.", k, nom));
-            let champ = champs::champ(nom, k)?.ok_or_else(defaut)?;
-            let montre = champs::champ(nom, champ.a_l_ecran())?.ok_or_else(defaut)?;
+            let defaut = |k: &dyn std::fmt::Display| {
+                socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : la case « {} » n'est pas dans la fiche {}.", k, nom))
+            };
+            let champ = champs::champ(nom, k)?.ok_or_else(|| defaut(&k))?;
+            let montre = champs::champ(nom, champ.a_l_ecran())?.ok_or_else(|| defaut(&k))?;
             if montre.avance.is_some() {
                 endroit.push("Avancé".to_string());
             }
             endroit.push(montre.libelle.clone());
+            if let Some(d) = c.dans {
+                // La case de la structure que l'ecran montre : la forme lisible dont elle se deduit, ou elle-meme.
+                let parties = montre.champs.as_deref().unwrap_or_default();
+                let de = |n: droit::fiche::NomDeCase| parties.iter().find(|p| p.cle.seul() == Some(n));
+                let partie = de(d).ok_or_else(|| defaut(&format!("{}.{}", k, d)))?;
+                let partie = match partie.derive_de.as_ref().and_then(|x| x.seul()) {
+                    Some(lisible) => de(lisible).ok_or_else(|| defaut(&format!("{}.{}", k, lisible)))?,
+                    None => partie,
+                };
+                endroit.push(partie.libelle.clone());
+                dans = partie.cle.seul();
+            }
             case = Some(montre.cle);
         }
         let aller = match nom {
             Some(_) => REMPLIR_SUR_SA_FICHE,
             None => Y_ALLER,
         };
-        Ok(CaseARemplirVue { ou: c.ou.clone(), case, endroit: endroit.join(" › "), aller: aller.texte().to_string() })
+        Ok(CaseARemplirVue { ou: c.ou.clone(), case, dans, endroit: endroit.join(" › "), aller: aller.texte().to_string() })
     }
 
     /// La case a remplir que le refus `e` porte a part, rendue ; aucune s'il n'en porte pas.

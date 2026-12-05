@@ -299,8 +299,9 @@ async function lireDemarrage(lu) {
 /** Aller à ce qui manque : l'onglet, puis la case (son tiroir ouvert, le
  *  curseur dedans). Les organismes ont leur onglet ; ce qui se dit sur la
  *  fiche d'un salarié ou d'un spectacle (`salarie`, `spectacle`, du moteur)
- *  ouvre sa fiche. */
-async function allerAuManque(champ, onglet, nom, cle) {
+ *  ouvre sa fiche. `partie` : la case de sa structure qui manque, quand le
+ *  moteur la nomme ; le curseur y va. */
+async function allerAuManque(champ, onglet, nom, cle, partie) {
   if (!document.getElementById("voile").classList.contains("cachee")) {
     if (!(await quitterLEcran(document.getElementById("boite")))) return;
     fermerBoite();
@@ -323,7 +324,8 @@ async function allerAuManque(champ, onglet, nom, cle) {
   let essais = 0;
   const viser = () => {
     // Une case de route porte sa clé sur son libellé : le curseur va dans sa case.
-    const x = trouver()?.querySelector("[data-case]");
+    const dans = partie ? trouver()?.querySelector(`[data-partie="${CSS.escape(partie)}"]`) : null;
+    const x = (dans || trouver())?.querySelector("[data-case]");
     const c = (x && zoneDeLaCase(x)) || trouver();
     if (!c) { if (++essais < 20) setTimeout(viser, 100); return; }
     const tiroir = c.closest("details");
@@ -339,7 +341,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-manque-onglet]");
   if (!b) return;
   e.preventDefault();
-  allerAuManque(b.dataset.manqueChamp, b.dataset.manqueOnglet, b.dataset.manqueFiche, b.dataset.manqueCle);
+  allerAuManque(b.dataset.manqueChamp, b.dataset.manqueOnglet, b.dataset.manqueFiche, b.dataset.manqueCle, b.dataset.manquePartie);
 });
 
 /** La liste « Pour démarrer », en tête de Configuration › Employeur. */

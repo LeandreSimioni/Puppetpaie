@@ -780,6 +780,7 @@ fn compte_de_la_boite(ctx: &Contexte) -> R<String> {
         let mail = ctx.entreprise.signataire.dite().and_then(|s| s.email.remplie()).map(String::from);
         return mail.ok_or_else(|| {
             droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Signataire)
+                .a_la_case(droit::fiche::CaseSignataire::Email)
                 .refus(Classe::Manque, "Le courriel du signataire manque : la compagnie fictive envoie de lui.")
         });
     }

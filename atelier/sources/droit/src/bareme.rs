@@ -728,15 +728,15 @@ impl AyantsDroit {
 /// la cotisation et la DSN : seule sa fiche sait qui le contrat couvre avec lui, et elle le dit meme a non ou a zero ; une
 /// case qu'elle ne dit pas refuse en la nommant.
 pub fn ayants_droit(sal: &SalarieDuContrat, choix: &crate::fiche::SanteSvp) -> R<AyantsDroit> {
-    let a_dire = |quoi: &str| {
+    let a_dire = |case: crate::fiche::CaseSanteSvp, quoi: &str| {
         let nom = nom_du_salarie(sal);
-        CaseARemplir::du_salarie(&sal.id, &nom, crate::fiche::CasePieceSalarie::SanteSvp).refus(
+        CaseARemplir::du_salarie(&sal.id, &nom, crate::fiche::CasePieceSalarie::SanteSvp).a_la_case(case).refus(
             socle::echec::Classe::Refuse,
             format!("{} : sa complémentaire santé ne dit pas {} (même à non ou à zéro) : son bulletin d'adhésion le dit.", nom, quoi),
         )
     };
-    let conjoint = *choix.conjoint.dite().ok_or_else(|| a_dire("si son conjoint est couvert"))?;
-    let enfants = *choix.enfants.dite().ok_or_else(|| a_dire("combien d'enfants sont couverts"))?;
+    let conjoint = *choix.conjoint.dite().ok_or_else(|| a_dire(crate::fiche::CaseSanteSvp::Conjoint, "si son conjoint est couvert"))?;
+    let enfants = *choix.enfants.dite().ok_or_else(|| a_dire(crate::fiche::CaseSanteSvp::Enfants, "combien d'enfants sont couverts"))?;
     Ok(AyantsDroit { conjoint, enfants })
 }
 

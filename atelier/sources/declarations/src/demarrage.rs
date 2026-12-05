@@ -331,7 +331,7 @@ fn ligne(m: crate::champs::Manquant, piece: PieceQuiLaPorte, ou: OuRemplir) -> M
         bloque,
         utile,
         sinon,
-        remplir: CaseARemplir { ou, case: Some(racine) },
+        remplir: CaseARemplir { ou, case: Some(racine), dans: None },
         case: Some(m.ecran),
         trouver: m.aide,
         cases: m.cases,

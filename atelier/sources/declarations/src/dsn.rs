@@ -213,7 +213,7 @@ pub fn contact_emetteur(f: &mut Fichier, ent: &ChampsEntreprise) -> R<()> {
     let civilite = match decl.civilite.code() {
         Some(c @ ("01" | "02")) => c,
         autre => {
-            return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeclarantDsn).refus(socle::echec::Classe::Refuse, format!(
+            return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeclarantDsn).a_la_case(droit::fiche::CaseDeclarantDsn::Civilite).refus(socle::echec::Classe::Refuse, format!(
                 "La civilité de la personne que les organismes contactent {} : Monsieur ou Madame. Elle s'écrit en S10.G00.02.001 (cahier technique DSN, p. 132). Rien n'est écrit.",
                 match autre {
                     Some(c) => format!("vaut « {} », ni 01 ni 02", c),
@@ -224,7 +224,7 @@ pub fn contact_emetteur(f: &mut Fichier, ent: &ChampsEntreprise) -> R<()> {
     };
     f.add(droit::rubrique!("S10.G00.02.001"), civilite);
     if decl.nom_prenom.remplie().is_none() {
-        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeclarantDsn).refus(
+        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeclarantDsn).a_la_case(droit::fiche::CaseDeclarantDsn::NomPrenom).refus(
             socle::echec::Classe::Refuse,
             "Il manque le nom de la personne que les organismes contactent. Il s'écrit en S10.G00.02.002 et S20.G00.07.001. Rien n'est écrit.",
         ));

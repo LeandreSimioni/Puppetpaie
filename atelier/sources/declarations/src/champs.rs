@@ -1071,7 +1071,7 @@ pub fn refus_des_manques(acte: ActeExigeant, fiches: &[(FicheAJuger<'_>, droit::
             .collect();
         let Some(m) = manquent.first() else { continue };
         if premiere.is_none() {
-            premiere = Some(droit::fiche::CaseARemplir { ou: ou.clone(), case: Some(m.ecran.champ) });
+            premiere = Some(droit::fiche::CaseARemplir { ou: ou.clone(), case: Some(m.ecran.champ), dans: m.ecran.dans.as_ref().and_then(Chemin::seul) });
         }
         let a_qui = match ou {
             OuRemplir::Salarie { nom, .. } => format!("à {}", nom),
