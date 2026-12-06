@@ -360,6 +360,50 @@ pub fn json_en_ligne<T: Serialize + ?Sized>(v: &T) -> String {
     }
 }
 
+/// UNE DIFFERENCE ENTRE DEUX FORMES ECRITES (`differences`) : le chemin de la valeur (`paie/engagement/lignes/3/montant`)
+/// et sa valeur de chaque cote, en JSON sur une ligne ; `None` du cote ou elle n'est pas.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Difference {
+    pub chemin: String,
+    pub a: Option<String>,
+    pub b: Option<String>,
+}
+
+/// CE QUI DIFFERE ENTRE `a` ET `b`, ecrits en JSON, valeur par valeur : les objets cle par cle, les listes rang par rang.
+/// `otees` : les cles du premier niveau qui ne se comparent pas (ce qui, d'une forme, n'est pas un resultat).
+pub fn differences<A: Serialize + ?Sized, B: Serialize + ?Sized>(a: &A, b: &B, otees: &[&str]) -> Vec<Difference> {
+    fn comparer(chemin: &str, a: Option<&Value>, b: Option<&Value>, out: &mut Vec<Difference>) {
+        let sous = |k: &str| if chemin.is_empty() { k.to_string() } else { format!("{}/{}", chemin, k) };
+        match (a, b) {
+            (Some(Value::Object(x)), Some(Value::Object(y))) => {
+                let cles: std::collections::BTreeSet<&String> = x.keys().chain(y.keys()).collect();
+                for k in cles {
+                    comparer(&sous(k), x.get(k), y.get(k), out);
+                }
+            }
+            (Some(Value::Array(x)), Some(Value::Array(y))) => {
+                for i in 0..x.len().max(y.len()) {
+                    comparer(&sous(&i.to_string()), x.get(i), y.get(i), out);
+                }
+            }
+            _ if a == b => {}
+            _ => out.push(Difference { chemin: chemin.to_string(), a: a.map(|v| json_en_ligne(v)), b: b.map(|v| json_en_ligne(v)) }),
+        }
+    }
+    let sans_les_otees = |v: Value| match v {
+        Value::Object(mut o) => {
+            for k in otees {
+                o.remove(*k);
+            }
+            Value::Object(o)
+        }
+        autre => autre,
+    };
+    let mut out = Vec::new();
+    comparer("", Some(&sans_les_otees(en_valeur(a))), Some(&sans_les_otees(en_valeur(b))), &mut out);
+    out
+}
+
 /// LA FORME `v` ECRITE SANS CE QUI NE CHANGE RIEN A CE QU'ELLE DIT, pour la comparer ou en tirer une empreinte : les cles
 /// triees, un nombre lu en decimal exact et ecrit dans sa seule forme (`decimal_canonique` : `180` et `180.0` sont le
 /// meme taux, la page ecrit l'un, un fichier l'autre ; `0.1000000000000000001` n'est pas `0.1`), un nombre ecrit en

@@ -127,7 +127,7 @@ pub fn ecrites(o: &Objet, mois: Mois) -> R<Vec<PaieEcrite>> {
 }
 
 /// Les mois qui ont un fichier de paies, du plus ancien au plus recent.
-pub(crate) fn mois_payes(racine: &std::path::Path) -> R<Vec<Mois>> {
+pub fn mois_payes(racine: &std::path::Path) -> R<Vec<Mois>> {
     stock::fichiers_dans(racine, Dossier::Paies)
 }
 
@@ -329,6 +329,23 @@ pub(crate) fn compter_les_lignes(racine: &std::path::Path, compte: &mut BTreeMap
         }
     }
     Ok(())
+}
+
+/// CHAQUE PAIE ECRITE DE `mois`, telle qu'elle est ecrite : par salarie et numero de contrat, la presente (`None`) et
+/// celles des versions passees (leur version). Ce que deux installations comparent paie par paie
+/// (`routes::scenario::comparer`).
+pub fn ecrites_du_mois(racine: &std::path::Path, mois: Mois) -> R<BTreeMap<(droit::contexte::IdSalarie, crate::numeros::NumeroContrat, Option<VersionDeLEngagement>), PaieEcrite>> {
+    let mut out = BTreeMap::new();
+    for e in fichier(racine, mois)?.iter().flat_map(|f| &f.paies) {
+        let cle = |v: Option<VersionDeLEngagement>| (e.salarie.clone(), e.numero.clone(), v);
+        if let Some(p) = &e.presente {
+            out.insert(cle(None), p.clone());
+        }
+        for (v, p) in &e.versions {
+            out.insert(cle(Some(*v)), p.clone());
+        }
+    }
+    Ok(out)
 }
 
 /// Le nombre de paies ecrites de `mois`, celles des versions presentes des engagements.

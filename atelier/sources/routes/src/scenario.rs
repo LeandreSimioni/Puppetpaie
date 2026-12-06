@@ -830,6 +830,125 @@ pub fn verifier(scenario: &Path, inst: &Path, travail: &Path) -> R<Vec<String>> 
     Ok(ecarts)
 }
 
+// ------------------------------------------------------------------ comparer deux installations
+
+/// CE QUE LA COMPARAISON DE DEUX INSTALLATIONS NE REGARDE PAS D'UNE PAIE ECRITE (`comparer`), parce que ce n'est pas un
+/// resultat du calcul : `empreinte`, ce que le calcul a lu et l'empreinte des sources du moteur qui l'a fait (de quoi
+/// savoir s'il se refait, que l'etalon et le code neuf ecrivent chacun a sa maniere) ; `recalcul`, quand et pourquoi elle
+/// s'est refaite (un instant, et une raison tiree de l'empreinte).
+pub const HORS_RESULTAT: [&str; 2] = ["empreinte", "recalcul"];
+
+/// COMPARER DEUX INSTALLATIONS ou les memes fictives ont ete rejouees (`rejouer`), l'une par l'etalon, l'autre par le code
+/// neuf : compagnie par compagnie, chaque paie ecrite (ses lignes, ses totaux, tout ce qu'elle ecrit hors
+/// `HORS_RESULTAT`), chaque versement de rappels, et, octet par octet, chaque DSN et chaque bulletin des sorties de chaque
+/// mois. Le reste d'une compagnie n'est pas compare : ce sont ses saisies et ses journaux, que le rejeu de chaque cote ecrit
+/// des memes gestes. Rend les ecarts, en phrases (vide : les memes resultats).
+pub fn comparer(a: &Path, b: &Path) -> R<Vec<String>> {
+    let _geste = socle::forme::geste();
+    let compagnies_de = |inst: &Path| -> R<BTreeMap<CheminRelatif, PathBuf>> {
+        let mut out = BTreeMap::new();
+        for (id, racine) in compagnie::installation::compagnies(inst, |_| true)? {
+            if socle::fichiers::present(&racine)? {
+                out.insert(id.dossier(), racine);
+            }
+        }
+        Ok(out)
+    };
+    let (ca, cb) = (compagnies_de(a)?, compagnies_de(b)?);
+    let mut ecarts: Vec<String> = Vec::new();
+    for rel in ca.keys().filter(|r| !cb.contains_key(*r)) {
+        ecarts.push(format!("{} : dans {}, pas dans {}", rel, a.display(), b.display()));
+    }
+    for rel in cb.keys().filter(|r| !ca.contains_key(*r)) {
+        ecarts.push(format!("{} : dans {}, pas dans {}", rel, b.display(), a.display()));
+    }
+    for (rel, ra) in &ca {
+        let Some(rb) = cb.get(rel) else { continue };
+        comparer_les_paies(rel, ra, rb, &mut ecarts)?;
+        comparer_les_pieces(rel, ra, rb, &mut ecarts)?;
+    }
+    Ok(ecarts)
+}
+
+/// Ce qu'une difference de deux formes ecrites dit : son chemin, puis chaque cote (`absente` : la valeur n'y est pas).
+fn difference_dite(d: &socle::ecriture::Difference) -> String {
+    let cote = |v: &Option<String>| match v {
+        Some(t) => t.clone(),
+        None => "absente".to_string(),
+    };
+    format!("{} : {} / {}", d.chemin, cote(&d.a), cote(&d.b))
+}
+
+/// Les paies ecrites et les versements de rappels de la compagnie `rel`, mois par mois, des deux cotes (`comparer`).
+fn comparer_les_paies(rel: &CheminRelatif, ra: &Path, rb: &Path, ecarts: &mut Vec<String>) -> R<()> {
+    let mois: std::collections::BTreeSet<socle::mois::Mois> = engagement::paies::mois_payes(ra)?.into_iter().chain(engagement::paies::mois_payes(rb)?).collect();
+    for m in mois {
+        let (pa, pb) = (engagement::paies::ecrites_du_mois(ra, m)?, engagement::paies::ecrites_du_mois(rb, m)?);
+        let cles: std::collections::BTreeSet<_> = pa.keys().chain(pb.keys()).collect();
+        for cle in cles {
+            let (salarie, numero, version) = cle;
+            let quelle: String = version.iter().map(|v| format!(" (version passee {})", v)).collect();
+            let dite = format!("{} paies {} {} {}{}", rel, m, salarie, numero, quelle);
+            match (pa.get(cle), pb.get(cle)) {
+                (Some(x), Some(y)) => ecarts.extend(socle::ecriture::differences(x, y, &HORS_RESULTAT).iter().map(|d| format!("{} : {}", dite, difference_dite(d)))),
+                (Some(_), None) => ecarts.push(format!("{} : d'un cote seulement (le premier)", dite)),
+                (None, Some(_)) => ecarts.push(format!("{} : d'un cote seulement (le second)", dite)),
+                (None, None) => {}
+            }
+        }
+        let (va, vb) = (engagement::paies::versements_du_mois(ra, m)?, engagement::paies::versements_du_mois(rb, m)?);
+        ecarts.extend(socle::ecriture::differences(&va, &vb, &[]).iter().map(|d| format!("{} versements {} : {}", rel, m, difference_dite(d))));
+    }
+    Ok(())
+}
+
+/// Les DSN et les bulletins des sorties de la compagnie `rel`, mois par mois et dossier par dossier, octet par octet
+/// (`comparer`). Une DSN se reconnait a ses octets (`dsn_lue::est_une_dsn`), un bulletin a son nom (la sorte
+/// `Bulletin`, ou `Bulletins` : celui du mois entier).
+fn comparer_les_pieces(rel: &CheminRelatif, ra: &Path, rb: &Path, ecarts: &mut Vec<String>) -> R<()> {
+    use documents::sorties_du_mois::{mois_des_sorties, SortiesDuMois};
+    let est_un_bulletin = |nom: &NomDeFichier| {
+        matches!(documents::SorteDePieceProduite::du_nom(nom.texte()), Some((documents::SorteDePieceProduite::Bulletin | documents::SorteDePieceProduite::Bulletins, _)))
+    };
+    let mois: std::collections::BTreeSet<socle::mois::Mois> = mois_des_sorties(ra)?.into_iter().chain(mois_des_sorties(rb)?).collect();
+    for m in mois {
+        let (sa, sb) = (SortiesDuMois::du_mois(ra, m)?, SortiesDuMois::du_mois(rb, m)?);
+        for d in documents::DossierDuMois::TOUS {
+            let (na, nb) = (sa.noms(d)?, sb.noms(d)?);
+            let noms: std::collections::BTreeSet<&NomDeFichier> = na.iter().chain(&nb).collect();
+            for nom in noms {
+                let lire = |s: &SortiesDuMois, ses_noms: &[NomDeFichier]| -> R<Option<Vec<u8>>> {
+                    if ses_noms.contains(nom) {
+                        return s.octets_listes(d, nom).map(Some);
+                    }
+                    Ok(None)
+                };
+                let (oa, ob) = (lire(&sa, &na)?, lire(&sb, &nb)?);
+                let comparee = |o: &Option<Vec<u8>>| o.as_deref().is_some_and(declarations::dsn_lue::est_une_dsn) || est_un_bulletin(nom);
+                if !comparee(&oa) && !comparee(&ob) {
+                    continue;
+                }
+                let dite = format!("{} sorties {} {:?} {}", rel, m, d, nom);
+                match (oa, ob) {
+                    (Some(x), Some(y)) if x == y => {}
+                    (Some(x), Some(y)) => {
+                        let ou = x.iter().zip(&y).position(|(u, v)| u != v);
+                        let ou: String = match ou {
+                            Some(i) => format!("des l'octet {}", i),
+                            None => format!("longueurs {} / {}", x.len(), y.len()),
+                        };
+                        ecarts.push(format!("{} : differe ({})", dite, ou));
+                    }
+                    (Some(_), None) => ecarts.push(format!("{} : d'un cote seulement (le premier)", dite)),
+                    (None, Some(_)) => ecarts.push(format!("{} : d'un cote seulement (le second)", dite)),
+                    (None, None) => {}
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 // ------------------------------------------------------------------ les fictives de reference
 
 /// LES FICTIVES DE REFERENCE, a cote du logiciel (`<depot>/atelier/fictives/<nom>/`) : chacune est un scenario ecrit
@@ -928,10 +1047,11 @@ fn poser_livree(racine: &Path, dest: &Path, fin: Option<Moment>) -> R<()> {
 const USAGE: &str = "scenario rejouer <scenario> <installation neuve> [--lectures] [--jusqu-au AAAA-MM-JJ]\n\
                      scenario verifier <scenario> <installation du banc> <dossier de travail>\n\
                      scenario elaguer <scenario> <scenario sans lectures>\n\
-                     scenario livrer <scenario> <dossier de la fictive> [--jusqu-au AAAA-MM-JJ]";
+                     scenario livrer <scenario> <dossier de la fictive> [--jusqu-au AAAA-MM-JJ]\n\
+                     scenario comparer <installation A> <installation B>   (les paies, DSN et bulletins de deux rejeux)";
 
 /// LA LIGNE DE COMMANDE DES SCENARIOS : `moteur-atelier scenario ...` (le banc) et l'exemple `vie_fictive` (sans le binaire
-/// de l'atelier). `rejouer`, `verifier`, `elaguer`. Rend le code de sortie : 1 a la moindre difference.
+/// de l'atelier). `rejouer`, `verifier`, `elaguer`, `livrer`, `comparer`. Rend le code de sortie : 1 a la moindre difference.
 pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     use std::process::ExitCode;
     let mut options = OptionsRejeu::entier();
@@ -1016,6 +1136,23 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             Ok(r) => {
                 dire!("{} : {} route(s) rejouee(s), {} geste(s) d'apres le jour laisse(s) a l'horloge, en {} s.", dest, r.routes_rejouees, r.laisses, socle::temps::ecrit::secondes_au_dixieme_dites(debut.elapsed()));
                 ExitCode::SUCCESS
+            }
+            Err(m) => {
+                eprintln!("{}", m.en_lignes());
+                ExitCode::FAILURE
+            }
+        },
+        ["comparer", ia, ib] => match comparer(Path::new(ia), Path::new(ib)) {
+            Ok(e) if e.is_empty() => {
+                dire!("Les deux installations ont les memes paies, DSN et bulletins ({} s).", socle::temps::ecrit::secondes_au_dixieme_dites(debut.elapsed()));
+                ExitCode::SUCCESS
+            }
+            Ok(e) => {
+                for x in &e {
+                    dire!("ECART  {}", x);
+                }
+                dire!("{} ecart(s).", e.len());
+                ExitCode::FAILURE
             }
             Err(m) => {
                 eprintln!("{}", m.en_lignes());

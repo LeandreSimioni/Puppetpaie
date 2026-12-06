@@ -695,6 +695,8 @@ un libellé, chacun sa forme.
 | titre d'un contrat que PuppetPaie fabrique (celui d'un modèle de base, ce qui reconnaît un contrat à l'import) | `documents::contrat_ecrit::TitreDeContrat` | `documents/src/contrat_ecrit.rs` |
 | clé de dépôt du banc | `routes::scenario::CleDeDepot` | `routes/src/scenario.rs` |
 | fichier d'une pièce du banc | `routes::scenario::FichierDeLaPiece` | `routes/src/scenario.rs` |
+| geste joué par le rejeu et ce qu'il a pris (son numéro, sa route ou son genre, sa durée, les compteurs d'une route : le plafond de temps d'un geste) | `routes::scenario::GesteRejoue` | `routes/src/scenario.rs` |
+| différence entre deux formes écrites (le chemin d'une valeur, sa valeur de chaque côté : la comparaison de deux installations, `scenario comparer`) | `socle::ecriture::Difference` | `socle/src/ecriture.rs` |
 | empreinte | `Empreinte` | `socle/src/fichiers.rs` |
 | clé de lecture | `CleDeLecture<S, L, P>` | `socle/src/fichiers.rs` |
 | valeur lue | `ValeurLue` | `socle/src/fichiers.rs` |
