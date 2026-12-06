@@ -1396,6 +1396,8 @@ pub struct Parti {
     pub signe: Option<Moment>,
     /// L'empreinte du modele avec lequel il est parti (`ContratParti::modele`).
     pub modele: Option<EmpreinteCourte>,
+    /// Il est parti par courriel ; sinon il a ete remis en main propre.
+    pub par_courriel: bool,
 }
 
 impl Parti {
@@ -1430,6 +1432,7 @@ pub fn contrats_partis(lignes: &[Ligne]) -> HashMap<Paire, Parti> {
             quand: e.quand.clone(),
             signe: papier_signe(&e.retours, c).or(deja),
             modele: c.modele.clone(),
+            par_courriel: e.detail.remise == documents::ModeDeRemise::Courriel,
         };
         out.insert(k, parti);
     }

@@ -3254,7 +3254,8 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
 /// CE QUE MONTRE LE DETAIL DU CONTRAT d'un engagement (les pieces parties, ouvertes depuis la ligne) : la phrase quand
 /// aucune piece n'est passee par le logiciel, l'encart d'un contrat qui n'est plus le bon, et les gestes, chacun son
 /// libelle, son geste et s'il est le principal. Un contrat parti ou recu se note signe (ou ne l'est plus) ; un contrat
-/// parti se modifie par un avenant, signe ou non, commence ou non ; un contrat jamais parti part a la signature. Un
+/// signe se modifie par un avenant, commence ou non (code civil, art. 1193) ; un contrat parti pas signe et change se
+/// refait ; un contrat jamais parti part a la signature. Un
 /// contrat signe hors du logiciel (`dossier` : son dossier, `signature::contrat_signe_dit`) ne part pas : son PDF se range
 /// dans son dossier, et il se modifie par un avenant.
 fn pieces_du_contrat(p: &Vue, mois: Mois, s: &Signature, dossier: Option<&ContratSigneDit>, signee: bool) -> Pieces {
