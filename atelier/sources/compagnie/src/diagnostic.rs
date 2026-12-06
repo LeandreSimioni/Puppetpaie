@@ -695,7 +695,16 @@ fn le_fil() -> &'static Mutex<VecDeque<Entree>> {
 
 /// Ajoute une action au fil, a son heure (`t`, en ms) : une repetition recente se compte dans sa ligne.
 fn ajouter(t: u64, texte: String, cle: String) {
-    let texte = if nb_car(&texte) > LIGNE_MAX { format!("{}…", texte.chars().take(LIGNE_MAX).collect::<String>()) } else { texte };
+    poser(t, coupe(texte, LIGNE_MAX), cle);
+}
+
+/// `texte`, coupe a `limite` caracteres (« … » apres la coupe).
+fn coupe(texte: String, limite: usize) -> String {
+    if nb_car(&texte) > limite { format!("{}…", texte.chars().take(limite).collect::<String>()) } else { texte }
+}
+
+/// Pose une ligne deja a sa mesure dans le fil (`ajouter`, `noter_route`).
+fn poser(t: u64, texte: String, cle: String) {
     let mut f = socle::memoire::tenu(le_fil());
     let limite = maintenant_ms().saturating_sub(FENETRE_MS);
     while f.front().is_some_and(|e| e.dernier < limite) || f.len() >= FIL_MAX {
@@ -783,11 +792,13 @@ pub fn noter_route<C: Serialize + ?Sized>(
     // LES COMPTEURS DU GESTE (`socle::compteurs`), ceux qui ne sont pas nuls, apres la duree ; aucun quand rien ne s'est
     // fait sur le fil de la route (un ecran servi de l'etat garde).
     let comptes: String = compteurs.map(socle::compteurs::Compteurs::en_ligne).filter(|l| !l.is_empty()).map(|l| format!(" ({})", l)).into_iter().collect();
-    let (fin, cle_issue, refusee) = match issue {
-        Ok(()) => (format!("→ ok, {} ms", ms), "ok".to_string(), false),
+    // LA TETE DE LA LIGNE (la route, son issue, sa duree, ses compteurs) ne se coupe jamais ; la queue (la phrase d'un
+    // refus, la charge) se coupe a ce qui reste de la ligne.
+    let (fin, cle_issue, refusee, issue_tete, issue_queue) = match issue {
+        Ok(()) => (format!("→ ok, {} ms", ms), "ok".to_string(), false, format!("→ ok, {} ms", ms), String::new()),
         Err((classe, message)) => {
             let m = texte_en_forme(Some(racine), message, 200);
-            (format!("→ refus {} « {} », {} ms", classe, m, ms), format!("refus {} {}", classe, m), true)
+            (format!("→ refus {} « {} », {} ms", classe, m, ms), format!("refus {} {}", classe, m), true, format!("→ refus {}, {} ms", classe, ms), format!(" « {} »", m))
         }
     };
     let quoi = match source {
@@ -812,7 +823,9 @@ pub fn noter_route<C: Serialize + ?Sized>(
             _ => e.push_back(EcritureGardee { t, route: nom.to_string(), charge: forme.clone(), issue: issue_texte }),
         }
     }
-    ajouter(t, format!("{} {}{} {}{}", quoi, nom, ch, fin, comptes), format!("{}|{}|{}|{}", source.nom(), nom, ch, cle_issue));
+    let tete = format!("{} {} {}{}", quoi, nom, issue_tete, comptes);
+    let queue = coupe(format!("{}{}", issue_queue, ch), LIGNE_MAX.saturating_sub(nb_car(&tete)));
+    poser(t, tete + &queue, format!("{}|{}|{}|{}", source.nom(), nom, ch, cle_issue));
 }
 
 /// Les ecritures (et les refus) de la page gardees entieres : au plus tant, dans la fenetre.
