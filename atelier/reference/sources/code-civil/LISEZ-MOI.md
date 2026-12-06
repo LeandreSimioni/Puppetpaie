@@ -20,7 +20,7 @@ autorise. »
 `../code-du-travail/LISEZ-MOI.md`), il fonde l'avenant qu'un changement d'un terme du contrat (salaire, durée du travail,
 emploi) fait signer au salarié : `engagement::signe_ailleurs`, `documents::avenant`, et les contrats faits dans le logiciel.
 Inférence : un avenant modifie un contrat conclu ; un contrat parti et pas signé n'a pas de consentement à modifier, il se
-refait et le nouveau annule et remplace l'ancien (`engagement::etats::ARefaire::Contrat`, `contrat_a_refaire`).
+refait et le nouveau annule et remplace l'ancien (`engagement::etats::etat_des_papiers`, `AFaire::Contrat`).
 
 ## La force majeure : 1218, 1351 et 1351-1
 

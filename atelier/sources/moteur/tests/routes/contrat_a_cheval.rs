@@ -141,10 +141,11 @@ fn une_notification_hors_du_contrat_se_refuse_a_la_validation() {
 /// L'ANCIEN TEXTE D'UN AVENANT EST CELUI DU DERNIER PAPIER SIGNE, TEL QU'IL EST PARTI, jamais une version enregistree sans
 /// envoi (un bug qui a echappe, Leandre, 06/12/2026 : « je change 2 ou 3 fois le contrat et après je fais envoyer un
 /// avenant. Et pour l'instant, il me proposait un avenant par rapport à ma dernière modification dans le logiciel »).
-/// Le contrat de FULLER est parti et revenu signe a 150 € le cachet ; 160, 170 puis 180 s'enregistrent sans rien envoyer :
-/// l'avenant dit 150 → 180. Imprime a 180, pas signe, puis 200 : l'avenant refait dit encore 150 → 200, sous son numero.
-/// Revenu a 150 (code civil, art. 1193, `atelier/reference/sources/code-civil/articles-20261203.md` : rien n'est a
-/// modifier de ce que les deux parties ont signe) : plus rien a faire signer, et l'avenant a 200 n'attend plus.
+/// Le contrat de FULLER est parti et revenu signe a 150 € le cachet ; 160 propose un avenant, et revenir a 150 sans rien
+/// envoyer n'en propose plus aucun. 160, 170 puis 180 s'enregistrent sans rien envoyer : l'avenant dit 150 → 180. Imprime
+/// a 180, pas signe, puis 200 : l'avenant refait dit encore 150 → 200, sous son numero. Revenu a 150 (code civil,
+/// art. 1193, `atelier/reference/sources/code-civil/articles-20261203.md` : rien n'est a modifier de ce que les deux
+/// parties ont signe) : plus rien a faire signer, l'avenant imprime a 180 n'attend plus, et la boite le dit.
 #[test]
 fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     let c = fuller_a_cheval("ancien_texte_signe");
@@ -168,6 +169,9 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     au_taux(160);
     let x = dans_une_liste().expect("un avenant se propose");
     assert_eq!(x["en_avenant"], json!(true), "{}", x);
+    au_taux(150);
+    assert!(dans_une_liste().is_none(), "revenu au contrat signé sans rien envoyer, aucun avenant ne se propose : {:?}", dans_une_liste());
+    au_taux(160);
     au_taux(170);
     au_taux(180);
     let a = avenant();
@@ -185,4 +189,6 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     au_taux(150);
     assert!(dans_une_liste().is_none(), "revenu au contrat signé, rien n'est à signer : {:?}", dans_une_liste());
     assert_eq!(avenant()["modifications"], json!([]));
+    let boite = reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)).clone();
+    assert!(boite["n_attend_plus"].to_string().contains("n'est plus à signer"), "la boîte ne dit pas que l'avenant n'attend plus : {}", boite);
 }

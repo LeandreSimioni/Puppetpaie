@@ -1588,11 +1588,12 @@ pub(crate) fn signature_apercu(ctx: &Contexte, mois: Mois, seulement: Option<&[I
 /// (`releve_signatures::relever_signatures`, sans mot de passe, comme l'ouverture du logiciel, contresigne renvoye
 /// compris), et c'est l'etat lu apres lui que la boite montre : un papier revenu signe a l'instant y est signe, et son
 /// avenant s'y propose. Ce qu'il a releve se dit (`releve`, sa phrase en tete des phrases), ses incidents dans les
-/// avertissements ; une erreur autre qu'un fichier qui ne s'ecrit pas se dit de meme (`socle::echec::ou_son_refus`). Seule
-/// la route le fait : l'horloge et les gestes lisent `signature_apercu`, qui ne releve rien.
+/// avertissements ; un releve qui echoue, le disque compris, se dit de meme : regarder les contrats ne se refuse pas pour
+/// lui (« Le logiciel est doux »). Seule la route le fait : l'horloge et les gestes lisent `signature_apercu`, qui ne
+/// releve rien.
 fn boite_ouverte(ctx: &Contexte, mois: Mois, seulement: Option<&[IdSalarie]>) -> R<ApercuSignature> {
     let releve = if crate::ouverture::boite_liee(ctx)? {
-        Some(match socle::echec::ou_son_refus(crate::gestes::releve_signatures::relever_signatures(ctx, None, None, INTERFACE))? {
+        Some(match crate::gestes::releve_signatures::relever_signatures(ctx, None, None, INTERFACE) {
             Ok(r) => r,
             Err(e) => {
                 let mut r = crate::gestes::releve_signatures::ReleveSignatures::nouvelle();
