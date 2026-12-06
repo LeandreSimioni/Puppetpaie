@@ -201,6 +201,30 @@ déclarations) ; la suite complète, **une fois avant chaque PR**. Compiler tout
 temps ; ne compiler qu'à la fin laisse s'empiler les rouges. La règle de travail est dans `AGENTS.md` (« Une
 seule vérification, à l'arrivée », « On compile peu »).
 
+## On ne calcule que ce qu'on montre
+
+La règle est dans `AGENTS.md` (« On ne calcule que ce qu'on montre »). Sa forme, vers laquelle va le chantier du ticket
+#867, et ce qui la tient :
+
+- **Les feuilles** (ce que le dossier de la compagnie et les données livrées écrivent) se lisent par une seule fonction
+  chacune, une fois par geste ; le barème se lit une fois avec toutes ses dates.
+- **Le calcul d'une paie reçoit ses variables typées** (ses cartes, ses paies d'avant, les fiches, le barème, la
+  configuration), jamais le dossier : la crate du calcul ne dépend d'aucune crate qui lit le disque, et un test de
+  structure le vérifie sur son `Cargo.toml`.
+- **Une affiche** est le résultat gardé d'un calcul, d'abord la paie d'un engagement sur un mois (environ une
+  milliseconde : on ne découpe pas plus fin). Elle se garde avec la date et la taille des fichiers d'où viennent ses
+  variables, dans le dossier de la compagnie, et ne se recalcule que si l'une a changé : la page et la ligne de commande
+  la retrouvent de même.
+- **Une route ne demande que les affiches qu'elle montre** ; chacune a son résultat ou son refus, et le mois les
+  rassemble sans jamais refuser en bloc.
+- **Les compteurs d'un geste** (paies calculées, feuilles lues, fichiers ouverts pendant un calcul, barèmes décodés,
+  fichiers cherchés et absents) sont un type fermé ; `moteur route --chrono` les dit et le journal des actions les
+  porte. **Le budget de chaque geste**, tenu par un test sur les fictives : changer un nom, 0 paie calculée ; taper dans
+  une case d'une carte, 1 paie, celle de la carte, et aucun fichier ouvert pendant le calcul ; ouvrir un mois où rien
+  n'a changé, 0 paie ; valider, sa paie puis les mois suivants de son salarié ; après une écriture, seulement les
+  affiches dont une variable a changé ; un avertissement, calculé seulement s'il s'affiche. Un plafond de temps large
+  par geste tient la fictive la plus chargée.
+
 ## Le glossaire
 
 **Une notion, un type ; une façon d'écrire n'est pas un type** : elle se dit dans la forme du fichier qui la porte (la

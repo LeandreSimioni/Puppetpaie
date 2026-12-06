@@ -109,6 +109,37 @@ soient droits.
   et ses tests dans le même geste ; un lot finit avec moins de lignes et de tests (sauf une forme qu'on déclare). Rien
   sans l'aval de Léandre ; une pause demandée est une pause.
 
+## On ne calcule que ce qu'on montre
+
+Léandre, 06/12/2026 : « chaque case qui est affichée à l'écran, elle est liée à un calcul. Et c'est uniquement ce dont
+dépend ce calcul qui doit être calculé. C'est tout. Rien de plus. » ; « si tu décides de tourner une affiche qui est sur
+le mur, tu tournes que l'affiche. T'as pas besoin de recalculer tout le mur » ; « on est en Rust. Chaque calcul, il
+dépend de variables. Et ces variables, elles sont typées ». La forme et ses garde-fous : `docs/ARCHITECTURE.md`, « On ne
+calcule que ce qu'on montre ».
+
+- **Le mur est le dossier de la compagnie** : ce qui y est écrit (une **feuille** : une fiche, un engagement, la
+  configuration, un barème) se lit à un seul endroit, une fois par geste.
+- **Chaque valeur montrée est un calcul qui reçoit ses variables typées, et rien d'autre** ; un calcul n'ouvre aucun
+  fichier. Son résultat gardé est une **affiche** (la paie d'un engagement sur un mois, les totaux du mois), juste tant
+  qu'aucune de ses variables n'a changé.
+- **On ne calcule que ce qui est montré ou utilisé**, quand on en a besoin : un geste touche une affiche, puis celles qui
+  en dépendent, et s'arrête là. Ce qui ne se calcule pas se lit : changer le nom d'un salarié ne recalcule rien.
+- **Un refus reste sur l'affiche qui en a besoin** ; le mois rassemble et ne refuse jamais en bloc.
+- **La même réponse et le même coût**, que la main soit la page ou la ligne de commande.
+
+**Trois penchants ont fait de l'ancienne structure un empilement de rustines ; chacun est une faute** : juger un
+changement à son gain immédiat ou au nombre de lots plutôt qu'à ce qu'il rend juste ; prendre ce qui existe pour une
+contrainte et ajouter à côté au lieu de remplacer ; poser une rustine (un cache de plus, une relecture « pour être
+sûr », un recalcul large « par prudence », le `Contexte` entier passé pour ne pas ajouter une variable). Chaque geste a
+un budget de calculs (`docs/ARCHITECTURE.md`) qu'un test tient : un lot peut en faire passer au vert, jamais au rouge.
+
+**L'orchestrateur vérifie tout, à l'arrivée de chaque lot** (Léandre : « ton rôle, c'est de vérifier tout ça ») : les
+tests des crates touchées ; toutes les fictives rejouées avec l'étalon (le moteur d'avant le chantier, gardé hors du
+code) et avec le code neuf, comparées paie par paie au centime et DSN octet par octet, un écart arrête tout ; les
+compteurs et les budgets ; les lignes avant et après ; une compagnie à l'ancienne qui s'ouvre si une forme écrite
+change ; sa relecture, puis celle d'un agent neuf qui y cherche les trois penchants. Il montre à Léandre les chiffres du
+lot et attend son « oui » avant le suivant.
+
 ## Un seul logiciel, qui que soit la main
 
 **Pourquoi, d'abord : le logiciel a deux écrans** (Léandre, 23/11/2026 : « on fait un logiciel pour deux écrans
