@@ -2254,10 +2254,11 @@ fn contrat_qui_ne_compte_pas(periode: Option<Periode>, raison: &str) -> String {
 }
 
 /// UN CONTRAT DEPOSE, lu dans le fichier pose `nom` (`import::contrat_lu`) : la personne par son numero de securite
-/// sociale, l'employeur par son Siret, sinon sa raison sociale (`cle_d_employeur`, comme les autres pieces), ses dates,
+/// sociale, l'employeur par son Siret (`cle_d_employeur`, comme les autres pieces), ses dates,
 /// son numero d'objet, ses heures et ses cachets (ses lignes de travail qui se declarent en heures ou en cachets,
 /// `TravailImprime::declaree`), son brut, et artiste ou technicien par le metier du catalogue que son emploi nomme, comme
-/// pour un certificat (`statut_et_metier`). Sans numero de securite sociale ou sans dates, il ne compte pas, et sa ligne le
+/// pour un certificat (`statut_et_metier`). Sans numero de securite sociale, sans dates, sans Siret ou sans numero
+/// d'objet, il ne compte pas, et sa ligne le
 /// dit, avec quoi faire. Une unite dont une ligne ne se lit pas (des cachets a virgule), ou qu'aucune ligne ne dit, reste
 /// vide : la paie la demande (`PaieComptee::manque`). Ses dates sont celles du contrat : son plafond s'y calcule.
 fn contrat_depose(c: import::contrat_lu::ContratImprime, nom: &str, seules: &mut Seules, pieces: &mut DitDesPieces, attestees: &mut Vec<Attestee>) -> R<()> {
@@ -2290,6 +2291,15 @@ fn contrat_depose(c: import::contrat_lu::ContratImprime, nom: &str, seules: &mut
             return Ok(());
         }
     };
+    // Un contrat ne compte seul que s'il se confronte aux autres pieces de son engagement : l'employeur par son Siret
+    // (la cle des bulletins et des AEM), l'engagement par son numero d'objet (ce qui distingue deux spectacles du meme
+    // employeur aux memes dates, `Registre::pareils`). Sans l'un ou l'autre, il compterait a cote de son bulletin.
+    let (Some(siret), Some(numero_objet)) = (c.siret.as_ref(), c.numero_objet.clone()) else {
+        let raison = if c.siret.is_none() { "le Siret de son employeur ne se lit pas" } else { "le numéro d'objet du spectacle ne se lit pas" };
+        pieces.dire(nom, &contrat_qui_ne_compte_pas(Some(periode), raison));
+        pieces.dates(nom, Some(periode));
+        return Ok(());
+    };
     // Le total d'une unite sur ses lignes declarees ; aucune telle ligne, ou une qui ne se lit pas : vide.
     let lignes = |unite: Unite| c.travail.iter().filter(move |t| t.declaree && t.unite == unite);
     let heures: Option<Heures> = match lignes(Unite::Heure).next() {
@@ -2311,7 +2321,7 @@ fn contrat_depose(c: import::contrat_lu::ContratImprime, nom: &str, seules: &mut
         Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
         Err(_) => None,
     };
-    let lue = cle_d_employeur(c.siret.as_ref().map(droit::fiche::Siret::siren), c.employeur.as_ref());
+    let lue = cle_d_employeur(Some(siret.siren()), c.employeur.as_ref());
     let employeur = seules.cle(lue, nom, SANS_EMPLOYEUR, pieces);
     pieces.employeur(nom, employeur_lu(c.employeur.as_ref(), &employeur));
     attestees.push(Attestee {
@@ -2323,7 +2333,7 @@ fn contrat_depose(c: import::contrat_lu::ContratImprime, nom: &str, seules: &mut
         nom: None,
         naissance: None,
         periode,
-        paie: PaieDeLaPiece::Contrat { heures, cachets, brut: c.brut, numero_objet: c.numero_objet.clone() },
+        paie: PaieDeLaPiece::Contrat { heures, cachets, brut: c.brut, numero_objet: Some(numero_objet) },
         plafond: SourceDuPlafond::DuContrat { contrat: Some(periode), paie: periode },
         statut,
         salaire_d_enseignement: None,
