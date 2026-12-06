@@ -660,6 +660,9 @@ pub(crate) struct ApercuAvenant {
     numero: NumeroDAvenant,
     effet: Jour,
     modifications: Vec<ModificationDite>,
+    /// L'avenant qui attend et que celui-ci refait (`avenant_remplace`) : son encart le dit, la reponse n'en dit pas plus.
+    #[serde(skip)]
+    remplace: Option<(Jour, bool)>,
     avenants: Vec<AvenantDit>,
     boite_liee: bool,
     /// L'envoi ouvert, un geste qui exige le mot de passe : envoyer l'avenant (sa case `avenants`, l'avenant et sa date
@@ -925,8 +928,10 @@ fn releve_avant_de_refaire(ctx: &Contexte, mois: Mois) -> R<Vec<ContratASigner>>
 /// passe le sien).
 pub(crate) fn contrats_imprimer(ctx: &Contexte, c: ChargeSignature, qui: &str) -> R<Imprimes> {
     c.aucun_coche()?;
-    releve_avant_de_refaire(ctx, c.mois)?;
-    let avenants = par_salarie(c.avenants().iter().map(|v| avenant_neuf(ctx, v)).collect::<R<_>>()?);
+    let etats_des_contrats = releve_avant_de_refaire(ctx, c.mois)?;
+    // Le meme chemin que l'envoi : un avenant qui attend et dit ce que dit l'engagement se reimprime tel quel, il ne se
+    // refait pas (`avenants_a_envoyer`).
+    let avenants = avenants_a_envoyer(ctx, c.avenants(), &etats_des_contrats)?;
     let choisis = c.choisis();
     refuser_les_contrats_partis(ctx, c.mois, &choisis)?;
     let choisis = (c.contrats_choisis() || avenants.is_empty()).then_some(&choisis);
@@ -1108,8 +1113,8 @@ fn avenant_neuf(ctx: &Contexte, v: &AvenantVoulu) -> R<UnAvenant> {
         modifications: apercu.modifications.into_iter().map(|m| m.modification).collect(),
         destinataire: apercu.destinataire,
         repris: None,
-        // Un seul papier attend sa signature : l'avenant parti sous ce numero et pas signe se refait sous lui.
-        remplace: apercu.avenants.iter().map(|a| &a.parti).rev().find(|a| a.numero == Some(apercu.numero) && a.signe.is_none()).map(|a| a.quand.jour()),
+        // Un seul papier attend sa signature : l'avenant qui attend et se refait l'est par celui-ci (`avenant_remplace`).
+        remplace: apercu.remplace,
     })
 }
 
@@ -1494,9 +1499,22 @@ struct AvenantLu {
     numero: NumeroDAvenant,
     effet: Jour,
     modifications: Vec<ArticleModifie>,
+    /// L'avenant qui attend sa signature et que celui-ci refait (`avenant_remplace`) : le jour ou il est parti, et s'il
+    /// est parti par courriel.
+    remplace: Option<(Jour, bool)>,
     avenants: Vec<AvenantParti>,
     boite_liee: bool,
     destinataire: Option<droit::fiche::Courriel>,
+}
+
+/// L'AVENANT QUE CELUI-CI REFAIT : celui qui attend sa signature, quand la decision sur les papiers dit de le refaire
+/// (`AFaire::Avenant`, `EtatDesPapiers::attend`) ; un avenant a jour qu'on reimprime ou relance n'en remplace aucun. Le
+/// jour ou il est parti, et s'il est parti par courriel (`deja` : les avenants partis du contrat).
+fn avenant_remplace(ctx: &Contexte, v: &engagement::etats::Valide, departs: &engagement::departs::Departs, deja: &[AvenantParti]) -> R<Option<(Jour, bool)>> {
+    let etat = engagement::etats::etat_des_papiers(ctx, v, departs)?;
+    let Some(attend) = etat.attend.filter(|d| d.avenant.is_some() && matches!(etat.a_faire, engagement::etats::AFaire::Avenant { .. })) else { return Ok(None) };
+    let par_courriel = deja.iter().rev().find(|a| a.numero == attend.avenant).is_some_and(|a| a.par_courriel);
+    Ok(Some((attend.le.jour(), par_courriel)))
 }
 
 impl AvenantLu {
@@ -1547,11 +1565,12 @@ impl AvenantLu {
         } else {
             Encart::de(socle::ecran::EtatDEcran::Information, "", "Le contrat signé dit déjà tout ce que dit l'engagement : il n'y a rien à modifier.")
         }];
-        // UN SEUL PAPIER ATTEND SA SIGNATURE : l'avenant parti sous ce numero et pas revenu signe se refait sous lui.
-        if let Some(remplace) = avenants.iter().map(|a| &a.parti).rev().find(|a| a.numero == Some(self.numero) && a.signe.is_none()).filter(|_| n > 0) {
+        // UN SEUL PAPIER ATTEND SA SIGNATURE : l'avenant qui attend et se refait l'est par celui-ci (`avenant_remplace`).
+        if let Some((le, par_courriel)) = self.remplace.filter(|_| n > 0) {
             encarts.push(Encart::de(socle::ecran::EtatDEcran::Information, "", format!(
-                "Cet avenant remplace celui envoyé le {} : c'est celui-ci qu'il faut signer.",
-                remplace.quand.jour().jj_mm()
+                "Cet avenant remplace celui {} le {} : c'est celui-ci qu'il faut signer.",
+                if par_courriel { "envoyé" } else { "remis" },
+                le.jj_mm()
             )));
         }
         let dits = self.modifications.iter().filter_map(|m| m.phrase.clone().filter(|p| !p.is_empty()));
@@ -1591,6 +1610,7 @@ impl AvenantLu {
             numero: self.numero,
             effet: self.effet,
             modifications,
+            remplace: self.remplace,
             avenants,
             boite_liee: self.boite_liee,
             gestes,
@@ -1652,6 +1672,7 @@ fn avenant_compare_a(ctx: &Contexte, c: &ChargeAvenant, depuis: Option<engagemen
     // mois (ou a la date de l'avenant que la saisie de ce mois dit).
     // Ce que le papier signe a dit : la version sur laquelle il est parti, jamais une version enregistree depuis sans
     // envoi (`engagement::etats::version_du_papier`).
+    let apercu = depuis.is_none();
     let depuis = match depuis {
         Some(n) => n,
         None => match engagement::etats::dernier_papier_signe(&siens, &departs) {
@@ -1741,6 +1762,7 @@ fn avenant_compare_a(ctx: &Contexte, c: &ChargeAvenant, depuis: Option<engagemen
         numero,
         effet,
         modifications,
+        remplace: if apercu { avenant_remplace(ctx, &siens, &departs, &deja)? } else { None },
         avenants: deja,
         // Sans boite courriel, l'avenant s'imprime avec les contrats (`contrats-imprimer`) : rien ne part d'ici.
         boite_liee: crate::ouverture::boite_liee(ctx)?,
@@ -1813,6 +1835,7 @@ fn avenant_d_un_contrat_signe_ailleurs(ctx: &Contexte, c: &ChargeAvenant) -> R<O
         numero: numero_avenant,
         effet,
         modifications,
+        remplace: avenant_remplace(ctx, &v, &departs, &deja)?,
         avenants: deja,
         boite_liee: crate::ouverture::boite_liee(ctx)?,
         destinataire: p.salarie.email.dite().cloned(),

@@ -908,8 +908,8 @@ pub struct UnAvenant {
     /// L'avenant deja parti et pas revenu, qui repart tel quel (`Repris`) ; aucun : un avenant neuf, ecrit ici.
     pub repris: Option<Repris>,
     /// L'avenant neuf refait celui parti sous le meme numero, pas signe, le jour dit : un seul papier attend sa
-    /// signature, le message dit lequel signer.
-    pub remplace: Option<Jour>,
+    /// signature, le message dit lequel signer. Vrai : il etait parti par courriel (sinon remis en main propre).
+    pub remplace: Option<(Jour, bool)>,
 }
 
 /// L'AVENANT DEJA PARTI ET PAS REVENU, qui repart tel quel : sa piece, dans `sorties/<mois>/envoi/`, et comment il est
@@ -1188,9 +1188,10 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, par_salarie: &[(IdSalarie, Vec<Un
         (sujet, liste) = rappel_du_courriel(sujet, liste, &pieces, if aa.len() == 1 { RAPPEL_RELANCE_AVENANT } else { RAPPEL_RELANCE_AVENANTS });
         // UN SEUL PAPIER ATTEND : l'avenant refait dit lequel signer.
         for a in aa {
-            if let Some(le) = a.remplace {
+            if let Some((le, par_courriel)) = a.remplace {
                 let ce = if aa.len() == 1 { "Cet avenant".to_string() } else { format!("L'avenant n° {}", a.numero) };
-                liste.push_str(&format!("\n\n{} remplace celui envoyé le {} : c'est celui-ci qu'il faut signer.", ce, le.jj_mm()));
+                let parti = if par_courriel { "envoyé" } else { "remis" };
+                liste.push_str(&format!("\n\n{} remplace celui {} le {} : c'est celui-ci qu'il faut signer.", ce, parti, le.jj_mm()));
             }
         }
         if !joints.is_empty() {
