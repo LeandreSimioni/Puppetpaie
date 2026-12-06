@@ -258,7 +258,7 @@ pub(crate) fn refabriquer(ctx: &Contexte, chemin: &Path, mois: socle::mois::Mois
 /// `refabriquer`, sur ce que la fabrication en cours a deja lu (`lu`), ou sur ce qui se lit maintenant.
 fn refabriquer_sur(ctx: &Contexte, lu: Option<&Lu>, chemin: &Path, mois: Mois, nic: Option<&Nic>) -> R<Option<declarations::dsn::Fabriquee>> {
     // Un fichier qui n'est pas la (encore jamais ecrit) se fait ; un fichier qui ne se lit pas se refuse.
-    let octets = match std::fs::read(chemin) {
+    let octets = match socle::fichiers::octets(chemin) {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(os(chemin, e)),
@@ -1419,7 +1419,7 @@ fn paies_emportees(ctx: &Contexte, mois: Mois, l: &envois::journal::Ligne) -> R<
 /// s'effacent et le refus le dit : une piece refaite qui ne dit pas ce qui est parti ne se montre pas.
 fn garder_si_identique(l: &envois::journal::Ligne, ecrits: &[PathBuf]) -> R<()> {
     let premier = &ecrits[0];
-    let ecrit = std::fs::read(premier).map_err(|e| os(premier, e))?;
+    let ecrit = socle::fichiers::octets(premier).map_err(|e| os(premier, e))?;
     if l.empreinte() == Some(&Empreinte::des_octets(&ecrit).courte()) {
         return Ok(());
     }
@@ -1547,7 +1547,7 @@ pub(crate) fn contresigner(ctx: &Contexte, lignes: &[envois::journal::Ligne], co
 /// l'a ecrit (celle-ci, ou une plus ancienne qui a fait partir les memes octets : la relance d'un avenant reprend le
 /// PDF parti). Refus quand rien ne redonne l'empreinte. Le fichier `envoye` n'est pas reecrit.
 fn contrat_parti(ctx: &Contexte, lignes: &[envois::journal::Ligne], rang: usize, envoye: &Path, empreinte: &EmpreinteCourte) -> R<Vec<u8>> {
-    match std::fs::read(envoye) {
+    match socle::fichiers::octets(envoye) {
         Ok(o) if Empreinte::des_octets(&o).courte() == *empreinte => return Ok(o),
         // Le fichier a change, ou n'est plus la : il se refait.
         Ok(_change) => {}
@@ -1558,7 +1558,7 @@ fn contrat_parti(ctx: &Contexte, lignes: &[envois::journal::Ligne], rang: usize,
     let refait = envoye.with_extension("pdf.refait");
     let a_empreinte = |l: &envois::journal::Ligne| l.signature().is_some_and(|s| s.detail.contrats.iter().any(|c| c.fichier == nom && c.empreinte.as_ref() == Some(empreinte)));
     for r in (0..=rang).rev().filter(|r| a_empreinte(&lignes[*r])) {
-        let o = match refaire_le_contrat(ctx, lignes, r, envoye, &refait).and_then(|_| std::fs::read(&refait).map_err(|e| os(&refait, e))) {
+        let o = match refaire_le_contrat(ctx, lignes, r, envoye, &refait).and_then(|_| socle::fichiers::octets(&refait).map_err(|e| os(&refait, e))) {
             Ok(o) => {
                 socle::fichiers::effacer(&refait)?;
                 o

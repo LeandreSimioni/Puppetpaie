@@ -697,7 +697,7 @@ fn archive_deja_la(racine: &Path, canal: CanalDesRetours, retour: &Annonce) -> R
 fn piece_deja_la(racine: &Path, canal: CanalDesRetours, retour: &Annonce) -> R<Option<(Vec<u8>, PathBuf)>> {
     match archive_deja_la(racine, canal, retour)? {
         Some(chemin) => {
-            let contenu = std::fs::read(&chemin).map_err(|e| crate::etats::erreur_io(&e, &chemin))?;
+            let contenu = socle::fichiers::octets(&chemin).map_err(|e| crate::etats::erreur_io(&e, &chemin))?;
             Ok(Some((contenu, chemin)))
         }
         None => Ok(None),
@@ -1329,7 +1329,7 @@ pub fn reconstruire_effectifs(racine: &Path) -> R<Vec<crate::retours::PieceIllis
     let mut annees: BTreeMap<Annee, BTreeMap<TypeDeParametreNeores, EffectifEcrit>> = BTreeMap::new();
     for nom in &noms {
         let p = dossier.join(nom);
-        let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
+        let octets = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
         let mesures = match lire_crm118(&octets) {
             Ok(Some(m)) => m,
             Ok(None) => continue,

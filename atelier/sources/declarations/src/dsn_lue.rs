@@ -1107,7 +1107,7 @@ fn parcourir(dossier: &Path, out: &mut Vec<PathBuf>) -> R<()> {
 fn tete(chemin: &Path) -> std::io::Result<Vec<u8>> {
     use std::io::Read;
     let mut t = Vec::with_capacity(64);
-    std::fs::File::open(chemin)?.take(64).read_to_end(&mut t)?;
+    socle::fichiers::ouvrir(chemin)?.take(64).read_to_end(&mut t)?;
     Ok(t)
 }
 
@@ -1230,8 +1230,7 @@ fn premier<T: Clone>(a: &mut Option<T>, v: &Option<T>) {
 /// La DSN du fichier `chemin` (`lire`) ; `Ok(None)` si on ne le reconnait pas comme une DSN (`reconnaitre`). Un disque
 /// qui refuse se dit.
 pub fn lire_une_dsn(chemin: &Path) -> R<Option<DsnLue>> {
-    let octets = std::fs::read(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))?;
-    socle::compteurs::fichier_ouvert();
+    let octets = socle::fichiers::octets(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))?;
     if reconnaitre(&octets).is_err() {
         return Ok(None);
     }

@@ -59,7 +59,7 @@ pub fn trace_de_la_dsn(racine: &Path, fichier: &Path) -> R<Option<TraceDeLaDsn>>
     if let Some(t) = piece_notee(racine, fichier)?.and_then(|n| n.dsn) {
         return Ok(Some(t));
     }
-    let octets = std::fs::read(fichier).map_err(|e| os(fichier, e))?;
+    let octets = socle::fichiers::octets(fichier).map_err(|e| os(fichier, e))?;
     let nom = socle::fichiers::NomDeFichier::du(fichier)?;
     let lue = declarations::dsn_lue::relire(&octets, &nom)?;
     if let Some(n) = lue.non_lues.first() {

@@ -1051,7 +1051,7 @@ pub enum Lu<T> {
 /// La memoire du poste, en Mo : (totale, disponible).
 #[cfg(target_os = "linux")]
 fn memoire() -> (Lu<u64>, Lu<u64>) {
-    let t = match std::fs::read_to_string("/proc/meminfo") {
+    let t = match socle::fichiers::texte("/proc/meminfo") {
         Ok(t) => t,
         Err(e) => return (Lu::PasDit(e.to_string()), Lu::PasDit(e.to_string())),
     };
@@ -1169,7 +1169,7 @@ pub fn machine(racine: &Path) -> Machine {
     };
     // Les dernieres lignes du journal des mises a jour ; sans journal, aucune n'a eu lieu.
     let journal = crate::maj::dossier_maj(&base).join("journal.log");
-    let mises_a_jour: Vec<String> = match std::fs::read_to_string(&journal) {
+    let mises_a_jour: Vec<String> = match socle::fichiers::texte(&journal) {
         Ok(t) => {
             let l: Vec<&str> = t.lines().filter(|l| !l.trim().is_empty()).collect();
             l[l.len().saturating_sub(6)..].iter().map(|x| texte_en_forme(None, &chemin_sans_session(Path::new(x)), 200)).collect()

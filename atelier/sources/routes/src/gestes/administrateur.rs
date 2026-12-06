@@ -331,7 +331,7 @@ fn remplacer(chemin: &Path, octets: &[u8]) -> R<()> {
 
 /// Le fichier `chemin` tel qu'il est, pour le remettre (`None` : il n'existe pas).
 fn tel_qu_il_est(chemin: &Path) -> R<Option<Vec<u8>>> {
-    match std::fs::read(chemin) {
+    match socle::fichiers::octets(chemin) {
         Ok(o) => Ok(Some(o)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(socle::echec::du_disque(chemin, &e)),
@@ -587,7 +587,7 @@ pub struct TableauCompagnie {
 /// Ou en est un fichier DSN ecrit (mensuelle ou signalement), lu du journal : `None` quand un depot reel accepte de ce
 /// contenu est note. Les memes lectures que l'etape de depot du mois (`crate::etapes`, la route `etat-du-mois`).
 fn etape_du_fichier(ctx: &Contexte, lignes: &[envois::journal::Ligne], chemin: &Path, mensuelle: Option<Mois>) -> R<Option<Etape>> {
-    let octets = std::fs::read(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
+    let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
     let empreinte = socle::fichiers::Empreinte::des_octets(&octets).courte();
     if etats::deja_depose(lignes, documents::Acte::Dsn, &empreinte).is_some() {
         return Ok(None);

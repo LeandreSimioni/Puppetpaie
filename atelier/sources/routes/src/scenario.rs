@@ -392,7 +392,7 @@ impl std::fmt::Display for CeQueJoueLeGeste {
 /// Les gestes d'un scenario, lus tels qu'ils sont ecrits.
 pub fn lire(scenario: &Path) -> R<Vec<Geste>> {
     let f = scenario.join(GESTES);
-    let texte = std::fs::read_to_string(&f).map_err(|e| du_disque(&f, &e))?;
+    let texte = socle::fichiers::texte(&f).map_err(|e| du_disque(&f, &e))?;
     texte
         .lines()
         .enumerate()
@@ -820,7 +820,7 @@ fn fichiers_compares(racine: &Path) -> R<BTreeMap<CheminRelatif, PathBuf>> {
 
 /// Le contenu d'un fichier, le chemin de sa compagnie remplace par `<racine>` (un journal note des chemins).
 fn contenu(p: &Path, racine: &Path) -> R<Vec<u8>> {
-    let o = std::fs::read(p).map_err(|e| du_disque(p, &e))?;
+    let o = socle::fichiers::octets(p).map_err(|e| du_disque(p, &e))?;
     Ok(match String::from_utf8(o) {
         Ok(t) => t.replace(&racine.to_string_lossy().into_owned(), "<racine>").into_bytes(),
         Err(e) => e.into_bytes(),
@@ -1389,7 +1389,7 @@ mod enregistreur {
 
         /// Recopie un fichier dans `pieces/` (une fois par contenu) ; rend son empreinte.
         fn recopier(&self, p: &Path) -> R<socle::fichiers::Empreinte> {
-            let octets = std::fs::read(p).map_err(|e| du_disque(p, &e))?;
+            let octets = socle::fichiers::octets(p).map_err(|e| du_disque(p, &e))?;
             let sha = socle::fichiers::Empreinte::des_octets(&octets);
             let dest = self.dossier.join(PIECES).join(sha.texte());
             if !dest.exists() {

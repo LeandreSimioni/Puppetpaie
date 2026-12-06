@@ -397,7 +397,7 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
         // LES CERTIFICATS D'EMPLOI CONGES SPECTACLES du fichier : ils se lisent a part (`certificat_lu`), pas comme des
         // bulletins ; l'AER Cinéma Spectacle par ses champs, les AEM par leurs rubriques. Un fichier dont une de ces
         // lectures ne se fait pas n'est pas repris, et le dit.
-        let octets = std::fs::read(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
+        let octets = socle::fichiers::octets(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
         let lues = (import::certificat_lu::lire(&f.disque), import::aem_lu::lire_aer(&octets), import::aem_lu::lire(&f.disque));
         let (certificats_du_fichier, aer, aem) = match lues {
             (Ok(c), Ok(r), Ok(a)) => (c, r, a),

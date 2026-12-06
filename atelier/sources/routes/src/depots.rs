@@ -686,7 +686,7 @@ pub(crate) fn dpae(ctx: &Contexte, le_mois: Mois, selection: Option<&[EmbaucheDe
         let partiel = !marque.is_empty() || compagnie::pieces_ecrites::partie_le(&ctx.racine, &complet)?.is_some();
         let candidats = if !partiel { vec![complet].into_iter().filter(|c| c.is_file()).collect() } else { fichiers_partiels(&sortie, &etiq)? };
         for x in candidats {
-            let contenu = std::fs::read(&x).map_err(|e| socle::echec::du_disque(&x, &e).reclasser(Classe::Disque))?;
+            let contenu = socle::fichiers::octets(&x).map_err(|e| socle::echec::du_disque(&x, &e).reclasser(Classe::Disque))?;
             if declarations::dpae::meme_declaration(&latin1(&contenu), &voulu) {
                 pareils.push(x);
             }
@@ -1115,7 +1115,7 @@ pub(crate) fn lire_octets(chemin: &Path) -> R<Vec<u8>> {
     if chemin.as_os_str().as_encoded_bytes().contains(&0) {
         return Err(erreur(Classe::Illisible, "embedded null byte"));
     }
-    std::fs::read(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))
+    socle::fichiers::octets(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))
 }
 
 /// UNE EMBAUCHE QUE LE FICHIER DPAE DECLARE : le salarie (`?` s'il n'est pas de la configuration), son nom, son contrat

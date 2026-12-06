@@ -237,7 +237,7 @@ fn posee_dans_un_document(ctx: &Contexte, quoi: SorteDImage) -> R<Option<Octets>
     let Some((f, _)) = chemin_identite(&dossier_identite(ctx), quoi)? else {
         return Ok(None);
     };
-    let octets = std::fs::read(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(socle::echec::Classe::Disque))?;
+    let octets = socle::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(socle::echec::Classe::Disque))?;
     match dans_un_document(&octets, quoi) {
         Ok(poids) => Ok(Some(poids)),
         Err(r) if r.classe == fabrique_pdf::Classe::DefautDuLogiciel => Err(documents::fabrique::echec(r)),
@@ -263,7 +263,7 @@ fn image(ctx: &Contexte, c: ChargeQuoi) -> R<ImageDeLIdentite> {
     let quoi = c.quoi;
     let nom = nom_de(quoi);
     if let Some((f, format)) = chemin_identite(&dossier_identite(ctx), quoi)? {
-        let octets = std::fs::read(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(socle::echec::Classe::Disque))?;
+        let octets = socle::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(socle::echec::Classe::Disque))?;
         return Ok(ImageDeLIdentite { phrase: socle::phrase!("{} posé, en {}.", nom, format.nom().to_uppercase()), media: format.mime().to_string(), image: socle::base64::ecrire(&octets) });
     }
     match (quoi, documents::cachet::svg(&ctx.entreprise)) {

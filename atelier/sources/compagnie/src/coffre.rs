@@ -411,7 +411,7 @@ fn existe(p: &Path) -> R<bool> {
 }
 
 fn lire_octets(p: &Path) -> R<Vec<u8>> {
-    std::fs::read(p).map_err(|e| oserr(&e, p))
+    socle::fichiers::octets(p).map_err(|e| oserr(&e, p))
 }
 
 /// La cle du poste telle qu'elle est posee. Une cle plus courte que 32 octets peut etre celle qu'une autre commande

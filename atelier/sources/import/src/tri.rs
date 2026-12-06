@@ -295,7 +295,7 @@ impl Trieur {
     /// Un fichier : son empreinte, puis ce que son contenu dit.
     fn classer(&mut self, rel: CheminRelatif, disque: PathBuf, archive: Option<&CheminRelatif>, profondeur: usize) -> R<()> {
         let mut f = self.nouveau(rel, disque, archive);
-        let octets = match std::fs::read(&f.disque) {
+        let octets = match socle::fichiers::octets(&f.disque) {
             Ok(o) => o,
             Err(e) => {
                 f.sorte = Sorte::Illisible;

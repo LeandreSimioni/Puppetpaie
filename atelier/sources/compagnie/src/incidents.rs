@@ -970,7 +970,7 @@ fn systeme() -> String {
             Err(e) => format!("macOS (version illisible : {})", e),
         },
         _ => {
-            let nomme = match std::fs::read_to_string("/etc/os-release") {
+            let nomme = match socle::fichiers::texte("/etc/os-release") {
                 Ok(t) => t.lines().find_map(|l| l.strip_prefix("PRETTY_NAME=").map(|v| v.trim().trim_matches('"').to_string())),
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
                 Err(e) => Some(format!("Linux (os-release illisible : {})", e)),
@@ -978,7 +978,7 @@ fn systeme() -> String {
             if let Some(nom) = nomme {
                 return nom;
             }
-            match std::fs::read_to_string("/proc/sys/kernel/osrelease") {
+            match socle::fichiers::texte("/proc/sys/kernel/osrelease") {
                 Ok(t) => format!("Linux {}", t.trim()),
                 Err(e) => format!("Linux (version illisible : {})", e),
             }

@@ -199,9 +199,7 @@ fn verrou<T>(m: &Mutex<T>) -> R<std::sync::MutexGuard<'_, T>> {
 
 fn lire_texte(nom: &str) -> R<String> {
     let p = dossier_du_code().join(DOSSIER).join(nom);
-    let t = std::fs::read_to_string(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
-    socle::compteurs::fichier_ouvert();
-    Ok(t)
+    socle::fichiers::texte(&p).map_err(|e| socle::echec::du_disque(&p, &e))
 }
 
 fn construire() -> R<Tables> {

@@ -23,7 +23,8 @@ crate::noms_fermes! {
         FeuillesLues = "feuilles lues",
         /// Un fichier pose a sa place, quel qu'il soit : une feuille, un journal, une piece, un cache (`ecriture::poser`).
         FichiersEcrits = "fichiers ecrits",
-        /// Un fichier dont les octets se lisent sur le disque (`fichier_ouvert`).
+        /// Un fichier dont les octets se lisent sur le disque, par la seule lecture du logiciel (`fichiers::octets`,
+        /// `fichiers::texte`, `fichiers::ouvrir`).
         FichiersOuverts = "fichiers ouverts",
         /// Un fichier ouvert pendant le calcul d'une paie (`CalculDUnePaie`) : un calcul n'ouvre aucun fichier.
         FichiersOuvertsPendantUnCalcul = "fichiers ouverts pendant un calcul",
@@ -174,9 +175,9 @@ pub fn mesurer<T>(e: Etape, faire: impl FnOnce() -> T) -> T {
     fait
 }
 
-/// UN FICHIER DONT LES OCTETS SE LISENT : il compte, et, pendant le calcul d'une paie, il compte aussi la. Les lectures
-/// du socle l'appellent ; une crate qui lit un fichier sans elles (`std::fs::read`) l'appelle la ou elle le lit.
-pub fn fichier_ouvert() {
+/// UN FICHIER DONT LES OCTETS SE LISENT : il compte, et, pendant le calcul d'une paie, il compte aussi la. Seule la
+/// lecture du disque du socle l'appelle (`fichiers::octets`, `texte`, `ouvrir`), par ou passe toute lecture du logiciel.
+pub(crate) fn fichier_ouvert() {
     GESTE.with(|g| {
         let mut g = g.borrow_mut();
         g.compteurs.valeurs[rang(Compteur::FichiersOuverts)] += 1;
@@ -186,8 +187,8 @@ pub fn fichier_ouvert() {
     });
 }
 
-/// Un fichier cherche et absent (comme `fichier_ouvert`, pour qui le cherche sans les lectures du socle).
-pub fn fichier_absent() {
+/// Un fichier cherche et absent (`fichiers::octets`, `fichiers::existe`, une signature demandee).
+pub(crate) fn fichier_absent() {
     compter(Compteur::FichiersAbsents);
 }
 

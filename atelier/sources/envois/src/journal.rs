@@ -319,7 +319,7 @@ fn a_jour<'t>(tenus: &'t mut HashMap<PathBuf, Tenu>, p: &Path) -> R<&'t mut Tenu
     if tenus.get(p).is_some_and(|t| t.vu == vu) {
         return Ok(tenus.entry(p.to_path_buf()).or_default());
     }
-    let octets = std::fs::read(p).map_err(|e| socle::echec::du_disque(&p, &e))?;
+    let octets = socle::fichiers::octets(p).map_err(|e| socle::echec::du_disque(&p, &e))?;
     // Ce qui a ete lu reste en tete du fichier, puisqu'on n'y fait qu'ajouter : seul le reste se replie. Un fichier
     // qui ne commence plus par ce qui a ete lu (un journal remplace) se replie en entier.
     let mut t = match tenus.remove(p) {
@@ -385,7 +385,7 @@ fn ajouter(racine: &Path, faire: impl FnOnce(&Journal, &HashMap<IdDEnvoi, usize>
 /// n'est a garder.
 pub fn ne_garder_que(racine: &Path, garder: impl Fn(&Ligne) -> bool) -> R<()> {
     let p = chemin(racine);
-    let octets = match std::fs::read(&p) {
+    let octets = match socle::fichiers::octets(&p) {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(e) => return Err(socle::echec::du_disque(&p, &e)),

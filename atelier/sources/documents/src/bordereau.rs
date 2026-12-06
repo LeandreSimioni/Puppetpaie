@@ -169,7 +169,7 @@ fn enregistrements(texte: &str) -> Vec<Vec<String>> {
 
 /// Code -> lignes de la table.
 fn lire(chemin: &Path) -> R<Table> {
-    let octets = std::fs::read(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
+    let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
     let texte = String::from_utf8(octets).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
     // Le BOM d'un fichier enregistre par un tableur n'est pas une donnee.
     let texte = match texte.strip_prefix('\u{feff}') {

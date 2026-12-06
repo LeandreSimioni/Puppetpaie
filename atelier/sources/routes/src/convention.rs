@@ -516,7 +516,7 @@ pub(crate) fn poser_le_texte_envoye(racine: &std::path::Path, idcc: &Idcc) -> R<
     let envoye = envoye_sous(&socle::fichiers::dossier_du_code(), idcc);
     let octets = octets_envoyes(&envoye)?.ok_or_else(|| socle::echec::du_disque(&envoye, &std::io::Error::from(std::io::ErrorKind::NotFound)))?;
     let chemin = fichier_de(racine, idcc)?;
-    match std::fs::read(&chemin) {
+    match socle::fichiers::octets(&chemin) {
         Ok(garde) if garde == octets => return Ok(()),
         Ok(_) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
@@ -542,7 +542,7 @@ pub(crate) fn texte_envoye(idcc: &Idcc) -> R<Option<TexteDeLaConvention>> {
 /// Les octets du texte envoye `envoye`, decompresses ; aucun s'il n'est pas la.
 fn octets_envoyes(envoye: &std::path::Path) -> R<Option<Vec<u8>>> {
     use std::io::Read as _;
-    let compresse = match std::fs::read(envoye) {
+    let compresse = match socle::fichiers::octets(envoye) {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(socle::echec::du_disque(envoye, &e)),

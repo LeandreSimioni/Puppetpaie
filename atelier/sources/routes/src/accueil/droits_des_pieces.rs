@@ -1268,7 +1268,7 @@ const ACCEPTEES: &str = "Déposez des bulletins de paie, des AEM ou des certific
 pub(crate) fn est_une_image(chemin: &Path) -> R<bool> {
     use std::io::Read;
     let mut tete = [0u8; 8];
-    let lus = std::fs::File::open(chemin)
+    let lus = socle::fichiers::ouvrir(chemin)
         .and_then(|mut f| f.read(&mut tete))
         .map_err(|e| socle::echec::du_disque(chemin, &e).reclasser(Classe::Disque))?;
     let tete = &tete[..lus];
@@ -2408,7 +2408,7 @@ fn lire_le_dossier(
                 // bulletins, comme a l'import (`importation::bulletins`) ; ses autres pages se lisent ensuite.
                 let mut pages_certificats = std::collections::HashSet::new();
                 let mut certificats_lus = 0usize;
-                let octets = std::fs::read(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
+                let octets = socle::fichiers::octets(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
                 let (certificats, aem, aer) = match (import::certificat_lu::lire(&f.disque), import::aem_lu::lire(&f.disque), import::aem_lu::lire_aer(&octets)) {
                     (Ok(c), Ok(a), Ok(r)) => (c, a, r),
                     (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) => {

@@ -925,8 +925,8 @@ fn copier_repris(ctx: &Contexte, lu: &crate::importation::bulletins::DossierLu) 
         let source = &lu.tri.fichiers[*i].disque;
         let cible = dossier.join(nom);
         if cible.exists() {
-            let a = std::fs::read(source).map_err(|e| en_os(&e, source))?;
-            let b = std::fs::read(&cible).map_err(|e| en_os(&e, &cible))?;
+            let a = socle::fichiers::octets(source).map_err(|e| en_os(&e, source))?;
+            let b = socle::fichiers::octets(&cible).map_err(|e| en_os(&e, &cible))?;
             if a == b {
                 identiques += 1;
                 noms.push(nom.clone());

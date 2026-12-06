@@ -163,7 +163,7 @@ fn entrees_des_fictives(code: &Path) -> R<(Vec<Entree>, Vec<(String, Vec<u8>)>, 
     for rel in fictives_livrees(code)? {
         let r = rel.to_string_lossy().replace('\\', "/");
         let chemin = dossier.join(&rel);
-        let sha = Empreinte::des_octets(&std::fs::read(&chemin).map_err(|e| du_disque(&chemin, &e))?);
+        let sha = Empreinte::des_octets(&socle::fichiers::octets(&chemin).map_err(|e| du_disque(&chemin, &e))?);
         toute.update(format!("{}/{}\t{}\n", racine, r, sha).as_bytes());
         if let Some((fictive, dedans)) = r.split_once('/') {
             par_fictive.entry(fictive.to_string()).or_default().update(format!("{}\t{}\n", dedans, sha).as_bytes());
@@ -196,7 +196,7 @@ fn zipper(entrees: &[Entree], en_plus: &[(String, Vec<u8>)]) -> R<Vec<u8>> {
     };
     for (nom, chemin, executable) in entrees {
         z.start_file(nom.as_str(), options(*executable)).map_err(|e| refus(e.to_string()))?;
-        z.write_all(&std::fs::read(chemin).map_err(|e| du_disque(chemin, &e))?).map_err(|e| refus(e.to_string()))?;
+        z.write_all(&socle::fichiers::octets(chemin).map_err(|e| du_disque(chemin, &e))?).map_err(|e| refus(e.to_string()))?;
     }
     for (nom, octets) in en_plus {
         z.start_file(nom.as_str(), options(false)).map_err(|e| refus(e.to_string()))?;
@@ -257,7 +257,7 @@ pub fn archiver_la_demo(code: &Path, sortie: &Path) -> R<Vec<NomDeFichier>> {
         let mut tar = Vec::new();
         for (nom, chemin, _) in &entrees {
             if let Some(rel) = nom.strip_prefix(&tete) {
-                let octets = std::fs::read(chemin).map_err(|e| du_disque(chemin, &e))?;
+                let octets = socle::fichiers::octets(chemin).map_err(|e| du_disque(chemin, &e))?;
                 entree_tar(&mut tar, rel.as_bytes(), &octets);
             }
         }

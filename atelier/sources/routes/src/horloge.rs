@@ -284,7 +284,7 @@ fn deposer_les_dsn(
     for chemin in chemins {
         let p = chemin.as_path();
         let nom = socle::fichiers::NomDeFichier::du(p)?;
-        let octets = std::fs::read(p).map_err(|e| socle::echec::du_disque(p, &e))?;
+        let octets = socle::fichiers::octets(p).map_err(|e| socle::echec::du_disque(p, &e))?;
         // LA DEMANDE DE TAUX NE PART QU'AVEC LA DPAE (`depot_acte::deposer_dpae`) : un signalement d'amorcage reste d'un
         // essai ne part pas avec la DSN du mois. La nature : ce que sa fabrication a note (`trace_de_la_dsn`).
         let nature = compagnie::pieces_ecrites::trace_de_la_dsn(&ctx.racine, p)?.map(|t| t.nature);
@@ -1002,7 +1002,7 @@ fn empreinte_du_mois(racine: &Path, mois: Mois) -> R<EmpreinteCourte> {
     let saisie = format!("{:?}", engagement::stock::empreinte_de_la_saisie_du_mois(racine, mois, None)?.map(|e| e.to_string()));
     let mut tout = saisie.into_bytes();
     for f in [engagement::imprevus::dossier(racine).join(format!("{}.json", mois)), engagement::imprevus::dossier(racine).join("obligations.json")] {
-        let octets = if socle::fichiers::existe(&f) { Some(std::fs::read(&f).map_err(|e| socle::echec::du_disque(&f, &e))?) } else { None };
+        let octets = if socle::fichiers::existe(&f) { Some(socle::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e))?) } else { None };
         tout.extend(format!("{:?}", octets.map(|o| Empreinte::des_octets(&o).to_string())).into_bytes());
     }
     Ok(Empreinte::des_octets(&tout).courte())
@@ -1095,7 +1095,7 @@ mod tests {
                 if p.is_dir() {
                     marche(&p, racine, out);
                 } else {
-                    out.push((p.strip_prefix(racine).unwrap().to_string_lossy().into_owned(), std::fs::read(&p).unwrap()));
+                    out.push((p.strip_prefix(racine).unwrap().to_string_lossy().into_owned(), socle::fichiers::octets(&p).unwrap()));
                 }
             }
         }

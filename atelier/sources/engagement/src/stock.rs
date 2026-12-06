@@ -419,15 +419,11 @@ pub fn tel_quel(racine: &Path, mois: Mois) -> R<Option<TelQuel>> {
 pub(crate) fn tel_quel_dans(racine: &Path, d: Dossier, mois: Mois) -> R<Option<TelQuel>> {
     let p = chemin_dans(racine, d, mois);
     let disque = |e: &std::io::Error| socle::echec::du_disque(&p, e).reclasser(socle::echec::Classe::Disque);
-    let octets = match std::fs::read(&p) {
+    let octets = match socle::fichiers::octets(&p) {
         Ok(o) => o,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            socle::compteurs::fichier_absent();
-            return Ok(None);
-        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(disque(&e)),
     };
-    socle::compteurs::fichier_ouvert();
     let meta = std::fs::metadata(&p).map_err(|e| disque(&e))?;
     Ok(Some(TelQuel { nom: format!("{}/{}.json", d.nom(), mois), octets, meta }))
 }

@@ -76,7 +76,7 @@ fn siren(ent: &droit::fiche::ChampsEntreprise) -> Result<Siren, Echec> {
 pub fn dernier_ordre_des_bilans(racine: &Path, siren: &Siren) -> Result<Option<(NumeroDOrdre, Option<IdDeFlux>)>, Echec> {
     let mut dernier: Option<(NumeroDOrdre, Option<IdDeFlux>)> = None;
     for (nom, p) in bilans_archives(racine)? {
-        let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
+        let octets = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
         let Some(flux) = crate::releve_retours::flux_de_l_archive(&nom) else { continue };
         let flux = Some(flux).filter(|f| *f != "sansflux").and_then(IdDeFlux::lu);
         for d in crate::retours::declarations_du_bilan(&octets)? {
@@ -295,7 +295,7 @@ pub fn dernier_ordre_des_mensuelles(racine: &Path, siren: &Siren, base: Mode, co
     // Avant le premier bilan lu : aucune mensuelle vue.
     let mut vues = MensuellesVues { ordre: None, du_mois_acceptee: false };
     for (_, p) in bilans_archives(racine)? {
-        let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
+        let octets = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
         let Some(bilan) = crate::retours::bilan_si_xml(&octets)? else { continue };
         if bilan.essai_reel != Some(base) {
             continue;

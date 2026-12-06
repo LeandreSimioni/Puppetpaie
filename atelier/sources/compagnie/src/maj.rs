@@ -546,7 +546,7 @@ fn lire_depot_suivi(depot: &DepotDesMisesAJour, nom: &NomDeFichier, suivre: &dyn
         DepotDesMisesAJour::Dossier(dossier) => {
             let p = dossier.join(nom);
             let dit = |e: std::io::Error| (EchecDeMiseAJour::Introuvable, socle::echec::du_disque(&p, &e));
-            let mut f = std::fs::File::open(&p).map_err(dit)?;
+            let mut f = socle::fichiers::ouvrir(&p).map_err(dit)?;
             let annonces = f.metadata().map_err(dit)?.len();
             return lire_tout(&mut f, Some(annonces)).map_err(dit);
         }

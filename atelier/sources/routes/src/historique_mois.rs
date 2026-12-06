@@ -1129,7 +1129,7 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
         (None, None) => PieceDuRetour::Aucune,
         _ => match piece_du_retour(racine, canal, flux, nature, publication) {
             Ok(None) => PieceDuRetour::Aucune,
-            Ok(Some(p)) => match std::fs::read(&p) {
+            Ok(Some(p)) => match socle::fichiers::octets(&p) {
                 Ok(o) => {
                     let mut l = lire_piece(&o, canal, nature, format);
                     // UN SIGNALEMENT REFUSE B1-208-10 : la conduite a tenir se lit sous son bilan, comme le releve la dit

@@ -903,7 +903,7 @@ pub fn remplacer_la_fictive(racine: &Path, neuve: &Path) -> R<()> {
     retirer_dossier(&ancienne)?;
     for rel in PROPRES_AU_POSTE {
         let source = rel.dans(racine);
-        let octets = match std::fs::read(&source) {
+        let octets = match socle::fichiers::octets(&source) {
             Ok(o) => o,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
             Err(e) => return Err(socle::echec::du_disque(&source, &e)),

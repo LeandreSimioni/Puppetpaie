@@ -48,7 +48,7 @@ pub fn courriels(racine: &Path) -> R<Vec<(String, Vec<u8>)>> {
     noms.into_iter()
         .map(|n| {
             let chemin = dossier.join(&n);
-            let o = std::fs::read(&chemin).map_err(|e| du_disque(&chemin, &e))?;
+            let o = socle::fichiers::octets(&chemin).map_err(|e| du_disque(&chemin, &e))?;
             Ok((n, o))
         })
         .collect()

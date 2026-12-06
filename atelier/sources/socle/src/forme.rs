@@ -1734,16 +1734,14 @@ pub fn partagee<T: DeserializeOwned + Send + Sync + 'static>(chemin: &Path, phra
         return lu.map(en_t).transpose();
     }
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    let octets = match std::fs::read(chemin) {
+    let octets = match crate::fichiers::octets(chemin) {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            crate::compteurs::fichier_absent();
             garder_dans_le_geste(cle, None);
             return Ok(None);
         }
         Err(e) => return Err(crate::fichiers::panne(&e, chemin)),
     };
-    crate::compteurs::fichier_ouvert();
     let deja = crate::memoire::tenu(cache).get(&cle).filter(|(vus, _)| **vus == octets).map(|(_, f)| f.clone());
     let f = match deja {
         Some(f) => f,

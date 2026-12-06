@@ -87,7 +87,7 @@ fn phrase_repetition(quoi: &str, etat: &etats::Repetition) -> String {
 /// DE SECOURS EST VOULUE, et elle est tracee : un motif ECRIT (dix caracteres au moins) passe outre ; ce
 /// qu'on refuse, c'est le contournement SILENCIEUX.
 fn exiger_repetition(lignes: &[Ligne], quoi: Acte, chemin: &Path, contournement: &str) -> R<Ouverture> {
-    let octets = std::fs::read(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
+    let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
     let nom = NomDeFichier::du(chemin)?;
     let etat = etats::repetition(lignes, quoi, &Empreinte::des_octets(&octets).courte(), &nom);
     // UN REEL NE PART QUE SUR LE BILAN LU DE SON TEST : l'accuse d'enregistrement dit
@@ -716,7 +716,7 @@ pub(crate) fn deposer_les_amorcages(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
     };
     // Le fichier a-t-il deja sa repetition conforme ? Un fichier ou un journal qui ne se lit pas se dit.
     let repetition = |f: &Path| -> R<etats::Repetition> {
-        let octets = std::fs::read(f).map_err(|e| socle::echec::du_disque(f, &e))?;
+        let octets = socle::fichiers::octets(f).map_err(|e| socle::echec::du_disque(f, &e))?;
         let lignes = envois::journal::lu(&ctx.racine)?.lignes;
         let nom = NomDeFichier::du(f)?;
         Ok(etats::repetition(&lignes, Acte::Dsn, &Empreinte::des_octets(&octets).courte(), &nom))

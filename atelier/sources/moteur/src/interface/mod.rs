@@ -330,7 +330,7 @@ fn empreinte() -> String {
     for (nom, _) in &noms {
         h.update(nom.as_bytes());
         h.update([0u8]);
-        match std::fs::read(ressources().join(nom)) {
+        match socle::fichiers::octets(ressources().join(nom)) {
             Ok(o) => {
                 h.update((o.len() as u64).to_le_bytes());
                 h.update(&o);
@@ -378,7 +378,7 @@ fn fichier_de_la_page(chemin: &str) -> R<Option<(Vec<u8>, &'static str)>> {
     if !vrai.starts_with(&racine) || !vrai.is_file() {
         return Ok(None);
     }
-    std::fs::read(&vrai).map(|o| Some((o, mime))).map_err(|e| socle::echec::du_disque(&vrai, &e))
+    socle::fichiers::octets(&vrai).map(|o| Some((o, mime))).map_err(|e| socle::echec::du_disque(&vrai, &e))
 }
 
 /// Le fichier du jeton d'une fenetre, dans son dossier sur le poste (`navigateur::dossier_local`), hors de toute
@@ -390,7 +390,7 @@ const JETON_DE_LA_FENETRE: socle::fichiers::NomDeFichier = socle::fichiers::NomD
 /// previsible.
 fn jeton(local: &Path) -> R<socle::secret::Secret> {
     let p = local.join(JETON_DE_LA_FENETRE);
-    match std::fs::read_to_string(&p) {
+    match socle::fichiers::texte(&p) {
         Ok(j) => {
             let j = j.trim();
             if j.len() >= 24 && j.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
@@ -427,7 +427,7 @@ fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
 /// Le logo d'une tuile, pose dans la page ; un logo qui ne se lit pas laisse l'initiale, et le dit sur la sortie d'erreur.
 fn logo_en_ligne(logo: &Path) -> Option<String> {
     let mime = if logo.extension().is_some_and(|e| e == "svg") { "image/svg+xml" } else { "image/png" };
-    match std::fs::read(logo) {
+    match socle::fichiers::octets(logo) {
         Ok(o) => Some(format!("data:{};base64,{}", mime, socle::base64::ecrire(&o))),
         Err(e) => {
             eprintln!("Un logo de l'accueil ne se lit pas : {}", socle::echec::du_disque(&logo, &e).en_lignes());
@@ -521,7 +521,7 @@ fn style_de_la_compagnie(racine: &Path) -> R<String> {
 /// (`droit::texte_de_convention::adresse`).
 fn page_de_la_convention(racine: &Path, reponse: &RouteReponse) -> R<String> {
     let chemin = ressources().join("convention.html");
-    let brut = std::fs::read_to_string(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
+    let brut = socle::fichiers::texte(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
     Ok(brut
         .replace("{{EMPREINTE}}", &empreinte())
         .replace("{{STYLE_COMPAGNIE}}", &style_de_la_compagnie(racine)?)
@@ -530,7 +530,7 @@ fn page_de_la_convention(racine: &Path, reponse: &RouteReponse) -> R<String> {
 
 /// La page du logiciel, telle que la fenetre la recoit (publique pour `tests/interface_fichiers.rs`).
 pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]) -> R<String> {
-    let brut = std::fs::read_to_string(ressources().join("index.html")).map_err(|e| socle::echec::du_disque(&ressources().join("index.html"), &e))?;
+    let brut = socle::fichiers::texte(ressources().join("index.html")).map_err(|e| socle::echec::du_disque(&ressources().join("index.html"), &e))?;
     let copie = installation::est_copie(racine);
     let mut p = brut
         .replace("{{JETON}}", jeton.devoiler())

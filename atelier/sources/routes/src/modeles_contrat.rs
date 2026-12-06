@@ -258,7 +258,7 @@ fn disque(chemin: &Path, e: std::io::Error) -> Echec {
 }
 
 fn lire_texte(chemin: &Path) -> R<String> {
-    std::fs::read_to_string(chemin).map_err(|e| disque(chemin, e))
+    socle::fichiers::texte(chemin).map_err(|e| disque(chemin, e))
 }
 
 /// Les modeles de la compagnie ; aucun fichier : elle n'en a fait aucun.

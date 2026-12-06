@@ -583,15 +583,9 @@ impl<S: TryFrom<String, Error = crate::echec::Echec>, L: TryFrom<String, Error =
 /// Ce que vaut un fichier pour l'empreinte : le hachage de son contenu, `absent` s'il n'existe pas, `illisible` (et la
 /// raison) s'il ne se lit pas.
 pub fn empreinte_fichier(chemin: &Path) -> ValeurLue {
-    match std::fs::read(chemin) {
-        Ok(o) => {
-            crate::compteurs::fichier_ouvert();
-            ValeurLue::Empreinte(empreinte_des_octets(chemin, o))
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            crate::compteurs::fichier_absent();
-            ValeurLue::Absent
-        }
+    match octets(chemin) {
+        Ok(o) => ValeurLue::Empreinte(empreinte_des_octets(chemin, o)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => ValeurLue::Absent,
         Err(e) => ValeurLue::Illisible(e.to_string()),
     }
 }
@@ -650,20 +644,44 @@ pub fn noter_si_besoin(chemin: &Path) {
     }
 }
 
+/// LES OCTETS DU FICHIER `chemin`, LUS DU DISQUE : le seul chemin du logiciel vers `std::fs::read`. Chaque lecture compte
+/// (`compteurs::fichier_ouvert`, et pendant le calcul d'une paie, ouverte pendant un calcul), chaque fichier cherche et
+/// absent aussi (`compteurs::fichier_absent`) : un fichier lu sans lui ne se verrait pas dans les compteurs d'un geste.
+pub fn octets(chemin: impl AsRef<Path>) -> std::io::Result<Vec<u8>> {
+    compte(std::fs::read(chemin.as_ref()))
+}
+
+/// Le texte UTF-8 du fichier `chemin`, lu du disque par `octets` (ce que fait `std::fs::read_to_string`).
+pub fn texte(chemin: impl AsRef<Path>) -> std::io::Result<String> {
+    String::from_utf8(octets(chemin)?).map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "stream did not contain valid UTF-8"))
+}
+
+/// LE FICHIER `chemin` OUVERT POUR EN LIRE LES OCTETS PEU A PEU (une archive, un classeur, un envoi par morceaux, une
+/// en-tete) : le seul chemin du logiciel vers `std::fs::File::open` pour lire ; il compte comme `octets`.
+pub fn ouvrir(chemin: impl AsRef<Path>) -> std::io::Result<std::fs::File> {
+    compte(std::fs::File::open(chemin.as_ref()))
+}
+
+/// Une lecture du disque comptee : ouverte, ou cherchee et absente.
+fn compte<T>(lu: std::io::Result<T>) -> std::io::Result<T> {
+    match &lu {
+        Ok(_) => crate::compteurs::fichier_ouvert(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => crate::compteurs::fichier_absent(),
+        Err(_) => {}
+    }
+    lu
+}
+
 /// `std::fs::read_to_string`, note au registre.
 pub fn lire_texte(chemin: &Path) -> std::io::Result<String> {
-    match std::fs::read(chemin) {
+    match octets(chemin) {
         Ok(o) => {
-            crate::compteurs::fichier_ouvert();
             if suivi() {
                 noter(FICHIER, chemin, ValeurLue::Empreinte(empreinte_des_octets(chemin, o.clone())));
             }
             String::from_utf8(o).map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "stream did not contain valid UTF-8"))
         }
         Err(e) => {
-            if e.kind() == std::io::ErrorKind::NotFound {
-                crate::compteurs::fichier_absent();
-            }
             noter(FICHIER, chemin, ValeurLue::Absent);
             Err(e)
         }
@@ -1428,8 +1446,7 @@ impl Empreinte {
 
     /// L'empreinte du contenu du fichier `chemin`, ou la panne qui empeche de le lire.
     pub fn du_fichier(chemin: &Path) -> R<Empreinte> {
-        let o = std::fs::read(chemin).map_err(|e| crate::echec::du_disque(chemin, &e))?;
-        crate::compteurs::fichier_ouvert();
+        let o = octets(chemin).map_err(|e| crate::echec::du_disque(chemin, &e))?;
         Ok(Empreinte::des_octets(&o))
     }
 

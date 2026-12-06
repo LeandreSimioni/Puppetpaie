@@ -117,23 +117,16 @@ fn illisible(archive: &Path, e: impl std::fmt::Display) -> socle::echec::Echec {
 
 /// L'archive `archive`, ouverte.
 fn ouverte(archive: &Path) -> R<zip::ZipArchive<std::fs::File>> {
-    let f = std::fs::File::open(archive).map_err(|e| socle::echec::du_disque(archive, &e).reclasser(Classe::Disque))?;
-    socle::compteurs::fichier_ouvert();
+    let f = socle::fichiers::ouvrir(archive).map_err(|e| socle::echec::du_disque(archive, &e).reclasser(Classe::Disque))?;
     zip::ZipArchive::new(f).map_err(|e| illisible(archive, e))
 }
 
 /// L'archive `archive`, ouverte pour prendre une piece : aucune si elle n'existe plus (l'annee n'a plus de pieces) ;
 /// une archive presente qui ne se lit pas se dit, a ce geste.
 fn ouverte_si_la(archive: &Path) -> R<Option<zip::ZipArchive<std::fs::File>>> {
-    match std::fs::File::open(archive) {
-        Ok(f) => {
-            socle::compteurs::fichier_ouvert();
-            zip::ZipArchive::new(f).map(Some).map_err(|e| illisible(archive, e))
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            socle::compteurs::fichier_absent();
-            Ok(None)
-        }
+    match socle::fichiers::ouvrir(archive) {
+        Ok(f) => zip::ZipArchive::new(f).map(Some).map_err(|e| illisible(archive, e)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(socle::echec::du_disque(archive, &e).reclasser(Classe::Disque)),
     }
 }
@@ -250,15 +243,9 @@ impl SortiesDuMois {
         match self {
             SortiesDuMois::EnVrac { racine, .. } => {
                 let p = self.chemin_de(d, nom).dans(racine);
-                match std::fs::read(&p) {
-                    Ok(o) => {
-                        socle::compteurs::fichier_ouvert();
-                        Ok(Some(o))
-                    }
-                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                        socle::compteurs::fichier_absent();
-                        Ok(None)
-                    }
+                match socle::fichiers::octets(&p) {
+                    Ok(o) => Ok(Some(o)),
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
                     Err(e) => Err(socle::echec::du_disque(&p, &e).reclasser(Classe::Disque)),
                 }
             }
@@ -285,7 +272,7 @@ impl SortiesDuMois {
                 let p = self.chemin_de(d, nom).dans(&copies().join("lecture"));
                 // Une copie deja posee, identique, ne se reecrit pas : un lecteur PDF qui la garde ouverte (Windows) ne
                 // fait pas echouer celui qui la relit.
-                if std::fs::read(&p).ok().as_ref() != Some(&o) {
+                if socle::fichiers::octets(&p).ok().as_ref() != Some(&o) {
                     poser(&p, &o)?;
                 }
                 Ok(Some(p))
@@ -356,7 +343,7 @@ impl SortiesDuMois {
         let mut ecrits: Vec<(String, Vec<u8>)> = Vec::new();
         for p in fichiers_sous(&dossier)? {
             let rel = CheminRelatif::sous(&copie, &p)?;
-            let o = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
+            let o = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
             if avant.get(rel.texte()) != Some(&o) {
                 ecrits.push((rel.texte().to_string(), o));
             }
@@ -443,7 +430,7 @@ fn fichiers_sous(d: &Path) -> R<Vec<PathBuf>> {
 fn ranger(racine: &Path, annee: Annee, archive: &Path, mut ecrits: Vec<(String, Vec<u8>)>) -> R<()> {
     use std::io::Write;
     let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-    let ancienne = std::fs::read(archive).map_err(|e| socle::echec::du_disque(archive, &e).reclasser(Classe::Disque))?;
+    let ancienne = socle::fichiers::octets(archive).map_err(|e| socle::echec::du_disque(archive, &e).reclasser(Classe::Disque))?;
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(ancienne)).map_err(|e| illisible(archive, e))?;
     let mut w = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     for i in 0..z.len() {
