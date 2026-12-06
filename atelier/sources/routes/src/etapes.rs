@@ -2147,6 +2147,9 @@ impl<'a> Moteur<'a> {
             let place = p.engagement.place_du_mois()?;
             // Son etablissement (NIC) : la DSN qui le porte.
             let etablissement = nic_de_l_engagement(self.ctx, e)?;
+            // SES PAPIERS A SIGNER, leur seule decision.
+            let papier = papiers_de(self.ctx, e, &departs)?;
+            let papier = papier.as_ref();
             // LES ECHEANCES de l'engagement : sa DPAE (L. 1221-10) et la remise de son contrat (L. 1242-13, ou la couche
             // de la convention), `droit::echeances`. Les documents n'en ont pas : chaque compagnie les envoie quand elle
             // veut, souvent apres la DSN qui fait remonter l'AER. Un mois passe lu a l'ouverture (`ecrit`) ne les demande pas.
@@ -2156,11 +2159,14 @@ impl<'a> Moteur<'a> {
                 let code_emploi = p.engagement.emploi.ecrit.code_emploi_ft.as_ref().or(sal.code_emploi_ft.dite());
                 let ent = &self.ctx.entreprise;
                 let remise = droit::echeances::remise_du_contrat(&p.engagement.contrat().debut(), ent.idcc.dite(), code_emploi, ent.feries_chomes())?;
-                // L'ACCORD DES PARTIES sur ce que l'avenant fait signer : la validation de la version presente (inference,
-                // `clauses-conventionnelles-base.json`, `avenant_ecrit`).
-                let accord = e.valide().and_then(|v| v.objet().brut.valide.as_ref().map(|a| a.le.jour_de_paris()));
+                // L'ACCORD DES PARTIES sur ce que l'avenant fait signer : la seule decision le date
+                // (`engagement::etats::AFaire::Avenant`, `accord`).
+                let accord = match papier.map(|p| &p.a_faire) {
+                    Some(engagement::etats::AFaire::Avenant { accord: Some(a), .. }) => Some(a.jour_de_paris()),
+                    _ => None,
+                };
                 let avenant = match accord {
-                    Some(j) => droit::echeances::avenant_ecrit(&j, ent.idcc.dite(), ent.feries_chomes())?,
+                    Some(j) => droit::echeances::avenant_ecrit(&j, nat.duree_indeterminee, ent.idcc.dite(), ent.feries_chomes())?,
                     None => None,
                 };
                 Some(Echeances { dpae: droit::echeances::dpae(&p.engagement.contrat().debut()), contrat: remise, avenant })
@@ -2236,9 +2242,6 @@ impl<'a> Moteur<'a> {
                 anomalies: dpae_v.map(|d| d.anomalies.clone()),
                 certifiee: dpae_v.and_then(|d| d.certifiee.clone()),
             };
-            // SES PAPIERS A SIGNER, leur seule decision.
-            let papier = papiers_de(self.ctx, e, &departs)?;
-            let papier = papier.as_ref();
             let mut signature = etat_signature(papier, g.avenants.get(&k), ailleurs);
             // UN CDI EN COURS N'A PAS D'ETAT DE CONTRAT MENSUEL.
             if nat.mensuelle() && nat.duree_indeterminee && matches!(place, engagement::PlaceDuMois::Dernier | engagement::PlaceDuMois::Milieu) {

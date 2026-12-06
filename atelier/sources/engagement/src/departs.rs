@@ -67,6 +67,9 @@ pub struct Papier {
 pub struct Departs {
     par_engagement: std::sync::Arc<BTreeMap<(IdSalarie, NumeroContrat), Vec<Depart>>>,
     papiers: std::sync::Arc<BTreeMap<(IdSalarie, NumeroContrat), Vec<Papier>>>,
+    /// Les contrats dont un avenant est parti sans dire son numero : il n'est ni le contrat, ni un avenant qu'on
+    /// sache placer parmi ses papiers.
+    avenants_sans_numero: std::sync::Arc<std::collections::BTreeSet<(IdSalarie, NumeroContrat)>>,
 }
 
 impl Departs {
@@ -79,6 +82,17 @@ impl Departs {
     /// en lisant le journal.
     pub fn noter_papier(&mut self, cle: &IdSalarie, numero: &NumeroContrat, p: Papier) {
         std::sync::Arc::make_mut(&mut self.papiers).entry((cle.clone(), numero.clone())).or_default().push(p);
+    }
+
+    /// Note qu'un avenant au contrat du salarie `cle` au numero `numero` est parti sans dire son numero : seul
+    /// `envois::journal` le fait, en lisant le journal.
+    pub fn noter_avenant_sans_numero(&mut self, cle: &IdSalarie, numero: &NumeroContrat) {
+        std::sync::Arc::make_mut(&mut self.avenants_sans_numero).insert((cle.clone(), numero.clone()));
+    }
+
+    /// Un avenant a ce contrat est-il parti sans dire son numero ?
+    pub fn avenant_sans_numero(&self, cle: &IdSalarie, numero: &NumeroContrat) -> bool {
+        self.avenants_sans_numero.contains(&(cle.clone(), numero.clone()))
     }
 
     /// Les departs de cet engagement, dans l'ordre ou ils sont partis.
@@ -99,7 +113,7 @@ impl Departs {
 
     /// Les engagements dont quelque chose est parti (un papier a signer compris) : `(cle du salarie, numero)`.
     pub fn engagements(&self) -> impl Iterator<Item = (&IdSalarie, &NumeroContrat)> {
-        let mut cles: Vec<&(IdSalarie, NumeroContrat)> = self.par_engagement.keys().chain(self.papiers.keys()).collect();
+        let mut cles: Vec<&(IdSalarie, NumeroContrat)> = self.par_engagement.keys().chain(self.papiers.keys()).chain(self.avenants_sans_numero.iter()).collect();
         cles.sort();
         cles.dedup();
         cles.into_iter().map(|(c, n)| (c, n))

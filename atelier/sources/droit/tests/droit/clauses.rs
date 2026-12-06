@@ -647,7 +647,7 @@ fn l_avenant_s_ecrit_15_jours_ouvres_apres_l_accord() {
     let j = crate::outils::le_jour;
     // Un accord le mardi 01/12 : trois semaines de cinq jours, le mardi 22/12.
     for idcc in [&droit::fiche::IDCC_3090, &c::IDCC_CCNEAC] {
-        let e = droit::echeances::avenant_ecrit(&j("2026-12-01"), Some(idcc), None).unwrap().expect("la convention fixe le délai");
+        let e = droit::echeances::avenant_ecrit(&j("2026-12-01"), true, Some(idcc), None).unwrap().expect("la convention fixe le délai");
         assert_eq!(e.jour(), j("2026-12-22"), "{}", e.source);
     }
 }

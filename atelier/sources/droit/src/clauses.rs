@@ -642,6 +642,9 @@ forme! {
     pub struct AvenantEcrit {
         pub article: String,
         pub jours_ouvres_apres: socle::date::JoursOuvres,
+        /// L'article ne vise que les contrats a duree indeterminee (3090, art. 7.1, « Contrats à durée
+        /// indéterminée ») ; sinon, tout contrat (1285, V.3).
+        pub duree_indeterminee_seulement: bool,
     }
 }
 
