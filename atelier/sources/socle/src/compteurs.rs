@@ -15,7 +15,8 @@ use std::time::{Duration, Instant};
 crate::noms_fermes! {
     /// CE QU'UN GESTE COMPTE. Chacun s'incremente a un seul endroit, la ou la chose se fait (`compter`).
     Compteur, "un compteur d'un geste" {
-        /// Une paie calculee (`engagement::calcul::calculer_periode`).
+        /// Une paie calculee, la paie d'un engagement sur son mois, quelles que soient ses periodes et les tours d'un
+        /// maintien au net (`engagement::calcul::calculer_apres`).
         PaiesCalculees = "paies calculees",
         /// Une feuille lue : un fichier de la compagnie ou des donnees livrees decode en sa forme
         /// (`forme::partagee`, `forme::lire_fichier`, `forme::lire_fichier_en_phrase`).

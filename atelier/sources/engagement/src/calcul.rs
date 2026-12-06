@@ -1355,7 +1355,9 @@ pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, precedentes: &[Pa
     if let Some(manque) = &eng.kilometres_a_dire {
         return Err(manque.clone());
     }
-    let reconstituer = |e: &Engagement| {
+    // Une paie, un compte : ses periodes et les tours d'un maintien au net sont sous ce seul garde.
+    let _calcul = socle::compteurs::calcul_d_une_paie();
+    let reconstituer =|e: &Engagement| {
         let mut paie_des = |lignes: Vec<crate::LignePaie>, hors: &std::collections::BTreeSet<socle::date::Jour>| {
             let mut x = e.clone();
             x.lignes = lignes;
@@ -1645,7 +1647,6 @@ pub(crate) fn smic_d_une_absence(lb: &[LigneBrut], smic_horaire: Option<MontantU
 /// La paie d'un engagement sur sa periode (la periode de paie, ou une periode elementaire), dans l'ordre du §7. La
 /// configuration de la compagnie se lit a la fin de cette periode (`Contexte::au`).
 pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, precedentes: &[Paie]) -> R<(Paie, Option<AnneeDeLaPeriode>)> {
-    let _calcul = socle::compteurs::calcul_d_une_paie();
     let nat = eng.nat()?;
     let mut avis_dfs: Vec<String> = Vec::new();
     let fin_periode = eng.periode_payee()?.fin();
