@@ -62,13 +62,13 @@ const ECRAN: Ecran = Ecran::Dessine(Place::Paie);
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::SignatureApercu,
-        geste: "Montrer les contrats du mois : à envoyer, en attente de signature, en avenant.",
+        geste: "Relever la boîte courriel liée, puis montrer les contrats du mois : à envoyer, en attente de signature, en avenant.",
         charge: &ChargeApercuSignature::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "titre, titre_en_attente ; les départs ouverts, gestes, chacun un geste (route, charge, libellé, rang, les cases contrats et avenants : la part de chaque contrat coché, et valeurs, ce qui part si l'on n'en décoche aucun : tous ceux à envoyer, ou ceux des salariés de la charge ; demande du mot de passe), le principal par son rang (envoyer à la signature quand la boîte et la signature de l'employeur sont posées, imprimer sinon), aucun sans contrat à envoyer ; a_envoyer (ceux qui se cochent) et en_attente (ceux qui attendent leur signature ; un papier parti pas signé et à refaire est dans les deux) : son état, part (ce qu'il ajoute à la charge d'un départ, coché), coche (coché à l'ouverture), voir (à envoyer en avenant : l'aperçu de son avenant), voir_parti (en attente : le papier parti, piece-partie), courriel (à envoyer, la boîte posée et le courriel du salarié manquant : le geste poser-courriel, sa charge et sa case email), et ses gestes recu et relancer, route, libellé, charge et demande du mot de passe ; boite_liee, demande (du mot de passe, avant l'envoi), signature (l'encart de la signature d'un clic, ou, sans signature de l'employeur posée, pourquoi rien ne part et où la poser ; relancer est alors absent), signature_en_attente (l'encart de la boîte des contrats en attente, seulement quand relancer y manque faute de signature de l'employeur), rien_a_envoyer, rien_en_attente",
+        rend: "titre, titre_en_attente ; les départs ouverts, gestes, chacun un geste (route, charge, libellé, rang, les cases contrats et avenants : la part de chaque contrat coché, et valeurs, ce qui part si l'on n'en décoche aucun : tous ceux à envoyer, ou ceux des salariés de la charge ; demande du mot de passe), le principal par son rang (envoyer à la signature quand la boîte et la signature de l'employeur sont posées, imprimer sinon), aucun sans contrat à envoyer ; a_envoyer (ceux qui se cochent) et en_attente (ceux qui attendent leur signature ; un papier parti pas signé et à refaire est dans les deux) : son état, part (ce qu'il ajoute à la charge d'un départ, coché), coche (coché à l'ouverture), voir (à envoyer en avenant : l'aperçu de son avenant), voir_parti (en attente : le papier parti, piece-partie), courriel (à envoyer, la boîte posée et le courriel du salarié manquant : le geste poser-courriel, sa charge et sa case email), et ses gestes recu et relancer, route, libellé, charge et demande du mot de passe ; boite_liee, demande (du mot de passe, avant l'envoi), signature (l'encart de la signature d'un clic, ou, sans signature de l'employeur posée, pourquoi rien ne part et où la poser ; relancer est alors absent), signature_en_attente (l'encart de la boîte des contrats en attente, seulement quand relancer y manque faute de signature de l'employeur), rien_a_envoyer, rien_en_attente ; releve (la boîte liée : le relevé fait à l'ouverture, attendues, recues, incidents, resume ; les signatures arrivées sont dans l'état des contrats, leur phrase en tête des phrases, les incidents dans avertissements)",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Lit,
+        acte: Acte::Ecrit,
         phrase: 0,
         ecran: ECRAN,
     },
@@ -81,7 +81,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[
             Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain au moment de l'envoi ; rien n'est parti" },
             Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe), ou imprimer" },
-            Refus { classe: Classe::Refuse, corriger: "poser la signature de l'employeur (Configuration, Signature & tampon), ou imprimer ; rien n'est parti" },
+            Refus { classe: Classe::Refuse, corriger: "poser la signature de l'employeur (Configuration, Signature & tampon), ou imprimer ; la boîte courriel qui n'a pas pu se relever avant de refaire un papier qui attend : réessayer quand elle répond ; rien n'est parti" },
             CONTRAT_ECRIT,
             MANQUE,
             CASE_EXIGEE,
@@ -579,6 +579,10 @@ pub(crate) struct ApercuSignature {
     #[serde(skip_serializing_if = "Option::is_none")]
     rien_en_attente: Option<&'static str>,
     phrases: Vec<String>,
+    /// Le releve de la boite fait a l'ouverture de la route (`boite_ouverte`) : ce qu'il a trouve et ses incidents ; aucun
+    /// sans boite liee, ni quand le moteur lit l'etat des contrats pour lui-meme (l'horloge, un geste).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    releve: Option<envois::releve_signatures::ReleveDite>,
 }
 
 /// Ce que rend `contrat-recu` : la phrase, la note (quand, ou rien quand elle est retiree) et de quoi la defaire.
@@ -724,7 +728,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::PoserCourriel => en_json(poser_courriel(ctx, charge.lire()?)?),
         Route::SignatureApercu => {
             let c = charge.lire::<ChargeApercuSignature>()?;
-            en_json(signature_apercu(ctx, c.mois, c.salaries.as_deref())?)
+            en_json(boite_ouverte(ctx, c.mois, c.salaries.as_deref())?)
         }
         Route::AvenantApercu => en_json(avenant_apercu(ctx, &charge.lire()?)?),
         Route::PiecesParties => en_json(pieces_parties(ctx, charge.lire()?)?),
@@ -891,7 +895,7 @@ pub(crate) fn contrat_recu(ctx: &Contexte, c: &ChargeRecu, qui: &str, courriel: 
 
 /// UN CONTRAT SIGNE PUIS CHANGE NE REPART PAS EN CONTRAT : il se modifie par un avenant (`signature-apercu` le dit,
 /// `en_avenant`). Refus quand un contrat vise expressement (`contrats`, `salaries`) en est un -- il a pu revenir signe a
-/// l'instant (`releve_avant_de_refaire`) ; rien n'est ecrit. Un contrat parti pas signe et change, lui, se refait.
+/// l'instant (`boite_ouverte`, `releve_avant_de_refaire`) ; rien n'est ecrit. Un contrat parti pas signe et change, lui, se refait.
 fn refuser_les_contrats_partis(ctx: &Contexte, mois: Mois, choisis: &Choisis) -> R<()> {
     if choisis.contrats.is_none() && choisis.salaries.is_none() {
         return Ok(());
@@ -911,24 +915,39 @@ fn refuser_les_contrats_partis(ctx: &Contexte, mois: Mois, choisis: &Choisis) ->
     Ok(())
 }
 
-/// AVANT DE REFAIRE UN PAPIER QUI ATTEND SA SIGNATURE, la boite se releve (`releve_signatures::relever_signatures`) : la
-/// reponse « Je signe » est peut-etre arrivee, et un papier signe se modifie par un avenant, il ne se refait pas. Rien ne
-/// se releve quand aucun papier parti n'est a refaire. Rend l'etat des contrats du mois, lu apres la releve.
+/// Un papier parti par courriel, qui attend sa signature et qu'il faudrait refaire : sa reponse « Je signe » est peut-etre
+/// dans la boite.
+fn se_refait_sans_releve(c: &ContratASigner) -> bool {
+    c.caduc && c.en_attente && c.demande_par_courriel
+}
+
+/// AVANT DE REFAIRE UN PAPIER PARTI PAR COURRIEL QUI ATTEND SA SIGNATURE, `demander-signature` releve la boite, le mot de
+/// passe verifie (`releve_signatures::relever_signatures`) : la reponse a pu arriver depuis l'ouverture de la boite, et un
+/// papier signe se modifie par un avenant, il ne se refait pas. Un releve qui n'a pas pu lire la boite ne fait pas refaire
+/// comme si rien n'etait signe : refus, rien n'est parti. Rend l'etat des contrats du mois, lu apres le releve.
 fn releve_avant_de_refaire(ctx: &Contexte, mois: Mois) -> R<Vec<ContratASigner>> {
+    let releve = crate::gestes::releve_signatures::relever_signatures(ctx, None, None, INTERFACE)?;
     let contrats = signature_apercu(ctx, mois, None)?.contrats;
-    if !contrats.iter().any(|c| c.caduc && c.en_attente) {
-        return Ok(contrats);
+    if !releve.incidents.is_empty() {
+        let noms: Vec<String> = contrats.iter().filter(|c| se_refait_sans_releve(c)).map(|c| format!("{} ({})", c.nom, contrat_dit(c.numero.as_ref()))).collect();
+        if !noms.is_empty() {
+            return Err(refus(format!(
+                "La boîte courriel n'a pas pu être relevée ({}) : le papier de {} attend sa signature et ne se refait pas sans savoir s'il est revenu signé. Rien n'est parti.",
+                releve.incidents.join(" ").trim_end_matches('.'),
+                noms.join(", ")
+            )));
+        }
     }
-    crate::gestes::releve_signatures::relever_signatures(ctx, None, None, INTERFACE)?;
-    Ok(signature_apercu(ctx, mois, None)?.contrats)
+    Ok(contrats)
 }
 
 /// `contrats-imprimer` (`signature::contrats_imprimer`) : les contrats choisis et les avenants coches, imprimes ensemble ;
 /// sans contrat choisi, seuls les avenants s'impriment. `qui` : la ligne du journal (l'horloge d'une compagnie fictive
-/// passe le sien).
+/// passe le sien). La boite ne s'y releve pas : elle l'a ete a l'ouverture de la boite (`boite_ouverte`), et l'horloge
+/// ne releve rien.
 pub(crate) fn contrats_imprimer(ctx: &Contexte, c: ChargeSignature, qui: &str) -> R<Imprimes> {
     c.aucun_coche()?;
-    let etats_des_contrats = releve_avant_de_refaire(ctx, c.mois)?;
+    let etats_des_contrats = signature_apercu(ctx, c.mois, None)?.contrats;
     // Le meme chemin que l'envoi : un avenant qui attend et dit ce que dit l'engagement se reimprime tel quel, il ne se
     // refait pas (`avenants_a_envoyer`).
     let avenants = avenants_a_envoyer(ctx, c.avenants(), &etats_des_contrats)?;
@@ -987,11 +1006,18 @@ pub(crate) fn demander_signature(ctx: &Contexte, c: ChargeSignature, motdepasse:
     c.aucun_coche()?;
     let avenants = c.avenants();
     let des_contrats = avenants.is_empty() || c.contrats_choisis();
-    let etats_des_contrats = releve_avant_de_refaire(ctx, c.mois)?;
+    let mut etats_des_contrats = signature_apercu(ctx, c.mois, None)?.contrats;
     // Un avenant sans objet ou une date d'effet illisible refuse le tout, avant que rien ne parte.
     avenants_a_envoyer(ctx, avenants, &etats_des_contrats)?;
     let demande_du_mot_de_passe = c.demande(ctx)?;
     let mut preuve = Preuve::du_mot_de_passe(motdepasse);
+    // Un papier parti par courriel qui se refait : la boite se releve, apres le mot de passe (le releve renvoie le
+    // contresigne : il ne se fait pas sur un mot de passe faux).
+    if etats_des_contrats.iter().any(se_refait_sans_releve) && crate::ouverture::boite_liee(ctx)? {
+        preuve = Preuve { donnee: Some(verifier_preuve(ctx, Some(&preuve), &demande_du_mot_de_passe)?), ..Preuve::default() };
+        etats_des_contrats = releve_avant_de_refaire(ctx, c.mois)?;
+        avenants_a_envoyer(ctx, avenants, &etats_des_contrats)?;
+    }
     let mut r = ContratsEnvoyes::default();
     if des_contrats {
         let choisis = c.choisis();
@@ -1421,7 +1447,40 @@ pub(crate) fn signature_apercu(ctx: &Contexte, mois: Mois, seulement: Option<&[I
         demande,
         avertissements,
         phrases,
+        releve: None,
     })
+}
+
+/// LA BOITE « FAIRE SIGNER LES CONTRATS » S'OUVRE SUR UN RELEVE : la boite courriel liee se releve d'abord
+/// (`releve_signatures::relever_signatures`, sans mot de passe, comme l'ouverture du logiciel, contresigne renvoye
+/// compris), et c'est l'etat lu apres lui que la boite montre : un papier revenu signe a l'instant y est signe, et son
+/// avenant s'y propose. Ce qu'il a releve se dit (`releve`, sa phrase en tete des phrases), ses incidents dans les
+/// avertissements ; une erreur autre qu'un fichier qui ne s'ecrit pas se dit de meme (`socle::echec::ou_son_refus`). Seule
+/// la route le fait : l'horloge et les gestes lisent `signature_apercu`, qui ne releve rien.
+fn boite_ouverte(ctx: &Contexte, mois: Mois, seulement: Option<&[IdSalarie]>) -> R<ApercuSignature> {
+    let releve = if crate::ouverture::boite_liee(ctx)? {
+        Some(match socle::echec::ou_son_refus(crate::gestes::releve_signatures::relever_signatures(ctx, None, None, INTERFACE))? {
+            Ok(r) => r,
+            Err(e) => {
+                let mut r = crate::gestes::releve_signatures::ReleveSignatures::nouvelle();
+                r.incidents.push(format!("Signatures : {}", e.phrase));
+                r
+            }
+        })
+    } else {
+        None
+    };
+    let mut apercu = signature_apercu(ctx, mois, seulement)?;
+    if let Some(r) = releve {
+        apercu.avertissements.extend(r.incidents.iter().cloned());
+        apercu.phrases.extend(r.incidents.iter().cloned());
+        let dite = r.dite();
+        if !dite.releve.recues.is_empty() {
+            apercu.phrases.insert(0, format!("{}.", dite.resume.trim_end_matches('.')));
+        }
+        apercu.releve = Some(dite);
+    }
+    Ok(apercu)
 }
 
 /// « du 02/11/2026 au 30/11/2026 », « depuis le 02/11/2026 » sans fin : une periode telle qu'une phrase la dit.
