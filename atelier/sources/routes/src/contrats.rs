@@ -65,7 +65,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Relever la boîte courriel liée, puis montrer les contrats du mois : à envoyer, en attente de signature, en avenant.",
         charge: &ChargeApercuSignature::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "titre, titre_en_attente ; les départs ouverts, gestes, chacun un geste (route, charge, libellé, rang, les cases contrats et avenants : la part de chaque contrat coché, et valeurs, ce qui part si l'on n'en décoche aucun : tous ceux à envoyer, ou ceux des salariés de la charge ; demande du mot de passe), le principal par son rang (envoyer à la signature quand la boîte et la signature de l'employeur sont posées, imprimer sinon), aucun sans contrat à envoyer ; a_envoyer (ceux qui se cochent) et en_attente (ceux qui attendent leur signature ; un papier parti pas signé et à refaire est dans les deux) : son état, part (ce qu'il ajoute à la charge d'un départ, coché), coche (coché à l'ouverture), question (à envoyer, un papier imprimé qui se refait : la question, s'il a été signé, et ses deux gestes, oui par contrat-recu, non par le départ de ce seul papier ; il ne se coche pas et n'ouvre pas les départs), voir (à envoyer en avenant : l'aperçu de son avenant ; sinon le contrat tel qu'il partirait, papier-apercu), voir_parti (en attente : le papier parti, piece-partie), courriel (à envoyer, la boîte posée et le courriel du salarié manquant : le geste poser-courriel, sa charge et sa case email), et ses gestes recu et relancer, route, libellé, charge et demande du mot de passe ; boite_liee, demande (du mot de passe, avant l'envoi), signature (l'encart de la signature d'un clic, ou, sans signature de l'employeur posée, pourquoi rien ne part et où la poser ; relancer est alors absent), signature_en_attente (l'encart de la boîte des contrats en attente, seulement quand relancer y manque faute de signature de l'employeur), rien_a_envoyer, rien_en_attente ; releve (la boîte liée : le relevé fait à l'ouverture, attendues, recues, incidents, resume ; les signatures arrivées sont dans l'état des contrats, leur phrase en tête des phrases, les incidents dans avertissements)",
+        rend: "titre, titre_en_attente ; les départs ouverts, gestes, chacun un geste (route, charge, libellé, rang, les cases contrats et avenants : la part de chaque contrat coché, et valeurs, ce qui part si l'on n'en décoche aucun : tous ceux à envoyer, ou ceux des salariés de la charge ; demande du mot de passe), le principal par son rang (envoyer à la signature quand la boîte et la signature de l'employeur sont posées, imprimer sinon), aucun sans contrat à envoyer ; a_envoyer (ceux qui se cochent) et en_attente (ceux qui attendent leur signature ; un papier parti pas signé et à refaire est dans les deux) : son état, part (ce qu'il ajoute à la charge d'un départ, coché), coche (coché à l'ouverture), question (à envoyer, un papier imprimé qui se refait : la question, s'il a été signé, et ses deux gestes, oui par contrat-recu, non par le départ de ce seul papier ; il ne se coche pas et n'ouvre pas les départs), voir (à envoyer en avenant : l'aperçu de son avenant ; sinon le contrat tel qu'il partirait, papier-apercu), voir_parti (en attente : le papier parti, piece-partie), courriel (à envoyer, la boîte posée et le courriel du salarié manquant : le geste poser-courriel, sa charge et sa case email), et ses gestes recu et relancer, route, libellé, charge et demande du mot de passe ; boite_liee, demande (du mot de passe, avant l'envoi), signature (l'encart de la signature d'un clic, ou, sans signature de l'employeur posée, pourquoi rien ne part et où la poser ; relancer est alors absent), signature_en_attente (l'encart de la boîte des contrats en attente, seulement quand relancer y manque faute de signature de l'employeur), rien_a_envoyer, rien_en_attente ; releve (la boîte liée : le relevé fait à l'ouverture, attendues, recues, incidents, resume ; les signatures arrivées sont dans l'état des contrats, leur phrase en tête des phrases, les incidents dans avertissements) ; n_attend_plus (un avenant parti qui n'est plus à signer, l'engagement revenu à ce qui est signé : une phrase chacun)",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -661,6 +661,10 @@ pub(crate) struct ApercuSignature {
     /// sans boite liee, ni quand le moteur lit l'etat des contrats pour lui-meme (l'horloge, un geste).
     #[serde(skip_serializing_if = "Option::is_none")]
     releve: Option<envois::releve_signatures::ReleveDite>,
+    /// Ce que dit la boite des contrats en attente d'un avenant parti qui n'attend plus (`EtatDesPapiers::n_attend_plus`),
+    /// une phrase par avenant.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    n_attend_plus: Vec<String>,
 }
 
 /// Ce que rend `contrat-recu` : la phrase, la note (quand, ou rien quand elle est retiree) et de quoi la defaire.
@@ -1302,6 +1306,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, mois: Mois, seulement: Option<&[I
     // Sans la signature de l'employeur, rien ne part se faire signer : ni le depart, ni la relance (`demander_signature`).
     let signee = signature_posee(ctx)?;
     let mut contrats = Vec::new();
+    let mut plus_a_signer: Vec<String> = Vec::new();
     for p in &paies {
         // SEUL UN CONTRAT ECRIT SE FAIT SIGNER ICI (`engagement::contrat_a_signer`) ; un contrat signe hors du logiciel
         // (`engagement::signe_ailleurs`) n'y vient que pour son avenant, a faire ou attendu.
@@ -1318,6 +1323,15 @@ pub(crate) fn signature_apercu(ctx: &Contexte, mois: Mois, seulement: Option<&[I
             p.engagement.numero.as_ref().and_then(|n| papiers.get(&(p.salarie.id.clone(), n.clone()))),
             ailleurs,
         );
+        // L'AVENANT QUI N'ATTEND PLUS (`EtatDesPapiers::n_attend_plus`) : la boite le dit, en une phrase.
+        if let Some(d) = p.engagement.numero.as_ref().and_then(|n| papiers.get(&(p.salarie.id.clone(), n.clone()))).and_then(|e| e.n_attend_plus.as_ref()) {
+            plus_a_signer.push(format!(
+                "{} : l'{} parti le {} n'est plus à signer, l'engagement est revenu à ce qui est signé.",
+                crate::nom_a_l_ecran(&p.salarie, &p.salarie.id),
+                avenant_dit(d.avenant),
+                d.le.jour().jj_mm()
+            ));
+        }
         if ailleurs && !etat.caduc && !etat.avenant_attendu && etat.inconnu.is_none() {
             continue;
         }
@@ -1552,6 +1566,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, mois: Mois, seulement: Option<&[I
         avertissements,
         phrases,
         releve: None,
+        n_attend_plus: plus_a_signer,
     })
 }
 

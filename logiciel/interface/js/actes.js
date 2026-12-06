@@ -637,6 +637,7 @@ async function boiteContratsEnAttente(mois, fait) {
     <h3>${echapper(a.titre_en_attente)}</h3>
     ${moisEnGros(mois)}
     ${encart(a.signature_en_attente)}
+    ${[...(a.releve ? a.releve.incidents : []), ...(a.n_attend_plus || [])].map((x) => `<div class="encart info">${echapper(x)}</div>`).join("")}
     ${fait ? `<div class="encart info" id="a-fait">${echapper(fait.texte)}
       <button class="lien" id="a-annuler">${echapper(fait.annuler.libelle)}</button></div>` : ""}
     ${!contrats.length ? `<p class="discret">${echapper(a.rien_en_attente)}</p>` : `<div class="liste-choix">

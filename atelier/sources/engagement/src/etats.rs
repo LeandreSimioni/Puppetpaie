@@ -3525,7 +3525,7 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
 pub fn etat_des_papiers(ctx: &Contexte, v: &Valide, departs: &Departs) -> R<EtatDesPapiers> {
     let (signe, dernier) = signe_et_dernier(ses_departs(&v.objet, departs));
     let attente = dernier.filter(|d| !d.signe);
-    let etat = |a_faire: AFaire, attend: Option<&Depart>| EtatDesPapiers { signe: signe.cloned(), attend: attend.cloned(), a_faire };
+    let etat = |a_faire: AFaire, attend: Option<&Depart>, n_attend_plus: Option<&Depart>| EtatDesPapiers { signe: signe.cloned(), attend: attend.cloned(), a_faire, n_attend_plus: n_attend_plus.cloned() };
     // CE QUI NE SE COMPARE PAS ne ferme que ce contrat : la decision dit pourquoi, rien d'autre ne se refuse (seul le
     // disque qui refuse remonte, `socle::echec::ou_son_refus`).
     let decision = (|| -> R<(AFaire, Option<&Depart>)> {
@@ -3559,8 +3559,10 @@ pub fn etat_des_papiers(ctx: &Contexte, v: &Valide, departs: &Departs) -> R<Etat
         Ok((AFaire::Avenant { depuis: Some(s.version) }, attente.filter(|d| d.avenant.is_some())))
     })();
     Ok(match socle::echec::ou_son_refus(decision)? {
-        Ok((a_faire, attend)) => etat(a_faire, attend),
-        Err(e) => etat(AFaire::Inconnu(e.to_string()), attente),
+        // Rien a signer et rien n'attend, quand un avenant etait parti sans revenir : il n'attend plus.
+        Ok((AFaire::Rien, None)) => etat(AFaire::Rien, None, attente.filter(|d| d.avenant.is_some())),
+        Ok((a_faire, attend)) => etat(a_faire, attend, None),
+        Err(e) => etat(AFaire::Inconnu(e.to_string()), attente, None),
     })
 }
 
@@ -3588,6 +3590,8 @@ pub struct EtatDesPapiers {
     /// a refaire sous lui).
     pub attend: Option<Depart>,
     pub a_faire: AFaire,
+    /// L'avenant parti et pas signe qui n'attend plus : l'engagement est revenu a ce que dit le papier signe.
+    pub n_attend_plus: Option<Depart>,
 }
 
 /// Ce qu'il reste a faire signer d'un engagement.
