@@ -469,7 +469,7 @@ impl LecteurDeContrats {
         une_seule(lus)
     }
 
-    /// LE NIR DU SALARIE : apres son libelle, les groupes de chiffres qui le suivent sur sa ligne (« 1 88 02 … »),
+    /// LE NIR DU SALARIE : apres son libelle, les groupes de chiffres qui le suivent sur sa ligne,
     /// colles, lus comme celui d'un bulletin (`bulletin_lu::nir_imprime` : treize caracteres, ou quinze dont la cle,
     /// verifiee) ; un numero qui ne se lit pas n'en est pas un, deux numeros distincts n'en font aucun.
     fn nir(&self, mots: &[Mot]) -> Option<Nir> {
