@@ -192,7 +192,7 @@ struct Conseil {
     certitude: socle::forme::NonLue,
 }
 
-/// La banque, lue en sa forme une fois par contenu.
+/// La banque, donnee livree, lue en sa forme une fois par processus (`forme_en_cache`).
 fn banque() -> R<Arc<Banque>> {
     static CACHE: OnceLock<socle::fichiers::FormeGardee<Banque>> = OnceLock::new();
     socle::fichiers::forme_en_cache(&CACHE, &const { socle::fichiers::CheminRelatif::du_moteur("conseils.json") }, ILLISIBLE, Ok)

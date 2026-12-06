@@ -36,7 +36,7 @@
 
 use droit::organismes::{CodeCtp, FormatDeCtp, QualifiantDAssiette};
 use socle::date::Jour;
-use socle::fichiers::{dossier_du_code, signature};
+use socle::fichiers::dossier_du_code;
 use socle::grandeurs::{Montant, Taux};
 use socle::echec::{refus, R};
 use socle::texte::euros;
@@ -205,24 +205,17 @@ fn lire(chemin: &Path) -> R<Table> {
     Ok(table)
 }
 
-/// La table, lue une fois tant que le fichier ne change pas.
+/// La table, donnee livree, lue une fois par processus : le code livre ne change pas pendant qu'un programme tourne.
 fn table() -> R<Arc<Table>> {
-    type Cache = Mutex<HashMap<PathBuf, ((u128, u64), Arc<Table>)>>;
+    type Cache = Mutex<HashMap<PathBuf, Arc<Table>>>;
     static CACHE: OnceLock<Cache> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let chemin = dossier_du_code().join(NOM_TABLE);
-    let sig = signature(&chemin)?;
-    if let Some(s) = sig {
-        if let Some((vue, t)) = cache.lock().unwrap().get(&chemin) {
-            if *vue == s {
-                return Ok(t.clone());
-            }
-        }
+    if let Some(t) = cache.lock().unwrap().get(&chemin) {
+        return Ok(t.clone());
     }
     let t = Arc::new(lire(&chemin)?);
-    if let Some(s) = sig {
-        cache.lock().unwrap().insert(chemin, (s, t.clone()));
-    }
+    cache.lock().unwrap().insert(chemin, t.clone());
     Ok(t)
 }
 

@@ -91,7 +91,7 @@ forme_notee! {
     }
 }
 
-/// LA LECTURE DE `casc-svp-base.json`, la seule, une fois tant que le fichier ne change pas.
+/// LA LECTURE DE `casc-svp-base.json`, la seule, une fois par processus (`forme_en_cache`).
 pub fn casc_svp_base() -> R<Arc<CascSvp>> {
     static CACHE: OnceLock<FormeGardee<CascSvp>> = OnceLock::new();
     forme_en_cache(&CACHE, &const { CheminRelatif::du_moteur("casc-svp-base.json") }, "La table livrée de la CASC-SVP ne se lit pas : le signaler au développeur.", Ok)

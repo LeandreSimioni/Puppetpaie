@@ -136,7 +136,7 @@ struct Fichier {
     ecarts: Vec<EcartConnu>,
 }
 
-/// LA LECTURE DE `ecarts-connus-base.json`, la seule, une fois tant que le fichier ne change pas.
+/// LA LECTURE DE `ecarts-connus-base.json`, la seule, une fois par processus (`forme_en_cache`).
 fn livres() -> R<Arc<Vec<EcartConnu>>> {
     static CACHE: OnceLock<FormeGardee<Vec<EcartConnu>>> = OnceLock::new();
     forme_en_cache(&CACHE, &const { CheminRelatif::du_moteur("ecarts-connus-base.json") }, "La table livrée des écarts connus des anciens logiciels ne se lit pas : le signaler au développeur.", |f: Fichier| Ok(f.ecarts))

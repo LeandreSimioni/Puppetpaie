@@ -1,6 +1,6 @@
 //! LA PREVOYANCE DE BRANCHE DES PERMANENTS : ce que la convention collective impose, lu dans
-//! `donnees/prevoyance-conventionnelle-base.json` par sa forme (`Catalogue`), une fois tant que le fichier ne change
-//! pas. Le catalogue porte le minimum de la branche ; ce que la compagnie souscrit se dit sur sa fiche
+//! `donnees/prevoyance-conventionnelle-base.json` par sa forme (`Catalogue`), une fois par processus
+//! (`forme_en_cache`). Le catalogue porte le minimum de la branche ; ce que la compagnie souscrit se dit sur sa fiche
 //! (`prevoyance_permanents`), et le moteur le confronte a ce minimum.
 
 use super::{alsace_moselle, nom_du_salarie, ChampsEntreprise, Jour, Mutuelle, SalarieDuContrat};

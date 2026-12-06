@@ -338,7 +338,7 @@ pub fn livree(cle: &str) -> Echec {
 /// La table livree des obligations, sous `donnees/`.
 const BASE: CheminRelatif = CheminRelatif::du_moteur("obligations-base.json");
 
-/// `obligations-base.json`, lu par sa forme (une fois tant que le fichier ne change pas).
+/// `obligations-base.json`, lu par sa forme (une fois par processus, `forme_en_cache`).
 pub fn base() -> R<BaseDesObligations> {
     static CACHE: OnceLock<FormeGardee<BaseDesObligations>> = OnceLock::new();
     let lue: Arc<BaseDesObligations> =
