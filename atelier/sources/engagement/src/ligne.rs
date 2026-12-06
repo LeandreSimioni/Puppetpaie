@@ -1286,7 +1286,7 @@ impl QuantiteDeLigne {
     }
 
     /// UNE PAR DATE, `n` dates, sur une ligne de la rubrique `r` : des cachets, des journees ou des services, qui se
-    /// comptent ainsi, et un frais dont chaque unite est une nuit ou un jour (la nuitee, la double residence, la journee a
+    /// comptent ainsi, et un frais dont chaque unite est une nuit ou un jour (la nuitee, la double residence, l'installation, la journee a
     /// l'etranger : `crate::UniteDUnFrais::une_par_jour`) ; `None` pour une autre (des heures ne se deduisent pas d'un
     /// nombre de jours, ni des repas : un jour en compte un ou deux).
     pub fn par_dates(r: &droit::catalogue::Rubrique, n: usize) -> Option<QuantiteDeLigne> {
@@ -1994,7 +1994,7 @@ impl LignePaie {
     ///   avec 12 : 4 · 4 · 4) ; ce que disaient ses jours est remplace, et rien ne s'en refuse (on change de rubrique en
     ///   tapant la quantite).
     ///
-    /// UN CACHET, UNE JOURNEE, UN SERVICE, UNE NUITEE, UNE DOUBLE RESIDENCE OU UNE JOURNEE A L'ETRANGER PAR JOUR COCHE
+    /// UN CACHET, UNE JOURNEE, UN SERVICE, UNE NUITEE, UNE DOUBLE RESIDENCE, UN JOUR D'INSTALLATION OU UNE JOURNEE A L'ETRANGER PAR JOUR COCHE
     /// (Leandre, 30/11/2026, #753 : « quand je mets les jours, il devrait automatiquement mettre le bon nombre de
     /// cachets, 1 par jour » ; 06/12/2026, #859 : « un jour une nuit » ; un repas se tape, un jour en compte un ou deux) :
     /// sur une ligne dont l'unite se compte une par date (`QuantiteDeLigne::par_dates`, celle qui remplit deja les lignes

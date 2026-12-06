@@ -523,15 +523,16 @@ async function relireLEtat() {
  *  bulles et ses « par jour ». `refermer` : un engagement validé qu'on vient de modifier s'y montre fermé, comme au même
  *  mois (`chargerMois(mois, true)`). Elle vient d'être écrite : quitter le mois ne demande rien. */
 async function suivreLaCarte(div, r, refermer = false) {
-  const ouverte = { modif: !!div._modif, fin: div._finOuverte, avance: div._avance, bulles: div._bulles, parJour: div._parJour };
+  const modif = !!div._modif;
+  const ouverte = commeElleEtaitOuverte(div);
   fermerLesCalendriers();
   await chargerMois(r.mois);
   if (MOIS_AFFICHE !== r.mois) return;
   const id = JSON.stringify(r.engagement);
   const la = [...document.querySelectorAll("#engagements .engagement")].find((d) => d.dataset.engagement === id);
   if (!la) return;
-  Object.assign(la, { _finOuverte: ouverte.fin, _avance: ouverte.avance, _bulles: ouverte.bulles, _parJour: ouverte.parJour });
-  if (ouverte.modif && !refermer) ouvrirEnModification(la);
+  Object.assign(la, ouverte);
+  if (modif && !refermer) ouvrirEnModification(la);
   else dessinerCarte(la);
   la.scrollIntoView({ block: "center" });
 }
@@ -1056,10 +1057,19 @@ function carteModifiee(div) {
   return !!(div.dataset.engagement && div._modif && (div._modif.length || (div._modifFiches && div._modifFiches.length)));
 }
 
-/** Une carte écrite, annulée ou retirée ne garde rien de ce qu'on y avait changé. */
+/** Une carte écrite, annulée ou retirée ne garde rien de ce qu'on y avait changé, ni à l'écran ni dans un autre mois
+ *  (`CARTES_GARDEES`) : un engagement sur deux mois rouvert ailleurs y remettrait l'état d'avant. */
 function oublierLesChangements(div) {
   div._modif = null;
   div._modifFiches = [];
+  const id = div.dataset.engagement;
+  if (id) CARTES_GARDEES.forEach((gardees) => gardees.delete(id));
+}
+
+/** Comment une carte était ouverte : sa fin, « Avancé », ses bulles, ses « par jour ». Un redessin la rouvre ainsi
+ *  (`poserLesCartes`, `suivreLaCarte`). */
+function commeElleEtaitOuverte(div) {
+  return { _finOuverte: div._finOuverte, _avance: div._avance, _bulles: div._bulles, _parJour: div._parJour };
 }
 
 /** LES CARTES DU MOIS LU (`saisie`, le mois `pose`) : une par engagement, sa carte et son identité. Celles du mois
@@ -1074,8 +1084,7 @@ function poserLesCartes(r, quitte, pose) {
     cible.querySelectorAll(".engagement").forEach((div) => {
       if (!carteModifiee(div)) return;
       quittees.set(div.dataset.engagement, {
-        _carte: div._carte, _modif: div._modif, _modifFiches: div._modifFiches || [],
-        _finOuverte: div._finOuverte, _avance: div._avance, _bulles: div._bulles, _parJour: div._parJour,
+        _carte: div._carte, _modif: div._modif, _modifFiches: div._modifFiches || [], ...commeElleEtaitOuverte(div),
       });
     });
     if (quittees.size) CARTES_GARDEES.set(quitte, quittees);

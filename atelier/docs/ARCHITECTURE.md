@@ -2918,7 +2918,7 @@ Ce que ça impose au moteur :
   4 · 4 · 4), ce que disaient les jours étant remplacé sans refus (on change de rubrique en tapant la quantité). Quand
   les jours comptent, une quantité de jour dans une autre unité que la ligne, sur une ligne qui ne se compte pas jour par
   jour, ou sur un jour d'un mois suivant se refuse en le nommant. **En cachets, en journées, en services, et en nuitées, en
-  doubles résidences ou en journées à l'étranger, une par jour coché** (Léandre, 30/11/2026, #753 ; 06/12/2026, #859 :
+  doubles résidences, en jours d'installation ou en journées à l'étranger, une par jour coché** (Léandre, 30/11/2026, #753 ; 06/12/2026, #859 :
   « un jour une nuit » ; un repas se tape, un jour en compte un ou deux) : sur une ligne dont l'unité se compte une par
   date (`QuantiteDeLigne::par_dates` ; pour un frais, ce que compte l'unité de sa limite, `UniteDUnFrais`, une nuit ou un
   jour ; la même que pour les lignes du planning), la quantité que personne ne dit s'écrit avec
