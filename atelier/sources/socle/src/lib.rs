@@ -3,6 +3,7 @@
 //! et ecrits, l'echec et sa memoire, le garde-fou reseau. Aucun droit, aucun metier.
 
 pub mod base64;
+pub mod compteurs;
 pub mod csv;
 pub(crate) mod d28;
 pub mod date;

@@ -742,6 +742,7 @@ impl serde::Serialize for ClesInconnues {
 #[track_caller]
 pub fn lire_fichier<T: DeserializeOwned>(fichier: &Path, phrase: &str) -> R<T> {
     let texte = match crate::fichiers::lire_texte(fichier) { Ok(t) => t, Err(e) => return Err(crate::echec::du_disque(fichier, &e)) };
+    crate::compteurs::compter(crate::compteurs::Compteur::FeuillesLues);
     let mut d = serde_json::Deserializer::from_str(&texte);
     match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, Some(fichier), &e, &texte, true)) }
 }
@@ -1694,6 +1695,7 @@ where
 #[track_caller]
 pub fn lire_fichier_en_phrase<T: DeserializeOwned>(fichier: &Path, phrase: impl Fn(&str, &str) -> String) -> R<T> {
     let texte = match crate::fichiers::lire_texte(fichier) { Ok(t) => t, Err(e) => return Err(crate::echec::du_disque(fichier, &e)) };
+    crate::compteurs::compter(crate::compteurs::Compteur::FeuillesLues);
     let mut d = serde_json::Deserializer::from_str(&texte);
     match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus_en_phrase(&phrase, &e, &texte)) }
 }
@@ -1735,15 +1737,18 @@ pub fn partagee<T: DeserializeOwned + Send + Sync + 'static>(chemin: &Path, phra
     let octets = match std::fs::read(chemin) {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            crate::compteurs::fichier_absent();
             garder_dans_le_geste(cle, None);
             return Ok(None);
         }
         Err(e) => return Err(crate::fichiers::panne(&e, chemin)),
     };
+    crate::compteurs::fichier_ouvert();
     let deja = crate::memoire::tenu(cache).get(&cle).filter(|(vus, _)| **vus == octets).map(|(_, f)| f.clone());
     let f = match deja {
         Some(f) => f,
         None => {
+            crate::compteurs::compter(crate::compteurs::Compteur::FeuillesLues);
             let f: Forme = Arc::new(des_octets::<T>(chemin, &octets, phrase)?);
             crate::fichiers::ranger(cache, cle.clone(), (Arc::new(octets), f.clone()));
             f
@@ -1805,25 +1810,31 @@ pub fn une_fois_par_geste<T: Send + Sync + 'static>(dossier: &Path, calcul: impl
 
 /// UN GESTE (une route, l'etat d'un mois refait) LIT UNE FOIS ce que la compagnie porte et que `partagee` sert (les
 /// engagements, leurs paies, les imprevus) : rendu par `geste`, la lecture vit tant que son garde vit, et tombe avec
-/// lui ; un geste ouvert depuis un autre lit dans la lecture de celui-ci.
+/// lui ; un geste ouvert depuis un autre lit dans la lecture de celui-ci. Le geste le plus exterieur est aussi la
+/// frontiere des compteurs (`compteurs`) : il les remet a zero en s'ouvrant, et fixe sa duree en se fermant.
 pub struct Geste(bool);
 
 #[must_use = "la lecture du geste ne vit que tant que son garde vit"]
 pub fn geste() -> Geste {
-    Geste(GESTE.with(|g| {
+    let exterieur = GESTE.with(|g| {
         let mut g = g.borrow_mut();
         if g.is_some() {
             return false;
         }
         *g = Some(HashMap::new());
         true
-    }))
+    });
+    if exterieur {
+        crate::compteurs::ouvrir_le_geste();
+    }
+    Geste(exterieur)
 }
 
 impl Drop for Geste {
     fn drop(&mut self) {
         if self.0 {
             GESTE.with(|g| *g.borrow_mut() = None);
+            crate::compteurs::fermer_le_geste();
         }
     }
 }

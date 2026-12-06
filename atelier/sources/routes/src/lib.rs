@@ -238,16 +238,18 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
     let au_journal = envois::journal::ecritures_du_fil() != journal_avant;
     // Ce que la route rend, reussite ou refus, est ce que l'ecran lit : ses phrases passent ici (`phrase_a_sa_place`).
     let racine = crate::service::compagnie_nommee(o).then(|| crate::service::racine_de(o));
-    if let (Ok(v), Some(r)) = (&rendu, &racine) {
-        if !accueil::est_de_l_installation(route) && catalogue::dans(catalogue::ROUTES, route).is_none() {
-            phrase_a_sa_place(r, route, v);
+    socle::compteurs::mesurer(socle::compteurs::Etape::Phrases, || {
+        if let (Ok(v), Some(r)) = (&rendu, &racine) {
+            if !accueil::est_de_l_installation(route) && catalogue::dans(catalogue::ROUTES, route).is_none() {
+                phrase_a_sa_place(r, route, v);
+            }
         }
-    }
-    let reponse = Reponse::du_geste(route, rendu, au_journal);
-    if let (Some(refus), Some(r)) = (reponse.refus(), &racine) {
-        refus_a_sa_place(r, route.nom(), &refus.phrase);
-    }
-    reponse
+        let reponse = Reponse::du_geste(route, rendu, au_journal);
+        if let (Some(refus), Some(r)) = (reponse.refus(), &racine) {
+            refus_a_sa_place(r, route.nom(), &refus.phrase);
+        }
+        reponse
+    })
 }
 
 /// LE REFUS `e` DE LA ROUTE `route`, s'il est celui d'une case de sa charge (`Charge::lire`, `CaseRefusee`) : sa phrase
@@ -312,10 +314,12 @@ fn servir(o: &Options, route: Route, charge: &Charge) -> R<Rendu> {
     // se font sous les valeurs qui valaient alors, jamais sous celles d'aujourd'hui. Un mois qui ne se lit pas refuse la
     // route, rien ne s'ecrit.
     // LA COMPAGNIE QUE LA ROUTE OUVRE, et le barrage d'une valeur a saisir de nouveau (`service::contexte_de_la_route`).
-    let ctx = match charge.mois()? {
-        Some(m) => contexte_de_la_route(o, route)?.du_mois(m)?,
-        None => contexte_de_la_route(o, route)?,
-    };
+    let ctx = socle::compteurs::mesurer(socle::compteurs::Etape::OuvrirLaCompagnie, || -> R<droit::contexte::Contexte> {
+        match charge.mois()? {
+            Some(m) => contexte_de_la_route(o, route)?.du_mois(m),
+            None => contexte_de_la_route(o, route),
+        }
+    })?;
     let porte = Porte { route, ctx: &ctx, options: o };
     let dans = |l: &[catalogue::Fiche]| catalogue::dans(l, route).is_some();
     let rendu: R<Rendu> = match route {

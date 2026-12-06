@@ -1231,6 +1231,7 @@ fn premier<T: Clone>(a: &mut Option<T>, v: &Option<T>) {
 /// qui refuse se dit.
 pub fn lire_une_dsn(chemin: &Path) -> R<Option<DsnLue>> {
     let octets = std::fs::read(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))?;
+    socle::compteurs::fichier_ouvert();
     if reconnaitre(&octets).is_err() {
         return Ok(None);
     }
@@ -1244,6 +1245,7 @@ pub fn lire_une_dsn(chemin: &Path) -> R<Option<DsnLue>> {
 /// fichier declare (S10.G00.00.006, `usages-dsn-base.json`) ; une version que le logiciel ne livre pas (une DSN d'avant
 /// 2026) ne se controle que par la forme de ses rubriques (`RubriqueDeLaNorme::lue`).
 pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
+    socle::compteurs::compter(socle::compteurs::Compteur::PiecesDeposeesRelues);
     let contenu = texte_latin1(octets);
     // L'indicateur d'ordre des octets d'UTF-8, lu en latin-1, n'est pas une rubrique.
     let lignes = lignes_du_texte(contenu.trim_start_matches("\u{ef}\u{bb}\u{bf}"));

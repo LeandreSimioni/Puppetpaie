@@ -584,8 +584,14 @@ impl<S: TryFrom<String, Error = crate::echec::Echec>, L: TryFrom<String, Error =
 /// raison) s'il ne se lit pas.
 pub fn empreinte_fichier(chemin: &Path) -> ValeurLue {
     match std::fs::read(chemin) {
-        Ok(o) => ValeurLue::Empreinte(empreinte_des_octets(chemin, o)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => ValeurLue::Absent,
+        Ok(o) => {
+            crate::compteurs::fichier_ouvert();
+            ValeurLue::Empreinte(empreinte_des_octets(chemin, o))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            crate::compteurs::fichier_absent();
+            ValeurLue::Absent
+        }
         Err(e) => ValeurLue::Illisible(e.to_string()),
     }
 }
@@ -648,12 +654,16 @@ pub fn noter_si_besoin(chemin: &Path) {
 pub fn lire_texte(chemin: &Path) -> std::io::Result<String> {
     match std::fs::read(chemin) {
         Ok(o) => {
+            crate::compteurs::fichier_ouvert();
             if suivi() {
                 noter(FICHIER, chemin, ValeurLue::Empreinte(empreinte_des_octets(chemin, o.clone())));
             }
             String::from_utf8(o).map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "stream did not contain valid UTF-8"))
         }
         Err(e) => {
+            if e.kind() == std::io::ErrorKind::NotFound {
+                crate::compteurs::fichier_absent();
+            }
             noter(FICHIER, chemin, ValeurLue::Absent);
             Err(e)
         }
@@ -692,6 +702,9 @@ pub fn dossier_temporaire() -> PathBuf {
 /// `Path::exists`, note.
 pub fn existe(chemin: &Path) -> bool {
     let v = chemin.exists();
+    if !v {
+        crate::compteurs::fichier_absent();
+    }
     noter(EXISTE, chemin, ValeurLue::OuiNon(v));
     v
 }
@@ -701,7 +714,10 @@ pub fn existe(chemin: &Path) -> bool {
 pub fn existe_lu(chemin: &Path) -> R<bool> {
     let v = match std::fs::metadata(chemin) {
         Ok(_) => true,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            crate::compteurs::fichier_absent();
+            false
+        }
         Err(e) => return Err(crate::echec::du_disque(chemin, &e)),
     };
     noter(EXISTE, chemin, ValeurLue::OuiNon(v));
@@ -839,6 +855,7 @@ pub fn dossier_du_code() -> PathBuf {
 /// fois `norme-dsn-base.json` pour un seul `etat` --, et sous Windows chaque demande ouvre le fichier, que l'antivirus
 /// inspecte. Les fichiers de la compagnie, eux, se relisent toujours : une route les ecrit.
 pub fn signature(chemin: &Path) -> R<Option<(u128, u64)>> {
+    crate::compteurs::compter(crate::compteurs::Compteur::Signatures);
     let memo = CODE_FIGE.with(|c| c.borrow().as_ref().filter(|(code, _)| chemin.starts_with(code)).map(|(_, m)| m.get(chemin).copied()));
     match memo {
         Some(Some(s)) => Ok(s),
@@ -860,6 +877,7 @@ pub fn signature(chemin: &Path) -> R<Option<(u128, u64)>> {
 fn signature_lue(chemin: &Path) -> R<Option<(u128, u64)>> {
     // Un fichier absent n'a pas de signature : rien ne se garde de lui.
     if !chemin.is_file() {
+        crate::compteurs::fichier_absent();
         return Ok(None);
     }
     let a_part = |detail: String| crate::echec::Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(detail), ..Default::default() };
@@ -1410,7 +1428,9 @@ impl Empreinte {
 
     /// L'empreinte du contenu du fichier `chemin`, ou la panne qui empeche de le lire.
     pub fn du_fichier(chemin: &Path) -> R<Empreinte> {
-        std::fs::read(chemin).map(|o| Empreinte::des_octets(&o)).map_err(|e| crate::echec::du_disque(chemin, &e))
+        let o = std::fs::read(chemin).map_err(|e| crate::echec::du_disque(chemin, &e))?;
+        crate::compteurs::fichier_ouvert();
+        Ok(Empreinte::des_octets(&o))
     }
 
     /// L'empreinte `texte`, ou la phrase qui la refuse.

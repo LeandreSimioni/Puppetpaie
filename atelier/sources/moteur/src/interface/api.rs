@@ -46,8 +46,10 @@ pub fn route(racine: &Path, nom: Route, charge: &Charge) -> Reponse {
         return route_seule(racine, nom, charge, None);
     }
     let debut = std::time::Instant::now();
+    let avant = socle::compteurs::du_dernier_geste().numero();
     let r = route_seule(racine, nom, charge, None);
-    compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Fond, nom.nom(), routes::est_une_ecriture(nom), charge, debut.elapsed(), issue(&r));
+    let compteurs = socle::compteurs::depuis(avant);
+    compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Fond, nom.nom(), routes::est_une_ecriture(nom), charge, debut.elapsed(), compteurs.as_ref(), issue(&r));
     r
 }
 
@@ -132,7 +134,11 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, veille: Option<&Veil
     let debut = std::time::Instant::now();
     let debut_ms = socle::temps::maintenant_ms();
     let avant = DANS_LA_PAGE.with(|d| d.replace(true));
+    // LES COMPTEURS DU GESTE (`socle::compteurs`) : ceux du geste que la route a ouvert sur ce fil ; aucun pour un ecran
+    // servi de l'etat garde.
+    let geste_avant = socle::compteurs::du_dernier_geste().numero();
     let rendu = traiter(racine, nom, charge, veille, etats, lacher);
+    let compteurs = socle::compteurs::depuis(geste_avant);
     DANS_LA_PAGE.with(|d| d.set(avant));
     let duree = debut.elapsed();
     // LE FIL : la route de la page, sa charge mise en forme, sa duree, son issue. Une erreur de la page (`incident-navigateur`)
@@ -154,7 +160,7 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, veille: Option<&Veil
         };
         compagnie::diagnostic::noter_moteur(&dit);
     } else {
-        compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), charge, duree, issue(&rendu));
+        compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), charge, duree, compteurs.as_ref(), issue(&rendu));
     }
     // APRES UNE ECRITURE, les etats de tous les mois se verifient en fond, le mois affiche
     // d'abord : une ecriture d'un mois peut changer les suivants (un contrat en cours, une numerotation, un cumul). Meme

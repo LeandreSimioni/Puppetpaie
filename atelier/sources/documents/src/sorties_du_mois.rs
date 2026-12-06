@@ -118,6 +118,7 @@ fn illisible(archive: &Path, e: impl std::fmt::Display) -> socle::echec::Echec {
 /// L'archive `archive`, ouverte.
 fn ouverte(archive: &Path) -> R<zip::ZipArchive<std::fs::File>> {
     let f = std::fs::File::open(archive).map_err(|e| socle::echec::du_disque(archive, &e).reclasser(Classe::Disque))?;
+    socle::compteurs::fichier_ouvert();
     zip::ZipArchive::new(f).map_err(|e| illisible(archive, e))
 }
 
@@ -125,8 +126,14 @@ fn ouverte(archive: &Path) -> R<zip::ZipArchive<std::fs::File>> {
 /// une archive presente qui ne se lit pas se dit, a ce geste.
 fn ouverte_si_la(archive: &Path) -> R<Option<zip::ZipArchive<std::fs::File>>> {
     match std::fs::File::open(archive) {
-        Ok(f) => zip::ZipArchive::new(f).map(Some).map_err(|e| illisible(archive, e)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Ok(f) => {
+            socle::compteurs::fichier_ouvert();
+            zip::ZipArchive::new(f).map(Some).map_err(|e| illisible(archive, e))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            socle::compteurs::fichier_absent();
+            Ok(None)
+        }
         Err(e) => Err(socle::echec::du_disque(archive, &e).reclasser(Classe::Disque)),
     }
 }
@@ -244,8 +251,14 @@ impl SortiesDuMois {
             SortiesDuMois::EnVrac { racine, .. } => {
                 let p = self.chemin_de(d, nom).dans(racine);
                 match std::fs::read(&p) {
-                    Ok(o) => Ok(Some(o)),
-                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+                    Ok(o) => {
+                        socle::compteurs::fichier_ouvert();
+                        Ok(Some(o))
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                        socle::compteurs::fichier_absent();
+                        Ok(None)
+                    }
                     Err(e) => Err(socle::echec::du_disque(&p, &e).reclasser(Classe::Disque)),
                 }
             }

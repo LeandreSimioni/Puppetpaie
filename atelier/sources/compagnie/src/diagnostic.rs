@@ -767,10 +767,22 @@ impl OrigineDeLAppel {
 
 /// Une route servie par la fenetre : d'ou vient l'appel (`source`) ; son nom, si elle ecrit (`ecriture` : l'acte de sa
 /// fiche, `routes::est_une_ecriture`), sa charge mise en forme, sa duree, son issue.
-pub fn noter_route<C: Serialize + ?Sized>(racine: &Path, source: OrigineDeLAppel, nom: &str, ecriture: bool, charge: &C, duree: Duration, issue: Result<(), (&str, &str)>) {
+pub fn noter_route<C: Serialize + ?Sized>(
+    racine: &Path,
+    source: OrigineDeLAppel,
+    nom: &str,
+    ecriture: bool,
+    charge: &C,
+    duree: Duration,
+    compteurs: Option<&socle::compteurs::Compteurs>,
+    issue: Result<(), (&str, &str)>,
+) {
     let forme = en_forme(Some(racine), charge);
     let ch = if forme == "{}" || forme == "null" { String::new() } else { format!(" {}", compact(&forme, CHARGE_LIGNE_MAX)) };
     let ms = socle::temps::ecrit::millisecondes_dites(duree);
+    // LES COMPTEURS DU GESTE (`socle::compteurs`), ceux qui ne sont pas nuls, apres la duree ; aucun quand rien ne s'est
+    // fait sur le fil de la route (un ecran servi de l'etat garde).
+    let comptes: String = compteurs.map(socle::compteurs::Compteurs::en_ligne).filter(|l| !l.is_empty()).map(|l| format!(" ({})", l)).into_iter().collect();
     let (fin, cle_issue, refusee) = match issue {
         Ok(()) => (format!("→ ok, {} ms", ms), "ok".to_string(), false),
         Err((classe, message)) => {
@@ -800,7 +812,7 @@ pub fn noter_route<C: Serialize + ?Sized>(racine: &Path, source: OrigineDeLAppel
             _ => e.push_back(EcritureGardee { t, route: nom.to_string(), charge: forme.clone(), issue: issue_texte }),
         }
     }
-    ajouter(t, format!("{} {}{} {}", quoi, nom, ch, fin), format!("{}|{}|{}|{}", source.nom(), nom, ch, cle_issue));
+    ajouter(t, format!("{} {}{} {}{}", quoi, nom, ch, fin, comptes), format!("{}|{}|{}|{}", source.nom(), nom, ch, cle_issue));
 }
 
 /// Les ecritures (et les refus) de la page gardees entieres : au plus tant, dans la fenetre.

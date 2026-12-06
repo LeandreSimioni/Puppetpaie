@@ -147,6 +147,7 @@ pub(crate) fn lire_au<T: serde::de::DeserializeOwned>(
     organisation: Option<&OrganisationPatronale>,
     phrase: &str,
 ) -> socle::echec::R<(T, Vec<socle::date::Jour>)> {
+    socle::compteurs::compter(socle::compteurs::Compteur::BaremesDecodes);
     LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, organisation: organisation.cloned(), retenues: Vec::new() }));
     let lu = socle::forme::lire_fichier::<T>(fichier, phrase);
     let lecture = LECTURE.with(|l| l.borrow_mut().take());

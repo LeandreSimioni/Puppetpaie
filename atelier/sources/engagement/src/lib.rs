@@ -1267,6 +1267,7 @@ pub(crate) fn engagements(
     lignes_permanent: LignesPermanent,
     lecture: LectureDesCartes,
 ) -> R<(Vec<Engagement>, Vec<Vec<Avis>>)> {
+    socle::compteurs::compter(socle::compteurs::Compteur::EngagementsDUnMoisConstruits);
     let mois_dit = data.mois;
     // Le taux du mois, s'il en ecrit un ; sinon rien (regle 1).
     let defaut_taux = data.taux_cachet;

@@ -1199,6 +1199,7 @@ static CATALOGUES: OnceLock<Mutex<HashMap<String, EnCache>>> = OnceLock::new();
 /// compagnie (`ctx.racine`). Construit une fois par etat des deux fichiers (et par jour, si la compagnie a date une
 /// de ses rubriques).
 pub fn catalogue(racine: &Path, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
+    socle::compteurs::compter(socle::compteurs::Compteur::CataloguesDesRubriques);
     let fichiers = format!(
         "{}|{}",
         empreinte(&dossier_du_code().join("rubriques-base.json")),

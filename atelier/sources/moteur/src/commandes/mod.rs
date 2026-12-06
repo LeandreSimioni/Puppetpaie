@@ -125,7 +125,7 @@ fn aide(table: &[Commande]) -> String {
     for c in table.iter().filter(|c| !c.cachee) {
         t.push_str(&format!("  {:<11} {}\n", c.nom, c.aide));
     }
-    t.push_str("\nTout ce que fait la fenetre : `moteur routes` (le catalogue), `moteur route` (une route, `--texte` : ses phrases). `moteur pdf` est la fabrique de PDF.\n");
+    t.push_str("\nTout ce que fait la fenetre : `moteur routes` (le catalogue), `moteur route` (une route, `--texte` : ses phrases, `--chrono` : la duree du geste et ses compteurs). `moteur pdf` est la fabrique de PDF.\n");
     t
 }
 
