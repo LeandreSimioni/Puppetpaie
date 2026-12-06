@@ -442,11 +442,12 @@ impl DossierHorsDuMois {
 }
 
 /// UN DOSSIER DE TRAVAIL de la compagnie, ou le moteur ecrit ce qui n'est pas une piece produite : les apercus des
-/// modeles (`sorties/apercus/`), les etats exportes (`exports/`), la regularisation de la CASC-SVP
+/// modeles et des papiers qui partiraient (`sorties/apercus/`), les etats exportes (`exports/`), la regularisation de la CASC-SVP
 /// (`exports/casc-svp/`). Leur chemin n'est ecrit qu'ici (`sous`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DossierDeTravail {
-    /// L'apercu d'un modele de contrat : rien d'autre ne s'y ecrit, rien n'en part.
+    /// Ce qui se regarde avant de partir : l'apercu d'un modele de contrat, et le contrat ou l'avenant tel qu'il
+    /// partirait (`papier-apercu`). Rien n'en part.
     Apercus,
     /// Les etats exportes (et le dossier de leur annee : `etats_paie::dossier_exports`).
     Exports,

@@ -43,8 +43,6 @@ function ouvrirGeste(action, mois, sur) {
     case "historique-mois": return ouvrirMoisHistorique(m);
     // Une pièce partie dont le fichier manque : la route la refait et rend son chemin, qui s'ouvre.
     case "piece-partie": return api(action.route, c).then((r) => ouvrirEtDire(r.chemin), (e) => dire(e, "erreur"));
-    // Le papier qui partirait, fait à part : la route rend son chemin, qui s'ouvre.
-    case "papier-apercu": return api(action.route, c).then((r) => ouvrirEtDire(r.chemin), (e) => dire(e, "erreur"));
     case "contrat-recu": return noterRecu(m, c);
     case "avenant-apercu": return boiteAvenant(m, c.salarie, c.debut, c.numero);
     // La carte du contrat, sur la première case qui manque (`objet.a_saisir`) ; elle s'écrit par `puis`.
@@ -610,12 +608,12 @@ async function boiteSignature(charge) {
       boiteSignature({ mois });
     });
   });
-  // Ce qui partirait, tel que la route le nomme (`voir`) : l'aperçu de son avenant, ou le contrat.
+  // Ce qui partirait, tel qu'il partirait (`voir`, un geste de la route) : son PDF s'ouvre à côté, la boîte reste telle
+  // quelle.
   document.querySelectorAll(".s-avenant").forEach((b) => {
     b.onclick = (ev) => {
       ev.preventDefault();                 // le bouton est dans un <label>
-      fermerBoite();
-      ouvrirGeste(contrats[+b.dataset.i].voir, mois);
+      faireLeGeste(contrats[+b.dataset.i].voir, {}, (r) => ouvrirEtDire(r.chemin), b);
     };
   });
 }
@@ -747,14 +745,9 @@ async function boiteAvenant(mois, salarie, debut, numero) {
     ev.preventDefault();
     ouvrirEtDire(a.contrat_signe.chemin, "", true);
   };
-  // L'AVENANT TEL QU'IL PARTIRAIT (`voir`, `papier-apercu`), à la date d'effet tapée dans la case de l'envoi s'il y en a une.
+  // L'AVENANT TEL QU'IL PARTIRAIT (`voir`, un geste de la route) : son PDF s'ouvre à côté, la boîte reste telle quelle.
   const voir = document.getElementById("av-voir");
-  if (voir) voir.onclick = () => {
-    const envoi = gestes.find((g) => g.charge && g.charge.avenants);
-    const tapee = envoi && cases ? chargeDuGeste(cases, envoi) : null;
-    const effet = tapee && tapee.avenants && tapee.avenants[0] && tapee.avenants[0].effet;
-    ouvrirGeste({ ...a.voir, charge: { ...a.voir.charge, ...(effet ? { effet } : {}) } }, mois);
-  };
+  if (voir) voir.onclick = () => faireLeGeste(a.voir, {}, (r) => ouvrirEtDire(r.chemin), voir);
   document.getElementById("av-pieces").onclick = (ev) => {
     ev.preventDefault();
     fermerBoite();
