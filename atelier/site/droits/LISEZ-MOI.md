@@ -117,7 +117,8 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   leur libellé) s'y saisissent comme celles d'une ligne prévue ; la croix la referme. La case des corrections est
   toujours dans les paies (`corrections`), comme celle des lignes prévues : ce qu'on y a dit se garde au rechargement,
   même pendant qu'une lecture est en cours.
-  Pendant la reconnaissance (quelques secondes par page), la ligne de la pièce dit « lecture… » et le témoin tourne. Les fichiers de la
+  Pendant la reconnaissance (quelques secondes par page), la case de la réponse dit, sous le compteur, la lecture des
+  pièces scannées et sa barre, page par page ; la liste des pièces ne se redessine qu'à la fin. Les fichiers de la
   reconnaissance sont sous `ocr/`, servis par le site, et ne se chargent qu'à la première pièce en image ; rien ne
   s'en garde ailleurs que dans l'onglet (ni cache, ni IndexedDB : `cacheMethod: "none"`). Le logiciel
   (`logiciel/interface/`) n'en a pas.

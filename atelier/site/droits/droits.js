@@ -35,6 +35,8 @@ var dire = null;
   var worker = null;
   var port = null;
   var pret = false;
+  // Le moteur a refusé, échoué ou s'est arrêté : il ne répondra plus, et aucune lecture ne part avant qu'on recharge.
+  var perdu = false;
   var prochain = 1;
   var attentes = {};
   var poses = [];
@@ -63,6 +65,7 @@ var dire = null;
 
   // Le moteur ne répondra pas : la lecture en cours s'arrête, l'avis dit pourquoi.
   function sansMoteur(texte) {
+    perdu = true;
     lecture = null;
     dessinerLaReponse();
     avis(texte);
@@ -284,7 +287,7 @@ var dire = null;
     // déposer ses fichiers (`sortir`) : chacun a sa ligne, comme s'il avait été glissé seul ; le zip ne se pose pas.
     // Pendant qu'ils s'ouvrent, la case de la réponse le dit (sauf si une lecture est déjà en cours : celle-ci
     // continue, et les pièces se lisent à sa suite).
-    if (lecture === null) {
+    if (lecture === null && !perdu) {
       lecture = { titre: "Lecture de vos pièces en cours", ouverture: "encours", tri: "avenir", calcul: "avenir" };
       dessinerLaReponse();
     }
@@ -401,9 +404,9 @@ var dire = null;
   // DÉPOSER N'IMPORTE OÙ (la maquette de Léandre, 06/12/2026) : pendant qu'on glisse des fichiers au-dessus de la page,
   // toute la fenêtre devient la zone de dépôt (le voile `#lacher`), et les lâcher n'importe où les ajoute, comme la zone
   // du dépôt. Un fichier lâché ne fait donc jamais quitter la page (le navigateur l'ouvrirait à sa place). Le voile ne
-  // vient que pour un glisser qui porte des fichiers ; les entrées et sorties se comptent, pour qu'il ne clignote pas
-  // quand le glisser passe d'un élément de la page à un autre.
-  var survols = 0;
+  // vient que pour un glisser qui porte des fichiers, et ne part que quand le glisser quitte la fenêtre ou s'annule (une
+  // sortie vers aucun élément : `relatedTarget` vide) : passer d'un élément de la page à un autre, ou un élément
+  // redessiné sous le curseur, ne le fait ni clignoter ni rester.
   function porteDesFichiers(e) {
     return !!e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0;
   }
@@ -414,13 +417,10 @@ var dire = null;
   document.addEventListener("dragenter", function (e) {
     if (!porteDesFichiers(e)) return;
     e.preventDefault();
-    survols++;
     voileDeDepot(true);
   });
   document.addEventListener("dragleave", function (e) {
-    if (!porteDesFichiers(e)) return;
-    survols = Math.max(0, survols - 1);
-    if (survols === 0) voileDeDepot(false);
+    if (!e.relatedTarget) voileDeDepot(false);
   });
   document.addEventListener("dragover", function (e) {
     e.preventDefault();
@@ -428,7 +428,6 @@ var dire = null;
   });
   document.addEventListener("drop", function (e) {
     e.preventDefault();
-    survols = 0;
     voileDeDepot(false);
     if (e.dataTransfer && e.dataTransfer.files.length) ajouterFichiers(e.dataTransfer.files);
   });
@@ -628,6 +627,9 @@ var dire = null;
       lireEnsuite(r.resultat, a);
       dessinerLaReponse();
       return lireLesImages(a).then(function () {
+        // Le moteur perdu pendant la reconnaissance, ou aucune image reconnue (échouées, retirées) : la route n'a rien
+        // de neuf à lire, sa réponse est celle-ci.
+        if (perdu || !a.some(function (y) { return luesSurImage[y.f.nom]; })) return { r: r, x: x };
         lecture.images.etat = "fait";
         lecture.calcul = "encours";
         dessinerLaReponse();
@@ -643,6 +645,7 @@ var dire = null;
   function calculer() {
     garder();
     if (enCours) { encore = true; return; }
+    if (perdu) return;
     if (!pret) {
       lecture = nouvelleLecture();
       dessinerLaReponse();
@@ -651,7 +654,8 @@ var dire = null;
     enCours = true;
     encore = false;
     lecture = nouvelleLecture();
-    deposees = false;
+    // Des pièces déposées avant que la route nomme leur dossier attendent : la lecture qui les posera les ouvre encore.
+    if (dossier !== null) deposees = false;
     pieceDemandee = null;
     reponseProvisoire = null;
     dessinerLaReponse();
