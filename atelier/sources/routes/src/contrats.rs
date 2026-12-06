@@ -257,6 +257,20 @@ impl ChargeSignature {
         Choisis { salaries: self.salaries.clone(), contrats: self.contrats.as_ref().map(|l| l.iter().map(ContratVise::cible).collect()) }
     }
 
+    /// LE CONTRAT `x` (ou son avenant) PART AVEC CETTE CHARGE : coche dans ses contrats, ses salaries ou ses avenants ; sans
+    /// rien de coche, tous les contrats a envoyer partent.
+    fn vise(&self, x: &ContratASigner) -> bool {
+        let meme = |salarie: &IdSalarie, debut: Jour, numero: Option<&NumeroContrat>| {
+            *salarie == x.salarie && debut == x.contrat.debut() && numero.is_none_or(|n| Some(n) == x.numero.as_ref())
+        };
+        if !self.contrats_choisis() && self.avenants().is_empty() {
+            return x.a_envoyer;
+        }
+        self.contrats.iter().flatten().any(|v| meme(&v.salarie, v.debut, v.numero.as_ref()))
+            || self.salaries.iter().flatten().any(|s| *s == x.salarie)
+            || self.avenants().iter().any(|a| meme(&a.salarie, a.debut, a.numero.as_ref()))
+    }
+
     /// Des contrats sont expressement choisis (une liste non vide).
     fn contrats_choisis(&self) -> bool {
         self.contrats.as_ref().is_some_and(|l| !l.is_empty()) || self.salaries.as_ref().is_some_and(|l| !l.is_empty())
@@ -444,17 +458,16 @@ pub(crate) enum PapierAttendu {
 }
 
 impl PapierAttendu {
-    /// Ceux qui attendent, dans l'ordre ou ils se notent : le contrat (`etapes::Signature::contrat_attendu`), puis le
-    /// dernier avenant parti, s'il n'est pas revenu signe.
-    pub(crate) fn attendus(s: &crate::etapes::Signature) -> Vec<PapierAttendu> {
-        let mut v = Vec::new();
+    /// Le papier qui attend, tel que la decision le dit (`EtatDesPapiers::attend`, lu par `etapes::Signature`) : le
+    /// contrat, ou l'avenant ; un seul.
+    pub(crate) fn attendus(s: &crate::etapes::Signature) -> Option<PapierAttendu> {
         if s.contrat_attendu() {
-            v.push(PapierAttendu::Contrat);
+            Some(PapierAttendu::Contrat)
+        } else if s.avenant_attendu {
+            Some(PapierAttendu::Avenant(s.avenant.as_ref().and_then(|a| a.numero)))
+        } else {
+            None
         }
-        if let Some(a) = s.avenant.as_ref().filter(|a| a.signe.is_none()) {
-            v.push(PapierAttendu::Avenant(a.numero));
-        }
-        v
     }
 
     /// Ce que dit la charge de `contrat-recu` : le numero de l'avenant, aucun pour le contrat.
@@ -482,14 +495,12 @@ impl PapierAttendu {
     }
 }
 
-/// LE PAPIER DU CONTRAT `k` QUI ATTEND ENCORE sa signature : celui que dit la seule decision sur ses papiers
-/// (`engagement::etats::etat_des_papiers`, `EtatDesPapiers::attend`).
-fn papiers_attendus(ctx: &Contexte, k: &etats::Paire) -> R<Vec<PapierAttendu>> {
-    let Some(numero) = k.1.as_ref() else { return Ok(Vec::new()) };
-    let Some(v) = engagement::etats::valide_du_contrat(ctx, &k.0, numero)? else { return Ok(Vec::new()) };
+/// LE PAPIER DE L'ENGAGEMENT `v` QUI ATTEND ENCORE sa signature, le journal relu : celui que dit la seule decision sur
+/// ses papiers (`engagement::etats::etat_des_papiers`, `EtatDesPapiers::attend`). Seul le disque peut y faillir.
+fn papier_attendu(ctx: &Contexte, v: &engagement::etats::Valide) -> R<Option<PapierAttendu>> {
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let etat = engagement::etats::etat_des_papiers(ctx, &v, &departs)?;
-    Ok(etat.attend.map(|d| if d.avenant.is_some() { PapierAttendu::Avenant(d.avenant) } else { PapierAttendu::Contrat }).into_iter().collect())
+    let etat = engagement::etats::etat_des_papiers(ctx, v, &departs)?;
+    Ok(etat.attend.map(|d| if d.avenant.is_some() { PapierAttendu::Avenant(d.avenant) } else { PapierAttendu::Contrat }))
 }
 
 /// Un depart des contrats coches que la boite ouvre : imprimer, ou envoyer a la signature. Ses cases `contrats` et
@@ -603,6 +614,9 @@ pub(crate) struct ContratASigner {
     pourquoi: &'static str,
     pub(crate) avenant: Option<AvenantParti>,
     pub(crate) avenant_attendu: bool,
+    /// Le papier qui attend, parti par courriel, se refait : la boite se releve avant (`EtatDesPapiers::a_relever`).
+    #[serde(skip)]
+    pub(crate) a_relever: bool,
     /// Ce qu'il ajoute a la charge d'un depart quand il est coche (lui, ou son avenant) ; seulement a envoyer.
     #[serde(skip_serializing_if = "Option::is_none")]
     part: Option<ChargeSignature>,
@@ -890,6 +904,12 @@ pub(crate) fn contrat_recu(ctx: &Contexte, c: &ChargeRecu, qui: &str, courriel: 
     };
     let p = &paies[rang];
     let numero_note = p.engagement.numero.clone();
+    // L'ENGAGEMENT DE CE CONTRAT, lu avant d'ecrire : ce qui attend encore se dit de lui apres la note, et rien de ce qui
+    // peut refuser ne se lit apres avoir ecrit.
+    let siens = match numero_note.as_ref() {
+        Some(n) => engagement::etats::valide_du_contrat(ctx, salarie, n)?,
+        None => None,
+    };
     let nom = crate::nom_a_l_ecran(&p.salarie, salarie);
     let avenant = c.avenant;
     let ce = match avenant {
@@ -964,12 +984,9 @@ pub(crate) fn contrat_recu(ctx: &Contexte, c: &ChargeRecu, qui: &str, courriel: 
         (None, Some(n)) => format!("Contrat {}", n),
         (None, None) => "Contrat".to_string(),
     };
-    let reste: String = if recu {
-        let k: etats::Paire = (c.salarie.clone(), numero_note.clone());
-        let restent = papiers_attendus(ctx, &k)?;
-        restent.iter().map(|p| format!(" ; {}", p.attend())).collect()
-    } else {
-        String::new()
+    let reste: String = match siens.as_ref().filter(|_| recu) {
+        Some(v) => papier_attendu(ctx, v)?.map(|p| format!(" ; {}", p.attend())).into_iter().collect(),
+        None => String::new(),
     };
     let phrase = socle::phrase!("{} de {} {}{}.", papier, nom, fait, reste);
     // De quoi revenir sur la note : la meme route, le mot contraire.
@@ -1001,21 +1018,23 @@ fn refuser_les_contrats_partis(ctx: &Contexte, mois: Mois, choisis: &Choisis) ->
     Ok(())
 }
 
-/// Un papier parti par courriel, qui attend sa signature et qu'il faudrait refaire : sa reponse « Je signe » est peut-etre
-/// dans la boite.
-fn se_refait_sans_releve(c: &ContratASigner) -> bool {
-    c.caduc && c.en_attente && c.demande_par_courriel
+/// UN PAPIER DE LA CHARGE QUI SE RELEVE AVANT DE PARTIR : celui qui attend, parti par courriel, et que la decision dit de
+/// refaire (`EtatDesPapiers::a_relever`) ; sa reponse « Je signe » est peut-etre dans la boite. Seuls comptent les papiers
+/// que la charge fait partir (`ChargeSignature::vise`).
+fn se_releve_avant(c: &ChargeSignature, x: &ContratASigner) -> bool {
+    x.a_relever && c.vise(x)
 }
 
 /// AVANT DE REFAIRE UN PAPIER PARTI PAR COURRIEL QUI ATTEND SA SIGNATURE, `demander-signature` releve la boite, le mot de
 /// passe verifie (`releve_signatures::relever_signatures`) : la reponse a pu arriver depuis l'ouverture de la boite, et un
 /// papier signe se modifie par un avenant, il ne se refait pas. Un releve qui n'a pas pu lire la boite ne fait pas refaire
-/// comme si rien n'etait signe : refus, rien n'est parti. Rend l'etat des contrats du mois, lu apres le releve.
-fn releve_avant_de_refaire(ctx: &Contexte, mois: Mois) -> R<Vec<ContratASigner>> {
+/// comme si rien n'etait signe : refus pour les papiers qui en avaient besoin, et eux seuls ; rien n'est parti. Rend
+/// l'etat des contrats du mois, lu apres le releve.
+fn releve_avant_de_refaire(ctx: &Contexte, c: &ChargeSignature, avant: &[ContratASigner]) -> R<Vec<ContratASigner>> {
     let releve = crate::gestes::releve_signatures::relever_signatures(ctx, None, None, INTERFACE)?;
-    let contrats = signature_apercu(ctx, mois, None)?.contrats;
+    let contrats = signature_apercu(ctx, c.mois, None)?.contrats;
     if !releve.incidents.is_empty() {
-        let noms: Vec<String> = contrats.iter().filter(|c| se_refait_sans_releve(c)).map(|c| format!("{} ({})", c.nom, contrat_dit(c.numero.as_ref()))).collect();
+        let noms: Vec<String> = avant.iter().filter(|x| se_releve_avant(c, x)).map(|x| format!("{} ({})", x.nom, contrat_dit(x.numero.as_ref()))).collect();
         if !noms.is_empty() {
             return Err(refus(format!(
                 "La boîte courriel n'a pas pu être relevée ({}) : le papier de {} attend sa signature et ne se refait pas sans savoir s'il est revenu signé. Rien n'est parti.",
@@ -1085,9 +1104,9 @@ pub(crate) fn demander_signature(ctx: &Contexte, c: ChargeSignature, motdepasse:
     let mut preuve = Preuve::du_mot_de_passe(motdepasse);
     // Un papier parti par courriel qui se refait : la boite se releve, apres le mot de passe (le releve renvoie le
     // contresigne : il ne se fait pas sur un mot de passe faux).
-    if etats_des_contrats.iter().any(se_refait_sans_releve) && crate::ouverture::boite_liee(ctx)? {
+    if etats_des_contrats.iter().any(|x| se_releve_avant(&c, x)) && crate::ouverture::boite_liee(ctx)? {
         preuve = Preuve { donnee: Some(verifier_preuve(ctx, Some(&preuve), &demande_du_mot_de_passe)?), ..Preuve::default() };
-        etats_des_contrats = releve_avant_de_refaire(ctx, c.mois)?;
+        etats_des_contrats = releve_avant_de_refaire(ctx, &c, &etats_des_contrats)?;
         avenants_a_envoyer(ctx, avenants, &etats_des_contrats)?;
     }
     let mut r = ContratsEnvoyes::default();
@@ -1346,8 +1365,8 @@ pub(crate) fn signature_apercu(ctx: &Contexte, mois: Mois, seulement: Option<&[I
         let attente = format!("{}{}{}", ce, remis, le);
         let numero = p.engagement.numero.clone();
         let demande_par_courriel = demandes_par_courriel.contains(&k);
-        // LE PAPIER QUE « reçu signé » NOTE : le contrat d'abord, s'il attend aussi, puis l'avenant.
-        let premier = PapierAttendu::attendus(&etat).first().copied();
+        // LE PAPIER QUE « reçu signé » NOTE : celui qui attend, le contrat ou l'avenant.
+        let premier = PapierAttendu::attendus(&etat);
         let (recu_g, relancer) = if let Some(papier) = premier.filter(|_| en_attente) {
             let charge = ChargeRecu { mois, salarie: p.salarie.id.clone(), debut, numero: numero.clone(), avenant: papier.avenant(), recu: true };
             // LA PIECE QUI ATTEND (l'avenant, sinon le contrat) : un courriel l'a deja demandee, la redemander est un
@@ -1409,8 +1428,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, mois: Mois, seulement: Option<&[I
         // LE PAPIER IMPRIME QUI SE REFAIT : remis en main propre, il a pu revenir signe sans que le logiciel le sache. La
         // boite le demande avant qu'il parte : oui, il se note reçu signe (`contrat-recu`) et le changement part en
         // avenant ; non, il se refait (le depart principal, ce papier seul). Il ne se coche pas : la reponse le fait partir.
-        let imprime = if avenant_en_attente { etat.avenant.as_ref().is_some_and(|a| !a.par_courriel) } else { par == Some(documents::ModeDeRemise::Imprime) };
-        let question = match (premier.filter(|_| caduc && en_attente && imprime), &part) {
+        let question = match (premier.filter(|_| etat.a_demander), &part) {
             (Some(papier), Some(refaire)) => {
                 let charge = ChargeRecu { mois, salarie: p.salarie.id.clone(), debut, numero: numero.clone(), avenant: papier.avenant(), recu: true };
                 let oui = GesteDuPapier::Signe(crate::imprevus::GesteDeRoute::avec_cases(Route::ContratRecu, charge, OUI_IL_EST_SIGNE, Vec::new(), crate::SansCharge {}, crate::SansCharge {}).principal());
@@ -1474,6 +1492,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, mois: Mois, seulement: Option<&[I
             pourquoi: etat.pourquoi,
             avenant: etat.avenant.clone(),
             avenant_attendu: etat.avenant_attendu,
+            a_relever: etat.a_relever,
             nom,
         });
     }

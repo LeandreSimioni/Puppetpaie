@@ -3523,8 +3523,10 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
 /// LA SEULE DECISION SUR LES PAPIERS A SIGNER D'UN ENGAGEMENT, depuis trois choses : le dernier papier signe (ce qu'il a
 /// dit : la version sur laquelle il est parti), le papier qui attend (le plus recent, pas signe), et l'engagement
 /// present. On compare toujours au dernier papier signe, et un seul papier attend sa signature, le plus recent. Les
-/// papiers sont les departs `Envoi::Contrat` de l'engagement : le contrat, le contrat refait, les avenants, chacun signe
-/// ou non (`Depart::signe`). Le dernier papier dit ce que dit l'engagement : rien a faire. Sinon : rien de signe, le
+/// papiers sont ceux que la lecture du journal a notes pour ce contrat (`Departs::papiers`) : le contrat, le contrat
+/// refait, les avenants, chacun signe ou non (`Papier::signe`). Un papier parti sans dire sa version reste un papier
+/// parti ; ce qu'il a dit ne se compare pas, et la decision le dit sur ce contrat seul (`AFaire::Inconnu`, `version_dite`).
+/// Le dernier papier dit ce que dit l'engagement : rien a faire. Sinon : rien de signe, le
 /// contrat se refait ; signe (ici, ou hors du logiciel), un avenant compare au dernier papier signe, qui ne se demande
 /// que s'il change quelque chose a ce papier-la (sinon le papier qui attend n'attend plus). Un contrat signe hors du
 /// logiciel dont rien n'est parti n'a d'avenant que pour un terme date apres son premier mois (`stock::DATES`). Tous les

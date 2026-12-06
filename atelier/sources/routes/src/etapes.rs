@@ -1511,6 +1511,11 @@ pub(crate) struct Signature {
     contrat_attendu: bool,
     /// Le papier qui attend sa signature est le dernier avenant (`EtatDesPapiers::attend`).
     pub(crate) avenant_attendu: bool,
+    /// Le papier qui attend, imprime, se refait : on demande s'il est signe avant de le refaire
+    /// (`EtatDesPapiers::a_demander`).
+    pub(crate) a_demander: bool,
+    /// Le papier qui attend, parti par courriel, se refait : la boite se releve avant (`EtatDesPapiers::a_relever`).
+    pub(crate) a_relever: bool,
     cdi_en_cours: Option<CdiEnCours>,
 }
 
@@ -1554,7 +1559,7 @@ impl Etats {
     fn sans_envoi() -> Etats {
         Etats {
             dpae: EtatDpae { date_changee: None, a_declarer: false, fait: None, passee: false, refusee: false, anomalies: None, certifiee: None },
-            signature: Signature { fait: None, par: None, recu: None, caduc: false, contrat_a_refaire: false, pourquoi: "", inconnu: None, avenant: None, contrat_attendu: false, avenant_attendu: false, cdi_en_cours: None },
+            signature: Signature { fait: None, par: None, recu: None, caduc: false, contrat_a_refaire: false, pourquoi: "", inconnu: None, avenant: None, contrat_attendu: false, avenant_attendu: false, a_demander: false, a_relever: false, cdi_en_cours: None },
             documents: EtatDocuments { fait: None, caduc: false, pourquoi: "" },
         }
     }
@@ -3175,12 +3180,10 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
     // LE CARRE NE VISE QUE SON ENGAGEMENT : sa boite ne coche d'abord que son contrat, comme son detail
     // (`pieces_du_contrat`) ; pendant l'envoi d'autres contrats du mois, il ne les renvoie pas.
     let sien = p.salarie.clone().map(|s| vec![s]);
-    // LE PAPIER QU'UN CLIC NOTE REÇU SIGNE : le contrat de l'embauche du mois d'abord, s'il attend aussi, puis l'avenant
-    // (`contrats::PapierAttendu`, comme la boite des contrats en attente).
-    // Le contrat ne se note qu'au carre du mois de son embauche.
+    // LE PAPIER QU'UN CLIC NOTE REÇU SIGNE : celui qui attend (`contrats::PapierAttendu`, comme la boite des contrats en
+    // attente). Le contrat ne se note qu'au carre du mois de son embauche.
     let noter = crate::contrats::PapierAttendu::attendus(s)
-        .into_iter()
-        .find(|papier| *papier != crate::contrats::PapierAttendu::Contrat || matches!(debut_du_contrat, DebutDansLeMois::CeMois))
+        .filter(|papier| *papier != crate::contrats::PapierAttendu::Contrat || matches!(debut_du_contrat, DebutDansLeMois::CeMois))
         .and_then(|papier| noter_recu(p, mois, &papier.libelle(), papier.avenant(), true))
         .and_then(&route);
     let (etat, phrase, geste) = match (pt.contrat, debut_du_contrat) {
@@ -3509,6 +3512,8 @@ pub(crate) fn etat_signature(papiers: Option<&EtatDesPapiers>, avenants: Option<
         avenant: avenants.and_then(|a| attend.and_then(|d| d.avenant).and_then(|n| a.iter().rfind(|x| x.numero == Some(n))).or(a.last())).cloned(),
         contrat_attendu: attend.is_some_and(|d| d.avenant.is_none()),
         avenant_attendu,
+        a_demander: papiers.is_some_and(|p| p.a_demander().is_some()),
+        a_relever: papiers.is_some_and(|p| p.a_relever().is_some()),
         cdi_en_cours: None,
     }
 }
