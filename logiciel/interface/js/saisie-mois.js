@@ -94,12 +94,14 @@ async function chargerMois(mois, repeint = false) {
   IMPORTES = r.importes;
   NOUVELLE_CARTE = r.nouvelle_carte;
   VIDE_DIT = r.vide_dit;
+  // Le mois que l'écran montrait : ses cartes modifiées sont gardées (`poserLesCartes`).
+  const quitte = MOIS_AFFICHE;
   MOIS_AFFICHE = mois;
   if (!repeint) oublierLesBulles();
   document.getElementById("mois").value = mois;
   afficherMoisChoisi();
   const defilement = window.scrollY;
-  poserLesCartes(r);
+  poserLesCartes(r, quitte, mois);
   cible.classList.remove("en-lecture");
   if (repeint) window.scrollTo(0, defilement);
   await poserContratsEnCours(mois);

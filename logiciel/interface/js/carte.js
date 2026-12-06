@@ -824,7 +824,7 @@ function peindreLesEtats(div) {
     b.textContent = "\u2014";
     b.title = g.reduire.libelle;
     b.setAttribute("aria-label", g.reduire.libelle);
-    b.onclick = (ev) => { ev.preventDefault(); annulerLaCarte(g.reduire); };
+    b.onclick = (ev) => { ev.preventDefault(); annulerLaCarte(div, g.reduire); };
     div.prepend(b);
   }
   const gestes = g
@@ -842,8 +842,8 @@ function peindreLesEtats(div) {
   const sur = (s, f) => { const b = cible.querySelector(s); if (b) b.onclick = (ev) => { ev.preventDefault(); f(ev); }; };
   sur(".v-valider", () => validerLaCarte(g.valider));
   sur(".v-modifier", () => modifierLaCarte(div, g.modifier));
-  sur(".v-annuler", () => annulerLaCarte(annuler));
-  sur(".retirer-engagement", () => retirerLaCarte(g.retirer));
+  sur(".v-annuler", () => annulerLaCarte(div, annuler));
+  sur(".retirer-engagement", () => retirerLaCarte(div, g.retirer));
   sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, { div }); });
   sur(".carte-versions", (ev) => { ev.stopPropagation(); boiteFrise(ligne); });
   cible.querySelectorAll(".v-pieces").forEach((b) => { b.onclick = () => boitePieces(ligne, b.dataset.acte); });
@@ -881,16 +881,17 @@ async function validerLaCarte(geste) {
   } catch (e) { dire(e, "erreur"); }
 }
 
-/** « Annuler » (`geste`), et « Retirer cet engagement » d'une carte neuve jamais écrite : rien ne s'écrit ; l'action
- *  rendue relit le mois (la route `saisie` sur son mois), ce que fait la lecture du mois (`chargerMois`) : la carte
- *  ouverte se referme en sa ligne, la carte neuve n'y est plus. */
-async function annulerLaCarte(geste) {
+/** « Annuler » (`geste`, de la carte `div`), et « Retirer cet engagement » d'une carte neuve jamais écrite : rien ne
+ *  s'écrit ; ce qu'on y avait changé est jeté ; l'action rendue relit le mois (la route `saisie` sur son mois), ce que
+ *  fait la lecture du mois (`chargerMois`) : la carte ouverte se referme en sa ligne, la carte neuve n'y est plus. */
+async function annulerLaCarte(div, geste) {
+  oublierLesChangements(div);
   try { await chargerMois(geste.charge.mois, true); } catch (e) { dire(e, "erreur"); }
 }
 
-/** « Retirer cet engagement » (`geste`) : la route décide (rien de parti, il s'efface ; un envoi parti, elle avertit, et
- *  la page propose de le rendre non actif). */
-async function retirerLaCarte(geste) {
+/** « Retirer cet engagement » (`geste`, de la carte `div`) : la route décide (rien de parti, il s'efface ; un envoi parti,
+ *  elle avertit, et la page propose de le rendre non actif). */
+async function retirerLaCarte(div, geste) {
   const mois = geste.charge.mois;
   const charge = geste.charge;
   try {
@@ -901,6 +902,7 @@ async function retirerLaCarte(geste) {
       r = await api(geste.route, { ...charge, confirme: true });
     }
     dire(r.phrase);
+    oublierLesChangements(div);
     await chargerMois(mois, true);
   } catch (e) { dire(e, "erreur"); }
 }
@@ -940,6 +942,9 @@ async function modifierLaCarte(div, geste) {
       r = await api(geste.route, { ...charge, confirme: true, jour: reponse.jour });
     }
     if (r && r.change) dire(r.phrase);
+    // Écrite, elle n'a plus rien à garder : elle se referme, les autres cartes modifiées restent ouvertes
+    // (`poserLesCartes`).
+    oublierLesChangements(div);
     // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
     if (r && r.mois !== mois) { await suivreLaCarte(div, r, true); return; }
     // L'engagement modifié change le palier des autres cartes de son salarié : leur aide se redemande.
@@ -1040,13 +1045,52 @@ function pourQuoi(ligne) {
 
 /* ------------------------------------------------ les cartes du mois */
 
-/** Les cartes du mois lu (`saisie`) : une par engagement, sa carte et son identité. */
-function poserLesCartes(r) {
+/** LES CARTES OUVERTES ET MODIFIÉES QU'UN REDESSIN A QUITTÉES, par mois, chacune par son identité : sa carte telle
+ *  qu'elle se montrait, ce qu'on y a changé sans l'écrire (`_modif`, `_modifFiches`) et comment elle était ouverte (sa
+ *  fin, « Avancé », ses bulles, ses « par jour »). Elles se rouvrent ainsi quand leur mois se redessine
+ *  (`poserLesCartes`), jusqu'à leur propre « Modifier l'engagement ». */
+const CARTES_GARDEES = new Map();
+
+/** Une carte d'un engagement validé, ouverte, où l'on a changé une case sans l'écrire. */
+function carteModifiee(div) {
+  return !!(div.dataset.engagement && div._modif && (div._modif.length || (div._modifFiches && div._modifFiches.length)));
+}
+
+/** Une carte écrite, annulée ou retirée ne garde rien de ce qu'on y avait changé. */
+function oublierLesChangements(div) {
+  div._modif = null;
+  div._modifFiches = [];
+}
+
+/** LES CARTES DU MOIS LU (`saisie`, le mois `pose`) : une par engagement, sa carte et son identité. Celles du mois
+ *  `quitte` (celui que l'écran montrait) qui étaient ouvertes et modifiées sont gardées (`CARTES_GARDEES`), et celles
+ *  que le mois posé avait gardées s'y rouvrent telles qu'elles étaient, l'aperçu recalculant leurs changements
+ *  (`modificationsAuMoteur`). Une carte dont l'engagement n'est plus dans le mois (retiré, passé dans un autre mois) ne
+ *  se rouvre pas : ce qu'on y avait changé valait pour lui, dans ce mois. */
+function poserLesCartes(r, quitte, pose) {
   const cible = document.getElementById("engagements");
+  if (quitte) {
+    const quittees = new Map();
+    cible.querySelectorAll(".engagement").forEach((div) => {
+      if (!carteModifiee(div)) return;
+      quittees.set(div.dataset.engagement, {
+        _carte: div._carte, _modif: div._modif, _modifFiches: div._modifFiches || [],
+        _finOuverte: div._finOuverte, _avance: div._avance, _bulles: div._bulles, _parJour: div._parJour,
+      });
+    });
+    if (quittees.size) CARTES_GARDEES.set(quitte, quittees);
+  }
+  const gardees = CARTES_GARDEES.get(pose);
+  CARTES_GARDEES.delete(pose);
   cible.innerHTML = "";
   r.saisie.engagements.forEach((e, i) => {
-    const div = carteDEngagement(e, r.identites[i], r.ouvertes[i]);
+    const garde = gardees && r.identites[i] ? gardees.get(JSON.stringify(r.identites[i])) : null;
+    const div = carteDEngagement(garde ? garde._carte : e, r.identites[i], r.ouvertes[i]);
     div._aCompleter = r.a_completer[i];
+    if (garde) {
+      Object.assign(div, garde);
+      dessinerCarte(div);
+    }
     cible.appendChild(div);
   });
 }
