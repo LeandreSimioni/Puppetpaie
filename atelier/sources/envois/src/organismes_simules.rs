@@ -298,7 +298,7 @@ fn dsn_deposee(racine: &Path, l: &Ligne) -> R<Option<DsnLue>> {
     let Some(octets) = documents::sorties_du_mois::SortiesDuMois::du_mois(racine, mois_de(l)?)?.octets(documents::FichierDuJournal::Depose.dossier(), fichier)? else {
         return Ok(None);
     };
-    declarations::dsn_lue::lire(&octets, Some(fichier)).map(Some)
+    declarations::dsn_lue::relire(&octets, fichier).map(Some)
 }
 
 /// Le refus annonce qui attend ce depot : le premier non servi, annonce au plus tard le jour du depot, du mois du depot

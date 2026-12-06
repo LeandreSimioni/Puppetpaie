@@ -1235,7 +1235,15 @@ pub fn lire_une_dsn(chemin: &Path) -> R<Option<DsnLue>> {
     if reconnaitre(&octets).is_err() {
         return Ok(None);
     }
-    lire(&octets, Some(&NomDeFichier::du(chemin)?)).map(Some)
+    relire(&octets, &NomDeFichier::du(chemin)?).map(Some)
+}
+
+/// UNE PIECE DEPOSEE RELUE : la DSN `octets` d'un fichier garde par la compagnie (importee, ou dans les sorties d'un
+/// mois), lue (`lire`) et comptee (`Compteur::PiecesDeposeesRelues`). Celle qu'on vient de fabriquer, ou qu'on controle
+/// avant de la deposer, se lit par `lire` et ne se compte pas.
+pub fn relire(octets: &[u8], fichier: &NomDeFichier) -> R<DsnLue> {
+    socle::compteurs::compter(socle::compteurs::Compteur::PiecesDeposeesRelues);
+    lire(octets, Some(fichier))
 }
 
 /// UNE DSN, LUE AU MIEUX (`fichier` : son nom, aucun pour des octets sans fichier), un signalement sans mois principal
@@ -1245,7 +1253,6 @@ pub fn lire_une_dsn(chemin: &Path) -> R<Option<DsnLue>> {
 /// fichier declare (S10.G00.00.006, `usages-dsn-base.json`) ; une version que le logiciel ne livre pas (une DSN d'avant
 /// 2026) ne se controle que par la forme de ses rubriques (`RubriqueDeLaNorme::lue`).
 pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
-    socle::compteurs::compter(socle::compteurs::Compteur::PiecesDeposeesRelues);
     let contenu = texte_latin1(octets);
     // L'indicateur d'ordre des octets d'UTF-8, lu en latin-1, n'est pas une rubrique.
     let lignes = lignes_du_texte(contenu.trim_start_matches("\u{ef}\u{bb}\u{bf}"));

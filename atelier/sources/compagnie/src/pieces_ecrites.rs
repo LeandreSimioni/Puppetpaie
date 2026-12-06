@@ -61,7 +61,7 @@ pub fn trace_de_la_dsn(racine: &Path, fichier: &Path) -> R<Option<TraceDeLaDsn>>
     }
     let octets = std::fs::read(fichier).map_err(|e| os(fichier, e))?;
     let nom = socle::fichiers::NomDeFichier::du(fichier)?;
-    let lue = declarations::dsn_lue::lire(&octets, Some(&nom))?;
+    let lue = declarations::dsn_lue::relire(&octets, &nom)?;
     if let Some(n) = lue.non_lues.first() {
         return Err(socle::echec::refus_avec(
             "Cette DSN ne suit plus la norme : elle a changé depuis que le logiciel l'a écrite. Refaites-la. Rien n'est parti.",

@@ -781,7 +781,7 @@ fn usages_declares(ctx: &Contexte, rubrique: Option<droit::natures::RubriqueDeLa
                 for nom in sorties.noms(d)? {
                     let o = sorties.octets_listes(d, &nom)?;
                     if declarations::dsn_lue::est_une_dsn(&o) {
-                        lues.push(declarations::dsn_lue::lire(&o, Some(&nom))?);
+                        lues.push(declarations::dsn_lue::relire(&o, &nom)?);
                     }
                 }
             }

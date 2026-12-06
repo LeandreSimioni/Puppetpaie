@@ -327,7 +327,7 @@ impl Trieur {
             lire_pdf(&mut f, &self.contrats);
         } else if declarations::dsn_lue::est_une_dsn(&octets) {
             let lue = match declarations::dsn_lue::reconnaitre(&octets) {
-                Ok(()) => Ok(declarations::dsn_lue::lire(&octets, Some(&NomDeFichier::du(&f.disque)?))?),
+                Ok(()) => Ok(declarations::dsn_lue::relire(&octets, &NomDeFichier::du(&f.disque)?)?),
                 Err(pas) => Err(pas),
             };
             match lue {
