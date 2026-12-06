@@ -98,8 +98,9 @@ var Reconnaissance = (function () {
 
   // Les mots reconnus sur le fichier `f`, page par page, tels que la route les lit (`pages` : la taille de chaque image
   // et ses mots) ; et l'image de chaque page, réduite de moitié (`images` : la mémoire d'une page entière est grande),
-  // pour qui veut en montrer un bout.
-  function reconnaitre(f) {
+  // pour qui veut en montrer un bout. `apresChaquePage` (facultatif) est appelé à chaque page reconnue, pour qui montre
+  // où en est la lecture.
+  function reconnaitre(f, apresChaquePage) {
     var images = [];
     return lecteurDeMots().then(function (w) {
       return chaquePage(f, function (c) {
@@ -109,6 +110,7 @@ var Reconnaissance = (function () {
         petite.getContext("2d").drawImage(c, 0, 0, petite.width, petite.height);
         images.push({ image: petite, echelle: petite.width / c.width });
         return w.recognize(c).then(function (r) {
+          if (apresChaquePage) apresChaquePage();
           return {
             largeur: c.width,
             hauteur: c.height,
