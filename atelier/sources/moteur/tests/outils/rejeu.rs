@@ -72,8 +72,29 @@ pub fn rejouer_dossier(sc: &Path, dossier: &Path) -> (routes::scenario::Rejeu, P
 pub fn livrer(sc: &Path, dossier: &Path, jour: socle::date::Jour) -> PathBuf {
     let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     let dest = dossier.join("installation").join("fictives").join(sc.file_name().unwrap());
-    routes::scenario::livrer(sc, &dest, Some(jour)).unwrap_or_else(|m| panic!("{} ne se livre pas : {}", sc.display(), m.en_lignes()));
+    let r = routes::scenario::livrer(sc, &dest, Some(jour)).unwrap_or_else(|m| panic!("{} ne se livre pas : {}", sc.display(), m.en_lignes()));
+    tenir_le_plafond(sc, &r);
     dest
+}
+
+/// LE PLAFOND DE TEMPS D'UN GESTE (`docs/ARCHITECTURE.md`, « On ne calcule que ce qu'on montre ») : chaque geste du
+/// rejeu d'une fictive tient en 2 secondes ; un geste qui le depasse fait echouer le rejeu, nomme, avec sa duree et ses
+/// compteurs.
+fn tenir_le_plafond(sc: &Path, r: &routes::scenario::Rejeu) {
+    let plafond = std::time::Duration::from_secs(2);
+    let lents: Vec<String> = r
+        .gestes
+        .iter()
+        .filter(|g| g.duree > plafond)
+        .map(|g| {
+            let compteurs = match &g.compteurs {
+                Some(c) => c.en_lignes(),
+                None => "(ses compteurs : plusieurs gestes)".to_string(),
+            };
+            format!("geste {} ({}) : {} ms\n{}", g.n, g.quoi, socle::temps::ecrit::millisecondes_dites(g.duree), compteurs)
+        })
+        .collect();
+    assert!(lents.is_empty(), "le rejeu de {} depasse le plafond de 2 s par geste :\n{}", sc.display(), lents.join("\n"));
 }
 
 /// UN SOIR DU REJEU : la compagnie telle qu'elle est a la fin du jour `jour`, avant le premier geste du lendemain

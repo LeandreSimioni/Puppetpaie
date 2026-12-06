@@ -346,6 +346,18 @@ pub struct Rejeu {
     pub fin: Option<Moment>,
     /// Ce qui ne s'est pas passe comme a l'enregistrement : une route reussie qui refuse au rejeu, ou l'inverse.
     pub ecarts: Vec<String>,
+    /// Chaque geste joue, dans l'ordre, avec sa duree (le plafond de temps d'un geste, `moteur/tests/rejeu.rs`).
+    pub gestes: Vec<GesteRejoue>,
+}
+
+/// UN GESTE JOUE PAR LE REJEU ET CE QU'IL A PRIS : son numero dans le scenario, sa route (ou son genre), sa duree, et,
+/// pour une route, les compteurs de son geste (`socle::compteurs`) ; l'horloge et un etat garde en ouvrent plusieurs.
+#[derive(Debug, Clone)]
+pub struct GesteRejoue {
+    pub n: usize,
+    pub quoi: String,
+    pub duree: std::time::Duration,
+    pub compteurs: Option<socle::compteurs::Compteurs>,
 }
 
 /// Les gestes d'un scenario, lus tels qu'ils sont ecrits.
@@ -533,6 +545,7 @@ fn rejouer_les_gestes(
         horloge: Vec::new(),
         fin: None,
         ecarts: Vec::new(),
+        gestes: Vec::new(),
     };
     let mut arrets = arrets.iter().copied().peekable();
     // LA LECTURE D'UN SOIR, avant le premier geste du lendemain. Ce qu'elle tire d'aleas ne change rien : chaque geste
@@ -577,6 +590,13 @@ fn rejouer_les_gestes(
         socle::temps::figer(t);
         r.fin = Some(t);
         let compagnie = g.compagnie.as_ref();
+        let quoi = match (g.geste, g.route.as_deref()) {
+            (Some(genre), _) => format!("{:?}", genre),
+            (None, Some(nom)) => nom.to_string(),
+            (None, None) => return Err(refus!("Geste {} : il ne dit ni son geste ni sa route.", n)),
+        };
+        let debut = std::time::Instant::now();
+        let mut compteurs = None;
         match g.geste {
             Some(Genre::Ajouter) => {
                 let nom = g.nom.as_deref().ok_or_else(|| refus!("Geste {} : une compagnie s'ajoute avec son nom.", n))?;
@@ -655,7 +675,11 @@ fn rejouer_les_gestes(
                 }
                 let charge = poser_les_pieces(scenario, &racine, travail, n, g)?;
                 let rep = match route {
-                    Some(route) => crate::dans_la_fenetre(&Options::de_la_compagnie(&racine), route, &charge),
+                    Some(route) => {
+                        let rep = crate::dans_la_fenetre(&Options::de_la_compagnie(&racine), route, &charge);
+                        compteurs = Some(socle::compteurs::du_dernier_geste());
+                        rep
+                    }
                     None => Reponse::refusee(Refus::de(None, crate::enveloppe::route_inconnue(nom))),
                 };
                 r.routes_rejouees += 1;
@@ -683,6 +707,7 @@ fn rejouer_les_gestes(
                 }
             }
         }
+        r.gestes.push(GesteRejoue { n, quoi, duree: debut.elapsed(), compteurs });
     }
     for j in arrets {
         lire_au(j, &r);
