@@ -6,6 +6,7 @@
 //! mots), et le travail par les libelles des lignes de paie (`bulletin_lu::Table::ligne_nommee`) :
 //!
 //! - l'employeur, apres « L'employeur : », jusqu'a la virgule ou la fin de la ligne ;
+//! - le numero de securite sociale du salarie, apres « Sécurité Sociale : », comme celui d'un bulletin ;
 //! - l'emploi, apres « engagé(e) en qualité de », jusqu'a la ponctuation ou la fin de la ligne, tel qu'il s'imprime ;
 //!   a cote, le metier du catalogue qu'il nomme, et lui seul (`droit::emplois::par_intitule`), le plus long debut qui
 //!   en nomme un ;
@@ -25,7 +26,7 @@
 
 use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Unite};
 use droit::emplois::Metier;
-use droit::fiche::Idcc;
+use droit::fiche::{Idcc, Nir};
 use engagement::ligne::QuantiteDeLigne;
 use engagement::minima::ManqueAuMinimum;
 use socle::date::Jour;
@@ -48,6 +49,7 @@ struct TableEcrite {
     #[serde(rename = "note")]
     _note: String,
     employeur: Vec<String>,
+    nir: Vec<String>,
     emploi: Vec<String>,
     apres_emploi: Vec<String>,
     convention: Vec<String>,
@@ -85,6 +87,8 @@ type Libelles = Vec<Vec<String>>;
 /// LE LECTEUR : la table des contrats, celle des lignes de paie, et le catalogue livre (l'unite de chaque rubrique).
 pub struct LecteurDeContrats {
     employeur: Libelles,
+    /// Ce qui annonce le numero de securite sociale du salarie (« Sécurité Sociale : »).
+    nir: Libelles,
     emploi: Libelles,
     /// Ce qui se passe entre le libelle de l'emploi et sa valeur (« de », « d' »).
     apres_emploi: Libelles,
@@ -117,6 +121,9 @@ pub struct LecteurDeContrats {
 pub struct ContratImprime {
     /// L'employeur, tel qu'il s'imprime.
     pub employeur: Option<String>,
+    /// Le numero de securite sociale du salarie, lu comme celui d'un bulletin (`bulletin_lu::nir_imprime` : sa cle,
+    /// quand il l'imprime, verifiee).
+    pub nir: Option<Nir>,
     /// L'emploi, tel qu'il s'imprime (« Comédien »).
     pub emploi: Option<String>,
     /// Le metier du catalogue que l'emploi nomme, lui seul.
@@ -347,6 +354,7 @@ impl LecteurDeContrats {
         let t: TableEcrite = socle::forme::lire_fichier(&chemin, "La table de lecture des contrats ne se lit pas : le signaler au développeur.")?;
         Ok(LecteurDeContrats {
             employeur: libelles(&t.employeur, "employeur")?,
+            nir: libelles(&t.nir, "nir")?,
             emploi: libelles(&t.emploi, "emploi")?,
             apres_emploi: libelles(&t.apres_emploi, "apres_emploi")?,
             convention: libelles(&t.convention, "convention")?,
@@ -436,6 +444,7 @@ impl LecteurDeContrats {
         let (debut, fin) = self.periode(&mots);
         Ok(ContratImprime {
             employeur: self.employeur(&mots),
+            nir: self.nir(&mots),
             emploi,
             metier,
             idcc: self.convention(&mots)?,
@@ -455,6 +464,29 @@ impl LecteurDeContrats {
             let fin = jusqu_a(mots, debut, |k| (k > debut && mots[k].ligne_neuve) || matches!(mots[k].ecrit.as_str(), "," | ";" | "." | "(" | "—" | "–"));
             if fin > debut {
                 lus.push(ecrits(&mots[debut..fin]));
+            }
+        }
+        une_seule(lus)
+    }
+
+    /// LE NIR DU SALARIE : apres son libelle, les groupes de chiffres qui le suivent sur sa ligne (« 1 88 02 … »),
+    /// colles, lus comme celui d'un bulletin (`bulletin_lu::nir_imprime` : treize caracteres, ou quinze dont la cle,
+    /// verifiee) ; un numero qui ne se lit pas n'en est pas un, deux numeros distincts n'en font aucun.
+    fn nir(&self, mots: &[Mot]) -> Option<Nir> {
+        let mut lus = Vec::new();
+        for i in 0..mots.len() {
+            let Some(n) = porte_l_un(mots, i, &self.nir) else { continue };
+            let mut ecrit = String::new();
+            for (k, m) in mots.iter().enumerate().skip(i + n) {
+                let groupe: String = m.ecrit.chars().filter(|c| !c.is_whitespace()).collect();
+                let en_est = (k == i + n || !m.ligne_neuve) && groupe.chars().any(|c| c.is_ascii_digit()) && groupe.chars().all(|c| c.is_ascii_alphanumeric());
+                if !en_est || ecrit.len() + groupe.len() > 15 {
+                    break;
+                }
+                ecrit.push_str(&groupe);
+            }
+            if let Ok((nir, _)) = bulletin_lu::nir_imprime(&ecrit) {
+                lus.push(nir);
             }
         }
         une_seule(lus)
