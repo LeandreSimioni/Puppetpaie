@@ -997,55 +997,18 @@ fn avenant_ecrit(
     departs: &engagement::departs::Departs,
 ) -> R<(PathBuf, ContratParti, Paie)> {
     let mois_a = a.mois;
-    let aucun = || refus(format!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, a.debut.jj_mm_aaaa(), mois_a));
-    // Un avenant designe son contrat par son numero : sans numero, il n'en designe aucun. Son engagement se retrouve par
-    // ce numero, ou qu'il soit ecrit ; sa paie presente se lit au mois de ses dates (`mois_de_sa_paie`).
-    let numero = a.contrat.as_ref().ok_or_else(aucun)?;
-    let mois_paie = engagement::etats::valide_du_contrat(ctx, salarie, numero)?.ok_or_else(aucun)?.mois_de_sa_paie(mois_a)?;
-    if !saisies.contains_key(&mois_paie) {
-        let (d, p) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois_paie, None, departs)?;
-        saisies.insert(mois_paie, (d, p));
-    }
-    let (_, paies) = &saisies[&mois_paie];
-    let rang_p = envois::etats::paie_du_contrat(paies, salarie, numero)?.ok_or_else(aucun)?;
-    let p = &paies[rang_p];
-    let ailleurs = engagement::signe_ailleurs(&ctx.racine, &p.engagement)?;
+    let (p, ailleurs) = paie_de_l_avenant(ctx, salarie, a, saisies, departs)?;
+    let p = &p;
     let ent = documents::avenant::ent_du_mois(ctx, mois_a);
     // Il se lit et s'ecrit dans les sorties de son mois, par leur porte (en vrac, ou dans l'archive de l'exercice d'une
     // annee close).
     let (sorties, avenant) = (documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois_a)?, documents::PieceDuMois::Avenant);
     let pdf = match &a.repris {
-        Some(Repris { fichier, .. }) => {
-            let Some(f) = sorties.fichier(avenant.dossier(), fichier)? else {
-                return Err(socle::echec::refus_avec(
-                    format!("L'avenant n° {} de {} n'est plus dans les envois de son mois : il ne repart pas tel quel. Rien n'est parti.", a.numero, salarie),
-                    socle::echec::Lieu { chemin: Some(avenant.dossier().chemin(mois_a).to_string()), fichier: Some(fichier.clone().into()), ..Default::default() },
-                )
-                .reclasser(Classe::Refuse));
-            };
-            f
-        }
+        Some(r) => avenant_repris(&sorties, salarie, a, r)?,
         None => sorties.ecrire(|s| {
             // L'avenant qui en refait un autre porte son propre nom : le PDF parti avant lui reste sur le disque.
-            let f = avenant.dossier().sous(s).join(format!(
-                "{}{}_{}_{}_{}{}.pdf",
-                documents::SorteDePieceProduite::Avenant.prefixe(),
-                a.numero,
-                salarie,
-                numero_de_fichier(a.contrat.as_ref()),
-                a.mois.etiquette(),
-                if a.remplace.is_some() { "_remplace" } else { "" }
-            ));
-            // Le modele du contrat qu'il modifie, dont il suit l'avenant : celui avec lequel ce contrat est parti ; signe
-            // hors du logiciel, celui que son engagement suit.
-            let modele = if ailleurs {
-                crate::modeles_contrat::du_contrat(ctx, p)?
-            } else {
-                let j = envois::journal::lu(&ctx.racine)?;
-                let parti = envois::etats::contrat_parti(&j.lignes, salarie, a.contrat.as_ref());
-                crate::modeles_contrat::du_contrat_parti(ctx, parti.as_ref().and_then(|x| x.modele.as_ref()), p)?
-            };
-            documents::contrat::ecrire_avenant(ctx, p, &ent, &f, &pour_la_piece(&a.modifications), a.numero, a.date_contrat.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un avenant neuf ne dit pas la date du contrat qu'il modifie."))?, a.effet, ctx.aujourdhui, &modele, ailleurs)?;
+            let f = avenant.dossier().sous(s).join(nom_de_l_avenant(salarie, a, if a.remplace.is_some() { "_remplace" } else { "" }));
+            ecrire_l_avenant(ctx, salarie, a, p, ailleurs, &f)?;
             Ok(f)
         })?,
     };
@@ -1076,6 +1039,116 @@ fn avenant_ecrit(
         modele: None,
     };
     Ok((pdf, c, p.clone()))
+}
+
+/// LA PAIE DU CONTRAT QU'UN AVENANT MODIFIE, et s'il est signe hors du logiciel. Un avenant designe son contrat par son
+/// numero : sans numero, il n'en designe aucun. Son engagement se retrouve par ce numero, ou qu'il soit ecrit ; sa paie
+/// presente se lit au mois de ses dates (`mois_de_sa_paie`).
+fn paie_de_l_avenant(
+    ctx: &Contexte,
+    salarie: &IdSalarie,
+    a: &UnAvenant,
+    saisies: &mut HashMap<Mois, (engagement::saisie::VueDuMois, Vec<Paie>)>,
+    departs: &engagement::departs::Departs,
+) -> R<(Paie, bool)> {
+    let aucun = || refus(format!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, a.debut.jj_mm_aaaa(), a.mois));
+    let numero = a.contrat.as_ref().ok_or_else(aucun)?;
+    let mois_paie = engagement::etats::valide_du_contrat(ctx, salarie, numero)?.ok_or_else(aucun)?.mois_de_sa_paie(a.mois)?;
+    if !saisies.contains_key(&mois_paie) {
+        let (d, p) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois_paie, None, departs)?;
+        saisies.insert(mois_paie, (d, p));
+    }
+    let (_, paies) = &saisies[&mois_paie];
+    let rang_p = envois::etats::paie_du_contrat(paies, salarie, numero)?.ok_or_else(aucun)?;
+    let p = paies[rang_p].clone();
+    let ailleurs = engagement::signe_ailleurs(&ctx.racine, &p.engagement)?;
+    Ok((p, ailleurs))
+}
+
+/// Le PDF d'un avenant repris, tel qu'il est parti, dans les envois de son mois.
+fn avenant_repris(sorties: &documents::sorties_du_mois::SortiesDuMois, salarie: &IdSalarie, a: &UnAvenant, r: &Repris) -> R<PathBuf> {
+    let avenant = documents::PieceDuMois::Avenant;
+    sorties.fichier(avenant.dossier(), &r.fichier)?.ok_or_else(|| {
+        socle::echec::refus_avec(
+            format!("L'avenant n° {} de {} n'est plus dans les envois de son mois : il ne repart pas tel quel. Rien n'est parti.", a.numero, salarie),
+            socle::echec::Lieu { chemin: Some(avenant.dossier().chemin(a.mois).to_string()), fichier: Some(r.fichier.clone().into()), ..Default::default() },
+        )
+        .reclasser(Classe::Refuse)
+    })
+}
+
+/// Le nom du PDF d'un avenant neuf.
+fn nom_de_l_avenant(salarie: &IdSalarie, a: &UnAvenant, suffixe: &str) -> String {
+    format!(
+        "{}{}_{}_{}_{}{}.pdf",
+        documents::SorteDePieceProduite::Avenant.prefixe(),
+        a.numero,
+        salarie,
+        numero_de_fichier(a.contrat.as_ref()),
+        a.mois.etiquette(),
+        suffixe
+    )
+}
+
+/// L'AVENANT NEUF, ECRIT dans `f` : le seul endroit qui le fabrique, pour le depart comme pour le regarder avant
+/// (`avenant_a_part`). Le modele du contrat qu'il modifie, dont il suit l'avenant : celui avec lequel ce contrat est
+/// parti ; signe hors du logiciel, celui que son engagement suit.
+fn ecrire_l_avenant(ctx: &Contexte, salarie: &IdSalarie, a: &UnAvenant, p: &Paie, ailleurs: bool, f: &std::path::Path) -> R<()> {
+    let ent = documents::avenant::ent_du_mois(ctx, a.mois);
+    let modele = if ailleurs {
+        crate::modeles_contrat::du_contrat(ctx, p)?
+    } else {
+        let j = envois::journal::lu(&ctx.racine)?;
+        let parti = envois::etats::contrat_parti(&j.lignes, salarie, a.contrat.as_ref());
+        crate::modeles_contrat::du_contrat_parti(ctx, parti.as_ref().and_then(|x| x.modele.as_ref()), p)?
+    };
+    let date_contrat = a.date_contrat.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un avenant neuf ne dit pas la date du contrat qu'il modifie."))?;
+    documents::contrat::ecrire_avenant(ctx, p, &ent, f, &pour_la_piece(&a.modifications), a.numero, date_contrat, a.effet, ctx.aujourdhui, &modele, ailleurs)
+}
+
+// ------------------------------------------------------------------ le papier qui partirait
+
+/// Le dossier ou se fait le papier qu'on regarde avant l'envoi : celui des apercus, hors des sorties.
+fn dossier_des_apercus(ctx: &Contexte) -> R<PathBuf> {
+    let d = documents::DossierDeTravail::Apercus.sous(&ctx.racine);
+    std::fs::create_dir_all(&d).map_err(|e| erreur(Classe::Disque, format!("{} : {}", d.display(), e)))?;
+    Ok(d)
+}
+
+/// LE CONTRAT QUI PARTIRAIT, fait a part pour se regarder avant l'envoi (`papier-apercu`) : les contrats `cible` du
+/// mois, par la fabrication du depart (`documents::contrat::ecrire_contrat`, le modele que suit l'engagement, le contrat
+/// qu'il remplace), dans le dossier des apercus ; rien dans les sorties, rien au journal. Le refus d'un contrat qui ne
+/// part pas est celui du depart (`contrats_choisis`).
+pub(crate) fn contrat_a_part(ctx: &Contexte, mois: Mois, cible: Cible) -> R<PathBuf> {
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois, None, &departs)?;
+    let signes = contrats_revenus_signes(ctx)?;
+    let choisis = Choisis { salaries: None, contrats: Some(vec![cible]) };
+    let par_salarie = contrats_choisis(ctx, &choisis, mois, &paies, &signes)?;
+    let remplacements = remplacements_de(ctx, mois, &par_salarie)?;
+    let ent = documents::avenant::ent_du_mois(ctx, data.mois);
+    let d = dossier_des_apercus(ctx)?;
+    let mut pdf = None;
+    for (cle, ps, _) in &par_salarie {
+        let modeles = ps.iter().map(|p| crate::modeles_contrat::du_contrat(ctx, p)).collect::<R<Vec<_>>>()?;
+        let f = d.join(nom_du_pdf(cle, ps, &data.mois.etiquette(), "")?);
+        documents::contrat::ecrire_contrat(ctx, ps, &modeles, &ent, &f, &remplacements)?;
+        pdf = Some(f);
+    }
+    pdf.ok_or_else(|| refus(format!("Aucun contrat à faire signer pour {}.", mois)))
+}
+
+/// L'AVENANT QUI PARTIRAIT, fait a part pour se regarder avant l'envoi (`papier-apercu`) : un avenant neuf par sa
+/// fabrication (`ecrire_l_avenant`), dans le dossier des apercus ; un avenant repris, le PDF parti qui repart.
+pub(crate) fn avenant_a_part(ctx: &Contexte, salarie: &IdSalarie, a: &UnAvenant) -> R<PathBuf> {
+    if let Some(r) = &a.repris {
+        return avenant_repris(&documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, a.mois)?, salarie, a, r);
+    }
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let (p, ailleurs) = paie_de_l_avenant(ctx, salarie, a, &mut HashMap::new(), &departs)?;
+    let f = dossier_des_apercus(ctx)?.join(nom_de_l_avenant(salarie, a, ""));
+    ecrire_l_avenant(ctx, salarie, a, &p, ailleurs, &f)?;
+    Ok(f)
 }
 
 /// Ce que `envoyer_avenants` rend : les adresses servies, et les avenants partis.

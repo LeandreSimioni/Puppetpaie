@@ -43,6 +43,8 @@ function ouvrirGeste(action, mois, sur) {
     case "historique-mois": return ouvrirMoisHistorique(m);
     // Une pièce partie dont le fichier manque : la route la refait et rend son chemin, qui s'ouvre.
     case "piece-partie": return api(action.route, c).then((r) => ouvrirEtDire(r.chemin), (e) => dire(e, "erreur"));
+    // Le papier qui partirait, fait à part : la route rend son chemin, qui s'ouvre.
+    case "papier-apercu": return api(action.route, c).then((r) => ouvrirEtDire(r.chemin), (e) => dire(e, "erreur"));
     case "contrat-recu": return noterRecu(m, c);
     case "avenant-apercu": return boiteAvenant(m, c.salarie, c.debut, c.numero);
     // La carte du contrat, sur la première case qui manque (`objet.a_saisir`) ; elle s'écrit par `puis`.
@@ -594,7 +596,7 @@ async function boiteSignature(charge) {
       boiteSignature({ mois, salaries: gardes });
     });
   });
-  // L'aperçu de son avenant, tel que la route le nomme (`voir`).
+  // Ce qui partirait, tel que la route le nomme (`voir`) : l'aperçu de son avenant, ou le contrat.
   document.querySelectorAll(".s-avenant").forEach((b) => {
     b.onclick = (ev) => {
       ev.preventDefault();                 // le bouton est dans un <label>
@@ -717,7 +719,7 @@ async function boiteAvenant(mois, salarie, debut, numero) {
     ${a.cases.length ? `<div id="av-cases">${grilleDesCases(a.cases.map(caseDeRoute).join(""), "", false)}</div>` : ""}
     ${a.contrat_signe ? `<div class="encart info">${echapper(a.contrat_signe.phrase)}
       <button class="lien" id="av-dossier">Ouvrir son dossier</button></div>` : ""}
-    <p class="discret"><a href="#" id="av-pieces">Ce qui est parti</a></p>
+    <p class="discret">${a.voir ? `<button class="lien" id="av-voir">${echapper(a.voir.libelle)}</button> · ` : ""}<a href="#" id="av-pieces">Ce qui est parti</a></p>
     <div class="actions" id="av-envois">
       <button class="secondaire" onclick="fermerBoite()">Fermer</button>
       ${boutonsDesGestes(gestes)}
@@ -729,6 +731,14 @@ async function boiteAvenant(mois, salarie, debut, numero) {
   if (dossier) dossier.onclick = (ev) => {
     ev.preventDefault();
     ouvrirEtDire(a.contrat_signe.chemin, "", true);
+  };
+  // L'AVENANT TEL QU'IL PARTIRAIT (`voir`, `papier-apercu`), à la date d'effet tapée dans la case de l'envoi s'il y en a une.
+  const voir = document.getElementById("av-voir");
+  if (voir) voir.onclick = () => {
+    const envoi = gestes.find((g) => g.charge && g.charge.avenants);
+    const tapee = envoi && cases ? chargeDuGeste(cases, envoi) : null;
+    const effet = tapee && tapee.avenants && tapee.avenants[0] && tapee.avenants[0].effet;
+    ouvrirGeste({ ...a.voir, charge: { ...a.voir.charge, ...(effet ? { effet } : {}) } }, mois);
   };
   document.getElementById("av-pieces").onclick = (ev) => {
     ev.preventDefault();
