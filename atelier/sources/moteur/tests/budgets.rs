@@ -86,13 +86,14 @@ fn paies_validees_apres(racine: &Path, mois: &str, salarie: &str) -> usize {
     n
 }
 
-/// CHANGER LE NOM D'UN SALARIE, confirme : rien ne se calcule, aucune piece deposee ne se relit, sa fiche seule s'ecrit.
+/// CHANGER LE NOM D'UN SALARIE, confirme : rien ne se calcule, aucune piece deposee ne se relit, un seul fichier s'ecrit,
+/// sa fiche (ni journal, ni cache, ni piece).
 #[test]
 fn changer_le_nom_d_un_salarie() {
     let racine = copie("nom");
     let charge = json!({"nom": "salarie", "cle": "MARCHETOT", "confirme": true, "changements": [{"case": "nom_affichage", "valeur": "Marchetot-Vallée"}]});
     let (_, c) = jouer(&racine, "enregistrer-fiche", charge);
-    exactement("changer le nom d'un salarie", &c, &[(Compteur::PaiesCalculees, 0), (Compteur::PiecesDeposeesRelues, 0), (Compteur::FeuillesEcrites, 1)]);
+    exactement("changer le nom d'un salarie", &c, &[(Compteur::PaiesCalculees, 0), (Compteur::PiecesDeposeesRelues, 0), (Compteur::FichiersEcrits, 1)]);
 }
 
 /// TAPER DANS UNE CASE D'UNE CARTE, le mois deja ouvert : l'aperçu avec une modification sur l'engagement de Solene

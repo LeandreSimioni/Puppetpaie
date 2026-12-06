@@ -748,7 +748,7 @@ pub fn ecrire_octets_sur_le_disque(chemin: &Path, octets: &[u8]) -> R<()> {
 /// Pose `octets` a la place de `chemin`, d'un coup (le fichier provisoire d'a cote prend sa place), et, `sur_le_disque`,
 /// sur le disque avant de rendre la main (`ecrire_json_sur_le_disque`).
 fn poser(chemin: &Path, octets: &[u8], sur_le_disque: bool) -> R<()> {
-    crate::compteurs::compter(crate::compteurs::Compteur::FeuillesEcrites);
+    crate::compteurs::compter(crate::compteurs::Compteur::FichiersEcrits);
     if sur_le_disque {
         let provisoire = provisoire(chemin);
         let ecrit = std::fs::File::create(&provisoire).and_then(|mut f| {

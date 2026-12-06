@@ -21,8 +21,8 @@ crate::noms_fermes! {
         /// Une feuille lue : un fichier de la compagnie ou des donnees livrees decode en sa forme
         /// (`forme::partagee`, `forme::lire_fichier`, `forme::lire_fichier_en_phrase`).
         FeuillesLues = "feuilles lues",
-        /// Une feuille ecrite : un fichier pose a sa place (`ecriture::poser`).
-        FeuillesEcrites = "feuilles ecrites",
+        /// Un fichier pose a sa place, quel qu'il soit : une feuille, un journal, une piece, un cache (`ecriture::poser`).
+        FichiersEcrits = "fichiers ecrits",
         /// Un fichier dont les octets se lisent sur le disque (`fichier_ouvert`).
         FichiersOuverts = "fichiers ouverts",
         /// Un fichier ouvert pendant le calcul d'une paie (`CalculDUnePaie`) : un calcul n'ouvre aucun fichier.
