@@ -434,9 +434,12 @@ pub fn fichiers(racine: &Path) -> R<Vec<Mois>> {
 }
 
 /// Les mois qui ont un fichier dans le dossier `d`, du plus ancien au plus recent, ceux du brouillon ouvert compris. Un
-/// dossier absent n'en a aucun ; un disque qui refuse de le lire se dit (`socle::fichiers::nommes_d_un_mois`).
+/// dossier absent n'en a aucun ; un disque qui refuse de le lire se dit (`socle::fichiers::nommes_d_un_mois`). Le dossier
+/// se liste une fois par geste (`socle::forme::une_fois_par_geste` : ce que le geste y ecrit ou efface le fait relister).
 pub(crate) fn fichiers_dans(racine: &Path, d: Dossier) -> R<Vec<Mois>> {
-    let mut v: Vec<Mois> = socle::fichiers::nommes_d_un_mois(&racine.join(d.nom()), Some("json"), false)?.into_iter().map(|n| n.mois).collect();
+    let dossier = racine.join(d.nom());
+    let listes = socle::forme::une_fois_par_geste(&dossier, || socle::fichiers::nommes_d_un_mois(&dossier, Some("json"), false))?;
+    let mut v: Vec<Mois> = listes.iter().map(|n| n.mois).collect();
     BROUILLON.with(|b| v.extend(b.borrow().iter().filter(|(r, _)| r == racine).flat_map(|(_, f)| f.keys().filter(|(x, _)| *x == d).map(|(_, m)| *m))));
     v.sort();
     v.dedup();

@@ -9,13 +9,12 @@
 use serde::Deserialize;
 use crate::autre_revenu_brut::AutreElementDeRevenuBrut;
 use socle::echec::Lieu;
-use socle::fichiers::{dossier_du_code, repr, signature};
+use socle::fichiers::{dossier_du_code, repr};
 use socle::echec::R;
 use socle::grandeurs::Heures;
 use crate::fiche::{ChampsRubrique, Datee, FicheDatee, Piece, RubriqueDatee, VoirListe};
-use std::collections::HashMap;
 use std::path::Path;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 use socle::date::{repr_texte, Jour};
 
 /// L'UNITE D'UNE RUBRIQUE : ce que sa quantite compte, la liste fermee que le moteur sait compter (`unite` de chaque
@@ -867,26 +866,9 @@ pub fn regle_de(racine: &Path, code: &CodeDeRubrique) -> R<RegleDeRubrique> {
 pub struct Regles(Arc<Vec<(CodeDeRubrique, CodeDeRubrique)>>);
 
 impl Regles {
-    /// LA SEULE LECTURE DES COPIES de la compagnie sous `racine`, une fois par etat du fichier.
+    /// LES COPIES de la compagnie sous `racine`, telles que le geste a lu ses rubriques (`lues`).
     pub fn lire(racine: &Path) -> R<Regles> {
-        type Copies = Arc<Vec<(CodeDeRubrique, CodeDeRubrique)>>;
-        static COPIES: OnceLock<Mutex<HashMap<String, Copies>>> = OnceLock::new();
-        let p = RUBRIQUES_COMPAGNIE.dans(racine);
-        let cle = empreinte(&p);
-        let cache = COPIES.get_or_init(|| Mutex::new(HashMap::new()));
-        let connues = cache.lock().unwrap().get(&cle).cloned();
-        Ok(Regles(match connues {
-            Some(c) => c,
-            None => {
-                let lues: Copies = Arc::new(de_la_compagnie(racine)?.rubriques.into_iter().filter_map(|(c, d)| d.copie_de.map(|o| (c, o))).collect());
-                let mut g = cache.lock().unwrap();
-                if g.len() > 64 {
-                    g.clear();
-                }
-                g.insert(cle, lues.clone());
-                lues
-            }
-        }))
+        Ok(Regles(lues(racine)?.copies.clone()))
     }
 
     /// LES REGLES D'AVANT TOUTE COPIE : chaque code y suit la sienne. Seule une forme ecrite avant que les rubriques se
@@ -983,7 +965,16 @@ pub fn rubrique_a_saisir(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R
 /// LES RUBRIQUES LIVREES, construites, sans celles d'aucune compagnie : ce que le logiciel sait d'une rubrique avant
 /// toute configuration (la table de lecture des bulletins s'y rapporte).
 pub fn livrees() -> R<Vec<Rubrique>> {
-    base()?.rangees().into_iter().map(|(c, v, place)| construire(c, v, OrigineDeRubrique::Base, place, None)).collect()
+    rangees()?.iter().cloned().map(|(c, v, place)| construire(c, v, OrigineDeRubrique::Base, place, None)).collect()
+}
+
+/// Les rubriques livrees telles que `rubriques-base.json` les range, chacune avec sa place : une donnee livree, lue une
+/// fois par processus (`forme_en_cache`).
+fn rangees() -> R<Arc<Vec<(CodeDeRubrique, ChampsRubrique, Place)>>> {
+    static CACHE: OnceLock<socle::fichiers::FormeGardee<Vec<(CodeDeRubrique, ChampsRubrique, Place)>>> = OnceLock::new();
+    socle::fichiers::forme_en_cache(&CACHE, &RUBRIQUES_BASE, "Les rubriques livrées avec le logiciel (rubriques-base.json) ne se lisent pas : le signaler au développeur.", |b: Base| {
+        Ok(verifiee(b)?.rangees())
+    })
 }
 
 /// Le seuil et la fenetre des annexes VIII et X.
@@ -1001,13 +992,27 @@ pub struct RubriquesDeLaCompagnie {
     rubriques: Vec<(CodeDeRubrique, RubriqueDatee)>,
 }
 
-/// Le fichier des rubriques de la compagnie, s'il existe ; absent, il n'en dit aucune.
-fn de_la_compagnie(racine: &Path) -> R<RubriquesDeLaCompagnie> {
+/// LES RUBRIQUES DE LA COMPAGNIE TELLES QUE LE GESTE LES A LUES (`lues`) : si sa feuille existe, ses rubriques (aucune
+/// sans elle), et ses copies (`Regles`).
+struct Lues {
+    existe: bool,
+    rubriques: Vec<(CodeDeRubrique, RubriqueDatee)>,
+    copies: Arc<Vec<(CodeDeRubrique, CodeDeRubrique)>>,
+}
+
+/// LA SEULE LECTURE de `config/rubriques-compagnie.json` sous `racine`, stricte, une fois par geste
+/// (`socle::forme::une_fois_par_geste` : ce que le geste y ecrit la fait relire) ; absent, il ne dit aucune rubrique.
+fn lues(racine: &Path) -> R<Arc<Lues>> {
     let p = RUBRIQUES_COMPAGNIE.dans(racine);
-    if !socle::fichiers::existe(&p) {
-        return Ok(RubriquesDeLaCompagnie::default());
-    }
-    crate::fiche::lire_fichier(&p, RUBRIQUES_COMPAGNIE.texte())
+    socle::forme::une_fois_par_geste(&p, || {
+        let existe = socle::fichiers::existe(&p);
+        let rubriques = match existe {
+            true => crate::fiche::lire_fichier::<RubriquesDeLaCompagnie>(&p, RUBRIQUES_COMPAGNIE.texte())?.rubriques,
+            false => Vec::new(),
+        };
+        let copies = Arc::new(rubriques.iter().filter_map(|(c, d)| d.copie_de.clone().map(|o| (c.clone(), o))).collect());
+        Ok(Lues { existe, rubriques, copies })
+    })
 }
 
 /// Le nom de tout temps `libelle`, tel qu'une rubrique de la compagnie l'ecrit.
@@ -1016,9 +1021,9 @@ fn nom_de_tout_temps(libelle: &str) -> Vec<Datee<String>> {
 }
 
 impl RubriquesDeLaCompagnie {
-    /// LA SEULE LECTURE de `config/rubriques-compagnie.json`, stricte : absent, il ne dit aucune rubrique.
+    /// `config/rubriques-compagnie.json`, tel que le geste l'a lu (`lues`), a changer : absent, il ne dit aucune rubrique.
     pub fn lire(racine: &Path) -> R<RubriquesDeLaCompagnie> {
-        de_la_compagnie(racine)
+        Ok(RubriquesDeLaCompagnie { rubriques: lues(racine)?.rubriques.clone() })
     }
 
     /// LE NOM `libelle` EST-IL LIBRE au catalogue de la compagnie a `jour`, sans egard a la casse (`sauf` : la rubrique
@@ -1129,54 +1134,83 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
 /// Le fichier des rubriques propres a la compagnie, sous la compagnie.
 pub const RUBRIQUES_COMPAGNIE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/rubriques-compagnie.json");
 
-/// Une rubrique de la compagnie a-t-elle une valeur datee ? Sinon le catalogue est le meme a toute date.
-fn rubriques_datees(racine: &Path) -> R<bool> {
-    struct UneDatee(bool);
-    impl VoirListe for UneDatee {
-        fn liste<T: socle::ecriture::EcritureDeCase>(&mut self, _: crate::fiche::CaseDeFiche, liste: &[Datee<T>]) {
-            self.0 |= liste.iter().any(|e| e.depuis.is_some());
+/// LE CATALOGUE D'UNE COMPAGNIE A CHAQUE EPOQUE, construit une fois par geste de ses feuilles (`catalogue`) : il ne
+/// change qu'aux jours ou une valeur datee de ses rubriques commence (`fiche::valeur_au`) ; chaque epoque a le sien, ou
+/// son refus. `premiere` vaut jusqu'au premier de ces jours, `suivantes` chacune a partir du sien, du plus ancien au plus
+/// recent.
+struct Catalogues {
+    premiere: R<Arc<Vec<Rubrique>>>,
+    suivantes: Vec<(Jour, R<Arc<Vec<Rubrique>>>)>,
+}
+
+impl Catalogues {
+    /// Chaque epoque des rubriques `lues` ; `jour` est un jour quelconque, qui sert a la premiere s'il y tombe (sinon, la
+    /// veille du premier jour ou une valeur commence).
+    fn construits(lues: &Lues, jour: &Jour) -> R<Catalogues> {
+        struct Debuts(Vec<Jour>);
+        impl VoirListe for Debuts {
+            fn liste<T: socle::ecriture::EcritureDeCase>(&mut self, _: crate::fiche::CaseDeFiche, liste: &[Datee<T>]) {
+                self.0.extend(liste.iter().filter_map(|e| e.depuis));
+            }
+        }
+        let mut debuts = Debuts(Vec::new());
+        for (_, r) in &lues.rubriques {
+            r.voir_listes(&mut debuts);
+        }
+        let mut debuts = debuts.0;
+        debuts.sort();
+        debuts.dedup();
+        let base = rangees()?;
+        let dans_la_premiere = match debuts.first() {
+            Some(d) if jour >= d => d.avant(socle::date::Duree::jours(1)),
+            _ => Ok(*jour),
+        };
+        Ok(Catalogues {
+            premiere: dans_la_premiere.and_then(|j| construire_catalogue(&base, lues, &j)).map(Arc::new),
+            suivantes: debuts.into_iter().map(|d| (d, construire_catalogue(&base, lues, &d).map(Arc::new))).collect(),
+        })
+    }
+
+    /// Le catalogue de l'epoque de `jour`.
+    fn au(&self, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
+        match self.suivantes.iter().rev().find(|(d, _)| d <= jour) {
+            Some((_, c)) => c.clone(),
+            None => self.premiere.clone(),
         }
     }
-    let mut datee = UneDatee(false);
-    for (_, r) in de_la_compagnie(racine)?.rubriques {
-        r.voir_listes(&mut datee);
-    }
-    Ok(datee.0)
 }
 
 /// LE CATALOGUE A `jour` : les rubriques livrees, chacune sous les cases que la compagnie en dit a cette date, puis les
 /// siennes (`config/rubriques-compagnie.json`, datees comme toute la configuration : une rubrique changee a une date ne
 /// change pas les paies d'avant ; une rubrique qui ne dit encore rien a `jour` n'existe pas).
-fn construire_catalogue(racine: &Path, jour: &Jour) -> R<Vec<Rubrique>> {
+fn construire_catalogue(base: &[(CodeDeRubrique, ChampsRubrique, Place)], lues: &Lues, jour: &Jour) -> R<Vec<Rubrique>> {
     // code -> (cases, place, propre a la compagnie) ; une rubrique de la compagnie n'a pas de place (ni piece, ni heures
     // deja comptees), et celle qu'elle ajuste garde la sienne.
     // Une copie (`copie_de`) se construit apres les autres : de son originale telle que la compagnie l'ajuste a `jour`,
     // ses propres cases (son nom) par-dessus, et la place de l'originale.
-    let mut brut: Vec<(CodeDeRubrique, ChampsRubrique, Place, bool, Option<CodeDeRubrique>)> = base()?.rangees().into_iter().map(|(c, v, p)| (c, v, p, false, None)).collect();
-    if socle::fichiers::est_dossier(racine) {
-        let mut copies = Vec::new();
-        for (c, datee) in de_la_compagnie(racine)?.rubriques {
-            let v = datee.au(jour);
-            if v.est_vide() {
-                continue;
-            }
-            if let Some(o) = datee.copie_de {
-                copies.push((c, v, o));
-                continue;
-            }
-            match brut.iter_mut().find(|e| e.0 == c) {
-                Some(e) => e.1.par_dessus(&v),
-                None => brut.push((c, v, Place::default(), true, None)),
-            }
+    let mut brut: Vec<(CodeDeRubrique, ChampsRubrique, Place, bool, Option<CodeDeRubrique>)> = base.iter().cloned().map(|(c, v, p)| (c, v, p, false, None)).collect();
+    let mut copies = Vec::new();
+    for (c, datee) in &lues.rubriques {
+        let v = datee.au(jour);
+        if v.est_vide() {
+            continue;
         }
-        for (c, v, o) in copies {
-            let Some((_, cases, place, _, _)) = brut.iter().find(|e| e.0 == o && e.4.is_none()).cloned() else {
-                return Err(mal_decrite(&c, format!("Rubrique {} : `copie_de` nomme {}, qui n'est pas au catalogue.", repr(c.as_str()), repr(o.as_str()))));
-            };
-            let mut cases = cases;
-            cases.par_dessus(&v);
-            brut.push((c, cases, place, true, Some(o)));
+        if let Some(o) = &datee.copie_de {
+            copies.push((c.clone(), v, o.clone()));
+            continue;
         }
+        match brut.iter_mut().find(|e| e.0 == *c) {
+            Some(e) => e.1.par_dessus(&v),
+            None => brut.push((c.clone(), v, Place::default(), true, None)),
+        }
+    }
+    for (c, v, o) in copies {
+        let Some((_, cases, place, _, _)) = brut.iter().find(|e| e.0 == o && e.4.is_none()).cloned() else {
+            return Err(mal_decrite(&c, format!("Rubrique {} : `copie_de` nomme {}, qui n'est pas au catalogue.", repr(c.as_str()), repr(o.as_str()))));
+        };
+        let mut cases = cases;
+        cases.par_dessus(&v);
+        brut.push((c, cases, place, true, Some(o)));
     }
     let mut out = Vec::new();
     for (code, d, place, propre, copie_de) in brut {
@@ -1186,57 +1220,22 @@ fn construire_catalogue(racine: &Path, jour: &Jour) -> R<Vec<Rubrique>> {
     Ok(out)
 }
 
-fn empreinte(p: &Path) -> String {
-    format!("{}:{:?}", p.display(), signature(p))
-}
-
-/// Un catalogue construit, et si les rubriques de la compagnie y sont datees (il depend alors du jour lu).
-type EnCache = (bool, Arc<Vec<Rubrique>>);
-static CATALOGUES: OnceLock<Mutex<HashMap<String, EnCache>>> = OnceLock::new();
-
 /// Les rubriques disponibles a `jour` (la date de la periode payee : les rubriques de la compagnie sont datees), par
-/// libelle. `racine` est la racine des donnees de la
-/// compagnie (`ctx.racine`). Construit une fois par etat des deux fichiers (et par jour, si la compagnie a date une
-/// de ses rubriques).
+/// libelle. `racine` est la racine des donnees de la compagnie (`ctx.racine`). Le catalogue de chaque epoque se
+/// construit une fois par geste (`Catalogues`) ; servi, il note quand meme ses deux feuilles au registre d'un calcul suivi.
 pub fn catalogue(racine: &Path, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
     socle::compteurs::compter(socle::compteurs::Compteur::CataloguesDesRubriques);
-    let fichiers = format!(
-        "{}|{}",
-        empreinte(&dossier_du_code().join("rubriques-base.json")),
-        empreinte(&RUBRIQUES_COMPAGNIE.dans(racine)),
-    );
-    let cache = CATALOGUES.get_or_init(|| Mutex::new(HashMap::new()));
-    let connue = cache.lock().unwrap().get(&fichiers).map(|(datee, _)| *datee);
-    let datee = match connue {
-        Some(d) => d,
-        None => rubriques_datees(racine)?,
-    };
-    let cle = if datee { format!("{}|{}", fichiers, jour.iso()) } else { fichiers.clone() };
-    if let Some((_, c)) = cache.lock().unwrap().get(&cle) {
-        // Un catalogue servi par le cache a lu ses fichiers quand meme, pour l'empreinte du calcul -- seulement quand un
-        // calcul suivi les note (sinon, autant de lectures du disque pour rien a chaque rubrique).
-        if !socle::fichiers::registre_ouvert() {
-            return Ok(c.clone());
+    let p = RUBRIQUES_COMPAGNIE.dans(racine);
+    let lues = lues(racine)?;
+    let catalogues = socle::forme::une_fois_par_geste(&p, || Catalogues::construits(&lues, jour))?;
+    if socle::fichiers::registre_ouvert() {
+        socle::fichiers::noter_si_besoin(&dossier_du_code().join("rubriques-base.json"));
+        socle::fichiers::noter_existe(&p, lues.existe);
+        if lues.existe {
+            socle::fichiers::noter_si_besoin(&p);
         }
-        socle::fichiers::est_dossier(racine);
-        for p in [
-            dossier_du_code().join("rubriques-base.json"),
-            RUBRIQUES_COMPAGNIE.dans(racine),
-        ] {
-            if socle::fichiers::existe(&p) {
-                socle::fichiers::noter_si_besoin(&p);
-            }
-        }
-        return Ok(c.clone());
     }
-    let c = Arc::new(construire_catalogue(racine, jour)?);
-    let mut g = cache.lock().unwrap();
-    if g.len() > 64 {
-        g.clear();
-    }
-    g.insert(fichiers, (datee, c.clone()));
-    g.insert(cle, (datee, c.clone()));
-    Ok(c)
+    catalogues.au(jour)
 }
 
 /// LA RUBRIQUE DU CODE `code`, telle qu'elle vaut a `jour` ; `None` : le catalogue ne l'a pas. Un catalogue qui ne se

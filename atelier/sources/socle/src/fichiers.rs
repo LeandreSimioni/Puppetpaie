@@ -1,7 +1,4 @@
-//! Lire les fichiers livres avec le code (`forme_en_cache`) et dire ou est le code.
-//!
-//! Le cache est cle par chemin ET par signature (date de modification,
-//! taille) : un fichier reecrit se relit.
+//! Lire les fichiers livres avec le code (`forme_en_cache`, une fois par processus) et dire ou est le code.
 
 use crate::echec::{Echec, R};
 use sha2::{Digest, Sha256};
@@ -728,6 +725,12 @@ pub fn existe(chemin: &Path) -> bool {
     v
 }
 
+/// Note au registre d'un calcul suivi ce que `existe` a dit de `chemin`, quand le geste l'a deja demande au disque
+/// (`droit::catalogue`, les rubriques de la compagnie lues une fois par geste).
+pub fn noter_existe(chemin: &Path, v: bool) {
+    noter(EXISTE, chemin, ValeurLue::OuiNon(v));
+}
+
 /// `existe`, sans avaler le disque : seule l'absence vraie (un lien cassé compris) est `false` ; le disque qui refuse de
 /// le dire se dit.
 pub fn existe_lu(chemin: &Path) -> R<bool> {
@@ -867,34 +870,11 @@ pub fn dossier_du_code() -> PathBuf {
     }
 }
 
-/// La signature d'un fichier : (date de modification en ns, taille), ou `None`.
-///
-/// LE CODE LIVRE NE BOUGE PAS PENDANT UNE ROUTE : le temps d'une route (`code_fige`), la signature d'un
-/// fichier du code (`dossier_du_code`) se lit une fois. Les caches du moteur la demandaient a chaque service -- mille
-/// fois `norme-dsn-base.json` pour un seul `etat` --, et sous Windows chaque demande ouvre le fichier, que l'antivirus
-/// inspecte. Les fichiers de la compagnie, eux, se relisent toujours : une route les ecrit.
+/// La signature d'un fichier : (date de modification en ns, taille), ou `None` pour un fichier absent (rien ne se garde
+/// de lui) ; un fichier qui ne dit pas sa date (illisible, d'avant 1970) se refuse. Les donnees livrees ne se signent
+/// pas : elles se lisent une fois par processus (`forme_en_cache`).
 pub fn signature(chemin: &Path) -> R<Option<(u128, u64)>> {
     crate::compteurs::compter(crate::compteurs::Compteur::Signatures);
-    let memo = CODE_FIGE.with(|c| c.borrow().as_ref().filter(|(code, _)| chemin.starts_with(code)).map(|(_, m)| m.get(chemin).copied()));
-    match memo {
-        Some(Some(s)) => Ok(s),
-        Some(None) => {
-            let s = signature_lue(chemin)?;
-            CODE_FIGE.with(|c| {
-                if let Some((_, m)) = c.borrow_mut().as_mut() {
-                    m.insert(chemin.to_path_buf(), s);
-                }
-            });
-            Ok(s)
-        }
-        None => signature_lue(chemin),
-    }
-}
-
-/// `None` pour un fichier absent : rien ne se garde de lui ; un fichier qui ne dit pas sa date (illisible, d'avant 1970)
-/// se refuse.
-fn signature_lue(chemin: &Path) -> R<Option<(u128, u64)>> {
-    // Un fichier absent n'a pas de signature : rien ne se garde de lui.
     if !chemin.is_file() {
         crate::compteurs::fichier_absent();
         return Ok(None);
@@ -908,56 +888,25 @@ fn signature_lue(chemin: &Path) -> R<Option<(u128, u64)>> {
     Ok(Some((d.as_nanos(), m.len())))
 }
 
-type SignaturesDuCode = Option<(PathBuf, HashMap<PathBuf, Option<(u128, u64)>>)>;
-
-thread_local! {
-    static CODE_FIGE: RefCell<SignaturesDuCode> = const { RefCell::new(None) };
-}
-
-/// Le temps d'une route, le code livre est fige (`signature`). Rendu par `code_fige`, il le libere en tombant ; une
-/// route lue depuis une autre ne fige rien de plus.
-pub struct CodeFige(bool);
-
-#[must_use = "le code n'est fige que tant que son garde vit"]
-pub fn code_fige() -> CodeFige {
-    CodeFige(CODE_FIGE.with(|c| {
-        let mut c = c.borrow_mut();
-        if c.is_some() {
-            return false;
-        }
-        *c = Some((dossier_du_code(), HashMap::new()));
-        true
-    }))
-}
-
-impl Drop for CodeFige {
-    fn drop(&mut self) {
-        if self.0 {
-            CODE_FIGE.with(|c| *c.borrow_mut() = None);
-        }
-    }
-}
-
-/// Le cache d'une table livree lue par sa forme (`forme_en_cache`) : le chemin, sa signature, la table construite.
-pub type FormeGardee<T> = Mutex<Option<(PathBuf, Option<(u128, u64)>, Arc<T>)>>;
+/// Le cache d'une table livree lue par sa forme (`forme_en_cache`) : le chemin, la table construite.
+pub type FormeGardee<T> = Mutex<Option<(PathBuf, Arc<T>)>>;
 
 /// UNE TABLE LIVREE (`donnees/<nom>`), lue par sa forme `B` (`forme::lire_fichier`, `phrase` pour son refus) et
-/// construite par `construire` une fois tant que son fichier ne change pas (chemin, date, taille) ; servie du cache, elle
-/// se note quand meme au registre d'un calcul suivi. Un calcul la consulte a chaque champ : elle ne se relit pas a chaque
-/// fois.
+/// construite par `construire` UNE FOIS PAR PROCESSUS : le code livre ne change pas pendant qu'un programme tourne (la
+/// mise a jour ne se pose jamais pendant que l'interface tourne). Servie du cache, elle se note quand meme au registre
+/// d'un calcul suivi.
 #[track_caller]
 pub fn forme_en_cache<B: serde::de::DeserializeOwned, T>(cache: &'static OnceLock<FormeGardee<T>>, nom: &CheminRelatif, phrase: &str, construire: impl Fn(B) -> R<T>) -> R<Arc<T>> {
     let chemin = nom.dans(&dossier_du_code());
-    let sig = signature(&chemin)?;
     let cache = cache.get_or_init(|| Mutex::new(None));
-    if let Some((p, s, v)) = crate::memoire::tenu(cache).as_ref() {
-        if *p == chemin && sig.is_some() && *s == sig {
+    if let Some((p, v)) = crate::memoire::tenu(cache).as_ref() {
+        if *p == chemin {
             noter_si_besoin(&chemin);
             return Ok(v.clone());
         }
     }
     let v = Arc::new(construire(crate::forme::lire_fichier(&chemin, phrase)?)?);
-    *crate::memoire::tenu(cache) = Some((chemin, sig, v.clone()));
+    *crate::memoire::tenu(cache) = Some((chemin, v.clone()));
     Ok(v)
 }
 

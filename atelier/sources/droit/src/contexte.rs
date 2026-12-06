@@ -1291,30 +1291,21 @@ struct Fiches {
     spectacles: Spectacles,
 }
 
-/// Les fiches de `cfg`, lues une fois tant que leurs fichiers ne changent pas.
+/// Les fiches de `cfg`, des feuilles lues une fois par geste (`socle::forme::une_fois_par_geste` : ce que le geste ecrit
+/// sous `cfg` les fait relire) ; servies sans relire, elles se notent quand meme au registre d'un calcul suivi.
 fn lire_fiches(cfg: &Path) -> R<Arc<Fiches>> {
-    type Signature = Option<(u128, u64)>;
-    type Cache = Mutex<HashMap<PathBuf, ([Signature; 3], Arc<Fiches>)>>;
-    static CACHE: OnceLock<Cache> = OnceLock::new();
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let chemins = [ENTREPRISE, SALARIES, SPECTACLES].map(|c| cfg.join(c.nom()));
-    let [a, b, c] = chemins.clone().map(|p| socle::fichiers::signature(&p));
-    let sig = [a?, b?, c?];
-    let connue = sig.iter().all(Option::is_some);
-    if connue {
-        if let Some((vue, f)) = cache.lock().unwrap().get(cfg) {
-            if *vue == sig {
-                chemins.iter().for_each(|p| socle::fichiers::noter_si_besoin(p));
-                return Ok(f.clone());
-            }
-        }
-    }
-    let entreprise = crate::fiche::lire_fiche_posee(&chemins[0], NomDeFiche::Entreprise)?;
-    let salaries = crate::fiche::lire_fiche_posee(&chemins[1], NomDeFiche::Salarie)?;
-    let spectacles = crate::fiche::lire_fiche_posee(&chemins[2], NomDeFiche::Spectacle)?;
-    let f = Arc::new(Fiches { entreprise, salaries, spectacles });
-    if connue {
-        cache.lock().unwrap().insert(cfg.to_path_buf(), (sig, f.clone()));
+    let mut lues = false;
+    let f = socle::forme::une_fois_par_geste(cfg, || {
+        lues = true;
+        Ok(Fiches {
+            entreprise: crate::fiche::lire_fiche_posee(&chemins[0], NomDeFiche::Entreprise)?,
+            salaries: crate::fiche::lire_fiche_posee(&chemins[1], NomDeFiche::Salarie)?,
+            spectacles: crate::fiche::lire_fiche_posee(&chemins[2], NomDeFiche::Spectacle)?,
+        })
+    })?;
+    if !lues {
+        chemins.iter().for_each(|p| socle::fichiers::noter_si_besoin(p));
     }
     Ok(f)
 }
@@ -1553,7 +1544,7 @@ impl Contexte {
     }
 
     /// Ce dont depend le bareme lu a `jour` : la compagnie, sa fiche Employeur a ce jour, et la signature (date, taille)
-    /// des fichiers qui le composent.
+    /// des fichiers de la compagnie qui le composent (le socle livre se lit une fois par processus).
     pub fn empreinte_bareme(&self, jour: &Jour) -> R<String> {
         self.empreinte_bareme_de(jour.annee(), &self.entreprise_au(jour))
     }
@@ -1562,7 +1553,6 @@ impl Contexte {
         let cfg = self.racine.join(socle::fichiers::CONFIG);
         let sig: Vec<_> = [
             socle::fichiers::signature(&surcouche(an)?.dans(&self.racine)),
-            socle::fichiers::signature(&self.code.join("baremes").join(format!("{}.json", an))),
             socle::fichiers::signature(&cfg.join("effectifs.json")),
         ]
         .into_iter()
@@ -1698,7 +1688,7 @@ impl Contexte {
             Err(ne_se_lit_pas) => return Ok(Err(ne_se_lit_pas)),
         };
         let ent = self.entreprise_au(jour);
-        let cle = format!("{}|{:?}|{}|{:?}|{:?}", fichier.display(), socle::fichiers::signature(&fichier)?, jour.iso(), ent.idcc, ent.organisation_patronale);
+        let cle = format!("{}|{}|{:?}|{:?}", fichier.display(), jour.iso(), ent.idcc, ent.organisation_patronale);
         socle::fichiers::garde_notee(cache, cle, || {
             let (socle_an, _) = crate::forme_bareme::lire_le_socle(&fichier, jour, ent.organisation_patronale.dite())?;
             let de_la_convention = match ent.idcc.dite() {

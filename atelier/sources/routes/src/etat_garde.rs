@@ -652,8 +652,8 @@ fn refaire_l_ouverture(o: &Options, ctx: &Contexte, empreinte: Empreinte) -> R<E
     }
     crate::brancher();
     let (rappels, pour_demarrer) = {
-        // Une lecture, comme une route servie (`servir_la_route`) : le code et la compagnie lus une fois.
-        let (_code, _geste) = (socle::fichiers::code_fige(), socle::forme::geste());
+        // Une lecture, comme une route servie (`servir_la_route`) : la compagnie lue une fois.
+        let _geste = socle::forme::geste();
         crate::rappels::rappels_et_pour_demarrer(ctx)
     };
     for (route, rendu) in [(Route::Rappels, rappels), (Route::PourDemarrer, pour_demarrer)] {
@@ -1134,7 +1134,6 @@ impl FileDesEtats {
     /// L'etat juste de `cle` : le garde s'il l'est, sinon refait (`garde_juste`), ici, sans processus.
     fn refaire(&self, cle: Cle) -> (Fait, Passage) {
         let o = &self.o;
-        let _code = socle::fichiers::code_fige();
         let _geste = socle::forme::geste();
         let passage = std::cell::Cell::new(Passage::Refait);
         let refaire = || {

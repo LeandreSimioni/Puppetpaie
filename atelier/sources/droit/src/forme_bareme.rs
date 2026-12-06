@@ -1889,14 +1889,14 @@ pub(crate) fn lire_le_socle(fichier: &std::path::Path, jour: &socle::date::Jour,
     Ok(lu)
 }
 
-/// LE SOCLE LIVRE `fichier` LU SEUL au 1er janvier de `an`, sans organisation, garde tant que le fichier ne change pas :
+/// LE SOCLE LIVRE `fichier` LU SEUL au 1er janvier de `an`, sans organisation, garde pour le processus (une donnee livree) :
 /// ce contre quoi une organisation patronale se reconnait (`Pile::organisation`) avant que le bareme se lise avec elle,
 /// et sans le taux AT/MP de la compagnie.
 pub(crate) fn socle_seul(fichier: &std::path::Path, an: Annee) -> socle::echec::R<std::sync::Arc<Pile>> {
     type Cache = std::sync::Mutex<std::collections::HashMap<String, socle::fichiers::Notee<std::sync::Arc<Pile>>>>;
     static CACHE: std::sync::OnceLock<Cache> = std::sync::OnceLock::new();
     let cache = CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
-    let cle = format!("{}|{:?}|{}", fichier.display(), socle::fichiers::signature(fichier)?, an);
+    let cle = format!("{}|{}", fichier.display(), an);
     socle::fichiers::garde_notee(cache, cle, || {
         let jour = an.premier_jour();
         let pile: Pile = lire_au(fichier, &jour, None, SOCLE_ILLISIBLE)?.0;

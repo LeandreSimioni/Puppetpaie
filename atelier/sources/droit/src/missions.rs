@@ -255,20 +255,20 @@ fn construire_de(indemnites: &str, change: &str, villes: &str) -> R<Tables> {
     Ok(t)
 }
 
-/// Les tables, lues une fois tant que leurs fichiers ne changent pas. Leur lecture ne se note pas au registre du calcul.
+/// Les tables, donnees livrees, lues une fois par processus (`socle::fichiers::forme_en_cache`). Leur lecture ne se note
+/// pas au registre du calcul.
 fn tables() -> R<Arc<Tables>> {
-    type Garde = Mutex<Option<(PathBuf, Vec<Option<(u128, u64)>>, Arc<Tables>)>>;
+    type Garde = Mutex<Option<(PathBuf, Arc<Tables>)>>;
     static CACHE: OnceLock<Garde> = OnceLock::new();
     let dossier = dossier_du_code().join(DOSSIER);
-    let sig: Vec<_> = ["indemnites.csv", "change.csv", "villes.json"].iter().map(|f| socle::fichiers::signature(&dossier.join(f))).collect::<R<_>>()?;
     let cache = CACHE.get_or_init(|| Mutex::new(None));
-    if let Some((d, s, t)) = verrou(cache)?.as_ref() {
-        if *d == dossier && *s == sig && sig.iter().all(Option::is_some) {
+    if let Some((d, t)) = verrou(cache)?.as_ref() {
+        if *d == dossier {
             return Ok(t.clone());
         }
     }
     let t = Arc::new(construire()?);
-    *verrou(cache)? = Some((dossier, sig, t.clone()));
+    *verrou(cache)? = Some((dossier, t.clone()));
     Ok(t)
 }
 
