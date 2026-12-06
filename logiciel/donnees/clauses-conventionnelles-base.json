@@ -5,6 +5,18 @@
     "3090": {
       "libelle": "Convention collective nationale des entreprises du secteur privé du spectacle vivant du 3 février 2012",
       "note": "Base KALI de la DILA (open data) : la base complète du 13/07/2025 et les livraisons quotidiennes jusqu'à KALI_20260923-215642. Transcription : `atelier/reference/sources/kali-3090-titres-vii-x-xi-annexes-20260924.md`. Le congé de maternité (10.5 : plein salaire net après trois ans d'ancienneté), les congés pour événements familiaux (5.3.3) et les jours fériés (10.3) ne sont pas portés : aucun calcul ne les lit.",
+      "avenant_ecrit": {
+        "article": "7.1",
+        "quoi": "7.1 : l'avenant écrit qui modifie le contrat, au plus tard 15 jours ouvrés après l'accord des parties.",
+        "note": "INFÉRENCE : l'accord des parties sur ce que l'avenant dit est daté par la validation de la version de l'engagement que l'avenant fait signer.",
+        "source": {
+          "idcc": "3090",
+          "emetteur": "convention",
+          "article": "KALIARTI000028157363",
+          "citation": "En cas d'accord entre les parties, toute modification des éléments précités doit faire l'objet d'un avenant écrit au plus tard 15 jours ouvrés après l'accord verbal des parties."
+        },
+        "jours_ouvres_apres": 15
+      },
       "heures_supplementaires": {
         "quoi": "8.6 : le contingent annuel d'heures supplémentaires.",
         "contingent_annuel": 220,
@@ -468,6 +480,18 @@
     },
     "1285": {
       "libelle": "Convention collective nationale des entreprises artistiques et culturelles du 1er janvier 1984 (CCNEAC)",
+      "avenant_ecrit": {
+        "article": "V.3",
+        "quoi": "V.3 : l'avenant écrit qui modifie le contrat, au plus tard 15 jours ouvrés après l'accord des parties.",
+        "note": "INFÉRENCE : l'accord des parties sur ce que l'avenant dit est daté par la validation de la version de l'engagement que l'avenant fait signer.",
+        "source": {
+          "idcc": "1285",
+          "emetteur": "convention",
+          "article": "KALIARTI000026922512",
+          "citation": "En cas d'accord entre les parties, toute modification des éléments précités devra faire l'objet d'un avenant écrit au plus tard 15 jours ouvrés après l'accord verbal des parties."
+        },
+        "jours_ouvres_apres": 15
+      },
       "plafond_conges_spectacles": {
         "quoi": "Accord du 4 mai 2017 relatif aux plafonds des congés spectacles (non étendu), art. 1er : le plafond journalier des emplois que la convention ne dote pas de minima.",
         "par_emploi": [

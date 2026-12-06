@@ -1353,12 +1353,14 @@ pub(crate) struct Globales {
 
 // ------------------------------------------------------------ l'etat d'un engagement
 
-/// Les echeances d'un engagement : sa DPAE (L. 1221-10) et la remise de son contrat (L. 1242-13, ou la couche de la
-/// convention), `droit::echeances`.
+/// Les echeances d'un engagement : sa DPAE (L. 1221-10), la remise de son contrat (L. 1242-13, ou la couche de la
+/// convention), et l'avenant ecrit de sa version presente, quand la convention en fixe le delai (3090, art. 7.1 ;
+/// 1285, V.3), `droit::echeances`.
 #[derive(Debug, Clone)]
 struct Echeances {
     dpae: Echeance,
     contrat: Echeance,
+    avenant: Option<Echeance>,
 }
 
 /// Ce que la carte d'un engagement dit de son contrat : entier pour un engagement qui ne manque de rien, son premier
@@ -2154,7 +2156,14 @@ impl<'a> Moteur<'a> {
                 let code_emploi = p.engagement.emploi.ecrit.code_emploi_ft.as_ref().or(sal.code_emploi_ft.dite());
                 let ent = &self.ctx.entreprise;
                 let remise = droit::echeances::remise_du_contrat(&p.engagement.contrat().debut(), ent.idcc.dite(), code_emploi, ent.feries_chomes())?;
-                Some(Echeances { dpae: droit::echeances::dpae(&p.engagement.contrat().debut()), contrat: remise })
+                // L'ACCORD DES PARTIES sur ce que l'avenant fait signer : la validation de la version presente (inference,
+                // `clauses-conventionnelles-base.json`, `avenant_ecrit`).
+                let accord = e.valide().and_then(|v| v.objet().brut.valide.as_ref().map(|a| a.le.jour_de_paris()));
+                let avenant = match accord {
+                    Some(j) => droit::echeances::avenant_ecrit(&j, ent.idcc.dite(), ent.feries_chomes())?,
+                    None => None,
+                };
+                Some(Echeances { dpae: droit::echeances::dpae(&p.engagement.contrat().debut()), contrat: remise, avenant })
             };
             // RECALCULEE D'ELLE-MEME (`engagement::etats::du_mois`) : pourquoi, et quand.
             let recalcul = match e.valide() {
@@ -2766,13 +2775,13 @@ impl<'a> Moteur<'a> {
                         Some(contrats_en_attente(le_mois)),
                     )
                 }
-                // L'AVENANT n'a pas d'echeance ici. L. 1242-13 date la remise du contrat a l'embauche ; celle d'un avenant,
-                // la 3090 (art. 7.1, KALIARTI000028157363) et la 1285 (V.3, KALIARTI000026922512) la donnent : « un avenant
-                // écrit au plus tard 15 jours ouvrés après l'accord verbal des parties ». Le moteur ne la compte pas :
-                // elle demande sa clause dans `clauses-conventionnelles-base.json` (sa forme, sa section, sa
-                // citation verifiee), son calcul dans `droit::echeances` (`socle::date::JoursOuvres`), et le jour de
-                // l'accord, que seule la validation de la version qui a change l'engagement peut dater.
-                PointContrat::ARefaire => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à refaire signer".into(), None, Some(faire_signer(le_mois, None, signee))),
+                // L'AVENANT A FAIRE a l'echeance que sa convention lui donne (3090, art. 7.1 ; 1285, V.3 : « au plus tard
+                // 15 jours ouvrés après l'accord verbal des parties », `droit::echeances::avenant_ecrit`) ; un contrat
+                // qui se refait n'en a pas d'autre ici.
+                PointContrat::ARefaire => {
+                    let avenant = siens.iter().filter(|p| !p.etats.signature.contrat_a_refaire).filter_map(|p| p.echeances.as_ref().and_then(|e| e.avenant.as_ref())).min_by_key(|e| e.jour()).cloned();
+                    Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à refaire signer".into(), avenant, Some(faire_signer(le_mois, None, signee)))
+                }
                 PointContrat::AEnvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à envoyer".into(), echeance_de(&siens, false), Some(faire_signer(le_mois, None, signee))),
                 PointContrat::Inconnu => Groupe::de(EtatCase::Refuse, Some(Compte::Nombre(n)), n.to_string(), "ne se compare pas".into(), None, Some(faire_signer(le_mois, None, signee))),
                 PointContrat::ACompleter => a_completer(n),

@@ -61,6 +61,7 @@ forme! {
         pub heures_supplementaires: Option<HeuresSupplementaires>,
         pub heures_complementaires: Option<HeuresComplementaires>,
         pub remise_du_contrat: Option<RemiseDuContrat>,
+        pub avenant_ecrit: Option<AvenantEcrit>,
         pub plafond_conges_spectacles: Option<PlafondCongesSpectacles>,
         pub amplitude_journaliere: Option<Vec<AmplitudeJournaliere>>,
         pub heures_supplementaires_de_la_semaine: Option<Vec<HeuresSupplementairesDeLaSemaine>>,
@@ -632,6 +633,15 @@ forme! {
         pub article: String,
         pub jours_ouvrables_avant: socle::date::JoursOuvrables,
         pub metiers: Vec<emplois::CodeEmploi>,
+    }
+}
+
+forme! {
+    /// L'avenant ecrit qui modifie le contrat : au plus tard tant de jours ouvres apres l'accord des parties (3090,
+    /// art. 7.1 ; 1285, V.3).
+    pub struct AvenantEcrit {
+        pub article: String,
+        pub jours_ouvres_apres: socle::date::JoursOuvres,
     }
 }
 
