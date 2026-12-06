@@ -370,8 +370,8 @@ pub struct Difference {
 }
 
 /// CE QUI DIFFERE ENTRE `a` ET `b`, ecrits en JSON, valeur par valeur : les objets cle par cle, les listes rang par rang.
-/// `otees` : les cles du premier niveau qui ne se comparent pas (ce qui, d'une forme, n'est pas un resultat).
-pub fn differences<A: Serialize + ?Sized, B: Serialize + ?Sized>(a: &A, b: &B, otees: &[&str]) -> Vec<Difference> {
+/// Ce qui ne se compare pas s'ote de la forme, par son type, avant (`routes::scenario::resultat_de`).
+pub fn differences<A: Serialize + ?Sized, B: Serialize + ?Sized>(a: &A, b: &B) -> Vec<Difference> {
     fn comparer(chemin: &str, a: Option<&Value>, b: Option<&Value>, out: &mut Vec<Difference>) {
         let sous = |k: &str| if chemin.is_empty() { k.to_string() } else { format!("{}/{}", chemin, k) };
         match (a, b) {
@@ -390,17 +390,8 @@ pub fn differences<A: Serialize + ?Sized, B: Serialize + ?Sized>(a: &A, b: &B, o
             _ => out.push(Difference { chemin: chemin.to_string(), a: a.map(|v| json_en_ligne(v)), b: b.map(|v| json_en_ligne(v)) }),
         }
     }
-    let sans_les_otees = |v: Value| match v {
-        Value::Object(mut o) => {
-            for k in otees {
-                o.remove(*k);
-            }
-            Value::Object(o)
-        }
-        autre => autre,
-    };
     let mut out = Vec::new();
-    comparer("", Some(&sans_les_otees(en_valeur(a))), Some(&sans_les_otees(en_valeur(b))), &mut out);
+    comparer("", Some(&en_valeur(a)), Some(&en_valeur(b)), &mut out);
     out
 }
 

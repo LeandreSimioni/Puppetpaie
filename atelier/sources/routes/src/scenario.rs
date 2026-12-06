@@ -860,15 +860,17 @@ pub fn verifier(scenario: &Path, inst: &Path, travail: &Path) -> R<Vec<String>> 
 
 // ------------------------------------------------------------------ comparer deux installations
 
-/// CE QUE LA COMPARAISON DE DEUX INSTALLATIONS NE REGARDE PAS D'UNE PAIE ECRITE (`comparer`), parce que ce n'est pas un
-/// resultat du calcul : `empreinte`, ce que le calcul a lu et l'empreinte des sources du moteur qui l'a fait (de quoi
-/// savoir s'il se refait, que l'etalon et le code neuf ecrivent chacun a sa maniere) ; `recalcul`, quand et pourquoi elle
-/// s'est refaite (un instant, et une raison tiree de l'empreinte).
-pub const HORS_RESULTAT: [&str; 2] = ["empreinte", "recalcul"];
+/// LA PAIE ECRITE `p` SANS CE QUI N'EST PAS UN RESULTAT DU CALCUL, ce que la comparaison de deux installations regarde
+/// (`comparer`) : son `empreinte` (ce que le calcul a lu et l'empreinte des sources du moteur qui l'a fait : de quoi
+/// savoir s'il se refait, que l'etalon et le code neuf ecrivent chacun a sa maniere) est vide, et son `recalcul` (quand
+/// et pourquoi elle s'est refaite : un instant, et une raison tiree de l'empreinte) aussi.
+fn resultat_de(p: &engagement::paie_ecrite::PaieEcrite) -> engagement::paie_ecrite::PaieEcrite {
+    engagement::paie_ecrite::PaieEcrite { empreinte: engagement::paie_ecrite::Empreinte::default(), recalcul: None, ..p.clone() }
+}
 
 /// COMPARER DEUX INSTALLATIONS ou les memes fictives ont ete rejouees (`rejouer`), l'une par l'etalon, l'autre par le code
-/// neuf : compagnie par compagnie, chaque paie ecrite (ses lignes, ses totaux, tout ce qu'elle ecrit hors
-/// `HORS_RESULTAT`), chaque versement de rappels, et, octet par octet, chaque DSN et chaque bulletin des sorties de chaque
+/// neuf : compagnie par compagnie, chaque paie ecrite (ses lignes, ses totaux, tout ce qu'elle ecrit qui est un resultat,
+/// `resultat_de`), chaque versement de rappels, et, octet par octet, chaque DSN et chaque bulletin des sorties de chaque
 /// mois. Le reste d'une compagnie n'est pas compare : ce sont ses saisies et ses journaux, que le rejeu de chaque cote ecrit
 /// des memes gestes. Rend les ecarts, en phrases (vide : les memes resultats).
 pub fn comparer(a: &Path, b: &Path) -> R<Vec<String>> {
@@ -918,14 +920,14 @@ fn comparer_les_paies(rel: &CheminRelatif, ra: &Path, rb: &Path, ecarts: &mut Ve
             let quelle: String = version.iter().map(|v| format!(" (version passee {})", v)).collect();
             let dite = format!("{} paies {} {} {}{}", rel, m, salarie, numero, quelle);
             match (pa.get(cle), pb.get(cle)) {
-                (Some(x), Some(y)) => ecarts.extend(socle::ecriture::differences(x, y, &HORS_RESULTAT).iter().map(|d| format!("{} : {}", dite, difference_dite(d)))),
+                (Some(x), Some(y)) => ecarts.extend(socle::ecriture::differences(&resultat_de(x), &resultat_de(y)).iter().map(|d| format!("{} : {}", dite, difference_dite(d)))),
                 (Some(_), None) => ecarts.push(format!("{} : d'un cote seulement (le premier)", dite)),
                 (None, Some(_)) => ecarts.push(format!("{} : d'un cote seulement (le second)", dite)),
                 (None, None) => {}
             }
         }
         let (va, vb) = (engagement::paies::versements_du_mois(ra, m)?, engagement::paies::versements_du_mois(rb, m)?);
-        ecarts.extend(socle::ecriture::differences(&va, &vb, &[]).iter().map(|d| format!("{} versements {} : {}", rel, m, difference_dite(d))));
+        ecarts.extend(socle::ecriture::differences(&va, &vb).iter().map(|d| format!("{} versements {} : {}", rel, m, difference_dite(d))));
     }
     Ok(())
 }
