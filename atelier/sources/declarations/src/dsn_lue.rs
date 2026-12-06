@@ -1238,8 +1238,8 @@ pub fn lire_une_dsn(chemin: &Path) -> R<Option<DsnLue>> {
 }
 
 /// UNE PIECE DEPOSEE RELUE : la DSN `octets` d'un fichier garde par la compagnie (importee, ou dans les sorties d'un
-/// mois), lue (`lire`) et comptee (`Compteur::PiecesDeposeesRelues`). Celle qu'on vient de fabriquer, ou qu'on controle
-/// avant de la deposer, se lit par `lire` et ne se compte pas.
+/// mois, deposee ou a deposer, sa trace comprise), lue (`lire`) et comptee (`Compteur::PiecesDeposeesRelues`). Celle
+/// qu'on vient de fabriquer, encore en memoire, se lit par `lire` et ne se compte pas.
 pub fn relire(octets: &[u8], fichier: &NomDeFichier) -> R<DsnLue> {
     socle::compteurs::compter(socle::compteurs::Compteur::PiecesDeposeesRelues);
     lire(octets, Some(fichier))

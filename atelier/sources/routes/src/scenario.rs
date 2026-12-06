@@ -622,7 +622,10 @@ fn rejouer_les_gestes(
         let quoi = match (g.geste, g.route.as_deref()) {
             (Some(genre), _) => CeQueJoueLeGeste::DuBanc(genre),
             // Un nom qui n'est celui d'aucune route (une route d'avant, retiree) se rejoue comme le moteur le refuse.
-            (None, Some(nom)) => Route::lire(nom).map_or_else(|| CeQueJoueLeGeste::RouteInconnue(nom.to_string()), CeQueJoueLeGeste::Route),
+            (None, Some(nom)) => match Route::lire(nom) {
+                Some(route) => CeQueJoueLeGeste::Route(route),
+                None => CeQueJoueLeGeste::RouteInconnue(nom.to_string()),
+            },
             (None, None) => return Err(refus!("Geste {} : il ne dit ni son geste ni sa route.", n)),
         };
         let debut = std::time::Instant::now();

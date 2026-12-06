@@ -644,7 +644,8 @@ pub fn noter_si_besoin(chemin: &Path) {
     }
 }
 
-/// LES OCTETS DU FICHIER `chemin`, LUS DU DISQUE : le seul chemin du logiciel vers `std::fs::read`. Chaque lecture compte
+/// LES OCTETS DU FICHIER `chemin`, LUS DU DISQUE : le seul chemin des crates de l'espace vers `std::fs::read`
+/// (`fabrique-pdf`, hors de l'espace et sans `socle`, lit les siens sans compter). Chaque lecture compte
 /// (`compteurs::fichier_ouvert`, et pendant le calcul d'une paie, ouverte pendant un calcul), chaque fichier cherche et
 /// absent aussi (`compteurs::fichier_absent`) : un fichier lu sans lui ne se verrait pas dans les compteurs d'un geste.
 pub fn octets(chemin: impl AsRef<Path>) -> std::io::Result<Vec<u8>> {

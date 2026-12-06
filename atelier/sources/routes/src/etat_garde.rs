@@ -802,6 +802,13 @@ fn mois_suivis(racine: &Path) -> R<Vec<Mois>> {
 /// Un passage de la file : l'etat garde, ou son refus.
 type Fait = R<Garde>;
 
+/// Ce qu'un passage de la file a fait : rendu l'etat garde, deja juste, ou refait le calcul.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Passage {
+    DejaJuste,
+    Refait,
+}
+
 /// Ce qu'une panique dit, pour la phrase d'un calcul tombe.
 fn pourquoi(p: &(dyn std::any::Any + Send)) -> String {
     if let Some(s) = p.downcast_ref::<&str>() {
@@ -819,8 +826,10 @@ struct EtatDeLaFile {
     /// Le dernier numero de demande de chaque cle, et le numero de la demande que son dernier passage a servie.
     voulu: HashMap<Cle, u64>,
     fait: HashMap<Cle, (u64, Fait)>,
-    /// Ce qu'a compte le dernier passage de chaque cle, et le numero de la demande qu'il a servie (`jusqu_au_bout`).
-    comptes: HashMap<Cle, (u64, socle::compteurs::Compteurs)>,
+    /// LA MESURE OUVERTE (`mesurer`, `jusqu_au_bout`) : chaque passage fini depuis, avec ce qu'il a compte (`None` : un
+    /// passage fait au milieu du geste d'un autre, `Fil::pomper`, sans compteurs a lui). Sans mesure ouverte, rien ne
+    /// se garde.
+    mesure: Option<Vec<(Cle, Option<socle::compteurs::Compteurs>)>>,
     numero: u64,
     affiche: Option<Mois>,
     /// Ce que le fil refait en ce moment : la phrase d'attente le dit (`phrase`).
@@ -930,7 +939,7 @@ impl Fil {
             attente: VecDeque::new(),
             voulu: HashMap::new(),
             fait: HashMap::new(),
-            comptes: HashMap::new(),
+            mesure: None,
             numero: 0,
             affiche: None,
             en_cours: None,
@@ -1086,10 +1095,9 @@ impl FileDesEtats {
     fn rendre(&self, cle: Cle, numero: u64, (rendu, compteurs): (Fait, Option<socle::compteurs::Compteurs>)) {
         let mut e = self.verrou();
         e.en_cours = None;
-        match compteurs {
-            Some(c) => e.comptes.insert(cle, (numero, c)),
-            None => e.comptes.remove(&cle),
-        };
+        if let Some(m) = e.mesure.as_mut() {
+            m.push((cle, compteurs));
+        }
         // L'OUVERTURE FAITE, le mois qu'elle ouvre passe devant : la page le demande juste apres.
         // Un autre etat, ou un refus : rien ne passe devant ; le refus est le rendu garde ci-dessous avec son passage.
         let ouvre = rendu.iter().find_map(|g| match g {
@@ -1110,25 +1118,30 @@ impl FileDesEtats {
     fn faire(&self, cle: Cle) -> (Fait, Option<socle::compteurs::Compteurs>) {
         let avant = socle::compteurs::du_dernier_geste().numero();
         let debut = Instant::now();
-        let rendu = self.refaire(cle);
+        let (rendu, passage) = self.refaire(cle);
         let compteurs = socle::compteurs::depuis(avant);
-        let issue = match &rendu {
-            Ok(_) => Ok(()),
-            Err(e) => Err((e.classe_notee(), e.phrase.as_str())),
-        };
-        compagnie::diagnostic::noter_route(&self.racine, compagnie::diagnostic::OrigineDeLAppel::Fond, cle.route().nom(), false, &cle, debut.elapsed(), compteurs.as_ref(), issue);
+        // Un etat deja juste n'a rien refait : le journal ne note que les passages qui ont travaille.
+        if passage == Passage::Refait {
+            let issue = match &rendu {
+                Ok(_) => Ok(()),
+                Err(e) => Err((e.classe_notee(), e.phrase.as_str())),
+            };
+            compagnie::diagnostic::noter_route(&self.racine, compagnie::diagnostic::OrigineDeLAppel::Fond, cle.route().nom(), false, &cle, debut.elapsed(), compteurs.as_ref(), issue);
+        }
         (rendu, compteurs)
     }
 
     /// L'etat juste de `cle` : le garde s'il l'est, sinon refait (`garde_juste`), ici, sans processus.
-    fn refaire(&self, cle: Cle) -> Fait {
+    fn refaire(&self, cle: Cle) -> (Fait, Passage) {
         let o = &self.o;
         let _code = socle::fichiers::code_fige();
         let _geste = socle::forme::geste();
+        let passage = std::cell::Cell::new(Passage::Refait);
         let refaire = || {
             let rendu = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let jour = jour()?;
                 if let Some((g, true)) = self.connu(cle, &jour) {
+                    passage.set(Passage::DejaJuste);
                     return Ok(g);
                 }
                 let ctx = crate::service::contexte_de_la_route(o, cle.route())?;
@@ -1147,11 +1160,12 @@ impl FileDesEtats {
         };
         #[cfg(not(feature = "atelier"))]
         let rendu = refaire();
-        match rendu {
+        let fait = match rendu {
             Ok(Ok(g)) => Ok(g),
             Ok(Err(e)) => Err(e),
             Err(p) => Err(erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : l'état de {} ne s'est pas refait (le calcul s'est arrêté : {}).", cle, pourquoi(p.as_ref())))),
-        }
+        };
+        (fait, passage.get())
     }
 
     /// `cle` a verifier : devant (elle est attendue), ou a la suite si elle n'est pas deja dans la file. Rend le numero
@@ -1224,24 +1238,22 @@ impl FileDesEtats {
         self.fil.reveiller();
     }
 
-    /// LE NUMERO DE LA DERNIERE DEMANDE : un passage qui sert une demande d'apres lui est un travail demande depuis
-    /// (`jusqu_au_bout`).
-    pub fn numero(&self) -> u64 {
-        self.verrou().numero
+    /// UNE MESURE S'OUVRE : chaque passage fini a partir d'ici se garde avec ce qu'il a compte, jusqu'a `jusqu_au_bout`
+    /// (le budget « apres une ecriture »). La fenetre n'en ouvre jamais.
+    pub fn mesurer(&self) {
+        self.verrou().mesure = Some(Vec::new());
     }
 
     /// TOUT LE TRAVAIL DE LA FILE, JUSQU'AU BOUT : on attend qu'elle n'ait plus rien a refaire ni rien en cours (sans fil,
-    /// on le fait ici, `Fil::pomper`). Rend chaque passage fini qui sert une demande d'apres `depuis` (`numero`, lu
-    /// avant), avec ce qu'il a compte : ce que le fond a fait depuis (le budget « apres une ecriture »).
-    pub fn jusqu_au_bout(&self, depuis: u64) -> R<Vec<(Cle, socle::compteurs::Compteurs)>> {
+    /// on le fait ici, `Fil::pomper`). Rend chaque passage fini depuis `mesurer`, dans l'ordre, un mois passe deux fois
+    /// compte deux fois, et ferme la mesure ; `None` : aucune mesure n'etait ouverte.
+    pub fn jusqu_au_bout(&self) -> R<Option<Vec<(Cle, Option<socle::compteurs::Compteurs>)>>> {
         loop {
             let reste = {
                 let mut e = self.verrou();
                 loop {
                     if e.arretee || (e.attente.is_empty() && e.en_cours.is_none()) {
-                        let mut faits: Vec<(Cle, socle::compteurs::Compteurs)> = e.comptes.iter().filter(|(_, (n, _))| *n > depuis).map(|(cle, (_, c))| (*cle, c.clone())).collect();
-                        faits.sort_by_key(|(cle, _)| cle.to_string());
-                        return Ok(faits);
+                        return Ok(e.mesure.take());
                     }
                     if self.fil.sans_fil() {
                         break e.attente.front().copied();

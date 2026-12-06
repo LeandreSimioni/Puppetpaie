@@ -70,6 +70,9 @@ fn dans_l_installation<T>(racine: &Path, faire: impl FnOnce() -> T) -> T {
     let instant = socle::paris::Moment::a_paris(le_jour(JOUR), socle::paris::HeureDuJour::a(10, 0)).unwrap();
     let inst = racine.parent().and_then(Path::parent).unwrap().to_path_buf();
     compagnie::installation::poser_l_installation_du_rejeu(Some(inst));
+    // LE FIL DE FOND (la file des etats) ne voit pas l'instant fige d'un autre fil : le temps du processus coule depuis
+    // le meme instant, et le fond calcule le meme jour que les gestes.
+    socle::temps::couler_depuis(instant);
     let fait = socle::temps::pendant(instant, faire);
     compagnie::installation::poser_l_installation_du_rejeu(None);
     fait
@@ -165,16 +168,22 @@ fn apres_une_ecriture() {
     let file = routes::etat_garde::FileDesEtats::nouvelle(&racine, Some(le_jour(JOUR)));
     let changements = json!([{"case": "nature", "valeur": "cddu_spectacle"}, {"case": "salarie", "valeur": "FERRAND"}, {"case": "spectacle", "valeur": "objet-256Z00931107"}]);
     let (route, charge) = route_et_charge("enregistrer-saisie", json!({"mois": "2026-04", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}));
-    let (ecriture, fond) = dans_l_installation(&racine, || {
+    let (ecriture, passages) = dans_l_installation(&racine, || {
         file.tout_verifier();
-        file.jusqu_au_bout(0).unwrap();
-        let depuis = file.numero();
+        file.jusqu_au_bout().unwrap();
+        file.mesurer();
         let rep = moteur::interface::api::repondre(&racine, route, &charge, None, Some(&file), None);
         rendue("enregistrer-saisie", &rep);
         let ecriture = socle::compteurs::du_dernier_geste();
-        (ecriture, file.jusqu_au_bout(depuis).unwrap())
+        let passages = file.jusqu_au_bout().unwrap().expect("la mesure ouverte avant l'ecriture");
+        (ecriture, passages)
     });
     file.arreter();
+    let relu = ouvrir(&racine, "2026-04");
+    let sans_compteurs: Vec<String> = passages.iter().filter(|(_, c)| c.is_none()).map(|(cle, _)| cle.to_string()).collect();
+    assert!(sans_compteurs.is_empty(), "apres une ecriture : des passages du fond sans compteurs, le budget ne se lit pas : {}", sans_compteurs.join(", "));
+    let fond: Vec<(routes::etat_garde::Cle, Compteurs)> = passages.into_iter().filter_map(|(cle, c)| c.map(|c| (cle, c))).collect();
+    au_plus("rouvrir le mois apres une ecriture", &relu, &[(Compteur::PaiesCalculees, 1)]);
     let paies = ecriture.de(Compteur::PaiesCalculees) + fond.iter().map(|(_, c)| c.de(Compteur::PaiesCalculees)).sum::<u64>();
     let avril = routes::etat_garde::Cle::Mois(outils::le_mois("2026-04"));
     let hors_d_avril: Vec<String> = fond.iter().filter(|(cle, c)| *cle != avril && c.de(Compteur::PaiesCalculees) > 0).map(|(cle, c)| format!("{} ({} paies calculees)", cle, c.de(Compteur::PaiesCalculees))).collect();

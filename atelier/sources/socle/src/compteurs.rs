@@ -40,9 +40,9 @@ crate::noms_fermes! {
         EngagementsDUnMoisConstruits = "engagements d'un mois construits",
         /// Une paie validee relue en sa forme de calcul (`engagement::etats::Valide::paie`).
         PaiesValideesRelues = "paies validees relues",
-        /// Une piece deposee relue : une DSN gardee par la compagnie (importee, ou dans les sorties d'un mois) relue, pour
-        /// un avertissement, un taux, une trace, un import (`declarations::dsn_lue::relire`, `lire_une_dsn`) ; ni celle
-        /// qu'on vient de fabriquer, ni celle qu'on controle avant de la deposer.
+        /// Une piece gardee relue : une DSN du disque de la compagnie (importee, ou dans les sorties d'un mois, deposee ou
+        /// a deposer) relue, pour un avertissement, un taux, sa trace, un import (`declarations::dsn_lue::relire`,
+        /// `lire_une_dsn`) ; pas celle qu'on vient de fabriquer, encore en memoire, ni son controle avant le depot.
         PiecesDeposeesRelues = "pieces deposees relues",
     }
 }
