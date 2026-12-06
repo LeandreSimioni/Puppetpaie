@@ -243,11 +243,11 @@ fn message_de_signature(d: &Demande, pieces: Vec<PathBuf>) -> R<Message<IdSalari
 
 // ------------------------------------------------------------------ les contrats choisis
 
-/// LES CONTRATS DEJA REVENUS SIGNES, par (salarie, numero), que le journal dit : le dernier contrat parti de chacun (le
-/// contrat, ou celui qui l'a refait) est revenu signe (`etats::contrats_recus`).
+/// LES CONTRATS DEJA REVENUS SIGNES, par (salarie, numero) : ceux dont la seule decision dit le contrat signe
+/// (`EtatDesPapiers::contrat_signe`, par la meme regle : `engagement::etats::contrat_signe`).
 pub(crate) fn contrats_revenus_signes(ctx: &Contexte) -> R<HashSet<envois::etats::Paire>> {
-    let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
-    Ok(envois::etats::contrats_recus(&lignes).into_keys().collect())
+    let departs = envois::journal::lu(&ctx.racine)?.departs;
+    Ok(departs.engagements().filter(|(cle, numero)| engagement::etats::contrat_signe(departs.papiers(cle, numero)).is_some()).map(|(cle, numero)| (cle.clone(), Some(numero.clone()))).collect())
 }
 
 /// Les contrats choisis parmi `paies`, par salarie, dans l'ordre du mois : `(cle, ses paies, leur rang)`. Seuls partent
@@ -491,7 +491,7 @@ type Remplacements = Vec<((IdSalarie, Jour, NumeroContrat), (String, Jour))>;
 /// a ete remis en main propre, pas envoye (`Remis`, ce que le message en dit).
 fn remplacements_de(ctx: &Contexte, mois: Mois, par_salarie: &ParSalarie) -> R<(Remplacements, Remis)> {
     let papiers = crate::etapes::etats_des_papiers(ctx, mois)?;
-    let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
+    let journal = envois::journal::lu(&ctx.racine)?;
     let (mut out, mut remis) = (Vec::new(), Vec::new());
     for (k, ps, _) in par_salarie {
         for p in ps {
@@ -499,7 +499,7 @@ fn remplacements_de(ctx: &Contexte, mois: Mois, par_salarie: &ParSalarie) -> R<(
             if !papiers.get(&(k.clone(), propre.clone())).is_some_and(|e| matches!(e.a_faire, engagement::etats::AFaire::Contrat { .. })) {
                 continue;
             }
-            let Some(parti) = envois::etats::contrat_parti(&lignes, k, Some(propre)) else { continue };
+            let Some(parti) = envois::etats::contrat_parti(&journal.lignes, &journal.departs, k, Some(propre)) else { continue };
             let cle = (k.clone(), p.engagement.contrat().debut(), propre.clone());
             if !parti.par_courriel {
                 remis.push(cle.clone());
@@ -1114,7 +1114,7 @@ fn ecrire_l_avenant(ctx: &Contexte, salarie: &IdSalarie, a: &UnAvenant, p: &Paie
         crate::modeles_contrat::du_contrat(ctx, p)?
     } else {
         let j = envois::journal::lu(&ctx.racine)?;
-        let parti = envois::etats::contrat_parti(&j.lignes, salarie, a.contrat.as_ref());
+        let parti = envois::etats::contrat_parti(&j.lignes, &j.departs, salarie, a.contrat.as_ref());
         crate::modeles_contrat::du_contrat_parti(ctx, parti.as_ref().and_then(|x| x.modele.as_ref()), p)?
     };
     let date_contrat = a.date_contrat.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un avenant neuf ne dit pas la date du contrat qu'il modifie."))?;

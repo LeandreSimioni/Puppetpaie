@@ -27,7 +27,9 @@ pub enum Envoi {
     Signalement,
 }
 
-/// Un depart : quoi, pour quel mois (documents et DSN), sur quelle version de l'engagement, et quand.
+/// Un depart : quoi, pour quel mois (documents et DSN), sur quelle version de l'engagement, et quand. Un papier a signer
+/// parti sur une version dite y est aussi (`Envoi::Contrat`) : la version qu'il emporte se garde ; ce qu'il en est de sa
+/// signature, c'est son `Papier` qui le dit.
 #[derive(Debug, Clone)]
 pub struct Depart {
     pub envoi: Envoi,
@@ -37,23 +39,46 @@ pub struct Depart {
     pub par: Option<Mois>,
     /// Le numero de l'avenant quand ce qui est parti est un avenant au contrat, pas le contrat.
     pub avenant: Option<crate::numeros::NumeroDAvenant>,
-    /// Ce papier (le contrat ou l'avenant, `Envoi::Contrat`) est revenu signe : le dernier mot que sa ligne du journal
-    /// en dit. Toujours faux pour un autre envoi.
-    pub signe: bool,
     pub version: crate::stock::VersionDeLEngagement,
     pub le: socle::paris::InstantOuJour,
+}
+
+/// UN PAPIER PARTI A SIGNER (le contrat, le contrat refait, un avenant), tel que la seule lecture du journal le dit
+/// (`envois::journal`) : ce que la seule decision sur les papiers d'un engagement lit (`etats::etat_des_papiers`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Papier {
+    /// Le numero de l'avenant ; `None` : le contrat (ou celui qui l'a refait).
+    pub avenant: Option<crate::numeros::NumeroDAvenant>,
+    /// Quand il est revenu signe : le dernier mot que sa ligne du journal en garde ; `None` : pas signe, ou la mention
+    /// retiree.
+    pub signe: Option<socle::paris::Moment>,
+    /// Parti par courriel ; sinon remis en main propre.
+    pub par_courriel: bool,
+    /// La version de l'engagement sur laquelle il est parti. `None` : une ancienne ligne du journal l'a fait partir sans
+    /// la dire ; il reste un papier parti (il peut revenir signe), mais ce qu'il a dit ne se compare pas.
+    pub version: Option<crate::stock::VersionDeLEngagement>,
+    pub le: socle::paris::InstantOuJour,
+    /// Le rang de sa ligne au journal des envois, ou se lit ce qu'il est (son fichier, son code, ses modifications).
+    pub ligne: usize,
 }
 
 /// Ce qui est parti, engagement par engagement : `(cle du salarie, numero du contrat)`.
 #[derive(Debug, Clone, Default)]
 pub struct Departs {
     par_engagement: std::sync::Arc<BTreeMap<(IdSalarie, NumeroContrat), Vec<Depart>>>,
+    papiers: std::sync::Arc<BTreeMap<(IdSalarie, NumeroContrat), Vec<Papier>>>,
 }
 
 impl Departs {
     /// Note un depart de l'engagement du salarie `cle` au numero `numero`.
     pub fn noter(&mut self, cle: &IdSalarie, numero: &NumeroContrat, d: Depart) {
         std::sync::Arc::make_mut(&mut self.par_engagement).entry((cle.clone(), numero.clone())).or_default().push(d);
+    }
+
+    /// Note un papier parti a signer du contrat du salarie `cle` au numero `numero` : seul `envois::journal` le fait,
+    /// en lisant le journal.
+    pub fn noter_papier(&mut self, cle: &IdSalarie, numero: &NumeroContrat, p: Papier) {
+        std::sync::Arc::make_mut(&mut self.papiers).entry((cle.clone(), numero.clone())).or_default().push(p);
     }
 
     /// Les departs de cet engagement, dans l'ordre ou ils sont partis.
@@ -64,9 +89,19 @@ impl Departs {
         }
     }
 
-    /// Les engagements dont quelque chose est parti : `(cle du salarie, numero)`.
+    /// Les papiers partis a signer de ce contrat, dans l'ordre du journal.
+    pub fn papiers(&self, cle: &IdSalarie, numero: &NumeroContrat) -> &[Papier] {
+        match self.papiers.get(&(cle.clone(), numero.clone())) {
+            Some(p) => p,
+            None => &[],
+        }
+    }
+
+    /// Les engagements dont quelque chose est parti (un papier a signer compris) : `(cle du salarie, numero)`.
     pub fn engagements(&self) -> impl Iterator<Item = (&IdSalarie, &NumeroContrat)> {
-        self.par_engagement.keys().map(|(c, n)| (c, n))
+        let mut cles: Vec<&(IdSalarie, NumeroContrat)> = self.par_engagement.keys().chain(self.papiers.keys()).collect();
+        cles.sort();
+        cles.dedup();
+        cles.into_iter().map(|(c, n)| (c, n))
     }
 }
-

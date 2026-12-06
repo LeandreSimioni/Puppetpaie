@@ -566,7 +566,7 @@ impl OuEnEstLeMois {
     fn de(ctx: &Contexte, mois: Mois, lignes: &[envois::journal::Ligne], etapes: &[Etape], attendus: &[&engagement::etats::Attente]) -> OuEnEstLeMois {
         let du_mois: Vec<&envois::journal::Ligne> = envois::journal::filtrer(lignes, None, Some(mois), None).collect();
         // Le plus recent ; a la meme heure, le reel devant son test (l'ordre de l'Historique).
-        let dernier = du_mois.iter().max_by(|a, b| (a.quand(), a.mode()).cmp(&(b.quand(), b.mode()))).map(|l| crate::historique_mois::fait_du_journal(ctx, l, lignes));
+        let dernier = du_mois.iter().max_by(|a, b| (a.quand(), a.mode()).cmp(&(b.quand(), b.mode()))).map(|l| crate::historique_mois::fait_du_journal(ctx, l));
         let groupes = || etapes.iter().flat_map(|e| e.groupes.iter().enumerate().map(move |(i, g)| (e, i, g)));
         let a_faire = groupes().find(|(e, _, g)| e.suivante && matches!(g.etat, EtatCase::AFaire | EtatCase::Refuse)).and_then(|(e, i, g)| g.phrase.clone().map(|p| ((e.cle, i), p)));
         let attend = groupes().find(|(_, _, g)| g.etat == EtatCase::EnAttente).and_then(|(e, i, g)| g.phrase.clone().map(|p| ((e.cle, i), p)));
@@ -1126,11 +1126,25 @@ pub(crate) fn classer_saisie(e: Echec) -> Echec {
     Echec { classe: if incomplete { Some(Classe::SaisieIncomplete) } else { None }, ..e }
 }
 
-/// Quand le contrat (ou son dernier avenant) de l'engagement `numero` du salarie `cle` est parti (`departs`) ; rien s'il
-/// n'est pas parti.
-pub(crate) fn contrat_parti_le(departs: &engagement::departs::Departs, cle: &droit::contexte::IdSalarie, numero: Option<&engagement::numeros::NumeroContrat>) -> Option<InstantOuJour> {
-    let n = numero?;
-    departs.de(cle, n).iter().rev().find(|d| d.envoi == engagement::departs::Envoi::Contrat).map(|d| d.le)
+/// LES PAPIERS QUI ATTENDENT UNE REPONSE, dans toute la compagnie : pour chaque contrat dont un papier est parti, ce que
+/// sa seule decision en dit (`EtatDesPapiers::demandes`). La releve de la boite et la boite qui repond d'une compagnie
+/// fictive ne cherchent que ceux-la (`envois::etats::signatures_attendues`). Un engagement qui ne se lit pas ne ferme
+/// que son contrat : la phrase le dit (le second terme) ; seul le disque qui refuse remonte.
+pub(crate) fn papiers_qui_attendent(ctx: &Contexte, departs: &engagement::departs::Departs) -> R<(envois::etats::PapiersQuiAttendent, Vec<String>)> {
+    let mut out = envois::etats::PapiersQuiAttendent::new();
+    let mut incidents = Vec::new();
+    for (cle, numero) in departs.engagements() {
+        if departs.papiers(cle, numero).is_empty() {
+            continue;
+        }
+        let etat = socle::echec::ou_son_refus(engagement::etats::valide_du_contrat(ctx, cle, numero).and_then(|v| v.map(|v| engagement::etats::etat_des_papiers(ctx, &v, departs)).transpose()))?;
+        match etat {
+            Ok(Some(etat)) => out.extend(etat.demandes.into_iter().map(|p| (p.ligne, cle.clone(), numero.clone(), p.avenant))),
+            Ok(None) => {}
+            Err(e) => incidents.push(format!("{} (contrat n° {}) : {}", ctx.nomme(cle), numero, e.phrase)),
+        }
+    }
+    Ok((out, incidents))
 }
 
 /// Ce qui est a refaire pour l'engagement `e` : le present compare a la version sur laquelle chaque envoi est parti
@@ -1331,11 +1345,9 @@ pub(crate) struct SaisieMois {
 /// contrat (`envois::etats`), lu tel qu'il est.
 pub(crate) struct Globales {
     pub(crate) dpae: HashMap<etats::Paire, etats::EtatEmbauche>,
-    /// L'instant ou chaque contrat est revenu signe.
-    pub(crate) recus: HashMap<etats::Paire, Moment>,
+    /// Les avenants partis de chaque contrat, tels que leurs lignes les ecrivent (leur fichier, leur effet, leurs
+    /// modifications) ; ce qu'il en est de leur signature, c'est la seule decision qui le dit (`EtatDesPapiers`).
     pub(crate) avenants: HashMap<etats::Paire, Vec<envois::journal::AvenantParti>>,
-    /// Comment chaque contrat est parti la derniere fois.
-    pub(crate) par: HashMap<etats::Paire, documents::ModeDeRemise>,
 }
 
 // ------------------------------------------------------------ l'etat d'un engagement
@@ -1982,10 +1994,8 @@ impl<'a> Moteur<'a> {
         }
         let lignes = self.lignes()?;
         let dpae = etats::etat_des_embauches(&lignes);
-        let recus = etats::contrats_recus(&lignes);
         let avenants = etats::avenants_par_contrat(&lignes);
-        let par = etats::contrats_partis_par(&lignes);
-        let g = Rc::new(Globales { dpae, recus, avenants, par });
+        let g = Rc::new(Globales { dpae, avenants });
         self.globales = Some(g.clone());
         Ok(g)
     }
@@ -2214,17 +2224,10 @@ impl<'a> Moteur<'a> {
             // SES PAPIERS A SIGNER, leur seule decision.
             let papier = papiers_de(self.ctx, e, &departs)?;
             let papier = papier.as_ref();
-            let mut signature = etat_signature(
-                contrat_parti_le(&departs, &p.salarie.id, p.engagement.numero.as_ref()),
-                g.par.get(&k).copied(),
-                g.recus.get(&k),
-                g.avenants.get(&k),
-                papier,
-                ailleurs,
-            );
+            let mut signature = etat_signature(papier, g.avenants.get(&k), ailleurs);
             // UN CDI EN COURS N'A PAS D'ETAT DE CONTRAT MENSUEL.
             if nat.mensuelle() && nat.duree_indeterminee && matches!(place, engagement::PlaceDuMois::Dernier | engagement::PlaceDuMois::Milieu) {
-                let signe_en = match g.recus.get(&k) {
+                let signe_en = match signature.recu {
                     Some(r) => r.jour_de_paris().mois_civil(),
                     None => depuis,
                 };
@@ -3472,14 +3475,14 @@ pub(crate) const CONTRAT_AILLEURS_A_MODIFIER: &str = "un terme du contrat signé
 
 /// La pastille Contrat d'un engagement.
 ///
-/// `papiers` : la seule decision sur ses papiers (`engagement::etats::etat_des_papiers`) : ce qui est a refaire, et le
-/// papier qui attend ; aucune pour un engagement en saisie. Le reste est ce que le journal en dit pour l'ecrire : quand
-/// le dernier papier est parti (`fait`), comment (`par`), quand le contrat est revenu signe (`recu`,
-/// `envois::etats::contrats_recus`), et ses avenants partis (`avenants`).
-pub(crate) fn etat_signature(
-    fait: Option<InstantOuJour>, par: Option<documents::ModeDeRemise>, recu: Option<&Moment>, avenants: Option<&Vec<envois::journal::AvenantParti>>,
-    papiers: Option<&EtatDesPapiers>, ailleurs: bool,
-) -> Signature {
+/// `papiers` : la seule decision sur ses papiers (`engagement::etats::etat_des_papiers`), et rien d'autre : quand le
+/// dernier papier est parti (`fait`), comment est parti celui qui attend (sinon le dernier, `par`), quand le contrat est
+/// revenu signe (`recu`), ce qui est a refaire, et le papier qui attend ; aucune pour un engagement en saisie.
+/// `avenants` : les avenants partis, tels que leurs lignes les ecrivent, d'ou se lit celui qui attend.
+pub(crate) fn etat_signature(papiers: Option<&EtatDesPapiers>, avenants: Option<&Vec<envois::journal::AvenantParti>>, ailleurs: bool) -> Signature {
+    let fait = papiers.and_then(|p| p.dernier.as_ref()).map(|d| d.le);
+    let par = papiers.and_then(|p| p.attend.as_ref().or(p.dernier.as_ref())).map(|d| if d.par_courriel { documents::ModeDeRemise::Courriel } else { documents::ModeDeRemise::Imprime });
+    let recu = papiers.and_then(|p| p.contrat_signe.as_ref()).and_then(|c| c.signe);
     let parti = fait.is_some();
     let attend = papiers.and_then(|p| p.attend.as_ref());
     let avenant_attendu = attend.is_some_and(|d| d.avenant.is_some());
@@ -3494,7 +3497,7 @@ pub(crate) fn etat_signature(
     Signature {
         fait,
         par: if parti { par } else { None },
-        recu: recu.cloned(),
+        recu,
         caduc: matches!(a_faire, Some(AFaire::Contrat { .. } | AFaire::Avenant { .. })),
         contrat_a_refaire: matches!(a_faire, Some(AFaire::Contrat { .. })),
         pourquoi,
@@ -3502,8 +3505,8 @@ pub(crate) fn etat_signature(
             Some(AFaire::Inconnu(phrase)) => Some(phrase.clone()),
             _ => None,
         },
-        // L'AVENANT : le dernier parti, tel que le journal l'ecrit.
-        avenant: avenants.and_then(|a| a.last()).cloned(),
+        // L'AVENANT : celui qui attend, sinon le dernier parti, tel que sa ligne l'ecrit.
+        avenant: avenants.and_then(|a| attend.and_then(|d| d.avenant).and_then(|n| a.iter().rfind(|x| x.numero == Some(n))).or(a.last())).cloned(),
         contrat_attendu: attend.is_some_and(|d| d.avenant.is_none()),
         avenant_attendu,
         cdi_en_cours: None,

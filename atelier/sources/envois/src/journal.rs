@@ -215,7 +215,7 @@ impl Tenu {
                     // qu'une fois ; ce qui lui est revenu sur chaque poste s'est range a la suite.
                     return Ok(false);
                 }
-                noter_ligne(&mut self.journal.departs, &ligne);
+                noter_ligne(&mut self.journal.departs, self.journal.lignes.len(), &ligne);
                 self.index.insert(id.clone(), self.journal.lignes.len());
                 Arc::make_mut(&mut self.journal.ids).push(id);
                 Arc::make_mut(&mut self.journal.lignes).push(ligne);
@@ -611,15 +611,19 @@ pub fn ranger(racine: &Path, rangements: Vec<(usize, Rangement)>) -> R<()> {
 /// disent ce qui etait parti avant lui.
 pub fn departs_des_lignes(lignes: &[Ligne]) -> engagement::departs::Departs {
     let mut d = engagement::departs::Departs::default();
-    for l in lignes {
-        noter_ligne(&mut d, l);
+    for (i, l) in lignes.iter().enumerate() {
+        noter_ligne(&mut d, i, l);
     }
     d
 }
 
-/// Ce que la ligne `l` dit de ce qui est parti, a la suite de `d`.
-fn noter_ligne(d: &mut engagement::departs::Departs, l: &Ligne) {
-    use engagement::departs::{Depart, Envoi};
+/// Ce que la ligne `l` (de rang `rang` au journal) dit de ce qui est parti, a la suite de `d`. LA SEULE LECTURE DE CE
+/// QUI EST PARTI A SIGNER ET DE CE QUI EN EST REVENU SIGNE : chaque papier qui a servi le salarie
+/// (`etats::papier_parti`), sa version (celle que la ligne porte, s'il en porte une), quand il est revenu signe
+/// (`etats::papier_signe`) et comment il est parti ; la decision sur les papiers d'un engagement
+/// (`engagement::etats::etat_des_papiers`) ne lit que cela, et tout le reste la lit.
+fn noter_ligne(d: &mut engagement::departs::Departs, rang: usize, l: &Ligne) {
+    use engagement::departs::{Depart, Envoi, Papier};
     let envoi = match l.acte() {
         Acte::ContratSignature => Envoi::Contrat,
         Acte::Dpae => Envoi::Dpae,
@@ -640,6 +644,22 @@ fn noter_ligne(d: &mut engagement::departs::Departs, l: &Ligne) {
     }
     let mois = matches!(envoi, Envoi::Documents | Envoi::Dsn).then(|| l.mois()).flatten();
     let le = l.quand();
+    if let Some(s) = l.signature() {
+        // Un papier sans numero de contrat n'est d'aucun engagement : rien ne se decide sur lui.
+        for c in s.detail.contrats.iter().filter(|c| crate::etats::papier_parti(s, c)) {
+            let Some(numero) = c.numero.as_ref() else { continue };
+            let version = l.versions().into_iter().flatten().find(|v| v.salarie == c.salarie && v.numero == *numero).map(|v| v.version);
+            let avenant = if c.est_avenant() { c.avenant } else { None };
+            // La version qu'il emporte se garde (`Depart`).
+            if let Some(version) = version {
+                d.noter(&c.salarie, numero, Depart { envoi, mois: None, par: None, avenant, version, le });
+            }
+            let signe = crate::etats::papier_signe(&s.retours, c);
+            let par_courriel = s.detail.remise == documents::ModeDeRemise::Courriel;
+            d.noter_papier(&c.salarie, numero, Papier { avenant, signe, par_courriel, version, le, ligne: rang });
+        }
+        return;
+    }
     for v in l.versions().into_iter().flatten() {
         // La correction d'un mois passe que la DSN porte : sa version est celle de l'engagement du mois corrige.
         let corrige = (envoi == Envoi::Dsn).then_some(v.mois).flatten().filter(|m| Some(*m) != mois);
@@ -647,12 +667,7 @@ fn noter_ligne(d: &mut engagement::departs::Departs, l: &Ligne) {
             Some(c) => (Some(c), mois),
             None => (mois, None),
         };
-        // Un avenant : la ligne du journal le dit (`acte`), et son contrat porte son numero. Le papier est signe quand le
-        // dernier mot que sa ligne en garde le dit (`etats::papier_signe`).
-        let papier = l.signature().and_then(|s| s.detail.contrats.iter().find(|c| c.salarie == v.salarie && c.numero.as_ref() == Some(&v.numero)).map(|c| (s, c)));
-        let avenant = papier.filter(|(s, _)| s.detail.acte == Some(ActeDuContrat::Avenant)).and_then(|(_, c)| c.avenant);
-        let signe = papier.is_some_and(|(s, c)| crate::etats::papier_signe(&s.retours, c).is_some());
-        d.noter(&v.salarie, &v.numero, Depart { envoi, mois: m, par, avenant, signe, version: v.version, le });
+        d.noter(&v.salarie, &v.numero, Depart { envoi, mois: m, par, avenant: None, version: v.version, le });
     }
 }
 

@@ -1585,6 +1585,8 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
     let nom = NomDeFichier::du(pdf)?;
     let (jour, instant) = instant_de(l.quand())?;
     let ctx_j = contexte_du_jour(ctx, jour)?;
+    // Ce qui etait parti avant cette ligne : le contrat qu'un avenant modifie, ou qu'un contrat refait remplace.
+    let avant = envois::journal::departs_des_lignes(&lignes[..rang]);
     let contrats: Vec<&envois::journal::ContratParti> = l.signature().into_iter().flat_map(|s| s.detail.contrats.iter().filter(|c| c.fichier == nom)).collect();
     let mut paies: Vec<Paie> = Vec::new();
     for c in &contrats {
@@ -1616,7 +1618,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
             let (date_contrat, modele) = if premier.ailleurs {
                 (premier.contrat.debut(), crate::modeles_contrat::du_contrat(&ctx_j, p0)?)
             } else {
-                let parti = envois::etats::contrat_parti(&lignes[..rang], &premier.salarie, premier.numero.as_ref())
+                let parti = envois::etats::contrat_parti(&lignes[..rang], &avant, &premier.salarie, premier.numero.as_ref())
                     .ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} modifie un contrat qui n'est pas parti avant lui", nom)))?;
                 (parti.date(), crate::modeles_contrat::du_contrat_parti(&ctx_j, parti.modele.as_ref(), p0)?)
             };
@@ -1627,7 +1629,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
         let mut remplacements: Vec<((IdSalarie, socle::date::Jour, NumeroContrat), (String, socle::date::Jour))> = Vec::new();
         if nom.texte().strip_suffix("remplace.pdf").is_some_and(|b| b.ends_with('_')) {
             for c in &contrats {
-                let parti = envois::etats::contrat_parti(&lignes[..rang], &c.salarie, c.numero.as_ref())
+                let parti = envois::etats::contrat_parti(&lignes[..rang], &avant, &c.salarie, c.numero.as_ref())
                     .ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} remplace un contrat qui n'est pas parti avant lui", nom)))?;
                 let numero = match &parti.numero {
                     Some(n) => n.to_string(),

@@ -1321,6 +1321,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | papier qui attend sa signature (le plus récent du contrat, contrat ou avenant : celui que « reçu signé » note) | `routes::contrats::PapierAttendu` | `routes/src/contrats.rs` |
 | état des papiers à signer d'un engagement (le dernier papier signé, le papier qui attend, ce qu'il reste à faire, l'avenant qui n'attend plus : la seule décision) | `engagement::etats::EtatDesPapiers` | `engagement/src/etats.rs` |
 | ce qu'il reste à faire signer d'un engagement (rien, le contrat refait, un avenant, ou ce qui ne se compare pas) | `engagement::etats::AFaire` | `engagement/src/etats.rs` |
+| papier parti à signer (contrat ou avenant : son numéro d'avenant, sa signature lue sur sa ligne, par courriel ou non, la version de l'engagement qu'il portait, son jour, son rang au journal), tel que la lecture du journal le note | `engagement::departs::Papier` | `engagement/src/departs.rs` |
+| papiers dont la décision attend la réponse (rang de la ligne, salarié, contrat, avenant) : ce que la relève de la boîte cherche | `envois::etats::PapiersQuiAttendent` | `envois/src/etats.rs` |
 | acte qu'une case exige | `declarations::champs::ActeExigeant` | `declarations/src/champs.rs` |
 | marqueur | `droit::marqueurs::Marqueur` | `droit/src/marqueurs.rs` |
 | modèle de contrat choisi | `IdDeModele` | `engagement/src/carte.rs` |
@@ -2772,11 +2774,13 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   signé : rien à signer, et l'avenant n'attend plus. **Une seule décision** le tient, pour chaque engagement :
   `engagement::etats::etat_des_papiers` (le dernier papier signé, le papier qui attend, ce qu'il reste à faire, ou ce
   qui ne se compare pas, dit sur ce contrat seul) ; la boîte, l'étape Contrat, l'horloge, `avenant-apercu`, les gestes
-  qui envoient et `contrat-recu` la lisent. Ce qui est parti à signer se lit une fois (`envois::etats::papiers_partis` :
-  ce qui a servi le salarié est parti, `papier_parti`). Un papier remplacé ne se note plus reçu signé : ce qui revient
-  se range sur la dernière ligne qui a fait partir le papier (`journal::rattacher`), et seul le plus récent du contrat
-  attend (`envois::etats::signatures_attendues`). Ce que le journal sait d'un papier signé vient de sa propre ligne
-  (`envois::etats::papier_signe`, `Depart::signe`).
+  qui envoient et `contrat-recu` la lisent. Ce qui est parti à signer se lit une fois, à la lecture du journal
+  (`envois::journal::noter_ligne`, ce qui a servi le salarié est parti, `papier_parti`) : chaque papier, contrat ou
+  avenant, avec sa signature lue sur sa propre ligne (`envois::etats::papier_signe`), son rang et sa version
+  (`engagement::departs::Papier`, `Departs::papiers`) ; c'est ce que la décision lit, et rien d'autre. Un papier remplacé
+  ne se note plus reçu signé : ce qui revient se range sur la dernière ligne qui a fait partir le papier
+  (`journal::rattacher`), et seuls les papiers que la décision dit attendus attendent (`EtatDesPapiers::demandes`,
+  `envois::etats::signatures_attendues`).
 - **Un contrat rompu n'a pas d'avenant** (code du travail L. 1243-1, `reference/sources/code-du-travail/`) : la rupture
   d'un CDD avant son terme met fin au contrat signé, elle ne le modifie pas. Une saisie qui ne diffère du contrat parti
   que par sa rupture (le motif, la fin et le préavis qu'il appelle, les jours d'après la fin retirés) ne le rend pas à
