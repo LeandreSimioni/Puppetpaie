@@ -41,19 +41,38 @@ fn copie(test: &str) -> PathBuf {
 /// 10 h le jour des gestes ; rend sa reponse et les compteurs du geste. Une route qui refuse fait echouer le test : le
 /// budget d'un geste se lit sur un geste qui a reussi.
 fn jouer(racine: &Path, nom: &str, charge: Value) -> (Value, Compteurs) {
-    static UN_A_LA_FOIS: Mutex<()> = Mutex::new(());
-    let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
+    let (route, charge) = route_et_charge(nom, charge);
+    dans_l_installation(racine, || {
+        let rep = routes::dans_la_fenetre(&routes::enveloppe::Options::de_la_compagnie(racine), route, &charge);
+        (rendue(nom, &rep), socle::compteurs::du_dernier_geste())
+    })
+}
+
+/// La route `nom` et sa charge, lues comme la fenetre les lit.
+fn route_et_charge(nom: &str, charge: Value) -> (routes::catalogue::Route, routes::enveloppe::Charge) {
     let route = routes::catalogue::Route::lire(nom).unwrap_or_else(|| panic!("aucune route {}", nom));
     let charge = routes::enveloppe::Charge::du_texte(charge.to_string().as_bytes()).unwrap_or_else(|e| panic!("{} : la charge ne se lit pas : {}", nom, e.phrase));
+    (route, charge)
+}
+
+/// La reponse de la route `nom`, qui a reussi.
+fn rendue(nom: &str, rep: &routes::enveloppe::Reponse) -> Value {
+    let v: Value = serde_json::from_str(&rep.en_json()).unwrap();
+    assert_eq!(v["ok"], json!(true), "{} refuse : {}", nom, v);
+    v
+}
+
+/// `faire`, un geste a la fois, dans l'installation bridee de la copie `racine` (celle du processus, le temps de
+/// `faire`), le temps fige a 10 h le jour des gestes sur ce fil.
+fn dans_l_installation<T>(racine: &Path, faire: impl FnOnce() -> T) -> T {
+    static UN_A_LA_FOIS: Mutex<()> = Mutex::new(());
+    let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     let instant = socle::paris::Moment::a_paris(le_jour(JOUR), socle::paris::HeureDuJour::a(10, 0)).unwrap();
     let inst = racine.parent().and_then(Path::parent).unwrap().to_path_buf();
     compagnie::installation::poser_l_installation_du_rejeu(Some(inst));
-    let rep = socle::temps::pendant(instant, || routes::dans_la_fenetre(&routes::enveloppe::Options::de_la_compagnie(racine), route, &charge));
-    let compteurs = socle::compteurs::du_dernier_geste();
+    let fait = socle::temps::pendant(instant, faire);
     compagnie::installation::poser_l_installation_du_rejeu(None);
-    let v: Value = serde_json::from_str(&rep.en_json()).unwrap();
-    assert_eq!(v["ok"], json!(true), "{} refuse : {}", nom, v);
-    (v, compteurs)
+    fait
 }
 
 /// Le budget `budget` de `c` tenu par le geste `geste`, exactement.
@@ -135,17 +154,33 @@ fn valider_un_engagement() {
     au_plus("valider un engagement", &c, &[(Compteur::PaiesCalculees, 1 + u64::try_from(suivantes).unwrap())]);
 }
 
-/// APRES UNE ECRITURE, seulement les affiches dont une variable a change : le mois d'avril ouvert, une carte neuve de
-/// Basile Ferrand s'y ecrit (en saisie, elle ne change la paie d'aucun engagement valide) ; le mois rouvert ne calcule que
-/// la sienne.
+/// APRES UNE ECRITURE, seulement les mois et les salaries touches : une carte neuve de Basile Ferrand s'ecrit en avril
+/// (en saisie, elle ne change la paie d'aucun engagement valide), servie comme la fenetre la sert (`api::repondre`, sa
+/// file des etats), puis tout le travail de fond qu'elle declenche (`FileDesEtats::tout_verifier`), jusqu'au bout
+/// (`jusqu_au_bout`). L'ensemble calcule au plus une paie, la sienne, et seul avril se refait. Les etats de la compagnie
+/// sont d'abord tous faits et justes : seul compte ce que l'ecriture fait refaire.
 #[test]
 fn apres_une_ecriture() {
     let racine = copie("ecriture");
-    ouvrir(&racine, "2026-04");
+    let file = routes::etat_garde::FileDesEtats::nouvelle(&racine, Some(le_jour(JOUR)));
     let changements = json!([{"case": "nature", "valeur": "cddu_spectacle"}, {"case": "salarie", "valeur": "FERRAND"}, {"case": "spectacle", "valeur": "objet-256Z00931107"}]);
-    jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-04", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}));
-    let c = ouvrir(&racine, "2026-04");
-    au_plus("rouvrir le mois apres une ecriture", &c, &[(Compteur::PaiesCalculees, 1)]);
+    let (route, charge) = route_et_charge("enregistrer-saisie", json!({"mois": "2026-04", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}));
+    let (ecriture, fond) = dans_l_installation(&racine, || {
+        file.tout_verifier();
+        file.jusqu_au_bout(0).unwrap();
+        let depuis = file.numero();
+        let rep = moteur::interface::api::repondre(&racine, route, &charge, None, Some(&file), None);
+        rendue("enregistrer-saisie", &rep);
+        let ecriture = socle::compteurs::du_dernier_geste();
+        (ecriture, file.jusqu_au_bout(depuis).unwrap())
+    });
+    file.arreter();
+    let paies = ecriture.de(Compteur::PaiesCalculees) + fond.iter().map(|(_, c)| c.de(Compteur::PaiesCalculees)).sum::<u64>();
+    let avril = routes::etat_garde::Cle::Mois(outils::le_mois("2026-04"));
+    let hors_d_avril: Vec<String> = fond.iter().filter(|(cle, c)| *cle != avril && c.de(Compteur::PaiesCalculees) > 0).map(|(cle, c)| format!("{} ({} paies calculees)", cle, c.de(Compteur::PaiesCalculees))).collect();
+    let dit = format!("l'ecriture : {}\nle fond :\n{}", ecriture.en_ligne(), fond.iter().map(|(cle, c)| format!("  {} : {}", cle, c.en_ligne())).collect::<Vec<_>>().join("\n"));
+    assert!(paies <= 1, "apres une ecriture : budget 1 paie calculee au plus, ecriture et fond ensemble, compte {}\n{}", paies, dit);
+    assert!(hors_d_avril.is_empty(), "apres une ecriture : budget avril seul refait, refaits aussi {}\n{}", hors_d_avril.join(", "), dit);
 }
 
 /// UN AVERTISSEMENT QUI NE S'AFFICHE PAS NE SE CALCULE PAS : l'adresse electronique d'un salarie changee, confirmee ;

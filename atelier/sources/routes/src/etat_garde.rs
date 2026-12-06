@@ -819,6 +819,8 @@ struct EtatDeLaFile {
     /// Le dernier numero de demande de chaque cle, et le numero de la demande que son dernier passage a servie.
     voulu: HashMap<Cle, u64>,
     fait: HashMap<Cle, (u64, Fait)>,
+    /// Ce qu'a compte le dernier passage de chaque cle, et le numero de la demande qu'il a servie (`jusqu_au_bout`).
+    comptes: HashMap<Cle, (u64, socle::compteurs::Compteurs)>,
     numero: u64,
     affiche: Option<Mois>,
     /// Ce que le fil refait en ce moment : la phrase d'attente le dit (`phrase`).
@@ -928,6 +930,7 @@ impl Fil {
             attente: VecDeque::new(),
             voulu: HashMap::new(),
             fait: HashMap::new(),
+            comptes: HashMap::new(),
             numero: 0,
             affiche: None,
             en_cours: None,
@@ -1079,10 +1082,14 @@ impl FileDesEtats {
         Some((m, n))
     }
 
-    /// Un passage fini : son rendu, et qui l'attendait est libere.
-    fn rendre(&self, cle: Cle, numero: u64, rendu: Fait) {
+    /// Un passage fini : son rendu et ses compteurs, et qui l'attendait est libere.
+    fn rendre(&self, cle: Cle, numero: u64, (rendu, compteurs): (Fait, Option<socle::compteurs::Compteurs>)) {
         let mut e = self.verrou();
         e.en_cours = None;
+        match compteurs {
+            Some(c) => e.comptes.insert(cle, (numero, c)),
+            None => e.comptes.remove(&cle),
+        };
         // L'OUVERTURE FAITE, le mois qu'elle ouvre passe devant : la page le demande juste apres.
         // Un autre etat, ou un refus : rien ne passe devant ; le refus est le rendu garde ci-dessous avec son passage.
         let ouvre = rendu.iter().find_map(|g| match g {
@@ -1096,8 +1103,25 @@ impl FileDesEtats {
         self.signal.notify_all();
     }
 
+    /// UN PASSAGE DE LA FILE, LE GESTE QU'IL EST (`refaire`, qui ouvre son geste) : ses compteurs (`socle::compteurs`) se
+    /// lisent a sa fin, et le journal des actions le note comme une route servie en fond (ce qu'il refait, sa duree, ses
+    /// compteurs). Aucun compteur quand son geste ne s'est pas ouvert a part (sans fil, le passage fait par qui attend,
+    /// au milieu de son geste a lui, `Fil::pomper`).
+    fn faire(&self, cle: Cle) -> (Fait, Option<socle::compteurs::Compteurs>) {
+        let avant = socle::compteurs::du_dernier_geste().numero();
+        let debut = Instant::now();
+        let rendu = self.refaire(cle);
+        let compteurs = socle::compteurs::depuis(avant);
+        let issue = match &rendu {
+            Ok(_) => Ok(()),
+            Err(e) => Err((e.classe_notee(), e.phrase.as_str())),
+        };
+        compagnie::diagnostic::noter_route(&self.racine, compagnie::diagnostic::OrigineDeLAppel::Fond, cle.route().nom(), false, &cle, debut.elapsed(), compteurs.as_ref(), issue);
+        (rendu, compteurs)
+    }
+
     /// L'etat juste de `cle` : le garde s'il l'est, sinon refait (`garde_juste`), ici, sans processus.
-    fn faire(&self, cle: Cle) -> Fait {
+    fn refaire(&self, cle: Cle) -> Fait {
         let o = &self.o;
         let _code = socle::fichiers::code_fige();
         let _geste = socle::forme::geste();
@@ -1198,6 +1222,37 @@ impl FileDesEtats {
             }
         }
         self.fil.reveiller();
+    }
+
+    /// LE NUMERO DE LA DERNIERE DEMANDE : un passage qui sert une demande d'apres lui est un travail demande depuis
+    /// (`jusqu_au_bout`).
+    pub fn numero(&self) -> u64 {
+        self.verrou().numero
+    }
+
+    /// TOUT LE TRAVAIL DE LA FILE, JUSQU'AU BOUT : on attend qu'elle n'ait plus rien a refaire ni rien en cours (sans fil,
+    /// on le fait ici, `Fil::pomper`). Rend chaque passage fini qui sert une demande d'apres `depuis` (`numero`, lu
+    /// avant), avec ce qu'il a compte : ce que le fond a fait depuis (le budget « apres une ecriture »).
+    pub fn jusqu_au_bout(&self, depuis: u64) -> R<Vec<(Cle, socle::compteurs::Compteurs)>> {
+        loop {
+            let reste = {
+                let mut e = self.verrou();
+                loop {
+                    if e.arretee || (e.attente.is_empty() && e.en_cours.is_none()) {
+                        let mut faits: Vec<(Cle, socle::compteurs::Compteurs)> = e.comptes.iter().filter(|(_, (n, _))| *n > depuis).map(|(cle, (_, c))| (*cle, c.clone())).collect();
+                        faits.sort_by_key(|(cle, _)| cle.to_string());
+                        return Ok(faits);
+                    }
+                    if self.fil.sans_fil() {
+                        break e.attente.front().copied();
+                    }
+                    e = repris(self.signal.wait(e));
+                }
+            };
+            if let Some(cle) = reste {
+                self.fil.pomper(cle)?;
+            }
+        }
     }
 
     /// L'etat frais de `cle` : un passage commence apres cet appel, et l'on attend sa fin. Sans fil, on fait le travail de
