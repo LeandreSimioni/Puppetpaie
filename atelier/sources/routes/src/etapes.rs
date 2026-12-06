@@ -2745,8 +2745,8 @@ impl<'a> Moteur<'a> {
                         .map(|(p, _)| p)
                         .collect();
                     let recus = partis.iter().filter(|p| p.etats.signature.recu.is_some() && !p.etats.signature.avenant_attendu).count();
-                    // L'echeance est celle des contrats attendus (L. 1242-13) ; un avenant attendu n'en a pas (aucun texte
-                    // depose ne date sa remise).
+                    // L'echeance est celle des contrats attendus (L. 1242-13) ; un avenant attendu n'en a pas ici (la
+                    // sienne, ci-dessous, `PointContrat::ARefaire`).
                     let contrats_attendus: Vec<&Vue> = siens.iter().copied().filter(|p| !p.etats.signature.avenant_attendu).collect();
                     Groupe::de(
                         EtatCase::EnAttente,
@@ -2757,8 +2757,12 @@ impl<'a> Moteur<'a> {
                         Some(contrats_en_attente(le_mois)),
                     )
                 }
-                // L'AVENANT n'a pas d'echeance : L. 1242-13 date la remise du contrat a l'embauche, aucun texte depose ne
-                // date celle d'un avenant (regle 1 : rien ne se devine).
+                // L'AVENANT n'a pas d'echeance ici. L. 1242-13 date la remise du contrat a l'embauche ; celle d'un avenant,
+                // la 3090 (art. 7.1, KALIARTI000028157363) et la 1285 (V.3, KALIARTI000026922512) la donnent : « un avenant
+                // écrit au plus tard 15 jours ouvrés après l'accord verbal des parties ». Le moteur ne la compte pas :
+                // elle demande sa clause dans `clauses-conventionnelles-base.json` (sa forme, sa section, sa
+                // citation verifiee), son calcul dans `droit::echeances` (`socle::date::JoursOuvres`), et le jour de
+                // l'accord, que seule la validation de la version qui a change l'engagement peut dater.
                 PointContrat::ARefaire => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à refaire signer".into(), None, Some(faire_signer(le_mois, None, signee))),
                 PointContrat::AEnvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à envoyer".into(), echeance_de(&siens, false), Some(faire_signer(le_mois, None, signee))),
                 PointContrat::ACompleter => a_completer(n),
