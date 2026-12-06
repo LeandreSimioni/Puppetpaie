@@ -75,17 +75,13 @@ fn ouvrir(racine: &Path, mois: &str) -> Compteurs {
     jouer(racine, "apercu", json!({"mois": mois, "modifications": []})).1
 }
 
-/// Les paies validees de `salarie` dans les mois payes apres `mois` (`paies/AAAA-MM.json`).
+/// Les paies validees de `salarie` dans les mois payes apres `mois` : les presentes, par le seul lecteur des paies
+/// ecrites (`engagement::paies::ecrites_du_mois`).
 fn paies_validees_apres(racine: &Path, mois: &str, salarie: &str) -> usize {
+    let apres = outils::le_mois(mois);
     let mut n = 0;
-    for f in std::fs::read_dir(racine.join("paies")).unwrap().flatten() {
-        let nom = f.file_name().to_string_lossy().into_owned();
-        let Some(m) = nom.strip_suffix(".json") else { continue };
-        if m <= mois {
-            continue;
-        }
-        let v: Value = serde_json::from_slice(&std::fs::read(f.path()).unwrap()).unwrap();
-        n += v["paies"].as_array().into_iter().flatten().filter(|e| e["salarie"] == salarie && !e["presente"].is_null()).count();
+    for m in engagement::paies::mois_payes(racine).unwrap().into_iter().filter(|m| *m > apres) {
+        n += engagement::paies::ecrites_du_mois(racine, m).unwrap().keys().filter(|(s, _, version)| s.as_str() == salarie && version.is_none()).count();
     }
     n
 }
