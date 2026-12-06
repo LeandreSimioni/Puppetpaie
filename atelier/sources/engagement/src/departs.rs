@@ -14,7 +14,8 @@ use crate::numeros::NumeroContrat;
 /// Ce qui part d'un engagement.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Envoi {
-    /// Le contrat (a la signature ou imprime pour une remise en main propre), ou un avenant.
+    /// Un papier a signer : le contrat (a la signature ou imprime pour une remise en main propre), le contrat refait qui
+    /// annule et remplace celui qui est parti, ou un avenant.
     Contrat,
     /// La declaration prealable a l'embauche.
     Dpae,
@@ -36,6 +37,9 @@ pub struct Depart {
     pub par: Option<Mois>,
     /// Le numero de l'avenant quand ce qui est parti est un avenant au contrat, pas le contrat.
     pub avenant: Option<crate::numeros::NumeroDAvenant>,
+    /// Ce papier (le contrat ou l'avenant, `Envoi::Contrat`) est revenu signe : le dernier mot que sa ligne du journal
+    /// en dit. Toujours faux pour un autre envoi.
+    pub signe: bool,
     pub version: crate::stock::VersionDeLEngagement,
     pub le: socle::paris::InstantOuJour,
 }

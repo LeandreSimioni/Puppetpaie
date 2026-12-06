@@ -1,5 +1,5 @@
-//! L'AVENANT D'UN CONTRAT PARTI : ce que le contrat dirait aujourd'hui, compare a ce qu'il disait sur la version de
-//! l'engagement sur laquelle il est parti (`engagement::etats::version_au_depart`). L'ancien texte n'est pas relu dans le
+//! L'AVENANT D'UN CONTRAT SIGNE : ce que le contrat dirait aujourd'hui, compare a ce que disait le dernier papier signe
+//! (le contrat, ou son dernier avenant signe : `engagement::etats::version_signee`). L'ancien texte n'est pas relu dans le
 //! PDF signe : il s'ecrit du modele avec les valeurs de la version d'avant, telles qu'elles etaient ecrites (regle 4), et
 //! chaque paragraphe des articles du modele qui differe d'une version a l'autre est une modification (`modifications`).
 //!

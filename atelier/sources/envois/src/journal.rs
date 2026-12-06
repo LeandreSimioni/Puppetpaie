@@ -640,13 +640,12 @@ fn noter_ligne(d: &mut engagement::departs::Departs, l: &Ligne) {
             Some(c) => (Some(c), mois),
             None => (mois, None),
         };
-        // Un avenant : la ligne du journal le dit (`acte`), et son contrat porte son numero.
-        let avenant = l
-            .signature()
-            .filter(|s| s.detail.acte == Some(ActeDuContrat::Avenant))
-            .and_then(|s| s.detail.contrats.iter().find(|c| c.salarie == v.salarie && c.numero.as_ref() == Some(&v.numero)))
-            .and_then(|c| c.avenant);
-        d.noter(&v.salarie, &v.numero, Depart { envoi, mois: m, par, avenant, version: v.version, le });
+        // Un avenant : la ligne du journal le dit (`acte`), et son contrat porte son numero. Le papier est signe quand le
+        // dernier mot que sa ligne en garde le dit (`etats::papier_signe`).
+        let papier = l.signature().and_then(|s| s.detail.contrats.iter().find(|c| c.salarie == v.salarie && c.numero.as_ref() == Some(&v.numero)).map(|c| (s, c)));
+        let avenant = papier.filter(|(s, _)| s.detail.acte == Some(ActeDuContrat::Avenant)).and_then(|(_, c)| c.avenant);
+        let signe = papier.is_some_and(|(s, c)| crate::etats::papier_signe(&s.retours, c).is_some());
+        d.noter(&v.salarie, &v.numero, Depart { envoi, mois: m, par, avenant, signe, version: v.version, le });
     }
 }
 

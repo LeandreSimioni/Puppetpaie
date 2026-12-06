@@ -3408,9 +3408,16 @@ fn clauses_de_la_saisie(s: &stock::Saisie, mensuel: bool) -> stock::Saisie {
 /// Ce qu'un envoi parti sur une version passee demande de refaire, le present ayant change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ARefaire {
-    /// Le contrat (ou son dernier avenant) est parti sur la version `depuis`, et ses clauses ont change : un avenant a
-    /// faire signer. `None` : le contrat a ete signe hors du logiciel (`crate::signe_ailleurs`), aucun avenant n'est
-    /// parti, et un de ses termes a change depuis le premier mois (`stock::DATES`).
+    /// Le contrat est parti sur la version `depuis`, aucun de ses papiers n'est revenu signe, et ce qu'il dit a change :
+    /// il se refait en entier, et le nouveau annule et remplace celui qui est parti. Rien n'est conclu, rien ne se modifie
+    /// par avenant (code civil, art. 1193, `atelier/reference/sources/code-civil/articles-20261203.md` : « Les contrats
+    /// ne peuvent être modifiés ou révoqués que du consentement mutuel des parties »).
+    Contrat { depuis: VersionDeLEngagement },
+    /// Le contrat est signe (revenu signe, ou signe hors du logiciel) et ce qu'il dit a change depuis son dernier papier
+    /// parti : un avenant a faire signer, qui dit ce qui change depuis le dernier papier signe, parti sur la version
+    /// `depuis` (le contrat ou son dernier avenant signe). Un avenant parti et pas revenu signe se refait sous son numero.
+    /// `None` : le contrat a ete signe hors du logiciel et aucun avenant n'est revenu signe ; ce qu'il disait est ce que
+    /// dit le premier mois (`stock::DATES`).
     Avenant { depuis: Option<VersionDeLEngagement> },
     /// La DPAE est partie sur la version `depuis` avec la date d'embauche `debut_declare`, qui a change.
     Dpae { depuis: VersionDeLEngagement, debut_declare: Option<Jour> },
@@ -3440,7 +3447,8 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
     let mut derniers: BTreeMap<(u8, Option<Mois>), &Depart> = BTreeMap::new();
     for d in siens.iter().filter(|d| sorte(d.envoi)) {
         let rang = match d.envoi {
-            Envoi::Contrat => 0,
+            // Les papiers du contrat se comparent ensemble (`contrat_a_refaire`).
+            Envoi::Contrat => continue,
             Envoi::Dpae => 1,
             Envoi::Documents => 2,
             Envoi::Dsn => 3,
@@ -3450,13 +3458,8 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
     }
     let mensuel = v.objet.mensuel()?;
     let mut out = Vec::new();
-    // UN CONTRAT SIGNE AILLEURS, dont aucun avenant n'est parti : ce qu'il dit est ce que dit le premier mois ; un terme
-    // date apres lui (`stock::DATES`) est un changement que le salarie n'a pas signe.
-    let contrat_parti = derniers.keys().any(|(sorte, _)| *sorte == 0);
-    if sorte(Envoi::Contrat) && !contrat_parti && signe_ailleurs(ctx, &v.objet)? {
-        if clauses(presente_au_contrat.as_ref(), mensuel).is_some_and(|c| !c.avenants.is_empty()) {
-            out.push(ARefaire::Avenant { depuis: None });
-        }
+    if sorte(Envoi::Contrat) {
+        out.extend(contrat_a_refaire(ctx, v, siens, presente_au_contrat.as_ref(), mensuel)?);
     }
     for d in derniers.into_values() {
         if Some(d.version) == present {
@@ -3467,26 +3470,8 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
         // Le debut que la version a valide ; une version sans saisie n'en dit pas.
         let debut = |s: Option<&stock::Saisie>| s.and_then(|s| s.carte.debut_lu());
         match d.envoi {
-            Envoi::Contrat => {
-                let partie = passee.saisie().map(|s| saisie_du_contrat(&v.objet.racine, s)).transpose()?;
-                let (partie, presente) = (partie.as_ref(), presente_au_contrat.as_ref());
-                let clauses_changees = clauses(partie, mensuel) != clauses(presente, mensuel);
-                if clauses_changees && !partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)) {
-                    out.push(ARefaire::Avenant { depuis: Some(d.version) });
-                } else if !clauses_changees && !mensuel && remuneration_changee(&v.objet, passee, actuelle)? {
-                    // L'AVENANT QUI NE SE COMPARE PAS (son apercu refuse, quelle qu'en soit la cause : une case qui manque, le
-                    // taux de l'annee, le disque) se demande : la carte du contrat dit « a refaire signer », et l'avenant,
-                    // quand on l'ouvre, dit son refus tel qu'il est. La lecture du mois, elle, repond toujours (le
-                    // logiciel est doux) : le refus n'est pas perdu, il est la ou il se lit.
-                    let demande = match avenant_modifie(ctx, v, departs) {
-                        Ok(modifie) => modifie,
-                        Err(_) => true,
-                    };
-                    if demande {
-                        out.push(ARefaire::Avenant { depuis: Some(d.version) });
-                    }
-                }
-            }
+            // Compares a part, avant cette boucle.
+            Envoi::Contrat => {}
             Envoi::Dpae => {
                 let (avant, maintenant) = (debut(passee.saisie()), debut(presente));
                 if avant != maintenant {
@@ -3526,6 +3511,56 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
     Ok(out)
 }
 
+/// CE QUI EST A REFAIRE DU CONTRAT, une seule regle : on compare toujours au dernier papier signe, et un seul papier
+/// attend sa signature, le plus recent. Les papiers sont les departs `Envoi::Contrat` de l'engagement (`siens`), le
+/// contrat, le contrat refait, les avenants, chacun signe ou non (`Depart::signe`). Rien n'est a refaire tant que la
+/// saisie dit ce que dit le dernier papier parti. Sinon : rien de signe, le contrat se refait (`ARefaire::Contrat`) ;
+/// signe (ici, ou hors du logiciel), un avenant, compare au dernier papier signe (`ARefaire::Avenant`), qui ne se
+/// demande que s'il change quelque chose a ce papier-la. Un contrat signe hors du logiciel dont rien n'est parti n'a
+/// d'avenant que pour un terme date apres son premier mois (`stock::DATES`).
+fn contrat_a_refaire(ctx: &Contexte, v: &Valide, siens: &[Depart], presente: Option<&stock::Saisie>, mensuel: bool) -> R<Option<ARefaire>> {
+    let papiers: Vec<&Depart> = siens.iter().filter(|d| d.envoi == Envoi::Contrat).collect();
+    let signe = papiers.iter().rev().find(|d| d.signe).map(|d| d.version);
+    let Some(dernier) = papiers.last() else {
+        let a_signer = signe_ailleurs(ctx, &v.objet)? && change_depuis(ctx, v, None, presente, mensuel)?;
+        return Ok(a_signer.then_some(ARefaire::Avenant { depuis: None }));
+    };
+    if !change_depuis(ctx, v, Some(dernier.version), presente, mensuel)? {
+        return Ok(None);
+    }
+    if signe.is_none() && !signe_ailleurs(ctx, &v.objet)? {
+        return Ok(Some(ARefaire::Contrat { depuis: dernier.version }));
+    }
+    // Le dernier papier n'est pas signe : l'avenant se compare au signe, et ne se demande que s'il y change quelque chose.
+    if signe != Some(dernier.version) && !change_depuis(ctx, v, signe, presente, mensuel)? {
+        return Ok(None);
+    }
+    Ok(Some(ARefaire::Avenant { depuis: signe }))
+}
+
+/// CE QUE DIT LE CONTRAT A-T-IL CHANGE entre la version `depuis` et la saisie presente (`presente`, telle que le contrat la
+/// voit) : ses clauses (sauf une rupture seule, `seule_la_rupture`), ou, ses clauses egales, la remuneration qu'il dit
+/// (`remuneration_changee`) quand son texte en change (`avenant_modifie` : une erreur remonte). `None` : un contrat signe
+/// hors du logiciel, compare a son premier mois : un terme date depuis.
+fn change_depuis(ctx: &Contexte, v: &Valide, depuis: Option<VersionDeLEngagement>, presente: Option<&stock::Saisie>, mensuel: bool) -> R<bool> {
+    let Some(depuis) = depuis else {
+        return Ok(clauses(presente, mensuel).is_some_and(|c| !c.avenants.is_empty()));
+    };
+    if Some(depuis) == v.version() {
+        return Ok(false);
+    }
+    let Some(passee) = v.version_numero(depuis) else { return Ok(false) };
+    let partie = passee.saisie().map(|s| saisie_du_contrat(&v.objet.racine, s)).transpose()?;
+    let partie = partie.as_ref();
+    if clauses(partie, mensuel) != clauses(presente, mensuel) {
+        return Ok(!partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)));
+    }
+    if mensuel || !remuneration_changee(&v.objet, passee, v.objet.brut.valide.as_ref())? {
+        return Ok(false);
+    }
+    avenant_modifie(ctx, v, depuis)
+}
+
 /// LA REMUNERATION QUE LE CONTRAT DIT A-T-ELLE CHANGE, ses clauses restant les memes : un recalcul (une regle datee, le
 /// code qui calcule) change ce que la version partie payait (Leandre, 02/12/2026 : « si on recalcule, […] ça doit
 /// obligatoirement déclencher un avenant »). Chaque mois que la version partie `passee` a ecrit se compare a la paie
@@ -3558,10 +3593,11 @@ fn remuneration_changee(o: &Objet, passee: stock::Version, actuelle: Option<&sto
     Ok(false)
 }
 
-/// L'AVENANT DU CONTRAT PARTI DE `v` MODIFIE-T-IL UN ARTICLE ? La couche qui ecrit l'avenant le dit (`poser_l_avenant`) :
-/// c'est elle qui sait ce que le contrat imprime, et un avenant sans article modifie ne se demande pas. La decision et
-/// ce que l'avenant imprime lisent ainsi la meme chose.
-pub type AvenantModifie = fn(&Contexte, &Valide, &Departs) -> R<bool>;
+/// LE CONTRAT ECRIT SUR LA VERSION `depuis` DE `v` DIT-IL AUTRE CHOSE QUE SUR LE PRESENT, un article au moins ? La
+/// couche qui ecrit le contrat et l'avenant le dit (`poser_l_avenant`) : c'est elle qui sait ce que le contrat imprime,
+/// et un papier qui ne changerait aucun article ne se demande pas. La decision et ce que l'avenant imprime lisent ainsi
+/// la meme chose.
+pub type AvenantModifie = fn(&Contexte, &Valide, VersionDeLEngagement) -> R<bool>;
 
 static AVENANT: std::sync::OnceLock<AvenantModifie> = std::sync::OnceLock::new();
 
@@ -3570,11 +3606,11 @@ pub fn poser_l_avenant(f: AvenantModifie) {
     AVENANT.get_or_init(|| f);
 }
 
-fn avenant_modifie(ctx: &Contexte, v: &Valide, departs: &Departs) -> R<bool> {
+fn avenant_modifie(ctx: &Contexte, v: &Valide, depuis: VersionDeLEngagement) -> R<bool> {
     // Un moteur qui n'a pas branche l'avenant est un defaut du logiciel, pas un avenant a demander : il panique (la
     // panique se note en incident), au lieu de se lire « a refaire signer ».
     let f = AVENANT.get().expect("le moteur branche l'avenant d'un contrat parti au démarrage (poser_l_avenant)");
-    f(ctx, v, departs)
+    f(ctx, v, depuis)
 }
 
 /// Ce qu'une rupture ecrit dans la saisie d'un engagement : sa fin, son motif, son preavis et ses dates.
@@ -3642,10 +3678,11 @@ mod tests_rupture {
     }
 }
 
-/// La version (`saisie` ; ses paies : `paie_ecrite_de_la_version`) sur laquelle le dernier envoi `envoi` de l'engagement
-/// `v` est parti, telle qu'elle est ecrite ; `None` si rien de tel n'est parti.
-pub fn version_au_depart<'a>(v: &'a Valide, departs: &Departs, envoi: Envoi) -> Option<stock::Version<'a>> {
-    let d = ses_departs(&v.objet, departs).iter().rev().find(|d| d.envoi == envoi)?;
+/// LA VERSION DU DERNIER PAPIER SIGNE du contrat de `v` (le contrat, ou son dernier avenant revenu signe,
+/// `Depart::signe`), telle qu'elle est ecrite (`saisie` ; ses paies : `paie_ecrite_de_la_version`) : celle a laquelle un
+/// avenant se compare. `None` si aucun papier parti n'est revenu signe.
+pub fn version_signee<'a>(v: &'a Valide, departs: &Departs) -> Option<stock::Version<'a>> {
+    let d = ses_departs(&v.objet, departs).iter().rev().find(|d| d.envoi == Envoi::Contrat && d.signe)?;
     v.version_numero(d.version)
 }
 

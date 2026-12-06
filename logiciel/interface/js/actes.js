@@ -545,8 +545,8 @@ async function boiteSignature(charge) {
             ${c.numero_dit ? `<span class="discret">(${echapper(c.numero_dit)})</span>` : ""}
             ${a.boite_liee && c.destinataire ? `<br><span class="discret">${echapper(c.destinataire)}</span>` : ""}
             ${c.courriel ? `<br><span class="s-courriel" data-i="${i}">${boutonsDesGestes([c.courriel])}</span>` : ""}
-            ${c.pastille ? `<br>${pastilleDeLEtat(c.pastille)}` : ""}${c.voir_avenant ? `
-              <button class="lien s-avenant" data-i="${i}">${echapper(c.voir_avenant.libelle)}</button>` : ""}</span>
+            ${c.pastille ? `<br>${pastilleDeLEtat(c.pastille)}` : ""}${c.voir ? `
+              <button class="lien s-avenant" data-i="${i}">${echapper(c.voir.libelle)}</button>` : ""}</span>
         </label>`).join("")}
     </div>`}
     <div class="actions" id="s-departs">
@@ -594,12 +594,12 @@ async function boiteSignature(charge) {
       boiteSignature({ mois, salaries: gardes });
     });
   });
-  // L'aperçu de son avenant, tel que la route le nomme (`voir_avenant`).
+  // L'aperçu de son avenant, tel que la route le nomme (`voir`).
   document.querySelectorAll(".s-avenant").forEach((b) => {
     b.onclick = (ev) => {
       ev.preventDefault();                 // le bouton est dans un <label>
       fermerBoite();
-      ouvrirGeste(contrats[+b.dataset.i].voir_avenant, mois);
+      ouvrirGeste(contrats[+b.dataset.i].voir, mois);
     };
   });
 }
@@ -629,7 +629,8 @@ async function boiteContratsEnAttente(mois, fait) {
           <span><b>${echapper(c.nom)}</b> — ${echapper(c.spectacle)},
             ${echapper(c.periode_dit)}
             ${c.numero_dit ? `<span class="discret">(${echapper(c.numero_dit)})</span>` : ""}
-            <br>${pastilleDeLEtat(c.pastille)}</span>
+            <br>${pastilleDeLEtat(c.pastille)}${c.voir_parti ? `
+              <button class="lien a-voir" data-i="${i}">${echapper(c.voir_parti.libelle)}</button>` : ""}</span>
           <span class="gestes-contrat">
             <button class="primaire petit a-recu" data-i="${i}">${echapper(c.recu.libelle)}</button>
             ${c.relancer ? `<button class="secondaire petit a-relancer" data-i="${i}"
@@ -660,6 +661,10 @@ async function boiteContratsEnAttente(mois, fait) {
         boiteContratsEnAttente(mois, { texte: r.phrase, annuler: r.annuler });
       } catch (e) { rendre(); dire(e, "erreur"); }
     };
+  });
+  // Le papier qui attend, tel qu'il est parti (`voir_parti`).
+  document.querySelectorAll(".a-voir").forEach((b) => {
+    b.onclick = () => ouvrirGeste(contrats[Number(b.dataset.i)].voir_parti, mois);
   });
   document.querySelectorAll(".a-relancer").forEach((b) => {
     b.onclick = async () => {

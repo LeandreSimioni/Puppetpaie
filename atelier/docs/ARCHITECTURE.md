@@ -1638,7 +1638,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | raison d'un recalcul | `RaisonDuRecalcul` | `engagement/src/etats.rs` |
 | paie qui attend son recalcul (une décision de l'éditeur change seule ses chiffres, ou son recalcul refuse : elle se lit telle qu'elle est écrite jusqu'au geste « Recalculer les paies » ; qui, pourquoi, et ce que son recalcul change) | `Attente`, `CeQueChangeLeRecalcul` | `engagement/src/etats.rs` |
 | pourquoi une paie attend son recalcul (la règle datée la plus récente qui s'applique à son mois, sinon le code qui calcule ; la même raison que la paie refaite écrit) | `RecalculAttendu` | `engagement/src/etats.rs` |
-| ce qui dit si l'avenant d'un contrat parti modifie un article (la couche qui écrit l'avenant le dit à l'engagement, qui ne demande pas d'avenant vide) | `AvenantModifie` | `engagement/src/etats.rs` |
+| ce qui dit si le contrat écrit sur une version passée de l'engagement dit autre chose qu'aujourd'hui, article par article (la couche qui écrit l'avenant le dit à l'engagement, qui ne demande ni avenant vide ni contrat refait pour rien) | `AvenantModifie` | `engagement/src/etats.rs` |
 | paies d'un mois qui attendent leur recalcul, telles que le mois les dit (leur phrase, et le geste qui les refait) | `routes::etapes::PaiesARecalculer` | `routes/src/etapes.rs` |
 | cotisation de la DSN | `CodeCotisation81` | `droit/src/code_cotisation.rs` |
 | clé de totalisation | `CleDeTotalisation` | `droit/src/code_cotisation.rs` |
@@ -2759,6 +2759,16 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   création fixe), rien n'y dépend de l'heure de la machine. **Ne se refait jamais ce qui vient de dehors** : les bilans et comptes rendus ; l'AER se relit dans `retours/` (l'archive du retour
   46) et se range comme à sa relève. Règle 4 : une pièce refaite se lit, elle ne repart jamais ; ce qui repart se
   fabrique à son départ. Un annule-et-remplace de signalement ne se refait pas : sa ligne ne dit pas ce qu'il remplaçait.
+- **On compare toujours au dernier papier signé, et un seul papier attend sa signature : le plus récent** (Léandre,
+  06/12/2026 ; code civil, art. 1193, `reference/sources/code-civil/articles-20261203.md` : un contrat ne se modifie
+  que du consentement des deux parties). Rien n'est signé et l'engagement change : le contrat se refait, le nouveau
+  annule et remplace celui qui est parti, quelle que soit sa date de début (`ARefaire::Contrat`) ; jamais d'avenant à un
+  contrat pas signé. Le contrat est signé (ici, hors du logiciel, ou repris) : un avenant, numéroté après le dernier
+  avenant signé, qui compare au dernier papier signé (`ARefaire::Avenant`, `etats::version_signee`). Un avenant parti
+  pas signé, et l'engagement change encore : il se refait sous son numéro et dit tout ce qui change depuis le papier
+  signé. Un papier remplacé ne se note plus reçu signé : ce qui revient se range sur la dernière ligne qui a fait
+  partir le papier (`journal::rattacher`), et seul le plus récent attend (`envois::etats::signatures_attendues`). Ce
+  que le journal sait d'un papier signé vient de sa propre ligne (`envois::etats::papier_signe`, `Depart::signe`).
 - **Un contrat rompu n'a pas d'avenant** (code du travail L. 1243-1, `reference/sources/code-du-travail/`) : la rupture
   d'un CDD avant son terme met fin au contrat signé, elle ne le modifie pas. Une saisie qui ne diffère du contrat parti
   que par sa rupture (le motif, la fin et le préavis qu'il appelle, les jours d'après la fin retirés) ne le rend pas à

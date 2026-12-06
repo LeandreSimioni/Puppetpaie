@@ -239,12 +239,11 @@ fn message_de_signature(d: &Demande, pieces: Vec<PathBuf>) -> R<Message<IdSalari
 
 // ------------------------------------------------------------------ les contrats choisis
 
-/// LES CONTRATS DEJA REVENUS SIGNES, par (salarie, numero), que le journal dit : le dernier mot est « recu », et le
-/// contrat n'est pas reparti depuis sur une autre version (`etats::renvoyes_depuis_la_signature`).
+/// LES CONTRATS DEJA REVENUS SIGNES, par (salarie, numero), que le journal dit : le dernier contrat parti de chacun (le
+/// contrat, ou celui qui l'a refait) est revenu signe (`etats::contrats_recus`).
 pub(crate) fn contrats_revenus_signes(ctx: &Contexte) -> R<HashSet<envois::etats::Paire>> {
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
-    let renvoyes = envois::etats::renvoyes_depuis_la_signature(&lignes);
-    Ok(envois::etats::contrats_recus(&lignes).into_keys().filter(|k| !renvoyes.contains(k)).collect())
+    Ok(envois::etats::contrats_recus(&lignes).into_keys().collect())
 }
 
 /// Les contrats choisis parmi `paies`, par salarie, dans l'ordre du mois : `(cle, ses paies, leur rang)`. Seuls partent
