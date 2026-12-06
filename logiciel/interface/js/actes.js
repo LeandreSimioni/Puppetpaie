@@ -539,17 +539,19 @@ async function boiteSignature(charge) {
     ${a.avertissements.map((x) => `<div class="encart info">${echapper(x)}</div>`).join("")}
     ${!contrats.length ? (a.rien_a_envoyer ? `<p class="discret">${echapper(a.rien_a_envoyer)}</p>` : "") : `<div class="liste-choix">
       ${contrats.map((c, i) => `
-        <label class="choix">
-          <input type="checkbox" class="s-qui" value="${echapper(c.salarie)}" data-i="${i}"
-                 ${c.coche ? "checked" : ""}>
+        <${c.question ? "div" : "label"} class="choix">
+          ${c.question ? "" : `<input type="checkbox" class="s-qui" value="${echapper(c.salarie)}" data-i="${i}"
+                 ${c.coche ? "checked" : ""}>`}
           <span><b>${echapper(c.nom)}</b> — ${echapper(c.spectacle)},
             ${echapper(c.periode_dit)}
             ${c.numero_dit ? `<span class="discret">(${echapper(c.numero_dit)})</span>` : ""}
             ${a.boite_liee && c.destinataire ? `<br><span class="discret">${echapper(c.destinataire)}</span>` : ""}
             ${c.courriel ? `<br><span class="s-courriel" data-i="${i}">${boutonsDesGestes([c.courriel])}</span>` : ""}
             ${c.pastille ? `<br>${pastilleDeLEtat(c.pastille)}` : ""}${c.voir ? `
-              <button class="lien s-avenant" data-i="${i}">${echapper(c.voir.libelle)}</button>` : ""}</span>
-        </label>`).join("")}
+              <button class="lien s-avenant" data-i="${i}">${echapper(c.voir.libelle)}</button>` : ""}
+            ${c.question ? `<div class="encart s-question" data-i="${i}"><b>${echapper(c.question.question)}</b>
+              <div class="actions">${boutonsDesGestes(c.question.gestes)}</div></div>` : ""}</span>
+        </${c.question ? "div" : "label"}>`).join("")}
     </div>`}
     <div class="actions" id="s-departs">
       <button class="secondaire" onclick="fermerBoite()">Fermer</button>
@@ -594,6 +596,18 @@ async function boiteSignature(charge) {
       fermerBoite();
       dire(pose.phrase, "envoye");
       boiteSignature({ mois, salaries: gardes });
+    });
+  });
+  // LA QUESTION D'UN PAPIER IMPRIMÉ QUI SE REFAIT (`question`) : ses deux réponses sont des gestes de la route ; oui, il
+  // se note reçu signé et la boîte se rouvre (l'avenant s'y propose) ; non, il se refait : imprimé, son PDF s'ouvre.
+  document.querySelectorAll(".s-question").forEach((el) => {
+    const c = contrats[+el.dataset.i];
+    brancherLesGestes(el, c.question.gestes, { titre: c.nom }, async (r) => {
+      fermerBoite();
+      if (r.chemin) await ouvrirEtDire(r.chemin, r.phrase);
+      else dire(r.phrase, "envoye");
+      await rafraichirActions();
+      boiteSignature({ mois });
     });
   });
   // Ce qui partirait, tel que la route le nomme (`voir`) : l'aperçu de son avenant, ou le contrat.
