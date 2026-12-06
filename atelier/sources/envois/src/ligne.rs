@@ -621,6 +621,35 @@ impl ContratParti {
     pub fn est_avenant(&self) -> bool {
         self.acte == Some(ActeDuContrat::Avenant)
     }
+
+    /// CE QU'EST CE PAPIER parmi ceux de son contrat, la seule cle qui le place : un avenant (son acte, ou le numero
+    /// d'avenant qu'il porte) sous son numero, ou sans numero ; sinon le contrat (ou celui qui l'a refait). Un avenant
+    /// n'est jamais pris pour le contrat.
+    pub fn piece(&self) -> PieceDuContrat {
+        match (self.est_avenant() || self.avenant.is_some(), self.avenant) {
+            (true, Some(n)) => PieceDuContrat::Avenant(n),
+            (true, None) => PieceDuContrat::AvenantSansNumero,
+            (false, _) => PieceDuContrat::Contrat,
+        }
+    }
+
+    /// Le numero d'avenant de ce papier, tel que sa cle le dit (`piece`) : `None` pour le contrat (et pour un avenant
+    /// parti sans numero, qui ne se place pas).
+    pub fn numero_d_avenant(&self) -> Option<NumeroDAvenant> {
+        match self.piece() {
+            PieceDuContrat::Avenant(n) => Some(n),
+            PieceDuContrat::Contrat | PieceDuContrat::AvenantSansNumero => None,
+        }
+    }
+}
+
+/// CE QU'EST UN PAPIER PARTI parmi ceux de son contrat (`ContratParti::piece`) : le contrat (ou celui qui l'a refait), un
+/// avenant sous son numero, ou un avenant parti sans numero.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PieceDuContrat {
+    Contrat,
+    Avenant(NumeroDAvenant),
+    AvenantSansNumero,
 }
 
 /// CE QU'EST UN CONTRAT PARTI QUI N'EST PAS LE CONTRAT LUI-MEME : un avenant (`avenant`), ou le contrat refait qui annule
@@ -727,9 +756,9 @@ impl RetourContrat {
     }
 }
 
-/// UN AVENANT PARTI (`etats::avenants_par_contrat`) : son numero, quand et dans quel mois il est parti, sa piece, son code
-/// de signature, le contrat qu'il modifie, son effet, ses modifications, le jour ou il est revenu signe, et si un
-/// courriel a deja demande de signer cette piece (`par_courriel`) : la redemander par courriel est alors un rappel.
+/// UN AVENANT PARTI (`etats::avenants_par_contrat`), tel que sa ligne l'ecrit : son numero, quand et dans quel mois il
+/// est parti, sa piece, son code de signature, le contrat qu'il modifie, son effet, ses modifications. S'il est revenu
+/// signe, s'il attend, comment il est parti : la seule lecture du journal le dit (`engagement::departs::Papier`).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct AvenantParti {
     pub numero: Option<NumeroDAvenant>,
@@ -740,9 +769,6 @@ pub struct AvenantParti {
     pub contrat: Option<NumeroContrat>,
     pub effet: Option<socle::date::Jour>,
     pub modifications: Vec<ArticleModifie>,
-    #[serde(with = "socle::paris::ecrit::seconde::option")]
-    pub signe: Option<socle::paris::Moment>,
-    pub par_courriel: bool,
 }
 
 /// UN CONTRAT QUE LA SIGNATURE ATTEND (`etats::signatures_attendues`), et que le contrat contresigne renvoie.

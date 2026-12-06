@@ -106,6 +106,8 @@ pub type Cible = (IdSalarie, String, Option<engagement::numeros::NumeroContrat>)
 pub(crate) struct Choisis {
     pub salaries: Option<Vec<IdSalarie>>,
     pub contrats: Option<Vec<Cible>>,
+    /// Les contrats dont le papier ne se refait pas encore (`contrats::ecarter`) : aucun choix ne les reprend.
+    pub ecartes: Vec<Cible>,
 }
 
 /// « du 12/01/2026 au 30/06/2026 », ou « à partir du 12/01/2026 » pour un contrat sans terme.
@@ -264,6 +266,10 @@ fn contrats_choisis(ctx: &Contexte, choisis: &Choisis, mois: Mois, paies: &[Paie
         if !engagement::contrat_a_signer(&ctx.racine, &p.engagement)? {
             continue;
         }
+        // Un papier ecarte ne part pas, et n'est pas un contrat qui manque.
+        if choisis.ecartes.iter().any(|x| vise(x, &cle, p)) {
+            continue;
+        }
         if voulus.as_ref().is_some_and(|v| !v.is_empty() && !v.iter().any(|x| *x == cle)) {
             continue;
         }
@@ -289,7 +295,7 @@ fn contrats_choisis(ctx: &Contexte, choisis: &Choisis, mois: Mois, paies: &[Paie
         }
     }
     if let Some(c) = &cibles {
-        let mut manquants: Vec<&Cible> = c.iter().filter(|x| !par_salarie.iter().any(|(k, ps, _)| ps.iter().any(|p| vise(x, k, p)))).collect();
+        let mut manquants: Vec<&Cible> = c.iter().filter(|x| !choisis.ecartes.contains(x) && !par_salarie.iter().any(|(k, ps, _)| ps.iter().any(|p| vise(x, k, p)))).collect();
         manquants.sort();
         manquants.dedup();
         if !manquants.is_empty() {
@@ -491,20 +497,18 @@ type Remplacements = Vec<((IdSalarie, Jour, NumeroContrat), (String, Jour))>;
 /// a ete remis en main propre, pas envoye (`Remis`, ce que le message en dit).
 fn remplacements_de(ctx: &Contexte, mois: Mois, par_salarie: &ParSalarie) -> R<(Remplacements, Remis)> {
     let papiers = crate::etapes::etats_des_papiers(ctx, mois)?;
-    let journal = envois::journal::lu(&ctx.racine)?;
     let (mut out, mut remis) = (Vec::new(), Vec::new());
     for (k, ps, _) in par_salarie {
         for p in ps {
             let Some(propre) = p.engagement.numero.as_ref() else { continue };
-            if !papiers.get(&(k.clone(), propre.clone())).is_some_and(|e| matches!(e.a_faire, engagement::etats::AFaire::Contrat { .. })) {
-                continue;
-            }
-            let Some(parti) = envois::etats::contrat_parti(&journal.lignes, &journal.departs, k, Some(propre)) else { continue };
+            // Le contrat qui se refait, et le contrat parti qui attend tant qu'il ne l'est pas (`EtatDesPapiers::attend`).
+            let Some(Ok(etat)) = papiers.get(&(k.clone(), propre.clone())) else { continue };
+            let (engagement::etats::AFaire::Contrat, Some(attend)) = (&etat.a_faire, etat.attend.as_ref()) else { continue };
             let cle = (k.clone(), p.engagement.contrat().debut(), propre.clone());
-            if !parti.par_courriel {
+            if !attend.par_courriel {
                 remis.push(cle.clone());
             }
-            out.push((cle, (numero_dit(parti.numero.as_ref(), "", "", SANS_NUMERO), parti.date())));
+            out.push((cle, (propre.to_string(), attend.le.jour())));
         }
     }
     Ok((out, remis))
@@ -1138,7 +1142,7 @@ pub(crate) fn contrat_a_part(ctx: &Contexte, mois: Mois, cible: Cible) -> R<Path
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois, None, &departs)?;
     let signes = contrats_revenus_signes(ctx)?;
-    let choisis = Choisis { salaries: None, contrats: Some(vec![cible]) };
+    let choisis = Choisis { salaries: None, contrats: Some(vec![cible]), ecartes: Vec::new() };
     let par_salarie = contrats_choisis(ctx, &choisis, mois, &paies, &signes)?;
     let (remplacements, _) = remplacements_de(ctx, mois, &par_salarie)?;
     let ent = documents::avenant::ent_du_mois(ctx, data.mois);

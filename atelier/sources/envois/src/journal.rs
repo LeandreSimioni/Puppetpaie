@@ -649,7 +649,16 @@ fn noter_ligne(d: &mut engagement::departs::Departs, rang: usize, l: &Ligne) {
         for c in s.detail.contrats.iter().filter(|c| crate::etats::papier_parti(s, c)) {
             let Some(numero) = c.numero.as_ref() else { continue };
             let version = l.versions().into_iter().flatten().find(|v| v.salarie == c.salarie && v.numero == *numero).map(|v| v.version);
-            let avenant = if c.est_avenant() { c.avenant } else { None };
+            // Un avenant parti sans numero ne se place pas parmi les papiers du contrat : il se note a part, et la
+            // decision le dit sur ce contrat (`Departs::avenant_sans_numero`) ; il n'est jamais pris pour le contrat.
+            let avenant = match c.piece() {
+                PieceDuContrat::Contrat => None,
+                PieceDuContrat::Avenant(n) => Some(n),
+                PieceDuContrat::AvenantSansNumero => {
+                    d.noter_avenant_sans_numero(&c.salarie, numero);
+                    continue;
+                }
+            };
             // La version qu'il emporte se garde (`Depart`).
             if let Some(version) = version {
                 d.noter(&c.salarie, numero, Depart { envoi, mois: None, par: None, avenant, version, le });

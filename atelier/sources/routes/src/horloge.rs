@@ -644,16 +644,15 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
                 }
                 // LA BOITE MUETTE, et jamais une autre : le passe joue n'ecrit rien dans `courriels-simules/`.
                 let mut ouvrir = || -> R<Box<dyn Courriel>> { Ok(Box::new(BoiteMuette::nouvelle())) };
-                let contrats = par_courriel.into_iter().map(|c| c.vise).collect();
-                crate::contrats::demander_signature(ctx, ChargeSignature::des_contrats(*mois, contrats), None, &mut ouvrir)?;
+                let charge = Signable::charge(*mois, par_courriel);
+                crate::contrats::demander_signature(ctx, charge, None, &mut ouvrir)?;
                 Ok(Joue::Fait)
             });
             if !imprimes.is_empty() {
                 let noms = imprimes.iter().map(|c| c.nom.as_str()).collect::<Vec<_>>().join(", ");
                 let quoi = format!("contrats de l'embauche du {} imprimés pour {} (pas de courriel dans sa fiche), remis en main propre", debut.jj_mm_aaaa(), noms);
                 fait.extend(pas(d, &quoi, quand, |ctx| {
-                    let contrats = imprimes.iter().map(|c| c.vise.clone()).collect();
-                    crate::contrats::contrats_imprimer(ctx, ChargeSignature::des_contrats(*mois, contrats), QUI_HORLOGE)?;
+                    crate::contrats::contrats_imprimer(ctx, Signable::charge(*mois, imprimes.clone()), QUI_HORLOGE)?;
                     Ok(Joue::Fait)
                 }));
             }
@@ -704,12 +703,13 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
                 // LA BOITE MUETTE, et jamais une autre ; sans courriel dans la fiche, l'avenant s'imprime et se remet en
                 // main propre : l'impression est son depart.
                 let mut ouvrir = || -> R<Box<dyn Courriel>> { Ok(Box::new(BoiteMuette::nouvelle())) };
+                // Le papier imprime qui attend et se refait n'est pas revenu signe : l'horloge repond « Non » a sa question.
+                let non_signes = x.a_demander.is_some().then(|| vec![ContratVise { salarie: salarie.clone(), debut: *debut, numero: x.numero.clone() }]);
+                let charge = ChargeSignature { non_signes, ..ChargeSignature::des_avenants(*mois, vec![voulu]) };
                 if x.destinataire.is_some() {
-                    let etats = crate::contrats::signature_apercu(ctx, *mois, None)?.contrats;
-                    let demande = ChargeSignature::des_avenants(*mois, vec![voulu.clone()]).demande(ctx)?;
-                    crate::contrats::envoyer_avenants(ctx, std::slice::from_ref(&voulu), &etats, &Preuve::default(), &demande, &mut ouvrir)?;
+                    crate::contrats::demander_signature(ctx, charge, None, &mut ouvrir)?;
                 } else {
-                    crate::contrats::contrats_imprimer(ctx, ChargeSignature::des_avenants(*mois, vec![voulu]), QUI_HORLOGE)?;
+                    crate::contrats::contrats_imprimer(ctx, charge, QUI_HORLOGE)?;
                     imprime.set(true);
                 }
                 Ok(Joue::Fait)
@@ -871,6 +871,7 @@ fn valider_les_engagements(d: &HorlogeFictive, le_mois: Mois, jusqu_au: Jour, qu
 }
 
 /// Un contrat de spectacle du mois qui n'est pas revenu signe (`signature-apercu`).
+#[derive(Clone)]
 struct Signable {
     /// Le contrat, tel que les routes des contrats le recoivent.
     vise: ContratVise,
@@ -880,6 +881,18 @@ struct Signable {
     courriel: bool,
     /// Jamais parti, ou parti puis rendu faux par l'engagement avant d'etre revenu signe : il part dans sa version presente.
     a_envoyer: bool,
+    /// Son papier imprime qui attend se refait : il pose sa question (`ContratASigner::a_demander`).
+    a_demander: bool,
+}
+
+impl Signable {
+    /// LA CHARGE QUI FAIT PARTIR CES CONTRATS : le papier imprime qui attend n'est pas revenu signe, l'horloge repond
+    /// « Non » a sa question (`non_signes`).
+    fn charge(mois: Mois, contrats: Vec<Signable>) -> ChargeSignature {
+        let non_signes: Vec<ContratVise> = contrats.iter().filter(|c| c.a_demander).map(|c| c.vise.clone()).collect();
+        let vises = contrats.into_iter().map(|c| c.vise).collect();
+        ChargeSignature { non_signes: (!non_signes.is_empty()).then_some(non_signes), ..ChargeSignature::des_contrats(mois, vises) }
+    }
 }
 
 /// Les contrats de spectacle du mois qui ne sont pas revenus signes.
@@ -891,6 +904,7 @@ fn signables(ctx: &Contexte, mois: Mois) -> R<Vec<Signable>> {
         .map(|x| Signable {
             courriel: x.destinataire.is_some(),
             a_envoyer: x.a_envoyer && !x.en_avenant,
+            a_demander: x.a_demander.is_some(),
             vise: ContratVise { numero: x.numero.clone(), salarie: x.salarie, debut: x.contrat.debut() },
             nom: x.nom,
         })

@@ -121,7 +121,7 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
     let lignes = journal.lignes.clone();
     // CE QUI ATTEND, la seule decision le dit (`EtatDesPapiers::demandes`) ; un contrat qui ne se lit pas se dit ici.
     let (attendent, illisibles) = crate::etapes::papiers_qui_attendent(ctx, &journal.departs)?;
-    r.incidents.extend(illisibles);
+    r.illisibles = illisibles;
     let attendues = etats::signatures_attendues(|c| ctx.salaries.get(c).map(|f| &f.champs), &lignes, &attendent, mois);
     r.attendues = attendues.len();
     if attendues.is_empty() {

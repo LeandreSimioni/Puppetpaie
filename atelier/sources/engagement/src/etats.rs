@@ -3639,6 +3639,15 @@ pub fn contrat_signe(papiers: &[Papier]) -> Option<&Papier> {
     papiers.iter().rfind(|p| p.avenant.is_none() && p.signe.is_some())
 }
 
+/// LE JOUR QUI DATE LE CONTRAT dans un avenant, ou dans le contrat refait qui le remplace : celui de sa signature
+/// (`contrat_signe`), sinon celui du depart du dernier contrat parti ; `None` : aucun contrat n'est parti.
+pub fn date_du_contrat(papiers: &[Papier]) -> Option<Jour> {
+    match contrat_signe(papiers).and_then(|s| s.signe) {
+        Some(s) => Some(s.jour_de_paris()),
+        None => papiers.iter().rfind(|p| p.avenant.is_none()).map(|p| p.le.jour()),
+    }
+}
+
 /// LE PAPIER QUI PEUT ATTENDRE SA SIGNATURE parmi les papiers partis d'un contrat (`Departs::papiers`) : le dernier, s'il
 /// n'est pas signe ; un papier signe, il n'attend que s'il est un avenant (un contrat qu'une ancienne installation a
 /// renvoye apres une signature n'attend jamais : on ne compare qu'au papier signe). La decision dit s'il attend vraiment

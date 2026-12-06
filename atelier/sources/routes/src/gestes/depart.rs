@@ -1618,9 +1618,11 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
             let (date_contrat, modele) = if premier.ailleurs {
                 (premier.contrat.debut(), crate::modeles_contrat::du_contrat(&ctx_j, p0)?)
             } else {
-                let parti = envois::etats::contrat_parti(&lignes[..rang], &avant, &premier.salarie, premier.numero.as_ref())
-                    .ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} modifie un contrat qui n'est pas parti avant lui", nom)))?;
-                (parti.date(), crate::modeles_contrat::du_contrat_parti(&ctx_j, parti.modele.as_ref(), p0)?)
+                let pas_parti = || erreur(Classe::Illisible, format!("journal : {} modifie un contrat qui n'est pas parti avant lui", nom));
+                let parti = envois::etats::contrat_parti(&lignes[..rang], &avant, &premier.salarie, premier.numero.as_ref()).ok_or_else(pas_parti)?;
+                let numero = premier.numero.as_ref().ok_or_else(pas_parti)?;
+                let date = engagement::etats::date_du_contrat(avant.papiers(&premier.salarie, numero)).ok_or_else(pas_parti)?;
+                (date, crate::modeles_contrat::du_contrat_parti(&ctx_j, parti.modele.as_ref(), p0)?)
             };
             let modifs = crate::gestes::signature::pour_la_piece(premier.modifications.as_deref().ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} sans les articles qu'il modifie", nom)))?);
             let effet = premier.effet.ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} sans sa date d'effet", nom)))?;
@@ -1636,7 +1638,9 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
                     None => SANS_NUMERO.to_string(),
                 };
                 let le_sien = c.numero.as_ref().ok_or_else(|| erreur(Classe::Illisible, format!("journal : un contrat de {} est parti sans numero", nom)))?;
-                remplacements.push(((c.salarie.clone(), c.contrat.debut(), le_sien.clone()), (numero, parti.date())));
+                let date = engagement::etats::date_du_contrat(avant.papiers(&c.salarie, le_sien))
+                    .ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} remplace un contrat qui n'est pas parti avant lui", nom)))?;
+                remplacements.push(((c.salarie.clone(), c.contrat.debut(), le_sien.clone()), (numero, date)));
             }
         }
         // Chaque contrat avec le modele qu'il suivait a son depart.

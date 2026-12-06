@@ -745,9 +745,10 @@ async function boiteAvenant(mois, salarie, debut, numero) {
     ev.preventDefault();
     ouvrirEtDire(a.contrat_signe.chemin, "", true);
   };
-  // L'AVENANT TEL QU'IL PARTIRAIT (`voir`, un geste de la route) : son PDF s'ouvre à côté, la boîte reste telle quelle.
+  // L'AVENANT TEL QU'IL PARTIRAIT (`voir`, un geste de la route) : son PDF s'ouvre à côté, la boîte reste telle quelle ;
+  // la case qu'il déclare (la date d'effet tapée) se prend dans celles que la route rend, comme pour un envoi.
   const voir = document.getElementById("av-voir");
-  if (voir) voir.onclick = () => faireLeGeste(a.voir, {}, (r) => ouvrirEtDire(r.chemin), voir);
+  if (voir) voir.onclick = () => faireLeGeste({ ...a.voir, charge: (a.voir.cases.length && chargeDuGeste(cases, a.voir)) || a.voir.charge, cases: [] }, {}, (r) => ouvrirEtDire(r.chemin), voir);
   document.getElementById("av-pieces").onclick = (ev) => {
     ev.preventDefault();
     fermerBoite();
