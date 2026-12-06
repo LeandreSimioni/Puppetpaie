@@ -2589,8 +2589,8 @@ fn spectacle_du_numero(spectacles: &[FicheImportee], numero: &NumeroObjetSpectac
 /// `atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt`) ; le certificat Congés Spectacles atteste un
 /// engagement du spectacle (D. 7121-41 du code du travail, `atelier/reference/sources/caisse-conges-affiliation/LISEZ-MOI.md`).
 /// Le contrat qu'elles font entrer (`contrat_de_l_aem`, `contrat_du_certificat`) et le rapprochement (`Registre::pareils`)
-/// la prennent ici.
-const NATURE_ATTESTEE: NatureDeContrat = NatureDeContrat::CdduSpectacle;
+/// la prennent ici ; un contrat depose sur la page des droits s'y confronte avec elle (`droits_des_pieces::retenues`).
+pub(crate) const NATURE_ATTESTEE: NatureDeContrat = NatureDeContrat::CdduSpectacle;
 
 /// Un certificat d'emploi Congés Spectacles ou une AEM en PDF, lus, et le rang de son fichier dans le tri. `c` : ce que
 /// la piece dit de l'employeur, du salarie et du contrat, sous la forme d'un certificat (`aem_lu::Aem::commun`) ;

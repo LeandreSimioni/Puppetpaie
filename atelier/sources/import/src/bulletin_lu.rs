@@ -220,7 +220,7 @@ pub(crate) fn nir_imprime(texte: &str) -> R<(droit::fiche::Nir, Option<droit::fi
 
 /// LE SIRET IMPRIME, ses chiffres (« 999 999 999 00017 »), lu par sa lecture de piece (`Siret::d_une_piece`), ou ce qui
 /// le refuse.
-fn siret_imprime(texte: &str) -> R<droit::fiche::Siret> {
+pub(crate) fn siret_imprime(texte: &str) -> R<droit::fiche::Siret> {
     let s: String = texte.chars().filter(char::is_ascii_digit).collect();
     droit::fiche::Siret::d_une_piece(&s)
 }
