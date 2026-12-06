@@ -662,7 +662,7 @@ fn rejouer_les_gestes(
             }
             Some(Genre::Debut) => {}
             None => {
-                let nom = g.route.as_deref().ok_or_else(|| refus!("Geste {} : il ne dit ni son geste ni sa route.", n))?;
+                let nom = quoi.as_str();
                 // Un nom qui n'est celui d'aucune route (une route d'avant, retiree) se rejoue comme le moteur le refuse.
                 let route = Route::lire(nom);
                 let Some(racine) = racine_nommee(&racines, &derniere, compagnie) else {
