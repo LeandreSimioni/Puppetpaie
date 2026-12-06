@@ -366,7 +366,10 @@ pub(crate) fn acte(ctx: &Contexte, l: &Ligne) -> String {
         Ligne::Dpae(_) => "DPAE".into(),
         Ligne::Documents(_) => "Documents aux salariés".into(),
         Ligne::ContratSignature(e) => {
-            let piece = if e.detail.acte == Some(envois::journal::ActeDuContrat::Avenant) { "Avenant" } else { "Contrat" };
+            // Ce qu'est chaque papier, sa cle le dit (`ContratParti::piece`) : une ligne qui ne fait partir que des avenants
+            // dit « Avenant ».
+            let que_des_avenants = !e.detail.contrats.is_empty() && e.detail.contrats.iter().all(|c| c.piece() != envois::journal::PieceDuContrat::Contrat);
+            let piece = if que_des_avenants { "Avenant" } else { "Contrat" };
             // « Avenants envoyés à la signature » : la piece et son depart s'accordent au nombre de ce que la ligne porte.
             let (s, place) = if e.detail.contrats.len() > 1 { ("s", etats::PlaceDeLaRemise::RecitPluriel) } else { ("", etats::PlaceDeLaRemise::Recit) };
             let remis = etats::mot_de_la_remise(Some(e.detail.remise), place);
