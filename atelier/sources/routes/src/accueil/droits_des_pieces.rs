@@ -3067,9 +3067,9 @@ struct PaieComptee {
     /// Une paie des pieces qui se corrige (lue sur une image, a qui manque une valeur, ou que la personne a dite) : ce
     /// qui s'en lit, et sa correction ; aucune : une paie d'une piece a texte entiere, ou une ligne prevue.
     a_corriger: Option<PaieACorriger>,
-    /// Sa piece imprime toutes ses lignes (un bulletin, une AEM lus par leur texte ; une ligne prevue, saisie entiere) :
-    /// des cachets sans heures y disent des heures nulles ; une page lue sur une image, ou un contrat depose, qui
-    /// n'imprime que ce qu'il engage, ne le dit pas (`heures_comptees`).
+    /// Sa piece imprime toutes ses lignes (un bulletin, une AEM, un contrat lus par leur texte ; une ligne prevue, saisie
+    /// entiere) : des cachets sans heures y disent des heures nulles ; une page lue sur une image ne le dit pas
+    /// (`heures_comptees`).
     imprime_tout: bool,
     /// Le fichier pose d'ou vient sa piece ; aucun : une ligne prevue.
     fichier: Option<String>,
@@ -3092,7 +3092,7 @@ impl PaieComptee {
 
     /// SES HEURES, telles qu'elles se comptent : celles que sa piece dit ; aucune, quand une piece qui imprime toutes ses
     /// lignes paie des cachets sans imprimer d'heures (un cachet vaut 12 heures, annexe X, art. 3 §1 : ce n'est pas un
-    /// manque, rien n'est a demander) ; vide quand elles ne se lisent pas sur une image ou qu'un contrat ne les dit pas
+    /// manque, rien n'est a demander) ; vide quand elles ne se lisent pas sur une image
     /// (la valeur existe, elle se demande).
     fn heures_comptees(&self) -> Option<Heures> {
         match self.heures {
@@ -3231,11 +3231,11 @@ fn annexe_de_la_paie(statut: Option<(droit::fiche::Statut, &str)>, cachets: Opti
 
 /// UNE PIECE ENTIERE, au guichet (`retenues`) : elle dit tout ce qu'une paie compte, ses heures, ses cachets et son brut,
 /// comme `PaieComptee::manque` les demande (des cachets payes sur une piece a texte qui n'imprime pas d'heures ; aucun
-/// cachet pour un technicien). Un certificat Congés Spectacles ne l'est jamais : il ne dit pas les heures ; un contrat
-/// depose qui ne les imprime pas non plus (`PaieComptee::heures_comptees`).
+/// cachet pour un technicien). Un certificat Congés Spectacles ne l'est jamais : il ne dit pas les heures
+/// (`PaieComptee::heures_comptees`).
 fn entiere(a: &Attestee) -> bool {
     let (h, c, _, brut) = a.paie.compte();
-    let imprime_tout = a.sur_image.is_none() && matches!(a.paie, PaieDeLaPiece::Attestee { .. });
+    let imprime_tout = a.sur_image.is_none();
     let heures = h.is_some() || (imprime_tout && c.is_some_and(|x| !x.est_nul()));
     let cachets = c.is_some() || a.statut == Some(droit::fiche::Statut::Technicien);
     heures && cachets && brut.is_some()
@@ -3434,9 +3434,10 @@ fn retenues(attestees: &[Attestee], nir: &Nir, au: Jour, quand_meme: Option<&[St
             salaire_d_enseignement: None,
             prevue: None,
             annexe: annexe_de_la_paie(k.statut.map(|s| (s, k.piece.as_str())), cachets),
-            // Ce qui ne s'y lit pas se complete comme pour toute piece a texte (`completees`) ; il n'imprime que ce qu'il
-            // engage : des cachets sans heures ne disent pas d'heures nulles.
-            imprime_tout: false,
+            // Ce qui ne s'y lit pas se complete comme pour toute piece a texte (`completees`) ; il dit toute la remuneration
+            // de l'engagement (L1242-12, 7°) : des cachets sans heures y sont un cachet qui vaut 12 heures, comme sur
+            // une AEM.
+            imprime_tout: true,
             a_corriger: None,
             fichier: Some(k.fichier.clone()),
             cout: None,
