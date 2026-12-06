@@ -203,26 +203,29 @@ fn abime_a(p: &Path, n: usize, quoi: &str) -> Echec {
 }
 
 impl Tenu {
-    /// Replie un enregistrement (`n` : sa ligne dans le fichier, pour le dire s'il ne se lit pas).
-    fn replier(&mut self, e: Enregistrement, n: usize, p: &Path) -> R<()> {
+    /// Replie un enregistrement (`n` : sa ligne dans le fichier, pour le dire s'il ne se lit pas). Vrai quand ce qui
+    /// revient change ce qui est parti (`departs`) : une declaration refusee au bilan, un papier revenu signe (sa
+    /// signature se lit sur sa ligne, `Depart::signe`, et la ligne s'est notee avant son retour).
+    fn replier(&mut self, e: Enregistrement, n: usize, p: &Path) -> R<bool> {
         let illisible = |quoi: &str| abime_a(p, n, quoi);
         match e {
             Enregistrement { id: Some(id), ligne: Some(ligne), a: None, retour: None, nature_retour: None, publication: None, complete: None } => {
                 if self.index.contains_key(&id) {
                     // Le meme envoi (son `id` est l'empreinte du texte qu'il a note), lu dans deux journaux reunis, ne compte
                     // qu'une fois ; ce qui lui est revenu sur chaque poste s'est range a la suite.
-                    return Ok(());
+                    return Ok(false);
                 }
                 noter_ligne(&mut self.journal.departs, &ligne);
                 self.index.insert(id.clone(), self.journal.lignes.len());
                 Arc::make_mut(&mut self.journal.ids).push(id);
                 Arc::make_mut(&mut self.journal.lignes).push(ligne);
-                Ok(())
+                Ok(false)
             }
             Enregistrement { id: None, ligne: None, a: Some(a), retour, nature_retour: nature, publication, complete } => {
                 let i = *self.index.get(&a).ok_or_else(|| illisible("ce qui revient d'un envoi que le journal ne porte pas"))?;
                 let lignes = Arc::make_mut(&mut self.journal.lignes);
                 let avant = depend_de_ses_retours(&lignes[i]);
+                let mut signature = false;
                 match (retour, nature, complete) {
                     (Some(r), None, None) if publication.is_none() => match (&mut lignes[i], r) {
                         // LE MEME RETOUR, RANGE SUR DEUX POSTES, NE COMPTE QU'UNE FOIS. Un compte rendu d'organisme se
@@ -231,7 +234,10 @@ impl Tenu {
                         // salarie, a lui-meme.
                         (Ligne::Dsn(l), Retour::Organisme(r)) => ranger_organisme(&mut l.retours, r),
                         (Ligne::Dpae(l), Retour::Organisme(r)) => ranger_organisme(&mut l.retours, r),
-                        (Ligne::ContratSignature(l), Retour::Contrat(r)) => ranger_une_fois(&mut l.retours, r),
+                        (Ligne::ContratSignature(l), Retour::Contrat(r)) => {
+                            ranger_une_fois(&mut l.retours, r);
+                            signature = true;
+                        }
                         (Ligne::FicheDemande(l), Retour::Fiche(r)) => ranger_une_fois(&mut l.retours, r),
                         _ => return Err(illisible("un retour qui n'a pas la forme de ce que son envoi reçoit")),
                     },
@@ -249,10 +255,7 @@ impl Tenu {
                     }
                     _ => return Err(illisible("ce qui revient d'un envoi n'y est ni un retour ni son complément")),
                 }
-                if depend_de_ses_retours(&lignes[i]) != avant {
-                    self.journal.departs = departs_des_lignes(lignes);
-                }
-                Ok(())
+                Ok(signature || depend_de_ses_retours(&lignes[i]) != avant)
             }
             _ => Err(illisible("ni un envoi, ni ce qui lui revient")),
         }
@@ -263,13 +266,17 @@ impl Tenu {
     fn replier_le_texte(&mut self, octets: &[u8], p: &Path) -> R<()> {
         let Some(fin) = octets.iter().rposition(|&o| o == b'\n') else { return Ok(()) };
         let mut n = self.octets.iter().filter(|&&o| o == b'\n').count();
+        let mut departs_a_refaire = false;
         for texte in octets[..fin].split(|&o| o == b'\n') {
             n += 1;
             if texte.iter().all(u8::is_ascii_whitespace) {
                 continue;
             }
             let e = lire_enregistrement(texte, p, n)?;
-            self.replier(e, n, p)?;
+            departs_a_refaire |= self.replier(e, n, p)?;
+        }
+        if departs_a_refaire {
+            self.journal.departs = departs_des_lignes(&self.journal.lignes);
         }
         self.octets.extend_from_slice(&octets[..=fin]);
         Ok(())

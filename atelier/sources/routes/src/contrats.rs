@@ -1264,8 +1264,8 @@ pub(crate) fn signature_apercu(ctx: &Contexte, mois: Mois, seulement: Option<&[I
         // Sa pastille : un papier a refaire (le contrat pas signe se refait, le contrat signe se modifie par un avenant) ;
         // parti et pas revenu, il attend sa signature. Toutes a faire : la compagnie le peut.
         let pastille = if caduc {
-            let quand = if avenant_en_attente {
-                etat.avenant.as_ref().map(|a| format!(" ({} parti le {})", avenant_dit(a.numero), a.quand.dit())).unwrap_or_default()
+            let quand = if let Some(a) = etat.avenant.as_ref().filter(|_| avenant_en_attente) {
+                format!(" ({} parti le {})", avenant_dit(a.numero), a.quand.dit())
             } else if recu {
                 " (signé)".to_string()
             } else {
