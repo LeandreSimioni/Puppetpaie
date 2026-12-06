@@ -481,17 +481,17 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, mois: Mois, choisis: Option<&Cho
 /// remplace (`documents::contrat::ecrire_contrat` l'ecrit en tete).
 type Remplacements = Vec<((IdSalarie, Jour, NumeroContrat), (String, Jour))>;
 
-/// LES CONTRATS QUI SE REFONT parmi ceux qui partent : partis, pas signes, et changes depuis (`ARefaire::Contrat`,
-/// `etapes::papiers_a_refaire`) ; le nouveau annule et remplace le dernier parti (`envois::etats::contrat_parti`). Un
+/// LES CONTRATS QUI SE REFONT parmi ceux qui partent : partis, pas signes, et changes depuis (`AFaire::Contrat`,
+/// `etapes::etats_des_papiers`) ; le nouveau annule et remplace le dernier parti (`envois::etats::contrat_parti`). Un
 /// contrat sans numero n'a rien qui le designe : il ne se refait pas, il part.
 fn remplacements_de(ctx: &Contexte, mois: Mois, par_salarie: &ParSalarie) -> R<Remplacements> {
-    let a_refaire = crate::etapes::papiers_a_refaire(ctx, mois)?;
+    let papiers = crate::etapes::etats_des_papiers(ctx, mois)?;
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
     let mut out = Vec::new();
     for (k, ps, _) in par_salarie {
         for p in ps {
             let Some(propre) = p.engagement.numero.as_ref() else { continue };
-            if !matches!(a_refaire.get(&(k.clone(), propre.clone())), Some(engagement::etats::ARefaire::Contrat { .. })) {
+            if !papiers.get(&(k.clone(), propre.clone())).is_some_and(|e| matches!(e.a_faire, engagement::etats::AFaire::Contrat { .. })) {
                 continue;
             }
             let Some(parti) = envois::etats::contrat_parti(&lignes, k, Some(propre)) else { continue };

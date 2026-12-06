@@ -1318,7 +1318,9 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | contrat (ce que l'engagement fait signer) | aucun type : ce n'est pas une donnée, c'est le document qu'on fabrique depuis l'engagement validé (`Engagement`), comme le bulletin depuis la paie (le contrat, l'avenant, le certificat et l'AER lisent la `Paie` et son engagement ; l'ancien texte d'un avenant, la paie que la version partie a écrite, `etats::paie_ecrite_relue`). Ce que seule la saisie dit du contrat écrit : `engagement::ContratEcrit` ; ses formes : la paie écrite, `FormeDEngagement`, et le contrat parti, `envois::ligne::ContratParti`. Ce qu'une pièce ou un organisme dit d'un contrat est une autre notion : « contrat déclaré ou attesté », qui suit | — |
 | contrat déclaré ou attesté (ce qu'une pièce ou un organisme en dit ; une forme par pièce, à sa porte : le bloc 40 d'une DSN lue, `declarations::dsn_lue::ContratDeclare`, et ce que la dernière DSN reprise en déclare pour un contrat de permanent dont la nature est à dire, son `ContratDeclare` avec la nature et le salaire d'un mois entier, `routes::importation::nature::DeclareParLaDsn`, celui qu'une DSN partie a écrit, `changements_contrat::Declare`, ce qu'une AEM, un bulletin ou un certificat atteste, `engagement::importe::ContratAtteste`, avec ses bornes dans la ligne de l'import, `ContratLu`, `ContratRelu`, l'enregistrement AEM, `import::dsn_aem::ContratAtteste`, la colonne d'une AER, `aer::Ligne` ; le registre de l'import le lit dans sa ligne, `import::attestes::Atteste`, et le calendrier des mois passés dans la sienne, `routes::mois::Atteste`. Le contrat d'un permanent s'atteste mois par mois, aux dates du mois dans le contrat, par un seul découpage, `Importe::mois_par_mois`) | `ContratDeclare` | — |
 | acte d'un contrat parti | `envois::ligne::ActeDuContrat` | `envois/src/ligne.rs` |
-| papier qui attend sa signature (le contrat parti, puis le dernier avenant parti : celui que « reçu signé » note) | `routes::contrats::PapierAttendu` | `routes/src/contrats.rs` |
+| papier qui attend sa signature (le plus récent du contrat, contrat ou avenant : celui que « reçu signé » note) | `routes::contrats::PapierAttendu` | `routes/src/contrats.rs` |
+| état des papiers à signer d'un engagement (le dernier papier signé, le papier qui attend, ce qu'il reste à faire : la seule décision) | `engagement::etats::EtatDesPapiers` | `engagement/src/etats.rs` |
+| ce qu'il reste à faire signer d'un engagement (rien, le contrat refait, un avenant, ou ce qui ne se compare pas) | `engagement::etats::AFaire` | `engagement/src/etats.rs` |
 | acte qu'une case exige | `declarations::champs::ActeExigeant` | `declarations/src/champs.rs` |
 | marqueur | `droit::marqueurs::Marqueur` | `droit/src/marqueurs.rs` |
 | modèle de contrat choisi | `IdDeModele` | `engagement/src/carte.rs` |
@@ -2764,11 +2766,17 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   que du consentement des deux parties). Rien n'est signé et l'engagement change : le contrat se refait, le nouveau
   annule et remplace celui qui est parti, quelle que soit sa date de début (`ARefaire::Contrat`) ; jamais d'avenant à un
   contrat pas signé. Le contrat est signé (ici, hors du logiciel, ou repris) : un avenant, numéroté après le dernier
-  avenant signé, qui compare au dernier papier signé (`ARefaire::Avenant`, `etats::version_signee`). Un avenant parti
-  pas signé, et l'engagement change encore : il se refait sous son numéro et dit tout ce qui change depuis le papier
-  signé. Un papier remplacé ne se note plus reçu signé : ce qui revient se range sur la dernière ligne qui a fait
-  partir le papier (`journal::rattacher`), et seul le plus récent attend (`envois::etats::signatures_attendues`). Ce
-  que le journal sait d'un papier signé vient de sa propre ligne (`envois::etats::papier_signe`, `Depart::signe`).
+  avenant signé, qui compare au dernier papier signé tel qu'il est parti, jamais à une version enregistrée sans envoi
+  (`ARefaire::Avenant`, `etats::version_du_papier`). Un avenant parti pas signé, et l'engagement change encore : il se
+  refait sous son numéro et dit tout ce qui change depuis le papier signé ; l'engagement revient à ce que dit le papier
+  signé : rien à signer, et l'avenant n'attend plus. **Une seule décision** le tient, pour chaque engagement :
+  `engagement::etats::etat_des_papiers` (le dernier papier signé, le papier qui attend, ce qu'il reste à faire, ou ce
+  qui ne se compare pas, dit sur ce contrat seul) ; la boîte, l'étape Contrat, l'horloge, `avenant-apercu`, les gestes
+  qui envoient et `contrat-recu` la lisent. Ce qui est parti à signer se lit une fois (`envois::etats::papiers_partis` :
+  ce qui a servi le salarié est parti, `papier_parti`). Un papier remplacé ne se note plus reçu signé : ce qui revient
+  se range sur la dernière ligne qui a fait partir le papier (`journal::rattacher`), et seul le plus récent du contrat
+  attend (`envois::etats::signatures_attendues`). Ce que le journal sait d'un papier signé vient de sa propre ligne
+  (`envois::etats::papier_signe`, `Depart::signe`).
 - **Un contrat rompu n'a pas d'avenant** (code du travail L. 1243-1, `reference/sources/code-du-travail/`) : la rupture
   d'un CDD avant son terme met fin au contrat signé, elle ne le modifie pas. Une saisie qui ne diffère du contrat parti
   que par sa rupture (le motif, la fin et le préavis qu'il appelle, les jours d'après la fin retirés) ne le rend pas à

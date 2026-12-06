@@ -3442,12 +3442,10 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
     let present = v.version();
     let actuelle = v.objet.brut.valide.as_ref();
     let presente = actuelle.and_then(|a| a.saisie.as_ref());
-    // Ce que le contrat voit de la saisie presente (`saisie_du_contrat`) : ce qu'il compare.
-    let presente_au_contrat = presente.map(|s| saisie_du_contrat(&v.objet.racine, s)).transpose()?;
     let mut derniers: BTreeMap<(u8, Option<Mois>), &Depart> = BTreeMap::new();
     for d in siens.iter().filter(|d| sorte(d.envoi)) {
         let rang = match d.envoi {
-            // Les papiers du contrat se comparent ensemble (`contrat_a_refaire`).
+            // Les papiers du contrat se decident ensemble (`etat_des_papiers`).
             Envoi::Contrat => continue,
             Envoi::Dpae => 1,
             Envoi::Documents => 2,
@@ -3456,10 +3454,14 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
         };
         derniers.insert((rang, d.mois), d);
     }
-    let mensuel = v.objet.mensuel()?;
     let mut out = Vec::new();
+    // Ce qui ne se compare pas (`AFaire::Inconnu`) se dit sur le contrat, par ceux qui lisent `etat_des_papiers`.
     if sorte(Envoi::Contrat) {
-        out.extend(contrat_a_refaire(ctx, v, siens, presente_au_contrat.as_ref(), mensuel)?);
+        match etat_des_papiers(ctx, v, departs)?.a_faire {
+            AFaire::Contrat { depuis } => out.push(ARefaire::Contrat { depuis }),
+            AFaire::Avenant { depuis } => out.push(ARefaire::Avenant { depuis }),
+            AFaire::Rien | AFaire::Inconnu(_) => {}
+        }
     }
     for d in derniers.into_values() {
         if Some(d.version) == present {
@@ -3511,31 +3513,96 @@ pub fn a_refaire_parmi(ctx: &Contexte, v: &Valide, departs: &Departs, sorte: &dy
     Ok(out)
 }
 
-/// CE QUI EST A REFAIRE DU CONTRAT, une seule regle : on compare toujours au dernier papier signe, et un seul papier
-/// attend sa signature, le plus recent. Les papiers sont les departs `Envoi::Contrat` de l'engagement (`siens`), le
-/// contrat, le contrat refait, les avenants, chacun signe ou non (`Depart::signe`). Rien n'est a refaire tant que la
-/// saisie dit ce que dit le dernier papier parti. Sinon : rien de signe, le contrat se refait (`ARefaire::Contrat`) ;
-/// signe (ici, ou hors du logiciel), un avenant, compare au dernier papier signe (`ARefaire::Avenant`), qui ne se
-/// demande que s'il change quelque chose a ce papier-la. Un contrat signe hors du logiciel dont rien n'est parti n'a
-/// d'avenant que pour un terme date apres son premier mois (`stock::DATES`).
-fn contrat_a_refaire(ctx: &Contexte, v: &Valide, siens: &[Depart], presente: Option<&stock::Saisie>, mensuel: bool) -> R<Option<ARefaire>> {
-    let papiers: Vec<&Depart> = siens.iter().filter(|d| d.envoi == Envoi::Contrat).collect();
-    let signe = papiers.iter().rev().find(|d| d.signe).map(|d| d.version);
-    let Some(dernier) = papiers.last() else {
-        let a_signer = signe_ailleurs(ctx, &v.objet)? && change_depuis(ctx, v, None, presente, mensuel)?;
-        return Ok(a_signer.then_some(ARefaire::Avenant { depuis: None }));
-    };
-    if !change_depuis(ctx, v, Some(dernier.version), presente, mensuel)? {
-        return Ok(None);
-    }
-    if signe.is_none() && !signe_ailleurs(ctx, &v.objet)? {
-        return Ok(Some(ARefaire::Contrat { depuis: dernier.version }));
-    }
-    // Le dernier papier n'est pas signe : l'avenant se compare au signe, et ne se demande que s'il y change quelque chose.
-    if signe != Some(dernier.version) && !change_depuis(ctx, v, signe, presente, mensuel)? {
-        return Ok(None);
-    }
-    Ok(Some(ARefaire::Avenant { depuis: signe }))
+/// LA SEULE DECISION SUR LES PAPIERS A SIGNER D'UN ENGAGEMENT, depuis trois choses : le dernier papier signe (ce qu'il a
+/// dit : la version sur laquelle il est parti), le papier qui attend (le plus recent, pas signe), et l'engagement
+/// present. On compare toujours au dernier papier signe, et un seul papier attend sa signature, le plus recent. Les
+/// papiers sont les departs `Envoi::Contrat` de l'engagement : le contrat, le contrat refait, les avenants, chacun signe
+/// ou non (`Depart::signe`). Le dernier papier dit ce que dit l'engagement : rien a faire. Sinon : rien de signe, le
+/// contrat se refait ; signe (ici, ou hors du logiciel), un avenant compare au dernier papier signe, qui ne se demande
+/// que s'il change quelque chose a ce papier-la (sinon le papier qui attend n'attend plus). Un contrat signe hors du
+/// logiciel dont rien n'est parti n'a d'avenant que pour un terme date apres son premier mois (`stock::DATES`). Tous les
+/// lecteurs (la boite, l'etape Contrat, la pastille, l'horloge, l'avenant, les gestes qui envoient) lisent ceci.
+pub fn etat_des_papiers(ctx: &Contexte, v: &Valide, departs: &Departs) -> R<EtatDesPapiers> {
+    let (signe, dernier) = signe_et_dernier(ses_departs(&v.objet, departs));
+    let attente = dernier.filter(|d| !d.signe);
+    let etat = |a_faire: AFaire, attend: Option<&Depart>| EtatDesPapiers { signe: signe.cloned(), attend: attend.cloned(), a_faire };
+    // CE QUI NE SE COMPARE PAS ne ferme que ce contrat : la decision dit pourquoi, rien d'autre ne se refuse (seul le
+    // disque qui refuse remonte, `socle::echec::ou_son_refus`).
+    let decision = (|| -> R<(AFaire, Option<&Depart>)> {
+        let actuelle = v.objet.brut.valide.as_ref().and_then(|a| a.saisie.as_ref());
+        let presente = actuelle.map(|s| saisie_du_contrat(&v.objet.racine, s)).transpose()?;
+        let mensuel = v.objet.mensuel()?;
+        let change = |depuis: Option<VersionDeLEngagement>| change_depuis(ctx, v, depuis, presente.as_ref(), mensuel);
+        let Some(dernier) = dernier else {
+            let a_signer = signe_ailleurs(ctx, &v.objet)? && change(None)?;
+            return Ok((if a_signer { AFaire::Avenant { depuis: None } } else { AFaire::Rien }, None));
+        };
+        // Le dernier papier dit ce que dit l'engagement : il est a jour, et attend s'il n'est pas signe.
+        if !change(Some(dernier.version))? {
+            return Ok((AFaire::Rien, attente));
+        }
+        let Some(s) = signe else {
+            if signe_ailleurs(ctx, &v.objet)? {
+                // Signe hors du logiciel : l'avenant parti et pas signe se refait, compare a ce qu'il disait.
+                return Ok(if change(None)? { (AFaire::Avenant { depuis: None }, attente.filter(|d| d.avenant.is_some())) } else { (AFaire::Rien, None) });
+            }
+            // Rien n'est signe : le contrat se refait, et celui qui est parti attend tant qu'il n'est pas refait.
+            return Ok((AFaire::Contrat { depuis: dernier.version }, attente));
+        };
+        // Le papier qui attend ne dit plus ce que dit l'engagement, mais le papier signe si : il n'y a rien a signer, et
+        // il n'attend plus.
+        if s.version != dernier.version && !change(Some(s.version))? {
+            return Ok((AFaire::Rien, None));
+        }
+        // Un avenant au papier signe : l'avenant qui attend se refait sous son numero ; un contrat qu'une ancienne
+        // installation a renvoye apres sa signature n'attend plus.
+        Ok((AFaire::Avenant { depuis: Some(s.version) }, attente.filter(|d| d.avenant.is_some())))
+    })();
+    Ok(match socle::echec::ou_son_refus(decision)? {
+        Ok((a_faire, attend)) => etat(a_faire, attend),
+        Err(e) => etat(AFaire::Inconnu(e.to_string()), attente),
+    })
+}
+
+/// Le dernier papier revenu signe du contrat de `v` (`signe_et_dernier`) : ce a quoi un avenant se compare, tel qu'il
+/// est parti (`version_du_papier`).
+pub fn dernier_papier_signe<'d>(v: &Valide, departs: &'d Departs) -> Option<&'d Depart> {
+    signe_et_dernier(ses_departs(&v.objet, departs)).0
+}
+
+/// Le dernier papier revenu signe et le dernier papier parti, parmi les departs `siens` d'un engagement (`Envoi::Contrat` :
+/// le contrat, le contrat refait, les avenants) : la seule lecture de « signe » et de « dernier papier ».
+fn signe_et_dernier(siens: &[Depart]) -> (Option<&Depart>, Option<&Depart>) {
+    let mut papiers = siens.iter().filter(|d| d.envoi == Envoi::Contrat);
+    let dernier = papiers.clone().next_back();
+    (papiers.rfind(|d| d.signe), dernier)
+}
+
+/// L'ETAT DES PAPIERS A SIGNER D'UN ENGAGEMENT (`etat_des_papiers`) : le dernier papier signe, le papier qui attend sa
+/// signature, et ce qu'il reste a faire.
+#[derive(Debug, Clone)]
+pub struct EtatDesPapiers {
+    /// Le dernier papier revenu signe (le contrat, ou son dernier avenant signe) : ce a quoi un avenant se compare.
+    pub signe: Option<Depart>,
+    /// Le papier qui attend sa signature : le plus recent, pas revenu signe, tant qu'il peut encore l'etre (a jour, ou
+    /// a refaire sous lui).
+    pub attend: Option<Depart>,
+    pub a_faire: AFaire,
+}
+
+/// Ce qu'il reste a faire signer d'un engagement.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AFaire {
+    /// Rien : ce qui est parti dit ce que dit l'engagement (ou il attend sa signature).
+    Rien,
+    /// Rien n'est signe et l'engagement a change depuis le contrat parti sur `depuis` : le contrat se refait
+    /// (`ARefaire::Contrat`).
+    Contrat { depuis: VersionDeLEngagement },
+    /// Le contrat est signe et l'engagement a change depuis le papier signe sur `depuis` : un avenant, neuf, ou refait
+    /// sous le numero de celui qui attend (`ARefaire::Avenant`).
+    Avenant { depuis: Option<VersionDeLEngagement> },
+    /// Ce qui est parti ne se compare pas a l'engagement (la phrase dit pourquoi) : rien ne se propose pour ce contrat.
+    Inconnu(String),
 }
 
 /// CE QUE DIT LE CONTRAT A-T-IL CHANGE entre la version `depuis` et la saisie presente (`presente`, telle que le contrat la
@@ -3549,7 +3616,7 @@ fn change_depuis(ctx: &Contexte, v: &Valide, depuis: Option<VersionDeLEngagement
     if Some(depuis) == v.version() {
         return Ok(false);
     }
-    let Some(passee) = v.version_numero(depuis) else { return Ok(false) };
+    let passee = version_du_papier(v, depuis)?;
     let partie = passee.saisie().map(|s| saisie_du_contrat(&v.objet.racine, s)).transpose()?;
     let partie = partie.as_ref();
     if clauses(partie, mensuel) != clauses(presente, mensuel) {
@@ -3678,12 +3745,14 @@ mod tests_rupture {
     }
 }
 
-/// LA VERSION DU DERNIER PAPIER SIGNE du contrat de `v` (le contrat, ou son dernier avenant revenu signe,
-/// `Depart::signe`), telle qu'elle est ecrite (`saisie` ; ses paies : `paie_ecrite_de_la_version`) : celle a laquelle un
-/// avenant se compare. `None` si aucun papier parti n'est revenu signe.
-pub fn version_signee<'a>(v: &'a Valide, departs: &Departs) -> Option<stock::Version<'a>> {
-    let d = ses_departs(&v.objet, departs).iter().rev().find(|d| d.envoi == Envoi::Contrat && d.signe)?;
-    v.version_numero(d.version)
+/// CE QU'UN PAPIER PARTI A DIT : la version de l'engagement `v` sur laquelle il est parti (`depuis`), telle qu'elle est
+/// ecrite (`saisie` ; ses paies : `paie_ecrite_de_la_version`), jamais une autre. Celle du dernier papier signe
+/// (`EtatDesPapiers::signe`) est l'ancien texte d'un avenant. Sans elle, rien ne se compare : le refus nomme le contrat.
+pub fn version_du_papier(v: &Valide, depuis: VersionDeLEngagement) -> R<stock::Version<'_>> {
+    v.version_numero(depuis).ok_or_else(|| {
+        let numero = crate::numeros::numero_dit(v.objet.brut.saisie.carte.numero.as_ref(), "n° ", "", "sans numéro");
+        refus(format!("La version de l'engagement sur laquelle un papier du contrat {} est parti ne se retrouve pas : ce qu'il a dit ne se compare pas à l'engagement.", numero))
+    })
 }
 
 /// La version `n` de l'engagement `o`, telle qu'elle est ecrite (`saisie`) : le present, la validation que
