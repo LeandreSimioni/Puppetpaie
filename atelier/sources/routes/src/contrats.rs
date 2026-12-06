@@ -76,7 +76,7 @@ pub const ROUTES: &[Fiche] = &[
     // partir (les exemples se jouent dans l'ordre du catalogue).
     Fiche {
         route: Route::PapierApercu,
-        geste: "Faire à part le PDF du contrat ou de l'avenant qui partirait, pour le regarder avant l'envoi.",
+        geste: "Montrer le PDF du contrat ou de l'avenant qui partirait, avant l'envoi.",
         charge: &ChargePapier::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","debut":"2026-11-27","avenant":false}"#,
         rend: "phrase, chemin (le PDF, dans le dossier des aperçus, celui des aperçus des modèles, hors des sorties du mois ; rien n'est parti, rien n'est noté)",
