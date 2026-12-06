@@ -1022,9 +1022,9 @@ pub(crate) fn jours_des_lignes(lignes: &[LignePaie], planning: bool) -> Vec<Date
 
 /// LES LIGNES D'UN MOIS SANS FAITS d'un contrat d'usage, tirees des lignes `source` du dernier mois qui en dit
 /// (`stock::Objet::lignes_du_planning`) : une ligne par ligne qui a des jours au planning de `mois` ou apres, a la meme
-/// rubrique, au meme taux et au meme lieu, ses jours de `mois` en dates et ceux d'apres au planning ; un cachet, une
-/// journee ou un service par date (une autre unite, des heures, ne se deduit pas d'un nombre de jours : quantite 0, a
-/// completer) ; les heures par unite d'une ligne qui les dit, celles que la ligne portait en tete (une semaine, une ligne
+/// rubrique, au meme taux et au meme lieu, ses jours de `mois` en dates et ceux d'apres au planning ; une par date quand
+/// l'unite se compte ainsi (`ligne::QuantiteDeLigne::par_dates` : un cachet, une journee, un service, une nuitee...) ;
+/// une autre (des heures, des repas) ne se deduit pas d'un nombre de jours : quantite 0, a completer ; les heures par unite d'une ligne qui les dit, celles que la ligne portait en tete (une semaine, une ligne
 /// sans jour de son mois, une ligne ecrite avant que ses jours disent les leurs : `UnitesEtHeures::heures_ecrites`), que
 /// ses jours de `mois` prennent ; sinon ils arrivent vides, et se saisissent.
 pub(crate) fn lignes_du_planning(racine: &Path, source: &[LignePaie], mois: Mois) -> R<Vec<LignePaie>> {
@@ -1036,8 +1036,9 @@ pub(crate) fn lignes_du_planning(racine: &Path, source: &[LignePaie], mois: Mois
         if dedans.is_empty() && apres.is_empty() {
             continue;
         }
-        let unite = rubrique(racine, l.rubrique(), &mois.dernier_jour())?.unite;
-        let par_dates = ligne::QuantiteDeLigne::par_dates(unite, dedans.len());
+        let r = rubrique(racine, l.rubrique(), &mois.dernier_jour())?;
+        let unite = r.unite;
+        let par_dates = ligne::QuantiteDeLigne::par_dates(&r, dedans.len());
         let quantite = match par_dates {
             Some(q) => Some(q),
             None => ligne::QuantiteDeLigne::nulle(unite),
@@ -1688,7 +1689,7 @@ struct Limites {
     cle: &'static str,
     /// Ce que la ligne paie, et son unite, tels que l'aide d'une ligne coupee les dit.
     quoi: &'static str,
-    unite: &'static str,
+    unite: UniteDUnFrais,
     sorte: SorteDeLimite,
     /// Ce que la ligne paie est le logement du jour (la nuitee, la double residence) : un repas du jour ou du lendemain
     /// est en grand deplacement (`frais_au_dela`).
@@ -1721,6 +1722,43 @@ const DOUBLE_RESIDENCE_AU_LOGEMENT: &str = "La double résidence est un grand d�
 /// celle de l'installation dans le nouveau logement (§ 1610 : les frais de sa remise en service et en etat).
 const INSTALLATION_EN_MOBILITE: &str = "Sans double résidence, ce n'est pas un grand déplacement (BOSS, frais professionnels, § 1270) mais une mobilité professionnelle (§ 1550) : l'indemnité d'installation s'exonère dans la limite par jour de l'hébergement provisoire et de la nourriture dans l'attente d'un logement définitif, pendant 9 mois au plus, quand l'ancien logement est à 50 km au moins du nouvel emploi et à 1 h 30 au moins de trajet (arrêté du 4 septembre 2025, art. 8 ; BOSS § 1580).";
 
+/// CE QUE COMPTE UNE UNITE D'UN FRAIS A LIMITE, celle que sa limite compte : une nuit (la nuitee, arrete du 4 septembre
+/// 2025, art. 5, I, 1° : le logement « par jour »), un jour (la double residence, au logement comme la nuitee ;
+/// l'installation, l'hebergement provisoire « par jour », art. 8 ; la journee a l'etranger, « l'indemnité journalière »,
+/// BOSS, frais professionnels, § 1380), un repas (le repas et la restauration, « par repas », art. 3).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum UniteDUnFrais {
+    Nuit,
+    Jour,
+    Repas,
+}
+
+impl UniteDUnFrais {
+    /// Son nom, tel que l'aide d'une ligne coupee le dit (« 12 € par nuit »).
+    fn nom(self) -> &'static str {
+        match self {
+            UniteDUnFrais::Nuit => "nuit",
+            UniteDUnFrais::Jour => "jour",
+            UniteDUnFrais::Repas => "repas",
+        }
+    }
+
+    /// UNE PAR JOUR COCHE (Leandre, 06/12/2026, #859 : « un jour une nuit ») : un salarie n'a qu'une nuit, qu'un jour par
+    /// jour ; un jour peut compter un ou deux repas, qui se tapent. Lu par `ligne::QuantiteDeLigne::par_dates`.
+    pub(crate) fn une_par_jour(self) -> bool {
+        matches!(self, UniteDUnFrais::Nuit | UniteDUnFrais::Jour)
+    }
+}
+
+/// CE QUE COMPTE UNE UNITE D'UNE LIGNE DE LA RUBRIQUE `code` (`UniteDUnFrais`) : celle de sa limite (`FRAIS_LIMITES`),
+/// le jour d'une journee a l'etranger ; `None` : une rubrique qui n'est pas un frais a limite.
+pub(crate) fn unite_d_un_frais(code: &RegleDeRubrique) -> Option<UniteDUnFrais> {
+    match FRAIS_LIMITES.iter().find(|x| x.rubrique == *code) {
+        Some(x) => Some(x.unite),
+        None => (*code == JOURNEE_A_L_ETRANGER).then_some(UniteDUnFrais::Jour),
+    }
+}
+
 /// Les limites d'un frais de deplacement, qui dependent du lieu et d'une case de la ligne ; ou une limite seule.
 enum SorteDeLimite {
     Deplacement {
@@ -1740,7 +1778,7 @@ enum SorteDeLimite {
 
 static FRAIS_LIMITES: [Limites; 5] = [
     Limites {
-        rubrique: NUITEE, au_dela: NUITEE_AU_DELA, cle: "logement_grand_deplacement", quoi: "Nuitée", unite: "nuit",
+        rubrique: NUITEE, au_dela: NUITEE_AU_DELA, cle: "logement_grand_deplacement", quoi: "Nuitée", unite: UniteDUnFrais::Nuit,
         sorte: SorteDeLimite::Deplacement {
             case: PARIS,
             metropole: |b| b.logement_grand_deplacement.as_ref().map(|f| (f.paris, f.autres)),
@@ -1751,7 +1789,7 @@ static FRAIS_LIMITES: [Limites; 5] = [
         regle_a_dire: None,
     },
     Limites {
-        rubrique: REPAS, au_dela: REPAS_AU_DELA, cle: "repas_deplacement", quoi: "Repas", unite: "repas",
+        rubrique: REPAS, au_dela: REPAS_AU_DELA, cle: "repas_deplacement", quoi: "Repas", unite: UniteDUnFrais::Repas,
         sorte: SorteDeLimite::Deplacement {
             case: RESTAURANT,
             metropole: |b| b.repas_deplacement.as_ref().map(|f| (f.restaurant, f.hors_restaurant)),
@@ -1762,13 +1800,13 @@ static FRAIS_LIMITES: [Limites; 5] = [
         regle_a_dire: Some(NON_CUMUL_DE_LA_NOURRITURE),
     },
     Limites {
-        rubrique: RESTAURATION, au_dela: REPAS_AU_DELA, cle: "restauration_sur_le_lieu_de_travail", quoi: "Restauration", unite: "repas",
+        rubrique: RESTAURATION, au_dela: REPAS_AU_DELA, cle: "restauration_sur_le_lieu_de_travail", quoi: "Restauration", unite: UniteDUnFrais::Repas,
         sorte: SorteDeLimite::Seule(|b| b.restauration_sur_le_lieu_de_travail.as_ref().map(|f| f.par_repas)),
         logement: false,
         regle_a_dire: Some(NON_CUMUL_DE_LA_NOURRITURE),
     },
     Limites {
-        rubrique: DOUBLE_RESIDENCE, au_dela: DOUBLE_RESIDENCE_AU_DELA, cle: "logement_grand_deplacement", quoi: "Indemnité de double résidence", unite: "jour",
+        rubrique: DOUBLE_RESIDENCE, au_dela: DOUBLE_RESIDENCE_AU_DELA, cle: "logement_grand_deplacement", quoi: "Indemnité de double résidence", unite: UniteDUnFrais::Jour,
         sorte: SorteDeLimite::Deplacement {
             case: PARIS,
             metropole: |b| b.logement_grand_deplacement.as_ref().map(|f| (f.paris, f.autres)),
@@ -1779,7 +1817,7 @@ static FRAIS_LIMITES: [Limites; 5] = [
         regle_a_dire: Some(DOUBLE_RESIDENCE_AU_LOGEMENT),
     },
     Limites {
-        rubrique: INSTALLATION, au_dela: INSTALLATION_AU_DELA, cle: "hebergement_provisoire", quoi: "Indemnité d'installation", unite: "jour",
+        rubrique: INSTALLATION, au_dela: INSTALLATION_AU_DELA, cle: "hebergement_provisoire", quoi: "Indemnité d'installation", unite: UniteDUnFrais::Jour,
         sorte: SorteDeLimite::Seule(|b| b.hebergement_provisoire.as_ref().map(|f| f.par_jour)),
         logement: false,
         regle_a_dire: Some(INSTALLATION_EN_MOBILITE),
@@ -2373,7 +2411,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<L
         let ent = ctx.entreprise_au(&jour);
         let de_l_annexe = calcul::deduction_forfaitaire(&bar, &sal, &ent)?.is_some_and(|o| o.frais_hors_assiette.iter().any(|f| *f == lim.rubrique));
         let ou = territoire(&l);
-        let (quoi, unite) = (lim.quoi, lim.unite);
+        let (quoi, unite) = (lim.quoi, lim.unite.nom());
         // LE TAUX AU TARIF DE LA CONVENTION SE DIT, dans l'aide de la ligne : d'ou vient son montant (le tarif lu au jour
         // ou le calcul le pose, `jour_du_tarif`, comme `lignes_au_tarif`).
         let mut aides: Vec<String> = Vec::new();

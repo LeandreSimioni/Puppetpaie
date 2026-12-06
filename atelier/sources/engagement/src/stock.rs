@@ -920,9 +920,9 @@ impl Objet {
 
     /// LES LIGNES D'UN MOIS SANS FAITS d'un contrat d'usage : les jours que les lignes du dernier mois qui en dit (le
     /// premier, ou un mois qui a ses faits) ont mis au planning de `mois` ; une ligne par ligne qui en a, a la meme
-    /// rubrique, au meme taux et au meme lieu, ses jours de `mois` en dates et ceux d'apres au planning ; un cachet, une
-    /// journee ou un service par date (une autre unite, des heures, ne se deduit pas d'un nombre de jours : quantite 0, a
-    /// completer). Sans planning, aucune ligne.
+    /// rubrique, au meme taux et au meme lieu, ses jours de `mois` en dates et ceux d'apres au planning ; une par date
+    /// quand l'unite se compte ainsi (`QuantiteDeLigne::par_dates` : un cachet, une journee, un service, une nuitee...) ;
+    /// une autre (des heures, des repas) ne se deduit pas d'un nombre de jours : quantite 0, a completer. Sans planning, aucune ligne.
     fn lignes_du_planning(&self, mois: Mois) -> R<Vec<crate::LignePaie>> {
         let faits = &self.brut.saisie.faits;
         let dit = faits.keys().filter(|m| **m < mois && **m > self.fichier).max();

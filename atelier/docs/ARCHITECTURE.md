@@ -1353,6 +1353,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ligne que le moteur pose sous une ligne de la carte (ce qu'elle dit, son montant : la majoration des heures des journées de grande amplitude, celle des heures supplémentaires de la semaine à chaque palier, la majoration d'amplitude qui s'en déduit) ; la route les rend en liste, `posees` ; elle n'est pas une case | `routes::mois::LignePosee` | `routes/src/mois.rs` |
 | ce que lit une case d'une ligne de paie (la paie, le contrat, la DSN, et si l'un ne se fait pas sans elle : son étoile, son survol « Écrit au contrat ») ; ses actes sont ceux de `declarations::champs::ActeExigeant`, et ce qu'elle sert `declarations::champs::Sert` | `routes::ouverture::CeQueLitUneCase` | `routes/src/ouverture.rs` |
 | colonne fixe des lignes d'une carte (« Rubrique, Jours, Quantité, Taux, Montant », toujours là, même vide : son rang, sa clé, son titre, sa forme, son étoile, son survol ; la liste, `engagement::ligne::COLONNES`) | `routes::ouverture::ColonneDeLigne` | `routes/src/ouverture.rs` |
+| ce que compte une unité d'un frais à limite, celle de sa limite : une nuit (la nuitée), un jour (la double résidence, l'installation, la journée à l'étranger), un repas (le repas, la restauration) ; une nuit et un jour se comptent un par jour coché (`QuantiteDeLigne::par_dates`), un repas se tape ; son nom dans l'aide d'une ligne coupée | `engagement::UniteDUnFrais` | `engagement/src/lib.rs` |
 | case cochée, d'une ligne (ses `cases`, qui valent pour chacun de ses jours : Paris, l'hôtel ou un repas payé par la compagnie, le justificatif conservé) comme d'un de ses jours (les `cases` du jour : l'amplitude de ce jour a passé celle que la convention fixe ; un repas au restaurant, son justificatif conservé), un seul type aux deux endroits, écrite par son code ; un jour ne coche que celles que sa rubrique se coche jour par jour (`cases_du_jour`, `frais_coches_par_jour`) | `engagement::ligne::CaseCochee` | `engagement/src/ligne.rs` |
 | majoration des heures d'une journée de grande amplitude qu'une annexe fixe, une par annexe avec son texte (l'amplitude, les heures au-delà desquelles on majore, le pourcentage, la pause qui fixe le seuil au-delà duquel le jour la passe forcément, `passe_forcement` ; 3090 : annexe IV, art. 3.3.1 ; annexe 2, note [1] de l'avenant de salaires) | `droit::clauses::AmplitudeJournaliere` | `droit/src/clauses.rs` |
 | pause qu'une journée de travail impose (sa durée, dès que le travail du jour atteint tant d'heures ; 3090, annexe IV, art. 3.2.7 ; C. trav. L. 3121-16), celle que l'amplitude d'un jour compte | `droit::clauses::PauseDuJour` | `droit/src/clauses.rs` |
@@ -2916,9 +2917,11 @@ Ce que ça impose au moteur :
   4 · 3 · 3 · vide, 10) ; quand elle en diffère, elle a été tapée et se répartit sur tous les jours (5 · 3 · 2 avec 12 :
   4 · 4 · 4), ce que disaient les jours étant remplacé sans refus (on change de rubrique en tapant la quantité). Quand
   les jours comptent, une quantité de jour dans une autre unité que la ligne, sur une ligne qui ne se compte pas jour par
-  jour, ou sur un jour d'un mois suivant se refuse en le nommant. **En cachets, en journées ou en services, une par
-  jour coché** (Léandre, 30/11/2026, #753) : sur une ligne dont l'unité se compte une par date
-  (`QuantiteDeLigne::par_dates`, la même que pour les lignes du planning), la quantité que personne ne dit s'écrit avec
+  jour, ou sur un jour d'un mois suivant se refuse en le nommant. **En cachets, en journées, en services, et en nuitées, en
+  doubles résidences ou en journées à l'étranger, une par jour coché** (Léandre, 30/11/2026, #753 ; 06/12/2026, #859 :
+  « un jour une nuit » ; un repas se tape, un jour en compte un ou deux) : sur une ligne dont l'unité se compte une par
+  date (`QuantiteDeLigne::par_dates` ; pour un frais, ce que compte l'unité de sa limite, `UniteDUnFrais`, une nuit ou un
+  jour ; la même que pour les lignes du planning), la quantité que personne ne dit s'écrit avec
   la carte, une par jour coché, et un jour qui n'en dit pas en prend une (16 jours cochés : 16 cachets ; un 17e : 17).
   Aucun texte ne fixe un cachet par jour : c'est une proposition de saisie, qu'une quantité tapée remplace, et le calcul
   ne lit que la quantité écrite. **Une seule forme écrite** : des
