@@ -526,8 +526,9 @@ fn documents(ctx: &Contexte, mois: Mois, lignes: &[Ligne]) -> R<Vec<Document>> {
         }
         // Le dossier du mois de ce qu'il est : sa piece, ou les sorties du mois pour le fichier d'un depot ou un fichier pose.
         let chemin = quoi.dossier().chemin(mois).joint(&nom);
-        // Le bouton du geste dit le nom du document, tel que l'ecran le montre.
-        let refaire = crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier: nom.clone() }, None, nom_lisible(ctx, nom.texte()));
+        // Le bouton est le nom du document, que l'ecran montre deja (`Document::nom`) ; le libelle du geste le dit en
+        // mots : un nom de fichier (`Avenant1_…pdf`) n'est pas une phrase de l'ecran (`affiche::defaut`).
+        let refaire = crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier: nom.clone() }, None, "Ouvrir".into());
         out.push(Document { sorte: rubrique_de(nom.texte()), salarie: None, chemin, refaire: Some(refaire), nom: nom.into() });
     }
     // LES BULLETINS QUE L'ANCIEN LOGICIEL A FAITS, tels que l'import les garde : ce sont les bulletins du mois.
