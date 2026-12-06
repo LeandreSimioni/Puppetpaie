@@ -420,6 +420,8 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, mois: Mois, choisis: Option<&Cho
         return Err(refus(format!("Aucun contrat a imprimer pour {}.", mois)));
     }
     controler_avenants(ctx, avenants)?;
+    // Un contrat parti, pas signe et change depuis se refait : imprime, il annule et remplace celui qui est parti.
+    let remplacements = remplacements_de(ctx, mois, &par_salarie)?;
     // Les contrats et le PDF a imprimer s'ecrivent dans les sorties du mois, par leur porte (en vrac, ou dans l'archive de
     // l'exercice d'une annee close).
     let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, s_mois)?;
@@ -429,11 +431,14 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, mois: Mois, choisis: Option<&Cho
         let dossier = documents::PieceDuMois::Contrat.dossier().sous(s);
         let (mut fichiers, mut contrats) = (Vec::new(), Vec::new());
         for (cle, ps, _) in &par_salarie {
-            let pdf = dossier.join(nom_du_pdf(cle, ps, &etiq, "")?);
+            let remplace = ps.iter().any(|p| remplace_un_contrat(&remplacements, cle, p));
+            let pdf = dossier.join(nom_du_pdf(cle, ps, &etiq, if remplace { "_remplace" } else { "" })?);
             let (modeles, figes) = modeles_figes(ctx, ps)?;
-            documents::contrat::ecrire_contrat(ctx, ps, &modeles, &ent, &pdf, &[])?;
+            documents::contrat::ecrire_contrat(ctx, ps, &modeles, &ent, &pdf, &remplacements)?;
             for (p, fige) in ps.iter().zip(figes) {
-                contrats.push(entree_du_contrat(ctx, p, cle, &pdf, &p.titre()?, s_mois, &ent, fige)?);
+                let mut c = entree_du_contrat(ctx, p, cle, &pdf, &p.titre()?, s_mois, &ent, fige)?;
+                marquer_le_remplacement(&mut c, &remplacements, cle, p);
+                contrats.push(c);
             }
             fichiers.push(pdf);
         }
@@ -470,6 +475,66 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, mois: Mois, choisis: Option<&Cho
     Ok(Impression { fichiers: fichiers.iter().map(|p| rendu(p)).collect::<R<_>>()?, impression: nom_impression.into(), chemin: rendu(&impression)?, contrats, avenants: lignes_avenants })
 }
 
+// ------------------------------------------------------------------ le contrat refait
+
+/// Chaque contrat qui se refait, (salarie, debut, son numero) -> le numero et le jour du contrat parti qu'il annule et
+/// remplace (`documents::contrat::ecrire_contrat` l'ecrit en tete).
+type Remplacements = Vec<((IdSalarie, Jour, NumeroContrat), (String, Jour))>;
+
+/// LES CONTRATS QUI SE REFONT parmi ceux qui partent : partis, pas signes, et changes depuis (`ARefaire::Contrat`,
+/// `etapes::papiers_a_refaire`) ; le nouveau annule et remplace le dernier parti (`envois::etats::contrat_parti`). Un
+/// contrat sans numero n'a rien qui le designe : il ne se refait pas, il part.
+fn remplacements_de(ctx: &Contexte, mois: Mois, par_salarie: &ParSalarie) -> R<Remplacements> {
+    let a_refaire = crate::etapes::papiers_a_refaire(ctx, mois)?;
+    let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
+    let mut out = Vec::new();
+    for (k, ps, _) in par_salarie {
+        for p in ps {
+            let Some(propre) = p.engagement.numero.as_ref() else { continue };
+            if !matches!(a_refaire.get(&(k.clone(), propre.clone())), Some(engagement::etats::ARefaire::Contrat { .. })) {
+                continue;
+            }
+            let Some(parti) = envois::etats::contrat_parti(&lignes, k, Some(propre)) else { continue };
+            out.push(((k.clone(), p.engagement.contrat().debut(), propre.clone()), (numero_dit(parti.numero.as_ref(), "", "", SANS_NUMERO), parti.date())));
+        }
+    }
+    Ok(out)
+}
+
+/// Le contrat de la paie `p` du salarie `cle` en remplace-t-il un autre ?
+fn remplace_un_contrat(r: &Remplacements, cle: &IdSalarie, p: &Paie) -> bool {
+    remplace_de(r, cle, p).is_some()
+}
+
+/// Le contrat que celui de la paie `p` annule et remplace : son numero dit et son jour.
+fn remplace_de<'a>(r: &'a Remplacements, cle: &IdSalarie, p: &Paie) -> Option<&'a (String, Jour)> {
+    let (debut, numero) = (p.engagement.contrat().debut(), p.engagement.numero.as_ref()?);
+    r.iter().find(|((s, d, n), _)| s == cle && *d == debut && n == numero).map(|(_, x)| x)
+}
+
+/// CE QUE LE MESSAGE DIT DU CONTRAT REFAIT, pour que le salarie sache lequel signer : « Ce contrat remplace celui envoyé
+/// le 03/12 : c'est celui-ci qu'il faut signer. » ; un par contrat refait quand le message en porte plusieurs.
+fn remplacements_dits(r: &Remplacements, cle: &IdSalarie, ps: &[Paie]) -> Vec<String> {
+    ps.iter()
+        .filter_map(|p| remplace_de(r, cle, p).map(|(_, le)| (p, le)))
+        .map(|(p, le)| {
+            if ps.len() == 1 {
+                format!("Ce contrat remplace celui envoyé le {} : c'est celui-ci qu'il faut signer.", le.jj_mm())
+            } else {
+                format!("Le contrat n° {} remplace celui envoyé le {} : c'est celui-ci qu'il faut signer.", numero_dit(p.engagement.numero.as_ref(), "", "", SANS_NUMERO), le.jj_mm())
+            }
+        })
+        .collect()
+}
+
+/// Le journal dit du contrat refait ce qu'il est (`remplace`) et lequel il remplace : celui parti sous le meme numero.
+fn marquer_le_remplacement(c: &mut ContratParti, r: &Remplacements, cle: &IdSalarie, p: &Paie) {
+    if remplace_un_contrat(r, cle, p) {
+        c.acte = Some(ActeDuContrat::Remplace);
+        c.remplace = p.engagement.numero.clone();
+    }
+}
+
 // ------------------------------------------------------------------ demander-signature
 
 /// Ce que rend `demander_signature` : les adresses servies, les contrats partis tels que le journal les note, et ce que
@@ -483,9 +548,9 @@ pub(crate) struct ContratsEnvoyes {
 
 /// Envoie a chaque salarie son contrat, avec le bouton « Je signe ».
 ///
-/// `remplace` : le contrat refait EN ENTIER, qui annule et remplace celui qui est deja parti -- une phrase en tete
-/// le dit. Refuse pour un contrat jamais parti, ou dont l'execution a commence : celui-la se modifie par un
-/// avenant. UN CONTRAT QU'UN COURRIEL A DEJA DEMANDE (le journal le dit, `DemandeDeSignature::rappel`) repart TEL
+/// UN CONTRAT PARTI, PAS SIGNE ET CHANGE DEPUIS se refait EN ENTIER (`remplacements_de`), quelle que soit sa date de
+/// debut : le nouveau annule et remplace celui qui est parti (une phrase en tete du PDF, une dans le message), et il
+/// n'est jamais un rappel. UN CONTRAT QU'UN COURRIEL A DEJA DEMANDE (le journal le dit, `DemandeDeSignature::rappel`) repart TEL
 /// QUEL, en rappel : objet « Rappel », une ligne de rappel, et le journal le dit, contrat par contrat ; ce qu'un rappel
 /// refuse, `verifier_demande` le dit avant le mot de passe.
 ///
@@ -493,7 +558,7 @@ pub(crate) struct ContratsEnvoyes {
 /// salaries). UN COURRIEL PAR SALARIE, UN PDF PAR COURRIEL, tous ses contrats dedans (une page par contrat), ecrit
 /// dans `sorties/<mois>/envoi/` avec les MEMES numeros que le fichier groupe.
 pub(crate) fn demander_signature(ctx: &Contexte, d: &DemandeDeSignature, client: &mut dyn Courriel) -> R<ContratsEnvoyes> {
-    let (mois, remplace) = (d.mois, d.remplace);
+    let mois = d.mois;
     // Chaque contrat sous le numero qu'il porte, ou celui qui lui serait donne : c'est celui-la qui part.
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois, None, &departs)?;
@@ -509,31 +574,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, d: &DemandeDeSignature, client:
     // autres partent. Les adresses se lisent avant d'ecrire le moindre PDF : un refus ne laisse rien sur le disque.
     let (par_salarie, noms_sans) = avec_et_sans_courriel(d.contrats(ctx, &paies)?)?;
 
-    let mut remplacements: Vec<((IdSalarie, Jour, NumeroContrat), (String, Jour))> = Vec::new();
-    if remplace {
-        let lignes = envois::journal::lire(&ctx.racine, None, None, None)?;
-        for (k, ps, _) in &par_salarie {
-            for p in ps {
-                let debut = p.engagement.contrat().debut();
-                // Le contrat qui part est remplace, lui (son numero) : un autre contrat du salarie n'a rien a remplacer.
-                let Some(parti) = envois::etats::contrat_parti(&lignes, k, p.engagement.numero.as_ref()) else {
-                    return Err(refus(format!("Le contrat de {} du {} n'est jamais parti : il n'a rien à remplacer, il s'envoie. Rien n'est parti.", k, debut.jj_mm_aaaa())));
-                };
-                if debut <= ctx.aujourdhui {
-                    return Err(refus(format!(
-                        "Le contrat de {} du {} a commencé : un contrat en cours d'exécution ne s'annule pas, il se modifie par un avenant. Rien n'est parti.",
-                        k,
-                        debut.jj_mm_aaaa()
-                    )));
-                }
-                let numero = numero_dit(parti.numero.as_ref(), "", "", SANS_NUMERO);
-                // Le contrat qui remplace se reconnait a son numero : sans numero, rien ne le designe.
-                if let Some(propre) = p.engagement.numero.as_ref() {
-                    remplacements.push(((k.clone(), debut, propre.clone()), (numero, parti.date())));
-                }
-            }
-        }
-    }
+    let remplacements = remplacements_de(ctx, mois, &par_salarie)?;
 
     let (signataire, raison) = signataire_et_raison(ctx)?;
     let expediteur = droit::fiche::Courriel::lire(&client.compte().to_lowercase())?;
@@ -545,6 +586,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, d: &DemandeDeSignature, client:
         let code = code_au_hasard(SorteDeDemande::Signature).map_err(|m| m.reclasser(Classe::Disque))?;
         // Le contrat qui en remplace un autre porte son propre nom : le PDF parti avant lui reste sur le disque.
         let (modeles, figes) = modeles_figes(ctx, ps)?;
+        let remplace = ps.iter().any(|p| remplace_un_contrat(&remplacements, cle, p));
         let pdf = sorties.ecrire(|s| {
             let pdf = documents::PieceDuMois::Contrat.dossier().sous(s).join(nom_du_pdf(cle, ps, &etiq, if remplace { "_remplace" } else { "" })?);
             documents::contrat::ecrire_contrat(ctx, ps, &modeles, &ent, &pdf, &remplacements)?;
@@ -597,11 +639,8 @@ pub(crate) fn demander_signature(ctx: &Contexte, d: &DemandeDeSignature, client:
         let rappels: Vec<bool> = ps.iter().map(|p| d.rappel(cle, p.engagement.numero.as_ref())).collect();
         let pieces: Vec<(String, bool)> = ps.iter().zip(&rappels).map(|(p, r)| (format!("le contrat n° {}", numero_de(p)), *r)).collect();
         (sujet, liste) = rappel_du_courriel(sujet, liste, &pieces, if ps.len() == 1 { RAPPEL_RELANCE } else { RAPPEL_RELANCE_PLURIEL });
-        if remplace {
-            liste.push_str(&format!(
-                "\n\n{} celui que tu as reçu avant, qui est réputé n'avoir jamais produit d'effet.",
-                if ps.len() == 1 { "Il annule et remplace" } else { "Chacun annule et remplace" }
-            ));
+        for dit in remplacements_dits(&remplacements, cle, ps) {
+            liste.push_str(&format!("\n\n{}", dit));
         }
         let message = message_de_signature(
             &Demande {
@@ -623,18 +662,13 @@ pub(crate) fn demander_signature(ctx: &Contexte, d: &DemandeDeSignature, client:
         )?;
         messages.push(message);
         for (((p, t), fige), rappel) in ps.iter().zip(&titres).zip(figes).zip(&rappels) {
-            let debut = p.engagement.contrat().debut();
             let mut c = entree_du_contrat(ctx, p, cle, &pdf, t, s_mois, &ent, fige)?;
             // Ce qu'il faut pour reconnaitre la reponse : le code, et l'adresse dont elle doit venir.
             c.code = Some(code.clone());
             c.adresse = Some(adresse.clone());
             c.relance = Some(*rappel);
             c.empreinte = Some(empreinte.clone());
-            if remplace {
-                c.acte = Some(ActeDuContrat::Remplace);
-                // Le contrat remplace est celui parti sous le meme numero (`envois::etats::contrat_parti`).
-                c.remplace = p.engagement.numero.as_ref().filter(|propre| remplacements.iter().any(|((s, d, n), _)| s == cle && *d == debut && n == *propre)).cloned();
-            }
+            marquer_le_remplacement(&mut c, &remplacements, cle, p);
             contrats.push(c);
         }
     }
@@ -711,12 +745,10 @@ pub(crate) fn avenants_sans_courriel_dit(noms: &[String]) -> String {
     }
 }
 
-/// LA DEMANDE DE SIGNATURE : le mois, ce qu'elle est (un contrat refait qui remplace celui qui est parti, ou non), les
-/// contrats choisis, et l'etat de chaque contrat du mois tel que `signature-apercu` le lit au journal (demande, par
+/// LA DEMANDE DE SIGNATURE : le mois, les contrats choisis, et l'etat de chaque contrat du mois tel que `signature-apercu` le lit au journal (demande, par
 /// courriel ou non, revenu, caduc) : c'est lui qui dit, contrat par contrat, ce qui part en rappel.
 pub(crate) struct DemandeDeSignature<'a> {
     pub mois: Mois,
-    pub remplace: bool,
     pub choisis: Choisis,
     pub etats_des_contrats: &'a [crate::contrats::ContratASigner],
     /// Les avenants qui partent apres ces contrats, dans le meme geste : l'envoi en fond les dit avec eux.
@@ -734,17 +766,22 @@ impl DemandeDeSignature<'_> {
         self.etats_des_contrats.iter().rev().find(|c| c.salarie == *salarie && c.numero.as_ref() == numero)
     }
 
+    /// Le contrat se refait : parti, pas signe, et change depuis (`ContratASigner::caduc` sans `en_avenant`).
+    fn refait(&self, salarie: &IdSalarie, numero: Option<&NumeroContrat>) -> bool {
+        self.etat(salarie, numero).is_some_and(|c| c.caduc && !c.en_avenant)
+    }
+
     /// UN RAPPEL : un courriel a deja demande de signer ce contrat (le journal le dit, `demande_par_courriel`). Un contrat
     /// refait qui annule et remplace est une autre piece : il n'est jamais un rappel.
     pub(crate) fn rappel(&self, salarie: &IdSalarie, numero: Option<&NumeroContrat>) -> bool {
-        !self.remplace && self.etat(salarie, numero).is_some_and(|c| c.demande_par_courriel)
+        !self.refait(salarie, numero) && self.etat(salarie, numero).is_some_and(|c| c.demande_par_courriel)
     }
 
     /// LES CONTRATS QUE LA DEMANDE FAIT PARTIR : ceux qu'elle choisit (`contrats_choisis`), sans les contrats deja
-    /// revenus signes, qui n'ont plus rien a signer ; un contrat refait qui annule et remplace peut remplacer un contrat
-    /// signe. S'il ne reste rien, la demande le dit.
+    /// revenus signes, qui n'ont plus rien a signer (un changement s'y dit par un avenant). S'il ne reste rien, la
+    /// demande le dit.
     fn contrats(&self, ctx: &Contexte, paies: &[Paie]) -> R<ParSalarie> {
-        let signes = if self.remplace { HashSet::new() } else { contrats_revenus_signes(ctx)? };
+        let signes = contrats_revenus_signes(ctx)?;
         let choisis = contrats_choisis(ctx, &self.choisis, self.mois, paies, &signes)?;
         if choisis.is_empty() {
             return Err(refus(aucun_contrat_a_envoyer(self.mois)));
@@ -775,9 +812,10 @@ pub(crate) fn verifier_demande(ctx: &Contexte, d: &DemandeDeSignature) -> R<Dema
     let mut verifiee = DemandeVerifiee { avertissements: Vec::new() };
     for (salarie, numero) in &cles {
         let numero = numero.as_ref();
-        if d.rappel(salarie, numero) {
-            verifier_rappel(d.etat(salarie, numero), numero)?;
-        } else if let Some(dit) = deja_parti_dit(d.etats_des_contrats, salarie, numero) {
+        if d.rappel(salarie, numero) || d.refait(salarie, numero) {
+            continue;
+        }
+        if let Some(dit) = deja_parti_dit(d.etats_des_contrats, salarie, numero) {
             verifiee.avertissements.push(dit);
         }
     }
@@ -802,19 +840,6 @@ fn avec_et_sans_courriel(choisis: ParSalarie) -> R<(ParSalarie, Vec<String>)> {
         return Err(refus(format!("{} Rien n'est parti.", sans_courriel_dit(&noms))));
     }
     Ok((avec, noms))
-}
-
-/// Un rappel ne vaut que pour un contrat a jour : il renvoie le meme contrat. Un contrat revenu signe n'arrive pas ici
-/// (`DemandeDeSignature::contrats`).
-fn verifier_rappel(c: Option<&crate::contrats::ContratASigner>, numero: Option<&NumeroContrat>) -> R<()> {
-    match c {
-        Some(c) if c.caduc => Err(refus(format!(
-            "Le contrat n° {} de {} a changé depuis son envoi : il se modifie par un avenant, il ne se redemande pas. Rien n'est parti.",
-            numero_dit(numero, "", "", SANS_NUMERO),
-            c.nom
-        ))),
-        _ => Ok(()),
-    }
 }
 
 // ------------------------------------------------------------------ les avenants
@@ -882,6 +907,9 @@ pub struct UnAvenant {
     pub destinataire: Option<droit::fiche::Courriel>,
     /// L'avenant deja parti et pas revenu, qui repart tel quel (`Repris`) ; aucun : un avenant neuf, ecrit ici.
     pub repris: Option<Repris>,
+    /// L'avenant neuf refait celui parti sous le meme numero, pas signe, le jour dit : un seul papier attend sa
+    /// signature, le message dit lequel signer.
+    pub remplace: Option<Jour>,
 }
 
 /// L'AVENANT DEJA PARTI ET PAS REVENU, qui repart tel quel : sa piece, dans `sorties/<mois>/envoi/`, et comment il est
@@ -998,13 +1026,15 @@ fn avenant_ecrit(
             f
         }
         None => sorties.ecrire(|s| {
+            // L'avenant qui en refait un autre porte son propre nom : le PDF parti avant lui reste sur le disque.
             let f = avenant.dossier().sous(s).join(format!(
-                "{}{}_{}_{}_{}.pdf",
+                "{}{}_{}_{}_{}{}.pdf",
                 documents::SorteDePieceProduite::Avenant.prefixe(),
                 a.numero,
                 salarie,
                 numero_de_fichier(a.contrat.as_ref()),
-                a.mois.etiquette()
+                a.mois.etiquette(),
+                if a.remplace.is_some() { "_remplace" } else { "" }
             ));
             // Le modele du contrat qu'il modifie, dont il suit l'avenant : celui avec lequel ce contrat est parti ; signe
             // hors du logiciel, celui que son engagement suit.
@@ -1156,6 +1186,13 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, par_salarie: &[(IdSalarie, Vec<Un
         }
         let pieces: Vec<(String, bool)> = aa.iter().map(|a| (format!("l'avenant n° {}", a.numero), a.rappel())).collect();
         (sujet, liste) = rappel_du_courriel(sujet, liste, &pieces, if aa.len() == 1 { RAPPEL_RELANCE_AVENANT } else { RAPPEL_RELANCE_AVENANTS });
+        // UN SEUL PAPIER ATTEND : l'avenant refait dit lequel signer.
+        for a in aa {
+            if let Some(le) = a.remplace {
+                let ce = if aa.len() == 1 { "Cet avenant".to_string() } else { format!("L'avenant n° {}", a.numero) };
+                liste.push_str(&format!("\n\n{} remplace celui envoyé le {} : c'est celui-ci qu'il faut signer.", ce, le.jj_mm()));
+            }
+        }
         if !joints.is_empty() {
             liste = format!("{}\nTon contrat signé est joint aussi, pour que tu l'aies sous les yeux.", liste);
         }

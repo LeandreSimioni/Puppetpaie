@@ -108,8 +108,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer l'avenant d'un contrat : ce qui change, par article ou en clair.",
         charge: &ChargeAvenant::CHARGE,
         exemple: r#"{"salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01"}"#,
-        rend: "le contrat (contrat, date_contrat, signe ; ailleurs : signé hors du logiciel, et contrat_signe : chemin du dossier de son PDF, deposes, phrase), numero de l'avenant, effet, modifications (numero et article, avant, apres ; phrase en clair sans numero), avenants (et la phrase de chacun), destinataire, titre (le contrat comme l'avenant le nomme), situation, encarts ; les envois ouverts, gestes, chacun un geste (route demander-signature, charge, libellé, rang, cases, demande du mot de passe) : annule et remplace (le contrat pas commencé), et le principal par son rang (envoyer l'avenant, sa case avenants : l'avenant et sa date d'effet, proposée d'abord), aucun quand rien ne change, sans boîte courriel ou sans signature de l'employeur posée (un encart le dit) ; cases (celle de l'envoi de l'avenant, des rangées : chacune sa date d'effet)",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, le début et le numéro d'un contrat parti à la signature ou signé hors du logiciel" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
+        rend: "le contrat (contrat, date_contrat, signe ; ailleurs : signé hors du logiciel, et contrat_signe : chemin du dossier de son PDF, deposes, phrase), numero de l'avenant, effet, modifications (numero et article, avant, apres ; phrase en clair sans numero), avenants (et la phrase de chacun), destinataire, titre (le contrat comme l'avenant le nomme), situation, encarts ; les envois ouverts, gestes, chacun un geste (route demander-signature, charge, libellé, rang, cases, demande du mot de passe) : le principal par son rang (envoyer l'avenant, sa case avenants : l'avenant et sa date d'effet, proposée d'abord), aucun quand rien ne change, sans boîte courriel ou sans signature de l'employeur posée (un encart le dit) ; cases (celle de l'envoi de l'avenant, des rangées : chacune sa date d'effet)",
+        refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, le début et le numéro d'un contrat signé, ici ou hors du logiciel (un contrat parti pas signé se refait)" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
@@ -206,8 +206,8 @@ impl ValeurDeLaCharge<ParSaForme> for AvenantVoulu {
 charge! {
     motdepasse = crate::declaration::dit("Mot de passe du logiciel", "le mot de passe du logiciel ; sans lui, le moteur le demande à un humain");
     /// La charge de `demander-signature` : le mois, les contrats choisis (`contrats` ; `salaries` : tous les contrats de
-    /// ces salaries ; rien : tous ceux du mois), les avenants coches, un contrat refait (`remplace`) ; absents, ils ne sont
-    /// pas demandes. Ce qui part en rappel, le journal le dit, pas la charge. Le mot de passe du logiciel tape pour l'envoi
+    /// ces salaries ; rien : tous ceux du mois), les avenants coches ; absents, ils ne sont pas demandes. Ce qui part en
+    /// rappel, et le contrat qui se refait (parti, pas signe, et change depuis), le journal le dit, pas la charge. Le mot de passe du logiciel tape pour l'envoi
     /// est a l'enveloppe.
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeSignature {
@@ -218,15 +218,13 @@ charge! {
         pub(crate) avenants: Option<Vec<AvenantVoulu>> = AVENANTS,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub(crate) salaries: Option<Vec<droit::contexte::IdSalarie>> = dit("Salariés", "tous les contrats de ces salariés").avancee(),
-        #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) remplace: Option<bool> = dit("Annule et remplace", "vrai : un contrat refait qui annule et remplace le précédent").avancee(),
     }
 }
 
 impl ChargeSignature {
     /// Les contrats de `mois` choisis par `contrats`.
     pub(crate) fn des_contrats(mois: Mois, contrats: Vec<ContratVise>) -> ChargeSignature {
-        ChargeSignature { mois, contrats: Some(contrats), avenants: None, salaries: None, remplace: None }
+        ChargeSignature { mois, contrats: Some(contrats), avenants: None, salaries: None }
     }
 
     /// Les avenants coches ; aucun s'ils ne sont pas dits.
@@ -235,11 +233,6 @@ impl ChargeSignature {
             Some(a) => a,
             None => &[],
         }
-    }
-
-    /// Un contrat refait (qui annule et remplace) est-il demande ?
-    fn remplace(&self) -> bool {
-        self.remplace == Some(true)
     }
 
     /// Les avenants coches de `mois`.
@@ -280,11 +273,9 @@ impl ChargeSignature {
             _ => "les contrats et avenants",
         };
         let mois = socle::texte::de(&self.mois.libelle(socle::mois::Graphie::Accentuee));
-        let geste = match (self.remplace(), qui.as_slice()) {
-            (true, [un]) => format!("envoyer à la signature le contrat refait de {}, qui annule et remplace le précédent", ctx.nomme(un)),
-            (true, _) => format!("envoyer à la signature les contrats refaits {}, qui annulent et remplacent les précédents", mois),
-            (false, [un]) => format!("envoyer à la signature {} de {}", pieces, ctx.nomme(un)),
-            (false, _) => format!("envoyer à la signature {} choisis {}", pieces, mois),
+        let geste = match qui.as_slice() {
+            [un] => format!("envoyer à la signature {} de {}", pieces, ctx.nomme(un)),
+            _ => format!("envoyer à la signature {} choisis {}", pieces, mois),
         };
         crate::coffre::demande(&ctx.racine, &geste)
     }
@@ -896,9 +887,9 @@ pub(crate) fn contrat_recu(ctx: &Contexte, c: &ChargeRecu, qui: &str, courriel: 
 
 // ------------------------------------------------------------------ contrats-imprimer et demander-signature
 
-/// UN CONTRAT PARTI PUIS CHANGE NE REPART PAS EN CONTRAT : signe ou non, commence ou non, il se modifie par un avenant
-/// (`signature-apercu` le dit, `en_avenant`). Refus quand un contrat vise expressement (`contrats`, `salaries`) en est un ;
-/// rien n'est ecrit.
+/// UN CONTRAT SIGNE PUIS CHANGE NE REPART PAS EN CONTRAT : il se modifie par un avenant (`signature-apercu` le dit,
+/// `en_avenant`). Refus quand un contrat vise expressement (`contrats`, `salaries`) en est un -- il a pu revenir signe a
+/// l'instant (`releve_avant_de_refaire`) ; rien n'est ecrit. Un contrat parti pas signe et change, lui, se refait.
 fn refuser_les_contrats_partis(ctx: &Contexte, mois: Mois, choisis: &Choisis) -> R<()> {
     if choisis.contrats.is_none() && choisis.salaries.is_none() {
         return Ok(());
@@ -910,7 +901,7 @@ fn refuser_les_contrats_partis(ctx: &Contexte, mois: Mois, choisis: &Choisis) ->
             || choisis.contrats.as_ref().is_some_and(|l| l.iter().any(|(s, d, n)| s == salarie && *d == debut && n.as_ref().is_none_or(|n| Some(n) == numero)));
         if vise {
             return Err(refus(format!(
-                "Le contrat de {} est déjà parti et l'engagement a changé depuis : il se modifie par un avenant, que la boîte « Faire signer les contrats » propose. Rien n'est parti.",
+                "Le contrat de {} est signé et l'engagement a changé depuis : il se modifie par un avenant, que la boîte « Faire signer les contrats » propose. Rien n'est parti.",
                 c.nom
             )));
         }
@@ -918,11 +909,24 @@ fn refuser_les_contrats_partis(ctx: &Contexte, mois: Mois, choisis: &Choisis) ->
     Ok(())
 }
 
+/// AVANT DE REFAIRE UN PAPIER QUI ATTEND SA SIGNATURE, la boite se releve (`releve_signatures::relever_signatures`) : la
+/// reponse « Je signe » est peut-etre arrivee, et un papier signe se modifie par un avenant, il ne se refait pas. Rien ne
+/// se releve quand aucun papier parti n'est a refaire. Rend l'etat des contrats du mois, lu apres la releve.
+fn releve_avant_de_refaire(ctx: &Contexte, mois: Mois) -> R<Vec<ContratASigner>> {
+    let contrats = signature_apercu(ctx, mois, None)?.contrats;
+    if !contrats.iter().any(|c| c.caduc && c.en_attente) {
+        return Ok(contrats);
+    }
+    crate::gestes::releve_signatures::relever_signatures(ctx, None, None, INTERFACE)?;
+    Ok(signature_apercu(ctx, mois, None)?.contrats)
+}
+
 /// `contrats-imprimer` (`signature::contrats_imprimer`) : les contrats choisis et les avenants coches, imprimes ensemble ;
 /// sans contrat choisi, seuls les avenants s'impriment. `qui` : la ligne du journal (l'horloge d'une compagnie fictive
 /// passe le sien).
 pub(crate) fn contrats_imprimer(ctx: &Contexte, c: ChargeSignature, qui: &str) -> R<Imprimes> {
     c.aucun_coche()?;
+    releve_avant_de_refaire(ctx, c.mois)?;
     let avenants = par_salarie(c.avenants().iter().map(|v| avenant_neuf(ctx, v)).collect::<R<_>>()?);
     let choisis = c.choisis();
     refuser_les_contrats_partis(ctx, c.mois, &choisis)?;
@@ -979,7 +983,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, c: ChargeSignature, motdepasse:
     c.aucun_coche()?;
     let avenants = c.avenants();
     let des_contrats = avenants.is_empty() || c.contrats_choisis();
-    let etats_des_contrats = signature_apercu(ctx, c.mois, None)?.contrats;
+    let etats_des_contrats = releve_avant_de_refaire(ctx, c.mois)?;
     // Un avenant sans objet ou une date d'effet illisible refuse le tout, avant que rien ne parte.
     avenants_a_envoyer(ctx, avenants, &etats_des_contrats)?;
     let demande_du_mot_de_passe = c.demande(ctx)?;
@@ -987,10 +991,8 @@ pub(crate) fn demander_signature(ctx: &Contexte, c: ChargeSignature, motdepasse:
     let mut r = ContratsEnvoyes::default();
     if des_contrats {
         let choisis = c.choisis();
-        if !c.remplace() {
-            refuser_les_contrats_partis(ctx, c.mois, &choisis)?;
-        }
-        let demande = crate::gestes::signature::DemandeDeSignature { mois: c.mois, remplace: c.remplace(), choisis, etats_des_contrats: &etats_des_contrats, avenants_ensuite: avenants.len() };
+        refuser_les_contrats_partis(ctx, c.mois, &choisis)?;
+        let demande = crate::gestes::signature::DemandeDeSignature { mois: c.mois, choisis, etats_des_contrats: &etats_des_contrats, avenants_ensuite: avenants.len() };
         // Un refus se dit d'abord : la boite et la preuve ne se demandent que pour ce qui part.
         let verifiee = crate::gestes::signature::verifier_demande(ctx, &demande)?;
         let mut client = ouvrir()?;
@@ -1070,7 +1072,7 @@ fn avenants_a_envoyer(ctx: &Contexte, voulus: &[AvenantVoulu], etats: &[ContratA
         let attend = etats
             .iter()
             .find(|c| c.salarie == v.salarie && c.contrat.debut() == v.debut && numero.is_none_or(|n| c.numero.as_ref() == Some(n)))
-            .filter(|c| c.avenant_attendu && c.en_attente);
+            .filter(|c| c.avenant_attendu && !c.caduc);
         avenants.push(match attend {
             Some(c) => avenant_repris(ctx, c)?,
             None => avenant_neuf(ctx, v)?,
@@ -1086,7 +1088,7 @@ fn avenant_neuf(ctx: &Contexte, v: &AvenantVoulu) -> R<UnAvenant> {
     let apercu = avenant_apercu(ctx, &ChargeAvenant { salarie: v.salarie.clone(), debut: v.debut, numero: v.numero.clone(), mois: v.mois })?;
     if apercu.modifications.is_empty() {
         return Err(refus(format!(
-            "{}, contrat du {} : le contrat parti dit déjà ce que dit l'engagement, pas d'avenant à faire. Rien n'est parti.",
+            "{}, contrat du {} : le contrat signé dit déjà ce que dit l'engagement, pas d'avenant à faire. Rien n'est parti.",
             apercu.nom,
             v.debut.jj_mm_aaaa()
         )));
@@ -1107,6 +1109,8 @@ fn avenant_neuf(ctx: &Contexte, v: &AvenantVoulu) -> R<UnAvenant> {
         modifications: apercu.modifications.into_iter().map(|m| m.modification).collect(),
         destinataire: apercu.destinataire,
         repris: None,
+        // Un seul papier attend sa signature : l'avenant parti sous ce numero et pas signe se refait sous lui.
+        remplace: apercu.avenants.iter().map(|a| &a.parti).rev().find(|a| a.numero == Some(apercu.numero) && a.signe.is_none()).map(|a| a.quand.jour()),
     })
 }
 
@@ -1131,6 +1135,7 @@ fn avenant_repris(ctx: &Contexte, c: &ContratASigner) -> R<UnAvenant> {
         modifications: a.modifications.clone(),
         destinataire: c.destinataire.clone(),
         repris: Some(Repris { fichier: a.fichier.clone(), deja }),
+        remplace: None,
     })
 }
 
