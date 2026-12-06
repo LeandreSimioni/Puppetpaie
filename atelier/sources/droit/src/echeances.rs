@@ -1,4 +1,4 @@
-//! LES ECHEANCES D'UN ENGAGEMENT, tirees des textes deposes : la DPAE et la remise du contrat. Celle
+//! LES ECHEANCES D'UN ENGAGEMENT, tirees des textes deposes : la DPAE, la remise du contrat et l'avenant ecrit. Celle
 //! de la DSN est dans `declarations::echeance_dsn`.
 //!
 //! - LA DPAE : « L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative » (code du travail, L. 1221-10,
@@ -7,6 +7,10 @@
 //! - LE CONTRAT : « Le contrat de travail est transmis au salarié, au plus tard, dans les deux jours ouvrables suivant
 //!   l'embauche » (L. 1242-13, `atelier/reference/sources/code-du-travail/xml/L1242-13.xml`) ; une convention plus
 //!   exigeante l'avance (`clauses-conventionnelles-base.json`, `remise_du_contrat` de sa couche : la 1285, titre XV).
+//! - L'AVENANT : « toute modification des éléments précités doit faire l'objet d'un avenant écrit au plus tard 15 jours
+//!   ouvrés après l'accord verbal des parties » (3090, art. 7.1, des seuls contrats à durée indéterminée ; 1285, V.3,
+//!   de tout contrat ; `avenant_ecrit` de leur couche). INFERENCE : l'accord est date par la premiere validation qui a
+//!   change ce que disait le dernier papier signe (`engagement::etats::AFaire::Avenant`, `accord`).
 //!
 //! INFERENCE : un jour ouvrable est un jour du lundi au samedi qui n'est pas un ferie chome de la compagnie
 //! (`socle::date::JoursOuvrables`, sur `feries::chomes` ; L. 3141-3) ; « dans les deux jours ouvrables suivant l'embauche » se compte a partir du
@@ -109,6 +113,20 @@ const REMISE_SELON_LA_LOI: JoursOuvrables = JoursOuvrables::de(2);
 /// La DPAE d'un engagement qui commence le `debut` : avant ce jour (L. 1221-10).
 pub fn dpae(debut: &Jour) -> Echeance {
     Echeance::du_jour(*debut, Tournure::AvantLe, "Code du travail, art. L. 1221-10 (atelier/reference/sources/code-du-travail/xml/L1221-10.xml)".into())
+}
+
+/// L'AVENANT ECRIT d'un accord des parties du jour `accord` : au plus tard tant de jours ouvres apres lui, quand la
+/// couche de la convention `idcc` le dit (3090, art. 7.1 ; 1285, V.3 : « au plus tard 15 jours ouvrés après l'accord
+/// verbal des parties »), pour la nature de contrat que l'article vise (`duree_indeterminee` : le contrat est a duree
+/// indeterminee ; la 3090 ne le dit que de ceux-la). `None` : la convention ne fixe pas de delai pour ce contrat, et
+/// aucun texte depose n'en donne.
+pub fn avenant_ecrit(accord: &Jour, duree_indeterminee: bool, idcc: Option<&crate::fiche::Idcc>, chomes: Option<crate::fiche::JoursFeriesChomes>) -> R<Option<Echeance>> {
+    let Some(a) = crate::clauses::releve(idcc)?.and_then(|c| c.avenant_ecrit) else { return Ok(None) };
+    if a.duree_indeterminee_seulement && !duree_indeterminee {
+        return Ok(None);
+    }
+    let jour = a.jours_ouvres_apres.apres(*accord, |an| crate::feries::chomes(an, chomes))?;
+    Ok(Some(Echeance::du_jour(jour, Tournure::AuPlusTardLe, format!("{}, art. {}", crate::clauses::nom(idcc), a.article))))
 }
 
 /// La remise du contrat a duree determinee d'un engagement qui commence le `debut` : deux jours ouvrables apres

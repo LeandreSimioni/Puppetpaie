@@ -89,6 +89,7 @@ routes! {
         DemanderSignature = "demander-signature",
         PiecesParties = "pieces-parties",
         AvenantApercu = "avenant-apercu",
+        PapierApercu = "papier-apercu",
         ContratsImprimer = "contrats-imprimer",
         ContratRecu = "contrat-recu",
         PoserCourriel = "poser-courriel",

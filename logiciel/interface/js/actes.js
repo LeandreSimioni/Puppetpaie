@@ -537,17 +537,19 @@ async function boiteSignature(charge) {
     ${a.avertissements.map((x) => `<div class="encart info">${echapper(x)}</div>`).join("")}
     ${!contrats.length ? (a.rien_a_envoyer ? `<p class="discret">${echapper(a.rien_a_envoyer)}</p>` : "") : `<div class="liste-choix">
       ${contrats.map((c, i) => `
-        <label class="choix">
-          <input type="checkbox" class="s-qui" value="${echapper(c.salarie)}" data-i="${i}"
-                 ${c.coche ? "checked" : ""}>
+        <${c.question ? "div" : "label"} class="choix">
+          ${c.question ? "" : `<input type="checkbox" class="s-qui" value="${echapper(c.salarie)}" data-i="${i}"
+                 ${c.coche ? "checked" : ""}>`}
           <span><b>${echapper(c.nom)}</b> — ${echapper(c.spectacle)},
             ${echapper(c.periode_dit)}
             ${c.numero_dit ? `<span class="discret">(${echapper(c.numero_dit)})</span>` : ""}
             ${a.boite_liee && c.destinataire ? `<br><span class="discret">${echapper(c.destinataire)}</span>` : ""}
             ${c.courriel ? `<br><span class="s-courriel" data-i="${i}">${boutonsDesGestes([c.courriel])}</span>` : ""}
-            ${c.pastille ? `<br>${pastilleDeLEtat(c.pastille)}` : ""}${c.voir_avenant ? `
-              <button class="lien s-avenant" data-i="${i}">${echapper(c.voir_avenant.libelle)}</button>` : ""}</span>
-        </label>`).join("")}
+            ${c.pastille ? `<br>${pastilleDeLEtat(c.pastille)}` : ""}${c.voir ? `
+              <button class="lien s-avenant" data-i="${i}">${echapper(c.voir.libelle)}</button>` : ""}
+            ${c.question ? `<div class="encart s-question" data-i="${i}"><b>${echapper(c.question.question)}</b>
+              <div class="actions">${boutonsDesGestes(c.question.gestes)}</div></div>` : ""}</span>
+        </${c.question ? "div" : "label"}>`).join("")}
     </div>`}
     <div class="actions" id="s-departs">
       <button class="secondaire" onclick="fermerBoite()">Fermer</button>
@@ -594,12 +596,24 @@ async function boiteSignature(charge) {
       boiteSignature({ mois, salaries: gardes });
     });
   });
-  // L'aperçu de son avenant, tel que la route le nomme (`voir_avenant`).
+  // LA QUESTION D'UN PAPIER IMPRIMÉ QUI SE REFAIT (`question`) : ses deux réponses sont des gestes de la route ; oui, il
+  // se note reçu signé et la boîte se rouvre (l'avenant s'y propose) ; non, il se refait : imprimé, son PDF s'ouvre.
+  document.querySelectorAll(".s-question").forEach((el) => {
+    const c = contrats[+el.dataset.i];
+    brancherLesGestes(el, c.question.gestes, { titre: c.nom }, async (r) => {
+      fermerBoite();
+      if (r.chemin) await ouvrirEtDire(r.chemin, r.phrase);
+      else dire(r.phrase, "envoye");
+      await rafraichirActions();
+      boiteSignature({ mois });
+    });
+  });
+  // Ce qui partirait, tel qu'il partirait (`voir`, un geste de la route) : son PDF s'ouvre à côté, la boîte reste telle
+  // quelle.
   document.querySelectorAll(".s-avenant").forEach((b) => {
     b.onclick = (ev) => {
       ev.preventDefault();                 // le bouton est dans un <label>
-      fermerBoite();
-      ouvrirGeste(contrats[+b.dataset.i].voir_avenant, mois);
+      faireLeGeste(contrats[+b.dataset.i].voir, {}, (r) => ouvrirEtDire(r.chemin), b);
     };
   });
 }
@@ -621,6 +635,7 @@ async function boiteContratsEnAttente(mois, fait) {
     <h3>${echapper(a.titre_en_attente)}</h3>
     ${moisEnGros(mois)}
     ${encart(a.signature_en_attente)}
+    ${[...(a.releve ? a.releve.incidents : []), ...(a.n_attend_plus || [])].map((x) => `<div class="encart info">${echapper(x)}</div>`).join("")}
     ${fait ? `<div class="encart info" id="a-fait">${echapper(fait.texte)}
       <button class="lien" id="a-annuler">${echapper(fait.annuler.libelle)}</button></div>` : ""}
     ${!contrats.length ? `<p class="discret">${echapper(a.rien_en_attente)}</p>` : `<div class="liste-choix">
@@ -629,7 +644,8 @@ async function boiteContratsEnAttente(mois, fait) {
           <span><b>${echapper(c.nom)}</b> — ${echapper(c.spectacle)},
             ${echapper(c.periode_dit)}
             ${c.numero_dit ? `<span class="discret">(${echapper(c.numero_dit)})</span>` : ""}
-            <br>${pastilleDeLEtat(c.pastille)}</span>
+            <br>${pastilleDeLEtat(c.pastille)}${c.voir_parti ? `
+              <button class="lien a-voir" data-i="${i}">${echapper(c.voir_parti.libelle)}</button>` : ""}</span>
           <span class="gestes-contrat">
             <button class="primaire petit a-recu" data-i="${i}">${echapper(c.recu.libelle)}</button>
             ${c.relancer ? `<button class="secondaire petit a-relancer" data-i="${i}"
@@ -660,6 +676,10 @@ async function boiteContratsEnAttente(mois, fait) {
         boiteContratsEnAttente(mois, { texte: r.phrase, annuler: r.annuler });
       } catch (e) { rendre(); dire(e, "erreur"); }
     };
+  });
+  // Le papier qui attend, tel qu'il est parti (`voir_parti`).
+  document.querySelectorAll(".a-voir").forEach((b) => {
+    b.onclick = () => ouvrirGeste(contrats[Number(b.dataset.i)].voir_parti, mois);
   });
   document.querySelectorAll(".a-relancer").forEach((b) => {
     b.onclick = async () => {
@@ -712,7 +732,7 @@ async function boiteAvenant(mois, salarie, debut, numero) {
     ${a.cases.length ? `<div id="av-cases">${grilleDesCases(a.cases.map(caseDeRoute).join(""), "", false)}</div>` : ""}
     ${a.contrat_signe ? `<div class="encart info">${echapper(a.contrat_signe.phrase)}
       <button class="lien" id="av-dossier">Ouvrir son dossier</button></div>` : ""}
-    <p class="discret"><a href="#" id="av-pieces">Ce qui est parti</a></p>
+    <p class="discret">${a.voir ? `<button class="lien" id="av-voir">${echapper(a.voir.libelle)}</button> · ` : ""}<a href="#" id="av-pieces">Ce qui est parti</a></p>
     <div class="actions" id="av-envois">
       <button class="secondaire" onclick="fermerBoite()">Fermer</button>
       ${boutonsDesGestes(gestes)}
@@ -725,6 +745,10 @@ async function boiteAvenant(mois, salarie, debut, numero) {
     ev.preventDefault();
     ouvrirEtDire(a.contrat_signe.chemin, "", true);
   };
+  // L'AVENANT TEL QU'IL PARTIRAIT (`voir`, un geste de la route) : son PDF s'ouvre à côté, la boîte reste telle quelle ;
+  // la case qu'il déclare (la date d'effet tapée) se prend dans celles que la route rend, comme pour un envoi.
+  const voir = document.getElementById("av-voir");
+  if (voir) voir.onclick = () => faireLeGeste({ ...a.voir, charge: (a.voir.cases.length && chargeDuGeste(cases, a.voir)) || a.voir.charge, cases: [] }, {}, (r) => ouvrirEtDire(r.chemin), voir);
   document.getElementById("av-pieces").onclick = (ev) => {
     ev.preventDefault();
     fermerBoite();

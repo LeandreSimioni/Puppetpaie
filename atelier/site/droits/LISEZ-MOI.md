@@ -18,8 +18,18 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     Avec une date anniversaire, la période remonte de 30 jours en 30 jours (42 h de plus chaque fois) quand les 12
     mois ne suffisent pas, et la réponse dit ses jours et les heures exigées, ou qu'en remontant il en manque encore ;
     ces phrases sont celles de la route. Quand des paies ne sont pas comptées faute d'une valeur, une ligne orange le
-    dit dessous (`attend`). Dans son coin, le témoin : rien quand c'est à jour, « recalcul… » qui tourne tant que la
-    page attend le moteur (il se charge, il calcule, une image se lit) ;
+    dit dessous (`attend`). Pendant une lecture (la maquette de Léandre du 06/12/2026), à la place de cette ligne et
+    sous un trait fin, la lecture en cours : « Lecture de vos pièces en cours », puis ses étapes, chacune sa coche
+    verte faite, le cercle qui tourne en cours, un point gris à venir : « Ouverture des fichiers : 115 pièces » (les
+    fichiers déposés, zips ouverts), « Tri : 75 pièces lues, 40 scannées à lire » (les pièces que la route rend, et
+    celles qu'elle dit `sur_image`), « Lecture des pièces scannées : 12 sur 40 » et sa barre (les pages reconnues sur
+    les pages que la route donne), « Calcul des heures ». « Compter quand même » lance « Lecture de la pièce en
+    cours », le nom de la pièce, la lecture de ses pages si la route la dit en image, puis le calcul ; un calcul sans
+    pièce à lire (une case changée) ne montre que « Calcul des heures ». Pendant la lecture, le compteur peut bouger,
+    rien d'orange n'arrive, et le reste de l'écran ne se redessine pas : il se redessine d'un coup quand elle finit, et
+    la lecture laisse sa place à `attend`. Une lecture appelle la route, reconnaît toutes les images qu'elle dit
+    l'une après l'autre sans la rappeler entre deux, puis l'appelle encore (les mots d'une image ne changent pas
+    quelles pièces sont en image : un tour suffit) ;
   - tant qu'aucune pièce n'est déposée, le dépôt vient avant les paies (la route le range ainsi) ;
   - « Vos paies des 12 derniers mois » (`paies`) : sur un grand écran un tableau, sur un téléphone une carte par
     paie, chaque valeur son libellé au-dessus ; les lignes prévues s'y saisissent (une ligne vide attend en bas ; leur
@@ -37,8 +47,9 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     chacun sous son nom, sans ses dossiers, comme s'il avait été glissé seul (un zip dedans de même, sur quatre
     niveaux), sans ce que le Mac ou Windows y ajoutent seuls ; un zip qu'elle n'ouvre pas (chiffré, ZIP64, abîmé, une
     entrée dont le CRC ne correspond pas…) se pose tel quel, et la route dit ce qu'elle en sait. Une ligne par pièce, de la plus récente à la plus ancienne (l'ordre de la route) : sa marque (✓ lue, ! à faire, – non prise), son
-    nom, la phrase de la route, « Remplir à la main » quand la route l'offre, « Retirer » ; une pièce que la page lit
-    encore dit « lecture… ». Sous un bulletin déposé dont une paie est sous le minimum de sa convention, sur fond
+    nom, la phrase de la route, « Remplir à la main » quand la route l'offre, « Retirer ». Sur un ordinateur, des
+    fichiers glissés au-dessus de la page font de toute la fenêtre la zone de dépôt (« Lâchez vos pièces », « n'importe
+    où dans la page ») : lâchés n'importe où, ils s'ajoutent comme par la zone, où l'on clique pour choisir. Sous un bulletin déposé dont une paie est sous le minimum de sa convention, sur fond
     ambre, la phrase de la route (`minimums` : « Sous le minimum de la convention : 98,70 € le cachet (artiste
     musicien, convention 3090) ») et son lien « ▸ l'article », qui ouvre `puppetpaie.fr/convention/` à l'article
     dans un nouvel onglet (la même adresse que la bulle « i » du logiciel). Quand le bulletin ne permet pas de comparer
@@ -105,8 +116,9 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   route dit lu, et les cases que la route dit de sa rangée (`corrige.parties` : ses jours aussi, sous ses heures, avec
   leur libellé) s'y saisissent comme celles d'une ligne prévue ; la croix la referme. La case des corrections est
   toujours dans les paies (`corrections`), comme celle des lignes prévues : ce qu'on y a dit se garde au rechargement,
-  même pendant qu'une image se relit.
-  Pendant la reconnaissance (quelques secondes par page), la ligne de la pièce dit « lecture… » et le témoin tourne. Les fichiers de la
+  même pendant qu'une lecture est en cours.
+  Pendant la reconnaissance (quelques secondes par page), la case de la réponse dit, sous le compteur, la lecture des
+  pièces scannées et sa barre, page par page ; la liste des pièces ne se redessine qu'à la fin. Les fichiers de la
   reconnaissance sont sous `ocr/`, servis par le site, et ne se chargent qu'à la première pièce en image ; rien ne
   s'en garde ailleurs que dans l'onglet (ni cache, ni IndexedDB : `cacheMethod: "none"`). Le logiciel
   (`logiciel/interface/`) n'en a pas.

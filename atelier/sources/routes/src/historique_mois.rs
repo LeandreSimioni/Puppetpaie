@@ -326,8 +326,8 @@ fn revenu_lu(ctx: &Contexte, ligne: &Ligne, r: &envois::journal::RetourContrat) 
 /// LE FAIT QU'UNE LIGNE DU JOURNAL DIT, en une phrase (`envois::etats::fait` : son acte, quand il est parti, et ce qui en
 /// est revenu), dans le ton de ce qui en est revenu (`etat_de_la_ligne`) : refuse, en attente du bilan, ou fait. Le cadre
 /// du mois (`etapes::OuEnEstLeMois`) le dit de sa derniere ligne.
-pub(crate) fn fait_du_journal(ctx: &Contexte, l: &Ligne, lignes: &[Ligne]) -> crate::Encart {
-    let phrase = etats::fait(&acte(ctx, l), l, &etats::contrats_recus(lignes), &etats::avenants_par_contrat(lignes));
+pub(crate) fn fait_du_journal(ctx: &Contexte, l: &Ligne) -> crate::Encart {
+    let phrase = etats::fait(&acte(ctx, l), l);
     crate::Encart::de(etat_de_la_ligne(l), String::new(), phrase)
 }
 
@@ -366,7 +366,10 @@ pub(crate) fn acte(ctx: &Contexte, l: &Ligne) -> String {
         Ligne::Dpae(_) => "DPAE".into(),
         Ligne::Documents(_) => "Documents aux salariés".into(),
         Ligne::ContratSignature(e) => {
-            let piece = if e.detail.acte == Some(envois::journal::ActeDuContrat::Avenant) { "Avenant" } else { "Contrat" };
+            // Ce qu'est chaque papier, sa cle le dit (`ContratParti::piece`) : une ligne qui ne fait partir que des avenants
+            // dit « Avenant ».
+            let que_des_avenants = !e.detail.contrats.is_empty() && e.detail.contrats.iter().all(|c| c.piece() != envois::journal::PieceDuContrat::Contrat);
+            let piece = if que_des_avenants { "Avenant" } else { "Contrat" };
             // « Avenants envoyés à la signature » : la piece et son depart s'accordent au nombre de ce que la ligne porte.
             let (s, place) = if e.detail.contrats.len() > 1 { ("s", etats::PlaceDeLaRemise::RecitPluriel) } else { ("", etats::PlaceDeLaRemise::Recit) };
             let remis = etats::mot_de_la_remise(Some(e.detail.remise), place);
@@ -526,8 +529,9 @@ fn documents(ctx: &Contexte, mois: Mois, lignes: &[Ligne]) -> R<Vec<Document>> {
         }
         // Le dossier du mois de ce qu'il est : sa piece, ou les sorties du mois pour le fichier d'un depot ou un fichier pose.
         let chemin = quoi.dossier().chemin(mois).joint(&nom);
-        // Le bouton du geste dit le nom du document, tel que l'ecran le montre.
-        let refaire = crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier: nom.clone() }, None, nom_lisible(ctx, nom.texte()));
+        // Le bouton est le nom du document, que l'ecran montre deja (`Document::nom`) ; le libelle du geste le dit en
+        // mots : un nom de fichier (`Avenant1_…pdf`) n'est pas une phrase de l'ecran (`affiche::defaut`).
+        let refaire = crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier: nom.clone() }, None, "Ouvrir".into());
         out.push(Document { sorte: rubrique_de(nom.texte()), salarie: None, chemin, refaire: Some(refaire), nom: nom.into() });
     }
     // LES BULLETINS QUE L'ANCIEN LOGICIEL A FAITS, tels que l'import les garde : ce sont les bulletins du mois.
@@ -1254,8 +1258,6 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
 fn historique(ctx: &Contexte, le_mois: Mois) -> R<Historique> {
     // Les lignes du mois ; un signalement porte le mois de son evenement.
     let lignes = envois::journal::lire(&ctx.racine, None, Some(le_mois), None).map_err(|m| m.reclasser(Classe::Disque))?;
-    let recus = etats::contrats_recus(&lignes);
-    let avenants = etats::avenants_par_contrat(&lignes);
     let mut envois = Vec::new();
     for l in lignes.iter() {
         // Ce qui est revenu, sur la ligne de chaque envoi : un contrat signe, une fiche remplie (ou la demande abandonnee),
@@ -1294,7 +1296,7 @@ fn historique(ctx: &Contexte, le_mois: Mois) -> R<Historique> {
             destinataire: dit(l.destinataire()).map(String::from),
             identite: identite(ctx, l),
             pastille: pastille_de_la_ligne(l),
-            resume: etats::resume(Some(l), &recus, &avenants),
+            resume: etats::resume(Some(l)),
             retours_dit: (l.flux().is_some() && retours.is_empty()).then_some("Aucun retour"),
             retours,
         });

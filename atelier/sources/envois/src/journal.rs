@@ -203,26 +203,29 @@ fn abime_a(p: &Path, n: usize, quoi: &str) -> Echec {
 }
 
 impl Tenu {
-    /// Replie un enregistrement (`n` : sa ligne dans le fichier, pour le dire s'il ne se lit pas).
-    fn replier(&mut self, e: Enregistrement, n: usize, p: &Path) -> R<()> {
+    /// Replie un enregistrement (`n` : sa ligne dans le fichier, pour le dire s'il ne se lit pas). Vrai quand ce qui
+    /// revient change ce qui est parti (`departs`) : une declaration refusee au bilan, un papier revenu signe (sa
+    /// signature se lit sur sa ligne, `Depart::signe`, et la ligne s'est notee avant son retour).
+    fn replier(&mut self, e: Enregistrement, n: usize, p: &Path) -> R<bool> {
         let illisible = |quoi: &str| abime_a(p, n, quoi);
         match e {
             Enregistrement { id: Some(id), ligne: Some(ligne), a: None, retour: None, nature_retour: None, publication: None, complete: None } => {
                 if self.index.contains_key(&id) {
                     // Le meme envoi (son `id` est l'empreinte du texte qu'il a note), lu dans deux journaux reunis, ne compte
                     // qu'une fois ; ce qui lui est revenu sur chaque poste s'est range a la suite.
-                    return Ok(());
+                    return Ok(false);
                 }
-                noter_ligne(&mut self.journal.departs, &ligne);
+                noter_ligne(&mut self.journal.departs, self.journal.lignes.len(), &ligne);
                 self.index.insert(id.clone(), self.journal.lignes.len());
                 Arc::make_mut(&mut self.journal.ids).push(id);
                 Arc::make_mut(&mut self.journal.lignes).push(ligne);
-                Ok(())
+                Ok(false)
             }
             Enregistrement { id: None, ligne: None, a: Some(a), retour, nature_retour: nature, publication, complete } => {
                 let i = *self.index.get(&a).ok_or_else(|| illisible("ce qui revient d'un envoi que le journal ne porte pas"))?;
                 let lignes = Arc::make_mut(&mut self.journal.lignes);
                 let avant = depend_de_ses_retours(&lignes[i]);
+                let mut signature = false;
                 match (retour, nature, complete) {
                     (Some(r), None, None) if publication.is_none() => match (&mut lignes[i], r) {
                         // LE MEME RETOUR, RANGE SUR DEUX POSTES, NE COMPTE QU'UNE FOIS. Un compte rendu d'organisme se
@@ -231,7 +234,10 @@ impl Tenu {
                         // salarie, a lui-meme.
                         (Ligne::Dsn(l), Retour::Organisme(r)) => ranger_organisme(&mut l.retours, r),
                         (Ligne::Dpae(l), Retour::Organisme(r)) => ranger_organisme(&mut l.retours, r),
-                        (Ligne::ContratSignature(l), Retour::Contrat(r)) => ranger_une_fois(&mut l.retours, r),
+                        (Ligne::ContratSignature(l), Retour::Contrat(r)) => {
+                            ranger_une_fois(&mut l.retours, r);
+                            signature = true;
+                        }
                         (Ligne::FicheDemande(l), Retour::Fiche(r)) => ranger_une_fois(&mut l.retours, r),
                         _ => return Err(illisible("un retour qui n'a pas la forme de ce que son envoi reçoit")),
                     },
@@ -249,10 +255,7 @@ impl Tenu {
                     }
                     _ => return Err(illisible("ce qui revient d'un envoi n'y est ni un retour ni son complément")),
                 }
-                if depend_de_ses_retours(&lignes[i]) != avant {
-                    self.journal.departs = departs_des_lignes(lignes);
-                }
-                Ok(())
+                Ok(signature || depend_de_ses_retours(&lignes[i]) != avant)
             }
             _ => Err(illisible("ni un envoi, ni ce qui lui revient")),
         }
@@ -263,13 +266,17 @@ impl Tenu {
     fn replier_le_texte(&mut self, octets: &[u8], p: &Path) -> R<()> {
         let Some(fin) = octets.iter().rposition(|&o| o == b'\n') else { return Ok(()) };
         let mut n = self.octets.iter().filter(|&&o| o == b'\n').count();
+        let mut departs_a_refaire = false;
         for texte in octets[..fin].split(|&o| o == b'\n') {
             n += 1;
             if texte.iter().all(u8::is_ascii_whitespace) {
                 continue;
             }
             let e = lire_enregistrement(texte, p, n)?;
-            self.replier(e, n, p)?;
+            departs_a_refaire |= self.replier(e, n, p)?;
+        }
+        if departs_a_refaire {
+            self.journal.departs = departs_des_lignes(&self.journal.lignes);
         }
         self.octets.extend_from_slice(&octets[..=fin]);
         Ok(())
@@ -604,15 +611,19 @@ pub fn ranger(racine: &Path, rangements: Vec<(usize, Rangement)>) -> R<()> {
 /// disent ce qui etait parti avant lui.
 pub fn departs_des_lignes(lignes: &[Ligne]) -> engagement::departs::Departs {
     let mut d = engagement::departs::Departs::default();
-    for l in lignes {
-        noter_ligne(&mut d, l);
+    for (i, l) in lignes.iter().enumerate() {
+        noter_ligne(&mut d, i, l);
     }
     d
 }
 
-/// Ce que la ligne `l` dit de ce qui est parti, a la suite de `d`.
-fn noter_ligne(d: &mut engagement::departs::Departs, l: &Ligne) {
-    use engagement::departs::{Depart, Envoi};
+/// Ce que la ligne `l` (de rang `rang` au journal) dit de ce qui est parti, a la suite de `d`. LA SEULE LECTURE DE CE
+/// QUI EST PARTI A SIGNER ET DE CE QUI EN EST REVENU SIGNE : chaque papier qui a servi le salarie
+/// (`etats::papier_parti`), sa version (celle que la ligne porte, s'il en porte une), quand il est revenu signe
+/// (`etats::papier_signe`) et comment il est parti ; la decision sur les papiers d'un engagement
+/// (`engagement::etats::etat_des_papiers`) ne lit que cela, et tout le reste la lit.
+fn noter_ligne(d: &mut engagement::departs::Departs, rang: usize, l: &Ligne) {
+    use engagement::departs::{Depart, Envoi, Papier};
     let envoi = match l.acte() {
         Acte::ContratSignature => Envoi::Contrat,
         Acte::Dpae => Envoi::Dpae,
@@ -633,6 +644,31 @@ fn noter_ligne(d: &mut engagement::departs::Departs, l: &Ligne) {
     }
     let mois = matches!(envoi, Envoi::Documents | Envoi::Dsn).then(|| l.mois()).flatten();
     let le = l.quand();
+    if let Some(s) = l.signature() {
+        // Un papier sans numero de contrat n'est d'aucun engagement : rien ne se decide sur lui.
+        for c in s.detail.contrats.iter().filter(|c| crate::etats::papier_parti(s, c)) {
+            let Some(numero) = c.numero.as_ref() else { continue };
+            let version = l.versions().into_iter().flatten().find(|v| v.salarie == c.salarie && v.numero == *numero).map(|v| v.version);
+            // Un avenant parti sans numero ne se place pas parmi les papiers du contrat : il se note a part, et la
+            // decision le dit sur ce contrat (`Departs::avenant_sans_numero`) ; il n'est jamais pris pour le contrat.
+            let avenant = match c.piece() {
+                PieceDuContrat::Contrat => None,
+                PieceDuContrat::Avenant(n) => Some(n),
+                PieceDuContrat::AvenantSansNumero => {
+                    d.noter_avenant_sans_numero(&c.salarie, numero);
+                    continue;
+                }
+            };
+            // La version qu'il emporte se garde (`Depart`).
+            if let Some(version) = version {
+                d.noter(&c.salarie, numero, Depart { envoi, mois: None, par: None, avenant, version, le });
+            }
+            let signe = crate::etats::papier_signe(&s.retours, c);
+            let par_courriel = s.detail.remise == documents::ModeDeRemise::Courriel;
+            d.noter_papier(&c.salarie, numero, Papier { avenant, signe, par_courriel, version, le, ligne: rang });
+        }
+        return;
+    }
     for v in l.versions().into_iter().flatten() {
         // La correction d'un mois passe que la DSN porte : sa version est celle de l'engagement du mois corrige.
         let corrige = (envoi == Envoi::Dsn).then_some(v.mois).flatten().filter(|m| Some(*m) != mois);
@@ -640,13 +676,7 @@ fn noter_ligne(d: &mut engagement::departs::Departs, l: &Ligne) {
             Some(c) => (Some(c), mois),
             None => (mois, None),
         };
-        // Un avenant : la ligne du journal le dit (`acte`), et son contrat porte son numero.
-        let avenant = l
-            .signature()
-            .filter(|s| s.detail.acte == Some(ActeDuContrat::Avenant))
-            .and_then(|s| s.detail.contrats.iter().find(|c| c.salarie == v.salarie && c.numero.as_ref() == Some(&v.numero)))
-            .and_then(|c| c.avenant);
-        d.noter(&v.salarie, &v.numero, Depart { envoi, mois: m, par, avenant, version: v.version, le });
+        d.noter(&v.salarie, &v.numero, Depart { envoi, mois: m, par, avenant: None, version: v.version, le });
     }
 }
 

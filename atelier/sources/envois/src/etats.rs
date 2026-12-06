@@ -15,7 +15,6 @@ use serde::Serialize;
 
 use socle::fichiers::{EmpreinteCourte, NomDeFichier};
 use socle::mois::Mois;
-use socle::date::Jour;
 use socle::paris::{InstantOuJour, Moment};
 use crate::journal::{chemin, Rangement};
 use crate::ligne::{Acte, AvenantParti, ContratAttendu, EmbaucheDeclaree, Ligne, PersonneCertifiee, RetourContrat, RetourOrganisme, VerdictDeLaPiece};
@@ -231,10 +230,7 @@ pub enum PlaceDeLaRemise {
 }
 
 /// LE MOT DE LA REMISE d'une piece partie, a sa place : « imprimé » ; par courriel, « envoyé » dans une phrase,
-/// « envoyé à la signature » dans le recit. SANS REMISE NOTEE (`None`) : le contrat est parti (`engagement::departs`,
-/// `journal::noter_ligne`) par un courriel coupe en route (`ligne_d_envoi::noter_echec_d_envoi`), dont la ligne n'est pas
-/// acceptee mais a servi le salarie, et que `contrats_partis_par`, qui ne lit que les lignes acceptees, ne retient pas :
-/// c'etait un courriel.
+/// « envoyé à la signature » dans le recit. SANS REMISE DITE (`None`) : « envoyé ».
 pub fn mot_de_la_remise(par: Option<ModeDeRemise>, place: PlaceDeLaRemise) -> &'static str {
     match (par, place) {
         (Some(ModeDeRemise::Imprime), PlaceDeLaRemise::Phrase | PlaceDeLaRemise::Recit) => "imprimé",
@@ -260,83 +256,62 @@ fn mot_de_l_acte(acte: Acte) -> &'static str {
     }
 }
 
-/// Comment chaque contrat est parti la derniere fois.
-pub fn contrats_partis_par(lignes: &[Ligne]) -> HashMap<Paire, ModeDeRemise> {
-    let mut d = HashMap::new();
-    for e in lignes.iter().filter_map(Ligne::signature).filter(|e| e.accepte) {
-        let par = e.detail.remise;
-        for c in &e.detail.contrats {
-            d.insert(paire(&c.salarie, c.numero.as_ref()), par);
-        }
-    }
-    d
+/// Une ligne du journal qui fait signer un papier.
+pub type LigneDeSignature = crate::ligne::Envoi<crate::ligne::DetailSignature, RetourContrat>;
+
+/// CE QUI A SERVI LE SALARIE EST PARTI : le papier `c` de la ligne `e` est parti si la ligne est acceptee, ou si le
+/// courriel coupe en route a atteint son adresse (`DetailSignature::partis`, `ligne_d_envoi::noter_echec_d_envoi`).
+pub fn papier_parti(e: &LigneDeSignature, c: &crate::ligne::ContratParti) -> bool {
+    e.accepte || e.detail.partis.as_ref().is_some_and(|p| c.adresse.as_ref().is_some_and(|a| p.contains(a)))
+}
+
+/// LES PAPIERS PARTIS A SIGNER, ligne par ligne : chaque papier (le contrat, le contrat refait, un avenant) que sa ligne
+/// a fait partir (`papier_parti`), dans l'ordre du journal, avec le rang de sa ligne. Ce qu'il en est d'un contrat (le
+/// dernier papier, sa signature, ce qui attend) se lit dans ce que le journal en note (`journal::noter_ligne`,
+/// `engagement::departs::Papier`) et dans la seule decision qui le lit (`engagement::etats::etat_des_papiers`).
+pub fn papiers_partis(lignes: &[Ligne]) -> impl Iterator<Item = (usize, &LigneDeSignature, &crate::ligne::ContratParti)> {
+    lignes.iter().enumerate().filter_map(|(i, l)| l.signature().map(|e| (i, e))).flat_map(|(i, e)| e.detail.contrats.iter().filter(move |c| papier_parti(e, c)).map(move |c| (i, e, c)))
+}
+
+/// LE PAPIER `c` EST-IL REVENU SIGNE, et quand : le dernier mot que sa ligne garde de lui (`retours`, dans l'ordre ou ils
+/// sont revenus), signe ou la note retiree. Ce qui revient se range sur la derniere ligne qui a fait partir ce papier
+/// (`journal::rattacher`) : un papier refait sur une autre ligne n'herite pas de la signature de celui qu'il remplace.
+pub fn papier_signe(retours: &[RetourContrat], c: &crate::ligne::ContratParti) -> Option<Moment> {
+    let dernier = retours.iter().rev().find(|d| d.salarie == c.salarie && d.numero == c.numero && d.avenant == c.numero_d_avenant())?;
+    dernier.recu.then_some(dernier.quand)
 }
 
 /// LES CONTRATS QU'UN COURRIEL A DEJA DEMANDE A SIGNER (un avenant n'en est pas un), par (salarie, numero) : le
 /// redemander par courriel est un rappel ; un contrat parti imprime seulement part par courriel pour la premiere fois.
 /// C'est le journal qui le dit, jamais celui qui demande.
-pub fn contrats_demandes_par_courriel(lignes: &[Ligne]) -> HashSet<Paire> {
-    lignes
-        .iter()
-        .filter_map(Ligne::signature)
-        .filter(|e| e.accepte && e.detail.remise == ModeDeRemise::Courriel)
-        .flat_map(|e| e.detail.contrats.iter().filter(|c| !c.est_avenant()).map(|c| paire(&c.salarie, c.numero.as_ref())))
+pub fn contrats_demandes_par_courriel(departs: &engagement::departs::Departs) -> HashSet<Paire> {
+    departs
+        .engagements()
+        .filter(|(cle, numero)| departs.papiers(cle, numero).iter().any(|p| p.avenant.is_none() && p.par_courriel))
+        .map(|(cle, numero)| paire(cle, Some(numero)))
         .collect()
 }
 
+/// LE PAPIER `p` DU CONTRAT `numero` DE `cle`, tel que sa ligne du journal l'ecrit (son fichier, son code, son modele,
+/// ses modifications) : `p` est ce que la lecture du journal en a note (`journal::noter_ligne`).
+pub fn papier_de_sa_ligne<'l>(lignes: &'l [Ligne], cle: &IdSalarie, numero: &NumeroContrat, p: &engagement::departs::Papier) -> Option<(&'l LigneDeSignature, &'l crate::ligne::ContratParti)> {
+    let e = lignes.get(p.ligne)?.signature()?;
+    let c = e.detail.contrats.iter().find(|c| c.salarie == *cle && c.numero.as_ref() == Some(numero) && c.piece() != crate::ligne::PieceDuContrat::AvenantSansNumero && c.numero_d_avenant() == p.avenant)?;
+    Some((e, c))
+}
+
+/// LES PAPIERS QUI ATTENDENT UNE REPONSE, tels que la seule decision sur les papiers de chaque contrat le dit
+/// (`engagement::etats::EtatDesPapiers::demandes`) : le rang de leur ligne, la cle du salarie, le numero du contrat et
+/// celui de l'avenant. C'est ce que la releve de la boite cherche (`signatures_attendues`).
+pub type PapiersQuiAttendent = HashSet<(usize, IdSalarie, NumeroContrat, Option<NumeroDAvenant>)>;
+
 /// CE QUI EST REVENU D'UN CONTRAT PARTI (signe, ou la mention retiree), sur la ligne de son envoi (`journal::rattacher`),
-/// dans l'ordre ou c'est revenu.
+/// dans l'ordre ou c'est revenu. Rien ne revient d'un papier qui n'est pas parti (`papier_parti`).
 pub fn revenus(l: &Ligne) -> &[RetourContrat] {
-    match l.signature().filter(|e| e.accepte) {
+    match l.signature() {
         Some(e) => e.retours.as_slice(),
         None => &[],
     }
-}
-
-/// Les contrats repartis apres leur signature sur une autre version de l'engagement que celle signee : ils attendent une
-/// nouvelle signature. Un avenant n'en fait pas un.
-pub fn renvoyes_depuis_la_signature(lignes: &[Ligne]) -> HashSet<Paire> {
-    let mut envoye: HashMap<Paire, Option<engagement::stock::VersionDeLEngagement>> = HashMap::new();
-    let mut signe: HashMap<Paire, Option<engagement::stock::VersionDeLEngagement>> = HashMap::new();
-    let mut renvoye: HashSet<Paire> = HashSet::new();
-    for l in lignes.iter().filter(|l| l.accepte()) {
-        if let Some(e) = l.signature() {
-            for c in &e.detail.contrats {
-                let k = paire(&c.salarie, c.numero.as_ref());
-                // La version de l'engagement sur laquelle ce contrat part (`journal::versions_des_contrats`).
-                let v = e.versions.iter().flatten().find(|x| x.salarie == c.salarie && c.numero.as_ref() == Some(&x.numero)).map(|x| x.version);
-                if c.est_avenant() {
-                    envoye.insert(k, v);
-                    continue;
-                }
-                if let Some(Some(deja)) = signe.get(&k) {
-                    if v.is_some_and(|v| v != *deja) {
-                        renvoye.insert(k.clone());
-                    }
-                }
-                envoye.insert(k, v);
-            }
-        }
-        for d in revenus(l).iter().filter(|d| d.recu) {
-            let k = paire(&d.salarie, d.numero.as_ref());
-            signe.insert(k.clone(), envoye.get(&k).copied().flatten());
-            renvoye.remove(&k);
-        }
-    }
-    renvoye
-}
-
-/// Les contrats dont le dernier mot est « recu » : (salarie, numero) -> quand.
-pub fn contrats_recus(lignes: &[Ligne]) -> HashMap<Paire, Moment> {
-    let mut etat: HashMap<Paire, Option<Moment>> = HashMap::new();
-    for d in lignes.iter().flat_map(revenus) {
-        // La note d'un avenant (signe, ou defait) ne dit rien du contrat lui-meme.
-        if d.avenant.is_some() {
-            continue;
-        }
-        etat.insert(paire(&d.salarie, d.numero.as_ref()), d.recu.then_some(d.quand));
-    }
-    etat.into_iter().filter_map(|(k, v)| v.map(|v| (k, v))).collect()
 }
 
 /// UNE SIGNATURE ATTENDUE : la demande partie sous `code` (le mois, quand, a qui, sa piece, ce qu'elle est : un contrat ou
@@ -355,7 +330,6 @@ pub struct Attendue {
     pub acte: Option<crate::ligne::ActeDuContrat>,
     pub avenant: Option<NumeroDAvenant>,
     pub rang: usize,
-    pub apres_signature: bool,
     pub envoyes: Vec<crate::envoi::IdDeCourriel>,
     /// Le prenom que la fiche du salarie dit (`prenom_affichage`, sinon `prenom`).
     pub prenom: Option<String>,
@@ -374,16 +348,9 @@ impl Attendue {
     }
 }
 
-pub fn signatures_attendues<'f>(fiche_de: impl Fn(&droit::contexte::IdSalarie) -> Option<&'f droit::fiche::ChampsSalarie>, lignes: &[Ligne], mois: Option<Mois>) -> Vec<Attendue> {
-    // Par CONTRAT (salarie, numero) : une reponse ne releve que le contrat qu'elle signe (Retours Windows, B, suite).
-    let recus = contrats_recus(lignes);
-    let renvoyes = renvoyes_depuis_la_signature(lignes);
-    let mut derniere_recue: HashMap<Paire, usize> = HashMap::new();
-    for (i, l) in lignes.iter().enumerate() {
-        for d in revenus(l).iter().filter(|d| d.recu) {
-            derniere_recue.insert(paire(&d.salarie, d.numero.as_ref()), i);
-        }
-    }
+/// LES DEMANDES DE SIGNATURE QUE LA BOITE PEUT ENCORE RECEVOIR : les papiers partis sous un code que la seule decision
+/// dit en attente (`attendent` : la demande qui attend et ses rappels), de `mois` s'il est dit, regroupes par code.
+pub fn signatures_attendues<'f>(fiche_de: impl Fn(&droit::contexte::IdSalarie) -> Option<&'f droit::fiche::ChampsSalarie>, lignes: &[Ligne], attendent: &PapiersQuiAttendent, mois: Option<Mois>) -> Vec<Attendue> {
     // Les reponses deja relevees, par envoi (son code) et par contrat ou avenant : une reponse ne se note qu'une fois.
     // La mention « signe » retiree a la main l'emporte sur la reponse deja lue ; seul un nouvel envoi (un autre code)
     // attend une nouvelle reponse.
@@ -396,15 +363,18 @@ pub fn signatures_attendues<'f>(fiche_de: impl Fn(&droit::contexte::IdSalarie) -
         .collect();
     let mut par_code: HashMap<CodeDeDemande, usize> = HashMap::new();
     let mut demandes: Vec<Attendue> = Vec::new();
-    for (i, l) in lignes.iter().enumerate() {
-        let Some(e) = l.signature().filter(|e| e.accepte) else { continue };
+    for (i, e, c) in papiers_partis(lignes) {
         if mois.is_some_and(|m| e.mois != Some(m)) {
             continue;
         }
-        for c in &e.detail.contrats {
+        {
             let Some(code) = c.code.as_ref() else { continue };
-            let k = paire(&c.salarie, c.numero.as_ref());
-            let apres_signature = c.acte.is_some() || renvoyes.contains(&k);
+            // Ce papier attend encore : la decision le dit, et la reponse a ce courriel n'a pas deja ete relevee.
+            let attend = c.numero.as_ref().is_some_and(|n| attendent.contains(&(i, c.salarie.clone(), n.clone(), c.numero_d_avenant())))
+                && !deja_releves.contains(&releve(code, &c.salarie, c.numero.as_ref(), c.numero_d_avenant()));
+            if !attend {
+                continue;
+            }
             let n = *par_code.entry(code.clone()).or_insert_with(|| {
                 let fiche = fiche_de(&c.salarie);
                 let prenom = fiche.and_then(|f| f.prenom_affichage.en_texte().or_else(|| f.prenom.en_texte()));
@@ -416,9 +386,8 @@ pub fn signatures_attendues<'f>(fiche_de: impl Fn(&droit::contexte::IdSalarie) -
                     adresse: c.adresse.clone(),
                     fichier: c.fichier.clone(),
                     acte: c.acte,
-                    avenant: c.avenant,
+                    avenant: c.numero_d_avenant(),
                     rang: i,
-                    apres_signature: false,
                     envoyes: Vec::new(),
                     nom: fiche.and_then(|f| f.nomme()),
                     prenom,
@@ -432,45 +401,31 @@ pub fn signatures_attendues<'f>(fiche_de: impl Fn(&droit::contexte::IdSalarie) -
                     d.envoyes.push(m.clone());
                 }
             }
-            d.apres_signature |= apres_signature;
             d.contrats.push(ContratAttendu {
                 salarie: c.salarie.clone(),
                 contrat: c.contrat,
                 numero: c.numero.clone(),
                 spectacle: c.spectacle.clone(),
                 fichier: c.fichier.clone(),
-                avenant: c.avenant,
+                avenant: c.numero_d_avenant(),
                 mois: c.mois,
             });
         }
     }
     demandes
-        .into_iter()
-        .filter(|d| {
-            d.contrats.iter().any(|c| {
-                let k = paire(&c.salarie, c.numero.as_ref());
-                let revenu = deja_releves.contains(&releve(&d.code, &c.salarie, c.numero.as_ref(), c.avenant))
-                    || if d.apres_signature { derniere_recue.get(&k).is_some_and(|&rang| rang >= d.rang) } else { recus.contains_key(&k) };
-                !revenu
-            })
-        })
-        .collect()
 }
 
-/// Les avenants de chaque contrat (sa `Paire`), dans l'ordre du journal : chacun son numero, et `signe` (le jour ou il
-/// est note revenu signe, ou rien).
+/// Les avenants de chaque contrat (sa `Paire`), dans l'ordre du journal, tels que leurs lignes les ecrivent : le dernier
+/// parti sous chaque numero.
 pub fn avenants_par_contrat(lignes: &[Ligne]) -> HashMap<Paire, Vec<AvenantParti>> {
     let mut out: HashMap<Paire, Vec<AvenantParti>> = HashMap::new();
-    for l in lignes.iter().filter(|l| l.accepte()) {
+    for l in lignes {
         if let Some(e) = l.signature() {
-            for c in e.detail.contrats.iter().filter(|c| c.est_avenant()) {
+            for c in e.detail.contrats.iter().filter(|c| c.piece() != crate::ligne::PieceDuContrat::Contrat && papier_parti(e, c)) {
                 let liste = out.entry(paire(&c.salarie, c.numero.as_ref())).or_default();
-                // Un courriel a demande de signer CETTE piece (le meme fichier) : un avenant refait sous le meme numero
-                // est une autre piece, qu'aucun courriel n'a encore demandee.
-                let par_courriel = e.detail.remise == ModeDeRemise::Courriel || liste.iter().any(|a| a.numero == c.avenant && a.fichier == c.fichier && a.par_courriel);
-                liste.retain(|a| a.numero != c.avenant);
+                liste.retain(|a| a.numero != c.numero_d_avenant());
                 liste.push(AvenantParti {
-                    numero: c.avenant,
+                    numero: c.numero_d_avenant(),
                     quand: e.quand.clone(),
                     mois: c.mois,
                     fichier: c.fichier.clone(),
@@ -478,22 +433,7 @@ pub fn avenants_par_contrat(lignes: &[Ligne]) -> HashMap<Paire, Vec<AvenantParti
                     contrat: c.numero.clone(),
                     effet: c.effet.clone(),
                     modifications: c.modifications.iter().flatten().cloned().collect(),
-                    signe: None,
-                    par_courriel,
                 });
-            }
-        }
-        for d in revenus(l) {
-            // Le retour d'UN avenant ne vaut que pour lui, et se defait (`recu: false`).
-            let Some(un) = d.avenant else { continue };
-            if let Some(liste) = out.get_mut(&paire(&d.salarie, d.numero.as_ref())) {
-                for a in liste.iter_mut().filter(|a| a.numero == Some(un)) {
-                    if !d.recu {
-                        a.signe = None;
-                    } else if a.signe.is_none() {
-                        a.signe = Some(d.quand);
-                    }
-                }
             }
         }
     }
@@ -549,12 +489,11 @@ fn pluriel(n: usize) -> &'static str {
     }
 }
 
-/// LA PHRASE D'UN ENVOI DU JOURNAL : quand il est parti, et ce qui en est revenu. Un contrat est revenu signe quand le
-/// journal le note recu (`contrats_recus`) ; un avenant, quand sa propre note le dit (`avenants_par_contrat`) -- les
-/// memes lectures que l'etat de l'engagement.
-pub fn resume(ligne: Option<&Ligne>, recus: &HashMap<Paire, Moment>, avenants: &HashMap<Paire, Vec<AvenantParti>>) -> String {
+/// LA PHRASE D'UN ENVOI DU JOURNAL : quand il est parti, et ce qui en est revenu. Un papier de la ligne est revenu signe
+/// quand le dernier mot que la ligne garde de lui le dit (`papier_signe`), comme la lecture du journal le note.
+pub fn resume(ligne: Option<&Ligne>) -> String {
     match ligne {
-        Some(l) => resume_en_parties(l, recus, avenants).ecrit(),
+        Some(l) => resume_en_parties(l).ecrit(),
         None => "pas encore envoyé".into(),
     }
 }
@@ -581,8 +520,8 @@ impl ResumeDUnEnvoi {
 /// LE FAIT D'UNE LIGNE DU JOURNAL, en une phrase : son acte `acte` (que dit l'appelant : « Avenants envoyés à la
 /// signature »), quand il est parti, et ce qui en est revenu (« Avenants envoyés à la signature le 24/11/2026 à 16:25 :
 /// tous revenus signés (2). »).
-pub fn fait(acte: &str, ligne: &Ligne, recus: &HashMap<Paire, Moment>, avenants: &HashMap<Paire, Vec<AvenantParti>>) -> String {
-    let r = resume_en_parties(ligne, recus, avenants);
+pub fn fait(acte: &str, ligne: &Ligne) -> String {
+    let r = resume_en_parties(ligne);
     match r.suite {
         Some(s) => format!("{} {} : {}.", acte, r.le, s),
         None => format!("{} {}.", acte, r.le),
@@ -590,7 +529,7 @@ pub fn fait(acte: &str, ligne: &Ligne, recus: &HashMap<Paire, Moment>, avenants:
 }
 
 /// `resume`, en ses parties.
-fn resume_en_parties(ligne: &Ligne, recus: &HashMap<Paire, Moment>, avenants: &HashMap<Paire, Vec<AvenantParti>>) -> ResumeDUnEnvoi {
+fn resume_en_parties(ligne: &Ligne) -> ResumeDUnEnvoi {
     let (quand, le) = match ligne.mode() {
         Mode::Test => {
             let quand = format!("en TEST le {}", ligne.quand().dit());
@@ -614,14 +553,7 @@ fn resume_en_parties(ligne: &Ligne, recus: &HashMap<Paire, Moment>, avenants: &H
                 .detail
                 .contrats
                 .iter()
-                .filter(|c| {
-                    let k = paire(&c.salarie, c.numero.as_ref());
-                    if c.est_avenant() {
-                        avenants.get(&k).is_some_and(|l| l.iter().any(|a| a.numero == c.avenant && a.signe.is_some()))
-                    } else {
-                        recus.contains_key(&k)
-                    }
-                })
+                .filter(|c| papier_signe(&e.retours, c).is_some())
                 .count();
             if n == 0 {
                 None
@@ -1406,48 +1338,37 @@ pub fn rattacher_retours_ecrits(racine: &Path, retours: &[Annonce]) -> AvecIncid
 
 // ------------------------------------------------------ le contrat parti
 
-/// Le dernier contrat parti a la signature pour cette paie :
-/// le mois, le numero, le fichier, la date d'envoi et, s'il est revenu, celle de la signature.
-/// Un avenant n'en est pas un.
+/// Le dernier contrat parti a la signature pour cette paie, tel que sa ligne l'ecrit : le mois, le numero, le fichier,
+/// la date d'envoi, le modele. Un avenant n'en est pas un. S'il est signe, et le jour qui le date : la seule lecture du
+/// journal (`engagement::etats::contrat_signe`, `engagement::etats::date_du_contrat`).
 #[derive(Debug, Clone)]
 pub struct Parti {
     pub mois: Mois,
     pub numero: Option<engagement::numeros::NumeroContrat>,
     pub fichier: NomDeFichier,
     pub quand: InstantOuJour,
-    pub signe: Option<Moment>,
     /// L'empreinte du modele avec lequel il est parti (`ContratParti::modele`).
     pub modele: Option<EmpreinteCourte>,
 }
 
-impl Parti {
-    /// Le jour qui date le contrat dans un avenant : celui de sa signature, sinon de son envoi.
-    pub fn date(&self) -> Jour {
-        match &self.signe {
-            Some(s) => s.jour_de_paris(),
-            None => self.quand.jour(),
-        }
-    }
+/// Le contrat n° `numero` de ce salarie (`None` : son contrat sans numero), tel qu'il est parti a la signature la
+/// derniere fois (le contrat, ou celui qui l'a refait).
+pub fn contrat_parti(lignes: &[Ligne], departs: &engagement::departs::Departs, salarie: &IdSalarie, numero: Option<&NumeroContrat>) -> Option<Parti> {
+    parti_de(lignes, departs, salarie, numero?)
 }
 
-/// Le contrat n° `numero` de ce salarie (`None` : son contrat sans numero), tel qu'il est parti a la signature.
-pub fn contrat_parti(lignes: &[Ligne], salarie: &IdSalarie, numero: Option<&NumeroContrat>) -> Option<Parti> {
-    let mut parti: Option<Parti> = None;
-    for l in lignes.iter().filter(|l| l.accepte()) {
-        if let Some(e) = l.signature() {
-            for c in e.detail.contrats.iter().filter(|c| c.salarie == *salarie && c.numero.as_ref() == numero && !c.est_avenant()) {
-                parti = Some(Parti { mois: c.mois, numero: c.numero.clone(), fichier: c.fichier.clone(), quand: e.quand.clone(), signe: None, modele: c.modele.clone() });
-            }
-        }
-        for d in revenus(l) {
-            if let Some(p) = parti.as_mut() {
-                if d.recu && d.salarie == *salarie && d.numero.as_ref() == numero && p.signe.is_none() {
-                    p.signe = Some(d.quand);
-                }
-            }
-        }
-    }
-    parti
+/// Le dernier contrat parti de chaque contrat dont un papier est parti (`contrat_parti`).
+pub fn contrats_partis(lignes: &[Ligne], departs: &engagement::departs::Departs) -> HashMap<Paire, Parti> {
+    departs.engagements().filter_map(|(cle, numero)| parti_de(lignes, departs, cle, numero).map(|p| (paire(cle, Some(numero)), p))).collect()
+}
+
+/// Le dernier contrat parti du contrat `numero` de `cle`, d'apres ce que la lecture du journal en note (`departs`) : le
+/// dernier papier qui n'est pas un avenant, tel que sa ligne l'ecrit.
+fn parti_de(lignes: &[Ligne], departs: &engagement::departs::Departs, cle: &IdSalarie, numero: &NumeroContrat) -> Option<Parti> {
+    let papiers = departs.papiers(cle, numero);
+    let p = papiers.iter().rfind(|p| p.avenant.is_none())?;
+    let (_, c) = papier_de_sa_ligne(lignes, cle, numero, p)?;
+    Some(Parti { mois: c.mois, numero: Some(numero.clone()), fichier: c.fichier.clone(), quand: p.le, modele: c.modele.clone() })
 }
 
 /// Les avenants du contrat parti -- pas ceux d'un contrat qu'il a remplace. `tous` : les avenants de son contrat
@@ -1507,9 +1428,11 @@ mod tests {
         let lu = recu("ALPHA", true, ", \"origine\": \"courriel\", \"code\": \"SIG-CCCCCA\"");
         let retiree = recu("ALPHA", false, "");
         let mut l = vec![signature("2026-06-05T10:00:00", &contrat("ALPHA", "SIG-CCCCCA"), &format!("[{}, {}]", lu, retiree))];
-        assert!(signatures_attendues(&ctx, &l, None).is_empty());
+        // Le papier qui attend, tel que la decision le dit (`EtatDesPapiers::demandes`).
+        let attend = |rang: usize| PapiersQuiAttendent::from([(rang, IdSalarie::lire("ALPHA").unwrap(), NumeroContrat::lire("SA1.26.01").unwrap(), None)]);
+        assert!(signatures_attendues(&ctx, &l, &attend(0), None).is_empty());
         l.push(signature("2026-06-13T10:00:00", &contrat("ALPHA", "SIG-CCCCCC"), "[]"));
-        assert_eq!(signatures_attendues(&ctx, &l, None)[0].code.texte(), "SIG-CCCCCC");
+        assert_eq!(signatures_attendues(&ctx, &l, &attend(1), None)[0].code.texte(), "SIG-CCCCCC");
     }
 
     #[test]

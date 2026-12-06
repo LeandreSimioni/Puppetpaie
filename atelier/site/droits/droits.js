@@ -3,8 +3,9 @@
 // Elle ne décide rien : elle demande la route `droits-des-pieces` et pose son écran, bloc par bloc dans l'ordre où la
 // route le rend (`ecran` : la réponse, les paies, le dépôt, les pièces, « Avancé »). Avant que le moteur soit prêt, elle
 // pose ce que la route rend sans charge (`premier-ecran.json`) ; le moteur prêt, elle fait le premier calcul seule, puis
-// chaque changement (une pièce déposée ou retirée, une case) redemande la route. Le témoin de la réponse dit si ce
-// qu'on voit est à jour (le confort de la main : la page sait seule si elle attend le moteur). Les pièces déposées vont
+// chaque changement (une pièce déposée ou retirée, une case) redemande la route. Tant qu'elle attend une réponse, la
+// case de la réponse dit, sous le compteur, la lecture en cours et ses étapes (le confort de la main : la page sait
+// seule ce qu'elle a ouvert, envoyé et reconnu ; ce que sont les pièces, seule la route le dit). Les pièces déposées vont
 // dans le dossier que le dépôt nomme (`dossier`), sur le disque en mémoire du moteur. Ce qui est saisi et déposé se
 // garde dans l'onglet seul (`sessionStorage`) : recharger la page le reprend, fermer l'onglet l'efface ; rien ne part
 // ailleurs.
@@ -34,6 +35,8 @@ var dire = null;
   var worker = null;
   var port = null;
   var pret = false;
+  // Le moteur a refusé, échoué ou s'est arrêté : il ne répondra plus, et aucune lecture ne part avant qu'on recharge.
+  var perdu = false;
   var prochain = 1;
   var attentes = {};
   var poses = [];
@@ -60,6 +63,14 @@ var dire = null;
     return String((e && e.message) || e);
   }
 
+  // Le moteur ne répondra pas : la lecture en cours s'arrête, l'avis dit pourquoi.
+  function sansMoteur(texte) {
+    perdu = true;
+    lecture = null;
+    dessinerLaReponse();
+    avis(texte);
+  }
+
   function demarrer() {
     if (typeof WebAssembly !== "object" || typeof DecompressionStream !== "function") {
       avis("Ce navigateur ne peut pas faire tourner le calcul. Essayez un navigateur à jour.");
@@ -71,7 +82,9 @@ var dire = null;
       avis("Le calcul ne peut pas démarrer dans ce navigateur.");
       return;
     }
-    worker.onerror = function () { avis("Le calcul n'a pas pu démarrer : le logiciel ne s'est pas chargé."); };
+    // En attendant le moteur, la case de la réponse dit le calcul qui attend (celui des pièces que l'onglet gardait).
+    lecture = nouvelleLecture();
+    worker.onerror = function () { sansMoteur("Le calcul n'a pas pu démarrer : le logiciel ne s'est pas chargé."); };
     worker.onmessage = function (e) {
       var m = e.data;
       if (m.quoi === "pret") {
@@ -97,12 +110,12 @@ var dire = null;
         var f = poses.shift();
         if (f) f(m.ok);
       } else if (m.quoi === "refus") {
-        avis("Le logiciel refuse de démarrer : " + m.phrase);
+        sansMoteur("Le logiciel refuse de démarrer : " + m.phrase);
       } else if (m.quoi === "echec") {
-        avis("Le calcul n'a pas pu démarrer : " + m.phrase);
+        sansMoteur("Le calcul n'a pas pu démarrer : " + m.phrase);
       } else if (m.quoi === "tombe") {
         pret = false;
-        avis("Le logiciel s'est arrêté sur une erreur. C'est un défaut du logiciel, pas une erreur de votre part.");
+        sansMoteur("Le logiciel s'est arrêté sur une erreur. C'est un défaut du logiciel, pas une erreur de votre part.");
       }
     };
     worker.postMessage({ quoi: "demarrer" });
@@ -153,8 +166,8 @@ var dire = null;
   // Les pièces trop anciennes que la personne demande de compter quand même (`compter_quand_meme`), par leur nom.
   var quandMeme = [];
   var aPoser = false;
-  // Les pièces déposées que la route n'a pas encore lues : leur ligne dit « lecture… » jusqu'à sa réponse.
-  var enLecture = [];
+  // Des pièces viennent d'être déposées (ou reprises de l'onglet) : la lecture qui part les ouvre et les trie.
+  var deposees = false;
   // Ce qui est saisi dans chaque case, sous sa clé : un texte, oui-non, ou des rangées (chacune ses parties).
   var saisie = {};
   var dossier = null;
@@ -272,6 +285,12 @@ var dire = null;
   function ajouterFichiers(liste) {
     // Un fichier qui ne se lit pas se dit dans l'avis ; les autres se posent, chacun à sa place. Déposer un zip, c'est
     // déposer ses fichiers (`sortir`) : chacun a sa ligne, comme s'il avait été glissé seul ; le zip ne se pose pas.
+    // Pendant qu'ils s'ouvrent, la case de la réponse le dit (sauf si une lecture est déjà en cours : celle-ci
+    // continue, et les pièces se lisent à sa suite).
+    if (lecture === null && !perdu) {
+      lecture = { titre: "Lecture de vos pièces en cours", ouverture: "encours", tri: "avenir", calcul: "avenir" };
+      dessinerLaReponse();
+    }
     var lus = Array.prototype.map.call(liste, function (f) {
       return f.arrayBuffer().then(
         function (o) { return sortir(f.name, o, 0); },
@@ -286,22 +305,27 @@ var dire = null;
         var base = point > 0 ? nom.slice(0, point) : nom, ext = point > 0 ? nom.slice(point) : "";
         while (fichiers.some(function (f) { return f.nom === nom; })) nom = base + " (" + k++ + ")" + ext;
         fichiers.push({ nom: nom, octets: n.octets });
-        enLecture.push(nom);
       });
       aPoser = true;
+      deposees = true;
       garderFichiers();
-      redessiner();
       calculer();
-    }).catch(function (e) { avis("Défaut du logiciel : les pièces déposées ne se posent pas (" + texteDErreur(e) + ")."); });
+    }).catch(function (e) {
+      if (!enCours) {
+        lecture = null;
+        dessinerLaReponse();
+      }
+      avis("Défaut du logiciel : les pièces déposées ne se posent pas (" + texteDErreur(e) + ").");
+    });
   }
 
   function retirerFichier(nom) {
     fichiers = fichiers.filter(function (f) { return f.nom !== nom; });
-    enLecture = enLecture.filter(function (n) { return n !== nom; });
     quandMeme = quandMeme.filter(function (n) { return n !== nom; });
     delete luesSurImage[nom];
     delete imagesDesPages[nom];
     delete reconnaissanceRatee[nom];
+    if (pieceDemandee === nom) pieceDemandee = null;
     aPoser = true;
     garderFichiers();
     calculer();
@@ -364,22 +388,48 @@ var dire = null;
       }
       if (f) {
         fichiers = JSON.parse(f).map(function (x) { return { nom: x.nom, octets: deBase64(x.octets) }; });
-        enLecture = fichiers.map(function (x) { return x.nom; });
         aPoser = fichiers.length > 0;
+        deposees = aPoser;
       }
     } catch (e) {
       saisie = {};
       fichiers = [];
-      enLecture = [];
       aPoser = false;
+      deposees = false;
       try { sessionStorage.removeItem(GARDE); sessionStorage.removeItem(GARDE_FICHIERS); } catch (e2) { /* rien à effacer */ }
       avis("Ce que la page gardait de votre dernière visite ne se relit pas : elle repart vide (" + texteDErreur(e) + ").");
     }
   }
 
-  // Un fichier lâché hors de la zone de dépôt ne fait pas quitter la page (le navigateur l'ouvrirait à sa place).
-  ["dragover", "drop"].forEach(function (t) {
-    document.addEventListener(t, function (e) { e.preventDefault(); });
+  // DÉPOSER N'IMPORTE OÙ (la maquette de Léandre, 06/12/2026) : pendant qu'on glisse des fichiers au-dessus de la page,
+  // toute la fenêtre devient la zone de dépôt (le voile `#lacher`), et les lâcher n'importe où les ajoute, comme la zone
+  // du dépôt. Un fichier lâché ne fait donc jamais quitter la page (le navigateur l'ouvrirait à sa place). Le voile ne
+  // vient que pour un glisser qui porte des fichiers, et ne part que quand le glisser quitte la fenêtre ou s'annule (une
+  // sortie vers aucun élément : `relatedTarget` vide) : passer d'un élément de la page à un autre, ou un élément
+  // redessiné sous le curseur, ne le fait ni clignoter ni rester.
+  function porteDesFichiers(e) {
+    return !!e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0;
+  }
+  function voileDeDepot(montre) {
+    var v = $("lacher");
+    if (v) v.classList.toggle("visible", montre);
+  }
+  document.addEventListener("dragenter", function (e) {
+    if (!porteDesFichiers(e)) return;
+    e.preventDefault();
+    voileDeDepot(true);
+  });
+  document.addEventListener("dragleave", function (e) {
+    if (!e.relatedTarget) voileDeDepot(false);
+  });
+  document.addEventListener("dragover", function (e) {
+    e.preventDefault();
+    if (porteDesFichiers(e)) e.dataTransfer.dropEffect = "copy";
+  });
+  document.addEventListener("drop", function (e) {
+    e.preventDefault();
+    voileDeDepot(false);
+    if (e.dataTransfer && e.dataTransfer.files.length) ajouterFichiers(e.dataTransfer.files);
   });
 
   // La charge : ce qui est saisi dans les cases que la route a rendues, et rien d'autre ; une case vide n'y est pas, une
@@ -422,16 +472,14 @@ var dire = null;
   // réduite (`reconnaitre`).
   var luesSurImage = {};
   var imagesDesPages = {};
-  // Les fichiers en cours de reconnaissance, et ceux où elle a échoué (elle ne se relance pas d'elle-même).
-  var enReconnaissance = {};
+  // Les fichiers où la reconnaissance a échoué (elle ne se relance pas d'elle-même).
   var reconnaissanceRatee = {};
-  // Une reconnaissance à la fois : chaque page prend la mémoire d'une grande image.
-  var fileDesImages = Promise.resolve();
 
-  // Les mots reconnus sur le fichier, page par page, tels que la route les lit (`Reconnaissance.reconnaitre`). L'image de
-  // chaque page se garde, réduite de moitié, pour en montrer les bouts que la route dit à vérifier.
-  function reconnaitre(f) {
-    return Reconnaissance.reconnaitre(f).then(function (lu) {
+  // Les mots reconnus sur le fichier, page par page, tels que la route les lit (`Reconnaissance.reconnaitre`), `page`
+  // appelé à chaque page reconnue. L'image de chaque page se garde, réduite de moitié, pour en montrer les bouts que la
+  // route dit à vérifier.
+  function reconnaitre(f, page) {
+    return Reconnaissance.reconnaitre(f, page).then(function (lu) {
       imagesDesPages[f.nom] = lu.images;
       return lu.pages;
     });
@@ -452,88 +500,182 @@ var dire = null;
     return c;
   }
 
-  // Les pièces que la route dit en image et que la page n'a pas encore lues : leurs mots se reconnaissent, l'une après
-  // l'autre, et chacune lue fait recalculer. Pendant ce temps, sa ligne dit « lecture… » et le témoin tourne.
-  function lireLesImages(d) {
-    d.ecran.filter(function (b) { return b.est === "pieces"; }).forEach(function (b) {
-      b.pieces.forEach(function (p) {
-        var nom = p.fichier;
-        if (!p.sur_image || luesSurImage[nom] || enReconnaissance[nom] || reconnaissanceRatee[nom]) return;
-        var f = fichiers.filter(function (x) { return x.nom === nom; })[0];
-        if (!f) return;
-        enReconnaissance[nom] = true;
-        if (enLecture.indexOf(nom) < 0) enLecture.push(nom);
-        redessiner();
-        fileDesImages = fileDesImages.then(function () { return reconnaitre(f); }).then(function (pages) {
-          if (fichiers.indexOf(f) >= 0) luesSurImage[nom] = { fichier: nom, pages: pages };
+  // Les pièces de la réponse `d` que la route dit en image (`sur_image`, leur nombre de pages) et que la page n'a pas
+  // encore reconnues, ni échoué à reconnaître : { f, pages }.
+  function imagesALire(d) {
+    var a = [];
+    piecesDe(d).forEach(function (p) {
+      if (!p.sur_image || luesSurImage[p.fichier] || reconnaissanceRatee[p.fichier]) return;
+      var f = fichiers.filter(function (x) { return x.nom === p.fichier; })[0];
+      if (f) a.push({ f: f, pages: p.sur_image });
+    });
+    return a;
+  }
+
+  // Les pièces que la route rend, dans son ordre.
+  function piecesDe(d) {
+    var l = [];
+    d.ecran.forEach(function (b) { if (b.est === "pieces") l = l.concat(b.pieces); });
+    return l;
+  }
+
+  // Les images `a` se reconnaissent toutes, l'une après l'autre (une à la fois : chaque page prend la mémoire d'une
+  // grande image), sans rappeler la route entre deux ; la case de la réponse suit les pièces et les pages faites. Une
+  // reconnaissance qui échoue se dit dans l'avis et ne se relance pas ; les autres continuent.
+  function lireLesImages(a) {
+    var im = lecture.images;
+    var suite = Promise.resolve(), faites = 0;
+    a.forEach(function (x) {
+      suite = suite.then(function () {
+        if (fichiers.indexOf(x.f) < 0) return;
+        var dansLaPiece = 0;
+        return reconnaitre(x.f, function () {
+          dansLaPiece++;
+          im.page = Math.min(faites + dansLaPiece, im.pages);
+          dessinerLaReponse();
+        }).then(function (pages) {
+          if (fichiers.indexOf(x.f) >= 0) luesSurImage[x.f.nom] = { fichier: x.f.nom, pages: pages };
         }, function (e) {
-          reconnaissanceRatee[nom] = true;
-          avis("Le texte de " + nom + " n'a pas pu être reconnu dans ce navigateur : " + texteDErreur(e));
-        }).then(function () {
-          delete enReconnaissance[nom];
-          enLecture = enLecture.filter(function (n) { return n !== nom; });
-          calculer();
+          reconnaissanceRatee[x.f.nom] = true;
+          avis("Le texte de " + x.f.nom + " n'a pas pu être reconnu dans ce navigateur : " + texteDErreur(e));
         });
+      }).then(function () {
+        faites += x.pages;
+        im.faites++;
+        im.page = Math.min(faites, im.pages);
+        dessinerLaReponse();
       });
     });
+    return suite;
   }
 
   // ---------------------------------------------------------------- le calcul
 
   var enCours = false;
   var encore = false;
-  // La route a-t-elle déjà répondu ? Avant, l'écran est le premier, que le moteur n'a pas encore calculé.
-  var repondu = false;
+  // La pièce dont on vient de demander « Compter quand même » : la lecture qui part la nomme.
+  var pieceDemandee = null;
 
-  // Les pièces de `postes` sont lues (ou refusées) : elles quittent « lecture… », sauf une image dont les mots se
-  // reconnaissent encore.
-  function lus(postes) {
-    enLecture = enLecture.filter(function (n) { return postes.indexOf(n) < 0 || enReconnaissance[n]; });
+  // LA LECTURE EN COURS (la maquette de Léandre, 06/12/2026) : tant que la page attend une réponse, la case de la réponse
+  // la dit sous le compteur, à la place de ce qui reste à remplir ; aucune : rien n'est en cours. Chacune de ses étapes a
+  // son état (`fait`, `encours`, `avenir`) : `titre` (aucun : la lecture n'est qu'un calcul), `ouverture` (les fichiers
+  // déposés qui s'ouvrent, puis leur nombre), `tri` (la route trie les pièces, puis { lues, aLire }), `piece` (la pièce
+  // qu'on demande de compter quand même : { nom, etat }), `images` (les pièces scannées qui se reconnaissent : { n,
+  // faites, pages, page }), `calcul` (le calcul des heures).
+  var lecture = null;
+  // La réponse d'un premier appel de la lecture : le compteur la montre pendant que les images se reconnaissent.
+  var reponseProvisoire = null;
+
+  // La lecture qui part, d'après ce qui l'a demandée : des pièces déposées, une pièce à compter quand même, sinon un
+  // calcul.
+  function nouvelleLecture() {
+    if (deposees) return { titre: "Lecture de vos pièces en cours", ouverture: fichiers.length, tri: "encours", calcul: "avenir" };
+    if (pieceDemandee !== null) return { titre: "Lecture de la pièce en cours", piece: { nom: pieceDemandee, etat: "encours" }, calcul: "avenir" };
+    return { calcul: "encours" };
   }
 
-  // LE TÉMOIN DE LA RÉPONSE : « recalcul… » qui tourne tant que la page attend le moteur (il se charge, il calcule, ou
-  // les mots d'une image se reconnaissent) ; à jour, il ne se voit pas (le rapport d'essai du 04/12/2026).
-  function aJour() {
-    return repondu && !enCours && !encore && !enLecture.length && !Object.keys(enReconnaissance).length;
+  function nombreDe(n, un, plusieurs) {
+    return n + " " + (n > 1 ? plusieurs : un);
   }
 
-  function temoin() {
-    var t = $("temoin");
-    if (!t) return;
-    var ok = aJour();
-    t.className = "temoin" + (ok ? "" : " tourne");
-    t.lastChild.textContent = ok ? "" : "recalcul…";
+  // Les étapes de la lecture `l`, dans l'ordre : chacune son texte, son état, et la barre de ce qui en est fait quand
+  // elle en a une.
+  function etapesDeLaLecture(l) {
+    var e = [];
+    if (l.ouverture !== undefined) {
+      e.push(typeof l.ouverture === "number"
+        ? { texte: "Ouverture des fichiers : " + nombreDe(l.ouverture, "pièce", "pièces"), etat: "fait" }
+        : { texte: "Ouverture des fichiers", etat: l.ouverture });
+    }
+    if (l.tri !== undefined) {
+      e.push(typeof l.tri === "object"
+        ? { texte: "Tri : " + nombreDe(l.tri.lues, "pièce lue", "pièces lues") + ", " + nombreDe(l.tri.aLire, "scannée à lire", "scannées à lire"), etat: "fait" }
+        : { texte: "Tri", etat: l.tri });
+    }
+    if (l.piece) e.push({ texte: l.piece.nom, etat: l.piece.etat });
+    if (l.images) {
+      var im = l.images;
+      e.push({
+        texte: l.piece && im.n === 1 ? "Lecture des pages" : "Lecture des pièces scannées : " + im.faites + " sur " + im.n,
+        etat: im.etat,
+        barre: im.etat === "encours" ? { part: im.pages ? 100 * im.page / im.pages : 0, texte: "page " + im.page + " sur " + im.pages } : null
+      });
+    }
+    e.push({ texte: "Calcul des heures", etat: l.calcul });
+    return e;
   }
 
+  // Après le premier appel d'une lecture, les images `a` à reconnaître : le tri (ou la pièce demandée) est fait, et la
+  // lecture des images commence.
+  function lireEnsuite(d, a) {
+    if (lecture.tri !== undefined && typeof lecture.tri !== "object") lecture.tri = { lues: piecesDe(d).length - a.length, aLire: a.length };
+    if (lecture.piece) lecture.piece.etat = "fait";
+    lecture.images = { n: a.length, faites: 0, pages: a.reduce(function (s, x) { return s + x.pages; }, 0), page: 0, etat: "encours" };
+    lecture.calcul = "avenir";
+  }
+
+  // UN TOUR DE LA LECTURE : la route ; si elle dit des pièces en image que la page n'a pas encore reconnues, elles se
+  // reconnaissent toutes, puis la route encore, tant qu'elle en dit (les mots d'une image ne changent pas quelles pièces
+  // sont en image : un seul tour, d'ordinaire). Rendu : la dernière réponse, et la charge qui l'a demandée.
+  function tour() {
+    var x = charge();
+    return route("droits-des-pieces", x.charge).then(function (r) {
+      if (!(r.ok && r.resultat)) return { r: r, x: x };
+      var a = imagesALire(r.resultat);
+      if (!a.length) return { r: r, x: x };
+      reponseProvisoire = r.resultat.ecran.filter(function (b) { return b.est === "reponse"; })[0] || null;
+      lireEnsuite(r.resultat, a);
+      dessinerLaReponse();
+      return lireLesImages(a).then(function () {
+        // Le moteur perdu pendant la reconnaissance, ou aucune image reconnue (échouées, retirées) : la route n'a rien
+        // de neuf à lire, sa réponse est celle-ci.
+        if (perdu || !a.some(function (y) { return luesSurImage[y.f.nom]; })) return { r: r, x: x };
+        lecture.images.etat = "fait";
+        lecture.calcul = "encours";
+        dessinerLaReponse();
+        return tour();
+      });
+    });
+  }
+
+  // LE CALCUL : une lecture, le moins d'appels possible. Pendant qu'elle court, seule la case de la réponse bouge (le
+  // compteur, la lecture) ; le reste de l'écran reste tel qu'il était, et tout se redessine d'un coup quand elle finit.
+  // Elle finit toujours : sur la réponse, un refus ou une erreur. Ce qui change pendant ce temps (une case, une pièce)
+  // fait repartir une lecture à sa suite.
   function calculer() {
     garder();
-    if (!pret) return;
-    if (enCours) { encore = true; temoin(); return; }
+    if (enCours) { encore = true; return; }
+    if (perdu) return;
+    if (!pret) {
+      lecture = nouvelleLecture();
+      dessinerLaReponse();
+      return;
+    }
     enCours = true;
     encore = false;
-    temoin();
+    lecture = nouvelleLecture();
+    // Des pièces déposées avant que la route nomme leur dossier attendent : la lecture qui les posera les ouvre encore.
+    if (dossier !== null) deposees = false;
+    pieceDemandee = null;
+    reponseProvisoire = null;
+    dessinerLaReponse();
     var suite = Promise.resolve();
-    var postes = [];
     if (aPoser && dossier !== null) {
       aPoser = false;
-      postes = enLecture.slice();
       suite = poser(dossier).then(function (ok) {
         if (!ok) avis("Les pièces ne se sont pas posées sur le disque du logiciel : le dossier " + dossier + " n'est pas mes-pieces de l'installation, ou n'existe pas. C'est un défaut du logiciel.");
       });
     }
-    // Une erreur, où qu'elle tombe, se dit dans l'avis et ne fige rien : le calcul suivant part.
-    var envoi = null, envoyee = null;
-    suite.then(function () {
-      var x = charge();
-      envoi = x.envoi;
-      envoyee = x.charge;
-      return route("droits-des-pieces", x.charge);
-    }).then(function (r) {
-      lus(postes);
-      repondu = true;
+    var finir = function () {
+      lecture = null;
+      reponseProvisoire = null;
+    };
+    // Une erreur, où qu'elle tombe, se dit dans l'avis et ne fige rien : la lecture finit, le calcul suivant part.
+    suite.then(tour).then(function (fin) {
+      var r = fin.r;
+      finir();
       if (r.ok && r.resultat) {
-        montrer(r.resultat, envoi, false, envoyee);
-        lireLesImages(r.resultat);
+        montrer(r.resultat, fin.x.envoi, false, fin.x.charge);
       } else if (r.refus) {
         redessiner();
         montrerRefus(r.refus.phrase);
@@ -541,14 +683,13 @@ var dire = null;
         throw new Error("réponse du moteur sans résultat ni refus : " + JSON.stringify(r));
       }
     }).catch(function (e) {
-      lus(postes);
+      finir();
       redessiner();
       avis("Défaut du logiciel : " + texteDErreur(e));
     }).then(function () {
       enCours = false;
       // Des pièces déposées avant que la route ait nommé leur dossier se posent maintenant.
       if (encore || (aPoser && dossier !== null)) calculer();
-      else temoin();
     });
   }
 
@@ -780,14 +921,12 @@ var dire = null;
 
   // LA RÉPONSE, en tête, la même boîte dès l'ouverture : son nom, quand la route le dit (les pièces portent plusieurs
   // personnes), les heures (ou ce qu'il y a à faire, ou ce qui manque), en petit ce qui les explique, la barre de la
-  // part faite quand la route la dit, l'allocation ; sa couleur, celle que la route dit. Dans son coin, le témoin.
+  // part faite quand la route la dit, l'allocation ; sa couleur, celle que la route dit. Dessous, ce qui reste à remplir
+  // (`attend`), ou, pendant une lecture, la lecture en cours : rien d'orange n'arrive avant qu'elle finisse.
+  var caseReponse = null;
   function reponse(p) {
     var r = el("section", "reponse " + p.couleur);
-    var t = el("span", "temoin");
-    t.id = "temoin";
-    t.setAttribute("aria-hidden", "true");
-    t.append(el("i"), el("span"));
-    r.append(t);
+    caseReponse = r;
     if (p.nom) r.append(el("h2", null, p.nom));
     r.append(el("p", "heures", p.heures));
     r.append(el("p", "sous", p.sous));
@@ -799,8 +938,42 @@ var dire = null;
       r.append(b);
     }
     if (p.allocation) r.append(el("p", "allocation", p.allocation));
-    if (p.attend) r.append(el("p", "attend", p.attend));
+    if (lecture) r.append(laLecture(lecture));
+    else if (p.attend) r.append(el("p", "attend", p.attend));
     return r;
+  }
+
+  // LA LECTURE EN COURS, dans la case de la réponse : son titre, puis chaque étape (faite : sa coche ; en cours : le
+  // cercle qui tourne, et sa barre quand elle en a une ; à venir : un point).
+  function laLecture(l) {
+    var d = el("div", "lecture");
+    if (l.titre) d.append(el("p", "titre", l.titre));
+    var ul = el("ul");
+    etapesDeLaLecture(l).forEach(function (e) {
+      var li = el("li", e.etat);
+      li.append(el("i"), el("span", null, e.texte));
+      if (e.barre) {
+        var a = el("div", "avancee");
+        var b = el("div", "barre");
+        var f = el("i");
+        f.style.width = Math.max(0, Math.min(100, e.barre.part)) + "%";
+        b.append(f);
+        a.append(b, el("span", null, e.barre.texte));
+        li.append(a);
+      }
+      ul.append(li);
+    });
+    d.append(ul);
+    return d;
+  }
+
+  // La case de la réponse seule, redessinée (le compteur, la lecture) : le reste de l'écran ne bouge pas.
+  function dessinerLaReponse() {
+    if (!dernier || !caseReponse || !caseReponse.isConnected) return;
+    var b = dernier.ecran.filter(function (x) { return x.est === "reponse"; })[0];
+    if (!b) return;
+    var avant = caseReponse;
+    avant.replaceWith(bloc(b));
   }
 
   // L'ALLOCATION VISÉE : sa case sur une ligne (son libellé, la case, son unité), le bouton qui la vide quand la route
@@ -1318,8 +1491,8 @@ var dire = null;
     return bloc;
   }
 
-  // LE DÉPÔT : la zone où l'on glisse ou choisit ses pièces (son libellé et son aide, ceux de la route), et les pièces
-  // déposées que la route ne dit pas encore (« lecture… ») : on voit qu'elles sont prises.
+  // LE DÉPÔT : la zone où l'on choisit ses pièces (son libellé et son aide, ceux de la route) ; les glisser se fait
+  // n'importe où dans la page (`#lacher`).
   function depot(b) {
     dossier = b.dossier;
     var s = el("section", "bloc");
@@ -1333,38 +1506,14 @@ var dire = null;
       entree.value = "";
     });
     zone.append(el("strong", null, b.libelle), el("span", null, b.aide), entree);
-    ["dragenter", "dragover"].forEach(function (t) {
-      zone.addEventListener(t, function (e) { e.preventDefault(); zone.classList.add("survol"); });
-    });
-    ["dragleave", "drop"].forEach(function (t) {
-      zone.addEventListener(t, function (e) { e.preventDefault(); zone.classList.remove("survol"); });
-    });
-    zone.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files.length) ajouterFichiers(e.dataTransfer.files); });
     s.append(zone);
-    var ditesParLaRoute = {};
-    dernier.ecran.filter(function (x) { return x.est === "pieces"; }).forEach(function (x) {
-      x.pieces.forEach(function (p) { ditesParLaRoute[p.fichier] = true; });
-    });
-    var neuves = enLecture.filter(function (n) { return !ditesParLaRoute[n]; });
-    if (neuves.length) {
-      var ul = el("ul", "fichiers");
-      neuves.forEach(function (n) {
-        var li = el("li");
-        var quoi = el("div");
-        quoi.append(el("span", "nom", n), el("div", "aide", "lecture…"));
-        li.append(el("span", "marque lecture"), quoi);
-        ul.append(li);
-      });
-      s.append(ul);
-    }
     if (gardeRatee) s.append(el("p", "aide", gardeRatee));
     return s;
   }
 
   // LES PIÈCES DÉPOSÉES, une ligne chacune (la maquette de Léandre, 04/12/2026) : la marque (✓ lue, ! à faire, – non
   // prise), le fichier, la phrase de la route, « Remplir à la main » quand la route l'offre, et le bouton qui retire la
-  // pièce. Une pièce que la page lit encore (ses mots se reconnaissent) dit « lecture… ». Quand aucune n'a rien à faire,
-  // la liste se replie (`replie` : ce qu'elle compte, et le bouton qui l'ouvre).
+  // pièce. Quand aucune n'a rien à faire, la liste se replie (`replie` : ce qu'elle compte, et le bouton qui l'ouvre).
   var MARQUES = { lue: "✓", a_faire: "!", non_prise: "–" };
   function pieces(b) {
     var s = el("section", "bloc");
@@ -1372,10 +1521,9 @@ var dire = null;
     var ul = el("ul", "fichiers");
     b.pieces.forEach(function (p) {
       var li = el("li");
-      var lit = enLecture.indexOf(p.fichier) >= 0;
-      li.append(el("span", "marque " + (lit ? "lecture" : p.marque), lit ? "" : MARQUES[p.marque]));
+      li.append(el("span", "marque " + p.marque, MARQUES[p.marque]));
       var quoi = el("div");
-      quoi.append(el("span", "nom", p.fichier), el("div", "aide", lit ? "lecture…" : p.phrase));
+      quoi.append(el("span", "nom", p.fichier), el("div", "aide", p.phrase));
       // Une paie sous le minimum de sa convention : la phrase de la route, et son lien vers l'article, dans un nouvel
       // onglet.
       (p.minimums || []).forEach(function (m) {
@@ -1395,15 +1543,13 @@ var dire = null;
         bouton.addEventListener("click", function () { remplirALaMain(p.fichier, r); });
         quoi.append(bouton);
       });
-      // Trop ancienne : le bouton que la route nomme la fait lire quand même.
+      // Trop ancienne : le bouton que la route nomme la fait lire quand même ; une lecture la nomme.
       if (p.compter) {
         var compter = el("button", "remplir", p.compter);
         compter.type = "button";
         compter.addEventListener("click", function () {
-          quandMeme.push(p.fichier);
-          enLecture.push(p.fichier);
-          garder();
-          redessiner();
+          if (quandMeme.indexOf(p.fichier) < 0) quandMeme.push(p.fichier);
+          pieceDemandee = p.fichier;
           calculer();
         });
         quoi.append(compter);
@@ -1623,7 +1769,8 @@ var dire = null;
   // Un bloc de l'écran, dessiné.
   function bloc(b) {
     if (b.est === "case") return dessinerCase(b);
-    if (b.est === "reponse") return reponse(b);
+    // Pendant une lecture, le compteur est celui de sa dernière réponse.
+    if (b.est === "reponse") return reponse(lecture && reponseProvisoire ? reponseProvisoire : b);
     if (b.est === "renvoi") return renvoi(b);
     if (b.est === "visee") return visee(b);
     if (b.est === "annee") return annee(b);
@@ -1650,7 +1797,6 @@ var dire = null;
     var x = window.scrollX, y = window.scrollY;
     ecran.style.minHeight = ecran.offsetHeight + "px";
     ecran.replaceChildren.apply(ecran, dernier.ecran.map(bloc));
-    temoin();
     if (ici && $(ici)) {
       if (tape !== null) $(ici).value = tape;
       $(ici).focus({ preventScroll: true });

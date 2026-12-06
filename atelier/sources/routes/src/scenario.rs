@@ -832,9 +832,16 @@ fn hors_livraison(rel: &CheminRelatif) -> bool {
 /// LES COURRIELS JOUES QU'UNE FICTIVE LIVREE GARDE : ceux d'une demande encore attendue (une signature, une fiche), ou
 /// la boite qui repond retrouve le bouton ou le lien que la personne fictive suit (`gestes::releve_signatures::
 /// boite_des_signatures`, `fiches::boite_des_fiches`). Par leur nom sous `courriels-simules/`.
-fn courriels_gardes(racine: &Path) -> R<std::collections::HashSet<String>> {
-    let lignes = envois::journal::lu(racine)?.lignes;
-    let signatures = envois::etats::signatures_attendues(|_| None, &lignes, None).into_iter().flat_map(|a| a.envoyes);
+/// Une signature est attendue quand la seule decision sur les papiers de son contrat le dit
+/// (`etapes::papiers_qui_attendent`), au jour du dernier geste rejoue (`fin`).
+fn courriels_gardes(racine: &Path, fin: Option<Moment>) -> R<std::collections::HashSet<String>> {
+    let ctx = droit::contexte::Contexte::nouveau(racine, fin.map(|m| m.jour_de_paris()))?;
+    let journal = envois::journal::lu(racine)?;
+    let (attendent, illisibles) = crate::etapes::papiers_qui_attendent(&ctx, &journal.departs)?;
+    if !illisibles.is_empty() {
+        return Err(au_chemin(format!("Les signatures attendues ne se lisent pas : {}", illisibles.join(" ; ")), racine));
+    }
+    let signatures = envois::etats::signatures_attendues(|_| None, &journal.lignes, &attendent, None).into_iter().flat_map(|a| a.envoyes);
     let fiches = crate::fiches::fiches_attendues(racine)?.into_iter().flat_map(|a| a.envoyes);
     let attendus: std::collections::HashSet<String> = signatures.chain(fiches).map(|i| i.texte().to_string()).collect();
     Ok(envois::simulation_courriels::noms_des_courriels(racine, |id| attendus.contains(id))?.into_iter().collect())
@@ -870,7 +877,7 @@ pub fn livrer(scenario: &Path, dest: &Path, jusqu_au: Option<Jour>) -> R<Rejeu> 
 fn poser_livree(racine: &Path, dest: &Path, fin: Option<Moment>) -> R<()> {
     let nom = dest.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or_else(|| au_chemin("Un dossier est attendu.", dest))?;
     socle::fichiers::effacer(dest)?;
-    let gardes = courriels_gardes(racine)?;
+    let gardes = courriels_gardes(racine, fin)?;
     // `courriels-simules/` montre au visiteur ce que SES gestes envoient : ceux du scenario ne se livrent pas, sauf ceux
     // qu'une demande encore attendue relit.
     let courriel_laisse = |rel: &CheminRelatif| {

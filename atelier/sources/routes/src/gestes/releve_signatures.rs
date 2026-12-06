@@ -38,8 +38,11 @@ use envois::simulation_courriels::BoiteQuiRepond;
 /// renvoie au salarie.
 pub(crate) fn boite_des_signatures(ctx: &Contexte) -> R<BoiteQuiRepond> {
     let mut boite = BoiteQuiRepond::nouvelle(ctx)?;
-    let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
-    let attendues = etats::signatures_attendues(|c| ctx.salaries.get(c).map(|f| &f.champs), &lignes, None);
+    let journal = envois::journal::lu(&ctx.racine)?;
+    // Les salaries fictifs ne repondent qu'aux papiers que la seule decision dit en attente ; un contrat qui ne se lit
+    // pas, la releve le dit (`relever_signatures`).
+    let (attendent, _) = crate::etapes::papiers_qui_attendent(ctx, &journal.departs)?;
+    let attendues = etats::signatures_attendues(|c| ctx.salaries.get(c).map(|f| &f.champs), &journal.lignes, &attendent, None);
     // Les courriels joues, par leur `Message-ID` : la demande retrouve ainsi son bouton.
     let envoyes = envois::simulation_courriels::courriels_par_identifiant(&ctx.racine)?;
     for a in &attendues {
@@ -114,8 +117,12 @@ enum BoiteDeLaReleve {
 /// en `Err`.
 pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courriel>, mois: Option<Mois>, qui: &str) -> R<ReleveSignatures> {
     let mut r = ReleveSignatures::nouvelle();
-    let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
-    let attendues = etats::signatures_attendues(|c| ctx.salaries.get(c).map(|f| &f.champs), &lignes, mois);
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let lignes = journal.lignes.clone();
+    // CE QUI ATTEND, la seule decision le dit (`EtatDesPapiers::demandes`) ; un contrat qui ne se lit pas se dit ici.
+    let (attendent, illisibles) = crate::etapes::papiers_qui_attendent(ctx, &journal.departs)?;
+    r.illisibles = illisibles;
+    let attendues = etats::signatures_attendues(|c| ctx.salaries.get(c).map(|f| &f.champs), &lignes, &attendent, mois);
     r.attendues = attendues.len();
     if attendues.is_empty() {
         return Ok(r);

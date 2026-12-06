@@ -100,9 +100,9 @@ table.saisie tr.dit-de-la-ligne td{padding-top:0;font-size:.85rem;color:var(--gr
   table.saisie tr.dit-de-la-ligne td::before{content:none}
 }
 /* La réponse, en tête, la même boîte dès l'ouverture, à sa place, assez haute pour que rien ne saute d'un état à
-   l'autre : verte quand la route le dit (les heures sont là). Dans son coin, le témoin, qui tourne pendant le calcul
-   et ne se voit pas sinon. Sous les heures, en orange, les paies qui ne comptent pas encore. */
-.reponse{position:relative;min-height:9.5rem;border:2px solid var(--filet);border-radius:8px;padding:1.3rem 6.5rem 1.3rem 1.4rem;margin:0 0 1.8rem}
+   l'autre : verte quand la route le dit (les heures sont là). Sous les heures, en orange, les paies qui ne comptent
+   pas encore ; à leur place pendant une lecture, la lecture en cours. */
+.reponse{position:relative;min-height:9.5rem;border:2px solid var(--filet);border-radius:8px;padding:1.3rem 1.4rem;margin:0 0 1.8rem}
 .reponse.vert{background:var(--vert-fond);border-color:var(--vert)}
 .reponse h2{margin:0 0 .5rem}
 .reponse .heures{font-size:1.5rem;font-weight:500;line-height:1.3;margin:0}
@@ -114,13 +114,25 @@ table.saisie tr.dit-de-la-ligne td{padding-top:0;font-size:.85rem;color:var(--gr
 .reponse .attend{font-size:.95rem;color:#C77700;font-weight:500;margin:.6rem 0 0}
 .reponse .barre{height:.4rem;margin:.8rem 0 0;border-radius:.2rem;background:var(--filet);overflow:hidden}
 .reponse .barre i{display:block;height:100%;background:var(--bleu)}
-.temoin{position:absolute;top:1rem;right:1rem;display:none;align-items:center;gap:.35rem;font-size:.8rem;color:var(--gris)}
-.temoin.tourne{display:flex}
-.temoin i{width:.85rem;height:.85rem;border:1.5px solid #C9C7C2;border-radius:50%}
-.temoin.tourne i{border-color:var(--filet);border-top-color:var(--bleu);animation:tourne 1s linear infinite}
+/* La lecture en cours, sous un trait fin : son titre, puis ses étapes (faite : la coche verte ; en cours : le cercle
+   qui tourne, et sous lui sa barre ; à venir : un point gris). */
+.reponse .lecture{margin:.9rem 0 0;padding-top:.8rem;border-top:1px solid var(--filet)}
+.reponse .lecture .titre{font-weight:500;margin:0 0 .35rem}
+.reponse .lecture ul{list-style:none;margin:0;padding:0;font-size:.95rem}
+.reponse .lecture li{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .55rem;margin:.2rem 0;overflow-wrap:anywhere}
+.reponse .lecture li > span{flex:1 1 0;min-width:0}
+.reponse .lecture li > i{flex:0 0 .85rem;width:.85rem;height:.85rem;display:inline-flex;align-items:center;justify-content:center;
+  font-style:normal;font-weight:600;line-height:1}
+.reponse .lecture li.fait > i::before{content:"✓";color:var(--vert)}
+.reponse .lecture li.avenir{color:var(--gris)}
+.reponse .lecture li.avenir > i::before{content:"·";font-size:1.3rem}
+.reponse .lecture li.encours > i{border:1.5px solid var(--filet);border-top-color:var(--bleu);border-radius:50%;
+  animation:tourne 1s linear infinite}
+.reponse .lecture .avancee{flex-basis:100%;display:flex;align-items:center;gap:.7rem;padding-left:1.4rem;font-size:.85rem;color:var(--gris)}
+.reponse .lecture .avancee .barre{flex:1;margin:0}
 @keyframes tourne{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.temoin.tourne i{animation:none;border-color:var(--bleu)}}
-@media (max-width:30rem){.reponse{padding-right:1.1rem;padding-top:2.4rem}}
+@media (prefers-reduced-motion:reduce){.reponse .lecture li.encours > i{animation:none;border-color:var(--bleu)}}
+@media (max-width:30rem){.reponse{padding:1.3rem 1.1rem}}
 /* L'allocation visée : la case sur une ligne, la réponse dessous. */
 .visee{border:1px solid var(--filet);border-radius:8px;padding:1rem 1.4rem;margin:-1rem 0 1.8rem}
 .visee .ligne{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;font-size:1.05rem}
@@ -154,13 +166,19 @@ details.replie .tableau{margin-top:.6rem}
 /* Le dépôt des bulletins. */
 .depot{display:block;padding:1.6rem 1rem;border:1.5px dashed #C9C7C2;border-radius:var(--rayon);text-align:center;
   cursor:pointer;background:var(--papier)}
-.depot:hover,.depot.survol{border-color:var(--bleu);background:var(--voile)}
+.depot:hover{border-color:var(--bleu);background:var(--voile)}
+/* Pendant qu'on glisse des fichiers au-dessus de la page, toute la fenêtre est la zone de dépôt. */
+.lacher{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:.3rem;padding:1rem;text-align:center;background:rgba(243,246,253,.96);border:3px dashed var(--bleu);pointer-events:none}
+.lacher.visible{display:flex}
+.lacher strong{font-size:1.4rem;font-weight:500;color:var(--bleu)}
+.lacher span{color:var(--gris)}
 .depot:focus-within{border-color:var(--bleu);background:var(--voile);outline:2px solid var(--bleu);outline-offset:3px}
 .depot strong{display:block;font-weight:500;color:var(--bleu)}
 .depot span{font-size:.9rem;color:var(--gris)}
 .depot input{position:absolute;width:1px;height:1px;opacity:0}
-/* Les pièces, une ligne chacune : la marque (✓ lue, ! à faire, – non prise, ou qui tourne pendant la lecture), le
-   fichier, la phrase de la route, « Remplir à la main », et « Retirer ». */
+/* Les pièces, une ligne chacune : la marque (✓ lue, ! à faire, – non prise), le fichier, la phrase de la route,
+   « Remplir à la main », et « Retirer ». */
 .fichiers{list-style:none;margin:.8rem 0 0;padding:0}
 .fichiers li{display:flex;align-items:baseline;gap:.6rem;padding:.5rem 0;border-bottom:1px solid var(--filet);
   overflow-wrap:anywhere}
@@ -172,8 +190,6 @@ details.replie .tableau{margin-top:.6rem}
 .marque.lue{color:var(--vert)}
 .marque.a_faire{color:#C77700}
 .marque.non_prise{color:var(--gris)}
-.marque.lecture{align-self:center;width:.85rem;height:.85rem;flex:0 0 .85rem;border:1.5px solid var(--filet);
-  border-top-color:var(--bleu);border-radius:50%;animation:tourne 1s linear infinite}
 .minimum{margin:.45rem 0 .1rem;padding:.55rem .75rem;border-radius:var(--rayon);background:#FDF3E1;color:#6B4A0C}
 .minimum a{color:var(--bleu)}
 button.remplir{margin:.45rem 0 .1rem;padding:.35rem .7rem;border-color:var(--bleu);color:var(--bleu)}
@@ -304,6 +320,7 @@ button.primaire:disabled,button.secondaire:disabled,button.lien:disabled{opacity
   <noscript><p class="avis">Cette page a besoin de JavaScript : le calcul tourne dans votre navigateur. Pour un assistant (une IA) : comment s'en servir, dans <a href="/llms.txt">llms.txt</a>.</p></noscript>
   <p class="pied signature">Une page de <a href="https://puppetpaie.fr/">PuppetPaie</a>, le logiciel de paie libre et gratuit, codé et maintenu par la <a href="https://ueueue.eu/">Compagnie UEUEUE</a>.</p>
 </main>
+<div class="lacher" id="lacher" aria-hidden="true"><strong>Lâchez vos pièces</strong><span>n'importe où dans la page</span></div>
 <div class="voile cachee" id="voile">
   <button type="button" class="signaler sur-voile" id="signaler-voile" title="Écrire à l'éditeur">Un problème, une idée ?</button>
   <div class="boite" id="boite"></div>

@@ -34,7 +34,7 @@ use socle::date::{Jour, PeriodeOuverte};
 use socle::mois::{Graphie, Mois};
 use socle::paris::{InstantOuJour, Moment};
 use engagement;
-use engagement::etats::ARefaire;
+use engagement::etats::{AFaire, ARefaire, EtatDesPapiers};
 use engagement::numeros::NumeroContrat;
 use envois::etats::{self, DOCUMENTS, DPAE, DSN, SIGNATURE};
 use socle::echec::{Classe, R};
@@ -564,7 +564,7 @@ impl OuEnEstLeMois {
     fn de(ctx: &Contexte, mois: Mois, lignes: &[envois::journal::Ligne], etapes: &[Etape], attendus: &[&engagement::etats::Attente]) -> OuEnEstLeMois {
         let du_mois: Vec<&envois::journal::Ligne> = envois::journal::filtrer(lignes, None, Some(mois), None).collect();
         // Le plus recent ; a la meme heure, le reel devant son test (l'ordre de l'Historique).
-        let dernier = du_mois.iter().max_by(|a, b| (a.quand(), a.mode()).cmp(&(b.quand(), b.mode()))).map(|l| crate::historique_mois::fait_du_journal(ctx, l, lignes));
+        let dernier = du_mois.iter().max_by(|a, b| (a.quand(), a.mode()).cmp(&(b.quand(), b.mode()))).map(|l| crate::historique_mois::fait_du_journal(ctx, l));
         let groupes = || etapes.iter().flat_map(|e| e.groupes.iter().enumerate().map(move |(i, g)| (e, i, g)));
         let a_faire = groupes().find(|(e, _, g)| e.suivante && matches!(g.etat, EtatCase::AFaire | EtatCase::Refuse)).and_then(|(e, i, g)| g.phrase.clone().map(|p| ((e.cle, i), p)));
         let attend = groupes().find(|(_, _, g)| g.etat == EtatCase::EnAttente).and_then(|(e, i, g)| g.phrase.clone().map(|p| ((e.cle, i), p)));
@@ -840,12 +840,13 @@ enum PointDpae {
 }
 
 /// Le point d'un engagement sur la ligne Contrats. `RienASigner` : un contrat commence avant le logiciel, ou signe
-/// ailleurs.
+/// ailleurs. `Inconnu` : ce qui est parti ne se compare pas a l'engagement (`AFaire::Inconnu`), dit sur ce contrat seul.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PointContrat {
     Fait,
     AEnvoyer,
     ARefaire,
+    Inconnu,
     EnAttente,
     ACompleter,
     AValider,
@@ -877,7 +878,7 @@ impl PointContrat {
         match self {
             PointContrat::ACompleter => Attente::ACompleter,
             PointContrat::AValider => Attente::AValider,
-            PointContrat::Fait | PointContrat::AEnvoyer | PointContrat::ARefaire | PointContrat::EnAttente | PointContrat::RienASigner => Attente::Aucune,
+            PointContrat::Fait | PointContrat::AEnvoyer | PointContrat::ARefaire | PointContrat::Inconnu | PointContrat::EnAttente | PointContrat::RienASigner => Attente::Aucune,
         }
     }
 }
@@ -959,16 +960,18 @@ impl Point {
         // revenu signe, chacun de ses mois le dit.
         // Un contrat signe hors du logiciel ne se fait pas signer ici, ses avenants si.
         let contrat = match debut {
+            // CE QUI NE SE COMPARE PAS se dit comme tel, a chaque mois du contrat, ni fait ni en attente.
+            _ if !anterieur && (ecrit || ailleurs) && s.inconnu.is_some() => PointContrat::Inconnu,
             DebutDansLeMois::Avant if (ecrit || ailleurs) && s.caduc => PointContrat::ARefaire,
             DebutDansLeMois::CeMois if ailleurs && s.caduc => PointContrat::ARefaire,
-            DebutDansLeMois::Avant if (ecrit || ailleurs) && s.avenant_attendu => PointContrat::EnAttente,
-            DebutDansLeMois::CeMois if ailleurs && s.avenant_attendu => PointContrat::EnAttente,
+            DebutDansLeMois::Avant if (ecrit || ailleurs) && s.avenant_attendu() => PointContrat::EnAttente,
+            DebutDansLeMois::CeMois if ailleurs && s.avenant_attendu() => PointContrat::EnAttente,
             _ if anterieur || ailleurs => PointContrat::RienASigner,
             DebutDansLeMois::Avant => PointContrat::Fait,
             DebutDansLeMois::CeMois if !ecrit => PointContrat::Fait,
             DebutDansLeMois::CeMois if !s.parti() => PointContrat::AEnvoyer,
             DebutDansLeMois::CeMois if s.caduc => PointContrat::ARefaire,
-            DebutDansLeMois::CeMois if s.recu.is_none() || s.avenant_attendu => PointContrat::EnAttente,
+            DebutDansLeMois::CeMois if s.attend.is_some() => PointContrat::EnAttente,
             DebutDansLeMois::CeMois => PointContrat::Fait,
         };
         let o = &p.etats.documents;
@@ -1124,34 +1127,58 @@ pub(crate) fn classer_saisie(e: Echec) -> Echec {
     Echec { classe: if incomplete { Some(Classe::SaisieIncomplete) } else { None }, ..e }
 }
 
-/// Quand le contrat (ou son dernier avenant) de l'engagement `numero` du salarie `cle` est parti (`departs`) ; rien s'il
-/// n'est pas parti.
-pub(crate) fn contrat_parti_le(departs: &engagement::departs::Departs, cle: &droit::contexte::IdSalarie, numero: Option<&engagement::numeros::NumeroContrat>) -> Option<InstantOuJour> {
-    let n = numero?;
-    departs.de(cle, n).iter().rev().find(|d| d.envoi == engagement::departs::Envoi::Contrat).map(|d| d.le)
+/// LES PAPIERS QUI ATTENDENT UNE REPONSE, dans toute la compagnie : pour chaque contrat dont un papier est parti, ce que
+/// sa seule decision en dit (`EtatDesPapiers::demandes`). La releve de la boite et la boite qui repond d'une compagnie
+/// fictive ne cherchent que ceux-la (`envois::etats::signatures_attendues`). Un engagement qui ne se lit pas ne ferme
+/// que son contrat : la phrase le dit (le second terme) ; seul le disque qui refuse remonte.
+pub(crate) fn papiers_qui_attendent(ctx: &Contexte, departs: &engagement::departs::Departs) -> R<(envois::etats::PapiersQuiAttendent, Vec<String>)> {
+    let mut out = envois::etats::PapiersQuiAttendent::new();
+    let mut incidents = Vec::new();
+    for (cle, numero) in departs.engagements() {
+        // Un contrat dont aucun papier ne peut attendre n'a rien a relever : sa decision ne se calcule pas.
+        if engagement::etats::papier_qui_peut_attendre(departs.papiers(cle, numero)).is_none() {
+            continue;
+        }
+        let etat = socle::echec::ou_son_refus(engagement::etats::valide_du_contrat(ctx, cle, numero).and_then(|v| v.map(|v| engagement::etats::etat_des_papiers(ctx, &v, departs)).transpose()))?;
+        match etat {
+            Ok(Some(etat)) => out.extend(etat.demandes.into_iter().map(|p| (p.ligne, cle.clone(), numero.clone(), p.avenant))),
+            Ok(None) => {}
+            Err(e) => incidents.push(format!("{} (contrat n° {}) : {}", ctx.nomme(cle), numero, e.phrase)),
+        }
+    }
+    Ok((out, incidents))
 }
 
 /// Ce qui est a refaire pour l'engagement `e` : le present compare a la version sur laquelle chaque envoi est parti
 /// (`engagement::etats::a_refaire`) ; rien pour un engagement en saisie.
 pub(crate) fn a_refaire_de(ctx: &Contexte, e: &engagement::etats::Etat, departs: &engagement::departs::Departs) -> R<Vec<ARefaire>> {
-    Ok(e.valide().map(|v| engagement::etats::a_refaire(ctx, v, departs)).transpose()?.into_iter().flatten().collect())
+    // Les papiers du contrat se lisent a part, dans leur seule decision (`papiers_de`).
+    let pas_le_contrat = |s: engagement::departs::Envoi| s != engagement::departs::Envoi::Contrat;
+    Ok(e.valide().map(|v| engagement::etats::a_refaire_parmi(ctx, v, departs, &pas_le_contrat)).transpose()?.into_iter().flatten().collect())
 }
 
-/// Les contrats de `mois` dont l'avenant est a faire signer : `(cle du salarie, numero)` des engagements dont les clauses
-/// ont change depuis la version sur laquelle le contrat est parti (`a_refaire_parmi`, les contrats seuls).
-pub(crate) fn avenants_a_faire(ctx: &Contexte, mois: Mois) -> R<HashSet<(droit::contexte::IdSalarie, engagement::numeros::NumeroContrat)>> {
+/// L'etat des papiers a signer de l'engagement `e` (`engagement::etats::etat_des_papiers`) ; aucun pour un engagement en
+/// saisie : rien n'en est parti.
+pub(crate) fn papiers_de(ctx: &Contexte, e: &engagement::etats::Etat, departs: &engagement::departs::Departs) -> R<Option<EtatDesPapiers>> {
+    e.valide().map(|v| engagement::etats::etat_des_papiers(ctx, v, departs)).transpose()
+}
+
+/// L'etat des papiers a signer des contrats de `mois` (`papiers_de`) : `(cle du salarie, numero)` -> leur seule decision,
+/// ou le refus qui la tient, dit sur ce contrat seul ; seul le disque qui refuse remonte.
+pub(crate) fn etats_des_papiers(ctx: &Contexte, mois: Mois) -> R<HashMap<(droit::contexte::IdSalarie, engagement::numeros::NumeroContrat), Result<EtatDesPapiers, Echec>>> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let etats = engagement::etats::du_mois(ctx, mois, &departs)?;
-    let avenant = |s: engagement::departs::Envoi| s == engagement::departs::Envoi::Contrat;
-    let mut out = HashSet::new();
-    for e in &etats {
-        let Some(v) = e.valide() else { continue };
-        if !engagement::etats::a_refaire_parmi(ctx, v, &departs, &avenant)?.iter().any(|a| matches!(a, ARefaire::Avenant { .. })) {
-            continue;
-        }
+    let mut out = HashMap::new();
+    for e in &engagement::etats::du_mois(ctx, mois, &departs)? {
         let b = &*e.objet().brut;
-        if let (Some(cle), Some(numero)) = (&b.saisie.carte.salarie, &b.saisie.carte.numero) {
-            out.insert((cle.clone(), numero.clone()));
+        let (Some(cle), Some(numero)) = (&b.saisie.carte.salarie, &b.saisie.carte.numero) else { continue };
+        match socle::echec::ou_son_refus(papiers_de(ctx, e, &departs))? {
+            Ok(Some(etat)) => {
+                out.insert((cle.clone(), numero.clone()), Ok(etat));
+            }
+            Ok(None) => {}
+            Err(refus) => {
+                out.insert((cle.clone(), numero.clone()), Err(refus));
+            }
         }
     }
     Ok(out)
@@ -1327,22 +1354,21 @@ pub(crate) struct SaisieMois {
 /// contrat (`envois::etats`), lu tel qu'il est.
 pub(crate) struct Globales {
     pub(crate) dpae: HashMap<etats::Paire, etats::EtatEmbauche>,
-    /// L'instant ou chaque contrat est revenu signe.
-    pub(crate) recus: HashMap<etats::Paire, Moment>,
-    pub(crate) renvoyes: HashSet<etats::Paire>,
+    /// Les avenants partis de chaque contrat, tels que leurs lignes les ecrivent (leur fichier, leur effet, leurs
+    /// modifications) ; ce qu'il en est de leur signature, c'est la seule decision qui le dit (`EtatDesPapiers`).
     pub(crate) avenants: HashMap<etats::Paire, Vec<envois::journal::AvenantParti>>,
-    /// Comment chaque contrat est parti la derniere fois.
-    pub(crate) par: HashMap<etats::Paire, documents::ModeDeRemise>,
 }
 
 // ------------------------------------------------------------ l'etat d'un engagement
 
-/// Les echeances d'un engagement : sa DPAE (L. 1221-10) et la remise de son contrat (L. 1242-13, ou la couche de la
-/// convention), `droit::echeances`.
+/// Les echeances d'un engagement : sa DPAE (L. 1221-10), la remise de son contrat (L. 1242-13, ou la couche de la
+/// convention), et l'avenant ecrit de sa version presente, quand la convention en fixe le delai (3090, art. 7.1 ;
+/// 1285, V.3), `droit::echeances`.
 #[derive(Debug, Clone)]
 struct Echeances {
     dpae: Echeance,
     contrat: Echeance,
+    avenant: Option<Echeance>,
 }
 
 /// Ce que la carte d'un engagement dit de son contrat : entier pour un engagement qui ne manque de rien, son premier
@@ -1484,12 +1510,22 @@ pub(crate) struct Signature {
     pub(crate) fait: Option<InstantOuJour>,
     pub(crate) par: Option<documents::ModeDeRemise>,
     pub(crate) recu: Option<Moment>,
+    /// Un papier est a refaire signer (`AFaire::Contrat` ou `AFaire::Avenant`).
     pub(crate) caduc: bool,
+    /// Ce papier est le contrat, pas signe, qui se refait en entier (`AFaire::Contrat`) ; sinon c'est un avenant.
+    pub(crate) contrat_a_refaire: bool,
     pub(crate) pourquoi: &'static str,
+    /// Ce qui est parti ne se compare pas a l'engagement (`AFaire::Inconnu`) : la phrase, dite sur ce contrat seul.
+    pub(crate) inconnu: Option<String>,
+    /// L'avenant qui attend sa signature, tel que sa ligne l'ecrit (son fichier, son mois).
     pub(crate) avenant: Option<envois::journal::AvenantParti>,
-    pub(crate) avenant_attendu: bool,
-    /// Le contrat a ete signe hors du logiciel (`engagement::signe_ailleurs`) : il n'est jamais parti d'ici.
-    ailleurs: bool,
+    /// Le papier qui attend sa signature (`EtatDesPapiers::attend`) : le contrat, ou un avenant (son numero).
+    pub(crate) attend: Option<engagement::departs::Papier>,
+    /// Le papier qui attend, imprime, se refait : on demande s'il est signe avant de le refaire
+    /// (`EtatDesPapiers::a_demander`).
+    pub(crate) a_demander: bool,
+    /// Le papier qui attend, parti par courriel, se refait : la boite se releve avant (`EtatDesPapiers::a_relever`).
+    pub(crate) a_relever: bool,
     cdi_en_cours: Option<CdiEnCours>,
 }
 
@@ -1499,12 +1535,9 @@ impl Signature {
         self.fait.is_some()
     }
 
-    /// LE CONTRAT ATTEND SA SIGNATURE : parti d'ici (un contrat signe hors du logiciel ne l'est jamais : ce qui est parti
-    /// pour lui est un avenant), et pas revenu signe depuis son dernier envoi (un contrat renvoye attend une nouvelle
-    /// signature, `etat_signature`). La boite des contrats en attente, le carre Contrat d'un engagement et `contrat-recu`
-    /// le lisent ici (`contrats::PapierAttendu::attendus`).
-    pub(crate) fn contrat_attendu(&self) -> bool {
-        !self.ailleurs && self.parti() && self.recu.is_none()
+    /// UN AVENANT ATTEND SA SIGNATURE : c'est lui, le papier qui attend (`EtatDesPapiers::attend`).
+    pub(crate) fn avenant_attendu(&self) -> bool {
+        self.attend.as_ref().is_some_and(|d| d.avenant.is_some())
     }
 }
 
@@ -1535,7 +1568,7 @@ impl Etats {
     fn sans_envoi() -> Etats {
         Etats {
             dpae: EtatDpae { date_changee: None, a_declarer: false, fait: None, passee: false, refusee: false, anomalies: None, certifiee: None },
-            signature: Signature { fait: None, par: None, recu: None, caduc: false, pourquoi: "", avenant: None, avenant_attendu: false, ailleurs: false, cdi_en_cours: None },
+            signature: Signature { fait: None, par: None, recu: None, caduc: false, contrat_a_refaire: false, pourquoi: "", inconnu: None, avenant: None, attend: None, a_demander: false, a_relever: false, cdi_en_cours: None },
             documents: EtatDocuments { fait: None, caduc: false, pourquoi: "" },
         }
     }
@@ -1975,11 +2008,8 @@ impl<'a> Moteur<'a> {
         }
         let lignes = self.lignes()?;
         let dpae = etats::etat_des_embauches(&lignes);
-        let recus = etats::contrats_recus(&lignes);
-        let renvoyes = etats::renvoyes_depuis_la_signature(&lignes);
         let avenants = etats::avenants_par_contrat(&lignes);
-        let par = etats::contrats_partis_par(&lignes);
-        let g = Rc::new(Globales { dpae, recus, renvoyes, avenants, par });
+        let g = Rc::new(Globales { dpae, avenants });
         self.globales = Some(g.clone());
         Ok(g)
     }
@@ -2123,6 +2153,9 @@ impl<'a> Moteur<'a> {
             let place = p.engagement.place_du_mois()?;
             // Son etablissement (NIC) : la DSN qui le porte.
             let etablissement = nic_de_l_engagement(self.ctx, e)?;
+            // SES PAPIERS A SIGNER, leur seule decision.
+            let papier = papiers_de(self.ctx, e, &departs)?;
+            let papier = papier.as_ref();
             // LES ECHEANCES de l'engagement : sa DPAE (L. 1221-10) et la remise de son contrat (L. 1242-13, ou la couche
             // de la convention), `droit::echeances`. Les documents n'en ont pas : chaque compagnie les envoie quand elle
             // veut, souvent apres la DSN qui fait remonter l'AER. Un mois passe lu a l'ouverture (`ecrit`) ne les demande pas.
@@ -2132,7 +2165,17 @@ impl<'a> Moteur<'a> {
                 let code_emploi = p.engagement.emploi.ecrit.code_emploi_ft.as_ref().or(sal.code_emploi_ft.dite());
                 let ent = &self.ctx.entreprise;
                 let remise = droit::echeances::remise_du_contrat(&p.engagement.contrat().debut(), ent.idcc.dite(), code_emploi, ent.feries_chomes())?;
-                Some(Echeances { dpae: droit::echeances::dpae(&p.engagement.contrat().debut()), contrat: remise })
+                // L'ACCORD DES PARTIES sur ce que l'avenant fait signer : la seule decision le date
+                // (`engagement::etats::AFaire::Avenant`, `accord`).
+                let accord = match papier.map(|p| &p.a_faire) {
+                    Some(engagement::etats::AFaire::Avenant { accord: Some(a), .. }) => Some(a.jour_de_paris()),
+                    _ => None,
+                };
+                let avenant = match accord {
+                    Some(j) => droit::echeances::avenant_ecrit(&j, nat.duree_indeterminee, ent.idcc.dite(), ent.feries_chomes())?,
+                    None => None,
+                };
+                Some(Echeances { dpae: droit::echeances::dpae(&p.engagement.contrat().debut()), contrat: remise, avenant })
             };
             // RECALCULEE D'ELLE-MEME (`engagement::etats::du_mois`) : pourquoi, et quand.
             let recalcul = match e.valide() {
@@ -2205,19 +2248,10 @@ impl<'a> Moteur<'a> {
                 anomalies: dpae_v.map(|d| d.anomalies.clone()),
                 certifiee: dpae_v.and_then(|d| d.certifiee.clone()),
             };
-            let avenant = refaire.iter().any(|a| matches!(a, ARefaire::Avenant { .. }));
-            let mut signature = etat_signature(
-                contrat_parti_le(&departs, &p.salarie.id, p.engagement.numero.as_ref()),
-                g.par.get(&k).copied(),
-                g.recus.get(&k),
-                g.renvoyes.contains(&k),
-                g.avenants.get(&k),
-                avenant,
-                ailleurs,
-            );
+            let mut signature = etat_signature(papier, g.avenants.get(&k), ailleurs);
             // UN CDI EN COURS N'A PAS D'ETAT DE CONTRAT MENSUEL.
             if nat.mensuelle() && nat.duree_indeterminee && matches!(place, engagement::PlaceDuMois::Dernier | engagement::PlaceDuMois::Milieu) {
-                let signe_en = match g.recus.get(&k) {
+                let signe_en = match signature.recu {
                     Some(r) => r.jour_de_paris().mois_civil(),
                     None => depuis,
                 };
@@ -2721,7 +2755,7 @@ impl<'a> Moteur<'a> {
 
         // --- Contrats : un par embauche dont la nature a un contrat ecrit (`engagement::contrat_a_signer`).
         let mut contrats = Vec::new();
-        let ordre = [PointContrat::AEnvoyer, PointContrat::ARefaire, PointContrat::EnAttente, PointContrat::ACompleter, PointContrat::AValider];
+        let ordre = [PointContrat::AEnvoyer, PointContrat::ARefaire, PointContrat::Inconnu, PointContrat::EnAttente, PointContrat::ACompleter, PointContrat::AValider];
         for (point, m, noms, _) in cases_de_la_ligne(&cols, |c| point_de(c, &points, |p| p.contrat, &ordre, PointContrat::Fait)) {
             let siens: Vec<&Vue> = de(&m).into_iter().zip(m.iter()).filter(|(_, i)| points[**i].contrat == point).map(|(p, _)| p).collect();
             let n = siens.len();
@@ -2737,10 +2771,10 @@ impl<'a> Moteur<'a> {
                         .filter(|(p, i)| matches!(points[**i].contrat, PointContrat::Fait | PointContrat::EnAttente) && p.etats.signature.parti() && jour(p) == dernier)
                         .map(|(p, _)| p)
                         .collect();
-                    let recus = partis.iter().filter(|p| p.etats.signature.recu.is_some() && !p.etats.signature.avenant_attendu).count();
-                    // L'echeance est celle des contrats attendus (L. 1242-13) ; un avenant attendu n'en a pas (aucun texte
-                    // depose ne date sa remise).
-                    let contrats_attendus: Vec<&Vue> = siens.iter().copied().filter(|p| !p.etats.signature.avenant_attendu).collect();
+                    let recus = partis.iter().filter(|p| p.etats.signature.recu.is_some() && !p.etats.signature.avenant_attendu()).count();
+                    // L'echeance est celle des contrats attendus (L. 1242-13) ; un avenant attendu n'en a pas ici (la
+                    // sienne, ci-dessous, `PointContrat::ARefaire`).
+                    let contrats_attendus: Vec<&Vue> = siens.iter().copied().filter(|p| !p.etats.signature.avenant_attendu()).collect();
                     Groupe::de(
                         EtatCase::EnAttente,
                         Some(Compte::Recus { recus, partis: partis.len() }),
@@ -2750,10 +2784,15 @@ impl<'a> Moteur<'a> {
                         Some(contrats_en_attente(le_mois)),
                     )
                 }
-                // L'AVENANT n'a pas d'echeance : L. 1242-13 date la remise du contrat a l'embauche, aucun texte depose ne
-                // date celle d'un avenant (regle 1 : rien ne se devine).
-                PointContrat::ARefaire => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à refaire signer".into(), None, Some(faire_signer(le_mois, None, signee))),
+                // L'AVENANT A FAIRE a l'echeance que sa convention lui donne (3090, art. 7.1 ; 1285, V.3 : « au plus tard
+                // 15 jours ouvrés après l'accord verbal des parties », `droit::echeances::avenant_ecrit`) ; un contrat
+                // qui se refait n'en a pas d'autre ici.
+                PointContrat::ARefaire => {
+                    let avenant = siens.iter().filter(|p| !p.etats.signature.contrat_a_refaire).filter_map(|p| p.echeances.as_ref().and_then(|e| e.avenant.as_ref())).min_by_key(|e| e.jour()).cloned();
+                    Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à refaire signer".into(), avenant, Some(faire_signer(le_mois, None, signee)))
+                }
                 PointContrat::AEnvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à envoyer".into(), echeance_de(&siens, false), Some(faire_signer(le_mois, None, signee))),
+                PointContrat::Inconnu => Groupe::de(EtatCase::Refuse, Some(Compte::Nombre(n)), n.to_string(), "ne se compare pas".into(), None, Some(faire_signer(le_mois, None, signee))),
                 PointContrat::ACompleter => a_completer(n),
                 PointContrat::AValider => a_valider(n),
                 PointContrat::RienASigner => rien_ici("rien à signer"),
@@ -3161,21 +3200,23 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
     // LE CARRE NE VISE QUE SON ENGAGEMENT : sa boite ne coche d'abord que son contrat, comme son detail
     // (`pieces_du_contrat`) ; pendant l'envoi d'autres contrats du mois, il ne les renvoie pas.
     let sien = p.salarie.clone().map(|s| vec![s]);
-    // LE PAPIER QU'UN CLIC NOTE REÇU SIGNE : le contrat de l'embauche du mois d'abord, s'il attend aussi, puis l'avenant
-    // (`contrats::PapierAttendu`, comme la boite des contrats en attente).
-    // Le contrat ne se note qu'au carre du mois de son embauche.
-    let noter = crate::contrats::PapierAttendu::attendus(s)
-        .into_iter()
-        .find(|papier| *papier != crate::contrats::PapierAttendu::Contrat || matches!(debut_du_contrat, DebutDansLeMois::CeMois))
-        .and_then(|papier| noter_recu(p, mois, &papier.libelle(), papier.avenant(), true))
+    // LE PAPIER QU'UN CLIC NOTE REÇU SIGNE : celui qui attend (`EtatDesPapiers::attend`, comme la boite des contrats en
+    // attente). Le contrat ne se note qu'au carre du mois de son embauche.
+    let noter = s
+        .attend
+        .as_ref()
+        .filter(|papier| papier.avenant.is_some() || matches!(debut_du_contrat, DebutDansLeMois::CeMois))
+        .and_then(|papier| noter_recu(p, mois, &crate::contrats::libelle_du_recu(papier.avenant), papier.avenant, true))
         .and_then(&route);
     let (etat, phrase, geste) = match (pt.contrat, debut_du_contrat) {
+        // CE QUI EST PARTI ET NE SE COMPARE PAS a l'engagement se dit sur ce contrat seul (`AFaire::Inconnu`), et rien d'autre.
+        (PointContrat::Inconnu, _) => (EtatCase::Refuse, s.inconnu.clone().into_iter().collect(), route(faire_signer(mois, sien.clone(), signee))),
         (PointContrat::AEnvoyer, _) => (EtatCase::AFaire, "Contrat à envoyer".to_string(), route(faire_signer(mois, sien.clone(), signee))),
         (PointContrat::ARefaire, _) if !s.parti() => (EtatCase::AFaire, majuscule_initiale(s.pourquoi), route(faire_signer(mois, sien.clone(), signee))),
         (PointContrat::ARefaire, _) => (EtatCase::AFaire, format!("Contrat parti {} : {}", le_jour_de(s.fait.map(InstantOuJour::jour))?, s.pourquoi), route(faire_signer(mois, sien.clone(), signee))),
         // Un avenant parti, imprime ou par courriel, se note signe d'un clic, comme le contrat ; la relance est dans la
         // boite des contrats en attente. `par` est celui du dernier depart, l'avenant attendu.
-        (PointContrat::EnAttente, _) if s.avenant_attendu => (
+        (PointContrat::EnAttente, _) if s.avenant_attendu() => (
             EtatCase::EnAttente,
             match s.avenant.as_ref().and_then(|a| a.numero) {
                 Some(n) => format!("Avenant n° {} {} {}", n, par_dit, le_jour_de(s.avenant.as_ref().map(|a| a.quand.jour()))?),
@@ -3210,6 +3251,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
             PointContrat::AEnvoyer => Some("à envoyer"),
             PointContrat::ARefaire => Some("à refaire signer"),
             PointContrat::EnAttente => Some("signature attendue"),
+            PointContrat::Inconnu => Some("ne se compare pas"),
             PointContrat::Fait | PointContrat::ACompleter | PointContrat::AValider | PointContrat::RienASigner => None,
         },
         match pt.documents {
@@ -3238,7 +3280,8 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
 /// CE QUE MONTRE LE DETAIL DU CONTRAT d'un engagement (les pieces parties, ouvertes depuis la ligne) : la phrase quand
 /// aucune piece n'est passee par le logiciel, l'encart d'un contrat qui n'est plus le bon, et les gestes, chacun son
 /// libelle, son geste et s'il est le principal. Un contrat parti ou recu se note signe (ou ne l'est plus) ; un contrat
-/// parti se modifie par un avenant, signe ou non, commence ou non ; un contrat jamais parti part a la signature. Un
+/// signe se modifie par un avenant, commence ou non (code civil, art. 1193) ; un contrat parti pas signe et change se
+/// refait ; un contrat jamais parti part a la signature. Un
 /// contrat signe hors du logiciel (`dossier` : son dossier, `signature::contrat_signe_dit`) ne part pas : son PDF se range
 /// dans son dossier, et il se modifie par un avenant.
 fn pieces_du_contrat(p: &Vue, mois: Mois, s: &Signature, dossier: Option<&ContratSigneDit>, signee: bool) -> Pieces {
@@ -3255,7 +3298,12 @@ fn pieces_du_contrat(p: &Vue, mois: Mois, s: &Signature, dossier: Option<&Contra
     let encart = caduc.then(|| {
         let pourquoi = majuscule_initiale(s.pourquoi);
         let pourquoi = if pourquoi.is_empty() { "L'engagement a changé depuis qu'il est parti.".to_string() } else { format!("{}.", pourquoi) };
-        EncartDePiece { titre: "Ce contrat n'est plus le bon", texte: format!("{} Il se modifie par un avenant, que le salarié signe à son tour.", pourquoi) }
+        let suite = if s.contrat_a_refaire {
+            "Il se refait : le nouveau annule et remplace celui-ci, et c'est lui que le salarié signe."
+        } else {
+            "Il se modifie par un avenant, que le salarié signe à son tour."
+        };
+        EncartDePiece { titre: "Ce contrat n'est plus le bon", texte: format!("{} {}", pourquoi, suite) }
     });
     let route = |a: Action| Some(Geste::Route(a));
     let mut gestes = Vec::new();
@@ -3270,10 +3318,11 @@ fn pieces_du_contrat(p: &Vue, mois: Mois, s: &Signature, dossier: Option<&Contra
         let libelle = if recu { "Retirer la mention « signé »" } else { "Noter le contrat signé reçu" };
         gestes.push(GesteDePiece { libelle, titre: None, action: noter_recu(p, mois, libelle, None, !recu).and_then(&route), rang: RangDuGeste::Second });
     }
-    if fait {
-        gestes.push(GesteDePiece { libelle: "Avenant…", titre: Some("Modifier le contrat parti : l'ancien texte et le nouveau, article par article"), action: avenant(p, mois).and_then(&route), rang: RangDuGeste::principal_si(caduc) });
+    // Un avenant ne modifie qu'un contrat signe (code civil, art. 1193) ; un contrat parti pas signe se refait.
+    if recu && !s.contrat_a_refaire {
+        gestes.push(GesteDePiece { libelle: "Avenant…", titre: Some("Modifier le contrat signé : l'ancien texte et le nouveau, article par article"), action: avenant(p, mois).and_then(&route), rang: RangDuGeste::principal_si(caduc) });
     }
-    if !fait {
+    if !fait || s.contrat_a_refaire {
         // Depuis le detail de l'engagement, seul son contrat se coche d'abord.
         let siens = p.salarie.clone().map(|s| vec![s]);
         let libelle = if signee { "Envoyer à la signature…" } else { SIGNATURE_A_POSER };
@@ -3434,42 +3483,56 @@ fn nom_du_mois_et_rang(reste: &str) -> bool {
     fin.is_empty() || (fin.len() > 3 && fin[..3] == ['_', 'A', 'R'] && fin[3..].iter().all(char::is_ascii_digit))
 }
 
-/// La phrase de la pastille Contrat d'un engagement qui a change depuis la version sur laquelle son contrat est parti.
-pub(crate) const CONTRAT_A_REFAIRE: &str = "l'engagement a changé depuis l'envoi du contrat : un avenant est à faire signer";
+/// La phrase de la pastille Contrat d'un engagement dont le contrat n'est pas signe et a change depuis son envoi : il se
+/// refait (`ARefaire::Contrat`).
+pub(crate) const CONTRAT_A_REFAIRE: &str = "l'engagement a changé depuis l'envoi du contrat, qui n'est pas signé : le contrat est à refaire signer";
+
+/// La meme, pour un contrat signe dont l'engagement a change : un avenant (`ARefaire::Avenant`).
+pub(crate) const CONTRAT_SIGNE_A_MODIFIER: &str = "l'engagement a changé depuis le contrat signé : un avenant est à faire signer";
+
+/// La meme, quand l'avenant parti n'est pas signe et que l'engagement a encore change : il se refait sous son numero.
+pub(crate) const AVENANT_A_REFAIRE: &str = "l'engagement a changé depuis l'envoi de l'avenant, qui n'est pas signé : l'avenant est à refaire signer";
 
 /// La meme, pour un contrat signe hors du logiciel (`engagement::signe_ailleurs`) dont un terme a change.
 pub(crate) const CONTRAT_AILLEURS_A_MODIFIER: &str = "un terme du contrat signé hors de PuppetPaie a changé : un avenant est à faire signer";
 
 /// La pastille Contrat d'un engagement.
 ///
-/// `caduc` : le contrat parti -- signe ou non -- ne dit plus ce que dit l'engagement : ses clauses ont change depuis la
-/// version sur laquelle il est parti (`a_refaire_signer`, `engagement::etats::a_refaire`), ou il porte un autre numero
-/// que celui que la DSN declare. Un contrat renvoye attend une NOUVELLE signature : celle de l'ancien ne compte plus.
-pub(crate) fn etat_signature(
-    fait: Option<InstantOuJour>, par: Option<documents::ModeDeRemise>, recu: Option<&Moment>, renvoye: bool, avenants: Option<&Vec<envois::journal::AvenantParti>>,
-    a_refaire_signer: bool, ailleurs: bool,
-) -> Signature {
-    let recu = if renvoye { None } else { recu.cloned() };
+/// `papiers` : la seule decision sur ses papiers (`engagement::etats::etat_des_papiers`), et rien d'autre : quand le
+/// dernier papier est parti (`fait`), comment est parti celui qui attend (sinon le dernier, `par`), quand le contrat est
+/// revenu signe (`recu`), ce qui est a refaire, et le papier qui attend ; aucune pour un engagement en saisie.
+/// `avenants` : les avenants partis, tels que leurs lignes les ecrivent, d'ou se lit celui qui attend.
+pub(crate) fn etat_signature(papiers: Option<&EtatDesPapiers>, avenants: Option<&Vec<envois::journal::AvenantParti>>, ailleurs: bool) -> Signature {
+    let fait = papiers.and_then(|p| p.dernier.as_ref()).map(|d| d.le);
+    let par = papiers.and_then(|p| p.attend.as_ref().or(p.dernier.as_ref())).map(|d| if d.par_courriel { documents::ModeDeRemise::Courriel } else { documents::ModeDeRemise::Imprime });
+    let recu = papiers.and_then(|p| p.contrat_signe.as_ref()).and_then(|c| c.signe);
     let parti = fait.is_some();
-    // Un contrat signe hors du logiciel (`ailleurs`) vaut un contrat parti : un terme qui change s'y dit par un avenant.
-    let caduc = (parti || ailleurs) && a_refaire_signer;
-    // L'AVENANT : le dernier parti. Pas encore revenu, il laisse la pastille orange.
-    let dernier = avenants.and_then(|a| a.last()).cloned();
-    let attendu = dernier.as_ref().is_some_and(|d| d.signe.is_none());
-    let pourquoi = match (caduc, ailleurs) {
-        (false, false) | (false, true) => "",
-        (true, false) => CONTRAT_A_REFAIRE,
-        (true, true) => CONTRAT_AILLEURS_A_MODIFIER,
+    let attend = papiers.and_then(|p| p.attend.as_ref());
+    let avenant_attendu = attend.is_some_and(|d| d.avenant.is_some());
+    let a_faire = papiers.map(|p| &p.a_faire);
+    let pourquoi = match a_faire {
+        Some(AFaire::Contrat { .. }) => CONTRAT_A_REFAIRE,
+        Some(AFaire::Avenant { .. }) if avenant_attendu => AVENANT_A_REFAIRE,
+        Some(AFaire::Avenant { .. }) if ailleurs => CONTRAT_AILLEURS_A_MODIFIER,
+        Some(AFaire::Avenant { .. }) => CONTRAT_SIGNE_A_MODIFIER,
+        _ => "",
     };
     Signature {
         fait,
         par: if parti { par } else { None },
         recu,
-        caduc,
+        caduc: matches!(a_faire, Some(AFaire::Contrat { .. } | AFaire::Avenant { .. })),
+        contrat_a_refaire: matches!(a_faire, Some(AFaire::Contrat { .. })),
         pourquoi,
-        avenant: dernier,
-        avenant_attendu: attendu,
-        ailleurs,
+        inconnu: match a_faire {
+            Some(AFaire::Inconnu(phrase)) => Some(phrase.clone()),
+            _ => None,
+        },
+        // L'AVENANT QUI ATTEND, tel que sa ligne l'ecrit.
+        avenant: avenants.and_then(|a| attend.and_then(|d| d.avenant).and_then(|n| a.iter().rfind(|x| x.numero == Some(n)))).cloned(),
+        attend: attend.cloned(),
+        a_demander: papiers.is_some_and(|p| p.a_demander().is_some()),
+        a_relever: papiers.is_some_and(|p| p.a_relever().is_some()),
         cdi_en_cours: None,
     }
 }

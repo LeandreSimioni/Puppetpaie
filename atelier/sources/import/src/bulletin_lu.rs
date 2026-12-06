@@ -202,7 +202,7 @@ pub fn lire_date(texte: &str) -> Option<Jour> {
 
 /// LE NIR IMPRIME (`texte`, ses blancs retires, en capitales) : 13 caracteres, ou 15 avec la cle, alors verifiee ; ou ce
 /// qui le refuse.
-fn nir_imprime(texte: &str) -> R<(droit::fiche::Nir, Option<droit::fiche::CleNir>)> {
+pub(crate) fn nir_imprime(texte: &str) -> R<(droit::fiche::Nir, Option<droit::fiche::CleNir>)> {
     use droit::fiche::{CleNir, Nir};
     let n: String = texte.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_uppercase();
     match Nir::et_sa_cle(&n) {
@@ -220,7 +220,7 @@ fn nir_imprime(texte: &str) -> R<(droit::fiche::Nir, Option<droit::fiche::CleNir
 
 /// LE SIRET IMPRIME, ses chiffres (« 999 999 999 00017 »), lu par sa lecture de piece (`Siret::d_une_piece`), ou ce qui
 /// le refuse.
-fn siret_imprime(texte: &str) -> R<droit::fiche::Siret> {
+pub(crate) fn siret_imprime(texte: &str) -> R<droit::fiche::Siret> {
     let s: String = texte.chars().filter(char::is_ascii_digit).collect();
     droit::fiche::Siret::d_une_piece(&s)
 }

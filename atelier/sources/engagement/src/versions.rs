@@ -438,7 +438,7 @@ fn phrase_de_la_frise(ctx: &Contexte, v: &Valide, departs: &Departs, siens: &[De
     let (mut documents, mut dsn) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
     for a in crate::etats::a_refaire(ctx, v, departs)? {
         match a {
-            ARefaire::Avenant { .. } => contrat = true,
+            ARefaire::Contrat { .. } | ARefaire::Avenant { .. } => contrat = true,
             ARefaire::Dpae { .. } => dpae = true,
             ARefaire::Bulletin { mois, .. } => {
                 documents.insert(mois);

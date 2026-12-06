@@ -812,10 +812,10 @@ function peindreLesEtats(div) {
   const g = ligne ? ligne.gestes : !div.dataset.engagement ? NOUVELLE_CARTE.gestes : null;
   const imprevu = g && g.imprevu ? `<button type="button" class="lien e-imprevu-btn">${echapper(g.imprevu)}</button>` : "";
   const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");
-  // Validé et ouvert (`reduire` rendu) : « Réduire », un trait en haut à droite de la carte, tant qu'aucune case n'a
-  // changé (`_modif` vide) ; ensuite « Annuler » et « Modifier l'engagement », en bas.
+  // Validé et ouvert (`reduire` rendu) : « Réduire », en bas et en trait en haut à droite de la carte, tant qu'aucune
+  // case n'a changé (`_modif` vide) ; ensuite « Annuler » et « Modifier l'engagement », en bas.
   const rien = !!(g && g.reduire) && !(div._modif && div._modif.length) && !(div._modifFiches && div._modifFiches.length);
-  const annuler = g && !rien ? g.annuler : null;
+  const annuler = g ? (rien ? g.reduire : g.annuler) : null;
   div.querySelectorAll(":scope > .v-reduire").forEach((b) => b.remove());
   if (rien) {
     const b = document.createElement("button");

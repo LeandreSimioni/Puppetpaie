@@ -6,6 +6,11 @@
 //! mots), et le travail par les libelles des lignes de paie (`bulletin_lu::Table::ligne_nommee`) :
 //!
 //! - l'employeur, apres « L'employeur : », jusqu'a la virgule ou la fin de la ligne ;
+//! - la marque d'un contrat : un de ses titres (« Contrat d'engagement ») en tete d'une ligne, et aucune mention que seul
+//!   un bulletin de paie imprime (« Total versé par l'employeur », code du travail, art. R3243-1, 14°) ;
+//! - le Siret de l'employeur, apres « SIRET », comme celui d'un bulletin, sa cle juste ;
+//! - le numero d'objet du spectacle, apres « Numéro d'objet … : », comme celui d'une AEM ;
+//! - le numero de securite sociale du salarie, apres « Sécurité Sociale : », comme celui d'un bulletin ;
 //! - l'emploi, apres « engagé(e) en qualité de », jusqu'a la ponctuation ou la fin de la ligne, tel qu'il s'imprime ;
 //!   a cote, le metier du catalogue qu'il nomme, et lui seul (`droit::emplois::par_intitule`), le plus long debut qui
 //!   en nomme un ;
@@ -25,7 +30,7 @@
 
 use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Unite};
 use droit::emplois::Metier;
-use droit::fiche::Idcc;
+use droit::fiche::{Idcc, Nir, NumeroObjetSpectacle, Siret};
 use engagement::ligne::QuantiteDeLigne;
 use engagement::minima::ManqueAuMinimum;
 use socle::date::Jour;
@@ -48,6 +53,11 @@ struct TableEcrite {
     #[serde(rename = "note")]
     _note: String,
     employeur: Vec<String>,
+    titre: Vec<String>,
+    bulletin: Vec<String>,
+    siret: Vec<String>,
+    objet: Vec<String>,
+    nir: Vec<String>,
     emploi: Vec<String>,
     apres_emploi: Vec<String>,
     convention: Vec<String>,
@@ -85,6 +95,16 @@ type Libelles = Vec<Vec<String>>;
 /// LE LECTEUR : la table des contrats, celle des lignes de paie, et le catalogue livre (l'unite de chaque rubrique).
 pub struct LecteurDeContrats {
     employeur: Libelles,
+    /// Les titres d'un contrat (« Contrat d'engagement »), en tete d'une ligne.
+    titre: Libelles,
+    /// Les mentions que seul un bulletin de paie imprime (« Total versé par l'employeur »).
+    bulletin: Libelles,
+    /// Ce qui annonce le Siret de l'employeur (« SIRET »).
+    siret: Libelles,
+    /// Ce qui annonce le numero d'objet du spectacle (« Numéro d'objet France Travail du spectacle : »).
+    objet: Libelles,
+    /// Ce qui annonce le numero de securite sociale du salarie (« Sécurité Sociale : »).
+    nir: Libelles,
     emploi: Libelles,
     /// Ce qui se passe entre le libelle de l'emploi et sa valeur (« de », « d' »).
     apres_emploi: Libelles,
@@ -117,6 +137,16 @@ pub struct LecteurDeContrats {
 pub struct ContratImprime {
     /// L'employeur, tel qu'il s'imprime.
     pub employeur: Option<String>,
+    /// Il porte la marque d'un contrat : un de ses titres en tete d'une ligne, et aucune mention que seul un bulletin
+    /// imprime.
+    pub marque: bool,
+    /// Le Siret de l'employeur, sa cle juste.
+    pub siret: Option<Siret>,
+    /// Le numero d'objet du spectacle.
+    pub numero_objet: Option<NumeroObjetSpectacle>,
+    /// Le numero de securite sociale du salarie, lu comme celui d'un bulletin (`bulletin_lu::nir_imprime` : sa cle,
+    /// quand il l'imprime, verifiee) ; aucun : il ne l'imprime pas ; la faute : il l'imprime et il ne se lit pas.
+    pub nir: Option<R<Nir>>,
     /// L'emploi, tel qu'il s'imprime (« Comédien »).
     pub emploi: Option<String>,
     /// Le metier du catalogue que l'emploi nomme, lui seul.
@@ -332,6 +362,30 @@ fn clot(m: &Mot) -> bool {
     matches!(m.ecrit.as_str(), "," | ";" | "." | "(" | ")" | "«" | "»" | "!" | "?" | "[" | "]")
 }
 
+/// LES VALEURS QU'ANNONCENT LES LIBELLES `ls` (un numero : de securite sociale, un Siret, un numero d'objet) : apres
+/// chacun, les groupes qui le suivent sur sa ligne, colles, au plus `max` caracteres ; un groupe a un chiffre et n'a que
+/// des lettres ou des chiffres ASCII (« 2A »), une ponctuation le finit. Un libelle qu'aucun groupe ne suit (« régime
+/// général de la Sécurité Sociale ») n'annonce rien.
+fn groupes_apres(mots: &[Mot], ls: &Libelles, max: usize) -> Vec<String> {
+    let mut lus = Vec::new();
+    for i in 0..mots.len() {
+        let Some(n) = porte_l_un(mots, i, ls) else { continue };
+        let mut ecrit = String::new();
+        for (k, m) in mots.iter().enumerate().skip(i + n) {
+            let groupe: String = m.ecrit.chars().filter(|c| !c.is_whitespace()).collect();
+            let en_est = (k == i + n || !m.ligne_neuve) && groupe.chars().any(|c| c.is_ascii_digit()) && groupe.chars().all(|c| c.is_ascii_alphanumeric());
+            if !en_est || ecrit.len() + groupe.len() > max {
+                break;
+            }
+            ecrit.push_str(&groupe);
+        }
+        if !ecrit.is_empty() {
+            lus.push(ecrit);
+        }
+    }
+    lus
+}
+
 /// La premiere valeur de `valeurs` si toutes sont egales ; rien sinon, ou sans valeur.
 fn une_seule<T: PartialEq>(valeurs: Vec<T>) -> Option<T> {
     let mut it = valeurs.into_iter();
@@ -347,6 +401,11 @@ impl LecteurDeContrats {
         let t: TableEcrite = socle::forme::lire_fichier(&chemin, "La table de lecture des contrats ne se lit pas : le signaler au développeur.")?;
         Ok(LecteurDeContrats {
             employeur: libelles(&t.employeur, "employeur")?,
+            titre: libelles(&t.titre, "titre")?,
+            bulletin: libelles(&t.bulletin, "bulletin")?,
+            siret: libelles(&t.siret, "siret")?,
+            objet: libelles(&t.objet, "objet")?,
+            nir: libelles(&t.nir, "nir")?,
             emploi: libelles(&t.emploi, "emploi")?,
             apres_emploi: libelles(&t.apres_emploi, "apres_emploi")?,
             convention: libelles(&t.convention, "convention")?,
@@ -436,6 +495,10 @@ impl LecteurDeContrats {
         let (debut, fin) = self.periode(&mots);
         Ok(ContratImprime {
             employeur: self.employeur(&mots),
+            marque: self.marque(&mots),
+            siret: self.siret(&mots),
+            numero_objet: self.numero_objet(&mots),
+            nir: self.nir(&mots),
             emploi,
             metier,
             idcc: self.convention(&mots)?,
@@ -458,6 +521,39 @@ impl LecteurDeContrats {
             }
         }
         une_seule(lus)
+    }
+
+    /// LE NIR DU SALARIE, lu comme celui d'un bulletin (`bulletin_lu::nir_imprime` : treize caracteres, ou quinze dont la
+    /// cle, verifiee) apres son libelle (`groupes_apres`) ; aucun : il ne l'imprime pas ; la faute : il l'imprime et il
+    /// ne se lit pas, ou il en imprime deux distincts.
+    fn nir(&self, mots: &[Mot]) -> Option<R<Nir>> {
+        let lus: Vec<R<Nir>> = groupes_apres(mots, &self.nir, 15).iter().map(|e| bulletin_lu::nir_imprime(e).map(|(nir, _)| nir)).collect();
+        if lus.is_empty() {
+            return None;
+        }
+        let lus: R<Vec<Nir>> = lus.into_iter().collect();
+        Some(lus.and_then(|l| une_seule(l).ok_or_else(|| socle::echec::refus("il imprime deux numéros de sécurité sociale différents"))))
+    }
+
+    /// LE SIRET DE L'EMPLOYEUR apres son libelle (`groupes_apres`), lu comme celui d'un bulletin
+    /// (`bulletin_lu::siret_imprime`), et sa cle de Luhn juste (`Siret::cle_juste`) ; un Siret qui ne se lit pas n'en est
+    /// pas un, deux Siret distincts n'en font aucun.
+    fn siret(&self, mots: &[Mot]) -> Option<Siret> {
+        une_seule(groupes_apres(mots, &self.siret, Siret::LONGUEUR).iter().filter_map(|e| bulletin_lu::siret_imprime(e).ok().filter(Siret::cle_juste)).collect())
+    }
+
+    /// LE NUMERO D'OBJET apres son libelle (`groupes_apres`), lu comme celui d'une AEM (`documents::aer::objet_de_la_piece`) ;
+    /// un numero hors de sa forme n'en est pas un, deux numeros distincts n'en font aucun.
+    fn numero_objet(&self, mots: &[Mot]) -> Option<NumeroObjetSpectacle> {
+        une_seule(groupes_apres(mots, &self.objet, NumeroObjetSpectacle::LONGUEUR).iter().filter_map(|e| documents::aer::objet_de_la_piece(Some(e))).collect())
+    }
+
+    /// LA MARQUE D'UN CONTRAT : une ligne qui commence par un de ses titres (`titre`), et aucune mention que seul un
+    /// bulletin de paie imprime (`bulletin`).
+    fn marque(&self, mots: &[Mot]) -> bool {
+        let titre = (0..mots.len()).any(|i| mots[i].ligne_neuve && porte_l_un(mots, i, &self.titre).is_some());
+        let bulletin = (0..mots.len()).any(|i| porte_l_un(mots, i, &self.bulletin).is_some());
+        titre && !bulletin
     }
 
     /// L'emploi et le metier qu'il nomme : apres son libelle (et « de », « d' »), le plus long debut de sa valeur qui

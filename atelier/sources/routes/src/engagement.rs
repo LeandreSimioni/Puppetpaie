@@ -564,8 +564,11 @@ fn avertissement_en_phrases(a: &Avertissement) -> Vec<String> {
     lignes
 }
 
-/// Ce qu'un contrat parti que le changement modifie entraine.
+/// Ce qu'un contrat signe que le changement modifie entraine.
 const UN_AVENANT: &str = "un avenant à faire signer";
+
+/// Ce qu'un contrat parti pas signe que le changement modifie entraine : il se refait (`ARefaire::Contrat`).
+const LE_CONTRAT_A_REFAIRE: &str = "le contrat à refaire signer : le nouveau annule et remplace celui qui est parti";
 
 /// CE QUE LE CHANGEMENT ENTRAINE, une ligne par consequence, pour l'engagement revalide `v` : chaque envoi parti sur une
 /// version qui n'est plus la sienne (`engagement::etats::a_refaire`). Une embauche reportee ne refait pas la DPAE
@@ -586,6 +589,7 @@ pub(crate) fn ce_que_le_changement_entraine(ctx: &Contexte, v: &engagement::etat
     for a in engagement::etats::a_refaire(ctx, v, departs)? {
         match a {
             ARefaire::Avenant { .. } => out.push(UN_AVENANT.to_string()),
+            ARefaire::Contrat { .. } => out.push(LE_CONTRAT_A_REFAIRE.to_string()),
             ARefaire::Dpae { debut_declare, .. } => {
                 let avant = debut_declare.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la DPAE partie n'a pas sa date d'embauche."))?;
                 let (rien_a_refaire, phrase) = crate::regularisation::dpae_d_une_date_changee(avant, presente)?;

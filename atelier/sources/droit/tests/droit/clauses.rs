@@ -639,3 +639,15 @@ fn la_remise_du_contrat_suit_l1242_13_et_la_1285_pour_ses_musiciens() {
     assert_eq!(autre.jour(), j("2026-12-12"));
     assert!(autre.source.contains("L. 1242-13"), "{}", autre.source);
 }
+
+/// L'AVENANT ECRIT : « au plus tard 15 jours ouvrés après l'accord verbal des parties » (3090, art. 7.1 ; 1285, V.3,
+/// `avenant_ecrit` de leur couche). Un jour ouvre va du lundi au vendredi.
+#[test]
+fn l_avenant_s_ecrit_15_jours_ouvres_apres_l_accord() {
+    let j = crate::outils::le_jour;
+    // Un accord le mardi 01/12 : trois semaines de cinq jours, le mardi 22/12.
+    for idcc in [&droit::fiche::IDCC_3090, &c::IDCC_CCNEAC] {
+        let e = droit::echeances::avenant_ecrit(&j("2026-12-01"), true, Some(idcc), None).unwrap().expect("la convention fixe le délai");
+        assert_eq!(e.jour(), j("2026-12-22"), "{}", e.source);
+    }
+}
