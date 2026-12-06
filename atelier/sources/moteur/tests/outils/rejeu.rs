@@ -58,10 +58,8 @@ pub fn rejouer(nom: &str, dossier: &Path) -> (routes::scenario::Rejeu, PathBuf) 
 
 /// `rejouer`, pour un scenario pris ailleurs que dans `tests/donnees/scenarios/` (un scenario elague par le test).
 pub fn rejouer_dossier(sc: &Path, dossier: &Path) -> (routes::scenario::Rejeu, PathBuf) {
-    let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     let nom = sc.display();
-    let r = routes::scenario::rejouer(sc, &dossier.join("installation"), &routes::scenario::OptionsRejeu::entier())
-        .unwrap_or_else(|m| panic!("le scenario {} ne se rejoue pas : {}", nom, m.en_lignes()));
+    let r = un_rejeu(sc, || routes::scenario::rejouer(sc, &dossier.join("installation"), &routes::scenario::OptionsRejeu::entier()));
     assert!(r.ecarts.is_empty(), "le rejeu de {} s'ecarte de l'enregistrement :\n{}", nom, r.ecarts.join("\n"));
     let racine = r.compagnies.first().map(|(_, p)| p.clone()).unwrap_or_else(|| panic!("le scenario {} n'ajoute aucune compagnie", nom));
     (r, racine)
@@ -70,16 +68,23 @@ pub fn rejouer_dossier(sc: &Path, dossier: &Path) -> (routes::scenario::Rejeu, P
 /// LIVRE le scenario `sc` tel qu'il est le soir de `jour` (`scenario::livrer`, ce que « Publier » pose) dans
 /// `dossier/installation/fictives/<nom du scenario>` ; rend la racine de la fictive livree.
 pub fn livrer(sc: &Path, dossier: &Path, jour: socle::date::Jour) -> PathBuf {
-    let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     let dest = dossier.join("installation").join("fictives").join(sc.file_name().unwrap());
-    let r = routes::scenario::livrer(sc, &dest, Some(jour)).unwrap_or_else(|m| panic!("{} ne se livre pas : {}", sc.display(), m.en_lignes()));
-    tenir_le_plafond(sc, &r);
+    un_rejeu(sc, || routes::scenario::livrer(sc, &dest, Some(jour)));
     dest
 }
 
-/// LE PLAFOND DE TEMPS D'UN GESTE (`docs/ARCHITECTURE.md`, « On ne calcule que ce qu'on montre ») : chaque geste du
-/// rejeu d'une fictive tient en 2 secondes ; un geste qui le depasse fait echouer le rejeu, nomme, avec sa duree et ses
-/// compteurs.
+/// UN REJEU DU SCENARIO `sc`, par `faire`, le seul chemin de tout rejeu de ce fichier (`rejouer`, `rejouer_dossier`,
+/// `rejouer_et_lire`, `rejouer_et_comparer`, `livrer`) : un a la fois dans le processus ; un refus fait echouer le test ;
+/// le plafond de temps d'un geste est tenu (`tenir_le_plafond`).
+fn un_rejeu(sc: &Path, faire: impl FnOnce() -> socle::echec::R<routes::scenario::Rejeu>) -> routes::scenario::Rejeu {
+    let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
+    let r = faire().unwrap_or_else(|m| panic!("le scenario {} ne se rejoue pas : {}", sc.display(), m.en_lignes()));
+    tenir_le_plafond(sc, &r);
+    r
+}
+
+/// LE PLAFOND DE TEMPS D'UN GESTE (`docs/ARCHITECTURE.md`, « On ne calcule que ce qu'on montre ») : chaque geste d'un
+/// rejeu tient en 2 secondes ; un geste qui le depasse fait echouer le rejeu, nomme, avec sa duree et ses compteurs.
 fn tenir_le_plafond(sc: &Path, r: &routes::scenario::Rejeu) {
     let plafond = std::time::Duration::from_secs(2);
     let lents: Vec<String> = r
@@ -154,14 +159,15 @@ impl Soir<'_> {
 /// REJOUE le scenario `nom` UNE FOIS, et le lit le soir de chacun des `jours` (dans l'ordre) : `lire` recoit la compagnie
 /// telle qu'elle est ce soir-la, puis le rejeu reprend. Un ecart avec l'enregistrement fait echouer le test.
 pub fn rejouer_et_lire(nom: &str, dossier: &Path, jours: &[socle::date::Jour], mut lire: impl FnMut(&Soir)) -> (routes::scenario::Rejeu, PathBuf) {
-    let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     let mut lus = 0;
-    let r = routes::scenario::rejouer_et_lire(&scenario(nom), &dossier.join("installation"), &routes::scenario::OptionsRejeu::entier(), jours, &mut |jour, r| {
-        let (_, racine) = r.compagnies.first().unwrap_or_else(|| panic!("le scenario {} n'a pas encore de compagnie le {}", nom, jour.iso()));
-        lire(&Soir { jour: jour.iso(), racine });
-        lus += 1;
-    })
-    .unwrap_or_else(|m| panic!("le scenario {} ne se rejoue pas : {}", nom, m.en_lignes()));
+    let sc = scenario(nom);
+    let r = un_rejeu(&sc, || {
+        routes::scenario::rejouer_et_lire(&sc, &dossier.join("installation"), &routes::scenario::OptionsRejeu::entier(), jours, &mut |jour, r| {
+            let (_, racine) = r.compagnies.first().unwrap_or_else(|| panic!("le scenario {} n'a pas encore de compagnie le {}", nom, jour.iso()));
+            lire(&Soir { jour: jour.iso(), racine });
+            lus += 1;
+        })
+    });
     assert_eq!(lus, jours.len(), "des soirs n'ont pas ete lus");
     assert!(r.ecarts.is_empty(), "le rejeu de {} s'ecarte de l'enregistrement :\n{}", nom, r.ecarts.join("\n"));
     let racine = r.compagnies.first().map(|(_, p)| p.clone()).unwrap_or_else(|| panic!("le scenario {} n'ajoute aucune compagnie", nom));
