@@ -355,9 +355,38 @@ pub struct Rejeu {
 #[derive(Debug, Clone)]
 pub struct GesteRejoue {
     pub n: usize,
-    pub quoi: String,
+    pub quoi: CeQueJoueLeGeste,
     pub duree: std::time::Duration,
     pub compteurs: Option<socle::compteurs::Compteurs>,
+}
+
+/// CE QUE JOUE UN GESTE DU SCENARIO : un geste du banc (`Genre`), une route, ou un nom qui n'est celui d'aucune route
+/// (une route d'avant, retiree), que le rejeu joue comme le moteur le refuse.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CeQueJoueLeGeste {
+    DuBanc(Genre),
+    Route(Route),
+    RouteInconnue(String),
+}
+
+impl CeQueJoueLeGeste {
+    /// La route qu'il joue, s'il en joue une qui existe.
+    fn route(&self) -> Option<Route> {
+        match self {
+            CeQueJoueLeGeste::Route(r) => Some(*r),
+            CeQueJoueLeGeste::DuBanc(_) | CeQueJoueLeGeste::RouteInconnue(_) => None,
+        }
+    }
+}
+
+impl std::fmt::Display for CeQueJoueLeGeste {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            CeQueJoueLeGeste::DuBanc(g) => write!(f, "{:?}", g),
+            CeQueJoueLeGeste::Route(r) => f.write_str(r.nom()),
+            CeQueJoueLeGeste::RouteInconnue(nom) => f.write_str(nom),
+        }
+    }
 }
 
 /// Les gestes d'un scenario, lus tels qu'ils sont ecrits.
@@ -591,14 +620,15 @@ fn rejouer_les_gestes(
         r.fin = Some(t);
         let compagnie = g.compagnie.as_ref();
         let quoi = match (g.geste, g.route.as_deref()) {
-            (Some(genre), _) => format!("{:?}", genre),
-            (None, Some(nom)) => nom.to_string(),
+            (Some(genre), _) => CeQueJoueLeGeste::DuBanc(genre),
+            // Un nom qui n'est celui d'aucune route (une route d'avant, retiree) se rejoue comme le moteur le refuse.
+            (None, Some(nom)) => Route::lire(nom).map_or_else(|| CeQueJoueLeGeste::RouteInconnue(nom.to_string()), CeQueJoueLeGeste::Route),
             (None, None) => return Err(refus!("Geste {} : il ne dit ni son geste ni sa route.", n)),
         };
         let debut = std::time::Instant::now();
         let mut compteurs = None;
-        match g.geste {
-            Some(Genre::Ajouter) => {
+        match &quoi {
+            CeQueJoueLeGeste::DuBanc(Genre::Ajouter) => {
                 let nom = g.nom.as_deref().ok_or_else(|| refus!("Geste {} : une compagnie s'ajoute avec son nom.", n))?;
                 let venue = g.venue.ok_or_else(|| refus!("Geste {} : une compagnie s'ajoute avec sa venue (« neuve » ou « logiciel_precedent »).", n))?;
                 let c = crate::accueil::ajouter_venant(inst, nom, venue).map_err(|m| m.reformuler(|p| format!("geste {} : « + » refuse : {}", n, p)))?;
@@ -614,17 +644,17 @@ fn rejouer_les_gestes(
                 derniere = Some(c.racine.clone());
                 r.compagnies.push((nomme, c.racine));
             }
-            Some(Genre::Simuler) => {
+            CeQueJoueLeGeste::DuBanc(Genre::Simuler) => {
                 let racine = racine_nommee(&racines, &derniere, compagnie).ok_or_else(|| refus!("Geste {} : on ne simule qu'une compagnie que le scénario a ajoutée.", n))?;
                 rendre_simulee(&racine).map_err(|m| m.reformuler(|p| format!("geste {} : {}", n, p)))?;
             }
-            Some(Genre::Annoncer) => {
+            CeQueJoueLeGeste::DuBanc(Genre::Annoncer) => {
                 let racine = racine_nommee(&racines, &derniere, compagnie).ok_or_else(|| refus!("Geste {} : on n'annonce qu'à une compagnie que le scénario a ajoutée.", n))?;
                 let annonce = g.annonce.as_ref().ok_or_else(|| refus!("Geste {} : une annonce sans ce qu'elle annonce.", n))?;
                 let b = compagnie::bridage::branchement(&racine).map_err(|m| m.reformuler(|p| format!("geste {} : {}", n, p)))?;
                 envois::organismes_simules::annoncer(&racine, b, annonce).map_err(|e| e.reformuler(|p| format!("geste {} : {}", n, p)))?;
             }
-            Some(Genre::Etat) => {
+            CeQueJoueLeGeste::DuBanc(Genre::Etat) => {
                 let Some(racine) = racine_nommee(&racines, &derniere, compagnie) else {
                     r.autres_compagnies += 1;
                     continue;
@@ -651,8 +681,8 @@ fn rejouer_les_gestes(
             }
             // Au banc, la compagnie ouverte joue son horloge dans sa veille, la route `ouverture` qui suit (`veille`) : le
             // jour ne la joue pas une fois de plus, ce qu'un pas refuse se rejouant a chaque passage.
-            Some(Genre::Jour) if g.veille == Some(true) => {}
-            Some(Genre::Jour) => {
+            CeQueJoueLeGeste::DuBanc(Genre::Jour) if g.veille == Some(true) => {}
+            CeQueJoueLeGeste::DuBanc(Genre::Jour) => {
                 for (_, racine) in &r.compagnies {
                     match crate::horloge::rattraper(racine, Some(jour), true) {
                         Ok(fait) => r.horloge.extend(fait.iter().map(|p| format!("{} {}", heure(t), p))),
@@ -660,11 +690,9 @@ fn rejouer_les_gestes(
                     }
                 }
             }
-            Some(Genre::Debut) => {}
-            None => {
-                let nom = quoi.as_str();
-                // Un nom qui n'est celui d'aucune route (une route d'avant, retiree) se rejoue comme le moteur le refuse.
-                let route = Route::lire(nom);
+            CeQueJoueLeGeste::DuBanc(Genre::Debut) => {}
+            CeQueJoueLeGeste::Route(_) | CeQueJoueLeGeste::RouteInconnue(_) => {
+                let (route, nom) = (quoi.route(), quoi.to_string());
                 let Some(racine) = racine_nommee(&racines, &derniere, compagnie) else {
                     r.autres_compagnies += 1;
                     continue;
@@ -680,7 +708,7 @@ fn rejouer_les_gestes(
                         compteurs = Some(socle::compteurs::du_dernier_geste());
                         rep
                     }
-                    None => Reponse::refusee(Refus::de(None, crate::enveloppe::route_inconnue(nom))),
+                    None => Reponse::refusee(Refus::de(None, crate::enveloppe::route_inconnue(&nom))),
                 };
                 r.routes_rejouees += 1;
                 let ok = rep.est_rendue();
