@@ -842,12 +842,13 @@ enum PointDpae {
 }
 
 /// Le point d'un engagement sur la ligne Contrats. `RienASigner` : un contrat commence avant le logiciel, ou signe
-/// ailleurs.
+/// ailleurs. `Inconnu` : ce qui est parti ne se compare pas a l'engagement (`AFaire::Inconnu`), dit sur ce contrat seul.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PointContrat {
     Fait,
     AEnvoyer,
     ARefaire,
+    Inconnu,
     EnAttente,
     ACompleter,
     AValider,
@@ -879,7 +880,7 @@ impl PointContrat {
         match self {
             PointContrat::ACompleter => Attente::ACompleter,
             PointContrat::AValider => Attente::AValider,
-            PointContrat::Fait | PointContrat::AEnvoyer | PointContrat::ARefaire | PointContrat::EnAttente | PointContrat::RienASigner => Attente::Aucune,
+            PointContrat::Fait | PointContrat::AEnvoyer | PointContrat::ARefaire | PointContrat::Inconnu | PointContrat::EnAttente | PointContrat::RienASigner => Attente::Aucune,
         }
     }
 }
@@ -961,6 +962,8 @@ impl Point {
         // revenu signe, chacun de ses mois le dit.
         // Un contrat signe hors du logiciel ne se fait pas signer ici, ses avenants si.
         let contrat = match debut {
+            // CE QUI NE SE COMPARE PAS se dit comme tel, a chaque mois du contrat, ni fait ni en attente.
+            _ if !anterieur && (ecrit || ailleurs) && s.inconnu.is_some() => PointContrat::Inconnu,
             DebutDansLeMois::Avant if (ecrit || ailleurs) && s.caduc => PointContrat::ARefaire,
             DebutDansLeMois::CeMois if ailleurs && s.caduc => PointContrat::ARefaire,
             DebutDansLeMois::Avant if (ecrit || ailleurs) && s.avenant_attendu => PointContrat::EnAttente,
@@ -2736,7 +2739,7 @@ impl<'a> Moteur<'a> {
 
         // --- Contrats : un par embauche dont la nature a un contrat ecrit (`engagement::contrat_a_signer`).
         let mut contrats = Vec::new();
-        let ordre = [PointContrat::AEnvoyer, PointContrat::ARefaire, PointContrat::EnAttente, PointContrat::ACompleter, PointContrat::AValider];
+        let ordre = [PointContrat::AEnvoyer, PointContrat::ARefaire, PointContrat::Inconnu, PointContrat::EnAttente, PointContrat::ACompleter, PointContrat::AValider];
         for (point, m, noms, _) in cases_de_la_ligne(&cols, |c| point_de(c, &points, |p| p.contrat, &ordre, PointContrat::Fait)) {
             let siens: Vec<&Vue> = de(&m).into_iter().zip(m.iter()).filter(|(_, i)| points[**i].contrat == point).map(|(p, _)| p).collect();
             let n = siens.len();
@@ -2773,6 +2776,7 @@ impl<'a> Moteur<'a> {
                 // l'accord, que seule la validation de la version qui a change l'engagement peut dater.
                 PointContrat::ARefaire => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à refaire signer".into(), None, Some(faire_signer(le_mois, None, signee))),
                 PointContrat::AEnvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à envoyer".into(), echeance_de(&siens, false), Some(faire_signer(le_mois, None, signee))),
+                PointContrat::Inconnu => Groupe::de(EtatCase::Refuse, Some(Compte::Nombre(n)), n.to_string(), "ne se compare pas".into(), None, Some(faire_signer(le_mois, None, signee))),
                 PointContrat::ACompleter => a_completer(n),
                 PointContrat::AValider => a_valider(n),
                 PointContrat::RienASigner => rien_ici("rien à signer"),
@@ -3187,6 +3191,8 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         .and_then(|papier| noter_recu(p, mois, &papier.libelle(), papier.avenant(), true))
         .and_then(&route);
     let (etat, phrase, geste) = match (pt.contrat, debut_du_contrat) {
+        // CE QUI EST PARTI ET NE SE COMPARE PAS a l'engagement se dit sur ce contrat seul (`AFaire::Inconnu`), et rien d'autre.
+        (PointContrat::Inconnu, _) => (EtatCase::Refuse, s.inconnu.clone().into_iter().collect(), route(faire_signer(mois, sien.clone(), signee))),
         (PointContrat::AEnvoyer, _) => (EtatCase::AFaire, "Contrat à envoyer".to_string(), route(faire_signer(mois, sien.clone(), signee))),
         (PointContrat::ARefaire, _) if !s.parti() => (EtatCase::AFaire, majuscule_initiale(s.pourquoi), route(faire_signer(mois, sien.clone(), signee))),
         (PointContrat::ARefaire, _) => (EtatCase::AFaire, format!("Contrat parti {} : {}", le_jour_de(s.fait.map(InstantOuJour::jour))?, s.pourquoi), route(faire_signer(mois, sien.clone(), signee))),
@@ -3208,11 +3214,6 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
         (PointContrat::Fait | PointContrat::ACompleter | PointContrat::AValider, DebutDansLeMois::CeMois) if !p.contrat.ecrit() => (EtatCase::Fait, "Pas de contrat à faire signer ici".to_string(), None),
         (PointContrat::Fait | PointContrat::ACompleter | PointContrat::AValider, DebutDansLeMois::CeMois) => (EtatCase::Fait, format!("Contrat signé {}", le_jour_de(s.recu.map(Moment::jour_de_paris))?), None),
     };
-    // CE QUI EST PARTI ET NE SE COMPARE PAS a l'engagement se dit sur ce contrat seul (`AFaire::Inconnu`).
-    let (etat, phrase) = match &s.inconnu {
-        Some(pourquoi) => (EtatCase::Refuse, format!("{}. {}", phrase, pourquoi)),
-        None => (etat, phrase),
-    };
     let contrat = Carre { pieces: Some(pieces_du_contrat(p, mois, s, dossier, signee)), ..carre(QuelleEtape::Signature, nom_contrat, etat, phrase, geste, None) };
 
     let (etat, phrase, geste) = match pt.documents {
@@ -3232,6 +3233,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool) -> R<Vec<Carre>> {
             PointContrat::AEnvoyer => Some("à envoyer"),
             PointContrat::ARefaire => Some("à refaire signer"),
             PointContrat::EnAttente => Some("signature attendue"),
+            PointContrat::Inconnu => Some("ne se compare pas"),
             PointContrat::Fait | PointContrat::ACompleter | PointContrat::AValider | PointContrat::RienASigner => None,
         },
         match pt.documents {
