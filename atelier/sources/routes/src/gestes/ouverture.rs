@@ -476,8 +476,8 @@ pub struct FichesDites {
 // ------------------------------------------------------------------ la route
 
 /// La route `ouverture` (`ChargeOuverture` -> `OuvertureDite`). **Hors d'une compagnie fictive, elle va au reseau.** Elle
-/// ne refuse que sa charge mal formee et un disque qui n'ecrit pas sa trace ou son etape : une panne est une phrase de
-/// `incidents`. ELLE SE FAIT EN DEUX TEMPS (`Escalier::par_la_boite`, `RetoursAChercher`) ; la seconde marche redecide
+/// ne refuse que sa charge mal formee et un disque qui n'ecrit pas sa trace ou n'efface pas son etape : une panne, et une
+/// etape qui ne s'ecrit pas pendant l'aller, sont des phrases de `incidents`. ELLE SE FAIT EN DEUX TEMPS (`Escalier::par_la_boite`, `RetoursAChercher`) ; la seconde marche redecide
 /// tout. Sa duree compte le geste entier ; l'etape montree s'efface quoi qu'il arrive.
 pub(crate) fn route(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
     let opt = Options::de_la_charge(charge.lire()?);
@@ -485,10 +485,18 @@ pub(crate) fn route(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
     let fait = escalier.par_la_boite(
         |ctx| Ok(((), les_retours_a_chercher(ctx, &opt, &decider(ctx, &opt, debut)?))),
         |ctx, (), ranges| {
-            let fait = match ranges {
-                Some(RetoursDesCanaux { etape: Err(e), .. }) => Err(e),
-                ranges => ouverture(ctx, &opt, Clients::default(), ranges, debut),
+            // Une etape qui ne s'est pas ecrite pendant l'aller ne ferme pas l'ouverture : ce qui est revenu se range, et
+            // elle se dit en incident.
+            let (ranges, etape) = match ranges {
+                Some(RetoursDesCanaux { canaux, etape }) => (Some(RetoursDesCanaux { canaux, etape: Ok(()) }), etape),
+                None => (None, Ok(())),
             };
+            let fait = ouverture(ctx, &opt, Clients::default(), ranges, debut).map(|mut o| {
+                if let Err(e) = etape {
+                    o.incidents.push(format!("Étape de l'ouverture : {}", nomme(&ctx.racine, &e)));
+                }
+                o
+            });
             let efface = socle::fichiers::effacer(&chemin_etape(&ctx.racine));
             fait.and_then(|fait| efface.map(|()| fait))
         },
@@ -512,13 +520,19 @@ pub(crate) enum LesCanaux<T> {
 impl<T> LesCanaux<T> {
     /// Les canaux de `dsn` et `dpae` qui sont la ; aucun, rien.
     fn de(dsn: Option<T>, dpae: Option<T>) -> Option<LesCanaux<T>> {
-        match dsn { Some(dsn) => Some(LesCanaux::Dsn(dsn, dpae)), None => dpae.map(LesCanaux::Dpae) }
+        match dsn {
+            Some(dsn) => Some(LesCanaux::Dsn(dsn, dpae)),
+            None => dpae.map(LesCanaux::Dpae),
+        }
     }
 
     /// `f` sur chaque canal, celui des DSN d'abord, avec l'etape qui le dit.
     fn chacun<U>(self, mut f: impl FnMut(&str, T) -> U) -> LesCanaux<U> {
         match self {
-            LesCanaux::Dsn(dsn, dpae) => { let dsn = f(ETAPE_DSN, dsn); LesCanaux::Dsn(dsn, dpae.map(|t| f(ETAPE_DPAE, t))) }
+            LesCanaux::Dsn(dsn, dpae) => {
+                let dsn = f(ETAPE_DSN, dsn);
+                LesCanaux::Dsn(dsn, dpae.map(|t| f(ETAPE_DPAE, t)))
+            }
             LesCanaux::Dpae(dpae) => LesCanaux::Dpae(f(ETAPE_DPAE, dpae)),
         }
     }
@@ -558,7 +572,7 @@ impl AChercher for RetoursAChercher {
 
     /// RANGER CE QUI EST REVENU, chaque canal par la releve.
     fn ranger(ctx: &Contexte, rapporte: RetoursDesCanaux<R<Rapporte>>) -> RetoursDesCanaux<R<(Releve, ADire)>> {
-        RetoursDesCanaux { canaux: rapporte.canaux.chacun(|_, r| <R<ALaBoite> as AChercher>::ranger(ctx, r)), etape: rapporte.etape }
+        RetoursDesCanaux { canaux: rapporte.canaux.chacun(|_, r| crate::gestes::releve::aplatie(<R<ALaBoite> as AChercher>::ranger(ctx, r))), etape: rapporte.etape }
     }
 }
 
@@ -1001,7 +1015,10 @@ fn decider(ctx: &Contexte, opt: &Options, debut: std::time::Instant) -> R<Decisi
 fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: DecisionDuPassage, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
     let (mut r, branchement, fictive, copie, mut sauvegarder, mut retours, mut signatures) = match passage {
         // Ce qui est revenu des boites se dit, meme d'un passage qui ne releve plus.
-        DecisionDuPassage::Arrete(mut r) => return Ok({ relever_les_retours(ctx, ranges, &mut r, false); r }),
+        DecisionDuPassage::Arrete(mut r) => {
+            relever_les_retours(ctx, ranges, &mut r, false);
+            return Ok(r);
+        }
         DecisionDuPassage::SauvegardeSeule(mut r, precedente) => {
             relever_les_retours(ctx, ranges, &mut r, false);
             return sauvegarder_seulement(ctx, opt, &mut clients, r, debut, precedente);
@@ -1231,16 +1248,24 @@ fn relever_les_retours(ctx: &Contexte, ranges: Option<RetoursDesCanaux<R<(Releve
         None => (None, None),
     };
     let manque_dsn = "Mot de passe net-entreprises absent du coffre : les retours ne peuvent pas etre releves seuls. `route coffre-poser, service net-entreprises`.";
-    r.releve = ranger_le_canal(ctx, r, dsn, passage_releve, "net-entreprises", "Retours", manque_dsn);
+    // Un canal qui n'a rien rapporte laisse la releve deja posee.
+    if let Some(releve) = ranger_le_canal(ctx, r, dsn, passage_releve, "net-entreprises", "Retours", manque_dsn) {
+        r.releve = Some(releve);
+    }
     let manque_dpae = "Mot de passe Urssaf (DPAE) absent du coffre : les retours de DPAE ne peuvent pas etre releves seuls. `route coffre-poser, service urssaf`.";
-    r.releve_dpae = ranger_le_canal(ctx, r, dpae, passage_releve, "urssaf", "Retours DPAE", manque_dpae);
+    if let Some(releve) = ranger_le_canal(ctx, r, dpae, passage_releve, "urssaf", "Retours DPAE", manque_dpae) {
+        r.releve_dpae = Some(releve);
+    }
 }
 
 /// UN CANAL DES RETOURS RANGE (`relever_les_retours`) : celui de l'acces `service`, qui se dit `quoi` ; `manque` : la
 /// phrase d'un acces qui n'est pas pose. Rend la releve rangee.
 fn ranger_le_canal(ctx: &Contexte, r: &mut Ouverture, range: Option<R<(Releve, ADire)>>, passage_releve: bool, service: &str, quoi: &str, manque: &str) -> Option<Releve> {
     match range {
-        Some(Ok((releve, dit))) => return { r.dire(dit); Some(releve) },
+        Some(Ok((releve, dit))) => {
+            r.dire(dit);
+            return Some(releve);
+        }
         Some(Err(e)) => noter_le_releve_refuse(ctx, r, quoi, &e),
         None if !passage_releve => {}
         None => match acces_pose(&ctx.racine, service) {

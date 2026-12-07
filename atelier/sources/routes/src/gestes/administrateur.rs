@@ -1067,7 +1067,7 @@ pub fn suivre(o: &Options, inst: &Path, a_suivre: Vec<ASuivre>) -> R<SuivisDuGro
         Ok(lues)
     })?;
     let mut suivies = Vec::new();
-    let (mut tranches, mut attendent) = (0, 0);
+    let (mut tranches, mut attendent, mut fermees) = (0, 0, 0);
     for (racine, compagnie, depot) in a_suivre {
         let options = o_de(o, &racine);
         // Une compagnie qui ne s'ouvre pas (une valeur a redire) le dit sur sa ligne, et n'attend aucun retour : rien ne
@@ -1077,16 +1077,21 @@ pub fn suivre(o: &Options, inst: &Path, a_suivre: Vec<ASuivre>) -> R<SuivisDuGro
                 if suivi.fini { tranches += 1 } else { attendent += 1 }
                 suivi
             }
-            Err(e) if e.classe == Some(Classe::ValeurARedire) => crate::depots::Suivi::ne_s_ouvre_pas(&e),
+            Err(e) if e.classe == Some(Classe::ValeurARedire) => {
+                fermees += 1;
+                crate::depots::Suivi::ne_s_ouvre_pas(&e)
+            }
             Err(e) => return Err(e),
         };
         suivies.push(Suivie { compagnie, suivi });
     }
     let fini = attendent == 0;
+    // Une compagnie qui ne s'ouvre pas n'est ni tranchee ni en attente : elle se compte a part.
+    let fermees = if fermees == 0 { String::new() } else { format!(" {}.", socle::ecran::compte(fermees, "compagnie ne s'ouvre pas", "compagnies ne s'ouvrent pas")) };
     let phrase = if fini {
-        socle::phrase!("{} : retours reçus.", socle::ecran::compte(tranches, "déclaration tranchée", "déclarations tranchées"))
+        socle::phrase!("{} : retours reçus.{}", socle::ecran::compte(tranches, "déclaration tranchée", "déclarations tranchées"), fermees)
     } else {
-        socle::phrase!("{} attendent encore le retour de l'organisme.", socle::ecran::compte(attendent, "déclaration", "déclarations"))
+        socle::phrase!("{} attendent encore le retour de l'organisme.{}", socle::ecran::compte(attendent, "déclaration", "déclarations"), fermees)
     };
     Ok(SuivisDuGroupe { phrase, fini, suivies })
 }

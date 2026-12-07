@@ -949,7 +949,7 @@ struct Parti {
 /// journee, releves en deux temps : l'aller, puis `retours_du_depot`) ; puis ses suites. Sans la compagnie (`None` : elle ne s'est pas
 /// rouverte apres le depot, et ses suites le disent), seules ses suites se lisent. CE QUI EST PARTI SE DIT TOUJOURS : un
 /// bilan ou des retours qui ne se lisent pas ne font pas refuser le depot parti, ils se disent a sa suite.
-fn deposee(ctx: Option<&Contexte>, quoi: Quoi, fichier: &Path, mode: Mode, fait: depot_acte::DepotFait) -> R<std::ops::ControlFlow<Deposee, crate::guichet::ApresLaBoite<Parti, R<releve_retours::ALaBoite>, fn(&Contexte, Parti, Option<R<(releve_retours::Releve, ADire)>>) -> R<Deposee>>>> {
+fn deposee(ctx: Option<&Contexte>, quoi: Quoi, fichier: &Path, mode: Mode, fait: depot_acte::DepotFait) -> R<std::ops::ControlFlow<Deposee, crate::guichet::ApresLaBoite<Parti, R<releve_retours::ALaBoite>, fn(&Contexte, Parti, Option<crate::gestes::releve::RelevePosee>) -> R<Deposee>>>> {
     let parti = Parti { quoi, mode, fait };
     match ctx {
         Some(ctx) if mode == Mode::Test => Ok(Break(parti.dit(Some(bilan_du_fichier(ctx, quoi, fichier).map(|b| socle::phrase!("{} {}", b.titre, b.phrase)))))),
@@ -962,7 +962,7 @@ fn deposee(ctx: Option<&Contexte>, quoi: Quoi, fichier: &Path, mode: Mode, fait:
 }
 
 /// LES RETOURS DU DEPOT, ranges (`a_dire_du_releve`) puis juges (`juger`), dans la marche de `ctx`.
-fn retours_du_depot(ctx: &Contexte, parti: Parti, range: Option<R<(releve_retours::Releve, ADire)>>) -> R<Deposee> {
+fn retours_du_depot(ctx: &Contexte, parti: Parti, range: Option<crate::gestes::releve::RelevePosee>) -> R<Deposee> {
     let a_dire = a_dire_du_releve(ctx, range, "suivre-depot");
     let lu = juger(ctx, ChargeSuivre { quoi: parti.quoi, flux: parti.fait.flux.clone(), mois: Some(parti.fait.mois) }, a_dire).map(|s| s.phrase);
     Ok(parti.dit(Some(lu)))
@@ -1014,7 +1014,7 @@ fn boite_du_depot(ctx: &Contexte, quoi: Quoi, flux: Option<envois::retours::IdDe
 
 /// CE QUE LA RELEVE A A DIRE (`gestes::releve::rangee`), dans la marche de l'appelant : ce qu'elle laisse a faire, ou ce
 /// qui l'a arretee (au nom de `route`).
-fn a_dire_du_releve(ctx: &Contexte, range: Option<R<(releve_retours::Releve, ADire)>>, route: &str) -> ADire {
+fn a_dire_du_releve(ctx: &Contexte, range: Option<crate::gestes::releve::RelevePosee>, route: &str) -> ADire {
     match crate::gestes::releve::rangee(ctx, range) {
         Ok((_, dit)) => dit,
         Err(e) => crate::gestes::suites::a_dire_du_releve_arrete(&ctx.racine, route, e),

@@ -29,8 +29,8 @@ use envois::depot;
 use envois::etats;
 use socle::echec::R;
 use socle::echec::erreur;
-use envois::releve_retours::{ALaBoite, Client, EnvironnementNetEntreprises, Releve};
-use envois::suites::{ADire, Suites};
+use envois::releve_retours::{ALaBoite, Client, EnvironnementNetEntreprises};
+use envois::suites::Suites;
 use crate::guichet::ApresLaBoite;
 use documents::Acte;
 use envois::journal::{EmbaucheDeclaree, Ligne, Ouverture, Version};
@@ -327,7 +327,7 @@ pub(crate) enum Preparation {
 }
 
 /// La marche qui poste un essai de mensuelle apres ses bilans : elle rend sa place au guichet et reprend tout, sur eux.
-type PosterApresLesBilans = Box<dyn FnOnce(&Contexte, Option<AuGuichet>, Option<R<(Releve, ADire)>>) -> R<Preparation>>;
+type PosterApresLesBilans = Box<dyn FnOnce(&Contexte, Option<AuGuichet>, Option<crate::gestes::releve::RelevePosee>) -> R<Preparation>>;
 
 /// UNE LETTRE POSTEE : ce que le transport porte (`lettre`), et la copie a laquelle son recu s'agrafe (`depot`,
 /// `detail`, dans le dossier `racine`) ; les suites deja la, et ce que le depot dira de plus (`dit`). Une lettre du monde
@@ -465,7 +465,10 @@ fn deposer<T>(
         let (fichier, preparation) = match apres_les_bilans.take() {
             Some(prepare) => prepare,
             None => match escalier.marche(|ctx| {
-                let fichier = designe.take().map_or_else(|| designer(ctx), Ok)?;
+                let fichier = match designe.take() {
+                    Some(f) => f,
+                    None => designer(ctx)?,
+                };
                 match ecrire_la_lettre(ctx, &fichier, tapee.as_ref().or(preuve))? {
                     Preparation::Lettre(p) if p.au_guichet.is_none() => {
                         let finir = finir.take().ok_or_else(sans_suite)?;
@@ -528,7 +531,7 @@ pub fn deposer_dsn<T>(
 /// sur les bilans de la plate-forme, en deux temps (`Preparation::ALaBoite`) : `bilans`, ceux que la marche d'apres
 /// l'aller a ranges ; aucun, ils se cherchent ici.
 #[allow(clippy::too_many_arguments)]
-fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str, bilans: Option<R<(Releve, ADire)>>) -> R<Preparation> {
+fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str, bilans: Option<crate::gestes::releve::RelevePosee>) -> R<Preparation> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dsn)?;

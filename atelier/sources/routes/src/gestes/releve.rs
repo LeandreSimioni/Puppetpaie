@@ -25,32 +25,50 @@ pub fn a_la_boite(ctx: &Contexte, plage: PlageDuReleve, tout: bool, environnemen
     Ok(Some(ALaBoite { racine: ctx.racine.clone(), client, canal, plage, tout, flux }))
 }
 
+/// UNE RELEVE RANGEE : la releve, ou ce qui l'a arretee (la boite pas lue, son rangement arrete), et ce que ses suites
+/// ont a dire. Ce qui empeche de ranger (le branchement illisible, des suites qui echouent) est l'echec du dehors.
+pub(crate) type RelevePosee = R<(R<Releve>, ADire)>;
+
 /// LES RETOURS D'UN CANAL, ou ce qui a empeche de lire ce qu'on allait chercher, qui se dit au rangement. Ranges, ils
 /// rendent la releve, et ce qu'elle a a dire, ce qui a empeche de lire la plate-forme en tete.
 impl AChercher for R<ALaBoite> {
     type Rapporte = R<Rapporte>;
-    type Range = R<(Releve, ADire)>;
+    type Range = RelevePosee;
 
     fn aller(self) -> R<Rapporte> { self.map(ALaBoite::aller) }
 
-    fn ranger(ctx: &Contexte, rapporte: R<Rapporte>) -> R<(Releve, ADire)> {
-        let rapporte = rapporte?;
+    fn ranger(ctx: &Contexte, rapporte: R<Rapporte>) -> RelevePosee {
         let branchement = compagnie::bridage::branchement(&ctx.racine)?;
+        let rapporte = match rapporte {
+            Ok(r) => r,
+            Err(e) => return Ok((Err(e), ADire::default())),
+        };
         let mut s = Suites::default();
         let r = envois::releve_retours::ranger(ctx, branchement, rapporte, &mut s);
-        let faites = crate::gestes::suites::faire(ctx, s);
-        let releve = r?;
-        let mut dit = ADire { incidents: releve.plateforme_non_lue.clone(), a_faire: Vec::new(), conduites: Vec::new() };
-        dit.etendre(faites?);
-        Ok((releve, dit))
+        let faites = crate::gestes::suites::faire(ctx, s)?;
+        match r {
+            Ok(releve) => {
+                let mut dit = ADire { incidents: releve.plateforme_non_lue.clone(), a_faire: Vec::new(), conduites: Vec::new() };
+                dit.etendre(faites);
+                Ok((Ok(releve), dit))
+            }
+            Err(e) => Ok((Err(e), faites)),
+        }
     }
+}
+
+/// La releve rangee pour qui ne distingue pas ce qui l'a arretee de ce qui a empeche de la ranger : l'un et l'autre
+/// sont son echec.
+pub(crate) fn aplatie(r: RelevePosee) -> R<(Releve, ADire)> {
+    let (releve, dit) = r?;
+    Ok((releve?, dit))
 }
 
 /// LA RELEVE RANGEE (`range`), ou, sans rien rapporte, celle d'une compagnie qui ne va a aucune boite : le simulateur
 /// d'une fictive rend les retours des depots joues (`rattacher_simulation`) ; une autre n'a rien a relever.
-pub(crate) fn rangee(ctx: &Contexte, range: Option<R<(Releve, ADire)>>) -> R<(Releve, ADire)> {
+pub(crate) fn rangee(ctx: &Contexte, range: Option<RelevePosee>) -> R<(Releve, ADire)> {
     if let Some(r) = range {
-        return r;
+        return aplatie(r);
     }
     let mut releve = Releve::vide();
     let mut dit = ADire::default();
@@ -83,21 +101,25 @@ pub(crate) fn bilans_a_chercher(ctx: &Contexte, environnement: EnvironnementNetE
 }
 
 /// CE QUE LES BILANS RANGES DISENT A UN ORDRE : ce qui a empeche de lire la plate-forme, en une phrase, et le reste de ce
-/// que le rangement a a dire ; aucun bilan cherche (`None`), rien. Un rangement arrete se dit en phrase, et son detail part
-/// chez l'editeur par les suites.
-pub(crate) fn plateforme_lue(ctx: &Contexte, range: Option<R<(Releve, ADire)>>) -> R<(Option<String>, Vec<String>)> {
-    match range {
-        None => Ok((None, Vec::new())),
-        Some(Ok((releve, dit))) => {
+/// que le rangement a a dire ; aucun bilan cherche (`None`), rien. Une releve arretee se dit en phrase et se note au
+/// journal des incidents (`suites::a_dire_du_releve_arrete`) ; ce qui a empeche de la ranger remonte.
+pub(crate) fn plateforme_lue(ctx: &Contexte, range: Option<RelevePosee>) -> R<(Option<String>, Vec<String>)> {
+    let Some(range) = range else {
+        return Ok((None, Vec::new()));
+    };
+    let (releve, dit) = range?;
+    match releve {
+        Ok(releve) => {
             // Le rangement dit d'abord ce qui a empeche de lire la plate-forme (`AChercher for R<ALaBoite>`).
             let mut phrases = dit.phrases();
             let reste = phrases.split_off(releve.plateforme_non_lue.len());
             Ok(((!releve.plateforme_non_lue.is_empty()).then(|| releve.plateforme_non_lue.join("; ")), reste))
         }
-        Some(Err(e)) => {
-            let mut s = Suites::default();
-            s.arret(&e);
-            Ok((Some(e.phrase), crate::gestes::suites::faire(ctx, s)?.phrases()))
+        Err(e) => {
+            let mut phrases = crate::gestes::suites::a_dire_du_releve_arrete(&ctx.racine, "bilans", e).phrases();
+            let pourquoi = phrases.remove(0);
+            phrases.extend(dit.phrases());
+            Ok((Some(pourquoi), phrases))
         }
     }
 }
