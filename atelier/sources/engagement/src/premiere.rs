@@ -5,8 +5,6 @@
 //! livraison (`droit::catalogue::travail_du_spectacle`) : le repeter, ou le jouer, un cachet de representation (le
 //! texte qui le fonde : `representations.cachet.source` de `rubriques-base.json`).
 
-use std::path::Path;
-
 use droit::catalogue::{travail_du_spectacle, Regles, TravailDuSpectacle};
 use droit::contexte::IdSpectacle;
 use socle::date::Jour;
@@ -30,7 +28,7 @@ pub fn se_dit_pour(compagnie: &crate::variables::VariablesDeLaCompagnie, spectac
             None => {}
         }
     }
-    Ok(repete && !joue_avant(compagnie.racine(), &regles, spectacle, debut)?)
+    Ok(repete && !joue_avant(compagnie, &regles, spectacle, debut)?)
 }
 
 /// CE QUE L'ENGAGEMENT `o` A ENGAGE : la saisie de sa validation (celle qu'une modification en cours va remplacer
@@ -56,8 +54,8 @@ fn saisie_engagee(o: &Objet) -> Option<&Saisie> {
 /// supposition). Une paie importee d'un ancien logiciel n'a pas de ligne sur sa carte (son
 /// bulletin en garde les lignes, sans leurs jours) : elle ne dit pas qu'il a ete joue. Le spectacle se lit sur la carte
 /// du premier mois, pas dans les avenants.
-fn joue_avant(racine: &Path, regles: &Regles, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
-    for o in crate::stock::objets(racine)?.iter() {
+fn joue_avant(compagnie: &crate::variables::VariablesDeLaCompagnie, regles: &Regles, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
+    for o in compagnie.objets()?.iter() {
         let Some(s) = saisie_engagee(o) else { continue };
         if s.carte.spectacle.as_ref() != Some(spectacle) {
             continue;

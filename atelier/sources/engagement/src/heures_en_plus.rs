@@ -258,7 +258,7 @@ fn des_autres(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagn
     }
     les_mois.remove(&mois);
     for m in les_mois {
-        for (i, c) in RangDansLeMois::de_chacun(crate::etats::cartes_validees(ctx, m, salarie)?) {
+        for (i, c) in RangDansLeMois::de_chacun(crate::etats::cartes_validees(compagnie, m, salarie)?) {
             out.extend(apports_saisis(ctx, compagnie, &c, PaieDeLaSemaine { debut: c.debut, mois: m, rang: i }, deduite)?);
         }
     }

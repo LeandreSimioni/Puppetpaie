@@ -6389,7 +6389,7 @@ certificat de conformite du depot precedent.",
         for r in &corrections {
             let b = bar_de(r.mois)?;
             let numero = numero_suivant()?;
-            let pas_c = engagement::etats::prelevement_de_la_correction(ctx, &r.apres, r.declare.net_imposable, r.declare.taux_pas.as_ref(), mois)?;
+            let pas_c = engagement::etats::prelevement_de_la_correction(ctx, compagnie, &r.apres, r.declare.net_imposable, r.declare.taux_pas.as_ref(), mois)?;
             bloc_regularisation(&mut f, r, &b, &mut bar_de, &orgs, numero, &pas_c, fin_m)?;
         }
         f.contrat_unique = false;

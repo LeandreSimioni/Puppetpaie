@@ -96,6 +96,31 @@ impl VariablesDeLaCompagnie {
         crate::stock::mois_saisis(&self.racine)
     }
 
+    /// LES ENGAGEMENTS QUE L'ECRAN DE `mois` MONTRE, dans son ordre (`stock::objets_du_mois`).
+    pub(crate) fn objets_du_mois(&self, mois: Mois) -> R<Vec<Objet>> {
+        crate::stock::objets_du_mois(&self.racine, mois)
+    }
+
+    /// LA SAISIE DU MOIS `mois`, s'il en a une (`stock::vue_du_mois`).
+    pub(crate) fn vue_du_mois(&self, mois: Mois) -> R<Option<crate::saisie::VueDuMois>> {
+        crate::stock::vue_du_mois(&self.racine, mois)
+    }
+
+    /// L'ENGAGEMENT DU CONTRAT `numero` DU SALARIE `salarie`, ou qu'il soit ecrit (`stock::du_contrat`).
+    pub(crate) fn du_contrat(&self, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<Objet>> {
+        crate::stock::du_contrat(&self.racine, salarie, numero)
+    }
+
+    /// LES VERSEMENTS DE RAPPELS DE `mois`, chacun avec son salarie et son contrat (`paies::versements_du_mois`).
+    pub(crate) fn versements_du_mois(&self, mois: Mois) -> R<Vec<(IdSalarie, crate::numeros::NumeroContrat, crate::rappel::Versement)>> {
+        crate::paies::versements_du_mois(&self.racine, mois)
+    }
+
+    /// LES PAIES DU SALARIE `salarie` DE `mois` REPRISES D'UN ANCIEN LOGICIEL (`importe::reprises_du_salarie`).
+    pub(crate) fn reprises_du_salarie(&self, mois: Mois, salarie: &IdSalarie) -> R<Vec<crate::importe::PaieReprise>> {
+        crate::importe::reprises_du_salarie(&self.racine, mois, salarie)
+    }
+
     /// L'HISTORIQUE DES ENGAGEMENTS VALIDES DU SALARIE `salarie` jusqu'au mois `jusqu_a`, mois par mois
     /// (`stock::mois_valides`).
     pub(crate) fn mois_valides(&self, salarie: &IdSalarie, jusqu_a: Mois) -> R<Arc<Vec<crate::stock::MoisValide>>> {

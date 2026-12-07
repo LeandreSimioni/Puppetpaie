@@ -530,7 +530,7 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
     }
     // Rouvert, il s'ecrit a sa place (`engagement::stock::ecrire_a_sa_place`) : son rang dans l'ecran se relit.
     let rouvert = engagement::etats::modifier(ctx, compagnie, lu, i)?;
-    let i = engagement::etats::rang_dans(ctx, &rouvert.objet, lu)?;
+    let i = engagement::etats::rang_dans(ctx, compagnie, &rouvert.objet, lu)?;
     let (ecran, k) = engagement::stock::poser_la_saisie(ctx, compagnie, lu, i, &carte.en_carte(), jour).map_err(|e| e.reclasser(Classe::Refuse))?;
     let devenu = engagement::stock::objet_du_mois(&ctx.racine, ecran, k)?
         .ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'engagement modifié ne se relit pas."))?;

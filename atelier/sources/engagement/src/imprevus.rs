@@ -1088,7 +1088,7 @@ pub fn cachets_dans(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
     let mut out = Vec::new();
     let Some(absence) = absence(imp)? else { return Ok(out) };
     for mois in absence.mois() {
-        let Some(data) = crate::stock::vue_du_mois(&ctx.racine, mois)? else { continue };
+        let Some(data) = compagnie.vue_du_mois(mois)? else { continue };
         out.extend(cachets_de_la_saisie(ctx, compagnie, &data, cle, &absence)?);
     }
     Ok(out)
