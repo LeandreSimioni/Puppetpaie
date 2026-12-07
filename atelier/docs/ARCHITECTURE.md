@@ -629,6 +629,10 @@ un libellé, chacun sa forme.
 | état du bridage | `EtatDuBridage` | `compagnie/src/bridage.rs` |
 | porte d'un dépôt chez un organisme (joué, ou envoyé au monde) | `envois::branchement::Porte` | `envois/src/branchement.rs` |
 | dépôt ouvert le jour réel de la machine (sans lui, le transport d'un dépôt ne part pas) | `envois::branchement::AuJourDuJour` | `envois/src/branchement.rs` |
+| escalier d'une route qui poste (« Une marche après l'autre ») : chaque marche ouvre la compagnie (celle de la route, rouverte, ou celle qu'un outil tient), fait ce qu'on lui donne et la ferme ; entre deux marches, le transport porte la lettre, un humain tape le mot de passe | `routes::guichet::Escalier` | `routes/src/guichet.rs` |
+| ce que la porte sert d'une route de la compagnie : sa fonction, en une marche, ou qui poste et prend ses marches par l'escalier | `Service` | `routes/src/lib.rs` |
+| ce que poster un dépôt rend : la lettre postée, ou le mot de passe d'un réel à taper avant d'écrire ; la lettre postée (ce que le transport porte et la copie où son reçu s'agrafe) ; le reçu agrafé, dont la suite se fait sur la compagnie relue | `Poste`, `Postee`, `Agrafee` | `routes/src/gestes/depot_acte.rs` |
+| demandes de taux de PAS qui partent l'une après l'autre (celles qui restent, ce qu'on en sait déjà) | `Demandes` | `routes/src/gestes/depot_acte.rs` |
 | sorte d'une copie | `SorteDeCopie` | `compagnie/src/installation.rs` |
 | clé d'incident | `CleDIncident` | `compagnie/src/incidents.rs` |
 | canal d'un incident de la page | `CanalDeLaPage` | `compagnie/src/incidents.rs` |

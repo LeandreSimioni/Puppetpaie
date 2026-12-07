@@ -20,7 +20,7 @@
 use droit::fiche::{Lue as _, Nic};
 use engagement::variables::VariablesDeLaCompagnie;
 use socle::echec::Classe;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use droit::contexte::Contexte;
 use declarations::dsn_ecrite::TraceDeLaDsn;
@@ -42,7 +42,7 @@ use socle::mois::Mois;
 pub use envois::depot_acte::DepotFait;
 use socle::echec::Echec;
 use compagnie::preuve::{motdepasse_organisme, verifier_preuve, Preuve};
-use crate::guichet::{self, Lieu, Pas};
+use crate::guichet::Escalier;
 
 /// UN REFUS DE DEPOT QUI PORTE OU EN EST CE QUI LE REFUSE (la DSN du mois, le test du fichier) : sa phrase, et l'etat a
 /// part (`routes::enveloppe::APart`, case `etat`).
@@ -313,26 +313,109 @@ fn ce_qui_part(chemin: &Path, sorte: crate::depots::Quoi, place: crate::envois_e
     Ok(crate::envois_en_fond::EnvoiQuiPart { quoi, place, refaire: Some(crate::etapes::refaire_le_depot(d)), avertissements: Vec::new() })
 }
 
-/// Depose une DSN. La seule sortie du moteur qui declare quelque chose. `fichier` est deja resolu (`depots::designee`,
+/// CE QUE POSTER REND (`poster_dsn`, `poster_dpae`) : la lettre, sa copie ecrite ; ou, pour un reel que rien ne prouve
+/// encore, la demande du mot de passe a taper avant d'ecrire quoi que ce soit.
+pub(crate) enum Poste {
+    Lettre(Postee),
+    ATaper { racine: PathBuf, demande: compagnie::demande::DemandeDuMotDePasse },
+}
+
+/// UNE LETTRE POSTEE : ce que le transport porte (`lettre`), et la copie a laquelle son recu s'agrafe (`depot`,
+/// `detail`, dans le dossier `racine`) ; les suites deja la, et ce que le depot dira de plus (`dit`).
+pub(crate) struct Postee {
+    lettre: envois::depot_acte::LettreDeDepot,
+    racine: PathBuf,
+    depot: envois::depot_acte::Depot,
+    detail: envois::depot_acte::DetailDuDepot,
+    suites: Suites,
+    dit: Vec<String>,
+}
+
+/// LE RECU AGRAFE A LA COPIE (`Postee::porter_et_agrafer`) : ce qu'il a fait du depot, accepte ou refuse, et ses suites,
+/// qui se font dans la marche d'apres (`suite`). `fichier` : celui qui est parti.
+pub struct Agrafee {
+    pub fichier: PathBuf,
+    fait: R<DepotFait>,
+    suites: Suites,
+    joue: bool,
+}
+
+impl Postee {
+    /// LE TRANSPORT PORTE LA LETTRE, hors de toute marche (il ne lit rien de la compagnie) ; puis, dans sa marche, le recu
+    /// s'agrafe a la copie, par la seule racine, quoi qu'il arrive (`envois::depot_acte::agrafer`).
+    fn porter_et_agrafer(self, fichier: PathBuf) -> Agrafee {
+        let Postee { lettre, racine, depot, detail, mut suites, dit } = self;
+        let joue = lettre.joue();
+        let recu = lettre.porter();
+        let fait = crate::marche(|| envois::depot_acte::agrafer(&racine, depot, detail, recu, &mut suites));
+        let fait = fait.map(|mut f| {
+            f.suites.extend(dit);
+            f
+        });
+        Agrafee { fichier, fait, suites, joue }
+    }
+}
+
+impl Agrafee {
+    /// LA SUITE DU DEPOT, sur la compagnie relue `ctx` : les retours d'un organisme joue rattaches, ses suites faites (le
+    /// refus aussi), ce qu'elles disent ajoute a ce que dit le depot.
+    pub fn suite(self, ctx: &Contexte) -> R<DepotFait> {
+        let Agrafee { fait, mut suites, joue, .. } = self;
+        let fait = fait.and_then(|mut f| {
+            f.ligne = envois::depot_acte::repondu_aussitot(ctx, joue, f.ligne, &mut suites)?;
+            Ok(f)
+        });
+        let faites = crate::gestes::suites::faire(ctx, suites)?;
+        let mut fait = fait?;
+        fait.suites.extend(faites.phrases());
+        Ok(fait)
+    }
+}
+
+/// POSTER, sur l'escalier : marche, designer le fichier (`designer`), preparer, ecrire la copie, rendre la lettre
+/// (`poster`) ; un reel que rien ne prouve encore s'arrete avant d'ecrire : le mot de passe se tape hors de toute marche
+/// (`guichet::taper`), puis, marche, la lettre se poste avec lui, sur le meme fichier. Rend le fichier, la lettre, et le
+/// mot de passe tape s'il l'a fallu.
+fn poster(escalier: &Escalier, designer: impl FnOnce(&Contexte) -> R<PathBuf>, preuve: Option<&Preuve>, poster: impl Fn(&Contexte, &Path, Option<&Preuve>) -> R<Poste>) -> R<(PathBuf, Postee, Option<Preuve>)> {
+    let (fichier, poste) = escalier.marche(|ctx| {
+        let fichier = designer(ctx)?;
+        let poste = poster(ctx, &fichier, preuve)?;
+        Ok((fichier, poste))
+    })?;
+    let (racine, demande) = match poste {
+        Poste::Lettre(p) => return Ok((fichier, p, None)),
+        Poste::ATaper { racine, demande } => (racine, demande),
+    };
+    let tapee = crate::guichet::taper(&racine, &demande)?;
+    match escalier.marche(|ctx| poster(ctx, &fichier, Some(&tapee)))? {
+        Poste::Lettre(p) => Ok((fichier, p, Some(tapee))),
+        Poste::ATaper { .. } => Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte.")),
+    }
+}
+
+/// Depose une DSN. La seule sortie du moteur qui declare quelque chose. `designer` rend le fichier (`depots::designee`,
 /// ou le chemin que le moteur vient d'ecrire) : il se lit tel quel.
 ///
 /// L'ORDRE COMPTE : 1. lire le fichier, apres ses deux controles (`depot::lire_ce_qui_part`) ; 2. verifier que le mode demande colle a la nature codee dedans ;
 /// 3. exiger la preuve (reel) ; 4. exiger la REPETITION (reel, `contournement` pour la sortie de secours) ;
 /// 5. seulement alors chercher le secret de l'organisme ; 6. deposer ; 7. NOTER, quoi qu'il arrive.
 ///
-/// POSTER, PUIS AGRAFER (`guichet`) : le mot de passe d'un reel se tape d'abord, hors de toute marche ; la preparation
-/// ecrit la lettre (`envois::depot_acte::lettre_dsn`), le transport la porte, le recu s'agrafe a la copie
-/// (`envois::depot_acte::agrafer`), puis les suites se font sur la compagnie relue.
-pub(crate) fn deposer_dsn<L: Lieu>(lieu: &L, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, forcer: bool, contournement: &str) -> R<Pas<DepotFait, L>> {
-    deposer_dsn_dans(lieu, fichier, mode, preuve, qui, EnvironnementNetEntreprises::Production, forcer, contournement)
+/// POSTER, PUIS AGRAFER (`guichet`) : marche, la preparation ecrit la lettre (`poster_dsn`) ; le transport la porte hors
+/// de toute marche ; marche, le recu s'agrafe a la copie. Rend le recu agrafe : sa suite (`Agrafee::suite`) se fait dans
+/// la marche de qui l'appelle, sur la compagnie relue.
+///
+/// L'ENVIRONNEMENT du point de depot (`production` ou `editeur`) : seul l'outil de l'atelier choisit l'editeur
+/// (`atelier::commandes::outils::depot_dsn`), une plate-forme d'ESSAI : un depot REEL n'y a pas de sens et reste refuse
+/// ici, car le journal le noterait comme une declaration partie.
+#[allow(clippy::too_many_arguments)]
+pub fn deposer_dsn(escalier: &Escalier, designer: impl FnOnce(&Contexte) -> R<PathBuf>, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str) -> R<Agrafee> {
+    let (fichier, postee, _) = poster(escalier, designer, preuve, |ctx, f, preuve| poster_dsn(ctx, f, mode, preuve, qui, environnement, forcer, contournement))?;
+    Ok(postee.porter_et_agrafer(fichier))
 }
 
-/// `deposer_dsn` avec l'ENVIRONNEMENT du point de depot (`production` ou `editeur`), que seul l'outil de l'atelier
-/// choisit (`atelier::commandes::outils::depot_dsn`). La plate-forme de l'editeur est une plate-forme d'ESSAI :
-/// un depot REEL n'y a pas de sens et reste refuse ici, car le journal le noterait comme une declaration partie.
+/// POSTER UNE DSN, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue (`deposer_dsn`).
 #[allow(clippy::too_many_arguments)]
-pub fn deposer_dsn_dans<L: Lieu>(lieu: &L, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str) -> R<Pas<DepotFait, L>> {
-    let ctx = lieu.ctx();
+fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str) -> R<Poste> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dsn)?;
@@ -400,11 +483,7 @@ pub fn deposer_dsn_dans<L: Lieu>(lieu: &L, fichier: &Path, mode: Mode, preuve: O
     if mode == Mode::Reel {
         let demande = crate::coffre::demande(&ctx.racine, &crate::depots::geste_dsn(trace.nature, le_mois, evenement))?;
         if compagnie::preuve::a_taper(ctx, preuve)? {
-            let (fichier, qui, contournement) = (chemin.clone(), qui.to_string(), contournement.to_string());
-            return Ok(Pas::taper(ctx.racine.clone(), demande, move |l: &L, m| {
-                let preuve = Preuve::du_mot_de_passe(Some(m.map_err(|e| e.reclasser(Classe::PreuveInsuffisante))?));
-                deposer_dsn_dans(l, &fichier, mode, Some(&preuve), &qui, environnement, forcer, &contournement)
-            }));
+            return Ok(Poste::ATaper { racine: ctx.racine.clone(), demande });
         }
         forme = verifier_preuve(ctx, preuve, &demande)?;
         // PAS DEUX FOIS SANS LE VOULOIR. Une DSN reelle deja partie pour ce mois, et pas refusee, ne repart pas.
@@ -525,34 +604,18 @@ pub fn deposer_dsn_dans<L: Lieu>(lieu: &L, fichier: &Path, mode: Mode, preuve: O
     let d = envois::depot_acte::Depot { chemin, mois: le_mois, evenement, mode, qui: qui.to_string(), preuve: forme, repetition, versions, deja };
     let detail = envois::depot_acte::detail_dsn(&d, &trace, &envoye, ordre_test);
     let lettre = envois::depot_acte::lettre_dsn(ctx, porte, &octets, mode, environnement, ordre_test, mdp);
-    let joue = lettre.joue();
-    let racine = ctx.racine.clone();
-    Pas::poster(lieu, joue, move || lettre.porter(), move |recu| {
-        let mut suites = suites;
-        let fait = envois::depot_acte::agrafer(&racine, d, detail, recu, &mut suites);
-        Box::new(move |l: &L| {
-            let ctx = l.ctx();
-            let fait = fait.and_then(|mut f| {
-                f.ligne = envois::depot_acte::repondu_aussitot(ctx, joue, f.ligne, &mut suites)?;
-                Ok(f)
-            });
-            let faites = crate::gestes::suites::faire(ctx, suites)?;
-            let mut fait = fait?;
-            // Sans plate-forme lue, le journal et les bilans deja archives ont decide : cela se dit, jamais en silence.
-            if let Some(pourquoi) = pas_lue {
-                fait.suites.push(format!(
-                    "La plate-forme n'a pas pu être consultée ({}) : l'essai est parti {} d'après le journal de ce dossier et les retours déjà archivés, qui ne savent que ce que ce dossier a déposé et relevé. Un essai déposé d'ailleurs sous le même SIRET (l'atelier, un autre poste) a pu prendre cet ordre : la plate-forme le refuserait (B1-208-10). Pour en être sûr : relever les retours, puis redéposer.",
-                    pourquoi.trim_end_matches('.'),
-                    match ordre_test {
-                        Some(n) => format!("en annule-et-remplace à l'ordre {}", n),
-                        None => "en normale, à l'ordre du fichier".to_string(),
-                    }
-                ));
+    // Sans plate-forme lue, le journal et les bilans deja archives ont decide : cela se dit, jamais en silence.
+    let dit = pas_lue.into_iter().map(|pourquoi| {
+        format!(
+            "La plate-forme n'a pas pu être consultée ({}) : l'essai est parti {} d'après le journal de ce dossier et les retours déjà archivés, qui ne savent que ce que ce dossier a déposé et relevé. Un essai déposé d'ailleurs sous le même SIRET (l'atelier, un autre poste) a pu prendre cet ordre : la plate-forme le refuserait (B1-208-10). Pour en être sûr : relever les retours, puis redéposer.",
+            pourquoi.trim_end_matches('.'),
+            match ordre_test {
+                Some(n) => format!("en annule-et-remplace à l'ordre {}", n),
+                None => "en normale, à l'ordre du fichier".to_string(),
             }
-            fait.suites.extend(faites.phrases());
-            Ok(Pas::Fait(fait))
-        })
-    })
+        )
+    });
+    Ok(Poste::Lettre(Postee { lettre, racine: ctx.racine.clone(), depot: d, detail, suites, dit: dit.collect() }))
 }
 
 // ----------------------------------------------------------------------- la DPAE
@@ -560,8 +623,35 @@ pub fn deposer_dsn_dans<L: Lieu>(lieu: &L, fichier: &Path, mode: Mode, preuve: O
 /// Depose une DPAE. Meme ordre, memes regles que la DSN. La DPAE
 /// declare des EMBAUCHES, et le journal retient lesquelles (salarie, premier jour).
 /// Le client Urssaf est celui du compte de la compagnie, ses identifiants verifies avant que rien parte.
-pub(crate) fn deposer_dpae<L: Lieu>(lieu: &L, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, contournement: &str) -> R<Pas<DepotFait, L>> {
-    let ctx = lieu.ctx();
+///
+/// Comme la DSN, elle poste (`poster_dpae`), le transport la porte, son recu s'agrafe ; marche, sa suite, et les demandes
+/// de taux de PAS de ses embauches s'ecrivent (`preparer_les_demandes`) ; puis elles partent, l'une apres l'autre
+/// (`deposer_les_demandes`). Rend le fichier parti et ce qu'il a fait.
+pub(crate) fn deposer_dpae(escalier: &Escalier, designer: impl FnOnce(&Contexte) -> R<PathBuf>, mode: Mode, preuve: Option<&Preuve>, qui: &str, contournement: &str) -> R<(PathBuf, DepotFait)> {
+    let (fichier, postee, tapee) = poster(escalier, designer, preuve, |ctx, f, preuve| poster_dpae(ctx, f, mode, preuve, qui, contournement))?;
+    let preuve = tapee.as_ref().or(preuve);
+    // UN ACTE, UNE PREUVE : la demande de taux part sous celle de la DPAE.
+    let meme = match mode {
+        Mode::Reel => Some(Preuve { donnee: Some(postee.depot.preuve.clone()), motdepasse: preuve.and_then(|p| p.motdepasse.clone()) }),
+        Mode::Test => None,
+    }
+    .or_else(|| preuve.cloned());
+    let agrafee = postee.porter_et_agrafer(fichier.clone());
+    let (mut fait, demandes) = escalier.marche(|ctx| {
+        let fait = agrafee.suite(ctx)?;
+        // Les embauches que la copie agrafee declare.
+        let embauches = &fait.ligne.dpae().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le dépôt d'une DPAE n'a pas noté de DPAE."))?.detail.embauches;
+        let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+        let paies = paies_des_embauches(ctx, compagnie, fait.mois, embauches);
+        let demandes = preparer_les_demandes(ctx, fait.mois, paies, mode, meme, qui.to_string(), contournement.to_string(), AVEC_LA_DPAE);
+        Ok((fait, demandes))
+    })?;
+    fait.suites.extend(deposer_les_demandes(escalier, demandes)?);
+    Ok((fichier, fait))
+}
+
+/// POSTER UNE DPAE, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue (`deposer_dpae`).
+fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, contournement: &str) -> R<Poste> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dpae)?;
@@ -584,11 +674,7 @@ pub(crate) fn deposer_dpae<L: Lieu>(lieu: &L, fichier: &Path, mode: Mode, preuve
     if mode == Mode::Reel {
         let demande = crate::coffre::demande(&ctx.racine, &crate::depots::geste_dpae(Some(le_mois)))?;
         if compagnie::preuve::a_taper(ctx, preuve)? {
-            let (fichier, qui, contournement) = (chemin.clone(), qui.to_string(), contournement.to_string());
-            return Ok(Pas::taper(ctx.racine.clone(), demande, move |l: &L, m| {
-                let preuve = Preuve::du_mot_de_passe(Some(m.map_err(|e| e.reclasser(Classe::PreuveInsuffisante))?));
-                deposer_dpae(l, &fichier, mode, Some(&preuve), &qui, &contournement)
-            }));
+            return Ok(Poste::ATaper { racine: ctx.racine.clone(), demande });
         }
         forme = verifier_preuve(ctx, preuve, &demande)?;
         // LA REPETITION, apres la preuve : le fichier sur le disque porte toujours l'indicateur reel, et c'est
@@ -636,37 +722,10 @@ pub(crate) fn deposer_dpae<L: Lieu>(lieu: &L, fichier: &Path, mode: Mode, preuve
         let place = crate::envois_en_fond::PlaceDeLEnvoi::Etape { mois: le_mois, etape: crate::etapes::QuelleEtape::Dpae, part };
         crate::envois_en_fond::partir(ctx, || ce_qui_part(&chemin, crate::depots::Quoi::Dpae, place, format!("DPAE {}", socle::texte::de(&le_mois.libelle(socle::mois::Graphie::Accentuee)))))?;
     }
-    // UN ACTE, UNE PREUVE : la demande de taux part sous celle de la DPAE.
-    let meme = match mode {
-        Mode::Reel => Some(Preuve { donnee: Some(forme.clone()), motdepasse: preuve.and_then(|p| p.motdepasse.clone()) }),
-        Mode::Test => None,
-    }
-    .or_else(|| preuve.cloned());
     let d = envois::depot_acte::Depot { chemin, mois: le_mois, evenement: None, mode, qui: qui.to_string(), preuve: forme, repetition, versions, deja: apercu.deja_depose.clone() };
-    let detail = envois::depot_acte::detail_dpae(&d, embauches.clone());
+    let detail = envois::depot_acte::detail_dpae(&d, embauches);
     let lettre = envois::depot_acte::lettre_dpae(porte, mode, contenu, client);
-    let racine = ctx.racine.clone();
-    let (qui, contournement) = (qui.to_string(), contournement.to_string());
-    Pas::poster(lieu, joue, move || lettre.porter(), move |recu| {
-        let mut suites = Suites::default();
-        let fait = envois::depot_acte::agrafer(&racine, d, detail, recu, &mut suites);
-        Box::new(move |l: &L| {
-            let ctx = l.ctx();
-            let fait = fait.and_then(|mut f| {
-                f.ligne = envois::depot_acte::repondu_aussitot(ctx, joue, f.ligne, &mut suites)?;
-                Ok(f)
-            });
-            let faites = crate::gestes::suites::faire(ctx, suites)?;
-            let mut fait = fait?;
-            fait.suites.extend(faites.phrases());
-            let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
-            let paies = paies_des_embauches(ctx, compagnie, le_mois, &embauches);
-            Ok(deposer_les_amorcages(l, le_mois, paies, mode, meme, qui, contournement, AVEC_LA_DPAE)?.map(move |dit| {
-                fait.suites.extend(dit);
-                fait
-            }))
-        })
-    })
+    Ok(Poste::Lettre(Postee { lettre, racine: ctx.racine.clone(), depot: d, detail, suites: Suites::default(), dit: Vec::new() }))
 }
 
 /// LA DEMANDE DE TAUX DE PAS PART AVEC LA DPAE : pour chaque paie de `paies` (les embauches de la DPAE de `mois`) dont le
@@ -685,21 +744,23 @@ pub(crate) fn deposer_dpae<L: Lieu>(lieu: &L, fichier: &Path, mode: Mode, preuve
 /// present ; `avec` : rien). Des paies qui ne se lisent pas, ou un tri (`a_combler`) qui refuse, se disent et, en reel,
 /// se notent sans salarie : aucune demande n'etait encore retenue.
 ///
-/// Chaque demande poste son depot (`deposer_dsn`) ; la suivante part apres le recu de la precedente.
+/// Chaque demande poste son depot (`deposer_dsn`) ; la suivante part apres le recu de la precedente
+/// (`deposer_les_demandes`). Ici, dans la marche de qui l'appelle, les demandes s'ecrivent.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn deposer_les_amorcages<L: Lieu>(lieu: &L, mois: Mois, paies: R<Vec<engagement::calcul::Paie>>, mode: Mode, preuve: Option<Preuve>, qui: String, contournement: String, avec: &'static str) -> R<Pas<Vec<String>, L>> {
+pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<engagement::calcul::Paie>>, mode: Mode, preuve: Option<Preuve>, qui: String, contournement: String, avec: &'static str) -> Demandes {
     use compagnie::amorcage_demande as ad;
-    let ctx = lieu.ctx();
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let en = match mode {
         Mode::Reel => "",
         Mode::Test => " en test",
     };
+    let mut s = Demandes { mois, mode, preuve, qui, contournement, avec, en, dit: Vec::new(), restantes: Vec::new(), releve: false, parties: Vec::new(), en_attente: Vec::new() };
     let (paies, lignes) = match paies.and_then(|paies| ad::a_combler(ctx, &paies, declarations::amorcage::EMBAUCHE, false).map(|l| (paies, l))) {
         Ok(x) => x,
         Err(e) => {
             noter_la_demande_restee(ctx, mode, None, mois, &e.phrase);
-            return Ok(Pas::Fait(vec![format!("La demande de taux de prélèvement à la source n'est pas partie{} : {}", en, e.phrase)]));
+            s.dit.push(format!("La demande de taux de prélèvement à la source n'est pas partie{} : {}", en, e.phrase));
+            return s;
         }
     };
     let (retenues, ecartees): (Vec<ad::Ligne>, Vec<ad::Ligne>) = lignes.into_iter().partition(|l| l.pourquoi_pas.is_empty());
@@ -712,33 +773,31 @@ pub(crate) fn deposer_les_amorcages<L: Lieu>(lieu: &L, mois: Mois, paies: R<Vec<
             None => par_raison.push((l.pourquoi_pas.clone(), vec![ctx.nomme(&l.salarie)])),
         }
     }
-    let mut dit: Vec<String> = par_raison.iter().map(|(r, v)| format!("Taux de PAS non demandé pour {} : {}.", noms(v), r)).collect();
+    s.dit = par_raison.iter().map(|(r, v)| format!("Taux de PAS non demandé pour {} : {}.", noms(v), r)).collect();
     if retenues.is_empty() {
-        return Ok(Pas::Fait(dit));
+        return s;
     }
     // Le fichier s'ecrit reel ; son depot de test le bascule en memoire (`envois::depot::basculer_dsn`).
     // Dans les sorties du mois, par leur porte (en vrac, ou dans l'archive de l'exercice d'une annee close).
     let ecrits = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois).and_then(|s| {
         s.ecrire(|sorties| ad::ecrire(ctx, compagnie, &paies, &retenues, declarations::amorcage::EMBAUCHE, &documents::PieceDuMois::Amorcage.dossier().sous(sorties), ctx.aujourdhui, Mode::Reel))
     })
-    .and_then(|f| ad::noter(ctx, &f).map(|_| f.into_iter().map(|(chemin, _)| chemin).collect::<Vec<std::path::PathBuf>>()));
-    let fichiers = match ecrits {
-        Ok(f) => f,
+    .and_then(|f| ad::noter(ctx, &f).map(|_| f.into_iter().map(|(chemin, _)| chemin).collect::<Vec<PathBuf>>()));
+    match ecrits {
+        Ok(fichiers) => s.restantes = retenues.into_iter().zip(fichiers).collect(),
         Err(e) => {
             for l in &retenues {
                 noter_la_demande_restee(ctx, mode, Some(&l.salarie), mois, &e.phrase);
             }
-            dit.push(format!("La demande de taux de prélèvement à la source n'est pas partie{} : {}", en, e.phrase));
-            return Ok(Pas::Fait(dit));
+            s.dit.push(format!("La demande de taux de prélèvement à la source n'est pas partie{} : {}", en, e.phrase));
         }
-    };
-    let s = Demandes { mois, mode, preuve, qui, contournement, avec, en, dit, restantes: retenues.into_iter().zip(fichiers).collect::<Vec<_>>().into_iter(), releve: false, parties: Vec::new(), en_attente: Vec::new() };
-    demander(lieu, s)
+    }
+    s
 }
 
-/// LES DEMANDES DE TAUX QUI PARTENT L'UNE APRES L'AUTRE (`deposer_les_amorcages`) : celles qui restent, et ce qu'on en
-/// sait deja.
-struct Demandes {
+/// LES DEMANDES DE TAUX QUI PARTENT L'UNE APRES L'AUTRE (`preparer_les_demandes`, `deposer_les_demandes`) : celles qui
+/// restent, et ce qu'on en sait deja.
+pub(crate) struct Demandes {
     mois: Mois,
     mode: Mode,
     preuve: Option<Preuve>,
@@ -747,7 +806,7 @@ struct Demandes {
     avec: &'static str,
     en: &'static str,
     dit: Vec<String>,
-    restantes: std::vec::IntoIter<(compagnie::amorcage_demande::Ligne, std::path::PathBuf)>,
+    restantes: Vec<(compagnie::amorcage_demande::Ligne, PathBuf)>,
     /// Les retours de la journee se relevent une fois.
     releve: bool,
     parties: Vec<String>,
@@ -763,54 +822,47 @@ fn repetition_du_fichier(ctx: &Contexte, f: &Path) -> R<etats::Repetition> {
     Ok(etats::repetition(&lignes, Acte::Dsn, &Empreinte::des_octets(&octets).courte(), &nom))
 }
 
-/// LA DEMANDE SUIVANTE : en reel, son test d'abord s'il n'est pas fait (un depot de test ne conserve rien, regle 10).
-fn demander<L: Lieu>(lieu: &L, mut s: Demandes) -> R<Pas<Vec<String>, L>> {
-    let Some((l, fichier)) = s.restantes.next() else { return Ok(Pas::Fait(s.fin())) };
-    if s.mode == Mode::Test {
-        return deposer_la_demande(lieu, s, l, fichier);
+/// LES DEMANDES PARTENT, L'UNE APRES L'AUTRE : chacune poste son depot (`demander`) ; marche, sa suite, et ce qu'elle est
+/// devenue (`conclure`) ; puis la suivante. Rend ce qu'est devenue chaque demande, en une phrase.
+pub(crate) fn deposer_les_demandes(escalier: &Escalier, mut s: Demandes) -> R<Vec<String>> {
+    for (l, fichier) in std::mem::take(&mut s.restantes) {
+        let agrafee = demander(escalier, &mut s, &fichier);
+        escalier.marche(|ctx| {
+            let fait = agrafee.and_then(|a| a.suite(ctx)).map(|_| ());
+            conclure(ctx, &mut s, &l, &fichier, fait);
+            Ok(())
+        })?;
     }
-    match repetition_du_fichier(lieu.ctx(), &fichier).map(|r| r.conforme.is_some()) {
-        Ok(true) => deposer_la_demande(lieu, s, l, fichier),
-        Ok(false) => {
-            let teste = deposer_dsn(lieu, &fichier, Mode::Test, s.preuve.as_ref(), &s.qui, false, &s.contournement);
-            guichet::ensuite(lieu, teste, move |lieu, r| match r {
-                Ok(_) => deposer_la_demande(lieu, s, l, fichier),
-                Err(e) => conclure(lieu, s, l, &fichier, Err(e)),
-            })
-        }
-        Err(e) => conclure(lieu, s, l, &fichier, Err(e)),
-    }
+    Ok(s.fin())
 }
 
-/// LA DEMANDE PART dans son mode. Un reel qui attend encore son bilan fait relever les retours de la journee, une fois :
-/// le releve qui se refuse est la raison de cette demande restee a faire ; ce qu'il a a dire se dit avec la demande, sauf
-/// la conduite apres un signalement refuse : le refus de son test se dit en une phrase (`conclure`), et la conduite se lit
-/// sous le bilan, dans l'Historique (`historique_mois`).
-fn deposer_la_demande<L: Lieu>(lieu: &L, s: Demandes, l: compagnie::amorcage_demande::Ligne, fichier: std::path::PathBuf) -> R<Pas<Vec<String>, L>> {
-    let part = deposer_dsn(lieu, &fichier, s.mode, s.preuve.as_ref(), &s.qui, false, &s.contournement);
-    guichet::ensuite(lieu, part, move |lieu, r| {
-        let mut s = s;
-        if s.mode == Mode::Reel && !s.releve && matches!(&r, Err(e) if e.classe == Some(Classe::RepetitionManquante)) {
-            s.releve = true;
-            let releve = envois::releve_retours::PlageDuReleve::derniere_journee()
-                .and_then(|plage| crate::gestes::releve::relever_retours(lieu.ctx(), plage, false, EnvironnementNetEntreprises::Production, None, envois::releve_retours::CanalDesRetours::Dsn));
-            return match releve {
-                Ok((_, a_dire)) => {
-                    s.dit.extend(a_dire.incidents);
-                    s.dit.extend(a_dire.a_faire);
-                    let part = deposer_dsn(lieu, &fichier, s.mode, s.preuve.as_ref(), &s.qui, false, &s.contournement);
-                    guichet::ensuite(lieu, part, move |lieu, r| conclure(lieu, s, l, &fichier, r.map(|_| ())))
-                }
-                Err(e) => conclure(lieu, s, l, &fichier, Err(e)),
-            };
-        }
-        conclure(lieu, s, l, &fichier, r.map(|_| ()))
-    })
+/// LA DEMANDE DE `fichier` PART dans son mode ; rend son recu agrafe. En reel, son test d'abord s'il n'est pas fait (un
+/// depot de test ne conserve rien, regle 10). Un reel qui attend encore son bilan fait relever les retours de la journee,
+/// une fois : le releve qui se refuse est la raison de cette demande restee a faire ; ce qu'il a a dire se dit avec la
+/// demande, sauf la conduite apres un signalement refuse : le refus de son test se dit en une phrase (`conclure`), et la
+/// conduite se lit sous le bilan, dans l'Historique (`historique_mois`).
+fn demander(escalier: &Escalier, s: &mut Demandes, fichier: &Path) -> R<Agrafee> {
+    let deposer = |s: &Demandes, mode| deposer_dsn(escalier, |_| Ok(fichier.to_path_buf()), mode, s.preuve.as_ref(), &s.qui, EnvironnementNetEntreprises::Production, false, &s.contournement);
+    if s.mode == Mode::Reel && escalier.marche(|ctx| repetition_du_fichier(ctx, fichier))?.conforme.is_none() {
+        let teste = deposer(s, Mode::Test)?;
+        escalier.marche(|ctx| teste.suite(ctx))?;
+    }
+    let part = deposer(s, s.mode);
+    if s.mode == Mode::Reel && !s.releve && matches!(&part, Err(e) if e.classe == Some(Classe::RepetitionManquante)) {
+        s.releve = true;
+        let (_, a_dire) = escalier.marche(|ctx| {
+            let plage = envois::releve_retours::PlageDuReleve::derniere_journee()?;
+            crate::gestes::releve::relever_retours(ctx, plage, false, EnvironnementNetEntreprises::Production, None, envois::releve_retours::CanalDesRetours::Dsn)
+        })?;
+        s.dit.extend(a_dire.incidents);
+        s.dit.extend(a_dire.a_faire);
+        return deposer(s, s.mode);
+    }
+    part
 }
 
-/// CE QU'EST DEVENUE LA DEMANDE de `l`, puis la suivante.
-fn conclure<L: Lieu>(lieu: &L, mut s: Demandes, l: compagnie::amorcage_demande::Ligne, fichier: &Path, fait: R<()>) -> R<Pas<Vec<String>, L>> {
-    let ctx = lieu.ctx();
+/// CE QU'EST DEVENUE LA DEMANDE de `l`.
+fn conclure(ctx: &Contexte, s: &mut Demandes, l: &compagnie::amorcage_demande::Ligne, fichier: &Path, fait: R<()>) {
     let (mode, mois) = (s.mode, s.mois);
     let qui_demande = ctx.nomme(&l.salarie);
     match fait {
@@ -841,8 +893,8 @@ fn conclure<L: Lieu>(lieu: &L, mut s: Demandes, l: compagnie::amorcage_demande::
             s.dit.push(format!("La demande de taux de prélèvement à la source de {} n'est pas partie{} : {} Elle reste à demander.", qui_demande, s.en, e.phrase));
         }
     }
-    demander(lieu, s)
 }
+
 
 impl Demandes {
     /// Ce qu'est devenue chaque demande, en une phrase.

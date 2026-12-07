@@ -903,10 +903,9 @@ fn partie(ctx: &Contexte, d: &Designation, mois: Mois) -> R<Option<PathBuf>> {
 /// repetition. `forcer` : l'annule-et-remplace voulu, apres l'avertissement que la page affiche sur
 /// `DsnDejaDeposee` -- jamais par defaut.
 ///
-/// Le depot poste sa lettre (`depot_acte::deposer_dsn`, `deposer_dpae`) ; la phrase se fait apres son recu, sur la
-/// compagnie relue.
-pub(crate) fn deposer(ouverte: &crate::guichet::Ouverte, charge: &Charge) -> R<crate::guichet::Pas<Rendu>> {
-    let ctx = &ouverte.ctx;
+/// Le depot poste sa lettre (`depot_acte::deposer_dsn`, `deposer_dpae`), le fichier designe dans la meme marche ; la
+/// phrase se fait apres son recu, sur la compagnie relue.
+pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Rendu> {
     let ChargeDeposer { quoi, mois, etablissement, engagements, fichier, mode, forcer, contournement } = charge.lire()?;
     let motdepasse = charge.mot_de_passe();
     // Un depot que la charge ne demande pas reel est un test (la charge, ci-dessus : « absents, ils ne sont pas demandes »).
@@ -916,17 +915,26 @@ pub(crate) fn deposer(ouverte: &crate::guichet::Ouverte, charge: &Charge) -> R<c
     };
     let forcer = forcer == Some(true);
     let d = Designation { quoi, mois, etablissement, engagements, fichier };
-    let compagnie = &variables_de_la_compagnie(&ctx.racine);
-    let (fichier, _) = designee(ctx, compagnie, &d)?;
+    let designer = |ctx: &Contexte| Ok(designee(ctx, &variables_de_la_compagnie(&ctx.racine), &d)?.0);
     let preuve = Preuve::du_mot_de_passe(motdepasse.cloned());
     // Le motif ecrit d'un reel sans test ; aucun motif, aucun contournement (`depot_acte::exiger_repetition`).
     let contournement: String = contournement.iter().map(|c| c.trim()).collect();
     let contournement = contournement.as_str();
-    let part = match quoi {
-        Quoi::Dsn => depot_acte::deposer_dsn(ouverte, &fichier, mode, Some(&preuve), "interface", forcer, contournement)?,
-        Quoi::Dpae => depot_acte::deposer_dpae(ouverte, &fichier, mode, Some(&preuve), "interface", contournement)?,
-    };
-    crate::guichet::ensuite(ouverte, Ok(part), move |o, fait| Ok(crate::guichet::Pas::Fait(en_json(deposee(&o.ctx, quoi, &fichier, mode, fait?)?)?)))
+    match quoi {
+        Quoi::Dsn => {
+            let agrafee = depot_acte::deposer_dsn(escalier, designer, mode, Some(&preuve), "interface", releve_retours::EnvironnementNetEntreprises::Production, forcer, contournement)?;
+            // Marche : la suite du depot, puis sa phrase, sur la compagnie relue.
+            escalier.marche(|ctx| {
+                let fichier = agrafee.fichier.clone();
+                en_json(deposee(ctx, quoi, &fichier, mode, agrafee.suite(ctx)?)?)
+            })
+        }
+        Quoi::Dpae => {
+            let (fichier, fait) = depot_acte::deposer_dpae(escalier, designer, mode, Some(&preuve), "interface", contournement)?;
+            // Marche : la phrase du depot, sur la compagnie relue.
+            escalier.marche(|ctx| en_json(deposee(ctx, quoi, &fichier, mode, fait)?))
+        }
+    }
 }
 
 /// LA PHRASE DU DEPOT : ou en est son test, ou ce qu'ont dit les retours du reel s'ils sont deja la (le simulateur repond

@@ -1025,48 +1025,51 @@ struct TauxDemande {
 
 /// `demander-taux` : LE CHEMIN DE LA DPAE, pour un salarie dont la demande de taux n'est pas partie avec elle (ou dont la
 /// DPAE est partie ailleurs : le site de l'Urssaf, une compagnie importee). Ses paies a venir
-/// (`depot_acte::paies_a_venir_du_salarie`) reprennent `depot_acte::deposer_les_amorcages`, tel que le depot de la DPAE
-/// l'appelle : celles qui attendent un taux (`amorcage_demande::a_combler`), la demande ecrite, son test, puis le reel. Le
-/// reel se fait sous la preuve du mot de passe du logiciel, verifiee ici une fois, comme `deposer` ; ce qui est ecarte se
-/// dit par sa raison et ne depose rien. Un salarie inconnu se refuse.
+/// (`depot_acte::paies_a_venir_du_salarie`) reprennent `depot_acte::preparer_les_demandes` et `deposer_les_demandes`,
+/// tels que le depot de la DPAE les appelle : celles qui attendent un taux (`amorcage_demande::a_combler`), la demande
+/// ecrite, son test, puis le reel. Le reel se fait sous la preuve du mot de passe du logiciel, verifiee ici une fois, comme
+/// `deposer` ; ce qui est ecarte se dit par sa raison et ne depose rien. Un salarie inconnu se refuse.
 ///
-/// Le mot de passe d'un reel se tape d'abord, hors de toute marche ; chaque demande poste son depot (`guichet`).
-pub(crate) fn demander_taux(ouverte: &crate::guichet::Ouverte, charge: &Charge) -> R<crate::guichet::Pas<Rendu>> {
+/// Marche, le salarie, et la demande du mot de passe d'un reel ; le mot de passe se tape, hors de toute marche, s'il n'est
+/// pas dans la charge ; marche, la preuve verifiee et les demandes ecrites ; puis elles partent, l'une apres l'autre.
+pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Rendu> {
     let ChargeDemanderTaux { salarie, mode } = charge.lire()?;
-    demander_taux_de(ouverte, salarie, mode, Preuve::du_mot_de_passe(charge.mot_de_passe().cloned()))
-}
-
-/// `demander-taux` pour `salarie`, sous le mot de passe tape `tapee`.
-fn demander_taux_de(ouverte: &crate::guichet::Ouverte, salarie: IdSalarie, mode: socle::mode::Mode, tapee: Preuve) -> R<crate::guichet::Pas<Rendu>> {
-    let ctx = &ouverte.ctx;
-    ctx.fiche_de(&salarie)?;
-    let qui = ctx.nomme(&salarie);
-    let preuve = match mode {
-        socle::mode::Mode::Reel => {
-            let demande = crate::coffre::demande(&ctx.racine, GESTE_DEMANDER_TAUX)?;
-            if compagnie::preuve::a_taper(ctx, Some(&tapee))? {
-                return Ok(crate::guichet::Pas::taper(ctx.racine.clone(), demande, move |o: &crate::guichet::Ouverte, m| {
-                    let tapee = Preuve::du_mot_de_passe(Some(m.map_err(|e| e.reclasser(socle::echec::Classe::PreuveInsuffisante))?));
-                    demander_taux_de(o, salarie, mode, tapee)
-                }));
-            }
-            let forme = verifier_preuve(ctx, Some(&tapee), &demande)?;
-            Some(Preuve { donnee: Some(forme), motdepasse: tapee.motdepasse })
-        }
-        socle::mode::Mode::Test => None,
-    };
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
-    let paies = crate::gestes::depot_acte::paies_a_venir_du_salarie(ctx, compagnie, &salarie);
-    let mois = engagement::etats::mois_present(ctx);
-    let dit = crate::gestes::depot_acte::deposer_les_amorcages(ouverte, mois, paies, mode, preuve, INTERFACE.to_string(), String::new(), "")?;
-    crate::guichet::ensuite(ouverte, Ok(dit), move |_, dit| {
-        let dit = dit?;
-        let phrase = match dit.is_empty() {
-            true => socle::phrase!("Taux de PAS non demandé pour {} : aucune de ses paies n'attend de taux.", qui),
-            false => socle::phrase!("{}", dit.join(" ")),
+    let tapee = Preuve::du_mot_de_passe(charge.mot_de_passe().cloned());
+    let (qui, demande, a_taper) = escalier.marche(|ctx| {
+        ctx.fiche_de(&salarie)?;
+        let demande = match mode {
+            socle::mode::Mode::Reel => Some(crate::coffre::demande(&ctx.racine, GESTE_DEMANDER_TAUX)?),
+            socle::mode::Mode::Test => None,
         };
-        Ok(crate::guichet::Pas::Fait(en_json(TauxDemande { phrase })?))
-    })
+        let a_taper = match &demande {
+            Some(d) if compagnie::preuve::a_taper(ctx, Some(&tapee))? => Some((ctx.racine.clone(), d.clone())),
+            Some(_) | None => None,
+        };
+        Ok((ctx.nomme(&salarie), demande, a_taper))
+    })?;
+    let tapee = match a_taper {
+        Some((racine, d)) => crate::guichet::taper(&racine, &d)?,
+        None => tapee,
+    };
+    let demandes = escalier.marche(|ctx| {
+        let preuve = match &demande {
+            Some(demande) => {
+                let forme = verifier_preuve(ctx, Some(&tapee), demande)?;
+                Some(Preuve { donnee: Some(forme), motdepasse: tapee.motdepasse.clone() })
+            }
+            None => None,
+        };
+        let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+        let paies = crate::gestes::depot_acte::paies_a_venir_du_salarie(ctx, compagnie, &salarie);
+        let mois = engagement::etats::mois_present(ctx);
+        Ok(crate::gestes::depot_acte::preparer_les_demandes(ctx, mois, paies, mode, preuve, INTERFACE.to_string(), String::new(), ""))
+    })?;
+    let dit = crate::gestes::depot_acte::deposer_les_demandes(escalier, demandes)?;
+    let phrase = match dit.is_empty() {
+        true => socle::phrase!("Taux de PAS non demandé pour {} : aucune de ses paies n'attend de taux.", qui),
+        false => socle::phrase!("{}", dit.join(" ")),
+    };
+    en_json(TauxDemande { phrase })
 }
 
 // ----------------------------------------------------- fiche-oublier-demande

@@ -253,13 +253,15 @@ impl Joue {
 /// JOUE. La re-verification precede l'appel. Rend ce que ses retours laissent a faire.
 fn deposer_dsn_joue(d: &HorlogeFictive, ctx: &Contexte, fichier: &Path, mode: Mode) -> R<Vec<String>> {
     d.reverifier()?;
-    Ok(depot_acte::deposer_dsn(ctx, fichier, mode, None, QUI_HORLOGE, false, "")?.fait()?.suites)
+    let escalier = crate::guichet::Escalier::Tenue(ctx);
+    let agrafee = depot_acte::deposer_dsn(&escalier, |_| Ok(fichier.to_path_buf()), mode, None, QUI_HORLOGE, envois::releve_retours::EnvironnementNetEntreprises::Production, false, "")?;
+    Ok(escalier.marche(|ctx| agrafee.suite(ctx))?.suites)
 }
 
 /// JOUE. La re-verification precede l'appel.
 fn deposer_dpae_joue(d: &HorlogeFictive, ctx: &Contexte, fichier: &Path, mode: Mode) -> R<()> {
     d.reverifier()?;
-    depot_acte::deposer_dpae(ctx, fichier, mode, None, QUI_HORLOGE, "")?.fait()?;
+    depot_acte::deposer_dpae(&crate::guichet::Escalier::Tenue(ctx), |_| Ok(fichier.to_path_buf()), mode, None, QUI_HORLOGE, "")?;
     Ok(())
 }
 

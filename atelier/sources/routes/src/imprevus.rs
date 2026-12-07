@@ -74,7 +74,7 @@ const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType,
 const ORDRE: Legende = dit("Numéro d'ordre", "son numéro d'ordre ; sinon le suivant de ceux déjà partis").avancee();
 const REMPLACE: Legende = dit("Remplace", "le signalement qu'il remplace").avancee();
 /// LE MODE QU'UN SIGNALEMENT ECRIT (S10.G00.00.005) : le reel, toujours ; son depot de test le bascule en memoire
-/// (`envois::depot::basculer_dsn`), comme la demande de taux (`depot_acte::deposer_les_amorcages`).
+/// (`envois::depot::basculer_dsn`), comme la demande de taux (`depot_acte::preparer_les_demandes`).
 const MODE_DU_FICHIER: Mode = Mode::Reel;
 const CONSTITUE_LE: Legende = dit("Constitué le", "le jour de constitution ; sinon aujourd'hui").avancee();
 
