@@ -429,9 +429,9 @@ impl Agrafee {
 /// le depot se finit entier dans cette marche (`finir`, sur la compagnie qu'elle tient : `Escalier::Tenue`). UNE LETTRE
 /// DU MONDE est au guichet : `finir` la porte hors de toute marche, puis son recu s'agrafe et sa suite se fait, chacun
 /// dans sa marche, par l'escalier. Un reel que rien ne prouve encore s'arrete avant d'ecrire : le mot de passe se tape
-/// hors de toute marche (`guichet::taper`), puis la marche se refait avec lui. Une lettre de la meme declaration deja au
-/// guichet (`Preparation::Occupe`) : son recu s'attend hors de toute marche (`guichet::attendre`), puis la marche se
-/// refait. Une marche refaite rejuge tout, la designation comprise (`designer`), sur ce qu'elle lit. Rend ce que `finir`
+/// hors de toute marche (`guichet::taper`), puis la marche se refait avec lui, sur le fichier deja designe. Une lettre de
+/// la meme declaration deja au guichet (`Preparation::Occupe`) : son recu s'attend hors de toute marche
+/// (`guichet::attendre`), puis la marche se refait et rejuge tout, la designation comprise (`designer`). Rend ce que `finir`
 /// rend (il recoit l'escalier, le fichier, la lettre, et le mot de passe tape s'il l'a fallu).
 fn deposer<T>(
     escalier: &Escalier,
@@ -440,31 +440,39 @@ fn deposer<T>(
     ecrire_la_lettre: impl Fn(&Contexte, &Path, Option<&Preuve>) -> R<Preparation>,
     finir: impl FnOnce(&Escalier, PathBuf, Postee, Option<Preuve>) -> R<T>,
 ) -> R<T> {
-    /// Ce qu'une marche du depot laisse : le depot joue fini, ou ce que sa preparation a rendu.
-    enum Marche<T> {
+    /// Ce qu'un tour du depot laisse : le depot joue fini, ou ce que sa preparation a rendu.
+    enum TourDuDepot<T> {
         Fini(R<T>),
         Prepare(PathBuf, Preparation),
     }
     let mut finir = Some(finir);
     let mut tapee: Option<Preuve> = None;
+    // Le fichier designe avant la frappe du mot de passe : rien n'est parti entre-temps, il ne se refabrique pas.
+    let mut designe: Option<PathBuf> = None;
     let sans_suite = || erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la suite du dépôt est déjà faite.");
     loop {
-        let marche = escalier.marche(|ctx| {
-            let fichier = designer(ctx)?;
+        let tour = escalier.marche(|ctx| {
+            let fichier = match designe.take() {
+                Some(f) => f,
+                None => designer(ctx)?,
+            };
             match ecrire_la_lettre(ctx, &fichier, tapee.as_ref().or(preuve))? {
                 Preparation::Lettre(p) if p.au_guichet.is_none() => {
                     let finir = finir.take().ok_or_else(sans_suite)?;
-                    Ok(Marche::Fini(finir(&Escalier::Tenue(ctx), fichier, p, tapee.take())))
+                    Ok(TourDuDepot::Fini(finir(&Escalier::Tenue(ctx), fichier, p, tapee.take())))
                 }
-                preparation => Ok(Marche::Prepare(fichier, preparation)),
+                preparation => Ok(TourDuDepot::Prepare(fichier, preparation)),
             }
         })?;
-        match marche {
-            Marche::Fini(t) => return t,
-            Marche::Prepare(fichier, Preparation::Lettre(p)) => return finir.take().ok_or_else(sans_suite)?(escalier, fichier, p, tapee),
-            Marche::Prepare(_, Preparation::Occupe(declaration)) => crate::guichet::attendre(&declaration)?,
-            Marche::Prepare(_, Preparation::ATaper { racine, demande }) if tapee.is_none() => tapee = Some(crate::guichet::taper(&racine, &demande)?),
-            Marche::Prepare(_, Preparation::ATaper { .. }) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte.")),
+        match tour {
+            TourDuDepot::Fini(t) => return t,
+            TourDuDepot::Prepare(fichier, Preparation::Lettre(p)) => return finir.take().ok_or_else(sans_suite)?(escalier, fichier, p, tapee),
+            TourDuDepot::Prepare(_, Preparation::Occupe(declaration)) => crate::guichet::attendre(&declaration)?,
+            TourDuDepot::Prepare(fichier, Preparation::ATaper { racine, demande }) if tapee.is_none() => {
+                tapee = Some(crate::guichet::taper(&racine, &demande)?);
+                designe = Some(fichier);
+            }
+            TourDuDepot::Prepare(_, Preparation::ATaper { .. }) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte.")),
         }
     }
 }

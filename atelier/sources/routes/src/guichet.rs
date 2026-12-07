@@ -13,9 +13,9 @@
 //!
 //! UNE MARCHE NE DECIDE QUE SUR CE QU'ELLE A LU : ce qu'une marche décide et que les marches d'après finissent se marque
 //! dans cette même marche, en mémoire (`Marque`) ; la marche d'un autre geste qui le lit attend, hors de toute marche, que
-//! la marque tombe (`attendre`), puis relit. Ainsi : la même lettre (la même déclaration de la même compagnie,
-//! `DeclarationAuGuichet`) attend son reçu, elle est au guichet (`AuGuichet`) tant qu'il n'est pas agrafé ; une seule
-//! demande de taux à la fois par salarié (`EnCours`).
+//! la marque tombe (`attendre`), puis relit : la même lettre (la même déclaration de la même compagnie,
+//! `DeclarationAuGuichet`) attend son reçu, elle est au guichet (`AuGuichet`) tant qu'il n'est pas agrafé. La demande
+//! de taux d'un salarié se marque aussi (`EnCours`) ; une autre pour lui ne l'attend pas, elle ne s'écrit pas.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex};
@@ -32,7 +32,8 @@ use socle::mois::{Mois, MoisOuJour};
 use crate::catalogue::Route;
 use crate::enveloppe::Options;
 
-/// L'ESCALIER D'UNE ROUTE QUI POSTE : chaque marche ouvre la compagnie, fait ce qu'on lui donne, et la ferme.
+/// L'ESCALIER D'UNE ROUTE QUI POSTE : chaque marche prend la compagnie (ouverte et fermée pour elle, ou celle que
+/// l'appelant tient) et fait ce qu'on lui donne.
 pub enum Escalier<'a> {
     /// La compagnie de la route, rouverte à chaque marche (`contexte_de_la_route`), au mois que sa charge porte.
     Route { options: &'a Options, route: Route, mois: Option<Mois> },
@@ -70,6 +71,10 @@ impl Escalier<'_> {
 /// terminal, ou le refus), hors de toute marche, vérifié sur le coffre de `racine` ; il ouvre le coffre pour la suite de
 /// la route, et prouve l'acte.
 pub(crate) fn taper(racine: &Path, demande: &compagnie::demande::DemandeDuMotDePasse) -> R<Preuve> {
+    // Un fil qui tient la marche ne fait pas attendre un humain : tout le processus attendrait avec lui.
+    if socle::marche::ici() {
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Défaut du logiciel : un mot de passe se demande dans une marche déjà tenue. Rien n'est parti."));
+    }
     let m = compagnie::demande::mot_de_passe_de_l_acte(racine, demande).map_err(|e| e.reclasser(socle::echec::Classe::PreuveInsuffisante))?;
     compagnie::coffre::retenir_mot_de_passe_tape(&m);
     Ok(Preuve::du_mot_de_passe(Some(m)))
