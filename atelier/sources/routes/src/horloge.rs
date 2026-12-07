@@ -738,7 +738,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             if !une_due(&obligations, *cle, ctx.aujourdhui) {
                 return Ok(Joue::Rien);
             }
-            crate::imprevus::signaler_l_arret(ctx, compagnie, &crate::imprevus::ChargeArretSignaler::de(salarie.clone(), *dernier, *nature), None, crate::imprevus::OrdreDuSignalement::prochain())?;
+            crate::imprevus::signaler_l_arret(ctx, compagnie, &crate::imprevus::ChargeArretSignaler::de(salarie.clone(), *dernier, *nature), None, crate::imprevus::OrdreDuSignalement::Prochain { pas_lue: None, dit: Vec::new() })?;
             deposer_les_dsn(ctx, compagnie, *mois, |x| x == Some(nature.nature()), &mut Vec::new())?;
             Ok(Joue::Fait)
         }),
@@ -750,7 +750,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             if !encore {
                 return Ok(Joue::Rien);
             }
-            crate::imprevus::signaler_la_fin(ctx, compagnie, &crate::imprevus::ChargeFinContratSignaler::de(*mois, salarie.clone()), false, crate::imprevus::OrdreDuSignalement::prochain())?;
+            crate::imprevus::signaler_la_fin(ctx, compagnie, &crate::imprevus::ChargeFinContratSignaler::de(*mois, salarie.clone()), false, crate::imprevus::OrdreDuSignalement::Prochain { pas_lue: None, dit: Vec::new() })?;
             deposer_les_dsn(ctx, compagnie, *mois, |x| x == Some(declarations::fctu::NATURE), &mut Vec::new())?;
             Ok(Joue::Fait)
         }),

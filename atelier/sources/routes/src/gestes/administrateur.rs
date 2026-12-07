@@ -1067,19 +1067,25 @@ pub fn suivre(o: &Options, inst: &Path, a_suivre: Vec<ASuivre>) -> R<SuivisDuGro
         Ok(lues)
     })?;
     let mut suivies = Vec::new();
+    let (mut tranches, mut attendent) = (0, 0);
     for (racine, compagnie, depot) in a_suivre {
         let options = o_de(o, &racine);
-        // Une compagnie qui ne s'ouvre pas (une valeur a redire) le dit sur sa ligne ; tout autre echec refuse le suivi.
+        // Une compagnie qui ne s'ouvre pas (une valeur a redire) le dit sur sa ligne, et n'attend aucun retour : rien ne
+        // la suit tant qu'elle ne s'ouvre pas. Tout autre echec refuse le suivi.
         let suivi = match crate::depots::suivre_depot(&crate::guichet::Escalier::Route { options: &options, route: crate::catalogue::Route::SuivreDepot, mois: None }, depot) {
-            Ok(suivi) => suivi,
+            Ok(suivi) => {
+                match suivi.fini {
+                    true => tranches += 1,
+                    false => attendent += 1,
+                }
+                suivi
+            }
             Err(e) if e.classe == Some(Classe::ValeurARedire) => crate::depots::Suivi::ne_s_ouvre_pas(&e),
             Err(e) => return Err(e),
         };
         suivies.push(Suivie { compagnie, suivi });
     }
-    let fini = suivies.iter().all(|s| s.suivi.fini);
-    let tranches = suivies.iter().filter(|s| s.suivi.fini).count();
-    let attendent = suivies.len() - tranches;
+    let fini = attendent == 0;
     let phrase = if fini {
         socle::phrase!("{} : retours reçus.", socle::ecran::compte(tranches, "déclaration tranchée", "déclarations tranchées"))
     } else {

@@ -27,7 +27,7 @@ use compagnie::preuve::Preuve;
 use droit::contexte::Contexte;
 use droit::fiche::Nic;
 use droit::nature_declaration::NatureDeLaDeclaration;
-use socle::echec::R;
+use socle::echec::{Echec, R};
 use socle::memoire::{repris, tenu};
 use socle::mode::Mode;
 use socle::mois::{Mois, MoisOuJour};
@@ -73,9 +73,15 @@ impl Escalier<'_> {
     /// qu'il y a a chercher (`avant_la_boite`), ou finit ; l'aller se fait hors de toute marche ; la marche suivante range
     /// ce qui est rapporte, puis finit (`ApresLaBoite::finir`).
     pub(crate) fn par_la_boite<P, A: AChercher, T>(&self, chercher: impl FnOnce(&Contexte) -> R<(P, Option<A>)>, finir: impl FnOnce(&Contexte, P, Option<A::Range>) -> R<T>) -> R<T> {
-        match self.marche(|ctx| avant_la_boite(ctx, chercher, finir))? {
+        self.puis_la_boite(self.marche(|ctx| avant_la_boite(ctx, chercher, finir))?, |e, _| Err(e))
+    }
+
+    /// CE QUI SUIT UNE PREMIERE MARCHE (`avant_la_boite`) : ce qu'elle a fini, ou l'aller et la marche qui range et finit
+    /// (`ApresLaBoite::finir`) ; une compagnie qui ne s'y rouvre pas, `sans`.
+    pub(crate) fn puis_la_boite<P, A: AChercher, T, F: FnOnce(&Contexte, P, Option<A::Range>) -> R<T>>(&self, premiere: ControlFlow<T, ApresLaBoite<P, A, F>>, sans: impl FnOnce(Echec, P) -> R<T>) -> R<T> {
+        match premiere {
             ControlFlow::Break(fait) => Ok(fait),
-            ControlFlow::Continue(apres) => apres.finir(self),
+            ControlFlow::Continue(apres) => apres.finir(self, sans),
         }
     }
 }
@@ -98,15 +104,23 @@ pub(crate) fn avant_la_boite<P, A: AChercher, T, F: FnOnce(&Contexte, P, Option<
     }
 }
 
-/// CE QUI RESTE A FAIRE APRES LA PREMIERE MARCHE (`avant_la_boite`) : ce qu'elle a lu, ce qu'il y a a chercher, ce qui
-/// finit.
-pub(crate) struct ApresLaBoite<P, A, F> { lu: P, a_chercher: A, finir: F }
+/// CE QUI RESTE A FAIRE APRES LA PREMIERE MARCHE (`avant_la_boite`, ou la marche qui poste l'essai d'une mensuelle) : ce
+/// qu'elle a lu, ce qu'il y a a chercher, ce qui finit.
+pub(crate) struct ApresLaBoite<P, A, F> {
+    pub(crate) lu: P,
+    pub(crate) a_chercher: A,
+    pub(crate) finir: F,
+}
 
 impl<P, A: AChercher, F> ApresLaBoite<P, A, F> {
-    /// L'aller, hors de toute marche, puis la marche de l'escalier qui range ce qui est rapporte et finit.
-    pub(crate) fn finir<T>(self, escalier: &Escalier) -> R<T> where F: FnOnce(&Contexte, P, Option<A::Range>) -> R<T> {
+    /// L'aller, hors de toute marche, puis la marche de l'escalier qui range ce qui est rapporte et finit ; une compagnie
+    /// qui ne s'y rouvre pas ne range rien : `sans`, sur ce qui l'en a empechee (`Escalier::marche_apres`).
+    pub(crate) fn finir<T>(self, escalier: &Escalier, sans: impl FnOnce(Echec, P) -> R<T>) -> R<T> where F: FnOnce(&Contexte, P, Option<A::Range>) -> R<T> {
         let rapporte = self.a_chercher.aller();
-        escalier.marche(|ctx| (self.finir)(ctx, self.lu, Some(A::ranger(ctx, rapporte))))
+        escalier.marche_apres(|ctx| match ctx {
+            Ok(ctx) => (self.finir)(ctx, self.lu, Some(A::ranger(ctx, rapporte))),
+            Err(e) => sans(e, self.lu),
+        })
     }
 }
 

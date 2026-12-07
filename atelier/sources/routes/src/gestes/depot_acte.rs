@@ -29,8 +29,9 @@ use envois::depot;
 use envois::etats;
 use socle::echec::R;
 use socle::echec::erreur;
-use envois::releve_retours::{Client, EnvironnementNetEntreprises};
-use envois::suites::Suites;
+use envois::releve_retours::{ALaBoite, Client, EnvironnementNetEntreprises, Releve};
+use envois::suites::{ADire, Suites};
+use crate::guichet::ApresLaBoite;
 use documents::Acte;
 use envois::journal::{EmbaucheDeclaree, Ligne, Ouverture, Version};
 use droit::contexte::IdSalarie;
@@ -322,11 +323,12 @@ pub(crate) enum Preparation {
     Lettre(Postee),
     ATaper { racine: PathBuf, demande: compagnie::demande::DemandeDuMotDePasse },
     Occupe(DeclarationAuGuichet),
-    ALaBoite(Box<ApresLesBilans>),
+    ALaBoite(Box<ApresLaBoite<Option<AuGuichet>, R<ALaBoite>, PosterApresLesBilans>>),
 }
 
-pub(crate) type ApresLesBilans = crate::guichet::ApresLaBoite<(), crate::gestes::releve::Bilans, FinDeLaDsn>;
-type FinDeLaDsn = Box<dyn FnOnce(&Contexte, (), Option<R<(Option<String>, Suites)>>) -> R<Postee>>;
+/// La marche qui poste un essai de mensuelle apres ses bilans : elle rend la lettre de la place que la premiere lui
+/// garde au guichet, et reprend toute la preparation sur les bilans ranges.
+type PosterApresLesBilans = Box<dyn FnOnce(&Contexte, Option<AuGuichet>, Option<R<(Releve, ADire)>>) -> R<Preparation>>;
 
 /// UNE LETTRE POSTEE : ce que le transport porte (`lettre`), et la copie a laquelle son recu s'agrafe (`depot`,
 /// `detail`, dans le dossier `racine`) ; les suites deja la, et ce que le depot dira de plus (`dit`). Une lettre du monde
@@ -438,7 +440,8 @@ impl Agrafee {
 /// hors de toute marche (`guichet::taper`), puis la marche se refait avec lui, sur le fichier deja designe. Une lettre de
 /// la meme declaration deja au guichet (`Preparation::Occupe`) : son recu s'attend hors de toute marche
 /// (`guichet::attendre`), puis la marche se refait et rejuge tout, la designation comprise (`designer`). Des bilans a
-/// aller chercher (`Preparation::ALaBoite`) : la lettre s'ecrit apres eux (`guichet::ApresLaBoite::finir`). Rend ce que
+/// aller chercher (`Preparation::ALaBoite`) : l'aller, puis la marche qui les range prepare de nouveau, et ce qu'elle
+/// rend se suit de meme (`guichet::ApresLaBoite::finir`). Rend ce que
 /// `finir` rend (il recoit l'escalier, le fichier, la lettre, et le mot de passe tape s'il l'a fallu).
 fn deposer<T>(
     escalier: &Escalier,
@@ -457,30 +460,37 @@ fn deposer<T>(
     // Le fichier designe avant la frappe du mot de passe : rien n'est parti entre-temps, il ne se refabrique pas.
     let mut designe: Option<PathBuf> = None;
     let sans_suite = || erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la suite du dépôt est déjà faite.");
+    // Ce que la marche d'apres les bilans a prepare, qui se suit comme ce que prepare un tour.
+    let mut apres_les_bilans: Option<(PathBuf, Preparation)> = None;
     loop {
-        let tour = escalier.marche(|ctx| {
-            let fichier = match designe.take() {
-                Some(f) => f,
-                None => designer(ctx)?,
-            };
-            match ecrire_la_lettre(ctx, &fichier, tapee.as_ref().or(preuve))? {
-                Preparation::Lettre(p) if p.au_guichet.is_none() => {
-                    let finir = finir.take().ok_or_else(sans_suite)?;
-                    Ok(TourDuDepot::Fini(finir(&Escalier::Tenue(ctx), fichier, p, tapee.take())))
+        let (fichier, preparation) = match apres_les_bilans.take() {
+            Some(prepare) => prepare,
+            None => match escalier.marche(|ctx| {
+                let fichier = match designe.take() {
+                    Some(f) => f,
+                    None => designer(ctx)?,
+                };
+                match ecrire_la_lettre(ctx, &fichier, tapee.as_ref().or(preuve))? {
+                    Preparation::Lettre(p) if p.au_guichet.is_none() => {
+                        let finir = finir.take().ok_or_else(sans_suite)?;
+                        Ok(TourDuDepot::Fini(finir(&Escalier::Tenue(ctx), fichier, p, tapee.take())))
+                    }
+                    preparation => Ok(TourDuDepot::Prepare(fichier, preparation)),
                 }
-                preparation => Ok(TourDuDepot::Prepare(fichier, preparation)),
-            }
-        })?;
-        match tour {
-            TourDuDepot::Fini(t) => return t,
-            TourDuDepot::Prepare(fichier, Preparation::Lettre(p)) => return finir.take().ok_or_else(sans_suite)?(escalier, fichier, p, tapee),
-            TourDuDepot::Prepare(_, Preparation::Occupe(declaration)) => crate::guichet::attendre(&declaration)?,
-            TourDuDepot::Prepare(fichier, Preparation::ATaper { racine, demande }) if tapee.is_none() => {
+            })? {
+                TourDuDepot::Fini(t) => return t,
+                TourDuDepot::Prepare(fichier, preparation) => (fichier, preparation),
+            },
+        };
+        match preparation {
+            Preparation::Lettre(p) => return finir.take().ok_or_else(sans_suite)?(escalier, fichier, p, tapee),
+            Preparation::Occupe(declaration) => crate::guichet::attendre(&declaration)?,
+            Preparation::ATaper { racine, demande } if tapee.is_none() => {
                 tapee = Some(crate::guichet::taper(&racine, &demande)?);
                 designe = Some(fichier);
             }
-            TourDuDepot::Prepare(_, Preparation::ATaper { .. }) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte.")),
-            TourDuDepot::Prepare(fichier, Preparation::ALaBoite(apres)) => return finir.take().ok_or_else(sans_suite)?(escalier, fichier, apres.finir(escalier)?, tapee),
+            Preparation::ATaper { .. } => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte.")),
+            Preparation::ALaBoite(apres) => apres_les_bilans = Some((fichier, apres.finir(escalier, |e, _| Err(e))?)),
         }
     }
 }
@@ -513,15 +523,16 @@ pub fn deposer_dsn<T>(
     contournement: &str,
     puis: impl FnOnce(Result<&Contexte, &Echec>, &Path, R<DepotFait>) -> R<T>,
 ) -> R<T> {
-    let ecrire = |ctx: &Contexte, f: &Path, preuve: Option<&Preuve>| poster_dsn(ctx, f, mode, preuve, qui, environnement, forcer, contournement);
+    let ecrire = |ctx: &Contexte, f: &Path, preuve: Option<&Preuve>| poster_dsn(ctx, f, mode, preuve, qui, environnement, forcer, contournement, None);
     deposer(escalier, designer, preuve, ecrire, |escalier, fichier, postee, _| postee.porter_et_agrafer().suivre(escalier, |ctx, fait| puis(ctx, &fichier, fait)))
 }
 
 /// POSTER UNE DSN, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue au guichet, des que sa
 /// trace dit ce qu'elle declare (`DeclarationAuGuichet::Dsn`) (`deposer_dsn`). L'essai d'une mensuelle lit son ordre
-/// sur les bilans de la plate-forme, en deux temps (`guichet::avant_la_boite`, `Preparation::ALaBoite`).
+/// sur les bilans de la plate-forme, en deux temps (`Preparation::ALaBoite`) : `bilans`, ceux que la marche d'apres
+/// l'aller a ranges ; aucun, ils se cherchent ici.
 #[allow(clippy::too_many_arguments)]
-fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str) -> R<Preparation> {
+fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str, bilans: Option<R<(Releve, ADire)>>) -> R<Preparation> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dsn)?;
@@ -688,67 +699,59 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
     // declare acceptee, dont le bilan a pu arriver des le premier jour de ce mois ; les bilans se cherchent depuis le
     // premier des deux.
     let constitution = if essai_de_mensuelle { Some(trace.constitution.mois_civil()) } else { None };
-    // LA LETTRE S'ECRIT sur les bilans ranges (`range` : ce qui a empeche de lire la plate-forme, et les suites du
-    // rangement, qui se font avec celles du depot, quoi qu'il arrive), dans la marche qui les range.
-    let qui = qui.to_string();
-    let ecrire: FinDeLaDsn = Box::new(move |ctx, (), range| {
-        let nic: Option<&Nic> = Some(&trace.etablissement);
-        let (pas_lue, suites) = match range {
-            Some(r) => r?,
-            None => (None, Suites::default()),
-        };
-        let ordre_test = match constitution {
-            Some(c) => prochain_ordre_de_test(ctx, le_mois, nic, c),
-            None => Ok(None),
-        }
-        .map(|o| o.map(|c| c.max(trace.ordre)));
-        // LE DEPOT REEL PART (`envois_en_fond`) ; un essai se suit dans sa boite, qui en attend le compte rendu.
-        if mode == Mode::Reel {
-            // Un signalement part d'un imprevu, pas de l'etape DSN du mois : son geste reste a sa place.
-            let (quoi, place) = if trace.est_signalement() {
-                ("Signalement", crate::envois_en_fond::PlaceDeLEnvoi::Ailleurs)
-            } else {
-                ("DSN", crate::envois_en_fond::PlaceDeLEnvoi::Etape { mois: le_mois, etape: crate::etapes::QuelleEtape::Dsn, part: crate::envois_en_fond::CeQuiPartDeLEtape::Dsn(nic.cloned()) })
-            };
-            crate::envois_en_fond::partir(ctx, || ce_qui_part(&chemin, crate::depots::Quoi::Dsn, place, format!("{} {}", quoi, socle::texte::de(&le_mois.libelle(socle::mois::Graphie::Accentuee)))))?;
-        }
-        let ordre_test = match ordre_test {
-            Ok(o) => o,
-            Err(e) => {
-                crate::gestes::suites::faire(ctx, suites)?;
-                return Err(e);
+    // LES BILANS DE L'ESSAI : ranges (`bilans`, la marche d'apres l'aller), ou a chercher, et la preparation s'arrete
+    // la : l'aller, puis la marche qui les range la reprend entiere, et juge sur ce qu'elle relit (sa place au guichet
+    // gardee jusqu'a elle).
+    let range = match (bilans, constitution) {
+        (Some(range), _) => Some(range),
+        (None, None) => None,
+        (None, Some(c)) => match crate::gestes::releve::bilans_a_chercher(ctx, environnement, envois::ordre_signalements::depuis_le_mois(le_mois.min(c))?)? {
+            None => None,
+            Some(a_chercher) => {
+                let (fichier, preuve, qui, contournement) = (chemin, preuve.cloned(), qui.to_string(), contournement.to_string());
+                let finir: PosterApresLesBilans = Box::new(move |ctx, garde, range| {
+                    drop(garde);
+                    poster_dsn(ctx, &fichier, mode, preuve.as_ref(), &qui, environnement, forcer, &contournement, range)
+                });
+                return Ok(Preparation::ALaBoite(Box::new(ApresLaBoite { lu: au_guichet, a_chercher, finir })));
             }
-        };
-        // L'empreinte du fichier lu pour partir (un test est basculé ou renuméroté avant d'être porté), prise ici : la
-        // ligne du journal la portera.
-        let empreinte = Empreinte::des_octets(&octets).courte();
-        let deja = etats::deja_depose(&envois::journal::lu(&ctx.racine)?.lignes, Acte::Dsn, &empreinte);
-        let d = envois::depot_acte::Depot { fichier: NomDeFichier::du(&chemin)?, empreinte, mois: le_mois, evenement, mode, qui, preuve: forme, repetition, versions, deja };
-        let detail = envois::depot_acte::detail_dsn(&d, &trace, &envoye, ordre_test);
-        let lettre = envois::depot_acte::lettre_dsn(ctx, porte, &octets, mode, environnement, ordre_test, mdp);
-        // Sans plate-forme lue, le journal et les bilans deja archives ont decide : cela se dit, jamais en silence.
-        let dit = pas_lue.into_iter().map(|pourquoi| {
-            format!(
-                "La plate-forme n'a pas pu être consultée ({}) : l'essai est parti {} d'après le journal de ce dossier et les retours déjà archivés, qui ne savent que ce que ce dossier a déposé et relevé. Un essai déposé d'ailleurs sous le même SIRET (l'atelier, un autre poste) a pu prendre cet ordre : la plate-forme le refuserait (B1-208-10). Pour en être sûr : relever les retours, puis redéposer.",
-                pourquoi.trim_end_matches('.'),
-                match ordre_test {
-                    Some(n) => format!("en annule-et-remplace à l'ordre {}", n),
-                    None => "en normale, à l'ordre du fichier".to_string(),
-                }
-            )
-        });
-        Ok(Postee { lettre, racine: ctx.racine.clone(), depot: d, detail, suites, dit: dit.collect(), au_guichet })
-    });
-    let chercher = |ctx: &Contexte| -> R<((), Option<crate::gestes::releve::Bilans>)> {
-        match constitution {
-            Some(c) => Ok(((), crate::gestes::releve::bilans_a_chercher(ctx, environnement, envois::ordre_signalements::depuis_le_mois(le_mois.min(c))?)?)),
-            None => Ok(((), None)),
-        }
+        },
     };
-    Ok(match crate::guichet::avant_la_boite(ctx, chercher, ecrire)? {
-        std::ops::ControlFlow::Break(postee) => Preparation::Lettre(postee),
-        std::ops::ControlFlow::Continue(apres) => Preparation::ALaBoite(Box::new(apres)),
-    })
+    // Ce qui a empeche de lire la plate-forme, et ce que le rangement des bilans a dit (ses suites sont faites).
+    let (pas_lue, du_rangement) = crate::gestes::releve::plateforme_lue(ctx, range)?;
+    let ordre_test = match constitution {
+        Some(c) => prochain_ordre_de_test(ctx, le_mois, nic, c)?.map(|o| o.max(trace.ordre)),
+        None => None,
+    };
+    // LE DEPOT REEL PART (`envois_en_fond`) ; un essai se suit dans sa boite, qui en attend le compte rendu.
+    if mode == Mode::Reel {
+        // Un signalement part d'un imprevu, pas de l'etape DSN du mois : son geste reste a sa place.
+        let (quoi, place) = if trace.est_signalement() {
+            ("Signalement", crate::envois_en_fond::PlaceDeLEnvoi::Ailleurs)
+        } else {
+            ("DSN", crate::envois_en_fond::PlaceDeLEnvoi::Etape { mois: le_mois, etape: crate::etapes::QuelleEtape::Dsn, part: crate::envois_en_fond::CeQuiPartDeLEtape::Dsn(nic.cloned()) })
+        };
+        crate::envois_en_fond::partir(ctx, || ce_qui_part(&chemin, crate::depots::Quoi::Dsn, place, format!("{} {}", quoi, socle::texte::de(&le_mois.libelle(socle::mois::Graphie::Accentuee)))))?;
+    }
+    // L'empreinte du fichier lu pour partir (un test est basculé ou renuméroté avant d'être porté), prise ici : la
+    // ligne du journal la portera.
+    let empreinte = Empreinte::des_octets(&octets).courte();
+    let deja = etats::deja_depose(&envois::journal::lu(&ctx.racine)?.lignes, Acte::Dsn, &empreinte);
+    let d = envois::depot_acte::Depot { fichier: NomDeFichier::du(&chemin)?, empreinte, mois: le_mois, evenement, mode, qui: qui.to_string(), preuve: forme, repetition, versions, deja };
+    let detail = envois::depot_acte::detail_dsn(&d, &trace, &envoye, ordre_test);
+    let lettre = envois::depot_acte::lettre_dsn(ctx, porte, &octets, mode, environnement, ordre_test, mdp);
+    // Sans plate-forme lue, le journal et les bilans deja archives ont decide : cela se dit, jamais en silence.
+    let dit = pas_lue.into_iter().map(|pourquoi| {
+        format!(
+            "La plate-forme n'a pas pu être consultée ({}) : l'essai est parti {} d'après le journal de ce dossier et les retours déjà archivés, qui ne savent que ce que ce dossier a déposé et relevé. Un essai déposé d'ailleurs sous le même SIRET (l'atelier, un autre poste) a pu prendre cet ordre : la plate-forme le refuserait (B1-208-10). Pour en être sûr : relever les retours, puis redéposer.",
+            pourquoi.trim_end_matches('.'),
+            match ordre_test {
+                Some(n) => format!("en annule-et-remplace à l'ordre {}", n),
+                None => "en normale, à l'ordre du fichier".to_string(),
+            }
+        )
+    });
+    Ok(Preparation::Lettre(Postee { lettre, racine: ctx.racine.clone(), depot: d, detail, suites: Suites::default(), dit: dit.chain(du_rangement).collect(), au_guichet }))
 }
 
 // ----------------------------------------------------------------------- la DPAE

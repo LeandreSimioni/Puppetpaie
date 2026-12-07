@@ -8,7 +8,7 @@
 use droit::fiche::{Lue as _, Nic};
 use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use std::collections::{BTreeSet, HashMap};
-use std::ops::ControlFlow::{Break, Continue};
+use std::ops::ControlFlow::Break;
 use std::path::{Path, PathBuf};
 
 use compagnie::preuve::Preuve;
@@ -934,7 +934,8 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
         }),
         Quoi::Dpae => depot_acte::deposer_dpae(escalier, designer, mode, Some(&preuve), "interface", contournement, |ctx, fichier, fait| deposee(ctx.ok(), quoi, fichier, mode, fait)),
     }?;
-    en_json(match suite { Break(deposee) => deposee, Continue(apres) => apres.finir(escalier)? })
+    // Une compagnie qui ne se rouvre pas pour ranger les retours ne fait pas refuser le depot parti : il se dit.
+    en_json(escalier.puis_la_boite(suite, |e, parti| Ok(parti.dit(Some(Err(e)))))?)
 }
 
 /// UN DEPOT PARTI, que sa phrase attend (`deposee`).

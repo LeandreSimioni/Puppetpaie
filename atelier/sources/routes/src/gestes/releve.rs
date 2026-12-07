@@ -4,7 +4,6 @@
 
 use droit::contexte::Contexte;
 use envois::branchement::Branchement;
-use envois::ordre_signalements::OrdreConnu;
 use envois::releve_retours::{ALaBoite, CanalDesRetours, EnvironnementNetEntreprises, PlageDuReleve, Rapporte, Releve};
 use envois::suites::{ADire, Suites};
 use socle::echec::R;
@@ -76,43 +75,30 @@ pub fn rattacher_simulation(ctx: &Contexte) -> R<(usize, ADire)> {
     Ok((n?, faites))
 }
 
-/// LES BILANS A CHERCHER avant un ordre, de signalement ou d'essai. Ranges, ils rendent ce qui a empeche de lire la
-/// plate-forme, en une phrase, et les suites, que l'appelant fait.
-pub(crate) struct Bilans(ALaBoite);
+/// LES BILANS A CHERCHER avant un ordre, de signalement ou d'essai : ceux publies depuis `debut`, si la compagnie va a la
+/// boite (`a_la_boite`). Ils se rangent comme tout retour (`AChercher for R<ALaBoite>`) ; `plateforme_lue` en tire ce que
+/// l'ordre en dit.
+pub(crate) fn bilans_a_chercher(ctx: &Contexte, environnement: EnvironnementNetEntreprises, debut: socle::paris::Moment) -> R<Option<R<ALaBoite>>> {
+    Ok(a_la_boite(ctx, envois::ordre_signalements::plage_des_bilans(debut), false, environnement, CanalDesRetours::Dsn, None)?.map(Ok))
+}
 
-impl AChercher for Bilans {
-    type Rapporte = Rapporte;
-    type Range = R<(Option<String>, Suites)>;
-
-    fn aller(self) -> Rapporte { self.0.aller() }
-
-    /// Seul ce qui empeche de lire la liste des retours ou un bilan se dit ici (`Releve::plateforme_non_lue`) ; le reste,
-    /// et le detail d'une releve arretee, est dans les suites.
-    fn ranger(ctx: &Contexte, rapporte: Rapporte) -> R<(Option<String>, Suites)> {
-        let branchement = compagnie::bridage::branchement(&ctx.racine)?;
-        let mut s = Suites::default();
-        let pas_lue = match envois::releve_retours::ranger(ctx, branchement, rapporte, &mut s) {
-            Ok(r) => (!r.plateforme_non_lue.is_empty()).then(|| r.plateforme_non_lue.join("; ")),
-            Err(e) => {
-                s.arret(&e);
-                Some(e.phrase)
-            }
-        };
-        Ok((pas_lue, s))
+/// CE QUE LES BILANS RANGES DISENT A UN ORDRE : ce qui a empeche de lire la plate-forme, en une phrase, et le reste de ce
+/// que le rangement a a dire ; aucun bilan cherche (`None`), rien. Un rangement arrete se dit en phrase, et son detail part
+/// chez l'editeur par les suites.
+pub(crate) fn plateforme_lue(ctx: &Contexte, range: Option<R<(Releve, ADire)>>) -> R<(Option<String>, Vec<String>)> {
+    match range {
+        None => Ok((None, Vec::new())),
+        Some(Ok((releve, dit))) => {
+            // Le rangement dit d'abord ce qui a empeche de lire la plate-forme (`AChercher for R<ALaBoite>`).
+            let mut phrases = dit.phrases();
+            let reste = phrases.split_off(releve.plateforme_non_lue.len());
+            Ok(((!releve.plateforme_non_lue.is_empty()).then(|| releve.plateforme_non_lue.join("; ")), reste))
+        }
+        Some(Err(e)) => {
+            let mut s = Suites::default();
+            s.arret(&e);
+            let faites = crate::gestes::suites::faire(ctx, s)?;
+            Ok((Some(e.phrase), faites.phrases()))
+        }
     }
-}
-
-/// LES BILANS A CHERCHER avant un ordre : ceux publies depuis `debut`, si la compagnie va a la boite (`a_la_boite`).
-pub(crate) fn bilans_a_chercher(ctx: &Contexte, environnement: EnvironnementNetEntreprises, debut: socle::paris::Moment) -> R<Option<Bilans>> {
-    Ok(a_la_boite(ctx, envois::ordre_signalements::plage_des_bilans(debut), false, environnement, CanalDesRetours::Dsn, None)?.map(Bilans))
-}
-
-/// Le plus grand ordre de signalement connu, sur les bilans deja ranges (`Bilans`), leurs suites faites ici : ce qu'elles
-/// ont a dire part avec ses avertissements.
-pub(crate) fn dernier_ordre_connu(ctx: &Contexte, pas_lue: Option<String>, suites: Suites) -> R<OrdreConnu> {
-    let r = envois::ordre_signalements::dernier_ordre_connu(ctx, pas_lue);
-    let faites = crate::gestes::suites::faire(ctx, suites)?;
-    let mut connu = r?;
-    connu.avertissements.extend(faites.phrases());
-    Ok(connu)
 }
