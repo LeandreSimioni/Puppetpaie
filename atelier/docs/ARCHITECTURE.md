@@ -1680,6 +1680,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | clé de totalisation | `CleDeTotalisation` | `droit/src/code_cotisation.rs` |
 | assiette | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
 | barème | `droit::forme_bareme::Pile` | `droit/src/forme_bareme.rs` |
+| barème d'une compagnie pour une année, par époques (entre deux jours où une valeur datée du socle commence, son `depuis`, celui d'un accord tel qu'il lie la compagnie, celui du SMIC, la pile est la même ; chacune se lit une fois, la première fois qu'un jour la demande, et un jour lit la sienne sans rien calculer ; ses variables : la fiche Employeur avec laquelle il s'empile, la surcouche et le socle qu'elle reprend, les effectifs, le taux AT/MP qu'une pièce atteste ; gardé d'un geste à l'autre tant qu'elles ne changent pas, `Contexte::epoques`) | `droit::contexte::EpoquesDuBareme` | `droit/src/contexte.rs` |
 | limites de l'année du forfait mobilités durables (la sienne, et avec la prise en charge obligatoire de l'abonnement de transport ; CGI art. 81, 19° ter, b) | `droit::forme_bareme::ForfaitMobilitesDurables` | `droit/src/forme_bareme.rs` |
 | barème kilométrique de l'administration fiscale (brochure IR, tableaux 5 à 7), une ligne par véhicule, puissance et électrique ou non, et une tranche de kilomètres de l'année avec sa formule | `droit::forme_bareme::BaremeKilometrique`, `LigneKilometrique`, `TrancheKilometrique` | `droit/src/forme_bareme.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit (son genre, sa puissance, 100 % électrique ; fait d'une fiche qui le dit entier) | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |
@@ -4423,9 +4424,10 @@ ses nombres sont relevés, pas confirmés, et le refus dit ce qu'il reste à rel
   sans rien de la compagnie), et `dsn::places_par_contrat` réserve autant
   d'identifiants d'affiliation de plus : trois pour la 3090, quatre pour la 1285.
 
-`Contexte::empiler` (`droit/src/contexte.rs`) empile les trois, sous `Contexte::bareme`, et c'est
-le seul endroit qui le fait : le reste du moteur lit un barème déjà fondu et
-n'a pas à savoir d'où vient quel nombre.
+`EpoquesDuBareme::empiler` (`droit/src/contexte.rs`) empile les trois, une fois par époque de l'année (entre deux
+jours où une valeur datée du socle commence, le barème est le même : `droit::contexte::EpoquesDuBareme`), sous
+`Contexte::bareme`, et c'est le seul endroit qui le fait : le reste du moteur lit un barème déjà fondu et n'a pas à
+savoir d'où vient quel nombre.
 
 **La règle de fusion a une subtilité.** Un dictionnaire se fond clé par clé.
 Une **liste d'objets nommés** — les rubriques du bulletin (`id`), les
@@ -4513,8 +4515,8 @@ un seuil n'est franchi qu'après cinq années consécutives (L. 130-1, II) — e
 - Le même module refuse une **adhésion à une organisation patronale** dont la
   couche n'est pas relevée (`par_organisation_patronale`) et un **second
   établissement** incomplet (adresse, taux AT/MP) ; complet, il a sa propre DSN
-  (`droit/src/contexte.rs`, `declarations/src/dsn.rs`). Le contrôle (`contexte::controler`) est appelé dans
-  `Contexte::pile_lue`, par où passe toute lecture du barème.
+  (`droit/src/contexte.rs`, `declarations/src/dsn.rs`). Le contrôle (`contexte::controler`) est fait à l'empilement de
+  chaque époque (`EpoquesDuBareme::empiler`), par où passe toute lecture du barème.
 
 ### Le barème a deux axes, pas un
 
