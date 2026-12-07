@@ -382,21 +382,32 @@ impl SocleLivre {
     }
 
     /// Le plus recent des socles livres.
-    fn le_plus_recent() -> SocleLivre {
+    pub fn le_plus_recent() -> SocleLivre {
         let (annee, texte) = SOCLES_LIVRES[SOCLES_LIVRES.len() - 1];
         SocleLivre { annee, texte }
     }
+
+    /// CE SOCLE, seul (sans convention ni compagnie), lu au 1er janvier de son annee : ce que la tarification AT/MP de
+    /// l'annee en dit (`bareme::risques_de`, `bareme::arrete_atmp`), son plafond, son SMIC.
+    pub fn lu(self) -> R<Pile> {
+        Ok(crate::forme_bareme::lire_le_socle(self, &self.annee.premier_jour(), None)?.0)
+    }
 }
 
-/// Les annees dont le socle est livre, de la plus ancienne a la plus recente (l'ordre de `SOCLES_LIVRES`, celui du
-/// dossier : `chaque_socle_livre_est_range`).
+/// Les socles livres, du plus ancien au plus recent (l'ordre de `SOCLES_LIVRES`, celui du dossier :
+/// `chaque_socle_livre_est_range`).
+pub fn socles_livres() -> impl DoubleEndedIterator<Item = SocleLivre> {
+    SOCLES_LIVRES.iter().map(|&(annee, texte)| SocleLivre { annee, texte })
+}
+
+/// Les annees dont le socle est livre, du plus ancien au plus recent.
 pub fn annees_du_socle() -> Vec<Annee> {
-    SOCLES_LIVRES.iter().map(|(a, _)| *a).collect()
+    socles_livres().map(SocleLivre::annee).collect()
 }
 
 /// Le socle livre de l'annee `an`, s'il est livre.
-pub(crate) fn socle_livre(an: Annee) -> Option<SocleLivre> {
-    SOCLES_LIVRES.iter().find(|(a, _)| *a == an).map(|&(annee, texte)| SocleLivre { annee, texte })
+pub fn socle_livre(an: Annee) -> Option<SocleLivre> {
+    socles_livres().find(|s| s.annee == an)
 }
 
 /// LE BAREME QUE LE LOGICIEL N'A PAS POUR L'ANNEE `an` (`Contexte::socle_de_l_annee`, que `socle_repris` rend a part) :
@@ -443,14 +454,9 @@ impl From<BaremeAbsent> for Echec {
     }
 }
 
-/// LE SOCLE LIVRE DE L'ANNEE `an`, seul (sans convention ni compagnie), lu au 1er janvier : ce que la tarification AT/MP
-/// de l'annee en dit (`bareme::risques_de`, `bareme::arrete_atmp`). `None` : il n'est pas livre.
+/// LE SOCLE LIVRE DE L'ANNEE `an`, lu (`SocleLivre::lu`). `None` : il n'est pas livre.
 pub fn socle_livre_lu(an: Annee) -> R<Option<Pile>> {
-    let Some(socle) = socle_livre(an) else {
-        return Ok(None);
-    };
-    let jour = an.premier_jour();
-    Ok(Some(crate::forme_bareme::lire_le_socle(socle, &jour, None)?.0))
+    socle_livre(an).map(SocleLivre::lu).transpose()
 }
 
 /// LES TARIFS DE LA CONVENTION `idcc` A `jour` SANS COMPAGNIE (un contrat depose, la route `relecture-des-contrats`) :
@@ -1538,7 +1544,10 @@ impl Contexte {
     /// sienne les propose.
     pub fn conventions_servies(&self) -> R<BTreeMap<Idcc, crate::forme_bareme::Convention>> {
         let jour = self.aujourdhui;
-        let socle = socle_livre(jour.annee()).unwrap_or_else(SocleLivre::le_plus_recent);
+        let socle = match socle_livre(jour.annee()) {
+            Some(s) => s,
+            None => SocleLivre::le_plus_recent(),
+        };
         // Le dernier jour de l'annee du socle quand il est d'une annee passee : ses valeurs datees y valent toutes.
         let a = if socle.annee() == jour.annee() { jour } else { socle.annee().dernier_jour() };
         Ok(crate::forme_bareme::lire_le_socle(socle, &a, None)?.0.par_convention)

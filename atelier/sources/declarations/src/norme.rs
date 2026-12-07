@@ -11,7 +11,7 @@
 
 use socle::date::Jour;
 use socle::echec::{refus_avec, Lieu, R};
-use socle::fichiers::{CheminRelatif, NomDeFichier};
+use socle::fichiers::CheminRelatif;
 use socle::mois::Mois;
 use crate::usages::{lignes, rubrique_valeur};
 use droit::natures::{ListeDeLaNorme, RubriqueDeLaNorme, VersionDeLaNorme};
@@ -21,25 +21,44 @@ use std::sync::{Arc, OnceLock};
 
 const BASE: CheminRelatif = CheminRelatif::du_moteur("norme-dsn-base.json");
 
-/// Le nombre des tables que la norme nomme (`TABLES`).
-pub(crate) const NOMBRE_DE_TABLES: usize = 4;
+/// LA TABLE DES USAGES QU'UNE VERSION DE LA NORME NOMME (`usages` de `norme-dsn-base.json`) : une de celles que le
+/// programme range (`usages::table_de`). Un nom qu'il ne range pas ne se lit pas : la base de la norme se refuse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+pub enum TableDesUsages {
+    #[serde(rename = "usages-dsn-base.json")]
+    P26V01,
+    #[serde(rename = "usages-dsn-p27v01-base.json")]
+    P27V01,
+}
 
-/// LES TABLES QUE LA NORME NOMME pour chaque version (`usages` et `formats` de `norme-dsn-base.json`), rangées dans le
-/// programme : le nom de chacune et son texte. Une table que la norme nomme sans qu'elle y soit rangée se refuse.
-const TABLES: [(&str, &str); NOMBRE_DE_TABLES] = [
-    ("usages-dsn-base.json", include_str!("../../../../logiciel/donnees/usages-dsn-base.json")),
-    ("usages-dsn-p27v01-base.json", include_str!("../../../../logiciel/donnees/usages-dsn-p27v01-base.json")),
-    ("formats-dsn-base.json", include_str!("../../../../logiciel/donnees/formats-dsn-base.json")),
-    ("formats-dsn-p27v01-base.json", include_str!("../../../../logiciel/donnees/formats-dsn-p27v01-base.json")),
-];
+impl TableDesUsages {
+    /// Son fichier, sous `donnees/`, que nomme un refus.
+    pub fn fichier(self) -> CheminRelatif {
+        match self {
+            TableDesUsages::P26V01 => CheminRelatif::du_moteur("usages-dsn-base.json"),
+            TableDesUsages::P27V01 => CheminRelatif::du_moteur("usages-dsn-p27v01-base.json"),
+        }
+    }
+}
 
-/// LA TABLE `nom` QUE LA NORME NOMME, en sa forme `T`, lue une fois par processus : `caches` a une place par table de
-/// `TABLES`, dans leur ordre.
-pub(crate) fn table_nommee<T: serde::de::DeserializeOwned>(nom: &CheminRelatif, caches: &'static [OnceLock<Arc<T>>; NOMBRE_DE_TABLES]) -> R<Arc<T>> {
-    let Some(i) = TABLES.iter().position(|(n, _)| *n == nom.texte()) else {
-        return Err(refus_avec("Une donnée livrée avec le logiciel manque : le signaler au développeur.", Lieu { fichier: Some(nom.clone()), ..Lieu::default() }));
-    };
-    socle::forme::livree(&caches[i], TABLES[i].1, "Une donnée livrée avec le logiciel ne se lit pas : le signaler au développeur.", Ok)
+/// LA TABLE DES FORMATS QU'UNE VERSION DE LA NORME NOMME (`formats` de `norme-dsn-base.json`) : une de celles que le
+/// programme range (`formats::table_de`). Un nom qu'il ne range pas ne se lit pas : la base de la norme se refuse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+pub enum TableDesFormats {
+    #[serde(rename = "formats-dsn-base.json")]
+    P26V01,
+    #[serde(rename = "formats-dsn-p27v01-base.json")]
+    P27V01,
+}
+
+impl TableDesFormats {
+    /// Son fichier, sous `donnees/`, que nomme un refus.
+    pub fn fichier(self) -> CheminRelatif {
+        match self {
+            TableDesFormats::P26V01 => CheminRelatif::du_moteur("formats-dsn-base.json"),
+            TableDesFormats::P27V01 => CheminRelatif::du_moteur("formats-dsn-p27v01-base.json"),
+        }
+    }
 }
 
 /// `norme-dsn-base.json`.
@@ -67,9 +86,9 @@ struct Version {
     /// Les jours de constitution d'un signalement en cette version.
     signalements: Plage<Jour>,
     /// La table des usages (un fichier de `logiciel/donnees/`).
-    usages: NomDeFichier,
+    usages: TableDesUsages,
     /// La table des formats.
-    formats: NomDeFichier,
+    formats: TableDesFormats,
     /// Les rubriques que le tableau des usages admet et que la description dit « a ne pas renseigner ».
     rubriques_a_ne_pas_renseigner: Option<ANePasRenseigner>,
     /// Les regles d'ecriture que la version ajoute a la precedente : le nom de la regle, le texte qui la porte.
@@ -207,13 +226,13 @@ impl Norme {
     }
 
     /// La table des usages de cette version (un fichier de `logiciel/donnees/`).
-    pub fn table_usages(&self) -> R<CheminRelatif> {
-        self.entree(|e| CheminRelatif::from(e.usages.clone()))
+    pub fn table_usages(&self) -> R<TableDesUsages> {
+        self.entree(|e| e.usages)
     }
 
     /// La table des formats de cette version.
-    pub fn table_formats(&self) -> R<CheminRelatif> {
-        self.entree(|e| CheminRelatif::from(e.formats.clone()))
+    pub fn table_formats(&self) -> R<TableDesFormats> {
+        self.entree(|e| e.formats)
     }
 
     /// La rubrique est-elle admise (O ou C) pour cette nature dans le tableau des usages de CETTE version ? C'est la
@@ -388,6 +407,6 @@ pub fn verifier_les_valeurs(texte: &str, norme: &Norme) -> R<()> {
             norme.version,
             refus.join("\n")
         ),
-        Lieu { fichier: Some(norme.table_formats()?), cle: Some("valeurs".to_string()), ..Lieu::default() },
+        Lieu { fichier: Some(norme.table_formats()?.fichier()), cle: Some("valeurs".to_string()), ..Lieu::default() },
     ))
 }

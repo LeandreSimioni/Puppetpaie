@@ -166,7 +166,10 @@ fn enregistrements(texte: &str) -> Vec<Vec<String>> {
 /// Code -> lignes de la table.
 fn lire(texte: &str) -> R<Table> {
     // Le BOM d'un fichier enregistre par un tableur n'est pas une donnee.
-    let texte = texte.strip_prefix('\u{feff}').unwrap_or(texte);
+    let texte = match texte.strip_prefix('\u{feff}') {
+        Some(sans_bom) => sans_bom,
+        None => texte,
+    };
     let fautive = |detail: &str| socle::echec::a_la_cle("La table des cotisations livrée avec le logiciel ne se lit pas : le signaler au développeur.", "colonne", detail);
     let mut recs = enregistrements(texte).into_iter();
     let entete = recs.next().ok_or_else(|| fautive("la table est vide"))?;

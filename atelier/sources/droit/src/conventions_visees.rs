@@ -30,9 +30,9 @@ pub struct ConventionVisee {
 }
 
 /// LES CONVENTIONS VISEES, dans l'ordre du fichier, rangé dans le programme.
-pub fn visees() -> R<Vec<ConventionVisee>> {
-    let b: BaseDesConventionsVisees = socle::forme::lire_texte(include_str!("../../../../logiciel/donnees/conventions-visees.json"), ILLISIBLE)?;
-    Ok(b.conventions)
+pub fn visees() -> R<std::sync::Arc<Vec<ConventionVisee>>> {
+    static CACHE: std::sync::OnceLock<std::sync::Arc<Vec<ConventionVisee>>> = std::sync::OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/conventions-visees.json"), ILLISIBLE, |b: BaseDesConventionsVisees| Ok(b.conventions))
 }
 
 /// Aucune convention n'y est ecrite deux fois. Rangé dans le programme, le fichier ne change plus apres la compilation :

@@ -21,7 +21,7 @@ use engagement::calcul::BaseDeCotisation;
 use engagement::ecarts::RegroupementDeComparaison;
 use engagement::etats::CotisationDuMois;
 use droit::organismes::QualifiantDAssiette;
-use socle::echec::{erreur, refus_avec, Lieu, Classe};
+use socle::echec::{refus_avec, Lieu, Classe};
 use socle::mois::Annee;
 use socle::mois::{Graphie, Mois};
 use documents::etats_paie::{cumul_de, cumuls_par, finir, lignes_livre, Demande, Lecture, Periode};
@@ -70,19 +70,11 @@ fn organismes(ctx: &Contexte) -> R<Vec<(RegroupementDeComparaison, String)>> {
 /// Ce que la convention `idcc` fait payer hors du bulletin (`hors_bulletin`), dans le socle livre de l'annee `an`, a
 /// defaut dans le plus recent livre.
 fn hors_bulletin(an: Annee, idcc: &Idcc) -> R<Option<droit::forme_bareme::HorsBulletin>> {
-    let socle = match droit::contexte::socle_livre_lu(an).map_err(|e| e.reclasser(Classe::Disque))? {
+    let socle = match droit::contexte::socle_livre(an) {
         Some(s) => s,
-        None => {
-            let derniere = droit::contexte::annees_du_socle()
-                .into_iter()
-                .max()
-                .ok_or_else(|| erreur(Classe::Illisible, "Aucun barème n'est livré avec le logiciel : le signaler au développeur."))?;
-            match droit::contexte::socle_livre_lu(derniere).map_err(|e| e.reclasser(Classe::Disque))? {
-                Some(s) => s,
-                None => return Ok(None),
-            }
-        }
-    };
+        None => droit::contexte::SocleLivre::le_plus_recent(),
+    }
+    .lu()?;
     Ok(socle.par_convention.get(idcc).and_then(|c| c.hors_bulletin.clone()))
 }
 

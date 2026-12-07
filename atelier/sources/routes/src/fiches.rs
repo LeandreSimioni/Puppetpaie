@@ -1295,10 +1295,7 @@ struct GabaritDeLExemple {
 /// demande nomme et que `moteur-atelier formulaire-fiche` ecrit) et dans le courriel (`fq::a_recopier`). `None` quand le calcul
 /// n'abat rien (une annee ou le taux de la deduction est nul) : rien ne se montre.
 pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
-    let annee = droit::contexte::annees_du_socle()
-        .into_iter()
-        .max()
-        .ok_or_else(|| socle::echec::livree(&droit::contexte::SOCLES, "annee"))?;
+    let annee = droit::contexte::SocleLivre::le_plus_recent().annee();
     let mois = annee.decembre();
     let jour = mois.jour_exige(1)?;
     let racine = crate::bulletin::dossier_apercu();

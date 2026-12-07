@@ -290,9 +290,9 @@ fn entiers(j: Jours) -> R<Jours> {
 /// sinon le dernier que le bareme livre porte avant elle (Léandre, 28/11/2026 : « on prend le dernier en date 2027 arrive
 /// bientôt ») ; avec l'annee dont il est. Aucun : le bareme livre n'en porte aucun jusqu'a `an`.
 pub fn plafond_mensuel_livre(an: Annee) -> R<Option<(Annee, Montant)>> {
-    for a in crate::contexte::annees_du_socle().into_iter().rev().filter(|a| *a <= an) {
-        if let Some(p) = crate::contexte::socle_livre_lu(a)?.and_then(|p| p.plafond_securite_sociale) {
-            return Ok(Some((a, p.mensuel)));
+    for s in crate::contexte::socles_livres().rev().filter(|s| s.annee() <= an) {
+        if let Some(p) = s.lu()?.plafond_securite_sociale {
+            return Ok(Some((s.annee(), p.mensuel)));
         }
     }
     Ok(None)

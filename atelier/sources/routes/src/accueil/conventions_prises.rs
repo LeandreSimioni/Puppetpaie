@@ -69,7 +69,7 @@ pub fn route(_inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
 /// Ce que rend `conventions-prises`.
 pub fn conventions_prises() -> R<ConventionsPrises> {
     let mut conventions = Vec::new();
-    for v in droit::conventions_visees::visees()? {
+    for v in droit::conventions_visees::visees()?.iter().cloned() {
         let texte = crate::convention::texte_envoye(&v.idcc)?;
         conventions.push(LigneDeConvention {
             prise: texte.is_some(),

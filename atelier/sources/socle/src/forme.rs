@@ -223,7 +223,7 @@ pub fn livree<B: DeserializeOwned, T>(cache: &'static OnceLock<Arc<T>>, texte: &
     livree_en_texte(cache, texte, |t| construire(lire_texte(t, phrase)?))
 }
 
-/// UNE DONNEE LIVREE RANGEE DANS LE PROGRAMME QUI N'EST PAS DU JSON (un CSV de l'Urssaf, du Quai d'Orsay) : son texte lu
+/// UNE DONNEE LIVREE RANGEE DANS LE PROGRAMME QUI N'EST PAS DU JSON (le CSV des codes types de personnel de l'Urssaf) : son texte lu
 /// par `lire`, sa forme, et gardé dans `cache`, une fois par processus, comme `livree`.
 #[track_caller]
 pub fn livree_en_texte<T>(cache: &'static OnceLock<Arc<T>>, texte: &'static str, lire: impl FnOnce(&'static str) -> R<T>) -> R<Arc<T>> {
