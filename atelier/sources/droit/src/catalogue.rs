@@ -869,8 +869,9 @@ pub fn regle_de(racine: &Path, code: &CodeDeRubrique) -> R<RegleDeRubrique> {
 }
 
 /// LES REGLES DES RUBRIQUES D'UNE COMPAGNIE : ses copies, chacune avec le code de son originale
-/// (`RubriqueDatee::copie_de` de `config/rubriques-compagnie.json`). Elles se lisent une fois pour un calcul (`lire`), et
-/// donnent la regle de chaque ligne (`de`) sans relire le fichier.
+/// (`RubriqueDatee::copie_de` de `config/rubriques-compagnie.json`). Elles se lisent avec le catalogue
+/// (`Catalogues::regles`, ce que recoit le calcul d'une paie) ou seules (`lire`), et donnent la regle de chaque ligne
+/// (`de`) sans relire le fichier.
 #[derive(Debug, Clone)]
 pub struct Regles(Arc<Vec<(CodeDeRubrique, CodeDeRubrique)>>);
 
@@ -1155,11 +1156,12 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
 /// Le fichier des rubriques propres a la compagnie, sous la compagnie.
 pub const RUBRIQUES_COMPAGNIE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/rubriques-compagnie.json");
 
-/// LE CATALOGUE D'UNE COMPAGNIE A CHAQUE EPOQUE, de ses feuilles lues une fois par geste (`catalogue`) : il ne change
-/// qu'aux jours ou une valeur datee de ses rubriques commence (`fiche::valeur_au`). Chaque epoque se construit la
-/// premiere fois qu'un jour d'elle est demande, et garde son catalogue ou son refus pour le geste. L'epoque 0 vaut
-/// jusqu'au premier de ces jours (`debuts`), l'epoque `i` a partir du `i`-ieme.
-struct Catalogues {
+/// LE CATALOGUE D'UNE COMPAGNIE A CHAQUE EPOQUE, de ses feuilles lues une fois par geste (`catalogues`, sa seule porte) :
+/// il ne change qu'aux jours ou une valeur datee de ses rubriques commence (`fiche::valeur_au`). Chaque epoque se
+/// construit la premiere fois qu'un jour d'elle est demande, et garde son catalogue ou son refus pour le geste. L'epoque 0
+/// vaut jusqu'au premier de ces jours (`debuts`), l'epoque `i` a partir du `i`-ieme. Il porte aussi les copies de la
+/// compagnie (`regles`). Le calcul d'une paie le recoit (`engagement::variables::VariablesDeLaCompagnie`) et n'ouvre rien.
+pub struct Catalogues {
     lues: Arc<Lues>,
     livree: Arc<Livree>,
     debuts: Vec<Jour>,
@@ -1188,12 +1190,35 @@ impl Catalogues {
 
     /// Le catalogue de l'epoque de `jour`, construit a un jour de cette epoque (`jour` lui-meme pour la premiere, son
     /// premier jour pour les autres : le catalogue est le meme a tous ses jours).
-    fn au(&self, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
+    pub fn au(&self, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
         let (i, construit_a) = match self.debuts.iter().rposition(|d| d <= jour) {
             Some(k) => (k + 1, self.debuts[k]),
             None => (0, *jour),
         };
         self.epoques[i].get_or_init(|| construire_catalogue(&self.livree.rangees, &self.lues, &construit_a).map(Arc::new)).clone()
+    }
+
+    /// LA RUBRIQUE DU CODE `code`, telle qu'elle vaut a `jour` ; `None` : le catalogue ne l'a pas. Un catalogue qui ne se
+    /// construit pas refuse. La seule recherche d'une rubrique par son code.
+    pub fn rubrique_du_code(&self, code: &CodeDeRubrique, jour: &Jour) -> R<Option<Rubrique>> {
+        Ok(self.au(jour)?.iter().find(|r| r.code == *code).cloned())
+    }
+
+    /// Une rubrique par son code, telle qu'elle vaut a `jour`. Refuse un code inconnu : mieux vaut s'arreter que payer une
+    /// ligne dont on ignore le regime.
+    pub fn rubrique(&self, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique> {
+        let cat = self.au(jour)?;
+        if let Some(r) = cat.iter().find(|r| r.code == *code) {
+            return Ok(r.clone());
+        }
+        let mut connues: Vec<&str> = cat.iter().map(|r| r.code.as_str()).collect();
+        connues.sort();
+        Err(socle::refus!("Rubrique inconnue : {}. Connues : {}.", repr(code.as_str()), connues.join(", ")))
+    }
+
+    /// LES REGLES DES RUBRIQUES DE LA COMPAGNIE : ses copies, telles que le geste a lu ses rubriques (`Regles`).
+    pub fn regles(&self) -> Regles {
+        Regles(self.lues.copies.clone())
     }
 }
 
@@ -1238,10 +1263,16 @@ fn construire_catalogue(base: &[(CodeDeRubrique, ChampsRubrique, Place)], lues: 
 }
 
 /// Les rubriques disponibles a `jour` (la date de la periode payee : les rubriques de la compagnie sont datees), par
-/// libelle. `racine` est la racine des donnees de la compagnie (`ctx.racine`). Le catalogue de chaque epoque se
-/// construit une fois par geste (`Catalogues`) ; servi, il note quand meme la feuille de la compagnie au registre d'un calcul
-/// suivi (les rubriques livrees sont rangees dans le programme : rien a noter).
+/// libelle, au catalogue de la compagnie sous `racine` (`catalogues`).
 pub fn catalogue(racine: &Path, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
+    catalogues(racine)?.au(jour)
+}
+
+/// LA SEULE PORTE DU CATALOGUE DE LA COMPAGNIE sous `racine`, toutes ses epoques (`Catalogues`), construit une fois par
+/// geste ; servi, il note quand meme la feuille de la compagnie au registre d'un calcul suivi (les rubriques livrees sont
+/// rangees dans le programme : rien a noter). Le calcul d'une paie le demande une fois
+/// (`engagement::variables::VariablesDeLaCompagnie`) ; une route, a chaque lecture (`catalogue`, `rubrique`).
+pub fn catalogues(racine: &Path) -> R<Arc<Catalogues>> {
     socle::compteurs::compter(socle::compteurs::Compteur::CataloguesDesRubriques);
     let p = RUBRIQUES_COMPAGNIE.dans(racine);
     let lues = lues(racine)?;
@@ -1253,26 +1284,17 @@ pub fn catalogue(racine: &Path, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
             socle::fichiers::noter_si_besoin(&p);
         }
     }
-    catalogues.au(jour)
+    Ok(catalogues)
 }
 
-/// LA RUBRIQUE DU CODE `code`, telle qu'elle vaut a `jour` ; `None` : le catalogue ne l'a pas. Un catalogue qui ne se
-/// construit pas refuse. La seule recherche d'une rubrique par son code.
+/// La rubrique du code `code` a `jour` au catalogue de la compagnie sous `racine` (`Catalogues::rubrique_du_code`).
 pub fn rubrique_du_code(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R<Option<Rubrique>> {
-    Ok(catalogue(racine, jour)?.iter().find(|r| r.code == *code).cloned())
+    catalogues(racine)?.rubrique_du_code(code, jour)
 }
 
-/// Une rubrique par son code, telle qu'elle vaut a `jour`. Refuse un code inconnu : mieux vaut s'arreter que payer une
-/// ligne dont on ignore le regime.
+/// Une rubrique par son code a `jour` au catalogue de la compagnie sous `racine` (`Catalogues::rubrique`).
 pub fn rubrique(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique> {
-    if let Some(r) = rubrique_du_code(racine, code, jour)? {
-        return Ok(r);
-    }
-    let cat = catalogue(racine, jour)?;
-    let mut connues: Vec<&str> = cat.iter().map(|r| r.code.as_str()).collect();
-    connues.sort();
-    Err(socle::refus!(
-        "Rubrique inconnue : {}. Connues : {}.", repr(code.as_str()), connues.join(", ")))
+    catalogues(racine)?.rubrique(code, jour)
 }
 
 /// Le code S21.G00.54.001 de cette ligne de paie, ou `None` : `genre` de la saisie dit lequel des cinq avantages en

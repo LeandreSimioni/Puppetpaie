@@ -1709,6 +1709,12 @@ impl Contexte {
         self.effectif_lu(&self.entreprise)
     }
 
+    /// L'EFFECTIF DE LA COMPAGNIE TEL QUE LE BAREME DE L'ANNEE `an` L'A LU A SA PORTE (`EpoquesDuBareme`, avec la fiche
+    /// Employeur de ce contexte) : le calcul d'une paie le lit la, sans rouvrir `config/effectifs.json`.
+    pub fn effectif_du_bareme(&self, an: Annee) -> R<EffectifsParAnnee> {
+        Ok(self.epoques(an, &self.entreprise)?.effectifs.clone())
+    }
+
     /// Le 5 a partir de cinquante salaries, le 15 sinon. Un effectif qu'il faudrait et que le moteur ne connait pas se
     /// refuse en nommant les annees qui manquent (`EffectifsParAnnee::atteint`).
     pub fn echeance_dsn(&self) -> R<u32> {
