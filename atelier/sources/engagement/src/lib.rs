@@ -44,6 +44,7 @@ pub mod premiere;
 pub mod proposees;
 pub mod rappel;
 pub mod stock;
+pub mod variables;
 pub mod versions;
 #[cfg(feature = "ecran")]
 pub mod viser;
@@ -3291,23 +3292,35 @@ pub fn vue_requise(racine: &Path, mois: Mois) -> R<saisie::VueDuMois> {
 /// y portent leurs avertissements. La validation (`etats`) et l'ecran (`pour_l_ecran`) passent par lui, et la comparaison
 /// d'une paie importee (`ecarts::refaire`) ; `lecture` : qui lit les cartes (`LectureDesCartes`).
 pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture: LectureDesCartes) -> R<Saisie> {
-    // Une derivation pour tout le mois : le brut d'un mois anterieur se
-    // recalcule une fois, pas une fois par salarie (meme resultat).
-    let _derivation = crate::conges::Derivation::ouvrir();
     // Un engagement en saisie se calcule comme sa validation le calculera : ses propres mois d'avant comptent, pour le
     // calcul de sa carte seule (`etats::pour_la_carte`, ici et dans `engagements`).
     let mois = data.mois;
     let _comme_a_la_validation = crate::etats::CommeALaValidation::ouvrir(ctx, data)?;
     let lignes: LignesPermanent = &crate::conges::lignes_du_mois;
     let (engs, dits) = engagements(ctx, data, lignes, lecture)?;
-    // Chaque paie compte les paies des cartes valides qui la precedent dans le mois (`calcul::calculer_apres` : le
-    // plafond, la deduction forfaitaire, la retraite de l'annee) ; une carte en saisie n'y entre pas pour une autre, comme
-    // `engagements` le dit.
+    // Chaque paie recoit ce qu'elle sait de son salarie (`variables::variables_de_la_paie`), dont les paies des cartes
+    // valides qui la precedent dans le mois (le plafond, la deduction forfaitaire, la retraite de l'annee) ; une carte
+    // en saisie n'y entre pas pour une autre, comme `engagements` le dit. Les variables se lisent sous le garde de sa
+    // carte (`etats::pour_la_carte`) : ses mois d'avant y sont ceux que sa validation calculera. Hors de ce garde, les
+    // cartes d'un meme salarie payees le meme mois lisent les memes variables, que la premiere a lues.
     let mut paies = Vec::new();
     let mut valides: Vec<crate::calcul::Paie> = Vec::new();
+    let mut des_salaries: Vec<crate::variables::VariablesDUnePaie> = Vec::new();
     for (e, carte) in engs.iter().zip(&data.engagements) {
-        let _comme_validee = crate::etats::pour_la_carte(mois, carte)?;
-        let p = crate::calcul::calculer_apres(ctx, e, &valides)?;
+        let comme_validee = crate::etats::pour_la_carte(mois, carte)?;
+        let paye = e.periode_payee()?.fin().mois_civil();
+        let deja = des_salaries.iter().find(|v| comme_validee.is_none() && v.de(&e.salarie, paye));
+        let variables = match deja {
+            Some(v) => v.apres(valides.clone()),
+            None => {
+                let v = crate::variables::variables_de_la_paie(ctx, e, valides.clone())?;
+                if comme_validee.is_none() {
+                    des_salaries.push(v.clone());
+                }
+                v
+            }
+        };
+        let p = crate::calcul::calculer_apres(ctx, e, &variables)?;
         if carte.valide.is_some() {
             valides.push(p.clone());
         }
@@ -3455,7 +3468,6 @@ pub fn pour_l_ecran(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Saisie> {
 /// Les engagements de la saisie `data`, lus tels que l'ecran les montre (les lignes d'un permanent deduites de ses
 /// conges et de sa fin de contrat), sans paie.
 pub fn engagements_de_la_saisie(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Vec<Engagement>> {
-    let _derivation = conges::Derivation::ouvrir();
     Ok(engagements(ctx, data, &conges::lignes_du_mois, LectureDesCartes::Saisie)?.0)
 }
 

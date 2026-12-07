@@ -360,7 +360,7 @@ impl Valide {
     /// LA PAIE DE `mois`, TELLE QU'ELLE A ETE VALIDEE : ce que lit ce qui fabrique un document. `data` : la saisie du mois
     /// (`stock::vue_du_mois`), `i` : le rang de l'engagement dans cette saisie.
     pub fn paie(&self, ctx: &Contexte, data: &crate::saisie::VueDuMois, i: RangDansLeMois) -> R<Paie> {
-        socle::compteurs::compter(socle::compteurs::Compteur::PaiesValideesRelues);
+        socle::compteurs::paie_validee_relue();
         let mois = data.mois;
         let x = self.paie_ecrite(mois)?.ok_or_else(|| match &self.refus {
             Some(r) => r.clone().reformuler(|p| format!("{} : la paie de {} ne se calcule pas. {}", qui_de(ctx, &self.objet), mois.libelle(Graphie::Accentuee), p)),
@@ -1492,8 +1492,9 @@ impl PaieAnterieure {
 /// que leurs pieces les disent (`importe::reprises_du_salarie`). Les textes que ces calculs appliquent parlent de la
 /// remuneration versee, quel que soit le logiciel qui l'a calculee : les paies de l'ancien logiciel y comptent comme les
 /// siennes. Le lisent, par `conges::paies_versees` : le salaire des indemnites journalieres (`maintien::ij_de_principe`),
-/// le salaire de reference et la remuneration du contrat du solde de tout compte (`solde`), les cumuls de l'annee civile
-/// (`conges::cumul_de_l_annee`). Le compteur de conges ne lit que les validees : ce que l'ancien logiciel en avait, la
+/// le salaire de reference et la remuneration du contrat du solde de tout compte (`solde`), les heures supplementaires de
+/// l'annee (`conges::cumul_de_l_annee`) ; et le calcul d'une paie, par sa porte (`variables::variables_de_la_paie`), pour
+/// ses cumuls de l'annee civile. Le compteur de conges ne lit que les validees : ce que l'ancien logiciel en avait, la
 /// fiche le reprend (`conges_reprise`).
 ///
 /// Le calcul qui les lit note l'empreinte des paies reprises (`reprises <mois> <salarie>`,
@@ -1761,12 +1762,6 @@ pub(crate) fn cartes_validees(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -
     }
     socle::fichiers::noter_lecture(&stock::cle_de_saisie(mois, Some(salarie)), ValeurLue::Saisie(stock::empreinte_de_saisie(&vue, Some(salarie))));
     Ok(vue.engagements.into_iter().filter(|c| c.valide.is_some() && c.salarie.as_ref() == Some(salarie)).collect())
-}
-
-/// Ce qui distingue l'etat de la validation en cours (les engagements et les mois deja calcules) : ce que lit
-/// `paies_validees` en depend.
-pub(crate) fn marque_de_validation() -> String {
-    EN_VALIDATION.with(|e| e.borrow().iter().map(|v| v.iter().map(|(p, paies)| format!("{}#{}#{}", p.fichier, p.rang, paies.len())).collect::<Vec<_>>().join(";")).collect())
 }
 
 /// Les engagements valides de `mois` (de `salarie`, la cle de sa fiche, s'il est dit) et leur paie de ce mois, avec leur

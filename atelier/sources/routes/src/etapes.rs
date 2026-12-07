@@ -3046,10 +3046,6 @@ impl<'a> Moteur<'a> {
     /// l'empreinte de ce que sa DPAE declare. La seule liste des DPAE a faire : le panneau, les rappels, le filet,
     /// l'horloge la lisent.
     pub fn embauches_a_declarer(&mut self, mois: Option<Mois>) -> R<Vec<DpaeDue>> {
-        // UNE DERIVATION POUR TOUS LES MOIS : le bilan de chaque mois charge sa saisie, et les conges d'un
-        // permanent y lisent les paies validees des mois d'avant (`conges::paies_du_mois`) une fois pour toute la route.
-        // Rien ne s'ecrit entre deux mois de cette lecture : le memo vaut pour toute la route.
-        let _derivation = engagement::conges::Derivation::ouvrir();
         let departs = self.departs()?;
         let mois: Vec<Mois> = match mois {
             Some(m) => vec![m],

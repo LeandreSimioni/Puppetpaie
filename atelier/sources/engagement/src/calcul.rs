@@ -16,6 +16,7 @@ use socle::date::{Jour, Periode};
 use socle::texte::euros;
 use droit::emplois::{emploi_de, EmploiEcrit, EmploiEngagement};
 use crate::{Avis, Engagement, LignePaie};
+use crate::variables::VariablesDUnePaie;
 use crate::paie_ecrite::{Cle, FormeDePaie};
 use droit::assiette::Assiette;
 use socle::echec::{refus, refus_avec, Lieu, Echec, R};
@@ -1013,12 +1014,12 @@ calcule.",
 
 /// Ce que l'annee civile a deja deduit pour ce salarie avant ce contrat : les mois anterieurs de la meme annee
 /// (`conges::dfs_des_mois_anterieurs` : leurs paies validees, et pour les mois d'un ancien logiciel la reprise des
-/// cumuls de la fiche) et les contrats precedents du meme mois (`precedentes`).
+/// cumuls de la fiche) et les contrats precedents du meme mois (`VariablesDUnePaie::du_mois`).
 /// Arrete du 4 septembre 2025, art. 9, I, al. 1 : << dans la limite de 7 600 euros par annee civile >>. INFERENCE, ecrite comme
 /// telle : l'annee est celle de la periode de paie, et les contrats d'un mois se suivent dans l'ordre de la saisie.
-fn dfs_deja_deduite(ctx: &Contexte, eng: &Engagement, sal: &FicheSalarie, precedentes: &[Paie]) -> R<Montant> {
-    let mut deja = crate::conges::dfs_des_mois_anterieurs(ctx, eng.periode_payee()?.fin().mois_civil(), &sal.id)?;
-    for p in precedentes {
+fn dfs_deja_deduite(ctx: &Contexte, eng: &Engagement, sal: &FicheSalarie, v: &VariablesDUnePaie) -> R<Montant> {
+    let mut deja = crate::conges::dfs_des_mois_anterieurs(ctx, v, eng.periode_payee()?.fin().mois_civil(), &sal.id)?;
+    for p in &v.du_mois {
         let sienne = p.salarie.id == sal.id || p.engagement.salarie == eng.salarie;
         if sienne {
             if let Some(d) = &p.deduction_forfaitaire {
@@ -1225,10 +1226,26 @@ fn pile(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, fin: &Jour, caisse
 
 /// La fiche salarie telle qu'elle vaut pour l'engagement `eng`, emploi compris (`emplois::emploi_de`). Un contrat
 /// d'usage la lit telle qu'au premier jour du contrat (un nouveau contrat est un nouveau contrat) ; un contrat paye au
-/// mois, telle qu'a la fin de la periode payee (`emplois::emploi_du_mois`). La paie (`calculer`) et ce qui lit un contrat
-/// sans le payer (`amorcage::embauche` : la DPAE, le signalement d'amorcage, les emplois multiples de la DSN) la
-/// lisent ici, et pas autrement : deux lectures d'un meme contrat feraient deux emplois.
+/// mois, telle qu'a la fin de la periode payee (`emplois::emploi_du_mois`). La paie (`fiche_de_la_paie`) et ce qui lit
+/// un contrat sans le payer (`amorcage::embauche` : la DPAE, le signalement d'amorcage, les emplois multiples de la DSN)
+/// la lisent ici, et pas autrement : deux lectures d'un meme contrat feraient deux emplois. Ce qui la lit sans le payer
+/// lit les engagements et les imprevus du salarie la ou ils sont.
 pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<SalarieDuContrat> {
+    fiche_lue(ctx, eng, &|| crate::stock::objets(&ctx.racine), &|cle| crate::imprevus::du_salarie(&ctx.racine, cle))
+}
+
+/// La fiche de l'engagement `eng` telle que sa paie la lit (`fiche_de_l_engagement`), sur les engagements et les imprevus
+/// de son salarie que ses variables portent (`VariablesDUnePaie`).
+fn fiche_de_la_paie(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<SalarieDuContrat> {
+    fiche_lue(ctx, eng, &|| Ok(v.historique.valeur()?.clone()), &|cle| v.imprevus(cle))
+}
+
+/// La fiche de l'engagement `eng` (`fiche_de_l_engagement`) : `historique`, les engagements que l'anciennete lit
+/// (`DebutDeLAnciennete`) ; `imprevus`, ceux du salarie de cle donnee, que la suspension d'un contrat paye au mois lit
+/// (`sante_de_la_suspension`).
+fn fiche_lue(
+    ctx: &Contexte, eng: &Engagement, historique: &dyn Fn() -> R<Vec<crate::stock::Objet>>, imprevus: &dyn Fn(&IdSalarie) -> R<Vec<crate::imprevus::Imprevu>>,
+) -> R<SalarieDuContrat> {
     let nat = eng.nat()?;
     let cle = &eng.salarie;
     crate::fiche_du_salarie(ctx, cle)?;
@@ -1243,14 +1260,14 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<Salar
         let derniere = *crate::periodes::bornes(ctx, eng)?.last().ok_or_else(|| refus("aucune periode de paie"))?;
         let du_mois = droit::emplois::emploi_du_mois(ctx, cle, &derniere)?;
         let fiche = dispense_de_la_periode(emploi_de(&du_mois, emploi)?, &au_mois, &derniere)?;
-        sante_de_la_suspension(ctx, eng, &au_mois, convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(fiche, metier)))?
+        sante_de_la_suspension(ctx, eng, &au_mois, convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(fiche, metier)), imprevus)?
     } else {
         convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(emploi_de(&ctx.salarie_au(cle, &eng.contrat().debut())?, emploi)?, metier))
     };
     let mut fiche = etablissement_du_contrat(fiche, eng);
     // L'embauche que ce contrat est (`DebutDeLAnciennete::Embauche`) date l'anciennete que la fiche ne dit pas encore ;
     // une anciennete ni dite ni lue reste vide, et ce qui la lit refuse en la nommant.
-    match DebutDeLAnciennete::de(&ctx.racine, &fiche.fiche.champs, cle, eng.contrat().debut())? {
+    match DebutDeLAnciennete::de(&fiche.fiche.champs, cle, eng.contrat().debut(), historique)? {
         DebutDeLAnciennete::Embauche(j) => fiche.fiche.champs.date_anciennete = Some(j),
         DebutDeLAnciennete::Dite(_) | DebutDeLAnciennete::NonDite => {}
     }
@@ -1292,12 +1309,13 @@ pub enum DebutDeLAnciennete {
 }
 
 impl DebutDeLAnciennete {
-    /// D'ou part l'anciennete de `fiche` (le salarie de cle `cle`) pour un contrat qui commence le `debut`.
-    pub fn de(racine: &std::path::Path, fiche: &ChampsSalarie, cle: &IdSalarie, debut: Jour) -> R<DebutDeLAnciennete> {
+    /// D'ou part l'anciennete de `fiche` (le salarie de cle `cle`) pour un contrat qui commence le `debut` ; `historique` :
+    /// les engagements de la compagnie, que seule une anciennete que la fiche ne dit pas lit.
+    pub fn de(fiche: &ChampsSalarie, cle: &IdSalarie, debut: Jour, historique: impl FnOnce() -> R<Vec<crate::stock::Objet>>) -> R<DebutDeLAnciennete> {
         if let Some(d) = fiche.date_anciennete.dite() {
             return Ok(DebutDeLAnciennete::Dite(*d));
         }
-        let anterieur = crate::stock::objets(racine)?
+        let anterieur = historique()?
             .iter()
             .any(|o| o.carte().salarie.as_ref() == Some(cle) && o.carte().debut.is_some_and(|d| d < debut));
         Ok(if anterieur { DebutDeLAnciennete::NonDite } else { DebutDeLAnciennete::Embauche(debut) })
@@ -1326,8 +1344,9 @@ pub(crate) fn statut_de(sal: &ChampsSalarie) -> R<Statut> {
 }
 
 
-/// La paie d'un engagement, les paies deja calculees des cartes valides du meme mois en main (`engagement::charger_donnees`,
-/// dans l'ordre de la saisie) : la deduction forfaitaire specifique d'un salarie se plafonne par annee civile, contrats precedents du mois
+/// La paie d'un engagement, ses variables en main (`variables::VariablesDUnePaie`, que `engagement::charger_donnees` lit par
+/// sa porte), dont les paies deja calculees des cartes valides du meme mois, dans l'ordre de la saisie : le calcul ne
+/// relit rien de son salarie. La deduction forfaitaire specifique d'un salarie se plafonne par annee civile, contrats precedents du mois
 /// compris (`dfs_deja_deduite`). Un mois d'un seul tenant se calcule en une fois (`calculer_periode`) ; un mois ou
 /// le statut, la categorie ou la quotite d'un contrat paye au mois change en cours de periode se decoupe en periodes
 /// elementaires (`periodes::bornes`), chacune calculee de meme, les periodes deja calculees comptant parmi les
@@ -1339,7 +1358,7 @@ pub(crate) fn statut_de(sal: &ChampsSalarie) -> R<Statut> {
 /// reconstitution le trouve positif, ils sont maintenus (BOSS, assiette generale, § 820), le plafond les rend, et la
 /// reconstitution se refait sur ce plafond. Sa garantie, calculee sur le mois sans les jours d'arret parmi les jours sans
 /// remuneration (`maintien::Reconstitution::arrets`), est la meme aux deux passages ; les jours rendus le restent.
-pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, precedentes: &[Paie]) -> R<Paie> {
+pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<Paie> {
     // Ce qui manque a son indemnite kilometrique ferme sa paie, et elle seule (`crate::kilometres_au_bareme`).
     if let Some(manque) = &eng.kilometres_a_dire {
         return Err(manque.clone());
@@ -1354,11 +1373,11 @@ pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, precedentes: &[Pa
                 let sans = x.sans_remuneration.as_ref().ok_or_else(|| socle::fichiers::absent("sans_remuneration"))?;
                 x.sans_remuneration = Some(sans.hors(hors));
             }
-            calculer_du_mois(ctx, &x, precedentes)
+            calculer_du_mois(ctx, &x, v)
         };
         crate::maintien::au_net(&e.lignes, &mut paie_des)
     };
-    let Some(mut r) = reconstituer(eng)? else { return calculer_du_mois(ctx, eng, precedentes) };
+    let Some(mut r) = reconstituer(eng)? else { return calculer_du_mois(ctx, eng, v) };
     let mut e = eng.clone();
     if !r.maintenus.is_empty() {
         let sans = e.sans_remuneration.as_ref().ok_or_else(|| socle::fichiers::absent("sans_remuneration"))?;
@@ -1366,16 +1385,16 @@ pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, precedentes: &[Pa
         r = reconstituer(&e)?.ok_or_else(|| socle::refus!("{} : la ligne du maintien a reconstituer en net a disparu entre deux calculs de la paie.", eng.qui()))?;
     }
     e.lignes = crate::maintien::avec_le_montant(&e.lignes, r.montant);
-    let mut p = calculer_du_mois(ctx, &e, precedentes)?;
+    let mut p = calculer_du_mois(ctx, &e, v)?;
     p.ecrire().avertissements.push(r.avis);
     Ok(p)
 }
 
 /// La paie d'un mois, d'un seul tenant ou en periodes elementaires.
-fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, precedentes: &[Paie]) -> R<Paie> {
+fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<Paie> {
     let bornes = crate::periodes::bornes(ctx, eng)?;
     if bornes.len() <= 1 {
-        let (mut p, annee) = calculer_periode(ctx, eng, precedentes)?;
+        let (mut p, annee) = calculer_periode(ctx, eng, v)?;
         let avis = avis_du_mois(eng, &p, annee.as_slice());
         p.ecrire().avertissements.extend(avis);
         return Ok(p);
@@ -1383,8 +1402,8 @@ fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, precedentes: &[Paie]) -> R
     let mut parts: Vec<Paie> = Vec::new();
     // L'avis de la bascule de la CET va a la paie du mois, une fois, net de ses periodes (`avis_du_mois`).
     let mut annees: Vec<AnneeDeLaPeriode> = Vec::new();
-    for e in crate::periodes::engagements_des_periodes(ctx, eng, &bornes)? {
-        let avant: Vec<Paie> = precedentes.iter().chain(parts.iter()).cloned().collect();
+    for e in crate::periodes::engagements_des_periodes(ctx, eng, &bornes, v)? {
+        let avant = v.apres(v.du_mois.iter().chain(parts.iter()).cloned().collect());
         let (p, annee) = calculer_periode(ctx, &e, &avant)?;
         parts.push(p);
         annees.extend(annee);
@@ -1488,14 +1507,16 @@ jusqu'au »), si l'organisme et la convention le permettent ; sinon c'est a tran
 /// La prevoyance n'a rien a suspendre ici : 3090 et 1285 l'assoient sur la remuneration (tranche A, tranche 1 ;
 /// `legifrance-3090-prevoyance-titre12-20260919.md`, `legifrance-1285-prevoyance-titre12-20260919.md`), nulle ce
 /// mois-la -- inference : aucun texte depose ne traite de la suspension non indemnisee pour la prevoyance.
-fn sante_de_la_suspension(ctx: &Contexte, eng: &Engagement, au_mois: &AuMois, mut fiche: SalarieDuContrat) -> R<SalarieDuContrat> {
+fn sante_de_la_suspension(
+    ctx: &Contexte, eng: &Engagement, au_mois: &AuMois, mut fiche: SalarieDuContrat, imprevus: &dyn Fn(&IdSalarie) -> R<Vec<crate::imprevus::Imprevu>>,
+) -> R<SalarieDuContrat> {
     if fiche.permanent.ouvrir(au_mois).sante_dispense.remplie().is_some() {
         return Ok(fiche);
     }
     let cle = fiche.id.to_string();
     let payee = eng.periode_payee()?;
     let fin = payee.fin();
-    let suspensions = crate::imprevus::suspendu_sans_remuneration(&ctx.racine, &fiche.id, eng.numero.as_ref(), &eng.contrat().debut(), &payee)?;
+    let suspensions = crate::imprevus::suspendu_sans_remuneration(imprevus(&fiche.id)?, &fiche.id, eng.numero.as_ref(), &eng.contrat().debut(), &payee)?;
     let Some(premiere) = suspensions.first() else { return Ok(fiche) };
     let motifs: Vec<&str> = suspensions.iter().filter_map(|s| s.suspension()).map(|s| s.motif.code()).collect();
     let ent = ctx.entreprise_au(&fin);
@@ -1635,12 +1656,12 @@ pub(crate) fn smic_d_une_absence(lb: &[LigneBrut], smic_horaire: Option<MontantU
 
 /// La paie d'un engagement sur sa periode (la periode de paie, ou une periode elementaire), dans l'ordre du §7. La
 /// configuration de la compagnie se lit a la fin de cette periode (`Contexte::au`).
-pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, precedentes: &[Paie]) -> R<(Paie, Option<AnneeDeLaPeriode>)> {
+pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> R<(Paie, Option<AnneeDeLaPeriode>)> {
     let nat = eng.nat()?;
     let mut avis_dfs: Vec<String> = Vec::new();
     let fin_periode = eng.periode_payee()?.fin();
     let ctx = &ctx.au(&fin_periode)?;
-    let sal = fiche_de_l_engagement(ctx, eng)?;
+    let sal = fiche_de_la_paie(ctx, eng, v)?;
     essai_dans_son_plafond(ctx, eng, &nat, &sal)?;
     // Un contrat paye au mois n'a pas de spectacle ; un CDDU joue le sien, sauf la paie importee que la comparaison refait
     // sans lui (`Engagement::sans_spectacle`) : elle n'en lit que la convention de la compagnie (`minima::idcc_du_contrat`).
@@ -1702,7 +1723,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         Some((_, r)) => *r,
         None => Montant::ZERO,
     };
-    let plafonnement = plafonnement(ctx, eng, &sal, precedentes)?;
+    let plafonnement = plafonnement(ctx, eng, &sal, v)?;
     let limite_csg = bar.limite_abattement_csg.plafonds;
     // Le brut, base de calcul de toute assiette ici ; sous deduction forfaitaire specifique, la tranche 1 de la securite
     // sociale se refait sur le brut abattu, une fois l'abattement connu (7.6).
@@ -1728,7 +1749,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // La tranche 1 journaliere du contrat : le plafond journalier par jour du contrat, dans la limite que le bareme de
     // l'annee dit (`limite_du_plafond_journalier` : en 2026, « dans la limite du plafond mensuel », Audiens, Parametres),
     // pour le mois civil, tous les contrats d'intermittent du salarie confondus : ce que les contrats precedents du meme
-    // mois (`precedentes`, dans l'ordre de la saisie) ont REELLEMENT cotise dans chaque tranche se deduit du plafond
+    // mois (`VariablesDUnePaie::du_mois`, dans l'ordre de la saisie) ont REELLEMENT cotise dans chaque tranche se deduit du plafond
     // mensuel de cette tranche (un plafond pour la tranche 1, huit pour les tranches 1 et 2, quatre pour l'Apec et la
     // tranche B), et ce contrat prend le reste, dans la limite de ses propres plafonds journaliers. Ainsi, dans le mois,
     // la tranche 1 ne depasse pas le plafond mensuel et rien n'echappe a la tranche 2 sous huit plafonds. Ce que
@@ -1748,7 +1769,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         Some(droit::forme_bareme::PlafondQuiLimite::PlafondMensuel) => {
             let mensuel = bar.plafond_securite_sociale.as_ref().ok_or_else(|| socle::fichiers::absent("plafond_securite_sociale"))?.mensuel;
             let mut d = DejaDansLeMois { mensuel, t1: Montant::ZERO, t1_et_t2: Montant::ZERO, apec: Montant::ZERO, t1_et_tranche_b: Montant::ZERO };
-            for p in precedentes.iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
+            for p in v.du_mois.iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
                 let base = |a: Assiette| p.bases.get(&a).map(|b| b.en_euros(a)).transpose();
                 // Une paie sans tranche journaliere est celle d'un contrat au mois : elle n'en consomme pas.
                 let Some(t1) = base(Assiette::T1Journaliere)? else { continue };
@@ -1905,7 +1926,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
             montants.push(Montant::ZERO);
             par_rubrique.push(assiettes(Montant::ZERO, false));
         }
-        let deja = dfs_deja_deduite(ctx, eng, &sal, precedentes)?;
+        let deja = dfs_deja_deduite(ctx, eng, &sal, v)?;
         let (deduction, assiettes_abattues) = abattement_dfs(o, &montants, brut, *reintegres, deja, plafond, &mut avis_dfs);
         let mut somme_abattue = Montant::ZERO;
         for (r, abattu) in par_rubrique.iter_mut().zip(assiettes_abattues) {
@@ -1937,7 +1958,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     let mut retraite_de_l_annee: Option<(droit::plafond::AnneeAnterieure, droit::plafond::Regularisees)> = None;
     if retraite_sur_l_annee {
         let plafond_annuel = bar.plafond_securite_sociale.as_ref().ok_or_else(|| socle::fichiers::absent("plafond_securite_sociale"))?.annuel;
-        let avant = annee_de_la_retraite(ctx, eng, &sal, plafond_annuel, precedentes)?;
+        let avant = annee_de_la_retraite(ctx, eng, &sal, plafond_annuel, v)?;
         let remuneration = remuneration_de_la_retraite(brut, brut_abattu, dfs.as_ref())?;
         let t = droit::plafond::tranches_sous_le_plafond_annuel(remuneration, &bar.tranches_du_plafond, &avant);
         let abattue = retraite_abattue(dfs.as_ref());
@@ -2243,7 +2264,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // la deduction patronale, et le net exonere d'impot, que la remuneration nette fiscale ne prend pas.
     let mois_paye = fin_periode.mois_civil();
     let heures_en_plus = crate::heures_en_plus::apres_les_cotisations(ctx, &bar, &lb, &lignes, brut, abattue_appliquee, tot_pat, || {
-        crate::conges::exonere_des_mois_anterieurs(ctx, mois_paye, &sal.id)
+        crate::conges::exonere_des_mois_anterieurs(ctx, v, mois_paye, &sal.id)
     })?;
     let mut exonere = Montant::ZERO;
     // Le nombre des heures en plus : sa base se range a la sortie, dans la grandeur que son assiette compte.
@@ -2490,16 +2511,16 @@ pub(crate) fn plafond_de_l_engagement(ctx: &Contexte, e: &Engagement, sal: &Cham
 /// COMMENT LE PLAFOND DE LA PAIE DE `eng` TIENT COMPTE DE L'ANNEE (`droit::plafond::Plafonnement`) : une paie qui se
 /// regularise (`droit::plafond::se_regularise` : toute paie qui n'est pas celle d'un artiste) lit ce qui la precede dans
 /// l'annee civile chez la compagnie : les paies de son salarie des mois d'avant (`conges::plafonds_des_mois_anterieurs`),
-/// puis celles des contrats precedents du meme mois (`precedentes`), « a chaque echeance de paie » (BOSS, assiette
+/// puis celles des contrats precedents du meme mois (`VariablesDUnePaie::du_mois`), « a chaque echeance de paie » (BOSS, assiette
 /// generale, § 1230), tous contrats confondus ; INFERENCE, ecrite comme telle : les contrats d'un mois se suivent dans
 /// l'ordre de la saisie (le total du mois n'en depend pas).
-fn plafonnement(ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, precedentes: &[Paie]) -> R<droit::plafond::Plafonnement> {
+fn plafonnement(ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUnePaie) -> R<droit::plafond::Plafonnement> {
     if !droit::plafond::se_regularise(statut_de(sal)? == Statut::Artiste) {
         return Ok(droit::plafond::Plafonnement::ParPaie);
     }
     let mois = eng.periode_payee()?.fin().mois_civil();
-    let mut annee = crate::conges::plafonds_des_mois_anterieurs(ctx, mois, &sal.id)?;
-    for p in precedentes.iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
+    let mut annee = crate::conges::plafonds_des_mois_anterieurs(ctx, v, mois, &sal.id)?;
+    for p in v.du_mois.iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
         ajouter_a_l_annee(&mut annee, p)?;
     }
     Ok(droit::plafond::Plafonnement::Regularise(annee))
@@ -2596,13 +2617,13 @@ fn remuneration_de_la_retraite(brut: Montant, abattu: Option<Montant>, dfs: Opti
 
 /// CE QUI PRECEDE LA PAIE D'INTERMITTENT DE `eng` DANS L'ANNEE, POUR SA RETRAITE COMPLEMENTAIRE, sous le plafond annuel
 /// `plafond_annuel` : les paies d'intermittent de son salarie des mois d'avant (`conges::retraite_des_mois_anterieurs`),
-/// puis celles des contrats precedents du meme mois (`precedentes`), dans l'ordre de la saisie, comme `plafonnement`.
+/// puis celles des contrats precedents du meme mois (`VariablesDUnePaie::du_mois`), dans l'ordre de la saisie, comme `plafonnement`.
 fn annee_de_la_retraite(
-    ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, plafond_annuel: Montant, precedentes: &[Paie],
+    ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, plafond_annuel: Montant, v: &VariablesDUnePaie,
 ) -> R<droit::plafond::AnneeAnterieure> {
     let mois = eng.periode_payee()?.fin().mois_civil();
-    let mut annee = crate::conges::retraite_des_mois_anterieurs(ctx, mois, &sal.id, plafond_annuel)?;
-    for p in precedentes.iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
+    let mut annee = crate::conges::retraite_des_mois_anterieurs(ctx, v, mois, &sal.id, plafond_annuel)?;
+    for p in v.du_mois.iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
         ajouter_a_la_retraite_de_l_annee(&mut annee, p)?;
     }
     Ok(annee)

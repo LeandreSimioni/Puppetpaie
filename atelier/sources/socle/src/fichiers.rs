@@ -14,26 +14,15 @@ use std::sync::{Mutex, OnceLock};
 // `est_dossier` et `lister`. Quand un registre est ouvert (`suivre`), chacun
 // y note ce qu'il a vu : l'empreinte du contenu d'un fichier, `absent`, la
 // liste des `.json` d'un dossier. C'est la liste des entrees du calcul
-// (`engagement::empreinte`). Un cache qui ne note rien quand il sert (le compteur des conges) se cle par
-// `generation` : un calcul suivi a la sienne, a lui seul, et repart a froid ; hors registre, la generation est 0 et
-// ce cache sert d'une route a l'autre (la fenetre garde le moteur charge). Les baremes composes gardent ce qu'ils ont lu
-// et le notent quand ils servent (`garde_notee`).
+// (`engagement::empreinte`). Une lecture faite avant le calcul qui s'en sert garde ses notes a part (`noter_a_part`)
+// et les pose quand il s'en sert (`Notees::rejouer`). Les baremes composes gardent ce qu'ils ont lu et le notent quand
+// ils servent (`garde_notee`).
 
 struct Registre {
     racine: PathBuf,
     code: PathBuf,
     /// Ce qu'il a note, sous le texte de chaque cle (`CleDeLecture`) : il ne le rend que lu (`rendre`).
     entrees: BTreeMap<String, ValeurLue>,
-    /// Le numero de ce registre, unique dans le processus.
-    numero: u64,
-}
-
-static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-/// La cle des caches qui ne notent pas : le numero du registre ouvert SUR CE FIL, 0 sans registre. Un calcul suivi ne
-/// sert ainsi que ce qu'il a compose lui-meme (tout ce qu'il lit se note), meme si un autre fil compose en meme temps.
-pub fn generation() -> u64 {
-    REGISTRE.with(|r| r.borrow().last().into_iter().map(|g| g.numero).sum())
 }
 
 thread_local! {
@@ -44,10 +33,37 @@ thread_local! {
 /// (la paie d'un mois lit celle du mois d'avant, qui se calcule alors) : le registre neuf se pose au-dessus de celui qui
 /// est ouvert, et `rendre` redonne celui-ci a son calcul.
 pub fn suivre(racine: &Path, code: &Path) {
-    // Un registre neuf, c'est un calcul « a froid » : un cache qui ne note rien quand il sert (`generation`)
-    // ne lui sert que ce qu'il compose, pour que la liste des entrees soit celle d'un processus neuf.
-    let numero = GENERATION.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
-    REGISTRE.with(|r| r.borrow_mut().push(Registre { racine: racine.to_path_buf(), code: code.to_path_buf(), entrees: BTreeMap::new(), numero }));
+    REGISTRE.with(|r| r.borrow_mut().push(Registre { racine: racine.to_path_buf(), code: code.to_path_buf(), entrees: BTreeMap::new() }));
+}
+
+/// CE QU'UNE LECTURE A NOTE SANS LE POSER (`noter_a_part`) : ses entrees, sous le texte de leurs cles. Le calcul qui se
+/// sert de ce qu'elle a lu les pose a son registre (`rejouer`) ; celui qui ne s'en sert pas n'en depend pas.
+#[derive(Clone)]
+pub struct Notees(BTreeMap<String, ValeurLue>);
+
+/// UNE LECTURE DONT LES NOTES SE GARDENT A PART : `lire` se fait sous un registre neuf, de la meme base que celui qui
+/// est ouvert, et ce registre se ferme sans rien poser en dessous ; ses notes sont rendues avec ce qu'elle a lu. Sans
+/// registre ouvert, rien ne se note.
+pub fn noter_a_part<T>(lire: impl FnOnce() -> T) -> (T, Notees) {
+    let base = REGISTRE.with(|r| r.borrow().last().map(|g| (g.racine.clone(), g.code.clone())));
+    let Some((racine, code)) = base else { return (lire(), Notees(BTreeMap::new())) };
+    suivre(&racine, &code);
+    let lu = lire();
+    let entrees = REGISTRE.with(|r| r.borrow_mut().pop().map(|g| g.entrees));
+    (lu, Notees(entrees.into_iter().flatten().collect()))
+}
+
+impl Notees {
+    /// Pose ces notes au registre ouvert, comme si la lecture venait de s'y faire.
+    pub fn rejouer(&self) {
+        REGISTRE.with(|r| {
+            if let Some(g) = r.borrow_mut().last_mut() {
+                for (k, v) in &self.0 {
+                    g.entrees.insert(k.clone(), v.clone());
+                }
+            }
+        });
+    }
 }
 
 /// Un registre est-il ouvert sur ce fil ?
@@ -58,8 +74,8 @@ pub fn registre_ouvert() -> bool {
 /// Au-dela, un cache du processus se vide (`ranger`).
 pub const CACHE_MAX: usize = 512;
 
-/// Range `v` sous `cle` dans un cache du processus. La fenetre garde le moteur charge : chaque calcul
-/// suivi ajoute ses cles (`generation`), et un cache plein se vide plutot que de grossir tant que la fenetre tourne.
+/// Range `v` sous `cle` dans un cache du processus. La fenetre garde le moteur charge : un cache plein se vide plutot que
+/// de grossir tant que la fenetre tourne.
 pub fn ranger<K: Eq + std::hash::Hash, V>(cache: &Mutex<HashMap<K, V>>, cle: K, v: V) {
     let mut c = crate::memoire::tenu(cache);
     if c.len() >= CACHE_MAX {

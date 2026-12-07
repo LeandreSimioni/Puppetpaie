@@ -1194,7 +1194,7 @@ pub(crate) fn poser_entreprise(ctx: &Contexte, case: ChangementEntreprise, depui
 pub(crate) fn poser_anciennete_a_l_embauche(ctx: &Contexte, salarie: &IdSalarie, debut: Option<Jour>) -> R<()> {
     let Some(fiche) = ctx.salaries.get(salarie) else { return Ok(()) };
     let debut = debut.ok_or_else(|| socle::fichiers::absent("debut"))?;
-    match engagement::calcul::DebutDeLAnciennete::de(&ctx.racine, fiche, salarie, debut)? {
+    match engagement::calcul::DebutDeLAnciennete::de(fiche, salarie, debut, || engagement::stock::objets(&ctx.racine))? {
         engagement::calcul::DebutDeLAnciennete::Embauche(j) => poser::<FicheSalarieDatee>(ctx, Some(salarie), vec![ChangementSalarie::DateAnciennete(Some(j))], None, None),
         engagement::calcul::DebutDeLAnciennete::Dite(_) | engagement::calcul::DebutDeLAnciennete::NonDite => Ok(()),
     }
