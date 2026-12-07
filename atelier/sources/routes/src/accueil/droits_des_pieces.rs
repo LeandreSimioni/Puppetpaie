@@ -1143,11 +1143,12 @@ fn cout_lu(b: &import::bulletin_lu::BulletinLu) -> Option<CoutDUnePaie> {
 /// aucune telle ligne : zero ; une telle ligne sans montant : aucun, il ne se dit pas.
 fn salaire_d_enseignement(inst: &Path, b: &import::bulletin_lu::BulletinLu) -> R<Option<Montant>> {
     let mut total = Montant::ZERO;
-    // La page des droits n'a pas de compagnie : le catalogue livre se lit a la racine de l'installation, une fois.
-    let catalogues = droit::catalogue::catalogues(inst)?;
+    // La page des droits n'a pas de compagnie : le catalogue livre, a la racine de l'installation, ne refuse que la ligne
+    // qui le lit.
+    let catalogues = droit::catalogue::catalogues(inst);
     for l in &b.lignes {
         let Some(code) = &l.rubrique else { continue };
-        if catalogues.rubrique(code, &b.periode.fin())?.compte_pour != droit::catalogue::ComptePour::OuvertureDesDroits {
+        if catalogues.clone()?.rubrique(code, &b.periode.fin())?.compte_pour != droit::catalogue::ComptePour::OuvertureDesDroits {
             continue;
         }
         match l.montant {
@@ -2874,11 +2875,12 @@ fn minimum_du_bulletin(
     };
     // Les lignes de salaire, chacune au prix d'une unite qu'elle imprime, et l'unite de sa rubrique.
     let mut lignes: Vec<(engagement::minima::LigneImprimee, droit::catalogue::Unite)> = Vec::new();
-    // La page des droits n'a pas de compagnie : le catalogue livre se lit a la racine de l'installation, une fois.
-    let catalogues = droit::catalogue::catalogues(inst)?;
+    // La page des droits n'a pas de compagnie : le catalogue livre, a la racine de l'installation, ne refuse que la ligne
+    // qui le lit.
+    let catalogues = droit::catalogue::catalogues(inst);
     for l in b.lignes.iter().filter(|l| l.soumis) {
         let Some(code) = &l.rubrique else { continue };
-        let r = catalogues.rubrique(code, &jour)?;
+        let r = catalogues.clone()?.rubrique(code, &jour)?;
         if r.declaree_en().is_none() {
             continue;
         }
@@ -2922,7 +2924,7 @@ fn minimum_du_bulletin(
         }
         for l in x.lignes.iter().filter(|l| l.soumis) {
             let Some(code) = &l.rubrique else { continue };
-            if !engagement::minima::est_une_representation(&catalogues.rubrique(code, &x.periode.fin())?.regle())? {
+            if !engagement::minima::est_une_representation(&catalogues.clone()?.rubrique(code, &x.periode.fin())?.regle())? {
                 continue;
             }
             representations = match (representations, l.quantite.clone().map(|q| q.cachets())) {

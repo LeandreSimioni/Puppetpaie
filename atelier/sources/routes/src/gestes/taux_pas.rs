@@ -41,8 +41,9 @@ pub fn enregistrer(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &s
 fn refaire_les_engagements(ctx: &Contexte) -> Result<(), Echec> {
     let ctx = Contexte::nouveau(&ctx.racine, Some(ctx.date))?;
     let departs = envois::journal::lu(&ctx.racine)?.departs;
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for mois in engagement::stock::mois_saisis(&ctx.racine)? {
-        engagement::etats::du_mois(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois, &departs)?;
+        engagement::etats::du_mois(&ctx, compagnie, mois, &departs)?;
     }
     Ok(())
 }

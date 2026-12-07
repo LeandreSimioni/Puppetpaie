@@ -832,18 +832,19 @@ struct CourrielPose {
 /// Une route de ce module.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
+    let compagnie = || variables_de_la_compagnie(&ctx.racine);
     match porte.route {
         Route::PoserCourriel => en_json(poser_courriel(ctx, charge.lire()?)?),
         Route::SignatureApercu => {
             let c = charge.lire::<ChargeApercuSignature>()?;
-            en_json(boite_ouverte(ctx, &variables_de_la_compagnie(&ctx.racine), c.mois, c.salaries.as_deref())?)
+            en_json(boite_ouverte(ctx, &compagnie(), c.mois, c.salaries.as_deref())?)
         }
-        Route::AvenantApercu => en_json(avenant_apercu(ctx, &variables_de_la_compagnie(&ctx.racine), &charge.lire()?)?),
-        Route::PapierApercu => en_json(papier_apercu(ctx, &variables_de_la_compagnie(&ctx.racine), charge.lire()?)?),
+        Route::AvenantApercu => en_json(avenant_apercu(ctx, &compagnie(), &charge.lire()?)?),
+        Route::PapierApercu => en_json(papier_apercu(ctx, &compagnie(), charge.lire()?)?),
         Route::PiecesParties => en_json(pieces_parties(ctx, charge.lire()?)?),
-        Route::DemanderSignature => en_json(demander_signature(ctx, &variables_de_la_compagnie(&ctx.racine), charge.lire()?, charge.mot_de_passe().cloned(), &mut || client_courriel(ctx))?),
-        Route::ContratsImprimer => en_json(contrats_imprimer(ctx, &variables_de_la_compagnie(&ctx.racine), charge.lire::<ChargeImprimer>()?.signature(), INTERFACE)?),
-        Route::ContratRecu => en_json(contrat_recu(ctx, &variables_de_la_compagnie(&ctx.racine), &charge.lire()?, INTERFACE, None)?),
+        Route::DemanderSignature => en_json(demander_signature(ctx, &compagnie(), charge.lire()?, charge.mot_de_passe().cloned(), &mut || client_courriel(ctx))?),
+        Route::ContratsImprimer => en_json(contrats_imprimer(ctx, &compagnie(), charge.lire::<ChargeImprimer>()?.signature(), INTERFACE)?),
+        Route::ContratRecu => en_json(contrat_recu(ctx, &compagnie(), &charge.lire()?, INTERFACE, None)?),
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
 }
@@ -1936,7 +1937,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     // dates (`mois_de_sa_paie`) : le mois parti, ou celui ou un report de ses dates l'a fait passer.
     let siens = engagement::etats::valide_du_contrat(ctx, salarie, numero_parti)?.ok_or_else(aucun)?;
     let mois_paie = siens.mois_de_sa_paie(mois_parti)?;
-    let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie,mois_paie, None, &departs)?;
+    let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois_paie, None, &departs)?;
     // La paie de CE contrat : celle qui porte son numero.
     let i = etats::paie_du_contrat(&paies, salarie, numero_parti)?.ok_or_else(aucun)?;
     // L'ANCIEN TEXTE : celui que disait le dernier papier signe (le contrat, ou son dernier avenant signe). Ce qui change
@@ -1966,7 +1967,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     };
     let (paies, i, mois_compare) = match mois_effet {
         Some(me) => {
-            let (_d, ps) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie,me, None, &departs)?;
+            let (_d, ps) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, me, None, &departs)?;
             let j = etats::paie_du_contrat(&ps, salarie, numero_parti)?
                 .ok_or_else(|| erreur(Classe::Refuse, format!("Aucune paie de {} en {} pour le contrat n° {}.", salarie, me.libelle(socle::mois::Graphie::Accentuee), numero_parti)))?;
             (ps, j, me)
@@ -1990,7 +1991,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     // Le modele avec lequel le contrat est parti : l'avenant cite ses articles.
     let modele = crate::modeles_contrat::du_contrat_parti(ctx, parti.modele.as_ref(), p)?.lu.decoupe("le modèle du contrat").map_err(|m| m.reclasser(Classe::Illisible))?;
     let numero_porte = p.engagement.numero.as_ref();
-    let vals = documents::avenant::valeurs_de_la_paie(ctx, compagnie,&ent, p, numero_porte)?;
+    let vals = documents::avenant::valeurs_de_la_paie(ctx, compagnie, &ent, p, numero_porte)?;
     // L'ancien texte s'ecrit du modele avec les valeurs de la version partie, au mois compare (ou, pour un contrat sans
     // terme dont cette version n'avait pas encore ecrit ce mois, a son dernier mois d'avant : ses termes s'y reconduisent).
     let ancienne = match passee {
@@ -2012,7 +2013,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     let ancienne = ancienne.ok_or_else(|| {
         erreur(Classe::Refuse, format!("Le journal ne dit pas sur quelle version de l'engagement le contrat n° {} est parti : l'avenant ne peut pas citer son ancien texte.", numero_parti))
     })?;
-    let avant = documents::avenant::valeurs_de_la_paie(ctx, compagnie,&ent, &ancienne, numero_porte)?;
+    let avant = documents::avenant::valeurs_de_la_paie(ctx, compagnie, &ent, &ancienne, numero_porte)?;
     let modifs = documents::avenant::modifications(&modele, &avant, &vals)?;
     let numero = papiers.avenant_suivant;
     let partis = departs.papiers(salarie, numero_parti);
@@ -2061,7 +2062,7 @@ fn avenant_d_un_contrat_signe_ailleurs(ctx: &Contexte, compagnie: &VariablesDeLa
         None => ctx.aujourdhui.mois_civil(),
     };
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie,mois, None, &departs)?;
+    let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
     let Some(i) = etats::paie_du_contrat(&paies, salarie, numero)? else { return Ok(None) };
     let p = &paies[i];
     if !engagement::signe_ailleurs(&ctx.racine, &p.engagement)? {

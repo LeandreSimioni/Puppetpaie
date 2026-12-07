@@ -314,7 +314,6 @@ fn rapports(ctx: &Contexte, deja: &RegistreLu<BTreeSet<EmpreinteCourte>>) -> R<R
         RegistreLu::Lu(s) => s.contains(e),
         RegistreLu::Illisible(_) => false,
     };
-    // La comparaison de l'import ouvre la porte de sa compagnie, une fois pour toutes les paies importees.
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let comparaisons: Vec<Comparaison> = importes.iter().flat_map(|i| engagement::ecarts::comparer(compagnie, i, &comparee)).collect();
     // UNE PAIE COMPAREE AVEC CE QUI N'EST QUE PROPOSE (l'effectif d'une annee que la compagnie n'a pas dit :

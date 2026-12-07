@@ -3095,7 +3095,7 @@ pub fn mois_du_changement(compagnie: &VariablesDeLaCompagnie, v: &Valide, passee
     mois.sort();
     mois.dedup();
     // Ce que le contrat voit de chaque mois (`carte_du_contrat`), ses clauses.
-    let regles = compagnie.regles()?;
+    let regles = compagnie.regles();
     let garder = |x: Option<Carte>| -> R<Option<Carte>> { x.map(|c| carte_du_contrat(&regles, &c).map(|c| clauses_de(&c, mensuel))).transpose() };
     for m in mois {
         if garder(v.objet.vue(m)?)? != garder(ancien.vue(m)?)? {
@@ -3505,12 +3505,12 @@ pub(crate) const CLAUSES: [Champ; 16] = [
 
 /// LA CARTE TELLE QUE LE CONTRAT LA VOIT : sans les lignes d'une rubrique qui ne change pas le contrat
 /// (`droit::catalogue::ne_change_pas_le_contrat`), que la paie de la periode porte sans avenant.
-fn carte_du_contrat(regles: &droit::catalogue::Regles, c: &Carte) -> R<Carte> {
+fn carte_du_contrat(regles: &R<droit::catalogue::Regles>, c: &Carte) -> R<Carte> {
     let mut out = c.clone();
     if let Some(lignes) = &c.lignes {
         let mut gardees = Vec::with_capacity(lignes.len());
         for l in lignes {
-            if l.change_le_contrat(regles)? {
+            if l.change_le_contrat(regles.as_ref().map_err(Clone::clone)?)? {
                 gardees.push(l.clone());
             }
         }
@@ -3521,7 +3521,7 @@ fn carte_du_contrat(regles: &droit::catalogue::Regles, c: &Carte) -> R<Carte> {
 
 /// LA SAISIE TELLE QUE LE CONTRAT LA VOIT (`carte_du_contrat`) : sa carte et les faits de chaque mois ; ses avenants ne
 /// datent que des termes (`saisie::Groupe::Terme`), jamais des lignes, un fait.
-fn saisie_du_contrat(regles: &droit::catalogue::Regles, s: &stock::Saisie) -> R<stock::Saisie> {
+fn saisie_du_contrat(regles: &R<droit::catalogue::Regles>, s: &stock::Saisie) -> R<stock::Saisie> {
     let mut faits = BTreeMap::new();
     for (m, f) in &s.faits {
         faits.insert(*m, carte_du_contrat(regles, f)?);
@@ -3698,7 +3698,7 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
     // disque qui refuse remonte, `socle::echec::ou_son_refus`).
     let decision = (|| -> R<(AFaire, Option<&Papier>)> {
         let actuelle = v.objet.brut.valide.as_ref().and_then(|a| a.saisie.as_ref());
-        let regles = compagnie.regles()?;
+        let regles = compagnie.regles();
         let presente = actuelle.map(|s| saisie_du_contrat(&regles, s)).transpose()?;
         let mensuel = v.objet.mensuel()?;
         let change = |depuis: Option<VersionDeLEngagement>| change_depuis(ctx, compagnie, &regles, v, depuis, presente.as_ref(), mensuel);
@@ -3908,7 +3908,7 @@ pub enum AFaire {
 /// (`remuneration_changee`) quand son texte en change (`avenant_modifie` : une erreur remonte). `None` : un contrat signe
 /// hors du logiciel, compare a son premier mois : un terme date depuis.
 fn change_depuis(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, regles: &droit::catalogue::Regles, v: &Valide, depuis: Option<VersionDeLEngagement>,
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, regles: &R<droit::catalogue::Regles>, v: &Valide, depuis: Option<VersionDeLEngagement>,
     presente: Option<&stock::Saisie>, mensuel: bool,
 ) -> R<bool> {
     let Some(depuis) = depuis else {
@@ -3938,7 +3938,7 @@ fn change_depuis(
 /// (`retabli`) n'y entrent pas : ce qui arrive apres la signature ne change pas ce qui a ete convenu. Un mois que l'une
 /// des deux n'a pas ne se compare pas : ses clauses le disent. L'avenant ne se demande que s'il modifie un article
 /// (`avenant_modifie`).
-fn remuneration_changee(o: &Objet, compagnie: &VariablesDeLaCompagnie, regles: &droit::catalogue::Regles, passee: stock::Version, actuelle: Option<&stock::Validation>) -> R<bool> {
+fn remuneration_changee(o: &Objet, compagnie: &VariablesDeLaCompagnie, regles: &R<droit::catalogue::Regles>, passee: stock::Version, actuelle: Option<&stock::Validation>) -> R<bool> {
     let Some(actuelle) = actuelle else { return Ok(false) };
     let du_contrat = |p: &PaieEcrite, m: Mois| -> R<Vec<crate::calcul::LigneBrut>> {
         let mut out = Vec::new();
@@ -3946,7 +3946,7 @@ fn remuneration_changee(o: &Objet, compagnie: &VariablesDeLaCompagnie, regles: &
             if l.arret_de_travail || l.retabli || compagnie.rubrique(&l.code, &m.premier_jour())?.suspension {
                 continue;
             }
-            if !droit::catalogue::ne_change_pas_le_contrat(&regles.de(&l.code))? {
+            if !droit::catalogue::ne_change_pas_le_contrat(&regles.as_ref().map_err(Clone::clone)?.de(&l.code))? {
                 out.push(crate::calcul::LigneBrut { heures_faites: None, libelle: String::new(), ..l.clone() });
             }
         }

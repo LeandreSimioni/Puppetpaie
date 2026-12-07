@@ -1032,18 +1032,17 @@ pub(crate) fn jours_des_lignes(lignes: &[LignePaie], planning: bool) -> Vec<Date
 pub(crate) fn lignes_du_planning(racine: &Path, source: &[LignePaie], mois: Mois) -> R<Vec<LignePaie>> {
     let mois_de = |x: &DateDeLigne| x.jour().mois_civil();
     let mut lignes = Vec::new();
-    // Le catalogue se demande a la premiere ligne qui a des jours ici (la lecture d'un engagement, `stock::Objet::vue`).
-    let mut catalogues = None;
-    for l in source {
-        let dedans: Vec<DateDeLigne> = l.planning().iter().filter(|x| mois_de(x) == mois).cloned().collect();
-        let apres: Vec<DateDeLigne> = l.planning().iter().filter(|x| mois_de(x) > mois).cloned().collect();
-        if dedans.is_empty() && apres.is_empty() {
-            continue;
-        }
-        let catalogue = match &catalogues {
-            Some(c) => std::sync::Arc::clone(c),
-            None => catalogues.insert(droit::catalogue::catalogues(racine)?).clone(),
-        };
+    let avec_des_jours: Vec<(&LignePaie, Vec<DateDeLigne>, Vec<DateDeLigne>)> = source
+        .iter()
+        .map(|l| (l, l.planning().iter().filter(|x| mois_de(x) == mois).cloned().collect::<Vec<_>>(), l.planning().iter().filter(|x| mois_de(x) > mois).cloned().collect::<Vec<_>>()))
+        .filter(|(_, dedans, apres)| !dedans.is_empty() || !apres.is_empty())
+        .collect();
+    // Seule une ligne qui a des jours ici lit sa rubrique.
+    if avec_des_jours.is_empty() {
+        return Ok(lignes);
+    }
+    let catalogue = droit::catalogue::catalogues(racine)?;
+    for (l, dedans, apres) in avec_des_jours {
         let r = catalogue.rubrique(l.rubrique(), &mois.dernier_jour())?;
         let unite = r.unite;
         let par_dates = ligne::QuantiteDeLigne::par_dates(&r, dedans.len());

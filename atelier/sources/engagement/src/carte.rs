@@ -1644,7 +1644,6 @@ fn sans_le_planning_d_apres_la_rupture(b: &mut Brouillon, avant: &Carte, qui: &i
 /// (`minima::niveaux_a_dire`), pour son metier, sinon celui de la fiche de son salarie, comme la carte rendue le lit. Un
 /// autre se refuse en nommant la case et ses choix ; `qui` : le salarie que le refus nomme, `nature` : celle de la carte.
 /// `false` : la carte n'ouvre plus la case (aucun choix) et le niveau n'est pas `dit` a l'instant ; il est a effacer.
-#[allow(clippy::too_many_arguments)]
 fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, compagnie: &VariablesDeLaCompagnie, mois: socle::mois::Mois, nature: NatureDeContrat, c: &Carte, qui: &str, dit: bool) -> R<bool> {
     let Some(niveau) = &c.niveau else { return Ok(true) };
     let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;

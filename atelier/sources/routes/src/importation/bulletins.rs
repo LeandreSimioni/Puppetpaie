@@ -2434,16 +2434,17 @@ fn lignes_imprimees(b: &BulletinLu, racine: &Path) -> R<Result<Vec<engagement::i
     use engagement::importe::LigneImprimee;
     use engagement::ligne::PaiementDeLigne;
     let mut out = Vec::new();
-    // Une piece deposee se lit a la racine qui la lit (l'import, avant toute porte de geste) : son catalogue une fois.
-    let catalogues = droit::catalogue::catalogues(racine)?;
+    // Une piece deposee se lit a la racine qui la lit (l'import, avant toute porte de geste) : son catalogue ne refuse
+    // que la ligne qui le lit.
+    let catalogues = droit::catalogue::catalogues(racine);
     for l in &b.lignes {
         let paiement = match (&l.rubrique, l.quantite, l.taux) {
-            (Some(code), Some(q), Some(t)) => match PaiementDeLigne::imprime(catalogues.rubrique(code, &b.periode.fin())?.unite, q, t) {
+            (Some(code), Some(q), Some(t)) => match PaiementDeLigne::imprime(catalogues.clone()?.rubrique(code, &b.periode.fin())?.unite, q, t) {
                 Ok(p) => Some(p),
                 Err(e) => return Ok(Err(format!("la ligne « {} » ne se lit pas : {}", l.libelle, e))),
             },
             // Une ligne a l'heure qui n'imprime que ses heures (« (3 h) ») : ses heures sont sa quantite.
-            (Some(code), None, Some(t)) => match (catalogues.rubrique(code, &b.periode.fin())?.unite, l.heures_imprimees) {
+            (Some(code), None, Some(t)) => match (catalogues.clone()?.rubrique(code, &b.periode.fin())?.unite, l.heures_imprimees) {
                 (droit::catalogue::Unite::Heure, Some(h)) => Some(PaiementDeLigne::Heures(h, t.grandeur())),
                 _ => None,
             },

@@ -469,9 +469,10 @@ fn rattraper_l_horloge(racine: &Path, d: HorlogeFictive, aujourdhui: Option<Jour
     // refuse se regarde a chaque ouverture ; un signalement qui attend la saisie (`fins_a_signaler`, `a_saisir` : une case
     // de la carte vide) est a la personne, et les rappels le lui disent : le mois se rouvre quand sa saisie change
     // (`empreinte_du_mois`).
+    let compagnie = &variables_de_la_compagnie(racine);
     for le_mois in echus {
         let ctx = d.contexte()?;
-        if mois_fait(&ctx, &variables_de_la_compagnie(&ctx.racine), le_mois, jour)? {
+        if mois_fait(&ctx, compagnie, le_mois, jour)? {
             clos.insert(le_mois, empreinte_du_mois(racine, le_mois)?);
         } else {
             clos.remove(&le_mois);

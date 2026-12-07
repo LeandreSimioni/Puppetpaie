@@ -318,7 +318,6 @@ pub(crate) fn valider_engagement(ctx: &Contexte, carte: ChargeValider) -> R<Vali
     let ChargeValider { mois, engagement: id } = carte;
     let _verrou = crate::mois::avant_d_ecrire(ctx, mois)?;
     let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
-    // La porte de la compagnie s'ouvre a l'entree du geste (`engagement::variables`), une fois.
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     // LE VERSEMENT DE RAPPELS D'UN CONTRAT FINI se valide par son chemin (`engagement::etats::valider_le_versement`).
     if let Some(v) = engagement::etats::versement_designe(ctx, mois, &id)? {
@@ -373,7 +372,6 @@ pub(crate) fn valider_engagement(ctx: &Contexte, carte: ChargeValider) -> R<Vali
 /// avant PuppetPaie, d'un exercice clos ; un jour qui n'est pas un jour du contrat dans ce mois ; un changement que la
 /// norme ne permet plus de declarer (`crate::regularisation::refus_non_declarable`) ; une saisie qui ne se calcule pas.
 fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<socle::date::Jour>)) -> R<Modification> {
-    // La porte de la compagnie s'ouvre a l'entree du geste (`engagement::variables`), une fois.
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let ChargeModifier { mois, engagement: id, changements, confirme } = charge;
     let _verrou = crate::mois::avant_d_ecrire(ctx, mois)?;
@@ -437,7 +435,6 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
 /// declare avertit d'abord, avec ce qui arrive a la DSN de son mois (`la_dsn_qui_change`). Refus, rien d'ecrit : un
 /// versement en saisie (il se valide), une carte qui ne verse plus seulement des rappels de ce contrat, un calcul qui
 /// refuse.
-#[allow(clippy::too_many_arguments)]
 fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, id: Identite, v: engagement::etats::CarteDeVersement, changements: Changements, confirme: bool) -> R<Modification> {
     let qui = crate::mois::qui_de_la_carte(ctx, &v.carte);
     if v.versement.valide.is_none() {

@@ -352,14 +352,15 @@ fn pour_demarrer(ctx: &Contexte) -> DemarrageLu {
 /// Une route de ce module.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
+    let compagnie = || variables_de_la_compagnie(&ctx.racine);
     match porte.route {
         Route::Rappels => {
             let SansCharge {} = charge.lire()?;
-            en_json(rappels(ctx, &variables_de_la_compagnie(&ctx.racine), &pour_demarrer(ctx))?)
+            en_json(rappels(ctx, &compagnie(), &pour_demarrer(ctx))?)
         }
         Route::Echeancier => {
             let SansCharge {} = charge.lire()?;
-            en_json(echeancier(ctx, &variables_de_la_compagnie(&ctx.racine))?)
+            en_json(echeancier(ctx, &compagnie())?)
         }
         Route::EcheanceFaite => en_json(echeance_faite(ctx, charge.lire()?)?),
         Route::MessageLu => en_json(crate::messages::noter_lu(ctx, charge.lire()?)?),

@@ -984,7 +984,6 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
 /// Ce que les conseils de saisie auraient change aux paies de ce salarie sur la fenetre : (heures, jours d'allocation,
 /// avant arrondi). Chaque mois de la fenetre se lit dans les paies ecrites de ses engagements valides
 /// (`engagement::etats::validees_du_mois`) : rien ne se recalcule ; un mois sans engagement valide n'en a pas.
-#[allow(clippy::too_many_arguments)]
 fn gains_sur_la_fenetre(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cle: &droit::contexte::IdSalarie, f: &Periode, a30: &ActiviteReprise, annexe: Annexe, departs: &engagement::departs::Departs) -> R<(Heures, Jours)> {
     let c = Constantes::lire(&ctx.racine, &ctx.lue_au)?;
     let heures_cachet = c.heures_par_cachet;

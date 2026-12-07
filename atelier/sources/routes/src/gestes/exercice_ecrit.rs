@@ -240,13 +240,14 @@ pub(crate) fn export_compta(ctx: &Contexte, annee: Annee, du: u32, au: u32, ecri
     let mut avert: Vec<String> = Vec::new();
     let mut ecritures: Vec<Ecriture> = Vec::new();
     let ecrits = documents::sorties_du_mois::mois_des_sorties(&ctx.racine)?;
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for &m in &mois {
         if !ecrits.contains(&m) {
             avert.push(format!("{} : saisi mais jamais écrit (pas de bulletin) -- pris quand même, depuis la saisie.", m));
         } else if !dsn_acceptee(ctx, m)? {
             avert.push(format!("{} : pas de DSN réelle acceptée au journal.", m));
         }
-        let (du_mois, non_portees) = ecritures_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), m, &plan, &departs)?;
+        let (du_mois, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, &departs)?;
         ecritures.extend(du_mois);
         avert.extend(non_portees);
     }

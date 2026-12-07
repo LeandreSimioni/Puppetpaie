@@ -521,8 +521,6 @@ struct Trouve {
 /// Une route de ce module.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
-    // La porte de la compagnie s'ouvre a l'entree de la route qui la lit, une fois pour le geste
-    // (`engagement::variables`) : tout ce que la route appelle la recoit.
     let compagnie = || variables_de_la_compagnie(&ctx.racine);
     match porte.route {
         Route::Saisie => en_json(saisie(ctx, &compagnie(), charge.lire::<ChargeMois>()?.mois)?),
@@ -1772,7 +1770,7 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
         (Some(a), Some((b, p))) => (a, b, p),
         _ => return Err(socle::refus!("{} : l'engagement visé n'a pas de paie calculée.", texte)),
     };
-    let vue = vue_paie(ctx, compagnie, paie, i, &c.engagement, &v.saisie,&lignes_preremplies(ctx, compagnie, &v.saisie), &engagement::proposees::lignes_par_rubrique(&ctx.racine)?)?;
+    let vue = vue_paie(ctx, compagnie, paie, i, &c.engagement, &v.saisie, &lignes_preremplies(ctx, compagnie, &v.saisie), &engagement::proposees::lignes_par_rubrique(&ctx.racine)?)?;
     let atteint = v.atteint.au_centime();
     let mut change = ce_qui_a_change(avant, apres, i);
     // Une ligne visee seule change seule : une autre ligne au tarif de la convention, que la visee calcule a son taux,
@@ -2932,7 +2930,6 @@ impl FauteDesLignes {
 /// faute qui les en empeche (`FauteDesLignes`), que la carte dit ; le disque qui refuse remonte (`Echec::vient_du_disque`).
 /// `du_versement` : le contrat fini dont la carte est le versement de rappels (`carte_du_versement`) ; `None` : la carte
 /// d'un engagement.
-#[allow(clippy::too_many_arguments)]
 fn lignes_rendues(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, paie: Option<&Paie>, du_versement: Option<&engagement::numeros::NumeroContrat>,
 ) -> R<Result<Vec<LigneRendue>, FauteDesLignes>> {
@@ -2942,7 +2939,6 @@ fn lignes_rendues(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn lignes_ou_leur_faute(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, paie: Option<&Paie>, du_versement: Option<&engagement::numeros::NumeroContrat>,
 ) -> Result<Vec<LigneRendue>, FauteDesLignes> {
@@ -3333,7 +3329,6 @@ fn avec_les_pourcentages(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lig
 
 /// `avec_les_pourcentages`, qui ne ferme rien : ce qui ne se lit pas va a `fautes` (`ou_vide`), et la ligne neuve prend
 /// ce que le mois pre-remplit.
-#[allow(clippy::too_many_arguments)]
 fn lignes_du_metier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: LignesPreremplies, e: &SaisieCarte, code: Option<&droit::emplois::CodeEmploi>, mois: Mois, fautes: &mut Vec<String>) -> LignesPreremplies {
     match avec_les_pourcentages(ctx, compagnie, &lignes, e, code, mois) {
         Ok(l) => l,

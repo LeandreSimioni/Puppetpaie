@@ -187,7 +187,6 @@ impl Dite for ConventionDuMetier {
 /// Une route de ce module, branchee sur l'enveloppe.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
-        // La porte de la compagnie s'ouvre a l'entree de la route (`engagement::variables`).
         Route::ConventionDuMetier => en_json(convention_du_metier(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.racine), charge.lire()?)?),
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }

@@ -272,7 +272,6 @@ impl std::fmt::Display for NumeroDEcriture {
 fn ecritures_de(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, departs: &engagement::departs::Departs) -> R<(Vec<Ecriture>, Plan, String)> {
     let (plan, origine) = crate::plan_comptable::plan(ctx)?;
     let mut out = Vec::new();
-    // L'export est un document : il ouvre la porte de sa compagnie, une fois pour tous ses mois.
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for &m in &p.mois {
         let (ecritures, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, departs)?;
@@ -1661,7 +1660,6 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // brut) : le total est alors incomplet, et, la ou un montant se calcule (une part taxee dite), le calcul comme sa
     // conclusion le redisent.
     let mut ecartees = false;
-    // L'etat est un document : il ouvre la porte de sa compagnie, une fois pour tous ses mois.
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for m in p.mois.clone() {
         // (cle, nom du salarie, brut, assiette) de chaque paie que l'etat compte.

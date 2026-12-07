@@ -107,11 +107,12 @@ pub const ROUTES: &[Fiche] = &[
 /// Une route de ce module, branchee sur l'enveloppe.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
+    let compagnie = || variables_de_la_compagnie(&ctx.racine);
     match porte.route {
-        Route::EnvoiApercu => en_json(envoi_apercu(ctx, &variables_de_la_compagnie(&ctx.racine), charge.lire::<ChargeMois>()?.mois)?),
-        Route::EnvoyerDocuments => en_json(envoyer_documents(ctx, &variables_de_la_compagnie(&ctx.racine), charge.lire()?, charge.mot_de_passe(), &mut || client_courriel(ctx))?),
-        Route::DocumentsImprimer => en_json(documents_imprimer(ctx, &variables_de_la_compagnie(&ctx.racine), charge.lire()?, INTERFACE)?),
-        Route::PiecePartie => en_json(piece_partie(ctx, &variables_de_la_compagnie(&ctx.racine), charge.lire()?)?),
+        Route::EnvoiApercu => en_json(envoi_apercu(ctx, &compagnie(), charge.lire::<ChargeMois>()?.mois)?),
+        Route::EnvoyerDocuments => en_json(envoyer_documents(ctx, &compagnie(), charge.lire()?, charge.mot_de_passe(), &mut || client_courriel(ctx))?),
+        Route::DocumentsImprimer => en_json(documents_imprimer(ctx, &compagnie(), charge.lire()?, INTERFACE)?),
+        Route::PiecePartie => en_json(piece_partie(ctx, &compagnie(), charge.lire()?)?),
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
 }

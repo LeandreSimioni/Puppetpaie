@@ -841,7 +841,6 @@ pub fn lignes_du_plan(ctx: &Contexte) -> R<Vec<LigneMontree>> {
     out.push(LigneMontree { ligne: LigneDuPlan::AvantagesEnNature, libelle: plan.avantages_en_nature.libelle.clone(), comptes: tiers(&plan.avantages_en_nature.compte) });
     out.push(LigneMontree { ligne: LigneDuPlan::Net, libelle: plan.net.libelle.clone(), comptes: tiers(&plan.net.compte) });
     out.push(LigneMontree { ligne: LigneDuPlan::Pas, libelle: plan.pas.libelle.clone(), comptes: tiers(&plan.pas.compte) });
-    // La page du plan ouvre la porte de sa compagnie, une fois pour toutes ses retenues.
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for (k, r) in plan.retenues.iter() {
         out.push(LigneMontree { ligne: LigneDuPlan::Retenue(k.clone()), libelle: libelle_de_la_retenue(ctx, compagnie, k, r)?, comptes: tiers(&r.compte) });

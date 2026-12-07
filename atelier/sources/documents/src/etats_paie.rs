@@ -214,8 +214,7 @@ pub fn charger_mois(ctx: &Contexte, compagnie: &engagement::variables::Variables
         .ok_or_else(|| erreur(Classe::Refuse, format!("{} : aucun engagement ne touche ce mois.", mois)))
 }
 
-/// Les paies validees d'un mois, lues une fois par export. L'export est un document : sa lecture ouvre la porte de sa
-/// compagnie (`engagement::variables`), une fois.
+/// Les paies validees d'un mois, lues une fois par export.
 pub struct Lecture<'a> {
     ctx: &'a Contexte,
     compagnie: engagement::variables::VariablesDeLaCompagnie,
@@ -695,7 +694,6 @@ fn livre_lu(ctx: &Contexte, d: &Demande) -> R<(LivreDePaie, Vec<engagement::etat
     let p = Periode::pour(ctx, quand, true)?;
     let (mut lignes, mut avert, mut sans_pas, mut sans_numeros) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut a_dire: Vec<engagement::etats::PaieDeCote> = Vec::new();
-    // Le livre est un document : il ouvre la porte de sa compagnie, une fois pour tous ses mois.
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for &m in &p.mois {
         let (l_m, sans, figes, non_comptees) = lignes_du_mois(ctx, compagnie, m, d.coordonnees, &d.departs)?;

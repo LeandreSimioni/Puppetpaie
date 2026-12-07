@@ -5211,7 +5211,6 @@ contrat : {}. Rien n'est écrit.",
 /// l'assiette de son solde.
 const CTP_TAXE_PRINCIPALE: CodeCtp = CodeCtp::du_moteur("992");
 
-#[allow(clippy::too_many_arguments)]
 fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, orgs: &Organismes, bar: &Pile, nic: &Nic, departs: &engagement::departs::Departs) -> R<Option<SoldeTa>> {
     if mois.numero() != 4 {
         return Ok(None);
@@ -5456,7 +5455,6 @@ fn bareme_du_nic(ctx: &Contexte, lue: &bareme::EntrepriseLue, nic: &Nic, mois: M
 /// de ce mois telle que la version sur laquelle elle est partie l'a ecrite (`engagement::etats::paie_declaree`) ; son
 /// bloc 40 s'ecrit comme il s'est ecrit ce mois-la, de la fiche du salarie telle que ce calcul l'a lue. `etats` : les
 /// engagements de `mois` ; `None` : rien de declare.
-#[allow(clippy::too_many_arguments)]
 fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie, mois: Mois, etats: &[engagement::etats::Etat], departs: &engagement::departs::Departs, orgs: &Organismes) -> R<Option<crate::changements_contrat::Declare>> {
     // Un contrat sans numero n'a rien declare : le numero est la cle de ce qui est parti.
     let Some(numero) = p.engagement.numero.clone() else { return Ok(None) };

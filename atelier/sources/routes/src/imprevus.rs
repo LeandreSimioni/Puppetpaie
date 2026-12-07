@@ -2645,7 +2645,7 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         .into_iter()
         .map(|saisi| declarations::dsn::Arret { saisi })
         .collect();
-    let (texte, trace) = declarations::fctu::generer(ctx, compagnie, &paie, &fin, &options, &arrets,&envois::journal::lu(&ctx.racine).map(|j| j.departs)?).map_err(echec_fctu)?;
+    let (texte, trace) = declarations::fctu::generer(ctx, compagnie, &paie, &fin, &options, &arrets, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?).map_err(echec_fctu)?;
     declarations::dsn::ecrire(&texte, &cible)?;
     Ok((cible, trace))
     })?;
@@ -2799,7 +2799,7 @@ pub(crate) fn signaler_l_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         mode: MODE_DU_FICHIER,
         date_constitution: Some(constitution),
     };
-    let (texte, trace) = signalement::generer(ctx, compagnie, &dsn_arret,&options, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?).map_err(echec_fctu)?;
+    let (texte, trace) = signalement::generer(ctx, compagnie, &dsn_arret, &options, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?).map_err(echec_fctu)?;
     declarations::dsn::ecrire(&texte, &cible)?;
     Ok((cible, trace))
     })?;

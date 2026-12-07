@@ -272,14 +272,14 @@ impl MensuellesVues {
 /// L'ordre d'une mensuelle « au cours du mois courant », lu sur la plate-forme. Cahier technique DSN 2026.1, p. 136
 /// (`atelier/reference/norme-dsn/texte/bloc-S20.G00.05.txt`) : le numero d'ordre « permet d'identifier le rang de
 /// constitution d'une declaration au cours du mois courant. Pour une Mensuelle, ce numero est remis a zero a chaque
-/// premier jour de mois civil » ; et B1-208-11 (`dsn::generer`) compare le rang « AAAAMM + ordre » au
+/// premier jour de mois civil » ; et B1-208-11 (`dsn::fabriquer`) compare le rang « AAAAMM + ordre » au
 /// « dernier ordre accepte ». La plate-forme se souvient de tout ce qui est parti sous le SIREN, d'ou qu'il vienne
 /// (l'atelier, un autre poste) ; le journal du dossier ne sait que ce qu'il a envoye.
 ///
 /// Deux lectures, sur les bilans de nature 11 archives dans `retours/` pour ce SIREN et cette base (`essai_reel`) :
 /// - l'ordre de chaque mensuelle (nature 01) recue le mois `constitution`. Le mois de reception du bilan
 ///   (`date_reception`) tient lieu de mois de constitution : la date de constitution est le jour meme ou le fichier
-///   s'ecrit (`dsn::generer`), et un fichier se depose ce jour-la ou plus tard ; la lecture ne peut donc que surestimer
+///   s'ecrit (`dsn::fabriquer`), et un fichier se depose ce jour-la ou plus tard ; la lecture ne peut donc que surestimer
 ///   l'ordre (un fichier ecrit le 31 et depose le 1er compte pour le mois suivant), jamais le sous-estimer, et trop
 ///   grand ne coute rien ;
 /// - le rang que la plate-forme cite dans un refus (« d'ordre 20261021 inferieur (ou egal) au dernier ordre accepte
