@@ -211,8 +211,16 @@ La règle est dans `AGENTS.md` (« On ne calcule que ce qu'on montre »). Sa for
 - **Le calcul d'une paie reçoit ses variables typées** (ses cartes, ses paies d'avant, les fiches, le barème, la
   configuration), jamais le dossier : la crate du calcul ne dépend d'aucune crate qui lit le disque, et un test de
   structure le vérifie sur son `Cargo.toml`.
+- **Chaque rubrique est une petite mécanique** (AGENTS, « Chaque rubrique est une petite mécanique ») : un type de ses
+  entrées, les plus petites possible et typées, et une fonction pure qui rend sa ligne (son montant, sa phrase) ou son
+  refus ; la mécanique d'une rubrique se choisit par un `match` sur sa règle, à un seul endroit (`FRAIS_LIMITES` en est
+  le premier modèle). Le repas ne reçoit que son montant, son nombre, ses cases cochées et les deux limites du barème de
+  son jour : ni le salarié, ni ses autres cartes. Pas de trait, pas de macro, pas de graphe de dépendances.
+- **La carte se rend en deux parts indépendantes** : ses lignes, chacune avec son résultat ou son refus, refaites à
+  chaque touche (le piano) ; puis sa paie (le net), qui se garde en affiche. Ce qui manque à la paie (un spectacle) ne
+  retire pas la phrase d'une ligne qui ne le lit pas.
 - **Une affiche** est le résultat gardé d'un calcul, d'abord la paie d'un engagement sur un mois (environ une
-  milliseconde : on ne découpe pas plus fin). Elle se garde avec la date et la taille des fichiers d'où viennent ses
+  milliseconde). Elle se garde avec la date et la taille des fichiers d'où viennent ses
   variables, dans le dossier de la compagnie, et ne se recalcule que si l'une a changé : la page et la ligne de commande
   la retrouvent de même.
 - **Une route ne demande que les affiches qu'elle montre** ; chacune a son résultat ou son refus, et le mois les
