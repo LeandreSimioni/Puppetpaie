@@ -46,8 +46,9 @@ fn exigee_en_attente() -> R<Option<String>> {
 
 /// UN HUMAIN DOIT-IL TAPER LE MOT DE PASSE DU LOGICIEL pour cet acte réel, avant qu'il se prépare ? Oui quand rien ne le
 /// prouve déjà (`preuve` sans forme ni mot de passe) et que l'acte part pour de bon : une compagnie fictive n'a rien à
-/// prouver, et le binaire de l'atelier refuse tout acte réel sans rien demander (`verifier_preuve`). Le mot de passe se
-/// tape alors hors de toute marche (`routes::guichet`), et l'acte se prépare avec lui.
+/// prouver, et le binaire de l'atelier refuse tout acte réel sans rien demander (`verifier_preuve`). Ce que la preuve
+/// refuserait quoi qu'on tape (`refus_avant_la_preuve`) se refuse ici, à sa place, sans rien faire taper. Le mot de passe
+/// se tape alors hors de toute marche (`routes::guichet`), et l'acte se prépare avec lui.
 pub fn a_taper(ctx: &Contexte, preuve: Option<&Preuve>) -> R<bool> {
     if cfg!(feature = "atelier") {
         return Ok(false);
@@ -55,7 +56,28 @@ pub fn a_taper(ctx: &Contexte, preuve: Option<&Preuve>) -> R<bool> {
     if preuve.is_some_and(|p| p.donnee.is_some() || p.motdepasse.as_ref().is_some_and(|m| !m.devoiler().is_empty())) {
         return Ok(false);
     }
-    Ok(!crate::bridage::branchement(&ctx.racine)?.joue())
+    if crate::bridage::branchement(&ctx.racine)?.joue() {
+        return Ok(false);
+    }
+    #[cfg(not(feature = "atelier"))]
+    refus_avant_la_preuve(ctx)?;
+    Ok(true)
+}
+
+/// CE QUE LA PREUVE D'UN ACTE REEL REFUSE QUOI QU'ON TAPE : une version exigée qui attend d'être appliquée (l'ancienne
+/// ferait une déclaration fausse), un coffre sans mot de passe du logiciel posé.
+#[cfg(not(feature = "atelier"))]
+fn refus_avant_la_preuve(ctx: &Contexte) -> R<()> {
+    if let Some(presse) = exigee_en_attente()? {
+        return Err(erreur(Classe::VersionExigee, format!("Rien n'est parti : {}.", presse)));
+    }
+    if !crate::coffre::Coffre::du_poste(&ctx.racine).ouverture_exigee()? {
+        return Err(erreur(
+            Classe::PreuveInsuffisante,
+            "Aucun mot de passe du logiciel n'est posé : rien ne peut partir en réel. Le poser d'abord : la fenêtre PuppetPaie le demande à sa première ouverture. Rien n'est parti.",
+        ));
+    }
+    Ok(())
 }
 
 /// La forme de preuve retenue, ou un refus. Aucun acte sans elle.
@@ -96,17 +118,8 @@ fn verifier_preuve_du_logiciel(ctx: &Contexte, preuve: Option<&Preuve>, demande:
     if crate::bridage::branchement(&ctx.racine)?.joue() {
         return Ok("fictive".into());
     }
-    // Une version EXIGEE attend d'etre appliquee : l'ancienne ferait une declaration fausse.
-    if let Some(presse) = exigee_en_attente()? {
-        return Err(erreur(Classe::VersionExigee, format!("Rien n'est parti : {}.", presse)));
-    }
+    refus_avant_la_preuve(ctx)?;
     let coffre = crate::coffre::Coffre::du_poste(&ctx.racine);
-    if !coffre.ouverture_exigee()? {
-        return Err(erreur(
-            Classe::PreuveInsuffisante,
-            "Aucun mot de passe du logiciel n'est posé : rien ne peut partir en réel. Le poser d'abord : la fenêtre PuppetPaie le demande à sa première ouverture. Rien n'est parti.",
-        ));
-    }
     let Some(preuve) = preuve.filter(|p| p.motdepasse.as_ref().is_some_and(|m| !m.devoiler().is_empty())) else {
         // Rien n'a ete tape pour cette charge : c'est le moteur qui demande, a un humain, ou il refuse.
         return match crate::demande::autoriser_acte(&ctx.racine, demande) {
