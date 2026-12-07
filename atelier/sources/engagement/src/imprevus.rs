@@ -604,14 +604,14 @@ pub fn suspensions_du_mois(ctx: &Contexte, paie: &crate::calcul::Paie, mois: Moi
 /// remunere (`permanents-base.json`, `suspensions.motifs`, `remunere`), quand elles couvrent a elles toutes chaque jour de
 /// [debut, fin] ; vide sinon. Un mois traverse en partie n'est pas entierement suspendu.
 pub fn suspendu_sans_remuneration(
-    imprevus: Vec<Imprevu>,
+    racine: &Path,
     cle: &IdSalarie,
     numero: Option<&NumeroContrat>,
     contrat_debut: &Jour,
     periode: &Periode,
 ) -> R<Vec<Imprevu>> {
     let mut siennes = Vec::new();
-    for imp in imprevus {
+    for imp in du_salarie(racine, cle)? {
         let Some(code) = imp.suspension().map(|s| s.motif) else { continue };
         if !du_contrat(&imp, cle, numero, contrat_debut)? || !croise(&imp, periode)? {
             continue;

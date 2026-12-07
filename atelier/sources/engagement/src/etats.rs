@@ -1600,7 +1600,7 @@ pub fn empreinte_des_paies_validees_regularisees(ctx: &Contexte, mois: Mois, sal
 /// lecture notee est la leur (`paies-intermittentes <mois> <salarie>`, `empreinte_des_paies_validees_intermittentes`).
 /// Les versements de rappels valides de `mois` de ses contrats d'intermittent finis en sont aussi : leurs rappels sont des
 /// remunerations de l'annee (`calcul::ajouter_a_la_retraite_de_l_annee`).
-pub fn paies_validees_intermittentes(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Vec<Paie>> {
+pub(crate) fn paies_validees_intermittentes(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Vec<Paie>> {
     verse_au_salarie(ctx, mois, salarie)?.intermittentes()
 }
 
@@ -1640,10 +1640,10 @@ impl PaieAnterieure {
 /// LIT (`PaieAnterieure`) : ses paies validees (`paies_validees`), puis ses paies reprises d'un ancien logiciel, telles
 /// que leurs pieces les disent (`importe::reprises_du_salarie`). Les textes que ces calculs appliquent parlent de la
 /// remuneration versee, quel que soit le logiciel qui l'a calculee : les paies de l'ancien logiciel y comptent comme les
-/// siennes. Le lisent, par `conges::paies_versees` : le salaire des indemnites journalieres (`maintien::ij_de_principe`),
-/// le salaire de reference et la remuneration du contrat du solde de tout compte (`solde`), les heures supplementaires de
-/// l'annee (`conges::cumul_de_l_annee`) ; et le calcul d'une paie, par sa porte (`variables::variables_de_la_paie`), pour
-/// ses cumuls de l'annee civile. Le compteur de conges ne lit que les validees : ce que l'ancien logiciel en avait, la
+/// siennes. Le lisent, par la seule porte du passe d'un salarie (`variables::VariablesDUnePaie::versees`) : le salaire
+/// des indemnites journalieres (`maintien::ij_de_principe`), le salaire de reference et la remuneration du contrat du
+/// solde de tout compte (`solde`), les cumuls de l'annee civile (`conges::cumul_de_l_annee`, les transports, les
+/// kilometres) et le calcul d'une paie. Le compteur de conges ne lit que les validees : ce que l'ancien logiciel en avait, la
 /// fiche le reprend (`conges_reprise`).
 ///
 /// Le calcul qui les lit note l'empreinte des paies reprises (`reprises <mois> <salarie>`,
@@ -1652,7 +1652,7 @@ impl PaieAnterieure {
 ///
 /// CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS (`IdentiteDePaie::payee_par`) : une paie reprise qu'une paie validee ici
 /// paie aussi n'est pas lue ; la paie d'ici fait foi.
-pub fn paies_du_salarie(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Vec<PaieAnterieure>> {
+pub(crate) fn paies_du_salarie(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Vec<PaieAnterieure>> {
     verse_au_salarie(ctx, mois, salarie)?.du_salarie()
 }
 

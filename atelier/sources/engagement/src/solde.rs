@@ -7,7 +7,7 @@ use droit::fiche::Lue;
 use droit::clauses;
 use droit::conges::jours_ouvrables;
 use crate::conges::{
-    avertir, brut_non_dit, compteur_conges, debut_de, info, jours_dits, jours_ouvrables_de, paies_versees, qui,
+    avertir, brut_non_dit, compteur_conges, debut_de, info, jours_dits, jours_ouvrables_de, qui,
     salarie_de, taux_au_montant,
 };
 use crate::saisie::Carte;
@@ -722,7 +722,7 @@ fn delai_de_prevenance(
     let (mut fraction, mut jours) = (Coefficient::ZERO, Jours::ZERO);
     for mois_de_j in non_effectue.mois() {
         let Some(dans_le_mois) = non_effectue.croise(&Periode::du_mois(mois_de_j)) else { continue };
-        let horaire = crate::conges::horaire_du_mois(ctx, au, salarie_de(e)?, &debut, mois_de_j, &|| crate::stock::objets(&ctx.racine))?;
+        let horaire = crate::conges::horaire_du_mois(ctx, au, salarie_de(e)?, &debut, mois_de_j)?;
         let part = droit::periodes::part_du_mois(&dans_le_mois, mois_de_j, droit::periodes::RegleDuMoisIncomplet::HoraireReel, &horaire)?;
         fraction += part.fraction;
         jours += part.jours;
@@ -1484,7 +1484,7 @@ fn remuneration_du_contrat(ctx: &Contexte, e: &Carte, mois: Mois, ce_mois: Monta
 }
 
 /// LE BRUT VERSE AU SALARIE `salarie` DE LA CARTE `e` EN `m`, UN MOIS QUE LE DEBUT `debut` DE SON CONTRAT FAIT COMPTER : la somme des bruts de
-/// ses paies telles qu'un calcul d'un autre mois les lit (`conges::paies_versees`, le seul chemin) -- validees ici, ou
+/// ses paies telles qu'un calcul d'un autre mois les lit (`variables::VariablesDUnePaie::versees`, le seul chemin) -- validees ici, ou
 /// calculees comme leur validation les calculera pour la carte d'un engagement en saisie, et pour elle seule
 /// (`etats::CommeALaValidation`, ouvert par `charger_donnees`, `etats::pour_la_carte`) ou en cours de validation (ses mois deja calcules), et reprises de l'ancien logiciel. Le salaire de
 /// reference et la remuneration du contrat le lisent, et lui seul.
@@ -1500,7 +1500,7 @@ fn brut_d_un_mois_de_service(
     m: Mois,
     debut: socle::date::Jour,
 ) -> R<Result<Montant, String>> {
-    let paies = paies_versees(ctx, m, salarie)?;
+    let paies = crate::variables::variables_de_la_paie(ctx, salarie).versees(m)?;
     if paies.is_empty() {
         return Ok(Err(format!(
             "{} compte pour {} (le début du contrat : le {}), et aucune paie de ce mois n'est connue, ni validée ici ni reprise de \

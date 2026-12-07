@@ -107,7 +107,7 @@ pub fn droits(ctx: &Contexte, imp: &ArretSaisi, nat: &Nature) -> R<Option<Droits
     let Some(origine) = origine(imp)? else { return Ok(None) };
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
     let fiche = ctx.fiche_de(&imp.salarie)?;
-    let depuis = crate::calcul::DebutDeLAnciennete::de(&fiche, &imp.salarie, imp.contrat_debut, || crate::stock::objets(&ctx.racine))?.jour()?;
+    let depuis = crate::calcul::DebutDeLAnciennete::de(&ctx.racine, &fiche, &imp.salarie, imp.contrat_debut)?.jour()?;
     let (depuis, sur_l_anciennete) = crate::imprevus::anciennete_depuis(&ctx.racine, &fiche.id, &depuis, &premier)?;
     let anciennete = socle::date::Anciennete::entre(&depuis, &premier);
     let loi = dm::legal(nat, anciennete, origine)?;
@@ -646,7 +646,7 @@ pub fn ij_de_principe(ctx: &Contexte, imp: &ArretSaisi) -> R<IjDePrincipe> {
     // Le brut que l'employeur a verse au salarie un mois, ses paies validees et importees (`conges::brut_verse`) ; sans
     // paie, ou d'une paie reprise qui ne dit pas son brut, rien ne se propose.
     let paie = |mois: Mois| -> R<Result<Montant, IjDePrincipe>> {
-        Ok(match crate::conges::brut_verse(ctx, mois, &salarie)? {
+        Ok(match crate::conges::brut_verse(&crate::variables::variables_de_la_paie(ctx, &salarie), mois)? {
             Some(brut) if brut > Montant::ZERO => Ok(brut),
             Some(_) => Err(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : aucune paie en {}.", mois.libelle(Graphie::Accentuee)))),
             None => Err(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}.", crate::conges::brut_non_dit(mois)))),

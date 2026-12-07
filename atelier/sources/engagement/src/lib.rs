@@ -2041,7 +2041,7 @@ pub(crate) fn forfait_mobilites_au_dela(
             "forfait_mobilites_durables",
         )
     })?;
-    let mut avant = conges::transports_des_mois_anterieurs(ctx, mois, salarie)?;
+    let mut avant = conges::transports_des_mois_anterieurs(ctx, &crate::variables::variables_de_la_paie(ctx, salarie), mois)?;
     if let Some(d) = du_mois.get(salarie) {
         avant.ajouter(*d);
     }
@@ -2139,7 +2139,7 @@ pub(crate) fn kilometres_au_bareme(
     let ecrites = carte.valide.as_ref().and_then(|v| v.paie_ecrite.as_deref());
     // Ce qui empeche de compter les kilometres d'avant : il ne ferme que les lignes au bareme.
     let mut avant_inconnu: Option<Echec> = None;
-    let mut avant = match conges::kilometres_des_mois_anterieurs(ctx, mois, salarie) {
+    let mut avant = match conges::kilometres_des_mois_anterieurs(ctx, &crate::variables::variables_de_la_paie(ctx, salarie), mois) {
         Ok(k) => k,
         Err(e) if e.manque_une_case() => {
             avant_inconnu = Some(e);
@@ -3306,7 +3306,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
     let mut valides: Vec<crate::calcul::Paie> = Vec::new();
     for (e, carte) in engs.iter().zip(&data.engagements) {
         let _comme_validee = crate::etats::pour_la_carte(mois, carte)?;
-        let p = crate::calcul::calculer_apres(ctx, e, &crate::variables::variables_de_la_paie(ctx, e), &valides)?;
+        let p = crate::calcul::calculer_apres(ctx, e, &crate::variables::variables_de_la_paie(ctx, &e.salarie), &valides)?;
         if carte.valide.is_some() {
             valides.push(p.clone());
         }
