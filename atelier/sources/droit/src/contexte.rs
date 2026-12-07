@@ -1950,16 +1950,13 @@ impl Contexte {
     /// Ce que `lire` tire de la couche de la convention que la fiche Employeur nomme a `jour`, dans le socle de l'annee ;
     /// `None` : une annee sans socle, une fiche sans convention, ou une convention que le socle ne couvre pas.
     fn dans_la_couche<T>(&self, jour: &Jour, lire: impl FnOnce(&CoucheConvention) -> T) -> R<Option<T>> {
-        if socle_livre(jour.annee()).is_none() {
+        let Some(socle) = socle_livre(jour.annee()) else {
             return Ok(None);
-        }
+        };
         let ent = self.entreprise_au(jour);
         let Some(idcc) = ent.idcc.dite() else { return Ok(None) };
-        let epoque = match self.epoques(jour.annee(), &ent)?.epoque(jour)? {
-            Ok(e) => e,
-            Err(_sans_bareme) => return Ok(None),
-        };
-        Ok(convention(&epoque.socle, idcc)?.map(lire))
+        let socle_an = crate::forme_bareme::lire_le_socle(socle, jour, ent.organisation_patronale.dite())?.pile;
+        Ok(convention(&socle_an, idcc)?.map(lire))
     }
 
     /// LA CONVENTION QUE LA FICHE ENTREPRISE NOMME A `jour` FAIT-ELLE DEPENDRE UNE CONTRIBUTION DE LA REPRESENTATION DU
