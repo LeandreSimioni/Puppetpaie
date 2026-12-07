@@ -207,11 +207,14 @@ pub(crate) type AuGuichet = Marque<DeclarationAuGuichet>;
 /// CE QUI SE FAIT EN PLUSIEURS MARCHES, une seule fois à la fois par compagnie : l'horloge d'une compagnie fictive
 /// (`horloge::rattraper`), l'ouverture d'une compagnie fictive, coupée par son horloge (`ouverture::ouverture`). Sa
 /// première marche le marque ; une autre qui le trouve marqué attend, hors de toute marche, qu'il finisse, puis relit ce
-/// qu'il a écrit (la mémoire de l'horloge, la trace de l'ouverture).
+/// qu'il a écrit (la mémoire de l'horloge, la trace de l'ouverture). Et la demande de taux d'un salarié, écrite et pas
+/// encore conclue (`depot_acte::preparer_les_demandes`) : la marche qui en écrirait une autre pour lui la voit, et ne
+/// l'écrit pas.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum EnCours {
     Horloge(PathBuf),
     Ouverture(PathBuf),
+    DemandeDeTaux(PathBuf, droit::contexte::IdSalarie),
 }
 
 impl EnCours {
@@ -223,6 +226,11 @@ impl EnCours {
     /// L'ouverture de la compagnie de `racine`.
     pub(crate) fn ouverture(racine: &Path) -> R<EnCours> {
         Ok(EnCours::Ouverture(la_compagnie(racine)?))
+    }
+
+    /// La demande de taux de `salarie`, dans la compagnie de `racine`.
+    pub(crate) fn demande_de_taux(racine: &Path, salarie: &droit::contexte::IdSalarie) -> R<EnCours> {
+        Ok(EnCours::DemandeDeTaux(la_compagnie(racine)?, salarie.clone()))
     }
 }
 

@@ -919,7 +919,29 @@ pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
             return s;
         }
     };
-    let (retenues, ecartees): (Vec<ad::Ligne>, Vec<ad::Ligne>) = lignes.into_iter().partition(|l| l.pourquoi_pas.is_empty());
+    let (retenues, mut ecartees): (Vec<ad::Ligne>, Vec<ad::Ligne>) = lignes.into_iter().partition(|l| l.pourquoi_pas.is_empty());
+    // UNE DEMANDE DE TAUX A LA FOIS PAR SALARIE (`guichet::EnCours::DemandeDeTaux`) : celle qu'une autre demande, ecrite
+    // et pas encore conclue, porte deja ne s'ecrit pas une seconde fois ; la marque se pose ici, dans la marche qui ecrit,
+    // et tombe quand la demande a conclu (`demander`).
+    let mut marques = Vec::new();
+    let mut gardees = Vec::new();
+    for mut l in retenues {
+        match crate::guichet::EnCours::demande_de_taux(&ctx.racine, &l.salarie).map(crate::guichet::Marque::prendre) {
+            Ok(Ok(m)) => {
+                marques.push(m);
+                gardees.push(l);
+            }
+            Ok(Err(_)) => {
+                l.pourquoi_pas = "une demande de taux part déjà pour lui".to_string();
+                ecartees.push(l);
+            }
+            Err(e) => {
+                l.pourquoi_pas = e.phrase;
+                ecartees.push(l);
+            }
+        }
+    }
+    let retenues = gardees;
     // UNE PHRASE PAR RAISON, pas par salarie : la phrase du depot tient dans sa place quel que soit le nombre d'embauches.
     let noms = |v: &[String]| v.join(", ");
     let mut par_raison: Vec<(String, Vec<String>)> = Vec::new();
@@ -940,7 +962,7 @@ pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
     })
     .and_then(|f| ad::noter(ctx, &f).map(|_| f.into_iter().map(|(chemin, _)| chemin).collect::<Vec<PathBuf>>()));
     match ecrits {
-        Ok(fichiers) => s.restantes = retenues.into_iter().zip(fichiers).map(|(ligne, fichier)| DemandeEcrite { qui: ctx.nomme(&ligne.salarie), ligne, fichier }).collect(),
+        Ok(fichiers) => s.restantes = retenues.into_iter().zip(fichiers).zip(marques).map(|((ligne, fichier), en_cours)| DemandeEcrite { qui: ctx.nomme(&ligne.salarie), ligne, fichier, _en_cours: en_cours }).collect(),
         Err(e) => {
             for l in &retenues {
                 noter_la_demande_restee(&ctx.racine, mode, Some(&l.salarie), mois, &e.phrase);
@@ -986,6 +1008,10 @@ pub(crate) struct DemandeEcrite {
     ligne: compagnie::amorcage_demande::Ligne,
     fichier: PathBuf,
     qui: String,
+    /// La marque de la demande de son salarie : tant qu'elle n'a pas conclu, aucune autre ne s'ecrit pour lui. Elle seule
+    /// depose ce fichier, ecrit dans la marche qui l'a marquee : ce que ses marches d'apres en lisent (son test) ne bouge
+    /// que par elle.
+    _en_cours: crate::guichet::Marque<crate::guichet::EnCours>,
 }
 
 /// LES DEMANDES PARTENT, L'UNE APRES L'AUTRE : chacune part et conclut (`demander`) ; puis la suivante. Rend ce qu'est
