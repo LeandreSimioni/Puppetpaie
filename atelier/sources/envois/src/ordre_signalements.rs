@@ -147,7 +147,7 @@ pub fn depuis_le_mois(mois: Mois) -> Result<Moment, Echec> {
 
 /// LA PLATE-FORME RELEVEE avant d'ecrire un ordre, signalement ou essai de mensuelle : la releve des BILANS (nature 11,
 /// les seuls retours que l'ordre lit : `dernier_ordre_des_bilans`, `dernier_ordre_des_mensuelles`) publies depuis
-/// `debut` (`depuis_trois_mois`, `depuis_le_mois`), par `releve_retours::relever`, qui archive avant toute
+/// `debut` (`depuis_trois_mois`, `depuis_le_mois`), par `releve_retours::relever_retours`, qui archive avant toute
 /// lecture, pour que les bilans archives que l'ordre lit ensuite disent ce qu'elle sait. Les autres retours, et les
 /// retours rates d'une autre nature, attendent le releve de toutes les natures. Ce qui empeche de la lire, en une
 /// phrase ; `None` : elle est lue, ou c'est une compagnie fictive (organismes simulés, aucune plate-forme), qui n'a rien
@@ -156,19 +156,9 @@ pub fn relever_la_plateforme(ctx: &Contexte, branchement: Branchement, client: O
     if client.is_none() && branchement.joue() {
         return None;
     }
-    let releve = releve_retours::relever(ctx, branchement, plage_de_la_plateforme(debut), false, None, client, releve_retours::CanalDesRetours::Dsn, suites);
-    plateforme_non_lue(releve, suites)
-}
-
-/// La plage de la plate-forme relevee avant un ordre : les bilans publies depuis `debut`, jusqu'a maintenant.
-pub fn plage_de_la_plateforme(debut: Moment) -> releve_retours::PlageDuReleve {
-    releve_retours::PlageDuReleve::Bornee { debut, fin: socle::temps::secondes(), nature: Some(crate::retours::NatureDuRetour::CertificatDeConformite) }
-}
-
-/// Ce qui a empeche de lire la plate-forme relevee avant un ordre (`relever_la_plateforme`), en une phrase ; `None` : elle
-/// est lue.
-pub fn plateforme_non_lue(releve: Result<releve_retours::Releve, Echec>, suites: &mut Suites) -> Option<String> {
-    match releve {
+    let fin = socle::temps::secondes();
+    let plage = releve_retours::PlageDuReleve::Bornee { debut, fin, nature: Some(crate::retours::NatureDuRetour::CertificatDeConformite) };
+    match releve_retours::relever_retours(ctx, branchement, plage, false, client, releve_retours::CanalDesRetours::Dsn, suites) {
         // Seul ce qui empeche de lire la liste des retours ou un bilan se dit ici (`Releve::plateforme_non_lue`) ; le
         // reste de ce que la releve a a dire est dans les suites (`Suites::dit`).
         Ok(r) if r.plateforme_non_lue.is_empty() => None,
@@ -187,18 +177,14 @@ pub fn plateforme_non_lue(releve: Result<releve_retours::Releve, Echec>, suites:
 /// ordre ; essais). `client` : le client net-entreprises, avec le mot de passe de consultation que `moteur` a pris (un test
 /// le pointe sur un faux serveur) ; `None` : aucun mot de passe, la plate-forme ne se lit pas et cela se dit.
 pub fn dernier_ordre_connu(ctx: &Contexte, branchement: Branchement, client: Option<Client>, suites: &mut Suites) -> Result<OrdreConnu, Echec> {
+    let reels = crate::journal::dernier_ordre_des_signalements(&ctx.racine).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let journal = reels.max(dernier_ordre_des_essais(&ctx.racine)?);
+    let mut avertissements = Vec::new();
     let pas_lue = match depuis_trois_mois() {
         Ok(debut) => relever_la_plateforme(ctx, branchement, client, debut, suites),
         Err(e) => Some(e.phrase),
     };
-    ordre_connu(ctx, pas_lue)
-}
 
-/// Le plus grand ordre de signalement connu, une fois la plate-forme relevee (`pas_lue` : ce qui a empeche de la lire).
-pub fn ordre_connu(ctx: &Contexte, pas_lue: Option<String>) -> Result<OrdreConnu, Echec> {
-    let reels = crate::journal::dernier_ordre_des_signalements(&ctx.racine).map_err(|m| m.reclasser(Classe::Refuse))?;
-    let journal = reels.max(dernier_ordre_des_essais(&ctx.racine)?);
-    let mut avertissements = Vec::new();
     let bilans = dernier_ordre_des_bilans(&ctx.racine, &siren(&ctx.entreprise)?)?;
     let dernier = match &bilans {
         Some((plateforme, _)) => journal.max(Some(*plateforme)),

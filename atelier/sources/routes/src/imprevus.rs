@@ -2730,7 +2730,7 @@ pub(crate) fn etats_d_alors(ctx: &Contexte, salarie: &IdSalarie, dernier_jour: &
 /// soit le mois d'emission ». LA PLATE-FORME FAIT FOI : `crate::gestes::releve::dernier_ordre_connu` la consulte ; ce
 /// qu'il faut en dire (elle n'a pas repondu, elle connaissait plus que le journal) part avec les avertissements.
 fn prochain_ordre(ctx: &Contexte) -> R<(NumeroDOrdre, Vec<String>)> {
-    let connu = crate::gestes::releve::dernier_ordre_connu(ctx)?;
+    let connu = crate::gestes::releve::dernier_ordre_connu(ctx, None)?;
     Ok((NumeroDOrdre::suivant(connu.dernier)?, connu.avertissements))
 }
 

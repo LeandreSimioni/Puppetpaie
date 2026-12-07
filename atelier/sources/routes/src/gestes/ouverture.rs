@@ -10,7 +10,7 @@
 //! La paie se calcule tres bien hors ligne.
 //!
 //! Chaque acte est celui de son module, appele tel quel --
-//! `releve_retours::{relever, rattacher_simulation}`,
+//! `releve_retours::{relever_retours, relever_retours_dpae, rattacher_simulation}`,
 //! `releve_signatures::{relever_signatures, relever_signatures_fictive}`,
 //! `crate::fiches::relever_fiches`, `horloge::{rattraper, dernier_rattrapage}`,
 //! `incidents::envoyer` et `problemes::relever_reponses` (le canal de l'editeur), `sauvegarde::{sauvegarder,

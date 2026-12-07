@@ -1060,7 +1060,7 @@ pub fn suivre(o: &Options, inst: &Path, a_suivre: Vec<ASuivre>) -> R<SuivisDuGro
             return Err(erreur(Classe::Refuse, format!("La compagnie « {} » n'est pas rattachée à l'administrateur : rien n'est suivi.", s.dossier)));
         }
         let ctx = crate::service::contexte(&o_de(o, &racine))?;
-        let suivi = crate::depots::suivre_depot(&crate::UneMarche(&ctx), s.depot)?;
+        let suivi = crate::depots::suivre_depot(&ctx, s.depot)?;
         suivies.push(Suivie { compagnie: nom_de(inst, &racine)?, suivi });
     }
     let fini = suivies.iter().all(|s| s.suivi.fini);

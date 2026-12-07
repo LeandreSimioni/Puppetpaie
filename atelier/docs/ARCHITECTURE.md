@@ -742,12 +742,6 @@ un libellé, chacun sa forme.
 | ce qu'un envoi parti en fond emporte de son étape, nommé au départ : des contrats ou des embauches (salarié et numéro), les documents de ces salariés, la DSN d'un établissement | `CeQuiPartDeLEtape` | `routes/src/envois_en_fond.rs` |
 | ce que les envois en fond disent d'un mois à sa lecture : les envois en cours (leur étape, ce qu'ils emportent), et les envois du mois | `EnvoisDuMois` | `routes/src/envois_en_fond.rs` |
 | les envois partis en fond d'une compagnie, que la fenêtre garde | `EnvoisEnFond` | `routes/src/envois_en_fond.rs` |
-| les temps d'un envoi (préparer et ranger, chacun une marche ; le transport entre les deux, qui n'emporte que sa demande) : chacun à son tour, la compagnie relue à chaque marche (`TroisTemps`), ou dans la marche où l'envoi est demandé (`UneMarche`) | `Temps`, `TroisTemps`, `UneMarche` | `routes/src/lib.rs` |
-| le mot de passe d'un acte qui reste à taper, hors de toute marche (la question qu'un acte refusé porte à part) | `compagnie::demande::ATaper` | `compagnie/src/demande.rs` |
-| une relève des retours en trois temps : préparée (faite sans réseau, ou à demander), sa demande au réseau (rien de la compagnie), ce que le réseau a répondu, ce que son rangement reprend de la préparation | `Preparation`, `ReleveADemander`, `ReleveLu`, `PlanDuReleve` | `envois/src/releve_retours.rs` |
-| une relève préparée par une route, à porter au réseau, puis revenue, à ranger avec ses suites | `ReleveAPorter`, `ReleveRevenue` | `routes/src/gestes/releve.rs` |
-| ce qu'un dépôt emporte au réseau (joué, ou le client et les octets tels qu'ils partent) | `envois::depot_acte::DepotADemander` | `envois/src/depot_acte.rs` |
-| une DSN, une DPAE prête à partir : ce qui part, vérifié, et ce qu'il faut pour la ranger | `DsnPreparee`, `DpaePreparee` | `routes/src/gestes/depot_acte.rs` |
 | numéro d'un envoi parti en fond | `NumeroDEnvoi` | `routes/src/envois_en_fond.rs` |
 | où en est le mois, le cadre sous lui : son dernier fait et sa prochaine étape | `OuEnEstLeMois` | `routes/src/etapes.rs` |
 | étape d'un passage de la veille, telle que l'ouverture l'écrit en y entrant (`config/.ouverture-etape.json` : ce qu'il fait, depuis quand, et la part faite quand elle se compte, la sauvegarde du Drive) | `routes::gestes::ouverture::Etape` | `routes/src/gestes/ouverture.rs` |
