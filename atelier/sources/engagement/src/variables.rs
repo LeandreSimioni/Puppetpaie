@@ -97,6 +97,11 @@ impl VariablesDeLaCompagnie {
         crate::stock::mois_valides(&self.racine, salarie, jusqu_a)
     }
 
+    /// L'ENGAGEMENT IMPORTE QUE LA CARTE `carte` CONTINUE ICI, s'il en est un (`importe::continue_par`).
+    pub fn importe_que_continue(&self, carte: &crate::saisie::Carte) -> R<Option<crate::importe::Importe>> {
+        crate::importe::continue_par(&self.racine, carte)
+    }
+
     /// LES IMPREVUS DU SALARIE `cle` (la cle de sa fiche), tels que le magasin les range (`imprevus::du_salarie`, qui
     /// note leur lecture).
     pub fn imprevus_du_salarie(&self, cle: &IdSalarie) -> R<Vec<Imprevu>> {

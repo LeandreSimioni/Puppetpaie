@@ -1403,7 +1403,7 @@ pub(crate) fn engagements(
         // que les pieces importees attestent (`importe::Importe::jours_du_contrat_continue`).
         let continue_ = match &carte.jours_contrat {
             None if !nat.mensuelle() && carte.debut_lu().is_some_and(|d| d.mois_civil() < mois_dit) => {
-                match crate::importe::continue_par(&ctx.racine, carte)? {
+                match compagnie.importe_que_continue(carte)? {
                     Some(i) => i.jours_du_contrat_continue(carte.jours_du_contrat()),
                     None => None,
                 }
