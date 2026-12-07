@@ -608,7 +608,7 @@ impl Fenetre {
         eprintln!("{}", message);
         match self.phase() {
             Phase::Ouverte { racine, .. } => {
-                if let Err(e) = compagnie::incidents::depuis_exception(&racine, None, message, Some(compagnie::incidents::LOGICIEL), ou, (), None) {
+                if let Err(e) = routes::marche(|| compagnie::incidents::depuis_exception(&racine, None, message, Some(compagnie::incidents::LOGICIEL), ou, (), None)) {
                     compagnie::diagnostic::noter_moteur(&format!("{} (le journal des incidents ne l'a pas noté : {})", message, e.phrase));
                 }
             }
@@ -706,13 +706,19 @@ impl Fenetre {
     /// dossier, et rien ne la refait apparaitre.
     fn lacher(&self, racine: &Path) -> R<()> {
         let cle = cle_du_dossier(racine);
+        // D'ABORD L'ACCUEIL, avant toute attente : la page ne sert plus aucune route de cette compagnie, et sa veille ne
+        // commence plus de tour.
+        let veille = match self.phase() {
+            Phase::Ouverte { racine: r, veille, .. } if cle_du_dossier(&r) == cle => {
+                self.poser_phase(Phase::Accueil);
+                Some(veille)
+            }
+            _ => None,
+        };
         // Un envoi en fond ecrit dans ce dossier : il va au bout avant que la compagnie s'en aille, et rien de neuf ne part.
         routes::envois_en_fond::lacher(racine)?;
-        if let Phase::Ouverte { racine: r, veille, .. } = self.phase() {
-            if cle_du_dossier(&r) == cle {
-                veille.arreter_et_attendre();
-                self.poser_phase(Phase::Accueil);
-            }
+        if let Some(v) = veille {
+            v.arreter_et_attendre();
         }
         // Le coffre se referme une fois la veille arretee : un tour en cours le lisait encore.
         compagnie::coffre::Coffre::du_poste(racine).lacher_ouvert()?;
@@ -859,13 +865,14 @@ impl Fenetre {
             "simuler" => {
                 let racine = ouverte.ok_or_else(|| socle::echec::refus("Aucune compagnie n'est ouverte."))?;
                 use routes::scenario::{Genre, Geste};
-                match enr {
+                // Rendre la compagnie simulee ecrit dans son dossier : une marche.
+                routes::marche(|| match enr {
                     Some(e) => e.geste(|| {
                         routes::scenario::rendre_simulee(&racine)?;
                         Ok(((), Geste { compagnie: Some(e.compagnie(&racine)?), ..Geste::du_banc(Genre::Simuler) }))
-                    })?,
-                    None => routes::scenario::rendre_simulee(&racine)?,
-                }
+                    }),
+                    None => routes::scenario::rendre_simulee(&racine),
+                })?;
                 self.ecrire("Banc d'essai : la compagnie devient une fictive aux envois simules.\n");
                 Ok(Atelier::Fait { ok: true })
             }

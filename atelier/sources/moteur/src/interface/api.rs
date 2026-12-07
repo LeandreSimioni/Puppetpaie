@@ -193,7 +193,8 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, veille: Option<&Veil
                 refus: r.a_part.as_ref(),
             };
             let trace = compagnie::diagnostic::trace_du_refus(racine, &r.phrase, debut_ms);
-            if let Err(e) = compagnie::incidents::depuis_exception(racine, r.classe, &r.phrase, None, nom.nom(), detail, trace.as_deref()) {
+            // Noter l'incident ecrit dans la compagnie : une marche.
+            if let Err(e) = routes::marche(|| compagnie::incidents::depuis_exception(racine, r.classe, &r.phrase, None, nom.nom(), detail, trace.as_deref())) {
                 compagnie::diagnostic::noter_moteur(&format!("Le refus de {} ne se note pas au journal des incidents : {}", nom, e.phrase));
             }
         }

@@ -888,9 +888,10 @@ impl Fil {
         f
     }
 
-    /// Le fil n'a pas demarre : qui attend un etat le fait lui-meme (`pomper`).
+    /// QUI ATTEND UN ETAT LE FAIT LUI-MEME (`pomper`) : le fil n'a pas demarre, ou qui attend tient la marche
+    /// (`socle::marche`) -- le passage du fil en est une, et ne viendrait qu'apres elle : la marche n'attend rien.
     fn sans_fil(&self) -> bool {
-        !self.demarre.load(Ordering::SeqCst)
+        !self.demarre.load(Ordering::SeqCst) || socle::marche::ici()
     }
 
     /// SANS FIL, LE TRAVAIL SUIVANT, FAIT ICI par qui attend `cle` : le meme choix que le fil (`choisir`), le meme
@@ -1143,6 +1144,10 @@ impl FileDesEtats {
         // passer la suivante ; il ne calcule jamais a cote d'un geste.
         let refaire = || {
             let rendu = crate::marche(|| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                // La compagnie s'en est allee pendant que ce passage attendait son tour (`quitter`) : rien ne s'ecrit plus.
+                if self.verrou().arretee {
+                    return Err(erreur(Classe::Refuse, "La compagnie a été fermée."));
+                }
                 let jour = jour()?;
                 if let Some((g, true)) = self.connu(cle, &jour) {
                     passage.set(Passage::DejaJuste);
@@ -1252,10 +1257,6 @@ impl FileDesEtats {
     /// on le fait ici, `Fil::pomper`). Rend chaque passage fini depuis `mesurer`, dans l'ordre, un mois passe deux fois
     /// compte deux fois, et ferme la mesure ; `None` : aucune mesure n'etait ouverte.
     pub fn jusqu_au_bout(&self) -> R<Option<Vec<(Cle, Option<socle::compteurs::Compteurs>)>>> {
-        socle::marche::dehors(|| self.jusqu_au_bout_dehors())
-    }
-
-    fn jusqu_au_bout_dehors(&self) -> R<Option<Vec<(Cle, Option<socle::compteurs::Compteurs>)>>> {
         loop {
             let reste = {
                 let mut e = self.verrou();
@@ -1263,25 +1264,23 @@ impl FileDesEtats {
                     if e.arretee || (e.attente.is_empty() && e.en_cours.is_none()) {
                         return Ok(e.mesure.take());
                     }
+                    // Un passage pris par le fil attend la marche qu'on tient : il viendra apres elle.
                     if self.fil.sans_fil() {
-                        break e.attente.front().copied();
+                        match e.attente.front() {
+                            Some(c) => break *c,
+                            None => return Ok(e.mesure.take()),
+                        }
                     }
                     e = repris(self.signal.wait(e));
                 }
             };
-            if let Some(cle) = reste {
-                self.fil.pomper(cle)?;
-            }
+            self.fil.pomper(reste)?;
         }
     }
 
-    /// L'etat frais de `cle` : un passage commence apres cet appel, et l'on attend sa fin, hors de la marche (le passage en
-    /// est une). Sans fil, on fait le travail de la file jusqu'a lui (`Fil::pomper`).
+    /// L'etat frais de `cle` : un passage commence apres cet appel, et l'on attend sa fin. Sans fil, ou dans une marche,
+    /// on fait le travail de la file jusqu'a lui (`Fil::pomper`).
     fn attendre(&self, cle: Cle) -> R<Garde> {
-        socle::marche::dehors(|| self.attendre_dehors(cle))
-    }
-
-    fn attendre_dehors(&self, cle: Cle) -> R<Garde> {
         let n = self.demander(cle, true);
         loop {
             {
@@ -1337,10 +1336,6 @@ impl FileDesEtats {
     /// L'etat garde `cle`, s'il y en a un (juste, si `juste` l'exige) ; sinon il est demande devant et attendu jusqu'a
     /// `limite` -- `Ok(None)` si elle passe avant lui. Le passage rend l'etat (juste) ou son refus.
     fn obtenir(&self, cle: Cle, jour: &Jour, limite: Instant, juste: bool) -> R<Option<(Garde, bool)>> {
-        socle::marche::dehors(|| self.obtenir_dehors(cle, jour, limite, juste))
-    }
-
-    fn obtenir_dehors(&self, cle: Cle, jour: &Jour, limite: Instant, juste: bool) -> R<Option<(Garde, bool)>> {
         if let Some(x) = self.connu(cle, jour).filter(|(_, j)| *j || !juste) {
             return Ok(Some(x));
         }
@@ -1451,13 +1446,9 @@ impl FileDesEtats {
                 g.devant = None;
             }
         }
-        // Hors de la marche : le calcul en cours en est une.
-        socle::marche::dehors(|| {
-            let mut e = self.verrou();
-            while e.en_cours.is_some() {
-                e = repris(self.signal.wait(e));
-            }
-        });
+        // Le calcul en cours est une marche : la prendre attend qu'il finisse (rien, si on la tient deja) ; un passage qui
+        // vient ensuite trouve la file fermee et n'ecrit rien (`refaire`).
+        crate::marche(|| ());
     }
 
     fn fermer(&self) {

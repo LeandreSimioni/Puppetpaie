@@ -171,7 +171,8 @@ fn obtenir(racine: &Path, canal: &dyn Canal, demande: &DemandeDuMotDePasse, sean
     let coffre = Coffre::du_poste(racine);
     let mut refuse = false;
     for essai in 1..=ESSAIS {
-        match canal.demander(&question(demande, essai, refuse, seance)) {
+        // Attendre un humain n'ecrit rien : hors de la marche (`socle::marche`).
+        match socle::marche::dehors(|| canal.demander(&question(demande, essai, refuse, seance))) {
             Reponse::Refus(e) => return Err(e),
             Reponse::Mot(m) => {
                 if m.devoiler().is_empty() {

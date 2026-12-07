@@ -627,7 +627,9 @@ impl Client {
             };
             match r {
                 Err(e) if passagere(&e) && tentative < NOUVELLES_TENTATIVES => {
-                    std::thread::sleep(std::time::Duration::from_millis(attente(ATTENTE_DE_BASE_MS, tentative)?));
+                    // L'attente avant de retenter fait partie du reseau : hors de la marche (`socle::marche`).
+                    let ms = attente(ATTENTE_DE_BASE_MS, tentative)?;
+                    socle::marche::dehors(|| std::thread::sleep(std::time::Duration::from_millis(ms)));
                     tentative += 1;
                 }
                 autre => return autre,
