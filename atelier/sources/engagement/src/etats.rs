@@ -1989,14 +1989,13 @@ pub fn rang_dans(ctx: &Contexte, o: &Objet, mois: Mois) -> R<RangDansLeMois> {
 /// Le prelevement a la source de la paie `p`, au taux que la DGFiP a transmis et qui vaut le jour de son paiement
 /// (`droit::pas::taux_dgfip`), sinon a la grille de l'article 204 H ; `None` pour un mois sans paie. Un bareme sans
 /// grille refuse le calcul : un prelevement ne se devine pas (regle 1), et aucun document ne le calcule a la place.
-pub(crate) fn prelevement(ctx: &Contexte, p: &Paie) -> R<Option<droit::pas::Versement>> {
+pub(crate) fn prelevement(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, p: &Paie) -> R<Option<droit::pas::Versement>> {
     let e = &p.engagement;
     if p.sans_paie() {
         return Ok(None);
     }
-    let cle = &p.salarie.id;
     let fin = e.periode_payee()?.fin();
-    let taux = droit::pas::taux_dgfip(ctx, cle, Some(e.date_du_versement()?), Some(e.mois))?;
+    let taux = compagnie.de_la_paie(ctx, &p.salarie.id).taux_de_pas(e.date_du_versement()?, e.mois)?;
     let bareme = ctx.bareme(&fin.mois_civil().premier_jour())?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), fin)?;
     Ok(Some(droit::pas::du_versement(taux.as_ref(), &bareme, assiette_du_pas(p)?, Some(fin), court, droit::pas::ZONE_DEFAUT)?))
@@ -2147,7 +2146,7 @@ fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeL
                 let fin = p.engagement.periode_payee()?.fin();
                 let config = empreinte::configuration(ctx, &fin, salarie, spectacle.map(|s| s.as_str()))?;
                 let entree_fiches = empreinte::fiches(ctx, mois, salarie, spectacle)?;
-                Ok((relire::ecrire(p)?, relire::FichesDuCalcul::de(p)?, prelevement(ctx, p)?, conges, fin, config, entree_fiches))
+                Ok((relire::ecrire(p)?, relire::FichesDuCalcul::de(p)?, prelevement(ctx, compagnie, p)?, conges, fin, config, entree_fiches))
             })
             .collect::<R<Vec<_>>>()
     })?;

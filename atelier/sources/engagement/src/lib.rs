@@ -3453,7 +3453,7 @@ pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &s
         };
     }
     for p in s.paies.iter_mut() {
-        let pas = etats::prelevement(ctx, p)?;
+        let pas = etats::prelevement(ctx, compagnie, p)?;
         p.ecrire().pas = pas;
     }
     Ok(s)

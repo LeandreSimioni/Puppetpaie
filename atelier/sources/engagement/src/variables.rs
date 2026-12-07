@@ -156,6 +156,12 @@ impl<'c> VariablesDUnePaie<'c> {
         crate::etats::paies_validees_regularisees(self.ctx, self.compagnie, m, &self.salarie)
     }
 
+    /// Le taux de prelevement a la source recu pour lui qui s'applique a un versement du jour `le` de la paie du mois
+    /// `mois`, ou `None` : la grille (`droit::pas::taux_dgfip`, qui note sa lecture).
+    pub(crate) fn taux_de_pas(&self, le: Jour, mois: Mois) -> R<Option<droit::pas::TauxRecu>> {
+        droit::pas::taux_dgfip(self.ctx, &self.salarie, Some(le), Some(mois))
+    }
+
     /// Ses paies validees d'intermittent de `m` (`etats::paies_validees_intermittentes`).
     pub(crate) fn intermittentes(&self, m: Mois) -> R<Vec<Paie>> {
         crate::etats::paies_validees_intermittentes(self.ctx, self.compagnie, m, &self.salarie)
