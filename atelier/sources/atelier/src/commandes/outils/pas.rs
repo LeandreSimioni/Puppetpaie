@@ -122,7 +122,7 @@ fn demander(cadre: &Cadre, args: &Args) -> Result<ExitCode, Echec> {
         },
     };
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let paies = declarations::dsn::contrats_du_mois(ctx, mois, &departs)?;
+    let paies = declarations::dsn::contrats_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois, &departs)?;
     if paies.is_empty() {
         dire!("Aucun engagement valide ne touche {} : rien n'est ecrit.", mois);
         return Ok(ExitCode::FAILURE);

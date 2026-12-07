@@ -793,7 +793,12 @@ impl Objet {
             v.jours_contrat = Some(Jours::de_dates(premiere.jours_du_contrat()));
         }
         if let Some(lignes) = v.lignes.take() {
-            v.lignes = Some(lignes.into_iter().map(|l| self.heures_lues(l, mois)).collect::<R<Vec<_>>>()?);
+            // Seule une ligne d'unites et d'heures lit sa rubrique ; le catalogue se demande une fois pour la carte.
+            let catalogues = match lignes.iter().any(|l| matches!(l, crate::LignePaie::UnitesEtHeures(_))) {
+                true => Some(droit::catalogue::catalogues(&self.racine)),
+                false => None,
+            };
+            v.lignes = Some(lignes.into_iter().map(|l| Self::heures_lues(catalogues.as_ref(), l, mois)).collect::<R<Vec<_>>>()?);
         }
         Ok(Some(v))
     }
@@ -828,13 +833,14 @@ impl Objet {
     /// ou la page les renvoie, et le calcul les lit de meme. Seule sa rubrique dit ou elles vont : une ligne dont la
     /// rubrique ne se lit pas (absente du catalogue, ou un catalogue de la compagnie mal decrit) reste telle qu'elle est
     /// ecrite, et la carte qui en a besoin dit pourquoi, elle seule : son calcul et le Detail de la route du mois lisent
-    /// la meme rubrique (`droit::catalogue::rubrique`) et refusent avec sa phrase. La vue du mois ne ferme rien pour
-    /// elle (« Le logiciel est doux ») ; seul le disque qui refuse remonte (`socle::echec::de_cote`).
-    fn heures_lues(&self, l: crate::LignePaie, mois: Mois) -> R<crate::LignePaie> {
-        if !matches!(l, crate::LignePaie::UnitesEtHeures(_)) {
+    /// la meme rubrique (`VariablesDeLaCompagnie::rubrique`) et refusent avec sa phrase. La vue du mois ne ferme rien
+    /// pour elle (« Le logiciel est doux ») ; seul le disque qui refuse remonte (`socle::echec::de_cote`). `catalogues` :
+    /// celui de la compagnie, demande par la vue des qu'une de ses lignes en a besoin.
+    fn heures_lues(catalogues: Option<&R<std::sync::Arc<droit::catalogue::Catalogues>>>, l: crate::LignePaie, mois: Mois) -> R<crate::LignePaie> {
+        let (Some(catalogues), crate::LignePaie::UnitesEtHeures(_)) = (catalogues, &l) else {
             return Ok(l);
-        }
-        let lue = socle::echec::de_cote(droit::catalogue::rubrique_du_code(&self.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois)))?;
+        };
+        let lue = socle::echec::de_cote(catalogues.clone().and_then(|c| c.rubrique_du_code(l.rubrique(), &l.jour_de_sa_rubrique(mois))))?;
         Ok(match lue.flatten() {
             Some(r) => l.heures_tenues(&r),
             None => l,
@@ -966,10 +972,11 @@ impl Objet {
             None => self.carte().lignes(),
         };
         let regles = droit::catalogue::Regles::lire(&self.racine)?;
+        let catalogues = droit::catalogue::catalogues(&self.racine)?;
         let mut reviennent: Vec<crate::LignePaie> = Vec::new();
         for l in source {
             let revient = regles.de(l.rubrique()) == crate::ABONNEMENT_TRANSPORT
-                || crate::avantage_du_mois(&droit::catalogue::rubrique(&self.racine, l.rubrique(), &mois.dernier_jour())?, l);
+                || crate::avantage_du_mois(&catalogues.rubrique(l.rubrique(), &mois.dernier_jour())?, l);
             if revient {
                 reviennent.push(l.clone());
             }
@@ -1319,7 +1326,7 @@ pub fn empreinte_de_la_saisie_du_mois(racine: &Path, mois: Mois, salarie: Option
 
 /// La vue de `mois` et son empreinte, faites une fois pour les memes fichiers aux memes octets (`memes`) :
 /// chaque paie qui se verifie relit la saisie des mois qu'elle a lus. La vue d'une ligne lit aussi l'unite de sa rubrique
-/// (`droit::catalogue::rubrique`) : le catalogue de la compagnie en fait partie.
+/// (`droit::catalogue::catalogues`) : le catalogue de la compagnie en fait partie.
 pub(crate) fn vue_et_empreinte(racine: &Path, mois: Mois) -> R<Option<std::sync::Arc<(VueDuMois, EmpreinteDeSaisie)>>> {
     type Saisie = Option<std::sync::Arc<(VueDuMois, EmpreinteDeSaisie)>>;
     type Vues = std::sync::Mutex<std::collections::HashMap<(PathBuf, Mois),(Lus, Catalogue, Saisie)>>;
@@ -1496,12 +1503,15 @@ pub fn squelette(ctx: &Contexte, mois: Mois) -> R<VueDuMois> {
 pub fn dernier_taux(ctx: &Contexte) -> R<Option<MontantUnitaire>> {
     /// Le dernier taux de cachet du dossier, tel que le geste l'a lu.
     struct DernierTaux(Option<MontantUnitaire>);
+    // Une lecture du dossier une fois par geste, qu'une ecriture du mois neuf demande aussi (`squelette`) : elle ouvre
+    // sa porte, une fois par geste.
     let lu = socle::forme::une_fois_par_geste(&ctx.racine, || -> R<DernierTaux> {
+        let compagnie = &crate::variables::variables_de_la_compagnie(&ctx.racine);
         let mut mois = mois_saisis(&ctx.racine)?;
         mois.reverse();
         for m in mois {
             let Some(data) = vue_du_mois(&ctx.racine, m)? else { continue };
-            if let Some(t) = taux_du_mois(ctx, &data)? {
+            if let Some(t) = taux_du_mois(ctx, compagnie, &data)? {
                 return Ok(DernierTaux(Some(t)));
             }
         }
@@ -1511,10 +1521,10 @@ pub fn dernier_taux(ctx: &Contexte) -> R<Option<MontantUnitaire>> {
 }
 
 /// Le taux du dernier cachet de la saisie `data`, sinon son `taux_cachet` (un taux nul ne dit rien).
-pub fn taux_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<MontantUnitaire>> {
+pub fn taux_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, data: &VueDuMois) -> R<Option<MontantUnitaire>> {
     for e in data.engagements.iter().rev() {
         for l in e.lignes().iter().rev() {
-            if let Some(t) = taux_d_une_ligne(ctx, l)? {
+            if let Some(t) = taux_d_une_ligne(ctx, compagnie, l)? {
                 return Ok(Some(t));
             }
         }
@@ -1523,8 +1533,8 @@ pub fn taux_du_mois(ctx: &Contexte, data: &VueDuMois) -> R<Option<MontantUnitair
 }
 
 /// Le taux d'une ligne de cachet ; rien pour une autre ligne, ou un cachet sans taux.
-fn taux_d_une_ligne(ctx: &Contexte, l: &crate::LignePaie) -> R<Option<MontantUnitaire>> {
-    if droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?.unite != droit::catalogue::Unite::Cachet {
+fn taux_d_une_ligne(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, l: &crate::LignePaie) -> R<Option<MontantUnitaire>> {
+    if compagnie.rubrique(l.rubrique(), &ctx.lue_au)?.unite != droit::catalogue::Unite::Cachet {
         return Ok(None);
     }
     Ok(l.taux().and_then(crate::ligne::TauxDeLigne::par_unite).filter(|t| !t.est_nul()))

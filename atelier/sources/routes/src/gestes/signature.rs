@@ -187,7 +187,7 @@ fn numero_de_fichier(n: Option<&NumeroContrat>) -> String {
 /// Ce que le contrat dit, clause par clause (l'avenant qui le modifiera doit citer l'ancien
 /// texte a cote du nouveau). Un contrat qui ne s'ecrit pas se refuse.
 pub(crate) fn clauses_du_contrat(ctx: &Contexte, p: &Paie, ent: &droit::contexte::EntrepriseDuDocument) -> R<std::collections::BTreeMap<Marqueur, Option<String>>> {
-    let v = documents::contrat::valeurs_de_paie(ctx, ent, p)?;
+    let v = documents::contrat::valeurs_de_paie(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), ent, p)?;
     Ok(CLAUSES_MODIFIABLES.iter().map(|k| (*k, v.get(k).cloned())).collect())
 }
 
@@ -421,7 +421,7 @@ pub(crate) struct Impression {
 /// la ligne du journal.
 pub(crate) fn contrats_imprimer(ctx: &Contexte, mois: Mois, choisis: Option<&Choisis>, avenants: &[(IdSalarie, Vec<UnAvenant>)], qui: &str) -> R<Impression> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois, None, &departs)?;
+    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois, None, &departs)?;
     let s_mois = data.mois;
     // Sans contrats choisis, seuls les avenants s'impriment.
     let signes = contrats_revenus_signes(ctx)?;
@@ -580,7 +580,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, d: &DemandeDeSignature, client:
     let mois = d.mois;
     // Chaque contrat sous le numero qu'il porte, ou celui qui lui serait donne : c'est celui-la qui part.
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois, None, &departs)?;
+    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois, None, &departs)?;
     let s_mois = data.mois;
     // Le contrat s'ecrit dans les sorties du mois, par leur porte (en vrac, ou dans l'archive de l'exercice d'une annee
     // close).
@@ -825,7 +825,7 @@ pub(crate) struct DemandeVerifiee {
 /// rendues.
 pub(crate) fn verifier_demande(ctx: &Contexte, d: &DemandeDeSignature) -> R<DemandeVerifiee> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, d.mois, None, &departs)?;
+    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),d.mois, None, &departs)?;
     let (par_salarie, _) = avec_et_sans_courriel(d.contrats(ctx, &paies)?)?;
     let cles: Vec<(IdSalarie, Option<NumeroContrat>)> = par_salarie.iter().flat_map(|(k, ps, _)| ps.iter().map(|p| (k.clone(), p.engagement.numero.clone()))).collect();
     let mut verifiee = DemandeVerifiee { avertissements: Vec::new() };
@@ -1074,7 +1074,7 @@ fn paie_de_l_avenant(
     let numero = a.contrat.as_ref().ok_or_else(aucun)?;
     let mois_paie = engagement::etats::valide_du_contrat(ctx, salarie, numero)?.ok_or_else(aucun)?.mois_de_sa_paie(a.mois)?;
     if !saisies.contains_key(&mois_paie) {
-        let (d, p) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois_paie, None, departs)?;
+        let (d, p) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois_paie, None, departs)?;
         saisies.insert(mois_paie, (d, p));
     }
     let (_, paies) = &saisies[&mois_paie];
@@ -1140,7 +1140,7 @@ fn dossier_des_apercus(ctx: &Contexte) -> R<PathBuf> {
 /// part pas est celui du depart (`contrats_choisis`).
 pub(crate) fn contrat_a_part(ctx: &Contexte, mois: Mois, cible: Cible) -> R<PathBuf> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois, None, &departs)?;
+    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois, None, &departs)?;
     let signes = contrats_revenus_signes(ctx)?;
     let choisis = Choisis { salaries: None, contrats: Some(vec![cible]), ecartes: Vec::new() };
     let par_salarie = contrats_choisis(ctx, &choisis, mois, &paies, &signes)?;

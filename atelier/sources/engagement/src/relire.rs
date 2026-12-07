@@ -22,7 +22,7 @@ pub fn ecrire(p: &Paie) -> R<FormeDePaie<Avis>> {
 /// (quand l'engagement n'en porte pas),
 /// les jours du contrat, les suspensions, et, pour un permanent, les lignes et les jours que le moteur a deduits. `paies` : la forme
 /// ecrite de chaque paie, dans l'ordre de la saisie.
-pub fn engagements_ecrits(ctx: &Contexte, data: &crate::saisie::VueDuMois, paies: &[&FormeDePaie<Avis>]) -> R<Vec<Engagement>> {
+pub fn engagements_ecrits(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, paies: &[&FormeDePaie<Avis>]) -> R<Vec<Engagement>> {
     let mut mensuels: Vec<usize> = Vec::new();
     for (i, e) in data.engagements.iter().enumerate() {
         if e.mensuelle()? {
@@ -41,7 +41,6 @@ pub fn engagements_ecrits(ctx: &Contexte, data: &crate::saisie::VueDuMois, paies
         let ecrit = &paies.get(rang).ok_or_else(|| socle::echec::paie_illisible("lignes"))?.engagement;
         Ok((ecrit.lignes.clone(), Vec::new(), Some(ecrit.jours), None))
     };
-    let compagnie = &crate::variables::variables_de_la_compagnie(&ctx.racine);
     let (mut engs, _) = crate::engagements(ctx, compagnie, data, &lignes, crate::LectureDesCartes::Relecture)?;
     if engs.len() != paies.len() {
         return Err(socle::echec::paie_illisible("paies"));
@@ -153,8 +152,8 @@ fn paie_lue(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis>, fiche: Optio
 }
 
 /// Les paies ecrites d'une saisie de mois, dans son ordre : `ecrites[i]` est la forme ecrite de l'engagement `i`.
-pub fn paies(ctx: &Contexte, data: &crate::saisie::VueDuMois, ecrites: &[&FormeDePaie<Avis>]) -> R<Vec<Paie>> {
-    let engs = engagements_ecrits(ctx, data, ecrites)?;
+pub fn paies(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, ecrites: &[&FormeDePaie<Avis>]) -> R<Vec<Paie>> {
+    let engs = engagements_ecrits(ctx, compagnie, data, ecrites)?;
     engs.into_iter().zip(ecrites).map(|(e, v)| paie(ctx, e, v)).collect()
 }
 

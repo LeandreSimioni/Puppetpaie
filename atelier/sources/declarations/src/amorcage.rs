@@ -282,7 +282,8 @@ pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::d
     // ------------------------------------------------------------ S21 contrat
     if !changement {
         // Les emplois multiples (`40.036`) : les autres contrats du salarie dans le mois de l'embauche.
-        let du_mois = crate::dsn::contrats_du_mois(ctx, e.periode_payee()?.debut().mois_civil(), departs)?;
+        // La DPAE est une declaration : elle ouvre la porte de sa compagnie.
+        let du_mois = crate::dsn::contrats_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), e.periode_payee()?.debut().mois_civil(), departs)?;
         let emplois = crate::dsn::emplois_multiples(paie, &du_mois.iter().collect::<Vec<_>>());
         bloc_contrat(&mut f, paie, &etab, &orgs, RangDuContrat::PREMIER, &compagnie, false, &[], NATURE, emplois)?;
         // L'anciennete, due des qu'une adhesion prevoyance est declaree.

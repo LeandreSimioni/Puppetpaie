@@ -19,7 +19,7 @@ use compagnie::etat_dsn::Etat;
 use declarations::champs;
 use droit::fiche::{CaseDeFiche, CaseEntreprise, CaseEtablissement, CaseSalarie, CaseSpectacle, FicheSaisie as _, MotEcrit, NomDeCase, NomDeFiche, ValeurDeCase};
 use droit::autre_revenu_brut::AutreElementDeRevenuBrut;
-use droit::catalogue::{self, Rubrique};
+use droit::catalogue::Rubrique;
 use droit::contexte::{Contexte, IdSalarie};
 use droit::natures::{self, MotifDeRupture};
 use engagement::{self};
@@ -1996,7 +1996,7 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
     };
 
     // Le catalogue qui paie, deja dans l'ordre ou le proposer.
-    let cat = catalogue::catalogue(&ctx.racine, &ctx.lue_au)?;
+    let cat = engagement::variables::variables_de_la_compagnie(&ctx.racine).catalogue(&ctx.lue_au)?;
     // Une rubrique que le moteur pose (`saisie` vide) ne se propose pas.
     let rubriques: Vec<RubriqueDeLaPage> = cat.iter().filter(|r| !r.saisie.is_empty()).map(|r| rubrique_de_la_page(r, ctx.entreprise.idcc.dite())).collect::<R<_>>()?;
 

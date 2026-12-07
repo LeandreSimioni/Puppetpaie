@@ -20,9 +20,9 @@ use crate::LignePaie;
 /// `lignes` ? Oui quand une de ses lignes repete le spectacle, qu'aucune ne le joue, et que le spectacle n'a ete joue,
 /// avant `debut`, dans aucun engagement de la compagnie (`joue_avant`). Les autres lignes (des heures, un frais, une
 /// prime) ne disent rien du spectacle.
-pub fn se_dit_pour(racine: &Path, spectacle: &IdSpectacle, lignes: &[LignePaie], debut: Jour) -> R<bool> {
+pub fn se_dit_pour(compagnie: &crate::variables::VariablesDeLaCompagnie, spectacle: &IdSpectacle, lignes: &[LignePaie], debut: Jour) -> R<bool> {
     let mut repete = false;
-    let regles = Regles::lire(racine)?;
+    let regles = compagnie.regles()?;
     for l in lignes {
         match travail_du_spectacle(&regles.de(l.rubrique()))? {
             Some(TravailDuSpectacle::Representation) => return Ok(false),
@@ -30,7 +30,7 @@ pub fn se_dit_pour(racine: &Path, spectacle: &IdSpectacle, lignes: &[LignePaie],
             None => {}
         }
     }
-    Ok(repete && !joue_avant(racine, spectacle, debut)?)
+    Ok(repete && !joue_avant(compagnie.racine(), &regles, spectacle, debut)?)
 }
 
 /// CE QUE L'ENGAGEMENT `o` A ENGAGE : la saisie de sa validation (celle qu'une modification en cours va remplacer
@@ -56,8 +56,7 @@ fn saisie_engagee(o: &Objet) -> Option<&Saisie> {
 /// supposition). Une paie importee d'un ancien logiciel n'a pas de ligne sur sa carte (son
 /// bulletin en garde les lignes, sans leurs jours) : elle ne dit pas qu'il a ete joue. Le spectacle se lit sur la carte
 /// du premier mois, pas dans les avenants.
-fn joue_avant(racine: &Path, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
-    let regles = Regles::lire(racine)?;
+fn joue_avant(racine: &Path, regles: &Regles, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
     for o in crate::stock::objets(racine)?.iter() {
         let Some(s) = saisie_engagee(o) else { continue };
         if s.carte.spectacle.as_ref() != Some(spectacle) {

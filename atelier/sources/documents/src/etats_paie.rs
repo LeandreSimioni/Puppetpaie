@@ -208,15 +208,17 @@ fn mois_pris(dispo: &BTreeMap<Mois, OrigineDuMois>, quand: &PeriodeDemandee) -> 
 
 /// La saisie de `mois` reduite a ses engagements valides, et leurs paies telles qu'elles ont ete validees : ce que
 /// lisent les etats et les exports.
-pub fn charger_mois(ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs) -> R<(engagement::saisie::VueDuMois, Vec<Paie>)> {
-    engagement::etats::validees_du_mois(ctx, mois, departs)
+pub fn charger_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<(engagement::saisie::VueDuMois, Vec<Paie>)> {
+    engagement::etats::validees_du_mois(ctx, compagnie, mois, departs)
         .map_err(|m| m.reclasser(Classe::Refuse))?
         .ok_or_else(|| erreur(Classe::Refuse, format!("{} : aucun engagement ne touche ce mois.", mois)))
 }
 
-/// Les paies validees d'un mois, lues une fois par export.
+/// Les paies validees d'un mois, lues une fois par export. L'export est un document : sa lecture ouvre la porte de sa
+/// compagnie (`engagement::variables`), une fois.
 pub struct Lecture<'a> {
     ctx: &'a Contexte,
+    compagnie: engagement::variables::VariablesDeLaCompagnie,
     departs: &'a engagement::departs::Departs,
     paies: HashMap<Mois, Rc<Vec<PaieDuMois>>>,
     pas: HashMap<Mois, Rc<Vec<Option<Prelevement>>>>,
@@ -226,14 +228,19 @@ pub struct Lecture<'a> {
 
 impl<'a> Lecture<'a> {
     pub fn nouvelle(ctx: &'a Contexte, departs: &'a engagement::departs::Departs) -> Self {
-        Lecture { ctx, departs, paies: HashMap::new(), pas: HashMap::new(), a_dire: Vec::new() }
+        Lecture { ctx, compagnie: engagement::variables::variables_de_la_compagnie(&ctx.racine), departs, paies: HashMap::new(), pas: HashMap::new(), a_dire: Vec::new() }
+    }
+
+    /// La porte de la compagnie de l'export.
+    pub fn compagnie(&self) -> &engagement::variables::VariablesDeLaCompagnie {
+        &self.compagnie
     }
 
     /// Les paies du mois, calculees ou importees (`engagement::etats::paies_du_mois`) ; celles qui ne se rangent pas se
     /// disent (`avertissements`).
     pub fn paies(&mut self, mois: Mois) -> R<Rc<Vec<PaieDuMois>>> {
         if !self.paies.contains_key(&mois) {
-            let (paies, a_dire) = engagement::etats::paies_du_mois(self.ctx, mois, self.departs).map_err(|m| m.reclasser(Classe::Refuse))?;
+            let (paies, a_dire) = engagement::etats::paies_du_mois(self.ctx, &self.compagnie, mois, self.departs).map_err(|m| m.reclasser(Classe::Refuse))?;
             self.a_dire.extend(a_dire);
             self.paies.insert(mois, Rc::new(paies));
         }
@@ -264,7 +271,7 @@ impl<'a> Lecture<'a> {
     pub fn pas(&mut self, mois: Mois) -> R<Rc<Vec<Option<Prelevement>>>> {
         if !self.pas.contains_key(&mois) {
             let paies = self.paies(mois)?;
-            let v = crate::prelevement::du_mois(self.ctx, &paies, self.departs).map_err(|m| m.reclasser(Classe::Refuse))?;
+            let v = crate::prelevement::du_mois(self.ctx, &self.compagnie, &paies, self.departs).map_err(|m| m.reclasser(Classe::Refuse))?;
             self.pas.insert(mois, Rc::new(v));
         }
         Ok(Rc::clone(&self.pas[&mois]))
@@ -572,12 +579,12 @@ fn coordonnees_de(s: &droit::fiche::ChampsSalarie, coordonnees: bool) -> (Option
 /// celles que l'import a lues), ce qu'il a fallu taire, si ses numeros de contrat sont tous ecrits, et les paies
 /// qu'il ne compte pas (`engagement::etats::PaieDeCote`, en phrases). Un montant que les pieces d'une paie importee ne
 /// disent pas reste vide (`PaieDuMois`) ; aucun numero n'est invente.
-fn lignes_du_mois(ctx: &Contexte, mois: Mois, coordonnees: bool, departs: &engagement::departs::Departs) -> R<(Vec<LigneLivre>, Vec<String>, bool, Vec<engagement::etats::PaieDeCote>)> {
+fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, coordonnees: bool, departs: &engagement::departs::Departs) -> R<(Vec<LigneLivre>, Vec<String>, bool, Vec<engagement::etats::PaieDeCote>)> {
     if engagement::stock::vue_du_mois(&ctx.racine, mois)?.is_none() && !mois_importes(ctx)?.contains(&mois) {
         return Err(erreur(Classe::Refuse, format!("{} : aucun engagement ne touche ce mois.", mois)));
     }
-    let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, mois, departs).map_err(|m| m.reclasser(Classe::Refuse))?;
-    let pas = crate::prelevement::du_mois(ctx, &paies, departs).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, compagnie, mois, departs).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let pas = crate::prelevement::du_mois(ctx, compagnie, &paies, departs).map_err(|m| m.reclasser(Classe::Refuse))?;
     let (mut lignes, mut sans_pas) = (Vec::new(), Vec::new());
     for (p, r) in paies.iter().zip(pas.iter()) {
         if r.is_none() && p.validee().is_some() {
@@ -688,8 +695,10 @@ fn livre_lu(ctx: &Contexte, d: &Demande) -> R<(LivreDePaie, Vec<engagement::etat
     let p = Periode::pour(ctx, quand, true)?;
     let (mut lignes, mut avert, mut sans_pas, mut sans_numeros) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut a_dire: Vec<engagement::etats::PaieDeCote> = Vec::new();
+    // Le livre est un document : il ouvre la porte de sa compagnie, une fois pour tous ses mois.
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for &m in &p.mois {
-        let (l_m, sans, figes, non_comptees) = lignes_du_mois(ctx, m, d.coordonnees, &d.departs)?;
+        let (l_m, sans, figes, non_comptees) = lignes_du_mois(ctx, compagnie, m, d.coordonnees, &d.departs)?;
         lignes.extend(l_m);
         sans_pas.extend(sans);
         a_dire.extend(non_comptees);

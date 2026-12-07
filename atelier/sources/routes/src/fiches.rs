@@ -1313,7 +1313,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     }
     let saisie = engagement::saisie::VueDuMois { mois, taux_cachet: None, engagements };
     let ctx = Contexte::nouveau(&racine, Some(jour))?;
-    let paies = engagement::pour_l_ecran(&ctx, &saisie)?.paies;
+    let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&racine), &saisie)?.paies;
     let (avec, sans): (Vec<_>, Vec<_>) = paies.iter().partition(|p| p.deduction_forfaitaire.is_some());
     // Deux paies du meme cachet, l'une sans la deduction, l'autre avec : le gabarit ne dit rien d'autre.
     let ([sans], [avec]) = (sans.as_slice(), avec.as_slice()) else {

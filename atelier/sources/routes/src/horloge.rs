@@ -856,7 +856,7 @@ fn valider_les_engagements(d: &HorlogeFictive, le_mois: Mois, jusqu_au: Jour, qu
         let ids = engagement::stock::identites(&objets);
         // Un mois sans saisie n'a rien a valider.
         let Some(vue) = engagement::stock::vue_du_mois(&ctx.racine, le_mois)? else { return Ok(Joue::Rien) };
-        let manques = crate::mois::manques_de_la_saisie(ctx, &vue);
+        let manques = crate::mois::manques_de_la_saisie(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), &vue);
         let mut fait = false;
         for ((o, id), manque) in objets.iter().zip(ids).zip(manques) {
             if o.est_valide() || o.importe_seul() || manque.is_some() || engagement::debut_brut(&o.brut) > Some(jusqu_au) {

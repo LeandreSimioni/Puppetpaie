@@ -662,7 +662,7 @@ fn lire_description(d: DescriptionLue, gabarit: Option<Gabarit>, racine_catalogu
             refus!("{} : « {} » n'a pas de rubrique sûre dans la table : la page se lirait sans contrat", ou, connu.libelle)
         })?;
         // Le dossier de fabrication n'a pas de rubriques de la compagnie : le catalogue livre, le meme a toute date.
-        let r = droit::catalogue::rubrique(racine_catalogue, &code, &droit::contexte::jour_reel())?;
+        let r = droit::catalogue::catalogues(racine_catalogue)?.rubrique(&code, &droit::contexte::jour_reel())?;
         if r.soumis != soumise {
             return Err(refus!(
                 "{} : « {} » ({}) est une ligne {} : mettez-la dans `{}`",
@@ -739,7 +739,7 @@ fn lire_description(d: DescriptionLue, gabarit: Option<Gabarit>, racine_catalogu
             paie,
         });
     }
-    let forfait_cachet = droit::catalogue::rubrique(racine_catalogue, droit::catalogue::CACHET.code(),&droit::contexte::jour_reel())?
+    let forfait_cachet = droit::catalogue::catalogues(racine_catalogue)?.rubrique(droit::catalogue::CACHET.code(), &droit::contexte::jour_reel())?
         .heures_forfait
         .ok_or_else(|| refus("le cachet du catalogue livré ne dit pas ses heures"))?;
     Ok(Description { gabarit, entreprise: e, salaries, bulletins, forfait_cachet })
@@ -1174,7 +1174,7 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
         let [imp] = siennes.as_slice() else {
             return Err(refus!("{} : {} paie(s) importée(s) de ce salarié, de ce mois et de cette période dans {}, il en faut une", ou, siennes.len(), compagnie.display()));
         };
-        let paie = engagement::ecarts::calculee(compagnie, imp, mois, None).map_err(|m| m.reformuler(|p| format!("{} : ce moteur ne calcule pas sa paie : {}", ou, p)))?;
+        let paie = engagement::ecarts::calculee(&engagement::variables::variables_de_la_compagnie(compagnie), imp, mois, None).map_err(|m| m.reformuler(|p| format!("{} : ce moteur ne calcule pas sa paie : {}", ou, p)))?;
         let Some(taux) = droit::pas::TauxDePas::du_taux(b.taux_pas) else {
             return Err(refus!("{} : `taux_pas` {} n'est pas un taux de PAS", ou, socle::grandeurs::ecrit::sans_zero::dit(b.taux_pas)));
         };

@@ -28,6 +28,7 @@ use droit::fiche::{CaseEntreprise, Idcc, NomDeFiche};
 use droit::minima::{CompteDuMois, Convention, FicheLue, MetierDansLAnnexe, PartieDeLaConvention, RubriqueDeLAnnexe, SiSalarie};
 use droit::source::{Fondement, TexteALire};
 use engagement::minima::{ce_que_fixe_la_convention, minimum_de_la_rubrique, CeQueFixeAuMetier, LuPour};
+use engagement::variables::VariablesDeLaCompagnie;
 use socle::date::Jour;
 use socle::echec::Classe;
 
@@ -186,7 +187,8 @@ impl Dite for ConventionDuMetier {
 /// Une route de ce module, branchee sur l'enveloppe.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
-        Route::ConventionDuMetier => en_json(convention_du_metier(porte.ctx, charge.lire()?)?),
+        // La porte de la compagnie s'ouvre a l'entree de la route (`engagement::variables`).
+        Route::ConventionDuMetier => en_json(convention_du_metier(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.racine), charge.lire()?)?),
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
 }
@@ -241,11 +243,11 @@ const SANS_MINIMUM: &str = "Il n'y a pas de minimum fixé par la convention pour
 /// (`engagement::proposees::que_ce_genre_de_carte_emploie`, pour son statut) : celles dont le travail se declare en
 /// heures ou en cachets (`droit::catalogue::Rubrique::declaree_en`), que l'avertissement compare a un plancher quand la
 /// convention ne fixe pas de minimum au metier ; chaque regle une fois (`Rubrique::regle`).
-fn rubriques_de_salaire(ctx: &Contexte, code: &CodeEmploi, jour: &Jour) -> R<Vec<droit::catalogue::RegleDeRubrique>> {
-    let metier = code.metier(&ctx.racine)?;
+fn rubriques_de_salaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, code: &CodeEmploi, jour: &Jour) -> R<Vec<droit::catalogue::RegleDeRubrique>> {
+    let metier = compagnie.metier(code, None)?;
     let mut out = Vec::new();
-    for c in &engagement::proposees::que_ce_genre_de_carte_emploie(ctx, Some(metier.statut()), Some(&metier), jour)? {
-        let r = droit::catalogue::rubrique(&ctx.racine, c, jour)?;
+    for c in &engagement::proposees::que_ce_genre_de_carte_emploie(ctx, compagnie, Some(metier.statut()), Some(&metier), jour)? {
+        let r = compagnie.rubrique(c, jour)?;
         if r.declaree_en().is_some() && !out.contains(&r.regle()) {
             out.push(r.regle());
         }
@@ -428,12 +430,13 @@ pub(crate) fn de_la_carte(
 /// debut) : le compte reste, seul le salarie du minimum manque.
 fn compte_de_la_carte(
     ctx: &Contexte,
+    compagnie: &VariablesDeLaCompagnie,
     mois: Mois,
     carte: &crate::mois::CarteVisee,
     modifications: impl IntoIterator<Item = crate::mois::ModificationEnCours>,
     salarie: &IdSalarie,
 ) -> R<(CompteDuMois, R<(std::sync::Arc<droit::natures::Nature>, Option<socle::date::PeriodeOuverte>)>)> {
-    let (vue, ids, _) = crate::mois::mois_designe(ctx, mois, modifications)?;
+    let (vue, ids, _) = crate::mois::mois_designe(ctx, compagnie, mois, modifications)?;
     let en_cours = match carte {
         crate::mois::CarteVisee::Neuve(n) => engagement::minima::CarteDuCompte::Neuve(*n),
         crate::mois::CarteVisee::Ecrite(id) => {
@@ -443,7 +446,7 @@ fn compte_de_la_carte(
         }
     };
     let nature_et_contrat = en_cours.nature_et_contrat();
-    Ok((engagement::minima::compte_du_salarie(&droit::catalogue::Regles::lire(&ctx.racine)?, &vue, salarie, en_cours)?, nature_et_contrat))
+    Ok((engagement::minima::compte_du_salarie(&compagnie.regles()?, &vue, salarie, en_cours)?, nature_et_contrat))
 }
 
 /// `convention-du-metier` : ce que releve la convention du contrat pour une carte du mois
@@ -454,7 +457,7 @@ fn compte_de_la_carte(
 /// seulement. Le mois qui ne se lit pas ne ferme
 /// pas l'aide : elle y dit ce qui manque (`manque`) et le plus bas des minimums, comme pour une carte sans salarie. Le tarif d'une
 /// rubrique se lit au jour ou le calcul le pose pour une ligne sans jours (`engagement::jour_du_tarif`).
-fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMetier> {
+fn convention_du_metier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeDuMetier) -> R<ConventionDuMetier> {
     let rien = || ConventionDuMetier { phrase: Phrase::fixe("La convention ne fixe rien de relevé pour ce métier."), manque: None, etiquette: None, rubriques: Vec::new() };
     let Some(code) = CodeEmploi::du_texte(&c.metier)? else { return Ok(rien()) };
     // Ce qui manque à la carte (une fiche, le métier d'un contrat de télévision) se dit et ne ferme pas l'aide ; une
@@ -470,14 +473,14 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
     };
     // La grille qui lie la compagnie ce mois-la ; ce qui empeche de la lire (le bareme de l'annee, ou se reconnait
     // l'organisation de la fiche) se dit de meme.
-    let lu = LuPour::Compagnie(ctx);
+    let lu = LuPour::Compagnie(ctx, compagnie);
     let (grille, par_la_grille) = match f.grille(&lu) {
         Ok(g) => g,
         Err(e) => return Ok(ConventionDuMetier { manque: Some(dit_ce_qui_manque(e)?), ..rien() }),
     };
     let du_salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
     let (compte, manque, de_la_carte) = match &c.salarie {
-        Some(s) => match compte_de_la_carte(ctx, c.mois, &c.carte, c.modifications.into_iter().flatten(), s) {
+        Some(s) => match compte_de_la_carte(ctx, compagnie, c.mois, &c.carte, c.modifications.into_iter().flatten(), s) {
             Ok((compte, Ok(nature_et_contrat))) => (Some(compte), None, Some(nature_et_contrat)),
             // Une carte dont le contrat ne se lit pas (une fin avant le debut) : le mois se compte, et l'aide dit ce
             // qui manque pour lire son salarie.
@@ -519,7 +522,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
     // ou en cachets, `droit::catalogue::Rubrique::declaree_en`) le dit, partie par partie, et rien d'autre ; ses lignes se
     // comparent aux planchers (le SMIC, le plancher des cachets de la convention).
     let sans_minimum = match f.releve.ne_fixe_rien() {
-        true => rubriques_de_salaire(ctx, &code, &jour)?,
+        true => rubriques_de_salaire(ctx, compagnie, &code, &jour)?,
         false => Vec::new(),
     };
     let rubriques = aide_des_rubriques(&lu, &f, grille, &sans_minimum, compte.as_ref(), manque, fiche, salarie_lu, &jour)?;
@@ -603,7 +606,7 @@ fn aide_des_rubriques(
     }
     // L'aide d'une regle vaut pour chaque rubrique qui la suit : l'originale et ses copies (`Rubrique::regle`), chacune
     // sous son code, celui de sa ligne.
-    let cat = droit::catalogue::catalogue(lu.racine(), &jour)?;
+    let cat = lu.catalogue(&jour)?;
     let paires: Vec<(droit::catalogue::RegleDeRubrique, CodeDeRubrique)> = codes.iter().flat_map(|g| cat.iter().filter(move |r| r.regle() == *g).map(move |r| (g.clone(), r.code.clone()))).collect();
     let mut rubriques = Vec::new();
     for (code, de_la_ligne) in paires {

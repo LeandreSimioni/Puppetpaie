@@ -70,12 +70,12 @@ pub struct Relues(HashMap<(CleLue, ValeurLue), bool>);
 /// Les entrees valent-elles encore ce qu'elles valaient ? Chacune est relue sur le disque ; la saisie d'un mois se relit
 /// et se hache ; rien ne se calcule. Une entree qui ne se relit pas (une fiche, une paie, un imprevu illisibles) refuse,
 /// avec sa raison : rien ne dit qu'elle tient, ni qu'elle a change.
-pub fn tient(ctx: &Contexte, entrees: &BTreeMap<CleLue, ValeurLue>, relues: &mut Relues) -> R<bool> {
+pub fn tient(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, entrees: &BTreeMap<CleLue, ValeurLue>, relues: &mut Relues) -> R<bool> {
     for (k, v) in entrees {
         let t = match relues.0.get(&(k.clone(), v.clone())) {
             Some(t) => *t,
             None => {
-                let t = entree_tient(ctx, k, v)?;
+                let t = entree_tient(ctx, compagnie, k, v)?;
                 relues.0.insert((k.clone(), v.clone()), t);
                 t
             }
@@ -95,16 +95,16 @@ pub(crate) fn est_du_code(k: &CleLue) -> bool {
 /// Une decision de l'editeur rend-elle l'empreinte ecrite `ecrite` (d'une paie de `mois`) fausse ? Le code qui calcule
 /// a change (`MOTEUR`, ou un fichier livre avec le code), ou une regle datee s'applique au mois qu'elle n'avait pas.
 /// Rien ne se calcule.
-pub fn code_ou_regle_change(ctx: &Contexte, ecrite: &crate::paie_ecrite::Empreinte, mois: Mois, relues: &mut Relues) -> R<bool> {
+pub fn code_ou_regle_change(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, ecrite: &crate::paie_ecrite::Empreinte, mois: Mois, relues: &mut Relues) -> R<bool> {
     let entrees: BTreeMap<CleLue, ValeurLue> = ecrite.entrees.iter().filter(|(k, _)| est_du_code(k)).map(|(k, v)| (k.clone(), v.clone())).collect();
-    if !tient(ctx, &entrees, relues)? {
+    if !tient(ctx, compagnie, &entrees, relues)? {
         return Ok(true);
     }
     let fin = mois.dernier_jour();
     Ok(regles(ctx, &fin)?.iter().any(|x| !ecrite.regles.contains(x)))
 }
 
-fn entree_tient(ctx: &Contexte, k: &CleLue, v: &ValeurLue) -> R<bool> {
+fn entree_tient(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, k: &CleLue, v: &ValeurLue) -> R<bool> {
     let racine = &ctx.racine;
     let sur_le_disque = |c: &fichiers::CheminLu| c.sur_le_disque(racine, &dossier_du_code());
     Ok(match k {
@@ -116,13 +116,13 @@ fn entree_tient(ctx: &Contexte, k: &CleLue, v: &ValeurLue) -> R<bool> {
         CleLue::Datee(LectureDatee::Mission { lieu, jour }) => *v == droit::missions::du_jour(lieu, jour)?.empreinte(),
         CleLue::Datee(LectureDatee::Pas { salarie, le, mois }) => *v == droit::pas::empreinte(ctx, salarie, *le, *mois)?,
         CleLue::Datee(LectureDatee::Mensuels { mois, salarie }) => *v == ValeurLue::Empreinte(crate::conges::empreinte_des_mensuels_d_avant(ctx, *mois, salarie)?),
-        CleLue::Datee(LectureDatee::Paies { mois, salarie }) => *v == ValeurLue::Empreinte(crate::etats::empreinte_des_paies_validees(ctx, *mois, Some(salarie))?),
+        CleLue::Datee(LectureDatee::Paies { mois, salarie }) => *v == ValeurLue::Empreinte(crate::etats::empreinte_des_paies_validees(ctx, compagnie, *mois, Some(salarie))?),
         // Une lecture qu'aucun calcul ne note : celle qu'une compagnie a ecrite ne tient pas, et la paie se recalcule.
         CleLue::Datee(LectureDatee::PaiesAuMois { .. }) => false,
-        CleLue::Datee(LectureDatee::PaiesIntermittentes { mois, salarie }) => *v == ValeurLue::Empreinte(crate::etats::empreinte_des_paies_validees_intermittentes(ctx, *mois, salarie)?),
-        CleLue::Datee(LectureDatee::PaiesRegularisees { mois, salarie }) => *v == ValeurLue::Empreinte(crate::etats::empreinte_des_paies_validees_regularisees(ctx, *mois, salarie)?),
+        CleLue::Datee(LectureDatee::PaiesIntermittentes { mois, salarie }) => *v == ValeurLue::Empreinte(crate::etats::empreinte_des_paies_validees_intermittentes(ctx, compagnie, *mois, salarie)?),
+        CleLue::Datee(LectureDatee::PaiesRegularisees { mois, salarie }) => *v == ValeurLue::Empreinte(crate::etats::empreinte_des_paies_validees_regularisees(ctx, compagnie, *mois, salarie)?),
         CleLue::Datee(LectureDatee::Reprises { mois, salarie }) => *v == ValeurLue::Empreinte(crate::importe::empreinte_des_reprises(racine, *mois, salarie)?),
-        CleLue::Datee(LectureDatee::Affectations { mois, salarie }) => *v == ValeurLue::Empreinte(crate::affectation::empreinte(racine, &droit::catalogue::Regles::lire(racine)?, *mois, salarie)?),
+        CleLue::Datee(LectureDatee::Affectations { mois, salarie }) => *v == ValeurLue::Empreinte(crate::affectation::empreinte(racine, &compagnie.regles()?, *mois, salarie)?),
         CleLue::Datee(LectureDatee::Saisie { mois, salarie }) => stock::empreinte_de_la_saisie_du_mois(racine, *mois, salarie.as_ref())?.is_some_and(|e| *v == ValeurLue::Saisie(e)),
         CleLue::Imprevus { salarie } => *v == ValeurLue::Empreinte(crate::imprevus::empreinte_du_salarie(racine, salarie)?),
         CleLue::Fichier(c) => *v == fichiers::empreinte_fichier(&sur_le_disque(c)),

@@ -732,14 +732,14 @@ impl Paie {
     /// Le minimum conventionnel de la ligne `i` de la remuneration (`minima::minimum_de_la_ligne`) ; `Ok(Err)` : ce qui
     /// lui manque et que seule la compagnie dit.
     #[cfg(feature = "ecran")]
-    pub fn minimum_de_la_ligne(&self, ctx: &Contexte, i: usize) -> R<Result<Option<droit::minima::Minimum>, socle::echec::Echec>> {
-        crate::minima::minimum_de_la_ligne(ctx, self, i)
+    pub fn minimum_de_la_ligne(&self, ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, i: usize) -> R<Result<Option<droit::minima::Minimum>, socle::echec::Echec>> {
+        crate::minima::minimum_de_la_ligne(ctx, compagnie, self, i)
     }
 
     /// Le cachet de repetition de la convention pour ce metier, s'il en a un (`minima::cachet_de_repetition`).
     #[cfg(feature = "ecran")]
-    pub fn cachet_de_repetition(&self, ctx: &Contexte) -> R<Option<droit::minima::Minimum>> {
-        crate::minima::cachet_de_repetition(ctx, self)
+    pub fn cachet_de_repetition(&self, ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie) -> R<Option<droit::minima::Minimum>> {
+        crate::minima::cachet_de_repetition(ctx, compagnie, self)
     }
 
     /// Le titre du spectacle, ou pour un permanent le libelle de sa nature de contrat.

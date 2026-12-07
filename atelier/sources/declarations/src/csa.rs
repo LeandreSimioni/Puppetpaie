@@ -164,7 +164,7 @@ compte rendu metier de nature 118 (code A01) : relever les retours. Rien n'est e
 
 /// Ce que la DSN de mars de l'annee N+1 porte au titre de N, ou `None` (un autre mois ; une fiche qui ne dit pas cinquante salaries ;
 /// une compagnie qui ne doit pas la taxe d'apprentissage pour N, ou qui n'atteint pas 250 salaries). Le moteur la porte sur l'etablissement principal.
-pub fn declaration(ctx: &Contexte, mois: socle::mois::Mois, departs: &engagement::departs::Departs) -> R<Option<Csa>> {
+pub fn declaration(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: socle::mois::Mois, departs: &engagement::departs::Departs) -> R<Option<Csa>> {
     if mois.numero() != MOIS_DE_DECLARATION {
         return Ok(None);
     }
@@ -249,7 +249,7 @@ de {}. Rien n'est ecrit.",
     // montant « pour l'ensemble de ses établissements »).
     let (mut assiette, mut alsace) = (Montant::ZERO, Montant::ZERO);
     for nic in ctx.entreprise.nics()? {
-        let a = crate::dsn::assiettes_de_l_annee(ctx, n, &nic, &crate::assujettissement::CTP_TAXE_APPRENTISSAGE, departs)?;
+        let a = crate::dsn::assiettes_de_l_annee(ctx, compagnie, n, &nic, &crate::assujettissement::CTP_TAXE_APPRENTISSAGE, departs)?;
         assiette += a[0];
         alsace += a[1];
     }

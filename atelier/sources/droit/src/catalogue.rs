@@ -860,17 +860,11 @@ fn verifiee(b: &Base) -> R<()> {
     Ok(())
 }
 
-/// LA REGLE QUE SUIT LA RUBRIQUE `code` (`RegleDeRubrique`) : celle de son originale quand c'est une copie de la
-/// compagnie (`RubriqueDatee::copie_de` de `config/rubriques-compagnie.json`, sous `racine`), la sienne sinon. La copie
-/// ne se date pas : elle vaut a toute date. Pour une ligne seule ; plusieurs lignes lisent les copies une fois
-/// (`Regles::lire`).
-pub fn regle_de(racine: &Path, code: &CodeDeRubrique) -> R<RegleDeRubrique> {
-    Ok(Regles::lire(racine)?.de(code))
-}
-
 /// LES REGLES DES RUBRIQUES D'UNE COMPAGNIE : ses copies, chacune avec le code de son originale
-/// (`RubriqueDatee::copie_de` de `config/rubriques-compagnie.json`). Elles se lisent une fois pour un calcul (`lire`), et
-/// donnent la regle de chaque ligne (`de`) sans relire le fichier. Elles ne notent rien au registre d'un calcul suivi :
+/// (`RubriqueDatee::copie_de` de `config/rubriques-compagnie.json`). La copie ne se date pas : elle vaut a toute date.
+/// Elles se lisent une fois pour un calcul (`lire`, que la porte de la compagnie demande :
+/// `engagement::variables::VariablesDeLaCompagnie::regles`), et donnent la regle de chaque ligne (`de`) sans relire le
+/// fichier. Elles ne notent rien au registre d'un calcul suivi :
 /// une copie ne change que les lignes qui la portent, et chacune lit sa rubrique au catalogue (`Catalogues::au`), qui
 /// note la feuille.
 #[derive(Debug, Clone)]
@@ -948,19 +942,6 @@ impl RubriqueDuMois {
             RubriqueDuMois::IjssNettes => const { CodeDeRubrique::du_moteur("ijss_nettes") },
         }
     }
-}
-
-/// UNE RUBRIQUE QU'UNE CARTE SAISIT, telle qu'elle vaut a `jour` : celle de la piece d'un salarie au mois ne se saisit
-/// pas, le calcul qui tient sa cle la compose (`RubriqueDuMois`).
-pub fn rubrique_a_saisir(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique> {
-    let r = rubrique(racine, code, jour)?;
-    if r.piece.is_some() {
-        return Err(socle::refus!(
-            "La rubrique {} ne se saisit pas : le calcul d'un contrat payé au mois la pose lui-même.",
-            repr(code.as_str())
-        ));
-    }
-    Ok(r)
 }
 
 /// LES RUBRIQUES LIVREES, construites, sans celles d'aucune compagnie : ce que le logiciel sait d'une rubrique avant
@@ -1049,14 +1030,14 @@ impl RubriquesDeLaCompagnie {
         }
     }
 
-    /// LE NOM `libelle` EST-IL LIBRE au catalogue de la compagnie a `jour`, sans egard a la casse (`sauf` : la rubrique
-    /// qu'on renomme) ? Sinon la liste d'une ligne montrerait deux fois le meme nom : le refus dit lequel est pris.
-    fn nom_libre(racine: &Path, jour: &Jour, libelle: &str, sauf: Option<&CodeDeRubrique>) -> R<()> {
+    /// LE NOM `libelle` EST-IL LIBRE au catalogue `catalogue` de la compagnie, sans egard a la casse (`sauf` : la
+    /// rubrique qu'on renomme) ? Sinon la liste d'une ligne montrerait deux fois le meme nom : le refus dit lequel est pris.
+    fn nom_libre(catalogue: &[Rubrique], libelle: &str, sauf: Option<&CodeDeRubrique>) -> R<()> {
         let cherche = libelle.trim().to_lowercase();
         if cherche.is_empty() {
             return Err(socle::refus!("Le nom d'une rubrique ne peut pas être vide. Rien n'est écrit."));
         }
-        match catalogue(racine, jour)?.iter().find(|r| Some(&r.code) != sauf && r.libelle.trim().to_lowercase() == cherche) {
+        match catalogue.iter().find(|r| Some(&r.code) != sauf && r.libelle.trim().to_lowercase() == cherche) {
             Some(pris) => Err(socle::refus!("Le nom « {} » est déjà celui d'une rubrique : choisissez-en un autre. Rien n'est écrit.", pris.libelle)),
             None => Ok(()),
         }
@@ -1066,16 +1047,17 @@ impl RubriquesDeLaCompagnie {
     /// paie et se declare exactement comme l'originale, seul son nom change (`construire_catalogue` la construit de
     /// l'originale, son nom par-dessus) ; la copie d'une copie copie son originale. Elle prend le premier code libre
     /// `compagnie_<n>`, qu'elle rend. Une rubrique qui ne se saisit pas sur une carte (celle que le calcul d'un salarie
-    /// au mois pose, une rubrique sortie des choix) ne se copie pas : sa copie ne se proposerait nulle part.
-    pub fn copier(&mut self, racine: &Path, jour: &Jour, copie_de: &CodeDeRubrique, libelle: &str) -> R<CodeDeRubrique> {
-        let Some(originale) = rubrique_du_code(racine, copie_de, jour)? else {
+    /// au mois pose, une rubrique sortie des choix) ne se copie pas : sa copie ne se proposerait nulle part. `catalogue` :
+    /// celui de la compagnie au jour de la copie.
+    pub fn copier(&mut self, catalogue: &[Rubrique], copie_de: &CodeDeRubrique, libelle: &str) -> R<CodeDeRubrique> {
+        let Some(originale) = catalogue.iter().find(|r| r.code == *copie_de).cloned() else {
             return Err(socle::refus!("La rubrique à copier n'est pas au catalogue : choisissez-la dans la liste. Rien n'est écrit."));
         };
         if !originale.se_copie() {
             return Err(socle::refus!("La rubrique « {} » ne se saisit pas sur une carte : elle ne se copie pas. Rien n'est écrit.", originale.libelle));
         }
-        RubriquesDeLaCompagnie::nom_libre(racine, jour, libelle, None)?;
-        let pris: Vec<CodeDeRubrique> = catalogue(racine, jour)?.iter().map(|r| r.code.clone()).chain(self.rubriques.iter().map(|(c, _)| c.clone())).collect();
+        RubriquesDeLaCompagnie::nom_libre(catalogue, libelle, None)?;
+        let pris: Vec<CodeDeRubrique> = catalogue.iter().map(|r| r.code.clone()).chain(self.rubriques.iter().map(|(c, _)| c.clone())).collect();
         let mut n = 1;
         let code = loop {
             let c = CodeDeRubrique::lire(&format!("compagnie_{}", n))?;
@@ -1095,13 +1077,14 @@ impl RubriquesDeLaCompagnie {
     }
 
     /// RENOMMER LA RUBRIQUE DE LA COMPAGNIE `code` (« une rubrique de la compagnie se renomme, et c'est tout ») : son nom
-    /// de tout temps devient `libelle`. Une rubrique livree ne se renomme pas : elle se copie.
-    pub fn renommer(&mut self, racine: &Path, jour: &Jour, code: &CodeDeRubrique, libelle: &str) -> R<()> {
+    /// de tout temps devient `libelle`. Une rubrique livree ne se renomme pas : elle se copie. `catalogue` : celui de la
+    /// compagnie au jour du nom.
+    pub fn renommer(&mut self, catalogue: &[Rubrique], code: &CodeDeRubrique, libelle: &str) -> R<()> {
         let livree = livrees()?.iter().any(|r| r.code == *code);
         let Some((_, d)) = self.rubriques.iter_mut().find(|(c, _)| c == code).filter(|_| !livree) else {
             return Err(socle::refus!("Seule une rubrique de la compagnie se renomme ; une rubrique livrée se copie, et sa copie se renomme. Rien n'est écrit."));
         };
-        RubriquesDeLaCompagnie::nom_libre(racine, jour, libelle, Some(code))?;
+        RubriquesDeLaCompagnie::nom_libre(catalogue, libelle, Some(code))?;
         d.libelle = Some(nom_de_tout_temps(libelle));
         Ok(())
     }
@@ -1227,6 +1210,19 @@ impl Catalogues {
         connues.sort();
         Err(socle::refus!("Rubrique inconnue : {}. Connues : {}.", repr(code.as_str()), connues.join(", ")))
     }
+
+    /// UNE RUBRIQUE QU'UNE CARTE SAISIT, telle qu'elle vaut a `jour` : celle de la piece d'un salarie au mois ne se
+    /// saisit pas, le calcul qui tient sa cle la compose (`RubriqueDuMois`).
+    pub fn rubrique_a_saisir(&self, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique> {
+        let r = self.rubrique(code, jour)?;
+        if r.piece.is_some() {
+            return Err(socle::refus!(
+                "La rubrique {} ne se saisit pas : le calcul d'un contrat payé au mois la pose lui-même.",
+                repr(code.as_str())
+            ));
+        }
+        Ok(r)
+    }
 }
 
 /// LE CATALOGUE A `jour` : les rubriques livrees, chacune sous les cases que la compagnie en dit a cette date, puis les
@@ -1269,29 +1265,15 @@ fn construire_catalogue(base: &[(CodeDeRubrique, ChampsRubrique, Place)], lues: 
     Ok(out)
 }
 
-/// Les rubriques disponibles a `jour` (la date de la periode payee : les rubriques de la compagnie sont datees), par
-/// libelle, au catalogue de la compagnie sous `racine` (`catalogues`).
-pub fn catalogue(racine: &Path, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
-    catalogues(racine)?.au(jour)
-}
-
 /// LA SEULE PORTE DU CATALOGUE DE LA COMPAGNIE sous `racine`, toutes ses epoques (`Catalogues`), construit une fois par
-/// geste (`socle::forme::une_fois_par_geste`, la seule garde). Le calcul d'un mois le demande une fois, en ouvrant sa
-/// porte (`engagement::variables::VariablesDeLaCompagnie`) ; une route, a chaque lecture (`catalogue`, `rubrique`).
+/// geste (`socle::forme::une_fois_par_geste`, la seule garde). Une demande par porte de la compagnie
+/// (`engagement::variables::variables_de_la_compagnie`), que le geste ouvre a son entree et passe a tout ce qu'il
+/// appelle ; ici, sous l'engagement, une demande par lecture (les constantes des annexes VIII et X,
+/// `cumul::Constantes::lire`, `cumul::plafond_enseignement`, et les tests de cette crate).
 pub fn catalogues(racine: &Path) -> R<Arc<Catalogues>> {
     socle::compteurs::compter(socle::compteurs::Compteur::CataloguesDesRubriques);
     let lues = lues(racine)?;
     socle::forme::une_fois_par_geste(&RUBRIQUES_COMPAGNIE.dans(racine), || Catalogues::de(racine, lues))
-}
-
-/// La rubrique du code `code` a `jour` au catalogue de la compagnie sous `racine` (`Catalogues::rubrique_du_code`).
-pub fn rubrique_du_code(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R<Option<Rubrique>> {
-    catalogues(racine)?.rubrique_du_code(code, jour)
-}
-
-/// Une rubrique par son code a `jour` au catalogue de la compagnie sous `racine` (`Catalogues::rubrique`).
-pub fn rubrique(racine: &Path, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique> {
-    catalogues(racine)?.rubrique(code, jour)
 }
 
 /// Le code S21.G00.54.001 de cette ligne de paie, ou `None` : `genre` de la saisie dit lequel des cinq avantages en

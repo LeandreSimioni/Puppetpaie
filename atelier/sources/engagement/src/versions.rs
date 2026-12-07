@@ -43,8 +43,10 @@ fn borne_courte(j: Option<Jour>) -> String {
 }
 
 /// Le libelle d'une rubrique au catalogue, et son unite.
-fn libelle(ctx: &Contexte, code: &droit::catalogue::CodeDeRubrique) -> R<(String, Unite)> {
-    let r = droit::catalogue::rubrique(&ctx.racine, code, &ctx.lue_au)?;
+/// Les changements d'un engagement se lisent hors d'un geste qui porte la porte de sa compagnie (la frise de l'etape
+/// Contrat, le renvoi des documents) : `catalogues`, demande une fois par carte comparee, a sa premiere ligne.
+fn libelle(ctx: &Contexte, catalogues: &std::cell::OnceCell<R<std::sync::Arc<droit::catalogue::Catalogues>>>, code: &droit::catalogue::CodeDeRubrique) -> R<(String, Unite)> {
+    let r = catalogues.get_or_init(|| droit::catalogue::catalogues(&ctx.racine)).clone()?.rubrique(code, &ctx.lue_au)?;
     Ok((r.libelle, r.unite))
 }
 
@@ -266,8 +268,9 @@ fn changements_du_mois(ctx: &Contexte, a: &Carte, b: &Carte) -> R<Vec<String>> {
             vues.push(code(l));
         }
     }
+    let catalogues = std::cell::OnceCell::new();
     for c in vues {
-        let (lib, unite) = libelle(ctx, &c)?;
+        let (lib, unite) = libelle(ctx, &catalogues, &c)?;
         let xs: Vec<&LignePaie> = la.iter().filter(|l| code(l) == c).collect();
         let ys: Vec<&LignePaie> = lb.iter().filter(|l| code(l) == c).collect();
         for k in 0..xs.len().max(ys.len()) {

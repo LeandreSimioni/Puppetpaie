@@ -636,14 +636,13 @@ const IJ_A_VERIFIER: &str = "quand le relevé CPAM arrive, vérifiez le montant 
 /// mois civil anterieur (R433-4, 1°), pris dans la limite de 0,226 % du plafond annuel (L433-2, R433-2) ; l'indemnite au
 /// plus le gain journalier net, ce salaire diminue du taux forfaitaire de 21 % (R433-4, dernier alinea ; R331-5, al. 2 ;
 /// arrete du 28 mars 2013). Net : CSG (L136-8, II, 1°, b) et CRDS (ordonnance n° 96-50, art. 14, I, et 19).
-pub fn ij_de_principe(ctx: &Contexte, imp: &ArretSaisi) -> R<IjDePrincipe> {
+pub fn ij_de_principe(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, imp: &ArretSaisi) -> R<IjDePrincipe> {
     use IjDePrincipe::AuReleve;
     let rg = droit::permanents::regles()?;
     let regles = &rg.indemnites_journalieres;
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
     let veille = premier.mois_civil().premier_jour().avant(Duree::jours(1))?;
     let salarie = imp.salarie.clone();
-    let compagnie = crate::variables::variables_de_la_compagnie(&ctx.racine);
     // Le brut que l'employeur a verse au salarie un mois, ses paies validees et importees (`conges::brut_verse`) ; sans
     // paie, ou d'une paie reprise qui ne dit pas son brut, rien ne se propose.
     let paie = |mois: Mois| -> R<Result<Montant, IjDePrincipe>> {

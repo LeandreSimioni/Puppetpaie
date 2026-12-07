@@ -11,7 +11,7 @@
 
 use droit::fiche::Lue as _;
 use std::collections::BTreeMap;
-use std::path::Path;
+use engagement::variables::VariablesDeLaCompagnie;
 
 use crate::marqueurs::{pour_la_fabrique, Valeurs};
 use droit::marqueurs::Marqueur;
@@ -237,19 +237,19 @@ fn periode_remuneration(e: &Engagement) -> R<Option<String>> {
 /// au jour ou la carte l'ecrit (son premier jour, sinon le dernier jour du mois), puis le detail que le jour inscrit au
 /// contrat (`engagement::ligne::DateDeLigne::detail` : « 1 cachet de répétition, 2 services de répétition de 3 heures »). Un jour
 /// qu'aucune ligne ne compte (vide, ou nul) et dont aucune ne dit de detail n'y est pas.
-fn quantites_par_jour(racine: &Path, e: &Engagement) -> R<BTreeMap<Jour, Vec<String>>> {
+fn quantites_par_jour(compagnie: &VariablesDeLaCompagnie, regles: &droit::catalogue::Regles, e: &Engagement) -> R<BTreeMap<Jour, Vec<String>>> {
     let mut out: BTreeMap<Jour, Vec<String>> = BTreeMap::new();
     for l in &e.lignes {
         // Les jours du contrat disent le travail convenu : une ligne qui ne change pas le contrat (une majoration, une
         // mention, que la paie de la periode porte sans avenant) n'y ajoute pas de jour ; sa remuneration, oui.
-        if !l.change_le_contrat(racine)? {
+        if !l.change_le_contrat(regles)? {
             continue;
         }
         let jour = match l.premier_jour() {
             Some(j) => j,
             None => e.mois.dernier_jour(),
         };
-        let r = droit::catalogue::rubrique(racine, l.rubrique(), &jour)?;
+        let r = compagnie.rubrique(l.rubrique(), &jour)?;
         // Le travail seul (cachets, heures, services) : les frais, primes et le reste ne disent pas une journee de
         // travail (Leandre, 25/11/2026 : « A », le travail seulement).
         if r.nature != droit::catalogue::NatureDeRubrique::Salaire {
@@ -275,8 +275,8 @@ fn quantites_par_jour(racine: &Path, e: &Engagement) -> R<BTreeMap<Jour, Vec<Str
 /// Les jours joues, chacun avec ce que les lignes en disent (« 26/11/2026 (1 cachet et 4 heures) », « 18/11/2026
 /// (1 cachet de répétition, 2 services de répétition de 3 heures) », `quantites_par_jour`), et OU chacun se joue quand ils different
 /// (Leandre, 25/11/2026 : « Le contrat j'aimerais que ça apparaisse »).
-fn dates_travail(racine: &Path, e: &Engagement) -> R<String> {
-    let par_jour = quantites_par_jour(racine, e)?;
+fn dates_travail(compagnie: &VariablesDeLaCompagnie, regles: &droit::catalogue::Regles, e: &Engagement) -> R<String> {
+    let par_jour = quantites_par_jour(compagnie, regles, e)?;
     let dite = |j: &Jour| match par_jour.get(j) {
         Some(q) => format!("{} ({})", j.jj_mm_aaaa(), et(q)),
         None => j.jj_mm_aaaa(),
@@ -311,7 +311,7 @@ fn lieu_du_contrat(e: &Engagement) -> String {
 /// Les valeurs offertes au modele. `remuneration`, `brut` et `net` sont ceux
 /// de la paie calculee ; `fiche` celle du salarie telle qu'elle vaut pour cet engagement ; `numero`, celui que la paie
 /// porte vraiment.
-fn marqueurs(racine: &Path, regles: &droit::catalogue::Regles, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
+fn marqueurs(compagnie: &VariablesDeLaCompagnie, regles: &droit::catalogue::Regles, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
     let e = &paie.engagement;
     let remuneration: Vec<&LigneBrut> = paie.remuneration.iter().collect();
     let licence = ent.licence_spectacle.ecrite("licence_spectacle")?.to_string();
@@ -323,7 +323,7 @@ fn marqueurs(racine: &Path, regles: &droit::catalogue::Regles, ent: &ChampsEntre
     // Le numero sous lequel la compagnie est affiliee a la Caisse : son numero d'adherent (`conges_spectacles::adherent`).
     poser(Marqueur::EmployeurCongesspectacles, crate::conges_spectacles::adherent(ent)?);
     poser(Marqueur::ContratFin, e.contrat().fin().ok_or_else(|| refus("contrat sans fin"))?.jj_mm_aaaa());
-    poser(Marqueur::ContratDatesTravail, dates_travail(racine, e)?);
+    poser(Marqueur::ContratDatesTravail, dates_travail(compagnie, regles, e)?);
     poser(Marqueur::ContratLieu, lieu_du_contrat(e));
     // Le jour du versement que la paie dit (`engagement::Engagement::versement_dit`, que sa forme ecrite porte).
     let paiement = e.versement_dit()?.ok_or_else(|| socle::echec::cle("Un engagement ne se relit pas : le revalider.", "date_paiement"))?;
@@ -357,7 +357,7 @@ fn marqueurs(racine: &Path, regles: &droit::catalogue::Regles, ent: &ChampsEntre
     // (`valeurs_de_la_paie`, appele avec le meme contexte des deux cotes) : une date changee dans la fiche ne les fait
     // pas differer, et ne demande donc aucun avenant. Sans elle, pas de valeur : l'alinea qui la dit ne s'ecrit pas.
     if let Some(j) = sp.premiere_representation.dite() {
-        if engagement::premiere::se_dit_pour(racine, &sp.cle, &e.lignes, e.contrat().debut())? {
+        if engagement::premiere::se_dit_pour(compagnie, &sp.cle, &e.lignes, e.contrat().debut())? {
             poser(Marqueur::SpectaclePremiere, j.jj_mm_aaaa());
         }
     }
@@ -503,16 +503,16 @@ pub fn ent_du_mois(ctx: &Contexte, mois: Mois) -> droit::contexte::EntrepriseDuD
 /// l'archive), quand il differe de celui de son engagement. Le contrat d'un spectacle lit ses dates, ses cachets et son
 /// spectacle ; celui d'un permanent son salaire au mois et sa duree du travail (`contrat_ecrit::marqueurs_au_mois`) ;
 /// tous deux les mentions que la loi exige de tout contrat ecrit (`contrat_ecrit::poser_les_mentions`).
-pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
+pub fn valeurs_de_la_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, ent: &ChampsEntreprise, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
     let eng = &paie.engagement;
     let nat = eng.nature.proprietes()?;
     let fiche = ctx.fiche_de(&eng.salarie)?;
     let lue = emploi_de(&ctx.salarie_au(&fiche.id, &eng.contrat().debut())?, &eng.emploi)?;
-    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
+    let regles = compagnie.regles()?;
     let mut m = match &eng.spectacle {
         Some(s) => {
             let sp = ctx.spectacle(s.as_str())?;
-            marqueurs(&ctx.racine, &regles, ent, &lue, &sp, paie, numero)?
+            marqueurs(compagnie, &regles, ent, &lue, &sp, paie, numero)?
         }
         None => {
             let mut m = parties(ent, &lue, paie.salarie.metier_de_la_paie()?.as_ref(), None, eng, numero)?;

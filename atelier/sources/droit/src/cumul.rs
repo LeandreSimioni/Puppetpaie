@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use crate::catalogue::{annexes, rubrique};
+use crate::catalogue::{annexes, catalogues};
 use crate::fiche::Lue;
 use crate::contexte::{Contexte, IdSalarie};
 use crate::emplois::AnnexeChomage;
@@ -42,7 +42,7 @@ pub struct Constantes {
 
 impl Constantes {
     pub fn lire(racine: &Path, jour: &Jour) -> R<Constantes> {
-        let cachet = rubrique(racine, crate::catalogue::CACHET.code(), jour)?;
+        let cachet = catalogues(racine)?.rubrique(crate::catalogue::CACHET.code(), jour)?;
         let a = annexes()?;
         let l = &a.limite_mensuelle;
         Ok(Constantes {
@@ -64,7 +64,7 @@ impl Constantes {
 /// `plafond_enseignement` : 70 h, ou 120 h a partir de 50 ans a la date
 /// donnee ; sans date de naissance, le plafond bas.
 pub fn plafond_enseignement(racine: &Path, date_naissance: Option<Jour>, a_la_date: Jour) -> R<Heures> {
-    let r = rubrique(racine, &const { crate::catalogue::CodeDeRubrique::du_moteur("enseignement") }, &a_la_date)?;
+    let r = catalogues(racine)?.rubrique(&const { crate::catalogue::CodeDeRubrique::du_moteur("enseignement") }, &a_la_date)?;
     let Some(p) = r.plafond_annuel_heures else {
         return Err(socle::echec::livree(&const { socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json") }, "rubriques.enseignement.plafond_annuel_heures"));
     };

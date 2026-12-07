@@ -1217,7 +1217,7 @@ impl Importe {
     /// qu'une. Le bulletin passe devant la DSN, comme l'import le fait pour le brut et les nets.
     ///
     /// Ce que les pieces ne disent pas est vide.
-    pub fn paie(&self, ctx: &Contexte, mois: Mois) -> R<PaieImportee> {
+    pub fn paie(&self, ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois) -> R<PaieImportee> {
         let p = self.paies().get(&mois).ok_or_else(|| socle::refus!("{} (rang {}) : aucune paie importee en {}", self.objet.place.fichier, self.objet.place.rang, mois))?;
         let nature = self.nature_rangee()?;
         let nat = nature.proprietes()?;
@@ -1312,9 +1312,8 @@ impl Importe {
         };
         // Chaque ligne imprimee, avec sa ligne de remuneration quand elle est rattachee (`rattachee`).
         let mut remuneration = Vec::new();
-        let compagnie = crate::variables::variables_de_la_compagnie(&ctx.racine);
         for l in lignes_lues {
-            let rattachee = l.rattachee(&ctx, &compagnie)?;
+            let rattachee = l.rattachee(&ctx, compagnie)?;
             remuneration.push((l, rattachee));
         }
         let rattachees: Vec<&crate::calcul::LigneRattachee> = remuneration.iter().filter_map(|(_, r)| r.as_ref()).collect();

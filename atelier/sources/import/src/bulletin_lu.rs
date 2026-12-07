@@ -2822,12 +2822,15 @@ fn lignes_comptees(b: &BulletinLu, racine: &Path) -> R<Lignes> {
     let mut sans_duree = false;
     let mut seules_lues = Vec::new();
     let (mut cachets, mut heures, mut enseignement) = (Some(Cachets::ZERO), Some(Heures::ZERO), Some(Heures::ZERO));
+    // Un bulletin depose se lit sans compagnie (la page des droits, depuis l'installation) : son catalogue se demande
+    // une fois, a la racine qui le lit.
+    let catalogues = droit::catalogue::catalogues(racine)?;
     for l in &b.lignes {
         let Some(code) = &l.rubrique else {
             avertissements.push(format!("« {} » : sans rubrique du catalogue, la ligne n'entre dans aucun compteur", l.libelle));
             continue;
         };
-        let r = droit::catalogue::rubrique(racine, code, &b.periode.fin())?;
+        let r = catalogues.rubrique(code, &b.periode.fin())?;
         let cachet = r.unite == droit::catalogue::Unite::Cachet;
         let ens = r.compte_pour == droit::catalogue::ComptePour::OuvertureDesDroits;
         // Les heures que la ligne imprime, toutes ensemble, quand sa rubrique les fait saisir, ou qu'elle est a l'heure sans
@@ -2956,7 +2959,7 @@ fn accorder<G: Grandeur + Ord + std::iter::Sum + std::ops::Sub<Output = G>>(impr
 /// cachet groupe a 8 h, la regle d'avant ce decret) ; les compteurs restent ceux des lignes. Une erreur : une rubrique
 /// que le catalogue ne connait pas.
 pub fn compteurs(b: &BulletinLu, freres: &[&BulletinLu], racine: &Path) -> R<Compteurs> {
-    let forfait = droit::catalogue::rubrique(racine, droit::catalogue::CACHET.code(), &b.periode.fin())?.heures_forfait;
+    let forfait = droit::catalogue::catalogues(racine)?.rubrique(droit::catalogue::CACHET.code(), &b.periode.fin())?.heures_forfait;
     // Le total d'heures que des lignes comptent, cachets convertis ; `None` : inconnu.
     let total = |l: &Lignes| -> Option<Heures> {
         if l.sans_duree {
@@ -3254,7 +3257,7 @@ pub fn ce_qu_une_image_dit(b: &BulletinLu, racine: &Path) -> R<ValeursDUneImage>
         (Ok(_), None) => Absente("une ligne de cachets n'a pas de quantité".into()),
     };
     // LES HEURES, hors cachets ; le total du cumul compte les cachets convertis au forfait du catalogue.
-    let forfait = droit::catalogue::rubrique(racine, droit::catalogue::CACHET.code(), &b.periode.fin())?.heures_forfait;
+    let forfait = droit::catalogue::catalogues(racine)?.rubrique(droit::catalogue::CACHET.code(), &b.periode.fin())?.heures_forfait;
     let total = |h: Heures, c: Cachets| -> Option<Heures> {
         match forfait {
             _ if c.est_nul() => Some(h),

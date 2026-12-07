@@ -104,7 +104,9 @@ pub(crate) fn apercu_description(modele: ModeleBulletin) -> R<fabrique_pdf::Desc
     let saisie = engagement::saisie::VueDuMois { mois: lue.mois, taux_cachet: None, engagements: lue.engagements };
     let le_mois = saisie.mois;
     let ctx = Contexte::nouveau(&racine, Some(saisie.mois.dernier_jour()))?;
-    let s = engagement::pour_l_ecran(&ctx, &saisie)?;
+    // La compagnie fictive de l'apercu a sa porte, ouverte ici, une fois.
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&racine);
+    let s = engagement::pour_l_ecran(&ctx, compagnie, &saisie)?;
     let mut fiche = ctx.entreprise.clone();
     fiche.modele_bulletin = Some(modele);
     // Ni le logo ni la signature du poste sur une paie fictive : ses gabarits sont un dossier qui n'existe pas.
@@ -114,7 +116,7 @@ pub(crate) fn apercu_description(modele: ModeleBulletin) -> R<fabrique_pdf::Desc
     let numeros: Vec<Option<engagement::numeros::NumeroDeBulletin>> =
         std::iter::successors(Some(engagement::numeros::NumeroDeBulletin::premier(le_mois.annee())), |n| Some(n.suivant())).take(s.paies.len()).map(Some).collect();
     let departs = engagement::departs::Departs::default();
-    let passe = documents::bulletin::passe_des_bulletins(&ctx, &s.paies, le_mois, &departs)?;
+    let passe = documents::bulletin::passe_des_bulletins(&ctx, compagnie, &s.paies, le_mois, &departs)?;
     jeux_et_description(&ctx, &s.paies, &numeros, &ent, le_mois, None, false, &HashMap::new(), &departs, &passe)
 }
 

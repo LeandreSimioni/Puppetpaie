@@ -101,10 +101,11 @@ pub fn dsn_de_l_ancien_logiciel(ctx: &Contexte, mois: Mois) -> R<Option<DsnDeLAn
     let porteur = compagnie::etat_dsn::dsn_qui_porte(ctx, mois)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let mut n = 0;
-    for e in engagement::etats::du_mois(ctx, mois, &departs)? {
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    for e in engagement::etats::du_mois(ctx, compagnie, mois, &departs)? {
         // Un engagement valide ne s'y declare que si sa correction est due ; un engagement en saisie, toujours.
         if let Some(v) = e.valide() {
-            if engagement::etats::correction_due(ctx, v, &departs, mois, Some(porteur))?.is_none() {
+            if engagement::etats::correction_due(ctx, compagnie, v, &departs, mois, Some(porteur))?.is_none() {
                 continue;
             }
         }

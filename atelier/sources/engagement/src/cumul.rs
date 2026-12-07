@@ -11,10 +11,10 @@ use socle::mois::Mois;
 
 /// La part d'enseignement de lignes de paie, en heures entieres : les rubriques dont le catalogue dit
 /// `compte_pour = ouverture_des_droits`.
-fn heures_enseignement(ctx: &Contexte, lignes: &[crate::LignePaie]) -> R<Heures> {
+fn heures_enseignement(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, lignes: &[crate::LignePaie]) -> R<Heures> {
     let mut heures = Heures::ZERO;
     for l in lignes {
-        let r = droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?;
+        let r = compagnie.rubrique(l.rubrique(), &ctx.lue_au)?;
         if r.compte_pour != droit::catalogue::ComptePour::OuvertureDesDroits {
             continue;
         }
@@ -194,12 +194,12 @@ fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
 /// regularisations v5.2, § 3.1, `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt`
 /// l. 651-654), et la DSN le date ainsi (`declarations::dsn::rappels_du_versement`). Une paie dont le metier ne se lit
 /// plus ne se compte pas, et se dit dans `non_comptees` (`metier_illisible`).
-fn lignes_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonComptee>) -> R<Vec<Declare>> {
+fn lignes_de_paie(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, p: &Paie, non_comptees: &mut Vec<LigneNonComptee>) -> R<Vec<Declare>> {
     let e = &p.engagement;
     if e.nat()?.mensuelle() || (e.sans_paie() && p.rappels.is_empty()) {
         return Ok(Vec::new());
     }
-    let Some(paie) = engagement_de_paie(ctx, p, non_comptees)? else { return Ok(Vec::new()) };
+    let Some(paie) = engagement_de_paie(ctx, compagnie, p, non_comptees)? else { return Ok(Vec::new()) };
     let rappels = p.rappels.iter().map(|r| Declare {
         debut: Some(r.periode.debut()),
         fin: r.periode.fin(),
@@ -218,7 +218,7 @@ fn lignes_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonCompt
 
 /// La ligne de la paie `p` elle-meme (`lignes_de_paie`) ; `None` : son metier ne se lit plus (`non_comptees`) ou c'est
 /// un emploi permanent.
-fn engagement_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonComptee>) -> R<Option<Declare>> {
+fn engagement_de_paie(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, p: &Paie, non_comptees: &mut Vec<LigneNonComptee>) -> R<Option<Declare>> {
     let e = &p.engagement;
     // Un engagement sans heures n'en declare aucune.
     let heures = e.heures.into_iter().map(Heures::entieres).sum::<Heures>();
@@ -243,7 +243,7 @@ fn engagement_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonC
         heures,
         cachets: e.cachets,
         brut: Some(p.brut),
-        heures_enseignement: heures_enseignement(ctx, &e.lignes)?.min(heures),
+        heures_enseignement: heures_enseignement(ctx, compagnie, &e.lignes)?.min(heures),
         heures_formation: Heures::ZERO,
         employeur: droit::cumul::EmployeurDeLaLigne::LaCompagnie,
         annexe,
@@ -258,6 +258,8 @@ fn engagement_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonC
 /// une seule fois.
 pub struct Passe<'a> {
     ctx: &'a Contexte,
+    /// La porte de la compagnie du geste : les paies validees de chaque mois se lisent par elle.
+    compagnie: &'a crate::variables::VariablesDeLaCompagnie,
     jusqu_au: Option<Mois>,
     salaries: Option<std::collections::BTreeSet<droit::contexte::IdSalarie>>,
     departs: &'a crate::departs::Departs,
@@ -268,11 +270,17 @@ pub struct Passe<'a> {
 impl<'a> Passe<'a> {
     pub fn lire(
         ctx: &'a Contexte,
+        compagnie: &'a crate::variables::VariablesDeLaCompagnie,
         jusqu_au: Option<Mois>,
         salaries: Option<std::collections::BTreeSet<droit::contexte::IdSalarie>>,
         departs: &'a crate::departs::Departs,
     ) -> Passe<'a> {
-        Passe { ctx, jusqu_au, salaries, departs, importes: Default::default(), lus: Default::default() }
+        Passe { ctx, compagnie, jusqu_au, salaries, departs, importes: Default::default(), lus: Default::default() }
+    }
+
+    /// La porte de la compagnie du geste, que le document qui lit cette passe reçoit avec elle (les bulletins).
+    pub fn compagnie(&self) -> &'a crate::variables::VariablesDeLaCompagnie {
+        self.compagnie
     }
 
     /// TOUT ce que la compagnie a declare, trie par (debut, fin, salarie) : les engagements importes, puis les paies.
@@ -294,7 +302,7 @@ impl<'a> Passe<'a> {
                 }
             };
             let g = &mut groupes[i].1;
-            let lignes = lignes_de_paie(ctx, p, &mut g.non_comptees)?;
+            let lignes = lignes_de_paie(ctx, self.compagnie, p, &mut g.non_comptees)?;
             g.comptees.extend(lignes);
         }
         for stem in crate::stock::mois_saisis(&ctx.racine)? {
@@ -307,17 +315,17 @@ impl<'a> Passe<'a> {
             }
             let sien = |v: &crate::etats::Valide| self.salaries.as_ref().is_none_or(|s| v.objet().carte().salarie.as_ref().is_some_and(|c| s.contains(c)));
             let mut g = LignesDeclarees::default();
-            if let Some((_, paies)) = crate::etats::validees_du_mois_parmi(ctx, stem, self.departs, &sien)? {
+            if let Some((_, paies)) = crate::etats::validees_du_mois_parmi(ctx, self.compagnie, stem, self.departs, &sien)? {
                 for p in &paies {
-                    let lignes = lignes_de_paie(ctx, p, &mut g.non_comptees)?;
+                    let lignes = lignes_de_paie(ctx, self.compagnie, p, &mut g.non_comptees)?;
                     g.comptees.extend(lignes);
                 }
             }
             // Les versements de rappels valides des contrats finis (`etats::versements_valides_du_mois`) : des paies du
             // mois qui ne versent que des rappels, que la DSN du mois declare comme ceux d'une paie.
-            for p in crate::etats::versements_valides_du_mois(ctx, stem)? {
+            for p in crate::etats::versements_valides_du_mois(ctx, self.compagnie, stem)? {
                 if self.salaries.as_ref().is_none_or(|s| s.contains(&p.salarie.id)) {
-                    let lignes = lignes_de_paie(ctx, &p, &mut g.non_comptees)?;
+                    let lignes = lignes_de_paie(ctx, self.compagnie, &p, &mut g.non_comptees)?;
                     g.comptees.extend(lignes);
                 }
             }

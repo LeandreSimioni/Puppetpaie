@@ -374,14 +374,15 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, mois: Mois) -> R<(Vec<Correcti
     }
     let Some(data) = engagement::stock::vue_du_mois(&ctx.racine, mois)? else { return Ok((Vec::new(), Vec::new())) };
     let mut a_porter = Vec::new();
-    for d in declarations::produire_regularisations::corrections_dues(ctx, mois, None, &departs)? {
-        let apres = d.valide.paie(ctx, &data, d.rang)?;
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    for d in declarations::produire_regularisations::corrections_dues(ctx, compagnie, mois, None, &departs)? {
+        let apres = d.valide.paie(ctx, compagnie, &data, d.rang)?;
         a_porter.push(avant_apres(mois, d.declarees.last().map(|x| &x.paie), &apres)?);
     }
     let mut portees = Vec::new();
-    for e in engagement::etats::du_mois(ctx, mois, &departs)? {
+    for e in engagement::etats::du_mois(ctx, compagnie, mois, &departs)? {
         let Some(v) = e.valide() else { continue };
-        let declarees = engagement::etats::paies_declarees(ctx, v.objet(), &departs, mois, None).map_err(|e| e.reclasser(Classe::MoisNonRegularisable))?;
+        let declarees = engagement::etats::paies_declarees(ctx, compagnie, v.objet(), &departs, mois, None).map_err(|e| e.reclasser(Classe::MoisNonRegularisable))?;
         for (i, x) in declarees.iter().enumerate() {
             let Some(par) = x.par else { continue };
             let mut c = avant_apres(mois, i.checked_sub(1).map(|j| &declarees[j].paie), &x.paie)?;
@@ -400,8 +401,9 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, mois: Mois) -> R<(Vec<Correcti
 /// correction n'est plus due (`engagement::etats::correction_due`) ; sinon la DSN qui portera la suivante
 /// (`dsn_qui_porte`). Le versement de l'ecart d'un rectificatif est date du mois de cette DSN.
 pub(crate) fn dsn_qui_porte_la_correction(ctx: &Contexte, v: &engagement::etats::Valide, departs: &engagement::departs::Departs, mois: Mois) -> R<Mois> {
-    if engagement::etats::correction_due(ctx, v, departs, mois, None)?.is_none() {
-        let declarees = engagement::etats::paies_declarees(ctx, v.objet(), departs, mois, None)?;
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    if engagement::etats::correction_due(ctx, compagnie, v, departs, mois, None)?.is_none() {
+        let declarees = engagement::etats::paies_declarees(ctx, compagnie, v.objet(), departs, mois, None)?;
         if let Some(par) = declarees.last().and_then(|d| d.par) {
             return Ok(par);
         }

@@ -897,7 +897,7 @@ fn regulariser(ctx: &Contexte, salarie: &SalarieDesigne, phrase: &mut Phrase) ->
     let cle = cle_du_nom(ctx, salarie)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let mut dit = Vec::new();
-    for x in engagement::etats::apres_un_imprevu(ctx, &cle, &departs)? {
+    for x in engagement::etats::apres_un_imprevu(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), &cle, &departs)? {
         match x {
             Revalidation::Changee(v) => {
                 let lignes = crate::engagement::ce_que_le_changement_entraine(ctx, &v, &departs)?;
@@ -1618,7 +1618,7 @@ fn geste_des_indemnites(ctx: &Contexte, d: &Designe, a: &ArretSaisi, majoree: bo
     let mut dit = None;
     if !a.ij_brute.is_some_and(|x| !x.est_nul()) {
         use engagement::maintien::IjDePrincipe;
-        match magasin(engagement::maintien::ij_de_principe(ctx, a))? {
+        match magasin(engagement::maintien::ij_de_principe(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), a))? {
             IjDePrincipe::Calculee(ij) => {
                 propose.ij_brute = Some(ij.brute);
                 propose.ij_nette = Some(ij.nette);
@@ -1874,7 +1874,7 @@ pub(crate) fn resume(ctx: &Contexte, n: &Bloc60, imp: &Imprevu) -> R<Resume> {
 
 /// Les jours payes pendant l'imprevu (`imprevus::cachets_dans`), dits.
 fn cachets_de(ctx: &Contexte, imp: &Imprevu) -> R<Vec<Cachet>> {
-    magasin(imprevus::cachets_dans(ctx, imp))?.into_iter().map(cachet_dit).collect()
+    magasin(imprevus::cachets_dans(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), imp))?.into_iter().map(cachet_dit).collect()
 }
 
 /// Un arret tel que la page le lit (`ResumeDArret`), sachant ce qui en est parti (`envois`,
@@ -2487,7 +2487,7 @@ fn arret_oublier(ctx: &Contexte, c: &ChargeArretOublier) -> R<ReponseArret> {
 /// paies ecrites ; refus si aucun engagement ne le touche.
 fn validees(ctx: &Contexte, mois: Mois) -> R<(VueDuMois, Vec<Paie>)> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    engagement::etats::validees_du_mois(ctx, mois, &departs)?.ok_or_else(|| refus(format!("Aucune saisie pour {}.", mois)))
+    engagement::etats::validees_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois, &departs)?.ok_or_else(|| refus(format!("Aucune saisie pour {}.", mois)))
 }
 
 /// La periode du contrat d'une carte quand sa fin se lit (`Carte::contrat` : un contrat aux cachets ne l'ecrit pas, il
@@ -2598,7 +2598,7 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, c: &ChargeFinContratSignaler, refa
     // qu'elles disaient avant. La piece partie, refaite pour se lire, est ce qui est parti.
     if !refaire {
         let departs = envois::journal::lu(&ctx.racine)?.departs;
-        crate::etapes::refuser_si_des_paies_attendent(ctx, mois, &departs, &engagement::etats::du_mois(ctx, mois, &departs)?, &|s| *s == cle, "Le signalement de fin de contrat")?;
+        crate::etapes::refuser_si_des_paies_attendent(ctx, mois, &departs, &engagement::etats::du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois, &departs)?, &|s| *s == cle, "Le signalement de fin de contrat")?;
     }
     if remplace.is_none() && !refaire {
         let journal = envois::journal::lu(&ctx.racine)?;
@@ -2988,7 +2988,7 @@ fn preavis_dit(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<String> {
     // Ce que dit la convention, a cote, par le moteur (le calcul de `moteur preavis`) ; pas pour un motif sans preavis
     // ni pour la rupture d'un CDD par le salarie (L1243-2), que la convention du licenciement ne regle pas.
     if !duree.is_some_and(|m| m.est_nul()) && regle.is_none() {
-        let tout = engagement::preavis(ctx, e, contrat, motif)?;
+        let tout = engagement::preavis(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), e, contrat, motif)?;
         let hors_la_loi = tout.duree.as_ref().filter(|d| d.source != engagement::solde::SourceDuPreavis::Loi);
         if let (Some(conv), Some(d)) = (tout.convention, hors_la_loi) {
             dit.push_str(&format!(" {} en donne {} : c'est elle qui s'applique.", d.qui(), socle::grandeurs::ecrit::texte::dit(conv)));

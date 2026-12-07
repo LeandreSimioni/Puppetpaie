@@ -760,7 +760,7 @@ fn mois_de_la_periode(
 
 /// Ce que les paies validees du salarie `cle` (la cle de sa fiche) en `mois` apportent (`etats::paies_validees`, `lue`).
 fn paies_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, cle: &IdSalarie) -> R<Vec<ApportDUnePaie>> {
-    crate::etats::paies_validees(ctx, mois, cle)?.iter().map(|p| lue(ctx, compagnie, mois, p)).collect()
+    crate::etats::paies_validees(ctx, compagnie, mois, cle)?.iter().map(|p| lue(ctx, compagnie, mois, p)).collect()
 }
 
 /// La cle `cle`, quand une fiche la porte ; refus sinon.
@@ -1695,8 +1695,7 @@ pub fn provision_du_compteur(cpt: CompteurConges, mois: Mois, salaire: MontantUn
 
 /// LE COMPTEUR DE CONGES QUE LA FICHE DU SALARIE REPREND d'un ancien logiciel (`conges_reprise`), a sa date : celui du
 /// premier jour paye ici, donc du dernier jour que l'ancien logiciel a paye. `None` : la fiche ne dit pas de reprise.
-pub fn compteur_a_la_reprise(ctx: &Contexte, au: &AuMois, cle_salarie: &IdSalarie) -> R<Option<CompteurConges>> {
-    let compagnie = &crate::variables::variables_de_la_compagnie(&ctx.racine);
+pub fn compteur_a_la_reprise(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, cle_salarie: &IdSalarie) -> R<Option<CompteurConges>> {
     let Some(r) = reprise_conges(ctx, au, cle_salarie)? else { return Ok(None) };
     compteur_conges(ctx, compagnie, au, cle_salarie, &r.date, r.date.mois_civil()).map(Some)
 }

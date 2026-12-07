@@ -967,7 +967,7 @@ pub struct Jeu<'a> {
 /// CE QUE LES MENTIONS DE LA PAIE `p` FONT DIRE AU BULLETIN (`Jeu::mentions`), chacune sous le libelle de sa rubrique lu
 /// au jour ou le calcul a lu celui des autres lignes (`ctx.lue_au`, `engagement::calcul::ligne_brut`) : une par rubrique,
 /// ses quantites du mois ajoutees.
-pub fn mentions(ctx: &Contexte, p: &Paie) -> R<Vec<String>> {
+pub fn mentions(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, p: &Paie) -> R<Vec<String>> {
     // Une mention d'une paie calculee dit toujours sa quantite (`engagement::lignes_dites`).
     let mut par_rubrique: Vec<(droit::catalogue::CodeDeRubrique, engagement::ligne::QuantiteDeLigne)> = Vec::new();
     for m in &p.engagement.mentions {
@@ -979,7 +979,7 @@ pub fn mentions(ctx: &Contexte, p: &Paie) -> R<Vec<String>> {
     }
     let mut out = Vec::new();
     for (code, q) in par_rubrique {
-        let r = droit::catalogue::rubrique(&ctx.racine, &code, &ctx.lue_au)?;
+        let r = compagnie.rubrique(&code, &ctx.lue_au)?;
         out.push(engagement::ligne::Mention::dite(&r.libelle, q));
     }
     Ok(out)
@@ -1382,10 +1382,10 @@ pub fn description(jeux: &[Jeu], ent: &droit::contexte::EntrepriseDuDocument) ->
 
 /// Les lignes de remuneration d'une paie qui s'impriment sous « REMBOURSEMENTS ET DEDUCTIONS DIVERSES » : hors assiette
 /// et pas un revenu (la nature de la rubrique, `Rubrique::hors_assiette`, celle que le montant net social lit).
-pub fn remboursements(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
+pub fn remboursements(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, p: &Paie) -> R<Vec<usize>> {
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate() {
-        if !l.soumis && droit::catalogue::rubrique(&ctx.racine, &l.code, &ctx.lue_au)?.hors_assiette()? != droit::catalogue::HorsAssiette::Revenu {
+        if !l.soumis && compagnie.rubrique(&l.code, &ctx.lue_au)?.hors_assiette()? != droit::catalogue::HorsAssiette::Revenu {
             out.push(i);
         }
     }
@@ -1396,11 +1396,11 @@ pub fn remboursements(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
 /// pourcentage qu'on ne saisit pas (`Rubrique::saisie` vide : la part facultative de l'abonnement de transport,
 /// `engagement::abonnement_au_dela`) : sa base entiere, « à 100 % » d'une base qui est son montant. Une ligne saisie en
 /// pourcentage garde son taux, meme a 100 % (une majoration a 100 % dit que les heures sont payees double).
-pub fn sans_taux(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
+pub fn sans_taux(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, p: &Paie) -> R<Vec<usize>> {
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate() {
         if matches!(l.paiement, engagement::ligne::PaiementDeLigne::Base(_, c) if c == socle::grandeurs::Coefficient::UN)
-            && droit::catalogue::rubrique(&ctx.racine, &l.code, &ctx.lue_au)?.saisie.is_empty()
+            && compagnie.rubrique(&l.code, &ctx.lue_au)?.saisie.is_empty()
         {
             out.push(i);
         }
@@ -1410,10 +1410,10 @@ pub fn sans_taux(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
 
 /// Les lignes de remuneration d'une paie qui sont un avantage en nature (la nature de leur rubrique) : elles se deduisent
 /// sous « REMBOURSEMENTS ET DEDUCTIONS DIVERSES » (`Jeu::en_nature`).
-pub fn en_nature(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
+pub fn en_nature(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, p: &Paie) -> R<Vec<usize>> {
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate() {
-        if droit::catalogue::rubrique(&ctx.racine, &l.code, &ctx.lue_au)?.nature == droit::catalogue::NatureDeRubrique::AvantageNature {
+        if compagnie.rubrique(&l.code, &ctx.lue_au)?.nature == droit::catalogue::NatureDeRubrique::AvantageNature {
             out.push(i);
         }
     }
@@ -1443,7 +1443,9 @@ pub fn jeux_et_description(
     if numeros.len() != paies.len() {
         return Err(socle::refus!("{} numeros de bulletin pour {} paies.", numeros.len(), paies.len()));
     }
-    let pas_par_paie = crate::prelevement::des_paies(ctx, paies, departs)?;
+    // Les bulletins lisent la compagnie par la porte de leur passe (`Passe::compagnie`).
+    let compagnie = passe.compagnie();
+    let pas_par_paie = crate::prelevement::des_paies(ctx, compagnie, paies, departs)?;
     let mut colonnes_par_salarie: HashMap<droit::contexte::IdSalarie, Vec<Colonne>> = HashMap::new();
     // Tout ce que la compagnie a declare jusqu'a ce mois, ce mois-ci compris : les paies
     // qu'on imprime remplacent le fichier de leur mois.
@@ -1482,11 +1484,11 @@ pub fn jeux_et_description(
             conges: p.conges.as_ref(),
             pas,
             rectificatif: rectificatifs.get(&i),
-            remboursements: remboursements(ctx, p)?,
-            en_nature: en_nature(ctx, p)?,
+            remboursements: remboursements(ctx, compagnie, p)?,
+            en_nature: en_nature(ctx, compagnie, p)?,
             prevoyance: engagement::calcul::garanties_de_prevoyance(ctx, p)?,
-            mentions: mentions(ctx, p)?,
-            sans_taux: sans_taux(ctx, p)?,
+            mentions: mentions(ctx, compagnie, p)?,
+            sans_taux: sans_taux(ctx, compagnie, p)?,
         });
     }
     if jeux.is_empty() {
@@ -1497,14 +1499,14 @@ pub fn jeux_et_description(
 
 /// CE QUE LES BULLETINS DE `paies` CUMULENT (`jeux_et_description`) : ce que la compagnie a declare jusqu'a `mois`, pour
 /// les seuls salaries au cachet de ces paies -- le cumul ne se tire que pour eux, seuls leurs engagements se relisent.
-pub fn passe_des_bulletins<'a>(ctx: &'a Contexte, paies: &[Paie], mois: Mois, departs: &'a engagement::departs::Departs) -> R<Passe<'a>> {
+pub fn passe_des_bulletins<'a>(ctx: &'a Contexte, compagnie: &'a engagement::variables::VariablesDeLaCompagnie, paies: &[Paie], mois: Mois, departs: &'a engagement::departs::Departs) -> R<Passe<'a>> {
     let mut au_cachet = std::collections::BTreeSet::new();
     for pa in paies {
         if !pa.engagement.nat()?.mensuelle() {
             au_cachet.insert(pa.salarie.id.clone());
         }
     }
-    Ok(Passe::lire(ctx, Some(mois), Some(au_cachet), departs))
+    Ok(Passe::lire(ctx, compagnie, Some(mois), Some(au_cachet), departs))
 }
 
 

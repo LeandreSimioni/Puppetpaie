@@ -253,7 +253,8 @@ fn citees(ctx: &Contexte, cat: &[Rubrique]) -> R<Vec<(Option<CodeEmploi>, String
 
 /// L'ONGLET RUBRIQUES, sa phrase `faite` (ce qu'un geste vient de faire) en tete.
 fn onglet(ctx: &Contexte, faite: Option<String>) -> R<OngletDesRubriques> {
-    let cat = droit::catalogue::catalogue(&ctx.racine, &ctx.aujourdhui)?;
+    // L'onglet se lit apres ce que le geste a ecrit : il ouvre sa porte ici (`engagement::variables`).
+    let cat = engagement::variables::variables_de_la_compagnie(&ctx.racine).catalogue(&ctx.aujourdhui)?;
     let barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
     let de_la_compagnie = cat.iter().filter(|r| r.origine == OrigineDeRubrique::Compagnie).count();
     let rubriques = cat
@@ -329,7 +330,8 @@ fn rubrique_copiee(ctx: &Contexte, c: RubriqueACopier) -> R<OngletDesRubriques> 
     let _verrou = crate::mois::une_ecriture_a_la_fois();
     let mut r = RubriquesDeLaCompagnie::lire(&ctx.racine)?;
     let libelle = c.libelle.to_string();
-    r.copier(&ctx.racine, &ctx.aujourdhui, &c.copie_de, &libelle)?;
+    // Le catalogue tel qu'il est avant la copie (`engagement::variables`).
+    r.copier(&engagement::variables::variables_de_la_compagnie(&ctx.racine).catalogue(&ctx.aujourdhui)?, &c.copie_de, &libelle)?;
     ecrire_les_rubriques(ctx, &r)?;
     onglet(ctx, Some(format!("Rubrique « {} » créée : elle se paie et se déclare comme celle qu'elle copie, et se propose dans la liste d'une ligne.", libelle.trim())))
 }
@@ -338,21 +340,22 @@ fn rubrique_renommee(ctx: &Contexte, c: RubriqueARenommer) -> R<OngletDesRubriqu
     let _verrou = crate::mois::une_ecriture_a_la_fois();
     let libelle = c.libelle.to_string();
     // Le meme nom, renvoye tel quel, ne change rien : rien ne s'ecrit, rien ne se refuse.
-    let actuel = droit::catalogue::rubrique_du_code(&ctx.racine, &c.code, &ctx.aujourdhui)?;
-    if actuel.as_ref().is_some_and(|r| r.libelle.trim() == libelle.trim()) {
+    // Le catalogue tel qu'il est avant le nom (`engagement::variables`).
+    let cat = engagement::variables::variables_de_la_compagnie(&ctx.racine).catalogue(&ctx.aujourdhui)?;
+    let actuel = cat.iter().find(|r| r.code == c.code);
+    if actuel.is_some_and(|r| r.libelle.trim() == libelle.trim()) {
         return onglet(ctx, Some("Rien n'a changé.".to_string()));
     }
     let mut r = RubriquesDeLaCompagnie::lire(&ctx.racine)?;
-    r.renommer(&ctx.racine, &ctx.aujourdhui, &c.code, &libelle)?;
+    r.renommer(&cat, &c.code, &libelle)?;
     ecrire_les_rubriques(ctx, &r)?;
     onglet(ctx, Some(format!("Rubrique renommée : « {} ».", libelle.trim())))
 }
 
 /// Le libelle de `pour` dans les choix de l'onglet, et les rubriques citees pour lui ; un metier dont la convention ne
 /// cite rien n'en a aucune.
-fn cite_pour(ctx: &Contexte, pour: Option<&CodeEmploi>) -> R<(String, Vec<CodeDeRubrique>)> {
-    let cat = droit::catalogue::catalogue(&ctx.racine, &ctx.aujourdhui)?;
-    let trouve = citees(ctx, &cat)?.into_iter().find(|(m, _, _)| m.as_ref() == pour);
+fn cite_pour(ctx: &Contexte, cat: &[droit::catalogue::Rubrique], pour: Option<&CodeEmploi>) -> R<(String, Vec<CodeDeRubrique>)> {
+    let trouve = citees(ctx, cat)?.into_iter().find(|(m, _, _)| m.as_ref() == pour);
     match (trouve, pour) {
         (Some((_, nom, codes)), _) => Ok((nom, codes)),
         (None, Some(m)) => {
@@ -368,10 +371,11 @@ fn cite_pour(ctx: &Contexte, pour: Option<&CodeEmploi>) -> R<(String, Vec<CodeDe
 /// pas pour `pour` reste sous la barre, et rien ne s'ecrit.
 fn rubrique_proposee(ctx: &Contexte, c: RubriqueAProposer) -> R<OngletDesRubriques> {
     let _verrou = crate::mois::une_ecriture_a_la_fois();
-    let Some(r) = droit::catalogue::rubrique_du_code(&ctx.racine, &c.rubrique, &ctx.aujourdhui)? else {
+    let cat = engagement::variables::variables_de_la_compagnie(&ctx.racine).catalogue(&ctx.aujourdhui)?;
+    let Some(r) = cat.iter().find(|r| r.code == c.rubrique) else {
         return Err(refus("Cette rubrique n'est pas au catalogue : choisissez-la dans la liste. Rien n'est écrit."));
     };
-    let (pour, codes) = cite_pour(ctx, c.metier.as_ref())?;
+    let (pour, codes) = cite_pour(ctx, &cat, c.metier.as_ref())?;
     if !codes.contains(&c.rubrique) {
         return onglet(ctx, Some(format!("« {} » n'est pas citée par la convention pour « {} » : elle reste sous la barre. Rien n'est écrit.", r.libelle, pour)));
     }
@@ -392,7 +396,7 @@ fn rubrique_proposee(ctx: &Contexte, c: RubriqueAProposer) -> R<OngletDesRubriqu
 /// convention » remet ce que la case « Pour » montre).
 fn rubriques_de_la_convention(ctx: &Contexte, c: PourQui) -> R<OngletDesRubriques> {
     let _verrou = crate::mois::une_ecriture_a_la_fois();
-    let (pour, _) = cite_pour(ctx, c.metier.as_ref())?;
+    let (pour, _) = cite_pour(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine).catalogue(&ctx.aujourdhui)?, c.metier.as_ref())?;
     let mut barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
     if barre.de(c.metier.as_ref()).is_empty() {
         return onglet(ctx, Some("Rien n'a changé.".to_string()));

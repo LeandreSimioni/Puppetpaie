@@ -22,7 +22,7 @@ fn l_attestation_se_compare_a_la_paie_de_son_contrat() {
     let (r, c) = rejouer("treteaux-du-banc", &crate::outils::dossier_de_test("aer", "treteaux"));
     let ctx = droit::contexte::Contexte::nouveau(&c, Some(r.fin.expect("un scenario sans geste").jour_de_paris())).unwrap();
     let departs = envois::journal::lu(&c).unwrap().departs;
-    let Ok((_, paies)) = documents::ecrire_documents::paies_aux_numeros_declares(&ctx, crate::outils::le_mois("2026-11"), None, &departs) else {
+    let Ok((_, paies)) = documents::ecrire_documents::paies_aux_numeros_declares(&ctx, &engagement::variables::variables_de_la_compagnie(&c), crate::outils::le_mois("2026-11"), None, &departs) else {
         panic!("les paies de novembre ne se lisent pas")
     };
     let juste = colonne("FU1.26.01", "2026-11-20", "2026-11-21", 2);

@@ -414,7 +414,7 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     }
     let ctx = droit::contexte::Contexte::nouveau(&racine, None).unwrap();
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs).unwrap();
-    let declares = engagement::cumul::Passe::lire(&ctx, None, None, &departs).engagements(None).unwrap().comptees;
+    let declares = engagement::cumul::Passe::lire(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), None, None, &departs).engagements(None).unwrap().comptees;
     assert_eq!(declares.iter().map(|e| e.cachets).sum::<socle::grandeurs::Cachets>(), socle::grandeurs::Cachets::de_dates(4), "{:?}", declares);
 }
 

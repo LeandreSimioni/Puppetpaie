@@ -387,7 +387,7 @@ fn aer_manquantes(ctx: &Contexte, mois: Mois) -> R<Vec<String>> {
 /// Les paies de `periode`, sous les numeros de contrat que la DSN a DECLARES (regle 4 : un numero se lit --
 /// `ecrire_documents::paies_aux_numeros_declares`) ; ce qui les empeche de se lire se refuse.
 fn paies_de_la_periode(ctx: &Contexte, periode: Mois, departs: &engagement::departs::Departs) -> R<Vec<engagement::calcul::Paie>> {
-    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, periode, None, departs)?;
+    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), periode, None, departs)?;
     Ok(paies)
 }
 
@@ -634,11 +634,12 @@ fn preparer(ctx: &Contexte, paies: &[engagement::calcul::Paie], mois: Mois, sort
 /// `departs` : ce qui est parti, lu une fois par le geste.
 pub(crate) fn charger_le_mois(ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<engagement::calcul::Paie>> {
     // Un mois sans engagement valide n'a aucune paie.
-    let mut paies: Vec<engagement::calcul::Paie> = engagement::etats::validees_du_mois(ctx, mois, departs)?.into_iter().flat_map(|(_, paies)| paies).collect();
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let mut paies: Vec<engagement::calcul::Paie> = engagement::etats::validees_du_mois(ctx, compagnie, mois, departs)?.into_iter().flat_map(|(_, paies)| paies).collect();
     documents::ecrire_documents::numeroter(ctx, &mut paies, mois.annee(), departs)?;
     // Les versements de rappels des contrats finis ont leur bulletin du mois, apres les paies des engagements, a leur
     // numero d'entree (`gestes::depart::fabriquer_documents`).
-    paies.extend(engagement::etats::versements_valides_du_mois(ctx, mois)?);
+    paies.extend(engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)?);
     Ok(paies)
 }
 
@@ -911,7 +912,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, c: ChargeDocumentsImprimer, qui
     if pieces.is_empty() {
         return Err(refus(format!("Aucun document écrit pour {} : rien à imprimer.", mois.libelle(Graphie::Accentuee))));
     }
-    let versions = journal::versions_du_mois(ctx, mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, _, _| cles.contains(cle))?;
+    let versions = journal::versions_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois,&envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, _, _| cles.contains(cle))?;
     let impression = sorties.ecrire(|s| crate::gestes::signature::reunir_pour_imprimer(s, "documents", &etiq, &pieces))?;
     let nom_impression = NomDeFichier::du(&impression)?;
     let avertissements = documents.avertissements.clone();
@@ -996,7 +997,7 @@ impl Choix {
 pub(crate) fn bulletins_a_refaire(ctx: &Contexte, mois: Mois) -> R<HashMap<IdSalarie, Vec<String>>> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let mut par_salarie: HashMap<IdSalarie, Vec<(Option<engagement::numeros::NumeroContrat>, Vec<String>)>> = HashMap::new();
-    for e in engagement::etats::du_mois(ctx, mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)? {
+    for e in engagement::etats::du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois,&envois::journal::lu(&ctx.racine).map(|j| j.departs)?)? {
         let Some(v) = e.valide() else { continue };
         let depuis = engagement::etats::a_refaire(ctx, v, &departs)?.into_iter().find_map(|a| match a {
             engagement::etats::ARefaire::Bulletin { mois: m, depuis } if m == mois => Some(depuis),
@@ -1030,7 +1031,7 @@ pub(crate) fn bulletins_a_refaire(ctx: &Contexte, mois: Mois) -> R<HashMap<IdSal
 /// Le choix, pour le mois `mois`, sur ses paies validees (`crate::documents::charger_le_mois`).
 pub(crate) fn choisir(ctx: &Contexte, mois: Mois, paies: &[engagement::calcul::Paie]) -> R<Choix> {
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
-    let partis = crate::etapes::documents_partis(ctx, mois, &engagement::etats::du_mois(ctx, mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?, &lignes)?;
+    let partis = crate::etapes::documents_partis(ctx, mois, &engagement::etats::du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois,&envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?, &lignes)?;
     let cles: Vec<IdSalarie> = paies.iter().map(|p| p.salarie.id.clone()).collect();
     let mut resumes: HashMap<IdSalarie, envoi::ResumeDePaie> = HashMap::new();
     for cle in &cles {
@@ -1168,7 +1169,7 @@ pub(crate) fn expedier_envoi(ctx: &Contexte, prepare: EnvoiPrepare, mois: Mois, 
     };
     // LA VERSION SUR LAQUELLE ILS PARTENT, engagement par engagement des salaries servis.
     let servis: Vec<&IdSalarie> = messages.iter().map(|m| &m.pour).collect();
-    let versions = journal::versions_du_mois(ctx, mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, _, _| servis.contains(&cle))?;
+    let versions = journal::versions_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois,&envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, _, _| servis.contains(&cle))?;
     // CE QUI SERT APRES L'ACTE SE CALCULE AVANT LUI : une fois les courriels partis, rien ne peut plus echouer avant que
     // les numeros et la ligne du journal ne s'ecrivent. Ce que chaque salarie servi recoit : ses pieces, le resume de sa
     // paie (ce qui dira, si elle change, ce qui a change), et si c'est un renvoi ; son nom a l'ecran.

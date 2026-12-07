@@ -296,7 +296,7 @@ struct Cx<'a> {
     /// La regle de chaque ligne (`droit::catalogue::Regles`) : une copie se compare comme son originale.
     regles: Regles,
     /// Ce que la compagnie a ecrit (`crate::variables::VariablesDeLaCompagnie`) : la rubrique de chaque ligne.
-    compagnie: &'a VariablesDeLaCompagnie<'a>,
+    compagnie: &'a VariablesDeLaCompagnie,
 }
 
 impl<'a> Cx<'a> {
@@ -360,7 +360,7 @@ impl<'a> Cx<'a> {
             if let Some(m) = r.palier_qui_ne_se_compte_pas(Some(&self.compte), Some(&dite), self.grille) {
                 return Ok(Err(palier_qui_ne_se_compte_pas(m)));
             }
-            match minimum_de_la_rubrique(&LuPour::Compagnie(self.ctx), self.grille, r, Some(&self.compte), Some(&dite), jour, Some(&est))? {
+            match minimum_de_la_rubrique(&LuPour::Compagnie(self.ctx, self.compagnie), self.grille, r, Some(&self.compte), Some(&dite), jour, Some(&est))? {
                 Ok(Some((montant, quoi, sources))) => trouves.push((&a.annexe, r, montant, quoi, sources)),
                 Ok(None) => {}
                 Err(e) => {
@@ -1079,11 +1079,11 @@ pub(crate) fn saisies_de(paie: &Paie) -> Vec<Option<&crate::LignePaie>> {
 /// (les conseils de saisie s'en servent pour ne jamais proposer moins que lui ; `conseils::de_saisie`). `Ok(Err)` : ce
 /// qui lui manque et que seule la compagnie dit (`minimum_dans`), que l'avertissement de la ligne demande.
 #[cfg(feature = "ecran")]
-pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Result<Option<Minimum>, Echec>> {
+pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie: &Paie, i: usize) -> R<Result<Option<Minimum>, Echec>> {
     let Some(l) = paie.remuneration.get(i) else { return Ok(Ok(None)) };
     let saisie = saisies_de(paie)[i];
     // Sans convention ni metier au catalogue (`avec_cx`), aucun minimum.
-    Ok(match avec_cx(ctx, &crate::variables::variables_de_la_compagnie(&ctx.racine), paie, |cx| minimum_dans(cx, l, saisie).map(Some))? {
+    Ok(match avec_cx(ctx, compagnie, paie, |cx| minimum_dans(cx, l, saisie).map(Some))? {
         Some(m) => m,
         None => Ok(None),
     })
@@ -1094,8 +1094,8 @@ pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Re
 /// inconnue : le plus HAUT des cachets possibles, pour qu'un conseil ne propose jamais moins que le minimum de la bonne
 /// annexe.
 #[cfg(feature = "ecran")]
-pub(crate) fn cachet_de_repetition(ctx: &Contexte, paie: &Paie) -> R<Option<Minimum>> {
-    avec_cx(ctx, &crate::variables::variables_de_la_compagnie(&ctx.racine), paie, |cx| {
+pub(crate) fn cachet_de_repetition(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie: &Paie) -> R<Option<Minimum>> {
+    avec_cx(ctx, compagnie, paie, |cx| {
         if *cx.idcc != IDCC_3090 || cx.statut() != Statut::Artiste {
             return Ok(None);
         }
@@ -1105,7 +1105,7 @@ pub(crate) fn cachet_de_repetition(ctx: &Contexte, paie: &Paie) -> R<Option<Mini
             let Some(r) = a.rubrique(&droit::catalogue::CACHET_REPETITION) else { continue };
             // Les tarifs ne se lisent que si l'un de ses minimums en reprend un (`tarifs_repris`) ; ce qui empeche alors de
             // les lire remonte.
-            let tarifs = tarifs_repris(&LuPour::Compagnie(cx.ctx), &r.minima, Some(&cx.mois.premier_jour()))??;
+            let tarifs = tarifs_repris(&LuPour::Compagnie(cx.ctx, cx.compagnie), &r.minima, Some(&cx.mois.premier_jour()))??;
             let (m, montant) = match r.minimum_pour(Some(&cx.compte), None, cx.grille, None, tarifs.as_ref())? {
                 droit::minima::LePlusBas::Vaut((m, montant, _)) => (m, montant),
                 droit::minima::LePlusBas::Aucun => continue,
@@ -1149,7 +1149,7 @@ fn plancher_des_cachets(cx: &Cx) -> R<Result<Option<(MontantUnitaire, String)>, 
             if !declaree {
                 continue;
             }
-            let tarifs = match tarifs_repris(&LuPour::Compagnie(cx.ctx), &r.minima, Some(&cx.mois.premier_jour()))? {
+            let tarifs = match tarifs_repris(&LuPour::Compagnie(cx.ctx, cx.compagnie), &r.minima, Some(&cx.mois.premier_jour()))? {
                 Ok(t) => t,
                 Err(e) => return Ok(Err(e)),
             };
@@ -1337,7 +1337,7 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
     }
     let mut le_plus_bas: Option<Minimum> = None;
     'parties: for a in releve.annexes_de(cx.annexe.as_ref()) {
-        let tarifs = match tarifs_repris(&LuPour::Compagnie(cx.ctx), a.rubriques.iter().flat_map(|r| &r.minima), Some(jour))? {
+        let tarifs = match tarifs_repris(&LuPour::Compagnie(cx.ctx, cx.compagnie), a.rubriques.iter().flat_map(|r| &r.minima), Some(jour))? {
             Ok(t) => t,
             Err(e) => return Ok(Some(Err(e))),
         };
@@ -1354,7 +1354,7 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
                 let mut premiere = None;
                 for (code, n) in cachets {
                     let Some(r) = a.rubrique(code) else { continue 'parties };
-                    match minimum_de_la_rubrique(&LuPour::Compagnie(cx.ctx), cx.grille, r, compte, fiche, Some(jour), Some(&est))? {
+                    match minimum_de_la_rubrique(&LuPour::Compagnie(cx.ctx, cx.compagnie), cx.grille, r, compte, fiche, Some(jour), Some(&est))? {
                         Ok(Some((montant, quoi, sources))) => {
                             somme += *n * montant;
                             dits.push(if *n == Cachets::UN {
@@ -1402,7 +1402,7 @@ fn plancher_du_jour(cx: &Cx, c: &Convention, cachets: &BTreeMap<RegleDeRubrique,
     let jour = cx.mois.premier_jour();
     let mut le_plus_bas: Option<Minimum> = None;
     for a in parties {
-        let tarifs = match tarifs_repris(&LuPour::Compagnie(cx.ctx), a.rubriques.iter().flat_map(|r| &r.minima), Some(&jour))? {
+        let tarifs = match tarifs_repris(&LuPour::Compagnie(cx.ctx, cx.compagnie), a.rubriques.iter().flat_map(|r| &r.minima), Some(&jour))? {
             Ok(t) => t,
             Err(e) => return Ok(Some(Err(e))),
         };
@@ -1700,7 +1700,7 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p
 /// journee, une semaine ou un mois ne se ramene a l'heure qu'avec les heures de sa ligne, que l'aide d'une rubrique n'a
 /// pas. Rien : le minimum n'est pas sous le SMIC, ou ne se compare pas a lui.
 pub fn smic_par_dessus(lu: &LuPour, code: &RegleDeRubrique, montant: MontantUnitaire, smic: MontantUnitaire) -> R<Option<MontantUnitaire>> {
-    if droit::catalogue::rubrique(lu.racine(), code.code(), &lu.lue_au())?.unite != Unite::Heure {
+    if lu.rubrique(code.code())?.unite != Unite::Heure {
         return Ok(None);
     }
     Ok((montant < smic).then_some(smic))
@@ -1884,7 +1884,7 @@ impl CeQueFixeAuMetier {
     /// organisation patronale (`grille_au`, comme `minimum_d_une_piece` la lit).
     pub fn grille(&self, lu: &LuPour) -> R<(&Convention, droit::minima::ParLaGrille)> {
         let trouvee = match lu {
-            LuPour::Compagnie(ctx) => grille_du_mois(ctx, &self.table, &self.idcc, self.organisation.as_ref(), self.mois)?.map(|(grille, _, par_la_grille, _)| (grille, par_la_grille)),
+            LuPour::Compagnie(ctx, _) => grille_du_mois(ctx, &self.table, &self.idcc, self.organisation.as_ref(), self.mois)?.map(|(grille, _, par_la_grille, _)| (grille, par_la_grille)),
             LuPour::Contrat { jour, .. } => grille_au(&self.table, &self.idcc, None, Some(*jour)).map(|(grille, _, par_la_grille)| (grille, par_la_grille)),
         };
         trouvee.ok_or_else(|| manque(&self.idcc.to_string()))
@@ -2130,19 +2130,28 @@ pub fn tarifs_repris<'m>(lu: &LuPour, minima: impl IntoIterator<Item = &'m droit
 /// POUR QUI SE LIT CE QUE LA CONVENTION FIXE A UN METIER (`CeQueFixeAuMetier`, l'aide de la route `convention-du-metier`) :
 /// une compagnie (sa fiche Employeur, son bareme), ou un contrat depose, sans compagnie (la route
 /// `relecture-des-contrats`) : sa convention, le catalogue et le bareme livres, depuis la racine de l'installation, et
-/// le jour du contrat ou se lit une rubrique.
+/// le jour du contrat ou se lit une rubrique. Une compagnie se lit par la porte de son geste (`VariablesDeLaCompagnie`) ;
+/// un contrat depose n'a pas de compagnie : son catalogue se demande a la racine de l'installation.
 #[derive(Clone, Copy)]
 pub enum LuPour<'a> {
-    Compagnie(&'a Contexte),
+    Compagnie(&'a Contexte, &'a VariablesDeLaCompagnie),
     Contrat { racine: &'a std::path::Path, idcc: &'a Idcc, jour: Jour },
 }
 
 impl LuPour<'_> {
-    /// La racine ou se lit le catalogue des rubriques.
-    pub fn racine(&self) -> &std::path::Path {
+    /// Le catalogue des rubriques a `jour`.
+    pub fn catalogue(&self, jour: &Jour) -> R<std::sync::Arc<Vec<droit::catalogue::Rubrique>>> {
         match self {
-            LuPour::Compagnie(ctx) => &ctx.racine,
-            LuPour::Contrat { racine, .. } => racine,
+            LuPour::Compagnie(_, compagnie) => compagnie.catalogue(jour),
+            LuPour::Contrat { racine, .. } => droit::catalogue::catalogues(racine)?.au(jour),
+        }
+    }
+
+    /// La rubrique `code` telle qu'on la regarde sans ligne (`lue_au`).
+    fn rubrique(&self, code: &droit::catalogue::CodeDeRubrique) -> R<droit::catalogue::Rubrique> {
+        match self {
+            LuPour::Compagnie(_, compagnie) => compagnie.rubrique(code, &self.lue_au()),
+            LuPour::Contrat { racine, .. } => droit::catalogue::catalogues(racine)?.rubrique(code, &self.lue_au()),
         }
     }
 
@@ -2150,7 +2159,7 @@ impl LuPour<'_> {
     /// ou celui du contrat.
     fn lue_au(&self) -> Jour {
         match self {
-            LuPour::Compagnie(ctx) => ctx.lue_au,
+            LuPour::Compagnie(ctx, _) => ctx.lue_au,
             LuPour::Contrat { jour, .. } => *jour,
         }
     }
@@ -2159,7 +2168,7 @@ impl LuPour<'_> {
     /// `droit::contexte::tarifs_conventionnels_livres`).
     pub fn tarifs_conventionnels(&self, jour: &Jour) -> R<Result<Option<droit::forme_bareme::Tarifs>, Echec>> {
         match self {
-            LuPour::Compagnie(ctx) => ctx.tarifs_conventionnels(jour),
+            LuPour::Compagnie(ctx, _) => ctx.tarifs_conventionnels(jour),
             LuPour::Contrat { idcc, .. } => droit::contexte::tarifs_conventionnels_livres(idcc, jour),
         }
     }
@@ -2168,7 +2177,7 @@ impl LuPour<'_> {
     /// `None` : le logiciel n'a pas le bareme de l'annee, et rien ne se compare a lui.
     pub fn smic(&self, jour: &Jour) -> R<Option<MontantUnitaire>> {
         match self {
-            LuPour::Compagnie(ctx) => Ok(ctx.smic_livre(jour)?.ok().flatten()),
+            LuPour::Compagnie(ctx, _) => Ok(ctx.smic_livre(jour)?.ok().flatten()),
             LuPour::Contrat { .. } => droit::contexte::smic_livre_au(jour),
         }
     }

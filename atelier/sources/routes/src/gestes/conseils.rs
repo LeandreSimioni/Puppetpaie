@@ -36,6 +36,7 @@ use droit::source::Source;
 use serde::{Deserialize, Serialize};
 
 use engagement::calcul::Paie;
+use engagement::variables::VariablesDeLaCompagnie;
 use droit::contexte::Contexte;
 use droit::allocation::{ActiviteReprise, Affiliation};
 use droit::cumul::{self, Constantes, Declare};
@@ -697,13 +698,13 @@ struct GainRepetition {
     minimum: droit::minima::Minimum,
 }
 
-fn gain_repetition(ctx: &Contexte, p: &Paie, heures_cachet: HeuresParUnite) -> R<Option<GainRepetition>> {
-    let Some(min) = p.cachet_de_repetition(ctx)? else { return Ok(None) };
+fn gain_repetition(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie, heures_cachet: HeuresParUnite) -> R<Option<GainRepetition>> {
+    let Some(min) = p.cachet_de_repetition(ctx, compagnie)? else { return Ok(None) };
     // Le minimum du cachet de repetition : le prix d'un jour.
     let minimum_du_jour = min.montant;
     let saisies = p.saisies();
     let (mut heures_avant, mut gain, mut jours, mut montant) = (Heures::ZERO, Heures::ZERO, Jours::ZERO, Montant::ZERO);
-    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
+    let regles = compagnie.regles()?;
     for (l, s) in p.remuneration.iter().zip(saisies) {
         if regles.de(&l.code) != droit::catalogue::REPETITION || l.heures_annexes.est_nul() {
             continue;
@@ -751,7 +752,7 @@ struct GainHeures {
     gain: Heures,
 }
 
-fn gain_heures(ctx: &Contexte, p: &Paie, seuil: Heures) -> R<Option<GainHeures>> {
+fn gain_heures(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie, seuil: Heures) -> R<Option<GainHeures>> {
     let mut meilleur: Option<GainHeures> = None;
     for (i, l) in p.remuneration.iter().enumerate() {
         let (heures, montant) = (l.heures_annexes, l.montant);
@@ -760,7 +761,7 @@ fn gain_heures(ctx: &Contexte, p: &Paie, seuil: Heures) -> R<Option<GainHeures>>
         }
         // Un minimum auquel il manque ce que seule la compagnie dit ne propose rien : l'avertissement de la ligne le
         // demande (`engagement::minima::avertissements`).
-        let Ok(Some(m)) = p.minimum_de_la_ligne(ctx, i)? else { continue };
+        let Ok(Some(m)) = p.minimum_de_la_ligne(ctx, compagnie, i)? else { continue };
         if m.par != Par::Heure || m.montant <= MontantUnitaire::ZERO {
             continue;
         }
@@ -782,6 +783,7 @@ fn gain_heures(ctx: &Contexte, p: &Paie, seuil: Heures) -> R<Option<GainHeures>>
 /// fois par apercu, et seulement si une condition en a besoin.
 struct Declares<'a> {
     ctx: &'a Contexte,
+    compagnie: &'a VariablesDeLaCompagnie,
     paies: &'a [Paie],
     departs: &'a engagement::departs::Departs,
     lus: Option<engagement::cumul::LignesDeclarees>,
@@ -794,7 +796,7 @@ impl<'a> Declares<'a> {
     fn comptees(&mut self) -> R<&[Declare]> {
         let lus = match self.lus.take() {
             Some(l) => l,
-            None => engagement::cumul::Passe::lire(self.ctx, None, None, self.departs).engagements(Some(self.paies))?,
+            None => engagement::cumul::Passe::lire(self.ctx, self.compagnie, None, None, self.departs).engagements(Some(self.paies))?,
         };
         Ok(&self.lus.insert(lus).comptees)
     }
@@ -819,7 +821,7 @@ fn position(ctx: &Contexte, cle: &droit::contexte::IdSalarie, engs: &[Declare], 
 /// LES CONSEILS DE SAISIE : pour chaque paie de l'apercu, le premier conseil (dans l'ordre `ordre_saisie`) qu'un fait
 /// de la saisie appelle, ou rien. Rien du tout quand l'option est decochee. Un permanent (paye au mois), un mois sans
 /// paie, une paie dont le metier ne dit pas l'annexe : rien.
-pub(crate) fn de_saisie(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Option<ConseilVu>>> {
+pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Paie]) -> R<Vec<Option<ConseilVu>>> {
     let mut out = vec![None; paies.len()];
     if !actifs(&ctx.entreprise) {
         return Ok(out);
@@ -843,7 +845,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Option<ConseilV
     }
     let heures_cachet = c.heures_par_cachet;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let mut declares = Declares { ctx, paies, departs: &departs, lus: None };
+    let mut declares = Declares { ctx, compagnie, paies, departs: &departs, lus: None };
     let mut assurees: HashMap<String, Option<(Heures, String)>> = HashMap::new();
     for (i, p) in paies.iter().enumerate() {
         let e = &p.engagement;
@@ -871,8 +873,8 @@ pub(crate) fn de_saisie(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Option<ConseilV
         let sature = heures_mois >= seuil_mois;
         // Les deux conseils « plus d'heures », et ce qui les remplace quand nos contrats assurent les heures exigees. Le seuil
         // d'un gain d'heures : le poids d'un cachet (`gain_heures`).
-        let rep = if annexe == Annexe::X { gain_repetition(ctx, p, heures_cachet)? } else { None };
-        let hrs = gain_heures(ctx, p, Cachets::UN * heures_cachet)?;
+        let rep = if annexe == Annexe::X { gain_repetition(ctx, compagnie, p, heures_cachet)? } else { None };
+        let hrs = gain_heures(ctx, compagnie, p, Cachets::UN * heures_cachet)?;
         // Chaque gain, ses jours d'allocation, et ce qu'il paie par jour ou par heure (un gain a des jours et des heures).
         let impossible = || socle::refus!("un gain des conseils sans jour ni heure : le signaler au développeur");
         let rep = match rep {
@@ -951,7 +953,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Option<ConseilV
                 Quand::Enseignement => {
                     let mut trouve = None;
                     for l in &p.remuneration {
-                        let r = droit::catalogue::rubrique(&ctx.racine, &l.code, &ctx.lue_au)?;
+                        let r = compagnie.rubrique(&l.code, &ctx.lue_au)?;
                         if r.compte_pour != droit::catalogue::ComptePour::OuvertureDesDroits {
                             continue;
                         }
@@ -982,13 +984,14 @@ pub(crate) fn de_saisie(ctx: &Contexte, paies: &[Paie]) -> R<Vec<Option<ConseilV
 /// Ce que les conseils de saisie auraient change aux paies de ce salarie sur la fenetre : (heures, jours d'allocation,
 /// avant arrondi). Chaque mois de la fenetre se lit dans les paies ecrites de ses engagements valides
 /// (`engagement::etats::validees_du_mois`) : rien ne se recalcule ; un mois sans engagement valide n'en a pas.
-fn gains_sur_la_fenetre(ctx: &Contexte, cle: &droit::contexte::IdSalarie, f: &Periode, a30: &ActiviteReprise, annexe: Annexe, departs: &engagement::departs::Departs) -> R<(Heures, Jours)> {
+#[allow(clippy::too_many_arguments)]
+fn gains_sur_la_fenetre(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cle: &droit::contexte::IdSalarie, f: &Periode, a30: &ActiviteReprise, annexe: Annexe, departs: &engagement::departs::Departs) -> R<(Heures, Jours)> {
     let c = Constantes::lire(&ctx.racine, &ctx.lue_au)?;
     let heures_cachet = c.heures_par_cachet;
     let mut gain = Heures::ZERO;
     let mut jours = Jours::ZERO;
     for mois in f.mois() {
-        let Some((_, paies)) = engagement::etats::validees_du_mois(ctx, mois, departs)? else { continue };
+        let Some((_, paies)) = engagement::etats::validees_du_mois(ctx, compagnie, mois, departs)? else { continue };
         for p in &paies {
             let e = &p.engagement;
             if p.salarie.id != *cle || e.sans_paie() || e.nat()?.mensuelle() {
@@ -998,12 +1001,12 @@ fn gains_sur_la_fenetre(ctx: &Contexte, cle: &droit::contexte::IdSalarie, f: &Pe
                 continue;
             }
             let repetition = match annexe {
-                Annexe::X => gain_repetition(ctx, p, heures_cachet)?,
+                Annexe::X => gain_repetition(ctx, compagnie, p, heures_cachet)?,
                 Annexe::Viii => None,
             };
             let g = match repetition {
                 Some(r) => Some(r.gain),
-                None => gain_heures(ctx, p, Cachets::UN * heures_cachet)?.map(|h| h.gain),
+                None => gain_heures(ctx, compagnie, p, Cachets::UN * heures_cachet)?.map(|h| h.gain),
             };
             if let Some(g) = g.filter(|g| *g > Heures::ZERO) {
                 gain += g;
@@ -1029,8 +1032,10 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
     let d = Donnees::de_l_annee(jour.annee());
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     // Les lignes qui se comptent ; celles qui ne se comptent pas se disent, avec leur cause, dans les notes du salarie a
-    // la route `droits` (rien ne change a l'ecran des conseils sans maquette).
-    let engs = engagement::cumul::Passe::lire(ctx, None, None, &departs).engagements(None)?.comptees;
+    // la route `droits` (rien ne change a l'ecran des conseils sans maquette). Les conseils d'un salarie ouvrent la porte
+    // de leur compagnie, une fois.
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let engs = engagement::cumul::Passe::lire(ctx, compagnie, None, None, &departs).engagements(None)?.comptees;
     let (a, anniv) = position(ctx, cle, &engs, jour)?;
     let (pos, seuil) = (&a.position, a.heures_exigees);
     if pos.engagements.is_empty() {
@@ -1067,7 +1072,7 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
         let pct = pourcentage(heures)?.au_pair(0);
         a_dire.push((Quand::HeuresComptees, base(vec![("heures", val_grandeur(heures)), ("pourcentage", val_grandeur(pct))])));
         if let (Some(a), Some(ax)) = (&a30, annexe) {
-            let (gain, jours) = gains_sur_la_fenetre(ctx, cle, &pos.periode, a, ax, &departs)?;
+            let (gain, jours) = gains_sur_la_fenetre(ctx, compagnie, cle, &pos.periode, a, ax, &departs)?;
             if gain > Heures::ZERO {
                 let pct = pourcentage(gain)?.au_pair(1);
                 let mut v = vec![("gain", val_grandeur(gain)), ("pourcentage", val_grandeur(pct))];
@@ -1138,7 +1143,7 @@ fn resume(ctx: &Contexte) -> R<Vec<ConseilVu>> {
     let d = Donnees::de_l_annee(jour.annee());
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     // Les lignes qui se comptent (`conseils_de`).
-    let engs = engagement::cumul::Passe::lire(ctx, None, None, &departs).engagements(None)?.comptees;
+    let engs = engagement::cumul::Passe::lire(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), None, None, &departs).engagements(None)?.comptees;
     let cles: BTreeSet<&droit::contexte::IdSalarie> = engs.iter().map(|e| &e.salarie).collect();
     // Les salaries par leur prenom (sans fiche, par leur cle) ; deux du meme prenom, par leur prenom et leur nom (sinon
     // on ne saurait lequel).

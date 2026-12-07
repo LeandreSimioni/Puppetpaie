@@ -34,7 +34,7 @@ crate::noms_fermes! {
         Signatures = "signatures",
         /// Un bareme decode a une date (`droit::forme_bareme::lire_le_socle`).
         BaremesDecodes = "baremes decodes",
-        /// Le catalogue des rubriques de la compagnie demande (`droit::catalogue::catalogue`).
+        /// Le catalogue des rubriques de la compagnie demande (`droit::catalogue::catalogues`).
         CataloguesDesRubriques = "catalogues des rubriques",
         /// Les engagements d'un fichier de mois construits (`engagement::engagements`).
         EngagementsDUnMoisConstruits = "engagements d'un mois construits",

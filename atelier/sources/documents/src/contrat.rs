@@ -62,8 +62,8 @@ pub fn document_modele(lu: &ModeleLu, valeurs: &Valeurs) -> forme::Modele {
 }
 
 /// Les valeurs que le modele lit dans cette paie.
-pub fn valeurs_de_paie(ctx: &Contexte, ent: &EntrepriseDuDocument, p: &Paie) -> R<Valeurs> {
-    valeurs_de_la_paie(ctx, ent, p, None)
+pub fn valeurs_de_paie(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, ent: &EntrepriseDuDocument, p: &Paie) -> R<Valeurs> {
+    valeurs_de_la_paie(ctx, compagnie, ent, p, None)
 }
 
 /// Ce qu'un refus de modele porte a part : le modele, le marqueur en cause, et ce qu'il faut ecrire a sa place.
@@ -86,11 +86,13 @@ pub fn description(ctx: &Contexte, paies: &[Paie], modeles: &[ModeleDuContrat], 
         return Err(refus("description illisible : chaque contrat a son modèle"));
     }
     let signature = identite_de(&ent.gabarits, "signature")?;
+    // Le document ouvre la porte de sa compagnie (`engagement::variables`), une fois pour tous ses contrats.
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let mut documents = Vec::new();
     for (i, (p, modele)) in paies.iter().zip(modeles).enumerate() {
         let nat = p.engagement.nat()?;
         let lu = &modele.lu;
-        let mut v = valeurs_de_paie(ctx, ent, p)?;
+        let mut v = valeurs_de_paie(ctx, compagnie, ent, p)?;
         // Un contrat qui se refait tel qu'il est parti garde les phrases notees a son depart (`ecrire_contrat_parti`).
         if let Some(n) = notees.get(i) {
             v.extend(n.clone());
@@ -185,7 +187,8 @@ pub fn ecrire_contrat_parti(ctx: &Contexte, paies: &[Paie], modeles: &[ModeleDuC
 /// aucun article : les refus qui gardent ces articles ne le regardent pas.
 fn description_avenant(ctx: &Contexte, p: &Paie, ent: &EntrepriseDuDocument, lu: &ModeleLu, modifs: &[forme::Modification], extra: Valeurs, du_contrat: Option<&ModeleDuContrat>) -> R<Description> {
     let nat = p.engagement.nat()?;
-    let mut v = valeurs_de_paie(ctx, ent, p)?;
+    // L'avenant est un document : il ouvre la porte de sa compagnie (`engagement::variables`).
+    let mut v = valeurs_de_paie(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), ent, p)?;
     // Les memes refus que le contrat : ses articles modifies sont ceux du modele de CONTRAT de la compagnie,
     // et un modele qui n'a pas le marqueur d'une valeur a citer ferait un avenant qui la tait.
     v.extend(extra);

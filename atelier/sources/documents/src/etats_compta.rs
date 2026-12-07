@@ -272,8 +272,10 @@ impl std::fmt::Display for NumeroDEcriture {
 fn ecritures_de(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, departs: &engagement::departs::Departs) -> R<(Vec<Ecriture>, Plan, String)> {
     let (plan, origine) = crate::plan_comptable::plan(ctx)?;
     let mut out = Vec::new();
+    // L'export est un document : il ouvre la porte de sa compagnie, une fois pour tous ses mois.
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for &m in &p.mois {
-        let (ecritures, non_portees) = ecritures_du_mois(ctx, m, &plan, departs)?;
+        let (ecritures, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, departs)?;
         out.extend(ecritures);
         avert.extend(non_portees);
     }
@@ -1158,8 +1160,9 @@ pub fn trop_longs(ctx: &Contexte, format: FormatDExport, departs: &engagement::d
     let mut ecr = Vec::new();
     let periode = Periode::nouvelle(ctx, None, None, true, false)?.mois;
     // Les libelles des seules ecritures fabriquees : une paie reprise qu'elles ne portent pas n'a pas de libelle ici.
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for &m in &periode {
-        ecr.extend(ecritures_du_mois(ctx, m, &plan, departs)?.0);
+        ecr.extend(ecritures_du_mois(ctx, compagnie, m, &plan, departs)?.0);
     }
     let env = envoi(ctx, &plan, &periode, None, format)?;
     fabriquer(&ec, &ecr, &env)?;
@@ -1383,7 +1386,7 @@ fn provision_d_une_annee_importee(
             continue;
         }
         let date = ctx.salaries.get(&cle).and_then(|f| f.permanent.ouvrir(&au).conges_reprise.dite()).and_then(|r| r.date.dite()).map(|j| j.iso());
-        let Some(mut cpt) = engagement::conges::compteur_a_la_reprise(ctx, &au, &cle).map_err(|x| x.reclasser(Classe::Refuse))?.filter(|_| date == Some(lendemain.iso())) else {
+        let Some(mut cpt) = engagement::conges::compteur_a_la_reprise(ctx, lecture.compagnie(), &au, &cle).map_err(|x| x.reclasser(Classe::Refuse))?.filter(|_| date == Some(lendemain.iso())) else {
             avert.push(format!(
                 "{} : sa fiche ne dit pas ses congés payés au {} (« Congés payés à la reprise », recopiés de son dernier bulletin repris) : son compteur ne se lit pas, il n'est pas dans la provision.",
                 ctx.nomme(&cle),
@@ -1455,6 +1458,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         return Err(refus("La provision de congés se calcule à UNE date : demander un mois (la fin du mois) ou une année (la fin du dernier mois produit)."));
     }
     let p = Periode::de(ctx, d, true)?;
+    let mut lecture = crate::etats_paie::Lecture::nouvelle(ctx, &d.departs);
     let mut avert: Vec<String> = Vec::new();
     let zero = Montant::ZERO;
     let cle_de = |p: &engagement::calcul::Paie| p.salarie.id.clone();
@@ -1466,7 +1470,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         Some(m) => {
             let fin = m.dernier_jour();
             // Ce qui a ete paye ce mois-la : les paies ecrites de ses engagements valides, la saisie au meme rang.
-            let (saisie, paies) = charger_mois(ctx, m, &d.departs)?;
+            let (saisie, paies) = charger_mois(ctx, lecture.compagnie(), m, &d.departs)?;
             for (e, pa) in saisie.engagements.iter().zip(paies.iter()) {
                 let nat = pa.engagement.nat().map_err(|x| x.reclasser(Classe::Refuse))?;
                 // Un contrat fini ce mois-ci a eu son solde de tout compte : les conges non pris y sont payes, il n'y a plus de dette.
@@ -1496,7 +1500,6 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // Le livre de toutes les annees, pour le taux de chaque salarie : ce qu'il dit des autres annees n'est pas de cet etat ;
     // ce qui manque au taux d'un salarie se dit sur lui (`a_dire_de`).
     let livre = lignes_livre(ctx, &toutes, &mut Vec::new(), &d.departs)?;
-    let mut lecture = crate::etats_paie::Lecture::nouvelle(ctx, &d.departs);
     let depart_du_taux = m.avant(socle::date::Duree::mois(12)).map_err(|x| x.reclasser(Classe::Illisible))?.suivant();
     let mut lignes: Vec<Ligne> = Vec::new();
     // Ce que l'ecriture de la provision porte : les indemnites, et les charges que le taux reel permet de calculer.
@@ -1658,10 +1661,12 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // brut) : le total est alors incomplet, et, la ou un montant se calcule (une part taxee dite), le calcul comme sa
     // conclusion le redisent.
     let mut ecartees = false;
+    // L'etat est un document : il ouvre la porte de sa compagnie, une fois pour tous ses mois.
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for m in p.mois.clone() {
         // (cle, nom du salarie, brut, assiette) de chaque paie que l'etat compte.
         let mut comptees: Vec<(String, String, Montant, Montant)> = Vec::new();
-        let paies = match engagement::etats::paies_du_mois(ctx, m, &d.departs).map_err(|x| x.reclasser(Classe::Refuse)) {
+        let paies = match engagement::etats::paies_du_mois(ctx, compagnie, m, &d.departs).map_err(|x| x.reclasser(Classe::Refuse)) {
             Ok((paies, de_cote)) => {
                 for dc in de_cote {
                     // Une reprise dont seule la nature reste a dire se compte par ses chiffres, comme la DSN de decembre

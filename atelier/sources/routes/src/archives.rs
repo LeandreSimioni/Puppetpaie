@@ -1368,7 +1368,8 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
         None => ctx.aujourdhui.mois_civil(),
     };
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let passe = engagement::cumul::Passe::lire(ctx, None, None, &departs);
+    let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let passe = engagement::cumul::Passe::lire(ctx, &compagnie, None, None, &departs);
     // Ce qui ne se compte pas (un contrat importe dont la piece ne dit pas ses heures, ses cachets ou son brut, un metier
     // qui ne se lit pas, une annexe qui ne se dit pas : `engagement::cumul::Passe::engagements`) se dit dans les notes de
     // son salarie, qui se choisit meme quand c'est son seul contrat.

@@ -540,7 +540,8 @@ ou un annule.",
     // ------------------------------------------------------------ S21 contrat
     let siens: Vec<&Arret> = arrets.iter().collect();
     // Les emplois multiples (`40.036`) : les autres contrats du salarie dans la periode de paie du signalement.
-    let du_mois = crate::dsn::contrats_du_mois(ctx, payee.debut().mois_civil(), departs)?;
+    // Le signalement est une declaration : il ouvre la porte de sa compagnie.
+    let du_mois = crate::dsn::contrats_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), payee.debut().mois_civil(), departs)?;
     let emplois = crate::dsn::emplois_multiples(paie, &du_mois.iter().collect::<Vec<_>>());
     bloc_contrat_fctu(&mut f, paie, &ent_l, &orgs, RangDuContrat::PREMIER, &crate::dsn::CompagnieDuContrat::du_mois(&bar, crate::dsn::places_par_contrat(&bar)?), true, &siens, NATURE, Some(fin), emplois)?;
 

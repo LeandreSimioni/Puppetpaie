@@ -286,8 +286,10 @@ fn paies_des_mois(
     ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, departs: &engagement::departs::Departs,
 ) -> R<(Vec<(Mois, Vec<engagement::etats::PaieDuMois>)>, Vec<engagement::etats::PaieDeCote>)> {
     let (mut out, mut sans, mut non_rangees) = (Vec::new(), Vec::new(), Vec::new());
+    // L'etat des organismes est un document : il ouvre la porte de sa compagnie, une fois pour tous ses mois.
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for &m in &p.mois {
-        let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, m, departs).map_err(|e| e.reclasser(Classe::Refuse))?;
+        let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, compagnie, m, departs).map_err(|e| e.reclasser(Classe::Refuse))?;
         avert.extend(a_dire.iter().map(engagement::etats::PaieDeCote::phrase));
         match (paies.is_empty(), a_dire.is_empty()) {
             (true, true) => sans.push(m.to_string()),

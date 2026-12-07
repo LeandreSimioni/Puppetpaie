@@ -588,10 +588,11 @@ pub(crate) fn dpae(ctx: &Contexte, le_mois: Mois, selection: Option<&[EmbaucheDe
     // Les engagements valides du mois (rien ne part d'un engagement en saisie), vus comme des embauches, sans relire leur
     // paie.
     let journal = envois::journal::lu(&ctx.racine)?;
-    let data = engagement::etats::validees_du_mois(ctx, le_mois, &journal.departs)?.map(|(d, _)| d)
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let data = engagement::etats::validees_du_mois(ctx, compagnie, le_mois, &journal.departs)?.map(|(d, _)| d)
         .ok_or_else(|| erreur(Classe::FichierAbsent, format!("Aucune saisie pour {}.", mois)))?;
     let paies: Vec<Paie> = {
-        let engs = engagement::engagements_de_la_saisie(ctx, &data)?;
+        let engs = engagement::engagements_de_la_saisie(ctx, compagnie, &data)?;
         engs.iter().map(|e| engagement::embauche(ctx, e)).collect::<Result<_, _>>()?
     };
     let etiq = le_mois.etiquette();

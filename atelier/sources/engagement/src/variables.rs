@@ -3,7 +3,7 @@
 //! (`VariablesDUnePaie`), qui ne lit rien d'avance : chaque lecture se fait la premiere fois que le calcul la demande
 //! (`etats::verse_au_salarie`, une fois par geste), et ce qui ne se lit pas ne refuse que le calcul qui s'en sert.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use droit::catalogue::{Catalogues, CodeDeRubrique, Regles, Rubrique};
@@ -21,22 +21,40 @@ use crate::etats::PaieAnterieure;
 /// (`droit::catalogue::catalogues`, une demande par porte), ses copies (`Regles`) et ses metiers crees, que leurs gardes
 /// du geste rendent a chaque demande. Le catalogue demande a un jour note sa feuille au registre du calcul suivi ouvert a
 /// ce moment : une porte partagee par les paies d'un mois suppose un registre pour tout le mois (`etats::calculer_les_rangs`).
-/// Un catalogue qui ne se lit pas ne refuse que le calcul qui demande une rubrique.
-pub struct VariablesDeLaCompagnie<'c> {
-    racine: &'c Path,
+/// Un catalogue qui ne se lit pas ne refuse que le calcul qui demande une rubrique. Elle est une valeur, et non un
+/// emprunt : une lecture que le geste garde (`etats::VerseAuMois`) garde la copie de la porte du geste qui l'a ouverte.
+#[derive(Clone)]
+pub struct VariablesDeLaCompagnie {
+    racine: PathBuf,
     catalogues: R<Arc<Catalogues>>,
 }
 
 /// LA PORTE DE CE QUE LA COMPAGNIE DE `racine` A ECRIT, a l'entree d'un geste ou d'une lecture : elle demande le
-/// catalogue des rubriques a sa garde, et ne refuse rien.
-pub fn variables_de_la_compagnie(racine: &Path) -> VariablesDeLaCompagnie<'_> {
-    VariablesDeLaCompagnie { racine, catalogues: droit::catalogue::catalogues(racine) }
+/// catalogue des rubriques a sa garde, et ne refuse rien. Un geste qui ecrit les rubriques de la compagnie l'ouvre apres
+/// les avoir ecrites : la porte garde le catalogue qu'elle a recu.
+pub fn variables_de_la_compagnie(racine: &Path) -> VariablesDeLaCompagnie {
+    VariablesDeLaCompagnie { racine: racine.to_path_buf(), catalogues: droit::catalogue::catalogues(racine) }
 }
 
-impl<'c> VariablesDeLaCompagnie<'c> {
+impl VariablesDeLaCompagnie {
+    /// Le dossier de la compagnie : la comparaison d'une paie importee y lit son propre contexte (`ecarts::refaire`).
+    pub(crate) fn racine(&self) -> &Path {
+        &self.racine
+    }
+
     /// La rubrique `code` telle qu'elle vaut a `jour` ; un code que le catalogue n'a pas se refuse.
     pub fn rubrique(&self, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique> {
         self.catalogues.clone()?.rubrique(code, jour)
+    }
+
+    /// La rubrique `code` telle qu'elle vaut a `jour`, `None` si le catalogue ne l'a pas.
+    pub fn rubrique_du_code(&self, code: &CodeDeRubrique, jour: &Jour) -> R<Option<Rubrique>> {
+        self.catalogues.clone()?.rubrique_du_code(code, jour)
+    }
+
+    /// UNE RUBRIQUE QU'UNE CARTE SAISIT, telle qu'elle vaut a `jour` (`Catalogues::rubrique_a_saisir`).
+    pub fn rubrique_a_saisir(&self, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique> {
+        self.catalogues.clone()?.rubrique_a_saisir(code, jour)
     }
 
     /// Le catalogue des rubriques a `jour`.
@@ -46,18 +64,23 @@ impl<'c> VariablesDeLaCompagnie<'c> {
 
     /// Les regles de ses rubriques : ses copies (`Regles::lire`).
     pub fn regles(&self) -> R<Regles> {
-        Regles::lire(self.racine)
+        Regles::lire(&self.racine)
     }
 
     /// LE METIER `code` QU'UNE CARTE A CHOISI (`CodeEmploi::metier_tel_que_choisi`) : `choisie`, la ligne du metier cree
     /// qu'elle porte ; ses metiers crees ne se lisent que pour un code cree qu'elle ne porte pas.
     pub fn metier(&self, code: &CodeEmploi, choisie: Option<&MetierCree>) -> R<Metier> {
-        code.metier_tel_que_choisi(choisie, self.racine)
+        code.metier_tel_que_choisi(choisie, &self.racine)
+    }
+
+    /// Ses metiers crees (`droit::emplois::metiers_crees`).
+    pub fn metiers_crees(&self) -> R<Vec<MetierCree>> {
+        droit::emplois::metiers_crees(&self.racine)
     }
 
     /// LA PORTE DU PASSE DU SALARIE `salarie` (la cle de sa fiche), dans cette compagnie : elle ne lit rien, et ne refuse
     /// rien.
-    pub fn de_la_paie(&'c self, ctx: &'c Contexte, salarie: &IdSalarie) -> VariablesDUnePaie<'c> {
+    pub fn de_la_paie<'c>(&'c self, ctx: &'c Contexte, salarie: &IdSalarie) -> VariablesDUnePaie<'c> {
         VariablesDUnePaie { ctx, compagnie: self, salarie: salarie.clone() }
     }
 }
@@ -67,14 +90,14 @@ impl<'c> VariablesDeLaCompagnie<'c> {
 /// (`etats::verse_au_salarie`, le mois lu a son propre contexte) ; et ce que sa compagnie a ecrit (`compagnie`).
 pub struct VariablesDUnePaie<'c> {
     ctx: &'c Contexte,
-    compagnie: &'c VariablesDeLaCompagnie<'c>,
+    compagnie: &'c VariablesDeLaCompagnie,
     /// Le salarie : la cle de sa fiche.
     salarie: IdSalarie,
 }
 
 impl<'c> VariablesDUnePaie<'c> {
     /// Ce que sa compagnie a ecrit.
-    pub(crate) fn compagnie(&self) -> &'c VariablesDeLaCompagnie<'c> {
+    pub(crate) fn compagnie(&self) -> &'c VariablesDeLaCompagnie {
         self.compagnie
     }
 
@@ -85,16 +108,16 @@ impl<'c> VariablesDUnePaie<'c> {
 
     /// Ce qui a ete verse au salarie en `m` (`etats::paies_du_salarie`). Sa fiche se verifie chez qui lit, a son jour.
     pub(crate) fn versees(&self, m: Mois) -> R<Vec<PaieAnterieure>> {
-        crate::etats::paies_du_salarie(self.ctx, m, &self.salarie)
+        crate::etats::paies_du_salarie(self.ctx, self.compagnie, m, &self.salarie)
     }
 
     /// Ses paies validees de `m` qui se regularisent sur l'annee (`etats::paies_validees_regularisees`).
     pub(crate) fn regularisees(&self, m: Mois) -> R<Vec<Paie>> {
-        crate::etats::paies_validees_regularisees(self.ctx, m, &self.salarie)
+        crate::etats::paies_validees_regularisees(self.ctx, self.compagnie, m, &self.salarie)
     }
 
     /// Ses paies validees d'intermittent de `m` (`etats::paies_validees_intermittentes`).
     pub(crate) fn intermittentes(&self, m: Mois) -> R<Vec<Paie>> {
-        crate::etats::paies_validees_intermittentes(self.ctx, m, &self.salarie)
+        crate::etats::paies_validees_intermittentes(self.ctx, self.compagnie, m, &self.salarie)
     }
 }

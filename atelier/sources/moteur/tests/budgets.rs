@@ -127,7 +127,7 @@ fn taper_dans_une_case_d_une_carte() {
     let modification = json!({"engagement": {"salarie": "MARCHETOT", "debut": "2026-04-07", "rang": 0}, "changements": [{"case": "spectacle", "valeur": "objet-256Z00931108"}]});
     let (_, c) = jouer(&racine, "apercu", json!({"mois": "2026-04", "modifications": [modification]}));
     exactement("taper dans une case d'une carte", &c, &[(Compteur::PaiesCalculees, 1), (Compteur::FichiersOuvertsPendantUnCalcul, 0)]);
-    au_plus("taper dans une case d'une carte", &c, &[(Compteur::PaiesValideesRelues, 9), (Compteur::CataloguesDesRubriques, 87)]);
+    au_plus("taper dans une case d'une carte", &c, &[(Compteur::PaiesValideesRelues, 9), (Compteur::CataloguesDesRubriques, 5)]);
 }
 
 /// OUVRIR UN MOIS OU RIEN N'A CHANGE, une deuxieme fois dans le meme processus : rien ne se calcule. La premiere fois, il
@@ -136,7 +136,7 @@ fn taper_dans_une_case_d_une_carte() {
 fn ouvrir_un_mois_ou_rien_n_a_change() {
     let racine = copie("ouvrir");
     let premiere = ouvrir(&racine, "2026-04");
-    au_plus("ouvrir un mois", &premiere, &[(Compteur::PaiesValideesRelues, 4), (Compteur::CataloguesDesRubriques, 75)]);
+    au_plus("ouvrir un mois", &premiere, &[(Compteur::PaiesValideesRelues, 4), (Compteur::CataloguesDesRubriques, 5)]);
     let c = ouvrir(&racine, "2026-04");
     exactement("ouvrir un mois ou rien n'a change", &c, &[(Compteur::PaiesCalculees, 0)]);
 }
@@ -157,7 +157,7 @@ fn valider_un_engagement() {
     let (r, _) = jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-03", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}));
     let suivantes = paies_validees_apres(&racine, "2026-03", "MARCHETOT");
     let (_, c) = jouer(&racine, "valider-engagement", json!({"mois": "2026-03", "engagement": r["resultat"]["engagement"]}));
-    au_plus("valider un engagement", &c, &[(Compteur::PaiesCalculees, 1 + u64::try_from(suivantes).unwrap()), (Compteur::PaiesValideesRelues, 4), (Compteur::CataloguesDesRubriques, 6)]);
+    au_plus("valider un engagement", &c, &[(Compteur::PaiesCalculees, 1 + u64::try_from(suivantes).unwrap()), (Compteur::PaiesValideesRelues, 4), (Compteur::CataloguesDesRubriques, 4)]);
 }
 
 /// APRES UNE ECRITURE, seulement les mois et les salaries touches : une carte neuve de Basile Ferrand s'ecrit en avril

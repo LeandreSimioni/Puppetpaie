@@ -34,6 +34,7 @@ use socle::grandeurs::{ecrit::norme, Cachets, Heures, Jours, Montant, Signe, Tau
 use socle::refus;
 use droit::organismes::{AdhesionDeLaCotisation, CodeCtp, Ctp, IdentifiantDOrganisme, Organismes, QualifiantDAssiette, ReferenceDAdhesion, RoleDuContrat, Versement};
 use engagement::numeros::NumeroContrat;
+use engagement::variables::VariablesDeLaCompagnie;
 use droit::pas::{self, TauxRecu, ZONE_DEFAUT};
 
 pub const LOGICIEL: &str = "PUPPETPAIE";
@@ -349,11 +350,11 @@ fn emploi_declare(p: &Paie) -> (Option<String>, Option<String>, Option<String>) 
 /// (`engagement::etats::validees_du_mois`), dans l'ordre de l'ecran ; rien si le mois n'a pas de saisie. Un engagement
 /// en saisie n'y est pas : une declaration ne lit que l'engagement valide. Ils completent ceux qu'une declaration
 /// porte : la DSN d'un etablissement ne porte pas les contrats d'un autre, un signalement n'en porte qu'un.
-pub fn contrats_du_mois(ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<Paie>> {
-    let mut paies: Vec<Paie> = engagement::etats::validees_du_mois(ctx, mois, departs)?.into_iter().flat_map(|(_, paies)| paies).collect();
+pub fn contrats_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<Paie>> {
+    let mut paies: Vec<Paie> = engagement::etats::validees_du_mois(ctx, compagnie, mois, departs)?.into_iter().flat_map(|(_, paies)| paies).collect();
     // Un contrat fini dont des rappels de salaire se versent ce mois (`engagement::etats::versements_valides_du_mois`) :
     // la DSN du mois le declare, son bloc 40 compris.
-    paies.extend(engagement::etats::versements_valides_du_mois(ctx, mois)?);
+    paies.extend(engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)?);
     Ok(paies)
 }
 
@@ -5021,16 +5022,16 @@ pub struct SoldeTa {
 /// dans la version sur laquelle la DSN est partie), ou sa paie ecrite si aucune DSN ne l'a encore declaree. Un
 /// engagement en saisie n'y est pas : rien ne part de lui. Tous les etablissements : celui qu'on lit se garde a un seul
 /// endroit, apres la garde du doublon (`engagement::etats::paies_du_mois_de`).
-pub fn paies_declarees_du_mois(ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<Paie>> {
+pub fn paies_declarees_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<Paie>> {
     // Un mois sans saisie n'a rien declare.
     let declarees = |data: engagement::saisie::VueDuMois| -> R<Vec<Paie>> {
         let ctx_m = ctx.du_mois(mois)?;
         let mut out = Vec::new();
-        for (i, e) in engagement::saisie::RangDansLeMois::de_chacun(&engagement::etats::du_mois(ctx, mois, departs)?) {
+        for (i, e) in engagement::saisie::RangDansLeMois::de_chacun(&engagement::etats::du_mois(ctx, compagnie, mois, departs)?) {
             let Some(v) = e.valide() else { continue };
-            let p = match engagement::etats::paie_declaree(&ctx_m, v.objet(), departs, mois)? {
+            let p = match engagement::etats::paie_declaree(&ctx_m, compagnie, v.objet(), departs, mois)? {
                 Some(p) => p,
-                None => v.paie(ctx, &data, i)?,
+                None => v.paie(ctx, compagnie, &data, i)?,
             };
             out.push(p);
         }
@@ -5073,7 +5074,7 @@ pub struct MoisDeLAnnee {
 /// chacune telle que ces montants la lisent (`RepriseDeLAnnee` : ses chiffres et son contrat, sans sa paie rangee).
 /// Chaque mois rend ses paies, ses reprises et ses paies mises de cote ; un mois sans rien n'est pas rendu.
 pub fn paies_de_l_annee(
-    ctx: &Contexte, annee: Annee, nic: &Nic, en_cours: Option<(Mois, &[Paie])>, departs: &engagement::departs::Departs,
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee: Annee, nic: &Nic, en_cours: Option<(Mois, &[Paie])>, departs: &engagement::departs::Departs,
 ) -> R<Vec<MoisDeLAnnee>> {
     let mut out = Vec::new();
     for m in annee.les_mois() {
@@ -5083,7 +5084,7 @@ pub fn paies_de_l_annee(
             if !engagement::stock::a_une_saisie(&ctx.racine, m)? {
                 return Ok(Vec::new());
             }
-            paies_declarees_du_mois(ctx, m, departs).map_err(|e| e.reformuler(|e| format!("{} : {}", m, e)))
+            paies_declarees_du_mois(ctx, compagnie, m, departs).map_err(|e| e.reformuler(|e| format!("{} : {}", m, e)))
         };
         let ici = match en_cours {
             // Le mois de la DSN en cours : ce qu'elle declare pour `nic`, et ce que les autres etablissements ont declare.
@@ -5121,12 +5122,12 @@ pub fn paies_de_l_annee(
 ///   (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 289 et 1756 ;
 ///   `bareme::alsace_moselle`).
 /// Celle qu'une paie d'ici paie aussi ne compte pas, la paie d'ici fait foi.
-pub fn assiettes_de_l_annee(ctx: &Contexte, annee: Annee, nic: &Nic, codes: &[CodeCtp], departs: &engagement::departs::Departs) -> R<Vec<Montant>> {
+pub fn assiettes_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee: Annee, nic: &Nic, codes: &[CodeCtp], departs: &engagement::departs::Departs) -> R<Vec<Montant>> {
     let mut total = vec![Montant::ZERO; codes.len()];
     // Le socle de l'annee, lu une fois, et la majoration de chaque (nature, caisse) qu'une reprise lit.
     let mut socle_an: Option<std::sync::Arc<Pile>> = None;
     let mut majorations: Vec<((droit::natures::NatureDeContrat, bool), socle::grandeurs::Coefficient)> = Vec::new();
-    for MoisDeLAnnee { mois, validees, reprises, de_cote: _ } in paies_de_l_annee(ctx, annee, nic, None, departs)? {
+    for MoisDeLAnnee { mois, validees, reprises, de_cote: _ } in paies_de_l_annee(ctx, compagnie, annee, nic, None, departs)? {
         for (t, a) in total.iter_mut().zip(assiettes_des_ctp(ctx, &validees, mois, nic, codes)?) {
             *t += a;
         }
@@ -5210,7 +5211,8 @@ contrat : {}. Rien n'est écrit.",
 /// l'assiette de son solde.
 const CTP_TAXE_PRINCIPALE: CodeCtp = CodeCtp::du_moteur("992");
 
-fn solde_taxe_apprentissage(ctx: &Contexte, mois: Mois, orgs: &Organismes, bar: &Pile, nic: &Nic, departs: &engagement::departs::Departs) -> R<Option<SoldeTa>> {
+#[allow(clippy::too_many_arguments)]
+fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, orgs: &Organismes, bar: &Pile, nic: &Nic, departs: &engagement::departs::Departs) -> R<Option<SoldeTa>> {
     if mois.numero() != 4 {
         return Ok(None);
     }
@@ -5223,7 +5225,7 @@ fn solde_taxe_apprentissage(ctx: &Contexte, mois: Mois, orgs: &Organismes, bar: 
     if droit::apprentissage::taxe_apprentissage_non_due(&ctx.entreprise, annee)? {
         return Ok(None);
     }
-    let assiette = assiettes_de_l_annee(ctx, annee, nic, &[CTP_TAXE_PRINCIPALE], departs)?[0];
+    let assiette = assiettes_de_l_annee(ctx, compagnie, annee, nic, &[CTP_TAXE_PRINCIPALE], departs)?[0];
     if assiette.est_nul() {
         return Ok(None);
     }
@@ -5459,7 +5461,8 @@ fn bareme_du_nic(ctx: &Contexte, lue: &bareme::EntrepriseLue, nic: &Nic, mois: M
 /// de ce mois telle que la version sur laquelle elle est partie l'a ecrite (`engagement::etats::paie_declaree`) ; son
 /// bloc 40 s'ecrit comme il s'est ecrit ce mois-la, de la fiche du salarie telle que ce calcul l'a lue. `etats` : les
 /// engagements de `mois` ; `None` : rien de declare.
-fn bloc_40_declare(ctx: &Contexte, p: &Paie, mois: Mois, etats: &[engagement::etats::Etat], departs: &engagement::departs::Departs, orgs: &Organismes) -> R<Option<crate::changements_contrat::Declare>> {
+#[allow(clippy::too_many_arguments)]
+fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie, mois: Mois, etats: &[engagement::etats::Etat], departs: &engagement::departs::Departs, orgs: &Organismes) -> R<Option<crate::changements_contrat::Declare>> {
     // Un contrat sans numero n'a rien declare : le numero est la cle de ce qui est parti.
     let Some(numero) = p.engagement.numero.clone() else { return Ok(None) };
     let cle = cle_salarie(p);
@@ -5472,7 +5475,7 @@ fn bloc_40_declare(ctx: &Contexte, p: &Paie, mois: Mois, etats: &[engagement::et
     while m >= premier_mois {
         // La compagnie telle qu'a la fin du mois declare (l'entreprise, ses etablissements) ; la fiche, celle que la paie declaree a lue.
         let ctx_m = Contexte::nouveau(&ctx.racine, Some(m.dernier_jour()))?;
-        if let Some(declaree) = engagement::etats::paie_declaree(&ctx_m, v.objet(), departs, m)? {
+        if let Some(declaree) = engagement::etats::paie_declaree(&ctx_m, compagnie, v.objet(), departs, m)? {
             // Les autres contrats du salarie declares ce mois-la : le code emplois multiples (40.036) s'ecrit avec eux.
             let mut autres = Vec::new();
             for e in engagement::etats::tels_qu_ecrits(ctx, m, departs)? {
@@ -5480,7 +5483,7 @@ fn bloc_40_declare(ctx: &Contexte, p: &Paie, mois: Mois, etats: &[engagement::et
                 if w.objet().place == v.objet().place {
                     continue;
                 }
-                if let Some(q) = engagement::etats::paie_declaree(&ctx_m, w.objet(), departs, m)? {
+                if let Some(q) = engagement::etats::paie_declaree(&ctx_m, compagnie, w.objet(), departs, m)? {
                     autres.push(q);
                 }
             }
@@ -5684,6 +5687,8 @@ pub fn exiges<'a>(ent: &ChampsEntreprise, salaries: impl Iterator<Item = &'a dro
 /// le montant.
 pub fn fabriquer(ctx: &Contexte, paies: &[Paie], mois: Mois, regs: &[Regularisation], arrets: &[Arret], o: &Options, departs: &engagement::departs::Departs) -> R<Fabriquee> {
     let ctx = &ctx.du_mois(mois)?;
+    // La DSN est une declaration : elle ouvre la porte de sa compagnie, une fois.
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let ent0 = &ctx.entreprise;
     let principal_nic = ent0.nic.exigee("nic")?;
     let nic = match &o.etablissement {
@@ -5948,7 +5953,7 @@ certificat de conformite du depot precedent.",
     let doeth = if principal { crate::oeth::declaration(ctx, mois)? } else { None };
     // La contribution supplementaire a l'apprentissage, sur l'etablissement principal seul (fiches 2588 et 2963 :
     // « sur un seul établissement »).
-    let csa = if principal { crate::csa::declaration(ctx, mois, departs)? } else { None };
+    let csa = if principal { crate::csa::declaration(ctx, compagnie, mois, departs)? } else { None };
     if let Some(d) = &doeth {
         if let Some(a) = d.accord.as_deref().filter(|a| !a.is_empty()) {
             f.add(droit::rubrique!("S21.G00.13.001"), a);
@@ -6003,7 +6008,7 @@ certificat de conformite du depot precedent.",
         f.add(droit::rubrique!("S21.G00.15.005"), &a.reference);
     }
 
-    let solde_ta = solde_taxe_apprentissage(ctx, mois, &orgs, &bar, &nic, departs)?;
+    let solde_ta = solde_taxe_apprentissage(ctx, compagnie, mois, &orgs, &bar, &nic, departs)?;
     if let Some(s) = &solde_ta {
         f.add(droit::rubrique!("S21.G00.82.001"), norme::montant(s.montant));
         f.ecrire_code(droit::cotisation_etablissement::CotisationDEtablissement::SoldeTaxeDApprentissage)?;
@@ -6216,7 +6221,7 @@ certificat de conformite du depot precedent.",
     // L'assujettissement fiscal : une fois l'an, dans la DSN de decembre, apres les bordereaux et avant les
     // individus (arborescence de la norme, p. 118, `chapitre-8-arborescences.txt` : 20, 55, 22, 23, 44, 30) ;
     // `assujettissement.rs` dit d'ou vient chaque code.
-    for b in crate::assujettissement::blocs(ctx, ent0, &ent_e, &orgs, &bar, &nic, mois, paies, departs)? {
+    for b in crate::assujettissement::blocs(ctx, compagnie, ent0, &ent_e, &orgs, &bar, &nic, mois, paies, departs)? {
         f.add(droit::rubrique!("S21.G00.44.001"), b.code);
         if let Some(m) = b.montant {
             f.add(droit::rubrique!("S21.G00.44.002"), norme::montant(m));
@@ -6236,15 +6241,15 @@ certificat de conformite du depot precedent.",
     }
     // LES CONTRATS DE CHAQUE PERIODE DE PAIE, pour les emplois multiples (`40.036`) : ceux de la declaration et ceux de
     // ses engagements valides (`contrats_du_mois`) ; pour un contrat regularise, ceux de son mois d'origine.
-    let du_mois = contrats_du_mois(ctx, mois, departs)?;
+    let du_mois = contrats_du_mois(ctx, compagnie, mois, departs)?;
     let periode: Vec<&Paie> = paies.iter().chain(du_mois.iter()).collect();
     let mut des_mois_regularises: HashMap<Mois, Vec<Paie>> = HashMap::new();
     for r in regs {
         if !des_mois_regularises.contains_key(&r.mois) {
-            des_mois_regularises.insert(r.mois, contrats_du_mois(ctx, r.mois, departs)?);
+            des_mois_regularises.insert(r.mois, contrats_du_mois(ctx, compagnie, r.mois, departs)?);
         }
     }
-    let mut declarations = crate::changements_individu::Declarations::avant(ctx, mois, departs)?;
+    let mut declarations = crate::changements_individu::Declarations::avant(ctx, compagnie, mois, departs)?;
     for cle in &ordre {
         let lot: Vec<&Paie> = paies.iter().filter(|p| &cle_salarie(p) == cle).collect();
         let corrections: Vec<&Regularisation> = regs.iter().filter(|r| &cle_salarie(&r.apres) == cle).collect();
@@ -6283,7 +6288,7 @@ certificat de conformite du depot precedent.",
             let suspensions = suspensions_declarees(p, &reportees)?;
             blocs_du_contrat(&mut f, p, &ent_e, &orgs, *rang, &CompagnieDuContrat::du_mois(&bar, places), true, &siens, NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(p, &periode), &suspensions)?;
             // Ce qui a change depuis la derniere DSN deposee du contrat : le bloc S21.G00.41, sous son bloc 40.
-            let declare = bloc_40_declare(ctx, p, mois, &etats_du_mois, departs, &orgs)?;
+            let declare = bloc_40_declare(ctx, compagnie, p, mois, &etats_du_mois, departs, &orgs)?;
             crate::changements_contrat::poser(&mut f, debut_bloc, ctx, p, mois, &nics_courant_d_abord, declare.as_ref())?;
             // Les adhesions des mois que ses regularisations corrigent, que ce mois ne rattache plus au contrat.
             // Celles des mois que ses rappels de salaire corrigent, de meme (`rappels_du_versement`).
@@ -6307,7 +6312,7 @@ certificat de conformite du depot precedent.",
             }
         }
         for n in &rappeles {
-            let q = engagement::etats::contrat_fini_du_mois(ctx, &fiche.id, n, mois)?;
+            let q = engagement::etats::contrat_fini_du_mois(ctx, compagnie, &fiche.id, n, mois)?;
             let rg = prochain_rang;
             prochain_rang = prochain_rang.suivant();
             blocs_du_contrat(&mut f, &q, &ent_e, &orgs, rg, &CompagnieDuContrat::du_mois(&bar, places), true, &[], NatureDeLaDeclaration::Mensuelle, None, emplois_multiples(&q, &periode), &[])?;

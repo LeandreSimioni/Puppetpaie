@@ -399,7 +399,7 @@ pub(crate) fn cle_de(p: &Paie) -> IdSalarie {
 /// ecrites, sans numeros ; un mois sans saisie n'a rien.
 pub(crate) fn charger(ctx: &Contexte, mois: Mois) -> R<(engagement::saisie::VueDuMois, Vec<Paie>)> {
     let vide = engagement::saisie::VueDuMois::vide(mois);
-    Ok(match engagement::etats::validees_du_mois(ctx, vide.mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)? {
+    Ok(match engagement::etats::validees_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), vide.mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)? {
         Some(x) => x,
         None => (vide, Vec::new()),
     })
@@ -456,11 +456,13 @@ fn paie_du_contrat_entier(ctx: &Contexte, p: &Paie) -> R<(ContratDuCertificat, V
     let importe = engagement::importe::continue_par(&ctx.racine, &cherche).map_err(|e| e.reclasser(Classe::Illisible))?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs).map_err(|e| e.reclasser(Classe::Illisible))?;
     let plafonne = engagement::calcul::plafond_conges_spectacles(ctx, p.spectacle.as_ref(), &p.salarie)?.is_some();
-    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
+    // Le certificat est un document : il ouvre la porte de sa compagnie, une fois.
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let regles = compagnie.regles()?;
     let mut mois_payes: Vec<MoisPaye> = Vec::new();
     for &m in eng.mois_du_contrat()?.iter().filter(|m| **m < eng.mois) {
         let ecrite = match eng.numero.as_ref() {
-            Some(n) => engagement::etats::paie_ecrite_de(ctx, m, &cle, n, &departs)?,
+            Some(n) => engagement::etats::paie_ecrite_de(ctx, compagnie, m, &cle, n, &departs)?,
             None => None,
         };
         let lu = match ecrite {
@@ -501,7 +503,7 @@ fn rappels_d_un_autre_contrat(
     ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &engagement::numeros::NumeroContrat, departs: &engagement::departs::Departs, mp: &mut MoisPaye,
 ) -> R<bool> {
     let mut tout_lu = true;
-    for e in engagement::etats::du_mois(ctx, mois, departs)? {
+    for e in engagement::etats::du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois, departs)? {
         let o = e.objet();
         if o.carte().salarie.as_ref() != Some(cle) || o.carte().numero.as_ref() == Some(numero) || e.valide().is_none() {
             continue;

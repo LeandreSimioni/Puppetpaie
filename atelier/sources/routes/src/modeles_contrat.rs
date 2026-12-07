@@ -1109,7 +1109,7 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
             .ok_or_else(|| refus(format!("La compagnie n'a encore aucun engagement validé de {} : l'aperçu remplit le modèle avec l'un d'eux.", nat.nom_du_contrat())))?,
     };
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, vise.mois, None, &departs)?;
+    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),vise.mois, None, &departs)?;
     let p = paies
         .into_iter()
         .find(|p| p.salarie.id == vise.salarie && p.engagement.contrat().debut() == vise.debut)
@@ -1132,7 +1132,7 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
         Partie::Contrat => documents::contrat::ecrire_contrat(ctx, std::slice::from_ref(&p), &[modele], &ent, &chemin, &[])?,
         Partie::Avenant => {
             // Rien ne change : l'apercu cite le premier article du contrat tel qu'il est (`modification_d_apercu`).
-            let v = documents::contrat::valeurs_de_paie(ctx, &ent, &p)?;
+            let v = documents::contrat::valeurs_de_paie(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), &ent, &p)?;
             let contrat = modele.lu.decoupe(&nom).map_err(|m| m.reclasser(Classe::Illisible))?;
             let x = documents::avenant::modification_d_apercu(&contrat, &v).map_err(|m| m.reclasser(Classe::Refuse))?;
             let modifs = [fabrique_pdf::forme::Modification { numero: Some(x.numero), article: x.article, avant: x.avant, apres: x.apres, phrase: None }];

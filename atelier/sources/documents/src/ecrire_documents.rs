@@ -169,8 +169,8 @@ impl Reserves {
 /// validation (`engagement::numeros`), chaque bulletin sous le sien (ecrit dans la paie a son depart, ou celui que le
 /// compteur propose). `reserves` : les numeros de bulletin qu'un envoi propose, que la route d'envoi ecrit plus loin. Un
 /// mois sans engagement valide n'a rien.
-pub fn paies_aux_numeros_declares(ctx: &Contexte, mois: socle::mois::Mois, reserves: Option<&mut Reserves>, departs: &engagement::departs::Departs) -> Result<(engagement::saisie::VueDuMois, Vec<Paie>), Echec> {
-    let Some((data, mut paies)) = engagement::etats::validees_du_mois(ctx, mois, departs)? else {
+pub fn paies_aux_numeros_declares(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: socle::mois::Mois, reserves: Option<&mut Reserves>, departs: &engagement::departs::Departs) -> Result<(engagement::saisie::VueDuMois, Vec<Paie>), Echec> {
+    let Some((data, mut paies)) = engagement::etats::validees_du_mois(ctx, compagnie, mois, departs)? else {
         return Ok((engagement::saisie::VueDuMois::vide(mois), Vec::new()));
     };
     let annee = data.mois.annee();

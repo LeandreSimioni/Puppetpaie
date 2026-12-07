@@ -2,11 +2,11 @@
 //! C. trav. R. 3243-1, 9° bis ; FAQ du BOSS). Le moteur lit ce qu'est une ligne hors assiette dans la `nature` de sa
 //! rubrique ; une autre nature se refuse (regle 1).
 
-use droit::catalogue::{catalogue, HorsAssiette};
+use droit::catalogue::HorsAssiette;
 
 #[test]
 fn chaque_rubrique_livree_hors_assiette_dit_ce_qu_elle_est_pour_le_net_social() {
-    let cat = catalogue(&crate::outils::dossier_de_test("net_social", "catalogue"), &crate::outils::le_jour("2026-10-28")).unwrap();
+    let cat = engagement::variables::variables_de_la_compagnie(&crate::outils::dossier_de_test("net_social", "catalogue")).catalogue(&crate::outils::le_jour("2026-10-28")).unwrap();
     let mut vus: Vec<(String, HorsAssiette)> = Vec::new();
     // Une mention ne paie rien : elle n'est ni dans l'assiette ni hors d'elle (`droit::catalogue::NatureDeRubrique::Mention`).
     for r in cat.iter().filter(|r| !r.soumis && r.origine == droit::catalogue::OrigineDeRubrique::Base && r.nature != droit::catalogue::NatureDeRubrique::Mention) {
