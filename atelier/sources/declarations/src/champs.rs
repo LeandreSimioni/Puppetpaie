@@ -15,7 +15,7 @@
 //! c'est le programme qui fabrique `BEJART DUPARC`. Ce module ne corrige rien
 //! en silence : il montre la forme declaree a cote de la forme lisible.
 
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use serde::de::{Deserializer, Error as _, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize, Serializer};
@@ -27,7 +27,6 @@ use droit::fiche::{
 use droit::natures::RubriqueDeLaNorme;
 use socle::date::{Jour, JourDeLaSemaine};
 use socle::echec::Echec;
-use socle::fichiers::dossier_du_code;
 use socle::texte::sans_accent;
 
 type R<T> = Result<T, Echec>;
@@ -713,8 +712,6 @@ struct Table {
     spectacle: Vec<Champ>,
 }
 
-static TABLE: OnceLock<R<Table>> = OnceLock::new();
-
 /// LES CHEMINS DES CASES QU'UNE STRUCTURE DECLARE (`droit::fiche::Declaree`) : chaque case, ou celles de son bloc.
 fn feuilles<'a>(declarees: &'a [Declaree], devant: &[NomDeCase], out: &mut Vec<(Chemin, &'a Declaree)>) {
     for d in declarees {
@@ -804,43 +801,48 @@ fn ranger(mut t: Table) -> R<Table> {
 /// La table livree des cases des fiches, sous `donnees/`.
 pub const BASE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("champs-base.json");
 
-/// Les champs de la fiche `nom` (`entreprise`, `salarie`, `spectacle`), tels que la table livree les decrit.
-fn table(nom: NomDeFiche) -> R<&'static [Champ]> {
-    let chemin = BASE.dans(&dossier_du_code());
-    let t = TABLE
-        .get_or_init(|| socle::forme::lire_fichier::<Table>(&chemin, "La table des cases des fiches, livrée, ne se lit pas : le signaler au développeur.").and_then(ranger))
-        .as_ref()
-        .map_err(Echec::clone)?;
-    // Lu une fois par processus (le code livre ne change pas sous la fenetre), mais note a chaque usage : un calcul
-    // suivi dans un processus deja chaud a les memes entrees qu'un processus neuf.
-    socle::fichiers::noter_si_besoin(&chemin);
-    Ok(match nom {
-        NomDeFiche::Entreprise => &t.entreprise,
-        NomDeFiche::Salarie => &t.salarie,
-        NomDeFiche::Spectacle => &t.spectacle,
-    })
+/// La table des cases des fiches, rangée dans le programme, rangée contre la forme des fiches (`ranger`) une fois par
+/// processus. Elle se prête pour toute la vie du programme : les descriptions des cases la citent (`Description`).
+fn table() -> R<&'static Table> {
+    static TABLE: OnceLock<Arc<Table>> = OnceLock::new();
+    if let Some(t) = TABLE.get() {
+        return Ok(t);
+    }
+    socle::forme::livree(&TABLE, include_str!("../../../../logiciel/donnees/champs-base.json"), "La table des cases des fiches, livrée, ne se lit pas : le signaler au développeur.", ranger)?;
+    table()
+}
+
+impl Table {
+    /// Les champs de la fiche `nom` (`entreprise`, `salarie`, `spectacle`), tels que la table livree les decrit.
+    fn de(&self, nom: NomDeFiche) -> &[Champ] {
+        match nom {
+            NomDeFiche::Entreprise => &self.entreprise,
+            NomDeFiche::Salarie => &self.salarie,
+            NomDeFiche::Spectacle => &self.spectacle,
+        }
+    }
 }
 
 /// Les champs d'une fiche (`entreprise`, `salarie`, `spectacle`).
 pub fn fiche(nom: NomDeFiche) -> R<Vec<Champ>> {
-    Ok(table(nom)?.to_vec())
+    Ok(table()?.de(nom).to_vec())
 }
 
 /// LES FORMES LISIBLES DES STRUCTURES DE LA FICHE `nom` : les cases d'ou une autre case de leur structure se deduit
 /// (`derive_de`). L'ecran les comble ; elles ne se declarent pas.
 pub fn formes_lisibles(nom: NomDeFiche) -> R<Vec<CaseDeFiche>> {
-    Ok(table(nom)?.iter().flat_map(|c| c.champs.iter().flatten()).filter_map(|c| c.derive_de.as_ref().map(|d| d.nom.into())).collect())
+    Ok(table()?.de(nom).iter().flat_map(|c| c.champs.iter().flatten()).filter_map(|c| c.derive_de.as_ref().map(|d| d.nom.into())).collect())
 }
 
 /// Le champ `cle` de la fiche `nom`, s'il existe.
 pub fn champ(nom: NomDeFiche, cle: impl Into<CaseDeFiche>) -> R<Option<Champ>> {
     let cle = cle.into();
-    Ok(table(nom)?.iter().find(|c| c.cle == cle).cloned())
+    Ok(table()?.de(nom).iter().find(|c| c.cle == cle).cloned())
 }
 
 /// `description(nom_fiche)` : chaque champ, tel que l'interface le lit.
 pub fn description(nom: NomDeFiche) -> R<Vec<Description<'static>>> {
-    Ok(table(nom)?.iter().map(Champ::description).collect())
+    Ok(table()?.de(nom).iter().map(Champ::description).collect())
 }
 
 // ------------------------------------------------------------------ ce qui manque
@@ -959,7 +961,8 @@ fn ce_qu_elle_sert(exige_par: Option<&Vec<ActeExigeant>>, utile_pour: Option<&Ve
 /// case de structure, qui porte `exige_par` ou `utile_pour`, s'il s'applique (`si`, `exige_si` ; une case suit sa
 /// structure) et qu'il est vide. Un champ declare se dit par sa forme lisible (`derive_de`).
 pub fn manquants<F: FicheSaisie>(donnees: &F) -> R<Vec<Manquant>> {
-    let tous = table(F::NOM)?;
+    let t = table()?;
+    let tous = t.de(F::NOM);
     let mut out = Vec::new();
     for c in tous.iter().filter(|c| c.applicable(donnees)) {
         let m = montre(tous, c);
@@ -1009,7 +1012,7 @@ pub fn manquants<F: FicheSaisie>(donnees: &F) -> R<Vec<Manquant>> {
 /// fiche » remplissent (`documents::fiche_questionnaire::Question`, le seul endroit qui dit qu'une case se demande au
 /// salarie).
 pub fn a_demander_au_salarie(fiche: &ChampsSalarie, entreprise: &ChampsEntreprise, cases: &[CaseDeFiche]) -> R<Vec<CaseDeFiche>> {
-    Ok(table(NomDeFiche::Salarie)?
+    Ok(table()?.de(NomDeFiche::Salarie)
         .iter()
         .filter(|c| cases.contains(&c.cle) && c.applicable(fiche) && condition_remplie(c.si_entreprise.as_ref(), entreprise) && !fiche.dite(c.cle))
         .map(|c| c.cle)
@@ -1422,7 +1425,7 @@ pub struct Comble {
 pub fn a_combler<F: FicheSaisie>(donnees: &F) -> R<Vec<Comble>> {
     let lieux = [CaseSalarie::Adresse, CaseSalarie::Commune, CaseSalarie::LieuNaissance].map(CaseDeFiche::from);
     let mut out: Vec<Comble> = Vec::new();
-    for c in table(F::NOM)? {
+    for c in table()?.de(F::NOM) {
         let Some(source) = c.derive_de else { continue };
         if donnees.dite(source) || out.iter().any(|x| x.bloc.is_none() && x.cle == source) {
             continue;
@@ -1456,7 +1459,7 @@ pub struct Apercu(#[serde(serialize_with = "socle::ecriture::en_ordre")] pub Vec
 
 pub fn apercu_derive<F: FicheSaisie>(donnees: &F) -> R<Apercu> {
     let mut out = Vec::new();
-    for c in table(F::NOM)? {
+    for c in table()?.de(F::NOM) {
         let Some(source) = c.derive_de else { continue };
         if let MotEcrit::Mot(t) = donnees.ecrite(source).clone() {
             if !t.is_empty() {
@@ -1811,7 +1814,8 @@ impl Constat {
 /// ANOMALIES de la fiche `nom` : chacune sur sa case (une forme declaree, sur la forme lisible dont elle se deduit, qui est
 /// ce qu'on corrige), une erreur qui ne se passe pas outre.
 pub fn des_fautes(nom: NomDeFiche, fautes: &[droit::fiche::FauteDeCase]) -> R<Vec<Anomalie>> {
-    let champs = table(nom)?;
+    let t = table()?;
+    let champs = t.de(nom);
     Ok(fautes
         .iter()
         .map(|f| {
@@ -2054,7 +2058,8 @@ pub fn verifier_fiche(fiche: FicheAJuger<'_>) -> R<Vec<Anomalie>> {
 /// Les anomalies de la fiche `donnees`, telle qu'elle est (sa forme lisible n'est pas comblee : elle n'est qu'un depart
 /// pour l'ecran), ses controles croises `croises`, et si elle est mise de cote (`inactive`).
 fn verifier<F: FicheSaisie>(donnees: &F, croises: Vec<Constat>, inactive: bool) -> R<Vec<Anomalie>> {
-    let champs = table(F::NOM)?;
+    let t = table()?;
+    let champs = t.de(F::NOM);
     let mut constats: Vec<Constat> = Vec::new();
     for c in champs {
         let Some(msg) = verifier_champ(c.regle(), donnees.ecrite(c.cle))? else { continue };

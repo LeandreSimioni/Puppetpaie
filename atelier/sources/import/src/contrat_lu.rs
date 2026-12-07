@@ -397,8 +397,8 @@ fn une_seule<T: PartialEq>(valeurs: Vec<T>) -> Option<T> {
 impl LecteurDeContrats {
     /// Le lecteur livre (`logiciel/donnees/contrats-lecture-base.json`, la table de lecture des bulletins, le catalogue).
     pub fn livre() -> R<LecteurDeContrats> {
-        let chemin = FICHIER_TABLE.dans(&socle::fichiers::dossier_du_code());
-        let t: TableEcrite = socle::forme::lire_fichier(&chemin, "La table de lecture des contrats ne se lit pas : le signaler au développeur.")?;
+        static CACHE: std::sync::OnceLock<std::sync::Arc<TableEcrite>> = std::sync::OnceLock::new();
+        let t = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/contrats-lecture-base.json"), "La table de lecture des contrats ne se lit pas : le signaler au développeur.", Ok)?;
         Ok(LecteurDeContrats {
             employeur: libelles(&t.employeur, "employeur")?,
             titre: libelles(&t.titre, "titre")?,

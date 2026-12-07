@@ -347,7 +347,8 @@ impl Regex {
 
 /// La table des formats de cette version de la norme.
 pub fn table_de(norme: &Norme) -> R<Arc<Table>> {
-    crate::norme::livree(&norme.table_formats()?)
+    static CACHES: [OnceLock<Arc<Table>>; crate::norme::NOMBRE_DE_TABLES] = [const { OnceLock::new() }; crate::norme::NOMBRE_DE_TABLES];
+    crate::norme::table_nommee(&norme.table_formats()?, &CACHES)
 }
 
 /// Une table des formats (`formats-dsn-base.json`, `formats-dsn-p27v01-base.json`).

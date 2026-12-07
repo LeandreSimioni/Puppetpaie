@@ -188,11 +188,14 @@ fn en_tete_relevee<'a>(lignes: &mut impl Iterator<Item = &'a str>) -> R<&'a str>
     lignes.next().ok_or_else(|| socle::echec::refus_avec(socle::echec::LIVREE, lieu))
 }
 
+/// La phrase du refus des villes livrées.
+const VILLES_ILLISIBLES: &str = "Les villes livrées des indemnités de mission (missions/villes.json) ne se lisent pas : le signaler au développeur.";
+
 /// Les villes livrees, rangées dans le programme.
 const VILLES: &str = include_str!("../../../../logiciel/donnees/missions/villes.json");
 
 /// Les tables, depuis leurs textes.
-fn construire_de(indemnites: &str, change: &str, villes: &str) -> R<Tables> {
+fn construire_de(indemnites: &str, change: &str, villes: Villes) -> R<Tables> {
     let mut t = Tables::default();
     let texte = indemnites;
     let mut lignes = texte.lines();
@@ -233,7 +236,6 @@ fn construire_de(indemnites: &str, change: &str, villes: &str) -> R<Tables> {
         e.push(Datee { depuis: date, valeur: taux });
         e.sort_by_key(|d| d.depuis);
     }
-    let villes: Villes = socle::forme::lire_texte(villes, "Les villes livrées des indemnités de mission (missions/villes.json) ne se lisent pas : le signaler au développeur.")?;
     for (code, v) in villes.villes {
         t.villes.insert(code, (v.nom, v.pays));
     }
@@ -243,12 +245,10 @@ fn construire_de(indemnites: &str, change: &str, villes: &str) -> R<Tables> {
 /// Les tables, donnees livrees rangées dans le programme, construites une fois par processus.
 fn tables() -> R<Arc<Tables>> {
     static CACHE: OnceLock<Arc<Tables>> = OnceLock::new();
-    if let Some(t) = CACHE.get() {
-        return Ok(t.clone());
-    }
-    let indemnites = include_str!("../../../../logiciel/donnees/missions/indemnites.csv");
-    let t = Arc::new(construire_de(indemnites, include_str!("../../../../logiciel/donnees/missions/change.csv"), VILLES)?);
-    Ok(CACHE.get_or_init(|| t).clone())
+    socle::forme::livree(&CACHE, VILLES, VILLES_ILLISIBLES, |villes: Villes| {
+        let indemnites = include_str!("../../../../logiciel/donnees/missions/indemnites.csv");
+        construire_de(indemnites, include_str!("../../../../logiciel/donnees/missions/change.csv"), villes)
+    })
 }
 
 fn en_vigueur<T: Clone>(lignes: &[Datee<T>], jour: &Jour) -> Option<T> {
@@ -359,7 +359,7 @@ pub fn nom(code: &LieuDeMission) -> R<Option<String>> {
 /// DEUX TABLES RELEVEES, relues comme le moteur les lit (`moteur-atelier releve-missions`) : le nombre de lieux de la table des
 /// indemnites et de taux de chancellerie, ou ce qui ne se lit pas. Une table vide refuse.
 pub fn verifier(indemnites: &str, change: &str) -> R<(usize, usize)> {
-    let t = construire_de(indemnites, change, VILLES)?;
+    let t = construire_de(indemnites, change, socle::forme::lire_texte(VILLES, VILLES_ILLISIBLES)?)?;
     let taux: usize = t.change.values().map(Vec::len).sum();
     if t.indemnites.is_empty() || taux == 0 {
         return Err(socle::echec::refus("Une table relevée n'a aucune ligne lisible : rien n'est remplacé."));

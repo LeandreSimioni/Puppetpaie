@@ -67,7 +67,8 @@ struct Motif {
 }
 
 fn motifs_de_la_norme() -> R<std::sync::Arc<Base>> {
-    crate::norme::livree(&const { socle::fichiers::CheminRelatif::du_moteur("amorcage-base.json") })
+    static CACHE: std::sync::OnceLock<std::sync::Arc<Base>> = std::sync::OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/amorcage-base.json"), "Les motifs d'amorçage livrés avec le logiciel ne se lisent pas : le signaler au développeur.", Ok)
 }
 
 /// Le libelle du motif ; un motif que la norme ne connait pas refuse en le nommant.

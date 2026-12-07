@@ -1263,8 +1263,11 @@ enum FaitPar {
     Coche,
 }
 
-fn echeancier_base() -> socle::echec::R<EcheancierBase> {
-    socle::forme::lire_fichier(&socle::fichiers::dossier_du_code().join("echeancier-base.json"), "L'échéancier livré avec le logiciel ne se lit pas : le signaler au développeur.").map_err(|m| m.reclasser(Classe::Illisible))
+/// L'échéancier livré, rangé dans le programme, lu une fois par processus.
+fn echeancier_base() -> socle::echec::R<std::sync::Arc<EcheancierBase>> {
+    static CACHE: std::sync::OnceLock<std::sync::Arc<EcheancierBase>> = std::sync::OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/echeancier-base.json"), "L'échéancier livré avec le logiciel ne se lit pas : le signaler au développeur.", Ok)
+        .map_err(|m| m.reclasser(Classe::Illisible))
 }
 
 // ------------------------------------------------------ ce que la compagnie a coche

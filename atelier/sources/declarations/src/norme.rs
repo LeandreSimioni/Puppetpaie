@@ -17,17 +17,29 @@ use crate::usages::{lignes, rubrique_valeur};
 use droit::natures::{ListeDeLaNorme, RubriqueDeLaNorme, VersionDeLaNorme};
 use serde::Deserialize;
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 const BASE: CheminRelatif = CheminRelatif::du_moteur("norme-dsn-base.json");
 
-/// UNE DONNEE LIVREE (`logiciel/donnees/<nom>`) EN SA FORME `T`, lue une fois par contenu (`socle::forme::partagee`) et
-/// notee au registre d'un calcul suivi : absente ou fausse, rien que la compagnie puisse corriger.
-pub(crate) fn livree<T: serde::de::DeserializeOwned + Send + Sync + 'static>(nom: &CheminRelatif) -> R<Arc<T>> {
-    let chemin = nom.dans(&socle::fichiers::dossier_du_code());
-    let lue = socle::forme::partagee::<T>(&chemin, "Une donnée livrée avec le logiciel ne se lit pas : le signaler au développeur.")?;
-    socle::fichiers::noter_si_besoin(&chemin);
-    lue.ok_or_else(|| refus_avec("Une donnée livrée avec le logiciel manque : le signaler au développeur.", Lieu { fichier: Some(nom.clone()), ..Lieu::default() }))
+/// Le nombre des tables que la norme nomme (`TABLES`).
+pub(crate) const NOMBRE_DE_TABLES: usize = 4;
+
+/// LES TABLES QUE LA NORME NOMME pour chaque version (`usages` et `formats` de `norme-dsn-base.json`), rangées dans le
+/// programme : le nom de chacune et son texte. Une table que la norme nomme sans qu'elle y soit rangée se refuse.
+const TABLES: [(&str, &str); NOMBRE_DE_TABLES] = [
+    ("usages-dsn-base.json", include_str!("../../../../logiciel/donnees/usages-dsn-base.json")),
+    ("usages-dsn-p27v01-base.json", include_str!("../../../../logiciel/donnees/usages-dsn-p27v01-base.json")),
+    ("formats-dsn-base.json", include_str!("../../../../logiciel/donnees/formats-dsn-base.json")),
+    ("formats-dsn-p27v01-base.json", include_str!("../../../../logiciel/donnees/formats-dsn-p27v01-base.json")),
+];
+
+/// LA TABLE `nom` QUE LA NORME NOMME, en sa forme `T`, lue une fois par processus : `caches` a une place par table de
+/// `TABLES`, dans leur ordre.
+pub(crate) fn table_nommee<T: serde::de::DeserializeOwned>(nom: &CheminRelatif, caches: &'static [OnceLock<Arc<T>>; NOMBRE_DE_TABLES]) -> R<Arc<T>> {
+    let Some(i) = TABLES.iter().position(|(n, _)| *n == nom.texte()) else {
+        return Err(refus_avec("Une donnée livrée avec le logiciel manque : le signaler au développeur.", Lieu { fichier: Some(nom.clone()), ..Lieu::default() }));
+    };
+    socle::forme::livree(&caches[i], TABLES[i].1, "Une donnée livrée avec le logiciel ne se lit pas : le signaler au développeur.", Ok)
 }
 
 /// `norme-dsn-base.json`.
@@ -126,7 +138,8 @@ pub struct Norme {
 }
 
 fn base() -> R<Arc<Base>> {
-    livree(&BASE)
+    static CACHE: OnceLock<Arc<Base>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/norme-dsn-base.json"), "Les versions de la norme DSN livrées avec le logiciel ne se lisent pas : le signaler au développeur.", Ok)
 }
 
 /// Les versions livrees, dans l'ordre de la donnee.

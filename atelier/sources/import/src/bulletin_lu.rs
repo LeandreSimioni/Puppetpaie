@@ -734,10 +734,17 @@ struct LigneDetaillee {
     heures: Option<HeuresParUnite>,
 }
 
+/// LA TABLE LIVREE TELLE QU'ELLE S'ECRIT (`logiciel/donnees/bulletins-lecture-base.json`), rangée dans le programme, lue
+/// une fois par processus.
+fn ecrite() -> R<std::sync::Arc<TableEcrite>> {
+    static CACHE: std::sync::OnceLock<std::sync::Arc<TableEcrite>> = std::sync::OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/bulletins-lecture-base.json"), "La table de lecture des bulletins ne se lit pas : le signaler au développeur.", Ok)
+}
+
 /// LES TEXTES DE LA TABLE LIVREE, tels qu'ecrits : ses notes, ses libelles, ses signatures, les rubriques de ses lignes
 /// (le vocabulaire que le masque des incidents garde : `import::incident`).
 pub fn textes_de_la_table() -> R<Vec<String>> {
-    let t: TableEcrite = socle::forme::lire_fichier(&FICHIER_TABLE.dans(&socle::fichiers::dossier_du_code()), "La table de lecture des bulletins ne se lit pas : le signaler au développeur.")?;
+    let t = ecrite()?;
     let e = &t.entetes;
     let r = &t.resumes;
     let mut libelles: Vec<&Libelles> = vec![&e.libelle, &e.base, &e.taux, &e.montant, &e.salarie, &e.employeur, &e.periode, &e.cumul];
@@ -807,12 +814,11 @@ fn groupes<K: Clone + std::fmt::Display>(g: &[(K, Libelles)], ou: &str) -> R<Vec
 impl Table {
     /// La table livree (`logiciel/donnees/bulletins-lecture-base.json`).
     pub fn livree() -> R<Table> {
-        let chemin = FICHIER_TABLE.dans(&socle::fichiers::dossier_du_code());
-        Table::de(socle::forme::lire_fichier(&chemin, "La table de lecture des bulletins ne se lit pas : le signaler au développeur.")?)
+        Table::de(&*ecrite()?)
     }
 
     /// La table, verifiee : une mention inconnue, un libelle vide ou en double est un refus qui le nomme.
-    fn de(t: TableEcrite) -> R<Table> {
+    fn de(t: &TableEcrite) -> R<Table> {
         let mut mentions = Vec::new();
         for (n, x) in &t.mentions {
             let &(nom, sorte, section, rangs, employeur) =

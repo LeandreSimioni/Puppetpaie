@@ -641,9 +641,12 @@ pub fn plan_comptable(ctx: &Contexte) -> R<Plan> {
     Ok(plan)
 }
 
-/// Le plan livre avec le logiciel (`plan-comptable-base.json`).
+/// Le plan livre avec le logiciel (`plan-comptable-base.json`), rangé dans le programme.
 fn plan_livre() -> R<Plan> {
-    socle::forme::lire_fichier(&socle::fichiers::dossier_du_code().join("plan-comptable-base.json"), "Le plan comptable livré ne se lit pas : le signaler au développeur.").map_err(|m| m.reclasser(Classe::Illisible))
+    static CACHE: OnceLock<std::sync::Arc<Plan>> = OnceLock::new();
+    let livre = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/plan-comptable-base.json"), "Le plan comptable livré ne se lit pas : le signaler au développeur.", Ok)
+        .map_err(|m| m.reclasser(Classe::Illisible))?;
+    Ok((*livre).clone())
 }
 
 /// LA SEULE LECTURE de `config/plan-comptable.json` ; absent, la compagnie ne change rien au plan livre.

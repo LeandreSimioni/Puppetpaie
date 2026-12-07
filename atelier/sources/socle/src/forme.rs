@@ -220,10 +220,17 @@ pub fn range_si_saisi(texte: String, ranger: fn(&str) -> String) -> String {
 /// processus. Elle ne change qu'avec le programme : aucun fichier ne s'ouvre, rien ne se note au registre d'un calcul.
 #[track_caller]
 pub fn livree<B: DeserializeOwned, T>(cache: &'static OnceLock<Arc<T>>, texte: &'static str, phrase: &str, construire: impl FnOnce(B) -> R<T>) -> R<Arc<T>> {
+    livree_en_texte(cache, texte, |t| construire(lire_texte(t, phrase)?))
+}
+
+/// UNE DONNEE LIVREE RANGEE DANS LE PROGRAMME QUI N'EST PAS DU JSON (un CSV de l'Urssaf, du Quai d'Orsay) : son texte lu
+/// par `lire`, sa forme, et gardé dans `cache`, une fois par processus, comme `livree`.
+#[track_caller]
+pub fn livree_en_texte<T>(cache: &'static OnceLock<Arc<T>>, texte: &'static str, lire: impl FnOnce(&'static str) -> R<T>) -> R<Arc<T>> {
     if let Some(t) = cache.get() {
         return Ok(t.clone());
     }
-    let t = Arc::new(construire(lire_texte(texte, phrase)?)?);
+    let t = Arc::new(lire(texte)?);
     Ok(cache.get_or_init(|| t).clone())
 }
 

@@ -139,7 +139,8 @@ pub fn rubrique_valeur(ligne: &str) -> Option<(RubriqueDeLaNorme, &str)> {
 
 /// Le tableau des usages de cette version de la norme.
 pub fn table_de(norme: &Norme) -> R<Arc<Table>> {
-    crate::norme::livree(&norme.table_usages()?)
+    static CACHES: [std::sync::OnceLock<Arc<Table>>; crate::norme::NOMBRE_DE_TABLES] = [const { std::sync::OnceLock::new() }; crate::norme::NOMBRE_DE_TABLES];
+    crate::norme::table_nommee(&norme.table_usages()?, &CACHES)
 }
 
 /// La rubrique est-elle au tableau des usages de cette version, quelle que soit la nature ?
