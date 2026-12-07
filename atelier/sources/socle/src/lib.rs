@@ -23,6 +23,7 @@ pub mod json_ascii;
 pub mod lecture_xlsx;
 pub mod ligne;
 pub mod liste;
+pub mod marche;
 pub mod memoire;
 pub mod mode;
 pub mod mois;

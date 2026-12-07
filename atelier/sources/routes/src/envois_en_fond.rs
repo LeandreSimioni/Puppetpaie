@@ -635,12 +635,15 @@ impl EnvoisEnFond {
     }
 
     /// ATTENDRE QUE TOUT SOIT AU BOUT : fermer le logiciel ou lacher la compagnie ne coupe aucun envoi au milieu. Chaque
-    /// transport a son delai (`envois::courriel::DELAI`, celui des organismes) : l'attente a une fin.
+    /// transport a son delai (`envois::courriel::DELAI`, celui des organismes) : l'attente a une fin. Hors de la marche :
+    /// un envoi range ce qu'il a fait en une marche.
     fn attendre(&self) {
-        let mut v = tenu(&self.vol);
-        while v.en_vol > 0 {
-            v = repris(self.au_bout.wait(v));
-        }
+        socle::marche::dehors(|| {
+            let mut v = tenu(&self.vol);
+            while v.en_vol > 0 {
+                v = repris(self.au_bout.wait(v));
+            }
+        });
     }
 
     /// UN PASSAGE DE LA VEILLE (`Veille::tour`) : un envoi parti sans refus se dit jusqu'au passage qui suit celui-ci (un

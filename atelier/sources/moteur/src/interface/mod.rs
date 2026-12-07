@@ -1142,7 +1142,7 @@ impl Fenetre {
                         } else if let Err(e) = envoi_en_vol {
                             RouteReponse::refusee_par(nom, Refus::de(None, e.reclasser(Classe::Refuse)))
                         } else {
-                            match suppression::route(&racine, c, charge.mot_de_passe(), &|r| self.lacher(r)) {
+                            match routes::marche(|| suppression::route(&racine, c, charge.mot_de_passe(), &|r| self.lacher(r))) {
                                 Ok(s) => RouteReponse::de(nom, routes::enveloppe::en_json(s)),
                                 Err(m) => RouteReponse::refusee_par(nom, Refus::de(None, m.reclasser(Classe::Refuse))),
                             }

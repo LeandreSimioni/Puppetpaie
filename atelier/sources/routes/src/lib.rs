@@ -180,9 +180,10 @@ pub fn dans_la_fenetre(o: &Options, route: Route, charge: &Charge) -> Reponse {
 }
 
 /// LA GARDE D'UNE ROUTE DANS LA FENETRE (`dans_la_fenetre`), pour une route que la fenetre fait elle-meme parce qu'elle y
-/// joint ce qu'elle seule tient (`compagnies-garder` et le lacher de ses envois en fond) : la panique gardee, le fil remis.
+/// joint ce qu'elle seule tient (`compagnies-garder` et le lacher de ses envois en fond) : une marche (`marche`), la
+/// panique gardee, le fil remis.
 pub fn garde_dans_la_fenetre(route: Route, faire: impl FnOnce() -> Reponse) -> Reponse {
-    let rendu = std::panic::catch_unwind(std::panic::AssertUnwindSafe(faire));
+    let rendu = marche(|| std::panic::catch_unwind(std::panic::AssertUnwindSafe(faire)));
     remettre_le_fil();
     match rendu {
         Ok(rep) => rep,
@@ -226,8 +227,21 @@ pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Re
     }
 }
 
-/// La route `route` servie sur `charge`, et ce que l'ecran et le LLM en lisent (`Reponse`).
+/// La route `route` servie sur `charge`, et ce que l'ecran et le LLM en lisent (`Reponse`). TOUTE ROUTE EST UNE MARCHE
+/// (`marche`), prise ici, a la porte (et dans `garde_dans_la_fenetre` pour celles que la fenetre fait elle-meme) : tant
+/// que lire un mois calcule et range des paies, une route ne se sert qu'apres celle d'avant.
 pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Reponse {
+    marche(|| servir_la_route_en_marche(o, route, charge))
+}
+
+/// `f`, EN UNE MARCHE (`socle::marche`) : une route (`servir_la_route`), un pas de la file des etats
+/// (`etat_garde::FileDesEtats`), ce que la fenetre fait elle-meme d'une compagnie (la supprimer, la garder) ou range
+/// pour elle (le Drive lu a l'ouverture, les reponses de l'editeur).
+pub fn marche<T>(f: impl FnOnce() -> T) -> T {
+    socle::marche::faire(f)
+}
+
+fn servir_la_route_en_marche(o: &Options, route: Route, charge: &Charge) -> Reponse {
     // Ce que la compagnie porte (les engagements, leurs paies, les imprevus) se lit une fois par geste (`socle::forme::geste`).
     let _geste = socle::forme::geste();
     brancher();
