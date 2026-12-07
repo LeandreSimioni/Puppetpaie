@@ -397,9 +397,10 @@ pub fn garder_ou_supprimer(inst: &Path, c: ChargeGarder, lacher: &dyn Fn(&Path) 
     en_json(Gardees { phrase, reponse })
 }
 
-pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
-    // `--racine` nomme une compagnie (son dossier porte sa fiche Employeur) : l'installation est la sienne. Un autre
-    // dossier n'en est pas une, et son parent n'est pas une installation : rien ne s'y ecrit.
+/// L'INSTALLATION DES ROUTES DE L'ACCUEIL. `--racine` nomme une compagnie (son dossier porte sa fiche Employeur) :
+/// l'installation est la sienne. Un autre dossier n'en est pas une, et son parent n'est pas une installation : rien ne
+/// s'y ecrit.
+fn installation_nommee(o: &Options) -> R<PathBuf> {
     if let Some(r) = &o.racine {
         if !droit::contexte::ENTREPRISE.dans(&r).is_file() {
             let lieu = socle::echec::Lieu {
@@ -413,7 +414,20 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             });
         }
     }
-    let inst = installation(o);
+    Ok(installation(o))
+}
+
+/// LE DEPOT GROUPE de l'administrateur, `administrateur-deposer` : une route qui poste ; elle prend ses marches
+/// elle-meme (`administrateur::deposer`).
+pub(crate) fn deposer_le_groupe(o: &Options, charge: &Charge) -> R<Rendu> {
+    let inst = installation_nommee(o)?;
+    let c: ChargeDeposer = charge.lire()?;
+    let depot: administrateur::DepotGroupe = administrateur::deposer(o, &inst, c.mode, charge.mot_de_passe().cloned())?;
+    en_json(depot)
+}
+
+pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
+    let inst = installation_nommee(o)?;
     match nom {
         Route::Compagnies => {
             let super::SansCharge {} = charge.lire()?;
@@ -478,11 +492,6 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             let super::SansCharge {} = charge.lire()?;
             let retires: compagnie::maj::AutresSystemesRetires = compagnie::maj::retirer_les_autres_systemes(&inst)?;
             en_json(retires)
-        }
-        Route::AdministrateurDeposer => {
-            let c: ChargeDeposer = charge.lire()?;
-            let depot: administrateur::DepotGroupe = administrateur::deposer(o, &inst, c.mode, charge.mot_de_passe().cloned())?;
-            en_json(depot)
         }
         Route::AdministrateurSuivre => {
             let c: ChargeSuivre = charge.lire()?;

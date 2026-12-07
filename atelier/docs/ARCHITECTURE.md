@@ -629,8 +629,9 @@ un libellé, chacun sa forme.
 | état du bridage | `EtatDuBridage` | `compagnie/src/bridage.rs` |
 | porte d'un dépôt chez un organisme (joué, ou envoyé au monde) | `envois::branchement::Porte` | `envois/src/branchement.rs` |
 | dépôt ouvert le jour réel de la machine (sans lui, le transport d'un dépôt ne part pas) | `envois::branchement::AuJourDuJour` | `envois/src/branchement.rs` |
-| escalier d'une route qui poste (« Une marche après l'autre ») : chaque marche ouvre la compagnie (celle de la route, rouverte, ou celle qu'un outil tient), fait ce qu'on lui donne et la ferme ; entre deux marches, le transport porte la lettre, un humain tape le mot de passe | `routes::guichet::Escalier` | `routes/src/guichet.rs` |
-| ce que la porte sert d'une route de la compagnie : sa fonction, en une marche, ou qui poste et prend ses marches par l'escalier | `Service` | `routes/src/lib.rs` |
+| escalier d'une route qui poste (« Une marche après l'autre ») : chaque marche ouvre la compagnie (celle de la route, rouverte ; la compagnie fictive que l'horloge joue, au jour qu'elle joue ; ou celle que l'outil de dépôt de l'atelier tient), fait ce qu'on lui donne et la ferme ; entre deux marches, le transport porte la lettre, un humain tape le mot de passe | `routes::guichet::Escalier` | `routes/src/guichet.rs` |
+| ce que la porte sert d'une route : sa fonction, en une marche, ou qui poste et prend ses marches par l'escalier (une route de la compagnie : `deposer`, `demander-taux`, `ouverture`, `horloge-rattraper`), ou qui poste depuis l'installation (le dépôt groupé de l'administrateur) | `Service` | `routes/src/lib.rs` |
+| ce que l'ouverture reprend après l'horloge d'une compagnie fictive, jouée hors de toute marche : ce que sa première marche a décidé (ce qui se fera encore, ce qu'est la compagnie, son dossier) | `ApresLHorloge` | `routes/src/gestes/ouverture.rs` |
 | lettre au guichet : postée, son reçu pas encore agrafé ; ce qui posterait la même déclaration attend son reçu ; ce qu'elle déclare, qui dit si deux lettres sont la même quel que soit leur fichier (une DSN : sa nature, son mois ou son événement, son établissement ; une DPAE : ses embauches, le salarié et son contrat) | `routes::guichet::AuGuichet`, `DeclarationAuGuichet` | `routes/src/guichet.rs` |
 | ce que la marche qui poste rend (la préparation d'un dépôt) : la lettre postée, le mot de passe d'un réel à taper avant d'écrire, ou la déclaration dont une lettre attend encore son reçu ; la lettre postée (ce que le transport porte, la copie où son reçu s'agrafe, au guichet) ; le reçu agrafé, dont la suite se fait dans la marche d'après (sur la compagnie de l'escalier, ou sans elle si elle ne se rouvre pas) | `Preparation`, `Postee`, `Agrafee` | `routes/src/gestes/depot_acte.rs` |
 | demandes de taux de PAS qui partent l'une après l'autre (celles qui restent, ce qu'on en sait déjà) ; une demande écrite qui attend de partir (sa ligne, son fichier, le nom de son salarié) ; ce que la marche de la suite d'une DPAE laisse (ce que l'appelant a rendu, ou les demandes à faire partir) | `Demandes`, `DemandeEcrite`, `Ensuite` | `routes/src/gestes/depot_acte.rs` |
@@ -5177,7 +5178,9 @@ Une compagnie fictive (livrée, ou ajoutée par le « + » puis rendue simulée 
 ouverture, et à chaque passage de la veille, son horloge (`routes/src/horloge.rs`, `rattraper`) joue ce qu'une compagnie
 bien tenue aurait fait **avant aujourd'hui**, à sa date, et seulement ce qui n'est pas fait. Hors d'une compagnie fictive
 elle ne touche à rien (`HorlogeFictive::verifier`, revérifiée avant chaque geste) ; ses dépôts passent par
-`depot_acte` contre le simulateur, ses courriels par une boîte muette. `courriels-simules/` montre au visiteur ce que
+`depot_acte` contre le simulateur, ses courriels par une boîte muette. Elle prend ses marches elle-même, jamais dans
+celle d'une autre (`guichet::Escalier::Horloge`) : une marche lit ce qui est dû, chaque pas écrit dans la sienne et
+dépose ensuite, hors de toute marche, une dernière écrit ce qui est fait. `courriels-simules/` montre au visiteur ce que
 SES gestes envoient : une fictive livrée (`scenario::livrer`) n'a pas ceux de son scénario, sauf ceux d'une demande
 encore attendue (signature, fiche), où la boîte qui répond retrouve le bouton ou le lien (`scenario::courriels_gardes`).
 

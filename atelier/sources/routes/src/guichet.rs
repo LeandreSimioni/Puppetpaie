@@ -1,8 +1,9 @@
 //! LE GUICHET (`AGENTS.md`, « Une marche après l'autre ») : j'écris la lettre, j'en fais la copie, je la donne au
 //! guichet ; pendant qu'il fait le reçu, le reste continue ; il me le donne, je l'agrafe à la lettre, qui n'a pas bougé.
 //!
-//! Une route qui poste (`deposer`, `demander-taux`) ne se sert pas dans une marche de la porte : elle prend les siennes,
-//! une à une, par l'escalier que la porte lui donne (`Escalier::marche` : la compagnie ouverte, puis fermée). Entre deux
+//! Une route qui poste (`deposer`, `demander-taux`, `ouverture`, `horloge-rattraper`, `administrateur-deposer`) ne se sert
+//! pas dans une marche de la porte : elle prend les siennes, une à une, par l'escalier que la porte lui donne
+//! (`Escalier::marche` : la compagnie ouverte, puis fermée) ; l'horloge, par le sien (`Escalier::Horloge`). Entre deux
 //! marches, rien ne la tient : le transport porte la lettre, un humain tape le mot de passe d'un acte réel (`taper`).
 //! Seul ce qui touche la même lettre (la même déclaration, `DeclarationAuGuichet`) attend son reçu : elle est au guichet
 //! (`AuGuichet`) tant qu'il n'est pas agrafé.
@@ -20,13 +21,16 @@ use socle::mois::{Mois, MoisOuJour};
 
 use crate::catalogue::Route;
 use crate::enveloppe::Options;
+use crate::horloge::HorlogeFictive;
 
 /// L'ESCALIER D'UNE ROUTE QUI POSTE : chaque marche ouvre la compagnie, fait ce qu'on lui donne, et la ferme.
 pub enum Escalier<'a> {
     /// La compagnie de la route, rouverte à chaque marche (`contexte_de_la_route`), au mois que sa charge porte.
     Route { options: &'a Options, route: Route, mois: Option<Mois> },
-    /// La compagnie qu'un outil tient déjà (l'horloge du banc, l'outil de dépôt de l'atelier) : chaque marche la reprend
-    /// telle qu'il la tient.
+    /// La compagnie fictive que l'horloge joue, rouverte à chaque marche au jour qu'elle joue (`HorlogeFictive::contexte`).
+    Horloge(&'a HorlogeFictive<'a>),
+    /// La compagnie que l'outil de dépôt de l'atelier tient déjà, hors de toute marche : chaque marche la reprend telle
+    /// qu'il la tient.
     Tenue(&'a Contexte),
 }
 
@@ -44,6 +48,13 @@ impl Escalier<'_> {
                 // Ce que la compagnie porte se lit une fois par marche (`socle::forme::geste`) : chacune la relit.
                 let _geste = socle::forme::geste();
                 match crate::ouvrir(options, *route, *mois) {
+                    Ok(ctx) => f(Ok(&ctx)),
+                    Err(e) => f(Err(e)),
+                }
+            }
+            Escalier::Horloge(horloge) => {
+                let _geste = socle::forme::geste();
+                match horloge.contexte() {
                     Ok(ctx) => f(Ok(&ctx)),
                     Err(e) => f(Err(e)),
                 }

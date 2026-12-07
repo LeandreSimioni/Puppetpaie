@@ -66,6 +66,7 @@ use socle::mois::{Annee, Mois};
 use socle::paris::{HeureDuJour, Moment};
 use compagnie::preuve::Preuve;
 use crate::gestes::depot_acte;
+use crate::guichet::Escalier;
 use envois::etats;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use socle::echec::R;
@@ -84,7 +85,7 @@ const QUOI: &str = "L'horloge de la compagnie fictive : le dernier jour joue, ce
 
 /// LA GARDE : la preuve que la racine est une COMPAGNIE FICTIVE, exigee de tout ce qui agit. Elle ne se fabrique
 /// que par `verifier`, qui lit `bridage::branchement` ; `reverifier` la relit avant chaque geste.
-pub(crate) struct HorlogeFictive<'a> {
+pub struct HorlogeFictive<'a> {
     racine: &'a Path,
     /// LE JOUR JOUE : celui que l'horloge rattrape. Chaque contexte qu'elle ouvre porte ce jour (`aujourdhui` ET `date`),
     /// jamais l'horloge reelle de la machine : la cloture d'une annee, l'export, le jour inscrit
@@ -103,8 +104,8 @@ impl<'a> HorlogeFictive<'a> {
         HorlogeFictive { jour, ..self }
     }
 
-    /// Un contexte AU JOUR JOUE (`date` et `aujourdhui`).
-    fn contexte(&self) -> R<Contexte> {
+    /// Un contexte AU JOUR JOUE (`date` et `aujourdhui`) : celui de chaque marche de son escalier (`guichet::Escalier`).
+    pub(crate) fn contexte(&self) -> R<Contexte> {
         self.contexte_a(self.jour)
     }
 
@@ -203,28 +204,29 @@ fn motif_de(e: &Echec) -> String {
     message.lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
-/// Un pas joue -- le geste, ses lignes de journal datees, et sa phrase. Une erreur devient la phrase, sans
-/// arreter les autres pas. `geste` rend ce qu'il a fait (`Joue`) ; il recoit la porte du pas, un geste.
+/// Un pas joue, en une marche -- le geste, ses lignes de journal datees, et sa phrase (`pas_qui_poste`). `geste` rend ce
+/// qu'il a fait (`Joue`) ; il recoit la compagnie au jour du pas.
 fn pas(d: &HorlogeFictive, quoi: &str, quand: Moment, mut geste: impl FnMut(&Contexte, &VariablesDeLaCompagnie) -> R<Joue>) -> Vec<String> {
-    let racine = d.racine;
-    let echec = |e: &Echec| non_joue(quand, quoi, e);
-    // LE CONTEXTE DU JOUR DU PAS : ce qu'il ecrit (une date de constitution, un jour inscrit) est celui ou il a lieu.
-    let jour_du_pas = quand.jour_de_paris();
-    let instant = quand;
-    let au_jour = HorlogeFictive { racine, jour: jour_du_pas.min(d.jour) };
-    let ctx = match au_jour.contexte_a(au_jour.jour) {
-        Ok(c) => c,
-        Err(e) => return echec(&e),
-    };
+    // La re-verification precede TOUT geste : ce qui suit ne s'execute que dans une compagnie fictive.
+    pas_qui_poste(d, quoi, quand, |escalier| escalier.marche(|ctx| d.reverifier().and_then(|_| geste(ctx, &variables_de_la_compagnie(&ctx.racine)))))
+}
+
+/// Un pas joue -- le geste, ses lignes de journal datees, et sa phrase. Une erreur devient la phrase, sans arreter les
+/// autres pas. `geste` rend ce qu'il a fait (`Joue`) ; il prend ses marches lui-meme, par l'escalier du pas (la compagnie
+/// au jour du pas, `guichet::Escalier::Horloge`) : ce qu'il ecrit, dans une marche, la re-verification en tete ; ce qu'il
+/// depose, par cet escalier, hors de toute marche (`deposer_dsn_joue`, `deposer_dpae_joue`).
+fn pas_qui_poste(d: &HorlogeFictive, quoi: &str, quand: Moment, mut geste: impl FnMut(&Escalier) -> R<Joue>) -> Vec<String> {
+    // LE JOUR DU PAS : ce qu'il ecrit (une date de constitution, un jour inscrit) est celui ou il a lieu.
+    let au_jour = HorlogeFictive { racine: d.racine, jour: quand.jour_de_paris().min(d.jour) };
+    let escalier = Escalier::Horloge(&au_jour);
     // Le geste a lieu a son heure : ce qu'il ecrit (un nom de fichier, une ligne de journal) en porte la date, et une
     // ligne du journal dit qu'il a ete joue (`origine`).
-    // La re-verification precede TOUT geste : ce qui suit ne s'execute que dans une compagnie fictive.
-    let jouer = || envois::journal::dater_pendant(quand, ORIGINE, || d.reverifier().and_then(|_| geste(&ctx, &variables_de_la_compagnie(&ctx.racine))));
-    let fait = socle::temps::pendant_le_pas_fictif(instant, &format!("{} {}", socle::paris::ecrit::seconde::texte(quand), quoi), jouer);
+    let jouer = || envois::journal::dater_pendant(quand, ORIGINE, || geste(&escalier));
+    let fait = socle::temps::pendant_le_pas_fictif(quand, &format!("{} {}", socle::paris::ecrit::seconde::texte(quand), quoi), jouer);
     match fait {
         Ok(Joue::Fait) => vec![format!("Le {} : {}", quand.jour_de_paris().jj_mm_aaaa(), quoi)],
         Ok(Joue::Rien) => Vec::new(),
-        Err(e) => echec(&e),
+        Err(e) => non_joue(quand, quoi, &e),
     }
 }
 
@@ -250,16 +252,17 @@ impl Joue {
     }
 }
 
-/// JOUE. La re-verification precede l'appel. Rend ce que ses retours laissent a faire.
-fn deposer_dsn_joue(d: &HorlogeFictive, ctx: &Contexte, fichier: &Path, mode: Mode) -> R<Vec<String>> {
-    d.reverifier()?;
-    depot_acte::deposer_dsn(&crate::guichet::Escalier::Tenue(ctx), |_| Ok(fichier.to_path_buf()), mode, None, QUI_HORLOGE, envois::releve_retours::EnvironnementNetEntreprises::Production, false, "", |_, _, fait| Ok(fait?.suites))
+/// JOUE, par l'escalier du pas, hors de toute marche. La re-verification precede, dans la marche qui poste. Rend ce que ses
+/// retours laissent a faire.
+fn deposer_dsn_joue(d: &HorlogeFictive, escalier: &Escalier, fichier: &Path, mode: Mode) -> R<Vec<String>> {
+    let designer = |_: &Contexte| d.reverifier().map(|_| fichier.to_path_buf());
+    depot_acte::deposer_dsn(escalier, designer, mode, None, QUI_HORLOGE, envois::releve_retours::EnvironnementNetEntreprises::Production, false, "", |_, _, fait| Ok(fait?.suites))
 }
 
-/// JOUE. La re-verification precede l'appel.
-fn deposer_dpae_joue(d: &HorlogeFictive, ctx: &Contexte, fichier: &Path, mode: Mode) -> R<()> {
-    d.reverifier()?;
-    depot_acte::deposer_dpae(&crate::guichet::Escalier::Tenue(ctx), |_| Ok(fichier.to_path_buf()), mode, None, QUI_HORLOGE, "", |_, _, _| Ok(()))
+/// JOUE, par l'escalier du pas, hors de toute marche. La re-verification precede, dans la marche qui poste.
+fn deposer_dpae_joue(d: &HorlogeFictive, escalier: &Escalier, fichier: &Path, mode: Mode) -> R<()> {
+    let designer = |_: &Contexte| d.reverifier().map(|_| fichier.to_path_buf());
+    depot_acte::deposer_dpae(escalier, designer, mode, None, QUI_HORLOGE, "", |_, _, _| Ok(()))
 }
 
 /// LES DSN DU MOIS QUI NE SONT PAS PARTIES et que `garder` retient (sur leur nature, notee a leur fabrication), deposees chacune en
@@ -269,49 +272,57 @@ fn deposer_dpae_joue(d: &HorlogeFictive, ctx: &Contexte, fichier: &Path, mode: M
 /// CE QUI EST PARTI NE REPART PAS : un fichier parti en reel et qu'aucun bilan ne refuse est fait ; les octets qu'un
 /// organisme a refuses (en test ou en reel) ne repartent jamais. Seul un fichier change depuis son refus -- la correction
 /// d'une personne -- part.
+/// CE QUI PART se lit en une marche ; chaque depot part ensuite par l'escalier du pas, hors de toute marche.
 fn deposer_les_dsn(
     d: &HorlogeFictive,
-    ctx: &Contexte,
-    compagnie: &VariablesDeLaCompagnie,
+    escalier: &Escalier,
     mois: Mois,
     garder: impl Fn(Option<droit::nature_declaration::NatureDeLaDeclaration>) -> bool,
     a_faire: &mut Vec<String>,
 ) -> R<bool> {
-    let f = Moteur::nouveau(ctx, compagnie).fichiers_deposables(mois)?;
-    let chemins: Vec<std::path::PathBuf> = f.dsn.iter().map(|x| x.chemin.clone()).collect();
-    let journal = envois::journal::lu(&ctx.racine)?;
-    let lignes: Vec<&envois::journal::Ligne> = envois::journal::filtrer(&journal.lignes, Some(documents::Acte::Dsn), None, None).filter(|l| l.accepte()).collect();
-    let mut fait = false;
-    for chemin in chemins {
-        let p = chemin.as_path();
-        let nom = socle::fichiers::NomDeFichier::du(p)?;
-        let octets = socle::fichiers::octets(p).map_err(|e| socle::echec::du_disque(p, &e))?;
-        // LA DEMANDE DE TAUX NE PART QU'AVEC LA DPAE (`depot_acte::deposer_dpae`) : un signalement d'amorcage reste d'un
-        // essai ne part pas avec la DSN du mois. La nature : ce que sa fabrication a note (`trace_de_la_dsn`).
-        let nature = compagnie::pieces_ecrites::trace_de_la_dsn(&ctx.racine, p)?.map(|t| t.nature);
-        if !garder(nature) || nature == Some(declarations::amorcage::NATURE) {
-            continue;
+    // Chaque DSN a deposer : son chemin, son nom, et si c'est un signalement.
+    let a_deposer: Vec<(std::path::PathBuf, socle::fichiers::NomDeFichier, bool)> = escalier.marche(|ctx| {
+        d.reverifier()?;
+        let compagnie = &variables_de_la_compagnie(&ctx.racine);
+        let f = Moteur::nouveau(ctx, compagnie).fichiers_deposables(mois)?;
+        let journal = envois::journal::lu(&ctx.racine)?;
+        let lignes: Vec<&envois::journal::Ligne> = envois::journal::filtrer(&journal.lignes, Some(documents::Acte::Dsn), None, None).filter(|l| l.accepte()).collect();
+        let mut a_deposer = Vec::new();
+        for chemin in f.dsn.iter().map(|x| x.chemin.clone()) {
+            let p = chemin.as_path();
+            let nom = socle::fichiers::NomDeFichier::du(p)?;
+            let octets = socle::fichiers::octets(p).map_err(|e| socle::echec::du_disque(p, &e))?;
+            // LA DEMANDE DE TAUX NE PART QU'AVEC LA DPAE (`depot_acte::deposer_dpae`) : un signalement d'amorcage reste d'un
+            // essai ne part pas avec la DSN du mois. La nature : ce que sa fabrication a note (`trace_de_la_dsn`).
+            let nature = compagnie::pieces_ecrites::trace_de_la_dsn(&ctx.racine, p)?.map(|t| t.nature);
+            if !garder(nature) || nature == Some(declarations::amorcage::NATURE) {
+                continue;
+            }
+            let empreinte = Empreinte::des_octets(&octets).courte();
+            let mut deja = false;
+            for l in lignes.iter().filter(|l| l.fichier() == Some(&nom)) {
+                let refuse = etats::refuse_par_un_retour(l);
+                deja |= (l.mode() == Mode::Reel && !refuse) || (refuse && l.empreinte() == Some(&empreinte));
+            }
+            if deja {
+                continue;
+            }
+            // Un signalement qui ne part pas se nomme : le pas est celui de la DSN du mois.
+            let signalement = nature != Some(droit::nature_declaration::NatureDeLaDeclaration::Mensuelle);
+            a_deposer.push((chemin, nom, signalement));
         }
-        let empreinte = Empreinte::des_octets(&octets).courte();
-        let mut deja = false;
-        for l in lignes.iter().filter(|l| l.fichier() == Some(&nom)) {
-            let refuse = etats::refuse_par_un_retour(l);
-            deja |= (l.mode() == Mode::Reel && !refuse) || (refuse && l.empreinte() == Some(&empreinte));
-        }
-        if deja {
-            continue;
-        }
-        // Un signalement qui ne part pas se nomme : le pas est celui de la DSN du mois.
-        let signalement = nature != Some(droit::nature_declaration::NatureDeLaDeclaration::Mensuelle);
+        Ok(a_deposer)
+    })?;
+    let fait = !a_deposer.is_empty();
+    for (chemin, nom, signalement) in a_deposer {
         for mode in [Mode::Test, Mode::Reel] {
-            a_faire.extend(deposer_dsn_joue(d, ctx, &chemin, mode).map_err(|mut e| {
+            a_faire.extend(deposer_dsn_joue(d, escalier, &chemin, mode).map_err(|mut e| {
                 if signalement {
                     e = Echec { a_part: None, ..e.reformuler(|p| format!("le signalement {} ne part pas : {}", nom, p)) };
                 }
                 e
             })?);
         }
-        fait = true;
     }
     Ok(fait)
 }
@@ -412,52 +423,53 @@ fn rattraper_l_horloge(racine: &Path, d: HorlogeFictive, aujourdhui: Option<Jour
         None => droit::contexte::aujourdhui()?,
     };
     let d = d.au_jour(jour);
+    // SES MARCHES : la premiere lit ce qui est du ; chaque pas prend les siennes ; la derniere ecrit ce qui est fait.
+    let escalier = Escalier::Horloge(&d);
     // SA MEMOIRE (config/horloge.json) : le dernier jour joue, et les mois dont tout est fait, chacun avec l'empreinte de
     // ce qui le fait (sa saisie et ses imprevus). La veille repasse toutes les vingt minutes : un mois fait ne se relit
     // que si ce qui le fait a change (une correction, un arret saisi apres coup).
     // Une horloge qui n'a jamais joue n'a encore rien de fait.
-    let (mut clos, mut annees_faites, ancien) = match memoire(racine)? {
-        Some(m) => (m.mois_faits, m.annees_faites, m.dernier),
-        None => (BTreeMap::new(), BTreeSet::new(), None),
-    };
-
-    // CE QUI EST DU, chaque pas avec son instant : les mois qui ne sont pas faits, les annees qui ne sont pas finies.
-    let saisis = engagement::stock::mois_saisis(racine)?;
-    let mut calendrier: Vec<Pas> = Vec::new();
-    let mut echus: Vec<socle::mois::Mois> = Vec::new();
-    {
-        let ctx = d.contexte()?;
+    let (mut clos, mut annees_faites, ancien, mut calendrier, echus, annees) = escalier.marche(|ctx| {
+        let (mut clos, annees_faites, ancien) = match memoire(racine)? {
+            Some(m) => (m.mois_faits, m.annees_faites, m.dernier),
+            None => (BTreeMap::new(), BTreeSet::new(), None),
+        };
+        // CE QUI EST DU, chaque pas avec son instant : les mois qui ne sont pas faits, les annees qui ne sont pas finies.
+        let saisis = engagement::stock::mois_saisis(racine)?;
+        let mut calendrier: Vec<Pas> = Vec::new();
+        let mut echus: Vec<socle::mois::Mois> = Vec::new();
         let compagnie = &variables_de_la_compagnie(&ctx.racine);
         // Les mois saisis, et ceux dont la DSN est due sans engagement : ce que le panneau et les rappels reclament.
-        for le_mois in crate::rappels::mois_a_parcourir(&ctx, compagnie, jour)? {
+        for le_mois in crate::rappels::mois_a_parcourir(ctx, compagnie, jour)? {
             let premier = le_mois.premier_jour();
             if jour < premier {
                 break;
             }
             // Un mois fait dont la DSN est refusee apres coup (un bilan arrive plus tard) n'est plus fait.
-            if clos.get(&le_mois) == Some(&empreinte_du_mois(racine, le_mois)?) && !compagnie::etat_dsn::du_mois(&ctx, le_mois, None)?.refusee() {
+            if clos.get(&le_mois) == Some(&empreinte_du_mois(racine, le_mois)?) && !compagnie::etat_dsn::du_mois(ctx, le_mois, None)?.refusee() {
                 continue;
             }
             // Un mois echu dont tout est deja fait (par la personne, avant que l'horloge ne passe) est fait : rien n'est a
             // jouer pour lui.
             let suivant = le_mois.dernier_jour().apres(socle::date::Duree::jours(1))?;
-            if jour >= suivant && mois_fait(&ctx, compagnie, le_mois, jour)? {
+            if jour >= suivant && mois_fait(ctx, compagnie, le_mois, jour)? {
                 clos.insert(le_mois, empreinte_du_mois(racine, le_mois)?);
                 continue;
             }
-            if les_pas_du_mois(&d, &ctx, compagnie, le_mois, &mut calendrier)? {
+            if les_pas_du_mois(&d, ctx, compagnie, le_mois, &mut calendrier)? {
                 echus.push(le_mois);
             }
         }
-    }
-    // Les annees depuis le premier mois saisi ; aucune sans saisie.
-    let annees: Vec<Annee> = saisis.first().map(|premier| premier.annee()).into_iter().flat_map(|debut| debut.jusqu_a(jour.annee())).filter(|a| !annees_faites.contains(a)).collect();
-    for annee in &annees {
-        les_pas_de_l_annee(*annee, jour, &mut calendrier)?;
-    }
+        // Les annees depuis le premier mois saisi ; aucune sans saisie.
+        let annees: Vec<Annee> = saisis.first().map(|premier| premier.annee()).into_iter().flat_map(|debut| debut.jusqu_a(jour.annee())).filter(|a| !annees_faites.contains(a)).collect();
+        for annee in &annees {
+            les_pas_de_l_annee(*annee, jour, &mut calendrier)?;
+        }
+        Ok((clos, annees_faites, ancien, calendrier, echus, annees))
+    })?;
 
     // L'ORDRE DU CALENDRIER : du plus ancien au plus recent, de mois en mois sans rien sauter ; a instant egal, dans
-    // l'ordre ou les pas se sont dits (le tri est stable).
+    // l'ordre ou les pas se sont dits (le tri est stable). Chaque pas prend ses marches, une a une.
     calendrier.sort_by(|a, b| a.quand.cmp(&b.quand));
     let mut fait: Vec<String> = Vec::new();
     for p in &calendrier {
@@ -468,29 +480,30 @@ fn rattraper_l_horloge(racine: &Path, d: HorlogeFictive, aujourdhui: Option<Jour
     // refuse se regarde a chaque ouverture ; un signalement qui attend la saisie (`fins_a_signaler`, `a_saisir` : une case
     // de la carte vide) est a la personne, et les rappels le lui disent : le mois se rouvre quand sa saisie change
     // (`empreinte_du_mois`).
-    let compagnie = &variables_de_la_compagnie(racine);
-    for le_mois in echus {
-        let ctx = d.contexte()?;
-        if mois_fait(&ctx, compagnie, le_mois, jour)? {
-            clos.insert(le_mois, empreinte_du_mois(racine, le_mois)?);
+    escalier.marche(|ctx| {
+        let compagnie = &variables_de_la_compagnie(racine);
+        for le_mois in echus {
+            if mois_fait(ctx, compagnie, le_mois, jour)? {
+                clos.insert(le_mois, empreinte_du_mois(racine, le_mois)?);
+            } else {
+                clos.remove(&le_mois);
+            }
+        }
+        for annee in annees {
+            if annee_finie(ctx, compagnie, annee.precedente()?)? {
+                annees_faites.insert(annee);
+            }
+        }
+        let dernier = if !fait.is_empty() && retenir {
+            Some(DernierRattrapage { le: jour, fait: fait.clone() })
+        } else if !retenir {
+            None
         } else {
-            clos.remove(&le_mois);
-        }
-    }
-    for annee in annees {
-        if annee_finie(&d, compagnie, annee.precedente()?)? {
-            annees_faites.insert(annee);
-        }
-    }
-    let dernier = if !fait.is_empty() && retenir {
-        Some(DernierRattrapage { le: jour, fait: fait.clone() })
-    } else if !retenir {
-        None
-    } else {
-        ancien
-    };
-    let sortie = Memoire { quoi: QUOI.to_string(), le: jour, mois_faits: clos, annees_faites, dernier };
-    socle::ecriture::ecrire_json(&FICHIER_HORLOGE.dans(racine), &sortie, 2).map_err(|m| m.reclasser(Classe::Disque))?;
+            ancien
+        };
+        let sortie = Memoire { quoi: QUOI.to_string(), le: jour, mois_faits: clos, annees_faites, dernier };
+        socle::ecriture::ecrire_json(&FICHIER_HORLOGE.dans(racine), &sortie, 2).map_err(|m| m.reclasser(Classe::Disque))
+    })?;
     Ok(fait)
 }
 
@@ -661,20 +674,29 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             }
             fait
         }
-        Geste::Dpae { mois, debut } => pas(d, quoi, quand, |ctx, compagnie| {
-            let a_declarer = Moteur::nouveau(ctx, compagnie).embauches_a_declarer(Some(*mois))?;
-            let attente: Vec<_> = a_declarer.iter().filter(|e| e.contrat.debut() == *debut).collect();
-            if attente.is_empty() {
-                return Ok(Joue::Rien);
-            }
-            let engagements: Vec<crate::depots::EmbaucheDesignee> = attente.iter().map(|e| crate::depots::EmbaucheDesignee { salarie: e.salarie.clone(), numero: e.numero.clone() }).collect();
-            // Une DPAE que rien n'ecrit n'a rien a deposer.
-            let crate::depots::Dpae::Ecrite(r) = crate::depots::dpae(ctx, compagnie, *mois, Some(&engagements))? else {
+        Geste::Dpae { mois, debut } => pas_qui_poste(d, quoi, quand, |escalier| {
+            // La DPAE s'ecrit en une marche ; elle part ensuite, hors de toute marche.
+            let ecrite = escalier.marche(|ctx| {
+                d.reverifier()?;
+                let compagnie = &variables_de_la_compagnie(&ctx.racine);
+                let a_declarer = Moteur::nouveau(ctx, compagnie).embauches_a_declarer(Some(*mois))?;
+                let attente: Vec<_> = a_declarer.iter().filter(|e| e.contrat.debut() == *debut).collect();
+                if attente.is_empty() {
+                    return Ok(None);
+                }
+                let engagements: Vec<crate::depots::EmbaucheDesignee> = attente.iter().map(|e| crate::depots::EmbaucheDesignee { salarie: e.salarie.clone(), numero: e.numero.clone() }).collect();
+                // Une DPAE que rien n'ecrit n'a rien a deposer.
+                Ok(match crate::depots::dpae(ctx, compagnie, *mois, Some(&engagements))? {
+                    crate::depots::Dpae::Ecrite(r) => Some(r.chemin),
+                    crate::depots::Dpae::Rien(_) => None,
+                })
+            })?;
+            let Some(chemin) = ecrite else {
                 return Ok(Joue::Rien);
             };
             // La DPAE emporte la demande de taux de PAS de ses embauches (`depot_acte::deposer_dpae`).
             for mode in [Mode::Test, Mode::Reel] {
-                deposer_dpae_joue(d, ctx, &r.chemin, mode)?;
+                deposer_dpae_joue(d, escalier, &chemin, mode)?;
             }
             Ok(Joue::Fait)
         }),
@@ -738,52 +760,76 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             }));
             fait
         }
-        Geste::Arret { mois, salarie, dernier, cle, nature } => pas(d, quoi, quand, |ctx, compagnie| {
-            // ENCORE DU au jour du pas ? Le visiteur a pu le faire.
-            let a = crate::metier::imprevus::tous_les_arrets(ctx)?.into_iter().find(|x| x.salarie == *salarie && x.dernier_jour_travaille == *dernier);
-            let Some(a) = a else { return Ok(Joue::Rien) };
-            // Ce qui en est parti, lu entier : s'il ne se lit pas, le pas le dit au lieu de croire le signalement non du.
-            let parti = crate::obligations::ce_qui_est_parti(ctx, &engagement::imprevus::Imprevu::Arret(a.clone()))??;
-            let obligations = crate::obligations::de_l_arret(ctx, &a, Ok(&parti), &crate::obligations::Suivi::lire(ctx)?, ctx.aujourdhui)?;
-            if !une_due(&obligations, *cle, ctx.aujourdhui) {
+        Geste::Arret { mois, salarie, dernier, cle, nature } => pas_qui_poste(d, quoi, quand, |escalier| {
+            // Le signalement s'ecrit en une marche ; il part ensuite, hors de toute marche.
+            let ecrit = escalier.marche(|ctx| {
+                d.reverifier()?;
+                let compagnie = &variables_de_la_compagnie(&ctx.racine);
+                // ENCORE DU au jour du pas ? Le visiteur a pu le faire.
+                let a = crate::metier::imprevus::tous_les_arrets(ctx)?.into_iter().find(|x| x.salarie == *salarie && x.dernier_jour_travaille == *dernier);
+                let Some(a) = a else { return Ok(false) };
+                // Ce qui en est parti, lu entier : s'il ne se lit pas, le pas le dit au lieu de croire le signalement non du.
+                let parti = crate::obligations::ce_qui_est_parti(ctx, &engagement::imprevus::Imprevu::Arret(a.clone()))??;
+                let obligations = crate::obligations::de_l_arret(ctx, &a, Ok(&parti), &crate::obligations::Suivi::lire(ctx)?, ctx.aujourdhui)?;
+                if !une_due(&obligations, *cle, ctx.aujourdhui) {
+                    return Ok(false);
+                }
+                crate::imprevus::signaler_l_arret(ctx, compagnie, &crate::imprevus::ChargeArretSignaler::de(salarie.clone(), *dernier, *nature), None)?;
+                Ok(true)
+            })?;
+            if !ecrit {
                 return Ok(Joue::Rien);
             }
-            d.reverifier()?;
-            crate::imprevus::signaler_l_arret(ctx, compagnie, &crate::imprevus::ChargeArretSignaler::de(salarie.clone(), *dernier, *nature), None)?;
-            deposer_les_dsn(d, ctx, compagnie, *mois, |x| x == Some(nature.nature()), &mut Vec::new())?;
+            deposer_les_dsn(d, escalier, *mois, |x| x == Some(nature.nature()), &mut Vec::new())?;
             Ok(Joue::Fait)
         }),
-        Geste::Fin { mois, salarie, fin } => pas(d, quoi, quand, |ctx, compagnie| {
-            let mut encore = false;
-            for x in crate::imprevus::fins_a_signaler(ctx, compagnie, *mois, ctx.aujourdhui)?.into_iter().filter_map(crate::imprevus::FinASignaler::lue) {
-                encore |= x.salarie == *salarie && x.contrat.fin() == *fin && due(&x.obligation, ctx.aujourdhui).is_some();
-            }
-            if !encore {
+        Geste::Fin { mois, salarie, fin } => pas_qui_poste(d, quoi, quand, |escalier| {
+            // Le signalement s'ecrit en une marche ; il part ensuite, hors de toute marche.
+            let ecrit = escalier.marche(|ctx| {
+                d.reverifier()?;
+                let compagnie = &variables_de_la_compagnie(&ctx.racine);
+                let mut encore = false;
+                for x in crate::imprevus::fins_a_signaler(ctx, compagnie, *mois, ctx.aujourdhui)?.into_iter().filter_map(crate::imprevus::FinASignaler::lue) {
+                    encore |= x.salarie == *salarie && x.contrat.fin() == *fin && due(&x.obligation, ctx.aujourdhui).is_some();
+                }
+                if !encore {
+                    return Ok(false);
+                }
+                crate::imprevus::signaler_la_fin(ctx, compagnie, &crate::imprevus::ChargeFinContratSignaler::de(*mois, salarie.clone()), false)?;
+                Ok(true)
+            })?;
+            if !ecrit {
                 return Ok(Joue::Rien);
             }
-            d.reverifier()?;
-            crate::imprevus::signaler_la_fin(ctx, compagnie, &crate::imprevus::ChargeFinContratSignaler::de(*mois, salarie.clone()), false)?;
-            deposer_les_dsn(d, ctx, compagnie, *mois, |x| x == Some(declarations::fctu::NATURE), &mut Vec::new())?;
+            deposer_les_dsn(d, escalier, *mois, |x| x == Some(declarations::fctu::NATURE), &mut Vec::new())?;
             Ok(Joue::Fait)
         }),
         Geste::Dsn { mois, echeance } => {
             let mut a_faire: Vec<String> = Vec::new();
-            let mut fait = pas(d, quoi, quand, |ctx, compagnie| {
-                if compagnie::etat_dsn::du_mois(ctx, *mois, None)?.partie() {
+            let mut fait = pas_qui_poste(d, quoi, quand, |escalier| {
+                // La DSN se fabrique en une marche ; ce qui en part, ensuite, hors de toute marche.
+                let partie = escalier.marche(|ctx| {
+                    d.reverifier()?;
+                    let compagnie = &variables_de_la_compagnie(&ctx.racine);
+                    if compagnie::etat_dsn::du_mois(ctx, *mois, None)?.partie() {
+                        return Ok(true);
+                    }
+                    // LA DSN SE FABRIQUE A SON DEPOT, depuis les engagements valides du mois, DATEE DE SON ECHEANCE quel
+                    // que soit le jour ou elle part : la DSN d'un mois refuse que personne n'a corrige se refait octet pour
+                    // octet, et ne repart pas (`deposer_les_dsn`).
+                    let a_l_echeance = HorlogeFictive { racine: d.racine, jour: (*echeance).min(d.jour) };
+                    let ctx_e = a_l_echeance.contexte()?;
+                    let fabriquer = || crate::gestes::depart::fabriquer_dsn(&ctx_e, compagnie, *mois, QUI_HORLOGE);
+                    let t = a_l_heure(*echeance, const { HeureDuJour::a(10, 0) })?;
+                    socle::temps::pendant(t, fabriquer)?;
+                    Ok(false)
+                })?;
+                if partie {
                     return Ok(Joue::Rien);
                 }
-                // LA DSN SE FABRIQUE A SON DEPOT, depuis les engagements valides du mois, DATEE DE SON ECHEANCE quel que
-                // soit le jour ou elle part : la DSN d'un mois refuse que personne n'a corrige se refait octet pour octet,
-                // et ne repart pas (`deposer_les_dsn`).
-                d.reverifier()?;
-                let a_l_echeance = HorlogeFictive { racine: d.racine, jour: (*echeance).min(d.jour) };
-                let ctx_e = a_l_echeance.contexte()?;
-                let fabriquer = || crate::gestes::depart::fabriquer_dsn(&ctx_e, compagnie, *mois, QUI_HORLOGE);
-                let t = a_l_heure(*echeance, const { HeureDuJour::a(10, 0) })?;
-                socle::temps::pendant(t, fabriquer)?;
                 // TOUTES LES DSN DU MOIS QUI NE SONT PAS PARTIES, dans l'ordre de `crate::etapes::ordre_de_depot` :
                 // la mensuelle, puis les signalements.
-                deposer_les_dsn(d, ctx, compagnie, *mois, |_| true, &mut a_faire).map(Joue::si)
+                deposer_les_dsn(d, escalier, *mois, |_| true, &mut a_faire).map(Joue::si)
             });
             // Ce que le rangement de l'AER jouee laisse a faire se dit, a la date du depot, comme le dit la releve.
             fait.extend(a_faire.into_iter().map(|p| format!("Le {} : {}", quand.jour_de_paris().jj_mm_aaaa(), p)));
@@ -1024,20 +1070,20 @@ fn mois_fait(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: socle::mo
 
 /// L'annee `annee` est-elle finie pour l'horloge : passee fin janvier de l'annee d'apres, et close et exportee, ou sans
 /// aucun mois dans le logiciel.
-fn annee_finie(d: &HorlogeFictive, compagnie: &VariablesDeLaCompagnie, annee: Annee) -> R<bool> {
+fn annee_finie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee: Annee) -> R<bool> {
     // L'an 9999 n'a pas d'annee d'apres : il ne finit pas.
     let fin_janvier = match annee.suivante() {
         Ok(s) => s.janvier().dernier_jour(),
         Err(_) => return Ok(false),
     };
-    if d.jour < fin_janvier {
+    // Le jour joue : `aujourdhui` du contexte de l'horloge (`HorlogeFictive::contexte`).
+    if ctx.aujourdhui < fin_janvier {
         return Ok(false);
     }
-    let ctx = d.contexte()?;
     if !engagement::stock::mois_saisis(&ctx.racine)?.iter().any(|m| m.annee() == annee) {
         return Ok(true);
     }
-    Ok(Moteur::nouveau(&ctx, compagnie).exercice_clos(annee)? && crate::gestes::exercice_ecrit::export_compta_a_jour(&ctx.racine, annee)?)
+    Ok(Moteur::nouveau(ctx, compagnie).exercice_clos(annee)? && crate::gestes::exercice_ecrit::export_compta_a_jour(&ctx.racine, annee)?)
 }
 
 // ------------------------------------------------------------------ les routes
@@ -1064,10 +1110,12 @@ impl Dite for Rattrape {
     }
 }
 
-/// La route de l'horloge, `horloge-rattraper`.
-pub fn route(ctx: &Contexte, charge: &Charge) -> R<Rendu> {
+/// La route de l'horloge, `horloge-rattraper` : une route qui poste ; l'horloge prend ses marches elle-meme, la compagnie
+/// lue d'abord par celle de l'escalier de la route.
+pub fn route(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
+    let racine = escalier.marche(|ctx| Ok(ctx.racine.clone()))?;
     let c: ChargeRattraper = charge.lire()?;
-    let phrases = rattraper(&ctx.racine, c.aujourdhui, c.retenir != Some(false))?;
+    let phrases = rattraper(&racine, c.aujourdhui, c.retenir != Some(false))?;
     en_json(Rattrape { phrase: socle::phrase!("L'horloge a joué {} pas.", phrases.len()), phrases })
 }
 

@@ -248,6 +248,10 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
             let rendu = servir_ce_qui_poste(o, route, charge, poster);
             return marche(|| repondre(o, route, rendu, journal_avant));
         }
+        Some(Service::PosteDeLInstallation(poster)) => {
+            let rendu = poster(o, charge);
+            return marche(|| repondre(o, route, rendu, journal_avant));
+        }
         Some(Service::EnUneMarche(f)) => Some(f),
         None => None,
     };
@@ -404,14 +408,18 @@ type EnUneMarche = fn(&Porte, &Charge) -> R<Rendu>;
 /// UNE ROUTE QUI POSTE : elle prend ses marches elle-meme, par l'escalier (`guichet::Escalier`).
 type Poster = fn(&guichet::Escalier, &Charge) -> R<Rendu>;
 
-/// CE QUE LA PORTE SERT D'UNE ROUTE DE LA COMPAGNIE : sa fonction, dont le type dit si elle se sert en une marche ou si
-/// elle poste.
+/// UNE ROUTE DE L'INSTALLATION QUI POSTE : elle prend ses marches elle-meme, sur les compagnies qu'elle nomme.
+type PosterDeLInstallation = fn(&Options, &Charge) -> R<Rendu>;
+
+/// CE QUE LA PORTE SERT D'UNE ROUTE : sa fonction, dont le type dit si elle se sert en une marche ou si elle poste.
 enum Service {
     EnUneMarche(EnUneMarche),
     Poste(Poster),
+    PosteDeLInstallation(PosterDeLInstallation),
 }
 
-/// L'AIGUILLAGE d'une route de la compagnie : sa fonction ; aucune pour une route qu'aucun module ne sert.
+/// L'AIGUILLAGE d'une route de la compagnie, et d'une route de l'installation qui poste : sa fonction ; aucune pour une
+/// route qu'aucun module ne sert ici (les autres routes de l'installation se servent par `servir`).
 fn aiguillage(route: Route) -> Option<Service> {
     use Service::{EnUneMarche as M, Poste};
     let dans = |l: &[catalogue::Fiche]| catalogue::dans(l, route).is_some();
@@ -419,6 +427,16 @@ fn aiguillage(route: Route) -> Option<Service> {
         // LES ROUTES QUI POSTENT (`guichet`).
         Route::Deposer => Poste(depots::deposer),
         Route::DemanderTaux => Poste(fiches::demander_taux),
+        // L'ouverture du logiciel et la veille : sauvegarder, relever les retours, les signatures et les fiches, sans
+        // jamais echouer ; dans une compagnie fictive, l'horloge y joue ce qui etait du, et depose. ATTENTION : hors
+        // d'une compagnie fictive, cette route va au reseau (net-entreprises, Urssaf, boite courriel, Drive, serveur des
+        // incidents).
+        _ if dans(crate::gestes::ouverture::ROUTES) => Poste(crate::gestes::ouverture::route),
+        // Le banc : l'horloge de la compagnie fictive (rattraper ce qui etait du, ce que le bandeau « pendant votre
+        // absence » lit ; `horloge::HorlogeFictive`), qui depose.
+        Route::HorlogeRattraper => Poste(crate::horloge::route),
+        // Le depot groupe de l'administrateur : chaque declaration part par la route `deposer` de sa compagnie.
+        Route::AdministrateurDeposer => Service::PosteDeLInstallation(accueil::deposer_le_groupe),
         // Les modules branches sur l'enveloppe : leur charge lue en sa forme, leur rendu ecrit depuis la sienne.
         _ if dans(bulletin::ROUTES) => M(bulletin::route),
         _ if dans(metiers::ROUTES) => M(metiers::route),
@@ -461,13 +479,6 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(rappels::ROUTES) => M(rappels::route),
         // Les conseils « Le saviez-vous ? » : le conseil du jour, ceux du dossier d'un salarie, le resume de l'accueil.
         _ if dans(crate::gestes::conseils::ROUTES) => M(crate::gestes::conseils::route),
-        // L'ouverture du logiciel et la veille : sauvegarder, relever les retours, les signatures et les fiches, sans
-        // jamais echouer. ATTENTION : hors d'une compagnie fictive, cette route va au reseau (net-entreprises, Urssaf,
-        // boite courriel, Drive, serveur des incidents).
-        _ if dans(crate::gestes::ouverture::ROUTES) => M(crate::gestes::ouverture::route),
-        // Le banc : l'horloge de la compagnie fictive (rattraper ce qui etait du, ce que le bandeau « pendant votre
-        // absence » lit ; `horloge::HorlogeFictive`).
-        Route::HorlogeRattraper => M(|porte, charge| crate::horloge::route(porte.ctx, charge)),
         _ => return None,
     })
 }

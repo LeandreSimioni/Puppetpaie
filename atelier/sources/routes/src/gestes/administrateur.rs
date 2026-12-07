@@ -1096,27 +1096,34 @@ impl Dite for DepotGroupe {
 /// de l'administrateur part, compagnie par compagnie, par la route `deposer` de chacune. `motdepasse` (reel) : celui que la
 /// fenetre a fait taper au moment de l'acte ; sans lui, le moteur le demande a un humain. Rend, declaration par
 /// declaration, ce qui est parti et ce qui a refuse, et le tableau refait.
+///
+/// UN DEPOT QUI POSTE (`guichet`) : il se sert hors de toute marche ; ce qu'il lit et ecrit prend chaque fois la sienne
+/// (`crate::marche`), le mot de passe se tape entre deux, et chaque declaration part par la route `deposer` de sa
+/// compagnie, qui prend ses marches elle-meme.
 pub fn deposer(o: &Options, inst: &Path, mode: Mode, motdepasse: Option<socle::secret::Secret>) -> R<DepotGroupe> {
-    let groupe = rattachees(inst)?;
-    if groupe.is_empty() {
-        return Err(erreur(Classe::Refuse, "Ce logiciel n'a pas d'administrateur : chaque compagnie dépose depuis sa page. Rien n'est parti."));
-    }
-    // Ce qui est pret, decide maintenant, sur l'etat d'aujourd'hui (pas sur le tableau garde).
-    let mut a_faire: Vec<(PathBuf, String, Declaration)> = Vec::new();
-    let mut resultats: Vec<Resultat> = Vec::new();
-    for r in &groupe {
-        let nom = nom_de(inst, r)?;
-        match refaire_compagnie(o, r) {
-            Ok(t) => {
-                for d in t.declarations {
-                    if d.pret == Pret::Pour(mode) {
-                        a_faire.push((r.clone(), nom.clone(), d));
+    // Ce qui est pret, decide maintenant, sur l'etat d'aujourd'hui (pas sur le tableau garde) : en une marche.
+    let (groupe, a_faire, mut resultats) = crate::marche(|| -> R<_> {
+        let groupe = rattachees(inst)?;
+        if groupe.is_empty() {
+            return Err(erreur(Classe::Refuse, "Ce logiciel n'a pas d'administrateur : chaque compagnie dépose depuis sa page. Rien n'est parti."));
+        }
+        let mut a_faire: Vec<(PathBuf, String, Declaration)> = Vec::new();
+        let mut resultats: Vec<Resultat> = Vec::new();
+        for r in &groupe {
+            let nom = nom_de(inst, r)?;
+            match refaire_compagnie(o, r) {
+                Ok(t) => {
+                    for d in t.declarations {
+                        if d.pret == Pret::Pour(mode) {
+                            a_faire.push((r.clone(), nom.clone(), d));
+                        }
                     }
                 }
+                Err(m) => resultats.push(Resultat { compagnie: nom, titre: None, fichier: None, genre: None, parti: false, phrase: None, refus: Some(m.phrase), classe: None, flux: None, suivre: None }),
             }
-            Err(m) => resultats.push(Resultat { compagnie: nom, titre: None, fichier: None, genre: None, parti: false, phrase: None, refus: Some(m.phrase), classe: None, flux: None, suivre: None }),
         }
-    }
+        Ok((groupe, a_faire, resultats))
+    })?;
     // RIEN DE PRET : rien ne part, et la phrase dit pourquoi (ce n'est pas un refus : il n'y a rien a corriger).
     if a_faire.is_empty() {
         let phrase = match mode {
@@ -1124,7 +1131,7 @@ pub fn deposer(o: &Options, inst: &Path, mode: Mode, motdepasse: Option<socle::s
             Mode::Test => "Aucune déclaration écrite n'attend son dépôt de test.",
         };
         let refuses = resultats.len();
-        return Ok(DepotGroupe { phrase: Phrase::fixe(phrase), mode, partis: 0, refuses, resultats, tableau: tableau(o, inst, false)? });
+        return Ok(DepotGroupe { phrase: Phrase::fixe(phrase), mode, partis: 0, refuses, resultats, tableau: crate::marche(|| tableau(o, inst, false))? });
     }
     let mut mdp: Option<socle::secret::Secret> = None;
     if mode == Mode::Reel {
@@ -1142,7 +1149,8 @@ pub fn deposer(o: &Options, inst: &Path, mode: Mode, motdepasse: Option<socle::s
     }
     for (racine, nom, d) in &a_faire {
         let charge = en_charge(ChargeDeposer::de(designation(d)?, mode, mdp.clone()))?;
-        let avant = envois::journal::lu(racine)?.lignes.len();
+        let avant = crate::marche(|| envois::journal::lu(racine))?.lignes.len();
+        // La route `deposer` de la compagnie, hors de toute marche : elle prend les siennes.
         let rep = crate::servir_la_route(&o_de(o, racine), Route::Deposer, &charge);
         compagnie::coffre::oublier_mot_de_passe_tape();
         let (parti, phrase, refus, classe, flux) = match rep.en_refus() {
@@ -1152,7 +1160,7 @@ pub fn deposer(o: &Options, inst: &Path, mode: Mode, motdepasse: Option<socle::s
                     Mode::Test => "Partie en test, compte rendu attendu : le dépôt réel se fait une fois le test revenu conforme.",
                 };
                 // Le flux de ce qui est parti : la ligne que le depot a ecrite au journal des envois.
-                let journal = envois::journal::lu(racine)?;
+                let journal = crate::marche(|| envois::journal::lu(racine))?;
                 let flux = journal.lignes.get(avant..).and_then(|nouvelles| nouvelles.last()).and_then(|l| l.flux().cloned());
                 (true, Some(phrase), None, None, flux)
             }
@@ -1166,7 +1174,7 @@ pub fn deposer(o: &Options, inst: &Path, mode: Mode, motdepasse: Option<socle::s
             Genre::HorsDsn => None,
         };
         let suivre = match (mode, parti, quoi) {
-            (Mode::Reel, true, Some(quoi)) => DossierRattache::de(inst, racine)?.map(|dossier| ASuivre {
+            (Mode::Reel, true, Some(quoi)) => crate::marche(|| DossierRattache::de(inst, racine))?.map(|dossier| ASuivre {
                 dossier,
                 depot: crate::depots::ChargeSuivre { quoi, flux: flux.clone(), mois: d.mois },
             }),
@@ -1178,7 +1186,7 @@ pub fn deposer(o: &Options, inst: &Path, mode: Mode, motdepasse: Option<socle::s
     let refuses = resultats.len() - partis;
     let refuses_dit: String = (refuses > 0).then(|| format!(", {}", socle::ecran::compte(refuses, "refusée", "refusées"))).into_iter().collect();
     let phrase = socle::phrase!("{}{}.", socle::ecran::compte(partis, "déclaration partie", "déclarations parties"), refuses_dit);
-    Ok(DepotGroupe { phrase, mode, partis, refuses, resultats, tableau: tableau(o, inst, false)? })
+    Ok(DepotGroupe { phrase, mode, partis, refuses, resultats, tableau: crate::marche(|| tableau(o, inst, false))? })
 }
 
 /// La designation de la declaration `d` du tableau : la DSN de son mois, ou le signalement ecrit.
