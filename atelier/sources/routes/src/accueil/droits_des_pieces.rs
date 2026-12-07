@@ -1297,7 +1297,7 @@ fn premier_jour_qui_compte(inst: &Path, c: &ChargeDroitsDesPieces, derniere: Opt
     match (c.anniversaire, derniere) {
         (Some(a), _) => Ok(Some(droit::allocation::fin_qui_a_ouvert(a)?.apres(Duree::jours(1))?)),
         (None, Some(fin)) => {
-            let constantes = Constantes::lire(inst, &aujourdhui)?;
+            let constantes = Constantes::de(&*droit::catalogue::catalogues(inst)?, &aujourdhui)?;
             let periodes: Vec<droit::cumul::PeriodeIndemnisee> = c.periodes.iter().flatten().filter_map(|p| p.indemnisee().ok()).collect();
             Ok(Some(droit::cumul::fenetre_des_droits(&constantes, fin, Duree::jours(0), &periodes, false)?.0.debut()))
         }
@@ -3794,7 +3794,7 @@ struct ReponseDite {
 /// LA REPONSE SANS CALCUL (aucune piece ne porte de personne, ou les pieces en portent plusieurs et aucune n'est
 /// choisie) : ce qu'il y a a faire, et le seuil, que dit le moteur (`droit::cumul::Constantes`).
 fn reponse_sans_calcul(inst: &Path, personnes: usize, au_illisible: bool) -> R<ReponseDite> {
-    let seuil = Constantes::lire(inst, &droit::contexte::aujourdhui()?)?.seuil_heures;
+    let seuil = Constantes::de(&*droit::catalogue::catalogues(inst)?, &droit::contexte::aujourdhui()?)?.seuil_heures;
     let heures = match personnes {
         _ if au_illisible => "« Calculer au » ne se lit pas : saisissez-la de nouveau, ou videz-la.".to_string(),
         0 | 1 => "Déposez vos bulletins ou remplissez vos paies pour connaître vos droits au chômage et leur montant.".to_string(),
@@ -4775,7 +4775,8 @@ fn plafond_le_plus_bas(fin: Jour, artiste: bool) -> Result<Montant, PlafondIncon
 fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>, nom: Option<String>, ecartees: &Ecartees) -> R<CalculDesDroits> {
     let c = &ecartees.lue;
     let aujourdhui = c.jour_du_calcul()?;
-    let constantes = Constantes::lire(inst, &aujourdhui)?;
+    let catalogues = droit::catalogue::catalogues(inst)?;
+    let constantes = Constantes::de(&catalogues, &aujourdhui)?;
     let t = droit::allocation::allocation()?;
     let naissance = nir.and_then(|nir| attestees.iter().filter(|a| a.nir == *nir).find_map(|a| a.naissance));
     let mut notes = Vec::new();
@@ -4850,7 +4851,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // par le meme compte que les paies.
     let periodes: Vec<droit::cumul::PeriodeIndemnisee> = c.periodes.iter().flatten().filter_map(|p| p.indemnisee().ok()).collect();
     let maternite = maternite_dite(ecartees, &lignes, &periodes)?;
-    let aff = droit::allocation::affiliation_des_droits(inst, &constantes, r, &lignes, &periodes, &cle, c.anniversaire, c.au, naissance)?;
+    let aff = droit::allocation::affiliation_des_droits(&catalogues, &constantes, r, &lignes, &periodes, &cle, c.anniversaire, c.au, naissance)?;
     let fin = aff.position.periode.fin();
     let atteintes = aff.manque.est_nul();
     // Ce qu'il y a a faire sur une paie qui finit avant la periode ne la ferait pas compter : sa piece ne le dit pas,
@@ -4895,7 +4896,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // CE QUI MANQUE, compte a partir d'aujourd'hui quand cette fin est passee : un contrat de plus finira au plus tot
     // aujourd'hui. Le meme compte (`droit::allocation::affiliation`), a une autre fin, la meme readmission.
     let a_partir = match aujourdhui > fin && !atteintes {
-        true => droit::allocation::affiliation(inst, &constantes, r, &lignes, &periodes, &cle, aujourdhui, aff.precedente, naissance)?,
+        true => droit::allocation::affiliation(&catalogues, &constantes, r, &lignes, &periodes, &cle, aujourdhui, aff.precedente, naissance)?,
         false => aff.clone(),
     };
     // Ce que compte chaque periode de la charge, sous sa rangee, dans la periode de la reponse : les periodes completes
@@ -4915,7 +4916,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // periode en sort (`droit::allocation::butoir`, la periode allongee comme a cette fin).
     let anniversaire = c.anniversaire.filter(|da| *da >= aujourdhui);
     let butoir = match (atteintes, anniversaire) {
-        (false, None) => droit::allocation::butoir(inst, &constantes, r, &lignes, &periodes, &cle, naissance, &a_partir)?,
+        (false, None) => droit::allocation::butoir(&catalogues, &constantes, r, &lignes, &periodes, &cle, naissance, &a_partir)?,
         (true, _) | (false, Some(_)) => None,
     };
     let (lignes_du_compte, notes_du_compte) = crate::archives::comptes_de_la_position(&aff)?;
@@ -4925,7 +4926,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     }
     // Pourquoi ce jour, replie dans le detail : la paie qui sort des 12 mois, et ce qui manquera ensuite.
     if let Some(b) = &butoir {
-        let veille = droit::allocation::affiliation(inst, &constantes, r, &lignes, &periodes, &cle, b.jour, a_partir.precedente, naissance)?;
+        let veille = droit::allocation::affiliation(&catalogues, &constantes, r, &lignes, &periodes, &cle, b.jour, a_partir.precedente, naissance)?;
         notes.push(pourquoi_le_butoir(b, &veille));
     }
     // Les paies que la fenetre compte : celles de la position retenue.

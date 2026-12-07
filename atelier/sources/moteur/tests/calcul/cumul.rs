@@ -11,9 +11,9 @@ use socle::date::Jour;
 fn le_plafond_d_enseignement_suit_l_age_a_la_date() {
     let fiche = outils::lire(&outils::code_livre(), "rubriques-base.json")["rubriques"]["enseignement"]["plafond_annuel_heures"].clone();
     assert_eq!(fiche, json!({"moins_de_50_ans": 70, "50_ans_et_plus": 120}));
-    let racine = outils::dossier_de_test("cumul", "plafond");
+    let cat = droit::catalogue::catalogues(&outils::dossier_de_test("cumul", "plafond")).unwrap();
     let j = outils::le_jour;
-    let plafond = |naissance: Option<Jour>, date: Jour| socle::grandeurs::ecrit::sans_zero::dit(plafond_enseignement(&racine, naissance, date).unwrap());
+    let plafond = |naissance: Option<Jour>, date: Jour| socle::grandeurs::ecrit::sans_zero::dit(plafond_enseignement(&cat, naissance, date).unwrap());
     assert_eq!(plafond(None, j("2026-09-27")), "70", "sans date de naissance, le plafond bas");
     assert_eq!(plafond(Some(j("1976-09-27")), j("2026-09-27")), "120", "50 ans le jour meme");
     assert_eq!(plafond(Some(j("1976-09-28")), j("2026-09-27")), "70", "50 ans le lendemain");

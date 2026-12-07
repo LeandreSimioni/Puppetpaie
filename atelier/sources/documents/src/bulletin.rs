@@ -1465,7 +1465,7 @@ pub fn jeux_et_description(
         // Le compteur de conges est par contrat, ecrit dans la paie a la validation (`Paie::conges`) ; le cumul des
         // 507 h par salarie.
         if !pa.engagement.nat()?.mensuelle() && !colonnes_par_salarie.contains_key(&cle) {
-            colonnes_par_salarie.insert(cle.clone(), tableau_cumul(ctx, &cle, mois, &engagements)?);
+            colonnes_par_salarie.insert(cle.clone(), tableau_cumul(ctx, compagnie.catalogues()?, &cle, mois, &engagements)?);
         }
     }
     let mut jeux = Vec::new();

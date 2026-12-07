@@ -1273,8 +1273,7 @@ fn construire_catalogue(base: &[(CodeDeRubrique, ChampsRubrique, Place)], lues: 
 /// LA SEULE PORTE DU CATALOGUE DE LA COMPAGNIE sous `racine`, toutes ses epoques (`Catalogues`), construit une fois par
 /// geste (`socle::forme::une_fois_par_geste`, la seule garde). Une demande par porte de la compagnie
 /// (`engagement::variables::variables_de_la_compagnie`), que le geste ouvre a son entree et passe a tout ce qu'il
-/// appelle. Sans porte : sous l'engagement, les constantes des annexes VIII et X (`cumul::Constantes::lire`,
-/// `cumul::plafond_enseignement`) ; ce que lit `engagement::stock` d'un engagement (`Objet::vue` : `heures_lues`,
+/// appelle. Sans porte : ce que lit `engagement::stock` d'un engagement (`Objet::vue` : `heures_lues`,
 /// `lignes_qui_reviennent`, `engagement::lignes_du_planning`) ; ce qui se lit sans compagnie, depuis l'installation (un
 /// contrat depose, `engagement::minima::LuPour::Contrat` ; les bulletins de la page des droits,
 /// `routes::accueil::droits_des_pieces`) ; les bulletins fabriques par l'atelier ; les tests.
