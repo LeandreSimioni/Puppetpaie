@@ -429,8 +429,13 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
         pose = Some(socle::phrase!("Effectif de {} : {}.", an, en_clair(x)));
     }
     // Ce qui vient de s'ecrire dans `config/effectifs.json` se lit.
-    let relu = if pose.is_some() { Some(mur::relu(ctx)?) } else { None };
-    let ctx = relu.as_ref().unwrap_or(ctx);
+    let relu;
+    let ctx = if pose.is_some() {
+        relu = mur::relu(ctx)?;
+        &relu
+    } else {
+        ctx
+    };
     let e = ctx.effectif()?;
     let dit = envois::releve_retours::effectif_dit_par_la_compagnie(ctx, an)?;
     let (valeur, source) = match e.annees.get(&an) {
