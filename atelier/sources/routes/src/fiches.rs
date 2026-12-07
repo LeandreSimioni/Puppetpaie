@@ -428,6 +428,9 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
         }
         pose = Some(socle::phrase!("Effectif de {} : {}.", an, en_clair(x)));
     }
+    // Ce qui vient de s'ecrire dans `config/effectifs.json` se lit.
+    let relu = mur::relu(ctx)?;
+    let ctx = &relu;
     let e = ctx.effectif()?;
     let dit = envois::releve_retours::effectif_dit_par_la_compagnie(&ctx.racine, an)?;
     let (valeur, source) = match e.annees.get(&an) {
@@ -820,7 +823,7 @@ pub(crate) fn ecrire<T: serde::Serialize + ?Sized>(chemin: &Path, v: &T) -> R<()
 /// La configuration, relue apres l'ecriture (`web._configuration(Contexte(racine))`).
 /// Ce que la page lit de la compagnie (la route `etat`), relu apres une ecriture : la page n'a rien d'autre a relire.
 pub(crate) fn etat_relu(ctx: &Contexte) -> R<crate::ouverture::EtatDeLaPage> {
-    let neuf = Contexte::nouveau(&ctx.racine, None)?;
+    let neuf = mur::contexte(&ctx.racine, None)?;
     crate::ouverture::etat(&neuf)
 }
 
@@ -1330,7 +1333,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
         }
     }
     let saisie = engagement::saisie::VueDuMois { mois, taux_cachet: None, engagements };
-    let ctx = Contexte::nouveau(&racine, Some(jour))?;
+    let ctx = mur::contexte(&racine, Some(jour))?;
     let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&racine), &saisie)?.paies;
     let (avec, sans): (Vec<_>, Vec<_>) = paies.iter().partition(|p| p.deduction_forfaitaire.is_some());
     // Deux paies du meme cachet, l'une sans la deduction, l'autre avec : le gabarit ne dit rien d'autre.

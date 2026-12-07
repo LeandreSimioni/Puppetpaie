@@ -1343,9 +1343,7 @@ pub(crate) fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, l
 
 /// Le contexte de la compagnie au jour `jour`, ce jour-la etant aujourd'hui : celui de la route qui a fabrique une piece.
 fn contexte_du_jour(ctx: &Contexte, jour: socle::date::Jour) -> R<Contexte> {
-    let mut c = Contexte::nouveau(&ctx.racine, Some(jour))?;
-    c.aujourdhui = jour;
-    Ok(c)
+    mur::contexte_au_jour(&ctx.racine, jour)
 }
 
 /// Le moment d'une heure du journal, et son jour de Paris. Un jour sans heure se refuse.

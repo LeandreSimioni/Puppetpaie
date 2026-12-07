@@ -379,7 +379,7 @@ fn nom_de_la_dsn(m: Mois, partie: bool) -> String {
 /// SIRET -> libelle, lu dans les organismes de la compagnie (`Contexte::organismes`).
 fn libelles_organismes(ctx: &Contexte) -> R<Vec<(droit::organismes::IdentifiantDOrganisme, String)>> {
     let mut out: Vec<(droit::organismes::IdentifiantDOrganisme, String)> = Vec::new();
-    for v in ctx.organismes()?.versements() {
+    for v in mur::organismes(ctx)?.versements() {
         match out.iter_mut().find(|(c, _)| *c == v.siret) {
             Some(x) => x.1 = v.libelle.clone(),
             None => out.push((v.siret.clone(), v.libelle.clone())),
@@ -512,7 +512,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut avert = Vec::new();
     let (taux, plancher, plafond) = (fp.taux, fp.plancher, fp.plafond);
     let mut par_an: Vec<(Annee, usize, Montant)> = Vec::new();
-    let orgs = ctx.organismes().map_err(|e| e.reclasser(Classe::Refuse))?;
+    let orgs = mur::organismes(ctx).map_err(|e| e.reclasser(Classe::Refuse))?;
     let (des_mois, non_rangees) = paies_des_mois(ctx, &p, &mut avert, &d.departs)?;
     // UNE ANNEE DONT UNE PAIE EST MISE DE COTE (`engagement::etats::PaieDeCote`, dite dans `avert`) : sa tranche A ne se
     // somme pas sans elle ; sa contribution ne se calcule pas, et se dit. Les autres annees se calculent.

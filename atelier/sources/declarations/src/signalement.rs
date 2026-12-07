@@ -441,7 +441,7 @@ annule-et-remplace (type 03)."
     f.add_complement(droit::rubrique!("S21.G00.11.006"), &etab.complement_adresse);
 
     // Les adhesions qui valent le dernier jour travaille (`droit::adhesions`).
-    let orgs = ctx.organismes()?;
+    let orgs = mur::organismes(ctx)?;
     let jour = engagement::imprevus::dernier_jour_declare(arret)?;
     for ad in orgs.adhesions_prevoyance.iter().filter(|ad| ad.en_vigueur(&socle::date::Periode::du_jour(jour))) {
         f.add(droit::rubrique!("S21.G00.15.001"), &ad.libelle);

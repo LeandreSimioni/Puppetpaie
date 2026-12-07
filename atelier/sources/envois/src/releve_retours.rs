@@ -1361,9 +1361,9 @@ struct Mesure118 {
 /// Ce que `config/effectifs.json` dit de lui-meme.
 const QUOI_EFFECTIFS: &str = "Effectifs par année civile. A01 = effectif de sécurité sociale (art. L. 130-1 CSS), celui des seuils de cotisation. Ceux que l'Urssaf calcule et renvoie en compte rendu de nature 118 s'écrivent au relevé des retours ; ceux que la compagnie dit (dit_le) pour une année sans 118, par la route effectif, jusqu'à ce qu'un 118 de cette année les remplace.";
 
-/// `config/effectifs.json` lu par sa forme (`droit::contexte::effectifs_lus`) ; aucun s'il n'existe pas.
+/// `config/effectifs.json` lu par sa forme (`mur::effectifs_lus`) ; aucun s'il n'existe pas.
 fn effectifs_lus(racine: &Path) -> R<Option<FichierEffectifs>> {
-    droit::contexte::effectifs_lus(racine).map_err(|m| m.reclasser(Classe::Illisible))
+    mur::effectifs_lus(racine).map_err(|m| m.reclasser(Classe::Illisible))
 }
 
 /// Ecrit `config/effectifs.json` s'il change : les effectifs par annee et par code.

@@ -249,7 +249,7 @@ pub fn sorties(racine: &Path, jour: socle::date::Jour) -> Value {
     }
     // Les paies de chaque mois saisi, calculees au dernier jour du scenario.
     let mut paies = Map::new();
-    let ctx = droit::contexte::Contexte::nouveau(&racine, Some(jour)).unwrap();
+    let ctx = mur::contexte(&racine, Some(jour)).unwrap();
     let compagnie = engagement::variables::variables_de_la_compagnie(&racine);
     for mois in engagement::stock::mois_saisis(&racine).unwrap() {
         let calcul = engagement::vue_requise(&racine, mois)

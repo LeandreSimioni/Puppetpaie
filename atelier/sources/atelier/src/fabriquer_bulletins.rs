@@ -1153,6 +1153,7 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
     }
     let importes = engagement::importe::tous(compagnie)?;
     let porte = engagement::variables::variables_de_la_compagnie(compagnie);
+    let ctx = mur::contexte(compagnie, None)?;
     let nirs: HashMap<&str, &str> = d
         .salaries
         .iter()
@@ -1175,7 +1176,7 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
         let [imp] = siennes.as_slice() else {
             return Err(refus!("{} : {} paie(s) importée(s) de ce salarié, de ce mois et de cette période dans {}, il en faut une", ou, siennes.len(), compagnie.display()));
         };
-        let paie = engagement::ecarts::calculee(&porte, imp, mois, None).map_err(|m| m.reformuler(|p| format!("{} : ce moteur ne calcule pas sa paie : {}", ou, p)))?;
+        let paie = engagement::ecarts::calculee(&ctx, &porte, imp, mois, None).map_err(|m| m.reformuler(|p| format!("{} : ce moteur ne calcule pas sa paie : {}", ou, p)))?;
         let Some(taux) = droit::pas::TauxDePas::du_taux(b.taux_pas) else {
             return Err(refus!("{} : `taux_pas` {} n'est pas un taux de PAS", ou, socle::grandeurs::ecrit::sans_zero::dit(b.taux_pas)));
         };

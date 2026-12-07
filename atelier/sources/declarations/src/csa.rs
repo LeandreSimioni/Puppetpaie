@@ -131,7 +131,7 @@ pub fn taux(quotient: Coefficient, plus_de_deux_mille: bool) -> Option<Taux> {
     }
 }
 
-/// La valeur d'un code du CRM 118 pour une annee (`config/effectifs.json`, `droit::contexte::effectifs_lus` : sans
+/// La valeur d'un code du CRM 118 pour une annee (`config/effectifs.json`, `mur::effectifs_lus` : sans
 /// fichier, aucun effectif), ou `None`.
 pub(crate) fn effectif_du_118(effectifs: Option<&FichierEffectifs>, annee: Annee, code: TypeDeParametreNeores) -> Option<Effectif> {
     effectifs.and_then(|e| e.du_118(annee, code))
@@ -183,7 +183,7 @@ pub fn declaration(ctx: &Contexte, compagnie: &engagement::variables::VariablesD
     if !assujettie {
         return Ok(None);
     }
-    let effectifs = droit::contexte::effectifs_lus(&ctx.racine)?;
+    let effectifs = mur::effectifs_lus(&ctx.racine)?;
     let (alternants, denominateur) =
         (effectif_du_118(effectifs.as_ref(), n, CODE_ALTERNANTS), effectif_du_118(effectifs.as_ref(), n, CODE_DENOMINATEUR));
     let (Some(alternants), Some(denominateur)) = (alternants, denominateur) else {

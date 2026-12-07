@@ -500,7 +500,7 @@ pub const COMPAREE_TOUJOURS_DES: socle::mois::Annee = socle::annee!("2026");
 /// `COMPAREE_TOUJOURS_DES` DONT LE LOGICIEL NE LIVRE PAS DE QUOI LA CALCULER (le bareme de son annee, la couche de sa
 /// convention : `droit::contexte::RienDeLivre`) non plus : elle n'entre pas au registre, et la version qui livrera ce qui
 /// manque la comparera a l'ouverture.
-pub fn comparer(compagnie: &VariablesDeLaCompagnie, imp: &Importe, deja: &dyn Fn(&EmpreinteCourte) -> bool) -> Vec<Comparaison> {
+pub fn comparer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &Importe, deja: &dyn Fn(&EmpreinteCourte) -> bool) -> Vec<Comparaison> {
     saisies_refaites(imp)
         .into_iter()
         .filter(|(_, p, ..)| p.cotisations.is_some())
@@ -511,7 +511,7 @@ pub fn comparer(compagnie: &VariablesDeLaCompagnie, imp: &Importe, deja: &dyn Fn
             }
             let logiciel = p.bulletin.as_ref().and_then(|b| b.logiciel.clone());
             let mut suivi = Suivi::default();
-            let mut ecarts = refaire(compagnie, imp, mois, p, nature, jours_comptes, &[], None, &mut suivi).and_then(|r| confronter(&r, p, mois, &mut suivi));
+            let mut ecarts = refaire(ctx, compagnie, imp, mois, p, nature, jours_comptes, &[], None, &mut suivi).and_then(|r| confronter(&r, p, mois, &mut suivi));
             // UNE PAIE QUI RETOMBE EXACTEMENT SUR DES ECARTS CONNUS se refait, en memoire, aux taux que l'ancien logiciel a
             // appliques a ces lignes-la (`Contexte::avec_les_taux_appliques`), et se compare tout de nouveau : ce qui en
             // retombe (la prevoyance patronale dans l'assiette de la CSG, les nets) ne sonne pas, ce qui s'ecarte encore
@@ -519,7 +519,7 @@ pub fn comparer(compagnie: &VariablesDeLaCompagnie, imp: &Importe, deja: &dyn Fn
             if ecarts.is_ok() && !suivi.appliques.is_empty() {
                 let appliques = std::mem::take(&mut suivi.appliques);
                 let mut refait = Suivi::default();
-                ecarts = refaire(compagnie, imp, mois, p, nature, jours_comptes, &appliques, None, &mut refait).and_then(|r| confronter(&r, p, mois, &mut refait));
+                ecarts = refaire(ctx, compagnie, imp, mois, p, nature, jours_comptes, &appliques, None, &mut refait).and_then(|r| confronter(&r, p, mois, &mut refait));
                 let mut connus = std::mem::take(&mut suivi.connus);
                 for k in refait.connus.drain(..) {
                     if !connus.contains(&k) {
@@ -547,14 +547,14 @@ pub fn comparer(compagnie: &VariablesDeLaCompagnie, imp: &Importe, deja: &dyn Fn
 /// comparaison refait (`comparer`), calculee par le meme chemin, avec les rappels de salaire `rappels` qui corrigent ce
 /// mois quand on en donne (`saisie::Carte::rappels_recus`, `etats::paie_rappelee`). Un refus dit pourquoi elle ne se
 /// calcule pas.
-pub fn calculee(compagnie: &VariablesDeLaCompagnie, imp: &Importe, mois: Mois, rappels: Option<Vec<crate::LignePaie>>) -> R<crate::calcul::Paie> {
+pub fn calculee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &Importe, mois: Mois, rappels: Option<Vec<crate::LignePaie>>) -> R<crate::calcul::Paie> {
     let Some((_, p, nature, jours_comptes)) = saisies_refaites(imp).into_iter().find(|(m, ..)| *m == mois) else {
         return Err(match imp.paies().contains_key(&mois) {
             true => refus("la nature de son contrat reste à dire : la paie ne se refait pas avant (règle 6)"),
             false => socle::refus!("l'engagement importé n'a pas de paie en {}", mois),
         });
     };
-    refaire(compagnie, imp, mois, p, nature, jours_comptes, &[], rappels, &mut Suivi::default()).map(|r| r.paie)
+    refaire(ctx, compagnie, imp, mois, p, nature, jours_comptes, &[], rappels, &mut Suivi::default()).map(|r| r.paie)
 }
 
 /// Les paies de l'engagement importe `imp` que ce moteur refait : chacune avec son mois, la nature du contrat et le
@@ -652,8 +652,10 @@ struct Refaite<'a> {
 }
 
 /// LA SAISIE REFAITE de la paie importee `p` (l'en-tete du module), calculee comme la validation la calculerait ; `c`
-/// note ce qu'elle lit du statut, de la qualite de cadre et du taux AT/MP, et si un refus du calcul la fera refaire.
+/// note ce qu'elle lit du statut, de la qualite de cadre et du taux AT/MP, et si un refus du calcul la fera refaire. Elle
+/// se calcule a la lecture de la compagnie que `ctx` porte, datee de la fin du mois (`Contexte::a_la_date`).
 fn refaire<'a>(
+    ctx: &Contexte,
     compagnie: &VariablesDeLaCompagnie,
     imp: &Importe,
     mois: Mois,
@@ -666,7 +668,7 @@ fn refaire<'a>(
 ) -> R<Refaite<'a>> {
     let fin = mois.dernier_jour();
     let annee = mois.annee();
-    let mut ctx = Contexte::nouveau(compagnie.racine(), Some(fin)).map_err(|m| a_refaire(c, m))?.avec_les_taux_appliques(appliques.to_vec());
+    let mut ctx = ctx.a_la_date(fin).avec_les_taux_appliques(appliques.to_vec());
     // CE QUE LE LOGICIEL NE LIVRE PAS (le bareme de l'annee, la couche de la convention), avant toute autre raison : une
     // version suivante peut l'apporter, la paie se compare de nouveau a l'ouverture suivante (sa sorte, `RienDeLivre`),
     // et `comparer` dit si elle compte.

@@ -644,7 +644,7 @@ mod tests {
         assert!(chemin.file_name().unwrap().to_string_lossy().contains("_nature118_"));
         crate::releve_retours::reconstruire_effectifs(&racine).unwrap();
         let fiche: droit::fiche::ChampsEntreprise = socle::forme::lire_texte("{}", "la fiche").unwrap();
-        let e = droit::contexte::effectif_de(&racine, &fiche).unwrap();
+        let e = droit::contexte::EffectifsParAnnee::des_effectifs(mur::effectifs_lus(&racine).unwrap().as_ref(), &fiche);
         assert_eq!(e.annees.get(&a2026), socle::grandeurs::lu::norme("11.42").as_ref());
         assert_eq!(e.annees.get(&a2025), Some(&personnes(2)));
         assert!(!crate::releve_retours::poser_effectif(&racine, a2026, personnes(3), j("2027-03-01")).unwrap());

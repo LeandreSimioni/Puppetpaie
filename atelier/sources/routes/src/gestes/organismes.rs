@@ -115,7 +115,7 @@ impl ContratSaisi {
 /// `adhesions_prevoyance` de `config/organismes.json`, lue contrat par contrat (sa valeur a chaque version, une fois tant
 /// qu'elle ne change pas ; absent d'une version, il n'y est pas saisi).
 fn temps_des_contrats(ctx: &droit::contexte::Contexte) -> R<Vec<TempsDeLaCase<ContratSaisi>>> {
-    let fichier = droit::organismes::fichier_organismes(ctx)?;
+    let fichier = mur::fichier_organismes(&ctx.racine)?;
     let mut par_cle: Vec<(CleDeContrat, Vec<droit::fiche::Datee<ContratSaisi>>)> = Vec::new();
     // Aucune adhesion saisie : aucun contrat.
     let versions = fichier.adhesions_prevoyance.as_deref().map(droit::fiche::valeurs_datees);

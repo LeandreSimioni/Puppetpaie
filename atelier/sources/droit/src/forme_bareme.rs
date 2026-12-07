@@ -1886,11 +1886,6 @@ pub(crate) struct SocleLu {
     pub vues: Vec<socle::date::Jour>,
 }
 
-/// LA SURCOUCHE DE LA COMPAGNIE `fichier` : la phrase d'un refus dit ce que la compagnie corrige, la cle a part.
-pub(crate) fn lire_la_surcouche(fichier: &std::path::Path) -> socle::echec::R<Surcouche> {
-    socle::forme::lire_fichier(fichier, "Le barème propre à la compagnie (config/baremes) porte une clé ou une valeur que le moteur ne sait pas lire : la corriger, ou le signaler au développeur.")
-}
-
 /// CE QUE LA DSN DECLARE DE LA REDUCTION GENERALE D'UNE PILE, ses couches empilees (`bareme::empiler`) : une couche peut
 /// ne dire qu'une partie de `CodesDeLaReductionEnDsn` (la section d'une nature complete celle du statut), la pile empilee dit tout.
 /// Les codes 81.001 de ses trois parts et la cle de totalisation des parts Urssaf et chomage (`Versement.codes81`) ; la

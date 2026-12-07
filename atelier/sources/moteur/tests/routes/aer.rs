@@ -20,7 +20,7 @@ fn colonne(numero: &str, debut: &str, fin: &str, cachets: u32) -> Ligne {
 #[test]
 fn l_attestation_se_compare_a_la_paie_de_son_contrat() {
     let (r, c) = rejouer("treteaux-du-banc", &crate::outils::dossier_de_test("aer", "treteaux"));
-    let ctx = droit::contexte::Contexte::nouveau(&c, Some(r.fin.expect("un scenario sans geste").jour_de_paris())).unwrap();
+    let ctx = mur::contexte(&c, Some(r.fin.expect("un scenario sans geste").jour_de_paris())).unwrap();
     let departs = envois::journal::lu(&c).unwrap().departs;
     let Ok((_, paies)) = documents::ecrire_documents::paies_aux_numeros_declares(&ctx, &engagement::variables::variables_de_la_compagnie(&c), crate::outils::le_mois("2026-11"), None, &departs) else {
         panic!("les paies de novembre ne se lisent pas")
@@ -57,7 +57,7 @@ fn l_attestation_se_compare_a_la_paie_de_son_contrat() {
 fn la_page_des_droits_lit_l_aer() {
     let (r, c) = rejouer("treteaux-du-banc", &crate::outils::dossier_de_test("aer", "droits"));
     let jour = r.fin.expect("un scenario sans geste").jour_de_paris();
-    let ctx = droit::contexte::Contexte::nouveau(&c, Some(jour)).unwrap();
+    let ctx = mur::contexte(&c, Some(jour)).unwrap();
     let novembre = crate::outils::le_mois("2026-11");
     let dsn = socle::fichiers::NomDeFichier::lire(&format!("DSN_{}.dsn", novembre.etiquette())).unwrap();
     let octets = documents::sorties_du_mois::SortiesDuMois::du_mois(&c, novembre).unwrap().octets(documents::PieceDuMois::Dsn.dossier(), &dsn).unwrap().expect("la DSN de novembre");

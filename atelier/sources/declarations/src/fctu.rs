@@ -442,7 +442,7 @@ ou un annule.",
 
     let fin_jour = fin.fin;
     let ctx = &ctx.au(&fin_jour)?;
-    let orgs = ctx.organismes()?;
+    let orgs = mur::organismes(ctx)?;
     // UNE SEULE FICHE, celle que la DSN mensuelle du mois de la fin lit (`dsn::bar_du`) : la fiche au dernier jour de ce
     // mois. L'en-tete, l'etablissement et le bareme du mois (celui de l'etablissement du salarie) la lisent ; la licence,
     // elle, est celle en vigueur au jour de la fin du contrat (`ctx.licence(&fin_jour)`, plus bas).

@@ -774,7 +774,7 @@ mod tests {
 
     impl Monde {
         fn ctx(&self) -> Contexte {
-            Contexte::nouveau(&self.racine, None).unwrap()
+            mur::contexte(&self.racine, None).unwrap()
         }
 
         fn coffre_a(&self) -> Coffre {

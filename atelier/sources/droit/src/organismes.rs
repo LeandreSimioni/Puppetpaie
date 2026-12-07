@@ -1,4 +1,4 @@
-//! LES ORGANISMES ET LES CONTRATS DE LA DSN d'une compagnie, composes a une date (`Contexte::organismes`) : ce que la
+//! LES ORGANISMES ET LES CONTRATS DE LA DSN d'une compagnie, composes a une date (`mur::organismes`) : ce que la
 //! DSN, les signalements, l'amorcage et le contrat ecrit lisent des organismes.
 //!
 //! Tout se compose a la date lue, depuis les textes livres et la configuration de cette date :
@@ -31,7 +31,7 @@ use socle::fichiers::CheminRelatif;
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("organismes-base.json");
 use socle::echec::R;
 
-use crate::contexte::{Contexte, ORGANISMES};
+use crate::contexte::Contexte;
 use crate::fiche::{Datee, Idcc, Lue, Piece};
 use crate::source::{forme_notee, Fondement};
 
@@ -695,15 +695,6 @@ impl<'de> Deserialize<'de> for Saisies {
     }
 }
 
-/// LA LECTURE DE `config/organismes.json`, la seule ; absent, il ne dit rien.
-pub fn fichier_organismes(ctx: &Contexte) -> R<FichierOrganismes> {
-    let p = ORGANISMES.dans(&ctx.racine);
-    if !p.is_file() {
-        return Ok(FichierOrganismes::default());
-    }
-    crate::fiche::lire_fichier(&p, ORGANISMES.texte())
-}
-
 /// Le numero d'une reference d'adhesion (S21.G00.15.005) : une reference qui n'en est pas un se refuse.
 fn numero_de_reference(reference: &ReferenceDAdhesion) -> R<u32> {
     reference.as_str().parse::<u32>().map_err(|_| {
@@ -711,12 +702,12 @@ fn numero_de_reference(reference: &ReferenceDAdhesion) -> R<u32> {
     })
 }
 
-/// Ce que la compagnie a saisi, a la date du contexte (rien s'il n'y a rien), et les identifiants d'adhesion qu'une
+/// Ce que la compagnie a saisi dans `fichier` (`config/organismes.json`, que le mur lit : `mur::fichier_organismes`), a
+/// la date du contexte (rien s'il n'y a rien), et les identifiants d'adhesion qu'une
 /// periode quelconque du fichier porte. Le fichier ne porte que ce qu'aucun texte ne donne : de lui ne se lisent que les
 /// adhesions, et une adhesion qui recopie un contrat qu'un texte donne entier (`donnes_par_un_texte`) n'est pas une
 /// saisie, sous quelque convention qu'on lise. Son identifiant reste pris : il a pu partir dans une DSN.
-pub fn saisis(ctx: &Contexte) -> R<(Vec<Adhesion>, Vec<u32>)> {
-    let fichier = fichier_organismes(ctx)?;
+pub fn saisis(ctx: &Contexte, fichier: &FichierOrganismes) -> R<(Vec<Adhesion>, Vec<u32>)> {
     let Some(liste) = fichier.adhesions_prevoyance.as_deref() else { return Ok((Vec::new(), Vec::new())) };
     let prises = liste
         .iter()

@@ -2682,7 +2682,7 @@ fn paie_rappelee(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaComp
         return s.paies.into_iter().nth(j).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"));
     }
     match crate::importe::Importe::de(o.clone())? {
-        Some(imp) if imp.paies().contains_key(&r) => crate::ecarts::calculee(compagnie, &imp, r, rappels),
+        Some(imp) if imp.paies().contains_key(&r) => crate::ecarts::calculee(ctx, compagnie, &imp, r, rappels),
         _ => Err(socle::refus!("{} n'est pas un mois que ce contrat a payé", r.libelle(socle::mois::Graphie::Accentuee))),
     }
 }

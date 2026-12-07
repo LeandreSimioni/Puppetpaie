@@ -257,7 +257,7 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
 
     // Les adhesions prevoyance que le contrat designe, et elles seules -- sauf
     // au changement de logiciel, qui n'affilie rien.
-    let orgs = ctx.organismes()?;
+    let orgs = mur::organismes(ctx)?;
     let rattachees: HashSet<droit::organismes::ReferenceDAdhesion> = if changement {
         HashSet::new()
     } else {

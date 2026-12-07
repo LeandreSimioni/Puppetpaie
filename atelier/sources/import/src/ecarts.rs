@@ -315,7 +315,9 @@ fn rapports(ctx: &Contexte, deja: &RegistreLu<BTreeSet<EmpreinteCourte>>) -> R<R
         RegistreLu::Illisible(_) => false,
     };
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
-    let comparaisons: Vec<Comparaison> = importes.iter().flat_map(|i| engagement::ecarts::comparer(compagnie, i, &comparee)).collect();
+    // La compagnie telle que le geste l'a ecrite jusqu'ici (l'import pose ses fiches) : chaque paie se refait sur elle.
+    let relu = mur::relu(ctx)?;
+    let comparaisons: Vec<Comparaison> = importes.iter().flat_map(|i| engagement::ecarts::comparer(&relu, compagnie, i, &comparee)).collect();
     // UNE PAIE COMPAREE AVEC CE QUI N'EST QUE PROPOSE (l'effectif d'une annee que la compagnie n'a pas dit :
     // `Comparaison::effectif_propose`) n'entre pas au registre pour de bon : elle se compare de nouveau tant que la
     // compagnie n'a pas ecrit sa valeur, et ses rapports deja notes ne se notent pas deux fois (leur registre).

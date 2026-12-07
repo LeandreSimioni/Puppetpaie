@@ -57,7 +57,7 @@ pub(crate) fn contexte(o: &Options) -> R<Contexte> {
     if compagnie::installation::en_reprise(&racine) {
         return Err(socle::echec::erreur(socle::echec::Classe::Refuse, "Cette compagnie est en cours de reprise : finir ou abandonner la reprise d'abord."));
     }
-    Contexte::nouveau(&racine, o.date)
+    mur::contexte(&racine, o.date)
 }
 
 /// LA COMPAGNIE QU'OUVRE LA ROUTE `route` (servie par la porte, `servir`, ou par l'etat garde de la fenetre,

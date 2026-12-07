@@ -1012,7 +1012,7 @@ fn hors_livraison(rel: &CheminRelatif) -> bool {
 /// Une signature est attendue quand la seule decision sur les papiers de son contrat le dit
 /// (`etapes::papiers_qui_attendent`), au jour du dernier geste rejoue (`fin`).
 fn courriels_gardes(racine: &Path, fin: Option<Moment>) -> R<std::collections::HashSet<String>> {
-    let ctx = droit::contexte::Contexte::nouveau(racine, fin.map(|m| m.jour_de_paris()))?;
+    let ctx = mur::contexte(racine, fin.map(|m| m.jour_de_paris()))?;
     let journal = envois::journal::lu(racine)?;
     let (attendent, illisibles) = crate::etapes::papiers_qui_attendent(&ctx, &engagement::variables::variables_de_la_compagnie(racine), &journal.departs)?;
     if !illisibles.is_empty() {

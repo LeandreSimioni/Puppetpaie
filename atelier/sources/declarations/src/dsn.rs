@@ -3329,7 +3329,7 @@ pub fn versement_ecrit(ctx: &Contexte, p: &Paie, mois: Mois) -> R<VersementEcrit
     let ctx = &ctx.du_mois(mois)?;
     let ent = &ctx.entreprise;
     let nic = bareme::etablissement_de(ent, &p.salarie)?;
-    let orgs = ctx.organismes()?;
+    let orgs = mur::organismes(ctx)?;
     let bar = bar_du(ctx, &orgs, &nic, mois)?;
     let mut bar_de = |m: Mois| -> R<std::sync::Arc<BaremeDuMois>> { Ok(std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m)?)) };
     let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(mois)?);
@@ -5049,7 +5049,7 @@ pub fn assiettes_des_ctp(ctx: &Contexte, paies: &[Paie], mois: Mois, nic: &Nic, 
     }
     let ctx = &ctx.du_mois(mois)?;
     let ent = &ctx.entreprise;
-    let orgs = ctx.organismes()?;
+    let orgs = mur::organismes(ctx)?;
     let bar = bar_du(ctx, &orgs, nic, mois)?;
     let refs: Vec<&Paie> = paies.iter().flat_map(|p| p.elementaires()).collect();
     let lignes = lignes_bordereau(&refs, &orgs, ent, nic, &bar, None, None, None, mois, &Seuils::du_mois(ctx, mois)?)?;
@@ -5467,7 +5467,7 @@ fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie,
     let mut m = mois.precedent();
     while m >= premier_mois {
         // La compagnie telle qu'a la fin du mois declare (l'entreprise, ses etablissements) ; la fiche, celle que la paie declaree a lue.
-        let ctx_m = Contexte::nouveau(&ctx.racine, Some(m.dernier_jour()))?;
+        let ctx_m = ctx.a_la_date(m.dernier_jour());
         if let Some(declaree) = engagement::etats::paie_declaree(&ctx_m, compagnie, v.objet(), departs, m)? {
             // Les autres contrats du salarie declares ce mois-la : le code emplois multiples (40.036) s'ecrit avec eux.
             let mut autres = Vec::new();
@@ -5725,7 +5725,7 @@ par periode, n'est pas faite par le logiciel. Rien n'est ecrit.",
     let nics_courant_d_abord: Vec<Nic> = std::iter::once(nic.clone()).chain(ent0.nics()?.into_iter().filter(|n| *n != nic)).collect();
     // Ce qui est parti, et les engagements du mois : le bloc 40 declare de chaque contrat se lit dans sa version (`bloc_40_declare`).
     let etats_du_mois = engagement::etats::tels_qu_ecrits(ctx, mois, departs)?;
-    let orgs = ctx.organismes()?;
+    let orgs = mur::organismes(ctx)?;
     let debut_mois = mois.premier_jour();
     // La version de la norme suit le mois principal declare (`norme-dsn-base.json`, une inference : sa `note`) ; un
     // mois que la donnee ne couvre pas refuse ici, avant tout calcul. Un annule-et-remplace prend celle de son mois.
@@ -6533,7 +6533,7 @@ mod tests {
             }],
         };
         socle::ecriture::ecrire_json(&cfg.join("casc-svp.json"), &notee, 0).unwrap();
-        Contexte::nouveau(&racine, Some(j("2026-09-27"))).unwrap()
+        mur::contexte(&racine, Some(j("2026-09-27"))).unwrap()
     }
 
     fn orgs_casc() -> Organismes {

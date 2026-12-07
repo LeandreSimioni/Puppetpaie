@@ -109,9 +109,7 @@ impl<'a> HorlogeFictive<'a> {
 
     /// Un contexte AU JOUR JOUE (`date` et `aujourdhui`).
     fn contexte(&self) -> R<Contexte> {
-        let mut ctx = Contexte::nouveau(self.racine, Some(self.jour))?;
-        ctx.aujourdhui = self.jour;
-        Ok(ctx)
+        mur::contexte_au_jour(self.racine, self.jour)
     }
 }
 

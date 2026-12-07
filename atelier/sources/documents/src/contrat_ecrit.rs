@@ -191,7 +191,7 @@ struct Organismes {
 
 impl Organismes {
     fn lire(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise) -> R<Organismes> {
-        Ok(Organismes { compagnie: ctx.organismes()?, idcc: ent.idcc.clone() })
+        Ok(Organismes { compagnie: mur::organismes(ctx)?, idcc: ent.idcc.clone() })
     }
 
     /// L'organisme de ce siret : son nom, et l'adresse que la donnee livree lui donne.

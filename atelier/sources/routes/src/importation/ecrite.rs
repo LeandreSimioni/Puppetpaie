@@ -686,7 +686,7 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
     let relu;
     let ctx = if matricules.ecrit() {
         matricules.ecrire(ctx, note)?;
-        relu = Contexte::nouveau(&ctx.racine, Some(ctx.date))?.au(&ctx.lue_au)?;
+        relu = mur::relu(ctx)?.au(&ctx.lue_au)?;
         &relu
     } else {
         ctx
@@ -737,7 +737,7 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
     let mut avertissements: Vec<String> = Vec::new();
 
     // Les engagements importes, avec les fiches telles qu'elles sont MAINTENANT.
-    let frais = Contexte::nouveau(&ctx.racine, None)?;
+    let frais = mur::contexte(&ctx.racine, None)?;
     let par_nir = fiches_par_nir(&frais);
     let le = aujourdhui;
     let AEcrire { importes_avant_vide, engagements, contrats_avant, comptes, mut par_cle, avant } = a_ecrire(ctx, imp, &|n| Ok(par_nir.get(n).cloned()), le)?;
@@ -979,7 +979,7 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
         for nom in &noms {
             std::fs::copy(copies.join(nom), relu.join(nom)).map_err(|e| en_os(&e, &copies.join(nom)))?;
         }
-        let frais_avant = Contexte::nouveau(&ctx.racine, None)?;
+        let frais_avant = mur::contexte(&ctx.racine, None)?;
         crate::importation::bulletins::lire_dossier(&frais_avant, &relu, &deposes, choisie, |lu| Ok(lu.ap))
     };
     let mut imp = match relire() {
@@ -1019,7 +1019,7 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     reponse.depots_repris = Some(depots_attestes_au_journal(ctx)?);
     // Ce que les DSN reprises disent de la configuration hors de la fiche (le taux AT/MP, les organismes), lu avec les
     // fiches telles que l'import les a ecrites.
-    let frais = Contexte::nouveau(&ctx.racine, Some(ctx.date))?;
+    let frais = mur::relu(ctx)?;
     let mut faits = crate::importation::parametrage::parametrer(&frais);
     // La nature des contrats repris des permanents, quand leur DSN reprise la dit.
     faits.extend(crate::importation::nature::dire_depuis_les_dsn(&ctx.racine, &ctx.date)?);
@@ -1061,7 +1061,7 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     // (la note `titre_propose`), ou les pieces ne portent que son numero d'objet ; le contrat imprime le titre, la phrase
     // le dit. Lu dans les fiches telles que l'import les a ecrites.
     let (mut proposes, mut sans_titre) = (0, 0);
-    let frais = Contexte::nouveau(&ctx.racine, Some(ctx.date))?;
+    let frais = mur::relu(ctx)?;
     {
         for sp in frais.spectacles.values().filter(|sp| !sp.archivee()) {
             if sp.titre.portee().is_some_and(|t| t.trim().eq_ignore_ascii_case(import::proposee::A_COMPLETER)) {
