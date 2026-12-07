@@ -1926,7 +1926,7 @@ intermittent : ses tranches sont mensuelles"
 }
 
 /// CHAQUE MODIFICATION D'UNE COTISATION DE LA DSN QUE LE SOCLE LIVRE ECRIT DANS UNE CATEGORIE NOMME UNE COTISATION QU'IL
-/// DECLARE, verifie a sa lecture (`forme_bareme::lire_le_socle`, `socle_seul`), comme la surcouche de la compagnie a sa
+/// DECLARE, verifie a sa lecture (`forme_bareme::lire_le_socle`), comme la surcouche de la compagnie a sa
 /// fusion (`contexte::modifier_cotisations`) : une modification qui ne nomme rien ne s'appliquerait a rien, sans rien dire
 /// (`bareme_cadre`). Les sections lues : `par_categorie` (la categorie, et chacun de ses statuts) et la couche de chaque
 /// convention (`par_convention.<idcc>.bareme.par_categorie`, ses statuts). La pile d'un statut : le corps (un statut du

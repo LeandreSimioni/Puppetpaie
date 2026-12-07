@@ -3,8 +3,8 @@
 //! (`LigneCotisation`, `Paie`), la reduction generale, le seuil de SMIC et la
 //! deduction forfaitaire, puis `calculer` lui-meme (§7).
 
-use std::collections::{BTreeMap, HashMap};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 
 use droit::bareme::{bareme_applique, SANTE_SUSPENSION, SANTE_SUSPENSION_MAINTENUE, SANTE_SUSPENSION_SUSPENDUE};
@@ -1193,10 +1193,8 @@ fn pss_du_contexte(ctx: &Contexte) -> impl Fn(socle::mois::Annee) -> socle::eche
     move |a| ctx.plafond_securite_sociale(a)
 }
 
-/// `bareme_applique(&ctx.bareme(fin), sal, nat, fin, caisse)`, garde : la pile ne
-/// depend que des fichiers du bareme, de la fiche Employeur, du salarie, de
-/// la nature, de la caisse de conges et du jour. Un mois et ses mois anterieurs la recomposaient a
-/// chaque paie, et c'etait l'essentiel du temps de calcul.
+/// La pile d'un salarie : `bareme_applique` sur le bareme du jour `fin` de la compagnie (son epoque,
+/// `droit::contexte::EpoquesDuBareme`), pour sa nature, sa caisse de conges et son statut.
 pub(crate) fn bareme_du_salarie(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool) -> R<Arc<Pile>> {
     pile(ctx, sal, nat, fin, caisse, cpf_cdd, majoration, false)
 }
@@ -1220,18 +1218,9 @@ pub(crate) fn bareme_pour_ranger(ctx: &Contexte, sal: &SalarieDuContrat, nat: &N
 }
 
 fn pile(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool, taux_lus: bool) -> R<Arc<Pile>> {
-    type Cache = Mutex<HashMap<String, Arc<Pile>>>;
-    static CACHE: OnceLock<Cache> = OnceLock::new();
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    let cle = format!("{}|{}|{}|{:?}|{}|{}|{}|{}|{}", ctx.empreinte_bareme(fin)?, fin.iso(), nat.cle, sal, nat.mensuelle(), caisse, cpf_cdd, majoration, taux_lus);
-    if let Some(v) = cache.lock().unwrap().get(&cle) {
-        return Ok(v.clone());
-    }
     let ent = droit::bareme::EntrepriseLue { taux_lus, ..ctx.entreprise_lue(fin)? };
     let partage = ctx.bareme_lu(fin, &ent)?;
-    let bar = Arc::new(bareme_applique(&partage, &ent,sal, nat, Some(fin), caisse, cpf_cdd, majoration)?);
-    socle::fichiers::ranger(cache, cle, bar.clone());
-    Ok(bar)
+    Ok(Arc::new(bareme_applique(&partage, &ent, sal, nat, Some(fin), caisse, cpf_cdd, majoration)?))
 }
 
 /// La fiche salarie telle qu'elle vaut pour l'engagement `eng`, emploi compris (`emplois::emploi_de`). Un contrat

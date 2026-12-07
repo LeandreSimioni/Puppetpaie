@@ -126,35 +126,17 @@ struct Entree<T> {
 }
 
 /// LA LECTURE EN COURS : le jour ou le bareme se lit, l'organisation patronale de la compagnie (un accord la lie peut-etre
-/// plus tot), et le `depuis` de chaque valeur datee retenue.
+/// plus tot), le `depuis` de chaque valeur datee retenue, et celui de chaque valeur datee vue.
 struct Lecture {
     jour: socle::date::Jour,
     organisation: Option<OrganisationPatronale>,
     retenues: Vec<socle::date::Jour>,
+    vues: Vec<socle::date::Jour>,
 }
 
 thread_local! {
+    /// Pose par la seule `lire_le_socle`, le temps d'une lecture.
     static LECTURE: std::cell::RefCell<Option<Lecture>> = const { std::cell::RefCell::new(None) };
-}
-
-/// LE BAREME `texte` LU A `jour` : chaque valeur datee y vaut ce qu'elle vaut ce jour-la (la plus recente dont le
-/// `depuis` ne depasse pas `jour` ; a meme date, la derniere ecrite ; la valeur sans `depuis` vaut de tout temps), et le
-/// `depuis` de chacune de celles qui s'appliquent est rendu, du plus ancien au plus recent, sans doublon (« règle du
-/// JJ/MM/AAAA » d'une paie). Une valeur qui n'existe pas encore ne se devine pas : la lecture refuse.
-pub(crate) fn lire_au<T: serde::de::DeserializeOwned>(
-    texte: &str,
-    jour: &socle::date::Jour,
-    organisation: Option<&OrganisationPatronale>,
-    phrase: &str,
-) -> socle::echec::R<(T, Vec<socle::date::Jour>)> {
-    socle::compteurs::compter(socle::compteurs::Compteur::BaremesDecodes);
-    LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, organisation: organisation.cloned(), retenues: Vec::new() }));
-    let lu = socle::forme::lire_texte::<T>(texte, phrase);
-    let lecture = LECTURE.with(|l| l.borrow_mut().take());
-    let mut retenues = lecture.ok_or_else(|| socle::echec::refus("La lecture du barème a perdu ses dates : le signaler au développeur."))?.retenues;
-    retenues.sort();
-    retenues.dedup();
-    Ok((lu?, retenues))
 }
 
 /// Les champs qui se datent : `#[serde(deserialize_with = "datee::…")]`.
@@ -202,6 +184,7 @@ pub(crate) mod datee {
             datees.push((depuis, e.valeur));
         }
         datees.sort_by_key(|(j, _)| *j);
+        lecture.vues.extend(datees.iter().filter_map(|(j, _)| *j));
         let jour = lecture.jour;
         let (depuis, v) = datees
             .into_iter()
@@ -1874,35 +1857,33 @@ forme! {
 /// La phrase du refus d'un socle livre que le moteur ne sait pas lire, la cle a part.
 const SOCLE_ILLISIBLE: &str = "Le barème de l'année porte une clé ou une valeur que le moteur ne sait pas lire : le signaler au développeur.";
 
-/// LE SOCLE LIVRE `socle` LU A `jour` (`lire_au`), pour la compagnie adherente de `organisation` (la case de
-/// sa fiche, un alias peut-etre) : elle se reconnait d'abord dans ce socle (`socle_seul`, `Pile::organisation`, la seule
-/// porte), et le socle se lit avec sa cle, celle que nomment les signataires d'un accord (`minima::signataire`). Une
-/// organisation que le socle ne couvre pas n'est signataire d'aucun accord (le bareme la refuse ensuite,
-/// `contexte::controler_organisation_patronale`).
-pub(crate) fn lire_le_socle(socle: crate::contexte::SocleLivre, jour: &socle::date::Jour, organisation: Option<&OrganisationPatronale>) -> socle::echec::R<(Pile, Vec<socle::date::Jour>)> {
-    let cle = match organisation {
-        Some(o) => socle_seul(socle, jour.annee())?.organisation(o).map(|(k, _)| k.clone()),
-        None => None,
+/// LE SOCLE LIVRE `socle` LU A `jour`, UNE EPOQUE DU BAREME (`contexte::EpoquesDuBareme`), pour la compagnie adherente
+/// de l'organisation patronale `organisation` telle que le socle la reconnait (`Pile::organisation`, la seule porte : sa
+/// cle, celle que nomment les signataires d'un accord, `minima::signataire`). Chaque valeur datee y vaut ce qu'elle vaut
+/// ce jour-la (la plus recente dont le `depuis` ne depasse pas `jour` ; a meme date, la derniere ecrite ; la valeur sans
+/// `depuis` vaut de tout temps) ; une valeur qui n'existe pas encore ne se devine pas : la lecture refuse.
+pub(crate) fn lire_le_socle(socle: crate::contexte::SocleLivre, jour: &socle::date::Jour, organisation: Option<&OrganisationPatronale>) -> socle::echec::R<SocleLu> {
+    socle::compteurs::compter(socle::compteurs::Compteur::BaremesDecodes);
+    LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, organisation: organisation.cloned(), retenues: Vec::new(), vues: Vec::new() }));
+    let lu = socle::forme::lire_texte::<Pile>(socle.texte(), SOCLE_ILLISIBLE);
+    let lecture = LECTURE.with(|l| l.borrow_mut().take()).ok_or_else(|| socle::echec::refus("La lecture du barème a perdu ses dates : le signaler au développeur."))?;
+    let pile = lu?;
+    crate::bareme::modifications_qui_nomment(&pile)?;
+    let jours = |mut j: Vec<socle::date::Jour>| {
+        j.sort();
+        j.dedup();
+        j
     };
-    let lu: (Pile, Vec<socle::date::Jour>) = lire_au(socle.texte(), jour, cle.as_ref(), SOCLE_ILLISIBLE)?;
-    crate::bareme::modifications_qui_nomment(&lu.0)?;
-    Ok(lu)
+    Ok(SocleLu { pile: std::sync::Arc::new(pile), retenues: jours(lecture.retenues), vues: jours(lecture.vues) })
 }
 
-/// LE SOCLE LIVRE `socle` LU SEUL au 1er janvier de `an`, sans organisation, garde pour le processus (une
-/// donnee livree) : ce contre quoi une organisation patronale se reconnait (`Pile::organisation`) avant que le bareme se
-/// lise avec elle, et sans le taux AT/MP de la compagnie.
-pub(crate) fn socle_seul(socle: crate::contexte::SocleLivre, an: Annee) -> socle::echec::R<std::sync::Arc<Pile>> {
-    type Cache = std::sync::Mutex<std::collections::HashMap<String, socle::fichiers::Notee<std::sync::Arc<Pile>>>>;
-    static CACHE: std::sync::OnceLock<Cache> = std::sync::OnceLock::new();
-    let cache = CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
-    let cle = format!("{}|{}", socle.annee(), an);
-    socle::fichiers::garde_notee(cache, cle, || {
-        let jour = an.premier_jour();
-        let pile: Pile = lire_au(socle.texte(), &jour, None, SOCLE_ILLISIBLE)?.0;
-        crate::bareme::modifications_qui_nomment(&pile)?;
-        Ok(std::sync::Arc::new(pile))
-    })
+/// UNE EPOQUE DU SOCLE LUE (`lire_le_socle`) : la pile ; le `depuis` de chaque valeur datee qui s'y applique (« règle du
+/// JJ/MM/AAAA » d'une paie) ; et celui de chaque valeur datee que la lecture a vue, appliquee ou non : les jours ou le
+/// socle change, qui bornent les epoques. Du plus ancien au plus recent, sans doublon.
+pub(crate) struct SocleLu {
+    pub pile: std::sync::Arc<Pile>,
+    pub retenues: Vec<socle::date::Jour>,
+    pub vues: Vec<socle::date::Jour>,
 }
 
 /// LA SURCOUCHE DE LA COMPAGNIE `fichier` : la phrase d'un refus dit ce que la compagnie corrige, la cle a part.

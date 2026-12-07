@@ -2387,7 +2387,7 @@ crate::cle_opaque! {
 
 /// La compagnie adherente de `organisation` l'est-elle d'une organisation d'employeurs signataire de l'accord ?
 /// `organisation` est la cle que le bareme reconnait (`forme_bareme::Pile::organisation`, la seule porte :
-/// `Contexte::organisation_reconnue`, `forme_bareme::lire_le_socle`) ; les signataires s'ecrivent par ces cles.
+/// `Contexte::organisation_reconnue`, `contexte::EpoquesDuBareme`) ; les signataires s'ecrivent par ces cles.
 pub fn signataire(accord: &Convention, organisation: Option<&OrganisationPatronale>) -> bool {
     organisation.is_some_and(|o| accord.signataires.iter().flatten().any(|x| x == o))
 }

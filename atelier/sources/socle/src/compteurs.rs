@@ -32,7 +32,7 @@ crate::noms_fermes! {
         FichiersAbsents = "fichiers absents",
         /// La date et la taille d'un fichier demandees (`fichiers::signature`).
         Signatures = "signatures",
-        /// Un bareme decode a une date (`droit::forme_bareme::lire_au`).
+        /// Un bareme decode a une date (`droit::forme_bareme::lire_le_socle`).
         BaremesDecodes = "baremes decodes",
         /// Le catalogue des rubriques de la compagnie demande (`droit::catalogue::catalogue`).
         CataloguesDesRubriques = "catalogues des rubriques",
