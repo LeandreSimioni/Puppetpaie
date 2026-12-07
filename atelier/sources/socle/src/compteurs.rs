@@ -38,11 +38,8 @@ crate::noms_fermes! {
         CataloguesDesRubriques = "catalogues des rubriques",
         /// Les engagements d'un fichier de mois construits (`engagement::engagements`).
         EngagementsDUnMoisConstruits = "engagements d'un mois construits",
-        /// Une paie validee relue en sa forme de calcul (`engagement::etats::Valide::paie`, `paie_validee_relue`).
+        /// Une paie validee relue en sa forme de calcul (`engagement::etats::Valide::paie`).
         PaiesValideesRelues = "paies validees relues",
-        /// Une paie validee relue pendant le calcul d'une paie (`CalculDUnePaie`) : un calcul recoit les paies d'avant de
-        /// son salarie (`engagement::variables::VariablesDUnePaie`), il n'en relit aucune.
-        PaiesValideesReluesPendantUnCalcul = "paies validees relues pendant un calcul",
         /// Une piece gardee relue : une DSN du disque de la compagnie (importee, ou dans les sorties d'un mois, deposee ou
         /// a deposer) relue, pour un avertissement, un taux, sa trace, un import (`declarations::dsn_lue::relire`,
         /// `lire_une_dsn`) ; pas celle qu'on vient de fabriquer, encore en memoire, ni son controle avant le depot.
@@ -186,18 +183,6 @@ pub(crate) fn fichier_ouvert() {
         g.compteurs.valeurs[rang(Compteur::FichiersOuverts)] += 1;
         if g.calculs > 0 {
             g.compteurs.valeurs[rang(Compteur::FichiersOuvertsPendantUnCalcul)] += 1;
-        }
-    });
-}
-
-/// UNE PAIE VALIDEE RELUE EN SA FORME DE CALCUL : elle compte, et, pendant le calcul d'une paie, elle compte aussi la.
-/// Seule la relecture d'une paie validee l'appelle (`engagement::etats::Valide::paie`).
-pub fn paie_validee_relue() {
-    GESTE.with(|g| {
-        let mut g = g.borrow_mut();
-        g.compteurs.valeurs[rang(Compteur::PaiesValideesRelues)] += 1;
-        if g.calculs > 0 {
-            g.compteurs.valeurs[rang(Compteur::PaiesValideesReluesPendantUnCalcul)] += 1;
         }
     });
 }

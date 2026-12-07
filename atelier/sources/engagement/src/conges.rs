@@ -776,12 +776,6 @@ pub(crate) fn paies_versees(ctx: &Contexte, mois: Mois, cle: &IdSalarie) -> R<Ve
     crate::etats::paies_du_salarie(ctx, mois, &cle_de_fiche(ctx, cle)?)
 }
 
-/// Ce qui a ete verse au salarie `cle` dans un mois de l'annee avant `mois`, tel que le calcul de sa paie le recoit
-/// (`VariablesDUnePaie::versees`).
-fn versees_de<'a>(ctx: &'a Contexte, v: &'a VariablesDUnePaie, mois: Mois, cle: &'a IdSalarie) -> impl Fn(Mois) -> R<Vec<PaieAnterieure>> + 'a {
-    move |m| Ok(v.versees(mois, &cle_de_fiche(ctx, cle)?, m)?.clone())
-}
-
 /// LE BRUT VERSE AU SALARIE `cle` EN `mois` : la somme des bruts de ses paies validees et reprises (`paies_versees`) ;
 /// `None` : une paie reprise de ce mois ne dit pas son brut (`importe::PaieVersee::brut`), et rien ne le remplace.
 /// Aucune paie, `Some(0)` : le lecteur qui distingue un mois sans paie d'un mois paye zero lit `paies_versees`.
@@ -816,7 +810,7 @@ pub(crate) fn dfs_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, moi
         cumule: "la déduction forfaitaire spécifique déjà pratiquée",
         case: droit::fiche::CaseCumulsReprise::DeductionForfaitaire,
     };
-    cumul_de_l_annee(ctx, mois, cle, &versees_de(ctx, v, mois, cle), Montant::ZERO, de, |r| r.deduction_forfaitaire, &cumul)
+    cumul_de_l_annee(ctx, mois, cle, &|m| v.versees(m), Montant::ZERO, de, |r| r.deduction_forfaitaire, &cumul)
 }
 
 /// CE QUE LA COMPAGNIE A PRIS EN CHARGE DES TRAJETS DU SALARIE `cle` DANS LES MOIS DE L'ANNEE CIVILE, strictement avant
@@ -987,7 +981,7 @@ pub(crate) fn plafonds_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie
         // § 1250) ne se calcule pas ici et son refus ne ferme rien (`etats::paies_validees_regularisees`) ; les reprises
         // n'entrent pas (ci-dessus). Une paie qui se regularise et ne se calcule pas refuse : la regularisation a besoin
         // de sa valeur.
-        let paies = v.regularisees(mois, &cle, m).map_err(|e| {
+        let paies = v.regularisees(m).map_err(|e| {
             e.reformuler(|e| format!(
                 "Régularisation du plafond de {} : les paies de {} ne se lisent pas ({}). Le plafond se régularise sur \
 toute l'année (CSS R. 242-2, II) : sans ce mois, rien n'est calculé.",
@@ -995,7 +989,7 @@ toute l'année (CSS R. 242-2, II) : sans ce mois, rien n'est calculé.",
             ))
         })?;
         for p in paies {
-            crate::calcul::ajouter_a_l_annee(&mut annee, p)?;
+            crate::calcul::ajouter_a_l_annee(&mut annee, &p)?;
         }
     }
     Ok(annee)
@@ -1022,7 +1016,7 @@ pub(crate) fn retraite_des_mois_anterieurs(
     let mut annee = droit::plafond::AnneeAnterieure::sous_le_plafond_annuel(plafond_annuel);
     let cle = cle_de_fiche(ctx, cle)?;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
-        let paies = v.intermittentes(mois, &cle, m).map_err(|e| {
+        let paies = v.intermittentes(m).map_err(|e| {
             e.reformuler(|e| format!(
                 "Retraite complémentaire de {} sur l'année : les paies de {} ne se lisent pas ({}). Ses tranches se comptent \
 sur les plafonds de l'année (Audiens, Paramètres) : sans ce mois, rien n'est calculé.",
@@ -1030,7 +1024,7 @@ sur les plafonds de l'année (Audiens, Paramètres) : sans ce mois, rien n'est c
             ))
         })?;
         for p in paies {
-            crate::calcul::ajouter_a_la_retraite_de_l_annee(&mut annee, p)?;
+            crate::calcul::ajouter_a_la_retraite_de_l_annee(&mut annee, &p)?;
         }
     }
     Ok(annee)
@@ -1107,7 +1101,7 @@ pub(crate) fn exonere_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie,
         cumule: "le montant net des heures en plus déjà exonéré d'impôt",
         case: droit::fiche::CaseCumulsReprise::HeuresEnPlusExonerees,
     };
-    cumul_de_l_annee(ctx, mois, cle, &versees_de(ctx, v, mois, cle), Montant::ZERO, de, |r| r.heures_en_plus_exonerees, &cumul)
+    cumul_de_l_annee(ctx, mois, cle, &|m| v.versees(m), Montant::ZERO, de, |r| r.heures_en_plus_exonerees, &cumul)
 }
 
 /// CE QU'UN CUMUL DE L'ANNEE DIT DE LUI DANS SES REFUS : ce qu'il compte (`qui`), sa regle (`regle`), ce qu'une paie

@@ -3298,29 +3298,15 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
     let _comme_a_la_validation = crate::etats::CommeALaValidation::ouvrir(ctx, data)?;
     let lignes: LignesPermanent = &crate::conges::lignes_du_mois;
     let (engs, dits) = engagements(ctx, data, lignes, lecture)?;
-    // Chaque paie recoit ce qu'elle sait de son salarie (`variables::variables_de_la_paie`), dont les paies des cartes
-    // valides qui la precedent dans le mois (le plafond, la deduction forfaitaire, la retraite de l'annee) ; une carte
-    // en saisie n'y entre pas pour une autre, comme `engagements` le dit. Les variables se lisent sous le garde de sa
-    // carte (`etats::pour_la_carte`) : ses mois d'avant y sont ceux que sa validation calculera. Hors de ce garde, les
-    // cartes d'un meme salarie payees le meme mois lisent les memes variables, que la premiere a lues.
+    // Chaque paie compte les paies des cartes valides qui la precedent dans le mois (`calcul::calculer_apres` : le
+    // plafond, la deduction forfaitaire, la retraite de l'annee) ; une carte en saisie n'y entre pas pour une autre, comme
+    // `engagements` le dit. Ses mois d'avant, elle les lit par sa porte (`variables::variables_de_la_paie`), sous le
+    // garde de sa carte (`etats::pour_la_carte`) : ce sont ceux que sa validation calculera.
     let mut paies = Vec::new();
     let mut valides: Vec<crate::calcul::Paie> = Vec::new();
-    let mut des_salaries: Vec<crate::variables::VariablesDUnePaie> = Vec::new();
     for (e, carte) in engs.iter().zip(&data.engagements) {
-        let comme_validee = crate::etats::pour_la_carte(mois, carte)?;
-        let paye = e.periode_payee()?.fin().mois_civil();
-        let deja = des_salaries.iter().find(|v| comme_validee.is_none() && v.de(&e.salarie, paye));
-        let variables = match deja {
-            Some(v) => v.apres(valides.clone()),
-            None => {
-                let v = crate::variables::variables_de_la_paie(ctx, e, valides.clone())?;
-                if comme_validee.is_none() {
-                    des_salaries.push(v.clone());
-                }
-                v
-            }
-        };
-        let p = crate::calcul::calculer_apres(ctx, e, &variables)?;
+        let _comme_validee = crate::etats::pour_la_carte(mois, carte)?;
+        let p = crate::calcul::calculer_apres(ctx, e, &crate::variables::variables_de_la_paie(ctx, e), &valides)?;
         if carte.valide.is_some() {
             valides.push(p.clone());
         }

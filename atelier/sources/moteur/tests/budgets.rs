@@ -129,23 +129,17 @@ fn taper_dans_une_case_d_une_carte() {
     exactement("taper dans une case d'une carte", &c, &[(Compteur::PaiesCalculees, 1), (Compteur::FichiersOuvertsPendantUnCalcul, 0)]);
 }
 
-/// OUVRIR UN MOIS OU RIEN N'A CHANGE, une deuxieme fois dans le meme processus : rien ne se calcule, et rien ne
-/// s'ouvre ni ne se relit pendant un calcul.
+/// OUVRIR UN MOIS OU RIEN N'A CHANGE, une deuxieme fois dans le meme processus : rien ne se calcule.
 #[test]
 fn ouvrir_un_mois_ou_rien_n_a_change() {
     let racine = copie("ouvrir");
     ouvrir(&racine, "2026-04");
     let c = ouvrir(&racine, "2026-04");
-    exactement(
-        "ouvrir un mois ou rien n'a change",
-        &c,
-        &[(Compteur::PaiesCalculees, 0), (Compteur::FichiersOuvertsPendantUnCalcul, 0), (Compteur::PaiesValideesReluesPendantUnCalcul, 0)],
-    );
+    exactement("ouvrir un mois ou rien n'a change", &c, &[(Compteur::PaiesCalculees, 0)]);
 }
 
 /// VALIDER UN ENGAGEMENT : un troisieme engagement de Solene Marchetot en mars (un mois deja declare) calcule sa paie,
-/// puis celles de ses mois suivants (ses deux engagements d'avril, valides), et aucune autre ; aucun de ces calculs
-/// n'ouvre un fichier ni ne relit une paie validee : il recoit ses variables (`engagement::variables`).
+/// puis celles de ses mois suivants (ses deux engagements d'avril, valides), et aucune autre.
 #[test]
 fn valider_un_engagement() {
     let racine = copie("valider");
@@ -161,11 +155,6 @@ fn valider_un_engagement() {
     let suivantes = paies_validees_apres(&racine, "2026-03", "MARCHETOT");
     let (_, c) = jouer(&racine, "valider-engagement", json!({"mois": "2026-03", "engagement": r["resultat"]["engagement"]}));
     au_plus("valider un engagement", &c, &[(Compteur::PaiesCalculees, 1 + u64::try_from(suivantes).unwrap())]);
-    exactement(
-        "valider un engagement",
-        &c,
-        &[(Compteur::FichiersOuvertsPendantUnCalcul, 0), (Compteur::PaiesValideesReluesPendantUnCalcul, 0)],
-    );
 }
 
 /// APRES UNE ECRITURE, seulement les mois et les salaries touches : une carte neuve de Basile Ferrand s'ecrit en avril

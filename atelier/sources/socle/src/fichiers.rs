@@ -14,9 +14,8 @@ use std::sync::{Mutex, OnceLock};
 // `est_dossier` et `lister`. Quand un registre est ouvert (`suivre`), chacun
 // y note ce qu'il a vu : l'empreinte du contenu d'un fichier, `absent`, la
 // liste des `.json` d'un dossier. C'est la liste des entrees du calcul
-// (`engagement::empreinte`). Une lecture faite avant le calcul qui s'en sert garde ses notes a part (`noter_a_part`)
-// et les pose quand il s'en sert (`Notees::rejouer`). Les baremes composes gardent ce qu'ils ont lu et le notent quand
-// ils servent (`garde_notee`).
+// (`engagement::empreinte`). Ce qui se garde apres sa lecture (un bareme compose, ce qu'un geste a lu du passe d'un
+// salarie) garde ce qu'il a lu et le note quand il sert (`garde_notee`).
 
 struct Registre {
     racine: PathBuf,
@@ -34,36 +33,6 @@ thread_local! {
 /// est ouvert, et `rendre` redonne celui-ci a son calcul.
 pub fn suivre(racine: &Path, code: &Path) {
     REGISTRE.with(|r| r.borrow_mut().push(Registre { racine: racine.to_path_buf(), code: code.to_path_buf(), entrees: BTreeMap::new() }));
-}
-
-/// CE QU'UNE LECTURE A NOTE SANS LE POSER (`noter_a_part`) : ses entrees, sous le texte de leurs cles. Le calcul qui se
-/// sert de ce qu'elle a lu les pose a son registre (`rejouer`) ; celui qui ne s'en sert pas n'en depend pas.
-#[derive(Clone)]
-pub struct Notees(BTreeMap<String, ValeurLue>);
-
-/// UNE LECTURE DONT LES NOTES SE GARDENT A PART : `lire` se fait sous un registre neuf, de la meme base que celui qui
-/// est ouvert, et ce registre se ferme sans rien poser en dessous ; ses notes sont rendues avec ce qu'elle a lu. Sans
-/// registre ouvert, rien ne se note.
-pub fn noter_a_part<T>(lire: impl FnOnce() -> T) -> (T, Notees) {
-    let base = REGISTRE.with(|r| r.borrow().last().map(|g| (g.racine.clone(), g.code.clone())));
-    let Some((racine, code)) = base else { return (lire(), Notees(BTreeMap::new())) };
-    suivre(&racine, &code);
-    let lu = lire();
-    let entrees = REGISTRE.with(|r| r.borrow_mut().pop().map(|g| g.entrees));
-    (lu, Notees(entrees.into_iter().flatten().collect()))
-}
-
-impl Notees {
-    /// Pose ces notes au registre ouvert, comme si la lecture venait de s'y faire.
-    pub fn rejouer(&self) {
-        REGISTRE.with(|r| {
-            if let Some(g) = r.borrow_mut().last_mut() {
-                for (k, v) in &self.0 {
-                    g.entrees.insert(k.clone(), v.clone());
-                }
-            }
-        });
-    }
 }
 
 /// Un registre est-il ouvert sur ce fil ?
@@ -91,7 +60,7 @@ pub struct Notee<V> {
     lu: Option<(PathBuf, PathBuf, BTreeMap<String, ValeurLue>)>,
 }
 
-/// UN CACHE QUI NOTE : la valeur que `composer` fait (un bareme fondu) se garde sous `cle` avec ce que sa composition a
+/// UN CACHE QUI NOTE : la valeur que `composer` fait (un bareme fondu, un mois d'un salarie lu par un geste) se garde sous `cle` avec ce que sa composition a
 /// lu. Servie dans un registre ouvert, elle y note ces entrees, comme si elle venait de se composer : la liste des
 /// entrees d'un calcul suivi reste celle d'un processus neuf, sans recomposer. Une valeur faite hors registre, ou sous
 /// une autre base, se recompose la premiere fois qu'un registre la demande. `cle` dit ce dont la valeur depend.

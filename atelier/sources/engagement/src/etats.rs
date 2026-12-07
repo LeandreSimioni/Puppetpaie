@@ -360,7 +360,7 @@ impl Valide {
     /// LA PAIE DE `mois`, TELLE QU'ELLE A ETE VALIDEE : ce que lit ce qui fabrique un document. `data` : la saisie du mois
     /// (`stock::vue_du_mois`), `i` : le rang de l'engagement dans cette saisie.
     pub fn paie(&self, ctx: &Contexte, data: &crate::saisie::VueDuMois, i: RangDansLeMois) -> R<Paie> {
-        socle::compteurs::paie_validee_relue();
+        socle::compteurs::compter(socle::compteurs::Compteur::PaiesValideesRelues);
         let mois = data.mois;
         let x = self.paie_ecrite(mois)?.ok_or_else(|| match &self.refus {
             Some(r) => r.clone().reformuler(|p| format!("{} : la paie de {} ne se calcule pas. {}", qui_de(ctx, &self.objet), mois.libelle(Graphie::Accentuee), p)),
@@ -1341,123 +1341,228 @@ impl PaieDuMois {
 /// Le calcul qui les lit note leur empreinte (`paies <mois> <salarie>`, `empreinte_des_paies_validees`), et elle seule :
 /// une paie validee de ce salarie qui change fait recalculer ses mois qui l'ont lue ; celle d'un autre salarie, non.
 pub fn paies_validees(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Vec<Paie>> {
-    paies_validees_dont(ctx, mois, salarie, LectureDatee::Paies { mois, salarie: salarie.clone() }, &|_, _| Ok(true), None)
+    verse_au_salarie(ctx, mois, salarie)?.validees(ctx)
+}
+
+/// CE QUE L'EMPLOYEUR A VERSE AU SALARIE `salarie` (la cle de sa fiche) EN `mois`, LU UNE FOIS PAR GESTE
+/// (`verse_au_salarie`) : la seule lecture des paies d'un mois d'avant, d'ou se tirent en memoire ses paies validees
+/// (`validees`), celles qui se regularisent (`regularisees`), celles d'intermittent (`intermittentes`) et ce qui lui a ete
+/// verse (`du_salarie`). Chaque paie validee se relit quand une de ces vues la demande, une fois par geste, et garde son
+/// refus (`relue`) ; chaque vue note sa lecture (`paies`, `paies-regularisees`, `paies-intermittentes`, `reprises`).
+pub(crate) struct VerseAuMois {
+    mois: Mois,
+    salarie: IdSalarie,
+    /// La saisie du mois, quand il en a une : ses engagements valides s'y relisent (`Valide::paie`).
+    saisie: Option<Arc<(crate::saisie::VueDuMois, socle::fichiers::EmpreinteDeSaisie)>>,
+    /// Ses engagements valides du mois et leur rang a l'ecran (`valides_lues`).
+    valides: Vec<(RangDansLeMois, Valide)>,
+    /// Ses versements de rappels valides du mois : le contrat fini qui les porte, ou ce qui le refuse (`contrat_fini`).
+    versements: Vec<(R<Objet>, crate::rappel::VersementDeRappels)>,
+    /// Ses paies reprises d'un ancien logiciel (`importe::reprises_du_salarie`).
+    reprises: Vec<crate::importe::PaieReprise>,
+}
+
+/// Les engagements valides et les versements qu'une vue de `VerseAuMois` retient.
+type Retenus = (Vec<(RangDansLeMois, Valide)>, Vec<(Objet, crate::rappel::VersementDeRappels)>);
+
+/// CE QUE LE GESTE A LU DU PASSE DE SES SALARIES (`socle::forme::une_fois_par_geste`, sur le dossier de la compagnie : ce
+/// que le geste y ecrit le defait) : chaque mois d'un salarie (`verse_au_salarie`), et chaque paie validee relue
+/// (`VerseAuMois::relue`), sous l'etat de la validation en cours (`marque_de_validation`), avec ce que sa lecture a note
+/// (`socle::fichiers::garde_notee`).
+#[derive(Default)]
+struct LuDuGeste {
+    mois: std::sync::Mutex<std::collections::HashMap<String, socle::fichiers::Notee<Arc<VerseAuMois>>>>,
+    paies: std::sync::Mutex<std::collections::HashMap<String, socle::fichiers::Notee<Paie>>>,
+}
+
+fn lu_du_geste(ctx: &Contexte) -> R<Arc<LuDuGeste>> {
+    socle::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))
+}
+
+/// LA SEULE LECTURE DE CE QUI A ETE VERSE AU SALARIE `salarie` EN `mois` (`VerseAuMois`), au contexte de ce mois, quel
+/// que soit le jour de qui la demande : ses versements de rappels valides, ses engagements valides (une paie validee que
+/// son mois n'a pas encore ecrite s'y calcule, `valides_lues`), ses paies reprises. Une fois par geste.
+pub(crate) fn verse_au_salarie(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Arc<VerseAuMois>> {
+    let cle = format!("{}|{}|{}", mois, salarie, marque_de_validation());
+    socle::fichiers::garde_notee(&lu_du_geste(ctx)?.mois, cle, || -> R<Arc<VerseAuMois>> {
+        let ctx = &ctx.du_mois(mois)?;
+        let mut versements = Vec::new();
+        for (s, numero, v) in crate::paies::versements_du_mois(&ctx.racine, mois)? {
+            let Some(fait) = v.valide else { continue };
+            if &s != salarie {
+                continue;
+            }
+            versements.push((contrat_fini(ctx, &s, &numero, mois), fait));
+        }
+        let saisie = stock::vue_et_empreinte(&ctx.racine, mois)?;
+        // Un mois sans saisie n'a aucune paie d'engagement validee.
+        let valides = match &saisie {
+            Some(_) => valides_lues(ctx, mois, Some(salarie))?,
+            None => Vec::new(),
+        };
+        let reprises = crate::importe::reprises_du_salarie(&ctx.racine, mois, salarie)?;
+        Ok(Arc::new(VerseAuMois { mois, salarie: salarie.clone(), saisie, valides, versements, reprises }))
+    })
+}
+
+impl VerseAuMois {
+    /// La paie validee de rang `i` (`v`), relue telle qu'elle a ete validee (`Valide::paie`), au contexte de son mois ;
+    /// une fois par geste, son refus a elle seule.
+    fn relue(&self, ctx: &Contexte, i: RangDansLeMois, v: &Valide) -> R<Paie> {
+        let saisie = self.saisie.as_ref().ok_or_else(|| socle::echec::paie_illisible("engagements"))?;
+        let cle = format!("{}|{}|{}|{}", self.mois, self.salarie, i, marque_de_validation());
+        socle::fichiers::garde_notee(&lu_du_geste(ctx)?.paies, cle, || v.paie(&ctx.du_mois(self.mois)?, &saisie.0, i))
+    }
+
+    /// La paie validee de rang `i` se regularise-t-elle sur l'annee (`droit::plafond::se_regularise`) ? Le statut que son
+    /// calcul a lu (`calcul::statut_de`) : sur la fiche ecrite avec elle ; une paie que son mois n'a pas encore ecrite,
+    /// sur la fiche que son calcul lira, sans la calculer (son engagement tel que sa carte seule le dit,
+    /// `engagements_de_la_saisie`, le contexte a la fin de sa periode, `calcul::fiche_de_l_engagement`). Ce qui ne se lit
+    /// pas jusqu'au statut refuse : on ne sait pas si la paie se regularise.
+    fn se_regularise(&self, ctx: &Contexte, i: RangDansLeMois, v: &Valide) -> R<bool> {
+        let artiste = |s: droit::fiche::Statut| droit::plafond::se_regularise(s == droit::fiche::Statut::Artiste);
+        if let Some(p) = v.paie_ecrite(self.mois)? {
+            return Ok(artiste(crate::calcul::statut_de(&p.fiches.paie)?));
+        }
+        let saisie = self.saisie.as_ref().ok_or_else(|| socle::echec::paie_illisible("engagements"))?;
+        let Some(carte) = i.dans(&saisie.0.engagements) else {
+            return Err(socle::echec::cle(format!("L'engagement {} de {} n'est pas dans la saisie du mois : le signaler au développeur.", i, self.mois), "engagements"));
+        };
+        let la_sienne = crate::saisie::VueDuMois { engagements: vec![carte.clone()], ..saisie.0.clone() };
+        let ctx_du_mois = ctx.du_mois(self.mois)?;
+        for eng in crate::engagements_de_la_saisie(&ctx_du_mois, &la_sienne)? {
+            let ctx = &ctx_du_mois.au(&eng.periode_payee()?.fin())?;
+            if artiste(crate::calcul::statut_de(&crate::calcul::fiche_de_l_engagement(ctx, &eng)?.fiche.champs)?) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Note la lecture `lecture` : l'empreinte des paies `valides` et des versements `versements` qu'elle retient
+    /// (`empreinte_des_paies`) ; un mois sans saisie ni versement retenu ne se note pas.
+    fn noter(&self, lecture: LectureDatee<IdSalarie, droit::missions::LieuDeMission>, valides: &[(RangDansLeMois, Valide)], versements: &[(Objet, crate::rappel::VersementDeRappels)]) -> R<()> {
+        if self.saisie.is_some() || !versements.is_empty() {
+            socle::fichiers::noter_lecture(&CleLue::Datee(lecture), ValeurLue::Empreinte(empreinte_des_paies(valides, versements, self.mois)?));
+        }
+        Ok(())
+    }
+
+    /// Les paies des engagements `valides`, puis celles des versements `versements` (`VersementDeRappels::en_paie`).
+    fn en_paies(&self, ctx: &Contexte, valides: &[(RangDansLeMois, Valide)], versements: &[(Objet, crate::rappel::VersementDeRappels)]) -> R<Vec<Paie>> {
+        let mut paies: Vec<Paie> = valides.iter().map(|(i, v)| self.relue(ctx, *i, v)).collect::<R<_>>()?;
+        for (o, fait) in versements {
+            paies.push(fait.en_paie(&derniere_paie(ctx, o, self.mois)?, self.mois));
+        }
+        Ok(paies)
+    }
+
+    /// Les versements que `garder` retient, chacun avec son contrat ; un contrat qui ne se lit pas refuse.
+    fn versements_dont(&self, garder: &dyn Fn(&Objet) -> R<bool>) -> R<Vec<(Objet, crate::rappel::VersementDeRappels)>> {
+        let mut out = Vec::new();
+        for (o, fait) in &self.versements {
+            let o = o.clone()?;
+            if garder(&o)? {
+                out.push((o, fait.clone()));
+            }
+        }
+        Ok(out)
+    }
+
+    /// Ses paies validees du mois (`paies_validees`), sans ses versements.
+    fn validees(&self, ctx: &Contexte) -> R<Vec<Paie>> {
+        self.noter(LectureDatee::Paies { mois: self.mois, salarie: self.salarie.clone() }, &self.valides, &[])?;
+        self.en_paies(ctx, &self.valides, &[])
+    }
+
+    /// Ses engagements valides qui se regularisent (`se_regularise`), et tous ses versements.
+    fn retenus_regularises(&self, ctx: &Contexte) -> R<Retenus> {
+        let versements = self.versements_dont(&|_| Ok(true))?;
+        let mut valides = Vec::new();
+        for (i, v) in &self.valides {
+            if self.se_regularise(ctx, *i, v)? {
+                valides.push((*i, v.clone()));
+            }
+        }
+        Ok((valides, versements))
+    }
+
+    /// Ses engagements valides et ses versements de contrats d'intermittent (`contrat_intermittent`).
+    fn retenus_intermittents(&self) -> R<Retenus> {
+        let versements = self.versements_dont(&contrat_intermittent)?;
+        let mut valides = Vec::new();
+        for (i, v) in &self.valides {
+            if contrat_intermittent(v.objet())? {
+                valides.push((*i, v.clone()));
+            }
+        }
+        Ok((valides, versements))
+    }
+
+    /// Ses paies validees qui se regularisent et tous ses versements (`paies_validees_regularisees`).
+    fn regularisees(&self, ctx: &Contexte) -> R<Vec<Paie>> {
+        let (valides, versements) = self.retenus_regularises(ctx)?;
+        self.noter(LectureDatee::PaiesRegularisees { mois: self.mois, salarie: self.salarie.clone() }, &valides, &versements)?;
+        self.en_paies(ctx, &valides, &versements)
+    }
+
+    /// Ses paies validees et ses versements de contrats d'intermittent (`paies_validees_intermittentes`).
+    fn intermittentes(&self, ctx: &Contexte) -> R<Vec<Paie>> {
+        let (valides, versements) = self.retenus_intermittents()?;
+        self.noter(LectureDatee::PaiesIntermittentes { mois: self.mois, salarie: self.salarie.clone() }, &valides, &versements)?;
+        self.en_paies(ctx, &valides, &versements)
+    }
+
+    /// Ce qui lui a ete verse (`paies_du_salarie`) : ses paies validees, puis ses paies reprises qu'aucune d'elles ne
+    /// paie aussi (`IdentiteDePaie::payee_par`).
+    fn du_salarie(&self, ctx: &Contexte) -> R<Vec<PaieAnterieure>> {
+        let validees = self.validees(ctx)?;
+        let lecture = CleLue::Datee(LectureDatee::Reprises { mois: self.mois, salarie: self.salarie.clone() });
+        socle::fichiers::noter_lecture(&lecture, ValeurLue::Empreinte(crate::importe::empreinte_de(&self.reprises)));
+        let ici: Vec<IdentiteDePaie> = validees.iter().map(IdentiteDePaie::d_une_paie).collect();
+        let a_lire = self.reprises.iter().filter(|r| {
+            let piece = IdentiteDePaie::d_une_piece(self.salarie.clone(), r.numero.clone(), r.paie.periode);
+            !ici.iter().any(|i| piece.payee_par(i))
+        });
+        let mut paies: Vec<PaieAnterieure> = validees.into_iter().map(PaieAnterieure::Validee).collect();
+        paies.extend(a_lire.cloned().map(PaieAnterieure::Reprise));
+        Ok(paies)
+    }
 }
 
 /// LES PAIES VALIDEES DE `mois` DU SALARIE `salarie` QUI SE REGULARISENT SUR L'ANNEE (`droit::plafond::se_regularise`),
 /// telles que les relit la regularisation du plafond (`conges::plafonds_des_mois_anterieurs`) : seules entrent dans un
 /// cumul les paies qui se regularisent (BOSS, assiette generale, § 1250 : l'artiste n'en est pas). Elles se choisissent
-/// AVANT tout calcul (`se_regularise_au_rang`) : une paie d'artiste n'y entre pas, ne se calcule pas, et son refus ne
+/// AVANT tout calcul (`VerseAuMois::se_regularise`) : une paie d'artiste n'y entre pas, ne se calcule pas, et son refus ne
 /// ferme pas celles qui se regularisent ; une paie qui se regularise et ne se calcule pas refuse, elle seule. La lecture
 /// notee est la leur (`paies-regularisees <mois> <salarie>`, `empreinte_des_paies_validees_regularisees`).
 ///
-/// LES VERSEMENTS DE RAPPELS VALIDES DE `mois` DES CONTRATS FINIS DU SALARIE en sont aussi (`versements_valides_du_salarie`) :
-/// ce sont des « sommes dues au titre des périodes de travail » de l'annee (CSS R. 242-2, II), que la masse compte comme
-/// les rappels d'une paie (`calcul::ajouter_a_l_annee`, qui ecarte ceux d'un artiste par le statut de leur paie).
+/// LES VERSEMENTS DE RAPPELS VALIDES DE `mois` DES CONTRATS FINIS DU SALARIE en sont aussi : ce sont des « sommes dues au
+/// titre des périodes de travail » de l'annee (CSS R. 242-2, II), que la masse compte comme les rappels d'une paie
+/// (`calcul::ajouter_a_l_annee`, qui ecarte ceux d'un artiste par le statut de leur paie).
 pub(crate) fn paies_validees_regularisees(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Vec<Paie>> {
-    let garder = se_regularise_au_rang(ctx, mois)?;
-    paies_validees_dont(ctx, mois, salarie, LectureDatee::PaiesRegularisees { mois, salarie: salarie.clone() }, &garder, Some(&|_| Ok(true)))
+    verse_au_salarie(ctx, mois, salarie)?.regularisees(ctx)
 }
 
 /// Ce que vaut la lecture `paies-regularisees <mois> <salarie>` (`paies_validees_regularisees`).
 pub fn empreinte_des_paies_validees_regularisees(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<socle::fichiers::Empreinte> {
-    let garder = se_regularise_au_rang(ctx, mois)?;
-    let versements = versements_valides_du_salarie(ctx, mois, salarie, &|_| Ok(true))?;
-    empreinte_des_paies(&valides_lues(ctx, mois, Some(salarie), &garder)?, &versements, mois)
-}
-
-/// L'ENGAGEMENT DE `mois` AU RANG DONNE SE REGULARISE-T-IL SUR L'ANNEE ? Sans paie : l'engagement tel que la saisie du mois
-/// le dit (`engagements_de_la_saisie`, sur sa seule carte), et le statut que sa paie lit, par le chemin meme du calcul
-/// (`calcul::calculer_periode` : le contexte a la fin de la periode, `calcul::fiche_de_l_engagement`, `calcul::statut_de`).
-/// Ce qui ne se lit pas jusqu'au statut refuse : on ne sait pas si la paie se regularise.
-fn se_regularise_au_rang(ctx: &Contexte, mois: Mois) -> R<impl Fn(RangDansLeMois, &Objet) -> R<bool> + '_> {
-    let vue = stock::vue_et_empreinte(&ctx.racine, mois)?;
-    let ctx_du_mois = ctx.du_mois(mois)?;
-    Ok(move |i: RangDansLeMois, _: &Objet| -> R<bool> {
-        let Some((la_vue, carte)) = vue.as_ref().and_then(|v| i.dans(&v.0.engagements).map(|c| (&v.0, c))) else {
-            return Err(socle::echec::cle(format!("L'engagement {} de {} n'est pas dans la saisie du mois : le signaler au développeur.", i, mois), "engagements"));
-        };
-        let la_sienne = crate::saisie::VueDuMois { engagements: vec![carte.clone()], ..la_vue.clone() };
-        for eng in crate::engagements_de_la_saisie(&ctx_du_mois, &la_sienne)? {
-            let ctx = &ctx_du_mois.au(&eng.periode_payee()?.fin())?;
-            let sal = crate::calcul::fiche_de_l_engagement(ctx, &eng)?;
-            if droit::plafond::se_regularise(crate::calcul::statut_de(&sal)? == droit::fiche::Statut::Artiste) {
-                return Ok(true);
-            }
-        }
-        Ok(false)
-    })
+    let (valides, versements) = verse_au_salarie(ctx, mois, salarie)?.retenus_regularises(ctx)?;
+    empreinte_des_paies(&valides, &versements, mois)
 }
 
 /// LES PAIES VALIDEES DE `mois` DU SALARIE `salarie` DONT LE CONTRAT N'EST PAS PAYE AU MOIS (ses contrats d'intermittent),
 /// telles que les relit l'annee de sa retraite complementaire (`conges::retraite_des_mois_anterieurs`) : une paie d'un
-/// CDI du meme salarie n'y entre pas, ne se lit ni ne se calcule, et son refus ne ferme pas celle d'un intermittent. La
-/// lecture notee est la leur (`paies-intermittentes <mois> <salarie>`, `empreinte_des_paies_validees_intermittentes`).
-/// Les versements de rappels valides de `mois` de ses contrats d'intermittent finis en sont aussi
-/// (`versements_valides_du_salarie`) : leurs rappels sont des remunerations de l'annee (`calcul::ajouter_a_la_retraite_de_l_annee`).
+/// CDI du meme salarie n'y entre pas, ne se relit pas, et son refus ne ferme pas celle d'un intermittent. La lecture
+/// notee est la leur (`paies-intermittentes <mois> <salarie>`, `empreinte_des_paies_validees_intermittentes`). Les
+/// versements de rappels valides de `mois` de ses contrats d'intermittent finis en sont aussi : leurs rappels sont des
+/// remunerations de l'annee (`calcul::ajouter_a_la_retraite_de_l_annee`).
 pub fn paies_validees_intermittentes(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Vec<Paie>> {
-    paies_validees_dont(ctx, mois, salarie, LectureDatee::PaiesIntermittentes { mois, salarie: salarie.clone() }, &intermittent, Some(&contrat_intermittent))
+    verse_au_salarie(ctx, mois, salarie)?.intermittentes(ctx)
 }
 
-/// Un engagement d'intermittent : son contrat n'est pas paye au mois.
-fn intermittent(_: RangDansLeMois, o: &Objet) -> R<bool> {
-    contrat_intermittent(o)
-}
-
+/// Un contrat d'intermittent : il n'est pas paye au mois.
 fn contrat_intermittent(o: &Objet) -> R<bool> {
     Ok(!o.carte().mensuelle()?)
-}
-
-/// LES VERSEMENTS DE RAPPELS VALIDES DE `mois` DU SALARIE `salarie` (`paies::versements_du_mois`), de ses contrats finis
-/// que `garder` retient, chacun avec son contrat ; un versement en saisie n'y est pas.
-fn versements_valides_du_salarie(
-    ctx: &Contexte, mois: Mois, salarie: &IdSalarie, garder: &dyn Fn(&Objet) -> R<bool>,
-) -> R<Vec<(Objet, crate::rappel::VersementDeRappels)>> {
-    let mut out = Vec::new();
-    for (s, numero, v) in crate::paies::versements_du_mois(&ctx.racine, mois)? {
-        let Some(fait) = v.valide else { continue };
-        if &s != salarie {
-            continue;
-        }
-        let o = contrat_fini(ctx, &s, &numero, mois)?;
-        if garder(&o)? {
-            out.push((o, fait));
-        }
-    }
-    Ok(out)
-}
-
-/// Les paies validees de `mois` du salarie, des seuls engagements que `garder` retient, filtres avant tout calcul
-/// (`valides_lues`), puis, avec `versements`, ses versements de rappels valides des contrats finis qu'il retient
-/// (`versements_valides_du_salarie`), en paies de ce mois ; la lecture `lecture` se note avec l'empreinte des uns et des
-/// autres (`empreinte_des_paies`).
-fn paies_validees_dont(
-    ctx: &Contexte, mois: Mois, salarie: &IdSalarie, lecture: LectureDatee<IdSalarie, droit::missions::LieuDeMission>, garder: &dyn Fn(RangDansLeMois, &Objet) -> R<bool>,
-    versements: Option<&dyn Fn(&Objet) -> R<bool>>,
-) -> R<Vec<Paie>> {
-    let versements = match versements {
-        Some(g) => versements_valides_du_salarie(ctx, mois, salarie, g)?,
-        None => Vec::new(),
-    };
-    let saisie = stock::vue_et_empreinte(&ctx.racine, mois)?;
-    // Un mois sans saisie n'a aucune paie d'engagement validee.
-    let valides = match &saisie {
-        Some(_) => valides_lues(ctx, mois, Some(salarie), garder)?,
-        None => Vec::new(),
-    };
-    if saisie.is_some() || !versements.is_empty() {
-        socle::fichiers::noter_lecture(&CleLue::Datee(lecture.clone()), ValeurLue::Empreinte(empreinte_des_paies(&valides, &versements, mois)?));
-    }
-    let mut paies = Vec::new();
-    if let Some(s) = &saisie {
-        for (i, v) in &valides {
-            paies.push(v.paie(ctx, &s.0, *i)?);
-        }
-    }
-    for (o, fait) in &versements {
-        paies.push(fait.en_paie(&derniere_paie(ctx, o, mois)?, mois));
-    }
-    Ok(paies)
 }
 
 /// UNE PAIE D'UN AUTRE MOIS, TELLE QU'UN CALCUL LA LIT (`paies_du_salarie`) : la paie ecrite d'un engagement valide,
@@ -1504,21 +1609,7 @@ impl PaieAnterieure {
 /// CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS (`IdentiteDePaie::payee_par`) : une paie reprise qu'une paie validee ici
 /// paie aussi n'est pas lue ; la paie d'ici fait foi.
 pub fn paies_du_salarie(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Vec<PaieAnterieure>> {
-    let validees = paies_validees(ctx, mois, salarie)?;
-    let reprises = crate::importe::reprises_du_salarie(&ctx.racine, mois, salarie)?;
-    let lecture = CleLue::Datee(LectureDatee::Reprises { mois, salarie: salarie.clone() });
-    socle::fichiers::noter_lecture(&lecture, ValeurLue::Empreinte(crate::importe::empreinte_de(&reprises)));
-    let ici: Vec<IdentiteDePaie> = validees.iter().map(IdentiteDePaie::d_une_paie).collect();
-    let a_lire: Vec<crate::importe::PaieReprise> = reprises
-        .into_iter()
-        .filter(|r| {
-            let piece = IdentiteDePaie::d_une_piece(salarie.clone(), r.numero.clone(), r.paie.periode);
-            !ici.iter().any(|i| piece.payee_par(i))
-        })
-        .collect();
-    let mut paies: Vec<PaieAnterieure> = validees.into_iter().map(PaieAnterieure::Validee).collect();
-    paies.extend(a_lire.into_iter().map(PaieAnterieure::Reprise));
-    Ok(paies)
+    verse_au_salarie(ctx, mois, salarie)?.du_salarie(ctx)
 }
 
 /// L'IDENTITE D'UNE PAIE, TELLE QUE LA COMPARE « CE QUI EST DEJA PAYE ICI N'EST PAS REPRIS » (`payee_par`) : son
@@ -1600,13 +1691,16 @@ pub fn phrase_deja_payee_ici(mois: Mois, de: Option<&str>, g: Graphie) -> String
 /// L'empreinte des paies validees de `mois` telles qu'un calcul les lit (`paies_validees`) : celles du salarie `salarie`
 /// (la cle de sa fiche), ou toutes avec `None` (ce que la DSN du mois declare) ; ce qui ne se lit pas se refuse.
 pub fn empreinte_des_paies_validees(ctx: &Contexte, mois: Mois, salarie: Option<&IdSalarie>) -> R<socle::fichiers::Empreinte> {
-    empreinte_des_paies(&valides_lues(ctx, mois, salarie, &|_, _| Ok(true))?, &[], mois)
+    match salarie {
+        Some(s) => empreinte_des_paies(&verse_au_salarie(ctx, mois, s)?.valides, &[], mois),
+        None => empreinte_des_paies(&valides_lues(ctx, mois, None)?, &[], mois),
+    }
 }
 
 /// Ce que vaut la lecture `paies-intermittentes <mois> <salarie>` (`paies_validees_intermittentes`).
 pub fn empreinte_des_paies_validees_intermittentes(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<socle::fichiers::Empreinte> {
-    let versements = versements_valides_du_salarie(ctx, mois, salarie, &contrat_intermittent)?;
-    empreinte_des_paies(&valides_lues(ctx, mois, Some(salarie), &intermittent)?, &versements, mois)
+    let (valides, versements) = verse_au_salarie(ctx, mois, salarie)?.retenus_intermittents()?;
+    empreinte_des_paies(&valides, &versements, mois)
 }
 
 /// Ce qu'un calcul lit d'une paie validee d'un autre mois : la paie, et le compteur de conges avant son mois ; puis,
@@ -1764,13 +1858,18 @@ pub(crate) fn cartes_validees(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -
     Ok(vue.engagements.into_iter().filter(|c| c.valide.is_some() && c.salarie.as_ref() == Some(salarie)).collect())
 }
 
+/// L'etat de la validation en cours (chaque engagement et le nombre de ses mois deja calcules) : ce que lisent
+/// `valides_lues`, et donc ce que le geste a lu d'un mois (`LuDuGeste`), en depend.
+fn marque_de_validation() -> String {
+    EN_VALIDATION.with(|e| e.borrow().iter().map(|v| v.iter().map(|(p, paies)| format!("{}#{}#{}", p.fichier, p.rang, paies.len())).collect::<Vec<_>>().join(";")).collect())
+}
+
 /// Les engagements valides de `mois` (de `salarie`, la cle de sa fiche, s'il est dit) et leur paie de ce mois, avec leur
 /// rang a l'ecran : la paie ecrite, ou celle qui se calcule quand son mois ne l'a pas encore ecrite ; un engagement en
 /// cours de validation y porte les paies qu'elle a deja calculees, et seulement elles (un engagement deja valide, ses
 /// paies ecrites a cote). Ce qui est parti n'y change rien (une paie partie se lit comme une paie validee) : le journal
-/// des envois ne se lit pas, et un calcul qui lit ces paies ne depend que d'elles (`paies <mois> <salarie>`). Seuls les
-/// engagements que `garder` retient y entrent, avant tout calcul : celui d'un autre ne refuse rien ici.
-fn valides_lues(ctx: &Contexte, mois: Mois, salarie: Option<&IdSalarie>, garder: &dyn Fn(RangDansLeMois, &Objet) -> R<bool>) -> R<Vec<(RangDansLeMois, Valide)>> {
+/// des envois ne se lit pas, et un calcul qui lit ces paies ne depend que d'elles (`paies <mois> <salarie>`).
+fn valides_lues(ctx: &Contexte, mois: Mois, salarie: Option<&IdSalarie>) -> R<Vec<(RangDansLeMois, Valide)>> {
     // Hors d'une validation, aucun engagement n'est en cours.
     let en_cours: Vec<_> = EN_VALIDATION.with(|e| e.borrow().clone()).into_iter().flatten().collect();
     let mut out = Vec::new();
@@ -1788,11 +1887,8 @@ fn valides_lues(ctx: &Contexte, mois: Mois, salarie: Option<&IdSalarie>, garder:
             }
             None => Valide::de(o),
         };
-        // Le filtre ne juge qu'un engagement qui a une paie ce mois-ci : valide, ou en cours de validation.
+        // Seul un engagement qui a une paie ce mois-ci y entre : valide, ou en cours de validation.
         let Some(v) = v else { continue };
-        if !garder(i, v.objet())? {
-            continue;
-        }
         match v.paie_ecrite(mois)? {
             Some(_) => out.push((i, v)),
             None => a_calculer.push((i, v)),
