@@ -31,7 +31,7 @@ pub struct VariablesDeLaCompagnie {
 
 /// LA PORTE DE CE QUE LA COMPAGNIE DE `racine` A ECRIT, a l'entree d'un geste ou d'une lecture : elle demande le
 /// catalogue des rubriques a sa garde, et ne refuse rien. Elle garde le catalogue qu'elle a recu : l'ecriture des
-/// rubriques (`routes::rubriques`) rend la porte qu'elle ouvre apres elle ; une route qui ecrit l'ouvre apres son verrou.
+/// rubriques (`routes::rubriques`) rend la porte qu'elle ouvre apres elle.
 pub fn variables_de_la_compagnie(racine: &Path) -> VariablesDeLaCompagnie {
     VariablesDeLaCompagnie { racine: racine.to_path_buf(), catalogues: droit::catalogue::catalogues(racine) }
 }
