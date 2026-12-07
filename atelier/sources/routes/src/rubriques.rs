@@ -306,9 +306,9 @@ fn onglet(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, faite: Option<Stri
     })
 }
 
-/// LA SEULE ECRITURE de `config/rubriques-compagnie.json`, la version d'avant gardee. Elle prend la porte ouverte avant
-/// elle et rend celle qui s'ouvre apres : rien ne calcule plus avec le catalogue d'avant.
-fn ecrire_les_rubriques(ctx: &Contexte, _avant: VariablesDeLaCompagnie, r: &RubriquesDeLaCompagnie) -> R<VariablesDeLaCompagnie> {
+/// LA SEULE ECRITURE de `config/rubriques-compagnie.json`, la version d'avant gardee. Elle rend la porte qui s'ouvre
+/// apres elle.
+fn ecrire_les_rubriques(ctx: &Contexte, r: &RubriquesDeLaCompagnie) -> R<VariablesDeLaCompagnie> {
     let p = RUBRIQUES_COMPAGNIE.dans(&ctx.racine);
     if let Some(parent) = p.parent() {
         creer_dossier(parent)?;
@@ -332,9 +332,8 @@ fn rubrique_copiee(ctx: &Contexte, c: RubriqueACopier) -> R<OngletDesRubriques> 
     let _verrou = crate::mois::une_ecriture_a_la_fois();
     let mut r = RubriquesDeLaCompagnie::lire(&ctx.racine)?;
     let libelle = c.libelle.to_string();
-    let avant = variables_de_la_compagnie(&ctx.racine);
-    r.copier(&avant.catalogue(&ctx.aujourdhui)?, &c.copie_de, &libelle)?;
-    let apres = ecrire_les_rubriques(ctx, avant, &r)?;
+    r.copier(&variables_de_la_compagnie(&ctx.racine).catalogue(&ctx.aujourdhui)?, &c.copie_de, &libelle)?;
+    let apres = ecrire_les_rubriques(ctx, &r)?;
     onglet(ctx, &apres, Some(format!("Rubrique « {} » créée : elle se paie et se déclare comme celle qu'elle copie, et se propose dans la liste d'une ligne.", libelle.trim())))
 }
 
@@ -350,7 +349,7 @@ fn rubrique_renommee(ctx: &Contexte, c: RubriqueARenommer) -> R<OngletDesRubriqu
     }
     let mut r = RubriquesDeLaCompagnie::lire(&ctx.racine)?;
     r.renommer(&cat, &c.code, &libelle)?;
-    let apres = ecrire_les_rubriques(ctx, avant, &r)?;
+    let apres = ecrire_les_rubriques(ctx, &r)?;
     onglet(ctx, &apres, Some(format!("Rubrique renommée : « {} ».", libelle.trim())))
 }
 

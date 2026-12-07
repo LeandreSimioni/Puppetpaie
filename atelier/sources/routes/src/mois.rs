@@ -2497,13 +2497,13 @@ fn avec_le_lieu(cles: &[engagement::ligne::Cle], r: &droit::catalogue::Rubrique)
 /// son pied (elles n'ont pas d'autre place) ; sinon quand elle a des jours du mois, qu'elle se dit par ses jours et qu'ils
 /// sont au contrat (`LignePaie::change_le_contrat`), et qu'une colonne les porte : leur quantite, leur lieu, ou leur
 /// detail au contrat (une ligne de travail). Le meme pour une ligne qui se rend et une qui ne se rend pas
-/// (`lignes_rendues`, `lignes_qui_demandent`).
-fn a_un_detail(regles: &droit::catalogue::Regles, l: &LignePaie, r: &droit::catalogue::Rubrique, cles: &[engagement::ligne::Cle], pied: &[CleAuPied]) -> R<bool> {
+/// (`lignes_rendues`, `lignes_qui_demandent`). Les regles de la compagnie ne se lisent que pour une ligne qui a des jours.
+fn a_un_detail(compagnie: &VariablesDeLaCompagnie, l: &LignePaie, r: &droit::catalogue::Rubrique, cles: &[engagement::ligne::Cle], pied: &[CleAuPied]) -> R<bool> {
     if !pied.is_empty() {
         return Ok(true);
     }
     let colonne = l.quantites_des_jours(r.unite).is_some() || avec_le_lieu(cles, r) || r.nature == droit::catalogue::NatureDeRubrique::Salaire;
-    Ok(!l.dates().is_empty() && cles.contains(&engagement::ligne::Cle::Dates) && l.change_le_contrat(regles)? && colonne)
+    Ok(!l.dates().is_empty() && cles.contains(&engagement::ligne::Cle::Dates) && l.change_le_contrat(&compagnie.regles()?)? && colonne)
 }
 
 /// LE TITRE DE LA COLONNE DE LA QUANTITE DU « DÉTAIL » d'une ligne de la rubrique `r` qui se compte jour par jour.
@@ -2571,7 +2571,7 @@ fn ligne_qui_demande(compagnie: &VariablesDeLaCompagnie, rang: engagement::ligne
     let Some(forme) = engagement::ligne::FormeSaisie::de(&r)? else { return Ok(None) };
     let pied = pied_de_la_ligne(l, &r, forme, vit);
     let avec_les_heures = l.heures_au_detail(r.unite, vit) == Some(true);
-    if (pied.is_empty() && !avec_les_heures) || !a_un_detail(&compagnie.regles()?, l, &r, forme.cles(), &pied)? {
+    if (pied.is_empty() && !avec_les_heures) || !a_un_detail(compagnie, l, &r, forme.cles(), &pied)? {
         return Ok(None);
     }
     let a_remplir: Vec<engagement::ligne::Cle> = cases_qui_manquent(l, &r, forme, &pied, false).into_iter().filter(|c| pied.iter().any(|x| x.cle == *c)).collect();
@@ -2959,7 +2959,6 @@ fn lignes_ou_leur_faute(
     // Les mois qu'un rappel de salaire de la carte peut corriger, lus une fois, et seulement si elle en a un.
     let rappelables = if toutes.iter().any(|l| l.rappel().is_some()) { Some(mois_a_rappeler(ctx, mois, rang, e, du_versement).map_err(de_la_carte)?) } else { None };
     let heures = engagement::ligne::lignes_d_heures(compagnie, &toutes, &mois.dernier_jour()).map_err(de_la_carte)?;
-    let regles = compagnie.regles().map_err(de_la_carte)?;
     // La majoration des journees de grande amplitude qui vise la carte, et le titre de sa case du jour, une fois ; ne se
     // lit que sur une carte qui a une ligne d'heures de travail : une autre carte ne depend pas de ce qu'elle lit.
     let mut rubriques = Vec::with_capacity(toutes.len());
@@ -3126,7 +3125,7 @@ fn lignes_ou_leur_faute(
         let pied_dit = frais.is_some_and(|f| (au_pied(Cle::Territoire) && f.territoire.is_some()) || (au_pied(Cle::Affectation) && f.affectation.is_some()))
             || (au_pied(Cle::Heures) && l.heures().is_some());
         let pied_manque = pied.iter().any(|x| a_remplir.contains(&x.cle));
-        let par_jour = if !a_un_detail(&regles, &au_detail, &r, cles, &pied).map_err(de_la_ligne)? {
+        let par_jour = if !a_un_detail(compagnie, &au_detail, &r, cles, &pied).map_err(de_la_ligne)? {
             None
         } else {
             let du_jour: Vec<Option<engagement::ligne::QuantiteDeLigne>> = match &quantites {

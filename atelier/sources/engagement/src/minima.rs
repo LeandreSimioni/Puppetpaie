@@ -86,9 +86,9 @@ impl CarteDuCompte<'_> {
 /// validees) ; une carte neuve n'a rien d'ecrit et ne dit pas ses heures, mais dit sa nature. Un palier dont les bornes comptent
 /// autre chose (`droit::minima::CeQueComptentLesPaliers`) ne lit pas ce compte. L'aide d'une ligne et l'avertissement de
 /// minimum comptent l'un comme l'autre, par la meme carte visee.
-/// `regles` : les regles des rubriques de la compagnie, qui disent quelles lignes sont des cachets de representation.
+/// Les regles des rubriques de `compagnie` disent quelles lignes sont des cachets de representation.
 pub fn compte_du_salarie(
-    regles: &Regles,
+    compagnie: &VariablesDeLaCompagnie,
     vue: &crate::saisie::VueDuMois,
     salarie: &droit::contexte::IdSalarie,
     en_cours: CarteDuCompte<'_>,
@@ -101,7 +101,7 @@ pub fn compte_du_salarie(
         }
         CarteDuCompte::Neuve(n) => (None, droit::minima::HeuresDuContrat::NonDites, n.proprietes()?.paie),
     };
-    Ok(droit::minima::CompteDuMois { representations: representations(regles, validees.chain(elle).flat_map(|c| c.lignes()))?, heures_du_contrat, population })
+    Ok(droit::minima::CompteDuMois { representations: representations(&compagnie.regles()?, validees.chain(elle).flat_map(|c| c.lignes()))?, heures_du_contrat, population })
 }
 
 /// LE MINIMUM `m` DONT LE PALIER COMPTE LES HEURES D'UN CONTRAT QUI NE LES DIT PAS
