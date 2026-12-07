@@ -127,6 +127,25 @@ calcule que ce qu'on montre ».
 - **Un refus reste sur l'affiche qui en a besoin** ; le mois rassemble et ne refuse jamais en bloc.
 - **La même réponse et le même coût**, que la main soit la page ou la ligne de commande.
 
+**Deux circuits : le brouillon est un piano, le validé est un livre écrit** (Léandre, 07/12/2026 : « le brouillon,
+c'est un livre ouvert, mais un livre un peu particulier. Quand on écrit des trucs dedans, il y a d'autres choses qui se
+bougent », « Comme un piano, on appuie sur la touche et ça fait la note, direct », « Une paye validée, c'est écrit dans
+un livre. Si on décide de la modifier, on réouvre le livre », « Il y en a un qui peut se permettre d'être long »). La
+carte en saisie fait le même calcul que la paie validée, et montre le vrai net ; elle n'a pas le même besoin de
+complétude : elle est petite, complète en elle-même, et chaque touche fait sa note tout de suite, sans ralentir
+l'écran. La paie validée est complète et précise ; c'est d'elle seule que se fabriquent les documents officiels
+(bulletin, DSN, contrat), et ce circuit peut être long, en arrière-plan après la validation. Le plafond d'un repas en
+est la mesure : taper 20 € dit tout de suite s'ils dépassent le plafond, sans connaître le nom du salarié.
+
+**Chaque rubrique est une petite mécanique, dans un cadre ouvert** (Léandre, 07/12/2026 : « toutes les rubriques, elles
+doivent avoir une horlogerie interne. Hyper efficace. Qui se base sur le moins de trucs possible », « ce qui est
+important, c'est de ne pas fermer le cadre, c'est plutôt de laisser ouvert », « Si la petite mécanique pète, il n'y a
+que cette petite mécanique à changer »). Une mécanique dit de quoi elle a besoin, le moins possible, et rend ce qu'elle
+calcule ; le cadre ne fait que la faire tourner quand une de ses entrées change, puis ce qui dépend d'elle. Une
+mécanique se remplace sans toucher au reste ; celle qui refuse ne ferme que sa ligne. Le millier de lignes n'est là que
+s'il est nécessaire (« On ne fait que ce dont on a besoin ») : une DSN de l'année prend toutes les paies validées si elle
+en a besoin, une touche du piano ne prend que ses entrées.
+
 **Trois penchants ont fait de l'ancienne structure un empilement de rustines ; chacun est une faute** : juger un
 changement à son gain immédiat ou au nombre de lots plutôt qu'à ce qu'il rend juste ; prendre ce qui existe pour une
 contrainte et ajouter à côté au lieu de remplacer ; poser une rustine (un cache de plus, une relecture « pour être
