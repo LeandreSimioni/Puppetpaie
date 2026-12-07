@@ -2876,8 +2876,6 @@ fn minimum_du_bulletin(
     };
     // Les lignes de salaire, chacune au prix d'une unite qu'elle imprime, et l'unite de sa rubrique.
     let mut lignes: Vec<(engagement::minima::LigneImprimee, droit::catalogue::Unite)> = Vec::new();
-    // La page des droits n'a pas de compagnie : le catalogue livre, a la racine de l'installation, ne refuse que la ligne
-    // qui le lit.
     let catalogues = droit::catalogue::catalogues(inst);
     for l in b.lignes.iter().filter(|l| l.soumis) {
         let Some(code) = &l.rubrique else { continue };

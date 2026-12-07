@@ -18,9 +18,9 @@ use crate::etats::PaieAnterieure;
 
 /// CE QU'UN CALCUL LIT DE CE QUE SA COMPAGNIE A ECRIT, par sa seule porte (`variables_de_la_compagnie`) : son catalogue
 /// des rubriques a chaque epoque (`droit::catalogue::Catalogues`), tel que la garde du geste le rend
-/// (`droit::catalogue::catalogues`, une demande par porte), ses copies (`Regles`) et ses metiers crees, que leurs gardes
-/// du geste rendent a chaque demande. Le catalogue demande a un jour note sa feuille au registre du calcul suivi ouvert a
-/// ce moment : une porte partagee par les paies d'un mois suppose un registre pour tout le mois (`etats::calculer_les_rangs`).
+/// (`droit::catalogue::catalogues`, une demande par porte), ses copies (`Regles`), de la meme lecture, et ses metiers
+/// crees, que leur garde du geste rend a chaque demande. Le catalogue demande a un jour note sa feuille, telle qu'il l'a
+/// lue, au registre du calcul suivi ouvert a ce moment : une porte partagee par les paies d'un mois suppose un registre pour tout le mois (`etats::calculer_les_rangs`).
 /// Un catalogue qui ne se lit pas ne refuse que le calcul qui demande une rubrique. Elle est une valeur, et non un
 /// emprunt : une lecture que le geste garde (`etats::VerseAuMois`) garde la copie de la porte du geste qui l'a ouverte.
 #[derive(Clone)]
@@ -31,7 +31,7 @@ pub struct VariablesDeLaCompagnie {
 
 /// LA PORTE DE CE QUE LA COMPAGNIE DE `racine` A ECRIT, a l'entree d'un geste ou d'une lecture : elle demande le
 /// catalogue des rubriques a sa garde, et ne refuse rien. Elle garde le catalogue qu'elle a recu : l'ecriture des
-/// rubriques (`routes::rubriques`) prend la porte ouverte avant elle et rend celle qu'elle ouvre apres.
+/// rubriques (`routes::rubriques`) rend la porte qu'elle ouvre apres elle ; une route qui ecrit l'ouvre apres son verrou.
 pub fn variables_de_la_compagnie(racine: &Path) -> VariablesDeLaCompagnie {
     VariablesDeLaCompagnie { racine: racine.to_path_buf(), catalogues: droit::catalogue::catalogues(racine) }
 }
