@@ -49,8 +49,8 @@ fn exigee_en_attente() -> R<Option<String>> {
 /// etait la. Un booleen « confirme=True » venu du front ne prouve rien du tout.
 ///
 /// DEUX FACONS DE LE PROUVER, et aucune autre : le mot de passe que la fenetre ou la page a fait taper et qui
-/// arrive dans la charge (`Preuve`) ; sinon LE MOTEUR LE DEMANDE LUI-MEME (`demande::ATaper`, hors de toute marche :
-/// fenetre, terminal, ou refus). Ni la seance (`garder_ouverture`), ni `PUPPETPAIE_MOTDEPASSE`, ni le mot de passe retenu pour ouvrir le
+/// arrive dans la charge (`Preuve`) ; sinon LE MOTEUR LE DEMANDE LUI-MEME (`demande::autoriser_acte` : fenetre, terminal,
+/// ou refus). Ni la seance (`garder_ouverture`), ni `PUPPETPAIE_MOTDEPASSE`, ni le mot de passe retenu pour ouvrir le
 /// coffre ne prouvent quoi que ce soit : ils ouvrent, ils n'autorisent pas. `demande` dit a l'humain quel mot de passe, de
 /// qui, pour quel geste ; un mot de passe refuse se dit avec ses mots.
 pub fn verifier_preuve(ctx: &Contexte, preuve: Option<&Preuve>, demande: &DemandeDuMotDePasse) -> R<String> {
@@ -94,9 +94,11 @@ fn verifier_preuve_du_logiciel(ctx: &Contexte, preuve: Option<&Preuve>, demande:
         ));
     }
     let Some(preuve) = preuve.filter(|p| p.motdepasse.as_ref().is_some_and(|m| !m.devoiler().is_empty())) else {
-        // Rien n'a ete tape pour cette charge : c'est le moteur qui demande, a un humain, hors de toute marche
-        // (`demande::ATaper`), ou il refuse.
-        return Err(crate::demande::a_taper(&ctx.racine, demande, |e| e.reclasser(Classe::PreuveInsuffisante)));
+        // Rien n'a ete tape pour cette charge : c'est le moteur qui demande, a un humain, ou il refuse.
+        return match crate::demande::autoriser_acte(&ctx.racine, demande) {
+            crate::demande::Verdict::Accepte => Ok("mot de passe du logiciel".into()),
+            crate::demande::Verdict::Refuse(e) => Err(e.reclasser(Classe::PreuveInsuffisante)),
+        };
     };
     // Aucun mot de passe tape n'ouvre rien.
     let ouvre = preuve.motdepasse.as_ref().map(|m| coffre.verifier_ouverture(m)).transpose()?;

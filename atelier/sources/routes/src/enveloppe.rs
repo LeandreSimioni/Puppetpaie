@@ -180,11 +180,6 @@ impl Charge {
         self.mot_de_passe.as_ref()
     }
 
-    /// La charge, avec le mot de passe qu'un humain a tape a la demande de la porte (`compagnie::demande::ATaper`).
-    pub(crate) fn avec_le_mot_de_passe(&self, m: socle::secret::Secret) -> Charge {
-        Charge { objet: self.objet.clone(), mot_de_passe: Some(m) }
-    }
-
     /// LE MOIS DE LA CHARGE, s'il est donne : une route qui porte un mois se sert sous la configuration de ce mois
     /// (`Contexte::du_mois`). Un mois qui ne se lit pas refuse la route (`Illisible`), rien ne s'ecrit.
     pub fn mois(&self) -> R<Option<socle::mois::Mois>> {

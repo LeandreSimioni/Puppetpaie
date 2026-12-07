@@ -1848,12 +1848,6 @@ pub fn geste() -> Geste {
     Geste(exterieur)
 }
 
-/// CE QUE LE GESTE A LU S'OUBLIE : la marche suivante d'une route qui va au reseau relit la compagnie a son tour
-/// (`routes::TroisTemps`), jamais ce qu'une marche d'avant le reseau avait lu.
-pub fn relire_le_geste() {
-    GESTE.with(|g| g.borrow_mut().as_mut().map(HashMap::clear));
-}
-
 impl Drop for Geste {
     fn drop(&mut self) {
         if self.0 {
