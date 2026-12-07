@@ -892,8 +892,10 @@ impl Fenetre {
         // compagnie nommee nulle part reste, avec ses envois. Un echec a la lacher se dit pour elle.
         if nom == Route::CompagniesGarder {
             return routes::garde_dans_la_fenetre(nom, || {
-                let rendu = charge.lire::<routes::accueil::ChargeGarder>().map_err(|e| routes::case_nommee(nom, e)).and_then(|c| routes::accueil::garder_ou_supprimer(&inst, c, &|r| self.lacher(r)));
-                RouteReponse::de(nom, rendu)
+                routes::marche(|| {
+                    let rendu = charge.lire::<routes::accueil::ChargeGarder>().map_err(|e| routes::case_nommee(nom, e)).and_then(|c| routes::accueil::garder_ou_supprimer(&inst, c, &|r| self.lacher(r)));
+                    RouteReponse::de(nom, rendu)
+                })
             });
         }
         // Un deplacement demande part au relais, et le logiciel se ferme comme par sa croix : ses envois en vol vont

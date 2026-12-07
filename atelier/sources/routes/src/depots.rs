@@ -383,7 +383,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     match porte.route {
         Route::DepotApercu => en_json(depot_apercu(ctx, charge.lire()?)?),
-        Route::Deposer => en_json(deposer(ctx, charge.lire()?, charge.mot_de_passe())?),
         Route::SuivreDepot => en_json(suivre_depot(ctx, charge.lire()?)?),
         Route::BilanRepetition => en_json(bilan_repetition(ctx, charge.lire()?)?),
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
@@ -903,8 +902,13 @@ fn partie(ctx: &Contexte, d: &Designation, mois: Mois) -> R<Option<PathBuf>> {
 /// corps du POST, il n'est ni journalise ni renvoye. `contournement` : le motif ECRIT d'un depot reel sans
 /// repetition. `forcer` : l'annule-et-remplace voulu, apres l'avertissement que la page affiche sur
 /// `DsnDejaDeposee` -- jamais par defaut.
-fn deposer(ctx: &Contexte, c: ChargeDeposer, motdepasse: Option<&socle::secret::Secret>) -> R<Deposee> {
-    let ChargeDeposer { quoi, mois, etablissement, engagements, fichier, mode, forcer, contournement } = c;
+///
+/// Le depot poste sa lettre (`depot_acte::deposer_dsn`, `deposer_dpae`) ; la phrase se fait apres son recu, sur la
+/// compagnie relue.
+pub(crate) fn deposer(ouverte: &crate::guichet::Ouverte, charge: &Charge) -> R<crate::guichet::Pas<Rendu>> {
+    let ctx = &ouverte.ctx;
+    let ChargeDeposer { quoi, mois, etablissement, engagements, fichier, mode, forcer, contournement } = charge.lire()?;
+    let motdepasse = charge.mot_de_passe();
     // Un depot que la charge ne demande pas reel est un test (la charge, ci-dessus : « absents, ils ne sont pas demandes »).
     let mode = match mode {
         Some(m) => m,
@@ -918,12 +922,16 @@ fn deposer(ctx: &Contexte, c: ChargeDeposer, motdepasse: Option<&socle::secret::
     // Le motif ecrit d'un reel sans test ; aucun motif, aucun contournement (`depot_acte::exiger_repetition`).
     let contournement: String = contournement.iter().map(|c| c.trim()).collect();
     let contournement = contournement.as_str();
-    let mut fait = match quoi {
-        Quoi::Dsn => depot_acte::deposer_dsn(ctx, compagnie, &fichier, mode, Some(&preuve), "interface", forcer, contournement)?,
-        Quoi::Dpae => depot_acte::deposer_dpae(ctx, compagnie, &fichier, mode, Some(&preuve), "interface", false, contournement)?,
+    let part = match quoi {
+        Quoi::Dsn => depot_acte::deposer_dsn(ouverte, &fichier, mode, Some(&preuve), "interface", forcer, contournement)?,
+        Quoi::Dpae => depot_acte::deposer_dpae(ouverte, &fichier, mode, Some(&preuve), "interface", contournement)?,
     };
-    // LA PHRASE DU DEPOT : ou en est son test, ou ce qu'ont dit les retours du reel s'ils sont deja la (le simulateur repond
-    // dans le geste) ; puis ses suites.
+    crate::guichet::ensuite(ouverte, Ok(part), move |o, fait| Ok(crate::guichet::Pas::Fait(en_json(deposee(&o.ctx, quoi, &fichier, mode, fait?)?)?)))
+}
+
+/// LA PHRASE DU DEPOT : ou en est son test, ou ce qu'ont dit les retours du reel s'ils sont deja la (le simulateur repond
+/// dans le geste) ; puis ses suites.
+fn deposee(ctx: &Contexte, quoi: Quoi, fichier: &Path, mode: Mode, mut fait: depot_acte::DepotFait) -> R<Deposee> {
     let tranche = if mode == Mode::Test {
         let b = bilan_du_fichier(ctx, quoi, &fichier)?;
         socle::phrase!("{} {}", b.titre, b.phrase)

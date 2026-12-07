@@ -251,15 +251,15 @@ impl Joue {
 }
 
 /// JOUE. La re-verification precede l'appel. Rend ce que ses retours laissent a faire.
-fn deposer_dsn_joue(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, fichier: &Path, mode: Mode) -> R<Vec<String>> {
+fn deposer_dsn_joue(d: &HorlogeFictive, ctx: &Contexte, fichier: &Path, mode: Mode) -> R<Vec<String>> {
     d.reverifier()?;
-    Ok(depot_acte::deposer_dsn(ctx, compagnie, fichier, mode, None, QUI_HORLOGE, false, "")?.suites)
+    Ok(depot_acte::deposer_dsn(ctx, fichier, mode, None, QUI_HORLOGE, false, "")?.fait()?.suites)
 }
 
 /// JOUE. La re-verification precede l'appel.
-fn deposer_dpae_joue(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, fichier: &Path, mode: Mode) -> R<()> {
+fn deposer_dpae_joue(d: &HorlogeFictive, ctx: &Contexte, fichier: &Path, mode: Mode) -> R<()> {
     d.reverifier()?;
-    depot_acte::deposer_dpae(ctx, compagnie, fichier, mode, None, QUI_HORLOGE, false, "")?;
+    depot_acte::deposer_dpae(ctx, fichier, mode, None, QUI_HORLOGE, "")?.fait()?;
     Ok(())
 }
 
@@ -305,7 +305,7 @@ fn deposer_les_dsn(
         // Un signalement qui ne part pas se nomme : le pas est celui de la DSN du mois.
         let signalement = nature != Some(droit::nature_declaration::NatureDeLaDeclaration::Mensuelle);
         for mode in [Mode::Test, Mode::Reel] {
-            a_faire.extend(deposer_dsn_joue(d, ctx, compagnie, &chemin, mode).map_err(|mut e| {
+            a_faire.extend(deposer_dsn_joue(d, ctx, &chemin, mode).map_err(|mut e| {
                 if signalement {
                     e = Echec { a_part: None, ..e.reformuler(|p| format!("le signalement {} ne part pas : {}", nom, p)) };
                 }
@@ -675,7 +675,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             };
             // La DPAE emporte la demande de taux de PAS de ses embauches (`depot_acte::deposer_dpae`).
             for mode in [Mode::Test, Mode::Reel] {
-                deposer_dpae_joue(d, ctx, compagnie, &r.chemin, mode)?;
+                deposer_dpae_joue(d, ctx, &r.chemin, mode)?;
             }
             Ok(Joue::Fait)
         }),

@@ -44,6 +44,20 @@ fn exigee_en_attente() -> R<Option<String>> {
     )))
 }
 
+/// UN HUMAIN DOIT-IL TAPER LE MOT DE PASSE DU LOGICIEL pour cet acte réel, avant qu'il se prépare ? Oui quand rien ne le
+/// prouve déjà (`preuve` sans forme ni mot de passe) et que l'acte part pour de bon : une compagnie fictive n'a rien à
+/// prouver, et le binaire de l'atelier refuse tout acte réel sans rien demander (`verifier_preuve`). Le mot de passe se
+/// tape alors hors de toute marche (`routes::guichet`), et l'acte se prépare avec lui.
+pub fn a_taper(ctx: &Contexte, preuve: Option<&Preuve>) -> R<bool> {
+    if cfg!(feature = "atelier") {
+        return Ok(false);
+    }
+    if preuve.is_some_and(|p| p.donnee.is_some() || p.motdepasse.as_ref().is_some_and(|m| !m.devoiler().is_empty())) {
+        return Ok(false);
+    }
+    Ok(!crate::bridage::branchement(&ctx.racine)?.joue())
+}
+
 /// La forme de preuve retenue, ou un refus. Aucun acte sans elle.
 /// LA REGLE : LE MOT DE PASSE DU LOGICIEL, toujours -- le mois recopie seul n'a jamais prouve qu'un humain
 /// etait la. Un booleen « confirme=True » venu du front ne prouve rien du tout.

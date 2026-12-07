@@ -280,7 +280,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::Couts => en_json(couts(ctx, charge.lire()?)?),
         Route::ActiverFiche => en_json(activer_fiche_route(ctx, charge.lire()?)?),
         Route::SupprimerSalarie => en_json(supprimer_salarie(ctx, charge.lire()?)?),
-        Route::DemanderTaux => en_json(demander_taux(ctx, charge.lire()?, charge.mot_de_passe())?),
         Route::SauvegardeMaintenant => {
             let super::SansCharge {} = charge.lire()?;
             let faite: SauvegardeFaite = sauvegarde_maintenant(ctx)?;
@@ -1030,14 +1029,28 @@ struct TauxDemande {
 /// l'appelle : celles qui attendent un taux (`amorcage_demande::a_combler`), la demande ecrite, son test, puis le reel. Le
 /// reel se fait sous la preuve du mot de passe du logiciel, verifiee ici une fois, comme `deposer` ; ce qui est ecarte se
 /// dit par sa raison et ne depose rien. Un salarie inconnu se refuse.
-fn demander_taux(ctx: &Contexte, c: ChargeDemanderTaux, motdepasse: Option<&socle::secret::Secret>) -> R<TauxDemande> {
-    let ChargeDemanderTaux { salarie, mode } = c;
+///
+/// Le mot de passe d'un reel se tape d'abord, hors de toute marche ; chaque demande poste son depot (`guichet`).
+pub(crate) fn demander_taux(ouverte: &crate::guichet::Ouverte, charge: &Charge) -> R<crate::guichet::Pas<Rendu>> {
+    let ChargeDemanderTaux { salarie, mode } = charge.lire()?;
+    demander_taux_de(ouverte, salarie, mode, Preuve::du_mot_de_passe(charge.mot_de_passe().cloned()))
+}
+
+/// `demander-taux` pour `salarie`, sous le mot de passe tape `tapee`.
+fn demander_taux_de(ouverte: &crate::guichet::Ouverte, salarie: IdSalarie, mode: socle::mode::Mode, tapee: Preuve) -> R<crate::guichet::Pas<Rendu>> {
+    let ctx = &ouverte.ctx;
     ctx.fiche_de(&salarie)?;
     let qui = ctx.nomme(&salarie);
     let preuve = match mode {
         socle::mode::Mode::Reel => {
-            let tapee = Preuve::du_mot_de_passe(motdepasse.cloned());
-            let forme = verifier_preuve(ctx, Some(&tapee), &crate::coffre::demande(&ctx.racine, GESTE_DEMANDER_TAUX)?)?;
+            let demande = crate::coffre::demande(&ctx.racine, GESTE_DEMANDER_TAUX)?;
+            if compagnie::preuve::a_taper(ctx, Some(&tapee))? {
+                return Ok(crate::guichet::Pas::taper(ctx.racine.clone(), demande, move |o: &crate::guichet::Ouverte, m| {
+                    let tapee = Preuve::du_mot_de_passe(Some(m.map_err(|e| e.reclasser(socle::echec::Classe::PreuveInsuffisante))?));
+                    demander_taux_de(o, salarie, mode, tapee)
+                }));
+            }
+            let forme = verifier_preuve(ctx, Some(&tapee), &demande)?;
             Some(Preuve { donnee: Some(forme), motdepasse: tapee.motdepasse })
         }
         socle::mode::Mode::Test => None,
@@ -1045,12 +1058,15 @@ fn demander_taux(ctx: &Contexte, c: ChargeDemanderTaux, motdepasse: Option<&socl
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let paies = crate::gestes::depot_acte::paies_a_venir_du_salarie(ctx, compagnie, &salarie);
     let mois = engagement::etats::mois_present(ctx);
-    let dit = crate::gestes::depot_acte::deposer_les_amorcages(ctx, compagnie, mois, paies, mode, preuve.as_ref(), INTERFACE, "", "");
-    let phrase = match dit.is_empty() {
-        true => socle::phrase!("Taux de PAS non demandé pour {} : aucune de ses paies n'attend de taux.", qui),
-        false => socle::phrase!("{}", dit.join(" ")),
-    };
-    Ok(TauxDemande { phrase })
+    let dit = crate::gestes::depot_acte::deposer_les_amorcages(ouverte, mois, paies, mode, preuve, INTERFACE.to_string(), String::new(), "")?;
+    crate::guichet::ensuite(ouverte, Ok(dit), move |_, dit| {
+        let dit = dit?;
+        let phrase = match dit.is_empty() {
+            true => socle::phrase!("Taux de PAS non demandé pour {} : aucune de ses paies n'attend de taux.", qui),
+            false => socle::phrase!("{}", dit.join(" ")),
+        };
+        Ok(crate::guichet::Pas::Fait(en_json(TauxDemande { phrase })?))
+    })
 }
 
 // ----------------------------------------------------- fiche-oublier-demande
