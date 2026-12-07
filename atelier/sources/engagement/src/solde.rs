@@ -284,7 +284,7 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
 /// CDD qui finit le vendredi, un CDI qui commence le lundi) ; un jour ferie entre eux n'est pas compte. La saisie de ce
 /// salarie dans les mois lus se note (`stock::cle_de_saisie`) : qu'un CDI s'y valide ou s'en retire, la paie du dernier
 /// mois du CDD se recalcule.
-fn cdi_a_l_issue(ctx: &Contexte, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
+fn cdi_a_l_issue(compagnie: &VariablesDeLaCompagnie, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
     let salarie = salarie_de(e)?;
     let debut = debut_de(e)?;
     let reprise = a_l_issue(fin)?;
@@ -294,7 +294,7 @@ fn cdi_a_l_issue(ctx: &Contexte, e: &Carte, fin: &socle::date::Jour) -> R<Option
     }
     let mut trouve = None;
     for m in mois {
-        let Some(s) = crate::stock::vue_et_empreinte(&ctx.racine, m)? else { continue };
+        let Some(s) = compagnie.vue_et_empreinte(m)? else { continue };
         socle::fichiers::noter_lecture(&crate::stock::cle_de_saisie(m, Some(salarie)), socle::fichiers::ValeurLue::Saisie(crate::stock::empreinte_de_saisie(&s.0, Some(salarie))));
         for x in &s.0.engagements {
             let sien = x.valide.is_some() && x.salarie.as_ref() == Some(salarie);
@@ -333,19 +333,19 @@ fn a_l_issue(fin: &socle::date::Jour) -> R<socle::date::Jour> {
 /// pas le terme que sa saisie dit (`Objet::importe_seul`). La saisie du
 /// salarie dans le mois du debut et celui d'avant, ou finit un tel contrat, se note (`stock::cle_de_saisie`) : qu'il s'y
 /// valide ou s'en retire, la paie qui l'a lu se recalcule.
-fn debut_du_service(ctx: &Contexte, e: &Carte, nat: &Nature) -> R<socle::date::Jour> {
+fn debut_du_service(compagnie: &VariablesDeLaCompagnie, e: &Carte, nat: &Nature) -> R<socle::date::Jour> {
     let debut = debut_de(e)?;
     if !nat.duree_indeterminee {
         return Ok(debut);
     }
     let salarie = salarie_de(e)?;
     for m in [debut.mois_civil().precedent(), debut.mois_civil()] {
-        if let Some(s) = crate::stock::vue_et_empreinte(&ctx.racine, m)? {
+        if let Some(s) = compagnie.vue_et_empreinte(m)? {
             socle::fichiers::noter_lecture(&crate::stock::cle_de_saisie(m, Some(salarie)), socle::fichiers::ValeurLue::Saisie(crate::stock::empreinte_de_saisie(&s.0, Some(salarie))));
         }
     }
     let mut service = debut;
-    for o in crate::stock::objets(&ctx.racine)? {
+    for o in compagnie.objets()? {
         let c = o.carte();
         if c.salarie.as_ref() != Some(salarie) || o.est_non_actif() || !(o.est_valide() || o.importe_seul()) {
             continue;
@@ -442,7 +442,7 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, compagnie: &VariablesDeLaComp
     }
 
     // --- l'indemnite de fin de CDD (L1243-8)
-    let cdi = if nat.duree_indeterminee { None } else { cdi_a_l_issue(ctx, e, &fin)? };
+    let cdi = if nat.duree_indeterminee { None } else { cdi_a_l_issue(compagnie, e, &fin)? };
     match permanents::precarite_due(&nat, motif)? {
         None if cdi.is_some() => {
             stc.avertissements.push(info(format!(
@@ -500,7 +500,7 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, compagnie: &VariablesDeLaComp
 
     // --- le preavis non effectue : L1234-5 pour un licenciement ; les autres fins de contrat ont leurs articles
     // (`preavis.indemnite_compensatrice`), et certaines n'ouvrent aucune indemnite (037, 059, 039, 091).
-    let contrat = Periode::du_au(debut_du_service(ctx, e, &nat)?, fin)?;
+    let contrat = Periode::du_au(debut_du_service(compagnie, e, &nat)?, fin)?;
     let anciennete = contrat.anciennete();
     let mut anciennete_de_l_indemnite = anciennete;
     let indemnite = if e.preavis_non_effectue == Some(true) {
@@ -1432,7 +1432,7 @@ fn salaire_de_reference(
 /// mois se lit par `brut_d_un_mois_de_service`.
 fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, arret: Option<socle::date::Jour>) -> R<(Vec<Montant>, Vec<Montant>)> {
     let salarie = salarie_de(e)?;
-    let depuis = debut_du_service(ctx, e, &*e.nature_lue()?)?;
+    let depuis = debut_du_service(compagnie, e, &*e.nature_lue()?)?;
     let refus = |pourquoi: String| {
         socle::refus!(
             "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se calcule sur les bruts des douze et des trois \

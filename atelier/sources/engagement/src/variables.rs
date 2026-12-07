@@ -97,6 +97,11 @@ impl VariablesDeLaCompagnie {
         crate::stock::mois_valides(&self.racine, salarie, jusqu_a)
     }
 
+    /// LA SAISIE DU MOIS `mois` ET SON EMPREINTE, s'il en a une (`stock::vue_et_empreinte`).
+    pub(crate) fn vue_et_empreinte(&self, mois: Mois) -> R<Option<Arc<(crate::saisie::VueDuMois, socle::fichiers::EmpreinteDeSaisie)>>> {
+        crate::stock::vue_et_empreinte(&self.racine, mois)
+    }
+
     /// L'ENGAGEMENT IMPORTE QUE LA CARTE `carte` CONTINUE ICI, s'il en est un (`importe::continue_par`).
     pub fn importe_que_continue(&self, carte: &crate::saisie::Carte) -> R<Option<crate::importe::Importe>> {
         crate::importe::continue_par(&self.racine, carte)
