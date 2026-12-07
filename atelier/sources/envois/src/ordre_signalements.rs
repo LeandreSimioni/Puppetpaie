@@ -26,7 +26,7 @@
 //! memoire, rien n'est a dire.
 
 use droit::fiche::Lue as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::retours::IdDeFlux;
 
@@ -145,45 +145,77 @@ pub fn depuis_le_mois(mois: Mois) -> Result<Moment, Echec> {
     Ok(premier.max(depuis_trois_mois()?))
 }
 
-/// LA PLATE-FORME RELEVEE avant d'ecrire un ordre, signalement ou essai de mensuelle : la releve des BILANS (nature 11,
-/// les seuls retours que l'ordre lit : `dernier_ordre_des_bilans`, `dernier_ordre_des_mensuelles`) publies depuis
-/// `debut` (`depuis_trois_mois`, `depuis_le_mois`), par `releve_retours::relever_retours`, qui archive avant toute
-/// lecture, pour que les bilans archives que l'ordre lit ensuite disent ce qu'elle sait. Les autres retours, et les
-/// retours rates d'une autre nature, attendent le releve de toutes les natures. Ce qui empeche de la lire, en une
-/// phrase ; `None` : elle est lue, ou c'est une compagnie fictive (organismes simulés, aucune plate-forme), qui n'a rien
-/// a dire.
-pub fn relever_la_plateforme(ctx: &Contexte, branchement: Branchement, client: Option<Client>, debut: Moment, suites: &mut Suites) -> Option<String> {
-    if client.is_none() && branchement.joue() {
-        return None;
+/// LES BILANS A CHERCHER avant d'ecrire un ordre, signalement ou essai de mensuelle : les BILANS (nature 11, les seuls
+/// retours que l'ordre lit : `dernier_ordre_des_bilans`, `dernier_ordre_des_mensuelles`) publies depuis `debut`
+/// (`depuis_trois_mois`, `depuis_le_mois` ; ce qui l'a empeche de se dire, sinon), pour que les bilans archives que
+/// l'ordre lit ensuite disent ce que la plate-forme sait. `client` : le client de la consultation net-entreprises ; aucun,
+/// la plate-forme ne se lit pas et cela se dit. Les autres retours attendent le releve de toutes les natures.
+pub struct BilansAChercher {
+    pub racine: PathBuf,
+    pub branchement: Branchement,
+    pub client: Option<Client>,
+    pub debut: Result<Moment, Echec>,
+}
+
+/// LES BILANS RAPPORTES DE LA PLATE-FORME (`BilansAChercher::aller`), a ranger avant de lire l'ordre (`LesBilans::ranger`).
+pub struct LesBilans(Bilans);
+
+enum Bilans {
+    /// Une compagnie fictive : organismes simules, aucune plate-forme, rien a dire.
+    SansPlateforme,
+    /// Ce que la plate-forme a rendu.
+    Rapportes(releve_retours::Courrier),
+    /// Ce qui a empeche d'y aller, en une phrase.
+    PasLue(String),
+}
+
+impl BilansAChercher {
+    /// ALLER CHERCHER LES BILANS, hors de toute marche (`releve_retours::ALaBoite::aller`) : rien ne s'ecrit.
+    pub fn aller(self) -> LesBilans {
+        let BilansAChercher { racine, branchement, client, debut } = self;
+        let debut = match debut {
+            Ok(d) => d,
+            Err(e) => return LesBilans(Bilans::PasLue(e.phrase)),
+        };
+        if client.is_none() && branchement.joue() {
+            return LesBilans(Bilans::SansPlateforme);
+        }
+        let plage = releve_retours::PlageDuReleve::Bornee { debut, fin: socle::temps::secondes(), nature: Some(crate::retours::NatureDuRetour::CertificatDeConformite) };
+        let boite = releve_retours::ALaBoite { racine, branchement, client, canal: releve_retours::CanalDesRetours::Dsn, plage, tout: false, flux: None };
+        LesBilans(Bilans::Rapportes(boite.aller()))
     }
-    let fin = socle::temps::secondes();
-    let plage = releve_retours::PlageDuReleve::Bornee { debut, fin, nature: Some(crate::retours::NatureDuRetour::CertificatDeConformite) };
-    match releve_retours::relever_retours(ctx, branchement, plage, false, client, releve_retours::CanalDesRetours::Dsn, suites) {
-        // Seul ce qui empeche de lire la liste des retours ou un bilan se dit ici (`Releve::plateforme_non_lue`) ; le
-        // reste de ce que la releve a a dire est dans les suites (`Suites::dit`).
-        Ok(r) if r.plateforme_non_lue.is_empty() => None,
-        Ok(r) => Some(r.plateforme_non_lue.join("; ")),
-        // La compagnie en lit la phrase ; le detail part chez l'editeur par les suites.
-        Err(e) => {
-            suites.arret(&e);
-            Some(e.phrase)
+}
+
+impl LesBilans {
+    /// RANGER LES BILANS RAPPORTES, dans la marche qui ecrit l'ordre (`releve_retours::ranger`, qui archive avant toute
+    /// lecture). Ce qui a empeche de lire la plate-forme, en une phrase ; `None` : elle est lue, ou c'est une compagnie
+    /// fictive, qui n'a rien a dire.
+    pub fn ranger(self, ctx: &Contexte, suites: &mut Suites) -> Option<String> {
+        match self.0 {
+            Bilans::SansPlateforme => None,
+            Bilans::PasLue(phrase) => Some(phrase),
+            Bilans::Rapportes(courrier) => match releve_retours::ranger(ctx, courrier, suites) {
+                // Seul ce qui empeche de lire la liste des retours ou un bilan se dit ici (`Releve::plateforme_non_lue`) ;
+                // le reste de ce que la releve a a dire est dans les suites (`Suites::dit`).
+                Ok(r) if r.plateforme_non_lue.is_empty() => None,
+                Ok(r) => Some(r.plateforme_non_lue.join("; ")),
+                // La compagnie en lit la phrase ; le detail part chez l'editeur par les suites.
+                Err(e) => {
+                    suites.arret(&e);
+                    Some(e.phrase)
+                }
+            },
         }
     }
 }
 
-/// Le plus grand ordre de signalement connu, la plate-forme faisant foi : la plate-forme relevee
-/// (`relever_la_plateforme`), puis le plus grand de ce que disent les bilans
-/// archives et le journal (reels, `journal::dernier_ordre_des_signalements`, qui refuse une ligne reelle sans son
-/// ordre ; essais). `client` : le client net-entreprises, avec le mot de passe de consultation que `moteur` a pris (un test
-/// le pointe sur un faux serveur) ; `None` : aucun mot de passe, la plate-forme ne se lit pas et cela se dit.
-pub fn dernier_ordre_connu(ctx: &Contexte, branchement: Branchement, client: Option<Client>, suites: &mut Suites) -> Result<OrdreConnu, Echec> {
+/// Le plus grand ordre de signalement connu, la plate-forme faisant foi : ses bilans ranges (`LesBilans::ranger`, ce qui
+/// a empeche de la lire : `pas_lue`), puis le plus grand de ce que disent les bilans archives et le journal (reels,
+/// `journal::dernier_ordre_des_signalements`, qui refuse une ligne reelle sans son ordre ; essais).
+pub fn dernier_ordre_connu(ctx: &Contexte, pas_lue: Option<String>) -> Result<OrdreConnu, Echec> {
     let reels = crate::journal::dernier_ordre_des_signalements(&ctx.racine).map_err(|m| m.reclasser(Classe::Refuse))?;
     let journal = reels.max(dernier_ordre_des_essais(&ctx.racine)?);
     let mut avertissements = Vec::new();
-    let pas_lue = match depuis_trois_mois() {
-        Ok(debut) => relever_la_plateforme(ctx, branchement, client, debut, suites),
-        Err(e) => Some(e.phrase),
-    };
 
     let bilans = dernier_ordre_des_bilans(&ctx.racine, &siren(&ctx.entreprise)?)?;
     let dernier = match &bilans {
@@ -286,7 +318,7 @@ impl MensuellesVues {
 ///   20261030 ») : AAAAMM + ordre, exact, quel que soit le jour du bilan.
 ///
 /// Les bilans ne disent que ce qui a ete releve : l'essai d'une mensuelle releve d'abord la plate-forme
-/// (`relever_la_plateforme`), comme un signalement.
+/// (`BilansAChercher`), comme un signalement.
 ///
 /// `mois` : le mois declare (S20.G00.05.005) dont on cherche une mensuelle acceptee.
 pub fn dernier_ordre_des_mensuelles(racine: &Path, siren: &Siren, base: Mode, constitution: Mois, mois: Mois) -> Result<MensuellesVues, Echec> {

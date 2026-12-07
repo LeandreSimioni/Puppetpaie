@@ -1049,19 +1049,28 @@ impl Dite for SuivisDuGroupe {
 }
 
 /// LE SUIVI DU DEPOT GROUPE, juste apres un depot reel : chaque declaration partie se suit dans sa compagnie, par la meme
-/// lecture que la page d'une compagnie (`routes::depots::suivre_depot`). Une compagnie que le registre ne nomme pas se
-/// refuse. Une LECTURE : rien ne part.
+/// lecture que la page d'une compagnie (`routes::depots::suivre_depot`, son escalier : ses retours se cherchent hors de
+/// toute marche). Une compagnie que le registre ne nomme pas se refuse. Rien ne part.
 pub fn suivre(o: &Options, inst: &Path, a_suivre: Vec<ASuivre>) -> R<SuivisDuGroupe> {
-    let groupe = rattachees(inst)?;
-    let mut suivies = Vec::new();
-    for s in a_suivre {
-        let racine = s.dossier.racine(inst);
-        if !groupe.contains(&racine) {
-            return Err(erreur(Classe::Refuse, format!("La compagnie « {} » n'est pas rattachée à l'administrateur : rien n'est suivi.", s.dossier)));
+    // Le groupe, et le nom de chaque compagnie a suivre, lus en une marche.
+    let a_suivre = crate::marche(|| -> R<Vec<(PathBuf, String, crate::depots::ChargeSuivre)>> {
+        let groupe = rattachees(inst)?;
+        let mut lues = Vec::new();
+        for s in a_suivre {
+            let racine = s.dossier.racine(inst);
+            if !groupe.contains(&racine) {
+                return Err(erreur(Classe::Refuse, format!("La compagnie « {} » n'est pas rattachée à l'administrateur : rien n'est suivi.", s.dossier)));
+            }
+            let nom = nom_de(inst, &racine)?;
+            lues.push((racine, nom, s.depot));
         }
-        let ctx = crate::service::contexte(&o_de(o, &racine))?;
-        let suivi = crate::depots::suivre_depot(&ctx, s.depot)?;
-        suivies.push(Suivie { compagnie: nom_de(inst, &racine)?, suivi });
+        Ok(lues)
+    })?;
+    let mut suivies = Vec::new();
+    for (racine, compagnie, depot) in a_suivre {
+        let options = o_de(o, &racine);
+        let suivi = crate::depots::suivre_depot(&crate::guichet::Escalier::Route { options: &options, route: crate::catalogue::Route::SuivreDepot, mois: None }, depot)?;
+        suivies.push(Suivie { compagnie, suivi });
     }
     let fini = suivies.iter().all(|s| s.suivi.fini);
     let tranches = suivies.iter().filter(|s| s.suivi.fini).count();

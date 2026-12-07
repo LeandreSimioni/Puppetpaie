@@ -232,9 +232,9 @@ pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Re
 
 /// La route `route` servie sur `charge`, et ce que l'ecran et le LLM en lisent (`Reponse`). TOUTE ROUTE EST UNE MARCHE
 /// (`marche`), prise ici, a la porte : tant que lire un mois calcule et range des paies, une route ne se sert qu'apres
-/// celle d'avant. Une route qui poste (`Service::Poste`) prend les siennes elle-meme, par l'escalier que la porte lui
-/// donne (`guichet::Escalier`) : entre deux, rien ne la tient, le transport porte sa lettre ; sa reponse se fait dans
-/// une derniere marche.
+/// celle d'avant. Une route en escalier (`Service::EnEscalier`) prend les siennes elle-meme, par l'escalier que la porte
+/// lui donne (`guichet::Escalier`) : entre deux, rien ne la tient, le transport porte sa lettre ou rapporte la reponse
+/// d'un organisme ; sa reponse se fait dans une derniere marche.
 pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Reponse {
     let journal_avant = envois::journal::ecritures_du_fil();
     brancher();
@@ -244,16 +244,16 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
         compagnie::coffre::retenir_mot_de_passe_tape(m);
     }
     let f = match aiguillage(route) {
-        // Une route qui poste prend plusieurs marches, chacune sa lecture de la compagnie : ses compteurs la mesurent
+        // Une route en escalier prend plusieurs marches, chacune sa lecture de la compagnie : ses compteurs la mesurent
         // entiere (`socle::compteurs::geste_entier`), comme une route servie en une marche.
-        Some(Service::Poste(poster)) => {
+        Some(Service::EnEscalier(f)) => {
             let _mesure = socle::compteurs::geste_entier();
-            let rendu = servir_ce_qui_poste(o, route, charge, poster);
+            let rendu = servir_en_escalier(o, route, charge, f);
             return marche(|| repondre(o, route, rendu, journal_avant));
         }
-        Some(Service::PosteDeLInstallation(poster)) => {
+        Some(Service::EnEscalierDeLInstallation(f)) => {
             let _mesure = socle::compteurs::geste_entier();
-            let rendu = poster(o, charge);
+            let rendu = f(o, charge);
             return marche(|| repondre(o, route, rendu, journal_avant));
         }
         Some(Service::EnUneMarche(f)) => Some(f),
@@ -274,12 +274,12 @@ pub fn marche<T>(f: impl FnOnce() -> T) -> T {
     socle::marche::faire(f)
 }
 
-/// UNE ROUTE QUI POSTE, servie par son escalier : ce qu'elle rend, ou son refus, complete de ce qui manque encore a
+/// UNE ROUTE EN ESCALIER, servie par son escalier : ce qu'elle rend, ou son refus, complete de ce qui manque encore a
 /// « Pour demarrer » s'il la bloque (`avec_ce_qui_manque`, sur la compagnie rouverte) ; une compagnie qui ne se rouvre
 /// pas laisse le refus tel quel, et dit pourquoi a sa suite.
-fn servir_ce_qui_poste(o: &Options, route: Route, charge: &Charge, poster: Poster) -> R<Rendu> {
+fn servir_en_escalier(o: &Options, route: Route, charge: &Charge, f: EnEscalier) -> R<Rendu> {
     let escalier = guichet::Escalier::Route { options: o, route, mois: charge.mois()? };
-    match poster(&escalier, charge) {
+    match f(&escalier, charge) {
         Err(e) if bloque_au_demarrage(route, &e) => Err(escalier.marche_apres(|ctx| match ctx {
             Ok(ctx) => avec_ce_qui_manque(ctx, e),
             Err(m) => e.reformuler(|p| format!("{} {}", p, m.phrase)),
@@ -409,39 +409,47 @@ fn avec_ce_qui_manque(ctx: &droit::contexte::Contexte, e: Echec) -> Echec {
 /// UNE ROUTE QUI SE SERT EN UNE MARCHE, sur la compagnie que la porte a ouverte.
 type EnUneMarche = fn(&Porte, &Charge) -> R<Rendu>;
 
-/// UNE ROUTE QUI POSTE : elle prend ses marches elle-meme, par l'escalier (`guichet::Escalier`).
-type Poster = fn(&guichet::Escalier, &Charge) -> R<Rendu>;
+/// UNE ROUTE EN ESCALIER : elle va a un organisme (poster, aller chercher sa reponse) hors de toute marche, et prend ses
+/// marches elle-meme, par l'escalier (`guichet::Escalier`).
+type EnEscalier = fn(&guichet::Escalier, &Charge) -> R<Rendu>;
 
-/// UNE ROUTE DE L'INSTALLATION QUI POSTE : elle prend ses marches elle-meme, sur les compagnies qu'elle nomme.
-type PosterDeLInstallation = fn(&Options, &Charge) -> R<Rendu>;
+/// UNE ROUTE DE L'INSTALLATION EN ESCALIER : elle prend ses marches elle-meme, sur les compagnies qu'elle nomme.
+type EnEscalierDeLInstallation = fn(&Options, &Charge) -> R<Rendu>;
 
-/// CE QUE LA PORTE SERT D'UNE ROUTE : sa fonction, dont le type dit si elle se sert en une marche ou si elle poste.
+/// CE QUE LA PORTE SERT D'UNE ROUTE : sa fonction, dont le type dit si elle se sert en une marche ou en escalier.
 enum Service {
     EnUneMarche(EnUneMarche),
-    Poste(Poster),
-    PosteDeLInstallation(PosterDeLInstallation),
+    EnEscalier(EnEscalier),
+    EnEscalierDeLInstallation(EnEscalierDeLInstallation),
 }
 
-/// L'AIGUILLAGE d'une route de la compagnie, et d'une route de l'installation qui poste : sa fonction ; aucune pour une
+/// L'AIGUILLAGE d'une route de la compagnie, et d'une route de l'installation en escalier : sa fonction ; aucune pour une
 /// route qu'aucun module ne sert ici (les autres routes de l'installation se servent par `servir`).
 fn aiguillage(route: Route) -> Option<Service> {
-    use Service::{EnUneMarche as M, Poste};
+    use Service::{EnEscalier as E, EnUneMarche as M};
     let dans = |l: &[catalogue::Fiche]| catalogue::dans(l, route).is_some();
     Some(match route {
-        // LES ROUTES QUI POSTENT (`guichet`).
-        Route::Deposer => Poste(depots::deposer),
-        Route::DemanderTaux => Poste(fiches::demander_taux),
+        // LES ROUTES QUI VONT A UN ORGANISME (`guichet`) : poster, ou aller chercher ses retours, se fait hors de toute
+        // marche ; ranger ce qui revient est une marche.
+        Route::Deposer => E(depots::deposer),
+        Route::DemanderTaux => E(fiches::demander_taux),
+        Route::SuivreDepot => E(depots::suivre_depot_route),
+        Route::BilanRepetition => E(depots::bilan_repetition_route),
+        Route::ArretSignaler => E(imprevus::route_arret_signaler),
+        Route::FinContratSignaler => E(imprevus::route_fin_contrat_signaler),
         // L'ouverture du logiciel et la veille : sauvegarder, relever les retours, les signatures et les fiches, sans
-        // jamais echouer, en une marche ; dans une compagnie fictive, l'horloge y joue ce qui etait du, et depose, dans
-        // la meme marche. ATTENTION : hors
+        // jamais echouer ; les retours se cherchent hors de toute marche, le reste se fait dans la suivante ; dans une
+        // compagnie fictive, l'horloge y joue ce qui etait du, et depose, dans la meme marche. ATTENTION : hors
         // d'une compagnie fictive, cette route va au reseau (net-entreprises, Urssaf, boite courriel, Drive, serveur des
         // incidents).
-        _ if dans(crate::gestes::ouverture::ROUTES) => M(crate::gestes::ouverture::route),
+        _ if dans(crate::gestes::ouverture::ROUTES) => E(crate::gestes::ouverture::route),
         // Le banc : l'horloge de la compagnie fictive (rattraper ce qui etait du, ce que le bandeau « pendant votre
         // absence » lit ; `horloge::HorlogeFictive`), qui depose, en une marche.
         Route::HorlogeRattraper => M(crate::horloge::route),
-        // Le depot groupe de l'administrateur : chaque declaration part par la route `deposer` de sa compagnie.
-        Route::AdministrateurDeposer => Service::PosteDeLInstallation(accueil::deposer_le_groupe),
+        // Le depot groupe de l'administrateur : chaque declaration part par la route `deposer` de sa compagnie ; le suivi
+        // d'un depot, par la route `suivre-depot` de la sienne.
+        Route::AdministrateurDeposer => Service::EnEscalierDeLInstallation(accueil::deposer_le_groupe),
+        Route::AdministrateurSuivre => Service::EnEscalierDeLInstallation(accueil::suivre_le_groupe),
         // Les modules branches sur l'enveloppe : leur charge lue en sa forme, leur rendu ecrit depuis la sienne.
         _ if dans(bulletin::ROUTES) => M(bulletin::route),
         _ if dans(metiers::ROUTES) => M(metiers::route),

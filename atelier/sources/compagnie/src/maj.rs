@@ -554,7 +554,7 @@ fn lire_depot_suivi(depot: &DepotDesMisesAJour, nom: &NomDeFichier, suivre: &dyn
         }
     };
     let url = Url::lire(&format!("{}/{}", adresse.texte().trim_end_matches('/'), nom)).map_err(|e| (EchecDeMiseAJour::HorsLigne, e))?;
-    // Le reseau, hors de la marche (`socle::marche`), comme `envois::transport::envoyer`.
+    // Le reseau, hors de la marche (`socle::marche`).
     socle::marche::dehors(|| sur_le_reseau(&url, &lire_tout))
 }
 

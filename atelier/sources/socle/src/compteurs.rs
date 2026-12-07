@@ -160,7 +160,7 @@ pub(crate) fn fermer_le_geste() {
     });
 }
 
-/// UN GESTE EN PLUSIEURS MARCHES (une route qui poste, `routes::servir_la_route`) SE MESURE ENTIER : tant que son garde
+/// UN GESTE EN PLUSIEURS MARCHES (une route en escalier, `routes::servir_la_route`) SE MESURE ENTIER : tant que son garde
 /// vit, les gestes de ses marches (`forme::geste`, une lecture de la compagnie chacun) comptent dans le sien, sans le
 /// remettre a zero ; il fixe sa duree en tombant.
 pub struct GesteEntier(());

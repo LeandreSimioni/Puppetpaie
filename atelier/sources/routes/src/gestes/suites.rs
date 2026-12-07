@@ -49,7 +49,7 @@ pub fn faire(ctx: &Contexte, mut s: Suites) -> R<ADire> {
         }
     }
     noter_ce_qui_n_a_pas_ete_lu(&ctx.racine, &s, &illisibles, &mut faites);
-    // UNE PIECE QUE SON LECTEUR NE LIT PAS N'EST PAS UN RETOUR VU (`envois::releve_retours::relever_retours`) : le
+    // UNE PIECE QUE SON LECTEUR NE LIT PAS N'EST PAS UN RETOUR VU (`envois::releve_retours::ranger`) : le
     // releve suivant la retelecharge et la relit.
     let mut vus: Vec<envois::retours::Annonce> = Vec::new();
     for (retour, chemin) in lus {

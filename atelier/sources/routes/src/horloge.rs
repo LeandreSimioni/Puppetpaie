@@ -242,6 +242,12 @@ fn deposer_dsn_joue(ctx: &Contexte, fichier: &Path, mode: Mode) -> R<Vec<String>
     depot_acte::deposer_dsn(&Escalier::Tenue(ctx), designer, mode, None, QUI_HORLOGE, envois::releve_retours::EnvironnementNetEntreprises::Production, false, "", |_, _, fait| Ok(fait?.suites))
 }
 
+/// L'ORDRE DU PROCHAIN SIGNALEMENT d'une compagnie fictive, dans la marche de l'horloge : elle n'a pas de plate-forme, ses
+/// bilans ne vont nulle part (`envois::ordre_signalements::BilansAChercher::aller`, sans client) ; son journal decide.
+fn ordre_joue(ctx: &Contexte) -> R<crate::imprevus::OrdreDuSignalement> {
+    Ok(crate::imprevus::OrdreDuSignalement::Prochain(crate::gestes::releve::bilans_du_signalement(ctx)?.aller()))
+}
+
 /// CE QUI EST PARTI NE REPART PAS : le fichier `fichier` est-il parti en reel sans qu'aucun bilan le refuse, ou ses
 /// octets exacts ont-ils ete refuses par un organisme (en test ou en reel) ? Seul un fichier change depuis son refus -- la
 /// correction d'une personne -- part.
@@ -738,7 +744,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             if !une_due(&obligations, *cle, ctx.aujourdhui) {
                 return Ok(Joue::Rien);
             }
-            crate::imprevus::signaler_l_arret(ctx, compagnie, &crate::imprevus::ChargeArretSignaler::de(salarie.clone(), *dernier, *nature), None)?;
+            crate::imprevus::signaler_l_arret(ctx, compagnie, &crate::imprevus::ChargeArretSignaler::de(salarie.clone(), *dernier, *nature), None, ordre_joue(ctx)?)?;
             deposer_les_dsn(ctx, compagnie, *mois, |x| x == Some(nature.nature()), &mut Vec::new())?;
             Ok(Joue::Fait)
         }),
@@ -750,7 +756,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             if !encore {
                 return Ok(Joue::Rien);
             }
-            crate::imprevus::signaler_la_fin(ctx, compagnie, &crate::imprevus::ChargeFinContratSignaler::de(*mois, salarie.clone()), false)?;
+            crate::imprevus::signaler_la_fin(ctx, compagnie, &crate::imprevus::ChargeFinContratSignaler::de(*mois, salarie.clone()), false, ordre_joue(ctx)?)?;
             deposer_les_dsn(ctx, compagnie, *mois, |x| x == Some(declarations::fctu::NATURE), &mut Vec::new())?;
             Ok(Joue::Fait)
         }),

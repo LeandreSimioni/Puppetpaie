@@ -10,14 +10,15 @@
 //! La paie se calcule tres bien hors ligne.
 //!
 //! Chaque acte est celui de son module, appele tel quel --
-//! `releve_retours::{relever_retours, relever_retours_dpae, rattacher_simulation}`,
+//! `releve_retours::{ALaBoite::aller, ranger, rattacher_simulation}`,
 //! `releve_signatures::{relever_signatures, relever_signatures_fictive}`,
 //! `crate::fiches::relever_fiches`, `horloge::{rattraper, dernier_rattrapage}`,
 //! `incidents::envoyer` et `problemes::relever_reponses` (le canal de l'editeur), `sauvegarde::{sauvegarder,
 //! rien_n_a_bouge, hors_ligne}`, `crate::coffre::autorise`, `coffre::Coffre`.
 //!
-//! CHAQUE CLIENT RESEAU PEUT ETRE REMPLACE (`Clients`) : le compte net-entreprises, le compte Urssaf (DPAE), la boite
-//! courriel (signatures et fiches), le Drive. Un client donne est utilise a la place du vrai, SANS regarder le coffre.
+//! CHAQUE CLIENT RESEAU PEUT ETRE REMPLACE (`Clients`) : la boite courriel (signatures et fiches), le Drive. Un client
+//! donne est utilise a la place du vrai, SANS regarder le coffre. Les retours des organismes se cherchent hors de la
+//! marche de l'ouverture, par le client de la consultation de la compagnie (`route`, `RetoursAChercher`).
 //! Le serveur des incidents est celui de la configuration (`incidents::configuration`), qu'un serveur local peut tenir.
 //!
 //! LA MISE A JOUR N'EST PAS ICI : le logiciel la cherche pour l'installation (`maj::chercher_en_fond`) et l'indicateur la
@@ -35,13 +36,14 @@ use envois::etats;
 use socle::echec::R;
 use socle::grandeurs::Coefficient;
 use socle::paris::{ecrit, Moment};
-use envois::releve_retours::{Client, Releve};
+use envois::releve_retours::{ALaBoite, CanalDesRetours, Courrier, Releve};
+use crate::guichet::Escalier;
 use envois::releve_signatures::ReleveDite;
 use crate::gestes::releve_signatures::{self, ReleveSignatures};
 use crate::catalogue::{Acte, Affiche, Forme, Fiche, OPERATION};
 use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
 use crate::catalogue::Route;
-use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
+use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use crate::fiches::{FicheRecue, ReleveFiches};
 use compagnie::sauvegarde::{self, Sauvegarde};
 
@@ -193,10 +195,6 @@ impl Options {
 /// le vrai, construit ici. Un client donne n'est jamais confronte au coffre.
 #[derive(Default)]
 pub struct Clients<'a> {
-    /// Le compte net-entreprises (retours DSN).
-    pub dsn: Option<Client>,
-    /// Le compte Urssaf (retours DPAE).
-    pub dpae: Option<Client>,
     /// La boite courriel, pour les signatures ET les fiches.
     pub courriel: Option<&'a mut (dyn Courriel + 'a)>,
     /// Le Drive.
@@ -478,10 +476,105 @@ pub struct FichesDites {
 
 /// La route `ouverture` (`ChargeOuverture` -> `OuvertureDite`). **Hors d'une compagnie fictive, elle va au reseau.** Elle
 /// ne refuse que sa charge mal formee et un disque qui n'ecrit pas sa trace : une panne est une phrase de `incidents`.
-/// Elle se fait en une marche, celle de la route : l'horloge d'une compagnie fictive y joue et y depose.
-pub(crate) fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
-    let dite: OuvertureDite = ouverture(porte.ctx, &Options::de_la_charge(charge.lire()?), Clients::default())?.dite()?;
+/// ELLE SE FAIT EN ESCALIER (`AGENTS.md`, « Une marche après l'autre ») : une marche lit les retours a aller chercher
+/// (`les_retours_a_chercher`) ; l'aller aux boites des organismes se fait hors de toute marche ; la marche suivante fait
+/// l'ouverture, qui rejuge tout et range ce qui est revenu. Une compagnie fictive ne va a aucune boite : l'horloge y joue
+/// et y depose, dans la seconde marche.
+pub(crate) fn route(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
+    let opt = Options::de_la_charge(charge.lire()?);
+    let a_chercher = escalier.marche(|ctx| les_retours_a_chercher(ctx, &opt))?;
+    let etape_ecrite = a_chercher.etape_ecrite();
+    let rapportes = a_chercher.aller();
+    let dite: OuvertureDite = escalier.marche(|ctx| {
+        let fait = ouverture(ctx, &opt, Clients::default(), rapportes)?;
+        // L'etape que la premiere marche a ecrite s'efface aussi quand l'ouverture s'arrete avant ses etapes.
+        if etape_ecrite {
+            socle::fichiers::effacer(&chemin_etape(&ctx.racine))?;
+        }
+        Ok(fait)
+    })?
+    .dite()?;
     en_json(dite)
+}
+
+// ------------------------------------------------------------------ les retours a aller chercher
+
+/// L'etape de l'aller et du rangement des retours de chaque canal (`dire_l_etape`).
+const ETAPE_DSN: &str = "net-entreprises : retours des DSN…";
+const ETAPE_DPAE: &str = "Urssaf : retours des DPAE…";
+
+/// LES RETOURS QUE L'OUVERTURE VA CHERCHER, lus dans une premiere marche (`les_retours_a_chercher`) : pour chaque canal
+/// (DSN, DPAE) dont l'acces est pose, ce qu'on va chercher a sa boite, ou ce qui a empeche de le lire.
+struct RetoursAChercher {
+    dsn: Option<R<ALaBoite>>,
+    dpae: Option<R<ALaBoite>>,
+}
+
+/// CE QUE L'OUVERTURE A RAPPORTE DES BOITES (`RetoursAChercher::aller`), que la marche de l'ouverture range
+/// (`relever_les_retours`) : pour chaque canal, ce qui est revenu, et l'instant ou l'aller est parti (son etape se mesure
+/// depuis).
+pub(crate) struct RetoursRapportes {
+    dsn: Option<(R<Courrier>, std::time::Instant)>,
+    dpae: Option<(R<Courrier>, std::time::Instant)>,
+}
+
+impl RetoursRapportes {
+    /// Aucun retour rapporte : rien n'a ete cherche.
+    pub(crate) fn aucun() -> RetoursRapportes {
+        RetoursRapportes { dsn: None, dpae: None }
+    }
+}
+
+impl RetoursAChercher {
+    /// La premiere marche a-t-elle ecrit l'etape de l'aller ?
+    fn etape_ecrite(&self) -> bool {
+        self.dsn.is_some() || self.dpae.is_some()
+    }
+
+    /// ALLER AUX BOITES, hors de toute marche, l'une apres l'autre (`envois::releve_retours::ALaBoite::aller`) : rien ne
+    /// s'ecrit.
+    fn aller(self) -> RetoursRapportes {
+        let aller = |boite: R<ALaBoite>| {
+            let parti = std::time::Instant::now();
+            (boite.map(ALaBoite::aller), parti)
+        };
+        RetoursRapportes { dsn: self.dsn.map(aller), dpae: self.dpae.map(aller) }
+    }
+}
+
+/// LES RETOURS A ALLER CHERCHER, dans une premiere marche : aucun quand l'ouverture ne relevera rien (une valeur a saisir
+/// de nouveau, une ouverture trop recente, la seconde moitie de la veille, une compagnie qui n'envoie pas ou qui joue ses
+/// organismes, un marqueur qui ne se lit pas) ; sinon, pour chaque canal dont l'acces est pose, sa boite (la plage du
+/// releve complet), et l'etape de l'aller, que la veille lit pendant qu'il se fait. La marche de l'ouverture rejuge tout
+/// sur ce qu'elle lit (`ouverture`) : ce qui est decide ici ne decide que de l'aller.
+fn les_retours_a_chercher(ctx: &Contexte, opt: &Options) -> R<RetoursAChercher> {
+    let aucun = RetoursAChercher { dsn: None, dpae: None };
+    if opt.sauvegarde_seule || !opt.retours || !matches!(crate::redire::en_attente(ctx), Ok(None)) {
+        return Ok(aucun);
+    }
+    if let (false, Ok(Some(p))) = (opt.pas_avant.is_zero(), derniere_ouverture(&ctx.racine)) {
+        if trop_recente(&p, opt.pas_avant).is_some() {
+            return Ok(aucun);
+        }
+    }
+    match compagnie::bridage::branchement(&ctx.racine) {
+        Ok(b) if b.refus().is_none() && !b.joue() => {}
+        Ok(_) | Err(_) => return Ok(aucun),
+    }
+    let production = envois::releve_retours::EnvironnementNetEntreprises::Production;
+    let plage = || envois::releve_retours::PlageDuReleve::Complete { jusqu_a: opt.jours };
+    let boite = |service: &str, canal| matches!(acces_pose(&ctx.racine, service), Ok(true)).then(|| crate::gestes::releve::a_la_boite(ctx, plage(), false, production, canal, None));
+    let dsn = boite("net-entreprises", CanalDesRetours::Dsn);
+    let dpae = boite("urssaf", CanalDesRetours::Dpae);
+    let etape = match (&dsn, &dpae) {
+        (Some(_), _) => Some(ETAPE_DSN),
+        (None, Some(_)) => Some(ETAPE_DPAE),
+        (None, None) => None,
+    };
+    if let Some(etape) = etape {
+        redire_l_etape(&ctx.racine, etape, socle::temps::secondes().a_la_minute(), None)?;
+    }
+    Ok(RetoursAChercher { dsn, dpae })
 }
 
 // ------------------------------------------------------------------ l'etape en cours
@@ -512,10 +605,15 @@ pub struct Etape {
 /// Entre dans l'etape `etape` : l'etape en cours finit (`Ouverture::finir_l_etape`), celle-ci s'ecrit et se mesure
 /// jusqu'a la suivante, ou jusqu'a ce que le passage la finisse. Rend le moment ou elle commence.
 fn dire_l_etape(ctx: &Contexte, r: &mut Ouverture, etape: &str) -> R<Moment> {
+    dire_l_etape_depuis(ctx, r, etape, std::time::Instant::now())
+}
+
+/// `dire_l_etape`, pour une etape commencee a `debut` hors de la marche : l'aller aux boites, que son rangement finit.
+fn dire_l_etape_depuis(ctx: &Contexte, r: &mut Ouverture, etape: &str, debut: std::time::Instant) -> R<Moment> {
     r.finir_l_etape();
     let depuis = socle::temps::secondes().a_la_minute();
     redire_l_etape(&ctx.racine, etape, depuis, None)?;
-    r.en_cours = Some((etape.to_string(), std::time::Instant::now()));
+    r.en_cours = Some((etape.to_string(), debut));
     Ok(depuis)
 }
 
@@ -818,6 +916,8 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 /// - `veille` : le passage periodique. Il saute la sauvegarde quand rien n'a bouge sur le disque -- une comparaison locale,
 ///   sans un octet de reseau.
 /// - `clients` : les clients reseau a utiliser a la place des vrais (la preuve).
+/// - `rapportes` : les retours que l'aller a rapportes des boites des organismes, hors de cette marche
+///   (`RetoursAChercher::aller`) ; ils se rangent ici (`relever_les_retours`).
 ///
 /// LA COPIE DE DEVELOPPEMENT ne sauvegarde pas (elle ecrirait dans le Drive de la vraie compagnie), ne releve pas les
 /// signatures d'elle-meme (la copie et l'original liraient la meme boite et renverraient chacun le contrat contresigne). Les
@@ -828,7 +928,7 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 ///
 /// L'OUVERTURE D'UNE COMPAGNIE EST UNE MARCHE, celle de qui l'appelle (la route `ouverture`, la sauvegarde de
 /// `sauvegarder`), fictive ou non : l'horloge d'une compagnie fictive y joue et y depose (`horloge::rattraper`).
-pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>) -> R<Ouverture> {
+pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, rapportes: RetoursRapportes) -> R<Ouverture> {
     let debut = std::time::Instant::now();
     let mut r = Ouverture::commence();
     // UNE VALEUR D'UNE FICHE A SAISIR DE NOUVEAU (`routes::redire`) : rien ne se releve, ne s'inscrit ni ne se sauvegarde
@@ -931,7 +1031,7 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>) -> R<O
     }
 
     if retours {
-        relever_les_retours(ctx, opt, &mut clients, &mut r)?;
+        relever_les_retours(ctx, rapportes, &mut r)?;
     }
 
     if signatures {
@@ -1094,80 +1194,57 @@ fn noter_le_releve_refuse(ctx: &Contexte, r: &mut Ouverture, quoi: &str, e: &soc
     }
 }
 
-/// Les retours DSN (net-entreprises) puis DPAE (Urssaf) : un secret absent est un manque, une panne est un incident.
-fn relever_les_retours(ctx: &Contexte, opt: &Options, clients: &mut Clients<'_>, r: &mut Ouverture) -> R<()> {
+/// Les retours DSN (net-entreprises) puis DPAE (Urssaf), rapportes hors de cette marche (`rapportes`) et ranges ici : un
+/// secret absent est un manque, une panne est un incident. Un canal dont l'acces est pose sans que rien n'en ait ete
+/// rapporte (il s'est pose apres la premiere marche) se releve au passage suivant.
+fn relever_les_retours(ctx: &Contexte, rapportes: RetoursRapportes, r: &mut Ouverture) -> R<()> {
+    let RetoursRapportes { dsn, dpae } = rapportes;
     // Le canal DSN.
-    let client_dsn = clients.dsn.take();
-    let dispo = match &client_dsn {
-        Some(_) => Some(true),
-        None => match acces_pose(&ctx.racine, "net-entreprises") {
-            Ok(b) => Some(b),
-            Err(m) => {
-                // Une erreur du coffre : l'ouverture ne tombe pas.
-                r.incidents.push(format!("Retours : {}", nomme(&ctx.racine, &m)));
-                None
-            }
-        },
-    };
-    match dispo {
-        Some(false) => {
+    match acces_pose(&ctx.racine, "net-entreprises") {
+        // Une erreur du coffre : l'ouverture ne tombe pas.
+        Err(m) => r.incidents.push(format!("Retours : {}", nomme(&ctx.racine, &m))),
+        Ok(false) => {
             r.a_poser.push("net-entreprises".to_string());
             r.manque_coffre(
                 "Mot de passe net-entreprises absent du coffre : les retours ne peuvent pas etre releves seuls. `route coffre-poser, service net-entreprises`.",
             );
         }
-        Some(true) => {
-            dire_l_etape(ctx, r, "net-entreprises : retours des DSN…")?;
-            let plage = envois::releve_retours::PlageDuReleve::Complete { jusqu_a: opt.jours };
-            match crate::gestes::releve::relever_retours(ctx, plage, false, envois::releve_retours::EnvironnementNetEntreprises::Production, client_dsn, envois::releve_retours::CanalDesRetours::Dsn) {
-                Ok((rel, dit)) => {
-                    r.dire(dit);
-                    r.releve = Some(rel);
+        Ok(true) => {
+            if let Some((courrier, parti)) = dsn {
+                dire_l_etape_depuis(ctx, r, ETAPE_DSN, parti)?;
+                match courrier.and_then(|c| crate::gestes::releve::ranger(ctx, c)) {
+                    Ok((rel, dit)) => {
+                        r.dire(dit);
+                        r.releve = Some(rel);
+                    }
+                    Err(e) => noter_le_releve_refuse(ctx, r, "Retours", &e),
                 }
-                Err(e) => noter_le_releve_refuse(ctx, r, "Retours", &e),
+                r.finir_l_etape();
             }
-            r.finir_l_etape();
         }
-        None => {}
     }
 
     // LE CANAL DPAE AUSSI : une DPAE refusee en douze secondes ne reste pas « pas encore de retour »
     // jusqu'a ce qu'on tape la commande a la main.
-    let client_dpae = clients.dpae.take();
-    let dispo = match &client_dpae {
-        Some(_) => Some(true),
-        None => match acces_pose(&ctx.racine, "urssaf") {
-            Ok(b) => Some(b),
-            Err(m) => {
-                r.incidents.push(format!("Retours DPAE : {}", nomme(&ctx.racine, &m)));
-                None
-            }
-        },
-    };
-    match dispo {
-        Some(false) => {
+    match acces_pose(&ctx.racine, "urssaf") {
+        Err(m) => r.incidents.push(format!("Retours DPAE : {}", nomme(&ctx.racine, &m))),
+        Ok(false) => {
             r.a_poser.push("urssaf".to_string());
             r.manque_coffre("Mot de passe Urssaf (DPAE) absent du coffre : les retours de DPAE ne peuvent pas etre releves seuls. `route coffre-poser, service urssaf`.");
         }
-        Some(true) => {
-            dire_l_etape(ctx, r, "Urssaf : retours des DPAE…")?;
-            // Un client donne passe par la meme releve que le vrai (canal `dpae`) ; sans client, `relever_retours_dpae`
-            // cherche le mot de passe de consultation et construit le sien.
-            let plage = envois::releve_retours::PlageDuReleve::Complete { jusqu_a: opt.jours };
-            let rel = match client_dpae {
-                Some(c) => crate::gestes::releve::relever_retours(ctx, plage, false, envois::releve_retours::EnvironnementNetEntreprises::Production, Some(c), envois::releve_retours::CanalDesRetours::Dpae),
-                None => crate::gestes::releve::relever_retours_dpae(ctx, plage, false, None),
-            };
-            match rel {
-                Ok((rel, dit)) => {
-                    r.dire(dit);
-                    r.releve_dpae = Some(rel);
+        Ok(true) => {
+            if let Some((courrier, parti)) = dpae {
+                dire_l_etape_depuis(ctx, r, ETAPE_DPAE, parti)?;
+                match courrier.and_then(|c| crate::gestes::releve::ranger(ctx, c)) {
+                    Ok((rel, dit)) => {
+                        r.dire(dit);
+                        r.releve_dpae = Some(rel);
+                    }
+                    Err(e) => noter_le_releve_refuse(ctx, r, "Retours DPAE", &e),
                 }
-                Err(e) => noter_le_releve_refuse(ctx, r, "Retours DPAE", &e),
+                r.finir_l_etape();
             }
-            r.finir_l_etape();
         }
-        None => {}
     }
     Ok(())
 }

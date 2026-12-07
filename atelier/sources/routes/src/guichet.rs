@@ -5,11 +5,13 @@
 //! joué par le logiciel et répond aussitôt : le dépôt se fait entier dans la marche où il est demandé, sans guichet
 //! (`depot_acte::deposer`, `au_guichet`).
 //!
-//! Une route de la compagnie qui poste (`deposer`, `demander-taux`) ne se sert pas dans une marche de la porte : elle prend
-//! les siennes, une à une, par l'escalier que la porte lui donne (`Escalier::marche` : la compagnie ouverte, puis fermée).
-//! Le dépôt groupé de l'administrateur (`administrateur-deposer`) se sert hors de toute marche, en prend une pour chaque
-//! lecture, et dépose par la route `deposer` de chaque compagnie. Entre deux marches, rien ne la tient : le transport porte
-//! la lettre, un humain tape le mot de passe d'un acte réel (`taper`).
+//! Une route de la compagnie qui va à un organisme (poster : `deposer`, `demander-taux` ; aller chercher ses retours :
+//! `ouverture`, `suivre-depot`, `bilan-repetition`, `arret-signaler`, `fin-contrat-signaler`) ne se sert pas dans une
+//! marche de la porte : elle prend les siennes, une à une, par l'escalier que la porte lui donne (`Escalier::marche` : la
+//! compagnie ouverte, puis fermée). Le dépôt groupé de l'administrateur (`administrateur-deposer`) et son suivi
+//! (`administrateur-suivre`) se servent hors de toute marche, en prennent une pour chaque lecture, et passent par la route
+//! de chaque compagnie. Entre deux marches, rien ne la tient : le transport porte la lettre ou rapporte les retours
+//! (`envois::releve_retours::ALaBoite::aller`), un humain tape le mot de passe d'un acte réel (`taper`).
 //!
 //! UNE MARCHE NE DECIDE QUE SUR CE QU'ELLE A LU : ce qu'une marche décide et que les marches d'après finissent se marque
 //! dans cette même marche, en mémoire (`Marque`) ; la marche d'un autre geste qui le lit attend, hors de toute marche, que
@@ -32,7 +34,7 @@ use socle::mois::{Mois, MoisOuJour};
 use crate::catalogue::Route;
 use crate::enveloppe::Options;
 
-/// L'ESCALIER D'UNE ROUTE QUI POSTE : chaque marche prend la compagnie (ouverte et fermée pour elle, ou celle que
+/// L'ESCALIER D'UNE ROUTE QUI VA A UN ORGANISME : chaque marche prend la compagnie (ouverte et fermée pour elle, ou celle que
 /// l'appelant tient) et fait ce qu'on lui donne.
 pub enum Escalier<'a> {
     /// La compagnie de la route, rouverte à chaque marche (`contexte_de_la_route`), au mois que sa charge porte.

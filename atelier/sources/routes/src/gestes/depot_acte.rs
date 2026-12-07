@@ -31,6 +31,7 @@ use socle::echec::R;
 use socle::echec::erreur;
 use envois::releve_retours::{Client, EnvironnementNetEntreprises};
 use envois::suites::Suites;
+use envois::ordre_signalements::LesBilans;
 use documents::Acte;
 use envois::journal::{EmbaucheDeclaree, Ligne, Ouverture, Version};
 use droit::contexte::IdSalarie;
@@ -240,7 +241,7 @@ pub(crate) fn trace_a_deposer(ctx: &Contexte, chemin: &Path) -> R<TraceDeLaDsn> 
 
 /// `prochain_ordre_de_test` : l'ordre a donner au prochain essai de ce mois, ou `None` pour le premier (il part en
 /// normale, a l'ordre du fichier). Les suivants partent en annule-et-remplace, au-dessus de ce que la base d'essai
-/// connait, d'apres deux sources : ce que la plate-forme a dit, relevee au moment du depot (`releve::relever_avant_l_ordre`)
+/// connait, d'apres deux sources : ce que la plate-forme a dit, ses bilans rapportes et ranges au depot (`Preparation::ALaBoite`)
 /// puis lue dans les bilans archives pour le mois de constitution du fichier (`ordre_signalements::dernier_ordre_des_mensuelles` :
 /// les essais faits ailleurs sous le meme SIREN comptent) ; et le journal, pour l'essai dont le bilan n'est pas encore
 /// arrive : l'ordre auquel chaque essai est parti (`ordre_test`, sinon celui du fichier). Une mensuelle du mois deja
@@ -315,11 +316,13 @@ fn ce_qui_part(chemin: &Path, sorte: crate::depots::Quoi, place: crate::envois_e
 
 /// CE QUE LA PREPARATION D'UN DEPOT REND (`poster_dsn`, `poster_dpae`), dans la marche qui poste (`deposer`) : la lettre,
 /// sa copie ecrite (au guichet si elle va au monde) ; ou, pour un reel que rien ne prouve encore, la demande du mot de passe a taper avant
-/// d'ecrire quoi que ce soit ; ou la declaration dont une lettre attend encore son recu au guichet.
+/// d'ecrire quoi que ce soit ; ou la declaration dont une lettre attend encore son recu au guichet ; ou, pour l'essai d'une
+/// mensuelle au monde, les bilans de la plate-forme a aller chercher avant d'en lire l'ordre.
 pub(crate) enum Preparation {
     Lettre(Postee),
     ATaper { racine: PathBuf, demande: compagnie::demande::DemandeDuMotDePasse },
     Occupe(DeclarationAuGuichet),
+    ALaBoite(envois::ordre_signalements::BilansAChercher),
 }
 
 /// UNE LETTRE POSTEE : ce que le transport porte (`lettre`), et la copie a laquelle son recu s'agrafe (`depot`,
@@ -431,13 +434,15 @@ impl Agrafee {
 /// dans sa marche, par l'escalier. Un reel que rien ne prouve encore s'arrete avant d'ecrire : le mot de passe se tape
 /// hors de toute marche (`guichet::taper`), puis la marche se refait avec lui, sur le fichier deja designe. Une lettre de
 /// la meme declaration deja au guichet (`Preparation::Occupe`) : son recu s'attend hors de toute marche
-/// (`guichet::attendre`), puis la marche se refait et rejuge tout, la designation comprise (`designer`). Rend ce que `finir`
-/// rend (il recoit l'escalier, le fichier, la lettre, et le mot de passe tape s'il l'a fallu).
+/// (`guichet::attendre`), puis la marche se refait et rejuge tout, la designation comprise (`designer`). Des bilans a
+/// aller chercher (`Preparation::ALaBoite`) se cherchent hors de toute marche, puis la marche se refait avec eux, sur le
+/// fichier deja designe, et les range. Rend ce que `finir` rend (il recoit l'escalier, le fichier, la lettre, et le mot
+/// de passe tape s'il l'a fallu).
 fn deposer<T>(
     escalier: &Escalier,
     designer: impl Fn(&Contexte) -> R<PathBuf>,
     preuve: Option<&Preuve>,
-    ecrire_la_lettre: impl Fn(&Contexte, &Path, Option<&Preuve>) -> R<Preparation>,
+    ecrire_la_lettre: impl Fn(&Contexte, &Path, Option<&Preuve>, Option<LesBilans>) -> R<Preparation>,
     finir: impl FnOnce(&Escalier, PathBuf, Postee, Option<Preuve>) -> R<T>,
 ) -> R<T> {
     /// Ce qu'un tour du depot laisse : le depot joue fini, ou ce que sa preparation a rendu.
@@ -449,6 +454,8 @@ fn deposer<T>(
     let mut tapee: Option<Preuve> = None;
     // Le fichier designe avant la frappe du mot de passe : rien n'est parti entre-temps, il ne se refabrique pas.
     let mut designe: Option<PathBuf> = None;
+    // Les bilans rapportes de la plate-forme, que la marche suivante range.
+    let mut bilans: Option<LesBilans> = None;
     let sans_suite = || erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la suite du dépôt est déjà faite.");
     loop {
         let tour = escalier.marche(|ctx| {
@@ -456,7 +463,7 @@ fn deposer<T>(
                 Some(f) => f,
                 None => designer(ctx)?,
             };
-            match ecrire_la_lettre(ctx, &fichier, tapee.as_ref().or(preuve))? {
+            match ecrire_la_lettre(ctx, &fichier, tapee.as_ref().or(preuve), bilans.take())? {
                 Preparation::Lettre(p) if p.au_guichet.is_none() => {
                     let finir = finir.take().ok_or_else(sans_suite)?;
                     Ok(TourDuDepot::Fini(finir(&Escalier::Tenue(ctx), fichier, p, tapee.take())))
@@ -473,6 +480,10 @@ fn deposer<T>(
                 designe = Some(fichier);
             }
             TourDuDepot::Prepare(_, Preparation::ATaper { .. }) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte.")),
+            TourDuDepot::Prepare(fichier, Preparation::ALaBoite(a_chercher)) => {
+                bilans = Some(a_chercher.aller());
+                designe = Some(fichier);
+            }
         }
     }
 }
@@ -505,14 +516,16 @@ pub fn deposer_dsn<T>(
     contournement: &str,
     puis: impl FnOnce(Result<&Contexte, &Echec>, &Path, R<DepotFait>) -> R<T>,
 ) -> R<T> {
-    let ecrire = |ctx: &Contexte, f: &Path, preuve: Option<&Preuve>| poster_dsn(ctx, f, mode, preuve, qui, environnement, forcer, contournement);
+    let ecrire = |ctx: &Contexte, f: &Path, preuve: Option<&Preuve>, bilans: Option<LesBilans>| poster_dsn(ctx, f, mode, preuve, qui, environnement, forcer, contournement, bilans);
     deposer(escalier, designer, preuve, ecrire, |escalier, fichier, postee, _| postee.porter_et_agrafer().suivre(escalier, |ctx, fait| puis(ctx, &fichier, fait)))
 }
 
 /// POSTER UNE DSN, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue au guichet, des que sa
-/// trace dit ce qu'elle declare (`DeclarationAuGuichet::Dsn`) (`deposer_dsn`).
+/// trace dit ce qu'elle declare (`DeclarationAuGuichet::Dsn`) (`deposer_dsn`). `bilans` : ceux que l'essai d'une
+/// mensuelle a rapportes de la plate-forme, rangés ici avant d'en lire l'ordre ; sans eux, au monde, l'essai les demande
+/// (`Preparation::ALaBoite`).
 #[allow(clippy::too_many_arguments)]
-fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str) -> R<Preparation> {
+fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str, bilans: Option<LesBilans>) -> R<Preparation> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dsn)?;
@@ -535,6 +548,26 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
     let trace = trace_a_deposer(ctx, &chemin)?;
     let le_mois = trace.mois();
     let evenement = trace.evenement();
+    // UN ESSAI DE PLUS SUR UN MOIS DEJA ESSAYE part en annule-et-remplace, a l'ordre suivant : la base de test garde les
+    // essais. LA PLATE-FORME FAIT FOI : ses bilans se cherchent avant que l'ordre se lise (`prochain_ordre_de_test`), comme
+    // pour un signalement ; un essai fait ailleurs sous le meme SIRET compte alors. CE QUE L'ORDRE LIT : les bilans recus
+    // au mois de constitution, et une mensuelle du mois declare acceptee, dont le bilan a pu arriver des le premier jour
+    // de ce mois ; les bilans se cherchent depuis le premier des deux. Au monde, ils se cherchent hors de toute marche
+    // (`Preparation::ALaBoite`) ; une compagnie fictive n'a pas de plate-forme, rien ne sort (`BilansAChercher::aller`).
+    let essai_de_mensuelle = mode == Mode::Test && !trace.est_signalement();
+    let constitution = if essai_de_mensuelle { Some(trace.constitution.mois_civil()) } else { None };
+    let bilans = match (constitution, bilans) {
+        (Some(c), None) => {
+            let debut = envois::ordre_signalements::depuis_le_mois(le_mois.min(c))?;
+            let a_chercher = crate::gestes::releve::bilans_a_chercher(ctx, environnement, Ok(debut))?;
+            if !branchement.joue() {
+                return Ok(Preparation::ALaBoite(a_chercher));
+            }
+            Some(a_chercher.aller())
+        }
+        (Some(_), Some(b)) => Some(b),
+        (None, _) => None,
+    };
     // LA LETTRE AU GUICHET (au monde), par ce qu'elle declare : une lettre de la meme declaration qui attend encore son
     // recu (un autre fichier du meme mois compris, et, pour un signalement reel, tout autre signalement reel de la
     // compagnie) fait attendre celle-ci ; sa marche refaite relit alors le journal, ou ce recu est agrafe, et ce qui suit
@@ -670,20 +703,10 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
         v
     };
 
-    // UN ESSAI DE PLUS SUR UN MOIS DEJA ESSAYE part en annule-et-remplace, a l'ordre suivant : la base de test
-    // garde les essais. JAMAIS PLUS BAS QUE L'ORDRE DU FICHIER. LA PLATE-FORME FAIT FOI : elle est relevee avant que
-    // l'ordre se lise dans les bilans (`releve::relever_avant_l_ordre`), comme pour un signalement ; un essai fait
-    // ailleurs sous le meme SIRET compte alors. Les suites de la releve se font avec celles du depot, quoi qu'il arrive.
+    // LES BILANS RAPPORTES SE RANGENT avant que l'ordre se lise ; JAMAIS PLUS BAS QUE L'ORDRE DU FICHIER. Les suites du
+    // rangement se font avec celles du depot, quoi qu'il arrive.
     let mut suites = Suites::default();
-    let essai_de_mensuelle = mode == Mode::Test && !trace.est_signalement();
-    // CE QUE L'ORDRE LIT (`prochain_ordre_de_test`) : les bilans recus au mois de constitution, et une mensuelle du mois
-    // declare acceptee, dont le bilan a pu arriver des le premier jour de ce mois ; la releve prend les bilans depuis
-    // le premier des deux.
-    let constitution = if essai_de_mensuelle { Some(trace.constitution.mois_civil()) } else { None };
-    let pas_lue = match constitution {
-        Some(c) => crate::gestes::releve::relever_avant_l_ordre(ctx, branchement, environnement, le_mois.min(c), &mut suites)?,
-        None => None,
-    };
+    let pas_lue = bilans.and_then(|b| b.ranger(ctx, &mut suites));
     let ordre_test = match constitution {
         Some(c) => prochain_ordre_de_test(ctx, le_mois, nic, c),
         None => Ok(None),
@@ -749,7 +772,8 @@ pub(crate) fn deposer_dpae<T>(
     contournement: &str,
     puis: impl FnOnce(Result<&Contexte, &Echec>, &Path, DepotFait) -> R<T>,
 ) -> R<T> {
-    let ecrire = |ctx: &Contexte, f: &Path, preuve: Option<&Preuve>| poster_dpae(ctx, f, mode, preuve, qui, contournement);
+    // Une DPAE ne lit aucun ordre : aucun bilan n'est a chercher pour elle.
+    let ecrire = |ctx: &Contexte, f: &Path, preuve: Option<&Preuve>, _: Option<LesBilans>| poster_dpae(ctx, f, mode, preuve, qui, contournement);
     deposer(escalier, designer, preuve, ecrire, |escalier, fichier, postee, tapee| suivre_la_dpae(escalier, fichier, postee, tapee.as_ref().or(preuve), mode, qui, contournement, puis))
 }
 
@@ -1065,10 +1089,11 @@ fn deposer_la_demande(escalier: &Escalier, s: &mut Demandes, d: &DemandeEcrite) 
     match part {
         Err(e) if mode == Mode::Reel && !s.releve && e.classe == Some(Classe::RepetitionManquante) => {
             s.releve = true;
-            let (_, a_dire) = escalier.marche(|ctx| {
-                let plage = envois::releve_retours::PlageDuReleve::derniere_journee()?;
-                crate::gestes::releve::relever_retours(ctx, plage, false, production, None, envois::releve_retours::CanalDesRetours::Dsn)
-            })?;
+            // Une marche lit ce qu'on va chercher, l'aller se fait hors de toute marche, la suivante range.
+            let plage = envois::releve_retours::PlageDuReleve::derniere_journee()?;
+            let boite = escalier.marche(|ctx| crate::gestes::releve::a_la_boite(ctx, plage, false, production, envois::releve_retours::CanalDesRetours::Dsn, None))?;
+            let courrier = boite.aller();
+            let (_, a_dire) = escalier.marche(|ctx| crate::gestes::releve::ranger(ctx, courrier))?;
             s.dit.extend(a_dire.incidents);
             s.dit.extend(a_dire.a_faire);
             deposer_dsn(escalier, designer, mode, preuve.as_ref(), &qui, production, false, &contournement, |ctx, _, fait| {

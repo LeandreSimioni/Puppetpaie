@@ -417,7 +417,16 @@ fn installation_nommee(o: &Options) -> R<PathBuf> {
     Ok(installation(o))
 }
 
-/// LE DEPOT GROUPE de l'administrateur, `administrateur-deposer` : une route qui poste ; elle prend ses marches
+/// LE SUIVI DU DEPOT GROUPE, `administrateur-suivre` : une route en escalier ; chaque compagnie suivie va chercher ses
+/// retours hors de toute marche (`administrateur::suivre`).
+pub(crate) fn suivre_le_groupe(o: &Options, charge: &Charge) -> R<Rendu> {
+    let inst = installation_nommee(o)?;
+    let c: ChargeSuivre = charge.lire()?;
+    let suivis: administrateur::SuivisDuGroupe = administrateur::suivre(o, &inst, c.suivis)?;
+    en_json(suivis)
+}
+
+/// LE DEPOT GROUPE de l'administrateur, `administrateur-deposer` : une route en escalier ; elle prend ses marches
 /// elle-meme (`administrateur::deposer`).
 pub(crate) fn deposer_le_groupe(o: &Options, charge: &Charge) -> R<Rendu> {
     let inst = installation_nommee(o)?;
@@ -492,11 +501,6 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             let super::SansCharge {} = charge.lire()?;
             let retires: compagnie::maj::AutresSystemesRetires = compagnie::maj::retirer_les_autres_systemes(&inst)?;
             en_json(retires)
-        }
-        Route::AdministrateurSuivre => {
-            let c: ChargeSuivre = charge.lire()?;
-            let suivis: administrateur::SuivisDuGroupe = administrateur::suivre(o, &inst, c.suivis)?;
-            en_json(suivis)
         }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }

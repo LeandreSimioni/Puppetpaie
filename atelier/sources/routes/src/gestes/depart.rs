@@ -1494,7 +1494,7 @@ fn refaire_le_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mo
             }
             declarations::fctu::NATURE => {
                 let charge = crate::imprevus::ChargeFinContratSignaler::refait(mois, premier()?, ordre, jour);
-                crate::imprevus::signaler_la_fin(&ctx_j, compagnie, &charge, true).map(|_| ())
+                crate::imprevus::signaler_la_fin(&ctx_j, compagnie, &charge, true, crate::imprevus::OrdreDuSignalement::Dit(ordre)).map(|_| ())
             }
             n => {
                 // L'arret tel qu'il etait a l'ecriture : celui de ses etats d'alors que l'empreinte reconnait.
@@ -1507,7 +1507,7 @@ fn refaire_le_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mo
                 let charge = crate::imprevus::ChargeArretSignaler::refait(premier.clone(), dernier, nature, ordre, jour);
                 let mut rendu = Ok(());
                 for a in crate::imprevus::etats_d_alors(&ctx_j, &premier, &dernier, compagnie::maintenant())? {
-                    crate::imprevus::signaler_l_arret(&ctx_j, compagnie, &charge, Some(&a))?;
+                    crate::imprevus::signaler_l_arret(&ctx_j, compagnie, &charge, Some(&a), crate::imprevus::OrdreDuSignalement::Dit(ordre))?;
                     rendu = garder_si_identique(l, &[cible.to_path_buf()]);
                     // Un etat d'alors qui ne redonne pas l'empreinte : le suivant s'essaie ; le dernier refus est rendu.
                     if matches!(rendu, Ok(())) {
