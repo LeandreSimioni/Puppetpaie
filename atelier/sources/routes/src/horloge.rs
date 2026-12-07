@@ -871,9 +871,9 @@ fn valider_les_engagements(d: &HorlogeFictive, le_mois: Mois, jusqu_au: Jour, qu
         if a_valider.is_empty() {
             return Ok(Joue::Rien);
         }
-        let _verrou = crate::mois::avant_d_ecrire(ctx, le_mois)?;
+        crate::mois::avant_d_ecrire(ctx, le_mois)?;
         for id in a_valider {
-            crate::engagement::valider_sous_le_verrou(ctx, compagnie, crate::engagement::ChargeValider { mois: le_mois, engagement: id })?;
+            crate::engagement::valider_la_carte(ctx, compagnie, crate::engagement::ChargeValider { mois: le_mois, engagement: id })?;
         }
         Ok(Joue::Fait)
     })

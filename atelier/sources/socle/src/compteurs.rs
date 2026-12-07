@@ -5,8 +5,8 @@
 //!
 //! LA FRONTIERE EST CELLE DU GESTE (`forme::geste`) : le geste le plus exterieur d'un fil les remet a zero en s'ouvrant,
 //! et fixe sa duree en se fermant ; un geste ouvert depuis un autre ne remet rien a zero. Ils vivent sur le fil
-//! (`thread_local!`) : deux routes que la fenetre sert en meme temps sont servies par deux fils, et ne melent pas leurs
-//! compteurs. Ils restent lisibles apres la fin du geste (`du_dernier_geste`), jusqu'a ce que le suivant s'ouvre sur le
+//! (`thread_local!`) : deux routes que la fenetre sert sur deux fils (l'une passe pendant que l'autre attend le reseau,
+//! `marche::dehors`) ne melent pas leurs compteurs. Ils restent lisibles apres la fin du geste (`du_dernier_geste`), jusqu'a ce que le suivant s'ouvre sur le
 //! meme fil.
 
 use std::cell::RefCell;

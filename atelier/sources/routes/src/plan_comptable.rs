@@ -101,7 +101,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::PlanComptableEnregistrer => {
             let c: ComptesAEcrire = charge.lire()?;
-            let _verrou = crate::mois::une_ecriture_a_la_fois();
             let fait = match plan_saisi(ctx, &c.comptes)? {
                 Some(p) => {
                     ecrire_le_plan(ctx, &p)?;
@@ -113,7 +112,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::PlanComptableLivre => {
             let SansCharge {} = charge.lire()?;
-            let _verrou = crate::mois::une_ecriture_a_la_fois();
             let fait = match plan_livre_remis(ctx)? {
                 Some(p) => {
                     ecrire_le_plan(ctx, &p)?;

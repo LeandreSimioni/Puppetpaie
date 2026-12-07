@@ -19,8 +19,8 @@ use crate::etats::PaieAnterieure;
 /// CE QU'UN CALCUL LIT DE CE QUE SA COMPAGNIE A ECRIT, par sa seule porte (`variables_de_la_compagnie`) : son catalogue
 /// des rubriques a chaque epoque (`droit::catalogue::Catalogues`), tel que la garde du geste le rend
 /// (`droit::catalogue::catalogues`, une demande par porte), ses copies (`Regles`), de la meme lecture, et ses metiers
-/// crees, que leur garde du geste rend a chaque demande. Le catalogue demande a un jour note sa feuille, telle qu'il l'a
-/// lue, au registre du calcul suivi ouvert a ce moment : une porte partagee par les paies d'un mois suppose un registre pour tout le mois (`etats::calculer_les_rangs`).
+/// crees, que leur garde du geste rend a chaque demande. Le catalogue demande a un jour note sa feuille au registre du
+/// calcul suivi ouvert a ce moment : une porte partagee par les paies d'un mois suppose un registre pour tout le mois (`etats::calculer_les_rangs`).
 /// Un catalogue qui ne se lit pas ne refuse que le calcul qui demande une rubrique. Elle est une valeur, et non un
 /// emprunt : une lecture que le geste garde (`etats::VerseAuMois`) garde la copie de la porte du geste qui l'a ouverte.
 #[derive(Clone)]

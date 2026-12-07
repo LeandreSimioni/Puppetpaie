@@ -314,13 +314,13 @@ charge! {
 /// lui manque un fait, la validation refuse en disant lequel, et rien n'est ecrit. Valider ne se defait pas : un
 /// engagement valide se modifie (`modifier-engagement`) ou se retire.
 pub(crate) fn valider_engagement(ctx: &Contexte, carte: ChargeValider) -> R<Validation> {
-    let _verrou = crate::mois::avant_d_ecrire(ctx, carte.mois)?;
-    valider_sous_le_verrou(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), carte)
+    crate::mois::avant_d_ecrire(ctx, carte.mois)?;
+    valider_la_carte(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), carte)
 }
 
-/// `valider-engagement`, l'appelant tenant le verrou du mois (`crate::mois::avant_d_ecrire`) : l'horloge de la compagnie
-/// fictive valide les engagements d'un mois sous un seul verrou, avec la porte de son pas.
-pub(crate) fn valider_sous_le_verrou(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, carte: ChargeValider) -> R<Validation> {
+/// `valider-engagement`, les refus du mois passes (`crate::mois::avant_d_ecrire`) : l'horloge de la compagnie fictive
+/// valide les engagements d'un mois apres un seul passage de ces refus, avec la porte de son pas.
+pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, carte: ChargeValider) -> R<Validation> {
     let ChargeValider { mois, engagement: id } = carte;
     let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
     // LE VERSEMENT DE RAPPELS D'UN CONTRAT FINI se valide par son chemin (`engagement::etats::valider_le_versement`).
@@ -377,8 +377,8 @@ pub(crate) fn valider_sous_le_verrou(ctx: &Contexte, compagnie: &engagement::var
 /// norme ne permet plus de declarer (`crate::regularisation::refus_non_declarable`) ; une saisie qui ne se calcule pas.
 fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<socle::date::Jour>)) -> R<Modification> {
     let ChargeModifier { mois, engagement: id, changements, confirme } = charge;
-    let _verrou = crate::mois::avant_d_ecrire(ctx, mois)?;
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    crate::mois::avant_d_ecrire(ctx, mois)?;
     if let Some(v) = engagement::etats::versement_designe(ctx, mois, &id)? {
         return modifier_le_versement(ctx, compagnie, mois, id, v, changements, confirme);
     }
@@ -642,7 +642,7 @@ fn la_dsn_qui_change(m: &mut crate::etapes::Moteur, ctx: &Contexte, mois: Mois) 
 /// phrase dit ce que cela rend a faire (la DSN d'un mois a corriger). Rien ne part de lui-meme.
 fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<Retrait> {
     let mois = charge.mois;
-    let _verrou = crate::mois::avant_d_ecrire(ctx, mois)?;
+    crate::mois::avant_d_ecrire(ctx, mois)?;
     // Le versement de rappels d'un contrat fini s'efface tant que rien ne l'a valide ni declare
     // (`engagement::etats::retirer_le_versement`) ; sinon il se modifie, son montant a zero.
     if let Some(v) = engagement::etats::versement_designe(ctx, mois, &charge.engagement)? {

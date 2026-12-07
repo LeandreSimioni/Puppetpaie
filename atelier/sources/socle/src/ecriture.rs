@@ -770,11 +770,9 @@ fn poser(chemin: &Path, octets: &[u8], sur_le_disque: bool) -> R<()> {
         return Ok(());
     }
     // ATOMIQUE : le fichier s'ecrit a cote puis prend sa place d'un coup. `std::fs::write` tronque d'abord,
-    // puis ecrit : un lecteur arrive entre les deux (l'etat du mois se refait dans le fil de la fenetre, `etat_garde::
-    // FileDesEtats`, pendant qu'une route relit `journal/dsn-ecrites.json`) lirait un fichier vide, « EOF while
-    // parsing a value ». Un journal JSON ne se voit jamais a moitie ecrit.
-    // Le fichier d'a cote est a cette ecriture seule (le processus, un numero) : la fenetre sert ses routes dans son
-    // processus, et deux fils qui ecrivent le meme fichier ne s'ecrivent jamais l'un sur l'autre. En `.tmp` :
+    // puis ecrit : une coupure entre les deux, ou un autre processus qui lit (la ligne de commande sur la compagnie que la
+    // fenetre tient), laisserait un fichier vide, « EOF while parsing a value ». Un journal JSON ne se voit jamais a
+    // moitie ecrit. Le fichier d'a cote est a cette ecriture seule (le processus, un numero). En `.tmp` :
     // ni l'empreinte de l'etat d'un mois ni la sauvegarde ne le voient le temps qu'il existe.
     let provisoire = provisoire(chemin);
     std::fs::write(&provisoire, octets).map_err(|e| crate::echec::du_disque(&provisoire, &e))?;

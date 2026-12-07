@@ -329,7 +329,6 @@ fn ecrire_la_barre(ctx: &Contexte, b: &RubriquesSousLaBarre) -> R<()> {
 }
 
 fn rubrique_copiee(ctx: &Contexte, c: RubriqueACopier) -> R<OngletDesRubriques> {
-    let _verrou = crate::mois::une_ecriture_a_la_fois();
     let mut r = RubriquesDeLaCompagnie::lire(&ctx.racine)?;
     let libelle = c.libelle.to_string();
     r.copier(&variables_de_la_compagnie(&ctx.racine).catalogue(&ctx.aujourdhui)?, &c.copie_de, &libelle)?;
@@ -338,7 +337,6 @@ fn rubrique_copiee(ctx: &Contexte, c: RubriqueACopier) -> R<OngletDesRubriques> 
 }
 
 fn rubrique_renommee(ctx: &Contexte, c: RubriqueARenommer) -> R<OngletDesRubriques> {
-    let _verrou = crate::mois::une_ecriture_a_la_fois();
     let libelle = c.libelle.to_string();
     // Le meme nom, renvoye tel quel, ne change rien : rien ne s'ecrit, rien ne se refuse.
     let avant = variables_de_la_compagnie(&ctx.racine);
@@ -371,7 +369,6 @@ fn cite_pour(ctx: &Contexte, cat: &[droit::catalogue::Rubrique], pour: Option<&C
 /// cochee, elle y remonte. Rien ne monte au-dessus par la main de la compagnie : une rubrique que la convention ne cite
 /// pas pour `pour` reste sous la barre, et rien ne s'ecrit.
 fn rubrique_proposee(ctx: &Contexte, c: RubriqueAProposer) -> R<OngletDesRubriques> {
-    let _verrou = crate::mois::une_ecriture_a_la_fois();
     let compagnie = &variables_de_la_compagnie(&ctx.racine);
     let cat = compagnie.catalogue(&ctx.aujourdhui)?;
     let Some(r) = cat.iter().find(|r| r.code == c.rubrique) else {
@@ -397,7 +394,6 @@ fn rubrique_proposee(ctx: &Contexte, c: RubriqueAProposer) -> R<OngletDesRubriqu
 /// TOUTES LES RUBRIQUES QUE LA CONVENTION CITE POUR `pour` remises en tete de la liste (« Remettre les rubriques de la
 /// convention » remet ce que la case « Pour » montre).
 fn rubriques_de_la_convention(ctx: &Contexte, c: PourQui) -> R<OngletDesRubriques> {
-    let _verrou = crate::mois::une_ecriture_a_la_fois();
     let compagnie = &variables_de_la_compagnie(&ctx.racine);
     let (pour, _) = cite_pour(ctx, &compagnie.catalogue(&ctx.aujourdhui)?, c.metier.as_ref())?;
     let mut barre = RubriquesSousLaBarre::lire(&ctx.racine)?;

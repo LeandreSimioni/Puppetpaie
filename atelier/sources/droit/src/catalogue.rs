@@ -991,11 +991,10 @@ pub struct RubriquesDeLaCompagnie {
     rubriques: Vec<(CodeDeRubrique, RubriqueDatee)>,
 }
 
-/// LES RUBRIQUES DE LA COMPAGNIE TELLES QUE LE GESTE LES A LUES (`lues`) : l'empreinte des octets lus de sa feuille
-/// (`None` : elle n'existe pas), ce que le catalogue note au registre d'un calcul suivi (`Catalogues::au`) ; ses
-/// rubriques (aucune sans elle), et ses copies (`Regles`).
+/// LES RUBRIQUES DE LA COMPAGNIE TELLES QUE LE GESTE LES A LUES (`lues`) : si sa feuille existe, ses rubriques (aucune
+/// sans elle), et ses copies (`Regles`).
 struct Lues {
-    lue: Option<socle::fichiers::Empreinte>,
+    existe: bool,
     rubriques: Vec<(CodeDeRubrique, RubriqueDatee)>,
     copies: Arc<Vec<(CodeDeRubrique, CodeDeRubrique)>>,
 }
@@ -1005,12 +1004,13 @@ struct Lues {
 fn lues(racine: &Path) -> R<Arc<Lues>> {
     let p = RUBRIQUES_COMPAGNIE.dans(racine);
     socle::forme::une_fois_par_geste(&p, || {
-        let (rubriques, lue) = match crate::fiche::lire_fichier_et_son_empreinte::<RubriquesDeLaCompagnie>(&p, RUBRIQUES_COMPAGNIE.texte())? {
-            Some((r, e)) => (r.rubriques, Some(e)),
-            None => (Vec::new(), None),
+        let existe = socle::fichiers::existe(&p);
+        let rubriques = match existe {
+            true => crate::fiche::lire_fichier::<RubriquesDeLaCompagnie>(&p, RUBRIQUES_COMPAGNIE.texte())?.rubriques,
+            false => Vec::new(),
         };
         let copies = Arc::new(rubriques.iter().filter_map(|(c, d)| d.copie_de.clone().map(|o| (c.clone(), o))).collect());
-        Ok(Lues { lue, rubriques, copies })
+        Ok(Lues { existe, rubriques, copies })
     })
 }
 
@@ -1020,7 +1020,7 @@ fn nom_de_tout_temps(libelle: &str) -> Vec<Datee<String>> {
 }
 
 impl RubriquesDeLaCompagnie {
-    /// `config/rubriques-compagnie.json` A CHANGER, lu du disque sous le verrou de l'ecriture (`routes::rubriques`) : la
+    /// `config/rubriques-compagnie.json` A CHANGER, lu du disque par l'ecriture (`routes::rubriques`) : la
     /// copie du geste (`lues`) a pu etre lue avant qu'une autre fenetre n'ecrive. Absent, il ne dit aucune rubrique.
     pub fn lire(racine: &Path) -> R<RubriquesDeLaCompagnie> {
         let p = RUBRIQUES_COMPAGNIE.dans(racine);
@@ -1176,12 +1176,15 @@ impl Catalogues {
 
     /// Le catalogue de l'epoque de `jour`, construit a un jour de cette epoque (`jour` lui-meme pour la premiere, son
     /// premier jour pour les autres : le catalogue est le meme a tous ses jours). Ce qui le lit depend de la feuille de la
-    /// compagnie : elle se note au registre d'un calcul suivi, telle qu'elle a ete lue (`Lues::lue`), et non le fichier
-    /// present : une affiche gardee avec cette note se recalcule des que la feuille n'est plus celle qu'elle a lue.
+    /// compagnie : elle se note au registre d'un calcul suivi.
     pub fn au(&self, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
         if socle::fichiers::registre_ouvert() {
+            let p = RUBRIQUES_COMPAGNIE.dans(&self.racine);
             socle::fichiers::est_dossier(&self.racine);
-            socle::fichiers::noter_lu(&RUBRIQUES_COMPAGNIE.dans(&self.racine), self.lues.lue.as_ref());
+            socle::fichiers::noter_existe(&p, self.lues.existe);
+            if self.lues.existe {
+                socle::fichiers::noter_si_besoin(&p);
+            }
         }
         let (i, construit_a) = match self.debuts.iter().rposition(|d| d <= jour) {
             Some(k) => (k + 1, self.debuts[k]),

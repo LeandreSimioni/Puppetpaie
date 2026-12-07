@@ -527,7 +527,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::Apercu => en_json(apercu(ctx, &compagnie(), charge.lire()?)?),
         Route::ContratsEnCours => en_json(contrats_en_cours_route(ctx, &compagnie(), charge.lire::<ChargeMois>()?.mois)?),
         Route::ContratsPasses => en_json(contrats_passes_route(ctx, &compagnie(), charge.lire()?)?),
-        Route::EnregistrerSaisie => en_json(enregistrer_saisie(ctx, charge.lire()?)?),
+        Route::EnregistrerSaisie => en_json(enregistrer_saisie(ctx, &compagnie(), charge.lire()?)?),
         Route::CopierEngagement => en_json(copier_engagement(ctx, &compagnie(), charge.lire()?)?),
         Route::Ajuster => en_json(ajuster(ctx, &compagnie(), charge.lire()?)?),
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
@@ -1229,12 +1229,11 @@ fn rubrique_de_la_premiere_ligne(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     }
 }
 
-fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
+fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeCase) -> R<CarteEcrite> {
     let mois = c.mois;
     // Les refus d'avant d'ecrire (un mois importe, un exercice clos) attendent de savoir si la carte change : sans
     // changement, rien ne se refuse (plus bas).
-    let verrou = avant_d_ecrire(ctx, mois);
-    let compagnie = &variables_de_la_compagnie(&ctx.racine);
+    let refus_du_mois = avant_d_ecrire(ctx, mois);
     // L'ECRITURE SE FAIT DANS UN BROUILLON DE FICHIERS (`engagement::stock::Brouillon`) : elle ne se pose sur le disque
     // qu'une fois la carte relue sur l'ecran qui la montre ; un refus en chemin n'a rien ecrit.
     let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
@@ -1242,7 +1241,7 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     // (`enregistrer_le_versement`) : son identite suit celles des engagements.
     if let CarteVisee::Ecrite(id) = &c.carte {
         if let Some(v) = engagement::etats::versement_designe(ctx, mois, id)? {
-            return enregistrer_le_versement(ctx, compagnie, mois, verrou, fichiers, id.clone(), v, c.changements);
+            return enregistrer_le_versement(ctx, compagnie, mois, refus_du_mois, fichiers, id.clone(), v, c.changements);
         }
     }
     let (mut brouillon, id, ecrit) = match c.carte {
@@ -1273,7 +1272,7 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     // engagement valide (un changement s'y fait d'un geste : `engagement::stock::ecrire_la_carte` le refuse), et celle
     // d'un mois qui refuse toute ecriture (`avant_d_ecrire`). Ailleurs, une carte en saisie se reecrit telle qu'elle est.
     if let Some(i) = id.as_ref().filter(|_| applique.is_ok() && brouillon.en_carte() == avant) {
-        if ecrit.as_ref().is_some_and(|o| o.est_valide()) || verrou.is_err() {
+        if ecrit.as_ref().is_some_and(|o| o.est_valide()) || refus_du_mois.is_err() {
             let vue = engagement::stock::vue_du_mois(&ctx.racine, mois)?.ok_or_else(|| refus(format!("{} : la carte ne s'y lit pas.", mois.libelle(Graphie::Accentuee))))?;
             let (k, _) = engagement::stock::designe(&ctx.racine, mois, i)?;
             return Ok(CarteEcrite {
@@ -1288,7 +1287,7 @@ fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
             });
         }
     }
-    let _verrou = verrou?;
+    refus_du_mois?;
     applique.map_err(|m| m.reclasser(Classe::Refuse))?;
     // Sur une carte deja ecrite, une ligne dont personne n'a choisi la rubrique prend celle que la carte propose apres
     // les changements de la charge (un metier dit, `Brouillon::avec_les_lignes_qui_suivent`), avant tout
@@ -1418,7 +1417,7 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
 /// (`carte_ecrite`) quand elle ne verse plus seulement des rappels d'un contrat fini ; le versement d'avant s'efface
 /// alors (`engagement::etats::retirer_le_versement`). Rien n'a change : rien ne s'ecrit, la reponse le dit.
 fn enregistrer_le_versement(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, verrou: R<std::sync::MutexGuard<'static, ()>>, fichiers: engagement::stock::Brouillon, id: Identite,
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, refus_du_mois: R<()>, fichiers: engagement::stock::Brouillon, id: Identite,
     v: engagement::etats::CarteDeVersement, changements: engagement::carte::Changements,
 ) -> R<CarteEcrite> {
     let qui = qui_de_la_carte(ctx, &v.carte);
@@ -1438,7 +1437,7 @@ fn enregistrer_le_versement(
             enregistre_a: None,
         });
     }
-    let _verrou = verrou?;
+    refus_du_mois?;
     applique.map_err(|m| m.reclasser(Classe::Refuse))?;
     let carte = engagement::etats::avec_les_contrats_vises(ctx, mois, &brouillon.en_carte(), None)?;
     match engagement::etats::versement_de_la_carte(ctx, mois, &carte)? {
@@ -1579,36 +1578,20 @@ fn copier_engagement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Char
     })
 }
 
-/// UNE ECRITURE A LA FOIS, celle d'un engagement (`avant_d_ecrire`) ou des metiers de la compagnie (`metiers`) : la
-/// fenetre sert ses routes en parallele, et deux ecritures qui relisent puis recrivent le meme fichier en perdraient
-/// une. Le verrou rendu se garde jusqu'a la fin de l'ecriture.
-pub(crate) fn une_ecriture_a_la_fois() -> std::sync::MutexGuard<'static, ()> {
-    static ECRITURE_EN_COURS: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    // Une ecriture tombee en tenant le verrou ne le garde pas : il se reprend.
-    match ECRITURE_EN_COURS.lock() {
-        Ok(v) => v,
-        Err(tombe) => tombe.into_inner(),
-    }
-}
-
-/// AVANT TOUTE ECRITURE D'UN ENGAGEMENT (saisir, valider, modifier, retirer) : une ecriture a la fois (la fenetre sert
-/// ses routes en parallele, et la page enregistre une seconde apres la derniere frappe, meme si l'enregistrement d'avant
-/// n'a pas fini), puis les trois refus du mois : des paies importees (`refuser_si_importe`), un exercice clos
-/// (`refuser_si_clos`), un mois d'avant la premiere embauche (`refuser_si_avant_la_premiere_embauche`). Le verrou rendu
-/// se garde jusqu'a la fin de l'ecriture.
-pub(crate) fn avant_d_ecrire(ctx: &Contexte, mois: Mois) -> R<std::sync::MutexGuard<'static, ()>> {
-    let verrou = une_ecriture_a_la_fois();
+/// AVANT TOUTE ECRITURE D'UN ENGAGEMENT (saisir, valider, modifier, retirer) : les trois refus du mois : des paies
+/// importees (`refuser_si_importe`), un exercice clos (`refuser_si_clos`), un mois d'avant la premiere embauche
+/// (`refuser_si_avant_la_premiere_embauche`).
+pub(crate) fn avant_d_ecrire(ctx: &Contexte, mois: Mois) -> R<()> {
     refuser_si_importe(ctx, mois)?;
     refuser_si_clos(ctx, mois)?;
-    refuser_si_avant_la_premiere_embauche(ctx, mois)?;
-    Ok(verrou)
+    refuser_si_avant_la_premiere_embauche(ctx, mois)
 }
 
 /// LA CARTE D'UN ENGAGEMENT EN SAISIE, ECRITE (`engagement::stock::ecrire_la_carte`) : `saisie`, et `id`, son identite
 /// (absente : un engagement neuf). Un mois sans fichier le prend avec ce qu'il dit par defaut
 /// (`engagement::stock::squelette`). Une carte a laquelle il manque un fait s'ecrit aussi : seule la validation refuse. Rend
 /// l'ecran qui montre l'engagement ecrit et son identite (`engagement::stock::ecrire_la_carte`), et le mois du fichier qui
-/// le porte. L'appelant tient le verrou (`avant_d_ecrire`) et le brouillon de fichiers (`engagement::stock::Brouillon`).
+/// le porte. L'appelant a passe les refus du mois (`avant_d_ecrire`) et tient le brouillon de fichiers (`engagement::stock::Brouillon`).
 pub(crate) fn ecrire_une_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lu: Mois, id: Option<&Identite>, saisie: &SaisieCarte) -> R<(Mois, Identite, Mois)> {
     // L'ENGAGEMENT S'ECRIT AU MOIS QUE SES DATES DISENT (`engagement::stock::ou_s_ecrit`) : ce mois-la passe les memes
     // refus que celui de la carte (`refuser_au_mois_qui_le_recoit`), et donne ce qu'il dit par defaut.

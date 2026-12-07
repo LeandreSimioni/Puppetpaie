@@ -468,7 +468,6 @@ impl EmploisRendus {
 }
 
 fn metier_retenu(ctx: &Contexte, c: MetierARetenir) -> R<EmploisRendus> {
-    let _verrou = crate::mois::une_ecriture_a_la_fois();
     let idcc = ctx.entreprise.idcc.dite();
     let catalogue = emplois::catalogue(idcc, &emplois::metiers_crees(&ctx.racine)?)?;
     let Some(m) = catalogue.iter().find(|m| m.code == c.code) else {
@@ -515,7 +514,6 @@ struct MetierCreeRendu {
 /// que la compagnie a deja cree ; il prend le numero qui suit le plus haut des metiers crees (`CodeEmploi::cree`), et se
 /// propose aussitot dans les cartes. Le metier copie se lit par le seul chemin des metiers (`CodeEmploi::metier`).
 fn metier_cree(ctx: &Contexte, c: MetierACreer) -> R<MetierCreeRendu> {
-    let _verrou = crate::mois::une_ecriture_a_la_fois();
     let de = c.copie_de.metier(&ctx.racine)?;
     let mut crees = emplois::metiers_crees(&ctx.racine)?;
     nom_libre(ctx, &crees, None, &c.libelle)?;
@@ -577,7 +575,6 @@ fn nom_libre(ctx: &Contexte, crees: &[emplois::MetierCree], sauf: Option<&emploi
 
 /// UN METIER CREE SE MODIFIE, case par case ; un metier du catalogue ne se modifie pas : il se copie.
 fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<EmploisRendus> {
-    let _verrou = crate::mois::une_ecriture_a_la_fois();
     let mut crees = emplois::metiers_crees(&ctx.racine)?;
     if let Some(v) = &c.libelle {
         nom_libre(ctx, &crees, Some(&c.code), v)?;
