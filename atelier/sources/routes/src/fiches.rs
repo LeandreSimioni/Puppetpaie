@@ -1030,40 +1030,38 @@ struct TauxDemande {
 /// ecrite, son test, puis le reel. Le reel se fait sous la preuve du mot de passe du logiciel, verifiee ici une fois, comme
 /// `deposer` ; ce qui est ecarte se dit par sa raison et ne depose rien. Un salarie inconnu se refuse.
 ///
-/// Marche, le salarie, et la demande du mot de passe d'un reel ; le mot de passe se tape, hors de toute marche, s'il n'est
-/// pas dans la charge ; marche, la preuve verifiee et les demandes ecrites ; puis elles partent, l'une apres l'autre.
+/// Marche : le salarie, la preuve verifiee et les demandes ecrites ; un reel dont le mot de passe n'est pas dans la charge
+/// s'arrete avant d'ecrire : le mot de passe se tape, hors de toute marche, puis la marche se refait avec lui. Puis les
+/// demandes partent, l'une apres l'autre.
 pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Rendu> {
     let ChargeDemanderTaux { salarie, mode } = charge.lire()?;
-    let tapee = Preuve::du_mot_de_passe(charge.mot_de_passe().cloned());
-    let (qui, demande, a_taper) = escalier.marche(|ctx| {
+    let dans_la_charge = Preuve::du_mot_de_passe(charge.mot_de_passe().cloned());
+    // La marche qui ecrit les demandes, sous la preuve `tapee` ; `Err` : le mot de passe d'un reel est a taper d'abord.
+    let ecrire = |ctx: &Contexte, tapee: &Preuve| -> R<Result<(String, crate::gestes::depot_acte::Demandes), (std::path::PathBuf, compagnie::demande::DemandeDuMotDePasse)>> {
         ctx.fiche_de(&salarie)?;
-        let demande = match mode {
-            socle::mode::Mode::Reel => Some(crate::coffre::demande(&ctx.racine, GESTE_DEMANDER_TAUX)?),
-            socle::mode::Mode::Test => None,
-        };
-        let a_taper = match &demande {
-            Some(d) if compagnie::preuve::a_taper(ctx, Some(&tapee))? => Some((ctx.racine.clone(), d.clone())),
-            Some(_) | None => None,
-        };
-        Ok((ctx.nomme(&salarie), demande, a_taper))
-    })?;
-    let tapee = match a_taper {
-        Some((racine, d)) => crate::guichet::taper(&racine, &d)?,
-        None => tapee,
-    };
-    let demandes = escalier.marche(|ctx| {
-        let preuve = match &demande {
-            Some(demande) => {
-                let forme = verifier_preuve(ctx, Some(&tapee), demande)?;
+        let preuve = match mode {
+            socle::mode::Mode::Reel => {
+                let demande = crate::coffre::demande(&ctx.racine, GESTE_DEMANDER_TAUX)?;
+                if compagnie::preuve::a_taper(ctx, Some(tapee))? {
+                    return Ok(Err((ctx.racine.clone(), demande)));
+                }
+                let forme = verifier_preuve(ctx, Some(tapee), &demande)?;
                 Some(Preuve { donnee: Some(forme), motdepasse: tapee.motdepasse.clone() })
             }
-            None => None,
+            socle::mode::Mode::Test => None,
         };
         let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
         let paies = crate::gestes::depot_acte::paies_a_venir_du_salarie(ctx, compagnie, &salarie);
         let mois = engagement::etats::mois_present(ctx);
-        Ok(crate::gestes::depot_acte::preparer_les_demandes(ctx, mois, paies, mode, preuve, INTERFACE.to_string(), String::new(), ""))
-    })?;
+        Ok(Ok((ctx.nomme(&salarie), crate::gestes::depot_acte::preparer_les_demandes(ctx, mois, paies, mode, preuve, INTERFACE.to_string(), String::new(), ""))))
+    };
+    let (qui, demandes) = match escalier.marche(|ctx| ecrire(ctx, &dans_la_charge))? {
+        Ok(ecrites) => ecrites,
+        Err((racine, demande)) => {
+            let tapee = crate::guichet::taper(&racine, &demande)?;
+            escalier.marche(|ctx| ecrire(ctx, &tapee))?.map_err(|_| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte."))?
+        }
+    };
     let dit = crate::gestes::depot_acte::deposer_les_demandes(escalier, demandes);
     let phrase = match dit.is_empty() {
         true => socle::phrase!("Taux de PAS non demandé pour {} : aucune de ses paies n'attend de taux.", qui),
