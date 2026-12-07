@@ -354,12 +354,39 @@ ou poser l'effectif »). Le compte rendu de nature 118 de l'Urssaf le remplace �
 
 // ----------------------------------------- les baremes : socle, convention, fusion
 
-/// LES SOCLES LIVRES, rangés dans le programme : l'annee de chacun et le texte de `baremes/<an>.json`. Un socle neuf
-/// s'y range avec son fichier (`moteur/tests/fichiers/structure.rs`, `chaque_socle_livre_est_range`).
+/// LES SOCLES LIVRES, rangés dans le programme : l'annee de chacun et le texte de `baremes/<an>.json`, de la plus
+/// ancienne a la plus recente. Un socle neuf s'y range avec son fichier (`moteur/tests/fichiers/structure.rs`,
+/// `chaque_socle_livre_est_range`).
 const SOCLES_LIVRES: [(Annee, &str); 2] = [
     (socle::annee!("2025"), include_str!("../../../../logiciel/donnees/baremes/2025.json")),
     (socle::annee!("2026"), include_str!("../../../../logiciel/donnees/baremes/2026.json")),
 ];
+
+/// UN SOCLE LIVRE (`baremes/<an>.json`, rangé dans le programme) : son annee et son texte. Il ne se trouve que dans
+/// `SOCLES_LIVRES` (`socle_livre`, `le_plus_recent`) : qui le tient sait qu'il est livre.
+#[derive(Debug, Clone, Copy)]
+pub struct SocleLivre {
+    annee: Annee,
+    texte: &'static str,
+}
+
+impl SocleLivre {
+    /// Son annee.
+    pub fn annee(self) -> Annee {
+        self.annee
+    }
+
+    /// Son texte, tel que le fichier l'ecrit.
+    pub(crate) fn texte(self) -> &'static str {
+        self.texte
+    }
+
+    /// Le plus recent des socles livres.
+    fn le_plus_recent() -> SocleLivre {
+        let (annee, texte) = SOCLES_LIVRES[SOCLES_LIVRES.len() - 1];
+        SocleLivre { annee, texte }
+    }
+}
 
 /// Les annees dont le socle est livre, de la plus ancienne a la plus recente (l'ordre de `SOCLES_LIVRES`, celui du
 /// dossier : `chaque_socle_livre_est_range`).
@@ -367,9 +394,9 @@ pub fn annees_du_socle() -> Vec<Annee> {
     SOCLES_LIVRES.iter().map(|(a, _)| *a).collect()
 }
 
-/// Le texte du socle livre de l'annee `an`, s'il est livre.
-pub(crate) fn socle_livre(an: Annee) -> Option<&'static str> {
-    SOCLES_LIVRES.iter().find(|(a, _)| *a == an).map(|(_, t)| *t)
+/// Le socle livre de l'annee `an`, s'il est livre.
+pub(crate) fn socle_livre(an: Annee) -> Option<SocleLivre> {
+    SOCLES_LIVRES.iter().find(|(a, _)| *a == an).map(|&(annee, texte)| SocleLivre { annee, texte })
 }
 
 /// LE BAREME QUE LE LOGICIEL N'A PAS POUR L'ANNEE `an` (`Contexte::socle_de_l_annee`, que `socle_repris` rend a part) :
@@ -419,11 +446,11 @@ impl From<BaremeAbsent> for Echec {
 /// LE SOCLE LIVRE DE L'ANNEE `an`, seul (sans convention ni compagnie), lu au 1er janvier : ce que la tarification AT/MP
 /// de l'annee en dit (`bareme::risques_de`, `bareme::arrete_atmp`). `None` : il n'est pas livre.
 pub fn socle_livre_lu(an: Annee) -> R<Option<Pile>> {
-    if socle_livre(an).is_none() {
+    let Some(socle) = socle_livre(an) else {
         return Ok(None);
-    }
+    };
     let jour = an.premier_jour();
-    Ok(Some(crate::forme_bareme::lire_le_socle(an, &jour, None)?.0))
+    Ok(Some(crate::forme_bareme::lire_le_socle(socle, &jour, None)?.0))
 }
 
 /// LES TARIFS DE LA CONVENTION `idcc` A `jour` SANS COMPAGNIE (un contrat depose, la route `relecture-des-contrats`) :
@@ -431,10 +458,10 @@ pub fn socle_livre_lu(an: Annee) -> R<Option<Pile>> {
 /// surcouche ni organisation patronale (aucune fiche ne la dit). `None` : le logiciel n'a pas le bareme de l'annee, ou
 /// ni le socle ni la convention n'en fixent ; `Ok(Err)` : la convention n'a pas de couche dans le socle de l'annee.
 pub fn tarifs_conventionnels_livres(idcc: &Idcc, jour: &Jour) -> R<Result<Option<crate::forme_bareme::Tarifs>, socle::echec::Echec>> {
-    if socle_livre(jour.annee()).is_none() {
+    let Some(socle) = socle_livre(jour.annee()) else {
         return Ok(Ok(None));
-    }
-    let (socle_an, _) = crate::forme_bareme::lire_le_socle(jour.annee(), jour, None)?;
+    };
+    let (socle_an, _) = crate::forme_bareme::lire_le_socle(socle, jour, None)?;
     let de_la_convention = match convention(&socle_an, idcc) {
         Ok(couche) => couche.and_then(|c| c.tarifs_conventionnels.clone()),
         Err(non_couverte) => return Ok(Err(non_couverte.into())),
@@ -1511,13 +1538,10 @@ impl Contexte {
     /// sienne les propose.
     pub fn conventions_servies(&self) -> R<BTreeMap<Idcc, crate::forme_bareme::Convention>> {
         let jour = self.aujourdhui;
-        let an = match socle_livre(jour.annee()) {
-            Some(_) => jour.annee(),
-            None => annees_du_socle().into_iter().max().ok_or_else(|| socle::echec::livree(&SOCLES, "par_convention"))?,
-        };
+        let socle = socle_livre(jour.annee()).unwrap_or_else(SocleLivre::le_plus_recent);
         // Le dernier jour de l'annee du socle quand il est d'une annee passee : ses valeurs datees y valent toutes.
-        let a = if an == jour.annee() { jour } else { an.dernier_jour() };
-        Ok(crate::forme_bareme::lire_le_socle(an, &a, None)?.0.par_convention)
+        let a = if socle.annee() == jour.annee() { jour } else { socle.annee().dernier_jour() };
+        Ok(crate::forme_bareme::lire_le_socle(socle, &a, None)?.0.par_convention)
     }
 
     /// Le dossier des gabarits de la compagnie.
@@ -1584,9 +1608,9 @@ impl Contexte {
         let ou = chemin.texte();
         let organisation = ent.organisation_patronale.dite();
         let mut regles = Vec::new();
-        let surcouche = self.socle_de_l_annee(an)??;
+        let (surcouche, livre) = self.socle_de_l_annee(an)??;
         // Les trois etages, dans l'ordre : droit commun, convention, compagnie.
-        let (mut pile, r) = crate::forme_bareme::lire_le_socle(surcouche.socle, jour, organisation)?;
+        let (mut pile, r) = crate::forme_bareme::lire_le_socle(livre, jour, organisation)?;
         regles.extend(r);
         regles.extend(smic_en_vigueur(&pile.smic_horaire, jour)?.map(|(j, _)| j));
         if let Some(idcc) = ent.idcc.dite() {
@@ -1620,7 +1644,7 @@ impl Contexte {
     /// bareme de l'annee (`BaremeAbsent`) ; `Err` : tout le reste (le disque, un socle illisible, l'annee).
     pub fn socle_repris(&self, an: Annee) -> R<Result<Arc<Pile>, BaremeAbsent>> {
         let socle = match self.socle_de_l_annee(an)? {
-            Ok(s) => s.socle,
+            Ok((_, livre)) => livre,
             Err(sans_bareme) => return Ok(Err(sans_bareme)),
         };
         crate::forme_bareme::socle_seul(socle, an).map(Ok)
@@ -1647,7 +1671,7 @@ impl Contexte {
     /// (`RienDeLivre`) ; `Err` : tout le reste (le disque, une surcouche ou un socle illisibles).
     pub fn de_quoi_calculer(&self, jour: &Jour) -> R<Result<(), RienDeLivre>> {
         let socle = match self.socle_de_l_annee(jour.annee())? {
-            Ok(s) => s.socle,
+            Ok((_, livre)) => livre,
             Err(sans_bareme) => return Ok(Err(RienDeLivre::Bareme(sans_bareme))),
         };
         let ent = self.entreprise_au(jour);
@@ -1669,13 +1693,13 @@ impl Contexte {
         static CACHE: OnceLock<Cache> = OnceLock::new();
         let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
         let socle = match self.socle_de_l_annee(jour.annee()) {
-            Ok(Ok(s)) => s.socle,
+            Ok(Ok((_, livre))) => livre,
             Ok(Err(_sans_bareme)) => return Ok(Ok(None)),
             // La surcouche de la compagnie qui ne se lit pas (sa forme, ou le disque) : dit, pas avale.
             Err(ne_se_lit_pas) => return Ok(Err(ne_se_lit_pas)),
         };
         let ent = self.entreprise_au(jour);
-        let cle = format!("{}|{}|{:?}|{:?}", socle, jour.iso(), ent.idcc, ent.organisation_patronale);
+        let cle = format!("{}|{}|{:?}|{:?}", socle.annee(), jour.iso(), ent.idcc, ent.organisation_patronale);
         socle::fichiers::garde_notee(cache, cle, || {
             let (socle_an, _) = crate::forme_bareme::lire_le_socle(socle, jour, ent.organisation_patronale.dite())?;
             let de_la_convention = match ent.idcc.dite() {
@@ -1710,32 +1734,39 @@ impl Contexte {
         }
     }
 
-    /// LA SURCOUCHE DE L'ANNEE `an`, dont le socle qu'elle reprend (`Surcouche::socle`) est livre ; sans surcouche, la
-    /// compagnie n'a rien change au socle livre de l'annee. Sans l'une ni l'autre, ou une surcouche qui nomme un socle
-    /// non livre : `BaremeAbsent`, rendu a part (`Ok(Err)`) ; une surcouche illisible, le disque ou l'annee : `Err`.
-    fn socle_de_l_annee(&self, an: Annee) -> R<Result<Surcouche, BaremeAbsent>> {
+    /// LA SURCOUCHE DE L'ANNEE `an` ET LE SOCLE LIVRE QU'ELLE REPREND (`Surcouche::socle`) ; sans surcouche, la compagnie
+    /// n'a rien change au socle livre de l'annee. Sans l'une ni l'autre, ou une surcouche qui nomme un socle non livre :
+    /// `BaremeAbsent`, rendu a part (`Ok(Err)`) ; une surcouche illisible, le disque ou l'annee : `Err`.
+    fn socle_de_l_annee(&self, an: Annee) -> R<Result<(Surcouche, SocleLivre), BaremeAbsent>> {
         let chemin = surcouche(an)?;
         // Sans surcouche, la compagnie n'a rien change au socle de l'annee.
         let surcouche = match self.surcouche_de(an)? {
             Some(s) => s,
-            None if socle_livre(an).is_some() => Surcouche {
-                annee: an,
-                socle: an,
-                quoi: None,
-                versement_mobilite: None,
-                rubriques: None,
-                cotisations_dsn: None,
-                par_statut: None,
-                par_nature: None,
-                source: None,
-                note: None,
-            },
-            None => return Ok(Err(BaremeAbsent::DeLAnnee { an, livrees: annees_du_socle() })),
+            None => {
+                return Ok(match socle_livre(an) {
+                    Some(livre) => Ok((
+                        Surcouche {
+                            annee: an,
+                            socle: an,
+                            quoi: None,
+                            versement_mobilite: None,
+                            rubriques: None,
+                            cotisations_dsn: None,
+                            par_statut: None,
+                            par_nature: None,
+                            source: None,
+                            note: None,
+                        },
+                        livre,
+                    )),
+                    None => Err(BaremeAbsent::DeLAnnee { an, livrees: annees_du_socle() }),
+                })
+            }
         };
-        if socle_livre(surcouche.socle).is_none() {
-            return Ok(Err(BaremeAbsent::SocleNonLivre { an, surcouche: chemin, socle: surcouche.socle, livrees: annees_du_socle() }));
-        }
-        Ok(Ok(surcouche))
+        Ok(match socle_livre(surcouche.socle) {
+            Some(livre) => Ok((surcouche, livre)),
+            None => Err(BaremeAbsent::SocleNonLivre { an, surcouche: chemin, socle: surcouche.socle, livrees: annees_du_socle() }),
+        })
     }
 
     /// LE JOUR OU SE LIT LE TAUX AT/MP DE L'ANNEE `an` : aujourd'hui dans l'annee en cours, son dernier jour pour une
@@ -1820,12 +1851,12 @@ impl Contexte {
     /// Ce que `lire` tire de la couche de la convention que la fiche Employeur nomme a `jour`, dans le socle de l'annee ;
     /// `None` : une annee sans socle, une fiche sans convention, ou une convention que le socle ne couvre pas.
     fn dans_la_couche<T>(&self, jour: &Jour, lire: impl FnOnce(&CoucheConvention) -> T) -> R<Option<T>> {
-        if socle_livre(jour.annee()).is_none() {
+        let Some(socle) = socle_livre(jour.annee()) else {
             return Ok(None);
-        }
+        };
         let ent = self.entreprise_au(jour);
         let Some(idcc) = ent.idcc.dite() else { return Ok(None) };
-        let (socle_an, _) = crate::forme_bareme::lire_le_socle(jour.annee(), jour, ent.organisation_patronale.dite())?;
+        let (socle_an, _) = crate::forme_bareme::lire_le_socle(socle, jour, ent.organisation_patronale.dite())?;
         Ok(convention(&socle_an, idcc)?.map(lire))
     }
 
