@@ -61,8 +61,8 @@ pub fn faire<T>(f: impl FnOnce() -> T) -> T {
     f()
 }
 
-/// Ce fil tient-il la marche ?
-fn ici() -> bool {
+/// Ce fil tient-il la marche ? Ce qui attend un autre fil (le recu d'une lettre au guichet) ne se fait pas en la tenant.
+pub fn ici() -> bool {
     ICI.with(Cell::get)
 }
 

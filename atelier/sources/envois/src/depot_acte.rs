@@ -46,8 +46,9 @@ pub struct DepotFait {
 pub struct Depot {
     /// Le nom du fichier depose.
     pub fichier: NomDeFichier,
-    /// L'empreinte des octets partis, prise quand la lettre se poste : la ligne la porte, quoi que devienne le fichier
-    /// sur le disque pendant que la lettre est au guichet.
+    /// L'empreinte du fichier lu pour partir (un test est basculé ou renuméroté avant d'être porté), prise quand la
+    /// lettre se poste : la ligne la porte, quoi que devienne le fichier sur le disque pendant que la lettre est au
+    /// guichet.
     pub empreinte: EmpreinteCourte,
     /// Le mois que le fichier declare ; pour un signalement, celui de son evenement (`evenement`).
     pub mois: Mois,

@@ -42,7 +42,7 @@ use socle::mois::Mois;
 pub use envois::depot_acte::DepotFait;
 use socle::echec::Echec;
 use compagnie::preuve::{motdepasse_organisme, verifier_preuve, Preuve};
-use crate::guichet::{AuGuichet, Escalier};
+use crate::guichet::{AuGuichet, DeclarationAuGuichet, Escalier};
 
 /// UN REFUS DE DEPOT QUI PORTE OU EN EST CE QUI LE REFUSE (la DSN du mois, le test du fichier) : sa phrase, et l'etat a
 /// part (`routes::enveloppe::APart`, case `etat`).
@@ -313,16 +313,18 @@ fn ce_qui_part(chemin: &Path, sorte: crate::depots::Quoi, place: crate::envois_e
     Ok(crate::envois_en_fond::EnvoiQuiPart { quoi, place, refaire: Some(crate::etapes::refaire_le_depot(d)), avertissements: Vec::new() })
 }
 
-/// CE QUE LA PREPARATION D'UN DEPOT REND (`poster_dsn`, `poster_dpae`) : la lettre, sa copie ecrite ; ou, pour un reel
-/// que rien ne prouve encore, la demande du mot de passe a taper avant d'ecrire quoi que ce soit.
+/// CE QUE LA PREPARATION D'UN DEPOT REND (`poster_dsn`, `poster_dpae`), dans la marche qui poste (`poster`) : la lettre,
+/// sa copie ecrite, au guichet ; ou, pour un reel que rien ne prouve encore, la demande du mot de passe a taper avant
+/// d'ecrire quoi que ce soit ; ou la declaration dont une lettre attend encore son recu au guichet.
 pub(crate) enum Preparation {
     Lettre(Postee),
     ATaper { racine: PathBuf, demande: compagnie::demande::DemandeDuMotDePasse },
+    Occupe(DeclarationAuGuichet),
 }
 
 /// UNE LETTRE POSTEE : ce que le transport porte (`lettre`), et la copie a laquelle son recu s'agrafe (`depot`,
-/// `detail`, dans le dossier `racine`) ; les suites deja la, et ce que le depot dira de plus (`dit`). Sa copie est au
-/// guichet (`au_guichet`) jusqu'a ce que son recu soit agrafe.
+/// `detail`, dans le dossier `racine`) ; les suites deja la, et ce que le depot dira de plus (`dit`). Elle est au guichet
+/// (`au_guichet`) jusqu'a ce que son recu soit agrafe.
 pub(crate) struct Postee {
     lettre: envois::depot_acte::LettreDeDepot,
     racine: PathBuf,
@@ -397,52 +399,37 @@ impl Agrafee {
     }
 }
 
-/// CE QUE LA MARCHE QUI POSTE A FAIT (`poster`).
-enum AuGuichetOuNon {
-    /// La lettre est postee, sa copie au guichet.
-    Postee(PathBuf, Postee),
-    /// Une lettre de la meme copie attend encore son recu.
-    Occupe(PathBuf, PathBuf),
-    /// Le mot de passe d'un reel est a taper.
-    ATaper(PathBuf, PathBuf, compagnie::demande::DemandeDuMotDePasse),
-}
-
-/// POSTER, sur l'escalier : marche, designer le fichier (`designer`), preparer, ecrire la copie, rendre la lettre
-/// (`ecrire_la_lettre`) ; un reel que rien ne prouve encore s'arrete avant d'ecrire : le mot de passe se tape hors de
-/// toute marche (`guichet::taper`), puis, marche, la lettre se poste avec lui, sur le meme fichier. UNE COPIE DEJA AU
-/// GUICHET (un depot du meme fichier qui attend son recu) : son recu s'attend hors de toute marche
+/// POSTER, sur l'escalier : marche, designer le fichier (`designer`), preparer, ecrire la copie, rendre la lettre au
+/// guichet (`ecrire_la_lettre`) ; un reel que rien ne prouve encore s'arrete avant d'ecrire : le mot de passe se tape hors
+/// de toute marche (`guichet::taper`), puis, marche, la lettre se poste avec lui, sur le meme fichier. UNE LETTRE DE LA
+/// MEME DECLARATION DEJA AU GUICHET (`Preparation::Occupe`) : son recu s'attend hors de toute marche
 /// (`guichet::attendre_le_recu`), puis la marche se refait sur le meme fichier, qui se juge alors sur le journal. Rend le
-/// fichier, la lettre, et le mot de passe tape s'il l'a fallu.
-fn poster(escalier: &Escalier, designer: impl FnOnce(&Contexte) -> R<PathBuf>, preuve: Option<&Preuve>, ecrire_la_lettre: impl Fn(&Contexte, &Path, Option<&Preuve>, AuGuichet) -> R<Preparation>) -> R<(PathBuf, Postee, Option<Preuve>)> {
+/// fichier, la lettre, et le mot de passe tape s'il l'a fallu. Un fil qui tient deja la marche ne poste pas : il
+/// attendrait, en la tenant, un recu qui ne s'agrafe que dans une marche.
+fn poster(escalier: &Escalier, designer: impl FnOnce(&Contexte) -> R<PathBuf>, preuve: Option<&Preuve>, ecrire_la_lettre: impl Fn(&Contexte, &Path, Option<&Preuve>) -> R<Preparation>) -> R<(PathBuf, Postee, Option<Preuve>)> {
+    if socle::marche::ici() {
+        return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un dépôt se poste dans une marche déjà tenue. Rien n'est parti."));
+    }
     let mut designer = Some(designer);
     let mut designe: Option<PathBuf> = None;
     let mut tapee: Option<Preuve> = None;
     loop {
-        let fait = escalier.marche(|ctx| {
+        let (fichier, fait) = escalier.marche(|ctx| {
             let fichier = match (designe.take(), designer.take()) {
                 (Some(f), _) => f,
                 (None, Some(d)) => d(ctx)?,
                 (None, None) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le fichier du dépôt n'est plus désigné.")),
             };
-            let copie = compagnie::installation::absolu(&fichier)?;
-            let Some(garde) = AuGuichet::prendre(&copie) else { return Ok(AuGuichetOuNon::Occupe(fichier, copie)) };
-            Ok(match ecrire_la_lettre(ctx, &fichier, tapee.as_ref().or(preuve), garde)? {
-                Preparation::Lettre(p) => AuGuichetOuNon::Postee(fichier, p),
-                Preparation::ATaper { racine, demande } => AuGuichetOuNon::ATaper(fichier, racine, demande),
-            })
+            let fait = ecrire_la_lettre(ctx, &fichier, tapee.as_ref().or(preuve))?;
+            Ok((fichier, fait))
         })?;
         match fait {
-            AuGuichetOuNon::Postee(fichier, p) => return Ok((fichier, p, tapee)),
-            AuGuichetOuNon::Occupe(fichier, copie) => {
-                crate::guichet::attendre_le_recu(&copie);
-                designe = Some(fichier);
-            }
-            AuGuichetOuNon::ATaper(fichier, racine, demande) if tapee.is_none() => {
-                tapee = Some(crate::guichet::taper(&racine, &demande)?);
-                designe = Some(fichier);
-            }
-            AuGuichetOuNon::ATaper(..) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte.")),
+            Preparation::Lettre(p) => return Ok((fichier, p, tapee)),
+            Preparation::Occupe(declaration) => crate::guichet::attendre_le_recu(&declaration),
+            Preparation::ATaper { racine, demande } if tapee.is_none() => tapee = Some(crate::guichet::taper(&racine, &demande)?),
+            Preparation::ATaper { .. } => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte.")),
         }
+        designe = Some(fichier);
     }
 }
 
@@ -474,14 +461,14 @@ pub fn deposer_dsn<T>(
     contournement: &str,
     puis: impl FnOnce(Result<&Contexte, &Echec>, &Path, R<DepotFait>) -> R<T>,
 ) -> R<T> {
-    let (fichier, postee, _) = poster(escalier, designer, preuve, |ctx, f, preuve, au_guichet| poster_dsn(ctx, f, mode, preuve, qui, environnement, forcer, contournement, au_guichet))?;
+    let (fichier, postee, _) = poster(escalier, designer, preuve, |ctx, f, preuve| poster_dsn(ctx, f, mode, preuve, qui, environnement, forcer, contournement))?;
     postee.porter_et_agrafer().suivre(escalier, |ctx, fait| puis(ctx, &fichier, fait))
 }
 
-/// POSTER UNE DSN, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue, sa copie `au_guichet`
-/// (`deposer_dsn`).
+/// POSTER UNE DSN, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue au guichet, des que sa
+/// trace dit ce qu'elle declare (`DeclarationAuGuichet::Dsn`) (`deposer_dsn`).
 #[allow(clippy::too_many_arguments)]
-fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str, au_guichet: AuGuichet) -> R<Preparation> {
+fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str) -> R<Preparation> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dsn)?;
@@ -504,6 +491,13 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
     let trace = trace_a_deposer(ctx, &chemin)?;
     let le_mois = trace.mois();
     let evenement = trace.evenement();
+    // LA LETTRE AU GUICHET, par ce qu'elle declare : une lettre de la meme declaration qui attend encore son recu (un autre
+    // fichier du meme mois compris) fait attendre celle-ci, qui se jugera ensuite sur le journal.
+    let declaration = DeclarationAuGuichet::Dsn { nature: trace.nature, declare: trace.declare, etablissement: trace.etablissement.clone() };
+    let au_guichet = match AuGuichet::prendre(declaration) {
+        Ok(a) => a,
+        Err(declaration) => return Ok(Preparation::Occupe(declaration)),
+    };
     // UNE COMPAGNIE D'ESSAI ne depose que ce qu'elle a ecrit sous SON identite : les DSN copiees de la fictive portent le
     // SIREN de la fictive, que le compte net-entreprises ne declare pas. Le refus ne cite aucun des deux numeros.
     if compagnie::essai::est_essai(&ctx.racine)? && envoye.emetteur.as_deref() != ctx.entreprise.siren.portee() {
@@ -666,7 +660,8 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
             return Err(e);
         }
     };
-    // L'empreinte de ce qui part, prise ici, sur les octets qui partent : la ligne du journal la portera.
+    // L'empreinte du fichier lu pour partir (un test est basculé ou renuméroté avant d'être porté), prise ici : la ligne du
+    // journal la portera.
     let empreinte = Empreinte::des_octets(&octets).courte();
     let deja = etats::deja_depose(&envois::journal::lu(&ctx.racine)?.lignes, Acte::Dsn, &empreinte);
     let d = envois::depot_acte::Depot { fichier: NomDeFichier::du(&chemin)?, empreinte, mois: le_mois, evenement, mode, qui: qui.to_string(), preuve: forme, repetition, versions, deja };
@@ -707,7 +702,7 @@ pub(crate) fn deposer_dpae<T>(
     contournement: &str,
     puis: impl FnOnce(Result<&Contexte, &Echec>, &Path, DepotFait) -> R<T>,
 ) -> R<T> {
-    let (fichier, postee, tapee) = poster(escalier, designer, preuve, |ctx, f, preuve, au_guichet| poster_dpae(ctx, f, mode, preuve, qui, contournement, au_guichet))?;
+    let (fichier, postee, tapee) = poster(escalier, designer, preuve, |ctx, f, preuve| poster_dpae(ctx, f, mode, preuve, qui, contournement))?;
     let preuve = tapee.as_ref().or(preuve);
     // UN ACTE, UNE PREUVE : la demande de taux part sous celle de la DPAE.
     let meme = match mode {
@@ -753,9 +748,9 @@ pub(crate) fn deposer_dpae<T>(
     }
 }
 
-/// POSTER UNE DPAE, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue, sa copie `au_guichet`
-/// (`deposer_dpae`).
-fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, contournement: &str, au_guichet: AuGuichet) -> R<Preparation> {
+/// POSTER UNE DPAE, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue au guichet, des que ses
+/// embauches sont lues (`DeclarationAuGuichet::Dpae`) (`deposer_dpae`).
+fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, contournement: &str) -> R<Preparation> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dpae)?;
@@ -818,6 +813,12 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
             })
         })
         .collect::<R<_>>()?;
+    // LA LETTRE AU GUICHET, par ses embauches : une DPAE qui declare l'une d'elles et attend encore son recu fait attendre
+    // celle-ci, qui se jugera ensuite sur le journal.
+    let au_guichet = match AuGuichet::prendre(DeclarationAuGuichet::Dpae(embauches.iter().map(|x| (x.salarie.clone(), x.numero.clone())).collect())) {
+        Ok(a) => a,
+        Err(declaration) => return Ok(Preparation::Occupe(declaration)),
+    };
     // La version de chaque engagement dont l'embauche part : une date d'embauche qui change ensuite le dit.
     let declare = |cle: &IdSalarie, n: &NumeroContrat| embauches.iter().any(|x| x.salarie == *cle && x.numero.as_ref() == Some(n));
     let versions = envois::journal::versions_du_mois(ctx, compagnie, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, n, _| declare(cle, n))?;

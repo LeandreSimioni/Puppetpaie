@@ -4,16 +4,19 @@
 //! Une route qui poste (`deposer`, `demander-taux`) ne se sert pas dans une marche de la porte : elle prend les siennes,
 //! une à une, par l'escalier que la porte lui donne (`Escalier::marche` : la compagnie ouverte, puis fermée). Entre deux
 //! marches, rien ne la tient : le transport porte la lettre, un humain tape le mot de passe d'un acte réel (`taper`).
-//! Seul ce qui touche la même lettre attend son reçu : la copie est au guichet (`AuGuichet`) tant qu'il n'est pas agrafé.
+//! Seul ce qui touche la même lettre (la même déclaration, `DeclarationAuGuichet`) attend son reçu : elle est au guichet
+//! (`AuGuichet`) tant qu'il n'est pas agrafé.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Condvar, Mutex};
 
 use compagnie::preuve::Preuve;
 use droit::contexte::Contexte;
+use droit::fiche::Nic;
+use droit::nature_declaration::NatureDeLaDeclaration;
 use socle::echec::R;
 use socle::memoire::{repris, tenu};
-use socle::mois::Mois;
+use socle::mois::{Mois, MoisOuJour};
 
 use crate::catalogue::Route;
 use crate::enveloppe::Options;
@@ -59,40 +62,64 @@ pub(crate) fn taper(racine: &Path, demande: &compagnie::demande::DemandeDuMotDeP
     Ok(Preuve::du_mot_de_passe(Some(m)))
 }
 
-/// LES COPIES AU GUICHET dans ce processus (`AuGuichet`), par leur chemin absolu. Rien ne s'en écrit.
-static AU_GUICHET: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
-/// Une copie a quitté le guichet.
+/// CE QU'UNE LETTRE AU GUICHET DECLARE, qui dit si deux lettres sont la même, quel que soit leur fichier : une DSN par sa
+/// nature, ce qu'elle déclare (le mois d'une mensuelle, l'événement d'un signalement) et son établissement, tels que sa
+/// trace les dit (`depot_acte::trace_a_deposer`) ; une DPAE par ses embauches (le salarié et son contrat) : deux DPAE qui
+/// déclarent une même embauche sont la même lettre.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum DeclarationAuGuichet {
+    Dsn { nature: NatureDeLaDeclaration, declare: MoisOuJour, etablissement: Nic },
+    Dpae(Vec<envois::etats::Paire>),
+}
+
+impl DeclarationAuGuichet {
+    /// `self` et `autre` sont-elles la même lettre ?
+    fn meme(&self, autre: &DeclarationAuGuichet) -> bool {
+        match (self, autre) {
+            (DeclarationAuGuichet::Dpae(a), DeclarationAuGuichet::Dpae(b)) => a.iter().any(|x| b.contains(x)),
+            (a, b) => a == b,
+        }
+    }
+}
+
+/// LES LETTRES AU GUICHET dans ce processus (`AuGuichet`), par ce qu'elles déclarent. Rien ne s'en écrit.
+static AU_GUICHET: Mutex<Vec<DeclarationAuGuichet>> = Mutex::new(Vec::new());
+/// Une lettre a quitté le guichet.
 static RECU: Condvar = Condvar::new();
 
-/// UNE COPIE AU GUICHET : sa lettre est postée, son reçu pas encore agrafé. Ce qui posterait la même copie attend son
+/// UNE LETTRE AU GUICHET : elle est postée, son reçu pas encore agrafé. Ce qui posterait la même déclaration attend son
 /// reçu (`attendre_le_recu`), puis se juge sur le journal. Elle quitte le guichet quand elle tombe, son reçu agrafé, quoi
 /// qu'il soit arrivé.
-pub(crate) struct AuGuichet(PathBuf);
+pub(crate) struct AuGuichet(DeclarationAuGuichet);
 
 impl AuGuichet {
-    /// La copie `copie` (un chemin absolu) au guichet ; `None` : une lettre de cette copie y attend déjà son reçu. Se
-    /// prend dans la marche qui poste : deux marches ne la prennent pas ensemble.
-    pub(crate) fn prendre(copie: &Path) -> Option<AuGuichet> {
+    /// La lettre qui déclare `declaration`, au guichet ; rendue telle quelle (`Err`) si une lettre de la même déclaration y
+    /// attend déjà son reçu. Se prend dans la marche qui poste : deux marches ne la prennent pas ensemble.
+    pub(crate) fn prendre(declaration: DeclarationAuGuichet) -> Result<AuGuichet, DeclarationAuGuichet> {
         let mut au = tenu(&AU_GUICHET);
-        if au.iter().any(|c| c == copie) {
-            return None;
+        if au.iter().any(|c| c.meme(&declaration)) {
+            return Err(declaration);
         }
-        au.push(copie.to_path_buf());
-        Some(AuGuichet(copie.to_path_buf()))
+        au.push(declaration.clone());
+        Ok(AuGuichet(declaration))
     }
 }
 
 impl Drop for AuGuichet {
     fn drop(&mut self) {
-        tenu(&AU_GUICHET).retain(|c| *c != self.0);
+        let mut au = tenu(&AU_GUICHET);
+        if let Some(i) = au.iter().position(|c| *c == self.0) {
+            au.remove(i);
+        }
         RECU.notify_all();
     }
 }
 
-/// ATTENDRE LE RECU de la copie `copie`, hors de toute marche : qu'elle quitte le guichet.
-pub(crate) fn attendre_le_recu(copie: &Path) {
+/// ATTENDRE LE RECU de la lettre qui déclare `declaration`, hors de toute marche : qu'aucune lettre de la même
+/// déclaration ne reste au guichet.
+pub(crate) fn attendre_le_recu(declaration: &DeclarationAuGuichet) {
     let mut au = tenu(&AU_GUICHET);
-    while au.iter().any(|c| c == copie) {
+    while au.iter().any(|c| c.meme(declaration)) {
         au = repris(RECU.wait(au));
     }
 }
