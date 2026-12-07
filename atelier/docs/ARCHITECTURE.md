@@ -5137,9 +5137,8 @@ installe un second logiciel. `routes/src/gestes/administrateur.rs` :
   aussi. Aller à un organisme ne fait que lire et se fait hors de toute marche, par l'escalier de sa route
   (`guichet::Escalier`) : la lettre d'un dépôt se porte, la boîte se relève (`releve_retours::ALaBoite::aller`, qui
   n'écrit rien), puis la marche suivante range ce qui est revenu, en jugeant sur ce qu'elle lit elle-même
-  (`releve_retours::ranger`) ; le transport (`transport::envoyer`) ne touche pas à la marche. Les autres sorties (la
-  boîte courriel, le Drive, Google, le serveur de l'éditeur, la mise à jour) et l'attente d'une autre marche se font
-  hors d'elle (`marche::dehors`).
+  (`releve_retours::ranger`). Les autres sorties (la boîte courriel, le Drive, Google, le serveur de l'éditeur, la mise
+  à jour) se font hors d'elle (`marche::dehors`, que le transport prend, `transport::envoyer`).
 - **Toutes les compagnies tenues à jour dès le lancement** (`Fenetre::prechauffer`, `etat_garde::Fil`) : chaque vraie
   compagnie de l'installation (pas les fictives) reçoit sa file des états sur **un seul fil de calcul** pour toute la
   fenêtre, la dernière ouverte d'abord (la date de son `journal/interface.log`), puis chacune son tour ; la compagnie

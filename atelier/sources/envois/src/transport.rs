@@ -728,10 +728,15 @@ impl<'a> Requete<'a> {
 }
 
 /// Le corps de la reponse (decompresse si `Content-Encoding: gzip`) et ses
-/// en-tetes ; une panne sinon (`Panne::Statut` pour un statut hors 2xx). Le transport ne touche pas a la marche
-/// (`socle::marche`) : c'est son appelant qui va au reseau hors de toute marche (`releve_retours::ALaBoite::aller`, le
-/// guichet d'un depot), puis range ce qu'il rapporte dans la suivante.
+/// en-tetes ; une panne sinon (`Panne::Statut` pour un statut hors 2xx). Le reseau se fait hors de la marche
+/// (`socle::marche::dehors`) : la releve et le guichet y vont deja hors de toute marche (`releve_retours::ALaBoite::aller`,
+/// `depot_acte`), et ce qui y va encore depuis une marche (le Drive, Google, l'editeur, le coffre) la laisse aux autres le
+/// temps du reseau.
 pub fn envoyer(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
+    socle::marche::dehors(|| sur_le_reseau(r))
+}
+
+fn sur_le_reseau(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
     let https = r.url.texte().starts_with("https:");
     let mut url = r.url.clone();
     let mut donnees = r.donnees;
