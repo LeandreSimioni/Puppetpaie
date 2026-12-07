@@ -854,22 +854,9 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
         Ok(a) => a,
         Err(declaration) => return Ok(Preparation::Occupe(declaration)),
     };
-    // UNE DPAE DEJA PARTIE NE REPART PAS : une embauche qu'une DPAE reelle acceptee, et qu'aucun retour ne refuse, declare
-    // deja (`etats::embauches_par_depot`, lu ici, au guichet tenu) ne se redeclare pas en reel : l'Urssaf recevrait deux
-    // declarations pour un seul contrat. Un test ne conserve rien (regle 10) : il part.
-    if mode == Mode::Reel {
-        let faites = etats::embauches_par_depot(&envois::journal::lu(&ctx.racine)?.lignes);
-        let deja: Vec<String> = embauches.iter().filter(|x| x.numero.is_some() && faites.contains_key(&(x.salarie.clone(), x.numero.clone()))).map(|x| ctx.nomme(&x.salarie)).collect();
-        if !deja.is_empty() {
-            return Err(erreur(
-                Classe::Refuse,
-                format!(
-                    "L'embauche de {} est déjà déclarée par une DPAE réelle : rien n'est parti. Envoyez les DPAE du mois par « Envoyer les DPAE… », qui n'écrit que les embauches qui restent à déclarer.",
-                    deja.join(", ")
-                ),
-            ));
-        }
-    }
+    // Une embauche deja declaree se dit a l'apercu (`depots`, « le deposer les redeclare ») et ne se refuse pas ici : qui
+    // depose le fichier le fait sciemment. L'horloge, qui depose seule, juge elle-meme ce qui est deja parti
+    // (`horloge::deja_parti`, dans la marche qui poste).
     // La version de chaque engagement dont l'embauche part : une date d'embauche qui change ensuite le dit.
     let declare = |cle: &IdSalarie, n: &NumeroContrat| embauches.iter().any(|x| x.salarie == *cle && x.numero.as_ref() == Some(n));
     let versions = envois::journal::versions_du_mois(ctx, compagnie, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, n, _| declare(cle, n))?;
