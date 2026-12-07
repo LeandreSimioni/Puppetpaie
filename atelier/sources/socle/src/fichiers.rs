@@ -666,6 +666,15 @@ pub fn texte(chemin: impl AsRef<Path>) -> std::io::Result<String> {
     String::from_utf8(octets(chemin)?).map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "stream did not contain valid UTF-8"))
 }
 
+/// `texte`, et l'empreinte des octets lus, d'une seule lecture : ce qu'une forme gardee pour le geste note au registre
+/// d'un calcul suivi (`noter_lu`).
+pub fn texte_et_empreinte(chemin: &Path) -> std::io::Result<(String, Empreinte)> {
+    let o = octets(chemin)?;
+    let e = empreinte_des_octets(chemin, o.clone());
+    let t = String::from_utf8(o).map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "stream did not contain valid UTF-8"))?;
+    Ok((t, e))
+}
+
 /// LE FICHIER `chemin` OUVERT POUR EN LIRE LES OCTETS PEU A PEU (une archive, un classeur, un envoi par morceaux, une
 /// en-tete) : le seul chemin du logiciel vers `std::fs::File::open` pour lire ; il compte comme `octets`.
 pub fn ouvrir(chemin: impl AsRef<Path>) -> std::io::Result<std::fs::File> {
@@ -737,10 +746,13 @@ pub fn existe(chemin: &Path) -> bool {
     v
 }
 
-/// Note au registre d'un calcul suivi ce que `existe` a dit de `chemin`, quand le geste l'a deja demande au disque
-/// (`droit::catalogue`, les rubriques de la compagnie lues une fois par geste).
-pub fn noter_existe(chemin: &Path, v: bool) {
-    noter(EXISTE, chemin, ValeurLue::OuiNon(v));
+/// Note au registre d'un calcul suivi ce que le geste a lu de `chemin` (`texte_et_empreinte`) : `lu`, l'empreinte des
+/// octets lus, et non celle du fichier present ; `None` : il n'existait pas.
+pub fn noter_lu(chemin: &Path, lu: Option<&Empreinte>) {
+    noter(EXISTE, chemin, ValeurLue::OuiNon(lu.is_some()));
+    if let Some(e) = lu {
+        noter(FICHIER, chemin, ValeurLue::Empreinte(e.clone()));
+    }
 }
 
 /// `existe`, sans avaler le disque : seule l'absence vraie (un lien cassé compris) est `false` ; le disque qui refuse de

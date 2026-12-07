@@ -42,29 +42,35 @@ impl VariablesDeLaCompagnie {
         &self.racine
     }
 
+    /// SON CATALOGUE DES RUBRIQUES, toutes ses epoques, tel que la porte l'a recu : le seul chemin de ce qui suit ; son
+    /// refus ne ferme que qui le lit.
+    pub fn catalogues(&self) -> R<&Catalogues> {
+        self.catalogues.as_deref().map_err(Clone::clone)
+    }
+
     /// La rubrique `code` telle qu'elle vaut a `jour` ; un code que le catalogue n'a pas se refuse.
     pub fn rubrique(&self, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique> {
-        self.catalogues.clone()?.rubrique(code, jour)
+        self.catalogues()?.rubrique(code, jour)
     }
 
     /// La rubrique `code` telle qu'elle vaut a `jour`, `None` si le catalogue ne l'a pas.
     pub fn rubrique_du_code(&self, code: &CodeDeRubrique, jour: &Jour) -> R<Option<Rubrique>> {
-        self.catalogues.clone()?.rubrique_du_code(code, jour)
+        self.catalogues()?.rubrique_du_code(code, jour)
     }
 
     /// UNE RUBRIQUE QU'UNE CARTE SAISIT, telle qu'elle vaut a `jour` (`Catalogues::rubrique_a_saisir`).
     pub fn rubrique_a_saisir(&self, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique> {
-        self.catalogues.clone()?.rubrique_a_saisir(code, jour)
+        self.catalogues()?.rubrique_a_saisir(code, jour)
     }
 
     /// Le catalogue des rubriques a `jour`.
     pub fn catalogue(&self, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
-        self.catalogues.clone()?.au(jour)
+        self.catalogues()?.au(jour)
     }
 
-    /// Les regles de ses rubriques : ses copies (`Regles::lire`).
+    /// Les regles de ses rubriques : ses copies, de la meme lecture que son catalogue (`Catalogues::regles`).
     pub fn regles(&self) -> R<Regles> {
-        Regles::lire(&self.racine)
+        Ok(self.catalogues()?.regles())
     }
 
     /// LE METIER `code` QU'UNE CARTE A CHOISI (`CodeEmploi::metier_tel_que_choisi`) : `choisie`, la ligne du metier cree

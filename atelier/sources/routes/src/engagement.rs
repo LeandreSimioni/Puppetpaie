@@ -372,9 +372,9 @@ pub(crate) fn valider_engagement(ctx: &Contexte, carte: ChargeValider) -> R<Vali
 /// avant PuppetPaie, d'un exercice clos ; un jour qui n'est pas un jour du contrat dans ce mois ; un changement que la
 /// norme ne permet plus de declarer (`crate::regularisation::refus_non_declarable`) ; une saisie qui ne se calcule pas.
 fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<socle::date::Jour>)) -> R<Modification> {
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let ChargeModifier { mois, engagement: id, changements, confirme } = charge;
     let _verrou = crate::mois::avant_d_ecrire(ctx, mois)?;
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     if let Some(v) = engagement::etats::versement_designe(ctx, mois, &id)? {
         return modifier_le_versement(ctx, compagnie, mois, id, v, changements, confirme);
     }

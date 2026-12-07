@@ -862,9 +862,9 @@ fn verifiee(b: &Base) -> R<()> {
 
 /// LES REGLES DES RUBRIQUES D'UNE COMPAGNIE : ses copies, chacune avec le code de son originale
 /// (`RubriqueDatee::copie_de` de `config/rubriques-compagnie.json`). La copie ne se date pas : elle vaut a toute date.
-/// Elles se lisent une fois pour un calcul (`lire`, que la porte de la compagnie demande :
-/// `engagement::variables::VariablesDeLaCompagnie::regles`), et donnent la regle de chaque ligne (`de`) sans relire le
-/// fichier. Elles ne notent rien au registre d'un calcul suivi :
+/// Elles se lisent une fois pour un calcul, de la meme lecture que le catalogue de la porte (`Catalogues::regles`,
+/// `engagement::variables::VariablesDeLaCompagnie::regles`) ou sans porte (`lire`), et donnent la regle de chaque ligne
+/// (`de`) sans relire le fichier. Elles ne notent rien au registre d'un calcul suivi :
 /// une copie ne change que les lignes qui la portent, et chacune lit sa rubrique au catalogue (`Catalogues::au`), qui
 /// note la feuille.
 #[derive(Debug, Clone)]
@@ -991,10 +991,11 @@ pub struct RubriquesDeLaCompagnie {
     rubriques: Vec<(CodeDeRubrique, RubriqueDatee)>,
 }
 
-/// LES RUBRIQUES DE LA COMPAGNIE TELLES QUE LE GESTE LES A LUES (`lues`) : si sa feuille existe, ses rubriques (aucune
-/// sans elle), et ses copies (`Regles`).
+/// LES RUBRIQUES DE LA COMPAGNIE TELLES QUE LE GESTE LES A LUES (`lues`) : l'empreinte des octets lus de sa feuille
+/// (`None` : elle n'existe pas), ce que le catalogue note au registre d'un calcul suivi (`Catalogues::au`) ; ses
+/// rubriques (aucune sans elle), et ses copies (`Regles`).
 struct Lues {
-    existe: bool,
+    lue: Option<socle::fichiers::Empreinte>,
     rubriques: Vec<(CodeDeRubrique, RubriqueDatee)>,
     copies: Arc<Vec<(CodeDeRubrique, CodeDeRubrique)>>,
 }
@@ -1004,13 +1005,12 @@ struct Lues {
 fn lues(racine: &Path) -> R<Arc<Lues>> {
     let p = RUBRIQUES_COMPAGNIE.dans(racine);
     socle::forme::une_fois_par_geste(&p, || {
-        let existe = socle::fichiers::existe(&p);
-        let rubriques = match existe {
-            true => crate::fiche::lire_fichier::<RubriquesDeLaCompagnie>(&p, RUBRIQUES_COMPAGNIE.texte())?.rubriques,
-            false => Vec::new(),
+        let (rubriques, lue) = match crate::fiche::lire_fichier_et_son_empreinte::<RubriquesDeLaCompagnie>(&p, RUBRIQUES_COMPAGNIE.texte())? {
+            Some((r, e)) => (r.rubriques, Some(e)),
+            None => (Vec::new(), None),
         };
         let copies = Arc::new(rubriques.iter().filter_map(|(c, d)| d.copie_de.clone().map(|o| (c.clone(), o))).collect());
-        Ok(Lues { existe, rubriques, copies })
+        Ok(Lues { lue, rubriques, copies })
     })
 }
 
@@ -1176,21 +1176,23 @@ impl Catalogues {
 
     /// Le catalogue de l'epoque de `jour`, construit a un jour de cette epoque (`jour` lui-meme pour la premiere, son
     /// premier jour pour les autres : le catalogue est le meme a tous ses jours). Ce qui le lit depend de la feuille de la
-    /// compagnie : elle se note au registre d'un calcul suivi.
+    /// compagnie : elle se note au registre d'un calcul suivi, telle qu'elle a ete lue (`Lues::lue`), et non le fichier
+    /// present : une affiche gardee avec cette note se recalcule des que la feuille n'est plus celle qu'elle a lue.
     pub fn au(&self, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
         if socle::fichiers::registre_ouvert() {
-            let p = RUBRIQUES_COMPAGNIE.dans(&self.racine);
             socle::fichiers::est_dossier(&self.racine);
-            socle::fichiers::noter_existe(&p, self.lues.existe);
-            if self.lues.existe {
-                socle::fichiers::noter_si_besoin(&p);
-            }
+            socle::fichiers::noter_lu(&RUBRIQUES_COMPAGNIE.dans(&self.racine), self.lues.lue.as_ref());
         }
         let (i, construit_a) = match self.debuts.iter().rposition(|d| d <= jour) {
             Some(k) => (k + 1, self.debuts[k]),
             None => (0, *jour),
         };
         self.epoques[i].get_or_init(|| construire_catalogue(&self.livree.rangees, &self.lues, &construit_a).map(Arc::new)).clone()
+    }
+
+    /// Les regles de ses rubriques : les copies de la meme lecture que ses epoques.
+    pub fn regles(&self) -> Regles {
+        Regles(self.lues.copies.clone())
     }
 
     /// LA RUBRIQUE DU CODE `code`, telle qu'elle vaut a `jour` ; `None` : le catalogue ne l'a pas. Un catalogue qui ne se

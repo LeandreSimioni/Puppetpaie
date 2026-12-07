@@ -527,7 +527,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::Apercu => en_json(apercu(ctx, &compagnie(), charge.lire()?)?),
         Route::ContratsEnCours => en_json(contrats_en_cours_route(ctx, &compagnie(), charge.lire::<ChargeMois>()?.mois)?),
         Route::ContratsPasses => en_json(contrats_passes_route(ctx, &compagnie(), charge.lire()?)?),
-        Route::EnregistrerSaisie => en_json(enregistrer_saisie(ctx, &compagnie(), charge.lire()?)?),
+        Route::EnregistrerSaisie => en_json(enregistrer_saisie(ctx, charge.lire()?)?),
         Route::CopierEngagement => en_json(copier_engagement(ctx, &compagnie(), charge.lire()?)?),
         Route::Ajuster => en_json(ajuster(ctx, &compagnie(), charge.lire()?)?),
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
@@ -1229,11 +1229,12 @@ fn rubrique_de_la_premiere_ligne(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     }
 }
 
-fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeCase) -> R<CarteEcrite> {
+fn enregistrer_saisie(ctx: &Contexte, c: ChargeCase) -> R<CarteEcrite> {
     let mois = c.mois;
     // Les refus d'avant d'ecrire (un mois importe, un exercice clos) attendent de savoir si la carte change : sans
     // changement, rien ne se refuse (plus bas).
     let verrou = avant_d_ecrire(ctx, mois);
+    let compagnie = &variables_de_la_compagnie(&ctx.racine);
     // L'ECRITURE SE FAIT DANS UN BROUILLON DE FICHIERS (`engagement::stock::Brouillon`) : elle ne se pose sur le disque
     // qu'une fois la carte relue sur l'ecran qui la montre ; un refus en chemin n'a rien ecrit.
     let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);

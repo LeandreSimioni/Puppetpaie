@@ -1714,9 +1714,27 @@ where
 #[track_caller]
 pub fn lire_fichier_en_phrase<T: DeserializeOwned>(fichier: &Path, phrase: impl Fn(&str, &str) -> String) -> R<T> {
     let texte = match crate::fichiers::lire_texte(fichier) { Ok(t) => t, Err(e) => return Err(crate::echec::du_disque(fichier, &e)) };
+    texte_en_forme(&texte, &phrase)
+}
+
+/// `lire_fichier_en_phrase`, qui ne note rien et rend avec la forme l'empreinte des octets qu'elle a lus
+/// (`fichiers::texte_et_empreinte`) : une forme gardee pour le geste note au registre d'un calcul suivi ce qu'elle a lu,
+/// et non le fichier present (`fichiers::noter_lu`). `None` : il n'existe pas.
+#[track_caller]
+pub fn lire_fichier_et_son_empreinte<T: DeserializeOwned>(fichier: &Path, phrase: impl Fn(&str, &str) -> String) -> R<Option<(T, crate::fichiers::Empreinte)>> {
+    let (texte, empreinte) = match crate::fichiers::texte_et_empreinte(fichier) {
+        Ok(lu) => lu,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(crate::echec::du_disque(fichier, &e)),
+    };
+    Ok(Some((texte_en_forme(&texte, &phrase)?, empreinte)))
+}
+
+#[track_caller]
+fn texte_en_forme<T: DeserializeOwned>(texte: &str, phrase: &impl Fn(&str, &str) -> String) -> R<T> {
     crate::compteurs::compter(crate::compteurs::Compteur::FeuillesLues);
-    let mut d = serde_json::Deserializer::from_str(&texte);
-    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus_en_phrase(&phrase, &e, &texte)) }
+    let mut d = serde_json::Deserializer::from_str(texte);
+    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus_en_phrase(phrase, &e, texte)) }
 }
 
 #[track_caller]

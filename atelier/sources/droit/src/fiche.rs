@@ -4348,6 +4348,11 @@ pub fn lire_fichier<T: DeserializeOwned>(chemin: &std::path::Path, fichier: &str
     socle::forme::lire_fichier_en_phrase(chemin, |cle, detail| refus_de_fiche(fichier, cle, detail))
 }
 
+/// `lire_fichier`, avec l'empreinte des octets lus (`socle::forme::lire_fichier_et_son_empreinte`) ; `None` : absent.
+pub fn lire_fichier_et_son_empreinte<T: DeserializeOwned>(chemin: &std::path::Path, fichier: &str) -> R<Option<(T, socle::fichiers::Empreinte)>> {
+    socle::forme::lire_fichier_et_son_empreinte(chemin, |cle, detail| refus_de_fiche(fichier, cle, detail))
+}
+
 /// Le refus d'une fiche qui ne se lit pas : le fichier, le chemin de la valeur (la cle de la fiche d'un salarie ou d'un
 /// spectacle, sa case, le rang de la valeur datee : « FULLER.nir_cle[0].valeur »), ce qui ne va pas (la phrase du type
 /// qui la refuse), et quoi faire.
