@@ -37,7 +37,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use droit::contexte::{Contexte, IdSalarie};
+use droit::contexte::IdSalarie;
 use socle::date::{Anciennete, Duree, Jour};
 use socle::echec::{refus, R};
 use socle::grandeurs::MontantUnitaire;
@@ -229,12 +229,13 @@ fn cle(mois: Mois, salarie: &IdSalarie) -> droit::contexte::CleLue {
     droit::contexte::CleLue::Datee(socle::fichiers::LectureDatee::Affectations { mois, salarie: salarie.clone() })
 }
 
-/// L'EMPREINTE DES JOURS DE `salarie` SUR CHAQUE LIEU dans ses engagements valides jusqu'au mois `mois` : ce dont depend
-/// une paie qui compte une affectation. Elle ne change que si un de ces jours ou son lieu change : une retouche d'un
-/// brouillon, ou d'un engagement valide qui ne touche ni ses jours ni son lieu, ne refait pas ses paies.
-pub(crate) fn empreinte(racine: &std::path::Path, regles: &droit::catalogue::Regles, mois: Mois, salarie: &IdSalarie) -> R<socle::fichiers::Empreinte> {
+/// L'EMPREINTE DES JOURS SUR CHAQUE LIEU dans les engagements valides `valides` d'un salarie (`stock::mois_valides`,
+/// jusqu'au mois de la paie) : ce dont depend une paie qui compte une affectation. Elle ne change que si un de ces jours
+/// ou son lieu change : une retouche d'un brouillon, ou d'un engagement valide qui ne touche ni ses jours ni son lieu, ne
+/// refait pas ses paies.
+pub(crate) fn empreinte(valides: &[crate::stock::MoisValide], regles: &droit::catalogue::Regles) -> R<socle::fichiers::Empreinte> {
     let mut par_lieu: BTreeMap<String, BTreeSet<Jour>> = BTreeMap::new();
-    for v in crate::stock::mois_valides(racine, salarie, mois)?.iter() {
+    for v in valides {
         poser(&mut par_lieu, jours_du_mois_valide(v, regles)?);
     }
     Ok(socle::fichiers::Empreinte::des_octets(socle::ecriture::canonique(&par_lieu).as_bytes()))
@@ -253,10 +254,10 @@ pub(crate) struct Affectations<'a> {
 /// mois `mois`, et ses autres mois restent ceux de l'historique ; sinon elle compte tous ses jours jusqu'a la fin du mois.
 /// La lecture se note (`affectations <mois> <salarie>`, `empreinte`) : qu'un engagement valide d'un autre mois change de
 /// jours ou de lieu, la paie se recalcule.
-pub(crate) fn affectations<'a>(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, salarie: &IdSalarie, carte: &'a Carte, mois: Mois) -> R<Affectations<'a>> {
-    let valides = crate::stock::mois_valides(&ctx.racine, salarie, mois)?;
+pub(crate) fn affectations<'a>(compagnie: &crate::variables::VariablesDeLaCompagnie, salarie: &IdSalarie, carte: &'a Carte, mois: Mois) -> R<Affectations<'a>> {
+    let valides = compagnie.mois_valides(salarie, mois)?;
     let regles = compagnie.regles()?;
-    socle::fichiers::noter_lecture(&cle(mois, salarie), socle::fichiers::ValeurLue::Empreinte(empreinte(&ctx.racine, &regles, mois, salarie)?));
+    socle::fichiers::noter_lecture(&cle(mois, salarie), socle::fichiers::ValeurLue::Empreinte(empreinte(&valides, &regles)?));
     let sa_version_ecrite = carte.numero.as_ref().filter(|n| valides.iter().any(|v| v.numero.as_ref() == Some(*n)));
     let mut par_lieu: BTreeMap<String, BTreeSet<Jour>> = BTreeMap::new();
     for v in valides.iter() {

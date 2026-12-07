@@ -91,6 +91,12 @@ impl VariablesDeLaCompagnie {
         crate::stock::mois_saisis(&self.racine)
     }
 
+    /// L'HISTORIQUE DES ENGAGEMENTS VALIDES DU SALARIE `salarie` jusqu'au mois `jusqu_a`, mois par mois
+    /// (`stock::mois_valides`).
+    pub(crate) fn mois_valides(&self, salarie: &IdSalarie, jusqu_a: Mois) -> R<Arc<Vec<crate::stock::MoisValide>>> {
+        crate::stock::mois_valides(&self.racine, salarie, jusqu_a)
+    }
+
     /// LES IMPREVUS DU SALARIE `cle` (la cle de sa fiche), tels que le magasin les range (`imprevus::du_salarie`, qui
     /// note leur lecture).
     pub fn imprevus_du_salarie(&self, cle: &IdSalarie) -> R<Vec<Imprevu>> {

@@ -140,7 +140,7 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &VariablesDeLaComp
     for c in vue.engagements.iter().filter(|c| !std::ptr::eq(*c, carte) && c.est_validee() && c.salarie.as_ref() == Some(salarie)) {
         ajouter(&mut tous, heures_par_jour(ctx, compagnie, c.lignes())?);
     }
-    for m in crate::stock::mois_valides(&ctx.racine, salarie, jusqu_a.mois_civil())?.iter() {
+    for m in compagnie.mois_valides(salarie, jusqu_a.mois_civil())?.iter() {
         if m.mois != vue.mois && m.mois >= depuis.mois_civil() {
             ajouter(&mut tous, heures_par_jour(ctx, compagnie, m.carte.lignes())?);
         }

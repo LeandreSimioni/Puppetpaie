@@ -2379,7 +2379,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
                 } else {
                     let a = match affectations.take() {
                         Some(a) => a,
-                        None => affectation::affectations(ctx, compagnie, salarie, carte, mois)?,
+                        None => affectation::affectations(compagnie, salarie, carte, mois)?,
                     };
                     // Le palier que la ligne choisit (« Durée sur ce lieu »), sinon celui que le moteur compte.
                     let p = a.paliers_de_la_ligne(f.affectation, &f.dates)?;
@@ -2469,7 +2469,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         let paliers = if grand_deplacement {
             let a = match affectations.take() {
                 Some(a) => a,
-                None => affectation::affectations(ctx, compagnie, salarie, carte, mois)?,
+                None => affectation::affectations(compagnie, salarie, carte, mois)?,
             };
             let p = a.paliers_de_la_ligne(l.affectation, &dates)?;
             affectations = Some(a);
