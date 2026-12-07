@@ -81,6 +81,11 @@ impl VariablesDeLaCompagnie {
         code.metier_tel_que_choisi(choisie, &self.racine)
     }
 
+    /// LE JOUR OU SE FAIT LE GESTE (`droit::contexte::aujourdhui`, qui note sa lecture) : le seul jour que le calcul lit.
+    pub fn aujourdhui(&self) -> R<Jour> {
+        droit::contexte::aujourdhui()
+    }
+
     /// SES ENGAGEMENTS, du plus ancien au plus recent (`stock::objets`).
     pub fn objets(&self) -> R<Vec<Objet>> {
         crate::stock::objets(&self.racine)

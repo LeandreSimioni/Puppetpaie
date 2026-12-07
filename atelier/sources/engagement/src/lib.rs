@@ -3519,7 +3519,7 @@ pub fn lue_sans_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &
 /// (`solde::age`).
 #[cfg(feature = "ecran")]
 pub fn preavis(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &saisie::Carte, contrat: &Periode, motif: Option<MotifDeRupture>) -> R<solde::PreavisCompte> {
-    solde::duree_du_preavis(ctx, compagnie, e, contrat.anciennete(), motif, solde::age(ctx, e)?)
+    solde::duree_du_preavis(ctx, compagnie, e, contrat.anciennete(), motif, solde::age(ctx, compagnie, e)?)
 }
 
 /// LES LIGNES `presentes` SONT-ELLES CELLES DE `partie` ARRETEES A LA `fin` (AAAA-MM-JJ) d'un contrat rompu

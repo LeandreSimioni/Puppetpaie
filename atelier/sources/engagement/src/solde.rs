@@ -13,7 +13,7 @@ use crate::conges::{
 use crate::saisie::Carte;
 use crate::ligne::PaiementDeLigne;
 use crate::LignePaie;
-use droit::contexte::{aujourdhui, Contexte};
+use droit::contexte::Contexte;
 use droit::natures::{AuMois, MotifDeRupture, Nature};
 use socle::mois::Mois;
 use crate::Avis;
@@ -124,14 +124,14 @@ fn dit_par(compagnie: &VariablesDeLaCompagnie, e: &Carte, emploi: &droit::emploi
 
 /// L'age du salarie de `e` au dernier jour ecrit du contrat (ou aujourd'hui), en annees revolues ; `None` quand sa
 /// fiche ne dit pas sa naissance.
-pub(crate) fn age(ctx: &Contexte, e: &Carte) -> R<Option<Anciennete>> {
+pub(crate) fn age(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte) -> R<Option<Anciennete>> {
     let fiche = e.salarie.as_ref().map(|s| crate::fiche_du_salarie(ctx, s)).transpose()?;
     let Some(naissance) = fiche.and_then(|f| f.date_naissance.dite().copied()) else {
         return Ok(None);
     };
     let jour = match e.fin {
         Some(f) => f,
-        None => aujourdhui()?,
+        None => compagnie.aujourdhui()?,
     };
     Ok(Some(Anciennete::age(&naissance, &jour)))
 }
@@ -520,7 +520,7 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, compagnie: &VariablesDeLaComp
             qui, saisi, texte
         )));
     } else if let Some(indemnite) = &indemnite {
-        let duree = duree_du_preavis(ctx, compagnie, e, anciennete, motif, age(ctx, e)?)?;
+        let duree = duree_du_preavis(ctx, compagnie, e, anciennete, motif, age(ctx, compagnie, e)?)?;
         let mut mois_preavis = duree.duree.as_ref().map(|d| d.mois);
         if let Some(saisi) = e.preavis_mois {
             if let Some(d) = &duree.duree {
@@ -1344,7 +1344,7 @@ fn indemnite_conventionnelle(
         anciennete,
         reference,
         motif,
-        age(ctx, e)?,
+        age(ctx, compagnie, e)?,
     )
 }
 
