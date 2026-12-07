@@ -1168,7 +1168,7 @@ pub fn avertir_les_jours_payes(ctx: &Contexte, compagnie: &crate::variables::Var
     }
     let mut siens = Vec::new();
     for cle in &salaries {
-        siens.extend(du_salarie(&ctx.racine, cle)?);
+        siens.extend(compagnie.imprevus_du_salarie(cle)?);
     }
     // Les avertissements de chaque engagement, l'un apres l'autre : ceux de ses lignes, imprevu par imprevu.
     let mut out: Vec<Vec<Avis>> = Vec::new();
