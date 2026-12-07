@@ -313,8 +313,8 @@ fn ce_qui_part(chemin: &Path, sorte: crate::depots::Quoi, place: crate::envois_e
     Ok(crate::envois_en_fond::EnvoiQuiPart { quoi, place, refaire: Some(crate::etapes::refaire_le_depot(d)), avertissements: Vec::new() })
 }
 
-/// CE QUE LA PREPARATION D'UN DEPOT REND (`poster_dsn`, `poster_dpae`), dans la marche qui poste (`poster`) : la lettre,
-/// sa copie ecrite, au guichet ; ou, pour un reel que rien ne prouve encore, la demande du mot de passe a taper avant
+/// CE QUE LA PREPARATION D'UN DEPOT REND (`poster_dsn`, `poster_dpae`), dans la marche qui poste (`deposer`) : la lettre,
+/// sa copie ecrite (au guichet si elle va au monde) ; ou, pour un reel que rien ne prouve encore, la demande du mot de passe a taper avant
 /// d'ecrire quoi que ce soit ; ou la declaration dont une lettre attend encore son recu au guichet.
 pub(crate) enum Preparation {
     Lettre(Postee),
@@ -323,8 +323,8 @@ pub(crate) enum Preparation {
 }
 
 /// UNE LETTRE POSTEE : ce que le transport porte (`lettre`), et la copie a laquelle son recu s'agrafe (`depot`,
-/// `detail`, dans le dossier `racine`) ; les suites deja la, et ce que le depot dira de plus (`dit`). Elle est au guichet
-/// (`au_guichet`) jusqu'a ce que son recu soit agrafe.
+/// `detail`, dans le dossier `racine`) ; les suites deja la, et ce que le depot dira de plus (`dit`). Une lettre du monde
+/// est au guichet (`au_guichet`) jusqu'a ce que son recu soit agrafe ; une lettre jouee n'y va pas (`guichet::au_guichet`).
 pub(crate) struct Postee {
     lettre: envois::depot_acte::LettreDeDepot,
     racine: PathBuf,
@@ -332,7 +332,7 @@ pub(crate) struct Postee {
     detail: envois::depot_acte::DetailDuDepot,
     suites: Suites,
     dit: Vec<String>,
-    au_guichet: AuGuichet,
+    au_guichet: Option<AuGuichet>,
 }
 
 /// LE RECU AGRAFE A LA COPIE (`Postee::porter_et_agrafer`) : ce qu'il a fait du depot, accepte ou refuse, et ses suites,
@@ -346,9 +346,9 @@ struct Agrafee {
 }
 
 impl Postee {
-    /// LE TRANSPORT PORTE LA LETTRE, hors de toute marche (il ne lit rien de la compagnie) ; puis, dans sa marche, le recu
-    /// s'agrafe a la copie, par la seule racine, quoi qu'il arrive (`envois::depot_acte::agrafer`). La copie quitte alors
-    /// le guichet.
+    /// LE TRANSPORT PORTE LA LETTRE (il ne lit rien de la compagnie) : celle du monde hors de toute marche, celle que le
+    /// simulateur joue dans la marche du depot ; puis, dans sa marche, le recu s'agrafe a la copie, par la seule racine,
+    /// quoi qu'il arrive (`envois::depot_acte::agrafer`). La copie quitte alors le guichet.
     fn porter_et_agrafer(self) -> Agrafee {
         let Postee { lettre, racine, depot, detail, mut suites, dit, au_guichet } = self;
         let joue = lettre.joue();
@@ -360,7 +360,8 @@ impl Postee {
 }
 
 impl Agrafee {
-    /// LA SUITE DU DEPOT, la marche d'apres l'agrafe, sur la compagnie de l'escalier : les retours d'un organisme joue
+    /// LA SUITE DU DEPOT, dans une marche de l'escalier (pour une lettre du monde, celle d'apres l'agrafe ; pour une lettre
+    /// jouee, celle du depot), sur sa compagnie : les retours d'un organisme joue
     /// rattaches, ses suites faites (le refus aussi), ce qu'elles disent ajoute a ce que dit le depot ; puis `puis`, dans
     /// la meme marche, sur la compagnie (`Ok`). CE QUI EST PARTI NE SE PERD PAS : une compagnie qui ne se rouvre pas
     /// fait les suites qui ne demandent que son dossier (`suites::faire_sans_compagnie`), et `puis` se fait sans elle
@@ -423,38 +424,48 @@ impl Agrafee {
     }
 }
 
-/// POSTER, sur l'escalier : marche, designer le fichier (`designer`), preparer, ecrire la copie, rendre la lettre au
-/// guichet (`ecrire_la_lettre`) ; un reel que rien ne prouve encore s'arrete avant d'ecrire : le mot de passe se tape hors
-/// de toute marche (`guichet::taper`), puis, marche, la lettre se poste avec lui, sur le meme fichier. UNE LETTRE DE LA
-/// MEME DECLARATION DEJA AU GUICHET (`Preparation::Occupe`) : son recu s'attend hors de toute marche
-/// (`guichet::attendre`), puis la marche se refait sur le meme fichier, et relit le journal ou ce recu est agrafe : un
-/// reel deja parti s'y refuse (`DsnDejaDeposee`, l'ordre d'un signalement, une embauche deja declaree). Rend le
-/// fichier, la lettre, et le mot de passe tape s'il l'a fallu. Un fil qui tient deja la marche ne poste pas : il
-/// attendrait, en la tenant, un recu qui ne s'agrafe que dans une marche.
-fn poster(escalier: &Escalier, designer: impl FnOnce(&Contexte) -> R<PathBuf>, preuve: Option<&Preuve>, ecrire_la_lettre: impl Fn(&Contexte, &Path, Option<&Preuve>) -> R<Preparation>) -> R<(PathBuf, Postee, Option<Preuve>)> {
-    if socle::marche::ici() {
-        return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un dépôt se poste dans une marche déjà tenue. Rien n'est parti."));
+/// DEPOSER, sur l'escalier : marche, designer le fichier (`designer`), preparer, ecrire la copie (`ecrire_la_lettre`).
+/// UNE LETTRE JOUEE (le simulateur) ne va pas au guichet (`guichet::au_guichet`) : l'organisme joue repond aussitot, et
+/// le depot se finit entier dans cette marche (`finir`, sur la compagnie qu'elle tient : `Escalier::Tenue`). UNE LETTRE
+/// DU MONDE est au guichet : `finir` la porte hors de toute marche, puis son recu s'agrafe et sa suite se fait, chacun
+/// dans sa marche, par l'escalier. Un reel que rien ne prouve encore s'arrete avant d'ecrire : le mot de passe se tape
+/// hors de toute marche (`guichet::taper`), puis la marche se refait avec lui. Une lettre de la meme declaration deja au
+/// guichet (`Preparation::Occupe`) : son recu s'attend hors de toute marche (`guichet::attendre`), puis la marche se
+/// refait. Une marche refaite rejuge tout, la designation comprise (`designer`), sur ce qu'elle lit. Rend ce que `finir`
+/// rend (il recoit l'escalier, le fichier, la lettre, et le mot de passe tape s'il l'a fallu).
+fn deposer<T>(
+    escalier: &Escalier,
+    designer: impl Fn(&Contexte) -> R<PathBuf>,
+    preuve: Option<&Preuve>,
+    ecrire_la_lettre: impl Fn(&Contexte, &Path, Option<&Preuve>) -> R<Preparation>,
+    finir: impl FnOnce(&Escalier, PathBuf, Postee, Option<Preuve>) -> R<T>,
+) -> R<T> {
+    /// Ce qu'une marche du depot laisse : le depot joue fini, ou ce que sa preparation a rendu.
+    enum Marche<T> {
+        Fini(R<T>),
+        Prepare(PathBuf, Preparation),
     }
-    let mut designer = Some(designer);
-    let mut designe: Option<PathBuf> = None;
+    let mut finir = Some(finir);
     let mut tapee: Option<Preuve> = None;
+    let sans_suite = || erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la suite du dépôt est déjà faite.");
     loop {
-        let (fichier, fait) = escalier.marche(|ctx| {
-            let fichier = match (designe.take(), designer.take()) {
-                (Some(f), _) => f,
-                (None, Some(d)) => d(ctx)?,
-                (None, None) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le fichier du dépôt n'est plus désigné.")),
-            };
-            let fait = ecrire_la_lettre(ctx, &fichier, tapee.as_ref().or(preuve))?;
-            Ok((fichier, fait))
+        let marche = escalier.marche(|ctx| {
+            let fichier = designer(ctx)?;
+            match ecrire_la_lettre(ctx, &fichier, tapee.as_ref().or(preuve))? {
+                Preparation::Lettre(p) if p.au_guichet.is_none() => {
+                    let finir = finir.take().ok_or_else(sans_suite)?;
+                    Ok(Marche::Fini(finir(&Escalier::Tenue(ctx), fichier, p, tapee.take())))
+                }
+                preparation => Ok(Marche::Prepare(fichier, preparation)),
+            }
         })?;
-        match fait {
-            Preparation::Lettre(p) => return Ok((fichier, p, tapee)),
-            Preparation::Occupe(declaration) => crate::guichet::attendre(&declaration),
-            Preparation::ATaper { racine, demande } if tapee.is_none() => tapee = Some(crate::guichet::taper(&racine, &demande)?),
-            Preparation::ATaper { .. } => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte.")),
+        match marche {
+            Marche::Fini(t) => return t,
+            Marche::Prepare(fichier, Preparation::Lettre(p)) => return finir.take().ok_or_else(sans_suite)?(escalier, fichier, p, tapee),
+            Marche::Prepare(_, Preparation::Occupe(declaration)) => crate::guichet::attendre(&declaration)?,
+            Marche::Prepare(_, Preparation::ATaper { racine, demande }) if tapee.is_none() => tapee = Some(crate::guichet::taper(&racine, &demande)?),
+            Marche::Prepare(_, Preparation::ATaper { .. }) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte.")),
         }
-        designe = Some(fichier);
     }
 }
 
@@ -465,11 +476,11 @@ fn poster(escalier: &Escalier, designer: impl FnOnce(&Contexte) -> R<PathBuf>, p
 /// 3. exiger la preuve (reel) ; 4. exiger la REPETITION (reel, `contournement` pour la sortie de secours) ;
 /// 5. seulement alors chercher le secret de l'organisme ; 6. deposer ; 7. NOTER, quoi qu'il arrive.
 ///
-/// POSTER, PUIS AGRAFER, PUIS LA SUITE (`guichet`) : marche, la preparation ecrit la lettre (`poster_dsn`) ; le transport
-/// la porte hors de toute marche ; marche, le recu s'agrafe a la copie ; marche, la suite du depot, et ce que l'appelant
-/// en fait (`puis` : sur la compagnie de l'escalier, ou ce qui l'a empechee de se rouvrir, le fichier parti et le depot
-/// fait ; `Agrafee::suivre`). Rend ce que `puis` rend. Un refus avant que rien parte ne fait pas de suite : il se rend
-/// tel quel.
+/// POSTER, PUIS AGRAFER, PUIS LA SUITE (`deposer`) : la preparation ecrit la lettre (`poster_dsn`) ; le transport la
+/// porte ; le recu s'agrafe a la copie ; la suite du depot, et ce que l'appelant en fait (`puis` : sur la compagnie de
+/// l'escalier, ou ce qui l'a empechee de se rouvrir, le fichier parti et le depot fait ; `Agrafee::suivre`). Joue, tout
+/// cela dans une marche ; au monde, la lettre se porte hors de toute marche, et le recu, puis la suite, prennent chacun
+/// la leur. Rend ce que `puis` rend. Un refus avant que rien parte ne fait pas de suite : il se rend tel quel.
 ///
 /// L'ENVIRONNEMENT du point de depot (`production` ou `editeur`) : seul l'outil de l'atelier choisit l'editeur
 /// (`atelier::commandes::outils::depot_dsn`), une plate-forme d'ESSAI : un depot REEL n'y a pas de sens et reste refuse
@@ -477,7 +488,7 @@ fn poster(escalier: &Escalier, designer: impl FnOnce(&Contexte) -> R<PathBuf>, p
 #[allow(clippy::too_many_arguments)]
 pub fn deposer_dsn<T>(
     escalier: &Escalier,
-    designer: impl FnOnce(&Contexte) -> R<PathBuf>,
+    designer: impl Fn(&Contexte) -> R<PathBuf>,
     mode: Mode,
     preuve: Option<&Preuve>,
     qui: &str,
@@ -486,8 +497,8 @@ pub fn deposer_dsn<T>(
     contournement: &str,
     puis: impl FnOnce(Result<&Contexte, &Echec>, &Path, R<DepotFait>) -> R<T>,
 ) -> R<T> {
-    let (fichier, postee, _) = poster(escalier, designer, preuve, |ctx, f, preuve| poster_dsn(ctx, f, mode, preuve, qui, environnement, forcer, contournement))?;
-    postee.porter_et_agrafer().suivre(escalier, |ctx, fait| puis(ctx, &fichier, fait))
+    let ecrire = |ctx: &Contexte, f: &Path, preuve: Option<&Preuve>| poster_dsn(ctx, f, mode, preuve, qui, environnement, forcer, contournement);
+    deposer(escalier, designer, preuve, ecrire, |escalier, fichier, postee, _| postee.porter_et_agrafer().suivre(escalier, |ctx, fait| puis(ctx, &fichier, fait)))
 }
 
 /// POSTER UNE DSN, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue au guichet, des que sa
@@ -516,12 +527,12 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
     let trace = trace_a_deposer(ctx, &chemin)?;
     let le_mois = trace.mois();
     let evenement = trace.evenement();
-    // LA LETTRE AU GUICHET, par ce qu'elle declare : une lettre de la meme declaration qui attend encore son recu (un autre
-    // fichier du meme mois compris, et, pour un signalement reel, tout autre signalement reel de la compagnie) fait attendre
-    // celle-ci ; sa marche refaite relit alors le journal, ou ce recu est agrafe, et ce qui suit juge sur lui (la DSN
-    // reelle du mois deja partie, `DsnDejaDeposee` ; l'ordre deja pris d'un signalement).
+    // LA LETTRE AU GUICHET (au monde), par ce qu'elle declare : une lettre de la meme declaration qui attend encore son
+    // recu (un autre fichier du meme mois compris, et, pour un signalement reel, tout autre signalement reel de la
+    // compagnie) fait attendre celle-ci ; sa marche refaite relit alors le journal, ou ce recu est agrafe, et ce qui suit
+    // juge sur lui (la DSN reelle du mois deja partie, `DsnDejaDeposee` ; l'ordre deja pris d'un signalement).
     let declaration = DeclarationAuGuichet::dsn(&ctx.racine, &trace, mode)?;
-    let au_guichet = match AuGuichet::prendre(declaration) {
+    let au_guichet = match crate::guichet::au_guichet(&porte, declaration) {
         Ok(a) => a,
         Err(declaration) => return Ok(Preparation::Occupe(declaration)),
     };
@@ -714,23 +725,30 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
 /// declare des EMBAUCHES, et le journal retient lesquelles (salarie, premier jour).
 /// Le client Urssaf est celui du compte de la compagnie, ses identifiants verifies avant que rien parte.
 ///
-/// Comme la DSN, elle poste (`poster_dpae`), le transport la porte, son recu s'agrafe ; marche, sa suite, et les demandes
-/// de taux de PAS de ses embauches s'ecrivent (`preparer_les_demandes`) ; puis elles partent, l'une apres l'autre
-/// (`deposer_les_demandes`) ; enfin, ce que l'appelant fait du depot (`puis`), dans la marche de la suite s'il n'y a
-/// aucune demande a faire partir, sinon dans une marche apres elles. LA DPAE PARTIE NE FAIT JAMAIS ECHOUER SA ROUTE : ce
-/// qui n'a pas pu suivre se dit avec elle. Rend ce que `puis` rend.
+/// Comme la DSN (`deposer`), elle poste (`poster_dpae`), le transport la porte, son recu s'agrafe ; sa suite, ou les
+/// demandes de taux de PAS de ses embauches s'ecrivent (`preparer_les_demandes`) ; puis elles partent, l'une apres
+/// l'autre (`deposer_les_demandes`) ; enfin, ce que l'appelant fait du depot (`puis`), dans la marche de la suite s'il n'y
+/// a aucune demande a faire partir, sinon dans une marche apres elles. Jouee, tout cela se fait dans la marche du depot,
+/// les demandes comprises. LA DPAE PARTIE NE FAIT JAMAIS ECHOUER SA ROUTE : ce qui n'a pas pu suivre se dit avec elle.
+/// Rend ce que `puis` rend.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn deposer_dpae<T>(
     escalier: &Escalier,
-    designer: impl FnOnce(&Contexte) -> R<PathBuf>,
+    designer: impl Fn(&Contexte) -> R<PathBuf>,
     mode: Mode,
     preuve: Option<&Preuve>,
     qui: &str,
     contournement: &str,
     puis: impl FnOnce(Result<&Contexte, &Echec>, &Path, DepotFait) -> R<T>,
 ) -> R<T> {
-    let (fichier, postee, tapee) = poster(escalier, designer, preuve, |ctx, f, preuve| poster_dpae(ctx, f, mode, preuve, qui, contournement))?;
-    let preuve = tapee.as_ref().or(preuve);
+    let ecrire = |ctx: &Contexte, f: &Path, preuve: Option<&Preuve>| poster_dpae(ctx, f, mode, preuve, qui, contournement);
+    deposer(escalier, designer, preuve, ecrire, |escalier, fichier, postee, tapee| suivre_la_dpae(escalier, fichier, postee, tapee.as_ref().or(preuve), mode, qui, contournement, puis))
+}
+
+/// LA SUITE D'UNE DPAE POSTEE (`deposer_dpae`), sur l'escalier : le transport, le recu, les demandes de taux, `puis`.
+/// `preuve` : celle sous laquelle elle est partie.
+#[allow(clippy::too_many_arguments)]
+fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preuve: Option<&Preuve>, mode: Mode, qui: &str, contournement: &str, puis: impl FnOnce(Result<&Contexte, &Echec>, &Path, DepotFait) -> R<T>) -> R<T> {
     // UN ACTE, UNE PREUVE : la demande de taux part sous celle de la DPAE.
     let meme = match mode {
         Mode::Reel => Some(Preuve { donnee: Some(postee.depot.preuve.clone()), motdepasse: preuve.and_then(|p| p.motdepasse.clone()) }),
@@ -847,16 +865,16 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
             })
         })
         .collect::<R<_>>()?;
-    // LA LETTRE AU GUICHET, par ses embauches : une DPAE qui declare l'une d'elles et attend encore son recu fait attendre
-    // celle-ci ; sa marche refaite relit alors le journal, ou ce recu est agrafe.
+    // LA LETTRE AU GUICHET (au monde), par ses embauches : une DPAE qui declare l'une d'elles et attend encore son recu
+    // fait attendre celle-ci, et sa marche se refait apres ce recu.
     let paires: Vec<envois::etats::Paire> = embauches.iter().map(|x| (x.salarie.clone(), x.numero.clone())).collect();
-    let au_guichet = match AuGuichet::prendre(DeclarationAuGuichet::dpae(&ctx.racine, paires)?) {
+    let au_guichet = match crate::guichet::au_guichet(&porte, DeclarationAuGuichet::dpae(&ctx.racine, paires)?) {
         Ok(a) => a,
         Err(declaration) => return Ok(Preparation::Occupe(declaration)),
     };
     // Une embauche deja declaree se dit a l'apercu (`depots`, « le deposer les redeclare ») et ne se refuse pas ici : qui
-    // depose le fichier le fait sciemment. L'horloge, qui depose seule, juge elle-meme ce qui est deja parti
-    // (`horloge::deja_parti`, dans la marche qui poste).
+    // depose le fichier le fait sciemment. L'horloge n'ecrit la DPAE que des embauches qui restent a declarer, dans la
+    // marche ou elle la depose (`horloge`, `Geste::Dpae`).
     // La version de chaque engagement dont l'embauche part : une date d'embauche qui change ensuite le dit.
     let declare = |cle: &IdSalarie, n: &NumeroContrat| embauches.iter().any(|x| x.salarie == *cle && x.numero.as_ref() == Some(n));
     let versions = envois::journal::versions_du_mois(ctx, compagnie, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, n, _| declare(cle, n))?;

@@ -354,9 +354,9 @@ dites!(FicheActivee, SalarieSupprime, SauvegardeFaite, FichesRelevees, RegimeDeL
 
 /// La sauvegarde seule, comme la seconde moitie d'un passage de la veille (`gestes::ouverture`).
 fn sauvegarde_maintenant(ctx: &Contexte) -> R<SauvegardeFaite> {
-    use crate::gestes::ouverture::{sauvegarde_seule, Options};
+    use crate::gestes::ouverture::{ouverture, Clients, Options};
     let opt = Options { sauvegarde_seule: true, incidents_editeur: false, ..Options::entiere() };
-    let r = sauvegarde_seule(ctx, &opt)?;
+    let r = ouverture(ctx, &opt, Clients::default())?;
     // Sans la main sur le Drive, rien n'est parti : la phrase le dit (`SansLaMain`).
     let sans_la_main = r.sauvegarde.as_ref().and_then(|s| s.sans_la_main.as_ref()).map(|s| s.phrase());
     let erreurs: Vec<String> = sans_la_main.into_iter().chain(r.manquants).chain(r.incidents).collect();

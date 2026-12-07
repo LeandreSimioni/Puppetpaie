@@ -432,14 +432,14 @@ fn aiguillage(route: Route) -> Option<Service> {
         Route::Deposer => Poste(depots::deposer),
         Route::DemanderTaux => Poste(fiches::demander_taux),
         // L'ouverture du logiciel et la veille : sauvegarder, relever les retours, les signatures et les fiches, sans
-        // jamais echouer, en une marche ; dans une compagnie fictive, l'horloge y joue ce qui etait du, et depose, entre
-        // deux marches. ATTENTION : hors
+        // jamais echouer, en une marche ; dans une compagnie fictive, l'horloge y joue ce qui etait du, et depose, dans
+        // la meme marche. ATTENTION : hors
         // d'une compagnie fictive, cette route va au reseau (net-entreprises, Urssaf, boite courriel, Drive, serveur des
         // incidents).
-        _ if dans(crate::gestes::ouverture::ROUTES) => Poste(crate::gestes::ouverture::route),
+        _ if dans(crate::gestes::ouverture::ROUTES) => M(crate::gestes::ouverture::route),
         // Le banc : l'horloge de la compagnie fictive (rattraper ce qui etait du, ce que le bandeau « pendant votre
-        // absence » lit ; `horloge::HorlogeFictive`), qui depose.
-        Route::HorlogeRattraper => Poste(crate::horloge::route),
+        // absence » lit ; `horloge::HorlogeFictive`), qui depose, en une marche.
+        Route::HorlogeRattraper => M(crate::horloge::route),
         // Le depot groupe de l'administrateur : chaque declaration part par la route `deposer` de sa compagnie.
         Route::AdministrateurDeposer => Service::PosteDeLInstallation(accueil::deposer_le_groupe),
         // Les modules branches sur l'enveloppe : leur charge lue en sa forme, leur rendu ecrit depuis la sienne.

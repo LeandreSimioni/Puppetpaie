@@ -41,8 +41,7 @@ use crate::gestes::releve_signatures::{self, ReleveSignatures};
 use crate::catalogue::{Acte, Affiche, Forme, Fiche, OPERATION};
 use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
 use crate::catalogue::Route;
-use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
-use crate::guichet::{EnCours, Escalier, Marque};
+use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::{FicheRecue, ReleveFiches};
 use compagnie::sauvegarde::{self, Sauvegarde};
 
@@ -479,9 +478,9 @@ pub struct FichesDites {
 
 /// La route `ouverture` (`ChargeOuverture` -> `OuvertureDite`). **Hors d'une compagnie fictive, elle va au reseau.** Elle
 /// ne refuse que sa charge mal formee et un disque qui n'ecrit pas sa trace : une panne est une phrase de `incidents`.
-/// Elle poste (l'horloge d'une compagnie fictive depose) : ses marches se prennent par l'escalier (`ouverture`).
-pub(crate) fn route(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
-    let dite: OuvertureDite = ouverture(escalier, &Options::de_la_charge(charge.lire()?), Clients::default())?.dite()?;
+/// Elle se fait en une marche, celle de la route : l'horloge d'une compagnie fictive y joue et y depose.
+pub(crate) fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
+    let dite: OuvertureDite = ouverture(porte.ctx, &Options::de_la_charge(charge.lire()?), Clients::default())?.dite()?;
     en_json(dite)
 }
 
@@ -827,84 +826,17 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 /// LA COMPAGNIE FICTIVE : l'horloge d'abord, les retours des depots joues, les signatures et les fiches qui repondent, le filet,
 /// et rien d'autre (ni coffre, ni reseau, ni sauvegarde, ni texte de la convention ; une fictive ajoutee non plus).
 ///
-/// L'OUVERTURE D'UNE COMPAGNIE est une marche (`guichet::Escalier`) : `avant_l_horloge`, puis `apres_l_horloge`, sans
-/// rien entre elles. CELLE D'UNE COMPAGNIE FICTIVE POSTE : marche, ce qui vient avant l'horloge, et sa marque
-/// (`guichet::EnCours::Ouverture`) ; l'horloge, hors de toute marche, prend les siennes et depose par son escalier
-/// (`horloge::rattraper`) ; marche, tout le reste, jusqu'a la trace. Une ouverture de la meme compagnie qui la trouve
-/// marquee attend qu'elle finisse, hors de toute marche, puis refait sa premiere marche : elle lit alors sa trace
-/// (`pas_avant`), et ne repasse pas sur une lecture d'avant.
-pub fn ouverture(escalier: &Escalier, opt: &Options, clients: Clients<'_>) -> R<Ouverture> {
+/// L'OUVERTURE D'UNE COMPAGNIE EST UNE MARCHE, celle de qui l'appelle (la route `ouverture`, la sauvegarde de
+/// `sauvegarder`), fictive ou non : l'horloge d'une compagnie fictive y joue et y depose (`horloge::rattraper`).
+pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>) -> R<Ouverture> {
     let debut = std::time::Instant::now();
-    let mut clients = Some(clients);
-    let (r, reprise, clients, _en_cours) = loop {
-        let premiere = escalier.marche(|ctx| -> R<PremiereMarche<'_>> {
-            let marque = match Marque::prendre(EnCours::ouverture(&ctx.racine)?) {
-                Ok(m) => m,
-                Err(en_cours) => return Ok(PremiereMarche::Attendre(en_cours)),
-            };
-            let Some(mut clients) = clients.take() else {
-                return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Défaut du logiciel : l'ouverture n'a plus ses clients."));
-            };
-            let (r, reprise) = avant_l_horloge(ctx, opt, &mut clients, debut)?;
-            Ok(match reprise {
-                None => PremiereMarche::Finie(r),
-                // Hors d'une compagnie fictive, aucune horloge : tout se fait dans cette marche.
-                Some(reprise) if !reprise.branchement.joue() => PremiereMarche::Finie(apres_l_horloge(ctx, opt, clients, r, reprise, None)?),
-                Some(reprise) => PremiereMarche::Horloge(r, reprise, clients, marque),
-            })
-        })?;
-        match premiere {
-            PremiereMarche::Finie(r) => return Ok(r),
-            PremiereMarche::Horloge(r, reprise, clients, marque) => break (r, reprise, clients, marque),
-            PremiereMarche::Attendre(en_cours) => crate::guichet::attendre(&en_cours),
-        }
-    };
-    // L'HORLOGE D'ABORD : ce qui etait du avant aujourd'hui se joue, a sa date.
-    let racine = reprise.racine.as_path();
-    let horloge = crate::horloge::rattraper(racine, None, true).and_then(|fait| if fait.is_empty() { crate::marche(|| crate::horloge::dernier_rattrapage(racine, None)) } else { Ok(fait) });
-    escalier.marche(|ctx| apres_l_horloge(ctx, opt, clients, r, reprise, Some(horloge)))
-}
-
-/// CE QUE LA PREMIERE MARCHE DE L'OUVERTURE LAISSE : le passage fini ; ou, d'une compagnie fictive, ce que son horloge
-/// interrompt (le compte rendu, la reprise, les clients) et sa marque ; ou l'ouverture deja en cours, a attendre.
-enum PremiereMarche<'c> {
-    Finie(Ouverture),
-    Horloge(Ouverture, ApresLHorloge, Clients<'c>, Marque<EnCours>),
-    Attendre(EnCours),
-}
-
-/// LA SAUVEGARDE SEULE (`opt`, qui dit `sauvegarde_seule`), la seconde moitie de la veille, sur la compagnie `ctx`, dans
-/// la marche de qui l'appelle : rien ne s'y joue de l'horloge.
-pub(crate) fn sauvegarde_seule(ctx: &Contexte, opt: &Options) -> R<Ouverture> {
-    match avant_l_horloge(ctx, opt, &mut Clients::default(), std::time::Instant::now())? {
-        (r, None) => Ok(r),
-        (_, Some(_)) => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Défaut du logiciel : la sauvegarde seule irait plus loin que la sauvegarde.")),
-    }
-}
-
-/// CE QUE L'OUVERTURE REPREND APRES L'HORLOGE (`ouverture`) : ce que sa premiere marche a decide (le debut du passage, ce
-/// qui se fera encore, ce qu'est la compagnie, son dossier).
-struct ApresLHorloge {
-    debut: std::time::Instant,
-    sauvegarder: bool,
-    retours: bool,
-    signatures: bool,
-    copie: bool,
-    fictive: bool,
-    branchement: envois::branchement::Branchement,
-    racine: std::path::PathBuf,
-}
-
-/// LA PREMIERE MARCHE DE L'OUVERTURE, jusqu'a l'horloge : le compte rendu, et ce qui reste a faire (`None` : le passage
-/// est fini).
-fn avant_l_horloge(ctx: &Contexte, opt: &Options, clients: &mut Clients<'_>, debut: std::time::Instant) -> R<(Ouverture, Option<ApresLHorloge>)> {
     let mut r = Ouverture::commence();
     // UNE VALEUR D'UNE FICHE A SAISIR DE NOUVEAU (`routes::redire`) : rien ne se releve, ne s'inscrit ni ne se sauvegarde
     // tant que la compagnie n'a pas repondu ; l'ouverture rend la main sans rien ecrire, et le dit.
     if let Some(phrase) = crate::redire::en_attente(ctx)? {
         r.manquants.push(phrase);
         r.duree = debut.elapsed();
-        return Ok((r, None));
+        return Ok(r);
     }
     let mut sauvegarder = opt.sauvegarder;
     let mut retours = opt.retours;
@@ -920,14 +852,14 @@ fn avant_l_horloge(ctx: &Contexte, opt: &Options, clients: &mut Clients<'_>, deb
     };
 
     if opt.sauvegarde_seule {
-        return sauvegarder_seulement(ctx, opt, clients, r, debut, precedente).map(|r| (r, None));
+        return sauvegarder_seulement(ctx, opt, &mut clients, r, debut, precedente);
     }
 
     if let (false, Some(p)) = (opt.pas_avant.is_zero(), &precedente) {
         if let Some(minutes) = trop_recente(p, opt.pas_avant) {
             r.incidents.push(format!("Ouverture deja faite il y a {} minute(s) : rien a refaire.", minutes));
             r.retenue = true;
-            return Ok((r, None));
+            return Ok(r);
         }
     }
 
@@ -944,7 +876,7 @@ fn avant_l_horloge(ctx: &Contexte, opt: &Options, clients: &mut Clients<'_>, deb
         Ok(x) => x,
         Err(e) => {
             r.incidents.push(nomme(&ctx.racine, &e));
-            return Ok((r, None));
+            return Ok(r);
         }
     };
     if branchement.refus().is_some() {
@@ -959,21 +891,12 @@ fn avant_l_horloge(ctx: &Contexte, opt: &Options, clients: &mut Clients<'_>, deb
         Err(e) => r.incidents.push(format!("Spectacles sans engagement : {}", nomme(&ctx.racine, &e))),
     }
 
-    // LA COMPAGNIE FICTIVE : l'horloge d'abord, entre les deux marches de l'ouverture (`ouverture`).
-    if branchement.joue() {
-        dire_l_etape(ctx, &mut r, "Compagnie fictive : l'administrateur fictif fait ce qui tombait…")?;
-    }
-    let reprise = ApresLHorloge { debut, sauvegarder, retours, signatures, copie, fictive, branchement, racine: ctx.racine.clone() };
-    Ok((r, Some(reprise)))
-}
-
-/// LA SECONDE MARCHE DE L'OUVERTURE, apres l'horloge d'une compagnie fictive (`horloge` : ce qu'elle a joue ; aucune hors
-/// d'une fictive) : tout le reste, jusqu'a la trace.
-fn apres_l_horloge(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut r: Ouverture, reprise: ApresLHorloge, horloge: Option<R<Vec<String>>>) -> R<Ouverture> {
-    let ApresLHorloge { debut, mut sauvegarder, mut retours, mut signatures, copie, fictive, branchement, racine: _ } = reprise;
     // LA COMPAGNIE FICTIVE : les retours des depots joues et les signatures demandees arrivent d'ici, sans coffre ni reseau --
     // et rien ne manque au coffre, puisqu'il n'y a rien a y poser.
-    if let Some(jouee) = horloge {
+    if branchement.joue() {
+        // L'HORLOGE D'ABORD : ce qui etait du avant aujourd'hui se joue, a sa date.
+        dire_l_etape(ctx, &mut r, "Compagnie fictive : l'administrateur fictif fait ce qui tombait…")?;
+        let jouee = crate::horloge::rattraper(&ctx.racine, None, true).and_then(|fait| if fait.is_empty() { crate::horloge::dernier_rattrapage(&ctx.racine, None) } else { Ok(fait) });
         match jouee {
             Ok(fait) => r.horloge = fait,
             Err(e) => r.incidents.push(format!("Horloge de la compagnie fictive : {}", nomme(&ctx.racine, &e))),

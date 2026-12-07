@@ -1,18 +1,21 @@
 //! LE GUICHET (`AGENTS.md`, « Une marche après l'autre ») : j'écris la lettre, j'en fais la copie, je la donne au
 //! guichet ; pendant qu'il fait le reçu, le reste continue ; il me le donne, je l'agrafe à la lettre, qui n'a pas bougé.
 //!
-//! Une route de la compagnie qui poste (`deposer`, `demander-taux`, `ouverture`, `horloge-rattraper`) ne se sert pas dans
-//! une marche de la porte : elle prend les siennes, une à une, par l'escalier que la porte lui donne (`Escalier::marche` :
-//! la compagnie ouverte, puis fermée) ; l'horloge, par le sien (`Escalier::Horloge`). Le dépôt groupé de l'administrateur
-//! (`administrateur-deposer`) se sert hors de toute marche, en prend une pour chaque lecture, et dépose par la route
-//! `deposer` de chaque compagnie. Entre deux marches, rien ne la tient : le transport porte la lettre, un humain tape le
-//! mot de passe d'un acte réel (`taper`).
+//! LE GUICHET N'EST QUE POUR LE MONDE, où l'organisme répond quand il peut. Dans une compagnie fictive, l'organisme est
+//! joué par le logiciel et répond aussitôt : le dépôt se fait entier dans la marche où il est demandé, sans guichet
+//! (`depot_acte::deposer`, `au_guichet`).
+//!
+//! Une route de la compagnie qui poste (`deposer`, `demander-taux`) ne se sert pas dans une marche de la porte : elle prend
+//! les siennes, une à une, par l'escalier que la porte lui donne (`Escalier::marche` : la compagnie ouverte, puis fermée).
+//! Le dépôt groupé de l'administrateur (`administrateur-deposer`) se sert hors de toute marche, en prend une pour chaque
+//! lecture, et dépose par la route `deposer` de chaque compagnie. Entre deux marches, rien ne la tient : le transport porte
+//! la lettre, un humain tape le mot de passe d'un acte réel (`taper`).
 //!
 //! UNE MARCHE NE DECIDE QUE SUR CE QU'ELLE A LU : ce qu'une marche décide et que les marches d'après finissent se marque
 //! dans cette même marche, en mémoire (`Marque`) ; la marche d'un autre geste qui le lit attend, hors de toute marche, que
 //! la marque tombe (`attendre`), puis relit. Ainsi : la même lettre (la même déclaration de la même compagnie,
 //! `DeclarationAuGuichet`) attend son reçu, elle est au guichet (`AuGuichet`) tant qu'il n'est pas agrafé ; une seule
-//! horloge, une seule ouverture coupée en marches à la fois par compagnie (`EnCours`).
+//! demande de taux à la fois par salarié (`EnCours`).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex};
@@ -28,16 +31,14 @@ use socle::mois::{Mois, MoisOuJour};
 
 use crate::catalogue::Route;
 use crate::enveloppe::Options;
-use crate::horloge::HorlogeFictive;
 
 /// L'ESCALIER D'UNE ROUTE QUI POSTE : chaque marche ouvre la compagnie, fait ce qu'on lui donne, et la ferme.
 pub enum Escalier<'a> {
     /// La compagnie de la route, rouverte à chaque marche (`contexte_de_la_route`), au mois que sa charge porte.
     Route { options: &'a Options, route: Route, mois: Option<Mois> },
-    /// La compagnie fictive que l'horloge joue, rouverte à chaque marche au jour qu'elle joue (`HorlogeFictive::contexte`).
-    Horloge(&'a HorlogeFictive<'a>),
-    /// La compagnie que l'outil de dépôt de l'atelier tient déjà, hors de toute marche : chaque marche la reprend telle
-    /// qu'il la tient.
+    /// La compagnie que l'appelant tient déjà : chaque marche la reprend telle qu'il la tient. Celle de l'outil de dépôt
+    /// de l'atelier, hors de toute marche ; celle d'un dépôt joué, dans la marche où il est demandé (`depot_acte::deposer`,
+    /// l'horloge d'une compagnie fictive).
     Tenue(&'a Contexte),
 }
 
@@ -56,13 +57,6 @@ impl Escalier<'_> {
                 // compteurs, eux, mesurent la route entière (`socle::compteurs::geste_entier`, `servir_la_route`).
                 let _geste = socle::forme::geste();
                 match crate::ouvrir(options, *route, *mois) {
-                    Ok(ctx) => f(Ok(&ctx)),
-                    Err(e) => f(Err(e)),
-                }
-            }
-            Escalier::Horloge(horloge) => {
-                let _geste = socle::forme::geste();
-                match horloge.contexte() {
                     Ok(ctx) => f(Ok(&ctx)),
                     Err(e) => f(Err(e)),
                 }
@@ -134,13 +128,18 @@ impl<K: Marquable> Drop for Marque<K> {
     }
 }
 
-/// ATTENDRE, hors de toute marche, qu'aucune marque de la même chose que `k` ne reste posée.
-pub(crate) fn attendre<K: Marquable>(k: &K) {
+/// ATTENDRE, hors de toute marche, qu'aucune marque de la même chose que `k` ne reste posée. Un fil qui tient la marche
+/// n'attend pas : il attendrait, en la tenant, ce qui ne finit que dans une marche (un reçu s'agrafe dans la sienne).
+pub(crate) fn attendre<K: Marquable>(k: &K) -> R<()> {
+    if socle::marche::ici() {
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Défaut du logiciel : une marque s'attend dans une marche déjà tenue. Rien n'est parti."));
+    }
     let registre = K::registre();
     let mut posees = tenu(&registre.posees);
     while posees.iter().any(|c| c.meme(k)) {
         posees = repris(registre.tombee.wait(posees));
     }
+    Ok(())
 }
 
 /// La compagnie de `racine`, telle que deux marques la comparent : son dossier absolu, liens résolus.
@@ -198,36 +197,31 @@ impl Marquable for DeclarationAuGuichet {
 }
 
 /// UNE LETTRE AU GUICHET : elle est postée, son reçu pas encore agrafé. Ce qui posterait la même déclaration attend son
-/// reçu (`attendre`), puis sa marche relit le journal, où le reçu agrafé est écrit, et juge sur lui. Elle quitte le
-/// guichet quand elle tombe, son reçu agrafé, quoi qu'il soit arrivé.
+/// reçu (`attendre`), puis sa marche se refait : une DSN y relit le journal, où le reçu agrafé est écrit, et juge sur lui
+/// (la DSN réelle du mois déjà partie, l'ordre d'un signalement) ; une DPAE ne se refuse pas pour une embauche déjà
+/// déclarée (`depot_acte::poster_dpae`). Elle quitte le guichet quand elle tombe, son reçu agrafé, quoi qu'il soit arrivé.
 pub(crate) type AuGuichet = Marque<DeclarationAuGuichet>;
+
+/// LA LETTRE DE `declaration` QUE `porte` PORTE, AU GUICHET : au monde, elle y prend sa place (`Some`), ou rend la
+/// déclaration dont une lettre attend encore son reçu (`Err`) ; jouée par le simulateur, elle n'y va pas (`None`) :
+/// l'organisme joué répond dans la marche où le dépôt est demandé, et le dépôt s'y finit (`depot_acte::deposer`).
+pub(crate) fn au_guichet(porte: &envois::branchement::Porte, declaration: DeclarationAuGuichet) -> Result<Option<AuGuichet>, DeclarationAuGuichet> {
+    if porte.joue() {
+        return Ok(None);
+    }
+    AuGuichet::prendre(declaration).map(Some)
+}
 
 // ------------------------------------------------------------------ ce qui se fait en plusieurs marches
 
-/// CE QUI SE FAIT EN PLUSIEURS MARCHES, une seule fois à la fois par compagnie : l'horloge d'une compagnie fictive
-/// (`horloge::rattraper`), l'ouverture d'une compagnie fictive, coupée par son horloge (`ouverture::ouverture`). Sa
-/// première marche le marque ; une autre qui le trouve marqué attend, hors de toute marche, qu'il finisse, puis relit ce
-/// qu'il a écrit (la mémoire de l'horloge, la trace de l'ouverture). Et la demande de taux d'un salarié, écrite et pas
-/// encore conclue (`depot_acte::preparer_les_demandes`) : la marche qui en écrirait une autre pour lui la voit, et ne
-/// l'écrit pas.
+/// CE QUI SE FAIT EN PLUSIEURS MARCHES et se marque : la demande de taux d'un salarié, écrite et pas encore conclue
+/// (`depot_acte::preparer_les_demandes`) ; la marche qui en écrirait une autre pour lui la voit, et ne l'écrit pas.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum EnCours {
-    Horloge(PathBuf),
-    Ouverture(PathBuf),
     DemandeDeTaux(PathBuf, droit::contexte::IdSalarie),
 }
 
 impl EnCours {
-    /// L'horloge de la compagnie de `racine`.
-    pub(crate) fn horloge(racine: &Path) -> R<EnCours> {
-        Ok(EnCours::Horloge(la_compagnie(racine)?))
-    }
-
-    /// L'ouverture de la compagnie de `racine`.
-    pub(crate) fn ouverture(racine: &Path) -> R<EnCours> {
-        Ok(EnCours::Ouverture(la_compagnie(racine)?))
-    }
-
     /// La demande de taux de `salarie`, dans la compagnie de `racine`.
     pub(crate) fn demande_de_taux(racine: &Path, salarie: &droit::contexte::IdSalarie) -> R<EnCours> {
         Ok(EnCours::DemandeDeTaux(la_compagnie(racine)?, salarie.clone()))
