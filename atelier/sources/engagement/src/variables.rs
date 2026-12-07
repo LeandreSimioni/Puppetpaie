@@ -1,12 +1,10 @@
-//! LA PORTE PAR OU UN CALCUL LIT LE PASSE DE SON SALARIE (`VariablesDUnePaie`) : ce qui lui a ete verse les mois d'avant,
-//! ses paies validees qui se regularisent et celles d'intermittent. Elle ne lit rien d'avance : chaque lecture se fait la
-//! premiere fois que le calcul la demande, par la seule lecture d'un mois d'avant (`etats::verse_au_salarie`, une fois
-//! par geste). Ce que le calcul ne demande pas ne se lit pas, et ce qui ne se lit pas ne refuse que le calcul qui s'en sert.
-//! ET LA PORTE PAR OU IL LIT CE QUE SA COMPAGNIE A ECRIT (`VariablesDeLaCompagnie`) : son catalogue des rubriques et ses
-//! copies, ses metiers crees, sur le meme principe, partagee par toutes les paies d'un mois.
+//! LES PORTES PAR OU UN CALCUL LIT CE QUE SA COMPAGNIE A ECRIT (`VariablesDeLaCompagnie`), ouverte a l'entree d'un geste
+//! ou d'une lecture et recue de son appelant par tout ce que ce calcul traverse, ET LE PASSE DE SON SALARIE
+//! (`VariablesDUnePaie`), qui ne lit rien d'avance : chaque lecture se fait la premiere fois que le calcul la demande
+//! (`etats::verse_au_salarie`, une fois par geste), et ce qui ne se lit pas ne refuse que le calcul qui s'en sert.
 
 use std::path::Path;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use droit::catalogue::{Catalogues, CodeDeRubrique, Regles, Rubrique};
 use droit::contexte::{Contexte, IdSalarie};
@@ -18,21 +16,68 @@ use socle::mois::Mois;
 use crate::calcul::Paie;
 use crate::etats::PaieAnterieure;
 
-/// CE QU'UN CALCUL LIT DU PASSE DE SON SALARIE, par sa seule porte (`variables_de_la_paie`) : pour un mois de l'annee
-/// avant le sien, ce qui lui a ete verse, ses paies validees qui se regularisent et celles d'intermittent
-/// (`etats::verse_au_salarie`, le mois lu a son propre contexte).
+/// CE QU'UN CALCUL LIT DE CE QUE SA COMPAGNIE A ECRIT, par sa seule porte (`variables_de_la_compagnie`) : son catalogue
+/// des rubriques a chaque epoque (`droit::catalogue::Catalogues`), tel que la garde du geste le rend
+/// (`droit::catalogue::catalogues`, une demande par porte), ses copies (`Regles`) et ses metiers crees, que leurs gardes
+/// du geste rendent a chaque demande. Le catalogue demande a un jour note sa feuille au registre du calcul suivi ouvert a
+/// ce moment : une porte partagee par les paies d'un mois suppose un registre pour tout le mois (`etats::calculer_les_rangs`).
+/// Un catalogue qui ne se lit pas ne refuse que le calcul qui demande une rubrique.
+pub struct VariablesDeLaCompagnie<'c> {
+    racine: &'c Path,
+    catalogues: R<Arc<Catalogues>>,
+}
+
+/// LA PORTE DE CE QUE LA COMPAGNIE DE `racine` A ECRIT, a l'entree d'un geste ou d'une lecture : elle demande le
+/// catalogue des rubriques a sa garde, et ne refuse rien.
+pub fn variables_de_la_compagnie(racine: &Path) -> VariablesDeLaCompagnie<'_> {
+    VariablesDeLaCompagnie { racine, catalogues: droit::catalogue::catalogues(racine) }
+}
+
+impl<'c> VariablesDeLaCompagnie<'c> {
+    /// La rubrique `code` telle qu'elle vaut a `jour` ; un code que le catalogue n'a pas se refuse.
+    pub fn rubrique(&self, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique> {
+        self.catalogues.clone()?.rubrique(code, jour)
+    }
+
+    /// Le catalogue des rubriques a `jour`.
+    pub fn catalogue(&self, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
+        self.catalogues.clone()?.au(jour)
+    }
+
+    /// Les regles de ses rubriques : ses copies (`Regles::lire`).
+    pub fn regles(&self) -> R<Regles> {
+        Regles::lire(self.racine)
+    }
+
+    /// LE METIER `code` QU'UNE CARTE A CHOISI (`CodeEmploi::metier_tel_que_choisi`) : `choisie`, la ligne du metier cree
+    /// qu'elle porte ; ses metiers crees ne se lisent que pour un code cree qu'elle ne porte pas.
+    pub fn metier(&self, code: &CodeEmploi, choisie: Option<&MetierCree>) -> R<Metier> {
+        code.metier_tel_que_choisi(choisie, self.racine)
+    }
+
+    /// LA PORTE DU PASSE DU SALARIE `salarie` (la cle de sa fiche), dans cette compagnie : elle ne lit rien, et ne refuse
+    /// rien.
+    pub fn de_la_paie(&'c self, ctx: &'c Contexte, salarie: &IdSalarie) -> VariablesDUnePaie<'c> {
+        VariablesDUnePaie { ctx, compagnie: self, salarie: salarie.clone() }
+    }
+}
+
+/// CE QU'UN CALCUL LIT DU PASSE DE SON SALARIE, par sa seule porte (`VariablesDeLaCompagnie::de_la_paie`) : pour un mois
+/// de l'annee avant le sien, ce qui lui a ete verse, ses paies validees qui se regularisent et celles d'intermittent
+/// (`etats::verse_au_salarie`, le mois lu a son propre contexte) ; et ce que sa compagnie a ecrit (`compagnie`).
 pub struct VariablesDUnePaie<'c> {
     ctx: &'c Contexte,
+    compagnie: &'c VariablesDeLaCompagnie<'c>,
     /// Le salarie : la cle de sa fiche.
     salarie: IdSalarie,
 }
 
-/// LA PORTE DU PASSE DU SALARIE `salarie` (la cle de sa fiche) : elle ne lit rien, et ne refuse rien.
-pub(crate) fn variables_de_la_paie<'c>(ctx: &'c Contexte, salarie: &IdSalarie) -> VariablesDUnePaie<'c> {
-    VariablesDUnePaie { ctx, salarie: salarie.clone() }
-}
+impl<'c> VariablesDUnePaie<'c> {
+    /// Ce que sa compagnie a ecrit.
+    pub(crate) fn compagnie(&self) -> &'c VariablesDeLaCompagnie<'c> {
+        self.compagnie
+    }
 
-impl VariablesDUnePaie<'_> {
     /// Le salarie dont elle lit le passe.
     pub(crate) fn salarie(&self) -> &IdSalarie {
         &self.salarie
@@ -51,44 +96,5 @@ impl VariablesDUnePaie<'_> {
     /// Ses paies validees d'intermittent de `m` (`etats::paies_validees_intermittentes`).
     pub(crate) fn intermittentes(&self, m: Mois) -> R<Vec<Paie>> {
         crate::etats::paies_validees_intermittentes(self.ctx, m, &self.salarie)
-    }
-}
-
-/// CE QU'UN CALCUL LIT DE CE QUE SA COMPAGNIE A ECRIT, par sa seule porte (`variables_de_la_compagnie`), partage par
-/// toutes les paies d'un mois : son catalogue des rubriques a chaque epoque et ses copies (`droit::catalogue::Catalogues`),
-/// ses metiers crees. Chaque feuille se lit la premiere fois qu'un calcul la demande, une seule fois (au registre du
-/// calcul suivi, ou elle se note) ; ce que le calcul ne demande pas ne se lit pas, et un refus ne ferme que le calcul qui
-/// s'en sert.
-pub struct VariablesDeLaCompagnie<'c> {
-    racine: &'c Path,
-    rubriques: OnceLock<R<Arc<Catalogues>>>,
-    metiers_crees: OnceLock<R<Arc<Vec<MetierCree>>>>,
-}
-
-/// LA PORTE DE CE QUE LA COMPAGNIE DE `ctx` A ECRIT : elle ne lit rien, et ne refuse rien.
-pub(crate) fn variables_de_la_compagnie(ctx: &Contexte) -> VariablesDeLaCompagnie<'_> {
-    VariablesDeLaCompagnie { racine: &ctx.racine, rubriques: OnceLock::new(), metiers_crees: OnceLock::new() }
-}
-
-impl VariablesDeLaCompagnie<'_> {
-    /// Le catalogue des rubriques de la compagnie, toutes ses epoques (`droit::catalogue::catalogues`).
-    fn catalogues(&self) -> R<Arc<Catalogues>> {
-        self.rubriques.get_or_init(|| droit::catalogue::catalogues(self.racine)).clone()
-    }
-
-    /// La rubrique `code` telle qu'elle vaut a `jour` ; un code que le catalogue n'a pas se refuse.
-    pub(crate) fn rubrique(&self, code: &CodeDeRubrique, jour: &Jour) -> R<Rubrique> {
-        self.catalogues()?.rubrique(code, jour)
-    }
-
-    /// Les regles de ses rubriques : ses copies (`Regles`).
-    pub(crate) fn regles(&self) -> R<Regles> {
-        Ok(self.catalogues()?.regles())
-    }
-
-    /// LE METIER `code` QU'UNE CARTE A CHOISI (`CodeEmploi::metier_tel_que_choisi`) : `choisie`, la ligne du metier cree
-    /// qu'elle porte ; ses metiers crees ne se lisent que pour un code cree qu'elle ne porte pas.
-    pub(crate) fn metier(&self, code: &CodeEmploi, choisie: Option<&MetierCree>) -> R<Metier> {
-        code.metier_tel_que_choisi(choisie, || self.metiers_crees.get_or_init(|| droit::emplois::metiers_crees_notes(self.racine)).clone())
     }
 }

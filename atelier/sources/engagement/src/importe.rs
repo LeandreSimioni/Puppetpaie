@@ -371,9 +371,9 @@ impl LigneImprimee {
     /// quel, et ce qu'elle paie et ses heures quand elle les dit, sous le code et le libelle de sa rubrique
     /// (`calcul::ligne_rattachee`). Une ligne qui n'est pas rattachee garde ce qu'elle imprime
     /// (`PaieImportee::remuneration`) : elle n'est pas une ligne de paie.
-    pub(crate) fn rattachee(&self, ctx: &Contexte) -> R<Option<crate::calcul::LigneRattachee>> {
+    pub(crate) fn rattachee(&self, ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie) -> R<Option<crate::calcul::LigneRattachee>> {
         let (Some(rubrique), Some(montant)) = (&self.rubrique, self.montant) else { return Ok(None) };
-        crate::calcul::ligne_rattachee(rubrique, self.paiement, self.heures, self.heures_imprimees, montant, ctx, &crate::variables::variables_de_la_compagnie(ctx)).map(Some)
+        crate::calcul::ligne_rattachee(rubrique, self.paiement, self.heures, self.heures_imprimees, montant, ctx, compagnie).map(Some)
     }
 }
 
@@ -1312,8 +1312,9 @@ impl Importe {
         };
         // Chaque ligne imprimee, avec sa ligne de remuneration quand elle est rattachee (`rattachee`).
         let mut remuneration = Vec::new();
+        let compagnie = crate::variables::variables_de_la_compagnie(&ctx.racine);
         for l in lignes_lues {
-            let rattachee = l.rattachee(&ctx)?;
+            let rattachee = l.rattachee(&ctx, &compagnie)?;
             remuneration.push((l, rattachee));
         }
         let rattachees: Vec<&crate::calcul::LigneRattachee> = remuneration.iter().filter_map(|(_, r)| r.as_ref()).collect();

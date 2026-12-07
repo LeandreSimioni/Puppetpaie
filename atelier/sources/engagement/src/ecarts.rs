@@ -914,7 +914,7 @@ fn refaire<'a>(
     }
     let data = crate::saisie::VueDuMois { mois, taux_cachet: None, engagements: vec![e] };
     let lecture = crate::LectureDesCartes::Comparaison(PourLaComparaison(()));
-    let mut saisie = crate::charger_donnees(&ctx, &data, lecture).map_err(|m| a_refaire(c, m))?;
+    let mut saisie = crate::charger_donnees(&ctx, &crate::variables::variables_de_la_compagnie(&ctx.racine), &data, lecture).map_err(|m| a_refaire(c, m))?;
     if let Some((taux, montant, base)) = atmp_imprime {
         // Calcule au taux notifie de 1 %, la ligne AT/MP porte le facteur du contrat, et son assiette.
         let ligne = saisie.paies.first().and_then(|p| p.lignes.iter().find(|l| l.est(&droit::forme_bareme::ATMP)));
@@ -928,7 +928,7 @@ fn refaire<'a>(
         if let Some(rapport) = facteur.zip(applique).and_then(|(f, applique)| applique.rapport(f)) {
             let notifie = (TAUX_ATMP_D_ESSAI * rapport).a_deux_decimales();
             ctx = ctx.avec_le_taux_atmp_lu(an, notifie);
-            saisie = crate::charger_donnees(&ctx, &data, lecture).map_err(|m| a_refaire(c, m))?;
+            saisie = crate::charger_donnees(&ctx, &crate::variables::variables_de_la_compagnie(&ctx.racine), &data, lecture).map_err(|m| a_refaire(c, m))?;
         }
     }
     let paie = saisie.paies.into_iter().next().ok_or_else(|| refusee(c, refus("le calcul ne rend aucune paie")))?;

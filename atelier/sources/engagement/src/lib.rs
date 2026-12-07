@@ -296,9 +296,9 @@ impl Engagement {
         })
     }
 
-    /// L'engagement que `v` décrit (`Assemble`). `racine` est celle des donnees de la compagnie, pour le catalogue des
-    /// rubriques. `qui` : le salarie tel qu'un refus le nomme (`salarie_nomme`).
-    pub fn nouveau(racine: &Path, v: &Assemble, qui: &str, versement: Option<droit::versement::Versement>) -> R<Engagement> {
+    /// L'engagement que `v` décrit (`Assemble`), ses rubriques lues par la porte `compagnie`. `qui` : le salarie tel
+    /// qu'un refus le nomme (`salarie_nomme`).
+    pub fn nouveau(compagnie: &VariablesDeLaCompagnie, v: &Assemble, qui: &str, versement: Option<droit::versement::Versement>) -> R<Engagement> {
         let (mut jours_joues, mut lieux) = jours_et_lieux(&v.dates_travail);
         jours_joues.sort();
         let presents: BTreeSet<Jour> = jours_joues.iter().copied().collect();
@@ -319,13 +319,13 @@ impl Engagement {
         // Les mentions se rangent a part des lignes payees : rien de ce qui lit `lignes` ne les voit. Une majoration
         // d'heures devient la ligne payee qu'elle est, au taux horaire de la ligne d'heures qu'elle majore : ce qui lui
         // manque se refuse en la nommant, comme une case vide.
-        let heures = if lignes_brutes.iter().any(|l| matches!(l, LignePaie::MajorationDHeures(_))) { ligne::lignes_d_heures(racine, lignes_brutes, &jour_lu)? } else { Vec::new() };
+        let heures = if lignes_brutes.iter().any(|l| matches!(l, LignePaie::MajorationDHeures(_))) { ligne::lignes_d_heures(compagnie, lignes_brutes, &jour_lu)? } else { Vec::new() };
         let (mut mentions, mut lignes) = (Vec::new(), Vec::new());
         for (i, l) in lignes_brutes.iter().cloned().enumerate() {
             match l {
                 LignePaie::Mention(m) => mentions.push(m),
                 LignePaie::MajorationDHeures(m) => {
-                    let libelle = rubrique(racine, &m.rubrique, &jour_lu)?.libelle;
+                    let libelle = compagnie.rubrique(&m.rubrique, &jour_lu)?.libelle;
                     let payee = m.payee(&heures).map_err(|phrase| a_finir(format!("{} : sa ligne {} (« {} ») : {}", qui, i + 1, libelle, phrase)))?;
                     lignes.push(payee);
                 }
@@ -397,7 +397,7 @@ impl Engagement {
         let mut comptes = Vec::new();
         let mut premier_cachet: Option<&LignePaie> = None;
         for l in &lignes {
-            let r = rubrique(racine, l.rubrique(), &jour_lu)?;
+            let r = compagnie.rubrique(l.rubrique(), &jour_lu)?;
             let quantite = l.quantite(r.unite);
             if let Some(ligne::QuantiteDeLigne::Cachets(_)) = quantite {
                 premier_cachet.get_or_insert(l);
@@ -1377,7 +1377,7 @@ pub(crate) fn engagements(
                 Some(l) => {
                     let l = frais_au_dela(ctx, compagnie, carte, l.clone(), mois_dit, &qui)?;
                     // Les heures des journees de grande amplitude, majorees (`amplitude`).
-                    let l = amplitude::avec_les_majorations(ctx, &data.engagements, rang, l, mois_dit)?;
+                    let l = amplitude::avec_les_majorations(ctx, compagnie, &data.engagements, rang, l, mois_dit)?;
                     let (l, manque) = kilometres_au_bareme(ctx, compagnie, carte, l, mois_dit, &mut kilometres, &qui)?;
                     kilometres_a_dire = manque;
                     Some(l)
@@ -1448,7 +1448,7 @@ pub(crate) fn engagements(
             (Some(_), _) | (None, Some(_)) => None,
             (None, None) => Some(droit::versement::Versement::de_la_fiche(&ctx.entreprise_au(&mois_dit.dernier_jour()), &nat)?),
         };
-        let mut eng = Engagement::nouveau(&ctx.racine, &assemble, &qui, versement)?;
+        let mut eng = Engagement::nouveau(compagnie, &assemble, &qui, versement)?;
         eng.sans_remuneration = sans_remuneration;
         eng.kilometres_a_dire = kilometres_a_dire;
         eng.sans_spectacle = match valide {
@@ -1659,7 +1659,7 @@ pub(crate) fn carte_au_tarif(ctx: &Contexte, e: &saisie::Carte, mois: Mois) -> R
     if e.nature_lue()?.mensuelle() {
         return Ok(None);
     }
-    lignes_au_tarif(ctx, &crate::variables::variables_de_la_compagnie(ctx), e.lignes(), mois)
+    lignes_au_tarif(ctx, &crate::variables::variables_de_la_compagnie(&ctx.racine), e.lignes(), mois)
 }
 
 
@@ -2043,7 +2043,7 @@ pub(crate) fn forfait_mobilites_au_dela(
             "forfait_mobilites_durables",
         )
     })?;
-    let mut avant = conges::transports_des_mois_anterieurs(ctx, compagnie, &crate::variables::variables_de_la_paie(ctx, salarie), mois)?;
+    let mut avant = conges::transports_des_mois_anterieurs(ctx, &compagnie.de_la_paie(ctx, salarie), mois)?;
     if let Some(d) = du_mois.get(salarie) {
         avant.ajouter(*d);
     }
@@ -2142,7 +2142,7 @@ pub(crate) fn kilometres_au_bareme(
     let ecrites = carte.valide.as_ref().and_then(|v| v.paie_ecrite.as_deref());
     // Ce qui empeche de compter les kilometres d'avant : il ne ferme que les lignes au bareme.
     let mut avant_inconnu: Option<Echec> = None;
-    let mut avant = match conges::kilometres_des_mois_anterieurs(ctx, compagnie, &crate::variables::variables_de_la_paie(ctx, salarie), mois) {
+    let mut avant = match conges::kilometres_des_mois_anterieurs(ctx, &compagnie.de_la_paie(ctx, salarie), mois) {
         Ok(k) => k,
         Err(e) if e.manque_une_case() => {
             avant_inconnu = Some(e);
@@ -3096,7 +3096,7 @@ fn lignes_dites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &[Li
             return Err(a_finir(format!("{}{}{} de {}.", qui, LIGNE_A_DIRE, prix, ligne)));
         }
     }
-    match duree::plus_d_une_journee(ctx, lignes, qui)? {
+    match duree::plus_d_une_journee(ctx, compagnie, lignes, qui)? {
         Some(phrase) => Err(a_finir(phrase)),
         None => Ok(()),
     }
@@ -3294,13 +3294,12 @@ pub fn vue_requise(racine: &Path, mois: Mois) -> R<saisie::VueDuMois> {
 /// Les engagements de la saisie `data` lus et ses paies calculees, sans numeroter les contrats ; les minima et le SMIC
 /// y portent leurs avertissements. La validation (`etats`) et l'ecran (`pour_l_ecran`) passent par lui, et la comparaison
 /// d'une paie importee (`ecarts::refaire`) ; `lecture` : qui lit les cartes (`LectureDesCartes`).
-pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture: LectureDesCartes) -> R<Saisie> {
+pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, lecture: LectureDesCartes) -> R<Saisie> {
     // Un engagement en saisie se calcule comme sa validation le calculera : ses propres mois d'avant comptent, pour le
     // calcul de sa carte seule (`etats::pour_la_carte`, ici et dans `engagements`).
     let mois = data.mois;
     let _comme_a_la_validation = crate::etats::CommeALaValidation::ouvrir(ctx, data)?;
     let lignes: LignesPermanent = &crate::conges::lignes_du_mois;
-    let compagnie = &crate::variables::variables_de_la_compagnie(ctx);
     let (engs, dits) = engagements(ctx, compagnie, data, lignes, lecture)?;
     // Chaque paie compte les paies des cartes valides qui la precedent dans le mois (`calcul::calculer_apres` : le
     // plafond, la deduction forfaitaire, la retraite de l'annee) ; une carte en saisie n'y entre pas pour une autre, comme
@@ -3310,7 +3309,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
     let mut valides: Vec<crate::calcul::Paie> = Vec::new();
     for (e, carte) in engs.iter().zip(&data.engagements) {
         let _comme_validee = crate::etats::pour_la_carte(mois, carte)?;
-        let p = crate::calcul::calculer_apres(ctx, compagnie, e, &crate::variables::variables_de_la_paie(ctx, &e.salarie), &valides)?;
+        let p = crate::calcul::calculer_apres(ctx, e, &compagnie.de_la_paie(ctx, &e.salarie), &valides)?;
         if carte.valide.is_some() {
             valides.push(p.clone());
         }
@@ -3318,7 +3317,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
     }
     // Ce que la deduction des lignes d'un permanent a eu a dire, ses suspensions (bloc 65), tirees du magasin des
     // imprevus pour le contrat de chaque paie, et les jours payes pendant un imprevu (`imprevus`).
-    let jours_payes = crate::imprevus::avertir_les_jours_payes(ctx, data)?;
+    let jours_payes = crate::imprevus::avertir_les_jours_payes(ctx, compagnie, data)?;
     for ((p, dit), payes) in paies.iter_mut().zip(dits).zip(jours_payes) {
         let suspensions = crate::imprevus::suspensions_du_mois(ctx, p, mois)?;
         let p = p.ecrire();
@@ -3404,7 +3403,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
         }
         // Un jour, une semaine ou douze semaines au-dela de la duree maximale du travail, toutes les cartes du salarie
         // comprises : on le dit, l'employeur en repond.
-        for texte in duree::au_dela_des_maximums(ctx, data, e, &p.salarie.id, &qui_de(&p.salarie)?)? {
+        for texte in duree::au_dela_des_maximums(ctx, compagnie, data, e, &p.salarie.id, &qui_de(&p.salarie)?)? {
             p.ecrire().avertissements.push(Avis::de(texte, false));
         }
     }
@@ -3420,7 +3419,8 @@ pub(crate) fn charger_donnees(ctx: &Contexte, data: &saisie::VueDuMois, lecture:
 #[cfg(feature = "ecran")]
 pub fn pour_l_ecran(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Saisie> {
     let data = &etats::avec_les_paies_ecrites(&ctx.racine, data)?;
-    let mut s = charger_donnees(ctx, data, LectureDesCartes::Saisie)?;
+    let compagnie = &crate::variables::variables_de_la_compagnie(&ctx.racine);
+    let mut s = charger_donnees(ctx, compagnie, data, LectureDesCartes::Saisie)?;
     // LES RAPPELS DE SALAIRE D'UNE CARTE se calculent comme la validation les calculera (`etats::rappels_verses`) : la
     // paie montree est celle qui s'ecrira, son prelevement compris. Seule une carte qui porte un rappel les lit.
     let objets = match data.engagements.iter().any(|c| c.lignes().iter().any(|l| l.rappel().is_some())) {
@@ -3441,10 +3441,10 @@ pub fn pour_l_ecran(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Saisie> {
         // Une carte que le mois n'a pas encore ecrite n'a pas d'engagement : ses rappels sont ceux d'un autre contrat,
         // qu'ils nomment (`etats::rappels_des_lignes`, sans porteur), ou ils se refusent en le disant.
         p.ecrire().rappels = match objets.iter().find(|o| Some(o.place) == carte.place) {
-            Some(o) => etats::rappels_verses(ctx, o, data.mois, carte)?,
+            Some(o) => etats::rappels_verses(ctx, compagnie, o, data.mois, carte)?,
             None => {
                 let salarie = carte.salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
-                etats::rappels_des_lignes(ctx, None, &salarie, data.mois, carte.lignes())?
+                etats::rappels_des_lignes(ctx, compagnie, None, &salarie, data.mois, carte.lignes())?
             }
         };
     }
@@ -3458,14 +3458,14 @@ pub fn pour_l_ecran(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Saisie> {
 /// Les engagements de la saisie `data`, lus tels que l'ecran les montre (les lignes d'un permanent deduites de ses
 /// conges et de sa fin de contrat), sans paie.
 pub fn engagements_de_la_saisie(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Vec<Engagement>> {
-    Ok(engagements(ctx, &crate::variables::variables_de_la_compagnie(ctx), data, &conges::lignes_du_mois, LectureDesCartes::Saisie)?.0)
+    Ok(engagements(ctx, &crate::variables::variables_de_la_compagnie(&ctx.racine), data, &conges::lignes_du_mois, LectureDesCartes::Saisie)?.0)
 }
 
 /// Le refus que donne la lecture de la saisie `data` quand elle est encore incomplete (`saisie_incomplete`), lignes
 /// d'un permanent mises a part ; `None` si elle se lit, ou si elle refuse pour une autre raison.
 pub fn refus_de_saisie_incomplete(ctx: &Contexte, data: &saisie::VueDuMois) -> Option<Echec> {
     let vide: LignesPermanent = &|_, _, _, _| Ok((Vec::new(), Vec::new(), None, None));
-    match engagements(ctx, &crate::variables::variables_de_la_compagnie(ctx), data, vide, LectureDesCartes::Saisie) {
+    match engagements(ctx, &crate::variables::variables_de_la_compagnie(&ctx.racine), data, vide, LectureDesCartes::Saisie) {
         Err(m) if saisie_incomplete(&m) => Some(m),
         _ => None,
     }
@@ -3493,11 +3493,11 @@ pub fn lue_sans_paie(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Vec<calcul::
     // Les lignes d'un permanent en saisie se deduisent de ses mois d'avant tels que sa validation les calculera, comme
     // dans sa paie (`charger_donnees`).
     let _comme_a_la_validation = crate::etats::CommeALaValidation::ouvrir(ctx, data)?;
+    let compagnie = &crate::variables::variables_de_la_compagnie(&ctx.racine);
     let mut paies = Vec::new();
-    for e in &engagements_de_la_saisie(ctx, data)? {
+    for e in &engagements(ctx, compagnie, data, &conges::lignes_du_mois, LectureDesCartes::Saisie)?.0 {
         paies.push(embauche(ctx, e)?);
     }
-    let compagnie = &crate::variables::variables_de_la_compagnie(ctx);
     for p in paies.iter_mut() {
         let p = p.ecrire();
         if !p.engagement.nat()?.mensuelle() {
@@ -3516,7 +3516,7 @@ pub fn lue_sans_paie(ctx: &Contexte, data: &saisie::VueDuMois) -> R<Vec<calcul::
 /// (`solde::age`).
 #[cfg(feature = "ecran")]
 pub fn preavis(ctx: &Contexte, e: &saisie::Carte, contrat: &Periode, motif: Option<MotifDeRupture>) -> R<solde::PreavisCompte> {
-    solde::duree_du_preavis(ctx, e, contrat.anciennete(), motif, solde::age(ctx, e)?)
+    solde::duree_du_preavis(ctx, &crate::variables::variables_de_la_compagnie(&ctx.racine), e, contrat.anciennete(), motif, solde::age(ctx, e)?)
 }
 
 /// LES LIGNES `presentes` SONT-ELLES CELLES DE `partie` ARRETEES A LA `fin` (AAAA-MM-JJ) d'un contrat rompu

@@ -873,10 +873,10 @@ pub fn paie_des_heures_de_travail(r: &droit::catalogue::Rubrique) -> bool {
 }
 
 /// LES LIGNES D'HEURES DES LIGNES `lignes` D'UNE CARTE (`LigneDHeures`), leurs rubriques lues au jour `jour`.
-pub fn lignes_d_heures(racine: &std::path::Path, lignes: &[LignePaie], jour: &Jour) -> R<Vec<LigneDHeures>> {
+pub fn lignes_d_heures(compagnie: &crate::variables::VariablesDeLaCompagnie, lignes: &[LignePaie], jour: &Jour) -> R<Vec<LigneDHeures>> {
     let mut out = Vec::new();
     for l in lignes {
-        let r = droit::catalogue::rubrique(racine, l.rubrique(), jour)?;
+        let r = compagnie.rubrique(l.rubrique(), jour)?;
         let d_heures = paie_des_heures_de_travail(&r);
         // Une ligne qui paie a l'unite : sa case du taux, ou ce que le moteur a compose.
         let taux = match (l.taux_saisi(), l) {

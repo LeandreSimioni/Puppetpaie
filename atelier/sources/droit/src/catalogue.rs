@@ -13,7 +13,7 @@ use socle::fichiers::repr;
 use socle::echec::R;
 use socle::grandeurs::Heures;
 use crate::fiche::{ChampsRubrique, Datee, FicheDatee, Piece, RubriqueDatee, VoirListe};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use socle::date::{repr_texte, Jour};
 
@@ -869,9 +869,10 @@ pub fn regle_de(racine: &Path, code: &CodeDeRubrique) -> R<RegleDeRubrique> {
 }
 
 /// LES REGLES DES RUBRIQUES D'UNE COMPAGNIE : ses copies, chacune avec le code de son originale
-/// (`RubriqueDatee::copie_de` de `config/rubriques-compagnie.json`). Elles se lisent avec le catalogue
-/// (`Catalogues::regles`, ce que recoit le calcul d'une paie) ou seules (`lire`), et donnent la regle de chaque ligne
-/// (`de`) sans relire le fichier.
+/// (`RubriqueDatee::copie_de` de `config/rubriques-compagnie.json`). Elles se lisent une fois pour un calcul (`lire`), et
+/// donnent la regle de chaque ligne (`de`) sans relire le fichier. Elles ne notent rien au registre d'un calcul suivi :
+/// une copie ne change que les lignes qui la portent, et chacune lit sa rubrique au catalogue (`Catalogues::au`), qui
+/// note la feuille.
 #[derive(Debug, Clone)]
 pub struct Regles(Arc<Vec<(CodeDeRubrique, CodeDeRubrique)>>);
 
@@ -1159,9 +1160,11 @@ pub const RUBRIQUES_COMPAGNIE: socle::fichiers::CheminRelatif = socle::fichiers:
 /// LE CATALOGUE D'UNE COMPAGNIE A CHAQUE EPOQUE, de ses feuilles lues une fois par geste (`catalogues`, sa seule porte) :
 /// il ne change qu'aux jours ou une valeur datee de ses rubriques commence (`fiche::valeur_au`). Chaque epoque se
 /// construit la premiere fois qu'un jour d'elle est demande, et garde son catalogue ou son refus pour le geste. L'epoque 0
-/// vaut jusqu'au premier de ces jours (`debuts`), l'epoque `i` a partir du `i`-ieme. Il porte aussi les copies de la
-/// compagnie (`regles`). Le calcul d'une paie le recoit (`engagement::variables::VariablesDeLaCompagnie`) et n'ouvre rien.
+/// vaut jusqu'au premier de ces jours (`debuts`), l'epoque `i` a partir du `i`-ieme. Un catalogue demande a un jour
+/// (`au`) note la feuille de la compagnie au registre d'un calcul suivi ; les rubriques livrees sont rangees dans le
+/// programme : rien a noter. Le calcul d'un mois le recoit de sa porte (`engagement::variables::VariablesDeLaCompagnie`).
 pub struct Catalogues {
+    racine: PathBuf,
     lues: Arc<Lues>,
     livree: Arc<Livree>,
     debuts: Vec<Jour>,
@@ -1170,7 +1173,7 @@ pub struct Catalogues {
 
 impl Catalogues {
     /// Les epoques des rubriques `lues`, aucune encore construite.
-    fn de(lues: Arc<Lues>) -> R<Catalogues> {
+    fn de(racine: &Path, lues: Arc<Lues>) -> R<Catalogues> {
         struct Debuts(Vec<Jour>);
         impl VoirListe for Debuts {
             fn liste<T: socle::ecriture::EcritureDeCase>(&mut self, _: crate::fiche::CaseDeFiche, liste: &[Datee<T>]) {
@@ -1185,12 +1188,21 @@ impl Catalogues {
         debuts.sort();
         debuts.dedup();
         let epoques = (0..=debuts.len()).map(|_| OnceLock::new()).collect();
-        Ok(Catalogues { lues, livree: livree()?, debuts, epoques })
+        Ok(Catalogues { racine: racine.to_path_buf(), lues, livree: livree()?, debuts, epoques })
     }
 
     /// Le catalogue de l'epoque de `jour`, construit a un jour de cette epoque (`jour` lui-meme pour la premiere, son
-    /// premier jour pour les autres : le catalogue est le meme a tous ses jours).
+    /// premier jour pour les autres : le catalogue est le meme a tous ses jours). Ce qui le lit depend de la feuille de la
+    /// compagnie : elle se note au registre d'un calcul suivi.
     pub fn au(&self, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
+        if socle::fichiers::registre_ouvert() {
+            let p = RUBRIQUES_COMPAGNIE.dans(&self.racine);
+            socle::fichiers::est_dossier(&self.racine);
+            socle::fichiers::noter_existe(&p, self.lues.existe);
+            if self.lues.existe {
+                socle::fichiers::noter_si_besoin(&p);
+            }
+        }
         let (i, construit_a) = match self.debuts.iter().rposition(|d| d <= jour) {
             Some(k) => (k + 1, self.debuts[k]),
             None => (0, *jour),
@@ -1214,11 +1226,6 @@ impl Catalogues {
         let mut connues: Vec<&str> = cat.iter().map(|r| r.code.as_str()).collect();
         connues.sort();
         Err(socle::refus!("Rubrique inconnue : {}. Connues : {}.", repr(code.as_str()), connues.join(", ")))
-    }
-
-    /// LES REGLES DES RUBRIQUES DE LA COMPAGNIE : ses copies, telles que le geste a lu ses rubriques (`Regles`).
-    pub fn regles(&self) -> Regles {
-        Regles(self.lues.copies.clone())
     }
 }
 
@@ -1269,22 +1276,12 @@ pub fn catalogue(racine: &Path, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
 }
 
 /// LA SEULE PORTE DU CATALOGUE DE LA COMPAGNIE sous `racine`, toutes ses epoques (`Catalogues`), construit une fois par
-/// geste ; servi, il note quand meme la feuille de la compagnie au registre d'un calcul suivi (les rubriques livrees sont
-/// rangees dans le programme : rien a noter). Le calcul d'une paie le demande une fois
-/// (`engagement::variables::VariablesDeLaCompagnie`) ; une route, a chaque lecture (`catalogue`, `rubrique`).
+/// geste (`socle::forme::une_fois_par_geste`, la seule garde). Le calcul d'un mois le demande une fois, en ouvrant sa
+/// porte (`engagement::variables::VariablesDeLaCompagnie`) ; une route, a chaque lecture (`catalogue`, `rubrique`).
 pub fn catalogues(racine: &Path) -> R<Arc<Catalogues>> {
     socle::compteurs::compter(socle::compteurs::Compteur::CataloguesDesRubriques);
-    let p = RUBRIQUES_COMPAGNIE.dans(racine);
     let lues = lues(racine)?;
-    let catalogues = socle::forme::une_fois_par_geste(&p, || Catalogues::de(lues.clone()))?;
-    if socle::fichiers::registre_ouvert() {
-        socle::fichiers::est_dossier(racine);
-        socle::fichiers::noter_existe(&p, lues.existe);
-        if lues.existe {
-            socle::fichiers::noter_si_besoin(&p);
-        }
-    }
-    Ok(catalogues)
+    socle::forme::une_fois_par_geste(&RUBRIQUES_COMPAGNIE.dans(racine), || Catalogues::de(racine, lues))
 }
 
 /// La rubrique du code `code` a `jour` au catalogue de la compagnie sous `racine` (`Catalogues::rubrique_du_code`).

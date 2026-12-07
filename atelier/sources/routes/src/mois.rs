@@ -2955,12 +2955,13 @@ fn lignes_ou_leur_faute(
     let toutes: Vec<LignePaie> = e.lignes.iter().flatten().cloned().collect();
     // Les mois qu'un rappel de salaire de la carte peut corriger, lus une fois, et seulement si elle en a un.
     let rappelables = if toutes.iter().any(|l| l.rappel().is_some()) { Some(mois_a_rappeler(ctx, mois, rang, e, du_versement).map_err(de_la_carte)?) } else { None };
-    let heures = engagement::ligne::lignes_d_heures(&ctx.racine, &toutes, &mois.dernier_jour()).map_err(de_la_carte)?;
+    let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let heures = engagement::ligne::lignes_d_heures(&compagnie, &toutes, &mois.dernier_jour()).map_err(de_la_carte)?;
     // La majoration des journees de grande amplitude qui vise la carte, et le titre de sa case du jour, une fois ; ne se
     // lit que sur une carte qui a une ligne d'heures de travail : une autre carte ne depend pas de ce qu'elle lit.
     let mut rubriques = Vec::with_capacity(toutes.len());
     for (rang, l) in RangDeLigne::de_chacun(&toutes) {
-        rubriques.push(catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois)).map_err(de_la_ligne(rang))?);
+        rubriques.push(compagnie.rubrique(l.rubrique(), &l.jour_de_sa_rubrique(mois)).map_err(de_la_ligne(rang))?);
     }
     // Une ligne au taux vide prend le tarif de la convention (`engagement::lignes_au_tarif`), au jour ou le calcul le
     // pose : son montant se dit au meme taux. Ce que la compagnie a pose et qui empeche de le lire (sa surcouche du bareme,
@@ -2979,7 +2980,7 @@ fn lignes_ou_leur_faute(
         });
     }
     let d_heures = rubriques.iter().any(engagement::ligne::paie_des_heures_de_travail);
-    let amplitude = if d_heures { engagement::amplitude::regle(ctx, e).map_err(de_la_carte)? } else { None };
+    let amplitude = if d_heures { engagement::amplitude::regle(ctx, &compagnie, e).map_err(de_la_carte)? } else { None };
     let tete_de_l_amplitude = match &amplitude {
         Some(a) => Some(tete_de_l_amplitude(ctx, a).map_err(de_la_carte)?),
         None => None,
@@ -3009,7 +3010,7 @@ fn lignes_ou_leur_faute(
             }
             au_dela = engagement::amplitude::jours_au_dela(&avec, a);
         }
-        if let Some(s) = engagement::heures_en_plus::de_la_semaine(ctx, cartes, rang, &avec, mois).map_err(de_la_carte)? {
+        if let Some(s) = engagement::heures_en_plus::de_la_semaine(ctx, &compagnie, cartes, rang, &avec, mois).map_err(de_la_carte)? {
             for (k, m) in &s.lignes {
                 posees.entry(*k).or_default().push(ligne_posee_de_la_semaine(m, &s.loi).map_err(de_la_carte)?);
             }
@@ -3588,7 +3589,7 @@ fn metiers_de_la_carte(ctx: &Contexte, e: &SaisieCarte) -> R<Option<Vec<crate::o
 /// celle de son salarie et de son spectacle, pour sa nature `n` (`engagement::minima::niveaux_a_dire`).
 fn niveaux_de_la_carte(ctx: &Contexte, e: &SaisieCarte, n: NatureDeContrat, mois: Mois, metier: Option<&droit::emplois::CodeEmploi>) -> R<Vec<(droit::minima::CleDeGrille, String)>> {
     let Some(code) = metier else { return Ok(Vec::new()) };
-    let metier = code.metier_tel_que_choisi(e.metier_cree.as_ref(), || droit::emplois::metiers_crees_notes(&ctx.racine))?;
+    let metier = code.metier_tel_que_choisi(e.metier_cree.as_ref(), &ctx.racine)?;
     let salarie = e.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
     let spectacle = e.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
     engagement::minima::niveaux_a_dire(ctx, &metier, n, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))
@@ -3726,7 +3727,7 @@ fn aides_des_mentions_et_des_majorations(ctx: &Contexte, e: &SaisieCarte, mois: 
     if !toutes.iter().any(|l| matches!(l, LignePaie::Mention(_) | LignePaie::MajorationDHeures(_))) {
         return Ok(out);
     }
-    let heures = engagement::ligne::lignes_d_heures(&ctx.racine, &toutes, &mois.dernier_jour())?;
+    let heures = engagement::ligne::lignes_d_heures(&engagement::variables::variables_de_la_compagnie(&ctx.racine), &toutes, &mois.dernier_jour())?;
     for (rang, l) in RangDeLigne::de_chacun(&toutes) {
         let aide = match l {
             LignePaie::Mention(_) => "Ces heures sont déjà payées par la ligne d'heures.".to_string(),

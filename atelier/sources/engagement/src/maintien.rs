@@ -643,10 +643,11 @@ pub fn ij_de_principe(ctx: &Contexte, imp: &ArretSaisi) -> R<IjDePrincipe> {
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
     let veille = premier.mois_civil().premier_jour().avant(Duree::jours(1))?;
     let salarie = imp.salarie.clone();
+    let compagnie = crate::variables::variables_de_la_compagnie(&ctx.racine);
     // Le brut que l'employeur a verse au salarie un mois, ses paies validees et importees (`conges::brut_verse`) ; sans
     // paie, ou d'une paie reprise qui ne dit pas son brut, rien ne se propose.
     let paie = |mois: Mois| -> R<Result<Montant, IjDePrincipe>> {
-        Ok(match crate::conges::brut_verse(&crate::variables::variables_de_la_paie(ctx, &ctx.fiche_de(&salarie)?.id), mois)? {
+        Ok(match crate::conges::brut_verse(&compagnie.de_la_paie(ctx, &ctx.fiche_de(&salarie)?.id), mois)? {
             Some(brut) if brut > Montant::ZERO => Ok(brut),
             Some(_) => Err(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : aucune paie en {}.", mois.libelle(Graphie::Accentuee)))),
             None => Err(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}.", crate::conges::brut_non_dit(mois)))),

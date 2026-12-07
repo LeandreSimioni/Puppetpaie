@@ -2124,8 +2124,9 @@ fn mois_lu(data: &crate::saisie::VueDuMois) -> crate::saisie::CeQueLeMoisDit {
 fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R<Vec<PaieEcrite>> {
     let ctx = &ctx.du_mois(mois)?;
     let (data, places, salaries, objets) = saisie_des_rangs(ctx, mois, rangs)?;
+    let compagnie = &crate::variables::variables_de_la_compagnie(&ctx.racine);
     let (calculees, mut entrees) = empreinte::suivre(ctx, || {
-        let s = crate::charger_donnees(ctx, &data, crate::LectureDesCartes::Saisie)?;
+        let s = crate::charger_donnees(ctx, compagnie, &data, crate::LectureDesCartes::Saisie)?;
         rangs
             .iter()
             .map(|i| {
@@ -2133,9 +2134,9 @@ fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R
                 let mut p = s.paies.get(j).cloned().ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
                 let o = i.dans(&objets).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
                 let carte = data.engagements.get(j).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
-                p.ecrire().rappels = rappels_verses(ctx, o, mois, carte)?;
+                p.ecrire().rappels = rappels_verses(ctx, compagnie, o, mois, carte)?;
                 let p = &p;
-                let conges = crate::conges::compteur_ecrit(ctx, p, mois)?;
+                let conges = crate::conges::compteur_ecrit(ctx, compagnie, p, mois)?;
                 let (salarie, spectacle) = (&p.engagement.salarie, p.engagement.spectacle.as_ref());
                 let fin = p.engagement.periode_payee()?.fin();
                 let config = empreinte::configuration(ctx, &fin, salarie, spectacle.map(|s| s.as_str()))?;
@@ -2182,9 +2183,9 @@ fn calculer_les_rangs(ctx: &Contexte, mois: Mois, rangs: &[RangDansLeMois]) -> R
 /// `r` verses avant `mois` et ceux de cette carte, moins la meme sans ceux de cette carte (`paie_rappelee`). Les deux se
 /// calculent ici, au meme moment : un bareme, une fiche ou un taux AT/MP changes depuis la paie de `r` n'entrent pas
 /// dans le rappel. Un rappel qui ne se calcule pas refuse en se nommant.
-pub(crate) fn rappels_verses(ctx: &Contexte, o: &Objet, mois: Mois, carte: &crate::saisie::Carte) -> R<Vec<crate::rappel::RappelCotise>> {
+pub(crate) fn rappels_verses(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, o: &Objet, mois: Mois, carte: &crate::saisie::Carte) -> R<Vec<crate::rappel::RappelCotise>> {
     let salarie = o.carte().salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
-    rappels_des_lignes(ctx, Some(o), &salarie, mois, carte.lignes())
+    rappels_des_lignes(ctx, compagnie, Some(o), &salarie, mois, carte.lignes())
 }
 
 /// LES RAPPELS DE SALAIRE QUE LES LIGNES `lignes` VERSENT EN `mois` AU SALARIE `salarie`, LE SEUL CHEMIN DE LEUR CALCUL,
@@ -2194,7 +2195,7 @@ pub(crate) fn rappels_verses(ctx: &Contexte, o: &Objet, mois: Mois, carte: &crat
 /// de `r` : la paie de `r` de ce contrat calculee avec les rappels de `r` verses avant `mois` (`rappels_verses_avant`) et
 /// ceux de ces lignes, moins la meme sans ceux de ces lignes (`paie_rappelee`).
 pub(crate) fn rappels_des_lignes(
-    ctx: &Contexte, porteur: Option<&Objet>, salarie: &IdSalarie, mois: Mois, lignes: &[crate::LignePaie],
+    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, porteur: Option<&Objet>, salarie: &IdSalarie, mois: Mois, lignes: &[crate::LignePaie],
 ) -> R<Vec<crate::rappel::RappelCotise>> {
     let du_porteur = porteur.and_then(|o| o.carte().numero.clone());
     let mut par: BTreeMap<(Option<crate::numeros::NumeroContrat>, Mois), Vec<crate::LignePaie>> = BTreeMap::new();
@@ -2225,9 +2226,8 @@ pub(crate) fn rappels_des_lignes(
         };
         let ctx_r = ctx.du_mois(r).map_err(nomme)?;
         let avant = rappels_verses_avant(ctx, &o, porteur.is_some_and(|p| p.place == o.place), r, mois)?;
-        let sans = paie_rappelee(&ctx_r, &o, r, avant.clone()).map_err(nomme)?;
-        let avec = paie_rappelee(&ctx_r, &o, r, avant.into_iter().chain(de_ces_lignes.iter().cloned()).collect()).map_err(nomme)?;
-        let compagnie = &crate::variables::variables_de_la_compagnie(&ctx_r);
+        let sans = paie_rappelee(&ctx_r, compagnie, &o, r, avant.clone()).map_err(nomme)?;
+        let avec = paie_rappelee(&ctx_r, compagnie, &o, r, avant.into_iter().chain(de_ces_lignes.iter().cloned()).collect()).map_err(nomme)?;
         let remuneration = de_ces_lignes.iter().map(|l| crate::calcul::ligne_brut(l, &ctx_r, compagnie)).collect::<R<Vec<_>>>().map_err(nomme)?;
         out.push(crate::rappel::RappelCotise::de(r, contrat, remuneration, &avec, &sans)?);
     }
@@ -2346,7 +2346,7 @@ fn calculer_le_versement(ctx: &Contexte, o: &Objet, mois: Mois, v: &crate::rappe
             "lignes",
         ));
     }
-    let rappels = rappels_des_lignes(ctx, None, &salarie, mois, &v.lignes)?;
+    let rappels = rappels_des_lignes(ctx, &crate::variables::variables_de_la_compagnie(&ctx.racine), None, &salarie, mois, &v.lignes)?;
     let date = jour_du_versement_de_rappels(ctx, &contrat, mois, v.date_paiement)?;
     let e = &contrat.engagement;
     let taux = droit::pas::taux_dgfip(ctx, &salarie, Some(date), Some(mois))?;
@@ -2663,7 +2663,7 @@ pub fn versements_valides_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Paie>> {
 /// `rappels` (`saisie::Carte::rappels_recus`) : un mois que l'engagement paie ici, par le calcul du mois ; un mois repris
 /// d'un ancien logiciel, par la paie que ce moteur refait de sa paie importee (`ecarts::calculee`), qui refuse la ou la
 /// comparaison refuse. Rien ne s'ecrit.
-fn paie_rappelee(ctx: &Contexte, o: &Objet, r: Mois, rappels: Vec<crate::LignePaie>) -> R<Paie> {
+fn paie_rappelee(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, o: &Objet, r: Mois, rappels: Vec<crate::LignePaie>) -> R<Paie> {
     let rappels = (!rappels.is_empty()).then_some(rappels);
     if o.couvre(r)? {
         let i = rang_dans(ctx, o, r)?;
@@ -2672,7 +2672,7 @@ fn paie_rappelee(ctx: &Contexte, o: &Objet, r: Mois, rappels: Vec<crate::LignePa
         if let Some(e) = data.engagements.get_mut(j) {
             e.rappels_recus = rappels;
         }
-        let s = crate::charger_donnees(ctx, &data, crate::LectureDesCartes::Saisie)?;
+        let s = crate::charger_donnees(ctx, compagnie, &data, crate::LectureDesCartes::Saisie)?;
         return s.paies.into_iter().nth(j).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"));
     }
     match crate::importe::Importe::de(o.clone())? {
@@ -3476,7 +3476,8 @@ fn conges_avant_a_jour(ctx: &Contexte, o: &Objet, ancienne: &PaieEcrite, mois: M
     let fin = mois.dernier_jour();
     // Un compteur avant le mois n'est tenu que pour un engagement paye au mois (`conges::compteur_ecrit`).
     let Some(au) = o.au_mois_depuis()?.and_then(|(_, nature)| nature.au_mois()) else { return Ok(None) };
-    let (avant, mut lues) = empreinte::suivre(ctx, || crate::conges::avant_le_mois(ctx, &au, &cle, &fin, mois))?;
+    let compagnie = &crate::variables::variables_de_la_compagnie(&ctx.racine);
+    let (avant, mut lues) = empreinte::suivre(ctx, || crate::conges::avant_le_mois(ctx, compagnie, &au, &cle, &fin, mois))?;
     lues.extend([empreinte::fiches(ctx, mois, &cle, o.carte().spectacle.as_ref())?]);
     let mut nouvelle = ancienne.clone();
     nouvelle.conges_avant = Some(avant);

@@ -1644,10 +1644,11 @@ fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mo
     let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
     // Le metier de la carte tel que l'engagement l'a choisi (`Carte::metier_lu`), sinon celui que nomme le code declare
     // de la fiche.
-    let metier = match (c.metier_lu(&crate::variables::variables_de_la_compagnie(ctx))?, &salarie) {
+    let compagnie = &crate::variables::variables_de_la_compagnie(&ctx.racine);
+    let metier = match (c.metier_lu(compagnie)?, &salarie) {
         (Some(m), _) => Some(m),
         (None, Some(s)) => match droit::fiche::Lue::dite(&s.champs.code_emploi_ft) {
-            Some(code) => droit::emplois::CodeEmploi::du_code_declare(code)?.map(|m| m.metier(&ctx.racine)).transpose()?,
+            Some(code) => droit::emplois::CodeEmploi::du_code_declare(code)?.map(|m| compagnie.metier(&m, None)).transpose()?,
             None => None,
         },
         (None, None) => None,

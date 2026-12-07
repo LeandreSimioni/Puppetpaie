@@ -238,13 +238,13 @@ pub fn que_ce_genre_de_carte_emploie(ctx: &Contexte, statut: Option<droit::fiche
 /// Ce qu'une carte qui ne se calcule pas encore lit sur sa saisie, comme la paie le lira : sa nature si elle la dit ; son
 /// metier, sinon celui de la fiche de son salarie ; son statut ecrit, sinon celui de son metier, sinon celui de la fiche
 /// de son salarie.
-pub(crate) fn lu_sur_la_carte(ctx: &Contexte, carte: &Carte) -> R<(Option<bool>, Option<droit::fiche::Statut>, Option<droit::emplois::Metier>)> {
+pub(crate) fn lu_sur_la_carte(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, carte: &Carte) -> R<(Option<bool>, Option<droit::fiche::Statut>, Option<droit::emplois::Metier>)> {
     let mensuelle = match carte.nature {
         Some(n) => Some(n.proprietes()?.mensuelle()),
         None => None,
     };
     let fiche = carte.salarie.as_ref().and_then(|c| ctx.salaries.get(c));
-    let lu = carte.metier_lu(&crate::variables::variables_de_la_compagnie(ctx))?;
+    let lu = carte.metier_lu(compagnie)?;
     let metier = droit::emplois::metier_paye(lu.as_ref(), fiche.and_then(|f| f.code_emploi_ft.dite()))?;
     let du_metier = lu.as_ref().map(droit::emplois::Metier::statut);
     let de_la_fiche = fiche.and_then(|f| f.statut.dite()).copied();
@@ -255,14 +255,15 @@ pub(crate) fn lu_sur_la_carte(ctx: &Contexte, carte: &Carte) -> R<(Option<bool>,
 /// Les rubriques d'une carte qui ne se calcule pas encore, lues sur sa saisie (`lu_sur_la_carte`) ; `dans_les_paies` :
 /// comme `proposees`.
 pub fn de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour, dans_les_paies: &RubriquesDesPaies) -> R<Proposees> {
-    let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, carte)?;
+    let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, &crate::variables::variables_de_la_compagnie(&ctx.racine), carte)?;
     proposees(ctx, mensuelle, statut, metier.as_ref(), jour, dans_les_paies)
 }
 
 /// La rubrique d'une ligne neuve d'une carte qui ne se calcule pas encore, lue sur sa saisie (`lu_sur_la_carte`).
 pub fn par_defaut_de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour) -> R<Option<CodeDeRubrique>> {
-    let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, carte)?;
-    let cat = catalogue(&ctx.racine, jour)?;
+    let compagnie = crate::variables::variables_de_la_compagnie(&ctx.racine);
+    let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, &compagnie, carte)?;
+    let cat = compagnie.catalogue(jour)?;
     Ok(employees(ctx, &cat, mensuelle, statut, metier.as_ref(), jour)?.par_defaut.map(|r| r.code.clone()))
 }
 
@@ -273,8 +274,9 @@ pub fn par_defaut_de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour) -> R<O
 /// (`par_defaut_de_la_carte`) ; `None` : la carte n'en propose aucune, et la ligne ne nait pas. Un dernier contrat qui en
 /// porte plusieurs ne dit pas laquelle reprendre : la carte propose alors la sienne.
 pub fn de_la_premiere_ligne(ctx: &Contexte, carte: &Carte, jour: &Jour, du_dernier: &[CodeDeRubrique]) -> R<Option<CodeDeRubrique>> {
-    let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, carte)?;
-    let cat = catalogue(&ctx.racine, jour)?;
+    let compagnie = crate::variables::variables_de_la_compagnie(&ctx.racine);
+    let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, &compagnie, carte)?;
+    let cat = compagnie.catalogue(jour)?;
     let e = employees(ctx, &cat, mensuelle, statut, metier.as_ref(), jour)?;
     let de_travail: Vec<&Rubrique> = cat.iter().filter(|r| du_dernier.contains(&r.code) && r.nature == droit::catalogue::NatureDeRubrique::Salaire).collect();
     if let [une] = de_travail.as_slice() {

@@ -41,7 +41,7 @@ pub fn engagements_ecrits(ctx: &Contexte, data: &crate::saisie::VueDuMois, paies
         let ecrit = &paies.get(rang).ok_or_else(|| socle::echec::paie_illisible("lignes"))?.engagement;
         Ok((ecrit.lignes.clone(), Vec::new(), Some(ecrit.jours), None))
     };
-    let compagnie = &crate::variables::variables_de_la_compagnie(ctx);
+    let compagnie = &crate::variables::variables_de_la_compagnie(&ctx.racine);
     let (mut engs, _) = crate::engagements(ctx, compagnie, data, &lignes, crate::LectureDesCartes::Relecture)?;
     if engs.len() != paies.len() {
         return Err(socle::echec::paie_illisible("paies"));

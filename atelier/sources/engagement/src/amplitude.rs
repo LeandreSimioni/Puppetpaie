@@ -35,8 +35,8 @@ pub const MAJORATION_AMPLITUDE: CodeDeRubrique = CodeDeRubrique::du_moteur("majo
 /// LA MAJORATION QUI VISE LA CARTE `carte` (`droit::clauses::amplitude_journaliere`) : celle de l'annexe de la fiche
 /// Employeur, pour un salarie que sa carte dit technicien ou administratif, comme la paie le lira
 /// (`proposees::lu_sur_la_carte` : son statut ecrit, sinon celui de son metier, sinon celui de sa fiche). `None` : aucune.
-pub fn regle(ctx: &Contexte, carte: &Carte) -> R<Option<AmplitudeJournaliere>> {
-    let (mensuelle, statut, _) = crate::proposees::lu_sur_la_carte(ctx, carte)?;
+pub fn regle(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, carte: &Carte) -> R<Option<AmplitudeJournaliere>> {
+    let (mensuelle, statut, _) = crate::proposees::lu_sur_la_carte(ctx, compagnie, carte)?;
     // Une carte payee au mois ne prend pas la majoration (`crate::engagements` ne la compose que sur une carte qui ne l'est
     // pas) : la route ne la montre pas non plus.
     if mensuelle == Some(true) {
@@ -126,21 +126,21 @@ pub fn lignes_majorees(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournali
 /// majoration (`lignes_majorees`), sous la regle qui vise la carte (`regle`), puis celles des heures supplementaires de
 /// la semaine (`heures_en_plus::de_la_semaine`). Sans ligne d'heures de travail ou sans regle, rien de plus : une case
 /// cochee qu'aucune regle ne lit ne paie rien.
-pub(crate) fn avec_les_majorations(ctx: &Contexte, cartes: &[Carte], rang: RangDansLeMois, mut lignes: Vec<LignePaie>, mois: Mois) -> R<Vec<LignePaie>> {
+pub(crate) fn avec_les_majorations(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, cartes: &[Carte], rang: RangDansLeMois, mut lignes: Vec<LignePaie>, mois: Mois) -> R<Vec<LignePaie>> {
     let carte = rang.dans(cartes).ok_or_else(|| socle::refus!("La carte {} n'est pas dans son mois : le signaler au développeur.", rang))?;
     let mut rubriques = Vec::with_capacity(lignes.len());
     for l in &lignes {
-        rubriques.push(droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(mois))?);
+        rubriques.push(compagnie.rubrique(l.rubrique(), &l.jour_de_sa_rubrique(mois))?);
     }
     if !rubriques.iter().any(crate::ligne::paie_des_heures_de_travail) {
         return Ok(lignes);
     }
     let avec: Vec<(&LignePaie, &Rubrique)> = lignes.iter().zip(&rubriques).collect();
-    let mut plus: Vec<LignePaie> = match regle(ctx, carte)? {
+    let mut plus: Vec<LignePaie> = match regle(ctx, compagnie, carte)? {
         Some(a) => lignes_majorees(&avec, &a).into_iter().map(|(_, m)| m).collect(),
         None => Vec::new(),
     };
-    if let Some(s) = crate::heures_en_plus::de_la_semaine(ctx, cartes, rang, &avec, mois)? {
+    if let Some(s) = crate::heures_en_plus::de_la_semaine(ctx, compagnie, cartes, rang, &avec, mois)? {
         plus.extend(s.lignes.into_iter().map(|(_, m)| m));
     }
     lignes.extend(plus);

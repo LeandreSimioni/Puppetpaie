@@ -1083,12 +1083,13 @@ fn libelle_du_motif(motif: &Option<droit::arrets::CodeDuBloc60<MotifDArret>>) ->
 /// d'absence. Une ligne par ligne de saisie, avec les seules dates qui tombent dedans, pour qu'on les retire une a une.
 /// Le moteur ne retire rien (regle 1).
 pub fn cachets_dans(ctx: &Contexte, imp: &Imprevu) -> R<Vec<CachetPaye>> {
+    let compagnie = &crate::variables::variables_de_la_compagnie(&ctx.racine);
     let cle = imp.salarie();
     let mut out = Vec::new();
     let Some(absence) = absence(imp)? else { return Ok(out) };
     for mois in absence.mois() {
         let Some(data) = crate::stock::vue_du_mois(&ctx.racine, mois)? else { continue };
-        out.extend(cachets_de_la_saisie(ctx, &data, cle, &absence)?);
+        out.extend(cachets_de_la_saisie(ctx, compagnie, &data, cle, &absence)?);
     }
     Ok(out)
 }
@@ -1111,19 +1112,19 @@ pub struct CachetPaye {
     pub taux: Option<crate::ligne::TauxDeLigne>,
 }
 
-fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, cle: &IdSalarie, absence: &Periode) -> R<Vec<CachetPaye>> {
+fn cachets_de_la_saisie(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, cle: &IdSalarie, absence: &Periode) -> R<Vec<CachetPaye>> {
     let mut out = Vec::new();
     for (i, e) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements) {
         if e.salarie.as_ref() != Some(cle) {
             continue;
         }
-        out.extend(cachets_de_l_engagement(ctx, data.mois, i, e, absence)?);
+        out.extend(cachets_de_l_engagement(ctx, compagnie, data.mois, i, e, absence)?);
     }
     Ok(out)
 }
 
 /// Les lignes de l'engagement `e` (de rang `i` dans `mois`) datees d'un jour de l'`absence`.
-fn cachets_de_l_engagement(ctx: &Contexte, mois: Mois, i: crate::saisie::RangDansLeMois, e: &crate::saisie::Carte, absence: &Periode) -> R<Vec<CachetPaye>> {
+fn cachets_de_l_engagement(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, i: crate::saisie::RangDansLeMois, e: &crate::saisie::Carte, absence: &Periode) -> R<Vec<CachetPaye>> {
     let mut out = Vec::new();
     for (j, l) in crate::ligne::RangDeLigne::de_chacun(e.lignes()) {
         // Une ligne qui ne paie rien n'est pas un jour paye (`LignePaie::paie`).
@@ -1134,7 +1135,7 @@ fn cachets_de_l_engagement(ctx: &Contexte, mois: Mois, i: crate::saisie::RangDan
         if dedans.is_empty() {
             continue;
         }
-        let r = droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?;
+        let r = compagnie.rubrique(l.rubrique(), &ctx.lue_au)?;
         out.push(CachetPaye {
             mois,
             engagement: i,
@@ -1156,7 +1157,7 @@ fn cachets_de_l_engagement(ctx: &Contexte, mois: Mois, i: crate::saisie::RangDan
 /// un arret de travail est une suspension « durant laquelle le salarie ne peut exercer son activite » (bloc S21.G00.60,
 /// cahier technique DSN 2026.1 p. 265), une autre suspension, une raison « pour laquelle le contrat est suspendu »
 /// (bloc S21.G00.65, p. 281).
-pub fn avertir_les_jours_payes(ctx: &Contexte, data: &crate::saisie::VueDuMois) -> R<Vec<Vec<Avis>>> {
+pub fn avertir_les_jours_payes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois) -> R<Vec<Vec<Avis>>> {
     let engagements = &data.engagements;
     // Les imprevus des seuls salaries de la saisie (`du_salarie`).
     let mut salaries: Vec<IdSalarie> = Vec::new();
@@ -1175,7 +1176,7 @@ pub fn avertir_les_jours_payes(ctx: &Contexte, data: &crate::saisie::VueDuMois) 
         let mut siens_avis = Vec::new();
         for imp in siens.iter().filter(|imp| e.salarie.as_ref() == Some(imp.salarie())) {
             let Some(absence) = absence(imp)? else { continue };
-            for c in cachets_de_l_engagement(ctx, data.mois, i, e, &absence)? {
+            for c in cachets_de_l_engagement(ctx, compagnie, data.mois, i, e, &absence)? {
                 siens_avis.push(avertir_un_jour_paye(imp, &c, &absence)?);
             }
         }

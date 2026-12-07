@@ -1083,7 +1083,7 @@ pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Re
     let Some(l) = paie.remuneration.get(i) else { return Ok(Ok(None)) };
     let saisie = saisies_de(paie)[i];
     // Sans convention ni metier au catalogue (`avec_cx`), aucun minimum.
-    Ok(match avec_cx(ctx, &crate::variables::variables_de_la_compagnie(ctx), paie, |cx| minimum_dans(cx, l, saisie).map(Some))? {
+    Ok(match avec_cx(ctx, &crate::variables::variables_de_la_compagnie(&ctx.racine), paie, |cx| minimum_dans(cx, l, saisie).map(Some))? {
         Some(m) => m,
         None => Ok(None),
     })
@@ -1095,7 +1095,7 @@ pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Re
 /// annexe.
 #[cfg(feature = "ecran")]
 pub(crate) fn cachet_de_repetition(ctx: &Contexte, paie: &Paie) -> R<Option<Minimum>> {
-    avec_cx(ctx, &crate::variables::variables_de_la_compagnie(ctx), paie, |cx| {
+    avec_cx(ctx, &crate::variables::variables_de_la_compagnie(&ctx.racine), paie, |cx| {
         if *cx.idcc != IDCC_3090 || cx.statut() != Statut::Artiste {
             return Ok(None);
         }

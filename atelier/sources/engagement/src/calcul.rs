@@ -1341,7 +1341,7 @@ pub(crate) fn statut_de(sal: &ChampsSalarie) -> R<Statut> {
 /// reconstitution le trouve positif, ils sont maintenus (BOSS, assiette generale, § 820), le plafond les rend, et la
 /// reconstitution se refait sur ce plafond. Sa garantie, calculee sur le mois sans les jours d'arret parmi les jours sans
 /// remuneration (`maintien::Reconstitution::arrets`), est la meme aux deux passages ; les jours rendus le restent.
-pub(crate) fn calculer_apres(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, v: &VariablesDUnePaie, precedentes: &[Paie]) -> R<Paie> {
+pub(crate) fn calculer_apres(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie, precedentes: &[Paie]) -> R<Paie> {
     // Ce qui manque a son indemnite kilometrique ferme sa paie, et elle seule (`crate::kilometres_au_bareme`).
     if let Some(manque) = &eng.kilometres_a_dire {
         return Err(manque.clone());
@@ -1356,11 +1356,11 @@ pub(crate) fn calculer_apres(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
                 let sans = x.sans_remuneration.as_ref().ok_or_else(|| socle::fichiers::absent("sans_remuneration"))?;
                 x.sans_remuneration = Some(sans.hors(hors));
             }
-            calculer_du_mois(ctx, compagnie, &x, v, precedentes)
+            calculer_du_mois(ctx, &x, v, precedentes)
         };
         crate::maintien::au_net(&e.lignes, &mut paie_des)
     };
-    let Some(mut r) = reconstituer(eng)? else { return calculer_du_mois(ctx, compagnie, eng, v, precedentes) };
+    let Some(mut r) = reconstituer(eng)? else { return calculer_du_mois(ctx, eng, v, precedentes) };
     let mut e = eng.clone();
     if !r.maintenus.is_empty() {
         let sans = e.sans_remuneration.as_ref().ok_or_else(|| socle::fichiers::absent("sans_remuneration"))?;
@@ -1368,16 +1368,16 @@ pub(crate) fn calculer_apres(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
         r = reconstituer(&e)?.ok_or_else(|| socle::refus!("{} : la ligne du maintien a reconstituer en net a disparu entre deux calculs de la paie.", eng.qui()))?;
     }
     e.lignes = crate::maintien::avec_le_montant(&e.lignes, r.montant);
-    let mut p = calculer_du_mois(ctx, compagnie, &e, v, precedentes)?;
+    let mut p = calculer_du_mois(ctx, &e, v, precedentes)?;
     p.ecrire().avertissements.push(r.avis);
     Ok(p)
 }
 
 /// La paie d'un mois, d'un seul tenant ou en periodes elementaires.
-fn calculer_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, v: &VariablesDUnePaie, precedentes: &[Paie]) -> R<Paie> {
+fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie, precedentes: &[Paie]) -> R<Paie> {
     let bornes = crate::periodes::bornes(ctx, eng)?;
     if bornes.len() <= 1 {
-        let (mut p, annee) = calculer_periode(ctx, compagnie, eng, v, precedentes)?;
+        let (mut p, annee) = calculer_periode(ctx, eng, v, precedentes)?;
         let avis = avis_du_mois(eng, &p, annee.as_slice());
         p.ecrire().avertissements.extend(avis);
         return Ok(p);
@@ -1385,9 +1385,9 @@ fn calculer_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &En
     let mut parts: Vec<Paie> = Vec::new();
     // L'avis de la bascule de la CET va a la paie du mois, une fois, net de ses periodes (`avis_du_mois`).
     let mut annees: Vec<AnneeDeLaPeriode> = Vec::new();
-    for e in crate::periodes::engagements_des_periodes(ctx, eng, &bornes)? {
+    for e in crate::periodes::engagements_des_periodes(ctx, v.compagnie(), eng, &bornes)? {
         let avant: Vec<Paie> = precedentes.iter().chain(parts.iter()).cloned().collect();
-        let (p, annee) = calculer_periode(ctx, compagnie, &e, v, &avant)?;
+        let (p, annee) = calculer_periode(ctx, &e, v, &avant)?;
         parts.push(p);
         annees.extend(annee);
     }
@@ -1637,7 +1637,8 @@ pub(crate) fn smic_d_une_absence(lb: &[LigneBrut], smic_horaire: Option<MontantU
 
 /// La paie d'un engagement sur sa periode (la periode de paie, ou une periode elementaire), dans l'ordre du §7. La
 /// configuration de la compagnie se lit a la fin de cette periode (`Contexte::au`).
-pub(crate) fn calculer_periode(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, v: &VariablesDUnePaie, precedentes: &[Paie]) -> R<(Paie, Option<AnneeDeLaPeriode>)> {
+pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie, precedentes: &[Paie]) -> R<(Paie, Option<AnneeDeLaPeriode>)> {
+    let compagnie = v.compagnie();
     let nat = eng.nat()?;
     let mut avis_dfs: Vec<String> = Vec::new();
     let fin_periode = eng.periode_payee()?.fin();
