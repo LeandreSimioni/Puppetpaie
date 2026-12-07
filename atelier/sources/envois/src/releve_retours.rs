@@ -1,7 +1,7 @@
 //! La releve des retours des organismes et le client qui leur parle (net-entreprises pour la DSN, l'Urssaf pour la DPAE).
 //!
 //! RELEVER SE FAIT EN DEUX TEMPS (`AGENTS.md`, « Une marche après l'autre ») : aller a la boite de l'organisme ne fait
-//! que lire, hors de toute marche, et ne rapporte que ce qu'il a publie (`ALaBoite::aller`, `Courrier`) ; ranger ce qu'on
+//! que lire, hors de toute marche, et ne rapporte que ce qu'il a publie (`ALaBoite::aller`, `Rapporte`) ; ranger ce qu'on
 //! rapporte est une marche, qui juge sur ce qu'elle lit elle-meme (`ranger`). Aucune seance n'est exigee, rien
 //! n'est applique. L'archive brute est la piece justificative : elle est ecrite avant toute analyse. Un 404
 //! sur une tranche veut dire << rien sur cette tranche >>, tout autre refus arrete (atelier/AGENTS.md, regle 5).
@@ -334,7 +334,7 @@ pub struct Releve {
     pub trouves: Vec<Annonce>,
     pub nouveaux: Vec<Annonce>,
     pub archives: Vec<RetourArchive>,
-    /// CE QUI A EMPECHE DE LIRE LA PLATE-FORME, des incidents que l'appelant dit (`ordre_signalements::ranger_les_bilans` en
+    /// CE QUI A EMPECHE DE LIRE LA PLATE-FORME, des incidents que l'appelant dit (les bilans avant un ordre en
     /// une phrase, la releve de toutes les natures en tete de ce qu'elle a a dire) : la liste des retours (le mot de
     /// passe, l'authentification, la consultation), ou un bilan (nature 11) qui ne s'est pas telecharge. Un autre retour
     /// rate n'y est pas : il ne dit rien de ce que la plate-forme sait des ordres, et se dit dans les suites
@@ -902,13 +902,11 @@ fn aer_jouee(ctx: &Contexte, l: &Ligne) -> R<Option<Vec<u8>>> {
 /// CE QU'ON VA CHERCHER A LA BOITE D'UN ORGANISME (`AGENTS.md`, « Une marche après l'autre ») : aller chercher sa
 /// reponse ne fait que lire, et se fait hors de toute marche (`aller`) ; ranger ce qu'on a rapporte ecrit, et se fait
 /// dans une marche (`ranger`), qui juge sur ce qu'elle lit elle-meme. `client` : le client du service, avec son mot de
-/// passe (le canal DPAE passe le sien, avec `canal` `Dpae`) ; aucun dans le monde : aucun mot de passe n'est pose, et cela
-/// se dit. `tout` : les retours deja vus se retelechargent aussi. `flux` : le flux d'une DPAE, quand on le connait, le
-/// seul chemin documente (la FAQ) ; ses retours se listent par lui, sans plage, et ce chemin n'avance pas le releve
-/// complet (`ReleveComplet`).
+/// passe (le canal DPAE passe le sien, avec `canal` `Dpae`) ; aucun : aucun mot de passe n'est pose, et cela se dit.
+/// `tout` : les retours deja vus se retelechargent aussi. `flux` : le flux d'une DPAE, quand on le connait, le seul
+/// chemin documente (la FAQ) ; ses retours se listent par lui, sans plage, et n'avancent pas le releve complet.
 pub struct ALaBoite {
     pub racine: PathBuf,
-    pub branchement: Branchement,
     pub client: Option<Client>,
     pub canal: CanalDesRetours,
     pub plage: PlageDuReleve,
@@ -919,15 +917,6 @@ pub struct ALaBoite {
 /// CE QU'ON RAPPORTE DE LA BOITE (`ALaBoite::aller`), et rien d'autre : ce que l'organisme a rendu, ses annonces, ses
 /// pieces et leurs octets ; ce qui a empeche de le lire. Rien n'en est encore ecrit : le rangement (`ranger`) l'archive et
 /// le range.
-pub enum Courrier {
-    /// L'aller n'est pas alle a la boite : la compagnie n'envoie rien au monde (la branche « message », ou le simulateur
-    /// sans client). Le rangement lit le branchement et en decide (`ranger`).
-    PasAlle,
-    /// Ce que la plate-forme a rendu.
-    Rapporte(Box<Rapporte>),
-}
-
-/// CE QUE LA PLATE-FORME A RENDU, tel que l'aller l'a rapporte (`Courrier::Rapporte`).
 pub struct Rapporte {
     canal: CanalDesRetours,
     tout: bool,
@@ -975,13 +964,8 @@ impl ALaBoite {
     /// ALLER A LA BOITE, hors de toute marche : lister ce que l'organisme a publie et telecharger les pieces. Rien ne
     /// s'ecrit dans la compagnie ; ce qui y est deja (les retours vus, le releve complet, les archives) se lit pour ne pas
     /// retelecharger une piece, et le rangement le rejuge (`ranger`).
-    pub fn aller(self) -> Courrier {
-        let ALaBoite { racine, branchement, client, canal, plage, tout, flux } = self;
-        match branchement {
-            Branchement::Message(_) => return Courrier::PasAlle,
-            Branchement::Simulateur if client.is_none() => return Courrier::PasAlle,
-            _ => {}
-        }
+    pub fn aller(self) -> Rapporte {
+        let ALaBoite { racine, client, canal, plage, tout, flux } = self;
         // PAR FLUX, chaque retour du flux se reprend, vu ou non : le flux est le chemin d'une seule declaration.
         let mut r = Rapporte::nouveau(canal, tout || flux.is_some());
         match client {
@@ -992,7 +976,7 @@ impl ALaBoite {
             }
             None => r.plateforme_non_lue.push(format!("Le mot de passe de {} n'est pas posé : le poser dans Configuration › Mots de passe.", canal.service_du_mot_de_passe())),
         }
-        Courrier::Rapporte(Box::new(r))
+        r
     }
 }
 
@@ -1121,20 +1105,12 @@ fn depart_du_releve_complet(precedent: Option<&ReleveComplet>, fin: Moment, jusq
 /// RANGER CE QU'ON A RAPPORTE DE LA BOITE, dans une marche, sur ce que cette marche lit elle-meme : les retours deja vus,
 /// le releve complet et ce qu'il laisse a reprendre, les archives. L'archive brute est la piece justificative : elle
 /// s'ecrit avant toute analyse. LE BRANCHEMENT, lu dans cette marche (`branchement`), decide : la branche « message » ne
-/// range rien (rien n'est parti, rien ne revient) ; une compagnie fictive a qui l'aller n'a rien rapporte range ici les
-/// retours de ses depots joues, sans reseau ni mot de passe (`rattacher_simulation`).
-pub fn ranger(ctx: &Contexte, branchement: Branchement, courrier: Courrier, suites: &mut Suites) -> R<Releve> {
+/// range rien (rien n'est parti, rien ne revient).
+pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suites: &mut Suites) -> R<Releve> {
     let mut releve = Releve::vide();
-    let rapporte = match (branchement, courrier) {
-        (Branchement::Message(_), _) => return Ok(releve),
-        (_, Courrier::Rapporte(r)) => *r,
-        (Branchement::Simulateur, Courrier::PasAlle) => {
-            releve.rattaches = rattacher_simulation(ctx, suites)?;
-            return Ok(releve);
-        }
-        // Au monde, un aller qui n'est pas alle n'a rien rapporte : rien ne se range, le releve suivant y va.
-        (Branchement::Monde, Courrier::PasAlle) => return Ok(releve),
-    };
+    if let Branchement::Message(_) = branchement {
+        return Ok(releve);
+    }
     let Rapporte { canal, tout, plage, listes, mut pieces, rates: mut rapportes, plateforme_non_lue, pannes, arret } = rapporte;
     releve.plateforme_non_lue = plateforme_non_lue;
     for p in pannes {

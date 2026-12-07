@@ -36,8 +36,9 @@ use envois::etats;
 use socle::echec::R;
 use socle::grandeurs::Coefficient;
 use socle::paris::{ecrit, Moment};
-use envois::releve_retours::{ALaBoite, CanalDesRetours, Courrier, Releve};
-use crate::guichet::Escalier;
+use envois::releve_retours::{ALaBoite, CanalDesRetours, Rapporte, Releve};
+use envois::suites::ADire;
+use crate::guichet::{AChercher, Escalier};
 use envois::releve_signatures::ReleveDite;
 use crate::gestes::releve_signatures::{self, ReleveSignatures};
 use crate::catalogue::{Acte, Affiche, Forme, Fiche, OPERATION};
@@ -476,37 +477,23 @@ pub struct FichesDites {
 // ------------------------------------------------------------------ la route
 
 /// La route `ouverture` (`ChargeOuverture` -> `OuvertureDite`). **Hors d'une compagnie fictive, elle va au reseau.** Elle
-/// ne refuse que sa charge mal formee et un disque qui n'ecrit pas sa trace : une panne est une phrase de `incidents`.
-/// ELLE SE FAIT EN ESCALIER (`AGENTS.md`, « Une marche après l'autre ») : la premiere marche decide du passage
-/// (`decider`) ; s'il ne va a aucune boite (une compagnie fictive, qui joue ses organismes ; un acces qui n'est pas pose),
-/// elle fait l'ouverture elle-meme. Sinon elle lit les retours a aller chercher (`les_retours_a_chercher`) ; l'aller aux
-/// boites des organismes se fait hors de toute marche, chaque canal sous son etape ; la marche suivante fait l'ouverture,
-/// qui redecide tout et range ce qui est revenu.
+/// ne refuse que sa charge mal formee et un disque qui n'ecrit pas sa trace ou son etape : une panne est une phrase de
+/// `incidents`. ELLE SE FAIT EN DEUX TEMPS (`Escalier::par_la_boite`, `RetoursAChercher`) ; la seconde marche redecide
+/// tout. Sa duree compte le geste entier ; l'etape montree s'efface quoi qu'il arrive.
 pub(crate) fn route(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
-    use std::ops::ControlFlow::{Break, Continue};
     let opt = Options::de_la_charge(charge.lire()?);
-    let premiere = escalier.marche(|ctx| {
-        let debut = std::time::Instant::now();
-        let passage = decider(ctx, &opt, debut)?;
-        match les_retours_a_chercher(ctx, &opt, &passage) {
-            Some(a_chercher) => Ok(Continue(a_chercher)),
-            None => Ok(Break(ouvrir(ctx, &opt, Clients::default(), passage, RetoursRapportes::aucun(), debut)?)),
-        }
-    })?;
-    let fait = match premiere {
-        Break(fait) => fait,
-        Continue(a_chercher) => {
-            let rapportes = a_chercher.aller()?;
-            escalier.marche(|ctx| {
-                let fait = ouverture(ctx, &opt, Clients::default(), rapportes);
-                // L'etape que l'aller a ecrite s'efface aussi quand l'ouverture s'arrete avant ses etapes.
-                let efface = socle::fichiers::effacer(&chemin_etape(&ctx.racine));
-                let fait = fait?;
-                efface?;
-                Ok(fait)
-            })?
-        }
-    };
+    let debut = std::time::Instant::now();
+    let fait = escalier.par_la_boite(
+        |ctx| Ok(((), les_retours_a_chercher(ctx, &opt, &decider(ctx, &opt, debut)?))),
+        |ctx, (), ranges| {
+            let fait = match ranges {
+                Some(RetoursDesCanaux { etape: Err(e), .. }) => Err(e),
+                ranges => ouverture(ctx, &opt, Clients::default(), ranges, debut),
+            };
+            let efface = socle::fichiers::effacer(&chemin_etape(&ctx.racine));
+            fait.and_then(|fait| efface.map(|()| fait))
+        },
+    )?;
     en_json(fait.dite()?)
 }
 
@@ -516,56 +503,66 @@ pub(crate) fn route(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
 const ETAPE_DSN: &str = "net-entreprises : retours des DSN…";
 const ETAPE_DPAE: &str = "Urssaf : retours des DPAE…";
 
-/// LES RETOURS QUE L'OUVERTURE VA CHERCHER, lus dans la premiere marche (`les_retours_a_chercher`) : pour chaque canal
-/// (DSN, DPAE) dont l'acces est pose, ce qu'on va chercher a sa boite, ou ce qui a empeche de le lire (l'acces illisible
-/// compris : il se dit au rangement) ; `racine` : la compagnie, ou l'aller ecrit son etape.
+/// LES RETOURS QUE L'OUVERTURE VA CHERCHER (`les_retours_a_chercher`), canal par canal ; `racine` : la compagnie, ou
+/// l'aller ecrit son etape.
 struct RetoursAChercher {
     racine: PathBuf,
     dsn: Option<R<ALaBoite>>,
     dpae: Option<R<ALaBoite>>,
 }
 
-/// CE QUE L'OUVERTURE A RAPPORTE DES BOITES (`RetoursAChercher::aller`), que la marche de l'ouverture range
-/// (`relever_les_retours`) : pour chaque canal, ce qui est revenu, et le temps que son aller a pris (son etape le compte).
-pub(crate) struct RetoursRapportes {
-    dsn: Option<(R<Courrier>, Duration)>,
-    dpae: Option<(R<Courrier>, Duration)>,
-}
+/// LES RETOURS DE CHAQUE CANAL, rapportes puis ranges (`RetoursAChercher`) : ce qui est revenu et le temps qu'il a pris
+/// (son etape le compte) ; l'etape de l'aller, ecrite puis effacee, ou ce qui l'en a empeche.
+pub(crate) struct RetoursDesCanaux<T> { dsn: Option<(T, Duration)>, dpae: Option<(T, Duration)>, etape: R<()> }
 
-impl RetoursRapportes {
-    /// Aucun retour rapporte : rien n'a ete cherche.
-    pub(crate) fn aucun() -> RetoursRapportes {
-        RetoursRapportes { dsn: None, dpae: None }
-    }
-}
+/// Les retours ranges, que l'ouverture dit (`relever_les_retours`).
+pub(crate) type RetoursRanges = RetoursDesCanaux<R<(Releve, ADire)>>;
 
-impl RetoursAChercher {
+impl AChercher for RetoursAChercher {
+    type Rapporte = RetoursDesCanaux<R<Rapporte>>;
+    type Range = RetoursRanges;
+
     /// ALLER AUX BOITES, hors de toute marche, l'une apres l'autre (`envois::releve_retours::ALaBoite::aller`) : rien ne
-    /// s'ecrit, sauf l'etape de chaque aller, que la veille lit pendant qu'il se fait (une marche qui n'ouvre rien d'autre).
-    fn aller(self) -> R<RetoursRapportes> {
-        let aller = |boite: Option<R<ALaBoite>>, etape: &str| -> R<Option<(R<Courrier>, Duration)>> {
-            let Some(boite) = boite else { return Ok(None) };
-            crate::marche(|| redire_l_etape(&self.racine, etape, socle::temps::secondes().a_la_minute(), None))?;
-            let parti = std::time::Instant::now();
-            Ok(Some((boite.map(ALaBoite::aller), socle::temps::duree(parti))))
+    /// s'ecrit, sauf l'etape de chaque aller, que la veille lit pendant qu'il se fait (une marche qui n'ouvre rien
+    /// d'autre), et qui s'efface au retour. Une etape qui ne s'ecrit pas arrete l'aller.
+    fn aller(self) -> RetoursDesCanaux<R<Rapporte>> {
+        let RetoursAChercher { racine, dsn, dpae } = self;
+        let mut etape = Ok(());
+        let mut aller = |boite: Option<R<ALaBoite>>, dite: &str| -> Option<(R<Rapporte>, Duration)> {
+            let boite = boite?;
+            if etape.is_ok() {
+                etape = crate::marche(|| redire_l_etape(&racine, dite, socle::temps::secondes().a_la_minute(), None));
+            }
+            etape.is_ok().then(|| {
+                let parti = std::time::Instant::now();
+                (boite.aller(), socle::temps::duree(parti))
+            })
         };
-        Ok(RetoursRapportes { dsn: aller(self.dsn, ETAPE_DSN)?, dpae: aller(self.dpae, ETAPE_DPAE)? })
+        let (dsn, dpae) = (aller(dsn, ETAPE_DSN), aller(dpae, ETAPE_DPAE));
+        let efface = crate::marche(|| socle::fichiers::effacer(&chemin_etape(&racine)));
+        RetoursDesCanaux { dsn, dpae, etape: etape.and(efface) }
+    }
+
+    /// RANGER CE QUI EST REVENU, chaque canal par la releve, le temps du rangement ajoute a celui de l'aller.
+    fn ranger(ctx: &Contexte, rapporte: RetoursDesCanaux<R<Rapporte>>) -> RetoursRanges {
+        let ranger = |canal: Option<(R<Rapporte>, Duration)>| {
+            canal.map(|(rapporte, aller)| {
+                let parti = std::time::Instant::now();
+                (<R<ALaBoite> as AChercher>::ranger(ctx, rapporte), aller + socle::temps::duree(parti))
+            })
+        };
+        RetoursDesCanaux { dsn: ranger(rapporte.dsn), dpae: ranger(rapporte.dpae), etape: rapporte.etape }
     }
 }
 
-/// LES RETOURS A ALLER CHERCHER, dans la premiere marche, sur ce que le passage decide (`decider`) : aucun quand il ne
-/// relevera rien au monde (une valeur a saisir de nouveau, une ouverture trop recente, la seconde moitie de la veille,
-/// une compagnie qui n'envoie pas ou qui joue ses organismes, un marqueur qui ne se lit pas, des retours qu'on ne veut
-/// pas) ou qu'aucun acces n'est pose ; sinon, pour chaque canal dont l'acces est pose, sa boite (la plage du releve
-/// complet).
+/// LES RETOURS A ALLER CHERCHER, dans la premiere marche, si le passage releve les retours (`decider`) : pour chaque
+/// canal ou la compagnie va (`gestes::releve::a_la_boite`) et dont l'acces est pose, sa boite (la plage du releve
+/// complet), ou ce qui a empeche de la lire.
 fn les_retours_a_chercher(ctx: &Contexte, opt: &Options, passage: &DecisionDuPassage) -> Option<RetoursAChercher> {
-    let DecisionDuPassage::Entier(p) = passage else { return None };
-    if !p.retours || p.branchement != envois::branchement::Branchement::Monde {
-        return None;
-    }
+    let DecisionDuPassage::Entier { retours: true, .. } = passage else { return None };
     let production = envois::releve_retours::EnvironnementNetEntreprises::Production;
-    let boite = |service: &str, canal| match acces_pose(&ctx.racine, service) {
-        Ok(pose) => pose.then(|| crate::gestes::releve::a_la_boite(ctx, envois::releve_retours::PlageDuReleve::Complete { jusqu_a: opt.jours }, false, production, canal, None)),
+    let boite = |service: &str, canal| match crate::gestes::releve::a_la_boite(ctx, envois::releve_retours::PlageDuReleve::Complete { jusqu_a: opt.jours }, false, production, canal, None) {
+        Ok(boite) => boite.and_then(|b| acces_pose(&ctx.racine, service).map(|pose| pose.then_some(b)).transpose()),
         Err(e) => Some(Err(e)),
     };
     let a_chercher = RetoursAChercher { racine: ctx.racine.clone(), dsn: boite("net-entreprises", CanalDesRetours::Dsn), dpae: boite("urssaf", CanalDesRetours::Dpae) };
@@ -911,8 +908,7 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 /// - `veille` : le passage periodique. Il saute la sauvegarde quand rien n'a bouge sur le disque -- une comparaison locale,
 ///   sans un octet de reseau.
 /// - `clients` : les clients reseau a utiliser a la place des vrais (la preuve).
-/// - `rapportes` : les retours que l'aller a rapportes des boites des organismes, hors de cette marche
-///   (`RetoursAChercher::aller`) ; ils se rangent ici (`relever_les_retours`).
+/// - `ranges` : les retours rapportes des boites, et ranges (`RetoursAChercher`) ; `debut` : le debut du geste.
 ///
 /// LA COPIE DE DEVELOPPEMENT ne sauvegarde pas (elle ecrirait dans le Drive de la vraie compagnie), ne releve pas les
 /// signatures d'elle-meme (la copie et l'original liraient la meme boite et renverraient chacun le contrat contresigne). Les
@@ -923,10 +919,9 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 ///
 /// L'OUVERTURE D'UNE COMPAGNIE EST UNE MARCHE, celle de qui l'appelle (la route `ouverture`, la sauvegarde de
 /// `sauvegarder`), fictive ou non : l'horloge d'une compagnie fictive y joue et y depose (`horloge::rattraper`).
-pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, rapportes: RetoursRapportes) -> R<Ouverture> {
-    let debut = std::time::Instant::now();
+pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ranges: Option<RetoursRanges>, debut: std::time::Instant) -> R<Ouverture> {
     let passage = decider(ctx, opt, debut)?;
-    ouvrir(ctx, opt, clients, passage, rapportes, debut)
+    ouvrir(ctx, opt, clients, passage, ranges, debut)
 }
 
 /// CE QUE LE PASSAGE FAIT, decide sur ce que sa marche lit (`decider`) : la marche qui prepare l'aller aux boites
@@ -936,20 +931,9 @@ enum DecisionDuPassage {
     Arrete(Ouverture),
     /// La seconde moitie de la veille : la sauvegarde seule, sur la trace d'avant.
     SauvegardeSeule(Ouverture, Option<Trace>),
-    /// Le passage entier.
-    Entier(PassageEntier),
-}
-
-/// LE PASSAGE ENTIER (`DecisionDuPassage::Entier`) : son compte rendu commence, la compagnie telle que la marche l'a lue (son
-/// branchement, fictive, copie de developpement), et ce qu'il fait de ce que les options demandent.
-struct PassageEntier {
-    r: Ouverture,
-    branchement: envois::branchement::Branchement,
-    fictive: bool,
-    copie: bool,
-    sauvegarder: bool,
-    retours: bool,
-    signatures: bool,
+    /// Le passage entier : son compte rendu commence, la compagnie telle que la marche l'a lue (son branchement, fictive,
+    /// copie de developpement), et ce qu'il fait de ce que les options demandent.
+    Entier { r: Ouverture, branchement: envois::branchement::Branchement, fictive: bool, copie: bool, sauvegarder: bool, retours: bool, signatures: bool },
 }
 
 /// DECIDER DU PASSAGE (`DecisionDuPassage`), dans sa marche, sur ce qu'elle lit ; `debut` : l'instant ou le passage a
@@ -1008,15 +992,15 @@ fn decider(ctx: &Contexte, opt: &Options, debut: std::time::Instant) -> R<Decisi
         retours = false;
         signatures = false;
     }
-    Ok(DecisionDuPassage::Entier(PassageEntier { r, branchement, fictive, copie, sauvegarder, retours, signatures }))
+    Ok(DecisionDuPassage::Entier { r, branchement, fictive, copie, sauvegarder, retours, signatures })
 }
 
 /// L'OUVERTURE DU PASSAGE DECIDE (`decider`), dans la meme marche ; `debut` : l'instant ou le passage a commence.
-fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: DecisionDuPassage, rapportes: RetoursRapportes, debut: std::time::Instant) -> R<Ouverture> {
-    let PassageEntier { mut r, branchement, fictive, copie, mut sauvegarder, mut retours, mut signatures } = match passage {
+fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: DecisionDuPassage, ranges: Option<RetoursRanges>, debut: std::time::Instant) -> R<Ouverture> {
+    let (mut r, branchement, fictive, copie, mut sauvegarder, mut retours, mut signatures) = match passage {
         DecisionDuPassage::Arrete(r) => return Ok(r),
         DecisionDuPassage::SauvegardeSeule(r, precedente) => return sauvegarder_seulement(ctx, opt, &mut clients, r, debut, precedente),
-        DecisionDuPassage::Entier(p) => p,
+        DecisionDuPassage::Entier { r, branchement, fictive, copie, sauvegarder, retours, signatures } => (r, branchement, fictive, copie, sauvegarder, retours, signatures),
     };
 
     // LES SPECTACLES QUE LE TEMPS RANGE : plus de 24 mois sans engagement ni reactivation, ils s'archivent. Des engagements
@@ -1066,7 +1050,7 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     }
 
     if retours {
-        relever_les_retours(ctx, rapportes, &mut r)?;
+        relever_les_retours(ctx, ranges, &mut r)?;
     }
 
     if signatures {
@@ -1229,13 +1213,14 @@ fn noter_le_releve_refuse(ctx: &Contexte, r: &mut Ouverture, quoi: &str, e: &soc
     }
 }
 
-/// Les retours DSN (net-entreprises) puis DPAE (Urssaf), rapportes hors de cette marche (`rapportes`) et ranges ici : un
-/// secret absent est un manque, une panne est un incident. Un canal dont l'acces est pose sans que rien n'en ait ete
-/// rapporte (il s'est pose apres la premiere marche) se releve au passage suivant ; un coffre que la premiere marche n'a
-/// pas lu revient en courrier refuse, et se dit en le rangeant. LE CANAL DPAE AUSSI : une DPAE refusee en douze secondes
-/// ne reste pas « pas encore de retour » jusqu'a ce qu'on tape la commande a la main.
-fn relever_les_retours(ctx: &Contexte, rapportes: RetoursRapportes, r: &mut Ouverture) -> R<()> {
-    let RetoursRapportes { dsn, dpae } = rapportes;
+/// Les retours DSN (net-entreprises) puis DPAE (Urssaf), ranges (`ranges`) : un secret absent est un manque, une panne
+/// est un incident. Un canal dont l'acces s'est pose apres la premiere marche se releve au passage suivant. LE CANAL DPAE
+/// AUSSI : une DPAE refusee en douze secondes ne reste pas « pas encore de retour » jusqu'a ce qu'on tape la commande.
+fn relever_les_retours(ctx: &Contexte, ranges: Option<RetoursRanges>, r: &mut Ouverture) -> R<()> {
+    let (dsn, dpae) = match ranges {
+        Some(RetoursDesCanaux { dsn, dpae, .. }) => (dsn, dpae),
+        None => (None, None),
+    };
     let manque_dsn = "Mot de passe net-entreprises absent du coffre : les retours ne peuvent pas etre releves seuls. `route coffre-poser, service net-entreprises`.";
     r.releve = ranger_le_canal(ctx, r, dsn, "net-entreprises", "Retours", ETAPE_DSN, manque_dsn)?;
     let manque_dpae = "Mot de passe Urssaf (DPAE) absent du coffre : les retours de DPAE ne peuvent pas etre releves seuls. `route coffre-poser, service urssaf`.";
@@ -1244,8 +1229,9 @@ fn relever_les_retours(ctx: &Contexte, rapportes: RetoursRapportes, r: &mut Ouve
 }
 
 /// UN CANAL DES RETOURS RANGE (`relever_les_retours`) : celui de l'acces `service`, qui se dit `quoi`, sous son etape
-/// `etape`, que l'aller a commencee ; `manque` : la phrase d'un acces qui n'est pas pose. Rend la releve rangee.
-fn ranger_le_canal(ctx: &Contexte, r: &mut Ouverture, rapporte: Option<(R<Courrier>, Duration)>, service: &str, quoi: &str, etape: &str, manque: &str) -> R<Option<Releve>> {
+/// `etape`, qui compte le temps de l'aller et du rangement ; `manque` : la phrase d'un acces qui n'est pas pose. Rend la
+/// releve rangee.
+fn ranger_le_canal(ctx: &Contexte, r: &mut Ouverture, range: Option<(R<(Releve, ADire)>, Duration)>, service: &str, quoi: &str, etape: &str, manque: &str) -> R<Option<Releve>> {
     let mut releve = None;
     match acces_pose(&ctx.racine, service) {
         // Une erreur du coffre : l'ouverture ne tombe pas.
@@ -1255,9 +1241,9 @@ fn ranger_le_canal(ctx: &Contexte, r: &mut Ouverture, rapporte: Option<(R<Courri
             r.manque_coffre(manque);
         }
         Ok(true) => {
-            if let Some((courrier, aller)) = rapporte {
-                dire_l_etape_apres(ctx, r, etape, aller)?;
-                match courrier.and_then(|c| crate::gestes::releve::ranger(ctx, c)) {
+            if let Some((range, deja)) = range {
+                dire_l_etape_apres(ctx, r, etape, deja)?;
+                match range {
                     Ok((rel, dit)) => {
                         r.dire(dit);
                         releve = Some(rel);

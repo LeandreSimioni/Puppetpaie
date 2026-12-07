@@ -36,9 +36,7 @@ use droit::nature_declaration::NatureDeLaDeclaration;
 use socle::mode::Mode;
 use droit::natures::NumeroDOrdre;
 use socle::echec::{erreur, Classe};
-use crate::branchement::Branchement;
 use crate::releve_retours;
-use crate::suites::Suites;
 use socle::echec::Echec;
 use socle::mois::Mois;
 use socle::paris::Moment;
@@ -154,31 +152,8 @@ pub fn plage_des_bilans(debut: Moment) -> releve_retours::PlageDuReleve {
     releve_retours::PlageDuReleve::Bornee { debut, fin: socle::temps::secondes(), nature: Some(crate::retours::NatureDuRetour::CertificatDeConformite) }
 }
 
-/// RANGER LES BILANS RAPPORTES, dans la marche qui ecrit l'ordre (`releve_retours::ranger`, qui archive avant toute
-/// lecture), sur le branchement que cette marche lit. Ce qui a empeche de lire la plate-forme, en une phrase ; `None` :
-/// elle est lue, ou la compagnie n'y va pas (une fictive : ses organismes sont simules, son journal est sa seule memoire),
-/// et n'a rien a dire. Les retours joues d'une fictive ne se posent pas ici : ils sont de toutes les natures, et attendent
-/// le releve de toutes les natures.
-pub fn ranger_les_bilans(ctx: &Contexte, branchement: Branchement, courrier: releve_retours::Courrier, suites: &mut Suites) -> Option<String> {
-    let courrier = match courrier {
-        releve_retours::Courrier::PasAlle => return None,
-        rapporte => rapporte,
-    };
-    match releve_retours::ranger(ctx, branchement, courrier, suites) {
-        // Seul ce qui empeche de lire la liste des retours ou un bilan se dit ici (`Releve::plateforme_non_lue`) ; le reste
-        // de ce que la releve a a dire est dans les suites (`Suites::dit`).
-        Ok(r) if r.plateforme_non_lue.is_empty() => None,
-        Ok(r) => Some(r.plateforme_non_lue.join("; ")),
-        // La compagnie en lit la phrase ; le detail part chez l'editeur par les suites.
-        Err(e) => {
-            suites.arret(&e);
-            Some(e.phrase)
-        }
-    }
-}
-
-/// Le plus grand ordre de signalement connu, la plate-forme faisant foi : ses bilans ranges (`ranger_les_bilans`, ce qui
-/// a empeche de la lire : `pas_lue`), puis le plus grand de ce que disent les bilans archives et le journal (reels,
+/// Le plus grand ordre de signalement connu, la plate-forme faisant foi : ses bilans ranges (ce qui a empeche de la
+/// lire : `pas_lue`), puis le plus grand de ce que disent les bilans archives et le journal (reels,
 /// `journal::dernier_ordre_des_signalements`, qui refuse une ligne reelle sans son ordre ; essais).
 pub fn dernier_ordre_connu(ctx: &Contexte, pas_lue: Option<String>) -> Result<OrdreConnu, Echec> {
     let reels = crate::journal::dernier_ordre_des_signalements(&ctx.racine).map_err(|m| m.reclasser(Classe::Refuse))?;

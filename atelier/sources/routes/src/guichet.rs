@@ -19,6 +19,7 @@
 //! `DeclarationAuGuichet`) attend son reçu, elle est au guichet (`AuGuichet`) tant qu'il n'est pas agrafé. La demande
 //! de taux d'un salarié se marque aussi (`EnCours`) ; une autre pour lui ne l'attend pas, elle ne s'écrit pas.
 
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex};
 
@@ -66,6 +67,46 @@ impl Escalier<'_> {
             }
             Escalier::Tenue(ctx) => f(Ok(ctx)),
         })
+    }
+
+    /// LA RELEVE EN DEUX TEMPS, la seule forme d'un geste qui va chercher la reponse d'un organisme : une marche dit ce
+    /// qu'il y a a chercher (`avant_la_boite`), ou finit ; l'aller se fait hors de toute marche ; la marche suivante range
+    /// ce qui est rapporte, puis finit (`ApresLaBoite::finir`).
+    pub(crate) fn par_la_boite<P, A: AChercher, T>(&self, chercher: impl FnOnce(&Contexte) -> R<(P, Option<A>)>, finir: impl FnOnce(&Contexte, P, Option<A::Range>) -> R<T>) -> R<T> {
+        match self.marche(|ctx| avant_la_boite(ctx, chercher, finir))? {
+            ControlFlow::Break(fait) => Ok(fait),
+            ControlFlow::Continue(apres) => apres.finir(self),
+        }
+    }
+}
+
+/// CE QU'ON VA CHERCHER A LA BOITE D'UN ORGANISME (`Escalier::par_la_boite`) : l'aller, hors de toute marche, ne fait que
+/// lire ; le rangement de ce qu'il rapporte se fait dans la marche suivante, sur ce qu'elle lit elle-meme.
+pub(crate) trait AChercher {
+    type Rapporte;
+    type Range;
+    fn aller(self) -> Self::Rapporte;
+    fn ranger(ctx: &Contexte, rapporte: Self::Rapporte) -> Self::Range;
+}
+
+/// LA PREMIERE MARCHE de la releve en deux temps, dans celle de `ctx` : `chercher` lit ce qui passe a la suivante (`P`)
+/// et ce qu'il y a a chercher ; rien : `finir` se fait ici ; sinon, ce qui reste a faire (`ApresLaBoite`).
+pub(crate) fn avant_la_boite<P, A: AChercher, T, F: FnOnce(&Contexte, P, Option<A::Range>) -> R<T>>(ctx: &Contexte, chercher: impl FnOnce(&Contexte) -> R<(P, Option<A>)>, finir: F) -> R<ControlFlow<T, ApresLaBoite<P, A, F>>> {
+    match chercher(ctx)? {
+        (lu, None) => finir(ctx, lu, None).map(ControlFlow::Break),
+        (lu, Some(a_chercher)) => Ok(ControlFlow::Continue(ApresLaBoite { lu, a_chercher, finir })),
+    }
+}
+
+/// CE QUI RESTE A FAIRE APRES LA PREMIERE MARCHE (`avant_la_boite`) : ce qu'elle a lu, ce qu'il y a a chercher, ce qui
+/// finit.
+pub(crate) struct ApresLaBoite<P, A, F> { lu: P, a_chercher: A, finir: F }
+
+impl<P, A: AChercher, F> ApresLaBoite<P, A, F> {
+    /// L'aller, hors de toute marche, puis la marche de l'escalier qui range ce qui est rapporte et finit.
+    pub(crate) fn finir<T>(self, escalier: &Escalier) -> R<T> where F: FnOnce(&Contexte, P, Option<A::Range>) -> R<T> {
+        let rapporte = self.a_chercher.aller();
+        escalier.marche(|ctx| (self.finir)(ctx, self.lu, Some(A::ranger(ctx, rapporte))))
     }
 }
 

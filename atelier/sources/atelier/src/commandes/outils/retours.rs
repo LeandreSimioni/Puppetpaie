@@ -48,10 +48,9 @@ fn faire(cadre: &Cadre, args: &Args) -> Result<ExitCode, Echec> {
     let tout = args.drapeau("tout");
     // La releve de la DPAE prend le flux s'il est dit ; sans lui, elle releve par plage.
     let plage = envois::releve_retours::PlageDuReleve::Bornee { debut, fin, nature: None };
-    // L'aller hors de toute marche, le rangement dans une marche (`routes::marche`).
+    // L'aller hors de toute marche, le rangement dans une marche (`routes::gestes::releve::relever`).
     let (canal, du_flux) = if dpae { (envois::releve_retours::CanalDesRetours::Dpae, flux.cloned()) } else { (envois::releve_retours::CanalDesRetours::Dsn, None) };
-    let courrier = routes::gestes::releve::a_la_boite(&cadre.ctx, plage, tout, environnement, canal, du_flux)?.aller();
-    let (r, dit) = routes::marche(|| routes::gestes::releve::ranger(&cadre.ctx, courrier))?;
+    let (r, dit) = routes::gestes::releve::relever(&routes::guichet::Escalier::Tenue(&cadre.ctx), plage, tout, environnement, canal, du_flux)?;
     for i in &dit.incidents {
         dire!("  {}", i);
     }

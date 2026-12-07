@@ -360,58 +360,74 @@ fn constitue_le(ctx: &Contexte, le: Option<Jour>) -> Jour {
     }
 }
 
-/// LE NUMERO D'ORDRE D'UN SIGNALEMENT, tel qu'il arrive a la marche qui l'ecrit : celui qui est dit (la charge, la piece
-/// partie qu'on refait), ou le suivant de tous ceux deja partis, avec les bilans que la plate-forme a rendus, a ranger
-/// avant de le lire (`prochain_ordre`) : ce que l'aller en a rapporte ; ou a chercher, quand rien n'est encore alle a la
-/// boite.
+/// LE NUMERO D'ORDRE D'UN SIGNALEMENT, tel qu'il arrive a la marche qui l'ecrit : dit (la charge, la piece partie qu'on
+/// refait), ou le prochain, sur les bilans deja ranges (`gestes::releve::Bilans`).
 pub(crate) enum OrdreDuSignalement {
     Dit(NumeroDOrdre),
-    Prochain(envois::releve_retours::Courrier),
-    AChercher,
+    Prochain { pas_lue: Option<String>, suites: envois::suites::Suites },
 }
 
-/// Le numero d'ordre d'un signalement : celui qui est dit ; sinon le suivant de tous ceux deja partis (`prochain_ordre`),
-/// avec ce que la plate-forme en dit. A chercher : rien pour une compagnie qui va a une boite (son branchement), ses
-/// bilans s'y cherchent d'abord ; une autre n'y va pas (`Courrier::PasAlle`).
-fn ordre_du_signalement(ctx: &Contexte, ordre: OrdreDuSignalement) -> R<Option<(NumeroDOrdre, Vec<String>)>> {
-    let bilans = match ordre {
-        OrdreDuSignalement::Dit(n) => return Ok(Some((n, Vec::new()))),
-        OrdreDuSignalement::Prochain(bilans) => bilans,
-        OrdreDuSignalement::AChercher if compagnie::bridage::branchement(&ctx.racine)? == envois::branchement::Branchement::Monde => return Ok(None),
-        OrdreDuSignalement::AChercher => envois::releve_retours::Courrier::PasAlle,
-    };
-    prochain_ordre(ctx, bilans).map(Some)
+impl OrdreDuSignalement {
+    /// Le suivant de tous ceux deja partis, sans bilans rapportes : une compagnie qui ne va a aucune boite.
+    pub(crate) fn prochain() -> OrdreDuSignalement {
+        OrdreDuSignalement::Prochain { pas_lue: None, suites: envois::suites::Suites::default() }
+    }
 }
 
-/// LA ROUTE D'UN SIGNALEMENT (`arret-signaler`, `fin-contrat-signaler`), en escalier (`guichet::Escalier`) : la premiere
-/// marche l'ecrit (`signaler`) a l'ordre dit, ou au suivant si la compagnie ne va a aucune boite. Sinon, la saisie
-/// verifiee (la plate-forme ne se consulte pas pour un refus), elle lit ce qu'on va chercher
-/// (`gestes::releve::bilans_du_signalement`) ; l'aller se fait hors de toute marche, et la marche suivante ecrit le
-/// signalement, qui revérifie tout et range les bilans rapportes.
-fn signaler_en_escalier(escalier: &Escalier, dit: Option<NumeroDOrdre>, signaler: impl Fn(&Contexte, OrdreDuSignalement) -> R<Option<Rendu>>) -> R<Rendu> {
-    use std::ops::ControlFlow::{Break, Continue};
-    // La premiere marche laisse le signalement ecrit, ou la boite ou aller avant de l'ecrire.
-    let boite = match escalier.marche(|ctx| match signaler(ctx, dit.map_or(OrdreDuSignalement::AChercher, OrdreDuSignalement::Dit))? {
-        Some(rendu) => Ok(Break(rendu)),
-        None => Ok(Continue(crate::gestes::releve::bilans_du_signalement(ctx)?)),
-    })? {
-        Break(rendu) => return Ok(rendu),
-        Continue(boite) => boite,
-    };
-    let courrier = boite.aller();
-    escalier.marche(|ctx| signaler(ctx, OrdreDuSignalement::Prochain(courrier))?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le signalement attend encore les bilans rapportés.")))
+/// Le numero d'ordre (`S20.G00.05.004`) d'un signalement : celui qui est dit ; sinon un de plus que le plus grand de tous
+/// ceux que la compagnie a deja envoyes, arrets, reprises, fins de contrat et amorcages confondus (cahier technique DSN,
+/// p. 136 : « Pour un signalement, ce numero ne doit pas etre remis a zero afin qu'il soit unique quel que soit le mois
+/// d'emission ») ; LA PLATE-FORME FAIT FOI, et ce qu'il faut en dire part avec les avertissements.
+fn ordre_du_signalement(ctx: &Contexte, ordre: OrdreDuSignalement) -> R<(NumeroDOrdre, Vec<String>)> {
+    match ordre {
+        OrdreDuSignalement::Dit(n) => Ok((n, Vec::new())),
+        OrdreDuSignalement::Prochain { pas_lue, suites } => {
+            let connu = crate::gestes::releve::dernier_ordre_connu(ctx, pas_lue, suites)?;
+            Ok((NumeroDOrdre::suivant(connu.dernier)?, connu.avertissements))
+        }
+    }
+}
+
+/// LA ROUTE D'UN SIGNALEMENT, en deux temps (`Escalier::par_la_boite`) : sans ordre dit, les bilans des trois mois que la
+/// plate-forme garde se cherchent, la saisie verifiee (`verifier`, sans les paies : pas de plate-forme pour un refus) et
+/// le journal lu ; la marche qui les range ecrit le signalement (`signaler`), qui verifie tout.
+fn signaler_en_escalier<T: Dite>(escalier: &Escalier, dit: Option<NumeroDOrdre>, verifier: impl FnOnce(&Contexte) -> R<()>, signaler: impl FnOnce(&Contexte, OrdreDuSignalement) -> R<T>) -> R<Rendu> {
+    escalier.par_la_boite(
+        |ctx| {
+            if let Some(n) = dit {
+                return Ok((OrdreDuSignalement::Dit(n), None));
+            }
+            let debut = match envois::ordre_signalements::depuis_trois_mois() {
+                Ok(d) => d,
+                Err(e) => return Ok((OrdreDuSignalement::Prochain { pas_lue: Some(e.phrase), suites: envois::suites::Suites::default() }, None)),
+            };
+            let boite = crate::gestes::releve::bilans_a_chercher(ctx, envois::releve_retours::EnvironnementNetEntreprises::Production, debut)?;
+            if boite.is_some() {
+                verifier(ctx)?;
+                envois::journal::dernier_ordre_des_signalements(&ctx.racine).map_err(|m| m.reclasser(Classe::Refuse))?;
+            }
+            Ok((OrdreDuSignalement::prochain(), boite))
+        },
+        |ctx, ordre, range| {
+            let ordre = match range {
+                Some(r) => r.map(|(pas_lue, suites)| OrdreDuSignalement::Prochain { pas_lue, suites })?,
+                None => ordre,
+            };
+            en_json(signaler(ctx, ordre)?)
+        },
+    )
 }
 
 /// LA ROUTE `arret-signaler`, en escalier (`signaler_en_escalier`).
 pub(crate) fn route_arret_signaler(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
     let c: ChargeArretSignaler = charge.lire()?;
-    signaler_en_escalier(escalier, c.ordre, |ctx, ordre| signaler_l_arret(ctx, &variables_de_la_compagnie(&ctx.racine), &c, None, ordre)?.map(en_json).transpose())
+    signaler_en_escalier(escalier, c.ordre, |ctx| arret_a_signaler(ctx, &c, None).map(|_| ()), |ctx, ordre| signaler_l_arret(ctx, &variables_de_la_compagnie(&ctx.racine), &c, None, ordre))
 }
 
 /// LA ROUTE `fin-contrat-signaler`, en escalier (`signaler_en_escalier`).
 pub(crate) fn route_fin_contrat_signaler(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
     let c: ChargeFinContratSignaler = charge.lire()?;
-    signaler_en_escalier(escalier, c.ordre, |ctx, ordre| signaler_la_fin(ctx, &variables_de_la_compagnie(&ctx.racine), &c, false, ordre)?.map(en_json).transpose())
+    signaler_en_escalier(escalier, c.ordre, |ctx| fin_a_signaler(ctx, &c), |ctx, ordre| signaler_la_fin(ctx, &variables_de_la_compagnie(&ctx.racine), &c, false, ordre))
 }
 
 // ------------------------------------------------------------------ les reponses
@@ -2636,9 +2652,8 @@ fn echec_fctu(e: declarations::fctu::Echec) -> Echec {
 /// d'un signalement « Annule et remplace » ou « Annule » » (cahier technique DSN, `norme-dsn/texte/chapitre-5-modeles.txt`,
 /// 5.2) ; la route le dit et n'ecrit rien. `refaire` : la piece partie, refaite pour se lire
 /// (`gestes::depart::refaire_le_signalement`). L'annule-et-remplace a son nom (`_AR<ordre>`) : le fichier parti reste
-/// tel qu'il est parti. Rien, la saisie verifiee, quand l'ordre attend les bilans de la plate-forme
-/// (`OrdreDuSignalement::AChercher`).
-pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeFinContratSignaler, refaire: bool, ordre: OrdreDuSignalement) -> R<Option<ReponseSignalementFin>> {
+/// tel qu'il est parti.
+pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeFinContratSignaler, refaire: bool, ordre: OrdreDuSignalement) -> R<ReponseSignalementFin> {
     let mois = c.mois;
     let salarie = c.salarie.as_str();
     let remplace = c.remplace;
@@ -2669,7 +2684,7 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let mut avertissements = declarations::fctu::verifier(&fin, &paie.engagement, type_declaration).map_err(echec_fctu)?;
     // LE NUMERO D'ORDRE : celui qu'on donne, sinon le suivant de tous les signalements deja partis (p. 136), lu une fois la
     // saisie verifiee : la plate-forme ne se consulte pas pour un refus.
-    let Some((ordre, plate_forme)) = ordre_du_signalement(ctx, ordre)? else { return Ok(None) };
+    let (ordre, plate_forme) = ordre_du_signalement(ctx, ordre)?;
     avertissements.extend(plate_forme);
     let nom = nom_du_signalement(&format!("{}{}_{}", documents::SorteDePieceProduite::SignalementFinContrat.prefixe(), cle, fin.fin.aaaammjj()), remplace.is_some(), ordre)?;
     // Il s'ecrit dans les sorties du mois, par leur porte (en vrac, ou dans l'archive de l'exercice d'une annee close).
@@ -2699,7 +2714,7 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&cible), None, None, Some(trace))?;
     let cible = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &cible)?;
     let preavis = declarations::fctu::libelle_preavis(fin.type_preavis)?;
-    Ok(Some(ReponseSignalementFin {
+    Ok(ReponseSignalementFin {
         suite: le_depot(&cible),
         fichier: cible,
         phrase: phrase_du_signalement(&format!("Signalement de fin de contrat écrit (préavis : {}). Rien n'est parti.", preavis), &avertissements),
@@ -2707,7 +2722,15 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         ordre,
         preavis,
         avertissements,
-    }))
+    })
+}
+
+/// LA SAISIE D'UNE FIN A SIGNALER, verifiee sans calculer les paies du mois (`signaler_en_escalier`) : le mois a une
+/// saisie, le salarie se nomme, et un de ses engagements y finit ; `signaler_la_fin` verifie le reste.
+fn fin_a_signaler(ctx: &Contexte, c: &ChargeFinContratSignaler) -> R<()> {
+    let saisie = engagement::stock::vue_du_mois(&ctx.racine, c.mois)?.ok_or_else(|| refus(format!("Aucune saisie pour {}.", c.mois)))?;
+    let cle = cle_du_nom(ctx, &c.salarie)?;
+    engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), c.mois).map(|_| ())
 }
 
 /// Ce qui se lit d'un signalement écrit : ce qui est fait, puis ses avis, sur la même ligne.
@@ -2769,17 +2792,6 @@ pub(crate) fn etats_d_alors(ctx: &Contexte, salarie: &IdSalarie, dernier_jour: &
     Ok(etats)
 }
 
-/// Le numero d'ordre (`S20.G00.05.004`) du prochain signalement : un de plus que le plus grand de tous ceux que
-/// la compagnie a deja envoyes, arrets, reprises, fins de contrat et amorcages confondus. Cahier technique
-/// DSN, p. 136 : « Pour un signalement, ce numero ne doit pas etre remis a zero afin qu'il soit unique quel que
-/// soit le mois d'emission ». LA PLATE-FORME FAIT FOI : ses bilans rapportes se rangent d'abord
-/// (`crate::gestes::releve::dernier_ordre_connu`) ; ce qu'il faut en dire (elle n'a pas repondu, elle connaissait plus
-/// que le journal) part avec les avertissements.
-fn prochain_ordre(ctx: &Contexte, bilans: envois::releve_retours::Courrier) -> R<(NumeroDOrdre, Vec<String>)> {
-    let connu = crate::gestes::releve::dernier_ordre_connu(ctx, bilans)?;
-    Ok((NumeroDOrdre::suivant(connu.dernier)?, connu.avertissements))
-}
-
 /// LE SIGNALEMENT D'ARRET (04) OU DE REPRISE (05), ecrit dans `sorties/AAAA-MM/`. Rien n'est depose : le depot est un
 /// acte a part. Un signalement normal de cette nature deja parti pour cet arret ne se refait pas : une prolongation n'en
 /// appelle pas de nouveau, « il suffit de declarer la nouvelle date de fin de l'arret en DSN mensuelle » (fiche
@@ -2788,40 +2800,14 @@ fn prochain_ordre(ctx: &Contexte, bilans: envois::releve_retours::Courrier) -> R
 /// annule et remplace (l. 37). La route le dit et n'ecrit rien. `alors` : la piece partie, refaite pour se lire
 /// (`gestes::depart::refaire_le_signalement`) depuis l'arret tel qu'il etait a son ecriture (`etats_d_alors`) : une
 /// prolongation ou une reprise saisie depuis ne la change pas. L'annule-et-remplace a son nom (`_AR<ordre>`) : le
-/// fichier parti reste tel qu'il est parti. Rien, la saisie verifiee, quand l'ordre attend les bilans de la plate-forme
-/// (`OrdreDuSignalement::AChercher`).
-pub(crate) fn signaler_l_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeArretSignaler, alors: Option<&ArretSaisi>, ordre: OrdreDuSignalement) -> R<Option<ReponseSignalement>> {
+/// fichier parti reste tel qu'il est parti.
+pub(crate) fn signaler_l_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeArretSignaler, alors: Option<&ArretSaisi>, ordre: OrdreDuSignalement) -> R<ReponseSignalement> {
     let nature = c.nature;
-    let remplace = c.remplace;
-    let arret = match alors {
-        Some(a) => a.clone(),
-        None => l_arret(ctx, &cle_du_nom(ctx, &c.salarie)?, &c.dernier_jour)?.2,
-    };
-    if remplace.is_none() && alors.is_none() {
-        // Le jour ou le signalement NORMAL (type 01) de cette nature est parti, s'il l'est (`obligations::ce_qui_est_parti` :
-        // un depot reel accepte, que le bilan n'a pas refuse).
-        let envois = ses_envois(ctx, &Imprevu::Arret(arret.clone()))?;
-        let parti_le = partis(&envois, nature).filter(|x| x.type_declaration == Some(TypeDeLaDeclaration::Normale)).map(|x| x.quand).min().map(|q| q.jour());
-        if let Some(le) = parti_le {
-            let quoi = match c.nature {
-                NatureSignalement::Arret => ("d'arrêt", " ; une prolongation ne se signale pas, la DSN mensuelle porte la nouvelle fin"),
-                NatureSignalement::Reprise => ("de reprise", ""),
-            };
-            return Err(refus(format!(
-                "Le signalement {} de {} est parti le {} : il ne se refait pas{}. Le corriger : un annule et remplace (champ « remplace »). Rien n'est écrit.",
-                quoi.0,
-                arret.salarie,
-                le.jj_mm_aaaa(),
-                quoi.1
-            )));
-        }
-    }
-    let type_declaration = if remplace.is_some() { TypeDeLaDeclaration::AnnuleEtRemplace } else { TypeDeLaDeclaration::Normale };
-    let constitution = constitue_le(ctx, c.le);
-    let dsn_arret = declarations::dsn::Arret { saisi: arret.clone() };
-    let mut avertissements = signalement::verifier(&dsn_arret, nature, Some(&constitution)).map_err(echec_fctu)?;
+    let (dsn_arret, constitution, mut avertissements) = arret_a_signaler(ctx, c, alors)?;
+    let arret = &dsn_arret.saisi;
+    let type_declaration = if c.remplace.is_some() { TypeDeLaDeclaration::AnnuleEtRemplace } else { TypeDeLaDeclaration::Normale };
     // L'ordre, lu une fois la saisie verifiee : la plate-forme ne se consulte pas pour un refus.
-    let Some((ordre, plate_forme)) = ordre_du_signalement(ctx, ordre)? else { return Ok(None) };
+    let (ordre, plate_forme) = ordre_du_signalement(ctx, ordre)?;
     avertissements.extend(plate_forme);
 
     let dernier = arret.dernier_jour_travaille;
@@ -2843,7 +2829,7 @@ pub(crate) fn signaler_l_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         nature_declaration: nature,
         type_declaration,
         ordre,
-        remplace,
+        remplace: c.remplace,
         mode: MODE_DU_FICHIER,
         date_constitution: Some(constitution),
     };
@@ -2859,7 +2845,7 @@ pub(crate) fn signaler_l_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         NatureSignalement::Arret => "Signalement d'arrêt écrit. Rien n'est parti.",
         NatureSignalement::Reprise => "Signalement de reprise écrit. Rien n'est parti.",
     };
-    Ok(Some(ReponseSignalement {
+    Ok(ReponseSignalement {
         suite: le_depot(&cible),
         fichier: cible,
         phrase: phrase_du_signalement(fait, &avertissements),
@@ -2867,7 +2853,33 @@ pub(crate) fn signaler_l_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         type_declaration,
         ordre,
         avertissements,
-    }))
+    })
+}
+
+/// LA SAISIE D'UN ARRET A SIGNALER, verifiee : l'arret, dont le signalement normal n'est pas deja parti, constitue le
+/// jour dit, et ses avis.
+fn arret_a_signaler(ctx: &Contexte, c: &ChargeArretSignaler, alors: Option<&ArretSaisi>) -> R<(declarations::dsn::Arret, Jour, Vec<String>)> {
+    let nature = c.nature;
+    let arret = match alors {
+        Some(a) => a.clone(),
+        None => l_arret(ctx, &cle_du_nom(ctx, &c.salarie)?, &c.dernier_jour)?.2,
+    };
+    if c.remplace.is_none() && alors.is_none() {
+        // Le jour ou le signalement NORMAL (type 01) de cette nature est parti, s'il l'est (`obligations::ce_qui_est_parti` :
+        // un depot reel accepte, que le bilan n'a pas refuse).
+        let envois = ses_envois(ctx, &Imprevu::Arret(arret.clone()))?;
+        let parti_le = partis(&envois, nature).filter(|x| x.type_declaration == Some(TypeDeLaDeclaration::Normale)).map(|x| x.quand).min().map(|q| q.jour());
+        if let Some(le) = parti_le {
+            let quoi = match c.nature {
+                NatureSignalement::Arret => ("d'arrêt", " ; une prolongation ne se signale pas, la DSN mensuelle porte la nouvelle fin"),
+                NatureSignalement::Reprise => ("de reprise", ""),
+            };
+            return Err(refus(format!("Le signalement {} de {} est parti le {} : il ne se refait pas{}. Le corriger : un annule et remplace (champ « remplace »). Rien n'est écrit.", quoi.0, arret.salarie, le.jj_mm_aaaa(), quoi.1)));
+        }
+    }
+    let (dsn_arret, constitution) = (declarations::dsn::Arret { saisi: arret }, constitue_le(ctx, c.le));
+    let avertissements = signalement::verifier(&dsn_arret, nature, Some(&constitution)).map_err(echec_fctu)?;
+    Ok((dsn_arret, constitution, avertissements))
 }
 
 // -------------------------------------------------------------------- arrets

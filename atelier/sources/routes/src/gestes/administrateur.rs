@@ -1069,10 +1069,12 @@ pub fn suivre(o: &Options, inst: &Path, a_suivre: Vec<ASuivre>) -> R<SuivisDuGro
     let mut suivies = Vec::new();
     for (racine, compagnie, depot) in a_suivre {
         let options = o_de(o, &racine);
-        // Une compagnie qui ne s'ouvre pas (une valeur a redire) ou dont le suivi echoue le dit sur sa ligne : les autres
-        // se suivent.
-        let suivi = crate::depots::suivre_depot(&crate::guichet::Escalier::Route { options: &options, route: crate::catalogue::Route::SuivreDepot, mois: None }, depot)
-            .unwrap_or_else(|e| crate::depots::Suivi::refuse_par(&e));
+        // Une compagnie qui ne s'ouvre pas (une valeur a redire) le dit sur sa ligne ; tout autre echec refuse le suivi.
+        let suivi = match crate::depots::suivre_depot(&crate::guichet::Escalier::Route { options: &options, route: crate::catalogue::Route::SuivreDepot, mois: None }, depot) {
+            Ok(suivi) => suivi,
+            Err(e) if e.classe == Some(Classe::ValeurARedire) => crate::depots::Suivi::ne_s_ouvre_pas(&e),
+            Err(e) => return Err(e),
+        };
         suivies.push(Suivie { compagnie, suivi });
     }
     let fini = suivies.iter().all(|s| s.suivi.fini);
