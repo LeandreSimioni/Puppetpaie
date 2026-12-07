@@ -21,7 +21,9 @@ use crate::stock::Objet;
 /// CE QU'UN CALCUL LIT DE CE QUE SA COMPAGNIE A ECRIT, par sa seule porte (`variables_de_la_compagnie`) : son catalogue
 /// des rubriques a chaque epoque (`droit::catalogue::Catalogues`), tel que la garde du geste le rend
 /// (`droit::catalogue::catalogues`, une demande par porte), ses copies (`Regles`), de la meme lecture, et ses metiers
-/// crees, que leur garde du geste rend a chaque demande. Le catalogue demande a un jour note sa feuille au registre du
+/// crees, que leur garde du geste rend a chaque demande ; ses engagements et la saisie de ses mois (`stock`), ses
+/// versements de rappels (`paies`), ses pieces importees (`importe`) et ses imprevus (`imprevus`), lus par leur lecteur a
+/// chaque demande. Le catalogue demande a un jour note sa feuille au registre du
 /// calcul suivi ouvert a ce moment : une porte partagee par les paies d'un mois suppose un registre pour tout le mois (`etats::calculer_les_rangs`).
 /// Un catalogue qui ne se lit pas ne refuse que le calcul qui demande une rubrique. Elle est une valeur, et non un
 /// emprunt : une lecture que le geste garde (`etats::VerseAuMois`) garde la copie de la porte du geste qui l'a ouverte.
@@ -81,7 +83,11 @@ impl VariablesDeLaCompagnie {
         code.metier_tel_que_choisi(choisie, &self.racine)
     }
 
-    /// LE JOUR OU SE FAIT LE GESTE (`droit::contexte::aujourdhui`, qui note sa lecture) : le seul jour que le calcul lit.
+    /// LE JOUR DE L'HORLOGE, au moment ou le calcul le demande (`droit::contexte::aujourdhui`, qui note sa lecture) :
+    /// l'age d'un salarie (`solde::age`). Il ne vient pas de ce que la compagnie a ecrit et n'emploie rien de la porte ;
+    /// il est une methode d'elle pour que le calcul ne lise l'horloge que par la porte qu'il a recue. Le mois du present
+    /// se lit, lui, au jour de son `Contexte` (`etats::mois_present`), qu'une horloge de compagnie fictive pose au jour
+    /// qu'elle joue.
     pub fn aujourdhui(&self) -> R<Jour> {
         droit::contexte::aujourdhui()
     }
@@ -152,7 +158,9 @@ impl VariablesDeLaCompagnie {
 
 /// CE QU'UN CALCUL LIT DU PASSE DE SON SALARIE, par sa seule porte (`VariablesDeLaCompagnie::de_la_paie`) : pour un mois
 /// de l'annee avant le sien, ce qui lui a ete verse, ses paies validees qui se regularisent et celles d'intermittent
-/// (`etats::verse_au_salarie`, le mois lu a son propre contexte) ; et ce que sa compagnie a ecrit (`compagnie`).
+/// (`etats::verse_au_salarie`, le mois lu a son propre contexte) ; le taux de prelevement a la source recu pour lui
+/// (`taux_de_pas`), qui n'est pas son passe mais ce que la DGFiP a transmis ; et ce que sa compagnie a ecrit
+/// (`compagnie`).
 pub struct VariablesDUnePaie<'c> {
     ctx: &'c Contexte,
     compagnie: &'c VariablesDeLaCompagnie,
