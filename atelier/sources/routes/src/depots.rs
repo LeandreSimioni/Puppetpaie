@@ -8,6 +8,7 @@
 use droit::fiche::{Lue as _, Nic};
 use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use std::collections::{BTreeSet, HashMap};
+use std::ops::ControlFlow::{Break, Continue};
 use std::path::{Path, PathBuf};
 
 use compagnie::preuve::Preuve;
@@ -368,6 +369,14 @@ pub(crate) struct Suivi {
     a_dire: ADire,
     phrase: Phrase,
     couleur: &'static str,
+}
+
+impl Suivi {
+    /// Le suivi qui n'a pas pu se faire, ce qui l'a arrete en phrase : rien n'est tranche, il se refera.
+    pub(crate) fn refuse_par(e: &Echec) -> Suivi {
+        let couleur = socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::Refuse);
+        Suivi { fini: false, passe: false, refuse: true, a_dire: ADire::default(), phrase: socle::phrase!("{}", e.phrase), couleur }
+    }
 }
 
 /// La reponse de `bilan-repetition` : ou en est le test (`etats::Repetition`), et ce que son releve a a dire.
@@ -938,9 +947,13 @@ fn deposee(ctx: Option<&Contexte>, quoi: Quoi, fichier: &Path, mode: Mode, mut f
     };
     let lu = match ctx {
         Some(ctx) if mode == Mode::Test => bilan_du_fichier(ctx, quoi, &fichier).map(|b| socle::phrase!("{} {}", b.titre, b.phrase)),
-        // Les retours deja la (le simulateur repond dans le geste) se jugent tels qu'ils sont ; les autres, le suivi
+        // Les retours deja la (le simulateur repond dans le geste) se jugent, ceux des autres depots joues qui les
+        // attendent ranges d'abord (`Courrier::PasAlle` : le rangement lit le branchement) ; les autres, le suivi
         // (`suivre-depot`) va les chercher.
-        Some(ctx) if fait.ligne.nombre_de_retours() > 0 => juger(ctx, ChargeSuivre { quoi, flux: fait.flux.clone(), mois: Some(fait.mois) }, ADire::default()).map(|s| s.phrase),
+        Some(ctx) if fait.ligne.nombre_de_retours() > 0 => {
+            let a_dire = ranger_le_courrier(ctx, Ok(releve_retours::Courrier::PasAlle), "suivre-depot");
+            juger(ctx, ChargeSuivre { quoi, flux: fait.flux.clone(), mois: Some(fait.mois) }, a_dire).map(|s| s.phrase)
+        }
         Some(_) | None => Ok(parti.clone()),
     };
     let tranche = match lu {
@@ -967,7 +980,8 @@ pub(crate) fn suivre_depot_route(escalier: &crate::guichet::Escalier, charge: &C
 
 /// CE QU'ON VA CHERCHER A LA BOITE apres un depot : les retours de la derniere journee, du canal de `quoi` (par son flux,
 /// pour une DPAE qui le dit).
-fn boite_du_depot(ctx: &Contexte, quoi: Quoi, flux: Option<envois::retours::IdDeFlux>, plage: releve_retours::PlageDuReleve) -> R<releve_retours::ALaBoite> {
+fn boite_du_depot(ctx: &Contexte, quoi: Quoi, flux: Option<envois::retours::IdDeFlux>) -> R<releve_retours::ALaBoite> {
+    let plage = releve_retours::PlageDuReleve::derniere_journee()?;
     let production = releve_retours::EnvironnementNetEntreprises::Production;
     match quoi {
         Quoi::Dpae => crate::gestes::releve::a_la_boite(ctx, plage, false, production, releve_retours::CanalDesRetours::Dpae, flux),
@@ -986,11 +1000,19 @@ fn ranger_le_courrier(ctx: &Contexte, courrier: R<releve_retours::Courrier>, rou
 
 /// `suivre_le_depot` : juste apres un depot REEL, relever ses retours et dire s'il est tranche, en trois temps : une
 /// marche lit ce qu'on va chercher (`boite_du_depot`), l'aller se fait hors de toute marche, la derniere marche range ce
-/// qui est revenu puis juge (`juger`). Rien ne part.
+/// qui est revenu puis juge (`juger`). Une compagnie qui ne va a aucune boite (`gestes::releve::va_a_une_boite`) range et
+/// juge dans la premiere marche. Rien ne part.
 pub(crate) fn suivre_depot(escalier: &crate::guichet::Escalier, c: ChargeSuivre) -> R<Suivi> {
-    let plage = releve_retours::PlageDuReleve::derniere_journee()?;
-    let boite = escalier.marche(|ctx| Ok(boite_du_depot(ctx, c.quoi, c.flux.clone(), plage)))?;
-    let courrier = boite.map(releve_retours::ALaBoite::aller);
+    let suite = escalier.marche(|ctx| {
+        if !crate::gestes::releve::va_a_une_boite(ctx) {
+            return Ok(Break(juger(ctx, c.clone(), ranger_le_courrier(ctx, Ok(releve_retours::Courrier::PasAlle), "suivre-depot"))?));
+        }
+        Ok(Continue(boite_du_depot(ctx, c.quoi, c.flux.clone())))
+    })?;
+    let courrier = match suite {
+        Break(suivi) => return Ok(suivi),
+        Continue(boite) => boite.map(releve_retours::ALaBoite::aller),
+    };
     escalier.marche(|ctx| {
         let a_dire = ranger_le_courrier(ctx, courrier, "suivre-depot");
         juger(ctx, c, a_dire)
@@ -1066,25 +1088,33 @@ fn juger(ctx: &Contexte, c: ChargeSuivre, a_dire: ADire) -> R<Suivi> {
 /// le chercher maintenant. Une marche lit le test, et ce qu'on va chercher s'il attend (`boite_du_depot`) ; l'aller se
 /// fait hors de toute marche ; la derniere marche range ce qui est revenu, puis relit le test. Rien ne part. Rend
 /// `etats::Repetition`, et ce que le releve a a dire (`a_dire` : ce qui n'a pas pu se faire, le test reste ce qu'il est
-/// et on le redira au passage suivant ; ce qu'un retour laisse a faire).
+/// et on le redira au passage suivant ; ce qu'un retour laisse a faire). Un test qui n'attend rien, ou une compagnie qui
+/// ne va a aucune boite (`gestes::releve::va_a_une_boite`), se rend dans la premiere marche.
 pub(crate) fn bilan_repetition_route(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Rendu> {
     let d: Designation = charge.lire()?;
-    let plage = releve_retours::PlageDuReleve::derniere_journee()?;
-    let boite = escalier.marche(|ctx| {
-        let fichier = fichier_du_test(ctx, &d)?;
-        let repetition = bilan_du_fichier(ctx, d.quoi, &fichier)?;
-        Ok((repetition.etat == etats::EtatDuTest::EnTest).then(|| boite_du_depot(ctx, d.quoi, repetition.flux_conforme(), plage)))
-    })?;
-    let courrier = boite.map(|b| b.map(releve_retours::ALaBoite::aller));
-    escalier.marche(|ctx| {
-        let fichier = fichier_du_test(ctx, &d)?;
-        let a_dire = match courrier {
-            Some(courrier) => ranger_le_courrier(ctx, courrier, "bilan-repetition"),
-            None => ADire::default(),
-        };
-        let mut repetition = bilan_du_fichier(ctx, d.quoi, &fichier)?;
+    let relu = |ctx: &Contexte| -> R<Repetition> { bilan_du_fichier(ctx, d.quoi, &fichier_du_test(ctx, &d)?) };
+    let rendu = |mut repetition: Repetition, a_dire: ADire| {
         pastilles_du_test(&mut repetition);
         en_json(BilanDuTest { repetition, a_dire })
+    };
+    let suite = escalier.marche(|ctx| {
+        let repetition = relu(ctx)?;
+        if repetition.etat != etats::EtatDuTest::EnTest {
+            return rendu(repetition, ADire::default()).map(Break);
+        }
+        if !crate::gestes::releve::va_a_une_boite(ctx) {
+            let a_dire = ranger_le_courrier(ctx, Ok(releve_retours::Courrier::PasAlle), "bilan-repetition");
+            return rendu(relu(ctx)?, a_dire).map(Break);
+        }
+        Ok(Continue(boite_du_depot(ctx, d.quoi, repetition.flux_conforme())))
+    })?;
+    let courrier = match suite {
+        Break(r) => return Ok(r),
+        Continue(boite) => boite.map(releve_retours::ALaBoite::aller),
+    };
+    escalier.marche(|ctx| {
+        let a_dire = ranger_le_courrier(ctx, courrier, "bilan-repetition");
+        rendu(relu(ctx)?, a_dire)
     })
 }
 
