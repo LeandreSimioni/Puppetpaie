@@ -728,8 +728,13 @@ impl<'a> Requete<'a> {
 }
 
 /// Le corps de la reponse (decompresse si `Content-Encoding: gzip`) et ses
-/// en-tetes ; une panne sinon (`Panne::Statut` pour un statut hors 2xx).
+/// en-tetes ; une panne sinon (`Panne::Statut` pour un statut hors 2xx). Le reseau se fait hors de la marche
+/// (`socle::marche`) : ce qu'il rend se range ensuite, dans la marche.
 pub fn envoyer(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
+    socle::marche::dehors(|| sur_le_reseau(r))
+}
+
+fn sur_le_reseau(r: &Requete) -> Result<(Vec<u8>, Entetes), Panne> {
     let https = r.url.texte().starts_with("https:");
     let mut url = r.url.clone();
     let mut donnees = r.donnees;

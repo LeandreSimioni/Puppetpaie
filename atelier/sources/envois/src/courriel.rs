@@ -1005,21 +1005,23 @@ impl Courriel for Client {
         let (hote, port) = (self.serveurs.smtp.clone(), self.serveurs.port_smtp);
         // En essai, le garde-fou reseau : aucun serveur d'envoi reel.
         socle::garde_reseau::directe(&hote).map_err(|e| e.reformuler(|m| format!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel))?;
-        session_smtp(&hote, port, &self.compte, &self.mot_de_passe, &destinataires, &donnees_du_fil(&brut)).map_err(|a| envoi_refuse(&a))?;
+        // Le reseau, hors de la marche (`socle::marche`).
+        socle::marche::dehors(|| session_smtp(&hote, port, &self.compte, &self.mot_de_passe, &destinataires, &donnees_du_fil(&brut))).map_err(|a| envoi_refuse(&a))?;
         Ok(ident)
     }
 
+    // La boite se lit hors de la marche (`socle::marche`) : ce qu'on y lit se range ensuite, dans la marche.
     fn rechercher(&mut self, requete: &str, maximum: usize) -> R<Vec<String>> {
-        self.boite()?.rechercher(requete, maximum)
+        socle::marche::dehors(|| self.boite()?.rechercher(requete, maximum))
     }
 
     fn message_brut(&mut self, identifiant: &str) -> R<Vec<u8>> {
-        self.boite()?.message_brut(identifiant)
+        socle::marche::dehors(|| self.boite()?.message_brut(identifiant))
     }
 
     fn fermer(&mut self) -> R<()> {
         match self.imap.take() {
-            Some(mut i) => i.deconnecter(),
+            Some(mut i) => socle::marche::dehors(|| i.deconnecter()),
             None => Ok(()),
         }
     }
@@ -1030,7 +1032,7 @@ impl Courriel for Client {
 /// La boite s'ouvre-t-elle avec ce client ? UNE tentative IMAP. Rend ce qui est ouvert, ou le refus de la boite --
 /// jamais le mot de passe -- avec sa sorte (`RefusDeLaBoite`).
 pub fn verifier(mut c: Client) -> Result<String, RefusDeLaBoite> {
-    c.boite()?;
+    socle::marche::dehors(|| c.boite().map(drop))?;
     c.fermer()?;
     Ok(format!("Boîte {} ouverte ({}).", c.compte, c.serveurs.imap))
 }

@@ -228,7 +228,7 @@ pub(crate) fn route_sans_compagnie(o: &super::enveloppe::Options, nom: Route, ch
 pub fn relever_en_fond() {
     let boite = problemes::boite_du_poste(&super::accueil::installation(&super::enveloppe::Options::sans_compagnie()));
     crate::en_fond(move || {
-        if let Err(e) = problemes::relever_reponses(&boite) {
+        if let Err(e) = crate::marche(|| problemes::relever_reponses(&boite)) {
             compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur, au lancement : {}", e));
         }
     });

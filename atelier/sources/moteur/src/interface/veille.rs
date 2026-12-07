@@ -224,7 +224,7 @@ impl Veille {
         // lit quand on le regarde.
         let racine = self.racine.clone();
         routes::fil_de_routes(move || {
-            if let Err(e) = routes::drive::lire_pour_la_session(&racine) {
+            if let Err(e) = routes::marche(|| routes::drive::lire_pour_la_session(&racine)) {
                 compagnie::diagnostic::noter_moteur(&format!("La lecture du Drive à l'ouverture n'a pas eu lieu : {}", e.phrase));
             }
         });
@@ -312,7 +312,8 @@ impl Veille {
     /// rende la main -- rien ne s'ecrit plus dans son dossier ensuite.
     pub fn arreter_et_attendre(&self) {
         self.arreter();
-        let _fini = tenu(&self.tour_unique);
+        // Hors de la marche : le tour en cours range ce qu'il a releve en une marche.
+        socle::marche::dehors(|| drop(tenu(&self.tour_unique)));
     }
 }
 
