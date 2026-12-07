@@ -36,9 +36,9 @@ const PAS_DES_INCIDENTS: [Classe; 8] = [
 ///
 /// Rien ne reste dans un processus a part. Ce que le processus separe protegeait est tenu ici : une panique rend un
 /// refus et la fenetre reste (`routes::dans_la_fenetre`, `panic = "unwind"` en `release`) ; le mot de passe tape est
-/// oublie a la fin de sa route, quoi qu'il arrive ; la compagnie vient de `racine`, jamais d'une variable du processus
-/// (deux compagnies peuvent etre servies par deux fils) ; une route est une marche (`routes::marche`) ; les sorties reseau passent par `garde_reseau`
-/// aussi. Seul `maj::controler` lance encore un processus : il eprouve le NOUVEAU programme, qui n'est pas celui-ci.
+/// oublie a la fin de sa route, quoi qu'il arrive ; la compagnie vient de `racine`, jamais d'une variable du processus ;
+/// une route est une marche, une seule a la fois pour tout le programme (`routes::marche`) ; les sorties reseau passent
+/// par `garde_reseau` aussi. Seul `maj::controler` lance encore un processus : il eprouve le NOUVEAU programme, qui n'est pas celui-ci.
 pub fn route(racine: &Path, nom: Route, charge: &Charge) -> Reponse {
     // LE FIL (`diagnostic`) : une route que la page n'a pas demandee (la veille, le filet, le fond) s'y note ici ; celle de
     // la page se note dans `repondre`, avec ce que la page a fait avant.

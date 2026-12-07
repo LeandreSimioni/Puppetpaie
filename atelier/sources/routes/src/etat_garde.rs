@@ -1026,9 +1026,10 @@ impl Fil {
     }
 }
 
-/// LA FILE DES ETATS D'UNE COMPAGNIE : changer de mois est instantane. Dans le processus de la fenetre, le fil des calculs (`Fil`) refait ses etats, un a la fois : jamais
-/// deux calculs du meme mois en meme temps, pas un processus par mois (sous Windows chaque processus coute, l'antivirus
-/// l'inspecte). Le calcul est celui de `moteur route` (`garde_juste`, qui fait les memes routes par `routes::servir_la_route`),
+/// LA FILE DES ETATS D'UNE COMPAGNIE : changer de mois montre l'etat garde du mois, qui se refait ensuite s'il est
+/// perime. Dans le processus de la fenetre, le fil des calculs (`Fil`) refait ses etats, chacun en une marche
+/// (`crate::marche`), derriere les routes qui attendent la leur ; pas un processus par mois (sous Windows chaque
+/// processus coute, l'antivirus l'inspecte). Le calcul est celui de `moteur route` (`garde_juste`, qui fait les memes routes par `routes::servir_la_route`),
 /// garde d'une panique (`catch_unwind`) : une route qui tombe rend un refus, la fenetre reste.
 ///
 /// Trois entrees : `demander` (une cle, devant ou a la suite), `tout_verifier` (au lancement de la fenetre, apres une
