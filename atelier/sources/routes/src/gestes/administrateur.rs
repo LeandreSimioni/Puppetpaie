@@ -1149,19 +1149,16 @@ pub fn deposer(o: &Options, inst: &Path, mode: Mode, motdepasse: Option<socle::s
     }
     for (racine, nom, d) in &a_faire {
         let charge = en_charge(ChargeDeposer::de(designation(d)?, mode, mdp.clone()))?;
-        let avant = crate::marche(|| envois::journal::lu(racine))?.lignes.len();
         // La route `deposer` de la compagnie, hors de toute marche : elle prend les siennes.
         let rep = crate::servir_la_route(&o_de(o, racine), Route::Deposer, &charge);
         compagnie::coffre::oublier_mot_de_passe_tape();
-        let (parti, phrase, refus, classe, flux) = match rep.en_refus() {
-            Ok(_) => {
+        let (parti, phrase, refus, classe, flux) = match rep.lire_cles::<FluxDuDepot>(&["flux"]) {
+            Ok(FluxDuDepot { flux }) => {
                 let phrase = match mode {
                     Mode::Reel => "Partie pour de vrai : son bilan arrive avec les retours.",
                     Mode::Test => "Partie en test, compte rendu attendu : le dépôt réel se fait une fois le test revenu conforme.",
                 };
-                // Le flux de ce qui est parti : la ligne que le depot a ecrite au journal des envois.
-                let journal = crate::marche(|| envois::journal::lu(racine))?;
-                let flux = journal.lignes.get(avant..).and_then(|nouvelles| nouvelles.last()).and_then(|l| l.flux().cloned());
+                // Le flux de ce qui est parti : celui que la route `deposer` rend (`depots::Deposee`, son depot fait).
                 (true, Some(phrase), None, None, flux)
             }
             Err(r) => (false, None, Some(r.phrase), r.classe, None),
@@ -1187,6 +1184,14 @@ pub fn deposer(o: &Options, inst: &Path, mode: Mode, motdepasse: Option<socle::s
     let refuses_dit: String = (refuses > 0).then(|| format!(", {}", socle::ecran::compte(refuses, "refusée", "refusées"))).into_iter().collect();
     let phrase = socle::phrase!("{}{}.", socle::ecran::compte(partis, "déclaration partie", "déclarations parties"), refuses_dit);
     Ok(DepotGroupe { phrase, mode, partis, refuses, resultats, tableau: crate::marche(|| tableau(o, inst, false))? })
+}
+
+/// CE QUE LE DEPOT GROUPE LIT DE LA REPONSE DE `deposer` : le flux de ce qui est parti (`envois::depot_acte::DepotFait`,
+/// que `depots::Deposee` rend a plat).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FluxDuDepot {
+    flux: Option<envois::retours::IdDeFlux>,
 }
 
 /// La designation de la declaration `d` du tableau : la DSN de son mois, ou le signalement ecrit.

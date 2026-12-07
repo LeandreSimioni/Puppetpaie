@@ -837,26 +837,26 @@ pub fn ouverture(escalier: &Escalier, opt: &Options, clients: Clients<'_>) -> R<
     let debut = std::time::Instant::now();
     let mut clients = Some(clients);
     let (r, reprise, clients, _en_cours) = loop {
-        let premiere = escalier.marche(|ctx| -> R<Premiere<'_>> {
+        let premiere = escalier.marche(|ctx| -> R<PremiereMarche<'_>> {
             let marque = match Marque::prendre(EnCours::ouverture(&ctx.racine)?) {
                 Ok(m) => m,
-                Err(en_cours) => return Ok(Premiere::Attendre(en_cours)),
+                Err(en_cours) => return Ok(PremiereMarche::Attendre(en_cours)),
             };
             let Some(mut clients) = clients.take() else {
                 return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Défaut du logiciel : l'ouverture n'a plus ses clients."));
             };
             let (r, reprise) = avant_l_horloge(ctx, opt, &mut clients, debut)?;
             Ok(match reprise {
-                None => Premiere::Finie(r),
+                None => PremiereMarche::Finie(r),
                 // Hors d'une compagnie fictive, aucune horloge : tout se fait dans cette marche.
-                Some(reprise) if !reprise.branchement.joue() => Premiere::Finie(apres_l_horloge(ctx, opt, clients, r, reprise, None)?),
-                Some(reprise) => Premiere::Horloge(r, reprise, clients, marque),
+                Some(reprise) if !reprise.branchement.joue() => PremiereMarche::Finie(apres_l_horloge(ctx, opt, clients, r, reprise, None)?),
+                Some(reprise) => PremiereMarche::Horloge(r, reprise, clients, marque),
             })
         })?;
         match premiere {
-            Premiere::Finie(r) => return Ok(r),
-            Premiere::Horloge(r, reprise, clients, marque) => break (r, reprise, clients, marque),
-            Premiere::Attendre(en_cours) => crate::guichet::attendre(&en_cours),
+            PremiereMarche::Finie(r) => return Ok(r),
+            PremiereMarche::Horloge(r, reprise, clients, marque) => break (r, reprise, clients, marque),
+            PremiereMarche::Attendre(en_cours) => crate::guichet::attendre(&en_cours),
         }
     };
     // L'HORLOGE D'ABORD : ce qui etait du avant aujourd'hui se joue, a sa date.
@@ -867,7 +867,7 @@ pub fn ouverture(escalier: &Escalier, opt: &Options, clients: Clients<'_>) -> R<
 
 /// CE QUE LA PREMIERE MARCHE DE L'OUVERTURE LAISSE : le passage fini ; ou, d'une compagnie fictive, ce que son horloge
 /// interrompt (le compte rendu, la reprise, les clients) et sa marque ; ou l'ouverture deja en cours, a attendre.
-enum Premiere<'c> {
+enum PremiereMarche<'c> {
     Finie(Ouverture),
     Horloge(Ouverture, ApresLHorloge, Clients<'c>, Marque<EnCours>),
     Attendre(EnCours),

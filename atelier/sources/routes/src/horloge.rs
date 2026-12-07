@@ -33,6 +33,10 @@
 //! personne a corrige ce qui la faisait refuser, le fichier change, et il part a l'instant ou l'horloge le trouve ; ses
 //! documents suivent.
 //!
+//! UNE HORLOGE A LA FOIS PAR COMPAGNIE (`guichet::EnCours`), et chaque marche decide sur ce qu'elle lit : la premiere
+//! marque l'horloge, lit sa memoire et ce qui est du ; chaque pas relit dans sa marche s'il est encore du, et chaque depot
+//! juge dans la marche qui le poste s'il part encore ; la derniere relit la memoire et l'ecrit.
+//!
 //! ELLE NE JOUE QUE DANS UNE COMPAGNIE FICTIVE, ET LE CODE LE DIT A CHAQUE ENDROIT QUI AGIT.
 //! - `rattraper` commence par `HorlogeFictive::verifier` : sans compagnie fictive active (`bridage::branchement` : le paquet
 //!   soude, ou une compagnie dont le marqueur dit « compagnie fictive »), elle rend une liste vide et ne
@@ -513,12 +517,12 @@ fn ecrire_la_memoire(racine: &Path, m: Memoire) -> R<()> {
 
 /// Ce que la premiere marche d'une horloge laisse aux suivantes : sa marque, les pas dus, les mois echus a juger, les
 /// annees a regarder.
-type Premiere = (crate::guichet::Marque<crate::guichet::EnCours>, Vec<Pas>, Vec<Mois>, Vec<Annee>);
+type CeQuiEstDu = (crate::guichet::Marque<crate::guichet::EnCours>, Vec<Pas>, Vec<Mois>, Vec<Annee>);
 
 /// LA PREMIERE MARCHE D'UNE HORLOGE, sur `ctx` au jour `jour` : sa marque, puis ce qui est du, d'apres sa memoire, qu'elle
 /// lit ici ; les mois qu'elle y trouve deja faits (par la personne, avant que l'horloge ne passe) s'ecrivent faits dans
 /// cette meme marche. Une horloge deja en cours pour cette compagnie : ce qui la marque (`Err`), a attendre.
-fn premiere_marche(d: &HorlogeFictive, ctx: &Contexte, racine: &Path, jour: Jour) -> R<Result<Premiere, crate::guichet::EnCours>> {
+fn premiere_marche(d: &HorlogeFictive, ctx: &Contexte, racine: &Path, jour: Jour) -> R<Result<CeQuiEstDu, crate::guichet::EnCours>> {
     let marque = match crate::guichet::Marque::prendre(crate::guichet::EnCours::horloge(racine)?) {
         Ok(m) => m,
         Err(en_cours) => return Ok(Err(en_cours)),

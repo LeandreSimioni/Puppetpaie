@@ -3,8 +3,9 @@
 //! « On ne calcule que ce qu'on montre ») : `moteur route --chrono` les ecrit, le journal des actions les porte
 //! (`compagnie::diagnostic::noter_route`), les budgets des gestes les tiennent (`moteur/tests/budgets.rs`).
 //!
-//! LA FRONTIERE EST CELLE DU GESTE (`forme::geste`) : le geste le plus exterieur d'un fil les remet a zero en s'ouvrant,
-//! et fixe sa duree en se fermant ; un geste ouvert depuis un autre ne remet rien a zero. Ils vivent sur le fil
+//! LA FRONTIERE EST CELLE DU GESTE (`forme::geste`, et `geste_entier` pour un geste en plusieurs marches) : la plus
+//! exterieure d'un fil les remet a zero en s'ouvrant, et fixe sa duree en se fermant ; une frontiere ouverte dans une
+//! autre ne remet rien a zero. Ils vivent sur le fil
 //! (`thread_local!`) : deux routes que la fenetre sert sur deux fils (l'une passe pendant que l'autre attend le reseau,
 //! `marche::dehors`) ne melent pas leurs compteurs. Ils restent lisibles apres la fin du geste (`du_dernier_geste`), jusqu'a ce que le suivant s'ouvre sur le
 //! meme fil.
@@ -121,33 +122,59 @@ fn rang_etape(e: Etape) -> usize {
     e as usize
 }
 
-/// Le geste du fil : ses compteurs, et l'instant ou il s'est ouvert tant qu'il l'est.
+/// Le geste du fil : ses compteurs, l'instant ou il s'est ouvert tant qu'il l'est, et combien de frontieres le tiennent
+/// ouvert (`forme::geste`, `geste_entier`).
 struct DuFil {
     compteurs: Compteurs,
     ouvert: Option<Instant>,
+    /// Combien de frontieres sont ouvertes sur le fil : seule la plus exterieure remet a zero et fixe la duree.
+    frontieres: u64,
     /// Combien de calculs de paie sont en cours sur le fil (`CalculDUnePaie`) : un calcul peut en appeler un autre.
     calculs: u64,
 }
 
 thread_local! {
-    static GESTE: RefCell<DuFil> = const { RefCell::new(DuFil { compteurs: Compteurs::ZERO, ouvert: None, calculs: 0 }) };
+    static GESTE: RefCell<DuFil> = const { RefCell::new(DuFil { compteurs: Compteurs::ZERO, ouvert: None, frontieres: 0, calculs: 0 }) };
 }
 
-/// Le geste le plus exterieur du fil s'ouvre (`forme::geste`) : ses compteurs repartent de zero.
+/// Une frontiere du geste s'ouvre (`forme::geste`, `geste_entier`) ; la plus exterieure du fil remet ses compteurs a zero.
 pub(crate) fn ouvrir_le_geste() {
     GESTE.with(|g| {
         let mut g = g.borrow_mut();
-        g.compteurs = Compteurs { numero: g.compteurs.numero + 1, ..Compteurs::ZERO };
-        g.ouvert = Some(Instant::now());
+        if g.frontieres == 0 {
+            g.compteurs = Compteurs { numero: g.compteurs.numero + 1, ..Compteurs::ZERO };
+            g.ouvert = Some(Instant::now());
+        }
+        g.frontieres += 1;
     });
 }
 
-/// Le geste le plus exterieur du fil se ferme (`forme::geste`) : sa duree se fixe.
+/// Une frontiere du geste se ferme ; la plus exterieure du fil fixe sa duree.
 pub(crate) fn fermer_le_geste() {
     GESTE.with(|g| {
         let mut g = g.borrow_mut();
-        g.compteurs.duree = g.ouvert.take().map(|t| t.elapsed());
+        g.frontieres = g.frontieres.saturating_sub(1);
+        if g.frontieres == 0 {
+            g.compteurs.duree = g.ouvert.take().map(|t| t.elapsed());
+        }
     });
+}
+
+/// UN GESTE EN PLUSIEURS MARCHES (une route qui poste, `routes::servir_la_route`) SE MESURE ENTIER : tant que son garde
+/// vit, les gestes de ses marches (`forme::geste`, une lecture de la compagnie chacun) comptent dans le sien, sans le
+/// remettre a zero ; il fixe sa duree en tombant.
+pub struct GesteEntier(());
+
+#[must_use = "le geste n'est mesure que tant que son garde vit"]
+pub fn geste_entier() -> GesteEntier {
+    ouvrir_le_geste();
+    GesteEntier(())
+}
+
+impl Drop for GesteEntier {
+    fn drop(&mut self) {
+        fermer_le_geste();
+    }
 }
 
 /// Une chose de plus que `c` compte, sur le geste du fil.

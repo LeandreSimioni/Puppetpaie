@@ -244,11 +244,15 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
         compagnie::coffre::retenir_mot_de_passe_tape(m);
     }
     let f = match aiguillage(route) {
+        // Une route qui poste prend plusieurs marches, chacune sa lecture de la compagnie : ses compteurs la mesurent
+        // entiere (`socle::compteurs::geste_entier`), comme une route servie en une marche.
         Some(Service::Poste(poster)) => {
+            let _mesure = socle::compteurs::geste_entier();
             let rendu = servir_ce_qui_poste(o, route, charge, poster);
             return marche(|| repondre(o, route, rendu, journal_avant));
         }
         Some(Service::PosteDeLInstallation(poster)) => {
+            let _mesure = socle::compteurs::geste_entier();
             let rendu = poster(o, charge);
             return marche(|| repondre(o, route, rendu, journal_avant));
         }
@@ -428,7 +432,8 @@ fn aiguillage(route: Route) -> Option<Service> {
         Route::Deposer => Poste(depots::deposer),
         Route::DemanderTaux => Poste(fiches::demander_taux),
         // L'ouverture du logiciel et la veille : sauvegarder, relever les retours, les signatures et les fiches, sans
-        // jamais echouer ; dans une compagnie fictive, l'horloge y joue ce qui etait du, et depose. ATTENTION : hors
+        // jamais echouer, en une marche ; dans une compagnie fictive, l'horloge y joue ce qui etait du, et depose, entre
+        // deux marches. ATTENTION : hors
         // d'une compagnie fictive, cette route va au reseau (net-entreprises, Urssaf, boite courriel, Drive, serveur des
         // incidents).
         _ if dans(crate::gestes::ouverture::ROUTES) => Poste(crate::gestes::ouverture::route),
