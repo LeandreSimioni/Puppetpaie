@@ -71,7 +71,7 @@ pub fn faire(ctx: &Contexte, s: Suites) -> R<ADire> {
             faites.incidents.push(format!("Archive {} : l'incident ne s'est pas noté au journal des incidents : {}", p.archive, n.phrase));
         }
     }
-    // UNE PIECE QUE SON LECTEUR NE LIT PAS N'EST PAS UN RETOUR VU (`envois::releve_retours::relever_retours`) : le
+    // UNE PIECE QUE SON LECTEUR NE LIT PAS N'EST PAS UN RETOUR VU (`envois::releve_retours::ranger_le_releve`) : le
     // releve suivant la retelecharge et la relit.
     let mut vus: Vec<envois::retours::Annonce> = Vec::new();
     for (retour, chemin) in lus {

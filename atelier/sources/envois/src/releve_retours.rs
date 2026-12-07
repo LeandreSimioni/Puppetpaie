@@ -718,9 +718,9 @@ fn piece_a_telecharger(r: &Annonce, canal: CanalDesRetours) -> Option<Url> {
     }
 }
 
-/// Telecharge la piece d'un retour et l'archive : son contenu, son archive.
-fn telecharger_et_archiver(ctx: &Contexte, client: &mut Client, canal: CanalDesRetours, retour: &Annonce, url: &Url) -> Result<(Vec<u8>, PathBuf), Panne> {
-    let (contenu, ctype) = client.telecharger(url)?;
+/// La piece telechargee d'un retour (`ReleveLu::prendre`), archivee : son contenu, son archive.
+fn archiver_la_piece(ctx: &Contexte, canal: CanalDesRetours, retour: &Annonce, piece: Result<(Vec<u8>, Option<String>), Panne>) -> Result<(Vec<u8>, PathBuf), Panne> {
+    let (contenu, ctype) = piece?;
     let chemin = archiver(ctx, retour, &contenu, ctype.as_deref(), canal)?;
     Ok((contenu, chemin))
 }
@@ -899,43 +899,185 @@ fn aer_jouee(ctx: &Contexte, l: &Ligne) -> R<Option<Vec<u8>>> {
     crate::aer_fictive::archive(ctx, &octets, mois, ctx.aujourdhui)
 }
 
-/// Telecharge et archive ce que les organismes ont publie sur la plage. `client` : le client du service, avec son mot de
-/// passe (le canal DPAE passe le sien, avec `canal` `Dpae`) ; `None` dans le monde : aucun mot de passe n'est pose, et
-/// cela se dit.
-pub fn relever_retours(
+/// UN RELEVE EN TROIS TEMPS (`AGENTS.md`, « Une marche après l'autre ») : le preparer sur la compagnie
+/// (`preparer_le_releve`), le demander au reseau sans elle (`ReleveADemander::transporter`), ranger ce qui est revenu sur
+/// la compagnie relue (`ranger_le_releve`). `relever` les fait a la suite, pour qui les fait dans la meme marche.
+pub fn relever(ctx: &Contexte, branchement: Branchement, plage: PlageDuReleve, tout: bool, flux: Option<&IdDeFlux>, client: Option<Client>, canal: CanalDesRetours, suites: &mut Suites) -> R<Releve> {
+    match preparer_le_releve(ctx, branchement, plage, tout, flux, client, canal, suites)? {
+        Preparation::Fait(r) => Ok(r),
+        Preparation::ADemander(demande, plan) => ranger_le_releve(ctx, plan, demande.transporter(), suites),
+    }
+}
+
+/// Ce que la preparation d'un releve laisse : un releve deja fait sans reseau (le simulateur, le message, aucun mot de
+/// passe pose), ou la demande a porter au reseau et ce que son rangement en reprend.
+pub enum Preparation {
+    Fait(Releve),
+    ADemander(ReleveADemander, PlanDuReleve),
+}
+
+/// CE QUE LE RELEVE LISTE : une plage, par tranches, ou les retours d'un flux (la DPAE dont on connait l'idflux).
+enum CeQuiSeListe {
+    Plage { tranches: Vec<(Moment, Moment)>, nature: Option<NatureDuRetour> },
+    Flux(IdDeFlux),
+}
+
+/// CE QU'UN RELEVE DEMANDE AU RESEAU, et rien de la compagnie : le client et son mot de passe, ce qu'il liste, les retours
+/// a reprendre par leur annonce, ceux qu'il ne telecharge pas (deja vus), et les noms des archives deja posees (une piece
+/// deja la se relit du disque, au rangement).
+pub struct ReleveADemander {
+    client: Client,
+    canal: CanalDesRetours,
+    liste: CeQuiSeListe,
+    retenus: Vec<Annonce>,
+    ignores: Vec<CleDuRetour>,
+    archives: Vec<String>,
+}
+
+/// CE QUE LE RESEAU A REPONDU, dans l'ordre ou il l'a dit : l'authentification, chaque liste (avec la fin de sa
+/// tranche), chaque piece telechargee.
+pub struct ReleveLu {
+    hote: String,
+    authentification: Result<(), Panne>,
+    listes: Vec<(Option<Moment>, Result<Vec<Annonce>, Panne>)>,
+    pieces: Vec<(CleDuRetour, Result<(Vec<u8>, Option<String>), Panne>)>,
+}
+
+impl ReleveLu {
+    /// La piece telechargee pour `r`, prise une fois ; aucune : le transport ne l'a pas demandee.
+    fn prendre(&mut self, r: &Annonce) -> Option<Result<(Vec<u8>, Option<String>), Panne>> {
+        let i = self.pieces.iter().position(|(c, _)| *c == r.cle())?;
+        Some(self.pieces.remove(i).1)
+    }
+}
+
+/// CE QUE LE RANGEMENT REPREND DE LA PREPARATION : la demande elle-meme (le canal, ce qui a ete liste, les retours
+/// repris), jamais ce que la compagnie disait avant le reseau.
+pub struct PlanDuReleve {
+    canal: CanalDesRetours,
+    tout: bool,
+    flux: Option<IdDeFlux>,
+    nature: Option<NatureDuRetour>,
+    complet: bool,
+    retenus: Vec<Annonce>,
+}
+
+impl ReleveADemander {
+    /// LE TRANSPORT : authentifier, lister, telecharger ce que le rangement prendra, sans rien lire ni ecrire de la
+    /// compagnie. Il s'arrete ou le rangement s'arretera : une liste refusee, une panne qui n'est pas de l'organisme.
+    pub fn transporter(self) -> ReleveLu {
+        let ReleveADemander { mut client, canal, liste, retenus, ignores, archives } = self;
+        let mut lu = ReleveLu { hote: socle::garde_reseau::hote_de(client.adresses.retours.texte()), authentification: Ok(()), listes: Vec::new(), pieces: Vec::new() };
+        if let Err(p) = client.authentifier() {
+            lu.authentification = Err(p);
+            return lu;
+        }
+        let mut trouves: Vec<Annonce> = Vec::new();
+        let mut muets: Vec<String> = Vec::new();
+        let par_flux = matches!(liste, CeQuiSeListe::Flux(_));
+        match &liste {
+            CeQuiSeListe::Plage { tranches, nature } => {
+                let mut refusee = false;
+                for (t0, t1) in tranches {
+                    let r = client.lister_retours(*t0, *t1);
+                    match &r {
+                        Ok(t) => trouves.extend(t.iter().filter(|a| nature.is_none_or(|n| a.nature_retour == n)).cloned()),
+                        Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::NOT_FOUND) => {}
+                        Err(p) if p.est_api() => {
+                            if p.code.is_none() {
+                                muets.push(lu.hote.clone());
+                            }
+                            refusee = true;
+                        }
+                        Err(_) => {
+                            lu.listes.push((Some(*t1), r));
+                            return lu;
+                        }
+                    }
+                    lu.listes.push((Some(*t1), r));
+                    if refusee {
+                        break;
+                    }
+                }
+                let listes: Vec<CleDuRetour> = trouves.iter().map(Annonce::cle).collect();
+                trouves.extend(retenus.into_iter().filter(|r| !est_connu(&listes, r)));
+                if refusee && trouves.is_empty() {
+                    return lu;
+                }
+            }
+            CeQuiSeListe::Flux(f) => {
+                let r = client.lister_retours_du_flux(f);
+                let rompue = r.is_err();
+                if let Ok(t) = &r {
+                    trouves.extend(t.iter().cloned());
+                }
+                lu.listes.push((None, r));
+                if rompue {
+                    return lu;
+                }
+            }
+        }
+        for r in trouves.iter().filter(|r| !est_connu(&ignores, r)) {
+            let Some(url) = piece_a_telecharger(r, canal) else { continue };
+            if r.publication.is_some() && EXTENSIONS_D_ARCHIVE.iter().any(|ext| archives.contains(&format!("{}{}", nom_d_archive(r, ""), ext))) {
+                continue;
+            }
+            let hote = socle::garde_reseau::hote_de(url.texte());
+            if !par_flux && muets.contains(&hote) {
+                continue;
+            }
+            let piece = client.telecharger(&url);
+            let hors_organisme = piece.as_ref().err().is_some_and(|p| !p.est_api());
+            if piece.as_ref().err().is_some_and(|p| p.est_api() && p.code.is_none()) {
+                muets.push(hote);
+            }
+            lu.pieces.push((r.cle(), piece));
+            if hors_organisme {
+                break;
+            }
+        }
+        lu
+    }
+}
+
+/// LA PREPARATION D'UN RELEVE, sur la compagnie : ce qui se fait sans reseau (le simulateur rattache les retours des
+/// depots joues ; le message ne releve rien ; sans mot de passe, cela se dit), ou la demande a porter. `client` : le
+/// client du service, avec son mot de passe (le canal DPAE passe le sien, avec `canal` `Dpae`) ; `None` dans le monde :
+/// aucun mot de passe n'est pose. `flux` (la DPAE) : le seul chemin documente (la FAQ) quand on connait l'idflux ; il
+/// n'avance pas le releve complet (`ReleveComplet`) : il ne lit pas une plage.
+#[allow(clippy::too_many_arguments)]
+pub fn preparer_le_releve(
     ctx: &Contexte,
     branchement: Branchement,
     plage: PlageDuReleve,
     tout: bool,
+    flux: Option<&IdDeFlux>,
     client: Option<Client>,
     canal: CanalDesRetours,
     suites: &mut Suites,
-) -> R<Releve> {
+) -> R<Preparation> {
     let mut releve = Releve::vide();
     match branchement {
         // Rien n'est parti, rien ne revient.
-        Branchement::Message(_) => return Ok(releve),
+        Branchement::Message(_) => return Ok(Preparation::Fait(releve)),
         // Les retours des depots joues arrivent d'ici, sans reseau ni mot de passe.
-        Branchement::Simulateur if client.is_none() => {
+        Branchement::Simulateur if client.is_none() || canal == CanalDesRetours::Dpae => {
             releve.rattaches = rattacher_simulation(ctx, suites)?;
-            return Ok(releve);
+            return Ok(Preparation::Fait(releve));
         }
         _ => {}
     }
-    let Some(mut client) = client else {
+    let Some(client) = client else {
         releve.plateforme_non_lue.push(
             format!("Le mot de passe de {} n'est pas posé : le poser dans Configuration › Mots de passe.", canal.service_du_mot_de_passe()),
         );
-        return Ok(releve);
+        return Ok(Preparation::Fait(releve));
     };
-    match client.authentifier() {
-        Ok(()) => {}
-        Err(p) if p.est_api() => {
-            releve.plateforme_non_lue.push(p.echec.phrase.clone());
-            suites.panne(p);
-            return Ok(releve);
-        }
-        Err(p) => return Err(en_echec(p)),
+    let archives = noms_des_archives(&ctx.racine, canal)?;
+    if let (CanalDesRetours::Dpae, Some(f)) = (canal, flux) {
+        let plan = PlanDuReleve { canal, tout, flux: Some(f.clone()), nature: None, complet: false, retenus: Vec::new() };
+        let demande = ReleveADemander { client, canal, liste: CeQuiSeListe::Flux(f.clone()), retenus: Vec::new(), ignores: Vec::new(), archives };
+        return Ok(Preparation::ADemander(demande, plan));
     }
     let connus = deja_vus(ctx, canal)?;
     let fin = socle::temps::secondes();
@@ -989,16 +1131,55 @@ pub fn relever_retours(
     if !expires.is_empty() {
         noter_vus(ctx, &expires, canal)?;
     }
-    let cles_retenues: Vec<CleDuRetour> = retenus.iter().map(Annonce::cle).collect();
     // LA PLAGE SE DEMANDE PAR TRANCHES D'UNE JOURNEE (`UNE_JOURNEE`), contigues.
+    let liste = CeQuiSeListe::Plage { tranches: tranches(debut, fin)?, nature };
+    let ignores = if tout { Vec::new() } else { connus };
+    let plan = PlanDuReleve { canal, tout, flux: None, nature, complet, retenus: retenus.clone() };
+    Ok(Preparation::ADemander(ReleveADemander { client, canal, liste, retenus, ignores, archives }, plan))
+}
+
+/// Les noms des fichiers du dossier des pieces du canal (aucun : le dossier n'existe pas encore).
+fn noms_des_archives(racine: &Path, canal: CanalDesRetours) -> R<Vec<String>> {
+    let dossier = canal.chemin(racine);
+    if !dossier.is_dir() {
+        return Ok(Vec::new());
+    }
+    let entrees = std::fs::read_dir(&dossier).map_err(|e| crate::etats::erreur_io(&e, &dossier))?;
+    let mut noms = Vec::new();
+    for e in entrees {
+        let e = e.map_err(|x| crate::etats::erreur_io(&x, &dossier))?;
+        noms.push(e.file_name().to_string_lossy().into_owned());
+    }
+    Ok(noms)
+}
+
+/// LE RANGEMENT D'UN RELEVE, sur la compagnie relue : ce que le reseau a repondu (`lu`) s'archive, se rattache a ses
+/// depots, se note vu ; ce qui reste a reprendre se retient.
+pub fn ranger_le_releve(ctx: &Contexte, plan: PlanDuReleve, mut lu: ReleveLu, suites: &mut Suites) -> R<Releve> {
+    let mut releve = Releve::vide();
+    let PlanDuReleve { canal, tout, flux, nature, complet, retenus } = plan;
+    if let Some(flux) = &flux {
+        return ranger_le_flux(ctx, flux, lu, suites);
+    }
+    match std::mem::replace(&mut lu.authentification, Ok(())) {
+        Ok(()) => {}
+        Err(p) if p.est_api() => {
+            releve.plateforme_non_lue.push(p.echec.phrase.clone());
+            suites.panne(p);
+            return Ok(releve);
+        }
+        Err(p) => return Err(en_echec(p)),
+    }
+    let connus = deja_vus(ctx, canal)?;
+    let cles_retenues: Vec<CleDuRetour> = retenus.iter().map(Annonce::cle).collect();
     // UN 404 SUR UNE TRANCHE VEUT DIRE << RIEN SUR CETTE TRANCHE >> ; tout autre code arrete : un 401 ne
     // s'ameliorera pas au jour suivant. `lu_jusqu_a` : la fin de la derniere tranche listee, toutes celles d'avant
     // listees aussi. Un retour retenu que la liste rend de nouveau n'est pas nouveau : il a deja ete compte.
     let mut lu_jusqu_a: Option<Moment> = None;
     // Les hotes qui n'ont pas repondu dans ce releve, avec la phrase de leur panne.
     let mut muets: Vec<(String, String)> = Vec::new();
-    for (t0, t1) in tranches(debut, fin)? {
-        match client.lister_retours(t0, t1) {
+    for (t1, liste) in std::mem::take(&mut lu.listes) {
+        match liste {
             Ok(trouves) => {
                 for r in trouves.into_iter().filter(|r| nature.is_none_or(|n| r.nature_retour == n)) {
                     if !est_connu(&connus, &r) && !est_connu(&cles_retenues, &r) {
@@ -1012,14 +1193,14 @@ pub fn relever_retours(
                 releve.plateforme_non_lue.push(p.echec.phrase.clone());
                 // UN HOTE QUI NE REPOND PAS (aucun statut HTTP) n'est plus appele dans ce releve (plus bas).
                 if p.code.is_none() {
-                    muets.push((socle::garde_reseau::hote_de(client.adresses.retours.texte()), p.echec.phrase.clone()));
+                    muets.push((lu.hote.clone(), p.echec.phrase.clone()));
                 }
                 suites.panne(p);
                 break;
             }
             Err(p) => return Err(en_echec(p)),
         }
-        lu_jusqu_a = Some(t1);
+        lu_jusqu_a = t1;
     }
     // LES RETOURS RETENUS que la liste n'a pas rendus de nouveau se reprennent par leur annonce, sans relister leur
     // journee : ils rejoignent les retours trouves, et suivent leur chemin (telechargement ou archive deja la, lecture,
@@ -1064,7 +1245,12 @@ pub fn relever_retours(
                     rates.push(r);
                     continue;
                 }
-                match telecharger_et_archiver(ctx, &mut client, canal, &r, &url) {
+                // Une piece que le transport n'a pas demandee (son archive etait la quand il est parti) reste neuve.
+                let Some(piece) = lu.prendre(&r) else {
+                    rates.push(r);
+                    continue;
+                };
+                match archiver_la_piece(ctx, canal, &r, piece) {
                     Ok(piece) => piece,
                     Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::GONE) => {
                         suites.retires.push((r.nature_retour, url, p.echec));
@@ -1141,10 +1327,9 @@ pub fn relever_retours(
     // piece non lue, taux que les suites liront) : le releve suivant le reprend par son annonce. Une liste qui n'a lu
     // aucune tranche laisse l'instant ou il etait.
     if complet {
-        let jusqu_a = match (lu_jusqu_a, &precedent) {
-            (Some(t), _) => Some(t),
-            (None, Some(c)) => Some(c.lu_jusqu_a),
-            (None, None) => None,
+        let jusqu_a = match lu_jusqu_a {
+            Some(t) => Some(t),
+            None => releve_complet(ctx, canal)?.map(|c| c.lu_jusqu_a),
         };
         if let Some(jusqu_a) = jusqu_a {
             let a_reprendre: Vec<Annonce> = releve.trouves.iter().filter(|r| !est_connu(&connus, r) && !vus.contains(r)).cloned().collect();
@@ -1171,38 +1356,15 @@ pub fn relever_retours(
     Ok(releve)
 }
 
-/// Les retours de l'API DPAE -- UN AUTRE SERVICE que celui de la DSN, ses archives sont dans `retours/dpae/`. `flux` : le
-/// seul chemin documente (la FAQ) quand on connait l'idflux ; sinon la consultation par plage, sur le canal `dpae`.
-/// `client` : le client Urssaf, avec son mot de passe ; `None` dans le monde : aucun mot de passe n'est pose. Le chemin
-/// par flux n'avance pas le releve complet (`ReleveComplet`) : il ne lit pas une plage.
-pub fn relever_retours_dpae(
-    ctx: &Contexte,
-    branchement: Branchement,
-    plage: PlageDuReleve,
-    tout: bool,
-    flux: Option<&IdDeFlux>,
-    client: Option<Client>,
-    suites: &mut Suites,
-) -> R<Releve> {
-    match branchement {
-        Branchement::Message(_) => return Ok(Releve::vide()),
-        Branchement::Simulateur => {
-            let mut r = Releve::vide();
-            r.rattaches = rattacher_simulation(ctx, suites)?;
-            return Ok(r);
-        }
-        Branchement::Monde => {}
-    }
-    let Some(mut client) = client else {
-        let mut r = Releve::vide();
-        r.plateforme_non_lue.push(format!("Le mot de passe de {} n'est pas posé : le poser dans Configuration › Mots de passe.", CanalDesRetours::Dpae.service_du_mot_de_passe()));
-        return Ok(r);
-    };
-    let Some(flux) = flux else {
-        return relever_retours(ctx, branchement, plage, tout, Some(client), CanalDesRetours::Dpae, suites);
-    };
+/// Les retours d'un flux de l'API DPAE -- UN AUTRE SERVICE que celui de la DSN, ses archives sont dans `retours/dpae/` --,
+/// ranges. Il n'avance pas le releve complet (`ReleveComplet`) : il ne lit pas une plage.
+fn ranger_le_flux(ctx: &Contexte, flux: &IdDeFlux, mut lu: ReleveLu, suites: &mut Suites) -> R<Releve> {
     let mut r = Releve::vide();
-    let trouves = client.authentifier().and_then(|_| client.lister_retours_du_flux(flux));
+    let liste = match lu.listes.pop() {
+        Some((_, l)) => l,
+        None => Err(Panne::from(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la liste du flux n'a pas été demandée."))),
+    };
+    let trouves = std::mem::replace(&mut lu.authentification, Ok(())).and(liste);
     match trouves {
         Ok(t) => r.trouves = t,
         Err(p) if p.est_api() => {
@@ -1220,7 +1382,14 @@ pub fn relever_retours_dpae(
         let Some(url) = piece_a_telecharger(&x, CanalDesRetours::Dpae) else { continue };
         let piece = match piece_deja_la(&ctx.racine, CanalDesRetours::Dpae, &x)? {
             Some(piece) => Ok(piece),
-            None => telecharger_et_archiver(ctx, &mut client, CanalDesRetours::Dpae, &x, &url),
+            None => match lu.prendre(&x) {
+                Some(piece) => archiver_la_piece(ctx, CanalDesRetours::Dpae, &x, piece),
+                // Une piece que le transport n'a pas demandee (son archive etait la quand il est parti) reste neuve.
+                None => {
+                    rates.push(x);
+                    continue;
+                }
+            },
         };
         match piece {
             Ok((contenu, chemin)) => r.archives.push(RetourArchive { retour: x, chemin, contenu }),

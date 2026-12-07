@@ -134,31 +134,39 @@ fn repondu_aussitot(ctx: &Contexte, joue: bool, ligne: Ligne, suites: &mut Suite
     })
 }
 
-/// Depose une DSN. `ordre_test` : l'ordre auquel un essai de mensuelle part en annule-et-remplace (`None` : celui du
-/// fichier). `environnement` : `production`, ou la plate-forme d'essai de l'editeur. `porte` : celle que la route a
-/// ouverte avant de rien faire (`Branchement::ouvrir_le_depot`). `en_tete` : ce que le moteur a mis dans son en-tete
-/// (nature, type, ordre, etablissement), que la ligne du journal retient ; `apercu` : les octets lus, pour leur seul
-/// contenu (versements, salaries, PAS sur la grille).
-#[allow(clippy::too_many_arguments)]
-pub fn deposer_dsn(
-    ctx: &Contexte,
-    porte: &Porte,
-    d: &Depot,
-    en_tete: &TraceDeLaDsn,
-    apercu: &DsnLue,
-    environnement: EnvironnementNetEntreprises,
-    ordre_test: Option<droit::natures::NumeroDOrdre>,
-    suites: &mut Suites,
-) -> R<DepotFait> {
-    let deja = crate::etats::deja_depose(&crate::journal::lu(&ctx.racine)?.lignes, Acte::Dsn, &socle::fichiers::Empreinte::des_octets(d.octets).courte());
-    let joue = porte.joue();
-    let envoi = || -> R<String> {
-        let au_jour = match porte {
-            Porte::Simulateur => return reponse_fictive(Acte::Dsn, d.mode),
-            Porte::Monde(au_jour) => au_jour,
+/// CE QU'UN DEPOT EMPORTE AU RESEAU, et rien de la compagnie : joue par le simulateur, ou, dans le monde, le client et son
+/// mot de passe, et les octets tels qu'ils partent (ou ce qui les a empeches de se preparer : le depot echoue alors sans
+/// reseau, et se note au rangement).
+pub enum DepotADemander {
+    Joue { quoi: Acte, mode: Mode },
+    Monde { au_jour: crate::branchement::AuJourDuJour, client: Option<Client>, contenu: R<Vec<u8>>, forme: &'static str },
+}
+
+impl DepotADemander {
+    /// LE TRANSPORT : la reponse de l'organisme, ou ce qui a empeche le depot.
+    pub fn transporter(self) -> R<String> {
+        let (au_jour, client, contenu, forme) = match self {
+            DepotADemander::Joue { quoi, mode } => return reponse_fictive(quoi, mode),
+            DepotADemander::Monde { au_jour, client, contenu, forme } => (au_jour, client, contenu, forme),
         };
-        let mut client = Client::dsn(ctx, environnement, d.motdepasse.clone());
+        let mut client = client.ok_or_else(|| erreur(Classe::Refuse, "client absent"))?;
         client.authentifier().map_err(Panne::en_echec)?;
+        let contenu = contenu?;
+        let url = client.adresses.depot.clone();
+        let (reponse, _type) = client.deposer_octets(&au_jour, &url, &contenu, forme).map_err(Panne::en_echec)?;
+        Ok(reponse)
+    }
+}
+
+/// La demande d'une DSN. `ordre_test` : l'ordre auquel un essai de mensuelle part en annule-et-remplace (`None` : celui du
+/// fichier). `environnement` : `production`, ou la plate-forme d'essai de l'editeur. `porte` : celle que la route a
+/// ouverte avant de rien faire (`Branchement::ouvrir_le_depot`).
+pub fn demande_dsn(ctx: &Contexte, porte: Porte, d: &Depot, environnement: EnvironnementNetEntreprises, ordre_test: Option<droit::natures::NumeroDOrdre>) -> DepotADemander {
+    let au_jour = match porte {
+        Porte::Simulateur => return DepotADemander::Joue { quoi: Acte::Dsn, mode: d.mode },
+        Porte::Monde(au_jour) => au_jour,
+    };
+    let contenu = (|| -> R<Vec<u8>> {
         // La verification est refaite ici : la derniere porte avant le reseau.
         depot::verifier(&depot::lire_ce_qui_part(d.octets)?, d.mode, true)?;
         let mut contenu = d.octets.to_vec();
@@ -168,12 +176,37 @@ pub fn deposer_dsn(
                 contenu = depot::renumeroter(&contenu, n)?;
             }
         }
-        let url = client.adresses.depot.clone();
-        let (reponse, _type) = client.deposer_octets(au_jour, &url, &contenu, "dsn").map_err(Panne::en_echec)?;
-        Ok(reponse)
-    };
+        Ok(contenu)
+    })();
+    DepotADemander::Monde { au_jour, client: Some(Client::dsn(ctx, environnement, d.motdepasse.clone())), contenu, forme: "dsn" }
+}
+
+/// La demande d'une DPAE : `contenu`, le fichier tel qu'il part (bascule en test faite) ; `client` : le client Urssaf,
+/// identifiants deja verifies (le monde seulement).
+pub fn demande_dpae(porte: Porte, d: &Depot, contenu: &[u8], client: Option<Client>) -> DepotADemander {
+    match porte {
+        Porte::Monde(au_jour) => DepotADemander::Monde { au_jour, client, contenu: Ok(contenu.to_vec()), forme: "dpae" },
+        Porte::Simulateur => DepotADemander::Joue { quoi: Acte::Dpae, mode: d.mode },
+    }
+}
+
+/// Range le depot d'une DSN : la reponse `reponse` archivee, la ligne au journal, quoi qu'il arrive. `en_tete` : ce que
+/// le moteur a mis dans son en-tete (nature, type, ordre, etablissement), que la ligne du journal retient ; `apercu` : les
+/// octets lus, pour leur seul contenu (versements, salaries, PAS sur la grille) ; `joue` : le simulateur a repondu.
+#[allow(clippy::too_many_arguments)]
+pub fn ranger_dsn(
+    ctx: &Contexte,
+    joue: bool,
+    d: &Depot,
+    en_tete: &TraceDeLaDsn,
+    apercu: &DsnLue,
+    ordre_test: Option<droit::natures::NumeroDOrdre>,
+    reponse: R<String>,
+    suites: &mut Suites,
+) -> R<DepotFait> {
+    let deja = crate::etats::deja_depose(&crate::journal::lu(&ctx.racine)?.lignes, Acte::Dsn, &socle::fichiers::Empreinte::des_octets(d.octets).courte());
     let preuve = Some(d.preuve.to_string());
-    let reponse = match envoi() {
+    let reponse = match reponse {
         Ok(r) => r,
         Err(e) => {
             let detail = DetailDsn { preuve, erreur: Some(e.classe_notee().into()), repetition: d.repetition.cloned(), nature_declaration: Some(en_tete.nature), ordre: Some(en_tete.ordre), evenement: d.evenement, ..DetailDsn::nouveau(false) };
@@ -212,35 +245,11 @@ pub fn deposer_dsn(
     Ok(DepotFait { quoi: Acte::Dsn, mois: d.mois, mode: d.mode, reponse, flux, trace: Some(trace), ligne, deja, repetition: d.repetition.cloned(), suites: Vec::new() })
 }
 
-/// Depose une DPAE. `contenu` : le fichier tel qu'il part (bascule en test faite) ; `embauches` : ce qu'elle declare
-/// (salarie, numero du contrat, premier jour, fin) ; `client` : le client Urssaf, identifiants deja verifies (le monde
-/// seulement) ; `deja` : le depot precedent du meme fichier ; `porte` : celle que la route a ouverte
-/// (`Branchement::ouvrir_le_depot`).
-pub fn deposer_dpae(
-    ctx: &Contexte,
-    porte: &Porte,
-    d: &Depot,
-    contenu: &[u8],
-    embauches: Vec<EmbaucheDeclaree>,
-    client: Option<&mut Client>,
-    deja: Option<Ligne>,
-    suites: &mut Suites,
-) -> R<DepotFait> {
-    let joue = porte.joue();
-    let mut client = client;
-    let mut envoi = || -> R<String> {
-        let au_jour = match porte {
-            Porte::Simulateur => return reponse_fictive(Acte::Dpae, d.mode),
-            Porte::Monde(au_jour) => au_jour,
-        };
-        let c: &mut Client = client.as_deref_mut().ok_or_else(|| erreur(Classe::Refuse, "client absent"))?;
-        c.authentifier().map_err(Panne::en_echec)?;
-        let url = c.adresses.depot.clone();
-        let (reponse, _type) = c.deposer_octets(au_jour, &url, contenu, "dpae").map_err(Panne::en_echec)?;
-        Ok(reponse)
-    };
+/// Range le depot d'une DPAE : `embauches`, ce qu'elle declare (salarie, numero du contrat, premier jour, fin) ; `deja` :
+/// le depot precedent du meme fichier ; `joue` : le simulateur a repondu.
+pub fn ranger_dpae(ctx: &Contexte, joue: bool, d: &Depot, embauches: Vec<EmbaucheDeclaree>, deja: Option<Ligne>, reponse: R<String>, suites: &mut Suites) -> R<DepotFait> {
     let preuve = Some(d.preuve.to_string());
-    let reponse = match envoi() {
+    let reponse = match reponse {
         Ok(r) => r,
         Err(e) => {
             let detail = DetailDpae { preuve, erreur: Some(e.classe_notee().into()), repetition: d.repetition.cloned(), ..DetailDpae::nouveau(false, false) };

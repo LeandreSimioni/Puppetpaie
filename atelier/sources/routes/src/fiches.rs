@@ -1045,7 +1045,7 @@ fn demander_taux(ctx: &Contexte, c: ChargeDemanderTaux, motdepasse: Option<&socl
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let paies = crate::gestes::depot_acte::paies_a_venir_du_salarie(ctx, compagnie, &salarie);
     let mois = engagement::etats::mois_present(ctx);
-    let dit = crate::gestes::depot_acte::deposer_les_amorcages(ctx, compagnie, mois, paies, mode, preuve.as_ref(), INTERFACE, "", "");
+    let dit = crate::gestes::depot_acte::deposer_les_amorcages(&crate::UneMarche(ctx), mois, paies, mode, preuve.as_ref(), INTERFACE, "", "");
     let phrase = match dit.is_empty() {
         true => socle::phrase!("Taux de PAS non demandé pour {} : aucune de ses paies n'attend de taux.", qui),
         false => socle::phrase!("{}", dit.join(" ")),
