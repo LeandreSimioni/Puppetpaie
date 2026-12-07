@@ -400,12 +400,12 @@ pub fn jours_qui_allongent(fin: Jour, jours: Duree<EnJours>, periodes: &[Periode
 pub struct Position {
     pub constantes: Constantes,
     /// Le plafond de l'enseignement a la fin de la fenetre (`plafond_enseignement`), ou son refus.
-    pub plafond_enseignement: R<Heures>,
+    plafond_enseignement: R<Heures>,
     pub salarie: IdSalarie,
     pub periode: Periode,
     pub libelle_fenetre: String,
     pub engagements: Vec<Declare>,
-    /// Pour le plafond d'enseignement (age a la fin de la fenetre).
+    /// La date de naissance du salarie, que l'archive des droits dit (`routes::archives`).
     pub date_naissance: Option<Jour>,
     /// Les periodes indemnisees de la personne (`avec_les_periodes`) ; une compagnie n'en connait aucune.
     pub periodes: Vec<PeriodeIndemnisee>,

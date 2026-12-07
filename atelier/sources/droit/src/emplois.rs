@@ -286,8 +286,13 @@ impl CodeEmploi {
     }
 
     /// Le metier d'un code de la nomenclature ou propre au catalogue : celui du catalogue, sinon celui de la nomenclature.
-    /// Il ne lit rien de la compagnie : un code qu'elle a cree se lit par `metier`.
+    /// Il ne lit rien de la compagnie : un code qu'elle a cree se lit par `metier`, et se refuse ici comme la-bas quand
+    /// on ne le lui donne pas.
     pub fn du_catalogue_ou_de_la_nomenclature(&self) -> R<Metier> {
+        if self.numero_cree().is_some() {
+            return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Metiers)
+                .refus(socle::echec::Classe::Manque, format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
+        }
         if let Some((_, f)) = base()?.emplois.iter().find(|(c, _)| c == self) {
             return Ok(Metier::du_catalogue(self, f));
         }
