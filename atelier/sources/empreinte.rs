@@ -1,8 +1,8 @@
 // L'EMPREINTE DES SOURCES, que les `build.rs` de l'espace incluent (`include!`), et que le binaire de l'atelier refait a
 // son lancement pour savoir s'il a ete compile sur les sources presentes (`atelier::fraicheur`) : FNV-1a 64 bits sur les
 // fichiers des sources de la crate et de celles dont elle depend (`dossiers_des_sources`, lues dans les manifestes), sur
-// les donnees livrees et sur le verrou de l'espace, dans l'ordre des noms ; chaque dossier, chaque manifeste et le verrou refont l'empreinte quand
-// ils changent. Les noms sont relatifs au dossier de la crate (`base`) : la meme empreinte, d'ou qu'on la calcule. Un
+// les fichiers qu'elles rangent dans le programme (`ranges_par`) et sur le verrou de l'espace, dans l'ordre des noms ;
+// chaque dossier, chaque fichier range, chaque manifeste et le verrou refont l'empreinte quand ils changent. Les noms sont relatifs au dossier de la crate (`base`) : la meme empreinte, d'ou qu'on la calcule. Un
 // dossier ou un fichier qui ne se lit pas arrete le calcul en le disant : une empreinte qui l'aurait saute ne dirait plus
 // ce qui est compile.
 
@@ -28,8 +28,7 @@ fn fichiers(base: &std::path::Path, dossier: &std::path::Path, out: &mut Vec<std
 }
 
 /// LES DOSSIERS QUE LA MARQUE COUVRE, lus dans les manifestes : les sources (`src`) de chaque crate de l'espace dont la
-/// crate `base` depend, de proche en proche, dans l'ordre ou ses manifestes les nomment, puis les siennes, puis les
-/// donnees livrees (`DONNEES_LIVREES`). `noter` :
+/// crate `base` depend, de proche en proche, dans l'ordre ou ses manifestes les nomment, puis les siennes. `noter` :
 /// dire a Cargo de refaire la marque quand un manifeste change (un `build.rs`).
 fn dossiers_des_sources(base: &std::path::Path, noter: bool) -> Vec<std::path::PathBuf> {
     let mut crates = vec![std::path::PathBuf::from(".")];
@@ -50,13 +49,40 @@ fn dossiers_des_sources(base: &std::path::Path, noter: bool) -> Vec<std::path::P
     }
     let mut dossiers: Vec<std::path::PathBuf> = crates[1..].iter().map(|c| c.join("src")).collect();
     dossiers.push(std::path::PathBuf::from("src"));
-    dossiers.push(std::path::PathBuf::from(DONNEES_LIVREES));
     dossiers
 }
 
-/// LES DONNEES LIVREES (`logiciel/donnees/`, relatif au dossier d'une crate) : le socle et le droit en rangent dans le
-/// programme (`include_str!`, `socle::forme::livree`) ; elles sont des sources comme le code, et la marque les couvre.
-const DONNEES_LIVREES: &str = "../../../logiciel/donnees";
+/// LES FICHIERS QU'UNE SOURCE RANGE DANS LE PROGRAMME : le chemin ecrit de chacun de ses `include_str!("…")` et
+/// `include_bytes!("…")`, relatif au dossier de la source comme le compilateur le lit, rendu ici relatif a `base`. Ce que
+/// le programme porte est une source comme le code ; ce qu'il ne porte pas (un fichier pose a cote, lu a l'execution,
+/// comme ceux que la publication ecrit dans `logiciel/donnees/`) n'est pas dans la marque.
+fn ranges_par(source: &std::path::Path, texte: &str) -> Vec<std::path::PathBuf> {
+    let dossier = source.parent().unwrap_or(std::path::Path::new(""));
+    let mut v = Vec::new();
+    for ouverture in ["include_str!(\"", "include_bytes!(\""] {
+        for morceau in texte.split(ouverture).skip(1) {
+            if let Some((chemin, _)) = morceau.split_once('"') {
+                v.push(sans_detour(&dossier.join(chemin)));
+            }
+        }
+    }
+    v
+}
+
+/// Le chemin `p` sans `.` ni `x/..` : un fichier range se nomme d'une seule facon, quelle que soit la source qui le range.
+fn sans_detour(p: &std::path::Path) -> std::path::PathBuf {
+    let mut v: Vec<std::path::Component> = Vec::new();
+    for c in p.components() {
+        match c {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir if matches!(v.last(), Some(std::path::Component::Normal(_))) => {
+                v.pop();
+            }
+            c => v.push(c),
+        }
+    }
+    v.iter().collect()
+}
 
 /// Les crates de l'espace dont un manifeste depend : le dernier element du `path` de chaque dependance de ses tables
 /// `[dependencies]` (et `[target.….dependencies]`). Celles de ses essais (`[dev-dependencies]`) et de sa construction
@@ -89,6 +115,19 @@ fn empreinte_des_sources(base: &std::path::Path, verrou: &str, noter: bool) -> u
     for d in &dossiers {
         fichiers(base, d, &mut liste);
     }
+    let mut ranges: Vec<std::path::PathBuf> = Vec::new();
+    for p in liste.iter().filter(|p| p.extension().is_some_and(|e| e == "rs")) {
+        let texte = std::fs::read_to_string(base.join(p)).unwrap_or_else(|e| illisible(&base.join(p), e));
+        ranges.extend(ranges_par(p, &texte));
+    }
+    ranges.sort();
+    ranges.dedup();
+    if noter {
+        for r in &ranges {
+            println!("cargo:rerun-if-changed={}", r.display());
+        }
+    }
+    liste.extend(ranges);
     liste.push(std::path::PathBuf::from(verrou));
     let mut h: u64 = 0xcbf29ce484222325;
     for p in &liste {

@@ -40,7 +40,10 @@ pub fn visees() -> R<Vec<ConventionVisee>> {
 #[cfg(test)]
 #[test]
 fn aucune_convention_n_est_visee_deux_fois() {
-    let v = visees().unwrap_or_else(|e| panic!("{}", e));
+    let v = match visees() {
+        Ok(v) => v,
+        Err(e) => panic!("{}", e),
+    };
     for (i, c) in v.iter().enumerate() {
         assert!(!v[..i].iter().any(|a| a.idcc == c.idcc), "{} La convention {} y est deux fois.", ILLISIBLE, c.idcc);
     }

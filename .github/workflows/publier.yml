@@ -20,6 +20,8 @@
 # LES TROIS SYSTEMES PARTENT TOUJOURS (Leandre, 28/11/2026 : « publier simple ») : `derniere.json` les nomme, et
 # l'archive de tous les systemes le dit (`systemes`).
 #
+#   0. relever        (Linux) releve les tables des missions du jour, avant toute compilation (le moteur les range
+#                     dans le programme) ; fabriquer et fabriquer-mac les prennent.
 #   1. fabriquer      (Linux) compile le moteur Linux, qui refait et marque les fictives livrees et en ecrit le
 #                     catalogue (`moteur maj --marquer-fictives`) et signera (toujours) ; puis la fenetre et le moteur
 #                     Windows (atelier/installeur/construire.sh, MinGW), pose la fenetre neuve dans `logiciel/`, fabrique
@@ -63,7 +65,32 @@ env:
   DEPOT: LeandreSimioni/PuppetPaie
 
 jobs:
+  # LES TABLES DES MISSIONS A L'ETRANGER (`moteur-atelier releve-missions`, atelier/src/releve/missions.rs, par le binaire
+  # de l'atelier que le depot garde compile : rien de l'atelier ne se compile a la publication) : les indemnites
+  # journalieres et les taux de chancellerie de la DGFiP du jour, relevees et relues avant de livrer. Le moteur les range
+  # dans le programme (`droit::missions`, `include_str!`) : elles se relevent une fois, avant toute compilation, et les
+  # memes partent dans chaque systeme. Une paie passee ne change pas : son empreinte ne retient que les valeurs de ses
+  # jours. Le site injoignable, la table du depot part.
+  relever:
+    if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Les tables des missions a l'etranger
+        run: |
+          atelier/sources/atelier/bin/linux/moteur-atelier releve-missions atelier/reference/sources logiciel/donnees \
+            || echo "::warning::Les tables des missions n'ont pas ete relevees : celles du depot partent."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: missions
+          path: logiciel/donnees/missions/
+          if-no-files-found: error
+          retention-days: 1
+
   fabriquer:
+    needs: relever
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
@@ -126,19 +153,16 @@ jobs:
           printf '%s' "$APPLICATION" > logiciel/donnees/google-application.json
           jq -e 'length > 0' logiciel/donnees/google-application.json >/dev/null || { echo "::error::PUPPETPAIE_GOOGLE_APPLICATION n'est pas un JSON lisible."; exit 1; }
 
+      # Les tables des missions du jour (`relever`), avant toute compilation : le moteur les range dans le programme.
+      - uses: actions/download-artifact@v4
+        with:
+          name: missions
+          path: logiciel/donnees/missions
+
       # Le moteur Linux : il signe (toujours), il marque les fictives avant l'installeur, et il ouvre la page dans le
       # navigateur sur un Linux sans WebKitGTK.
       - name: Le moteur Linux
         run: cargo build --release --locked --manifest-path atelier/sources/moteur/Cargo.toml --bin moteur
-
-      # LES TABLES DES MISSIONS A L'ETRANGER (`moteur-atelier releve-missions`, atelier/src/releve/missions.rs, par le
-      # binaire de l'atelier que le depot garde compile : rien de l'atelier ne se compile a la publication) : les indemnites
-      # journalieres et les taux de chancellerie de la DGFiP du jour, relevees et relues avant de livrer. Une paie passee ne
-      # change pas : son empreinte ne retient que les valeurs de ses jours. Le site injoignable, la table du depot part.
-      - name: Les tables des missions a l'etranger
-        run: |
-          atelier/sources/atelier/bin/linux/moteur-atelier releve-missions atelier/reference/sources logiciel/donnees \
-            || echo "::warning::Les tables des missions n'ont pas ete relevees : celles du depot partent."
 
       # LE TABLEAU DES CONVENTIONS DE L'ACCUEIL DE PUPPETPAIE.FR (`moteur-atelier conventions-accueil`,
       # atelier/src/conventions_accueil.rs, par le meme binaire de l'atelier) : le titre et la liste de la section des
@@ -249,12 +273,19 @@ jobs:
   # deux sortes de Mac (Intel et Apple : l'ancien flux « Moteur Rust », retire le 15/10/2026, faisait ainsi le moteur).
   # Ni secret ni version : le numero est dans `logiciel/VERSION`, que `fabriquer` ecrit et que `publier` rassemble.
   fabriquer-mac:
+    needs: relever
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
     runs-on: macos-latest
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/../cible
     steps:
       - uses: actions/checkout@v4
+
+      # Les tables des missions du jour (`relever`), les memes que Linux et Windows : le moteur les range dans le programme.
+      - uses: actions/download-artifact@v4
+        with:
+          name: missions
+          path: logiciel/donnees/missions
 
       - name: Chaine Rust et cibles Mac (Intel et Apple)
         run: |

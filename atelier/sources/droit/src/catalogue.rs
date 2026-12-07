@@ -808,7 +808,10 @@ const RUBRIQUES_LIVREES: &str = include_str!("../../../../logiciel/donnees/rubri
 #[cfg(test)]
 #[test]
 fn les_rubriques_livrees_se_tiennent() {
-    let b: Base = socle::forme::lire_texte(RUBRIQUES_LIVREES, "rubriques-base.json").unwrap_or_else(|e| panic!("{}", e));
+    let b: Base = match socle::forme::lire_texte(RUBRIQUES_LIVREES, "rubriques-base.json") {
+        Ok(b) => b,
+        Err(e) => panic!("{}", e),
+    };
     if let Err(e) = verifiee(&b) {
         panic!("{}", e);
     }

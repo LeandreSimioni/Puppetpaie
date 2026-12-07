@@ -6,8 +6,8 @@
 //!
 //! Chaque table relevee se depose entiere et datee dans `<sources>/dgfip-frais-de-mission/` ; la table livree
 //! (`<donnees>/missions/`) n'en garde que ce qu'une paie peut lire (`droit::missions::pour_les_paies`, depuis la plus
-//! ancienne annee dont un bareme est livre), relue comme le moteur la lit (`droit::missions::verifier`). « Publier » l'appelle avant de
-//! livrer (`.github/workflows/publier.yml`) : une installation recoit les taux du jour de la publication, et une paie
+//! ancienne annee dont un bareme est livre), relue comme le moteur la lit (`droit::missions::verifier`). « Publier » l'appelle avant toute
+//! compilation (`.github/workflows/publier.yml`, `relever`), puisque le moteur la range dans le programme : une installation recoit les taux du jour de la publication, et une paie
 //! passee ne change pas, son empreinte ne retenant que les valeurs de ses jours.
 
 use std::path::Path;
