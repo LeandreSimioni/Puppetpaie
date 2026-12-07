@@ -30,6 +30,7 @@ atelier = ["routes/atelier"]
 socle = { path = "../socle" }
 droit = { path = "../droit" }
 engagement = { path = "../engagement" }
+mur = { path = "../mur" }
 serde = { workspace = true }
 # L'empreinte d'un fichier (deja liee par la fabrique de PDF).
 sha2 = { workspace = true }

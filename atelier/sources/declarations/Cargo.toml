@@ -13,6 +13,7 @@ publish = false
 socle = { path = "../socle" }
 droit = { path = "../droit" }
 engagement = { path = "../engagement" }
+mur = { path = "../mur" }
 # Le bordereau, le bulletin et le certificat Congés Spectacles que la DSN reprend.
 documents = { path = "../documents" }
 serde = { workspace = true }
