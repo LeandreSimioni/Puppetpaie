@@ -7,9 +7,11 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
+use droit::catalogue::{RubriquesDeLaCompagnie, RUBRIQUES_COMPAGNIE};
 use droit::contexte::{Contexte, FichierEffectifs, Lectures, LuDeLaCompagnie, EFFECTIFS, ENTREPRISE, ORGANISMES, SALARIES, SPECTACLES};
-use droit::fiche::NomDeFiche;
+use droit::fiche::{Idcc, NomDeFiche};
 use droit::organismes::{FichierOrganismes, Organismes};
+use droit::texte_de_convention::TexteDeLaConvention;
 use socle::date::Jour;
 use socle::echec::R;
 use socle::fichiers::CheminRelatif;
@@ -51,9 +53,9 @@ pub fn lu(racine: &Path) -> R<Arc<LuDeLaCompagnie>> {
         let (effectifs, effectifs_lus) = notee(racine, || effectifs_lus(racine))?;
         Ok(LuDeLaCompagnie {
             racine: racine.to_path_buf(),
-            entreprise: droit::fiche::lire_fiche_posee(&fiches[0], NomDeFiche::Entreprise)?,
-            salaries: droit::fiche::lire_fiche_posee(&fiches[1], NomDeFiche::Salarie)?,
-            spectacles: droit::fiche::lire_fiche_posee(&fiches[2], NomDeFiche::Spectacle)?,
+            entreprise: lire_fiche_posee(&fiches[0], NomDeFiche::Entreprise)?,
+            salaries: lire_fiche_posee(&fiches[1], NomDeFiche::Salarie)?,
+            spectacles: lire_fiche_posee(&fiches[2], NomDeFiche::Spectacle)?,
             effectifs,
             effectifs_lus,
             surcouches: surcouches(racine)?,
@@ -108,6 +110,40 @@ pub fn fichier_organismes(racine: &Path) -> R<Arc<FichierOrganismes>> {
         true => droit::fiche::lire_fichier(&p, ORGANISMES.texte()),
         false => Ok(FichierOrganismes::default()),
     })
+}
+
+/// LA LECTURE DES FICHES D'UNE COMPAGNIE, la seule (`config/entreprise.json` en `FicheEntrepriseDatee`,
+/// `config/salaries.json` en `Salaries`, `config/spectacles.json` en `Spectacles` ; `nom` dit laquelle) : le fichier
+/// d'une installation posee (`socle::forme::lire_fichier_pose_en_phrase`). Une valeur qu'une case ne lit plus est tenue
+/// pour non dite et se garde (`Datee::illisible`), une cle que la forme ne connait pas se garde et ne dit rien : ni l'une
+/// ni l'autre ne ferme la compagnie (`routes::non_lus` les dit). Un fichier qui n'est pas du JSON, ou dont la structure
+/// d'ensemble est fausse (une fiche qui n'est pas un objet, une case qui n'est pas une liste datee, un jour `depuis`
+/// illisible), se refuse en mots d'administrateur (`droit::fiche::refus_de_fiche_posee`) ; le detail technique va a part.
+pub fn lire_fiche_posee<T: serde::de::DeserializeOwned>(chemin: &Path, nom: NomDeFiche) -> R<T> {
+    socle::forme::lire_fichier_pose_en_phrase(chemin, |_cle, _detail| droit::fiche::refus_de_fiche_posee(nom))
+}
+
+/// `config/rubriques-compagnie.json` A CHANGER, lu du disque par l'ecriture (`routes::rubriques`) : le catalogue du geste
+/// (`droit::catalogue::catalogues`) a pu etre lu avant qu'une autre fenetre n'ecrive. Absent, il ne dit aucune rubrique.
+pub fn rubriques_de_la_compagnie(racine: &Path) -> R<RubriquesDeLaCompagnie> {
+    let p = RUBRIQUES_COMPAGNIE.dans(racine);
+    match socle::fichiers::existe(&p) {
+        true => droit::fiche::lire_fichier(&p, RUBRIQUES_COMPAGNIE.texte()),
+        false => Ok(RubriquesDeLaCompagnie::default()),
+    }
+}
+
+/// LE TEXTE DE LA CONVENTION `idcc` TEL QUE LE LOGICIEL L'ENVOIE, sous le dossier `conventions` du depot public
+/// (`droit::texte_de_convention::DOSSIER_DU_DEPOT`, au chemin ou il est servi, `servi_sous`), lu dans sa forme stricte ;
+/// aucun s'il n'y est pas. Le seul chemin vers le texte qu'une source cite sans fichier
+/// (`droit::source::TexteCite::Convention`) : l'atelier et le test des sources y lisent chaque article cite.
+pub fn texte_servi(conventions: &Path, idcc: &Idcc) -> R<Option<TexteDeLaConvention>> {
+    let chemin = conventions.join(droit::texte_de_convention::servi_sous(idcc));
+    match socle::fichiers::lire_texte(&chemin) {
+        Ok(t) => Ok(Some(socle::forme::lire_texte(&t, &format!("{} ne se lit pas.", chemin.display()))?)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(socle::echec::du_disque(&chemin, &e)),
+    }
 }
 
 /// LES ORGANISMES ET CONTRATS DE LA DSN a la date du contexte `ctx`, composes depuis les textes livres et la

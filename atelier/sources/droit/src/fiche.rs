@@ -2505,7 +2505,7 @@ macro_rules! fiche {
         /// Ses CLES NON LUES (`non_lues`) sont celles qu'une installation posee a pu ecrire dans le fichier et que la forme
         /// n'a plus : elles se lisent et ne disent rien (`socle::forme::NonLue`), pour que la compagnie s'ouvre apres sa
         /// mise a jour ; elles ne se reecrivent pas, et aucune charge ne les accepte (la fiche a un jour ne les a pas).
-        /// SES CLES INCONNUES (`cles_inconnues`) : dans le fichier d'une compagnie (`lire_fiche_posee`), une cle que la
+        /// SES CLES INCONNUES (`cles_inconnues`) : dans le fichier d'une compagnie (`mur::lire_fiche_posee`), une cle que la
         /// forme ne connait pas se garde telle qu'ecrite, ne dit rien, se reecrit telle quelle et se dit a l'editeur
         /// (`NonLu::Cle`) ; partout ailleurs (les donnees livrees), elle refuse la lecture (`socle::forme::ClesInconnues`).
         #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -2717,11 +2717,11 @@ pub trait FicheDatee: Clone + Default + PartialEq + Serialize + DeserializeOwned
     /// Chaque liste datee, sous son nom, a qui la regarde.
     fn voir_listes<V: VoirListe>(&self, v: &mut V);
 
-    /// Les cles que sa forme ne connait pas, gardees dans le fichier d'une compagnie (`lire_fiche_posee`).
+    /// Les cles que sa forme ne connait pas, gardees dans le fichier d'une compagnie (`mur::lire_fiche_posee`).
     fn cles_inconnues(&self) -> Vec<&str>;
 }
 
-/// CE QU'UNE FICHE D'UNE COMPAGNIE PORTE ET QUE LE MOTEUR NE LIT PAS (`lire_fiche_posee`) : rien ne ferme la compagnie,
+/// CE QU'UNE FICHE D'UNE COMPAGNIE PORTE ET QUE LE MOTEUR NE LIT PAS (`mur::lire_fiche_posee`) : rien ne ferme la compagnie,
 /// tout se garde dans le fichier tel qu'ecrit, et rien ne s'invente a sa place.
 #[derive(Debug, Clone, PartialEq)]
 pub enum NonLu {
@@ -2806,7 +2806,7 @@ pub trait VoirListe {
 
 /// UNE VALEUR DATEE : de tout temps sans `depuis`, ou a partir de ce jour ; `note` dit d'ou elle vient.
 ///
-/// UNE VALEUR ILLISIBLE (`illisible`) : dans le fichier d'une compagnie (`lire_fiche_posee`), une valeur que le type de
+/// UNE VALEUR ILLISIBLE (`illisible`) : dans le fichier d'une compagnie (`mur::lire_fiche_posee`), une valeur que le type de
 /// la case ne lit plus (ecrite par une version precedente ou a la main) : `valeur` est vide, et rien ne s'invente a sa
 /// place (ni la valeur d'avant, ni un defaut). AUCUN CALCUL NE LA VOIT : tant qu'elle est la, les routes de la compagnie
 /// ne font que la demander (`routes::redire`). Elle se garde telle qu'ecrite et se reecrit telle quelle, jusqu'a ce que
@@ -4319,21 +4319,10 @@ pub type Salaries = FichierDeFiches<IdSalarie, FicheSalarieDatee>;
 /// `config/spectacles.json`.
 pub type Spectacles = FichierDeFiches<IdSpectacle, FicheSpectacleDatee>;
 
-/// LA LECTURE DES FICHES D'UNE COMPAGNIE, la seule (`config/entreprise.json` en `FicheEntrepriseDatee`,
-/// `config/salaries.json` en `Salaries`, `config/spectacles.json` en `Spectacles` ; `nom` dit laquelle) : le fichier
-/// d'une installation posee (`socle::forme::lire_fichier_pose_en_phrase`). Une valeur qu'une case ne lit plus est tenue
-/// pour non dite et se garde (`Datee::illisible`), une cle que la forme ne connait pas se garde et ne dit rien : ni l'une
-/// ni l'autre ne ferme la compagnie (`non_lus` les dit). Un fichier qui n'est pas du JSON, ou dont la structure
-/// d'ensemble est fausse (une fiche qui n'est pas un objet, une case qui n'est pas une liste datee, un jour `depuis`
-/// illisible), se refuse en mots d'administrateur ; le detail technique va a part.
-pub fn lire_fiche_posee<T: DeserializeOwned>(chemin: &std::path::Path, nom: NomDeFiche) -> R<T> {
-    socle::forme::lire_fichier_pose_en_phrase(chemin, |_cle, _detail| refus_de_fiche_posee(nom))
-}
-
-/// Le refus des fiches d'une compagnie dont la structure ne se lit pas : quelles fiches, et le seul geste qui reste, le
-/// bouton « Un problème, une idée ? » de la page (`js/filet.js`). Ni le nom du fichier, ni celui d'une case, ni le detail
-/// technique : ils vont a part.
-fn refus_de_fiche_posee(nom: NomDeFiche) -> String {
+/// Le refus des fiches d'une compagnie dont la structure ne se lit pas (`mur::lire_fiche_posee`) : quelles fiches, et le
+/// seul geste qui reste, le bouton « Un problème, une idée ? » de la page (`js/filet.js`). Ni le nom du fichier, ni
+/// celui d'une case, ni le detail technique : ils vont a part.
+pub fn refus_de_fiche_posee(nom: NomDeFiche) -> String {
     let quelles = match nom {
         NomDeFiche::Entreprise => "La fiche de l'employeur ne se lit pas : elle n'a",
         NomDeFiche::Salarie => "Les fiches des salariés ne se lisent pas : elles n'ont",

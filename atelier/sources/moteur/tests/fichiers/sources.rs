@@ -139,10 +139,10 @@ fn fondements(v: &Value, chemin: &str, out: &mut Vec<(String, Fondement)>) {
 }
 
 /// LE TEXTE D'UN ARTICLE DE CONVENTION TEL QUE LA PAGE LE MONTRE, ses lignes, ses rangees et sa note jointes d'un blanc
-/// (`droit::texte_de_convention::a_plat`), dans le texte que le logiciel envoie (`texte_de_convention::servi`, sous
+/// (`droit::texte_de_convention::a_plat`), dans le texte que le logiciel envoie (`mur::texte_servi`, sous
 /// `conventions/` du depot) ; aucun si la convention n'est pas servie ou ne porte pas l'article.
 fn article_de_convention(lus: &mut HashMap<Idcc, Option<TexteDeLaConvention>>, idcc: &Idcc, article: &droit::dila::Kaliarti) -> Option<String> {
-    let texte = lus.entry(idcc.clone()).or_insert_with(|| droit::texte_de_convention::servi(&depot().join(droit::texte_de_convention::DOSSIER_DU_DEPOT), idcc).unwrap());
+    let texte = lus.entry(idcc.clone()).or_insert_with(|| mur::texte_servi(&depot().join(droit::texte_de_convention::DOSSIER_DU_DEPOT), idcc).unwrap());
     let a = texte.as_ref()?.article(article)?;
     Some(format!("{} {}", droit::texte_de_convention::a_plat(&a.blocs), droit::texte_de_convention::a_plat(&a.nota)))
 }

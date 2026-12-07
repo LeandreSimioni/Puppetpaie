@@ -13,3 +13,4 @@ publish = false
 socle = { path = "../socle" }
 droit = { path = "../droit" }
 engagement = { path = "../engagement" }
+serde = { workspace = true }

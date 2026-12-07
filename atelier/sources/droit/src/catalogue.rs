@@ -983,7 +983,7 @@ pub fn annexes() -> R<Annexes> {
 
 /// `config/rubriques-compagnie.json` : les rubriques propres a la compagnie, chacune une fiche datee (`RubriqueDatee`) :
 /// une rubrique livree qu'elle ajuste (son code est celui de la livree), une rubrique a elle, ou la copie d'une rubrique
-/// (`RubriqueDatee::copie_de`). Elle se lit par `lire` et s'ecrit par la route qui la change (`routes::rubriques`).
+/// (`RubriqueDatee::copie_de`). Elle se lit pour etre changee par `mur::rubriques_de_la_compagnie` et s'ecrit par la route qui la change (`routes::rubriques`).
 #[derive(Deserialize, serde::Serialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct RubriquesDeLaCompagnie {
@@ -1020,16 +1020,6 @@ fn nom_de_tout_temps(libelle: &str) -> Vec<Datee<String>> {
 }
 
 impl RubriquesDeLaCompagnie {
-    /// `config/rubriques-compagnie.json` A CHANGER, lu du disque par l'ecriture (`routes::rubriques`) : la
-    /// copie du geste (`lues`) a pu etre lue avant qu'une autre fenetre n'ecrive. Absent, il ne dit aucune rubrique.
-    pub fn lire(racine: &Path) -> R<RubriquesDeLaCompagnie> {
-        let p = RUBRIQUES_COMPAGNIE.dans(racine);
-        match socle::fichiers::existe(&p) {
-            true => crate::fiche::lire_fichier(&p, RUBRIQUES_COMPAGNIE.texte()),
-            false => Ok(RubriquesDeLaCompagnie::default()),
-        }
-    }
-
     /// LE NOM `libelle` EST-IL LIBRE au catalogue `catalogue` de la compagnie, sans egard a la casse (`sauf` : la
     /// rubrique qu'on renomme) ? Sinon la liste d'une ligne montrerait deux fois le meme nom : le refus dit lequel est pris.
     fn nom_libre(catalogue: &[Rubrique], libelle: &str, sauf: Option<&CodeDeRubrique>) -> R<()> {

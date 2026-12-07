@@ -103,7 +103,7 @@ que par la structure :
   une fiche ne la voit, et une saisie ne la pose pas. Une case retirée qu'une installation posée a pu écrire dans son
   fichier est une clé non lue de la fiche datée (la section `non_lues` de `fiche!`, une `socle::forme::NonLue`) : elle
   se lit et ne dit rien, pour que la compagnie s'ouvre après sa mise à jour ; elle ne se réécrit pas, et ni la plate ni
-  une charge ne l'ont. **Les fiches d'une compagnie se lisent par `droit::fiche::lire_fiche_posee`**, le fichier d'une
+  une charge ne l'ont. **Les fiches d'une compagnie se lisent par `mur::lire_fiche_posee`**, le fichier d'une
   installation posée (`socle::forme::lire_fichier_pose_en_phrase`) : une valeur datée que le type de sa case ne lit plus
   est illisible (`Datee::illisible`), jamais vide : elle se garde et se réécrit telle quelle, la compagnie s'ouvre, et le
   logiciel la demande (la route `valeurs-illisibles`, `routes::redire`) ; redite par `enregistrer-fiche`, saisie ou vide

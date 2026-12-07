@@ -1092,7 +1092,7 @@ pub fn textes_servis(dossier: &Path) -> R<Vec<TexteDeLaConvention>> {
     idccs.sort();
     let mut out = Vec::new();
     for idcc in idccs {
-        if let Some(t) = droit::texte_de_convention::servi(dossier, &idcc)? {
+        if let Some(t) = mur::texte_servi(dossier, &idcc)? {
             out.push(t);
         }
     }

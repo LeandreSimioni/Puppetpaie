@@ -1483,7 +1483,7 @@ fn redire(lectures: &Lectures) {
 }
 
 /// CE QUE LE CALCUL LIT DU DOSSIER DE LA COMPAGNIE, lu d'avance par le mur (`mur::lu`), une fois par geste : les fiches
-/// telles qu'ecrites, datees, lues par leur forme (`fiche::lire_fiche_posee`), ses effectifs ecrits
+/// telles qu'ecrites, datees, lues par leur forme (`mur::lire_fiche_posee`), ses effectifs ecrits
 /// (`config/effectifs.json`) et les surcouches de son bareme (`config/baremes/<an>.json`), chacun avec ce que sa lecture a
 /// note (`Lectures`) ; un fichier qui ne se lit pas garde son refus, que seul le calcul qui en a besoin rend. Le
 /// `Contexte` s'en construit (`Contexte::de`) sans rien lire.

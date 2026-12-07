@@ -329,7 +329,7 @@ fn ecrire_la_barre(ctx: &Contexte, b: &RubriquesSousLaBarre) -> R<()> {
 }
 
 fn rubrique_copiee(ctx: &Contexte, c: RubriqueACopier) -> R<OngletDesRubriques> {
-    let mut r = RubriquesDeLaCompagnie::lire(&ctx.racine)?;
+    let mut r = mur::rubriques_de_la_compagnie(&ctx.racine)?;
     let libelle = c.libelle.to_string();
     r.copier(&variables_de_la_compagnie(&ctx.racine).catalogue(&ctx.aujourdhui)?, &c.copie_de, &libelle)?;
     let apres = ecrire_les_rubriques(ctx, &r)?;
@@ -345,7 +345,7 @@ fn rubrique_renommee(ctx: &Contexte, c: RubriqueARenommer) -> R<OngletDesRubriqu
     if actuel.is_some_and(|r| r.libelle.trim() == libelle.trim()) {
         return onglet(ctx, &avant, Some("Rien n'a changé.".to_string()));
     }
-    let mut r = RubriquesDeLaCompagnie::lire(&ctx.racine)?;
+    let mut r = mur::rubriques_de_la_compagnie(&ctx.racine)?;
     r.renommer(&cat, &c.code, &libelle)?;
     let apres = ecrire_les_rubriques(ctx, &r)?;
     onglet(ctx, &apres, Some(format!("Rubrique renommée : « {} ».", libelle.trim())))

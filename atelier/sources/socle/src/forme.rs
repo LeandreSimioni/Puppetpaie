@@ -622,7 +622,7 @@ impl Drop for EnFichierPose {
     }
 }
 
-/// LE FICHIER D'UNE INSTALLATION POSEE (les fiches de la compagnie : `droit::fiche::lire_fiche_posee`), lu comme
+/// LE FICHIER D'UNE INSTALLATION POSEE (les fiches de la compagnie : `mur::lire_fiche_posee`), lu comme
 /// `lire_fichier_en_phrase`, a ceci pres : la valeur d'une case qui n'a plus la forme de son type se garde telle
 /// quelle et ne dit rien (`LueOuIllisible`), une cle que la forme ne connait pas se garde et ne dit rien
 /// (`ClesInconnues`). Le logiciel est doux : une valeur qu'une version precedente ou une main a ecrite ne ferme pas la

@@ -63,7 +63,7 @@ pub(crate) fn globale(source: &dyn Source) -> R<String> {
 
 /// Le texte servi de la convention `idcc` sous `conventions`, qui doit y etre.
 fn texte(conventions: &Path, idcc: &Idcc) -> R<TexteDeLaConvention> {
-    droit::texte_de_convention::servi(conventions, idcc)?.ok_or_else(|| {
+    mur::texte_servi(conventions, idcc)?.ok_or_else(|| {
         refus!(
             "Le texte de la convention {} n'est pas sous {} : `moteur-atelier releve-conventions fichier {} {}` le fabrique.",
             idcc,

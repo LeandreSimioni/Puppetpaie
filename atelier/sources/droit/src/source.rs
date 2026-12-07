@@ -131,7 +131,7 @@ impl CheminDepose {
 ///   texte quand il en est un (`idcc` : un avenant transcrit a part) ;
 /// - `Convention` : un article du texte d'une convention collective, celui que le logiciel envoie
 ///   (`conventions/<forme>/<IDCC>.json`, `texte_de_convention`), nomme par son identifiant a la DILA. Il n'a pas de chemin :
-///   la convention et l'article suffisent a le trouver (`texte_de_convention::servi`), et ouvrent la convention a cet
+///   la convention et l'article suffisent a le trouver (`mur::texte_servi`), et ouvrent la convention a cet
 ///   article (`lus`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum TexteCite {
