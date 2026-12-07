@@ -1363,7 +1363,8 @@ fn dit_au_clic((mot, e): Rate) -> Echec {
 /// `maj/fictives-recues/` ; puis, venue, chaque fictive absente du poste s'y pose, et AUCUNE PRESENTE N'EST TOUCHEE ;
 /// remise a zero, seule la demandee est remplacee, ce qui est au poste garde (`installation::remplacer_la_fictive`).
 /// Le telechargement se fait sur un fil a part : chaque appel dit ou il en est, et l'issue se rend une fois ;
-/// `attendre_la_fin` (la ligne de commande, que rien ne relit) le fait sur place et rend l'issue. Poser les fictives
+/// `attendre_la_fin` (la ligne de commande, un processus par route, que rien ne relit) le fait sur place et rend
+/// l'issue. Poser les fictives
 /// recues est une marche (`socle::marche`). Dans le navigateur, c'est l'hote de l'onglet qui telecharge
 /// l'archive de la fictive (`<dossier>.tar.gz`, a cote du module) et la deballe ou le moteur la lui nomme
 /// (`socle::systeme::telecharger_par_l_hote`). Le DEPOT DE TRAVAIL (`.git` dans l'installation : les fictives s'y

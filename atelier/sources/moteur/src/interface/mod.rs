@@ -865,14 +865,15 @@ impl Fenetre {
             "simuler" => {
                 let racine = ouverte.ok_or_else(|| socle::echec::refus("Aucune compagnie n'est ouverte."))?;
                 use routes::scenario::{Genre, Geste};
-                // Rendre la compagnie simulee ecrit dans son dossier : une marche.
-                routes::marche(|| match enr {
-                    Some(e) => e.geste(|| {
+                // Rendre la compagnie simulee ecrit dans son dossier : une marche, prise sous le tour de l'enregistreur,
+                // dans le meme ordre que ses routes et son fond (`routes::scenario::Enregistreur`).
+                match enr {
+                    Some(e) => e.geste(|| routes::marche(|| {
                         routes::scenario::rendre_simulee(&racine)?;
                         Ok(((), Geste { compagnie: Some(e.compagnie(&racine)?), ..Geste::du_banc(Genre::Simuler) }))
-                    }),
-                    None => routes::scenario::rendre_simulee(&racine),
-                })?;
+                    }))?,
+                    None => routes::marche(|| routes::scenario::rendre_simulee(&racine))?,
+                }
                 self.ecrire("Banc d'essai : la compagnie devient une fictive aux envois simules.\n");
                 Ok(Atelier::Fait { ok: true })
             }

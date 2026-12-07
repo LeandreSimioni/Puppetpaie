@@ -804,10 +804,11 @@ fn mois_suivis(racine: &Path) -> R<Vec<Mois>> {
 /// Un passage de la file : l'etat garde, ou son refus.
 type Fait = R<Garde>;
 
-/// Ce qu'un passage de la file a fait : rendu l'etat garde, deja juste, ou refait le calcul.
+/// Ce qu'un passage de la file a fait : rien calcule (l'etat garde deja juste, ou la compagnie fermee), ou refait le
+/// calcul.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Passage {
-    DejaJuste,
+    SansCalcul,
     Refait,
 }
 
@@ -888,10 +889,9 @@ impl Fil {
         f
     }
 
-    /// QUI ATTEND UN ETAT LE FAIT LUI-MEME (`pomper`) : le fil n'a pas demarre, ou qui attend tient la marche
-    /// (`socle::marche`) -- le passage du fil en est une, et ne viendrait qu'apres elle : la marche n'attend rien.
+    /// Le fil n'a pas demarre : qui attend un etat le fait lui-meme (`pomper`).
     fn sans_fil(&self) -> bool {
-        !self.demarre.load(Ordering::SeqCst) || socle::marche::ici()
+        !self.demarre.load(Ordering::SeqCst)
     }
 
     /// SANS FIL, LE TRAVAIL SUIVANT, FAIT ICI par qui attend `cle` : le meme choix que le fil (`choisir`), le meme
@@ -1146,11 +1146,13 @@ impl FileDesEtats {
             let rendu = crate::marche(|| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 // La compagnie s'en est allee pendant que ce passage attendait son tour (`quitter`) : rien ne s'ecrit plus.
                 if self.verrou().arretee {
+                    // Rien n'a ete calcule : le journal des actions n'a rien a noter.
+                    passage.set(Passage::SansCalcul);
                     return Err(erreur(Classe::Refuse, "La compagnie a été fermée."));
                 }
                 let jour = jour()?;
                 if let Some((g, true)) = self.connu(cle, &jour) {
-                    passage.set(Passage::DejaJuste);
+                    passage.set(Passage::SansCalcul);
                     return Ok(g);
                 }
                 let ctx = crate::service::contexte_de_la_route(o, cle.route())?;
@@ -1264,11 +1266,9 @@ impl FileDesEtats {
                     if e.arretee || (e.attente.is_empty() && e.en_cours.is_none()) {
                         return Ok(e.mesure.take());
                     }
-                    // Un passage pris par le fil attend la marche qu'on tient : il viendra apres elle.
                     if self.fil.sans_fil() {
-                        match e.attente.front() {
-                            Some(c) => break *c,
-                            None => return Ok(e.mesure.take()),
+                        if let Some(c) = e.attente.front() {
+                            break *c;
                         }
                     }
                     e = repris(self.signal.wait(e));
@@ -1278,8 +1278,8 @@ impl FileDesEtats {
         }
     }
 
-    /// L'etat frais de `cle` : un passage commence apres cet appel, et l'on attend sa fin. Sans fil, ou dans une marche,
-    /// on fait le travail de la file jusqu'a lui (`Fil::pomper`).
+    /// L'etat frais de `cle` : un passage commence apres cet appel, et l'on attend sa fin, hors de toute marche (le passage
+    /// en est une). Sans fil, on fait le travail de la file jusqu'a lui (`Fil::pomper`).
     fn attendre(&self, cle: Cle) -> R<Garde> {
         let n = self.demander(cle, true);
         loop {

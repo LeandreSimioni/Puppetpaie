@@ -62,7 +62,7 @@ pub fn faire<T>(f: impl FnOnce() -> T) -> T {
 }
 
 /// Ce fil tient-il la marche ?
-pub fn ici() -> bool {
+fn ici() -> bool {
     ICI.with(Cell::get)
 }
 
