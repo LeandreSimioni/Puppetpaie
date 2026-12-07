@@ -1,12 +1,11 @@
 //! LES NOMENCLATURES DU BLOC « Arret de travail - S21.G00.60 » (`logiciel/donnees/arrets-base.json`) : motif de l'arret,
-//! motif de la reprise, subrogation. Leur forme est declaree ici et `bloc_60` est la seule fonction qui lit le fichier ;
+//! motif de la reprise, subrogation. Leur forme est declaree ici et `bloc_60` est la seule fonction qui le lit (rangé dans le programme) ;
 //! l'origine d'un arret et son maintien (`maintien::Origine::du_motif`), le bulletin (`engagement::imprevus::lignes_du_mois`),
 //! le signalement et la DSN (`declarations`), les obligations et la page des imprevus (le moteur) la lisent par elle.
 
 use crate::maintien::Origine;
 use crate::natures::codes_fermes;
 use socle::echec::R;
-use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
 
 codes_fermes! {
     /// LE MOTIF DE L'ARRET (S21.G00.60.001), la liste entiere de la norme (cahier technique DSN 2026.1,
@@ -122,10 +121,10 @@ impl<T: Clone> Nomenclature<T> {
     }
 }
 
-/// `arrets-base.json`, lu par sa forme (le texte est lu une fois tant qu'il ne change pas).
+/// `arrets-base.json`, rangé dans le programme, lu par sa forme une fois par processus.
 pub fn bloc_60() -> R<Bloc60> {
-    static CACHE: std::sync::OnceLock<FormeGardee<Bloc60>> = std::sync::OnceLock::new();
-    let b = forme_en_cache(&CACHE, &const { CheminRelatif::du_moteur("arrets-base.json") }, "Les codes du bloc arrêt de travail livrés avec le logiciel ne se lisent pas : le signaler au développeur.", Ok)?;
+    static CACHE: std::sync::OnceLock<std::sync::Arc<Bloc60>> = std::sync::OnceLock::new();
+    let b = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/arrets-base.json"), "Les codes du bloc arrêt de travail livrés avec le logiciel ne se lisent pas : le signaler au développeur.", Ok)?;
     Ok((*b).clone())
 }
 

@@ -25,7 +25,7 @@ use std::sync::{Arc, OnceLock};
 use serde::{Deserialize, Serialize};
 
 use socle::date::{Jour, Periode};
-use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
+use socle::fichiers::CheminRelatif;
 
 /// La table livree des organismes, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("organismes-base.json");
@@ -489,10 +489,10 @@ pub struct Niveau {
     pub famille: String,
 }
 
-/// LA LECTURE DE `donnees/organismes-base.json`, la seule, une fois par processus (`forme_en_cache`).
+/// LA LECTURE DE `donnees/organismes-base.json`, rangé dans le programme, la seule, une fois par processus.
 pub fn base() -> R<Arc<Base>> {
-    static CACHE: OnceLock<FormeGardee<Base>> = OnceLock::new();
-    forme_en_cache(&CACHE, &BASE, "La table livrée des organismes ne se lit pas : le signaler au développeur.", Ok)
+    static CACHE: OnceLock<Arc<Base>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/organismes-base.json"), "La table livrée des organismes ne se lit pas : le signaler au développeur.", Ok)
 }
 
 impl Base {

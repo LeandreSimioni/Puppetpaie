@@ -7,7 +7,7 @@ use crate::natures::{MotifDeRupture, Nature};
 use crate::source::Fondement;
 use serde::Deserialize;
 use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour, Periode};
-use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
+use socle::fichiers::CheminRelatif;
 
 /// Les regles livrees des contrats permanents, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("permanents-base.json");
@@ -660,8 +660,8 @@ const ILLISIBLE: &str = "Les règles des contrats permanents livrées avec le lo
 
 /// LA SEULE LECTURE DE `permanents-base.json` : sa forme.
 pub fn regles() -> R<Arc<Regles>> {
-    static CACHE: OnceLock<FormeGardee<Regles>> = OnceLock::new();
-    forme_en_cache(&CACHE, &BASE, ILLISIBLE, Ok)
+    static CACHE: OnceLock<Arc<Regles>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/permanents-base.json"), ILLISIBLE, Ok)
 }
 
 /// Le motif de suspension `code` (`suspensions.motifs`), s'il existe.

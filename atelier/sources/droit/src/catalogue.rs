@@ -9,7 +9,7 @@
 use serde::Deserialize;
 use crate::autre_revenu_brut::AutreElementDeRevenuBrut;
 use socle::echec::Lieu;
-use socle::fichiers::{dossier_du_code, repr};
+use socle::fichiers::repr;
 use socle::echec::R;
 use socle::grandeurs::Heures;
 use crate::fiche::{ChampsRubrique, Datee, FicheDatee, Piece, RubriqueDatee, VoirListe};
@@ -795,11 +795,27 @@ crate::source::forme_notee! {
 }
 
 /// `rubriques-base.json`, livre : ses rubriques livrees.
+#[cfg(test)]
 const RUBRIQUES_BASE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json");
 
+/// Le texte de `rubriques-base.json`, rangé dans le programme.
+const RUBRIQUES_LIVREES: &str = include_str!("../../../../logiciel/donnees/rubriques-base.json");
+
 /// Ce que `rubriques-base.json` doit tenir, au-dela de sa forme : la piece d'un salarie au mois est celle que le calcul
-/// compose, et une rubrique qui ne change pas le contrat est une rubrique livree, hors de cette piece.
-fn verifiee(b: Base) -> R<Base> {
+/// compose, et une rubrique qui ne change pas le contrat est une rubrique livree, hors de cette piece. Rangé dans le
+/// programme, le fichier ne change plus apres la compilation : il se controle dans la suite
+/// (`les_rubriques_livrees_se_tiennent`), avant qu'un binaire ne parte, et non a chaque lecture.
+#[cfg(test)]
+#[test]
+fn les_rubriques_livrees_se_tiennent() {
+    let b: Base = socle::forme::lire_texte(RUBRIQUES_LIVREES, "rubriques-base.json").unwrap_or_else(|e| panic!("{}", e));
+    if let Err(e) = verifiee(&b) {
+        panic!("{}", e);
+    }
+}
+
+#[cfg(test)]
+fn verifiee(b: &Base) -> R<()> {
     let faute = |cle: &str, detail: String| {
         socle::echec::refus_avec(
             "Les rubriques livrées avec le logiciel (rubriques-base.json) sont mal décrites : le signaler au développeur.".to_string(),
@@ -838,7 +854,7 @@ fn verifiee(b: Base) -> R<Base> {
             },
         ));
     }
-    Ok(b)
+    Ok(())
 }
 
 /// LA REGLE QUE SUIT LA RUBRIQUE `code` (`RegleDeRubrique`) : celle de son originale quand c'est une copie de la
@@ -888,7 +904,7 @@ pub fn ne_change_pas_le_contrat(regle: &RegleDeRubrique) -> R<bool> {
 /// de `rubriques-base.json` : le repeter, le jouer (un cachet de representation), ou rien de cela (`None` : tout autre
 /// travail, un frais, une prime, une rubrique de la compagnie, un code qu'aucune rubrique livree ne porte). Une copie
 /// fait ce que fait son originale (`Regles::de`). Ce que la livraison dit vaut a toute date et ne depend d'aucune
-/// compagnie : la livraison se lit une fois (`forme_en_cache`).
+/// compagnie : la livraison, rangée dans le programme, se lit une fois (`socle::forme::livree`).
 pub fn travail_du_spectacle(code: &RegleDeRubrique) -> R<Option<TravailDuSpectacle>> {
     let l = livree()?;
     Ok(if l.repetitions.contains(code) {
@@ -958,12 +974,11 @@ struct Livree {
     annexes: Annexes,
 }
 
-/// LA SEULE LECTURE DE `rubriques-base.json`, verifiee (`verifiee`) : une donnee livree, lue une fois par processus
-/// (`forme_en_cache`).
+/// LA SEULE LECTURE DE `rubriques-base.json` : une donnee livree, rangée dans le programme, lue une fois par processus
+/// (`socle::forme::livree`) ; elle se tient (`les_rubriques_livrees_se_tiennent`).
 fn livree() -> R<Arc<Livree>> {
-    static CACHE: OnceLock<socle::fichiers::FormeGardee<Livree>> = OnceLock::new();
-    socle::fichiers::forme_en_cache(&CACHE, &RUBRIQUES_BASE, "Les rubriques livrées avec le logiciel (rubriques-base.json) ne se lisent pas : le signaler au développeur.", |b: Base| {
-        let b = verifiee(b)?;
+    static CACHE: OnceLock<Arc<Livree>> = OnceLock::new();
+    socle::forme::livree(&CACHE, RUBRIQUES_LIVREES, "Les rubriques livrées avec le logiciel (rubriques-base.json) ne se lisent pas : le signaler au développeur.", |b: Base| {
         fn regles<T>(v: &[(CodeDeRubrique, T)]) -> Vec<RegleDeRubrique> {
             v.iter().map(|(c, _)| RegleDeRubrique(c.clone())).collect()
         }
@@ -1221,7 +1236,8 @@ fn construire_catalogue(base: &[(CodeDeRubrique, ChampsRubrique, Place)], lues: 
 
 /// Les rubriques disponibles a `jour` (la date de la periode payee : les rubriques de la compagnie sont datees), par
 /// libelle. `racine` est la racine des donnees de la compagnie (`ctx.racine`). Le catalogue de chaque epoque se
-/// construit une fois par geste (`Catalogues`) ; servi, il note quand meme ses deux feuilles au registre d'un calcul suivi.
+/// construit une fois par geste (`Catalogues`) ; servi, il note quand meme la feuille de la compagnie au registre d'un calcul
+/// suivi (les rubriques livrees sont rangees dans le programme : rien a noter).
 pub fn catalogue(racine: &Path, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
     socle::compteurs::compter(socle::compteurs::Compteur::CataloguesDesRubriques);
     let p = RUBRIQUES_COMPAGNIE.dans(racine);
@@ -1229,9 +1245,6 @@ pub fn catalogue(racine: &Path, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
     let catalogues = socle::forme::une_fois_par_geste(&p, || Catalogues::de(lues.clone()))?;
     if socle::fichiers::registre_ouvert() {
         socle::fichiers::est_dossier(racine);
-        let base = dossier_du_code().join("rubriques-base.json");
-        socle::fichiers::noter_existe(&base, true);
-        socle::fichiers::noter_si_besoin(&base);
         socle::fichiers::noter_existe(&p, lues.existe);
         if lues.existe {
             socle::fichiers::noter_si_besoin(&p);

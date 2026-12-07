@@ -12,7 +12,7 @@ use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use serde::{Deserialize, Serialize};
-use socle::fichiers::{forme_en_cache, repr, CheminRelatif, FormeGardee};
+use socle::fichiers::{repr, CheminRelatif};
 
 /// Le catalogue livre des emplois, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("emplois-base.json");
@@ -575,8 +575,18 @@ const CATALOGUE_ILLISIBLE: &str = "Le catalogue des métiers livré avec le logi
 
 /// LA SEULE LECTURE D'`emplois-base.json`.
 pub fn base() -> R<Arc<BaseEmplois>> {
-    static CACHE: OnceLock<FormeGardee<BaseEmplois>> = OnceLock::new();
-    forme_en_cache(&CACHE, &BASE, CATALOGUE_ILLISIBLE, BaseEmplois::tenue)
+    static CACHE: OnceLock<Arc<BaseEmplois>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/emplois-base.json"), CATALOGUE_ILLISIBLE, Ok)
+}
+
+/// Le catalogue livre se tient (`BaseEmplois::tenue`). Rangé dans le programme, il ne change plus apres la
+/// compilation : il se controle dans la suite, avant qu'un binaire ne parte.
+#[cfg(test)]
+#[test]
+fn le_catalogue_livre_se_tient() {
+    if let Err(e) = base().and_then(|b| b.tenue()) {
+        panic!("{}", e);
+    }
 }
 
 impl BaseEmplois {
@@ -584,7 +594,8 @@ impl BaseEmplois {
     /// ou un code que la table ART a ferme (`EmploiFt::fin`), a son code voisin (`FicheDuCatalogue::code_declare`), un
     /// code ouvert de la nomenclature ; un code ouvert de la nomenclature n'en a pas. Un emploi permanent (sans annexe) a
     /// un code propre au catalogue, et aucun code voisin : il n'en declare aucun.
-    fn tenue(self) -> R<BaseEmplois> {
+    #[cfg(test)]
+    fn tenue(&self) -> R<()> {
         let nomenclature = nomenclature()?;
         let ferme = |c: &CodeEmploi| nomenclature.emplois.get(c).is_some_and(EmploiFt::ferme);
         for (code, f) in &self.emplois {
@@ -607,14 +618,14 @@ impl BaseEmplois {
                 return Err(socle::echec::livree(&BASE, &format!("emplois.{}.complement_pcs_ese", code)));
             }
         }
-        Ok(self)
+        Ok(())
     }
 }
 
 /// LA SEULE LECTURE DE `nomenclature-emplois-ft.json`.
 pub fn nomenclature() -> R<Arc<Nomenclature>> {
-    static CACHE: OnceLock<FormeGardee<Nomenclature>> = OnceLock::new();
-    forme_en_cache(&CACHE, &NOMENCLATURE, "La nomenclature des emplois France Travail livrée avec le logiciel ne se lit pas : le signaler au développeur.", NomenclatureLue::lue)
+    static CACHE: OnceLock<Arc<Nomenclature>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/nomenclature-emplois-ft.json"), "La nomenclature des emplois France Travail livrée avec le logiciel ne se lit pas : le signaler au développeur.", NomenclatureLue::lue)
 }
 
 /// Premiere lettre en majuscule, le reste en minuscules.

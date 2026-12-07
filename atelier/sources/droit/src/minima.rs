@@ -10,7 +10,7 @@ use serde::Deserialize;
 
 use crate::fiche::Lue;
 use socle::date::{Duree, EnJours, Jour};
-use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
+use socle::fichiers::CheminRelatif;
 
 /// Les minima conventionnels livres, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("minima-conventionnels.json");
@@ -971,7 +971,9 @@ impl Convention {
     }
 
     /// Les metiers que ses textes designent sans les nommer un par un (`MetiersDuTexte`) : chaque genre d'une annexe, et
-    /// ce que chaque texte fixe a tout un personnel ecarte (`sauf`), a chaque niveau.
+    /// ce que chaque texte fixe a tout un personnel ecarte (`sauf`), a chaque niveau. Seul le controle de la table les
+    /// lit (`la_table_livree_se_tient`).
+    #[cfg(test)]
     fn designes(&self) -> impl Iterator<Item = &MetiersDuTexte> {
         let des_annexes = self.annexes.iter().flat_map(|a| a.values());
         let genres = des_annexes.clone().flat_map(|a| a.genres.iter().flatten());
@@ -2114,11 +2116,18 @@ impl Majoration {
 
 const ILLISIBLE: &str = "Les minima conventionnels livrés avec le logiciel ne se lisent pas : le signaler au développeur.";
 
-/// LA SEULE LECTURE DE `minima-conventionnels.json` : sa forme, et les heures de chaque grille dans la grandeur de son
-/// unite.
+/// LA SEULE LECTURE DE `minima-conventionnels.json`, rangé dans le programme : sa forme, une fois par processus.
 pub fn table() -> R<Arc<Table>> {
-    static CACHE: OnceLock<FormeGardee<Table>> = OnceLock::new();
-    forme_en_cache(&CACHE, &BASE, ILLISIBLE, |t: Table| {
+    static CACHE: OnceLock<Arc<Table>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/minima-conventionnels.json"), ILLISIBLE, Ok)
+}
+
+/// LA TABLE LIVREE SE TIENT. Rangee dans le programme, elle ne change plus apres la compilation : elle se controle dans
+/// la suite, avant qu'un binaire ne parte, et non a chaque lecture.
+#[cfg(test)]
+#[test]
+fn la_table_livree_se_tient() {
+    let tenue = |t: &Table| -> R<()> {
         for (idcc, c) in &t.conventions {
             heures_dans_leur_unite(c, &format!("conventions.{}", idcc))?;
             // Chaque montant qu'un minimum releve, ou une grille par niveau, reprend est dans la table (un minimum sans
@@ -2215,12 +2224,16 @@ pub fn table() -> R<Arc<Table>> {
                 }
             }
         }
-        Ok(t)
-    })
+        Ok(())
+    };
+    if let Err(e) = table().and_then(|t| tenue(&t)) {
+        panic!("{}", e);
+    }
 }
 
 /// Une grille au mois dit ses heures du mois, une autre les heures de son unite, jamais l'inverse : une cle hors de son
 /// unite refuse la table (`ou` : la convention, ou l'accord, qui la porte).
+#[cfg(test)]
 fn heures_dans_leur_unite(c: &Convention, ou: &str) -> R<()> {
     for g in c.grilles.iter().chain(&c.grilles_complementaires).flatten() {
         let hors = match g.unite {

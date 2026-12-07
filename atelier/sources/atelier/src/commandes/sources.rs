@@ -24,7 +24,7 @@ pub static SPEC: Spec = Spec {
 };
 
 pub fn executer(cadre: &Cadre, args: &Args) -> ExitCode {
-    let code = cadre.ctx.code.clone();
+    let code = socle::fichiers::dossier_du_code();
     let manifeste = match crate::sources::manifeste(&code) {
         Ok(m) => m,
         Err(m) => {

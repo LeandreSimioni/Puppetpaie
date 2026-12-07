@@ -5,12 +5,8 @@
 
 use serde::Deserialize;
 use socle::echec::R;
-use socle::fichiers::{dossier_du_code, CheminRelatif};
 
 use crate::fiche::Idcc;
-
-/// Le fichier des conventions visees, dans les donnees livrees.
-pub const BASE: CheminRelatif = CheminRelatif::du_moteur("conventions-visees.json");
 
 const ILLISIBLE: &str = "Les conventions visées livrées avec le logiciel ne se lisent pas : le signaler au développeur.";
 
@@ -33,13 +29,19 @@ pub struct ConventionVisee {
     pub nom: String,
 }
 
-/// LES CONVENTIONS VISEES, dans l'ordre du fichier ; une convention ecrite deux fois le refuse.
+/// LES CONVENTIONS VISEES, dans l'ordre du fichier, rangé dans le programme.
 pub fn visees() -> R<Vec<ConventionVisee>> {
-    let b: BaseDesConventionsVisees = socle::forme::lire_fichier(&BASE.dans(&dossier_du_code()), ILLISIBLE)?;
-    for (i, c) in b.conventions.iter().enumerate() {
-        if b.conventions[..i].iter().any(|a| a.idcc == c.idcc) {
-            return Err(socle::echec::refus(format!("{} La convention {} y est deux fois.", ILLISIBLE, c.idcc)));
-        }
-    }
+    let b: BaseDesConventionsVisees = socle::forme::lire_texte(include_str!("../../../../logiciel/donnees/conventions-visees.json"), ILLISIBLE)?;
     Ok(b.conventions)
+}
+
+/// Aucune convention n'y est ecrite deux fois. Rangé dans le programme, le fichier ne change plus apres la compilation :
+/// il se controle dans la suite, avant qu'un binaire ne parte.
+#[cfg(test)]
+#[test]
+fn aucune_convention_n_est_visee_deux_fois() {
+    let v = visees().unwrap_or_else(|e| panic!("{}", e));
+    for (i, c) in v.iter().enumerate() {
+        assert!(!v[..i].iter().any(|a| a.idcc == c.idcc), "{} La convention {} y est deux fois.", ILLISIBLE, c.idcc);
+    }
 }

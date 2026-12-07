@@ -1,7 +1,7 @@
 // L'EMPREINTE DES SOURCES, que les `build.rs` de l'espace incluent (`include!`), et que le binaire de l'atelier refait a
 // son lancement pour savoir s'il a ete compile sur les sources presentes (`atelier::fraicheur`) : FNV-1a 64 bits sur les
-// fichiers des sources de la crate et de celles dont elle depend (`dossiers_des_sources`, lues dans les manifestes) et sur
-// le verrou de l'espace, dans l'ordre des noms ; chaque dossier, chaque manifeste et le verrou refont l'empreinte quand
+// fichiers des sources de la crate et de celles dont elle depend (`dossiers_des_sources`, lues dans les manifestes), sur
+// les donnees livrees et sur le verrou de l'espace, dans l'ordre des noms ; chaque dossier, chaque manifeste et le verrou refont l'empreinte quand
 // ils changent. Les noms sont relatifs au dossier de la crate (`base`) : la meme empreinte, d'ou qu'on la calcule. Un
 // dossier ou un fichier qui ne se lit pas arrete le calcul en le disant : une empreinte qui l'aurait saute ne dirait plus
 // ce qui est compile.
@@ -28,7 +28,8 @@ fn fichiers(base: &std::path::Path, dossier: &std::path::Path, out: &mut Vec<std
 }
 
 /// LES DOSSIERS QUE LA MARQUE COUVRE, lus dans les manifestes : les sources (`src`) de chaque crate de l'espace dont la
-/// crate `base` depend, de proche en proche, dans l'ordre ou ses manifestes les nomment, puis les siennes. `noter` :
+/// crate `base` depend, de proche en proche, dans l'ordre ou ses manifestes les nomment, puis les siennes, puis les
+/// donnees livrees (`DONNEES_LIVREES`). `noter` :
 /// dire a Cargo de refaire la marque quand un manifeste change (un `build.rs`).
 fn dossiers_des_sources(base: &std::path::Path, noter: bool) -> Vec<std::path::PathBuf> {
     let mut crates = vec![std::path::PathBuf::from(".")];
@@ -49,8 +50,13 @@ fn dossiers_des_sources(base: &std::path::Path, noter: bool) -> Vec<std::path::P
     }
     let mut dossiers: Vec<std::path::PathBuf> = crates[1..].iter().map(|c| c.join("src")).collect();
     dossiers.push(std::path::PathBuf::from("src"));
+    dossiers.push(std::path::PathBuf::from(DONNEES_LIVREES));
     dossiers
 }
+
+/// LES DONNEES LIVREES (`logiciel/donnees/`, relatif au dossier d'une crate) : le socle et le droit en rangent dans le
+/// programme (`include_str!`, `socle::forme::livree`) ; elles sont des sources comme le code, et la marque les couvre.
+const DONNEES_LIVREES: &str = "../../../logiciel/donnees";
 
 /// Les crates de l'espace dont un manifeste depend : le dernier element du `path` de chaque dependance de ses tables
 /// `[dependencies]` (et `[target.….dependencies]`). Celles de ses essais (`[dev-dependencies]`) et de sa construction

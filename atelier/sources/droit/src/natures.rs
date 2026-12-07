@@ -4,7 +4,7 @@
 //! valeurs.
 
 use serde::{Deserialize, Serialize};
-use socle::fichiers::{forme_en_cache, repr, CheminRelatif, FormeGardee, NomDeFichier};
+use socle::fichiers::{repr, CheminRelatif, NomDeFichier};
 
 /// Les natures de contrat livrees, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("contrats-base.json");
@@ -1947,8 +1947,8 @@ const ILLISIBLE: &str = "Les natures de contrat livrées avec le logiciel ne se 
 /// qu'elle ne dit pas seule : chaque nature du logiciel y est (son type de contrat de la DPAE se lit par sa forme,
 /// `TypeContratDpae`).
 fn lu() -> R<Arc<Contrats>> {
-    static CACHE: OnceLock<FormeGardee<Contrats>> = OnceLock::new();
-    forme_en_cache(&CACHE, &BASE, ILLISIBLE, |f: Fichier| {
+    static CACHE: OnceLock<Arc<Contrats>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/contrats-base.json"), ILLISIBLE, |f: Fichier| {
         let mut natures = Vec::new();
         for (cle, proprietes) in f.natures {
             natures.push(Arc::new(Nature { cle, proprietes }));

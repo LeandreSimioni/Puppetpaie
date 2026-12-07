@@ -37,20 +37,16 @@
 //! prise (`engagement::empreinte`, l'entree `mission <code> <jour>`).
 
 use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 use socle::date::Jour;
-use socle::fichiers::{dossier_du_code, CheminRelatif};
+use socle::fichiers::CheminRelatif;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Montant, MontantEnDevise, TauxDeChange};
 use socle::piece::format::JourEcrit;
 use socle::piece::Zone;
 
 use crate::source::forme_notee;
-
-/// Le dossier des tables, sous les donnees livrees.
-const DOSSIER: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur("missions");
 
 /// UN LIEU DE LA TABLE DES INDEMNITES DE MISSION A L'ETRANGER : un pays, ou une ville que la table distingue de son pays,
 /// par son code (`code_pays` de `indemnites.csv` et de `change.csv`, les clés de `villes.json`) : deux lettres capitales,
@@ -192,19 +188,8 @@ fn en_tete_relevee<'a>(lignes: &mut impl Iterator<Item = &'a str>) -> R<&'a str>
     lignes.next().ok_or_else(|| socle::echec::refus_avec(socle::echec::LIVREE, lieu))
 }
 
-/// Le cache des tables, meme si un fil s'est arrete en le tenant : il ne garde qu'une lecture entiere.
-fn verrou<T>(m: &Mutex<T>) -> R<std::sync::MutexGuard<'_, T>> {
-    m.lock().map_err(|_| socle::echec::refus("Le cache des tables des missions est empoisonné : relancer le logiciel."))
-}
-
-fn lire_texte(nom: &str) -> R<String> {
-    let p = dossier_du_code().join(DOSSIER).join(nom);
-    socle::fichiers::texte(&p).map_err(|e| socle::echec::du_disque(&p, &e))
-}
-
-fn construire() -> R<Tables> {
-    construire_de(&lire_texte("indemnites.csv")?, &lire_texte("change.csv")?, &lire_texte("villes.json")?)
-}
+/// Les villes livrees, rangées dans le programme.
+const VILLES: &str = include_str!("../../../../logiciel/donnees/missions/villes.json");
 
 /// Les tables, depuis leurs textes.
 fn construire_de(indemnites: &str, change: &str, villes: &str) -> R<Tables> {
@@ -255,21 +240,15 @@ fn construire_de(indemnites: &str, change: &str, villes: &str) -> R<Tables> {
     Ok(t)
 }
 
-/// Les tables, donnees livrees, lues une fois par processus (`socle::fichiers::forme_en_cache`). Leur lecture ne se note
-/// pas au registre du calcul.
+/// Les tables, donnees livrees rangées dans le programme, construites une fois par processus.
 fn tables() -> R<Arc<Tables>> {
-    type Garde = Mutex<Option<(PathBuf, Arc<Tables>)>>;
-    static CACHE: OnceLock<Garde> = OnceLock::new();
-    let dossier = dossier_du_code().join(DOSSIER);
-    let cache = CACHE.get_or_init(|| Mutex::new(None));
-    if let Some((d, t)) = verrou(cache)?.as_ref() {
-        if *d == dossier {
-            return Ok(t.clone());
-        }
+    static CACHE: OnceLock<Arc<Tables>> = OnceLock::new();
+    if let Some(t) = CACHE.get() {
+        return Ok(t.clone());
     }
-    let t = Arc::new(construire()?);
-    *verrou(cache)? = Some((dossier, t.clone()));
-    Ok(t)
+    let indemnites = include_str!("../../../../logiciel/donnees/missions/indemnites.csv");
+    let t = Arc::new(construire_de(indemnites, include_str!("../../../../logiciel/donnees/missions/change.csv"), VILLES)?);
+    Ok(CACHE.get_or_init(|| t).clone())
 }
 
 fn en_vigueur<T: Clone>(lignes: &[Datee<T>], jour: &Jour) -> Option<T> {
@@ -380,7 +359,7 @@ pub fn nom(code: &LieuDeMission) -> R<Option<String>> {
 /// DEUX TABLES RELEVEES, relues comme le moteur les lit (`moteur-atelier releve-missions`) : le nombre de lieux de la table des
 /// indemnites et de taux de chancellerie, ou ce qui ne se lit pas. Une table vide refuse.
 pub fn verifier(indemnites: &str, change: &str) -> R<(usize, usize)> {
-    let t = construire_de(indemnites, change, &lire_texte("villes.json")?)?;
+    let t = construire_de(indemnites, change, VILLES)?;
     let taux: usize = t.change.values().map(Vec::len).sum();
     if t.indemnites.is_empty() || taux == 0 {
         return Err(socle::echec::refus("Une table relevée n'a aucune ligne lisible : rien n'est remplacé."));

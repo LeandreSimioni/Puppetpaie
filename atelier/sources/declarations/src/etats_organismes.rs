@@ -69,11 +69,11 @@ fn organismes(ctx: &Contexte) -> R<Vec<(RegroupementDeComparaison, String)>> {
 
 /// Ce que la convention `idcc` fait payer hors du bulletin (`hors_bulletin`), dans le socle livre de l'annee `an`, a
 /// defaut dans le plus recent livre.
-fn hors_bulletin(ctx: &Contexte, an: Annee, idcc: &Idcc) -> R<Option<droit::forme_bareme::HorsBulletin>> {
+fn hors_bulletin(an: Annee, idcc: &Idcc) -> R<Option<droit::forme_bareme::HorsBulletin>> {
     let socle = match droit::contexte::socle_livre_lu(an).map_err(|e| e.reclasser(Classe::Disque))? {
         Some(s) => s,
         None => {
-            let derniere = droit::contexte::annees_du_socle(&ctx.code.join("baremes"))?
+            let derniere = droit::contexte::annees_du_socle()
                 .into_iter()
                 .max()
                 .ok_or_else(|| erreur(Classe::Illisible, "Aucun barème n'est livré avec le logiciel : le signaler au développeur."))?;
@@ -654,7 +654,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut lignes = Vec::new();
     for (an, c) in par_an {
         let (masse, masse_permanents) = (c.brut.montant, cumul_de(&des_permanents, &an).brut.montant);
-        let Some(hb) = hors_bulletin(ctx, an, &idcc)? else {
+        let Some(hb) = hors_bulletin(an, &idcc)? else {
             return Err(socle::echec::cle(format!("Le barème {} ne porte pas les contributions Afdas de la {}.", an, idcc), &format!("par_convention.{}.hors_bulletin", idcc))
                 .reclasser(Classe::Refuse));
         };
@@ -751,7 +751,7 @@ pub fn paritarisme_branche(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut lignes = Vec::new();
     for (an, c) in par_an {
         let masse = c.brut.montant;
-        let f = hors_bulletin(ctx, an, &idcc)?.and_then(|h| h.financement_paritarisme);
+        let f = hors_bulletin(an, &idcc)?.and_then(|h| h.financement_paritarisme);
         let Some(f) = f else {
             return Err(socle::echec::cle(
                 format!("La convention {} n'a pas de paritarisme annuel hors DSN dans le barème {}.", idcc, an),

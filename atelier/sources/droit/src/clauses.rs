@@ -14,7 +14,6 @@ use crate::permanents::PartDuContrat;
 use crate::source::forme_notee as forme;
 use serde::Deserialize;
 use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour};
-use socle::fichiers::{forme_en_cache, FormeGardee};
 use socle::forme::en_ordre;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Heures, Jours, JoursParSemaine, MoisDeSalaire, Montant, Taux};
@@ -648,10 +647,18 @@ forme! {
     }
 }
 
-/// Le catalogue livre. Une clause que la convention laisse a la loi n'est pas aussi relevee.
+/// Le catalogue livre, rangé dans le programme.
 pub fn table() -> R<Arc<Table>> {
-    static CACHE: OnceLock<FormeGardee<Table>> = OnceLock::new();
-    forme_en_cache(&CACHE, &FICHIER, "Les clauses conventionnelles livrées ne se lisent pas : le signaler au développeur.", |t: Table| {
+    static CACHE: OnceLock<Arc<Table>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/clauses-conventionnelles-base.json"), "Les clauses conventionnelles livrées ne se lisent pas : le signaler au développeur.", Ok)
+}
+
+/// Une clause que la convention laisse a la loi n'est pas aussi relevee. Rangé dans le programme, le catalogue ne
+/// change plus apres la compilation : il se controle dans la suite, avant qu'un binaire ne parte.
+#[cfg(test)]
+#[test]
+fn une_clause_laissee_a_la_loi_n_est_pas_relevee() {
+    let tenue = |t: &Table| -> R<()> {
         for (idcc, c) in &t.conventions {
             let releves = [
                 (Section::Preavis, c.preavis.is_some()),
@@ -663,8 +670,11 @@ pub fn table() -> R<Arc<Table>> {
                 return Err(socle::echec::livree(&FICHIER, &format!("conventions.{}.loi_seule.{:?}", idcc, s)));
             }
         }
-        Ok(t)
-    })
+        Ok(())
+    };
+    if let Err(e) = table().and_then(|t| tenue(&t)) {
+        panic!("{}", e);
+    }
 }
 
 impl Table {

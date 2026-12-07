@@ -1,6 +1,6 @@
 //! LA PREVOYANCE DE BRANCHE DES PERMANENTS : ce que la convention collective impose, lu dans
-//! `donnees/prevoyance-conventionnelle-base.json` par sa forme (`Catalogue`), une fois par processus
-//! (`forme_en_cache`). Le catalogue porte le minimum de la branche ; ce que la compagnie souscrit se dit sur sa fiche
+//! `donnees/prevoyance-conventionnelle-base.json`, rangé dans le programme, par sa forme (`Catalogue`), une fois par
+//! processus (`socle::forme::livree`). Le catalogue porte le minimum de la branche ; ce que la compagnie souscrit se dit sur sa fiche
 //! (`prevoyance_permanents`), et le moteur le confronte a ce minimum.
 
 use super::{alsace_moselle, nom_du_salarie, ChampsEntreprise, Jour, Mutuelle, SalarieDuContrat};
@@ -10,7 +10,6 @@ use crate::assiette::Assiette;
 use crate::fiche::{ExtensionT2, Idcc, Lue};
 use crate::natures::AuMois;
 use socle::echec::Lieu;
-use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
 use socle::grandeurs::{Montant, Taux};
 use socle::texte::pourcent;
 use std::collections::BTreeMap;
@@ -186,8 +185,8 @@ forme! {
 
 /// Le catalogue livre.
 pub fn catalogue() -> R<Arc<Catalogue>> {
-    static CACHE: OnceLock<FormeGardee<Catalogue>> = OnceLock::new();
-    forme_en_cache(&CACHE, &const { CheminRelatif::du_moteur("prevoyance-conventionnelle-base.json") }, "Le catalogue de la prévoyance de branche livré ne se lit pas : le signaler au développeur.", Ok)
+    static CACHE: OnceLock<Arc<Catalogue>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../../logiciel/donnees/prevoyance-conventionnelle-base.json"), "Le catalogue de la prévoyance de branche livré ne se lit pas : le signaler au développeur.", Ok)
 }
 
 impl Catalogue {

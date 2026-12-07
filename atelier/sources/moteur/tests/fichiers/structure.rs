@@ -1716,3 +1716,15 @@ fn le_texte_envoye_est_le_texte_servi() {
         assert!(octets == attendu, "{} n'est pas {} : {}", envoye.display(), servi.display(), refaire);
     }
 }
+
+/// CHAQUE SOCLE LIVRE EST RANGE DANS LE PROGRAMME : les annees de `logiciel/donnees/baremes/` sont celles que le moteur
+/// lit (`droit::contexte::annees_du_socle`, rangées dans le programme) ; un socle neuf deposé sans y etre rangé ne se
+/// lirait pas.
+#[test]
+fn chaque_socle_livre_est_range() {
+    let dossier = depot().join("logiciel/donnees/baremes");
+    let mut fichiers: Vec<String> = std::fs::read_dir(&dossier).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    fichiers.sort();
+    let ranges: Vec<String> = droit::contexte::annees_du_socle().iter().map(|a| format!("{}.json", a)).collect();
+    assert_eq!(fichiers, ranges, "les socles de {} sont ceux que le moteur range (`droit::contexte::SOCLES_LIVRES`)", dossier.display());
+}

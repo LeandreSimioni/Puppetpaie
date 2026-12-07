@@ -29,10 +29,10 @@ impl Preuve {
 /// La raison pour laquelle une version telechargee et pas encore appliquee est
 /// indispensable avant de declarer ; `None` : aucune ne l'est. Une version illisible se refuse (`VersionDuLogiciel`) ;
 /// le binaire de l'atelier ne la lit pas : il refuse tout acte reel avant (`refus_atelier`).
-/// La version prete est celle de l'INSTALLATION du contexte (`<installation>/logiciel/donnees` = `ctx.code`).
+/// La version prete est celle de l'INSTALLATION (`<installation>/logiciel/donnees` = `socle::fichiers::dossier_du_code`).
 #[cfg(not(feature = "atelier"))]
-fn exigee_en_attente(ctx: &Contexte) -> R<Option<String>> {
-    let code = ctx.code.parent().map(std::path::Path::to_path_buf).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le dossier des données livrées n'est dans aucun dossier."))?;
+fn exigee_en_attente() -> R<Option<String>> {
+    let code = socle::fichiers::dossier_du_code().parent().map(std::path::Path::to_path_buf).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le dossier des données livrées n'est dans aucun dossier."))?;
     let Some(p) = crate::maj::prete(&code.join(".."))? else { return Ok(None) };
     let (exigee, version) = (p.exigee, p.version);
     if exigee.is_empty() || !version.plus_recente_que(&crate::maj::courante(&code).map_err(|e| e.reclasser(Classe::Illisible))?) {
@@ -83,7 +83,7 @@ fn verifier_preuve_du_logiciel(ctx: &Contexte, preuve: Option<&Preuve>, demande:
         return Ok("fictive".into());
     }
     // Une version EXIGEE attend d'etre appliquee : l'ancienne ferait une declaration fausse.
-    if let Some(presse) = exigee_en_attente(ctx)? {
+    if let Some(presse) = exigee_en_attente()? {
         return Err(erreur(Classe::VersionExigee, format!("Rien n'est parti : {}.", presse)));
     }
     let coffre = crate::coffre::Coffre::du_poste(&ctx.racine);

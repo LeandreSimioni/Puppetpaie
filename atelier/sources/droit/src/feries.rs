@@ -11,7 +11,7 @@ use serde::Deserialize;
 use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::feries::{Jours, QuandDUneFete};
-use socle::fichiers::{forme_en_cache, FormeGardee};
+use socle::forme::livree;
 use socle::mois::{Annee, MoisDeLAnnee};
 use std::sync::{Arc, OnceLock};
 
@@ -73,11 +73,11 @@ pub struct JourChomeDeDroit {
 
 const ILLISIBLE: &str = "Les jours fériés livrés avec le logiciel ne se lisent pas : le signaler au développeur.";
 
-/// LA SEULE LECTURE de `feries-base.json`, une fois tant qu'il ne change pas. Une fete dit sa date fixe ou son ecart a
-/// Paques, l'un ou l'autre.
+/// LA SEULE LECTURE de `feries-base.json`, rangé dans le programme, une fois par processus. Une fete dit sa date fixe
+/// ou son ecart a Paques, l'un ou l'autre.
 fn fetes() -> R<Arc<Vec<Fete>>> {
-    static CACHE: OnceLock<FormeGardee<Vec<Fete>>> = OnceLock::new();
-    forme_en_cache(&CACHE, &const { socle::fichiers::CheminRelatif::du_moteur("feries-base.json") }, ILLISIBLE, |b: BaseFeries| {
+    static CACHE: OnceLock<Arc<Vec<Fete>>> = OnceLock::new();
+    livree(&CACHE, include_str!("../../../../logiciel/donnees/feries-base.json"), ILLISIBLE, |b: BaseFeries| {
         b.jours
             .into_iter()
             .enumerate()

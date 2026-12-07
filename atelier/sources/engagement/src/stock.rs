@@ -1343,12 +1343,12 @@ pub(crate) fn vue_et_empreinte(racine: &Path, mois: Mois) -> R<Option<std::sync:
 /// Le contenu d'un catalogue de rubriques, sans le lire : la meme forme tant que ses octets sont les memes.
 type Catalogue = std::sync::Arc<serde::de::IgnoredAny>;
 
-/// LES DEUX CATALOGUES DE RUBRIQUES, que la vue d'une ligne lit (l'unite de sa rubrique) : celui du code, celui de la
-/// compagnie. Absent, il est le meme d'une lecture a l'autre ; illisible, il se refuse.
+/// LE CATALOGUE DE RUBRIQUES DE LA COMPAGNIE, que la vue d'une ligne lit (l'unite de sa rubrique) ; celui du code est
+/// rangé dans le programme et ne change pas. Absent, il est le meme d'une lecture a l'autre ; illisible, il se refuse.
 fn catalogues(racine: &Path) -> R<Vec<Catalogue>> {
     static ABSENT: std::sync::OnceLock<Catalogue> = std::sync::OnceLock::new();
     let mut catalogues = Vec::new();
-    for p in [socle::fichiers::dossier_du_code().join("rubriques-base.json"), droit::catalogue::RUBRIQUES_COMPAGNIE.dans(racine)] {
+    for p in [droit::catalogue::RUBRIQUES_COMPAGNIE.dans(racine)] {
         catalogues.push(match socle::forme::partagee::<serde::de::IgnoredAny>(&p, ABIME)? {
             Some(v) => v,
             None => ABSENT.get_or_init(|| std::sync::Arc::new(serde::de::IgnoredAny)).clone(),

@@ -23,7 +23,6 @@ use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
 use crate::source::forme_notee;
 use socle::date::{Duree, Jour, Periode};
 use socle::echec::R;
-use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
 use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, Taux};
 use socle::mois::{Annee, Mois};
 
@@ -108,8 +107,8 @@ forme_notee! {
 
 /// LA SEULE LECTURE DE `maternite-intermittents.json` : sa forme.
 pub fn maternite() -> R<Arc<Maternite>> {
-    static CACHE: OnceLock<FormeGardee<Maternite>> = OnceLock::new();
-    forme_en_cache(&CACHE, &const { CheminRelatif::du_moteur("maternite-intermittents.json") }, "La table livrée de l'indemnité de maternité ne se lit pas : le signaler au développeur.", Ok)
+    static CACHE: OnceLock<Arc<Maternite>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/maternite-intermittents.json"), "La table livrée de l'indemnité de maternité ne se lit pas : le signaler au développeur.", Ok)
 }
 
 /// LA PERIODE D'OUVERTURE dont une condition se compte : la courte (R. 313-3, 1°) ou la longue (R. 313-7).

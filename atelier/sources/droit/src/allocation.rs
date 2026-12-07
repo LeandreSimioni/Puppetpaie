@@ -30,7 +30,6 @@ use crate::emplois::AnnexeChomage;
 use crate::source::forme_notee;
 use socle::date::{Duree, EnJours, Jour};
 use socle::echec::R;
-use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
 use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Jours, Montant, Taux};
 
 forme_notee! {
@@ -195,10 +194,10 @@ forme_notee! {
     }
 }
 
-/// LA LECTURE DE `allocation-intermittents.json`, la seule, une fois par processus (`forme_en_cache`).
+/// LA LECTURE DE `allocation-intermittents.json`, rangé dans le programme, la seule, une fois par processus.
 pub fn allocation() -> R<Arc<Allocation>> {
-    static CACHE: OnceLock<FormeGardee<Allocation>> = OnceLock::new();
-    forme_en_cache(&CACHE, &const { CheminRelatif::du_moteur("allocation-intermittents.json") }, "La table livrée de l'allocation des intermittents ne se lit pas : le signaler au développeur.", Ok)
+    static CACHE: OnceLock<Arc<Allocation>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/allocation-intermittents.json"), "La table livrée de l'allocation des intermittents ne se lit pas : le signaler au développeur.", Ok)
 }
 
 impl Allocation {
