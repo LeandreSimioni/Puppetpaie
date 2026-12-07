@@ -19,7 +19,7 @@ pub struct VariablesDUnePaie<'c> {
     salarie: IdSalarie,
 }
 
-/// LA PORTE DU PASSE DU SALARIE `salarie` : elle ne lit rien, et ne refuse rien.
+/// LA PORTE DU PASSE DU SALARIE `salarie` (la cle de sa fiche) : elle ne lit rien, et ne refuse rien.
 pub(crate) fn variables_de_la_paie<'c>(ctx: &'c Contexte, salarie: &IdSalarie) -> VariablesDUnePaie<'c> {
     VariablesDUnePaie { ctx, salarie: salarie.clone() }
 }
@@ -30,9 +30,9 @@ impl VariablesDUnePaie<'_> {
         &self.salarie
     }
 
-    /// Ce qui a ete verse au salarie en `m` (`etats::paies_du_salarie`) ; un salarie sans fiche refuse.
+    /// Ce qui a ete verse au salarie en `m` (`etats::paies_du_salarie`). Sa fiche se verifie chez qui lit, a son jour.
     pub(crate) fn versees(&self, m: Mois) -> R<Vec<PaieAnterieure>> {
-        crate::etats::paies_du_salarie(self.ctx, m, &self.ctx.fiche_de(&self.salarie)?.id)
+        crate::etats::paies_du_salarie(self.ctx, m, &self.salarie)
     }
 
     /// Ses paies validees de `m` qui se regularisent sur l'annee (`etats::paies_validees_regularisees`).

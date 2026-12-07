@@ -813,7 +813,7 @@ pub(crate) fn dfs_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, moi
 /// en lignes de son bulletin que l'import rattache a ces rubriques (`importe::LigneImprimee::rubrique`) : sans bulletin,
 /// elle ne dit pas ce qu'elle a verse, et le calcul refuse en nommant son mois. Un mois sans paie n'a rien pris en charge.
 pub(crate) fn transports_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<crate::TransportsDeLAnnee> {
-    let cle = v.salarie();
+    let cle = &cle_de_fiche(ctx, v.salarie())?;
     let mut annee = crate::TransportsDeLAnnee::RIEN;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let paies = v.versees(m).map_err(|e| {
@@ -866,7 +866,7 @@ bulletin : importez le bulletin de ce mois-là. Rien n'est calculé.",
 /// bulletin ne dit pas ce qu'elle a verse (importer le bulletin de ce mois-la) ; une ligne de bulletin qui n'imprime pas
 /// ses kilometres ; une fiche qui ne dit pas le vehicule au jour d'une ligne payee. Un mois sans paie n'en a paye aucun.
 pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<droit::kilometrique::KilometresDeLAnnee> {
-    let cle = v.salarie();
+    let cle = &cle_de_fiche(ctx, v.salarie())?;
     let mut annee = droit::kilometrique::KilometresDeLAnnee::default();
     let manque = |phrase: String| socle::echec::erreur(socle::echec::Classe::Manque, phrase);
     let le_mois = |m: Mois| m.libelle(socle::mois::Graphie::Accentuee);
@@ -1127,7 +1127,7 @@ fn cumul_de_l_annee<T: Copy + std::ops::Add<Output = T>>(
     cumul: &Cumul,
 ) -> R<T> {
     let Cumul { qui, regle, manque, cumule, case } = cumul;
-    let cle = v.salarie();
+    let cle = &cle_de_fiche(ctx, v.salarie())?;
     // Une paie d'un mois de l'annee qui ne se lit pas, ou dont ce cumul ne se lit pas : sans ce mois, le cumul ne se
     // connait pas.
     let illisible = |m: Mois, e: socle::echec::Echec| {

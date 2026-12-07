@@ -1500,7 +1500,7 @@ fn brut_d_un_mois_de_service(
     m: Mois,
     debut: socle::date::Jour,
 ) -> R<Result<Montant, String>> {
-    let paies = crate::variables::variables_de_la_paie(ctx, salarie).versees(m)?;
+    let paies = crate::variables::variables_de_la_paie(ctx, &ctx.fiche_de(salarie)?.id).versees(m)?;
     if paies.is_empty() {
         return Ok(Err(format!(
             "{} compte pour {} (le début du contrat : le {}), et aucune paie de ce mois n'est connue, ni validée ici ni reprise de \
