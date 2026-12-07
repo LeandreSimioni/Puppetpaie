@@ -286,7 +286,8 @@ impl CodeEmploi {
     }
 
     /// Le metier d'un code de la nomenclature ou propre au catalogue : celui du catalogue, sinon celui de la nomenclature.
-    fn du_catalogue_ou_de_la_nomenclature(&self) -> R<Metier> {
+    /// Il ne lit rien de la compagnie : un code qu'elle a cree se lit par `metier`.
+    pub fn du_catalogue_ou_de_la_nomenclature(&self) -> R<Metier> {
         if let Some((_, f)) = base()?.emplois.iter().find(|(c, _)| c == self) {
             return Ok(Metier::du_catalogue(self, f));
         }

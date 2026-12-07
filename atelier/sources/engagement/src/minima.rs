@@ -1945,7 +1945,7 @@ pub fn ce_que_fixe_la_convention(
     if code.numero_cree().is_some() {
         return Ok(None);
     }
-    let metier = code.metier(&ctx.racine)?;
+    let metier = code.du_catalogue_ou_de_la_nomenclature()?;
     let lue = match contrat {
         Some((spectacle, salarie)) => convention_du_contrat(ctx, mois, spectacle, salarie, Some(&metier))?,
         None => {
