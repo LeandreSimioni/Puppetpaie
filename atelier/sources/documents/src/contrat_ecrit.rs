@@ -182,7 +182,7 @@ impl Organisme {
     }
 }
 
-/// Les organismes de la compagnie : ses versements et ses adhesions (`Contexte::organismes`), et la partie normative
+/// Les organismes de la compagnie : ses versements et ses adhesions (`mur::organismes`), et la partie normative
 /// livree (`organismes-base.json`), qui porte les adresses et les organismes que la branche designe.
 struct Organismes {
     compagnie: droit::organismes::Organismes,

@@ -376,7 +376,7 @@ fn nom_de_la_dsn(m: Mois, partie: bool) -> String {
     format!("DSN de {}{}", libelle_mois(m), if partie { "" } else { " (à déposer)" })
 }
 
-/// SIRET -> libelle, lu dans les organismes de la compagnie (`Contexte::organismes`).
+/// SIRET -> libelle, lu dans les organismes de la compagnie (`mur::organismes`).
 fn libelles_organismes(ctx: &Contexte) -> R<Vec<(droit::organismes::IdentifiantDOrganisme, String)>> {
     let mut out: Vec<(droit::organismes::IdentifiantDOrganisme, String)> = Vec::new();
     for v in mur::organismes(ctx)?.versements() {

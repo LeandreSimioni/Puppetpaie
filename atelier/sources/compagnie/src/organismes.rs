@@ -2,7 +2,7 @@
 //! `config/organismes.json` ; ce qui se lit pour un mois. L'ecran (Configuration › Organismes et contrats) est la route
 //! `gestes::organismes`.
 //!
-//! Le reste se compose a la date de chaque periode (`droit::organismes`, `Contexte::organismes`) : la partie normative,
+//! Le reste se compose a la date de chaque periode (`droit::organismes`, `mur::organismes`) : la partie normative,
 //! les contrats que les textes donnent entiers (ceux de toutes les compagnies, ceux de la convention, la CASC-SVP, les
 //! contributions de branche du bareme). Une compagnie qui n'a rien a saisir n'a rien a enregistrer.
 //!

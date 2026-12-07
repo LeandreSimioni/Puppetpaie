@@ -10,5 +10,5 @@ include!("../empreinte.rs");
 const VERROU: &str = "../Cargo.lock";
 
 fn main() {
-    println!("cargo:rustc-env=PAIE_SOURCES={:016x}", empreinte_des_sources(std::path::Path::new("."), VERROU, true));
+    println!("cargo:rustc-env=PAIE_SOURCES={:016x}", empreinte_des_sources(std::path::Path::new("."), &[], VERROU, true));
 }

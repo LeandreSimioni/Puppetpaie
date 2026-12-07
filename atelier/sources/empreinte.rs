@@ -29,8 +29,9 @@ fn fichiers(base: &std::path::Path, dossier: &std::path::Path, out: &mut Vec<std
 
 /// LES DOSSIERS QUE LA MARQUE COUVRE, lus dans les manifestes : les sources (`src`) de chaque crate de l'espace dont la
 /// crate `base` depend, de proche en proche, dans l'ordre ou ses manifestes les nomment, puis les siennes. `noter` :
-/// dire a Cargo de refaire la marque quand un manifeste change (un `build.rs`).
-fn dossiers_des_sources(base: &std::path::Path, noter: bool) -> Vec<std::path::PathBuf> {
+/// dire a Cargo de refaire la marque quand un manifeste change (un `build.rs`). `aussi` : les crates de l'espace que la
+/// marque couvre sans que `base` en depende, nommees par leur dossier ; leurs sources viennent avant celles de `base`.
+fn dossiers_des_sources(base: &std::path::Path, aussi: &[&str], noter: bool) -> Vec<std::path::PathBuf> {
     let mut crates = vec![std::path::PathBuf::from(".")];
     let mut i = 0;
     while i < crates.len() {
@@ -48,6 +49,12 @@ fn dossiers_des_sources(base: &std::path::Path, noter: bool) -> Vec<std::path::P
         i += 1;
     }
     let mut dossiers: Vec<std::path::PathBuf> = crates[1..].iter().map(|c| c.join("src")).collect();
+    for nom in aussi {
+        let d = std::path::Path::new("..").join(nom).join("src");
+        if !dossiers.contains(&d) {
+            dossiers.push(d);
+        }
+    }
     dossiers.push(std::path::PathBuf::from("src"));
     dossiers
 }
@@ -107,10 +114,10 @@ fn dependances_de_l_espace(manifeste: &str) -> Vec<String> {
     noms
 }
 
-/// L'empreinte des sources de la crate `base` et du `verrou` (relatif a `base`). `noter` : un `build.rs`, qui dit a Cargo
-/// quoi surveiller.
-fn empreinte_des_sources(base: &std::path::Path, verrou: &str, noter: bool) -> u64 {
-    let dossiers = dossiers_des_sources(base, noter);
+/// L'empreinte des sources de la crate `base`, de celles qu'elle nomme `aussi` et du `verrou` (relatif a `base`).
+/// `noter` : un `build.rs`, qui dit a Cargo quoi surveiller.
+fn empreinte_des_sources(base: &std::path::Path, aussi: &[&str], verrou: &str, noter: bool) -> u64 {
+    let dossiers = dossiers_des_sources(base, aussi, noter);
     let mut liste = Vec::new();
     for d in &dossiers {
         fichiers(base, d, &mut liste);

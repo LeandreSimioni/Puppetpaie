@@ -19,7 +19,7 @@
 //! seconde fois). Les textes sont deposes sous `atelier/reference/sources/` (LISEZ-MOI de `bloc-44-assujettissement/`) :
 //! - taxe d'apprentissage (001/002) et CFP (007/008) : elles se paient a l'Urssaf, au bordereau de chaque mois, et c'est
 //!   le moteur qui les y met (CTP 992, ou 993 en Alsace-Moselle ; CTP 983, 959 ou 971 de `donnees/organismes-base.json`
-//!   que `Contexte::organismes` compose). Le bloc 44 dit ce que le bordereau paie : 001 si le CTP 992 ou 993
+//!   que `mur::organismes` compose). Le bloc 44 dit ce que le bordereau paie : 001 si le CTP 992 ou 993
 //!   y est, 007 si un CTP de formation y est (008 sinon). Sans la taxe d'apprentissage au bordereau : 002, avec le motif
 //!   de la table MNATA (44.004) que la fiche Employeur dit (`taxe_apprentissage_motif_non_assujettissement`), sinon
 //!   refus. Le motif 007 « Associations sans but lucratif » ne vaut que jusqu'au millesime 2025 : L. 6241-1,

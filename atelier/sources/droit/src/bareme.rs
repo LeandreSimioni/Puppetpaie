@@ -1263,7 +1263,7 @@ pub fn majoration_conges_110(socle: &Pile, nat: &Nature, affilie: bool) -> R<soc
     Ok(bareme_caisse_conges(bar, avant_la_nature.as_ref(), nat, affilie)?.majoration_conges_110)
 }
 
-/// LA COMPAGNIE QUE LA PILE LIT : sa fiche au jour du bareme, et son effectif de l'annee (`contexte::effectif_de`), que
+/// LA COMPAGNIE QUE LA PILE LIT : sa fiche au jour du bareme, et son effectif de l'annee (`contexte::EffectifsParAnnee::des_effectifs`), que
 /// la representation du personnel confronte (CCNEAC, III.3.1 : `representation_du_personnel`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct EntrepriseLue {

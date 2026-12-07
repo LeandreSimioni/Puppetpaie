@@ -1709,6 +1709,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | assiette | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
 | barème | `droit::forme_bareme::Pile` | `droit/src/forme_bareme.rs` |
 | barème d'une compagnie pour une année, par époques (entre deux jours où une valeur datée du socle commence, son `depuis`, celui d'un accord tel qu'il lie la compagnie, celui du SMIC, la pile est la même ; chacune se lit une fois, la première fois qu'un jour la demande, et un jour lit la sienne sans rien calculer ; ses variables : la fiche Employeur avec laquelle il s'empile, la surcouche et le socle qu'elle reprend, les effectifs, le taux AT/MP qu'une pièce atteste ; gardé d'un geste à l'autre tant qu'elles ne changent pas, `Contexte::epoques`) | `droit::contexte::EpoquesDuBareme` | `droit/src/contexte.rs` |
+| ce que le `Contexte` d'une compagnie a lu de son dossier (sa fiche Employeur datée, ses salariés, ses spectacles, ses effectifs, la surcouche de chaque année, et ce que chaque lecture a noté pour les affiches), lu une fois par geste par `mur::lu` et reçu tel quel par `Contexte::de`, qui n'ouvre aucun fichier ; le jour du `Contexte` y entre en valeur, lu une fois par `mur::contexte` | `droit::contexte::LuDeLaCompagnie` | `droit/src/contexte.rs` |
 | limites de l'année du forfait mobilités durables (la sienne, et avec la prise en charge obligatoire de l'abonnement de transport ; CGI art. 81, 19° ter, b) | `droit::forme_bareme::ForfaitMobilitesDurables` | `droit/src/forme_bareme.rs` |
 | barème kilométrique de l'administration fiscale (brochure IR, tableaux 5 à 7), une ligne par véhicule, puissance et électrique ou non, et une tranche de kilomètres de l'année avec sa formule | `droit::forme_bareme::BaremeKilometrique`, `LigneKilometrique`, `TrancheKilometrique` | `droit/src/forme_bareme.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit (son genre, sa puissance, 100 % électrique ; fait d'une fiche qui le dit entier) | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |
@@ -2323,7 +2324,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   siège.
 - **effectifs par année** : les effectifs que l'Urssaf calcule, chacun une grandeur `Effectif`. Leur fichier, `config/effectifs.json`, a une seule forme,
   `droit::contexte::FichierEffectifs` (par `Annee`, puis par `TypeDeParametreNeores`, un `EffectifEcrit`), lue par
-  `droit::contexte::effectifs_lus` seule (l'effectif A01, la CSA et l'OETH, le relevé des retours), écrite par
+  `mur::effectifs_lus` seule (l'effectif A01, la CSA et l'OETH, le relevé des retours), écrite par
   `envois::releve_retours` seul.
 - **genre d'un imprévu** : un arrêt de travail (bloc 60) ou une autre suspension du contrat (bloc 65), écrit `arret`,
   `suspension` en tête de chaque imprévu du magasin (`genre`, l'étiquette de `engagement::imprevus::Imprevu`, qui dit
@@ -2459,7 +2460,7 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
 | `socle` | dates, heure de Paris, temps simulé, nombres (`d28` : 28 chiffres significatifs, au pair sur le demi après chaque opération), texte, HTML et base64, fichiers, échecs, garde-fou réseau | aucun droit, aucun métier |
 | `droit` | barèmes datés et leurs trois étages, conventions, natures de contrat, minima, congés, PAS, cumuls des annexes 8 et 10, effectif | ne connaît pas l'engagement |
 | `engagement` | la saisie, le calcul de ses paies, la validation, la modification et ses versions, le recalcul de lui-même, l'engagement importé, l'engagement non actif, les écarts d'une paie importée avec le calcul du moteur ; reçoit ce qui est parti (`departs`) | ne fabrique aucun document, ne lit jamais le journal |
-| `mur` | le dossier de la compagnie et le monde (les fichiers, l'horloge), lus et écrits à un seul endroit ; vide pour l'instant, les lectures et les écritures y montent lot après lot | n'est pris par aucune crate du dessous : le calcul ne touche aucun fichier et reçoit ses variables typées |
+| `mur` | le dossier de la compagnie et le monde (les fichiers, l'horloge), lus et écrits à un seul endroit ; y sont la lecture de ce que le `Contexte` reçoit (`mur::lu`, ses fiches, effectifs et surcouches, le jour lu une fois par `mur::contexte`) et celle des organismes saisis (`mur::organismes`) ; les autres lectures et les écritures y montent lot après lot | n'est pris par aucune crate du dessous : le calcul ne touche aucun fichier et reçoit ses variables typées |
 | `documents` | contrat, avenant, bulletin, certificat Congés Spectacles, AER, questionnaire, récapitulatif annuel, bordereau, prélèvement, états de paie, du personnel et de comptabilité, plan comptable | ne calcule rien |
 | `declarations` | DSN mensuelle et signalements, DPAE, régularisations, bloc 44, CSA, OETH, CASC-SVP, et la norme qui les contrôle (usages, formats, natures, champs) ; prend à `documents` | ne calcule rien, n'envoie rien |
 | `envois` | ce qui part et revient : net-entreprises, DPAE, signature, courriel, Drive, retours et bilans ; le journal de ce qui est parti ; le branchement (le monde, le simulateur, le message) ; prend à `declarations` et à `documents` ce qui part | ne fabrique rien, n'ouvre jamais le coffre |
@@ -3474,7 +3475,7 @@ valeur, sans `depuis`, vaut **de tout temps** (un contrat commencé avant la
 saisie de la fiche, un mois repris d'un autre logiciel la trouvent), chacune des
 suivantes à partir de sa date ; les clés `_…` sont des notes. Les organismes
 et contrats saisis par la compagnie (`config/organismes.json`, le reste se composant des textes à la date lue :
-`droit::organismes`, `Contexte::organismes` ; enregistrer pour un mois écrit à partir de son premier
+`droit::organismes`, `mur::organismes` ; enregistrer pour un mois écrit à partir de son premier
 jour) et les rubriques propres à la compagnie (`config/rubriques-compagnie.json`,
 lues par `catalogue::Catalogues::au(jour)`) sont datés de même. Une seule
 lecture, `droit::fiche::valeur_au` ; une valeur non datée ne passe pas la forme

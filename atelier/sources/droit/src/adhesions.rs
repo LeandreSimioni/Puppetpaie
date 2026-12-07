@@ -101,7 +101,7 @@ pub fn casc_svp_base() -> R<Arc<CascSvp>> {
 /// codification la donne a l'identique a toute compagnie (S21.G00.15.001 CASCSVP, S21.G00.15.002 P0983 ;
 /// `atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt`), et l'identifiant technique (15.005) est
 /// interne au message DSN (`atelier/reference/norme-dsn/texte/bloc-S21.G00.15.txt`, l. 112-117). La compagnie n'en
-/// saisit donc rien : `Contexte::organismes` la porte meme quand `config/organismes.json` ne la nomme pas.
+/// saisit donc rien : `mur::organismes` la porte meme quand `config/organismes.json` ne la nomme pas.
 /// L'exemption se lit avec les cles de l'effectif `eff` de l'annee `an` (`contexte::EffectifsParAnnee::cinquante`, `cse`).
 pub fn casc_svp(ent: &crate::fiche::ChampsEntreprise, eff: &crate::contexte::EffectifsParAnnee, an: socle::mois::Annee) -> R<Option<Adhesion>> {
     let base = casc_svp_base()?;
