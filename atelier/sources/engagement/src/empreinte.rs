@@ -54,7 +54,7 @@ fn est_un_fichier_d_engagements(cle: &CleLue) -> bool {
 pub(crate) fn suivre<T>(ctx: &Contexte, f: impl FnOnce() -> R<T>) -> R<(T, BTreeMap<CleLue, ValeurLue>)> {
     fichiers::suivre(&ctx.racine, &dossier_du_code());
     let r = f();
-    let entrees = fichiers::rendre();
+    let entrees = fichiers::rendre(true);
     let r = r?;
     let mut entrees = entrees?;
     entrees.retain(|k, _| !est_un_fichier_d_engagements(k));

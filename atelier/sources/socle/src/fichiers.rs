@@ -114,7 +114,7 @@ fn composee<V>(composer: impl FnOnce() -> V) -> (V, Option<(PathBuf, PathBuf, BT
         Some((r, k)) => {
             suivre(&r, &k);
             let v = composer();
-            let entrees = rendre_notees();
+            let entrees = rendre_notees(true);
             (v, Some((r, k, entrees)))
         }
     }
@@ -126,23 +126,25 @@ fn base_ouverte() -> Option<(PathBuf, PathBuf)> {
 }
 
 /// Ferme le dernier registre ouvert et rend ce qu'il a note, chaque cle relue (`CleDeLecture::lire`) et triee comme son
-/// texte. Ce qu'un calcul fait au milieu d'un autre a lu, celui qui l'a demande en depend aussi : ses entrees s'ajoutent
-/// au registre d'en dessous. Une cle notee qui ne se relit pas refuse ; le registre est ferme quand meme.
-pub fn rendre<S, L, P>() -> R<BTreeMap<CleDeLecture<S, L, P>, ValeurLue>>
+/// texte. Ce qu'un calcul fait au milieu d'un autre a lu, celui qui l'a demande en depend aussi : `reverser`, ses entrees
+/// s'ajoutent au registre d'en dessous. Une lecture faite d'avance, que le calcul redit la ou il s'en sert, ne se reverse
+/// pas. Une cle notee qui ne se relit pas refuse ; le registre est ferme quand meme.
+pub fn rendre<S, L, P>(reverser: bool) -> R<BTreeMap<CleDeLecture<S, L, P>, ValeurLue>>
 where
     S: std::fmt::Display + serde::Serialize + serde::de::DeserializeOwned + TryFrom<String, Error = Echec> + Eq,
     L: std::fmt::Display + TryFrom<String, Error = Echec> + Eq,
     P: serde::Serialize + serde::de::DeserializeOwned + Eq,
 {
-    rendre_notees().into_iter().map(|(k, v)| Ok((CleDeLecture::lire(&k)?, v))).collect()
+    rendre_notees(reverser).into_iter().map(|(k, v)| Ok((CleDeLecture::lire(&k)?, v))).collect()
 }
 
-/// Ferme le dernier registre ouvert et rend ce qu'il a note, sous le texte de ses cles.
-fn rendre_notees() -> BTreeMap<String, ValeurLue> {
+/// Ferme le dernier registre ouvert et rend ce qu'il a note, sous le texte de ses cles ; `reverser` : l'ajoute au registre
+/// d'en dessous.
+fn rendre_notees(reverser: bool) -> BTreeMap<String, ValeurLue> {
     REGISTRE.with(|r| {
         let mut pile = r.borrow_mut();
         let entrees: BTreeMap<String, ValeurLue> = pile.pop().into_iter().flat_map(|g| g.entrees).collect();
-        if let Some(dessous) = pile.last_mut() {
+        if let Some(dessous) = pile.last_mut().filter(|_| reverser) {
             for (k, v) in &entrees {
                 dessous.entrees.entry(k.clone()).or_insert_with(|| v.clone());
             }
@@ -1580,9 +1582,9 @@ mod essais {
         noter_lecture(&saisie("2026-06").expect("mois"), marque.clone());
         suivre(racine, code);
         noter_lecture(&saisie("2026-05").expect("mois"), marque.clone());
-        let dessus = textes(rendre());
+        let dessus = textes(rendre(true));
         noter_lecture(&Cle::Moteur, marque);
-        let dessous = textes(rendre());
+        let dessous = textes(rendre(true));
         assert_eq!(dessus.expect("rendu"), ["saisie 2026-05"]);
         assert_eq!(dessous.expect("rendu"), ["moteur", "saisie 2026-05", "saisie 2026-06"]);
         assert!(!registre_ouvert());

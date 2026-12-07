@@ -66,11 +66,12 @@ pub fn lu(racine: &Path) -> R<Arc<LuDeLaCompagnie>> {
 }
 
 /// CE QUE `lire` REND, et ce que sa lecture a note (`Lectures`), dans un registre qui lui est propre
-/// (`socle::fichiers::suivre`) ; refermé quoi que `lire` rende, et redit au registre d'en dessous s'il en est un.
+/// (`socle::fichiers::suivre`) ; refermé quoi que `lire` rende, sans rien reverser au registre d'en dessous : le calcul
+/// redit ces notes la ou il s'en sert (`droit::contexte::redire`), celles-la seules.
 fn notee<T>(racine: &Path, lire: impl FnOnce() -> R<T>) -> R<(R<T>, Lectures)> {
     socle::fichiers::suivre(racine, &socle::fichiers::dossier_du_code());
     let lu = lire();
-    Ok((lu, socle::fichiers::rendre()?))
+    Ok((lu, socle::fichiers::rendre(false)?))
 }
 
 /// `config/effectifs.json` de la compagnie, lu par sa forme ; aucun s'il n'existe pas.
