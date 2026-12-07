@@ -1073,17 +1073,17 @@ fn verrouille<T>(m: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     }
 }
 
-/// TOUS LES ENGAGEMENTS D'UNE COMPAGNIE, tires une fois des memes fichiers et des memes catalogues de rubriques : ce
-/// qu'on en avait tire ne sert que si ce sont les memes lectures (`memes`, `memes_catalogues` : lire un engagement au
+/// TOUS LES ENGAGEMENTS D'UNE COMPAGNIE, tires une fois des memes fichiers et du meme catalogue de rubriques de la compagnie : ce
+/// qu'on en avait tire ne sert que si ce sont les memes lectures (`memes`, `meme_catalogue` : lire un engagement au
 /// mois de ses dates lit l'unite de ses rubriques, `au_mois_de_ses_dates`) ; pendant un geste, les fichiers se lisent une
 /// fois (`socle::forme::geste`). Partage : on n'y touche pas, et un objet se copie sans recopier ce qu'il porte (`Objet`).
 fn tous(racine: &Path) -> R<(Lus, std::sync::Arc<Tires>)> {
-    type Gardes = std::sync::Mutex<std::collections::HashMap<PathBuf, (Lus, Vec<Catalogue>, std::sync::Arc<Tires>)>>;
+    type Gardes = std::sync::Mutex<std::collections::HashMap<PathBuf, (Lus, Catalogue, std::sync::Arc<Tires>)>>;
     static GARDES: std::sync::OnceLock<Gardes> = std::sync::OnceLock::new();
     let gardes = GARDES.get_or_init(Default::default);
     let fichiers = lus(racine)?;
-    let catalogues = catalogues(racine)?;
-    let avant = verrouille(gardes).get(racine).cloned().filter(|(_, cs, _)| memes_catalogues(cs, &catalogues));
+    let catalogue = catalogue(racine)?;
+    let avant = verrouille(gardes).get(racine).cloned().filter(|(_, c, _)| meme_catalogue(c, &catalogue));
     if let Some((vus, _, v)) = &avant {
         if memes(vus, &fichiers) {
             return Ok((fichiers, v.clone()));
@@ -1108,7 +1108,7 @@ fn tous(racine: &Path) -> R<(Lus, std::sync::Arc<Tires>)> {
     tires.sort_by_key(|(o, _)| (o.fichier, o.place));
     let (objets, derniers) = tires.into_iter().unzip();
     let out = std::sync::Arc::new(Tires { objets, derniers });
-    socle::fichiers::ranger(gardes, racine.to_path_buf(), (fichiers.clone(), catalogues, out.clone()));
+    socle::fichiers::ranger(gardes, racine.to_path_buf(), (fichiers.clone(), catalogue, out.clone()));
     Ok((fichiers, out))
 }
 
@@ -1305,17 +1305,17 @@ pub fn empreinte_de_la_saisie_du_mois(racine: &Path, mois: Mois, salarie: Option
 
 /// La vue de `mois` et son empreinte, faites une fois pour les memes fichiers aux memes octets (`memes`) :
 /// chaque paie qui se verifie relit la saisie des mois qu'elle a lus. La vue d'une ligne lit aussi l'unite de sa rubrique
-/// (`droit::catalogue::rubrique`) : les deux catalogues en font partie.
+/// (`droit::catalogue::rubrique`) : le catalogue de la compagnie en fait partie.
 pub(crate) fn vue_et_empreinte(racine: &Path, mois: Mois) -> R<Option<std::sync::Arc<(VueDuMois, EmpreinteDeSaisie)>>> {
     type Saisie = Option<std::sync::Arc<(VueDuMois, EmpreinteDeSaisie)>>;
-    type Vues = std::sync::Mutex<std::collections::HashMap<(PathBuf, Mois),(Lus, Vec<Catalogue>, Saisie)>>;
+    type Vues = std::sync::Mutex<std::collections::HashMap<(PathBuf, Mois),(Lus, Catalogue, Saisie)>>;
     static VUES: std::sync::OnceLock<Vues> = std::sync::OnceLock::new();
     let vues = VUES.get_or_init(Default::default);
     let (lus, tous) = tous(racine)?;
-    let catalogues = catalogues(racine)?;
+    let catalogue = catalogue(racine)?;
     let cle = (racine.to_path_buf(), mois);
-    if let Some((vus, cs, s)) = verrouille(vues).get(&cle) {
-        if memes(vus, &lus) && memes_catalogues(cs, &catalogues) {
+    if let Some((vus, c, s)) = verrouille(vues).get(&cle) {
+        if memes(vus, &lus) && meme_catalogue(c, &catalogue) {
             return Ok(s.clone());
         }
     }
@@ -1336,7 +1336,7 @@ pub(crate) fn vue_et_empreinte(racine: &Path, mois: Mois) -> R<Option<std::sync:
         let empreinte = empreinte_de_saisie(&vue, None);
         Some(std::sync::Arc::new((vue, empreinte)))
     };
-    socle::fichiers::ranger(vues, cle, (lus, catalogues, saisie.clone()));
+    socle::fichiers::ranger(vues, cle, (lus, catalogue, saisie.clone()));
     Ok(saisie)
 }
 
@@ -1345,21 +1345,17 @@ type Catalogue = std::sync::Arc<serde::de::IgnoredAny>;
 
 /// LE CATALOGUE DE RUBRIQUES DE LA COMPAGNIE, que la vue d'une ligne lit (l'unite de sa rubrique) ; celui du code est
 /// rangé dans le programme et ne change pas. Absent, il est le meme d'une lecture a l'autre ; illisible, il se refuse.
-fn catalogues(racine: &Path) -> R<Vec<Catalogue>> {
+fn catalogue(racine: &Path) -> R<Catalogue> {
     static ABSENT: std::sync::OnceLock<Catalogue> = std::sync::OnceLock::new();
-    let mut catalogues = Vec::new();
-    for p in [droit::catalogue::RUBRIQUES_COMPAGNIE.dans(racine)] {
-        catalogues.push(match socle::forme::partagee::<serde::de::IgnoredAny>(&p, ABIME)? {
-            Some(v) => v,
-            None => ABSENT.get_or_init(|| std::sync::Arc::new(serde::de::IgnoredAny)).clone(),
-        });
-    }
-    Ok(catalogues)
+    Ok(match socle::forme::partagee::<serde::de::IgnoredAny>(&droit::catalogue::RUBRIQUES_COMPAGNIE.dans(racine), ABIME)? {
+        Some(v) => v,
+        None => ABSENT.get_or_init(|| std::sync::Arc::new(serde::de::IgnoredAny)).clone(),
+    })
 }
 
-/// Deux lectures des catalogues ont-elles trouve les memes octets ?
-fn memes_catalogues(a: &[Catalogue], b: &[Catalogue]) -> bool {
-    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| std::sync::Arc::ptr_eq(x, y))
+/// Deux lectures du catalogue ont-elles trouve les memes octets ?
+fn meme_catalogue(a: &Catalogue, b: &Catalogue) -> bool {
+    std::sync::Arc::ptr_eq(a, b)
 }
 
 /// UN MOIS D'UN ENGAGEMENT VALIDE : le numero de son contrat (`numeros`, ecrit a la validation), le mois, et sa carte de
@@ -1373,17 +1369,17 @@ pub(crate) struct MoisValide {
 
 /// L'HISTORIQUE DES ENGAGEMENTS VALIDES DE `salarie` JUSQU'AU MOIS `jusqu_a`, mois par mois : ceux qui touchent un mois de
 /// la saisie (`Objet::couvre`), comme la vue du mois les montre. Il se tire une fois des memes fichiers aux memes octets
-/// (`memes`) et des memes catalogues : un geste le lit une fois, et une autre carte du meme salarie le reprend sans
+/// (`memes`) et du meme catalogue de rubriques : un geste le lit une fois, et une autre carte du meme salarie le reprend sans
 /// relire ses mois.
 pub(crate) fn mois_valides(racine: &Path, salarie: &IdSalarie, jusqu_a: Mois) -> R<std::sync::Arc<Vec<MoisValide>>> {
-    type Historiques = std::sync::Mutex<std::collections::HashMap<(PathBuf, IdSalarie, Mois), (Lus, Vec<Catalogue>, std::sync::Arc<Vec<MoisValide>>)>>;
+    type Historiques = std::sync::Mutex<std::collections::HashMap<(PathBuf, IdSalarie, Mois), (Lus, Catalogue, std::sync::Arc<Vec<MoisValide>>)>>;
     static HISTORIQUES: std::sync::OnceLock<Historiques> = std::sync::OnceLock::new();
     let historiques = HISTORIQUES.get_or_init(Default::default);
     let (lus, t) = tous(racine)?;
-    let catalogues = catalogues(racine)?;
+    let catalogue = catalogue(racine)?;
     let cle = (racine.to_path_buf(), salarie.clone(), jusqu_a);
-    if let Some((vus, cs, h)) = verrouille(historiques).get(&cle) {
-        if memes(vus, &lus) && memes_catalogues(cs, &catalogues) {
+    if let Some((vus, c, h)) = verrouille(historiques).get(&cle) {
+        if memes(vus, &lus) && meme_catalogue(c, &catalogue) {
             return Ok(h.clone());
         }
     }
@@ -1402,7 +1398,7 @@ pub(crate) fn mois_valides(racine: &Path, salarie: &IdSalarie, jusqu_a: Mois) ->
         }
     }
     let out = std::sync::Arc::new(out);
-    socle::fichiers::ranger(historiques, cle, (lus, catalogues, out.clone()));
+    socle::fichiers::ranger(historiques, cle, (lus, catalogue, out.clone()));
     Ok(out)
 }
 

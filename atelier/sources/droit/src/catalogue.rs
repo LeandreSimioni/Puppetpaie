@@ -804,7 +804,7 @@ const RUBRIQUES_LIVREES: &str = include_str!("../../../../logiciel/donnees/rubri
 /// Ce que `rubriques-base.json` doit tenir, au-dela de sa forme : la piece d'un salarie au mois est celle que le calcul
 /// compose, et une rubrique qui ne change pas le contrat est une rubrique livree, hors de cette piece. Rangé dans le
 /// programme, le fichier ne change plus apres la compilation : il se controle dans la suite
-/// (`les_rubriques_livrees_se_tiennent`), avant qu'un binaire ne parte, et non a chaque lecture.
+/// (`les_rubriques_livrees_se_tiennent`), avant qu'un binaire ne parte.
 #[cfg(test)]
 #[test]
 fn les_rubriques_livrees_se_tiennent() {

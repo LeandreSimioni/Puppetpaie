@@ -369,7 +369,8 @@ pub(crate) fn empreinte_de(racine: &Path, mois: Option<Mois>, jour: Jour) -> Emp
             signer_dossier(&mut h, racine, du_mois.texte(), true, &|n| n.starts_with(&dedans));
         }
     }
-    // Le code livre : baremes, bases, modeles (une mise a jour les change sans changer le moteur).
+    // Le dossier du code : ce que le programme ne range pas (les modeles, les messages de l'editeur), qu'une mise a jour
+    // change sans changer le moteur ; ce qu'il range, sa marque (`PAIE_SOURCES`) le couvre.
     let code = socle::fichiers::dossier_du_code();
     signer_dossier(&mut h, &code, "", true, &|_| true);
     Empreinte::du_hachage(h)

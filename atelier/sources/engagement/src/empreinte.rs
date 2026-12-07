@@ -1,6 +1,6 @@
 //! CE DONT UNE PAIE DEPEND : l'empreinte est celle d'un engagement, pas d'un mois. Le calcul d'un mois note tout ce qu'il
-//! lit (`socle::fichiers::suivre`) : le contenu de chaque fichier (baremes du socle et de la compagnie, catalogues livres,
-//! effectifs...), les fichiers absents, les dossiers parcourus, le jour s'il le lit, le taux de prelevement a
+//! lit (`socle::fichiers::suivre`) : le contenu de chaque fichier de la compagnie (la surcouche de son bareme, son catalogue,
+//! ses effectifs...), les fichiers absents, les dossiers parcourus, le jour s'il le lit, le taux de prelevement a
 //! la source de son salarie au jour de son paiement (`pas <salarie> <jour> <mois>`, `droit::pas::taux_dgfip`), ses imprevus (`imprevus <magasin> <salarie>`, `imprevus::du_salarie`), et les paies
 //! validees de son salarie dans les autres mois qu'il lit (`paies <mois> <salarie>`,
 //! `etats::paies_validees`), l'indemnite de mission a l'etranger de chaque jour qu'il paie (`mission <lieu> <jour>`,
@@ -8,7 +8,7 @@
 //! (`mensuels <mois> <salarie>`, `conges::avant_le_mois`). De la saisie de son mois, chaque paie ne garde que ce dont elle depend :
 //! ce que le mois pose pour tous, les engagements valides de son salarie (`saisie <mois> <salarie>`,
 //! `etats::calculer_les_rangs`) et les fiches de l'entreprise, de son salarie (hors de ses taux recus) et de son spectacle au dernier jour du mois
-//! (`fiches`). S'y ajoutent la marque du code qui calcule (`MOTEUR`) et les regles datees qui
+//! (`fiches`). S'y ajoutent la marque du code qui calcule (`MOTEUR` : ses sources et les donnees livrees qu'elles rangent) et les regles datees qui
 //! s'appliquent a la periode payee (`regles`).
 //!
 //! L'empreinte TIENT quand chacune de ses entrees vaut encore ce qu'elle valait (`tient`) : aucun calcul, une relecture

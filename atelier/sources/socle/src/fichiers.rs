@@ -1,4 +1,5 @@
-//! Lire les fichiers livres avec le code (`forme::livree`, rangees dans le programme) et dire ou est le code.
+//! Lire et ecrire les fichiers, noter ce qu'un calcul en lit (le registre), les nommer, et dire ou est le dossier du code (ce
+//! que le programme ne range pas : les modeles, les gabarits).
 
 use crate::echec::{Echec, R};
 use sha2::{Digest, Sha256};

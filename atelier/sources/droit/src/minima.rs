@@ -2123,7 +2123,7 @@ pub fn table() -> R<Arc<Table>> {
 }
 
 /// LA TABLE LIVREE SE TIENT. Rangee dans le programme, elle ne change plus apres la compilation : elle se controle dans
-/// la suite, avant qu'un binaire ne parte, et non a chaque lecture.
+/// la suite, avant qu'un binaire ne parte.
 #[cfg(test)]
 #[test]
 fn la_table_livree_se_tient() {
