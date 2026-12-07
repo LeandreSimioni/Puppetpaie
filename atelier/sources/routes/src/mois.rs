@@ -527,7 +527,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::Saisie => en_json(saisie(ctx, &compagnie(), charge.lire::<ChargeMois>()?.mois)?),
         Route::Apercu => en_json(apercu(ctx, &compagnie(), charge.lire()?)?),
-        Route::ContratsEnCours => en_json(contrats_en_cours_route(ctx, charge.lire::<ChargeMois>()?.mois)?),
+        Route::ContratsEnCours => en_json(contrats_en_cours_route(ctx, &compagnie(), charge.lire::<ChargeMois>()?.mois)?),
         Route::ContratsPasses => en_json(contrats_passes_route(ctx, &compagnie(), charge.lire()?)?),
         Route::EnregistrerSaisie => en_json(enregistrer_saisie(ctx, &compagnie(), charge.lire()?)?),
         Route::CopierEngagement => en_json(copier_engagement(ctx, &compagnie(), charge.lire()?)?),
@@ -667,7 +667,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let mut ne_se_preremplit = Vec::new();
     let saisie = match engagement::stock::vue_du_mois(&ctx.racine, mois)? {
         Some(vue) => vue,
-        None => match engagement::stock::squelette(ctx, mois) {
+        None => match engagement::stock::squelette(ctx, compagnie, mois) {
             Ok(vue) => vue,
             Err(e) => {
                 ne_se_preremplit.push(e.phrase);
@@ -822,10 +822,10 @@ pub(crate) fn engagements_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<(IdSalari
 /// engagement, pour le fichier du mois, est le contrat tel qu'il a ete signe, et une ligne de cachets a dater, au taux du
 /// contrat, sinon au dernier saisi (la page ne choisit pas de taux ; un dossier qu'on ne sait pas relire, ou qui n'a
 /// encore aucun cachet, R12, n'en propose aucun : la ligne reste a completer).
-fn contrats_en_cours(ctx: &Contexte, mois: Mois) -> R<Vec<EnCours>> {
+fn contrats_en_cours(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<Vec<EnCours>> {
     let mut out: Vec<EnCours> = Vec::new();
     let mut vus: HashSet<(IdSalarie, Jour, NumeroContrat)> = HashSet::new();
-    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
+    let regles = compagnie.regles()?;
     for i in engagement::importe::qui_continuent(&ctx.racine, mois)? {
         let b = i.objet().carte();
         // Un contrat qui continue ici porte le salarie, les bornes et le numero que la DSN deposee lui a donnes.
@@ -852,7 +852,7 @@ fn contrats_en_cours(ctx: &Contexte, mois: Mois) -> R<Vec<EnCours>> {
             });
         let taux = match taux_cachet.filter(|t| !t.est_nul()) {
             Some(t) => Some(t),
-            None => engagement::stock::dernier_taux(ctx)?,
+            None => engagement::stock::dernier_taux(ctx, compagnie)?,
         };
         let engagement = Reprise {
             // Un contrat qui continue ici est un contrat d'usage (`importe::Importe::continue_apres` : jamais un permanent).
@@ -887,8 +887,8 @@ fn contrats_en_cours(ctx: &Contexte, mois: Mois) -> R<Vec<EnCours>> {
     Ok(out)
 }
 
-fn contrats_en_cours_route(ctx: &Contexte, mois: Mois) -> R<ContratsEnCours> {
-    let contrats = contrats_en_cours(ctx, mois)?;
+fn contrats_en_cours_route(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<ContratsEnCours> {
+    let contrats = contrats_en_cours(ctx, compagnie, mois)?;
     // Ce que l'ecran dit en posant les contrats qui ne sont pas encore repris : qui, et que ses jours restent a poser.
     let de_mois = socle::texte::de(&mois.libelle(Graphie::Accentuee));
     let noms: Vec<&str> = contrats.iter().filter(|c| !c.deja_repris).map(|c| c.nom.as_str()).collect();
@@ -1383,7 +1383,7 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
         Some(n) => socle::phrase!("{} {}", p, n),
         None => p,
     };
-    let (ecran, id, fichier) = ecrire_une_carte(ctx, mois, id, &brouillon.en_carte())?;
+    let (ecran, id, fichier) = ecrire_une_carte(ctx, compagnie, mois, id, &brouillon.en_carte())?;
     let brouillon = brouillon_ecrit(ctx, ecran, &id)?;
     let (k, _) = engagement::stock::designe(&ctx.racine, ecran, &id)?;
     let vue = engagement::stock::vue_du_mois(&ctx.racine, ecran)?.ok_or_else(|| refus(format!("{} : la carte écrite ne s'y lit pas.", ecran.libelle(Graphie::Accentuee))))?;
@@ -1610,7 +1610,7 @@ pub(crate) fn avant_d_ecrire(ctx: &Contexte, mois: Mois) -> R<std::sync::MutexGu
 /// (`engagement::stock::squelette`). Une carte a laquelle il manque un fait s'ecrit aussi : seule la validation refuse. Rend
 /// l'ecran qui montre l'engagement ecrit et son identite (`engagement::stock::ecrire_la_carte`), et le mois du fichier qui
 /// le porte. L'appelant tient le verrou (`avant_d_ecrire`) et le brouillon de fichiers (`engagement::stock::Brouillon`).
-pub(crate) fn ecrire_une_carte(ctx: &Contexte, lu: Mois, id: Option<&Identite>, saisie: &SaisieCarte) -> R<(Mois, Identite, Mois)> {
+pub(crate) fn ecrire_une_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lu: Mois, id: Option<&Identite>, saisie: &SaisieCarte) -> R<(Mois, Identite, Mois)> {
     // L'ENGAGEMENT S'ECRIT AU MOIS QUE SES DATES DISENT (`engagement::stock::ou_s_ecrit`) : ce mois-la passe les memes
     // refus que celui de la carte (`refuser_au_mois_qui_le_recoit`), et donne ce qu'il dit par defaut.
     let fichier = engagement::stock::ou_s_ecrit(&ctx.racine, lu, id, saisie).map_err(|m| m.reclasser(Classe::Refuse))?;
@@ -1619,7 +1619,7 @@ pub(crate) fn ecrire_une_carte(ctx: &Contexte, lu: Mois, id: Option<&Identite>, 
         None => None,
     };
     refuser_au_mois_qui_le_recoit(ctx, lu, ecrit_dans, fichier)?;
-    let (ecran, id) = engagement::stock::ecrire_la_carte(ctx, lu, id, saisie).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let (ecran, id) = engagement::stock::ecrire_la_carte(ctx, compagnie, lu, id, saisie).map_err(|m| m.reclasser(Classe::Refuse))?;
     Ok((ecran, id, fichier))
 }
 
@@ -3360,7 +3360,7 @@ pub(crate) fn lignes_preremplies(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         .collect();
     let taux = match engagement::stock::taux_du_mois(ctx, compagnie, data)? {
         Some(t) => t,
-        None => match engagement::stock::dernier_taux(ctx)? {
+        None => match engagement::stock::dernier_taux(ctx, compagnie)? {
             Some(t) => t,
             None => return Ok(out),
         },

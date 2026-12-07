@@ -36,9 +36,9 @@ use crate::etapes::Moteur;
 use socle::ecran::Pastille;
 
 /// Les paies validees du mois, a leurs numeros declares.
-fn saisie_aux_numeros_declares(ctx: &Contexte, mois: Mois) -> R<Vec<Paie>> {
+fn saisie_aux_numeros_declares(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> R<Vec<Paie>> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    paies_aux_numeros_declares(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois, None, &departs).map(|t| t.1)
+    paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs).map(|t| t.1)
 }
 
 // ------------------------------------------------------------------ recapitulatif_dsn
@@ -132,9 +132,9 @@ fn ecarts_a_la_paie(p: &Paie, m: &Mesures, c: &ContratDeclare) -> R<Vec<String>>
 /// `recapitulatif_dsn` : ce que la DSN declare, contrat par contrat, comparé aux contrats saisis de l'etablissement `nic`
 /// (tous sans etablissement). La paie du mois qui ne se lit pas (ou l'etablissement d'un salarie) ne se compare pas, et
 /// la phrase le dit.
-fn recapitulatif_dsn(ctx: &Contexte, d: &DsnLue, mois: Mois, nic: Option<&droit::fiche::Nic>) -> R<RecapDsn> {
+fn recapitulatif_dsn(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, d: &DsnLue, mois: Mois, nic: Option<&droit::fiche::Nic>) -> R<RecapDsn> {
     let mut sans_comparaison: Option<Echec> = None;
-    let liste = match saisie_aux_numeros_declares(ctx, mois) {
+    let liste = match saisie_aux_numeros_declares(ctx, compagnie, mois) {
         Ok(l) => l,
         Err(m) => {
             sans_comparaison = Some(m);
@@ -469,7 +469,7 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, compagnie: &engagement::variables
     let recapitulatif = if signalement {
         None
     } else {
-        Some(match recapitulatif_dsn(ctx, &a, mois, nic) {
+        Some(match recapitulatif_dsn(ctx, compagnie, &a, mois, nic) {
             Ok(v) => Recapitulatif::Lu(v),
             Err(e) => Recapitulatif::Illisible { erreur: e.phrase },
         })

@@ -2905,7 +2905,7 @@ fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     let le = maintenant();
     crate::numeros::a_la_validation(ctx, &mut o, le, departs)?;
     if o.brut != avant.brut {
-        stock::ecrire_a_sa_place(ctx, &mut o)?;
+        stock::ecrire_a_sa_place(ctx, compagnie, &mut o)?;
     }
     let siens = ses_departs(&o, departs).to_vec();
     // Une validation qui ne dit pas sa version ou sa saisie (`a_revalider`) ne se reprend pas : celle-ci s'ecrit entiere,
@@ -2939,7 +2939,7 @@ fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     let e = o.brut_mut();
     e.precedente = None;
     e.valide = Some(stock::Validation { le, version: Some(version), saisie: Some(saisie) });
-    stock::ecrire_a_sa_place(ctx, &mut o)?;
+    stock::ecrire_a_sa_place(ctx, compagnie, &mut o)?;
     if let Some(premier) = premier_refait {
         reporter(ctx, compagnie, &o, premier, departs)?;
     }
@@ -3106,11 +3106,11 @@ pub fn mois_du_changement(compagnie: &VariablesDeLaCompagnie, v: &Valide, passee
 }
 
 /// « MODIFIER… » : l'engagement repasse en saisie. Sa validation se garde (`precedente`) pour la suivante.
-pub fn modifier(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> R<EnSaisie> {
+pub fn modifier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rang: RangDansLeMois) -> R<EnSaisie> {
     let mut o = stock::objet_du_mois(&ctx.racine, mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     if let Some(v) = o.brut_mut().valide.take() {
         o.brut_mut().precedente = Some(v);
-        stock::ecrire_a_sa_place(ctx, &mut o)?;
+        stock::ecrire_a_sa_place(ctx, compagnie, &mut o)?;
     }
     Ok(EnSaisie { objet: o })
 }
@@ -3213,7 +3213,7 @@ impl NonActif {
 /// « NE PLUS ETRE ACTIF » : l'engagement de rang `rang` dans l'ecran de `mois`, dont quelque chose est parti, garde sa
 /// validation parmi ses versions (datee du `le` de la desactivation) et devient non actif. Refus quand rien n'est parti :
 /// il se supprime (`supprimer`) ; rien n'est ecrit.
-pub fn desactiver(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &Departs) -> R<NonActif> {
+pub fn desactiver(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rang: RangDansLeMois, departs: &Departs) -> R<NonActif> {
     let mut o = stock::objet_du_mois(&ctx.racine, mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     if ce_qui_est_parti(&o, departs).is_empty() {
         return Err(socle::refus!("{} : rien n'est parti de cet engagement ; il se supprime, il ne devient pas non actif. Rien n'est écrit.", qui_de(ctx, &o)));
@@ -3235,7 +3235,7 @@ pub fn desactiver(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &De
         crate::paies::poser(&o, m, None)?;
     }
     o.brut_mut().non_actif = Some(stock::NonActif { le, version });
-    stock::ecrire_a_sa_place(ctx, &mut o)?;
+    stock::ecrire_a_sa_place(ctx, compagnie, &mut o)?;
     NonActif::de(o).ok_or_else(|| refus("desactivation illisible"))
 }
 
@@ -3422,7 +3422,7 @@ fn rafraichir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, de
                     if let Some(v) = o.brut_mut().valide.as_mut() {
                         v.version = Some(suivante);
                     }
-                    stock::ecrire_a_sa_place(ctx, &mut o)?;
+                    stock::ecrire_a_sa_place(ctx, compagnie, &mut o)?;
                 }
             }
         }

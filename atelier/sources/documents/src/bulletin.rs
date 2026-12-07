@@ -1430,6 +1430,7 @@ pub fn en_nature(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeL
 /// (`passe_des_bulletins`), lu une fois pour tous les bulletins du geste.
 pub fn jeux_et_description(
     ctx: &Contexte,
+    compagnie: &engagement::variables::VariablesDeLaCompagnie,
     paies: &[Paie],
     numeros: &[Option<NumeroDeBulletin>],
     ent: &droit::contexte::EntrepriseDuDocument,
@@ -1443,8 +1444,6 @@ pub fn jeux_et_description(
     if numeros.len() != paies.len() {
         return Err(socle::refus!("{} numeros de bulletin pour {} paies.", numeros.len(), paies.len()));
     }
-    // Les bulletins lisent la compagnie par la porte de leur passe (`Passe::compagnie`).
-    let compagnie = passe.compagnie();
     let pas_par_paie = crate::prelevement::des_paies(ctx, compagnie, paies, departs)?;
     let mut colonnes_par_salarie: HashMap<droit::contexte::IdSalarie, Vec<Colonne>> = HashMap::new();
     // Tout ce que la compagnie a declare jusqu'a ce mois, ce mois-ci compris : les paies

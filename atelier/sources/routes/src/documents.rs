@@ -1044,7 +1044,7 @@ pub(crate) fn choisir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: 
     }
     let changes = bulletins_a_refaire(ctx, compagnie, mois, &journal.departs)?;
     let mut choix = Choix { resumes, ..Choix::default() };
-    let declaration = declaration_de_la_correction(ctx, mois)?;
+    let declaration = declaration_de_la_correction(ctx, compagnie, mois)?;
     for (cle, parti) in &partis {
         let Some(faits) = changes.get(cle) else {
             choix.a_jour.insert(cle.clone());
@@ -1066,13 +1066,13 @@ type DeclarationDUneCorrection = Box<dyn Fn(&IdSalarie) -> String>;
 /// partie et l'annule-et-remplace n'est plus admis, ou c'est celle de l'ancien logiciel) ; une correction deja portee
 /// par une DSN partie se lit dans ce qui est parti (`corrections_du_mois`), une correction a porter part dans la DSN
 /// qui porte le mois (`compagnie::etat_dsn::dsn_qui_porte`). `None` : le mois se corrige dans sa propre DSN.
-fn declaration_de_la_correction(ctx: &Contexte, mois: Mois) -> R<Option<DeclarationDUneCorrection>> {
+fn declaration_de_la_correction(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<Option<DeclarationDUneCorrection>> {
     let departs = journal::lu(&ctx.racine).map(|j| j.departs)?;
     if !declarations::produire_regularisations::se_corrige_ailleurs(ctx, &departs, mois)? {
         return Ok(None);
     }
     let porteur = compagnie::etat_dsn::dsn_qui_porte(ctx, mois)?;
-    let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, mois)?;
+    let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, compagnie, mois)?;
     let mut porteurs: HashMap<IdSalarie, Mois> = HashMap::new();
     for c in portees {
         if let Some(par) = c.portee_par {

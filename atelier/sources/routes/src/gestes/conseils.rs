@@ -1032,8 +1032,7 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
     let d = Donnees::de_l_annee(jour.annee());
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     // Les lignes qui se comptent ; celles qui ne se comptent pas se disent, avec leur cause, dans les notes du salarie a
-    // la route `droits` (rien ne change a l'ecran des conseils sans maquette). Les conseils d'un salarie ouvrent la porte
-    // de leur compagnie, une fois.
+    // la route `droits` (rien ne change a l'ecran des conseils sans maquette).
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let engs = engagement::cumul::Passe::lire(ctx, compagnie, None, None, &departs).engagements(None)?.comptees;
     let (a, anniv) = position(ctx, cle, &engs, jour)?;

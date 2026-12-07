@@ -117,7 +117,7 @@ pub(crate) fn apercu_description(modele: ModeleBulletin) -> R<fabrique_pdf::Desc
         std::iter::successors(Some(engagement::numeros::NumeroDeBulletin::premier(le_mois.annee())), |n| Some(n.suivant())).take(s.paies.len()).map(Some).collect();
     let departs = engagement::departs::Departs::default();
     let passe = documents::bulletin::passe_des_bulletins(&ctx, compagnie, &s.paies, le_mois, &departs)?;
-    jeux_et_description(&ctx, &s.paies, &numeros, &ent, le_mois, None, false, &HashMap::new(), &departs, &passe)
+    jeux_et_description(&ctx, compagnie, &s.paies, &numeros, &ent, le_mois, None, false, &HashMap::new(), &departs, &passe)
 }
 
 /// Le PDF de la paie fictive sous `modele`.

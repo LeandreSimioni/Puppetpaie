@@ -158,7 +158,7 @@ pub(crate) fn de_mois_en_clair(mois: Mois) -> String {
 /// revalide (`produire_regularisations::regularisations_pour`). Celle que l'ancien logiciel a deposee ne se remplace
 /// jamais ici (regle 4, `import::mois::dsn_de_l_ancien_logiciel`).
 pub(crate) fn modification_de_l_engagement(m: &mut Moteur, ctx: &Contexte, mois: socle::mois::Mois) -> R<Option<DsnDeposee>> {
-    if let Some(porteur) = import::mois::dsn_de_l_ancien_logiciel(ctx, mois)?.map(|d| d.porteur) {
+    if let Some(porteur) = import::mois::dsn_de_l_ancien_logiciel(ctx, m.compagnie(), mois)?.map(|d| d.porteur) {
         return Ok(Some(DsnDeposee::Corrigee { porteur }));
     }
     let dsn = compagnie::etat_dsn::du_mois(ctx, mois, None)?;
@@ -367,14 +367,13 @@ pub(crate) struct Correction {
 /// partie ne declare plus la paie, `produire_regularisations::corrections_dues`, comparee a la derniere declaree) et
 /// celles deja portees par la DSN d'un mois suivant (chaque paie declaree par une correction, comparee a celle qu'elle
 /// corrigeait). Vide quand le mois ne se corrige pas ailleurs que dans sa DSN (`se_corrige_ailleurs`).
-pub(crate) fn corrections_du_mois(ctx: &Contexte, mois: Mois) -> R<(Vec<Correction>, Vec<Correction>)> {
+pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> R<(Vec<Correction>, Vec<Correction>)> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     if !declarations::produire_regularisations::se_corrige_ailleurs(ctx, &departs, mois)? {
         return Ok((Vec::new(), Vec::new()));
     }
     let Some(data) = engagement::stock::vue_du_mois(&ctx.racine, mois)? else { return Ok((Vec::new(), Vec::new())) };
     let mut a_porter = Vec::new();
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for d in declarations::produire_regularisations::corrections_dues(ctx, compagnie, mois, None, &departs)? {
         let apres = d.valide.paie(ctx, compagnie, &data, d.rang)?;
         a_porter.push(avant_apres(mois, d.declarees.last().map(|x| &x.paie), &apres)?);

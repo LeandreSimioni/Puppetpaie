@@ -2822,15 +2822,15 @@ fn lignes_comptees(b: &BulletinLu, racine: &Path) -> R<Lignes> {
     let mut sans_duree = false;
     let mut seules_lues = Vec::new();
     let (mut cachets, mut heures, mut enseignement) = (Some(Cachets::ZERO), Some(Heures::ZERO), Some(Heures::ZERO));
-    // Un bulletin depose se lit sans compagnie (la page des droits, depuis l'installation) : son catalogue se demande
-    // une fois, a la racine qui le lit.
-    let catalogues = droit::catalogue::catalogues(racine)?;
+    // Un bulletin depose se lit sans compagnie (la page des droits) : son catalogue se demande une fois, et ne refuse
+    // que la ligne qui lit une rubrique.
+    let catalogues = droit::catalogue::catalogues(racine);
     for l in &b.lignes {
         let Some(code) = &l.rubrique else {
             avertissements.push(format!("« {} » : sans rubrique du catalogue, la ligne n'entre dans aucun compteur", l.libelle));
             continue;
         };
-        let r = catalogues.rubrique(code, &b.periode.fin())?;
+        let r = catalogues.clone()?.rubrique(code, &b.periode.fin())?;
         let cachet = r.unite == droit::catalogue::Unite::Cachet;
         let ens = r.compte_pour == droit::catalogue::ComptePour::OuvertureDesDroits;
         // Les heures que la ligne imprime, toutes ensemble, quand sa rubrique les fait saisir, ou qu'elle est a l'heure sans

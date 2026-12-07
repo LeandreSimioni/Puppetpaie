@@ -1084,7 +1084,7 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
             _ if importe => false,
             // La DSN de l'ancien logiciel, et la saisie qui ajoute au mois : ce qui reste a declarer va dans une DSN
             // suivante (`import::mois::dsn_de_l_ancien_logiciel`).
-            Etat::Importee => import::mois::dsn_de_l_ancien_logiciel(ctx, le_mois)?.is_some_and(|d| d.engagements > 0),
+            Etat::Importee => import::mois::dsn_de_l_ancien_logiciel(ctx, m.compagnie(), le_mois)?.is_some_and(|d| d.engagements > 0),
             Etat::Passee => m.etat_remplacement(le_mois, None)?.a_envoyer,
             Etat::Attente => false,
             Etat::Refusee | Etat::SansTrace | Etat::ADeposer => true,

@@ -1543,7 +1543,7 @@ fn rappel_dsn(st: &Etat, le_mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
 /// le dit (`import::mois::dsn_de_l_ancien_logiciel`).
 fn ajouter_les_mois_de_l_ancien_logiciel(st: &Etat, mois: Mois, r: &mut Echeance) -> R<()> {
     for m in engagement::stock::mois_saisis(st.racine())?.into_iter().filter(|&m| m < mois) {
-        let Some(d) = import::mois::dsn_de_l_ancien_logiciel(st.ctx, m)? else { continue };
+        let Some(d) = import::mois::dsn_de_l_ancien_logiciel(st.ctx, st.compagnie, m)? else { continue };
         if mois == d.porteur && d.engagements > 0 {
             let lib = m.libelle(Graphie::Accentuee);
             r.detail.push_str(&format!(" {} : {}", socle::texte::capitaliser(&lib), d.phrase));

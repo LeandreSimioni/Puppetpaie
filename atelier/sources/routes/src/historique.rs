@@ -299,8 +299,9 @@ struct CorrectionDite {
 /// (`crate::regularisation::corrections_du_mois`) : celles deja portees par la DSN d'un mois suivant, puis celles a porter.
 fn regularisations(ctx: &Contexte) -> R<Regularisations> {
     let mut out = Vec::new();
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for mois in engagement::stock::mois_saisis(&ctx.racine)? {
-        let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, mois)?;
+        let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, compagnie, mois)?;
         let dite = |correction, etat: &'static str, fait: bool| CorrectionDite { correction, etat, pastille: socle::ecran::Pastille::de(if fait { socle::ecran::EtatDEcran::Fait } else { socle::ecran::EtatDEcran::AFaire }, etat) };
         let mut corrections: Vec<CorrectionDite> = portees.into_iter().map(|c| dite(c, "portée", true)).collect();
         corrections.extend(a_porter.into_iter().map(|c| dite(c, "à porter", false)));

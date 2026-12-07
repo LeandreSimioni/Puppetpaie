@@ -73,11 +73,6 @@ impl VariablesDeLaCompagnie {
         code.metier_tel_que_choisi(choisie, &self.racine)
     }
 
-    /// Ses metiers crees (`droit::emplois::metiers_crees`).
-    pub fn metiers_crees(&self) -> R<Vec<MetierCree>> {
-        droit::emplois::metiers_crees(&self.racine)
-    }
-
     /// LA PORTE DU PASSE DU SALARIE `salarie` (la cle de sa fiche), dans cette compagnie : elle ne lit rien, et ne refuse
     /// rien.
     pub fn de_la_paie<'c>(&'c self, ctx: &'c Contexte, salarie: &IdSalarie) -> VariablesDUnePaie<'c> {

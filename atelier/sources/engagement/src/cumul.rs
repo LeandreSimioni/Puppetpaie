@@ -278,11 +278,6 @@ impl<'a> Passe<'a> {
         Passe { ctx, compagnie, jusqu_au, salaries, departs, importes: Default::default(), lus: Default::default() }
     }
 
-    /// La porte de la compagnie du geste, que le document qui lit cette passe reçoit avec elle (les bulletins).
-    pub fn compagnie(&self) -> &'a crate::variables::VariablesDeLaCompagnie {
-        self.compagnie
-    }
-
     /// TOUT ce que la compagnie a declare, trie par (debut, fin, salarie) : les engagements importes, puis les paies.
     /// `paies_courantes` : les paies d'un mois deja lues par l'appelant ; elles remplacent celles de leur mois. Un mois a
     /// la fois importe et saisi compte les deux : un engagement importe ne touche aucun mois de la saisie

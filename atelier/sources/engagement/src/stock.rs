@@ -1492,21 +1492,18 @@ pub fn mois_saisis(racine: &Path) -> R<Vec<Mois>> {
 /// CE QU'UN MOIS NEUF DIT PAR DEFAUT : il s'ouvre VIDE, avec le dernier taux saisi (`dernier_taux`) -- `null` quand le
 /// dossier n'a encore aucun cachet (R12 : aucun texte ne fixe un taux de cachet, la compagnie le saisit). Le fichier d'un
 /// mois se cree avec lui (`ecrire_la_carte`, `ecrire_a_sa_place`).
-pub fn squelette(ctx: &Contexte, mois: Mois) -> R<VueDuMois> {
-    Ok(VueDuMois { taux_cachet: dernier_taux(ctx)?.map(socle::grandeurs::courte), ..VueDuMois::vide(mois) })
+pub fn squelette(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois) -> R<VueDuMois> {
+    Ok(VueDuMois { taux_cachet: dernier_taux(ctx, compagnie)?.map(socle::grandeurs::courte), ..VueDuMois::vide(mois) })
 }
 
 /// Le taux du cachet le plus recemment saisi : une ligne de cachet d'abord, le `taux_cachet` du mois a defaut ; `None` si
 /// aucun mois n'en dit rien -- aucun texte ne fixe un taux de cachet (regle 1, R12), la compagnie saisit le sien.
 /// Il se lit une fois par geste, dans la lecture du geste (`socle::forme::une_fois_par_geste`, sur le dossier de la
 /// compagnie) : le geste qui ecrit une carte le refait.
-pub fn dernier_taux(ctx: &Contexte) -> R<Option<MontantUnitaire>> {
+pub fn dernier_taux(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie) -> R<Option<MontantUnitaire>> {
     /// Le dernier taux de cachet du dossier, tel que le geste l'a lu.
     struct DernierTaux(Option<MontantUnitaire>);
-    // Une lecture du dossier une fois par geste, qu'une ecriture du mois neuf demande aussi (`squelette`) : elle ouvre
-    // sa porte, une fois par geste.
     let lu = socle::forme::une_fois_par_geste(&ctx.racine, || -> R<DernierTaux> {
-        let compagnie = &crate::variables::variables_de_la_compagnie(&ctx.racine);
         let mut mois = mois_saisis(&ctx.racine)?;
         mois.reverse();
         for m in mois {
@@ -1553,7 +1550,7 @@ fn taux_d_une_ligne(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
 ///
 /// L'engagement s'ecrit au mois que ses dates disent (`ou_s_ecrit`) et y passe quand elles changent. Rend aussi l'ecran
 /// qui le montre (`ecran_qui_le_montre`) : celui de `mois`, ou celui de son mois quand ses dates l'en ont fait sortir.
-pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie: &Carte) -> R<(Mois, Identite)> {
+pub fn ecrire_la_carte(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, id: Option<&Identite>, saisie: &Carte) -> R<(Mois, Identite)> {
     let racine = &ctx.racine;
     if let Some(cle) = &saisie.salarie {
         if let Some(debut) = saisie.debut_lu() {
@@ -1579,7 +1576,7 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
                 refuser_un_second_contrat_au_mois(ctx, saisie, Some(&o))?;
             }
             poser_a_sa_place(&mut o, mois, saisie, None, vers)?;
-            ecrire_a_sa_place(ctx, &mut o)?;
+            ecrire_a_sa_place(ctx, compagnie, &mut o)?;
             o.place
         }
         None => {
@@ -1600,7 +1597,7 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
             let neuf = Ecrit { saisie, ..Ecrit::default() };
             let mut contenu = match lire_fichier(racine, fichier)? {
                 Some(c) => c,
-                None => FichierDuMois { mois: fichier, taux_cachet: squelette(ctx, fichier)?.taux_cachet, engagements: Vec::new() },
+                None => FichierDuMois { mois: fichier, taux_cachet: squelette(ctx, compagnie, fichier)?.taux_cachet, engagements: Vec::new() },
             };
             let rang = contenu.engagements.len();
             contenu.engagements.push(neuf);
@@ -1731,7 +1728,7 @@ fn demenager(o: &mut Objet, vers: Mois) -> R<()> {
 /// quitte sa place et s'ajoute au fichier de son mois, qui se cree avec ce que ce mois dit par defaut (`squelette`).
 /// Son numero, sa validation, ses versions le suivent : ce qui est parti se lit par son numero (`departs`, `paies`).
 /// `o` prend la place ou il est ecrit, et s'y lit tel qu'il est.
-pub fn ecrire_a_sa_place(ctx: &Contexte, o: &mut Objet) -> R<()> {
+pub fn ecrire_a_sa_place(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, o: &mut Objet) -> R<()> {
     let racine = &ctx.racine;
     let (mut ici, rang) = sa_place(racine, o)?;
     if o.fichier == o.place.fichier {
@@ -1742,7 +1739,7 @@ pub fn ecrire_a_sa_place(ctx: &Contexte, o: &mut Objet) -> R<()> {
         ici.engagements.remove(rang);
         let mut contenu = match lire_fichier(racine, o.fichier)? {
             Some(c) => c,
-            None => FichierDuMois { mois: o.fichier, taux_cachet: squelette(ctx, o.fichier)?.taux_cachet, engagements: Vec::new() },
+            None => FichierDuMois { mois: o.fichier, taux_cachet: squelette(ctx, compagnie, o.fichier)?.taux_cachet, engagements: Vec::new() },
         };
         o.place = PlaceEcrite { fichier: o.fichier, rang: contenu.engagements.len() };
         contenu.engagements.push((*o.brut).clone());
@@ -1827,7 +1824,7 @@ fn refuser_un_second_contrat_au_mois(ctx: &Contexte, e: &Carte, soi: Option<&Obj
 /// jour du contrat dans ce mois, ou des bornes qui laisseraient hors du contrat un mois ou il a des jours payes ; rien
 /// n'est ecrit. L'engagement vit au mois que ses dates disent, et y passe quand elles changent (`poser_a_sa_place`) : rend
 /// l'ecran qui le montre et son rang (`ecran_qui_le_montre`).
-pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie: &Carte, jour: Option<socle::date::Jour>) -> R<(Mois, RangDansLeMois)> {
+pub fn poser_la_saisie(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, rang: RangDansLeMois, saisie: &Carte, jour: Option<socle::date::Jour>) -> R<(Mois, RangDansLeMois)> {
     let mut o = objet_du_mois(&ctx.racine, mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     if o.est_valide() {
         return Err(socle::refus!("{} : l'engagement de rang {} est valide, il ne prend pas de saisie", mois, rang));
@@ -1890,7 +1887,7 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie:
             }
         }
     }
-    ecrire_a_sa_place(ctx, &mut o)?;
+    ecrire_a_sa_place(ctx, compagnie, &mut o)?;
     let (ecran, k, _) = ecran_qui_le_montre(&ctx.racine, mois, o.place)?;
     Ok((ecran, k))
 }

@@ -1928,6 +1928,11 @@ impl<'a> Moteur<'a> {
         Moteur { ctx, compagnie, globales: None, fichiers: HashMap::new(), ecrit: false, saisies: HashMap::new(), refaire: HashMap::new(), lignes: HashMap::new() }
     }
 
+    /// La porte de la compagnie qu'il a recue.
+    pub(crate) fn compagnie(&self) -> &'a engagement::variables::VariablesDeLaCompagnie {
+        self.compagnie
+    }
+
     /// Ce qui est parti (`envois::journal::lu`, tire une fois par contenu du journal) : ce que le moteur passe a
     /// l'engagement, qui ne lit pas le journal.
     pub(crate) fn departs(&self) -> R<engagement::departs::Departs> {

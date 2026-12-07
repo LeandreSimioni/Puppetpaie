@@ -539,7 +539,7 @@ fn pas_avant(ctx: &Contexte, mois: Mois) -> R<()> {
 /// deja declare dont l'annule-et-remplace n'est plus admis.
 pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, qui: &str) -> R<DsnFabriquee> {
     let mois = le_mois;
-    import::mois::refuser_la_dsn_de_l_ancien_logiciel(ctx, mois)?;
+    import::mois::refuser_la_dsn_de_l_ancien_logiciel(ctx, compagnie, mois)?;
     let _verrou = documents::ecrire_documents::prendre_le_verrou(ctx, qui)?;
     crate::mois::refuser_si_clos(ctx, mois)?;
     pas_avant(ctx, mois)?;
@@ -1075,7 +1075,7 @@ fn imprimer(ctx: &Contexte, le_mois: Mois, sortie: &Path, ent: &droit::contexte:
         let imprimees: Vec<Paie> = rangs.iter().map(|i| paies[*i].clone()).collect();
         let rectifs: HashMap<usize, documents::bulletin::Rectificatif> = rangs.iter().enumerate().filter_map(|(k, i)| imp.rectificatifs.get(i).map(|r| (k, r.clone()))).collect();
         let leurs_numeros: Vec<Option<NumeroDeBulletin>> = rangs.iter().map(|i| imp.numeros[*i].clone()).collect();
-        documents::bulletin::jeux_et_description(ctx, &imprimees, &leurs_numeros, ent, le_mois, toutes, false, &rectifs, &departs, &passe)
+        documents::bulletin::jeux_et_description(ctx, imp.compagnie, &imprimees, &leurs_numeros, ent, le_mois, toutes, false, &rectifs, &departs, &passe)
     };
 
     for cle in &destinataires {

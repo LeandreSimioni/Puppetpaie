@@ -528,9 +528,9 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
         crate::mois::refuser_au_mois_qui_le_recoit(ctx, lu, Some(o.place.fichier), vers)?;
     }
     // Rouvert, il s'ecrit a sa place (`engagement::stock::ecrire_a_sa_place`) : son rang dans l'ecran se relit.
-    let rouvert = engagement::etats::modifier(ctx, lu, i)?;
+    let rouvert = engagement::etats::modifier(ctx, compagnie, lu, i)?;
     let i = engagement::etats::rang_dans(ctx, &rouvert.objet, lu)?;
-    let (ecran, k) = engagement::stock::poser_la_saisie(ctx, lu, i, &carte.en_carte(), jour).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let (ecran, k) = engagement::stock::poser_la_saisie(ctx, compagnie, lu, i, &carte.en_carte(), jour).map_err(|e| e.reclasser(Classe::Refuse))?;
     let devenu = engagement::stock::objet_du_mois(&ctx.racine, ecran, k)?
         .ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'engagement modifié ne se relit pas."))?;
     let passe = devenu.place.fichier != o.place.fichier;
@@ -668,7 +668,7 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<Retrait> {
             Err(m) => Err(m),
         };
     }
-    let n = engagement::etats::desactiver(ctx, charge.mois, i, &departs)?;
+    let n = engagement::etats::desactiver(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), charge.mois, i, &departs)?;
     let a_faire = a_faire_en_phrases(&n.a_refaire(&departs));
     let phrase = if a_faire.is_empty() { Phrase::fixe("Engagement non actif.") } else { socle::phrase!("Engagement non actif. À faire : {}.", a_faire.join(", ")) };
     Ok(Retrait { phrase, avertissement: None })
