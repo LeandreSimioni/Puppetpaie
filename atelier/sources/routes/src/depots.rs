@@ -6,6 +6,7 @@
 //! (`PUPPETPAIE_AUJOURDHUI`) ; l'horodatage d'un fichier partiel de DPAE est la minute de l'horloge, a l'heure de Paris.
 
 use droit::fiche::{Lue as _, Nic};
+use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -582,13 +583,12 @@ fn embauche_dpae(p: &Paie, spectacle: bool) -> Embauche {
 /// La DPAE, due AVANT le premier jour travaille : tout le mois `le_mois`, ou les embauches `selection` (le salarie et le
 /// numero du contrat de l'engagement) dans un fichier horodate a cote du complet. La phrase rendue dit combien
 /// d'embauches elle declare ; la demande de taux de PAS part avec son depot (`depot_acte::deposer_dpae`).
-pub(crate) fn dpae(ctx: &Contexte, le_mois: Mois, selection: Option<&[EmbaucheDesignee]>) -> R<Dpae> {
+pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, selection: Option<&[EmbaucheDesignee]>) -> R<Dpae> {
     let mois = le_mois.to_string();
 
     // Les engagements valides du mois (rien ne part d'un engagement en saisie), vus comme des embauches, sans relire leur
     // paie.
     let journal = envois::journal::lu(&ctx.racine)?;
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let data = engagement::etats::validees_du_mois(ctx, compagnie, le_mois, &journal.departs)?.map(|(d, _)| d)
         .ok_or_else(|| erreur(Classe::FichierAbsent, format!("Aucune saisie pour {}.", mois)))?;
     let paies: Vec<Paie> = {
@@ -605,7 +605,7 @@ pub(crate) fn dpae(ctx: &Contexte, le_mois: Mois, selection: Option<&[EmbaucheDe
 
     // LES DPAE A FAIRE DU MOIS (`Moteur::embauches_a_declarer`, la seule liste) : une embauche deja partie en DPAE
     // reelle, ou un contrat en cours depuis un mois precedent (sa DPAE part avec son premier mois), n'y est pas.
-    let a_faire: BTreeSet<(IdSalarie, NumeroContrat)> = crate::etapes::Moteur::nouveau(ctx)
+    let a_faire: BTreeSet<(IdSalarie, NumeroContrat)> = crate::etapes::Moteur::nouveau(ctx, compagnie)
         .embauches_a_declarer(Some(le_mois))?
         .into_iter()
         .map(|e| (e.salarie, e.numero))
@@ -830,7 +830,7 @@ pub struct DitALEcriture {
 /// a declarer (`dpae`, meme reprise) ; une fois partie, il n'en reste aucune a declarer, et c'est celle qui est partie
 /// (`partie`), jamais refaite (regle 4). `fichier` : un signalement ecrit, resolu ici (`resoudre`). Le chemin rendu est
 /// resolu : ce qui suit le lit tel quel.
-pub fn designee(ctx: &Contexte, d: &Designation) -> R<(PathBuf, DitALEcriture)> {
+pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designation) -> R<(PathBuf, DitALEcriture)> {
     // Un signalement se nomme par son fichier, la declaration du mois par son mois : les deux ne designent pas la meme.
     let (le_mois, fichier) = (d.mois, d.fichier.as_deref().filter(|f| !f.as_os_str().is_empty()));
     let Some(le_mois) = le_mois else {
@@ -852,12 +852,12 @@ pub fn designee(ctx: &Contexte, d: &Designation) -> R<(PathBuf, DitALEcriture)> 
         // partie. Une DSN refusee au bilan n'est pas partie (regle 5).
         let nic = d.nic();
         let e = compagnie::etat_dsn::du_mois(ctx, le_mois, nic)?;
-        if e.deposee() && !e.refusee() && !crate::etapes::Moteur::nouveau(ctx).etat_remplacement(le_mois, nic)?.a_envoyer {
+        if e.deposee() && !e.refusee() && !crate::etapes::Moteur::nouveau(ctx, compagnie).etat_remplacement(le_mois, nic)?.a_envoyer {
             if let Some(c) = partie(ctx, d, le_mois)? {
                 return Ok((c, DitALEcriture::default()));
             }
         }
-        let dsn = crate::gestes::depart::fabriquer_dsn(ctx, le_mois, "interface")?;
+        let dsn = crate::gestes::depart::fabriquer_dsn(ctx, compagnie, le_mois, "interface")?;
         let deposee = match &d.etablissement {
             Some(n) => dsn.fichiers.iter().find(|(f, _)| f.file_name().is_some_and(|x| x.to_string_lossy().contains(&format!("_{}", n)))),
             None => dsn.fichiers.first(),
@@ -868,7 +868,7 @@ pub fn designee(ctx: &Contexte, d: &Designation) -> R<(PathBuf, DitALEcriture)> 
         return Ok((chemin.clone(), DitALEcriture { phrase: None, avertissements, informations }));
     }
     // Ce qui reste a declarer s'ecrit, et un manque refuse ; quand rien ne reste, c'est la DPAE partie.
-    match dpae(ctx, le_mois, d.engagements.as_deref())? {
+    match dpae(ctx, compagnie, le_mois, d.engagements.as_deref())? {
         Dpae::Ecrite(w) => Ok((w.chemin, DitALEcriture { phrase: Some(w.phrase), ..Default::default() })),
         Dpae::Rien(phrase) => partie(ctx, d, le_mois)?.map(|c| (c, DitALEcriture::default())).ok_or_else(|| refus(phrase)),
     }
@@ -912,7 +912,7 @@ fn deposer(ctx: &Contexte, c: ChargeDeposer, motdepasse: Option<&socle::secret::
     };
     let forcer = forcer == Some(true);
     let d = Designation { quoi, mois, etablissement, engagements, fichier };
-    let (fichier, _) = designee(ctx, &d)?;
+    let (fichier, _) = designee(ctx, &variables_de_la_compagnie(&ctx.racine), &d)?;
     let preuve = Preuve::du_mot_de_passe(motdepasse.cloned());
     // Le motif ecrit d'un reel sans test ; aucun motif, aucun contournement (`depot_acte::exiger_repetition`).
     let contournement: String = contournement.iter().map(|c| c.trim()).collect();
@@ -1160,12 +1160,12 @@ pub(crate) fn apercu_depot_dpae(ctx: &Contexte, fichier: &Path) -> R<ApercuDpae>
     let contenu = lire_octets(&chemin)?;
     let texte: String = contenu.iter().map(|&b| b as char).collect();
     let enrs = declarations::dpae::relire(&texte)?;
-    let m = crate::etapes::Moteur::nouveau(ctx);
-    let lignes_journal = m.lignes()?;
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let lignes_journal = journal.lignes;
     let faites = etats::embauches_par_depot(&lignes_journal);
     // LE NUMERO DU CONTRAT DE CHAQUE EMBAUCHE : celui de l'engagement valide du salarie qui commence ce jour-la. C'est lui
     // qui relie la DPAE, partie ou refusee, a son engagement.
-    let departs = m.departs()?;
+    let departs = journal.departs;
     let mut numeros: HashMap<(IdSalarie, Option<Jour>), NumeroContrat> = HashMap::new();
     // La nature de chaque embauche, par son nom court (« CDDU ») : le fichier ne dit que CDD, CDI ou CTT (Format 120).
     let mut natures: HashMap<(IdSalarie, Option<Jour>), String> = HashMap::new();
@@ -1270,7 +1270,8 @@ pub(crate) fn apercu_depot_dpae(ctx: &Contexte, fichier: &Path) -> R<ApercuDpae>
 /// `depot-apercu` : la declaration designee, ecrite ou reprise (`designee`), et ce qu'elle declare, avec ce que son
 /// ecriture a dit (ce que deux engagements disent pareil se dit une fois) ; les encarts de la boite et sa phrase.
 fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
-    let (fichier, dit) = designee(ctx, &d)?;
+    let compagnie = &variables_de_la_compagnie(&ctx.racine);
+    let (fichier, dit) = designee(ctx, compagnie, &d)?;
     let une_fois = |l: Vec<crate::mois::AvisVu>| {
         let mut vus: Vec<crate::mois::AvisVu> = Vec::new();
         l.into_iter().filter(|x| if vus.contains(x) { false } else { vus.push(x.clone()); true }).collect::<Vec<_>>()
@@ -1279,7 +1280,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
     let ecrite = dit.phrase;
     let mut a = match d.quoi {
         Quoi::Dsn => {
-            let mut a = crate::apercu_dsn::apercu_depot_dsn(ctx, &fichier)?;
+            let mut a = crate::apercu_dsn::apercu_depot_dsn(ctx, compagnie, &fichier)?;
             poser_les_pastilles(&mut a.deja_depose);
             pastilles_du_test(&mut a.repetition);
             // Une DSN se dit par sa nature, son mois et ses salaries quand rien d'autre n'est a dire.
@@ -1353,6 +1354,6 @@ fn fichier_du_test(ctx: &Contexte, d: &Designation) -> R<PathBuf> {
 fn bilan_du_fichier(ctx: &Contexte, quoi: Quoi, chemin: &Path) -> R<Repetition> {
     let empreinte = empreinte_du_fichier(chemin)?;
     let nom = NomDeFichier::du(chemin)?;
-    let lignes = crate::etapes::Moteur::nouveau(ctx).lignes()?;
+    let lignes = envois::journal::lu(&ctx.racine)?.lignes;
     Ok(etats::repetition(&lignes, quoi.acte(), &empreinte, &nom))
 }

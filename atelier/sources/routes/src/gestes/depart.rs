@@ -35,6 +35,7 @@ use droit::natures::NumeroDOrdre;
 use droit::type_declaration::TypeDeLaDeclaration;
 use engagement::calcul::Paie;
 use engagement::Avis;
+use engagement::variables::VariablesDeLaCompagnie;
 use socle::echec::erreur;
 use socle::echec::Echec;
 use socle::echec::R;
@@ -113,8 +114,8 @@ fn forme_de_la_dsn(ctx: &Contexte, m: &mut Moteur, le_mois: Mois, nic: Option<&N
 
 /// La declaration qu'un annule-et-remplace remplace (la derniere DSN mensuelle partie du mois, `dsn_parties`)
 /// portait-elle un versement du prelevement a la source (S21.G00.20.002 = DGFIP_PAS) ? `None` : aucune n'est partie.
-fn remplacee_versait_pas_de(ctx: &Contexte, m: &mut Moteur, mois: Mois, nic: Option<&Nic>) -> R<Option<bool>> {
-    Ok(dsn_parties(ctx, m, mois, nic)?.last().map(verse_a_la_dgfip))
+fn remplacee_versait_pas_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, m: &mut Moteur, mois: Mois, nic: Option<&Nic>) -> R<Option<bool>> {
+    Ok(dsn_parties(ctx, compagnie, m, mois, nic)?.last().map(verse_a_la_dgfip))
 }
 
 /// La DSN porte-t-elle un versement du prelevement a la source ?
@@ -149,8 +150,8 @@ impl Forme {
 }
 /// LA DSN DE `mois` TELLE QU'ELLE PARTIRAIT, sous la forme `forme` : depuis les paies ecrites des engagements valides du
 /// mois de son etablissement, avec ce que `fabriquer_dsn` lui donne (les corrections a porter, les arrets du mois).
-fn fabriquer_du_present(ctx: &Contexte, lu: &Lu, mois: Mois, forme: &Forme) -> R<declarations::dsn::Fabriquee> {
-    lu.present(ctx, mois, forme)?.fabriquer(ctx, mois, forme)
+fn fabriquer_du_present(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lu: &Lu, mois: Mois, forme: &Forme) -> R<declarations::dsn::Fabriquee> {
+    lu.present(ctx, mois, forme)?.fabriquer(ctx, compagnie, mois, &forme.options())
 }
 
 /// CE QUE LA DSN DE `mois` LIT, tous etablissements confondus : ce qui est parti, les paies ecrites des engagements
@@ -164,12 +165,12 @@ struct Lu {
 }
 
 impl Lu {
-    fn du_mois(ctx: &Contexte, mois: Mois) -> R<Lu> {
+    fn du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<Lu> {
         let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-        let (_data, mut paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois, None, &departs)?;
+        let (_data, mut paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
         // Les versements de rappels des contrats finis se declarent avec le mois qui les verse (BOI-IR-PAS-30-10-50, § 1).
-        paies.extend(engagement::etats::versements_valides_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois)?);
-        let regs = regularisations::regularisations_pour(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois, &departs)?;
+        paies.extend(engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)?);
+        let regs = regularisations::regularisations_pour(ctx, compagnie, mois, &departs)?;
         let arrets = crate::gestes::marques_depot::arrets_pour(ctx, mois, &departs)?;
         Ok(Lu { departs, paies, regs, arrets })
     }
@@ -223,40 +224,28 @@ impl Present {
         self.paies.is_empty() && self.regs.is_empty()
     }
 
-    fn fabriquer(&self, ctx: &Contexte, mois: Mois, forme: &Forme) -> R<declarations::dsn::Fabriquee> {
-        fabriquer_la_dsn(ctx, &self.paies, mois, &self.regs, &self.arrets, &forme.options(), &self.departs)
+    /// LA DSN FABRIQUEE (`dsn::fabriquer`), la seule porte des gestes vers elle : un refus garde sa classe (un manque de
+    /// la compagnie reste un manque, une valeur illisible une panne : `Echec::dit_un_manque`) ; son refus ordinaire, sans
+    /// classe (une adhesion qui manque, `dsn::affiliations` ; une dispense contredite par le bulletin), est le refus du
+    /// geste (`Classe::Refuse`, « ce que la phrase dit ; rien n'est ecrit ») : sans classe, le journal des incidents le
+    /// noterait en defaut du logiciel (`compagnie::incidents::nature_de`).
+    fn fabriquer(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, options: &declarations::dsn::Options) -> R<declarations::dsn::Fabriquee> {
+        declarations::dsn::fabriquer(ctx, compagnie, &self.paies, mois, &self.regs, &self.arrets, options, &self.departs).map_err(|e| match e.classe {
+            Some(_) => e,
+            None => e.reclasser(Classe::Refuse),
+        })
     }
-}
-
-/// LA DSN FABRIQUEE (`dsn::fabriquer`), la seule porte des gestes vers elle : un refus garde sa classe (un manque de la
-/// compagnie reste un manque, une valeur illisible une panne : `Echec::dit_un_manque`) ; son refus ordinaire, sans
-/// classe (une adhesion qui manque, `dsn::affiliations` ; une dispense contredite par le bulletin), est le refus du
-/// geste (`Classe::Refuse`, « ce que la phrase dit ; rien n'est ecrit ») : sans classe, le journal des incidents le
-/// noterait en defaut du logiciel (`compagnie::incidents::nature_de`).
-fn fabriquer_la_dsn(
-    ctx: &Contexte,
-    paies: &[Paie],
-    mois: Mois,
-    regs: &[declarations::dsn::Regularisation],
-    arrets: &[declarations::dsn::Arret],
-    options: &declarations::dsn::Options,
-    departs: &engagement::departs::Departs,
-) -> R<declarations::dsn::Fabriquee> {
-    declarations::dsn::fabriquer(ctx, paies, mois, regs, arrets, options, departs).map_err(|e| match e.classe {
-        Some(_) => e,
-        None => e.reclasser(Classe::Refuse),
-    })
 }
 
 /// LA DSN QUE PORTE LE FICHIER `chemin` (mois principal `mois`, etablissement `nic` ; le principal sans lui), fabriquee
 /// de nouveau depuis les paies des engagements qu'elle couvre (`fabriquer_du_present`), sous la forme que son en-tete
 /// dit, au jour ou elle a ete constituee. `None` : le fichier ne dit plus ce que disent les paies, il se refait.
-pub(crate) fn refabriquer(ctx: &Contexte, chemin: &Path, mois: socle::mois::Mois, nic: Option<&Nic>) -> R<Option<declarations::dsn::Fabriquee>> {
-    refabriquer_sur(ctx, None, chemin, mois, nic)
+pub(crate) fn refabriquer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, chemin: &Path, mois: socle::mois::Mois, nic: Option<&Nic>) -> R<Option<declarations::dsn::Fabriquee>> {
+    refabriquer_sur(ctx, compagnie, None, chemin, mois, nic)
 }
 
 /// `refabriquer`, sur ce que la fabrication en cours a deja lu (`lu`), ou sur ce qui se lit maintenant.
-fn refabriquer_sur(ctx: &Contexte, lu: Option<&Lu>, chemin: &Path, mois: Mois, nic: Option<&Nic>) -> R<Option<declarations::dsn::Fabriquee>> {
+fn refabriquer_sur(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lu: Option<&Lu>, chemin: &Path, mois: Mois, nic: Option<&Nic>) -> R<Option<declarations::dsn::Fabriquee>> {
     // Un fichier qui n'est pas la (encore jamais ecrit) se fait ; un fichier qui ne se lit pas se refuse.
     let octets = match socle::fichiers::octets(chemin) {
         Ok(o) => o,
@@ -275,15 +264,15 @@ fn refabriquer_sur(ctx: &Contexte, lu: Option<&Lu>, chemin: &Path, mois: Mois, n
         None => ctx.entreprise.nic.exigee("nic")?.clone(),
     };
     let remplacee_versait_pas = if type_dsn.remplace() {
-        let mut m = Moteur::nouveau(ctx);
-        remplacee_versait_pas_de(ctx, &mut m, mois, plusieurs.then_some(&nic))?
+        let mut m = Moteur::nouveau(ctx, compagnie);
+        remplacee_versait_pas_de(ctx, compagnie, &mut m, mois, plusieurs.then_some(&nic))?
     } else {
         None
     };
     let forme = Forme { type_dsn, ordre, etablissement: plusieurs.then_some(nic), constitution, remplacee_versait_pas };
     let f = match lu {
-        Some(lu) => fabriquer_du_present(ctx, lu, mois, &forme)?,
-        None => fabriquer_du_present(ctx, &Lu::du_mois(ctx, mois)?, mois, &forme)?,
+        Some(lu) => fabriquer_du_present(ctx, compagnie, lu, mois, &forme)?,
+        None => fabriquer_du_present(ctx, compagnie, &Lu::du_mois(ctx, compagnie, mois)?, mois, &forme)?,
     };
     Ok((declarations::dsn::en_latin1(&f.texte).map_err(|e| e.reclasser(Classe::Illisible))? == octets).then_some(f))
 }
@@ -297,8 +286,10 @@ fn engagement_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &NumeroCon
 
 /// La paie de `mois` que la version `version` de l'engagement `o` (salarie `cle`, contrat `numero`) a ecrite
 /// (`engagement::etats::paie_de_la_version_n`).
-fn paie_de_la_version(ctx: &Contexte, o: &engagement::stock::Objet, cle: &IdSalarie, numero: &NumeroContrat, mois: Mois, version: engagement::stock::VersionDeLEngagement) -> R<Paie> {
-    engagement::etats::paie_de_la_version_n(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),o, version, mois)?
+fn paie_de_la_version(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &engagement::stock::Objet, cle: &IdSalarie, numero: &NumeroContrat, mois: Mois, version: engagement::stock::VersionDeLEngagement,
+) -> R<Paie> {
+    engagement::etats::paie_de_la_version_n(ctx, compagnie, o, version, mois)?
         .ok_or_else(|| erreur(Classe::Illisible, format!("{} : la version {} du contrat {} n'a pas de paie de {}.", cle, version, numero, mois.libelle(Graphie::Accentuee))))
 }
 
@@ -318,7 +309,9 @@ fn valide_le(o: &engagement::stock::Objet, n: engagement::stock::VersionDeLEngag
 /// le dernier etat declare par ce qui etait parti avant elle (`versement_declare::dernier_declare` sur les lignes qui la
 /// precedent) ; les arrets du mois de son etablissement, qu'elle reporte. `remplacee_versait_pas` : sur un
 /// annule-et-remplace, si la DSN remplacee versait a la DGFiP.
-fn dsn_partie(ctx: &Contexte, m: &mut Moteur, lignes: &[envois::journal::Ligne], rang: usize, remplacee_versait_pas: Option<bool>) -> R<declarations::dsn::Fabriquee> {
+fn dsn_partie(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, m: &mut Moteur, lignes: &[envois::journal::Ligne], rang: usize, remplacee_versait_pas: Option<bool>,
+) -> R<declarations::dsn::Fabriquee> {
     let l = &lignes[rang];
     let e = l.dsn().ok_or_else(|| erreur(Classe::Illisible, "journal : la DSN partie n'est pas une DSN".to_string()))?;
     let le_mois = e.mois.ok_or_else(|| erreur(Classe::Illisible, "journal : une DSN partie sans son mois".to_string()))?;
@@ -345,17 +338,17 @@ fn dsn_partie(ctx: &Contexte, m: &mut Moteur, lignes: &[envois::journal::Ligne],
         let (cle, numero, version) = (v.salarie.clone(), v.numero.clone(), v.version);
         let Some(c) = v.mois.filter(|&c| c != le_mois) else {
             let o = engagement_de(ctx, le_mois, &cle, &numero)?;
-            paies.push(paie_de_la_version(&ctx_m, &o, &cle, &numero, le_mois, version)?);
+            paies.push(paie_de_la_version(&ctx_m, compagnie, &o, &cle, &numero, le_mois, version)?);
             continue;
         };
         let ctx_c = ctx.du_mois(c)?;
         let o = engagement_de(ctx, c, &cle, &numero)?;
-        let dernier = declarations::versement_declare::dernier_declare(&ctx_c, &engagement::variables::variables_de_la_compagnie(&ctx.racine), &o, &avant, c, le_mois)?;
+        let dernier = declarations::versement_declare::dernier_declare(&ctx_c, compagnie, &o, &avant, c, le_mois)?;
         // La version d'un non actif : la correction annulait ce qui avait ete declare (`Paie::annulee`), le jour ou il
         // a cesse d'etre actif. Sinon, le jour ou la version qu'elle emporte a ete validee.
         let (apres, decidee_le) = match (engagement::etats::NonActif::de(o.clone()).filter(|n| n.version() == version), &dernier) {
             (Some(n), Some(d)) => (d.avant.annulee(), Some(n.le().jour_de_paris())),
-            _ => (paie_de_la_version(&ctx_c, &o, &cle, &numero, c, version)?, valide_le(&o, version)?),
+            _ => (paie_de_la_version(&ctx_c, compagnie, &o, &cle, &numero, c, version)?, valide_le(&o, version)?),
         };
         regs.push(match dernier {
             Some(d) => declarations::dsn::Regularisation {
@@ -400,13 +393,13 @@ fn dsn_partie(ctx: &Contexte, m: &mut Moteur, lignes: &[envois::journal::Ligne],
         }
         arrets.push(a);
     }
-    fabriquer_la_dsn(ctx, &paies, le_mois, &regs, &arrets, &forme.options(), &departs)
+    Present { paies, regs, arrets, departs }.fabriquer(ctx, compagnie, le_mois, &forme.options())
 }
 
 /// LES DSN MENSUELLES PARTIES de `mois` pour l'etablissement `nic` (`Null` : le principal), reelles et acceptees, dans
 /// l'ordre de leur rang, chacune fabriquee de nouveau telle qu'elle est partie (`dsn_partie`) ; un annule-et-remplace
 /// sait ainsi si celle qu'il remplacait versait a la DGFiP.
-fn dsn_parties(ctx: &Contexte, m: &mut Moteur, mois: Mois, nic: Option<&Nic>) -> R<Vec<declarations::dsn::Fabriquee>> {
+fn dsn_parties(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, m: &mut Moteur, mois: Mois, nic: Option<&Nic>) -> R<Vec<declarations::dsn::Fabriquee>> {
     let lignes = m.lignes()?;
     let mut faits: Vec<(NumeroDOrdre, usize)> = Vec::new();
     for l in m.depots_reels(mois, nic)? {
@@ -417,7 +410,7 @@ fn dsn_parties(ctx: &Contexte, m: &mut Moteur, mois: Mois, nic: Option<&Nic>) ->
     let mut out: Vec<declarations::dsn::Fabriquee> = Vec::new();
     for (_, rang) in faits {
         let versait = out.last().map(verse_a_la_dgfip);
-        out.push(dsn_partie(ctx, m, &lignes, rang, versait)?);
+        out.push(dsn_partie(ctx, compagnie, m, &lignes, rang, versait)?);
     }
     Ok(out)
 }
@@ -426,22 +419,22 @@ fn dsn_parties(ctx: &Contexte, m: &mut Moteur, mois: Mois, nic: Option<&Nic>) ->
 /// partie du mois, telle qu'elle est partie (ses paies et les corrections d'autres mois qu'elle portait, `dsn_parties`) ;
 /// si aucune n'est partie, celle qui partirait aujourd'hui (`fabriquer_du_present`). Rend aussi si elle est partie.
 /// `None` : rien n'est parti et rien n'est a declarer pour cet etablissement (ni paie validee, ni correction).
-pub(crate) fn dsn_du_mois(ctx: &Contexte, mois: Mois, nic: Option<&Nic>) -> R<Option<(declarations::dsn::Fabriquee, bool)>> {
-    let mut m = Moteur::nouveau(ctx);
+pub(crate) fn dsn_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, nic: Option<&Nic>) -> R<Option<(declarations::dsn::Fabriquee, bool)>> {
+    let mut m = Moteur::nouveau(ctx, compagnie);
     let plusieurs = !ctx.entreprise_du_mois(mois).secondaires().is_empty();
     let nic = match nic {
         Some(n) => n.clone(),
         None => ctx.entreprise.nic.exigee("nic")?.clone(),
     };
-    if let Some(f) = dsn_parties(ctx, &mut m, mois, plusieurs.then_some(&nic))?.pop() {
+    if let Some(f) = dsn_parties(ctx, compagnie, &mut m, mois, plusieurs.then_some(&nic))?.pop() {
         return Ok(Some((f, true)));
     }
     let forme = Forme { type_dsn: TypeDeLaDeclaration::Normale, ordre: NumeroDOrdre::PREMIER, etablissement: plusieurs.then_some(nic), constitution: ctx.aujourdhui, remplacee_versait_pas: None };
-    let present = Lu::du_mois(ctx, mois)?.present(ctx, mois, &forme)?;
+    let present = Lu::du_mois(ctx, compagnie, mois)?.present(ctx, mois, &forme)?;
     if present.vide() {
         return Ok(None);
     }
-    Ok(Some((present.fabriquer(ctx, mois, &forme)?, false)))
+    Ok(Some((present.fabriquer(ctx, compagnie, mois, &forme.options())?, false)))
 }
 
 /// La DSN du mois, telle que le depot la prend.
@@ -544,7 +537,7 @@ fn pas_avant(ctx: &Contexte, mois: Mois) -> R<()> {
 /// Refus : un mois de l'ancien logiciel, sa DSN importee ou non (`import::mois::refuser_la_dsn_de_l_ancien_logiciel`) ;
 /// un mois dont aucun engagement n'est valide alors qu'il en a (rien ne part d'un engagement en saisie) ; un mois
 /// deja declare dont l'annule-et-remplace n'est plus admis.
-pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFabriquee> {
+pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, qui: &str) -> R<DsnFabriquee> {
     let mois = le_mois;
     import::mois::refuser_la_dsn_de_l_ancien_logiciel(ctx, mois)?;
     let _verrou = documents::ecrire_documents::prendre_le_verrou(ctx, qui)?;
@@ -552,7 +545,8 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
     pas_avant(ctx, mois)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     // LA DSN ATTEND LES PAIES QU'UNE MISE A JOUR CHANGE : elle declarerait ce qu'elles disaient avant.
-    crate::etapes::refuser_si_des_paies_attendent(ctx, mois, &departs, &engagement::etats::du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois, &departs)?, &|_| true, "La DSN")?;
+    let etats = engagement::etats::du_mois(ctx, compagnie, mois, &departs)?;
+    crate::etapes::refuser_si_des_paies_attendent(ctx, compagnie, mois, &departs, &etats, &|_| true, "La DSN")?;
     let mut avertissements: Vec<Avis> = Vec::new();
 
     // RIEN NE PART D'UN ENGAGEMENT EN SAISIE : la DSN declare les engagements valides du mois.
@@ -574,7 +568,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
             mois.libelle(Graphie::Accentuee)
         )));
     }
-    let lu = Lu::du_mois(ctx, mois)?;
+    let lu = Lu::du_mois(ctx, compagnie, mois)?;
     let paies = &lu.paies;
     avertissements.extend(sans_taux_recu(ctx, paies.iter())?.into_iter().map(avertissement));
     avertissements.extend(crate::mois::archives_employees(&paies)?.into_iter().map(avertissement));
@@ -608,7 +602,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
     let fiche = ctx.entreprise_du_mois(mois);
     let principal = fiche.nic_principal();
     let plusieurs = !fiche.secondaires().is_empty();
-    let mut m = Moteur::nouveau(ctx);
+    let mut m = Moteur::nouveau(ctx, compagnie);
     // Un mois deja declare dont l'annule-et-remplace n'est plus admis : refuse AVANT d'ecrire quoi que ce soit.
     // Un etablissement par NIC quand la compagnie en a plusieurs ; sinon le principal, sans NIC.
     let nics: Vec<Option<Nic>> = if plusieurs { fiche.nics()?.into_iter().map(Some).collect() } else { vec![None] };
@@ -644,7 +638,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
         avertissements.push(info(format!("{} Le bordereau Urssaf du mois en porte {}.", doeth.resume(), socle::texte::euros(doeth.a_verser()))));
     }
     // LA CONTRIBUTION SUPPLEMENTAIRE A L'APPRENTISSAGE DE MARS : le bloc 82 (079 ou 080) et le CTP 998 (`csa`).
-    if let Some(c) = declarations::csa::declaration(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois, &departs)? {
+    if let Some(c) = declarations::csa::declaration(ctx, compagnie, mois, &departs)? {
         avertissements.push(info(c.resume()));
     }
     // LES SUSPENSIONS (bloc 65) : chacune se declare entiere dans la DSN de chaque mois qu'elle traverse, et dans celle qui
@@ -673,7 +667,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
         let mut siens = imprevus_declares(ctx, &nomenclature, &lu.arrets, &suspensions, &fiche, n.as_ref())?;
         let mut remplacee_versait_pas = None;
         if type_dsn.remplace() {
-            remplacee_versait_pas = remplacee_versait_pas_de(ctx, &mut m, mois, nic.as_ref())?;
+            remplacee_versait_pas = remplacee_versait_pas_de(ctx, compagnie, &mut m, mois, nic.as_ref())?;
             nom = format!("{}_AR{}.dsn", &nom[..nom.len() - ".dsn".len()], ordre);
             // L'annule-et-remplace est celui de la DSN de cet etablissement : il se dit avec elle seule.
             siens.push(info(format!(
@@ -686,7 +680,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
         let f_dsn = sortie.join(&nom);
         // LE FICHIER DEJA ECRIT QUI DIT LA MEME CHOSE se reprend (`refabriquer`) : meme declaration, au jour ou il a ete
         // constitue.
-        if refabriquer_sur(ctx, Some(&lu), &f_dsn, le_mois, n.as_ref())?.is_none() {
+        if refabriquer_sur(ctx, compagnie, Some(&lu), &f_dsn, le_mois, n.as_ref())?.is_none() {
             // Ce que la DSN de cet etablissement corrige des mois passes : elle le dit a son depot.
             let portees = declarations::produire_regularisations::versions_portees(ctx, &lu.regs, match n.as_ref() {
                 Some(x) => x,
@@ -698,7 +692,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, le_mois: Mois, qui: &str) -> R<DsnFa
                 .map(|p| envois::journal::Version { salarie: p.salarie.clone(), numero: p.numero.clone(), version: p.version, mois: Some(p.mois) })
                 .collect();
             let forme = Forme { type_dsn, ordre, etablissement: n, constitution: ctx.aujourdhui, remplacee_versait_pas };
-            a_ecrire.push((f_dsn.clone(), fabriquer_du_present(ctx, &lu, mois, &forme)?, portees));
+            a_ecrire.push((f_dsn.clone(), fabriquer_du_present(ctx, compagnie, &lu, mois, &forme)?, portees));
         }
         fichiers.push((f_dsn, siens));
     }
@@ -767,16 +761,27 @@ impl DocumentsFabriques {
     }
 }
 
-/// L'ECART D'UNE PAIE REFAITE AVEC LE BULLETIN PARTI (`parti`, ce qu'il a paye), verse -- ou retenu -- avec la paie de
-/// `mois_versement` : la difference de net, et le prelevement a la source sur la difference de net imposable
-/// (`engagement::etats::prelevement_de_la_correction`, BOFiP, BOI-IR-PAS-30-10-50, § 1 et § 90,
+/// L'ECART D'UNE PAIE REFAITE AVEC LE BULLETIN PARTI (`parti`, ce qu'il a paye), verse -- ou retenu -- avec la paie du
+/// mois de la DSN qui porte la correction de `mois` pour l'engagement `v`, telle que `departs` la connait : celle d'un
+/// mois suivant qui l'a deja declaree (`engagement::etats::paies_declarees`, la derniere correction portee) quand aucune
+/// correction n'est plus due (`engagement::etats::correction_due`), sinon celle qui portera la suivante
+/// (`etat_dsn::dsn_qui_porte`). L'ecart : la difference de net, et le prelevement a la source sur la difference de net
+/// imposable (`engagement::etats::prelevement_de_la_correction`, BOFiP, BOI-IR-PAS-30-10-50, § 1 et § 90,
 /// `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-extrait-regularisation.md`). Un trop-verse se reprend au taux
 /// initialement utilise, celui que la DSN du mois d'origine a declare (`engagement::etats::taux_de_pas_initial`, que
 /// `departs` disent) : le meme que la DSN qui porte la correction, pas celui du dernier bulletin parti.
 fn ecart_avec_le_bulletin_parti(
-    ctx: &Contexte, v: &engagement::etats::Valide, departs: &engagement::departs::Departs, mois: Mois, apres: &Paie, parti: &Paie, mois_versement: Mois,
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &engagement::etats::Valide, departs: &engagement::departs::Departs, mois: Mois, apres: &Paie, parti: &Paie,
 ) -> R<documents::bulletin::Ecart> {
-    let declarees = engagement::etats::paies_declarees(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),v.objet(), departs, mois, None)?;
+    let declarees = engagement::etats::paies_declarees(ctx, compagnie, v.objet(), departs, mois, None)?;
+    let deja_portee = match engagement::etats::correction_due(ctx, compagnie, v, departs, mois, None)? {
+        None => declarees.last().and_then(|d| d.par),
+        Some(_) => None,
+    };
+    let mois_versement = match deja_portee {
+        Some(par) => par,
+        None => compagnie::etat_dsn::dsn_qui_porte(ctx, mois)?,
+    };
     // Aucune DSN n'a encore declare ce mois pour ce contrat (ajoute apres le depart de la DSN) : le taux « applique lors
     // du versement de l'indu » (BOFiP, § 90) est celui du bulletin parti, qui a paye.
     let taux_initial = engagement::etats::taux_de_pas_initial(&declarees).or(parti.pas.as_ref().map(|p| p.taux));
@@ -804,22 +809,19 @@ fn ecart_avec_le_bulletin_parti(
 /// mois se refait, il remplace le bulletin parti ; quand elle ne se refait plus (`se_corrige_ailleurs`), il porte l'ecart
 /// avec ce bulletin, verse avec la paie du mois dont la DSN declare la correction (`ecart_avec_le_bulletin_parti`).
 fn rectificatifs_du_mois(
-    ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs, paies: &[Paie], ecrits: &[engagement::etats::NumerosEcrits],
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs, paies: &[Paie], ecrits: &[engagement::etats::NumerosEcrits],
 ) -> R<HashMap<usize, documents::bulletin::Rectificatif>> {
     let clos = regularisations::se_corrige_ailleurs(ctx, departs, mois)?;
-    let valides: Vec<engagement::etats::Valide> = engagement::etats::du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois, departs)?.iter().filter_map(|e| e.valide().cloned()).collect();
+    let valides: Vec<engagement::etats::Valide> = engagement::etats::du_mois(ctx, compagnie, mois, departs)?.iter().filter_map(|e| e.valide().cloned()).collect();
     let mut rectificatifs: HashMap<usize, documents::bulletin::Rectificatif> = HashMap::new();
     for (i, apres) in paies.iter().enumerate() {
         let Some(r) = ecrits.get(i).and_then(|e| e.rectifie.clone()) else { continue };
         let parti = match (clos, valides.get(i)) {
-            (true, Some(v)) => engagement::etats::paie_partie(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),v.objet(), departs, mois)?.map(|p| (p, v)),
+            (true, Some(v)) => engagement::etats::paie_partie(ctx, compagnie, v.objet(), departs, mois)?.map(|p| (p, v)),
             _ => None,
         };
         let ecart = match parti {
-            Some((parti, v)) => {
-                let porteur = crate::regularisation::dsn_qui_porte_la_correction(ctx, v, departs, mois)?;
-                Some(ecart_avec_le_bulletin_parti(ctx, v, departs, mois, apres, &parti, porteur)?)
-            }
+            Some((parti, v)) => Some(ecart_avec_le_bulletin_parti(ctx, compagnie, v, departs, mois, apres, &parti)?),
             None => None,
         };
         rectificatifs.insert(i, documents::bulletin::Rectificatif { rectifie: r, mois_origine: mois, ecart });
@@ -832,15 +834,15 @@ fn rectificatifs_du_mois(
 /// de `mois` verse en plus de ses paies (`documents::etats_paie::etat_des_virements`) : le bulletin rectificatif le dit
 /// « versé avec la paie » de ce mois. Un mois d'avant dont aucune paie n'est rectifiee, ou dont la DSN se refait encore
 /// (son rectificatif remplace le bulletin parti, sans ecart), n'en porte aucun.
-pub(crate) fn ecarts_verses_avec(ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<(Paie, documents::bulletin::Ecart)>> {
+pub(crate) fn ecarts_verses_avec(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<(Paie, documents::bulletin::Ecart)>> {
     let mut out = Vec::new();
     for avant in engagement::stock::mois_saisis(&ctx.racine)?.into_iter().filter(|m| *m < mois) {
         let ecrits = engagement::etats::numeros_des_documents(ctx, avant, departs)?;
         if ecrits.iter().all(|e| e.rectifie.is_none()) || !regularisations::se_corrige_ailleurs(ctx, departs, avant)? {
             continue;
         }
-        let Some((_, paies)) = engagement::etats::validees_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),avant, departs)? else { continue };
-        let mut rectificatifs: Vec<(usize, documents::bulletin::Rectificatif)> = rectificatifs_du_mois(ctx, avant, departs, &paies, &ecrits)?.into_iter().collect();
+        let Some((_, paies)) = engagement::etats::validees_du_mois(ctx, compagnie, avant, departs)? else { continue };
+        let mut rectificatifs: Vec<(usize, documents::bulletin::Rectificatif)> = rectificatifs_du_mois(ctx, compagnie, avant, departs, &paies, &ecrits)?.into_iter().collect();
         rectificatifs.sort_by_key(|(i, _)| *i);
         for (i, r) in rectificatifs {
             let Some(ecart) = r.ecart.filter(|e| e.mois_versement == mois) else { continue };
@@ -889,9 +891,9 @@ fn exiges_des_bulletins<'a>(ent: &droit::fiche::ChampsEntreprise, paies: impl It
     }
 }
 
-pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie], qui: &str) -> R<DocumentsFabriques> {
+pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cles: &[IdSalarie], qui: &str) -> R<DocumentsFabriques> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let validees = engagement::etats::validees_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois, &departs)?;
+    let validees = engagement::etats::validees_du_mois(ctx, compagnie, mois, &departs)?;
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
     if let Some((_, paies)) = &validees {
         exiges_des_bulletins(&ent, paies.iter().filter(|p| cles.contains(&p.salarie.id) && !p.sans_paie()))?;
@@ -902,7 +904,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
     // pas de rang dans la saisie, leur numero de bulletin est dans leur entree (`engagement::rappel::VersementDeRappels`).
     // Un mois qui ne verse que des rappels n'a aucun engagement valide.
     let mut paies: Vec<_> = validees.into_iter().flat_map(|(_, p)| p).collect();
-    paies.extend(engagement::etats::versements_valides_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois)?);
+    paies.extend(engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)?);
     if paies.is_empty() {
         return Ok(faits);
     }
@@ -950,11 +952,11 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
             numerotees[i] = true;
         }
     }
-    let rectificatifs = rectificatifs_du_mois(ctx, mois, &departs, &paies, &ecrits)?;
+    let rectificatifs = rectificatifs_du_mois(ctx, compagnie, mois, &departs, &paies, &ecrits)?;
 
     // LES CERTIFICATS CONGES SPECTACLES : un par contrat qui finit ce mois-ci, numerotes dans la sequence continue, dans
     // l'ordre ou les documents partent, salarie par salarie, comme les bulletins.
-    let (mut pour_cs, avert_cs) = crate::dossier_salarie::certificats_dus(ctx, &paies)?;
+    let (mut pour_cs, avert_cs) = crate::dossier_salarie::certificats_dus(ctx, compagnie, &paies)?;
     faits.avertissements.extend(avert_cs);
     // Dans l'ordre des salaries demandes ; un salarie qu'ils ne nomment pas vient apres eux.
     pour_cs.sort_by_key(|(cle, _, _)| (cles.iter().position(|c| c == cle).is_none(), cles.iter().position(|c| c == cle)));
@@ -1001,7 +1003,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
             }
         }
     }
-    let impression = Impression { paies: &paies, numeros: &numeros, rectificatifs: &rectificatifs, certificats: &certificats };
+    let impression = Impression { compagnie, paies: &paies, numeros: &numeros, rectificatifs: &rectificatifs, certificats: &certificats };
     imprimer(ctx, mois, sortie, &ent, &impression, cles, false)?;
     let mut poses: Vec<(usize, (Option<NumeroDeBulletin>, Option<(NumeroDeCertificat, NumeroDeCertificat)>))> = a_poser.into_iter().collect();
     poses.sort_by_key(|(i, _)| *i);
@@ -1018,8 +1020,9 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, mois: Mois, cles: &[IdSalarie]
 
 /// Ce qu'un envoi de documents imprime : les paies du mois, au meme rang le numero de bulletin de chacune (`None` : elle
 /// n'en a pas), le rectificatif de celles qui en sont un, et les certificats Conges Spectacles numerotes (rang de la paie,
-/// certificat, premier N CE).
+/// certificat, premier N CE) ; et la porte de leur compagnie, que les bulletins lisent.
 struct Impression<'a> {
+    compagnie: &'a VariablesDeLaCompagnie,
     paies: &'a [Paie],
     numeros: &'a [Option<NumeroDeBulletin>],
     rectificatifs: &'a HashMap<usize, documents::bulletin::Rectificatif>,
@@ -1067,9 +1070,7 @@ fn imprimer(ctx: &Contexte, le_mois: Mois, sortie: &Path, ent: &droit::contexte:
     imprimees.sort_unstable();
     imprimees.dedup();
     let leurs_paies: Vec<Paie> = imprimees.iter().map(|i| paies[*i].clone()).collect();
-    // Les bulletins sont un document : ils ouvrent la porte de leur compagnie, une fois.
-    let compagnie_des_bulletins = engagement::variables::variables_de_la_compagnie(&ctx.racine);
-    let passe = documents::bulletin::passe_des_bulletins(ctx, &compagnie_des_bulletins, &leurs_paies, le_mois, &departs)?;
+    let passe = documents::bulletin::passe_des_bulletins(ctx, imp.compagnie, &leurs_paies, le_mois, &departs)?;
     let bulletins = |rangs: &[usize], toutes: Option<&[Paie]>| -> R<fabrique_pdf::Description> {
         let imprimees: Vec<Paie> = rangs.iter().map(|i| paies[*i].clone()).collect();
         let rectifs: HashMap<usize, documents::bulletin::Rectificatif> = rangs.iter().enumerate().filter_map(|(k, i)| imp.rectificatifs.get(i).map(|r| (k, r.clone()))).collect();
@@ -1125,7 +1126,7 @@ fn imprimer(ctx: &Contexte, le_mois: Mois, sortie: &Path, ent: &droit::contexte:
 /// Refus : un nom qui n'est pas celui d'une piece partie de `mois`, une piece qui ne se refait pas, une piece refaite
 /// qui ne dit pas ce qui est parti. Rend le chemin de la piece relatif a la compagnie (`sorties/<mois>/[envoi/]<fichier>`),
 /// qui s'ouvre par la porte des sorties du mois (`SortiesDuMois::a_ouvrir`), dans l'archive d'une annee close comme en vrac.
-pub(crate) fn piece_partie(ctx: &Contexte, le_mois: Mois, fichier: &NomDeFichier) -> R<socle::fichiers::CheminRelatif> {
+pub(crate) fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, fichier: &NomDeFichier) -> R<socle::fichiers::CheminRelatif> {
     let refus = |m: String| erreur(Classe::Refuse, m);
     let nom = fichier.texte();
     let mois = le_mois;
@@ -1155,7 +1156,7 @@ pub(crate) fn piece_partie(ctx: &Contexte, le_mois: Mois, fichier: &NomDeFichier
         sorties_du_mois.octets(documents::DossierDuMois::Sorties, fichier)?;
         return Err(absente());
     }
-    let mut m = Moteur::nouveau(ctx);
+    let mut m = Moteur::nouveau(ctx, compagnie);
     let lignes = m.lignes()?;
     use documents::Acte;
     use envois::journal::Ligne;
@@ -1172,7 +1173,7 @@ pub(crate) fn piece_partie(ctx: &Contexte, le_mois: Mois, fichier: &NomDeFichier
             return Err(refus(format!("{} : le journal ne dit pas qu'elle est partie.", nom)));
         };
         let f = documents::PieceDuMois::Dsn.dossier().sous(sortie).join(nom);
-        refaire_la_dsn(ctx, &mut m, &lignes, rang, &f)?;
+        refaire_la_dsn(ctx, compagnie, &mut m, &lignes, rang, &f)?;
         return Ok(f);
     }
     // LES SIGNALEMENTS (amorcage, arret, reprise, fin de contrat) : leur ligne porte le mois de l'evenement, et le fichier
@@ -1180,7 +1181,7 @@ pub(crate) fn piece_partie(ctx: &Contexte, le_mois: Mois, fichier: &NomDeFichier
     // (`documents::FichierDuJournal::Depose`, comme l'Historique) : un `Bulletin_x.dsn` pose n'est pas un bulletin.
     if let Some(rang) = deposee {
         let f = documents::FichierDuJournal::Depose.dossier().sous(sortie).join(nom);
-        refaire_le_signalement(ctx, mois, &lignes[rang], &f)?;
+        refaire_le_signalement(ctx, compagnie, mois, &lignes[rang], &f)?;
         return Ok(f);
     }
     // LA DPAE : son enregistrement, son `.zip` et son recapitulatif, d'apres la derniere ligne qui l'a deposee ; ce qu'une
@@ -1196,7 +1197,7 @@ pub(crate) fn piece_partie(ctx: &Contexte, le_mois: Mois, fichier: &NomDeFichier
     match dpae(Mode::Reel).or_else(|| dpae(Mode::Test)) {
         Some(rang) => {
             let dossier = documents::FichierDuJournal::Depose.dossier().sous(&sortie);
-            refaire_la_dpae(ctx, mois, &lignes[rang], &dossier.join(&base))?;
+            refaire_la_dpae(ctx, compagnie, mois, &lignes[rang], &dossier.join(&base))?;
             return Ok(dossier.join(nom));
         }
         None if matches!(sorte, Some((SorteDePieceProduite::Dpae, _))) => return Err(refus(format!("{} : le journal ne dit pas qu'elle est partie.", nom))),
@@ -1228,7 +1229,7 @@ pub(crate) fn piece_partie(ctx: &Contexte, le_mois: Mois, fichier: &NomDeFichier
             let piece = envois::envoi::chemin_de_la_piece(documents::PieceDuMois::Bulletin, &sortie, &cle, &etiq);
             let gardee = documents::PieceDuMois::BulletinGarde.dossier().sous(&sortie).join(nom);
             for rang in envois.iter().rev() {
-                if !refaire_les_documents(ctx, mois, &lignes, *rang, false)?.iter().any(|(c, n)| *c == cle && n.as_ref().is_some_and(|n| n.to_string() == numero)) {
+                if !refaire_les_documents(ctx, compagnie, mois, &lignes, *rang, false)?.iter().any(|(c, n)| *c == cle && n.as_ref().is_some_and(|n| n.to_string() == numero)) {
                     continue;
                 }
                 // Cet envoi ne refait que cette piece : ce qu'il ecrirait d'autre n'est pas le dernier etat parti.
@@ -1239,7 +1240,7 @@ pub(crate) fn piece_partie(ctx: &Contexte, le_mois: Mois, fichier: &NomDeFichier
                 if presente {
                     std::fs::rename(&piece, &de_cote).map_err(|e| os(&piece, e))?;
                 }
-                let fait = refaire_les_documents(ctx, mois, &lignes, *rang, true).and_then(|_| std::fs::rename(&piece, &gardee).map_err(|e| os(&piece, e)));
+                let fait = refaire_les_documents(ctx, compagnie, mois, &lignes, *rang, true).and_then(|_| std::fs::rename(&piece, &gardee).map_err(|e| os(&piece, e)));
                 let nettoye = fichiers_dans(&dossiers).and_then(|apres| apres.into_iter().filter(|f| !avant.contains(f) && *f != gardee).try_for_each(|f| socle::fichiers::effacer(&f)));
                 if presente {
                     std::fs::rename(&de_cote, &piece).map_err(|e| os(&de_cote, e))?;
@@ -1252,7 +1253,7 @@ pub(crate) fn piece_partie(ctx: &Contexte, le_mois: Mois, fichier: &NomDeFichier
         }
         // Du dernier envoi au premier : le fichier est celui que le dernier envoi qui le porte a ecrit.
         for rang in envois.into_iter().rev() {
-            refaire_les_documents(ctx, mois, &lignes, rang, true)?;
+            refaire_les_documents(ctx, compagnie, mois, &lignes, rang, true)?;
         }
         return trouvee()?
             .ok_or_else(|| refus(format!("{} : aucun envoi de documents de {} ne l'a fait partir.", nom, mois.libelle(Graphie::Accentuee))));
@@ -1278,7 +1279,7 @@ pub(crate) fn piece_partie(ctx: &Contexte, le_mois: Mois, fichier: &NomDeFichier
                 return Err(refus(format!("{} : la signature notée ne dit pas la demande à laquelle elle répond ; il ne se refait pas.", nom)));
             };
             let pdf = dossier.join(nom);
-            contresigner(ctx, &lignes, code, &dossier.join(format!("{}.pdf", envoye)), &pdf, &mention)?;
+            contresigner(ctx, compagnie, &lignes, code, &dossier.join(format!("{}.pdf", envoye)), &pdf, &mention)?;
             return Ok(pdf);
         }
         let porte = |l: &Ligne| l.signature().is_some_and(|s| s.detail.contrats.iter().any(|c| c.fichier == *fichier));
@@ -1287,8 +1288,8 @@ pub(crate) fn piece_partie(ctx: &Contexte, le_mois: Mois, fichier: &NomDeFichier
             // Parti par courriel, il a son empreinte : le refait la redonne, ou il ne s'ecrit pas ; imprime, ses clauses le gardent.
             let empreinte = lignes[rang].signature().and_then(|s| s.detail.contrats.iter().find(|c| c.fichier == *fichier)).and_then(|c| c.empreinte.as_ref());
             match empreinte {
-                Some(e) => std::fs::write(&pdf, contrat_parti(ctx, &lignes, rang, &pdf, e)?).map_err(|e| os(&pdf, e))?,
-                None => refaire_le_contrat(ctx, &lignes, rang, &pdf, &pdf)?,
+                Some(e) => std::fs::write(&pdf, contrat_parti(ctx, compagnie, &lignes, rang, &pdf, e)?).map_err(|e| os(&pdf, e))?,
+                None => refaire_le_contrat(ctx, compagnie, &lignes, rang, &pdf, &pdf)?,
             }
             return Ok(pdf);
         }
@@ -1357,7 +1358,7 @@ fn instant_de(quand: InstantOuJour) -> R<(socle::date::Jour, Moment)> {
 
 /// LA DSN MENSUELLE QUE DIT LA LIGNE `lignes[rang]`, refaite (`dsn_partie`) au jour ou son fichier a ete ecrit (le journal
 /// des ecritures), et ecrite a `cible` si ses octets ont l'empreinte que le journal a notee a son depot.
-fn refaire_la_dsn(ctx: &Contexte, m: &mut Moteur, lignes: &[envois::journal::Ligne], rang: usize, cible: &Path) -> R<()> {
+fn refaire_la_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, m: &mut Moteur, lignes: &[envois::journal::Ligne], rang: usize, cible: &Path) -> R<()> {
     let l = &lignes[rang];
     let le_mois = l.mois().ok_or_else(|| erreur(Classe::Illisible, "journal : une DSN partie sans son mois".to_string()))?;
     let plusieurs = !ctx.entreprise_du_mois(le_mois).secondaires().is_empty();
@@ -1376,10 +1377,10 @@ fn refaire_la_dsn(ctx: &Contexte, m: &mut Moteur, lignes: &[envois::journal::Lig
     avant.sort();
     let type_dsn = l.dsn().and_then(|e| e.detail.type_declaration);
     let versait = match avant.last() {
-        Some((_, r)) if type_dsn.is_some_and(TypeDeLaDeclaration::remplace) => Some(verse_a_la_dgfip(&dsn_partie(ctx, m, lignes, *r, None)?)),
+        Some((_, r)) if type_dsn.is_some_and(TypeDeLaDeclaration::remplace) => Some(verse_a_la_dgfip(&dsn_partie(ctx, compagnie, m, lignes, *r, None)?)),
         _ => None,
     };
-    let f = dsn_partie(ctx, m, lignes, rang, versait)?;
+    let f = dsn_partie(ctx, compagnie, m, lignes, rang, versait)?;
     let octets = declarations::dsn::en_latin1(&f.texte).map_err(|e| e.reclasser(Classe::Illisible))?;
     if l.empreinte() != Some(&Empreinte::des_octets(&octets).courte()) {
         return Err(erreur(
@@ -1406,13 +1407,13 @@ fn ecrite_a(ctx: &Contexte, mois: Mois, nom: &str, l: &envois::journal::Ligne) -
 
 /// Les paies que la ligne `l` a emportees (`versions`), chacune dans la version sur laquelle elle est partie, vues en
 /// `mois`.
-fn paies_emportees(ctx: &Contexte, mois: Mois, l: &envois::journal::Ligne) -> R<Vec<Paie>> {
+fn paies_emportees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, l: &envois::journal::Ligne) -> R<Vec<Paie>> {
     let ctx_m = ctx.du_mois(mois)?;
     let mut out = Vec::new();
     for v in l.versions().into_iter().flatten() {
         let (cle, numero, version) = (v.salarie.clone(), v.numero.clone(), v.version);
         let o = engagement_de(ctx, mois, &cle, &numero)?;
-        out.push(paie_de_la_version(&ctx_m, &o, &cle, &numero, mois, version)?);
+        out.push(paie_de_la_version(&ctx_m, compagnie, &o, &cle, &numero, mois, version)?);
     }
     Ok(out)
 }
@@ -1436,11 +1437,11 @@ fn garder_si_identique(l: &envois::journal::Ligne, ecrits: &[PathBuf]) -> R<()> 
 /// (`routes::depots::ecrire_la_dpae`) : les embauches qu'elle a emportees, dans leur version, horodatee de l'instant ou
 /// elle a ete ecrite, au jour de cet instant ; l'heure d'embauche que la route prend quand on ne lui en donne pas.
 /// Avec son `.zip` et son recapitulatif ; verifiee par l'empreinte que le journal a notee a son depot.
-fn refaire_la_dpae(ctx: &Contexte, mois: Mois, l: &envois::journal::Ligne, cible: &Path) -> R<()> {
+fn refaire_la_dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, l: &envois::journal::Ligne, cible: &Path) -> R<()> {
     let nom = NomDeFichier::du(cible)?;
     let (jour, instant, quand) = ecrite_a(ctx, mois, nom.texte(), l)?;
     let ctx_j = contexte_du_jour(ctx, jour)?;
-    let paies = paies_emportees(&ctx_j, mois, l)?;
+    let paies = paies_emportees(&ctx_j, compagnie, mois, l)?;
     let retenues: Vec<&Paie> = paies.iter().collect();
     let base = cible.file_stem().ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} n'est pas un nom de fichier", nom)))?.to_string_lossy().into_owned();
     let recap = cible.with_file_name(format!("{}_recapitulatif.txt", base));
@@ -1453,7 +1454,7 @@ fn refaire_la_dpae(ctx: &Contexte, mois: Mois, l: &envois::journal::Ligne, cible
 /// l'a ecrit, sous le numero d'ordre que sa ligne porte, constitue le jour ou il a ete ecrit, a l'instant de son ecriture ;
 /// verifie par l'empreinte que le journal a notee a son depot. Un annule-et-remplace ne se refait pas : sa ligne ne dit pas
 /// ce qu'il remplacait.
-fn refaire_le_signalement(ctx: &Contexte, mois: Mois, l: &envois::journal::Ligne, cible: &Path) -> R<()> {
+fn refaire_le_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, l: &envois::journal::Ligne, cible: &Path) -> R<()> {
     let nom = NomDeFichier::du(cible)?;
     let manque = |quoi: &str| erreur(Classe::Illisible, format!("journal : {} sans {}", nom, quoi));
     let detail = l.dsn().map(|e| e.detail.clone()).ok_or_else(|| manque("son signalement"))?;
@@ -1476,7 +1477,7 @@ fn refaire_le_signalement(ctx: &Contexte, mois: Mois, l: &envois::journal::Ligne
                     .and_then(|r| r.get(..2))
                     .and_then(droit::nature_declaration::NatureDEvenementDeclencheur::du_code)
                     .ok_or_else(|| manque("le motif de son amorcage"))?;
-                let paies = paies_emportees(&ctx_j, mois, l)?;
+                let paies = paies_emportees(&ctx_j, compagnie, mois, l)?;
                 let paie = paies.first().ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} n'emporte aucun engagement", nom)))?;
                 let options = declarations::amorcage::Options {
                     motif,
@@ -1488,12 +1489,12 @@ fn refaire_le_signalement(ctx: &Contexte, mois: Mois, l: &envois::journal::Ligne
                 };
                 // Refait a l'identique de ce qui est parti : sa note au journal des ecritures, trace comprise, reste celle
                 // de sa premiere ecriture.
-                let (texte, _) = declarations::amorcage::generer(&ctx_j, paie, &options, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?).map_err(|e| e.en_classe(Classe::Illisible))?;
+                let (texte, _) = declarations::amorcage::generer(&ctx_j, compagnie, paie, &options, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?).map_err(|e| e.en_classe(Classe::Illisible))?;
                 declarations::dsn::ecrire(&texte, cible).map_err(|e| e.reclasser(Classe::Illisible))
             }
             declarations::fctu::NATURE => {
                 let charge = crate::imprevus::ChargeFinContratSignaler::refait(mois, premier()?, ordre, jour);
-                crate::imprevus::signaler_la_fin(&ctx_j, &charge, true).map(|_| ())
+                crate::imprevus::signaler_la_fin(&ctx_j, compagnie, &charge, true).map(|_| ())
             }
             n => {
                 // L'arret tel qu'il etait a l'ecriture : celui de ses etats d'alors que l'empreinte reconnait.
@@ -1506,7 +1507,7 @@ fn refaire_le_signalement(ctx: &Contexte, mois: Mois, l: &envois::journal::Ligne
                 let charge = crate::imprevus::ChargeArretSignaler::refait(premier.clone(), dernier, nature, ordre, jour);
                 let mut rendu = Ok(());
                 for a in crate::imprevus::etats_d_alors(&ctx_j, &premier, &dernier, compagnie::maintenant())? {
-                    crate::imprevus::signaler_l_arret(&ctx_j, &charge, Some(&a))?;
+                    crate::imprevus::signaler_l_arret(&ctx_j, compagnie, &charge, Some(&a))?;
                     rendu = garder_si_identique(l, &[cible.to_path_buf()]);
                     // Un etat d'alors qui ne redonne pas l'empreinte : le suivant s'essaie ; le dernier refus est rendu.
                     if matches!(rendu, Ok(())) {
@@ -1526,7 +1527,9 @@ fn refaire_le_signalement(ctx: &Contexte, mois: Mois, l: &envois::journal::Ligne
 /// mise a jour incrementale (`fabrique_pdf::marquage::contresigner`). On ne contresigne que ce qui est parti : le PDF se
 /// lit ou il est ; s'il manque ou a change, il se refait (`refaire_le_contrat`) et doit redonner l'empreinte notee, sinon
 /// refus. Le fichier `envoye` n'est jamais reecrit.
-pub(crate) fn contresigner(ctx: &Contexte, lignes: &[envois::journal::Ligne], code: &documents::fiche_questionnaire::CodeDeDemande, envoye: &Path, signe: &Path, mention: &str) -> R<()> {
+pub(crate) fn contresigner(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &[envois::journal::Ligne], code: &documents::fiche_questionnaire::CodeDeDemande, envoye: &Path, signe: &Path, mention: &str,
+) -> R<()> {
     let nom = NomDeFichier::du(envoye)?;
     let refus = |m: String| erreur(Classe::Refuse, m);
     let entree = |l: &envois::journal::Ligne| l.signature().and_then(|s| s.detail.contrats.iter().find(|c| c.fichier == nom && c.code.as_ref() == Some(code)).cloned());
@@ -1536,7 +1539,7 @@ pub(crate) fn contresigner(ctx: &Contexte, lignes: &[envois::journal::Ligne], co
     let Some(empreinte) = entree(&lignes[rang]).and_then(|c| c.empreinte) else {
         return Err(refus(format!("{} est parti sans son empreinte : rien ne dit que c'est lui qu'on contresigne. Relancer la demande de signature.", nom)));
     };
-    let octets = contrat_parti(ctx, lignes, rang, envoye, &empreinte)?;
+    let octets = contrat_parti(ctx, compagnie, lignes, rang, envoye, &empreinte)?;
     let contresigne = fabrique_pdf::marquage::contresigner(&octets, mention).map_err(|r| documents::fabrique::echec(r).reformuler(|p| format!("{} : {}", nom, p)))?;
     if let Some(parent) = signe.parent() {
         std::fs::create_dir_all(parent).map_err(|e| os(parent, e))?;
@@ -1548,7 +1551,7 @@ pub(crate) fn contresigner(ctx: &Contexte, lignes: &[envois::journal::Ligne], co
 /// demande de signature `lignes[rang]`) : le fichier, s'il a cette empreinte ; sinon refait a cote, par la ligne qui
 /// l'a ecrit (celle-ci, ou une plus ancienne qui a fait partir les memes octets : la relance d'un avenant reprend le
 /// PDF parti). Refus quand rien ne redonne l'empreinte. Le fichier `envoye` n'est pas reecrit.
-fn contrat_parti(ctx: &Contexte, lignes: &[envois::journal::Ligne], rang: usize, envoye: &Path, empreinte: &EmpreinteCourte) -> R<Vec<u8>> {
+fn contrat_parti(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &[envois::journal::Ligne], rang: usize, envoye: &Path, empreinte: &EmpreinteCourte) -> R<Vec<u8>> {
     match socle::fichiers::octets(envoye) {
         Ok(o) if Empreinte::des_octets(&o).courte() == *empreinte => return Ok(o),
         // Le fichier a change, ou n'est plus la : il se refait.
@@ -1560,7 +1563,7 @@ fn contrat_parti(ctx: &Contexte, lignes: &[envois::journal::Ligne], rang: usize,
     let refait = envoye.with_extension("pdf.refait");
     let a_empreinte = |l: &envois::journal::Ligne| l.signature().is_some_and(|s| s.detail.contrats.iter().any(|c| c.fichier == nom && c.empreinte.as_ref() == Some(empreinte)));
     for r in (0..=rang).rev().filter(|r| a_empreinte(&lignes[*r])) {
-        let o = match refaire_le_contrat(ctx, lignes, r, envoye, &refait).and_then(|_| socle::fichiers::octets(&refait).map_err(|e| os(&refait, e))) {
+        let o = match refaire_le_contrat(ctx, compagnie, lignes, r, envoye, &refait).and_then(|_| socle::fichiers::octets(&refait).map_err(|e| os(&refait, e))) {
             Ok(o) => {
                 socle::fichiers::effacer(&refait)?;
                 o
@@ -1576,13 +1579,13 @@ fn contrat_parti(ctx: &Contexte, lignes: &[envois::journal::Ligne], rang: usize,
 
 /// LE CONTRAT OU L'AVENANT `pdf` QU'A FAIT PARTIR LA LIGNE `lignes[rang]` (une demande de signature ou une impression),
 /// ecrit a `vers`. Il est
-/// refait par ce qui l'a ecrit (`documents::contrat::ecrire_contrat`, `ecrire_avenant`) :
+/// refait par ce qui l'a ecrit (`documents::contrat::description`, `ecrire_avenant`) :
 /// chaque contrat dans la version de l'engagement que la ligne a emportee, avec le modele fige a son depart
 /// (`modeles_contrat::du_contrat_parti`), au jour et a l'heure de son depart ; un contrat
 /// qui en remplacait un autre le dit en tete, d'apres le contrat parti avant lui ; un avenant cite ce que sa ligne a
 /// note (articles modifies, effet), date du contrat qu'il modifie. Verifie par les clauses que la ligne a notees de chaque
 /// contrat : la piece refaite qui ne les redit pas s'efface et se refuse.
-pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Ligne], rang: usize, pdf: &Path, vers: &Path) -> R<()> {
+pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &[envois::journal::Ligne], rang: usize, pdf: &Path, vers: &Path) -> R<()> {
     let l = &lignes[rang];
     let nom = NomDeFichier::du(pdf)?;
     let (jour, instant) = instant_de(l.quand())?;
@@ -1606,7 +1609,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
         // (`engagement::etats::mois_de_la_version`), comme a son ecriture (`signature::avenant_ecrit`).
         let v = o.brut.version(version).ok_or_else(|| erreur(Classe::Illisible, format!("{} : le contrat {} n'a pas de version {}.", cle, numero, version)))?;
         let mois_v = engagement::etats::mois_de_la_version(&o, v, mois_c)?;
-        paies.push(paie_de_la_version(&ctx_j.du_mois(mois_v)?, &o, &cle, &numero, mois_v, version)?);
+        paies.push(paie_de_la_version(&ctx_j.du_mois(mois_v)?, compagnie, &o, &cle, &numero, mois_v, version)?);
     }
     let (Some(premier), Some(p0)) = (contrats.first(), paies.first()) else {
         return Err(erreur(Classe::Illisible, format!("journal : aucun contrat ne part dans {}", nom)));
@@ -1628,7 +1631,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
             };
             let modifs = crate::gestes::signature::pour_la_piece(premier.modifications.as_deref().ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} sans les articles qu'il modifie", nom)))?);
             let effet = premier.effet.ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} sans sa date d'effet", nom)))?;
-            return documents::contrat::ecrire_avenant(&ctx_j, p0, &ent, vers, &modifs, numero_av, date_contrat, effet, jour, &modele, premier.ailleurs);
+            return documents::contrat::ecrire_avenant(&ctx_j, compagnie, p0, &ent, vers, &modifs, numero_av, date_contrat, effet, jour, &modele, premier.ailleurs);
         }
         let mut remplacements: Vec<((IdSalarie, socle::date::Jour, NumeroContrat), (String, socle::date::Jour))> = Vec::new();
         if nom.texte().strip_suffix("remplace.pdf").is_some_and(|b| b.ends_with('_')) {
@@ -1655,14 +1658,14 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
             .iter()
             .map(|c| c.clauses.iter().flatten().filter(|(k, _)| PHRASES_NOTEES.contains(k)).filter_map(|(k, v)| v.clone().map(|t| (*k, t))).collect())
             .collect();
-        documents::contrat::ecrire_contrat_parti(&ctx_j, &paies, &modeles, &ent, vers, &remplacements, &notees)
+        documents::fabrique::ecrire_pdf(&documents::contrat::description(&ctx_j, compagnie, &paies, &modeles, &ent, &remplacements, &notees)?, vers)
     };
     socle::temps::pendant(instant, ecrire)?;
     let mut pareils = Ok(true);
     for (c, p) in contrats.iter().zip(&paies) {
         if let (Some(cl), Ok(true)) = (&c.clauses, &pareils) {
             let sauf_les_phrases = |m: &std::collections::BTreeMap<droit::marqueurs::Marqueur, Option<String>>| m.iter().filter(|(k, _)| !PHRASES_NOTEES.contains(k)).map(|(k, v)| (*k, v.clone())).collect::<Vec<_>>();
-            pareils = crate::gestes::signature::clauses_du_contrat(&ctx_j, p, &ent).map(|refaites| sauf_les_phrases(&refaites) == sauf_les_phrases(cl));
+            pareils = crate::gestes::signature::clauses_du_contrat(&ctx_j, compagnie, p, &ent).map(|refaites| sauf_les_phrases(&refaites) == sauf_les_phrases(cl));
         }
     }
     match pareils {
@@ -1676,7 +1679,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, lignes: &[envois::journal::Lign
 }
 
 /// Les clauses notees au depart d'un contrat qui sont des phrases, et non des valeurs : un contrat refait les reprend
-/// telles quelles (`ecrire_contrat_parti`), et ne les compare pas a celles que le logiciel ecrit aujourd'hui.
+/// telles quelles (`documents::contrat::description`, `notees`), et ne les compare pas a celles que le logiciel ecrit aujourd'hui.
 const PHRASES_NOTEES: [droit::marqueurs::Marqueur; 2] = [droit::marqueurs::Marqueur::RemunerationDetail, droit::marqueurs::Marqueur::RemunerationHorsBrut];
 
 /// Le nom d'une archive de retour d'AER : `<instant>_nature46_…`, la nature 46 de France Travail.
@@ -1702,7 +1705,7 @@ fn paie_ecrite_au_bulletin(o: &engagement::stock::Objet, mois: Mois, numero: &Nu
 /// avec l'ecart au bulletin parti avant lui quand la DSN du mois ne se refaisait plus ; au jour et a l'heure de l'envoi.
 /// Seuls les fichiers qui manquent s'ecrivent, et aucun si `ecrire` est faux. Rend, pour chaque paie de l'envoi, le
 /// salarie et le numero de son bulletin.
-fn refaire_les_documents(ctx: &Contexte, mois: Mois, lignes: &[envois::journal::Ligne], rang: usize, ecrire: bool) -> R<Vec<(IdSalarie, Option<NumeroDeBulletin>)>> {
+fn refaire_les_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, lignes: &[envois::journal::Ligne], rang: usize, ecrire: bool) -> R<Vec<(IdSalarie, Option<NumeroDeBulletin>)>> {
     let l = &lignes[rang];
     let (jour, instant) = instant_de(l.quand())?;
     let cles: Vec<IdSalarie> = l.documents().ok_or_else(|| erreur(Classe::Illisible, "journal : la ligne n'est pas un envoi de documents".to_string()))?.detail.salaries.iter().map(|s| s.cle.clone()).collect();
@@ -1715,20 +1718,17 @@ fn refaire_les_documents(ctx: &Contexte, mois: Mois, lignes: &[envois::journal::
         let mut numeros: Vec<Option<NumeroDeBulletin>> = Vec::new();
         let mut premiers_ce: Vec<Option<NumeroDeCertificat>> = Vec::new();
         let mut rectificatifs: HashMap<usize, documents::bulletin::Rectificatif> = HashMap::new();
-        for e in engagement::etats::du_mois(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)? {
+        for e in engagement::etats::du_mois(&ctx, compagnie, mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)? {
             let Some(v) = e.valide() else { continue };
-            let Some(p) = engagement::etats::paie_partie(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),v.objet(), &jusqu_a, mois)? else { continue };
+            let Some(p) = engagement::etats::paie_partie(&ctx, compagnie, v.objet(), &jusqu_a, mois)? else { continue };
             let ecrite = match p.numero_bulletin.as_ref() {
                 Some(n) => paie_ecrite_au_bulletin(v.objet(), mois, n)?,
                 None => None,
             };
             if let Some(r) = ecrite.as_ref().and_then(|x| x.rectifie.as_ref()) {
-                let parti = if clos { engagement::etats::paie_partie(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),v.objet(), &avant, mois)? } else { None };
+                let parti = if clos { engagement::etats::paie_partie(&ctx, compagnie, v.objet(), &avant, mois)? } else { None };
                 let ecart = match parti {
-                    Some(parti) => {
-                        let porteur = crate::regularisation::dsn_qui_porte_la_correction(&ctx, v, &avant, mois)?;
-                        Some(ecart_avec_le_bulletin_parti(&ctx, v, &avant, mois, &p, &parti, porteur)?)
-                    }
+                    Some(parti) => Some(ecart_avec_le_bulletin_parti(&ctx, compagnie, v, &avant, mois, &p, &parti)?),
                     None => None,
                 };
                 rectificatifs.insert(paies.len(), documents::bulletin::Rectificatif { rectifie: r.clone(), mois_origine: mois, ecart });
@@ -1737,7 +1737,7 @@ fn refaire_les_documents(ctx: &Contexte, mois: Mois, lignes: &[envois::journal::
             premiers_ce.push(ecrite.as_ref().and_then(|x| x.ce));
             paies.push(p);
         }
-        let (mut pour_cs, _) = crate::dossier_salarie::certificats_dus(&ctx, &paies)?;
+        let (mut pour_cs, _) = crate::dossier_salarie::certificats_dus(&ctx, compagnie, &paies)?;
         // Dans l'ordre des salaries de l'envoi ; un salarie que l'envoi ne nomme pas vient apres eux.
         pour_cs.sort_by_key(|(cle, _, _)| (cles.iter().position(|c| c == cle).is_none(), cles.iter().position(|c| c == cle)));
         let mut certificats: Vec<(usize, &ContratDuCertificat, NumeroDeCertificat)> = Vec::new();
@@ -1749,7 +1749,7 @@ fn refaire_les_documents(ctx: &Contexte, mois: Mois, lignes: &[envois::journal::
             }
         }
         let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
-        let impression = Impression { paies: &paies, numeros: &numeros, rectificatifs: &rectificatifs, certificats: &certificats };
+        let impression = Impression { compagnie, paies: &paies, numeros: &numeros, rectificatifs: &rectificatifs, certificats: &certificats };
         if ecrire {
             // Dans les sorties du mois, par leur porte : `piece_partie` ne refait rien dans une annee close.
             documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|sortie| imprimer(&ctx, mois, sortie, &ent, &impression, &cles, true))?;

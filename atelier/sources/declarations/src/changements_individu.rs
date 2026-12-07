@@ -20,6 +20,7 @@
 use std::collections::BTreeMap;
 
 use droit::contexte::Contexte;
+use engagement::variables::VariablesDeLaCompagnie;
 use droit::fiche::{ChampsSalarie, Lue, Datee, FicheSalarie, FicheSalarieDatee, Matricule, Nir};
 use socle::date::Jour;
 use socle::mois::Mois;
@@ -279,9 +280,7 @@ devine pas. Rien n'est ecrit.",
 /// L'identite que la derniere DSN mensuelle a declaree pour `salarie` (sa fiche lue), des mois saisis jusqu'a celui de
 /// `jour` compris : ce que lit une DSN hors du mois (un signalement, une demande de taux) pour poser son NTT
 /// (`ntt::poser_ntt`).
-pub fn derniere_declaree(ctx: &Contexte, salarie: &droit::fiche::SalarieDuContrat, jour: &Jour, departs: &engagement::departs::Departs) -> R<Option<Declaree>> {
-    // Une declaration hors du mois (un signalement, une DPAE, une demande de taux) ouvre la porte de sa compagnie ici.
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+pub fn derniere_declaree(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &droit::fiche::SalarieDuContrat, jour: &Jour, departs: &engagement::departs::Departs) -> R<Option<Declaree>> {
     Declarations::avant(ctx, compagnie, jour.mois_civil().suivant(), departs)?.derniere(salarie, ctx.salarie_brut(&salarie.id))
 }
 

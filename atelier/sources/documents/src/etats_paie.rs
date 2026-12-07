@@ -1270,7 +1270,7 @@ fn net_verse(l: &LigneLivre) -> Option<Montant> {
 /// chaque bulletin rectificatif d'un mois d'avant « versé avec la paie » de ce mois (`bulletin::Ecart`, son
 /// `mois_versement`), avec la paie refaite qu'il rectifie. Le fournit qui fabrique les rectificatifs
 /// (`routes::gestes::depart::ecarts_verses_avec`).
-pub type EcartsVersesAvec<'a> = &'a dyn Fn(&Contexte, Mois, &engagement::departs::Departs) -> R<Vec<(Paie, crate::bulletin::Ecart)>>;
+pub type EcartsVersesAvec<'a> = &'a dyn Fn(&Contexte, &engagement::variables::VariablesDeLaCompagnie, Mois, &engagement::departs::Departs) -> R<Vec<(Paie, crate::bulletin::Ecart)>>;
 
 /// CE QU'UN VIREMENT VERSE : une paie du mois, ou l'ecart d'un rectificatif verse avec elle (`EcartsVersesAvec`) ; son
 /// salarie (sa cle, pas son nom), son contrat, son spectacle, son net verse et son jour. Le jour de l'ecart est celui que
@@ -1356,10 +1356,11 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande, ecarts_verses_avec: Ecart
     let mut motif_refuse: Option<socle::echec::Echec> = None;
     let (mut sections, mut virements) = (Vec::new(), 0usize);
     let mut sans_date = Vec::new();
+    let porte = engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for &m in &p.mois {
         let paies_du_mois: Vec<&LigneLivre> = lignes.iter().filter(|l| l.mois == m).collect();
         let mut a_verser: Vec<AVerser> = paies_du_mois.iter().map(|l| AVerser::de_la_paie(l)).collect();
-        for (apres, ecart) in ecarts_verses_avec(ctx, m, &d.departs)? {
+        for (apres, ecart) in ecarts_verses_avec(ctx, &porte, m, &d.departs)? {
             a_verser.push(AVerser::de_l_ecart(&apres, &ecart, m)?);
         }
         if a_verser.is_empty() {

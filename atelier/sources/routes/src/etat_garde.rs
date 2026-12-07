@@ -638,7 +638,7 @@ fn refaire_le_mois(o: &Options, ctx: &Contexte, mois: Mois, empreinte: Empreinte
     if engagement::stock::a_une_saisie(&ctx.racine, mois)? || !engagement::paies::versements_du_mois(&ctx.racine, mois)?.is_empty() {
         lectures.push((Route::Apercu, lecture(o, Route::Apercu, &charge)));
     }
-    let etats = crate::etapes::les_deux_etats(ctx, mois)?;
+    let etats = crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois)?;
     let par_engagement = Rendu::de(&etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::aucun())?)?;
     Ok(EtatDuMois { mois, empreinte, etats, par_engagement, lectures })
 }
@@ -652,15 +652,16 @@ fn refaire_l_ouverture(o: &Options, ctx: &Contexte, empreinte: Empreinte) -> R<E
         lectures.insert(route.nom().to_string(), lecture(o, route, &c));
     }
     crate::brancher();
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let (rappels, pour_demarrer) = {
         // Une lecture, comme une route servie (`servir_la_route`) : la compagnie lue une fois.
         let _geste = socle::forme::geste();
-        crate::rappels::rappels_et_pour_demarrer(ctx)
+        crate::rappels::rappels_et_pour_demarrer(ctx, compagnie)
     };
     for (route, rendu) in [(Route::Rappels, rappels), (Route::PourDemarrer, pour_demarrer)] {
         lectures.insert(route.nom().to_string(), socle::ecriture::json_en_ligne(&Reponse::de(route, rendu)));
     }
-    let (ouvre, reponse) = match crate::etapes::le_mois_a_ouvrir(ctx) {
+    let (ouvre, reponse) = match crate::etapes::le_mois_a_ouvrir(ctx, compagnie) {
         Ok((m, rendu)) => (Some(m), Reponse::de(Route::MoisAOuvrir, Ok(rendu))),
         Err(e) => (None, Reponse::de(Route::MoisAOuvrir, Err(e))),
     };
@@ -668,7 +669,7 @@ fn refaire_l_ouverture(o: &Options, ctx: &Contexte, empreinte: Empreinte) -> R<E
     // Le mois que l'ouverture montre se lit avec elle : ses paies validees se recalculent ici (`engagement::etats::du_mois`),
     // pas apres l'ecriture de l'etat, qui serait aussitot perime. Ce qui refuse ici refusera a l'ecran du mois, qui le dit.
     if let Some(m) = ouvre {
-        let recalcul = envois::journal::lu(&ctx.racine).and_then(|j| engagement::etats::du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), m, &j.departs));
+        let recalcul = envois::journal::lu(&ctx.racine).and_then(|j| engagement::etats::du_mois(ctx, compagnie, m, &j.departs));
         if let Err(e) = recalcul {
             noter(&format!("le recalcul de {} à l'ouverture refuse", m), &e);
         }
@@ -761,13 +762,13 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::EtatParEngagement => {
             let ChargeMois { mois } = charge.lire()?;
-            let etats = crate::etapes::les_deux_etats(porte.ctx, mois)?;
+            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.racine), mois)?;
             let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
             en_json(par)
         }
         Route::EtatDuMois => {
             let ChargeMois { mois } = charge.lire()?;
-            let etats = crate::etapes::les_deux_etats(porte.ctx, mois)?;
+            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.racine), mois)?;
             let dit: DuMois = du_mois(&porte.ctx.racine, &etats, crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
             en_json(dit)
         }

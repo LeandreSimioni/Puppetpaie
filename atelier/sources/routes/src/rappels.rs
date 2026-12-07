@@ -16,6 +16,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use droit::contexte::Contexte;
+use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use socle::date::Jour;
 use socle::mois::{Annee, Graphie, Mois};
 use engagement;
@@ -354,11 +355,11 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::Rappels => {
             let SansCharge {} = charge.lire()?;
-            en_json(rappels(ctx, &pour_demarrer(ctx))?)
+            en_json(rappels(ctx, &variables_de_la_compagnie(&ctx.racine), &pour_demarrer(ctx))?)
         }
         Route::Echeancier => {
             let SansCharge {} = charge.lire()?;
-            en_json(echeancier(ctx)?)
+            en_json(echeancier(ctx, &variables_de_la_compagnie(&ctx.racine))?)
         }
         Route::EcheanceFaite => en_json(echeance_faite(ctx, charge.lire()?)?),
         Route::MessageLu => en_json(crate::messages::noter_lu(ctx, charge.lire()?)?),
@@ -372,9 +373,9 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 
 /// LES DEUX LECTURES DE L'OUVERTURE QUI DISENT « POUR DÉMARRER » (`etat_garde`), d'un seul calcul de sa liste : `rappels`
 /// (qu'elle ouvre la boite, ou son refus) et `pour-demarrer`.
-pub(crate) fn rappels_et_pour_demarrer(ctx: &Contexte) -> (R<Rendu>, R<Rendu>) {
+pub(crate) fn rappels_et_pour_demarrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> (R<Rendu>, R<Rendu>) {
     let demarrage = pour_demarrer(ctx);
-    let rappels = rappels(ctx, &demarrage).and_then(en_json);
+    let rappels = rappels(ctx, compagnie, &demarrage).and_then(en_json);
     (rappels, demarrage.and_then(|d| pour_demarrer_vu(ctx, d)).and_then(en_json))
 }
 
@@ -871,17 +872,18 @@ pub(crate) struct EcheanceDite {
 /// Ce qu'une echeance lit : la compagnie, le jour, et le journal des depots (lu une fois).
 pub(crate) struct Etat<'a> {
     pub(crate) ctx: &'a Contexte,
+    pub(crate) compagnie: &'a VariablesDeLaCompagnie,
     pub(crate) aujourdhui: Jour,
     pub(crate) journal: std::sync::Arc<Vec<envois::journal::Ligne>>,
 }
 
-impl Etat<'_> {
+impl<'a> Etat<'a> {
     fn racine(&self) -> &Path {
         &self.ctx.racine
     }
 
-    fn de(ctx: &Contexte) -> socle::echec::R<Etat<'_>> {
-        Ok(Etat { ctx, aujourdhui: ctx.aujourdhui, journal: envois::journal::lu(&ctx.racine).map(|j| j.lignes)? })
+    fn de(ctx: &'a Contexte, compagnie: &'a VariablesDeLaCompagnie) -> socle::echec::R<Etat<'a>> {
+        Ok(Etat { ctx, compagnie, aujourdhui: ctx.aujourdhui, journal: envois::journal::lu(&ctx.racine).map(|j| j.lignes)? })
     }
 }
 
@@ -891,8 +893,8 @@ fn dues(tout: &[Echeance]) -> R<Vec<EcheanceDite>> {
 }
 
 /// Les rappels de la compagnie au jour de `ctx` (le tableau de l'administrateur les lit).
-pub(crate) fn rappels_dus(ctx: &Contexte) -> R<Vec<EcheanceDite>> {
-    dues(&echeances(&Etat::de(ctx)?)?)
+pub(crate) fn rappels_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> R<Vec<EcheanceDite>> {
+    dues(&echeances(&Etat::de(ctx, compagnie)?)?)
 }
 
 /// Ce que « Pour démarrer » a dit (`pour_demarrer`), ou son refus.
@@ -901,8 +903,8 @@ type DemarrageLu = R<(declarations::demarrage::PourDemarrer, Option<Pastille>)>;
 /// `rappels` : les echeances dues maintenant (`echeances`, `due`), dans l'ordre ou elles se font, au jour de la compagnie,
 /// et si la boite de l'ouverture s'ouvre, d'apres elles, ce qui est a faire ce mois-ci et ce que « Pour démarrer » a dit
 /// (`demarrage` : son refus ne ferme rien, il ouvre la boite, ou il se dit).
-fn rappels(ctx: &Contexte, demarrage: &DemarrageLu) -> socle::echec::R<Rappels> {
-    let st = Etat::de(ctx)?;
+fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &DemarrageLu) -> socle::echec::R<Rappels> {
+    let st = Etat::de(ctx, compagnie)?;
     let tout = echeances(&st)?;
     let rappels = dues(&tout)?;
     let courant = st.aujourdhui.mois_civil();
@@ -957,8 +959,8 @@ fn sans_numero_conges_spectacles(ctx: &Contexte) -> Vec<String> {
 
 /// `echeancier` : les memes echeances, rangees. « Ce mois-ci » : celles qui sont dues (un rappel les dit, avec leur
 /// geste) et celles qui tombent ce mois ; « a venir » : les autres, sur douze mois.
-fn echeancier(ctx: &Contexte) -> socle::echec::R<Echeancier> {
-    let st = Etat::de(ctx)?;
+fn echeancier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> socle::echec::R<Echeancier> {
+    let st = Etat::de(ctx, compagnie)?;
     let courant = st.aujourdhui.mois_civil();
     let fin = courant.apres(MOIS_A_VENIR)?;
     let (mut ce_mois, mut a_venir) = (Vec::new(), Vec::new());
@@ -1418,9 +1420,9 @@ fn mois_a_declarer(st: &Etat) -> R<Vec<Mois>> {
 /// LES MOIS QUI ONT QUELQUE CHOSE A FAIRE au jour `aujourdhui`, du plus ancien au plus recent : ceux que la saisie
 /// touche (`stock::mois_saisis`), et ceux dont la DSN est reclamee sans engagement (`mois_a_declarer` : une DSN sans
 /// individu, cahier technique DSN 2026.1, § 2.4). Le mois a ouvrir et l'horloge de la compagnie fictive les parcourent.
-pub(crate) fn mois_a_parcourir(ctx: &Contexte, aujourdhui: Jour) -> socle::echec::R<Vec<Mois>> {
+pub(crate) fn mois_a_parcourir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, aujourdhui: Jour) -> socle::echec::R<Vec<Mois>> {
     let mut mois = engagement::stock::mois_saisis(&ctx.racine)?;
-    let st = Etat { ctx, aujourdhui, journal: envois::journal::lu(&ctx.racine)?.lignes };
+    let st = Etat { ctx, compagnie, aujourdhui, journal: envois::journal::lu(&ctx.racine)?.lignes };
     mois.extend(mois_a_declarer(&st)?);
     mois.sort();
     mois.dedup();
@@ -1573,9 +1575,9 @@ fn rappels_obligations(st: &Etat) -> R<Vec<Echeance>> {
     // la colonne du mois la montre.
     let mois = st.aujourdhui.mois_civil();
     let precedent = mois.precedent();
-    let mut fins = crate::imprevus::fins_en_retard_avant(st.ctx, precedent, st.aujourdhui)?;
+    let mut fins = crate::imprevus::fins_en_retard_avant(st.ctx, st.compagnie, precedent, st.aujourdhui)?;
     for m in [precedent, mois] {
-        fins.extend(crate::imprevus::fins_a_signaler(st.ctx, m, st.aujourdhui)?);
+        fins.extend(crate::imprevus::fins_a_signaler(st.ctx, st.compagnie, m, st.aujourdhui)?);
     }
     for f in fins.into_iter().filter_map(FinASignaler::lue) {
         if f.contrat.fin() > st.aujourdhui {
@@ -1622,7 +1624,7 @@ fn rappels_obligations(st: &Etat) -> R<Vec<Echeance>> {
             if illisible.is_none() && !obligations.iter().any(du) {
                 continue;
             }
-            let resume = crate::imprevus::resume_d_arret_complet(st.ctx, &n, a, envois, obligations)?;
+            let resume = crate::imprevus::resume_d_arret_complet(st.ctx, st.compagnie, &n, a, envois, obligations)?;
             let nom = st.ctx.nomme(&a.salarie);
             let dernier = a.dernier_jour_travaille;
             if let Some(pourquoi) = illisible {
@@ -1695,7 +1697,7 @@ fn rappel_d_obligation(o: &crate::obligations::Obligation, cle: CleDEcheance, ti
 fn rappels_dpae(st: &Etat) -> R<Vec<Echeance>> {
     let aujourdhui = st.aujourdhui;
     let mut jours: BTreeMap<(Mois, Jour), Vec<crate::etapes::DpaeDue>> = BTreeMap::new();
-    for e in crate::etapes::Moteur::nouveau(st.ctx).embauches_a_declarer(None)? {
+    for e in crate::etapes::Moteur::nouveau(st.ctx, st.compagnie).embauches_a_declarer(None)? {
         jours.entry((e.mois, e.contrat.debut())).or_default().push(e);
     }
 

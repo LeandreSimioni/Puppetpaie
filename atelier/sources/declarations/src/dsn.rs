@@ -5428,11 +5428,6 @@ pub struct Fabriquee {
     pub trace: crate::dsn_ecrite::TraceDeLaDsn,
 }
 
-/// Le texte de la DSN (`fabriquer`).
-pub fn generer(ctx: &Contexte, paies: &[Paie], mois: Mois, regs: &[Regularisation], arrets: &[Arret], o: &Options, departs: &engagement::departs::Departs) -> R<String> {
-    Ok(fabriquer(ctx, paies, mois, regs, arrets, o, departs)?.texte)
-}
-
 fn echeance_mois_suivant(mois: Mois, jour: u32) -> Jour {
     let suivant = mois.suivant();
     // Un jour que le mois n'a pas (le 31) : son dernier jour.
@@ -5685,10 +5680,10 @@ pub fn exiges<'a>(ent: &ChampsEntreprise, salaries: impl Iterator<Item = &'a dro
 /// remplace en test (la repetition). Il passe alors les memes controles
 /// qu'en reel, rattachement compris : le test vaut le reel. Ce que le test ne controle pas, c'est
 /// le montant.
-pub fn fabriquer(ctx: &Contexte, paies: &[Paie], mois: Mois, regs: &[Regularisation], arrets: &[Arret], o: &Options, departs: &engagement::departs::Departs) -> R<Fabriquee> {
+pub fn fabriquer(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Paie], mois: Mois, regs: &[Regularisation], arrets: &[Arret], o: &Options, departs: &engagement::departs::Departs,
+) -> R<Fabriquee> {
     let ctx = &ctx.du_mois(mois)?;
-    // La DSN est une declaration : elle ouvre la porte de sa compagnie, une fois.
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let ent0 = &ctx.entreprise;
     let principal_nic = ent0.nic.exigee("nic")?;
     let nic = match &o.etablissement {

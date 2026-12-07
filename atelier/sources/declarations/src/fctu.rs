@@ -410,7 +410,8 @@ impl Options {
 /// `arrets` : les arrets a reporter (bloc 60) ; `departs` : ce qui est parti, pour lire les engagements valides du mois.
 /// Avec ce que son en-tete porte (`dsn_ecrite::TraceDeLaDsn` : l'evenement, la fin du contrat, S21.G00.62.001).
 pub fn generer(
-    ctx: &Contexte, paie: &engagement::calcul::Paie, fin: &FinDeContrat, o: &Options, arrets: &[Arret], departs: &engagement::departs::Departs,
+    ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, paie: &engagement::calcul::Paie, fin: &FinDeContrat, o: &Options, arrets: &[Arret],
+    departs: &engagement::departs::Departs,
 ) -> Result<(String, crate::dsn_ecrite::TraceDeLaDsn), Echec> {
     let type_declaration = o.type_declaration;
     let remplace = o.remplace;
@@ -535,13 +536,12 @@ ou un annule.",
 
     // ------------------------------------------------------------ S21 individu
     crate::dsn::bloc_individu(&mut f, s, false)?;
-    crate::ntt::poser_ntt(&mut f, &ent_l, s, crate::changements_individu::derniere_declaree(ctx, &paie.salarie, &fin_jour, departs)?.as_ref())?;
+    crate::ntt::poser_ntt(&mut f, &ent_l, s, crate::changements_individu::derniere_declaree(ctx, compagnie, &paie.salarie, &fin_jour, departs)?.as_ref())?;
 
     // ------------------------------------------------------------ S21 contrat
     let siens: Vec<&Arret> = arrets.iter().collect();
     // Les emplois multiples (`40.036`) : les autres contrats du salarie dans la periode de paie du signalement.
-    // Le signalement est une declaration : il ouvre la porte de sa compagnie.
-    let du_mois = crate::dsn::contrats_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), payee.debut().mois_civil(), departs)?;
+    let du_mois = crate::dsn::contrats_du_mois(ctx, compagnie, payee.debut().mois_civil(), departs)?;
     let emplois = crate::dsn::emplois_multiples(paie, &du_mois.iter().collect::<Vec<_>>());
     bloc_contrat_fctu(&mut f, paie, &ent_l, &orgs, RangDuContrat::PREMIER, &crate::dsn::CompagnieDuContrat::du_mois(&bar, crate::dsn::places_par_contrat(&bar)?), true, &siens, NATURE, Some(fin), emplois)?;
 

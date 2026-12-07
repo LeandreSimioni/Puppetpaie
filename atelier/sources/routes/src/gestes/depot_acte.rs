@@ -18,6 +18,7 @@
 //! le reste (repetition, journal) se deroule comme en vrai.
 
 use droit::fiche::{Lue as _, Nic};
+use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use socle::echec::Classe;
 use std::path::Path;
 
@@ -118,7 +119,7 @@ fn exiger_repetition(lignes: &[Ligne], quoi: Acte, chemin: &Path, contournement:
 /// matricule est celui d'une seule fiche (`fiches::ecriture`) au jour ou le signalement la lit, et il se relit ici comme
 /// il s'est ecrit (`MatriculesEcrits`). Un contrat cite que plus aucun engagement valide du mois ne porte refuse : rien ne
 /// part, sinon le contrat ne serait pas note parti (`Departs`) et son numero se perdrait (regle 4).
-fn versions_du_signalement(ctx: &Contexte, trace: &TraceDeLaDsn, octets: &[u8]) -> R<Vec<Version>> {
+fn versions_du_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, trace: &TraceDeLaDsn, octets: &[u8]) -> R<Vec<Version>> {
     let mois = trace.mois();
     let d = declarations::dsn_lue::lire(octets, None)?;
     // Chaque contrat cite, sous le matricule de son individu : un individu sans matricule est un defaut du logiciel.
@@ -134,9 +135,9 @@ fn versions_du_signalement(ctx: &Contexte, trace: &TraceDeLaDsn, octets: &[u8]) 
         cites.push((m, numero));
     }
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let ecrits = MatriculesEcrits::du_signalement(ctx, trace, &cites, &departs)?;
+    let ecrits = MatriculesEcrits::du_signalement(ctx, compagnie, trace, &cites, &departs)?;
     let cite = |cle: &IdSalarie, numero: &NumeroContrat| ecrits.de(cle, numero).is_some_and(|m| cites.iter().any(|(c, n)| *n == numero && *c == m));
-    let versions = envois::journal::versions_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),mois, &departs, |cle, numero, _| cite(cle, numero))?;
+    let versions = envois::journal::versions_du_mois(ctx, compagnie, mois, &departs, |cle, numero, _| cite(cle, numero))?;
     if let Some((m, n)) = cites.iter().find(|(m, n)| !versions.iter().any(|v| v.numero == **n && ecrits.de(&v.salarie, &v.numero) == Some(*m))) {
         return Err(erreur(
             Classe::Refuse,
@@ -165,7 +166,7 @@ enum MatriculesEcrits {
 }
 
 impl MatriculesEcrits {
-    fn du_signalement(ctx: &Contexte, trace: &TraceDeLaDsn, cites: &[(&droit::fiche::Matricule, &NumeroContrat)], departs: &engagement::departs::Departs) -> R<MatriculesEcrits> {
+    fn du_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, trace: &TraceDeLaDsn, cites: &[(&droit::fiche::Matricule, &NumeroContrat)], departs: &engagement::departs::Departs) -> R<MatriculesEcrits> {
         use droit::nature_declaration::NatureDeLaDeclaration as N;
         match trace.nature {
             N::SignalementArret | N::SignalementReprise => {
@@ -177,7 +178,7 @@ impl MatriculesEcrits {
             N::SignalementFinDeContrat | N::SignalementAmorcage => {
                 let numero_cite = |v: &engagement::etats::Valide| v.objet().brut.saisie.carte.numero.as_ref().is_some_and(|n| cites.iter().any(|(_, c)| *c == n));
                 // Aucune paie validee : aucun contrat cite ne se retrouve, et le depot le refuse en le nommant.
-                let paies = match engagement::etats::validees_du_mois_parmi(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), trace.mois(), departs, &numero_cite)? {
+                let paies = match engagement::etats::validees_du_mois_parmi(ctx, compagnie, trace.mois(), departs, &numero_cite)? {
                     Some((_, p)) => p,
                     None => Vec::new(),
                 };
@@ -258,9 +259,9 @@ fn prochain_ordre_de_test(ctx: &Contexte, le_mois: Mois, nic: Option<&Nic>, cons
 /// Le garde-fou du depot REEL d'une mensuelle, ecrit depuis la
 /// norme. `Ok(true)` : un annule-et-remplace en regle (rien a forcer) ; `Ok(false)` : une premiere DSN ou une
 /// normale (`DsnDejaDeposee` tranche) ; un refus sinon.
-fn verifier_depot_remplacement(ctx: &Contexte, le_mois: Mois, a: &TraceDeLaDsn, nic: Option<&Nic>) -> R<bool> {
+fn verifier_depot_remplacement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, a: &TraceDeLaDsn, nic: Option<&Nic>) -> R<bool> {
     let mois = &le_mois.to_string();
-    let mut m = crate::etapes::Moteur::nouveau(ctx);
+    let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
     let faits = m.depots_reels(le_mois, nic)?;
     let dernier = m.dernier_ordre(le_mois, &faits)?;
     if !a.type_declaration.remplace() {
@@ -344,6 +345,7 @@ pub fn deposer_dsn_dans(
 ) -> R<DepotFait> {
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dsn)?;
+    let compagnie = &variables_de_la_compagnie(&ctx.racine);
     if mode == Mode::Reel && environnement != EnvironnementNetEntreprises::Production {
         return Err(erreur(
             Classe::Refuse,
@@ -413,7 +415,7 @@ pub fn deposer_dsn_dans(
         if !trace.est_signalement() {
             let etat_mois = compagnie::etat_dsn::du_mois(ctx, le_mois, nic)?;
             // L'ANNULE-ET-REMPLACE EN REGLE PART SANS QU'ON FORCE RIEN (ses gardes passent toujours).
-            let remplace = verifier_depot_remplacement(ctx, le_mois, &trace, nic)?;
+            let remplace = verifier_depot_remplacement(ctx, compagnie, le_mois, &trace, nic)?;
             if etat_mois.partie() && !remplace && !forcer {
                 return Err(avec_etat(
                     Classe::DsnDejaDeposee,
@@ -431,7 +433,7 @@ pub fn deposer_dsn_dans(
         let change = if trace.est_signalement() {
             None
         } else {
-            crate::etapes::Moteur::nouveau(ctx).paie_changee_depuis_l_ecriture(le_mois, &chemin)?
+            crate::etapes::Moteur::nouveau(ctx, compagnie).paie_changee_depuis_l_ecriture(le_mois, &chemin)?
         };
         if let Some(c) = change {
             return Err(erreur(
@@ -461,7 +463,7 @@ pub fn deposer_dsn_dans(
     // `engagement::etats::a_refaire`) ; pour un signalement, celui dont il cite le contrat (S21.G00.40.009) dans le mois
     // de son evenement.
     let versions = if trace.est_signalement() {
-        versions_du_signalement(ctx, &trace, &octets)?
+        versions_du_signalement(ctx, compagnie, &trace, &octets)?
     } else {
         let nic = trace.etablissement.clone();
         // Un etablissement qui ne se lit pas refuse le depot : la premiere faute, rendue apres la lecture.
@@ -473,7 +475,7 @@ pub fn deposer_dsn_dans(
                 false
             }
         };
-        let mut v = envois::journal::versions_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, garder)?;
+        let mut v = envois::journal::versions_du_mois(ctx, compagnie, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, garder)?;
         if let Some(x) = faute.into_inner() {
             return Err(x);
         }
@@ -567,6 +569,7 @@ pub(crate) fn deposer_dpae_avec(
 ) -> R<DepotFait> {
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dpae)?;
+    let compagnie = &variables_de_la_compagnie(&ctx.racine);
     let chemin = fichier.to_path_buf();
     let apercu = crate::depots::apercu_depot_dpae(ctx, &chemin)?;
     let octets = crate::depots::lire_octets(&chemin)?;
@@ -631,7 +634,7 @@ pub(crate) fn deposer_dpae_avec(
         .collect::<R<_>>()?;
     // La version de chaque engagement dont l'embauche part : une date d'embauche qui change ensuite le dit.
     let declare = |cle: &IdSalarie, n: &NumeroContrat| embauches.iter().any(|x| x.salarie == *cle && x.numero.as_ref() == Some(n));
-    let versions = envois::journal::versions_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, n, _| declare(cle, n))?;
+    let versions = envois::journal::versions_du_mois(ctx, compagnie, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, n, _| declare(cle, n))?;
     let d = envois::depot_acte::Depot { chemin: &chemin, octets: &octets, mois: le_mois, evenement: None, mode, qui, preuve: &forme, repetition: repetition.as_ref(), motdepasse: None, versions: &versions };
     let c = match donne.as_deref_mut() {
         Some(c) => Some(c),
@@ -652,7 +655,7 @@ pub(crate) fn deposer_dpae_avec(
         Mode::Reel => Some(Preuve { donnee: Some(forme.clone()), motdepasse: preuve.and_then(|p| p.motdepasse.clone()) }),
         Mode::Test => None,
     };
-    fait.suites.extend(deposer_les_amorcages(ctx, le_mois, paies_des_embauches(ctx, le_mois, &embauches), mode, meme.as_ref().or(preuve), qui, contournement, AVEC_LA_DPAE));
+    fait.suites.extend(deposer_les_amorcages(ctx, compagnie, le_mois, paies_des_embauches(ctx, compagnie, le_mois, &embauches), mode, meme.as_ref().or(preuve), qui, contournement, AVEC_LA_DPAE));
     Ok(fait)
 }
 
@@ -671,7 +674,7 @@ pub(crate) fn deposer_dpae_avec(
 /// `demander-taux`, qui le reprend pour un salarie avec ses paies a venir (`paies_a_venir_du_salarie`, `mois` : celui du
 /// present ; `avec` : rien). Des paies qui ne se lisent pas, ou un tri (`a_combler`) qui refuse, se disent et, en reel,
 /// se notent sans salarie : aucune demande n'etait encore retenue.
-pub(crate) fn deposer_les_amorcages(ctx: &Contexte, mois: Mois, paies: R<Vec<engagement::calcul::Paie>>, mode: Mode, preuve: Option<&Preuve>, qui: &str, contournement: &str, avec: &str) -> Vec<String> {
+pub(crate) fn deposer_les_amorcages(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, paies: R<Vec<engagement::calcul::Paie>>, mode: Mode, preuve: Option<&Preuve>, qui: &str, contournement: &str, avec: &str) -> Vec<String> {
     use compagnie::amorcage_demande as ad;
     let en = match mode {
         Mode::Reel => "",
@@ -701,7 +704,7 @@ pub(crate) fn deposer_les_amorcages(ctx: &Contexte, mois: Mois, paies: R<Vec<eng
     // Le fichier s'ecrit reel ; son depot de test le bascule en memoire (`envois::depot::basculer_dsn`).
     // Dans les sorties du mois, par leur porte (en vrac, ou dans l'archive de l'exercice d'une annee close).
     let ecrits = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois).and_then(|s| {
-        s.ecrire(|sorties| ad::ecrire(ctx, &paies, &retenues, declarations::amorcage::EMBAUCHE, &documents::PieceDuMois::Amorcage.dossier().sous(sorties), ctx.aujourdhui, Mode::Reel))
+        s.ecrire(|sorties| ad::ecrire(ctx, compagnie, &paies, &retenues, declarations::amorcage::EMBAUCHE, &documents::PieceDuMois::Amorcage.dossier().sous(sorties), ctx.aujourdhui, Mode::Reel))
     })
     .and_then(|f| ad::noter(ctx, &f).map(|_| f.into_iter().map(|(chemin, _)| chemin).collect::<Vec<std::path::PathBuf>>()));
     let fichiers = match ecrits {
@@ -827,10 +830,9 @@ struct DemandeDeTauxRestee<'a> {
 
 /// Les engagements valides de `mois` que nomment les embauches d'une DPAE (`salarie`, `numero`), vus comme des embauches.
 /// Ce qui ne se lit pas remonte tel qu'il est : un manque de la compagnie se dit manque, une panne du disque, panne.
-fn paies_des_embauches(ctx: &Contexte, mois: Mois, embauches: &[EmbaucheDeclaree]) -> R<Vec<engagement::calcul::Paie>> {
+fn paies_des_embauches(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, embauches: &[EmbaucheDeclaree]) -> R<Vec<engagement::calcul::Paie>> {
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     // Un mois sans engagement valide n'a aucune embauche declaree.
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let saisie = engagement::etats::validees_du_mois(ctx, compagnie, mois, &departs)?;
     let declaree = |p: &engagement::calcul::Paie| {
         embauches.iter().any(|e| e.salarie == p.salarie.id && e.numero.as_ref() == p.engagement.numero.as_ref())
@@ -849,14 +851,13 @@ fn paies_des_embauches(ctx: &Contexte, mois: Mois, embauches: &[EmbaucheDeclaree
 /// LES PAIES A VENIR DE `salarie`, vues comme des embauches (`engagement::embauche`, comme `paies_des_embauches`) : ses
 /// engagements valides du mois du present et des mois d'apres que la saisie a touches, quelle que soit la DPAE qui les a
 /// declares (faite ici, ailleurs, ou importee). Les engagements des autres salaries ne se lisent pas.
-pub(crate) fn paies_a_venir_du_salarie(ctx: &Contexte, salarie: &IdSalarie) -> R<Vec<engagement::calcul::Paie>> {
+pub(crate) fn paies_a_venir_du_salarie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie) -> R<Vec<engagement::calcul::Paie>> {
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     let present = engagement::etats::mois_present(ctx);
     let sien = |v: &engagement::etats::Valide| v.objet().brut.saisie.carte.salarie.as_ref() == Some(salarie);
     let mut paies = Vec::new();
     for mois in engagement::stock::mois_saisis(&ctx.racine)?.into_iter().filter(|m| *m >= present) {
-        let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
-    let saisie = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &sien)?;
+        let saisie = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &sien)?;
         let engagements = saisie.map(|(data, _)| engagement::engagements_de_la_saisie(ctx, compagnie, &data)).transpose()?;
         for e in engagements.into_iter().flatten().filter(|e| e.salarie == *salarie) {
             paies.push(engagement::embauche(ctx, &e)?);

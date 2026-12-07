@@ -1108,8 +1108,9 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
             .map(|e| e.engagement)
             .ok_or_else(|| refus(format!("La compagnie n'a encore aucun engagement validé de {} : l'aperçu remplit le modèle avec l'un d'eux.", nat.nom_du_contrat())))?,
     };
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine),vise.mois, None, &departs)?;
+    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, vise.mois, None, &departs)?;
     let p = paies
         .into_iter()
         .find(|p| p.salarie.id == vise.salarie && p.engagement.contrat().debut() == vise.debut)
@@ -1129,14 +1130,14 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
     };
     let chemin = d.join(format!("modele-{}-{}-{}.pdf", nat.cle, modele_du_fichier, sorte));
     match c.partie {
-        Partie::Contrat => documents::contrat::ecrire_contrat(ctx, std::slice::from_ref(&p), &[modele], &ent, &chemin, &[])?,
+        Partie::Contrat => documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, compagnie, std::slice::from_ref(&p), &[modele], &ent, &[], &[])?, &chemin)?,
         Partie::Avenant => {
             // Rien ne change : l'apercu cite le premier article du contrat tel qu'il est (`modification_d_apercu`).
-            let v = documents::contrat::valeurs_de_paie(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), &ent, &p)?;
+            let v = documents::contrat::valeurs_de_paie(ctx, compagnie, &ent, &p)?;
             let contrat = modele.lu.decoupe(&nom).map_err(|m| m.reclasser(Classe::Illisible))?;
             let x = documents::avenant::modification_d_apercu(&contrat, &v).map_err(|m| m.reclasser(Classe::Refuse))?;
             let modifs = [fabrique_pdf::forme::Modification { numero: Some(x.numero), article: x.article, avant: x.avant, apres: x.apres, phrase: None }];
-            documents::contrat::ecrire_avenant(ctx, &p, &ent, &chemin, &modifs, engagement::numeros::NumeroDAvenant::premier(), p.engagement.contrat().debut(), ctx.aujourdhui, ctx.aujourdhui, &modele, false)?
+            documents::contrat::ecrire_avenant(ctx, compagnie, &p, &ent, &chemin, &modifs, engagement::numeros::NumeroDAvenant::premier(), p.engagement.contrat().debut(), ctx.aujourdhui, ctx.aujourdhui, &modele, false)?
         }
     }
     Ok(Apercu { phrase: socle::phrase!("{}, {} de {} du {} : l'aperçu est fait, rien n'est parti.", nom, quoi, p.engagement.nom, p.engagement.contrat().debut().jj_mm_aaaa()), chemin })

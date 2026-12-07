@@ -452,12 +452,12 @@ fn description(nom: &str, trace: &TraceDeLaDsn, a: &DsnLue) -> String {
 /// (`depots::designee`). Son en-tete (nature, mois, evenement, type, ordre, constitution, etablissement) est ce que le
 /// moteur y a mis, lu comme au depot (`depot_acte::trace_a_deposer`) ; le fichier lu (`dsn_lue`) ne dit que son contenu :
 /// le mode qu'il code, l'emetteur, la fraction, les salaries, les versements, le recapitulatif.
-pub(crate) fn apercu_depot_dsn(ctx: &Contexte, fichier: &std::path::Path) -> R<ApercuDsn> {
+pub(crate) fn apercu_depot_dsn(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, fichier: &std::path::Path) -> R<ApercuDsn> {
     let chemin = fichier.to_path_buf();
     let trace = crate::gestes::depot_acte::trace_a_deposer(ctx, &chemin)?;
     let contenu = lire_octets(&chemin)?;
     let a = declarations::dsn_lue::lire(&contenu, None)?;
-    let mut m = Moteur::nouveau(ctx);
+    let mut m = Moteur::nouveau(ctx, compagnie);
     let lignes = m.lignes()?;
     let empreinte = socle::fichiers::Empreinte::des_octets(&contenu).courte();
     let deja = etats::deja_depose(&lignes, documents::Acte::Dsn, &empreinte);
@@ -481,7 +481,7 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, fichier: &std::path::Path) -> R<A
     let (ordres, ordres_erreur) = if signalement {
         (Vec::new(), None)
     } else {
-        match crate::gestes::depart::refabriquer(ctx, std::path::Path::new(&chemin), mois, nic)? {
+        match crate::gestes::depart::refabriquer(ctx, compagnie, std::path::Path::new(&chemin), mois, nic)? {
             Some(f) => (declarations::ordres_paiement::decrire(&f.ordres, mois, ctx.echeance_dsn()?)?, None),
             None => (Vec::new(), Some("Ce fichier ne dit plus ce que disent les paies du mois : le refaire (Produire la DSN) avant de le déposer.")),
         }

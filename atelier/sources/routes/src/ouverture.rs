@@ -1974,7 +1974,8 @@ pub(crate) struct EtatDeLaPage {
 
 /// La route `etat` : tout ce que la page lit en s'ouvrant.
 pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
-    let mut m = Moteur::nouveau(ctx);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let mut m = Moteur::nouveau(ctx, compagnie);
     let configuration = configuration(ctx)?;
     let historique = historique(&mut m, ctx)?;
 

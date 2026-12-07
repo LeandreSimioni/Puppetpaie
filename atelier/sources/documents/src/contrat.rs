@@ -80,20 +80,25 @@ pub type Remplacements = [((droit::contexte::IdSalarie, Jour, engagement::numero
 
 /// `contrat.description` puis `fabrique.figer` : la description de ces contrats, un document par
 /// paie, son modele (`modeles`, un par paie, dans leur ordre) en texte. `remplacements` : ces contrats-la annulent et
-/// remplacent celui qui est parti avant eux, et le disent en tete.
-pub fn description(ctx: &Contexte, paies: &[Paie], modeles: &[ModeleDuContrat], ent: &EntrepriseDuDocument, remplacements: &Remplacements, notees: &[Valeurs]) -> R<Description> {
+/// remplacent celui qui est parti avant eux, et le disent en tete. `notees` : les phrases que le depart de chaque contrat
+/// a notees (une par paie, dans leur ordre ; vides pour un contrat parti sans elles) : un contrat parti se refait avec
+/// elles, et une phrase que le logiciel ecrit autrement depuis ne le change pas. Le contrat s'ecrit en PDF par
+/// `fabrique::ecrire_pdf` ; son exemplaire contresigne est ce PDF-la, plus la mention de l'artiste
+/// (`fabrique_pdf::marquage::contresigner`).
+pub fn description(
+    ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, paies: &[Paie], modeles: &[ModeleDuContrat], ent: &EntrepriseDuDocument, remplacements: &Remplacements,
+    notees: &[Valeurs],
+) -> R<Description> {
     if paies.len() != modeles.len() {
         return Err(refus("description illisible : chaque contrat a son modèle"));
     }
     let signature = identite_de(&ent.gabarits, "signature")?;
-    // Le document ouvre la porte de sa compagnie (`engagement::variables`), une fois pour tous ses contrats.
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let mut documents = Vec::new();
     for (i, (p, modele)) in paies.iter().zip(modeles).enumerate() {
         let nat = p.engagement.nat()?;
         let lu = &modele.lu;
         let mut v = valeurs_de_paie(ctx, compagnie, ent, p)?;
-        // Un contrat qui se refait tel qu'il est parti garde les phrases notees a son depart (`ecrire_contrat_parti`).
+        // Un contrat qui se refait tel qu'il est parti garde les phrases notees a son depart.
         if let Some(n) = notees.get(i) {
             v.extend(n.clone());
         }
@@ -166,29 +171,17 @@ pub fn mention_signature(nom: &str, quand_lisible: &str, adresse: &str, code: &s
     format!("Signé électroniquement le {}\npar {}\n{}\ncode de signature {}", quand_lisible, nom, adresse, code)
 }
 
-/// Le contrat de `paies` (un par page), ecrit a `chemin`. Le contrat parti se refait ainsi, depuis la version de
-/// l'engagement qui est partie ; son exemplaire contresigne est ce PDF-la, plus la mention de l'artiste
-/// (`fabrique_pdf::marquage::contresigner`).
-pub fn ecrire_contrat(ctx: &Contexte, paies: &[Paie], modeles: &[ModeleDuContrat], ent: &EntrepriseDuDocument, chemin: &Path, remplacements: &Remplacements) -> R<()> {
-    crate::fabrique::ecrire_pdf(&description(ctx, paies, modeles, ent, remplacements, &[])?, chemin)
-}
-
-/// LE CONTRAT PARTI, REFAIT TEL QU'IL EST PARTI : `ecrire_contrat`, chaque paie avec les phrases que son depart a notees
-/// (`notees`, une par paie, dans leur ordre ; vides pour un contrat parti sans elles). Une phrase que le logiciel ecrit
-/// autrement depuis ne change pas un contrat deja parti.
-pub fn ecrire_contrat_parti(ctx: &Contexte, paies: &[Paie], modeles: &[ModeleDuContrat], ent: &EntrepriseDuDocument, chemin: &Path, remplacements: &Remplacements, notees: &[Valeurs]) -> R<()> {
-    crate::fabrique::ecrire_pdf(&description(ctx, paies, modeles, ent, remplacements, notees)?, chemin)
-}
-
 
 /// `avenant.description` puis `fabrique.figer` : le modele de l'avenant (`lu`) en texte, les valeurs du contrat et les
 /// siennes (`extra`), et les articles modifies avec l'ancien texte et le nouveau. `du_contrat` : le modele du contrat
 /// qu'il modifie, celui avec lequel ce contrat est parti ; `None`, un contrat signe ailleurs, dont l'avenant ne cite
 /// aucun article : les refus qui gardent ces articles ne le regardent pas.
-fn description_avenant(ctx: &Contexte, p: &Paie, ent: &EntrepriseDuDocument, lu: &ModeleLu, modifs: &[forme::Modification], extra: Valeurs, du_contrat: Option<&ModeleDuContrat>) -> R<Description> {
+fn description_avenant(
+    ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, p: &Paie, ent: &EntrepriseDuDocument, lu: &ModeleLu, modifs: &[forme::Modification], extra: Valeurs,
+    du_contrat: Option<&ModeleDuContrat>,
+) -> R<Description> {
     let nat = p.engagement.nat()?;
-    // L'avenant est un document : il ouvre la porte de sa compagnie (`engagement::variables`).
-    let mut v = valeurs_de_paie(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), ent, p)?;
+    let mut v = valeurs_de_paie(ctx, compagnie, ent, p)?;
     // Les memes refus que le contrat : ses articles modifies sont ceux du modele de CONTRAT de la compagnie,
     // et un modele qui n'a pas le marqueur d'une valeur a citer ferait un avenant qui la tait.
     v.extend(extra);
@@ -221,6 +214,7 @@ fn reference_du_contrat(p: &Paie, date_contrat: Jour, ailleurs: bool) -> String 
 /// `{{modification.phrase}}` du bloc MODIFICATION:.
 pub fn ecrire_avenant(
     ctx: &Contexte,
+    compagnie: &engagement::variables::VariablesDeLaCompagnie,
     p: &Paie,
     ent: &EntrepriseDuDocument,
     chemin: &Path,
@@ -251,6 +245,6 @@ pub fn ecrire_avenant(
         (Marqueur::AvenantEffet, effet.jj_mm_aaaa()),
         (Marqueur::AvenantDate, date.jj_mm_aaaa()),
     ]);
-    let d = description_avenant(ctx, p, ent, &modele.avenant, modifs, extra, (!ailleurs).then_some(modele))?;
+    let d = description_avenant(ctx, compagnie, p, ent, &modele.avenant, modifs, extra, (!ailleurs).then_some(modele))?;
     crate::fabrique::ecrire_pdf(&d, chemin)
 }

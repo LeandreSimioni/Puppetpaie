@@ -38,6 +38,7 @@
 //! Ce qui est hors DSN (la declaration d'accident, l'attestation de salaire) s'affiche avec son echeance et la marche a
 //! suivre : rien ne le depose.
 
+use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use socle::date::Jour;
 use socle::echec::Classe;
 use crate::enveloppe::{Options, Phrase};
@@ -586,14 +587,14 @@ pub struct TableauCompagnie {
 
 /// Ou en est un fichier DSN ecrit (mensuelle ou signalement), lu du journal : `None` quand un depot reel accepte de ce
 /// contenu est note. Les memes lectures que l'etape de depot du mois (`crate::etapes`, la route `etat-du-mois`).
-fn etape_du_fichier(ctx: &Contexte, lignes: &[envois::journal::Ligne], chemin: &Path, mensuelle: Option<Mois>) -> R<Option<Etape>> {
+fn etape_du_fichier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &[envois::journal::Ligne], chemin: &Path, mensuelle: Option<Mois>) -> R<Option<Etape>> {
     let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
     let empreinte = socle::fichiers::Empreinte::des_octets(&octets).courte();
     if etats::deja_depose(lignes, documents::Acte::Dsn, &empreinte).is_some() {
         return Ok(None);
     }
     if let Some(m) = mensuelle {
-        if crate::etapes::Moteur::nouveau(ctx).paie_changee_depuis_l_ecriture(m, chemin)?.is_some() {
+        if crate::etapes::Moteur::nouveau(ctx, compagnie).paie_changee_depuis_l_ecriture(m, chemin)?.is_some() {
             return Ok(Some(Etape::PaieChangee));
         }
     }
@@ -661,7 +662,7 @@ fn rappel_incomplet(quoi: &str) -> Echec {
 
 /// Une declaration du tableau, a partir d'un rappel de la compagnie ; `None` pour un rappel qui n'en est pas une, ou une
 /// declaration deja deposee.
-fn declaration(ctx: &Contexte, lignes: &[envois::journal::Ligne], r: &EcheanceDite) -> R<Option<Declaration>> {
+fn declaration(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &[envois::journal::Ligne], r: &EcheanceDite) -> R<Option<Declaration>> {
     let mut fichier: Option<PathBuf> = None;
     let mut mensuelle: Option<Mois> = None;
     let mut d = match r.quoi {
@@ -744,7 +745,7 @@ fn declaration(ctx: &Contexte, lignes: &[envois::journal::Ligne], r: &EcheanceDi
     };
     if let Some(f) = fichier.filter(|f| f.is_file()) {
         // Le depot reel de ce contenu est deja note : le rappel se taira au prochain releve.
-        let Some(etape) = etape_du_fichier(ctx, lignes, &f, mensuelle)? else { return Ok(None) };
+        let Some(etape) = etape_du_fichier(ctx, compagnie, lignes, &f, mensuelle)? else { return Ok(None) };
         // Le mode que le fichier dit (S10.G00.00.005), tel que sa fabrication l'a note : seul un fichier reel teste part
         // en reel.
         let mode_du_fichier = compagnie::pieces_ecrites::trace_de_la_dsn(&ctx.racine, &f)?.map(|t| t.envoi);
@@ -771,11 +772,12 @@ pub(crate) fn tableau_compagnie(ctx: &Contexte) -> R<TableauCompagnie> {
     // L'EMPREINTE DE TOUTE LA COMPAGNIE, prise avant (celle de l'etat d'ouverture, `etat_garde::empreinte_de`) : le fil de
     // la fenetre ne le refait pas tant qu'elle n'a pas bouge (`FileDesEtats::faire_le_tableau`).
     let empreinte = crate::etat_garde::empreinte_de(&ctx.racine, None, ctx.aujourdhui);
-    let rappels = crate::rappels::rappels_dus(ctx).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let compagnie = &variables_de_la_compagnie(&ctx.racine);
+    let rappels = crate::rappels::rappels_dus(ctx, compagnie).map_err(|e| e.reclasser(Classe::Refuse))?;
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
     let mut declarations = Vec::new();
     for r in &rappels {
-        if let Some(d) = declaration(ctx, &lignes, r)? {
+        if let Some(d) = declaration(ctx, compagnie, &lignes, r)? {
             declarations.push(d);
         }
     }

@@ -309,7 +309,7 @@ fn paies_des_mois(
 
 /// La DSN d'un mois et d'un etablissement (`None` : le principal) : celle qui est partie, telle qu'elle est partie, ou
 /// celle qui partirait, et si elle est partie. La fournit qui lit le journal des envois (`routes::gestes::depart::dsn_du_mois`).
-pub type DsnDuMois<'a> = &'a dyn Fn(&Contexte, Mois, Option<&droit::fiche::Nic>) -> socle::echec::R<Option<(crate::dsn::Fabriquee, bool)>>;
+pub type DsnDuMois<'a> = &'a dyn Fn(&Contexte, &engagement::variables::VariablesDeLaCompagnie, Mois, Option<&droit::fiche::Nic>) -> socle::echec::R<Option<(crate::dsn::Fabriquee, bool)>>;
 
 /// LA DSN DE CHAQUE MOIS DE LA PERIODE, par etablissement (le principal d'abord) : celle qui est partie telle qu'elle est
 /// partie, ou celle qui partirait (`dsn_du_mois`) : `(mois, nic, la DSN, partie)`. Un mois sans DSN est dit.
@@ -330,11 +330,12 @@ fn dsn_des_mois(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, dsn_du_moi
     // Un mois dont la DSN ne se fait pas (une case que la compagnie n'a pas dite) ne coupe pas l'etat : il est dit, les
     // autres mois se rendent ; une panne remonte.
     let mut a_dire: Vec<String> = Vec::new();
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for &m in p.mois.iter().filter(|m| !importes.contains(m)) {
         let (mut une, mut refusee) = (false, false);
         for nic in ctx.entreprise.nics().map_err(|e| e.reclasser(Classe::Refuse))? {
             let etablissement = if Some(&nic) == principal { None } else { Some(&nic) };
-            match dsn_du_mois(ctx, m, etablissement) {
+            match dsn_du_mois(ctx, compagnie, m, etablissement) {
                 Ok(Some((f, partie))) => {
                     out.push((m, nic, f, partie));
                     une = true;

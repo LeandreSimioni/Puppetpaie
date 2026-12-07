@@ -357,7 +357,7 @@ impl Options {
 
 /// Le fichier d'un signalement, pret a deposer. `departs` : ce qui est parti, pour l'identite declaree (`ntt::poser_ntt`).
 /// Avec ce que son en-tete porte (`dsn_ecrite::TraceDeLaDsn` : l'evenement, le dernier jour travaille, S21.G00.60.002).
-pub fn generer(ctx: &Contexte, a: &Arret, o: &Options, departs: &engagement::departs::Departs) -> R<(String, crate::dsn_ecrite::TraceDeLaDsn)> {
+pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, a: &Arret, o: &Options, departs: &engagement::departs::Departs) -> R<(String, crate::dsn_ecrite::TraceDeLaDsn)> {
     let nature = o.nature_declaration;
     let td = o.type_declaration;
     if td != TypeDeLaDeclaration::Normale && td != TypeDeLaDeclaration::AnnuleEtRemplace {
@@ -455,7 +455,7 @@ annule-et-remplace (type 03)."
     f.add_case(droit::rubrique!("S21.G00.30.004"), &fiche.prenom, "prenom")?;
     f.add(droit::rubrique!("S21.G00.30.006"), fiche.date_naissance.exigee("date_naissance")?.jjmmaaaa());
     f.add_case(droit::rubrique!("S21.G00.30.019"), &fiche.code_salarie, "code_salarie")?;
-    crate::ntt::poser_ntt(&mut f, ent, &fiche,crate::changements_individu::derniere_declaree(ctx, &fiche, &engagement::imprevus::dernier_jour_declare(arret)?, departs)?.as_ref())?;
+    crate::ntt::poser_ntt(&mut f, ent, &fiche, crate::changements_individu::derniere_declaree(ctx, compagnie, &fiche, &engagement::imprevus::dernier_jour_declare(arret)?, departs)?.as_ref())?;
 
     // -------------------------------------------------------- S21 contrat
     f.add(droit::rubrique!("S21.G00.40.001"), arret.contrat_debut.jjmmaaaa());

@@ -115,7 +115,7 @@ pub(crate) fn phrase_des_attendus(mois: Mois, attendus: &[&engagement::etats::At
 /// correction part avec elle. `etats` : ceux du mois (`du_mois`) ; `pour` : les salaries qu'elle declare (le seul
 /// salarie d'un signalement de fin de contrat, tous ceux du mois pour la DSN). `quoi` : « La DSN », « Le signalement
 /// de fin de contrat ». Le refus nomme le mois et le geste, et rien n'est ecrit.
-pub(crate) fn refuser_si_des_paies_attendent(ctx: &Contexte, mois: Mois, departs: &engagement::departs::Departs, etats: &[engagement::etats::Etat], pour: &dyn Fn(&IdSalarie) -> bool, quoi: &str) -> R<()> {
+pub(crate) fn refuser_si_des_paies_attendent(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs, etats: &[engagement::etats::Etat], pour: &dyn Fn(&IdSalarie) -> bool, quoi: &str) -> R<()> {
     let geste = RECALCULER_LES_PAIES.texte();
     let du_mois: Vec<&engagement::etats::Attente> = engagement::etats::attendus(etats).into_iter().filter(|a| a.retient_la_dsn() && a.salarie().is_some_and(pour)).collect();
     if let Some(phrase) = phrase_des_attendus(mois, &du_mois) {
@@ -123,7 +123,7 @@ pub(crate) fn refuser_si_des_paies_attendent(ctx: &Contexte, mois: Mois, departs
     }
     let salaries: Vec<IdSalarie> = etats.iter().filter_map(|e| e.valide()?.objet().carte().salarie.clone()).filter(|s| pour(s)).collect();
     let clos = |m: Mois| Ok(crate::rappels::exercice_clos(ctx, m.annee())?.is_some());
-    if let Some((m, a)) = engagement::etats::declarees_avant_qui_attendent(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois, departs, &salaries, &clos)?.into_iter().next() {
+    if let Some((m, a)) = engagement::etats::declarees_avant_qui_attendent(ctx, compagnie, mois, departs, &salaries, &clos)?.into_iter().next() {
         let le_mois = m.libelle(Graphie::Accentuee);
         let refus = match a.refus() {
             Some(e) => format!(" ; elle ne se recalcule pas : {}", e.phrase),
@@ -1131,7 +1131,7 @@ pub(crate) fn classer_saisie(e: Echec) -> Echec {
 /// sa seule decision en dit (`EtatDesPapiers::demandes`). La releve de la boite et la boite qui repond d'une compagnie
 /// fictive ne cherchent que ceux-la (`envois::etats::signatures_attendues`). Un engagement qui ne se lit pas ne ferme
 /// que son contrat : la phrase le dit (le second terme) ; seul le disque qui refuse remonte.
-pub(crate) fn papiers_qui_attendent(ctx: &Contexte, departs: &engagement::departs::Departs) -> R<(envois::etats::PapiersQuiAttendent, Vec<String>)> {
+pub(crate) fn papiers_qui_attendent(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, departs: &engagement::departs::Departs) -> R<(envois::etats::PapiersQuiAttendent, Vec<String>)> {
     let mut out = envois::etats::PapiersQuiAttendent::new();
     let mut incidents = Vec::new();
     for (cle, numero) in departs.engagements() {
@@ -1139,7 +1139,7 @@ pub(crate) fn papiers_qui_attendent(ctx: &Contexte, departs: &engagement::depart
         if engagement::etats::papier_qui_peut_attendre(departs.papiers(cle, numero)).is_none() {
             continue;
         }
-        let etat = socle::echec::ou_son_refus(engagement::etats::valide_du_contrat(ctx, cle, numero).and_then(|v| v.map(|v| engagement::etats::etat_des_papiers(ctx, &v, departs)).transpose()))?;
+        let etat = socle::echec::ou_son_refus(engagement::etats::valide_du_contrat(ctx, cle, numero).and_then(|v| v.map(|v| engagement::etats::etat_des_papiers(ctx, compagnie, &v, departs)).transpose()))?;
         match etat {
             Ok(Some(etat)) => out.extend(etat.demandes.into_iter().map(|p| (p.ligne, cle.clone(), numero.clone(), p.avenant))),
             Ok(None) => {}
@@ -1151,27 +1151,27 @@ pub(crate) fn papiers_qui_attendent(ctx: &Contexte, departs: &engagement::depart
 
 /// Ce qui est a refaire pour l'engagement `e` : le present compare a la version sur laquelle chaque envoi est parti
 /// (`engagement::etats::a_refaire`) ; rien pour un engagement en saisie.
-pub(crate) fn a_refaire_de(ctx: &Contexte, e: &engagement::etats::Etat, departs: &engagement::departs::Departs) -> R<Vec<ARefaire>> {
+pub(crate) fn a_refaire_de(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, e: &engagement::etats::Etat, departs: &engagement::departs::Departs) -> R<Vec<ARefaire>> {
     // Les papiers du contrat se lisent a part, dans leur seule decision (`papiers_de`).
     let pas_le_contrat = |s: engagement::departs::Envoi| s != engagement::departs::Envoi::Contrat;
-    Ok(e.valide().map(|v| engagement::etats::a_refaire_parmi(ctx, v, departs, &pas_le_contrat)).transpose()?.into_iter().flatten().collect())
+    Ok(e.valide().map(|v| engagement::etats::a_refaire_parmi(ctx, compagnie, v, departs, &pas_le_contrat)).transpose()?.into_iter().flatten().collect())
 }
 
 /// L'etat des papiers a signer de l'engagement `e` (`engagement::etats::etat_des_papiers`) ; aucun pour un engagement en
 /// saisie : rien n'en est parti.
-pub(crate) fn papiers_de(ctx: &Contexte, e: &engagement::etats::Etat, departs: &engagement::departs::Departs) -> R<Option<EtatDesPapiers>> {
-    e.valide().map(|v| engagement::etats::etat_des_papiers(ctx, v, departs)).transpose()
+pub(crate) fn papiers_de(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, e: &engagement::etats::Etat, departs: &engagement::departs::Departs) -> R<Option<EtatDesPapiers>> {
+    e.valide().map(|v| engagement::etats::etat_des_papiers(ctx, compagnie, v, departs)).transpose()
 }
 
 /// L'etat des papiers a signer des contrats de `mois` (`papiers_de`) : `(cle du salarie, numero)` -> leur seule decision,
 /// ou le refus qui la tient, dit sur ce contrat seul ; seul le disque qui refuse remonte.
-pub(crate) fn etats_des_papiers(ctx: &Contexte, mois: Mois) -> R<HashMap<(droit::contexte::IdSalarie, engagement::numeros::NumeroContrat), Result<EtatDesPapiers, Echec>>> {
+pub(crate) fn etats_des_papiers(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> R<HashMap<(droit::contexte::IdSalarie, engagement::numeros::NumeroContrat), Result<EtatDesPapiers, Echec>>> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let mut out = HashMap::new();
-    for e in &engagement::etats::du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois, &departs)? {
+    for e in &engagement::etats::du_mois(ctx, compagnie, mois, &departs)? {
         let b = &*e.objet().brut;
         let (Some(cle), Some(numero)) = (&b.saisie.carte.salarie, &b.saisie.carte.numero) else { continue };
-        match socle::echec::ou_son_refus(papiers_de(ctx, e, &departs))? {
+        match socle::echec::ou_son_refus(papiers_de(ctx, compagnie, e, &departs))? {
             Ok(Some(etat)) => {
                 out.insert((cle.clone(), numero.clone()), Ok(etat));
             }
@@ -1907,8 +1907,8 @@ pub(crate) struct Remplacement {
 /// Tout ce qu'une route lit, lu une fois.
 pub struct Moteur<'a> {
     ctx: &'a Contexte,
-    /// La porte de la compagnie de la route (`engagement::variables`), ouverte avec lui, a son entree.
-    compagnie: engagement::variables::VariablesDeLaCompagnie,
+    /// La porte de la compagnie de la route qui l'a fait (`engagement::variables`).
+    compagnie: &'a engagement::variables::VariablesDeLaCompagnie,
     globales: Option<Rc<Globales>>,
     fichiers: HashMap<Mois, Rc<Deposables>>,
     /// LES ENGAGEMENTS TELS QU'ILS SONT ECRITS, sans recalcul d'eux-memes (`engagement::etats::tels_qu_ecrits`) : ce que
@@ -1924,8 +1924,8 @@ pub struct Moteur<'a> {
 }
 
 impl<'a> Moteur<'a> {
-    pub fn nouveau(ctx: &'a Contexte) -> Moteur<'a> {
-        Moteur { ctx, compagnie: engagement::variables::variables_de_la_compagnie(&ctx.racine), globales: None, fichiers: HashMap::new(), ecrit: false, saisies: HashMap::new(), refaire: HashMap::new(), lignes: HashMap::new() }
+    pub fn nouveau(ctx: &'a Contexte, compagnie: &'a engagement::variables::VariablesDeLaCompagnie) -> Moteur<'a> {
+        Moteur { ctx, compagnie, globales: None, fichiers: HashMap::new(), ecrit: false, saisies: HashMap::new(), refaire: HashMap::new(), lignes: HashMap::new() }
     }
 
     /// Ce qui est parti (`envois::journal::lu`, tire une fois par contenu du journal) : ce que le moteur passe a
@@ -1941,7 +1941,7 @@ impl<'a> Moteur<'a> {
         if self.ecrit {
             return engagement::etats::tels_qu_ecrits(self.ctx, mois, &departs);
         }
-        engagement::etats::du_mois(self.ctx, &self.compagnie, mois, &departs)
+        engagement::etats::du_mois(self.ctx, self.compagnie, mois, &departs)
     }
 
     fn racine(&self) -> &Path {
@@ -1983,21 +1983,21 @@ impl<'a> Moteur<'a> {
         if let Some(r) = self.refaire.get(&cle) {
             return Ok(r.clone());
         }
-        let r = Rc::new(a_refaire_de(self.ctx, e, departs)?);
+        let r = Rc::new(a_refaire_de(self.ctx, self.compagnie, e, departs)?);
         self.refaire.insert(cle, r.clone());
         Ok(r)
     }
 
     fn saisie_chargee(&mut self, lu: Mois) -> R<SaisieMois> {
         let mut data = engagement::vue_requise(self.racine(), lu).map_err(classer_saisie)?;
-        let manques = super::mois::manques_de_la_saisie(self.ctx, &self.compagnie, &data);
+        let manques = super::mois::manques_de_la_saisie(self.ctx, self.compagnie, &data);
         let objets = engagement::stock::objets_du_mois(self.racine(), lu)?;
         let mut identites = engagement::stock::identites(&objets);
         let mut m = manques.iter();
         identites.retain(|_| m.next().is_some_and(Option::is_none));
         let mut m = manques.iter();
         data.engagements.retain(|_| m.next().is_some_and(Option::is_none));
-        let mut paies = engagement::lue_sans_paie(self.ctx, &self.compagnie, &data).map_err(classer_saisie)?;
+        let mut paies = engagement::lue_sans_paie(self.ctx, self.compagnie, &data).map_err(classer_saisie)?;
         engagement::numeros::numeroter_les_contrats(self.ctx, &mut paies, &self.departs()?)?;
         Ok(SaisieMois { paies, identites, manques })
     }
@@ -2156,7 +2156,7 @@ impl<'a> Moteur<'a> {
             // Son etablissement (NIC) : la DSN qui le porte.
             let etablissement = nic_de_l_engagement(self.ctx, e)?;
             // SES PAPIERS A SIGNER, leur seule decision.
-            let papier = papiers_de(self.ctx, e, &departs)?;
+            let papier = papiers_de(self.ctx, self.compagnie, e, &departs)?;
             let papier = papier.as_ref();
             // LES ECHEANCES de l'engagement : sa DPAE (L. 1221-10) et la remise de son contrat (L. 1242-13, ou la couche
             // de la convention), `droit::echeances`. Les documents n'en ont pas : chaque compagnie les envoie quand elle
@@ -2283,7 +2283,7 @@ impl<'a> Moteur<'a> {
             };
             // LA FRISE : un engagement modifie apres un envoi dit quand, et ce qui a change de version en version.
             let frise = match e.valide() {
-                Some(v) => engagement::versions::frise(self.ctx, v, &departs, le_mois)?,
+                Some(v) => engagement::versions::frise(self.ctx, self.compagnie, v, &departs, le_mois)?,
                 None => None,
             };
             out.push(Ligne::de(vue, le_mois, frise, id.clone(), signee)?);
@@ -2392,13 +2392,13 @@ impl<'a> Moteur<'a> {
     /// perime comme une paie du mois qui change. `None` si rien ne se lit ni ne se corrige.
     pub(crate) fn empreinte_saisie(&self, mois: Mois) -> R<Option<EmpreinteCourte>> {
         let departs = self.departs()?;
-        self.empreinte_saisie_avec(mois, || declarations::produire_regularisations::regularisations_pour(self.ctx, &self.compagnie, mois, &departs).map(|r| Self::portees(&r)))
+        self.empreinte_saisie_avec(mois, || declarations::produire_regularisations::regularisations_pour(self.ctx, self.compagnie, mois, &departs).map(|r| Self::portees(&r)))
     }
 
     /// `empreinte_saisie`, sur les corrections portees que `portees` lit (`Moteur::portees`) : la fabrication de la DSN,
     /// qui les a deja lues, les passe.
     pub(crate) fn empreinte_saisie_avec(&self, mois: Mois, portees: impl FnOnce() -> R<Vec<Portee>>) -> R<Option<EmpreinteCourte>> {
-        let vue = engagement::etats::empreinte_des_paies_validees(self.ctx, &self.compagnie, mois, None)?;
+        let vue = engagement::etats::empreinte_des_paies_validees(self.ctx, self.compagnie, mois, None)?;
         let portees = portees()?;
         if portees.is_empty() {
             return Ok(Some(vue.courte()));
@@ -2525,7 +2525,7 @@ impl<'a> Moteur<'a> {
                 if plusieurs && nic_de_l_engagement(self.ctx, &e)? != voulu {
                     continue;
                 }
-                if engagement::etats::correction_due(self.ctx, &self.compagnie, v, &departs, le_mois, None)?.is_some() {
+                if engagement::etats::correction_due(self.ctx, self.compagnie, v, &departs, le_mois, None)?.is_some() {
                     n += 1;
                 }
             }
@@ -2996,12 +2996,12 @@ impl<'a> Moteur<'a> {
             }
             for e in self.etats_du_mois(mm)? {
                 let Some(v) = e.valide() else { continue };
-                if de_l_etablissement(self.ctx, &e.objet().brut)? && engagement::etats::correction_due(self.ctx, &self.compagnie, v, &departs, mm, Some(le_mois))?.is_some() {
+                if de_l_etablissement(self.ctx, &e.objet().brut)? && engagement::etats::correction_due(self.ctx, self.compagnie, v, &departs, mm, Some(le_mois))?.is_some() {
                     return Ok(true);
                 }
             }
             for n in engagement::etats::non_actifs_du_mois(self.ctx, mm)? {
-                if de_l_etablissement(self.ctx, &n.objet().brut)? && n.correction_due(self.ctx, &self.compagnie, &departs, mm, le_mois)?.is_some() {
+                if de_l_etablissement(self.ctx, &n.objet().brut)? && n.correction_due(self.ctx, self.compagnie, &departs, mm, le_mois)?.is_some() {
                     return Ok(true);
                 }
             }
@@ -3023,7 +3023,7 @@ impl<'a> Moteur<'a> {
         // A L'OUVERTURE, RIEN NE SE CALCULE : les groupes d'un mois passe se tirent de ce qui est ecrit.
         self.ecrit = true;
         // Un mois passe sans engagement dont la DSN est due (ce que les rappels reclament) s'ouvre aussi.
-        for m in crate::rappels::mois_a_parcourir(self.ctx, self.ctx.aujourdhui)? {
+        for m in crate::rappels::mois_a_parcourir(self.ctx, self.compagnie, self.ctx.aujourdhui)? {
             if m >= courant || self.exercice_clos(m.annee())? {
                 continue;
             }
@@ -3077,7 +3077,7 @@ impl<'a> Moteur<'a> {
                 // quand le mois a deja compare tout ce qui est a refaire (`a_refaire_du_mois`).
                 let refaire: Vec<ARefaire> = match self.refaire.get(&(le_mois, cle.clone(), numero.clone())) {
                     Some(r) => r.iter().filter(|a| matches!(a, ARefaire::Dpae { .. })).cloned().collect(),
-                    None => engagement::etats::a_refaire_parmi(self.ctx, v, &departs, &|s| s == engagement::departs::Envoi::Dpae)?,
+                    None => engagement::etats::a_refaire_parmi(self.ctx, self.compagnie, v, &departs, &|s| s == engagement::departs::Envoi::Dpae)?,
                 };
                 // UNE DPAE PAR EMBAUCHE, reconnue a sa date : « L'embauche d'un salarié ne peut intervenir qu'après
                 // déclaration nominative » (code du travail, L. 1221-10), et la DPAE porte la « Date et heure
@@ -3576,7 +3576,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::MoisAOuvrir => {
             let SansCharge {} = charge.lire()?;
-            en_json(Moteur::nouveau(porte.ctx).mois_a_ouvrir()?)
+            en_json(Moteur::nouveau(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.racine)).mois_a_ouvrir()?)
         }
         Route::RecalculerLesPaies => {
             let ChargeMois { mois } = charge.lire()?;
@@ -3649,8 +3649,8 @@ impl LesDeuxEtats {
     }
 }
 
-pub(crate) fn les_deux_etats(ctx: &Contexte, mois: Mois) -> R<LesDeuxEtats> {
-    let mut m = Moteur::nouveau(ctx);
+pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> R<LesDeuxEtats> {
+    let mut m = Moteur::nouveau(ctx, compagnie);
     let lignes = m.etat_par_engagement(mois)?;
     let non_actifs = non_actifs(ctx, mois)?;
     let bilan = m.bilan_du_mois(mois)?;
@@ -3658,8 +3658,8 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, mois: Mois) -> R<LesDeuxEtats> {
 }
 
 /// LE MOIS A OUVRIR (`mois-a-ouvrir`), tel que l'etat garde de l'ouverture le garde : le mois, et la reponse rendue.
-pub(crate) fn le_mois_a_ouvrir(ctx: &Contexte) -> R<(Mois, Rendu)> {
-    let m = Moteur::nouveau(ctx).mois_a_ouvrir()?;
+pub(crate) fn le_mois_a_ouvrir(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie) -> R<(Mois, Rendu)> {
+    let m = Moteur::nouveau(ctx, compagnie).mois_a_ouvrir()?;
     Ok((m.mois, Rendu::de(&m)?))
 }
 

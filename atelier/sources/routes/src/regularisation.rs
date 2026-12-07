@@ -394,19 +394,3 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, mois: Mois) -> R<(Vec<Correcti
     }
     Ok((a_porter, portees))
 }
-
-
-/// LA DSN QUI PORTE LA CORRECTION DE `mois` POUR L'ENGAGEMENT `v`, telle que `departs` la connait : celle d'un mois
-/// suivant qui l'a deja declaree (`engagement::etats::paies_declarees`, la derniere correction portee) quand aucune
-/// correction n'est plus due (`engagement::etats::correction_due`) ; sinon la DSN qui portera la suivante
-/// (`dsn_qui_porte`). Le versement de l'ecart d'un rectificatif est date du mois de cette DSN.
-pub(crate) fn dsn_qui_porte_la_correction(ctx: &Contexte, v: &engagement::etats::Valide, departs: &engagement::departs::Departs, mois: Mois) -> R<Mois> {
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
-    if engagement::etats::correction_due(ctx, compagnie, v, departs, mois, None)?.is_none() {
-        let declarees = engagement::etats::paies_declarees(ctx, compagnie, v.objet(), departs, mois, None)?;
-        if let Some(par) = declarees.last().and_then(|d| d.par) {
-            return Ok(par);
-        }
-    }
-    compagnie::etat_dsn::dsn_qui_porte(ctx, mois)
-}

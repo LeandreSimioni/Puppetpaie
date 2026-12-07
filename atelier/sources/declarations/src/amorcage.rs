@@ -166,7 +166,7 @@ un manque du logiciel.",
 
 /// Le fichier d'un signalement d'amorcage, pret a deposer, et ce que son en-tete porte (`dsn_ecrite::TraceDeLaDsn` :
 /// l'evenement, le debut du contrat ; au changement de logiciel, qui ne declare aucun contrat, sa constitution).
-pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::departs::Departs) -> Result<(String, crate::dsn_ecrite::TraceDeLaDsn), Echec> {
+pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, paie: &Paie, o: &Options, departs: &engagement::departs::Departs) -> Result<(String, crate::dsn_ecrite::TraceDeLaDsn), Echec> {
     verifier(paie, o.motif, o.type_declaration, o.remplace)?;
     let ctx = &ctx.au(&paie.engagement.contrat().debut())?;
     let e = &paie.engagement;
@@ -183,7 +183,7 @@ pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::d
     // que l'amorcage ne declare pas, et aucun texte depose ne dit qu'un amorcage les attend (la fiche de codification
     // de la CASC-SVP, `casc-svp-fiche-codification-dsn-202606.txt`, ne parle que de la mensuelle). Les blocs 15 et 70
     // lisent ce meme fait.
-    let compagnie = crate::dsn::CompagnieDuContrat::amorcage(ent);
+    let du_contrat = crate::dsn::CompagnieDuContrat::amorcage(ent);
     let remplace = o.remplace;
 
     // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`, une inference).
@@ -262,8 +262,8 @@ pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::d
         HashSet::new()
     } else {
         // Celles auxquelles le salarie est affilie a l'embauche (`dsn::rattachements`) : un bloc 15 que nul bloc 70 ne
-        // cite n'aurait personne de couvert ; les contributions du mois sont celles que lit son bloc 70 (`compagnie`).
-        let refs = affiliations(&orgs, &*e.nat()?, compagnie.contributions(), &e.periode_payee()?)?;
+        // cite n'aurait personne de couvert ; les contributions du mois sont celles que lit son bloc 70 (`du_contrat`).
+        let refs = affiliations(&orgs, &*e.nat()?, du_contrat.contributions(), &e.periode_payee()?)?;
         crate::dsn::rattachements(paie, &orgs, ent, refs)?.into_iter().map(|a| a.reference).collect()
     };
     for a in &orgs.adhesions_prevoyance {
@@ -277,15 +277,14 @@ pub fn generer(ctx: &Contexte, paie: &Paie, o: &Options, departs: &engagement::d
 
     // ------------------------------------------------------------ S21 individu
     crate::dsn::bloc_individu(&mut f, s, true)?;
-    crate::ntt::poser_ntt(&mut f, ent, s, crate::changements_individu::derniere_declaree(ctx, &paie.salarie, &e.contrat().debut(), departs)?.as_ref())?;
+    crate::ntt::poser_ntt(&mut f, ent, s, crate::changements_individu::derniere_declaree(ctx, compagnie, &paie.salarie, &e.contrat().debut(), departs)?.as_ref())?;
 
     // ------------------------------------------------------------ S21 contrat
     if !changement {
         // Les emplois multiples (`40.036`) : les autres contrats du salarie dans le mois de l'embauche.
-        // La DPAE est une declaration : elle ouvre la porte de sa compagnie.
-        let du_mois = crate::dsn::contrats_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), e.periode_payee()?.debut().mois_civil(), departs)?;
+        let du_mois = crate::dsn::contrats_du_mois(ctx, compagnie, e.periode_payee()?.debut().mois_civil(), departs)?;
         let emplois = crate::dsn::emplois_multiples(paie, &du_mois.iter().collect::<Vec<_>>());
-        bloc_contrat(&mut f, paie, &etab, &orgs, RangDuContrat::PREMIER, &compagnie, false, &[], NATURE, emplois)?;
+        bloc_contrat(&mut f, paie, &etab, &orgs, RangDuContrat::PREMIER, &du_contrat, false, &[], NATURE, emplois)?;
         // L'anciennete, due des qu'une adhesion prevoyance est declaree.
         // Elle part de `date_anciennete` de la fiche, que la validation du premier engagement pose (comme le FCTU).
         let depuis = *s.date_anciennete.exigee("date_anciennete")?;
