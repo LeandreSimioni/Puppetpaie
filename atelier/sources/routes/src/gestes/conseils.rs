@@ -192,10 +192,10 @@ struct Conseil {
     certitude: socle::forme::NonLue,
 }
 
-/// La banque, donnee livree, lue en sa forme une fois par processus (`forme_en_cache`).
+/// La banque, donnee livree, rangée dans le programme, lue en sa forme une fois par processus.
 fn banque() -> R<Arc<Banque>> {
-    static CACHE: OnceLock<socle::fichiers::FormeGardee<Banque>> = OnceLock::new();
-    socle::fichiers::forme_en_cache(&CACHE, &const { socle::fichiers::CheminRelatif::du_moteur("conseils.json") }, ILLISIBLE, Ok)
+    static CACHE: OnceLock<Arc<Banque>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../../logiciel/donnees/conseils.json"), ILLISIBLE, Ok)
 }
 
 impl Banque {

@@ -8,7 +8,6 @@ use serde::Deserialize;
 
 use std::sync::{Arc, OnceLock};
 
-use socle::fichiers::{forme_en_cache, FormeGardee};
 use socle::echec::R;
 
 /// `urssaf-dpae-base.json`.
@@ -80,8 +79,8 @@ impl From<CodeUrssafDpae> for String {
 
 /// La table livree, lue par sa forme.
 pub fn base() -> R<Arc<BaseUrssaf>> {
-    static CACHE: OnceLock<FormeGardee<BaseUrssaf>> = OnceLock::new();
-    forme_en_cache(&CACHE, &const { socle::fichiers::CheminRelatif::du_moteur("urssaf-dpae-base.json") }, "La table des Urssaf livrée avec le logiciel ne se lit pas : le signaler au développeur.", Ok)
+    static CACHE: OnceLock<Arc<BaseUrssaf>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/urssaf-dpae-base.json"), "La table des Urssaf livrée avec le logiciel ne se lit pas : le signaler au développeur.", Ok)
 }
 
 impl BaseUrssaf {

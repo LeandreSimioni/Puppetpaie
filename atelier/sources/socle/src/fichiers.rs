@@ -1,11 +1,11 @@
-//! Lire les fichiers livres avec le code (`forme_en_cache`, une fois par processus) et dire ou est le code.
+//! Lire les fichiers livres avec le code (`forme::livree`, rangees dans le programme) et dire ou est le code.
 
 use crate::echec::{Echec, R};
 use sha2::{Digest, Sha256};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock};
 
 // ------------------------------------------------ le registre des lectures
 //
@@ -872,7 +872,7 @@ pub fn dossier_du_code() -> PathBuf {
 
 /// La signature d'un fichier : (date de modification en ns, taille), ou `None` pour un fichier absent (rien ne se garde
 /// de lui) ; un fichier qui ne dit pas sa date (illisible, d'avant 1970) se refuse. Les donnees livrees ne se signent
-/// pas : elles se lisent une fois par processus (`forme_en_cache`).
+/// pas : elles sont rangees dans le programme (`forme::livree`).
 pub fn signature(chemin: &Path) -> R<Option<(u128, u64)>> {
     crate::compteurs::compter(crate::compteurs::Compteur::Signatures);
     if !chemin.is_file() {
@@ -886,28 +886,6 @@ pub fn signature(chemin: &Path) -> R<Option<(u128, u64)>> {
         crate::echec::refus_avec("Un fichier est daté d'avant 1970 : régler la date du fichier.", a_part(format!("{} s avant 1970", e.duration().as_secs())))
     })?;
     Ok(Some((d.as_nanos(), m.len())))
-}
-
-/// Le cache d'une table livree lue par sa forme (`forme_en_cache`) : le chemin, la table construite.
-pub type FormeGardee<T> = Mutex<Option<(PathBuf, Arc<T>)>>;
-
-/// UNE TABLE LIVREE (`donnees/<nom>`), lue par sa forme `B` (`forme::lire_fichier`, `phrase` pour son refus) et
-/// construite par `construire` UNE FOIS PAR PROCESSUS : le code livre ne change pas pendant qu'un programme tourne (la
-/// mise a jour ne se pose jamais pendant que l'interface tourne). Servie du cache, elle se note quand meme au registre
-/// d'un calcul suivi.
-#[track_caller]
-pub fn forme_en_cache<B: serde::de::DeserializeOwned, T>(cache: &'static OnceLock<FormeGardee<T>>, nom: &CheminRelatif, phrase: &str, construire: impl Fn(B) -> R<T>) -> R<Arc<T>> {
-    let chemin = nom.dans(&dossier_du_code());
-    let cache = cache.get_or_init(|| Mutex::new(None));
-    if let Some((p, v)) = crate::memoire::tenu(cache).as_ref() {
-        if *p == chemin {
-            noter_si_besoin(&chemin);
-            return Ok(v.clone());
-        }
-    }
-    let v = Arc::new(construire(crate::forme::lire_fichier(&chemin, phrase)?)?);
-    *crate::memoire::tenu(cache) = Some((chemin, v.clone()));
-    Ok(v)
 }
 
 /// Un texte cite dans un message : entre guillemets simples (doubles s'il porte une apostrophe et aucun guillemet),
