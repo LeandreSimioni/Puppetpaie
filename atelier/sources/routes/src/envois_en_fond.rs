@@ -484,26 +484,16 @@ impl Drop for UneFermeture {
     }
 }
 
-/// LA COMPAGNIE S'EN VA (supprimee, deplacee, gardee hors de la demo) : son registre, s'il en a un, a lacher
-/// (`ALacher::lacher`). Le dossier qui ne se resout pas refuse ici, avant que rien ne soit lache.
-pub fn a_lacher(racine: &Path) -> R<ALacher> {
+/// LA COMPAGNIE S'EN VA (supprimee, deplacee, gardee hors de la demo) : ce qui arrive pendant qu'on la lache se refuse,
+/// ses envois en vol vont au bout, puis son registre s'en va. Le registre reste a sa place jusque-la : une requete qui
+/// arrive entre-temps le trouve, et il la refuse.
+pub fn lacher(racine: &Path) -> R<()> {
     let c = cle(racine)?;
-    Ok(ALacher(tenu(&PAR_COMPAGNIE).iter().find(|(k, _)| *k == c).map(|(_, e)| e.clone())))
-}
-
-/// Le registre d'une compagnie qui s'en va (`a_lacher`) : aucun, si rien n'est jamais parti d'elle.
-pub struct ALacher(Option<Arc<EnvoisEnFond>>);
-
-impl ALacher {
-    /// Ce qui arrive pendant qu'on la lache se refuse, ses envois en vol vont au bout, puis son registre s'en va. Le
-    /// registre reste a sa place jusque-la : une requete qui arrive entre-temps le trouve, et il la refuse. Hors de toute
-    /// marche : un envoi en vol range sa reponse en une marche.
-    pub fn lacher(self) {
-        let Some(e) = self.0 else { return };
-        tenu(&e.vol).lache = true;
-        e.attendre();
-        tenu(&PAR_COMPAGNIE).retain(|(_, x)| !Arc::ptr_eq(x, &e));
-    }
+    let Some(e) = tenu(&PAR_COMPAGNIE).iter().find(|(k, _)| *k == c).map(|(_, e)| e.clone()) else { return Ok(()) };
+    tenu(&e.vol).lache = true;
+    e.attendre();
+    tenu(&PAR_COMPAGNIE).retain(|(_, x)| !Arc::ptr_eq(x, &e));
+    Ok(())
 }
 
 /// Une route servie en fond n'est plus en vol, quoi qu'il lui soit arrive.
@@ -645,13 +635,15 @@ impl EnvoisEnFond {
     }
 
     /// ATTENDRE QUE TOUT SOIT AU BOUT : fermer le logiciel ou lacher la compagnie ne coupe aucun envoi au milieu. Chaque
-    /// transport a son delai (`envois::courriel::DELAI`, celui des organismes) : l'attente a une fin. Hors de toute
-    /// marche (la fenetre qui se ferme, `ALacher::lacher`) : un envoi range ce qu'il a fait en une marche.
+    /// transport a son delai (`envois::courriel::DELAI`, celui des organismes) : l'attente a une fin. Hors de la marche :
+    /// un envoi range ce qu'il a fait en une marche.
     fn attendre(&self) {
-        let mut v = tenu(&self.vol);
-        while v.en_vol > 0 {
-            v = repris(self.au_bout.wait(v));
-        }
+        socle::marche::dehors(|| {
+            let mut v = tenu(&self.vol);
+            while v.en_vol > 0 {
+                v = repris(self.au_bout.wait(v));
+            }
+        });
     }
 
     /// UN PASSAGE DE LA VEILLE (`Veille::tour`) : un envoi parti sans refus se dit jusqu'au passage qui suit celui-ci (un

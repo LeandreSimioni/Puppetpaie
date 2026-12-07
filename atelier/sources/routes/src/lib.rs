@@ -266,22 +266,6 @@ fn servir_une_fois(o: &Options, route: Route, charge: &Charge) -> Result<Reponse
     Ok(marche(|| rendre(o, route, rendu, au_journal)))
 }
 
-/// UN ACTE QUE LA FENETRE SERT ELLE-MEME (`compagnie-supprimer`, qui lache ce qu'elle tient), comme la porte
-/// (`servir_la_route`) : refuse parce que rien n'a ete tape (`compagnie::demande::ATaper`), la question se pose ici, hors
-/// de toute marche, et l'acte se refait, le mot de passe tape.
-pub fn en_tapant<T>(tape: Option<&socle::secret::Secret>, f: impl Fn(Option<&socle::secret::Secret>) -> R<T>) -> R<T> {
-    let mut tape = tape.cloned();
-    loop {
-        match f(tape.as_ref()) {
-            Err(e) => match e.forme_a_part::<compagnie::demande::ATaper>().cloned() {
-                Some(a) => tape = Some(a.taper()?),
-                None => return Err(e),
-            },
-            fait => return fait,
-        }
-    }
-}
-
 /// `f`, EN UNE MARCHE (`socle::marche`) : une route (`servir_la_route`), un pas de la file des etats
 /// (`etat_garde::FileDesEtats`), ce que la fenetre fait elle-meme d'une compagnie (la supprimer, la garder) ou range
 /// pour elle (le Drive lu a l'ouverture, les reponses de l'editeur).
@@ -469,7 +453,7 @@ impl Temps for UneMarche<'_> {
 type EnTroisTemps = fn(&TroisTemps, &Charge) -> R<Rendu>;
 
 /// LES MODULES DONT DES ROUTES VONT AU RESEAU, chacun son service en trois temps. Ses autres routes y sont une marche.
-const EN_TROIS_TEMPS: &[(&[catalogue::Fiche], EnTroisTemps)] = &[(depots::ROUTES, depots::route), (drive::ROUTES, drive::route), (coffre::ROUTES, coffre::route)];
+const EN_TROIS_TEMPS: &[(&[catalogue::Fiche], EnTroisTemps)] = &[(depots::ROUTES, depots::route)];
 
 /// Le service en trois temps du module de `route`, s'il en a un.
 fn en_trois_temps(route: Route) -> Option<EnTroisTemps> {
@@ -508,6 +492,8 @@ fn aiguiller(porte: &Porte, charge: &Charge) -> R<Rendu> {
         _ if dans(identite::ROUTES) => identite::route(porte, charge),
         // Les organismes et les contrats de la DSN : lus, et composes quand la compagnie les enregistre (`organismes`).
         _ if dans(crate::gestes::organismes::ROUTES) => crate::gestes::organismes::route(porte, charge),
+        _ if dans(coffre::ROUTES) => coffre::route(porte, charge),
+        _ if dans(drive::ROUTES) => drive::route(porte, charge),
         _ if dans(filet::ROUTES) => filet::route(porte, charge),
         _ if dans(import::ROUTES) => import::route(porte, charge),
         _ if dans(archives::ROUTES) => archives::route(porte, charge),

@@ -7,8 +7,7 @@
 //! des bulletins, cinq ans : code du travail, article L3243-4, `atelier/reference/sources/code-du-travail/
 //! articles-20261021.md`) : la supprimer est irreversible, et se confirme PAR LE MOT DE PASSE DU LOGICIEL, tape par un
 //! humain, comme un acte reel -- le popup de la page (`demanderMotDePasse`, `js/boites.js`) le met dans la charge ;
-//! sans lui, la route refuse sans rien effacer et porte la question (`demande::ATaper`), que qui la sert pose a un
-//! humain hors de toute marche (fenetre, terminal, ou refus), avant de la servir de nouveau. Il est
+//! sans lui, le moteur le demande lui-meme (`demande::mot_de_passe_de_l_acte` : fenetre, terminal, ou refus). Il est
 //! verifie sur le coffre de la compagnie ; un refus n'efface rien.
 //!
 //! EFFACER SUREMENT (`effacer`). Sous Windows, un dossier dont un fichier est ouvert s'efface a moitie. Le dossier est
@@ -206,11 +205,10 @@ impl crate::enveloppe::Dite for Suppression {
 /// LA ROUTE `compagnie-supprimer` : avertir, puis effacer. Sans `confirme` : la question (`question`) et l'avertissement,
 /// qui dit ce qui sera efface ; rien ne bouge. Avec `confirme` : la suppression (`supprimer`), la preuve d'une compagnie
 /// reelle comprise (`motdepasse`, que la page a fait taper ; sinon le moteur le demande lui-meme a un humain). `avant` :
-/// ce que la fenetre lache de la compagnie avant qu'elle parte (rien, par `moteur route`), hors de toute marche
-/// (`supprimer`).
+/// ce que la fenetre lache de la compagnie avant qu'elle parte (rien, par `moteur route`).
 pub fn route(racine: &Path, charge: ChargeSupprimer, motdepasse: Option<&socle::secret::Secret>, avant: &dyn Fn(&Path) -> R<()>) -> R<Suppression> {
     if charge.confirme != Some(true) {
-        return crate::marche(|| question(racine));
+        return question(racine);
     }
     let inst = installation::IdDeCompagnie::installation_de(racine);
     let nom = supprimer(&inst, racine, motdepasse, &Poste::de_ce_poste(), avant)?;
@@ -218,17 +216,18 @@ pub fn route(racine: &Path, charge: ChargeSupprimer, motdepasse: Option<&socle::
 }
 
 /// La preuve d'une suppression reelle : le mot de passe du logiciel, verifie sur le coffre de la compagnie. Vide : le
-/// refus porte la question (`demande::a_taper`). Un coffre sans mot de passe du logiciel ne prouve rien.
+/// moteur le demande lui-meme (`demande::mot_de_passe_de_l_acte`). Un coffre sans mot de passe du logiciel ne prouve rien.
 fn prouver(racine: &Path, nom: &str, motdepasse: Option<&socle::secret::Secret>, poste: &Poste) -> R<()> {
     let coffre = poste.coffre(racine);
     if !coffre.ouverture_exigee()? {
         return Err(refus("Aucun mot de passe du logiciel n'est posé pour cette compagnie : rien ne prouve qui la supprime. Rien n'a été supprimé."));
     }
     let demande = crate::coffre::demande(racine, &geste_supprimer(nom))?;
-    let Some(tape) = motdepasse.filter(|m| !m.devoiler().is_empty()) else {
-        return Err(compagnie::demande::a_taper(racine, &demande, |m| m.reformuler(|p| format!("{} Rien n'a été supprimé.", p))));
+    let tape = match motdepasse.filter(|m| !m.devoiler().is_empty()) {
+        Some(m) => m.clone(),
+        None => compagnie::demande::mot_de_passe_de_l_acte(racine, &demande).map_err(|m| m.reformuler(|p| format!("{} Rien n'a été supprimé.", p)))?,
     };
-    if !coffre.verifier_ouverture(tape)? {
+    if !coffre.verifier_ouverture(&tape)? {
         return Err(refus(demande.refus("Rien n'a été supprimé.")));
     }
     Ok(())
@@ -241,24 +240,18 @@ fn geste_supprimer(nom: &str) -> String {
 
 /// SUPPRIMER `racine`, compagnie de l'installation `inst` : la preuve d'abord (une compagnie reelle), puis `avant` (la
 /// fenetre lache ce qu'elle tient de la compagnie), puis l'effacement (`effacer`). Rend le nom de la compagnie. Un refus
-/// n'efface rien et n'appelle pas `avant`. La preuve et l'effacement sont chacun une marche ; `avant` se fait entre les
-/// deux, hors de toute marche : ce que la fenetre attend (un envoi en vol, le tour de la veille) range en une marche.
+/// n'efface rien et n'appelle pas `avant`.
 pub fn supprimer(inst: &Path, racine: &Path, motdepasse: Option<&socle::secret::Secret>, poste: &Poste, avant: &dyn Fn(&Path) -> R<()>) -> R<String> {
-    let nom = crate::marche(|| {
-        let g = genre(inst, racine)?;
-        let nom = installation::nom_de(racine)?;
-        if g == Genre::Reelle {
-            prouver(racine, &nom, motdepasse, poste)?;
-        }
-        Ok::<_, socle::echec::Echec>(nom)
-    })?;
+    let g = genre(inst, racine)?;
+    let nom = installation::nom_de(racine)?;
+    if g == Genre::Reelle {
+        prouver(racine, &nom, motdepasse, poste)?;
+    }
     avant(racine)?;
-    crate::marche(|| {
-        // L'ouverture gardee de son coffre part avec elle ; qu'il y en ait eu une ou non ne change rien.
-        poste.coffre(racine).oublier_ouverture_gardee()?;
-        crate::gestes::administrateur::oublier(inst, racine)?;
-        effacer(racine, "La compagnie ne se supprime pas : fermez ce qui l'utilise, puis recommencez. Rien n'a été supprimé.")
-    })?;
+    // L'ouverture gardee de son coffre part avec elle ; qu'il y en ait eu une ou non ne change rien.
+    poste.coffre(racine).oublier_ouverture_gardee()?;
+    crate::gestes::administrateur::oublier(inst, racine)?;
+    effacer(racine, "La compagnie ne se supprime pas : fermez ce qui l'utilise, puis recommencez. Rien n'a été supprimé.")?;
     Ok(nom)
 }
 
@@ -380,8 +373,7 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
 /// LA REPONSE A LA QUESTION DU DEBLOCAGE : `garder` et `ne_pas_garder`, des identifiants de tuile (`fictive:<dossier>`)
 /// parmi `a_garder`. Chacune est gardee ou supprimee ; une fictive ajoutee nommee nulle part reste, et la question
 /// reviendra pour elle. `lacher` : ce que la fenetre tient de chacune (sa file sur le fil des calculs), avant qu'elle
-/// bouge, hors de toute marche ; ce qui se lit et s'ecrit autour est chacun une marche. Rend ce qui est garde, supprime, et
-/// chaque echec : un echec sur l'une n'arrete pas les autres.
+/// bouge. Rend ce qui est garde, supprime, et chaque echec : un echec sur l'une n'arrete pas les autres.
 pub fn repondre(inst: &Path, garder_ids: &[installation::IdDeCompagnie], ne_pas_garder: &[installation::IdDeCompagnie], poste: &Poste, lacher: &dyn Fn(&Path) -> R<()>) -> R<Reponse> {
     if compagnie::bridage::est_bride_de(inst) {
         return Err(refus("Le logiciel est bridé : ses compagnies ajoutées restent des compagnies fictives."));
@@ -389,7 +381,7 @@ pub fn repondre(inst: &Path, garder_ids: &[installation::IdDeCompagnie], ne_pas_
     if let Some(id) = garder_ids.iter().find(|id| ne_pas_garder.contains(id)) {
         return Err(socle::refus!("{} est à la fois gardée et supprimée : rien n'a changé.", id));
     }
-    let proposees = crate::marche(|| a_garder(inst))?;
+    let proposees = a_garder(inst)?;
     let inconnue = garder_ids.iter().chain(ne_pas_garder).find(|id| !proposees.iter().any(|c| &c.id == *id));
     if let Some(id) = inconnue {
         return Err(socle::refus!("{} n'est pas une compagnie créée en démo : rien n'a changé.", id));
@@ -397,7 +389,7 @@ pub fn repondre(inst: &Path, garder_ids: &[installation::IdDeCompagnie], ne_pas_
     let (mut gardees, mut supprimees, mut erreurs) = (Vec::new(), Vec::new(), Vec::new());
     for c in proposees {
         if garder_ids.contains(&c.id) {
-            match lacher(&c.racine).and_then(|()| crate::marche(|| garder(inst, &c.racine))) {
+            match lacher(&c.racine).and_then(|()| garder(inst, &c.racine)) {
                 Ok(r) => gardees.push(Gardee { id: r.id, nom: r.nom }),
                 Err(m) => erreurs.push(m.phrase),
             }

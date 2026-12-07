@@ -309,11 +309,11 @@ impl Veille {
     }
 
     /// LA COMPAGNIE S'EN VA (`accueil::suppression`) : plus de tour, et celui qui aurait commence se finit avant qu'on
-    /// rende la main -- rien ne s'ecrit plus dans son dossier ensuite. Hors de toute marche : le tour en cours range ce
-    /// qu'il a releve en une marche.
+    /// rende la main -- rien ne s'ecrit plus dans son dossier ensuite.
     pub fn arreter_et_attendre(&self) {
         self.arreter();
-        drop(tenu(&self.tour_unique));
+        // Hors de la marche : le tour en cours range ce qu'il a releve en une marche.
+        socle::marche::dehors(|| drop(tenu(&self.tour_unique)));
     }
 }
 

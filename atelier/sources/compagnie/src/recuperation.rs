@@ -120,8 +120,7 @@ fn passer_ce_qui_est_au_poste(depuis: &Path, vers: &Path) -> R<()> {
 /// RECUPERE DANS LA COMPAGNIE `racine` CE QUE PORTE SON DOSSIER `vu` DU DRIVE (sous `racine_drive`), ce poste n'ayant
 /// pas la main (`sans`, ce que son index en dira tant que l'appelant ne l'a pas prise). `lacher` : ce qui tient la
 /// compagnie la lache (la fenetre : sa veille, ses envois en fond, son journal ; en ligne de commande, rien), une fois
-/// tout revenu, avant que rien ne s'y lise ni que l'echange la remplace sous elle ; hors de toute marche, comme le Drive,
-/// et l'echange en est une. Un `Err` : rien n'a bouge (la
+/// tout revenu, avant que rien ne s'y lise ni que l'echange la remplace sous elle. Un `Err` : rien n'a bouge (la
 /// compagnie est le dossier du logiciel lui-meme, comme pour sa suppression ; la restauration refuse ; le disque ou le
 /// lacher refusent avant l'echange).
 pub fn recuperer(racine: &Path, vu: &DossierVu, racine_drive: &str, client: &mut dyn Drive, sans: SansLaMain, lacher: &dyn Fn(&Path) -> R<()>) -> Result<Recuperation, ErreurGoogle> {
@@ -149,13 +148,10 @@ pub fn recuperer(racine: &Path, vu: &DossierVu, racine_drive: &str, client: &mut
         return Ok(Recuperation::PasAuBout(r));
     }
     lacher(racine)?;
-    // L'echange est une marche (`socle::marche`) ; le Drive et le lacher se font hors d'elle.
-    socle::marche::faire(|| {
-        passer_ce_qui_est_au_poste(racine, &cache)?;
-        let index = lire_index(&cache)?.ok_or_else(|| ErreurGoogle::from(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la compagnie revenue du Drive n'a pas d'index.")))?;
-        ecrire_index(&cache, &Index { sans_la_main: Some(sans), ..index })?;
-        Ok(echanger(racine, &cache, r.incidents))
-    })
+    passer_ce_qui_est_au_poste(racine, &cache)?;
+    let index = lire_index(&cache)?.ok_or_else(|| ErreurGoogle::from(socle::echec::erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la compagnie revenue du Drive n'a pas d'index.")))?;
+    ecrire_index(&cache, &Index { sans_la_main: Some(sans), ..index })?;
+    Ok(echanger(racine, &cache, r.incidents))
 }
 
 /// ECHANGE la compagnie `racine` et le dossier `cache` qui la remplace ; l'ancienne s'efface ensuite. `incidents` : ce

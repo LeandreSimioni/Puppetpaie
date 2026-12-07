@@ -742,7 +742,6 @@ un libellé, chacun sa forme.
 | ce qu'un envoi parti en fond emporte de son étape, nommé au départ : des contrats ou des embauches (salarié et numéro), les documents de ces salariés, la DSN d'un établissement | `CeQuiPartDeLEtape` | `routes/src/envois_en_fond.rs` |
 | ce que les envois en fond disent d'un mois à sa lecture : les envois en cours (leur étape, ce qu'ils emportent), et les envois du mois | `EnvoisDuMois` | `routes/src/envois_en_fond.rs` |
 | les envois partis en fond d'une compagnie, que la fenêtre garde | `EnvoisEnFond` | `routes/src/envois_en_fond.rs` |
-| le registre des envois d'une compagnie qui s'en va, à lâcher hors de toute marche | `ALacher` | `routes/src/envois_en_fond.rs` |
 | les temps d'un envoi (préparer et ranger, chacun une marche ; le transport entre les deux, qui n'emporte que sa demande) : chacun à son tour, la compagnie relue à chaque marche (`TroisTemps`), ou dans la marche où l'envoi est demandé (`UneMarche`) | `Temps`, `TroisTemps`, `UneMarche` | `routes/src/lib.rs` |
 | le mot de passe d'un acte qui reste à taper, hors de toute marche (la question qu'un acte refusé porte à part) | `compagnie::demande::ATaper` | `compagnie/src/demande.rs` |
 | une relève des retours en trois temps : préparée (faite sans réseau, ou à demander), sa demande au réseau (rien de la compagnie), ce que le réseau a répondu, ce que son rangement reprend de la préparation | `Preparation`, `ReleveADemander`, `ReleveLu`, `PlanDuReleve` | `envois/src/releve_retours.rs` |
@@ -5127,10 +5126,8 @@ installe un second logiciel. `routes/src/gestes/administrateur.rs` :
   l'installation : le port de la page, donc ce que le navigateur retient, ne change pas.
 - **Une marche après l'autre** (`socle::marche`, `routes::marche`) : toute route est une marche, prise à la porte
   (`servir_la_route`, et `garde_dans_la_fenetre` pour ce que la fenêtre fait elle-même) ; un pas de la file des états
-  aussi. Un module dont une route va au réseau (`routes::EN_TROIS_TEMPS` : les dépôts, le Drive, le coffre) prend les
-  siennes (`TroisTemps`) : préparer en une marche, le transport hors de toute marche, ranger en une marche. Lâcher une
-  compagnie (`Fenetre::lacher`) attend ses envois et le tour de sa veille hors de toute marche, entre deux marches de
-  qui la lâche. Le réseau d'une route qui n'est pas encore en trois temps se fait hors d'elle (`marche::dehors`).
+  aussi. Le réseau (`transport::envoyer`, la boîte courriel) et l'attente d'une autre marche se font hors d'elle
+  (`marche::dehors`).
 - **Toutes les compagnies tenues à jour dès le lancement** (`Fenetre::prechauffer`, `etat_garde::Fil`) : chaque vraie
   compagnie de l'installation (pas les fictives) reçoit sa file des états sur **un seul fil de calcul** pour toute la
   fenêtre, la dernière ouverte d'abord (la date de son `journal/interface.log`), puis chacune son tour ; la compagnie
