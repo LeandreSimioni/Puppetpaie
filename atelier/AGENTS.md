@@ -133,6 +133,15 @@ contrainte et ajouter à côté au lieu de remplacer ; poser une rustine (un cac
 sûr », un recalcul large « par prudence », le `Contexte` entier passé pour ne pas ajouter une variable). Chaque geste a
 un budget de calculs (`docs/ARCHITECTURE.md`) qu'un test tient : un lot peut en faire passer au vert, jamais au rouge.
 
+**Une marche après l'autre** (Léandre, 07/12/2026 : « C'est une action après une autre […] une marche d'escalier
+après l'autre marche d'escalier. Sinon […] on s'étale dans les escaliers », « il faut différencier […] une chose qui
+est écrite à l'intérieur du logiciel et […] une chose qui fait que lire, faire de l'affichage »). Ce qui écrit dans la
+compagnie (un geste, le retour d'un organisme qu'on range, le calcul de ce qu'un geste touche) est une marche : une
+seule à la fois, faite jusqu'au bout, la suivante attend son tour et n'est jamais refusée. Le calcul fait partie de la
+marche qui le rend nécessaire. Lire et montrer n'écrit rien et ne calcule rien : plusieurs lectures vont ensemble, et
+attendent seulement qu'une marche finisse. Envoyer une demande à un organisme ou aller chercher sa réponse ne fait que
+lire ; ranger cette réponse est une marche. Aucun code ne prévoit deux marches en même temps.
+
 **L'orchestrateur vérifie tout, à l'arrivée de chaque lot** (Léandre : « ton rôle, c'est de vérifier tout ça ») : les
 tests des crates touchées ; toutes les fictives rejouées avec l'étalon (le moteur d'avant le chantier, gardé hors du
 code) et avec le code neuf, comparées paie par paie au centime et DSN octet par octet, un écart arrête tout ; les
