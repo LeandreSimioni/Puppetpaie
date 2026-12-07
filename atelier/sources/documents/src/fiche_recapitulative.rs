@@ -103,7 +103,7 @@ impl<'a> Recapitulatifs<'a> {
         if p.mois.is_empty() {
             return Ok(out);
         }
-        let (livre, non_comptees) = etats_paie::livre_des_etats(self.ctx, &p, &self.demande.departs)?;
+        let (livre, non_comptees) = etats_paie::livre_des_etats(self.ctx, &engagement::variables::variables_de_la_compagnie(&self.ctx.racine), &p, &self.demande.departs)?;
         out.non_comptees = non_comptees;
         let lignes: Vec<LigneLivre> = livre.groupes.into_iter().flat_map(|g| g.lignes).collect();
         // Les cles, dans l'ordre ou les paies les rencontrent ; leur cumul jusqu'au mois courant, et ce qui n'est que

@@ -30,6 +30,7 @@ use engagement::ligne::PaiementDeLigne;
 use crate::prelevement::Prelevement;
 use crate::plan_comptable::{EtatDExport, FormatDExport, LogicielComptable, RegroupementDEtat};
 use engagement::etats::{PaieDuMois, RemunerationDuMois};
+use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use crate::tableaux_export::{
     ecrire as ecrire_tableau, format_possible, jj, libelle_mois, qui, refus, sans_mois, section_du_mois, sections_de, totaliser, colonne as C, ColonneDEtat, ColonneDeMontant, ColonneDeTexte, Ligne,
     Section, Tableau, FORMATS_TABLEAU, R, TOTAL_GENERAL,
@@ -227,7 +228,7 @@ pub struct Lecture<'a> {
 
 impl<'a> Lecture<'a> {
     pub fn nouvelle(ctx: &'a Contexte, departs: &'a engagement::departs::Departs) -> Self {
-        Lecture { ctx, compagnie: engagement::variables::variables_de_la_compagnie(&ctx.racine), departs, paies: HashMap::new(), pas: HashMap::new(), a_dire: Vec::new() }
+        Lecture { ctx, compagnie: variables_de_la_compagnie(&ctx.racine), departs, paies: HashMap::new(), pas: HashMap::new(), a_dire: Vec::new() }
     }
 
     /// La porte de la compagnie de l'export.
@@ -671,12 +672,12 @@ fn grouper(lignes: &[LigneLivre], regroupement: RegroupementDEtat) -> R<Vec<Grou
 
 /// Le livre de paie d'UNE periode (un mois, une annee ou toutes), au format et dans le regroupement demandes.
 pub fn livre_de_paie(ctx: &Contexte, d: &Demande) -> R<LivreDePaie> {
-    Ok(livre_lu(ctx, d)?.0)
+    Ok(livre_lu(ctx, &variables_de_la_compagnie(&ctx.racine), d)?.0)
 }
 
 /// Le livre de paie (`livre_de_paie`), et les paies qu'il ne compte pas (`engagement::etats::PaieDeCote`,
 /// que ses avertissements disent chacune).
-fn livre_lu(ctx: &Contexte, d: &Demande) -> R<(LivreDePaie, Vec<engagement::etats::PaieDeCote>)> {
+fn livre_lu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Demande) -> R<(LivreDePaie, Vec<engagement::etats::PaieDeCote>)> {
     let quand = PeriodeDemandee::des_trois(
         d.mois,
         d.annee,
@@ -694,7 +695,6 @@ fn livre_lu(ctx: &Contexte, d: &Demande) -> R<(LivreDePaie, Vec<engagement::etat
     let p = Periode::pour(ctx, quand, true)?;
     let (mut lignes, mut avert, mut sans_pas, mut sans_numeros) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut a_dire: Vec<engagement::etats::PaieDeCote> = Vec::new();
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for &m in &p.mois {
         let (l_m, sans, figes, non_comptees) = lignes_du_mois(ctx, compagnie, m, d.coordonnees, &d.departs)?;
         lignes.extend(l_m);
@@ -1001,15 +1001,15 @@ pub fn ecrire_fini(ctx: &Contexte, t: &mut Tableau, p: Option<&Periode>, nom: &s
 
 /// Les lignes du livre de paie, et ses avertissements -- les etats de synthese se
 /// construisent dessus, pour tomber sur le livre.
-pub fn lignes_livre(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, departs: &engagement::departs::Departs) -> R<Vec<LigneLivre>> {
-    let (livre, _) = livre_des_etats(ctx, p, departs)?;
+pub fn lignes_livre(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Periode, avert: &mut Vec<String>, departs: &engagement::departs::Departs) -> R<Vec<LigneLivre>> {
+    let (livre, _) = livre_des_etats(ctx, compagnie, p, departs)?;
     avert.extend(livre.avertissements.iter().filter(|a| !a.starts_with("Numéros de contrat")).cloned());
     Ok(livre.groupes.into_iter().flat_map(|g| g.lignes).collect())
 }
 
 /// Le livre de paie de la periode `p` que lisent les etats de synthese (`lignes_livre`) et le cout de l'annee : regroupe
 /// par salarie, sans coordonnees, sans fichier ; et les paies reprises qu'il ne compte pas (ses avertissements les disent).
-pub fn livre_des_etats(ctx: &Contexte, p: &Periode, departs: &engagement::departs::Departs) -> R<(LivreDePaie, Vec<engagement::etats::PaieDeCote>)> {
+pub fn livre_des_etats(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Periode, departs: &engagement::departs::Departs) -> R<(LivreDePaie, Vec<engagement::etats::PaieDeCote>)> {
     let (mois, annee, toutes) = p.quand.en_trois();
     let d = Demande {
         mois,
@@ -1023,7 +1023,7 @@ pub fn livre_des_etats(ctx: &Contexte, p: &Periode, departs: &engagement::depart
         logiciel: None,
         analytique: None,
     };
-    livre_lu(ctx, &d)
+    livre_lu(ctx, compagnie, &d)
 }
 
 /// Le salarie tel que le dit la premiere des `lignes` d'un cumul (celles que `du_cumul` retient).
@@ -1158,7 +1158,7 @@ pub fn recapitulatif_annuel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     }
     let p = Periode::nouvelle(ctx, None, d.annee, d.toutes, true)?;
     let mut avert = Vec::new();
-    let lignes = lignes_livre(ctx, &p, &mut avert, &d.departs)?;
+    let lignes = lignes_livre(ctx, &variables_de_la_compagnie(&ctx.racine), &p, &mut avert, &d.departs)?;
     // Le cumul de chaque salarie par annee, et celui de chacun de ses mois.
     let par_mois = cumuls_par(&lignes, |l| Some((annee_de(l.mois), l.cle_salarie.clone(), l.mois.de_l_annee())));
     let mut a_trier = Vec::new();
@@ -1213,7 +1213,7 @@ pub fn recapitulatif_annuel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 pub fn masse_salariale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
-    let lignes = lignes_livre(ctx, &p, &mut avert, &d.departs)?;
+    let lignes = lignes_livre(ctx, &variables_de_la_compagnie(&ctx.racine), &p, &mut avert, &d.departs)?;
     let mut a_trier = Vec::new();
     for (m, c) in cumuls_par(&lignes, |l| Some(l.mois)) {
         let mut ligne = Ligne::nouvelle();
@@ -1348,13 +1348,13 @@ fn virements_du_mois<'l>(lignes: &[&'l AVerser]) -> Vec<Virement<'l>> {
 pub fn etat_des_virements(ctx: &Contexte, d: &Demande, ecarts_verses_avec: EcartsVersesAvec) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
-    let lignes = lignes_livre(ctx, &p, &mut avert, &d.departs)?;
+    let porte = variables_de_la_compagnie(&ctx.racine);
+    let lignes = lignes_livre(ctx, &porte, &p, &mut avert, &d.departs)?;
     // Le nom de la compagnie tel que le bulletin l'imprime (`bulletin`, `nom_affichage`).
     let compagnie = ctx.entreprise.nom_affichage.remplie();
     let mut motif_refuse: Option<socle::echec::Echec> = None;
     let (mut sections, mut virements) = (Vec::new(), 0usize);
     let mut sans_date = Vec::new();
-    let porte = engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for &m in &p.mois {
         let paies_du_mois: Vec<&LigneLivre> = lignes.iter().filter(|l| l.mois == m).collect();
         let mut a_verser: Vec<AVerser> = paies_du_mois.iter().map(|l| AVerser::de_la_paie(l)).collect();
@@ -1717,7 +1717,7 @@ pub fn heures_et_cachets(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 pub fn cout_par_spectacle(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
-    let lignes = lignes_livre(ctx, &p, &mut avert, &d.departs)?;
+    let lignes = lignes_livre(ctx, &variables_de_la_compagnie(&ctx.racine), &p, &mut avert, &d.departs)?;
     let spectacle_de = |l: &LigneLivre| if l.spectacle.is_empty() { "(sans spectacle)".to_string() } else { l.spectacle.clone() };
     let mut a_trier = Vec::new();
     for ((sp, cle), c) in cumuls_par(&lignes, |l| Some((spectacle_de(l), l.cle_salarie.clone()))) {

@@ -30,14 +30,15 @@ fn faire(cadre: &Cadre, args: &Args) -> Result<ExitCode, Echec> {
     };
     refuser_si_pas_redirige(cadre, Organisme::Dsn, "le depot de test")?;
     // Un mois tape (`AAAA-MM`) designe la DSN du mois, comme la route (`depots::designee`) ; tout autre texte, un fichier.
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&cadre.ctx.racine);
     let designee = match fichier.designe_un_mois() {
-        Some(m) => routes::depots::designee(&cadre.ctx, &engagement::variables::variables_de_la_compagnie(&cadre.ctx.racine), &routes::depots::Designation::du_mois(routes::depots::Quoi::Dsn, m))?.0,
+        Some(m) => routes::depots::designee(&cadre.ctx, compagnie, &routes::depots::Designation::du_mois(routes::depots::Quoi::Dsn, m))?.0,
         None => routes::depots::resoudre(&cadre.ctx.racine, std::path::Path::new(fichier.texte()))?,
     };
     // Un depot de test n'engage rien : il lui faut seulement le secret de l'organisme, donc le coffre ouvert.
     cadre.ouvrir_le_coffre();
     let environnement = envois::releve_retours::EnvironnementNetEntreprises::lire(super::avec_defaut(args, "environnement")?)?;
-    let fait = depot_acte::deposer_dsn_dans(&cadre.ctx, &designee, socle::mode::Mode::Test, Some(&Preuve::default()), "atelier", environnement, false, "")?;
+    let fait = depot_acte::deposer_dsn_dans(&cadre.ctx, compagnie, &designee, socle::mode::Mode::Test, Some(&Preuve::default()), "atelier", environnement, false, "")?;
     dire!("Depot de TEST {} ({}) : rien n'est conserve.", fait.mois, environnement);
     dire!("Reponse du point de depot :\n{}", if fait.reponse.is_empty() { "(vide)" } else { fait.reponse.as_str() });
     if let Some(flux) = &fait.flux {

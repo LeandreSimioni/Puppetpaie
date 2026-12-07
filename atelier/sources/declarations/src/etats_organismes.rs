@@ -640,7 +640,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut avert = Vec::new();
     // Un permanent est une nature MENSUELLE du catalogue des contrats.
     let mensuelles: Vec<String> = droit::natures::natures().map_err(|e| e.reclasser(Classe::Refuse))?.iter().filter(|n| n.mensuelle()).map(|n| n.libelle.clone()).collect();
-    let livre = lignes_livre(ctx, &p, &mut avert, &d.departs)?;
+    let livre = lignes_livre(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), &p, &mut avert, &d.departs)?;
     // La masse de chaque annee ou un bulletin dit son brut, et celle de ses permanents.
     let mut par_an = cumuls_par(&livre, |l| l.brut.map(|_| l.mois.annee()));
     par_an.sort_by(|a, b| a.0.cmp(&b.0));
@@ -739,7 +739,7 @@ pub fn paritarisme_branche(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert: Vec<String> = Vec::new();
     // La masse de chaque annee ou un bulletin dit son brut : la somme de ses bruts.
-    let livre = lignes_livre(ctx, &p, &mut avert, &d.departs)?;
+    let livre = lignes_livre(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), &p, &mut avert, &d.departs)?;
     let mut par_an = cumuls_par(&livre, |l| l.brut.map(|_| l.mois.annee()));
     par_an.sort_by(|a, b| a.0.cmp(&b.0));
     let mut lignes = Vec::new();

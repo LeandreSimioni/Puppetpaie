@@ -1325,7 +1325,7 @@ fn taux_patronal(lignes: &[crate::etats_paie::LigneLivre], cle: &droit::contexte
 /// dernier mois repris.
 fn provision_d_une_annee_importee(
     ctx: &Contexte,
-    d: &Demande,
+    lecture: &mut crate::etats_paie::Lecture,
     p: &Periode,
     m: Mois,
     a_provisionner: &mut Vec<(droit::contexte::IdSalarie, Option<engagement::numeros::NumeroContrat>, String, engagement::conges::Provision)>,
@@ -1336,7 +1336,6 @@ fn provision_d_une_annee_importee(
     let importes: Vec<Mois> = p.dispo.iter().filter(|(_, s)| **s == crate::etats_paie::OrigineDuMois::Importe).map(|(k, _)| *k).collect();
     // `m` est un mois repris : il y en a au moins un.
     let premier_importe = importes.first().copied().ok_or_else(|| erreur(Classe::Refuse, format!("{} : aucun mois repris d'un ancien logiciel.", m)))?;
-    let mut lecture = crate::etats_paie::Lecture::nouvelle(ctx, &d.departs);
     let mut sans_compteur = 0;
     let cle_de = |p: &engagement::importe::PaieImportee| p.salarie.id.clone();
     // Les salaries dont un contrat repris court au-dela du dernier jour repris : il contient le lendemain (un contrat
@@ -1407,7 +1406,7 @@ fn provision_d_une_annee_importee(
             continue;
         }
         // Un bulletin repris qui ne dit pas son brut ne couvre pas sa periode : la remuneration est celle que la fiche recopie.
-        if let Some((periode, true)) = bruts(&mut lecture, &importes, premier_importe, &cle, &cpt.periode.debut(), &fin)? {
+        if let Some((periode, true)) = bruts(lecture, &importes, premier_importe, &cle, &cpt.periode.debut(), &fin)? {
             if !cpt.remuneration_periode.est_nul() && cpt.remuneration_periode != periode {
                 avert.push(format!(
                     "{} : la rémunération de la période que sa fiche recopie ({}) n'est pas la somme des bruts de ses bulletins repris ({}) ; la provision prend les bulletins.",
@@ -1419,7 +1418,7 @@ fn provision_d_une_annee_importee(
             cpt.remuneration_periode = periode;
         }
         if let Some(r) = cpt.report {
-            if let Some((report, true)) = bruts(&mut lecture, &importes, premier_importe, &cle, &r.debut(), &r.fin())? {
+            if let Some((report, true)) = bruts(lecture, &importes, premier_importe, &cle, &r.debut(), &r.fin())? {
                 cpt.remuneration_report = report;
             }
         }
@@ -1490,7 +1489,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             let Some(m) = p.importes().last().copied() else {
                 return Err(refus(format!("Aucun mois saisi ni repris d'un ancien logiciel sur la période ({}) : il n'y a pas de congés à provisionner.", p.libelle)));
             };
-            sans_compteur = provision_d_une_annee_importee(ctx, d, &p, m, &mut a_provisionner, &mut avert)?;
+            sans_compteur = provision_d_une_annee_importee(ctx, &mut lecture, &p, m, &mut a_provisionner, &mut avert)?;
             m
         }
     };
@@ -1498,7 +1497,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let toutes = Periode::nouvelle(ctx, None, None, true, true)?;
     // Le livre de toutes les annees, pour le taux de chaque salarie : ce qu'il dit des autres annees n'est pas de cet etat ;
     // ce qui manque au taux d'un salarie se dit sur lui (`a_dire_de`).
-    let livre = lignes_livre(ctx, &toutes, &mut Vec::new(), &d.departs)?;
+    let livre = lignes_livre(ctx, lecture.compagnie(), &toutes, &mut Vec::new(), &d.departs)?;
     let depart_du_taux = m.avant(socle::date::Duree::mois(12)).map_err(|x| x.reclasser(Classe::Illisible))?.suivant();
     let mut lignes: Vec<Ligne> = Vec::new();
     // Ce que l'ecriture de la provision porte : les indemnites, et les charges que le taux reel permet de calculer.

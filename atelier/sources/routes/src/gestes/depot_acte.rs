@@ -18,7 +18,7 @@
 //! le reste (repetition, journal) se deroule comme en vrai.
 
 use droit::fiche::{Lue as _, Nic};
-use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
+use engagement::variables::VariablesDeLaCompagnie;
 use socle::echec::Classe;
 use std::path::Path;
 
@@ -320,6 +320,7 @@ fn ce_qui_part(chemin: &Path, sorte: crate::depots::Quoi, place: crate::envois_e
 /// 5. seulement alors chercher le secret de l'organisme ; 6. deposer ; 7. NOTER, quoi qu'il arrive.
 pub(crate) fn deposer_dsn(
     ctx: &Contexte,
+    compagnie: &VariablesDeLaCompagnie,
     fichier: &Path,
     mode: Mode,
     preuve: Option<&Preuve>,
@@ -327,7 +328,7 @@ pub(crate) fn deposer_dsn(
     forcer: bool,
     contournement: &str,
 ) -> R<DepotFait> {
-    deposer_dsn_dans(ctx, fichier, mode, preuve, qui, EnvironnementNetEntreprises::Production, forcer, contournement)
+    deposer_dsn_dans(ctx, compagnie, fichier, mode, preuve, qui, EnvironnementNetEntreprises::Production, forcer, contournement)
 }
 
 /// `deposer_dsn` avec l'ENVIRONNEMENT du point de depot (`production` ou `editeur`), que seul l'outil de l'atelier
@@ -335,6 +336,7 @@ pub(crate) fn deposer_dsn(
 /// un depot REEL n'y a pas de sens et reste refuse ici, car le journal le noterait comme une declaration partie.
 pub fn deposer_dsn_dans(
     ctx: &Contexte,
+    compagnie: &VariablesDeLaCompagnie,
     fichier: &Path,
     mode: Mode,
     preuve: Option<&Preuve>,
@@ -345,7 +347,6 @@ pub fn deposer_dsn_dans(
 ) -> R<DepotFait> {
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dsn)?;
-    let compagnie = &variables_de_la_compagnie(&ctx.racine);
     if mode == Mode::Reel && environnement != EnvironnementNetEntreprises::Production {
         return Err(erreur(
             Classe::Refuse,
@@ -544,6 +545,7 @@ pub fn deposer_dsn_dans(
 /// declare des EMBAUCHES, et le journal retient lesquelles (salarie, premier jour).
 pub(crate) fn deposer_dpae(
     ctx: &Contexte,
+    compagnie: &VariablesDeLaCompagnie,
     fichier: &Path,
     mode: Mode,
     preuve: Option<&Preuve>,
@@ -551,7 +553,7 @@ pub(crate) fn deposer_dpae(
     majuscules: bool,
     contournement: &str,
 ) -> R<DepotFait> {
-    deposer_dpae_avec(ctx, fichier, mode, preuve, qui, majuscules, contournement, None)
+    deposer_dpae_avec(ctx, compagnie, fichier, mode, preuve, qui, majuscules, contournement, None)
 }
 
 /// `deposer_dpae` avec, au besoin, le client Urssaf que l'appelant donne a la place du vrai (la preuve : un client pointe sur
@@ -559,6 +561,7 @@ pub(crate) fn deposer_dpae(
 /// d'un client construit ici. Sans client, rien ne change.
 pub(crate) fn deposer_dpae_avec(
     ctx: &Contexte,
+    compagnie: &VariablesDeLaCompagnie,
     fichier: &Path,
     mode: Mode,
     preuve: Option<&Preuve>,
@@ -569,7 +572,6 @@ pub(crate) fn deposer_dpae_avec(
 ) -> R<DepotFait> {
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dpae)?;
-    let compagnie = &variables_de_la_compagnie(&ctx.racine);
     let chemin = fichier.to_path_buf();
     let apercu = crate::depots::apercu_depot_dpae(ctx, &chemin)?;
     let octets = crate::depots::lire_octets(&chemin)?;
@@ -731,10 +733,10 @@ pub(crate) fn deposer_les_amorcages(ctx: &Contexte, compagnie: &VariablesDeLaCom
     let mut en_attente: Vec<(&str, Vec<String>)> = Vec::new();
     for (l, fichier) in retenues.iter().zip(&fichiers) {
         let repete = match mode {
-            Mode::Reel => teste(fichier).and_then(|deja| if deja { Ok(()) } else { deposer_dsn(ctx, fichier, Mode::Test, preuve, qui, false, contournement).map(|_| ()) }),
+            Mode::Reel => teste(fichier).and_then(|deja| if deja { Ok(()) } else { deposer_dsn(ctx, compagnie, fichier, Mode::Test, preuve, qui, false, contournement).map(|_| ()) }),
             Mode::Test => Ok(()),
         };
-        let mut fait = repete.and_then(|()| deposer_dsn(ctx, fichier, mode, preuve, qui, false, contournement).map(|_| ()));
+        let mut fait = repete.and_then(|()| deposer_dsn(ctx, compagnie, fichier, mode, preuve, qui, false, contournement).map(|_| ()));
         if mode == Mode::Reel && !releve && matches!(&fait, Err(e) if e.classe == Some(Classe::RepetitionManquante)) {
             releve = true;
             // Le releve qui se refuse est la raison de cette demande restee a faire : il le dit a sa place ; ce qu'il a
@@ -745,7 +747,7 @@ pub(crate) fn deposer_les_amorcages(ctx: &Contexte, compagnie: &VariablesDeLaCom
                 .and_then(|(_, a_dire)| {
                     dit.extend(a_dire.incidents);
                     dit.extend(a_dire.a_faire);
-                    deposer_dsn(ctx, fichier, mode, preuve, qui, false, contournement).map(|_| ())
+                    deposer_dsn(ctx, compagnie, fichier, mode, preuve, qui, false, contournement).map(|_| ())
                 });
         }
         let qui_demande = ctx.nomme(&l.salarie);

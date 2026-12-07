@@ -912,14 +912,15 @@ fn deposer(ctx: &Contexte, c: ChargeDeposer, motdepasse: Option<&socle::secret::
     };
     let forcer = forcer == Some(true);
     let d = Designation { quoi, mois, etablissement, engagements, fichier };
-    let (fichier, _) = designee(ctx, &variables_de_la_compagnie(&ctx.racine), &d)?;
+    let compagnie = &variables_de_la_compagnie(&ctx.racine);
+    let (fichier, _) = designee(ctx, compagnie, &d)?;
     let preuve = Preuve::du_mot_de_passe(motdepasse.cloned());
     // Le motif ecrit d'un reel sans test ; aucun motif, aucun contournement (`depot_acte::exiger_repetition`).
     let contournement: String = contournement.iter().map(|c| c.trim()).collect();
     let contournement = contournement.as_str();
     let mut fait = match quoi {
-        Quoi::Dsn => depot_acte::deposer_dsn(ctx, &fichier, mode, Some(&preuve), "interface", forcer, contournement)?,
-        Quoi::Dpae => depot_acte::deposer_dpae(ctx, &fichier, mode, Some(&preuve), "interface", false, contournement)?,
+        Quoi::Dsn => depot_acte::deposer_dsn(ctx, compagnie, &fichier, mode, Some(&preuve), "interface", forcer, contournement)?,
+        Quoi::Dpae => depot_acte::deposer_dpae(ctx, compagnie, &fichier, mode, Some(&preuve), "interface", false, contournement)?,
     };
     // LA PHRASE DU DEPOT : ou en est son test, ou ce qu'ont dit les retours du reel s'ils sont deja la (le simulateur repond
     // dans le geste) ; puis ses suites.
