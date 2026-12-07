@@ -586,7 +586,7 @@ pub fn oublier_mot_de_passe_tape() {
     TAPE.with(|t| *t.borrow_mut() = None);
 }
 
-/// Le mot de passe du logiciel qu'un humain a tape pour cette route (`demande::autoriser_acte` le retient), et rien
+/// Le mot de passe du logiciel qu'un humain a tape pour cette route (sa charge le porte, la porte le retient), et rien
 /// d'autre : ni la variable, ni la seance. Le geste qui a besoin de l'actuel (le changer, le retirer) le prend ici quand la
 /// charge ne le porte pas.
 pub fn mot_de_passe_retenu() -> Option<Secret> {
@@ -1036,7 +1036,7 @@ impl Coffre {
     /// La cle maitresse, ou None si rien ne l'ouvre ici. Le mot de passe du logiciel l'ouvre : celui qu'on donne, sinon
     /// celui qu'un humain a tape pour cette commande (`mot_de_passe_tape`) ; sinon celui que la fenetre tient pour cette
     /// compagnie ouverte (`tenir_ouvert`) ; sinon celui que la seance garde 12 h (`garder_ouverture`). La seance ouvre le
-    /// coffre ; elle n'AUTORISE aucun acte reel (cela, seule `demande::autoriser_acte` le fait). Un coffre d'avant
+    /// coffre ; elle n'AUTORISE aucun acte reel (cela, seule `demande::mot_de_passe_de_l_acte` le fait). Un coffre d'avant
     /// s'ouvre aussi par l'ancienne cle du poste, jusqu'a sa premiere reecriture.
     fn ouvrir(&self, contenu: &Contenu, motdepasse: Option<&Secret>) -> R<Option<Vec<u8>>> {
         // Le fil de fond de la fenetre ne dechiffre rien.

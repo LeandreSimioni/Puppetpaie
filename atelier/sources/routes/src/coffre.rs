@@ -10,7 +10,7 @@
 //!
 //! UN SECRET NE SE LIT JAMAIS SUR L'ENTREE STANDARD. La page tape les siens dans ses cases et les met dans la charge ; par
 //! `moteur route`, ils en sont retires (`SECRETS`, `service::commande`) et le moteur les demande lui-meme a un humain :
-//! le mot de passe du logiciel par `demande::autoriser_acte`, un secret a poser par `demande::saisir_deux_fois` (sa
+//! le mot de passe du logiciel par `demande::ATaper`, un secret a poser par `demande::saisir_deux_fois` (sa
 //! fenetre, sinon le terminal sans echo, sinon un refus).
 
 use droit::fiche::Lue as _;
@@ -572,11 +572,8 @@ pub(crate) fn exiger_mot_de_passe(racine: &Path, motdepasse: Option<&socle::secr
     let demande = demande(racine, geste)?;
     let Some(mdp) = motdepasse else {
         // Rien n'a ete tape pour cette charge : le moteur demande lui-meme a un humain (fenetre, terminal), ou il refuse.
-        // Un « oui » ne laisse que l'ouverture du coffre pour la suite de la commande ; la seance ne vaut pas ici.
-        return match compagnie::demande::autoriser_acte(racine, &demande) {
-            compagnie::demande::Verdict::Accepte => Ok(()),
-            compagnie::demande::Verdict::Refuse(e) => Err(e.reformuler(|m| m.replace("Rien n'est parti", "Rien n'a été modifié")).reclasser(Classe::PreuveInsuffisante)),
-        };
+        // La question se pose hors de toute marche (`demande::ATaper`) ; la seance ne vaut pas ici.
+        return Err(compagnie::demande::a_taper(racine, &demande, |e| e.reformuler(|m| m.replace("Rien n'est parti", "Rien n'a été modifié")).reclasser(Classe::PreuveInsuffisante)));
     };
     if !coffre.verifier_ouverture(mdp)? {
         return Err(erreur(Classe::PreuveInsuffisante, demande.refus("Rien n'a été modifié.")));

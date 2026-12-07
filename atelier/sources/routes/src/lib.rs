@@ -179,11 +179,11 @@ pub fn dans_la_fenetre(o: &Options, route: Route, charge: &Charge) -> Reponse {
     garde_dans_la_fenetre(route, || servir_la_route(o, route, charge))
 }
 
-/// LA GARDE D'UNE ROUTE DANS LA FENETRE (`dans_la_fenetre`), pour une route que la fenetre fait elle-meme parce qu'elle y
-/// joint ce qu'elle seule tient (`compagnies-garder` et le lacher de ses envois en fond) : une marche (`marche`), la
-/// panique gardee, le fil remis.
+/// LA GARDE D'UNE ROUTE DANS LA FENETRE (`dans_la_fenetre`, et une route que la fenetre fait elle-meme parce qu'elle y
+/// joint ce qu'elle seule tient : `compagnies-garder` et le lacher de ses envois en fond) : la panique gardee, le fil
+/// remis. Ses marches, `faire` les prend.
 pub fn garde_dans_la_fenetre(route: Route, faire: impl FnOnce() -> Reponse) -> Reponse {
-    let rendu = marche(|| std::panic::catch_unwind(std::panic::AssertUnwindSafe(faire)));
+    let rendu = std::panic::catch_unwind(std::panic::AssertUnwindSafe(faire));
     remettre_le_fil();
     match rendu {
         Ok(rep) => rep,
@@ -227,10 +227,28 @@ pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Re
     }
 }
 
-/// La route `route` servie sur `charge`, et ce que l'ecran et le LLM en lisent (`Reponse`). TOUTE ROUTE EST UNE MARCHE
-/// (`marche`), prise ici, a la porte (et dans `garde_dans_la_fenetre` pour celles que la fenetre fait elle-meme) : tant
-/// que lire un mois calcule et range des paies, une route ne se sert qu'apres celle d'avant.
+/// La route `route` servie sur `charge`, et ce que l'ecran et le LLM en lisent (`Reponse`). TOUTE ROUTE SE SERT EN
+/// MARCHES (`marche`) : tant que lire un mois calcule et range des paies, une route ne se sert qu'apres celle d'avant
+/// (`servir_une_fois`). UN ACTE A QUI RIEN N'A ETE TAPE refuse sans rien ecrire, la question a part
+/// (`compagnie::demande::ATaper`) : elle se pose ici, hors de toute marche, et l'acte se sert de nouveau, le mot de passe
+/// tape dans sa charge ; l'humain qui ne le tape pas fait le refus de l'acte.
 pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Reponse {
+    let mut charge = std::borrow::Cow::Borrowed(charge);
+    loop {
+        let a = match servir_une_fois(o, route, &charge) {
+            Ok(r) => return r,
+            Err(a) => a,
+        };
+        match a.taper() {
+            Ok(m) => charge = std::borrow::Cow::Owned(charge.avec_le_mot_de_passe(m)),
+            Err(e) => return marche(|| rendre(o, route, Err(case_nommee(route, e)), false)),
+        }
+    }
+}
+
+/// La route servie une fois : une marche, prise ici, a la porte (et dans `garde_dans_la_fenetre` pour celles que la
+/// fenetre fait elle-meme) ; ou la question d'un mot de passe a taper, que la route a rendue sans rien ecrire.
+fn servir_une_fois(o: &Options, route: Route, charge: &Charge) -> Result<Reponse, compagnie::demande::ATaper> {
     marche(|| servir_la_route_en_marche(o, route, charge))
 }
 
@@ -241,14 +259,22 @@ pub fn marche<T>(f: impl FnOnce() -> T) -> T {
     socle::marche::faire(f)
 }
 
-fn servir_la_route_en_marche(o: &Options, route: Route, charge: &Charge) -> Reponse {
+fn servir_la_route_en_marche(o: &Options, route: Route, charge: &Charge) -> Result<Reponse, compagnie::demande::ATaper> {
     // Ce que la compagnie porte (les engagements, leurs paies, les imprevus) se lit une fois par geste (`socle::forme::geste`).
     let _geste = socle::forme::geste();
     brancher();
     let journal_avant = envois::journal::ecritures_du_fil();
     let rendu = servir(o, route, charge).map_err(|e| case_nommee(route, e));
+    if let Some(a) = rendu.as_ref().err().and_then(|e| e.forme_a_part::<compagnie::demande::ATaper>()) {
+        return Err(a.clone());
+    }
     let au_journal = envois::journal::ecritures_du_fil() != journal_avant;
-    // Ce que la route rend, reussite ou refus, est ce que l'ecran lit : ses phrases passent ici (`phrase_a_sa_place`).
+    Ok(rendre(o, route, rendu, au_journal))
+}
+
+/// CE QUE LA ROUTE REND, reussite ou refus, est ce que l'ecran lit : ses phrases passent ici (`phrase_a_sa_place`).
+/// `au_journal` : elle a ecrit au journal des envois.
+fn rendre(o: &Options, route: Route, rendu: R<Rendu>, au_journal: bool) -> Reponse {
     let racine = crate::service::compagnie_nommee(o).then(|| crate::service::racine_de(o));
     socle::compteurs::mesurer(socle::compteurs::Etape::Phrases, || {
         if let (Ok(v), Some(r)) = (&rendu, &racine) {

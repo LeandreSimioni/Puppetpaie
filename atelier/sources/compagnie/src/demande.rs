@@ -9,10 +9,10 @@
 //!   2. sinon, si un humain est au terminal : la question dans le terminal, SANS ECHO ;
 //!   3. sinon (un agent seul, un conteneur) : REFUS, avec une phrase qui dit pourquoi et quoi faire.
 //!
-//! L'APPELANT (une route, une commande, un agent) NE RECOIT QUE `Accepte` OU `Refuse(phrase)`. Le mot de passe tape
-//! est verifie ICI contre le coffre, retenu pour la suite de la commande (il ouvre le coffre : `coffre::
-//! retenir_mot_de_passe_tape`), et ne va nulle part ailleurs : ni fichier, ni journal, ni erreur, ni sortie. Une demande
-//! refusee ne laisse rien derriere elle.
+//! L'ACTE NE POSE PAS LA QUESTION LUI-MEME : il refuse sans rien ecrire, la question a part (`a_taper`, `ATaper`), et la
+//! porte la pose hors de toute marche, puis le sert de nouveau avec le mot de passe tape dans sa charge. Le mot de passe
+//! tape est verifie ICI contre le coffre, et ne va nulle part ailleurs que dans cette charge : ni fichier, ni journal, ni
+//! erreur, ni sortie. Une demande refusee ne laisse rien derriere elle.
 //!
 //! LA MEME DEMANDE SERT A LA SEANCE (`ouvrir_seance` : le mot de passe tape une fois, garde 12 h par
 //! `Coffre::garder_ouverture`). La seance OUVRE le coffre, elle n'AUTORISE JAMAIS un acte reel : `verifier_preuve` ne
@@ -166,13 +166,13 @@ fn question(demande: &DemandeDuMotDePasse, essai: u8, precedent_refuse: bool, se
 }
 
 /// Pose la question jusqu'a `ESSAIS` fois ; rend le mot de passe qui ouvre le coffre de `racine`, ou la phrase du refus.
-/// Le mot de passe sort d'ici vers l'appelant interne seul (jamais vers un agent) ; rien d'autre n'en garde trace.
+/// Le mot de passe sort d'ici vers l'appelant interne seul (jamais vers un agent) ; rien d'autre n'en garde trace. Attendre
+/// un humain n'ecrit rien : la question se pose hors de toute marche (`ATaper`).
 fn obtenir(racine: &Path, canal: &dyn Canal, demande: &DemandeDuMotDePasse, seance: bool) -> R<Secret> {
     let coffre = Coffre::du_poste(racine);
     let mut refuse = false;
     for essai in 1..=ESSAIS {
-        // Attendre un humain n'ecrit rien : hors de la marche (`socle::marche`).
-        match socle::marche::dehors(|| canal.demander(&question(demande, essai, refuse, seance))) {
+        match canal.demander(&question(demande, essai, refuse, seance)) {
             Reponse::Refus(e) => return Err(e),
             Reponse::Mot(m) => {
                 if m.devoiler().is_empty() {
@@ -199,22 +199,43 @@ fn sans_mot_de_passe_pose(racine: &Path) -> Option<Echec> {
     }
 }
 
-/// Demande l'aval d'un humain pour le geste que `demande` dit. Accepte : le mot de passe verifie est retenu pour la suite
-/// de la commande (il ouvre le coffre). Refuse : rien n'est retenu, rien n'est ecrit.
-pub fn autoriser_acte(racine: &Path, demande: &DemandeDuMotDePasse) -> Verdict {
-    match mot_de_passe_de_l_acte(racine, demande) {
-        Ok(m) => {
-            retenir_mot_de_passe_tape(&m);
-            Verdict::Accepte
-        }
-        Err(e) => Verdict::Refuse(e),
+/// LE MOT DE PASSE D'UN ACTE, A TAPER PAR UN HUMAIN : ce que porte a part le refus d'un acte a qui rien n'a ete tape
+/// (`a_taper`), qui n'a rien ecrit. La question se pose HORS DE TOUTE MARCHE (`AGENTS.md`, « Une marche après
+/// l'autre ») : la porte la pose (`taper`), puis sert la route de nouveau, le mot de passe tape dans sa charge.
+#[derive(Clone, serde::Serialize)]
+pub struct ATaper {
+    pub demande: DemandeDuMotDePasse,
+    #[serde(skip)]
+    racine: std::path::PathBuf,
+    /// Le refus de l'acte, quand l'humain ne tape pas le bon (`mot_de_passe_de_l_acte`), dit par l'acte.
+    #[serde(skip)]
+    refuse: fn(Echec) -> Echec,
+}
+
+impl ATaper {
+    /// La question posee a l'humain : le mot de passe verifie sur le coffre, ou le refus de l'acte.
+    pub fn taper(&self) -> R<Secret> {
+        mot_de_passe_de_l_acte(&self.racine, &self.demande).map_err(self.refuse)
     }
 }
 
-/// L'aval d'un humain pour un acte qui part pour PLUSIEURS compagnies de l'administrateur (`administrateur::deposer`) : le
-/// mot de passe tape, verifie sur le coffre de `racine` (une compagnie rattachee), RENDU a l'appelant, qui le
-/// passe comme preuve au depot de chaque compagnie -- chaque depot le reverifie sur son propre coffre (`verifier_preuve`).
-/// Rien n'est retenu ici. Refuse comme `autoriser_acte` : sans mot de passe pose, sans humain, fenetre fermee.
+/// LE REFUS D'UN ACTE A QUI RIEN N'A ETE TAPE : sans mot de passe pose ou sans humain pour le taper, celui de
+/// `mot_de_passe_de_l_acte`, dit par `refuse` ; sinon, il porte la question a poser (`ATaper`).
+pub fn a_taper(racine: &Path, demande: &DemandeDuMotDePasse, refuse: fn(Echec) -> Echec) -> Echec {
+    if let Some(e) = sans_mot_de_passe_pose(racine) {
+        return refuse(e);
+    }
+    if canal_installe().is_none() {
+        return refuse(refus(SANS_HUMAIN));
+    }
+    let a = ATaper { demande: demande.clone(), racine: racine.to_path_buf(), refuse };
+    Echec { a_part: Some(socle::echec::APart::forme(a)), ..refuse(refus("Rien n'est parti : le mot de passe du logiciel n'a pas été tapé.")) }
+}
+
+/// L'aval d'un humain pour le geste que `demande` dit : le mot de passe tape, verifie sur le coffre de `racine`, RENDU a
+/// l'appelant -- la porte le met dans la charge de l'acte (`ATaper`) ; l'administrateur le passe comme preuve au depot de
+/// chaque compagnie, qui le reverifie sur son propre coffre (`verifier_preuve`). Rien n'est retenu ici. Refuse sans mot
+/// de passe pose, sans humain, fenetre fermee.
 pub fn mot_de_passe_de_l_acte(racine: &Path, demande: &DemandeDuMotDePasse) -> R<Secret> {
     if let Some(e) = sans_mot_de_passe_pose(racine) {
         return Err(e);
@@ -258,8 +279,8 @@ Poser un mot de passe est un geste d'humain : le taper dans sa case, ou le faire
 /// l'entree standard ni la sortie standard ne servent (une commande y echange du JSON que lit un agent). `titre` et `lignes` disent
 /// ce qu'on va poser (jamais un secret) ; `invite` est la ligne qui precede la frappe.
 ///
-/// Rend le texte tape, ou la phrase du refus. RIEN n'est verifie ici (ce n'est pas une preuve d'acte : `autoriser_acte` en est
-/// une) et RIEN n'est retenu : l'appelant range le secret et le laisse tomber. Un texte vide est un refus.
+/// Rend le texte tape, ou la phrase du refus. RIEN n'est verifie ici (ce n'est pas une preuve d'acte : `mot_de_passe_de_l_acte`
+/// en est une) et RIEN n'est retenu : l'appelant range le secret et le laisse tomber. Un texte vide est un refus.
 pub fn saisir_secret(titre: &str, lignes: &[String], invite: &str) -> R<Secret> {
     let Some(canal) = canal_installe() else { return Err(refus(SANS_HUMAIN_SAISIE)) };
     let question = Question { titre: titre.into(), lignes: lignes.to_vec(), essai: 1, precedent_refuse: false, seance: false, invite: Some(invite.into()) };
@@ -818,8 +839,13 @@ mod tests {
     }
 
     /// La phrase du refus d'un acte reel demande sans preuve.
+    /// La question a part, la porte la pose (`ATaper::taper`).
     fn proteger_un_acte(m: &Monde) -> String {
-        crate::preuve::verifier_preuve(&m.ctx(), None, &demande("déposer en réel la DSN de septembre 2026")).unwrap_err().phrase
+        let e = crate::preuve::verifier_preuve(&m.ctx(), None, &demande("déposer en réel la DSN de septembre 2026")).unwrap_err();
+        match e.forme_a_part::<ATaper>() {
+            Some(a) => a.taper().unwrap_err().phrase,
+            None => e.phrase,
+        }
     }
 
     // ------------------------------------------------------------ le mot de passe tape ouvre tout
@@ -872,7 +898,7 @@ mod tests {
         let m = monde();
         let f = Rc::new(Fausse::mot(LOGICIEL));
         let _g = installer(f.clone());
-        assert!(matches!(autoriser_acte(&m.racine, &demande("envoyer les documents de septembre 2026 à Ana, Bo et Cy")), Verdict::Accepte));
+        assert!(mot_de_passe_de_l_acte(&m.racine, &demande("envoyer les documents de septembre 2026 à Ana, Bo et Cy")).is_ok());
         let q = &f.questions()[0];
         let texte = format!("{} {}", q.titre, q.lignes.join(" | "));
         for attendu in ["PuppetPaie : le mot de passe du logiciel", "de La Compagnie d'essai", "envoyer les documents de septembre 2026 à Ana, Bo et Cy"] {
