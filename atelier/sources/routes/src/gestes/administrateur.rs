@@ -1074,10 +1074,7 @@ pub fn suivre(o: &Options, inst: &Path, a_suivre: Vec<ASuivre>) -> R<SuivisDuGro
         // la suit tant qu'elle ne s'ouvre pas. Tout autre echec refuse le suivi.
         let suivi = match crate::depots::suivre_depot(&crate::guichet::Escalier::Route { options: &options, route: crate::catalogue::Route::SuivreDepot, mois: None }, depot) {
             Ok(suivi) => {
-                match suivi.fini {
-                    true => tranches += 1,
-                    false => attendent += 1,
-                }
+                if suivi.fini { tranches += 1 } else { attendent += 1 }
                 suivi
             }
             Err(e) if e.classe == Some(Classe::ValeurARedire) => crate::depots::Suivi::ne_s_ouvre_pas(&e),

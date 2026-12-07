@@ -361,8 +361,7 @@ fn constitue_le(ctx: &Contexte, le: Option<Jour>) -> Jour {
 }
 
 /// LE NUMERO D'ORDRE D'UN SIGNALEMENT, tel qu'il arrive a la marche qui l'ecrit : dit (la charge, la piece partie qu'on
-/// refait), ou le prochain, sur les bilans deja ranges (`gestes::releve::plateforme_lue`) : ce qui a empeche de lire la
-/// plate-forme, et ce que leur rangement a dit.
+/// refait), ou le prochain, sur ce que les bilans ranges disent (`gestes::releve::plateforme_lue`).
 pub(crate) enum OrdreDuSignalement {
     Dit(NumeroDOrdre),
     Prochain { pas_lue: Option<String>, dit: Vec<String> },
@@ -406,10 +405,7 @@ fn signaler_en_escalier<T: Dite>(escalier: &Escalier, dit: Option<NumeroDOrdre>,
         |ctx, ordre, range| {
             let ordre = match ordre {
                 Some(o) => o,
-                None => {
-                    let (pas_lue, dit) = crate::gestes::releve::plateforme_lue(ctx, range)?;
-                    OrdreDuSignalement::Prochain { pas_lue, dit }
-                }
+                None => crate::gestes::releve::plateforme_lue(ctx, range).map(|(pas_lue, dit)| OrdreDuSignalement::Prochain { pas_lue, dit })?,
             };
             en_json(signaler(ctx, ordre)?)
         },
@@ -425,7 +421,7 @@ pub(crate) fn route_arret_signaler(escalier: &Escalier, charge: &Charge) -> R<Re
 /// LA ROUTE `fin-contrat-signaler`, en escalier (`signaler_en_escalier`).
 pub(crate) fn route_fin_contrat_signaler(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
     let c: ChargeFinContratSignaler = charge.lire()?;
-    signaler_en_escalier(escalier, c.ordre, |ctx| fin_a_signaler(ctx, &variables_de_la_compagnie(&ctx.racine), &c),|ctx, ordre| signaler_la_fin(ctx, &variables_de_la_compagnie(&ctx.racine), &c, false, ordre))
+    signaler_en_escalier(escalier, c.ordre, |ctx| fin_a_signaler(ctx, &variables_de_la_compagnie(&ctx.racine), &c), |ctx, ordre| signaler_la_fin(ctx, &variables_de_la_compagnie(&ctx.racine), &c, false, ordre))
 }
 
 // ------------------------------------------------------------------ les reponses
@@ -2719,11 +2715,7 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
 /// Un signalement normal de fin de contrat deja parti pour cette fin ne se refait pas (`signaler_la_fin`).
 fn refuser_si_fin_signalee(lignes: &[envois::journal::Ligne], cle: &IdSalarie, fin: &Jour) -> R<()> {
     match crate::obligations::fin_signalee_le(lignes, cle, fin)? {
-        Some(le) => Err(refus(format!(
-            "Le signalement de fin de contrat de {} est parti le {} : il ne se refait pas. Le corriger : un annule et remplace (champ « remplace »). Rien n'est écrit.",
-            cle,
-            le.jj_mm_aaaa()
-        ))),
+        Some(le) => Err(refus(format!("Le signalement de fin de contrat de {} est parti le {} : il ne se refait pas. Le corriger : un annule et remplace (champ « remplace »). Rien n'est écrit.", cle, le.jj_mm_aaaa()))),
         None => Ok(()),
     }
 }
@@ -2745,10 +2737,7 @@ fn fin_a_signaler(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Charge
     let (_, e, contrat) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), c.mois)?;
     let fin = fin_de_contrat_declaree(ctx, compagnie, &e, &contrat, c.mois)?;
     crate::etapes::refuser_si_des_paies_attendent(ctx, compagnie, c.mois, &journal.departs, &etats, &|s| *s == cle, "Le signalement de fin de contrat")?;
-    match c.remplace {
-        Some(_) => Ok(()),
-        None => refuser_si_fin_signalee(&journal.lignes, &cle, &fin.fin),
-    }
+    if c.remplace.is_some() { Ok(()) } else { refuser_si_fin_signalee(&journal.lignes, &cle, &fin.fin) }
 }
 
 /// Ce qui se lit d'un signalement écrit : ce qui est fait, puis ses avis, sur la même ligne.

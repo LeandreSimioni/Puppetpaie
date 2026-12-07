@@ -106,11 +106,7 @@ pub(crate) fn avant_la_boite<P, A: AChercher, T, F: FnOnce(&Contexte, P, Option<
 
 /// CE QUI RESTE A FAIRE APRES LA PREMIERE MARCHE (`avant_la_boite`, ou la marche qui poste l'essai d'une mensuelle) : ce
 /// qu'elle a lu, ce qu'il y a a chercher, ce qui finit.
-pub(crate) struct ApresLaBoite<P, A, F> {
-    pub(crate) lu: P,
-    pub(crate) a_chercher: A,
-    pub(crate) finir: F,
-}
+pub(crate) struct ApresLaBoite<P, A, F> { pub(crate) lu: P, pub(crate) a_chercher: A, pub(crate) finir: F }
 
 impl<P, A: AChercher, F> ApresLaBoite<P, A, F> {
     /// L'aller, hors de toute marche, puis la marche de l'escalier qui range ce qui est rapporte et finit ; une compagnie

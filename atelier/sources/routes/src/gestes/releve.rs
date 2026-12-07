@@ -97,8 +97,7 @@ pub(crate) fn plateforme_lue(ctx: &Contexte, range: Option<R<(Releve, ADire)>>) 
         Some(Err(e)) => {
             let mut s = Suites::default();
             s.arret(&e);
-            let faites = crate::gestes::suites::faire(ctx, s)?;
-            Ok((Some(e.phrase), faites.phrases()))
+            Ok((Some(e.phrase), crate::gestes::suites::faire(ctx, s)?.phrases()))
         }
     }
 }

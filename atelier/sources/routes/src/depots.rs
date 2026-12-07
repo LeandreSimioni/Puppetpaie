@@ -945,14 +945,11 @@ struct Parti {
     fait: depot_acte::DepotFait,
 }
 
-/// Ce qui reste a dire d'un depot reel dont les retours sont a aller chercher : l'aller, puis `retours_du_depot`.
-type ApresLeDepot = crate::guichet::ApresLaBoite<Parti, R<releve_retours::ALaBoite>, fn(&Contexte, Parti, Option<R<(releve_retours::Releve, ADire)>>) -> R<Deposee>>;
-
 /// LA PHRASE DU DEPOT : ou en est son test, ou ce qu'ont dit les retours du reel s'il en a deja (ceux de la derniere
-/// journee, releves en deux temps : `ApresLeDepot`) ; puis ses suites. Sans la compagnie (`None` : elle ne s'est pas
+/// journee, releves en deux temps : l'aller, puis `retours_du_depot`) ; puis ses suites. Sans la compagnie (`None` : elle ne s'est pas
 /// rouverte apres le depot, et ses suites le disent), seules ses suites se lisent. CE QUI EST PARTI SE DIT TOUJOURS : un
 /// bilan ou des retours qui ne se lisent pas ne font pas refuser le depot parti, ils se disent a sa suite.
-fn deposee(ctx: Option<&Contexte>, quoi: Quoi, fichier: &Path, mode: Mode, fait: depot_acte::DepotFait) -> R<std::ops::ControlFlow<Deposee, ApresLeDepot>> {
+fn deposee(ctx: Option<&Contexte>, quoi: Quoi, fichier: &Path, mode: Mode, fait: depot_acte::DepotFait) -> R<std::ops::ControlFlow<Deposee, crate::guichet::ApresLaBoite<Parti, R<releve_retours::ALaBoite>, fn(&Contexte, Parti, Option<R<(releve_retours::Releve, ADire)>>) -> R<Deposee>>>> {
     let parti = Parti { quoi, mode, fait };
     match ctx {
         Some(ctx) if mode == Mode::Test => Ok(Break(parti.dit(Some(bilan_du_fichier(ctx, quoi, fichier).map(|b| socle::phrase!("{} {}", b.titre, b.phrase)))))),

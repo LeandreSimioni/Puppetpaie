@@ -326,8 +326,7 @@ pub(crate) enum Preparation {
     ALaBoite(Box<ApresLaBoite<Option<AuGuichet>, R<ALaBoite>, PosterApresLesBilans>>),
 }
 
-/// La marche qui poste un essai de mensuelle apres ses bilans : elle rend la lettre de la place que la premiere lui
-/// garde au guichet, et reprend toute la preparation sur les bilans ranges.
+/// La marche qui poste un essai de mensuelle apres ses bilans : elle rend sa place au guichet et reprend tout, sur eux.
 type PosterApresLesBilans = Box<dyn FnOnce(&Contexte, Option<AuGuichet>, Option<R<(Releve, ADire)>>) -> R<Preparation>>;
 
 /// UNE LETTRE POSTEE : ce que le transport porte (`lettre`), et la copie a laquelle son recu s'agrafe (`depot`,
@@ -466,10 +465,7 @@ fn deposer<T>(
         let (fichier, preparation) = match apres_les_bilans.take() {
             Some(prepare) => prepare,
             None => match escalier.marche(|ctx| {
-                let fichier = match designe.take() {
-                    Some(f) => f,
-                    None => designer(ctx)?,
-                };
+                let fichier = designe.take().map_or_else(|| designer(ctx), Ok)?;
                 match ecrire_la_lettre(ctx, &fichier, tapee.as_ref().or(preuve))? {
                     Preparation::Lettre(p) if p.au_guichet.is_none() => {
                         let finir = finir.take().ok_or_else(sans_suite)?;
@@ -699,9 +695,8 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
     // declare acceptee, dont le bilan a pu arriver des le premier jour de ce mois ; les bilans se cherchent depuis le
     // premier des deux.
     let constitution = if essai_de_mensuelle { Some(trace.constitution.mois_civil()) } else { None };
-    // LES BILANS DE L'ESSAI : ranges (`bilans`, la marche d'apres l'aller), ou a chercher, et la preparation s'arrete
-    // la : l'aller, puis la marche qui les range la reprend entiere, et juge sur ce qu'elle relit (sa place au guichet
-    // gardee jusqu'a elle).
+    // LES BILANS DE L'ESSAI : ranges (`bilans`), ou a chercher, et la preparation s'arrete la ; la marche qui les range
+    // la reprend entiere et juge sur ce qu'elle relit, sa place au guichet gardee jusqu'a elle.
     let range = match (bilans, constitution) {
         (Some(range), _) => Some(range),
         (None, None) => None,
