@@ -1524,9 +1524,10 @@ impl Propose {
     /// Ce que `p` propose, les libelles au catalogue de la compagnie a `jour`.
     fn de(ctx: &Contexte, p: engagement::proposees::Proposees, jour: &socle::date::Jour) -> R<Propose> {
         let barre = (p.au_dessus > 0 && p.au_dessus < p.rubriques.len()).then_some(p.au_dessus);
+        let catalogues = droit::catalogue::catalogues(&ctx.racine)?;
         let mut rubriques = Vec::new();
         for (i, code) in p.rubriques.iter().enumerate() {
-            let r = droit::catalogue::rubrique_du_code(&ctx.racine, code, jour)?.ok_or_else(|| socle::echec::refus(format!("la rubrique {} que la carte propose n'est pas au catalogue : le signaler au développeur", code)))?;
+            let r = catalogues.rubrique_du_code(code, jour)?.ok_or_else(|| socle::echec::refus(format!("la rubrique {} que la carte propose n'est pas au catalogue : le signaler au développeur", code)))?;
             let choix = crate::ouverture::Choix::de(code, &r.libelle);
             rubriques.push(if barre == Some(i) { choix.apres_un_trait() } else { choix });
         }
