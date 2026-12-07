@@ -244,7 +244,7 @@ pub(crate) fn lu_sur_la_carte(ctx: &Contexte, carte: &Carte) -> R<(Option<bool>,
         None => None,
     };
     let fiche = carte.salarie.as_ref().and_then(|c| ctx.salaries.get(c));
-    let lu = carte.metier_lu(&ctx.racine)?;
+    let lu = carte.metier_lu(&crate::variables::variables_de_la_compagnie(ctx))?;
     let metier = droit::emplois::metier_paye(lu.as_ref(), fiche.and_then(|f| f.code_emploi_ft.dite()))?;
     let du_metier = lu.as_ref().map(droit::emplois::Metier::statut);
     let de_la_fiche = fiche.and_then(|f| f.statut.dite()).copied();

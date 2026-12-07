@@ -232,11 +232,10 @@ fn cle(mois: Mois, salarie: &IdSalarie) -> droit::contexte::CleLue {
 /// L'EMPREINTE DES JOURS DE `salarie` SUR CHAQUE LIEU dans ses engagements valides jusqu'au mois `mois` : ce dont depend
 /// une paie qui compte une affectation. Elle ne change que si un de ces jours ou son lieu change : une retouche d'un
 /// brouillon, ou d'un engagement valide qui ne touche ni ses jours ni son lieu, ne refait pas ses paies.
-pub(crate) fn empreinte(racine: &std::path::Path, mois: Mois, salarie: &IdSalarie) -> R<socle::fichiers::Empreinte> {
+pub(crate) fn empreinte(racine: &std::path::Path, regles: &droit::catalogue::Regles, mois: Mois, salarie: &IdSalarie) -> R<socle::fichiers::Empreinte> {
     let mut par_lieu: BTreeMap<String, BTreeSet<Jour>> = BTreeMap::new();
-    let regles = droit::catalogue::Regles::lire(racine)?;
     for v in crate::stock::mois_valides(racine, salarie, mois)?.iter() {
-        poser(&mut par_lieu, jours_du_mois_valide(v, &regles)?);
+        poser(&mut par_lieu, jours_du_mois_valide(v, regles)?);
     }
     Ok(socle::fichiers::Empreinte::des_octets(socle::ecriture::canonique(&par_lieu).as_bytes()))
 }
@@ -254,12 +253,12 @@ pub(crate) struct Affectations<'a> {
 /// mois `mois`, et ses autres mois restent ceux de l'historique ; sinon elle compte tous ses jours jusqu'a la fin du mois.
 /// La lecture se note (`affectations <mois> <salarie>`, `empreinte`) : qu'un engagement valide d'un autre mois change de
 /// jours ou de lieu, la paie se recalcule.
-pub(crate) fn affectations<'a>(ctx: &Contexte, salarie: &IdSalarie, carte: &'a Carte, mois: Mois) -> R<Affectations<'a>> {
+pub(crate) fn affectations<'a>(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, salarie: &IdSalarie, carte: &'a Carte, mois: Mois) -> R<Affectations<'a>> {
     let valides = crate::stock::mois_valides(&ctx.racine, salarie, mois)?;
-    socle::fichiers::noter_lecture(&cle(mois, salarie), socle::fichiers::ValeurLue::Empreinte(empreinte(&ctx.racine, mois, salarie)?));
+    let regles = compagnie.regles()?;
+    socle::fichiers::noter_lecture(&cle(mois, salarie), socle::fichiers::ValeurLue::Empreinte(empreinte(&ctx.racine, &regles, mois, salarie)?));
     let sa_version_ecrite = carte.numero.as_ref().filter(|n| valides.iter().any(|v| v.numero.as_ref() == Some(*n)));
     let mut par_lieu: BTreeMap<String, BTreeSet<Jour>> = BTreeMap::new();
-    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
     for v in valides.iter() {
         if sa_version_ecrite.is_some() && v.numero.as_ref() == sa_version_ecrite && v.mois == mois {
             continue;

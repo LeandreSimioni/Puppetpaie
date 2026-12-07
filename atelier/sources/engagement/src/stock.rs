@@ -655,7 +655,7 @@ impl Objet {
     /// LE METIER `code` QUE CET ENGAGEMENT CHOISIT, lu tel qu'il l'a choisi (`CodeEmploi::metier_tel_que_choisi`,
     /// `Saisie::metiers_crees`).
     pub fn metier_choisi(&self, code: &droit::emplois::CodeEmploi) -> R<droit::emplois::Metier> {
-        code.metier_tel_que_choisi(self.brut.saisie.ligne_choisie(code), &self.racine)
+        code.metier_tel_que_choisi(self.brut.saisie.ligne_choisie(code), || droit::emplois::metiers_crees_notes(&self.racine))
     }
 
     /// Ce que l'import a lu de lui, s'il est importe.

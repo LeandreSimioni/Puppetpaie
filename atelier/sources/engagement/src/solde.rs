@@ -90,10 +90,11 @@ fn idcc(ctx: &Contexte) -> Option<&droit::fiche::Idcc> {
 /// Le profil du salarie de `e` sur sa fiche telle que l'engagement la voit : son emploi l'emporte (`emploi_de_la_carte`,
 /// `emplois::emploi_de`), comme pour sa paie et sa DSN (`calcul::fiche_de_l_engagement`).
 fn profil(ctx: &Contexte, e: &Carte) -> R<clauses::Profil> {
+    let compagnie = &crate::variables::variables_de_la_compagnie(ctx);
     let fiche = crate::fiche_du_salarie(ctx, e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
-    let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
+    let emploi = crate::emploi_de_la_carte(ctx, compagnie, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
     let fiche = droit::emplois::emploi_de(&fiche, &emploi)?.champs;
-    clauses::profil(idcc(ctx), ctx.entreprise.annexe_convention.dite().copied(), &fiche, &dit_par(ctx, e, &emploi)?)
+    clauses::profil(idcc(ctx), ctx.entreprise.annexe_convention.dite().copied(), &fiche, &dit_par(compagnie, e, &emploi)?)
 }
 
 /// L'ANNEXE DE LA CONVENTION, QUAND CE QUI SE CALCULE EN A BESOIN : un metier de direction dont la fiche Employeur ne
@@ -109,16 +110,16 @@ fn annexe_dite(prof: &clauses::Profil) -> R<()> {
 /// CE QUE L'ENGAGEMENT `e` DIT DU SALARIE la ou la fiche le dit aussi (`clauses::DitParLEngagement`), de son emploi tel
 /// qu'il le fait declarer, resolu dans la convention du contrat (`emploi_de_la_carte`), comme le bulletin le lit de
 /// l'engagement valide (`documents::bulletin::classification`).
-pub(crate) fn dit_par_l_engagement(ctx: &Contexte, e: &Carte) -> R<clauses::DitParLEngagement> {
-    let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
-    dit_par(ctx, e, &emploi)
+pub(crate) fn dit_par_l_engagement(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, e: &Carte) -> R<clauses::DitParLEngagement> {
+    let emploi = crate::emploi_de_la_carte(ctx, compagnie, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
+    dit_par(compagnie, e, &emploi)
 }
 
 /// Le statut de l'emploi resolu `emploi`, le metier (lu tel que l'engagement l'a choisi, `Carte::metier_lu`), son niveau
 /// et son debut. Une case vide ne dit rien ; cadre ou non et la categorie dans la convention, son metier les dit
 /// (`clauses::profil`).
-fn dit_par(ctx: &Contexte, e: &Carte, emploi: &droit::emplois::EmploiEngagement) -> R<clauses::DitParLEngagement> {
-    let metier = e.metier_lu(&ctx.racine)?;
+fn dit_par(compagnie: &crate::variables::VariablesDeLaCompagnie, e: &Carte, emploi: &droit::emplois::EmploiEngagement) -> R<clauses::DitParLEngagement> {
+    let metier = e.metier_lu(compagnie)?;
     Ok(clauses::DitParLEngagement { statut: emploi.ecrit.statut, metier, debut: e.debut, niveau: e.niveau.clone() })
 }
 
@@ -376,7 +377,7 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, au: &AuMois, e: &Carte, mois:
     // rupture. L3141-28 « [n'est pas applicable] lorsque l'employeur est tenu d'adherer a une caisse de conges » (L3141-30) :
     // la caisse des Conges Spectacles « assure le service des conges » (D7121-38) du salarie que l'employeur lui declare
     // (D7121-41 ; `caisse_conges::affilie`, le meme que la paie lit). Ce salarie n'a pas d'indemnite de l'employeur.
-    if crate::calcul::saisie_declaree_a_la_caisse_des_conges(ctx, e, &fin)? {
+    if crate::calcul::saisie_declaree_a_la_caisse_des_conges(ctx, &crate::variables::variables_de_la_compagnie(ctx), e, &fin)? {
         stc.avertissements.push(info(format!(
             "{} : ses conges sont payes par la caisse des Conges Spectacles, pas d'indemnite compensatrice (L3141-30).",
             qui
@@ -774,7 +775,7 @@ fn conges_non_effectues(
     ctx: &Contexte, e: &Carte, mois: Mois, fin: &socle::date::Jour, jours: Jours, salaire: MontantUnitaire, montant: Montant,
     stc: &mut Solde,
 ) -> R<String> {
-    if crate::calcul::saisie_declaree_a_la_caisse_des_conges(ctx, e, fin)? {
+    if crate::calcul::saisie_declaree_a_la_caisse_des_conges(ctx, &crate::variables::variables_de_la_compagnie(ctx), e, fin)? {
         return Ok("ses congés sont payés par la caisse des Congés Spectacles (L3141-30), rien à ajouter.".to_string());
     }
     if jours.est_nul() {

@@ -373,7 +373,7 @@ impl LigneImprimee {
     /// (`PaieImportee::remuneration`) : elle n'est pas une ligne de paie.
     pub(crate) fn rattachee(&self, ctx: &Contexte) -> R<Option<crate::calcul::LigneRattachee>> {
         let (Some(rubrique), Some(montant)) = (&self.rubrique, self.montant) else { return Ok(None) };
-        crate::calcul::ligne_rattachee(rubrique, self.paiement, self.heures, self.heures_imprimees, montant, ctx).map(Some)
+        crate::calcul::ligne_rattachee(rubrique, self.paiement, self.heures, self.heures_imprimees, montant, ctx, &crate::variables::variables_de_la_compagnie(ctx)).map(Some)
     }
 }
 

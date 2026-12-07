@@ -32,6 +32,7 @@ pub fn engagements_ecrits(ctx: &Contexte, data: &crate::saisie::VueDuMois, paies
     let appel = Cell::new(0usize);
     // Le plafond d'une paie ecrite se lit (`paie_lue`) : ses jours sans remuneration ne se deduisent pas.
     let lignes = |_: &Contexte,
+                  _: &crate::variables::VariablesDeLaCompagnie,
                   _: &crate::saisie::Carte,
                   _: socle::mois::Mois|
      -> R<(Vec<LignePaie>, Vec<Avis>, Option<socle::grandeurs::Jours>, Option<droit::plafond::JoursSansRemuneration>)> {
@@ -40,11 +41,12 @@ pub fn engagements_ecrits(ctx: &Contexte, data: &crate::saisie::VueDuMois, paies
         let ecrit = &paies.get(rang).ok_or_else(|| socle::echec::paie_illisible("lignes"))?.engagement;
         Ok((ecrit.lignes.clone(), Vec::new(), Some(ecrit.jours), None))
     };
-    let (mut engs, _) = crate::engagements(ctx, data, &lignes, crate::LectureDesCartes::Relecture)?;
+    let compagnie = &crate::variables::variables_de_la_compagnie(ctx);
+    let (mut engs, _) = crate::engagements(ctx, compagnie, data, &lignes, crate::LectureDesCartes::Relecture)?;
     if engs.len() != paies.len() {
         return Err(socle::echec::paie_illisible("paies"));
     }
-    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
+    let regles = compagnie.regles()?;
     for (e, p) in engs.iter_mut().zip(paies) {
         // Le numero est celui de l'engagement, pose quand le contrat part ; une paie validee avant ne le porte pas.
         if e.numero.is_none() {

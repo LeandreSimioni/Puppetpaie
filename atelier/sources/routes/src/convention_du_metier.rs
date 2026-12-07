@@ -443,7 +443,7 @@ fn compte_de_la_carte(
         }
     };
     let nature_et_contrat = en_cours.nature_et_contrat();
-    Ok((engagement::minima::compte_du_salarie(&ctx.racine, &vue, salarie, en_cours)?, nature_et_contrat))
+    Ok((engagement::minima::compte_du_salarie(&droit::catalogue::Regles::lire(&ctx.racine)?, &vue, salarie, en_cours)?, nature_et_contrat))
 }
 
 /// `convention-du-metier` : ce que releve la convention du contrat pour une carte du mois

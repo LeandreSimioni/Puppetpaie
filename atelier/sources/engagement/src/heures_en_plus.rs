@@ -57,7 +57,7 @@ pub fn decomptees_par_semaine(ctx: &Contexte) -> R<bool> {
 /// par mois, a temps `partiel` ou non : une ligne par majoration, au taux horaire du contrat majore. INFERENCE, ecrite
 /// comme telle : le taux horaire est le salaire mensuel du contrat sur ses heures par mois ; le BOSS (§ 310) y ajoute les
 /// primes qui sont la contrepartie du travail, que la carte ne distingue pas des autres.
-pub(crate) fn lignes(ctx: &Contexte, e: &Carte, mois: Mois, salaire: MontantUnitaire, quotite: Heures, partiel: bool) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
+pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, e: &Carte, mois: Mois, salaire: MontantUnitaire, quotite: Heures, partiel: bool) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
     let heures = |x: &Option<Heures>, nom: &str| crate::conges::heures_dites(ctx, e, x, nom);
     let (sup, a_50, comp) = (
         heures(&e.heures_supplementaires, "Heures supplémentaires")?,
@@ -91,7 +91,7 @@ pub(crate) fn lignes(ctx: &Contexte, e: &Carte, mois: Mois, salaire: MontantUnit
     } else {
         let salarie = crate::conges::salarie_de(e)?;
         let deja = if droit::heures_en_plus::paliers_conventionnels(idcc)? || droit::clauses::releve(idcc)?.is_some_and(|c| c.heures_supplementaires.is_some()) {
-            crate::conges::heures_supplementaires_des_mois_anterieurs(ctx, &crate::variables::variables_de_la_paie(ctx, &salarie), mois)?
+            crate::conges::heures_supplementaires_des_mois_anterieurs(ctx, compagnie, &crate::variables::variables_de_la_paie(ctx, &salarie), mois)?
         } else {
             Heures::ZERO
         };
@@ -268,7 +268,8 @@ fn des_autres(ctx: &Contexte, cartes: &[Carte], rang: RangDansLeMois, salarie: &
 /// Les apports de la carte `c`, celle de la paie `paie`, de ses lignes telles qu'elle les saisit, au tarif que son calcul
 /// leur donne (`lignes_au_tarif`), chacune a sa rubrique du jour ou elle l'ecrit (`amplitude::par_jour`).
 fn apports_saisis(ctx: &Contexte, c: &Carte, paie: PaieDeLaSemaine, deduite: bool) -> R<Vec<Apport>> {
-    let au_tarif = crate::lignes_au_tarif(ctx, c.lignes(), paie.mois)?;
+    let compagnie = &crate::variables::variables_de_la_compagnie(ctx);
+    let au_tarif = crate::lignes_au_tarif(ctx, compagnie, c.lignes(), paie.mois)?;
     // Aucune ligne qui prenne le tarif de la convention : les lignes telles que la carte les saisit.
     let lignes = match au_tarif.as_deref() {
         Some(l) => l,
@@ -276,7 +277,7 @@ fn apports_saisis(ctx: &Contexte, c: &Carte, paie: PaieDeLaSemaine, deduite: boo
     };
     let mut rubriques = Vec::with_capacity(lignes.len());
     for l in lignes {
-        rubriques.push(droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(paie.mois))?);
+        rubriques.push(compagnie.rubrique(l.rubrique(), &l.jour_de_sa_rubrique(paie.mois))?);
     }
     let avec: Vec<(&crate::LignePaie, &droit::catalogue::Rubrique)> = lignes.iter().zip(&rubriques).collect();
     let a = if deduite { crate::amplitude::regle(ctx, c)? } else { None };
@@ -432,9 +433,9 @@ pub(crate) struct Suites {
 ///   INFERENCE, ecrite comme telle, ce qu'on en retire de plus : ce que ses autres cotisations salariales, a leur taux
 ///   moyen sur le brut, laissent apres la reduction (la fiche n'en montre aucune).
 pub(crate) fn apres_les_cotisations(
-    ctx: &Contexte, bar: &droit::forme_bareme::Pile, lb: &[LigneBrut], lignes: &[LigneCotisation], brut: Montant, abattue_csg: Montant, tot_pat: Montant, deja: impl FnOnce() -> R<Montant>,
+    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, bar: &droit::forme_bareme::Pile, lb: &[LigneBrut], lignes: &[LigneCotisation], brut: Montant, abattue_csg: Montant, tot_pat: Montant, deja: impl FnOnce() -> R<Montant>,
 ) -> R<Option<Suites>> {
-    let regles = Regles::lire(&ctx.racine)?;
+    let regles = compagnie.regles()?;
     let mut remuneration = Montant::ZERO;
     for l in lb {
         let regle = regles.de(&l.code);
@@ -474,7 +475,7 @@ pub(crate) fn apres_les_cotisations(
     let mut deduction = Montant::ZERO;
     if !supplementaires.est_nul() {
         let annee = ctx.lue_au.annee();
-        let au_moins_20 = ctx.effectif()?.atteint(socle::grandeurs::Effectif::personnes(20), annee).map_err(|e| {
+        let au_moins_20 = ctx.effectif_du_bareme(annee)?.atteint(socle::grandeurs::Effectif::personnes(20), annee).map_err(|e| {
             e.reformuler(|p| format!("La déduction patronale des heures supplémentaires dépend de l'effectif (CSS L241-18, L241-18-1 : moins de vingt salariés ou au moins vingt). {}", p))
         })?;
         let par_heure = droit::heures_en_plus::deduction_par_heure(au_moins_20)?;

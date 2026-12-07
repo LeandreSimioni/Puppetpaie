@@ -2227,7 +2227,8 @@ pub(crate) fn rappels_des_lignes(
         let avant = rappels_verses_avant(ctx, &o, porteur.is_some_and(|p| p.place == o.place), r, mois)?;
         let sans = paie_rappelee(&ctx_r, &o, r, avant.clone()).map_err(nomme)?;
         let avec = paie_rappelee(&ctx_r, &o, r, avant.into_iter().chain(de_ces_lignes.iter().cloned()).collect()).map_err(nomme)?;
-        let remuneration = de_ces_lignes.iter().map(|l| crate::calcul::ligne_brut(l, &ctx_r)).collect::<R<Vec<_>>>().map_err(nomme)?;
+        let compagnie = &crate::variables::variables_de_la_compagnie(&ctx_r);
+        let remuneration = de_ces_lignes.iter().map(|l| crate::calcul::ligne_brut(l, &ctx_r, compagnie)).collect::<R<Vec<_>>>().map_err(nomme)?;
         out.push(crate::rappel::RappelCotise::de(r, contrat, remuneration, &avec, &sans)?);
     }
     Ok(out)

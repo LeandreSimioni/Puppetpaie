@@ -256,32 +256,37 @@ impl CodeEmploi {
     }
 
     /// SON METIER, le seul chemin : celui que la compagnie a cree (`config/metiers-crees.json` sous `racine`), sinon celui
-    /// du catalogue, sinon celui de la nomenclature, qui a tous les codes. Un metier cree qui n'est pas dans les metiers
-    /// de la compagnie se refuse en disant ou le creer. Celui qu'un engagement a choisi se lit par
-    /// `metier_tel_que_choisi`, qui passe par ici quand il ne porte pas sa ligne.
+    /// du catalogue, sinon celui de la nomenclature, qui a tous les codes (`metier_parmi`). Le calcul d'une paie, qui ne
+    /// prend pas la racine, passe par `metier_parmi`.
     pub fn metier(&self, racine: &Path) -> R<Metier> {
+        self.metier_parmi(|| metiers_crees_notes(racine))
+    }
+
+    /// SON METIER parmi les metiers que la compagnie a crees (`crees`, demandes seulement pour un code cree : un metier
+    /// du catalogue ou de la nomenclature ne les lit pas), sinon celui du catalogue, sinon celui de la nomenclature. Un
+    /// metier cree qui n'est pas dans les metiers de la compagnie se refuse en disant ou le creer. Celui qu'un engagement
+    /// a choisi se lit par `metier_tel_que_choisi`, qui passe par ici quand il ne porte pas sa ligne.
+    pub fn metier_parmi(&self, crees: impl FnOnce() -> R<Arc<Vec<MetierCree>>>) -> R<Metier> {
         if self.numero_cree().is_none() {
             return self.du_catalogue_ou_de_la_nomenclature();
         }
-        let crees = metiers_crees(racine)?;
+        let crees = crees()?;
         let Some(m) = crees.iter().find(|m| m.code == *self) else {
             return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Metiers)
                 .refus(socle::echec::Classe::Manque, format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
         };
-        // Le calcul qui lit un metier cree depend de ce qu'il dit : son fichier se note dans l'empreinte de la paie.
-        socle::fichiers::noter_si_besoin(&METIERS_CREES.dans(racine));
         Ok(m.metier())
     }
 
     /// LE METIER QU'UN ENGAGEMENT A CHOISI SOUS CE CODE (Leandre, 01/12/2026 : « le métier appartient à l'engagement ») :
     /// `choisie`, la ligne du metier cree telle que sa carte l'a choisie (`engagement::stock::Saisie::metiers_crees`),
-    /// quand elle est celle de ce code ; sinon ce que le code nomme aujourd'hui (`metier`) : un metier du catalogue ou de
-    /// la nomenclature, ou un metier cree qu'aucune ligne choisie ne porte encore (une carte ecrite avant qu'elle
-    /// s'ecrive, une carte qui vient de le choisir).
-    pub fn metier_tel_que_choisi(&self, choisie: Option<&MetierCree>, racine: &Path) -> R<Metier> {
+    /// quand elle est celle de ce code ; sinon ce que le code nomme aujourd'hui (`metier_parmi` les metiers `crees`) : un
+    /// metier du catalogue ou de la nomenclature, ou un metier cree qu'aucune ligne choisie ne porte encore (une carte
+    /// ecrite avant qu'elle s'ecrive, une carte qui vient de le choisir).
+    pub fn metier_tel_que_choisi(&self, choisie: Option<&MetierCree>, crees: impl FnOnce() -> R<Arc<Vec<MetierCree>>>) -> R<Metier> {
         match choisie.filter(|m| m.code == *self) {
             Some(m) => Ok(m.metier()),
-            None => self.metier(racine),
+            None => self.metier_parmi(crees),
         }
     }
 
@@ -1625,6 +1630,14 @@ pub fn metiers_crees(racine: &Path) -> R<Vec<MetierCree>> {
         }
     }
     Ok(lus.metiers.clone())
+}
+
+/// LES METIERS QUE LA COMPAGNIE SOUS `racine` A CREES, tels qu'un calcul les lit (`metiers_crees`) : le calcul qui lit un
+/// metier cree depend de ce qu'il dit, et leur fichier se note au registre d'un calcul suivi.
+pub fn metiers_crees_notes(racine: &Path) -> R<Arc<Vec<MetierCree>>> {
+    let crees = metiers_crees(racine)?;
+    socle::fichiers::noter_si_besoin(&METIERS_CREES.dans(racine));
+    Ok(Arc::new(crees))
 }
 
 // ------------------------------------------------------------- l'interface
