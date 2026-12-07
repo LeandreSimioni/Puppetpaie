@@ -488,11 +488,24 @@ thread_local! {
 
 /// UN BROUILLON : tant qu'il est ouvert, ce qui s'ecrit dans les engagements de `racine` et dans leurs paies
 /// (`ecrire_a_sa_place`, `paies`) reste en memoire, et toute lecture le voit. `ecrire` le pose sur le disque ; tombe sans, il n'a rien ecrit.
+/// Comme une ecriture sur le disque, ce qu'il tient de plus ou de moins defait ce que le geste avait lu de ce fichier
+/// (`socle::forme::change_pendant_le_geste`) : une lecture faite avant ne se sert pas apres.
 pub struct Brouillon(PathBuf);
+
+/// Le brouillon ouvert devient `neuf` : ce que l'ancien tenait ne se lit plus, et ce que le geste en avait lu se defait.
+fn changer_de_brouillon(neuf: Option<(PathBuf, BTreeMap<(Dossier, Mois), Tenu>)>) -> Option<(PathBuf, BTreeMap<(Dossier, Mois), Tenu>)> {
+    let ancien = BROUILLON.with(|b| std::mem::replace(&mut *b.borrow_mut(), neuf));
+    if let Some((racine, f)) = &ancien {
+        for (d, mois) in f.keys() {
+            socle::forme::change_pendant_le_geste(&chemin_dans(racine, *d, *mois));
+        }
+    }
+    ancien
+}
 
 impl Brouillon {
     pub fn ouvrir(racine: &Path) -> Brouillon {
-        BROUILLON.with(|b| *b.borrow_mut() = Some((racine.to_path_buf(), BTreeMap::new())));
+        changer_de_brouillon(Some((racine.to_path_buf(), BTreeMap::new())));
         Brouillon(racine.to_path_buf())
     }
 
@@ -506,7 +519,7 @@ impl Brouillon {
     /// Ce que le brouillon tient s'ecrit sur le disque.
     pub fn ecrire(self) -> R<()> {
         // Un brouillon deja ecrit ne tient plus rien.
-        let fichiers = BROUILLON.with(|b| b.borrow_mut().take()).into_iter().flat_map(|(_, f)| f);
+        let fichiers = changer_de_brouillon(None).into_iter().flat_map(|(_, f)| f);
         for ((_, mois), contenu) in fichiers {
             match contenu {
                 Tenu::Engagements(f) => poser_dans(&self.0, mois, &*f)?,
@@ -533,13 +546,14 @@ impl Brouillon {
                 f.insert((T::DOSSIER, mois), T::tenu(std::sync::Arc::new(relu)));
             }
         });
+        socle::forme::change_pendant_le_geste(&chemin_dans(racine, T::DOSSIER, mois));
         Ok(true)
     }
 }
 
 impl Drop for Brouillon {
     fn drop(&mut self) {
-        BROUILLON.with(|b| *b.borrow_mut() = None);
+        changer_de_brouillon(None);
     }
 }
 

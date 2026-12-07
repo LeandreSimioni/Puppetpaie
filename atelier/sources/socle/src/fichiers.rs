@@ -15,7 +15,7 @@ use std::sync::{Mutex, OnceLock};
 // y note ce qu'il a vu : l'empreinte du contenu d'un fichier, `absent`, la
 // liste des `.json` d'un dossier. C'est la liste des entrees du calcul
 // (`engagement::empreinte`). Ce qui se garde apres sa lecture (un bareme compose, ce qu'un geste a lu du passe d'un
-// salarie) garde ce qu'il a lu et le note quand il sert (`garde_notee`).
+// salarie) garde ce qu'il a lu et le note quand il sert (`garde_notee`, `une_fois_notee`).
 
 struct Registre {
     racine: PathBuf,
@@ -53,50 +53,76 @@ pub fn ranger<K: Eq + std::hash::Hash, V>(cache: &Mutex<HashMap<K, V>>, cle: K, 
     c.insert(cle, v);
 }
 
-/// Ce qu'un cache qui note garde (`garde_notee`) : la valeur, et ce que sa composition a lu, sous la base (racine, code)
-/// du registre ou elle s'est faite ; rien quand elle s'est faite hors registre.
+/// Ce qu'un cache qui note garde (`garde_notee`, `une_fois_notee`) : la valeur, et ce que sa composition a lu, sous la
+/// base (racine, code) du registre ou elle s'est faite ; rien quand elle s'est faite hors registre.
 pub struct Notee<V> {
     valeur: V,
     lu: Option<(PathBuf, PathBuf, BTreeMap<String, ValeurLue>)>,
 }
 
-/// UN CACHE QUI NOTE : la valeur que `composer` fait (un bareme fondu, un mois d'un salarie lu par un geste) se garde sous `cle` avec ce que sa composition a
-/// lu. Servie dans un registre ouvert, elle y note ces entrees, comme si elle venait de se composer : la liste des
-/// entrees d'un calcul suivi reste celle d'un processus neuf, sans recomposer. Une valeur faite hors registre, ou sous
-/// une autre base, se recompose la premiere fois qu'un registre la demande. `cle` dit ce dont la valeur depend.
+/// UN CACHE DU PROCESSUS QUI NOTE : la valeur que `composer` fait (un bareme fondu) se garde sous `cle` avec ce que sa
+/// composition a lu (`ranger`) ; servie, elle note ce qu'elle avait lu (`servie`). Un refus ne se garde pas. `cle` dit
+/// ce dont la valeur depend.
 pub fn garde_notee<V: Clone, E>(cache: &Mutex<HashMap<String, Notee<V>>>, cle: String, composer: impl FnOnce() -> Result<V, E>) -> Result<V, E> {
-    let base = REGISTRE.with(|r| r.borrow().last().map(|g| (g.racine.clone(), g.code.clone())));
-    let servie = {
-        let c = crate::memoire::tenu(cache);
-        c.get(&cle).and_then(|n| match (&base, &n.lu) {
-            (None, _) => Some((n.valeur.clone(), None)),
-            (Some((r, k)), Some((r2, k2, entrees))) if r == r2 && k == k2 => Some((n.valeur.clone(), Some(entrees.clone()))),
-            _ => None,
-        })
-    };
-    if let Some((v, entrees)) = servie {
-        if let Some(entrees) = entrees {
-            REGISTRE.with(|r| {
-                if let Some(g) = r.borrow_mut().last_mut() {
-                    for (k, x) in entrees {
-                        g.entrees.entry(k).or_insert(x);
-                    }
-                }
-            });
-        }
+    if let Some(v) = servie(cache, &cle) {
         return Ok(v);
     }
-    let (v, lu) = match base {
-        None => (composer()?, None),
+    let (v, lu) = composee(composer);
+    let v = v?;
+    ranger(cache, cle, Notee { valeur: v.clone(), lu });
+    Ok(v)
+}
+
+/// UNE VALEUR FAITE UNE FOIS PAR CLE, LE TEMPS DE CE QUI PORTE `garde` (un geste) : ce que `composer` fait, quoi que ce
+/// soit (un refus se garde comme une valeur), se garde sous `cle` avec ce que sa composition a lu ; servie, elle note ce
+/// qu'elle avait lu (`servie`). Rien ne s'en retire : elle vit et tombe avec `garde`.
+pub fn une_fois_notee<K: Eq + std::hash::Hash, V: Clone>(garde: &Mutex<HashMap<K, Notee<V>>>, cle: K, composer: impl FnOnce() -> V) -> V {
+    if let Some(v) = servie(garde, &cle) {
+        return v;
+    }
+    let (v, lu) = composee(composer);
+    crate::memoire::tenu(garde).insert(cle, Notee { valeur: v.clone(), lu });
+    v
+}
+
+/// La valeur gardee sous `cle`, servie dans un registre ouvert : elle y note ce que sa composition avait lu, sans ecraser
+/// ce qui y est deja, comme si elle venait de se composer (la liste des entrees d'un calcul suivi reste celle d'un
+/// processus neuf). Une valeur faite hors registre, ou sous une autre base, ne se sert pas a un registre : elle se
+/// recompose.
+fn servie<K: Eq + std::hash::Hash, V: Clone>(garde: &Mutex<HashMap<K, Notee<V>>>, cle: &K) -> Option<V> {
+    let base = base_ouverte();
+    let (v, entrees) = crate::memoire::tenu(garde).get(cle).and_then(|n| match (&base, &n.lu) {
+        (None, _) => Some((n.valeur.clone(), None)),
+        (Some((r, k)), Some((r2, k2, entrees))) if r == r2 && k == k2 => Some((n.valeur.clone(), Some(entrees.clone()))),
+        _ => None,
+    })?;
+    REGISTRE.with(|r| {
+        if let Some(g) = r.borrow_mut().last_mut() {
+            for (k, x) in entrees.into_iter().flatten() {
+                g.entrees.entry(k).or_insert(x);
+            }
+        }
+    });
+    Some(v)
+}
+
+/// Ce que `composer` fait, et, dans un registre ouvert, ce que sa composition y a lu, sous la base de ce registre.
+#[allow(clippy::type_complexity)]
+fn composee<V>(composer: impl FnOnce() -> V) -> (V, Option<(PathBuf, PathBuf, BTreeMap<String, ValeurLue>)>) {
+    match base_ouverte() {
+        None => (composer(), None),
         Some((r, k)) => {
             suivre(&r, &k);
             let v = composer();
             let entrees = rendre_notees();
-            (v?, Some((r, k, entrees)))
+            (v, Some((r, k, entrees)))
         }
-    };
-    ranger(cache, cle, Notee { valeur: v.clone(), lu });
-    Ok(v)
+    }
+}
+
+/// La base (racine, code) du registre ouvert ; `None` sans registre.
+fn base_ouverte() -> Option<(PathBuf, PathBuf)> {
+    REGISTRE.with(|r| r.borrow().last().map(|g| (g.racine.clone(), g.code.clone())))
 }
 
 /// Ferme le dernier registre ouvert et rend ce qu'il a note, chaque cle relue (`CleDeLecture::lire`) et triee comme son

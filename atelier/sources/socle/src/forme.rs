@@ -1802,9 +1802,10 @@ fn garder_dans_le_geste(cle: (PathBuf, TypeId), f: Option<Forme>) {
     });
 }
 
-/// Le geste vient d'ecrire ou d'effacer `chemin` (`ecriture::ecrire_json`, `ecriture::effacer`) : ce qu'il en avait lu
-/// ne vaut plus, il le relit ; un calcul sur un dossier qui le contient (`une_fois_par_geste`) se refait.
-pub(crate) fn change_pendant_le_geste(chemin: &Path) {
+/// Le geste vient d'ecrire ou d'effacer `chemin` (`ecriture::ecrire_json`, `ecriture::effacer`), ou de l'ecrire dans un
+/// brouillon que ses lectures voient, ou de laisser tomber ce brouillon (`engagement::stock::Brouillon`) : ce qu'il en
+/// avait lu ne vaut plus, il le relit ; un calcul sur un dossier qui le contient (`une_fois_par_geste`) se refait.
+pub fn change_pendant_le_geste(chemin: &Path) {
     GESTE.with(|g| {
         if let Some(l) = g.borrow_mut().as_mut() {
             l.retain(|(p, _), _| p != chemin && !chemin.starts_with(p));
