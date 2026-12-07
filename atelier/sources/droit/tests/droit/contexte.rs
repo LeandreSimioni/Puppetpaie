@@ -36,6 +36,8 @@ fn une_valeur_changee_a_une_date_ne_touche_pas_ce_qui_precede() {
         effectifs: Ok(None),
         effectifs_lus: BTreeMap::new(),
         surcouches: BTreeMap::new(),
+        catalogues: droit::catalogue::Catalogues::de(std::path::Path::new("configuration-datee"), None).map(std::sync::Arc::new),
+        metiers_crees: Ok(std::sync::Arc::new(Vec::new())),
     };
 
     // Le contexte d'aujourd'hui (decembre) et celui d'octobre : la meme compagnie, chacun sous ses valeurs.

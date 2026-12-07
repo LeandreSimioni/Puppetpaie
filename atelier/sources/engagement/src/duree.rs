@@ -59,10 +59,10 @@ const SEMAINES_DE_LA_MOYENNE: u32 = 12;
 const JOURNEE: Heures = Heures::fixes(24);
 
 /// Les heures de travail de chaque jour des lignes `lignes` d'un engagement.
-fn heures_par_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &[LignePaie]) -> R<BTreeMap<Jour, Heures>> {
+fn heures_par_jour(ctx: &Contexte, lignes: &[LignePaie]) -> R<BTreeMap<Jour, Heures>> {
     let mut jours: BTreeMap<Jour, Heures> = BTreeMap::new();
     for l in lignes {
-        let r = compagnie.rubrique(l.rubrique(), &ctx.lue_au)?;
+        let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
         let travail = r.nature == droit::catalogue::NatureDeRubrique::Salaire
             && matches!(r.unite, droit::catalogue::Unite::Heure | droit::catalogue::Unite::Jour | droit::catalogue::Unite::Service)
             && r.heures_forfait.is_none()
@@ -83,8 +83,8 @@ fn heures_par_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &
 }
 
 /// LE REFUS : un jour de plus de 24 heures dans l'engagement `e` de `qui`. `None` quand il n'y en a pas.
-pub fn plus_d_une_journee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &[LignePaie], qui: &str) -> R<Option<String>> {
-    let trop: Vec<(Jour, Heures)> = heures_par_jour(ctx, compagnie, lignes)?.into_iter().filter(|(_, h)| *h > JOURNEE).collect();
+pub fn plus_d_une_journee(ctx: &Contexte, lignes: &[LignePaie], qui: &str) -> R<Option<String>> {
+    let trop: Vec<(Jour, Heures)> = heures_par_jour(ctx, lignes)?.into_iter().filter(|(_, h)| *h > JOURNEE).collect();
     let Some((j, h)) = trop.first() else { return Ok(None) };
     Ok(Some(format!(
         "{} : {} de travail le {}{} : saisissez les heures de ce jour-là, ou répartissez-les sur plus de jours.",
@@ -126,7 +126,7 @@ fn cumul(jours: &BTreeMap<Jour, Heures>, debut: Jour, fin: Jour, seuil: Heures) 
 /// au-dela de 44 heures en moyenne, dont elle fait passer le seuil. Les heures sont les siennes et celles de ses autres
 /// engagements valides : ceux de `vue`, et ceux des mois voisins (`stock::mois_valides`).
 pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, vue: &VueDuMois, carte: &Carte, salarie: &IdSalarie, qui: &str) -> R<Vec<String>> {
-    let siens: BTreeMap<Jour, Heures> = heures_par_jour(ctx, compagnie, carte.lignes())?.into_iter().filter(|(_, h)| *h > Heures::ZERO).collect();
+    let siens: BTreeMap<Jour, Heures> = heures_par_jour(ctx, carte.lignes())?.into_iter().filter(|(_, h)| *h > Heures::ZERO).collect();
     let (Some(premier), Some(dernier)) = (siens.keys().next().copied(), siens.keys().next_back().copied()) else {
         return Ok(Vec::new());
     };
@@ -138,11 +138,11 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &VariablesDeLaComp
     let mut tous = siens.clone();
     // Les autres cartes du mois ne comptent que validees : ce qui n'est pas valide n'existe pas (`atelier/AGENTS.md`).
     for c in vue.engagements.iter().filter(|c| !std::ptr::eq(*c, carte) && c.est_validee() && c.salarie.as_ref() == Some(salarie)) {
-        ajouter(&mut tous, heures_par_jour(ctx, compagnie, c.lignes())?);
+        ajouter(&mut tous, heures_par_jour(ctx, c.lignes())?);
     }
     for m in compagnie.mois_valides(salarie, jusqu_a.mois_civil())?.iter() {
         if m.mois != vue.mois && m.mois >= depuis.mois_civil() {
-            ajouter(&mut tous, heures_par_jour(ctx, compagnie, m.carte.lignes())?);
+            ajouter(&mut tous, heures_par_jour(ctx, m.carte.lignes())?);
         }
     }
 

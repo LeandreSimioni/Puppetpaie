@@ -12,12 +12,12 @@ use crate::fiches::{creer_dossier, ecrire, refus};
 use crate::imprevus::GesteDeRoute;
 use crate::ouverture::Choix;
 use compagnie::avant::sauver_avant;
-use droit::catalogue::{CodeDeRubrique, OrigineDeRubrique, Rubrique, RubriquesDeLaCompagnie, RUBRIQUES_COMPAGNIE};
+use droit::catalogue::{Catalogues, CodeDeRubrique, OrigineDeRubrique, Rubrique, RubriquesDeLaCompagnie, RUBRIQUES_COMPAGNIE};
 use droit::contexte::Contexte;
 use droit::emplois::CodeEmploi;
 use engagement::proposees::{RubriquesSousLaBarre, RUBRIQUES_SOUS_LA_BARRE};
-use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use socle::echec::R;
+use std::sync::Arc;
 
 /// Ce que rendent les routes de ce module.
 const REND: &str = "phrase, titre, colonnes (rubrique, unité), rubriques (chacune son code, son libellé, son unité, d'où elle vient : livrée ou de la compagnie, et renommer, le geste qui renomme une rubrique de la compagnie), gestes (copier une rubrique : sa route, sa charge, ses cases, les rubriques à copier en choix), en_tete (titre, phrase, pour : le libellé de la case qui choisit pour qui ; choix, un par « Pour » : tous les salariés, puis chaque métier dont la convention cite des rubriques, chacun ses rubriques citées, chacune proposee, son geste cocher, et dit quand elle est décochée pour tous ; remettre, le geste qui remet celles de la convention, quand une est décochée)";
@@ -129,7 +129,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::Rubriques => {
             let crate::SansCharge {} = charge.lire()?;
-            en_json(onglet(ctx, &variables_de_la_compagnie(&ctx.racine), None)?)
+            en_json(onglet(ctx, ctx.lu.catalogues()?, None)?)
         }
         Route::RubriqueCopiee => en_json(rubrique_copiee(ctx, charge.lire()?)?),
         Route::RubriqueRenommee => en_json(rubrique_renommee(ctx, charge.lire()?)?),
@@ -253,8 +253,8 @@ fn citees(ctx: &Contexte, cat: &[Rubrique]) -> R<Vec<(Option<CodeEmploi>, String
 }
 
 /// L'ONGLET RUBRIQUES, sa phrase `faite` (ce qu'un geste vient de faire) en tete.
-fn onglet(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, faite: Option<String>) -> R<OngletDesRubriques> {
-    let cat = compagnie.catalogue(&ctx.aujourdhui)?;
+fn onglet(ctx: &Contexte, catalogues: &Catalogues, faite: Option<String>) -> R<OngletDesRubriques> {
+    let cat = catalogues.au(&ctx.aujourdhui)?;
     let barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
     let de_la_compagnie = cat.iter().filter(|r| r.origine == OrigineDeRubrique::Compagnie).count();
     let rubriques = cat
@@ -306,16 +306,16 @@ fn onglet(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, faite: Option<Stri
     })
 }
 
-/// LA SEULE ECRITURE de `config/rubriques-compagnie.json`, la version d'avant gardee. Elle rend la porte qui s'ouvre
-/// apres elle.
-fn ecrire_les_rubriques(ctx: &Contexte, r: &RubriquesDeLaCompagnie) -> R<VariablesDeLaCompagnie> {
+/// LA SEULE ECRITURE de `config/rubriques-compagnie.json`, la version d'avant gardee. Elle rend le catalogue qui
+/// s'ouvre apres elle.
+fn ecrire_les_rubriques(ctx: &Contexte, r: &RubriquesDeLaCompagnie) -> R<Arc<Catalogues>> {
     let p = RUBRIQUES_COMPAGNIE.dans(&ctx.racine);
     if let Some(parent) = p.parent() {
         creer_dossier(parent)?;
     }
     sauver_avant(&p)?;
     ecrire(&p, r)?;
-    Ok(variables_de_la_compagnie(&ctx.racine))
+    droit::catalogue::catalogues(&ctx.racine)
 }
 
 /// LA SEULE ECRITURE de `config/rubriques-sous-la-barre.json`, la version d'avant gardee.
@@ -329,9 +329,10 @@ fn ecrire_la_barre(ctx: &Contexte, b: &RubriquesSousLaBarre) -> R<()> {
 }
 
 fn rubrique_copiee(ctx: &Contexte, c: RubriqueACopier) -> R<OngletDesRubriques> {
-    let mut r = mur::rubriques_de_la_compagnie(&ctx.racine)?;
+    let avant = ctx.lu.catalogues()?;
+    let mut r = avant.a_changer();
     let libelle = c.libelle.to_string();
-    r.copier(&variables_de_la_compagnie(&ctx.racine).catalogue(&ctx.aujourdhui)?, &c.copie_de, &libelle)?;
+    r.copier(&avant.au(&ctx.aujourdhui)?, &c.copie_de, &libelle)?;
     let apres = ecrire_les_rubriques(ctx, &r)?;
     onglet(ctx, &apres, Some(format!("Rubrique « {} » créée : elle se paie et se déclare comme celle qu'elle copie, et se propose dans la liste d'une ligne.", libelle.trim())))
 }
@@ -339,13 +340,13 @@ fn rubrique_copiee(ctx: &Contexte, c: RubriqueACopier) -> R<OngletDesRubriques> 
 fn rubrique_renommee(ctx: &Contexte, c: RubriqueARenommer) -> R<OngletDesRubriques> {
     let libelle = c.libelle.to_string();
     // Le meme nom, renvoye tel quel, ne change rien : rien ne s'ecrit, rien ne se refuse.
-    let avant = variables_de_la_compagnie(&ctx.racine);
-    let cat = avant.catalogue(&ctx.aujourdhui)?;
+    let avant = ctx.lu.catalogues()?;
+    let cat = avant.au(&ctx.aujourdhui)?;
     let actuel = cat.iter().find(|r| r.code == c.code);
     if actuel.is_some_and(|r| r.libelle.trim() == libelle.trim()) {
-        return onglet(ctx, &avant, Some("Rien n'a changé.".to_string()));
+        return onglet(ctx, avant, Some("Rien n'a changé.".to_string()));
     }
-    let mut r = mur::rubriques_de_la_compagnie(&ctx.racine)?;
+    let mut r = avant.a_changer();
     r.renommer(&cat, &c.code, &libelle)?;
     let apres = ecrire_les_rubriques(ctx, &r)?;
     onglet(ctx, &apres, Some(format!("Rubrique renommée : « {} ».", libelle.trim())))
@@ -369,8 +370,8 @@ fn cite_pour(ctx: &Contexte, cat: &[droit::catalogue::Rubrique], pour: Option<&C
 /// cochee, elle y remonte. Rien ne monte au-dessus par la main de la compagnie : une rubrique que la convention ne cite
 /// pas pour `pour` reste sous la barre, et rien ne s'ecrit.
 fn rubrique_proposee(ctx: &Contexte, c: RubriqueAProposer) -> R<OngletDesRubriques> {
-    let compagnie = &variables_de_la_compagnie(&ctx.racine);
-    let cat = compagnie.catalogue(&ctx.aujourdhui)?;
+    let compagnie = ctx.lu.catalogues()?;
+    let cat = compagnie.au(&ctx.aujourdhui)?;
     let Some(r) = cat.iter().find(|r| r.code == c.rubrique) else {
         return Err(refus("Cette rubrique n'est pas au catalogue : choisissez-la dans la liste. Rien n'est écrit."));
     };
@@ -394,8 +395,8 @@ fn rubrique_proposee(ctx: &Contexte, c: RubriqueAProposer) -> R<OngletDesRubriqu
 /// TOUTES LES RUBRIQUES QUE LA CONVENTION CITE POUR `pour` remises en tete de la liste (« Remettre les rubriques de la
 /// convention » remet ce que la case « Pour » montre).
 fn rubriques_de_la_convention(ctx: &Contexte, c: PourQui) -> R<OngletDesRubriques> {
-    let compagnie = &variables_de_la_compagnie(&ctx.racine);
-    let (pour, _) = cite_pour(ctx, &compagnie.catalogue(&ctx.aujourdhui)?, c.metier.as_ref())?;
+    let compagnie = ctx.lu.catalogues()?;
+    let (pour, _) = cite_pour(ctx, &compagnie.au(&ctx.aujourdhui)?, c.metier.as_ref())?;
     let mut barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
     if barre.de(c.metier.as_ref()).is_empty() {
         return onglet(ctx, compagnie, Some("Rien n'a changé.".to_string()));

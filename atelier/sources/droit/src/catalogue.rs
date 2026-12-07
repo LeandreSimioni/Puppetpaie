@@ -862,20 +862,14 @@ fn verifiee(b: &Base) -> R<()> {
 
 /// LES REGLES DES RUBRIQUES D'UNE COMPAGNIE : ses copies, chacune avec le code de son originale
 /// (`RubriqueDatee::copie_de` de `config/rubriques-compagnie.json`). La copie ne se date pas : elle vaut a toute date.
-/// Elles se lisent une fois pour un calcul, de la meme lecture que le catalogue de la porte (`Catalogues::regles`,
-/// `engagement::variables::VariablesDeLaCompagnie::regles`) ou sans porte (`lire`), et donnent la regle de chaque ligne
-/// (`de`) sans relire le fichier. Elles ne notent rien au registre d'un calcul suivi :
+/// Elles se tirent du catalogue, de la meme lecture (`Catalogues::regles`, `contexte::LuDeLaCompagnie::regles`), et
+/// donnent la regle de chaque ligne (`de`) sans relire le fichier. Elles ne notent rien au registre d'un calcul suivi :
 /// une copie ne change que les lignes qui la portent, et chacune lit sa rubrique au catalogue (`Catalogues::au`), qui
 /// note la feuille.
 #[derive(Debug, Clone)]
 pub struct Regles(Arc<Vec<(CodeDeRubrique, CodeDeRubrique)>>);
 
 impl Regles {
-    /// LES COPIES de la compagnie sous `racine`, telles que le geste a lu ses rubriques (`lues`).
-    pub fn lire(racine: &Path) -> R<Regles> {
-        Ok(Regles(lues(racine)?.copies.clone()))
-    }
-
     /// LES REGLES D'AVANT TOUTE COPIE : chaque code y suit la sienne. Seule une forme ecrite avant que les rubriques se
     /// copient (Configuration › Rubriques, 02/12/2026) les lit : une ligne de cette forme ne porte jamais une copie.
     pub fn d_avant_les_copies() -> Regles {
@@ -983,7 +977,8 @@ pub fn annexes() -> R<Annexes> {
 
 /// `config/rubriques-compagnie.json` : les rubriques propres a la compagnie, chacune une fiche datee (`RubriqueDatee`) :
 /// une rubrique livree qu'elle ajuste (son code est celui de la livree), une rubrique a elle, ou la copie d'une rubrique
-/// (`RubriqueDatee::copie_de`). Elle se lit pour etre changee par `mur::rubriques_de_la_compagnie` et s'ecrit par la route qui la change (`routes::rubriques`).
+/// (`RubriqueDatee::copie_de`). Elle se lit par `catalogues`, se reprend pour etre changee (`Catalogues::a_changer`) et
+/// s'ecrit par la route qui la change (`routes::rubriques`).
 #[derive(Deserialize, serde::Serialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct RubriquesDeLaCompagnie {
@@ -991,27 +986,25 @@ pub struct RubriquesDeLaCompagnie {
     rubriques: Vec<(CodeDeRubrique, RubriqueDatee)>,
 }
 
-/// LES RUBRIQUES DE LA COMPAGNIE TELLES QUE LE GESTE LES A LUES (`lues`) : si sa feuille existe, ses rubriques (aucune
-/// sans elle), et ses copies (`Regles`).
+/// LES RUBRIQUES DE LA COMPAGNIE TELLES QUE LE GESTE LES A LUES (`catalogues`) : si sa feuille existe, ses rubriques
+/// (aucune sans elle), et ses copies (`Regles`).
 struct Lues {
     existe: bool,
     rubriques: Vec<(CodeDeRubrique, RubriqueDatee)>,
     copies: Arc<Vec<(CodeDeRubrique, CodeDeRubrique)>>,
 }
 
-/// LA SEULE LECTURE de `config/rubriques-compagnie.json` sous `racine`, stricte, une fois par geste
-/// (`socle::forme::une_fois_par_geste` : ce que le geste y ecrit la fait relire) ; absent, il ne dit aucune rubrique.
-fn lues(racine: &Path) -> R<Arc<Lues>> {
-    let p = RUBRIQUES_COMPAGNIE.dans(racine);
-    socle::forme::une_fois_par_geste(&p, || {
-        let existe = socle::fichiers::existe(&p);
-        let rubriques = match existe {
-            true => crate::fiche::lire_fichier::<RubriquesDeLaCompagnie>(&p, RUBRIQUES_COMPAGNIE.texte())?.rubriques,
-            false => Vec::new(),
+impl Lues {
+    /// Les rubriques `ecrites` de la compagnie ; `None` : sa feuille n'existe pas.
+    fn de(ecrites: Option<RubriquesDeLaCompagnie>) -> Lues {
+        let existe = ecrites.is_some();
+        let rubriques = match ecrites {
+            Some(r) => r.rubriques,
+            None => Vec::new(),
         };
         let copies = Arc::new(rubriques.iter().filter_map(|(c, d)| d.copie_de.clone().map(|o| (c.clone(), o))).collect());
-        Ok(Lues { existe, rubriques, copies })
-    })
+        Lues { existe, rubriques, copies }
+    }
 }
 
 /// Le nom de tout temps `libelle`, tel qu'une rubrique de la compagnie l'ecrit.
@@ -1144,9 +1137,17 @@ pub struct Catalogues {
     epoques: Vec<OnceLock<R<Arc<Vec<Rubrique>>>>>,
 }
 
+impl std::fmt::Debug for Catalogues {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Catalogues").field("debuts", &self.debuts).finish_non_exhaustive()
+    }
+}
+
 impl Catalogues {
-    /// Les epoques des rubriques `lues`, aucune encore construite.
-    fn de(racine: &Path, lues: Arc<Lues>) -> R<Catalogues> {
+    /// LE CATALOGUE DES RUBRIQUES `ecrites` DE LA COMPAGNIE sous `racine` (`None` : elle n'en a pas ecrit), sur les
+    /// rubriques livrees : ses epoques, aucune encore construite. Il ne lit rien.
+    pub fn de(racine: &Path, ecrites: Option<RubriquesDeLaCompagnie>) -> R<Catalogues> {
+        let lues = Lues::de(ecrites);
         struct Debuts(Vec<Jour>);
         impl VoirListe for Debuts {
             fn liste<T: socle::ecriture::EcritureDeCase>(&mut self, _: crate::fiche::CaseDeFiche, liste: &[Datee<T>]) {
@@ -1161,7 +1162,7 @@ impl Catalogues {
         debuts.sort();
         debuts.dedup();
         let epoques = (0..=debuts.len()).map(|_| OnceLock::new()).collect();
-        Ok(Catalogues { racine: racine.to_path_buf(), lues, livree: livree()?, debuts, epoques })
+        Ok(Catalogues { racine: racine.to_path_buf(), lues: Arc::new(lues), livree: livree()?, debuts, epoques })
     }
 
     /// Le catalogue de l'epoque de `jour`, construit a un jour de cette epoque (`jour` lui-meme pour la premiere, son
@@ -1186,6 +1187,12 @@ impl Catalogues {
     /// Les regles de ses rubriques : les copies de la meme lecture que ses epoques.
     pub fn regles(&self) -> Regles {
         Regles(self.lues.copies.clone())
+    }
+
+    /// LES RUBRIQUES QUE LA COMPAGNIE A ECRITES, telles que le geste les a lues, A CHANGER par la route qui les ecrit
+    /// (`routes::rubriques`) : une ecriture est une marche, aucune autre ne les a changees depuis.
+    pub fn a_changer(&self) -> RubriquesDeLaCompagnie {
+        RubriquesDeLaCompagnie { rubriques: self.lues.rubriques.clone() }
     }
 
     /// LA RUBRIQUE DU CODE `code`, telle qu'elle vaut a `jour` ; `None` : le catalogue ne l'a pas. Un catalogue qui ne se
@@ -1260,17 +1267,24 @@ fn construire_catalogue(base: &[(CodeDeRubrique, ChampsRubrique, Place)], lues: 
     Ok(out)
 }
 
-/// LA SEULE PORTE DU CATALOGUE DE LA COMPAGNIE sous `racine`, toutes ses epoques (`Catalogues`), construit une fois par
-/// geste (`socle::forme::une_fois_par_geste`, la seule garde). Une demande par porte de la compagnie
-/// (`engagement::variables::variables_de_la_compagnie`), que le geste ouvre a son entree et passe a tout ce qu'il
-/// appelle. Sans porte : ce que lit `engagement::stock` d'un engagement (`Objet::vue` : `heures_lues`,
-/// `lignes_qui_reviennent`, `engagement::lignes_du_planning`) ; ce qui se lit sans compagnie, depuis l'installation (un
-/// contrat depose, `engagement::minima::LuPour::Contrat` ; les bulletins de la page des droits,
-/// `routes::accueil::droits_des_pieces`) ; les bulletins fabriques par l'atelier ; les tests.
+/// LA SEULE LECTURE DU CATALOGUE DE LA COMPAGNIE sous `racine` (`config/rubriques-compagnie.json`, stricte ; absent,
+/// il ne dit aucune rubrique), toutes ses epoques (`Catalogues`), construit une fois par geste
+/// (`socle::forme::une_fois_par_geste` : ce que le geste y ecrit le fait relire). Le calcul le recoit du mur
+/// (`contexte::LuDeLaCompagnie::catalogues`). Le demandent encore par la racine : ce que lit `engagement::stock` d'un
+/// engagement (`Objet::vue` : `heures_lues`, `lignes_qui_reviennent`, `engagement::lignes_du_planning`), que le stock
+/// rend sans contexte ; ce qui se lit sans compagnie, depuis l'installation (un contrat depose,
+/// `routes::accueil::relecture_des_contrats` ; les bulletins de la page des droits, `routes::accueil::droits_des_pieces`) ;
+/// les bulletins fabriques par l'atelier ; les tests.
 pub fn catalogues(racine: &Path) -> R<Arc<Catalogues>> {
-    socle::compteurs::compter(socle::compteurs::Compteur::CataloguesDesRubriques);
-    let lues = lues(racine)?;
-    socle::forme::une_fois_par_geste(&RUBRIQUES_COMPAGNIE.dans(racine), || Catalogues::de(racine, lues))
+    let p = RUBRIQUES_COMPAGNIE.dans(racine);
+    socle::forme::une_fois_par_geste(&p, || {
+        socle::compteurs::compter(socle::compteurs::Compteur::CataloguesDesRubriques);
+        let ecrites = match socle::fichiers::existe(&p) {
+            true => Some(crate::fiche::lire_fichier::<RubriquesDeLaCompagnie>(&p, RUBRIQUES_COMPAGNIE.texte())?),
+            false => None,
+        };
+        Catalogues::de(racine, ecrites)
+    })
 }
 
 /// Le code S21.G00.54.001 de cette ligne de paie, ou `None` : `genre` de la saisie dit lequel des cinq avantages en

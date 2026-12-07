@@ -224,14 +224,14 @@ impl LigneBrut {
 
 /// Les lignes de remuneration d'un engagement : une par ligne de paie, le
 /// montant arrondi ligne par ligne.
-pub(crate) fn lignes_brut(eng: &Engagement, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> R<Vec<LigneBrut>> {
-    eng.lignes.iter().map(|l| ligne_brut(l, ctx, compagnie)).collect()
+pub(crate) fn lignes_brut(eng: &Engagement, ctx: &Contexte) -> R<Vec<LigneBrut>> {
+    eng.lignes.iter().map(|l| ligne_brut(l, ctx)).collect()
 }
 
 /// LA LIGNE DE REMUNERATION D'UNE LIGNE DE PAIE, son montant arrondi : ce qu'elle paie, toujours dit (une case vide se
 /// refuse en se nommant, `LignePaie::paiement`), et sa quantite a son taux.
-pub(crate) fn ligne_brut(l: &LignePaie, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> R<LigneBrut> {
-    let r = compagnie.rubrique(l.rubrique(), &ctx.lue_au)?;
+pub(crate) fn ligne_brut(l: &LignePaie, ctx: &Contexte) -> R<LigneBrut> {
+    let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
     let paiement = l.paiement(r.unite)?;
     let heures_annexes = heures_annexes(&r, &paiement, l.heures())?;
     let heures_faites = heures_faites(&r, &paiement, l.heures())?;
@@ -248,8 +248,8 @@ pub(crate) fn ligne_brut(l: &LignePaie, ctx: &Contexte, compagnie: &VariablesDeL
 /// LA LIGNE D'UN BULLETIN IMPORTE RATTACHEE A LA RUBRIQUE `code` (`importe::LigneImprimee::rattachee`) : son montant tel
 /// qu'il le lit, qui ne se recompose jamais, et ce qu'il dit qu'elle paie et ses heures par unite quand il les imprime.
 /// Un forfait imprime a son seul montant ne dit pas ce qu'il paie : il ne compte aucune heure.
-pub(crate) fn ligne_rattachee(code: &droit::catalogue::CodeDeRubrique, paiement: Option<PaiementDeLigne>, heures: Option<socle::grandeurs::HeuresParUnite>, imprimees: Option<Heures>, montant: Montant, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> R<LigneRattachee> {
-    let r = compagnie.rubrique(code, &ctx.lue_au)?;
+pub(crate) fn ligne_rattachee(code: &droit::catalogue::CodeDeRubrique, paiement: Option<PaiementDeLigne>, heures: Option<socle::grandeurs::HeuresParUnite>, imprimees: Option<Heures>, montant: Montant, ctx: &Contexte) -> R<LigneRattachee> {
+    let r = ctx.lu.catalogues()?.rubrique(code, &ctx.lue_au)?;
     // Les heures qu'elle imprime, toutes ensemble, sont ses heures, telles qu'imprimees, quand sa rubrique les fait
     // saisir (aucun forfait ne compte a leur place).
     let (heures_annexes, heures_faites) = match (&paiement, imprimees.filter(|_| r.heures_forfait.is_none())) {
@@ -732,14 +732,14 @@ impl Paie {
     /// Le minimum conventionnel de la ligne `i` de la remuneration (`minima::minimum_de_la_ligne`) ; `Ok(Err)` : ce qui
     /// lui manque et que seule la compagnie dit.
     #[cfg(feature = "ecran")]
-    pub fn minimum_de_la_ligne(&self, ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, i: usize) -> R<Result<Option<droit::minima::Minimum>, socle::echec::Echec>> {
-        crate::minima::minimum_de_la_ligne(ctx, compagnie, self, i)
+    pub fn minimum_de_la_ligne(&self, ctx: &Contexte, i: usize) -> R<Result<Option<droit::minima::Minimum>, socle::echec::Echec>> {
+        crate::minima::minimum_de_la_ligne(ctx, self, i)
     }
 
     /// Le cachet de repetition de la convention pour ce metier, s'il en a un (`minima::cachet_de_repetition`).
     #[cfg(feature = "ecran")]
-    pub fn cachet_de_repetition(&self, ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie) -> R<Option<droit::minima::Minimum>> {
-        crate::minima::cachet_de_repetition(ctx, compagnie, self)
+    pub fn cachet_de_repetition(&self, ctx: &Contexte) -> R<Option<droit::minima::Minimum>> {
+        crate::minima::cachet_de_repetition(ctx, self)
     }
 
     /// Le titre du spectacle, ou pour un permanent le libelle de sa nature de contrat.
@@ -962,7 +962,7 @@ silence vaut accord >>). Dire lequel ({}, {}) ou son refus ({}). Rien n'est calc
 ///   autre indemnite hors assiette (une indemnite de rupture exoneree par sa propre regle) s'y reintegre : refus
 ///   (regle 1). Un acompte, un mouvement de tresorerie, n'est rien de tout cela.
 fn dfs_applicable(
-    eng: &Engagement, nat: &Nature, o: &DfsDuSalarie, lb: &[LigneBrut], sal: &ChampsSalarie, compagnie: &VariablesDeLaCompagnie,
+    eng: &Engagement, nat: &Nature, o: &DfsDuSalarie, lb: &[LigneBrut], sal: &ChampsSalarie, catalogues: &droit::catalogue::Catalogues,
     jour: &Jour,
 ) -> R<Montant> {
     let qui = eng.qui();
@@ -986,7 +986,7 @@ l'Apec). L'assiette de l'Apec sous deduction n'est dans aucun texte depose (atel
     }
     let mut reintegres = Montant::ZERO;
     for l in lb.iter().filter(|l| !l.soumis && !l.montant.est_nul()) {
-        let r = compagnie.rubrique(&l.code, jour)?;
+        let r = catalogues.rubrique(&l.code, jour)?;
         // L'annexe 2, II, pour toute profession : la prise en charge des titres de transport, la part patronale des
         // titres-restaurant (`DfsDuBareme::avantages_hors_assiette`), reconnues au type que leur rubrique declare.
         if r.dsn_autres_bruts.is_some_and(|t| o.avantages_hors_assiette.contains(&t)) && l.code != crate::ABONNEMENT_TRANSPORT_AU_DELA {
@@ -1555,7 +1555,7 @@ pub(crate) fn declaree_a_la_caisse_des_conges(p: &Paie) -> R<bool> {
 /// La meme question pour la saisie `e` d'un contrat paye au mois, avant que son engagement ne soit construit (le solde de
 /// tout compte de `conges::lignes_du_mois`) : sa fiche telle que sa paie la lira au dernier jour du contrat, le metier que
 /// la saisie dit l'emportant (`fiche_de_l_engagement`, `emploi_de`).
-pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, fin: &Jour) -> R<bool> {
+pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::saisie::Carte, fin: &Jour) -> R<bool> {
     let nat = e.nature_lue()?;
     // Le solde lit le debut que la carte ecrit (`conges::debut_de`) : sans lui, il refuse, meme quand un jour est joue.
     let contrat = match e.debut {
@@ -1566,7 +1566,7 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, compagnie: 
     let cle = e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
     // Le metier de la paie, par le meme chemin (`SalarieDuContrat::metier_de_la_paie`) : celui que la carte choisit ; la
     // fiche porte le code qu'il declare, sauf celui que la carte ecrit a la main, comme l'engagement le resout.
-    let metier = e.metier_lu(compagnie)?;
+    let metier = e.metier_lu(&ctx.lu)?;
     let code_emploi_ft = match (e.emploi.as_ref().and_then(|x| x.code_emploi_ft.clone()), &metier) {
         (Some(c), _) => Some(c),
         (None, Some(m)) => Some(m.code_emploi_ft()),
@@ -1670,7 +1670,7 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, v: &VariablesDU
     let jours = eng.jours;
 
     // 7.2 : les lignes de remuneration.
-    let lb = lignes_brut(eng, ctx, compagnie)?;
+    let lb = lignes_brut(eng, ctx)?;
     let soumises: Vec<&LigneBrut> = lb.iter().filter(|l| l.soumis).collect();
     if caisse {
         // La caisse paie ses conges (D. 7121-41) : l'employeur ne les paie pas en plus.
@@ -1689,13 +1689,13 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // renonciation de l'etablissement ou artiste (`plafond_temps_partiel`). Les assiettes plafonnees qu'il donne se
     // calculent a un seul endroit (`droit::plafond::assiettes_plafonnees`), regularisees sur l'annee civile pour une paie
     // qui se regularise (`plafonnement`).
-    let plafond_urssaf = plafond_de_l_engagement(ctx, compagnie, eng, &sal)?;
+    let plafond_urssaf = plafond_de_l_engagement(ctx, eng, &sal)?;
     // La deduction forfaitaire specifique que la fiche exerce (`deduction_forfaitaire`), et les remboursements de frais
     // qu'elle reintegre dans l'assiette avant l'abattement (`dfs_applicable`) : l'abattement porte sur eux (7.5 bis), et
     // l'assiette du chomage, prise avant l'abattement, les compte (7.6).
     let dfs_du_salarie = match deduction_forfaitaire(&bar, &sal, &ctx.entreprise)? {
         Some(o) => {
-            let reintegres = dfs_applicable(eng, &nat, &o, &lb, &sal, compagnie, &ctx.lue_au)?;
+            let reintegres = dfs_applicable(eng, &nat, &o, &lb, &sal, ctx.lu.catalogues()?, &ctx.lue_au)?;
             Some((o, reintegres))
         }
         None => None,
@@ -2245,7 +2245,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // 7.9 bis : les heures en plus d'un salarie paye au mois (`heures_en_plus`) : la reduction de cotisations salariales,
     // la deduction patronale, et le net exonere d'impot, que la remuneration nette fiscale ne prend pas.
     let mois_paye = fin_periode.mois_civil();
-    let heures_en_plus = crate::heures_en_plus::apres_les_cotisations(ctx, compagnie, &bar, &lb, &lignes, brut, abattue_appliquee, tot_pat, || {
+    let heures_en_plus = crate::heures_en_plus::apres_les_cotisations(ctx, &bar, &lb, &lignes, brut, abattue_appliquee, tot_pat, || {
         crate::conges::exonere_des_mois_anterieurs(ctx, v, mois_paye)
     })?;
     let mut exonere = Montant::ZERO;
@@ -2283,7 +2283,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // remuneration nette fiscale (S21.G00.50.004).
     let mut en_nature = Montant::ZERO;
     for l in lb.iter() {
-        if compagnie.rubrique(&l.code, &ctx.lue_au)?.nature == droit::catalogue::NatureDeRubrique::AvantageNature {
+        if ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.nature == droit::catalogue::NatureDeRubrique::AvantageNature {
             en_nature += l.montant;
         }
     }
@@ -2308,7 +2308,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // (`Rubrique::hors_assiette`). Pas de prelevement a la source : un net SOCIAL.
     let mut hors_assiette_revenu = Montant::ZERO;
     for l in lb.iter().filter(|l| !l.soumis) {
-        if compagnie.rubrique(&l.code, &ctx.lue_au)?.hors_assiette()? == HorsAssiette::Revenu {
+        if ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.hors_assiette()? == HorsAssiette::Revenu {
             hors_assiette_revenu += l.montant;
         }
     }
@@ -2463,12 +2463,12 @@ fn avis_de_la_bascule(eng: &Engagement, bascule: droit::plafond::BasculeDeLaCet,
 /// du contrat que couvre la periode de paie (CSS R. 242-2, I, al. 3 ; BOSS, assiette generale, § 700, 740 et 1090,
 /// `atelier/reference/sources/boss/`). Textes :
 /// atelier/reference/sources/plafond-intermittents/LISEZ-MOI.md.
-pub(crate) fn plafond_de_l_engagement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Engagement, sal: &ChampsSalarie) -> R<Montant> {
+pub(crate) fn plafond_de_l_engagement(ctx: &Contexte, e: &Engagement, sal: &ChampsSalarie) -> R<Montant> {
     let nat = e.nat()?;
     // Le plafond d'un salarie au mois ne depend pas de son statut.
     if nat.mensuelle() {
         let tp = match plafond_temps_partiel(&ctx.entreprise, e, sal)? {
-            PlafondTempsPartiel::Proratise => Some(duree_du_temps_partiel(ctx, compagnie, e)?),
+            PlafondTempsPartiel::Proratise => Some(duree_du_temps_partiel(ctx, e)?),
             _ => None,
         };
         // Les jours d'absence que l'employeur ne remunere pas reduisent le plafond (CSS R. 242-2, I, al. 4 ; BOSS § 820-920) :
@@ -2662,14 +2662,14 @@ fn tranches_de_l_annee_appliquees(p: &Paie) -> R<Option<(Montant, Montant, Monta
 /// UN NET A PAYER NEGATIF S'AVERTIT, rien ne le refuse (Leandre, 21/11/2026) : la carte dit ce qui s'est retire du brut,
 /// comme `calculer` compose le net (7.10) : les cotisations salariales, les avantages recus en nature, et les lignes hors
 /// assiette qui retiennent (un acompte retenu).
-pub(crate) fn net_negatif(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie) -> R<Option<Avis>> {
+pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
     if p.net_a_payer >= Montant::ZERO {
         return Ok(None);
     }
     let mut retires = vec![format!("les cotisations salariales ({})", euros(p.total_sal))];
     let mut en_nature = Montant::ZERO;
     for l in &p.remuneration {
-        if compagnie.rubrique(&l.code, &ctx.lue_au)?.nature == droit::catalogue::NatureDeRubrique::AvantageNature {
+        if ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.nature == droit::catalogue::NatureDeRubrique::AvantageNature {
             en_nature += l.montant;
         }
     }
@@ -2774,9 +2774,9 @@ pub(crate) fn plafond_temps_partiel(ent: &ChampsEntreprise, e: &Engagement, sal:
 /// elle est plus courte, la duree collective de l'entreprise (S21.G00.40.012). Le texte ajoute a la duree du contrat
 /// « le nombre d'heures complementaires » du mois : celles que le moteur compose du fait de la carte (`heures_en_plus`) ;
 /// une ligne d'heures tapee a la main ne dit pas si elle en est, et refuse plutot que de le deviner.
-pub(crate) fn duree_du_temps_partiel(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Engagement) -> R<(socle::grandeurs::Heures, socle::grandeurs::Heures)> {
+pub(crate) fn duree_du_temps_partiel(ctx: &Contexte, e: &Engagement) -> R<(socle::grandeurs::Heures, socle::grandeurs::Heures)> {
     let nat = e.nat()?;
-    let regles = compagnie.regles()?;
+    let regles = ctx.lu.regles()?;
     if let Some(l) = e.lignes.iter().find(|l| regles.de(l.rubrique()) == droit::catalogue::HEURE) {
         return Err(socle::refus!(
             "{} : le plafond de Securite sociale de ce salarie a temps partiel se corrige a la duree de son \
@@ -2784,7 +2784,7 @@ contrat << majoree du nombre d'heures complementaires >> du mois (CSS R. 242-2, 
 heures en plus du salaire mensuel ({} h) : heures complementaires ou non, le logiciel ne le sait pas. Refus : il ne les \
 devine pas.",
             e.qui(),
-            heures_de(ctx, compagnie, l)?.iter().map(|h| socle::grandeurs::ecrit::texte::dit(*h)).collect::<String>()
+            heures_de(ctx, l)?.iter().map(|h| socle::grandeurs::ecrit::texte::dit(*h)).collect::<String>()
         ));
     }
     let legale = nat.quotite_reference_defaut().ok_or_else(|| socle::echec::livree(&droit::natures::BASE, &format!("{}.quotite_reference_defaut", nat.libelle)))?;
@@ -2794,7 +2794,7 @@ devine pas.",
     };
     // « majoree du nombre d'heures complementaires » : celles que le moteur compose du fait du mois (`heures_en_plus`).
     let hc = crate::heures_en_plus::HEURE_COMPLEMENTAIRE;
-    let unite = compagnie.rubrique(hc.code(), &ctx.lue_au)?.unite;
+    let unite = ctx.lu.catalogues()?.rubrique(hc.code(), &ctx.lue_au)?.unite;
     let complementaires = crate::heures_en_plus::payees(&hc, &regles, e.lignes.iter().map(|l| (l.rubrique(), l.quantite(unite))))?;
     Ok((e.quotite()?.heures("La durée d'un temps partiel")? + complementaires, reference))
 }
@@ -2802,8 +2802,8 @@ devine pas.",
 /// Les heures d'une ligne d'heures normales, dans l'unite de sa rubrique (`rubriques-base.json`, `heure` : des heures),
 /// que dit le refus du plafond d'un temps partiel ; `None` : la case n'est pas remplie, ou sa rubrique ne compte pas des
 /// heures.
-fn heures_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, l: &crate::LignePaie) -> R<Option<socle::grandeurs::Heures>> {
-    let unite = compagnie.rubrique(l.rubrique(), &ctx.lue_au)?.unite;
+fn heures_de(ctx: &Contexte, l: &crate::LignePaie) -> R<Option<socle::grandeurs::Heures>> {
+    let unite = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?.unite;
     Ok(match l.quantite(unite) {
         Some(QuantiteDeLigne::Heures(h)) => Some(h),
         _ => None,

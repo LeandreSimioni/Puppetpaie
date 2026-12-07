@@ -988,7 +988,7 @@ pub fn paies_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: M
     // la lecture des autres ; il se met de cote et dit ce qui lui manque. Les autres se rangent (`Importe::paie`).
     let (validees, reprises, de_cote) = paies_du_mois_de(ctx, mois, None, ici, &|i, p| match i.a_dire() {
         true => Ok(Err(i.mise_de_cote(ctx, mois, p, PourquoiDeCote::NatureADire { chiffres: p.chiffres()? })?)),
-        false => Ok(Ok(i.paie(ctx, compagnie, mois)?)),
+        false => Ok(Ok(i.paie(ctx, mois)?)),
     })?;
     let mut paies: Vec<PaieDuMois> = validees.into_iter().map(PaieDuMois::Validee).collect();
     // Les versements de rappels des contrats finis : des paies de ce mois qui ne versent que des rappels.
@@ -2233,7 +2233,7 @@ pub(crate) fn rappels_des_lignes(
         let avant = rappels_verses_avant(compagnie, &o, porteur.is_some_and(|p| p.place == o.place), r, mois)?;
         let sans = paie_rappelee(&ctx_r, compagnie, &o, r, avant.clone()).map_err(nomme)?;
         let avec = paie_rappelee(&ctx_r, compagnie, &o, r, avant.into_iter().chain(de_ces_lignes.iter().cloned()).collect()).map_err(nomme)?;
-        let remuneration = de_ces_lignes.iter().map(|l| crate::calcul::ligne_brut(l, &ctx_r, compagnie)).collect::<R<Vec<_>>>().map_err(nomme)?;
+        let remuneration = de_ces_lignes.iter().map(|l| crate::calcul::ligne_brut(l, &ctx_r)).collect::<R<Vec<_>>>().map_err(nomme)?;
         out.push(crate::rappel::RappelCotise::de(r, contrat, remuneration, &avec, &sans)?);
     }
     Ok(out)
@@ -2905,7 +2905,7 @@ fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     let le = maintenant();
     crate::numeros::a_la_validation(ctx, &mut o, le, departs)?;
     if o.brut != avant.brut {
-        stock::ecrire_a_sa_place(ctx, compagnie, &mut o)?;
+        stock::ecrire_a_sa_place(ctx, &mut o)?;
     }
     let siens = ses_departs(&o, departs).to_vec();
     // Une validation qui ne dit pas sa version ou sa saisie (`a_revalider`) ne se reprend pas : celle-ci s'ecrit entiere,
@@ -2939,7 +2939,7 @@ fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     let e = o.brut_mut();
     e.precedente = None;
     e.valide = Some(stock::Validation { le, version: Some(version), saisie: Some(saisie) });
-    stock::ecrire_a_sa_place(ctx, compagnie, &mut o)?;
+    stock::ecrire_a_sa_place(ctx, &mut o)?;
     if let Some(premier) = premier_refait {
         reporter(ctx, compagnie, &o, premier, departs)?;
     }
@@ -3085,8 +3085,9 @@ pub fn a_revalider_rouvert(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> 
 /// LE MOIS OU LE CONTRAT CHANGE entre la version `passee` d'un engagement valide (sa saisie gardee) et son present : le
 /// premier mois dont les clauses (`CLAUSES`) different. C'est de ce mois que l'avenant prend effet (R1221-40 : « au plus
 /// tard a la date de prise d'effet de cette modification », `atelier/reference/sources/code-du-travail/
-/// articles-20261029.md`, l. 856). `None` : aucun mois ne change.
-pub fn mois_du_changement(compagnie: &VariablesDeLaCompagnie, v: &Valide, passee: stock::Version) -> R<Option<Mois>> {
+/// articles-20261029.md`, l. 856). `None` : aucun mois ne change. `regles` : celles des rubriques de la compagnie
+/// (`droit::contexte::LuDeLaCompagnie::regles`).
+pub fn mois_du_changement(regles: R<droit::catalogue::Regles>, v: &Valide, passee: stock::Version) -> R<Option<Mois>> {
     let Some(saisie) = passee.saisie() else { return Ok(None) };
     let ancien = v.objet.d_apres_la_saisie(saisie);
     let mensuel = v.objet.mensuel()?;
@@ -3095,7 +3096,6 @@ pub fn mois_du_changement(compagnie: &VariablesDeLaCompagnie, v: &Valide, passee
     mois.sort();
     mois.dedup();
     // Ce que le contrat voit de chaque mois (`carte_du_contrat`), ses clauses.
-    let regles = compagnie.regles();
     let garder = |x: Option<Carte>| -> R<Option<Carte>> { x.map(|c| carte_du_contrat(&regles, &c).map(|c| clauses_de(&c, mensuel))).transpose() };
     for m in mois {
         if garder(v.objet.vue(m)?)? != garder(ancien.vue(m)?)? {
@@ -3106,11 +3106,11 @@ pub fn mois_du_changement(compagnie: &VariablesDeLaCompagnie, v: &Valide, passee
 }
 
 /// « MODIFIER… » : l'engagement repasse en saisie. Sa validation se garde (`precedente`) pour la suivante.
-pub fn modifier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rang: RangDansLeMois) -> R<EnSaisie> {
+pub fn modifier(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> R<EnSaisie> {
     let mut o = stock::objet_du_mois(&ctx.racine, mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     if let Some(v) = o.brut_mut().valide.take() {
         o.brut_mut().precedente = Some(v);
-        stock::ecrire_a_sa_place(ctx, compagnie, &mut o)?;
+        stock::ecrire_a_sa_place(ctx, &mut o)?;
     }
     Ok(EnSaisie { objet: o })
 }
@@ -3213,7 +3213,7 @@ impl NonActif {
 /// « NE PLUS ETRE ACTIF » : l'engagement de rang `rang` dans l'ecran de `mois`, dont quelque chose est parti, garde sa
 /// validation parmi ses versions (datee du `le` de la desactivation) et devient non actif. Refus quand rien n'est parti :
 /// il se supprime (`supprimer`) ; rien n'est ecrit.
-pub fn desactiver(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rang: RangDansLeMois, departs: &Departs) -> R<NonActif> {
+pub fn desactiver(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &Departs) -> R<NonActif> {
     let mut o = stock::objet_du_mois(&ctx.racine, mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     if ce_qui_est_parti(&o, departs).is_empty() {
         return Err(socle::refus!("{} : rien n'est parti de cet engagement ; il se supprime, il ne devient pas non actif. Rien n'est écrit.", qui_de(ctx, &o)));
@@ -3235,7 +3235,7 @@ pub fn desactiver(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois
         crate::paies::poser(&o, m, None)?;
     }
     o.brut_mut().non_actif = Some(stock::NonActif { le, version });
-    stock::ecrire_a_sa_place(ctx, compagnie, &mut o)?;
+    stock::ecrire_a_sa_place(ctx, &mut o)?;
     NonActif::de(o).ok_or_else(|| refus("desactivation illisible"))
 }
 
@@ -3422,7 +3422,7 @@ fn rafraichir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, de
                     if let Some(v) = o.brut_mut().valide.as_mut() {
                         v.version = Some(suivante);
                     }
-                    stock::ecrire_a_sa_place(ctx, compagnie, &mut o)?;
+                    stock::ecrire_a_sa_place(ctx, &mut o)?;
                 }
             }
         }
@@ -3698,7 +3698,7 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
     // disque qui refuse remonte, `socle::echec::ou_son_refus`).
     let decision = (|| -> R<(AFaire, Option<&Papier>)> {
         let actuelle = v.objet.brut.valide.as_ref().and_then(|a| a.saisie.as_ref());
-        let regles = compagnie.regles();
+        let regles = ctx.lu.regles();
         let presente = actuelle.map(|s| saisie_du_contrat(&regles, s)).transpose()?;
         let mensuel = v.objet.mensuel()?;
         let change = |depuis: Option<VersionDeLEngagement>| change_depuis(ctx, compagnie, &regles, v, depuis, presente.as_ref(), mensuel);
@@ -3923,7 +3923,7 @@ fn change_depuis(
     if clauses(partie, mensuel) != clauses(presente, mensuel) {
         return Ok(!partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)));
     }
-    if mensuel || !remuneration_changee(&v.objet, compagnie, regles, passee, v.objet.brut.valide.as_ref())? {
+    if mensuel || !remuneration_changee(&v.objet, &ctx.lu, regles, passee, v.objet.brut.valide.as_ref())? {
         return Ok(false);
     }
     avenant_modifie(ctx, compagnie, v, depuis)
@@ -3938,12 +3938,12 @@ fn change_depuis(
 /// (`retabli`) n'y entrent pas : ce qui arrive apres la signature ne change pas ce qui a ete convenu. Un mois que l'une
 /// des deux n'a pas ne se compare pas : ses clauses le disent. L'avenant ne se demande que s'il modifie un article
 /// (`avenant_modifie`).
-fn remuneration_changee(o: &Objet, compagnie: &VariablesDeLaCompagnie, regles: &R<droit::catalogue::Regles>, passee: stock::Version, actuelle: Option<&stock::Validation>) -> R<bool> {
+fn remuneration_changee(o: &Objet, lu: &droit::contexte::LuDeLaCompagnie, regles: &R<droit::catalogue::Regles>, passee: stock::Version, actuelle: Option<&stock::Validation>) -> R<bool> {
     let Some(actuelle) = actuelle else { return Ok(false) };
     let du_contrat = |p: &PaieEcrite, m: Mois| -> R<Vec<crate::calcul::LigneBrut>> {
         let mut out = Vec::new();
         for l in &p.paie.remuneration {
-            if l.arret_de_travail || l.retabli || compagnie.rubrique(&l.code, &m.premier_jour())?.suspension {
+            if l.arret_de_travail || l.retabli || lu.catalogues()?.rubrique(&l.code, &m.premier_jour())?.suspension {
                 continue;
             }
             if !droit::catalogue::ne_change_pas_le_contrat(&regles.as_ref().map_err(Clone::clone)?.de(&l.code))? {

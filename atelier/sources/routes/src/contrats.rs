@@ -1962,7 +1962,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     };
     let passee = Some(engagement::etats::version_du_papier(&siens, depuis)?);
     let mois_effet = match passee {
-        Some(x) => engagement::etats::mois_du_changement(compagnie, &siens, x)?.filter(|m| *m > mois_paie),
+        Some(x) => engagement::etats::mois_du_changement(ctx.lu.regles(), &siens, x)?.filter(|m| *m > mois_paie),
         None => None,
     };
     let (paies, i, mois_compare) = match mois_effet {

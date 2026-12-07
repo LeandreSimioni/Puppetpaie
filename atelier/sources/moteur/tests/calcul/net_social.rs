@@ -6,7 +6,7 @@ use droit::catalogue::HorsAssiette;
 
 #[test]
 fn chaque_rubrique_livree_hors_assiette_dit_ce_qu_elle_est_pour_le_net_social() {
-    let cat = engagement::variables::variables_de_la_compagnie(&crate::outils::dossier_de_test("net_social", "catalogue")).catalogue(&crate::outils::le_jour("2026-10-28")).unwrap();
+    let cat = droit::catalogue::catalogues(&crate::outils::dossier_de_test("net_social", "catalogue")).unwrap().au(&crate::outils::le_jour("2026-10-28")).unwrap();
     let mut vus: Vec<(String, HorsAssiette)> = Vec::new();
     // Une mention ne paie rien : elle n'est ni dans l'assiette ni hors d'elle (`droit::catalogue::NatureDeRubrique::Mention`).
     for r in cat.iter().filter(|r| !r.soumis && r.origine == droit::catalogue::OrigineDeRubrique::Base && r.nature != droit::catalogue::NatureDeRubrique::Mention) {

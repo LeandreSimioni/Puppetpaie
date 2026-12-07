@@ -371,9 +371,9 @@ impl LigneImprimee {
     /// quel, et ce qu'elle paie et ses heures quand elle les dit, sous le code et le libelle de sa rubrique
     /// (`calcul::ligne_rattachee`). Une ligne qui n'est pas rattachee garde ce qu'elle imprime
     /// (`PaieImportee::remuneration`) : elle n'est pas une ligne de paie.
-    pub(crate) fn rattachee(&self, ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie) -> R<Option<crate::calcul::LigneRattachee>> {
+    pub(crate) fn rattachee(&self, ctx: &Contexte) -> R<Option<crate::calcul::LigneRattachee>> {
         let (Some(rubrique), Some(montant)) = (&self.rubrique, self.montant) else { return Ok(None) };
-        crate::calcul::ligne_rattachee(rubrique, self.paiement, self.heures, self.heures_imprimees, montant, ctx, compagnie).map(Some)
+        crate::calcul::ligne_rattachee(rubrique, self.paiement, self.heures, self.heures_imprimees, montant, ctx).map(Some)
     }
 }
 
@@ -1217,7 +1217,7 @@ impl Importe {
     /// qu'une. Le bulletin passe devant la DSN, comme l'import le fait pour le brut et les nets.
     ///
     /// Ce que les pieces ne disent pas est vide.
-    pub fn paie(&self, ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois) -> R<PaieImportee> {
+    pub fn paie(&self, ctx: &Contexte, mois: Mois) -> R<PaieImportee> {
         let p = self.paies().get(&mois).ok_or_else(|| socle::refus!("{} (rang {}) : aucune paie importee en {}", self.objet.place.fichier, self.objet.place.rang, mois))?;
         let nature = self.nature_rangee()?;
         let nat = nature.proprietes()?;
@@ -1313,7 +1313,7 @@ impl Importe {
         // Chaque ligne imprimee, avec sa ligne de remuneration quand elle est rattachee (`rattachee`).
         let mut remuneration = Vec::new();
         for l in lignes_lues {
-            let rattachee = l.rattachee(&ctx, compagnie)?;
+            let rattachee = l.rattachee(&ctx)?;
             remuneration.push((l, rattachee));
         }
         let rattachees: Vec<&crate::calcul::LigneRattachee> = remuneration.iter().filter_map(|(_, r)| r.as_ref()).collect();

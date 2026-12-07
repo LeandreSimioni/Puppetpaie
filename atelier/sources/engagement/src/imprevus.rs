@@ -1089,7 +1089,7 @@ pub fn cachets_dans(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
     let Some(absence) = absence(imp)? else { return Ok(out) };
     for mois in absence.mois() {
         let Some(data) = compagnie.vue_du_mois(mois)? else { continue };
-        out.extend(cachets_de_la_saisie(ctx, compagnie, &data, cle, &absence)?);
+        out.extend(cachets_de_la_saisie(ctx, &data, cle, &absence)?);
     }
     Ok(out)
 }
@@ -1112,19 +1112,19 @@ pub struct CachetPaye {
     pub taux: Option<crate::ligne::TauxDeLigne>,
 }
 
-fn cachets_de_la_saisie(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, cle: &IdSalarie, absence: &Periode) -> R<Vec<CachetPaye>> {
+fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, cle: &IdSalarie, absence: &Periode) -> R<Vec<CachetPaye>> {
     let mut out = Vec::new();
     for (i, e) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements) {
         if e.salarie.as_ref() != Some(cle) {
             continue;
         }
-        out.extend(cachets_de_l_engagement(ctx, compagnie, data.mois, i, e, absence)?);
+        out.extend(cachets_de_l_engagement(ctx, data.mois, i, e, absence)?);
     }
     Ok(out)
 }
 
 /// Les lignes de l'engagement `e` (de rang `i` dans `mois`) datees d'un jour de l'`absence`.
-fn cachets_de_l_engagement(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, i: crate::saisie::RangDansLeMois, e: &crate::saisie::Carte, absence: &Periode) -> R<Vec<CachetPaye>> {
+fn cachets_de_l_engagement(ctx: &Contexte, mois: Mois, i: crate::saisie::RangDansLeMois, e: &crate::saisie::Carte, absence: &Periode) -> R<Vec<CachetPaye>> {
     let mut out = Vec::new();
     for (j, l) in crate::ligne::RangDeLigne::de_chacun(e.lignes()) {
         // Une ligne qui ne paie rien n'est pas un jour paye (`LignePaie::paie`).
@@ -1135,7 +1135,7 @@ fn cachets_de_l_engagement(ctx: &Contexte, compagnie: &crate::variables::Variabl
         if dedans.is_empty() {
             continue;
         }
-        let r = compagnie.rubrique(l.rubrique(), &ctx.lue_au)?;
+        let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
         out.push(CachetPaye {
             mois,
             engagement: i,
@@ -1176,7 +1176,7 @@ pub fn avertir_les_jours_payes(ctx: &Contexte, compagnie: &crate::variables::Var
         let mut siens_avis = Vec::new();
         for imp in siens.iter().filter(|imp| e.salarie.as_ref() == Some(imp.salarie())) {
             let Some(absence) = absence(imp)? else { continue };
-            for c in cachets_de_l_engagement(ctx, compagnie, data.mois, i, e, &absence)? {
+            for c in cachets_de_l_engagement(ctx, data.mois, i, e, &absence)? {
                 siens_avis.push(avertir_un_jour_paye(imp, &c, &absence)?);
             }
         }

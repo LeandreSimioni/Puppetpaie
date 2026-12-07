@@ -44,8 +44,8 @@ fn borne_courte(j: Option<Jour>) -> String {
 }
 
 /// Le libelle d'une rubrique au catalogue, et son unite.
-fn libelle(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, code: &droit::catalogue::CodeDeRubrique) -> R<(String, Unite)> {
-    let r = compagnie.rubrique(code, &ctx.lue_au)?;
+fn libelle(ctx: &Contexte, code: &droit::catalogue::CodeDeRubrique) -> R<(String, Unite)> {
+    let r = ctx.lu.catalogues()?.rubrique(code, &ctx.lue_au)?;
     Ok((r.libelle, r.unite))
 }
 
@@ -134,10 +134,10 @@ fn ou_rien<'a, T>(x: Option<&'a T>, rien: &'a T) -> &'a T {
 /// CE QUI A CHANGE d'une saisie a l'autre, en mots, dans l'ordre ou l'on lit un engagement : les bornes, chaque ligne
 /// (son nombre, son taux, ses jours, son lieu), puis les autres clauses ; chaque terme qui change a une date (« À partir
 /// du 01/09 : Salaire mensuel : … → … ») ; et les faits de chaque mois suivant d'un contrat qui deborde.
-pub fn changements(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, avant: Option<&Saisie>, apres: Option<&Saisie>) -> R<Vec<String>> {
+pub fn changements(ctx: &Contexte, avant: Option<&Saisie>, apres: Option<&Saisie>) -> R<Vec<String>> {
     let vide = Saisie::default();
     let (a, b) = (ou_rien(avant, &vide), ou_rien(apres, &vide));
-    let mut out = changements_du_mois(ctx, compagnie, &a.carte, &b.carte)?;
+    let mut out = changements_du_mois(ctx, &a.carte, &b.carte)?;
     // Les termes au `jour` : ceux du premier mois, et chaque avenant venu jusqu'a lui.
     let au = |s: &Saisie, jour: &Jour| {
         let mut c = s.carte.du_groupe(&[Groupe::Terme]);
@@ -168,7 +168,7 @@ pub fn changements(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, avant: Op
             }
             c
         };
-        for c in changements_du_mois(ctx, compagnie, &tels(a), &tels(b))? {
+        for c in changements_du_mois(ctx, &tels(a), &tels(b))? {
             out.push(format!("À partir du {} : {}", jour.jj_mm(), c));
         }
     }
@@ -177,7 +177,7 @@ pub fn changements(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, avant: Op
     mois.dedup();
     let rien = Carte::default();
     for m in mois {
-        for c in changements_du_mois(ctx, compagnie, ou_rien(a.faits.get(m), &rien), ou_rien(b.faits.get(m), &rien))? {
+        for c in changements_du_mois(ctx, ou_rien(a.faits.get(m), &rien), ou_rien(b.faits.get(m), &rien))? {
             out.push(format!("En {} : {}", m.libelle(Graphie::Accentuee), c));
         }
     }
@@ -236,9 +236,9 @@ pub fn termes_changes(convenue: &Saisie, presente: &Saisie) -> Vec<TermeChange> 
 /// CE QUI A CHANGE DEPUIS LA VERSION `n` de l'engagement valide `v` jusqu'a son present, en mots (`changements`) : ce
 /// que dit la frise, et ce que dit le renvoi des documents partis sur la version `n`. Vide si `n` est le present ; une
 /// version que l'engagement n'a pas se refuse.
-pub fn depuis(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, n: crate::stock::VersionDeLEngagement) -> R<Vec<String>> {
+pub fn depuis(ctx: &Contexte, v: &Valide, n: crate::stock::VersionDeLEngagement) -> R<Vec<String>> {
     match (v.version_numero(n), &v.objet().brut.valide) {
-        (Some(passee), Some(present)) if v.version() != Some(n) => changements(ctx, compagnie, passee.saisie(), present.saisie.as_ref()),
+        (Some(passee), Some(present)) if v.version() != Some(n) => changements(ctx, passee.saisie(), present.saisie.as_ref()),
         (Some(_), Some(_)) => Ok(Vec::new()),
         (None, _) | (Some(_), None) => Err(socle::refus!(
             "Un document parti nomme la version {} d'un engagement validé qui ne l'a pas : le signaler au développeur.",
@@ -247,7 +247,7 @@ pub fn depuis(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, n:
     }
 }
 
-fn changements_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a: &Carte, b: &Carte) -> R<Vec<String>> {
+fn changements_du_mois(ctx: &Contexte, a: &Carte, b: &Carte) -> R<Vec<String>> {
     let mut out = Vec::new();
     let (ca, cb) = (a.contrat()?, b.contrat()?);
     let (debut, fin) = (|c: Option<PeriodeOuverte>| c.map(|c| c.debut()), |c: Option<PeriodeOuverte>| c.and_then(|c| c.fin()));
@@ -268,7 +268,7 @@ fn changements_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a: &C
         }
     }
     for c in vues {
-        let (lib, unite) = libelle(ctx, compagnie, &c)?;
+        let (lib, unite) = libelle(ctx, &c)?;
         let xs: Vec<&LignePaie> = la.iter().filter(|l| code(l) == c).collect();
         let ys: Vec<&LignePaie> = lb.iter().filter(|l| code(l) == c).collect();
         for k in 0..xs.len().max(ys.len()) {
@@ -414,7 +414,7 @@ pub fn frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, dep
             .collect();
         partis.dedup();
         // La premiere version n'a rien d'avant quoi changer.
-        let changes: Vec<_> = precedente.map(|p| changements(ctx, compagnie, p.and_then(|p| p.saisie()), x.and_then(|x| x.saisie()))).transpose()?.into_iter().flatten().collect();
+        let changes: Vec<_> = precedente.map(|p| changements(ctx, p.and_then(|p| p.saisie()), x.and_then(|x| x.saisie()))).transpose()?.into_iter().flatten().collect();
         let titre_dit = match n {
             Some(n) => format!("Version {}", n),
             None => "Version".to_string(),

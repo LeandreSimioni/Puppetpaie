@@ -1576,9 +1576,9 @@ fn rappels_obligations(st: &Etat) -> R<Vec<Echeance>> {
     // la colonne du mois la montre.
     let mois = st.aujourdhui.mois_civil();
     let precedent = mois.precedent();
-    let mut fins = crate::imprevus::fins_en_retard_avant(st.ctx, st.compagnie, precedent, st.aujourdhui)?;
+    let mut fins = crate::imprevus::fins_en_retard_avant(st.ctx, precedent, st.aujourdhui)?;
     for m in [precedent, mois] {
-        fins.extend(crate::imprevus::fins_a_signaler(st.ctx, st.compagnie, m, st.aujourdhui)?);
+        fins.extend(crate::imprevus::fins_a_signaler(st.ctx, m, st.aujourdhui)?);
     }
     for f in fins.into_iter().filter_map(FinASignaler::lue) {
         if f.contrat.fin() > st.aujourdhui {

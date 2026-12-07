@@ -891,7 +891,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let SansCharge {} = charge.lire()?;
             en_json(arrets(ctx, compagnie)?)
         }
-        Route::FinsDeContrat => en_json(fins_de_contrat(ctx, compagnie, charge.lire()?)?),
+        Route::FinsDeContrat => en_json(fins_de_contrat(ctx, charge.lire()?)?),
         Route::ArretEnregistrer => {
             let c: ChargeArretEnregistrer = charge.lire()?;
             let mut r = arret_enregistrer(ctx, compagnie, &c)?;
@@ -2609,8 +2609,8 @@ fn fin_contrat_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: 
 }
 
 /// `fctu.FinDeContrat` que le signalement declarera, batie sur la saisie (`fin-contrat-signaler`).
-fn fin_de_contrat_declaree(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, contrat: &Periode, mois: Mois) -> R<declarations::fctu::FinDeContrat> {
-    let manque = ce_qui_manque(ctx, compagnie, e, contrat)?;
+fn fin_de_contrat_declaree(ctx: &Contexte, e: &Carte, contrat: &Periode, mois: Mois) -> R<declarations::fctu::FinDeContrat> {
+    let manque = ce_qui_manque(ctx, e, contrat)?;
     let e = &fin_au_terme(e)?;
     if !manque.is_empty() {
         let liste: Vec<String> = manque.iter().map(phrase_du_manque).collect();
@@ -2656,7 +2656,7 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let (saisie, paies) = validees(ctx, compagnie, mois)?;
     let cle = cle_du_nom(ctx, &c.salarie)?;
     let (rang, e, contrat) = engagement_qui_finit(&saisie, &cle, salarie, mois)?;
-    let fin = fin_de_contrat_declaree(ctx, compagnie, &e, &contrat, mois)?;
+    let fin = fin_de_contrat_declaree(ctx, &e, &contrat, mois)?;
     // LE SIGNALEMENT ATTEND, COMME LA DSN, les paies de son salarie qu'une mise a jour change : il declarerait ce
     // qu'elles disaient avant. La piece partie, refaite pour se lire, est ce qui est parti.
     if !refaire {
@@ -2735,7 +2735,7 @@ fn fin_a_signaler(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Charge
     let saisie = VueDuMois { engagements: valides, ..saisie };
     let cle = cle_du_nom(ctx, &c.salarie)?;
     let (_, e, contrat) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), c.mois)?;
-    let fin = fin_de_contrat_declaree(ctx, compagnie, &e, &contrat, c.mois)?;
+    let fin = fin_de_contrat_declaree(ctx, &e, &contrat, c.mois)?;
     crate::etapes::refuser_si_des_paies_attendent(ctx, compagnie, c.mois, &journal.departs, &etats, &|s| *s == cle, "Le signalement de fin de contrat")?;
     if c.remplace.is_some() { Ok(()) } else { refuser_si_fin_signalee(&journal.lignes, &cle, &fin.fin) }
 }
@@ -3045,7 +3045,7 @@ pub(crate) fn phrase_du_manque(m: &Manque) -> String {
 }
 
 /// Ce que dit la loi du preavis d'une rupture, et la convention a cote (`moteur preavis`), pour la case « Préavis ».
-fn preavis_dit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, contrat: &Periode) -> R<String> {
+fn preavis_dit(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<String> {
     let anciennete = contrat.anciennete();
     let motif = e.motif_rupture;
     let cdd = !nature_de(e)?.duree_indeterminee;
@@ -3063,7 +3063,7 @@ fn preavis_dit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, co
     // Ce que dit la convention, a cote, par le moteur (le calcul de `moteur preavis`) ; pas pour un motif sans preavis
     // ni pour la rupture d'un CDD par le salarie (L1243-2), que la convention du licenciement ne regle pas.
     if !duree.is_some_and(|m| m.est_nul()) && regle.is_none() {
-        let tout = engagement::preavis(ctx, compagnie, e, contrat, motif)?;
+        let tout = engagement::preavis(ctx, e, contrat, motif)?;
         let hors_la_loi = tout.duree.as_ref().filter(|d| d.source != engagement::solde::SourceDuPreavis::Loi);
         if let (Some(conv), Some(d)) = (tout.convention, hors_la_loi) {
             dit.push_str(&format!(" {} en donne {} : c'est elle qui s'applique.", d.qui(), socle::grandeurs::ecrit::texte::dit(conv)));
@@ -3077,7 +3077,7 @@ fn preavis_dit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, co
 }
 
 /// Ce qu'un signalement exige et que la saisie ne dit pas encore, un manque par case de la carte (`Manque`).
-fn ce_qui_manque(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, contrat: &Periode) -> R<Vec<Manque>> {
+fn ce_qui_manque(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<Vec<Manque>> {
     let e = &fin_au_terme(e)?;
     let mut manques = Vec::new();
     match e.motif_rupture {
@@ -3105,7 +3105,7 @@ technique DSN p. 275). Le signalement ne s'écrit pas sans elle.",
         None => manques.push(manque(
             "preavis",
             "Préavis",
-            format!("le préavis de la rupture, ses dates s'il y en a un, ou « pas de clause de préavis ». {}", preavis_dit(ctx, compagnie, e, contrat)?),
+            format!("le préavis de la rupture, ses dates s'il y en a un, ou « pas de clause de préavis ». {}", preavis_dit(ctx, e, contrat)?),
             "Le bloc S21.G00.63 est obligatoire dans un signalement de fin de contrat (cardinalité 1,*) : même sans préavis, il \
 se déclare, avec le type « 90 - pas de clause de préavis applicable ».",
         )),
@@ -3242,7 +3242,7 @@ impl FinASignaler {
 /// Les contrats qui finissent dans `mois` et dont la fin SE SIGNALE, chacun avec
 /// son obligation (`obligations::de_la_fin`) comptee au jour `aujourdhui`. UN SEUL ENDROIT : la route `fins-de-contrat` (la
 /// colonne du mois) et les rappels de l'ouverture (`rappels`) la lisent.
-pub(crate) fn fins_a_signaler(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, aujourdhui: Jour) -> R<Vec<FinASignaler>> {
+pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R<Vec<FinASignaler>> {
     // Un signalement de fin ne se doit que pour un engagement valide, lu tel qu'il est ecrit (`tels_qu_ecrits`) : un
     // brouillon ne part pas, et ce qui ne fait que lire ne recalcule rien. Un mois sans saisie n'a aucune fin.
     let saisie = engagement::stock::vue_du_mois(&ctx.racine, mois)?;
@@ -3295,7 +3295,7 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         if !nat.signalement_fctu(e.motif_rupture, droit::natures::ConnuDeLaDsn::du_contrat(contrat.debut(), mois)) {
             continue;
         }
-        let a_saisir = ce_qui_manque(ctx, compagnie, e, &contrat)?;
+        let a_saisir = ce_qui_manque(ctx, e, &contrat)?;
         // LE DELAI ET OU ON EN EST (`obligations::de_la_fin`).
         let obligation = crate::obligations::de_la_fin(ctx, Some(&salarie), contrat.fin(), &journal.lignes, aujourdhui)?;
         // Due : il manque de quoi signaler, ou le delai court. Sa pastille : celle du delai passe
@@ -3351,9 +3351,9 @@ fn fin_a_corriger(e: &Carte, mois: Mois, a_corriger: Manque) -> FinASignaler {
 }
 
 /// La route `fins-de-contrat`.
-fn fins_de_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeMois) -> R<ReponseFins> {
-    let mut fins = fins_en_retard_avant(ctx, compagnie, c.mois, ctx.aujourdhui)?;
-    fins.extend(fins_a_signaler(ctx, compagnie, c.mois, ctx.aujourdhui)?);
+fn fins_de_contrat(ctx: &Contexte, c: ChargeMois) -> R<ReponseFins> {
+    let mut fins = fins_en_retard_avant(ctx, c.mois, ctx.aujourdhui)?;
+    fins.extend(fins_a_signaler(ctx, c.mois, ctx.aujourdhui)?);
     // Ce que l'ecran lit de chaque fin : qui, quelle nature, quel jour (et le mois d'une fin d'un mois passe), et son
     // contrat ; d'une carte a corriger, qui et ou.
     for f in &mut fins {
@@ -3397,11 +3397,11 @@ const MOIS_EN_ARRIERE: socle::date::Duree<socle::date::EnMois> =socle::date::Dur
 /// et sa date butoir passee. Une echeance manquee reste due -- le signalement se fait « dans les cinq jours ouvres qui
 /// suivent la survenance de la fin du contrat » (`obligations::de_la_fin`, `obligations-base.json`) -- et elle se dit sur
 /// le mois qu'on regarde, pas seulement sur celui ou le contrat a fini.
-pub(crate) fn fins_en_retard_avant(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, aujourdhui: Jour) -> R<Vec<FinASignaler>> {
+pub(crate) fn fins_en_retard_avant(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R<Vec<FinASignaler>> {
     let mut out = Vec::new();
     // Du plus ancien au mois d'avant.
     for m in mois.avant(MOIS_EN_ARRIERE)?.jusqu_a(mois.precedent()) {
-        out.extend(fins_a_signaler(ctx, compagnie, m, aujourdhui)?.into_iter().filter(|f| matches!(f, FinASignaler::Lue(l) if l.du && l.en_retard)));
+        out.extend(fins_a_signaler(ctx, m, aujourdhui)?.into_iter().filter(|f| matches!(f, FinASignaler::Lue(l) if l.du && l.en_retard)));
     }
     Ok(out)
 }

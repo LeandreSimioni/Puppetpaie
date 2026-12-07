@@ -131,8 +131,8 @@ pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
 /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE QUI VISENT LA CARTE `carte` (`droit::clauses::heures_supplementaires_de_la_semaine`) :
 /// celles de l'annexe de la fiche Employeur, pour un salarie que sa carte dit technicien ou administratif, comme la
 /// majoration d'amplitude (`amplitude::regle`). Une carte payee au mois a les siennes (`lignes`). `None` : aucune.
-fn regle_de_la_semaine(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, carte: &Carte) -> R<Option<droit::clauses::HeuresSupplementairesDeLaSemaine>> {
-    let (mensuelle, statut, _) = crate::proposees::lu_sur_la_carte(ctx, compagnie, carte)?;
+fn regle_de_la_semaine(ctx: &Contexte, carte: &Carte) -> R<Option<droit::clauses::HeuresSupplementairesDeLaSemaine>> {
+    let (mensuelle, statut, _) = crate::proposees::lu_sur_la_carte(ctx, carte)?;
     if mensuelle == Some(true) {
         return Ok(None);
     }
@@ -177,7 +177,7 @@ pub struct DeLaSemaine {
 ///   les deux. Une ligne `AMPLITUDE_DEDUITE`, sous la premiere ligne des heures supplementaires.
 pub fn de_la_semaine(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, cartes: &[Carte], rang: RangDansLeMois, lignes: &[(&crate::LignePaie, &droit::catalogue::Rubrique)], mois: Mois) -> R<Option<DeLaSemaine>> {
     let carte = rang.dans(cartes).ok_or_else(|| socle::refus!("La carte {} n'est pas dans son mois : le signaler au développeur.", rang))?;
-    let Some(s) = regle_de_la_semaine(ctx, compagnie, carte)? else { return Ok(None) };
+    let Some(s) = regle_de_la_semaine(ctx, carte)? else { return Ok(None) };
     let Some(salarie) = carte.salarie.as_ref() else { return Ok(None) };
     let loi = droit::heures_en_plus::loi_de_la_semaine()?;
     let siens = crate::amplitude::par_jour(lignes);
@@ -186,7 +186,7 @@ pub fn de_la_semaine(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
     }
     let deduite = s.amplitude_deduite;
     let sienne = PaieDeLaSemaine { debut: carte.debut, mois, rang };
-    let a = if deduite { crate::amplitude::regle(ctx, compagnie, carte)? } else { None };
+    let a = if deduite { crate::amplitude::regle(ctx, carte)? } else { None };
     let mut apports = apports_des_jours(sienne, &siens, a.as_ref())?;
     let lundis: std::collections::BTreeSet<Jour> = apports.iter().map(|x| x.lundi).collect();
     for x in des_autres(ctx, compagnie, cartes, rang, salarie, mois, &lundis, deduite)? {
@@ -250,7 +250,7 @@ fn des_autres(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagn
         if i == rang || c.valide.is_none() || c.salarie.as_ref() != Some(salarie) {
             continue;
         }
-        out.extend(apports_saisis(ctx, compagnie, c, PaieDeLaSemaine { debut: c.debut, mois, rang: i }, deduite)?);
+        out.extend(apports_saisis(ctx, c, PaieDeLaSemaine { debut: c.debut, mois, rang: i }, deduite)?);
     }
     let mut les_mois = std::collections::BTreeSet::new();
     for l in lundis {
@@ -259,7 +259,7 @@ fn des_autres(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagn
     les_mois.remove(&mois);
     for m in les_mois {
         for (i, c) in RangDansLeMois::de_chacun(crate::etats::cartes_validees(compagnie, m, salarie)?) {
-            out.extend(apports_saisis(ctx, compagnie, &c, PaieDeLaSemaine { debut: c.debut, mois: m, rang: i }, deduite)?);
+            out.extend(apports_saisis(ctx, &c, PaieDeLaSemaine { debut: c.debut, mois: m, rang: i }, deduite)?);
         }
     }
     Ok(out)
@@ -267,8 +267,8 @@ fn des_autres(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagn
 
 /// Les apports de la carte `c`, celle de la paie `paie`, de ses lignes telles qu'elle les saisit, au tarif que son calcul
 /// leur donne (`lignes_au_tarif`), chacune a sa rubrique du jour ou elle l'ecrit (`amplitude::par_jour`).
-fn apports_saisis(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, c: &Carte, paie: PaieDeLaSemaine, deduite: bool) -> R<Vec<Apport>> {
-    let au_tarif = crate::lignes_au_tarif(ctx, compagnie, c.lignes(), paie.mois)?;
+fn apports_saisis(ctx: &Contexte, c: &Carte, paie: PaieDeLaSemaine, deduite: bool) -> R<Vec<Apport>> {
+    let au_tarif = crate::lignes_au_tarif(ctx, c.lignes(), paie.mois)?;
     // Aucune ligne qui prenne le tarif de la convention : les lignes telles que la carte les saisit.
     let lignes = match au_tarif.as_deref() {
         Some(l) => l,
@@ -276,10 +276,10 @@ fn apports_saisis(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCom
     };
     let mut rubriques = Vec::with_capacity(lignes.len());
     for l in lignes {
-        rubriques.push(compagnie.rubrique(l.rubrique(), &l.jour_de_sa_rubrique(paie.mois))?);
+        rubriques.push(ctx.lu.catalogues()?.rubrique(l.rubrique(), &l.jour_de_sa_rubrique(paie.mois))?);
     }
     let avec: Vec<(&crate::LignePaie, &droit::catalogue::Rubrique)> = lignes.iter().zip(&rubriques).collect();
-    let a = if deduite { crate::amplitude::regle(ctx, compagnie, c)? } else { None };
+    let a = if deduite { crate::amplitude::regle(ctx, c)? } else { None };
     apports_des_jours(paie, &crate::amplitude::par_jour(&avec), a.as_ref())
 }
 
@@ -432,9 +432,9 @@ pub(crate) struct Suites {
 ///   INFERENCE, ecrite comme telle, ce qu'on en retire de plus : ce que ses autres cotisations salariales, a leur taux
 ///   moyen sur le brut, laissent apres la reduction (la fiche n'en montre aucune).
 pub(crate) fn apres_les_cotisations(
-    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, bar: &droit::forme_bareme::Pile, lb: &[LigneBrut], lignes: &[LigneCotisation], brut: Montant, abattue_csg: Montant, tot_pat: Montant, deja: impl FnOnce() -> R<Montant>,
+    ctx: &Contexte, bar: &droit::forme_bareme::Pile, lb: &[LigneBrut], lignes: &[LigneCotisation], brut: Montant, abattue_csg: Montant, tot_pat: Montant, deja: impl FnOnce() -> R<Montant>,
 ) -> R<Option<Suites>> {
-    let regles = compagnie.regles()?;
+    let regles = ctx.lu.regles()?;
     let mut remuneration = Montant::ZERO;
     for l in lb {
         let regle = regles.de(&l.code);

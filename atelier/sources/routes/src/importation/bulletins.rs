@@ -76,7 +76,6 @@ use socle::texte::euros;
 use import::attestes::{Atteste, BlocDImport, Registre, Reste};
 use engagement::importe::{Attestation, CleDePaieVersee, ContratAtteste, ContratLu, PaieLue, PaieVersee};
 use engagement::numeros::NumeroContrat;
-use engagement::variables::variables_de_la_compagnie;
 use droit::catalogue::Catalogues;
 use crate::import::{self as ri, ACreer, Apercu, SpectacleDesPieces};
 use droit::contexte::IdSalarie;
@@ -562,8 +561,7 @@ fn trier_et_lire(
     }
     let mut lus = gardes;
     lus.sort_by(|a, b| (a.b.periode.fin(), a.b.periode.debut(), a.fichier, a.page).cmp(&(b.b.periode.fin(), b.b.periode.debut(), b.fichier, b.page)));
-    let compagnie = variables_de_la_compagnie(&ctx.racine);
-    compter(&mut lus, compagnie.catalogues());
+    compter(&mut lus, ctx.lu.catalogues());
 
     // Les DSN et AEM de la compagnie, copiees la ou `apercu_lu` les lit, sous le nom de leur copie (`nom_copie`).
     // Un nom deja pris recoit un rang devant.
@@ -1237,7 +1235,7 @@ fn trier_et_lire(
             pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort, raison, infos });
             continue;
         }
-        let lignes = match lignes_imprimees(&l.b, compagnie.catalogues())? {
+        let lignes = match lignes_imprimees(&l.b, ctx.lu.catalogues())? {
             Ok(x) => x,
             Err(raison) => {
                 pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::Incomplet, raison, infos });

@@ -27,7 +27,6 @@
 
 use std::collections::BTreeMap;
 
-use crate::variables::VariablesDeLaCompagnie;
 use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Rubrique};
 use droit::clauses;
 use droit::contexte::Contexte;
@@ -208,8 +207,8 @@ fn employees<'c>(ctx: &Contexte, cat: &'c [Rubrique], mensuelle: Option<bool>, s
 /// Les rubriques que la nature (`mensuelle` : payee au mois ; `None` : pas encore dite), le statut et le metier de la
 /// paie (`droit::emplois::metier_paye` ; `None` : pas encore dits) d'un engagement prennent, au catalogue de la
 /// compagnie a `jour` ; `dans_les_paies` : combien de lignes de ses paies portent chacune (`lignes_par_rubrique`).
-pub fn proposees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mensuelle: Option<bool>, statut: Option<droit::fiche::Statut>, metier: Option<&droit::emplois::Metier>, jour: &Jour, dans_les_paies: &RubriquesDesPaies) -> R<Proposees> {
-    let cat = compagnie.catalogue(jour)?;
+pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::fiche::Statut>, metier: Option<&droit::emplois::Metier>, jour: &Jour, dans_les_paies: &RubriquesDesPaies) -> R<Proposees> {
+    let cat = ctx.lu.catalogues()?.au(jour)?;
     let Employees { saisissables, employees, prevues, par_defaut } = employees(ctx, &cat, mensuelle, statut, metier, jour)?;
     let au_mois = mensuelle == Some(true);
     // Ce que la compagnie a decoche passe sous la barre.
@@ -231,21 +230,21 @@ pub fn proposees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mensuelle: 
 
 /// LES RUBRIQUES QUE CE GENRE DE CARTE EMPLOIE (`employees`), au metier `metier` et a son statut, quelle que soit sa
 /// nature : celles que la convention prevoit pour lui en tete, puis les autres dans l'ordre du catalogue.
-pub fn que_ce_genre_de_carte_emploie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, statut: Option<droit::fiche::Statut>, metier: Option<&droit::emplois::Metier>, jour: &Jour) -> R<Vec<CodeDeRubrique>> {
-    let cat = compagnie.catalogue(jour)?;
+pub fn que_ce_genre_de_carte_emploie(ctx: &Contexte, statut: Option<droit::fiche::Statut>, metier: Option<&droit::emplois::Metier>, jour: &Jour) -> R<Vec<CodeDeRubrique>> {
+    let cat = ctx.lu.catalogues()?.au(jour)?;
     Ok(employees(ctx, &cat, None, statut, metier, jour)?.employees.into_iter().map(|r| r.code.clone()).collect())
 }
 
 /// Ce qu'une carte qui ne se calcule pas encore lit sur sa saisie, comme la paie le lira : sa nature si elle la dit ; son
 /// metier, sinon celui de la fiche de son salarie ; son statut ecrit, sinon celui de son metier, sinon celui de la fiche
 /// de son salarie.
-pub(crate) fn lu_sur_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, carte: &Carte) -> R<(Option<bool>, Option<droit::fiche::Statut>, Option<droit::emplois::Metier>)> {
+pub(crate) fn lu_sur_la_carte(ctx: &Contexte, carte: &Carte) -> R<(Option<bool>, Option<droit::fiche::Statut>, Option<droit::emplois::Metier>)> {
     let mensuelle = match carte.nature {
         Some(n) => Some(n.proprietes()?.mensuelle()),
         None => None,
     };
     let fiche = carte.salarie.as_ref().and_then(|c| ctx.salaries.get(c));
-    let lu = carte.metier_lu(compagnie)?;
+    let lu = carte.metier_lu(&ctx.lu)?;
     let metier = droit::emplois::metier_paye(lu.as_ref(), fiche.and_then(|f| f.code_emploi_ft.dite()))?;
     let du_metier = lu.as_ref().map(droit::emplois::Metier::statut);
     let de_la_fiche = fiche.and_then(|f| f.statut.dite()).copied();
@@ -255,15 +254,15 @@ pub(crate) fn lu_sur_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
 
 /// Les rubriques d'une carte qui ne se calcule pas encore, lues sur sa saisie (`lu_sur_la_carte`) ; `dans_les_paies` :
 /// comme `proposees`.
-pub fn de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, carte: &Carte, jour: &Jour, dans_les_paies: &RubriquesDesPaies) -> R<Proposees> {
-    let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, compagnie, carte)?;
-    proposees(ctx, compagnie, mensuelle, statut, metier.as_ref(), jour, dans_les_paies)
+pub fn de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour, dans_les_paies: &RubriquesDesPaies) -> R<Proposees> {
+    let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, carte)?;
+    proposees(ctx, mensuelle, statut, metier.as_ref(), jour, dans_les_paies)
 }
 
 /// La rubrique d'une ligne neuve d'une carte qui ne se calcule pas encore, lue sur sa saisie (`lu_sur_la_carte`).
-pub fn par_defaut_de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, carte: &Carte, jour: &Jour) -> R<Option<CodeDeRubrique>> {
-    let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, compagnie, carte)?;
-    let cat = compagnie.catalogue(jour)?;
+pub fn par_defaut_de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour) -> R<Option<CodeDeRubrique>> {
+    let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, carte)?;
+    let cat = ctx.lu.catalogues()?.au(jour)?;
     Ok(employees(ctx, &cat, mensuelle, statut, metier.as_ref(), jour)?.par_defaut.map(|r| r.code.clone()))
 }
 
@@ -273,9 +272,9 @@ pub fn par_defaut_de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
 /// elles n'en portent qu'une et que la carte l'emploie ; sinon celle d'une ligne neuve de la carte
 /// (`par_defaut_de_la_carte`) ; `None` : la carte n'en propose aucune, et la ligne ne nait pas. Un dernier contrat qui en
 /// porte plusieurs ne dit pas laquelle reprendre : la carte propose alors la sienne.
-pub fn de_la_premiere_ligne(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, carte: &Carte, jour: &Jour, du_dernier: &[CodeDeRubrique]) -> R<Option<CodeDeRubrique>> {
-    let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, compagnie, carte)?;
-    let cat = compagnie.catalogue(jour)?;
+pub fn de_la_premiere_ligne(ctx: &Contexte, carte: &Carte, jour: &Jour, du_dernier: &[CodeDeRubrique]) -> R<Option<CodeDeRubrique>> {
+    let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, carte)?;
+    let cat = ctx.lu.catalogues()?.au(jour)?;
     let e = employees(ctx, &cat, mensuelle, statut, metier.as_ref(), jour)?;
     let de_travail: Vec<&Rubrique> = cat.iter().filter(|r| du_dernier.contains(&r.code) && r.nature == droit::catalogue::NatureDeRubrique::Salaire).collect();
     if let [une] = de_travail.as_slice() {

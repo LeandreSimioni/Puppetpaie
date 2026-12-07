@@ -8,7 +8,6 @@
 //! `noms_des_conventions` et `controler_fiche`.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use serde::{Deserialize, Serialize};
@@ -255,21 +254,22 @@ impl CodeEmploi {
         &self.0
     }
 
-    /// SON METIER, le seul chemin : celui que la compagnie a cree (`config/metiers-crees.json` sous `racine`), sinon celui
-    /// du catalogue, sinon celui de la nomenclature, qui a tous les codes. Un metier cree qui n'est pas dans les metiers
-    /// de la compagnie se refuse en disant ou le creer. Celui qu'un engagement a choisi se lit par
-    /// `metier_tel_que_choisi`, qui passe par ici quand il ne porte pas sa ligne.
-    pub fn metier(&self, racine: &Path) -> R<Metier> {
+    /// SON METIER, le seul chemin : celui que la compagnie a cree (ses metiers crees, que `lu` porte), sinon celui du
+    /// catalogue, sinon celui de la nomenclature, qui a tous les codes. Un metier cree qui n'est pas dans les metiers de
+    /// la compagnie se refuse en disant ou le creer ; des metiers crees qui ne se lisent pas ne refusent qu'un code cree.
+    /// Celui qu'un engagement a choisi se lit par `metier_tel_que_choisi`, qui passe par ici quand il ne porte pas sa
+    /// ligne.
+    pub fn metier(&self, lu: &crate::contexte::LuDeLaCompagnie) -> R<Metier> {
         if self.numero_cree().is_none() {
             return self.du_catalogue_ou_de_la_nomenclature();
         }
-        let crees = metiers_crees(racine)?;
+        let crees = lu.metiers_crees.as_deref().map_err(Clone::clone)?;
         let Some(m) = crees.iter().find(|m| m.code == *self) else {
             return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Metiers)
                 .refus(socle::echec::Classe::Manque, format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
         };
         // Le calcul qui lit un metier cree depend de ce qu'il dit : son fichier se note dans l'empreinte de la paie.
-        socle::fichiers::noter_si_besoin(&METIERS_CREES.dans(racine));
+        socle::fichiers::noter_si_besoin(&METIERS_CREES.dans(&lu.racine));
         Ok(m.metier())
     }
 
@@ -278,10 +278,10 @@ impl CodeEmploi {
     /// quand elle est celle de ce code ; sinon ce que le code nomme aujourd'hui (`metier`) : un metier du catalogue ou de
     /// la nomenclature, ou un metier cree qu'aucune ligne choisie ne porte encore (une carte ecrite avant qu'elle
     /// s'ecrive, une carte qui vient de le choisir).
-    pub fn metier_tel_que_choisi(&self, choisie: Option<&MetierCree>, racine: &Path) -> R<Metier> {
+    pub fn metier_tel_que_choisi(&self, choisie: Option<&MetierCree>, lu: &crate::contexte::LuDeLaCompagnie) -> R<Metier> {
         match choisie.filter(|m| m.code == *self) {
             Some(m) => Ok(m.metier()),
-            None => self.metier(racine),
+            None => self.metier(lu),
         }
     }
 
@@ -1613,24 +1613,24 @@ impl MetierCree {
 
 /// La faute d'un fichier des metiers crees qui ne se lit pas : une phrase de l'onglet Metiers (`routes::metiers`), sans
 /// chemin ; le fichier, `METIERS_CREES`.
-const CREES_ILLISIBLES: &str = "Les métiers créés par la compagnie ne se lisent pas : leur fichier a été changé à la main ; le remettre tel que le logiciel l'a écrit.";
+pub const CREES_ILLISIBLES: &str = "Les métiers créés par la compagnie ne se lisent pas : leur fichier a été changé à la main ; le remettre tel que le logiciel l'a écrit.";
 
-/// LA SEULE LECTURE de `config/metiers-crees.json` sous `racine` : aucun sans le fichier. Chaque code est celui d'un
-/// metier cree, une seule fois ; le code qu'il fait declarer est de la nomenclature, et il en a un si et seulement si sa
-/// fiche dit une annexe (un emploi permanent n'en declare aucun). Un fichier qui ne se lit pas, ou qui ne tient pas cela,
-/// est `Classe::Illisible` : une lecture le passe et le dit (`routes::metiers`).
-pub fn metiers_crees(racine: &Path) -> R<Vec<MetierCree>> {
-    let illisible = |e: socle::echec::Echec| e.reclasser(socle::echec::Classe::Illisible);
-    let Some(lus) = socle::forme::partagee::<MetiersCrees>(&METIERS_CREES.dans(racine), CREES_ILLISIBLES).map_err(illisible)? else { return Ok(Vec::new()) };
-    let mut vus = std::collections::BTreeSet::new();
-    for m in &lus.metiers {
-        let declare_hors_nomenclature = m.code_declare.as_ref().is_some_and(|c| c.numero_cree().is_some() || c.propre_au_catalogue());
-        let declare_selon_l_annexe = m.code_declare.is_some() == m.fiche.annexe.is_some();
-        if m.code.numero_cree().is_none() || declare_hors_nomenclature || !declare_selon_l_annexe || m.fiche.code_declare.is_some() || !vus.insert(m.code.clone()) {
-            return Err(illisible(socle::refus!("{} (métier {})", CREES_ILLISIBLES, m.code)));
+impl MetiersCrees {
+    /// SES METIERS, s'ils tiennent (`mur::metiers_crees`, la seule lecture du fichier) : chaque code est celui d'un
+    /// metier cree, une seule fois ; le code qu'il fait declarer est de la nomenclature, et il en a un si et seulement si
+    /// sa fiche dit une annexe (un emploi permanent n'en declare aucun). Sinon `Classe::Illisible` : une lecture le passe
+    /// et le dit (`routes::metiers`).
+    pub fn verifies(&self) -> R<Vec<MetierCree>> {
+        let mut vus = std::collections::BTreeSet::new();
+        for m in &self.metiers {
+            let declare_hors_nomenclature = m.code_declare.as_ref().is_some_and(|c| c.numero_cree().is_some() || c.propre_au_catalogue());
+            let declare_selon_l_annexe = m.code_declare.is_some() == m.fiche.annexe.is_some();
+            if m.code.numero_cree().is_none() || declare_hors_nomenclature || !declare_selon_l_annexe || m.fiche.code_declare.is_some() || !vus.insert(m.code.clone()) {
+                return Err(socle::refus!("{} (métier {})", CREES_ILLISIBLES, m.code).reclasser(socle::echec::Classe::Illisible));
+            }
         }
+        Ok(self.metiers.clone())
     }
-    Ok(lus.metiers.clone())
 }
 
 // ------------------------------------------------------------- l'interface

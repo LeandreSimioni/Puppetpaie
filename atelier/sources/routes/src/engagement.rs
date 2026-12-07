@@ -395,7 +395,7 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     // Les heures que la charge dit sur un jour d'un mois suivant celui ou la carte vit (`vit`, les changements appliques)
     // ne s'ecrivent pas : la reponse le dit (`engagement::ligne::heures_qui_ne_s_ecrivent_pas`). Elles se lisent avant que
     // les changements s'appliquent ; leur faute (une rubrique qui ne se lit pas) est celle que l'application dit d'abord.
-    let jours_aux_heures = changements.jours_aux_heures(compagnie, mois);
+    let jours_aux_heures = changements.jours_aux_heures(ctx.lu.catalogues()?, mois);
     let avec_les_heures_a_venir = |p: Phrase, vit: Mois| -> R<Phrase> {
         Ok(match engagement::ligne::heures_qui_ne_s_ecrivent_pas(jours_aux_heures.as_ref().map_err(Clone::clone)?, vit) {
             Some(n) => socle::phrase!("{} {}", p, n),
@@ -446,7 +446,7 @@ fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::Vari
     }
     let mut carte = Brouillon::de_la_carte(&v.carte, &qui).map_err(|e| e.reclasser(Classe::Refuse))?;
     let avant = carte.en_carte();
-    changements.appliquer(ctx, compagnie, mois, None, &mut carte, &crate::mois::metiers_de_la_compagnie(ctx)?, |_| qui.clone()).map_err(|e| e.reclasser(Classe::Refuse))?;
+    changements.appliquer(ctx, mois, None, &mut carte, &crate::mois::metiers_de_la_compagnie(ctx)?, |_| qui.clone()).map_err(|e| e.reclasser(Classe::Refuse))?;
     let apres = engagement::etats::avec_les_contrats_vises(ctx, mois, &carte.en_carte(), None)?;
     if apres == avant {
         return Ok(Modification::Faite { change: false, mois, engagement: id, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") });
@@ -517,7 +517,7 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
     let qui = engagement::etats::qui_de(ctx, o);
     let vue = o.vue(lu)?.ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", qui)))?;
     let mut carte = Brouillon::de_la_carte(&vue, &qui).map_err(|e| e.reclasser(Classe::Refuse))?;
-    changements.appliquer(ctx, compagnie, lu, Some(o), &mut carte, &crate::mois::metiers_de_la_compagnie(ctx)?, |_| qui.clone()).map_err(|e| e.reclasser(Classe::Refuse))?;
+    changements.appliquer(ctx, lu, Some(o), &mut carte, &crate::mois::metiers_de_la_compagnie(ctx)?, |_| qui.clone()).map_err(|e| e.reclasser(Classe::Refuse))?;
     // L'engagement vit au mois que ses dates disent (`engagement::stock::ou_vit`) : le mois qui le recoit passe les refus
     // du mois de la carte avant que rien ne s'ecrive (`refuser_au_mois_qui_le_recoit`) ; il se relit et se revalide sur
     // l'ecran qui le montre, celui de la carte ou celui ou ses dates l'ont fait passer. Il passe dans le fichier d'un
@@ -529,9 +529,9 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
         crate::mois::refuser_au_mois_qui_le_recoit(ctx, lu, Some(o.place.fichier), vers)?;
     }
     // Rouvert, il s'ecrit a sa place (`engagement::stock::ecrire_a_sa_place`) : son rang dans l'ecran se relit.
-    let rouvert = engagement::etats::modifier(ctx, compagnie, lu, i)?;
+    let rouvert = engagement::etats::modifier(ctx, lu, i)?;
     let i = engagement::etats::rang_dans(ctx, compagnie, &rouvert.objet, lu)?;
-    let (ecran, k) = engagement::stock::poser_la_saisie(ctx, compagnie, lu, i, &carte.en_carte(), jour).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let (ecran, k) = engagement::stock::poser_la_saisie(ctx, lu, i, &carte.en_carte(), jour).map_err(|e| e.reclasser(Classe::Refuse))?;
     let devenu = engagement::stock::objet_du_mois(&ctx.racine, ecran, k)?
         .ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'engagement modifié ne se relit pas."))?;
     let passe = devenu.place.fichier != o.place.fichier;
@@ -669,7 +669,7 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<Retrait> {
             Err(m) => Err(m),
         };
     }
-    let n = engagement::etats::desactiver(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), charge.mois, i, &departs)?;
+    let n = engagement::etats::desactiver(ctx, charge.mois, i, &departs)?;
     let a_faire = a_faire_en_phrases(&n.a_refaire(&departs));
     let phrase = if a_faire.is_empty() { Phrase::fixe("Engagement non actif.") } else { socle::phrase!("Engagement non actif. À faire : {}.", a_faire.join(", ")) };
     Ok(Retrait { phrase, avertissement: None })

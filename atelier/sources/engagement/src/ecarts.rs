@@ -801,7 +801,7 @@ fn refaire<'a>(
             return Err(socle::refus!("la ligne de rémunération « {} » ne se rattache à aucune rubrique du catalogue", libelle));
         };
         use crate::ligne::{self, Cle, FormeSaisie, LigneDonnee, LignePaie, PaiementDeLigne, TauxDeLigne};
-        let lue = compagnie.rubrique(r, &fin).map_err(|m| refusee(c, m))?;
+        let lue = ctx.lu.catalogues().and_then(|cat| cat.rubrique(r, &fin)).map_err(|m| refusee(c, m))?;
         // UN CONTRAT PAYE AU MOIS : la comparaison n'en lit que sa ligne de salaire et ses frais (`crate::se_saisit_au_mois`) ;
         // son salaire se dit dans les cases de sa carte (`conges::lignes_du_mois` le compose), lues sur sa ligne de salaire.
         // Un avantage en nature ne se refait pas : le bulletin n'imprime pas son genre, que sa ligne doit dire

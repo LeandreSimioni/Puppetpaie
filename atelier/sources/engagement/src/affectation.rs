@@ -253,20 +253,19 @@ pub(crate) struct Affectations<'a> {
 /// quand l'engagement valide de meme numero de contrat est dans l'historique (sa version ecrite), la carte remplace son
 /// mois `mois`, et ses autres mois restent ceux de l'historique ; sinon elle compte tous ses jours jusqu'a la fin du mois.
 /// La lecture se note (`affectations <mois> <salarie>`, `empreinte`) : qu'un engagement valide d'un autre mois change de
-/// jours ou de lieu, la paie se recalcule.
-pub(crate) fn affectations<'a>(compagnie: &crate::variables::VariablesDeLaCompagnie, salarie: &IdSalarie, carte: &'a Carte, mois: Mois) -> R<Affectations<'a>> {
+/// jours ou de lieu, la paie se recalcule. `regles` : celles des rubriques de la compagnie.
+pub(crate) fn affectations<'a>(compagnie: &crate::variables::VariablesDeLaCompagnie, regles: &droit::catalogue::Regles, salarie: &IdSalarie, carte: &'a Carte, mois: Mois) -> R<Affectations<'a>> {
     let valides = compagnie.mois_valides(salarie, mois)?;
-    let regles = compagnie.regles()?;
-    socle::fichiers::noter_lecture(&cle(mois, salarie), socle::fichiers::ValeurLue::Empreinte(empreinte(&valides, &regles)?));
+    socle::fichiers::noter_lecture(&cle(mois, salarie), socle::fichiers::ValeurLue::Empreinte(empreinte(&valides, regles)?));
     let sa_version_ecrite = carte.numero.as_ref().filter(|n| valides.iter().any(|v| v.numero.as_ref() == Some(*n)));
     let mut par_lieu: BTreeMap<String, BTreeSet<Jour>> = BTreeMap::new();
     for v in valides.iter() {
         if sa_version_ecrite.is_some() && v.numero.as_ref() == sa_version_ecrite && v.mois == mois {
             continue;
         }
-        poser(&mut par_lieu, jours_du_mois_valide(v, &regles)?);
+        poser(&mut par_lieu, jours_du_mois_valide(v, regles)?);
     }
-    let siens = jours_de_la_carte(carte, &regles, None, mois.dernier_jour())?;
+    let siens = jours_de_la_carte(carte, regles, None, mois.dernier_jour())?;
     match sa_version_ecrite {
         Some(_) => poser(&mut par_lieu, siens.into_iter().filter(|(j, _)| mois.contient(j))),
         None => poser(&mut par_lieu, siens),

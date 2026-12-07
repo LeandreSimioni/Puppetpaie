@@ -20,7 +20,6 @@ use socle::forme::Nombre;
 
 use socle::date::Jour;
 use socle::mois::Mois;
-use crate::variables::VariablesDeLaCompagnie;
 use socle::echec::{refus, Echec, R};
 use socle::grandeurs::{courte, sans_zero, Coefficient, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, StrictementPositif, Taux};
 
@@ -874,10 +873,10 @@ pub fn paie_des_heures_de_travail(r: &droit::catalogue::Rubrique) -> bool {
 }
 
 /// LES LIGNES D'HEURES DES LIGNES `lignes` D'UNE CARTE (`LigneDHeures`), leurs rubriques lues au jour `jour`.
-pub fn lignes_d_heures(compagnie: &crate::variables::VariablesDeLaCompagnie, lignes: &[LignePaie], jour: &Jour) -> R<Vec<LigneDHeures>> {
+pub fn lignes_d_heures(catalogues: &droit::catalogue::Catalogues, lignes: &[LignePaie], jour: &Jour) -> R<Vec<LigneDHeures>> {
     let mut out = Vec::new();
     for l in lignes {
-        let r = compagnie.rubrique(l.rubrique(), jour)?;
+        let r = catalogues.rubrique(l.rubrique(), jour)?;
         let d_heures = paie_des_heures_de_travail(&r);
         // Une ligne qui paie a l'unite : sa case du taux, ou ce que le moteur a compose.
         let taux = match (l.taux_saisi(), l) {
@@ -2228,7 +2227,7 @@ impl LignePaie {
     /// (`droit::catalogue::ne_change_pas_le_contrat`) : l'ajouter, la changer ou la retirer ne demande pas d'avenant
     /// (`etats::a_refaire`), et le contrat ecrit ne l'imprime pas (`documents::avenant`) ; la paie et les declarations la
     /// lisent comme les autres.
-    /// `regles` : celles de la compagnie (`VariablesDeLaCompagnie::regles`).
+    /// `regles` : celles de la compagnie (`LuDeLaCompagnie::regles`).
     pub fn change_le_contrat(&self, regles: &droit::catalogue::Regles) -> R<bool> {
         Ok(!droit::catalogue::ne_change_pas_le_contrat(&regles.de(self.rubrique()))?)
     }
@@ -3123,19 +3122,19 @@ impl LigneDonnee {
 }
 
 /// LES LIGNES QU'UN APPELANT DONNE A UNE CARTE DE `mois`, RANGEES (`LigneDonnee::ranger`) : chacune sa rubrique lue au
-/// catalogue de la compagnie a son jour (`LigneDonnee::jour`), ses jours ranges par le mois de la carte
+/// catalogue de la compagnie (`catalogues`) a son jour (`LigneDonnee::jour`), ses jours ranges par le mois de la carte
 /// (`LignePaie::jours_ranges` : l'appelant peut tous les donner dans `dates`). Le premier refus nomme le salarie
 /// (`qui`) et la ligne ; rien ne s'ecrit.
-pub fn ranger(compagnie: &VariablesDeLaCompagnie, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
-    ranger_au(compagnie, mois, lignes, qui, |_| Ok(mois), false)
+pub fn ranger(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
+    ranger_au(catalogues, mois, lignes, qui, |_| Ok(mois), false)
 }
 
 /// LES LIGNES QU'UN APPELANT DONNE A UNE CARTE DE L'ECRAN DE `mois`, RANGEES AU MOIS OU LA CARTE VIT (`ranger`, au mois
 /// que dit `stock::mois_des_jours` de ces lignes et du debut `debut` qu'elle dit) : une carte dont tous les jours sont
 /// dans un mois suivant y passe, et ces jours y sont ses jours joues. La quantite d'une ligne est celle que l'appelant
 /// donne et que ses jours disent (`LignePaie::jours_tenus`), sans rien d'autre : la page renvoie celle qu'elle montre.
-pub fn ranger_a_leur_mois(compagnie: &VariablesDeLaCompagnie, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
-    ranger_au(compagnie, mois, lignes, qui, |formees| crate::stock::mois_des_jours(compagnie.racine(), mois, debut, formees), false)
+pub fn ranger_a_leur_mois(catalogues: &droit::catalogue::Catalogues, racine: &std::path::Path, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
+    ranger_au(catalogues, mois, lignes, qui, |formees| crate::stock::mois_des_jours(racine, mois, debut, formees), false)
 }
 
 /// LES LIGNES QU'UN APPELANT DONNE A UNE CARTE DE L'ECRAN DE `mois`, TENUES AU MOIS OU LA CARTE VIT
@@ -3143,8 +3142,8 @@ pub fn ranger_a_leur_mois(compagnie: &VariablesDeLaCompagnie, mois: Mois, debut:
 /// (`carte::Changements::appliquer_sur_l_ecran`). Ses heures et sa quantite se tiennent la ou l'enregistrement les
 /// tiendra : l'apercu et l'enregistrement donnent les memes a chaque jour ; une carte que ses jours font passer dans un
 /// mois suivant n'a pas de jours joues dans l'ecran.
-pub fn ranger_sur_l_ecran(compagnie: &VariablesDeLaCompagnie, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
-    ranger_au(compagnie, mois, lignes, qui, |formees| crate::stock::mois_des_jours(compagnie.racine(), mois, debut, formees), true)
+pub fn ranger_sur_l_ecran(catalogues: &droit::catalogue::Catalogues, racine: &std::path::Path, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
+    ranger_au(catalogues, mois, lignes, qui, |formees| crate::stock::mois_des_jours(racine, mois, debut, formees), true)
 }
 
 /// CE QUE LA REPONSE QUI ECRIT UNE CARTE DIT DES HEURES QU'ELLE N'ECRIT PAS : celles que sa charge disait sur un des jours
@@ -3167,7 +3166,7 @@ pub fn heures_qui_ne_s_ecrivent_pas(jours: &[Jour], vit: Mois) -> Option<String>
 /// (`LignePaie::heures_saisies`), leur quantite s'y tient avec leurs jours (`LignePaie::jours_tenus`), et leurs heures
 /// encore (`LignePaie::heures_tenues`). `a_l_ecran` : leurs jours se rangent ensuite au mois de l'ecran
 /// (`ranger_sur_l_ecran`).
-fn ranger_au(compagnie: &VariablesDeLaCompagnie, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str, au: impl FnOnce(&[LignePaie]) -> R<Mois>, a_l_ecran: bool) -> R<Vec<LignePaie>> {
+fn ranger_au(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str, au: impl FnOnce(&[LignePaie]) -> R<Mois>, a_l_ecran: bool) -> R<Vec<LignePaie>> {
     let dans_la_ligne = |i: usize| move |m: Echec| m.reformuler(|p| format!("{} : sa ligne {} : {} Rien n'est écrit.", qui, i + 1, p));
     let mut lues = Vec::new();
     let mut formees = Vec::new();
@@ -3175,7 +3174,7 @@ fn ranger_au(compagnie: &VariablesDeLaCompagnie, mois: Mois, lignes: Vec<LigneDo
         let Some(code) = l.rubrique.clone() else {
             return Err(dans_la_ligne(i)(refus("elle dit sa rubrique (« rubrique »).")));
         };
-        let r = compagnie.rubrique_a_saisir(&code, &l.jour(mois)).map_err(dans_la_ligne(i))?;
+        let r = catalogues.rubrique_a_saisir(&code, &l.jour(mois)).map_err(dans_la_ligne(i))?;
         formees.push(l.clone().ranger(&r).map_err(dans_la_ligne(i))?);
         lues.push((l, r));
     }

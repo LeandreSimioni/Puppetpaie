@@ -698,13 +698,13 @@ struct GainRepetition {
     minimum: droit::minima::Minimum,
 }
 
-fn gain_repetition(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie, heures_cachet: HeuresParUnite) -> R<Option<GainRepetition>> {
-    let Some(min) = p.cachet_de_repetition(ctx, compagnie)? else { return Ok(None) };
+fn gain_repetition(ctx: &Contexte, p: &Paie, heures_cachet: HeuresParUnite) -> R<Option<GainRepetition>> {
+    let Some(min) = p.cachet_de_repetition(ctx)? else { return Ok(None) };
     // Le minimum du cachet de repetition : le prix d'un jour.
     let minimum_du_jour = min.montant;
     let saisies = p.saisies();
     let (mut heures_avant, mut gain, mut jours, mut montant) = (Heures::ZERO, Heures::ZERO, Jours::ZERO, Montant::ZERO);
-    let regles = compagnie.regles()?;
+    let regles = ctx.lu.regles()?;
     for (l, s) in p.remuneration.iter().zip(saisies) {
         if regles.de(&l.code) != droit::catalogue::REPETITION || l.heures_annexes.est_nul() {
             continue;
@@ -752,7 +752,7 @@ struct GainHeures {
     gain: Heures,
 }
 
-fn gain_heures(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie, seuil: Heures) -> R<Option<GainHeures>> {
+fn gain_heures(ctx: &Contexte, p: &Paie, seuil: Heures) -> R<Option<GainHeures>> {
     let mut meilleur: Option<GainHeures> = None;
     for (i, l) in p.remuneration.iter().enumerate() {
         let (heures, montant) = (l.heures_annexes, l.montant);
@@ -761,7 +761,7 @@ fn gain_heures(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie, seu
         }
         // Un minimum auquel il manque ce que seule la compagnie dit ne propose rien : l'avertissement de la ligne le
         // demande (`engagement::minima::avertissements`).
-        let Ok(Some(m)) = p.minimum_de_la_ligne(ctx, compagnie, i)? else { continue };
+        let Ok(Some(m)) = p.minimum_de_la_ligne(ctx, i)? else { continue };
         if m.par != Par::Heure || m.montant <= MontantUnitaire::ZERO {
             continue;
         }
@@ -828,7 +828,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
     }
     let b = banque()?;
     let d = Donnees::de_l_annee(ctx.aujourdhui.annee());
-    let c = Constantes::de(compagnie.catalogues()?, &ctx.lue_au)?;
+    let c = Constantes::de(ctx.lu.catalogues()?, &ctx.lue_au)?;
     // Le mois de chaque salarie, chez nous : ses heures (cachets a 12 h) et ses cachets, toutes ses paies de l'ecran.
     let mut du_mois: HashMap<String, (Heures, Cachets)> = HashMap::new();
     for p in paies {
@@ -873,8 +873,8 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
         let sature = heures_mois >= seuil_mois;
         // Les deux conseils « plus d'heures », et ce qui les remplace quand nos contrats assurent les heures exigees. Le seuil
         // d'un gain d'heures : le poids d'un cachet (`gain_heures`).
-        let rep = if annexe == Annexe::X { gain_repetition(ctx, compagnie, p, heures_cachet)? } else { None };
-        let hrs = gain_heures(ctx, compagnie, p, Cachets::UN * heures_cachet)?;
+        let rep = if annexe == Annexe::X { gain_repetition(ctx, p, heures_cachet)? } else { None };
+        let hrs = gain_heures(ctx, p, Cachets::UN * heures_cachet)?;
         // Chaque gain, ses jours d'allocation, et ce qu'il paie par jour ou par heure (un gain a des jours et des heures).
         let impossible = || socle::refus!("un gain des conseils sans jour ni heure : le signaler au développeur");
         let rep = match rep {
@@ -887,7 +887,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
         };
         let assure = if (rep.is_some() || hrs.is_some()) && !sature {
             if !assurees.contains_key(&cle) {
-                let (a, anniv) = position(ctx, compagnie.catalogues()?, &p.salarie.id, declares.comptees()?,e.periode_payee()?.fin())?;
+                let (a, anniv) = position(ctx, ctx.lu.catalogues()?, &p.salarie.id, declares.comptees()?,e.periode_payee()?.fin())?;
                 let h = a.position.heures_ouverture()?;
                 let r = (h >= a.heures_exigees).then(|| (h, phrase_fenetre(&b, &a.position, anniv)));
                 assurees.insert(cle.clone(), r);
@@ -953,7 +953,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
                 Quand::Enseignement => {
                     let mut trouve = None;
                     for l in &p.remuneration {
-                        let r = compagnie.rubrique(&l.code, &ctx.lue_au)?;
+                        let r = ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?;
                         if r.compte_pour != droit::catalogue::ComptePour::OuvertureDesDroits {
                             continue;
                         }
@@ -985,7 +985,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
 /// avant arrondi). Chaque mois de la fenetre se lit dans les paies ecrites de ses engagements valides
 /// (`engagement::etats::validees_du_mois`) : rien ne se recalcule ; un mois sans engagement valide n'en a pas.
 fn gains_sur_la_fenetre(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cle: &droit::contexte::IdSalarie, f: &Periode, a30: &ActiviteReprise, annexe: Annexe, departs: &engagement::departs::Departs) -> R<(Heures, Jours)> {
-    let c = Constantes::de(compagnie.catalogues()?, &ctx.lue_au)?;
+    let c = Constantes::de(ctx.lu.catalogues()?, &ctx.lue_au)?;
     let heures_cachet = c.heures_par_cachet;
     let mut gain = Heures::ZERO;
     let mut jours = Jours::ZERO;
@@ -1000,12 +1000,12 @@ fn gains_sur_la_fenetre(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cle:
                 continue;
             }
             let repetition = match annexe {
-                Annexe::X => gain_repetition(ctx, compagnie, p, heures_cachet)?,
+                Annexe::X => gain_repetition(ctx, p, heures_cachet)?,
                 Annexe::Viii => None,
             };
             let g = match repetition {
                 Some(r) => Some(r.gain),
-                None => gain_heures(ctx, compagnie, p, Cachets::UN * heures_cachet)?.map(|h| h.gain),
+                None => gain_heures(ctx, p, Cachets::UN * heures_cachet)?.map(|h| h.gain),
             };
             if let Some(g) = g.filter(|g| *g > Heures::ZERO) {
                 gain += g;
@@ -1034,7 +1034,7 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
     // la route `droits` (rien ne change a l'ecran des conseils sans maquette).
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     let engs = engagement::cumul::Passe::lire(ctx, compagnie, None, None, &departs).engagements(None)?.comptees;
-    let (a, anniv) = position(ctx, compagnie.catalogues()?, cle, &engs, jour)?;
+    let (a, anniv) = position(ctx, ctx.lu.catalogues()?, cle, &engs, jour)?;
     let (pos, seuil) = (&a.position, a.heures_exigees);
     if pos.engagements.is_empty() {
         return Ok(Vec::new());
@@ -1150,7 +1150,7 @@ fn resume(ctx: &Contexte) -> R<Vec<ConseilVu>> {
     let mut fiches = Vec::new();
     let mut seuil: Option<Heures> = None;
     for cle in cles {
-        let (a, anniv) = position(ctx, compagnie.catalogues()?, cle, &engs, jour)?;
+        let (a, anniv) = position(ctx, ctx.lu.catalogues()?, cle, &engs, jour)?;
         if a.position.heures_ouverture()? >= a.heures_exigees {
             // Le plus petit des seuils atteints : la phrase dit « au moins {seuil} heures ».
             seuil = Some(match seuil {

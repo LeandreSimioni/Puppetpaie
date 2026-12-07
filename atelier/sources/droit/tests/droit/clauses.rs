@@ -108,7 +108,7 @@ pub(crate) fn dit(e: Option<&Eng>) -> R<DitParLEngagement> {
     let Some(e) = e else { return Ok(DitParLEngagement::default()) };
     let dite = |v: &Option<String>| v.clone().filter(|s| !s.is_empty());
     // Les codes de l'oracle sont du catalogue : ils ne lisent aucune compagnie.
-    let metier = dite(&e.metier).map(|c| droit::emplois::CodeEmploi::lire(&c).and_then(|c| c.metier(std::path::Path::new("")))).transpose()?;
+    let metier = dite(&e.metier).map(|c| droit::emplois::CodeEmploi::lire(&c).and_then(|c| c.du_catalogue_ou_de_la_nomenclature())).transpose()?;
     let niveau = dite(&e.niveau).map(|n| droit::minima::CleDeGrille::lire(&n)).transpose()?;
     Ok(DitParLEngagement { statut: e.statut, metier, debut: e.debut, niveau })
 }

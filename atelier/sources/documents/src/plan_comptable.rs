@@ -817,11 +817,11 @@ pub struct LigneMontree {
 
 /// Le libelle d'une retenue : celui que le plan lui donne, sinon celui de sa rubrique au catalogue de la compagnie ;
 /// une retenue dont la rubrique n'est pas au catalogue se dit par sa cle.
-fn libelle_de_la_retenue(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, cle: &RegleDeRubrique, r: &Retenue) -> R<String> {
+fn libelle_de_la_retenue(ctx: &Contexte, cle: &RegleDeRubrique, r: &Retenue) -> R<String> {
     if let Some(l) = &r.libelle {
         return Ok(l.clone());
     }
-    Ok(match compagnie.rubrique_du_code(cle.code(), &ctx.aujourdhui)? {
+    Ok(match ctx.lu.catalogues()?.rubrique_du_code(cle.code(), &ctx.aujourdhui)? {
         Some(rub) => rub.libelle,
         None => cle.to_string(),
     })
@@ -841,9 +841,8 @@ pub fn lignes_du_plan(ctx: &Contexte) -> R<Vec<LigneMontree>> {
     out.push(LigneMontree { ligne: LigneDuPlan::AvantagesEnNature, libelle: plan.avantages_en_nature.libelle.clone(), comptes: tiers(&plan.avantages_en_nature.compte) });
     out.push(LigneMontree { ligne: LigneDuPlan::Net, libelle: plan.net.libelle.clone(), comptes: tiers(&plan.net.compte) });
     out.push(LigneMontree { ligne: LigneDuPlan::Pas, libelle: plan.pas.libelle.clone(), comptes: tiers(&plan.pas.compte) });
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for (k, r) in plan.retenues.iter() {
-        out.push(LigneMontree { ligne: LigneDuPlan::Retenue(k.clone()), libelle: libelle_de_la_retenue(ctx, compagnie, k, r)?, comptes: tiers(&r.compte) });
+        out.push(LigneMontree { ligne: LigneDuPlan::Retenue(k.clone()), libelle: libelle_de_la_retenue(ctx, k, r)?, comptes: tiers(&r.compte) });
     }
     // Une ligne que le plan ne nomme pas (le bulletin lui donne alors son libelle) se dit par sa cle.
     let nom = |l: &Option<String>, cle: String| match l {

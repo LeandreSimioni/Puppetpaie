@@ -52,7 +52,7 @@ pub(crate) fn bornes(ctx: &Contexte, eng: &Engagement) -> R<Vec<Periode>> {
 /// encore ; le logiciel ne choisit pas.
 pub(crate) fn engagements_des_periodes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, eng: &Engagement, bornes: &[Periode]) -> R<Vec<Engagement>> {
     // Le salaire mensuel, seule ligne de la paie : la part du mois, a son salaire (`conges::lignes_du_mois`).
-    let regles = compagnie.regles()?;
+    let regles = ctx.lu.regles()?;
     let salaire_apres = match eng.lignes.as_slice() {
         [LignePaie::Composee(crate::ligne::Composee { rubrique, paiement: crate::ligne::PaiementDeLigne::PartDuMois(_, salaire), .. })] if regles.de(rubrique) == crate::conges::MOIS_PAYE => *salaire,
         _ => {
@@ -103,7 +103,7 @@ mensuel. Refus : la reporter sur le mois suivant, ou dater le changement au prem
         })];
         // Les heures que la DSN mesure (S21.G00.53, « heures » d'un contrat paye au mois) : celles de la ligne de la
         // periode, comme `Engagement::nouveau` les tire des lignes du mois (`cachets_et_heures`).
-        let par_unite = compagnie.rubrique(crate::conges::MOIS_PAYE.code(), &ctx.lue_au)?.heures_par_unite(Some(h));
+        let par_unite = ctx.lu.catalogues()?.rubrique(crate::conges::MOIS_PAYE.code(), &ctx.lue_au)?.heures_par_unite(Some(h));
         let quantite = crate::ligne::QuantiteDeLigne::PartDuMois(q);
         (_, e.heures) = crate::cachets_et_heures([(Some(quantite), quantite.heures(par_unite))], true);
         out.push(e);

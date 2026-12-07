@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use droit::catalogue::{RubriquesDeLaCompagnie, RUBRIQUES_COMPAGNIE};
 use droit::contexte::{Contexte, FichierEffectifs, Lectures, LuDeLaCompagnie, EFFECTIFS, ENTREPRISE, ORGANISMES, SALARIES, SPECTACLES};
+use droit::emplois::{MetierCree, MetiersCrees, CREES_ILLISIBLES, METIERS_CREES};
 use droit::fiche::{Idcc, NomDeFiche};
 use droit::organismes::{FichierOrganismes, Organismes};
 use droit::texte_de_convention::TexteDeLaConvention;
@@ -42,7 +42,7 @@ pub fn relu(ctx: &Contexte) -> R<Contexte> {
 
 /// CE QUE LE CALCUL LIT DU DOSSIER DE LA COMPAGNIE `racine` (`LuDeLaCompagnie`), une fois par geste
 /// (`socle::forme::une_fois_par_geste` : ce que le geste ecrit sous `config/` le fait relire) : les fiches, les effectifs
-/// ecrits et les surcouches du bareme. Servies sans relire, les fiches se notent quand meme au registre d'un calcul suivi ;
+/// ecrits, les surcouches du bareme, le catalogue des rubriques et les metiers crees. Servies sans relire, les fiches se notent quand meme au registre d'un calcul suivi ;
 /// les effectifs et les surcouches gardent ce que leur lecture a note, que le contexte redit la ou il s'en sert.
 pub fn lu(racine: &Path) -> R<Arc<LuDeLaCompagnie>> {
     let cfg = racine.join(socle::fichiers::CONFIG);
@@ -59,6 +59,10 @@ pub fn lu(racine: &Path) -> R<Arc<LuDeLaCompagnie>> {
             effectifs,
             effectifs_lus,
             surcouches: surcouches(racine)?,
+            // Le catalogue et les metiers crees se notent la ou le calcul s'en sert (`Catalogues::au`,
+            // `CodeEmploi::metier`) : ce que leur lecture note ici ne se garde pas.
+            catalogues: notee(racine, || droit::catalogue::catalogues(racine))?.0,
+            metiers_crees: notee(racine, || metiers_crees(racine))?.0.map(Arc::new),
         })
     })?;
     if !lues {
@@ -123,13 +127,14 @@ pub fn lire_fiche_posee<T: serde::de::DeserializeOwned>(chemin: &Path, nom: NomD
     socle::forme::lire_fichier_pose_en_phrase(chemin, |_cle, _detail| droit::fiche::refus_de_fiche_posee(nom))
 }
 
-/// `config/rubriques-compagnie.json` A CHANGER, lu du disque par l'ecriture (`routes::rubriques`) : le catalogue du geste
-/// (`droit::catalogue::catalogues`) a pu etre lu avant qu'une autre fenetre n'ecrive. Absent, il ne dit aucune rubrique.
-pub fn rubriques_de_la_compagnie(racine: &Path) -> R<RubriquesDeLaCompagnie> {
-    let p = RUBRIQUES_COMPAGNIE.dans(racine);
-    match socle::fichiers::existe(&p) {
-        true => droit::fiche::lire_fichier(&p, RUBRIQUES_COMPAGNIE.texte()),
-        false => Ok(RubriquesDeLaCompagnie::default()),
+/// LA SEULE LECTURE de `config/metiers-crees.json` sous `racine` (`droit::emplois::MetiersCrees::verifies`) : aucun
+/// sans le fichier. Un fichier qui ne se lit pas, ou qui ne tient pas, est `Classe::Illisible` : une lecture le passe et
+/// le dit (`routes::metiers`) ; le calcul ne le refuse qu'a un code cree (`droit::emplois::CodeEmploi::metier`).
+pub fn metiers_crees(racine: &Path) -> R<Vec<MetierCree>> {
+    let illisible = |e: socle::echec::Echec| e.reclasser(socle::echec::Classe::Illisible);
+    match socle::forme::partagee::<MetiersCrees>(&METIERS_CREES.dans(racine), CREES_ILLISIBLES).map_err(illisible)? {
+        Some(lus) => lus.verifies(),
+        None => Ok(Vec::new()),
     }
 }
 

@@ -46,7 +46,7 @@ pub fn engagements_ecrits(ctx: &Contexte, compagnie: &crate::variables::Variable
     if engs.len() != paies.len() {
         return Err(socle::echec::paie_illisible("paies"));
     }
-    let regles = compagnie.regles()?;
+    let regles = ctx.lu.regles()?;
     for (e, p) in engs.iter_mut().zip(paies) {
         // Le numero est celui de l'engagement, pose quand le contrat part ; une paie validee avant ne le porte pas.
         if e.numero.is_none() {

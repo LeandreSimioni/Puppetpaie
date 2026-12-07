@@ -17,10 +17,10 @@ use crate::LignePaie;
 /// LA PREMIERE SE DIT-ELLE POUR L'ENGAGEMENT du spectacle `spectacle` qui commence le `debut` et paie les lignes
 /// `lignes` ? Oui quand une de ses lignes repete le spectacle, qu'aucune ne le joue, et que le spectacle n'a ete joue,
 /// avant `debut`, dans aucun engagement de la compagnie (`joue_avant`). Les autres lignes (des heures, un frais, une
-/// prime) ne disent rien du spectacle.
-pub fn se_dit_pour(compagnie: &crate::variables::VariablesDeLaCompagnie, spectacle: &IdSpectacle, lignes: &[LignePaie], debut: Jour) -> R<bool> {
+/// prime) ne disent rien du spectacle. `regles` : celles des rubriques de la compagnie
+/// (`droit::contexte::LuDeLaCompagnie::regles`).
+pub fn se_dit_pour(compagnie: &crate::variables::VariablesDeLaCompagnie, regles: &droit::catalogue::Regles, spectacle: &IdSpectacle, lignes: &[LignePaie], debut: Jour) -> R<bool> {
     let mut repete = false;
-    let regles = compagnie.regles()?;
     for l in lignes {
         match travail_du_spectacle(&regles.de(l.rubrique()))? {
             Some(TravailDuSpectacle::Representation) => return Ok(false),
@@ -28,7 +28,7 @@ pub fn se_dit_pour(compagnie: &crate::variables::VariablesDeLaCompagnie, spectac
             None => {}
         }
     }
-    Ok(repete && !joue_avant(compagnie, &regles, spectacle, debut)?)
+    Ok(repete && !joue_avant(compagnie, regles, spectacle, debut)?)
 }
 
 /// CE QUE L'ENGAGEMENT `o` A ENGAGE : la saisie de sa validation (celle qu'une modification en cours va remplacer

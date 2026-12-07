@@ -1485,8 +1485,9 @@ fn redire(lectures: &Lectures) {
 /// CE QUE LE CALCUL LIT DU DOSSIER DE LA COMPAGNIE, lu d'avance par le mur (`mur::lu`), une fois par geste : les fiches
 /// telles qu'ecrites, datees, lues par leur forme (`mur::lire_fiche_posee`), ses effectifs ecrits
 /// (`config/effectifs.json`) et les surcouches de son bareme (`config/baremes/<an>.json`), chacun avec ce que sa lecture a
-/// note (`Lectures`) ; un fichier qui ne se lit pas garde son refus, que seul le calcul qui en a besoin rend. Le
-/// `Contexte` s'en construit (`Contexte::de`) sans rien lire.
+/// note (`Lectures`), son catalogue des rubriques et ses metiers crees, qui se notent la ou le calcul s'en sert
+/// (`Catalogues::au`, `CodeEmploi::metier`) ; un fichier qui ne se lit pas garde son refus, que seul le calcul qui en a
+/// besoin rend. Le `Contexte` s'en construit (`Contexte::de`) sans rien lire.
 #[derive(Debug)]
 pub struct LuDeLaCompagnie {
     pub racine: PathBuf,
@@ -1497,6 +1498,28 @@ pub struct LuDeLaCompagnie {
     pub effectifs_lus: Lectures,
     /// Les surcouches que le dossier porte, par annee ; une annee absente n'en a pas.
     pub surcouches: BTreeMap<Annee, (R<Surcouche>, Lectures)>,
+    /// Son catalogue des rubriques, toutes ses epoques (`config/rubriques-compagnie.json` sur les rubriques livrees).
+    pub catalogues: R<Arc<crate::catalogue::Catalogues>>,
+    /// Ses metiers crees (`config/metiers-crees.json`) ; aucun sans le fichier.
+    pub metiers_crees: R<Arc<Vec<crate::emplois::MetierCree>>>,
+}
+
+impl LuDeLaCompagnie {
+    /// SON CATALOGUE DES RUBRIQUES, toutes ses epoques : le seul chemin ; son refus ne ferme que qui le lit.
+    pub fn catalogues(&self) -> R<&crate::catalogue::Catalogues> {
+        self.catalogues.as_deref().map_err(Clone::clone)
+    }
+
+    /// Les regles de ses rubriques : ses copies, de la meme lecture que son catalogue (`Catalogues::regles`).
+    pub fn regles(&self) -> R<crate::catalogue::Regles> {
+        Ok(self.catalogues()?.regles())
+    }
+
+    /// LE METIER `code` QU'UNE CARTE A CHOISI (`CodeEmploi::metier_tel_que_choisi`) : `choisie`, la ligne du metier cree
+    /// qu'elle porte ; ses metiers crees ne se lisent que pour un code cree qu'elle ne porte pas.
+    pub fn metier(&self, code: &crate::emplois::CodeEmploi, choisie: Option<&crate::emplois::MetierCree>) -> R<crate::emplois::Metier> {
+        code.metier_tel_que_choisi(choisie, self)
+    }
 }
 
 /// Les fiches spectacles a `jour` : celles qui existaient ce jour-la.
@@ -1698,6 +1721,13 @@ impl Contexte {
         self.spectacles.iter().filter(|(_, v)| !v.archivee()).map(|(k, _)| k).collect()
     }
 
+    /// LE JOUR QU'ON EST, tel qu'un calcul le lit (`aujourdhui`, lu une fois par le mur) : la lecture se note au registre
+    /// du calcul suivi, qui se refait un autre jour.
+    pub fn aujourdhui_lu(&self) -> Jour {
+        socle::fichiers::noter_lecture(&CleLue::Aujourdhui, socle::fichiers::ValeurLue::Jour(self.aujourdhui));
+        self.aujourdhui
+    }
+
     /// L'effectif de la compagnie (`config/effectifs.json`).
     pub fn effectif(&self) -> R<EffectifsParAnnee> {
         self.effectif_lu(&self.entreprise)
@@ -1706,8 +1736,7 @@ impl Contexte {
     /// Le 5 a partir de cinquante salaries, le 15 sinon. Un effectif qu'il faudrait et que le moteur ne connait pas se
     /// refuse en nommant les annees qui manquent (`EffectifsParAnnee::atteint`).
     pub fn echeance_dsn(&self) -> R<u32> {
-        socle::fichiers::noter_lecture(&CleLue::Aujourdhui, socle::fichiers::ValeurLue::Jour(self.aujourdhui));
-        Ok(match self.effectif()?.atteint(GRAND_SEUIL, self.aujourdhui.annee())? {
+        Ok(match self.effectif()?.atteint(GRAND_SEUIL, self.aujourdhui_lu().annee())? {
             true => 5,
             false => 15,
         })

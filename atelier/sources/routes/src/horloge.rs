@@ -541,7 +541,7 @@ fn les_pas_du_mois(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLa
         }
         calendrier.push(Pas { quand, quoi: String::new(), geste: Geste::Avenant { mois: le_mois, salarie: c.salarie, debut: c.contrat.debut(), nom: c.nom } });
     }
-    calendrier.extend(signalements_dus(ctx, compagnie, le_mois, jour, false)?);
+    calendrier.extend(signalements_dus(ctx, le_mois, jour, false)?);
 
     let suivant = le_mois.dernier_jour().apres(socle::date::Duree::jours(1))?;
     if jour < suivant {
@@ -742,7 +742,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
         }),
         Geste::Fin { mois, salarie, fin } => pas(d, quoi, quand, |ctx, compagnie| {
             let mut encore = false;
-            for x in crate::imprevus::fins_a_signaler(ctx, compagnie, *mois, ctx.aujourdhui)?.into_iter().filter_map(crate::imprevus::FinASignaler::lue) {
+            for x in crate::imprevus::fins_a_signaler(ctx, *mois, ctx.aujourdhui)?.into_iter().filter_map(crate::imprevus::FinASignaler::lue) {
                 encore |= x.salarie == *salarie && x.contrat.fin() == *fin && due(&x.obligation, ctx.aujourdhui).is_some();
             }
             if !encore {
@@ -947,7 +947,7 @@ fn une_due(obligations: &[crate::obligations::Obligation], cle: crate::obligatio
 /// pour CSS R. 133-14, II ; norme DSN, chapitre 2, § 2.5.3) peut finir apres l'echeance de la DSN du mois (une fin le
 /// 30/01, signalee jusqu'au 06/02, quand la DSN de janvier est due le 05/02), et un mois fait ne se relit plus. Pas celui
 /// qui attend la saisie : il est a la personne.
-fn signalements_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, jour: Jour, cloture: bool) -> R<Vec<Pas>> {
+fn signalements_dus(ctx: &Contexte, le_mois: Mois, jour: Jour, cloture: bool) -> R<Vec<Pas>> {
     let du = |o: &crate::obligations::Obligation| -> Option<Jour> { if cloture { a_faire(o) } else { due(o, jour) } };
     let mut dus = Vec::new();
     use crate::imprevus::NatureSignalement;
@@ -971,7 +971,7 @@ fn signalements_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois:
         }
     }
     // Une carte a corriger n'a pas de signalement a deposer.
-    for f in crate::imprevus::fins_a_signaler(ctx, compagnie, le_mois, jour)?.into_iter().filter_map(crate::imprevus::FinASignaler::lue) {
+    for f in crate::imprevus::fins_a_signaler(ctx, le_mois, jour)?.into_iter().filter_map(crate::imprevus::FinASignaler::lue) {
         let Some(butoir) = du(&f.obligation) else { continue };
         if cloture && !f.a_saisir.is_empty() {
             continue;
@@ -1004,7 +1004,7 @@ fn empreinte_du_mois(racine: &Path, mois: Mois) -> R<EmpreinteCourte> {
 /// UN MOIS FAIT : toutes ses etapes sont vertes (`etapes_restantes`, ce que l'ecran montre) et aucun signalement n'est a
 /// faire que l'horloge puisse ecrire, sa date butoir passee ou non (`signalements_dus`).
 fn mois_fait(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: socle::mois::Mois, jour: Jour) -> R<bool> {
-    Ok(Moteur::nouveau(ctx, compagnie).etapes_restantes(mois)?.is_empty() && signalements_dus(ctx, compagnie, mois, jour, true)?.is_empty())
+    Ok(Moteur::nouveau(ctx, compagnie).etapes_restantes(mois)?.is_empty() && signalements_dus(ctx, mois, jour, true)?.is_empty())
 }
 
 /// L'annee `annee` est-elle finie pour l'horloge : passee fin janvier de l'annee d'apres, et close et exportee, ou sans

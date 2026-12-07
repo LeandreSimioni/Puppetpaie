@@ -228,7 +228,7 @@ struct MoisPaye {
 }
 
 /// Ce que la paie validee `p` de `mois` apporte au compteur.
-fn lue(compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, p: &Paie) -> R<ApportDUnePaie> {
+fn lue(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, p: &Paie) -> R<ApportDUnePaie> {
     let eng = &p.engagement;
     let cle = &p.salarie.id;
     let mensuel = if eng.nat()?.mensuelle() {
@@ -240,7 +240,7 @@ fn lue(compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, p: &Pai
             presence: eng.periode_payee()?,
             contrat_debut: eng.contrat().debut(),
             numero: eng.numero.clone(),
-            pris: conges_pris_de_la_paie(compagnie, p)?,
+            pris: conges_pris_de_la_paie(ctx.lu.catalogues()?, p)?,
             arret,
         })
     } else {
@@ -761,7 +761,7 @@ fn mois_de_la_periode(
 
 /// Ce que les paies validees du salarie `cle` (la cle de sa fiche) en `mois` apportent (`etats::paies_validees`, `lue`).
 fn paies_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, cle: &IdSalarie) -> R<Vec<ApportDUnePaie>> {
-    crate::etats::paies_validees(ctx, compagnie, mois, cle)?.iter().map(|p| lue(compagnie, mois, p)).collect()
+    crate::etats::paies_validees(ctx, compagnie, mois, cle)?.iter().map(|p| lue(ctx, compagnie, mois, p)).collect()
 }
 
 /// La cle `cle`, quand une fiche la porte ; refus sinon.
@@ -826,7 +826,7 @@ pub(crate) fn transports_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePa
                 e
             ))
         })?;
-        let regles = v.compagnie().regles()?;
+        let regles = ctx.lu.regles()?;
         for p in &paies {
             let de = |code: &droit::catalogue::RegleDeRubrique| -> R<Montant> {
                 match p {
@@ -873,7 +873,7 @@ pub(crate) fn kilometres_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePa
     let manque = |phrase: String| socle::echec::erreur(socle::echec::Classe::Manque, phrase);
     let le_mois = |m: Mois| m.libelle(socle::mois::Graphie::Accentuee);
     let vehicule_au = |jour: Jour, m: Mois| vehicule_d_une_ligne_payee(ctx, cle, &cle.to_string(), jour, m);
-    let regles = v.compagnie().regles()?;
+    let regles = ctx.lu.regles()?;
     let kilometrique = |c: &droit::catalogue::CodeDeRubrique| regles.de(c) == crate::INDEMNITE_KILOMETRIQUE;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let paies = v.versees(m).map_err(|e| {
@@ -1031,7 +1031,7 @@ sur les plafonds de l'année (Audiens, Paramètres) : sans ce mois, rien n'est c
 /// heures ; une ligne qu'elle ne rattache pas peut en payer : la reprise des cumuls de la fiche les dit
 /// (`CumulsReprise::heures_supplementaires`), sinon le cumul refuse.
 pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<Heures> {
-    let regles = v.compagnie().regles()?;
+    let regles = ctx.lu.regles()?;
     let de = |p: &PaieAnterieure| -> R<Option<Heures>> {
         let lignes = match p {
             PaieAnterieure::Validee(p) => return crate::heures_en_plus::supplementaires_payees(&p.remuneration, &regles).map(Some),
@@ -1261,7 +1261,7 @@ pub(crate) fn compteur_au_bulletin(ctx: &Contexte, compagnie: &crate::variables:
             crate::imprevus::jours_de_conges_non_acquis(compagnie, &cle_fiche, eng.numero.as_ref(), &eng.contrat().debut(), &presence)?;
         cpt.acquis = plafonner(cpt.acquis + (jours_acquis(&presence)? - non_acquis).max(Jours::ZERO))?;
     }
-    cpt.pris += conges_pris_de_la_paie(compagnie, paie)?;
+    cpt.pris += conges_pris_de_la_paie(ctx.lu.catalogues()?, paie)?;
     Ok((cpt, avant))
 }
 
@@ -1279,11 +1279,11 @@ pub(crate) fn compteur_ecrit(ctx: &Contexte, compagnie: &crate::variables::Varia
 
 /// Les jours de conges que CETTE paie decompte, lus sur ses lignes : le
 /// catalogue marque la rubrique.
-pub(crate) fn conges_pris_de_la_paie(compagnie: &crate::variables::VariablesDeLaCompagnie, paie: &Paie) -> R<Jours> {
+pub(crate) fn conges_pris_de_la_paie(catalogues: &droit::catalogue::Catalogues, paie: &Paie) -> R<Jours> {
     let jour = &paie.engagement.periode_payee()?.fin();
     let mut total = Jours::ZERO;
     for l in &paie.engagement.lignes {
-        let r = compagnie.rubrique(l.rubrique(), jour)?;
+        let r = catalogues.rubrique(l.rubrique(), jour)?;
         if r.conges_pris {
             match l.quantite(r.unite).ok_or_else(|| socle::fichiers::absent("quantite"))? {
                 crate::ligne::QuantiteDeLigne::Jours(j) => total += j,
@@ -1442,7 +1442,7 @@ pub(crate) fn lignes_du_mois(
         };
         // Une prime se paie en une fois, dans l'unite de la rubrique que la compagnie dit ; le libelle qu'elle a saisi la
         // nomme (deux primes d'une meme rubrique, deux lignes qu'on distingue au bulletin), vide celui de sa rubrique.
-        let unite = compagnie.rubrique(&rubrique, &fin_mois)?.unite;
+        let unite = ctx.lu.catalogues()?.rubrique(&rubrique, &fin_mois)?.unite;
         let libelle = pr.libelle.as_ref().map(|l| l.trim().to_string()).filter(|l| !l.is_empty());
         lignes.push(LignePaie::composee_nommee(rubrique, PaiementDeLigne::une_fois(unite, montant), libelle));
     }
@@ -1486,7 +1486,7 @@ pub(crate) fn lignes_du_mois(
     }
     let ent = &ctx.entreprise;
     let jauge = |cle: &droit::minima::ParLaGrille| ent.metier.ouvrir(&(*cle, *au)).jauge_annexe_1.dite().copied();
-    let pa = clauses::prime_anciennete(ent.idcc.dite(), ent.annexe_convention.dite().copied(), &fiche, &crate::solde::dit_par_l_engagement(ctx, compagnie, e)?, &fin_mois, jauge)?;
+    let pa = clauses::prime_anciennete(ent.idcc.dite(), ent.annexe_convention.dite().copied(), &fiche, &crate::solde::dit_par_l_engagement(ctx, e)?, &fin_mois, jauge)?;
     if let Some(pa) = pa {
         let Some(base_conv) = pa.base else {
             return Err(socle::refus!("{} : prime d'anciennete ({}) -- {}.", qui(ctx, e), pa.article, pa.pourquoi.into_iter().collect::<String>()));
@@ -1516,7 +1516,7 @@ pub(crate) fn lignes_du_mois(
         // rend pas son plafond au mois (`plafond_du_mois`).
         let montant = mois_du_contrat.part_remuneree(entiere, &sans_remuneration)?;
         // Une prime se paie en une fois, dans l'unite de sa rubrique ; un mois sans aucun jour remunere n'en a pas.
-        let unite = compagnie.rubrique(clauses::RUBRIQUE_PRIME_ANCIENNETE.code(), &fin_mois)?.unite;
+        let unite = ctx.lu.catalogues()?.rubrique(clauses::RUBRIQUE_PRIME_ANCIENNETE.code(), &fin_mois)?.unite;
         if montant > Montant::ZERO {
             lignes.push(LignePaie::composee(clauses::RUBRIQUE_PRIME_ANCIENNETE.code().clone(), PaiementDeLigne::une_fois(unite, socle::grandeurs::courte(montant))));
         }
@@ -1552,7 +1552,7 @@ pub(crate) fn lignes_du_mois(
     // encore ne maintient rien.
     let mut avantage_maintenu = false;
     for l in e.lignes() {
-        let r = compagnie.rubrique(l.rubrique(), &fin_mois)?;
+        let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &fin_mois)?;
         avantage_maintenu |= crate::avantage_du_mois(&r, l) && l.montant_dit(r.unite).is_some_and(|m| m > Montant::ZERO);
     }
     if let Some(l) = &e.lignes {

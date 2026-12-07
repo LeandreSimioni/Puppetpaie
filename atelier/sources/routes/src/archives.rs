@@ -1388,7 +1388,7 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
     let mut salarie = None;
     if let Some(cle) = &c.salarie {
         let anniv = anniversaire_configure(ctx, cle)?;
-        let a = position_droits(ctx, compagnie.catalogues()?, cle, &engs, anniv, None)?;
+        let a = position_droits(ctx, ctx.lu.catalogues()?, cle, &engs, anniv, None)?;
         let p = &a.position;
         use socle::grandeurs::ecrit::sans_zero::dit;
         let h = |n: socle::grandeurs::Heures| format!("{} h", dit(n));
@@ -1416,7 +1416,7 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
                 .ok_or_else(|| socle::fichiers::absent("anniversaire_droits (champs-base.json)"))?;
             notes.push(format!("Sans « {} » dans sa fiche, on compte une première ouverture ; la date que France Travail lui notifie dit la réadmission.", case));
         }
-        let colonnes = tableau_cumul(ctx, compagnie.catalogues()?, cle, mois, &engs)?;
+        let colonnes = tableau_cumul(ctx, ctx.lu.catalogues()?, cle, mois, &engs)?;
         let rangee = |quoi: &'static str, valeur: &dyn Fn(&droit::cumul::Colonne) -> String| Rangee { quoi, valeurs: colonnes.iter().map(valeur).collect() };
         let heures = h;
         let tableau = TableauDesDroits {

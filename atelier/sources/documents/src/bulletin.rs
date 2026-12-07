@@ -967,7 +967,7 @@ pub struct Jeu<'a> {
 /// CE QUE LES MENTIONS DE LA PAIE `p` FONT DIRE AU BULLETIN (`Jeu::mentions`), chacune sous le libelle de sa rubrique lu
 /// au jour ou le calcul a lu celui des autres lignes (`ctx.lue_au`, `engagement::calcul::ligne_brut`) : une par rubrique,
 /// ses quantites du mois ajoutees.
-pub fn mentions(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, p: &Paie) -> R<Vec<String>> {
+pub fn mentions(ctx: &Contexte, p: &Paie) -> R<Vec<String>> {
     // Une mention d'une paie calculee dit toujours sa quantite (`engagement::lignes_dites`).
     let mut par_rubrique: Vec<(droit::catalogue::CodeDeRubrique, engagement::ligne::QuantiteDeLigne)> = Vec::new();
     for m in &p.engagement.mentions {
@@ -979,7 +979,7 @@ pub fn mentions(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLa
     }
     let mut out = Vec::new();
     for (code, q) in par_rubrique {
-        let r = compagnie.rubrique(&code, &ctx.lue_au)?;
+        let r = ctx.lu.catalogues()?.rubrique(&code, &ctx.lue_au)?;
         out.push(engagement::ligne::Mention::dite(&r.libelle, q));
     }
     Ok(out)
@@ -1382,10 +1382,10 @@ pub fn description(jeux: &[Jeu], ent: &droit::contexte::EntrepriseDuDocument) ->
 
 /// Les lignes de remuneration d'une paie qui s'impriment sous « REMBOURSEMENTS ET DEDUCTIONS DIVERSES » : hors assiette
 /// et pas un revenu (la nature de la rubrique, `Rubrique::hors_assiette`, celle que le montant net social lit).
-pub fn remboursements(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, p: &Paie) -> R<Vec<usize>> {
+pub fn remboursements(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate() {
-        if !l.soumis && compagnie.rubrique(&l.code, &ctx.lue_au)?.hors_assiette()? != droit::catalogue::HorsAssiette::Revenu {
+        if !l.soumis && ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.hors_assiette()? != droit::catalogue::HorsAssiette::Revenu {
             out.push(i);
         }
     }
@@ -1396,11 +1396,11 @@ pub fn remboursements(ctx: &Contexte, compagnie: &engagement::variables::Variabl
 /// pourcentage qu'on ne saisit pas (`Rubrique::saisie` vide : la part facultative de l'abonnement de transport,
 /// `engagement::abonnement_au_dela`) : sa base entiere, « à 100 % » d'une base qui est son montant. Une ligne saisie en
 /// pourcentage garde son taux, meme a 100 % (une majoration a 100 % dit que les heures sont payees double).
-pub fn sans_taux(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, p: &Paie) -> R<Vec<usize>> {
+pub fn sans_taux(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate() {
         if matches!(l.paiement, engagement::ligne::PaiementDeLigne::Base(_, c) if c == socle::grandeurs::Coefficient::UN)
-            && compagnie.rubrique(&l.code, &ctx.lue_au)?.saisie.is_empty()
+            && ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.saisie.is_empty()
         {
             out.push(i);
         }
@@ -1410,10 +1410,10 @@ pub fn sans_taux(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeL
 
 /// Les lignes de remuneration d'une paie qui sont un avantage en nature (la nature de leur rubrique) : elles se deduisent
 /// sous « REMBOURSEMENTS ET DEDUCTIONS DIVERSES » (`Jeu::en_nature`).
-pub fn en_nature(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, p: &Paie) -> R<Vec<usize>> {
+pub fn en_nature(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate() {
-        if compagnie.rubrique(&l.code, &ctx.lue_au)?.nature == droit::catalogue::NatureDeRubrique::AvantageNature {
+        if ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.nature == droit::catalogue::NatureDeRubrique::AvantageNature {
             out.push(i);
         }
     }
@@ -1465,7 +1465,7 @@ pub fn jeux_et_description(
         // Le compteur de conges est par contrat, ecrit dans la paie a la validation (`Paie::conges`) ; le cumul des
         // 507 h par salarie.
         if !pa.engagement.nat()?.mensuelle() && !colonnes_par_salarie.contains_key(&cle) {
-            colonnes_par_salarie.insert(cle.clone(), tableau_cumul(ctx, compagnie.catalogues()?, &cle, mois, &engagements)?);
+            colonnes_par_salarie.insert(cle.clone(), tableau_cumul(ctx, ctx.lu.catalogues()?, &cle, mois, &engagements)?);
         }
     }
     let mut jeux = Vec::new();
@@ -1483,11 +1483,11 @@ pub fn jeux_et_description(
             conges: p.conges.as_ref(),
             pas,
             rectificatif: rectificatifs.get(&i),
-            remboursements: remboursements(ctx, compagnie, p)?,
-            en_nature: en_nature(ctx, compagnie, p)?,
+            remboursements: remboursements(ctx, p)?,
+            en_nature: en_nature(ctx, p)?,
             prevoyance: engagement::calcul::garanties_de_prevoyance(ctx, p)?,
-            mentions: mentions(ctx, compagnie, p)?,
-            sans_taux: sans_taux(ctx, compagnie, p)?,
+            mentions: mentions(ctx, p)?,
+            sans_taux: sans_taux(ctx, p)?,
         });
     }
     if jeux.is_empty() {

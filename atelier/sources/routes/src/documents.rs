@@ -1009,7 +1009,7 @@ pub(crate) fn bulletins_a_refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompa
         let brut = &*v.objet().brut;
         if let Some(c) = &brut.saisie.carte.salarie {
             let contrat = brut.saisie.carte.numero.clone();
-            par_salarie.entry(c.clone()).or_default().push((contrat, engagement::versions::depuis(ctx, compagnie, v, depuis)?));
+            par_salarie.entry(c.clone()).or_default().push((contrat, engagement::versions::depuis(ctx, v, depuis)?));
         }
     }
     Ok(par_salarie

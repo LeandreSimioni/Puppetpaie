@@ -140,7 +140,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
                 RemunerationDuMois::Rattachee(l) if l.soumis => (&l.code, l.montant),
                 _ => continue,
             };
-            if compagnie.rubrique(code, &ctx.lue_au).map_err(|m| m.reclasser(Classe::Refuse))?.nature == catalogue::NatureDeRubrique::AvantageNature {
+            if ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au)).map_err(|m| m.reclasser(Classe::Refuse))?.nature == catalogue::NatureDeRubrique::AvantageNature {
                 en_nature += montant.au_centime();
             }
         }
@@ -163,7 +163,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
                 }
                 RemunerationDuMois::Imprimee(_) => continue,
             };
-            let rubrique = compagnie.rubrique(code, &ctx.lue_au).map_err(|m| m.reclasser(Classe::Refuse))?;
+            let rubrique = ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au)).map_err(|m| m.reclasser(Classe::Refuse))?;
             if rubrique.hors_assiette().map_err(|m| m.reclasser(Classe::Refuse))? != HorsAssiette::Mouvement {
                 continue;
             }

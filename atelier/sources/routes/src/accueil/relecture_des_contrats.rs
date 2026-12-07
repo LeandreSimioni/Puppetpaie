@@ -452,7 +452,7 @@ fn relecture(inst: &Path, charge: ChargeRelectureDesContrats) -> R<RelectureDite
         for (nom, chemin) in &fichiers {
             let lues = charge.lu_sur_image.iter().flatten().filter(|p| &p.fichier == nom).last();
             lus.push(match lire_le_fichier(nom, chemin, &lecteur, lues)? {
-                Ok(lu) => Ok(ce_que_dit_la_personne(inst, nom, lu, &charge)?),
+                Ok(lu) => Ok(ce_que_dit_la_personne(nom, lu, &charge)?),
                 Err(non_lu) => Err(non_lu),
             });
         }
@@ -668,7 +668,7 @@ fn relire(
     // Le metier dit revient dans la case qui le redemande, quand il est parmi ses choix.
     let mut metier_redit: Option<&CodeEmploi> = None;
     if c.metier.is_none() {
-        parties.push(PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[2], Some(choix_des_metiers(inst, c.idcc.as_ref(), noms)?)));
+        parties.push(PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[2], Some(choix_des_metiers(c.idcc.as_ref(), noms)?)));
         a_lire.push(ChoseALire::Metier);
         metier_redit = match &c.metier_dit {
             Some(code) if codes_des_metiers(c.idcc.as_ref())?.contains(code) => Some(code),
@@ -764,13 +764,14 @@ fn relire(
     });
     // Le metier que la grille ne releve pas se choisit parmi ceux de la convention.
     if compare.manques.iter().any(|(r, m)| r.is_none() && *m == ManqueAuMinimum::EmploiHorsDeLaGrille) {
-        let parties = vec![PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[2], Some(choix_des_metiers(inst, Some(&idcc), noms)?))];
+        let parties = vec![PartieDeLaFiche::de(&PARTIES_DU_CONTRAT[2], Some(choix_des_metiers(Some(&idcc), noms)?))];
         let valeur = socle::ecriture::ValeurDeCase::de(&ContratNomme { contrat: nom, metier: None, du: None, au: None });
         cases.insert(0, CaseDeLaFiche::de_parties("dits", "Ce que dit le contrat".to_string(), valeur, parties, Vec::new(), None));
         demande = Some(ManqueAuContrat::MetierHorsDeLaGrille);
     }
     let pourquoi_d_une_piece = compare.manques.iter().find(|(r, _)| r.is_none()).map(|(_, m)| *m);
-    let lu_pour = LuPour::Contrat { racine: inst, idcc: &idcc, jour };
+    let catalogues = droit::catalogue::catalogues(inst);
+    let lu_pour = LuPour::Contrat { catalogues: &catalogues, idcc: &idcc, jour };
     let smic = lu_pour.smic(&jour)?;
     let mut lignes = Vec::new();
     let mut manque_total = Montant::ZERO;
@@ -850,7 +851,7 @@ fn pourquoi_sans_minimum(m: ManqueAuMinimum, non_comptees: Option<Representation
 
 /// CE QUE LA PERSONNE DIT DU CONTRAT `nom` par-dessus ce qui s'en lit : la convention, le metier (parmi ceux que releve
 /// la convention du contrat, dite ou lue), le debut et la fin (chacun pour lui-meme ; l'autre reste celui qui se lit).
-fn ce_que_dit_la_personne(inst: &Path, nom: &str, lu: ContratImprime, charge: &ChargeRelectureDesContrats) -> R<ContratALire> {
+fn ce_que_dit_la_personne(nom: &str, lu: ContratImprime, charge: &ChargeRelectureDesContrats) -> R<ContratALire> {
     let dit = charge.dits.iter().flatten().filter(|d| d.contrat == nom).last();
     let idcc = dit.and_then(|d| d.convention.clone()).or_else(|| lu.idcc.clone());
     let mut metier = lu.metier.clone();
@@ -860,7 +861,7 @@ fn ce_que_dit_la_personne(inst: &Path, nom: &str, lu: ContratImprime, charge: &C
     // revient dans la case qui la demande.
     match (&metier_dit, &idcc) {
         (Some(code), Some(i)) => match metiers_de_la_convention(i)?.contains(code) {
-            true => metier = Some(code.metier(inst)?),
+            true => metier = Some(code.du_catalogue_ou_de_la_nomenclature()?),
             false => {
                 metier = None;
                 metier_hors_choix = true;
@@ -894,12 +895,12 @@ fn conventions_des_metiers(idcc: Option<&Idcc>) -> Vec<Idcc> {
 
 /// Les choix de la case « Métier » : ceux que releve la convention `idcc`, ou, quand elle ne se sait pas, ceux de chaque
 /// convention qui se relit, sous son nom.
-fn choix_des_metiers(inst: &Path, idcc: Option<&Idcc>, noms: &BTreeMap<Idcc, String>) -> R<Vec<Choix>> {
+fn choix_des_metiers(idcc: Option<&Idcc>, noms: &BTreeMap<Idcc, String>) -> R<Vec<Choix>> {
     let mut choix = Vec::new();
     for i in &conventions_des_metiers(idcc) {
         for code in metiers_de_la_convention(i)? {
             let groupe = idcc.is_none().then(|| convention_dite(noms, i));
-            choix.push(Choix::de(&code, code.metier(inst)?.libelle()).sous(groupe));
+            choix.push(Choix::de(&code, code.du_catalogue_ou_de_la_nomenclature()?.libelle()).sous(groupe));
         }
     }
     Ok(choix)
@@ -935,9 +936,10 @@ fn avance(inst: &Path, a_relire: Vec<MetierARelire>, noms: &BTreeMap<Idcc, Strin
     }
     let titre = |x: &MetierARelire| format!("{}, {}", x.metier.libelle(), convention_dite(noms, &x.idcc));
     let mut metiers: Vec<MetierRelu> = Vec::new();
+    let catalogues = droit::catalogue::catalogues(inst);
     for (x, fichiers) in &aides {
         let seule = aides.iter().filter(|(a, _)| a.idcc == x.idcc && a.metier.code == x.metier.code).count() == 1;
-        let aide = aide_d_un_contrat(inst, &x.idcc, &x.metier, x.jour, &x.salaire, x.compte.as_ref(), x.manque.map(RepresentationsNonComptees::phrase))?;
+        let aide = aide_d_un_contrat(&catalogues, &x.idcc, &x.metier, x.jour, &x.salaire, x.compte.as_ref(), x.manque.map(RepresentationsNonComptees::phrase))?;
         let titre = match seule {
             true => titre(x),
             false => format!("{} · {}", titre(x), fichiers.join(", ")),
