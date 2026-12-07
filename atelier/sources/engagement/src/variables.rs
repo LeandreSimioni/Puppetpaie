@@ -16,6 +16,7 @@ use socle::mois::Mois;
 use crate::calcul::Paie;
 use crate::etats::PaieAnterieure;
 use crate::imprevus::Imprevu;
+use crate::stock::Objet;
 
 /// CE QU'UN CALCUL LIT DE CE QUE SA COMPAGNIE A ECRIT, par sa seule porte (`variables_de_la_compagnie`) : son catalogue
 /// des rubriques a chaque epoque (`droit::catalogue::Catalogues`), tel que la garde du geste le rend
@@ -78,6 +79,16 @@ impl VariablesDeLaCompagnie {
     /// qu'elle porte ; ses metiers crees ne se lisent que pour un code cree qu'elle ne porte pas.
     pub fn metier(&self, code: &CodeEmploi, choisie: Option<&MetierCree>) -> R<Metier> {
         code.metier_tel_que_choisi(choisie, &self.racine)
+    }
+
+    /// SES ENGAGEMENTS, du plus ancien au plus recent (`stock::objets`).
+    pub fn objets(&self) -> R<Vec<Objet>> {
+        crate::stock::objets(&self.racine)
+    }
+
+    /// LES MOIS QUE SA SAISIE A TOUCHES (`stock::mois_saisis`).
+    pub fn mois_saisis(&self) -> R<Vec<Mois>> {
+        crate::stock::mois_saisis(&self.racine)
     }
 
     /// LES IMPREVUS DU SALARIE `cle` (la cle de sa fiche), tels que le magasin les range (`imprevus::du_salarie`, qui

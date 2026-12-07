@@ -722,7 +722,7 @@ fn delai_de_prevenance(
     let (mut fraction, mut jours) = (Coefficient::ZERO, Jours::ZERO);
     for mois_de_j in non_effectue.mois() {
         let Some(dans_le_mois) = non_effectue.croise(&Periode::du_mois(mois_de_j)) else { continue };
-        let horaire = crate::conges::horaire_du_mois(ctx, au, salarie_de(e)?, &debut, mois_de_j)?;
+        let horaire = crate::conges::horaire_du_mois(ctx, compagnie, au, salarie_de(e)?, &debut, mois_de_j)?;
         let part = droit::periodes::part_du_mois(&dans_le_mois, mois_de_j, droit::periodes::RegleDuMoisIncomplet::HoraireReel, &horaire)?;
         fraction += part.fraction;
         jours += part.jours;

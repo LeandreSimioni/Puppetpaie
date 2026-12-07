@@ -1251,7 +1251,7 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, compagnie: &VariablesDeLaCom
     let mut fiche = etablissement_du_contrat(fiche, eng);
     // L'embauche que ce contrat est (`DebutDeLAnciennete::Embauche`) date l'anciennete que la fiche ne dit pas encore ;
     // une anciennete ni dite ni lue reste vide, et ce qui la lit refuse en la nommant.
-    match DebutDeLAnciennete::de(&ctx.racine, &fiche.fiche.champs, cle, eng.contrat().debut())? {
+    match DebutDeLAnciennete::de(compagnie, &fiche.fiche.champs, cle, eng.contrat().debut())? {
         DebutDeLAnciennete::Embauche(j) => fiche.fiche.champs.date_anciennete = Some(j),
         DebutDeLAnciennete::Dite(_) | DebutDeLAnciennete::NonDite => {}
     }
@@ -1294,11 +1294,11 @@ pub enum DebutDeLAnciennete {
 
 impl DebutDeLAnciennete {
     /// D'ou part l'anciennete de `fiche` (le salarie de cle `cle`) pour un contrat qui commence le `debut`.
-    pub fn de(racine: &std::path::Path, fiche: &ChampsSalarie, cle: &IdSalarie, debut: Jour) -> R<DebutDeLAnciennete> {
+    pub fn de(compagnie: &VariablesDeLaCompagnie, fiche: &ChampsSalarie, cle: &IdSalarie, debut: Jour) -> R<DebutDeLAnciennete> {
         if let Some(d) = fiche.date_anciennete.dite() {
             return Ok(DebutDeLAnciennete::Dite(*d));
         }
-        let anterieur = crate::stock::objets(racine)?
+        let anterieur = compagnie.objets()?
             .iter()
             .any(|o| o.carte().salarie.as_ref() == Some(cle) && o.carte().debut.is_some_and(|d| d < debut));
         Ok(if anterieur { DebutDeLAnciennete::NonDite } else { DebutDeLAnciennete::Embauche(debut) })

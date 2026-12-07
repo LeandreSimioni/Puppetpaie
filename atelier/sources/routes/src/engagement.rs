@@ -348,7 +348,7 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
     brouillon.ecrire()?;
     if let Some(e) = i.dans(&data.engagements) {
         if let Some(cle) = &e.salarie {
-            crate::fiches::poser_anciennete_a_l_embauche(ctx, cle, e.debut_lu())?;
+            crate::fiches::poser_anciennete_a_l_embauche(ctx, compagnie, cle, e.debut_lu())?;
         }
     }
     Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé.") })
@@ -422,7 +422,7 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     let vue = engagement::stock::vue_du_mois(&ctx.racine, ecran)?;
     if let Some(e) = vue.as_ref().and_then(|d| k.dans(&d.engagements)) {
         if let Some(cle) = &e.salarie {
-            crate::fiches::poser_anciennete_a_l_embauche(ctx, cle, e.debut_lu())?;
+            crate::fiches::poser_anciennete_a_l_embauche(ctx, compagnie, cle, e.debut_lu())?;
         }
     }
     // Le mois de la carte et celui qui recoit l'engagement, s'il change de fichier, sortent de la demo.
