@@ -334,8 +334,8 @@ pub struct Releve {
     pub trouves: Vec<Annonce>,
     pub nouveaux: Vec<Annonce>,
     pub archives: Vec<RetourArchive>,
-    /// CE QUI A EMPECHE DE LIRE LA PLATE-FORME, des incidents que l'appelant dit (`ordre_signalements::LesBilans::ranger` en une
-    /// phrase, la releve de toutes les natures en tete de ce qu'elle a a dire) : la liste des retours (le mot de
+    /// CE QUI A EMPECHE DE LIRE LA PLATE-FORME, des incidents que l'appelant dit (`ordre_signalements::ranger_les_bilans` en
+    /// une phrase, la releve de toutes les natures en tete de ce qu'elle a a dire) : la liste des retours (le mot de
     /// passe, l'authentification, la consultation), ou un bilan (nature 11) qui ne s'est pas telecharge. Un autre retour
     /// rate n'y est pas : il ne dit rien de ce que la plate-forme sait des ordres, et se dit dans les suites
     /// (`Suites::dit`).
@@ -920,11 +920,9 @@ pub struct ALaBoite {
 /// pieces et leurs octets ; ce qui a empeche de le lire. Rien n'en est encore ecrit : le rangement (`ranger`) l'archive et
 /// le range.
 pub enum Courrier {
-    /// Rien n'est parti, rien ne revient (la branche « message »).
-    Aucun,
-    /// Les retours des depots joues : le simulateur les pose au rangement, sans reseau ni mot de passe
-    /// (`rattacher_simulation`).
-    Joue,
+    /// L'aller n'est pas alle a la boite : la compagnie n'envoie rien au monde (la branche « message », ou le simulateur
+    /// sans client). Le rangement lit le branchement et en decide (`ranger`).
+    PasAlle,
     /// Ce que la plate-forme a rendu.
     Rapporte(Box<Rapporte>),
 }
@@ -940,7 +938,7 @@ pub struct Rapporte {
     /// Les pieces telechargees, avec le type de contenu que l'organisme a dit.
     pieces: Vec<(Annonce, Vec<u8>, Option<String>)>,
     /// Les pieces que l'organisme n'a pas rendues.
-    rates: Vec<(Annonce, Rate)>,
+    rates: Vec<(Annonce, PieceRatee)>,
     /// Ce qui a empeche de lire la liste (`Releve::plateforme_non_lue`).
     plateforme_non_lue: Vec<String>,
     /// Les pannes de l'organisme rencontrees en liste (`Suites::panne`).
@@ -961,7 +959,7 @@ struct PlageListee {
 
 /// UNE PIECE QUE L'ORGANISME N'A PAS RENDUE : retiree (HTTP 410, son adresse et le refus), une panne de l'organisme, ou un
 /// hote qui ne repondait plus dans cet aller (la phrase de sa panne) et qui n'a pas ete appele pour elle.
-enum Rate {
+enum PieceRatee {
     Retire(Url, Echec),
     Panne(Panne),
     Muet(String),
@@ -980,8 +978,8 @@ impl ALaBoite {
     pub fn aller(self) -> Courrier {
         let ALaBoite { racine, branchement, client, canal, plage, tout, flux } = self;
         match branchement {
-            Branchement::Message(_) => return Courrier::Aucun,
-            Branchement::Simulateur if client.is_none() => return Courrier::Joue,
+            Branchement::Message(_) => return Courrier::PasAlle,
+            Branchement::Simulateur if client.is_none() => return Courrier::PasAlle,
             _ => {}
         }
         // PAR FLUX, chaque retour du flux se reprend, vu ou non : le flux est le chemin d'une seule declaration.
@@ -1081,17 +1079,17 @@ impl Rapporte {
             let hote = socle::garde_reseau::hote_de(url.texte());
             if let Some((_, panne)) = muets.iter().find(|(h, _)| *h == hote) {
                 let panne = panne.clone();
-                self.rates.push((r, Rate::Muet(panne)));
+                self.rates.push((r, PieceRatee::Muet(panne)));
                 continue;
             }
             match client.telecharger(&url) {
                 Ok((contenu, ctype)) => self.pieces.push((r, contenu, ctype)),
-                Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::GONE) => self.rates.push((r, Rate::Retire(url, p.echec))),
+                Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::GONE) => self.rates.push((r, PieceRatee::Retire(url, p.echec))),
                 Err(p) if p.est_api() => {
                     if p.code.is_none() {
                         muets.push((hote, p.echec.phrase.clone()));
                     }
-                    self.rates.push((r, Rate::Panne(p)));
+                    self.rates.push((r, PieceRatee::Panne(p)));
                 }
                 Err(p) => return Err(en_echec(p)),
             }
@@ -1122,16 +1120,20 @@ fn depart_du_releve_complet(precedent: Option<&ReleveComplet>, fin: Moment, jusq
 
 /// RANGER CE QU'ON A RAPPORTE DE LA BOITE, dans une marche, sur ce que cette marche lit elle-meme : les retours deja vus,
 /// le releve complet et ce qu'il laisse a reprendre, les archives. L'archive brute est la piece justificative : elle
-/// s'ecrit avant toute analyse. Une compagnie fictive range ici les retours de ses depots joues (`Courrier::Joue`).
-pub fn ranger(ctx: &Contexte, courrier: Courrier, suites: &mut Suites) -> R<Releve> {
+/// s'ecrit avant toute analyse. LE BRANCHEMENT, lu dans cette marche (`branchement`), decide : la branche « message » ne
+/// range rien (rien n'est parti, rien ne revient) ; une compagnie fictive a qui l'aller n'a rien rapporte range ici les
+/// retours de ses depots joues, sans reseau ni mot de passe (`rattacher_simulation`).
+pub fn ranger(ctx: &Contexte, branchement: Branchement, courrier: Courrier, suites: &mut Suites) -> R<Releve> {
     let mut releve = Releve::vide();
-    let rapporte = match courrier {
-        Courrier::Aucun => return Ok(releve),
-        Courrier::Joue => {
+    let rapporte = match (branchement, courrier) {
+        (Branchement::Message(_), _) => return Ok(releve),
+        (_, Courrier::Rapporte(r)) => *r,
+        (Branchement::Simulateur, Courrier::PasAlle) => {
             releve.rattaches = rattacher_simulation(ctx, suites)?;
             return Ok(releve);
         }
-        Courrier::Rapporte(r) => *r,
+        // Au monde, un aller qui n'est pas alle n'a rien rapporte : rien ne se range, le releve suivant y va.
+        (Branchement::Monde, Courrier::PasAlle) => return Ok(releve),
     };
     let Rapporte { canal, tout, plage, listes, mut pieces, rates: mut rapportes, plateforme_non_lue, pannes, arret } = rapporte;
     releve.plateforme_non_lue = plateforme_non_lue;
@@ -1248,11 +1250,11 @@ pub fn ranger(ctx: &Contexte, courrier: Courrier, suites: &mut Suites) -> R<Rele
                 let chemin = archiver(ctx, &r, &contenu, ctype.as_deref(), canal)?;
                 (contenu, chemin)
             }
-            (None, None, Some(Rate::Retire(url, e))) => {
+            (None, None, Some(PieceRatee::Retire(url, e))) => {
                 suites.retires.push((r.nature_retour, url, e));
                 continue;
             }
-            (None, None, Some(Rate::Muet(panne))) => {
+            (None, None, Some(PieceRatee::Muet(panne))) => {
                 if r.nature_retour == NatureDuRetour::CertificatDeConformite {
                     let phrase = format!("Le retour de nature {} ne s'est pas téléchargé : {}", r.nature_retour, panne);
                     if !releve.plateforme_non_lue.contains(&phrase) {
@@ -1262,7 +1264,7 @@ pub fn ranger(ctx: &Contexte, courrier: Courrier, suites: &mut Suites) -> R<Rele
                 rates.push(r);
                 continue;
             }
-            (None, None, Some(Rate::Panne(p))) => {
+            (None, None, Some(PieceRatee::Panne(p))) => {
                 let phrase = format!("Le retour de nature {} ne s'est pas téléchargé : {}", r.nature_retour, p.echec.phrase);
                 if est_connu(&deja_rates, &r) {
                     suites.panne(p);

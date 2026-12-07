@@ -1,11 +1,12 @@
 //! LA RELEVE DES RETOURS, du cote de la compagnie, en deux temps (`AGENTS.md`, « Une marche après l'autre ») : ce qu'on
 //! va chercher (`a_la_boite`, `bilans_a_chercher` : le branchement de la compagnie, `bridage::branchement`, et le client
 //! de la consultation, `compagnie::consultation`), lu dans une marche ; l'aller, hors de toute marche
-//! (`envois::releve_retours::ALaBoite::aller`) ; puis le rangement, dans une marche, et ses suites (`ranger`,
-//! `suites::faire` : les incidents des retours, le rangement des attestations France Travail).
+//! (`envois::releve_retours::ALaBoite::aller`) ; puis le rangement, dans une marche qui relit le branchement, et ses
+//! suites (`ranger`, `suites::faire` : les incidents des retours, le rangement des attestations France Travail).
 
 use droit::contexte::Contexte;
-use envois::ordre_signalements::{BilansAChercher, LesBilans, OrdreConnu};
+use envois::branchement::Branchement;
+use envois::ordre_signalements::OrdreConnu;
 use envois::releve_retours::{ALaBoite, CanalDesRetours, Courrier, EnvironnementNetEntreprises, PlageDuReleve, Releve};
 use envois::suites::{ADire, Suites};
 use socle::echec::R;
@@ -22,11 +23,13 @@ pub fn a_la_boite(ctx: &Contexte, plage: PlageDuReleve, tout: bool, environnemen
     Ok(ALaBoite { racine: ctx.racine.clone(), branchement, client, canal, plage, tout, flux })
 }
 
-/// RANGE CE QU'ON A RAPPORTE DE LA BOITE (`envois::releve_retours::ranger`), dans la marche de l'appelant, et fait ses
-/// suites : la releve, et tout ce qu'elle a a dire, ce qui a empeche de lire la plate-forme en tete.
+/// RANGE CE QU'ON A RAPPORTE DE LA BOITE (`envois::releve_retours::ranger`), dans la marche de l'appelant, sur le
+/// branchement qu'elle lit, et fait ses suites : la releve, et tout ce qu'elle a a dire, ce qui a empeche de lire la
+/// plate-forme en tete.
 pub fn ranger(ctx: &Contexte, courrier: Courrier) -> R<(Releve, ADire)> {
+    let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let mut s = Suites::default();
-    let r = envois::releve_retours::ranger(ctx, courrier, &mut s);
+    let r = envois::releve_retours::ranger(ctx, branchement, courrier, &mut s);
     let faites = crate::gestes::suites::faire(ctx, s);
     let releve = r?;
     let mut dit = ADire { incidents: releve.plateforme_non_lue.clone(), a_faire: Vec::new(), conduites: Vec::new() };
@@ -44,25 +47,37 @@ pub fn rattacher_simulation(ctx: &Contexte) -> R<(usize, ADire)> {
     Ok((n?, faites))
 }
 
-/// LES BILANS A CHERCHER avant un ordre (`envois::ordre_signalements::BilansAChercher`) : ceux publies depuis `debut`,
+/// LA COMPAGNIE VA-T-ELLE A UNE BOITE ? Son branchement (`bridage::branchement`), lu dans la marche de l'appelant : une
+/// compagnie qui n'envoie rien au monde (fictive, ajoutee) n'a aucun aller a faire, et son geste se fait dans cette
+/// marche. Un branchement qui ne se lit pas va a la boite (`a_la_boite`), qui le relit et en dit le refus.
+pub(crate) fn va_a_une_boite(ctx: &Contexte) -> bool {
+    !matches!(compagnie::bridage::branchement(&ctx.racine), Ok(b) if b != Branchement::Monde)
+}
+
+/// LES BILANS A CHERCHER avant un ordre : ceux publies depuis `debut` (`envois::ordre_signalements::plage_des_bilans`),
 /// par le client de la consultation de `environnement`.
-pub(crate) fn bilans_a_chercher(ctx: &Contexte, environnement: EnvironnementNetEntreprises, debut: R<socle::paris::Moment>) -> R<BilansAChercher> {
-    let branchement = compagnie::bridage::branchement(&ctx.racine)?;
-    let client = client_dsn(ctx, branchement, environnement)?;
-    Ok(BilansAChercher { racine: ctx.racine.clone(), branchement, client, debut })
+pub(crate) fn bilans_a_chercher(ctx: &Contexte, environnement: EnvironnementNetEntreprises, debut: socle::paris::Moment) -> R<ALaBoite> {
+    a_la_boite(ctx, envois::ordre_signalements::plage_des_bilans(debut), false, environnement, CanalDesRetours::Dsn, None)
 }
 
 /// Les bilans d'avant le prochain signalement : ceux des trois mois que la plate-forme garde
 /// (`envois::ordre_signalements::depuis_trois_mois`), en production.
-pub(crate) fn bilans_du_signalement(ctx: &Contexte) -> R<BilansAChercher> {
-    bilans_a_chercher(ctx, EnvironnementNetEntreprises::Production, envois::ordre_signalements::depuis_trois_mois())
+pub(crate) fn bilans_du_signalement(ctx: &Contexte) -> R<ALaBoite> {
+    bilans_a_chercher(ctx, EnvironnementNetEntreprises::Production, envois::ordre_signalements::depuis_trois_mois()?)
+}
+
+/// RANGE LES BILANS RAPPORTES (`envois::ordre_signalements::ranger_les_bilans`), dans la marche de l'appelant, sur le
+/// branchement qu'elle lit ; leurs suites vont dans `suites`. Ce qui a empeche de lire la plate-forme, en une phrase.
+pub(crate) fn ranger_les_bilans(ctx: &Contexte, courrier: Courrier, suites: &mut Suites) -> R<Option<String>> {
+    let branchement = compagnie::bridage::branchement(&ctx.racine)?;
+    Ok(envois::ordre_signalements::ranger_les_bilans(ctx, branchement, courrier, suites))
 }
 
 /// Le plus grand ordre de signalement connu (`envois::ordre_signalements::dernier_ordre_connu`), les bilans rapportes
 /// ranges d'abord. Ce que leur rangement et ses suites ont a dire part avec ses avertissements.
-pub(crate) fn dernier_ordre_connu(ctx: &Contexte, bilans: LesBilans) -> R<OrdreConnu> {
+pub(crate) fn dernier_ordre_connu(ctx: &Contexte, bilans: Courrier) -> R<OrdreConnu> {
     let mut s = Suites::default();
-    let pas_lue = bilans.ranger(ctx, &mut s);
+    let pas_lue = ranger_les_bilans(ctx, bilans, &mut s)?;
     let r = envois::ordre_signalements::dernier_ordre_connu(ctx, pas_lue);
     let faites = crate::gestes::suites::faire(ctx, s)?;
     let mut connu = r?;
