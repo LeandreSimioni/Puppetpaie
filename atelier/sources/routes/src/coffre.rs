@@ -405,8 +405,20 @@ impl Dite for GoogleOublie {
 
 // ------------------------------------------------------------------ les routes
 
-/// Une route de ce module, branchee sur l'enveloppe.
-pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
+/// Une route de ce module, branchee sur l'enveloppe. Lier le compte Google attend la personne et Google hors de toute
+/// marche : elle prend les siennes (`crate::TroisTemps`) ; les autres sont chacune une marche.
+pub(crate) fn route(t: &crate::TroisTemps, charge: &Charge) -> R<Rendu> {
+    match t.route {
+        Route::GoogleAutoriser => {
+            let SeulLeMotDePasse {} = charge.lire()?;
+            google_autoriser(t, charge.mot_de_passe())
+        }
+        _ => t.marche(|porte| en_une_marche(porte, charge)),
+    }
+}
+
+/// Une route de ce module qui se sert en une marche.
+fn en_une_marche(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     let mdp = charge.mot_de_passe();
     match porte.route {
@@ -452,31 +464,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let SeulLeMotDePasse {} = charge.lire()?;
             en_json(google_oublier(ctx, mdp)?)
         }
-        Route::GoogleAutoriser => {
-            let SeulLeMotDePasse {} = charge.lire()?;
-            let compte = google_autoriser(ctx, mdp)?;
-            // LA PREMIERE SAUVEGARDE SUR CE COMPTE envoie tout le dossier. L'index de la sauvegarde ne dit pas de quel
-            // compte il decrit le Drive (et `google-oublier` le garde) : relier un autre compte renvoie tout. La phrase
-            // dit donc toujours que la premiere est longue, ce qui n'est jamais faux. Un index qui ne se lit pas
-            // n'empeche pas de lier : la sauvegarde le refuserait (`sauvegarder`) ; la phrase le dit, et rien ne suit.
-            // SANS LA MAIN au dernier passage (`Index::sans_la_main`), la phrase le dit plutot que la premiere sauvegarde :
-            // celle qui suit relit la main, et ne part que si ce poste la tient.
-            let (phrase, ensuite) = match compagnie::sauvegarde::lire_index(&ctx.racine) {
-                Ok(Some(compagnie::sauvegarde::Index { sans_la_main: Some(sans), .. })) => (
-                    socle::phrase!("Drive lié : {}. Au dernier passage de la sauvegarde : {} La sauvegarde qui suit relit la main.", compte, sans.phrase()),
-                    Some(crate::veille::SauvegardeQuiSuit::du_drive()),
-                ),
-                Ok(_) => (
-                    socle::phrase!(
-                        "Drive lié : {}. La sauvegarde du Drive suit ; la première est longue : gardez une connexion internet stable et laissez le logiciel ouvert jusqu'à la fin.",
-                        compte
-                    ),
-                    Some(crate::veille::SauvegardeQuiSuit::du_drive()),
-                ),
-                Err(e) => (socle::phrase!("Drive lié : {}. La sauvegarde ne partira pas : {}", compte, e.echec.phrase), None),
-            };
-            en_json(GoogleLie { phrase, compte, ensuite })
-        }
         Route::AdministrateurEtat => {
             let SansCharge {} = charge.lire()?;
             let etat = administrateur_etat(&ctx.racine)?;
@@ -485,6 +472,31 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::AdministrateurRattacher | Route::AdministrateurDetacher => en_json(administrateur(&ctx.racine, porte.route, charge.lire()?, mdp, &Poste::de_ce_poste())?),
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
+}
+
+/// CE QUE `google-autoriser` DIT, le compte lie (`google_autoriser`, dans la marche qui scelle son jeton).
+fn google_lie(ctx: &Contexte, compte: String) -> R<Rendu> {
+    // LA PREMIERE SAUVEGARDE SUR CE COMPTE envoie tout le dossier. L'index de la sauvegarde ne dit pas de quel compte il
+    // decrit le Drive (et `google-oublier` le garde) : relier un autre compte renvoie tout. La phrase dit donc toujours que
+    // la premiere est longue, ce qui n'est jamais faux. Un index qui ne se lit pas n'empeche pas de lier : la sauvegarde
+    // le refuserait (`sauvegarder`) ; la phrase le dit, et rien ne suit. SANS LA MAIN au dernier passage
+    // (`Index::sans_la_main`), la phrase le dit plutot que la premiere sauvegarde : celle qui suit relit la main, et ne
+    // part que si ce poste la tient.
+    let (phrase, ensuite) = match compagnie::sauvegarde::lire_index(&ctx.racine) {
+        Ok(Some(compagnie::sauvegarde::Index { sans_la_main: Some(sans), .. })) => (
+            socle::phrase!("Drive lié : {}. Au dernier passage de la sauvegarde : {} La sauvegarde qui suit relit la main.", compte, sans.phrase()),
+            Some(crate::veille::SauvegardeQuiSuit::du_drive()),
+        ),
+        Ok(_) => (
+            socle::phrase!(
+                "Drive lié : {}. La sauvegarde du Drive suit ; la première est longue : gardez une connexion internet stable et laissez le logiciel ouvert jusqu'à la fin.",
+                compte
+            ),
+            Some(crate::veille::SauvegardeQuiSuit::du_drive()),
+        ),
+        Err(e) => (socle::phrase!("Drive lié : {}. La sauvegarde ne partira pas : {}", compte, e.echec.phrase), None),
+    };
+    en_json(GoogleLie { phrase, compte, ensuite })
 }
 
 // ------------------------------------------------------------------ l'administrateur
@@ -1129,29 +1141,40 @@ fn adresses_de_l_autorisation() -> R<envois::google_autorisation::Adresses> {
 /// LIER LE COMPTE GOOGLE (`google-autoriser`) : le mot de passe du logiciel s'il est pose, puis l'autorisation
 /// (`google_autorisation::autoriser`) : le moteur ouvre la fenetre de consentement de Google dans le navigateur du poste
 /// et dit son adresse sur la sortie d'erreur (un terminal sans navigateur la copie), la personne accepte, Google renvoie
-/// le code au moteur, qui scelle le jeton. Rend l'adresse du compte lie. La page et `moteur route` l'appellent pareil.
-fn google_autoriser(ctx: &Contexte, mdp: Option<&socle::secret::Secret>) -> R<String> {
-    exiger_mot_de_passe(&ctx.racine, mdp, GESTE_GOOGLE_LIER)?;
-    lier_google(&ctx.racine)
-}
-
-/// L'AUTORISATION DE GOOGLE D'UNE COMPAGNIE, SCELLEE SOUS `racine` (`config/google-jeton.bin`, `google-autoriser`). Rend
-/// l'adresse du compte lie.
-pub(crate) fn lier_google(racine: &Path) -> R<String> {
-    let jeton = autoriser(racine)?;
-    sceller_le_jeton(racine, &jeton)
+/// le code au moteur, qui scelle le jeton ; la route dit le compte lie (`google_lie`). La page et `moteur route` l'appellent pareil.
+/// EN TROIS TEMPS : le mot de passe et l'application lus en une marche ; l'attente de la personne et de Google, hors de
+/// toute marche ; le jeton scelle sous la compagnie (`config/google-jeton.bin`), en une marche.
+fn google_autoriser(t: &crate::TroisTemps, mdp: Option<&socle::secret::Secret>) -> R<Rendu> {
+    let (application, adresses) = t.marche(|porte| {
+        exiger_mot_de_passe(&porte.ctx.racine, mdp, GESTE_GOOGLE_LIER)?;
+        demande_d_autorisation(&porte.ctx.racine)
+    })?;
+    let jeton = autoriser_aupres_de_google(&application, &adresses)?;
+    t.marche(|porte| google_lie(porte.ctx, sceller_le_jeton(&porte.ctx.racine, &jeton)?))
 }
 
 /// L'autorisation de Google, avec l'application lue sous `racine` (`google_autorisation::autoriser`).
 fn autoriser(racine: &Path) -> R<envois::google_autorisation::JetonGoogle> {
+    let (application, adresses) = demande_d_autorisation(racine)?;
+    autoriser_aupres_de_google(&application, &adresses)
+}
+
+/// Ce que l'autorisation de Google demande : l'application lue sous `racine`, et les adresses.
+fn demande_d_autorisation(racine: &Path) -> R<(Application, envois::google_autorisation::Adresses)> {
     let (application, _) = identifiants(racine).map_err(|e| e.reclasser(Classe::Refuse))?;
+    Ok((application, adresses_de_l_autorisation()?))
+}
+
+/// L'AUTORISATION DE GOOGLE (`google_autorisation::autoriser`) : la personne accepte dans son navigateur, Google renvoie le
+/// code. Rien de la compagnie ne s'y lit.
+fn autoriser_aupres_de_google(application: &Application, adresses: &envois::google_autorisation::Adresses) -> R<envois::google_autorisation::JetonGoogle> {
     let dire_url = |u: &socle::garde_reseau::Url| {
         eprintln!("La fenetre de Google, a ouvrir dans le navigateur si elle ne s'ouvre pas seule : {}", u);
         if let Err(e) = compagnie::poste::ouvrir_adresse(u) {
             eprintln!("Le navigateur ne s'ouvre pas : {}", e.phrase);
         }
     };
-    Ok(envois::google_autorisation::autoriser(&application, &adresses_de_l_autorisation()?, envois::google_autorisation::DELAI_AUTORISATION, &dire_url, &|m| eprintln!("{}", m))?)
+    Ok(envois::google_autorisation::autoriser(application, adresses, envois::google_autorisation::DELAI_AUTORISATION, &dire_url, &|m| eprintln!("{}", m))?)
 }
 
 /// Le jeton que l'autorisation a obtenu (`google_autorisation::autoriser`) et l'adresse du compte, dans un seul fichier

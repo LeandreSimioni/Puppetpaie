@@ -703,9 +703,13 @@ impl Fenetre {
     /// LA FENETRE LACHE LA COMPAGNIE `racine`, qui va etre supprimee ou deplacee (`suppression.rs`) : ouverte, sa veille
     /// s'arrete (le tour en cours se finit) et l'on revient a l'accueil, son journal n'est plus celui de la fenetre ; sa
     /// file quitte le fil des calculs (le calcul en cours se finit). Ensuite rien de la fenetre n'ecrit plus dans son
-    /// dossier, et rien ne la refait apparaitre.
+    /// dossier, et rien ne la refait apparaitre. HORS DE TOUTE MARCHE (la suppression, la garde, la recuperation du Drive
+    /// l'appellent entre deux des leurs) : un envoi en vol et le tour de la veille rangent ce qu'ils ont fait en une marche,
+    /// et l'on attend qu'ils l'aient fait ; ce qui se lache ensuite dans la compagnie (son coffre) est une marche.
     fn lacher(&self, racine: &Path) -> R<()> {
         let cle = cle_du_dossier(racine);
+        // Le dossier qui ne se resout pas refuse avant que rien ne soit lache : la fenetre reste ou elle est.
+        let envois = routes::envois_en_fond::a_lacher(racine)?;
         // D'ABORD L'ACCUEIL, avant toute attente : la page ne sert plus aucune route de cette compagnie, et sa veille ne
         // commence plus de tour.
         let veille = match self.phase() {
@@ -716,12 +720,12 @@ impl Fenetre {
             _ => None,
         };
         // Un envoi en fond ecrit dans ce dossier : il va au bout avant que la compagnie s'en aille, et rien de neuf ne part.
-        routes::envois_en_fond::lacher(racine)?;
+        envois.lacher();
         if let Some(v) = veille {
             v.arreter_et_attendre();
         }
         // Le coffre se referme une fois la veille arretee : un tour en cours le lisait encore.
-        compagnie::coffre::Coffre::du_poste(racine).lacher_ouvert()?;
+        routes::marche(|| compagnie::coffre::Coffre::du_poste(racine).lacher_ouvert())?;
         // Le journal de la fenetre est celui de la derniere compagnie ouverte, meme revenu a l'accueil : il ne doit plus
         // recreer son dossier.
         {
@@ -891,10 +895,10 @@ impl Fenetre {
         // compagnie : une compagnie gardee avant qu'elle change de dossier, une supprimee apres sa preuve) ; une
         // compagnie nommee nulle part reste, avec ses envois. Un echec a la lacher se dit pour elle.
         if nom == Route::CompagniesGarder {
-            return routes::garde_dans_la_fenetre(nom, || routes::marche(|| {
+            return routes::garde_dans_la_fenetre(nom, || {
                 let rendu = charge.lire::<routes::accueil::ChargeGarder>().map_err(|e| routes::case_nommee(nom, e)).and_then(|c| routes::accueil::garder_ou_supprimer(&inst, c, &|r| self.lacher(r)));
                 RouteReponse::de(nom, rendu)
-            }));
+            });
         }
         // Un deplacement demande part au relais, et le logiciel se ferme comme par sa croix : ses envois en vol vont
         // d'abord au bout (le relais n'attend la fin de la fenetre qu'un temps borne), puis le relais se lance et la
@@ -1150,7 +1154,8 @@ impl Fenetre {
                         } else if let Err(e) = envoi_en_vol {
                             RouteReponse::refusee_par(nom, Refus::de(None, e.reclasser(Classe::Refuse)))
                         } else {
-                            match routes::marche(|| suppression::route(&racine, c, charge.mot_de_passe(), &|r| self.lacher(r))) {
+                            let supprimer = |tape: Option<&socle::secret::Secret>| suppression::route(&racine, suppression::ChargeSupprimer { confirme: c.confirme }, tape, &|r| self.lacher(r));
+                            match routes::en_tapant(charge.mot_de_passe(), supprimer) {
                                 Ok(s) => RouteReponse::de(nom, routes::enveloppe::en_json(s)),
                                 Err(m) => RouteReponse::refusee_par(nom, Refus::de(None, m.reclasser(Classe::Refuse))),
                             }

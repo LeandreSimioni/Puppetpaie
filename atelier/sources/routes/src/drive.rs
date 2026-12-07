@@ -20,7 +20,7 @@ use socle::ecran::{EtatDEcran, Pastille};
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, OPERATION};
 use crate::declaration::{charge, dit};
 use crate::ecran::{EcranRendu, RangDeLEcran};
-use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
+use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use crate::imprevus::GesteDeRoute;
 use crate::{Encart, SansCharge};
 
@@ -191,24 +191,25 @@ impl Dite for MainPrise {
     }
 }
 
-/// Une route de ce module, branchee sur l'enveloppe.
-pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
-    match porte.route {
-        Route::DriveEtat => {
+/// Une route de ce module, branchee sur l'enveloppe. Prendre la main lache la compagnie (`LacherLaCompagnie`) hors de
+/// toute marche : elle prend les siennes (`crate::TroisTemps`) ; les autres sont chacune une marche.
+pub(crate) fn route(t: &crate::TroisTemps, charge: &Charge) -> R<Rendu> {
+    match t.route {
+        Route::DriveEtat => t.marche(|porte| {
             let SansCharge {} = charge.lire()?;
             en_json(etat(porte.ctx, false)?)
-        }
-        Route::DriveActualiser => {
+        }),
+        Route::DriveActualiser => t.marche(|porte| {
             let SansCharge {} = charge.lire()?;
             en_json(DriveRelu { phrase: etat(porte.ctx, true)?.phrase })
-        }
-        Route::DriveSupprimer => {
+        }),
+        Route::DriveSupprimer => t.marche(|porte| {
             let c: ChargeSupprimer = charge.lire()?;
             en_json(supprimer(porte.ctx, &c.dossier, charge.mot_de_passe())?)
-        }
+        }),
         Route::DrivePrendreLaMain => {
             let ChargePrendreLaMain {} = charge.lire()?;
-            en_json(prendre_la_main(&porte.ctx.racine, charge.mot_de_passe(), porte.options.lacher.as_ref())?)
+            en_json(prendre_la_main(t, charge.mot_de_passe(), t.options.lacher.as_ref())?)
         }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
@@ -320,17 +321,26 @@ fn a_recuperer(avant: &Result<Option<compagnie::sauvegarde::LaMain>, socle::eche
 /// compagnie reste telle quelle, la main n'est pas prise, la phrase le dit, et le geste de nouveau continue. PERSONNE, OU
 /// CE POSTE : le dossier recoit la main de ce poste, l'index ne dit plus qu'il ne l'a pas, et la sauvegarde suit
 /// (`ensuite`). Sert aussi quand on s'est trompe, ou que le poste qui la tenait est perdu. Une compagnie fictive n'a rien
-/// sur le Drive : rien ne change.
-fn prendre_la_main(racine: &std::path::Path, mdp: Option<&socle::secret::Secret>, lacher: Option<&crate::enveloppe::LacherLaCompagnie>) -> R<MainPrise> {
-    if compagnie::bridage::branchement(racine)?.joue() {
+/// sur le Drive : rien ne change. Ce qui se lit de la compagnie et ce qui s'y ecrit (la main reprise, l'echange) sont
+/// chacun une marche ; le Drive et le lacher se font hors de toute marche.
+fn prendre_la_main(t: &crate::TroisTemps, mdp: Option<&socle::secret::Secret>, lacher: Option<&crate::enveloppe::LacherLaCompagnie>) -> R<MainPrise> {
+    let lu = t.marche(|porte| {
+        let racine = &porte.ctx.racine;
+        if compagnie::bridage::branchement(racine)?.joue() {
+            return Ok(None);
+        }
+        crate::coffre::exiger_mot_de_passe(racine, mdp, GESTE_MAIN)?;
+        let client = crate::coffre::client_drive(racine).map_err(|e| e.echec)?;
+        let identite = compagnie::sauvegarde::identite(racine)?;
+        let nom = compagnie::installation::nom_de(racine)?;
+        let connu = compagnie::sauvegarde::lire_index(racine).map_err(|e| e.echec)?.and_then(|i| i.compagnie);
+        let main = compagnie::sauvegarde::LaMain::de_ce_poste(racine)?;
+        Ok(Some((racine.clone(), client, identite, nom, connu, main)))
+    })?;
+    let Some((racine, mut client, identite, nom, connu, main)) = lu else {
         return Ok(MainPrise::dite(Phrase::fixe("Compagnie fictive : rien ne part au Drive, il n'y a pas de main à prendre.")));
-    }
-    crate::coffre::exiger_mot_de_passe(racine, mdp, GESTE_MAIN)?;
-    let mut client = crate::coffre::client_drive(racine).map_err(|e| e.echec)?;
-    let identite = compagnie::sauvegarde::identite(racine)?;
-    let nom = compagnie::installation::nom_de(racine)?;
-    let connu = compagnie::sauvegarde::lire_index(racine).map_err(|e| e.echec)?.and_then(|i| i.compagnie);
-    let main = compagnie::sauvegarde::LaMain::de_ce_poste(racine)?;
+    };
+    let racine = racine.as_path();
     // Le dossier que remplit la sauvegarde qui suit (`ensuite` : `sauvegarde-maintenant`, un passage ordinaire), sous la
     // racine du Drive de ses options.
     let racine_drive = crate::gestes::ouverture::Options::entiere().racine_drive;
@@ -344,7 +354,7 @@ fn prendre_la_main(racine: &std::path::Path, mdp: Option<&socle::secret::Secret>
         return recuperer_puis_prendre(racine, &mut client, &racine_drive, &id, &main, &identite, sans, lacher);
     }
     client.marquer(&id, &main.marque(&identite)).map_err(|e| e.echec)?;
-    compagnie::sauvegarde::main_reprise(racine).map_err(|e| e.echec)?;
+    crate::marche(|| compagnie::sauvegarde::main_reprise(racine).map_err(|e| e.echec))?;
     // Hors de la recuperation, la main notee n'etait que celle de ce poste, ou aucune.
     let phrase = if matches!(avant, Ok(Some(_))) {
         Phrase::fixe("Ce poste tenait déjà la main sur le Drive de cette compagnie : sa sauvegarde suit.")
@@ -391,7 +401,7 @@ fn recuperer_puis_prendre(
         Recuperation::PasEchangee(e) => return Ok(MainPrise::dite(socle::phrase!("{} La main n'est pas prise.", e.phrase))),
         Recuperation::Echangee { incidents, reste } => (incidents, reste),
     };
-    let mut phrase = match client.marquer(id, &main.marque(identite)).map_err(|e| e.echec).and_then(|()| compagnie::sauvegarde::main_reprise(racine).map_err(|e| e.echec)) {
+    let mut phrase = match client.marquer(id, &main.marque(identite)).map_err(|e| e.echec).and_then(|()| crate::marche(|| compagnie::sauvegarde::main_reprise(racine).map_err(|e| e.echec))) {
         Ok(()) => format!("La compagnie est revenue telle que {} l'a sauvegardée, et ce poste tient maintenant la main : lui seul y sauvegarde.", qui),
         Err(e) => format!(
             "La compagnie est revenue telle que {} l'a sauvegardée, mais la main ne se prend pas ({}) : ce poste ne la sauvegarde pas, et « Prendre la main » de nouveau la prend.",
