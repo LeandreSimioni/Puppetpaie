@@ -1275,7 +1275,7 @@ pub struct Contexte {
     pub entreprise: ChampsEntreprise,
     /// Ce que le mur a lu du dossier de la compagnie (`LuDeLaCompagnie`) : les fiches telles qu'ecrites, datees (une
     /// periode se lit a sa date, `salarie_au`, `au`), les effectifs et les surcouches du bareme.
-    lu: Arc<LuDeLaCompagnie>,
+    pub lu: Arc<LuDeLaCompagnie>,
     /// Les fiches salaries a `lue_au` (celles qui existaient ce jour-la), dans l'ordre du fichier.
     pub salaries: IndexMap<IdSalarie, FicheSalarie>,
     /// Les fiches spectacles a `lue_au` (celles qui existaient ce jour-la), dans l'ordre du fichier.
@@ -1482,15 +1482,12 @@ fn redire(lectures: &Lectures) {
     }
 }
 
-/// LE MEMO DES BAREMES (`EpoquesDuBareme`), partage d'un geste a l'autre : le mur le tient et le passe au contexte
-/// (`LuDeLaCompagnie::baremes`) ; une cle dit tout ce dont le bareme depend (`Contexte::epoques`).
-pub type MemoDesBaremes = Mutex<HashMap<String, socle::fichiers::Notee<Arc<EpoquesDuBareme>>>>;
-
 /// CE QUE LE CALCUL LIT DU DOSSIER DE LA COMPAGNIE, lu d'avance par le mur (`mur::lu`), une fois par geste : les fiches
 /// telles qu'ecrites, datees, lues par leur forme (`fiche::lire_fiche_posee`), ses effectifs ecrits
 /// (`config/effectifs.json`) et les surcouches de son bareme (`config/baremes/<an>.json`), chacun avec ce que sa lecture a
 /// note (`Lectures`) ; un fichier qui ne se lit pas garde son refus, que seul le calcul qui en a besoin rend. Le
 /// `Contexte` s'en construit (`Contexte::de`) sans rien lire.
+#[derive(Debug)]
 pub struct LuDeLaCompagnie {
     pub racine: PathBuf,
     pub entreprise: FicheEntrepriseDatee,
@@ -1500,21 +1497,6 @@ pub struct LuDeLaCompagnie {
     pub effectifs_lus: Lectures,
     /// Les surcouches que le dossier porte, par annee ; une annee absente n'en a pas.
     pub surcouches: BTreeMap<Annee, (R<Surcouche>, Lectures)>,
-    pub baremes: Arc<MemoDesBaremes>,
-}
-
-impl std::fmt::Debug for LuDeLaCompagnie {
-    /// Le memo des baremes ne se dit pas : il ne fait que garder ce qui se recalcule.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("LuDeLaCompagnie")
-            .field("racine", &self.racine)
-            .field("entreprise", &self.entreprise)
-            .field("salaries", &self.salaries)
-            .field("spectacles", &self.spectacles)
-            .field("effectifs", &self.effectifs)
-            .field("surcouches", &self.surcouches)
-            .finish_non_exhaustive()
-    }
 }
 
 /// Les fiches spectacles a `jour` : celles qui existaient ce jour-la.
@@ -1577,12 +1559,6 @@ impl Contexte {
         }
     }
 
-    /// La meme lecture de la compagnie, le meme jour, a la date `date`, sans rien de ce que le contexte porte en memoire
-    /// seulement (le taux AT/MP qu'une piece atteste, les effectifs proposes, les taux appliques).
-    pub fn a_la_date(&self, date: Jour) -> Contexte {
-        Contexte::de(self.lu.clone(), self.aujourdhui, date)
-    }
-
     /// LE CONTEXTE D'UNE PERIODE : la meme compagnie, sa configuration lue a `jour` (la fin de la periode payee). Le
     /// calcul d'une paie, la DSN d'un mois et leurs documents lisent tout par lui, jamais « tel qu'aujourd'hui ».
     pub fn au(&self, jour: &Jour) -> R<Contexte> {
@@ -1622,13 +1598,18 @@ impl Contexte {
         self
     }
 
+    /// LES EFFECTIFS QUE LA COMPAGNIE A ECRITS (`config/effectifs.json`, lu par le mur) ; aucun s'il n'existe pas. Ce que
+    /// leur lecture a note se redit au registre.
+    pub fn effectifs_ecrits(&self) -> R<Option<&FichierEffectifs>> {
+        redire(&self.lu.effectifs_lus);
+        Ok(self.lu.effectifs.as_ref().map_err(Echec::clone)?.as_ref())
+    }
+
     /// L'effectif de la compagnie tel que la fiche `fiche` et `config/effectifs.json` le disent
     /// (`EffectifsParAnnee::des_effectifs`), et, pour une annee qu'ils ne disent pas, celui que ses paies reprises
     /// proposent (`avec_les_effectifs_proposes`). Ce que la lecture des effectifs a note se redit au registre.
     fn effectif_lu(&self, fiche: &ChampsEntreprise) -> R<EffectifsParAnnee> {
-        redire(&self.lu.effectifs_lus);
-        let ecrits = self.lu.effectifs.as_ref().map_err(Echec::clone)?;
-        let mut lu = EffectifsParAnnee::des_effectifs(ecrits.as_ref(), fiche);
+        let mut lu = EffectifsParAnnee::des_effectifs(self.effectifs_ecrits()?, fiche);
         for (an, v) in &self.effectifs_proposes {
             if !lu.annees.contains_key(an) {
                 lu.annees.insert(*an, *v);
@@ -1756,16 +1737,18 @@ impl Contexte {
         self.pour_un_modele(&self.entreprise)
     }
 
-    /// LE BAREME DE L'ANNEE `an` POUR LA FICHE EMPLOYEUR `fiche` (`EpoquesDuBareme`), garde d'un geste a l'autre dans le
-    /// memo que le mur passe (`LuDeLaCompagnie::baremes`) tant que ses variables sont les memes : la surcouche et les
-    /// effectifs de la compagnie (ce que leur lecture a note : leur contenu), la fiche, le taux AT/MP qu'une piece
-    /// atteste, les effectifs proposes. Ce que le mur en a lu se redit au registre d'un calcul suivi, qu'il soit servi ou
-    /// compose (`garde_notee`) ; une lecture qui refuse ne se garde pas.
+    /// LE BAREME DE L'ANNEE `an` POUR LA FICHE EMPLOYEUR `fiche` (`EpoquesDuBareme`), garde d'un geste a l'autre tant que
+    /// ses variables sont les memes : la surcouche et les effectifs de la compagnie (ce que leur lecture a note : leur
+    /// contenu), la fiche, le taux AT/MP qu'une piece atteste, les effectifs proposes. Ce que le mur en a lu se redit au
+    /// registre d'un calcul suivi, qu'il soit servi ou compose (`garde_notee`) ; une lecture qui refuse ne se garde pas.
     fn epoques(&self, an: Annee, fiche: &ChampsEntreprise) -> R<Arc<EpoquesDuBareme>> {
+        type Garde = Mutex<HashMap<String, socle::fichiers::Notee<Arc<EpoquesDuBareme>>>>;
+        static GARDE: OnceLock<Garde> = OnceLock::new();
+        let garde = GARDE.get_or_init(|| Mutex::new(HashMap::new()));
         let surcouche_lue = self.redire_la_surcouche(an)?;
         redire(&self.lu.effectifs_lus);
         let cle = format!("{}|{}|{:?}|{:?}|{:?}|{:?}|{:?}", self.racine.display(), an, surcouche_lue, self.lu.effectifs_lus, fiche, self.atmp_lu, self.effectifs_proposes);
-        socle::fichiers::garde_notee(&self.lu.baremes, cle, || {
+        socle::fichiers::garde_notee(garde, cle, || {
             let repris = self.socle_de_l_annee(an)?;
             Ok(Arc::new(EpoquesDuBareme {
                 annee: an,

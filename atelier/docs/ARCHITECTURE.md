@@ -1709,7 +1709,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | assiette | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
 | barème | `droit::forme_bareme::Pile` | `droit/src/forme_bareme.rs` |
 | barème d'une compagnie pour une année, par époques (entre deux jours où une valeur datée du socle commence, son `depuis`, celui d'un accord tel qu'il lie la compagnie, celui du SMIC, la pile est la même ; chacune se lit une fois, la première fois qu'un jour la demande, et un jour lit la sienne sans rien calculer ; ses variables : la fiche Employeur avec laquelle il s'empile, la surcouche et le socle qu'elle reprend, les effectifs, le taux AT/MP qu'une pièce atteste ; gardé d'un geste à l'autre tant qu'elles ne changent pas, `Contexte::epoques`) | `droit::contexte::EpoquesDuBareme` | `droit/src/contexte.rs` |
-| ce que le `Contexte` d'une compagnie a lu de son dossier (sa fiche Employeur datée, ses salariés, ses spectacles, ses effectifs, la surcouche de chaque année, et ce que chaque lecture a noté pour les affiches), lu une fois par geste par `mur::lu` et reçu tel quel par `Contexte::de`, qui n'ouvre aucun fichier ; le jour du `Contexte` y entre en valeur, lu une fois par `mur::contexte` | `droit::contexte::LuDeLaCompagnie` | `droit/src/contexte.rs` |
+| ce que le `Contexte` d'une compagnie a lu de son dossier (sa fiche Employeur datée, ses salariés, ses spectacles, ses effectifs, la surcouche de chaque année, et ce que chaque lecture a noté pour les affiches), lu une fois par geste par `mur::lu` et reçu tel quel par `Contexte::de`, qui n'ouvre aucun fichier | `droit::contexte::LuDeLaCompagnie` | `droit/src/contexte.rs` |
 | limites de l'année du forfait mobilités durables (la sienne, et avec la prise en charge obligatoire de l'abonnement de transport ; CGI art. 81, 19° ter, b) | `droit::forme_bareme::ForfaitMobilitesDurables` | `droit/src/forme_bareme.rs` |
 | barème kilométrique de l'administration fiscale (brochure IR, tableaux 5 à 7), une ligne par véhicule, puissance et électrique ou non, et une tranche de kilomètres de l'année avec sa formule | `droit::forme_bareme::BaremeKilometrique`, `LigneKilometrique`, `TrancheKilometrique` | `droit/src/forme_bareme.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit (son genre, sa puissance, 100 % électrique ; fait d'une fiche qui le dit entier) | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |
@@ -2324,7 +2324,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   siège.
 - **effectifs par année** : les effectifs que l'Urssaf calcule, chacun une grandeur `Effectif`. Leur fichier, `config/effectifs.json`, a une seule forme,
   `droit::contexte::FichierEffectifs` (par `Annee`, puis par `TypeDeParametreNeores`, un `EffectifEcrit`), lue par
-  `mur::effectifs_lus` seule (l'effectif A01, la CSA et l'OETH, le relevé des retours), écrite par
+  `mur::effectifs_lus` seule, une fois par geste, et rendue par `Contexte::effectifs_ecrits` (l'effectif A01, la CSA et l'OETH, le relevé des retours), écrite par
   `envois::releve_retours` seul.
 - **genre d'un imprévu** : un arrêt de travail (bloc 60) ou une autre suspension du contrat (bloc 65), écrit `arret`,
   `suspension` en tête de chaque imprévu du magasin (`genre`, l'étiquette de `engagement::imprevus::Imprevu`, qui dit
@@ -2444,9 +2444,9 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
                            │
                        declarations la DSN, la DPAE, la norme
                            │
-                          mur       le dossier de la compagnie et le monde, lus et écrits à un seul endroit
-                           │
                        documents    contrat, bulletin, certificat… (ne calcule rien)
+                           │
+                          mur       le dossier de la compagnie et le monde, lus et écrits à un seul endroit
                            │
                        engagement   la saisie, le calcul (le seul), la validation, le recalcul
                            │

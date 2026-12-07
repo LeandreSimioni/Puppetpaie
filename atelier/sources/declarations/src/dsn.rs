@@ -5467,7 +5467,7 @@ fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie,
     let mut m = mois.precedent();
     while m >= premier_mois {
         // La compagnie telle qu'a la fin du mois declare (l'entreprise, ses etablissements) ; la fiche, celle que la paie declaree a lue.
-        let ctx_m = ctx.a_la_date(m.dernier_jour());
+        let ctx_m = Contexte::de(ctx.lu.clone(), ctx.aujourdhui, m.dernier_jour());
         if let Some(declaree) = engagement::etats::paie_declaree(&ctx_m, compagnie, v.objet(), departs, m)? {
             // Les autres contrats du salarie declares ce mois-la : le code emplois multiples (40.036) s'ecrit avec eux.
             let mut autres = Vec::new();

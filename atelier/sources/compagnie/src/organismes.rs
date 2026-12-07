@@ -84,7 +84,7 @@ pub struct Lus {
 pub fn lire(ctx: &Contexte, mois: Option<Mois>) -> R<Lus> {
     let periode = periode(ctx, mois);
     let ctx = &ctx.au(&periode.fin())?;
-    let (saisi, _) = saisis(ctx, &mur::fichier_organismes(&ctx.racine)?)?;
+    let (saisi, _) = saisis(ctx, &*mur::fichier_organismes(&ctx.racine)?)?;
     let permanents = permanents_ouverts(ctx, &periode)?;
     let lignes: Vec<droit::organismes::Ligne> =
         attendus(ctx)?.iter().filter(|s| se_montre(s, permanents) && s.couvre(&periode)).map(|s| ligne(s, &saisi)).collect();
@@ -109,7 +109,7 @@ pub fn enregistrer(ctx: &Contexte, charge: ChargeEnregistrer) -> R<Lus> {
     let adhesions: Vec<Adhesion> = compose.adhesions_prevoyance.into_iter().filter(|a| !fixes.contains(&a.cle)).collect();
     let (en_vigueur, _) = saisis(&du_mois.au(&periode.debut())?, &fichier)?;
     // Le fichier ne garde que la saisie : tout autre cle se recompose des textes (`droit::organismes`).
-    let mut date = fichier;
+    let mut date = (*fichier).clone();
     date.quoi = Some(
         "Ce que la compagnie a saisi dans Configuration › Organismes et contrats, et les identifiants d'adhesion \
 attribues, date : chaque cle est une liste {depuis, valeur}. Le reste se compose des textes livres a la date de chaque \

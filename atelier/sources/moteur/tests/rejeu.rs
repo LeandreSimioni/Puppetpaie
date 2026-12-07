@@ -493,7 +493,7 @@ fn la_fictive_tient_son_annee_et_se_livre(nom: &str, decembre: usize, dpae: &[&s
     let paies_importees: usize = importes.iter().map(|i| i.paies().len()).sum();
     let compagnie = engagement::variables::variables_de_la_compagnie(&racine);
     let lue = mur::contexte(&racine, None).unwrap();
-    let comparaisons: Vec<engagement::ecarts::Comparaison> = importes.iter().flat_map(|i| engagement::ecarts::comparer(&lue, &compagnie, i, &|_| false)).collect();
+    let comparaisons: Vec<engagement::ecarts::Comparaison> = importes.iter().flat_map(|i| engagement::ecarts::comparer(&lue.lu, lue.aujourdhui, &compagnie, i, &|_| false)).collect();
     assert!(paies_importees > 0 && comparaisons.len() == paies_importees, "{} paie(s) importee(s), {} comparee(s)", paies_importees, comparaisons.len());
     let de_la_compagnie = Some(engagement::ecarts::OrigineDuTauxAtmp::Compagnie);
     let ecartees: Vec<String> = comparaisons

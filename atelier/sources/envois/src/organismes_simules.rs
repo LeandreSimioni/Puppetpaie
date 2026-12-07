@@ -636,18 +636,19 @@ mod tests {
         let annee = |ecrit: &str| -> Annee { socle::forme::lire_texte(ecrit, "l'annee du test").unwrap() };
         let (a2025, a2026) = (annee("2025"), annee("2026"));
         let personnes = socle::grandeurs::Effectif::personnes;
-        assert!(crate::releve_retours::poser_effectif(&racine, a2026, personnes(3), j("2027-01-05")).unwrap());
-        assert!(crate::releve_retours::poser_effectif(&racine, a2025, personnes(2), j("2027-01-05")).unwrap());
+        let ecrits = || mur::effectifs_lus(&racine).unwrap();
+        assert!(crate::releve_retours::poser_effectif(&racine, ecrits().as_ref(), a2026, personnes(3), j("2027-01-05")).unwrap());
+        assert!(crate::releve_retours::poser_effectif(&racine, ecrits().as_ref(), a2025, personnes(2), j("2027-01-05")).unwrap());
         let le: Moment = socle::piece::Zone::lue("2027-02-15T10:00:00", socle::piece::format::InstantIso).valeur().unwrap();
         let p = crm_effectif(a2026, socle::grandeurs::lu::en_texte("11.42").unwrap(), &IdDeFlux::lire("FICTIF-000000000001").unwrap(), le);
         let chemin = crate::releve_retours::archiver_retour(&racine, crate::releve_retours::CanalDesRetours::Dsn, &p.retour, &p.contenu, Some("application/xml"), "20270215-100000").unwrap();
         assert!(chemin.file_name().unwrap().to_string_lossy().contains("_nature118_"));
-        crate::releve_retours::reconstruire_effectifs(&racine).unwrap();
+        crate::releve_retours::reconstruire_effectifs(&racine, ecrits().as_ref()).unwrap();
         let fiche: droit::fiche::ChampsEntreprise = socle::forme::lire_texte("{}", "la fiche").unwrap();
-        let e = droit::contexte::EffectifsParAnnee::des_effectifs(mur::effectifs_lus(&racine).unwrap().as_ref(), &fiche);
+        let e = droit::contexte::EffectifsParAnnee::des_effectifs(ecrits().as_ref(), &fiche);
         assert_eq!(e.annees.get(&a2026), socle::grandeurs::lu::norme("11.42").as_ref());
         assert_eq!(e.annees.get(&a2025), Some(&personnes(2)));
-        assert!(!crate::releve_retours::poser_effectif(&racine, a2026, personnes(3), j("2027-03-01")).unwrap());
+        assert!(!crate::releve_retours::poser_effectif(&racine, ecrits().as_ref(), a2026, personnes(3), j("2027-03-01")).unwrap());
         let _ = std::fs::remove_dir_all(&racine);
     }
 }

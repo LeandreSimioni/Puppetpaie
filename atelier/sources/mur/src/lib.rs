@@ -5,9 +5,9 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
-use droit::contexte::{Contexte, FichierEffectifs, Lectures, LuDeLaCompagnie, MemoDesBaremes, EFFECTIFS, ENTREPRISE, ORGANISMES, SALARIES, SPECTACLES};
+use droit::contexte::{Contexte, FichierEffectifs, Lectures, LuDeLaCompagnie, EFFECTIFS, ENTREPRISE, ORGANISMES, SALARIES, SPECTACLES};
 use droit::fiche::NomDeFiche;
 use droit::organismes::{FichierOrganismes, Organismes};
 use socle::date::Jour;
@@ -57,19 +57,12 @@ pub fn lu(racine: &Path) -> R<Arc<LuDeLaCompagnie>> {
             effectifs,
             effectifs_lus,
             surcouches: surcouches(racine)?,
-            baremes: memo_des_baremes(),
         })
     })?;
     if !lues {
         fiches.iter().for_each(|p| socle::fichiers::noter_si_besoin(p));
     }
     Ok(lu)
-}
-
-/// Le memo des baremes du processus, que chaque lecture passe au contexte (`LuDeLaCompagnie::baremes`).
-fn memo_des_baremes() -> Arc<MemoDesBaremes> {
-    static MEMO: OnceLock<Arc<MemoDesBaremes>> = OnceLock::new();
-    MEMO.get_or_init(Arc::default).clone()
 }
 
 /// CE QUE `lire` REND, et ce que sa lecture a note (`Lectures`), dans un registre qui lui est propre
@@ -106,19 +99,20 @@ fn surcouches(racine: &Path) -> R<BTreeMap<socle::mois::Annee, (R<droit::forme_b
     Ok(out)
 }
 
-/// LA LECTURE DE `config/organismes.json`, la seule ; absent, il ne dit rien.
-pub fn fichier_organismes(racine: &Path) -> R<FichierOrganismes> {
+/// LA LECTURE DE `config/organismes.json`, la seule, une fois par geste (ce que le geste y ecrit le fait relire) ;
+/// absent, il ne dit rien.
+pub fn fichier_organismes(racine: &Path) -> R<Arc<FichierOrganismes>> {
     let p = ORGANISMES.dans(racine);
-    if !p.is_file() {
-        return Ok(FichierOrganismes::default());
-    }
-    droit::fiche::lire_fichier(&p, ORGANISMES.texte())
+    socle::forme::une_fois_par_geste(&p, || match p.is_file() {
+        true => droit::fiche::lire_fichier(&p, ORGANISMES.texte()),
+        false => Ok(FichierOrganismes::default()),
+    })
 }
 
 /// LES ORGANISMES ET CONTRATS DE LA DSN a la date du contexte `ctx`, composes depuis les textes livres et la
 /// configuration de cette date (convention, bareme, `config/organismes.json` pour ce que la compagnie a saisi) :
 /// `droit::organismes::composer`. Ce qu'un texte donne entier vaut sans que la compagnie ait rien enregistre.
 pub fn organismes(ctx: &Contexte) -> R<Organismes> {
-    let (saisi, prises) = droit::organismes::saisis(ctx, &fichier_organismes(&ctx.racine)?)?;
+    let (saisi, prises) = droit::organismes::saisis(ctx, &*fichier_organismes(&ctx.racine)?)?;
     droit::organismes::composer(ctx, &saisi, prises, &BTreeMap::new(), None)
 }

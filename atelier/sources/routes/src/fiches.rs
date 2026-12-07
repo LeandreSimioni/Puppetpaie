@@ -423,16 +423,16 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
         // (`atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml` : « il n'est pas tenu compte de la
         // fraction d'effectif au-delà de la deuxième décimale »).
         let x = x.tronque_au_centieme();
-        if !envois::releve_retours::poser_effectif(&ctx.racine, an, x, ctx.aujourdhui)? {
+        if !envois::releve_retours::poser_effectif(&ctx.racine, ctx.effectifs_ecrits()?, an, x, ctx.aujourdhui)? {
             return Err(erreur(Classe::Refuse, format!("L'Urssaf a renvoyé l'effectif de {} : c'est le sien qui vaut. Rien n'est écrit.", an)));
         }
         pose = Some(socle::phrase!("Effectif de {} : {}.", an, en_clair(x)));
     }
     // Ce qui vient de s'ecrire dans `config/effectifs.json` se lit.
-    let relu = mur::relu(ctx)?;
-    let ctx = &relu;
+    let relu = if pose.is_some() { Some(mur::relu(ctx)?) } else { None };
+    let ctx = relu.as_ref().unwrap_or(ctx);
     let e = ctx.effectif()?;
-    let dit = envois::releve_retours::effectif_dit_par_la_compagnie(&ctx.racine, an)?;
+    let dit = envois::releve_retours::effectif_dit_par_la_compagnie(ctx, an)?;
     let (valeur, source) = match e.annees.get(&an) {
         Some(v) => (Some(*v), Some(if dit { "la compagnie" } else { "l'Urssaf" })),
         None => match e.annee(an) {

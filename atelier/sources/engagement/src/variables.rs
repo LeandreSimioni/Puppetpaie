@@ -41,7 +41,7 @@ pub fn variables_de_la_compagnie(racine: &Path) -> VariablesDeLaCompagnie {
 }
 
 impl VariablesDeLaCompagnie {
-    /// Le dossier de la compagnie : la comparaison d'une paie importee y lit son propre contexte (`ecarts::refaire`).
+    /// Le dossier de la compagnie : le rangement d'une ligne y lit les jours de son mois (`stock::mois_des_jours`).
     pub(crate) fn racine(&self) -> &Path {
         &self.racine
     }

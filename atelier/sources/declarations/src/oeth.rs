@@ -432,8 +432,7 @@ pub fn smic_au_31_decembre(ctx: &Contexte, millesime: Annee) -> R<MontantUnitair
 /// seuil ; sinon la regle des cinq ans (L. 130-1, II, CSS) : un effectif qu'elle ne departage pas refuse, en disant
 /// quelles annees manquent (`EffectifsParAnnee::atteint`).
 fn assujetti_selon_l_effectif(ctx: &Contexte, millesime: Annee) -> R<bool> {
-    let effectifs = mur::effectifs_lus(&ctx.racine)?;
-    if let Some(a04) = crate::csa::effectif_du_118(effectifs.as_ref(), millesime, droit::contexte::TypeDeParametreNeores::EffectifOeth) {
+    if let Some(a04) = crate::csa::effectif_du_118(ctx.effectifs_ecrits()?, millesime, droit::contexte::TypeDeParametreNeores::EffectifOeth) {
         if a04 < SEUIL {
             return Ok(false);
         }

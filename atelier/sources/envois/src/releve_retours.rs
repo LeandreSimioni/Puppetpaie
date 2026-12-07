@@ -874,7 +874,7 @@ pub fn rattacher_simulation(ctx: &Contexte, suites: &mut Suites) -> R<usize> {
         }
         suites.garder(crate::etats::rattacher_retours_avec_contenus(&ctx.racine, &decrits, &contenus))?;
         // L'EFFECTIF S'ECRIT SEUL, comme a la releve reelle.
-        suites.illisibles.extend(reconstruire_effectifs(&ctx.racine)?);
+        suites.illisibles.extend(reconstruire_effectifs(&ctx.racine, ecrits(ctx)?)?);
     }
     Ok(faits)
 }
@@ -1281,7 +1281,7 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
 
     if canal == CanalDesRetours::Dsn {
         // L'EFFECTIF S'ECRIT SEUL : `config/effectifs.json` se refait depuis les archives.
-        suites.illisibles.extend(reconstruire_effectifs(&ctx.racine)?);
+        suites.illisibles.extend(reconstruire_effectifs(&ctx.racine, ecrits(ctx)?)?);
     }
 
     let mut vus: Vec<Annonce> = Vec::new();
@@ -1361,9 +1361,9 @@ struct Mesure118 {
 /// Ce que `config/effectifs.json` dit de lui-meme.
 const QUOI_EFFECTIFS: &str = "Effectifs par année civile. A01 = effectif de sécurité sociale (art. L. 130-1 CSS), celui des seuils de cotisation. Ceux que l'Urssaf calcule et renvoie en compte rendu de nature 118 s'écrivent au relevé des retours ; ceux que la compagnie dit (dit_le) pour une année sans 118, par la route effectif, jusqu'à ce qu'un 118 de cette année les remplace.";
 
-/// `config/effectifs.json` lu par sa forme (`mur::effectifs_lus`) ; aucun s'il n'existe pas.
-fn effectifs_lus(racine: &Path) -> R<Option<FichierEffectifs>> {
-    mur::effectifs_lus(racine).map_err(|m| m.reclasser(Classe::Illisible))
+/// `config/effectifs.json` tel que le contexte le porte (`Contexte::effectifs_ecrits`) ; aucun s'il n'existe pas.
+fn ecrits(ctx: &Contexte) -> R<Option<&FichierEffectifs>> {
+    ctx.effectifs_ecrits().map_err(|m| m.reclasser(Classe::Illisible))
 }
 
 /// Ecrit `config/effectifs.json` s'il change : les effectifs par annee et par code.
@@ -1376,8 +1376,8 @@ fn ecrire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>, annees: 
 }
 
 /// L'effectif de l'annee `an` est-il celui que la compagnie a dit (`dit_le`), et non celui d'un 118 ?
-pub fn effectif_dit_par_la_compagnie(racine: &Path, an: Annee) -> R<bool> {
-    Ok(dits(effectifs_lus(racine)?.as_ref()).iter().any(|(a, _)| *a == an))
+pub fn effectif_dit_par_la_compagnie(ctx: &Contexte, an: Annee) -> R<bool> {
+    Ok(dits(ecrits(ctx)?).iter().any(|(a, _)| *a == an))
 }
 
 /// Les effectifs que la compagnie a dits (`dit_le`), par annee.
@@ -1392,8 +1392,8 @@ fn dits(existant: Option<&FichierEffectifs>) -> Vec<(Annee, EffectifEcrit)> {
 /// Relit tous les 118 archives et reecrit `config/effectifs.json`. Pour chaque annee
 /// et chaque code, le calcul le plus RECENT l'emporte ; l'effectif qu'une annee sans 118 a recu de la compagnie reste.
 /// Ne touche pas au fichier s'il n'y a aucun 118. Un 118 que son lecteur ne lit pas se rend et ne compte pas (les autres
-/// comptent : ce qu'un 118 lisible a dit reste) ; le disque remonte.
-pub fn reconstruire_effectifs(racine: &Path) -> R<Vec<crate::retours::PieceIllisible>> {
+/// comptent : ce qu'un 118 lisible a dit reste) ; le disque remonte. `existant` : le fichier tel qu'il est.
+pub fn reconstruire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>) -> R<Vec<crate::retours::PieceIllisible>> {
     let dossier = racine.join(crate::retours::RETOURS);
     let mut illisibles = Vec::new();
     // Sans dossier des retours, aucun 118 n'est arrive.
@@ -1434,26 +1434,24 @@ pub fn reconstruire_effectifs(racine: &Path) -> R<Vec<crate::retours::PieceIllis
     if annees.is_empty() {
         return Ok(illisibles);
     }
-    let existant = effectifs_lus(racine)?;
-    for (an, dit) in dits(existant.as_ref()) {
+    for (an, dit) in dits(existant) {
         annees.entry(an).or_default().entry(TypeDeParametreNeores::EffectifMoyen).or_insert(dit);
     }
-    ecrire_effectifs(racine, existant.as_ref(), annees)?;
+    ecrire_effectifs(racine, existant, annees)?;
     Ok(illisibles)
 }
 
 /// L'EFFECTIF QUE LA COMPAGNIE DIT POUR L'ANNEE `an` (l'effectif annuel moyen de l'annee civile, L. 130-1, I, CSS ;
 /// `atelier/reference/sources/code-de-la-securite-sociale/LISEZ-MOI.md`, « L'effectif au sens de la sécurité sociale ») :
 /// une compagnie venue d'un autre logiciel n'a pas les 118 de ses annees passees. `Ok(false)` : un 118 de cette annee
-/// est deja la, et c'est lui qui vaut ; rien n'est ecrit.
-pub fn poser_effectif(racine: &Path, an: Annee, valeur: Effectif, le: Jour) -> R<bool> {
-    let existant = effectifs_lus(racine)?;
+/// est deja la, et c'est lui qui vaut ; rien n'est ecrit. `existant` : le fichier tel qu'il est.
+pub fn poser_effectif(racine: &Path, existant: Option<&FichierEffectifs>, an: Annee, valeur: Effectif, le: Jour) -> R<bool> {
     let mut annees: BTreeMap<_, _> = existant.iter().flat_map(|f| f.annees.iter()).map(|(an, c)| (*an, c.clone())).collect();
     let codes = annees.entry(an).or_default();
     if codes.get(&TypeDeParametreNeores::EffectifMoyen).is_some_and(|a| a.dit_le.is_none()) {
         return Ok(false);
     }
     codes.insert(TypeDeParametreNeores::EffectifMoyen, EffectifEcrit { valeur, calcule_le: None, source: None, dit_le: Some(le) });
-    ecrire_effectifs(racine, existant.as_ref(), annees)?;
+    ecrire_effectifs(racine, existant, annees)?;
     Ok(true)
 }
