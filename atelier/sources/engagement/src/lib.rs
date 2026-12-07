@@ -1464,7 +1464,7 @@ pub(crate) fn engagements(
         eng.niveau = carte.niveau.clone();
         // Ce que l'ancien logiciel a verse est un fait : seul ce que la compagnie va verser se juge.
         if carte.importe.is_none() {
-            if let Some(phrase) = versement_refuse(ctx, &eng, &qui)? {
+            if let Some(phrase) = versement_refuse(ctx, compagnie, &eng, &qui)? {
                 return Err(refus(phrase));
             }
         }
@@ -1484,14 +1484,14 @@ pub(crate) fn engagements(
 }
 
 /// Le refus du jour du versement de `eng` que les textes interdisent (`droit::versement::refus`) ; `None` : il passe.
-fn versement_refuse(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<Option<String>> {
+fn versement_refuse(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, qui: &str) -> R<Option<String>> {
     let verse = eng.date_du_versement()?;
     // L'artiste de cirque en contrat a duree determinee de la 1285 dont le contrat finit dans ce mois : la 1285 releve son
     // metier dans la partie des artistes de cirque (X.3.5, `droit::minima::ARTISTES_DE_CIRQUE`).
     let fin_mois = eng.fin_mois();
     let fin_cirque = match eng.contrat().fin().filter(|f| *f <= fin_mois) {
         Some(f) if !eng.nat()?.duree_indeterminee && droit::versement::au_plus_tard_cirque_1285(&f)? < verse => {
-            artiste_de_cirque_1285(ctx, eng, &fin_mois)?.then_some(f)
+            artiste_de_cirque_1285(ctx, compagnie, eng, &fin_mois)?.then_some(f)
         }
         _ => None,
     };
@@ -1500,11 +1500,11 @@ fn versement_refuse(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<Option<Str
 
 /// `eng` engage-t-il, dans une compagnie de la 1285 au jour `fin_mois`, un metier que la 1285 releve dans la partie des
 /// artistes de cirque ? Une 1285 absente de la table livree est une erreur de la donnee, qui remonte.
-fn artiste_de_cirque_1285(ctx: &Contexte, eng: &Engagement, fin_mois: &Jour) -> R<bool> {
+fn artiste_de_cirque_1285(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, fin_mois: &Jour) -> R<bool> {
     if ctx.entreprise_au(fin_mois).idcc.dite() != Some(&droit::clauses::IDCC_CCNEAC) {
         return Ok(false);
     }
-    let Some(m) = crate::calcul::fiche_de_l_engagement(ctx, eng)?.metier_de_la_paie()? else { return Ok(false) };
+    let Some(m) = crate::calcul::fiche_de_l_engagement(ctx, compagnie, eng)?.metier_de_la_paie()? else { return Ok(false) };
     let t = droit::minima::table()?;
     let ccneac = t.convention(&droit::clauses::IDCC_CCNEAC).ok_or_else(|| socle::echec::livree(&droit::minima::BASE, "1285"))?;
     Ok(ccneac.nomme_dans(&m.code, &droit::minima::ARTISTES_DE_CIRQUE))
@@ -3197,7 +3197,7 @@ fn unites_du_statut(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &En
         let r = compagnie.rubrique(l.rubrique(), &ctx.lue_au)?;
         let Some(voulu) = r.reservee_au_statut() else { continue };
         if statut.is_none() {
-            let fiche = crate::calcul::fiche_de_l_engagement(ctx, eng)?;
+            let fiche = crate::calcul::fiche_de_l_engagement(ctx, compagnie, eng)?;
             statut = Some(crate::calcul::statut_de(&fiche)?);
         }
         if statut != Some(voulu) {
@@ -3324,7 +3324,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     // imprevus pour le contrat de chaque paie, et les jours payes pendant un imprevu (`imprevus`).
     let jours_payes = crate::imprevus::avertir_les_jours_payes(ctx, compagnie, data)?;
     for ((p, dit), payes) in paies.iter_mut().zip(dits).zip(jours_payes) {
-        let suspensions = crate::imprevus::suspensions_du_mois(ctx, p, mois)?;
+        let suspensions = crate::imprevus::suspensions_du_mois(ctx, compagnie, p, mois)?;
         let p = p.ecrire();
         p.avertissements.extend(dit);
         p.avertissements.extend(payes);
@@ -3477,9 +3477,9 @@ pub fn refus_de_saisie_incomplete(ctx: &Contexte, compagnie: &VariablesDeLaCompa
 
 /// UNE EMBAUCHE : un engagement et la fiche du salarie telle que sa paie la lit (`calcul::fiche_de_l_engagement`),
 /// sans paie ; les montants de la `Paie` rendue sont a zero. C'est ce que la DPAE declare et ce que lit un signalement.
-pub fn embauche(ctx: &Contexte, eng: &Engagement) -> R<calcul::Paie> {
+pub fn embauche(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement) -> R<calcul::Paie> {
     let nat = eng.nat()?;
-    let sal = calcul::fiche_de_l_engagement(ctx, eng)?;
+    let sal = calcul::fiche_de_l_engagement(ctx, compagnie, eng)?;
     let spec = if nat.mensuelle() {
         None
     } else {
@@ -3499,7 +3499,7 @@ pub fn lue_sans_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &
     let _comme_a_la_validation = crate::etats::CommeALaValidation::ouvrir(ctx, compagnie, data)?;
     let mut paies = Vec::new();
     for e in &engagements(ctx, compagnie, data, &conges::lignes_du_mois, LectureDesCartes::Saisie)?.0 {
-        paies.push(embauche(ctx, e)?);
+        paies.push(embauche(ctx, compagnie, e)?);
     }
     for p in paies.iter_mut() {
         let p = p.ecrire();

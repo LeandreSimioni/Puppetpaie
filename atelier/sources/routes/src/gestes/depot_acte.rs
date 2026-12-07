@@ -1235,7 +1235,7 @@ fn paies_des_embauches(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois:
     let mut paies = Vec::new();
     let engagements = saisie.map(|(data, _)| engagement::engagements_de_la_saisie(ctx, compagnie, &data)).transpose()?;
     for e in engagements.into_iter().flatten() {
-        let p = engagement::embauche(ctx, &e)?;
+        let p = engagement::embauche(ctx, compagnie, &e)?;
         if declaree(&p) {
             paies.push(p);
         }
@@ -1255,7 +1255,7 @@ pub(crate) fn paies_a_venir_du_salarie(ctx: &Contexte, compagnie: &VariablesDeLa
         let saisie = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &sien)?;
         let engagements = saisie.map(|(data, _)| engagement::engagements_de_la_saisie(ctx, compagnie, &data)).transpose()?;
         for e in engagements.into_iter().flatten().filter(|e| e.salarie == *salarie) {
-            paies.push(engagement::embauche(ctx, &e)?);
+            paies.push(engagement::embauche(ctx, compagnie, &e)?);
         }
     }
     Ok(paies)

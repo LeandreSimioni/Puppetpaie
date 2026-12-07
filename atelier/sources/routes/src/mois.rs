@@ -1635,7 +1635,7 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaComp
             return None;
         }
         // Ce qui empeche de les lire manque aussi a l'engagement.
-        match engagement::maintien::indemnites_a_dire(ctx, e, mois) {
+        match engagement::maintien::indemnites_a_dire(ctx, compagnie, e, mois) {
             Ok(manque) => manque.map(socle::echec::refus),
             Err(m) => Some(m),
         }

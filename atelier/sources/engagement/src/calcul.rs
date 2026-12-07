@@ -1229,7 +1229,7 @@ fn pile(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, fin: &Jour, caisse
 /// mois, telle qu'a la fin de la periode payee (`emplois::emploi_du_mois`). La paie (`calculer`) et ce qui lit un contrat
 /// sans le payer (`amorcage::embauche` : la DPAE, le signalement d'amorcage, les emplois multiples de la DSN) la
 /// lisent ici, et pas autrement : deux lectures d'un meme contrat feraient deux emplois.
-pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<SalarieDuContrat> {
+pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement) -> R<SalarieDuContrat> {
     let nat = eng.nat()?;
     let cle = &eng.salarie;
     crate::fiche_du_salarie(ctx, cle)?;
@@ -1244,7 +1244,7 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, eng: &Engagement) -> R<Salar
         let derniere = *crate::periodes::bornes(ctx, eng)?.last().ok_or_else(|| refus("aucune periode de paie"))?;
         let du_mois = droit::emplois::emploi_du_mois(ctx, cle, &derniere)?;
         let fiche = dispense_de_la_periode(emploi_de(&du_mois, emploi)?, &au_mois, &derniere)?;
-        sante_de_la_suspension(ctx, eng, &au_mois, convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(fiche, metier)))?
+        sante_de_la_suspension(ctx, compagnie, eng, &au_mois, convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(fiche, metier)))?
     } else {
         convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(emploi_de(&ctx.salarie_au(cle, &eng.contrat().debut())?, emploi)?, metier))
     };
@@ -1490,14 +1490,14 @@ jusqu'au »), si l'organisme et la convention le permettent ; sinon c'est a tran
 /// La prevoyance n'a rien a suspendre ici : 3090 et 1285 l'assoient sur la remuneration (tranche A, tranche 1 ;
 /// `legifrance-3090-prevoyance-titre12-20260919.md`, `legifrance-1285-prevoyance-titre12-20260919.md`), nulle ce
 /// mois-la -- inference : aucun texte depose ne traite de la suspension non indemnisee pour la prevoyance.
-fn sante_de_la_suspension(ctx: &Contexte, eng: &Engagement, au_mois: &AuMois, mut fiche: SalarieDuContrat) -> R<SalarieDuContrat> {
+fn sante_de_la_suspension(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, au_mois: &AuMois, mut fiche: SalarieDuContrat) -> R<SalarieDuContrat> {
     if fiche.permanent.ouvrir(au_mois).sante_dispense.remplie().is_some() {
         return Ok(fiche);
     }
     let cle = fiche.id.to_string();
     let payee = eng.periode_payee()?;
     let fin = payee.fin();
-    let suspensions = crate::imprevus::suspendu_sans_remuneration(&ctx.racine, &fiche.id, eng.numero.as_ref(), &eng.contrat().debut(), &payee)?;
+    let suspensions = crate::imprevus::suspendu_sans_remuneration(compagnie, &fiche.id, eng.numero.as_ref(), &eng.contrat().debut(), &payee)?;
     let Some(premiere) = suspensions.first() else { return Ok(fiche) };
     let motifs: Vec<&str> = suspensions.iter().filter_map(|s| s.suspension()).map(|s| s.motif.code()).collect();
     let ent = ctx.entreprise_au(&fin);
@@ -1643,7 +1643,7 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, v: &VariablesDU
     let mut avis_dfs: Vec<String> = Vec::new();
     let fin_periode = eng.periode_payee()?.fin();
     let ctx = &ctx.au(&fin_periode)?;
-    let sal = fiche_de_l_engagement(ctx, eng)?;
+    let sal = fiche_de_l_engagement(ctx, compagnie, eng)?;
     essai_dans_son_plafond(ctx, eng, &nat, &sal)?;
     // Un contrat paye au mois n'a pas de spectacle ; un CDDU joue le sien, sauf la paie importee que la comparaison refait
     // sans lui (`Engagement::sans_spectacle`) : elle n'en lit que la convention de la compagnie (`minima::idcc_du_contrat`).

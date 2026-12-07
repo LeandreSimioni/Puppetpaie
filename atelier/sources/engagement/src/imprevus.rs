@@ -32,6 +32,7 @@ use socle::date::{Jour, Periode};
 use socle::mois::Mois;
 use crate::Avis;
 use crate::numeros::NumeroContrat;
+use crate::variables::VariablesDeLaCompagnie;
 use socle::fichiers::repr;
 use socle::echec::R;
 use socle::grandeurs::ecrit::sans_zero::dit;
@@ -354,8 +355,8 @@ fn siens_sans_noter(racine: &Path, cle: &IdSalarie) -> R<Vec<Imprevu>> {
 }
 
 /// Les imprevus d'un genre (ou de tous les genres) d'un salarie (`du_salarie`) qui croisent le mois `AAAA-MM`.
-pub fn du_mois_du_salarie(racine: &Path, mois: Mois, genre_voulu: Option<GenreDImprevu>, cle: &IdSalarie) -> R<Vec<Imprevu>> {
-    croisant(du_salarie(racine, cle)?, mois, genre_voulu)
+pub fn du_mois_du_salarie(compagnie: &VariablesDeLaCompagnie, mois: Mois, genre_voulu: Option<GenreDImprevu>, cle: &IdSalarie) -> R<Vec<Imprevu>> {
+    croisant(compagnie.imprevus_du_salarie(cle)?, mois, genre_voulu)
 }
 
 /// Les imprevus que le fichier d'un mois du magasin range, verifies ; vide s'il n'existe pas.
@@ -571,13 +572,13 @@ pub struct Suspension {
 /// Les blocs S21.G00.65 d'une paie : chaque suspension du magasin qui suspend CE contrat et croise le mois que la DSN
 /// declare, avec son motif et ses DEUX dates entieres (65.002 et 65.003) -- la meme dans chaque mois qu'elle traverse,
 /// sans recopie (cahier technique DSN 2026.1, bloc S21.G00.65 p. 281, `atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt`).
-pub fn suspensions_du_mois(ctx: &Contexte, paie: &crate::calcul::Paie, mois: Mois) -> R<Vec<Suspension>> {
+pub fn suspensions_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie: &crate::calcul::Paie, mois: Mois) -> R<Vec<Suspension>> {
     let cle = &paie.salarie.id;
     let e = &paie.engagement;
     let qui = ctx.nomme(cle);
     let mut out = Vec::new();
     let mut siennes = Vec::new();
-    for imp in du_mois_du_salarie(&ctx.racine, mois, Some(GenreDImprevu::Suspension), cle)? {
+    for imp in du_mois_du_salarie(compagnie, mois, Some(GenreDImprevu::Suspension), cle)? {
         if let Some(code) = imp.suspension().map(|s| s.motif) {
             if du_contrat(&imp, cle, e.numero.as_ref(), &e.contrat().debut())? {
                 siennes.push((code, imp));
@@ -604,14 +605,14 @@ pub fn suspensions_du_mois(ctx: &Contexte, paie: &crate::calcul::Paie, mois: Moi
 /// remunere (`permanents-base.json`, `suspensions.motifs`, `remunere`), quand elles couvrent a elles toutes chaque jour de
 /// [debut, fin] ; vide sinon. Un mois traverse en partie n'est pas entierement suspendu.
 pub fn suspendu_sans_remuneration(
-    racine: &Path,
+    compagnie: &VariablesDeLaCompagnie,
     cle: &IdSalarie,
     numero: Option<&NumeroContrat>,
     contrat_debut: &Jour,
     periode: &Periode,
 ) -> R<Vec<Imprevu>> {
     let mut siennes = Vec::new();
-    for imp in du_salarie(racine, cle)? {
+    for imp in compagnie.imprevus_du_salarie(cle)? {
         let Some(code) = imp.suspension().map(|s| s.motif) else { continue };
         if !du_contrat(&imp, cle, numero, contrat_debut)? || !croise(&imp, periode)? {
             continue;
@@ -642,14 +643,14 @@ pub fn suspendu_sans_remuneration(
 /// suspendu en partie perd la part calendaire de la suspension (inference : L3141-4 compte en semaines de travail, le
 /// moteur en jours calendaires, comme toute son acquisition). Les arrets de travail ne sont pas comptes ici.
 pub fn jours_de_conges_non_acquis(
-    racine: &Path,
+    compagnie: &VariablesDeLaCompagnie,
     cle: &IdSalarie,
     numero: Option<&NumeroContrat>,
     contrat_debut: &Jour,
     presence: &Periode,
 ) -> R<Jours> {
     let mut total = Jours::ZERO;
-    for imp in du_salarie(racine, cle)? {
+    for imp in compagnie.imprevus_du_salarie(cle)? {
         let Some(code) = imp.suspension().map(|s| s.motif) else { continue };
         if !du_contrat(&imp, cle, numero, contrat_debut)? {
             continue;
@@ -679,7 +680,7 @@ pub fn jours_de_conges_non_acquis(
 /// - une suspension remuneree (637) compte entiere ; un arret de travail n'est pas touche ici.
 ///
 /// Tous les contrats du salarie comptent : l'anciennete est celle de l'entreprise (`date_anciennete`).
-pub fn anciennete_depuis(racine: &Path, cle: &IdSalarie, depuis: &Jour, a: &Jour) -> R<(Jour, Vec<Avis>)> {
+pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, depuis: &Jour, a: &Jour) -> R<(Jour, Vec<Avis>)> {
     let mut retranches = socle::date::Duree::jours(0);
     let mut dit = Vec::new();
     // Avant `depuis`, l'anciennete ne court pas : aucune suspension ne s'en retranche.
@@ -687,7 +688,7 @@ pub fn anciennete_depuis(racine: &Path, cle: &IdSalarie, depuis: &Jour, a: &Jour
         return Ok((*depuis, dit));
     }
     let fenetre = Periode::du_au(*depuis, *a)?;
-    for imp in du_salarie(racine, cle)? {
+    for imp in compagnie.imprevus_du_salarie(cle)? {
         let Some(code) = imp.suspension().map(|s| s.motif) else { continue };
         if imp.salarie() != cle {
             continue;
@@ -742,14 +743,14 @@ la compte, a reprendre a la main.",
 /// feries que l'entreprise chome, `chomes`) ne sont pas une reprise : un arret du lundi au vendredi suivi d'un autre le
 /// lundi ne fait qu'un arret.
 pub fn debut_de_l_arret_de_sante_a_la_fin(
-    racine: &Path,
+    compagnie: &VariablesDeLaCompagnie,
     cle: &IdSalarie,
     fin: &Jour,
     jours: &droit::conges::JoursTravailles,
     chomes: Option<droit::fiche::JoursFeriesChomes>,
 ) -> R<Option<Jour>> {
     let mut absences = Vec::new();
-    for imp in du_salarie(racine, cle)? {
+    for imp in compagnie.imprevus_du_salarie(cle)? {
         let Imprevu::Arret(a) = imp else { continue };
         let Some(motif) = droit::arrets::motif_d_arret(a.motif)? else {
             return Err(socle::echec::cle(
@@ -910,10 +911,10 @@ pub fn fiche_du_salarie<I: Suspend>(ctx: &Contexte, imp: &I) -> R<SalarieDuContr
 
 /// Les imprevus du contrat qui croisent le mois, du premier au dernier jour : le contrat de `salarie` (la cle que la carte
 /// ecrit) commence le `debut`, de numero `numero` (vide avant la validation).
-pub fn du_contrat_dans_le_mois(ctx: &Contexte, salarie: &IdSalarie, debut: &Jour, numero: Option<&NumeroContrat>, mois: Mois) -> R<Vec<Imprevu>> {
+pub fn du_contrat_dans_le_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, debut: &Jour, numero: Option<&NumeroContrat>, mois: Mois) -> R<Vec<Imprevu>> {
     crate::fiche_du_salarie(ctx, salarie)?;
     let mut out = Vec::new();
-    for imp in du_mois_du_salarie(&ctx.racine, mois, None, salarie)? {
+    for imp in du_mois_du_salarie(compagnie, mois, None, salarie)? {
         if du_contrat(&imp, salarie, numero, debut)? {
             out.push(imp);
         }
@@ -953,7 +954,7 @@ pub fn du_contrat_dans_le_mois(ctx: &Contexte, salarie: &IdSalarie, debut: &Jour
 /// remuneration normale par son employeur ») ; chaque jour d'un arret ou le maintien ne verse aucun complement
 /// (`maintien::DuMois::jours_maintenus`, ce que `maintien::ajouter` a verse). Une suspension remuneree (637, L3142-2)
 /// n'en donne aucun (§ 820). Ce que la paie verse d'autre pendant ces jours, `conges::lignes_du_mois` le regarde.
-pub fn lignes_du_mois(ctx: &Contexte, e: &crate::saisie::Carte, mois: Mois, m: &MoisDuContrat, au: &droit::natures::AuMois) -> R<(Vec<crate::LignePaie>, Vec<Avis>, Jours, std::collections::BTreeSet<Jour>)> {
+pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, mois: Mois, m: &MoisDuContrat, au: &droit::natures::AuMois) -> R<(Vec<crate::LignePaie>, Vec<Avis>, Jours, std::collections::BTreeSet<Jour>)> {
     let qui = crate::conges::qui(ctx, e);
     let (mut lignes, mut avert, mut absents) = (Vec::new(), Vec::new(), Jours::ZERO);
     // Les jours d'absence sans remuneration : ceux des suspensions non remunerees, puis ceux des arrets (`arrets`), dont
@@ -967,7 +968,7 @@ pub fn lignes_du_mois(ctx: &Contexte, e: &crate::saisie::Carte, mois: Mois, m: &
     // Un contrat sans date de debut ecrite ne se designe pas : aucun imprevu ne peut le nommer (S21.G00.40.001).
     let imprevus: Vec<_> = e
         .debut
-        .map(|debut| du_contrat_dans_le_mois(ctx, crate::conges::salarie_de(e)?, &debut, e.numero.as_ref(), mois))
+        .map(|debut| du_contrat_dans_le_mois(ctx, compagnie, crate::conges::salarie_de(e)?, &debut, e.numero.as_ref(), mois))
         .transpose()?
         .into_iter()
         .flatten()
@@ -1029,7 +1030,7 @@ nomme cette absence. Rien n'est calcule.",
                 au_reel
             )));
             if motif.as_ref().is_some_and(|m| m.origine.is_some()) {
-                crate::maintien::ajouter(ctx, e, arret, &nat, mois, m, &mut maintien)?;
+                crate::maintien::ajouter(ctx, compagnie, e, arret, &nat, mois, m, &mut maintien)?;
             }
         } else if let Imprevu::Suspension(s) = &imp {
             let motif = verifier_motif_de_suspension(s.motif, &qui)?;

@@ -1946,7 +1946,7 @@ fn resume_d_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, n: &Bloc60
     let base = resume_arret(n, a, envois)?;
     let motif = magasin(droit::arrets::motif_d_arret(a.motif))?;
     let origine = motif.and_then(|m| m.origine);
-    let ouvert = ouvre_le_maintien(ctx, a)?;
+    let ouvert = ouvre_le_maintien(ctx, compagnie, a)?;
     // L'indemnite d'un accident du travail se majore a partir de son rang (R433-3, `permanents-base.json`, lu aussi par
     // `engagement::maintien`) : l'arret le demande quand son dernier jour l'atteint.
     let majoree_des = droit::permanents::regles()?.indemnites_journalieres.majoree_des_le_jour;
@@ -2185,23 +2185,23 @@ fn nature_du_contrat(ctx: &Contexte, a: &ArretSaisi) -> R<Option<std::sync::Arc<
 
 /// L'arret ouvre-t-il le maintien de salaire, par la loi ou la convention (`engagement::maintien::droits`) ? Un arret dont
 /// le contrat n'est plus dans la saisie n'en ouvre pas.
-fn ouvre_le_maintien(ctx: &Contexte, a: &ArretSaisi) -> R<bool> {
-    let ouvre = |nat: std::sync::Arc<droit::natures::Nature>| -> R<bool> { Ok(magasin(engagement::maintien::droits(ctx, a, &nat))?.is_some_and(|d| d.du())) };
+fn ouvre_le_maintien(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a: &ArretSaisi) -> R<bool> {
+    let ouvre = |nat: std::sync::Arc<droit::natures::Nature>| -> R<bool> { Ok(magasin(engagement::maintien::droits(ctx, compagnie, a, &nat))?.is_some_and(|d| d.du())) };
     Ok(nature_du_contrat(ctx, a)?.map(ouvre).transpose()?.is_some_and(|oui| oui))
 }
 
 /// LA SUBROGATION D'UN ARRET, telle que le moteur la tire de la convention et du choix de la compagnie
 /// (`engagement::maintien::subrogation`) : ses dates, ou rien (pas de subrogation).
-fn subrogation_tiree(ctx: &Contexte, a: &ArretSaisi) -> R<Option<socle::date::Periode>> {
+fn subrogation_tiree(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a: &ArretSaisi) -> R<Option<socle::date::Periode>> {
     match nature_du_contrat(ctx, a)? {
-        Some(nat) => magasin(engagement::maintien::subrogation(ctx, a, &nat)),
+        Some(nat) => magasin(engagement::maintien::subrogation(ctx, compagnie, a, &nat)),
         None => Ok(None),
     }
 }
 
 /// La subrogation tiree du droit (`subrogation_tiree`), posee sur l'arret : `01` et ses dates, ou `02`.
-pub(crate) fn poser_la_subrogation(ctx: &Contexte, a: &mut ArretSaisi) -> R<()> {
-    match subrogation_tiree(ctx, a)? {
+pub(crate) fn poser_la_subrogation(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a: &mut ArretSaisi) -> R<()> {
+    match subrogation_tiree(ctx, compagnie, a)? {
         Some(p) => {
             a.subrogation = Some(SubrogationDeLArret::Oui);
             a.periode_de_subrogation = Some(p);
@@ -2275,7 +2275,7 @@ plus tôt, c'est une reprise anticipée, qui se saisit comme telle et se signale
     // La subrogation se tire de nouveau du droit, comme a l'enregistrement (`poser_la_subrogation`) : une subrogation
     // qui dure tant que la caisse indemnise (1285, X.4.7) suit la fin de l'arret, et un arret sans jour d'absence (prescrit
     // le jour meme d'un jour travaille, sans subrogation faute de jour a indemniser) la prend des que ses jours s'ajoutent.
-    poser_la_subrogation(ctx, &mut a)?;
+    poser_la_subrogation(ctx, compagnie, &mut a)?;
     verifier(&a)?;
     sans_chevauchement(ctx, &Imprevu::Arret(a.clone()), Some(&Imprevu::Arret(avant.clone())))?;
     // Ce qui est parti de l'arret, que les avertissements disent : lu avant d'ecrire (ce qui ne se lit pas refuse).
@@ -2468,14 +2468,14 @@ fn arret_enregistrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
         note: c.note.clone(),
     });
     // Les jours deja indemnises (D1226-4) ne se disent que pour un arret qui ouvre le maintien de salaire.
-    if c.jours_deja_indemnises.is_some() && !ouvre_le_maintien(ctx, &arret)? {
+    if c.jours_deja_indemnises.is_some() && !ouvre_le_maintien(ctx, compagnie, &arret)? {
         return Err(refus(
             "Les jours deja indemnises (D1226-4) ne servent qu'au maintien de salaire, que cet arret n'ouvre pas. Rien n'est ecrit.",
         ));
     }
     // LA SUBROGATION SE TIRE DU DROIT : la convention qui la donne, ou le choix de la compagnie, et la duree maximale du
     // maintien pour ses dates (`engagement::maintien::subrogation`).
-    poser_la_subrogation(ctx, &mut arret)?;
+    poser_la_subrogation(ctx, compagnie, &mut arret)?;
     // On verifie AVANT d'ecrire, avec les regles de la nature 04 -- celles qui partiront.
     verifier(&arret)?;
     // Le jour où la compagnie a su l'accident, point de départ des 48 heures de la déclaration (R441-3) : contrôlé ici,

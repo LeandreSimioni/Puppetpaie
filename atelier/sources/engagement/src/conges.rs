@@ -227,12 +227,12 @@ struct MoisPaye {
 }
 
 /// Ce que la paie validee `p` de `mois` apporte au compteur.
-fn lue(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, p: &Paie) -> R<ApportDUnePaie> {
+fn lue(compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, p: &Paie) -> R<ApportDUnePaie> {
     let eng = &p.engagement;
     let cle = &p.salarie.id;
     let mensuel = if eng.nat()?.mensuelle() {
         let mut arret = false;
-        for imp in crate::imprevus::du_mois_du_salarie(&ctx.racine, mois, None, cle)? {
+        for imp in crate::imprevus::du_mois_du_salarie(compagnie, mois, None, cle)? {
             arret |= crate::imprevus::est_un_arret(&imp) && crate::imprevus::du_contrat(&imp, cle, eng.numero.as_ref(), &eng.contrat().debut())?;
         }
         Some(MoisPaye {
@@ -377,7 +377,7 @@ impl Tenue {
     /// Ce que les paies validees `paies` du salarie (`cle`, la cle de sa fiche) en `mois` apportent a la periode
     /// `periode` : sa presence, ses jours pris, et, avec `remuneration`, son brut d'un mois ou il est present.
     fn ajouter(
-        &mut self, ctx: &Contexte, cle_salarie: &IdSalarie, cle: &IdSalarie, rep: Option<&Reprise>, periode: &Periode, mois: Mois,
+        &mut self, compagnie: &crate::variables::VariablesDeLaCompagnie, cle_salarie: &IdSalarie, cle: &IdSalarie, rep: Option<&Reprise>, periode: &Periode, mois: Mois,
         paies: &[ApportDUnePaie], remuneration: bool,
     ) -> R<()> {
         let mut present = false;
@@ -391,7 +391,7 @@ impl Tenue {
             present = true;
             // La presence, moins les suspensions qui n'acquierent pas (`imprevus::jours_de_conges_non_acquis`).
             let non_acquis =
-                crate::imprevus::jours_de_conges_non_acquis(&ctx.racine, cle, m.numero.as_ref(), &m.contrat_debut, &presence)?;
+                crate::imprevus::jours_de_conges_non_acquis(compagnie, cle, m.numero.as_ref(), &m.contrat_debut, &presence)?;
             self.acquis += (jours_acquis(&presence)? - non_acquis).max(Jours::ZERO);
             self.pris += m.pris;
             if m.arret {
@@ -430,7 +430,7 @@ fn periode(
     let mut t = Tenue::ouvrir(rep.as_ref(), p)?;
     let cle = cle_de_fiche(ctx, cle_salarie)?;
     for (mois, paies) in mois_de_la_periode(ctx, compagnie, &cle, p, lus)? {
-        t.ajouter(ctx, cle_salarie, &cle, rep.as_ref(), p, mois, &paies, remuneration)?;
+        t.ajouter(compagnie, cle_salarie, &cle, rep.as_ref(), p, mois, &paies, remuneration)?;
     }
     Ok((plafonner(t.acquis)?, t.pris, t.brut, t.avis))
 }
@@ -499,7 +499,7 @@ fn suivant(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie,
     }
     let q = c.periode;
     let mut tenue = Tenue { acquis: c.acquis, pris: c.pris, brut: c.remuneration_periode, avis: c.avertissements[a.avis_du_report..].to_vec() };
-    tenue.ajouter(ctx, cle_salarie, &cle, rep.as_ref(), &q, precedent, &paies, true)?;
+    tenue.ajouter(compagnie, cle_salarie, &cle, rep.as_ref(), &q, precedent, &paies, true)?;
     let mut avis_du_report = c.avertissements[..a.avis_du_report].to_vec();
     let mensuel_au_precedent = paies.iter().any(|p| p.mensuel.is_some());
     let premier = a.premier.or_else(|| mensuel_au_precedent.then_some(precedent));
@@ -760,7 +760,7 @@ fn mois_de_la_periode(
 
 /// Ce que les paies validees du salarie `cle` (la cle de sa fiche) en `mois` apportent (`etats::paies_validees`, `lue`).
 fn paies_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, cle: &IdSalarie) -> R<Vec<ApportDUnePaie>> {
-    crate::etats::paies_validees(ctx, compagnie, mois, cle)?.iter().map(|p| lue(ctx, compagnie, mois, p)).collect()
+    crate::etats::paies_validees(ctx, compagnie, mois, cle)?.iter().map(|p| lue(compagnie, mois, p)).collect()
 }
 
 /// La cle `cle`, quand une fiche la porte ; refus sinon.
@@ -1257,7 +1257,7 @@ pub(crate) fn compteur_au_bulletin(ctx: &Contexte, compagnie: &crate::variables:
     if let Some(presence) = eng.periode_payee()?.croise(&reference) {
         let cle_fiche = cle_de_fiche(ctx, cle)?;
         let non_acquis =
-            crate::imprevus::jours_de_conges_non_acquis(&ctx.racine, &cle_fiche, eng.numero.as_ref(), &eng.contrat().debut(), &presence)?;
+            crate::imprevus::jours_de_conges_non_acquis(compagnie, &cle_fiche, eng.numero.as_ref(), &eng.contrat().debut(), &presence)?;
         cpt.acquis = plafonner(cpt.acquis + (jours_acquis(&presence)? - non_acquis).max(Jours::ZERO))?;
     }
     cpt.pris += conges_pris_de_la_paie(compagnie, paie)?;
@@ -1415,7 +1415,7 @@ pub(crate) fn lignes_du_mois(
 
     // --- les imprevus : un arret de travail, une suspension, saisis une fois sur le salarie (`imprevus`)
     let mois_du_contrat = crate::imprevus::MoisDuContrat { presence, mois, salaire_du_mois, heures_par_jour, jours_payes: part.jours, horaire: &horaire };
-    let (l, a, absents, sans_remuneration) = crate::imprevus::lignes_du_mois(ctx, e, mois, &mois_du_contrat, au)?;
+    let (l, a, absents, sans_remuneration) = crate::imprevus::lignes_du_mois(ctx, compagnie, e, mois, &mois_du_contrat, au)?;
     lignes.extend(l);
     avert.extend(a);
     // LES JOURS TRAVAILLES DU MOIS (S21.G00.53, unite 12 ; le certificat d'emploi Conges Spectacles) : ceux que l'horaire
@@ -1477,7 +1477,7 @@ pub(crate) fn lignes_du_mois(
         crate::calcul::DebutDeLAnciennete::NonDite => None,
     };
     if let Some(depuis) = depuis {
-        let (retenu, dit) = crate::imprevus::anciennete_depuis(&ctx.racine, &cle, &depuis, &fin_mois)?;
+        let (retenu, dit) = crate::imprevus::anciennete_depuis(compagnie, &cle, &depuis, &fin_mois)?;
         fiche.date_anciennete = Some(retenu);
         if retenu != depuis {
             sur_l_anciennete = dit;

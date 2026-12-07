@@ -606,7 +606,7 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, compagnie: &VariablesDeLaComp
     delai_de_prevenance(ctx, compagnie, au, e, mois, deja, &fin, salaire, motif, &nat, &qui, &mut stc)?;
 
     // --- l'indemnite de rupture, et laquelle depend du motif
-    let arret_de_sante = || arret_de_sante_a_la_fin(ctx, au, e, &fin);
+    let arret_de_sante = || arret_de_sante_a_la_fin(ctx, compagnie, au, e, &fin);
     indemnite_de_rupture(ctx, compagnie, e, mois, &arret_de_sante, anciennete_de_l_indemnite, motif, &nat, &mut stc)?;
 
     // --- le type de preavis que le signalement declarera (S21.G00.63.001) et ce que ce solde verse : le
@@ -1451,10 +1451,10 @@ fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Cart
 /// LE PREMIER JOUR DE L'ARRET POUR SA SANTE EN COURS A LA FIN `fin` du contrat de la carte `e`
 /// (`imprevus::debut_de_l_arret_de_sante_a_la_fin`), sur l'horaire du salarie (ses jours travailles, les feries que
 /// l'entreprise chome), qui dit ce qu'est une reprise.
-fn arret_de_sante_a_la_fin(ctx: &Contexte, au: &AuMois, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
+fn arret_de_sante_a_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, au: &AuMois, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
     let salarie = salarie_de(e)?;
     let jours = droit::conges::JoursTravailles::de_la_fiche(&ctx.fiche_de(salarie)?, au)?;
-    crate::imprevus::debut_de_l_arret_de_sante_a_la_fin(&ctx.racine, salarie, fin, &jours, ctx.entreprise.feries_chomes())
+    crate::imprevus::debut_de_l_arret_de_sante_a_la_fin(compagnie, salarie, fin, &jours, ctx.entreprise.feries_chomes())
 }
 
 /// Le brut que portent des lignes deja construites, sans les charger : la

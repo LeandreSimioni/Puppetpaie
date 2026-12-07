@@ -2001,7 +2001,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
             mois.retain(|m| *m <= mois_compare);
             let mut trouvee = None;
             for m in mois.iter().rev() {
-                if let Some(p) = engagement::etats::paie_ecrite_relue(ctx, o, x, *m)? {
+                if let Some(p) = engagement::etats::paie_ecrite_relue(ctx, compagnie, o, x, *m)? {
                     trouvee = Some(p);
                     break;
                 }
