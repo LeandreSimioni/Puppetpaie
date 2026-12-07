@@ -3303,7 +3303,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let (engs, dits) = engagements(ctx, compagnie, data, lignes, lecture)?;
     // Chaque paie compte les paies des cartes valides qui la precedent dans le mois (`calcul::calculer_apres` : le
     // plafond, la deduction forfaitaire, la retraite de l'annee) ; une carte en saisie n'y entre pas pour une autre, comme
-    // `engagements` le dit. Ses mois d'avant, elle les lit par sa porte (`variables::variables_de_la_paie`), sous le
+    // `engagements` le dit. Ses mois d'avant, elle les lit par sa porte (`variables::VariablesDeLaCompagnie::de_la_paie`), sous le
     // garde de sa carte (`etats::pour_la_carte`) : ce sont ceux que sa validation calculera.
     let mut paies = Vec::new();
     let mut valides: Vec<crate::calcul::Paie> = Vec::new();
