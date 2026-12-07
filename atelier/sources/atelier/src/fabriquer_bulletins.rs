@@ -1152,6 +1152,7 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
         return Err(refus("la description ne dit pas `\"gabarit\": \"spaiectacle\"` : seul ce gabarit imprime les cotisations d'une paie"));
     }
     let importes = engagement::importe::tous(compagnie)?;
+    let porte = engagement::variables::variables_de_la_compagnie(compagnie);
     let nirs: HashMap<&str, &str> = d
         .salaries
         .iter()
@@ -1174,7 +1175,7 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
         let [imp] = siennes.as_slice() else {
             return Err(refus!("{} : {} paie(s) importée(s) de ce salarié, de ce mois et de cette période dans {}, il en faut une", ou, siennes.len(), compagnie.display()));
         };
-        let paie = engagement::ecarts::calculee(&engagement::variables::variables_de_la_compagnie(compagnie), imp, mois, None).map_err(|m| m.reformuler(|p| format!("{} : ce moteur ne calcule pas sa paie : {}", ou, p)))?;
+        let paie = engagement::ecarts::calculee(&porte, imp, mois, None).map_err(|m| m.reformuler(|p| format!("{} : ce moteur ne calcule pas sa paie : {}", ou, p)))?;
         let Some(taux) = droit::pas::TauxDePas::du_taux(b.taux_pas) else {
             return Err(refus!("{} : `taux_pas` {} n'est pas un taux de PAS", ou, socle::grandeurs::ecrit::sans_zero::dit(b.taux_pas)));
         };

@@ -972,11 +972,12 @@ impl Objet {
             None => self.carte().lignes(),
         };
         let regles = droit::catalogue::Regles::lire(&self.racine)?;
-        let catalogues = droit::catalogue::catalogues(&self.racine);
+        // Le catalogue ne se demande qu'a la premiere ligne qui lit sa rubrique.
+        let catalogues = std::cell::OnceCell::new();
         let mut reviennent: Vec<crate::LignePaie> = Vec::new();
         for l in source {
             let revient = regles.de(l.rubrique()) == crate::ABONNEMENT_TRANSPORT
-                || crate::avantage_du_mois(&catalogues.clone()?.rubrique(l.rubrique(), &mois.dernier_jour())?, l);
+                || crate::avantage_du_mois(&catalogues.get_or_init(|| droit::catalogue::catalogues(&self.racine)).clone()?.rubrique(l.rubrique(), &mois.dernier_jour())?, l);
             if revient {
                 reviennent.push(l.clone());
             }

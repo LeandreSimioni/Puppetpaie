@@ -312,13 +312,17 @@ charge! {
 /// valide (`engagement::carte::CarteValide::depuis`, dans le calcul) et ecrit ses paies, une par mois qu'il couvre
 /// (`engagement::etats::valider`). Le tout se fait dans un brouillon de fichiers (`engagement::stock::Brouillon`) : il
 /// lui manque un fait, la validation refuse en disant lequel, et rien n'est ecrit. Valider ne se defait pas : un
-/// engagement valide se modifie (`modifier-engagement`) ou se retire. L'horloge de la compagnie fictive valide par ce
-/// geste aussi.
+/// engagement valide se modifie (`modifier-engagement`) ou se retire.
 pub(crate) fn valider_engagement(ctx: &Contexte, carte: ChargeValider) -> R<Validation> {
+    let _verrou = crate::mois::avant_d_ecrire(ctx, carte.mois)?;
+    valider_sous_le_verrou(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), carte)
+}
+
+/// `valider-engagement`, l'appelant tenant le verrou du mois (`crate::mois::avant_d_ecrire`) : l'horloge de la compagnie
+/// fictive valide les engagements d'un mois sous un seul verrou, avec la porte de son pas.
+pub(crate) fn valider_sous_le_verrou(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, carte: ChargeValider) -> R<Validation> {
     let ChargeValider { mois, engagement: id } = carte;
-    let _verrou = crate::mois::avant_d_ecrire(ctx, mois)?;
     let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     // LE VERSEMENT DE RAPPELS D'UN CONTRAT FINI se valide par son chemin (`engagement::etats::valider_le_versement`).
     if let Some(v) = engagement::etats::versement_designe(ctx, mois, &id)? {
         engagement::etats::valider_le_versement(ctx, compagnie, &v.salarie, &v.numero, mois).map_err(|m| m.reclasser(Classe::Refuse))?;

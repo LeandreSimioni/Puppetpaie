@@ -204,8 +204,8 @@ fn motif_de(e: &Echec) -> String {
 }
 
 /// Un pas joue -- le geste, ses lignes de journal datees, et sa phrase. Une erreur devient la phrase, sans
-/// arreter les autres pas. `geste` rend ce qu'il a fait (`Joue`).
-fn pas(d: &HorlogeFictive, quoi: &str, quand: Moment, mut geste: impl FnMut(&Contexte) -> R<Joue>) -> Vec<String> {
+/// arreter les autres pas. `geste` rend ce qu'il a fait (`Joue`) ; il recoit la porte du pas, un geste.
+fn pas(d: &HorlogeFictive, quoi: &str, quand: Moment, mut geste: impl FnMut(&Contexte, &VariablesDeLaCompagnie) -> R<Joue>) -> Vec<String> {
     let racine = d.racine;
     let echec = |e: &Echec| non_joue(quand, quoi, e);
     // LE CONTEXTE DU JOUR DU PAS : ce qu'il ecrit (une date de constitution, un jour inscrit) est celui ou il a lieu.
@@ -219,7 +219,7 @@ fn pas(d: &HorlogeFictive, quoi: &str, quand: Moment, mut geste: impl FnMut(&Con
     // Le geste a lieu a son heure : ce qu'il ecrit (un nom de fichier, une ligne de journal) en porte la date, et une
     // ligne du journal dit qu'il a ete joue (`origine`).
     // La re-verification precede TOUT geste : ce qui suit ne s'execute que dans une compagnie fictive.
-    let jouer = || envois::journal::dater_pendant(quand, ORIGINE, || d.reverifier().and_then(|_| geste(&ctx)));
+    let jouer = || envois::journal::dater_pendant(quand, ORIGINE, || d.reverifier().and_then(|_| geste(&ctx, &variables_de_la_compagnie(&ctx.racine))));
     let fait = socle::temps::pendant_le_pas_fictif(instant, &format!("{} {}", socle::paris::ecrit::seconde::texte(quand), quoi), jouer);
     match fait {
         Ok(Joue::Fait) => vec![format!("Le {} : {}", quand.jour_de_paris().jj_mm_aaaa(), quoi)],
@@ -479,7 +479,7 @@ fn rattraper_l_horloge(racine: &Path, d: HorlogeFictive, aujourdhui: Option<Jour
         }
     }
     for annee in annees {
-        if annee_finie(&d, annee.precedente()?)? {
+        if annee_finie(&d, compagnie, annee.precedente()?)? {
             annees_faites.insert(annee);
         }
     }
@@ -639,8 +639,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             // Ceux qui ont un courriel partent a la signature ; un contrat sans courriel dans la fiche s'imprime et se
             // remet en main propre : l'impression est son depart.
             let mut imprimes: Vec<Signable> = Vec::new();
-            let mut fait = pas(d, quoi, quand, |ctx| {
-                let compagnie = &variables_de_la_compagnie(&ctx.racine);
+            let mut fait = pas(d, quoi, quand, |ctx, compagnie| {
                 let (par_courriel, sans): (Vec<Signable>, Vec<Signable>) =
                     signables(ctx, compagnie, *mois)?.into_iter().filter(|c| c.vise.debut == *debut && c.a_envoyer).partition(|c| c.courriel);
                 imprimes = sans;
@@ -656,15 +655,14 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             if !imprimes.is_empty() {
                 let noms = imprimes.iter().map(|c| c.nom.as_str()).collect::<Vec<_>>().join(", ");
                 let quoi = format!("contrats de l'embauche du {} imprimés pour {} (pas de courriel dans sa fiche), remis en main propre", debut.jj_mm_aaaa(), noms);
-                fait.extend(pas(d, &quoi, quand, |ctx| {
-                    crate::contrats::contrats_imprimer(ctx, &variables_de_la_compagnie(&ctx.racine), Signable::charge(*mois, imprimes.clone()), QUI_HORLOGE)?;
+                fait.extend(pas(d, &quoi, quand, |ctx, compagnie| {
+                    crate::contrats::contrats_imprimer(ctx, compagnie, Signable::charge(*mois, imprimes.clone()), QUI_HORLOGE)?;
                     Ok(Joue::Fait)
                 }));
             }
             fait
         }
-        Geste::Dpae { mois, debut } => pas(d, quoi, quand, |ctx| {
-            let compagnie = &variables_de_la_compagnie(&ctx.racine);
+        Geste::Dpae { mois, debut } => pas(d, quoi, quand, |ctx, compagnie| {
             let a_declarer = Moteur::nouveau(ctx, compagnie).embauches_a_declarer(Some(*mois))?;
             let attente: Vec<_> = a_declarer.iter().filter(|e| e.contrat.debut() == *debut).collect();
             if attente.is_empty() {
@@ -682,8 +680,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             Ok(Joue::Fait)
         }),
         // UN CONTRAT REVIENT SIGNE S'IL EST PARTI (par courriel ou imprime) : jamais un retour sans son depart.
-        Geste::Signes { mois, debut } => pas(d, quoi, quand, |ctx| {
-            let compagnie = &variables_de_la_compagnie(&ctx.racine);
+        Geste::Signes { mois, debut } => pas(d, quoi, quand, |ctx, compagnie| {
             let manquent: Vec<Signable> = signables(ctx, compagnie, *mois)?.into_iter().filter(|c| c.vise.debut == *debut && !c.a_envoyer).collect();
             if manquent.is_empty() {
                 return Ok(Joue::Rien);
@@ -700,8 +697,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             };
             // La ligne de l'horloge dit ce que le journal dit : parti par courriel, ou imprime et remis en main propre.
             let imprime = std::cell::Cell::new(false);
-            let mut fait = pas(d, &format!("avenant du contrat de {} envoyé à la signature", nom), quand, |ctx| {
-                let compagnie = &variables_de_la_compagnie(&ctx.racine);
+            let mut fait = pas(d, &format!("avenant du contrat de {} envoyé à la signature", nom), quand, |ctx, compagnie| {
                 // Aucun avenant en attente de depart.
                 let Some(x) = du_contrat(ctx, compagnie)?.filter(|x| x.en_avenant) else {
                     return Ok(Joue::Rien);
@@ -726,8 +722,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
                 fait = fait.into_iter().map(|l| l.replace("envoyé à la signature", "imprimé, remis en main propre")).collect();
             }
             let signe = if imprime.get() { "signé, remis en main propre" } else { "revenu signé" };
-            fait.extend(pas(d, &format!("avenant du contrat de {} {}", nom, signe), quand, |ctx| {
-                let compagnie = &variables_de_la_compagnie(&ctx.racine);
+            fait.extend(pas(d, &format!("avenant du contrat de {} {}", nom, signe), quand, |ctx, compagnie| {
                 let Some(x) = du_contrat(ctx, compagnie)?.filter(|x| x.avenant_attendu && x.en_attente) else {
                     return Ok(Joue::Rien);
                 };
@@ -744,7 +739,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             }));
             fait
         }
-        Geste::Arret { mois, salarie, dernier, cle, nature } => pas(d, quoi, quand, |ctx| {
+        Geste::Arret { mois, salarie, dernier, cle, nature } => pas(d, quoi, quand, |ctx, compagnie| {
             // ENCORE DU au jour du pas ? Le visiteur a pu le faire.
             let a = crate::metier::imprevus::tous_les_arrets(ctx)?.into_iter().find(|x| x.salarie == *salarie && x.dernier_jour_travaille == *dernier);
             let Some(a) = a else { return Ok(Joue::Rien) };
@@ -755,13 +750,11 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
                 return Ok(Joue::Rien);
             }
             d.reverifier()?;
-            let compagnie = &variables_de_la_compagnie(&ctx.racine);
             crate::imprevus::signaler_l_arret(ctx, compagnie, &crate::imprevus::ChargeArretSignaler::de(salarie.clone(), *dernier, *nature), None)?;
             deposer_les_dsn(d, ctx, compagnie, *mois, |x| x == Some(nature.nature()), &mut Vec::new())?;
             Ok(Joue::Fait)
         }),
-        Geste::Fin { mois, salarie, fin } => pas(d, quoi, quand, |ctx| {
-            let compagnie = &variables_de_la_compagnie(&ctx.racine);
+        Geste::Fin { mois, salarie, fin } => pas(d, quoi, quand, |ctx, compagnie| {
             let mut encore = false;
             for x in crate::imprevus::fins_a_signaler(ctx, compagnie, *mois, ctx.aujourdhui)?.into_iter().filter_map(crate::imprevus::FinASignaler::lue) {
                 encore |= x.salarie == *salarie && x.contrat.fin() == *fin && due(&x.obligation, ctx.aujourdhui).is_some();
@@ -776,7 +769,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
         }),
         Geste::Dsn { mois, echeance } => {
             let mut a_faire: Vec<String> = Vec::new();
-            let mut fait = pas(d, quoi, quand, |ctx| {
+            let mut fait = pas(d, quoi, quand, |ctx, compagnie| {
                 if compagnie::etat_dsn::du_mois(ctx, *mois, None)?.partie() {
                     return Ok(Joue::Rien);
                 }
@@ -786,7 +779,6 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
                 d.reverifier()?;
                 let a_l_echeance = HorlogeFictive { racine: d.racine, jour: (*echeance).min(d.jour) };
                 let ctx_e = a_l_echeance.contexte()?;
-                let compagnie = &variables_de_la_compagnie(&ctx.racine);
                 let fabriquer = || crate::gestes::depart::fabriquer_dsn(&ctx_e, compagnie, *mois, QUI_HORLOGE);
                 let t = a_l_heure(*echeance, const { HeureDuJour::a(10, 0) })?;
                 socle::temps::pendant(t, fabriquer)?;
@@ -802,12 +794,11 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             // Ceux qui n'ont pas de courriel : leurs documents s'impriment et se remettent en main propre (l'impression
             // est leur depart) ; ils n'empechent pas les autres de partir.
             let mut sans: Vec<(droit::contexte::IdSalarie, String)> = Vec::new();
-            let mut fait = pas(d, quoi, quand, |ctx| {
+            let mut fait = pas(d, quoi, quand, |ctx, compagnie| {
                 // LES DOCUMENTS D'UN MOIS DONT LA DSN N'EST PAS ACCEPTEE ne partent pas : ils suivent sa DSN, jamais avant.
                 if !compagnie::etat_dsn::du_mois(ctx, *mois, None)?.partie() {
                     return Ok(Joue::Rien);
                 }
-                let compagnie = &variables_de_la_compagnie(&ctx.racine);
                 let bilan = Moteur::nouveau(ctx, compagnie).bilan_du_mois(*mois)?;
                 use crate::etapes::{EtatCase, QuelleEtape};
                 let a_envoyer = bilan.etapes.iter().filter(|e| e.cle == QuelleEtape::Documents).flat_map(|e| &e.groupes).any(|g| g.etat == EtatCase::AFaire);
@@ -828,30 +819,30 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
                 let noms = sans.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(", ");
                 let salaries: Vec<droit::contexte::IdSalarie> = sans.iter().map(|(c, _)| c.clone()).collect();
                 let quoi = format!("documents de {} imprimés pour {} (pas de courriel dans sa fiche), remis en main propre", mois_fr(*mois), noms);
-                fait.extend(pas(d, &quoi, quand, |ctx| {
+                fait.extend(pas(d, &quoi, quand, |ctx, compagnie| {
                     let charge = crate::documents::ChargeDocumentsImprimer { mois: *mois, salaries: Some(salaries.clone()) };
-                    crate::documents::documents_imprimer(ctx, &variables_de_la_compagnie(&ctx.racine), charge, QUI_HORLOGE)?;
+                    crate::documents::documents_imprimer(ctx, compagnie, charge, QUI_HORLOGE)?;
                     Ok(Joue::Fait)
                 }));
             }
             fait
         }
-        Geste::Cloture { annee } => pas(d, quoi, quand, |ctx| {
+        Geste::Cloture { annee } => pas(d, quoi, quand, |ctx, compagnie| {
             let annee = *annee;
             let a_des_paies = engagement::stock::mois_saisis(&ctx.racine)?.iter().any(|m| m.annee() == annee);
-            if Moteur::nouveau(ctx, &variables_de_la_compagnie(&ctx.racine)).exercice_clos(annee)? || !a_des_paies {
+            if Moteur::nouveau(ctx, compagnie).exercice_clos(annee)? || !a_des_paies {
                 return Ok(Joue::Rien);
             }
-            crate::gestes::exercice_ecrit::cloturer(ctx, annee, false, QUI_HORLOGE)?;
+            crate::gestes::exercice_ecrit::cloturer(ctx, compagnie, annee, false, QUI_HORLOGE)?;
             Ok(Joue::Fait)
         }),
         Geste::Empeche { refus } => non_joue(quand, quoi, refus),
-        Geste::Export { annee } => pas(d, quoi, quand, |ctx| {
+        Geste::Export { annee } => pas(d, quoi, quand, |ctx, compagnie| {
             let annee = *annee;
-            if !Moteur::nouveau(ctx, &variables_de_la_compagnie(&ctx.racine)).exercice_clos(annee)? || crate::gestes::exercice_ecrit::export_compta_a_jour(&ctx.racine, annee)? {
+            if !Moteur::nouveau(ctx, compagnie).exercice_clos(annee)? || crate::gestes::exercice_ecrit::export_compta_a_jour(&ctx.racine, annee)? {
                 return Ok(Joue::Rien);
             }
-            crate::gestes::exercice_ecrit::export_compta(ctx, annee, 1, 12, true)?;
+            crate::gestes::exercice_ecrit::export_compta(ctx, compagnie, annee, 1, 12, true)?;
             Ok(Joue::Fait)
         }),
     }
@@ -860,26 +851,31 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
 // ------------------------------------------------------------------ le mois et ses embauches
 
 /// LES ENGAGEMENTS DU MOIS SE VALIDENT, comme une compagnie bien tenue les valide : ceux qui commencent au plus tard
-/// `jusqu_au`, a `quand`, par le geste de l'ecran (la route `valider-engagement` : son verrou, ses refus), chacun
+/// `jusqu_au`, a `quand`, par le geste de l'ecran (la route `valider-engagement`, ses refus), sous un seul verrou, chacun
 /// designe par son identite et tel qu'il est ecrit. Rien ne part d'un engagement en saisie ; un engagement auquel il
 /// manque un fait attend qu'on le complete, et un refus du moteur arrete le pas, qui le dit.
 fn valider_les_engagements(d: &HorlogeFictive, le_mois: Mois, jusqu_au: Jour, quoi: &str, quand: Moment) -> Vec<String> {
-    pas(d, quoi, quand, |ctx| {
+    pas(d, quoi, quand, |ctx, compagnie| {
         let objets = engagement::stock::objets_du_mois(&ctx.racine, le_mois)?;
         let ids = engagement::stock::identites(&objets);
         // Un mois sans saisie n'a rien a valider.
         let Some(vue) = engagement::stock::vue_du_mois(&ctx.racine, le_mois)? else { return Ok(Joue::Rien) };
-        let manques = crate::mois::manques_de_la_saisie(ctx, &variables_de_la_compagnie(&ctx.racine), &vue);
-        let mut fait = false;
-        for ((o, id), manque) in objets.iter().zip(ids).zip(manques) {
-            if o.est_valide() || o.importe_seul() || manque.is_some() || engagement::debut_brut(&o.brut) > Some(jusqu_au) {
-                continue;
-            }
-            let charge = crate::engagement::ChargeValider { mois: le_mois, engagement: id };
-            crate::engagement::valider_engagement(ctx, charge)?;
-            fait = true;
+        let manques = crate::mois::manques_de_la_saisie(ctx, compagnie, &vue);
+        let a_valider: Vec<_> = objets
+            .iter()
+            .zip(ids)
+            .zip(manques)
+            .filter(|((o, _), manque)| !(o.est_valide() || o.importe_seul() || manque.is_some() || engagement::debut_brut(&o.brut) > Some(jusqu_au)))
+            .map(|((_, id), _)| id)
+            .collect();
+        if a_valider.is_empty() {
+            return Ok(Joue::Rien);
         }
-        Ok(Joue::si(fait))
+        let _verrou = crate::mois::avant_d_ecrire(ctx, le_mois)?;
+        for id in a_valider {
+            crate::engagement::valider_sous_le_verrou(ctx, compagnie, crate::engagement::ChargeValider { mois: le_mois, engagement: id })?;
+        }
+        Ok(Joue::Fait)
     })
 }
 
@@ -1029,7 +1025,7 @@ fn mois_fait(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: socle::mo
 
 /// L'annee `annee` est-elle finie pour l'horloge : passee fin janvier de l'annee d'apres, et close et exportee, ou sans
 /// aucun mois dans le logiciel.
-fn annee_finie(d: &HorlogeFictive, annee: Annee) -> R<bool> {
+fn annee_finie(d: &HorlogeFictive, compagnie: &VariablesDeLaCompagnie, annee: Annee) -> R<bool> {
     // L'an 9999 n'a pas d'annee d'apres : il ne finit pas.
     let fin_janvier = match annee.suivante() {
         Ok(s) => s.janvier().dernier_jour(),
@@ -1042,7 +1038,7 @@ fn annee_finie(d: &HorlogeFictive, annee: Annee) -> R<bool> {
     if !engagement::stock::mois_saisis(&ctx.racine)?.iter().any(|m| m.annee() == annee) {
         return Ok(true);
     }
-    Ok(Moteur::nouveau(&ctx, &variables_de_la_compagnie(&ctx.racine)).exercice_clos(annee)? && crate::gestes::exercice_ecrit::export_compta_a_jour(&ctx.racine, annee)?)
+    Ok(Moteur::nouveau(&ctx, compagnie).exercice_clos(annee)? && crate::gestes::exercice_ecrit::export_compta_a_jour(&ctx.racine, annee)?)
 }
 
 // ------------------------------------------------------------------ les routes

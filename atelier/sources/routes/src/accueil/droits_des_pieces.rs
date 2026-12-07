@@ -1739,7 +1739,7 @@ fn pris_sur_image(inst: &Path, b: &import::bulletin_lu::BulletinLu) -> R<Result<
     if !b.entreprise.employeur.siret.as_ref().is_some_and(droit::fiche::Siret::cle_juste) || b.entreprise.faute_siret.is_some() {
         return Ok(Err("le Siret de l'employeur ne se lit pas".into()));
     }
-    Ok(Ok((nir, import::bulletin_lu::ce_qu_une_image_dit(b, inst)?)))
+    Ok(Ok((nir, import::bulletin_lu::ce_qu_une_image_dit(b, droit::catalogue::catalogues(inst).as_deref().map_err(Clone::clone))?)))
 }
 
 /// LA PAIE D'UNE PAGE LUE SUR UNE IMAGE, telle qu'elle compte : le contrat qu'elle atteste tel qu'il se lit (`ligne` :
@@ -2746,6 +2746,7 @@ fn lire_le_dossier(
     }
     // Les bulletins, comptes avec leurs freres (le meme salarie, le meme logiciel, une periode qui finit le meme mois),
     // comme a l'import (`importation::bulletins::compter`).
+    let catalogues = droit::catalogue::catalogues(inst);
     for (i, (nom, page, copie, b, nir)) in bulletins.iter().enumerate() {
         let freres: Vec<&import::bulletin_lu::BulletinLu> = bulletins
             .iter()
@@ -2754,7 +2755,7 @@ fn lire_le_dossier(
             .filter(|(_, x)| (&x.3.numero, x.3.periode) != (&b.numero, b.periode))
             .map(|(_, x)| &x.3)
             .collect();
-        let compte = import::bulletin_lu::compteurs(b, &freres, inst).and_then(|c| contrat_du_bulletin(b, *page, &c, &None, copie));
+        let compte = import::bulletin_lu::compteurs(b, &freres, catalogues.as_deref().map_err(Clone::clone)).and_then(|c| contrat_du_bulletin(b, *page, &c, &None, copie));
         let ligne = match compte {
             Ok((_, ligne)) => ligne,
             Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),

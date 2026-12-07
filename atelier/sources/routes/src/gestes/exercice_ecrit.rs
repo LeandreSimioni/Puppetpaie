@@ -33,6 +33,7 @@ use documents::plan_comptable::plan_comptable;
 use crate::rappels::mois_de_l_annee;
 use crate::declaration::{charge, dit};
 use crate::historique::ANNEE;
+use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 
 #[track_caller]
 fn refus(m: impl Into<String>) -> Echec {
@@ -218,7 +219,7 @@ fn dossier_exercices(ctx: &Contexte) -> PathBuf {
 
 /// Le journal de paie de l'annee (ou de `du` a `au`), et son fichier CSV.
 /// Les mois pris sont ceux qui ont une saisie.
-pub(crate) fn export_compta(ctx: &Contexte, annee: Annee, du: u32, au: u32, ecrire: bool) -> R<ExportCompta> {
+pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee: Annee, du: u32, au: u32, ecrire: bool) -> R<ExportCompta> {
     let plan = plan_comptable(ctx)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let propre = documents::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine);
@@ -240,7 +241,6 @@ pub(crate) fn export_compta(ctx: &Contexte, annee: Annee, du: u32, au: u32, ecri
     let mut avert: Vec<String> = Vec::new();
     let mut ecritures: Vec<Ecriture> = Vec::new();
     let ecrits = documents::sorties_du_mois::mois_des_sorties(&ctx.racine)?;
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
     for &m in &mois {
         if !ecrits.contains(&m) {
             avert.push(format!("{} : saisi mais jamais écrit (pas de bulletin) -- pris quand même, depuis la saisie.", m));
@@ -335,7 +335,7 @@ pub(crate) fn export_compta_route(ctx: &Contexte, c: ChargeExportCompta) -> R<Ex
         Some(m) => m,
         None => DECEMBRE,
     };
-    export_compta(ctx, c.annee, du, au, c.apercu != Some(true))?.rendu()
+    export_compta(ctx, &variables_de_la_compagnie(&ctx.racine), c.annee, du, au, c.apercu != Some(true))?.rendu()
 }
 
 /// Le premier et le dernier mois d'une annee.
@@ -370,7 +370,7 @@ fn fichiers_sous(d: &Path, out: &mut Vec<PathBuf>) -> R<()> {
 /// Fige l'annee et reunit ce qu'il faut garder en un zip. Refuse si un mois
 /// de l'annee qui a des paies n'a pas de DSN reelle acceptee (`forcer` passe outre, et c'est ecrit dans
 /// `exercices.json`), une annee deja close, et l'annee en cours.
-pub(crate) fn cloturer(ctx: &Contexte, annee: Annee, forcer: bool, qui: &str) -> R<ExerciceClos> {
+pub(crate) fn cloturer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee: Annee, forcer: bool, qui: &str) -> R<ExerciceClos> {
     let mut tous = lire_exercices(&ctx.racine)?;
     if let Some(clos) = tous.de(annee) {
         return Err(refus(format!("L'exercice {} est déjà clos (le {}).", annee, clos.le.jour_de_paris().iso())));
@@ -393,7 +393,7 @@ pub(crate) fn cloturer(ctx: &Contexte, annee: Annee, forcer: bool, qui: &str) ->
     }
 
     // L'export compta fait partie de ce qu'on garde : on l'ecrit si absent.
-    let (fichier_export, manques) = match export_compta(ctx, annee, 1, 12, true) {
+    let (fichier_export, manques) = match export_compta(ctx, compagnie, annee, 1, 12, true) {
         Ok(e) => (e.fichier, Vec::new()),
         Err(e) if est_une_erreur_d_operation(&e) => (None, vec![format!("export compta : {}", e.phrase)]),
         Err(e) => return Err(e),
@@ -637,5 +637,5 @@ pub(crate) fn cloture_route(ctx: &Contexte, c: ChargeCloture) -> R<Cloture> {
     if c.rouvrir == Some(true) {
         return rouvrir_exercice(ctx, annee, &qui).map(Cloture::Rouverte);
     }
-    cloturer(ctx, annee, c.forcer == Some(true), &qui).map(Cloture::Close)
+    cloturer(ctx, &variables_de_la_compagnie(&ctx.racine), annee, c.forcer == Some(true), &qui).map(Cloture::Close)
 }

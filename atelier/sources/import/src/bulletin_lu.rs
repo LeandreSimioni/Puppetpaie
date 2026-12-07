@@ -57,7 +57,7 @@ use socle::forme::Nombre as Imprime;
 use socle::grandeurs::{sans_zero, Cachets, Grandeur, Heures, HeuresParUnite, Jours, Montant, Taux};
 use fabrique_pdf::mesure;
 use crate::releve::Mesure;
-use droit::catalogue::CodeDeRubrique;
+use droit::catalogue::{Catalogues, CodeDeRubrique};
 use droit::forme_bareme::FamilleDeCotisation;
 use engagement::ecarts::RegroupementDeComparaison;
 use engagement::importe::LogicielDUnBulletin;
@@ -2816,15 +2816,12 @@ struct Lignes {
     seules_lues: Vec<String>,
 }
 
-/// Chaque ligne qui porte une rubrique la lit dans le catalogue de la compagnie (voir `compteurs`).
-fn lignes_comptees(b: &BulletinLu, racine: &Path) -> R<Lignes> {
+/// Chaque ligne qui porte une rubrique la lit dans `catalogues` (voir `compteurs`), dont le refus ne ferme qu'elle.
+fn lignes_comptees(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Lignes> {
     let mut avertissements = Vec::new();
     let mut sans_duree = false;
     let mut seules_lues = Vec::new();
     let (mut cachets, mut heures, mut enseignement) = (Some(Cachets::ZERO), Some(Heures::ZERO), Some(Heures::ZERO));
-    // Un bulletin depose se lit sans compagnie (la page des droits) : son catalogue se demande une fois, et ne refuse
-    // que la ligne qui lit une rubrique.
-    let catalogues = droit::catalogue::catalogues(racine);
     for l in &b.lignes {
         let Some(code) = &l.rubrique else {
             avertissements.push(format!("« {} » : sans rubrique du catalogue, la ligne n'entre dans aucun compteur", l.libelle));
@@ -2933,11 +2930,11 @@ fn accorder<G: Grandeur + Ord + std::iter::Sum + std::ops::Sub<Output = G>>(impr
     Accord::Mois(somme)
 }
 
-/// `compteurs(b, freres, racine)` : les cachets, heures, heures d'enseignement et jours d'un bulletin lu ; `freres`,
+/// `compteurs(b, freres, catalogues)` : les cachets, heures, heures d'enseignement et jours d'un bulletin lu ; `freres`,
 /// les autres bulletins du meme salarie, du meme logiciel, dont la periode finit le meme mois.
 ///
 /// Comme pour une saisie (`engagement.rs`, `cumul.rs`), chaque ligne qui porte une rubrique la lit dans le catalogue
-/// de la compagnie (`racine`, comme partout dans le moteur ; sans `config/`, le catalogue livre) : une rubrique a
+/// de la compagnie (`catalogues`, de la porte de sa compagnie ; sans compagnie, celui de l'installation) : une rubrique a
 /// l'unite `cachet` compte ses cachets ; une autre, ses heures (le forfait du catalogue, sinon les heures que le
 /// libelle dit, sinon la quantite si l'unite est l'heure, sinon rien) ; `compte_pour = ouverture_des_droits` en fait
 /// des heures d'enseignement. Une ligne sans rubrique n'entre dans rien, et le dit.
@@ -2958,8 +2955,8 @@ fn accorder<G: Grandeur + Ord + std::iter::Sum + std::ops::Sub<Output = G>>(impr
 /// decompose pas sur un bulletin qui a lui-meme des cachets : on ne devine pas la conversion qu'un logiciel a faite (un
 /// cachet groupe a 8 h, la regle d'avant ce decret) ; les compteurs restent ceux des lignes. Une erreur : une rubrique
 /// que le catalogue ne connait pas.
-pub fn compteurs(b: &BulletinLu, freres: &[&BulletinLu], racine: &Path) -> R<Compteurs> {
-    let forfait = droit::catalogue::catalogues(racine)?.rubrique(droit::catalogue::CACHET.code(), &b.periode.fin())?.heures_forfait;
+pub fn compteurs(b: &BulletinLu, freres: &[&BulletinLu], catalogues: R<&Catalogues>) -> R<Compteurs> {
+    let forfait = catalogues.clone()?.rubrique(droit::catalogue::CACHET.code(), &b.periode.fin())?.heures_forfait;
     // Le total d'heures que des lignes comptent, cachets convertis ; `None` : inconnu.
     let total = |l: &Lignes| -> Option<Heures> {
         if l.sans_duree {
@@ -2976,8 +2973,8 @@ pub fn compteurs(b: &BulletinLu, freres: &[&BulletinLu], racine: &Path) -> R<Com
     let cachets_imprimes = |b: &BulletinLu| b.cumuls.iter().find_map(|(_, c)| if let Cumul::Cachets(c) = c { c.periode } else { None });
     let jours_imprimes = |b: &BulletinLu| b.cumuls.iter().find_map(|(_, c)| if let Cumul::Jours(c) = c { c.periode } else { None });
     let heures_imprimees = |b: &BulletinLu| b.cumuls.iter().find_map(|(_, c)| if let Cumul::Heures(c) = c { c.periode } else { None });
-    let siennes = lignes_comptees(b, racine)?;
-    let autres: Vec<(Lignes, &BulletinLu)> = freres.iter().map(|f| lignes_comptees(f, racine).map(|l| (l, *f))).collect::<R<_>>()?;
+    let siennes = lignes_comptees(b, catalogues.clone())?;
+    let autres: Vec<(Lignes, &BulletinLu)> = freres.iter().map(|f| lignes_comptees(f, catalogues.clone()).map(|l| (l, *f))).collect::<R<_>>()?;
     let nombre = autres.len() + 1;
     let mut avertissements = siennes.avertissements.clone();
     let (mut cachets, mut heures, mut enseignement) = (siennes.cachets, siennes.heures, siennes.enseignement);
@@ -3130,7 +3127,7 @@ pub struct ValeursDUneImage {
     pub jours: ValeurDUneImage<Jours>,
 }
 
-/// `ce_qu_une_image_dit(b, racine)` : CE QU'UNE PAGE LUE SUR UNE IMAGE APPORTE AUX DROITS (`lire_sur_image`), valeur par
+/// `ce_qu_une_image_dit(b, catalogues)` : CE QU'UNE PAGE LUE SUR UNE IMAGE APPORTE AUX DROITS (`lire_sur_image`), valeur par
 /// valeur (`ValeurDUneImage`). Une lettre mal reconnue ne fait jamais une valeur sure : seul ce que deux choses du
 /// bulletin, lues separement, disent pareil est sur ; ce qui se lit sans se recouper est a verifier ; une contradiction
 /// (deux choses du bulletin qui disent des valeurs differentes, une ligne dont la quantite fois le taux ne fait pas le
@@ -3149,7 +3146,7 @@ pub struct ValeursDUneImage {
 ///   jours de la periode ; absents quand ils se contredisent ; a verifier quand un seul les dit.
 ///
 /// Une erreur du disque ou du logiciel remonte.
-pub fn ce_qu_une_image_dit(b: &BulletinLu, racine: &Path) -> R<ValeursDUneImage> {
+pub fn ce_qu_une_image_dit(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<ValeursDUneImage> {
     use ValeurDUneImage::{AVerifier, Absente, Sure};
     let euros = |m: Montant| socle::texte::euros(m);
     // LA PERIODE.
@@ -3204,7 +3201,7 @@ pub fn ce_qu_une_image_dit(b: &BulletinLu, racine: &Path) -> R<ValeursDUneImage>
     let lues: Result<Lignes, String> = match (contredites, incompletes) {
         (Some(c), _) => Err(c),
         (None, Some(i)) => Err(i),
-        (None, None) => match lignes_comptees(b, racine) {
+        (None, None) => match lignes_comptees(b, catalogues.clone()) {
             Ok(l) => Ok(l),
             Err(e) => match e.classe {
                 Some(socle::echec::Classe::Disque | socle::echec::Classe::DefautDuLogiciel) => return Err(e),
@@ -3257,7 +3254,7 @@ pub fn ce_qu_une_image_dit(b: &BulletinLu, racine: &Path) -> R<ValeursDUneImage>
         (Ok(_), None) => Absente("une ligne de cachets n'a pas de quantité".into()),
     };
     // LES HEURES, hors cachets ; le total du cumul compte les cachets convertis au forfait du catalogue.
-    let forfait = droit::catalogue::catalogues(racine)?.rubrique(droit::catalogue::CACHET.code(), &b.periode.fin())?.heures_forfait;
+    let forfait = catalogues?.rubrique(droit::catalogue::CACHET.code(), &b.periode.fin())?.heures_forfait;
     let total = |h: Heures, c: Cachets| -> Option<Heures> {
         match forfait {
             _ if c.est_nul() => Some(h),
