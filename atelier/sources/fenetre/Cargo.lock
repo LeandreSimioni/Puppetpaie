@@ -492,6 +492,7 @@ dependencies = [
  "engagement",
  "envois",
  "getrandom 0.3.4",
+ "mur",
  "regex",
  "rpassword",
  "scrypt",
@@ -737,6 +738,7 @@ dependencies = [
  "droit",
  "engagement",
  "flate2",
+ "mur",
  "serde",
  "socle",
 ]
@@ -908,6 +910,7 @@ dependencies = [
  "droit",
  "engagement",
  "fabrique-pdf",
+ "mur",
  "serde",
  "socle",
  "zip",
@@ -1055,6 +1058,7 @@ dependencies = [
  "imap-proto",
  "mailparse",
  "md-5",
+ "mur",
  "regex",
  "roxmltree 0.20.0",
  "rustls",
@@ -1915,6 +1919,7 @@ dependencies = [
  "engagement",
  "envois",
  "fabrique-pdf",
+ "mur",
  "regex",
  "serde",
  "socle",
@@ -2405,6 +2410,7 @@ dependencies = [
  "flate2",
  "getrandom 0.3.4",
  "mailparse",
+ "mur",
  "routes",
  "serde",
  "sha2",
@@ -2438,6 +2444,15 @@ name = "multiversion_no_op"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
+
+[[package]]
+name = "mur"
+version = "0.1.0"
+dependencies = [
+ "droit",
+ "engagement",
+ "socle",
+]
 
 [[package]]
 name = "ndk"
@@ -3344,6 +3359,7 @@ dependencies = [
  "flate2",
  "import",
  "mailparse",
+ "mur",
  "regex",
  "serde",
  "sha2",
