@@ -368,7 +368,7 @@ impl Agrafee {
     /// la meme marche, sur la compagnie (`Ok`). CE QUI EST PARTI NE SE PERD PAS : une compagnie qui ne se rouvre pas
     /// fait les suites qui ne demandent que son dossier (`suites::faire_sans_compagnie`), et `puis` se fait sans elle
     /// (`Err` : ce qui l'en a empechee) ; des suites qui ne se font pas se disent avec le depot. Le refus d'un depot reste
-    /// son refus.
+    /// son refus, et ce que ses suites n'ont pas pu faire se dit a sa suite.
     fn suivre<T>(self, escalier: &Escalier, puis: impl FnOnce(Result<&Contexte, &Echec>, R<DepotFait>) -> R<T>) -> R<T> {
         let Agrafee { racine, fait, mut suites, joue } = self;
         escalier.marche_apres(|ctx| {
@@ -391,7 +391,10 @@ impl Agrafee {
                     f.suites.push(format!("Ce qui suit le dépôt n'a pas pu se faire : {}", m.phrase));
                     Ok(f)
                 }
-                (Err(e), Ok(_)) => Err(e),
+                // Ce que les suites n'ont pas pu faire (un incident qui ne s'est pas noté, la compagnie qui ne s'est pas
+                // rouverte) se dit avec le refus.
+                (Err(e), Ok(faites)) if faites.incidents.is_empty() => Err(e),
+                (Err(e), Ok(faites)) => Err(e.reformuler(|p| format!("{}\n{}", p, faites.incidents.join("\n")))),
                 (Err(e), Err(m)) => Err(e.reformuler(|p| format!("{}\nCe qui suit le dépôt n'a pas pu se faire : {}", p, m.phrase))),
             };
             puis(ctx.as_ref().copied(), fait)
@@ -721,15 +724,22 @@ pub(crate) fn deposer_dpae<T>(
         let mut fait = fait?;
         let ctx = match ctx {
             Ok(ctx) => ctx,
-            // Sans la compagnie, les demandes de ses embauches ne s'ecrivent pas : cela se dit, et se note.
+            // Sans la compagnie, les demandes de ses embauches ne s'examinent pas : cela se dit, une fois (ses suites ont
+            // dit pourquoi), et se note.
             Err(pourquoi) => {
                 noter_la_demande_restee(&racine, mode, None, fait.mois, &pourquoi.phrase);
-                fait.suites.push(format!("La demande de taux de prélèvement à la source n'est pas partie{} : {}", en_test(mode), pourquoi.phrase));
+                fait.suites.push(DEMANDES_NON_EXAMINEES.to_string());
                 return puis(Err(pourquoi), &fichier, fait).map(Ensuite::Fait);
             }
         };
-        // Les embauches que la copie agrafee declare.
-        let embauches = &fait.ligne.dpae().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le dépôt d'une DPAE n'a pas noté de DPAE."))?.detail.embauches;
+        // Les embauches que la copie agrafee declare ; sans elles, les demandes ne s'examinent pas, et la DPAE partie le dit.
+        let Some(dpae) = fait.ligne.dpae() else {
+            let defaut = "Défaut du logiciel : le dépôt d'une DPAE n'a pas noté de DPAE.";
+            noter_la_demande_restee(&racine, mode, None, fait.mois, defaut);
+            fait.suites.push(format!("{} {}", DEMANDES_NON_EXAMINEES, defaut));
+            return puis(Ok(ctx), &fichier, fait).map(Ensuite::Fait);
+        };
+        let embauches = &dpae.detail.embauches;
         let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
         let paies = paies_des_embauches(ctx, compagnie, fait.mois, embauches);
         let demandes = preparer_les_demandes(ctx, fait.mois, paies, mode, meme, qui.to_string(), contournement.to_string(), AVEC_LA_DPAE);
@@ -1066,6 +1076,9 @@ impl Demandes {
 
 /// Ce que dit la demande de taux partie avec la DPAE.
 const AVEC_LA_DPAE: &str = " avec la DPAE";
+
+/// Ce que dit une DPAE partie dont les demandes de taux n'ont pas pu s'examiner (la compagnie ne s'est pas rouverte).
+const DEMANDES_NON_EXAMINEES: &str = "Les demandes de taux de prélèvement à la source de ses embauches n'ont pas pu être examinées : elles restent à demander.";
 
 /// Ce que dit une demande de taux de son mode : rien en reel, « en test » sinon.
 fn en_test(mode: Mode) -> &'static str {

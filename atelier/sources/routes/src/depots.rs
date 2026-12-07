@@ -923,27 +923,29 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
     // La phrase du depot se fait dans la marche de sa suite, sur la compagnie de l'escalier.
     match quoi {
         Quoi::Dsn => depot_acte::deposer_dsn(escalier, designer, mode, Some(&preuve), "interface", releve_retours::EnvironnementNetEntreprises::Production, forcer, contournement, |ctx, fichier, fait| {
-            en_json(deposee(ctx.ok(), quoi, fichier, mode, fait?)?)
+            en_json(deposee(ctx.ok(), quoi, fichier, mode, fait?))
         }),
-        Quoi::Dpae => depot_acte::deposer_dpae(escalier, designer, mode, Some(&preuve), "interface", contournement, |ctx, fichier, fait| en_json(deposee(ctx.ok(), quoi, fichier, mode, fait)?)),
+        Quoi::Dpae => depot_acte::deposer_dpae(escalier, designer, mode, Some(&preuve), "interface", contournement, |ctx, fichier, fait| en_json(deposee(ctx.ok(), quoi, fichier, mode, fait))),
     }
 }
 
 /// LA PHRASE DU DEPOT : ou en est son test, ou ce qu'ont dit les retours du reel s'ils sont deja la (le simulateur repond
 /// dans le geste) ; puis ses suites. Sans la compagnie (`None` : elle ne s'est pas rouverte apres le depot, et ses suites
-/// le disent), le depot est parti, et seules ses suites se lisent.
-fn deposee(ctx: Option<&Contexte>, quoi: Quoi, fichier: &Path, mode: Mode, mut fait: depot_acte::DepotFait) -> R<Deposee> {
+/// le disent), le depot est parti, et seules ses suites se lisent. CE QUI EST PARTI SE DIT TOUJOURS : un bilan ou des
+/// retours qui ne se lisent pas ne font pas refuser le depot parti, ils se disent a sa suite.
+fn deposee(ctx: Option<&Contexte>, quoi: Quoi, fichier: &Path, mode: Mode, mut fait: depot_acte::DepotFait) -> Deposee {
     let parti = match quoi {
         Quoi::Dpae => Phrase::fixe("La DPAE est partie."),
         Quoi::Dsn => Phrase::fixe("La DSN est partie."),
     };
-    let tranche = match ctx {
-        Some(ctx) if mode == Mode::Test => {
-            let b = bilan_du_fichier(ctx, quoi, &fichier)?;
-            socle::phrase!("{} {}", b.titre, b.phrase)
-        }
-        Some(ctx) if fait.ligne.nombre_de_retours() > 0 => suivre_depot(ctx, ChargeSuivre { quoi, flux: fait.flux.clone(), mois: Some(fait.mois) })?.phrase,
-        Some(_) | None => parti,
+    let lu = match ctx {
+        Some(ctx) if mode == Mode::Test => bilan_du_fichier(ctx, quoi, &fichier).map(|b| socle::phrase!("{} {}", b.titre, b.phrase)),
+        Some(ctx) if fait.ligne.nombre_de_retours() > 0 => suivre_depot(ctx, ChargeSuivre { quoi, flux: fait.flux.clone(), mois: Some(fait.mois) }).map(|s| s.phrase),
+        Some(_) | None => Ok(parti.clone()),
+    };
+    let tranche = match lu {
+        Ok(p) => p,
+        Err(e) => socle::phrase!("{} Ses retours ne se lisent pas : {}", parti, e.phrase),
     };
     let phrase = socle::phrase!("{}{}", tranche, fait.suites.iter().map(|s| format!(" {}", s)).collect::<String>());
     // Ce qui suit la DSN reelle (les documents des salaries) se lit dans le cadre du mois (`etat-du-mois`, `ou_en_est`).
@@ -953,7 +955,7 @@ fn deposee(ctx: Option<&Contexte>, quoi: Quoi, fichier: &Path, mode: Mode, mut f
     if mode == Mode::Reel {
         crate::envois_en_fond::a_suivre(ChargeSuivre { quoi, flux: fait.flux.clone(), mois: Some(fait.mois) });
     }
-    Ok(Deposee { phrase, fait })
+    Deposee { phrase, fait }
 }
 
 // ------------------------------------------------------------------ suivre-depot
