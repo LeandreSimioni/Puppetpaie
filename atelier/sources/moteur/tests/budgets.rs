@@ -22,6 +22,10 @@ use socle::compteurs::{Compteur, Compteurs};
 /// Le jour des gestes : celui de la livraison.
 const JOUR: &str = "2026-04-30";
 
+/// LES PAIES VALIDEES RELUES (`Compteur::PaiesValideesRelues`) qu'un geste du budget ne depasse pas : la valeur se mesure
+/// sur cette fictive, geste par geste, avant de se poser ; d'ici la, elle ne borne rien.
+const A_MESURER: u64 = u64::MAX;
+
 /// La fictive livree le soir de `JOUR`, une fois par processus.
 fn livree() -> &'static Path {
     static LIVREE: OnceLock<PathBuf> = OnceLock::new();
@@ -127,13 +131,16 @@ fn taper_dans_une_case_d_une_carte() {
     let modification = json!({"engagement": {"salarie": "MARCHETOT", "debut": "2026-04-07", "rang": 0}, "changements": [{"case": "spectacle", "valeur": "objet-256Z00931108"}]});
     let (_, c) = jouer(&racine, "apercu", json!({"mois": "2026-04", "modifications": [modification]}));
     exactement("taper dans une case d'une carte", &c, &[(Compteur::PaiesCalculees, 1), (Compteur::FichiersOuvertsPendantUnCalcul, 0)]);
+    au_plus("taper dans une case d'une carte", &c, &[(Compteur::PaiesValideesRelues, A_MESURER)]);
 }
 
-/// OUVRIR UN MOIS OU RIEN N'A CHANGE, une deuxieme fois dans le meme processus : rien ne se calcule.
+/// OUVRIR UN MOIS OU RIEN N'A CHANGE, une deuxieme fois dans le meme processus : rien ne se calcule. La premiere fois, il
+/// se calcule, et relit au plus son budget de paies validees.
 #[test]
 fn ouvrir_un_mois_ou_rien_n_a_change() {
     let racine = copie("ouvrir");
-    ouvrir(&racine, "2026-04");
+    let premiere = ouvrir(&racine, "2026-04");
+    au_plus("ouvrir un mois qui se calcule", &premiere, &[(Compteur::PaiesValideesRelues, A_MESURER)]);
     let c = ouvrir(&racine, "2026-04");
     exactement("ouvrir un mois ou rien n'a change", &c, &[(Compteur::PaiesCalculees, 0)]);
 }
@@ -154,7 +161,7 @@ fn valider_un_engagement() {
     let (r, _) = jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-03", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}));
     let suivantes = paies_validees_apres(&racine, "2026-03", "MARCHETOT");
     let (_, c) = jouer(&racine, "valider-engagement", json!({"mois": "2026-03", "engagement": r["resultat"]["engagement"]}));
-    au_plus("valider un engagement", &c, &[(Compteur::PaiesCalculees, 1 + u64::try_from(suivantes).unwrap())]);
+    au_plus("valider un engagement", &c, &[(Compteur::PaiesCalculees, 1 + u64::try_from(suivantes).unwrap()), (Compteur::PaiesValideesRelues, A_MESURER)]);
 }
 
 /// APRES UNE ECRITURE, seulement les mois et les salaries touches : une carte neuve de Basile Ferrand s'ecrit en avril
