@@ -1064,7 +1064,7 @@ pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge
         let mois = engagement::etats::mois_present(ctx);
         Ok(crate::gestes::depot_acte::preparer_les_demandes(ctx, mois, paies, mode, preuve, INTERFACE.to_string(), String::new(), ""))
     })?;
-    let dit = crate::gestes::depot_acte::deposer_les_demandes(escalier, demandes)?;
+    let dit = crate::gestes::depot_acte::deposer_les_demandes(escalier, demandes);
     let phrase = match dit.is_empty() {
         true => socle::phrase!("Taux de PAS non demandé pour {} : aucune de ses paies n'attend de taux.", qui),
         false => socle::phrase!("{}", dit.join(" ")),

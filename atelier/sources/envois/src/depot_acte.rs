@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use droit::contexte::Contexte;
 use socle::echec::{erreur, Classe, Echec, R};
-use socle::fichiers::CheminRelatif;
+use socle::fichiers::{CheminRelatif, EmpreinteCourte, NomDeFichier};
 use socle::mois::Mois;
 
 use crate::branchement::{reponse_fictive, Porte};
@@ -44,8 +44,11 @@ pub struct DepotFait {
 
 /// Ce que `moteur` a verifie et prepare avant le depot : la copie de ce qui part, a laquelle le recu s'agrafe.
 pub struct Depot {
-    /// Le fichier depose, tel qu'il est sur le disque.
-    pub chemin: PathBuf,
+    /// Le nom du fichier depose.
+    pub fichier: NomDeFichier,
+    /// L'empreinte des octets partis, prise quand la lettre se poste : la ligne la porte, quoi que devienne le fichier
+    /// sur le disque pendant que la lettre est au guichet.
+    pub empreinte: EmpreinteCourte,
     /// Le mois que le fichier declare ; pour un signalement, celui de son evenement (`evenement`).
     pub mois: Mois,
     /// Le jour de l'evenement qu'un signalement declare (`DsnLue::evenement`).
@@ -130,6 +133,8 @@ pub fn archiver_reponse(racine: &Path, quoi: &str, marque: &str, reponse: &str) 
 /// L'envoi du depot `d` a `destinataire`, et ce que l'organisme a repondu.
 fn envoi_du_depot<D, Rt>(d: &Depot, accepte: bool, destinataire: &str, flux: Option<IdDeFlux>, reponse: &str, trace: Option<CheminRelatif>, detail: D, versions: bool) -> Envoi<D, Rt> {
     let mut e = Envoi::nouveau(d.mode, &d.qui, accepte, destinataire, reponse, detail);
+    e.fichier = Some(d.fichier.clone());
+    e.empreinte = Some(d.empreinte.clone());
     e.mois = Some(d.mois);
     e.flux = flux;
     e.trace = trace;
@@ -137,9 +142,10 @@ fn envoi_du_depot<D, Rt>(d: &Depot, accepte: bool, destinataire: &str, flux: Opt
     e
 }
 
-/// Ajoute la ligne au journal des depots et la rend.
-fn noter(racine: &Path, d: &Depot, ligne: Ligne) -> R<Ligne> {
-    crate::journal::noter(racine, ligne, Some(&d.chemin), crate::journal::Datation::Maintenant).map_err(|m| m.reclasser(Classe::Disque))
+/// Ajoute la ligne au journal des depots et la rend. Elle porte deja le nom et l'empreinte de ce qui est parti
+/// (`envoi_du_depot`) : le fichier sur le disque ne se relit pas.
+fn noter(racine: &Path, ligne: Ligne) -> R<Ligne> {
+    crate::journal::noter(racine, ligne, None, crate::journal::Datation::Maintenant).map_err(|m| m.reclasser(Classe::Disque))
 }
 
 /// LA TRACE, RELATIVE A LA COMPAGNIE : une compagnie change de dossier, et un chemin absolu ne menerait nulle part.
@@ -151,7 +157,7 @@ fn trace_relative(racine: &Path, t: &Path) -> R<CheminRelatif> {
 /// journal refuse joint son echec a celui du depot : il ne se perd pas.
 fn echec(racine: &Path, quoi: Acte, d: &Depot, ligne: Ligne, e: Echec, suites: &mut Suites) -> Echec {
     suites.depot_refuse = Some(DepotRefuse { quoi, mode: d.mode, classe: e.classe, message: e.phrase.clone(), a_part: e.a_part.clone(), repetition: d.repetition.clone() });
-    match noter(racine, d, ligne) {
+    match noter(racine, ligne) {
         Ok(_) => e,
         Err(journal) => e.reformuler(|p| format!("{}\nLe journal des envois ne l'a pas noté : {}", p, journal.phrase)),
     }
@@ -250,7 +256,7 @@ pub fn agrafer(racine: &Path, d: Depot, detail: DetailDuDepot, recu: R<String>, 
         DetailDuDepot::Dsn { accepte, .. } => Ligne::Dsn(envoi_du_depot(&d, true, destinataire, flux.clone(), &reponse, relative, accepte, true)),
         DetailDuDepot::Dpae { accepte, .. } => Ligne::Dpae(envoi_du_depot(&d, true, destinataire, flux.clone(), &reponse, relative, accepte, true)),
     };
-    let ligne = noter(racine, &d, ligne)?;
+    let ligne = noter(racine, ligne)?;
     Ok(DepotFait { quoi, mois: d.mois, mode: d.mode, reponse, flux, trace: Some(trace), ligne, deja: d.deja, repetition: d.repetition, suites: Vec::new() })
 }
 

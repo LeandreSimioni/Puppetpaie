@@ -28,7 +28,7 @@
 //! 4. un refus est un `Echec` dont la classe est un mot du logiciel (`erreur(Classe::Manque, …)`), ce qui n'est pas pour
 //!    l'ecran a part (`socle::echec::APart`, que la reponse rend dans `refus.a_part`) ; la fiche dit quoi corriger pour
 //!    chaque classe qu'elle refuse ;
-//! 5. dans `aiguillage`, son bras est `EnUneMarche(m::route)`.
+//! 5. dans `aiguillage`, son bras est `M(m::route)` (`Service::EnUneMarche`).
 //!
 //! Ce que les routes partagent (l'encart, le nom d'un salarie) est ici ; la pastille, `quand` et `compte` sont a
 //! l'ecran du socle (`socle::ecran`), qui ecrit (`INTERFACE`) et quand (`maintenant`) a la compagnie.
@@ -175,7 +175,8 @@ pub(crate) fn remettre_le_fil() {
 /// (`fichiers::suivre`).
 ///
 /// `moteur route` et la ligne de commande (`commandes::Cadre`) appellent `commande` directement : le processus meurt avec
-/// sa commande, et le mot de passe qu'elle a fait taper (`demande::autoriser_acte`) sert a toute la commande.
+/// sa commande, et le mot de passe qu'elle a fait taper, retenu (`coffre::retenir_mot_de_passe_tape`), sert a toute la
+/// commande.
 pub fn dans_la_fenetre(o: &Options, route: Route, charge: &Charge) -> Reponse {
     garde_dans_la_fenetre(route, || servir_la_route(o, route, charge))
 }
@@ -266,11 +267,15 @@ pub fn marche<T>(f: impl FnOnce() -> T) -> T {
 }
 
 /// UNE ROUTE QUI POSTE, servie par son escalier : ce qu'elle rend, ou son refus, complete de ce qui manque encore a
-/// « Pour demarrer » s'il la bloque (`avec_ce_qui_manque`, sur la compagnie rouverte).
+/// « Pour demarrer » s'il la bloque (`avec_ce_qui_manque`, sur la compagnie rouverte) ; une compagnie qui ne se rouvre
+/// pas laisse le refus tel quel, et dit pourquoi a sa suite.
 fn servir_ce_qui_poste(o: &Options, route: Route, charge: &Charge, poster: Poster) -> R<Rendu> {
     let escalier = guichet::Escalier::Route { options: o, route, mois: charge.mois()? };
     match poster(&escalier, charge) {
-        Err(e) if bloque_au_demarrage(route, &e) => escalier.marche(|ctx| Err(avec_ce_qui_manque(ctx, e))),
+        Err(e) if bloque_au_demarrage(route, &e) => Err(escalier.marche_apres(|ctx| match ctx {
+            Ok(ctx) => avec_ce_qui_manque(ctx, e),
+            Err(m) => e.reformuler(|p| format!("{} {}", p, m.phrase)),
+        })),
         rendu => rendu,
     }
 }

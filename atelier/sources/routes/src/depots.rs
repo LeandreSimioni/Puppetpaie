@@ -904,7 +904,7 @@ fn partie(ctx: &Contexte, d: &Designation, mois: Mois) -> R<Option<PathBuf>> {
 /// `DsnDejaDeposee` -- jamais par defaut.
 ///
 /// Le depot poste sa lettre (`depot_acte::deposer_dsn`, `deposer_dpae`), le fichier designe dans la meme marche ; la
-/// phrase se fait apres son recu, sur la compagnie relue.
+/// phrase se fait apres son recu, dans la marche de sa suite.
 pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Rendu> {
     let ChargeDeposer { quoi, mois, etablissement, engagements, fichier, mode, forcer, contournement } = charge.lire()?;
     let motdepasse = charge.mot_de_passe();
@@ -920,36 +920,30 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
     // Le motif ecrit d'un reel sans test ; aucun motif, aucun contournement (`depot_acte::exiger_repetition`).
     let contournement: String = contournement.iter().map(|c| c.trim()).collect();
     let contournement = contournement.as_str();
+    // La phrase du depot se fait dans la marche de sa suite, sur la compagnie de l'escalier.
     match quoi {
-        Quoi::Dsn => {
-            let agrafee = depot_acte::deposer_dsn(escalier, designer, mode, Some(&preuve), "interface", releve_retours::EnvironnementNetEntreprises::Production, forcer, contournement)?;
-            // Marche : la suite du depot, puis sa phrase, sur la compagnie relue.
-            escalier.marche(|ctx| {
-                let fichier = agrafee.fichier.clone();
-                en_json(deposee(ctx, quoi, &fichier, mode, agrafee.suite(ctx)?)?)
-            })
-        }
-        Quoi::Dpae => {
-            let (fichier, fait) = depot_acte::deposer_dpae(escalier, designer, mode, Some(&preuve), "interface", contournement)?;
-            // Marche : la phrase du depot, sur la compagnie relue.
-            escalier.marche(|ctx| en_json(deposee(ctx, quoi, &fichier, mode, fait)?))
-        }
+        Quoi::Dsn => depot_acte::deposer_dsn(escalier, designer, mode, Some(&preuve), "interface", releve_retours::EnvironnementNetEntreprises::Production, forcer, contournement, |ctx, fichier, fait| {
+            en_json(deposee(ctx.ok(), quoi, fichier, mode, fait?)?)
+        }),
+        Quoi::Dpae => depot_acte::deposer_dpae(escalier, designer, mode, Some(&preuve), "interface", contournement, |ctx, fichier, fait| en_json(deposee(ctx.ok(), quoi, fichier, mode, fait)?)),
     }
 }
 
 /// LA PHRASE DU DEPOT : ou en est son test, ou ce qu'ont dit les retours du reel s'ils sont deja la (le simulateur repond
-/// dans le geste) ; puis ses suites.
-fn deposee(ctx: &Contexte, quoi: Quoi, fichier: &Path, mode: Mode, mut fait: depot_acte::DepotFait) -> R<Deposee> {
-    let tranche = if mode == Mode::Test {
-        let b = bilan_du_fichier(ctx, quoi, &fichier)?;
-        socle::phrase!("{} {}", b.titre, b.phrase)
-    } else if fait.ligne.nombre_de_retours() > 0 {
-        suivre_depot(ctx, ChargeSuivre { quoi, flux: fait.flux.clone(), mois: Some(fait.mois) })?.phrase
-    } else {
-        match quoi {
-            Quoi::Dpae => Phrase::fixe("La DPAE est partie."),
-            Quoi::Dsn => Phrase::fixe("La DSN est partie."),
+/// dans le geste) ; puis ses suites. Sans la compagnie (`None` : elle ne s'est pas rouverte apres le depot, et ses suites
+/// le disent), le depot est parti, et seules ses suites se lisent.
+fn deposee(ctx: Option<&Contexte>, quoi: Quoi, fichier: &Path, mode: Mode, mut fait: depot_acte::DepotFait) -> R<Deposee> {
+    let parti = match quoi {
+        Quoi::Dpae => Phrase::fixe("La DPAE est partie."),
+        Quoi::Dsn => Phrase::fixe("La DSN est partie."),
+    };
+    let tranche = match ctx {
+        Some(ctx) if mode == Mode::Test => {
+            let b = bilan_du_fichier(ctx, quoi, &fichier)?;
+            socle::phrase!("{} {}", b.titre, b.phrase)
         }
+        Some(ctx) if fait.ligne.nombre_de_retours() > 0 => suivre_depot(ctx, ChargeSuivre { quoi, flux: fait.flux.clone(), mois: Some(fait.mois) })?.phrase,
+        Some(_) | None => parti,
     };
     let phrase = socle::phrase!("{}{}", tranche, fait.suites.iter().map(|s| format!(" {}", s)).collect::<String>());
     // Ce qui suit la DSN reelle (les documents des salaries) se lit dans le cadre du mois (`etat-du-mois`, `ou_en_est`).

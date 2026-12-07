@@ -253,16 +253,13 @@ impl Joue {
 /// JOUE. La re-verification precede l'appel. Rend ce que ses retours laissent a faire.
 fn deposer_dsn_joue(d: &HorlogeFictive, ctx: &Contexte, fichier: &Path, mode: Mode) -> R<Vec<String>> {
     d.reverifier()?;
-    let escalier = crate::guichet::Escalier::Tenue(ctx);
-    let agrafee = depot_acte::deposer_dsn(&escalier, |_| Ok(fichier.to_path_buf()), mode, None, QUI_HORLOGE, envois::releve_retours::EnvironnementNetEntreprises::Production, false, "")?;
-    Ok(escalier.marche(|ctx| agrafee.suite(ctx))?.suites)
+    depot_acte::deposer_dsn(&crate::guichet::Escalier::Tenue(ctx), |_| Ok(fichier.to_path_buf()), mode, None, QUI_HORLOGE, envois::releve_retours::EnvironnementNetEntreprises::Production, false, "", |_, _, fait| Ok(fait?.suites))
 }
 
 /// JOUE. La re-verification precede l'appel.
 fn deposer_dpae_joue(d: &HorlogeFictive, ctx: &Contexte, fichier: &Path, mode: Mode) -> R<()> {
     d.reverifier()?;
-    depot_acte::deposer_dpae(&crate::guichet::Escalier::Tenue(ctx), |_| Ok(fichier.to_path_buf()), mode, None, QUI_HORLOGE, "")?;
-    Ok(())
+    depot_acte::deposer_dpae(&crate::guichet::Escalier::Tenue(ctx), |_| Ok(fichier.to_path_buf()), mode, None, QUI_HORLOGE, "", |_, _, _| Ok(()))
 }
 
 /// LES DSN DU MOIS QUI NE SONT PAS PARTIES et que `garder` retient (sur leur nature, notee a leur fabrication), deposees chacune en
