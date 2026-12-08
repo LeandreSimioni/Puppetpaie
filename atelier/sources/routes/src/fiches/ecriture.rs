@@ -1405,8 +1405,7 @@ pub(crate) struct Avertissement {
 /// L'avertissement d'une fiche preparee ; `None` : rien n'est a dater ni a confirmer. N'ecrit rien.
 fn avertissement<F: SorteDeFiche>(ctx: &Contexte, p: &Preparee<F>) -> R<Option<Avertissement>> {
     let usage = F::usage(ctx, &p.avant, &p.apres)?;
-    let cles: Vec<CaseDeFiche> = F::differentes(&p.avant, &p.apres).into_iter().filter(|k| !F::a_part().contains(k)).collect();
-    let a_dater = changements_a_dater::<F>(&p.avant, &p.apres, &cles, false)?;
+    let a_dater = cases_a_dater(p)?;
     let mut changements = changements_dits::<F>(ctx, &p.avant, &p.apres, &a_dater)?;
     if !F::est_vide(&p.avant) {
         changements.extend(F::a_dater_a_part(&p.avant, &p.apres));
@@ -1416,6 +1415,22 @@ fn avertissement<F: SorteDeFiche>(ctx: &Contexte, p: &Preparee<F>) -> R<Option<A
     }
     let (depuis, pourquoi) = date_proposee(ctx, F::NOM, p.cle.as_ref().and_then(F::salarie))?;
     Ok(Some(Avertissement { changements, depuis: Some(depuis), pourquoi: Some(pourquoi), usage }))
+}
+
+/// Les cases d'une fiche preparee dont la valeur existante change et demande sa date d'effet (hors des cases a part).
+fn cases_a_dater<F: SorteDeFiche>(p: &Preparee<F>) -> R<Vec<CaseDeFiche>> {
+    let cles: Vec<CaseDeFiche> = F::differentes(&p.avant, &p.apres).into_iter().filter(|k| !F::a_part().contains(k)).collect();
+    changements_a_dater::<F>(&p.avant, &p.apres, &cles, false)
+}
+
+/// LA DATE QU'UN ENREGISTREMENT CONFIRME PREND quand la charge n'en dit pas : celle que l'avertissement proposait
+/// (`date_proposee`), quand quelque chose se date (`avertissement`) ; `None` sinon.
+fn date_d_un_changement_confirme<F: SorteDeFiche>(ctx: &Contexte, p: &Preparee<F>) -> R<Option<Jour>> {
+    let se_date = !cases_a_dater(p)?.is_empty() || (!F::est_vide(&p.avant) && !F::a_dater_a_part(&p.avant, &p.apres).is_empty());
+    match se_date {
+        true => Ok(Some(date_proposee(ctx, F::NOM, p.cle.as_ref().and_then(F::salarie))?.0)),
+        false => Ok(None),
+    }
 }
 
 /// Chaque valeur a dater, telle que la boite la montre ; un champ declare dit aussi ce que sa valeur sortante a deja
@@ -1618,14 +1633,19 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
             .collect()
     })?;
     let forcer = forcer == Some(true);
-    let mut depuis = depuis;
-    if let Some(a) = avertissement(ctx, &p)? {
-        if confirme != Some(true) {
-            let phrase = if a.depuis.is_some() { "Ce qui change se date : rien n'est écrit." } else { "À confirmer : rien n'est écrit." };
-            return Ok(FicheEnregistree::Avertie { phrases: avertissement_en_phrases(&a), avertissement: a, phrase: socle::texte::Phrase::fixe(phrase) });
+    // CONFIRME, la boite ne se montre plus : seule la date qu'elle proposait sert, quand la charge n'en dit pas ; ce
+    // qu'elle seule montre (les DSN ou une valeur a deja servi, `usages_declares`) ne se relit pas.
+    let depuis = match (confirme == Some(true), depuis) {
+        (true, Some(d)) => Some(d),
+        (true, None) => date_d_un_changement_confirme(ctx, &p)?,
+        (false, depuis) => {
+            if let Some(a) = avertissement(ctx, &p)? {
+                let phrase = if a.depuis.is_some() { "Ce qui change se date : rien n'est écrit." } else { "À confirmer : rien n'est écrit." };
+                return Ok(FicheEnregistree::Avertie { phrases: avertissement_en_phrases(&a), avertissement: a, phrase: socle::texte::Phrase::fixe(phrase) });
+            }
+            depuis
         }
-        depuis = depuis.or(a.depuis);
-    }
+    };
     let neuve = F::NOM != NomDeFiche::Entreprise && cle.is_none();
     let note = note.as_deref().map(str::trim).filter(|n| !n.is_empty());
     let e = ecrire_fiche::<F>(ctx, p, if forcer { Forcer::Forme } else { Forcer::Rien }, depuis, note)?;
