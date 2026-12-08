@@ -980,7 +980,7 @@ pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: &
 /// successifs ou non »), chacune pour ce qu'elle a applique dans les assiettes qu'elle porte (`calcul::ajouter_a_l_annee` ;
 /// celle d'un artiste n'y entre pas). Se lisent celles qui se regularisent (`VariablesDUnePaie::regularisees`), un
 /// technicien intermittent et un salarie au mois faisant masse : une paie qui se regularise et ne se lit pas refuse, le
-/// plafond se regularise sur toute l'annee ; une paie d'artiste ne se calcule pas pour lui et ne ferme rien. Les
+/// plafond se regularise sur toute l'annee ; une paie d'artiste n'y entre pas et son refus ne ferme rien. Les
 /// versements de rappels valides des contrats finis du salarie s'y lisent avec elles, par la meme lecture notee.
 ///
 /// UNE PAIE REPRISE D'UN ANCIEN LOGICIEL N'Y ENTRE PAS : la regularisation commence au premier mois paye ici (Leandre,
@@ -992,8 +992,8 @@ pub(crate) fn plafonds_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie
     let mut annee = droit::plafond::AnneeAnterieure::debut();
     let cle = cle_de_fiche(ctx, v.salarie())?;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
-        // Les paies validees qui se regularisent, de tout contrat, choisies avant tout calcul : une paie d'artiste (BOSS
-        // § 1250) ne se calcule pas ici et son refus ne ferme rien (`VariablesDUnePaie::regularisees`) ; les reprises
+        // Les paies validees qui se regularisent, de tout contrat, choisies sur le statut de leur paie : une paie
+        // d'artiste (BOSS § 1250) n'y entre pas et son refus ne ferme rien (`VariablesDUnePaie::regularisees`) ; les reprises
         // n'entrent pas (ci-dessus). Une paie qui se regularise et ne se calcule pas refuse : la regularisation a besoin
         // de sa valeur.
         let paies = v.regularisees(m).map_err(|e| {

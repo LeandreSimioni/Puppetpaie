@@ -102,8 +102,8 @@ pub struct VariablesDUnePaie<'c> {
 
 /// CE QUE LE SALARIE A RECU UN MOIS D'AVANT, tel que les calculs le lisent, rempli d'avance (`etats::passe_du_mois`) :
 /// ses paies validees, relues ; ce qui lui a ete verse (ses paies validees, puis celles reprises d'un ancien logiciel
-/// qu'aucune d'elles ne paie aussi) ; celles qui se regularisent (statut ecrit de leur paie qui n'est pas celui d'un
-/// artiste) et celles d'intermittent (un contrat qui n'est pas paye au mois), chacune avec ses versements de rappels.
+/// qu'aucune d'elles ne paie aussi) ; celles qui se regularisent (le statut de leur paie, ou d'avance celui
+/// de leur fiche, n'est pas celui d'un artiste, `etats::se_regularise_d_avance`) et celles d'intermittent (un contrat qui n'est pas paye au mois), chacune avec ses versements de rappels.
 /// Chaque lecture garde son refus a elle, et ce qu'elle note au registre du calcul qui la lit. Chaque paie validee relue
 /// s'y garde a son rang (`relues`) : la derniere paie d'un contrat fini, base de son versement de rappels, s'y prend
 /// (`etats::derniere_paie`).

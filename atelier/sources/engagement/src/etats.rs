@@ -1520,9 +1520,9 @@ impl LuDUnMois {
         LuDUnMois { mois, salarie: salarie.clone(), ctx, engagements, versements, reprises }
     }
 
-    /// CE QU'UNE LECTURE RETIENT, choisi avant toute relecture : ses versements que `versements` garde, quand elle en lit
+    /// CE QU'UNE LECTURE RETIENT, choisi sans relecture : ses versements que `versements` garde, quand elle en lit
     /// (chacun avec son contrat ; un contrat qui ne se lit pas refuse), et ses engagements valides que `garder` garde, sur
-    /// ce que la feuille et la paie ecrite disent (un engagement que `garder` ecarte ne refuse rien) ; un engagement
+    /// ce que la feuille et la paie, ecrite ou calculee, disent (un engagement que `garder` ecarte ne refuse rien) ; un engagement
     /// retenu dont la paie ne se lit ni ne se calcule refuse.
     fn retenus(&self, garder: &dyn Fn(&Valide, &PaieDuValide) -> R<bool>, versements: Option<&dyn Fn(&Objet) -> R<bool>>) -> R<Retenus> {
         let mut gardes = Vec::new();
@@ -1660,9 +1660,9 @@ impl LuDUnMois {
 /// LES PAIES VALIDEES DE `mois` DU SALARIE `salarie` QUI SE REGULARISENT SUR L'ANNEE (`droit::plafond::se_regularise`),
 /// telles que les relit la regularisation du plafond (`conges::plafonds_des_mois_anterieurs`) : seules entrent dans un
 /// cumul les paies qui se regularisent (BOSS, assiette generale, § 1250 : l'artiste n'en est pas). Elles se choisissent
-/// AVANT toute relecture, sur le statut ecrit de leur paie (`se_regularise_ecrite`) : une paie d'artiste n'y entre pas,
-/// ne se relit pas pour elles, et son refus ne ferme pas celles qui se regularisent ; une paie qui se regularise et ne se
-/// lit pas refuse, elle seule. La lecture notee est la leur (`paies-regularisees <mois> <salarie>`) ; ce qu'elle vaut se
+/// sur le statut de leur paie, ecrite ou calculee, ou d'avance quand elle ne se calcule pas (`se_regularise_d_avance`) :
+/// une paie d'artiste n'y entre pas, et son refus ne ferme pas celles qui se regularisent ; une paie qui se regularise et
+/// ne se lit pas refuse, elle seule. La lecture notee est la leur (`paies-regularisees <mois> <salarie>`) ; ce qu'elle vaut se
 /// tire des paies ecrites, sans relecture.
 ///
 /// LES VERSEMENTS DE RAPPELS VALIDES DE `mois` DES CONTRATS FINIS DU SALARIE en sont aussi : ce sont des « sommes dues au
@@ -1795,7 +1795,7 @@ pub fn empreinte_des_paies_validees(ctx: &Contexte, compagnie: &crate::variables
 
 /// LES PAIES VALIDEES DE `mois` DU SALARIE `salarie` DONT LE CONTRAT N'EST PAS PAYE AU MOIS (ses contrats d'intermittent),
 /// telles que les relit l'annee de sa retraite complementaire (`conges::retraite_des_mois_anterieurs`) : une paie d'un
-/// CDI du meme salarie n'y entre pas, ne se relit pas pour elles, et son refus ne ferme pas celle d'un intermittent. Les
+/// CDI du meme salarie n'y entre pas, et son refus ne ferme pas celle d'un intermittent. Les
 /// versements de rappels valides de `mois` de ses contrats d'intermittent finis en sont aussi : leurs rappels sont des
 /// remunerations de l'annee (`calcul::ajouter_a_la_retraite_de_l_annee`). Ce que vaut leur lecture
 /// (`paies-intermittentes <mois> <salarie>`), tire des paies ecrites, sans relecture.
