@@ -990,7 +990,8 @@ fn gains_sur_la_fenetre(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cle:
     let mut gain = Heures::ZERO;
     let mut jours = Jours::ZERO;
     for mois in f.mois() {
-        let Some((_, paies)) = engagement::etats::validees_du_mois(ctx, compagnie, mois, departs)? else { continue };
+        let sien = |v: &engagement::etats::Valide| v.objet().carte().salarie.as_ref() == Some(cle);
+        let Some((_, paies)) = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, departs, &sien)? else { continue };
         for p in &paies {
             let e = &p.engagement;
             if p.salarie.id != *cle || e.sans_paie() || e.nat()?.mensuelle() {

@@ -1604,7 +1604,9 @@ fn accident_recapitulatif(ctx: &Contexte, c: ChargeRecapitulatif) -> R<Recapitul
     let mois = a.dernier_jour_travaille.mois_civil();
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     // Un mois sans paie validee n'a pas celle du contrat suspendu : le refus plus bas le dit.
-    let paies = match engagement::etats::validees_du_mois(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois, &departs)? {
+    // Ses seules paies : le chapitre refuse d'un autre salarie ne ferme pas son recapitulatif.
+    let sien = |v: &engagement::etats::Valide| v.objet().carte().salarie.as_ref() == Some(&cle);
+    let paies = match engagement::etats::validees_du_mois_parmi(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois, &departs, &sien)? {
         Some((_, p)) => p,
         None => Vec::new(),
     };

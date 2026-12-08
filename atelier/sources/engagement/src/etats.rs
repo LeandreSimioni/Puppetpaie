@@ -418,6 +418,27 @@ pub fn validees_du_mois_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     Ok(validees_lues(ctx, compagnie, mois, departs, garder, Lire::TouteLaPaie)?.map(|(data, paies, _)| (data, paies)))
 }
 
+/// `validees_du_mois`, pour ce qui fait partir les documents de chaque salarie a part (l'apercu, l'envoi, l'impression,
+/// le dossier d'un salarie) : le chapitre refuse d'un salarie se met de cote (`PaieDeCote`) et ne ferme pas les
+/// documents des autres (« la case d'un salarie ne ferme pas le mois des autres »).
+pub fn validees_du_mois_et_de_cote(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>, Vec<PaieDeCote>)>> {
+    validees_lues(ctx, compagnie, mois, departs, &|_| true, Lire::CeQuiSeLit)
+}
+
+/// LES ENGAGEMENTS VALIDES DE `mois`, SANS LEUR PAIE : la saisie reduite aux engagements valides, dans l'ordre de
+/// l'ecran, pour ce qui ne lit pas la paie (une DPAE, une demande de taux de PAS). `None` : aucune saisie.
+pub fn saisie_des_valides(ctx: &Contexte, mois: Mois, departs: &Departs) -> R<Option<crate::saisie::VueDuMois>> {
+    let etats = tels_qu_ecrits(ctx, mois, departs)?;
+    let Some(data) = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)? else { return Ok(None) };
+    let mut gardes = Vec::new();
+    for (i, e) in RangDansLeMois::de_chacun(&etats) {
+        if e.valide().is_some() {
+            gardes.push(i.dans(&data.engagements).cloned().ok_or_else(|| socle::echec::paie_illisible("engagements"))?);
+        }
+    }
+    Ok(Some(crate::saisie::VueDuMois { engagements: gardes, ..data }))
+}
+
 /// Ce que lit `validees_lues` d'une paie qui ne se calcule pas faute d'une case : ce qui la fabrique (son bulletin, sa
 /// DSN, ses documents) refuse avec elle (`TouteLaPaie`) ; ce qui ne fait que regarder les paies du mois (un etat, le cout
 /// de l'annee : `paies_du_mois`) la met de cote, la dit (`PaieDeCote`), et lit les autres (`CeQuiSeLit`).

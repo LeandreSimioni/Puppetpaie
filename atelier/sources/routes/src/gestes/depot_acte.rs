@@ -1247,12 +1247,12 @@ struct DemandeDeTauxRestee<'a> {
 fn paies_des_embauches(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, embauches: &[EmbaucheDeclaree]) -> R<Vec<engagement::calcul::Paie>> {
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     // Un mois sans engagement valide n'a aucune embauche declaree.
-    let saisie = engagement::etats::validees_du_mois(ctx, compagnie, mois, &departs)?;
+    let saisie = engagement::etats::saisie_des_valides(ctx, mois, &departs)?;
     let declaree = |p: &engagement::calcul::Paie| {
         embauches.iter().any(|e| e.salarie == p.salarie.id && e.numero.as_ref() == p.engagement.numero.as_ref())
     };
     let mut paies = Vec::new();
-    let engagements = saisie.map(|(data, _)| engagement::engagements_de_la_saisie(ctx, compagnie, &data)).transpose()?;
+    let engagements = saisie.map(|data| engagement::engagements_de_la_saisie(ctx, compagnie, &data)).transpose()?;
     for e in engagements.into_iter().flatten() {
         let p = engagement::embauche(ctx, compagnie, &e)?;
         if declaree(&p) {
@@ -1268,11 +1268,10 @@ fn paies_des_embauches(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois:
 pub(crate) fn paies_a_venir_du_salarie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie) -> R<Vec<engagement::calcul::Paie>> {
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     let present = engagement::etats::mois_present(ctx);
-    let sien = |v: &engagement::etats::Valide| v.objet().brut.saisie.carte.salarie.as_ref() == Some(salarie);
     let mut paies = Vec::new();
     for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m >= present) {
-        let saisie = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &sien)?;
-        let engagements = saisie.map(|(data, _)| engagement::engagements_de_la_saisie(ctx, compagnie, &data)).transpose()?;
+        let saisie = engagement::etats::saisie_des_valides(ctx, mois, &departs)?;
+        let engagements = saisie.map(|data| engagement::engagements_de_la_saisie(ctx, compagnie, &data)).transpose()?;
         for e in engagements.into_iter().flatten().filter(|e| e.salarie == *salarie) {
             paies.push(engagement::embauche(ctx, compagnie, &e)?);
         }

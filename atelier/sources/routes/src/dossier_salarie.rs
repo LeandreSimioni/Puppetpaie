@@ -398,11 +398,12 @@ pub(crate) fn cle_de(p: &Paie) -> IdSalarie {
 
 /// Ce qui peut partir de `mois` (`engagement::etats::validees_du_mois`) : la saisie des engagements valides et leurs paies
 /// ecrites, sans numeros ; un mois sans saisie n'a rien.
-pub(crate) fn charger(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<(engagement::saisie::VueDuMois, Vec<Paie>)> {
+/// Le chapitre refuse d'un salarie ne ferme pas le dossier des autres : il se rend a part (`PaieDeCote`).
+pub(crate) fn charger(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<(engagement::saisie::VueDuMois, Vec<Paie>, Vec<engagement::etats::PaieDeCote>)> {
     let vide = engagement::saisie::VueDuMois::vide(mois);
-    Ok(match engagement::etats::validees_du_mois(ctx, compagnie, vide.mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)? {
+    Ok(match engagement::etats::validees_du_mois_et_de_cote(ctx, compagnie, vide.mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)? {
         Some(x) => x,
-        None => (vide, Vec::new()),
+        None => (vide, Vec::new(), Vec::new()),
     })
 }
 
@@ -581,7 +582,10 @@ fn mois_puppetpaie(
     let mois = &le_mois.to_string();
     let sorties = SortiesDuMois::du_mois(&ctx.racine, le_mois)?;
     let etiq = le_mois.etiquette();
-    let (_, paies) = charger(ctx, compagnie, le_mois)?;
+    let (_, paies, de_cote) = charger(ctx, compagnie, le_mois)?;
+    for refusee in de_cote.iter().filter(|r| r.salarie.as_ref().is_some_and(|s| cles.contains(s))) {
+        d.avertissements.push(refusee.phrase());
+    }
     // Les documents du mois sont partis quand une paie porte le numero de son bulletin (ecrit a son depart).
     let numerote = |p: &Paie| p.numero_bulletin.is_some();
     let ecrit = paies.iter().any(numerote);
@@ -605,7 +609,7 @@ fn mois_puppetpaie(
         }
         // Un engagement valide porte son numero, ecrit a sa validation ; un engagement en saisie n'en a
         // pas, et un numero ne s'invente pas.
-        let (data, mut figees) = charger(ctx, compagnie, le_mois)?;
+        let (data, mut figees, _) = charger(ctx, compagnie, le_mois)?;
         let partis: Vec<usize> = (0..figees.len()).filter(|i| cles.contains(&cle_de(&figees[*i])) && figees[*i].engagement.numero.is_some()).collect();
         if partis.is_empty() {
             if categories.contains(&CategorieDeDocument::Contrats) {
