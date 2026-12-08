@@ -328,10 +328,37 @@ pub fn tous(racine: &Path) -> R<Vec<Imprevu>> {
 /// l'empreinte de ces seuls imprevus (`empreinte_du_salarie`) : un imprevu saisi pour un autre salarie ne refait pas
 /// ses paies.
 pub fn du_salarie(racine: &Path, cle: &IdSalarie) -> R<Vec<Imprevu>> {
-    let siens = siens_sans_noter(racine, cle)?;
-    let lecture = droit::contexte::CleLue::Imprevus { salarie: cle.clone() };
-    socle::fichiers::noter_lecture(&lecture, socle::fichiers::ValeurLue::Empreinte(empreinte_de(&siens)));
-    Ok(siens)
+    Ok(lus_du_salarie(racine, cle).lus()?.to_vec())
+}
+
+/// Les imprevus du salarie `cle` (`du_salarie`), leur lecture pas encore notee, leur refus garde (`ImprevusLus`).
+pub fn lus_du_salarie(racine: &Path, cle: &IdSalarie) -> ImprevusLus {
+    ImprevusLus(siens_sans_noter(racine, cle).map(|imprevus| {
+        let lecture = droit::contexte::CleLue::Imprevus { salarie: cle.clone() };
+        let valeur = socle::fichiers::ValeurLue::Empreinte(empreinte_de(&imprevus));
+        (imprevus, (lecture, valeur))
+    }))
+}
+
+/// LES IMPREVUS D'UN SALARIE TELS QU'UN CALCUL LES RECOIT (le panier d'une paie, `variables::VariablesDUnePaie::imprevus`,
+/// ou qui construit sa fiche, `calcul::fiche_de_l_engagement`) : lus d'avance, ils ne notent leur lecture au registre du
+/// calcul, ou ne refusent, que quand il s'en sert (`lus`) ; un calcul qui ne les regarde pas ne se refait pas quand ils
+/// changent.
+#[derive(Clone)]
+pub struct ImprevusLus(R<(Vec<Imprevu>, (droit::contexte::CleLue, socle::fichiers::ValeurLue))>);
+
+impl ImprevusLus {
+    /// Les imprevus, dans l'ordre du magasin ; leur lecture se note au registre ouvert.
+    pub fn lus(&self) -> R<&[Imprevu]> {
+        let (imprevus, (cle, valeur)) = self.0.as_ref().map_err(Clone::clone)?;
+        socle::fichiers::noter_lecture(cle, valeur.clone());
+        Ok(imprevus)
+    }
+
+    /// Des imprevus qui ne se lisent pas : `refus`, dit a qui s'en sert.
+    pub(crate) fn refus(refus: socle::echec::Echec) -> ImprevusLus {
+        ImprevusLus(Err(refus))
+    }
 }
 
 /// Ce que vaut aujourd'hui l'entree `du_salarie` de `cle` : l'empreinte de ses imprevus, relus sans rien noter.
@@ -605,14 +632,14 @@ pub fn suspensions_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p
 /// remunere (`permanents-base.json`, `suspensions.motifs`, `remunere`), quand elles couvrent a elles toutes chaque jour de
 /// [debut, fin] ; vide sinon. Un mois traverse en partie n'est pas entierement suspendu.
 pub fn suspendu_sans_remuneration(
-    compagnie: &VariablesDeLaCompagnie,
+    imprevus: &ImprevusLus,
     cle: &IdSalarie,
     numero: Option<&NumeroContrat>,
     contrat_debut: &Jour,
     periode: &Periode,
 ) -> R<Vec<Imprevu>> {
     let mut siennes = Vec::new();
-    for imp in compagnie.imprevus_du_salarie(cle)? {
+    for imp in imprevus.lus()?.iter().cloned() {
         let Some(code) = imp.suspension().map(|s| s.motif) else { continue };
         if !du_contrat(&imp, cle, numero, contrat_debut)? || !croise(&imp, periode)? {
             continue;
@@ -643,14 +670,14 @@ pub fn suspendu_sans_remuneration(
 /// suspendu en partie perd la part calendaire de la suspension (inference : L3141-4 compte en semaines de travail, le
 /// moteur en jours calendaires, comme toute son acquisition). Les arrets de travail ne sont pas comptes ici.
 pub fn jours_de_conges_non_acquis(
-    compagnie: &VariablesDeLaCompagnie,
+    imprevus: &ImprevusLus,
     cle: &IdSalarie,
     numero: Option<&NumeroContrat>,
     contrat_debut: &Jour,
     presence: &Periode,
 ) -> R<Jours> {
     let mut total = Jours::ZERO;
-    for imp in compagnie.imprevus_du_salarie(cle)? {
+    for imp in imprevus.lus()?.iter().cloned() {
         let Some(code) = imp.suspension().map(|s| s.motif) else { continue };
         if !du_contrat(&imp, cle, numero, contrat_debut)? {
             continue;

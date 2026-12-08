@@ -53,6 +53,16 @@ impl VariablesDeLaCompagnie {
         crate::imprevus::du_salarie(&self.lu.racine, cle)
     }
 
+    /// Les imprevus du salarie `salarie` (sous la cle de sa fiche), leur lecture notee quand on s'en sert
+    /// (`imprevus::lus_du_salarie`) : ceux que porte le panier d'une paie, et que recoit qui construit sa fiche hors de
+    /// son calcul (`calcul::fiche_de_l_engagement`). Sans fiche, le refus se garde pour qui s'en sert.
+    pub(crate) fn imprevus_lus(&self, ctx: &Contexte, salarie: &IdSalarie) -> crate::imprevus::ImprevusLus {
+        match ctx.fiche_de(salarie) {
+            Ok(f) => crate::imprevus::lus_du_salarie(&self.lu.racine, &f.id),
+            Err(e) => crate::imprevus::ImprevusLus::refus(e),
+        }
+    }
+
 }
 
 /// LES MOIS D'AVANT QUE LIT LA PAIE D'UN ENGAGEMENT DE `mois`, et eux seuls : ceux de son annee civile avant lui. Les
@@ -70,22 +80,24 @@ pub(crate) fn mois_lus(mois: Mois) -> BTreeSet<Mois> {
 /// registre du calcul qui le demande (`passe_du_mois` se fait sous un registre ecarte) : le calcul note ce qu'il en lit, quand il le lit (`VariablesDUnePaie::lue`).
 pub(crate) fn panier<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, salarie: &IdSalarie, lus: BTreeSet<Mois>) -> VariablesDUnePaie<'c> {
     let passe = lus.into_iter().map(|m| (m, crate::etats::passe_du_mois(ctx, compagnie, m, salarie))).collect();
-    VariablesDUnePaie { compagnie, salarie: salarie.clone(), passe, du_mois: &[] }
+    let imprevus = compagnie.imprevus_lus(ctx, salarie);
+    VariablesDUnePaie { salarie: salarie.clone(), passe, du_mois: &[], imprevus }
 }
 
 /// CE QU'UN CALCUL LIT DU PASSE DE SON SALARIE, rempli d'avance (`panier`) : pour chacun des mois qu'il lit (`mois_lus`),
-/// le passe de ce mois (`PasseDUnMois`) ou son refus ; les paies du mois meme qui precedent la sienne (`du_mois`) ; et ce
-/// que sa compagnie a ecrit (`compagnie`). Un mois qu'il n'a pas n'a pas ete demande : le lire est un defaut du
-/// logiciel, qui nomme le mois.
+/// le passe de ce mois (`PasseDUnMois`) ou son refus ; les paies du mois meme qui precedent la sienne (`du_mois`) ; et les
+/// imprevus du salarie (`imprevus`). Le calcul n'a pas d'autre porte. Un mois qu'il n'a pas n'a pas ete demande : le
+/// lire est un defaut du logiciel, qui nomme le mois.
 #[derive(Clone)]
 pub struct VariablesDUnePaie<'c> {
-    compagnie: &'c VariablesDeLaCompagnie,
     /// Le salarie : la cle de sa fiche.
     salarie: IdSalarie,
     passe: BTreeMap<Mois, R<Arc<PasseDUnMois>>>,
     /// Les paies des cartes validees du mois qui precedent la paie, dans l'ordre de la saisie (`engagement::charger_donnees`),
     /// puis les periodes de son mois deja calculees (`calcul::calculer_du_mois`) ; aucune pour qui ne calcule pas une paie.
     du_mois: &'c [Paie],
+    /// Les imprevus du salarie (la cle de sa fiche), leur lecture notee quand le calcul s'en sert.
+    imprevus: crate::imprevus::ImprevusLus,
 }
 
 /// CE QUE LE SALARIE A RECU UN MOIS D'AVANT, tel que les calculs le lisent, rempli d'avance (`etats::passe_du_mois`) :
@@ -112,11 +124,6 @@ pub(crate) struct LectureDuPasse<T> {
 }
 
 impl<'c> VariablesDUnePaie<'c> {
-    /// Ce que sa compagnie a ecrit.
-    pub(crate) fn compagnie(&self) -> &'c VariablesDeLaCompagnie {
-        self.compagnie
-    }
-
     /// Le salarie dont elle lit le passe.
     pub(crate) fn salarie(&self) -> &IdSalarie {
         &self.salarie
@@ -130,6 +137,11 @@ impl<'c> VariablesDUnePaie<'c> {
     /// Les paies du mois meme qui precedent la paie (`du_mois`).
     pub(crate) fn du_mois(&self) -> &[Paie] {
         self.du_mois
+    }
+
+    /// LES IMPREVUS DU SALARIE (`imprevus::ImprevusLus`) : leur lecture se note au registre du calcul qui s'en sert.
+    pub(crate) fn imprevus(&self) -> &crate::imprevus::ImprevusLus {
+        &self.imprevus
     }
 
     /// LA LECTURE `vue` DU PASSE DE `m`, qui note ce qu'elle a lu au registre du calcul.

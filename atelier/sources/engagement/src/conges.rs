@@ -407,9 +407,10 @@ impl Tenue {
     }
 
     /// Ce que les paies validees `paies` du salarie (`cle`, la cle de sa fiche) en `mois` apportent a la periode
-    /// `periode` : sa presence, ses jours pris, et, avec `remuneration`, son brut d'un mois ou il est present.
+    /// `periode` : sa presence, ses jours pris, et, avec `remuneration`, son brut d'un mois ou il est present. Les
+    /// suspensions se lisent dans ses imprevus (`imprevus`).
     fn ajouter(
-        &mut self, compagnie: &crate::variables::VariablesDeLaCompagnie, cle_salarie: &IdSalarie, cle: &IdSalarie, rep: Option<&Reprise>, periode: &Periode, mois: Mois,
+        &mut self, imprevus: &crate::imprevus::ImprevusLus, cle_salarie: &IdSalarie, cle: &IdSalarie, rep: Option<&Reprise>, periode: &Periode, mois: Mois,
         paies: &[ApportDUnePaie], remuneration: bool,
     ) -> R<()> {
         let mut present = false;
@@ -423,7 +424,7 @@ impl Tenue {
             present = true;
             // La presence, moins les suspensions qui n'acquierent pas (`imprevus::jours_de_conges_non_acquis`).
             let non_acquis =
-                crate::imprevus::jours_de_conges_non_acquis(compagnie, cle, m.numero.as_ref(), &m.contrat_debut, &presence)?;
+                crate::imprevus::jours_de_conges_non_acquis(imprevus, cle, m.numero.as_ref(), &m.contrat_debut, &presence)?;
             self.acquis += (jours_acquis(&presence)? - non_acquis).max(Jours::ZERO);
             self.pris += m.pris;
             if m.arret {
@@ -463,7 +464,7 @@ fn periode(
     let mut t = Tenue::ouvrir(rep.as_ref(), p)?;
     let cle = cle_de_fiche(ctx, cle_salarie)?;
     for (mois, paies) in mois_de_la_periode(ctx, compagnie, v, p, lus)? {
-        t.ajouter(compagnie, cle_salarie, &cle, rep.as_ref(), p, mois, &paies, remuneration)?;
+        t.ajouter(v.imprevus(), cle_salarie, &cle, rep.as_ref(), p, mois, &paies, remuneration)?;
     }
     Ok((plafonner(t.acquis)?, t.pris, t.brut, t.avis))
 }
@@ -532,7 +533,7 @@ fn suivant(
     }
     let q = c.periode;
     let mut tenue = Tenue { acquis: c.acquis, pris: c.pris, brut: c.remuneration_periode, avis: c.avertissements[a.avis_du_report..].to_vec() };
-    tenue.ajouter(compagnie, cle_salarie, &cle, rep.as_ref(), &q, precedent, &paies, true)?;
+    tenue.ajouter(v.imprevus(), cle_salarie, &cle, rep.as_ref(), &q, precedent, &paies, true)?;
     let mut avis_du_report = c.avertissements[..a.avis_du_report].to_vec();
     let mensuel_au_precedent = paies.iter().any(|p| p.mensuel.is_some());
     let premier = a.premier.or_else(|| mensuel_au_precedent.then_some(precedent));
@@ -1292,7 +1293,7 @@ pub(crate) fn compteur_au_bulletin(ctx: &Contexte, compagnie: &crate::variables:
     if let Some(presence) = eng.periode_payee()?.croise(&reference) {
         let cle_fiche = cle_de_fiche(ctx, cle)?;
         let non_acquis =
-            crate::imprevus::jours_de_conges_non_acquis(compagnie, &cle_fiche, eng.numero.as_ref(), &eng.contrat().debut(), &presence)?;
+            crate::imprevus::jours_de_conges_non_acquis(&compagnie.imprevus_lus(ctx, &cle_fiche), &cle_fiche, eng.numero.as_ref(), &eng.contrat().debut(), &presence)?;
         cpt.acquis = plafonner(cpt.acquis + (jours_acquis(&presence)? - non_acquis).max(Jours::ZERO))?;
     }
     cpt.pris += conges_pris_de_la_paie(ctx.lu.catalogues()?, paie)?;
