@@ -1906,8 +1906,8 @@ pub(crate) fn qui_de_la_carte(ctx: &Contexte, c: &SaisieCarte) -> String {
 }
 
 /// LES PAIES QUE L'ECRAN MONTRE POUR LA SAISIE `data` : un engagement valide se lit (sa paie ecrite, `etats::Valide::paie`),
-/// un engagement en saisie se calcule, sans rien ecrire, comme un engagement valide d'un mois d'apres le present, qui n'a
-/// pas encore de paie. Un mois tout valide et present ne calcule rien.
+/// un engagement en saisie se calcule, sans rien ecrire, comme un engagement valide d'un mois sans encre, qui n'a pas
+/// encore de paie ecrite. Un mois tout a l'encre ne calcule rien.
 ///
 /// L'ecran rend chaque engagement valide tel que le moteur le lui a montre (`valide` pose) : il retrouve le sien, sur le
 /// disque, par son salarie et son numero de contrat (ecrit a la validation).
@@ -1922,11 +1922,10 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         let mut lue = None;
         if e.est_validee() {
             let sien = (e.salarie.clone(), e.numero.clone());
-            // Un mois d'apres le present n'a pas encore de paie ecrite : l'engagement valide s'y calcule pour l'ecran.
-            let apres_le_present = mois > engagement::etats::mois_present(ctx);
+            // Un mois valide sans encre n'a pas de paie ecrite : l'engagement valide s'y calcule pour l'ecran.
             let mut trouve = None;
             for (j, x) in RangDansLeMois::de_chacun(&etats) {
-                let a_venir = apres_le_present && x.paie_ecrite(&ctx.racine, mois)?.is_none();
+                let a_venir = x.paie_ecrite(&ctx.racine, mois)?.is_none();
                 if x.valide().is_some() && !a_venir && sien.1.is_some() && qui(x.objet().carte()) == sien {
                     trouve = Some((j, x));
                     break;

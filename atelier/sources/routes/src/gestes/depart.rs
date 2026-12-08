@@ -1,7 +1,8 @@
 //! CE QUI PART SE FABRIQUE A SON DEPART, depuis l'engagement valide (`engagement::etats::validees_du_mois`) :
 //!
 //! - la DSN du mois, quand on la depose (`fabriquer_dsn`, que la route `depot-apercu` appelle) : des qu'un engagement du mois est
-//!   valide, sans attendre ni DPAE ni contrat. Le moteur dit si c'est un depot initial ou un annule-et-remplace ; apres la
+//!   valide, sans attendre ni DPAE ni contrat ; les paies valides du mois qui ne sont pas encore a l'encre s'y ecrivent
+//!   d'abord, avec les chiffres du jour (`engagement::etats::ecrire_a_l_encre`). Le moteur dit si c'est un depot initial ou un annule-et-remplace ; apres la
 //!   veille de l'echeance, un mois deja declare ne se redepose plus (`AnnuleRemplaceHorsDelai`, cahier technique DSN
 //!   §1.4.2) : sa correction part dans la DSN d'un mois suivant (`produire_regularisations::regularisations_pour`) ;
 //! - le bulletin et le certificat Conges Spectacles, quand les documents partent au salarie (`fabriquer_documents`, la
@@ -566,6 +567,8 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             mois.libelle(Graphie::Accentuee)
         )));
     }
+    // LES CHIFFRES DU MOIS S'ECRIVENT A L'ENCRE, juste avant sa DSN : celle-ci se fabrique depuis les paies ecrites.
+    engagement::etats::ecrire_a_l_encre(ctx, compagnie, mois, &departs)?;
     let lu = Lu::du_mois(ctx, compagnie, mois)?;
     let paies = &lu.paies;
     avertissements.extend(sans_taux_recu(ctx, paies.iter())?.into_iter().map(avertissement));
