@@ -229,6 +229,18 @@ impl Valide {
         }
     }
 
+    /// CE QUE SA PAIE DE `mois` APPORTE A L'ANNEE (`annee::ApportALAnnee`), sans relire sa page : celui de la page que sa
+    /// validation en cours vient de calculer, sinon celui que le fichier des apports du mois tient (`paies::apport`).
+    /// Rien d'ecrit (une page d'avant la mise a jour, ou pas de chapitre) : la page est a recalculer
+    /// (`page_a_recalculer`) ; un chapitre refuse rend son refus.
+    fn apport(&self, racine: &Path, mois: Mois) -> R<crate::annee::ApportALAnnee> {
+        let apport = match &self.en_cours {
+            Some((m, p)) if *m == mois => p.clone()?.annee.clone(),
+            _ => crate::paies::apport(racine, &self.objet, mois)?,
+        };
+        apport.ok_or_else(|| page_a_recalculer(mois))
+    }
+
     /// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE : ce que lit ce qui fabrique un document, telle qu'elle est ecrite. La
     /// validation a ecrit la page de chacun de ses chapitres (`Objet::a_son_chapitre`), et une validation de l'ancienne
     /// forme se reecrit dans la neuve a l'ouverture qui suit la mise a jour (`apres_une_mise_a_jour`) : une page qui manque
@@ -1064,27 +1076,22 @@ impl PaieDuMois {
 
 /// CE QUE LE GESTE A LU D'UN MOIS DU SALARIE `salarie` (la cle de sa fiche), SANS RELIRE AUCUNE PAIE (`lu_du_mois`) : la
 /// saisie du mois et les engagements valides du salarie (`engagements_valides_du_mois`, sous la validation en cours),
-/// dans l'ordre de l'ecran, chacun avec sa paie ecrite, ou son refus (`ecrite`) ; ses versements de rappels valides, chacun avec le contrat fini qui le porte ;
-/// ses paies reprises d'un ancien logiciel. Un engagement en saisie n'y est pas : ce qui n'est pas valide n'est pas paye.
-/// Pendant une validation, les mois que son engagement a deja calcules s'y lisent comme ecrits (`EnValidation`). Chaque
-/// part garde son refus a elle. S'en tire le passe du mois (`passe_du_mois`).
+/// dans l'ordre de l'ecran, chacun avec sa paie ecrite, ou son refus (`ecrite`) ; ses paies reprises d'un ancien
+/// logiciel. Un engagement en saisie n'y est pas : ce qui n'est pas valide n'est pas paye. Pendant une validation, les
+/// mois que son engagement a deja calcules s'y lisent comme ecrits (`EnValidation`). Chaque part garde son refus a elle.
+/// S'en tire le passe du mois (`passe_du_mois`).
 pub(crate) struct LuDUnMois {
     mois: Mois,
     salarie: IdSalarie,
     /// Le contexte du mois (`Contexte::du_mois`), auquel tout se lit.
     ctx: Contexte,
     engagements: R<Engagements>,
-    versements: R<Vec<(R<Objet>, crate::rappel::VersementDeRappels)>>,
     reprises: R<Vec<crate::importe::PaieReprise>>,
 }
 
 /// La saisie d'un mois, quand il en a une, et les engagements valides du salarie qu'on y lit, avec leur rang et leur paie,
 /// ecrite, ou son refus (`engagements_valides_du_mois`, `ecrite`).
 type Engagements = (Option<Arc<crate::saisie::VueDuMois>>, Vec<(RangDansLeMois, Valide, R<Arc<PaieEcrite>>)>);
-
-/// Ce qu'une lecture retient (`LuDUnMois::retenus`) : ses engagements valides avec leur paie ecrite, puis
-/// ses versements.
-type Retenus = (Vec<(RangDansLeMois, Valide, Arc<PaieEcrite>)>, Vec<(Objet, crate::rappel::VersementDeRappels)>);
 
 /// CE QUE LE GESTE A LU DU PASSE DE SES SALARIES (`socle::forme::une_fois_par_geste`, sur le dossier de la compagnie :
 /// ce que le geste y ecrit, sur le disque ou dans un brouillon, le defait) : chaque mois d'un salarie, sous ce dont sa
@@ -1095,6 +1102,7 @@ type Retenus = (Vec<(RangDansLeMois, Valide, Arc<PaieEcrite>)>, Vec<(Objet, crat
 struct LuDuGeste {
     lus: std::sync::Mutex<std::collections::HashMap<String, Arc<LuDUnMois>>>,
     passes: std::sync::Mutex<std::collections::HashMap<String, Arc<crate::variables::PasseDUnMois>>>,
+    apports: std::sync::Mutex<std::collections::HashMap<String, Arc<crate::annee::ApportsDUnMois>>>,
 }
 
 /// LE CONTEXTE DU MOIS `mois` ET LA CLE DE CE QUE LE GESTE EN LIT POUR `salarie` : le mois, le salarie, ce que le contexte
@@ -1133,6 +1141,104 @@ pub(crate) fn passe_du_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
     Ok(gardee)
 }
 
+/// CE QUE `mois` A APPORTE A L'ANNEE DU SALARIE `salarie` (`annee::ApportsDUnMois`), tel que le panier d'une paie le
+/// recoit (`variables::panier_de_l_annee`), une fois par geste, sous la meme cle que son passe (`cle_du_mois`).
+pub(crate) fn apports_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Arc<crate::annee::ApportsDUnMois>> {
+    let (contexte, cle) = cle_du_mois(ctx, mois, salarie, compagnie.validation())?;
+    let geste = socle::forme::une_fois_par_geste(&contexte.racine, || Ok(LuDuGeste::default()))?;
+    if let Some(a) = socle::memoire::tenu(&geste.apports).get(&cle) {
+        return Ok(a.clone());
+    }
+    let apports = Arc::new(lire_les_apports(&contexte, compagnie, mois, salarie));
+    let gardee = socle::memoire::tenu(&geste.apports).entry(cle).or_insert(apports).clone();
+    Ok(gardee)
+}
+
+/// CE QUE `mois` A APPORTE A L'ANNEE DU SALARIE `salarie`, au contexte `ctx` de ce mois, sans relire une paie : ses
+/// engagements valides du mois (`engagements_valides_du_mois`, la validation en cours comprise), chacun par son apport
+/// (`Valide::apport`) ; ses versements de rappels (`paies::versements_du_salarie`), chacun sur la derniere paie de son
+/// contrat (`derniere_paie`) ; ses paies reprises d'un ancien logiciel. Chaque lecture retient comme le passe du mois
+/// (`LuDUnMois`) : toutes ses paies pour ce qui est verse ; celles qui se regularisent et tous ses versements pour le
+/// plafond (une paie au chapitre refuse dont le calcul ne se regulariserait pas ne refuse rien,
+/// `se_regularise_sans_page`) ; ses contrats d'intermittent pour la retraite. Un mois dont les paies n'ont pas encore leur
+/// fichier des apports (`paies::sans_apports`) refuse : la page est a recalculer.
+fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> crate::annee::ApportsDUnMois {
+    use crate::annee::VerseeDansLAnnee;
+    type Lus = (Vec<(Valide, R<crate::annee::ApportALAnnee>)>, Vec<(R<Objet>, crate::rappel::VersementDeRappels)>);
+    let lus = (|| -> R<Lus> {
+        if crate::paies::sans_apports(&ctx.racine, mois)? {
+            return Err(page_a_recalculer(mois));
+        }
+        let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+        let valides = match stock.vue_lue(mois)? {
+            Some(_) => engagements_valides_du_mois(&stock, mois, Some(salarie), compagnie.validation())?,
+            None => Vec::new(),
+        };
+        let valides = valides.into_iter().map(|(_, v)| {
+            let a = v.apport(&ctx.racine, mois);
+            (v, a)
+        });
+        let mut versements = Vec::new();
+        for (numero, v) in crate::paies::versements_du_salarie(&ctx.racine, mois, salarie)? {
+            let Some(fait) = v.valide else { continue };
+            versements.push((contrat_fini(ctx, stock.du_contrat(salarie, &numero), salarie, &numero, mois), fait));
+        }
+        Ok((valides.collect(), versements))
+    })();
+    let versements = |garder: &dyn Fn(&Objet) -> R<bool>, ajouter: &dyn Fn(&mut droit::plafond::AnneeAnterieure, &Paie) -> R<()>| -> R<Vec<droit::plafond::AnneeAnterieure>> {
+        let mut out = Vec::new();
+        for (o, fait) in &lus.as_ref().map_err(Clone::clone)?.1 {
+            let o = o.clone()?;
+            if garder(&o)? {
+                let mut a = droit::plafond::AnneeAnterieure::debut();
+                ajouter(&mut a, &fait.en_paie(&derniere_paie(ctx, compagnie, &o, mois)?, mois))?;
+                out.push(a);
+            }
+        }
+        Ok(out)
+    };
+    let versees = (|| -> R<Vec<VerseeDansLAnnee>> {
+        let (valides, _) = lus.as_ref().map_err(Clone::clone)?;
+        let mut ici = Vec::new();
+        let mut paies = Vec::new();
+        for (v, a) in valides {
+            let a = a.clone()?;
+            ici.push(IdentiteDePaie { salarie: salarie.clone(), numero: v.objet().carte().numero.clone(), periode: a.periode });
+            paies.push(VerseeDansLAnnee::Validee(Box::new(a)));
+        }
+        for r in compagnie.reprises_du_salarie(mois, salarie)? {
+            let piece = IdentiteDePaie::d_une_piece(salarie.clone(), r.numero.clone(), r.paie.periode);
+            if !ici.iter().any(|i| piece.payee_par(i)) {
+                paies.push(VerseeDansLAnnee::Reprise(r));
+            }
+        }
+        Ok(paies)
+    })();
+    let regularisees = (|| -> R<Vec<droit::plafond::AnneeAnterieure>> {
+        let mut out = Vec::new();
+        for (v, a) in &lus.as_ref().map_err(Clone::clone)?.0 {
+            match a {
+                Ok(a) => out.push(a.plafond),
+                Err(e) if e.refuse_un_chapitre() && !se_regularise_sans_page(ctx, mois, v)? => {}
+                Err(e) => return Err(e.clone()),
+            }
+        }
+        out.extend(versements(&|_| Ok(true), &crate::calcul::ajouter_a_l_annee)?);
+        Ok(out)
+    })();
+    let intermittentes = (|| -> R<Vec<droit::plafond::AnneeAnterieure>> {
+        let mut out = Vec::new();
+        for (v, a) in &lus.as_ref().map_err(Clone::clone)?.0 {
+            if contrat_intermittent(v.objet())? {
+                out.push(a.clone()?.retraite.ok_or_else(|| refus(format!("{} : la paie d'intermittent de {} ne dit pas ce qu'elle apporte à l'année de sa retraite : le signaler au développeur.", qui_de(ctx, v.objet()), mois)))?);
+            }
+        }
+        out.extend(versements(&contrat_intermittent, &crate::calcul::ajouter_a_la_retraite_de_l_annee)?);
+        Ok(out)
+    })();
+    crate::annee::ApportsDUnMois { versees, regularisees, intermittentes }
+}
+
 /// LA PAIE DU MOIS DE L'ENGAGEMENT VALIDE `v`, telle qu'elle est ecrite, ou son refus : le refus ecrit de son chapitre,
 /// ou sa page qui manque.
 fn ecrite(ctx: &Contexte, mois: Mois, v: &Valide) -> R<Arc<PaieEcrite>> {
@@ -1149,33 +1255,15 @@ fn page_a_recalculer(mois: Mois) -> Echec {
     )
 }
 
-/// La paie ecrite `e` se regularise-t-elle sur l'annee ? Le statut que son calcul a lu, ecrit avec elle
-/// (`relire::FichesDuCalcul`), pour la paie ou l'une de ses periodes : seule celle d'un artiste ne se regularise pas
-/// (`droit::plafond::se_regularise`). Ce qui ne dit pas son statut refuse : on ne sait pas si la paie se regularise.
-fn se_regularise_ecrite(e: &PaieEcrite) -> R<bool> {
-    for fiche in std::iter::once(&e.fiches.paie).chain(&e.fiches.periodes) {
-        if droit::plafond::se_regularise(crate::calcul::statut_de(&fiche.fiche.champs)? == droit::fiche::Statut::Artiste) {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-/// LA PAIE `paie` DE `mois` DE L'ENGAGEMENT VALIDE `v` SE REGULARISE-T-ELLE ? Le statut de sa paie ecrite
-/// (`se_regularise_ecrite`), une seule source par paie ; celle dont le chapitre est ecrit refuse
-/// (`Echec::refuse_un_chapitre`) le dit d'avance, sur ce que son
-/// calcul lirait (`calcul::fiche_de_l_engagement`) : l'emploi de la carte (`emploi_de_la_carte`, qui l'emporte sur la
-/// fiche, `droit::emplois::emploi_de`), ou la fiche du salarie au debut du contrat, ou, paye au mois, au debut de chaque
-/// periode ou sa paie se coupe pour la fiche (`periodes::jours_de_la_fiche`, ce que `periodes::bornes` coupe). Une paie
-/// qui ne se calcule pas ne ferme donc pas le plafond d'un autre mois ; une paie ecrite qui ne se lit pas refuse. Seul
-/// l'emploi que la carte porte aujourd'hui se lit : un avenant qui change l'emploi en cours de mois n'y coupe rien, ce
-/// qui ne joue que quand le calcul de la paie refuse.
-fn se_regularise_d_avance(ctx: &Contexte, mois: Mois, v: &Valide, paie: &R<Arc<PaieEcrite>>) -> R<bool> {
-    match paie {
-        Ok(p) => return se_regularise_ecrite(p),
-        Err(e) if e.refuse_un_chapitre() => {}
-        Err(e) => return Err(e.clone()),
-    }
+/// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE `v`, DONT LE CHAPITRE EST ECRIT REFUSE (`Echec::refuse_un_chapitre`), SE
+/// REGULARISERAIT-ELLE ? Sur ce que son calcul lirait (`calcul::fiche_de_l_engagement`) : l'emploi de la carte
+/// (`emploi_de_la_carte`, qui l'emporte sur la fiche, `droit::emplois::emploi_de`), ou la fiche du salarie au debut du
+/// contrat, ou, paye au mois, au debut de chaque periode ou sa paie se coupe pour la fiche (`periodes::jours_de_la_fiche`,
+/// ce que `periodes::bornes` coupe) : seule celle d'un artiste ne se regularise pas (`droit::plafond::se_regularise`). Une
+/// paie qui ne se calcule pas ne ferme donc pas le plafond d'un autre mois (`lire_les_apports`). Seul l'emploi que la carte
+/// porte aujourd'hui se lit : un avenant qui change l'emploi en cours de mois n'y coupe rien, ce qui ne joue que quand le
+/// calcul de la paie refuse.
+fn se_regularise_sans_page(ctx: &Contexte, mois: Mois, v: &Valide) -> R<bool> {
     let carte = v.objet().carte();
     let qui = crate::salarie_nomme(ctx, carte.salarie.as_ref());
     let regularise = |s: droit::fiche::Statut| droit::plafond::se_regularise(s == droit::fiche::Statut::Artiste);
@@ -1214,75 +1302,22 @@ impl LuDUnMois {
             });
             Ok((saisie, valides.collect()))
         })();
-        let versements = (|| -> R<Vec<(R<Objet>, crate::rappel::VersementDeRappels)>> {
-            let mut out = Vec::new();
-            for (s, numero, v) in compagnie.versements_du_mois(mois)? {
-                let Some(fait) = v.valide else { continue };
-                if s == *salarie {
-                    out.push((stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).and_then(|stock| contrat_fini(&ctx, stock.du_contrat(&s, &numero), &s, &numero, mois)), fait));
-                }
-            }
-            Ok(out)
-        })();
         let reprises = compagnie.reprises_du_salarie(mois, salarie);
-        LuDUnMois { mois, salarie: salarie.clone(), ctx, engagements, versements, reprises }
+        LuDUnMois { mois, salarie: salarie.clone(), ctx, engagements, reprises }
     }
 
-    /// CE QU'UNE LECTURE RETIENT, choisi sans relecture : ses versements que `versements` garde, quand elle en lit
-    /// (chacun avec son contrat ; un contrat qui ne se lit pas refuse), et ses engagements valides que `garder` garde, sur
-    /// ce que la feuille et la paie ecrite (ou son refus) disent (un engagement que `garder` ecarte ne refuse rien) ; un engagement
-    /// retenu dont la paie ne se lit ni ne se calcule refuse.
-    fn retenus(&self, garder: &dyn Fn(&Valide, &R<Arc<PaieEcrite>>) -> R<bool>, versements: Option<&dyn Fn(&Objet) -> R<bool>>) -> R<Retenus> {
-        let mut gardes = Vec::new();
-        if let Some(garde) = versements {
-            for (o, fait) in self.versements.as_ref().map_err(Clone::clone)? {
-                let o = o.clone()?;
-                if garde(&o)? {
-                    gardes.push((o, fait.clone()));
-                }
-            }
-        }
-        let mut valides = Vec::new();
-        for (i, v, e) in &self.engagements.as_ref().map_err(Clone::clone)?.1 {
-            if garder(v, e)? {
-                valides.push((*i, v.clone(), e.clone()?));
-            }
-        }
-        Ok((valides, gardes))
-    }
-
-    /// Toutes ses paies validees, sans ses versements.
-    fn retenus_valides(&self) -> R<Retenus> {
-        self.retenus(&|_, _| Ok(true), None)
-    }
-
-    /// Ses paies validees qui se regularisent, sur ce qui le dit d'avance (`se_regularise_d_avance`), et tous ses
-    /// versements.
-    fn retenus_regularises(&self) -> R<Retenus> {
-        self.retenus(&|v, e| se_regularise_d_avance(&self.ctx, self.mois, v, e), Some(&|_| Ok(true)))
-    }
-
-    /// Ses engagements valides et ses versements de contrats d'intermittent (`contrat_intermittent`).
-    fn retenus_intermittents(&self) -> R<Retenus> {
-        self.retenus(&|v, _| contrat_intermittent(v.objet()), Some(&contrat_intermittent))
-    }
-
-    /// LES PAIES QUE RETIENT UNE LECTURE (`retenus`) : celles de ses engagements, relues (`relues`), puis celles de ses
-    /// versements (`VersementDeRappels::en_paie`, sur la derniere paie de leur contrat).
-    fn lue(&self, compagnie: &crate::variables::VariablesDeLaCompagnie, relues: &BTreeMap<RangDansLeMois, R<Paie>>, retenus: R<Retenus>) -> R<Vec<Paie>> {
-        let retenus = retenus?;
+    /// TOUTES SES PAIES VALIDEES, RELUES (`relues`) : un engagement dont la paie ne se lit ni ne se calcule refuse.
+    fn validees(&self, relues: &BTreeMap<RangDansLeMois, R<Paie>>) -> R<Vec<Paie>> {
         let mut paies = Vec::new();
-        for (i, _, _) in &retenus.0 {
+        for (i, _, e) in &self.engagements.as_ref().map_err(Clone::clone)?.1 {
+            e.clone()?;
             paies.push(relues.get(i).cloned().ok_or_else(|| refus("la relecture du mois n'a pas cette paie"))??);
-        }
-        for (o, fait) in &retenus.1 {
-            paies.push(fait.en_paie(&derniere_paie(&self.ctx, compagnie, o, self.mois)?, self.mois));
         }
         Ok(paies)
     }
 
     /// LE PASSE DE CE MOIS (`variables::PasseDUnMois`) : chaque paie validee relue telle qu'elle a ete validee
-    /// (`Valide::paie`, une fois), puis chaque lecture qui s'en tire.
+    /// (`Valide::paie`, une fois), puis ce qui lui a ete verse.
     fn passe(&self, compagnie: &crate::variables::VariablesDeLaCompagnie) -> crate::variables::PasseDUnMois {
         let mut relues = BTreeMap::new();
         if let Ok((Some(saisie), valides)) = &self.engagements {
@@ -1291,14 +1326,12 @@ impl LuDUnMois {
                 relues.insert(*i, relue);
             }
         }
-        let validees = self.lue(compagnie, &relues, self.retenus_valides());
-        let regularisees = self.lue(compagnie, &relues, self.retenus_regularises());
-        let intermittentes = self.lue(compagnie, &relues, self.retenus_intermittents());
+        let validees = self.validees(&relues);
         let versees = match &validees {
             Ok(v) => self.versees(v),
             Err(e) => Err(e.clone()),
         };
-        crate::variables::PasseDUnMois { validees, versees, regularisees, intermittentes, relues }
+        crate::variables::PasseDUnMois { validees, versees, relues }
     }
 
     /// CE QUE L'EMPLOYEUR LUI A VERSE CE MOIS, TEL QU'UN CALCUL D'UN AUTRE MOIS LE LIT (`PaieAnterieure`) : ses paies
@@ -1854,6 +1887,7 @@ fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeL
             p.ecrire().rappels = rappels_verses(ctx, compagnie, o, mois, carte)?;
             let p = &p;
             let (conges, conges_avant) = crate::conges::compteur_ecrit(ctx, compagnie, p, mois)?.unzip();
+            let annee = crate::annee::ApportALAnnee::de_la_paie(p, contrat_intermittent(o)?, &ctx.lu.regles()?)?;
             Ok(PaieEcrite {
                 paie: relire::ecrire(p)?,
                 fiches: relire::FichesDuCalcul::de(p)?,
@@ -1862,6 +1896,7 @@ fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeL
                 pas: prelevement(ctx, p)?,
                 conges,
                 conges_avant,
+                annee: Some(annee),
                 bulletin: None,
                 ce: None,
                 rectifie: None,
@@ -2828,13 +2863,49 @@ pub fn reessayer_les_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, s
     Ok(())
 }
 
+/// CHAQUE PAGE ECRITE AVANT QUE SON APPORT A L'ANNEE S'ECRIVE AVEC ELLE le recoit, une fois, apres la mise a jour : sa paie
+/// relue telle qu'elle est ecrite (`relire::paie_sur_ses_fiches`), sans la recalculer, en donne l'apport
+/// (`annee::ApportALAnnee::de_la_paie`) ; puis le fichier des apports de chaque mois paye s'ecrit
+/// (`paies::completer_les_apports`). Le tout dans un brouillon, ecrit a la fin. Une page qui ne se relit pas garde sa
+/// forme et rend son refus, son salarie nomme : son mois dira `page_a_recalculer` a qui lit l'annee, et la marche suivante
+/// (`rouvrir`) la recalcule si son mois n'est pas parti.
+fn donner_leur_apport_aux_pages(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> R<Vec<Echec>> {
+    let brouillon = stock::Brouillon::ouvrir(&ctx.racine);
+    let mut echecs = Vec::new();
+    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
+        for (mois, c) in crate::paies::presentes(&ctx.racine, &o)? {
+            let Some(f) = c.ecrite().filter(|f| f.annee.is_none()) else { continue };
+            let apport = (|| {
+                let au_mois = &ctx.du_mois(mois)?;
+                let eng = crate::Engagement::de_sa_forme(&f.paie.engagement, crate::qui_de(&f.fiches.paie.fiche.champs)?);
+                let paie = relire::paie_sur_ses_fiches(au_mois, compagnie, eng, &f.paie, &f.fiches)?;
+                crate::annee::ApportALAnnee::de_la_paie(&paie, contrat_intermittent(&o)?, &au_mois.lu.regles()?)
+            })();
+            match apport {
+                Ok(a) => crate::paies::poser(&ctx.racine, &o, mois, Some(crate::paies::Chapitre::Page(PaieEcrite { annee: Some(a), ..f.clone() })))?,
+                Err(e) => echecs.push(match o.carte().salarie.as_ref() {
+                    Some(s) => e.reformuler(|p| format!("{} : {}", ctx.nomme(s), p)),
+                    None => e,
+                }),
+            }
+        }
+    }
+    for mois in crate::paies::mois_payes(&ctx.racine)? {
+        crate::paies::completer_les_apports(&ctx.racine, mois)?;
+    }
+    brouillon.ecrire()?;
+    Ok(echecs)
+}
+
 /// APRES UNE MISE A JOUR DU LOGICIEL, LE LIVRE SE ROUVRE UNE FOIS : ses regles ou son bareme ont pu changer, et une page
 /// ecrite ne se recalcule jamais a la lecture. Pour chaque salarie, ses engagements valides se rouvrent (`rouvrir`) depuis
 /// le premier mois dont les documents ne sont pas partis : le mois d'apres le dernier dont un bulletin ou une DSN est
 /// parti, sinon son premier mois. Un chapitre parti ne bouge donc pas. Chaque salarie est une marche, dans son brouillon :
 /// celui qui echoue n'ecrit rien, garde ses chapitres tels qu'ils sont (`page_a_recalculer` dit ceux qui n'ont pas de
-/// page), et ne retient pas les autres. Rend le refus de chacun qui a echoue, son salarie nomme : vide, le livre est rouvert.
+/// page), et ne retient pas les autres. Avant, chaque page ecrite sans son apport a l'annee le recoit
+/// (`donner_leur_apport_aux_pages`). Rend le refus de chacun qui a echoue, son salarie nomme : vide, le livre est rouvert.
 pub fn apres_une_mise_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs) -> R<Vec<Echec>> {
+    let mut echecs = donner_leur_apport_aux_pages(ctx, compagnie)?;
     let mut premiers: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
     let mut partis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
     for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
@@ -2845,7 +2916,6 @@ pub fn apres_une_mise_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
             partis.entry(s).and_modify(|p| *p = (*p).max(m)).or_insert(m);
         }
     }
-    let mut echecs = Vec::new();
     for (s, premier) in premiers {
         let depuis = match partis.get(&s) {
             Some(p) => premier.max(p.suivant()),

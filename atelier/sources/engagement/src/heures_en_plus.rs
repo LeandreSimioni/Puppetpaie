@@ -91,7 +91,7 @@ pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
     } else {
         let salarie = crate::conges::salarie_de(e)?;
         let deja = if droit::heures_en_plus::paliers_conventionnels(idcc)? || droit::clauses::releve(idcc)?.is_some_and(|c| c.heures_supplementaires.is_some()) {
-            crate::conges::heures_supplementaires_des_mois_anterieurs(ctx, &crate::variables::panier(ctx, compagnie, &salarie, crate::variables::mois_lus(mois)), mois)?
+            crate::conges::heures_supplementaires_des_mois_anterieurs(ctx, &crate::variables::panier_de_l_annee(ctx, compagnie, &salarie, mois), mois)?
         } else {
             Heures::ZERO
         };

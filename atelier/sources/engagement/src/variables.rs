@@ -91,7 +91,16 @@ pub(crate) fn mois_lus(mois: Mois) -> BTreeSet<Mois> {
 pub(crate) fn panier<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, salarie: &IdSalarie, lus: BTreeSet<Mois>) -> VariablesDUnePaie<'c> {
     let passe = lus.into_iter().map(|m| (m, crate::etats::passe_du_mois(ctx, compagnie, m, salarie))).collect();
     let imprevus = compagnie.imprevus_lus(ctx.fiche_de(salarie).map(|f| f.id));
-    VariablesDUnePaie { salarie: salarie.clone(), passe, du_mois: &[], imprevus }
+    VariablesDUnePaie { salarie: salarie.clone(), passe, apports: BTreeMap::new(), du_mois: &[], imprevus }
+}
+
+/// LE PANIER D'UNE PAIE DE `mois` DU SALARIE `salarie` (la cle de sa fiche), REMPLI D'AVANCE de ce que chaque mois d'avant
+/// de son annee (`mois_lus`) lui a apporte (`etats::apports_du_mois`) : les cumuls de l'annee le lisent, sans relire une
+/// paie. Le passe d'aucun mois n'y est.
+pub(crate) fn panier_de_l_annee<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, salarie: &IdSalarie, mois: Mois) -> VariablesDUnePaie<'c> {
+    let apports = mois_lus(mois).into_iter().map(|m| (m, crate::etats::apports_du_mois(ctx, compagnie, m, salarie))).collect();
+    let imprevus = compagnie.imprevus_lus(ctx.fiche_de(salarie).map(|f| f.id));
+    VariablesDUnePaie { salarie: salarie.clone(), passe: BTreeMap::new(), apports, du_mois: &[], imprevus }
 }
 
 /// CE QU'UN CALCUL LIT DU PASSE DE SON SALARIE, rempli d'avance (`panier`) : pour chacun des mois qu'il lit (`mois_lus`),
@@ -103,6 +112,8 @@ pub struct VariablesDUnePaie<'c> {
     /// Le salarie : la cle de sa fiche.
     salarie: IdSalarie,
     passe: BTreeMap<Mois, R<Arc<PasseDUnMois>>>,
+    /// Ce que chaque mois d'avant de l'annee lui a apporte (`panier_de_l_annee`).
+    apports: BTreeMap<Mois, R<Arc<crate::annee::ApportsDUnMois>>>,
     /// Les paies des cartes validees du mois qui precedent la paie, dans l'ordre de la saisie (`engagement::charger_donnees`),
     /// puis les periodes de son mois deja calculees (`calcul::calculer_du_mois`) ; aucune pour qui ne calcule pas une paie.
     du_mois: &'c [Paie],
@@ -112,15 +123,13 @@ pub struct VariablesDUnePaie<'c> {
 
 /// CE QUE LE SALARIE A RECU UN MOIS D'AVANT, tel que les calculs le lisent, rempli d'avance (`etats::passe_du_mois`) :
 /// ses paies validees, relues ; ce qui lui a ete verse (ses paies validees, puis celles reprises d'un ancien logiciel
-/// qu'aucune d'elles ne paie aussi) ; celles qui se regularisent (le statut de leur paie, ou d'avance celui
-/// de leur fiche, n'est pas celui d'un artiste, `etats::se_regularise_d_avance`) et celles d'intermittent (un contrat qui n'est pas paye au mois), chacune avec ses versements de rappels.
-/// Chaque lecture garde son refus a elle. Chaque paie validee relue s'y garde a son rang (`relues`) : la derniere paie
-/// d'un contrat fini, base de son versement de rappels, s'y prend (`etats::derniere_paie`).
+/// qu'aucune d'elles ne paie aussi). Chaque lecture garde son refus a elle. Chaque paie validee relue s'y garde a son
+/// rang (`relues`) : la derniere paie d'un contrat fini, base de son versement de rappels, s'y prend
+/// (`etats::derniere_paie`). Les cumuls de l'annee ne le lisent pas : ils lisent ce que chaque mois a apporte
+/// (`annee::ApportsDUnMois`).
 pub struct PasseDUnMois {
     pub(crate) validees: R<Vec<Paie>>,
     pub(crate) versees: R<Vec<PaieAnterieure>>,
-    pub(crate) regularisees: R<Vec<Paie>>,
-    pub(crate) intermittentes: R<Vec<Paie>>,
     pub(crate) relues: BTreeMap<crate::saisie::RangDansLeMois, R<Paie>>,
 }
 
@@ -166,13 +175,30 @@ impl<'c> VariablesDUnePaie<'c> {
         self.lue(m, |p| &p.versees)
     }
 
-    /// Ses paies validees de `m` qui se regularisent sur l'annee, et ses versements de rappels.
-    pub(crate) fn regularisees(&self, m: Mois) -> R<Vec<Paie>> {
-        self.lue(m, |p| &p.regularisees)
+    /// LA LECTURE `vue` DE CE QUE `m` A APPORTE A L'ANNEE.
+    fn apportee<T: Clone>(&self, m: Mois, vue: impl Fn(&crate::annee::ApportsDUnMois) -> &R<Vec<T>>) -> R<Vec<T>> {
+        let apports = self.apports.get(&m).ok_or_else(|| {
+            socle::echec::erreur(
+                socle::echec::Classe::DefautDuLogiciel,
+                format!("Défaut du logiciel : le calcul lit ce que {} a apporté à l'année, que son panier n'a pas : le signaler au développeur.", m.libelle(socle::mois::Graphie::Accentuee)),
+            )
+        })?;
+        vue(apports.as_ref().map_err(Clone::clone)?).clone()
     }
 
-    /// Ses paies validees d'intermittent de `m`, et les versements de rappels de ses contrats d'intermittent.
-    pub(crate) fn intermittentes(&self, m: Mois) -> R<Vec<Paie>> {
-        self.lue(m, |p| &p.intermittentes)
+    /// Ce qui lui a ete verse en `m`, tel que les cumuls de l'annee le lisent : l'apport de chaque paie validee, puis
+    /// chaque paie reprise qu'elles ne paient pas.
+    pub(crate) fn versees_dans_l_annee(&self, m: Mois) -> R<Vec<crate::annee::VerseeDansLAnnee>> {
+        self.apportee(m, |a| &a.versees)
+    }
+
+    /// Ce que ses paies de `m` qui se regularisent, et ses versements de rappels, ajoutent a la masse du plafond.
+    pub(crate) fn masse_du_plafond(&self, m: Mois) -> R<Vec<droit::plafond::AnneeAnterieure>> {
+        self.apportee(m, |a| &a.regularisees)
+    }
+
+    /// Ce que ses paies et versements de contrats d'intermittent de `m` ajoutent a l'annee de sa retraite complementaire.
+    pub(crate) fn masse_de_la_retraite(&self, m: Mois) -> R<Vec<droit::plafond::AnneeAnterieure>> {
+        self.apportee(m, |a| &a.intermittentes)
     }
 }

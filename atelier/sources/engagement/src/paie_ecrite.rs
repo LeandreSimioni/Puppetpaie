@@ -33,6 +33,11 @@ pub struct PaieEcrite {
     /// Le compteur de conges d'un permanent a la fin du mois, et ce qu'il tient pour le mois suivant.
     pub conges: Option<crate::conges::CompteurConges>,
     pub conges_avant: Option<crate::conges::Avant>,
+    /// Ce qu'elle apporte a l'annee civile de son salarie (`annee::ApportALAnnee`), compte quand elle s'est calculee.
+    /// Absent : une page ecrite avant qu'il s'ecrive, que la marche d'apres la mise a jour complete
+    /// (`etats::apres_une_mise_a_jour`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annee: Option<crate::annee::ApportALAnnee>,
     /// Le numero du bulletin et le premier N CE, ecrits quand ses documents sont partis (`etats::poser_numeros_des_documents`).
     pub bulletin: Option<crate::numeros::NumeroDeBulletin>,
     pub ce: Option<crate::numeros::NumeroDeCertificat>,

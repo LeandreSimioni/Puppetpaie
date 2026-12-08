@@ -43,12 +43,14 @@ pub(crate) const DOSSIER: NomDeFichier = NomDeFichier::du_moteur("engagements");
 /// La phrase d'un fichier d'engagements qui n'a pas sa forme.
 const ABIME: &str = "Un mois d'engagements ne se relit pas : il est abîmé.";
 
-/// Les deux dossiers que le stock tient, un fichier par mois : les engagements (`DOSSIER`), et les paies du mois
-/// (`paies::DOSSIER`), que seul `paies` lit et ecrit. Un brouillon (`Brouillon`) les tient tous les deux.
+/// Les trois dossiers que le stock tient, un fichier par mois : les engagements (`DOSSIER`), les paies du mois
+/// (`paies::DOSSIER`) et ce qu'elles apportent a l'annee (`paies::APPORTS`), que seul `paies` lit et ecrit. Un brouillon
+/// (`Brouillon`) les tient tous les trois.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Dossier {
     Engagements,
     Paies,
+    Apports,
 }
 
 impl Dossier {
@@ -56,6 +58,7 @@ impl Dossier {
         match self {
             Dossier::Engagements => DOSSIER,
             Dossier::Paies => crate::paies::DOSSIER,
+            Dossier::Apports => crate::paies::APPORTS,
         }
     }
 }
@@ -405,8 +408,8 @@ pub(crate) fn chemin_dans(racine: &Path, d: Dossier, mois: Mois) -> PathBuf {
 
 /// LES DOSSIERS QUE LE STOCK TIENT, sous la racine, pour qui signe leur etat sur le disque sans les lire
 /// (`routes::etat_garde`) : on n'y lit et n'y ecrit que par le stock.
-pub fn dossiers_tenus() -> [NomDeFichier; 2] {
-    [Dossier::Engagements.nom(), Dossier::Paies.nom()]
+pub fn dossiers_tenus() -> [NomDeFichier; 3] {
+    [Dossier::Engagements.nom(), Dossier::Paies.nom(), Dossier::Apports.nom()]
 }
 
 /// UN FICHIER DU STOCK TEL QU'IL EST SUR LE DISQUE, pour qui le garde sans le lire (l'archive de l'exercice) : son nom
@@ -472,6 +475,7 @@ pub(crate) trait FichierDuStock: Clone + Serialize + serde::de::DeserializeOwned
 pub(crate) enum Tenu {
     Engagements(std::sync::Arc<FichierDuMois>),
     Paies(std::sync::Arc<crate::paies::FichierDesPaies>),
+    Apports(std::sync::Arc<crate::paies::FichierDesApports>),
 }
 
 impl FichierDuStock for FichierDuMois {
@@ -483,7 +487,7 @@ impl FichierDuStock for FichierDuMois {
     fn de(t: &Tenu) -> Option<std::sync::Arc<Self>> {
         match t {
             Tenu::Engagements(f) => Some(f.clone()),
-            Tenu::Paies(_) => None,
+            Tenu::Paies(_) | Tenu::Apports(_) => None,
         }
     }
 }
@@ -531,6 +535,7 @@ impl Brouillon {
             match contenu {
                 Tenu::Engagements(f) => poser_dans(&self.0, mois, &*f)?,
                 Tenu::Paies(f) => poser_dans(&self.0, mois, &*f)?,
+                Tenu::Apports(f) => poser_dans(&self.0, mois, &*f)?,
             };
         }
         Ok(())
