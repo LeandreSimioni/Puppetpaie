@@ -226,14 +226,15 @@ struct MoisPaye {
     arret: bool,
 }
 
-/// Ce que la paie validee `p` de `mois` apporte au compteur.
-fn lue(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, p: &Paie) -> R<ApportDUnePaie> {
+/// Ce que la paie validee `p` de `mois` apporte au compteur, avec les imprevus de son salarie (`imprevus`, du panier).
+fn lue(ctx: &Contexte, imprevus: &crate::imprevus::ImprevusLus, mois: Mois, p: &Paie) -> R<ApportDUnePaie> {
     let eng = &p.engagement;
     let cle = &p.salarie.id;
     let mensuel = if eng.nat()?.mensuelle() {
+        let du_mois = Periode::du_mois(mois);
         let mut arret = false;
-        for imp in crate::imprevus::du_mois_du_salarie(compagnie, mois, None, cle)? {
-            arret |= crate::imprevus::est_un_arret(&imp) && crate::imprevus::du_contrat(&imp, cle, eng.numero.as_ref(), &eng.contrat().debut())?;
+        for imp in imprevus.lus()? {
+            arret |= crate::imprevus::est_un_arret(imp) && crate::imprevus::croise(imp, &du_mois)? && crate::imprevus::du_contrat(imp, cle, eng.numero.as_ref(), &eng.contrat().debut())?;
         }
         Some(MoisPaye {
             presence: eng.periode_payee()?,
@@ -298,7 +299,7 @@ pub(crate) fn avant_le_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
     if periode_de_reference(a_la_date)?.debut().premier_du_mois() {
         let precedent = mois.premier_jour().avant(socle::date::Duree::jours(1))?.mois_civil();
         let v = crate::variables::panier(ctx, compagnie, &cle, std::iter::once(precedent).collect());
-        if let Some(a) = suivant(ctx, compagnie, &v, au, cle_salarie, a_la_date, precedent)? {
+        if let Some(a) = suivant(ctx, &v, au, cle_salarie, a_la_date, precedent)? {
             return Ok(a);
         }
     }
@@ -431,7 +432,6 @@ impl Tenue {
 /// `remuneration`, le brut n'est pas somme.
 fn periode(
     ctx: &Contexte,
-    compagnie: &crate::variables::VariablesDeLaCompagnie,
     v: &VariablesDUnePaie,
     au: &AuMois,
     cle_salarie: &IdSalarie,
@@ -442,7 +442,7 @@ fn periode(
     let rep = reprise_conges(ctx, au, cle_salarie)?;
     let mut t = Tenue::ouvrir(rep.as_ref(), p)?;
     let cle = cle_de_fiche(ctx, cle_salarie)?;
-    for (mois, paies) in mois_de_la_periode(ctx, compagnie, v, p, lus)? {
+    for (mois, paies) in mois_de_la_periode(ctx, v, p, lus)? {
         t.ajouter(v.imprevus(), cle_salarie, &cle, rep.as_ref(), p, mois, &paies, remuneration)?;
     }
     Ok((plafonner(t.acquis)?, t.pris, t.brut, t.avis))
@@ -458,11 +458,11 @@ fn compteur(
     lus: Lus,
 ) -> R<Avant> {
     let reference = periode_de_reference(a_la_date)?;
-    let (acquis, pris, remuneration, avert) = periode(ctx, compagnie, v, au, cle_salarie, &reference, lus, true)?;
+    let (acquis, pris, remuneration, avert) = periode(ctx, v, au, cle_salarie, &reference, lus, true)?;
     let report = report(ctx, compagnie, v, au, cle_salarie, &reference.debut(), lus)?;
     // Un jour du report se paie au dixieme de la periode ou il a ete acquis (`indemnite_des_jours`).
     let remuneration_report = match report.periode {
-        Some(r) if report.reports > Jours::ZERO => periode(ctx, compagnie, v, au, cle_salarie, &r, lus, true)?.2,
+        Some(r) if report.reports > Jours::ZERO => periode(ctx, v, au, cle_salarie, &r, lus, true)?.2,
         _ => Montant::ZERO,
     };
     let avis_du_report = report.avertissements.len();
@@ -495,12 +495,12 @@ fn compteur(
 /// mois d'avant n'a pas d'etat ecrit pour ce salarie, ou la reprise de sa fiche a change depuis), ou une periode de
 /// reference qui ne commence pas un premier du mois.
 fn suivant(
-    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, v: &VariablesDUnePaie, au: &AuMois, cle_salarie: &IdSalarie, a_la_date: &Jour,
+    ctx: &Contexte, v: &VariablesDUnePaie, au: &AuMois, cle_salarie: &IdSalarie, a_la_date: &Jour,
     precedent: Mois,
 ) -> R<Option<Avant>> {
     let reference = periode_de_reference(a_la_date)?;
     let cle = cle_de_fiche(ctx, cle_salarie)?;
-    let paies = paies_du_mois(ctx, compagnie, v, precedent)?;
+    let paies = paies_du_mois(ctx, v, precedent)?;
     let Some(a) = paies.iter().find_map(|p| p.avant.clone()) else { return Ok(None) };
     if a.reprise != reprise_ecrite(ctx, au, cle_salarie)? {
         return Ok(None);
@@ -676,7 +676,7 @@ fn report(
         return Ok(Report { avertissements: vec![], premier, ..out });
     }
     while p.debut() < *debut_courant {
-        let (acquis, pris, _, _) = periode(ctx, compagnie, v, au, cle_salarie, &p, lus, false)?;
+        let (acquis, pris, _, _) = periode(ctx, v, au, cle_salarie, &p, lus, false)?;
         // Les jours deja pris par l'ancien logiciel sur SA periode N sont
         // imputes sur N, pas sur le report.
         let deja = pris_de_la_reprise(ctx, au, cle_salarie, &p)?;
@@ -750,7 +750,7 @@ fn premier_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompa
             return Ok(None);
         }
         let v = crate::variables::panier(ctx, compagnie, cle, std::iter::once(mois).collect());
-        let paies = paies_du_mois(ctx, compagnie, &v, mois)?;
+        let paies = paies_du_mois(ctx, &v, mois)?;
         if paies.iter().any(|p| p.mensuel.is_some()) {
             return Ok(Some((mois, paies)));
         }
@@ -762,7 +762,6 @@ fn premier_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompa
 /// y apportent (`paies_du_mois`) : un contrat paye au mois a une paie dans chacun de ses mois.
 fn mois_de_la_periode(
     ctx: &Contexte,
-    compagnie: &crate::variables::VariablesDeLaCompagnie,
     v: &VariablesDUnePaie,
     p: &Periode,
     lus: Lus,
@@ -773,15 +772,15 @@ fn mois_de_la_periode(
         if !lus.lit(m) || !saisis.contains(&m) {
             continue;
         }
-        let paies = paies_du_mois(ctx, compagnie, v, m)?;
+        let paies = paies_du_mois(ctx, v, m)?;
         out.push((m, paies));
     }
     Ok(out)
 }
 
 /// Ce que les paies validees du salarie de `v` en `mois` apportent (`VariablesDUnePaie::validees`, `lue`).
-fn paies_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, v: &VariablesDUnePaie, mois: Mois) -> R<Vec<ApportDUnePaie>> {
-    v.validees(mois)?.iter().map(|p| lue(ctx, compagnie, mois, p)).collect()
+fn paies_du_mois(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<Vec<ApportDUnePaie>> {
+    v.validees(mois)?.iter().map(|p| lue(ctx, v.imprevus(), mois, p)).collect()
 }
 
 /// La cle `cle`, quand une fiche la porte ; refus sinon.
