@@ -24,8 +24,10 @@ pub struct PaieEcrite {
     pub fiches: crate::relire::FichesDuCalcul,
     /// Ce que la saisie du mois posait pour tous ses engagements.
     pub saisie_du_mois: crate::saisie::CeQueLeMoisDit,
-    /// Ce dont le calcul dependait (`empreinte`).
-    pub empreinte: Empreinte,
+    /// Ce dont le calcul dependait : rien ne se recalcule de soi-meme, la cle se lit dans les paies deja ecrites et ne
+    /// dit rien ; elle ne se reecrit pas.
+    #[serde(default, skip_serializing, deserialize_with = "socle::forme::non_lue")]
+    pub empreinte: socle::forme::NonLue,
     /// Le prelevement a la source (`etats::prelevement`).
     pub pas: Option<droit::pas::Versement>,
     /// Le compteur de conges d'un permanent a la fin du mois, et ce qu'il tient pour le mois suivant.
@@ -40,18 +42,6 @@ pub struct PaieEcrite {
     /// la cle se lit dans les paies deja ecrites et ne dit rien ; elle ne se reecrit pas.
     #[serde(default, skip_serializing, deserialize_with = "socle::forme::non_lue")]
     pub recalcul: socle::forme::NonLue,
-}
-
-/// CE DONT LE CALCUL D'UNE PAIE DEPENDAIT : l'empreinte de chaque chose lue, les regles datees et les valeurs datees de la
-/// compagnie (`empreinte`).
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Empreinte {
-    /// Chaque lecture notee et ce qu'elle valait, ecrites par leur texte (`socle::fichiers::lectures`).
-    #[serde(with = "socle::fichiers::lectures")]
-    pub entrees: BTreeMap<droit::contexte::CleLue, socle::fichiers::ValeurLue>,
-    pub regles: Vec<Jour>,
-    pub configuration: Vec<Jour>,
 }
 
 impl PaieEcrite {

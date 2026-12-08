@@ -2262,7 +2262,7 @@ impl<'a> Moteur<'a> {
     /// `empreinte_saisie`, sur les corrections portees que `portees` lit (`Moteur::portees`) : la fabrication de la DSN,
     /// qui les a deja lues, les passe.
     pub(crate) fn empreinte_saisie_avec(&self, mois: Mois, portees: impl FnOnce() -> R<Vec<Portee>>) -> R<Option<EmpreinteCourte>> {
-        let vue = engagement::etats::empreinte_des_paies_validees(self.ctx, self.compagnie, mois, None)?;
+        let vue = engagement::etats::empreinte_des_paies_validees(self.ctx, self.compagnie, mois)?;
         let portees = portees()?;
         if portees.is_empty() {
             return Ok(Some(vue.courte()));

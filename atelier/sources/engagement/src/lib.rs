@@ -23,7 +23,6 @@ pub mod departs;
 pub mod ecarts;
 pub mod ecarts_connus;
 pub mod effectif_repris;
-pub mod empreinte;
 pub mod heures_en_plus;
 pub mod etats;
 pub mod importe;

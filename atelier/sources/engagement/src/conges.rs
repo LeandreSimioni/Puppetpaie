@@ -370,11 +370,6 @@ fn empreinte_des(mensuels: &[String]) -> socle::fichiers::Empreinte {
     socle::fichiers::Empreinte::des_octets(mensuels.join(";").as_bytes())
 }
 
-/// L'empreinte des contrats payes au mois du salarie `cle` commences avant `mois` (`mensuels_d_avant`).
-pub(crate) fn empreinte_des_mensuels_d_avant(stock: &crate::stock::Stock, mois: Mois, cle: &IdSalarie) -> R<socle::fichiers::Empreinte> {
-    Ok(empreinte_des(&mensuels_d_avant(&stock.objets(), mois, cle)?))
-}
-
 /// Ce qu'une periode de reference a acquis (avant le plafond), vu prendre et paye, a mesure que ses mois s'y ajoutent,
 /// et ce qu'il y a a en dire.
 struct Tenue {
