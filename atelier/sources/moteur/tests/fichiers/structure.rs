@@ -1718,20 +1718,16 @@ fn le_texte_envoye_est_le_texte_servi() {
 }
 
 /// LE BAREME LIVRE EST UNE SUITE DE VALEURS DATEES : chaque case de `logiciel/donnees/bareme.json` est une liste de
-/// `{ depuis, valeur, source }`, de la plus ancienne a la plus recente (`droit::forme_bareme::jours_du_bareme`), et le
-/// bareme se lit a chacun de ces jours (`droit::contexte::socle_livre_au`) : une valeur deposee qui ne se lirait qu'a
-/// son jour ne passe pas.
+/// `{ depuis, valeur, source }`, de la plus ancienne a la plus recente (sa lecture le refuse sinon), et le bareme se lit
+/// a chacun des jours ou il change (`droit::forme_bareme::jours_du_bareme`, `droit::contexte::socle_livre_au`) : une
+/// valeur deposee qui ne se lirait qu'a son jour ne passe pas.
 #[test]
 fn chaque_socle_livre_est_range() {
-    let cases = droit::forme_bareme::jours_du_bareme().unwrap_or_else(|e| panic!("{}", e.en_lignes()));
-    let mut jours: Vec<socle::date::Jour> = Vec::new();
-    for case in &cases {
-        assert!(!case.is_empty() && case.windows(2).all(|p| p[0] < p[1]), "une case du barème livré n'a pas ses valeurs du plus ancien au plus récent : {:?}", case);
-        jours.extend(case.iter().copied());
-    }
-    jours.sort();
-    jours.dedup();
+    let aujourdhui = droit::contexte::aujourdhui().unwrap_or_else(|e| panic!("{}", e.en_lignes()));
+    let jours = droit::forme_bareme::jours_du_bareme(&aujourdhui).unwrap_or_else(|e| panic!("{}", e.en_lignes())).unwrap_or_else(|s| panic!("{}", socle::echec::Echec::from(s).en_lignes()));
     for jour in jours {
-        assert!(droit::contexte::socle_livre_au(&jour).unwrap_or_else(|e| panic!("au {} : {}", jour.iso(), e.en_lignes())).is_some(), "le barème livré ne se lit pas au {}", jour.iso());
+        if let Err(s) = droit::contexte::socle_livre_au(&jour).unwrap_or_else(|e| panic!("au {} : {}", jour.iso(), e.en_lignes())) {
+            panic!("le barème livré ne se lit pas au {} : {}", jour.iso(), socle::echec::Echec::from(s).en_lignes());
+        }
     }
 }

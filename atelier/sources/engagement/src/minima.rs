@@ -1774,7 +1774,7 @@ pub fn cases_du_metier(ctx: &Contexte, m: &emplois::Metier, jour: &Jour) -> R<BT
 /// l'aide d'une ligne (`CeQueFixeAuMetier::grille`), qui la lisent au meme jour. Avec elle, ce que `grille_au` rend (le
 /// jour depuis lequel elle lie la compagnie quand c'est celle d'un accord, la cle des cases du metier), et
 /// l'organisation patronale de la fiche Employeur (`organisation`), reconnue dans le bareme en vigueur au premier jour du
-/// mois ; un mois qui precede le bareme livre ne la reconnait pas : le refus le dit (`Contexte::organisation_reconnue`),
+/// mois ; un mois ou le bareme livre n'a pas de valeur ne la reconnait pas : le refus le dit (`Contexte::organisation_reconnue`),
 /// et ni l'aide ni l'avertissement ne supposent la compagnie hors des signataires. Seule une convention qui a des
 /// accords de salaires (`Convention::accords`) lit l'organisation : sans accord, elle ne change pas la grille. Rien :
 /// aucune grille ne lie la compagnie ce jour-la.
@@ -2172,7 +2172,7 @@ impl LuPour<'_> {
     }
 
     /// Le SMIC horaire du calcul a `jour` (`Contexte::smic_livre` ; sans compagnie, `droit::contexte::smic_livre_au`) ;
-    /// `None` : `jour` precede le bareme livre, et rien ne se compare a lui.
+    /// `None` : le bareme livre n'a pas de valeur ce jour-la, et rien ne se compare a lui.
     pub fn smic(&self, jour: &Jour) -> R<Option<MontantUnitaire>> {
         match self {
             LuPour::Compagnie(ctx) => Ok(ctx.smic_livre(jour)?.ok().flatten()),

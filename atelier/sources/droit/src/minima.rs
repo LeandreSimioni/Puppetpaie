@@ -2397,8 +2397,7 @@ pub fn signataire(accord: &Convention, organisation: Option<&OrganisationPatrona
 /// membres des organisations ou groupements signataires »), le jour de l'extension pour toute autre compagnie de la
 /// convention (`etendu_le` ; L2261-15), au plus tot `depuis` ; `None` tant que l'accord n'est pas etendu et ne la lie
 /// pas. Les deux articles : `atelier/reference/sources/legi-entrepot/articles.jsonl.gz`. Les minima d'un accord
-/// (`grille_au`) et les valeurs datees du bareme qui en viennent (`accord` dans l'entree d'une liste datee,
-/// `forme_bareme::Entree`) se lisent ici.
+/// (`grille_au`) et les valeurs datees du bareme qui en viennent (`forme_bareme::Datee::accord`) se lisent ici.
 pub fn lie_depuis(accord: &Convention, organisation: Option<&OrganisationPatronale>, depuis: Jour) -> Option<Jour> {
     if signataire(accord, organisation) {
         return Some(depuis);

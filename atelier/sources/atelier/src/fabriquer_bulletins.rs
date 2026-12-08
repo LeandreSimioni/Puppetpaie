@@ -165,9 +165,9 @@ const fn t(milliemes: u32) -> Taux {
 /// comme en 2025, et se lisent donc la. Avant 2021, aucun texte depose ne les dit : refus.
 fn assiette_csg(brut: Montant, plafond: Montant, annee: socle::mois::Annee) -> R<Montant> {
     let livre = match droit::contexte::socle_livre_au(&annee.premier_jour())? {
-        Some(p) => Some(p),
-        None if annee >= socle::annee!("2021") => droit::contexte::socle_livre_au(&socle::annee!("2025").premier_jour())?,
-        None => None,
+        Ok(p) => Some(p),
+        Err(_) if annee >= socle::annee!("2021") => droit::contexte::socle_livre_au(&socle::annee!("2025").premier_jour())?.ok(),
+        Err(_) => None,
     };
     let Some(pile) = livre else {
         return Err(refus!(
@@ -192,7 +192,7 @@ fn table_boss() -> std::path::PathBuf {
 /// l'invente pas.
 fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
     let entier = droit::plafond::Pss::en_euros_entiers;
-    if let Some(p) = droit::contexte::socle_livre_au(&annee.premier_jour())?.and_then(|pile| pile.plafond_securite_sociale) {
+    if let Some(p) = droit::contexte::socle_livre_au(&annee.premier_jour())?.ok().and_then(|pile| pile.plafond_securite_sociale) {
         return Ok(entier(p.mensuel, p.horaire));
     }
     let chemin = table_boss();

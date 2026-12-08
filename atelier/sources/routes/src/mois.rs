@@ -4454,7 +4454,8 @@ struct Apercu {
 /// et porte ses conseils de saisie.
 /// L'APERCU D'UNE SAISIE DONT DES ENGAGEMENTS NE SE CALCULENT PAS ENCORE (`manques_de_la_saisie`) : les autres se
 /// calculent, et chacun de ceux-la tient sa place dans `paies` avec ce qui lui manque (`a_completer`), sans montant ;
-/// la carte qui en porte un n'a pas de total. Une saisie dont aucun refus ne se rapporte a un engagement refuse.
+/// la carte qui en porte un n'a pas de total. Une saisie dont aucun refus ne se rapporte a un engagement refuse. Un mois
+/// dont le bareme livre n'a pas de valeur (`droit::contexte::SansValeur`) se montre : chaque carte le dit.
 fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercu) -> R<Apercu> {
     // Les versements de rappels de contrats finis suivent les engagements a l'ecran (`engagement::etats::cartes_de_l_ecran`)
     // : les modifications en cours de chacun s'appliquent a sa carte.
@@ -4612,8 +4613,14 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
         Ok(c) => return Ok(c),
         Err(refus) => refus,
     };
-    // Une surcouche illisible ne ferme pas l'apercu : chaque carte dit ce qui lui manque (`manques_de_la_saisie`).
-    let manques = manques_de_la_saisie(ctx, compagnie, data);
+    // Le bareme livre sans valeur au premier jour du mois (`droit::contexte::SansValeur`) : aucune paie du mois ne se
+    // calcule ; chaque carte le dit, et le mois aussi. Une surcouche illisible ne ferme pas l'apercu : chaque carte dit
+    // ce qui lui manque (`manques_de_la_saisie`).
+    let sans_valeur = droit::contexte::socle_livre_au(&data.mois.premier_jour())?.err().map(Echec::from);
+    let manques = match &sans_valeur {
+        Some(refus) => vec![Some(refus.clone()); data.engagements.len()],
+        None => manques_de_la_saisie(ctx, compagnie, data),
+    };
     if manques.iter().all(Option::is_none) {
         return Err(refus);
     }
@@ -4680,7 +4687,10 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
             }
         }
     }
-    r.phrase_du_mois = phrase_du_mois(&r.paies, r.par_salarie.is_empty());
+    r.phrase_du_mois = match sans_valeur {
+        Some(refus) => Some(refus.phrase),
+        None => phrase_du_mois(&r.paies, r.par_salarie.is_empty()),
+    };
     Ok(r)
 }
 

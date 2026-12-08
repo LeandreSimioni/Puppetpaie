@@ -60,13 +60,12 @@ pub fn relever(sources: &Path, donnees: &Path, telecharger: &dyn Fn(&str) -> R<V
         let o = telecharger(&url).map_err(|e| e.reformuler(|p| format!("{} : {}", url, p)))?;
         textes.push(String::from_utf8(o).map_err(|_| refus!("{} : le CSV n'est pas en UTF-8.", url))?);
     }
-    // Ce qui se livre : ce qu'une paie peut lire, depuis le premier jour que le bareme livre couvre (avant, aucune paie ne
-    // se calcule).
-    let depuis = droit::forme_bareme::premier_jour_du_bareme()?;
+    // Ce qui se livre : ce qu'une paie peut lire, depuis la plus ancienne valeur du bareme livre.
+    let jour = droit::contexte::aujourdhui()?;
+    let depuis = crate::releve::plus_ancien_jour_du_bareme(&jour)?;
     let livres: Vec<String> =
         JEUX.iter().zip(&textes).map(|((_, _, _, cles), t)| droit::missions::pour_les_paies(t, cles, &depuis)).collect::<Result<_, _>>()?;
     let (lieux, taux) = droit::missions::verifier(&livres[0], &livres[1])?;
-    let jour = droit::contexte::aujourdhui()?;
     let date = jour.iso().replace('-', "");
     let depot = sources.join(DOSSIER_DES_SOURCES);
     std::fs::create_dir_all(&depot).map_err(|e| socle::echec::du_disque(&depot, &e))?;

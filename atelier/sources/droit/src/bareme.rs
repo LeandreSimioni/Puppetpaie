@@ -1106,9 +1106,7 @@ par_caisse_conges['{}']. Le payer comme sa nature le decrit donnerait {}. Refus.
 /// contrat l'impriment d'ici, à la date de leur période ; une convention que le barème ne porte pas n'a pas de
 /// libellé, et le refus le dit (règle 1).
 pub fn libelle_convention(idcc: &crate::fiche::Idcc, jour: &Jour) -> R<String> {
-    let Some(pile) = crate::contexte::socle_livre_au(jour)? else {
-        return Err(crate::contexte::AvantLeBareme { jour: *jour }.into());
-    };
+    let pile = crate::contexte::socle_livre_au(jour)??;
     match pile.par_convention.get(idcc).map(|c| c.libelle.clone()).filter(|l| !l.trim().is_empty()) {
         Some(l) => Ok(l),
         None => Err(socle::echec::a_la_cle(&format!("La convention collective « {} » n'est pas au catalogue du barème : le signaler au développeur.", idcc), "par_convention", "")),

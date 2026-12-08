@@ -68,14 +68,18 @@ fn organismes(ctx: &Contexte) -> R<Vec<(RegroupementDeComparaison, String)>> {
 }
 
 /// Ce que la convention `idcc` fait payer hors du bulletin (`hors_bulletin`) sur la masse de l'annee `an`, dans le
-/// bareme livre en vigueur au 1er janvier de cette annee ; une annee qui precede le bareme refuse
-/// (`droit::contexte::AvantLeBareme`).
-fn hors_bulletin(an: Annee, idcc: &Idcc) -> R<Option<droit::forme_bareme::HorsBulletin>> {
-    let jour = an.premier_jour();
-    let Some(socle) = droit::contexte::socle_livre_au(&jour)? else {
-        return Err(droit::contexte::AvantLeBareme { jour }.into());
-    };
-    Ok(socle.par_convention.get(idcc).and_then(|c| c.hors_bulletin.clone()))
+/// bareme livre en vigueur au 1er janvier de cette annee. `Ok(Err)` : le bareme n'a pas encore de valeur ce jour-la
+/// (`ligne_sans_valeur`).
+fn hors_bulletin(an: Annee, idcc: &Idcc) -> R<Result<Option<droit::forme_bareme::HorsBulletin>, droit::contexte::SansValeur>> {
+    Ok(droit::contexte::socle_livre_au(&an.premier_jour())?.map(|socle| socle.par_convention.get(idcc).and_then(|c| c.hors_bulletin.clone())))
+}
+
+/// LA LIGNE D'UNE ANNEE QUE LE BAREME LIVRE NE COUVRE PAS ENCORE (`hors_bulletin`) : son annee, sa masse, et, a la place
+/// de ce qui se paie, ce qui lui manque ; les autres annees se rendent.
+fn ligne_sans_valeur(an: Annee, masse: Montant, sans_valeur: droit::contexte::SansValeur) -> Ligne {
+    let mut l = Ligne::nouvelle();
+    l.t(C::Annee, an.to_string()).montant(C::Masse, masse).t(C::APayer, socle::echec::Echec::from(sans_valeur).phrase);
+    l
 }
 
 /// L'IDCC de la fiche Employeur, que chacun de ces etats exige.
@@ -648,7 +652,14 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut lignes = Vec::new();
     for (an, c) in par_an {
         let (masse, masse_permanents) = (c.brut.montant, cumul_de(&des_permanents, &an).brut.montant);
-        let Some(hb) = hors_bulletin(an, &idcc)? else {
+        let hb = match hors_bulletin(an, &idcc)? {
+            Ok(hb) => hb,
+            Err(sans_valeur) => {
+                lignes.push(ligne_sans_valeur(an, masse, sans_valeur));
+                continue;
+            }
+        };
+        let Some(hb) = hb else {
             return Err(socle::echec::cle(format!("Le barème {} ne porte pas les contributions Afdas de la {}.", an, idcc), &format!("par_convention.{}.hors_bulletin", idcc))
                 .reclasser(Classe::Refuse));
         };
@@ -745,7 +756,13 @@ pub fn paritarisme_branche(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut lignes = Vec::new();
     for (an, c) in par_an {
         let masse = c.brut.montant;
-        let f = hors_bulletin(an, &idcc)?.and_then(|h| h.financement_paritarisme);
+        let f = match hors_bulletin(an, &idcc)? {
+            Ok(hb) => hb.and_then(|h| h.financement_paritarisme),
+            Err(sans_valeur) => {
+                lignes.push(ligne_sans_valeur(an, masse, sans_valeur));
+                continue;
+            }
+        };
         let Some(f) = f else {
             return Err(socle::echec::cle(
                 format!("La convention {} n'a pas de paritarisme annuel hors DSN dans le barème {}.", idcc, an),

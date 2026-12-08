@@ -410,16 +410,14 @@ ans d'une entreprise creee a vingt salaries, L5212-4 ; seuil pas encore franchi,
             return Ok(None);
         }
     }
-    Ok(Some(calculer(millesime, &donnees, smic_au_31_decembre(ctx, millesime)?)?))
+    Ok(Some(calculer(millesime, &donnees, smic_au_31_decembre(millesime)?)?))
 }
 
 /// Le SMIC horaire brut au 31/12 du millesime (D5212-20, dernier alinea) : national,
-/// lu dans le bareme livre ; un jour qui precede le bareme se lit chez la compagnie.
-pub fn smic_au_31_decembre(ctx: &Contexte, millesime: Annee) -> R<MontantUnitaire> {
+/// lu dans le bareme livre ; un bareme sans valeur ce jour-la refuse (`SansValeur`).
+pub fn smic_au_31_decembre(millesime: Annee) -> R<MontantUnitaire> {
     let jour = millesime.dernier_jour();
-    let Some(socle) = droit::contexte::socle_livre_au(&jour)? else {
-        return ctx.smic(&jour);
-    };
+    let socle = droit::contexte::socle_livre_au(&jour)??;
     match droit::contexte::smic_en_vigueur(&socle.smic_horaire, &jour) {
         Some((_, smic)) => Ok(smic),
         None => Err(socle::refus!("Aucun SMIC au {} dans le barème.", jour.iso())),

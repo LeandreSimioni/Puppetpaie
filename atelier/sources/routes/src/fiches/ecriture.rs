@@ -271,8 +271,8 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     /// L'ORGANISATION PATRONALE SAISIE se reconnait dans le bareme en vigueur au jour que l'ecran montre (`ctx.lue_au`,
     /// `Contexte::socle_au`), par son sigle ou un alias de sa couche (`Pile::organisation`, la seule porte), et s'ecrit
     /// par sa cle ; une organisation que ce bareme ne couvre pas est la faute de sa case. Une case qui ne change pas ne se
-    /// relit pas ici (`avant` : la fiche que l'ecran a montree ; a la verification, vide : toute case se relit). Un jour
-    /// qui precede le bareme livre (`droit::contexte::AvantLeBareme`, que `socle_au` rend a part) : la faute de la case,
+    /// relit pas ici (`avant` : la fiche que l'ecran a montree ; a la verification, vide : toute case se relit). Un bareme
+    /// livre sans valeur ce jour-la (`droit::contexte::SansValeur`, que `socle_au` rend a part) : la faute de la case,
     /// avec les autres ; tout le reste remonte entier.
     ///
     /// L'ANNEXE DE LA CONVENTION SAISIE est une de celles de la convention de la structure (`Table::annexes_de`, les
@@ -291,8 +291,8 @@ impl SorteDeFiche for FicheEntrepriseDatee {
         let faute = |phrase: String| FauteDeCase { case: CaseEntreprise::OrganisationPatronale.into(), chemin: None, phrase };
         let pile = match ctx.socle_au(&ctx.lue_au)? {
             Ok(p) => p,
-            Err(absent) => {
-                fautes.push(faute(absent.phrase()));
+            Err(sans_valeur) => {
+                fautes.push(faute(socle::echec::Echec::from(sans_valeur).phrase));
                 return Ok(fautes);
             }
         };

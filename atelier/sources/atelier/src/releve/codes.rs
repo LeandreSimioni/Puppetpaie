@@ -702,6 +702,8 @@ fn ecrire(
     changes: &[&ChangeLegi],
     jour: Jour,
 ) -> R<()> {
+    // Le plus ancien jour d'une valeur du bareme livre : une version finie avant, aucune paie ne la lit.
+    let depuis = crate::releve::plus_ancien_jour_du_bareme(&jour)?;
     for texte in TEXTES {
         let dossier = racine.join(texte.dossier);
         // Le XML de chaque article dans `xml/`, le releve a cote : c'est la piece justificative qui reste a cote du compte
@@ -716,9 +718,8 @@ fn ecrire(
             std::fs::write(&f, &a.xml).map_err(|e| refus!("{} : {}", f.display(), e))?;
             // Chaque version datee, celle-ci comprise, sous le nom du jour ou elle commence.
             let celle_ci = VersionLegi { debut: a.debut, fin: jour_du_xml(&a.xml, re_fin(), "DATE_FIN", &a.cle.join(" "))?, id: a.id.clone(), xml: a.xml.clone() };
-            // Seules les versions que le bareme livre peut citer : en vigueur un jour depuis le premier qu'il couvre (une
+            // Seules les versions que le bareme livre peut citer : en vigueur un jour depuis sa plus ancienne valeur (une
             // version finie avant ne se cite pas, et ne s'ecrit pas dans `VERSIONS`).
-            let depuis = droit::forme_bareme::premier_jour_du_bareme()?;
             let mut toutes: Vec<&VersionLegi> =
                 std::iter::once(&celle_ci).chain(a.versions.iter().flatten().filter(|v| match v.fin {
                     // Une version sans fin dite vaut encore.

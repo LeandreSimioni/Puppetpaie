@@ -345,39 +345,35 @@ ou poser l'effectif Â»). Le compte rendu de nature 118 de l'Urssaf le remplace Ã
 // ----------------------------------------- les baremes : socle, convention, fusion
 
 /// LE SOCLE LIVRE A `jour`, seul (sans convention ni compagnie) : chaque case du bareme livre a sa valeur de ce jour-la
-/// (`forme_bareme::lire_le_socle`). `None` : `jour` precede le bareme livre.
-pub fn socle_livre_au(jour: &Jour) -> R<Option<Pile>> {
+/// (`forme_bareme::lire_le_socle`). `Ok(Err)` : une case exigee n'y a encore aucune valeur ce jour-la.
+pub fn socle_livre_au(jour: &Jour) -> R<Result<Pile, SansValeur>> {
     Ok(crate::forme_bareme::lire_le_socle(jour, None)?.map(|s| Arc::unwrap_or_clone(s.pile)))
 }
 
-/// UN JOUR QUE LE BAREME LIVRE NE COUVRE PAS (`forme_bareme::premier_jour_du_bareme` le suit) : aucune paie ne s'y
-/// calcule. Ses lecteurs le reconnaissent par son type : une paie importee qui ne se compare pas (`RienDeLivre`), un
-/// refus partout ailleurs (`From`).
+/// UNE CASE EXIGEE DU BAREME LIVRE QUI N'A ENCORE AUCUNE VALEUR A `jour` (`forme_bareme::datee::suite`) : le bareme ne
+/// se lit pas ce jour-la, et le calcul qui le lit refuse, la case a part. Ses lecteurs le reconnaissent par son type :
+/// une paie importee qui ne se compare pas (`RienDeLivre`), une ligne qui dit ce qui lui manque, un refus partout
+/// ailleurs (`From`).
 #[derive(Debug, Clone)]
-pub struct AvantLeBareme {
+pub struct SansValeur {
+    pub case: String,
     pub jour: Jour,
 }
 
-impl AvantLeBareme {
-    /// Ce qu'il dit.
-    pub fn phrase(&self) -> String {
-        format!("Le logiciel n'a pas de taux au {} : cette paie ne se calcule pas.", self.jour.jj_mm_aaaa())
-    }
-}
-
-impl From<AvantLeBareme> for Echec {
+impl From<SansValeur> for Echec {
     #[track_caller]
-    fn from(avant: AvantLeBareme) -> Echec {
-        refus(avant.phrase())
+    fn from(s: SansValeur) -> Echec {
+        socle::echec::cle(format!("Le logiciel n'a pas de taux au {} : ce calcul ne se fait pas.", s.jour.jj_mm_aaaa()), &s.case)
     }
 }
 
 /// LES TARIFS DE LA CONVENTION `idcc` A `jour` SANS COMPAGNIE (un contrat depose, la route `relecture-des-contrats`) :
 /// le socle livre de ce jour et la couche de cette convention, comme `Contexte::tarifs_conventionnels` les lit, sans
-/// surcouche ni organisation patronale (aucune fiche ne la dit). `None` : `jour` precede le bareme livre, ou ni le socle
-/// ni la convention n'en fixent ; `Ok(Err)` : la convention n'a pas de couche dans le socle.
+/// surcouche ni organisation patronale (aucune fiche ne la dit). `None` : le bareme livre n'a pas de valeur ce jour-la
+/// (`SansValeur`), ou ni le socle ni la convention n'en fixent ; `Ok(Err)` : la convention n'a pas de couche dans le
+/// socle.
 pub fn tarifs_conventionnels_livres(idcc: &Idcc, jour: &Jour) -> R<Result<Option<crate::forme_bareme::Tarifs>, socle::echec::Echec>> {
-    let Some(socle_an) = socle_livre_au(jour)? else {
+    let Ok(socle_an) = socle_livre_au(jour)? else {
         return Ok(Ok(None));
     };
     let de_la_convention = match convention(&socle_an, idcc) {
@@ -391,21 +387,21 @@ pub fn tarifs_conventionnels_livres(idcc: &Idcc, jour: &Jour) -> R<Result<Option
     }))
 }
 
-/// LE SMIC HORAIRE LIVRE A `jour`, sans compagnie (`socle_livre_au`, `smic_en_vigueur`) ; `None` : `jour` precede le
-/// bareme livre, ou aucun SMIC n'y vaut encore ce jour-la.
+/// LE SMIC HORAIRE LIVRE A `jour`, sans compagnie (`socle_livre_au`, `smic_en_vigueur`) ; `None` : le bareme livre n'a
+/// pas de valeur ce jour-la (`SansValeur`), ou aucun SMIC n'y vaut encore.
 pub fn smic_livre_au(jour: &Jour) -> R<Option<MontantUnitaire>> {
-    let Some(pile) = socle_livre_au(jour)? else { return Ok(None) };
+    let Ok(pile) = socle_livre_au(jour)? else { return Ok(None) };
     Ok(smic_en_vigueur(&pile.smic_horaire, jour).map(|(_, v)| socle::grandeurs::courte(v)))
 }
 
-/// CE QUE LE LOGICIEL NE LIVRE PAS POUR CALCULER UNE PAIE A UN JOUR : le bareme, quand le jour le precede
-/// (`AvantLeBareme`), ou la couche de la convention collective de la compagnie dans le socle, absente (`SansCouche` ;
+/// CE QUE LE LOGICIEL NE LIVRE PAS POUR CALCULER UNE PAIE A UN JOUR : une case exigee du bareme, sans valeur ce
+/// jour-la (`SansValeur`), ou la couche de la convention collective de la compagnie dans le socle, absente (`SansCouche` ;
 /// `couvertes` : celles que le socle couvre) ou relevee sans etre confirmee (`NonConfirmee`). Rien que la compagnie
 /// saisisse : ce qui manque est une donnee livree, qu'une version suivante peut apporter. Rendu a part par
 /// `Contexte::de_quoi_calculer` ; un refus partout ailleurs (`From`).
 #[derive(Debug)]
 pub enum RienDeLivre {
-    Bareme(AvantLeBareme),
+    Bareme(SansValeur),
     SansCouche { an: Annee, idcc: Idcc, couvertes: Vec<Idcc> },
     NonConfirmee { an: Annee, idcc: Idcc, libelle: String, a_confirmer: Option<String> },
 }
@@ -940,7 +936,7 @@ fn controler(pile: &Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee, ou:
 }
 
 /// LE `depuis` DU SMIC EN VIGUEUR a `jour` (la case reste toute sa liste dans la pile : `Contexte::smic`), et sa valeur.
-pub fn smic_en_vigueur(liste: &[crate::forme_bareme::Datee], jour: &Jour) -> Option<(Jour, MontantUnitaire)> {
+pub fn smic_en_vigueur(liste: &[crate::forme_bareme::Datee<MontantUnitaire>], jour: &Jour) -> Option<(Jour, MontantUnitaire)> {
     let mut entrees: Vec<(Jour, MontantUnitaire)> = liste.iter().map(|e| (e.depuis, e.valeur)).collect();
     entrees.sort_by_key(|(j, _)| *j);
     entrees.into_iter().filter(|(j, _)| j <= jour).last()
@@ -1208,20 +1204,27 @@ pub struct TauxApplique {
 /// LE BAREME D'UNE COMPAGNIE POUR UNE ANNEE, PAR EPOQUES : entre deux jours ou une valeur du bareme livre commence (le
 /// `depuis` d'une valeur d'une case, d'une valeur datee en elle, d'un accord tel qu'il lie la compagnie,
 /// `minima::lie_depuis`, du SMIC), le bareme est le meme ; chaque epoque est une pile et son premier jour, et un jour lit
-/// la sienne sans rien calculer. Ses variables, lues a la porte (`Contexte::epoques`) : la fiche Employeur avec laquelle
-/// il s'empile, la surcouche de l'annee, les effectifs, le taux AT/MP qu'une piece atteste. Une epoque se lit la premiere
-/// fois qu'un jour la demande, et une seule fois ; une lecture qui refuse ne se garde pas (son refus dit le jour demande).
+/// la sienne sans rien calculer. Ses variables (`VariablesDuBareme`) ne changent pas. Une epoque se lit la premiere fois
+/// qu'un jour la demande, et une seule fois ; une lecture qui refuse ne se garde pas (son refus dit le jour demande).
 pub struct EpoquesDuBareme {
+    variables: VariablesDuBareme,
+    /// Le socle livre lu seul au 1er janvier, sans organisation : ce contre quoi l'organisation patronale de la fiche se
+    /// reconnait (`Pile::organisation`), et son SMIC.
+    seul: OnceLock<Arc<crate::forme_bareme::SocleLu>>,
+    epoques: OnceLock<Partage>,
+}
+
+/// LES VARIABLES DU BAREME D'UNE COMPAGNIE POUR UNE ANNEE, lues a la porte (`Contexte::epoques`) : la compagnie, l'annee,
+/// la fiche Employeur avec laquelle il s'empile, ses effectifs, le taux AT/MP qu'une piece atteste, la surcouche de
+/// l'annee. Les memes variables font les memes epoques.
+#[derive(PartialEq)]
+struct VariablesDuBareme {
     racine: PathBuf,
     annee: Annee,
     fiche: ChampsEntreprise,
     effectifs: EffectifsParAnnee,
     atmp_lu: Option<(Annee, socle::grandeurs::Taux)>,
     surcouche: Surcouche,
-    /// Le socle livre lu seul au 1er janvier, sans organisation : ce contre quoi l'organisation patronale de la fiche se
-    /// reconnait (`Pile::organisation`), et son SMIC.
-    seul: OnceLock<Arc<crate::forme_bareme::SocleLu>>,
-    epoques: OnceLock<Partage>,
 }
 
 /// LES EPOQUES DE L'ANNEE : leur premier jour, du plus ancien au plus recent (le 1er janvier d'abord), et chacune lue
@@ -1247,11 +1250,10 @@ struct Empile {
 }
 
 impl Partage {
-    /// Les epoques que bornent les jours ou la lecture `lu` a vu une valeur commencer, et le SMIC, dans l'annee.
+    /// Les epoques que bornent les jours ou la lecture `lu` a vu une valeur commencer (`SocleLu::vues`), dans l'annee.
     fn de(annee: Annee, organisation: Option<crate::forme_bareme::OrganisationPatronale>, lu: &crate::forme_bareme::SocleLu) -> Partage {
         let premier = annee.premier_jour();
-        let smic = lu.pile.smic_horaire.iter().map(|d| d.depuis);
-        let mut debuts: Vec<Jour> = lu.vues.iter().copied().chain(smic).filter(|j| j.annee() == annee && *j > premier).collect();
+        let mut debuts: Vec<Jour> = lu.vues.iter().copied().filter(|j| j.annee() == annee && *j > premier).collect();
         debuts.push(premier);
         debuts.sort();
         debuts.dedup();
@@ -1265,52 +1267,39 @@ impl Partage {
 }
 
 impl EpoquesDuBareme {
-    /// Ont-elles les memes variables que `autres` (la compagnie, l'annee, la fiche, les effectifs, le taux AT/MP qu'une
-    /// piece atteste, la surcouche) : alors elles sont les memes epoques.
-    fn memes_variables(&self, autres: &EpoquesDuBareme) -> bool {
-        self.racine == autres.racine
-            && self.annee == autres.annee
-            && self.fiche == autres.fiche
-            && self.effectifs == autres.effectifs
-            && self.atmp_lu == autres.atmp_lu
-            && self.surcouche == autres.surcouche
-    }
-
-    /// LE SOCLE LIVRE LU SEUL au 1er janvier, sans organisation ni compagnie ; `Err` a part : le jour precede le bareme
-    /// livre.
-    fn socle_seul(&self) -> R<Result<Arc<crate::forme_bareme::SocleLu>, AvantLeBareme>> {
+    /// LE SOCLE LIVRE LU SEUL au 1er janvier, sans organisation ni compagnie ; `Err` a part : une case exigee n'y a
+    /// encore aucune valeur, dite au jour demande `jour`.
+    fn socle_seul(&self, jour: &Jour) -> R<Result<Arc<crate::forme_bareme::SocleLu>, SansValeur>> {
         if let Some(seul) = self.seul.get() {
             return Ok(Ok(seul.clone()));
         }
-        let premier = self.annee.premier_jour();
-        let Some(lu) = crate::forme_bareme::lire_le_socle(&premier, None)? else {
-            return Ok(Err(AvantLeBareme { jour: premier }));
+        let lu = match crate::forme_bareme::lire_le_socle(&self.variables.annee.premier_jour(), None)? {
+            Ok(lu) => Arc::new(lu),
+            Err(sans_valeur) => return Ok(Err(SansValeur { jour: *jour, ..sans_valeur })),
         };
-        let lu = Arc::new(lu);
         Ok(Ok(self.seul.get_or_init(|| lu).clone()))
     }
 
     /// L'EPOQUE DE `jour` (un jour de l'annee), lue la premiere fois qu'un jour la demande. La premiere lecture borne les
     /// epoques : celle du socle seul quand la fiche ne dit pas d'organisation (c'est la meme lecture), sinon celle de `jour`
     /// avec l'organisation reconnue.
-    fn epoque(&self, jour: &Jour) -> R<Result<Arc<Epoque>, AvantLeBareme>> {
-        let avant = || AvantLeBareme { jour: *jour };
+    fn epoque(&self, jour: &Jour) -> R<Result<Arc<Epoque>, SansValeur>> {
         let partage = match self.epoques.get() {
             Some(p) => p,
             None => {
-                let seul = match self.socle_seul()? {
+                let seul = match self.socle_seul(jour)? {
                     Ok(s) => s,
-                    Err(avant_le_bareme) => return Ok(Err(avant_le_bareme)),
+                    Err(sans_valeur) => return Ok(Err(sans_valeur)),
                 };
-                let organisation = self.fiche.organisation_patronale.dite().and_then(|o| seul.pile.organisation(o)).map(|(k, _)| k.clone());
+                let organisation = self.variables.fiche.organisation_patronale.dite().and_then(|o| seul.pile.organisation(o)).map(|(k, _)| k.clone());
                 let (lu, le) = match &organisation {
-                    None => (seul, self.annee.premier_jour()),
+                    None => (seul, self.variables.annee.premier_jour()),
                     Some(o) => match crate::forme_bareme::lire_le_socle(jour, Some(o))? {
-                        Some(lu) => (Arc::new(lu), *jour),
-                        None => return Ok(Err(avant())),
+                        Ok(lu) => (Arc::new(lu), *jour),
+                        Err(sans_valeur) => return Ok(Err(sans_valeur)),
                     },
                 };
-                let p = self.epoques.get_or_init(|| Partage::de(self.annee, organisation, &lu));
+                let p = self.epoques.get_or_init(|| Partage::de(self.variables.annee, organisation, &lu));
                 self.ranger(p, &lu, &le);
                 p
             }
@@ -1318,10 +1307,7 @@ impl EpoquesDuBareme {
         if let Some(e) = partage.lues[partage.indice(jour)].get() {
             return Ok(Ok(e.clone()));
         }
-        match crate::forme_bareme::lire_le_socle(jour, partage.organisation.as_ref())? {
-            Some(lu) => Ok(Ok(self.ranger(partage, &lu, jour))),
-            None => Ok(Err(avant())),
-        }
+        Ok(crate::forme_bareme::lire_le_socle(jour, partage.organisation.as_ref())?.map(|lu| self.ranger(partage, &lu, jour)))
     }
 
     /// L'epoque de `jour` tiree de sa lecture `lu`, gardee.
@@ -1334,18 +1320,19 @@ impl EpoquesDuBareme {
     /// que la fiche nomme, la surcouche de la compagnie, puis le taux AT/MP du siege que la fiche dit
     /// (`taux_atmp_du_siege`) ; et le controle de la pile empilee (`controler`), avec les effectifs.
     fn empiler(&self, lu: &crate::forme_bareme::SocleLu) -> R<Empile> {
-        let chemin = surcouche(self.annee)?;
+        let v = &self.variables;
+        let chemin = surcouche(v.annee)?;
         let ou = chemin.texte();
         let mut pile = (*lu.pile).clone();
-        if let Some(idcc) = self.fiche.idcc.dite() {
+        if let Some(idcc) = v.fiche.idcc.dite() {
             if let Some(c) = convention(&pile, idcc)?.cloned() {
                 fondre_la_convention(&mut pile, &c, idcc)?;
             }
         }
-        fondre_la_surcouche(&mut pile, self.surcouche.clone(), &ou)?;
+        fondre_la_surcouche(&mut pile, v.surcouche.clone(), &ou)?;
         // Ce qui ne se reprend pas d'une autre annee dit pourquoi, et ce qu'il faut saisir (`taux_atmp_manque`, que
         // `exiger_le_taux_atmp` rend).
-        (pile.taux_atmp, pile.taux_atmp_manque) = match taux_atmp_du_siege(&self.atmp_lu, self.annee, &self.fiche, Some(&pile)) {
+        (pile.taux_atmp, pile.taux_atmp_manque) = match taux_atmp_du_siege(&v.atmp_lu, v.annee, &v.fiche, Some(&pile)) {
             Some(Ok(t)) => (Some(t), None),
             Some(Err(pourquoi)) => (None, Some(pourquoi)),
             None => (
@@ -1353,11 +1340,11 @@ impl EpoquesDuBareme {
                 Some(crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::TauxAtmp).refus(
                     socle::echec::Classe::TauxAtmpAbsent,
                     format!("Le code risque et le taux AT/MP de {} ne sont pas dits. Ils se lisent sur la notification de la CARSAT (compte AT/MP sur net-entreprises).",
-                    self.annee),
+                    v.annee),
                 )),
             ),
         };
-        let controle = controler(&pile, &self.fiche, &self.effectifs, &ou);
+        let controle = controler(&pile, &v.fiche, &v.effectifs, &ou);
         Ok(Empile { pile: Arc::new(pile), controle })
     }
 
@@ -1636,7 +1623,7 @@ impl Contexte {
     /// aujourd'hui. Elles ne dependent d'aucune compagnie : la fiche qui n'a pas encore choisi la sienne les propose.
     pub fn conventions_servies(&self) -> R<BTreeMap<Idcc, crate::forme_bareme::Convention>> {
         let jour = self.aujourdhui;
-        let socle = socle_livre_au(&jour)?.ok_or_else(|| Echec::from(AvantLeBareme { jour }))?;
+        let socle = socle_livre_au(&jour)??;
         Ok(socle.par_convention)
     }
 
@@ -1651,40 +1638,38 @@ impl Contexte {
     }
 
     /// LE BAREME DE L'ANNEE `an` POUR LA FICHE EMPLOYEUR `fiche` (`EpoquesDuBareme`), garde d'un geste a l'autre tant que
-    /// ses variables sont les memes (`EpoquesDuBareme::memes_variables`) : la compagnie, la fiche, ses effectifs (ceux
-    /// que le mur a lus et ceux qu'on propose), le taux AT/MP qu'une piece atteste, la surcouche de l'annee ; une lecture
-    /// qui refuse ne se garde pas.
+    /// ses variables (`VariablesDuBareme`) sont les memes : une compagnie et une annee gardent un bareme, celui de leurs
+    /// variables presentes ; une lecture qui refuse ne se garde pas.
     fn epoques(&self, an: Annee, fiche: &ChampsEntreprise) -> R<Arc<EpoquesDuBareme>> {
-        type Garde = Mutex<HashMap<(PathBuf, Annee), Vec<Arc<EpoquesDuBareme>>>>;
+        type Garde = Mutex<HashMap<(PathBuf, Annee), Arc<EpoquesDuBareme>>>;
         static GARDE: OnceLock<Garde> = OnceLock::new();
         let garde = GARDE.get_or_init(|| Mutex::new(HashMap::new()));
-        let e = EpoquesDuBareme {
+        let variables = VariablesDuBareme {
             racine: self.racine.clone(),
             annee: an,
             fiche: fiche.clone(),
             effectifs: self.effectif_lu(fiche)?,
             atmp_lu: self.atmp_lu,
             surcouche: self.surcouche_de_l_annee(an)?,
-            seul: OnceLock::new(),
-            epoques: OnceLock::new(),
         };
         let cle = (self.racine.clone(), an);
-        if let Some(gardee) = socle::memoire::tenu(garde).get(&cle).and_then(|l| l.iter().find(|g| g.memes_variables(&e))) {
+        let mut tenue = socle::memoire::tenu(garde);
+        if let Some(gardee) = tenue.get(&cle).filter(|g| g.variables == variables) {
             return Ok(gardee.clone());
         }
-        let e = Arc::new(e);
-        let mut tenue = socle::memoire::tenu(garde);
         if tenue.len() >= socle::fichiers::CACHE_MAX {
             tenue.clear();
         }
-        tenue.entry(cle).or_default().push(e.clone());
+        let e = Arc::new(EpoquesDuBareme { variables, seul: OnceLock::new(), epoques: OnceLock::new() });
+        tenue.insert(cle, e.clone());
         Ok(e)
     }
 
     /// LE SOCLE LIVRE EN VIGUEUR A `jour`, l'epoque de ce jour du bareme de la compagnie avant sa convention, sa
     /// surcouche et son taux AT/MP. Ce contre quoi une organisation patronale se reconnait (`Pile::organisation`).
-    /// `Ok(Err)` : `jour` precede le bareme livre ; `Err` : tout le reste (le disque, un socle illisible).
-    pub fn socle_au(&self, jour: &Jour) -> R<Result<Arc<Pile>, AvantLeBareme>> {
+    /// `Ok(Err)` : une case exigee du bareme livre n'a encore aucune valeur ce jour-la ; `Err` : tout le reste (le
+    /// disque, un socle illisible).
+    pub fn socle_au(&self, jour: &Jour) -> R<Result<Arc<Pile>, SansValeur>> {
         Ok(self.epoques(jour.annee(), &self.entreprise_au(jour))?.epoque(jour)?.map(|e| e.socle.clone()))
     }
 
@@ -1792,7 +1777,7 @@ impl Contexte {
             Ok(s) => s,
             Err(e) => return Some(Err(e)),
         };
-        taux_atmp_du_siege(&self.atmp_lu, an, &self.entreprise_au(&jour), socle_an.as_ref())
+        taux_atmp_du_siege(&self.atmp_lu, an, &self.entreprise_au(&jour), socle_an.as_ref().ok())
     }
 
     /// La compagnie a-t-elle dit son taux AT/MP pour l'annee `an` (sa fiche le porte avec cette annee) ? Sinon, celui
@@ -1803,12 +1788,16 @@ impl Contexte {
     }
 
     /// LE BAREME DE `jour` AVANT SON CONTROLE (le socle, la convention, la surcouche de la compagnie) : ce contre quoi une
-    /// fiche qu'on enregistre se controle avant d'etre ecrite (`controler_etablissements`).
-    pub fn bareme_fondu(&self, jour: &Jour) -> R<Pile> {
-        let epoque = self.epoques(jour.annee(), &self.entreprise)?.epoque(jour)??;
+    /// fiche qu'on enregistre se controle avant d'etre ecrite (`controler_etablissements`). `Ok(Err)` : une case exigee
+    /// du bareme livre n'a encore aucune valeur ce jour-la.
+    pub fn bareme_fondu(&self, jour: &Jour) -> R<Result<Pile, SansValeur>> {
+        let epoque = match self.epoques(jour.annee(), &self.entreprise)?.epoque(jour)? {
+            Ok(e) => e,
+            Err(sans_valeur) => return Ok(Err(sans_valeur)),
+        };
         let empile = epoque.empile.as_ref().map_err(Echec::clone)?;
         exiger_le_taux_atmp(&empile.pile)?;
-        Ok((*empile.pile).clone())
+        Ok(Ok((*empile.pile).clone()))
     }
 
     /// LES VALEURS DATEES DE LA COMPAGNIE QUI S'APPLIQUENT A CE JOUR a l'engagement du salarie `salarie` sur le spectacle
@@ -1833,12 +1822,12 @@ impl Contexte {
     }
 
     /// Ce que `lire` tire de la couche de la convention que la fiche Employeur nomme a `jour`, dans le socle de ce jour ;
-    /// `None` : un jour qui precede le bareme livre, une fiche sans convention, ou une convention que le socle ne couvre
-    /// pas.
+    /// `None` : un bareme livre sans valeur ce jour-la (`SansValeur`), une fiche sans convention, ou une convention que le
+    /// socle ne couvre pas.
     fn dans_la_couche<T>(&self, jour: &Jour, lire: impl FnOnce(&CoucheConvention) -> T) -> R<Option<T>> {
         let ent = self.entreprise_au(jour);
         let Some(idcc) = ent.idcc.dite() else { return Ok(None) };
-        let Some(socle_an) = crate::forme_bareme::lire_le_socle(jour, ent.organisation_patronale.dite())? else {
+        let Ok(socle_an) = crate::forme_bareme::lire_le_socle(jour, ent.organisation_patronale.dite())? else {
             return Ok(None);
         };
         Ok(convention(&socle_an.pile, idcc)?.map(lire))
@@ -1873,7 +1862,7 @@ impl Contexte {
     pub fn entreprise_lue(&self, jour: &Jour) -> R<crate::bareme::EntrepriseLue> {
         let fiche = self.entreprise_au(jour);
         let epoques = self.epoques(jour.annee(), &fiche)?;
-        let lu = &epoques.effectifs;
+        let lu = &epoques.variables.effectifs;
         Ok(crate::bareme::EntrepriseLue {
             fiche,
             effectif: lu.valeur(jour.annee()),
@@ -1911,22 +1900,23 @@ PSS_H_METROP).",
 
     /// Le SMIC horaire applicable a la date (le bareme liste les revalorisations ; la derniere dont `depuis <= date`
     /// gagne). Le SMIC est la loi : il ne depend ni de la convention ni de la compagnie, et seul le socle le porte ; il se
-    /// lit dans le socle livre, sans rien demander a la fiche Employeur. Un jour qui precede le bareme livre, ou un SMIC
-    /// qu'il ne dit pas a ce jour, se refuse.
+    /// lit dans le socle livre, sans rien demander a la fiche Employeur. Un bareme livre sans valeur ce jour-la, ou un
+    /// SMIC qu'il ne dit pas a ce jour, se refuse.
     pub fn smic(&self, jour: &Jour) -> R<MontantUnitaire> {
         match self.smic_livre(jour)? {
             Ok(Some(v)) => Ok(v),
             Ok(None) => Err(socle::refus!("Aucun SMIC applicable au {} dans le bareme.", jour.iso())),
-            Err(absent) => Err(absent.into()),
+            Err(sans_valeur) => Err(sans_valeur.into()),
         }
     }
 
     /// `smic`, pour une lecture qui s'en passe (l'aide d'une ligne, qui met le SMIC par-dessus les minimums de la
-    /// convention) : `Ok(None)`, le socle ne dit pas de SMIC a ce jour ; `Err` (a part), `jour` precede le bareme livre.
-    pub fn smic_livre(&self, jour: &Jour) -> R<Result<Option<MontantUnitaire>, AvantLeBareme>> {
-        let seul = match self.epoques(jour.annee(), &self.entreprise_au(jour))?.socle_seul()? {
+    /// convention) : `Ok(None)`, le socle ne dit pas de SMIC a ce jour ; `Err` (a part), le bareme livre n'a pas de
+    /// valeur ce jour-la.
+    pub fn smic_livre(&self, jour: &Jour) -> R<Result<Option<MontantUnitaire>, SansValeur>> {
+        let seul = match self.epoques(jour.annee(), &self.entreprise_au(jour))?.socle_seul(jour)? {
             Ok(s) => s,
-            Err(avant) => return Ok(Err(avant)),
+            Err(sans_valeur) => return Ok(Err(sans_valeur)),
         };
         Ok(Ok(smic_en_vigueur(&seul.pile.smic_horaire, jour).map(|(_, v)| socle::grandeurs::courte(v))))
     }

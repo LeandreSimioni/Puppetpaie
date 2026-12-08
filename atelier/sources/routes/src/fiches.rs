@@ -740,14 +740,13 @@ fn taxe_sur_les_salaires_regime(ctx: &Contexte, charge: ChargeTaxeSurLesSalaires
 /// `annee` : `taxe-sur-les-salaires-regime`, et la case de la taxe que rend la route `fiche`.
 pub(crate) fn regime_de_la_taxe(ctx: &Contexte, ent: &ChampsEntreprise, annee: Annee) -> R<(documents::taxe_sur_les_salaires::QuestionFranchise, documents::taxe_sur_les_salaires::RegimeTaxeSalaires)> {
     let jour = annee.premier_jour();
-    let bar = match jour < droit::forme_bareme::premier_jour_du_bareme()? {
-        true => None,
-        // Le bareme avant son controle : les plafonds de la franchise n'attendent pas l'effectif.
-        false => match ctx.bareme_fondu(&jour) {
-            Ok(b) => Some(b),
-            Err(e) if e.dit_un_manque() => None,
-            Err(e) => return Err(e),
-        },
+    // Le bareme avant son controle : les plafonds de la franchise n'attendent pas l'effectif. Un bareme sans valeur au
+    // 1er janvier n'en dit aucun.
+    let bar = match ctx.bareme_fondu(&jour) {
+        Ok(Ok(b)) => Some(b),
+        Ok(Err(_sans_valeur)) => None,
+        Err(e) if e.dit_un_manque() => None,
+        Err(e) => return Err(e),
     };
     let q = documents::taxe_sur_les_salaires::question_franchise(bar.as_ref(), annee).map_err(|m| m.reclasser(Classe::Illisible))?;
     // La conclusion nomme les deux plafonds.
@@ -1322,7 +1321,7 @@ struct GabaritDeLExemple {
 /// demande nomme et que `moteur-atelier formulaire-fiche` ecrit) et dans le courriel (`fq::a_recopier`). `None` quand le calcul
 /// n'abat rien (une annee ou le taux de la deduction est nul) : rien ne se montre.
 pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
-    let Some(dernier) = droit::forme_bareme::jours_du_bareme()?.into_iter().flatten().max() else {
+    let Some(dernier) = droit::forme_bareme::jours_du_bareme(&droit::contexte::aujourdhui()?)??.into_iter().max() else {
         return Err(socle::refus!("Le barème livré n'a aucune valeur : le signaler au développeur."));
     };
     let mois = dernier.annee().decembre();

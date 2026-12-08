@@ -312,17 +312,14 @@ valeur, et la date ne se devine pas. Rien n'a été enregistré.",
     }
 
     // Le controle que toute lecture de la configuration fait (`droit::contexte`), sur ce qui est ouvert, avant d'ecrire :
-    // contre le bareme au 1er janvier de cette annee et de l'annee de chaque ouverture (une annee qui precede le bareme
-    // livre ne se controle pas).
+    // contre le bareme au 1er janvier de cette annee et de l'annee de chaque ouverture (un bareme livre sans valeur ce
+    // jour-la, `SansValeur`, ne controle rien).
     let fiche = ChampsEntreprise { siren: siege.siren.clone(), nic: siege.nic.clone(), etablissements: Some(lignes), ..ChampsEntreprise::default() };
     let mut annees: Vec<socle::mois::Annee> = std::iter::once(ctx.aujourdhui.annee()).chain(nouvelles.iter().map(|(o, _)| o.annee())).collect();
     annees.sort();
     annees.dedup();
-    let couvert_depuis = droit::forme_bareme::premier_jour_du_bareme().map_err(|e| e.reclasser(Classe::Refuse))?;
     for an in annees {
-        let premier = an.premier_jour();
-        if premier >= couvert_depuis {
-            let bar = ctx.bareme_fondu(&premier).map_err(|e| e.reclasser(Classe::Refuse))?;
+        if let Ok(bar) = ctx.bareme_fondu(&an.premier_jour()).map_err(|e| e.reclasser(Classe::Refuse))? {
             droit::contexte::controler_etablissements(&fiche, &bar).map_err(|e| e.reclasser(Classe::Refuse))?;
         }
     }

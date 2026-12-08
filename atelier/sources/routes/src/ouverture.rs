@@ -498,8 +498,8 @@ pub(crate) fn choix_d_etablissement(ctx: &Contexte) -> R<Option<Vec<ChoixEtablis
 /// (`ConfigurationDeLaPage::pour_payer`, que le meme empilement refuse).
 pub(crate) fn versement_mobilite_des_etablissements(ctx: &Contexte) -> bool {
     match ctx.bareme_fondu(&ctx.aujourdhui) {
-        Ok(b) => droit::bareme::versement_mobilite(&b).is_some(),
-        Err(_) => false,
+        Ok(Ok(b)) => droit::bareme::versement_mobilite(&b).is_some(),
+        Ok(Err(_)) | Err(_) => false,
     }
 }
 
@@ -1927,7 +1927,8 @@ pub(crate) struct NiveauDeSante {
 /// manque, celle que la configuration dit : `ConfigurationDeLaPage::pour_payer`).
 pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, String>> {
     let pile = match ctx.bareme_fondu(&ctx.aujourdhui) {
-        Ok(p) => p,
+        Ok(Ok(p)) => p,
+        Ok(Err(sans_valeur)) => return Ok(Err(socle::echec::Echec::from(sans_valeur).phrase)),
         Err(e) if e.dit_un_manque() => return Ok(Err(e.phrase)),
         Err(e) => return Err(e),
     };
