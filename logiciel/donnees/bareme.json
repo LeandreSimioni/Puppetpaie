@@ -8830,16 +8830,6 @@
                   {
                     "depuis": "2026-01-01",
                     "valeur": 1.84
-                  },
-                  {
-                    "depuis": "2027-01-01",
-                    "valeur": 1.94,
-                    "source": {
-                      "idcc": "3090",
-                      "emetteur": "convention",
-                      "article": "KALIARTI000050394905",
-                      "citation": "– 1,94 % du PMSS au 1er janvier 2027 ;"
-                    }
                   }
                 ],
                 "conjoint": 1.84,
@@ -8906,7 +8896,7 @@
                   "citation": "– 1,84 % du PMSS au 1er janvier 2026 ;"
                 }
               ],
-              "raisonnement": "Audiens (fiche 139 : les 18 taux, niveaux x bénéficiaires, 2025 et 2026, assiette PMSS) et la CCN 3090 (accord santé du 19/07/2024, art. 13 : socle 1,44 %, annexe II 1,84 % au 1er janvier 2026) ; niveau 3 et taux enfant : Audiens seul."
+              "raisonnement": "Audiens (fiche 139 : les 18 taux, niveaux x bénéficiaires, 2025 et 2026, assiette PMSS) et la CCN 3090 (accord santé du 19/07/2024, art. 13 : socle 1,44 %, annexe II 1,84 % au 1er janvier 2026) ; niveau 3 et taux enfant : Audiens seul. INFERENCE pour le niveau 1 en 2027 et 2028 : l'art. 13 fixe la cotisation globale du socle (1,60 % puis 1,75 % du PMSS) et le niveau 1 d'Audiens a valu le socle en 2025 et en 2026 ; le niveau 2 ne prend pas les taux de l'annexe II (une catégorie d'entreprises, art. 6 et 11, pas un niveau de garantie) : il attend la fiche Audiens de 2027."
             },
             "note": "Mutuelle des permanents (FM SPECT VIVANT PRIV) : taux en % du PMSS par niveau et par bénéficiaire, fiche de paramétrage Audiens 139, groupes 00003 à 00008.\nPMSS -- le plafond mensuel de la Securite sociale, pas le brut. C'est un forfait exprime en pourcentage du plafond : `pss_periode` dans ce moteur, deja proratise quand le contrat ne couvre pas tout le mois.\n50 / 50, decide par l'editeur le 19/09/2026 : la fiche ne donne qu'un taux global, et l'employeur doit au moins la moitie (L911-7). A relire sur le premier appel de cotisations."
           },
@@ -11945,7 +11935,7 @@
         "tarifs_conventionnels": {
           "repas": [
             {
-              "depuis": null,
+              "depuis": "2025-01-01",
               "valeur": null
             },
             {
@@ -11955,7 +11945,7 @@
           ],
           "nuitee": [
             {
-              "depuis": null,
+              "depuis": "2025-01-01",
               "valeur": null
             },
             {
