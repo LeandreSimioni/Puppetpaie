@@ -33,12 +33,15 @@
 //! valide ; la fabrication des bulletins d'un mois, douze mois apres lui, pour chaque engagement en cours
 //! (`prolonger_les_chapitres`). Au-dela, l'engagement ne touche aucun mois (`stock::Objet::couvre`).
 //! La validation calcule et ecrit la page de chacun de ses chapitres, une fois (`paies_a_valider`) ; la prolongation
-//! ecrit celles des chapitres qu'elle ajoute. Une page se lit telle qu'elle est ecrite ; un chapitre sans page (une
-//! validation ecrite quand elle n'ecrivait ses pages que jusqu'au present) se lit calcule en memoire (`Valide::paie`), et
-//! sa page s'ecrit a la fabrication des documents de son mois (`ecrire_les_paies_du_mois`). La DSN n'en ecrit aucune :
-//! son depot fabrique d'abord les bulletins qui manquent. Une revalidation garde ou refait une page, jamais ne l'efface
-//! tant que son mois est un chapitre de l'engagement. Ce qu'une paie lit d'un autre mois (le compteur de conges que la
-//! paie d'avant tient pour elle) se lit tel qu'il est ecrit.
+//! ecrit celles des chapitres qu'elle ajoute, sous la validation de l'engagement (`EnValidation`). Une page se lit
+//! telle qu'elle est ecrite. Une validation de l'ancienne forme (ecrite sans `chapitres_jusqu_a`, quand elle n'ecrivait
+//! ses pages que jusqu'au present) se lit comme elle s'ecrivait : un mois sans page s'y calcule en memoire
+//! (`Valide::sans_page`), et sa page s'ecrit a la fabrication des documents de son mois (`ecrire_les_paies_du_mois`) ou
+//! a sa prochaine validation, qui l'ecrit dans la forme neuve ; dans la forme neuve, un chapitre sans page est une
+//! erreur, qui remonte. La DSN n'en ecrit aucune : son depot fabrique d'abord les bulletins qui manquent. Une
+//! revalidation garde ou refait une page, jamais ne l'efface tant que son mois est un chapitre de l'engagement : elle
+//! refait les chapitres que le changement touche (`ChapitresTouches`), et, d'un chapitre a l'autre, le compteur de
+//! conges que la page d'avant tient pour celle d'apres (`conges_avant`).
 //!
 //! MODIFIER UN ENGAGEMENT VALIDE se fait d'un geste, dans une seule ecriture de la route : il repasse en saisie
 //! (`modifier`), sa validation mise de cote (`precedente`), prend sa saisie nouvelle (`stock::poser_la_saisie`) et se
@@ -223,16 +226,31 @@ impl Valide {
         }
     }
 
+    /// UN CHAPITRE SANS PAGE, `mois`, NE SE CALCULE QUE DANS L'ANCIENNE FORME : une validation ecrite sans la fin de ses
+    /// chapitres (`stock::Validation::chapitres_jusqu_a` absent, ecrite quand elle n'ecrivait ses pages que jusqu'au
+    /// present) se lit comme elle s'ecrivait, ses mois sans page calcules avec les chiffres du jour, sans rien ecrire,
+    /// jusqu'a ce que la fabrication de leurs documents les ecrive (`ecrire_les_paies_du_mois`) ou sa prochaine validation
+    /// (qui l'ecrit dans la forme neuve). Une validation de la forme neuve a ecrit la page de chacun de ses chapitres (elle
+    /// ne couvre que ceux-la, `Objet::a_son_chapitre`) : une page qui y manque est une erreur, qui remonte.
+    fn sans_page(&self, mois: Mois) -> R<()> {
+        if self.objet.valide_par_chapitres() {
+            return Err(socle::fichiers::absent(&format!("page de {}", mois)));
+        }
+        Ok(())
+    }
+
     /// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE : ce que lit ce qui fabrique un document. Ecrite, telle qu'elle est
-    /// ecrite ; un chapitre sans page (une validation ecrite quand elle n'ecrivait ses pages que jusqu'au present),
-    /// calculee avec les chiffres du jour, sans rien ecrire, jusqu'a ce que la fabrication de ses documents l'ecrive
-    /// (`ecrire_les_paies_du_mois`). `data` : la saisie du mois (`Stock::vue_du_mois`), `i` : le rang de l'engagement dans cette saisie.
+    /// ecrite ; un chapitre sans page, calculee s'il est de l'ancienne forme (`sans_page`). `data` : la saisie du mois
+    /// (`Stock::vue_du_mois`), `i` : le rang de l'engagement dans cette saisie.
     pub fn paie(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, i: RangDansLeMois) -> R<Paie> {
         socle::compteurs::compter(socle::compteurs::Compteur::PaiesValideesRelues);
         let mois = data.mois;
         let x = match self.paie_ecrite(&ctx.racine, mois)? {
             Some(x) => x,
-            None => Arc::new(calculer(ctx, compagnie, &self.objet, mois)?),
+            None => {
+                self.sans_page(mois)?;
+                Arc::new(calculer(ctx, compagnie, &self.objet, mois)?)
+            }
         };
         let une = relire::saisie_d_un_engagement(data, i)?;
         Ok(paie_sur_son_ecrite(relire::paies(ctx, compagnie, &une, &[&x.paie])?.pop().ok_or_else(|| socle::echec::paie_illisible("paie"))?, &x))
@@ -404,8 +422,8 @@ pub fn paie_ecrite_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &crat
 
 /// CE QUI PEUT PARTIR DE `mois` : sa saisie reduite aux engagements valides (dans l'ordre de l'ecran), et la paie ecrite
 /// de chacun, au meme rang. Un engagement en saisie n'y est pas : aucun document ne part de lui. Un chapitre sans page
-/// (`Valide::paie`) s'y calcule avec les chiffres du jour, sans s'ecrire ; sa page s'ecrit a la fabrication des
-/// documents de son mois (`ecrire_les_paies_du_mois`). `None` : aucune saisie.
+/// de l'ancienne forme (`Valide::sans_page`) s'y calcule avec les chiffres du jour, sans s'ecrire ; sa page s'ecrit a la
+/// fabrication des documents de son mois (`ecrire_les_paies_du_mois`). `None` : aucune saisie.
 pub fn validees_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>)>> {
     validees_du_mois_parmi(ctx, compagnie, mois, departs, &|_| true)
 }
@@ -418,8 +436,8 @@ pub fn validees_du_mois_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
 
 /// ECRIRE LA PAGE QUI MANQUE : a la fabrication des documents de `mois` d'un salarie (ses bulletins, les papiers d'une
 /// fin de contrat, son attestation), la page de chaque engagement valide du mois de `salarie` (`None` : de tous) qui
-/// n'est pas ecrite (`Valide::paie`) se calcule avec les chiffres du jour, d'un calcul du mois, et s'ecrit ; une page
-/// ecrite ne bouge pas. Une marche,
+/// n'est pas ecrite (un chapitre de l'ancienne forme, `Valide::sans_page` ; dans la forme neuve, l'erreur remonte) se
+/// calcule avec les chiffres du jour, d'un calcul du mois, et s'ecrit ; une page ecrite ne bouge pas. Une marche,
 /// jamais une lecture : elle s'ecrit dans le brouillon du geste qui l'appelle, qui ne le pose qu'une fois ses refus
 /// passes. Refus : une paie qui ne se calcule pas ; rien n'est ecrit.
 pub fn ecrire_les_paies_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, salarie: Option<&IdSalarie>) -> R<()> {
@@ -428,6 +446,7 @@ pub fn ecrire_les_paies_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
     for (i, e) in RangDansLeMois::de_chacun(&etats) {
         if let Some(v) = e.valide().filter(|v| salarie.is_none_or(|s| v.objet.carte().salarie.as_ref() == Some(s))) {
             if v.paie_ecrite(&ctx.racine, mois)?.is_none() {
+                v.sans_page(mois)?;
                 a_ecrire.push((i, &v.objet));
             }
         }
@@ -471,8 +490,11 @@ fn validees_lues(
     // Les engagements valides du mois sans paie ecrite : leurs paies se calculent ici, d'un calcul du mois, sans s'ecrire.
     let mut a_venir: Vec<RangDansLeMois> = Vec::new();
     for (i, e) in RangDansLeMois::de_chacun(&etats) {
-        if e.valide().is_some_and(garder) && e.paie_ecrite(&ctx.racine, mois)?.is_none() {
-            a_venir.push(i);
+        if let Some(v) = e.valide().filter(|v| garder(v)) {
+            if v.paie_ecrite(&ctx.racine, mois)?.is_none() {
+                v.sans_page(mois)?;
+                a_venir.push(i);
+            }
         }
     }
     // La paie calculee de chaque rang a venir, ou ce qui la refuse.
@@ -1106,7 +1128,7 @@ impl PaieDuMois {
 
 /// CE QUE LE GESTE A LU D'UN MOIS DU SALARIE `salarie` (la cle de sa fiche), SANS RELIRE AUCUNE PAIE (`lu_du_mois`) : la
 /// saisie du mois et les engagements valides du salarie (`engagements_valides_du_mois`, sous la validation en cours),
-/// dans l'ordre de l'ecran, chacun avec sa paie ecrite -- ou, pour un chapitre sans page (`Valide::paie`), celle qui se
+/// dans l'ordre de l'ecran, chacun avec sa paie ecrite -- ou, pour un chapitre sans page de l'ancienne forme (`Valide::sans_page`), celle qui se
 /// calcule ici sans s'ecrire (`ecrite`) ; ses versements de rappels valides, chacun avec le contrat fini qui le porte ;
 /// ses paies reprises d'un ancien logiciel. Un engagement en saisie n'y est pas : ce qui n'est pas valide n'est pas paye.
 /// Pendant une validation, les mois que son engagement a deja calcules s'y lisent comme ecrits (`EnValidation`). Chaque
@@ -1176,14 +1198,18 @@ pub(crate) fn passe_du_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
     Ok(gardee)
 }
 
-/// LA PAIE DU MOIS DE L'ENGAGEMENT VALIDE `v`, de rang `i` : la paie ecrite, ou, pour un chapitre sans page
-/// (`Valide::paie`), celle qui se calcule ici, sans s'ecrire (`calculer_les_rangs`).
+/// LA PAIE DU MOIS DE L'ENGAGEMENT VALIDE `v`, de rang `i` : la paie ecrite, ou, pour un chapitre sans page de
+/// l'ancienne forme (`Valide::sans_page`), celle qui se calcule ici, sans s'ecrire (`calculer_les_rangs`) ; dans la forme
+/// neuve, l'erreur.
 fn ecrite(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, i: RangDansLeMois, v: &Valide) -> PaieDuValide {
     match v.paie_ecrite(&ctx.racine, mois) {
         Ok(Some(p)) => PaieDuValide::Ecrite(Ok(p)),
-        Ok(None) => PaieDuValide::Calculee(
-            calculer_les_rangs(ctx, compagnie, mois, &[i]).and_then(|mut p| p.pop().map(Arc::new).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))),
-        ),
+        Ok(None) => match v.sans_page(mois) {
+            Ok(()) => PaieDuValide::Calculee(
+                calculer_les_rangs(ctx, compagnie, mois, &[i]).and_then(|mut p| p.pop().map(Arc::new).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))),
+            ),
+            Err(e) => PaieDuValide::Ecrite(Err(e)),
+        },
         Err(e) => PaieDuValide::Ecrite(Err(e)),
     }
 }
@@ -1499,11 +1525,17 @@ pub fn phrase_deja_payee_ici(mois: Mois, de: Option<&str>, g: Graphie) -> String
 }
 
 /// L'empreinte des paies validees de `mois`, toutes, ce que la DSN du mois declare (`routes::etapes`, l'empreinte de la
-/// saisie d'une DSN ecrite) : ecrites, ou calculees pour celles que leur mois n'a pas encore ecrites ; ce qui ne se lit
-/// pas se refuse.
+/// saisie d'une DSN ecrite) : ecrites, ou calculees pour un chapitre sans page de l'ancienne forme
+/// (`Valide::sans_page`) ; ce qui ne se lit pas se refuse.
 pub fn empreinte_des_paies_validees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<socle::fichiers::Empreinte> {
     let valides = engagements_valides_du_mois(&*stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, mois, None, compagnie.validation())?;
-    let ecrites: Vec<Option<Arc<PaieEcrite>>> = valides.iter().map(|(_, v)| v.paie_ecrite(&ctx.racine, mois)).collect::<R<_>>()?;
+    let ecrites: Vec<Option<Arc<PaieEcrite>>> = valides
+        .iter()
+        .map(|(_, v)| match v.paie_ecrite(&ctx.racine, mois)? {
+            Some(p) => Ok(Some(p)),
+            None => v.sans_page(mois).map(|()| None),
+        })
+        .collect::<R<_>>()?;
     let a_calculer: Vec<RangDansLeMois> = valides.iter().zip(&ecrites).filter(|(_, p)| p.is_none()).map(|((i, _), _)| *i).collect();
     let mut calculees = match a_calculer.is_empty() {
         true => Vec::new(),
@@ -1578,7 +1610,8 @@ impl EnValidation {
 /// carte les lit (`pour_la_carte`), si bien que l'indemnite de conges montree est celle qui sera retenue. Ce qui n'est pas
 /// valide n'existe pas pour un autre engagement : ni le calcul d'une autre carte, ni un autre mois ne le lisent, et ce qui
 /// lui manque ne fait refuser que sa carte. Rien ne s'ecrit. Pendant une validation, rien de plus : elle tient deja ses
-/// mois. Un engagement valide se calcule de meme dans ses chapitres sans page d'apres le present (`Valide::paie`) ; ses
+/// mois. Un engagement valide de l'ancienne forme se calcule de meme dans ses chapitres sans page d'apres le present
+/// (`Valide::sans_page`) ; celui de la forme neuve a la page de chacun de ses chapitres, et rien ne s'y calcule ; ses
 /// mois ecrits se lisent tels qu'ils sont (`engagements_valides_du_mois`). Une valeur : pour chacun, sa place, que sa carte
 /// porte (`saisie::Carte::place`), et la validation sous laquelle sa carte se calcule, ou le refus du calcul de ses mois
 /// d'avant, que seule sa carte rend.
@@ -1606,7 +1639,7 @@ impl CommeLeurValidation {
         let mut calcules = Vec::new();
         for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(mois)? {
             let ecrite = o.carte();
-            if o.fichier >= mois || (o.est_valide() && mois <= present) || o.importe_seul() || o.est_non_actif() || ecrite.salarie.is_none() || ecrite.debut_lu().is_none() || !de_la_saisie.contains(&o.place) {
+            if o.fichier >= mois || (o.est_valide() && (mois <= present || o.valide_par_chapitres())) || o.importe_seul() || o.est_non_actif() || ecrite.salarie.is_none() || ecrite.debut_lu().is_none() || !de_la_saisie.contains(&o.place) {
                 continue;
             }
             let validation = (|| -> R<EnValidation> {

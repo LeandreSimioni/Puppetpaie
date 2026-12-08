@@ -709,6 +709,13 @@ impl Objet {
         }
     }
 
+    /// SA VALIDATION EST-ELLE DE LA FORME NEUVE, celle qui ecrit la page de chacun de ses chapitres : elle porte la fin de
+    /// ses chapitres (`Validation::chapitres_jusqu_a`) ; une validation ecrite sans elle est de l'ancienne forme, qui
+    /// n'ecrivait ses pages que jusqu'au present. Faux en saisie.
+    pub(crate) fn valide_par_chapitres(&self) -> bool {
+        self.brut.valide.as_ref().is_some_and(|v| v.chapitres_jusqu_a.is_some())
+    }
+
     /// Est-il importe ? Ses mois repris le sont ; il peut continuer ici (`importe_seul`).
     pub fn est_importe(&self) -> bool {
         self.brut.importe.is_some()
