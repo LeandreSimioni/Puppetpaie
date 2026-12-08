@@ -1034,8 +1034,8 @@ pub struct Stock {
     objets: Vec<Objet>,
     derniers: Vec<R<Option<Mois>>>,
     catalogues: R<std::sync::Arc<droit::catalogue::Catalogues>>,
-    /// La saisie de chaque mois deja vu, et son empreinte (`vue_et_empreinte`).
-    vues: std::sync::Mutex<BTreeMap<Mois, Option<std::sync::Arc<(VueDuMois, EmpreinteDeSaisie)>>>>,
+    /// La saisie de chaque mois deja vu (`vue_lue`).
+    vues: std::sync::Mutex<BTreeMap<Mois, Option<std::sync::Arc<VueDuMois>>>>,
     /// L'historique des engagements valides d'un salarie jusqu'a un mois, deja tire (`mois_valides`).
     historiques: std::sync::Mutex<BTreeMap<(IdSalarie, Mois), std::sync::Arc<Vec<MoisValide>>>>,
 }
@@ -1270,16 +1270,16 @@ impl Stock {
     /// le touche ; `None` quand aucun engagement ne le touche et qu'il n'a pas de fichier. Un engagement valide y dit quand
     /// (`valide` : `{"le"}`).
     pub fn vue_du_mois(&self, mois: Mois) -> R<Option<VueDuMois>> {
-        Ok(self.vue_et_empreinte(mois)?.map(|s| s.0.clone()))
+        Ok(self.vue_lue(mois)?.map(|s| (*s).clone()))
     }
 
-    /// L'empreinte de la saisie de `mois` (`empreinte_de_saisie`) ; `None` sans saisie.
+    /// L'empreinte de la saisie de `mois` (`empreinte_de_saisie`), faite a la demande ; `None` sans saisie.
     pub fn empreinte_de_la_saisie_du_mois(&self, mois: Mois) -> R<Option<EmpreinteDeSaisie>> {
-        Ok(self.vue_et_empreinte(mois)?.map(|s| s.1.clone()))
+        Ok(self.vue_lue(mois)?.map(|s| empreinte_de_saisie(&s)))
     }
 
-    /// La vue de `mois` et son empreinte, faites une fois pour ce stock.
-    pub(crate) fn vue_et_empreinte(&self, mois: Mois) -> R<Option<std::sync::Arc<(VueDuMois, EmpreinteDeSaisie)>>> {
+    /// La vue de `mois`, faite une fois pour ce stock.
+    pub(crate) fn vue_lue(&self, mois: Mois) -> R<Option<std::sync::Arc<VueDuMois>>> {
         if let Some(s) = verrouille(&self.vues).get(&mois) {
             return Ok(s.clone());
         }
@@ -1297,8 +1297,7 @@ impl Stock {
                 }
                 vue.engagements.push(v);
             }
-            let empreinte = empreinte_de_saisie(&vue);
-            Some(std::sync::Arc::new((vue, empreinte)))
+            Some(std::sync::Arc::new(vue))
         };
         verrouille(&self.vues).insert(mois, saisie.clone());
         Ok(saisie)

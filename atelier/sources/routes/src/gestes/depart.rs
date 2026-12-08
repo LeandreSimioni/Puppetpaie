@@ -938,19 +938,12 @@ fn exiges_des_bulletins<'a>(ent: &droit::fiche::ChampsEntreprise, paies: impl It
 
 /// LES BULLETINS DE `mois` QUI NE SONT PAS ENCORE FABRIQUES, au depot de sa DSN (Leandre : « Quand on fabrique la DSN,
 /// on ferme aussi le mois, c'est-a-dire qu'on fabrique aussi tous les bulletins par le meme geste ») : ceux des salaries
-/// dont une paie du mois (celles des engagements valides, `validees_du_mois`, et les versements de rappels) a un
-/// bulletin a avoir et pas encore son numero. Ils se fabriquent par `fabriquer_documents`, dans le brouillon du geste ;
-/// la DSN se fabrique ensuite depuis les paies ecrites. Rend les avertissements de leur fabrication.
+/// dont une page du mois, telle qu'elle est ecrite, attend son bulletin (`engagement::etats::bulletins_qui_manquent`,
+/// sans rien calculer). Ils se fabriquent par `fabriquer_documents`, dans le brouillon du geste ; la DSN se fabrique
+/// ensuite depuis les paies ecrites. Rend les avertissements de leur fabrication.
 fn fabriquer_les_bulletins_qui_manquent(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, qui: &str) -> R<Vec<String>> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let mut paies: Vec<Paie> = engagement::etats::validees_du_mois(ctx, compagnie, mois, &departs)?.into_iter().flat_map(|(_, p)| p).collect();
-    paies.extend(engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)?);
-    let mut cles: Vec<IdSalarie> = Vec::new();
-    for p in paies {
-        if p.numero_bulletin.is_none() && !p.sans_paie() && !cles.contains(&p.salarie.id) {
-            cles.push(p.salarie.id.clone());
-        }
-    }
+    let cles = engagement::etats::bulletins_qui_manquent(ctx, compagnie, mois, &departs)?;
     if cles.is_empty() {
         return Ok(Vec::new());
     }

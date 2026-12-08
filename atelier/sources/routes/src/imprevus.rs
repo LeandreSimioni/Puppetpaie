@@ -966,7 +966,7 @@ fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &Sal
                 }
             }
             Revalidation::Attend(_, partie, refus) => {
-                dit.push(format!("{} : {}", if partie { "La paie partie attend" } else { "La paie attend" }, refus.phrase))
+                dit.push(format!("{} : {}", if partie.is_some() { "La paie partie attend" } else { "La paie attend" }, refus.phrase))
             }
         }
     }

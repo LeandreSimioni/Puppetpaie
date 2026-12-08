@@ -288,8 +288,8 @@ fn cdi_a_l_issue(stock: &crate::stock::Stock, e: &Carte, fin: &socle::date::Jour
     }
     let mut trouve = None;
     for m in mois {
-        let Some(s) = stock.vue_et_empreinte(m)? else { continue };
-        for x in &s.0.engagements {
+        let Some(s) = stock.vue_lue(m)? else { continue };
+        for x in &s.engagements {
             let sien = x.valide.is_some() && x.salarie.as_ref() == Some(salarie);
             if !sien || !x.nature_lue()?.duree_indeterminee {
                 continue;

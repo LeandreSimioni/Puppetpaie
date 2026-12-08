@@ -1112,7 +1112,7 @@ pub(crate) struct LuDUnMois {
 
 /// La saisie d'un mois, quand il en a une, et les engagements valides du salarie qu'on y lit, avec leur rang et leur paie,
 /// ecrite ou calculee (`engagements_valides_du_mois`, `ecrite`).
-type Engagements = (Option<Arc<(crate::saisie::VueDuMois, socle::fichiers::EmpreinteDeSaisie)>>, Vec<(RangDansLeMois, Valide, PaieDuValide)>);
+type Engagements = (Option<Arc<crate::saisie::VueDuMois>>, Vec<(RangDansLeMois, Valide, PaieDuValide)>);
 
 /// Ce qu'une lecture retient (`LuDUnMois::retenus`) : ses engagements valides avec leur paie, ecrite ou calculee, puis
 /// ses versements.
@@ -1248,7 +1248,7 @@ impl LuDUnMois {
     fn lire(ctx: Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> LuDUnMois {
         let engagements = (|| -> R<Engagements> {
             let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-            let saisie = stock.vue_et_empreinte(mois)?;
+            let saisie = stock.vue_lue(mois)?;
             let valides = match &saisie {
                 Some(_) => engagements_valides_du_mois(&stock, mois, Some(salarie), compagnie.validation())?,
                 None => Vec::new(),
@@ -1332,7 +1332,7 @@ impl LuDUnMois {
         let mut relues = BTreeMap::new();
         if let Ok((Some(saisie), valides)) = &self.engagements {
             for (i, v, e) in valides {
-                let relue = e.paie().and_then(|e| Valide { en_cours: Some((self.mois, e)), ..v.clone() }.paie(&self.ctx, compagnie, &saisie.0, *i));
+                let relue = e.paie().and_then(|e| Valide { en_cours: Some((self.mois, e)), ..v.clone() }.paie(&self.ctx, compagnie, saisie, *i));
                 relues.insert(*i, relue);
             }
         }
@@ -1636,8 +1636,8 @@ impl CommeLeurValidation {
 /// engagement de la validation `validation` (aussi celui dont `CommeLeurValidation::pour_la_carte` calcule la carte comme sa
 /// validation) y compte valide, comme son calcul le compte.
 pub(crate) fn cartes_validees(stock: &stock::Stock, mois: Mois, salarie: &IdSalarie, validation: &EnValidation) -> R<Vec<crate::saisie::Carte>> {
-    let Some(s) = stock.vue_et_empreinte(mois)? else { return Ok(Vec::new()) };
-    let mut vue = s.0.clone();
+    let Some(s) = stock.vue_lue(mois)? else { return Ok(Vec::new()) };
+    let mut vue = (*s).clone();
     if let Some(en_cours) = validation.place() {
         for (i, o) in RangDansLeMois::de_chacun(stock.du_mois(mois)?) {
             if en_cours != o.place {
@@ -1706,6 +1706,30 @@ pub fn numeros_des_documents(ctx: &Contexte, mois: Mois, departs: &Departs) -> R
             Ok(NumerosEcrits { bulletin: p.as_ref().and_then(|p| p.bulletin.clone()), premier_ce: p.as_ref().and_then(|p| p.ce), rectifie: p.as_ref().and_then(|p| p.rectifie.clone()) })
         })
         .collect()
+}
+
+/// LES SALARIES DE `mois` DONT UN BULLETIN MANQUE, lus sur les pages telles qu'elles sont ecrites, sans rien calculer :
+/// un engagement valide dont la page du mois n'est pas ecrite, ou l'est sans numero de bulletin et paie quelque chose
+/// (`PaieEcrite::sans_paie`) ; un versement de rappels valide sans numero de bulletin.
+pub fn bulletins_qui_manquent(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs) -> R<Vec<IdSalarie>> {
+    let mut cles: Vec<IdSalarie> = Vec::new();
+    let mut garder = |c: Option<&IdSalarie>| {
+        if let Some(c) = c.filter(|c| !cles.contains(c)) {
+            cles.push(c.clone());
+        }
+    };
+    for e in tels_qu_ecrits(ctx, mois, departs)? {
+        let Some(v) = e.valide() else { continue };
+        if v.paie_ecrite(&ctx.racine, mois)?.is_none_or(|p| p.bulletin.is_none() && !p.sans_paie()) {
+            garder(v.objet.carte().salarie.as_ref());
+        }
+    }
+    for (salarie, _, v) in compagnie.versements_du_mois(mois)? {
+        if v.valide.is_some_and(|f| f.bulletin.is_none()) {
+            garder(Some(&salarie));
+        }
+    }
+    Ok(cles)
 }
 
 /// Ce qu'une paie ecrite porte des documents partis d'elle.
@@ -2653,10 +2677,10 @@ pub enum Revalidation {
     /// Une paie a change : l'ecart d'une paie partie se regularise
     /// (`a_refaire` : le bulletin rectificatif, la DSN qui le porte).
     Changee(Valide),
-    /// La paie ecrite ne se calcule pas encore (une indemnite a dire...) : qui, si l'une de ses paies que l'imprevu
-    /// touche est partie (ses documents), et le refus du calcul. Rien n'est ecrit pour lui ; la revalidation se refait au
-    /// geste suivant sur l'imprevu.
-    Attend(String, bool, Echec),
+    /// La paie ecrite ne se calcule pas encore (une indemnite a dire...) : qui, le jour ou les documents de la premiere de
+    /// ses paies que l'imprevu touche sont partis (`documents_partis` ; `None` : aucune n'est partie), et le refus du
+    /// calcul. Rien n'est ecrit pour lui ; la revalidation se refait au geste suivant sur l'imprevu.
+    Attend(String, Option<InstantOuJour>, Echec),
 }
 
 /// UN IMPREVU CHANGE APRES L'ECRITURE DU MOIS (un arret saisi, ses indemnites corrigees, une absence) : chaque engagement
@@ -2693,7 +2717,7 @@ pub fn apres_un_imprevu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, sala
                 }
             }
             Err(m) => {
-                let partie = avant.range(depuis..).any(|(m, _)| documents_partis(ses_departs(&o, departs), *m).is_some());
+                let partie = avant.range(depuis..).find_map(|(m, _)| documents_partis(ses_departs(&o, departs), *m));
                 out.push(Revalidation::Attend(qui_de(ctx, &o), partie, m))
             }
         }

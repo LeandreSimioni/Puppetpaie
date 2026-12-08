@@ -2337,27 +2337,6 @@
             "saisie_du_mois": {
               "taux_cachet": null
             },
-            "empreinte": {
-              "entrees": {
-                "dossier? racine:": "oui",
-                "existe racine:config/baremes/2026.json": "non",
-                "existe racine:config/effectifs.json": "non",
-                "existe racine:config/rubriques-compagnie.json": "non",
-                "fiches [\"2026-11\",\"FULLER\",\"le-banc-des-menteurs\"]": "4565972d97b4b1465613c9f90024ddb803abfcb07dcde426c14b7580099b2ca5",
-                "imprevus racine:imprevus FULLER": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-                "moteur": "<moteur>",
-                "pas FULLER 2026-11-30 2026-11": "[\"8.30\",\"01\",\"442936195\"]",
-                "saisie 2026-11 FULLER": "e0ad37804bbfa6e0f816dbaa7e0da47844374179868ad0b6bcde25d23ebfa70c:468404df0586843106dc4f71521ee4686db067fe863d34763ed7e4ba78b48702"
-              },
-              "regles": [
-                "2026-06-01",
-                "2026-09-19"
-              ],
-              "configuration": [
-                "2026-01-01",
-                "2026-11-20"
-              ]
-            },
             "pas": {
               "taux": "8.30",
               "type": "01",
@@ -2757,26 +2736,6 @@
               },
               "saisie_du_mois": {
                 "taux_cachet": null
-              },
-              "empreinte": {
-                "entrees": {
-                  "dossier? racine:": "oui",
-                  "existe racine:config/baremes/2026.json": "non",
-                  "existe racine:config/effectifs.json": "non",
-                  "existe racine:config/rubriques-compagnie.json": "non",
-                  "fiches [\"2026-11\",\"FULLER\",\"le-banc-des-menteurs\"]": "4565972d97b4b1465613c9f90024ddb803abfcb07dcde426c14b7580099b2ca5",
-                  "imprevus racine:imprevus FULLER": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-                  "moteur": "<moteur>",
-                  "pas FULLER 2026-11-30 2026-11": "aucun",
-                  "saisie 2026-11 FULLER": "e0ad37804bbfa6e0f816dbaa7e0da47844374179868ad0b6bcde25d23ebfa70c:468404df0586843106dc4f71521ee4686db067fe863d34763ed7e4ba78b48702"
-                },
-                "regles": [
-                  "2026-06-01",
-                  "2026-09-19"
-                ],
-                "configuration": [
-                  "2026-01-01"
-                ]
               },
               "pas": {
                 "taux": "0.00",
