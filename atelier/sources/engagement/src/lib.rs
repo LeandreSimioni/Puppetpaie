@@ -2047,7 +2047,7 @@ pub(crate) fn forfait_mobilites_au_dela(
             "forfait_mobilites_durables",
         )
     })?;
-    let mut avant = conges::transports_des_mois_anterieurs(ctx, &compagnie.de_la_paie(ctx, salarie), mois)?;
+    let mut avant = conges::transports_des_mois_anterieurs(ctx, &variables::panier(ctx, compagnie, salarie, variables::mois_lus(mois)), mois)?;
     if let Some(d) = du_mois.get(salarie) {
         avant.ajouter(*d);
     }
@@ -2146,7 +2146,7 @@ pub(crate) fn kilometres_au_bareme(
     let ecrites = carte.valide.as_ref().and_then(|v| v.paie_ecrite.as_deref());
     // Ce qui empeche de compter les kilometres d'avant : il ne ferme que les lignes au bareme.
     let mut avant_inconnu: Option<Echec> = None;
-    let mut avant = match conges::kilometres_des_mois_anterieurs(ctx, &compagnie.de_la_paie(ctx, salarie), mois) {
+    let mut avant = match conges::kilometres_des_mois_anterieurs(ctx, &variables::panier(ctx, compagnie, salarie, variables::mois_lus(mois)), mois) {
         Ok(k) => k,
         Err(e) if e.manque_une_case() => {
             avant_inconnu = Some(e);
@@ -3307,13 +3307,14 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let (engs, dits) = engagements(ctx, compagnie, data, lignes, lecture)?;
     // Chaque paie compte les paies des cartes valides qui la precedent dans le mois (`calcul::calculer_apres` : le
     // plafond, la deduction forfaitaire, la retraite de l'annee) ; une carte en saisie n'y entre pas pour une autre, comme
-    // `engagements` le dit. Ses mois d'avant, elle les lit par sa porte (`variables::VariablesDeLaCompagnie::de_la_paie`), sous le
-    // garde de sa carte (`etats::pour_la_carte`) : ce sont ceux que sa validation calculera.
+    // `engagements` le dit. Ses mois d'avant, elle les recoit dans son panier (`variables::panier`, sur `mois_lus`), rempli
+    // sous le garde de sa carte (`etats::pour_la_carte`) : ce sont ceux que sa validation calculera.
     let mut paies = Vec::new();
     let mut valides: Vec<crate::calcul::Paie> = Vec::new();
     for (e, carte) in engs.iter().zip(&data.engagements) {
         let _comme_validee = crate::etats::pour_la_carte(mois, carte)?;
-        let p = crate::calcul::calculer_apres(ctx, e, &compagnie.de_la_paie(ctx, &e.salarie), &valides)?;
+        let panier = crate::variables::panier(ctx, compagnie, &e.salarie, crate::variables::mois_lus(mois));
+        let p = crate::calcul::calculer_apres(ctx, e, &panier, &valides)?;
         if carte.valide.is_some() {
             valides.push(p.clone());
         }

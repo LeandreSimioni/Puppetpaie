@@ -1653,7 +1653,7 @@ impl Contexte {
     /// CE QU'UN CALCUL FAIT AU CONTEXTE D'UN MOIS (`du_mois`) PREND DE CELUI-CI, en plus du mois : la compagnie, le jour de
     /// la declaration, aujourd'hui, et ce qu'il porte en memoire seulement (le taux AT/MP qu'une piece atteste, les
     /// effectifs proposes, les taux appliques). Deux contextes qui le disent egal calculent un mois de meme ; ce qu'un
-    /// geste garde d'un tel calcul se garde sous lui (`engagement::etats::verse_au_salarie`).
+    /// geste garde d'un tel calcul se garde sous lui (`engagement::etats::cle_du_mois`).
     pub fn ce_que_prend_un_calcul(&self) -> String {
         format!("{}|{:?}|{:?}|{:?}|{:?}|{:?}", self.racine.display(), self.date, self.aujourdhui, self.atmp_lu, self.effectifs_proposes, self.taux_appliques)
     }

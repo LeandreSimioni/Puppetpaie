@@ -153,6 +153,11 @@ fn rendre_notees(reverser: bool) -> BTreeMap<String, ValeurLue> {
     })
 }
 
+/// Ferme le dernier registre ouvert sans rien rendre ni reverser : ce qui s'y est note ne compte pour personne.
+pub fn ecarter() {
+    rendre_notees(false);
+}
+
 /// Ferme tous les registres de ce fil : un calcul tombe a pu en laisser d'ouverts.
 pub fn fermer_tout() {
     REGISTRE.with(|r| r.borrow_mut().clear());

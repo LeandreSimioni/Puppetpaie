@@ -1441,8 +1441,10 @@ fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Cart
         )
     };
     let mut bruts = Vec::new();
-    for m in permanents::mois_du_salaire_de_reference(mois, &depuis, arret.as_ref())? {
-        bruts.push(brut_d_un_mois_de_service(ctx, compagnie, e, salarie, m, depuis)?.map_err(refus)?);
+    let lus = permanents::mois_du_salaire_de_reference(mois, &depuis, arret.as_ref())?;
+    let v = crate::variables::panier(ctx, compagnie, &ctx.fiche_de(salarie)?.id, lus.iter().copied().collect());
+    for m in lus {
+        bruts.push(brut_d_un_mois_de_service(ctx, &v, e, m, depuis)?.map_err(refus)?);
     }
     let trois = bruts.iter().take(3).copied().collect();
     Ok((bruts, trois))
@@ -1481,8 +1483,10 @@ fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e
     let refus = |pourquoi: String| {
         socle::refus!("L'indemnité de fin de contrat (L1243-8) se calcule sur la rémunération totale brute du contrat : {}, puis refaire la fin du contrat.", pourquoi)
     };
-    for m in debut.mois_civil().jusqu_a(mois).into_iter().filter(|m| *m != mois) {
-        total += brut_d_un_mois_de_service(ctx, compagnie, e, salarie, m, debut)?.map_err(refus)?;
+    let lus: Vec<Mois> = debut.mois_civil().jusqu_a(mois).into_iter().filter(|m| *m != mois).collect();
+    let v = crate::variables::panier(ctx, compagnie, &ctx.fiche_de(salarie)?.id, lus.iter().copied().collect());
+    for m in lus {
+        total += brut_d_un_mois_de_service(ctx, &v, e, m, debut)?.map_err(refus)?;
     }
     Ok(total)
 }
@@ -1499,13 +1503,12 @@ fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e
 /// son brut.
 fn brut_d_un_mois_de_service(
     ctx: &Contexte,
-    compagnie: &VariablesDeLaCompagnie,
+    v: &crate::variables::VariablesDUnePaie,
     e: &Carte,
-    salarie: &droit::contexte::IdSalarie,
     m: Mois,
     debut: socle::date::Jour,
 ) -> R<Result<Montant, String>> {
-    let paies = compagnie.de_la_paie(ctx, &ctx.fiche_de(salarie)?.id).versees(m)?;
+    let paies = v.versees(m)?;
     if paies.is_empty() {
         return Ok(Err(format!(
             "{} compte pour {} (le début du contrat : le {}), et aucune paie de ce mois n'est connue, ni validée ici ni reprise de \

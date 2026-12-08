@@ -1,9 +1,10 @@
 //! LES PORTES PAR OU UN CALCUL LIT CE QUE SA COMPAGNIE A ECRIT HORS DE SES FICHES ET DE SES ENGAGEMENTS (ses versements
 //! de rappels, ses pieces importees, ses imprevus : `VariablesDeLaCompagnie`), ouverte a l'entree d'un geste
-//! ou d'une lecture et recue de son appelant par tout ce que ce calcul traverse, ET LE PASSE DE SON SALARIE
-//! (`VariablesDUnePaie`), qui ne lit rien d'avance : chaque lecture se fait la premiere fois que le calcul la demande
-//! (`etats::verse_au_salarie`, une fois par geste), et ce qui ne se lit pas ne refuse que le calcul qui s'en sert.
+//! ou d'une lecture et recue de son appelant par tout ce que ce calcul traverse, ET LE PANIER D'UNE PAIE
+//! (`VariablesDUnePaie`) : le passe de son salarie, rempli d'avance sur les mois qu'elle lit (`mois_lus`, `panier`) ;
+//! ce qui ne se lit pas ne refuse que le calcul qui s'en sert.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use droit::contexte::{Contexte, IdSalarie, LuDeLaCompagnie};
@@ -19,8 +20,6 @@ use crate::imprevus::Imprevu;
 /// (`imprevus`), lus par leur lecteur a chaque demande. Ses engagements et la saisie de ses mois, le calcul les lit au
 /// stock (`stock::Stock::du_dossier`) ; son catalogue des rubriques et ses metiers crees, au `Contexte`
 /// (`droit::contexte::LuDeLaCompagnie`).
-/// Elle est une valeur, et non un emprunt : une lecture que le geste garde (`etats::VerseAuMois`) garde la copie de la
-/// porte du geste qui l'a ouverte.
 #[derive(Clone)]
 pub struct VariablesDeLaCompagnie {
     lu: Arc<LuDeLaCompagnie>,
@@ -54,21 +53,54 @@ impl VariablesDeLaCompagnie {
         crate::imprevus::du_salarie(&self.lu.racine, cle)
     }
 
-    /// LA PORTE DU PASSE DU SALARIE `salarie` (la cle de sa fiche), dans cette compagnie : elle ne lit rien, et ne refuse
-    /// rien.
-    pub fn de_la_paie<'c>(&'c self, ctx: &'c Contexte, salarie: &IdSalarie) -> VariablesDUnePaie<'c> {
-        VariablesDUnePaie { ctx, compagnie: self, salarie: salarie.clone() }
-    }
 }
 
-/// CE QU'UN CALCUL LIT DU PASSE DE SON SALARIE, par sa seule porte (`VariablesDeLaCompagnie::de_la_paie`) : pour un mois
-/// de l'annee avant le sien, ce qui lui a ete verse, ses paies validees qui se regularisent et celles d'intermittent
-/// (`etats::verse_au_salarie`, le mois lu a son propre contexte) ; et ce que sa compagnie a ecrit (`compagnie`).
+/// LES MOIS D'AVANT QUE LIT LA PAIE D'UN ENGAGEMENT DE `mois`, et eux seuls : ceux de son annee civile avant lui. Les
+/// cumuls de l'annee les parcourent tous (`conges::cumul_de_l_annee`, les transports, les kilometres, le plafond, la
+/// retraite, les heures en plus), quelle que soit la ligne qui les demande : le versé de l'annee se prend entier. Les
+/// lecteurs du passe qui ne sont pas la paie d'un engagement disent leurs mois eux-memes, chacun par sa regle (le
+/// compteur de conges, `conges::avant_le_mois` ; le solde, `solde::bruts_precedents` ; les indemnites journalieres,
+/// `maintien::ij_de_principe`).
+pub(crate) fn mois_lus(mois: Mois) -> BTreeSet<Mois> {
+    mois.annee().les_mois().into_iter().filter(|m| *m < mois).collect()
+}
+
+/// LE PANIER DU SALARIE `salarie` (la cle de sa fiche), REMPLI D'AVANCE sur les mois `lus` : le passe de chacun
+/// (`etats::passe_du_mois`, sa relecture faite une fois par geste), et son refus a lui. Le remplir ne note rien au
+/// registre du calcul qui le demande : le calcul note ce qu'il en lit, quand il le lit (`VariablesDUnePaie::lue`).
+pub(crate) fn panier<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, salarie: &IdSalarie, lus: BTreeSet<Mois>) -> VariablesDUnePaie<'c> {
+    socle::fichiers::suivre(&ctx.racine, &socle::fichiers::dossier_du_code());
+    let passe = lus.into_iter().map(|m| (m, crate::etats::passe_du_mois(ctx, compagnie, m, salarie))).collect();
+    socle::fichiers::ecarter();
+    VariablesDUnePaie { compagnie, salarie: salarie.clone(), passe }
+}
+
+/// CE QU'UN CALCUL LIT DU PASSE DE SON SALARIE, rempli d'avance (`panier`) : pour chacun des mois qu'il lit (`mois_lus`),
+/// le passe de ce mois (`PasseDUnMois`) ou son refus ; et ce que sa compagnie a ecrit (`compagnie`). Un mois qu'il n'a
+/// pas n'a pas ete demande : le lire est un defaut du logiciel, qui nomme le mois.
 pub struct VariablesDUnePaie<'c> {
-    ctx: &'c Contexte,
     compagnie: &'c VariablesDeLaCompagnie,
     /// Le salarie : la cle de sa fiche.
     salarie: IdSalarie,
+    passe: BTreeMap<Mois, R<Arc<PasseDUnMois>>>,
+}
+
+/// CE QUE LE SALARIE A RECU UN MOIS D'AVANT, tel que les calculs le lisent, rempli d'avance (`etats::passe_du_mois`) :
+/// ses paies validees, relues ; ce qui lui a ete verse (ses paies validees, puis celles reprises d'un ancien logiciel
+/// qu'aucune d'elles ne paie aussi) ; celles qui se regularisent (statut ecrit de leur paie qui n'est pas celui d'un
+/// artiste) et celles d'intermittent (un contrat qui n'est pas paye au mois), chacune avec ses versements de rappels.
+/// Chaque lecture garde son refus a elle, et ce qu'elle note au registre du calcul qui la lit.
+pub struct PasseDUnMois {
+    pub(crate) validees: R<Lue<Paie>>,
+    pub(crate) versees: R<Lue<PaieAnterieure>>,
+    pub(crate) regularisees: R<Lue<Paie>>,
+    pub(crate) intermittentes: R<Lue<Paie>>,
+}
+
+/// Une lecture du passe d'un mois : ses paies, et ce que le calcul qui la lit note au registre (`noter_lecture`).
+pub(crate) struct Lue<T> {
+    pub(crate) paies: Vec<T>,
+    pub(crate) notes: Vec<(droit::contexte::CleLue, socle::fichiers::ValeurLue)>,
 }
 
 impl<'c> VariablesDUnePaie<'c> {
@@ -82,18 +114,38 @@ impl<'c> VariablesDUnePaie<'c> {
         &self.salarie
     }
 
-    /// Ce qui a ete verse au salarie en `m` (`etats::paies_du_salarie`). Sa fiche se verifie chez qui lit, a son jour.
+    /// LA LECTURE `vue` DU PASSE DE `m`, qui note ce qu'elle a lu au registre du calcul.
+    fn lue<T: Clone>(&self, m: Mois, vue: impl Fn(&PasseDUnMois) -> &R<Lue<T>>) -> R<Vec<T>> {
+        let passe = self.passe.get(&m).ok_or_else(|| {
+            socle::echec::erreur(
+                socle::echec::Classe::DefautDuLogiciel,
+                format!("Défaut du logiciel : le calcul lit les paies de {} que son panier n'a pas : le signaler au développeur.", m.libelle(socle::mois::Graphie::Accentuee)),
+            )
+        })?;
+        let lue = vue(passe.as_ref().map_err(Clone::clone)?).as_ref().map_err(Clone::clone)?;
+        for (cle, valeur) in &lue.notes {
+            socle::fichiers::noter_lecture(cle, valeur.clone());
+        }
+        Ok(lue.paies.clone())
+    }
+
+    /// Ses paies validees de `m`, relues, sans ses versements (le compteur de conges).
+    pub(crate) fn validees(&self, m: Mois) -> R<Vec<Paie>> {
+        self.lue(m, |p| &p.validees)
+    }
+
+    /// Ce qui a ete verse au salarie en `m`. Sa fiche se verifie chez qui lit, a son jour.
     pub(crate) fn versees(&self, m: Mois) -> R<Vec<PaieAnterieure>> {
-        crate::etats::paies_du_salarie(self.ctx, self.compagnie, m, &self.salarie)
+        self.lue(m, |p| &p.versees)
     }
 
-    /// Ses paies validees de `m` qui se regularisent sur l'annee (`etats::paies_validees_regularisees`).
+    /// Ses paies validees de `m` qui se regularisent sur l'annee, et ses versements de rappels.
     pub(crate) fn regularisees(&self, m: Mois) -> R<Vec<Paie>> {
-        crate::etats::paies_validees_regularisees(self.ctx, self.compagnie, m, &self.salarie)
+        self.lue(m, |p| &p.regularisees)
     }
 
-    /// Ses paies validees d'intermittent de `m` (`etats::paies_validees_intermittentes`).
+    /// Ses paies validees d'intermittent de `m`, et les versements de rappels de ses contrats d'intermittent.
     pub(crate) fn intermittentes(&self, m: Mois) -> R<Vec<Paie>> {
-        crate::etats::paies_validees_intermittentes(self.ctx, self.compagnie, m, &self.salarie)
+        self.lue(m, |p| &p.intermittentes)
     }
 }

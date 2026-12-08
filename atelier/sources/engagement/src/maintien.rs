@@ -645,9 +645,11 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
     let veille = premier.mois_civil().premier_jour().avant(Duree::jours(1))?;
     let salarie = imp.salarie.clone();
     // Le brut que l'employeur a verse au salarie un mois, ses paies validees et importees (`conges::brut_verse`) ; sans
-    // paie, ou d'une paie reprise qui ne dit pas son brut, rien ne se propose.
-    let paie = |mois: Mois| -> R<Result<Montant, IjDePrincipe>> {
-        Ok(match crate::conges::brut_verse(&compagnie.de_la_paie(ctx, &ctx.fiche_de(&salarie)?.id), mois)? {
+    // paie, ou d'une paie reprise qui ne dit pas son brut, rien ne se propose. Le panier de l'arret porte les mois que
+    // chaque montant nomme (`variables::panier`).
+    let panier = |lus: std::collections::BTreeSet<Mois>| -> R<crate::variables::VariablesDUnePaie> { Ok(crate::variables::panier(ctx, compagnie, &ctx.fiche_de(&salarie)?.id, lus)) };
+    let paie = |v: &crate::variables::VariablesDUnePaie, mois: Mois| -> R<Result<Montant, IjDePrincipe>> {
+        Ok(match crate::conges::brut_verse(v, mois)? {
             Some(brut) if brut > Montant::ZERO => Ok(brut),
             Some(_) => Err(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : aucune paie en {}.", mois.libelle(Graphie::Accentuee)))),
             None => Err(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}.", crate::conges::brut_non_dit(mois)))),
@@ -662,14 +664,20 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 Err(pourquoi) => return Ok(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}", pourquoi.phrase))),
             };
             let combien = p.mois;
-            let (mut bruts, mut jour) = (Vec::new(), veille.clone());
+            // Les mois du salaire de principe : celui de la veille de l'arret, et ceux d'avant.
+            let (mut lus, mut jour) = (Vec::new(), veille.clone());
             for _ in 0..combien {
                 let mois = jour.mois_civil();
-                match paie(mois)? {
+                lus.push(mois);
+                jour = mois.premier_jour().avant(Duree::jours(1))?;
+            }
+            let v = panier(lus.iter().copied().collect())?;
+            let mut bruts = Vec::new();
+            for mois in lus {
+                match paie(&v, mois)? {
                     Ok(b) => bruts.push(b),
                     Err(au_releve) => return Ok(au_releve),
                 }
-                jour = mois.premier_jour().avant(Duree::jours(1))?;
             }
             let brute = montant_de_principe(&bruts, smic, p)?;
             Ok(IjDePrincipe::Calculee(IjCalculee {
@@ -693,7 +701,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 Err(pourquoi) => return Ok(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}", pourquoi.phrase))),
             };
             let mois = veille.mois_civil();
-            let brut = match paie(mois)? {
+            let brut = match paie(&panier(std::iter::once(mois).collect())?, mois)? {
                 Ok(b) => b,
                 Err(au_releve) => return Ok(au_releve),
             };
