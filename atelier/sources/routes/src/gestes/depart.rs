@@ -31,7 +31,7 @@ use std::path::{Path, PathBuf};
 use documents::conges_spectacles::{self, ContratDuCertificat};
 use declarations::produire_regularisations::{self as regularisations, Reg};
 use crate::etapes::Moteur;
-use compagnie::pieces_ecrites::{cle_de_piece, journal_des_ecritures, noter_piece_ecrite, refuser_si_partie, EmpreinteNotee};
+use compagnie::pieces_ecrites::{cle_de_piece, journal_des_ecritures, noter_piece_ecrite, refuser_si_partie};
 use droit::contexte::{Contexte, IdSalarie};
 use engagement::numeros::{NumeroContrat, NumeroDeBulletin, NumeroDeCertificat};
 use droit::natures::NumeroDOrdre;
@@ -709,15 +709,10 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         let a_noter = pour == DsnPour::Depot || notee;
         if !(pour == DsnPour::Apercu || notee) || refabriquer_sur(ctx, compagnie, Some(&lu), &f_dsn, le_mois, n.as_ref())?.is_none() {
             // Ce que la DSN de cet etablissement corrige des mois passes : elle le dit a son depot.
-            let portees = declarations::produire_regularisations::versions_portees(ctx, &lu.regs, match n.as_ref() {
+            let portees = versions_portees(ctx, &lu.regs, match n.as_ref() {
                 Some(x) => x,
                 None => fiche.nic.exigee("nic")?,
             })?;
-            // La ligne du journal de son depot les emporte en sa forme (`envois::journal::Version`).
-            let portees: Vec<envois::journal::Version> = portees
-                .iter()
-                .map(|p| envois::journal::Version { salarie: p.salarie.clone(), numero: p.numero.clone(), version: p.version, mois: Some(p.mois) })
-                .collect();
             let forme = Forme { type_dsn, ordre, etablissement: n, constitution: ctx.aujourdhui, remplacee_versait_pas };
             a_ecrire.push((f_dsn.clone(), fabriquer_du_present(ctx, compagnie, &lu, mois, &forme)?, portees, a_noter));
         }
@@ -728,12 +723,13 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         for (f, fabriquee, _, _) in &a_ecrire {
             declarations::dsn::ecrire(&fabriquee.texte, f).map_err(|m| m.reclasser(Classe::Disque))?;
         }
-        // La paie que chaque DSN notee declare : l'ecran dira si elle change avant l'envoi ; et ce que son en-tete porte.
-        // L'apercu ne note que le fichier deja note qu'il refait : un mois qu'aucune DSN n'a ecrit ne l'est pas par lui.
+        // Les bulletins que chaque DSN notee porte : l'ecran dira si ceux du mois changent avant l'envoi ; et ce que son
+        // en-tete porte. L'apercu ne note que le fichier deja note qu'il refait : un mois qu'aucune DSN n'a ecrit ne l'est
+        // pas par lui.
         if a_ecrire.iter().any(|(_, _, _, a_noter)| *a_noter) {
-            let empreinte = m.empreinte_saisie_avec(le_mois, || Ok(Moteur::portees(&lu.regs)))?;
+            let bulletins = engagement::etats::bulletins_du_mois(ctx, compagnie, le_mois, &departs)?.faits;
             for (f, fabriquee, portees, _) in a_ecrire.into_iter().filter(|(_, _, _, a_noter)| *a_noter) {
-                noter_piece_ecrite(&ctx.racine, &cle_de_piece(&f), empreinte.clone().map(EmpreinteNotee::Saisie), Some(portees), Some(fabriquee.trace))?;
+                noter_piece_ecrite(&ctx.racine, &cle_de_piece(&f), None, Some(bulletins.clone()), Some(portees), Some(fabriquee.trace))?;
             }
         }
     }
@@ -938,14 +934,24 @@ fn exiges_des_bulletins<'a>(ent: &droit::fiche::ChampsEntreprise, paies: impl It
     }
 }
 
+/// CE QUE LA DSN DE L'ETABLISSEMENT `nic` CORRIGE DES MOIS PASSES, parmi les corrections `regs`
+/// (`produire_regularisations::versions_portees`), dans la forme que la ligne du journal de son depot emporte
+/// (`envois::journal::Version`) et que sa note garde (`pieces_ecrites::PieceNotee`).
+pub(crate) fn versions_portees(ctx: &Contexte, regs: &[Reg], nic: &Nic) -> R<Vec<envois::journal::Version>> {
+    Ok(regularisations::versions_portees(ctx, regs, nic)?
+        .into_iter()
+        .map(|p| envois::journal::Version { salarie: p.salarie, numero: p.numero, version: p.version, mois: Some(p.mois) })
+        .collect())
+}
+
 /// LES BULLETINS DE `mois` QUI NE SONT PAS ENCORE FABRIQUES, au depot de sa DSN (Leandre : « Quand on fabrique la DSN,
 /// on ferme aussi le mois, c'est-a-dire qu'on fabrique aussi tous les bulletins par le meme geste ») : ceux des salaries
-/// dont une page du mois, telle qu'elle est ecrite, attend son bulletin (`engagement::etats::bulletins_qui_manquent`,
-/// sans rien calculer). Ils se fabriquent par `fabriquer_documents`, dans le brouillon du geste ; la DSN se fabrique
+/// dont une page du mois, telle qu'elle est ecrite, attend son bulletin (`engagement::etats::bulletins_du_mois`, sans
+/// rien calculer). Ils se fabriquent par `fabriquer_documents`, dans le brouillon du geste ; la DSN se fabrique
 /// ensuite depuis les paies ecrites. Rend les avertissements de leur fabrication.
 fn fabriquer_les_bulletins_qui_manquent(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, qui: &str) -> R<Vec<String>> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let cles = engagement::etats::bulletins_qui_manquent(ctx, compagnie, mois, &departs)?;
+    let cles = engagement::etats::bulletins_du_mois(ctx, compagnie, mois, &departs)?.manquent;
     if cles.is_empty() {
         return Ok(Vec::new());
     }

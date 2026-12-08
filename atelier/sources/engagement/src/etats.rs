@@ -1535,36 +1535,6 @@ pub fn phrase_deja_payee_ici(mois: Mois, de: Option<&str>, g: Graphie) -> String
     format!("{}{} est déjà payé dans ce logiciel", mois.libelle(g), de)
 }
 
-/// L'empreinte des paies validees de `mois`, toutes, ce que la DSN du mois declare (`routes::etapes`, l'empreinte de la
-/// saisie d'une DSN ecrite) : ecrites, ou calculees pour un chapitre sans page de l'ancienne forme
-/// (`Valide::sans_page`) ; ce qui ne se lit pas se refuse.
-pub fn empreinte_des_paies_validees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<socle::fichiers::Empreinte> {
-    let valides = engagements_valides_du_mois(&*stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, mois, None, compagnie.validation())?;
-    let ecrites: Vec<Option<Arc<PaieEcrite>>> = valides
-        .iter()
-        .map(|(_, v)| match v.paie_ecrite(&ctx.racine, mois)? {
-            Some(p) => Ok(Some(p)),
-            None => v.sans_page(mois).map(|()| None),
-        })
-        .collect::<R<_>>()?;
-    let a_calculer: Vec<RangDansLeMois> = valides.iter().zip(&ecrites).filter(|(_, p)| p.is_none()).map(|((i, _), _)| *i).collect();
-    let mut calculees = match a_calculer.is_empty() {
-        true => Vec::new(),
-        false => calculer_les_rangs(ctx, compagnie, mois, &a_calculer)?,
-    }
-    .into_iter();
-    let paies = ecrites
-        .into_iter()
-        .map(|p| match p {
-            Some(p) => Ok(p),
-            None => calculees.next().map(Arc::new).ok_or_else(|| refus("le calcul du mois n'a pas cette paie")),
-        })
-        .collect::<R<Vec<_>>>()?;
-    // Chaque paie, et le compteur de conges avant son mois.
-    let lues: Vec<(&FormeDePaie<Avis>, &Option<crate::conges::Avant>)> = paies.iter().map(|p| (&p.paie, &p.conges_avant)).collect();
-    Ok(socle::fichiers::Empreinte::des_octets(socle::ecriture::json_en_ligne(&lues).as_bytes()))
-}
-
 /// Les numeros des etats d'une validation deja pris (`EnValidation::numero`) : chaque etat en prend un neuf, qu'aucun
 /// autre ne reprend.
 static ETATS_DE_LA_VALIDATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
@@ -1763,34 +1733,51 @@ pub fn numeros_des_documents(ctx: &Contexte, mois: Mois, departs: &Departs) -> R
         .collect()
 }
 
-/// LES SALARIES DE `mois` DONT UN BULLETIN MANQUE, lus sur les pages telles qu'elles sont ecrites, sans rien calculer :
-/// un engagement valide dont la page du mois n'est pas ecrite, ou l'est sans numero de bulletin et paie quelque chose
-/// (`PaieEcrite::sans_paie`) ; un versement de rappels valide sans numero de bulletin.
-pub fn bulletins_qui_manquent(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs) -> R<Vec<IdSalarie>> {
-    let mut cles: Vec<IdSalarie> = Vec::new();
-    let mut garder = |c: Option<&IdSalarie>| {
-        if let Some(c) = c.filter(|c| !cles.contains(c)) {
-            cles.push(c.clone());
+/// LES BULLETINS DE `mois`, lus sur les pages telles qu'elles sont ecrites, sans rien calculer (`bulletins_du_mois`) :
+/// ceux qui sont faits, et les salaries dont un bulletin manque.
+#[derive(Debug, Clone, Default)]
+pub struct BulletinsDuMois {
+    /// Le numero de chaque bulletin fait, rectificatifs compris, dans l'ordre des numeros.
+    pub faits: Vec<crate::numeros::NumeroDeBulletin>,
+    /// Les salaries dont un bulletin manque : un engagement valide dont la page du mois n'est pas ecrite (ou l'est de son
+    /// refus), ou l'est sans numero de bulletin et paie quelque chose (`PaieEcrite::sans_paie`) ; un versement de rappels
+    /// valide sans numero de bulletin.
+    pub manquent: Vec<IdSalarie>,
+}
+
+/// Les bulletins de `mois` (`BulletinsDuMois`) : ce que la DSN du mois porte, et ce qui manque pour qu'elle se fasse.
+pub fn bulletins_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs) -> R<BulletinsDuMois> {
+    let mut b = BulletinsDuMois::default();
+    let mut manque = |c: Option<&IdSalarie>| {
+        if let Some(c) = c.filter(|c| !b.manquent.contains(c)) {
+            b.manquent.push(c.clone());
         }
     };
+    let mut faits = Vec::new();
     for e in tels_qu_ecrits(ctx, mois, departs)? {
         let Some(v) = e.valide() else { continue };
         // Un chapitre refuse n'a pas de bulletin : sa fabrication refusera en le nommant.
-        let manque = match v.paie_ecrite(&ctx.racine, mois) {
-            Ok(p) => p.is_none_or(|p| p.bulletin.is_none() && !p.sans_paie()),
-            Err(e) if e.dit_un_manque() => true,
+        match v.paie_ecrite(&ctx.racine, mois) {
+            Ok(Some(p)) => match &p.bulletin {
+                Some(n) => faits.push(n.clone()),
+                None if p.sans_paie() => {}
+                None => manque(v.objet.carte().salarie.as_ref()),
+            },
+            Ok(None) => manque(v.objet.carte().salarie.as_ref()),
+            Err(e) if e.dit_un_manque() => manque(v.objet.carte().salarie.as_ref()),
             Err(e) => return Err(e),
-        };
-        if manque {
-            garder(v.objet.carte().salarie.as_ref());
         }
     }
     for (salarie, _, v) in compagnie.versements_du_mois(mois)? {
-        if v.valide.is_some_and(|f| f.bulletin.is_none()) {
-            garder(Some(&salarie));
+        match v.valide.as_ref().map(|f| f.bulletin.clone()) {
+            Some(Some(n)) => faits.push(n),
+            Some(None) => manque(Some(&salarie)),
+            None => {}
         }
     }
-    Ok(cles)
+    faits.sort();
+    b.faits = faits;
+    Ok(b)
 }
 
 /// Ce qu'une paie ecrite porte des documents partis d'elle.

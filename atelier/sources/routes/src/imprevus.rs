@@ -2711,7 +2711,7 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     })?;
     // Il se note au journal des pieces ecrites une fois range (en vrac, ou dans l'archive de l'exercice), avec ce que son
     // en-tete porte.
-    compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&cible), None, None, Some(trace))?;
+    compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&cible), None, None, None, Some(trace))?;
     if let Some(b) = brouillon {
         b.ecrire()?;
     }
@@ -2860,7 +2860,7 @@ pub(crate) fn signaler_l_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     })?;
     // Il se note au journal des pieces ecrites une fois range (en vrac, ou dans l'archive de l'exercice), avec ce que son
     // en-tete porte.
-    compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&cible), None, None, Some(trace))?;
+    compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&cible), None, None, None, Some(trace))?;
     let cible = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &cible)?;
     let fait = match c.nature {
         NatureSignalement::Arret => "Signalement d'arrêt écrit. Rien n'est parti.",

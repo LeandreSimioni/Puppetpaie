@@ -203,7 +203,7 @@ pub fn ecrire(
 /// porte, une fois ranges dans les sorties de leur mois (en vrac, ou dans l'archive de l'exercice d'une annee close).
 pub fn noter(ctx: &Contexte, fichiers: &[(PathBuf, TraceDeLaDsn)]) -> R<()> {
     for (f, trace) in fichiers {
-        crate::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &crate::pieces_ecrites::cle_de_piece(f), None, None, Some(trace.clone()))?;
+        crate::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &crate::pieces_ecrites::cle_de_piece(f), None, None, None, Some(trace.clone()))?;
     }
     Ok(())
 }

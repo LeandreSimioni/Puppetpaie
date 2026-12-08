@@ -1134,18 +1134,6 @@ fn emportes_a_refaire(
     Ok(emportes != presents)
 }
 
-/// UNE CORRECTION PORTEE, telle que l'empreinte de la saisie la retient (`Moteur::portees`) : le mois corrige, le
-/// salarie, le contrat et la version. Elle s'ecrit en liste.
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct Portee(Mois, String, Option<NumeroContrat>, engagement::stock::VersionDeLEngagement);
-
-/// Ce dont l'empreinte d'une saisie qui porte des corrections se calcule (`Moteur::empreinte_saisie_avec`).
-#[derive(Serialize)]
-struct SaisieEtCorrections<'a> {
-    saisie: &'a Empreinte,
-    corrections: &'a [Portee],
-}
-
 /// L'ORDRE DES FICHIERS DEPOSABLES D'UN MOIS (`fichiers_deposables`), le meme partout : plus jamais la date de
 /// modification du fichier, que deux machines -- ou deux rejeux -- ne donnent pas pareille.
 /// - Les DSN : D'ABORD LA MENSUELLE (nature 01 ; un etablissement par fichier, le principal `DSN_<Mois>.dsn` avant les
@@ -2249,33 +2237,6 @@ impl<'a> Moteur<'a> {
 
     // ----------------------------------------------------- l'annule-et-remplace
 
-    /// `empreinte_saisie` : ce que la DSN du mois declare, resume en 16 caracteres -- les paies validees du mois
-    /// (`engagement::etats::empreinte_des_paies_validees` : un brouillon n'y est pas, la DSN ne le declare pas), et la
-    /// version de chaque engagement d'un mois passe dont elle porte la correction
-    /// (`produire_regularisations::regularisations_pour`) : une correction validee apres l'ecriture du fichier le rend
-    /// perime comme une paie du mois qui change. `None` si rien ne se lit ni ne se corrige.
-    pub(crate) fn empreinte_saisie(&self, mois: Mois) -> R<Option<EmpreinteCourte>> {
-        let departs = self.departs()?;
-        self.empreinte_saisie_avec(mois, || declarations::produire_regularisations::regularisations_pour(self.ctx, self.compagnie, mois, &departs).map(|r| Self::portees(&r)))
-    }
-
-    /// `empreinte_saisie`, sur les corrections portees que `portees` lit (`Moteur::portees`) : la fabrication de la DSN,
-    /// qui les a deja lues, les passe.
-    pub(crate) fn empreinte_saisie_avec(&self, mois: Mois, portees: impl FnOnce() -> R<Vec<Portee>>) -> R<Option<EmpreinteCourte>> {
-        let vue = engagement::etats::empreinte_des_paies_validees(self.ctx, self.compagnie, mois)?;
-        let portees = portees()?;
-        if portees.is_empty() {
-            return Ok(Some(vue.courte()));
-        }
-        let ecrite = socle::ecriture::json_trie(&SaisieEtCorrections { saisie: &vue, corrections: &portees });
-        Ok(Some(Empreinte::des_octets(ecrite.as_bytes()).courte()))
-    }
-
-    /// Ce que l'empreinte de la saisie retient de chaque correction portee (`Portee`).
-    pub(crate) fn portees(regs: &[declarations::produire_regularisations::Reg]) -> Vec<Portee> {
-        regs.iter().map(|r| Portee(r.mois, r.apres.salarie.id.to_string(), r.apres.engagement.numero.clone(), r.version)).collect()
-    }
-
     /// `limite` : le dernier jour ou un annule-et-remplace est admis, jusqu'a minuit : la veille de l'echeance de depot
     /// (`echeance_dsn::Echeance::veille`, reportee comme elle).
     pub(crate) fn limite(&self, mois: Mois) -> R<Jour> {
@@ -2427,20 +2388,28 @@ impl<'a> Moteur<'a> {
         Ok(out)
     }
 
-    /// `paie_changee_depuis_l_ecriture` : `None` si le fichier declare la paie
-    /// d'aujourd'hui, sinon POURQUOI. Le journal des ecritures (`compagnie::pieces_ecrites`) se lit tel qu'il est.
+    /// `paie_changee_depuis_l_ecriture` : `None` si la DSN mensuelle `fichier` de `le_mois` declare la paie
+    /// d'aujourd'hui, sinon POURQUOI. Elle la declare tant que les bulletins du mois sont ceux qu'elle porte, compares par
+    /// valeur, sans qu'aucun ne manque (`engagement::etats::bulletins_du_mois`) : une paie qui change perd son bulletin, et
+    /// le suivant est un autre ; et tant qu'elle corrige des mois passes les memes versions (`depart::versions_portees`) :
+    /// une correction validee apres l'ecriture du fichier le rend perime comme une paie du mois qui change. Une note qui ne
+    /// dit pas ses bulletins ou son etablissement (ecrite avant de les noter) est a refaire. Le journal des ecritures
+    /// (`compagnie::pieces_ecrites`) se lit tel qu'il est.
     pub(crate) fn paie_changee_depuis_l_ecriture(&self, le_mois: Mois, fichier: &Path) -> R<Option<String>> {
-        use compagnie::pieces_ecrites::{piece_notee, EmpreinteNotee};
-        let note = piece_notee(self.racine(), fichier)?;
-        if let Some((n, EmpreinteNotee::Saisie(notee))) = note.as_ref().and_then(|n| Some((n, n.empreinte_saisie.as_ref()?))) {
-            if self.empreinte_saisie(le_mois)?.as_ref() != Some(notee) {
-                return Ok(Some(format!("l'engagement a changé depuis que ce fichier a été écrit (le {})", n.quand.dit())));
-            }
-            return Ok(None);
+        // SANS NOTE, LE MOTEUR NE SAIT PAS : il ne compare pas les dates des fichiers. Une fictive livree, decompressee
+        // chez un visiteur, a des dates de fichier qui ne disent rien de l'ordre ou elle a ete ecrite.
+        let Some(n) = compagnie::pieces_ecrites::piece_notee(self.racine(), fichier)? else { return Ok(None) };
+        let changee = Some(format!("l'engagement a changé depuis que ce fichier a été écrit (le {})", n.quand.dit()));
+        let (Some(portes), Some(trace)) = (n.bulletins.as_ref(), n.dsn.as_ref()) else { return Ok(changee) };
+        let departs = self.departs()?;
+        let du_mois = engagement::etats::bulletins_du_mois(self.ctx, self.compagnie, le_mois, &departs)?;
+        if !du_mois.manquent.is_empty() || du_mois.faits != *portes {
+            return Ok(changee);
         }
-        // SANS EMPREINTE NOTEE, LE MOTEUR NE SAIT PAS : il ne compare plus les dates des fichiers. Une fictive
-        // livree, decompressee chez un visiteur, a des dates de fichier qui ne disent rien de l'ordre ou elle a ete ecrite,
-        // et chacun de ses mois se disait « paie changee ».
+        let regs = declarations::produire_regularisations::regularisations_pour(self.ctx, self.compagnie, le_mois, &departs)?;
+        if n.versions_portees.as_ref() != Some(&crate::gestes::depart::versions_portees(self.ctx, &regs, &trace.etablissement)?) {
+            return Ok(changee);
+        }
         Ok(None)
     }
 
