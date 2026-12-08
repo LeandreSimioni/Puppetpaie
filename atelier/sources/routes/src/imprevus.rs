@@ -895,51 +895,51 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::ArretEnregistrer => {
             let c: ChargeArretEnregistrer = charge.lire()?;
             let mut r = arret_enregistrer(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
             r.encore = EncoreAppele::de(&r.arret);
             en_json(r)
         }
         Route::ArretReprise => {
             let c: ChargeArretReprise = charge.lire()?;
             let mut r = arret_reprise(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
             en_json(r)
         }
         Route::ArretOublier => {
             let c: ChargeArretOublier = charge.lire()?;
             let mut r = arret_oublier(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
             en_json(r)
         }
         Route::ArretIndemnites => {
             let c: ChargeArretIndemnites = charge.lire()?;
             let mut r = arret_indemnites(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
             en_json(r)
         }
         Route::ArretProlonger => {
             let c: ChargeArretProlonger = charge.lire()?;
             let mut r = arret_prolonger(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.dernier_jour, &mut r.phrase)?;
             en_json(r)
         }
         Route::SuspensionEnregistrer => {
             let c: ChargeSuspensionEnregistrer = charge.lire()?;
             let mut r = suspension_enregistrer(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase)?;
             r.encore = EncoreAppele::de(&r.suspension);
             en_json(r)
         }
         Route::SuspensionModifier => {
             let c: ChargeSuspensionModifier = charge.lire()?;
             let mut r = suspension_modifier(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase)?;
             en_json(r)
         }
         Route::SuspensionOublier => {
             let c: ChargeSuspensionOublier = charge.lire()?;
             let mut r = suspension_oublier(ctx, compagnie, &c)?;
-            regulariser(ctx, compagnie, &c.salarie, &mut r.phrase)?;
+            regulariser(ctx, compagnie, &c.salarie, c.debut, &mut r.phrase)?;
             en_json(r)
         }
         Route::FinContratDocuments => en_json(fin_contrat_documents(ctx, compagnie, charge.lire()?)?),
@@ -947,16 +947,17 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
-/// APRES L'ECRITURE D'UN IMPREVU : les engagements du salarie qui ont une paie ecrite se revalident
-/// (`engagement::etats::apres_un_imprevu`) ; une paie partie qui change suit le chemin de toute correction d'un mois parti,
-/// et la phrase dit ce qu'il entraine, avec les mots de « Modifier l'engagement »
-/// (`crate::engagement::ce_que_le_changement_entraine`).
-fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &SalarieDesigne, phrase: &mut Phrase) -> R<()> {
+/// APRES L'ECRITURE D'UN IMPREVU : les engagements du salarie qui ont une paie ecrite d'un mois que l'imprevu touche
+/// (`range_le` : le jour qui le range dans le magasin, `imprevus::jour_de_rangement`, que la charge dit ; ce mois-la et
+/// les suivants) se revalident (`engagement::etats::apres_un_imprevu`) ; une paie partie qui change suit le chemin de
+/// toute correction d'un mois parti, et la phrase dit ce qu'il entraine, avec les mots de « Modifier l'engagement »
+/// (`crate::engagement::ce_que_le_changement_entraine`). Une paie qui attend se dit partie ou non, telle qu'elle est.
+fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &SalarieDesigne, range_le: Jour, phrase: &mut Phrase) -> R<()> {
     use engagement::etats::Revalidation;
     let cle = cle_du_nom(ctx, salarie)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let mut dit = Vec::new();
-    for x in engagement::etats::apres_un_imprevu(ctx, compagnie, &cle, &departs)? {
+    for x in engagement::etats::apres_un_imprevu(ctx, compagnie, &cle, Mois::du_jour(&range_le), &departs)? {
         match x {
             Revalidation::Changee(v) => {
                 let lignes = crate::engagement::ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
@@ -964,7 +965,9 @@ fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &Sal
                     dit.push(format!("La paie partie change : {}.", lignes.join(", ")));
                 }
             }
-            Revalidation::Attend(_, refus) => dit.push(format!("La paie partie attend : {}", refus.phrase)),
+            Revalidation::Attend(_, partie, refus) => {
+                dit.push(format!("{} : {}", if partie { "La paie partie attend" } else { "La paie attend" }, refus.phrase))
+            }
         }
     }
     if !dit.is_empty() {

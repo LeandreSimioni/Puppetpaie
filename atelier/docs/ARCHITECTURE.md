@@ -2872,16 +2872,18 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   revalidation. Un chapitre dont la paie n'est pas écrite se lit calculé avec les chiffres du jour, en mémoire, sans
   rien écrire (`etats::Valide::paie`, `etats::validees_du_mois`) ; sa paie s'écrit à la fabrication des documents de
   son mois, dans le brouillon du geste, posé une fois ses refus passés : c'est le seul endroit qui l'écrit
-  (`etats::ecrire_les_paies_du_mois`, appelé par `gestes::depart::fabriquer_documents` et par les papiers et le
-  signalement d'une fin de contrat, pour leur salarié). La DSN n'écrit aucune paie : à son dépôt, les bulletins du
+  (`etats::ecrire_les_paies_du_mois`, appelé par `gestes::depart::fabriquer_documents`, par les papiers et le
+  signalement d'une fin de contrat, pour leur salarié, et par le contrat ou l'avenant qui part à la signature, pour les
+  mois du contrat : Léandre, 08/12/2026, le contrat est un document du salarié ; l'avenant suivant relit la paie que la
+  version partie a écrite, `etats::paie_ecrite_relue`). La DSN n'écrit aucune paie : à son dépôt, les bulletins du
   mois qui ne sont pas encore fabriqués se fabriquent d'abord, dans le même geste (Léandre : « Quand on fabrique la DSN,
   on ferme aussi le mois, c'est-à-dire qu'on fabrique aussi tous les bulletins par le même geste »), et elle se fabrique
   depuis les paies écrites ; son aperçu ne fabrique aucun bulletin et ne note rien (`gestes::depart::DsnPour`). Rien ne
   recalcule une paie écrite à la lecture, ni un taux de PAS reçu, ni une règle, ni un autre engagement du salarié, ni
   la saisie d'un mois. Pour la changer, on rouvre l'engagement, on le modifie, on le revalide : la revalidation refait
   ses paies écrites, et n'en efface aucune d'un mois qui reste son chapitre ; une paie partie suit le rectificatif et la
-  DSN qui annule et remplace. Un imprévu saisi après revalide de même chaque engagement du salarié dont une paie
-  écrite ne tient plus devant ses imprévus (`etats::apres_un_imprevu`), et le report des congés suit chaque paie écrite
+  DSN qui annule et remplace. Un imprévu saisi après revalide de même chaque engagement du salarié qui a une paie
+  écrite dans un mois que l'imprévu touche (`etats::apres_un_imprevu`), et le report des congés suit chaque paie écrite
   d'après, des seuls mois écrits du salarié (`etats::reporter`).
 - **Modifier…** (route `modifier-engagement`) écrit ses `changements` sur la carte d'un engagement validé et le
   revalide. Si ce qui est parti le demande, la route rend un avertissement et n'écrit rien sans `confirme` ; la

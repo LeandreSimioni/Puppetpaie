@@ -2825,16 +2825,19 @@ pub enum Revalidation {
     /// Une paie a change : l'ecart d'une paie partie se regularise
     /// (`a_refaire` : le bulletin rectificatif, la DSN qui le porte).
     Changee(Valide),
-    /// La paie partie ne se calcule pas encore (une indemnite a dire...) : qui, et le refus du calcul. Rien n'est ecrit
-    /// pour lui ; la revalidation se refait au geste suivant sur l'imprevu.
-    Attend(String, Echec),
+    /// La paie ecrite ne se calcule pas encore (une indemnite a dire...) : qui, si l'une de ses paies que l'imprevu
+    /// touche est partie (ses documents), et le refus du calcul. Rien n'est ecrit pour lui ; la revalidation se refait au
+    /// geste suivant sur l'imprevu.
+    Attend(String, bool, Echec),
 }
 
 /// UN IMPREVU CHANGE APRES L'ECRITURE DU MOIS (un arret saisi, ses indemnites corrigees, une absence) : chaque engagement
-/// valide de `salarie` dont une paie ecrite ne tient plus a ses imprevus (`imprevus_tiennent`) se revalide (`valider`),
-/// comme une modification, dans son brouillon : sa paie ecrite se refait comme a toute revalidation (`paies_a_valider`),
-/// et une paie partie se refait si ses imprevus ont change. Un engagement dont les paies ecrites tiennent ne se revalide
-/// pas ; un mois dont la paie n'est pas ecrite se lit calcule : il voit l'imprevu sans rien refaire. Si un chiffre
+/// valide de `salarie` qui a une paie ecrite d'un mois que l'imprevu touche, `depuis` (le mois ou l'imprevu se range,
+/// `imprevus::jour_de_rangement`) et apres (une paie d'apres compte les arrets des douze mois qui la precedent), et dont
+/// l'une de ces paies ne tient plus a ses imprevus (`imprevus_tiennent`), se revalide (`valider`), comme une
+/// modification, dans son brouillon : sa paie ecrite se refait comme a toute revalidation (`paies_a_valider`), et une
+/// paie partie se refait si ses imprevus ont change. Un engagement dont les paies ecrites sont d'avant `depuis` ne se
+/// revalide pas ; un mois dont la paie n'est pas ecrite se lit calcule : il voit l'imprevu sans rien refaire. Si un chiffre
 /// d'une paie partie change,
 /// l'engagement prend une version nouvelle, la version d'avant garde ce qui est parti, et l'ecart suit le chemin de
 /// toute correction d'un mois parti (un bulletin rectificatif verse avec une paie suivante ; la DSN du mois tant que
@@ -2842,7 +2845,7 @@ pub enum Revalidation {
 /// repris d'un ancien logiciel qui continue ici se revalide comme les autres : ses mois repris ne sont pas les siens
 /// (`Objet::importe_seul`), seuls ses mois payes ici se refont. Rend les engagements dont une paie a change, et ceux qui
 /// attendent.
-pub fn apres_un_imprevu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, departs: &Departs) -> R<Vec<Revalidation>> {
+pub fn apres_un_imprevu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, depuis: Mois, departs: &Departs) -> R<Vec<Revalidation>> {
     let mut out = Vec::new();
     for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
         if !o.est_valide() || o.est_non_actif() || o.importe_seul() || o.carte().salarie.as_ref() != Some(salarie) {
@@ -2850,7 +2853,7 @@ pub fn apres_un_imprevu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, sala
         }
         let avant = crate::paies::presentes(&ctx.racine, &o)?;
         let mut tiennent = true;
-        for f in avant.values() {
+        for f in avant.range(depuis..).map(|(_, f)| f) {
             if !imprevus_tiennent(ctx, compagnie, f)? {
                 tiennent = false;
                 break;
@@ -2869,7 +2872,10 @@ pub fn apres_un_imprevu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, sala
                     out.push(Revalidation::Changee(v));
                 }
             }
-            Err(m) => out.push(Revalidation::Attend(qui_de(ctx, &o), m)),
+            Err(m) => {
+                let partie = avant.range(depuis..).any(|(m, _)| documents_partis(ses_departs(&o, departs), *m).is_some());
+                out.push(Revalidation::Attend(qui_de(ctx, &o), partie, m))
+            }
         }
     }
     Ok(out)
@@ -3752,18 +3758,6 @@ pub fn paie_ecrite_relue(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: 
     let Some(ecrite) = paie_ecrite_de_la_version(&ctx.racine, o, version, mois)? else { return Ok(None) };
     let eng = crate::Engagement::de_sa_forme(&ecrite.paie.engagement, crate::qui_de(&ecrite.fiches.paie.fiche.champs)?);
     relire::paie_sur_ses_fiches(ctx, compagnie, eng, &ecrite.paie, &ecrite.fiches).map(Some)
-}
-
-/// LA PAIE DE `mois` DE LA VERSION `version` DE `o` QUI NE L'A PAS ECRITE (ce mois n'etait pas encore un chapitre ecrit
-/// quand elle a ete remplacee) : comme tout chapitre dont la paie n'est pas ecrite, elle se lit calculee avec les
-/// chiffres du jour, depuis la saisie de cette version et elle seule, sans rien ecrire (`Valide::paie`). `None` si cette
-/// version ne touche pas ce mois.
-pub fn paie_calculee_de_la_version(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, version: stock::Version, mois: Mois) -> R<Option<Paie>> {
-    let Some(vue) = vue_de_la_version(o, version, mois, &ctx.lu.catalogues)? else { return Ok(None) };
-    let ctx = &ctx.du_mois(mois)?;
-    let taux_cachet = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?.and_then(|d| d.taux_cachet);
-    let data = crate::saisie::VueDuMois { mois, taux_cachet, engagements: vec![vue] };
-    Ok(crate::charger_donnees(ctx, compagnie, &data, crate::LectureDesCartes::Saisie)?.paies.pop())
 }
 
 /// LA PAIE DECLAREE de `mois` : celle que la version sur laquelle la derniere DSN qui a declare ce mois est partie a
