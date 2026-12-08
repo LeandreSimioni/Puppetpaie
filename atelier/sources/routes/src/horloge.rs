@@ -179,6 +179,7 @@ fn est_une_erreur_d_operation(e: &Echec) -> bool {
                 | Classe::SaisieIncomplete
                 | Classe::ExerciceClos
                 | Classe::BaremeSansValeur
+                | Classe::ChapitreARecalculer
         )
     )
 }

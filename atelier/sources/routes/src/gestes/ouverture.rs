@@ -1044,10 +1044,11 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     }
 
     // APRES UNE MISE A JOUR, LE LIVRE SE ROUVRE UNE FOIS (`rouvrir_le_livre`), avant que l'horloge d'une fictive ne joue :
-    // une version qui manque a la trace, ou qui differe de celle du logiciel, le demande. Un echec n'ecrit rien et laisse
-    // la version d'avant : le passage suivant recommence.
+    // une version qui manque a la trace, ou qui differe de celle du logiciel, le demande. Le salarie qui echoue n'ecrit
+    // rien, se dit en incident, et laisse la version d'avant : le passage suivant le recommence ; les autres sont ecrits.
     match rouvrir_le_livre(ctx, r.version.as_ref()) {
-        Ok(Some(v)) => r.version = Some(v),
+        Ok(Some((v, echecs))) if echecs.is_empty() => r.version = Some(v),
+        Ok(Some((_, echecs))) => r.incidents.extend(echecs.iter().map(|e| format!("Paies à recalculer après la mise à jour : {}", nomme(&ctx.racine, e)))),
         Ok(None) => {}
         Err(e) => r.incidents.push(format!("Paies à recalculer après la mise à jour : {}", nomme(&ctx.racine, &e))),
     }
@@ -1210,16 +1211,17 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
 
 /// LE LIVRE ROUVERT APRES UNE MISE A JOUR : si la version du logiciel (`compagnie::maj::courante`) n'est pas `deja`,
 /// celle qui l'a rouvert la derniere fois, chaque chapitre a venir se recalcule
-/// (`engagement::etats::apres_une_mise_a_jour`) ; rend la version a noter, `None` s'il n'y avait rien a faire.
-fn rouvrir_le_livre(ctx: &Contexte, deja: Option<&compagnie::maj::VersionDuLogiciel>) -> R<Option<compagnie::maj::VersionDuLogiciel>> {
+/// (`engagement::etats::apres_une_mise_a_jour`) ; rend la version a noter et le refus de chaque salarie qui a echoue,
+/// `None` s'il n'y avait rien a faire.
+fn rouvrir_le_livre(ctx: &Contexte, deja: Option<&compagnie::maj::VersionDuLogiciel>) -> R<Option<(compagnie::maj::VersionDuLogiciel, Vec<socle::echec::Echec>)>> {
     let courante = compagnie::maj::courante(&compagnie::maj::dossier_installe()?)?;
     if deja == Some(&courante) {
         return Ok(None);
     }
     let variables = engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs)?;
-    Ok(Some(courante))
+    let echecs = engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs)?;
+    Ok(Some((courante, echecs)))
 }
 
 /// `sauvegarde_seule` : la seconde moitie de la veille. La copie de developpement et la compagnie fictive ne sauvegardent pas

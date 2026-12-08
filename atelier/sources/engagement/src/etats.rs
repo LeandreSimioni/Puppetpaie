@@ -237,7 +237,7 @@ impl Valide {
     pub fn paie(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, i: RangDansLeMois) -> R<Paie> {
         socle::compteurs::compter(socle::compteurs::Compteur::PaiesValideesRelues);
         let mois = data.mois;
-        let x = self.paie_ecrite(&ctx.racine, mois)?.ok_or_else(|| socle::fichiers::absent(&format!("page de {}", mois)))?;
+        let x = self.paie_ecrite(&ctx.racine, mois)?.ok_or_else(|| page_a_recalculer(mois))?;
         let une = relire::saisie_d_un_engagement(data, i)?;
         Ok(paie_sur_son_ecrite(relire::paies(ctx, compagnie, &une, &[&x.paie])?.pop().ok_or_else(|| socle::echec::paie_illisible("paie"))?, &x))
     }
@@ -1136,7 +1136,17 @@ pub(crate) fn passe_du_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
 /// LA PAIE DU MOIS DE L'ENGAGEMENT VALIDE `v`, telle qu'elle est ecrite, ou son refus : le refus ecrit de son chapitre,
 /// ou sa page qui manque.
 fn ecrite(ctx: &Contexte, mois: Mois, v: &Valide) -> R<Arc<PaieEcrite>> {
-    v.paie_ecrite(&ctx.racine, mois)?.ok_or_else(|| socle::fichiers::absent(&format!("page de {}", mois)))
+    v.paie_ecrite(&ctx.racine, mois)?.ok_or_else(|| page_a_recalculer(mois))
+}
+
+/// LA PAGE QUI MANQUE A UN CHAPITRE : celui d'une validation de l'ancienne forme, que la marche d'apres la mise a jour
+/// (`apres_une_mise_a_jour`) n'a pas encore ecrit. Son refus reste sur ce chapitre (`Echec::refuse_un_chapitre`) : la
+/// compagnie se lit, et les autres paies du mois partent.
+fn page_a_recalculer(mois: Mois) -> Echec {
+    socle::echec::erreur(
+        socle::echec::Classe::ChapitreARecalculer,
+        format!("Paie de {} : pas encore recalculée depuis la mise à jour du logiciel. Ouvrez le logiciel pour la recalculer.", mois.libelle(socle::mois::Graphie::Accentuee)),
+    )
 }
 
 /// La paie ecrite `e` se regularise-t-elle sur l'annee ? Le statut que son calcul a lu, ecrit avec elle
@@ -2804,8 +2814,10 @@ pub fn rouvrir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdS
 /// APRES UNE MISE A JOUR DU LOGICIEL, LE LIVRE SE ROUVRE UNE FOIS : ses regles ou son bareme ont pu changer, et une page
 /// ecrite ne se recalcule jamais a la lecture. Pour chaque salarie, ses engagements valides se rouvrent (`rouvrir`) depuis
 /// le premier mois dont les documents ne sont pas partis : le mois d'apres le dernier dont un bulletin ou une DSN est
-/// parti, sinon son premier mois. Un chapitre parti ne bouge donc pas. Le tout dans un brouillon : un echec n'ecrit rien.
-pub fn apres_une_mise_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs) -> R<()> {
+/// parti, sinon son premier mois. Un chapitre parti ne bouge donc pas. Chaque salarie est une marche, dans son brouillon :
+/// celui qui echoue n'ecrit rien, garde ses chapitres tels qu'ils sont (`page_a_recalculer` dit ceux qui n'ont pas de
+/// page), et ne retient pas les autres. Rend le refus de chacun qui a echoue, son salarie nomme : vide, le livre est rouvert.
+pub fn apres_une_mise_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs) -> R<Vec<Echec>> {
     let mut premiers: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
     let mut partis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
     for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
@@ -2816,15 +2828,19 @@ pub fn apres_une_mise_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
             partis.entry(s).and_modify(|p| *p = (*p).max(m)).or_insert(m);
         }
     }
-    let brouillon = stock::Brouillon::ouvrir(&ctx.racine);
+    let mut echecs = Vec::new();
     for (s, premier) in premiers {
         let depuis = match partis.get(&s) {
             Some(p) => premier.max(p.suivant()),
             None => premier,
         };
-        rouvrir(ctx, compagnie, &s, depuis, departs)?;
+        let brouillon = stock::Brouillon::ouvrir(&ctx.racine);
+        match rouvrir(ctx, compagnie, &s, depuis, departs) {
+            Ok(_) => brouillon.ecrire()?,
+            Err(e) => echecs.push(e.reformuler(|p| format!("{} : {}", ctx.nomme(&s), p))),
+        }
     }
-    brouillon.ecrire()
+    Ok(echecs)
 }
 
 /// L'engagement de rang `rang` de l'ecran de `mois`, rouvert (`modifier`), est-il a revalider ? Sa saisie dit autre
