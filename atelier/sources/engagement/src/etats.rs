@@ -1975,6 +1975,23 @@ pub(crate) fn cartes_validees(stock: &stock::Stock, mois: Mois, salarie: &IdSala
     Ok(vue.engagements.into_iter().filter(|c| c.valide.is_some() && c.salarie.as_ref() == Some(salarie)).collect())
 }
 
+/// LES DEBUTS DES CONTRATS PAYES AU MOIS DU SALARIE `salarie` (la cle de sa fiche) DONT LA PAIE DE `mois` EST ECRITE,
+/// lus sur leur carte, sans rien calculer : ce que le compteur de conges lit du mois meme d'une paie quand aucun mois
+/// d'avant n'a la paie d'un contrat paye au mois (`conges::compte_sans_la_reprise`). Une paie qui n'est pas ecrite n'y
+/// entre pas : la calculer ici referait le calcul qui la demande.
+pub(crate) fn debuts_des_paies_ecrites(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Vec<Jour>> {
+    let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let en_cours = EN_VALIDATION.with(|e| e.borrow().0.clone());
+    let mut debuts = Vec::new();
+    for (_, v) in engagements_valides_du_mois(&stock, mois, Some(salarie), en_cours.as_deref())? {
+        let carte = v.objet().carte();
+        if carte.mensuelle()? && v.paie_ecrite(&ctx.racine, mois)?.is_some() {
+            debuts.push(carte.contrat()?.ok_or_else(|| socle::echec::paie_illisible("debut"))?.debut());
+        }
+    }
+    Ok(debuts)
+}
+
 /// Les engagements valides de `mois` (de `salarie`, la cle de sa fiche, s'il est dit), avec leur rang a l'ecran, sans
 /// rien lire de leur paie : un engagement de la validation `en_cours` y porte les paies qu'elle a deja calculees, et
 /// seulement elles (un engagement deja valide, ses paies ecrites a cote). Ce qui est parti n'y change rien (une paie
