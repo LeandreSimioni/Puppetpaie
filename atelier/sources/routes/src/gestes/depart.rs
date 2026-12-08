@@ -851,11 +851,13 @@ fn ecart_avec_le_bulletin_parti(
 /// engagements valides du mois, `engagement::etats::validees_du_mois`, au meme rang que `ecrits`). Tant que la DSN du
 /// mois se refait, il remplace le bulletin parti ; quand elle ne se refait plus (`se_corrige_ailleurs`), il porte l'ecart
 /// avec ce bulletin, verse avec la paie du mois dont la DSN declare la correction (`ecart_avec_le_bulletin_parti`).
+/// `garder` : les engagements valides que `paies` et `ecrits` portent (`lus_pour`).
 fn rectificatifs_du_mois(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs, paies: &[Paie], ecrits: &[engagement::etats::NumerosEcrits],
+    garder: &dyn Fn(&engagement::etats::Valide) -> bool,
 ) -> R<HashMap<usize, documents::bulletin::Rectificatif>> {
     let clos = regularisations::se_corrige_ailleurs(ctx, departs, mois)?;
-    let valides: Vec<engagement::etats::Valide> = engagement::etats::tels_qu_ecrits(ctx, mois, departs)?.iter().filter_map(|e| e.valide().cloned()).collect();
+    let valides: Vec<engagement::etats::Valide> = engagement::etats::tels_qu_ecrits(ctx, mois, departs)?.iter().filter_map(|e| e.valide().cloned()).filter(|v| garder(v)).collect();
     let mut rectificatifs: HashMap<usize, documents::bulletin::Rectificatif> = HashMap::new();
     for (i, apres) in paies.iter().enumerate() {
         let Some(r) = ecrits.get(i).and_then(|e| e.rectifie.clone()) else { continue };
@@ -880,12 +882,13 @@ fn rectificatifs_du_mois(
 pub(crate) fn ecarts_verses_avec(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<(Paie, documents::bulletin::Ecart)>> {
     let mut out = Vec::new();
     for avant in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m < mois) {
-        let ecrits = engagement::etats::numeros_des_documents(ctx, avant, departs)?;
+        let garder = lus_pour(ctx, avant, &[]);
+        let ecrits = engagement::etats::numeros_des_documents(ctx, avant, departs, &garder)?;
         if ecrits.iter().all(|e| e.rectifie.is_none()) || !regularisations::se_corrige_ailleurs(ctx, departs, avant)? {
             continue;
         }
-        let Some((_, paies)) = engagement::etats::validees_du_mois(ctx, compagnie, avant, departs)? else { continue };
-        let mut rectificatifs: Vec<(usize, documents::bulletin::Rectificatif)> = rectificatifs_du_mois(ctx, compagnie, avant, departs, &paies, &ecrits)?.into_iter().collect();
+        let Some((_, paies)) = engagement::etats::validees_du_mois_parmi(ctx, compagnie, avant, departs, &garder)? else { continue };
+        let mut rectificatifs: Vec<(usize, documents::bulletin::Rectificatif)> = rectificatifs_du_mois(ctx, compagnie, avant, departs, &paies, &ecrits, &garder)?.into_iter().collect();
         rectificatifs.sort_by_key(|(i, _)| *i);
         for (i, r) in rectificatifs {
             let Some(ecart) = r.ecart.filter(|e| e.mois_versement == mois) else { continue };
@@ -961,16 +964,22 @@ fn fabriquer_les_bulletins_qui_manquent(ctx: &Contexte, compagnie: &VariablesDeL
     Ok(avertissements)
 }
 
+/// CE QUE LIT LA FABRICATION DES DOCUMENTS DE `mois` POUR `cles` : chaque engagement valide du mois (l'archive du mois
+/// porte tous ses documents numerotes), sauf celui d'un autre salarie dont le chapitre est ecrit refuse
+/// (`Echec::refuse_un_chapitre`) : son refus reste sur son salarie, et ne ferme pas les bulletins des autres. Celui d'un
+/// salarie de `cles` se lit, et son refus, qui le nomme, refuse la fabrication.
+fn lus_pour<'a>(ctx: &'a Contexte, mois: Mois, cles: &'a [IdSalarie]) -> impl Fn(&engagement::etats::Valide) -> bool + 'a {
+    move |v| v.objet().carte().salarie.as_ref().is_some_and(|s| cles.contains(s)) || !matches!(v.paie_ecrite(&ctx.racine, mois), Err(e) if e.refuse_un_chapitre())
+}
+
 pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cles: &[IdSalarie], qui: &str) -> R<DocumentsFabriques> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    // LA PAIE DU MOIS S'ECRIT A LA FABRICATION DE SES BULLETINS, et la seulement : la DSN du mois se fabrique ensuite
-    // depuis elle, et le bulletin remis et la DSN disent la meme paie. Dans le brouillon du geste, pose une fois les
-    // documents fabriques : un refus n'ecrit aucune paie.
+    // Dans le brouillon du geste, pose une fois les documents fabriques : un refus n'ecrit rien. Les engagements en cours
+    // ce mois-la recoivent leurs chapitres jusqu'a douze mois apres lui.
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
-    engagement::etats::ecrire_les_paies_du_mois(ctx, compagnie, mois, &departs, None)?;
-    // Et les engagements en cours ce mois-la recoivent leurs chapitres jusqu'a douze mois apres lui.
     engagement::etats::prolonger_les_chapitres(ctx, compagnie, mois)?;
-    let validees = engagement::etats::validees_du_mois(ctx, compagnie, mois, &departs)?;
+    let garder = lus_pour(ctx, mois, cles);
+    let validees = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &garder)?;
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
     if let Some((_, paies)) = &validees {
         exiges_des_bulletins(&ent, paies.iter().filter(|p| cles.contains(&p.salarie.id) && !p.sans_paie()))?;
@@ -989,7 +998,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
         return Ok(faits);
     }
     faits.avertissements.extend(sans_taux_recu(ctx, paies.iter().filter(|p| cles.contains(&p.salarie.id)))?);
-    let ecrits = engagement::etats::numeros_des_documents(ctx, mois, &departs)?;
+    let ecrits = engagement::etats::numeros_des_documents(ctx, mois, &departs, &garder)?;
     let an = mois.annee();
     let etiq = mois.etiquette();
     // Ils s'ecrivent dans les sorties du mois, par leur porte (en vrac, ou dans l'archive de l'exercice d'une annee
@@ -1032,7 +1041,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
             numerotees[i] = true;
         }
     }
-    let rectificatifs = rectificatifs_du_mois(ctx, compagnie, mois, &departs, &paies, &ecrits)?;
+    let rectificatifs = rectificatifs_du_mois(ctx, compagnie, mois, &departs, &paies, &ecrits, &garder)?;
 
     // LES CERTIFICATS CONGES SPECTACLES : un par contrat qui finit ce mois-ci, numerotes dans la sequence continue, dans
     // l'ordre ou les documents partent, salarie par salarie, comme les bulletins.

@@ -2859,20 +2859,22 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   chaque engagement en cours, qui calcule et écrit la page de ceux qu'elle ajoute, sous la validation de l'engagement
   (`etats::EnValidation`), comme la validation (`etats::prolonger_les_chapitres`) ;
   jamais la date du jour. L'engagement les garde sous `valide` (`stock::Validation::chapitres_jusqu_a`) ; au-delà, il
-  ne touche aucun mois (`stock::Objet::couvre`) : ni paie, ni déclaration. **Deux formes de validation.** La neuve porte
-  `chapitres_jusqu_a` (`stock::Objet::valide_par_chapitres`) et a écrit la page de chacun de ses chapitres : un chapitre
-  sans page y est une erreur, qui remonte ; rien ne s'y calcule à la lecture. L'ancienne (écrite sans cette clé, quand
-  la validation n'écrivait ses pages que jusqu'au présent) couvre tous ses mois et se lit comme elle s'écrivait : un
-  mois sans page s'y calcule en mémoire (`etats::Valide::sans_page`), et s'écrit à la fabrication des documents de son
-  mois (`etats::ecrire_les_paies_du_mois`, appelé par `gestes::depart::fabriquer_documents` et par les papiers et le
-  signalement d'une fin de contrat, pour leur salarié) ; sa prochaine validation l'écrit dans la forme neuve, ses
-  chapitres bornés à douze mois devant le mois validé. Le contrat qui part n'écrit aucune paie : la
+  ne touche aucun mois (`stock::Objet::couvre`) : ni paie, ni déclaration. **Rien ne se calcule à la lecture** : la
+  validation porte `chapitres_jusqu_a` (`stock::Objet::valide_par_chapitres`) et a écrit la page de chacun de ses
+  chapitres ; un chapitre sans page est une erreur, qui remonte. Une validation de l'ancienne forme (écrite sans cette
+  clé, quand la validation n'écrivait ses pages que jusqu'au présent) se réécrit dans la neuve à l'ouverture qui suit
+  la mise à jour : **après une mise à jour, le livre se rouvre une fois** (`etats::apres_une_mise_a_jour`). La trace de
+  l'ouverture note la version du logiciel qui l'a rouvert (`gestes::ouverture::Trace::version`, absente d'une trace
+  d'avant) ; une version qui manque ou qui diffère de `logiciel/VERSION` rouvre, dans une marche, chaque engagement
+  valide de chaque salarié (`etats::rouvrir`) depuis le premier mois dont ni le bulletin ni la DSN ne sont partis, et
+  la version ne s'écrit qu'une fois la marche finie. Le contrat qui part n'écrit aucune paie : la
   version sur laquelle il part a écrit les pages de ses chapitres, et l'avenant suivant les relit telles qu'elles
   sont écrites (`etats::paie_ecrite_relue`) ; une version de l'ancienne forme qui n'a pas écrit la page du mois qu'il
   cite dit, en clair, les termes que sa saisie écrite date (`versions::termes_changes`), sans rien calculer. **Un
   chapitre qui ne se calcule pas s'écrit refusé**, à la place de sa page (`paies::Chapitre`, `paies::RefusDuChapitre`) :
   la validation et la prolongation écrivent chaque chapitre, page ou refus ; la lecture du mois le dit sur la carte de
-  ce chapitre, et la fabrication d'un document de ce mois refuse en le nommant. La DSN n'écrit aucune paie : à son dépôt, les bulletins du
+  ce chapitre, et la fabrication d'un document de ce mois pour son salarié refuse en le nommant ; les bulletins des
+  autres salariés se fabriquent sans lui (`gestes::depart::fabriquer_documents`), et la DSN du mois refuse en le nommant. La DSN n'écrit aucune paie : à son dépôt, les bulletins du
   mois qui ne sont pas encore fabriqués se fabriquent d'abord, dans le même geste (Léandre : « Quand on fabrique la DSN,
   on ferme aussi le mois, c'est-à-dire qu'on fabrique aussi tous les bulletins par le même geste »), après les refus
   qui ne lisent pas les paies, et elle se fabrique depuis les paies écrites ; son aperçu ne fabrique aucun bulletin et
@@ -2896,7 +2898,9 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   aucune ne s'efface d'un mois qui reste son chapitre ; une paie partie touchée suit le rectificatif et la DSN qui
   annule et remplace. Un imprévu saisi après, ou un taux de PAS reçu, rouvre de même, dans le geste qui l'écrit, chaque
   engagement du salarié qui a un chapitre écrit à partir du mois qu'il touche (`etats::rouvrir`) : ce chapitre et ceux
-  d'après se recalculent.
+  d'après se recalculent ; le taux de PAS, depuis le mois d'avant celui où il vaut (une paie se paie parfois le mois
+  suivant, et le taux qui vaut est celui du jour du paiement), et dans la même marche que le taux qu'il écrit
+  (`gestes::taux_pas::enregistrer`) : si la réouverture échoue, ni le taux ni un chapitre ne s'écrit.
 - **Modifier…** (route `modifier-engagement`) écrit ses `changements` sur la carte d'un engagement validé et le
   revalide. Si ce qui est parti le demande, la route rend un avertissement et n'écrit rien sans `confirme` ; la
   revalidation garde telles qu'elles sont écrites les pages des chapitres que le changement ne touche pas, et fait une

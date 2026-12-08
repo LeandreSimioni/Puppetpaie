@@ -2546,11 +2546,13 @@ fn arret_oublier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeA
 
 // ------------------------------------------------------------------ la fin d'un contrat
 
-/// Ce qui peut partir du mois : la saisie de ses engagements valides (`engagement::etats::validees_du_mois`), et leurs
-/// paies ecrites ; refus si aucun engagement ne le touche.
-fn validees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<(VueDuMois, Vec<Paie>)> {
+/// Ce qui peut partir du mois pour le salarie `cle` : la saisie de ses engagements valides
+/// (`engagement::etats::validees_du_mois_parmi`), et leurs paies ecrites ; le refus du chapitre d'un autre salarie ne le
+/// ferme pas. Refus si aucun engagement ne le touche.
+fn validees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cle: &IdSalarie) -> R<(VueDuMois, Vec<Paie>)> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    engagement::etats::validees_du_mois(ctx, compagnie, mois, &departs)?.ok_or_else(|| refus(format!("Aucune saisie pour {}.", mois)))
+    engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &|v| v.objet().carte().salarie.as_ref() == Some(cle))?
+        .ok_or_else(|| refus(format!("Aucune saisie pour {}.", mois)))
 }
 
 /// La periode du contrat d'une carte quand sa fin se lit (`Carte::contrat` : un contrat aux cachets ne l'ecrit pas, il
@@ -2578,14 +2580,6 @@ fn engagement_qui_finit(saisie: &VueDuMois, cle: &IdSalarie, nom: &str, mois: Mo
     finissent.into_iter().next().ok_or_else(|| refus(format!("{} n'a aucun contrat qui se termine en {}.", nom, mois.libelle(Graphie::Accentuee))))
 }
 
-/// LA PAIE DU MOIS DU SALARIE `cle` S'ECRIT a la fabrication des papiers de la fin de son contrat, comme a celle de ses
-/// bulletins : ils se fabriquent depuis la paie ecrite (`engagement::etats::ecrire_les_paies_du_mois`), dans le
-/// brouillon du geste, que celui-ci pose une fois ses refus passes.
-fn ecrire_ses_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cle: &IdSalarie) -> R<()> {
-    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    engagement::etats::ecrire_les_paies_du_mois(ctx, compagnie, mois, &departs, Some(cle))
-}
-
 /// La paie validee de l'engagement de rang `rang` (`paies` : celles de `validees`, au meme rang que sa saisie).
 fn paie_de_l_engagement(paies: &[Paie], rang: RangDansLeMois, cle: &IdSalarie, nom: &str, mois: Mois) -> R<Paie> {
     rang.dans(paies)
@@ -2595,13 +2589,12 @@ fn paie_de_l_engagement(paies: &[Paie], rang: RangDansLeMois, cle: &IdSalarie, n
 }
 
 /// `fin-contrat-documents` : le certificat de travail et le recu pour solde de tout compte (`documents::fin_de_contrat`)
-/// de l'engagement du salarie qui finit ce mois, depuis sa paie ecrite (`ecrire_ses_paies`) ; un refus n'ecrit rien.
+/// de l'engagement du salarie qui finit ce mois, depuis sa paie ecrite ; un refus n'ecrit rien.
 fn fin_contrat_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeFinContratDocuments) -> R<ReponsePapiers> {
     let mois = c.mois;
     let cle = cle_du_nom(ctx, &c.salarie)?;
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
-    ecrire_ses_paies(ctx, compagnie, mois, &cle)?;
-    let (saisie, paies) = validees(ctx, compagnie, mois)?;
+    let (saisie, paies) = validees(ctx, compagnie, mois, &cle)?;
     let (rang, _, _) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), mois)?;
     let p = paie_de_l_engagement(&paies, rang, &cle, c.salarie.as_str(), mois)?;
     let date = constitue_le(ctx, c.le);
@@ -2667,12 +2660,9 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let mode = MODE_DU_FICHIER;
 
     let cle = cle_du_nom(ctx, &c.salarie)?;
-    // Il se fabrique depuis la paie ecrite (`ecrire_ses_paies`) ; refait pour se lire, il lit celle qui l'est.
+    // Il se fabrique depuis la paie ecrite.
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
-    if !refaire {
-        ecrire_ses_paies(ctx, compagnie, mois, &cle)?;
-    }
-    let (saisie, paies) = validees(ctx, compagnie, mois)?;
+    let (saisie, paies) = validees(ctx, compagnie, mois, &cle)?;
     let (rang, e, contrat) = engagement_qui_finit(&saisie, &cle, salarie, mois)?;
     let fin = fin_de_contrat_declaree(ctx, &e, &contrat, mois)?;
     if remplace.is_none() && !refaire {
