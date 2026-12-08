@@ -98,7 +98,9 @@ const DOUZE_MOIS: Duree<EnMois> = Duree::mois(12);
 /// LES CHAPITRES SE PROLONGENT A LA FABRICATION DES BULLETINS DE `mois` : chaque engagement valide en cours ce mois-la
 /// recoit ceux qui lui manquent jusqu'a douze mois apres lui (`DOUZE_MOIS`), et la page de chacun, calculee une fois et
 /// ecrite, du plus ancien au plus recent ; ses chapitres ne reculent jamais. Une validation ecrite sans limite
-/// (`chapitres_jusqu_a` absent) couvre deja tous ses mois. Une marche : elle s'ecrit dans le brouillon du geste qui
+/// (`chapitres_jusqu_a` absent) couvre deja tous ses mois. Chaque page se calcule comme la validation la calcule, sous
+/// la validation de son engagement (`EnValidation`), qui tient les pages qu'elle vient de calculer : aucun calcul d'ecran
+/// (`CommeLeurValidation`) n'y refait ses mois d'avant. Une marche : elle s'ecrit dans le brouillon du geste qui
 /// l'appelle (`gestes::depart::fabriquer_documents`), ou chaque page ecrite se lit pour la suivante. Refus : une page qui
 /// ne se calcule pas ; rien n'est ecrit.
 pub fn prolonger_les_chapitres(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<()> {
@@ -112,9 +114,11 @@ pub fn prolonger_les_chapitres(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         };
         v.chapitres_jusqu_a = Some(jusqu_a);
         stock::ecrire_a_sa_place(ctx, &mut o)?;
+        let mut validation = EnValidation::ouverte(o.place, BTreeMap::new());
         for m in o.mois_couverts(jusqu_a)?.into_iter().filter(|m| *m > dernier && *m <= jusqu_a) {
             if crate::paies::presente(&ctx.racine, &o, m)?.is_none() {
-                let p = calculer(ctx, compagnie, &o, m)?;
+                let p = calculer(ctx, &compagnie.sous(validation.clone()), &o, m)?;
+                validation = validation.avec(m, &p);
                 crate::paies::poser(&ctx.racine, &o, m, Some(p))?;
             }
         }
