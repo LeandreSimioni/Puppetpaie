@@ -60,10 +60,28 @@ pub struct JourDeLigne {
     pub detail: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cases: Vec<CaseCochee>,
+    /// Le palier de l'affectation sur un meme lieu ce jour-la, quand il baisse la limite d'un grand deplacement : a partir
+    /// du 4e mois (arrete du 4 septembre 2025, art. 5, II). Le moteur le compte a l'ecriture de la carte
+    /// (`crate::proposer_les_paliers`) ; la limite le lit (`crate::frais_au_dela`). Absent : la limite du I.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub affectation: Option<PalierDAffectation>,
 }
 
 
 impl DateDeLigne {
+    /// Le palier de l'affectation que le jour dit (`JourDeLigne::affectation`) ; `None` : il n'en dit pas.
+    pub fn affectation(&self) -> Option<PalierDAffectation> {
+        match self {
+            DateDeLigne::Detaillee(d) => d.affectation,
+            DateDeLigne::Nue(_) => None,
+        }
+    }
+
+    /// La meme date, au palier `p` (aucun : `None`), le reste garde.
+    pub(crate) fn au_palier(&self, p: Option<PalierDAffectation>) -> DateDeLigne {
+        DateDeLigne::rangee(JourDeLigne { affectation: p, ..self.ce_qu_il_dit() })
+    }
+
     /// Le jour.
     pub fn jour(&self) -> Jour {
         match self {
@@ -106,18 +124,18 @@ impl DateDeLigne {
     /// Le jour `jour`, sa quantite `quantite`, son lieu `lieu` et son detail `detail` quand ils sont dits (un lieu vide, un
     /// detail fait de blancs ne le sont pas) ; aucun : nu.
     pub fn de(jour: Jour, quantite: Option<QuantiteDeLigne>, lieu: Option<String>, detail: Option<String>) -> DateDeLigne {
-        DateDeLigne::rangee(JourDeLigne { jour, quantite, heures: None, lieu, detail, cases: Vec::new() })
+        DateDeLigne::rangee(JourDeLigne { jour, quantite, heures: None, lieu, detail, cases: Vec::new(), affectation: None })
     }
 
     /// LE JOUR `j`, TEL QU'IL S'ECRIT : un lieu vide, un detail fait de blancs ne sont pas dits, ses cases une fois
-    /// chacune ; ni quantite, ni heures, ni lieu, ni detail, ni case : nu.
+    /// chacune ; ni quantite, ni heures, ni lieu, ni detail, ni case, ni palier : nu.
     fn rangee(mut j: JourDeLigne) -> DateDeLigne {
         j.lieu = j.lieu.filter(|l| !l.is_empty());
         j.detail = j.detail.filter(|d| !d.trim().is_empty());
         j.cases.sort();
         j.cases.dedup();
         match j {
-            JourDeLigne { jour, quantite: None, heures: None, lieu: None, detail: None, ref cases } if cases.is_empty() => DateDeLigne::Nue(jour),
+            JourDeLigne { jour, quantite: None, heures: None, lieu: None, detail: None, ref cases, affectation: None } if cases.is_empty() => DateDeLigne::Nue(jour),
             j => DateDeLigne::Detaillee(j),
         }
     }
@@ -126,7 +144,7 @@ impl DateDeLigne {
     fn ce_qu_il_dit(&self) -> JourDeLigne {
         match self {
             DateDeLigne::Detaillee(d) => d.clone(),
-            DateDeLigne::Nue(jour) => JourDeLigne { jour: *jour, quantite: None, heures: None, lieu: None, detail: None, cases: Vec::new() },
+            DateDeLigne::Nue(jour) => JourDeLigne { jour: *jour, quantite: None, heures: None, lieu: None, detail: None, cases: Vec::new(), affectation: None },
         }
     }
 
@@ -464,8 +482,8 @@ pub struct Frais {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pays: Option<droit::missions::LieuDeMission>,
     /// Le palier de l'affectation sur un meme lieu que la compagnie choisit (`PalierDAffectation`, le choix « Même lieu
-    /// depuis plus de 3 mois », sous « Avancé ») ; absent : le moteur le compte depuis le lieu ecrit au contrat
-    /// (`affectation::palier_du_jour`). Il ne s'ecrit que choisi.
+    /// depuis plus de 3 mois », sous « Avancé ») ; absent : celui de chaque jour (`JourDeLigne::affectation`). Il ne
+    /// s'ecrit que choisi.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub affectation: Option<PalierDAffectation>,
     /// Les cases cochees de la ligne, qui valent pour chacun de ses jours. Un repas coche les siennes jour par jour

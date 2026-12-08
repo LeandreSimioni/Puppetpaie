@@ -1656,6 +1656,9 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
     }
     // Un engagement vit au mois que ses dates disent (`ou_s_ecrit`) : il s'y ecrit, et y passe quand ses dates changent.
     let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    // Le palier d'affectation de chaque jour d'un grand deplacement se compte ici, sur le stock deja lu
+    // (`crate::proposer_les_paliers`), et s'ecrit avec la carte.
+    let saisie = &crate::proposer_les_paliers(&stock, &ctx.lu.regles()?, saisie, mois)?;
     let designe_ici = id.map(|id| stock.designe(mois, id)).transpose()?;
     let place = match designe_ici {
         Some((_, mut o)) => {
@@ -1845,6 +1848,9 @@ fn refuser_un_second_contrat_au_mois(ctx: &Contexte, stock: &Stock, e: &Carte, s
 /// l'ecran qui le montre et son rang (`ecran_qui_le_montre`).
 pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie: &Carte, jour: Option<socle::date::Jour>) -> R<(Mois, RangDansLeMois)> {
     let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    // Le palier d'affectation de chaque jour d'un grand deplacement (`crate::proposer_les_paliers`), comme
+    // `ecrire_la_carte`.
+    let saisie = &crate::proposer_les_paliers(&stock, &ctx.lu.regles()?, saisie, mois)?;
     let mut o = stock.objet_du_mois(mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     if o.est_valide() {
         return Err(socle::refus!("{} : l'engagement de rang {} est valide, il ne prend pas de saisie", mois, rang));
