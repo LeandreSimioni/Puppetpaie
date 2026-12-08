@@ -91,17 +91,17 @@ pub struct VariablesDUnePaie<'c> {
 /// s'y garde a son rang (`relues`) : la derniere paie d'un contrat fini, base de son versement de rappels, s'y prend
 /// (`etats::derniere_paie`).
 pub struct PasseDUnMois {
-    pub(crate) validees: R<Lue<Paie>>,
-    pub(crate) versees: R<Lue<PaieAnterieure>>,
-    pub(crate) regularisees: R<Lue<Paie>>,
-    pub(crate) intermittentes: R<Lue<Paie>>,
+    pub(crate) validees: R<LectureDuPasse<Paie>>,
+    pub(crate) versees: R<LectureDuPasse<PaieAnterieure>>,
+    pub(crate) regularisees: R<LectureDuPasse<Paie>>,
+    pub(crate) intermittentes: R<LectureDuPasse<Paie>>,
     pub(crate) relues: BTreeMap<crate::saisie::RangDansLeMois, R<Paie>>,
 }
 
 /// Une lecture du passe d'un mois : ses paies, et ce que le calcul qui la lit note au registre (`noter_lecture`). Elle
 /// double `socle::fichiers::Notee` (une valeur et ce que sa composition a lu), dont le registre ne se tire pas encore
 /// d'une valeur gardee par geste : une seule notion au lot 5.
-pub(crate) struct Lue<T> {
+pub(crate) struct LectureDuPasse<T> {
     pub(crate) paies: Vec<T>,
     pub(crate) notes: Vec<(droit::contexte::CleLue, socle::fichiers::ValeurLue)>,
 }
@@ -118,7 +118,7 @@ impl<'c> VariablesDUnePaie<'c> {
     }
 
     /// LA LECTURE `vue` DU PASSE DE `m`, qui note ce qu'elle a lu au registre du calcul.
-    fn lue<T: Clone>(&self, m: Mois, vue: impl Fn(&PasseDUnMois) -> &R<Lue<T>>) -> R<Vec<T>> {
+    fn lue<T: Clone>(&self, m: Mois, vue: impl Fn(&PasseDUnMois) -> &R<LectureDuPasse<T>>) -> R<Vec<T>> {
         let passe = self.passe.get(&m).ok_or_else(|| {
             socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,

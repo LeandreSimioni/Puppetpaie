@@ -3,7 +3,7 @@
 //! ses effectifs...), les fichiers absents, les dossiers parcourus, le jour s'il le lit, le taux de prelevement a
 //! la source de son salarie au jour de son paiement (`pas <salarie> <jour> <mois>`, `droit::pas::taux_dgfip`), ses imprevus (`imprevus <magasin> <salarie>`, `imprevus::du_salarie`), et les paies
 //! validees de son salarie dans les autres mois qu'il lit (`paies <mois> <salarie>`,
-//! `etats::paies_validees`), l'indemnite de mission a l'etranger de chaque jour qu'il paie (`mission <lieu> <jour>`,
+//! `variables::VariablesDUnePaie::validees`), l'indemnite de mission a l'etranger de chaque jour qu'il paie (`mission <lieu> <jour>`,
 //! `droit::missions` : la valeur prise, pas la table), ou, pour le premier mois d'un permanent, ses contrats payes au mois d'avant, qu'il n'a pas
 //! (`mensuels <mois> <salarie>`, `conges::avant_le_mois`). De la saisie de son mois, chaque paie ne garde que ce dont elle depend :
 //! ce que le mois pose pour tous, les engagements valides de son salarie (`saisie <mois> <salarie>`,

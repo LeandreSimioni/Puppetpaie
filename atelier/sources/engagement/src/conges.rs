@@ -2,7 +2,7 @@
 //! (`lignes_du_mois`), et son compteur de conges payes. Les jours et l'indemnite retenue sont la regle du droit
 //! (`droit::conges`, `droit::permanents`).
 //!
-//! Le compteur se tire des paies validees du salarie (`etats::paies_validees`), et d'elles seules : leur presence,
+//! Le compteur se tire des paies validees du salarie (`variables::VariablesDUnePaie::validees`), et d'elles seules : leur presence,
 //! leurs jours pris, leur brut. Ce qui n'est pas valide n'est pas paye, et aucun mois ne se calcule pour un autre. La
 //! validation ecrit dans chaque paie le compteur que son bulletin montre et le compteur avant son mois
 //! (`compteur_ecrit`, `Avant`) ; le bulletin et la provision lisent le premier, le mois suivant reprend le second et n'y
@@ -993,7 +993,7 @@ pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: &
 /// AnneeAnterieure`, CSS R. 242-2, II) : les paies validees du salarie de `v` des mois de la meme annee, strictement avant
 /// `mois`, tous contrats confondus (BOSS, assiette generale, § 1230 : « y compris au titre de plusieurs contrats,
 /// successifs ou non »), chacune pour ce qu'elle a applique dans les assiettes qu'elle porte (`calcul::ajouter_a_l_annee` ;
-/// celle d'un artiste n'y entre pas). Se lisent celles qui se regularisent (`etats::paies_validees_regularisees`), un
+/// celle d'un artiste n'y entre pas). Se lisent celles qui se regularisent (`VariablesDUnePaie::regularisees`), un
 /// technicien intermittent et un salarie au mois faisant masse : une paie qui se regularise et ne se lit pas refuse, le
 /// plafond se regularise sur toute l'annee ; une paie d'artiste ne se calcule pas pour lui et ne ferme rien. Les
 /// versements de rappels valides des contrats finis du salarie s'y lisent avec elles, par la meme lecture notee.
@@ -1008,7 +1008,7 @@ pub(crate) fn plafonds_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie
     let cle = cle_de_fiche(ctx, v.salarie())?;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         // Les paies validees qui se regularisent, de tout contrat, choisies avant tout calcul : une paie d'artiste (BOSS
-        // § 1250) ne se calcule pas ici et son refus ne ferme rien (`etats::paies_validees_regularisees`) ; les reprises
+        // § 1250) ne se calcule pas ici et son refus ne ferme rien (`VariablesDUnePaie::regularisees`) ; les reprises
         // n'entrent pas (ci-dessus). Une paie qui se regularise et ne se calcule pas refuse : la regularisation a besoin
         // de sa valeur.
         let paies = v.regularisees(m).map_err(|e| {
@@ -1031,7 +1031,7 @@ toute l'année (CSS R. 242-2, II) : sans ce mois, rien n'est calculé.",
 /// (`calcul::ajouter_a_la_retraite_de_l_annee`). La circulaire Agirc-Arrco 2018-09-DC (annexe A, art. 1) : « les
 /// remunerations versees dans l'annee par chaque employeur sont traitees de facon distincte, dans les limites annuelles des
 /// assiettes T1 et T2 » : l'annee civile (l'exercice de l'ANI, « entre le 1er janvier et le 31 decembre d'une meme
-/// annee »), chez la compagnie seule. Seules se relisent les paies d'intermittent (`etats::paies_validees_intermittentes`) :
+/// annee »), chez la compagnie seule. Seules se relisent les paies d'intermittent (`VariablesDUnePaie::intermittentes`) :
 /// celle d'un CDI du meme salarie a ses tranches du mois et sa propre regularisation (`plafonds_des_mois_anterieurs`) ;
 /// les versements de rappels valides de ses contrats d'intermittent finis s'y lisent avec elles.
 /// Une paie qui ne se lit pas refuse : les tranches se comptent sur toute l'annee.

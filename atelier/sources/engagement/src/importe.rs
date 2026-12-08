@@ -26,7 +26,7 @@
 //! PuppetPaie (`contrats_lus`, `paies_lues` : un contrat atteste, une paie versee), les etats, qui lisent chacune de
 //! ses paies dans les mots du moteur (`Importe::paie`, par `etats::paies_du_mois`), et les calculs qui lisent le
 //! salaire d'un autre mois, qui lisent ses paies telles que les pieces les disent, sans rien en calculer
-//! (`reprises_du_salarie`, par `etats::paies_du_salarie`). L'import manipule les memes formes,
+//! (`reprises_du_salarie`, par `variables::VariablesDUnePaie::versees`). L'import manipule les memes formes,
 //! avec les bornes de leur engagement (`ContratLu`, `PaieLue`), de la lecture des pieces a l'ecriture (`Neuf`).
 
 use std::collections::BTreeMap;
@@ -1451,7 +1451,7 @@ pub struct PaieReprise {
 
 /// LES PAIES DU SALARIE `salarie` (la cle de sa fiche) EN `mois` REPRISES D'UN ANCIEN LOGICIEL, une par engagement
 /// importe qui le paie ce mois, telles que leurs pieces les disent (`PaieReprise`). Le calcul qui les lit note leur
-/// empreinte (`reprises <mois> <salarie>`, `empreinte_des_reprises`, par `etats::paies_du_salarie`). Un engagement
+/// empreinte (`reprises <mois> <salarie>`, `empreinte_des_reprises`, par `variables::VariablesDUnePaie::versees`). Un engagement
 /// importe non actif (un contrat repris qui a continue ici, puis retire apres un envoi : `etats::desactiver`) y est
 /// comme les autres : ce que l'ancien logiciel a verse l'a ete. Un engagement importe qui ne dit pas son salarie n'est
 /// celui de personne : il ne fait pas refuser les calculs des autres salaries (ce qui lit ses paies et son contrat pour

@@ -1442,9 +1442,11 @@ fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Cart
     };
     let mut bruts = Vec::new();
     let lus = permanents::mois_du_salaire_de_reference(mois, &depuis, arret.as_ref())?;
-    let v = crate::variables::panier(ctx, compagnie, &ctx.fiche_de(salarie)?.id, lus.iter().copied().collect());
-    for m in lus {
-        bruts.push(brut_d_un_mois_de_service(ctx, &v, e, m, depuis)?.map_err(refus)?);
+    if !lus.is_empty() {
+        let v = crate::variables::panier(ctx, compagnie, &ctx.fiche_de(salarie)?.id, lus.iter().copied().collect());
+        for m in lus {
+            bruts.push(brut_d_un_mois_de_service(ctx, &v, e, m, depuis)?.map_err(refus)?);
+        }
     }
     let trois = bruts.iter().take(3).copied().collect();
     Ok((bruts, trois))
@@ -1484,9 +1486,11 @@ fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e
         socle::refus!("L'indemnité de fin de contrat (L1243-8) se calcule sur la rémunération totale brute du contrat : {}, puis refaire la fin du contrat.", pourquoi)
     };
     let lus: Vec<Mois> = debut.mois_civil().jusqu_a(mois).into_iter().filter(|m| *m != mois).collect();
-    let v = crate::variables::panier(ctx, compagnie, &ctx.fiche_de(salarie)?.id, lus.iter().copied().collect());
-    for m in lus {
-        total += brut_d_un_mois_de_service(ctx, &v, e, m, debut)?.map_err(refus)?;
+    if !lus.is_empty() {
+        let v = crate::variables::panier(ctx, compagnie, &ctx.fiche_de(salarie)?.id, lus.iter().copied().collect());
+        for m in lus {
+            total += brut_d_un_mois_de_service(ctx, &v, e, m, debut)?.map_err(refus)?;
+        }
     }
     Ok(total)
 }
