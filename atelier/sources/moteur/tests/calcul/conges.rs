@@ -19,9 +19,8 @@ struct EnNombre(#[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::
 /// conges a la reprise ni caisse des Conges Spectacles (un emploi permanent, `droit::caisse_conges::personnel_du_spectacle`),
 /// valide en janvier ; un geste de janvier calcule mars. L'emploi est celui du metier de sa carte, que sa fiche (un
 /// technicien du spectacle) ne porte pas : le solde le prend a l'engagement (`emploi_de_la_carte`). Son indemnite
-/// compensatrice (C. trav. L. 3141-28, `atelier/reference/sources/code-du-travail/articles-20261102.md`) ne trouve aucun
-/// mois paye au mois avant mars (`Avant::premier` vide) : elle ne lit au mois meme que les paies ecrites
-/// (`conges::compte_sans_la_reprise`), la paie de mars ne se recalcule pas pour elle-meme, et la pile ne deborde plus.
+/// compensatrice (C. trav. L. 3141-28, `atelier/reference/sources/code-du-travail/articles-20261102.md`) se calcule, et
+/// la pile ne deborde pas.
 #[test]
 fn le_solde_d_un_cdd_au_mois_valide_avant_son_mois() {
     use crate::outils::rejeu::{rejouer_dossier, scenario};
