@@ -7,7 +7,6 @@
 use std::sync::Arc;
 
 use droit::contexte::{Contexte, IdSalarie, LuDeLaCompagnie};
-use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
 
@@ -64,9 +63,7 @@ impl VariablesDeLaCompagnie {
 
 /// CE QU'UN CALCUL LIT DU PASSE DE SON SALARIE, par sa seule porte (`VariablesDeLaCompagnie::de_la_paie`) : pour un mois
 /// de l'annee avant le sien, ce qui lui a ete verse, ses paies validees qui se regularisent et celles d'intermittent
-/// (`etats::verse_au_salarie`, le mois lu a son propre contexte) ; le taux de prelevement a la source recu pour lui
-/// (`taux_de_pas`), qui n'est pas son passe mais ce que la DGFiP a transmis ; et ce que sa compagnie a ecrit
-/// (`compagnie`).
+/// (`etats::verse_au_salarie`, le mois lu a son propre contexte) ; et ce que sa compagnie a ecrit (`compagnie`).
 pub struct VariablesDUnePaie<'c> {
     ctx: &'c Contexte,
     compagnie: &'c VariablesDeLaCompagnie,
@@ -93,12 +90,6 @@ impl<'c> VariablesDUnePaie<'c> {
     /// Ses paies validees de `m` qui se regularisent sur l'annee (`etats::paies_validees_regularisees`).
     pub(crate) fn regularisees(&self, m: Mois) -> R<Vec<Paie>> {
         crate::etats::paies_validees_regularisees(self.ctx, self.compagnie, m, &self.salarie)
-    }
-
-    /// Le taux de prelevement a la source recu pour lui qui s'applique a un versement du jour `le` de la paie du mois
-    /// `mois`, ou `None` : la grille (`droit::pas::taux_dgfip`, qui note sa lecture).
-    pub(crate) fn taux_de_pas(&self, le: Jour, mois: Mois) -> R<Option<droit::pas::TauxRecu>> {
-        droit::pas::taux_dgfip(self.ctx, &self.salarie, Some(le), Some(mois))
     }
 
     /// Ses paies validees d'intermittent de `m` (`etats::paies_validees_intermittentes`).

@@ -1991,13 +1991,13 @@ pub fn rang_dans(ctx: &Contexte, o: &Objet, mois: Mois) -> R<RangDansLeMois> {
 /// Le prelevement a la source de la paie `p`, au taux que la DGFiP a transmis et qui vaut le jour de son paiement
 /// (`droit::pas::taux_dgfip`), sinon a la grille de l'article 204 H ; `None` pour un mois sans paie. Un bareme sans
 /// grille refuse le calcul : un prelevement ne se devine pas (regle 1), et aucun document ne le calcule a la place.
-pub(crate) fn prelevement(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, p: &Paie) -> R<Option<droit::pas::Versement>> {
+pub(crate) fn prelevement(ctx: &Contexte, p: &Paie) -> R<Option<droit::pas::Versement>> {
     let e = &p.engagement;
     if p.sans_paie() {
         return Ok(None);
     }
     let fin = e.periode_payee()?.fin();
-    let taux = compagnie.de_la_paie(ctx, &p.salarie.id).taux_de_pas(e.date_du_versement()?, e.mois)?;
+    let taux = droit::pas::taux_dgfip(ctx, &p.salarie.id, Some(e.date_du_versement()?), Some(e.mois))?;
     let bareme = ctx.bareme(&fin.mois_civil().premier_jour())?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), fin)?;
     Ok(Some(droit::pas::du_versement(taux.as_ref(), &bareme, assiette_du_pas(p)?, Some(fin), court, droit::pas::ZONE_DEFAUT)?))
@@ -2037,13 +2037,13 @@ pub fn prelevement_au_taux_imprime(p: &Paie, taux: droit::pas::TauxDePas) -> R<M
 ///
 /// Un bareme sans grille refuse, comme pour une paie (regle 1).
 pub fn prelevement_de_la_correction(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, apres: &Paie, net_imposable_declare: Montant, taux_origine: Option<&droit::pas::TauxDePas>, versement: Mois,
+    ctx: &Contexte, apres: &Paie, net_imposable_declare: Montant, taux_origine: Option<&droit::pas::TauxDePas>, versement: Mois,
 ) -> R<PrelevementDeLaCorrection> {
     let (debut, fin) = (versement.premier_jour(), versement.dernier_jour());
     // Le net imposable declare comptait les rappels de salaire que la paie versait : la paie corrigee les compte aussi.
     let difference = apres.net_imposable_verse() - net_imposable_declare;
     let e = &apres.engagement;
-    let taux = compagnie.de_la_paie(ctx, &apres.salarie.id).taux_de_pas(fin, versement)?;
+    let taux = droit::pas::taux_dgfip(ctx, &apres.salarie.id, Some(fin), Some(versement))?;
     let bareme = ctx.bareme(&debut)?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), fin)?;
     let versement = droit::pas::du_versement(taux.as_ref(), &bareme, difference, Some(fin), court, droit::pas::ZONE_DEFAUT)?;
@@ -2148,7 +2148,7 @@ fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeL
                 let fin = p.engagement.periode_payee()?.fin();
                 let config = empreinte::configuration(ctx, &fin, salarie, spectacle.map(|s| s.as_str()))?;
                 let entree_fiches = empreinte::fiches(ctx, mois, salarie, spectacle)?;
-                Ok((relire::ecrire(p)?, relire::FichesDuCalcul::de(p)?, prelevement(ctx, compagnie, p)?, conges, fin, config, entree_fiches))
+                Ok((relire::ecrire(p)?, relire::FichesDuCalcul::de(p)?, prelevement(ctx, p)?, conges, fin, config, entree_fiches))
             })
             .collect::<R<Vec<_>>>()
     })?;
@@ -2358,7 +2358,7 @@ fn calculer_le_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: 
     let rappels = rappels_des_lignes(ctx, compagnie, None, &salarie, mois, &v.lignes)?;
     let date = jour_du_versement_de_rappels(ctx, &contrat, mois, v.date_paiement)?;
     let e = &contrat.engagement;
-    let taux = compagnie.de_la_paie(ctx, &salarie).taux_de_pas(date, mois)?;
+    let taux = droit::pas::taux_dgfip(ctx, &salarie, Some(date), Some(mois))?;
     let bareme = ctx.bareme(&mois.premier_jour())?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), e.periode_payee()?.fin())?;
     let net_imposable = crate::rappel::RappelCotise::net_imposable_de(&rappels);

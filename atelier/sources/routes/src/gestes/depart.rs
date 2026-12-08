@@ -787,7 +787,7 @@ fn ecart_avec_le_bulletin_parti(
     // du versement de l'indu » (BOFiP, § 90) est celui du bulletin parti, qui a paye.
     let taux_initial = engagement::etats::taux_de_pas_initial(&declarees).or(parti.pas.as_ref().map(|p| p.taux));
     let d_net = apres.net_a_payer - parti.net_a_payer;
-    let pas_c = engagement::etats::prelevement_de_la_correction(ctx, compagnie, apres, parti.net_imposable, taux_initial.as_ref(), mois_versement)?;
+    let pas_c = engagement::etats::prelevement_de_la_correction(ctx, apres, parti.net_imposable, taux_initial.as_ref(), mois_versement)?;
     let indu = pas_c.indu();
     let prelevement = pas_c.prelevement.map(|(taux, montant)| documents::bulletin::PrelevementDeLEcart { indu, taux, montant });
     let a_verser = match &prelevement {
