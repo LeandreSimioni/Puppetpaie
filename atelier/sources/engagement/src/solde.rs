@@ -4,6 +4,7 @@
 
 use crate::variables::VariablesDeLaCompagnie;
 use droit::fiche::Lue;
+use droit::emplois::EmploiEngagement;
 use droit::clauses;
 use droit::conges::jours_ouvrables;
 use crate::conges::{
@@ -87,13 +88,13 @@ fn idcc(ctx: &Contexte) -> Option<&droit::fiche::Idcc> {
 
 // ------------------------------------------------------------ le profil
 
-/// Le profil du salarie de `e` sur sa fiche telle que l'engagement la voit : son emploi l'emporte (`emploi_de_la_carte`,
-/// `emplois::emploi_de`), comme pour sa paie et sa DSN (`calcul::fiche_de_l_engagement`).
-fn profil(ctx: &Contexte, e: &Carte) -> R<clauses::Profil> {
+/// Le profil du salarie de `e` sur sa fiche telle que l'engagement la voit : son emploi `emploi`, que l'engagement
+/// resout (`emploi_de_la_carte`), l'emporte (`emplois::emploi_de`), comme pour sa paie et sa DSN
+/// (`calcul::fiche_de_l_engagement`).
+fn profil(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement) -> R<clauses::Profil> {
     let fiche = crate::fiche_du_salarie(ctx, e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
-    let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
-    let fiche = droit::emplois::emploi_de(&fiche, &emploi)?.champs;
-    clauses::profil(idcc(ctx), ctx.entreprise.annexe_convention.dite().copied(), &fiche, &dit_par(&ctx.lu, e, &emploi)?)
+    let fiche = droit::emplois::emploi_de(&fiche, emploi)?.champs;
+    clauses::profil(idcc(ctx), ctx.entreprise.annexe_convention.dite().copied(), &fiche, &dit_par(&ctx.lu, e, emploi)?)
 }
 
 /// L'ANNEXE DE LA CONVENTION, QUAND CE QUI SE CALCULE EN A BESOIN : un metier de direction dont la fiche Employeur ne
@@ -106,18 +107,12 @@ fn annexe_dite(prof: &clauses::Profil) -> R<()> {
     }
 }
 
-/// CE QUE L'ENGAGEMENT `e` DIT DU SALARIE la ou la fiche le dit aussi (`clauses::DitParLEngagement`), de son emploi tel
-/// qu'il le fait declarer, resolu dans la convention du contrat (`emploi_de_la_carte`), comme le bulletin le lit de
-/// l'engagement valide (`documents::bulletin::classification`).
-pub(crate) fn dit_par_l_engagement(ctx: &Contexte, e: &Carte) -> R<clauses::DitParLEngagement> {
-    let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
-    dit_par(&ctx.lu, e, &emploi)
-}
-
-/// Le statut de l'emploi resolu `emploi`, le metier (lu tel que l'engagement l'a choisi, `Carte::metier_lu`), son niveau
-/// et son debut. Une case vide ne dit rien ; cadre ou non et la categorie dans la convention, son metier les dit
-/// (`clauses::profil`).
-fn dit_par(lu: &droit::contexte::LuDeLaCompagnie, e: &Carte, emploi: &droit::emplois::EmploiEngagement) -> R<clauses::DitParLEngagement> {
+/// CE QUE L'ENGAGEMENT `e` DIT DU SALARIE la ou la fiche le dit aussi (`clauses::DitParLEngagement`), de son emploi
+/// `emploi` tel qu'il le fait declarer, resolu dans la convention du contrat (`emploi_de_la_carte`), comme le bulletin
+/// le lit de l'engagement valide (`documents::bulletin::classification`) : le statut de l'emploi, le metier (lu tel que
+/// l'engagement l'a choisi, `Carte::metier_lu`), son niveau et son debut. Une case vide ne dit rien ; cadre ou non et la
+/// categorie dans la convention, son metier les dit (`clauses::profil`).
+pub(crate) fn dit_par(lu: &droit::contexte::LuDeLaCompagnie, e: &Carte, emploi: &EmploiEngagement) -> R<clauses::DitParLEngagement> {
     let metier = e.metier_lu(lu)?;
     Ok(clauses::DitParLEngagement { statut: emploi.ecrit.statut, metier, debut: e.debut, niveau: e.niveau.clone() })
 }
@@ -190,11 +185,12 @@ fn terme_du_preavis(fin: &socle::date::Jour, mois: Coefficient) -> R<Option<socl
 }
 
 /// `age` : celui du salarie au dernier jour ecrit du contrat (`age`).
-pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, anciennete: Anciennete, motif: Option<MotifDeRupture>, age: Option<Anciennete>) -> R<PreavisCompte> {
+/// `emploi` : celui que l'engagement resout (`emploi_de_la_carte`).
+pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, anciennete: Anciennete, motif: Option<MotifDeRupture>, age: Option<Anciennete>) -> R<PreavisCompte> {
     let idcc = idcc(ctx);
     let cdd =!e.nature_lue()?.duree_indeterminee;
     let legal = permanents::preavis_mois(anciennete, motif, cdd)?;
-    let prof = profil(ctx, e)?;
+    let prof = profil(ctx, e, emploi)?;
     let categorie = prof.categorie.as_ref();
     let conv = clauses::preavis_mois(idcc, categorie, anciennete, motif, age)?;
     let conv_mois = conv.mois;
@@ -361,8 +357,11 @@ fn debut_du_service(racine: &std::path::Path, catalogues: &R<std::sync::Arc<droi
 }
 
 /// Les lignes du dernier bulletin : conges non pris, precarite, preavis,
-/// indemnite de rupture. `deja` : les lignes de CE mois deja construites.
-pub(crate) fn solde_de_tout_compte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, au: &AuMois, e: &Carte, mois: Mois, deja: &[LignePaie]) -> R<(Vec<LignePaie>, Vec<Avis>)> {
+/// indemnite de rupture. `deja` : les lignes de CE mois deja construites ; `emploi` : l'emploi que l'engagement resout
+/// (`emploi_de_la_carte`), resolu une fois pour tout le solde.
+pub(crate) fn solde_de_tout_compte(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, au: &AuMois, e: &Carte, emploi: &EmploiEngagement, mois: Mois, deja: &[LignePaie],
+) -> R<(Vec<LignePaie>, Vec<Avis>)> {
     let nat = e.nature_lue()?;
     let mut stc = Solde::default();
     let Some(fin) = e.fin else {
@@ -377,7 +376,7 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, compagnie: &VariablesDeLaComp
     // rupture. L3141-28 « [n'est pas applicable] lorsque l'employeur est tenu d'adherer a une caisse de conges » (L3141-30) :
     // la caisse des Conges Spectacles « assure le service des conges » (D7121-38) du salarie que l'employeur lui declare
     // (D7121-41 ; `caisse_conges::affilie`, le meme que la paie lit). Ce salarie n'a pas d'indemnite de l'employeur.
-    if crate::calcul::saisie_declaree_a_la_caisse_des_conges(ctx, e, &fin)? {
+    if crate::calcul::saisie_declaree_a_la_caisse_des_conges(ctx, e, emploi, &fin)? {
         stc.avertissements.push(info(format!(
             "{} : ses conges sont payes par la caisse des Conges Spectacles, pas d'indemnite compensatrice (L3141-30).",
             qui
@@ -522,7 +521,7 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, compagnie: &VariablesDeLaComp
             qui, saisi, texte
         )));
     } else if let Some(indemnite) = &indemnite {
-        let duree = duree_du_preavis(ctx, e, anciennete, motif, age(ctx, e)?)?;
+        let duree = duree_du_preavis(ctx, e, emploi, anciennete, motif, age(ctx, e)?)?;
         let mut mois_preavis = duree.duree.as_ref().map(|d| d.mois);
         if let Some(saisi) = e.preavis_mois {
             if let Some(d) = &duree.duree {
@@ -576,7 +575,7 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, compagnie: &VariablesDeLaComp
                 // L1234-5 : « indemnité de congés payés comprise » ; un mois de travail acquiert ses jours (L3141-3).
                 let jours = permanents::regles()?.conges_payes.acquisition.jours_par_mois * m;
                 let paye = m * salaire;
-                let conges = conges_non_effectues(ctx, e, mois, &fin, jours, salaire, paye.au_centime(), &mut stc)?;
+                let conges = conges_non_effectues(ctx, e, emploi, mois, &fin, jours, salaire, paye.au_centime(), &mut stc)?;
                 stc.avertissements.push(avertir(format!(
                     "{} : {} mois de préavis non effectué, payés {} \
                      (L1234-5){}. L'article le veut « indemnité de congés payés comprise » : {}{}",
@@ -605,11 +604,11 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, compagnie: &VariablesDeLaComp
     }
 
     // --- le delai de prevenance d'une fin d'essai a l'initiative de l'employeur (L1221-25)
-    delai_de_prevenance(ctx, au, e, mois, deja, &fin, salaire, motif, &nat, &qui, &mut stc)?;
+    delai_de_prevenance(ctx, au, e, emploi, mois, deja, &fin, salaire, motif, &nat, &qui, &mut stc)?;
 
     // --- l'indemnite de rupture, et laquelle depend du motif
     let arret_de_sante = || arret_de_sante_a_la_fin(ctx, compagnie, au, e, &fin);
-    indemnite_de_rupture(ctx, compagnie, e, mois, &arret_de_sante, anciennete_de_l_indemnite, motif, &nat, &mut stc)?;
+    indemnite_de_rupture(ctx, compagnie, e, emploi, mois, &arret_de_sante, anciennete_de_l_indemnite, motif, &nat, &mut stc)?;
 
     // --- le type de preavis que le signalement declarera (S21.G00.63.001) et ce que ce solde verse : le
     // signalement refuse un desaccord (`fctu::generer`) ; le solde le dit des la saisie.
@@ -648,7 +647,7 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, compagnie: &VariablesDeLaComp
 /// (`droit::periodes::part_du_mois`) ; DSN 52 « 017 ». Les conges que ces jours acquierent (`conges_du_delai`) s'ajoutent
 /// a l'indemnite compensatrice de conges payes du solde.
 fn delai_de_prevenance(
-    ctx: &Contexte, au: &AuMois, e: &Carte, mois: Mois, deja: &[LignePaie], fin: &socle::date::Jour, salaire: MontantUnitaire, motif: Option<MotifDeRupture>, nat: &Nature,
+    ctx: &Contexte, au: &AuMois, e: &Carte, emploi: &EmploiEngagement, mois: Mois, deja: &[LignePaie], fin: &socle::date::Jour, salaire: MontantUnitaire, motif: Option<MotifDeRupture>, nat: &Nature,
     qui: &str, stc: &mut Solde,
 ) -> R<()> {
     let Some(regle) = permanents::regle_du_delai_de_prevenance(motif)? else {
@@ -731,7 +730,7 @@ fn delai_de_prevenance(
     }
     stc.lignes.push(ligne(&regle.rubrique, PaiementDeLigne::PartDuMois(fraction, salaire)));
     let montant = (fraction * salaire).au_centime();
-    let conges = conges_non_effectues(ctx, e, mois, fin, jours_acquis(&non_effectue)?, salaire, montant, stc)?;
+    let conges = conges_non_effectues(ctx, e, emploi, mois, fin, jours_acquis(&non_effectue)?, salaire, montant, stc)?;
     let avantages = avantages_du_mois(ctx, deja)?;
     let avantages = if avantages.is_empty() {
         "Les avantages : le bulletin de ce mois n'en porte aucun, il n'y a rien à ajouter.".to_string()
@@ -773,10 +772,10 @@ pub(crate) fn salaire_d_un_jour_ouvrable(salaire: MontantUnitaire, mois: Mois, c
 /// solde, ou en font une. Un salarie dont la caisse des Conges Spectacles paie les conges n'en a pas chez l'employeur
 /// (L3141-30). Rend la phrase qui le dit.
 fn conges_non_effectues(
-    ctx: &Contexte, e: &Carte, mois: Mois, fin: &socle::date::Jour, jours: Jours, salaire: MontantUnitaire, montant: Montant,
+    ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, mois: Mois, fin: &socle::date::Jour, jours: Jours, salaire: MontantUnitaire, montant: Montant,
     stc: &mut Solde,
 ) -> R<String> {
-    if crate::calcul::saisie_declaree_a_la_caisse_des_conges(ctx, e, fin)? {
+    if crate::calcul::saisie_declaree_a_la_caisse_des_conges(ctx, e, emploi, fin)? {
         return Ok("ses congés sont payés par la caisse des Congés Spectacles (L3141-30), rien à ajouter.".to_string());
     }
     if jours.est_nul() {
@@ -841,6 +840,7 @@ fn indemnite_de_rupture(
     ctx: &Contexte,
     compagnie: &VariablesDeLaCompagnie,
     e: &Carte,
+    emploi: &EmploiEngagement,
     mois: Mois,
     arret_de_sante: &dyn Fn() -> R<Option<socle::date::Jour>>,
     anciennete: Anciennete,
@@ -850,7 +850,7 @@ fn indemnite_de_rupture(
 ) -> R<()> {
     let qui = qui(ctx, e);
     let Some((fin_cdi, rubrique_sec)) = permanents::rupture(motif)? else {
-        return indemnite_de_licenciement(ctx, compagnie, e, mois, arret_de_sante, anciennete, motif, nat, stc);
+        return indemnite_de_licenciement(ctx, compagnie, e, emploi, mois, arret_de_sante, anciennete, motif, nat, stc);
     };
     if !nat.duree_indeterminee {
         return Err(socle::refus!(
@@ -878,7 +878,7 @@ fn indemnite_de_rupture(
     // (`indemnite_licenciement`).
     let saisi: Option<Montant> = None;
     let idcc = idcc(ctx);
-    let prof = profil(ctx, e)?;
+    let prof = profil(ctx, e, emploi)?;
     let (mut conv_bas, mut conv_haut): (Option<Montant>, Option<Montant>) = (None, None);
     let mut conv_article: Option<String> = None;
     let mut conv_releve = false;
@@ -937,7 +937,7 @@ fn indemnite_de_rupture(
         supplement_rub = "indemnite_rupture_conventionnelle_supplement".into();
         // 3090, art. 7.6 : le plancher est l'indemnite CONVENTIONNELLE de
         // licenciement, et non celle du code du travail.
-        let lic = indemnite_conventionnelle(ctx, e, anciennete, &mut retenu, motif)?;
+        let lic = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut retenu, motif)?;
         let rc_sec = clauses::releve(idcc)?.and_then(|r| r.rupture_conventionnelle);
         let mut cc = Conventionnelle { releve: lic.releve, article: lic.article.clone(), bas: None, haut: None, pourquoi: lic.pourquoi.clone(), prevenance_mois: None };
         if let (true, Some(rc_sec)) = (lic.du, rc_sec) {
@@ -1194,6 +1194,7 @@ fn indemnite_de_licenciement(
     ctx: &Contexte,
     compagnie: &VariablesDeLaCompagnie,
     e: &Carte,
+    emploi: &EmploiEngagement,
     mois: Mois,
     arret_de_sante: &dyn Fn() -> R<Option<socle::date::Jour>>,
     anciennete: Anciennete,
@@ -1220,7 +1221,7 @@ fn indemnite_de_licenciement(
     }
     let mut lue = None;
     let legale = permanents::indemnite_licenciement(anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, arret_de_sante)?.retenu), motif)?;
-    let conv = indemnite_conventionnelle(ctx, e, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, arret_de_sante)?.retenu), motif)?;
+    let conv = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, arret_de_sante)?.retenu), motif)?;
     let m_legal = if legale.du { legale.montant } else { Montant::ZERO };
     let conv_du = conv.du;
     let (conv_bas, conv_haut) = (conv.bas, conv.haut);
@@ -1332,11 +1333,12 @@ fn libelle_rubrique(ctx: &Contexte, code: &droit::catalogue::CodeDeRubrique) -> 
 fn indemnite_conventionnelle(
     ctx: &Contexte,
     e: &Carte,
+    emploi: &EmploiEngagement,
     anciennete: Anciennete,
     reference: &mut dyn FnMut() -> R<Montant>,
     motif: Option<MotifDeRupture>,
 ) -> R<clauses::Indemnite> {
-    let prof = profil(ctx, e)?;
+    let prof = profil(ctx, e, emploi)?;
     annexe_dite(&prof)?;
     clauses::indemnite_licenciement(
         idcc(ctx),
