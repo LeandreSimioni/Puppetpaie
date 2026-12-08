@@ -957,7 +957,7 @@ un libellé, chacun sa forme.
   lieu depuis plus de 3 mois », sous « Avancé ») ; absent, le moteur le compte depuis le lieu écrit au contrat
   (`engagement::affectation`).
 - **monnaie** : la monnaie d'une indemnité de mission à l'étranger (« EUR », « USD ») ; trois lettres capitales,
-  `code_monnaie` et `monnaie_source` des tables DGFiP ; que porte une indemnité d'un jour (`Indemnite`, son empreinte).
+  `code_monnaie` et `monnaie_source` des tables DGFiP ; que porte une indemnité d'un jour (`Indemnite`).
 - **commune** : son code INSEE (versement mobilité, S21.G00.81.005).
 - **courriel** : une adresse de courriel. Que portent la fiche, et au journal des envois l'expéditeur, les adresses
   servies (`partis`), celle où un envoi a échoué (`echec_a`), celle d'une demande (`adresse`) et celle d'où sa réponse
@@ -1148,7 +1148,8 @@ un libellé, chacun sa forme.
   `du_fichier`), elle se lit par `Empreinte::lire`.
 - **empreinte d'une saisie** : ce dont la saisie d'un mois est faite : ce que le mois pose pour tous (le taux du
   cachet), et ses engagements valides, deux empreintes. `mois`, `engagements`, écrite `<mois>:<engagements>` et relue
-  strictement ; seul `engagement::stock::empreinte_de_saisie` la fait. Que portent la saisie d'un mois que l'écran garde, les empreintes des saisies de l'année qu'un export compta note au journal des écritures
+  strictement ; seul `engagement::stock::empreinte_de_saisie` la fait, à la demande (`Stock::empreinte_de_la_saisie_du_mois`). Que
+  portent l'état d'un mois de l'horloge, les empreintes des saisies de l'année qu'un export compta note au journal des écritures
   (`EmpreinteNotee::Annee`).
 - **empreinte courte** : les 16 premiers caractères du SHA-256 : ce que le journal des envois écrit d'un fichier parti et
   d'un modèle figé, une paie importée déjà comparée, une DPAE due, l'état d'un mois de l'horloge ; on n'en retrouve pas
@@ -2734,8 +2735,8 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   l'écran, rien ne part de lui ; dans son mois, sa carte ne lit des autres que les cartes validées de son salarié, comme
   sa validation, et n'ajoute rien à ce qu'elles lisent : les paies précédentes du mois, les trajets, l'abonnement et les
   kilomètres déjà pris, `engagement::charger_donnees`, `engagement::engagements`) ; **validé** (`Valide` : « Valider l'engagement » écrit sous `valide` la date, le numéro
-  de sa version et sa saisie telle qu'elle était, et dans `paies/` une paie par mois couvert, avec son prélèvement à la source et
-  l'empreinte de ce dont le calcul dépend : fichiers lus, fiches, saisie des mois lus, code du moteur, règles datées) ;
+  de sa version et sa saisie telle qu'elle était, et dans `paies/` une paie par chapitre, avec son prélèvement à la
+  source et les fiches que son calcul a lues) ;
   **documents partis** pour un mois (`Partis` : le bulletin, le certificat Congés Spectacles et l'AER du mois sont
   partis au salarié). Seul un engagement validé donne une paie à qui fabrique un document : tout document se fabrique
   depuis les paies écrites (`etats::validees_du_mois`, `etats::paies_du_mois`, qui refuse un mois dont un engagement est
@@ -2843,33 +2844,36 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   compagnie dans `salaries/<clé>/contrat-du-<début>/` (le chemin que rendent `avenant-apercu` et
   `etat-par-engagement`, la fenêtre l'ouvre), part joint à chaque avenant envoyé ; le logiciel ne le lit pas.
 - **Une paie validée est écrite** (`etats::tels_qu_ecrits`, la seule lecture des engagements d'un mois) : la validation
-  valide l'engagement et ses mois, ses chapitres, d'un coup (`etats::valider`) ; elle écrit la paie de chaque mois
-  jusqu'au présent. **Ses chapitres** vont jusqu'à sa fin, sans dépasser douze mois devant le geste qui les donne
+  valide l'engagement et ses mois, ses chapitres, d'un coup (`etats::valider`) ; elle calcule et écrit la page de
+  chacun de ses chapitres, une fois (Léandre, 08/12/2026 : « la carte de décembre, elle est déjà écrite. C'est pas
+  qu'elle est calculée à chaque fois qu'on l'affiche »). **Ses chapitres** vont jusqu'à sa fin, sans dépasser douze mois devant le geste qui les donne
   (Léandre, 08/12/2026 : « quand on fabrique un bulletin, on écrit les 12 mois suivants s'ils ne sont pas écrits ») :
   la validation, douze mois après le mois validé ; la fabrication des bulletins d'un mois, douze mois après lui, pour
-  chaque engagement en cours (`etats::prolonger_les_chapitres`) ; jamais la date du jour. L'engagement les garde sous
-  `valide` (`stock::Validation::chapitres_jusqu_a`) ; au-delà, il ne touche aucun mois (`stock::Objet::couvre`) : ni
-  paie, ni déclaration. Une validation écrite sans cette clé couvrait tous ses mois et se lit ainsi, jusqu'à sa
-  revalidation. Un chapitre dont la paie n'est pas écrite se lit calculé avec les chiffres du jour, en mémoire, sans
-  rien écrire (`etats::Valide::paie`, `etats::validees_du_mois`) ; sa paie s'écrit à la fabrication des documents de
-  son mois, dans le brouillon du geste, posé une fois ses refus passés : c'est le seul endroit qui l'écrit
-  (`etats::ecrire_les_paies_du_mois`, appelé par `gestes::depart::fabriquer_documents`, par les papiers et le
-  signalement d'une fin de contrat, pour leur salarié, et par le contrat ou l'avenant qui part à la signature, pour les
-  mois du contrat : Léandre, 08/12/2026, le contrat est un document du salarié ; l'avenant suivant relit la paie que la
-  version partie a écrite, `etats::paie_ecrite_relue`). La DSN n'écrit aucune paie : à son dépôt, les bulletins du
+  chaque engagement en cours, qui calcule et écrit la page de ceux qu'elle ajoute (`etats::prolonger_les_chapitres`) ;
+  jamais la date du jour. L'engagement les garde sous `valide` (`stock::Validation::chapitres_jusqu_a`) ; au-delà, il
+  ne touche aucun mois (`stock::Objet::couvre`) : ni paie, ni déclaration. Une validation écrite sans cette clé
+  couvrait tous ses mois et se lit ainsi, jusqu'à sa revalidation, qui l'écrit. Un chapitre sans page (une validation
+  écrite quand elle n'écrivait ses pages que jusqu'au présent) se lit calculé en mémoire (`etats::Valide::paie`), et s'écrit à la fabrication des
+  documents de son mois (`etats::ecrire_les_paies_du_mois`, appelé par `gestes::depart::fabriquer_documents` et par les
+  papiers et le signalement d'une fin de contrat, pour leur salarié). Le contrat qui part n'écrit aucune paie : la
+  version sur laquelle il part a écrit les pages de ses chapitres, et l'avenant suivant les relit telles qu'elles
+  sont écrites (`etats::paie_ecrite_relue`). La DSN n'écrit aucune paie : à son dépôt, les bulletins du
   mois qui ne sont pas encore fabriqués se fabriquent d'abord, dans le même geste (Léandre : « Quand on fabrique la DSN,
   on ferme aussi le mois, c'est-à-dire qu'on fabrique aussi tous les bulletins par le même geste »), après les refus
   qui ne lisent pas les paies, et elle se fabrique depuis les paies écrites ; son aperçu ne fabrique aucun bulletin et
   ne note que le fichier déjà noté qu'il refait (`gestes::depart::DsnPour`). Rien ne
   recalcule une paie écrite à la lecture, ni un taux de PAS reçu, ni une règle, ni un autre engagement du salarié, ni
-  la saisie d'un mois. Pour la changer, on rouvre l'engagement, on le modifie, on le revalide : la revalidation refait
-  ses paies écrites, et n'en efface aucune d'un mois qui reste son chapitre ; une paie partie suit le rectificatif et la
-  DSN qui annule et remplace. Un imprévu saisi après revalide de même chaque engagement du salarié qui a une paie
-  écrite dans un mois que l'imprévu touche (`etats::apres_un_imprevu`), et le report des congés suit chaque paie écrite
-  d'après, des seuls mois écrits du salarié (`etats::reporter`).
+  la saisie d'un mois. Pour la changer, on rouvre l'engagement, on le modifie, on le revalide : la revalidation ne
+  recalcule que les chapitres que le changement de sa saisie touche, comparée par valeur à celle qu'elle remplace
+  (`etats::chapitres_touches`, Léandre, 08/12/2026 : « si je modifie dans novembre, ça devrait toucher que novembre ») :
+  un fait d'un mois touche ce mois seul ; un terme qui change à partir d'un mois (un avenant, ou la carte pour le premier
+  mois) touche ce mois et ceux d'après, jamais un mois d'avant. Les autres pages restent telles qu'elles sont écrites, et
+  aucune ne s'efface d'un mois qui reste son chapitre ; une paie partie touchée suit le rectificatif et la DSN qui
+  annule et remplace. Un imprévu saisi après rouvre de même chaque engagement du salarié qui a une paie écrite à partir
+  du mois que l'imprévu touche (`etats::apres_un_imprevu`) : ce chapitre et ceux d'après se recalculent.
 - **Modifier…** (route `modifier-engagement`) écrit ses `changements` sur la carte d'un engagement validé et le
   revalide. Si ce qui est parti le demande, la route rend un avertissement et n'écrit rien sans `confirme` ; la
-  revalidation reprend telles quelles les paies des mois partis si la saisie de leur mois n'a pas changé, et en fait une
+  revalidation garde telles qu'elles sont écrites les pages des chapitres que le changement ne touche pas, et fait une
   version si quelque chose est parti sur elle.
 - **Le numéro de contrat** (`engagement/src/numeros.rs`, règle 4) s'écrit dans l'engagement à sa validation
   (`numeros::a_la_validation`) : le suivant du plus haut que portent, pour le même salarié et la même année, les

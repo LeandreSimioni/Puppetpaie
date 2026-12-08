@@ -543,10 +543,12 @@ fn pas_avant(ctx: &Contexte, mois: Mois) -> R<()> {
 /// bulletin : il montre la DSN depuis les paies du mois telles qu'elles se lisent, et ne note au journal des pieces que
 /// le fichier deja note qu'il refait.
 ///
-/// Refus, tous avant la fabrication des bulletins : un mois de l'ancien logiciel, sa DSN importee ou non
-/// (`import::mois::refuser_la_dsn_de_l_ancien_logiciel`) ; un mois dont aucun engagement n'est valide alors qu'il en a
-/// (rien ne part d'un engagement en saisie) ; un mois deja declare dont l'annule-et-remplace n'est plus admis ; un
-/// fichier de la DSN deja parti. Un refus n'ecrit ni paie ni numero de bulletin.
+/// Refus avant la fabrication des bulletins, qui n'ecrivent rien : un mois de l'ancien logiciel, sa DSN importee ou non
+/// (`import::mois::refuser_la_dsn_de_l_ancien_logiciel`) ; un mois clos ; un depot trop tot ; un mois dont aucun
+/// engagement n'est valide alors qu'il en a (rien ne part d'un engagement en saisie) ; un mois deja declare dont
+/// l'annule-et-remplace n'est plus admis ; un fichier de la DSN deja parti. Les refus d'apres (ce que les bulletins
+/// exigent, les controles qui lisent le fichier) se jouent dans la marche : les paies et les engagements qu'elle a ecrits
+/// restent dans son brouillon, qui ne se pose pas.
 pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, qui: &str, pour: DsnPour) -> R<DsnFabriquee> {
     let mois = le_mois;
     import::mois::refuser_la_dsn_de_l_ancien_logiciel(ctx, compagnie, mois)?;

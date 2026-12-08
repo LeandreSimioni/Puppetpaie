@@ -2,9 +2,9 @@
 //!
 //! - EN SAISIE (`EnSaisie`) : il se calcule a mesure pour l'ecran ; rien ne peut partir de lui ;
 //! - VALIDE (`Valide`) : « Valider l'engagement » a ecrit, dans l'engagement, `valide` : la date, le numero de sa
-//!   version et sa saisie telle qu'elle etait ; et, dans le fichier de chaque mois qu'il couvre (`paies`), sa paie
-//!   calculee, avec l'empreinte de ce dont son calcul depend (`empreinte`). Tout ce qui part part d'elles
-//!   (`validees_du_mois`, `Valide::paie`) ;
+//!   version et sa saisie telle qu'elle etait ; et, dans le fichier de chaque mois qui est son chapitre (`paies`), sa
+//!   paie calculee, avec les fiches que son calcul a lues. Tout ce qui part part d'elles (`validees_du_mois`,
+//!   `Valide::paie`) ;
 //! - DOCUMENTS PARTIS (`Partis`) : un fait du journal, pas un etat de la paie : les documents du mois (bulletin,
 //!   certificat Conges Spectacles, AER) sont partis au salarie. La couche des envois le dit (`departs`) ; les versions
 //!   et les rectificatifs s'en tirent.
@@ -32,20 +32,19 @@
 //! devant le geste qui les donne (`stock::Validation::chapitres_jusqu_a`) : la validation, douze mois apres le mois
 //! valide ; la fabrication des bulletins d'un mois, douze mois apres lui, pour chaque engagement en cours
 //! (`prolonger_les_chapitres`). Au-dela, l'engagement ne touche aucun mois (`stock::Objet::couvre`).
-//! La validation ecrit la paie de chaque mois qu'il couvre jusqu'au present (`paies_a_valider`) ; un chapitre pas encore
-//! ecrit se lit calcule avec les chiffres du jour, en memoire, sans rien ecrire (`Valide::paie`, `validees_du_mois`), et
-//! sa paie s'ecrit a la fabrication des documents de son mois, ses bulletins, et la seulement (`ecrire_les_paies_du_mois`).
-//! La DSN n'en ecrit aucune : son depot fabrique d'abord les bulletins qui manquent. Une
-//! paie ecrite se lit telle qu'elle est ecrite, et une revalidation la garde ou la refait, jamais ne l'efface tant que son
-//! mois est un chapitre de l'engagement.
-//! Ce qu'une paie lit d'un autre mois (le compteur de conges que la paie d'avant tient pour elle) se lit tel qu'il est
-//! ecrit ; une validation qui refait un mois remet a jour le report des paies ecrites qui le suivent (`reporter`).
+//! La validation calcule et ecrit la page de chacun de ses chapitres, une fois (`paies_a_valider`) ; la prolongation
+//! ecrit celles des chapitres qu'elle ajoute. Une page se lit telle qu'elle est ecrite ; un chapitre sans page (une
+//! validation ecrite quand elle n'ecrivait ses pages que jusqu'au present) se lit calcule en memoire (`Valide::paie`), et
+//! sa page s'ecrit a la fabrication des documents de son mois (`ecrire_les_paies_du_mois`). La DSN n'en ecrit aucune :
+//! son depot fabrique d'abord les bulletins qui manquent. Une revalidation garde ou refait une page, jamais ne l'efface
+//! tant que son mois est un chapitre de l'engagement. Ce qu'une paie lit d'un autre mois (le compteur de conges que la
+//! paie d'avant tient pour elle) se lit tel qu'il est ecrit.
 //!
 //! MODIFIER UN ENGAGEMENT VALIDE se fait d'un geste, dans une seule ecriture de la route : il repasse en saisie
 //! (`modifier`), sa validation mise de cote (`precedente`), prend sa saisie nouvelle (`stock::poser_la_saisie`) et se
-//! revalide aussitot ; la validation reprend telles quelles les paies des mois dont les documents sont partis tant que la
-//! saisie de leur mois n'a pas change, et fait une version si quelque chose est parti sur elle. Il ne reste jamais
-//! rouvert.
+//! revalide aussitot ; la revalidation ne recalcule que les chapitres que le changement de sa saisie touche
+//! (`chapitres_touches`), garde les autres tels qu'ils sont ecrits, et fait une version si quelque chose est parti sur
+//! elle. Il ne reste jamais rouvert.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -212,8 +211,7 @@ impl Valide {
         }
     }
 
-    /// La paie ecrite de `mois` (`{"paie", "fiches", "pas"?, "empreinte"}`), si elle l'est ; une paie ecrite qui ne se
-    /// lit pas se refuse.
+    /// La page de `mois` (`PaieEcrite`), si elle est ecrite ; une page qui ne se lit pas se refuse.
     pub fn paie_ecrite(&self, racine: &Path, mois: Mois) -> R<Option<Arc<PaieEcrite>>> {
         match &self.en_cours {
             Some((m, p)) if *m == mois => Ok(Some(p.clone())),
@@ -222,9 +220,9 @@ impl Valide {
     }
 
     /// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE : ce que lit ce qui fabrique un document. Ecrite, telle qu'elle est
-    /// ecrite ; un chapitre dont la paie n'est pas encore ecrite (`paies_a_valider`, `ecrire_les_paies_du_mois`),
-    /// calculee avec les chiffres du jour, sans rien ecrire (Leandre, 08/12/2026 : « Ça me paraît bizarre qu'on réouvre le mois et qu'il
-    /// soit périmé »). `data` : la saisie du mois (`Stock::vue_du_mois`), `i` : le rang de l'engagement dans cette saisie.
+    /// ecrite ; un chapitre sans page (une validation ecrite quand elle n'ecrivait ses pages que jusqu'au present),
+    /// calculee avec les chiffres du jour, sans rien ecrire, jusqu'a ce que la fabrication de ses documents l'ecrive
+    /// (`ecrire_les_paies_du_mois`). `data` : la saisie du mois (`Stock::vue_du_mois`), `i` : le rang de l'engagement dans cette saisie.
     pub fn paie(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, i: RangDansLeMois) -> R<Paie> {
         socle::compteurs::compter(socle::compteurs::Compteur::PaiesValideesRelues);
         let mois = data.mois;
@@ -401,9 +399,9 @@ pub fn paie_ecrite_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &crat
 }
 
 /// CE QUI PEUT PARTIR DE `mois` : sa saisie reduite aux engagements valides (dans l'ordre de l'ecran), et la paie ecrite
-/// de chacun, au meme rang. Un engagement en saisie n'y est pas : aucun document ne part de lui. Un engagement valide
-/// dont la paie du mois n'est pas encore ecrite : elle s'y calcule avec les chiffres du jour, sans s'ecrire ; elle
-/// s'ecrit a la fabrication des documents de son mois (`ecrire_les_paies_du_mois`). `None` : aucune saisie.
+/// de chacun, au meme rang. Un engagement en saisie n'y est pas : aucun document ne part de lui. Un chapitre sans page
+/// (`Valide::paie`) s'y calcule avec les chiffres du jour, sans s'ecrire ; sa page s'ecrit a la fabrication des
+/// documents de son mois (`ecrire_les_paies_du_mois`). `None` : aucune saisie.
 pub fn validees_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>)>> {
     validees_du_mois_parmi(ctx, compagnie, mois, departs, &|_| true)
 }
@@ -414,10 +412,10 @@ pub fn validees_du_mois_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     Ok(validees_lues(ctx, compagnie, mois, departs, garder, Lire::TouteLaPaie)?.map(|(data, paies, _)| (data, paies)))
 }
 
-/// ECRIRE LA PAIE DU MOIS, le seul endroit qui l'ecrit : a la fabrication des documents de `mois` d'un salarie (ses
-/// bulletins, les papiers d'une fin de contrat, son attestation), la paie de chaque engagement valide du mois de
-/// `salarie` (`None` : de tous) qui n'est pas encore ecrite se calcule avec les chiffres du jour, d'un calcul du mois, et
-/// s'ecrit (Leandre, 08/12/2026 : « Validé elle rentre dans le mois ») ; une paie deja ecrite ne bouge pas. Une marche,
+/// ECRIRE LA PAGE QUI MANQUE : a la fabrication des documents de `mois` d'un salarie (ses bulletins, les papiers d'une
+/// fin de contrat, son attestation), la page de chaque engagement valide du mois de `salarie` (`None` : de tous) qui
+/// n'est pas ecrite (`Valide::paie`) se calcule avec les chiffres du jour, d'un calcul du mois, et s'ecrit ; une page
+/// ecrite ne bouge pas. Une marche,
 /// jamais une lecture : elle s'ecrit dans le brouillon du geste qui l'appelle, qui ne le pose qu'une fois ses refus
 /// passes. Refus : une paie qui ne se calcule pas ; rien n'est ecrit.
 pub fn ecrire_les_paies_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, salarie: Option<&IdSalarie>) -> R<()> {
@@ -1104,7 +1102,7 @@ impl PaieDuMois {
 
 /// CE QUE LE GESTE A LU D'UN MOIS DU SALARIE `salarie` (la cle de sa fiche), SANS RELIRE AUCUNE PAIE (`lu_du_mois`) : la
 /// saisie du mois et les engagements valides du salarie (`engagements_valides_du_mois`, sous la validation en cours),
-/// dans l'ordre de l'ecran, chacun avec sa paie ecrite -- ou, quand son mois ne l'a pas encore ecrite, celle qui se
+/// dans l'ordre de l'ecran, chacun avec sa paie ecrite -- ou, pour un chapitre sans page (`Valide::paie`), celle qui se
 /// calcule ici sans s'ecrire (`ecrite`) ; ses versements de rappels valides, chacun avec le contrat fini qui le porte ;
 /// ses paies reprises d'un ancien logiciel. Un engagement en saisie n'y est pas : ce qui n'est pas valide n'est pas paye.
 /// Pendant une validation, les mois que son engagement a deja calcules s'y lisent comme ecrits (`EnValidation`). Chaque
@@ -1174,8 +1172,8 @@ pub(crate) fn passe_du_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
     Ok(gardee)
 }
 
-/// LA PAIE DU MOIS DE L'ENGAGEMENT VALIDE `v`, de rang `i` : la paie ecrite, ou, quand elle ne l'est pas encore (les
-/// documents de ce mois ne sont pas faits, `ecrire_les_paies_du_mois`), celle qui se calcule ici, sans s'ecrire (`calculer_les_rangs`).
+/// LA PAIE DU MOIS DE L'ENGAGEMENT VALIDE `v`, de rang `i` : la paie ecrite, ou, pour un chapitre sans page
+/// (`Valide::paie`), celle qui se calcule ici, sans s'ecrire (`calculer_les_rangs`).
 fn ecrite(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, i: RangDansLeMois, v: &Valide) -> PaieDuValide {
     match v.paie_ecrite(&ctx.racine, mois) {
         Ok(Some(p)) => PaieDuValide::Ecrite(Ok(p)),
@@ -1576,8 +1574,8 @@ impl EnValidation {
 /// carte les lit (`pour_la_carte`), si bien que l'indemnite de conges montree est celle qui sera retenue. Ce qui n'est pas
 /// valide n'existe pas pour un autre engagement : ni le calcul d'une autre carte, ni un autre mois ne le lisent, et ce qui
 /// lui manque ne fait refuser que sa carte. Rien ne s'ecrit. Pendant une validation, rien de plus : elle tient deja ses
-/// mois. Un engagement valide se calcule de meme dans les mois d'apres le present, qui n'ont pas encore sa paie ; ses mois
-/// ecrits se lisent tels qu'ils sont (`engagements_valides_du_mois`). Une valeur : pour chacun, sa place, que sa carte
+/// mois. Un engagement valide se calcule de meme dans ses chapitres sans page d'apres le present (`Valide::paie`) ; ses
+/// mois ecrits se lisent tels qu'ils sont (`engagements_valides_du_mois`). Une valeur : pour chacun, sa place, que sa carte
 /// porte (`saisie::Carte::place`), et la validation sous laquelle sa carte se calcule, ou le refus du calcul de ses mois
 /// d'avant, que seule sa carte rend.
 #[derive(Default)]
