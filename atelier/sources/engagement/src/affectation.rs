@@ -256,7 +256,7 @@ pub(crate) struct ComptesDesJours(BTreeMap<Jour, Compte>);
 
 /// LES COMPTES DES JOURS `jours` DE LA CARTE `carte` qui se calcule, du salarie `salarie` jusqu'au mois `mois` : le lieu
 /// ecrit au contrat chacun de ces jours (`lieux_aux_jours`), et, sur ces seuls lieux, les jours de ses engagements
-/// valides (`Stock::mois_valides`, son historique, lu une fois) et ceux de la carte. LA CARTE NE COMPTE PAS DEUX FOIS :
+/// valides (`Stock::mois_valides`, son historique, tire du stock de toute la compagnie, lu une fois) et ceux de la carte. LA CARTE NE COMPTE PAS DEUX FOIS :
 /// quand l'engagement valide de meme numero de contrat est dans l'historique (sa version ecrite), la carte remplace son
 /// mois `mois`, et ses autres mois restent ceux de l'historique ; sinon elle compte tous ses jours jusqu'a la fin du mois.
 /// Aucun lieu ecrit ces jours-la : rien ne se lit, chaque jour est sans lieu. `regles` : celles des rubriques de la
