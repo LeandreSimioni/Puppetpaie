@@ -375,7 +375,8 @@ impl std::fmt::Display for CaseDuBareme {
 impl From<SansValeur> for Echec {
     #[track_caller]
     fn from(s: SansValeur) -> Echec {
-        socle::echec::cle(format!("Le barème n'a pas de valeur « {} » au {} : ce calcul ne se fait pas.", s.case, s.jour.jj_mm_aaaa()), &s.case.0)
+        // La phrase est pour la personne : le chemin de la case va a part (`Lieu::cle`), pour qui corrige le bareme.
+        socle::echec::cle(format!("Le barème du logiciel n'a pas encore la valeur que ce calcul lit au {} : il ne se fait pas.", s.jour.jj_mm_aaaa()), &s.case.0)
     }
 }
 
