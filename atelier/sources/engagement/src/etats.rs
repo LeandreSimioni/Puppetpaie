@@ -1584,8 +1584,8 @@ impl LuDUnMois {
             paies.push(relues.get(i).cloned().ok_or_else(|| refus("la relecture du mois n'a pas cette paie"))??);
         }
         for (o, fait) in &retenus.1 {
-            let (base, note) = derniere_paie(&self.ctx, compagnie, o, self.mois)?;
-            notes.push(note);
+            let (base, siennes) = derniere_paie(&self.ctx, compagnie, o, self.mois)?;
+            notes.extend(siennes);
             paies.push(fait.en_paie(&base, self.mois));
         }
         Ok(crate::variables::LectureDuPasse { paies, notes })
@@ -1643,14 +1643,17 @@ impl LuDUnMois {
     }
 
     /// La paie relue de l'engagement `o` (sa place) dans ce mois, telle qu'elle a ete validee, prise au passe du mois
-    /// (`passe`, ou elle s'est relue une fois), avec la lecture de la saisie du mois que note qui la lit (`derniere_paie`).
-    fn relue_de(&self, passe: &crate::variables::PasseDUnMois, o: &Objet) -> R<Option<(Paie, (CleLue, ValeurLue))>> {
+    /// (`passe`, ou elle s'est relue une fois), avec ce que note qui la lit (`derniere_paie`) : les cartes de ce salarie
+    /// dans la saisie du mois (`saisie <mois> <salarie>`), et ses paies validees du mois (`paies <mois> <salarie>`), qu'une
+    /// paie recalculee change sans que la saisie change.
+    fn relue_de(&self, passe: &crate::variables::PasseDUnMois, o: &Objet) -> R<Option<(Paie, Vec<(CleLue, ValeurLue)>)>> {
         let (saisie, valides) = self.engagements.as_ref().map_err(Clone::clone)?;
         let saisie = saisie.as_ref().ok_or_else(|| socle::echec::paie_illisible("engagements"))?;
-        let note = (stock::cle_de_saisie(self.mois, None), ValeurLue::Saisie(saisie.1.clone()));
         let Some((i, _, _)) = valides.iter().find(|(_, v, _)| v.objet().place == o.place) else { return Ok(None) };
         let paie = passe.relues.get(i).cloned().ok_or_else(|| refus("la relecture du mois n'a pas cette paie"))??;
-        Ok(Some((paie, note)))
+        let mut notes = vec![(stock::cle_de_saisie(self.mois, Some(&self.salarie)), ValeurLue::Saisie(stock::empreinte_de_saisie(&saisie.0, Some(&self.salarie))))];
+        notes.extend(self.notes(LectureDatee::Paies { mois: self.mois, salarie: self.salarie.clone() }, &self.retenus_valides()?)?);
+        Ok(Some((paie, notes)))
     }
 }
 
@@ -2362,9 +2365,9 @@ fn contrat_fini(ctx: &Contexte, trouve: Option<Objet>, salarie: &IdSalarie, nume
 
 /// LA DERNIERE PAIE DU CONTRAT FINI `o` AVANT `mois`, telle qu'elle a ete validee : la base de la paie de son versement de
 /// rappels (`rappel::VersementDeRappels::en_paie`). Elle se prend au passe de son mois (`passe_du_mois`), relue une fois
-/// par geste, avec la lecture de la saisie de son mois, que qui la lit note : le passe d'un autre mois la porte dans
+/// par geste, avec ce que sa lecture lit (`LuDUnMois::relue_de`), que qui la lit note : le passe d'un autre mois la porte dans
 /// ses notes (`LuDUnMois::lue`), les autres lecteurs la notent tout de suite (`derniere_paie_notee`).
-fn derniere_paie(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, o: &Objet, mois: Mois) -> R<(Paie, (CleLue, ValeurLue))> {
+fn derniere_paie(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, o: &Objet, mois: Mois) -> R<(Paie, Vec<(CleLue, ValeurLue)>)> {
     let pas_valide = || socle::refus!("{} : le contrat n'est pas validé.", qui_de(ctx, o));
     let salarie = o.carte().salarie.clone().filter(|_| o.est_valide()).ok_or_else(pas_valide)?;
     let m = crate::paies::presentes(&ctx.racine, o)?
@@ -2378,8 +2381,10 @@ fn derniere_paie(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaComp
 
 /// La derniere paie du contrat fini `o` avant `mois` (`derniere_paie`), sa lecture notee au registre ouvert.
 fn derniere_paie_notee(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, o: &Objet, mois: Mois) -> R<Paie> {
-    let (paie, (cle, valeur)) = derniere_paie(ctx, compagnie, o, mois)?;
-    socle::fichiers::noter_lecture(&cle, valeur);
+    let (paie, notes) = derniere_paie(ctx, compagnie, o, mois)?;
+    for (cle, valeur) in notes {
+        socle::fichiers::noter_lecture(&cle, valeur);
+    }
     Ok(paie)
 }
 
