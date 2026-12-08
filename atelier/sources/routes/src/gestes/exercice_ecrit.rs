@@ -278,7 +278,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
 }
 
 /// LES SAISIES DE L'ANNEE, PAR LEUR EMPREINTE : `{"AAAA-MM": empreinte}` pour chaque mois saisi de l'annee, l'empreinte
-/// de sa saisie (`engagement::stock::empreinte_de_la_saisie_du_mois` : ce qu'elle dit qui change la paie). Une saisie
+/// de sa saisie (`engagement::stock::Stock::empreinte_de_la_saisie_du_mois` : ce qu'elle dit qui change la paie). Une saisie
 /// illisible se refuse. L'export compta de l'annee la note en s'ecrivant (`noter_piece_ecrite`) : c'est ce qu'il a lu.
 pub(crate) fn empreintes_des_saisies(lu: &droit::contexte::LuDeLaCompagnie, courant: Mois, annee: Annee) -> R<BTreeMap<socle::mois::Mois, socle::fichiers::EmpreinteDeSaisie>> {
     let mut m = BTreeMap::new();

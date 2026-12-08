@@ -133,7 +133,7 @@ pub fn mois_payes(racine: &std::path::Path) -> R<Vec<Mois>> {
 
 /// Les mois ou l'engagement `o` a une paie ecrite (presente ou d'une version passee), du premier au dernier. Tous les
 /// mois payes se lisent, d'avant son fichier compris : une version passee vivait au mois de ses dates, qu'il a quitte
-/// quand elles ont change (`stock::ou_s_ecrit`), et la paie qu'elle y a ecrite se lit par son numero.
+/// quand elles ont change (`Stock::ou_s_ecrit`), et la paie qu'elle y a ecrite se lit par son numero.
 pub fn mois_ecrits(racine: &std::path::Path, o: &Objet) -> R<Vec<Mois>> {
     let mut out = Vec::new();
     for m in stock::fichiers_dans(racine, Dossier::Paies)? {

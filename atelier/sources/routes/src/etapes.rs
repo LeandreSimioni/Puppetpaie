@@ -904,7 +904,7 @@ struct Point {
 impl Point {
     fn de(p: &Vue, dsn: Option<usize>) -> Point {
         let debut = p.contrat.debut();
-        // UN CONTRAT COMMENCE AVANT LE LOGICIEL (`engagement::stock::commence_avant_le_logiciel`) : sa DPAE et son contrat
+        // UN CONTRAT COMMENCE AVANT LE LOGICIEL (`engagement::stock::Stock::commence_avant_le_logiciel`) : sa DPAE et son contrat
         // se sont faits ailleurs ; ici, rien a declarer ni a signer.
         let anterieur = p.contrat.anterieur();
         // UN ENGAGEMENT A COMPLETER, jamais valide (`ligne_a_completer`) : rien n'est parti de lui, et tout ce qui partira
@@ -1345,7 +1345,7 @@ pub(crate) struct SaisieMois {
     pub(crate) paies: Vec<Paie>,
     /// L'identite de chaque engagement de `paies` (`engagement::stock::identites`, sur tous les engagements du mois).
     pub(crate) identites: Vec<engagement::stock::Identite>,
-    /// Ce qui manque a chaque engagement du mois (`None` : rien), dans l'ordre de `stock::objets_du_mois` :
+    /// Ce qui manque a chaque engagement du mois (`None` : rien), dans l'ordre de `Stock::du_mois` :
     /// `paies` ne porte que ceux qui ne manquent de rien.
     pub(crate) manques: Vec<Option<socle::echec::Echec>>,
 }

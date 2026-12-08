@@ -12,6 +12,7 @@
 pub mod outils;
 
 mod calcul_pieces;
+mod catalogue;
 mod conges;
 mod cumul;
 mod engagement;

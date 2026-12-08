@@ -315,7 +315,7 @@ fn ecrire_les_rubriques(ctx: &Contexte, r: &RubriquesDeLaCompagnie) -> R<Arc<Cat
     }
     sauver_avant(&p)?;
     ecrire(&p, r)?;
-    droit::catalogue::catalogues(&ctx.racine)
+    mur::catalogues(&ctx.racine)
 }
 
 /// LA SEULE ECRITURE de `config/rubriques-sous-la-barre.json`, la version d'avant gardee.

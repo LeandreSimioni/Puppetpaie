@@ -770,7 +770,7 @@ fn relire(
         demande = Some(ManqueAuContrat::MetierHorsDeLaGrille);
     }
     let pourquoi_d_une_piece = compare.manques.iter().find(|(r, _)| r.is_none()).map(|(_, m)| *m);
-    let catalogues = droit::catalogue::catalogues(inst);
+    let catalogues = mur::catalogues(inst);
     let lu_pour = LuPour::Contrat { catalogues: &catalogues, idcc: &idcc, jour };
     let smic = lu_pour.smic(&jour)?;
     let mut lignes = Vec::new();
@@ -936,7 +936,7 @@ fn avance(inst: &Path, a_relire: Vec<MetierARelire>, noms: &BTreeMap<Idcc, Strin
     }
     let titre = |x: &MetierARelire| format!("{}, {}", x.metier.libelle(), convention_dite(noms, &x.idcc));
     let mut metiers: Vec<MetierRelu> = Vec::new();
-    let catalogues = droit::catalogue::catalogues(inst);
+    let catalogues = mur::catalogues(inst);
     for (x, fichiers) in &aides {
         let seule = aides.iter().filter(|(a, _)| a.idcc == x.idcc && a.metier.code == x.metier.code).count() == 1;
         let aide = aide_d_un_contrat(&catalogues, &x.idcc, &x.metier, x.jour, &x.salaire, x.compte.as_ref(), x.manque.map(RepresentationsNonComptees::phrase))?;

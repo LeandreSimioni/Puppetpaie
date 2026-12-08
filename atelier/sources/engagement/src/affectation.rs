@@ -12,7 +12,7 @@
 //! (`Carte::contrat`), suspensions comprises, sur le lieu ecrit au contrat ; un jour qui a son propre lieu de ligne va a
 //! ce lieu-la (`lieu_ecrit`, la regle de `Engagement::lieu_de`) ; s'y ajoutent les jours de ses lignes hors de cette
 //! periode (un repas ou une nuitee la veille). Ce sont ceux de tous ses engagements valides jusqu'au mois de la paie
-//! (`stock::mois_valides`), et ceux de la carte qui se calcule ; un jour compte une fois par lieu. Un contrat paye au
+//! (`Stock::mois_valides`), et ceux de la carte qui se calcule ; un jour compte une fois par lieu. Un contrat paye au
 //! mois ne compte que les jours ou ses lignes de travail ecrivent un lieu : le lieu de son contrat est celui ou il
 //! travaille d'habitude (`jours_de_la_carte`).
 //!
@@ -229,7 +229,7 @@ fn cle(mois: Mois, salarie: &IdSalarie) -> droit::contexte::CleLue {
     droit::contexte::CleLue::Datee(socle::fichiers::LectureDatee::Affectations { mois, salarie: salarie.clone() })
 }
 
-/// L'EMPREINTE DES JOURS SUR CHAQUE LIEU dans les engagements valides `valides` d'un salarie (`stock::mois_valides`,
+/// L'EMPREINTE DES JOURS SUR CHAQUE LIEU dans les engagements valides `valides` d'un salarie (`Stock::mois_valides`,
 /// jusqu'au mois de la paie) : ce dont depend une paie qui compte une affectation. Elle ne change que si un de ces jours
 /// ou son lieu change : une retouche d'un brouillon, ou d'un engagement valide qui ne touche ni ses jours ni son lieu, ne
 /// refait pas ses paies.
@@ -249,7 +249,7 @@ pub(crate) struct Affectations<'a> {
 }
 
 /// LES JOURS D'AFFECTATION DU SALARIE `salarie` jusqu'au mois `mois` : ceux de ses engagements valides
-/// (`stock::mois_valides`, lus une fois), et ceux de la carte `carte` qui se calcule. LA CARTE NE COMPTE PAS DEUX FOIS :
+/// (`Stock::mois_valides`, lus une fois), et ceux de la carte `carte` qui se calcule. LA CARTE NE COMPTE PAS DEUX FOIS :
 /// quand l'engagement valide de meme numero de contrat est dans l'historique (sa version ecrite), la carte remplace son
 /// mois `mois`, et ses autres mois restent ceux de l'historique ; sinon elle compte tous ses jours jusqu'a la fin du mois.
 /// La lecture se note (`affectations <mois> <salarie>`, `empreinte`) : qu'un engagement valide d'un autre mois change de

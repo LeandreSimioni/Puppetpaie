@@ -859,7 +859,7 @@ const SANS_ENGAGEMENT: socle::date::Duree<socle::date::EnMois> = import::dernier
 /// LES SPECTACLES QUE LE TEMPS RANGE (Léandre, ticket #621 : « si jamais on n'a pas fait un spectacle dans les 12 mois,
 /// ils s'archivent automatiquement. Mais si on continue de les jouer, ils continuent d'exister et on peut toujours les
 /// désarchiver. On peut dire 24 mois. » ; réactivé, les 24 mois repartent du jour de la réactivation) : chaque spectacle
-/// actif dont le dernier jour engage (`engagement::stock::derniers_jours_engages`) et le jour ou il a ete reactive, s'il
+/// actif dont le dernier jour engage (`engagement::stock::Stock::derniers_jours_engages`) et le jour ou il a ete reactive, s'il
 /// l'a ete, sont tous deux plus de 24 mois avant aujourd'hui, s'archive comme a la main (`activer_fiche`). Un spectacle
 /// qu'aucun engagement n'engage, ou qu'un contrat sans fin tient en cours, reste. Le geste `ouverture` est le seul qui
 /// l'appelle. Rend le nom de chaque spectacle range.
@@ -936,7 +936,7 @@ struct SalarieSupprime {
 }
 
 /// CE QUI LIE LE SALARIE `cle` A LA COMPAGNIE, le premier trouve, tel que le refus le dit : un engagement (une carte,
-/// validee ou non, retiree, ou un contrat repris de l'import : `engagement::stock::objets`, ou vivent aussi les
+/// validee ou non, retiree, ou un contrat repris de l'import : `engagement::stock::Stock::objets`, ou vivent aussi les
 /// engagements importes ; ses paies n'existent que par lui, et `engagement::etats::supprimer` les efface avec lui), un
 /// imprevu saisi (`engagement::imprevus`), une piece partie qui le nomme (`lignes`, le journal deja lu : `Ligne::nomme`,
 /// DPAE, DSN, contrat, documents, dossier), un fichier depose dans son dossier (un contrat signe hors du logiciel,

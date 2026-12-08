@@ -1419,7 +1419,7 @@ fn mois_a_declarer(st: &Etat) -> R<Vec<Mois>> {
 }
 
 /// LES MOIS QUI ONT QUELQUE CHOSE A FAIRE au jour `aujourdhui`, du plus ancien au plus recent : ceux que la saisie
-/// touche (`stock::mois_saisis`), et ceux dont la DSN est reclamee sans engagement (`mois_a_declarer` : une DSN sans
+/// touche (`Stock::mois_saisis`), et ceux dont la DSN est reclamee sans engagement (`mois_a_declarer` : une DSN sans
 /// individu, cahier technique DSN 2026.1, § 2.4). Le mois a ouvrir et l'horloge de la compagnie fictive les parcourent.
 pub(crate) fn mois_a_parcourir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, aujourdhui: Jour) -> socle::echec::R<Vec<Mois>> {
     let mut mois = engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;

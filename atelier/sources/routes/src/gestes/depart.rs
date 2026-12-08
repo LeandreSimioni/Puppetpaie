@@ -278,7 +278,7 @@ fn refabriquer_sur(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lu: Optio
 }
 
 /// L'engagement du salarie `cle` au contrat `numero` qu'une piece partie en `mois` nomme, actif ou non, ou qu'il soit
-/// ecrit maintenant (`engagement::stock::du_contrat`).
+/// ecrit maintenant (`engagement::stock::Stock::du_contrat`).
 fn engagement_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &NumeroContrat) -> R<engagement::stock::Objet> {
     engagement::stock::Stock::du_dossier(&ctx.lu)?
         .du_contrat(cle, numero)

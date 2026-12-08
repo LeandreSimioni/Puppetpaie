@@ -38,7 +38,7 @@ fn un_conge_maternite_compte_5_heures_par_jour_et_une_maladie_allonge_la_periode
     use crate::outils::le_jour;
     use droit::cumul::{Constantes, Declare, EmployeurDeLaLigne, NatureDeLaPeriode, PeriodeIndemnisee};
     use socle::date::Periode;
-    let cat = droit::catalogue::catalogues(&std::env::temp_dir()).unwrap();
+    let cat = droit::catalogue::Catalogues::de(&std::env::temp_dir(), None).unwrap();
     let c = Constantes::de(&cat, &le_jour("2026-06-30")).unwrap();
     let r = &allocation().unwrap().readmission;
     let x = droit::contexte::IdSalarie::lire("X").unwrap();
@@ -80,7 +80,7 @@ fn chaque_jour_d_un_conge_maternite_sort_de_la_fenetre_a_son_tour() {
     use crate::outils::le_jour;
     use droit::cumul::{Constantes, Declare, EmployeurDeLaLigne, NatureDeLaPeriode, PeriodeIndemnisee};
     use socle::date::Periode;
-    let cat = droit::catalogue::catalogues(&std::env::temp_dir()).unwrap();
+    let cat = droit::catalogue::Catalogues::de(&std::env::temp_dir(), None).unwrap();
     let c = Constantes::de(&cat, &le_jour("2026-05-31")).unwrap();
     let r = &allocation().unwrap().readmission;
     let x = droit::contexte::IdSalarie::lire("X").unwrap();

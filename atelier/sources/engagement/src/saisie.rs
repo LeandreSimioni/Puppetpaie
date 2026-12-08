@@ -680,7 +680,7 @@ pub struct CeQueLeMoisDit {
     pub taux_cachet: Option<MontantUnitaire>,
 }
 
-/// LE MOIS DE L'ECRAN (`stock::vue_du_mois`) : le mois, le cachet qu'il dit par defaut, et la vue de chaque engagement qui
+/// LE MOIS DE L'ECRAN (`Stock::vue_du_mois`) : le mois, le cachet qu'il dit par defaut, et la vue de chaque engagement qui
 /// le touche, dans l'ordre de l'ecran.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -699,7 +699,7 @@ impl VueDuMois {
 }
 
 /// LE RANG D'UN ENGAGEMENT DANS L'ECRAN DE SON MOIS : sa place parmi les engagements que le mois montre, dans l'ordre de
-/// l'ecran (`stock::objets_du_mois`, `VueDuMois::engagements`). Ecrit en nombre, a partir de zero ; il se dit a partir
+/// l'ecran (`Stock::du_mois`, `VueDuMois::engagements`). Ecrit en nombre, a partir de zero ; il se dit a partir
 /// de un (`Display`). Ce n'est ni le rang d'un engagement dans son fichier (`stock::Objet::rang`), ni celui d'une ligne
 /// (`ligne::RangDeLigne`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

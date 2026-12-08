@@ -61,7 +61,7 @@ pub fn lu(racine: &Path) -> R<Arc<LuDeLaCompagnie>> {
             surcouches: surcouches(racine)?,
             // Le catalogue et les metiers crees se notent la ou le calcul s'en sert (`Catalogues::au`,
             // `CodeEmploi::metier`) : ce que leur lecture note ici ne se garde pas.
-            catalogues: notee(racine, || droit::catalogue::catalogues(racine))?.0,
+            catalogues: notee(racine, || catalogues(racine))?.0,
             metiers_crees: notee(racine, || metiers_crees(racine))?.0.map(Arc::new),
         })
     })?;
@@ -137,6 +137,24 @@ fn metiers_crees(racine: &Path) -> R<Vec<MetierCree>> {
         Some(lus) => lus.verifies(),
         None => Ok(Vec::new()),
     }
+}
+
+/// LA SEULE LECTURE DU CATALOGUE DE LA COMPAGNIE sous `racine` (`config/rubriques-compagnie.json`, stricte ; absent,
+/// il ne dit aucune rubrique), toutes ses epoques (`droit::catalogue::Catalogues`), construit une fois par geste
+/// (`socle::forme::une_fois_par_geste` : ce que le geste y ecrit le fait relire). Le calcul le recoit par `lu`
+/// (`LuDeLaCompagnie::catalogues`) ; le demandent par la racine ce qui se lit sans compagnie, depuis l'installation (un
+/// contrat depose, `routes::accueil::relecture_des_contrats` ; les bulletins de la page des droits,
+/// `routes::accueil::droits_des_pieces`), les bulletins fabriques par l'atelier et les tests.
+pub fn catalogues(racine: &Path) -> R<Arc<droit::catalogue::Catalogues>> {
+    socle::compteurs::compter(socle::compteurs::Compteur::CataloguesDesRubriques);
+    let p = droit::catalogue::RUBRIQUES_COMPAGNIE.dans(racine);
+    socle::forme::une_fois_par_geste(&p, || {
+        let ecrites = match socle::fichiers::existe(&p) {
+            true => Some(droit::fiche::lire_fichier::<droit::catalogue::RubriquesDeLaCompagnie>(&p, droit::catalogue::RUBRIQUES_COMPAGNIE.texte())?),
+            false => None,
+        };
+        droit::catalogue::Catalogues::de(racine, ecrites)
+    })
 }
 
 /// LE TEXTE DE LA CONVENTION `idcc` TEL QUE LE LOGICIEL L'ENVOIE, sous le dossier `conventions` du depot public

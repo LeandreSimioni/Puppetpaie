@@ -1,7 +1,7 @@
 //! Les routes du mois a l'ecran : `saisie`, `apercu`, `enregistrer-saisie`, `ajuster`, et ce que la saisie
 //! consulte (`contrats-en-cours`, `contrats-passes`, `emploi`).
 //!
-//! `saisie` : le mois tel que l'ecran l'ouvre -- la saisie que ses engagements montrent (`engagement::stock::vue_du_mois`)
+//! `saisie` : le mois tel que l'ecran l'ouvre -- la saisie que ses engagements montrent (`engagement::stock::Stock::vue_du_mois`)
 //! ou, pour un mois neuf, un squelette vide au dernier taux saisi --, avec les noms resolus en cles de fiche et les lignes
 //! de paie telles que le moteur les comprend. Aucun calcul pour l'ecran : la saisie se charge jusqu'au contrat qui
 //! deborde, sans chiffrer. Les engagements valides que l'ecran montre se lisent par `engagement::etats::du_mois`, qui les
@@ -302,7 +302,7 @@ struct SaisieDuMois {
     #[serde(skip_serializing_if = "Option::is_none")]
     demo: Option<String>,
     nouvelle_carte: NouvelleCarte,
-    /// La vue du mois (`engagement::stock::vue_du_mois`), les lignes des permanents calculees (`avec_les_lignes_calculees_des_permanents`).
+    /// La vue du mois (`engagement::stock::Stock::vue_du_mois`), les lignes des permanents calculees (`avec_les_lignes_calculees_des_permanents`).
     saisie: VueDuMois,
     /// L'identite de chaque engagement de `saisie.engagements`, dans son ordre : ce par quoi sa carte le designe.
     identites: Vec<Identite>,
@@ -799,7 +799,7 @@ fn jours_joues(e: &SaisieCarte) -> Vec<Jour> {
 
 // ------------------------------------------------------------ les fichiers de mois
 
-/// Les engagements que le mois montre (`engagement::stock::vue_du_mois`), avec la cle du salarie ; vide si aucun
+/// Les engagements que le mois montre (`engagement::stock::Stock::vue_du_mois`), avec la cle du salarie ; vide si aucun
 /// engagement ne le touche. Une carte qui ne nomme pas son salarie est sautee.
 pub(crate) fn engagements_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<(IdSalarie, SaisieCarte)>> {
     // Un mois sans saisie n'a aucun engagement.
@@ -1594,7 +1594,7 @@ pub(crate) fn avant_d_ecrire(ctx: &Contexte, mois: Mois) -> R<()> {
 /// l'ecran qui montre l'engagement ecrit et son identite (`engagement::stock::ecrire_la_carte`), et le mois du fichier qui
 /// le porte. L'appelant a passe les refus du mois (`avant_d_ecrire`) et tient le brouillon de fichiers (`engagement::stock::Brouillon`).
 pub(crate) fn ecrire_une_carte(ctx: &Contexte, lu: Mois, id: Option<&Identite>, saisie: &SaisieCarte) -> R<(Mois, Identite, Mois)> {
-    // L'ENGAGEMENT S'ECRIT AU MOIS QUE SES DATES DISENT (`engagement::stock::ou_s_ecrit`) : ce mois-la passe les memes
+    // L'ENGAGEMENT S'ECRIT AU MOIS QUE SES DATES DISENT (`engagement::stock::Stock::ou_s_ecrit`) : ce mois-la passe les memes
     // refus que celui de la carte (`refuser_au_mois_qui_le_recoit`), et donne ce qu'il dit par defaut.
     let fichier = engagement::stock::Stock::du_dossier(&ctx.lu)?.ou_s_ecrit(lu, id, saisie).map_err(|m| m.reclasser(Classe::Refuse))?;
     let ecrit_dans = match id {
@@ -2016,7 +2016,7 @@ fn rupture_de(e: &engagement::Engagement, brut: &SaisieCarte, nat: &droit::natur
 
 /// LA RUPTURE D'UN CONTRAT AUX CACHETS SE PROPOSE LE MOIS DE SON DERNIER JOUR JOUE : la carte `c` de `mois` a au moins un
 /// jour joue (`Carte::fin_de_la_rupture`), et l'engagement qu'elle designe (`id`) n'en ecrit aucun apres ce mois
-/// (`engagement::stock::joue_apres_le_mois`). Un mois qui n'a que du planning ne la propose pas : son motif n'y ecrirait
+/// (`engagement::stock::Stock::joue_apres_le_mois`). Un mois qui n'a que du planning ne la propose pas : son motif n'y ecrirait
 /// pas de fin (`engagement::carte::Changements::appliquer` le refuse).
 fn se_rompt_ce_mois(ctx: &Contexte, mois: Mois, c: &SaisieCarte, id: &Identite) -> R<bool> {
     Ok(c.fin_de_la_rupture().is_some() && !engagement::stock::Stock::du_dossier(&ctx.lu)?.joue_apres_le_mois(mois, id)?)
@@ -2059,7 +2059,7 @@ fn rupture_pour(nat: &droit::natures::Nature, connu: droit::natures::ConnuDeLaDs
 /// - `ecrit` : le contrat se fait signer ici (`engagement::contrat_a_signer`) ; sa carte dit sa periode d'essai et ses
 ///   clauses particulieres (`engagement::ContratEcrit`) ;
 /// - `modeles` : la compagnie a des modeles speciaux de sa nature (`modeles_contrat::au_choix`) ;
-/// - `numero` : un contrat commence avant le logiciel (`engagement::stock::commence_avant_le_logiciel`), signe ailleurs,
+/// - `numero` : un contrat commence avant le logiciel (`engagement::stock::Stock::commence_avant_le_logiciel`), signe ailleurs,
 ///   dont aucune DSN importee ne dit le numero (`engagement::importe::numero_declare_du_contrat`) : un numero ne se
 ///   recalcule pas, il se lit (regle 4) ; celui que l'ancien logiciel a declare (S21.G00.40.009) se dit dans sa case
 ///   (`engagement::numeros::a_la_validation` le garde). Vide, le logiciel en donne un.
@@ -2889,7 +2889,7 @@ fn cle_vide(c: engagement::ligne::Cle, l: &LignePaie, d: &engagement::ligne::Lig
 /// qu'elles demandent (`lignes_qui_demandent`), leurs jours au mois ou la carte vit, que la faute porte quand il se lit.
 #[derive(Debug)]
 enum FauteDesLignes {
-    /// Le mois ou la carte vit ne se lit pas (`engagement::stock::mois_ou_vit`) : aucune ligne ne se range.
+    /// Le stock des engagements ne se lit pas (`engagement::stock::Stock::du_dossier`) : aucune ligne ne se range.
     DuMois(Echec),
     /// La carte, qui vit au mois `vit` (ce qu'elle vise, ses lignes d'heures, son amplitude).
     DeLaCarte { vit: Mois, echec: Echec },
@@ -4573,7 +4573,7 @@ fn nom_prenom(nom: Option<&str>, prenom: Option<&str>) -> Option<String> {
     }
 }
 
-/// UN CONTRAT COMMENCE AVANT LE LOGICIEL, SUR SA CARTE PAS ENCORE VALIDEE (`engagement::stock::commence_avant_le_logiciel`) :
+/// UN CONTRAT COMMENCE AVANT LE LOGICIEL, SUR SA CARTE PAS ENCORE VALIDEE (`engagement::stock::Stock::commence_avant_le_logiciel`) :
 /// la phrase qui dit ce qui se passe (ni DPAE ni contrat ici ; le numero sous lequel la DSN le declare, et qu'un numero
 /// deja declare par l'ancien logiciel se dit dans sa case, `NUMERO_DIT`), et, pour un contrat paye au mois dont la fiche
 /// ne dit pas ses conges a la reprise, la ligne de « Pour démarrer » qui y mene (`a_dire`,

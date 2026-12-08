@@ -2128,7 +2128,7 @@ pub fn tarifs_repris<'m>(lu: &LuPour, minima: impl IntoIterator<Item = &'m droit
 /// `relecture-des-contrats`) : sa convention, le catalogue et le bareme livres, depuis la racine de l'installation, et
 /// le jour du contrat ou se lit une rubrique. Une compagnie se lit par son `Contexte` (son catalogue, `ctx.lu`) ; un
 /// contrat depose n'a pas de compagnie : son catalogue est celui de la racine de l'installation
-/// (`droit::catalogue::catalogues`), lu par qui le depose, et son refus ne ferme que ce qui le lit.
+/// (`mur::catalogues`), lu par qui le depose, et son refus ne ferme que ce qui le lit.
 #[derive(Clone, Copy)]
 pub enum LuPour<'a> {
     Compagnie(&'a Contexte),

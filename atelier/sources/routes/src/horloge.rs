@@ -989,7 +989,7 @@ fn signalements_dus(ctx: &Contexte, le_mois: Mois, jour: Jour, cloture: bool) ->
 
 // ------------------------------------------------------------------ ce qui fait un mois
 
-/// L'empreinte de ce qui fait un mois : sa saisie (`stock::empreinte_de_la_saisie_du_mois`) et ses imprevus. Un mois
+/// L'empreinte de ce qui fait un mois : sa saisie (`Stock::empreinte_de_la_saisie_du_mois`) et ses imprevus. Un mois
 /// fait dont l'empreinte change se rejoue.
 fn empreinte_du_mois(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<EmpreinteCourte> {
     let racine = &lu.racine;

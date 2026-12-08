@@ -1267,26 +1267,6 @@ fn construire_catalogue(base: &[(CodeDeRubrique, ChampsRubrique, Place)], lues: 
     Ok(out)
 }
 
-/// LA SEULE LECTURE DU CATALOGUE DE LA COMPAGNIE sous `racine` (`config/rubriques-compagnie.json`, stricte ; absent,
-/// il ne dit aucune rubrique), toutes ses epoques (`Catalogues`), construit une fois par geste
-/// (`socle::forme::une_fois_par_geste` : ce que le geste y ecrit le fait relire). Le calcul le recoit du mur
-/// (`contexte::LuDeLaCompagnie::catalogues`). Le demandent encore par la racine : ce que lit `engagement::stock` d'un
-/// engagement (`Objet::vue` : `heures_lues`, `lignes_qui_reviennent`, `engagement::lignes_du_planning`), que le stock
-/// rend sans contexte ; ce qui se lit sans compagnie, depuis l'installation (un contrat depose,
-/// `routes::accueil::relecture_des_contrats` ; les bulletins de la page des droits, `routes::accueil::droits_des_pieces`) ;
-/// les bulletins fabriques par l'atelier ; les tests.
-pub fn catalogues(racine: &Path) -> R<Arc<Catalogues>> {
-    socle::compteurs::compter(socle::compteurs::Compteur::CataloguesDesRubriques);
-    let p = RUBRIQUES_COMPAGNIE.dans(racine);
-    socle::forme::une_fois_par_geste(&p, || {
-        let ecrites = match socle::fichiers::existe(&p) {
-            true => Some(crate::fiche::lire_fichier::<RubriquesDeLaCompagnie>(&p, RUBRIQUES_COMPAGNIE.texte())?),
-            false => None,
-        };
-        Catalogues::de(racine, ecrites)
-    })
-}
-
 /// Le code S21.G00.54.001 de cette ligne de paie, ou `None` : `genre` de la saisie dit lequel des cinq avantages en
 /// nature. Une ligne d'avantage en nature sans genre se refuse en se nommant : la rubrique ne le dit pas a sa place.
 /// Seul le calcul d'une ligne de paie l'appelle (`engagement::calcul::ligne_brut`) ; une paie ecrite garde le code

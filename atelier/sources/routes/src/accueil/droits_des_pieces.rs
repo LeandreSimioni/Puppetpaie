@@ -1145,7 +1145,7 @@ fn salaire_d_enseignement(inst: &Path, b: &import::bulletin_lu::BulletinLu) -> R
     let mut total = Montant::ZERO;
     // La page des droits n'a pas de compagnie : le catalogue livre, a la racine de l'installation, ne refuse que la ligne
     // qui le lit.
-    let catalogues = droit::catalogue::catalogues(inst);
+    let catalogues = mur::catalogues(inst);
     for l in &b.lignes {
         let Some(code) = &l.rubrique else { continue };
         if catalogues.clone()?.rubrique(code, &b.periode.fin())?.compte_pour != droit::catalogue::ComptePour::OuvertureDesDroits {
@@ -1297,7 +1297,7 @@ fn premier_jour_qui_compte(inst: &Path, c: &ChargeDroitsDesPieces, derniere: Opt
     match (c.anniversaire, derniere) {
         (Some(a), _) => Ok(Some(droit::allocation::fin_qui_a_ouvert(a)?.apres(Duree::jours(1))?)),
         (None, Some(fin)) => {
-            let constantes = Constantes::de(&*droit::catalogue::catalogues(inst)?, &aujourdhui)?;
+            let constantes = Constantes::de(&*mur::catalogues(inst)?, &aujourdhui)?;
             let periodes: Vec<droit::cumul::PeriodeIndemnisee> = c.periodes.iter().flatten().filter_map(|p| p.indemnisee().ok()).collect();
             Ok(Some(droit::cumul::fenetre_des_droits(&constantes, fin, Duree::jours(0), &periodes, false)?.0.debut()))
         }
@@ -1739,7 +1739,7 @@ fn pris_sur_image(inst: &Path, b: &import::bulletin_lu::BulletinLu) -> R<Result<
     if !b.entreprise.employeur.siret.as_ref().is_some_and(droit::fiche::Siret::cle_juste) || b.entreprise.faute_siret.is_some() {
         return Ok(Err("le Siret de l'employeur ne se lit pas".into()));
     }
-    Ok(Ok((nir, import::bulletin_lu::ce_qu_une_image_dit(b, droit::catalogue::catalogues(inst).as_deref().map_err(Clone::clone))?)))
+    Ok(Ok((nir, import::bulletin_lu::ce_qu_une_image_dit(b, mur::catalogues(inst).as_deref().map_err(Clone::clone))?)))
 }
 
 /// LA PAIE D'UNE PAGE LUE SUR UNE IMAGE, telle qu'elle compte : le contrat qu'elle atteste tel qu'il se lit (`ligne` :
@@ -2746,7 +2746,7 @@ fn lire_le_dossier(
     }
     // Les bulletins, comptes avec leurs freres (le meme salarie, le meme logiciel, une periode qui finit le meme mois),
     // comme a l'import (`importation::bulletins::compter`).
-    let catalogues = droit::catalogue::catalogues(inst);
+    let catalogues = mur::catalogues(inst);
     for (i, (nom, page, copie, b, nir)) in bulletins.iter().enumerate() {
         let freres: Vec<&import::bulletin_lu::BulletinLu> = bulletins
             .iter()
@@ -2876,7 +2876,7 @@ fn minimum_du_bulletin(
     };
     // Les lignes de salaire, chacune au prix d'une unite qu'elle imprime, et l'unite de sa rubrique.
     let mut lignes: Vec<(engagement::minima::LigneImprimee, droit::catalogue::Unite)> = Vec::new();
-    let catalogues = droit::catalogue::catalogues(inst);
+    let catalogues = mur::catalogues(inst);
     for l in b.lignes.iter().filter(|l| l.soumis) {
         let Some(code) = &l.rubrique else { continue };
         let r = catalogues.clone()?.rubrique(code, &jour)?;
@@ -3794,7 +3794,7 @@ struct ReponseDite {
 /// LA REPONSE SANS CALCUL (aucune piece ne porte de personne, ou les pieces en portent plusieurs et aucune n'est
 /// choisie) : ce qu'il y a a faire, et le seuil, que dit le moteur (`droit::cumul::Constantes`).
 fn reponse_sans_calcul(inst: &Path, personnes: usize, au_illisible: bool) -> R<ReponseDite> {
-    let seuil = Constantes::de(&*droit::catalogue::catalogues(inst)?, &droit::contexte::aujourdhui()?)?.seuil_heures;
+    let seuil = Constantes::de(&*mur::catalogues(inst)?, &droit::contexte::aujourdhui()?)?.seuil_heures;
     let heures = match personnes {
         _ if au_illisible => "« Calculer au » ne se lit pas : saisissez-la de nouveau, ou videz-la.".to_string(),
         0 | 1 => "Déposez vos bulletins ou remplissez vos paies pour connaître vos droits au chômage et leur montant.".to_string(),
@@ -4775,7 +4775,7 @@ fn plafond_le_plus_bas(fin: Jour, artiste: bool) -> Result<Montant, PlafondIncon
 fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>, nom: Option<String>, ecartees: &Ecartees) -> R<CalculDesDroits> {
     let c = &ecartees.lue;
     let aujourdhui = c.jour_du_calcul()?;
-    let catalogues = droit::catalogue::catalogues(inst)?;
+    let catalogues = mur::catalogues(inst)?;
     let constantes = Constantes::de(&catalogues, &aujourdhui)?;
     let t = droit::allocation::allocation()?;
     let naissance = nir.and_then(|nir| attestees.iter().filter(|a| a.nir == *nir).find_map(|a| a.naissance));

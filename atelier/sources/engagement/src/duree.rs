@@ -124,7 +124,7 @@ fn cumul(jours: &BTreeMap<Jour, Heures>, debut: Jour, fin: Jour, seuil: Heures) 
 /// CE QUI SE DIT SANS SE REFUSER sur la carte `carte` de la saisie `vue`, celle du salarie `salarie` (nomme `qui`) : ses
 /// jours au-dela de 10 heures, puis de 12, ses semaines au-dela de 48 heures, et la premiere periode de douze semaines
 /// au-dela de 44 heures en moyenne, dont elle fait passer le seuil. Les heures sont les siennes et celles de ses autres
-/// engagements valides : ceux de `vue`, et ceux des mois voisins (`stock::mois_valides`).
+/// engagements valides : ceux de `vue`, et ceux des mois voisins (`Stock::mois_valides`).
 pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, vue: &VueDuMois, carte: &Carte, salarie: &IdSalarie, qui: &str) -> R<Vec<String>> {
     let siens: BTreeMap<Jour, Heures> = heures_par_jour(ctx, carte.lignes())?.into_iter().filter(|(_, h)| *h > Heures::ZERO).collect();
     let (Some(premier), Some(dernier)) = (siens.keys().next().copied(), siens.keys().next_back().copied()) else {

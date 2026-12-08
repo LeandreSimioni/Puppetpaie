@@ -3264,7 +3264,7 @@ pub fn contrat_a_signer(lu: &droit::contexte::LuDeLaCompagnie, eng: &Engagement)
 
 /// LE CONTRAT ECRIT DE CET ENGAGEMENT A-T-IL ETE SIGNE HORS DU LOGICIEL ? Un contrat repris d'un ancien logiciel -- celui
 /// d'un permanent, ou le contrat d'usage qui continue ici un contrat importe -- a ete signe la-bas
-/// (`importe::vient_d_un_ancien_logiciel`) ; un contrat commence avant le logiciel (`stock::commence_avant_le_logiciel`),
+/// (`importe::vient_d_un_ancien_logiciel`) ; un contrat commence avant le logiciel (`Stock::commence_avant_le_logiciel`),
 /// avant. Il ne se refait pas signer ici ; un terme qui change s'y dit par un avenant (code du travail R. 1221-40 : « un
 /// document indiquant ces modifications », `atelier/reference/sources/code-du-travail/xml/R1221-40.xml`), qui ne connait
 /// pas son texte et dit en clair ce qui change (`documents::avenant::changements_en_clair`).
@@ -3290,7 +3290,7 @@ pub struct Saisie {
     pub paies: Vec<crate::calcul::Paie>,
 }
 
-/// La saisie de `mois` telle que l'ecran la montre (`stock::vue_du_mois`) ; refus quand aucun engagement ne le touche.
+/// La saisie de `mois` telle que l'ecran la montre (`Stock::vue_du_mois`) ; refus quand aucun engagement ne le touche.
 pub fn vue_requise(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<saisie::VueDuMois> {
     stock::Stock::du_dossier(lu)?.vue_du_mois(mois)?.ok_or_else(|| socle::echec::cle(format!("Aucun engagement ne touche le mois {}.", mois), stock::DOSSIER.texte()))
 }

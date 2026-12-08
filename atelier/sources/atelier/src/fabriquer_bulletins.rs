@@ -662,7 +662,7 @@ fn lire_description(d: DescriptionLue, gabarit: Option<Gabarit>, racine_catalogu
             refus!("{} : « {} » n'a pas de rubrique sûre dans la table : la page se lirait sans contrat", ou, connu.libelle)
         })?;
         // Le dossier de fabrication n'a pas de rubriques de la compagnie : le catalogue livre, le meme a toute date.
-        let r = droit::catalogue::catalogues(racine_catalogue)?.rubrique(&code, &droit::contexte::jour_reel())?;
+        let r = mur::catalogues(racine_catalogue)?.rubrique(&code, &droit::contexte::jour_reel())?;
         if r.soumis != soumise {
             return Err(refus!(
                 "{} : « {} » ({}) est une ligne {} : mettez-la dans `{}`",
@@ -739,7 +739,7 @@ fn lire_description(d: DescriptionLue, gabarit: Option<Gabarit>, racine_catalogu
             paie,
         });
     }
-    let forfait_cachet = droit::catalogue::catalogues(racine_catalogue)?.rubrique(droit::catalogue::CACHET.code(), &droit::contexte::jour_reel())?
+    let forfait_cachet = mur::catalogues(racine_catalogue)?.rubrique(droit::catalogue::CACHET.code(), &droit::contexte::jour_reel())?
         .heures_forfait
         .ok_or_else(|| refus("le cachet du catalogue livré ne dit pas ses heures"))?;
     Ok(Description { gabarit, entreprise: e, salaries, bulletins, forfait_cachet })

@@ -359,7 +359,7 @@ impl Valide {
     }
 
     /// LA PAIE DE `mois`, TELLE QU'ELLE A ETE VALIDEE : ce que lit ce qui fabrique un document. `data` : la saisie du mois
-    /// (`stock::vue_du_mois`), `i` : le rang de l'engagement dans cette saisie.
+    /// (`Stock::vue_du_mois`), `i` : le rang de l'engagement dans cette saisie.
     pub fn paie(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, i: RangDansLeMois) -> R<Paie> {
         socle::compteurs::compter(socle::compteurs::Compteur::PaiesValideesRelues);
         let mois = data.mois;
@@ -388,7 +388,7 @@ fn paie_sur_son_ecrite(mut paie: Paie, x: &PaieEcrite) -> Paie {
 }
 
 /// LES NUMEROS DES DOCUMENTS QUI PARTENT, ecrits dans la paie de `mois` de l'engagement du salarie `cle` au contrat
-/// `numero` (`stock::du_contrat`, ou qu'il soit ecrit) : le numero de son bulletin, le premier N CE de son certificat.
+/// `numero` (`Stock::du_contrat`, ou qu'il soit ecrit) : le numero de son bulletin, le premier N CE de son certificat.
 /// Ils se relisent ensuite (`numeros_ecrits`) : un document reparti a l'identique garde ses numeros. Une paie deja
 /// numerotee ne change pas de numero.
 pub fn poser_numeros_des_documents(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &crate::numeros::NumeroContrat, bulletin: Option<&crate::numeros::NumeroDeBulletin>, ce: Option<crate::numeros::NumeroDeCertificat>) -> R<()> {
@@ -486,7 +486,7 @@ fn etat(o: Objet, mois: Mois, departs: &Departs) -> Etat {
     }
 }
 
-/// L'ENGAGEMENT VALIDE DU CONTRAT `numero` DE `salarie`, ou qu'il soit ecrit (`stock::du_contrat`) ; `None` : aucun
+/// L'ENGAGEMENT VALIDE DU CONTRAT `numero` DE `salarie`, ou qu'il soit ecrit (`Stock::du_contrat`) ; `None` : aucun
 /// engagement ne porte ce contrat, ou il n'est pas valide (en saisie, non actif).
 pub fn valide_du_contrat(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<Valide>> {
     Ok(stock::Stock::du_dossier(&ctx.lu)?.du_contrat(salarie, numero).and_then(Valide::de))
@@ -2082,7 +2082,7 @@ pub(crate) fn calculer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &O
 /// UNE PAIE VALIDEE GARDE CE QU'ELLE A PAYE D'INDEMNITE KILOMETRIQUE (`crate::kilometres_au_bareme`) : le calcul qui la
 /// refait lit les lignes de sa paie ecrite du mois. Pose, sur chaque carte validee de `cartes` que `garder` retient, les
 /// lignes de la paie ecrite de `mois` de son engagement (`saisie::Validee::paie_ecrite`) : l'objet de `objets` (ceux du
-/// mois, `stock::objets_du_mois`) qui a son salarie et son numero de contrat, la cle de ce qui est parti. La validation
+/// mois, `Stock::du_mois`) qui a son salarie et son numero de contrat, la cle de ce qui est parti. La validation
 /// (`calculer_les_rangs`) et l'ecran (`avec_les_paies_ecrites`) la lisent par ce seul chemin. Une carte validee porte
 /// toujours son numero, et son engagement est parmi les objets du mois : l'un ou l'autre qui manque se refuse. Celle dont
 /// l'engagement n'a pas de paie ecrite du mois (un mois d'apres le present) n'en a pas : son taux se lit du bareme.
@@ -2105,7 +2105,7 @@ pub(crate) fn poser_les_paies_ecrites(racine: &Path, mois: Mois, objets: &[Objet
 }
 
 /// La saisie `data` telle que l'ecran la calcule : chaque carte validee avec les lignes de sa paie ecrite du mois, comme
-/// sa validation la refait (`poser_les_paies_ecrites`). La vue du mois (`stock::vue_du_mois`) ne les porte pas.
+/// sa validation la refait (`poser_les_paies_ecrites`). La vue du mois (`Stock::vue_du_mois`) ne les porte pas.
 #[cfg(feature = "ecran")]
 pub(crate) fn avec_les_paies_ecrites(compagnie: &VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois) -> R<crate::saisie::VueDuMois> {
     let mut data = data.clone();
@@ -2284,7 +2284,7 @@ fn nomme(l: &crate::LignePaie, numero: &crate::numeros::NumeroContrat, r: Mois) 
 /// LE CONTRAT FINI `numero` DU SALARIE `salarie` QUE VERSENT EN `mois` DES RAPPELS (`rappel::Versement`) : son engagement
 /// valide, dont la derniere paie precede `mois`. Refus, en le disant : un contrat que le salarie n'a pas, qui n'est pas
 /// valide, ou qui paie encore en `mois` ou apres (ses rappels vont alors sur sa carte de ce mois). `trouve` : l'engagement
-/// que porte le contrat (`stock::du_contrat`), lu par la porte de qui calcule (`VariablesDeLaCompagnie::du_contrat`).
+/// que porte le contrat (`Stock::du_contrat`), lu par la porte de qui calcule (`VariablesDeLaCompagnie::du_contrat`).
 fn contrat_fini(ctx: &Contexte, trouve: Option<Objet>, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois) -> R<Objet> {
     let o = trouve
         .filter(Objet::est_valide)
@@ -2533,7 +2533,7 @@ impl CarteDeVersement {
     }
 }
 
-/// LES CARTES DE L'ECRAN DE `mois` : ses engagements (`stock::objets_du_mois`), puis ses versements de rappels de contrats
+/// LES CARTES DE L'ECRAN DE `mois` : ses engagements (`Stock::du_mois`), puis ses versements de rappels de contrats
 /// finis (`CarteDeVersement`), et l'identite de chacune, dans cet ordre (`stock::identites_des` : celle d'un versement
 /// est son salarie et le debut de son contrat).
 pub fn cartes_de_l_ecran(ctx: &Contexte, mois: Mois) -> R<(Vec<Objet>, Vec<CarteDeVersement>, Vec<stock::Identite>)> {
@@ -4096,7 +4096,7 @@ fn vue_de_la_version(o: &Objet, version: stock::Version, mois: Mois, catalogues:
 
 /// LE MOIS OU SE LIT LA PAIE DE LA VERSION `version` DE `o` QUE NOMME CE QUI EST PARTI EN `mois` (un contrat, un
 /// avenant) : `mois` si cette version le touche ; sinon le premier mois de cette version. Ses dates ont pu faire passer le
-/// contrat dans un autre mois (`stock::ou_s_ecrit`) : la piece partie en `mois` le nomme par son numero, et ses termes
+/// contrat dans un autre mois (`Stock::ou_s_ecrit`) : la piece partie en `mois` le nomme par son numero, et ses termes
 /// d'aujourd'hui se lisent au mois de ses dates. Refus : une version qui ne garde pas sa saisie.
 pub fn mois_de_la_version(o: &Objet, version: stock::Version, mois: Mois, catalogues: &R<Arc<droit::catalogue::Catalogues>>) -> R<Mois> {
     let saisie = version.saisie().ok_or_else(|| socle::echec::paie_illisible("saisie"))?;
