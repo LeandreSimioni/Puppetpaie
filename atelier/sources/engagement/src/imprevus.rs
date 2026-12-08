@@ -331,26 +331,34 @@ pub fn du_salarie(racine: &Path, cle: &IdSalarie) -> R<Vec<Imprevu>> {
     Ok(lus_du_salarie(racine, cle).lus()?.to_vec())
 }
 
-/// Les imprevus du salarie `cle` (`du_salarie`), leur lecture pas encore notee, leur refus garde (`ImprevusLus`).
+/// Les imprevus du salarie `cle` (`du_salarie`), leur lecture pas encore notee, leur refus garde (`ImprevusLus`) : lus une
+/// fois par geste (`socle::forme::une_fois_par_geste`, sur le magasin : ce que le geste y ecrit les fait relire), quel
+/// que soit le calcul qui les demande.
 pub fn lus_du_salarie(racine: &Path, cle: &IdSalarie) -> ImprevusLus {
-    ImprevusLus(siens_sans_noter(racine, cle).map(|imprevus| {
-        let lecture = droit::contexte::CleLue::Imprevus { salarie: cle.clone() };
-        let valeur = socle::fichiers::ValeurLue::Empreinte(empreinte_de(&imprevus));
-        (imprevus, (lecture, valeur))
-    }))
+    let lire = || {
+        ImprevusLus(siens_sans_noter(racine, cle).map(|imprevus| {
+            let lecture = droit::contexte::CleLue::Imprevus { salarie: cle.clone() };
+            let valeur = socle::fichiers::ValeurLue::Empreinte(empreinte_de(&imprevus));
+            std::sync::Arc::new((imprevus, (lecture, valeur)))
+        }))
+    };
+    match socle::forme::une_fois_par_geste(&dossier(racine), || Ok(std::sync::Mutex::new(std::collections::HashMap::<IdSalarie, ImprevusLus>::new()))) {
+        Ok(geste) => socle::memoire::tenu(&geste).entry(cle.clone()).or_insert_with(lire).clone(),
+        Err(e) => ImprevusLus::refus(e),
+    }
 }
 
 /// LES IMPREVUS D'UN SALARIE TELS QU'UN CALCUL LES RECOIT (le panier d'une paie, `variables::VariablesDUnePaie::imprevus`,
 /// ou qui construit sa fiche, `calcul::fiche_de_l_engagement`) : lus d'avance, ils ne notent leur lecture au registre du
 /// calcul, ou ne refusent, que quand il s'en sert (`lus`) ; un calcul qui ne les regarde pas ne se refait pas quand ils
-/// changent.
+/// changent. Partages (`Arc`) : chaque periode d'un mois recoit le panier (`calcul::calculer_du_mois`) sans les recopier.
 #[derive(Clone)]
-pub struct ImprevusLus(R<(Vec<Imprevu>, (droit::contexte::CleLue, socle::fichiers::ValeurLue))>);
+pub struct ImprevusLus(R<std::sync::Arc<(Vec<Imprevu>, (droit::contexte::CleLue, socle::fichiers::ValeurLue))>>);
 
 impl ImprevusLus {
     /// Les imprevus, dans l'ordre du magasin ; leur lecture se note au registre ouvert.
     pub fn lus(&self) -> R<&[Imprevu]> {
-        let (imprevus, (cle, valeur)) = self.0.as_ref().map_err(Clone::clone)?;
+        let (imprevus, (cle, valeur)) = &**self.0.as_ref().map_err(Clone::clone)?;
         socle::fichiers::noter_lecture(cle, valeur.clone());
         Ok(imprevus)
     }

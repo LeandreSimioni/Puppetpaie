@@ -107,7 +107,7 @@ fn paie_lue(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: Engagement,
         // metier), elle ne le porte pas, et il se relit de la carte de l'engagement (`Engagement::metier`).
         Some(f) if f.porte_son_metier() => f.clone(),
         Some(f) => f.clone().avec_le_metier_de_la_carte(eng.metier.clone()),
-        None => fiche_de_l_engagement(ctx, &compagnie.imprevus_lus(ctx, &eng.salarie), &eng)?,
+        None => fiche_de_l_engagement(ctx, &compagnie.imprevus_lus(ctx.fiche_de(&eng.salarie).map(|f| f.id)), &eng)?,
     };
     let spectacle = if eng.nat()?.mensuelle() {
         None

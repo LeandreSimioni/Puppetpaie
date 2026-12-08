@@ -1277,7 +1277,7 @@ pub(crate) fn compteur_au_bulletin(ctx: &Contexte, compagnie: &crate::variables:
     if let Some(presence) = eng.periode_payee()?.croise(&reference) {
         let cle_fiche = cle_de_fiche(ctx, cle)?;
         let non_acquis =
-            crate::imprevus::jours_de_conges_non_acquis(&compagnie.imprevus_lus(ctx, &cle_fiche), &cle_fiche, eng.numero.as_ref(), &eng.contrat().debut(), &presence)?;
+            crate::imprevus::jours_de_conges_non_acquis(&compagnie.imprevus_lus(Ok(cle_fiche.clone())), &cle_fiche, eng.numero.as_ref(), &eng.contrat().debut(), &presence)?;
         cpt.acquis = plafonner(cpt.acquis + (jours_acquis(&presence)? - non_acquis).max(Jours::ZERO))?;
     }
     cpt.pris += conges_pris_de_la_paie(ctx.lu.catalogues()?, paie)?;

@@ -1503,7 +1503,7 @@ fn artiste_de_cirque_1285(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, en
     if ctx.entreprise_au(fin_mois).idcc.dite() != Some(&droit::clauses::IDCC_CCNEAC) {
         return Ok(false);
     }
-    let Some(m) = crate::calcul::fiche_de_l_engagement(ctx, &compagnie.imprevus_lus(ctx, &eng.salarie), eng)?.metier_de_la_paie()? else { return Ok(false) };
+    let Some(m) = crate::calcul::fiche_de_l_engagement(ctx, &compagnie.imprevus_lus(ctx.fiche_de(&eng.salarie).map(|f| f.id)), eng)?.metier_de_la_paie()? else { return Ok(false) };
     let t = droit::minima::table()?;
     let ccneac = t.convention(&droit::clauses::IDCC_CCNEAC).ok_or_else(|| socle::echec::livree(&droit::minima::BASE, "1285"))?;
     Ok(ccneac.nomme_dans(&m.code, &droit::minima::ARTISTES_DE_CIRQUE))
@@ -3196,7 +3196,7 @@ fn unites_du_statut(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &En
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
         let Some(voulu) = r.reservee_au_statut() else { continue };
         if statut.is_none() {
-            let fiche = crate::calcul::fiche_de_l_engagement(ctx, &compagnie.imprevus_lus(ctx, &eng.salarie), eng)?;
+            let fiche = crate::calcul::fiche_de_l_engagement(ctx, &compagnie.imprevus_lus(ctx.fiche_de(&eng.salarie).map(|f| f.id)), eng)?;
             statut = Some(crate::calcul::statut_de(&fiche)?);
         }
         if statut != Some(voulu) {
@@ -3479,7 +3479,7 @@ pub fn refus_de_saisie_incomplete(ctx: &Contexte, compagnie: &VariablesDeLaCompa
 /// sans paie ; les montants de la `Paie` rendue sont a zero. C'est ce que la DPAE declare et ce que lit un signalement.
 pub fn embauche(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement) -> R<calcul::Paie> {
     let nat = eng.nat()?;
-    let sal = calcul::fiche_de_l_engagement(ctx, &compagnie.imprevus_lus(ctx, &eng.salarie), eng)?;
+    let sal = calcul::fiche_de_l_engagement(ctx, &compagnie.imprevus_lus(ctx.fiche_de(&eng.salarie).map(|f| f.id)), eng)?;
     let spec = if nat.mensuelle() {
         None
     } else {

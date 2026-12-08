@@ -53,12 +53,12 @@ impl VariablesDeLaCompagnie {
         crate::imprevus::du_salarie(&self.lu.racine, cle)
     }
 
-    /// Les imprevus du salarie `salarie` (sous la cle de sa fiche), leur lecture notee quand on s'en sert
-    /// (`imprevus::lus_du_salarie`) : ceux que porte le panier d'une paie, et que recoit qui construit sa fiche hors de
-    /// son calcul (`calcul::fiche_de_l_engagement`). Sans fiche, le refus se garde pour qui s'en sert.
-    pub(crate) fn imprevus_lus(&self, ctx: &Contexte, salarie: &IdSalarie) -> crate::imprevus::ImprevusLus {
-        match ctx.fiche_de(salarie) {
-            Ok(f) => crate::imprevus::lus_du_salarie(&self.lu.racine, &f.id),
+    /// Les imprevus du salarie `fiche` (la cle de sa fiche, ou le refus de qui n'en a pas), leur lecture notee quand on
+    /// s'en sert (`imprevus::lus_du_salarie`) : ceux que porte le panier d'une paie, et que recoit qui construit sa fiche
+    /// hors de son calcul (`calcul::fiche_de_l_engagement`). Sans fiche, le refus se garde pour qui s'en sert.
+    pub(crate) fn imprevus_lus(&self, fiche: R<IdSalarie>) -> crate::imprevus::ImprevusLus {
+        match fiche {
+            Ok(cle) => crate::imprevus::lus_du_salarie(&self.lu.racine, &cle),
             Err(e) => crate::imprevus::ImprevusLus::refus(e),
         }
     }
@@ -80,7 +80,7 @@ pub(crate) fn mois_lus(mois: Mois) -> BTreeSet<Mois> {
 /// registre du calcul qui le demande (`passe_du_mois` se fait sous un registre ecarte) : le calcul note ce qu'il en lit, quand il le lit (`VariablesDUnePaie::lue`).
 pub(crate) fn panier<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, salarie: &IdSalarie, lus: BTreeSet<Mois>) -> VariablesDUnePaie<'c> {
     let passe = lus.into_iter().map(|m| (m, crate::etats::passe_du_mois(ctx, compagnie, m, salarie))).collect();
-    let imprevus = compagnie.imprevus_lus(ctx, salarie);
+    let imprevus = compagnie.imprevus_lus(ctx.fiche_de(salarie).map(|f| f.id));
     VariablesDUnePaie { salarie: salarie.clone(), passe, du_mois: &[], imprevus }
 }
 
