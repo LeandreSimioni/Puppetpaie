@@ -952,7 +952,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 /// les suivants) se revalident (`engagement::etats::rouvrir`) ; une paie partie qui change suit le chemin de toute
 /// correction d'un mois parti, et la phrase dit ce qu'il entraine, avec les mots de « Modifier l'engagement »
 /// (`crate::engagement::ce_que_le_changement_entraine`). Un chapitre qui ne se calcule pas s'ecrit refuse, et la carte de
-/// son mois le dit.
+/// son mois le dit ; la phrase en dit le premier, une fois par engagement.
 fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &SalarieDesigne, range_le: Jour, phrase: &mut Phrase) -> R<()> {
     let cle = cle_du_nom(ctx, salarie)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
@@ -962,10 +962,9 @@ fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &Sal
         if !lignes.is_empty() {
             dit.push(format!("La paie partie change : {}.", lignes.join(", ")));
         }
-        for c in engagement::paies::presentes(&ctx.racine, v.objet())?.range(Mois::du_jour(&range_le)..).map(|(_, c)| c) {
-            if let Err(refus) = c.page() {
-                dit.push(format!("La paie attend : {}", refus.phrase));
-            }
+        let presentes = engagement::paies::presentes(&ctx.racine, v.objet())?;
+        if let Some(refus) = presentes.range(Mois::du_jour(&range_le)..).find_map(|(_, c)| c.page().err()) {
+            dit.push(format!("La paie attend : {}", refus.phrase));
         }
     }
     if !dit.is_empty() {

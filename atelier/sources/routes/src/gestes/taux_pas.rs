@@ -1,18 +1,35 @@
 //! L'ECRITURE DES TAUX DE PAS RECUS (`droit::pas::TauxRecu`, chacun avec la cle de la fiche de son salarie) : chacun
 //! s'ecrit dans la fiche de son salarie (`routes::fiches::poser_taux_recu`). `droit::pas` les lit ; les chapitres
-//! ecrits de son salarie se rouvrent, du mois ou il vaut (`engagement::etats::rouvrir`), dans le geste qui l'ecrit :
-//! une paie payee avant ce jour garde son prelevement, puisque le taux qui vaut est celui du jour de son paiement.
+//! ecrits de son salarie se rouvrent (`engagement::etats::rouvrir`), dans la meme marche : le taux qui vaut est celui
+//! du jour du paiement, et la paie d'un mois peut se payer le mois suivant, donc la reouverture part du mois d'avant
+//! celui ou il vaut. Si elle echoue, ni le taux ni un chapitre ne s'ecrit.
 
 use droit::contexte::{Contexte, IdSalarie};
+use droit::fiche::FicheSalarieDatee;
 use droit::pas::TauxRecu;
 use socle::echec::Echec;
 
 /// Ecrit des taux recus ; rend les changements lisibles (`CLE : ...`). Chacun s'ecrit a sa date d'effet
 /// (`droit::pas::date_d_effet`). Un taux deja recu (meme identifiant, meme taux, meme instant) ne s'ecrit pas deux fois.
-/// Les chapitres ecrits du salarie d'un taux ecrit se rouvrent ensuite, une fois, du mois de la plus tot de ses dates
-/// d'effet (`engagement::etats::rouvrir`).
+/// Les chapitres ecrits du salarie d'un taux ecrit se rouvrent ensuite, une fois, du mois d'avant celui de la plus tot
+/// de ses dates d'effet (`engagement::etats::rouvrir`), dans le meme brouillon ; un echec remet la fiche telle qu'elle
+/// etait et n'ecrit aucun chapitre.
 pub fn enregistrer(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &str) -> Result<Vec<String>, Echec> {
+    let avant = crate::fiches::lire_fichier::<FicheSalarieDatee>(ctx)?;
+    let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
     let mut changements = Vec::new();
+    let ecrit = poser_et_rouvrir(ctx, releves, source, &mut changements).and_then(|()| brouillon.map(|b| b.ecrire()).transpose().map(|_| ()));
+    match ecrit {
+        Ok(()) => Ok(changements),
+        Err(e) if changements.is_empty() => Err(e),
+        Err(e) => {
+            crate::fiches::ecrire_fichier::<FicheSalarieDatee>(ctx, &avant)?;
+            Err(e)
+        }
+    }
+}
+
+fn poser_et_rouvrir(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &str, changements: &mut Vec<String>) -> Result<(), Echec> {
     let mut ecrits: Vec<(&IdSalarie, &TauxRecu)> = Vec::new();
     let mut a_rouvrir: std::collections::BTreeMap<&IdSalarie, socle::mois::Mois> = std::collections::BTreeMap::new();
     for (cle, r) in releves {
@@ -31,7 +48,7 @@ pub fn enregistrer(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &s
         }
         changements.push(format!("{} : taux {}, type {}, identifiant {}, mis a disposition le {}", cle, r.taux, dit(&r.r#type), r.identifiant, mad.jj_mm_aaaa()));
         ecrits.push((cle, r));
-        let m = socle::mois::Mois::du_jour(&depuis);
+        let m = socle::mois::Mois::du_jour(&depuis).precedent();
         a_rouvrir.entry(cle).and_modify(|d| *d = (*d).min(m)).or_insert(m);
     }
     if !a_rouvrir.is_empty() {
@@ -42,5 +59,5 @@ pub fn enregistrer(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &s
             engagement::etats::rouvrir(&relu, &compagnie, cle, depuis, &departs)?;
         }
     }
-    Ok(changements)
+    Ok(())
 }

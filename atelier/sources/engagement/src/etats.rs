@@ -2882,25 +2882,55 @@ fn garder_les_numeros(f: &PaieEcrite, p: &mut PaieEcrite) {
 /// repris d'un ancien logiciel qui continue ici se revalide comme les autres : ses mois repris ne sont pas les siens
 /// (`Objet::importe_seul`), seuls ses mois payes ici se refont. Rend les engagements dont un chapitre a change.
 pub fn rouvrir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, depuis: Mois, departs: &Departs) -> R<Vec<Valide>> {
+    let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
     let mut out = Vec::new();
     for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
         if !o.est_valide() || o.est_non_actif() || o.importe_seul() || o.carte().salarie.as_ref() != Some(salarie) {
             continue;
         }
         let avant = crate::paies::presentes(&ctx.racine, &o)?;
-        if avant.range(depuis..).next().is_none() {
+        // Une validation de l'ancienne forme (sans `chapitres_jusqu_a`) n'a pas ecrit toutes ses pages : elle se revalide
+        // toujours, et s'ecrit dans la neuve.
+        if o.valide_par_chapitres() && avant.range(depuis..).next().is_none() {
             continue;
         }
         let mois = o.premier_mois();
         let rang = rang_dans(ctx, &o, mois)?;
-        let brouillon = stock::Brouillon::ouvrir(&ctx.racine);
         let v = valider_dans_le_brouillon(ctx, compagnie, mois, rang, departs, Some(depuis), None)?;
-        brouillon.ecrire()?;
         if !memes_chiffres(&avant, &crate::paies::presentes(&ctx.racine, v.objet())?) {
             out.push(v);
         }
     }
+    if let Some(b) = brouillon {
+        b.ecrire()?;
+    }
     Ok(out)
+}
+
+/// APRES UNE MISE A JOUR DU LOGICIEL, LE LIVRE SE ROUVRE UNE FOIS : ses regles ou son bareme ont pu changer, et une page
+/// ecrite ne se recalcule jamais a la lecture. Pour chaque salarie, ses engagements valides se rouvrent (`rouvrir`) depuis
+/// le premier mois dont les documents ne sont pas partis : le mois d'apres le dernier dont un bulletin ou une DSN est
+/// parti, sinon son premier mois. Un chapitre parti ne bouge donc pas. Le tout dans un brouillon : un echec n'ecrit rien.
+pub fn apres_une_mise_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs) -> R<()> {
+    let mut premiers: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
+    let mut partis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
+    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
+        let Some(s) = o.carte().salarie.clone().filter(|_| o.est_valide() && !o.est_non_actif() && !o.importe_seul()) else { continue };
+        let premier = o.premier_mois();
+        premiers.entry(s.clone()).and_modify(|d| *d = (*d).min(premier)).or_insert(premier);
+        if let Some(m) = ses_departs(&o, departs).iter().filter(|d| matches!(d.envoi, Envoi::Documents | Envoi::Dsn)).filter_map(|d| d.mois).max() {
+            partis.entry(s).and_modify(|p| *p = (*p).max(m)).or_insert(m);
+        }
+    }
+    let brouillon = stock::Brouillon::ouvrir(&ctx.racine);
+    for (s, premier) in premiers {
+        let depuis = match partis.get(&s) {
+            Some(p) => premier.max(p.suivant()),
+            None => premier,
+        };
+        rouvrir(ctx, compagnie, &s, depuis, departs)?;
+    }
+    brouillon.ecrire()
 }
 
 /// L'engagement de rang `rang` de l'ecran de `mois`, rouvert (`modifier`), est-il a revalider ? Sa saisie dit autre

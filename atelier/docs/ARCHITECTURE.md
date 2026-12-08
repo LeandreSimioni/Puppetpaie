@@ -2887,7 +2887,8 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   bloc ; un fait d'un mois (ses lignes, ses congés) touche ce mois seul ; un terme qui y change (le groupe `Terme`, la
   catégorie cadre, le métier créé choisi, que ce soit par la carte ou par un avenant) touche ce mois et ceux d'après ;
   une borne du contrat (`debut`, `fin`) qui change touche à partir du mois de la plus tôt des deux, l'ancienne et la
-  neuve ; un autre salarié ou un autre numéro, c'est un autre engagement : tout ; jamais un mois d'avant. Le compteur de
+  neuve ; un autre salarié ou un autre numéro, c'est un autre engagement : tout ; jamais un mois d'avant, sauf un
+  chapitre d'avant écrit refusé, qui se réessaie à chaque revalidation (`etats::paies_a_valider`). Le compteur de
   congés suit : la page d'un chapitre que le changement ne touche pas relit le compteur que la page d'avant tient pour
   elle, et seul ce compteur change, sauf si sa paie le lit (des congés pris, le solde d'un contrat qui finit), qui se
   recalcule alors (`etats::paies_a_valider`) ; il suit aussi le salarié dans ses autres engagements (un CDD puis un
