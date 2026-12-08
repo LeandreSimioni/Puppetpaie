@@ -2593,8 +2593,9 @@ fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
         stock::ecrire_a_sa_place(ctx, &mut o)?;
     }
     let saisie = saisie_de(&o);
-    let touches = chapitres_touches(precedente.as_ref().and_then(|p| p.saisie.as_ref()), &saisie, o.premier_mois(), imprevu);
-    let paies = paies_a_valider(ctx, compagnie, &o, ses_chapitres, &gardees, &touches, &siens)?;
+    let chapitres: Vec<Mois> = o.mois_couverts(ses_chapitres)?.into_iter().filter(|m| *m <= ses_chapitres).collect();
+    let touches = chapitres_touches(&o, precedente.as_ref().and_then(|p| p.saisie.as_ref()), &chapitres, imprevu, &ctx.lu.catalogues)?;
+    let paies = paies_a_valider(ctx, compagnie, &o, &chapitres, &gardees, &touches, &siens)?;
     // Une validation qui ne change rien garde sa version et la date de celle-ci : la version est la meme.
     let (version, le) = match precedente.as_ref().and_then(|p| Some((p, p.version?))) {
         Some((p, n)) if p.saisie.as_ref() != Some(&saisie) || !memes_chiffres(&gardees, &paies) => (nouvelle_version(racine, &mut o, p, n, &siens, le)?, le),
@@ -2619,40 +2620,95 @@ fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     Valide::de(o).ok_or_else(|| refus("validation illisible"))
 }
 
-/// LES CHAPITRES QUE TOUCHE UNE REVALIDATION, lus dans ce qui change de la saisie `avant` (celle de la validation
-/// qu'elle remplace) a la saisie `apres`, par valeur (Leandre, 08/12/2026 : « si je modifie dans novembre, ça devrait
-/// toucher que novembre », « il n'y a pas de question d'empreinte. Ça doit être structurel ») : un fait d'un mois
-/// (`Saisie::faits`) qui change touche ce mois, et lui seul ; un terme qui change a partir d'un mois (un avenant, son
-/// `depuis` ; la carte ou les metiers crees, `premier`, le premier mois) touche ce mois et ceux d'apres, jamais un mois
-/// d'avant. `imprevu` : le mois d'un imprevu, qui touche de meme ce mois et ceux d'apres. Sans saisie d'avant (une
-/// premiere validation, ou une validation qui ne la garde pas), tout est touche. Rend le mois a partir duquel tout est
-/// touche, et les mois touches seuls.
-fn chapitres_touches(avant: Option<&stock::Saisie>, apres: &stock::Saisie, premier: Mois, imprevu: Option<Mois>) -> (Option<Mois>, Vec<Mois>) {
-    let Some(avant) = avant else { return (Some(premier), Vec::new()) };
-    let mut depuis: Vec<Mois> = imprevu.into_iter().collect();
-    if avant.carte != apres.carte || avant.metiers_crees != apres.metiers_crees {
-        depuis.push(premier);
-    }
-    let change = |a: &[stock::Avenant], b: &[stock::Avenant]| a.iter().filter(|x| !b.contains(x)).map(|x| Mois::du_jour(&x.depuis)).collect::<Vec<_>>();
-    depuis.extend(change(&avant.avenants, &apres.avenants));
-    depuis.extend(change(&apres.avenants, &avant.avenants));
-    let faits = avant.faits.keys().chain(apres.faits.keys()).copied().filter(|m| avant.faits.get(m) != apres.faits.get(m)).collect();
-    (depuis.into_iter().min(), faits)
+/// LES CHAPITRES QU'UNE REVALIDATION TOUCHE (`chapitres_touches`) : chacun a partir d'un mois (`a_partir_de`), et des
+/// mois seuls (`seuls`). Les autres chapitres gardent leur page telle qu'elle est ecrite.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct ChapitresTouches {
+    /// Le mois a partir duquel chaque chapitre est touche ; `None` : aucun.
+    a_partir_de: Option<Mois>,
+    /// Les mois touches seuls.
+    seuls: std::collections::BTreeSet<Mois>,
 }
 
-/// LES PAGES QUE LA VALIDATION DE `o` ECRIT, une par chapitre (`Objet::mois_couverts`, jusqu'a `ses_chapitres`), dans
-/// l'ordre : un chapitre que la revalidation ne touche pas (`touches`, `chapitres_touches`) et dont la page est ecrite
-/// (`anciennes` : celles de la validation qu'elle remplace, quand celle-ci dit tout ce qu'un envoi emporte,
-/// `a_revalider`) la garde telle qu'elle est ; un chapitre touche, ou dont la page n'est pas ecrite, se calcule, une fois.
-/// Chaque mois se calcule sous la validation de `o` (`EnValidation`), ses mois d'avant tels qu'elle les ecrit. `siens` :
-/// ce qui est parti de l'engagement.
+impl ChapitresTouches {
+    /// Chaque chapitre a partir de `m` est touche (et ceux que `self` touchait deja).
+    fn depuis(&mut self, m: Mois) {
+        self.a_partir_de = self.a_partir_de.into_iter().chain([m]).min();
+    }
+
+    /// Le chapitre `m` est-il touche ?
+    fn touche(&self, m: Mois) -> bool {
+        self.a_partir_de.is_some_and(|d| m >= d) || self.seuls.contains(&m)
+    }
+}
+
+/// LES CHAPITRES QUE TOUCHE UNE REVALIDATION DE `o`, lus champ par champ dans ce qui change de la saisie `avant` (celle de
+/// la validation qu'elle remplace) a la sienne, par valeur, jamais en bloc (Leandre, 08/12/2026 : « si je modifie dans
+/// novembre, ça devrait toucher que novembre », « il n'y a pas de question d'empreinte. Ça doit être structurel ») :
+/// - un autre salarie ou un autre numero de contrat, c'est un autre engagement : tout est touche ;
+/// - une borne du contrat qui change (`debut`, `fin`, que la carte de n'importe quel mois pose sur la carte de
+///   l'engagement, `stock::poser_le_mois`) touche a partir du mois de la plus tot des deux, l'ancienne et la neuve,
+///   jamais avant ;
+/// - pour le reste, chaque chapitre `chapitres` se compare tel que chacune des deux saisies le dit (`Objet::vue`, ses
+///   bornes otees) : un terme qui y change (le groupe `Terme`, la cle gardee `cadre`, la ligne du metier cree choisie,
+///   `Saisie::metiers_crees`) touche ce mois et ceux d'apres, comme l'avenant qui le change ; un fait qui y change (ses
+///   lignes, ses conges, sa fin...) touche ce mois seul.
+///
+/// `imprevu` : le mois d'un imprevu, qui touche ce mois et ceux d'apres. Sans saisie d'avant (une premiere validation, ou
+/// une validation qui ne la garde pas), tout est touche. `catalogues` : celui de la compagnie, que lit la vue d'un mois.
+fn chapitres_touches(o: &Objet, avant: Option<&stock::Saisie>, chapitres: &[Mois], imprevu: Option<Mois>, catalogues: &R<Arc<droit::catalogue::Catalogues>>) -> R<ChapitresTouches> {
+    let premier = o.premier_mois();
+    let mut t = ChapitresTouches { a_partir_de: imprevu, seuls: std::collections::BTreeSet::new() };
+    let Some(avant) = avant else {
+        t.depuis(premier);
+        return Ok(t);
+    };
+    let (a, b) = (&avant.carte, o.carte());
+    if a.salarie != b.salarie || a.numero != b.numero {
+        t.depuis(premier);
+    }
+    for (x, y) in [(a.debut, b.debut), (a.fin, b.fin)] {
+        if x != y {
+            if let Some(m) = x.iter().chain(y.iter()).map(Jour::mois_civil).min() {
+                t.depuis(m);
+            }
+        }
+    }
+    let ancien = o.d_apres_la_saisie(avant);
+    let sans_bornes = |v: Option<Carte>| {
+        v.map(|mut c| {
+            c.debut = None;
+            c.fin = None;
+            c
+        })
+    };
+    let termes = |v: &Option<Carte>| v.as_ref().map(|c| (c.du_groupe(&[crate::saisie::Groupe::Terme]), c.cadre, c.metier_cree.clone()));
+    for m in chapitres {
+        let (x, y) = (sans_bornes(ancien.vue(*m, catalogues)?), sans_bornes(o.vue(*m, catalogues)?));
+        if x == y {
+            continue;
+        }
+        if termes(&x) != termes(&y) {
+            t.depuis(*m);
+        } else {
+            t.seuls.insert(*m);
+        }
+    }
+    Ok(t)
+}
+
+/// LES PAGES QUE LA VALIDATION DE `o` ECRIT, une par chapitre `chapitres`, dans l'ordre : un chapitre que la
+/// revalidation ne touche pas (`touches`, `chapitres_touches`) et dont la page est ecrite (`anciennes` : celles de la
+/// validation qu'elle remplace, quand celle-ci dit tout ce qu'un envoi emporte, `a_revalider`) la garde telle qu'elle est ;
+/// un chapitre touche, ou dont la page n'est pas ecrite, se calcule, une fois. Chaque mois se calcule sous la validation
+/// de `o` (`EnValidation`), ses mois d'avant tels qu'elle les ecrit. `siens` : ce qui est parti de l'engagement.
 fn paies_a_valider(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, ses_chapitres: Mois, anciennes: &BTreeMap<Mois, PaieEcrite>, touches: &(Option<Mois>, Vec<Mois>), siens: &[Depart],
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, chapitres: &[Mois], anciennes: &BTreeMap<Mois, PaieEcrite>, touches: &ChapitresTouches, siens: &[Depart],
 ) -> R<BTreeMap<Mois, PaieEcrite>> {
     let mut paies = BTreeMap::new();
     let mut validation = EnValidation::ouverte(o.place, BTreeMap::new());
-    for m in o.mois_couverts(ses_chapitres)?.into_iter().filter(|m| *m <= ses_chapitres) {
-        let touche = touches.0.is_some_and(|d| m >= d) || touches.1.contains(&m);
+    for m in chapitres.iter().copied() {
+        let touche = touches.touche(m);
         let p = match anciennes.get(&m) {
             Some(f) if !touche => f.clone(),
             ancienne => {
