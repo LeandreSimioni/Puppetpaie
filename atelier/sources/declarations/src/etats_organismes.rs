@@ -67,14 +67,14 @@ fn organismes(ctx: &Contexte) -> R<Vec<(RegroupementDeComparaison, String)>> {
         .collect())
 }
 
-/// Ce que la convention `idcc` fait payer hors du bulletin (`hors_bulletin`), dans le socle livre de l'annee `an`, a
-/// defaut dans le plus recent livre.
+/// Ce que la convention `idcc` fait payer hors du bulletin (`hors_bulletin`) sur la masse de l'annee `an`, dans le
+/// bareme livre en vigueur au 1er janvier de cette annee ; une annee qui precede le bareme refuse
+/// (`droit::contexte::AvantLeBareme`).
 fn hors_bulletin(an: Annee, idcc: &Idcc) -> R<Option<droit::forme_bareme::HorsBulletin>> {
-    let socle = match droit::contexte::socle_livre(an) {
-        Some(s) => s,
-        None => droit::contexte::SocleLivre::le_plus_recent(),
-    }
-    .lu()?;
+    let jour = an.premier_jour();
+    let Some(socle) = droit::contexte::socle_livre_au(&jour)? else {
+        return Err(droit::contexte::AvantLeBareme { jour }.into());
+    };
     Ok(socle.par_convention.get(idcc).and_then(|c| c.hors_bulletin.clone()))
 }
 

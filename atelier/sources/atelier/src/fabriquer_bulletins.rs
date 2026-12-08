@@ -164,15 +164,14 @@ const fn t(milliemes: u32) -> Taux {
 /// 2025 lit et cite (`limite_abattement_csg.source` : « en vigueur depuis le 16/12/2020 ») ; ils valent de 2021 a 2024
 /// comme en 2025, et se lisent donc la. Avant 2021, aucun texte depose ne les dit : refus.
 fn assiette_csg(brut: Montant, plafond: Montant, annee: socle::mois::Annee) -> R<Montant> {
-    let livre = match droit::contexte::socle_livre_lu(annee)? {
+    let livre = match droit::contexte::socle_livre_au(&annee.premier_jour())? {
         Some(p) => Some(p),
-        None if annee >= socle::annee!("2021") && annee < socle::annee!("2025") => droit::contexte::socle_livre_lu(socle::annee!("2025"))?,
+        None if annee >= socle::annee!("2021") => droit::contexte::socle_livre_au(&socle::annee!("2025").premier_jour())?,
         None => None,
     };
     let Some(pile) = livre else {
         return Err(refus!(
-            "pas de barème livré pour {} (logiciel/donnees/baremes/{}.json), ni de texte déposé qui dise pour cette année l'abattement de la CSG et sa limite (CSS L. 136-2, I, en vigueur depuis le 16/12/2020)",
-            annee,
+            "pas de barème livré pour {} (logiciel/donnees/bareme.json), ni de texte déposé qui dise pour cette année l'abattement de la CSG et sa limite (CSS L. 136-2, I, en vigueur depuis le 16/12/2020)",
             annee
         ));
     };
@@ -188,12 +187,12 @@ fn table_boss() -> std::path::PathBuf {
 }
 
 /// LE PLAFOND DE LA SECURITE SOCIALE D'UNE ANNEE (mensuel, horaire), d'un texte et non de memoire :
-/// le bareme livre du moteur (`logiciel/donnees/baremes/<annee>.json`, `plafond_securite_sociale`, qui cite sa
+/// le bareme livre du moteur au 1er janvier (`logiciel/donnees/bareme.json`, `plafond_securite_sociale`, qui cite sa
 /// source), sinon la table des parametres du BOSS deposee (`table_boss`), sinon refus -- l'annee manque, on ne
 /// l'invente pas.
 fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
     let entier = droit::plafond::Pss::en_euros_entiers;
-    if let Some(p) = droit::contexte::socle_livre_lu(annee)?.and_then(|pile| pile.plafond_securite_sociale) {
+    if let Some(p) = droit::contexte::socle_livre_au(&annee.premier_jour())?.and_then(|pile| pile.plafond_securite_sociale) {
         return Ok(entier(p.mensuel, p.horaire));
     }
     let chemin = table_boss();
@@ -211,9 +210,8 @@ fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
     match (mensuel, horaire) {
         (Some(m), Some(h)) => Ok(entier(m, h)),
         _ => Err(refus!(
-            "pas de plafond de la Sécurité sociale pour {} : ni bareme livré (logiciel/donnees/baremes/{}.json) ni ligne \
+            "pas de plafond de la Sécurité sociale pour {} : ni bareme livré (logiciel/donnees/bareme.json) ni ligne \
              PSS_M_METROP/PSS_H_METROP au 01/01/{} dans {} -- déposez le texte qui le donne",
-            annee,
             annee,
             annee,
             chemin.display()

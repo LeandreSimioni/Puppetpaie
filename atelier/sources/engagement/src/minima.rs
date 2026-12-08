@@ -1773,11 +1773,11 @@ pub fn cases_du_metier(ctx: &Contexte, m: &emplois::Metier, jour: &Jour) -> R<BT
 /// (`droit::minima::grille_au`), au premier jour du mois : le seul chemin de l'avertissement de minimum (`avec_cx`) et de
 /// l'aide d'une ligne (`CeQueFixeAuMetier::grille`), qui la lisent au meme jour. Avec elle, ce que `grille_au` rend (le
 /// jour depuis lequel elle lie la compagnie quand c'est celle d'un accord, la cle des cases du metier), et
-/// l'organisation patronale de la fiche Employeur (`organisation`), reconnue dans le bareme de l'annee du mois ; une
-/// annee dont le logiciel n'a pas le bareme ne la reconnait pas : le refus le dit (`Contexte::organisation_reconnue`),
+/// l'organisation patronale de la fiche Employeur (`organisation`), reconnue dans le bareme en vigueur au premier jour du
+/// mois ; un mois qui precede le bareme livre ne la reconnait pas : le refus le dit (`Contexte::organisation_reconnue`),
 /// et ni l'aide ni l'avertissement ne supposent la compagnie hors des signataires. Seule une convention qui a des
-/// accords de salaires (`Convention::accords`) lit l'organisation : sans accord, elle ne change pas la grille, et une
-/// annee sans bareme ne cache rien. Rien : aucune grille ne lie la compagnie ce jour-la.
+/// accords de salaires (`Convention::accords`) lit l'organisation : sans accord, elle ne change pas la grille. Rien :
+/// aucune grille ne lie la compagnie ce jour-la.
 fn grille_du_mois<'t>(
     ctx: &Contexte,
     t: &'t Table,
@@ -1787,7 +1787,7 @@ fn grille_du_mois<'t>(
 ) -> R<Option<(&'t Convention, Option<Jour>, droit::minima::ParLaGrille, Option<droit::forme_bareme::OrganisationPatronale>)>> {
     let jour = mois.premier_jour();
     let organisation = match t.convention(idcc).is_some_and(|c| c.accords.is_some()) {
-        true => ctx.organisation_reconnue(jour.annee(), organisation)?,
+        true => ctx.organisation_reconnue(&jour, organisation)?,
         false => None,
     };
     Ok(grille_au(t, idcc, organisation.as_ref(), Some(jour)).map(|(grille, lie_depuis, par_la_grille)| (grille, lie_depuis, par_la_grille, organisation)))
@@ -2172,7 +2172,7 @@ impl LuPour<'_> {
     }
 
     /// Le SMIC horaire du calcul a `jour` (`Contexte::smic_livre` ; sans compagnie, `droit::contexte::smic_livre_au`) ;
-    /// `None` : le logiciel n'a pas le bareme de l'annee, et rien ne se compare a lui.
+    /// `None` : `jour` precede le bareme livre, et rien ne se compare a lui.
     pub fn smic(&self, jour: &Jour) -> R<Option<MontantUnitaire>> {
         match self {
             LuPour::Compagnie(ctx) => Ok(ctx.smic_livre(jour)?.ok().flatten()),

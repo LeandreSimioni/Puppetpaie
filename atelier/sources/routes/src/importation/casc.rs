@@ -218,15 +218,14 @@ pub struct Demande {
     pub boite_liee: bool,
 }
 
-/// Le plafond mensuel de la Securite sociale du mois `mois` (`AAAA-MM`), tel que le socle livre de son annee le dit
-/// (un plafond national : ni la convention ni la compagnie n'y changent rien), en euros entiers comme tout plafond lu
-/// (`Pss::en_euros_entiers`) ; aucun quand le logiciel ne livre pas le bareme de cette annee.
+/// Le plafond mensuel de la Securite sociale du mois `mois` (`AAAA-MM`), tel que le bareme livre le dit a son premier
+/// jour (un plafond national : ni la convention ni la compagnie n'y changent rien), en euros entiers comme tout plafond
+/// lu (`Pss::en_euros_entiers`) ; aucun quand le mois precede le bareme livre.
 fn plafond_mensuel(mois: Mois) -> R<Option<Montant>> {
-    let an = mois.annee();
-    let Some(socle) = droit::contexte::socle_livre_lu(an).map_err(|m| m.reclasser(Classe::Illisible))? else { return Ok(None) };
+    let Some(socle) = droit::contexte::socle_livre_au(&mois.premier_jour()).map_err(|m| m.reclasser(Classe::Illisible))? else { return Ok(None) };
     match socle.plafond_securite_sociale {
         Some(p) => Ok(Some(droit::plafond::Pss::en_euros_entiers(p.mensuel, p.horaire).mensuel())),
-        None => Err(erreur(Classe::DefautDuLogiciel, format!("Le barème livré de {} n'a pas le plafond de la Sécurité sociale : le signaler au développeur.", an))),
+        None => Err(erreur(Classe::DefautDuLogiciel, format!("Le barème livré n'a pas le plafond de la Sécurité sociale au {} : le signaler au développeur.", mois.premier_jour().jj_mm_aaaa()))),
     }
 }
 

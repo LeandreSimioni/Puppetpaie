@@ -739,14 +739,15 @@ fn taxe_sur_les_salaires_regime(ctx: &Contexte, charge: ChargeTaxeSurLesSalaires
 /// LA QUESTION DE LA FRANCHISE ET LA CONCLUSION DU MOTEUR pour la fiche `ent` (CGI art. 231, 1), les salaires de
 /// `annee` : `taxe-sur-les-salaires-regime`, et la case de la taxe que rend la route `fiche`.
 pub(crate) fn regime_de_la_taxe(ctx: &Contexte, ent: &ChampsEntreprise, annee: Annee) -> R<(documents::taxe_sur_les_salaires::QuestionFranchise, documents::taxe_sur_les_salaires::RegimeTaxeSalaires)> {
-    let bar = match droit::contexte::socle_livre_lu(annee)? {
+    let jour = annee.premier_jour();
+    let bar = match jour < droit::forme_bareme::premier_jour_du_bareme()? {
+        true => None,
         // Le bareme avant son controle : les plafonds de la franchise n'attendent pas l'effectif.
-        Some(_) => match ctx.bareme_fondu(&annee.premier_jour()) {
+        false => match ctx.bareme_fondu(&jour) {
             Ok(b) => Some(b),
             Err(e) if e.dit_un_manque() => None,
             Err(e) => return Err(e),
         },
-        None => None,
     };
     let q = documents::taxe_sur_les_salaires::question_franchise(bar.as_ref(), annee).map_err(|m| m.reclasser(Classe::Illisible))?;
     // La conclusion nomme les deux plafonds.
@@ -1315,14 +1316,16 @@ struct GabaritDeLExemple {
 
 /// L'EXEMPLE CHIFFRE DE LA DEDUCTION FORFAITAIRE (`fq::ExempleDfs`), calcule par le calcul des vrais bulletins
 /// (`engagement::pour_l_ecran`, comme le bulletin d'exemple) dans la compagnie fictive de l'apercu : un cachet de 150 EUR
-/// brut, le 1er decembre de l'annee du dernier bareme livre, d'une meme artiste sans la deduction (EXEMPLE-SANS) et avec
+/// brut, le 1er decembre de l'annee du dernier changement du bareme livre, d'une meme artiste sans la deduction (EXEMPLE-SANS) et avec
 /// (EXEMPLE-AVEC, artiste dramatique ; la compagnie fictive l'exerce par accord collectif). Le meme pour toutes les
 /// compagnies et toutes les demandes : il entre dans le formulaire publie (`fq::formulaire_publie`, que le lien de la
 /// demande nomme et que `moteur-atelier formulaire-fiche` ecrit) et dans le courriel (`fq::a_recopier`). `None` quand le calcul
 /// n'abat rien (une annee ou le taux de la deduction est nul) : rien ne se montre.
 pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
-    let annee = droit::contexte::SocleLivre::le_plus_recent().annee();
-    let mois = annee.decembre();
+    let Some(dernier) = droit::forme_bareme::jours_du_bareme()?.into_iter().flatten().max() else {
+        return Err(socle::refus!("Le barème livré n'a aucune valeur : le signaler au développeur."));
+    };
+    let mois = dernier.annee().decembre();
     let jour = mois.jour_exige(1)?;
     let racine = crate::bulletin::dossier_apercu();
     let gabarit: GabaritDeLExemple = socle::forme::lire_fichier(&racine.join("exemple-deduction.json"), "L'exemple de la déduction forfaitaire ne se lit pas.")?;
@@ -1363,7 +1366,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
         avec.lignes.iter().any(|l| l.est(id) && l.base == engagement::calcul::BaseDeCotisation::Montant(avec.brut))
     };
     Ok(Some(fq::ExempleDfs {
-        annee,
+        annee: mois.annee(),
         profession,
         taux: d.taux,
         brut: avec.brut,

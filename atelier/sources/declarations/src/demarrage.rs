@@ -672,7 +672,7 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
         if de_cote(ctx.surcouche_de(an))?.is_none() {
             continue;
         }
-        let professions = match ctx.socle_repris(an)? {
+        let professions = match ctx.socle_au(&mois.premier_jour())? {
             Ok(pile) => pile.deduction_forfaitaire.as_ref().map(|d| d.professions_au_taux(taux).into_iter().map(|(p, f)| (p, f.libelle.to_lowercase())).collect::<Vec<_>>()),
             Err(_) => None,
         };
@@ -834,7 +834,7 @@ fn pose_atmp(an: socle::mois::Annee, t: droit::fiche::TauxAtmp) -> R<Option<Pose
         _ => return Ok(None),
     };
     let risque = match &t.code_risque {
-        Some(code) => droit::contexte::socle_livre_lu(an)?.and_then(|s| droit::bareme::risques_de(&s).into_iter().find(|r| r.code == *code)),
+        Some(code) => droit::contexte::socle_livre_au(&an.premier_jour())?.and_then(|s| droit::bareme::risques_de(&s).into_iter().find(|r| r.code == *code)),
         None => None,
     };
     let nom = match (&risque, &t.code_risque) {

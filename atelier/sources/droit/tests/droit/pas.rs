@@ -4,8 +4,8 @@
 //! sont tous le meme. `PUPPETPAIE_REECRIRE_ORACLES=1` reecrit les references.
 
 use crate::outils::l_annee;
-use crate::outils::typee::{cas_de, code_livre, jouer, lire};
-use droit::forme_bareme::{GrandeurDatee, GrillePas, PasParDefaut, Pile};
+use crate::outils::typee::{cas_de, jouer};
+use droit::forme_bareme::{PasParDefaut, Pile};
 use droit::pas::{du_versement, taux_par_defaut, ErreurPas, TauxDePas, TauxRecu, Versement};
 use droit::type_taux_pas::TypeDeTauxPas;
 use serde::{Deserialize, Serialize};
@@ -37,41 +37,35 @@ enum Bareme {
     SansGrille,
 }
 
-/// Ce que le PAS lit d'un socle livre : sa section `pas_taux_par_defaut`, l'abattement en liste datee.
-#[derive(Deserialize)]
-struct SocleDuPas {
-    pas_taux_par_defaut: SectionDuPas,
+/// Le bareme livre lu au jour `j`.
+fn livre_au(j: Jour) -> Pile {
+    droit::contexte::socle_livre_au(&j).unwrap_or_else(|e| panic!("{}", e.phrase)).expect("le barème est livré à ce jour")
 }
 
-#[derive(Deserialize)]
-struct SectionDuPas {
-    abattement_contrats_courts: Vec<AbattementDate>,
-    grilles: Vec<GrillePas>,
-}
-
-#[derive(Deserialize)]
-struct AbattementDate {
-    depuis: Jour,
-    valeur: Montant,
-}
-
-/// La pile d'un bareme au jour `le`, pour ce que le PAS en lit : l'abattement resolu a ce jour (la derniere valeur dont
-/// le `depuis` ne le depasse pas, toutes sans jour), comme `Contexte::bareme` le resout.
+/// La pile d'un bareme au jour `le`, pour ce que le PAS en lit : la section du PAS du bareme livre de l'annee du cas, lue
+/// a ce jour, borne a cette annee (sans jour : son dernier) ; avant l'annee, l'abattement n'a pas encore de valeur.
 fn pile(b: Bareme, le: Option<Jour>) -> Pile {
-    let socle = |an: socle::mois::Annee| -> SocleDuPas { lire(&code_livre(), &format!("baremes/{}.json", an)) };
     let section = match b {
         Bareme::Vide => None,
         Bareme::SansGrille => Some(PasParDefaut::default()),
         Bareme::Brut2025 | Bareme::Brut2026 => {
-            let s = socle(l_annee(if b == Bareme::Brut2025 { "2025" } else { "2026" })).pas_taux_par_defaut;
-            let mut vues: Vec<&AbattementDate> = s.abattement_contrats_courts.iter().filter(|e| le.is_none_or(|l| e.depuis <= l)).collect();
-            vues.sort_by_key(|e| e.depuis);
-            Some(PasParDefaut { abattement_contrats_courts: vues.last().map(|e| GrandeurDatee(e.valeur)), grilles: s.grilles, ..PasParDefaut::default() })
+            let an = l_annee(if b == Bareme::Brut2025 { "2025" } else { "2026" });
+            let (debut, fin) = (an.premier_jour(), an.dernier_jour());
+            let jour = match le {
+                Some(l) if l < debut => debut,
+                Some(l) if l > fin => fin,
+                Some(l) => l,
+                None => fin,
+            };
+            let mut s = livre_au(jour).pas_taux_par_defaut.expect("le barème livré porte le PAS");
+            if le.is_some_and(|l| l < debut) {
+                s.abattement_contrats_courts = None;
+            }
+            Some(s)
         }
     };
     // Le reste de la pile est celui d'un socle livre : le PAS n'en lit que sa section.
-    let livre: Pile = droit::contexte::socle_livre_lu(l_annee("2026")).unwrap_or_else(|e| panic!("{}", e.phrase)).expect("le socle 2026 est livré");
-    Pile { pas_taux_par_defaut: section, ..livre }
+    Pile { pas_taux_par_defaut: section, ..livre_au(l_annee("2026").premier_jour()) }
 }
 
 /// Ce que rend le PAS pour un montant : sa valeur, ou son refus (la phrase).

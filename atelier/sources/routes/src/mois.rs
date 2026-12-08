@@ -4488,10 +4488,8 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercu) -
         paies.push(PaieDeLApercu { paie, engagement: id, brouillon });
     }
     if !versements.is_empty() {
-        if !matches!(ctx.bareme_absent(c.mois.annee()), Ok(Some(_))) {
-            let a_completer = paies.iter().filter(|p| matches!(p.paie, PaieVue::ACompleter(_))).count();
-            r.phrase_du_mois = phrase_des_cartes(a_completer, r.par_salarie.is_empty());
-        }
+        let a_completer = paies.iter().filter(|p| matches!(p.paie, PaieVue::ACompleter(_))).count();
+        r.phrase_du_mois = phrase_des_cartes(a_completer, r.par_salarie.is_empty());
     }
     let phrase = match &r.phrase_du_mois {
         Some(p) => socle::phrase!("{}", p),
@@ -4615,16 +4613,8 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
         Ok(c) => return Ok(c),
         Err(refus) => refus,
     };
-    // Le logiciel n'a pas les taux de l'annee : aucune paie du mois ne se calcule ; chaque carte le dit, et le mois aussi.
     // Une surcouche illisible ne ferme pas l'apercu : chaque carte dit ce qui lui manque (`manques_de_la_saisie`).
-    let sans_taux = match ctx.bareme_absent(data.mois.annee()) {
-        Ok(absent) => absent.map(|absent| absent.phrase()),
-        Err(_illisible) => None,
-    };
-    let manques = match &sans_taux {
-        Some(phrase) => vec![Some(socle::echec::refus(phrase.clone())); data.engagements.len()],
-        None => manques_de_la_saisie(ctx, compagnie, data),
-    };
+    let manques = manques_de_la_saisie(ctx, compagnie, data);
     if manques.iter().all(Option::is_none) {
         return Err(refus);
     }
@@ -4691,10 +4681,7 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
             }
         }
     }
-    r.phrase_du_mois = match sans_taux {
-        Some(phrase) => Some(phrase),
-        None => phrase_du_mois(&r.paies, r.par_salarie.is_empty()),
-    };
+    r.phrase_du_mois = phrase_du_mois(&r.paies, r.par_salarie.is_empty());
     Ok(r)
 }
 

@@ -483,12 +483,12 @@ impl Donnees {
         Donnees { annee, bareme: OnceCell::new() }
     }
 
-    /// Le socle livre de l'annee ; `None` : il n'est pas livre.
+    /// Le bareme livre en vigueur au 1er janvier de l'annee ; `None` : l'annee le precede.
     fn bareme(&self) -> R<Option<&Pile>> {
         if let Some(b) = self.bareme.get() {
             return Ok(b.as_ref());
         }
-        let lu = droit::contexte::socle_livre_lu(self.annee)?;
+        let lu = droit::contexte::socle_livre_au(&self.annee.premier_jour())?;
         Ok(self.bareme.get_or_init(|| lu).as_ref())
     }
 

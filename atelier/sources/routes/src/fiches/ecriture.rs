@@ -291,7 +291,7 @@ impl SorteDeFiche for FicheEntrepriseDatee {
         }
         let an = ctx.lue_au.annee();
         let faute = |phrase: String| FauteDeCase { case: CaseEntreprise::OrganisationPatronale.into(), chemin: None, phrase };
-        let pile = match ctx.socle_repris(an)? {
+        let pile = match ctx.socle_au(&ctx.lue_au)? {
             Ok(p) => p,
             Err(absent) => {
                 fautes.push(faute(absent.phrase()));

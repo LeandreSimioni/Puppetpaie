@@ -37,10 +37,10 @@ use socle::echec::{Classe, R};
 use socle::grandeurs::Taux;
 use socle::texte::pourcent;
 
-/// Le socle livre de l'annee, s'il existe, lu par sa forme (`droit::contexte::socle_livre_lu`) ; un socle livre qui ne se
-/// lit pas se refuse.
+/// Le bareme livre en vigueur au 1er janvier de l'annee, celui de l'arrete de l'annee (`droit::contexte::socle_livre_au`) ;
+/// `None` : l'annee precede le bareme livre ; un bareme livre qui ne se lit pas se refuse.
 fn socle_de(an: Annee) -> R<Option<droit::forme_bareme::Pile>> {
-    droit::contexte::socle_livre_lu(an).map_err(|m| m.reclasser(Classe::Illisible))
+    droit::contexte::socle_livre_au(&an.premier_jour()).map_err(|m| m.reclasser(Classe::Illisible))
 }
 
 // ------------------------------------------------------------------ les sources

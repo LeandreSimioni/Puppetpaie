@@ -4717,9 +4717,9 @@ fn droits_des_pieces(inst: &Path, ecartees: Ecartees) -> R<DroitsDesPieces> {
     Ok(DroitsDesPieces { phrase, ecran })
 }
 
-/// Le plafond de la Securite sociale de l'annee `an`, tel que le bareme livre le porte.
+/// Le plafond de la Securite sociale de l'annee `an`, tel que le bareme livre le porte a son 1er janvier.
 fn pss(an: Annee) -> R<droit::plafond::Pss> {
-    match droit::contexte::socle_livre_lu(an)?.and_then(|p| p.plafond_securite_sociale) {
+    match droit::contexte::socle_livre_au(&an.premier_jour())?.and_then(|p| p.plafond_securite_sociale) {
         Some(x) => Ok(droit::plafond::Pss::en_euros_entiers(x.mensuel, x.horaire)),
         None => Err(socle::refus!("le plafond de la Sécurité sociale de {} manque", an)),
     }
@@ -5400,7 +5400,7 @@ fn estimer(
     }
     let du_salaire: Vec<&&PaieComptee> = paies.iter().filter(|x| !x.d_enseignement() && x.brut.is_some()).collect();
     let annee = fin.annee();
-    let pss_annuel = match droit::contexte::socle_livre_lu(annee)?.and_then(|s| s.plafond_securite_sociale) {
+    let pss_annuel = match droit::contexte::socle_livre_au(&annee.premier_jour())?.and_then(|s| s.plafond_securite_sociale) {
         Some(x) => x.annuel,
         None => return Ok(Err(format!("le plafond de la Sécurité sociale de {} manque", annee))),
     };
@@ -5835,12 +5835,6 @@ fn manque_dit(m: &ManqueDeLAnnee, fin: Jour) -> String {
     }
 }
 
-/// LE PLAFOND DE LA SECURITE SOCIALE QU'UNE ANNEE `an` PREND A L'ANNEE `de` (`droit::annee_de_chomage::plafond_mensuel_livre`),
-/// en une phrase.
-fn plafond_repris_dit(an: Annee, de: Annee) -> String {
-    format!("Le plafond de la Sécurité sociale de {} manque : le plafond du cumul prend celui de {}.", an, de)
-}
-
 /// CE QUE LA DATE ANNIVERSAIRE DITE FAIT AU DEBUT DE L'ANNEE ET A SON DELAI D'ATTENTE (`droit::annee_de_chomage`) ; rien
 /// sans date anniversaire, ni quand le delai ne se compte pas (`manque_dit` le dit).
 fn delai_dit(t: &Allocation, o: &OuvertureDesDroits, a: &droit::annee_de_chomage::AnneeDeChomage) -> Option<String> {
@@ -6018,10 +6012,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         _ => None,
     };
     let jours_environ = !des_lignes.is_empty();
-    let smic = match droit::contexte::socle_livre_lu(fin.annee())? {
-        Some(p) => droit::contexte::smic_en_vigueur(&p.smic_horaire, &fin)?.map(|(_, v)| v),
-        None => None,
-    };
+    let smic = droit::contexte::socle_livre_au(&fin)?.and_then(|p| droit::contexte::smic_en_vigueur(&p.smic_horaire, &fin)).map(|(_, v)| v);
     let o = OuvertureDesDroits {
         annexe,
         allocation: e.retenue,
@@ -6270,7 +6261,6 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
                     dit.push(phrase);
                 }
             }
-            precisions.extend(cm.plafonds_repris.iter().map(|(an, de)| plafond_repris_dit(*an, *de)));
             // Le plafond du cumul (art. 30) : les mois ou il ramene le chomage, ou qu'il ne joue pas.
             let plafonnes: Vec<String> = cm.mois.iter().filter(|m| matches!(m.cumul, PlafondDuCumul::Plafonne(_))).map(|m| m.mois.libelle(socle::mois::Graphie::Accentuee)).collect();
             let un_plafond = cm.mois.iter().find_map(|m| match m.cumul {
@@ -6501,8 +6491,8 @@ fn cout_du_travail(
     ks.dedup();
     let ici = ks.iter().position(|k| *k == Coefficient::UN).ok_or_else(|| socle::fichiers::absent("le point de vos bulletins"))?;
     // Le plafond de la Securite sociale de chaque annee, lu une fois.
-    let lus: std::cell::RefCell<BTreeMap<Annee, Option<(Annee, Montant)>>> = std::cell::RefCell::new(BTreeMap::new());
-    let pmss = |an: Annee| -> R<Option<(Annee, Montant)>> {
+    let lus: std::cell::RefCell<BTreeMap<Annee, Option<Montant>>> = std::cell::RefCell::new(BTreeMap::new());
+    let pmss = |an: Annee| -> R<Option<Montant>> {
         if let Some(x) = lus.borrow().get(&an) {
             return Ok(*x);
         }

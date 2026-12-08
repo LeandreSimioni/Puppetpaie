@@ -16,23 +16,8 @@
 //!   les Conges Spectacles « avant toute deduction forfaitaire specifique ».
 //! La reduction generale sous DFS : arrete du 4 decembre 2019, art. 1er (`dfs/arrete-2019-reduction-generale/`).
 
-use std::collections::BTreeMap;
-
-use crate::outils::{anomalies, lire};
+use crate::outils::anomalies;
 use declarations::champs::Gravite;
-use serde::de::IgnoredAny;
-use serde::Deserialize;
-
-/// Du bareme livre, la seule partie que ce test lit : les professions de la DFS.
-#[derive(Deserialize)]
-struct Bareme {
-    deduction_forfaitaire: Dfs,
-}
-
-#[derive(Deserialize)]
-struct Dfs {
-    professions: BTreeMap<String, IgnoredAny>,
-}
 
 #[test]
 fn la_fiche_salarie_dit_une_profession_et_son_accord_la_fiche_entreprise_l_option() {
@@ -56,8 +41,9 @@ fn la_fiche_salarie_dit_une_profession_et_son_accord_la_fiche_entreprise_l_optio
     }
     assert!(erreur(droit::fiche::NomDeFiche::Entreprise, "deduction_forfaitaire_option", "oui"));
     // Les professions de la fiche sont celles du bareme de l'annee, et aucune autre.
-    let bar: Bareme = lire(&crate::outils::code_livre(), "baremes/2026.json");
-    let du_bareme: Vec<String> = bar.deduction_forfaitaire.professions.into_keys().collect();
+    let bar = droit::contexte::socle_livre_au(&socle::annee!("2026").premier_jour()).unwrap().unwrap();
+    let mut du_bareme: Vec<String> = bar.deduction_forfaitaire.unwrap().professions.into_keys().map(|p| p.as_str().to_string()).collect();
+    du_bareme.sort();
     let champs = declarations::champs::fiche(droit::fiche::NomDeFiche::Salarie).unwrap();
     let c = champs.iter().find(|c| c.cle == droit::fiche::CaseSalarie::DeductionForfaitaire.into()).unwrap();
     let mut de_la_fiche: Vec<String> = c.choix.iter().filter(|x| !x.is_empty()).cloned().collect();

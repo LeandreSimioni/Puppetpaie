@@ -5197,7 +5197,7 @@ contrat : {}. Rien n'est écrit.",
         None => {
             let socle = match socle_an {
                 Some(s) => s,
-                None => socle_an.insert(ctx.socle_repris(r.mois.annee())??),
+                None => socle_an.insert(ctx.socle_au(&r.mois.premier_jour())??),
             };
             let m = bareme::majoration_conges_110(socle, &nat, caisse)?;
             majorations.push(((nature, caisse), m));
@@ -6565,7 +6565,7 @@ mod tests {
         assert_eq!(c.lignes, [droit::forme_bareme::CCN]);
         // l'intermittent : apres TSINTERMITTENTS (202) et INTERBRANCHE (203) au bareme 2026, donc la troisieme place
         // (204) ; le permanent l'a deja.
-        let bar = droit::contexte::socle_livre_lu(mois.annee()).unwrap().unwrap();
+        let bar = droit::contexte::socle_livre_au(&mois.premier_jour()).unwrap().unwrap();
         let c = placer(&bar, &orgs, mois, vec![c], 3).unwrap().remove(0);
         assert_eq!(c.natures, std::collections::BTreeMap::from([(droit::natures::Paie::Activite, PlaceDAffiliation::apres(2))]));
         assert_eq!(identifiant_d_affiliation(RangDuContrat::PREMIER, c.natures[&droit::natures::Paie::Activite], 3).unwrap(), IdentifiantDAffiliation::lire("204").unwrap());

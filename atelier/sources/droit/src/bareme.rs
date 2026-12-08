@@ -1101,17 +1101,17 @@ par_caisse_conges['{}']. Le payer comme sa nature le decrit donnerait {}. Refus.
     Ok(out)
 }
 
-/// Le libellé d'une convention collective au catalogue : `par_convention.<idcc>.libelle` du socle livré de l'année
-/// (`donnees/baremes/<an>.json`), celui que la fiche Employeur propose au choix de l'IDCC. Le bulletin et le contrat
-/// l'impriment d'ici, à la date de leur période ; une convention que le socle de l'année ne porte pas n'a pas de
+/// Le libellé d'une convention collective au catalogue : `par_convention.<idcc>.libelle` du barème livré en vigueur
+/// au jour `jour` (`donnees/bareme.json`), celui que la fiche Employeur propose au choix de l'IDCC. Le bulletin et le
+/// contrat l'impriment d'ici, à la date de leur période ; une convention que le barème ne porte pas n'a pas de
 /// libellé, et le refus le dit (règle 1).
-pub fn libelle_convention(idcc: &crate::fiche::Idcc, an: Annee) -> R<String> {
-    let Some(pile) = crate::contexte::socle_livre_lu(an)? else {
-        return Err(socle::refus!("Aucun barème livré pour {} : le libellé de la convention {} ne se lit pas.", an, idcc));
+pub fn libelle_convention(idcc: &crate::fiche::Idcc, jour: &Jour) -> R<String> {
+    let Some(pile) = crate::contexte::socle_livre_au(jour)? else {
+        return Err(crate::contexte::AvantLeBareme { jour: *jour }.into());
     };
     match pile.par_convention.get(idcc).map(|c| c.libelle.clone()).filter(|l| !l.trim().is_empty()) {
         Some(l) => Ok(l),
-        None => Err(socle::echec::a_la_cle(&format!("La convention collective « {} » n'est pas au catalogue du barème {} : le signaler au développeur.", idcc, an), "par_convention", "")),
+        None => Err(socle::echec::a_la_cle(&format!("La convention collective « {} » n'est pas au catalogue du barème : le signaler au développeur.", idcc), "par_convention", "")),
     }
 }
 
@@ -2225,7 +2225,7 @@ mod tests_risques_atmp {
     /// (art. 4).
     #[test]
     fn le_taux_d_un_risque_tc_est_celui_de_l_arrete_quel_que_soit_l_effectif() {
-        let socle = crate::contexte::socle_livre_lu(an("2026")).unwrap().unwrap();
+        let socle = crate::contexte::socle_livre_au(&an("2026").premier_jour()).unwrap().unwrap();
         let r = risques_de(&socle).into_iter().find(|r| r.code.as_str() == "923AD").unwrap();
         assert_eq!((r.code.as_str(), r.code_arrete.as_ref().map(CodeRisqueAt::a_l_arrete).as_deref(), r.tc), ("923AD", Some("92.3AD"), true));
         let taux = |t: &str| socle::grandeurs::lu::tapee::<Taux>(t).unwrap();
@@ -2249,7 +2249,7 @@ mod tests_risques_atmp {
     #[test]
     fn un_taux_notifie_sans_tc_ne_vaut_pas_au_dela_de_son_annee() {
         let (a25, a26) = (an("2025"), an("2026"));
-        let s26 = crate::contexte::socle_livre_lu(a26).unwrap().unwrap();
+        let s26 = crate::contexte::socle_livre_au(&a26.premier_jour()).unwrap().unwrap();
         let ligne = |code: &str, t: Taux| crate::fiche::TauxAtmp {
             code_risque: Some(CodeRisqueAt::lire(code).unwrap()),
             valeur: Some(t),

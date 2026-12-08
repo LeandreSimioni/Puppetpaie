@@ -1717,14 +1717,21 @@ fn le_texte_envoye_est_le_texte_servi() {
     }
 }
 
-/// CHAQUE SOCLE LIVRE EST RANGE DANS LE PROGRAMME : les annees de `logiciel/donnees/baremes/` sont celles que le moteur
-/// lit (`droit::contexte::annees_du_socle`, rangées dans le programme) ; un socle neuf deposé sans y etre rangé ne se
-/// lirait pas.
+/// LE BAREME LIVRE EST UNE SUITE DE VALEURS DATEES : chaque case de `logiciel/donnees/bareme.json` est une liste de
+/// `{ depuis, valeur, source }`, de la plus ancienne a la plus recente (`droit::forme_bareme::jours_du_bareme`), et le
+/// bareme se lit a chacun de ces jours (`droit::contexte::socle_livre_au`) : une valeur deposee qui ne se lirait qu'a
+/// son jour ne passe pas.
 #[test]
 fn chaque_socle_livre_est_range() {
-    let dossier = depot().join("logiciel/donnees/baremes");
-    let mut fichiers: Vec<String> = std::fs::read_dir(&dossier).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
-    fichiers.sort();
-    let ranges: Vec<String> = droit::contexte::annees_du_socle().iter().map(|a| format!("{}.json", a)).collect();
-    assert_eq!(fichiers, ranges, "les socles de {} sont ceux que le moteur range (`droit::contexte::SOCLES_LIVRES`)", dossier.display());
+    let cases = droit::forme_bareme::jours_du_bareme().unwrap_or_else(|e| panic!("{}", e.en_lignes()));
+    let mut jours: Vec<socle::date::Jour> = Vec::new();
+    for case in &cases {
+        assert!(!case.is_empty() && case.windows(2).all(|p| p[0] < p[1]), "une case du barème livré n'a pas ses valeurs du plus ancien au plus récent : {:?}", case);
+        jours.extend(case.iter().copied());
+    }
+    jours.sort();
+    jours.dedup();
+    for jour in jours {
+        assert!(droit::contexte::socle_livre_au(&jour).unwrap_or_else(|e| panic!("au {} : {}", jour.iso(), e.en_lignes())).is_some(), "le barème livré ne se lit pas au {}", jour.iso());
+    }
 }
