@@ -2712,13 +2712,7 @@ fn chapitres_touches(o: &Objet, avant: Option<&stock::Saisie>, chapitres: &[Mois
         }
     }
     let ancien = o.d_apres_la_saisie(avant);
-    let sans_bornes = |v: Option<Carte>| {
-        v.map(|mut c| {
-            c.debut = None;
-            c.fin = None;
-            c
-        })
-    };
+    let sans_bornes = |v: Option<Carte>| v.map(|c| Carte { debut: None, fin: None, ..c });
     let termes = |v: &Option<Carte>| v.as_ref().map(|c| (c.du_groupe(&[crate::saisie::Groupe::Terme]), c.cadre, c.metier_cree.clone()));
     for m in chapitres {
         let (x, y) = (sans_bornes(ancien.vue(*m, catalogues)?), sans_bornes(o.vue(*m, catalogues)?));
@@ -2754,11 +2748,7 @@ fn paies_a_valider(
             Some(f) => {
                 let refaite = match (touches.touche(m), compteur_change) {
                     (false, false) => None,
-                    (false, true) => match compteur_reporte(ctx, &sous, f, m)? {
-                        Report::Garde => None,
-                        Report::Compteur(p) => Some(p),
-                        Report::Paie => Some(calculer(ctx, &sous, o, m)?),
-                    },
+                    (false, true) => compteur_reporte(ctx, &sous, o, f, m)?,
                     (true, _) => Some(calculer(ctx, &sous, o, m)?),
                 };
                 match refaite {
@@ -2788,38 +2778,25 @@ fn numerotee(f: &PaieEcrite, mut p: PaieEcrite, partis: bool) -> PaieEcrite {
     p
 }
 
-/// Ce que devient une page qu'une revalidation ne touche pas, quand le compteur de conges de la page d'avant a change
-/// (`compteur_reporte`).
-enum Report {
-    /// Son compteur est le meme : elle reste telle qu'elle est ecrite.
-    Garde,
-    /// Seul son compteur change (celui que son bulletin montre, et celui qu'elle tient pour le mois d'apres).
-    Compteur(PaieEcrite),
-    /// Sa paie lit le compteur (des conges pris, ou le solde de son contrat qui finit ce mois) : elle se recalcule.
-    Paie,
-}
-
-/// LE COMPTEUR DE CONGES SUIT, D'UN CHAPITRE A L'AUTRE : la page ecrite `f` de `mois`, que la revalidation ne touche pas,
-/// relit le compteur avant son mois (`conges::compteur_ecrit`, sous `compagnie`, la validation en cours, qui tient la page
-/// d'avant telle qu'elle vient de s'ecrire) sur sa paie telle qu'elle est ecrite, sans la recalculer. Le meme : elle
-/// reste ; un autre : seul son compteur change, sauf si sa paie le lit (l'indemnite des conges pris, C. trav.
-/// L3141-24, `conges::lignes_du_mois` ; l'indemnite compensatrice du solde, L3141-28, `solde::solde_de_tout_compte`),
-/// qui se recalcule alors. Un contrat sans compteur (un cachet, un contrat declare a la caisse des Conges Spectacles)
-/// n'en a ni avant ni apres : il reste.
-fn compteur_reporte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, f: &PaieEcrite, mois: Mois) -> R<Report> {
-    let ctx = &ctx.du_mois(mois)?;
+/// LE COMPTEUR DE CONGES SUIT, D'UN CHAPITRE A L'AUTRE : la page ecrite `f` de `mois` de `o`, que la revalidation ne
+/// touche pas, relit le compteur avant son mois (`conges::compteur_ecrit`, sous `compagnie`, la validation en cours, qui
+/// tient la page d'avant telle qu'elle vient de s'ecrire) sur sa paie telle qu'elle est ecrite, sans la recalculer. Le
+/// meme (un contrat sans compteur compris) : `None`, elle reste ; un autre : seul son compteur change, sauf si sa paie le
+/// lit (l'indemnite des conges pris, C. trav. L3141-24, `conges::lignes_du_mois` ; l'indemnite compensatrice du solde,
+/// L3141-28, `solde::solde_de_tout_compte`), qui se recalcule alors. Ses numeros se posent ensuite (`numerotee`).
+fn compteur_reporte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, f: &PaieEcrite, mois: Mois) -> R<Option<PaieEcrite>> {
+    let au_mois = &ctx.du_mois(mois)?;
     let eng = crate::Engagement::de_sa_forme(&f.paie.engagement, crate::qui_de(&f.fiches.paie.fiche.champs)?);
-    let paie = relire::paie_sur_ses_fiches(ctx, compagnie, eng, &f.paie, &f.fiches)?;
-    let (conges, conges_avant) = crate::conges::compteur_ecrit(ctx, compagnie, &paie, mois)?.unzip();
+    let paie = relire::paie_sur_ses_fiches(au_mois, compagnie, eng, &f.paie, &f.fiches)?;
+    let (conges, conges_avant) = crate::conges::compteur_ecrit(au_mois, compagnie, &paie, mois)?.unzip();
     if conges == f.conges && conges_avant == f.conges_avant {
-        return Ok(Report::Garde);
+        return Ok(None);
     }
     let finit = paie.engagement.contrat().fin().is_some_and(|j| j.mois_civil() == mois);
-    if finit || !crate::conges::conges_pris_de_la_paie(ctx.lu.catalogues()?, &paie)?.est_nul() {
-        return Ok(Report::Paie);
+    if finit || !crate::conges::conges_pris_de_la_paie(au_mois.lu.catalogues()?, &paie)?.est_nul() {
+        return calculer(ctx, compagnie, o, mois).map(Some);
     }
-    // Ses numeros, comme ceux d'une page refaite, se posent ensuite (`numerotee`).
-    Ok(Report::Compteur(PaieEcrite { conges, conges_avant, bulletin: None, ce: None, rectifie: None, ..f.clone() }))
+    Ok(Some(PaieEcrite { conges, conges_avant, bulletin: None, ce: None, rectifie: None, ..f.clone() }))
 }
 
 /// Une paie refaite aux memes chiffres que la paie partie `f` garde ses numeros : son bulletin, son premier N CE, le
