@@ -251,7 +251,7 @@ pub fn sorties(racine: &Path, jour: socle::date::Jour) -> Value {
     let mut paies = Map::new();
     let ctx = mur::contexte(&racine, Some(jour)).unwrap();
     let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    for mois in engagement::stock::Stock::du_dossier(&ctx.lu).unwrap().mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui)).unwrap() {
+    for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).unwrap().mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui)).unwrap() {
         let calcul = engagement::vue_requise(&ctx.lu, mois)
             .and_then(|d| engagement::pour_l_ecran(&ctx, &compagnie, &d))
             .and_then(|s| s.paies.iter().map(|p| p.canon()).collect::<Result<Vec<_>, _>>())

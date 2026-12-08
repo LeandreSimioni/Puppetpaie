@@ -266,7 +266,7 @@ pub fn identite_a(racine: &Path, mois: socle::mois::Mois, k: usize) -> engagemen
 
 /// Le stock des engagements de la compagnie de `racine`, tel que ses fichiers le disent maintenant.
 pub fn stock(racine: &Path) -> std::sync::Arc<engagement::stock::Stock> {
-    engagement::stock::Stock::du_dossier(&mur::lu(racine).unwrap()).unwrap()
+    engagement::stock::Stock::du_dossier(racine, &mur::catalogues(racine)).unwrap()
 }
 
 

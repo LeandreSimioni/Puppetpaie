@@ -867,7 +867,7 @@ pub(crate) fn ranger_les_spectacles_endormis(ctx: &Contexte) -> R<Vec<String>> {
     use engagement::stock::DernierJourEngage;
     let jour = ctx.aujourdhui;
     let du_jour = ctx.au(&jour)?;
-    let engages = engagement::stock::Stock::du_dossier(&ctx.lu)?.derniers_jours_engages()?;
+    let engages = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.derniers_jours_engages()?;
     let mut ranges = Vec::new();
     for (cle, s) in du_jour.spectacles.iter().filter(|(_, s)| !s.archivee()) {
         let Some(DernierJourEngage::Le(fin)) = engages.get(cle) else { continue };
@@ -944,7 +944,7 @@ struct SalarieSupprime {
 /// supprimer, rien ne la lit plus. Une demande de fiche en attente ne le lie pas : elle s'abandonne avec lui
 /// (`supprimer_salarie`).
 fn ce_qui_lie(ctx: &Contexte, cle: &IdSalarie, lignes: &[journal::Ligne]) -> R<Option<&'static str>> {
-    if engagement::stock::Stock::du_dossier(&ctx.lu)?.objets().iter().any(|o| o.carte().salarie.as_ref() == Some(cle)) {
+    if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets().iter().any(|o| o.carte().salarie.as_ref() == Some(cle)) {
         return Ok(Some("un engagement le lie (une carte, validée ou non, ou un contrat repris de l'import)"));
     }
     if !engagement::imprevus::du_salarie(&ctx.racine, cle)?.is_empty() {

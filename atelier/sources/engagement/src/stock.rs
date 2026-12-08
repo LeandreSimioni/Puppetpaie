@@ -1028,7 +1028,7 @@ impl Stock {
     /// LE STOCK TIRE DES FICHIERS `fichiers` ET DU CATALOGUE `catalogues` : chaque engagement de chaque fichier, au mois
     /// de ses dates. Les engagements d'un fichier que le stock `avant` a tires des memes octets (`Arc::ptr_eq`) avec le
     /// meme catalogue sont ceux qu'il a tires. Il ne lit rien.
-    pub fn tirer(fichiers: Lus, catalogues: R<std::sync::Arc<droit::catalogue::Catalogues>>, avant: Option<&Stock>) -> Stock {
+    fn tirer(fichiers: Lus, catalogues: R<std::sync::Arc<droit::catalogue::Catalogues>>, avant: Option<&Stock>) -> Stock {
         let mut tires: Vec<(Objet, R<Option<Mois>>)> = Vec::new();
         for (f, m) in &fichiers {
             let inchange = avant.filter(|v| v.fichiers.iter().any(|(n, y)| n == f && std::sync::Arc::ptr_eq(m, y)));
@@ -1049,34 +1049,29 @@ impl Stock {
         Stock { fichiers, objets, derniers, catalogues, vues: Default::default(), historiques: Default::default() }
     }
 
-    /// LE STOCK DE LA COMPAGNIE DE `lu`, tire de ses fichiers d'engagements tels que le geste les lit (`lus`), ceux du
-    /// brouillon ouvert compris, et de son catalogue des rubriques tel que le mur l'a lu (`LuDeLaCompagnie::catalogues`).
-    /// Il ne se retire que si ses fichiers ou le catalogue de la compagnie ont change depuis le dernier tire (`memes`,
-    /// `meme_catalogue`) ; sinon c'est le meme. Partage : on n'y touche pas.
-    pub fn du_dossier(lu: &droit::contexte::LuDeLaCompagnie) -> R<std::sync::Arc<Stock>> {
-        type Gardes = std::sync::Mutex<std::collections::HashMap<PathBuf, (Catalogue, std::sync::Arc<Stock>)>>;
+    /// LE STOCK DE LA COMPAGNIE `racine`, tire de ses fichiers d'engagements tels que le geste les lit (`lus`), ceux du
+    /// brouillon ouvert compris, et du catalogue des rubriques `catalogues` tel que le mur l'a lu (`mur::catalogues`) ;
+    /// un catalogue illisible ne refuse que ce qui lit une ligne par lui (`Objet::vue`). Il ne se retire que si ses
+    /// fichiers ont change depuis le dernier tire (`memes`), ou si `catalogues` ne dit pas les memes rubriques que celui
+    /// du dernier tire (`Catalogues::dit_les_memes`) ; sinon c'est le meme. Partage : on n'y touche pas.
+    pub fn du_dossier(racine: &Path, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<std::sync::Arc<Stock>> {
+        type Gardes = std::sync::Mutex<std::collections::HashMap<PathBuf, std::sync::Arc<Stock>>>;
         static GARDES: std::sync::OnceLock<Gardes> = std::sync::OnceLock::new();
         let gardes = GARDES.get_or_init(Default::default);
-        let racine = &lu.racine;
         let fichiers = lus(racine)?;
-        let catalogue = catalogue(racine)?;
-        let avant = verrouille(gardes).get(racine).cloned().filter(|(c, _)| meme_catalogue(c, &catalogue)).map(|(_, s)| s);
+        let meme_catalogue = |s: &Stock| matches!((&s.catalogues, catalogues), (Ok(a), Ok(b)) if a.dit_les_memes(b));
+        let avant = verrouille(gardes).get(racine).cloned().filter(|s| meme_catalogue(s));
         if let Some(s) = avant.as_ref().filter(|s| memes(&s.fichiers, &fichiers)) {
             return Ok(s.clone());
         }
-        let out = std::sync::Arc::new(Stock::tirer(fichiers, lu.catalogues.clone(), avant.as_deref()));
-        socle::fichiers::ranger(gardes, racine.to_path_buf(), (catalogue, out.clone()));
+        let out = std::sync::Arc::new(Stock::tirer(fichiers, catalogues.clone(), avant.as_deref()));
+        socle::fichiers::ranger(gardes, racine.to_path_buf(), out.clone());
         Ok(out)
     }
 
     /// Tous les engagements, fichier par fichier, du plus ancien au plus recent, dans l'ordre de chaque fichier.
     pub fn objets(&self) -> Vec<Objet> {
         self.objets.clone()
-    }
-
-    /// Le catalogue des rubriques avec lequel ses engagements se lisent (`Objet::vue`).
-    pub fn catalogues(&self) -> &R<std::sync::Arc<droit::catalogue::Catalogues>> {
-        &self.catalogues
     }
 
     /// LE DERNIER JOUR OU CHAQUE SPECTACLE EST ENGAGE, par les engagements actifs qui le nomment (leur carte, leurs
@@ -1460,7 +1455,7 @@ pub struct Identite {
     pub rang: usize,
 }
 
-/// L'IDENTITE DE CHAQUE ENGAGEMENT D'UNE LISTE (le plan, `objets_du_mois`), dans son ordre : celle de sa carte ecrite,
+/// L'IDENTITE DE CHAQUE ENGAGEMENT D'UNE LISTE (le plan, `Stock::du_mois`), dans son ordre : celle de sa carte ecrite,
 /// son debut celui qu'elle dit, sinon son premier jour joue (`Carte::debut_lu`, comme `debut_brut`). C'est ce par quoi la
 /// page designe un engagement ; le calcul d'une saisie, lui, lit l'engagement de chaque carte a sa place portee
 /// (`Carte::place`).
@@ -1522,24 +1517,6 @@ fn sans_lui(racine: &Path, o: &Objet) -> R<FichierDuMois> {
 pub fn effacer(racine: &Path, o: &Objet) -> R<()> {
     poser(racine, &sans_lui(racine, o)?)?;
     Ok(())
-}
-
-/// Le contenu d'un catalogue de rubriques, sans le lire : la meme forme tant que ses octets sont les memes.
-type Catalogue = std::sync::Arc<serde::de::IgnoredAny>;
-
-/// LE CATALOGUE DE RUBRIQUES DE LA COMPAGNIE, que la vue d'une ligne lit (l'unite de sa rubrique) ; celui du code est
-/// rangé dans le programme et ne change pas. Absent, il est le meme d'une lecture a l'autre ; illisible, il se refuse.
-fn catalogue(racine: &Path) -> R<Catalogue> {
-    static ABSENT: std::sync::OnceLock<Catalogue> = std::sync::OnceLock::new();
-    Ok(match socle::forme::partagee::<serde::de::IgnoredAny>(&droit::catalogue::RUBRIQUES_COMPAGNIE.dans(racine), ABIME)? {
-        Some(v) => v,
-        None => ABSENT.get_or_init(|| std::sync::Arc::new(serde::de::IgnoredAny)).clone(),
-    })
-}
-
-/// Deux lectures du catalogue ont-elles trouve les memes octets ?
-fn meme_catalogue(a: &Catalogue, b: &Catalogue) -> bool {
-    std::sync::Arc::ptr_eq(a, b)
 }
 
 /// UN MOIS D'UN ENGAGEMENT VALIDE : le numero de son contrat (`numeros`, ecrit a la validation), le mois, et sa carte de
@@ -1607,7 +1584,7 @@ pub fn dernier_taux(ctx: &Contexte) -> R<Option<MontantUnitaire>> {
     /// Le dernier taux de cachet du dossier, tel que le geste l'a lu.
     struct DernierTaux(Option<MontantUnitaire>);
     let lu = socle::forme::une_fois_par_geste(&ctx.racine, || -> R<DernierTaux> {
-        let stock = Stock::du_dossier(&ctx.lu)?;
+        let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         let mut mois = stock.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
         mois.reverse();
         for m in mois {
@@ -1664,7 +1641,7 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
         }
     }
     // Un engagement vit au mois que ses dates disent (`ou_s_ecrit`) : il s'y ecrit, et y passe quand ses dates changent.
-    let stock = Stock::du_dossier(&ctx.lu)?;
+    let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let designe_ici = id.map(|id| stock.designe(mois, id)).transpose()?;
     let place = match designe_ici {
         Some((_, mut o)) => {
@@ -1672,7 +1649,7 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
                 return Err(socle::refus!("{} : cet engagement est validé, il se modifie d'un geste. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
             }
             // Un mois rappele ne se rappelle qu'une fois dans le mois (`paies::refuser_un_mois_rappele_deux_fois`).
-            let avant: Vec<crate::LignePaie> = o.vue(mois, stock.catalogues())?.into_iter().flat_map(|c| c.lignes().to_vec()).collect();
+            let avant: Vec<crate::LignePaie> = o.vue(mois, &ctx.lu.catalogues)?.into_iter().flat_map(|c| c.lignes().to_vec()).collect();
             let numero = saisie.numero.as_ref().or(o.carte().numero.as_ref());
             let ici = crate::paies::PorteurDeRappels::Engagement(Some(o.place));
             crate::paies::refuser_un_mois_rappele_deux_fois(&ctx.lu, saisie.salarie.as_ref(), numero, mois, saisie.lignes(), &avant, ici)?;
@@ -1710,7 +1687,7 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
             PlaceEcrite { fichier, rang }
         }
     };
-    let (ecran, k, objets) = Stock::du_dossier(&ctx.lu)?.ecran_qui_le_montre(mois, place)?;
+    let (ecran, k, objets) = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.ecran_qui_le_montre(mois, place)?;
     let id = k.pris(identites(&objets)).ok_or_else(|| socle::refus!("{} : l'engagement écrit ne s'y lit pas.", ecran.libelle(Graphie::Accentuee)))?;
     Ok((ecran, id))
 }
@@ -1847,20 +1824,20 @@ fn refuser_un_second_contrat_au_mois(ctx: &Contexte, stock: &Stock, e: &Carte, s
 }
 
 /// LA SAISIE D'UN ENGAGEMENT VALIDE ROUVERT, POSEE SUR SON MOIS : l'engagement de rang `rang` de `mois`
-/// (`objets_du_mois`), remis en saisie (`etats::modifier`), prend `saisie` (`poser_sur`) ; un terme qui y change vaut a
+/// (`Stock::objet_du_mois`), remis en saisie (`etats::modifier`), prend `saisie` (`poser_sur`) ; un terme qui y change vaut a
 /// partir du `jour` de ce mois quand il est dit, du 1er sinon. Refus : un engagement valide, un jour qui n'est pas un
 /// jour du contrat dans ce mois, ou des bornes qui laisseraient hors du contrat un mois ou il a des jours payes ; rien
 /// n'est ecrit. L'engagement vit au mois que ses dates disent, et y passe quand elles changent (`poser_a_sa_place`) : rend
 /// l'ecran qui le montre et son rang (`ecran_qui_le_montre`).
 pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie: &Carte, jour: Option<socle::date::Jour>) -> R<(Mois, RangDansLeMois)> {
-    let stock = Stock::du_dossier(&ctx.lu)?;
+    let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let mut o = stock.objet_du_mois(mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     if o.est_valide() {
         return Err(socle::refus!("{} : l'engagement de rang {} est valide, il ne prend pas de saisie", mois, rang));
     }
     // Un mois rappele ne se rappelle qu'une fois dans le mois (`paies::refuser_un_mois_rappele_deux_fois`).
     let numero = saisie.numero.as_ref().or(o.carte().numero.as_ref());
-    let avant: Vec<crate::LignePaie> = o.vue(mois, stock.catalogues())?.into_iter().flat_map(|c| c.lignes().to_vec()).collect();
+    let avant: Vec<crate::LignePaie> = o.vue(mois, &ctx.lu.catalogues)?.into_iter().flat_map(|c| c.lignes().to_vec()).collect();
     crate::paies::refuser_un_mois_rappele_deux_fois(
         &ctx.lu,
         saisie.salarie.as_ref(),
@@ -1917,7 +1894,7 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, saisie:
         }
     }
     ecrire_a_sa_place(ctx, &mut o)?;
-    let (ecran, k, _) = Stock::du_dossier(&ctx.lu)?.ecran_qui_le_montre(mois, o.place)?;
+    let (ecran, k, _) = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.ecran_qui_le_montre(mois, o.place)?;
     Ok((ecran, k))
 }
 

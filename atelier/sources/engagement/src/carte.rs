@@ -1044,7 +1044,7 @@ impl Brouillon {
             return Ok(self.clone());
         }
         // Ses jours sont ranges au mois ou elle vit (`Changements::appliquer`) : la ligne qui suit s'y range aussi.
-        let au_mois = crate::stock::Stock::du_dossier(&ctx.lu)?.mois_des_jours(mois, carte.debut, &lignes);
+        let au_mois = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_des_jours(mois, carte.debut, &lignes);
         let mut suivies = Vec::new();
         for l in lignes {
             suivies.push(match ligne_qui_suit(ctx.lu.catalogues()?, au_mois, &l, &ancienne, &nouvelle, qui)? {
@@ -1418,7 +1418,7 @@ impl Changements {
         let avant = b.en_carte();
         let debut = self.debut_une_fois_changee(&avant);
         let mut changements = self.0;
-        let stock = crate::stock::Stock::du_dossier(&ctx.lu)?;
+        let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         if !changements.iter().any(|ch| matches!(ch, Changement::Lignes(_))) && stock.mois_des_jours(mois, debut, avant.lignes()) != mois {
             if let Some(l) = &avant.lignes {
                 let regles = ctx.lu.regles()?;
@@ -1456,7 +1456,7 @@ impl Changements {
         qui: impl Fn(&Brouillon) -> String,
     ) -> R<()> {
         let debut = self.debut_une_fois_changee(&b.en_carte());
-        let stock = crate::stock::Stock::du_dossier(&ctx.lu)?;
+        let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         let ranger = |l: Vec<LigneDonnee>, q: &str| ctx.lu.catalogues().and_then(|c| crate::ligne::ranger_sur_l_ecran(c, &stock, mois, debut, l, q));
         self.appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
     }

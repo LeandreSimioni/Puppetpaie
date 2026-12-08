@@ -52,7 +52,7 @@ pub fn de(ctx: &Contexte, p: &Paie, numero: &crate::numeros::NumeroContrat, fin:
     if matches!(p.engagement.motif_rupture, Some(LicenciementFauteLourde | RuptureAnticipeeFauteLourde)) {
         return Ok(None);
     }
-    let objets = crate::stock::Stock::du_dossier(&ctx.lu)?.objets();
+    let objets = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets();
     let siens: Vec<&Objet> = objets.iter().filter(|o| !o.est_non_actif() && o.carte().salarie.as_ref() == Some(&p.salarie.id)).collect();
     // Les garanties : ce que la paie qui finit cotise, et chaque paie de l'engagement avant elle.
     let mut ids: Vec<IdDeCotisation> = p.lignes.iter().map(|l| l.id.clone()).collect();

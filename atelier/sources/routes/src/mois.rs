@@ -658,12 +658,13 @@ fn lignes_affichees(p: &engagement::calcul::Paie, brutes: &[LignePaie]) -> R<Vec
 
 /// La route `saisie`.
 fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<SaisieDuMois> {
-    let existe = engagement::stock::Stock::du_dossier(&ctx.lu)?.a_une_saisie(mois)?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let existe = stock.a_une_saisie(mois)?;
     // Un mois neuf s'ouvre VIDE, avec le dernier taux saisi (`squelette`) ; un mois que des engagements touchent, tel qu'ils
     // le montrent.
     // Ce qui ne se pre-remplit pas ne ferme pas le mois : la phrase de la route le dit (`ne_se_preremplit`).
     let mut ne_se_preremplit = Vec::new();
-    let saisie = match engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(mois)? {
+    let saisie = match stock.vue_du_mois(mois)? {
         Some(vue) => vue,
         None => match engagement::stock::squelette(ctx, mois) {
             Ok(vue) => vue,
@@ -803,7 +804,7 @@ fn jours_joues(e: &SaisieCarte) -> Vec<Jour> {
 /// engagement ne le touche. Une carte qui ne nomme pas son salarie est sautee.
 pub(crate) fn engagements_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<(IdSalarie, SaisieCarte)>> {
     // Un mois sans saisie n'a aucun engagement.
-    Ok(engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(mois)?.into_iter().flat_map(|data| data.engagements).filter_map(|e| Some((e.salarie.clone()?, e))).collect())
+    Ok(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?.into_iter().flat_map(|data| data.engagements).filter_map(|e| Some((e.salarie.clone()?, e))).collect())
 }
 
 // ------------------------------------------------------------- contrats en cours
@@ -1028,13 +1029,14 @@ fn contrats_passes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
     // fois, de preference tel que le fichier du mois regarde l'ecrit (c'est lui qui a les jours joues).
     let mut vus: HashMap<(IdSalarie, Periode), usize> = HashMap::new();
     let mut out: Vec<Passe> = Vec::new();
-    let mut connus = engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let mut connus = stock.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
     connus.reverse();
     for &mc in &connus {
         couverts.insert(mc);
         // Les jours de chaque contrat sont ceux de son engagement (`Engagement::jours`) : une seule regle.
         let mut du_mois: Vec<(IdSalarie, SaisieCarte, Jours)> = Vec::new();
-        if let Some(data) = engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(mc)? {
+        if let Some(data) = stock.vue_du_mois(mc)? {
             let engagements = engagement::engagements_de_la_saisie(ctx, compagnie, &data)?;
             for (e, eng) in data.engagements.into_iter().zip(engagements) {
                 if let Some(cle) = e.salarie.clone() {
@@ -1181,7 +1183,7 @@ pub(crate) fn refuser_si_avant_la_premiere_embauche(ctx: &Contexte, mois: Mois) 
     let Some(embauche) = ctx.entreprise.premiere_embauche.dite() else { return Ok(()) };
     if mois < Mois::du_jour(&embauche)
         && declarations::echeance_dsn::de_la_compagnie(ctx, mois)?.passee_au(&ctx.aujourdhui)
-        && !engagement::stock::Stock::du_dossier(&ctx.lu)?.a_une_saisie(mois)?
+        && !engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(mois)?
     {
         return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::PremiereEmbauche).refus(socle::echec::Classe::Refuse, format!(
             "{} precede la premiere embauche de la compagnie ({}) : aucune DSN n'y est due, rien ne s'y saisit. Si la \
@@ -1257,7 +1259,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
     let jours_aux_heures = c.changements.jours_aux_heures(ctx.lu.catalogues()?, mois);
     let heures_a_venir = |b: &Brouillon| -> R<Option<String>> {
         let jours = jours_aux_heures.as_ref().map_err(Clone::clone)?;
-        let vit = engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_ou_vit(mois, &b.en_carte());
+        let vit = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_ou_vit(mois, &b.en_carte());
         Ok(engagement::ligne::heures_qui_ne_s_ecrivent_pas(jours, vit))
     };
     let avec_les_heures_a_venir = |p: Phrase, n: Option<String>| match n {
@@ -1273,8 +1275,9 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
     // d'un mois qui refuse toute ecriture (`avant_d_ecrire`). Ailleurs, une carte en saisie se reecrit telle qu'elle est.
     if let Some(i) = id.as_ref().filter(|_| applique.is_ok() && brouillon.en_carte() == avant) {
         if ecrit.as_ref().is_some_and(|o| o.est_valide()) || refus_du_mois.is_err() {
-            let vue = engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(mois)?.ok_or_else(|| refus(format!("{} : la carte ne s'y lit pas.", mois.libelle(Graphie::Accentuee))))?;
-            let (k, _) = engagement::stock::Stock::du_dossier(&ctx.lu)?.designe(mois, i)?;
+            let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+            let vue = stock.vue_du_mois(mois)?.ok_or_else(|| refus(format!("{} : la carte ne s'y lit pas.", mois.libelle(Graphie::Accentuee))))?;
+            let (k, _) = stock.designe(mois, i)?;
             return Ok(CarteEcrite {
                 phrase: avec_les_heures_a_venir(Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE), heures_a_venir(&brouillon)?),
                 mois,
@@ -1314,7 +1317,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
     let sans_ligne = !apres.lignes.as_ref().is_some_and(|l| !l.is_empty());
     let naitra = nouveau.is_some() && sans_ligne && !brouillon.nature().proprietes()?.mensuelle();
     let dernier = match &nouveau {
-        Some(s) if naitra || brouillon.salarie_sans_metier().is_some() => socle::echec::de_cote(engagement::carte::dernier_contrat(&*engagement::stock::Stock::du_dossier(&ctx.lu)?, s, ecrit.as_ref()))?.flatten(),
+        Some(s) if naitra || brouillon.salarie_sans_metier().is_some() => socle::echec::de_cote(engagement::carte::dernier_contrat(&*engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, s, ecrit.as_ref()))?.flatten(),
         _ => None,
     };
     // Une carte de CDDU qui nomme son salarie ecrit le metier de son dernier contrat, si elle n'en dit pas, et le niveau de
@@ -1383,8 +1386,9 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
     };
     let (ecran, id, fichier) = ecrire_une_carte(ctx, mois, id, &brouillon.en_carte())?;
     let brouillon = brouillon_ecrit(ctx, ecran, &id)?;
-    let (k, _) = engagement::stock::Stock::du_dossier(&ctx.lu)?.designe(ecran, &id)?;
-    let vue = engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(ecran)?.ok_or_else(|| refus(format!("{} : la carte écrite ne s'y lit pas.", ecran.libelle(Graphie::Accentuee))))?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let (k, _) = stock.designe(ecran, &id)?;
+    let vue = stock.vue_du_mois(ecran)?.ok_or_else(|| refus(format!("{} : la carte écrite ne s'y lit pas.", ecran.libelle(Graphie::Accentuee))))?;
     let a_completer = manque_de(ctx, compagnie, &vue, k).as_ref().map(ACompleter::de).transpose()?;
     fichiers.ecrire()?;
     // UN MOIS FAIT EN DEMO, retravaille dans la compagnie gardee : il cesse d'etre « de demo » (`suppression::sortir_de_la_demo`),
@@ -1504,10 +1508,10 @@ pub(crate) fn brouillon_ecrit(ctx: &Contexte, mois: Mois, id: &Identite) -> R<Br
 /// Le brouillon qu'ecrit l'engagement `id` de l'ecran de `mois` (`brouillon_ecrit`), son salarie tel qu'un refus le
 /// nomme, et l'engagement lui-meme.
 fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(Brouillon, String, engagement::stock::Objet)> {
-    let stock = engagement::stock::Stock::du_dossier(&ctx.lu)?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let (_, o) = stock.designe(mois, id).map_err(|m| m.reclasser(Classe::Refuse))?;
     let qui = engagement::etats::qui_de(ctx, &o);
-    let vue = o.vue(mois, stock.catalogues())?.ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", qui)))?;
+    let vue = o.vue(mois, &ctx.lu.catalogues)?.ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", qui)))?;
     let b = Brouillon::de_la_carte(&vue, &qui).map_err(|m| m.reclasser(Classe::Refuse))?;
     Ok((b, qui, o))
 }
@@ -1596,9 +1600,10 @@ pub(crate) fn avant_d_ecrire(ctx: &Contexte, mois: Mois) -> R<()> {
 pub(crate) fn ecrire_une_carte(ctx: &Contexte, lu: Mois, id: Option<&Identite>, saisie: &SaisieCarte) -> R<(Mois, Identite, Mois)> {
     // L'ENGAGEMENT S'ECRIT AU MOIS QUE SES DATES DISENT (`engagement::stock::Stock::ou_s_ecrit`) : ce mois-la passe les memes
     // refus que celui de la carte (`refuser_au_mois_qui_le_recoit`), et donne ce qu'il dit par defaut.
-    let fichier = engagement::stock::Stock::du_dossier(&ctx.lu)?.ou_s_ecrit(lu, id, saisie).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let fichier = stock.ou_s_ecrit(lu, id, saisie).map_err(|m| m.reclasser(Classe::Refuse))?;
     let ecrit_dans = match id {
-        Some(id) => Some(engagement::stock::Stock::du_dossier(&ctx.lu)?.designe(lu, id).map_err(|m| m.reclasser(Classe::Refuse))?.1.place.fichier),
+        Some(id) => Some(stock.designe(lu, id).map_err(|m| m.reclasser(Classe::Refuse))?.1.place.fichier),
         None => None,
     };
     refuser_au_mois_qui_le_recoit(ctx, lu, ecrit_dans, fichier)?;
@@ -1853,11 +1858,12 @@ pub(crate) fn refus_du_calcul_de(ctx: &Contexte, compagnie: &VariablesDeLaCompag
 pub(crate) fn mois_designe(ctx: &Contexte, mois: Mois, modifications: impl IntoIterator<Item = ModificationEnCours>) -> R<(VueDuMois, Vec<Identite>, Vec<Option<Brouillon>>)> {
     let texte = mois.libelle(Graphie::Accentuee);
     // Un mois qu'aucun engagement ne touche encore se calcule vide.
-    let mut v = match engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(mois)? {
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let mut v = match stock.vue_du_mois(mois)? {
         Some(v) => v,
         None => VueDuMois::vide(mois),
     };
-    let objets = engagement::stock::Stock::du_dossier(&ctx.lu)?.du_mois(mois)?;
+    let objets = stock.du_mois(mois)?;
     let ids = engagement::stock::identites(&objets);
     if ids.len() != v.engagements.len() {
         return Err(socle::refus!("{} : {} identités pour {} engagements.", texte, ids.len(), v.engagements.len()));
@@ -1913,7 +1919,7 @@ pub(crate) struct PaieMontree {
 /// L'ecran rend chaque engagement valide tel que le moteur le lui a montre (`valide` pose) : il retrouve le sien, sur le
 /// disque, par son salarie et son numero de contrat (ecrit a la validation).
 pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois) -> R<Vec<PaieMontree>> {
-    let disque = engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(mois)?;
+    let disque = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let etats = if disque.is_some() { engagement::etats::du_mois(ctx, compagnie, mois, &departs)? } else { Vec::new() };
     // TRAVAIL A FAIRE (chaine A) : l'engagement ecrit (`stock::Objet::champs`) se lit par ses cles.
@@ -2019,7 +2025,7 @@ fn rupture_de(e: &engagement::Engagement, brut: &SaisieCarte, nat: &droit::natur
 /// (`engagement::stock::Stock::joue_apres_le_mois`). Un mois qui n'a que du planning ne la propose pas : son motif n'y ecrirait
 /// pas de fin (`engagement::carte::Changements::appliquer` le refuse).
 fn se_rompt_ce_mois(ctx: &Contexte, mois: Mois, c: &SaisieCarte, id: &Identite) -> R<bool> {
-    Ok(c.fin_de_la_rupture().is_some() && !engagement::stock::Stock::du_dossier(&ctx.lu)?.joue_apres_le_mois(mois, id)?)
+    Ok(c.fin_de_la_rupture().is_some() && !engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.joue_apres_le_mois(mois, id)?)
 }
 
 /// LA RUPTURE D'UNE CARTE QUI NE SE CALCULE PAS ENCORE (`a_completer`), lue sur sa saisie `e` du mois `mois` : le bloc de
@@ -2077,7 +2083,7 @@ fn numero_a_dire(ctx: &Contexte, salarie: &IdSalarie, debut: Jour) -> R<ContratA
 
 /// `ContratAppelle` d'un engagement calcule `e`, de nature `nat`.
 fn contrat_appelle(ctx: &Contexte, e: &engagement::Engagement, nat: &droit::natures::Nature) -> R<ContratAppelle> {
-    if engagement::stock::Stock::du_dossier(&ctx.lu)?.commence_avant_le_logiciel(e.contrat().debut(), e.mois) {
+    if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.commence_avant_le_logiciel(e.contrat().debut(), e.mois) {
         return numero_a_dire(ctx, &e.salarie, e.contrat().debut());
     }
     if !engagement::contrat_a_signer(&ctx.lu, e)? {
@@ -2094,7 +2100,7 @@ fn contrat_appelle_en_saisie(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<C
     let Some(cle) = e.salarie.as_ref() else { return Ok(ContratAppelle::default()) };
     let debut = e.debut_lu();
     if let Some(d) = debut {
-        if engagement::stock::Stock::du_dossier(&ctx.lu)?.commence_avant_le_logiciel(d, mois) {
+        if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.commence_avant_le_logiciel(d, mois) {
             return numero_a_dire(ctx, cle, d);
         }
     }
@@ -2278,7 +2284,7 @@ fn mois_a_rappeler(
     let (o, hors, numero) = match du_versement {
         Some(n) => (None, engagement::paies::PorteurDeRappels::Versement(n), None),
         None => {
-            let o = engagement::stock::Stock::du_dossier(&ctx.lu)?.objet_du_mois(mois, rang)?;
+            let o = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objet_du_mois(mois, rang)?;
             let place = o.as_ref().map(|o| o.place);
             let numero = match &o {
                 Some(o) => o.carte().numero.clone(),
@@ -2930,7 +2936,7 @@ fn lignes_ou_leur_faute(
     let e = rang.dans(cartes).ok_or_else(|| FauteDesLignes::DuMois(socle::refus!("La carte {} n'est pas dans son mois : le signaler au développeur.", rang)))?;
     use engagement::ligne::{Cle, FormeSaisie, RangDeLigne};
     let mut out = Vec::new();
-    let vit = engagement::stock::Stock::du_dossier(&ctx.lu).map_err(FauteDesLignes::DuMois)?.mois_ou_vit(mois, e);
+    let vit = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).map_err(FauteDesLignes::DuMois)?.mois_ou_vit(mois, e);
     let de_la_carte = |echec: Echec| FauteDesLignes::DeLaCarte { vit, echec };
     let de_la_ligne = |rang: RangDeLigne| move |echec: Echec| FauteDesLignes::DUneLigne { vit, rang, echec };
     let se_visent = engagement::viser::lignes_qui_se_visent(ctx, e, mois).map_err(de_la_carte)?;
@@ -3429,7 +3435,7 @@ fn dernier_contrat_illisible(ctx: &Contexte, mois: Mois, id: &Identite, e: &Sais
         return Ok(());
     }
     // La carte rendue est sur l'ecran de `mois` : qu'elle n'y soit pas est un defaut, pas un contrat illisible.
-    let stock = engagement::stock::Stock::du_dossier(&ctx.lu)?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let (_, soi) = stock.designe(mois, id).map_err(|m| m.reclasser(Classe::DefautDuLogiciel))?;
     let lu = engagement::carte::dernier_contrat(&stock, s, Some(&soi)).and_then(|o| match o {
         Some(o) => {
@@ -3449,7 +3455,7 @@ fn dernier_contrat_illisible(ctx: &Contexte, mois: Mois, id: &Identite, e: &Sais
         if metier.as_ref() != e.metier.as_ref() {
             return Ok(());
         }
-        if let Err(m) = socle::echec::ou_son_refus(engagement::carte::rubriques_du_contrat(&o, stock.catalogues()))? {
+        if let Err(m) = socle::echec::ou_son_refus(engagement::carte::rubriques_du_contrat(&o, &ctx.lu.catalogues))? {
             fautes.push(format!("Les lignes du dernier contrat ne se lisent pas, la carte n'en reprend pas la rubrique : {}", m.phrase));
         }
     }
@@ -4580,7 +4586,7 @@ fn nom_prenom(nom: Option<&str>, prenom: Option<&str>) -> Option<String> {
 /// `declarations::demarrage::conges_a_dire`) : le compteur de conges part du solde de l'ancien bulletin (L3141-3,
 /// `engagement::conges::reprise_conges`). `brut` : l'engagement tel que la saisie l'ecrit ; `v` : sa vue (`vue_paie`).
 fn dire_l_entree(ctx: &Contexte, mois: Mois, brut: &SaisieCarte, v: &mut VuePaie) -> R<()> {
-    if brut.est_validee() || !engagement::stock::Stock::du_dossier(&ctx.lu)?.commence_avant_le_logiciel(v.bornes.debut(), mois) {
+    if brut.est_validee() || !engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.commence_avant_le_logiciel(v.bornes.debut(), mois) {
         return Ok(());
     }
     let qui = match nom_prenom(v.salarie.nom.as_deref(), v.salarie.prenom.as_deref()) {

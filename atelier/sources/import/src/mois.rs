@@ -80,7 +80,7 @@ pub fn bulletins_repris(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<
 /// Les mois que les engagements importes touchent, qu'aucun engagement de la saisie ne touche.
 pub fn mois_importes(lu: &droit::contexte::LuDeLaCompagnie) -> R<Vec<Mois>> {
     let mois: BTreeSet<Mois> = engagement::importe::tous(lu)?.iter().flat_map(Importe::mois).collect();
-    let stock = engagement::stock::Stock::du_dossier(lu)?;
+    let stock = engagement::stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?;
     let mut out = Vec::new();
     for m in mois {
         if !stock.a_une_saisie(m)? {

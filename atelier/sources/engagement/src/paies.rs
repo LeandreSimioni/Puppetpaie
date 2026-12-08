@@ -179,7 +179,7 @@ pub fn mois_rappelables_du_salarie(
     let racine = &lu.racine;
     let du_porteur = de_la_carte.and_then(|o| o.carte().numero.clone());
     let mut contrats: Vec<Objet> = de_la_carte.cloned().into_iter().collect();
-    for o in stock::Stock::du_dossier(lu)?.contrats_du_salarie(salarie) {
+    for o in stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.contrats_du_salarie(salarie) {
         if o.carte().numero != du_porteur {
             contrats.push(o);
         }
@@ -215,7 +215,7 @@ pub enum PorteurDeRappels<'a> {
 pub fn rappels_vises_ailleurs(
     lu: &droit::contexte::LuDeLaCompagnie, salarie: &droit::contexte::IdSalarie, mois: Mois, hors: PorteurDeRappels,
 ) -> R<Vec<(Mois, crate::numeros::NumeroContrat, String)>> {
-    let stock = stock::Stock::du_dossier(lu)?;
+    let stock = stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?;
     let mut out = Vec::new();
     let mut ajouter = |lignes: &[crate::LignePaie], de_la_carte: Option<&crate::numeros::NumeroContrat>, carte: &str| {
         for m in lignes.iter().filter_map(|l| l.rappel()?.mois_rappele.as_ref()) {
@@ -228,7 +228,7 @@ pub fn rappels_vises_ailleurs(
         if o.carte().salarie.as_ref() != Some(salarie) || matches!(hors, PorteurDeRappels::Engagement(Some(p)) if p == o.place) {
             continue;
         }
-        if let Some(carte) = o.vue(mois, stock.catalogues())? {
+        if let Some(carte) = o.vue(mois, &lu.catalogues)? {
             let dite = match (&o.carte().numero, o.carte().debut_lu()) {
                 (Some(n), _) => format!("la carte du contrat n° {}", n),
                 (None, Some(d)) => format!("la carte du contrat commencé le {}", d.jj_mm_aaaa()),

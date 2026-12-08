@@ -372,7 +372,7 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variab
     if !declarations::produire_regularisations::se_corrige_ailleurs(ctx, &departs, mois)? {
         return Ok((Vec::new(), Vec::new()));
     }
-    let Some(data) = engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(mois)? else { return Ok((Vec::new(), Vec::new())) };
+    let Some(data) = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)? else { return Ok((Vec::new(), Vec::new())) };
     let mut a_porter = Vec::new();
     for d in declarations::produire_regularisations::corrections_dues(ctx, compagnie, mois, None, &departs)? {
         let apres = d.valide.paie(ctx, compagnie, &data, d.rang)?;

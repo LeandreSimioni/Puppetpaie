@@ -100,7 +100,7 @@ pub struct Periode {
 /// Les mois qu'il y a matiere a exporter : ceux que la saisie touche (`Saisie`), et ceux ou seuls des engagements
 /// importes ont ete payes (`Importe`).
 pub fn mois_disponibles(ctx: &Contexte) -> R<BTreeMap<Mois, OrigineDuMois>> {
-    let mois = engagement::stock::Stock::du_dossier(&ctx.lu).and_then(|s| s.mois_saisis(Mois::du_jour(&ctx.aujourdhui))).map_err(|m| m.reclasser(Classe::Illisible))?;
+    let mois = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).and_then(|s| s.mois_saisis(Mois::du_jour(&ctx.aujourdhui))).map_err(|m| m.reclasser(Classe::Illisible))?;
     let mut dispo: BTreeMap<Mois, OrigineDuMois> = mois_importes(ctx)?.into_iter().map(|m| (m, OrigineDuMois::Importe)).collect();
     dispo.extend(mois.into_iter().map(|m| (m, OrigineDuMois::Saisie)));
     Ok(dispo)
@@ -580,7 +580,7 @@ fn coordonnees_de(s: &droit::fiche::ChampsSalarie, coordonnees: bool) -> (Option
 /// qu'il ne compte pas (`engagement::etats::PaieDeCote`, en phrases). Un montant que les pieces d'une paie importee ne
 /// disent pas reste vide (`PaieDuMois`) ; aucun numero n'est invente.
 fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, coordonnees: bool, departs: &engagement::departs::Departs) -> R<(Vec<LigneLivre>, Vec<String>, bool, Vec<engagement::etats::PaieDeCote>)> {
-    if engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(mois)?.is_none() && !mois_importes(ctx)?.contains(&mois) {
+    if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?.is_none() && !mois_importes(ctx)?.contains(&mois) {
         return Err(erreur(Classe::Refuse, format!("{} : aucun engagement ne touche ce mois.", mois)));
     }
     let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, compagnie, mois, departs).map_err(|m| m.reclasser(Classe::Refuse))?;

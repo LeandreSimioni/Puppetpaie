@@ -113,7 +113,7 @@ fn demander(cadre: &Cadre, args: &Args) -> Result<ExitCode, Echec> {
                 return Ok(ExitCode::FAILURE);
             }
         },
-        None => match engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().last() {
+        None => match engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().last() {
             Some(m) => m,
             None => {
                 dire!("Aucun mois saisi : un signalement d'amorcage declare un contrat (bloc 40), et il n'y en a aucun.");

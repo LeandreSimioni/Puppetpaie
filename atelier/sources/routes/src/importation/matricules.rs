@@ -213,7 +213,7 @@ impl Empeche {
 /// dit (lu une fois par geste). Ne refuse rien : ce qui ne se pose pas se dit.
 pub(crate) fn prevoir(ctx: &Contexte, ap: &crate::import::Apercu, departs: &Departs) -> R<Matricules> {
     let fichier = crate::fiches::lire_fichier::<FicheSalarieDatee>(ctx)?;
-    let numerotes = engagement::numeros::formes(&*engagement::stock::Stock::du_dossier(&ctx.lu)?)?;
+    let numerotes = engagement::numeros::formes(&*engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?)?;
     let porteurs: Vec<Porteur> = fichier
         .fiches
         .iter()

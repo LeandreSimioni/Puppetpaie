@@ -255,7 +255,7 @@ pub(crate) struct Affectations<'a> {
 /// La lecture se note (`affectations <mois> <salarie>`, `empreinte`) : qu'un engagement valide d'un autre mois change de
 /// jours ou de lieu, la paie se recalcule. `regles` : celles des rubriques de la compagnie.
 pub(crate) fn affectations<'a>(compagnie: &crate::variables::VariablesDeLaCompagnie, regles: &droit::catalogue::Regles, salarie: &IdSalarie, carte: &'a Carte, mois: Mois) -> R<Affectations<'a>> {
-    let valides = compagnie.stock()?.mois_valides(salarie, mois)?;
+    let valides = crate::stock::Stock::du_dossier(compagnie.racine(), &compagnie.lu().catalogues)?.mois_valides(salarie, mois)?;
     socle::fichiers::noter_lecture(&cle(mois, salarie), socle::fichiers::ValeurLue::Empreinte(empreinte(&valides, regles)?));
     let sa_version_ecrite = carte.numero.as_ref().filter(|n| valides.iter().any(|v| v.numero.as_ref() == Some(*n)));
     let mut par_lieu: BTreeMap<String, BTreeSet<Jour>> = BTreeMap::new();

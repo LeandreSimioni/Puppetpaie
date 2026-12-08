@@ -1251,7 +1251,7 @@ pub(crate) fn paies_a_venir_du_salarie(ctx: &Contexte, compagnie: &VariablesDeLa
     let present = engagement::etats::mois_present(ctx);
     let sien = |v: &engagement::etats::Valide| v.objet().brut.saisie.carte.salarie.as_ref() == Some(salarie);
     let mut paies = Vec::new();
-    for mois in engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m >= present) {
+    for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m >= present) {
         let saisie = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &sien)?;
         let engagements = saisie.map(|(data, _)| engagement::engagements_de_la_saisie(ctx, compagnie, &data)).transpose()?;
         for e in engagements.into_iter().flatten().filter(|e| e.salarie == *salarie) {

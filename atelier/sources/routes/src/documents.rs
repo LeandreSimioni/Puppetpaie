@@ -399,7 +399,7 @@ fn paies_de_la_periode(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, perio
 fn periodes_attendues(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, par_mois: &mut HashMap<Mois, Vec<engagement::calcul::Paie>>, periode: Mois, cle: &droit::contexte::IdSalarie, departs: &engagement::departs::Departs,
 ) -> R<Option<Vec<engagement::calcul::Paie>>> {
-    if !engagement::stock::Stock::du_dossier(&ctx.lu)?.a_une_saisie(periode)? {
+    if !engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(periode)? {
         return Ok(None);
     }
     // `documents::aer` demande les paies d'un mois sans refus possible : le premier refus est garde, et rendu apres.

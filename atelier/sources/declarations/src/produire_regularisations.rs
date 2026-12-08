@@ -94,7 +94,7 @@ pub fn corrections_dues(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois
 /// ecrite de la version presente).
 pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois_courant: Mois, departs: &engagement::departs::Departs) -> R<Vec<Reg>> {
     let mut out = Vec::new();
-    for mois in compagnie.stock().and_then(|s| s.mois_saisis(Mois::du_jour(&ctx.aujourdhui))).map_err(|e| e.reclasser(Classe::Illisible))? {
+    for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).and_then(|s| s.mois_saisis(Mois::du_jour(&ctx.aujourdhui))).map_err(|e| e.reclasser(Classe::Illisible))? {
         if mois >= mois_courant {
             break;
         }
@@ -102,7 +102,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             continue;
         }
         out.extend(annulations(ctx, compagnie, departs, mois, mois_courant)?);
-        let Some(data) = compagnie.stock()?.vue_du_mois(mois)? else { continue };
+        let Some(data) = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)? else { continue };
         for d in corrections_dues(ctx, compagnie, mois, Some(mois_courant), departs)? {
             let apres = d.valide.paie(ctx, compagnie, &data, d.rang)?;
             let version = d.valide.version().ok_or_else(|| {
@@ -159,7 +159,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
 /// versement vit dans un mois d'apres son contrat.
 fn versements_a_corriger(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois_courant: Mois, departs: &engagement::departs::Departs) -> R<Vec<Reg>> {
     let mut out = Vec::new();
-    let Some(premier) = compagnie.stock().and_then(|s| s.mois_saisis(Mois::du_jour(&ctx.aujourdhui))).map_err(|e| e.reclasser(Classe::Illisible))?.into_iter().next() else { return Ok(out) };
+    let Some(premier) = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).and_then(|s| s.mois_saisis(Mois::du_jour(&ctx.aujourdhui))).map_err(|e| e.reclasser(Classe::Illisible))?.into_iter().next() else { return Ok(out) };
     let mut mois = premier;
     while mois < mois_courant {
         if se_corrige_ailleurs(ctx, departs, mois)? {

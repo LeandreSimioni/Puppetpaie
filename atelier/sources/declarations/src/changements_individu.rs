@@ -201,7 +201,7 @@ pub struct Declarations<'a> {
 impl<'a> Declarations<'a> {
     /// Les mois saisis avant `mois`.
     pub fn avant(ctx: &'a Contexte, compagnie: &'a engagement::variables::VariablesDeLaCompagnie, mois: Mois, departs: &'a engagement::departs::Departs) -> R<Declarations<'a>> {
-        let mut avant: Vec<Mois> = compagnie.stock()?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m < mois).collect();
+        let mut avant: Vec<Mois> = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m < mois).collect();
         avant.sort();
         avant.reverse();
         Ok(Declarations { ctx, compagnie, departs, mois: avant, lus: BTreeMap::new() })

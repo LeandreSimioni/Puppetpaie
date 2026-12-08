@@ -92,7 +92,7 @@ fn propositions(ctx: &Contexte, c: ChargeDesPropositions) -> R<Propositions> {
             let Some(tape) = c.tape else {
                 return Ok(Propositions { phrase: Phrase::fixe("Rien n'est tapé : aucun lieu ne se propose."), titre, propositions: Vec::new() });
             };
-            let propositions = engagement::affectation::lieux_qui_ressemblent(&*engagement::stock::Stock::du_dossier(&ctx.lu)?, &tape)?;
+            let propositions = engagement::affectation::lieux_qui_ressemblent(&*engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, &tape)?;
             // Sans recopier ce qu'on tape : la phrase garde sa place, quoi qu'on tape.
             let phrase = match propositions.len() {
                 0 => Phrase::fixe("Aucun lieu déjà écrit ne ressemble à ce qui est tapé."),

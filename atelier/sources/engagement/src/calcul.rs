@@ -1298,7 +1298,7 @@ impl DebutDeLAnciennete {
         if let Some(d) = fiche.date_anciennete.dite() {
             return Ok(DebutDeLAnciennete::Dite(*d));
         }
-        let anterieur = compagnie.stock()?
+        let anterieur = crate::stock::Stock::du_dossier(compagnie.racine(), &compagnie.lu().catalogues)?
             .objets()
             .iter()
             .any(|o| o.carte().salarie.as_ref() == Some(cle) && o.carte().debut.is_some_and(|d| d < debut));

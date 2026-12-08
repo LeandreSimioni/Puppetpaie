@@ -408,8 +408,7 @@ fn rattraper_l_horloge(racine: &Path, d: HorlogeFictive, aujourdhui: Option<Jour
     };
 
     // CE QUI EST DU, chaque pas avec son instant : les mois qui ne sont pas faits, les annees qui ne sont pas finies.
-    let lu = mur::lu(racine)?;
-    let saisis = engagement::stock::Stock::du_dossier(&lu)?.mois_saisis(Mois::du_jour(&d.jour))?;
+    let saisis = engagement::stock::Stock::du_dossier(racine, &mur::catalogues(racine))?.mois_saisis(Mois::du_jour(&d.jour))?;
     let mut calendrier: Vec<Pas> = Vec::new();
     let mut echus: Vec<socle::mois::Mois> = Vec::new();
     {
@@ -494,7 +493,7 @@ fn rattraper_l_horloge(racine: &Path, d: HorlogeFictive, aujourdhui: Option<Jour
 fn les_pas_du_mois(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, calendrier: &mut Vec<Pas>) -> R<bool> {
     let jour = d.jour;
     let mois = le_mois;
-    let debuts: BTreeSet<Jour> = engagement::stock::Stock::du_dossier(&ctx.lu)?.du_mois(le_mois)
+    let debuts: BTreeSet<Jour> = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(le_mois)
         ?
         .iter()
         .filter(|o| !o.importe_seul())
@@ -569,7 +568,7 @@ fn les_pas_du_mois(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLa
     } else {
         // Les documents partent apres la validation : la paie partie d'un engagement revalide apres l'echeance repart, en
         // bulletin rectificatif, a l'instant de sa revalidation.
-        let revalide = engagement::stock::Stock::du_dossier(&ctx.lu)?.du_mois(le_mois)
+        let revalide = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(le_mois)
             ?
             .iter()
             .filter_map(|o| o.brut.valide.as_ref().map(|v| v.le))
@@ -814,7 +813,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
         }
         Geste::Cloture { annee } => pas(d, quoi, quand, |ctx, compagnie| {
             let annee = *annee;
-            let a_des_paies = engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?.iter().any(|m| m.annee() == annee);
+            let a_des_paies = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?.iter().any(|m| m.annee() == annee);
             if Moteur::nouveau(ctx, compagnie).exercice_clos(annee)? || !a_des_paies {
                 return Ok(Joue::Rien);
             }
@@ -841,7 +840,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
 /// manque un fait attend qu'on le complete, et un refus du moteur arrete le pas, qui le dit.
 fn valider_les_engagements(d: &HorlogeFictive, le_mois: Mois, jusqu_au: Jour, quoi: &str, quand: Moment) -> Vec<String> {
     pas(d, quoi, quand, |ctx, compagnie| {
-        let stock = engagement::stock::Stock::du_dossier(&ctx.lu)?;
+        let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
         let objets = stock.du_mois(le_mois)?;
         let ids = engagement::stock::identites(&objets);
         // Un mois sans saisie n'a rien a valider.
@@ -910,7 +909,7 @@ fn signables(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> 
 
 /// L'instant ou l'engagement de ce contrat a ete valide en dernier (`valide.le`).
 fn revalide_le(ctx: &Contexte, mois: Mois, salarie: &droit::contexte::IdSalarie, debut: Jour) -> R<Option<Moment>> {
-    Ok(engagement::stock::Stock::du_dossier(&ctx.lu)?.du_mois(mois)?.into_iter().find_map(|o| {
+    Ok(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(mois)?.into_iter().find_map(|o| {
         let b = &*o.brut;
         let sien = b.saisie.carte.salarie.as_ref() == Some(salarie) && engagement::debut_brut(b) == Some(debut);
         sien.then(|| o.brut.valide.as_ref().map(|v| v.le))?
@@ -995,7 +994,7 @@ fn empreinte_du_mois(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<Emp
     let racine = &lu.racine;
     // Un mois sans saisie, ou sans imprevus, ou sans fiche de suivi, a une empreinte : celle de ce qu'il n'a pas.
     // La saisie se hache par son ecriture (`<mois>:<engagements>`) : l'etat des mois que `config/horloge.json` garde.
-    let saisie = format!("{:?}", engagement::stock::Stock::du_dossier(lu)?.empreinte_de_la_saisie_du_mois(mois, None)?.map(|e| e.to_string()));
+    let saisie = format!("{:?}", engagement::stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.empreinte_de_la_saisie_du_mois(mois, None)?.map(|e| e.to_string()));
     let mut tout = saisie.into_bytes();
     for f in [engagement::imprevus::dossier(racine).join(format!("{}.json", mois)), engagement::imprevus::dossier(racine).join("obligations.json")] {
         let octets = if socle::fichiers::existe(&f) { Some(socle::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e))?) } else { None };
@@ -1022,7 +1021,7 @@ fn annee_finie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee: Annee)
     if ctx.aujourdhui < fin_janvier {
         return Ok(false);
     }
-    if !engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?.iter().any(|m| m.annee() == annee) {
+    if !engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?.iter().any(|m| m.annee() == annee) {
         return Ok(true);
     }
     Ok(Moteur::nouveau(ctx, compagnie).exercice_clos(annee)? && crate::gestes::exercice_ecrit::export_compta_a_jour(&ctx.lu, Mois::du_jour(&ctx.aujourdhui), annee)?)

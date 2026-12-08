@@ -375,7 +375,7 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
 
     // 2. Les bulletins, page par page.
     let table = Table::livree().map_err(|m| m.reformuler(|p| format!("La table de lecture des bulletins ne se lit pas : {}", p)).reclasser(Classe::Refuse))?;
-    let saisis: HashSet<Mois> = engagement::stock::Stock::du_dossier(&ctx.lu).and_then(|s| s.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))).map_err(|m| m.reclasser(Classe::Refuse))?.into_iter().collect();
+    let saisis: HashSet<Mois> = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).and_then(|s| s.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))).map_err(|m| m.reclasser(Classe::Refuse))?.into_iter().collect();
     let mut pages: BTreeMap<usize, Vec<PageCr>> = BTreeMap::new();
     let mut illisibles: BTreeMap<usize, String> = BTreeMap::new();
     let mut lus: Vec<Lu> = Vec::new();
@@ -636,10 +636,10 @@ fn trier_et_lire(
         ap.paies.iter().filter(|x| x.salarie.is_some()).map(|x| x.mois).chain(lus.iter().filter(|l| l.mois_saisi).map(|l| l.mois)).collect();
     let mut ici: HashMap<Mois, Vec<IdentiteDePaie>> = HashMap::new();
     if !mois_a_voir.is_empty() {
-        let stock = engagement::stock::Stock::du_dossier(&ctx.lu).map_err(|m| m.reclasser(Classe::Refuse))?;
+        let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).map_err(|m| m.reclasser(Classe::Refuse))?;
         for o in &stock.objets() {
             for m in &mois_a_voir {
-                if let Some(i) = IdentiteDePaie::d_un_engagement(o, *m, stock.catalogues())? {
+                if let Some(i) = IdentiteDePaie::d_un_engagement(o, *m, &ctx.lu.catalogues)? {
                     ici.entry(*m).or_default().push(i);
                 }
             }

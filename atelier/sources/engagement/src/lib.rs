@@ -3278,7 +3278,7 @@ pub fn signe_ailleurs_de(lu: &droit::contexte::LuDeLaCompagnie, nat: &Nature, sa
     if nat.modele_contrat().is_none() {
         return Ok(false);
     }
-    Ok(stock::Stock::du_dossier(lu)?.commence_avant_le_logiciel(debut, mois) || importe::vient_d_un_ancien_logiciel(lu, salarie, debut, numero)?)
+    Ok(stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.commence_avant_le_logiciel(debut, mois) || importe::vient_d_un_ancien_logiciel(lu, salarie, debut, numero)?)
 }
 
 
@@ -3292,7 +3292,7 @@ pub struct Saisie {
 
 /// La saisie de `mois` telle que l'ecran la montre (`Stock::vue_du_mois`) ; refus quand aucun engagement ne le touche.
 pub fn vue_requise(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<saisie::VueDuMois> {
-    stock::Stock::du_dossier(lu)?.vue_du_mois(mois)?.ok_or_else(|| socle::echec::cle(format!("Aucun engagement ne touche le mois {}.", mois), stock::DOSSIER.texte()))
+    stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.vue_du_mois(mois)?.ok_or_else(|| socle::echec::cle(format!("Aucun engagement ne touche le mois {}.", mois), stock::DOSSIER.texte()))
 }
 
 /// Les engagements de la saisie `data` lus et ses paies calculees, sans numeroter les contrats ; les minima et le SMIC
@@ -3427,7 +3427,7 @@ pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &s
     // LES RAPPELS DE SALAIRE D'UNE CARTE se calculent comme la validation les calculera (`etats::rappels_verses`) : la
     // paie montree est celle qui s'ecrira, son prelevement compris. Seule une carte qui porte un rappel les lit.
     let objets = match data.engagements.iter().any(|c| c.lignes().iter().any(|l| l.rappel().is_some())) {
-        true => compagnie.stock()?.du_mois(data.mois)?,
+        true => crate::stock::Stock::du_dossier(compagnie.racine(), &compagnie.lu().catalogues)?.du_mois(data.mois)?,
         false => Vec::new(),
     };
     // Une paie par carte (`charger_donnees`) : autrement, le rappel d'une carte irait a la paie d'une autre.

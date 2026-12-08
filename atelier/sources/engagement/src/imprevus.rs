@@ -894,7 +894,7 @@ pub fn fiche_du_salarie<I: Suspend>(ctx: &Contexte, imp: &I) -> R<SalarieDuContr
     // Un imprevu ne lit du contrat que l'identite du salarie et l'etablissement : le metier de la carte n'y compte pas.
     let fiche = SalarieDuContrat::sans_carte(ctx.fiche_de(imp.salarie())?);
     let debut = imp.contrat_debut();
-    let Some(data) = crate::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(debut.mois_civil())? else { return Ok(fiche) };
+    let Some(data) = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(debut.mois_civil())? else { return Ok(fiche) };
     for e in &data.engagements {
         if e.debut != Some(debut) || e.salarie.as_ref() != Some(&fiche.id) {
             continue;
@@ -1087,7 +1087,7 @@ pub fn cachets_dans(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
     let cle = imp.salarie();
     let mut out = Vec::new();
     let Some(absence) = absence(imp)? else { return Ok(out) };
-    let stock = compagnie.stock()?;
+    let stock = crate::stock::Stock::du_dossier(compagnie.racine(), &compagnie.lu().catalogues)?;
     for mois in absence.mois() {
         let Some(data) = stock.vue_du_mois(mois)? else { continue };
         out.extend(cachets_de_la_saisie(ctx, &data, cle, &absence)?);

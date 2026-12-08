@@ -315,7 +315,7 @@ fn derniers_pris_sauf(ctx: &Contexte, annee: Annee, sauf: Option<stock::PlaceEcr
             pris.derniers.insert(cle, numero.clone());
         }
     };
-    for o in stock::Stock::du_dossier(&ctx.lu)?.objets() {
+    for o in stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
         if sauf == Some(o.place) {
             continue;
         }
@@ -379,7 +379,7 @@ fn porte_par_un_envoi(o: &Objet, cle: &IdSalarie, n: &NumeroContrat, departs: &D
 pub(crate) fn porteur(ctx: &Contexte, place: Option<stock::PlaceEcrite>, carte: &crate::saisie::Carte, n: &NumeroContrat) -> R<Option<Objet>> {
     let Some(salarie) = carte.salarie.as_ref() else { return Ok(None) };
     let continue_ = crate::importe::continue_par(&ctx.lu, carte)?.map(|i| i.objet().place);
-    Ok(stock::Stock::du_dossier(&ctx.lu)?.objets().into_iter().find(|x| {
+    Ok(stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets().into_iter().find(|x| {
         Some(x.place) != place
             && x.carte().salarie.as_ref() == Some(salarie)
             && continue_ != Some(x.place)

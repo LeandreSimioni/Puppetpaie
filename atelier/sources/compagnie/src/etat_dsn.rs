@@ -120,7 +120,7 @@ pub fn du_mois(ctx: &Contexte, le_mois: Mois, nic: Option<&Nic>) -> R<EtatDsn> {
 
 /// Le mois est-il tenu avant ce logiciel : aucun engagement de la saisie ne le touche, et un engagement importe le touche.
 pub fn importe(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<bool> {
-    if engagement::stock::Stock::du_dossier(lu)?.a_une_saisie(mois)? {
+    if engagement::stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.a_une_saisie(mois)? {
         return Ok(false);
     }
     Ok(!engagement::importe::du_mois(lu, mois)?.is_empty())
@@ -152,7 +152,7 @@ pub fn premier_mois_du(ctx: &Contexte) -> R<Option<Mois>> {
     if let Some(j) = ctx.entreprise.premiere_embauche.dite() {
         return Ok(Some(Mois::du_jour(j)));
     }
-    if !engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?.is_empty() {
+    if !engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?.is_empty() {
         return Ok(None);
     }
     let journal = envois::journal::lu(&ctx.racine)?;

@@ -1422,7 +1422,7 @@ fn mois_a_declarer(st: &Etat) -> R<Vec<Mois>> {
 /// touche (`Stock::mois_saisis`), et ceux dont la DSN est reclamee sans engagement (`mois_a_declarer` : une DSN sans
 /// individu, cahier technique DSN 2026.1, § 2.4). Le mois a ouvrir et l'horloge de la compagnie fictive les parcourent.
 pub(crate) fn mois_a_parcourir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, aujourdhui: Jour) -> socle::echec::R<Vec<Mois>> {
-    let mut mois = engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
+    let mut mois = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
     let st = Etat { ctx, compagnie, aujourdhui, journal: envois::journal::lu(&ctx.racine)?.lignes };
     mois.extend(mois_a_declarer(&st)?);
     mois.sort();
@@ -1486,7 +1486,7 @@ fn rappel_dsn(st: &Etat, le_mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
     r.source = formater(&modele.source, &[])?;
     r.echeance_depot = Some(dite);
 
-    if !engagement::stock::Stock::du_dossier(&st.ctx.lu)?.a_une_saisie(mois)? {
+    if !engagement::stock::Stock::du_dossier(&st.ctx.racine, &st.ctx.lu.catalogues)?.a_une_saisie(mois)? {
         r.etape = Some(EtapeDEcheance::ASaisir);
         r.detail = format!(
             "Aucun engagement saisi pour {}. S'il n'y a eu aucun cachet, une DSN « néant » se dépose quand même : le mois s'écrit vide, puis se dépose.",
@@ -1543,7 +1543,7 @@ fn rappel_dsn(st: &Etat, le_mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
 /// Ce que la DSN de `mois` declare en plus pour les mois dont l'ancien logiciel a depose la DSN, dit comme la page Paie
 /// le dit (`import::mois::dsn_de_l_ancien_logiciel`).
 fn ajouter_les_mois_de_l_ancien_logiciel(st: &Etat, mois: Mois, r: &mut Echeance) -> R<()> {
-    for m in engagement::stock::Stock::du_dossier(&st.ctx.lu)?.mois_saisis(Mois::du_jour(&st.ctx.aujourdhui))?.into_iter().filter(|&m| m < mois) {
+    for m in engagement::stock::Stock::du_dossier(&st.ctx.racine, &st.ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&st.ctx.aujourdhui))?.into_iter().filter(|&m| m < mois) {
         let Some(d) = import::mois::dsn_de_l_ancien_logiciel(st.ctx, st.compagnie, m)? else { continue };
         if mois == d.porteur && d.engagements > 0 {
             let lib = m.libelle(Graphie::Accentuee);

@@ -291,7 +291,7 @@ pub(super) fn refus(m: impl Into<String>) -> Echec {
 /// L'ENGAGEMENT QU'UNE CARTE MONTRE : celui que designe son identite, que le moteur lui a rendue
 /// (`engagement::stock::identites`). Refus : une identite que l'ecran de `mois` ne montre pas.
 fn designe(ctx: &Contexte, mois: Mois, id: &Identite) -> R<(RangDansLeMois, engagement::stock::Objet)> {
-    engagement::stock::Stock::du_dossier(&ctx.lu)?.designe(mois, id).map_err(|e| e.reclasser(Classe::Refuse))
+    engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.designe(mois, id).map_err(|e| e.reclasser(Classe::Refuse))
 }
 
 
@@ -331,7 +331,7 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
     }
     // Ce qui se valide est le brouillon ecrit, lu en sa forme (`engagement::carte::Brouillon`).
     crate::mois::brouillon_ecrit(ctx, mois, &id)?;
-    let stock = engagement::stock::Stock::du_dossier(&ctx.lu)?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let (i, o) = stock.designe(mois, &id)?;
     // VALIDER CE QUI L'EST DEJA ne change rien et n'est pas une faute : rien ne s'ecrit (AGENTS, « Enregistrer sans rien
     // changer n'est jamais une faute »).
@@ -417,7 +417,7 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     };
     let phrase = avec_les_heures_a_venir(phrase, vit)?;
     brouillon.ecrire()?;
-    let stock = engagement::stock::Stock::du_dossier(&ctx.lu)?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let id = k
         .pris(engagement::stock::identites(&stock.du_mois(ecran)?))
         .ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'engagement modifié ne se relit pas."))?;
@@ -517,8 +517,8 @@ fn a_partir_de(o: &engagement::stock::Objet, devenu: &engagement::stock::Objet, 
 #[allow(clippy::too_many_arguments)]
 fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, lu: Mois, i: RangDansLeMois, o: &engagement::stock::Objet, changements: Changements, confirme: bool, jour: Option<socle::date::Jour>) -> R<Issue> {
     let qui = engagement::etats::qui_de(ctx, o);
-    let stock = engagement::stock::Stock::du_dossier(&ctx.lu)?;
-    let vue = o.vue(lu, stock.catalogues())?.ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", qui)))?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let vue = o.vue(lu, &ctx.lu.catalogues)?.ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", qui)))?;
     let mut carte = Brouillon::de_la_carte(&vue, &qui).map_err(|e| e.reclasser(Classe::Refuse))?;
     changements.appliquer(ctx, lu, Some(o), &mut carte, &crate::mois::metiers_de_la_compagnie(ctx)?, |_| qui.clone()).map_err(|e| e.reclasser(Classe::Refuse))?;
     // L'engagement vit au mois que ses dates disent (`engagement::stock::Stock::ou_vit`) : le mois qui le recoit passe les refus
@@ -535,7 +535,7 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
     let rouvert = engagement::etats::modifier(ctx, lu, i)?;
     let i = engagement::etats::rang_dans(ctx, compagnie, &rouvert.objet, lu)?;
     let (ecran, k) = engagement::stock::poser_la_saisie(ctx, lu, i, &carte.en_carte(), jour).map_err(|e| e.reclasser(Classe::Refuse))?;
-    let devenu = engagement::stock::Stock::du_dossier(&ctx.lu)?.objet_du_mois(ecran, k)?
+    let devenu = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objet_du_mois(ecran, k)?
         .ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'engagement modifié ne se relit pas."))?;
     let passe = devenu.place.fichier != o.place.fichier;
     if !passe && !engagement::etats::a_revalider_rouvert(ctx, ecran, k)? {
@@ -548,7 +548,7 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
         return Err(erreur(Classe::ModificationNonDeclarable, texte));
     }
     let v = engagement::etats::valider(ctx, compagnie, ecran, k, &departs).map_err(|m| {
-        match engagement::stock::Stock::du_dossier(&ctx.lu).and_then(|s| s.vue_du_mois(ecran)) {
+        match engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).and_then(|s| s.vue_du_mois(ecran)) {
             Ok(Some(data)) => crate::mois::refus_du_calcul_de(ctx, compagnie, &data, k, m),
             Ok(None) => m,
             Err(lu) => lu,

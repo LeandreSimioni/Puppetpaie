@@ -300,7 +300,7 @@ impl<'a> Passe<'a> {
             let lignes = lignes_de_paie(ctx, p, &mut g.non_comptees)?;
             g.comptees.extend(lignes);
         }
-        for stem in crate::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))? {
+        for stem in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))? {
             if groupes.iter().any(|(m, _)| *m == stem) || self.jusqu_au.is_some_and(|j| stem > j) {
                 continue;
             }

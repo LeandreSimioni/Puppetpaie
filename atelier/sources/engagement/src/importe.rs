@@ -1472,7 +1472,7 @@ pub fn reprises_du_salarie(lu: &LuDeLaCompagnie, mois: Mois, salarie: &IdSalarie
 /// l'annee d'une paie de cet engagement lisent alors cette paie reprise, et la reprise des cumuls de la fiche quand elle
 /// ne dit pas ce qu'ils comptent (`conges::cumul_de_l_annee`). `None` : aucun calcul ne la lit.
 pub fn reprise_des_cumuls_de(lu: &LuDeLaCompagnie, salarie: &IdSalarie) -> R<Option<droit::fiche::RepriseDesCumuls>> {
-    let objets = stock::Stock::du_dossier(lu)?.objets();
+    let objets = stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.objets();
     let siens = objets.iter().filter(|o| o.carte().salarie.as_ref() == Some(salarie));
     let mut reprises: Vec<(socle::mois::Annee, &PaieVersee)> = Vec::new();
     let mut ici: Vec<(socle::mois::Annee, Option<socle::mois::Annee>)> = Vec::new();
@@ -1527,7 +1527,7 @@ impl Importe {
 
 /// Tous les engagements importes, fichier par fichier.
 pub fn tous(lu: &LuDeLaCompagnie) -> R<Vec<Importe>> {
-    Ok(stock::Stock::du_dossier(lu)?.objets().into_iter().map(Importe::de).collect::<R<Vec<_>>>()?.into_iter().flatten().collect())
+    Ok(stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.objets().into_iter().map(Importe::de).collect::<R<Vec<_>>>()?.into_iter().flatten().collect())
 }
 
 /// Les engagements importes qui touchent `mois`.

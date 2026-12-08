@@ -905,7 +905,7 @@ const AEM_DE_L_ANCIEN_LOGICIEL: (&str, &str) = ("AEM_", "AEM");
 /// ancien -- `(mois, fichiers du dossier de sortie)`.
 pub(crate) fn mois_connus(lu: &droit::contexte::LuDeLaCompagnie, courant: Mois) -> R<Vec<(Mois, Vec<NomDeFichier>)>> {
     let racine = &lu.racine;
-    let mut vus: BTreeSet<Mois> = engagement::stock::Stock::du_dossier(lu)?.mois_saisis(courant)?.into_iter().collect();
+    let mut vus: BTreeSet<Mois> = engagement::stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.mois_saisis(courant)?.into_iter().collect();
     vus.extend(documents::sorties_du_mois::mois_des_sorties(racine)?);
     let mut out = Vec::new();
     for mois in vus.into_iter().rev() {

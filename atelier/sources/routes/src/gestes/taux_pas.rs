@@ -42,7 +42,7 @@ fn refaire_les_engagements(ctx: &Contexte) -> Result<(), Echec> {
     let ctx = mur::relu(ctx)?;
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    for mois in engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))? {
+    for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))? {
         engagement::etats::du_mois(&ctx, compagnie, mois, &departs)?;
     }
     Ok(())

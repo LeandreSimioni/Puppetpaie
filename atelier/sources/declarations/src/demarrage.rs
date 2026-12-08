@@ -271,7 +271,7 @@ fn a_des_spectacles(ctx: &Contexte) -> bool {
 /// engagement dont le spectacle ne se retrouve pas n'en dit aucun : sa carte le dit.
 fn spectacles_declares(ctx: &Contexte) -> R<Vec<droit::contexte::IdSpectacle>> {
     let mut out: Vec<droit::contexte::IdSpectacle> = Vec::new();
-    let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.lu))? else { return Ok(out) };
+    let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues))? else { return Ok(out) };
     let objets = stock.objets();
     for o in objets {
         if o.est_non_actif() || o.importe_seul() {
@@ -613,7 +613,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
 /// se refuse sans elles.
 fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
     // Un engagement repris qui ne se lit pas ne propose rien ; les autres proposent le leur.
-    let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.lu))? else { return Ok(Vec::new()) };
+    let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues))? else { return Ok(Vec::new()) };
     let objets = stock.objets();
     let mut importes = Vec::new();
     for o in objets {
@@ -767,7 +767,7 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
     let mut vus: Vec<droit::contexte::IdSalarie> = Vec::new();
     // Les engagements valides et actifs, chacun dans le mois de son fichier (`engagement::stock::Stock::objets`) : un
     // brouillon n'engage rien, un contrat repris qui continue ici si.
-    let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.lu))? else { return Ok(Vec::new()) };
+    let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues))? else { return Ok(Vec::new()) };
     for o in stock.objets() {
         if !(o.est_valide() || o.est_importe()) || o.est_non_actif() || o.importe_seul() {
             continue;

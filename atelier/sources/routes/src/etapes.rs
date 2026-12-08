@@ -1996,7 +1996,7 @@ impl<'a> Moteur<'a> {
     fn saisie_chargee(&mut self, lu: Mois) -> R<SaisieMois> {
         let mut data = engagement::vue_requise(&self.ctx.lu, lu).map_err(classer_saisie)?;
         let manques = super::mois::manques_de_la_saisie(self.ctx, self.compagnie, &data);
-        let objets = engagement::stock::Stock::du_dossier(&self.ctx.lu)?.du_mois(lu)?;
+        let objets = engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.du_mois(lu)?;
         let mut identites = engagement::stock::identites(&objets);
         let mut m = manques.iter();
         identites.retain(|_| m.next().is_some_and(Option::is_none));
@@ -2108,7 +2108,7 @@ impl<'a> Moteur<'a> {
     fn lignes_des_engagements(&mut self, le_mois: Mois) -> R<Vec<Ligne>> {
         let mois = le_mois;
         // UN MOIS SANS ENGAGEMENT N'EST PAS UNE ERREUR.
-        if !engagement::stock::Stock::du_dossier(&self.ctx.lu)?.a_une_saisie(le_mois)? {
+        if !engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.a_une_saisie(le_mois)? {
             return Ok(Vec::new());
         }
         let s = self.charger_saisie(mois)?;
@@ -2204,7 +2204,7 @@ impl<'a> Moteur<'a> {
                 ecrit: engagement::contrat_a_signer(&self.ctx.lu, &p.engagement)?,
                 ailleurs,
                 dossier: ailleurs.then(|| crate::gestes::signature::contrat_signe_dit(self.ctx, &cle, p.engagement.contrat().debut())).transpose()?,
-                anterieur: engagement::stock::Stock::du_dossier(&self.ctx.lu)?.commence_avant_le_logiciel(p.engagement.contrat().debut(), le_mois),
+                anterieur: engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.commence_avant_le_logiciel(p.engagement.contrat().debut(), le_mois),
             });
             // CE QUE CE SALARIE RECOIT POUR CETTE PAIE : le bulletin s'il y a une paie, le certificat Conges Spectacles
             // du contrat declare a la caisse qui finit (`crate::dossier_salarie::certificats_dus`), l'AER Cinema
@@ -2325,7 +2325,7 @@ impl<'a> Moteur<'a> {
             _ => DebutDansLeMois::Avant,
         };
         let debut = e.debut_lu();
-        let anterieur = if let Some(d) = debut { engagement::stock::Stock::du_dossier(&self.ctx.lu)?.commence_avant_le_logiciel(d, lu) } else { false };
+        let anterieur = if let Some(d) = debut { engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.commence_avant_le_logiciel(d, lu) } else { false };
         let numero = e.numero.clone();
         Ok(Vue {
             salarie: cle,
@@ -2992,7 +2992,7 @@ impl<'a> Moteur<'a> {
             }
         }
         let departs = self.departs()?;
-        for mm in engagement::stock::Stock::du_dossier(&self.ctx.lu)?.mois_saisis(Mois::du_jour(&self.ctx.aujourdhui))? {
+        for mm in engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&self.ctx.aujourdhui))? {
             if mm >= le_mois {
                 break;
             }
@@ -3057,14 +3057,14 @@ impl<'a> Moteur<'a> {
         let mois: Vec<Mois> = match mois {
             Some(m) => vec![m],
             None => {
-                let mut v = engagement::stock::Stock::du_dossier(&self.ctx.lu)?.mois_saisis(Mois::du_jour(&self.ctx.aujourdhui))?;
+                let mut v = engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&self.ctx.aujourdhui))?;
                 v.reverse();
                 v
             }
         };
         let mut attente = Vec::new();
         for le_mois in mois {
-            if !engagement::stock::Stock::du_dossier(&self.ctx.lu)?.a_une_saisie(le_mois)? {
+            if !engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.a_une_saisie(le_mois)? {
                 continue;
             }
             let s = self.charger_saisie(le_mois)?;

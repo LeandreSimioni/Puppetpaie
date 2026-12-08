@@ -225,7 +225,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     let propre = documents::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine);
     let origine = documents::plan_comptable::origine(ctx)?;
     let mut mois: Vec<Mois> = Vec::new();
-    let stock = engagement::stock::Stock::du_dossier(&ctx.lu).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).map_err(|e| e.reclasser(Classe::Refuse))?;
     for m in mois_de_l_annee(ctx, annee)? {
         let n = m.numero();
         if du <= n && n <= au && stock.a_une_saisie(m).map_err(|e| e.reclasser(Classe::Refuse))? {
@@ -282,7 +282,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
 /// illisible se refuse. L'export compta de l'annee la note en s'ecrivant (`noter_piece_ecrite`) : c'est ce qu'il a lu.
 pub(crate) fn empreintes_des_saisies(lu: &droit::contexte::LuDeLaCompagnie, courant: Mois, annee: Annee) -> R<BTreeMap<socle::mois::Mois, socle::fichiers::EmpreinteDeSaisie>> {
     let mut m = BTreeMap::new();
-    let stock = engagement::stock::Stock::du_dossier(lu).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let stock = engagement::stock::Stock::du_dossier(&lu.racine, &lu.catalogues).map_err(|e| e.reclasser(Classe::Refuse))?;
     for mois in stock.mois_saisis(courant).map_err(|e| e.reclasser(Classe::Refuse))?.into_iter().filter(|x| x.annee() == annee) {
         if let Some(e) = stock.empreinte_de_la_saisie_du_mois(mois, None).map_err(|e| e.reclasser(Classe::Refuse))? {
             m.insert(mois, e);
@@ -383,7 +383,7 @@ pub(crate) fn cloturer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee
     }
     let mois = mois_de_l_annee(ctx, annee)?;
     let mut sans_dsn: Vec<Mois> = Vec::new();
-    let stock = engagement::stock::Stock::du_dossier(&ctx.lu).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).map_err(|e| e.reclasser(Classe::Refuse))?;
     for &m in &mois {
         if stock.a_une_saisie(m).map_err(|e| e.reclasser(Classe::Refuse))? && !dsn_acceptee(ctx, m)? {
             sans_dsn.push(m);

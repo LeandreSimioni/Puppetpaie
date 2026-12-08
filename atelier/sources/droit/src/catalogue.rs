@@ -988,6 +988,7 @@ pub struct RubriquesDeLaCompagnie {
 
 /// LES RUBRIQUES DE LA COMPAGNIE TELLES QUE LE GESTE LES A LUES (`catalogues`) : si sa feuille existe, ses rubriques
 /// (aucune sans elle), et ses copies (`Regles`).
+#[derive(PartialEq)]
 struct Lues {
     existe: bool,
     rubriques: Vec<(CodeDeRubrique, RubriqueDatee)>,
@@ -1163,6 +1164,12 @@ impl Catalogues {
         debuts.dedup();
         let epoques = (0..=debuts.len()).map(|_| OnceLock::new()).collect();
         Ok(Catalogues { racine: racine.to_path_buf(), lues: Arc::new(lues), livree: livree()?, debuts, epoques })
+    }
+
+    /// CE CATALOGUE DIT-IL LES MEMES RUBRIQUES QUE `autre` ? La meme compagnie, et les memes rubriques ecrites : les
+    /// rubriques livrees sont celles du programme. Il ne lit rien.
+    pub fn dit_les_memes(&self, autre: &Catalogues) -> bool {
+        self.racine == autre.racine && self.lues == autre.lues
     }
 
     /// Le catalogue de l'epoque de `jour`, construit a un jour de cette epoque (`jour` lui-meme pour la premiere, son

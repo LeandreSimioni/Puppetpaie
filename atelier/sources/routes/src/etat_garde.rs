@@ -635,7 +635,7 @@ fn refaire_le_mois(o: &Options, ctx: &Contexte, mois: Mois, empreinte: Empreinte
     // L'APERCU : ce que la page demande des qu'un mois s'affiche (`calculerApercu`), sur la saisie qu'elle vient de lire
     // sans modification en cours (le mois enregistre : la page envoie `modifications: []`, le garde n'en dit aucune, c'est
     // la meme charge), quand le mois a une saisie ; la page ne le redemande que quand on modifie la saisie.
-    if engagement::stock::Stock::du_dossier(&ctx.lu)?.a_une_saisie(mois)? || !engagement::paies::versements_du_mois(&ctx.racine, mois)?.is_empty() {
+    if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(mois)? || !engagement::paies::versements_du_mois(&ctx.racine, mois)?.is_empty() {
         lectures.push((Route::Apercu, lecture(o, Route::Apercu, &charge)));
     }
     let etats = crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois)?;
@@ -795,8 +795,7 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
 /// Les mois dont l'etat se tient a jour : ceux que la saisie a touches, et le mois du jour.
 fn mois_suivis(racine: &Path) -> R<Vec<Mois>> {
     let courant = jour()?.mois_civil();
-    let lu = mur::lu(racine)?;
-    let mut mois = engagement::stock::Stock::du_dossier(&lu)?.mois_saisis(courant)?;
+    let mut mois = engagement::stock::Stock::du_dossier(racine, &mur::catalogues(racine))?.mois_saisis(courant)?;
     mois.push(courant);
     mois.sort();
     mois.dedup();

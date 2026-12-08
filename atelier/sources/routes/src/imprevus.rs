@@ -2727,7 +2727,7 @@ fn refuser_si_fin_signalee(lignes: &[envois::journal::Ligne], cle: &IdSalarie, f
 fn fin_a_signaler(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeFinContratSignaler) -> R<()> {
     let journal = envois::journal::lu(&ctx.racine)?;
     let etats = engagement::etats::du_mois(ctx, compagnie, c.mois, &journal.departs)?;
-    let saisie = engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(c.mois)?.ok_or_else(|| refus(format!("Aucune saisie pour {}.", c.mois)))?;
+    let saisie = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(c.mois)?.ok_or_else(|| refus(format!("Aucune saisie pour {}.", c.mois)))?;
     let valides = RangDansLeMois::de_chacun(&etats)
         .filter(|(_, e)| e.valide().is_some())
         .map(|(i, _)| i.dans(&saisie.engagements).cloned().ok_or_else(|| socle::echec::paie_illisible("engagements")))
@@ -3245,7 +3245,7 @@ impl FinASignaler {
 pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R<Vec<FinASignaler>> {
     // Un signalement de fin ne se doit que pour un engagement valide, lu tel qu'il est ecrit (`tels_qu_ecrits`) : un
     // brouillon ne part pas, et ce qui ne fait que lire ne recalcule rien. Un mois sans saisie n'a aucune fin.
-    let saisie = engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(mois)?;
+    let saisie = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?;
     let cartes: Vec<&engagement::saisie::Carte> = saisie.iter().flat_map(|s| s.engagements.iter()).collect();
     if cartes.is_empty() {
         return Ok(Vec::new());
@@ -3412,7 +3412,7 @@ pub(crate) fn fins_en_retard_avant(ctx: &Contexte, mois: Mois, aujourdhui: Jour)
 fn contrats_au(ctx: &Contexte, cle: &IdSalarie, jour: Jour) -> R<Vec<ContratAuJour>> {
     let mut sorties: Vec<ContratAuJour> = Vec::new();
     let mut vus: BTreeSet<(Jour, Option<NumeroContrat>)> = BTreeSet::new();
-    let mut mois = engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?;
+    let mut mois = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?;
     mois.reverse();
     for m in mois {
         for (c, e) in crate::mois::engagements_du_mois(ctx, m)? {
