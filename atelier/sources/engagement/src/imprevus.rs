@@ -1083,11 +1083,11 @@ fn libelle_du_motif(motif: &Option<droit::arrets::CodeDuBloc60<MotifDArret>>) ->
 /// peut exercer son activite », bloc S21.G00.60 p. 265) dont une date tombe entre son premier et son dernier jour
 /// d'absence. Une ligne par ligne de saisie, avec les seules dates qui tombent dedans, pour qu'on les retire une a une.
 /// Le moteur ne retire rien (regle 1).
-pub fn cachets_dans(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, imp: &Imprevu) -> R<Vec<CachetPaye>> {
+pub fn cachets_dans(ctx: &Contexte, imp: &Imprevu) -> R<Vec<CachetPaye>> {
     let cle = imp.salarie();
     let mut out = Vec::new();
     let Some(absence) = absence(imp)? else { return Ok(out) };
-    let stock = crate::stock::Stock::du_dossier(compagnie.racine(), &compagnie.lu().catalogues)?;
+    let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     for mois in absence.mois() {
         let Some(data) = stock.vue_du_mois(mois)? else { continue };
         out.extend(cachets_de_la_saisie(ctx, &data, cle, &absence)?);

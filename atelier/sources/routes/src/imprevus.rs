@@ -1925,22 +1925,22 @@ pub(crate) fn resume(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, n: &Blo
     match imp {
         Imprevu::Arret(a) => Ok(Resume::Arret(Box::new(resume_d_arret(ctx, compagnie, n, a, crate::obligations::ce_qui_est_parti(ctx, imp)?)?))),
         Imprevu::Suspension(s) => {
-            let cachets = cachets_de(ctx, compagnie, imp)?;
+            let cachets = cachets_de(ctx, imp)?;
             Ok(Resume::Suspension(Box::new(resume_de_suspension(ctx, s, cachets, magasin(imprevus::premier_jour(imp))?, magasin(imprevus::dernier_jour(imp))?)?)))
         }
     }
 }
 
 /// Les jours payes pendant l'imprevu (`imprevus::cachets_dans`), dits.
-fn cachets_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &Imprevu) -> R<Vec<Cachet>> {
-    magasin(imprevus::cachets_dans(ctx, compagnie, imp))?.into_iter().map(cachet_dit).collect()
+fn cachets_de(ctx: &Contexte, imp: &Imprevu) -> R<Vec<Cachet>> {
+    magasin(imprevus::cachets_dans(ctx, imp))?.into_iter().map(cachet_dit).collect()
 }
 
 /// Un arret tel que la page le lit (`ResumeDArret`), sachant ce qui en est parti (`envois`,
 /// `obligations::ce_qui_est_parti`).
 fn resume_d_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, n: &Bloc60, a: &ArretSaisi, envois: Result<Vec<crate::obligations::EnvoiDeLArret>, Echec>) -> R<ResumeDArret> {
     let imp = Imprevu::Arret(a.clone());
-    let cachets = cachets_de(ctx, compagnie, &imp)?;
+    let cachets = cachets_de(ctx, &imp)?;
     let premier = magasin(imprevus::premier_jour(&imp))?;
     let dernier = magasin(imprevus::dernier_jour(&imp))?;
     let base = resume_arret(n, a, envois)?;

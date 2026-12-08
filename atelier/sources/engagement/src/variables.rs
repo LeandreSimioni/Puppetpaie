@@ -34,17 +34,6 @@ pub fn variables_de_la_compagnie(lu: &Arc<LuDeLaCompagnie>) -> VariablesDeLaComp
 }
 
 impl VariablesDeLaCompagnie {
-    /// Son dossier, ou ses paies s'ecrivent (`paies`).
-    pub(crate) fn racine(&self) -> &std::path::Path {
-        &self.lu.racine
-    }
-
-    /// Ce que le mur a lu de sa compagnie : ses pieces importees se lisent par lui (`importe`), et son stock
-    /// (`Stock::du_dossier`) avec son catalogue des rubriques.
-    pub(crate) fn lu(&self) -> &LuDeLaCompagnie {
-        &self.lu
-    }
-
     /// LES VERSEMENTS DE RAPPELS DE `mois`, chacun avec son salarie et son contrat (`paies::versements_du_mois`).
     pub(crate) fn versements_du_mois(&self, mois: Mois) -> R<Vec<(IdSalarie, crate::numeros::NumeroContrat, crate::rappel::Versement)>> {
         crate::paies::versements_du_mois(&self.lu.racine, mois)

@@ -1991,7 +1991,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     // Le modele avec lequel le contrat est parti : l'avenant cite ses articles.
     let modele = crate::modeles_contrat::du_contrat_parti(ctx, parti.modele.as_ref(), p)?.lu.decoupe("le modèle du contrat").map_err(|m| m.reclasser(Classe::Illisible))?;
     let numero_porte = p.engagement.numero.as_ref();
-    let vals = documents::avenant::valeurs_de_la_paie(ctx, compagnie, &ent, p, numero_porte)?;
+    let vals = documents::avenant::valeurs_de_la_paie(ctx, &ent, p, numero_porte)?;
     // L'ancien texte s'ecrit du modele avec les valeurs de la version partie, au mois compare (ou, pour un contrat sans
     // terme dont cette version n'avait pas encore ecrit ce mois, a son dernier mois d'avant : ses termes s'y reconduisent).
     let ancienne = match passee {
@@ -2013,7 +2013,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     let ancienne = ancienne.ok_or_else(|| {
         erreur(Classe::Refuse, format!("Le journal ne dit pas sur quelle version de l'engagement le contrat n° {} est parti : l'avenant ne peut pas citer son ancien texte.", numero_parti))
     })?;
-    let avant = documents::avenant::valeurs_de_la_paie(ctx, compagnie, &ent, &ancienne, numero_porte)?;
+    let avant = documents::avenant::valeurs_de_la_paie(ctx, &ent, &ancienne, numero_porte)?;
     let modifs = documents::avenant::modifications(&modele, &avant, &vals)?;
     let numero = papiers.avenant_suivant;
     let partis = departs.papiers(salarie, numero_parti);

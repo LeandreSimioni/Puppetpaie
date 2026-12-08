@@ -11,7 +11,6 @@
 
 use droit::fiche::Lue as _;
 use std::collections::BTreeMap;
-use engagement::variables::VariablesDeLaCompagnie;
 
 use crate::marqueurs::{pour_la_fabrique, Valeurs};
 use droit::marqueurs::Marqueur;
@@ -311,8 +310,9 @@ fn lieu_du_contrat(e: &Engagement) -> String {
 /// Les valeurs offertes au modele. `remuneration`, `brut` et `net` sont ceux
 /// de la paie calculee ; `fiche` celle du salarie telle qu'elle vaut pour cet engagement ; `numero`, celui que la paie
 /// porte vraiment.
-fn marqueurs(compagnie: &VariablesDeLaCompagnie, catalogues: &droit::catalogue::Catalogues, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
+fn marqueurs(lu: &droit::contexte::LuDeLaCompagnie, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
     let e = &paie.engagement;
+    let catalogues = lu.catalogues()?;
     let regles = &catalogues.regles();
     let remuneration: Vec<&LigneBrut> = paie.remuneration.iter().collect();
     let licence = ent.licence_spectacle.ecrite("licence_spectacle")?.to_string();
@@ -358,7 +358,7 @@ fn marqueurs(compagnie: &VariablesDeLaCompagnie, catalogues: &droit::catalogue::
     // (`valeurs_de_la_paie`, appele avec le meme contexte des deux cotes) : une date changee dans la fiche ne les fait
     // pas differer, et ne demande donc aucun avenant. Sans elle, pas de valeur : l'alinea qui la dit ne s'ecrit pas.
     if let Some(j) = sp.premiere_representation.dite() {
-        if engagement::premiere::se_dit_pour(compagnie, regles, &sp.cle, &e.lignes, e.contrat().debut())? {
+        if engagement::premiere::se_dit_pour(&lu.racine, &lu.catalogues, regles, &sp.cle, &e.lignes, e.contrat().debut())? {
             poser(Marqueur::SpectaclePremiere, j.jj_mm_aaaa());
         }
     }
@@ -504,7 +504,7 @@ pub fn ent_du_mois(ctx: &Contexte, mois: Mois) -> droit::contexte::EntrepriseDuD
 /// l'archive), quand il differe de celui de son engagement. Le contrat d'un spectacle lit ses dates, ses cachets et son
 /// spectacle ; celui d'un permanent son salaire au mois et sa duree du travail (`contrat_ecrit::marqueurs_au_mois`) ;
 /// tous deux les mentions que la loi exige de tout contrat ecrit (`contrat_ecrit::poser_les_mentions`).
-pub fn valeurs_de_la_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, ent: &ChampsEntreprise, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
+pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
     let eng = &paie.engagement;
     let nat = eng.nature.proprietes()?;
     let fiche = ctx.fiche_de(&eng.salarie)?;
@@ -513,7 +513,7 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, en
     let mut m = match &eng.spectacle {
         Some(s) => {
             let sp = ctx.spectacle(s.as_str())?;
-            marqueurs(compagnie, ctx.lu.catalogues()?, ent, &lue, &sp, paie, numero)?
+            marqueurs(&ctx.lu, ent, &lue, &sp, paie, numero)?
         }
         None => {
             let mut m = parties(ent, &lue, paie.salarie.metier_de_la_paie()?.as_ref(), None, eng, numero)?;

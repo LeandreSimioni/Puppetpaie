@@ -62,8 +62,8 @@ pub fn document_modele(lu: &ModeleLu, valeurs: &Valeurs) -> forme::Modele {
 }
 
 /// Les valeurs que le modele lit dans cette paie.
-pub fn valeurs_de_paie(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, ent: &EntrepriseDuDocument, p: &Paie) -> R<Valeurs> {
-    valeurs_de_la_paie(ctx, compagnie, ent, p, None)
+pub fn valeurs_de_paie(ctx: &Contexte, ent: &EntrepriseDuDocument, p: &Paie) -> R<Valeurs> {
+    valeurs_de_la_paie(ctx, ent, p, None)
 }
 
 /// Ce qu'un refus de modele porte a part : le modele, le marqueur en cause, et ce qu'il faut ecrire a sa place.
@@ -86,7 +86,7 @@ pub type Remplacements = [((droit::contexte::IdSalarie, Jour, engagement::numero
 /// `fabrique::ecrire_pdf` ; son exemplaire contresigne est ce PDF-la, plus la mention de l'artiste
 /// (`fabrique_pdf::marquage::contresigner`).
 pub fn description(
-    ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, paies: &[Paie], modeles: &[ModeleDuContrat], ent: &EntrepriseDuDocument, remplacements: &Remplacements,
+    ctx: &Contexte, paies: &[Paie], modeles: &[ModeleDuContrat], ent: &EntrepriseDuDocument, remplacements: &Remplacements,
     notees: &[Valeurs],
 ) -> R<Description> {
     if paies.len() != modeles.len() {
@@ -97,7 +97,7 @@ pub fn description(
     for (i, (p, modele)) in paies.iter().zip(modeles).enumerate() {
         let nat = p.engagement.nat()?;
         let lu = &modele.lu;
-        let mut v = valeurs_de_paie(ctx, compagnie, ent, p)?;
+        let mut v = valeurs_de_paie(ctx, ent, p)?;
         // Un contrat qui se refait tel qu'il est parti garde les phrases notees a son depart.
         if let Some(n) = notees.get(i) {
             v.extend(n.clone());
@@ -177,11 +177,11 @@ pub fn mention_signature(nom: &str, quand_lisible: &str, adresse: &str, code: &s
 /// qu'il modifie, celui avec lequel ce contrat est parti ; `None`, un contrat signe ailleurs, dont l'avenant ne cite
 /// aucun article : les refus qui gardent ces articles ne le regardent pas.
 fn description_avenant(
-    ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, p: &Paie, ent: &EntrepriseDuDocument, lu: &ModeleLu, modifs: &[forme::Modification], extra: Valeurs,
+    ctx: &Contexte, p: &Paie, ent: &EntrepriseDuDocument, lu: &ModeleLu, modifs: &[forme::Modification], extra: Valeurs,
     du_contrat: Option<&ModeleDuContrat>,
 ) -> R<Description> {
     let nat = p.engagement.nat()?;
-    let mut v = valeurs_de_paie(ctx, compagnie, ent, p)?;
+    let mut v = valeurs_de_paie(ctx, ent, p)?;
     // Les memes refus que le contrat : ses articles modifies sont ceux du modele de CONTRAT de la compagnie,
     // et un modele qui n'a pas le marqueur d'une valeur a citer ferait un avenant qui la tait.
     v.extend(extra);
@@ -214,7 +214,6 @@ fn reference_du_contrat(p: &Paie, date_contrat: Jour, ailleurs: bool) -> String 
 /// `{{modification.phrase}}` du bloc MODIFICATION:.
 pub fn ecrire_avenant(
     ctx: &Contexte,
-    compagnie: &engagement::variables::VariablesDeLaCompagnie,
     p: &Paie,
     ent: &EntrepriseDuDocument,
     chemin: &Path,
@@ -245,6 +244,6 @@ pub fn ecrire_avenant(
         (Marqueur::AvenantEffet, effet.jj_mm_aaaa()),
         (Marqueur::AvenantDate, date.jj_mm_aaaa()),
     ]);
-    let d = description_avenant(ctx, compagnie, p, ent, &modele.avenant, modifs, extra, (!ailleurs).then_some(modele))?;
+    let d = description_avenant(ctx, p, ent, &modele.avenant, modifs, extra, (!ailleurs).then_some(modele))?;
     crate::fabrique::ecrire_pdf(&d, chemin)
 }

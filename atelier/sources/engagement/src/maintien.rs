@@ -108,7 +108,7 @@ pub fn droits(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSai
     let Some(origine) = origine(imp)? else { return Ok(None) };
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
     let fiche = ctx.fiche_de(&imp.salarie)?;
-    let depuis = crate::calcul::DebutDeLAnciennete::de(compagnie, &fiche, &imp.salarie, imp.contrat_debut)?.jour()?;
+    let depuis = crate::calcul::DebutDeLAnciennete::de(&ctx.racine, &ctx.lu.catalogues, &fiche, &imp.salarie, imp.contrat_debut)?.jour()?;
     let (depuis, sur_l_anciennete) = crate::imprevus::anciennete_depuis(compagnie, &fiche.id, &depuis, &premier)?;
     let anciennete = socle::date::Anciennete::entre(&depuis, &premier);
     let loi = dm::legal(nat, anciennete, origine)?;

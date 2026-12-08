@@ -1379,9 +1379,9 @@ pub(crate) fn engagements(
             dits.push(Vec::new());
             match &carte.lignes {
                 Some(l) => {
-                    let l = frais_au_dela(ctx, compagnie, carte, l.clone(), mois_dit, &qui)?;
+                    let l = frais_au_dela(ctx, carte, l.clone(), mois_dit, &qui)?;
                     // Les heures des journees de grande amplitude, majorees (`amplitude`).
-                    let l = amplitude::avec_les_majorations(ctx, compagnie, &data.engagements, rang, l, mois_dit)?;
+                    let l = amplitude::avec_les_majorations(ctx, &data.engagements, rang, l, mois_dit)?;
                     let (l, manque) = kilometres_au_bareme(ctx, compagnie, carte, l, mois_dit, &mut kilometres, &qui)?;
                     kilometres_a_dire = manque;
                     Some(l)
@@ -2337,7 +2337,7 @@ fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, M
 /// - AU-DELA DE TROIS MOIS SUR UN MEME LIEU (art. 5, II), la limite d'un grand deplacement, en metropole et outre-mer,
 ///   suit le palier de l'affectation (`ligne::PalierDAffectation`) : celui que la ligne choisit, sinon celui
 ///   que le moteur compte depuis le lieu ecrit au contrat (`affectation`).
-pub(crate) fn frais_au_dela(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, carte: &saisie::Carte, lignes: Vec<LignePaie>, mois: Mois, qui: &str) -> R<Vec<LignePaie>> {
+pub(crate) fn frais_au_dela(ctx: &Contexte, carte: &saisie::Carte, lignes: Vec<LignePaie>, mois: Mois, qui: &str) -> R<Vec<LignePaie>> {
     let regles = ctx.lu.regles()?;
     let limites_de = |l: &ligne::Frais| FRAIS_LIMITES.iter().find(|x| regles.de(&l.rubrique) == x.rubrique);
     let a_l_etranger = |l: &ligne::Frais| regles.de(&l.rubrique) == JOURNEE_A_L_ETRANGER;
@@ -2378,7 +2378,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
                 } else {
                     let a = match affectations.take() {
                         Some(a) => a,
-                        None => affectation::affectations(compagnie, &regles, salarie, carte, mois)?,
+                        None => affectation::affectations(&*stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, &regles, salarie, carte, mois)?,
                     };
                     // Le palier que la ligne choisit (« Durée sur ce lieu »), sinon celui que le moteur compte.
                     let p = a.paliers_de_la_ligne(f.affectation, &f.dates)?;
@@ -2468,7 +2468,7 @@ pub(crate) fn frais_au_dela(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         let paliers = if grand_deplacement {
             let a = match affectations.take() {
                 Some(a) => a,
-                None => affectation::affectations(compagnie, &regles, salarie, carte, mois)?,
+                None => affectation::affectations(&*stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, &regles, salarie, carte, mois)?,
             };
             let p = a.paliers_de_la_ligne(l.affectation, &dates)?;
             affectations = Some(a);
@@ -3407,7 +3407,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         }
         // Un jour, une semaine ou douze semaines au-dela de la duree maximale du travail, toutes les cartes du salarie
         // comprises : on le dit, l'employeur en repond.
-        for texte in duree::au_dela_des_maximums(ctx, compagnie, data, e, &p.salarie.id, &qui_de(&p.salarie)?)? {
+        for texte in duree::au_dela_des_maximums(ctx, data, e, &p.salarie.id, &qui_de(&p.salarie)?)? {
             p.ecrire().avertissements.push(Avis::de(texte, false));
         }
     }
@@ -3422,12 +3422,12 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
 /// paies ecrites d'un engagement valide (`etats`), sauf le bulletin modele de l'ecran, qui imprime celles-ci.
 #[cfg(feature = "ecran")]
 pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois) -> R<Saisie> {
-    let data = &etats::avec_les_paies_ecrites(compagnie, data)?;
+    let data = &etats::avec_les_paies_ecrites(&ctx.lu, data)?;
     let mut s = charger_donnees(ctx, compagnie, data, LectureDesCartes::Saisie)?;
     // LES RAPPELS DE SALAIRE D'UNE CARTE se calculent comme la validation les calculera (`etats::rappels_verses`) : la
     // paie montree est celle qui s'ecrira, son prelevement compris. Seule une carte qui porte un rappel les lit.
     let objets = match data.engagements.iter().any(|c| c.lignes().iter().any(|l| l.rappel().is_some())) {
-        true => crate::stock::Stock::du_dossier(compagnie.racine(), &compagnie.lu().catalogues)?.du_mois(data.mois)?,
+        true => crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(data.mois)?,
         false => Vec::new(),
     };
     // Une paie par carte (`charger_donnees`) : autrement, le rappel d'une carte irait a la paie d'une autre.

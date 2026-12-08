@@ -1760,7 +1760,7 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
         (Some(a), Some((b, p))) => (a, b, p),
         _ => return Err(socle::refus!("{} : l'engagement visé n'a pas de paie calculée.", texte)),
     };
-    let vue = vue_paie(ctx, compagnie, paie, i, &c.engagement, &v.saisie, &lignes_preremplies(ctx, &v.saisie), &engagement::proposees::lignes_par_rubrique(&ctx.lu)?)?;
+    let vue = vue_paie(ctx, paie, i, &c.engagement, &v.saisie, &lignes_preremplies(ctx, &v.saisie), &engagement::proposees::lignes_par_rubrique(&ctx.lu)?)?;
     let atteint = v.atteint.au_centime();
     let mut change = ce_qui_a_change(avant, apres, i);
     // Une ligne visee seule change seule : une autre ligne au tarif de la convention, que la visee calcule a son taux,
@@ -2194,7 +2194,7 @@ pub(crate) struct CaseDUneFiche {
 /// repetitions, et le spectacle n'a ete joue avant elle dans aucun engagement de la compagnie), remplie de ce que dit la
 /// fiche du spectacle. Aucune pour une carte qui ne nomme pas son spectacle ou n'a encore aucun jour. Un refus nomme la
 /// case par son libelle (`champs-base.json`).
-fn cases_des_fiches(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &SaisieCarte) -> R<Vec<CaseDUneFiche>> {
+fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFiche>> {
     use droit::fiche::FicheSaisie;
     let (Some(s), Some(debut)) = (e.spectacle.as_ref(), e.debut_lu()) else { return Ok(Vec::new()) };
     let Some(f) = ctx.spectacles.get(s) else { return Ok(Vec::new()) };
@@ -2208,7 +2208,7 @@ fn cases_des_fiches(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Sais
         m.phrase = format!("« {} » du spectacle ne se lit pas : {}", libelle, m.phrase);
         m
     };
-    if !engagement::premiere::se_dit_pour(compagnie, &ctx.lu.regles()?, s, e.lignes(), debut)? {
+    if !engagement::premiere::se_dit_pour(&ctx.racine, &ctx.lu.catalogues, &ctx.lu.regles()?, s, e.lignes(), debut)? {
         return Ok(Vec::new());
     }
     let listes = std::cell::OnceCell::new();
@@ -2922,16 +2922,16 @@ impl FauteDesLignes {
 /// `du_versement` : le contrat fini dont la carte est le versement de rappels (`carte_du_versement`) ; `None` : la carte
 /// d'un engagement.
 fn lignes_rendues(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, paie: Option<&Paie>, du_versement: Option<&engagement::numeros::NumeroContrat>,
+    ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, paie: Option<&Paie>, du_versement: Option<&engagement::numeros::NumeroContrat>,
 ) -> R<Result<Vec<LigneRendue>, FauteDesLignes>> {
-    match lignes_ou_leur_faute(ctx, compagnie, cartes, rang, mois, paie, du_versement) {
+    match lignes_ou_leur_faute(ctx, cartes, rang, mois, paie, du_versement) {
         Err(f) if f.echec().vient_du_disque() => Err(f.en_echec()),
         rendues => Ok(rendues),
     }
 }
 
 fn lignes_ou_leur_faute(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, paie: Option<&Paie>, du_versement: Option<&engagement::numeros::NumeroContrat>,
+    ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, paie: Option<&Paie>, du_versement: Option<&engagement::numeros::NumeroContrat>,
 ) -> Result<Vec<LigneRendue>, FauteDesLignes> {
     let e = rang.dans(cartes).ok_or_else(|| FauteDesLignes::DuMois(socle::refus!("La carte {} n'est pas dans son mois : le signaler au développeur.", rang)))?;
     use engagement::ligne::{Cle, FormeSaisie, RangDeLigne};
@@ -3002,7 +3002,7 @@ fn lignes_ou_leur_faute(
             }
             au_dela = engagement::amplitude::jours_au_dela(&avec, a);
         }
-        if let Some(s) = engagement::heures_en_plus::de_la_semaine(ctx, compagnie, cartes, rang, &avec, mois).map_err(de_la_carte)? {
+        if let Some(s) = engagement::heures_en_plus::de_la_semaine(ctx, cartes, rang, &avec, mois).map_err(de_la_carte)? {
             for (k, m) in &s.lignes {
                 posees.entry(*k).or_default().push(ligne_posee_de_la_semaine(m, &s.loi).map_err(de_la_carte)?);
             }
@@ -3465,7 +3465,7 @@ fn dernier_contrat_illisible(ctx: &Contexte, mois: Mois, id: &Identite, e: &Sais
 /// LA CARTE RENDUE DE LA SAISIE DE RANG `rang` PARMI LES CARTES `cartes` DE L'ECRAN DE `mois` (`CarteRendue`). Ses cases
 /// se lisent des faits ; un fait qui ne se lit pas ne laisse que les cases de toute carte, et le dit (`faute`), avec ce
 /// qui ne se pre-remplit pas. Le disque qui refuse en lisant ses lignes remonte (`lignes_rendues`).
-fn carte_rendue(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, sait: CeQueLeMoteurSait) -> R<CarteRendue> {
+fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, sait: CeQueLeMoteurSait) -> R<CarteRendue> {
     let e = rang.dans(cartes).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une carte de l'écran n'est pas dans son mois."))?;
     let Some(n) = e.nature else {
         return Ok(CarteRendue { cases: Vec::new(), ajouter_une_ligne: None, avance: None, choix: BTreeMap::new(), prerempli: Prerempli::default(), fin_ouverte: false, lignes: Vec::new(), d_une_fiche: Vec::new(), faute: None });
@@ -3473,7 +3473,7 @@ fn carte_rendue(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cartes: &[Sa
     let CeQueLeMoteurSait { contrat, rupture, temps, prerempli, mut ne_se_preremplit, paie } = sait;
     // Des lignes qui ne se rendent pas ne ferment pas la carte : elle le dit (`faute`), ses lignes restent leurs cases.
     // Chacune rend toujours les cases qu'elle demande, a son pied (`lignes_qui_demandent`).
-    let lignes = match lignes_rendues(ctx, compagnie, cartes, rang, mois, paie, None)? {
+    let lignes = match lignes_rendues(ctx, cartes, rang, mois, paie, None)? {
         Ok(l) => l,
         Err(faute) => {
             let (lignes, fautes) = lignes_qui_demandent(&ctx.lu, e, mois, faute)?;
@@ -3482,7 +3482,7 @@ fn carte_rendue(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cartes: &[Sa
         }
     };
     // De meme, une case d'une autre fiche qui ne se lit pas ne se montre pas, et la carte le dit.
-    let d_une_fiche = match cases_des_fiches(ctx, compagnie, e) {
+    let d_une_fiche = match cases_des_fiches(ctx, e) {
         Ok(c) => c,
         Err(m) => {
             ne_se_preremplit.push(m.phrase);
@@ -3897,7 +3897,7 @@ impl MontantsQuiSeVisent {
 /// mois ; `data` : la saisie du mois (son `taux_cachet`, ses cartes) ; `lignes` : ce qu'une ligne neuve prend
 /// (`lignes_preremplies`), lu une fois pour le mois.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn vue_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie, rang: RangDansLeMois, id: &Identite, data: &VueDuMois, lignes: &R<LignesPreremplies>, dans_les_paies: &engagement::proposees::RubriquesDesPaies) -> R<VuePaie> {
+pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Identite, data: &VueDuMois, lignes: &R<LignesPreremplies>, dans_les_paies: &engagement::proposees::RubriquesDesPaies) -> R<VuePaie> {
     let brut = rang.dans(&data.engagements).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas sa carte."))?;
     let e = &p.engagement;
     let nat = e.nat()?;
@@ -4004,7 +4004,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &P
     let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, brut, metier.as_ref(), data.mois, f), ..prerempli };
     dernier_contrat_illisible(ctx, data.mois, id, brut, &mut ne_se_preremplit)?;
     let sait = CeQueLeMoteurSait { contrat: contrat_appelle(ctx, e, &nat), rupture: &rupture, temps: temps(), prerempli, ne_se_preremplit, paie: Some(p) };
-    let carte = carte_rendue(ctx, compagnie, &data.engagements, rang, data.mois, sait)?;
+    let carte = carte_rendue(ctx, &data.engagements, rang, data.mois, sait)?;
     let rupture = FinDuContrat::de(rupture);
     Ok(VuePaie {
         carte,
@@ -4119,11 +4119,11 @@ fn cases_du_versement() -> Vec<engagement::carte::CaseOuverte> {
 /// LA CARTE RENDUE D'UN VERSEMENT DE RAPPELS (`CASES_DU_VERSEMENT`), telle que `carte` le dit dans l'ecran de `mois`, ses
 /// lignes rendues comme celles de toute carte (`lignes_rendues`), et le jour du versement que le moteur prend (`paie` :
 /// le versement calcule ; `None` : il ne se calcule pas).
-fn carte_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &engagement::etats::CarteDeVersement, carte: &SaisieCarte, mois: Mois, paie: Option<&Paie>) -> R<CarteRendue> {
+fn carte_du_versement(ctx: &Contexte, v: &engagement::etats::CarteDeVersement, carte: &SaisieCarte, mois: Mois, paie: Option<&Paie>) -> R<CarteRendue> {
     let cartes = std::slice::from_ref(carte);
     let (rang, _) = RangDansLeMois::de_chacun(cartes).next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : la carte du versement n'est pas dans son mois."))?;
     let mut fautes = Vec::new();
-    let lignes = match lignes_rendues(ctx, compagnie, cartes, rang, mois, paie, Some(&v.numero))? {
+    let lignes = match lignes_rendues(ctx, cartes, rang, mois, paie, Some(&v.numero))? {
         Ok(l) => l,
         Err(faute) => {
             let (lignes, f) = lignes_qui_demandent(&ctx.lu, carte, mois, faute)?;
@@ -4162,7 +4162,7 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
         Err(m) if m.classe == Some(Classe::Disque) => return Err(m),
         Err(m) => {
             return Ok(PaieVue::ACompleter(PaieACompleter {
-                carte: carte_du_versement(ctx, compagnie, v, carte, mois, None)?,
+                carte: carte_du_versement(ctx, v, carte, mois, None)?,
                 a_completer: ACompleter::de(&m)?,
                 salarie: CleEcrite { cle: Some(v.salarie.clone()) },
                 avertissements: [],
@@ -4195,7 +4195,7 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
     let brut = p.brut + r.iter().map(|x| x.brut).sum::<Montant>();
     let cout_employeur = p.cout_employeur + r.iter().map(|x| x.cout_employeur).sum::<Montant>();
     Ok(PaieVue::Calculee(Box::new(VuePaie {
-        carte: carte_du_versement(ctx, compagnie, v, carte, mois, Some(&p))?,
+        carte: carte_du_versement(ctx, v, carte, mois, Some(&p))?,
         contrat_dit,
         paye_dit: p.paye_en_bref(),
         bulletin_dit: p.numero_bulletin.as_ref().map(|n| format!("bulletin {}", n)),
@@ -4668,7 +4668,7 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                 let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, e, metier.as_ref(), mois, f), ..prerempli };
                 dernier_contrat_illisible(ctx, mois, id, e, &mut ne_se_preremplit)?;
                 let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, ne_se_preremplit, paie: None };
-                let carte = carte_rendue(ctx, compagnie, tous, rang, mois, sait)?;
+                let carte = carte_rendue(ctx, tous, rang, mois, sait)?;
                 r.paies.push(PaieVue::ACompleter(PaieACompleter {
                     carte,
                     a_completer: ACompleter::de(m)?,
@@ -4737,7 +4737,7 @@ fn apercu_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     let id = |i: RangDansLeMois| i.dans(ids).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas son identité."));
     let mut vues = Vec::new();
     for (i, p) in RangDansLeMois::de_chacun(&paies) {
-        vues.push(vue_paie(ctx, compagnie, p, i, id(i)?, data, lignes, dans_les_paies)?);
+        vues.push(vue_paie(ctx, p, i, id(i)?, data, lignes, dans_les_paies)?);
     }
     // LES CONSEILS DE SAISIE : au plus un par carte, quand l'option de la compagnie est cochee, pour un
     // engagement en saisie seulement. Ils ne vivent qu'ici, dans la vue de l'ecran : ni dans les avertissements de la

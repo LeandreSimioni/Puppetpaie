@@ -349,7 +349,7 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
     brouillon.ecrire()?;
     if let Some(e) = i.dans(&data.engagements) {
         if let Some(cle) = &e.salarie {
-            crate::fiches::poser_anciennete_a_l_embauche(ctx, compagnie, cle, e.debut_lu())?;
+            crate::fiches::poser_anciennete_a_l_embauche(ctx, cle, e.debut_lu())?;
         }
     }
     Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé.") })
@@ -424,7 +424,7 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     let vue = stock.vue_du_mois(ecran)?;
     if let Some(e) = vue.as_ref().and_then(|d| k.dans(&d.engagements)) {
         if let Some(cle) = &e.salarie {
-            crate::fiches::poser_anciennete_a_l_embauche(ctx, compagnie, cle, e.debut_lu())?;
+            crate::fiches::poser_anciennete_a_l_embauche(ctx, cle, e.debut_lu())?;
         }
     }
     // Le mois de la carte et celui qui recoit l'engagement, s'il change de fichier, sortent de la demo.
@@ -533,7 +533,7 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
     }
     // Rouvert, il s'ecrit a sa place (`engagement::stock::ecrire_a_sa_place`) : son rang dans l'ecran se relit.
     let rouvert = engagement::etats::modifier(ctx, lu, i)?;
-    let i = engagement::etats::rang_dans(ctx, compagnie, &rouvert.objet, lu)?;
+    let i = engagement::etats::rang_dans(ctx, &rouvert.objet, lu)?;
     let (ecran, k) = engagement::stock::poser_la_saisie(ctx, lu, i, &carte.en_carte(), jour).map_err(|e| e.reclasser(Classe::Refuse))?;
     let devenu = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objet_du_mois(ecran, k)?
         .ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'engagement modifié ne se relit pas."))?;

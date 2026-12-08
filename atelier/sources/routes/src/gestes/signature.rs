@@ -187,8 +187,8 @@ fn numero_de_fichier(n: Option<&NumeroContrat>) -> String {
 
 /// Ce que le contrat dit, clause par clause (l'avenant qui le modifiera doit citer l'ancien
 /// texte a cote du nouveau). Un contrat qui ne s'ecrit pas se refuse.
-pub(crate) fn clauses_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie, ent: &droit::contexte::EntrepriseDuDocument) -> R<std::collections::BTreeMap<Marqueur, Option<String>>> {
-    let v = documents::contrat::valeurs_de_paie(ctx, compagnie, ent, p)?;
+pub(crate) fn clauses_du_contrat(ctx: &Contexte, p: &Paie, ent: &droit::contexte::EntrepriseDuDocument) -> R<std::collections::BTreeMap<Marqueur, Option<String>>> {
+    let v = documents::contrat::valeurs_de_paie(ctx, ent, p)?;
     Ok(CLAUSES_MODIFIABLES.iter().map(|k| (*k, v.get(k).cloned())).collect())
 }
 
@@ -445,9 +445,9 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
             let remplace = ps.iter().any(|p| remplace_un_contrat(&remplacements, cle, p));
             let pdf = dossier.join(nom_du_pdf(cle, ps, &etiq, if remplace { "_remplace" } else { "" })?);
             let (modeles, figes) = modeles_figes(ctx, ps)?;
-            documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, compagnie, ps, &modeles, &ent, &remplacements, &[])?, &pdf)?;
+            documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, ps, &modeles, &ent, &remplacements, &[])?, &pdf)?;
             for (p, fige) in ps.iter().zip(figes) {
-                let mut c = entree_du_contrat(p, cle, &pdf, &p.titre()?, s_mois, fige, clauses_du_contrat(ctx, compagnie, p, &ent)?)?;
+                let mut c = entree_du_contrat(p, cle, &pdf, &p.titre()?, s_mois, fige, clauses_du_contrat(ctx, p, &ent)?)?;
                 marquer_le_remplacement(&mut c, &remplacements, cle, p);
                 contrats.push(c);
             }
@@ -609,7 +609,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         let remplace = ps.iter().any(|p| remplace_un_contrat(&remplacements, cle, p));
         let pdf = sorties.ecrire(|s| {
             let pdf = documents::PieceDuMois::Contrat.dossier().sous(s).join(nom_du_pdf(cle, ps, &etiq, if remplace { "_remplace" } else { "" })?);
-            documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, compagnie, ps, &modeles, &ent, &remplacements, &[])?, &pdf)?;
+            documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, ps, &modeles, &ent, &remplacements, &[])?, &pdf)?;
             Ok(pdf)
         })?;
         // Le PDF tel qu'il part : son exemplaire contresigne commencera par ces octets-la (`depart::contresigner`).
@@ -682,7 +682,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         )?;
         messages.push(message);
         for (((p, t), fige), rappel) in ps.iter().zip(&titres).zip(figes).zip(&rappels) {
-            let mut c = entree_du_contrat(p, cle, &pdf, t, s_mois, fige, clauses_du_contrat(ctx, compagnie, p, &ent)?)?;
+            let mut c = entree_du_contrat(p, cle, &pdf, t, s_mois, fige, clauses_du_contrat(ctx, p, &ent)?)?;
             // Ce qu'il faut pour reconnaitre la reponse : le code, et l'adresse dont elle doit venir.
             c.code = Some(code.clone());
             c.adresse = Some(adresse.clone());
@@ -1029,7 +1029,7 @@ fn avenant_ecrit(
         None => sorties.ecrire(|s| {
             // L'avenant qui en refait un autre porte son propre nom : le PDF parti avant lui reste sur le disque.
             let f = avenant.dossier().sous(s).join(nom_de_l_avenant(salarie, a, if a.remplace.is_some() { "_remplace" } else { "" }));
-            ecrire_l_avenant(ctx, compagnie, salarie, a, p, ailleurs, &f)?;
+            ecrire_l_avenant(ctx, salarie, a, p, ailleurs, &f)?;
             Ok(f)
         })?,
     };
@@ -1046,7 +1046,7 @@ fn avenant_ecrit(
         effet: Some(a.effet),
         modifie: Some(a.modifications.iter().map(|m| m.article.clone()).collect()),
         modifications: Some(a.modifications.clone()),
-        clauses: Some(clauses_du_contrat(ctx, compagnie, p, &ent)?),
+        clauses: Some(clauses_du_contrat(ctx, p, &ent)?),
         code: None,
         adresse: None,
         relance: None,
@@ -1115,7 +1115,7 @@ fn nom_de_l_avenant(salarie: &IdSalarie, a: &UnAvenant, suffixe: &str) -> String
 /// L'AVENANT NEUF, ECRIT dans `f` : le seul endroit qui le fabrique, pour le depart comme pour le regarder avant
 /// (`avenant_a_part`). Le modele du contrat qu'il modifie, dont il suit l'avenant : celui avec lequel ce contrat est
 /// parti ; signe hors du logiciel, celui que son engagement suit.
-fn ecrire_l_avenant(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, a: &UnAvenant, p: &Paie, ailleurs: bool, f: &std::path::Path) -> R<()> {
+fn ecrire_l_avenant(ctx: &Contexte, salarie: &IdSalarie, a: &UnAvenant, p: &Paie, ailleurs: bool, f: &std::path::Path) -> R<()> {
     let ent = documents::avenant::ent_du_mois(ctx, a.mois);
     let modele = if ailleurs {
         crate::modeles_contrat::du_contrat(ctx, p)?
@@ -1125,7 +1125,7 @@ fn ecrire_l_avenant(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie:
         crate::modeles_contrat::du_contrat_parti(ctx, parti.as_ref().and_then(|x| x.modele.as_ref()), p)?
     };
     let date_contrat = a.date_contrat.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un avenant neuf ne dit pas la date du contrat qu'il modifie."))?;
-    documents::contrat::ecrire_avenant(ctx, compagnie, p, &ent, f, &pour_la_piece(&a.modifications), a.numero, date_contrat, a.effet, ctx.aujourdhui, &modele, ailleurs)
+    documents::contrat::ecrire_avenant(ctx, p, &ent, f, &pour_la_piece(&a.modifications), a.numero, date_contrat, a.effet, ctx.aujourdhui, &modele, ailleurs)
 }
 
 // ------------------------------------------------------------------ le papier qui partirait
@@ -1154,7 +1154,7 @@ pub(crate) fn contrat_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     for (cle, ps, _) in &par_salarie {
         let modeles = ps.iter().map(|p| crate::modeles_contrat::du_contrat(ctx, p)).collect::<R<Vec<_>>>()?;
         let f = d.join(nom_du_pdf(cle, ps, &data.mois.etiquette(), "")?);
-        documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, compagnie, ps, &modeles, &ent, &remplacements, &[])?, &f)?;
+        documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, ps, &modeles, &ent, &remplacements, &[])?, &f)?;
         pdf = Some(f);
     }
     pdf.ok_or_else(|| refus(format!("Aucun contrat à faire signer pour {}.", mois)))
@@ -1169,7 +1169,7 @@ pub(crate) fn avenant_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let (p, ailleurs) = paie_de_l_avenant(ctx, compagnie, salarie, a, &mut HashMap::new(), &departs)?;
     let f = dossier_des_apercus(ctx)?.join(nom_de_l_avenant(salarie, a, ""));
-    ecrire_l_avenant(ctx, compagnie, salarie, a, &p, ailleurs, &f)?;
+    ecrire_l_avenant(ctx, salarie, a, &p, ailleurs, &f)?;
     Ok(f)
 }
 

@@ -34,7 +34,6 @@ use std::collections::BTreeMap;
 use crate::saisie::{Carte, VueDuMois};
 use crate::LignePaie;
 
-use crate::variables::VariablesDeLaCompagnie;
 use droit::contexte::{Contexte, IdSalarie};
 use socle::date::{Duree, Jour};
 use socle::echec::R;
@@ -125,7 +124,7 @@ fn cumul(jours: &BTreeMap<Jour, Heures>, debut: Jour, fin: Jour, seuil: Heures) 
 /// jours au-dela de 10 heures, puis de 12, ses semaines au-dela de 48 heures, et la premiere periode de douze semaines
 /// au-dela de 44 heures en moyenne, dont elle fait passer le seuil. Les heures sont les siennes et celles de ses autres
 /// engagements valides : ceux de `vue`, et ceux des mois voisins (`Stock::mois_valides`).
-pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, vue: &VueDuMois, carte: &Carte, salarie: &IdSalarie, qui: &str) -> R<Vec<String>> {
+pub(crate) fn au_dela_des_maximums(ctx: &Contexte, vue: &VueDuMois, carte: &Carte, salarie: &IdSalarie, qui: &str) -> R<Vec<String>> {
     let siens: BTreeMap<Jour, Heures> = heures_par_jour(ctx, carte.lignes())?.into_iter().filter(|(_, h)| *h > Heures::ZERO).collect();
     let (Some(premier), Some(dernier)) = (siens.keys().next().copied(), siens.keys().next_back().copied()) else {
         return Ok(Vec::new());
@@ -140,7 +139,7 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &VariablesDeLaComp
     for c in vue.engagements.iter().filter(|c| !std::ptr::eq(*c, carte) && c.est_validee() && c.salarie.as_ref() == Some(salarie)) {
         ajouter(&mut tous, heures_par_jour(ctx, c.lignes())?);
     }
-    for m in crate::stock::Stock::du_dossier(compagnie.racine(), &compagnie.lu().catalogues)?.mois_valides(salarie, jusqu_a.mois_civil())?.iter() {
+    for m in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_valides(salarie, jusqu_a.mois_civil())?.iter() {
         if m.mois != vue.mois && m.mois >= depuis.mois_civil() {
             ajouter(&mut tous, heures_par_jour(ctx, m.carte.lignes())?);
         }

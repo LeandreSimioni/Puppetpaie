@@ -1630,7 +1630,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             };
             let modifs = crate::gestes::signature::pour_la_piece(premier.modifications.as_deref().ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} sans les articles qu'il modifie", nom)))?);
             let effet = premier.effet.ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} sans sa date d'effet", nom)))?;
-            return documents::contrat::ecrire_avenant(&ctx_j, compagnie, p0, &ent, vers, &modifs, numero_av, date_contrat, effet, jour, &modele, premier.ailleurs);
+            return documents::contrat::ecrire_avenant(&ctx_j, p0, &ent, vers, &modifs, numero_av, date_contrat, effet, jour, &modele, premier.ailleurs);
         }
         let mut remplacements: Vec<((IdSalarie, socle::date::Jour, NumeroContrat), (String, socle::date::Jour))> = Vec::new();
         if nom.texte().strip_suffix("remplace.pdf").is_some_and(|b| b.ends_with('_')) {
@@ -1657,14 +1657,14 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             .iter()
             .map(|c| c.clauses.iter().flatten().filter(|(k, _)| PHRASES_NOTEES.contains(k)).filter_map(|(k, v)| v.clone().map(|t| (*k, t))).collect())
             .collect();
-        documents::fabrique::ecrire_pdf(&documents::contrat::description(&ctx_j, compagnie, &paies, &modeles, &ent, &remplacements, &notees)?, vers)
+        documents::fabrique::ecrire_pdf(&documents::contrat::description(&ctx_j, &paies, &modeles, &ent, &remplacements, &notees)?, vers)
     };
     socle::temps::pendant(instant, ecrire)?;
     let mut pareils = Ok(true);
     for (c, p) in contrats.iter().zip(&paies) {
         if let (Some(cl), Ok(true)) = (&c.clauses, &pareils) {
             let sauf_les_phrases = |m: &std::collections::BTreeMap<droit::marqueurs::Marqueur, Option<String>>| m.iter().filter(|(k, _)| !PHRASES_NOTEES.contains(k)).map(|(k, v)| (*k, v.clone())).collect::<Vec<_>>();
-            pareils = crate::gestes::signature::clauses_du_contrat(&ctx_j, compagnie, p, &ent).map(|refaites| sauf_les_phrases(&refaites) == sauf_les_phrases(cl));
+            pareils = crate::gestes::signature::clauses_du_contrat(&ctx_j, p, &ent).map(|refaites| sauf_les_phrases(&refaites) == sauf_les_phrases(cl));
         }
     }
     match pareils {

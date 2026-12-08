@@ -69,7 +69,6 @@ pub(crate) fn regle_du_mois_incomplet(ctx: &Contexte, salarie: &IdSalarie, prese
 /// ou depuis son embauche, quand ce contrat l'est (`calcul::DebutDeLAnciennete`) ; ni l'une ni l'autre : refus.
 pub(crate) fn horaire_du_mois(
     ctx: &Contexte,
-    compagnie: &crate::variables::VariablesDeLaCompagnie,
     au: &AuMois,
     salarie: &IdSalarie,
     debut_contrat: &Jour,
@@ -77,7 +76,7 @@ pub(crate) fn horaire_du_mois(
 ) -> R<droit::periodes::Horaire> {
     let fiche = ctx.fiche_de(salarie)?;
     let jours = droit::conges::JoursTravailles::de_la_fiche(&fiche, au)?;
-    let depuis = crate::calcul::DebutDeLAnciennete::de(compagnie, &fiche, salarie, *debut_contrat)?.jour()?;
+    let depuis = crate::calcul::DebutDeLAnciennete::de(&ctx.racine, &ctx.lu.catalogues, &fiche, salarie, *debut_contrat)?.jour()?;
     let feries_non_payes = droit::conges::feries_non_payes(&Periode::du_mois(mois), ctx.entreprise.feries_chomes(), &jours, &depuis)?;
     Ok(droit::periodes::Horaire { jours, feries_non_payes })
 }
@@ -299,7 +298,7 @@ pub(crate) fn avant_le_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
         return Ok(a);
     }
     let cle = cle_de_fiche(ctx, cle_salarie)?;
-    let mensuels = mensuels_d_avant(&crate::stock::Stock::du_dossier(compagnie.racine(), &compagnie.lu().catalogues)?.objets(), mois, &cle)?;
+    let mensuels = mensuels_d_avant(&crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets(), mois, &cle)?;
     let lecture = droit::contexte::CleLue::Datee(socle::fichiers::LectureDatee::Mensuels { mois, salarie: cle.clone() });
     socle::fichiers::noter_lecture(&lecture, socle::fichiers::ValeurLue::Empreinte(empreinte_des(&mensuels)));
     let lus = if mensuels.is_empty() { Lus::Aucun } else { Lus::Avant(mois) };
@@ -347,8 +346,8 @@ fn empreinte_des(mensuels: &[String]) -> socle::fichiers::Empreinte {
 }
 
 /// L'empreinte des contrats payes au mois du salarie `cle` commences avant `mois` (`mensuels_d_avant`).
-pub(crate) fn empreinte_des_mensuels_d_avant(compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, cle: &IdSalarie) -> R<socle::fichiers::Empreinte> {
-    Ok(empreinte_des(&mensuels_d_avant(&crate::stock::Stock::du_dossier(compagnie.racine(), &compagnie.lu().catalogues)?.objets(), mois, cle)?))
+pub(crate) fn empreinte_des_mensuels_d_avant(stock: &crate::stock::Stock, mois: Mois, cle: &IdSalarie) -> R<socle::fichiers::Empreinte> {
+    Ok(empreinte_des(&mensuels_d_avant(&stock.objets(), mois, cle)?))
 }
 
 /// Ce qu'une periode de reference a acquis (avant le plafond), vu prendre et paye, a mesure que ses mois s'y ajoutent,
@@ -727,7 +726,7 @@ fn commence_avant(paies: &[ApportDUnePaie], mois: Mois) -> Option<Jour> {
 /// Le premier mois ou le salarie a la paie validee d'un contrat paye au mois.
 fn premier_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, cle_salarie: &IdSalarie, lus: Lus) -> R<Option<Mois>> {
     let cle = cle_de_fiche(ctx, cle_salarie)?;
-    for mois in crate::stock::Stock::du_dossier(compagnie.racine(), &compagnie.lu().catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))? {
+    for mois in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))? {
         if !lus.lit(mois) {
             return Ok(None);
         }
@@ -748,7 +747,7 @@ fn mois_de_la_periode(
     lus: Lus,
 ) -> R<Vec<(Mois, Vec<ApportDUnePaie>)>> {
     let mut out = Vec::new();
-    let saisis = crate::stock::Stock::du_dossier(compagnie.racine(), &compagnie.lu().catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
+    let saisis = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
     for m in p.mois() {
         if !lus.lit(m) || !saisis.contains(&m) {
             continue;
@@ -1330,7 +1329,7 @@ pub(crate) fn lignes_du_mois(
     // (`droit::periodes::part_du_mois`).
     let salarie = salarie_de(e)?.clone();
     let regle = regle_du_mois_incomplet(ctx, &salarie, &presence, mois)?;
-    let horaire = horaire_du_mois(ctx, compagnie, au, &salarie, &debut_saisi, mois)?;
+    let horaire = horaire_du_mois(ctx, au, &salarie, &debut_saisi, mois)?;
     let part = droit::periodes::part_du_mois(&presence, mois, regle, &horaire)?;
     let fraction = part.fraction;
     let heures_par_jour = droit::conges::heures_par_jour(quotite, &horaire.jours);
@@ -1473,7 +1472,7 @@ pub(crate) fn lignes_du_mois(
     let mut sur_l_anciennete = Vec::new();
     // L'anciennete dite, ou l'embauche que ce contrat est (`calcul::DebutDeLAnciennete`) ; ni l'une ni l'autre, la prime
     // qui la lit refuse en nommant la case (`clauses::prime_anciennete`).
-    let depuis = match crate::calcul::DebutDeLAnciennete::de(compagnie, &fiche, &cle, debut_saisi)? {
+    let depuis = match crate::calcul::DebutDeLAnciennete::de(&ctx.racine, &ctx.lu.catalogues, &fiche, &cle, debut_saisi)? {
         crate::calcul::DebutDeLAnciennete::Dite(j) | crate::calcul::DebutDeLAnciennete::Embauche(j) => Some(j),
         crate::calcul::DebutDeLAnciennete::NonDite => None,
     };
@@ -1556,7 +1555,7 @@ pub(crate) fn lignes_du_mois(
         avantage_maintenu |= crate::avantage_du_mois(&r, l) && l.montant_dit(r.unite).is_some_and(|m| m > Montant::ZERO);
     }
     if let Some(l) = &e.lignes {
-        lignes.extend(crate::frais_au_dela(ctx, compagnie, e, l.clone(), mois, &qui(ctx, e))?);
+        lignes.extend(crate::frais_au_dela(ctx, e, l.clone(), mois, &qui(ctx, e))?);
     }
     let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee, avantage_maintenu);
     Ok((lignes, avert, Some(jours_travailles), Some(sans_remuneration)))

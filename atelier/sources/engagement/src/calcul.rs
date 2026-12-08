@@ -1251,7 +1251,7 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, compagnie: &VariablesDeLaCom
     let mut fiche = etablissement_du_contrat(fiche, eng);
     // L'embauche que ce contrat est (`DebutDeLAnciennete::Embauche`) date l'anciennete que la fiche ne dit pas encore ;
     // une anciennete ni dite ni lue reste vide, et ce qui la lit refuse en la nommant.
-    match DebutDeLAnciennete::de(compagnie, &fiche.fiche.champs, cle, eng.contrat().debut())? {
+    match DebutDeLAnciennete::de(&ctx.racine, &ctx.lu.catalogues, &fiche.fiche.champs, cle, eng.contrat().debut())? {
         DebutDeLAnciennete::Embauche(j) => fiche.fiche.champs.date_anciennete = Some(j),
         DebutDeLAnciennete::Dite(_) | DebutDeLAnciennete::NonDite => {}
     }
@@ -1294,11 +1294,12 @@ pub enum DebutDeLAnciennete {
 
 impl DebutDeLAnciennete {
     /// D'ou part l'anciennete de `fiche` (le salarie de cle `cle`) pour un contrat qui commence le `debut`.
-    pub fn de(compagnie: &VariablesDeLaCompagnie, fiche: &ChampsSalarie, cle: &IdSalarie, debut: Jour) -> R<DebutDeLAnciennete> {
+    /// Le stock des engagements ne se lit (`racine`, `catalogues` : `Stock::du_dossier`) que si la fiche ne la dit pas.
+    pub fn de(racine: &std::path::Path, catalogues: &R<Arc<droit::catalogue::Catalogues>>, fiche: &ChampsSalarie, cle: &IdSalarie, debut: Jour) -> R<DebutDeLAnciennete> {
         if let Some(d) = fiche.date_anciennete.dite() {
             return Ok(DebutDeLAnciennete::Dite(*d));
         }
-        let anterieur = crate::stock::Stock::du_dossier(compagnie.racine(), &compagnie.lu().catalogues)?
+        let anterieur = crate::stock::Stock::du_dossier(racine, catalogues)?
             .objets()
             .iter()
             .any(|o| o.carte().salarie.as_ref() == Some(cle) && o.carte().debut.is_some_and(|d| d < debut));
@@ -1386,7 +1387,7 @@ fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie, pre
     let mut parts: Vec<Paie> = Vec::new();
     // L'avis de la bascule de la CET va a la paie du mois, une fois, net de ses periodes (`avis_du_mois`).
     let mut annees: Vec<AnneeDeLaPeriode> = Vec::new();
-    for e in crate::periodes::engagements_des_periodes(ctx, v.compagnie(), eng, &bornes)? {
+    for e in crate::periodes::engagements_des_periodes(ctx, eng, &bornes)? {
         let avant: Vec<Paie> = precedentes.iter().chain(parts.iter()).cloned().collect();
         let (p, annee) = calculer_periode(ctx, &e, v, &avant)?;
         parts.push(p);

@@ -19,7 +19,7 @@ use crate::LignePaie;
 /// avant `debut`, dans aucun engagement de la compagnie (`joue_avant`). Les autres lignes (des heures, un frais, une
 /// prime) ne disent rien du spectacle. `regles` : celles des rubriques de la compagnie
 /// (`droit::contexte::LuDeLaCompagnie::regles`).
-pub fn se_dit_pour(compagnie: &crate::variables::VariablesDeLaCompagnie, regles: &droit::catalogue::Regles, spectacle: &IdSpectacle, lignes: &[LignePaie], debut: Jour) -> R<bool> {
+pub fn se_dit_pour(racine: &std::path::Path, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, regles: &droit::catalogue::Regles, spectacle: &IdSpectacle, lignes: &[LignePaie], debut: Jour) -> R<bool> {
     let mut repete = false;
     for l in lignes {
         match travail_du_spectacle(&regles.de(l.rubrique()))? {
@@ -28,7 +28,7 @@ pub fn se_dit_pour(compagnie: &crate::variables::VariablesDeLaCompagnie, regles:
             None => {}
         }
     }
-    Ok(repete && !joue_avant(compagnie, regles, spectacle, debut)?)
+    Ok(repete && !joue_avant(&*crate::stock::Stock::du_dossier(racine, catalogues)?, regles, spectacle, debut)?)
 }
 
 /// CE QUE L'ENGAGEMENT `o` A ENGAGE : la saisie de sa validation (celle qu'une modification en cours va remplacer
@@ -54,8 +54,8 @@ fn saisie_engagee(o: &Objet) -> Option<&Saisie> {
 /// supposition). Une paie importee d'un ancien logiciel n'a pas de ligne sur sa carte (son
 /// bulletin en garde les lignes, sans leurs jours) : elle ne dit pas qu'il a ete joue. Le spectacle se lit sur la carte
 /// du premier mois, pas dans les avenants.
-fn joue_avant(compagnie: &crate::variables::VariablesDeLaCompagnie, regles: &Regles, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
-    for o in crate::stock::Stock::du_dossier(compagnie.racine(), &compagnie.lu().catalogues)?.objets().iter() {
+fn joue_avant(stock: &crate::stock::Stock, regles: &Regles, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
+    for o in stock.objets().iter() {
         let Some(s) = saisie_engagee(o) else { continue };
         if s.carte.spectacle.as_ref() != Some(spectacle) {
             continue;
