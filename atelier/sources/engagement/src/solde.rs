@@ -7,7 +7,7 @@ use droit::fiche::Lue;
 use droit::clauses;
 use droit::conges::jours_ouvrables;
 use crate::conges::{
-    avertir, brut_non_dit, compteur_conges, debut_de, info, jours_dits, jours_ouvrables_de, qui,
+    avertir, brut_non_dit, debut_de, info, jours_dits, jours_ouvrables_de, qui,
     salarie_de, taux_au_montant,
 };
 use crate::saisie::Carte;
@@ -384,14 +384,15 @@ pub(crate) fn solde_de_tout_compte(ctx: &Contexte, compagnie: &VariablesDeLaComp
         )));
     } else {
         let salarie = salarie_de(e)?;
-        let cpt = compteur_conges(ctx, compagnie, au, salarie, &fin, mois)?;
+        let avant = crate::conges::avant_le_mois(ctx, compagnie, au, salarie, &fin, mois)?;
+        let cpt = avant.compteur;
         // L'indemnite paie le solde du compteur : un compteur qui ignore les mois d'avant PuppetPaie la sous-paierait.
         // Sa periode la plus ancienne : celle du report, s'il y en a un, sinon la periode en cours.
         let depuis = match cpt.report {
             Some(report) => report.debut(),
             None => cpt.periode.debut(),
         };
-        if let Some((debut, premier)) = crate::conges::compte_sans_la_reprise(ctx, compagnie, au, &salarie, &depuis, mois)? {
+        if let Some((debut, premier)) = crate::conges::compte_sans_la_reprise(ctx, compagnie, au, &salarie, &depuis, mois, avant.premier)? {
             stc.avertissements.push(avertir(format!(
                 "{} : son contrat a commencé le {}, avant {}, premier mois payé ici ; ses congés acquis avant ne sont pas \
                  comptés dans l'indemnité de ses congés non pris (L3141-28). Saisissez dans sa fiche « Congés payés à la \
