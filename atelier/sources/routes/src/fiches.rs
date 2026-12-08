@@ -1315,13 +1315,15 @@ struct GabaritDeLExemple {
 
 /// L'EXEMPLE CHIFFRE DE LA DEDUCTION FORFAITAIRE (`fq::ExempleDfs`), calcule par le calcul des vrais bulletins
 /// (`engagement::pour_l_ecran`, comme le bulletin d'exemple) dans la compagnie fictive de l'apercu : un cachet de 150 EUR
-/// brut, le 1er decembre de l'annee du dernier changement du bareme livre, d'une meme artiste sans la deduction (EXEMPLE-SANS) et avec
+/// brut, le 1er decembre de l'annee du dernier changement du bareme livre deja en vigueur (une valeur a venir n'est pas
+/// encore celle qu'on explique), d'une meme artiste sans la deduction (EXEMPLE-SANS) et avec
 /// (EXEMPLE-AVEC, artiste dramatique ; la compagnie fictive l'exerce par accord collectif). Le meme pour toutes les
 /// compagnies et toutes les demandes : il entre dans le formulaire publie (`fq::formulaire_publie`, que le lien de la
 /// demande nomme et que `moteur-atelier formulaire-fiche` ecrit) et dans le courriel (`fq::a_recopier`). `None` quand le calcul
 /// n'abat rien (une annee ou le taux de la deduction est nul) : rien ne se montre.
 pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
-    let Some(dernier) = droit::forme_bareme::jours_du_bareme(&droit::contexte::aujourdhui()?)??.into_iter().max() else {
+    let aujourdhui = droit::contexte::aujourdhui()?;
+    let Some(dernier) = droit::forme_bareme::jours_du_bareme(&aujourdhui)??.into_iter().filter(|j| *j <= aujourdhui).max() else {
         return Err(socle::refus!("Le barème livré n'a aucune valeur : le signaler au développeur."));
     };
     let mois = dernier.annee().decembre();
