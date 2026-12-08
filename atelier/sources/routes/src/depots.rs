@@ -835,8 +835,9 @@ pub struct DitALEcriture {
 /// a corriger. La DPAE du mois (`quoi` : dpae, `mois`, `engagements`) : celle de ces embauches, ou de celles qui restent
 /// a declarer (`dpae`, meme reprise) ; une fois partie, il n'en reste aucune a declarer, et c'est celle qui est partie
 /// (`partie`), jamais refaite (regle 4). `fichier` : un signalement ecrit, resolu ici (`resoudre`). Le chemin rendu est
-/// resolu : ce qui suit le lit tel quel.
-pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designation) -> R<(PathBuf, DitALEcriture)> {
+/// resolu : ce qui suit le lit tel quel. `pour` : la DSN de son depot, qui ecrit d'abord la paie du mois, ou de son
+/// apercu, qui n'en ecrit aucune (`depart::DsnPour`).
+pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designation, pour: crate::gestes::depart::DsnPour) -> R<(PathBuf, DitALEcriture)> {
     // Un signalement se nomme par son fichier, la declaration du mois par son mois : les deux ne designent pas la meme.
     let (le_mois, fichier) = (d.mois, d.fichier.as_deref().filter(|f| !f.as_os_str().is_empty()));
     let Some(le_mois) = le_mois else {
@@ -863,7 +864,7 @@ pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designat
                 return Ok((c, DitALEcriture::default()));
             }
         }
-        let dsn = crate::gestes::depart::fabriquer_dsn(ctx, compagnie, le_mois, "interface")?;
+        let dsn = crate::gestes::depart::fabriquer_dsn(ctx, compagnie, le_mois, "interface", pour)?;
         let deposee = match &d.etablissement {
             Some(n) => dsn.fichiers.iter().find(|(f, _)| f.file_name().is_some_and(|x| x.to_string_lossy().contains(&format!("_{}", n)))),
             None => dsn.fichiers.first(),
@@ -922,7 +923,7 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
     };
     let forcer = forcer == Some(true);
     let d = Designation { quoi, mois, etablissement, engagements, fichier };
-    let designer = |ctx: &Contexte| Ok(designee(ctx, &variables_de_la_compagnie(&ctx.lu), &d)?.0);
+    let designer = |ctx: &Contexte| Ok(designee(ctx, &variables_de_la_compagnie(&ctx.lu), &d, crate::gestes::depart::DsnPour::Depot)?.0);
     let preuve = Preuve::du_mot_de_passe(motdepasse.cloned());
     // Le motif ecrit d'un reel sans test ; aucun motif, aucun contournement (`depot_acte::exiger_repetition`).
     let contournement: String = contournement.iter().map(|c| c.trim()).collect();
@@ -1342,7 +1343,7 @@ pub(crate) fn apercu_depot_dpae(ctx: &Contexte, fichier: &Path) -> R<ApercuDpae>
 /// ecriture a dit (ce que deux engagements disent pareil se dit une fois) ; les encarts de la boite et sa phrase.
 fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
     let compagnie = &variables_de_la_compagnie(&ctx.lu);
-    let (fichier, dit) = designee(ctx, compagnie, &d)?;
+    let (fichier, dit) = designee(ctx, compagnie, &d, crate::gestes::depart::DsnPour::Apercu)?;
     let une_fois = |l: Vec<crate::mois::AvisVu>| {
         let mut vus: Vec<crate::mois::AvisVu> = Vec::new();
         l.into_iter().filter(|x| if vus.contains(x) { false } else { vus.push(x.clone()); true }).collect::<Vec<_>>()

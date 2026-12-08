@@ -2578,6 +2578,14 @@ fn engagement_qui_finit(saisie: &VueDuMois, cle: &IdSalarie, nom: &str, mois: Mo
     finissent.into_iter().next().ok_or_else(|| refus(format!("{} n'a aucun contrat qui se termine en {}.", nom, mois.libelle(Graphie::Accentuee))))
 }
 
+/// LA PAIE DU MOIS DU SALARIE `cle` S'ECRIT a la fabrication des papiers de la fin de son contrat, comme a celle de ses
+/// bulletins : ils se fabriquent depuis la paie ecrite (`engagement::etats::ecrire_les_paies_du_mois`), dans le
+/// brouillon du geste, que celui-ci pose une fois ses refus passes.
+fn ecrire_ses_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cle: &IdSalarie) -> R<()> {
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    engagement::etats::ecrire_les_paies_du_mois(ctx, compagnie, mois, &departs, &|v| v.objet().carte().salarie.as_ref() == Some(cle))
+}
+
 /// La paie validee de l'engagement de rang `rang` (`paies` : celles de `validees`, au meme rang que sa saisie).
 fn paie_de_l_engagement(paies: &[Paie], rang: RangDansLeMois, cle: &IdSalarie, nom: &str, mois: Mois) -> R<Paie> {
     rang.dans(paies)
@@ -2587,17 +2595,22 @@ fn paie_de_l_engagement(paies: &[Paie], rang: RangDansLeMois, cle: &IdSalarie, n
 }
 
 /// `fin-contrat-documents` : le certificat de travail et le recu pour solde de tout compte (`documents::fin_de_contrat`)
-/// de l'engagement du salarie qui finit ce mois.
+/// de l'engagement du salarie qui finit ce mois, depuis sa paie ecrite (`ecrire_ses_paies`) ; un refus n'ecrit rien.
 fn fin_contrat_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeFinContratDocuments) -> R<ReponsePapiers> {
     let mois = c.mois;
-    let (saisie, paies) = validees(ctx, compagnie, mois)?;
     let cle = cle_du_nom(ctx, &c.salarie)?;
+    let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
+    ecrire_ses_paies(ctx, compagnie, mois, &cle)?;
+    let (saisie, paies) = validees(ctx, compagnie, mois)?;
     let (rang, _, _) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), mois)?;
     let p = paie_de_l_engagement(&paies, rang, &cle, c.salarie.as_str(), mois)?;
     let date = constitue_le(ctx, c.le);
     // Les sorties du mois, par leur porte : chaque papier s'y range dans le dossier de sa sorte (`fin_de_contrat::ecrire`).
     let (dossier, [certificat, recu]) =
         documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|d| Ok((d.to_path_buf(), documents::fin_de_contrat::ecrire(ctx, &p, date, d)?)))?;
+    if let Some(b) = brouillon {
+        b.ecrire()?;
+    }
     let rendu = |f: &std::path::Path| documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, f);
     Ok(ReponsePapiers {
         phrase: socle::phrase!("Écrits pour {} : le certificat de travail et le reçu pour solde de tout compte.", crate::nom_a_l_ecran(&p.salarie, &cle)),
@@ -2653,8 +2666,13 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let remplace = c.remplace;
     let mode = MODE_DU_FICHIER;
 
-    let (saisie, paies) = validees(ctx, compagnie, mois)?;
     let cle = cle_du_nom(ctx, &c.salarie)?;
+    // Il se fabrique depuis la paie ecrite (`ecrire_ses_paies`) ; refait pour se lire, il lit celle qui l'est.
+    let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
+    if !refaire {
+        ecrire_ses_paies(ctx, compagnie, mois, &cle)?;
+    }
+    let (saisie, paies) = validees(ctx, compagnie, mois)?;
     let (rang, e, contrat) = engagement_qui_finit(&saisie, &cle, salarie, mois)?;
     let fin = fin_de_contrat_declaree(ctx, &e, &contrat, mois)?;
     if remplace.is_none() && !refaire {
@@ -2693,6 +2711,9 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     // Il se note au journal des pieces ecrites une fois range (en vrac, ou dans l'archive de l'exercice), avec ce que son
     // en-tete porte.
     compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&cible), None, None, Some(trace))?;
+    if let Some(b) = brouillon {
+        b.ecrire()?;
+    }
     let cible = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &cible)?;
     let preavis = declarations::fctu::libelle_preavis(fin.type_preavis)?;
     Ok(ReponseSignalementFin {

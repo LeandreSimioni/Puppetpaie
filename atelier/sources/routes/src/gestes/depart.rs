@@ -1,8 +1,9 @@
 //! CE QUI PART SE FABRIQUE A SON DEPART, depuis l'engagement valide (`engagement::etats::validees_du_mois`) :
 //!
-//! - la DSN du mois, quand on la depose (`fabriquer_dsn`, que la route `depot-apercu` appelle) : des qu'un engagement du mois est
-//!   valide, sans attendre ni DPAE ni contrat ; les paies valides du mois qui ne sont pas encore a l'encre s'y ecrivent
-//!   d'abord, avec les chiffres du jour (`engagement::etats::ecrire_a_l_encre`). Le moteur dit si c'est un depot initial ou un annule-et-remplace ; apres la
+//! - la DSN du mois, quand on la depose (`fabriquer_dsn`, que la route `depot-apercu` appelle aussi, pour la montrer) : des
+//!   qu'un engagement du mois est valide, sans attendre ni DPAE ni contrat ; a son depot, les paies valides du mois qui ne
+//!   sont pas encore ecrites s'ecrivent d'abord, avec les chiffres du jour (`engagement::etats::ecrire_les_paies_du_mois`) ;
+//!   son apercu les calcule sans les ecrire (`DsnPour`). Le moteur dit si c'est un depot initial ou un annule-et-remplace ; apres la
 //!   veille de l'echeance, un mois deja declare ne se redepose plus (`AnnuleRemplaceHorsDelai`, cahier technique DSN
 //!   §1.4.2) : sa correction part dans la DSN d'un mois suivant (`produire_regularisations::regularisations_pour`) ;
 //! - le bulletin et le certificat Conges Spectacles, quand les documents partent au salarie (`fabriquer_documents`, la
@@ -538,8 +539,8 @@ fn pas_avant(ctx: &Contexte, mois: Mois) -> R<()> {
 ///
 /// Refus : un mois de l'ancien logiciel, sa DSN importee ou non (`import::mois::refuser_la_dsn_de_l_ancien_logiciel`) ;
 /// un mois dont aucun engagement n'est valide alors qu'il en a (rien ne part d'un engagement en saisie) ; un mois
-/// deja declare dont l'annule-et-remplace n'est plus admis.
-pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, qui: &str) -> R<DsnFabriquee> {
+/// deja declare dont l'annule-et-remplace n'est plus admis. Un refus n'ecrit aucune paie.
+pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, qui: &str, pour: DsnPour) -> R<DsnFabriquee> {
     let mois = le_mois;
     import::mois::refuser_la_dsn_de_l_ancien_logiciel(ctx, compagnie, mois)?;
     let _verrou = documents::ecrire_documents::prendre_le_verrou(ctx, qui)?;
@@ -567,8 +568,16 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             mois.libelle(Graphie::Accentuee)
         )));
     }
-    // LES CHIFFRES DU MOIS S'ECRIVENT A L'ENCRE, juste avant sa DSN : celle-ci se fabrique depuis les paies ecrites.
-    engagement::etats::ecrire_a_l_encre(ctx, compagnie, mois, &departs)?;
+    // LA PAIE DU MOIS S'ECRIT A SON DEPOT, juste avant sa DSN, qui se fabrique depuis les paies ecrites ; dans le brouillon
+    // du geste, pose une fois la DSN ecrite : un refus n'ecrit aucune paie. Son apercu les calcule sans les ecrire.
+    let brouillon = match pour {
+        DsnPour::Depot => {
+            let b = engagement::stock::Brouillon::au_besoin(&ctx.racine);
+            engagement::etats::ecrire_les_paies_du_mois(ctx, compagnie, mois, &departs, &|_| true)?;
+            b
+        }
+        DsnPour::Apercu => None,
+    };
     let lu = Lu::du_mois(ctx, compagnie, mois)?;
     let paies = &lu.paies;
     avertissements.extend(sans_taux_recu(ctx, paies.iter())?.into_iter().map(avertissement));
@@ -612,7 +621,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     }
     let etiq = le_mois.etiquette();
     // Elle s'ecrit dans les sorties du mois, par leur porte (une annee close a deja refuse plus haut).
-    documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, le_mois)?.ecrire(|sorties| {
+    let fabriquee = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, le_mois)?.ecrire(|sorties| {
     let sortie = documents::PieceDuMois::Dsn.dossier().sous(sorties);
 
     // LES CORRECTIONS DES MOIS DEJA DECLARES : la DSN de ce mois les porte, datees de leur mois d'origine.
@@ -712,7 +721,19 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         }
     }
     Ok(DsnFabriquee { fichiers, avertissements })
-    })
+    })?;
+    if let Some(b) = brouillon {
+        b.ecrire()?;
+    }
+    Ok(fabriquee)
+}
+
+/// POUR QUOI LA DSN D'UN MOIS SE FABRIQUE (`fabriquer_dsn`) : son depot (la route `deposer`, l'horloge), ou la paie du
+/// mois s'ecrit d'abord ; ou son apercu (la route `depot-apercu`), qui la montre sans ecrire aucune paie.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DsnPour {
+    Depot,
+    Apercu,
 }
 
 // ------------------------------------------------------------- les documents, a leur envoi
@@ -894,9 +915,10 @@ fn exiges_des_bulletins<'a>(ent: &droit::fiche::ChampsEntreprise, paies: impl It
 
 pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cles: &[IdSalarie], qui: &str) -> R<DocumentsFabriques> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    // LES CHIFFRES DU MOIS S'ECRIVENT A L'ENCRE a l'edition de ses bulletins, comme avant sa DSN : le bulletin remis et la
-    // DSN disent la meme paie.
-    engagement::etats::ecrire_a_l_encre(ctx, compagnie, mois, &departs)?;
+    // LA PAIE DU MOIS S'ECRIT A LA FABRICATION DE SES BULLETINS, comme a sa DSN : le bulletin remis et la DSN disent la
+    // meme paie. Dans le brouillon du geste, pose une fois les documents fabriques : un refus n'ecrit aucune paie.
+    let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
+    engagement::etats::ecrire_les_paies_du_mois(ctx, compagnie, mois, &departs, &|_| true)?;
     let validees = engagement::etats::validees_du_mois(ctx, compagnie, mois, &departs)?;
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
     if let Some((_, paies)) = &validees {
@@ -910,6 +932,9 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
     let mut paies: Vec<_> = validees.into_iter().flat_map(|(_, p)| p).collect();
     paies.extend(engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)?);
     if paies.is_empty() {
+        if let Some(b) = brouillon {
+            b.ecrire()?;
+        }
         return Ok(faits);
     }
     faits.avertissements.extend(sans_taux_recu(ctx, paies.iter().filter(|p| cles.contains(&p.salarie.id)))?);
@@ -918,7 +943,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
     let etiq = mois.etiquette();
     // Ils s'ecrivent dans les sorties du mois, par leur porte (en vrac, ou dans l'archive de l'exercice d'une annee
     // close : ce qui y est deja ne se refait pas, ce qui est neuf y entre).
-    documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|sortie| {
+    let faits = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|sortie| {
     let dossier = documents::PieceDuMois::Bulletin.dossier().sous(sortie);
     std::fs::create_dir_all(&dossier).map_err(|e| os(&dossier, e))?;
     let part = |p: &Paie| cles.contains(&p.salarie.id);
@@ -1019,7 +1044,11 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
         })
         .collect::<R<_>>()?;
     Ok(faits)
-    })
+    })?;
+    if let Some(b) = brouillon {
+        b.ecrire()?;
+    }
+    Ok(faits)
 }
 
 /// Ce qu'un envoi de documents imprime : les paies du mois, au meme rang le numero de bulletin de chacune (`None` : elle

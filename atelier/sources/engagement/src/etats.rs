@@ -27,14 +27,18 @@
 //! calcule) ne la refait d'elle-meme : pour la changer, on rouvre l'engagement (`modifier`) et on le revalide. Un
 //! engagement en saisie n'entre nulle part (« En brouillon elle rentre nulle part »).
 //!
-//! VALIDER, C'EST VALIDER L'ENGAGEMENT ET TOUS SES MOIS, une fois (Leandre, 08/12/2026 : « le livre c'est
-//! l'engagement […] il a des chapitres mois par mois »). La validation ecrit a l'encre la paie de chaque mois qu'il
-//! couvre jusqu'au present (`paies_a_valider`) ; un mois d'apres, qu'on ne connait pas encore (le bareme du 1er janvier,
-//! le taux de prelevement), est valide sans encre : il se lit calcule avec les chiffres du jour, en memoire, sans rien
-//! ecrire (`Valide::paie`, `validees_du_mois`), et s'ecrit a l'encre au geste qui fabrique la DSN de son mois
-//! (`ecrire_a_l_encre`). Une paie a l'encre se lit telle qu'elle est ecrite.
+//! VALIDER, C'EST VALIDER L'ENGAGEMENT ET SES MOIS (SES CHAPITRES), une fois (Leandre, 08/12/2026 : « le livre c'est
+//! l'engagement […] il a des chapitres mois par mois »). Ses chapitres vont jusqu'a sa fin, sans depasser douze mois
+//! devant le geste qui les donne (`stock::Validation::chapitres_jusqu_a`) : la validation, douze mois apres le mois
+//! valide ; la fabrication des bulletins d'un mois, douze mois apres lui, pour chaque engagement en cours
+//! (`prolonger_les_chapitres`). Au-dela, l'engagement ne touche aucun mois (`stock::Objet::couvre`).
+//! La validation ecrit la paie de chaque mois qu'il couvre jusqu'au present (`paies_a_valider`) ; un chapitre pas encore
+//! ecrit se lit calcule avec les chiffres du jour, en memoire, sans rien ecrire (`Valide::paie`, `validees_du_mois`), et
+//! sa paie s'ecrit a la fabrication des documents de son mois : ses bulletins, sa DSN (`ecrire_les_paies_du_mois`). Une
+//! paie ecrite se lit telle qu'elle est ecrite, et une revalidation la garde ou la refait, jamais ne l'efface tant que son
+//! mois est un chapitre de l'engagement.
 //! Ce qu'une paie lit d'un autre mois (le compteur de conges que la paie d'avant tient pour elle) se lit tel qu'il est
-//! ecrit ; une validation qui refait un mois remet a jour le report des paies parties qui le suivent (`reporter`).
+//! ecrit ; une validation qui refait un mois remet a jour le report des paies ecrites qui le suivent (`reporter`).
 //!
 //! MODIFIER UN ENGAGEMENT VALIDE se fait d'un geste, dans une seule ecriture de la route : il repasse en saisie
 //! (`modifier`), sa validation mise de cote (`precedente`), prend sa saisie nouvelle (`stock::poser_la_saisie`) et se
@@ -83,7 +87,7 @@ fn ses_papiers<'a>(o: &Objet, departs: &'a Departs) -> &'a [Papier] {
 }
 
 /// LE MOIS DU PRESENT : celui de l'horloge (`Contexte::aujourdhui` : la date du geste, la veille ou le jour). La
-/// validation n'ecrit a l'encre aucun mois d'apres lui (`paies_a_valider`).
+/// validation n'ecrit la paie d'aucun mois d'apres lui (`paies_a_valider`).
 pub fn mois_present(ctx: &Contexte) -> Mois {
     ctx.aujourdhui.mois_civil()
 }
@@ -183,9 +187,9 @@ impl Valide {
         }
     }
 
-    /// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE : ce que lit ce qui fabrique un document. A l'encre, telle qu'elle est
-    /// ecrite ; un mois valide sans encre (d'apres le present a la validation, `paies_a_valider`), calculee avec les
-    /// chiffres du jour, sans rien ecrire (Leandre, 08/12/2026 : « Ça me paraît bizarre qu'on réouvre le mois et qu'il
+    /// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE : ce que lit ce qui fabrique un document. Ecrite, telle qu'elle est
+    /// ecrite ; un chapitre dont la paie n'est pas encore ecrite (`paies_a_valider`, `ecrire_les_paies_du_mois`),
+    /// calculee avec les chiffres du jour, sans rien ecrire (Leandre, 08/12/2026 : « Ça me paraît bizarre qu'on réouvre le mois et qu'il
     /// soit périmé »). `data` : la saisie du mois (`Stock::vue_du_mois`), `i` : le rang de l'engagement dans cette saisie.
     pub fn paie(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, i: RangDansLeMois) -> R<Paie> {
         socle::compteurs::compter(socle::compteurs::Compteur::PaiesValideesRelues);
@@ -363,9 +367,9 @@ pub fn paie_ecrite_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &crat
 }
 
 /// CE QUI PEUT PARTIR DE `mois` : sa saisie reduite aux engagements valides (dans l'ordre de l'ecran), et la paie ecrite
-/// de chacun, au meme rang. Un engagement en saisie n'y est pas : aucun document ne part de lui. Un mois valide sans
-/// encre (`paies_a_valider`) : la paie de chaque engagement valide s'y calcule avec les chiffres du jour, sans s'ecrire ;
-/// elle s'ecrit a l'encre a la DSN de son mois (`ecrire_a_l_encre`). `None` : aucune saisie.
+/// de chacun, au meme rang. Un engagement en saisie n'y est pas : aucun document ne part de lui. Un engagement valide
+/// dont la paie du mois n'est pas encore ecrite : elle s'y calcule avec les chiffres du jour, sans s'ecrire ; elle
+/// s'ecrit a la fabrication des documents de son mois (`ecrire_les_paies_du_mois`). `None` : aucune saisie.
 pub fn validees_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>)>> {
     validees_du_mois_parmi(ctx, compagnie, mois, departs, &|_| true)
 }
@@ -376,27 +380,28 @@ pub fn validees_du_mois_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     Ok(validees_lues(ctx, compagnie, mois, departs, garder, Lire::TouteLaPaie)?.map(|(data, paies, _)| (data, paies)))
 }
 
-/// LES CHIFFRES DE `mois` S'ECRIVENT A L'ENCRE, au geste qui fabrique sa DSN, juste avant elle (Leandre, 08/12/2026) :
-/// la paie de chaque engagement valide du mois qui n'est pas encore ecrite se calcule avec les chiffres du jour, d'un
-/// calcul du mois, et s'ecrit ; une paie deja a l'encre ne bouge pas. Une marche, jamais une lecture. Refus : une paie qui
-/// ne se calcule pas ; rien n'est ecrit.
-pub fn ecrire_a_l_encre(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs) -> R<()> {
+/// ECRIRE LA PAIE DU MOIS : a la fabrication des documents de `mois` (ses bulletins, sa DSN, les papiers d'une fin de
+/// contrat), la paie de chaque engagement valide du mois que `garder` retient et qui n'est pas encore ecrite se calcule
+/// avec les chiffres du jour, d'un calcul du mois, et s'ecrit (Leandre, 08/12/2026 : « Validé elle rentre dans le
+/// mois ») ; une paie deja ecrite ne bouge pas. Une marche, jamais une lecture : elle s'ecrit dans le brouillon du geste
+/// qui l'appelle, qui ne le pose qu'une fois ses refus passes. Refus : une paie qui ne se calcule pas ; rien n'est ecrit.
+pub fn ecrire_les_paies_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, garder: &dyn Fn(&Valide) -> bool) -> R<()> {
     let etats = tels_qu_ecrits(ctx, mois, departs)?;
-    let mut sans_encre: Vec<(RangDansLeMois, &Objet)> = Vec::new();
+    let mut a_ecrire: Vec<(RangDansLeMois, &Objet)> = Vec::new();
     for (i, e) in RangDansLeMois::de_chacun(&etats) {
-        if let Some(v) = e.valide() {
+        if let Some(v) = e.valide().filter(|v| garder(v)) {
             if v.paie_ecrite(&ctx.racine, mois)?.is_none() {
-                sans_encre.push((i, &v.objet));
+                a_ecrire.push((i, &v.objet));
             }
         }
     }
-    if sans_encre.is_empty() {
+    if a_ecrire.is_empty() {
         return Ok(());
     }
-    let rangs: Vec<RangDansLeMois> = sans_encre.iter().map(|(i, _)| *i).collect();
+    let rangs: Vec<RangDansLeMois> = a_ecrire.iter().map(|(i, _)| *i).collect();
     let paies = calculer_les_rangs(ctx, compagnie, mois, &rangs)?;
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
-    for ((_, o), p) in sans_encre.into_iter().zip(paies) {
+    for ((_, o), p) in a_ecrire.into_iter().zip(paies) {
         crate::paies::poser(&ctx.racine, o, mois, Some(p))?;
     }
     if let Some(b) = brouillon {
@@ -426,7 +431,7 @@ fn validees_lues(
     let mut gardes = Vec::new();
     let mut paies = Vec::new();
     let mut de_cote = Vec::new();
-    // Les engagements valides du mois sans encre : leurs paies se calculent ici, d'un calcul du mois, sans s'ecrire.
+    // Les engagements valides du mois sans paie ecrite : leurs paies se calculent ici, d'un calcul du mois, sans s'ecrire.
     let mut a_venir: Vec<RangDansLeMois> = Vec::new();
     for (i, e) in RangDansLeMois::de_chacun(&etats) {
         if e.valide().is_some_and(garder) && e.paie_ecrite(&ctx.racine, mois)?.is_none() {
@@ -1142,8 +1147,8 @@ pub(crate) fn passe_du_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
     passe
 }
 
-/// LA PAIE DU MOIS DE L'ENGAGEMENT VALIDE `v`, de rang `i` : la paie ecrite, ou, quand son mois est sans encre (la DSN de
-/// ce mois n'est pas faite, `ecrire_a_l_encre`), celle qui se calcule ici, sans s'ecrire (`calculer_les_rangs`).
+/// LA PAIE DU MOIS DE L'ENGAGEMENT VALIDE `v`, de rang `i` : la paie ecrite, ou, quand elle ne l'est pas encore (les
+/// documents de ce mois ne sont pas faits, `ecrire_les_paies_du_mois`), celle qui se calcule ici, sans s'ecrire (`calculer_les_rangs`).
 fn ecrite(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, i: RangDansLeMois, v: &Valide) -> PaieDuValide {
     match v.paie_ecrite(&ctx.racine, mois) {
         Ok(Some(p)) => PaieDuValide::Ecrite(Ok(p)),
@@ -1897,7 +1902,7 @@ pub(crate) fn calculer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &O
 /// mois, `Stock::du_mois`) qui a son salarie et son numero de contrat, la cle de ce qui est parti. La validation
 /// (`calculer_les_rangs`) et l'ecran (`avec_les_paies_ecrites`) la lisent par ce seul chemin. Une carte validee porte
 /// toujours son numero, et son engagement est parmi les objets du mois : l'un ou l'autre qui manque se refuse. Celle dont
-/// l'engagement n'a pas de paie ecrite du mois (un mois sans encre) n'en a pas : son taux se lit du bareme.
+/// l'engagement n'a pas encore de paie ecrite du mois n'en a pas : son taux se lit du bareme.
 pub(crate) fn poser_les_paies_ecrites(racine: &Path, mois: Mois, objets: &[Objet], cartes: &mut [Carte], garder: impl Fn(&Carte) -> bool) -> R<()> {
     for e in cartes.iter_mut() {
         if e.valide.is_none() || !garder(e) {
