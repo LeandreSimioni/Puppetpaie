@@ -1129,7 +1129,7 @@ pub const RUBRIQUES_COMPAGNIE: socle::fichiers::CheminRelatif = socle::fichiers:
 /// construit la premiere fois qu'un jour d'elle est demande, et garde son catalogue ou son refus pour le geste. L'epoque 0
 /// vaut jusqu'au premier de ces jours (`debuts`), l'epoque `i` a partir du `i`-ieme. Un catalogue demande a un jour
 /// (`au`) note la feuille de la compagnie au registre d'un calcul suivi ; les rubriques livrees sont rangees dans le
-/// programme : rien a noter. Le calcul d'un mois le recoit de sa porte (`engagement::variables::VariablesDeLaCompagnie`).
+/// programme : rien a noter. Le calcul d'un mois le recoit du `Contexte` (`LuDeLaCompagnie::catalogues`).
 pub struct Catalogues {
     racine: PathBuf,
     lues: Arc<Lues>,
@@ -1169,7 +1169,7 @@ impl Catalogues {
     /// CE CATALOGUE DIT-IL LES MEMES RUBRIQUES QUE `autre` ? La meme compagnie, et les memes rubriques ecrites : les
     /// rubriques livrees sont celles du programme. Il ne lit rien.
     pub fn dit_les_memes(&self, autre: &Catalogues) -> bool {
-        self.racine == autre.racine && self.lues == autre.lues
+        self.racine == autre.racine && (Arc::ptr_eq(&self.lues, &autre.lues) || self.lues == autre.lues)
     }
 
     /// Le catalogue de l'epoque de `jour`, construit a un jour de cette epoque (`jour` lui-meme pour la premiere, son
