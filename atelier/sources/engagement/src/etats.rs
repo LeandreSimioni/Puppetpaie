@@ -3754,6 +3754,18 @@ pub fn paie_ecrite_relue(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: 
     relire::paie_sur_ses_fiches(ctx, compagnie, eng, &ecrite.paie, &ecrite.fiches).map(Some)
 }
 
+/// LA PAIE DE `mois` DE LA VERSION `version` DE `o` QUI NE L'A PAS ECRITE (ce mois n'etait pas encore un chapitre ecrit
+/// quand elle a ete remplacee) : comme tout chapitre dont la paie n'est pas ecrite, elle se lit calculee avec les
+/// chiffres du jour, depuis la saisie de cette version et elle seule, sans rien ecrire (`Valide::paie`). `None` si cette
+/// version ne touche pas ce mois.
+pub fn paie_calculee_de_la_version(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, version: stock::Version, mois: Mois) -> R<Option<Paie>> {
+    let Some(vue) = vue_de_la_version(o, version, mois, &ctx.lu.catalogues)? else { return Ok(None) };
+    let ctx = &ctx.du_mois(mois)?;
+    let taux_cachet = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?.and_then(|d| d.taux_cachet);
+    let data = crate::saisie::VueDuMois { mois, taux_cachet, engagements: vec![vue] };
+    Ok(crate::charger_donnees(ctx, compagnie, &data, crate::LectureDesCartes::Saisie)?.paies.pop())
+}
+
 /// LA PAIE DECLAREE de `mois` : celle que la version sur laquelle la derniere DSN qui a declare ce mois est partie a
 /// ecrite (`paie_de_la_version`) (regle 4 : ce qui est declare se lit, il ne se recalcule pas) ; `None` si aucune DSN
 /// n'a declare ce mois pour l'engagement `o`.

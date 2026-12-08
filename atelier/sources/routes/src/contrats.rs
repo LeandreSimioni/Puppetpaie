@@ -1994,6 +1994,8 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     let vals = documents::avenant::valeurs_de_la_paie(ctx, &ent, p, numero_porte)?;
     // L'ancien texte s'ecrit du modele avec les valeurs de la version partie, au mois compare (ou, pour un contrat sans
     // terme dont cette version n'avait pas encore ecrit ce mois, a son dernier mois d'avant : ses termes s'y reconduisent).
+    // Une version qui n'a ecrit aucun de ces mois (validee avant le mois de son contrat, puis modifiee) n'a pas de paie
+    // ecrite : son chapitre se lit calcule, depuis sa saisie (`etats::paie_calculee_de_la_version`).
     let ancienne = match passee {
         Some(x) => {
             let o = siens.objet();
@@ -2006,7 +2008,10 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
                     break;
                 }
             }
-            trouvee
+            match trouvee {
+                Some(p) => Some(p),
+                None => engagement::etats::paie_calculee_de_la_version(ctx, compagnie, o, x, mois_compare)?,
+            }
         }
         None => None,
     };
