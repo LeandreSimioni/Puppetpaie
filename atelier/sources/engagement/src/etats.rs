@@ -1568,6 +1568,20 @@ impl LuDUnMois {
         empreinte_des_paies(&paies, versements)
     }
 
+    /// CE QUE VAUT LA LECTURE DE SES PAIES VALIDEES (`paies <mois> <salarie>`), sans qu'aucune ne la ferme : quand toutes se
+    /// lisent, l'empreinte de `retenus_valides` ; sinon, celle de chacune telle qu'elle est, sa paie ou son refus. Elle
+    /// tient tant que rien ne change, et casse des qu'une de ces paies change, qu'elle se lise ou non.
+    fn empreinte_des_valides(&self) -> R<socle::fichiers::Empreinte> {
+        let (_, valides) = self.engagements.as_ref().map_err(Clone::clone)?;
+        let paies: Vec<R<Arc<PaieEcrite>>> = valides.iter().map(|(_, _, e)| e.paie()).collect();
+        if paies.iter().all(Result::is_ok) {
+            return empreinte_des_paies(&paies.into_iter().collect::<R<Vec<_>>>()?, &[]);
+        }
+        let lues: Vec<Result<(&FormeDePaie<Avis>, &Option<crate::conges::Avant>), String>> =
+            paies.iter().map(|p| p.as_ref().map(|p| (&p.paie, &p.conges_avant)).map_err(|e| e.en_lignes())).collect();
+        Ok(socle::fichiers::Empreinte::des_octets(socle::ecriture::json_en_ligne(&lues).as_bytes()))
+    }
+
     /// Ce que la lecture `lecture` des `retenus` note au registre du calcul qui la lit : leur empreinte, sauf d'un mois
     /// sans saisie ni versement retenu.
     fn notes(&self, lecture: LectureDatee<IdSalarie, droit::missions::LieuDeMission>, retenus: &Retenus) -> R<Vec<(CleLue, ValeurLue)>> {
@@ -1648,17 +1662,17 @@ impl LuDUnMois {
     /// La paie relue de l'engagement `o` (sa place) dans ce mois, telle qu'elle a ete validee, prise au passe du mois
     /// (`passe`, ou elle s'est relue une fois), avec ce que note qui la lit (`derniere_paie`) : les cartes de ce salarie
     /// dans la saisie du mois (`saisie <mois> <salarie>`), et ses paies validees du mois (`paies <mois> <salarie>`), qu'une
-    /// paie recalculee change sans que la saisie change. Seule la paie de `o` refuse : quand une autre paie du salarie
-    /// ce mois ne se lit pas, ses paies du mois n'ont pas d'empreinte, et la note se prend a ce qui se lit (la saisie).
+    /// paie recalculee change sans que la saisie change. Seule la paie de `o` refuse : une autre paie du salarie ce mois
+    /// qui ne se lit pas compte dans la note par son refus (`empreinte_des_valides`).
     fn relue_de(&self, passe: &crate::variables::PasseDUnMois, o: &Objet) -> R<Option<(Paie, Vec<(CleLue, ValeurLue)>)>> {
         let (saisie, valides) = self.engagements.as_ref().map_err(Clone::clone)?;
         let saisie = saisie.as_ref().ok_or_else(|| socle::echec::paie_illisible("engagements"))?;
         let Some((i, _, _)) = valides.iter().find(|(_, v, _)| v.objet().place == o.place) else { return Ok(None) };
         let paie = passe.relues.get(i).cloned().ok_or_else(|| refus("la relecture du mois n'a pas cette paie"))??;
-        let mut notes = vec![(stock::cle_de_saisie(self.mois, Some(&self.salarie)), ValeurLue::Saisie(stock::empreinte_de_saisie(&saisie.0, Some(&self.salarie))))];
-        if let Ok(retenus) = self.retenus_valides() {
-            notes.extend(self.notes(LectureDatee::Paies { mois: self.mois, salarie: self.salarie.clone() }, &retenus)?);
-        }
+        let notes = vec![
+            (stock::cle_de_saisie(self.mois, Some(&self.salarie)), ValeurLue::Saisie(stock::empreinte_de_saisie(&saisie.0, Some(&self.salarie)))),
+            (CleLue::Datee(LectureDatee::Paies { mois: self.mois, salarie: self.salarie.clone() }), ValeurLue::Empreinte(self.empreinte_des_valides()?)),
+        ];
         Ok(Some((paie, notes)))
     }
 }
@@ -1788,12 +1802,12 @@ pub fn phrase_deja_payee_ici(mois: Mois, de: Option<&str>, g: Graphie) -> String
 }
 
 /// L'empreinte des paies validees de `mois` telles qu'un calcul les lit (`variables::VariablesDUnePaie::validees`) : celles du salarie `salarie`
-/// (la cle de sa fiche), ou toutes avec `None` (ce que la DSN du mois declare) ; ce qui ne se lit pas se refuse.
+/// (la cle de sa fiche), une paie qui ne se lit pas comptant par son refus (`LuDUnMois::empreinte_des_valides`), ou
+/// toutes avec `None` (ce que la DSN du mois declare), ou ce qui ne se lit pas se refuse.
 pub fn empreinte_des_paies_validees(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: Option<&IdSalarie>) -> R<socle::fichiers::Empreinte> {
     match salarie {
         Some(s) => {
-            let lu = lu_du_mois(ctx, compagnie, mois, s)?;
-            lu.empreinte(&lu.retenus_valides()?)
+            lu_du_mois(ctx, compagnie, mois, s)?.empreinte_des_valides()
         }
         None => empreinte_des_paies(&leurs_paies(ctx, compagnie, mois, &engagements_valides_du_mois(&*stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, mois, None, EN_VALIDATION.with(|e| e.borrow().0.clone()).as_deref())?)?, &[]),
     }
