@@ -1569,16 +1569,17 @@ impl LuDUnMois {
     }
 
     /// CE QUE VAUT LA LECTURE DE SES PAIES VALIDEES (`paies <mois> <salarie>`), sans qu'aucune ne la ferme : quand toutes se
-    /// lisent, l'empreinte de `retenus_valides` ; sinon, celle de chacune telle qu'elle est, sa paie ou son refus. Elle
-    /// tient tant que rien ne change, et casse des qu'une de ces paies change, qu'elle se lise ou non.
+    /// lisent, l'empreinte de `retenus_valides` ; sinon, celle de chacune telle qu'elle est, sa paie ou la phrase de son
+    /// refus (pas ce qu'il porte a part : le chemin d'un fichier change quand la compagnie change de dossier). Elle tient
+    /// tant que rien ne change, et casse des qu'une de ces paies change, qu'elle se lise ou non.
     fn empreinte_des_valides(&self) -> R<socle::fichiers::Empreinte> {
         let (_, valides) = self.engagements.as_ref().map_err(Clone::clone)?;
         let paies: Vec<R<Arc<PaieEcrite>>> = valides.iter().map(|(_, _, e)| e.paie()).collect();
         if paies.iter().all(Result::is_ok) {
             return empreinte_des_paies(&paies.into_iter().collect::<R<Vec<_>>>()?, &[]);
         }
-        let lues: Vec<Result<(&FormeDePaie<Avis>, &Option<crate::conges::Avant>), String>> =
-            paies.iter().map(|p| p.as_ref().map(|p| (&p.paie, &p.conges_avant)).map_err(|e| e.en_lignes())).collect();
+        let lues: Vec<Result<(&FormeDePaie<Avis>, &Option<crate::conges::Avant>), &str>> =
+            paies.iter().map(|p| p.as_ref().map(|p| (&p.paie, &p.conges_avant)).map_err(|e| e.phrase.as_str())).collect();
         Ok(socle::fichiers::Empreinte::des_octets(socle::ecriture::json_en_ligne(&lues).as_bytes()))
     }
 

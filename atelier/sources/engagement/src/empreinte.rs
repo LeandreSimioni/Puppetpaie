@@ -68,8 +68,10 @@ pub(crate) fn suivre<T>(ctx: &Contexte, f: impl FnOnce() -> R<T>) -> R<(T, BTree
 pub struct Relues(HashMap<(CleLue, ValeurLue), bool>);
 
 /// Les entrees valent-elles encore ce qu'elles valaient ? Chacune est relue sur le disque ; la saisie d'un mois se relit
-/// et se hache ; rien ne se calcule. Une entree qui ne se relit pas (une fiche, une paie, un imprevu illisibles) refuse,
-/// avec sa raison : rien ne dit qu'elle tient, ni qu'elle a change.
+/// et se hache ; rien ne se calcule. Une entree qui ne se relit pas (une fiche, un imprevu illisibles) refuse, avec sa
+/// raison : rien ne dit qu'elle tient, ni qu'elle a change. Les paies validees d'un salarie dans un mois
+/// (`paies <mois> <salarie>`) ne refusent pas pour l'une d'elles : une paie qui ne se lit pas y compte par la phrase de
+/// son refus (`etats::empreinte_des_paies_validees`), et l'entree casse quand elle change.
 pub fn tient(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, entrees: &BTreeMap<CleLue, ValeurLue>, relues: &mut Relues) -> R<bool> {
     for (k, v) in entrees {
         let t = match relues.0.get(&(k.clone(), v.clone())) {
