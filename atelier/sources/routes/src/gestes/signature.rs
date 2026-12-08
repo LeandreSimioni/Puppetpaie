@@ -698,7 +698,6 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     }
     // La version de l'engagement sur laquelle chaque contrat part, lue avant l'envoi.
     let versions = envois::journal::versions_des_contrats(ctx, &contrats)?;
-    let brouillon = ecrire_les_paies_des_contrats(ctx, compagnie, &contrats, &departs)?;
     let mut identifiants: Vec<envoi::IdDeCourriel> = Vec::new();
     crate::envois_en_fond::partir(ctx, || {
         let part = crate::envois_en_fond::CeQuiPartDeLEtape::Contrats(contrats.iter().map(|c| (c.salarie.clone(), c.numero.clone())).collect());
@@ -719,9 +718,6 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         }
     };
     // L'identifiant de chaque message parti, sur chacun de ses contrats : la releve l'ecarte de ses candidats.
-    if let Some(b) = brouillon {
-        b.ecrire()?;
-    }
     for c in contrats.iter_mut() {
         c.message = messages.iter().zip(&identifiants).find(|(m, _)| m.pour == c.salarie).map(|(_, i)| i.clone());
     }
@@ -735,28 +731,6 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     noter(ctx, Ligne::ContratSignature(par_courriel(Some(mois), "interface", true, &en_liste(&partis, ", "), &reponse, detail, Some(versions))))?;
     let avertissements: Vec<String> = if noms_sans.is_empty() { Vec::new() } else { vec![sans_courriel_dit(&noms_sans)] };
     Ok(ContratsEnvoyes { partis, contrats, avertissements })
-}
-
-/// LE CONTRAT EST UN DOCUMENT DU SALARIE (Leandre, 08/12/2026) : quand il part a la signature, la paie de chacun de ses
-/// mois s'ecrit, comme a la fabrication d'un bulletin, par le seul endroit qui ecrit la paie
-/// (`etats::ecrire_les_paies_du_mois`). L'avenant qui le suit relit la paie ecrite de la version partie, telle qu'elle est
-/// partie (`etats::paie_ecrite_relue`). Ses mois : ceux que l'engagement couvre (`Objet::mois_couverts`, jusqu'au mois ou
-/// le contrat part pour un contrat sans terme), depuis le premier du contrat. Elle s'ecrit dans le brouillon rendu, que l'appelant pose une fois le courriel parti :
-/// un envoi qui echoue n'ecrit aucune paie.
-fn ecrire_les_paies_des_contrats(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, contrats: &[ContratParti], departs: &engagement::departs::Departs) -> R<Option<engagement::stock::Brouillon>> {
-    let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
-    let mut faits: HashSet<(IdSalarie, Mois)> = HashSet::new();
-    for c in contrats {
-        let Some(numero) = &c.numero else { continue };
-        let Some(v) = engagement::etats::valide_du_contrat(ctx, &c.salarie, numero)? else { continue };
-        let premier = Mois::du_jour(&c.contrat.debut());
-        for m in v.objet().mois_couverts(c.mois)?.into_iter().filter(|m| *m >= premier) {
-            if faits.insert((c.salarie.clone(), m)) {
-                engagement::etats::ecrire_les_paies_du_mois(ctx, compagnie, m, departs, Some(&c.salarie))?;
-            }
-        }
-    }
-    Ok(brouillon)
 }
 
 /// Ce que la demande de signature et son apercu disent des contrats coches dont le salarie n'a pas de courriel : ils ne
@@ -1340,7 +1314,6 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             c.code = Some(code.clone());
         }
         let versions = envois::journal::versions_des_contrats(ctx, &lignes_contrats)?;
-        let brouillon = ecrire_les_paies_des_contrats(ctx, compagnie, &lignes_contrats, &departs)?;
         let le_mois = Some(mois);
         let mut identifiants: Vec<envoi::IdDeCourriel> = Vec::new();
         crate::envois_en_fond::partir(ctx, || {
@@ -1365,9 +1338,6 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
                 return Err(e.echec);
             }
         };
-        if let Some(b) = brouillon {
-            b.ecrire()?;
-        }
         for c in lignes_contrats.iter_mut() {
             c.message = identifiants.first().cloned();
         }
