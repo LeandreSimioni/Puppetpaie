@@ -2633,9 +2633,9 @@ fn nouvelle_version(racine: &Path, o: &mut Objet, actuelle: &stock::Validation, 
 }
 
 /// « VALIDER L'ENGAGEMENT » : l'engagement de rang `rang` dans l'ecran de `mois` ecrit sa saisie telle qu'elle est, et
-/// ses paies a l'encre, une par mois qu'il couvre jusqu'au present, d'un coup (`paies_a_valider`). Chacune avec son
-/// empreinte, dans le fichier de son mois (`paies`) ; une paie de la validation d'avant dont le mois n'est plus couvert
-/// s'efface. La paie d'un mois dont les documents sont partis se reprend de la validation d'avant (`precedente`) si la
+/// ses paies, une par mois qu'il couvre jusqu'au present, et une par mois d'apres dont la paie etait deja ecrite, d'un
+/// coup (`paies_a_valider`). Chacune avec son empreinte, dans le fichier de son mois (`paies`) ; une paie de la
+/// validation d'avant dont le mois n'est plus couvert s'efface. La paie d'un mois dont les documents sont partis se reprend de la validation d'avant (`precedente`) si la
 /// saisie de son mois n'a pas change. Une validation qui change ce qu'un envoi a emporte fait une version
 /// (`nouvelle_version`) ; une validation qui ne change rien garde le numero. Refus : un mois qui ne se calcule pas ; rien
 /// n'est ecrit : elle s'ecrit dans un brouillon (`stock::Brouillon`), le sien ou celui du geste qui l'a ouvert.
@@ -2667,7 +2667,8 @@ fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     // Les paies de la validation d'avant, sous le numero qu'elle portait.
     let anciennes = if deja.is_some() { crate::paies::presentes(racine, &avant)? } else { BTreeMap::new() };
     let gardees = if precedente.is_some() { anciennes.clone() } else { BTreeMap::new() };
-    let paies = paies_a_valider(ctx, compagnie, &o, mois, &gardees, &siens)?;
+    let ecrits: Vec<Mois> = anciennes.keys().copied().collect();
+    let paies = paies_a_valider(ctx, compagnie, &o, mois, &ecrits, &gardees, &siens)?;
     let saisie = saisie_de(&o);
     // Une validation qui ne change rien garde sa version et la date de celle-ci : la version est la meme.
     let (version, le) = match precedente.as_ref().and_then(|p| Some((p, p.version?))) {
@@ -2698,17 +2699,22 @@ fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     Valide::de(o).ok_or_else(|| refus("validation illisible"))
 }
 
-/// Les paies que la validation de `o` ecrit a l'encre, une par mois qu'il couvre (`Objet::mois_couverts`) jusqu'au
-/// present (`mois_present`) : un mois d'apres n'en a pas, il se lit calcule (`Valide::paie`) et s'ecrit a la DSN de son
-/// mois (`ecrire_a_l_encre`). `anciennes` : celles de la validation qu'elle remplace ; `siens` : ce qui est parti de
-/// l'engagement.
-fn paies_a_valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, mois: Mois, anciennes: &BTreeMap<Mois, PaieEcrite>, siens: &[Depart]) -> R<BTreeMap<Mois, PaieEcrite>> {
+/// Les paies que la validation de `o` ecrit, une par mois qu'il couvre (`Objet::mois_couverts`) jusqu'au present
+/// (`mois_present`), et une par mois d'apres dont la paie est deja ecrite (`anciennes` : les documents de ce mois sont
+/// faits, `ecrire_les_paies_du_mois`) : une paie ecrite ne s'efface pas a la revalidation, elle se garde ou se refait.
+/// Un mois d'apres sans paie ecrite n'en a pas : il se lit calcule (`Valide::paie`). `ecrits` : les mois ou la
+/// validation d'avant a une paie ecrite ; `anciennes` : celles qui se reprennent (la validation qu'elle remplace dit tout
+/// ce qu'un envoi emporte, `a_revalider`) ; `siens` : ce qui est parti de l'engagement.
+fn paies_a_valider(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, mois: Mois, ecrits: &[Mois], anciennes: &BTreeMap<Mois, PaieEcrite>, siens: &[Depart],
+) -> R<BTreeMap<Mois, PaieEcrite>> {
     let mut paies = BTreeMap::new();
     // Chaque mois se calcule sous la validation de `o`, ses mois d'avant tels qu'elle vient de les calculer.
     let mut validation = EnValidation::ouverte(o.place, BTreeMap::new());
     let present = mois_present(ctx);
-    // Un contrat sans terme court jusqu'au present au moins.
-    for m in o.mois_couverts(present.max(mois))?.into_iter().filter(|m| *m <= present) {
+    // Un contrat sans terme court jusqu'au present au moins, et jusqu'a sa derniere paie ecrite.
+    let jusqu_a = ecrits.iter().copied().fold(present.max(mois), Mois::max);
+    for m in o.mois_couverts(jusqu_a)?.into_iter().filter(|m| *m <= present || ecrits.contains(m)) {
         let compagnie = &compagnie.sous(validation.clone());
         let partis = documents_partis(siens, m).is_some();
         let garde = match anciennes.get(&m) {
@@ -2724,16 +2730,17 @@ fn paies_a_valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet
             Some(f) => f.clone(),
             None => {
                 let mut p = calculer(ctx, compagnie, o, m)?;
-                match anciennes.get(&m).filter(|_| partis) {
-                    // Une paie partie, refaite aux memes chiffres : le bulletin parti reste juste, elle garde ses numeros.
+                match anciennes.get(&m) {
+                    // Une paie ecrite, refaite aux memes chiffres : rien ne change, elle garde ses numeros (le bulletin
+                    // parti reste juste).
                     Some(f) if chiffres_egaux(f, &p) => garder_les_numeros(f, &mut p),
                     // Une paie partie, refaite : son bulletin sera un rectificatif de celui qui est parti.
-                    Some(f) => {
+                    Some(f) if partis => {
                         if let Some(parti) = f.bulletin.clone().or_else(|| f.rectifie.clone()) {
                             p.rectifie = Some(parti);
                         }
                     }
-                    None => {}
+                    _ => {}
                 }
                 p
             }
@@ -2781,9 +2788,11 @@ pub enum Revalidation {
     Attend(String, Echec),
 }
 
-/// UN IMPREVU CHANGE APRES LE DEPART DU MOIS (un arret saisi, ses indemnites corrigees, une absence) : chaque engagement
-/// valide de `salarie` dont des documents sont partis se revalide (`valider`), comme une modification, dans son
-/// brouillon. Une paie partie dont les imprevus ont change se refait (`imprevus_tiennent`) : si un chiffre change,
+/// UN IMPREVU CHANGE APRES L'ECRITURE DU MOIS (un arret saisi, ses indemnites corrigees, une absence) : chaque engagement
+/// valide de `salarie` qui a une paie ecrite se revalide (`valider`), comme une modification, dans son brouillon : sa
+/// paie ecrite se refait comme a toute revalidation (`paies_a_valider`), et une paie partie se refait si ses imprevus ont
+/// change (`imprevus_tiennent`). Un mois dont la paie n'est pas ecrite se lit calcule : il voit l'imprevu sans rien
+/// refaire. Si un chiffre d'une paie partie change,
 /// l'engagement prend une version nouvelle, la version d'avant garde ce qui est parti, et l'ecart suit le chemin de
 /// toute correction d'un mois parti (un bulletin rectificatif verse avec une paie suivante ; la DSN du mois tant que
 /// l'annule-et-remplace est admis, sinon la DSN qui porte la correction). Le mois parti ne se redepose pas. Un contrat
@@ -2796,12 +2805,12 @@ pub fn apres_un_imprevu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, sala
         if !o.est_valide() || o.est_non_actif() || o.importe_seul() || o.carte().salarie.as_ref() != Some(salarie) {
             continue;
         }
-        if !ses_departs(&o, departs).iter().any(|d| d.envoi == Envoi::Documents) {
+        let avant = crate::paies::presentes(&ctx.racine, &o)?;
+        if avant.is_empty() {
             continue;
         }
         let mois = o.premier_mois();
         let rang = rang_dans(ctx, &o, mois)?;
-        let avant = crate::paies::presentes(&ctx.racine, &o)?;
         let brouillon = stock::Brouillon::ouvrir(&ctx.racine);
         match valider(ctx, compagnie, mois, rang, departs) {
             Ok(v) => {
@@ -3003,19 +3012,16 @@ pub fn non_actifs_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<NonActif>> {
 }
 
 /// LE REPORT SUIT CE QUI LE PRECEDE, A L'ECRITURE : la validation de l'engagement `o` a refait sa paie de `premier` ;
-/// chaque paie partie de son salarie dans les mois d'apres, jusqu'au present, du plus ancien au plus recent, remet a jour
-/// l'etat qu'elle tient pour le mois suivant (`conges_avant_a_jour`) : un mois fini ne se relit pas, et le premier mois
-/// en cours reprend un etat juste. Une paie qui n'est pas partie reste telle qu'elle est ecrite : on rouvre son
-/// engagement pour la refaire.
+/// chaque paie ecrite de son salarie dans les mois d'apres, du plus ancien au plus recent, remet a jour l'etat qu'elle
+/// tient pour le mois suivant (`conges_avant_a_jour`) : ses chiffres ne bougent pas, et le premier mois qui n'est pas
+/// encore ecrit reprend un etat juste. Une paie dont le mois n'est pas ecrit se lit calculee : elle n'a rien a reporter.
 fn reporter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, premier: Mois, departs: &Departs) -> R<()> {
     let Some(cle) = &o.carte().salarie else { return Ok(()) };
-    let present = mois_present(ctx);
-    for mois in crate::paies::mois_payes(&ctx.racine)?.into_iter().filter(|m| *m > premier && *m <= present) {
+    for mois in crate::paies::mois_payes(&ctx.racine)?.into_iter().filter(|m| *m > premier) {
         let ctx = &ctx.du_mois(mois)?;
         let mut relues = empreinte::Relues::default();
         for e in tels_qu_ecrits(ctx, mois, departs)? {
-            let Etat::Partis(p) = e else { continue };
-            let v = p.valide();
+            let Some(v) = e.valide() else { continue };
             if v.objet.carte().salarie.as_ref() != Some(cle) {
                 continue;
             }
@@ -3029,7 +3035,7 @@ fn reporter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, premi
     Ok(())
 }
 
-/// LE COMPTEUR AVANT LE MOIS D'UNE PAIE PARTIE, a jour des mois d'avant : la paie partie ne bouge pas, mais l'etat
+/// LE COMPTEUR AVANT LE MOIS D'UNE PAIE ECRITE, a jour des mois d'avant : la paie ecrite ne bouge pas, mais l'etat
 /// qu'elle tient pour le mois suivant (`CONGES_AVANT`) suit ce dont il depend (les paies validees des mois qu'il lit,
 /// les fiches). `None` : il tient. Sinon, la paie ecrite avec l'etat refait, et ce qu'il a lu dans son empreinte.
 fn conges_avant_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, ancienne: &PaieEcrite, mois: Mois, relues: &mut empreinte::Relues) -> R<Option<PaieEcrite>> {
