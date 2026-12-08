@@ -845,17 +845,40 @@ fn refus_detaille(phrase: impl Into<String>, cle: Option<&str>, detail: String) 
     refus_avec(phrase, Lieu { cle: cle.map(str::to_string), detail: Some(detail), ..Lieu::default() })
 }
 
+/// LES SEULES CASES QUI DISENT SI LA DEDUCTION FORFAITAIRE SPECIFIQUE VAUT POUR UN SALARIE (`deduction_forfaitaire`) :
+/// la profession et l'accord de sa fiche, l'option de l'employeur, et son nom, que les refus disent (`None` : sa fiche ne
+/// le dit pas).
+pub(crate) struct CasesDeLaDfs {
+    pub(crate) profession: Option<droit::fiche::ProfessionDfs>,
+    pub(crate) accord: Option<AccordDfs>,
+    pub(crate) option: Option<OptionDfs>,
+    pub(crate) qui: Option<String>,
+}
+
+impl CasesDeLaDfs {
+    /// Les cases de la fiche du salarie `sal` et de celle de l'employeur `ent`.
+    pub(crate) fn des_fiches(sal: &ChampsSalarie, ent: &ChampsEntreprise) -> CasesDeLaDfs {
+        CasesDeLaDfs {
+            profession: sal.deduction_forfaitaire.dite().copied(),
+            accord: sal.deduction_forfaitaire_accord.dite().copied(),
+            option: ent.deduction_forfaitaire_option.dite().copied(),
+            qui: sal.nomme(),
+        }
+    }
+}
+
 /// La DFS que la fiche exerce, ou `None`. La decision vit ici (regle 2) : la profession de la fiche salarie
 /// (`deduction_forfaitaire`), l'option de l'employeur (fiche Employeur, `deduction_forfaitaire_option`) et, quand
-/// l'option repose sur chaque salarie, son accord (`deduction_forfaitaire_accord`). Arrete du 4 septembre 2025, art. 9
+/// l'option repose sur chaque salarie, son accord (`deduction_forfaitaire_accord`) : ses seules cases (`CasesDeLaDfs`).
+/// Arrete du 4 septembre 2025, art. 9
 /// (`atelier/reference/sources/dfs/arrete-2025-frais-professionnels/`) ; les professions, l'article 5 de l'annexe IV du
 /// CGI dans sa redaction en vigueur au 31/12/2000 (`atelier/reference/sources/dfs/cgi-annexe4-art5/`) et l'annexe 1 de
 /// l'arrete ; leur taux de l'annee, le bareme (art. 9, II et III). Une section du bareme non marquee verifiee refuse.
-pub(crate) fn deduction_forfaitaire(bar: &Pile, sal: &ChampsSalarie, ent: &ChampsEntreprise) -> R<Option<DfsDuSalarie>> {
-    let Some(profession) = sal.deduction_forfaitaire.dite().copied() else {
+pub(crate) fn deduction_forfaitaire(bar: &Pile, cases: &CasesDeLaDfs) -> R<Option<DfsDuSalarie>> {
+    let Some(profession) = cases.profession else {
         return Ok(None);
     };
-    let qui = crate::qui_de(sal)?;
+    let qui = cases.qui.clone().ok_or_else(|| socle::fichiers::absent("nom"))?;
     let annee = bar.annee;
     let dfs = bar.deduction_forfaitaire.as_ref();
     let professions = dfs.map(|d| &d.professions);
@@ -879,7 +902,7 @@ taux et les frais que l'annexe 2 de l'arrete laisse hors de l'assiette : choisir
     };
     let dfs = dfs.ok_or_else(|| socle::echec::cle("Le barème de l'année ne porte pas la déduction forfaitaire spécifique : le signaler au développeur.", "deduction_forfaitaire"))?;
     // L'option de l'employeur, et l'accord qu'elle demande.
-    match ent.deduction_forfaitaire_option.dite() {
+    match cases.option {
         None => {
             return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeductionForfaitaireOption).refus(
                 socle::echec::Classe::Refuse,
@@ -893,7 +916,7 @@ n'est calcule.",
             ))
         }
         Some(OptionDfs::AccordCollectif | OptionDfs::AccordCse) => {}
-        Some(OptionDfs::AccordIndividuel) => match sal.deduction_forfaitaire_accord.dite() {
+        Some(OptionDfs::AccordIndividuel) => match cases.accord {
             Some(AccordDfs::Contrat | AccordDfs::ConsentementAnnuel) => {}
             Some(AccordDfs::Refus) => return Ok(None),
             None => {
@@ -1688,7 +1711,7 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
     // La deduction forfaitaire specifique que la fiche exerce (`deduction_forfaitaire`), et les remboursements de frais
     // qu'elle reintegre dans l'assiette avant l'abattement (`dfs_applicable`) : l'abattement porte sur eux (7.5 bis), et
     // l'assiette du chomage, prise avant l'abattement, les compte (7.6).
-    let dfs_du_salarie = match deduction_forfaitaire(&bar, &sal, &ctx.entreprise)? {
+    let dfs_du_salarie = match deduction_forfaitaire(&bar, &CasesDeLaDfs::des_fiches(&sal, &ctx.entreprise))? {
         Some(o) => {
             let reintegres = dfs_applicable(eng, &nat, &o, &lb, &sal, ctx.lu.catalogues()?, &ctx.lue_au)?;
             Some((o, reintegres))

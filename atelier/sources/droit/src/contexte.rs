@@ -2009,10 +2009,13 @@ PSS_H_METROP).",
     /// La fiche dont la cle est `cle`, sans rien chercher d'approchant. Refus : aucune fiche n'a cette cle, une fiche que
     /// la compagnie n'a pas (`Classe::Manque`).
     pub fn fiche_de(&self, cle: &IdSalarie) -> R<FicheSalarie> {
-        self.salaries
-            .get(cle)
-            .cloned()
-            .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarie inconnu : {}.", repr_texte(cle.as_str()))))
+        self.fiche_lue(cle).cloned()
+    }
+
+    /// La fiche dont la cle est `cle`, telle que le contexte la tient, pour en lire quelques cases sans la copier
+    /// (`fiche_de`).
+    pub fn fiche_lue(&self, cle: &IdSalarie) -> R<&FicheSalarie> {
+        self.salaries.get(cle).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarie inconnu : {}.", repr_texte(cle.as_str()))))
     }
 
     /// LA CLE DE LA FICHE QUE `designe` RETROUVE, la seule resolution d'un salarie designe : par cle, NIR, nom, prenom

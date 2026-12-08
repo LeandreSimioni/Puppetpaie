@@ -215,7 +215,12 @@ La règle est dans `AGENTS.md` (« On ne calcule que ce qu'on montre »). Sa for
   entrées, les plus petites possible et typées, et une fonction pure qui rend sa ligne (son montant, sa phrase) ou son
   refus ; la mécanique d'une rubrique se choisit par un `match` sur sa règle, à un seul endroit (`FRAIS_LIMITES` en est
   le premier modèle). Le repas ne reçoit que son montant, son nombre, ses cases cochées et les deux limites du barème de
-  son jour : ni le salarié, ni ses autres cartes. Pas de trait, pas de macro, pas de graphe de dépendances.
+  son jour : ni le salarié, ni ses autres cartes. La limite des frais (`frais_au_dela`) est la première faite : elle ne
+  reçoit que ses entrées (`EntreesDesFrais`) ; ce que la déduction forfaitaire met hors assiette n'est qu'un oui-non par
+  rubrique (vide sans salarié : la ligne dit ses limites et ne se coupe pas), tiré des seules cases qui le disent
+  (`CasesDeLaDfs`) ; le palier d'affectation n'est qu'un compte par jour (`ComptesDesJours`), tiré de l'historique du
+  seul salarié sur les seuls lieux de ces jours, et seulement pour les jours qu'une ligne de grand déplacement demande
+  (`jours_a_compter`). Pas de trait, pas de macro, pas de graphe de dépendances.
 - **La carte se rend en deux parts indépendantes** : ses lignes, chacune avec son résultat ou son refus, refaites à
   chaque touche (le piano) ; puis sa paie (le net), qui se garde en affiche. Ce qui manque à la paie (un spectacle) ne
   retire pas la phrase d'une ligne qui ne le lit pas.
@@ -605,6 +610,11 @@ un libellé, chacun sa forme.
 | lieu de mission ; le pays d'une journée à l'étranger | `LieuDeMission` | `droit/src/missions.rs` |
 | territoire hors métropole d'une ligne de frais | `TerritoireHorsMetropole` | `engagement/src/ligne.rs` |
 | palier de l'affectation sur un même lieu de travail | `PalierDAffectation` | `engagement/src/ligne.rs` |
+| ce que le compte de l'affectation donne pour chaque jour qu'une ligne de grand déplacement demande (son palier, le mois sur le lieu, le lieu, le premier jour de l'affectation ; tiré des seuls jours du salarié sur les lieux de ces jours, sans les engagements) | `ComptesDesJours` | `engagement/src/affectation.rs` |
+| entrées de la limite des frais (la petite mécanique `frais_au_dela` : les lignes de la carte, la règle de chaque rubrique, le mois, le nom dit dans les refus, ce que chaque jour d'une limite lit hors des lignes, les comptes des jours de grand déplacement ; ni le `Contexte`, ni la carte, ni les engagements) | `EntreesDesFrais` | `engagement/src/lib.rs` |
+| ce qu'une ligne de frais à limite lit hors d'elle au jour de sa limite (les limites du barème ce jour-là, `LimitesDuBareme` ; ce que la DFS du salarié met hors assiette, `FraisHorsAssiette`, vide tant que le salarié n'est pas choisi ; la convention et son tarif) | `AuJourDesFrais` | `engagement/src/lib.rs` |
+| limites d'exonération des frais qu'un barème porte à un jour (ses seules sections de frais : nuitée, repas, restauration, hébergement provisoire, hors métropole) | `LimitesDuBareme` | `engagement/src/lib.rs` |
+| frais que la DFS d'un salarié met hors assiette à un jour, entiers (aucun quand il ne l'exerce pas) | `FraisHorsAssiette` | `engagement/src/lib.rs` |
 | lieu déjà écrit qui ressemble à ce qu'on tape (le lieu tel que la compagnie l'a écrit, une fois par clé du lieu, la plus fréquente de ses écritures ; coupé autour de la partie qui ressemble, que la liste met en gras ; la ressemblance se juge par la clé du lieu de l'affectation, `engagement::affectation`, la seule) | `LieuQuiRessemble` | `engagement/src/affectation.rs` |
 | monnaie | `CodeMonnaie` | `droit/src/missions.rs` |
 | ce que le salarié a eu gratuitement un jour à l'étranger (le logement, des repas : ce qui réduit l'indemnité de mission, arrêté du 3 juillet 2006, art. 2, `droit::missions::reduite`), chaque fait une fois ; les repas du midi et du soir offerts (aucun, un, deux) | `Gratuites`, `RepasOfferts` | `droit/src/missions.rs` |
@@ -1821,6 +1831,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | organisation patronale | `OrganisationPatronale` | `droit/src/forme_bareme.rs` |
 | catégorie de la DFS | `CategorieDfs` | `droit/src/forme_bareme.rs` |
 | DFS d'un salarié (sa profession, son taux, ses lignes abattues, son plafond) | `DfsDuSalarie` | `engagement/src/calcul.rs` |
+| cases qui disent si la DFS vaut pour un salarié (la profession et l'accord de sa fiche, l'option de l'employeur, son nom pour les refus) : tout ce que `deduction_forfaitaire` lit des fiches | `CasesDeLaDfs` | `engagement/src/calcul.rs` |
 | déduction forfaitaire spécifique d'une paie (sa catégorie, sa profession, son taux, ses lignes abattues, ce qu'elle retient, les frais qu'elle réintègre, ce que l'année avait déjà déduit) | `DeductionForfaitaire` | `engagement/src/calcul.rs` |
 | option de l'employeur pour la DFS (une case de sa fiche, une condition de la DFS d'un salarié) | `droit::fiche::OptionDfs` | `droit/src/fiche.rs` |
 | jour du versement des salaires que la compagnie choisit (à la fin du mois, à la fin du contrat, un jour du mois, un jour du mois suivant ; les cases `date_de_versement_permanents` et `date_de_versement_intermittents` de la fiche Employeur l'écrivent dans sa forme, `droit::fiche::VersementEcrit` : un choix, `droit::fiche::QuandDuVersement`, et le numéro du jour pour les deux derniers) | `droit::versement::Versement` | `droit/src/versement.rs` |
