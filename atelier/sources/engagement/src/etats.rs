@@ -3071,28 +3071,29 @@ pub fn non_actifs_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<NonActif>> {
 /// chaque paie ecrite de son salarie dans les mois d'apres, du plus ancien au plus recent, remet a jour l'etat qu'elle
 /// tient pour le mois suivant (`conges_avant_a_jour`) : ses chiffres ne bougent pas, et le premier mois qui n'est pas
 /// encore ecrit reprend un etat juste. Une paie dont le mois n'est pas ecrit se lit calculee : elle n'a rien a reporter.
-/// Seuls se lisent les mois ou un engagement valide de son salarie a une paie ecrite (`paies::mois_ecrits`).
+/// Seuls se lisent les mois payes d'apres `premier` (`paies::mois_payes`), et dans chacun les paies ecrites des
+/// engagements valides de son salarie qui le couvrent.
 fn reporter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, premier: Mois) -> R<()> {
     let Some(cle) = &o.carte().salarie else { return Ok(()) };
-    let mut ses_mois: BTreeMap<Mois, Vec<Objet>> = BTreeMap::new();
-    for s in stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
-        if !s.est_valide() || s.carte().salarie.as_ref() != Some(cle) {
-            continue;
-        }
-        for mois in crate::paies::mois_ecrits(&ctx.racine, &s)?.into_iter().filter(|m| *m > premier) {
-            if s.couvre(mois)? {
-                ses_mois.entry(mois).or_default().push(s.clone());
+    let siens: Vec<Objet> = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets().into_iter().filter(|s| s.est_valide() && s.carte().salarie.as_ref() == Some(cle)).collect();
+    for mois in crate::paies::mois_payes(&ctx.racine)?.into_iter().filter(|m| *m > premier) {
+        let mut a_reporter: Vec<(&Objet, Arc<PaieEcrite>)> = Vec::new();
+        for s in &siens {
+            if !s.couvre(mois)? {
+                continue;
+            }
+            if let Some(a) = crate::paies::presente(&ctx.racine, s, mois)?.filter(|a| a.conges_avant.is_some()) {
+                a_reporter.push((s, a));
             }
         }
-    }
-    for (mois, siens) in ses_mois {
+        if a_reporter.is_empty() {
+            continue;
+        }
         let ctx = &ctx.du_mois(mois)?;
         let mut relues = empreinte::Relues::default();
-        for s in siens {
-            if let Some(a) = crate::paies::presente(&ctx.racine, &s, mois)?.filter(|a| a.conges_avant.is_some()) {
-                if let Some(nouvelle) = conges_avant_a_jour(ctx, compagnie, &s, &a, mois, &mut relues)? {
-                    crate::paies::poser(&ctx.racine, &s, mois, Some(nouvelle))?;
-                }
+        for (s, a) in a_reporter {
+            if let Some(nouvelle) = conges_avant_a_jour(ctx, compagnie, s, &a, mois, &mut relues)? {
+                crate::paies::poser(&ctx.racine, s, mois, Some(nouvelle))?;
             }
         }
     }

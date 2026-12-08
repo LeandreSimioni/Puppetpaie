@@ -938,23 +938,15 @@ fn exiges_des_bulletins<'a>(ent: &droit::fiche::ChampsEntreprise, paies: impl It
 
 /// LES BULLETINS DE `mois` QUI NE SONT PAS ENCORE FABRIQUES, au depot de sa DSN (Leandre : « Quand on fabrique la DSN,
 /// on ferme aussi le mois, c'est-a-dire qu'on fabrique aussi tous les bulletins par le meme geste ») : ceux des salaries
-/// dont un engagement valide du mois n'a pas de paie ecrite, ou une paie ecrite sans numero de bulletin, ou dont un
-/// versement de rappels n'a pas le sien. Ils se fabriquent par `fabriquer_documents`, dans le brouillon du geste ; la
-/// DSN se fabrique ensuite depuis les paies ecrites. Rend les avertissements de leur fabrication.
+/// dont une paie du mois (celles des engagements valides, `validees_du_mois`, et les versements de rappels) a un
+/// bulletin a avoir et pas encore son numero. Ils se fabriquent par `fabriquer_documents`, dans le brouillon du geste ;
+/// la DSN se fabrique ensuite depuis les paies ecrites. Rend les avertissements de leur fabrication.
 fn fabriquer_les_bulletins_qui_manquent(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, qui: &str) -> R<Vec<String>> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let mut paies: Vec<Paie> = engagement::etats::validees_du_mois(ctx, compagnie, mois, &departs)?.into_iter().flat_map(|(_, p)| p).collect();
+    paies.extend(engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)?);
     let mut cles: Vec<IdSalarie> = Vec::new();
-    for e in engagement::etats::tels_qu_ecrits(ctx, mois, &departs)? {
-        let Some(v) = e.valide() else { continue };
-        let manque = match v.paie_ecrite(&ctx.racine, mois)? {
-            None => true,
-            Some(p) => p.bulletin.is_none() && !p.sans_paie(),
-        };
-        if let Some(s) = v.objet().carte().salarie.as_ref().filter(|s| manque && !cles.contains(s)) {
-            cles.push(s.clone());
-        }
-    }
-    for p in engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)? {
+    for p in paies {
         if p.numero_bulletin.is_none() && !p.sans_paie() && !cles.contains(&p.salarie.id) {
             cles.push(p.salarie.id.clone());
         }
