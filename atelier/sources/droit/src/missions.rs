@@ -31,10 +31,6 @@
 //! la DGFiP dit le meme decoupage, mais de l'indemnite des DOM, pas de celle de l'etranger (« recouvrent les frais
 //! d'hébergement et de restauration, à raison respectivement de 65 et 35 % du montant »,
 //! `atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.txt`).
-//!
-//! UNE PAIE NE DEPEND QUE DE LA VALEUR DE SES JOURS (`Indemnite::empreinte`) : une table qui grossit de lignes nouvelles
-//! ne change rien a une paie passee. Les tables se lisent hors du registre du calcul, et l'engagement note la valeur
-//! prise (`engagement::empreinte`, l'entree `mission <code> <jour>`).
 
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
@@ -159,14 +155,6 @@ pub struct Indemnite {
     pub montant: MontantEnDevise,
     pub monnaie: CodeMonnaie,
     pub change: TauxDeChange,
-}
-
-impl Indemnite {
-    /// Ce que l'empreinte d'une paie retient de l'indemnite d'un jour : ses nombres en texte, leur echelle gardee.
-    pub fn empreinte(&self) -> socle::fichiers::ValeurLue {
-        use socle::grandeurs::ecrit::texte::dit;
-        socle::fichiers::ValeurLue::Composee(format!("{} {} {} {}", dit(self.euros), dit(self.montant), self.monnaie, dit(self.change)))
-    }
 }
 
 fn champs(ligne: &str) -> Vec<&str> {

@@ -12,8 +12,7 @@ use crate::forme_bareme::{GrillePas, PasParDefaut, Pile};
 use crate::type_taux_pas::TypeDeTauxPas;
 use socle::date::{Duree, EnMois, Jour};
 use socle::mois::Mois;
-use socle::fichiers::{repr, LectureDatee, ValeurLue};
-use crate::contexte::CleLue;
+use socle::fichiers::repr;
 use socle::echec::{refus, Echec, R};
 use socle::grandeurs::{Montant, Taux};
 
@@ -236,13 +235,7 @@ pub fn sans_nir(ctx: &Contexte, cle: &IdSalarie) -> bool {
 
 /// Le jour auquel on demande si un taux vaut encore : celui du contexte.
 pub fn le_jour(ctx: &Contexte, le: Option<Jour>) -> Jour {
-    match le {
-        Some(j) => j,
-        None => {
-            socle::fichiers::noter_lecture(&CleLue::Date, ValeurLue::Jour(ctx.date));
-            ctx.date
-        }
-    }
+    le.unwrap_or(ctx.date)
 }
 
 /// LES TAUX RECUS POUR LE SALARIE `cle`, du premier mis a disposition au dernier (a instant egal, dans l'ordre ou ils
@@ -423,19 +416,9 @@ pub fn rubriques_par_defaut(
 //                                              quel versement
 
 /// Le taux recu qui s'applique a un versement du jour `le` de la paie du mois `mois`, ou `None` : pas de taux DGFiP
-/// applicable, c'est la grille. Un taux perime compte pour rien.
-/// UN CALCUL DEPEND DU TAUX DE SON SALARIE A SON JOUR : il le note (`pas <cle> <jour> <mois>`, `empreinte`), et un taux
-/// recu qui le change le fait recalculer.
+/// applicable, c'est la grille. Un taux perime compte pour rien : seul vaut le taux en vigueur quand sa situation est
+/// `Valide` (`situation_et_taux`).
 pub fn taux_dgfip(ctx: &Contexte, cle: &IdSalarie, le: Option<Jour>, mois: Option<Mois>) -> R<Option<TauxRecu>> {
-    let t = applique(ctx, cle, le, mois)?;
-    if let Some(j) = le {
-        socle::fichiers::noter_lecture(&CleLue::Datee(LectureDatee::Pas { salarie: cle.clone(), le: j, mois }), empreinte_du_taux(&t));
-    }
-    Ok(t)
-}
-
-/// Le taux en vigueur quand sa situation est `Valide` (`situation_et_taux`).
-fn applique(ctx: &Contexte, cle: &IdSalarie, le: Option<Jour>, mois: Option<Mois>) -> R<Option<TauxRecu>> {
     let (s, e) = situation_et_taux(ctx, cle, le, mois)?;
     match s.situation {
         SituationDuTaux::Valide => Ok(e),
@@ -443,22 +426,8 @@ fn applique(ctx: &Contexte, cle: &IdSalarie, le: Option<Jour>, mois: Option<Mois
     }
 }
 
-/// Ce que l'empreinte d'un calcul retient du taux applique : son taux, son type et son identifiant.
-fn empreinte_du_taux(t: &Option<TauxRecu>) -> ValeurLue {
-    ValeurLue::Composee(match t {
-        Some(t) => socle::ecriture::json_en_ligne(&(&t.taux, &t.r#type, &t.identifiant)),
-        None => "aucun".into(),
-    })
-}
-
-/// Ce que `taux_dgfip` a note pour le salarie `cle` au jour `le` (`LectureDatee::Pas`), relu maintenant : l'empreinte
-/// tient tant qu'il est le meme.
-pub fn empreinte(ctx: &Contexte, cle: &IdSalarie, le: Jour, mois: Option<Mois>) -> R<ValeurLue> {
-    Ok(empreinte_du_taux(&applique(ctx, cle, Some(le), mois)?))
-}
-
 /// La fiche d'un salarie sans ses taux recus : ce qu'une paie lit de la fiche hors du taux, qu'elle lit au jour de son
-/// versement (`taux_dgfip`). Un taux recu ne fait recalculer que la paie dont il change le taux.
+/// versement (`taux_dgfip`).
 pub fn sans_taux_recus(fiche: &crate::fiche::ChampsSalarie) -> crate::fiche::ChampsSalarie {
     crate::fiche::ChampsSalarie { taux_pas: None, ..fiche.clone() }
 }

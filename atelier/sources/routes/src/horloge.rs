@@ -994,7 +994,7 @@ fn empreinte_du_mois(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<Emp
     let racine = &lu.racine;
     // Un mois sans saisie, ou sans imprevus, ou sans fiche de suivi, a une empreinte : celle de ce qu'il n'a pas.
     // La saisie se hache par son ecriture (`<mois>:<engagements>`) : l'etat des mois que `config/horloge.json` garde.
-    let saisie = format!("{:?}", engagement::stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.empreinte_de_la_saisie_du_mois(mois, None)?.map(|e| e.to_string()));
+    let saisie = format!("{:?}", engagement::stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.empreinte_de_la_saisie_du_mois(mois)?.map(|e| e.to_string()));
     let mut tout = saisie.into_bytes();
     for f in [engagement::imprevus::dossier(racine).join(format!("{}.json", mois)), engagement::imprevus::dossier(racine).join("obligations.json")] {
         let octets = if socle::fichiers::existe(&f) { Some(socle::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e))?) } else { None };

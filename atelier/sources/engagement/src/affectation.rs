@@ -224,23 +224,6 @@ fn jours_du_mois_valide(v: &crate::stock::MoisValide, regles: &droit::catalogue:
     Ok(jours_de_la_carte(&v.carte, regles, Some(v.mois.premier_jour()), v.mois.dernier_jour())?.into_iter().filter(|(j, _)| v.mois.contient(j)).collect())
 }
 
-/// LA LECTURE QUE NOTE UNE PAIE QUI COMPTE UNE AFFECTATION : `affectations <mois> <salarie>`.
-fn cle(mois: Mois, salarie: &IdSalarie) -> droit::contexte::CleLue {
-    droit::contexte::CleLue::Datee(socle::fichiers::LectureDatee::Affectations { mois, salarie: salarie.clone() })
-}
-
-/// L'EMPREINTE DES JOURS SUR CHAQUE LIEU dans les engagements valides `valides` d'un salarie (`Stock::mois_valides`,
-/// jusqu'au mois de la paie) : ce dont depend une paie qui compte une affectation. Elle ne change que si un de ces jours
-/// ou son lieu change : une retouche d'un brouillon, ou d'un engagement valide qui ne touche ni ses jours ni son lieu, ne
-/// refait pas ses paies.
-pub(crate) fn empreinte(valides: &[crate::stock::MoisValide], regles: &droit::catalogue::Regles) -> R<socle::fichiers::Empreinte> {
-    let mut par_lieu: BTreeMap<String, BTreeSet<Jour>> = BTreeMap::new();
-    for v in valides {
-        poser(&mut par_lieu, jours_du_mois_valide(v, regles)?);
-    }
-    Ok(socle::fichiers::Empreinte::des_octets(socle::ecriture::canonique(&par_lieu).as_bytes()))
-}
-
 /// LES JOURS D'AFFECTATION D'UN SALARIE, lieu par lieu (sous la cle du lieu, `cle_du_lieu`), et la carte qui se calcule.
 pub(crate) struct Affectations<'a> {
     carte: &'a Carte,
@@ -252,11 +235,9 @@ pub(crate) struct Affectations<'a> {
 /// (`Stock::mois_valides`, lus une fois), et ceux de la carte `carte` qui se calcule. LA CARTE NE COMPTE PAS DEUX FOIS :
 /// quand l'engagement valide de meme numero de contrat est dans l'historique (sa version ecrite), la carte remplace son
 /// mois `mois`, et ses autres mois restent ceux de l'historique ; sinon elle compte tous ses jours jusqu'a la fin du mois.
-/// La lecture se note (`affectations <mois> <salarie>`, `empreinte`) : qu'un engagement valide d'un autre mois change de
-/// jours ou de lieu, la paie se recalcule. `regles` : celles des rubriques de la compagnie.
+/// `regles` : celles des rubriques de la compagnie.
 pub(crate) fn affectations<'a>(stock: &crate::stock::Stock, regles: &droit::catalogue::Regles, salarie: &IdSalarie, carte: &'a Carte, mois: Mois) -> R<Affectations<'a>> {
     let valides = stock.mois_valides(salarie, mois)?;
-    socle::fichiers::noter_lecture(&cle(mois, salarie), socle::fichiers::ValeurLue::Empreinte(empreinte(&valides, regles)?));
     let sa_version_ecrite = carte.numero.as_ref().filter(|n| valides.iter().any(|v| v.numero.as_ref() == Some(*n)));
     let mut par_lieu: BTreeMap<String, BTreeSet<Jour>> = BTreeMap::new();
     for v in valides.iter() {

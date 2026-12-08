@@ -159,18 +159,16 @@ pub fn brancher() {
 }
 
 /// Le fil remis propre apres une route servie dans la fenetre (`dans_la_fenetre`, `etat_garde::FileDesEtats`) : plus
-/// de mot de passe tape, aucun registre de lectures ouvert.
+/// de mot de passe tape.
 pub(crate) fn remettre_le_fil() {
     compagnie::coffre::oublier_mot_de_passe_tape();
-    socle::fichiers::fermer_tout();
 }
 
 /// UNE ROUTE SERVIE DANS LA FENETRE, ET CE QU'ELLE LAISSE SUR SON FIL. La fenetre sert ses routes dans son
 /// processus (`interface::api::route`, la file des etats), et le fil d'une connexion en sert d'autres ensuite. Cette
 /// fonction fait la route (`servir_la_route`), gardee d'une panique (une route qui tombe rend un refus `DefautDuLogiciel`
 /// et le fil continue), puis remet le fil propre, quoi qu'il soit arrive : le mot de passe tape oublie (`coffre::TAPE` :
-/// il ne survit jamais a sa route), le registre des lectures qu'un calcul aurait laisse ouvert en tombant ferme
-/// (`fichiers::suivre`).
+/// il ne survit jamais a sa route).
 ///
 /// `moteur route` et la ligne de commande (`commandes::Cadre`) appellent `commande` directement : le processus meurt avec
 /// sa commande, et le mot de passe qu'elle a fait taper, retenu (`coffre::retenir_mot_de_passe_tape`), sert a toute la

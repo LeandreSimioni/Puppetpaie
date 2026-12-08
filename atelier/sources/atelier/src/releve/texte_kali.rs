@@ -806,7 +806,7 @@ fn assembler(idcc: &Idcc, f: &FichiersDeLaConvention, source: SourceDuTexte, auj
 /// change, et ces deux notes gardent le jour ou il a change pour la derniere fois. Absent, ou d'une autre forme que
 /// celle de cette version (`FORME_SERVIE`), il n'est pas le meme : il se reecrit.
 fn deja_ecrit(chemin: &Path, texte: &TexteDeLaConvention) -> R<bool> {
-    let garde = match socle::fichiers::lire_texte(chemin) {
+    let garde = match socle::fichiers::texte(chemin) {
         Ok(t) => t,
         Err(e) if matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::InvalidData) => return Ok(false),
         Err(e) => return Err(socle::echec::du_disque(chemin, &e)),

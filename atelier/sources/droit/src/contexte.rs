@@ -1042,17 +1042,6 @@ pub fn jour_reel() -> Jour {
 
 /// `PUPPETPAIE_AUJOURDHUI` (AAAA-MM-JJ) remplace l'horloge.
 pub fn aujourdhui() -> R<Jour> {
-    let jour = aujourdhui_brut()?;
-    socle::fichiers::noter_lecture(&CleLue::Aujourdhui, socle::fichiers::ValeurLue::Jour(jour));
-    Ok(jour)
-}
-
-/// Sans le noter : le mur le pose au contexte (`mur::contexte`), le calcul ne le lit pas.
-pub fn aujourdhui_sans_note() -> R<Jour> {
-    aujourdhui_brut()
-}
-
-fn aujourdhui_brut() -> R<Jour> {
     // LE TEMPS SIMULE (le banc d'essai, le rejeu d'un scenario : `temps`) fait foi : c'est lui qui dit quel jour on est.
     if socle::temps::simule() {
         return Ok(socle::temps::jour_de_paris());
@@ -1210,10 +1199,6 @@ impl From<IdSpectacle> for String {
         c.0
     }
 }
-
-/// La cle d'une lecture qu'une paie note (`socle::fichiers::CleDeLecture`), avec les types d'ici : le salarie, le lieu
-/// d'une mission, le spectacle.
-pub type CleLue = socle::fichiers::CleDeLecture<IdSalarie, crate::missions::LieuDeMission, IdSpectacle>;
 
 impl PartialEq<str> for IdSpectacle {
     fn eq(&self, autre: &str) -> bool {
@@ -1470,23 +1455,10 @@ impl EpoquesDuBareme {
     }
 }
 
-/// CE QU'UNE LECTURE A NOTE AU REGISTRE D'UN CALCUL SUIVI (`socle::fichiers::suivre`) : chaque cle lue et ce qu'elle
-/// valait. Le mur les garde avec ce qu'il lit ; le calcul les redit au registre la ou il s'en sert (`redire`), comme s'il
-/// venait de le lire.
-pub type Lectures = BTreeMap<CleLue, socle::fichiers::ValeurLue>;
-
-/// Redit au registre d'un calcul suivi ce qu'une lecture du mur y avait note.
-fn redire(lectures: &Lectures) {
-    for (cle, valeur) in lectures {
-        socle::fichiers::noter_lecture(cle, valeur.clone());
-    }
-}
-
 /// CE QUE LE CALCUL LIT DU DOSSIER DE LA COMPAGNIE, lu d'avance par le mur (`mur::lu`), une fois par geste : les fiches
 /// telles qu'ecrites, datees, lues par leur forme (`mur::lire_fiche_posee`), ses effectifs ecrits
-/// (`config/effectifs.json`) et les surcouches de son bareme (`config/baremes/<an>.json`), chacun avec ce que sa lecture a
-/// note (`Lectures`), son catalogue des rubriques et ses metiers crees, qui se notent la ou le calcul s'en sert
-/// (`Catalogues::au`, `CodeEmploi::metier`) ; un fichier qui ne se lit pas garde son refus, que seul le calcul qui en a
+/// (`config/effectifs.json`), les surcouches de son bareme (`config/baremes/<an>.json`), son catalogue des rubriques et
+/// ses metiers crees ; un fichier qui ne se lit pas garde son refus, que seul le calcul qui en a
 /// besoin rend. Le `Contexte` s'en construit (`Contexte::de`) sans rien lire.
 #[derive(Debug)]
 pub struct LuDeLaCompagnie {
@@ -1495,9 +1467,8 @@ pub struct LuDeLaCompagnie {
     pub salaries: Salaries,
     pub spectacles: Spectacles,
     pub effectifs: R<Option<FichierEffectifs>>,
-    pub effectifs_lus: Lectures,
     /// Les surcouches que le dossier porte, par annee ; une annee absente n'en a pas.
-    pub surcouches: BTreeMap<Annee, (R<Surcouche>, Lectures)>,
+    pub surcouches: BTreeMap<Annee, R<Surcouche>>,
     /// Son catalogue des rubriques, toutes ses epoques (`config/rubriques-compagnie.json` sur les rubriques livrees).
     pub catalogues: R<Arc<crate::catalogue::Catalogues>>,
     /// Ses metiers crees (`config/metiers-crees.json`) ; aucun sans le fichier.
@@ -1620,16 +1591,14 @@ impl Contexte {
         self
     }
 
-    /// LES EFFECTIFS QUE LA COMPAGNIE A ECRITS (`config/effectifs.json`, lu par le mur) ; aucun s'il n'existe pas. Ce que
-    /// leur lecture a note se redit au registre.
+    /// LES EFFECTIFS QUE LA COMPAGNIE A ECRITS (`config/effectifs.json`, lu par le mur) ; aucun s'il n'existe pas.
     pub fn effectifs_ecrits(&self) -> R<Option<&FichierEffectifs>> {
-        redire(&self.lu.effectifs_lus);
         Ok(self.lu.effectifs.as_ref().map_err(Echec::clone)?.as_ref())
     }
 
     /// L'effectif de la compagnie tel que la fiche `fiche` et `config/effectifs.json` le disent
     /// (`EffectifsParAnnee::des_effectifs`), et, pour une annee qu'ils ne disent pas, celui que ses paies reprises
-    /// proposent (`avec_les_effectifs_proposes`). Ce que la lecture des effectifs a note se redit au registre.
+    /// proposent (`avec_les_effectifs_proposes`).
     fn effectif_lu(&self, fiche: &ChampsEntreprise) -> R<EffectifsParAnnee> {
         let mut lu = EffectifsParAnnee::des_effectifs(self.effectifs_ecrits()?, fiche);
         for (an, v) in &self.effectifs_proposes {
@@ -1720,10 +1689,8 @@ impl Contexte {
         self.spectacles.iter().filter(|(_, v)| !v.archivee()).map(|(k, _)| k).collect()
     }
 
-    /// LE JOUR QU'ON EST, tel qu'un calcul le lit (`aujourdhui`, lu une fois par le mur) : la lecture se note au registre
-    /// du calcul suivi, qui se refait un autre jour.
+    /// LE JOUR QU'ON EST, tel qu'un calcul le lit (`aujourdhui`, lu une fois par le mur).
     pub fn aujourdhui_lu(&self) -> Jour {
-        socle::fichiers::noter_lecture(&CleLue::Aujourdhui, socle::fichiers::ValeurLue::Jour(self.aujourdhui));
         self.aujourdhui
     }
 
@@ -1766,28 +1733,28 @@ impl Contexte {
     }
 
     /// LE BAREME DE L'ANNEE `an` POUR LA FICHE EMPLOYEUR `fiche` (`EpoquesDuBareme`), garde d'un geste a l'autre tant que
-    /// ses variables sont les memes : la surcouche et les effectifs de la compagnie (ce que leur lecture a note : leur
-    /// contenu), la fiche, le taux AT/MP qu'une piece atteste, les effectifs proposes. Ce que le mur en a lu se redit au
-    /// registre d'un calcul suivi, qu'il soit servi ou compose (`garde_notee`) ; une lecture qui refuse ne se garde pas.
+    /// ses variables sont les memes : la surcouche et les effectifs de la compagnie tels que le mur les a lus, la fiche,
+    /// le taux AT/MP qu'une piece atteste, les effectifs proposes ; une lecture qui refuse ne se garde pas.
     fn epoques(&self, an: Annee, fiche: &ChampsEntreprise) -> R<Arc<EpoquesDuBareme>> {
-        type Garde = Mutex<HashMap<String, socle::fichiers::Notee<Arc<EpoquesDuBareme>>>>;
+        type Garde = Mutex<HashMap<String, Arc<EpoquesDuBareme>>>;
         static GARDE: OnceLock<Garde> = OnceLock::new();
         let garde = GARDE.get_or_init(|| Mutex::new(HashMap::new()));
-        let surcouche_lue = self.redire_la_surcouche(an)?;
-        redire(&self.lu.effectifs_lus);
-        let cle = format!("{}|{}|{:?}|{:?}|{:?}|{:?}|{:?}", self.racine.display(), an, surcouche_lue, self.lu.effectifs_lus, fiche, self.atmp_lu, self.effectifs_proposes);
-        socle::fichiers::garde_notee(garde, cle, || {
-            let repris = self.socle_de_l_annee(an)?;
-            Ok(Arc::new(EpoquesDuBareme {
-                annee: an,
-                fiche: fiche.clone(),
-                effectifs: self.effectif_lu(fiche)?,
-                atmp_lu: self.atmp_lu,
-                repris,
-                seul: OnceLock::new(),
-                epoques: OnceLock::new(),
-            }))
-        })
+        let cle = format!("{}|{}|{:?}|{:?}|{:?}|{:?}|{:?}", self.racine.display(), an, self.lu.surcouches.get(&an), self.lu.effectifs, fiche, self.atmp_lu, self.effectifs_proposes);
+        if let Some(e) = socle::memoire::tenu(garde).get(&cle) {
+            return Ok(e.clone());
+        }
+        let repris = self.socle_de_l_annee(an)?;
+        let e = Arc::new(EpoquesDuBareme {
+            annee: an,
+            fiche: fiche.clone(),
+            effectifs: self.effectif_lu(fiche)?,
+            atmp_lu: self.atmp_lu,
+            repris,
+            seul: OnceLock::new(),
+            epoques: OnceLock::new(),
+        });
+        socle::fichiers::ranger(garde, cle, e.clone());
+        Ok(e)
     }
 
     /// LE SOCLE QUE LE BAREME DE L'ANNEE `an` REPREND, lu seul au 1er janvier (sans la convention, la compagnie ni son
@@ -1869,26 +1836,10 @@ impl Contexte {
     /// elle n'en a pas. Une surcouche illisible refuse, sans classe ; le disque qui refuse, de sa classe. Qui lit le
     /// socle livre a part (`socle_repris`) sait ainsi lequel des deux ne se lit pas.
     pub fn surcouche_de(&self, an: Annee) -> R<Option<Surcouche>> {
-        self.redire_la_surcouche(an)?;
         match self.lu.surcouches.get(&an) {
-            Some((lue, _)) => lue.clone().map(Some),
+            Some(lue) => lue.clone().map(Some),
             None => Ok(None),
         }
-    }
-
-    /// Redit au registre d'un calcul suivi ce que la lecture de la surcouche de l'annee `an` y a note (`Lectures`), ou,
-    /// sans surcouche, que son fichier n'existe pas ; et le rend (`None` : pas de surcouche).
-    fn redire_la_surcouche(&self, an: Annee) -> R<Option<&Lectures>> {
-        Ok(match self.lu.surcouches.get(&an) {
-            Some((_, lues)) => {
-                redire(lues);
-                Some(lues)
-            }
-            None => {
-                socle::fichiers::noter_existe(&surcouche(an)?.dans(&self.racine), false);
-                None
-            }
-        })
     }
 
     /// LA SURCOUCHE DE L'ANNEE `an` ET LE SOCLE LIVRE QU'ELLE REPREND (`Surcouche::socle`) ; sans surcouche, la compagnie

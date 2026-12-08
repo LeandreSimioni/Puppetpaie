@@ -277,9 +277,7 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
 /// contrat a duree indeterminee » (C. trav. L1243-8, `atelier/reference/sources/code-du-travail/articles-20261102.md`).
 /// Le debut du CDI valide du meme salarie qui commence apres le debut du CDD `e` et au plus tard le premier jour de
 /// semaine qui suit son terme `fin`, ou `None`. INFERENCE : « a l'issue » se lit sans jour de semaine entre les deux (un
-/// CDD qui finit le vendredi, un CDI qui commence le lundi) ; un jour ferie entre eux n'est pas compte. La saisie de ce
-/// salarie dans les mois lus se note (`stock::cle_de_saisie`) : qu'un CDI s'y valide ou s'en retire, la paie du dernier
-/// mois du CDD se recalcule.
+/// CDD qui finit le vendredi, un CDI qui commence le lundi) ; un jour ferie entre eux n'est pas compte.
 fn cdi_a_l_issue(stock: &crate::stock::Stock, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
     let salarie = salarie_de(e)?;
     let debut = debut_de(e)?;
@@ -291,7 +289,6 @@ fn cdi_a_l_issue(stock: &crate::stock::Stock, e: &Carte, fin: &socle::date::Jour
     let mut trouve = None;
     for m in mois {
         let Some(s) = stock.vue_et_empreinte(m)? else { continue };
-        socle::fichiers::noter_lecture(&crate::stock::cle_de_saisie(m, Some(salarie)), socle::fichiers::ValeurLue::Saisie(crate::stock::empreinte_de_saisie(&s.0, Some(salarie))));
         for x in &s.0.engagements {
             let sien = x.valide.is_some() && x.salarie.as_ref() == Some(salarie);
             if !sien || !x.nature_lue()?.duree_indeterminee {
@@ -326,9 +323,7 @@ fn a_l_issue(fin: &socle::date::Jour) -> R<socle::date::Jour> {
 /// d'autres ont suivi. « A l'issue » se lit comme pour l'indemnite de fin de contrat (`cdi_a_l_issue`, `a_l_issue` :
 /// INFERENCE, sans jour de semaine entre les deux). Un engagement en saisie n'y est pas, ni un contrat repris d'un ancien
 /// logiciel qui continue ici en saisie : ce qui n'est pas valide n'existe pas, et seuls ses mois repris sont des faits,
-/// pas le terme que sa saisie dit (`Objet::importe_seul`). La saisie du
-/// salarie dans le mois du debut et celui d'avant, ou finit un tel contrat, se note (`stock::cle_de_saisie`) : qu'il s'y
-/// valide ou s'en retire, la paie qui l'a lu se recalcule.
+/// pas le terme que sa saisie dit (`Objet::importe_seul`).
 fn debut_du_service(racine: &std::path::Path, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, e: &Carte, nat: &Nature) -> R<socle::date::Jour> {
     let debut = debut_de(e)?;
     if !nat.duree_indeterminee {
@@ -336,11 +331,6 @@ fn debut_du_service(racine: &std::path::Path, catalogues: &R<std::sync::Arc<droi
     }
     let salarie = salarie_de(e)?;
     let stock = crate::stock::Stock::du_dossier(racine, catalogues)?;
-    for m in [debut.mois_civil().precedent(), debut.mois_civil()] {
-        if let Some(s) = stock.vue_et_empreinte(m)? {
-            socle::fichiers::noter_lecture(&crate::stock::cle_de_saisie(m, Some(salarie)), socle::fichiers::ValeurLue::Saisie(crate::stock::empreinte_de_saisie(&s.0, Some(salarie))));
-        }
-    }
     let mut service = debut;
     for o in stock.objets() {
         let c = o.carte();

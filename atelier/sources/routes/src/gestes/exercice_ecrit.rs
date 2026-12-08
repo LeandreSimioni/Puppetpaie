@@ -284,7 +284,7 @@ pub(crate) fn empreintes_des_saisies(lu: &droit::contexte::LuDeLaCompagnie, cour
     let mut m = BTreeMap::new();
     let stock = engagement::stock::Stock::du_dossier(&lu.racine, &lu.catalogues).map_err(|e| e.reclasser(Classe::Refuse))?;
     for mois in stock.mois_saisis(courant).map_err(|e| e.reclasser(Classe::Refuse))?.into_iter().filter(|x| x.annee() == annee) {
-        if let Some(e) = stock.empreinte_de_la_saisie_du_mois(mois, None).map_err(|e| e.reclasser(Classe::Refuse))? {
+        if let Some(e) = stock.empreinte_de_la_saisie_du_mois(mois).map_err(|e| e.reclasser(Classe::Refuse))? {
             m.insert(mois, e);
         }
     }

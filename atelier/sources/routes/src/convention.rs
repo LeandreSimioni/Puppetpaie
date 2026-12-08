@@ -607,7 +607,7 @@ fn prendre_le_texte_servi(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
         return Err(socle::refus!("{} ne porte aucun article : il ne remplace rien.", url));
     }
     let chemin = fichier_de(racine, idcc)?;
-    match socle::fichiers::lire_texte(&chemin) {
+    match socle::fichiers::texte(&chemin) {
         Ok(garde) if garde == texte => return Ok(()),
         Ok(_) => {}
         // Un fichier garde qui n'est pas du texte (`InvalidData`) est remplace comme un fichier different.

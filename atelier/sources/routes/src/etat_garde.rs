@@ -378,7 +378,7 @@ pub(crate) fn empreinte_de(racine: &Path, mois: Option<Mois>, jour: Jour) -> Emp
 
 /// Le jour de l'empreinte : celui d'un `Contexte` (`aujourdhui`, que `date` ne regle pas).
 fn jour() -> R<Jour> {
-    droit::contexte::aujourdhui_sans_note()}
+    droit::contexte::aujourdhui()}
 
 /// Ce que le fil des calculs ne peut pas dire a un ecran (il tourne en fond) : note au diagnostic du moteur, que le
 /// developpeur lit.

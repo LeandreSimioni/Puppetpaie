@@ -252,7 +252,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             let r = args[2..].iter().map(|a| Idcc::lire(a)).collect::<R<Vec<Idcc>>>().and_then(|idccs| {
                 compagnie::installation::fixer_le_code()?;
                 let m = crate::sources::manifeste(&socle::fichiers::dossier_du_code())?;
-                let jour = droit::contexte::aujourdhui_sans_note()?;
+                let jour = droit::contexte::aujourdhui()?;
                 crate::releve::texte_kali::fabriquer(racine, &idccs, &m, &socle::fichiers::dossier_du_code(), &crate::releve::entrepot_dila::Reseau, jour)
             });
             sortie(r)

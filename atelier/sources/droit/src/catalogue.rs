@@ -863,9 +863,7 @@ fn verifiee(b: &Base) -> R<()> {
 /// LES REGLES DES RUBRIQUES D'UNE COMPAGNIE : ses copies, chacune avec le code de son originale
 /// (`RubriqueDatee::copie_de` de `config/rubriques-compagnie.json`). La copie ne se date pas : elle vaut a toute date.
 /// Elles se tirent du catalogue, de la meme lecture (`Catalogues::regles`, `contexte::LuDeLaCompagnie::regles`), et
-/// donnent la regle de chaque ligne (`de`) sans relire le fichier. Elles ne notent rien au registre d'un calcul suivi :
-/// une copie ne change que les lignes qui la portent, et chacune lit sa rubrique au catalogue (`Catalogues::au`), qui
-/// note la feuille.
+/// donnent la regle de chaque ligne (`de`) sans relire le fichier.
 #[derive(Debug, Clone)]
 pub struct Regles(Arc<Vec<(CodeDeRubrique, CodeDeRubrique)>>);
 
@@ -1127,9 +1125,7 @@ pub const RUBRIQUES_COMPAGNIE: socle::fichiers::CheminRelatif = socle::fichiers:
 /// LE CATALOGUE D'UNE COMPAGNIE A CHAQUE EPOQUE, de ses feuilles lues une fois par geste (`catalogues`, sa seule porte) :
 /// il ne change qu'aux jours ou une valeur datee de ses rubriques commence (`fiche::valeur_au`). Chaque epoque se
 /// construit la premiere fois qu'un jour d'elle est demande, et garde son catalogue ou son refus pour le geste. L'epoque 0
-/// vaut jusqu'au premier de ces jours (`debuts`), l'epoque `i` a partir du `i`-ieme. Un catalogue demande a un jour
-/// (`au`) note la feuille de la compagnie au registre d'un calcul suivi ; les rubriques livrees sont rangees dans le
-/// programme : rien a noter. Le calcul d'un mois le recoit du `Contexte` (`LuDeLaCompagnie::catalogues`).
+/// vaut jusqu'au premier de ces jours (`debuts`), l'epoque `i` a partir du `i`-ieme. Le calcul d'un mois le recoit du `Contexte` (`LuDeLaCompagnie::catalogues`).
 pub struct Catalogues {
     racine: PathBuf,
     lues: Arc<Lues>,
@@ -1173,17 +1169,8 @@ impl Catalogues {
     }
 
     /// Le catalogue de l'epoque de `jour`, construit a un jour de cette epoque (`jour` lui-meme pour la premiere, son
-    /// premier jour pour les autres : le catalogue est le meme a tous ses jours). Ce qui le lit depend de la feuille de la
-    /// compagnie : elle se note au registre d'un calcul suivi.
+    /// premier jour pour les autres : le catalogue est le meme a tous ses jours).
     pub fn au(&self, jour: &Jour) -> R<Arc<Vec<Rubrique>>> {
-        if socle::fichiers::registre_ouvert() {
-            let p = RUBRIQUES_COMPAGNIE.dans(&self.racine);
-            socle::fichiers::est_dossier(&self.racine);
-            socle::fichiers::noter_existe(&p, self.lues.existe);
-            if self.lues.existe {
-                socle::fichiers::noter_si_besoin(&p);
-            }
-        }
         let (i, construit_a) = match self.debuts.iter().rposition(|d| d <= jour) {
             Some(k) => (k + 1, self.debuts[k]),
             None => (0, *jour),

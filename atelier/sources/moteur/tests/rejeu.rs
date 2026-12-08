@@ -519,7 +519,7 @@ fn la_fictive_tient_son_annee_et_se_livre(nom: &str, decembre: usize, dpae: &[&s
         ecrites.extend(m["paies"].as_array().unwrap().iter().map(|p| (m["mois"].as_str().unwrap().to_string(), p.clone())));
     }
     // Un mois que traverse un CDI sans carte neuve (aout) n'a pas de fichier : ses paies sont sous le mois du CDI.
-    for mois in outils::stock(&racine).mois_saisis(socle::mois::Mois::du_jour(&droit::contexte::aujourdhui_sans_note().unwrap())).unwrap().into_iter().filter(|m| racine.join(format!("engagements/{}.json", m)).exists()) {
+    for mois in outils::stock(&racine).mois_saisis(socle::mois::Mois::du_jour(&droit::contexte::aujourdhui().unwrap())).unwrap().into_iter().filter(|m| racine.join(format!("engagements/{}.json", m)).exists()) {
         let m = outils::lire(&racine, &format!("engagements/{}.json", mois));
         let v: Vec<Value> = m["engagements"].as_array().unwrap().iter().flat_map(|e| {
             ecrites.iter().filter(move |(_, p)| p["salarie"] == e["saisie"]["carte"]["salarie"] && p["numero"] == e["saisie"]["carte"]["numero"] && !e["valide"].is_null()).map(move |(pm, p)| {

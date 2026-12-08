@@ -1450,8 +1450,7 @@ pub struct PaieReprise {
 }
 
 /// LES PAIES DU SALARIE `salarie` (la cle de sa fiche) EN `mois` REPRISES D'UN ANCIEN LOGICIEL, une par engagement
-/// importe qui le paie ce mois, telles que leurs pieces les disent (`PaieReprise`). Le calcul qui les lit note leur
-/// empreinte (`reprises <mois> <salarie>`, `empreinte_des_reprises`, par `variables::VariablesDUnePaie::versees`). Un engagement
+/// importe qui le paie ce mois, telles que leurs pieces les disent (`PaieReprise`). Un engagement
 /// importe non actif (un contrat repris qui a continue ici, puis retire apres un envoi : `etats::desactiver`) y est
 /// comme les autres : ce que l'ancien logiciel a verse l'a ete. Un engagement importe qui ne dit pas son salarie n'est
 /// celui de personne : il ne fait pas refuser les calculs des autres salaries (ce qui lit ses paies et son contrat pour
@@ -1487,18 +1486,6 @@ pub fn reprise_des_cumuls_de(lu: &LuDeLaCompagnie, salarie: &IdSalarie) -> R<Opt
     }
     let touchee = |an: socle::mois::Annee| ici.iter().any(|(premier, dernier)| *premier <= an && dernier.is_none_or(|d| an <= d));
     Ok(reprises.into_iter().find(|(an, _)| touchee(*an)).map(|(_, p)| p.reprise_des_cumuls()))
-}
-
-/// L'empreinte des paies reprises du salarie `salarie` en `mois` telles qu'un calcul les lit (`reprises_du_salarie`) :
-/// un reimport, un bulletin qui complete une paie de DSN, une ligne rattachee la changent, et la paie validee qui les a
-/// lues se recalcule.
-pub fn empreinte_des_reprises(lu: &LuDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<socle::fichiers::Empreinte> {
-    Ok(empreinte_de(&reprises_du_salarie(lu, mois, salarie)?))
-}
-
-/// L'empreinte de paies reprises lues (`empreinte_des_reprises`).
-pub fn empreinte_de(reprises: &[PaieReprise]) -> socle::fichiers::Empreinte {
-    socle::fichiers::Empreinte::des_octets(socle::ecriture::json_en_ligne(&reprises).as_bytes())
 }
 
 impl Importe {

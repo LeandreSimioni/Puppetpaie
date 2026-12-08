@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use droit::contexte::{Contexte, FichierEffectifs, Lectures, LuDeLaCompagnie, EFFECTIFS, ENTREPRISE, ORGANISMES, SALARIES, SPECTACLES};
+use droit::contexte::{Contexte, FichierEffectifs, LuDeLaCompagnie, EFFECTIFS, ENTREPRISE, ORGANISMES, SALARIES, SPECTACLES};
 use droit::emplois::{MetierCree, MetiersCrees, CREES_ILLISIBLES, METIERS_CREES};
 use droit::fiche::{Idcc, NomDeFiche};
 use droit::organismes::{FichierOrganismes, Organismes};
@@ -17,10 +17,10 @@ use socle::echec::R;
 use socle::fichiers::CheminRelatif;
 
 /// LE CONTEXTE DE LA COMPAGNIE `racine` a la date `date` : ce que le mur en lit (`lu`), et le jour qu'on est, lu une
-/// fois a l'horloge du moteur (`droit::contexte::aujourdhui_sans_note` : le temps simule, le jour pose, ou la montre).
+/// fois a l'horloge du moteur (`droit::contexte::aujourdhui` : le temps simule, le jour pose, ou la montre).
 /// Sans `date`, ce jour-la : une seule source pour les deux.
 pub fn contexte(racine: &Path, date: Option<Jour>) -> R<Contexte> {
-    let aujourdhui = droit::contexte::aujourdhui_sans_note()?;
+    let aujourdhui = droit::contexte::aujourdhui()?;
     let date = match date {
         Some(d) => d,
         None => aujourdhui,
@@ -42,42 +42,22 @@ pub fn relu(ctx: &Contexte) -> R<Contexte> {
 
 /// CE QUE LE CALCUL LIT DU DOSSIER DE LA COMPAGNIE `racine` (`LuDeLaCompagnie`), une fois par geste
 /// (`socle::forme::une_fois_par_geste` : ce que le geste ecrit sous `config/` le fait relire) : les fiches, les effectifs
-/// ecrits, les surcouches du bareme, le catalogue des rubriques et les metiers crees. Servies sans relire, les fiches se notent quand meme au registre d'un calcul suivi ;
-/// les effectifs et les surcouches gardent ce que leur lecture a note, que le contexte redit la ou il s'en sert.
+/// ecrits, les surcouches du bareme, le catalogue des rubriques et les metiers crees.
 pub fn lu(racine: &Path) -> R<Arc<LuDeLaCompagnie>> {
     let cfg = racine.join(socle::fichiers::CONFIG);
     let fiches = [ENTREPRISE, SALARIES, SPECTACLES].map(|c| cfg.join(c.nom()));
-    let mut lues = false;
-    let lu = socle::forme::une_fois_par_geste(&cfg, || {
-        lues = true;
-        let (effectifs, effectifs_lus) = notee(racine, || effectifs_lus(racine))?;
+    socle::forme::une_fois_par_geste(&cfg, || {
         Ok(LuDeLaCompagnie {
             racine: racine.to_path_buf(),
             entreprise: lire_fiche_posee(&fiches[0], NomDeFiche::Entreprise)?,
             salaries: lire_fiche_posee(&fiches[1], NomDeFiche::Salarie)?,
             spectacles: lire_fiche_posee(&fiches[2], NomDeFiche::Spectacle)?,
-            effectifs,
-            effectifs_lus,
+            effectifs: effectifs_lus(racine),
             surcouches: surcouches(racine)?,
-            // Le catalogue et les metiers crees se notent la ou le calcul s'en sert (`Catalogues::au`,
-            // `CodeEmploi::metier`) : ce que leur lecture note ici ne se garde pas.
-            catalogues: notee(racine, || catalogues(racine))?.0,
-            metiers_crees: notee(racine, || metiers_crees(racine))?.0.map(Arc::new),
+            catalogues: catalogues(racine),
+            metiers_crees: metiers_crees(racine).map(Arc::new),
         })
-    })?;
-    if !lues {
-        fiches.iter().for_each(|p| socle::fichiers::noter_si_besoin(p));
-    }
-    Ok(lu)
-}
-
-/// CE QUE `lire` REND, et ce que sa lecture a note (`Lectures`), dans un registre qui lui est propre
-/// (`socle::fichiers::suivre`) ; refermé quoi que `lire` rende, sans rien reverser au registre d'en dessous : le calcul
-/// redit ces notes la ou il s'en sert (`droit::contexte::redire`), celles-la seules.
-fn notee<T>(racine: &Path, lire: impl FnOnce() -> R<T>) -> R<(R<T>, Lectures)> {
-    socle::fichiers::suivre(racine, &socle::fichiers::dossier_du_code());
-    let lu = lire();
-    Ok((lu, socle::fichiers::rendre(false)?))
+    })
 }
 
 /// `config/effectifs.json` de la compagnie, lu par sa forme ; aucun s'il n'existe pas.
@@ -90,17 +70,13 @@ pub fn effectifs_lus(racine: &Path) -> R<Option<FichierEffectifs>> {
 }
 
 /// LES SURCOUCHES DU BAREME DE LA COMPAGNIE (`config/baremes/<an>.json`, `droit::contexte::surcouche`), par annee : chacune
-/// lue par sa forme, ou son refus (la phrase dit ce que la compagnie corrige, la cle a part), avec ce que sa lecture a
-/// note. Un fichier du dossier qui ne nomme pas une annee n'en est pas une ; le disque qui refuse de lire le dossier se
-/// dit.
-fn surcouches(racine: &Path) -> R<BTreeMap<socle::mois::Annee, (R<droit::forme_bareme::Surcouche>, Lectures)>> {
+/// lue par sa forme, ou son refus (la phrase dit ce que la compagnie corrige, la cle a part). Un fichier du dossier qui
+/// ne nomme pas une annee n'en est pas une ; le disque qui refuse de lire le dossier se dit.
+fn surcouches(racine: &Path) -> R<BTreeMap<socle::mois::Annee, R<droit::forme_bareme::Surcouche>>> {
     let mut out = BTreeMap::new();
     for p in socle::fichiers::entrees(&droit::contexte::BAREMES.dans(racine))?.into_iter().flatten() {
         let Some(an) = droit::contexte::annee_de_la_surcouche(&CheminRelatif::sous(racine, &p)?) else { continue };
-        let lue = notee(racine, || {
-            socle::fichiers::existe_lu(&p)?;
-            socle::forme::lire_fichier(&p, "Le barème propre à la compagnie (config/baremes) porte une clé ou une valeur que le moteur ne sait pas lire : la corriger, ou le signaler au développeur.")
-        })?;
+        let lue = socle::forme::lire_fichier(&p, "Le barème propre à la compagnie (config/baremes) porte une clé ou une valeur que le moteur ne sait pas lire : la corriger, ou le signaler au développeur.");
         out.insert(an, lue);
     }
     Ok(out)
@@ -163,7 +139,7 @@ pub fn catalogues(racine: &Path) -> R<Arc<droit::catalogue::Catalogues>> {
 /// (`droit::source::TexteCite::Convention`) : l'atelier et le test des sources y lisent chaque article cite.
 pub fn texte_servi(conventions: &Path, idcc: &Idcc) -> R<Option<TexteDeLaConvention>> {
     let chemin = conventions.join(droit::texte_de_convention::servi_sous(idcc));
-    match socle::fichiers::lire_texte(&chemin) {
+    match socle::fichiers::texte(&chemin) {
         Ok(t) => Ok(Some(socle::forme::lire_texte(&t, &format!("{} ne se lit pas.", chemin.display()))?)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(socle::echec::du_disque(&chemin, &e)),

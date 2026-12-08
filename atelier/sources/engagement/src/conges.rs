@@ -319,8 +319,6 @@ pub(crate) fn avant_le_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
         }
     }
     let mensuels = mensuels_d_avant(&crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets(), mois, &cle)?;
-    let lecture = droit::contexte::CleLue::Datee(socle::fichiers::LectureDatee::Mensuels { mois, salarie: cle.clone() });
-    socle::fichiers::noter_lecture(&lecture, socle::fichiers::ValeurLue::Empreinte(empreinte_des(&mensuels)));
     let lus = if mensuels.is_empty() { Lus::Aucun } else { Lus::Avant(mois) };
     let v = panier_des_saisis(ctx, compagnie, &cle, lus)?;
     compteur(ctx, &v, au, cle_salarie, a_la_date, lus)
@@ -353,8 +351,7 @@ impl Lus {
 /// LE PREMIER MOIS D'UN PERMANENT NE RELIT RIEN : seul un mois paye au mois apporte des conges (`Tenue::ajouter`). Sans
 /// contrat paye au mois du salarie `cle` (la cle de sa fiche) commence avant `mois` (un engagement actif, qui n'est pas
 /// qu'importe), l'etat avant le mois est le fait de son entree : zero, ou la reprise de sa fiche (`conges_reprise`). Rend
-/// ces contrats (leur premier mois et leur debut) ; la paie note leur empreinte (`empreinte_des_mensuels_d_avant`) : qu'un
-/// contrat s'ajoute avant elle, et elle se refait.
+/// ces contrats (leur premier mois et leur debut).
 fn mensuels_d_avant(objets: &[crate::stock::Objet], mois: Mois, cle: &IdSalarie) -> R<Vec<String>> {
     let mut out: Vec<String> = Vec::new();
     for o in objets {
@@ -364,10 +361,6 @@ fn mensuels_d_avant(objets: &[crate::stock::Objet], mois: Mois, cle: &IdSalarie)
     }
     out.sort();
     Ok(out)
-}
-
-fn empreinte_des(mensuels: &[String]) -> socle::fichiers::Empreinte {
-    socle::fichiers::Empreinte::des_octets(mensuels.join(";").as_bytes())
 }
 
 /// Ce qu'une periode de reference a acquis (avant le plafond), vu prendre et paye, a mesure que ses mois s'y ajoutent,

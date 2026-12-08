@@ -263,9 +263,6 @@ impl CodeEmploi {
         if self.numero_cree().is_none() {
             return self.du_catalogue_ou_de_la_nomenclature();
         }
-        // Le calcul qui lit un metier cree depend de ce que dit son fichier, qu'il l'y trouve ou non : le fichier se note
-        // dans l'empreinte de la paie avant la recherche.
-        socle::fichiers::noter_si_besoin(&METIERS_CREES.dans(&lu.racine));
         let Some(m) = lu.metiers_crees()?.iter().find(|m| m.code == *self) else {
             return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Metiers)
                 .refus(socle::echec::Classe::Manque, format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));

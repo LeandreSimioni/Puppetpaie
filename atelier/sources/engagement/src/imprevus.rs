@@ -39,7 +39,7 @@ use socle::grandeurs::ecrit::sans_zero::dit;
 use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire};
 
 /// Le dossier du magasin, sous les donnees de la compagnie.
-pub const DOSSIER: socle::fichiers::NomDeFichier = socle::fichiers::MAGASIN_DES_IMPREVUS;
+pub const DOSSIER: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur("imprevus");
 
 /// La phrase du refus d'un imprevu qui n'a pas sa forme.
 pub const ILLISIBLE: &str = "Un imprévu ne se lit pas : le signaler au développeur.";
@@ -308,40 +308,31 @@ fn du_contenu(contenu: &FichierDesImprevus, chemin: &Path) -> R<Vec<Imprevu>> {
     Ok(contenu.imprevus.clone())
 }
 
-/// Le fichier `f` du magasin, lu en sa forme ; la lecture se note au registre du calcul (`socle::forme::lire_fichier`).
+/// Le fichier `f` du magasin, lu en sa forme (`socle::forme::lire_fichier`).
 fn lu(f: &Path) -> R<Vec<Imprevu>> {
     du_contenu(&socle::forme::lire_fichier(f, ABIME)?, f)
 }
 
-/// Tous les imprevus de la compagnie, dans l'ordre des mois du magasin puis de leur saisie, verifies. La lecture se note
-/// au registre du calcul (`fichiers::nommes_d_un_mois`, `lu`) : un imprevu saisi refait la paie.
+/// Tous les imprevus de la compagnie, dans l'ordre des mois du magasin puis de leur saisie, verifies.
 pub fn tous(racine: &Path) -> R<Vec<Imprevu>> {
     let mut out = Vec::new();
-    for f in socle::fichiers::nommes_d_un_mois(&dossier(racine), Some("json"), true)? {
+    for f in socle::fichiers::nommes_d_un_mois(&dossier(racine), Some("json"))? {
         out.extend(lu(&f.chemin)?);
     }
     Ok(out)
 }
 
 /// LES IMPREVUS D'UN SALARIE (`cle`, la cle de sa fiche), dans l'ordre du magasin : ce que le calcul de ses paies lit,
-/// et rien d'autre. La lecture se note au registre du calcul en une entree, `imprevus racine:imprevus <cle>`, qui vaut
-/// l'empreinte de ces seuls imprevus (`empreinte_du_salarie`) : un imprevu saisi pour un autre salarie ne refait pas
-/// ses paies.
+/// et rien d'autre.
 pub fn du_salarie(racine: &Path, cle: &IdSalarie) -> R<Vec<Imprevu>> {
     Ok(lus_du_salarie(racine, cle).lus()?.to_vec())
 }
 
-/// Les imprevus du salarie `cle` (`du_salarie`), leur lecture pas encore notee, leur refus garde (`ImprevusLus`) : lus une
-/// fois par geste (`socle::forme::une_fois_par_geste`, sur le magasin : ce que le geste y ecrit les fait relire), quel
-/// que soit le calcul qui les demande.
+/// Les imprevus du salarie `cle` (`du_salarie`), leur refus garde (`ImprevusLus`) : lus une fois par geste
+/// (`socle::forme::une_fois_par_geste`, sur le magasin : ce que le geste y ecrit les fait relire), quel que soit le
+/// calcul qui les demande.
 pub fn lus_du_salarie(racine: &Path, cle: &IdSalarie) -> ImprevusLus {
-    let lire = || {
-        ImprevusLus(siens_sans_noter(racine, cle).map(|imprevus| {
-            let lecture = droit::contexte::CleLue::Imprevus { salarie: cle.clone() };
-            let valeur = socle::fichiers::ValeurLue::Empreinte(empreinte_de(&imprevus));
-            std::sync::Arc::new((imprevus, (lecture, valeur)))
-        }))
-    };
+    let lire = || ImprevusLus(siens(racine, cle).map(std::sync::Arc::new));
     match socle::forme::une_fois_par_geste(&dossier(racine), || Ok(std::sync::Mutex::new(std::collections::HashMap::<IdSalarie, ImprevusLus>::new()))) {
         Ok(geste) => socle::memoire::tenu(&geste).entry(cle.clone()).or_insert_with(lire).clone(),
         Err(e) => ImprevusLus::refus(e),
@@ -349,18 +340,16 @@ pub fn lus_du_salarie(racine: &Path, cle: &IdSalarie) -> ImprevusLus {
 }
 
 /// LES IMPREVUS D'UN SALARIE TELS QU'UN CALCUL LES RECOIT (le panier d'une paie, `variables::VariablesDUnePaie::imprevus`,
-/// ou qui construit sa fiche, `calcul::fiche_de_l_engagement`) : lus d'avance, ils ne notent leur lecture au registre du
-/// calcul, ou ne refusent, que quand il s'en sert (`lus`) ; un calcul qui ne les regarde pas ne se refait pas quand ils
-/// changent. Partages (`Arc`) : chaque periode d'un mois recoit le panier (`calcul::calculer_du_mois`) sans les recopier.
+/// ou qui construit sa fiche, `calcul::fiche_de_l_engagement`) : lus d'avance, ils ne refusent que quand le calcul s'en
+/// sert (`lus`). Partages (`Arc`) : chaque periode d'un mois recoit le panier (`calcul::calculer_du_mois`) sans les
+/// recopier.
 #[derive(Clone)]
-pub struct ImprevusLus(R<std::sync::Arc<(Vec<Imprevu>, (droit::contexte::CleLue, socle::fichiers::ValeurLue))>>);
+pub struct ImprevusLus(R<std::sync::Arc<Vec<Imprevu>>>);
 
 impl ImprevusLus {
-    /// Les imprevus, dans l'ordre du magasin ; leur lecture se note au registre ouvert.
+    /// Les imprevus, dans l'ordre du magasin.
     pub fn lus(&self) -> R<&[Imprevu]> {
-        let (imprevus, (cle, valeur)) = &**self.0.as_ref().map_err(Clone::clone)?;
-        socle::fichiers::noter_lecture(cle, valeur.clone());
-        Ok(imprevus)
+        Ok(self.0.as_ref().map_err(Clone::clone)?)
     }
 
     /// Des imprevus qui ne se lisent pas : `refus`, dit a qui s'en sert.
@@ -369,20 +358,11 @@ impl ImprevusLus {
     }
 }
 
-/// Ce que vaut aujourd'hui l'entree `du_salarie` de `cle` : l'empreinte de ses imprevus, relus sans rien noter.
-pub fn empreinte_du_salarie(racine: &Path, cle: &IdSalarie) -> R<socle::fichiers::Empreinte> {
-    Ok(empreinte_de(&siens_sans_noter(racine, cle)?))
-}
-
-fn empreinte_de(imprevus: &[Imprevu]) -> socle::fichiers::Empreinte {
-    socle::fichiers::Empreinte::des_octets(socle::ecriture::json_en_ligne(imprevus).as_bytes())
-}
-
-/// Les imprevus de `cle`, lus mois par mois du magasin sans se noter (`socle::forme::partagee`).
-fn siens_sans_noter(racine: &Path, cle: &IdSalarie) -> R<Vec<Imprevu>> {
+/// Les imprevus de `cle`, lus mois par mois du magasin (`socle::forme::partagee`).
+fn siens(racine: &Path, cle: &IdSalarie) -> R<Vec<Imprevu>> {
     // Un magasin sans dossier n'a aucun imprevu.
     let mut out = Vec::new();
-    for f in socle::fichiers::nommes_d_un_mois(&dossier(racine), Some("json"), false)? {
+    for f in socle::fichiers::nommes_d_un_mois(&dossier(racine), Some("json"))? {
         let Some(contenu) = socle::forme::partagee::<FichierDesImprevus>(&f.chemin, ABIME)? else { continue };
         out.extend(du_contenu(&contenu, &f.chemin)?.into_iter().filter(|imp| imp.salarie() == cle));
     }

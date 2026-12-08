@@ -66,7 +66,7 @@ pub fn relever(sources: &Path, donnees: &Path, telecharger: &dyn Fn(&str) -> R<V
     let livres: Vec<String> =
         JEUX.iter().zip(&textes).map(|((_, _, _, cles), t)| droit::missions::pour_les_paies(t, cles, &depuis)).collect::<Result<_, _>>()?;
     let (lieux, taux) = droit::missions::verifier(&livres[0], &livres[1])?;
-    let jour = droit::contexte::aujourdhui_sans_note()?;
+    let jour = droit::contexte::aujourdhui()?;
     let date = jour.iso().replace('-', "");
     let depot = sources.join(DOSSIER_DES_SOURCES);
     std::fs::create_dir_all(&depot).map_err(|e| socle::echec::du_disque(&depot, &e))?;

@@ -469,7 +469,7 @@ fn ranger(racine: &Path, annee: Annee, archive: &Path, mut ecrits: Vec<(String, 
 pub fn mois_des_sorties(racine: &Path) -> R<Vec<Mois>> {
     let mut vus: std::collections::BTreeSet<Mois> = std::collections::BTreeSet::new();
     // Les dossiers AAAA-MM seulement : `sorties/exercices/` n'est pas un mois.
-    for d in socle::fichiers::nommes_d_un_mois(&DossierDuMois::des_mois(racine), None, false)? {
+    for d in socle::fichiers::nommes_d_un_mois(&DossierDuMois::des_mois(racine), None)? {
         vus.insert(d.mois);
     }
     for (annee, clos) in lire_exercices(racine)?.clos() {

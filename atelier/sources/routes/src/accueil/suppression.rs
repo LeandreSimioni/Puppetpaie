@@ -350,7 +350,7 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
     let mention = FichierDemo {
         creee_le,
         gardee_le: socle::temps::secondes().a_la_seconde(),
-        mois: engagement::stock::Stock::du_dossier(racine, &mur::catalogues(racine))?.mois_saisis(socle::mois::Mois::du_jour(&droit::contexte::aujourdhui_sans_note()?))?,
+        mois: engagement::stock::Stock::du_dossier(racine, &mur::catalogues(racine))?.mois_saisis(socle::mois::Mois::du_jour(&droit::contexte::aujourdhui()?))?,
         quoi: QUOI_DEMO.to_string(),
     };
     socle::ecriture::ecrire_json(&FICHIER_DEMO.dans(racine), &mention, 2)?;

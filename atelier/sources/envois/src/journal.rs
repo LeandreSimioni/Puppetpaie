@@ -338,9 +338,6 @@ pub fn lu(racine: &Path) -> R<Journal> {
     let p = chemin(racine);
     let mut tenus = tenus();
     let t = a_jour(&mut tenus, &p)?;
-    if t.vu.is_some() {
-        socle::fichiers::noter_si_besoin(&p);
-    }
     Ok(t.journal.clone())
 }
 

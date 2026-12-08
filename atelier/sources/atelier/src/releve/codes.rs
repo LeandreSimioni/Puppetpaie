@@ -50,7 +50,7 @@
 //!
 //! Les documents ecrits nomment la commande (`moteur releve-codes`) ; l'entrepot est une archive compressee
 //! (`entrepot_dila`) ; la date du jour se prend dans
-//! `PUPPETPAIE_AUJOURDHUI` quand elle est posee (`contexte::aujourdhui_sans_note`, en temps universel sinon).
+//! `PUPPETPAIE_AUJOURDHUI` quand elle est posee (`contexte::aujourdhui`, en temps universel sinon).
 
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
@@ -353,7 +353,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         return ExitCode::from(2);
     }
     let racine = Path::new(&args[1]);
-    let aujourdhui = match droit::contexte::aujourdhui_sans_note() {
+    let aujourdhui = match droit::contexte::aujourdhui() {
         Ok(j) => j,
         Err(m) => {
             eprintln!("{}", m.en_lignes());

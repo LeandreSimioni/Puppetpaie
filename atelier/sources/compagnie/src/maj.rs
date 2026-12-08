@@ -264,7 +264,7 @@ pub fn nom_d_installation(version: &VersionDuLogiciel, cle: CleDArchive) -> R<No
 /// qu'une version, se refuse.
 pub fn courante(code: &Path) -> R<VersionDuLogiciel> {
     let p = code.join("VERSION");
-    let t = socle::fichiers::lire_texte(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
+    let t = socle::fichiers::texte(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
     VersionDuLogiciel::lire(&t)
 }
 

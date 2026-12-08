@@ -28,7 +28,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use socle::grandeurs::{Jours, MontantUnitaire};
-use socle::fichiers::{EmpreinteDeSaisie, NomDeFichier, ValeurLue};
+use socle::fichiers::{EmpreinteDeSaisie, NomDeFichier};
 
 use droit::contexte::{Contexte, IdSalarie};
 use crate::saisie::{Avant, Carte, Champ, Groupe, RangDansLeMois, VueDuMois};
@@ -445,7 +445,7 @@ pub fn fichiers(racine: &Path) -> R<Vec<Mois>> {
 /// se liste une fois par geste (`socle::forme::une_fois_par_geste` : ce que le geste y ecrit ou efface le fait relister).
 pub(crate) fn fichiers_dans(racine: &Path, d: Dossier) -> R<Vec<Mois>> {
     let dossier = racine.join(d.nom());
-    let listes = socle::forme::une_fois_par_geste(&dossier, || socle::fichiers::nommes_d_un_mois(&dossier, Some("json"), false))?;
+    let listes = socle::forme::une_fois_par_geste(&dossier, || socle::fichiers::nommes_d_un_mois(&dossier, Some("json")))?;
     let mut v: Vec<Mois> = listes.iter().map(|n| n.mois).collect();
     BROUILLON.with(|b| v.extend(b.borrow().iter().filter(|(r, _)| r == racine).flat_map(|(_, f)| f.keys().filter(|(x, _)| *x == d).map(|(_, m)| *m))));
     v.sort();
@@ -1268,22 +1268,17 @@ impl Stock {
 
     /// LE MOIS DE L'ECRAN (`VueDuMois`) : le mois, ce que son fichier dit par defaut, et la vue de chaque engagement qui
     /// le touche ; `None` quand aucun engagement ne le touche et qu'il n'a pas de fichier. Un engagement valide y dit quand
-    /// (`valide` : `{"le"}`). Sa lecture se note au registre d'un calcul suivi (`cle_de_saisie`).
+    /// (`valide` : `{"le"}`).
     pub fn vue_du_mois(&self, mois: Mois) -> R<Option<VueDuMois>> {
-        Ok(self.vue_et_empreinte(mois)?.map(|s| {
-            socle::fichiers::noter_lecture(&cle_de_saisie(mois, None), ValeurLue::Saisie(s.1.clone()));
-            s.0.clone()
-        }))
+        Ok(self.vue_et_empreinte(mois)?.map(|s| s.0.clone()))
     }
 
-    /// L'empreinte de la saisie de `mois` (`empreinte_de_saisie`) : celle que `vue_du_mois` note, ou, pour `salarie`,
-    /// celle que la paie de ses engagements du mois note ; `None` sans saisie.
-    pub fn empreinte_de_la_saisie_du_mois(&self, mois: Mois, salarie: Option<&IdSalarie>) -> R<Option<EmpreinteDeSaisie>> {
-        Ok(self.vue_et_empreinte(mois)?.map(|s| if salarie.is_none() { s.1.clone() } else { empreinte_de_saisie(&s.0, salarie) }))
+    /// L'empreinte de la saisie de `mois` (`empreinte_de_saisie`) ; `None` sans saisie.
+    pub fn empreinte_de_la_saisie_du_mois(&self, mois: Mois) -> R<Option<EmpreinteDeSaisie>> {
+        Ok(self.vue_et_empreinte(mois)?.map(|s| s.1.clone()))
     }
 
-    /// La vue de `mois` et son empreinte, faites une fois pour ce stock : chaque paie qui se verifie relit la saisie des
-    /// mois qu'elle a lus.
+    /// La vue de `mois` et son empreinte, faites une fois pour ce stock.
     pub(crate) fn vue_et_empreinte(&self, mois: Mois) -> R<Option<std::sync::Arc<(VueDuMois, EmpreinteDeSaisie)>>> {
         if let Some(s) = verrouille(&self.vues).get(&mois) {
             return Ok(s.clone());
@@ -1302,7 +1297,7 @@ impl Stock {
                 }
                 vue.engagements.push(v);
             }
-            let empreinte = empreinte_de_saisie(&vue, None);
+            let empreinte = empreinte_de_saisie(&vue);
             Some(std::sync::Arc::new((vue, empreinte)))
         };
         verrouille(&self.vues).insert(mois, saisie.clone());
@@ -1549,19 +1544,12 @@ pub(crate) struct MoisValide {
     pub carte: Carte,
 }
 
-/// La cle sous laquelle un calcul note la saisie d'un mois qu'il a lue (`socle::fichiers::suivre`) : `saisie <mois>`, ou
-/// `saisie <mois> <salarie>` pour la saisie dont depend la paie de ce salarie dans son mois (`etats::calculer_les_rangs`).
-pub fn cle_de_saisie(mois: Mois, salarie: Option<&IdSalarie>) -> droit::contexte::CleLue {
-    droit::contexte::CleLue::Datee(socle::fichiers::LectureDatee::Saisie { mois, salarie: salarie.cloned() })
-}
-
 /// L'empreinte de la saisie d'un mois : ce qu'elle dit, sans ce que le moteur tient seul (la validation) ni le numero du
 /// contrat (pose a l'envoi, il ne change aucun montant), sous sa forme canonique (`socle::ecriture::canonique`). Deux
 /// parts, `<le mois>:<ses engagements>` : ce que le mois pose pour tous (le taux du cachet), et ses
 /// engagements. Seuls les engagements valides comptent : une paie ecrite ne lit que ceux-la
-/// (`etats::calculer_les_rangs`). Avec `salarie`, seuls ses engagements comptent : la paie d'un engagement ne lit, des autres
-/// engagements du mois, que ceux du meme salarie (`etats::calculer_les_rangs`).
-pub fn empreinte_de_saisie(vue: &VueDuMois, salarie: Option<&IdSalarie>) -> EmpreinteDeSaisie {
+/// (`etats::calculer_les_rangs`).
+fn empreinte_de_saisie(vue: &VueDuMois) -> EmpreinteDeSaisie {
     #[derive(Serialize)]
     struct Tete<'a> {
         mois: &'a Mois,
@@ -1581,7 +1569,7 @@ pub fn empreinte_de_saisie(vue: &VueDuMois, salarie: Option<&IdSalarie>) -> Empr
     let engagements: Vec<Lue> = vue
         .engagements
         .iter()
-        .filter(|e| e.valide.is_some() && salarie.is_none_or(|s| e.salarie.as_ref() == Some(s)))
+        .filter(|e| e.valide.is_some())
         .map(|e| Lue { metier_cree: e.metier_cree.clone(), carte: Carte { valide: None, numero: None, ..e.clone() } })
         .collect();
     let tete = Tete { mois: &vue.mois, taux_cachet: &vue.taux_cachet };
