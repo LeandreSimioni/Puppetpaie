@@ -3574,7 +3574,7 @@ fn metiers_de_la_carte(ctx: &Contexte, e: &SaisieCarte) -> R<Option<Vec<crate::o
 /// celle de son salarie et de son spectacle, pour sa nature `n` (`engagement::minima::niveaux_a_dire`).
 fn niveaux_de_la_carte(ctx: &Contexte, e: &SaisieCarte, n: NatureDeContrat, mois: Mois, metier: Option<&droit::emplois::CodeEmploi>) -> R<Vec<(droit::minima::CleDeGrille, String)>> {
     let Some(code) = metier else { return Ok(Vec::new()) };
-    let metier = ctx.lu.metier(code, e.metier_cree.as_ref())?;
+    let metier = code.metier_tel_que_choisi(e.metier_cree.as_ref(), &ctx.lu)?;
     let salarie = e.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
     let spectacle = e.spectacle.as_ref().map(|s| engagement::fiche_du_spectacle(ctx, s)).transpose()?;
     engagement::minima::niveaux_a_dire(ctx, &metier, n, mois, salarie.as_ref().map(|s| (spectacle.as_ref(), &s.champs)))

@@ -1510,15 +1510,14 @@ impl LuDeLaCompagnie {
         self.catalogues.as_deref().map_err(Clone::clone)
     }
 
+    /// SES METIERS CREES : le seul chemin dans un geste ; leur refus ne ferme que qui les lit.
+    pub fn metiers_crees(&self) -> R<&[crate::emplois::MetierCree]> {
+        self.metiers_crees.as_deref().map(Vec::as_slice).map_err(Clone::clone)
+    }
+
     /// Les regles de ses rubriques : ses copies, de la meme lecture que son catalogue (`Catalogues::regles`).
     pub fn regles(&self) -> R<crate::catalogue::Regles> {
         Ok(self.catalogues()?.regles())
-    }
-
-    /// LE METIER `code` QU'UNE CARTE A CHOISI (`CodeEmploi::metier_tel_que_choisi`) : `choisie`, la ligne du metier cree
-    /// qu'elle porte ; ses metiers crees ne se lisent que pour un code cree qu'elle ne porte pas.
-    pub fn metier(&self, code: &crate::emplois::CodeEmploi, choisie: Option<&crate::emplois::MetierCree>) -> R<crate::emplois::Metier> {
-        code.metier_tel_que_choisi(choisie, self)
     }
 }
 

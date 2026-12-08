@@ -1276,9 +1276,9 @@ fn construire_catalogue(base: &[(CodeDeRubrique, ChampsRubrique, Place)], lues: 
 /// `routes::accueil::relecture_des_contrats` ; les bulletins de la page des droits, `routes::accueil::droits_des_pieces`) ;
 /// les bulletins fabriques par l'atelier ; les tests.
 pub fn catalogues(racine: &Path) -> R<Arc<Catalogues>> {
+    socle::compteurs::compter(socle::compteurs::Compteur::CataloguesDesRubriques);
     let p = RUBRIQUES_COMPAGNIE.dans(racine);
     socle::forme::une_fois_par_geste(&p, || {
-        socle::compteurs::compter(socle::compteurs::Compteur::CataloguesDesRubriques);
         let ecrites = match socle::fichiers::existe(&p) {
             true => Some(crate::fiche::lire_fichier::<RubriquesDeLaCompagnie>(&p, RUBRIQUES_COMPAGNIE.texte())?),
             false => None,

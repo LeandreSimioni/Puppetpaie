@@ -111,7 +111,9 @@ fn entree_tient(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompa
         CleLue::Fiches { mois, salarie, spectacle } => *v == fiches(ctx, *mois, salarie, spectacle.as_ref())?.1,
         CleLue::Moteur => *v == ValeurLue::Moteur(MOTEUR.into()),
         CleLue::Date => *v == ValeurLue::Jour(ctx.date),
-        CleLue::Aujourdhui => *v == ValeurLue::Jour(droit::contexte::aujourdhui_sans_note()?),
+        // Le jour que le calcul a lu, celui du contexte (`Contexte::aujourdhui_lu`) : sous une horloge posee, ce n'est pas
+        // celui de la machine.
+        CleLue::Aujourdhui => *v == ValeurLue::Jour(ctx.aujourdhui),
         // L'indemnite de mission d'un jour a l'etranger : la valeur prise, pas la table (`droit::missions`).
         CleLue::Datee(LectureDatee::Mission { lieu, jour }) => *v == droit::missions::du_jour(lieu, jour)?.empreinte(),
         CleLue::Datee(LectureDatee::Pas { salarie, le, mois }) => *v == droit::pas::empreinte(ctx, salarie, *le, *mois)?,

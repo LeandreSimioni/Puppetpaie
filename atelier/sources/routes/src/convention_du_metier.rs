@@ -242,7 +242,7 @@ const SANS_MINIMUM: &str = "Il n'y a pas de minimum fixé par la convention pour
 /// heures ou en cachets (`droit::catalogue::Rubrique::declaree_en`), que l'avertissement compare a un plancher quand la
 /// convention ne fixe pas de minimum au metier ; chaque regle une fois (`Rubrique::regle`).
 fn rubriques_de_salaire(ctx: &Contexte, code: &CodeEmploi, jour: &Jour) -> R<Vec<droit::catalogue::RegleDeRubrique>> {
-    let metier = ctx.lu.metier(code, None)?;
+    let metier = code.metier(&ctx.lu)?;
     let mut out = Vec::new();
     let catalogues = ctx.lu.catalogues()?;
     for c in &engagement::proposees::que_ce_genre_de_carte_emploie(ctx, Some(metier.statut()), Some(&metier), jour)? {

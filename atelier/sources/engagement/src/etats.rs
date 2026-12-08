@@ -3923,7 +3923,7 @@ fn change_depuis(
     if clauses(partie, mensuel) != clauses(presente, mensuel) {
         return Ok(!partie.zip(presente).is_some_and(|(partie, presente)| seule_la_rupture(partie, presente)));
     }
-    if mensuel || !remuneration_changee(&v.objet, &ctx.lu, regles, passee, v.objet.brut.valide.as_ref())? {
+    if mensuel || !remuneration_changee(&v.objet, &ctx.lu, passee, v.objet.brut.valide.as_ref())? {
         return Ok(false);
     }
     avenant_modifie(ctx, compagnie, v, depuis)
@@ -3938,8 +3938,9 @@ fn change_depuis(
 /// (`retabli`) n'y entrent pas : ce qui arrive apres la signature ne change pas ce qui a ete convenu. Un mois que l'une
 /// des deux n'a pas ne se compare pas : ses clauses le disent. L'avenant ne se demande que s'il modifie un article
 /// (`avenant_modifie`).
-fn remuneration_changee(o: &Objet, lu: &droit::contexte::LuDeLaCompagnie, regles: &R<droit::catalogue::Regles>, passee: stock::Version, actuelle: Option<&stock::Validation>) -> R<bool> {
+fn remuneration_changee(o: &Objet, lu: &droit::contexte::LuDeLaCompagnie, passee: stock::Version, actuelle: Option<&stock::Validation>) -> R<bool> {
     let Some(actuelle) = actuelle else { return Ok(false) };
+    let regles = lu.regles();
     let du_contrat = |p: &PaieEcrite, m: Mois| -> R<Vec<crate::calcul::LigneBrut>> {
         let mut out = Vec::new();
         for l in &p.paie.remuneration {

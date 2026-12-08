@@ -507,11 +507,11 @@ impl Carte {
         }
     }
 
-    /// LE METIER QUE LA CARTE CHOISIT, lu parmi ce que sa compagnie a ecrit (`droit::contexte::LuDeLaCompagnie::metier`) :
+    /// LE METIER QUE LA CARTE CHOISIT, lu parmi ce que sa compagnie a ecrit (`droit::emplois::CodeEmploi::metier_tel_que_choisi`) :
     /// la ligne du metier cree que l'engagement a choisie (`metier_cree`), sinon ce que son code nomme ; `None` : elle
     /// n'en choisit pas.
     pub(crate) fn metier_lu(&self, lu: &droit::contexte::LuDeLaCompagnie) -> R<Option<droit::emplois::Metier>> {
-        self.metier.as_ref().map(|c| lu.metier(c, self.metier_cree.as_ref())).transpose()
+        self.metier.as_ref().map(|c| c.metier_tel_que_choisi(self.metier_cree.as_ref(), lu)).transpose()
     }
 
     /// Chaque champ que `de` dit se pose sur la carte ; les autres restent ce qu'ils sont.

@@ -311,9 +311,9 @@ fn lieu_du_contrat(e: &Engagement) -> String {
 /// Les valeurs offertes au modele. `remuneration`, `brut` et `net` sont ceux
 /// de la paie calculee ; `fiche` celle du salarie telle qu'elle vaut pour cet engagement ; `numero`, celui que la paie
 /// porte vraiment.
-#[allow(clippy::too_many_arguments)]
-fn marqueurs(compagnie: &VariablesDeLaCompagnie, catalogues: &droit::catalogue::Catalogues, regles: &droit::catalogue::Regles, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
+fn marqueurs(compagnie: &VariablesDeLaCompagnie, catalogues: &droit::catalogue::Catalogues, ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalarie, sp: &droit::fiche::Spectacle, paie: &Paie, numero: Option<&NumeroContrat>) -> R<Valeurs> {
     let e = &paie.engagement;
+    let regles = &catalogues.regles();
     let remuneration: Vec<&LigneBrut> = paie.remuneration.iter().collect();
     let licence = ent.licence_spectacle.ecrite("licence_spectacle")?.to_string();
     let mut m = parties(ent, fiche, paie.salarie.metier_de_la_paie()?.as_ref(), Some(sp), e, numero)?;
@@ -513,7 +513,7 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, en
     let mut m = match &eng.spectacle {
         Some(s) => {
             let sp = ctx.spectacle(s.as_str())?;
-            marqueurs(compagnie, ctx.lu.catalogues()?, &regles, ent, &lue, &sp, paie, numero)?
+            marqueurs(compagnie, ctx.lu.catalogues()?, ent, &lue, &sp, paie, numero)?
         }
         None => {
             let mut m = parties(ent, &lue, paie.salarie.metier_de_la_paie()?.as_ref(), None, eng, numero)?;

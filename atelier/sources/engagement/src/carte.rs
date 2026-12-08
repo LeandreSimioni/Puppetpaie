@@ -1648,7 +1648,7 @@ fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mo
     let metier = match (c.metier_lu(&ctx.lu)?, &salarie) {
         (Some(m), _) => Some(m),
         (None, Some(s)) => match droit::fiche::Lue::dite(&s.champs.code_emploi_ft) {
-            Some(code) => droit::emplois::CodeEmploi::du_code_declare(code)?.map(|m| ctx.lu.metier(&m, None)).transpose()?,
+            Some(code) => droit::emplois::CodeEmploi::du_code_declare(code)?.map(|m| m.metier(&ctx.lu)).transpose()?,
             None => None,
         },
         (None, None) => None,

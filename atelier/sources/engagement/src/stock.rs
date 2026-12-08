@@ -171,7 +171,7 @@ fn figer_les_metiers(s: &mut Saisie, avant: &Ecrit, lu: &droit::contexte::LuDeLa
     let nommees: Vec<&Saisie> = std::iter::once(&avant.saisie)
         .chain([&avant.precedente, &avant.valide].into_iter().flatten().filter_map(|v| v.saisie.as_ref()))
         .collect();
-    let mut liste: Option<&Vec<droit::emplois::MetierCree>> = None;
+    let mut liste: Option<&[droit::emplois::MetierCree]> = None;
     let mut figes = Vec::new();
     for code in s.codes_crees() {
         if let Some(m) = s.ligne_choisie(&code) {
@@ -183,7 +183,7 @@ fn figer_les_metiers(s: &mut Saisie, avant: &Ecrit, lu: &droit::contexte::LuDeLa
             continue;
         }
         if liste.is_none() {
-            liste = Some(lu.metiers_crees.as_deref().map_err(Clone::clone)?);
+            liste = Some(lu.metiers_crees()?);
         }
         if let Some(m) = liste.into_iter().flatten().find(|m| m.code == code) {
             figes.push(m.clone());

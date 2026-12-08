@@ -1198,7 +1198,7 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
         (Some(code), _, _) => {
             let salarie = fiche_du_salarie(ctx, carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
             // Le metier tel que l'engagement l'a choisi (`saisie::Carte::metier_lu`).
-            let m = ctx.lu.metier(code, carte.metier_cree.as_ref()).map_err(nomme)?;
+            let m = code.metier_tel_que_choisi(carte.metier_cree.as_ref(), &ctx.lu).map_err(nomme)?;
             let r = resolu(m, &salarie)?;
             (Some(r.clone()), Some(r))
         }
@@ -1208,7 +1208,7 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
                 Some(c) => emplois::CodeEmploi::du_code_declare(c)?,
                 None => None,
             };
-            match de_la_fiche.map(|code| ctx.lu.metier(&code, None).map_err(nomme)).transpose()? {
+            match de_la_fiche.map(|code| code.metier(&ctx.lu).map_err(nomme)).transpose()? {
                 Some(m) if m.niveau_a_dire() => (None, Some(resolu(m, &salarie)?)),
                 _ => (None, None),
             }
@@ -1224,7 +1224,7 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
             let code_de_la_fiche = droit::fiche::Lue::dite(&salarie.champs.code_emploi_ft);
             match code_de_la_fiche.map(emplois::CodeEmploi::du_code_declare).transpose()?.flatten() {
                 Some(code) => {
-                    let mf = ctx.lu.metier(&code, None).map_err(nomme)?;
+                    let mf = code.metier(&ctx.lu).map_err(nomme)?;
                     let declare = mf.code_emploi_ft();
                     match code_de_la_fiche.filter(|c| **c != declare) {
                         Some(_) => {
@@ -3347,7 +3347,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let tous = &data.engagements;
     for (p, e) in paies.iter_mut().zip(tous) {
         let m = match (&e.metier, e.cadre) {
-            (Some(metier), Some(false)) => Some((metier, ctx.lu.metier(metier, e.metier_cree.as_ref())?)),
+            (Some(metier), Some(false)) => Some((metier, metier.metier_tel_que_choisi(e.metier_cree.as_ref(), &ctx.lu)?)),
             _ => None,
         };
         let habituellement_cadre = match &m {

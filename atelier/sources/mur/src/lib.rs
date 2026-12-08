@@ -127,10 +127,11 @@ pub fn lire_fiche_posee<T: serde::de::DeserializeOwned>(chemin: &Path, nom: NomD
     socle::forme::lire_fichier_pose_en_phrase(chemin, |_cle, _detail| droit::fiche::refus_de_fiche_posee(nom))
 }
 
-/// LA SEULE LECTURE de `config/metiers-crees.json` sous `racine` (`droit::emplois::MetiersCrees::verifies`) : aucun
-/// sans le fichier. Un fichier qui ne se lit pas, ou qui ne tient pas, est `Classe::Illisible` : une lecture le passe et
-/// le dit (`routes::metiers`) ; le calcul ne le refuse qu'a un code cree (`droit::emplois::CodeEmploi::metier`).
-pub fn metiers_crees(racine: &Path) -> R<Vec<MetierCree>> {
+/// LA SEULE LECTURE de `config/metiers-crees.json` sous `racine` (`droit::emplois::MetiersCrees::verifies`), une fois par
+/// geste par `lu` : aucun sans le fichier. Un fichier qui ne se lit pas, ou qui ne tient pas, est `Classe::Illisible` :
+/// une lecture le passe et le dit (`routes::metiers`) ; le calcul ne le refuse qu'a un code cree
+/// (`droit::emplois::CodeEmploi::metier`).
+fn metiers_crees(racine: &Path) -> R<Vec<MetierCree>> {
     let illisible = |e: socle::echec::Echec| e.reclasser(socle::echec::Classe::Illisible);
     match socle::forme::partagee::<MetiersCrees>(&METIERS_CREES.dans(racine), CREES_ILLISIBLES).map_err(illisible)? {
         Some(lus) => lus.verifies(),
