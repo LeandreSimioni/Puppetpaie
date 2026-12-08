@@ -1351,11 +1351,12 @@ pub(crate) struct LuDUnMois {
     reprises: R<Vec<crate::importe::PaieReprise>>,
 }
 
-/// La saisie d'un mois, quand il en a une, et les engagements valides du salarie qu'on y lit, avec leur rang et leur paie
-/// ecrite (`engagements_valides_du_mois`, `ecrite`).
+/// La saisie d'un mois, quand il en a une, et les engagements valides du salarie qu'on y lit, avec leur rang et leur paie,
+/// ecrite ou calculee (`engagements_valides_du_mois`, `ecrite`).
 type Engagements = (Option<Arc<(crate::saisie::VueDuMois, socle::fichiers::EmpreinteDeSaisie)>>, Vec<(RangDansLeMois, Valide, PaieDuValide)>);
 
-/// Ce qu'une lecture retient (`LuDUnMois::retenus`) : ses engagements valides avec leur paie ecrite, puis ses versements.
+/// Ce qu'une lecture retient (`LuDUnMois::retenus`) : ses engagements valides avec leur paie, ecrite ou calculee, puis
+/// ses versements.
 type Retenus = (Vec<(RangDansLeMois, Valide, Arc<PaieEcrite>)>, Vec<(Objet, crate::rappel::VersementDeRappels)>);
 
 /// CE QUE LE GESTE A LU DU PASSE DE SES SALARIES (`socle::forme::une_fois_par_geste`, sur le dossier de la compagnie :
@@ -1460,7 +1461,9 @@ fn se_regularise_ecrite(e: &PaieEcrite) -> R<bool> {
 /// calcul lirait (`calcul::fiche_de_l_engagement`) : l'emploi de la carte (`emploi_de_la_carte`, qui l'emporte sur la
 /// fiche, `droit::emplois::emploi_de`), ou la fiche du salarie au debut du contrat, ou, paye au mois, au debut de chaque
 /// periode ou sa paie se coupe pour la fiche (`periodes::jours_de_la_fiche`, ce que `periodes::bornes` coupe). Une paie
-/// qui ne se calcule pas ne ferme donc pas le plafond d'un autre mois ; une paie ecrite qui ne se lit pas refuse.
+/// qui ne se calcule pas ne ferme donc pas le plafond d'un autre mois ; une paie ecrite qui ne se lit pas refuse. Seul
+/// l'emploi que la carte porte aujourd'hui se lit : un avenant qui change l'emploi en cours de mois n'y coupe rien, ce
+/// qui ne joue que quand le calcul de la paie refuse.
 fn se_regularise_d_avance(ctx: &Contexte, mois: Mois, v: &Valide, paie: &PaieDuValide) -> R<bool> {
     match paie {
         PaieDuValide::Ecrite(p) => return se_regularise_ecrite(p.as_ref().map_err(Clone::clone)?),
@@ -1645,14 +1648,17 @@ impl LuDUnMois {
     /// La paie relue de l'engagement `o` (sa place) dans ce mois, telle qu'elle a ete validee, prise au passe du mois
     /// (`passe`, ou elle s'est relue une fois), avec ce que note qui la lit (`derniere_paie`) : les cartes de ce salarie
     /// dans la saisie du mois (`saisie <mois> <salarie>`), et ses paies validees du mois (`paies <mois> <salarie>`), qu'une
-    /// paie recalculee change sans que la saisie change.
+    /// paie recalculee change sans que la saisie change. Seule la paie de `o` refuse : quand une autre paie du salarie
+    /// ce mois ne se lit pas, ses paies du mois n'ont pas d'empreinte, et la note se prend a ce qui se lit (la saisie).
     fn relue_de(&self, passe: &crate::variables::PasseDUnMois, o: &Objet) -> R<Option<(Paie, Vec<(CleLue, ValeurLue)>)>> {
         let (saisie, valides) = self.engagements.as_ref().map_err(Clone::clone)?;
         let saisie = saisie.as_ref().ok_or_else(|| socle::echec::paie_illisible("engagements"))?;
         let Some((i, _, _)) = valides.iter().find(|(_, v, _)| v.objet().place == o.place) else { return Ok(None) };
         let paie = passe.relues.get(i).cloned().ok_or_else(|| refus("la relecture du mois n'a pas cette paie"))??;
         let mut notes = vec![(stock::cle_de_saisie(self.mois, Some(&self.salarie)), ValeurLue::Saisie(stock::empreinte_de_saisie(&saisie.0, Some(&self.salarie))))];
-        notes.extend(self.notes(LectureDatee::Paies { mois: self.mois, salarie: self.salarie.clone() }, &self.retenus_valides()?)?);
+        if let Ok(retenus) = self.retenus_valides() {
+            notes.extend(self.notes(LectureDatee::Paies { mois: self.mois, salarie: self.salarie.clone() }, &retenus)?);
+        }
         Ok(Some((paie, notes)))
     }
 }
