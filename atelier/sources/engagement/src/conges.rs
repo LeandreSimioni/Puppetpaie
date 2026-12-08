@@ -273,17 +273,38 @@ fn reprise_ecrite(ctx: &Contexte, au: &AuMois, cle_salarie: &IdSalarie) -> R<Opt
 /// en cours) commence avant le premier mois que PuppetPaie a paye au salarie, son contrat paye au mois a commence avant
 /// ce mois, et sa fiche ne dit pas ses conges a la reprise (`conges_reprise`). Les conges acquis avant ce mois ne se
 /// devinent pas (regle 1). Rend le debut du contrat et ce premier mois ; `None` : le compteur compte tout.
-pub(crate) fn compte_sans_la_reprise(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, cle_salarie: &IdSalarie, depuis: &Jour) -> R<Option<(Jour, Mois)>> {
+///
+/// Le premier mois se cherche, comme le compteur, dans les mois avant `mois` (celui de la paie de la carte `e`), un
+/// panier par mois, jusqu'au premier paye au mois ; sans lui, c'est `mois` quand la carte est payee au mois, et son
+/// contrat dit son debut : la paie de `mois` est celle qui se calcule.
+pub(crate) fn compte_sans_la_reprise(
+    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, cle_salarie: &IdSalarie, depuis: &Jour, e: &Carte, mois: Mois,
+) -> R<Option<(Jour, Mois)>> {
     if reprise_conges(ctx, au, cle_salarie)?.is_some() {
         return Ok(None);
     }
     let cle = cle_de_fiche(ctx, cle_salarie)?;
-    let v = panier_des_saisis(ctx, compagnie, &cle, Lus::Tous)?;
-    let Some(premier) = premier_mois(ctx, compagnie, &v, Lus::Tous)? else { return Ok(None) };
+    let mut premier = None;
+    for m in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))? {
+        if m >= mois {
+            break;
+        }
+        let v = crate::variables::panier(ctx, compagnie, &cle, std::iter::once(m).collect());
+        let paies = paies_du_mois(ctx, compagnie, &v, m)?;
+        if paies.iter().any(|p| p.mensuel.is_some()) {
+            premier = Some((m, paies));
+            break;
+        }
+    }
+    let (premier, debut) = match premier {
+        Some((m, paies)) => (m, commence_avant(&paies, m)),
+        None if e.mensuelle()? => (mois, Some(debut_de(e)?).filter(|d| *d < mois.premier_jour())),
+        None => return Ok(None),
+    };
     if *depuis >= premier.premier_jour() {
         return Ok(None);
     }
-    Ok(commence_avant(&paies_du_mois(ctx, compagnie, &v, premier)?, premier).map(|debut| (debut, premier)))
+    Ok(debut.map(|debut| (debut, premier)))
 }
 
 /// Le compteur de conges d'un salarie avant `mois` (les mois strictement anterieurs), a la date `a_la_date` de ce mois,
@@ -321,7 +342,6 @@ fn panier_des_saisis<'c>(ctx: &Contexte, compagnie: &'c crate::variables::Variab
 /// Les mois saisis qu'un compteur lit.
 #[derive(Clone, Copy)]
 enum Lus {
-    Tous,
     /// Ceux strictement avant ce mois.
     Avant(Mois),
     /// Aucun : sans contrat paye au mois commence avant le mois, l'etat avant lui est celui de l'entree.
@@ -331,7 +351,6 @@ enum Lus {
 impl Lus {
     fn lit(self, m: Mois) -> bool {
         match self {
-            Lus::Tous => true,
             Lus::Avant(j) => m < j,
             Lus::Aucun => false,
         }

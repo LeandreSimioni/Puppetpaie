@@ -67,11 +67,9 @@ pub(crate) fn mois_lus(mois: Mois) -> BTreeSet<Mois> {
 
 /// LE PANIER DU SALARIE `salarie` (la cle de sa fiche), REMPLI D'AVANCE sur les mois `lus` : le passe de chacun
 /// (`etats::passe_du_mois`, sa relecture faite une fois par geste), et son refus a lui. Le remplir ne note rien au
-/// registre du calcul qui le demande : le calcul note ce qu'il en lit, quand il le lit (`VariablesDUnePaie::lue`).
+/// registre du calcul qui le demande (`passe_du_mois` se fait sous un registre ecarte) : le calcul note ce qu'il en lit, quand il le lit (`VariablesDUnePaie::lue`).
 pub(crate) fn panier<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, salarie: &IdSalarie, lus: BTreeSet<Mois>) -> VariablesDUnePaie<'c> {
-    socle::fichiers::suivre(&ctx.racine, &socle::fichiers::dossier_du_code());
     let passe = lus.into_iter().map(|m| (m, crate::etats::passe_du_mois(ctx, compagnie, m, salarie))).collect();
-    socle::fichiers::ecarter();
     VariablesDUnePaie { compagnie, salarie: salarie.clone(), passe }
 }
 
@@ -89,15 +87,20 @@ pub struct VariablesDUnePaie<'c> {
 /// ses paies validees, relues ; ce qui lui a ete verse (ses paies validees, puis celles reprises d'un ancien logiciel
 /// qu'aucune d'elles ne paie aussi) ; celles qui se regularisent (statut ecrit de leur paie qui n'est pas celui d'un
 /// artiste) et celles d'intermittent (un contrat qui n'est pas paye au mois), chacune avec ses versements de rappels.
-/// Chaque lecture garde son refus a elle, et ce qu'elle note au registre du calcul qui la lit.
+/// Chaque lecture garde son refus a elle, et ce qu'elle note au registre du calcul qui la lit. Chaque paie validee relue
+/// s'y garde a son rang (`relues`) : la derniere paie d'un contrat fini, base de son versement de rappels, s'y prend
+/// (`etats::derniere_paie`).
 pub struct PasseDUnMois {
     pub(crate) validees: R<Lue<Paie>>,
     pub(crate) versees: R<Lue<PaieAnterieure>>,
     pub(crate) regularisees: R<Lue<Paie>>,
     pub(crate) intermittentes: R<Lue<Paie>>,
+    pub(crate) relues: BTreeMap<crate::saisie::RangDansLeMois, R<Paie>>,
 }
 
-/// Une lecture du passe d'un mois : ses paies, et ce que le calcul qui la lit note au registre (`noter_lecture`).
+/// Une lecture du passe d'un mois : ses paies, et ce que le calcul qui la lit note au registre (`noter_lecture`). Elle
+/// double `socle::fichiers::Notee` (une valeur et ce que sa composition a lu), dont le registre ne se tire pas encore
+/// d'une valeur gardee par geste : une seule notion au lot 5.
 pub(crate) struct Lue<T> {
     pub(crate) paies: Vec<T>,
     pub(crate) notes: Vec<(droit::contexte::CleLue, socle::fichiers::ValeurLue)>,
