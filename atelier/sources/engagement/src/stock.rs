@@ -306,8 +306,8 @@ impl std::fmt::Display for VersionDeLEngagement {
     }
 }
 
-/// UNE VALIDATION : quand, sa version, et la saisie validee (`None` : comptee comme valide par le calcul qui l'ecrit,
-/// `etats::calculer_les_rangs`).
+/// UNE VALIDATION : quand, sa version, la saisie validee (`None` : comptee comme valide par le calcul qui l'ecrit,
+/// `etats::calculer_les_rangs`), et le dernier mois qui a son chapitre.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Validation {
@@ -315,6 +315,13 @@ pub struct Validation {
     pub le: Moment,
     pub version: Option<VersionDeLEngagement>,
     pub saisie: Option<Saisie>,
+    /// LE DERNIER MOIS QUI A SON CHAPITRE (Leandre, 08/12/2026 : « quand on fabrique un bulletin, on écrit les 12 mois
+    /// suivants s'ils ne sont pas écrits ») : douze mois apres le mois valide (`etats::valider`), prolonge a douze mois
+    /// apres chaque mois dont les bulletins se fabriquent (`etats::prolonger_les_chapitres`). Au-dela, l'engagement ne
+    /// touche aucun mois (`Objet::couvre`). Absent : une validation ecrite avant que ses chapitres aient une limite ; elle
+    /// couvrait tous les mois de l'engagement, et se lit ainsi, jusqu'a la validation suivante, qui l'ecrit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chapitres_jusqu_a: Option<Mois>,
 }
 
 /// UNE VERSION PASSEE : son numero, quand elle avait ete validee et quand elle a ete remplacee, sa saisie.
@@ -687,10 +694,19 @@ impl Objet {
     }
 
     /// L'engagement touche-t-il `mois` ? Du premier mois a celui de sa fin ; sans terme, de son premier mois a toujours.
-    /// Un engagement non actif ne touche plus aucun mois ; un engagement importe seul (`importe_seul`) n'en touche aucun de la saisie : il se
-    /// lit (`importe`), rien ne le calcule.
+    /// Valide, il ne touche que ses chapitres (`a_son_chapitre`). Un engagement non actif ne touche plus aucun mois ; un
+    /// engagement importe seul (`importe_seul`) n'en touche aucun de la saisie : il se lit (`importe`), rien ne le calcule.
     pub fn couvre(&self, mois: Mois) -> R<bool> {
-        Ok(!self.est_non_actif() && !self.importe_seul() && self.dans_ses_bornes(mois)?)
+        Ok(!self.est_non_actif() && !self.importe_seul() && self.a_son_chapitre(mois) && self.dans_ses_bornes(mois)?)
+    }
+
+    /// `mois` est-il avant la fin de ses chapitres (`Validation::chapitres_jusqu_a`) ? Vrai pour un engagement qui n'est
+    /// pas valide, et pour une validation ecrite sans cette limite.
+    pub(crate) fn a_son_chapitre(&self, mois: Mois) -> bool {
+        match self.brut.valide.as_ref().and_then(|v| v.chapitres_jusqu_a) {
+            Some(dernier) => mois <= dernier,
+            None => true,
+        }
     }
 
     /// Est-il importe ? Ses mois repris le sont ; il peut continuer ici (`importe_seul`).
@@ -1117,7 +1133,7 @@ impl Stock {
     /// L'objet de rang `i` touche-t-il `mois` (`Objet::couvre`) ?
     fn couvre(&self, i: usize, mois: Mois) -> R<bool> {
         let o = &self.objets[i];
-        Ok(!o.est_non_actif() && !o.importe_seul() && self.dans_ses_bornes(i, mois)?)
+        Ok(!o.est_non_actif() && !o.importe_seul() && o.a_son_chapitre(mois) && self.dans_ses_bornes(i, mois)?)
     }
 
     /// Les engagements qui touchent `mois`, dans l'ordre de l'ecran : ceux des fichiers d'avant qui courent encore, puis
@@ -1205,7 +1221,7 @@ impl Stock {
     }
 
     /// LES MOIS QUE LA SAISIE A TOUCHES : les fichiers, et les mois que chaque engagement a saisis ou couvre jusqu'a sa
-    /// fin ; un contrat sans terme, jusqu'au dernier mois ecrit ou jusqu'au mois `courant` (celui du jour du contexte)
+    /// fin (valide, jusqu'a la fin de ses chapitres) ; un contrat sans terme, jusqu'au dernier mois ecrit ou jusqu'au mois `courant` (celui du jour du contexte)
     /// s'il est plus loin : un CDI de janvier que rien n'a saisi depuis a une paie, une DSN et des documents chaque mois
     /// qu'il court.
     pub fn mois_saisis(&self, courant: Mois) -> R<Vec<Mois>> {
@@ -1215,6 +1231,11 @@ impl Stock {
             v.extend(o.mois_saisis());
             let premier = o.fichier;
             let fin = o.dernier_mois()?.or(horizon.filter(|h| *h >= premier));
+            // Un engagement valide ne couvre que ses chapitres (`Objet::a_son_chapitre`).
+            let fin = match (fin, o.brut.valide.as_ref().and_then(|v| v.chapitres_jusqu_a)) {
+                (Some(d), Some(c)) => Some(d.min(c)),
+                (fin, _) => fin,
+            };
             if let Some(d) = fin {
                 v.extend(premier.jusqu_a(d));
             }
