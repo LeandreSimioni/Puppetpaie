@@ -39,6 +39,9 @@ classes! {
     TauxAtmpAbsent,
     /// L'effectif d'une annee manque : celui que l'Urssaf a calcule, ou la date de la premiere embauche.
     EffectifAbsent,
+    /// Le bareme livre n'a pas encore la valeur qu'un calcul lit ce jour-la (`droit::contexte::SansValeur`) : la mise a
+    /// jour qui l'apporte la donne.
+    BaremeSansValeur,
     /// Une valeur ne se lit pas : la date, le nombre ou la donnee que la phrase dit illisible.
     Illisible,
     /// La demande est mal formee : un champ qu'elle ne connait pas, ou d'une autre forme.
@@ -230,7 +233,15 @@ impl Echec {
     /// illisible, un calcul impossible) ? Une route qui lit rend le premier a sa place, dans sa reponse, et laisse
     /// remonter la seconde : regarder n'est jamais refuse, une panne ne se deguise pas en manque.
     pub fn dit_un_manque(&self) -> bool {
-        matches!(self.classe, None | Some(Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee))
+        matches!(self.classe, None | Some(Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee | Classe::BaremeSansValeur))
+    }
+
+    /// CE REFUS S'ECRIT-IL A LA PLACE DE LA PAGE D'UN CHAPITRE (`engagement::paies::RefusDuChapitre`) ? Une case que la
+    /// compagnie n'a pas dite (`manque_une_case`), ou une valeur que le bareme livre n'a pas encore ce jour-la : la
+    /// compagnie ou la mise a jour la donne, et le chapitre se recalcule alors. Le reste (un refus sans classe, une panne)
+    /// remonte.
+    pub fn refuse_un_chapitre(&self) -> bool {
+        self.manque_une_case() || self.classe == Some(Classe::BaremeSansValeur)
     }
 
     /// LE DISQUE A-T-IL REFUSE UN FICHIER (ne pas l'ouvrir, ne pas le lire : `fichiers::panne`, `du_disque`) ? Une panne,

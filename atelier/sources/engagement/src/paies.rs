@@ -69,8 +69,8 @@ pub enum Chapitre {
 }
 
 /// LE REFUS DU CALCUL D'UN CHAPITRE, tel qu'il s'ecrit a la place de sa page : sa phrase, sa classe, ce qu'il met a part
-/// (`socle::echec::Lieu`) et le jour ou il s'est ecrit. Seul un refus qui dit un manque (`Echec::dit_un_manque`) s'ecrit
-/// ainsi ; une panne remonte. Il se recalcule quand ce qui le touche change, comme une page.
+/// (`socle::echec::Lieu`) et le jour ou il s'est ecrit. Seul un refus d'une case ou du bareme livre
+/// (`Echec::refuse_un_chapitre`) s'ecrit ainsi ; le reste remonte. Il se recalcule quand ce qui le touche change, comme une page.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RefusDuChapitre {
@@ -83,12 +83,13 @@ pub struct RefusDuChapitre {
 }
 
 impl Chapitre {
-    /// LE CHAPITRE QUE REND LE CALCUL `calcul` d'un mois, ecrit le `jour` : sa page, ou le refus qui dit un manque ; une
-    /// panne remonte.
+    /// LE CHAPITRE QUE REND LE CALCUL `calcul` d'un mois, ecrit le `jour` : sa page, ou le refus d'une case que la
+    /// compagnie n'a pas dite ou d'une valeur que le bareme livre n'a pas encore (`Echec::refuse_un_chapitre`) ; le reste
+    /// remonte.
     pub(crate) fn du_calcul(calcul: R<PaieEcrite>, jour: socle::date::Jour) -> R<Chapitre> {
         match calcul {
             Ok(p) => Ok(Chapitre::Page(p)),
-            Err(e) if e.dit_un_manque() => {
+            Err(e) if e.refuse_un_chapitre() => {
                 let lieu = match e.a_part {
                     Some(socle::echec::APart::Lieu(l)) => Some(l),
                     _ => None,

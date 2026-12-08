@@ -377,6 +377,7 @@ impl From<SansValeur> for Echec {
     fn from(s: SansValeur) -> Echec {
         // La phrase est pour la personne : le chemin de la case va a part (`Lieu::cle`), pour qui corrige le bareme.
         socle::echec::cle(format!("Le barème du logiciel n'a pas encore la valeur que ce calcul lit au {} : il ne se fait pas.", s.jour.jj_mm_aaaa()), &s.case.0)
+            .reclasser(socle::echec::Classe::BaremeSansValeur)
     }
 }
 

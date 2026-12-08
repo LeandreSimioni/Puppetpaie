@@ -461,7 +461,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
     // Ce qui manque à la carte (une fiche, le métier d'un contrat de télévision) se dit et ne ferme pas l'aide ; une
     // erreur technique (un refus qui porte sa classe) remonte.
     let dit_ce_qui_manque = |e: socle::echec::Echec| match e.classe {
-        None => Ok(e.phrase),
+        None | Some(socle::echec::Classe::BaremeSansValeur) => Ok(e.phrase),
         Some(_) => Err(e),
     };
     let f = match de_la_carte(ctx, &code, c.niveau.as_ref(), c.mois, c.salarie.as_ref(), c.spectacle.as_ref()) {
@@ -550,7 +550,7 @@ pub(crate) fn aide_d_un_contrat(
     let lu = LuPour::Contrat { catalogues, idcc, jour };
     let (grille, _) = match f.grille(&lu) {
         Ok(g) => g,
-        Err(e) if e.classe.is_none() => return Ok(ConventionDuMetier { manque: Some(e.phrase), ..rien() }),
+        Err(e) if matches!(e.classe, None | Some(socle::echec::Classe::BaremeSansValeur)) => return Ok(ConventionDuMetier { manque: Some(e.phrase), ..rien() }),
         Err(e) => return Err(e),
     };
     let sans_minimum = match f.releve.ne_fixe_rien() {

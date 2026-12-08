@@ -554,7 +554,7 @@ fn validees_lues(
         let paie = match paie {
             Ok(p) => p,
             // Ce qui manque a cette paie (une case, le refus ecrit de son chapitre, sa page) reste sur sa carte.
-            Err(pourquoi) if lire == Lire::CeQuiSeLit && pourquoi.dit_un_manque() => {
+            Err(pourquoi) if lire == Lire::CeQuiSeLit && pourquoi.refuse_un_chapitre() => {
                 de_cote.push(de_cote_pour(&pourquoi)?);
                 continue;
             }
