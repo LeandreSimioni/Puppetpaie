@@ -1528,6 +1528,9 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | le catalogue des rubriques d'une compagnie, toutes ses époques (`Catalogues::au`, `Catalogues::rubrique`, `Catalogues::rubrique_a_saisir`) : construit une fois par geste par `mur::catalogues`, lu par le mur avec le reste du dossier (`LuDeLaCompagnie::catalogues`) ; le stock des engagements est tiré avec lui (`Stock::du_dossier`), et la vue d'un engagement le reçoit (`Objet::vue`) ; sans compagnie, par ce que `mur::catalogues` nomme (ce qui se lit depuis l'installation, l'atelier) | `droit::catalogue::Catalogues` | `droit/src/catalogue.rs` |
 | ce que le geste a lu d'un mois pour un salarié, la seule lecture des paies d'un mois d'avant (`etats::lu_du_mois`), une fois par geste, sous le mois, le salarié, ce que le contexte du mois prend au calcul et l'état de la validation en cours ; une écriture du geste, sur le disque ou dans un brouillon, la défait : la saisie et les engagements valides du mois, la paie de chacun, écrite ou calculée, ses versements de rappels et ses paies reprises, chacun avec son refus gardé comme une valeur ; ce que le panier en reçoit (`PasseDUnMois`, `etats::passe_du_mois`) en est tiré, chaque paie validée relue une fois | `engagement::etats::LuDUnMois` | `engagement/src/etats.rs` |
 | une validation en cours, en valeur : l'engagement qu'elle valide (sa place) et les paies de ses mois qu'elle vient de calculer, du premier au dernier, que chaque mois suivant lit comme écrites (`etats::engagements_valides_du_mois`) ; un numéro neuf par état, qui sépare ce que le geste a lu d'un mois sous chacun (`etats::cle_du_mois`) ; aucune hors d'une validation (`EnValidation::aucune`) ; le calcul la reçoit de qui le demande, portée par `VariablesDeLaCompagnie` (`validation`, `sous`) | `engagement::etats::EnValidation` | `engagement/src/etats.rs` |
+| un chapitre écrit d'un engagement dans le fichier de son mois (`paies/AAAA-MM.json`) : sa page (`PaieEcrite`), ou le refus de son calcul, écrit à sa place (`RefusDuChapitre`) | `engagement::paies::Chapitre` | `engagement/src/paies.rs` |
+| le refus du calcul d'un chapitre, écrit à la place de sa page : sa phrase, sa classe, son lieu et le jour où il s'est écrit ; la lecture du mois le dit sur la carte de ce chapitre, un document de ce mois refuse en le nommant (`Chapitre::page`) | `engagement::paies::RefusDuChapitre` | `engagement/src/paies.rs` |
+| les bulletins d'un mois, lus sur les pages écrites sans rien calculer (`etats::bulletins_du_mois`) : les numéros de ceux qui sont faits, rectificatifs compris, que la note d'une DSN garde (`PieceNotee::bulletins`), et les salariés dont un bulletin manque, qui se fabrique au dépôt de la DSN | `engagement::etats::BulletinsDuMois` | `engagement/src/etats.rs` |
 | les chapitres qu'une revalidation touche, lus champ par champ dans ce qui change de la saisie qu'elle remplace à la sienne (`etats::chapitres_touches`) : à partir d'un mois (un terme, une borne, un imprévu), et des mois seuls (un fait) ; les autres gardent leur page | `engagement::etats::ChapitresTouches` | `engagement/src/etats.rs` |
 | les engagements en saisie d'un écran qui se calculent comme leur validation les calculera, et pour leur seule carte (`etats::CommeLeurValidation::calculer`, par `charger_donnees` et `lue_sans_paie`) : pour chacun, sa place, et la validation (`EnValidation`) sous laquelle sa carte se calcule, ou le refus du calcul de ses mois d'avant, que seule sa carte rend (`pour_la_carte`) ; aucun hors d'un calcul d'écran | `engagement::etats::CommeLeurValidation` | `engagement/src/etats.rs` |
 | chiffres d'une paie reprise que lisent les montants de l'année (taxe sur les salaires, PEEC, taxe d'apprentissage : le brut que ses pièces disent, sinon celui que la compagnie a dit, `PaieVersee::brut_dit` et `brut_lu`, écrit à côté des pièces, jamais dedans ; les bases 04 et 03 et l'assiette de la taxe d'apprentissage que sa DSN déclare ; le seul porteur des chiffres d'une reprise, `RepriseDeLAnnee`, `PourquoiDeCote::NatureADire` ; l'assiette de sécurité sociale, que lisent la PEEC et la taxe d'apprentissage, `assiette_securite_sociale`) | `engagement::etats::ChiffresDUneReprise` | `engagement/src/etats.rs` |
@@ -2866,13 +2869,18 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   chapitres bornés à douze mois devant le mois validé. Le contrat qui part n'écrit aucune paie : la
   version sur laquelle il part a écrit les pages de ses chapitres, et l'avenant suivant les relit telles qu'elles
   sont écrites (`etats::paie_ecrite_relue`) ; une version de l'ancienne forme qui n'a pas écrit la page du mois qu'il
-  cite se lit comme elle s'écrivait, sa paie calculée de sa saisie (`etats::paie_de_la_saisie_de_la_version`). La DSN n'écrit aucune paie : à son dépôt, les bulletins du
+  cite dit, en clair, les termes que sa saisie écrite date (`versions::termes_changes`), sans rien calculer. **Un
+  chapitre qui ne se calcule pas s'écrit refusé**, à la place de sa page (`paies::Chapitre`, `paies::RefusDuChapitre`) :
+  la validation et la prolongation écrivent chaque chapitre, page ou refus ; la lecture du mois le dit sur la carte de
+  ce chapitre, et la fabrication d'un document de ce mois refuse en le nommant. La DSN n'écrit aucune paie : à son dépôt, les bulletins du
   mois qui ne sont pas encore fabriqués se fabriquent d'abord, dans le même geste (Léandre : « Quand on fabrique la DSN,
   on ferme aussi le mois, c'est-à-dire qu'on fabrique aussi tous les bulletins par le même geste »), après les refus
   qui ne lisent pas les paies, et elle se fabrique depuis les paies écrites ; son aperçu ne fabrique aucun bulletin et
-  ne note que le fichier déjà noté qu'il refait (`gestes::depart::DsnPour`). Rien ne
-  recalcule une paie écrite à la lecture, ni un taux de PAS reçu, ni une règle, ni un autre engagement du salarié, ni
-  la saisie d'un mois. Pour la changer, on rouvre l'engagement, on le modifie, on le revalide : la revalidation ne
+  ne note que le fichier déjà noté qu'il refait (`gestes::depart::DsnPour`). Sa note porte les numéros des bulletins du
+  mois qu'elle porte, rectificatifs compris (`pieces_ecrites::PieceNotee::bulletins`) : elle est à jour tant que ceux du
+  mois sont ceux-là, comparés par valeur, sans qu'aucun ne manque (`etats::BulletinsDuMois`), et qu'elle corrige les
+  mêmes versions. Rien ne
+  recalcule une paie écrite à la lecture, ni une règle, ni la saisie d'un mois. Pour la changer, on rouvre l'engagement, on le modifie, on le revalide : la revalidation ne
   recalcule que les chapitres que le changement de sa saisie touche, comparée par valeur à celle qu'elle remplace
   (`etats::ChapitresTouches`, Léandre, 08/12/2026 : « si je modifie dans novembre, ça devrait toucher que novembre ») :
   chaque chapitre se compare champ par champ, tel que chacune des deux saisies le dit (`stock::Objet::vue`), jamais en
@@ -2882,10 +2890,12 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   neuve ; un autre salarié ou un autre numéro, c'est un autre engagement : tout ; jamais un mois d'avant. Le compteur de
   congés suit : la page d'un chapitre que le changement ne touche pas relit le compteur que la page d'avant tient pour
   elle, et seul ce compteur change, sauf si sa paie le lit (des congés pris, le solde d'un contrat qui finit), qui se
-  recalcule alors (`etats::paies_a_valider`). Les autres pages restent telles qu'elles sont écrites, et
+  recalcule alors (`etats::paies_a_valider`) ; il suit aussi le salarié dans ses autres engagements (un CDD puis un
+  CDI), sur leurs chapitres écrits d'après, ce compteur seul (`etats::le_compteur_suit`). Les autres pages restent telles qu'elles sont écrites, et
   aucune ne s'efface d'un mois qui reste son chapitre ; une paie partie touchée suit le rectificatif et la DSN qui
-  annule et remplace. Un imprévu saisi après rouvre de même chaque engagement du salarié qui a une paie écrite à partir
-  du mois que l'imprévu touche (`etats::apres_un_imprevu`) : ce chapitre et ceux d'après se recalculent.
+  annule et remplace. Un imprévu saisi après, ou un taux de PAS reçu, rouvre de même, dans le geste qui l'écrit, chaque
+  engagement du salarié qui a un chapitre écrit à partir du mois qu'il touche (`etats::rouvrir`) : ce chapitre et ceux
+  d'après se recalculent.
 - **Modifier…** (route `modifier-engagement`) écrit ses `changements` sur la carte d'un engagement validé et le
   revalide. Si ce qui est parti le demande, la route rend un avertissement et n'écrit rien sans `confirme` ; la
   revalidation garde telles qu'elles sont écrites les pages des chapitres que le changement ne touche pas, et fait une
