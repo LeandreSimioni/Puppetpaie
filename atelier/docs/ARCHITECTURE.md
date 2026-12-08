@@ -1645,7 +1645,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | origine d'un mois des états | `documents::etats_paie::OrigineDuMois` | `documents/src/etats_paie.rs` |
 | étape du dépôt d'une déclaration écrite | `EtapeDuDepot` | `routes/src/etapes.rs` |
 | mode d'un envoi (test ou réel) | `socle::mode::Mode` | `socle/src/mode.rs` |
-| pour quoi la DSN d'un mois se fabrique : son dépôt, qui écrit d'abord la paie du mois, ou son aperçu, qui n'en écrit aucune (`depart::fabriquer_dsn`, `depots::designee`) | `routes::gestes::depart::DsnPour` | `routes/src/gestes/depart.rs` |
+| pour quoi la DSN d'un mois se fabrique : son dépôt, qui fabrique d'abord les bulletins du mois qui ne le sont pas encore et note la DSN au journal des pièces, ou son aperçu, qui ne fabrique aucun bulletin et ne note rien (`depart::fabriquer_dsn`, `depots::designee`) | `routes::gestes::depart::DsnPour` | `routes/src/gestes/depart.rs` |
 | ce qui est prêt à partir au tableau de l'administrateur | `routes::gestes::administrateur::Pret` | `routes/src/gestes/administrateur.rs` |
 | mode de remise d'une pièce remise aux salariés | `ModeDeRemise` | `documents/src/lib.rs` |
 | sorte d'un envoi au journal des envois | `documents::Acte` | `documents/src/lib.rs` |
@@ -2801,7 +2801,7 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   bulletin rectificatif, DSN) se tire de la comparaison entre le présent et la version sur laquelle chaque envoi est
   parti. L'engagement ne lit jamais le journal : le moteur lui passe ce qui est parti (`engagement/src/departs.rs`).
 - **Chaque document se fabrique à son départ** (`routes/src/gestes/depart.rs`) : la DSN à son dépôt (`fabriquer_dsn`, route
-  `depot-apercu`, la DSN désignée par son mois), dès qu'un engagement du mois est validé, sans attendre DPAE ni contrat ; le bulletin et le certificat
+  `depot-apercu`, la DSN désignée par son mois), dès qu'un engagement du mois est validé, sans attendre DPAE ni contrat, après les bulletins du mois qui manquent ; le bulletin et le certificat
   Congés Spectacles à l'envoi des documents (`fabriquer_documents`), qui écrit dans la paie le numéro du bulletin
   (`N/AAAA`, la suite de l'année, après le plus haut que porte une paie de l'année, importée comprise) et le premier
   N° CE (`etats::poser_numeros_des_documents`). Un bulletin parti dont la paie change ensuite a son rectificatif, sous
@@ -2871,14 +2871,18 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   paie, ni déclaration. Une validation écrite sans cette clé couvrait tous ses mois et se lit ainsi, jusqu'à sa
   revalidation. Un chapitre dont la paie n'est pas écrite se lit calculé avec les chiffres du jour, en mémoire, sans
   rien écrire (`etats::Valide::paie`, `etats::validees_du_mois`) ; sa paie s'écrit à la fabrication des documents de
-  son mois, dans le brouillon du geste, posé une fois ses refus passés (`etats::ecrire_les_paies_du_mois`, appelé par
-  `gestes::depart::fabriquer_documents`, `gestes::depart::fabriquer_dsn` à son dépôt, et les papiers et le
-  signalement d'une fin de contrat) ; l'aperçu de la DSN n'en écrit aucune (`gestes::depart::DsnPour`). Rien ne
+  son mois, dans le brouillon du geste, posé une fois ses refus passés : c'est le seul endroit qui l'écrit
+  (`etats::ecrire_les_paies_du_mois`, appelé par `gestes::depart::fabriquer_documents` et par les papiers et le
+  signalement d'une fin de contrat, pour leur salarié). La DSN n'écrit aucune paie : à son dépôt, les bulletins du
+  mois qui ne sont pas encore fabriqués se fabriquent d'abord, dans le même geste (Léandre : « Quand on fabrique la DSN,
+  on ferme aussi le mois, c'est-à-dire qu'on fabrique aussi tous les bulletins par le même geste »), et elle se fabrique
+  depuis les paies écrites ; son aperçu ne fabrique aucun bulletin et ne note rien (`gestes::depart::DsnPour`). Rien ne
   recalcule une paie écrite à la lecture, ni un taux de PAS reçu, ni une règle, ni un autre engagement du salarié, ni
   la saisie d'un mois. Pour la changer, on rouvre l'engagement, on le modifie, on le revalide : la revalidation refait
   ses paies écrites, et n'en efface aucune d'un mois qui reste son chapitre ; une paie partie suit le rectificatif et la
-  DSN qui annule et remplace. Un imprévu saisi après revalide de même chaque engagement du salarié qui a une paie
-  écrite (`etats::apres_un_imprevu`), et le report des congés suit chaque paie écrite d'après (`etats::reporter`).
+  DSN qui annule et remplace. Un imprévu saisi après revalide de même chaque engagement du salarié dont une paie
+  écrite ne tient plus devant ses imprévus (`etats::apres_un_imprevu`), et le report des congés suit chaque paie écrite
+  d'après, des seuls mois écrits du salarié (`etats::reporter`).
 - **Modifier…** (route `modifier-engagement`) écrit ses `changements` sur la carte d'un engagement validé et le
   revalide. Si ce qui est parti le demande, la route rend un avertissement et n'écrit rien sans `confirme` ; la
   revalidation reprend telles quelles les paies des mois partis si la saisie de leur mois n'a pas changé, et en fait une

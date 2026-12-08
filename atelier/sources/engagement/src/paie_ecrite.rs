@@ -55,6 +55,12 @@ pub struct Empreinte {
 }
 
 impl PaieEcrite {
+    /// SANS PAIE, comme `calcul::Paie::sans_paie` : un engagement sans ligne, qui ne verse aucun rappel. Elle n'a pas de
+    /// bulletin.
+    pub fn sans_paie(&self) -> bool {
+        self.paie.engagement.lignes.is_empty() && self.paie.rappels.is_empty()
+    }
+
     /// Le compteur de conges sans ses avertissements, pour comparer deux paies sur leurs chiffres.
     pub fn conges_sans_avis(&self) -> Option<crate::conges::CompteurConges> {
         self.conges.clone().map(|c| crate::conges::CompteurConges { avertissements: Vec::new(), ..c })

@@ -2583,7 +2583,7 @@ fn engagement_qui_finit(saisie: &VueDuMois, cle: &IdSalarie, nom: &str, mois: Mo
 /// brouillon du geste, que celui-ci pose une fois ses refus passes.
 fn ecrire_ses_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cle: &IdSalarie) -> R<()> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    engagement::etats::ecrire_les_paies_du_mois(ctx, compagnie, mois, &departs, &|v| v.objet().carte().salarie.as_ref() == Some(cle))
+    engagement::etats::ecrire_les_paies_du_mois(ctx, compagnie, mois, &departs, Some(cle))
 }
 
 /// La paie validee de l'engagement de rang `rang` (`paies` : celles de `validees`, au meme rang que sa saisie).

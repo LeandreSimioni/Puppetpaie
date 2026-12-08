@@ -835,8 +835,8 @@ pub struct DitALEcriture {
 /// a corriger. La DPAE du mois (`quoi` : dpae, `mois`, `engagements`) : celle de ces embauches, ou de celles qui restent
 /// a declarer (`dpae`, meme reprise) ; une fois partie, il n'en reste aucune a declarer, et c'est celle qui est partie
 /// (`partie`), jamais refaite (regle 4). `fichier` : un signalement ecrit, resolu ici (`resoudre`). Le chemin rendu est
-/// resolu : ce qui suit le lit tel quel. `pour` : la DSN de son depot, qui ecrit d'abord la paie du mois, ou de son
-/// apercu, qui n'en ecrit aucune (`depart::DsnPour`).
+/// resolu : ce qui suit le lit tel quel. `pour` : la DSN de son depot, qui fabrique d'abord les bulletins du mois
+/// qui manquent, ou de son apercu, qui n'en fabrique aucun (`depart::DsnPour`).
 pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designation, pour: crate::gestes::depart::DsnPour) -> R<(PathBuf, DitALEcriture)> {
     // Un signalement se nomme par son fichier, la declaration du mois par son mois : les deux ne designent pas la meme.
     let (le_mois, fichier) = (d.mois, d.fichier.as_deref().filter(|f| !f.as_os_str().is_empty()));

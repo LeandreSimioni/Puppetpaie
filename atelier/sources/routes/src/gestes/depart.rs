@@ -1,9 +1,10 @@
 //! CE QUI PART SE FABRIQUE A SON DEPART, depuis l'engagement valide (`engagement::etats::validees_du_mois`) :
 //!
 //! - la DSN du mois, quand on la depose (`fabriquer_dsn`, que la route `depot-apercu` appelle aussi, pour la montrer) : des
-//!   qu'un engagement du mois est valide, sans attendre ni DPAE ni contrat ; a son depot, les paies valides du mois qui ne
-//!   sont pas encore ecrites s'ecrivent d'abord, avec les chiffres du jour (`engagement::etats::ecrire_les_paies_du_mois`) ;
-//!   son apercu les calcule sans les ecrire (`DsnPour`). Le moteur dit si c'est un depot initial ou un annule-et-remplace ; apres la
+//!   qu'un engagement du mois est valide, sans attendre ni DPAE ni contrat ; a son depot, les bulletins du mois qui ne
+//!   sont pas encore fabriques se fabriquent d'abord (`fabriquer_les_bulletins_qui_manquent`), et la DSN se fabrique
+//!   depuis les paies ecrites ; la DSN n'ecrit aucune paie ; son apercu ne fabrique aucun bulletin et ne note rien
+//!   (`DsnPour`). Le moteur dit si c'est un depot initial ou un annule-et-remplace ; apres la
 //!   veille de l'echeance, un mois deja declare ne se redepose plus (`AnnuleRemplaceHorsDelai`, cahier technique DSN
 //!   §1.4.2) : sa correction part dans la DSN d'un mois suivant (`produire_regularisations::regularisations_pour`) ;
 //! - le bulletin et le certificat Conges Spectacles, quand les documents partent au salarie (`fabriquer_documents`, la
@@ -537,16 +538,19 @@ fn pas_avant(ctx: &Contexte, mois: Mois) -> R<()> {
 /// depose reste tel qu'il est parti. Un fichier deja ecrit qui dit exactement la meme chose est repris tel quel : le test
 /// qu'il a passe vaut pour lui.
 ///
+/// A SON DEPOT, LES BULLETINS DU MOIS SE FABRIQUENT D'ABORD (`fabriquer_les_bulletins_qui_manquent`), et la DSN se
+/// fabrique depuis les paies qu'ils ont ecrites : elle n'ecrit elle-meme aucune paie. Son apercu ne fabrique aucun
+/// bulletin et ne note rien au journal des pieces : il montre la DSN depuis les paies du mois telles qu'elles se lisent.
+///
 /// Refus : un mois de l'ancien logiciel, sa DSN importee ou non (`import::mois::refuser_la_dsn_de_l_ancien_logiciel`) ;
 /// un mois dont aucun engagement n'est valide alors qu'il en a (rien ne part d'un engagement en saisie) ; un mois
-/// deja declare dont l'annule-et-remplace n'est plus admis. Un refus n'ecrit aucune paie.
+/// deja declare dont l'annule-et-remplace n'est plus admis. Un refus n'ecrit ni paie ni numero de bulletin : ils
+/// s'ecrivent dans le brouillon du geste.
 pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, qui: &str, pour: DsnPour) -> R<DsnFabriquee> {
     let mois = le_mois;
     import::mois::refuser_la_dsn_de_l_ancien_logiciel(ctx, compagnie, mois)?;
-    let _verrou = documents::ecrire_documents::prendre_le_verrou(ctx, qui)?;
     crate::mois::refuser_si_clos(ctx, mois)?;
     pas_avant(ctx, mois)?;
-    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let mut avertissements: Vec<Avis> = Vec::new();
 
     // RIEN NE PART D'UN ENGAGEMENT EN SAISIE : la DSN declare les engagements valides du mois.
@@ -568,16 +572,17 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             mois.libelle(Graphie::Accentuee)
         )));
     }
-    // LA PAIE DU MOIS S'ECRIT A SON DEPOT, juste avant sa DSN, qui se fabrique depuis les paies ecrites ; dans le brouillon
-    // du geste, pose une fois la DSN ecrite : un refus n'ecrit aucune paie. Son apercu les calcule sans les ecrire.
-    let brouillon = match pour {
+    // LES BULLETINS AVANT LA DSN, a son depot : ils ecrivent la paie du mois, dans le brouillon du geste, pose une fois la
+    // DSN ecrite.
+    let (brouillon, des_bulletins) = match pour {
         DsnPour::Depot => {
             let b = engagement::stock::Brouillon::au_besoin(&ctx.racine);
-            engagement::etats::ecrire_les_paies_du_mois(ctx, compagnie, mois, &departs, &|_| true)?;
-            b
+            (b, fabriquer_les_bulletins_qui_manquent(ctx, compagnie, mois, qui)?)
         }
-        DsnPour::Apercu => None,
+        DsnPour::Apercu => (None, Vec::new()),
     };
+    let _verrou = documents::ecrire_documents::prendre_le_verrou(ctx, qui)?;
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let lu = Lu::du_mois(ctx, compagnie, mois)?;
     let paies = &lu.paies;
     avertissements.extend(sans_taux_recu(ctx, paies.iter())?.into_iter().map(avertissement));
@@ -689,8 +694,10 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         }
         let f_dsn = sortie.join(&nom);
         // LE FICHIER DEJA ECRIT QUI DIT LA MEME CHOSE se reprend (`refabriquer`) : meme declaration, au jour ou il a ete
-        // constitue.
-        if refabriquer_sur(ctx, compagnie, Some(&lu), &f_dsn, le_mois, n.as_ref())?.is_none() {
+        // constitue. A son depot, un fichier que seul un apercu a ecrit (rien n'en est note au journal des pieces) se
+        // refait : son depot le note, au jour ou il est constitue.
+        let note = pour == DsnPour::Apercu || compagnie::pieces_ecrites::piece_notee(&ctx.racine, &f_dsn)?.is_some();
+        if !note || refabriquer_sur(ctx, compagnie, Some(&lu), &f_dsn, le_mois, n.as_ref())?.is_none() {
             // Ce que la DSN de cet etablissement corrige des mois passes : elle le dit a son depot.
             let portees = declarations::produire_regularisations::versions_portees(ctx, &lu.regs, match n.as_ref() {
                 Some(x) => x,
@@ -714,10 +721,19 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         for (f, fabriquee, _) in &a_ecrire {
             declarations::dsn::ecrire(&fabriquee.texte, f).map_err(|m| m.reclasser(Classe::Disque))?;
         }
-        // La paie que chaque DSN declare : l'ecran dira si elle change avant l'envoi ; et ce que son en-tete porte.
-        let empreinte = m.empreinte_saisie_avec(le_mois, || Ok(Moteur::portees(&lu.regs)))?;
-        for (f, fabriquee, portees) in a_ecrire {
-            noter_piece_ecrite(&ctx.racine, &cle_de_piece(&f), empreinte.clone().map(EmpreinteNotee::Saisie), Some(portees), Some(fabriquee.trace))?;
+        // A son depot, la paie que chaque DSN declare : l'ecran dira si elle change avant l'envoi ; et ce que son en-tete
+        // porte. L'apercu ne note rien.
+        if pour == DsnPour::Depot {
+            let empreinte = m.empreinte_saisie_avec(le_mois, || Ok(Moteur::portees(&lu.regs)))?;
+            for (f, fabriquee, portees) in a_ecrire {
+                noter_piece_ecrite(&ctx.racine, &cle_de_piece(&f), empreinte.clone().map(EmpreinteNotee::Saisie), Some(portees), Some(fabriquee.trace))?;
+            }
+        }
+    }
+    // Ce que la fabrication des bulletins a dit, et que la DSN ne dit pas deja.
+    for a in des_bulletins {
+        if !avertissements.iter().any(|x| x.texte == a) {
+            avertissements.push(avertissement(a));
         }
     }
     Ok(DsnFabriquee { fichiers, avertissements })
@@ -728,8 +744,9 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     Ok(fabriquee)
 }
 
-/// POUR QUOI LA DSN D'UN MOIS SE FABRIQUE (`fabriquer_dsn`) : son depot (la route `deposer`, l'horloge), ou la paie du
-/// mois s'ecrit d'abord ; ou son apercu (la route `depot-apercu`), qui la montre sans ecrire aucune paie.
+/// POUR QUOI LA DSN D'UN MOIS SE FABRIQUE (`fabriquer_dsn`) : son depot (la route `deposer`, l'horloge), ou les bulletins
+/// du mois se fabriquent d'abord et ou la DSN se note au journal des pieces ; ou son apercu (la route `depot-apercu`),
+/// qui la montre depuis les paies telles qu'elles se lisent, sans fabriquer aucun bulletin ni rien noter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DsnPour {
     Depot,
@@ -913,12 +930,45 @@ fn exiges_des_bulletins<'a>(ent: &droit::fiche::ChampsEntreprise, paies: impl It
     }
 }
 
+/// LES BULLETINS DE `mois` QUI NE SONT PAS ENCORE FABRIQUES, au depot de sa DSN (Leandre : « Quand on fabrique la DSN,
+/// on ferme aussi le mois, c'est-a-dire qu'on fabrique aussi tous les bulletins par le meme geste ») : ceux des salaries
+/// dont un engagement valide du mois n'a pas de paie ecrite, ou une paie ecrite sans numero de bulletin, ou dont un
+/// versement de rappels n'a pas le sien. Ils se fabriquent par `fabriquer_documents`, dans le brouillon du geste ; la
+/// DSN se fabrique ensuite depuis les paies ecrites. Rend les avertissements de leur fabrication.
+fn fabriquer_les_bulletins_qui_manquent(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, qui: &str) -> R<Vec<String>> {
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let mut cles: Vec<IdSalarie> = Vec::new();
+    for e in engagement::etats::tels_qu_ecrits(ctx, mois, &departs)? {
+        let Some(v) = e.valide() else { continue };
+        let manque = match v.paie_ecrite(&ctx.racine, mois)? {
+            None => true,
+            Some(p) => p.bulletin.is_none() && !p.sans_paie(),
+        };
+        if let Some(s) = v.objet().carte().salarie.as_ref().filter(|s| manque && !cles.contains(s)) {
+            cles.push(s.clone());
+        }
+    }
+    for p in engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)? {
+        if p.numero_bulletin.is_none() && !p.sans_paie() && !cles.contains(&p.salarie.id) {
+            cles.push(p.salarie.id.clone());
+        }
+    }
+    if cles.is_empty() {
+        return Ok(Vec::new());
+    }
+    let faits = fabriquer_documents(ctx, compagnie, mois, &cles, qui)?;
+    let avertissements = faits.avertissements.clone();
+    faits.engager(ctx, mois)?;
+    Ok(avertissements)
+}
+
 pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cles: &[IdSalarie], qui: &str) -> R<DocumentsFabriques> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    // LA PAIE DU MOIS S'ECRIT A LA FABRICATION DE SES BULLETINS, comme a sa DSN : le bulletin remis et la DSN disent la
-    // meme paie. Dans le brouillon du geste, pose une fois les documents fabriques : un refus n'ecrit aucune paie.
+    // LA PAIE DU MOIS S'ECRIT A LA FABRICATION DE SES BULLETINS, et la seulement : la DSN du mois se fabrique ensuite
+    // depuis elle, et le bulletin remis et la DSN disent la meme paie. Dans le brouillon du geste, pose une fois les
+    // documents fabriques : un refus n'ecrit aucune paie.
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
-    engagement::etats::ecrire_les_paies_du_mois(ctx, compagnie, mois, &departs, &|_| true)?;
+    engagement::etats::ecrire_les_paies_du_mois(ctx, compagnie, mois, &departs, None)?;
     // Et les engagements en cours ce mois-la recoivent leurs chapitres jusqu'a douze mois apres lui.
     engagement::etats::prolonger_les_chapitres(ctx, mois)?;
     let validees = engagement::etats::validees_du_mois(ctx, compagnie, mois, &departs)?;

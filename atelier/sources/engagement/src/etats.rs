@@ -34,7 +34,8 @@
 //! (`prolonger_les_chapitres`). Au-dela, l'engagement ne touche aucun mois (`stock::Objet::couvre`).
 //! La validation ecrit la paie de chaque mois qu'il couvre jusqu'au present (`paies_a_valider`) ; un chapitre pas encore
 //! ecrit se lit calcule avec les chiffres du jour, en memoire, sans rien ecrire (`Valide::paie`, `validees_du_mois`), et
-//! sa paie s'ecrit a la fabrication des documents de son mois : ses bulletins, sa DSN (`ecrire_les_paies_du_mois`). Une
+//! sa paie s'ecrit a la fabrication des documents de son mois, ses bulletins, et la seulement (`ecrire_les_paies_du_mois`).
+//! La DSN n'en ecrit aucune : son depot fabrique d'abord les bulletins qui manquent. Une
 //! paie ecrite se lit telle qu'elle est ecrite, et une revalidation la garde ou la refait, jamais ne l'efface tant que son
 //! mois est un chapitre de l'engagement.
 //! Ce qu'une paie lit d'un autre mois (le compteur de conges que la paie d'avant tient pour elle) se lit tel qu'il est
@@ -405,16 +406,17 @@ pub fn validees_du_mois_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     Ok(validees_lues(ctx, compagnie, mois, departs, garder, Lire::TouteLaPaie)?.map(|(data, paies, _)| (data, paies)))
 }
 
-/// ECRIRE LA PAIE DU MOIS : a la fabrication des documents de `mois` (ses bulletins, sa DSN, les papiers d'une fin de
-/// contrat), la paie de chaque engagement valide du mois que `garder` retient et qui n'est pas encore ecrite se calcule
-/// avec les chiffres du jour, d'un calcul du mois, et s'ecrit (Leandre, 08/12/2026 : « Validé elle rentre dans le
-/// mois ») ; une paie deja ecrite ne bouge pas. Une marche, jamais une lecture : elle s'ecrit dans le brouillon du geste
-/// qui l'appelle, qui ne le pose qu'une fois ses refus passes. Refus : une paie qui ne se calcule pas ; rien n'est ecrit.
-pub fn ecrire_les_paies_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, garder: &dyn Fn(&Valide) -> bool) -> R<()> {
+/// ECRIRE LA PAIE DU MOIS, le seul endroit qui l'ecrit : a la fabrication des documents de `mois` d'un salarie (ses
+/// bulletins, les papiers d'une fin de contrat, son attestation), la paie de chaque engagement valide du mois de
+/// `salarie` (`None` : de tous) qui n'est pas encore ecrite se calcule avec les chiffres du jour, d'un calcul du mois, et
+/// s'ecrit (Leandre, 08/12/2026 : « Validé elle rentre dans le mois ») ; une paie deja ecrite ne bouge pas. Une marche,
+/// jamais une lecture : elle s'ecrit dans le brouillon du geste qui l'appelle, qui ne le pose qu'une fois ses refus
+/// passes. Refus : une paie qui ne se calcule pas ; rien n'est ecrit.
+pub fn ecrire_les_paies_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, salarie: Option<&IdSalarie>) -> R<()> {
     let etats = tels_qu_ecrits(ctx, mois, departs)?;
     let mut a_ecrire: Vec<(RangDansLeMois, &Objet)> = Vec::new();
     for (i, e) in RangDansLeMois::de_chacun(&etats) {
-        if let Some(v) = e.valide().filter(|v| garder(v)) {
+        if let Some(v) = e.valide().filter(|v| salarie.is_none_or(|s| v.objet.carte().salarie.as_ref() == Some(s))) {
             if v.paie_ecrite(&ctx.racine, mois)?.is_none() {
                 a_ecrire.push((i, &v.objet));
             }
@@ -2693,9 +2695,19 @@ fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     let anciennes = if deja.is_some() { crate::paies::presentes(racine, &avant)? } else { BTreeMap::new() };
     let gardees = if precedente.is_some() { anciennes.clone() } else { BTreeMap::new() };
     let ecrits: Vec<Mois> = anciennes.keys().copied().collect();
-    // SES CHAPITRES vont jusqu'a douze mois apres le mois valide ; ceux qu'il avait deja, et les mois dont la paie est
-    // ecrite, restent les siens.
-    let ses_chapitres = deja.as_ref().and_then(|v| v.chapitres_jusqu_a).into_iter().chain(ecrits.last().copied()).fold(mois.apres(DOUZE_MOIS)?, Mois::max);
+    // SES CHAPITRES vont jusqu'a douze mois apres le mois valide, et au moins jusqu'au dernier mois que cette validation
+    // ecrit elle-meme (le present) ; ceux qu'il avait deja, et les mois dont la paie est ecrite, restent les siens. Une
+    // validation ecrite sans limite (`chapitres_jusqu_a` absent) la garde : elle couvre tous ses mois.
+    let ses_chapitres = match deja.as_ref() {
+        Some(v) if v.chapitres_jusqu_a.is_none() => None,
+        _ => Some(deja.as_ref().and_then(|v| v.chapitres_jusqu_a).into_iter().chain(ecrits.last().copied()).chain([mois_present(ctx)]).fold(mois.apres(DOUZE_MOIS)?, Mois::max)),
+    };
+    // Revalide sans etre rouvert (un imprevu), il touche des maintenant ses chapitres neufs : leur calcul le trouve dans
+    // leur mois (`rang_dans`).
+    if let Some(v) = o.brut_mut().valide.as_mut().filter(|v| v.chapitres_jusqu_a.is_some() && v.chapitres_jusqu_a < ses_chapitres) {
+        v.chapitres_jusqu_a = ses_chapitres;
+        stock::ecrire_a_sa_place(ctx, &mut o)?;
+    }
     let paies = paies_a_valider(ctx, compagnie, &o, mois, ses_chapitres, &ecrits, &gardees, &siens)?;
     let saisie = saisie_de(&o);
     // Une validation qui ne change rien garde sa version et la date de celle-ci : la version est la meme.
@@ -2719,10 +2731,10 @@ fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     }
     let e = o.brut_mut();
     e.precedente = None;
-    e.valide = Some(stock::Validation { le, version: Some(version), saisie: Some(saisie), chapitres_jusqu_a: Some(ses_chapitres) });
+    e.valide = Some(stock::Validation { le, version: Some(version), saisie: Some(saisie), chapitres_jusqu_a: ses_chapitres });
     stock::ecrire_a_sa_place(ctx, &mut o)?;
     if let Some(premier) = premier_refait {
-        reporter(ctx, compagnie, &o, premier, departs)?;
+        reporter(ctx, compagnie, &o, premier)?;
     }
     Valide::de(o).ok_or_else(|| refus("validation illisible"))
 }
@@ -2731,12 +2743,12 @@ fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
 /// (`mois_present`), et une par mois d'apres dont la paie est deja ecrite (`anciennes` : les documents de ce mois sont
 /// faits, `ecrire_les_paies_du_mois`) : une paie ecrite ne s'efface pas a la revalidation, elle se garde ou se refait.
 /// Un mois d'apres sans paie ecrite n'en a pas : il se lit calcule (`Valide::paie`) ; un mois apres `ses_chapitres` non
-/// plus : l'engagement ne le touche pas. `ecrits` : les mois ou la validation d'avant a une paie ecrite ; `anciennes` :
-/// celles qui se reprennent (la validation qu'elle remplace dit tout ce qu'un envoi emporte, `a_revalider`) ; `siens` :
-/// ce qui est parti de l'engagement.
+/// plus : l'engagement ne le touche pas (`None` : une validation sans limite, qui touche tous ses mois). `ecrits` : les
+/// mois ou la validation d'avant a une paie ecrite ; `anciennes` : celles qui se reprennent (la validation qu'elle
+/// remplace dit tout ce qu'un envoi emporte, `a_revalider`) ; `siens` : ce qui est parti de l'engagement.
 #[allow(clippy::too_many_arguments)]
 fn paies_a_valider(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, mois: Mois, ses_chapitres: Mois, ecrits: &[Mois], anciennes: &BTreeMap<Mois, PaieEcrite>, siens: &[Depart],
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, mois: Mois, ses_chapitres: Option<Mois>, ecrits: &[Mois], anciennes: &BTreeMap<Mois, PaieEcrite>, siens: &[Depart],
 ) -> R<BTreeMap<Mois, PaieEcrite>> {
     let mut paies = BTreeMap::new();
     // Chaque mois se calcule sous la validation de `o`, ses mois d'avant tels qu'elle vient de les calculer.
@@ -2744,7 +2756,7 @@ fn paies_a_valider(
     let present = mois_present(ctx);
     // Un contrat sans terme court jusqu'au present au moins, et jusqu'a sa derniere paie ecrite.
     let jusqu_a = ecrits.iter().copied().fold(present.max(mois), Mois::max);
-    for m in o.mois_couverts(jusqu_a)?.into_iter().filter(|m| (*m <= present || ecrits.contains(m)) && *m <= ses_chapitres) {
+    for m in o.mois_couverts(jusqu_a)?.into_iter().filter(|m| (*m <= present || ecrits.contains(m)) && ses_chapitres.is_none_or(|d| *m <= d)) {
         let compagnie = &compagnie.sous(validation.clone());
         let partis = documents_partis(siens, m).is_some();
         let garde = match anciennes.get(&m) {
@@ -2819,10 +2831,11 @@ pub enum Revalidation {
 }
 
 /// UN IMPREVU CHANGE APRES L'ECRITURE DU MOIS (un arret saisi, ses indemnites corrigees, une absence) : chaque engagement
-/// valide de `salarie` qui a une paie ecrite se revalide (`valider`), comme une modification, dans son brouillon : sa
-/// paie ecrite se refait comme a toute revalidation (`paies_a_valider`), et une paie partie se refait si ses imprevus ont
-/// change (`imprevus_tiennent`). Un mois dont la paie n'est pas ecrite se lit calcule : il voit l'imprevu sans rien
-/// refaire. Si un chiffre d'une paie partie change,
+/// valide de `salarie` dont une paie ecrite ne tient plus a ses imprevus (`imprevus_tiennent`) se revalide (`valider`),
+/// comme une modification, dans son brouillon : sa paie ecrite se refait comme a toute revalidation (`paies_a_valider`),
+/// et une paie partie se refait si ses imprevus ont change. Un engagement dont les paies ecrites tiennent ne se revalide
+/// pas ; un mois dont la paie n'est pas ecrite se lit calcule : il voit l'imprevu sans rien refaire. Si un chiffre
+/// d'une paie partie change,
 /// l'engagement prend une version nouvelle, la version d'avant garde ce qui est parti, et l'ecart suit le chemin de
 /// toute correction d'un mois parti (un bulletin rectificatif verse avec une paie suivante ; la DSN du mois tant que
 /// l'annule-et-remplace est admis, sinon la DSN qui porte la correction). Le mois parti ne se redepose pas. Un contrat
@@ -2836,7 +2849,14 @@ pub fn apres_un_imprevu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, sala
             continue;
         }
         let avant = crate::paies::presentes(&ctx.racine, &o)?;
-        if avant.is_empty() {
+        let mut tiennent = true;
+        for f in avant.values() {
+            if !imprevus_tiennent(ctx, compagnie, f)? {
+                tiennent = false;
+                break;
+            }
+        }
+        if tiennent {
             continue;
         }
         let mois = o.premier_mois();
@@ -3045,19 +3065,27 @@ pub fn non_actifs_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<NonActif>> {
 /// chaque paie ecrite de son salarie dans les mois d'apres, du plus ancien au plus recent, remet a jour l'etat qu'elle
 /// tient pour le mois suivant (`conges_avant_a_jour`) : ses chiffres ne bougent pas, et le premier mois qui n'est pas
 /// encore ecrit reprend un etat juste. Une paie dont le mois n'est pas ecrit se lit calculee : elle n'a rien a reporter.
-fn reporter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, premier: Mois, departs: &Departs) -> R<()> {
+/// Seuls se lisent les mois ou un engagement valide de son salarie a une paie ecrite (`paies::mois_ecrits`).
+fn reporter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, premier: Mois) -> R<()> {
     let Some(cle) = &o.carte().salarie else { return Ok(()) };
-    for mois in crate::paies::mois_payes(&ctx.racine)?.into_iter().filter(|m| *m > premier) {
+    let mut ses_mois: BTreeMap<Mois, Vec<Objet>> = BTreeMap::new();
+    for s in stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
+        if !s.est_valide() || s.carte().salarie.as_ref() != Some(cle) {
+            continue;
+        }
+        for mois in crate::paies::mois_ecrits(&ctx.racine, &s)?.into_iter().filter(|m| *m > premier) {
+            if s.couvre(mois)? {
+                ses_mois.entry(mois).or_default().push(s.clone());
+            }
+        }
+    }
+    for (mois, siens) in ses_mois {
         let ctx = &ctx.du_mois(mois)?;
         let mut relues = empreinte::Relues::default();
-        for e in tels_qu_ecrits(ctx, mois, departs)? {
-            let Some(v) = e.valide() else { continue };
-            if v.objet.carte().salarie.as_ref() != Some(cle) {
-                continue;
-            }
-            if let Some(a) = v.paie_ecrite(&ctx.racine, mois)?.filter(|a| a.conges_avant.is_some()) {
-                if let Some(nouvelle) = conges_avant_a_jour(ctx, compagnie, &v.objet, &a, mois, &mut relues)? {
-                    crate::paies::poser(&ctx.racine, &v.objet, mois, Some(nouvelle))?;
+        for s in siens {
+            if let Some(a) = crate::paies::presente(&ctx.racine, &s, mois)?.filter(|a| a.conges_avant.is_some()) {
+                if let Some(nouvelle) = conges_avant_a_jour(ctx, compagnie, &s, &a, mois, &mut relues)? {
+                    crate::paies::poser(&ctx.racine, &s, mois, Some(nouvelle))?;
                 }
             }
         }
