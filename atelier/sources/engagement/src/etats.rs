@@ -47,7 +47,6 @@
 //! saisie de leur mois n'a pas change, et fait une version si quelque chose est parti sur elle. Il ne reste jamais
 //! rouvert.
 
-use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -1372,19 +1371,19 @@ struct LuDuGeste {
 }
 
 /// LE CONTEXTE DU MOIS `mois` ET LA CLE DE CE QUE LE GESTE EN LIT POUR `salarie` : le mois, le salarie, ce que le contexte
-/// du mois prend au calcul (`Contexte::ce_que_prend_un_calcul`) et l'etat de la validation en cours (`EN_VALIDATION`).
-/// Ce qu'une autre lecture a lu ne se sert donc ni apres une ecriture, ni sous un autre contexte, ni sous un autre etat de
-/// la validation.
-fn cle_du_mois(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<(Contexte, String)> {
+/// du mois prend au calcul (`Contexte::ce_que_prend_un_calcul`) et le numero de l'etat de la validation `validation`
+/// (`EnValidation`). Ce qu'une autre lecture a lu ne se sert donc ni apres une ecriture, ni sous un autre contexte, ni
+/// sous un autre etat de la validation.
+fn cle_du_mois(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, validation: &EnValidation) -> R<(Contexte, String)> {
     let ctx = ctx.du_mois(mois)?;
-    let cle = format!("{}|{}|{}|{}", mois, salarie, ctx.ce_que_prend_un_calcul(), EN_VALIDATION.with(|e| e.borrow().1));
+    let cle = format!("{}|{}|{}|{}", mois, salarie, ctx.ce_que_prend_un_calcul(), validation.numero);
     Ok((ctx, cle))
 }
 
 /// CE QUE LE GESTE A LU DE `mois` POUR LE SALARIE `salarie` (`LuDUnMois`), une fois par geste, au contexte de ce mois
 /// quel que soit le jour de qui le demande.
 fn lu_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Arc<LuDUnMois>> {
-    let (ctx, cle) = cle_du_mois(ctx, mois, salarie)?;
+    let (ctx, cle) = cle_du_mois(ctx, mois, salarie, compagnie.validation())?;
     let geste = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))?;
     if let Some(lu) = socle::memoire::tenu(&geste.lus).get(&cle) {
         return Ok(lu.clone());
@@ -1400,7 +1399,7 @@ fn lu_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagn
 pub(crate) fn passe_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Arc<crate::variables::PasseDUnMois>> {
     socle::fichiers::suivre(&ctx.racine, &socle::fichiers::dossier_du_code());
     let passe = (|| {
-        let (contexte, cle) = cle_du_mois(ctx, mois, salarie)?;
+        let (contexte, cle) = cle_du_mois(ctx, mois, salarie, compagnie.validation())?;
         let geste = socle::forme::une_fois_par_geste(&contexte.racine, || Ok(LuDuGeste::default()))?;
         if let Some(p) = socle::memoire::tenu(&geste.passes).get(&cle) {
             return Ok(p.clone());
@@ -1495,12 +1494,11 @@ fn se_regularise_d_avance(ctx: &Contexte, mois: Mois, v: &Valide, paie: &PaieDuV
 impl LuDUnMois {
     /// Lit `mois` pour le salarie `salarie`, au contexte `ctx` de ce mois.
     fn lire(ctx: Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> LuDUnMois {
-        let en_cours = EN_VALIDATION.with(|e| e.borrow().0.clone());
         let engagements = (|| -> R<Engagements> {
             let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
             let saisie = stock.vue_et_empreinte(mois)?;
             let valides = match &saisie {
-                Some(_) => engagements_valides_du_mois(&stock, mois, Some(salarie), en_cours.as_deref())?,
+                Some(_) => engagements_valides_du_mois(&stock, mois, Some(salarie), compagnie.validation())?,
                 None => Vec::new(),
             };
             let valides = valides.into_iter().map(|(i, v)| {
@@ -1810,7 +1808,7 @@ pub fn empreinte_des_paies_validees(ctx: &Contexte, compagnie: &crate::variables
         Some(s) => {
             lu_du_mois(ctx, compagnie, mois, s)?.empreinte_des_valides()
         }
-        None => empreinte_des_paies(&leurs_paies(ctx, compagnie, mois, &engagements_valides_du_mois(&*stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, mois, None, EN_VALIDATION.with(|e| e.borrow().0.clone()).as_deref())?)?, &[]),
+        None => empreinte_des_paies(&leurs_paies(ctx, compagnie, mois, &engagements_valides_du_mois(&*stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, mois, None, compagnie.validation())?)?, &[]),
     }
 }
 
@@ -1838,89 +1836,83 @@ fn empreinte_des_paies(paies: &[Arc<PaieEcrite>], versements: &[(Objet, crate::r
     Ok(socle::fichiers::Empreinte::des_octets(texte.as_bytes()))
 }
 
-thread_local! {
-    /// Les engagements en cours de validation (leur place) et les paies deja calculees de leurs mois, sous le numero de
-    /// cet etat : chaque changement en prend un neuf, qu'aucun autre etat ne reprend (`ETATS_DE_LA_VALIDATION`) ; 0 hors
-    /// d'une validation. Ce que le geste a lu d'un mois sous un etat ne se sert qu'a lui (`cle_du_mois`).
-    static EN_VALIDATION: RefCell<(Option<Validations>, u64)> = const { RefCell::new((None, 0)) };
-}
-
-/// Les numeros des etats d'une validation deja pris (`EN_VALIDATION`).
+/// Les numeros des etats d'une validation deja pris (`EnValidation::numero`) : chaque etat en prend un neuf, qu'aucun
+/// autre ne reprend.
 static ETATS_DE_LA_VALIDATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
-/// Les engagements en cours de validation (leur place) et les paies deja calculees de leurs mois.
-type Validations = Vec<(stock::PlaceEcrite, BTreeMap<Mois, Arc<PaieEcrite>>)>;
-
-/// La validation en cours devient `neuve`, sous un numero neuf (0 sans validation) ; rend celle d'avant, et son numero.
-fn changer_la_validation(neuve: Option<Validations>) -> (Option<Validations>, u64) {
-    let etat = match neuve {
-        Some(_) => ETATS_DE_LA_VALIDATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
-        None => 0,
-    };
-    EN_VALIDATION.with(|e| e.replace((neuve, etat)))
+/// UNE VALIDATION EN COURS, EN VALEUR : l'engagement qu'elle valide (sa place) et les paies de ses mois qu'elle vient de
+/// calculer, du premier au dernier ; chaque mois lit ceux d'avant (`passe_du_mois`) tels qu'elle les a calcules. Le
+/// calcul la recoit de qui le demande, portee par `VariablesDeLaCompagnie` (`validation`, `sous`) : aucune hors d'une
+/// validation. Chaque etat a son numero (0 pour aucune), neuf a chaque paie calculee : ce que le geste a lu d'un mois sous
+/// un etat ne se sert qu'a lui (`cle_du_mois`).
+#[derive(Clone, Default)]
+pub struct EnValidation {
+    engagement: Option<(stock::PlaceEcrite, Arc<BTreeMap<Mois, Arc<PaieEcrite>>>)>,
+    numero: u64,
 }
-
-/// UNE VALIDATION EN COURS : les mois d'un engagement se calculent du premier au dernier, et chacun lit ceux d'avant
-/// (`passe_du_mois`) tels qu'elle vient de les calculer. Elle se ferme quand elle tombe : celle d'avant revient, sous
-/// son numero.
-struct EnValidation((Option<Validations>, u64));
 
 impl EnValidation {
-    fn ouvrir(o: &Objet) -> EnValidation {
-        EnValidation(changer_la_validation(Some(vec![(o.place, BTreeMap::new())])))
+    /// Aucune validation en cours.
+    pub fn aucune() -> EnValidation {
+        EnValidation::default()
     }
 
-    /// La paie de `mois` que l'engagement de la validation en cours vient de calculer : un etat neuf.
-    fn calculee(&self, mois: Mois, paie: &PaieEcrite) {
-        let mut v = EN_VALIDATION.with(|e| e.borrow().0.clone());
-        if let Some((_, paies)) = v.as_mut().and_then(|v| v.last_mut()) {
-            paies.insert(mois, Arc::new(paie.clone()));
+    /// La validation de l'engagement de place `place`, ses mois `paies` deja calcules, sous un numero neuf.
+    fn ouverte(place: stock::PlaceEcrite, paies: BTreeMap<Mois, Arc<PaieEcrite>>) -> EnValidation {
+        EnValidation { engagement: Some((place, Arc::new(paies))), numero: ETATS_DE_LA_VALIDATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }
+    }
+
+    /// La meme, la paie `paie` de `mois` calculee en plus : un etat neuf.
+    fn avec(&self, mois: Mois, paie: &PaieEcrite) -> EnValidation {
+        match &self.engagement {
+            Some((place, paies)) => {
+                let mut paies = (**paies).clone();
+                paies.insert(mois, Arc::new(paie.clone()));
+                EnValidation::ouverte(*place, paies)
+            }
+            None => self.clone(),
         }
-        changer_la_validation(v);
     }
 
-    /// Les paies que l'engagement de la validation en cours a calculees.
-    fn paies(&self) -> BTreeMap<Mois, Arc<PaieEcrite>> {
-        EN_VALIDATION.with(|e| e.borrow().0.iter().flatten().last().map(|(_, paies)| paies.clone()).into_iter().flatten().collect())
+    /// Une validation est-elle en cours ?
+    fn est_ouverte(&self) -> bool {
+        self.engagement.is_some()
     }
-}
 
-impl Drop for EnValidation {
-    fn drop(&mut self) {
-        EN_VALIDATION.with(|e| *e.borrow_mut() = (self.0 .0.take(), self.0 .1));
+    /// La place de l'engagement en cours de validation, s'il en est un.
+    fn place(&self) -> Option<stock::PlaceEcrite> {
+        self.engagement.as_ref().map(|(p, _)| *p)
     }
-}
-
-thread_local! {
-    /// Le mois du calcul de l'ecran en cours, et les engagements qu'il calcule comme leur validation
-    /// (`CommeALaValidation`) : pour chacun, sa place, que sa carte porte (`saisie::Carte::place`), et les paies de ses
-    /// mois d'avant telles que sa validation les calculera, ou le refus de leur calcul, que seule sa carte rend.
-    static A_L_ECRAN: RefCell<Option<(Mois, Vec<(stock::PlaceEcrite, R<BTreeMap<Mois, Arc<PaieEcrite>>>)>)>> = const { RefCell::new(None) };
 }
 
 /// UN ENGAGEMENT EN SAISIE SE CALCULE POUR L'ECRAN COMME SA VALIDATION LE CALCULERA, ET POUR LUI SEUL : le calcul de
 /// `mois` calcule les mois d'avant de chaque engagement de sa saisie commence avant `mois` et encore en saisie, tels que
-/// sa validation les calculerait (`calculer`, du premier au dernier, comme `paies_a_valider`, sous `EnValidation` : ni
-/// un autre engagement en saisie, ni les mois d'avant d'un autre n'y comptent) ; seul le calcul de sa carte les lit
-/// (`pour_la_carte`), si bien que l'indemnite de conges montree est celle qui sera retenue. Ce qui n'est pas valide
-/// n'existe pas pour un autre engagement : ni le calcul d'une autre carte, ni un autre mois ne le lisent, et ce qui lui
-/// manque ne fait refuser que sa carte. Rien ne s'ecrit. Pendant une validation, rien de plus : elle tient deja ses mois.
-/// Un engagement valide se calcule de meme dans les mois d'apres le present, qui n'ont pas encore sa paie ; ses mois
-/// ecrits se lisent tels qu'ils sont (`engagements_valides_du_mois`).
-pub(crate) struct CommeALaValidation {
-    avant: Option<Option<(Mois, Vec<(stock::PlaceEcrite, R<BTreeMap<Mois, Arc<PaieEcrite>>>)>)>>,
-}
+/// sa validation les calculerait (`calculer`, du premier au dernier, comme `paies_a_valider`, sous sa propre
+/// `EnValidation` : ni un autre engagement en saisie, ni les mois d'avant d'un autre n'y comptent) ; seul le calcul de sa
+/// carte les lit (`pour_la_carte`), si bien que l'indemnite de conges montree est celle qui sera retenue. Ce qui n'est pas
+/// valide n'existe pas pour un autre engagement : ni le calcul d'une autre carte, ni un autre mois ne le lisent, et ce qui
+/// lui manque ne fait refuser que sa carte. Rien ne s'ecrit. Pendant une validation, rien de plus : elle tient deja ses
+/// mois. Un engagement valide se calcule de meme dans les mois d'apres le present, qui n'ont pas encore sa paie ; ses mois
+/// ecrits se lisent tels qu'ils sont (`engagements_valides_du_mois`). Une valeur : pour chacun, sa place, que sa carte
+/// porte (`saisie::Carte::place`), et la validation sous laquelle sa carte se calcule, ou le refus du calcul de ses mois
+/// d'avant, que seule sa carte rend.
+#[derive(Default)]
+pub(crate) struct CommeLeurValidation(Vec<(stock::PlaceEcrite, R<EnValidation>)>);
 
-impl CommeALaValidation {
-    /// Ouvert pour la saisie `data` du calcul : seuls ses engagements se calculent, ceux dont une carte de `data` porte la
+impl CommeLeurValidation {
+    /// Aucun engagement de la saisie ne se calcule comme sa validation (une lecture qui ne calcule pas de paie d'ecran).
+    pub(crate) fn aucun() -> CommeLeurValidation {
+        CommeLeurValidation::default()
+    }
+
+    /// Pour la saisie `data` du calcul : seuls ses engagements se calculent, ceux dont une carte de `data` porte la
     /// place (`saisie::Carte::place`), que la saisie soit l'ecran entier ou une partie de ses cartes ; un engagement
     /// que la saisie du calcul ne porte pas n'y compte pour rien, ni un engagement retire, ni un engagement dont tous les
-    /// mois sont repris d'un ancien logiciel (`importe_seul`) : ce passe-la ne se rejoue pas. Hors d'une validation, il remplace, tant qu'il vit, ce
-    /// qu'un calcul qui l'englobe avait pose, meme quand il n'a rien a calculer : un calcul d'un autre mois ne lit que
-    /// les siens.
-    pub(crate) fn ouvrir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois) -> R<CommeALaValidation> {
-        if EN_VALIDATION.with(|e| e.borrow().0.is_some()) {
-            return Ok(CommeALaValidation { avant: None });
+    /// mois sont repris d'un ancien logiciel (`importe_seul`) : ce passe-la ne se rejoue pas. Sous une validation en cours
+    /// (celle que `compagnie` porte), aucun.
+    pub(crate) fn calculer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois) -> R<CommeLeurValidation> {
+        if compagnie.validation().est_ouverte() {
+            return Ok(CommeLeurValidation::aucun());
         }
         let mois = data.mois;
         let present = mois_present(ctx);
@@ -1931,60 +1923,51 @@ impl CommeALaValidation {
             if o.fichier >= mois || (o.est_valide() && mois <= present) || o.importe_seul() || o.est_non_actif() || ecrite.salarie.is_none() || ecrite.debut_lu().is_none() || !de_la_saisie.contains(&o.place) {
                 continue;
             }
-            let en_cours = EnValidation::ouvrir(&o);
-            let paies = (|| -> R<BTreeMap<Mois, Arc<PaieEcrite>>> {
+            let validation = (|| -> R<EnValidation> {
+                let mut validation = EnValidation::ouverte(o.place, BTreeMap::new());
                 for m in o.mois_couverts(mois)?.into_iter().filter(|m| *m < mois) {
                     if o.est_valide() && (m <= present || crate::paies::presente(&ctx.racine, &o, m)?.is_some()) {
                         continue;
                     }
-                    let p = calculer(ctx, compagnie, &o, m)?;
-                    en_cours.calculee(m, &p);
+                    let p = calculer(ctx, &compagnie.sous(validation.clone()), &o, m)?;
+                    validation = validation.avec(m, &p);
                 }
-                Ok(en_cours.paies())
+                Ok(validation)
             })();
-            calcules.push((o.place, paies));
+            calcules.push((o.place, validation));
         }
-        Ok(CommeALaValidation { avant: Some(A_L_ECRAN.with(|e| e.replace(Some((mois, calcules))))) })
+        Ok(CommeLeurValidation(calcules))
     }
-}
 
-impl Drop for CommeALaValidation {
-    fn drop(&mut self) {
-        if let Some(avant) = self.avant.take() {
-            A_L_ECRAN.with(|e| *e.borrow_mut() = avant);
+    /// CE QUE LE CALCUL DE LA CARTE `carte` LIT, COMME SA VALIDATION LE FERA : `compagnie` sous la validation de son
+    /// engagement (celui de sa place portee, `saisie::Carte::place`), dont les mois d'avant se lisent comme ceux d'un
+    /// engagement en cours de validation, et eux seuls. `compagnie` telle quelle : une validation est en cours (elle tient
+    /// ses mois), ou la carte n'a aucun mois d'avant a calculer (une carte neuve, que rien d'ecrit ne porte, ou un
+    /// engagement valide de ce mois). Refus : un de ses mois d'avant ne se calcule pas (sans lui, l'indemnite montree ne
+    /// serait pas celle de sa validation) : c'est le refus de sa carte, comme tout ce qui la fait refuser.
+    pub(crate) fn pour_la_carte(&self, compagnie: &VariablesDeLaCompagnie, carte: &crate::saisie::Carte) -> R<VariablesDeLaCompagnie> {
+        if compagnie.validation().est_ouverte() {
+            return Ok(compagnie.clone());
+        }
+        let Some(place) = carte.place else { return Ok(compagnie.clone()) };
+        match self.0.iter().find(|(p, _)| *p == place) {
+            Some((_, validation)) => Ok(compagnie.sous(validation.clone()?)),
+            None => Ok(compagnie.clone()),
         }
     }
-}
-
-/// LE CALCUL DE LA CARTE `carte` DE LA SAISIE DE `mois`, COMME SA VALIDATION LE FERA (`CommeALaValidation`) : tant que
-/// le garde rendu vit, les mois d'avant de son engagement (celui de sa place portee, `saisie::Carte::place`) se lisent
-/// comme ceux d'un engagement en cours de validation (`EN_VALIDATION`), et eux seuls. `None` : une validation est en
-/// cours (elle tient ses mois), ou la carte n'a aucun mois d'avant a calculer (une carte neuve, que rien d'ecrit ne
-/// porte, ou un engagement valide de ce mois). Refus : un de ses mois d'avant ne se calcule pas (sans lui, l'indemnite
-/// montree ne serait pas celle de sa validation) : c'est le refus de sa carte, comme tout ce qui la fait refuser.
-pub(crate) fn pour_la_carte(mois: Mois, carte: &crate::saisie::Carte) -> R<Option<impl Drop>> {
-    if EN_VALIDATION.with(|e| e.borrow().0.is_some()) {
-        return Ok(None);
-    }
-    let Some(place) = carte.place else { return Ok(None) };
-    let sien = A_L_ECRAN.with(|e| e.borrow().as_ref().filter(|(m, _)| *m == mois).and_then(|(_, v)| v.iter().find(|(p, _)| *p == place).map(|(_, paies)| paies.clone())));
-    let Some(paies) = sien else { return Ok(None) };
-    let paies = paies?;
-    Ok(Some(EnValidation(changer_la_validation(Some(vec![(place, paies)])))))
 }
 
 /// LES CARTES VALIDES DE `salarie` DANS L'ECRAN DE `mois`, telles que sa saisie les dit, sans rien calculer : un
-/// engagement en cours de validation (`EN_VALIDATION`, et celui dont `pour_la_carte` calcule la carte comme sa
+/// engagement de la validation `validation` (aussi celui dont `CommeLeurValidation::pour_la_carte` calcule la carte comme sa
 /// validation) y compte valide, comme son calcul le compte. La lecture se note (`saisie <mois> <salarie>`, son empreinte comptant
 /// valides ces engagements, celle que la saisie aura une fois la validation ecrite) : qu'une de ces cartes change, la paie
 /// qui les a lues se recalcule.
-pub(crate) fn cartes_validees(stock: &stock::Stock, mois: Mois, salarie: &IdSalarie) -> R<Vec<crate::saisie::Carte>> {
+pub(crate) fn cartes_validees(stock: &stock::Stock, mois: Mois, salarie: &IdSalarie, validation: &EnValidation) -> R<Vec<crate::saisie::Carte>> {
     let Some(s) = stock.vue_et_empreinte(mois)? else { return Ok(Vec::new()) };
-    let en_cours: Vec<stock::PlaceEcrite> = EN_VALIDATION.with(|e| e.borrow().0.iter().flatten().map(|(p, _)| *p).collect());
     let mut vue = s.0.clone();
-    if !en_cours.is_empty() {
+    if let Some(en_cours) = validation.place() {
         for (i, o) in RangDansLeMois::de_chacun(stock.du_mois(mois)?) {
-            if !en_cours.contains(&o.place) {
+            if en_cours != o.place {
                 continue;
             }
             if let Some(c) = i.dans_mut(&mut vue.engagements).filter(|c| c.valide.is_none()) {
@@ -1999,12 +1982,11 @@ pub(crate) fn cartes_validees(stock: &stock::Stock, mois: Mois, salarie: &IdSala
 /// LES DEBUTS DES CONTRATS PAYES AU MOIS DU SALARIE `salarie` (la cle de sa fiche) DONT LA PAIE DE `mois` EST ECRITE,
 /// lus sur leur carte, sans rien calculer : ce que le compteur de conges lit du mois meme d'une paie quand aucun mois
 /// d'avant n'a la paie d'un contrat paye au mois (`conges::compte_sans_la_reprise`). Une paie qui n'est pas ecrite n'y
-/// entre pas : la calculer ici referait le calcul qui la demande.
-pub(crate) fn debuts_des_paies_ecrites(ctx: &Contexte, mois: Mois, salarie: &IdSalarie) -> R<Vec<Jour>> {
+/// entre pas : la calculer ici referait le calcul qui la demande. `validation` : celle en cours (`EnValidation`).
+pub(crate) fn debuts_des_paies_ecrites(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, validation: &EnValidation) -> R<Vec<Jour>> {
     let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let en_cours = EN_VALIDATION.with(|e| e.borrow().0.clone());
     let mut debuts = Vec::new();
-    for (_, v) in engagements_valides_du_mois(&stock, mois, Some(salarie), en_cours.as_deref())? {
+    for (_, v) in engagements_valides_du_mois(&stock, mois, Some(salarie), validation)? {
         let carte = v.objet().carte();
         if carte.mensuelle()? && v.paie_ecrite(&ctx.racine, mois)?.is_some() {
             debuts.push(carte.contrat()?.ok_or_else(|| socle::echec::paie_illisible("debut"))?.debut());
@@ -2018,13 +2000,13 @@ pub(crate) fn debuts_des_paies_ecrites(ctx: &Contexte, mois: Mois, salarie: &IdS
 /// seulement elles (un engagement deja valide, ses paies ecrites a cote). Ce qui est parti n'y change rien (une paie
 /// partie se lit comme une paie validee) : le journal des envois ne se lit pas, et un calcul qui lit ces paies ne depend
 /// que d'elles (`paies <mois> <salarie>`).
-fn engagements_valides_du_mois(stock: &stock::Stock, mois: Mois, salarie: Option<&IdSalarie>, en_cours: Option<&[(stock::PlaceEcrite, BTreeMap<Mois, Arc<PaieEcrite>>)]>) -> R<Vec<(RangDansLeMois, Valide)>> {
+fn engagements_valides_du_mois(stock: &stock::Stock, mois: Mois, salarie: Option<&IdSalarie>, en_cours: &EnValidation) -> R<Vec<(RangDansLeMois, Valide)>> {
     let mut out = Vec::new();
     for (i, o) in RangDansLeMois::de_chacun(stock.du_mois(mois)?) {
         if salarie.is_some_and(|s| o.carte().salarie.as_ref() != Some(s)) {
             continue;
         }
-        let v = match en_cours.into_iter().flatten().find(|(p, paies)| o.place == *p && (paies.contains_key(&mois) || !o.est_valide())) {
+        let v = match en_cours.engagement.as_ref().filter(|(p, paies)| o.place == *p && (paies.contains_key(&mois) || !o.est_valide())) {
             Some((_, paies)) => {
                 let Some(p) = paies.get(&mois) else { continue };
                 let mut lue = o.clone();
@@ -3063,10 +3045,12 @@ fn valider_dans_le_brouillon(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
 /// validation qu'elle remplace ; `siens` : ce qui est parti de l'engagement.
 fn paies_a_valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, mois: Mois, anciennes: &BTreeMap<Mois, PaieEcrite>, siens: &[Depart]) -> R<BTreeMap<Mois, PaieEcrite>> {
     let mut paies = BTreeMap::new();
-    let en_cours = EnValidation::ouvrir(o);
+    // Chaque mois se calcule sous la validation de `o`, ses mois d'avant tels qu'elle vient de les calculer.
+    let mut validation = EnValidation::ouverte(o.place, BTreeMap::new());
     let present = mois_present(ctx);
     // Un contrat sans terme court jusqu'au present au moins.
     for m in o.mois_couverts(present.max(mois))?.into_iter().filter(|m| *m <= present) {
+        let compagnie = &compagnie.sous(validation.clone());
         let partis = documents_partis(siens, m).is_some();
         let garde = match anciennes.get(&m) {
             Some(f) if partis => {
@@ -3095,7 +3079,7 @@ fn paies_a_valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet
                 p
             }
         };
-        en_cours.calculee(m, &p);
+        validation = validation.avec(m, &p);
         paies.insert(m, p);
     }
     Ok(paies)

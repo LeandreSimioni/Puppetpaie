@@ -899,7 +899,7 @@ fn refaire<'a>(
         // surcharge de l'etablissement) est celui que la paie importee a eu.
         etablissement: p.etablissement_dans(&ctx.entreprise),
         // La carte refaite est celle de l'engagement importe : son calcul lit les mois d'avant de lui seul
-        // (`etats::pour_la_carte`).
+        // (`etats::CommeLeurValidation`).
         place: Some(imp.objet().place),
         rappels_recus: rappels,
         ..Default::default()

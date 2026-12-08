@@ -175,7 +175,10 @@ pub struct DeLaSemaine {
 ///   heures (le rang de leur premiere heure) : chacune au plus la majoration de ses propres heures supplementaires, moins
 ///   ce qu'une paie d'avant a deja deduit (`majorees`). La semaine paie ainsi la plus grande des deux majorations, jamais
 ///   les deux. Une ligne `AMPLITUDE_DEDUITE`, sous la premiere ligne des heures supplementaires.
-pub fn de_la_semaine(ctx: &Contexte, cartes: &[Carte], rang: RangDansLeMois, lignes: &[(&crate::LignePaie, &droit::catalogue::Rubrique)], mois: Mois) -> R<Option<DeLaSemaine>> {
+///
+/// `validation` : celle sous laquelle la carte se calcule (`etats::EnValidation`) ; son engagement compte valide dans les
+/// autres mois (`etats::cartes_validees`).
+pub fn de_la_semaine(ctx: &Contexte, validation: &crate::etats::EnValidation, cartes: &[Carte], rang: RangDansLeMois, lignes: &[(&crate::LignePaie, &droit::catalogue::Rubrique)], mois: Mois) -> R<Option<DeLaSemaine>> {
     let carte = rang.dans(cartes).ok_or_else(|| socle::refus!("La carte {} n'est pas dans son mois : le signaler au développeur.", rang))?;
     let Some(s) = regle_de_la_semaine(ctx, carte)? else { return Ok(None) };
     let Some(salarie) = carte.salarie.as_ref() else { return Ok(None) };
@@ -189,7 +192,7 @@ pub fn de_la_semaine(ctx: &Contexte, cartes: &[Carte], rang: RangDansLeMois, lig
     let a = if deduite { crate::amplitude::regle(ctx, carte)? } else { None };
     let mut apports = apports_des_jours(sienne, &siens, a.as_ref())?;
     let lundis: std::collections::BTreeSet<Jour> = apports.iter().map(|x| x.lundi).collect();
-    for x in des_autres(ctx, cartes, rang, salarie, mois, &lundis, deduite)? {
+    for x in des_autres(ctx, validation, cartes, rang, salarie, mois, &lundis, deduite)? {
         if lundis.contains(&x.lundi) {
             apports.push(x);
         }
@@ -244,7 +247,7 @@ fn apports_des_jours(paie: PaieDeLaSemaine, jours: &BTreeMap<Jour, JourDeTravail
 /// autres mois que ces semaines touchent (`etats::cartes_validees`, qui note la lecture). `deduite` : la majoration
 /// d'amplitude de la semaine se deduit, et chaque carte apporte la sienne (`amplitude::regle`). Ce qui n'est pas valide
 /// n'est pas compte.
-fn des_autres(ctx: &Contexte, cartes: &[Carte], rang: RangDansLeMois, salarie: &IdSalarie, mois: Mois, lundis: &std::collections::BTreeSet<Jour>, deduite: bool) -> R<Vec<Apport>> {
+fn des_autres(ctx: &Contexte, validation: &crate::etats::EnValidation, cartes: &[Carte], rang: RangDansLeMois, salarie: &IdSalarie, mois: Mois, lundis: &std::collections::BTreeSet<Jour>, deduite: bool) -> R<Vec<Apport>> {
     let mut out = Vec::new();
     for (i, c) in RangDansLeMois::de_chacun(cartes) {
         if i == rang || c.valide.is_none() || c.salarie.as_ref() != Some(salarie) {
@@ -258,7 +261,7 @@ fn des_autres(ctx: &Contexte, cartes: &[Carte], rang: RangDansLeMois, salarie: &
     }
     les_mois.remove(&mois);
     for m in les_mois {
-        for (i, c) in RangDansLeMois::de_chacun(crate::etats::cartes_validees(&*crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, m, salarie)?) {
+        for (i, c) in RangDansLeMois::de_chacun(crate::etats::cartes_validees(&*crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, m, salarie, validation)?) {
             out.extend(apports_saisis(ctx, &c, PaieDeLaSemaine { debut: c.debut, mois: m, rang: i }, deduite)?);
         }
     }

@@ -125,8 +125,9 @@ pub fn lignes_majorees(lignes: &[(&LignePaie, &Rubrique)], a: &AmplitudeJournali
 /// LES LIGNES `lignes` DE LA CARTE DE RANG `rang` PARMI LES CARTES `cartes` DE `mois`, et apres elles les lignes de la
 /// majoration (`lignes_majorees`), sous la regle qui vise la carte (`regle`), puis celles des heures supplementaires de
 /// la semaine (`heures_en_plus::de_la_semaine`). Sans ligne d'heures de travail ou sans regle, rien de plus : une case
-/// cochee qu'aucune regle ne lit ne paie rien.
-pub(crate) fn avec_les_majorations(ctx: &Contexte, cartes: &[Carte], rang: RangDansLeMois, mut lignes: Vec<LignePaie>, mois: Mois) -> R<Vec<LignePaie>> {
+/// cochee qu'aucune regle ne lit ne paie rien. `validation` : celle sous laquelle la carte se calcule
+/// (`etats::EnValidation`).
+pub(crate) fn avec_les_majorations(ctx: &Contexte, validation: &crate::etats::EnValidation, cartes: &[Carte], rang: RangDansLeMois, mut lignes: Vec<LignePaie>, mois: Mois) -> R<Vec<LignePaie>> {
     let carte = rang.dans(cartes).ok_or_else(|| socle::refus!("La carte {} n'est pas dans son mois : le signaler au développeur.", rang))?;
     let mut rubriques = Vec::with_capacity(lignes.len());
     for l in &lignes {
@@ -140,7 +141,7 @@ pub(crate) fn avec_les_majorations(ctx: &Contexte, cartes: &[Carte], rang: RangD
         Some(a) => lignes_majorees(&avec, &a).into_iter().map(|(_, m)| m).collect(),
         None => Vec::new(),
     };
-    if let Some(s) = crate::heures_en_plus::de_la_semaine(ctx, cartes, rang, &avec, mois)? {
+    if let Some(s) = crate::heures_en_plus::de_la_semaine(ctx, validation, cartes, rang, &avec, mois)? {
         plus.extend(s.lignes.into_iter().map(|(_, m)| m));
     }
     lignes.extend(plus);

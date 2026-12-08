@@ -42,7 +42,7 @@ pub fn engagements_ecrits(ctx: &Contexte, compagnie: &crate::variables::Variable
         let ecrit = &paies.get(rang).ok_or_else(|| socle::echec::paie_illisible("lignes"))?.engagement;
         Ok((ecrit.lignes.clone(), Vec::new(), Some(ecrit.jours), None))
     };
-    let (mut engs, _) = crate::engagements(ctx, compagnie, data, &lignes, crate::LectureDesCartes::Relecture)?;
+    let (mut engs, _) = crate::engagements(ctx, compagnie, data, &crate::etats::CommeLeurValidation::aucun(), &lignes, crate::LectureDesCartes::Relecture)?;
     if engs.len() != paies.len() {
         return Err(socle::echec::paie_illisible("paies"));
     }

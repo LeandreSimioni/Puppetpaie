@@ -12,26 +12,38 @@ use socle::echec::R;
 use socle::mois::Mois;
 
 use crate::calcul::Paie;
-use crate::etats::PaieAnterieure;
+use crate::etats::{EnValidation, PaieAnterieure};
 use crate::imprevus::Imprevu;
 
 /// CE QU'UN CALCUL LIT DE CE QUE SA COMPAGNIE A ECRIT HORS DE SES FICHES, par sa seule porte
 /// (`variables_de_la_compagnie`) : ses versements de rappels (`paies`), ses pieces importees (`importe`) et ses imprevus
 /// (`imprevus`), lus par leur lecteur a chaque demande. Ses engagements et la saisie de ses mois, le calcul les lit au
 /// stock (`stock::Stock::du_dossier`) ; son catalogue des rubriques et ses metiers crees, au `Contexte`
-/// (`droit::contexte::LuDeLaCompagnie`).
+/// (`droit::contexte::LuDeLaCompagnie`). Elle porte aussi, en valeur, la validation sous laquelle le calcul se fait
+/// (`etats::EnValidation` : aucune a l'entree d'un geste), que tout ce qu'il traverse recoit avec elle.
 #[derive(Clone)]
 pub struct VariablesDeLaCompagnie {
     lu: Arc<LuDeLaCompagnie>,
+    validation: EnValidation,
 }
 
 /// LA PORTE DE CE QUE LA COMPAGNIE LUE `lu` A ECRIT, a l'entree d'un geste ou d'une lecture : elle ne lit rien, et ne
-/// refuse rien.
+/// refuse rien ; aucune validation n'y est en cours.
 pub fn variables_de_la_compagnie(lu: &Arc<LuDeLaCompagnie>) -> VariablesDeLaCompagnie {
-    VariablesDeLaCompagnie { lu: lu.clone() }
+    VariablesDeLaCompagnie { lu: lu.clone(), validation: EnValidation::aucune() }
 }
 
 impl VariablesDeLaCompagnie {
+    /// La validation sous laquelle le calcul se fait (`EnValidation::aucune` hors d'une validation).
+    pub(crate) fn validation(&self) -> &EnValidation {
+        &self.validation
+    }
+
+    /// La meme porte, le calcul se faisant sous la validation `validation`.
+    pub(crate) fn sous(&self, validation: EnValidation) -> VariablesDeLaCompagnie {
+        VariablesDeLaCompagnie { lu: self.lu.clone(), validation }
+    }
+
     /// LES VERSEMENTS DE RAPPELS DE `mois`, chacun avec son salarie et son contrat (`paies::versements_du_mois`).
     pub(crate) fn versements_du_mois(&self, mois: Mois) -> R<Vec<(IdSalarie, crate::numeros::NumeroContrat, crate::rappel::Versement)>> {
         crate::paies::versements_du_mois(&self.lu.racine, mois)

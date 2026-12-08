@@ -200,7 +200,7 @@ carte! {
         /// L'ENGAGEMENT ECRIT DONT LA CARTE EST LA VUE (sa place, `stock::PlaceEcrite`) : une cle portee, que la vue d'un
         /// engagement ecrit pose (`stock::Objet::vue`) et que la carte garde dans toute saisie qui la reprend, entiere
         /// ou en partie, et quand l'ecran la change sans l'ecrire (`stock::en_forme` l'ote). Le calcul d'une saisie y
-        /// lit l'engagement de chaque carte (`etats::CommeALaValidation`, `etats::pour_la_carte`), jamais sa place dans
+        /// lit l'engagement de chaque carte (`etats::CommeLeurValidation`), jamais sa place dans
         /// la saisie. `None` : une carte qu'aucun engagement ecrit ne porte (une carte neuve, une paie fictive).
         pub place: Option<crate::stock::PlaceEcrite>,
         #[champ(Terme, Lieu)]

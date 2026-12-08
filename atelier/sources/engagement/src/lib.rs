@@ -1266,11 +1266,14 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
 /// Les engagements d'un fichier de mois,
 /// construits avant tout calcul. `lignes_permanent` fournit les lignes d'un
 /// engagement paye au mois ; les avertissements rendus vont avec, un jeu par
-/// engagement (vide hors des permanents). `lecture` : qui lit les cartes (`LectureDesCartes`).
+/// engagement (vide hors des permanents). `lecture` : qui lit les cartes (`LectureDesCartes`). `en_saisie` : les
+/// engagements de la saisie qui se calculent comme leur validation (`etats::CommeLeurValidation`) ; chaque carte se
+/// construit sous la sienne (`CommeLeurValidation::pour_la_carte`).
 pub(crate) fn engagements(
     ctx: &Contexte,
     compagnie: &VariablesDeLaCompagnie,
     data: &saisie::VueDuMois,
+    en_saisie: &etats::CommeLeurValidation,
     lignes_permanent: LignesPermanent,
     lecture: LectureDesCartes,
 ) -> R<(Vec<Engagement>, Vec<Vec<Avis>>)> {
@@ -1307,8 +1310,9 @@ pub(crate) fn engagements(
         }
     }
     for (rang, carte) in saisie::RangDansLeMois::de_chacun(&data.engagements) {
-        // Les mois d'avant d'un engagement en saisie ne se lisent que pour sa carte (`etats::pour_la_carte`).
-        let _comme_validee = crate::etats::pour_la_carte(mois_dit, carte)?;
+        // Les mois d'avant d'un engagement en saisie ne se lisent que pour sa carte (`etats::CommeLeurValidation::pour_la_carte`).
+        let de_la_carte = en_saisie.pour_la_carte(compagnie, carte)?;
+        let compagnie = &de_la_carte;
         let abonnement = abonnement_du_mois(ctx, carte, &abonnements, &regles);
         let qui = salarie_nomme(ctx, carte.salarie.as_ref());
         // Seule une carte valide entre dans le calcul : sa nature dite, ses cases obligatoires remplies, aucune case que
@@ -1381,7 +1385,7 @@ pub(crate) fn engagements(
                 Some(l) => {
                     let l = frais_au_dela(ctx, carte, l.clone(), mois_dit, &qui)?;
                     // Les heures des journees de grande amplitude, majorees (`amplitude`).
-                    let l = amplitude::avec_les_majorations(ctx, &data.engagements, rang, l, mois_dit)?;
+                    let l = amplitude::avec_les_majorations(ctx, compagnie.validation(), &data.engagements, rang, l, mois_dit)?;
                     let (l, manque) = kilometres_au_bareme(ctx, compagnie, carte, l, mois_dit, &mut kilometres, &qui)?;
                     kilometres_a_dire = manque;
                     Some(l)
@@ -3300,20 +3304,20 @@ pub fn vue_requise(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<saisi
 /// d'une paie importee (`ecarts::refaire`) ; `lecture` : qui lit les cartes (`LectureDesCartes`).
 pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, lecture: LectureDesCartes) -> R<Saisie> {
     // Un engagement en saisie se calcule comme sa validation le calculera : ses propres mois d'avant comptent, pour le
-    // calcul de sa carte seule (`etats::pour_la_carte`, ici et dans `engagements`).
+    // calcul de sa carte seule (`etats::CommeLeurValidation`, ici et dans `engagements`).
     let mois = data.mois;
-    let _comme_a_la_validation = crate::etats::CommeALaValidation::ouvrir(ctx, compagnie, data)?;
+    let en_saisie = crate::etats::CommeLeurValidation::calculer(ctx, compagnie, data)?;
     let lignes: LignesPermanent = &crate::conges::lignes_du_mois;
-    let (engs, dits) = engagements(ctx, compagnie, data, lignes, lecture)?;
+    let (engs, dits) = engagements(ctx, compagnie, data, &en_saisie, lignes, lecture)?;
     // Chaque paie compte les paies des cartes valides qui la precedent dans le mois (`calcul::calculer_apres` : le
     // plafond, la deduction forfaitaire, la retraite de l'annee) ; une carte en saisie n'y entre pas pour une autre, comme
     // `engagements` le dit. Ses mois d'avant, elle les recoit dans son panier (`variables::panier`, sur `mois_lus`), rempli
-    // sous le garde de sa carte (`etats::pour_la_carte`) : ce sont ceux que sa validation calculera.
+    // sous la validation de sa carte (`etats::CommeLeurValidation::pour_la_carte`) : ce sont ceux que sa validation calculera.
     let mut paies = Vec::new();
     let mut valides: Vec<crate::calcul::Paie> = Vec::new();
     for (e, carte) in engs.iter().zip(&data.engagements) {
-        let _comme_validee = crate::etats::pour_la_carte(mois, carte)?;
-        let panier = crate::variables::panier(ctx, compagnie, &e.salarie, crate::variables::mois_lus(mois)).apres(&valides);
+        let de_la_carte = en_saisie.pour_la_carte(compagnie, carte)?;
+        let panier = crate::variables::panier(ctx, &de_la_carte, &e.salarie, crate::variables::mois_lus(mois)).apres(&valides);
         let p = crate::calcul::calculer_apres(ctx, e, &panier)?;
         if carte.valide.is_some() {
             valides.push(p.clone());
@@ -3462,14 +3466,14 @@ pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &s
 /// Les engagements de la saisie `data`, lus tels que l'ecran les montre (les lignes d'un permanent deduites de ses
 /// conges et de sa fin de contrat), sans paie.
 pub fn engagements_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois) -> R<Vec<Engagement>> {
-    Ok(engagements(ctx, compagnie, data, &conges::lignes_du_mois, LectureDesCartes::Saisie)?.0)
+    Ok(engagements(ctx, compagnie, data, &etats::CommeLeurValidation::aucun(), &conges::lignes_du_mois, LectureDesCartes::Saisie)?.0)
 }
 
 /// Le refus que donne la lecture de la saisie `data` quand elle est encore incomplete (`saisie_incomplete`), lignes
 /// d'un permanent mises a part ; `None` si elle se lit, ou si elle refuse pour une autre raison.
 pub fn refus_de_saisie_incomplete(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois) -> Option<Echec> {
     let vide: LignesPermanent = &|_, _, _, _| Ok((Vec::new(), Vec::new(), None, None));
-    match engagements(ctx, compagnie, data, vide, LectureDesCartes::Saisie) {
+    match engagements(ctx, compagnie, data, &etats::CommeLeurValidation::aucun(), vide, LectureDesCartes::Saisie) {
         Err(m) if saisie_incomplete(&m) => Some(m),
         _ => None,
     }
@@ -3496,9 +3500,9 @@ pub fn embauche(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engage
 pub fn lue_sans_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois) -> R<Vec<calcul::Paie>> {
     // Les lignes d'un permanent en saisie se deduisent de ses mois d'avant tels que sa validation les calculera, comme
     // dans sa paie (`charger_donnees`).
-    let _comme_a_la_validation = crate::etats::CommeALaValidation::ouvrir(ctx, compagnie, data)?;
+    let en_saisie = crate::etats::CommeLeurValidation::calculer(ctx, compagnie, data)?;
     let mut paies = Vec::new();
-    for e in &engagements(ctx, compagnie, data, &conges::lignes_du_mois, LectureDesCartes::Saisie)?.0 {
+    for e in &engagements(ctx, compagnie, data, &en_saisie, &conges::lignes_du_mois, LectureDesCartes::Saisie)?.0 {
         paies.push(embauche(ctx, compagnie, e)?);
     }
     for p in paies.iter_mut() {

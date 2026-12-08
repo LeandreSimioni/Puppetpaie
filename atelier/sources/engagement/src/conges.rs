@@ -296,7 +296,7 @@ pub(crate) fn compte_sans_la_reprise(
     if *depuis >= mois.premier_jour() {
         return Ok(None);
     }
-    let debuts = crate::etats::debuts_des_paies_ecrites(ctx, mois, &cle)?;
+    let debuts = crate::etats::debuts_des_paies_ecrites(ctx, mois, &cle, compagnie.validation())?;
     Ok(debuts.into_iter().find(|debut| *debut < mois.premier_jour()).map(|debut| (debut, mois)))
 }
 
