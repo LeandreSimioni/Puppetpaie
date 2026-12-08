@@ -33,8 +33,13 @@ fn le_solde_d_un_cdd_au_mois_valide_avant_son_mois() {
     let gestes: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
     std::fs::write(sc.join("gestes.jsonl"), gestes.join("\n") + "\n").unwrap();
     let (_, c) = rejouer_dossier(&sc, &d);
+    // Son emploi, permanent : la fiche le declare comme la DSN (S21.G00.40.005, 999SPT) et le nomme par son emploi
+    // (`droit::emplois::controler_fiche`), celui que le metier de sa carte porte au catalogue.
     let fiche = json!({"nom": "salarie", "cle": "CRAIG", "confirme": true, "changements": [{"case": "poste_depuis", "valeur": "2026-03-01"},
-        {"case": "jours_travailles", "valeur": ["lundi", "mardi", "mercredi", "jeudi", "vendredi"]}]});
+        {"case": "jours_travailles", "valeur": ["lundi", "mardi", "mercredi", "jeudi", "vendredi"]},
+        {"case": "code_emploi_ft", "valeur": "999SPT"}, {"case": "emploi", "valeur": "DIRECTEUR ADMINISTRATIF ET FINANCIER"},
+        {"case": "emploi_affichage", "valeur": "Directeur administratif et financier"}, {"case": "pcs_ese", "valeur": "373d"},
+        {"case": "statut_conventionnel", "valeur": "04"}]});
     reussi(&route(&c, "enregistrer-fiche", fiche, "2026-01-20"));
     let cdd = json!({"salarie": "CRAIG", "nature": "cdd", "debut": "2026-03-01", "fin": "2026-03-31", "salaire_mensuel": 4500,
         "quotite_contrat": nombre("151.67"), "metier": "CAT-DIRECTEUR-ADMINISTRATIF-FINANCIER", "motif_recours": "02"});
