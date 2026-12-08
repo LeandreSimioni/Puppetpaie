@@ -1353,7 +1353,7 @@ pub(crate) struct LuDUnMois {
 
 /// La saisie d'un mois, quand il en a une, et les engagements valides du salarie qu'on y lit, avec leur rang et leur paie
 /// ecrite (`engagements_valides_du_mois`, `ecrite`).
-type Engagements = (Option<Arc<(crate::saisie::VueDuMois, socle::fichiers::EmpreinteDeSaisie)>>, Vec<(RangDansLeMois, Valide, R<Arc<PaieEcrite>>)>);
+type Engagements = (Option<Arc<(crate::saisie::VueDuMois, socle::fichiers::EmpreinteDeSaisie)>>, Vec<(RangDansLeMois, Valide, PaieDuValide)>);
 
 /// Ce qu'une lecture retient (`LuDUnMois::retenus`) : ses engagements valides avec leur paie ecrite, puis ses versements.
 type Retenus = (Vec<(RangDansLeMois, Valide, Arc<PaieEcrite>)>, Vec<(Objet, crate::rappel::VersementDeRappels)>);
@@ -1415,10 +1415,31 @@ pub(crate) fn passe_du_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
 /// LA PAIE DU MOIS DE L'ENGAGEMENT VALIDE `v`, de rang `i` : la paie ecrite, ou, quand son mois ne l'a pas encore ecrite
 /// (personne n'a lu ce mois), celle qui se calcule ici, sans s'ecrire (`calculer_les_rangs`). Ecrite plus tard, elle
 /// porte les memes chiffres, et la meme empreinte (`empreinte_des_paies`).
-fn ecrite(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, i: RangDansLeMois, v: &Valide) -> R<Arc<PaieEcrite>> {
-    match v.paie_ecrite(&ctx.racine, mois)? {
-        Some(p) => Ok(p),
-        None => calculer_les_rangs(ctx, compagnie, mois, &[i])?.pop().map(Arc::new).ok_or_else(|| refus("le calcul du mois n'a pas cette paie")),
+fn ecrite(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, i: RangDansLeMois, v: &Valide) -> PaieDuValide {
+    match v.paie_ecrite(&ctx.racine, mois) {
+        Ok(Some(p)) => PaieDuValide::Ecrite(Ok(p)),
+        Ok(None) => PaieDuValide::Calculee(
+            calculer_les_rangs(ctx, compagnie, mois, &[i]).and_then(|mut p| p.pop().map(Arc::new).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))),
+        ),
+        Err(e) => PaieDuValide::Ecrite(Err(e)),
+    }
+}
+
+/// LA PAIE D'UN ENGAGEMENT VALIDE, telle que le passe d'un mois la lit (`ecrite`) : ecrite (lue, ou son fichier refuse),
+/// ou calculee ici parce que son mois ne l'a pas ecrite (ou son calcul refuse). Une paie qui ne se calcule pas dit encore
+/// son statut d'avance (`se_regularise_d_avance`) ; une paie ecrite qui ne se lit pas, non.
+#[derive(Clone)]
+enum PaieDuValide {
+    Ecrite(R<Arc<PaieEcrite>>),
+    Calculee(R<Arc<PaieEcrite>>),
+}
+
+impl PaieDuValide {
+    /// La paie, ou son refus.
+    fn paie(&self) -> R<Arc<PaieEcrite>> {
+        match self {
+            PaieDuValide::Ecrite(p) | PaieDuValide::Calculee(p) => p.clone(),
+        }
     }
 }
 
@@ -1434,15 +1455,17 @@ fn se_regularise_ecrite(e: &PaieEcrite) -> R<bool> {
     Ok(false)
 }
 
-/// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE `v` SE REGULARISE-T-ELLE ? Sur ce qui le dit d'avance, sans calcul : le statut
-/// ecrit de sa paie quand elle l'est (`se_regularise_ecrite`) ; sinon celui que son calcul prendrait, l'emploi de la carte
-/// (`emploi_de_la_carte`, qui l'emporte sur la fiche, `droit::emplois::emploi_de`), ou la fiche du salarie : au debut
-/// du contrat, ou, paye au mois, au premier et au dernier jour qu'il paie dans le mois (une fiche ne change qu'en
-/// coupant la periode, `droit::emplois::emploi_du_mois`). Une paie qui ne se calcule pas ne ferme donc pas le plafond
-/// d'un autre mois.
-fn se_regularise_d_avance(ctx: &Contexte, mois: Mois, v: &Valide) -> R<bool> {
-    if let Some(e) = v.paie_ecrite(&ctx.racine, mois)? {
-        return se_regularise_ecrite(&e);
+/// LA PAIE `paie` DE `mois` DE L'ENGAGEMENT VALIDE `v` SE REGULARISE-T-ELLE ? Le statut de sa paie, ecrite ou calculee
+/// (`se_regularise_ecrite`), une seule source par paie ; celle qui ne se calcule pas le dit d'avance, sur ce que son
+/// calcul lirait (`calcul::fiche_de_l_engagement`) : l'emploi de la carte (`emploi_de_la_carte`, qui l'emporte sur la
+/// fiche, `droit::emplois::emploi_de`), ou la fiche du salarie au debut du contrat, ou, paye au mois, au debut de chaque
+/// periode ou sa paie se coupe pour la fiche (`periodes::jours_de_la_fiche`, ce que `periodes::bornes` coupe). Une paie
+/// qui ne se calcule pas ne ferme donc pas le plafond d'un autre mois ; une paie ecrite qui ne se lit pas refuse.
+fn se_regularise_d_avance(ctx: &Contexte, mois: Mois, v: &Valide, paie: &PaieDuValide) -> R<bool> {
+    match paie {
+        PaieDuValide::Ecrite(p) => return se_regularise_ecrite(p.as_ref().map_err(Clone::clone)?),
+        PaieDuValide::Calculee(Ok(p)) => return se_regularise_ecrite(p),
+        PaieDuValide::Calculee(Err(_)) => {}
     }
     let carte = v.objet().carte();
     let qui = crate::salarie_nomme(ctx, carte.salarie.as_ref());
@@ -1453,8 +1476,8 @@ fn se_regularise_d_avance(ctx: &Contexte, mois: Mois, v: &Valide) -> R<bool> {
     let cle = crate::conges::salarie_de(carte)?;
     let contrat = carte.contrat()?.ok_or_else(|| socle::fichiers::absent("debut"))?;
     let jours = if carte.mensuelle()? {
-        let p = crate::contrat_dans_le_mois(&contrat, mois, &qui)?;
-        vec![p.debut(), p.fin()]
+        let payee = crate::contrat_dans_le_mois(&contrat, mois, &qui)?;
+        droit::periodes::decouper(payee, crate::periodes::jours_de_la_fiche(ctx, cle, &payee)?)?.iter().map(|p| p.debut()).collect()
     } else {
         vec![contrat.debut()]
     };
@@ -1501,7 +1524,7 @@ impl LuDUnMois {
     /// (chacun avec son contrat ; un contrat qui ne se lit pas refuse), et ses engagements valides que `garder` garde, sur
     /// ce que la feuille et la paie ecrite disent (un engagement que `garder` ecarte ne refuse rien) ; un engagement
     /// retenu dont la paie ne se lit ni ne se calcule refuse.
-    fn retenus(&self, garder: &dyn Fn(&Valide, &R<Arc<PaieEcrite>>) -> R<bool>, versements: Option<&dyn Fn(&Objet) -> R<bool>>) -> R<Retenus> {
+    fn retenus(&self, garder: &dyn Fn(&Valide, &PaieDuValide) -> R<bool>, versements: Option<&dyn Fn(&Objet) -> R<bool>>) -> R<Retenus> {
         let mut gardes = Vec::new();
         if let Some(garde) = versements {
             for (o, fait) in self.versements.as_ref().map_err(Clone::clone)? {
@@ -1514,7 +1537,7 @@ impl LuDUnMois {
         let mut valides = Vec::new();
         for (i, v, e) in &self.engagements.as_ref().map_err(Clone::clone)?.1 {
             if garder(v, e)? {
-                valides.push((*i, v.clone(), e.clone()?));
+                valides.push((*i, v.clone(), e.paie()?));
             }
         }
         Ok((valides, gardes))
@@ -1528,7 +1551,7 @@ impl LuDUnMois {
     /// Ses paies validees qui se regularisent, sur ce qui le dit d'avance (`se_regularise_d_avance`), et tous ses
     /// versements.
     fn retenus_regularises(&self) -> R<Retenus> {
-        self.retenus(&|v, _| se_regularise_d_avance(&self.ctx, self.mois, v), Some(&|_| Ok(true)))
+        self.retenus(&|v, e| se_regularise_d_avance(&self.ctx, self.mois, v, e), Some(&|_| Ok(true)))
     }
 
     /// Ses engagements valides et ses versements de contrats d'intermittent (`contrat_intermittent`).
@@ -1574,7 +1597,7 @@ impl LuDUnMois {
         let mut relues = BTreeMap::new();
         if let Ok((Some(saisie), valides)) = &self.engagements {
             for (i, v, e) in valides {
-                let relue = e.clone().and_then(|e| Valide { en_cours: Some((self.mois, e)), ..v.clone() }.paie(&self.ctx, compagnie, &saisie.0, *i));
+                let relue = e.paie().and_then(|e| Valide { en_cours: Some((self.mois, e)), ..v.clone() }.paie(&self.ctx, compagnie, &saisie.0, *i));
                 relues.insert(*i, relue);
             }
         }

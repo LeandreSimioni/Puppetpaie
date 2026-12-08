@@ -35,10 +35,18 @@ pub(crate) fn bornes(ctx: &Contexte, eng: &Engagement) -> R<Vec<Periode>> {
     if eng.periode.is_some() || !eng.nat()?.mensuelle() {
         return Ok(vec![payee]);
     }
-    crate::fiche_du_salarie(ctx, &eng.salarie)?;
-    let mut jours = droit::emplois::jours_de_changement(ctx, &eng.salarie, &payee)?;
+    let mut jours = jours_de_la_fiche(ctx, &eng.salarie, &payee)?;
     jours.extend(jour_de_l_avenant(eng)?);
     droit::periodes::decouper(payee, jours)
+}
+
+/// LES JOURS OU LA FICHE DU SALARIE `salarie` CHANGE, dans la periode `payee` d'un contrat paye au mois, une valeur qui
+/// choisit la pile ou que le bloc 40 porte (`emplois::jours_de_changement`) : la paie s'y coupe (`bornes`), et sa fiche
+/// se lit au debut de chaque periode, qu'on la calcule ou qu'on en lise le statut d'avance
+/// (`etats::se_regularise_d_avance`).
+pub(crate) fn jours_de_la_fiche(ctx: &Contexte, salarie: &droit::contexte::IdSalarie, payee: &Periode) -> R<Vec<Jour>> {
+    crate::fiche_du_salarie(ctx, salarie)?;
+    droit::emplois::jours_de_changement(ctx, salarie, payee)
 }
 
 /// Les engagements des periodes elementaires `bornes` de `eng` : chacun borne a sa periode, sur les termes du contrat
