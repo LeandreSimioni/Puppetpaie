@@ -1434,6 +1434,38 @@ fn se_regularise_ecrite(e: &PaieEcrite) -> R<bool> {
     Ok(false)
 }
 
+/// LA PAIE DE `mois` DE L'ENGAGEMENT VALIDE `v` SE REGULARISE-T-ELLE ? Sur ce qui le dit d'avance, sans calcul : le statut
+/// ecrit de sa paie quand elle l'est (`se_regularise_ecrite`) ; sinon celui que son calcul prendrait, l'emploi de la carte
+/// (`emploi_de_la_carte`, qui l'emporte sur la fiche, `droit::emplois::emploi_de`), ou la fiche du salarie : au debut
+/// du contrat, ou, paye au mois, au premier et au dernier jour qu'il paie dans le mois (une fiche ne change qu'en
+/// coupant la periode, `droit::emplois::emploi_du_mois`). Une paie qui ne se calcule pas ne ferme donc pas le plafond
+/// d'un autre mois.
+fn se_regularise_d_avance(ctx: &Contexte, mois: Mois, v: &Valide) -> R<bool> {
+    if let Some(e) = v.paie_ecrite(&ctx.racine, mois)? {
+        return se_regularise_ecrite(&e);
+    }
+    let carte = v.objet().carte();
+    let qui = crate::salarie_nomme(ctx, carte.salarie.as_ref());
+    let regularise = |s: droit::fiche::Statut| droit::plafond::se_regularise(s == droit::fiche::Statut::Artiste);
+    if let Some(s) = crate::emploi_de_la_carte(ctx, carte, &qui)?.ecrit.statut {
+        return Ok(regularise(s));
+    }
+    let cle = crate::conges::salarie_de(carte)?;
+    let contrat = carte.contrat()?.ok_or_else(|| socle::fichiers::absent("debut"))?;
+    let jours = if carte.mensuelle()? {
+        let p = crate::contrat_dans_le_mois(&contrat, mois, &qui)?;
+        vec![p.debut(), p.fin()]
+    } else {
+        vec![contrat.debut()]
+    };
+    for j in jours {
+        if regularise(crate::calcul::statut_de(&ctx.salarie_au(cle, &j)?.champs)?) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 impl LuDUnMois {
     /// Lit `mois` pour le salarie `salarie`, au contexte `ctx` de ce mois.
     fn lire(ctx: Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> LuDUnMois {
@@ -1493,9 +1525,10 @@ impl LuDUnMois {
         self.retenus(&|_, _| Ok(true), None)
     }
 
-    /// Ses paies validees qui se regularisent, sur leur statut ecrit (`se_regularise_ecrite`), et tous ses versements.
+    /// Ses paies validees qui se regularisent, sur ce qui le dit d'avance (`se_regularise_d_avance`), et tous ses
+    /// versements.
     fn retenus_regularises(&self) -> R<Retenus> {
-        self.retenus(&|_, e| se_regularise_ecrite(e.as_ref().map_err(Clone::clone)?), Some(&|_| Ok(true)))
+        self.retenus(&|v, _| se_regularise_d_avance(&self.ctx, self.mois, v), Some(&|_| Ok(true)))
     }
 
     /// Ses engagements valides et ses versements de contrats d'intermittent (`contrat_intermittent`).
