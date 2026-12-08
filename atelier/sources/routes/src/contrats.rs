@@ -1960,11 +1960,8 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
             }
         },
     };
-    let passee = Some(engagement::etats::version_du_papier(&siens, depuis)?);
-    let mois_effet = match passee {
-        Some(x) => engagement::etats::mois_du_changement(&ctx.lu, &siens, x)?.filter(|m| *m > mois_paie),
-        None => None,
-    };
+    let passee = engagement::etats::version_du_papier(&siens, depuis)?;
+    let mois_effet = engagement::etats::mois_du_changement(&ctx.lu, &siens, passee)?.filter(|m| *m > mois_paie);
     let (paies, i, mois_compare) = match mois_effet {
         Some(me) => {
             let (_d, ps) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, me, None, &departs)?;
@@ -1996,25 +1993,25 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     // terme dont cette version n'avait pas encore ecrit ce mois, a son dernier mois d'avant : ses termes s'y reconduisent).
     // Ce que le contrat parti a dit est ecrit : la validation de la version sur laquelle il est parti a ecrit la page de
     // chacun de ses chapitres, et la version passee les garde (`engagement::paies::de_la_version`). Rien ne s'y recalcule.
-    let ancienne = match passee {
-        Some(x) => {
-            let o = siens.objet();
-            let mut mois = engagement::paies::mois_ecrits(&ctx.racine, o)?;
-            mois.retain(|m| *m <= mois_compare);
-            let mut trouvee = None;
-            for m in mois.iter().rev() {
-                if let Some(p) = engagement::etats::paie_ecrite_relue(ctx, compagnie, o, x, *m)? {
-                    trouvee = Some(p);
-                    break;
-                }
-            }
-            trouvee
+    // Une version de l'ancienne forme, qui n'ecrivait ses pages que jusqu'au present, n'a pas toujours ecrit celle du
+    // mois compare (un contrat parti avant son premier mois) : elle se lit comme elle s'ecrivait, sa paie calculee de sa
+    // saisie (`paie_de_la_saisie_de_la_version`).
+    let o = siens.objet();
+    let mut mois = engagement::paies::mois_ecrits(&ctx.racine, o)?;
+    mois.retain(|m| *m <= mois_compare);
+    let mut trouvee = None;
+    for m in mois.iter().rev() {
+        if let Some(p) = engagement::etats::paie_ecrite_relue(ctx, compagnie, o, passee, *m)? {
+            trouvee = Some(p);
+            break;
         }
-        None => None,
+    }
+    let ancienne = match trouvee {
+        Some(p) => p,
+        None => engagement::etats::paie_de_la_saisie_de_la_version(ctx, compagnie, o, passee, mois_compare)?.ok_or_else(|| {
+            erreur(Classe::Refuse, format!("La version de l'engagement sur laquelle le contrat n° {} est parti ne touche pas {} : l'avenant ne peut pas citer son ancien texte.", numero_parti, mois_compare.libelle(socle::mois::Graphie::Accentuee)))
+        })?,
     };
-    let ancienne = ancienne.ok_or_else(|| {
-        erreur(Classe::Refuse, format!("Le journal ne dit pas sur quelle version de l'engagement le contrat n° {} est parti : l'avenant ne peut pas citer son ancien texte.", numero_parti))
-    })?;
     let avant = documents::avenant::valeurs_de_la_paie(ctx, &ent, &ancienne, numero_porte)?;
     let modifs = documents::avenant::modifications(&modele, &avant, &vals)?;
     let numero = papiers.avenant_suivant;

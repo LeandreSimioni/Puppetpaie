@@ -3649,6 +3649,18 @@ fn version_de_la_dsn<'a>(ctx: &Contexte, o: &'a Objet, departs: &Departs, mois: 
     }
 }
 
+/// LA PAIE DE `mois` QUE DISAIT LA VERSION `version` DE `o` SANS L'AVOIR ECRITE : une validation de l'ancienne forme
+/// n'ecrivait ses pages que jusqu'au present (`Valide::sans_page`), et un contrat parti avant son premier mois n'a pas de
+/// page sur sa version. Elle se lit comme elle s'ecrivait : calculee de la saisie de cette version (`vue_de_la_version`),
+/// sa carte seule, avec les chiffres du jour, sans rien ecrire. `None` : cette version ne touche pas `mois`.
+pub fn paie_de_la_saisie_de_la_version(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, version: stock::Version, mois: Mois) -> R<Option<Paie>> {
+    let Some(vue) = vue_de_la_version(o, version, mois, &ctx.lu.catalogues)? else { return Ok(None) };
+    let taux_cachet = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?.and_then(|d| d.taux_cachet.clone());
+    let data = crate::saisie::VueDuMois { mois, taux_cachet, engagements: vec![vue] };
+    let ctx = &ctx.du_mois(mois)?;
+    Ok(crate::charger_donnees(ctx, compagnie, &data, crate::LectureDesCartes::Saisie)?.paies.pop())
+}
+
 /// Ce que la version `version` dit de `mois` (`Objet::vue` de sa saisie).
 fn vue_de_la_version(o: &Objet, version: stock::Version, mois: Mois, catalogues: &R<Arc<droit::catalogue::Catalogues>>) -> R<Option<crate::saisie::Carte>> {
     let saisie = version.saisie().ok_or_else(|| socle::echec::paie_illisible("saisie"))?;
