@@ -8804,6 +8804,7 @@
                   {
                     "depuis": "2027-01-01",
                     "valeur": 1.6,
+                    "annonce": "la complémentaire santé de la convention 3090 (niveau 1, assuré) passe de 1,44 % à 1,60 % du plafond mensuel de la Sécurité sociale.",
                     "source": {
                       "idcc": "3090",
                       "emetteur": "convention",
@@ -8814,6 +8815,7 @@
                   {
                     "depuis": "2028-01-01",
                     "valeur": 1.75,
+                    "annonce": "la complémentaire santé de la convention 3090 (niveau 1, assuré) passe de 1,60 % à 1,75 % du plafond mensuel de la Sécurité sociale.",
                     "source": {
                       "idcc": "3090",
                       "emetteur": "convention",

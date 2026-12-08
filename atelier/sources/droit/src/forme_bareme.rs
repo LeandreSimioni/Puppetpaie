@@ -104,6 +104,9 @@ pub struct Datee<T> {
     pub accord: Option<crate::minima::AccordDeSalaires>,
     pub source: Option<Fondement>,
     pub note: Option<String>,
+    /// Ce que le changement dit a la compagnie, en une phrase, tant que son `depuis` est a venir : le compte rendu de la
+    /// premiere ouverture apres la mise a jour qui l apporte le montre (`annonces_du_bareme`).
+    pub annonce: Option<String>,
 }
 
 /// UNE VALEUR QUI CHANGE EN COURS D'ANNEE (un taux revalorise au 1er mai, un tarif qu'un accord de salaires releve) : la
@@ -124,6 +127,8 @@ struct Lecture {
     organisation: Option<OrganisationPatronale>,
     vues: Vec<socle::date::Jour>,
     sans_valeur: bool,
+    /// L'annonce de chaque valeur a venir vue (`Datee::annonce`), avec son `depuis`.
+    annonces: Vec<(socle::date::Jour, String)>,
 }
 
 thread_local! {
@@ -190,6 +195,7 @@ pub(crate) mod datee {
         Accord,
         Source,
         Note,
+        Annonce,
     }
 
     impl<'de, T: Deserialize<'de>> Deserialize<'de> for AuJourLu<T> {
@@ -209,7 +215,7 @@ pub(crate) mod datee {
 
         fn visit_map<A: MapAccess<'de>>(self, mut m: A) -> Result<AuJourLu<T>, A::Error> {
             let (mut depuis, mut valeur): (Option<Jour>, Option<Option<T>>) = (None, None);
-            let (mut accord, mut source, mut note) = (None, None, None);
+            let (mut accord, mut source, mut note, mut annonce) = (None, None, None, None);
             while let Some(cle) = m.next_key::<Cle>()? {
                 match cle {
                     Cle::Depuis => depuis = Some(m.next_value()?),
@@ -223,11 +229,12 @@ pub(crate) mod datee {
                     Cle::Accord => accord = m.next_value()?,
                     Cle::Source => source = m.next_value()?,
                     Cle::Note => note = m.next_value()?,
+                    Cle::Annonce => annonce = m.next_value()?,
                 }
             }
             let depuis = depuis.ok_or_else(|| A::Error::missing_field("depuis"))?;
             let valeur = valeur.ok_or_else(|| A::Error::missing_field("valeur"))?;
-            Ok(AuJourLu(Datee { depuis, valeur, accord, source, note }))
+            Ok(AuJourLu(Datee { depuis, valeur, accord, source, note, annonce }))
         }
     }
 
@@ -273,6 +280,9 @@ pub(crate) mod datee {
     fn retenir<T>(entrees: Vec<Datee<T>>, lecture: &mut super::Lecture) -> socle::echec::R<Option<T>> {
         let mut datees: Vec<(Jour, T)> = Vec::new();
         for e in entrees {
+            if let Some(a) = e.annonce.filter(|_| e.depuis > lecture.jour) {
+                lecture.annonces.push((e.depuis, a));
+            }
             let depuis = match e.accord {
                 None => e.depuis,
                 Some(source) => {
@@ -2026,7 +2036,7 @@ const BAREME_LIVRE: &str = include_str!("../../../../logiciel/donnees/bareme.jso
 /// autre faute de lecture remonte telle quelle.
 pub(crate) fn lire_le_socle(jour: &socle::date::Jour, organisation: Option<&OrganisationPatronale>) -> socle::echec::R<Result<SocleLu, crate::contexte::SansValeur>> {
     socle::compteurs::compter(socle::compteurs::Compteur::BaremesDecodes);
-    LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false }));
+    LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false, annonces: Vec::new() }));
     let lu = socle::forme::lire_texte::<Pile>(BAREME_LIVRE, SOCLE_ILLISIBLE);
     let lecture = LECTURE.with(|l| l.borrow_mut().take()).ok_or_else(|| socle::echec::refus("La lecture du barème a perdu ses dates : le signaler au développeur."))?;
     let pile = match lu {
@@ -2042,7 +2052,16 @@ pub(crate) fn lire_le_socle(jour: &socle::date::Jour, organisation: Option<&Orga
     vues.extend(pile.smic_horaire.iter().map(|d| d.depuis));
     vues.sort();
     vues.dedup();
-    Ok(Ok(SocleLu { pile: std::sync::Arc::new(pile), vues }))
+    let mut annonces = lecture.annonces;
+    annonces.sort();
+    annonces.dedup();
+    Ok(Ok(SocleLu { pile: std::sync::Arc::new(pile), vues, annonces }))
+}
+
+/// CE QUE LE BAREME LIVRE ANNONCE A `jour` : la phrase de chaque valeur a venir qui en porte une (`Datee::annonce`), avec
+/// son `depuis`, de la plus proche a la plus lointaine.
+pub fn annonces_du_bareme(jour: &socle::date::Jour) -> socle::echec::R<Result<Vec<(socle::date::Jour, String)>, crate::contexte::SansValeur>> {
+    Ok(lire_le_socle(jour, None)?.map(|lu| lu.annonces))
 }
 
 /// LES JOURS OU LE BAREME LIVRE CHANGE, tels que sa lecture a `jour` les voit (`SocleLu::vues`) : le `depuis` de chaque
@@ -2058,6 +2077,8 @@ pub fn jours_du_bareme(jour: &socle::date::Jour) -> socle::echec::R<Result<Vec<s
 pub(crate) struct SocleLu {
     pub pile: std::sync::Arc<Pile>,
     pub vues: Vec<socle::date::Jour>,
+    /// L'annonce de chaque valeur a venir (`annonces_du_bareme`).
+    pub annonces: Vec<(socle::date::Jour, String)>,
 }
 
 /// CE QUE LA DSN DECLARE DE LA REDUCTION GENERALE D'UNE PILE, ses couches empilees (`bareme::empiler`) : une couche peut

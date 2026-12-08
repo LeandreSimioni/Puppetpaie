@@ -58,7 +58,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Ouvrir la compagnie : sauvegarder, relever retours, signatures et fiches.",
         charge: &ChargeOuverture::CHARGE,
         exemple: r#"{}"#,
-        rend: "ce que chaque passage a fait (sauvegarde, retours, signatures, fiches, filet, spectacles_ranges : ceux que 24 mois sans engagement ont rangés dans les archives), et les incidents en phrases ; ne refuse jamais",
+        rend: "ce que chaque passage a fait (sauvegarde, retours, signatures, fiches, filet, spectacles_ranges : ceux que 24 mois sans engagement ont rangés dans les archives, annonces : les changements du barème à venir, à la première ouverture après une mise à jour), et les incidents en phrases ; ne refuse jamais",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
@@ -224,6 +224,9 @@ pub struct Ouverture {
     pub horloge: Vec<String>,
     /// Les spectacles que le temps a ranges dans les archives (`fiches::ranger_les_spectacles_endormis`), en une phrase.
     pub spectacles_ranges: Vec<String>,
+    /// Les changements du bareme a venir que la mise a jour apporte (`droit::forme_bareme::annonces_du_bareme`), dits a la
+    /// premiere ouverture qui la suit, une phrase chacun.
+    pub annonces: Vec<String>,
     /// La duree de l'ouverture.
     pub duree: Duration,
     /// Le reseau manquait : dit une fois, pas par erreur.
@@ -258,6 +261,7 @@ impl Ouverture {
             phrases_coffre: Vec::new(),
             horloge: Vec::new(),
             spectacles_ranges: Vec::new(),
+            annonces: Vec::new(),
             duree: Duration::ZERO,
             hors_ligne: false,
             injoignables: Vec::new(),
@@ -310,7 +314,7 @@ impl Ouverture {
             Some(r) => socle::phrase!("Ouverture du {} : {}", ecrit::francaise::texte(self.quand), r),
             None => socle::phrase!("Ouverture du {}.", ecrit::francaise::texte(self.quand)),
         };
-        let phrases: Vec<String> = self.horloge.iter().chain(&self.spectacles_ranges).chain(&self.manquants).chain(&self.incidents).cloned().collect();
+        let phrases: Vec<String> = self.annonces.iter().chain(&self.horloge).chain(&self.spectacles_ranges).chain(&self.manquants).chain(&self.incidents).cloned().collect();
         let sauvegarde = self.sauvegarde.as_ref().map(|s| SauvegardeDite {
             resume: s.resume(),
             deposes: s.deposes.iter().map(|f| f.relatif.clone()).collect(),
@@ -369,6 +373,7 @@ impl Ouverture {
             a_poser: self.a_poser,
             horloge: self.horloge,
             spectacles_ranges: self.spectacles_ranges,
+            annonces: self.annonces,
             hors_ligne: self.hors_ligne,
             injoignables: self.injoignables,
             tout_va_bien,
@@ -398,6 +403,8 @@ pub struct OuvertureDite {
     pub horloge: Vec<String>,
     /// Les spectacles que le temps a ranges dans les archives, en une phrase ; vide sinon.
     pub spectacles_ranges: Vec<String>,
+    /// Les changements du bareme a venir, dits a la premiere ouverture apres la mise a jour qui les apporte ; vide sinon.
+    pub annonces: Vec<String>,
     pub hors_ligne: bool,
     pub injoignables: Vec<String>,
     pub tout_va_bien: bool,
@@ -1047,7 +1054,15 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     // une version qui manque a la trace, ou qui differe de celle du logiciel, le demande. Le salarie qui echoue n'ecrit
     // rien, se dit en incident, et laisse la version d'avant : le passage suivant le recommence ; les autres sont ecrits.
     match rouvrir_le_livre(ctx, r.version.as_ref()) {
-        Ok(Some((v, echecs))) if echecs.is_empty() => r.version = Some(v),
+        Ok(Some((v, echecs))) if echecs.is_empty() => {
+            r.version = Some(v);
+            // Ce que la mise a jour apporte au bareme, a venir : une phrase chacun.
+            match droit::forme_bareme::annonces_du_bareme(&ctx.aujourdhui) {
+                Ok(Ok(a)) => r.annonces = a.into_iter().map(|(j, p)| format!("À partir du {} : {}", j.jj_mm_aaaa(), p)).collect(),
+                Ok(Err(sans)) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &socle::echec::Echec::from(sans)))),
+                Err(e) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &e))),
+            }
+        }
         Ok(Some((_, echecs))) => r.incidents.extend(echecs.iter().map(|e| format!("Paies à recalculer après la mise à jour : {}", nomme(&ctx.racine, e)))),
         Ok(None) => {}
         Err(e) => r.incidents.push(format!("Paies à recalculer après la mise à jour : {}", nomme(&ctx.racine, &e))),
