@@ -1645,6 +1645,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | origine d'un mois des états | `documents::etats_paie::OrigineDuMois` | `documents/src/etats_paie.rs` |
 | étape du dépôt d'une déclaration écrite | `EtapeDuDepot` | `routes/src/etapes.rs` |
 | mode d'un envoi (test ou réel) | `socle::mode::Mode` | `socle/src/mode.rs` |
+| pour quoi la DSN d'un mois se fabrique : son dépôt, qui écrit d'abord la paie du mois, ou son aperçu, qui n'en écrit aucune (`depart::fabriquer_dsn`, `depots::designee`) | `routes::gestes::depart::DsnPour` | `routes/src/gestes/depart.rs` |
 | ce qui est prêt à partir au tableau de l'administrateur | `routes::gestes::administrateur::Pret` | `routes/src/gestes/administrateur.rs` |
 | mode de remise d'une pièce remise aux salariés | `ModeDeRemise` | `documents/src/lib.rs` |
 | sorte d'un envoi au journal des envois | `documents::Acte` | `documents/src/lib.rs` |
@@ -2861,12 +2862,23 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   compagnie dans `salaries/<clé>/contrat-du-<début>/` (le chemin que rendent `avenant-apercu` et
   `etat-par-engagement`, la fenêtre l'ouvre), part joint à chaque avenant envoyé ; le logiciel ne le lit pas.
 - **Une paie validée est écrite** (`etats::tels_qu_ecrits`, la seule lecture des engagements d'un mois) : la validation
-  valide l'engagement et tous ses mois d'un coup (`etats::valider`) ; elle écrit à l'encre la paie de chaque mois
-  jusqu'au présent. Un mois d'après, validé sans encre, se lit calculé avec les chiffres du jour, en mémoire, sans rien
-  écrire (`etats::Valide::paie`, `etats::validees_du_mois`) ; ses chiffres s'écrivent à l'encre au geste qui fabrique sa
-  DSN, juste avant elle (`etats::ecrire_a_l_encre`, appelé par `gestes::depart::fabriquer_dsn`). Rien ne recalcule une
-  paie à l'encre à la lecture, ni un taux de PAS reçu, ni une règle, ni un autre engagement du salarié, ni la saisie
-  d'un mois. Pour changer une paie validée, on rouvre l'engagement, on le modifie, on le revalide.
+  valide l'engagement et ses mois, ses chapitres, d'un coup (`etats::valider`) ; elle écrit la paie de chaque mois
+  jusqu'au présent. **Ses chapitres** vont jusqu'à sa fin, sans dépasser douze mois devant le geste qui les donne
+  (Léandre, 08/12/2026 : « quand on fabrique un bulletin, on écrit les 12 mois suivants s'ils ne sont pas écrits ») :
+  la validation, douze mois après le mois validé ; la fabrication des bulletins d'un mois, douze mois après lui, pour
+  chaque engagement en cours (`etats::prolonger_les_chapitres`) ; jamais la date du jour. L'engagement les garde sous
+  `valide` (`stock::Validation::chapitres_jusqu_a`) ; au-delà, il ne touche aucun mois (`stock::Objet::couvre`) : ni
+  paie, ni déclaration. Une validation écrite sans cette clé couvrait tous ses mois et se lit ainsi, jusqu'à sa
+  revalidation. Un chapitre dont la paie n'est pas écrite se lit calculé avec les chiffres du jour, en mémoire, sans
+  rien écrire (`etats::Valide::paie`, `etats::validees_du_mois`) ; sa paie s'écrit à la fabrication des documents de
+  son mois, dans le brouillon du geste, posé une fois ses refus passés (`etats::ecrire_les_paies_du_mois`, appelé par
+  `gestes::depart::fabriquer_documents`, `gestes::depart::fabriquer_dsn` à son dépôt, et les papiers et le
+  signalement d'une fin de contrat) ; l'aperçu de la DSN n'en écrit aucune (`gestes::depart::DsnPour`). Rien ne
+  recalcule une paie écrite à la lecture, ni un taux de PAS reçu, ni une règle, ni un autre engagement du salarié, ni
+  la saisie d'un mois. Pour la changer, on rouvre l'engagement, on le modifie, on le revalide : la revalidation refait
+  ses paies écrites, et n'en efface aucune d'un mois qui reste son chapitre ; une paie partie suit le rectificatif et la
+  DSN qui annule et remplace. Un imprévu saisi après revalide de même chaque engagement du salarié qui a une paie
+  écrite (`etats::apres_un_imprevu`), et le report des congés suit chaque paie écrite d'après (`etats::reporter`).
 - **Modifier…** (route `modifier-engagement`) écrit ses `changements` sur la carte d'un engagement validé et le
   revalide. Si ce qui est parti le demande, la route rend un avertissement et n'écrit rien sans `confirme` ; la
   revalidation reprend telles quelles les paies des mois partis si la saisie de leur mois n'a pas changé, et en fait une
