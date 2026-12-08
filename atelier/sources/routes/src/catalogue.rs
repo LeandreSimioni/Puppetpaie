@@ -68,7 +68,6 @@ routes! {
         CopierEngagement = "copier-engagement",
         Ajuster = "ajuster",
         MoisAOuvrir = "mois-a-ouvrir",
-        RecalculerLesPaies = "recalculer-les-paies",
         Imprevus = "imprevus",
         Arrets = "arrets",
         FinsDeContrat = "fins-de-contrat",

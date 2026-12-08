@@ -683,9 +683,9 @@ fn noter_ligne(d: &mut engagement::departs::Departs, rang: usize, l: &Ligne) {
 /// LES VERSIONS QU'UN ENVOI EMPORTE : pour chaque engagement valide que `mois` montre et que `garder` retient (la cle du
 /// salarie, le numero du contrat, l'engagement), sa version. Ce que la ligne du journal de l'envoi porte : elles se lisent
 /// AVANT l'envoi, qui ne part pas d'un engagement a revalider (`Valide::a_revalider`).
-pub fn versions_du_mois(ctx: &droit::contexte::Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs, garder: impl Fn(&droit::contexte::IdSalarie, &engagement::numeros::NumeroContrat, &engagement::stock::Ecrit) -> bool) -> R<Vec<Version>> {
+pub fn versions_du_mois(ctx: &droit::contexte::Contexte, mois: Mois, departs: &engagement::departs::Departs, garder: impl Fn(&droit::contexte::IdSalarie, &engagement::numeros::NumeroContrat, &engagement::stock::Ecrit) -> bool) -> R<Vec<Version>> {
     let mut out = Vec::new();
-    for e in engagement::etats::du_mois(ctx, compagnie, mois, departs)? {
+    for e in engagement::etats::tels_qu_ecrits(ctx, mois, departs)? {
         let Some(v) = e.valide() else { continue };
         let brut = &*v.objet().brut;
         let (Some(cle), Some(numero)) = (&brut.saisie.carte.salarie, &brut.saisie.carte.numero) else { continue };

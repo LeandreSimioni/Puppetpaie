@@ -4,8 +4,8 @@
 //! `saisie` : le mois tel que l'ecran l'ouvre -- la saisie que ses engagements montrent (`engagement::stock::Stock::vue_du_mois`)
 //! ou, pour un mois neuf, un squelette vide au dernier taux saisi --, avec les noms resolus en cles de fiche et les lignes
 //! de paie telles que le moteur les comprend. Aucun calcul pour l'ecran : la saisie se charge jusqu'au contrat qui
-//! deborde, sans chiffrer. Les engagements valides que l'ecran montre se lisent par `engagement::etats::du_mois`, qui les
-//! recalcule s'ils ne sont plus justes.
+//! deborde, sans chiffrer. Les engagements valides que l'ecran montre se lisent tels qu'ils sont ecrits
+//! (`engagement::etats::tels_qu_ecrits`).
 //!
 //! `apercu` : le mois pour l'ecran, rien d'ecrit. Un engagement valide montre la paie qu'il a ecrite ; un engagement en
 //! saisie se calcule en memoire, tel que son brouillon est enregistre (`paies_de_l_ecran`) ; une modification pas encore
@@ -1905,26 +1905,19 @@ pub(crate) fn qui_de_la_carte(ctx: &Contexte, c: &SaisieCarte) -> String {
     }
 }
 
-/// Une paie que l'ecran montre, et pourquoi elle s'est recalculee d'elle-meme (`{"le", "raison"}`), s'il y a lieu.
-pub(crate) struct PaieMontree {
-    pub(crate) paie: Paie,
-    pub(crate) recalcul: Option<engagement::paie_ecrite::Recalcul>,
-}
-
-
 /// LES PAIES QUE L'ECRAN MONTRE POUR LA SAISIE `data` : un engagement valide se lit (sa paie ecrite, `etats::Valide::paie`),
 /// un engagement en saisie se calcule, sans rien ecrire, comme un engagement valide d'un mois d'apres le present, qui n'a
 /// pas encore de paie. Un mois tout valide et present ne calcule rien.
 ///
 /// L'ecran rend chaque engagement valide tel que le moteur le lui a montre (`valide` pose) : il retrouve le sien, sur le
 /// disque, par son salarie et son numero de contrat (ecrit a la validation).
-pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois) -> R<Vec<PaieMontree>> {
+pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois) -> R<Vec<Paie>> {
     let disque = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let etats = if disque.is_some() { engagement::etats::du_mois(ctx, compagnie, mois, &departs)? } else { Vec::new() };
+    let etats = if disque.is_some() { engagement::etats::tels_qu_ecrits(ctx, mois, &departs)? } else { Vec::new() };
     // TRAVAIL A FAIRE (chaine A) : l'engagement ecrit (`stock::Objet::champs`) se lit par ses cles.
     let qui = |b: &engagement::saisie::Carte| (b.salarie.clone(), b.numero.clone());
-    let mut lues: Vec<Option<PaieMontree>> = Vec::new();
+    let mut lues: Vec<Option<Paie>> = Vec::new();
     for e in &data.engagements {
         let mut lue = None;
         if e.est_validee() {
@@ -1941,7 +1934,7 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             }
             if let (Some((j, x)), Some(d)) = (trouve, disque.as_ref()) {
                 let v = x.valide().ok_or_else(|| socle::echec::refus("engagement en saisie"))?;
-                lue = Some(PaieMontree { paie: v.paie(ctx, compagnie, d, j)?, recalcul: v.recalcul(&ctx.racine, mois)? });
+                lue = Some(v.paie(ctx, compagnie, d, j)?);
             }
         }
         lues.push(lue);
@@ -1955,7 +1948,7 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     for (i, l) in lues.into_iter().enumerate() {
         match l {
             Some(l) => out.push(l),
-            None => out.push(PaieMontree { paie: calculees.get(i).cloned().ok_or_else(|| socle::echec::refus("le calcul du mois n'a pas cette paie"))?, recalcul: None }),
+            None => out.push(calculees.get(i).cloned().ok_or_else(|| socle::echec::refus("le calcul du mois n'a pas cette paie"))?),
         }
     }
     Ok(out)
@@ -4458,9 +4451,8 @@ struct Apercu {
 
 /// `apercu` : le mois tel que l'ecran le montre, rien d'ecrit -- ni fichier, ni compteur.
 ///
-/// Un engagement valide montre la paie qu'il a ecrite, avec ses numeros du moment ; s'il s'est recalcule de lui-meme,
-/// ses informations disent quand et pourquoi (`etats::phrase_du_recalcul`). Un engagement en saisie se calcule, et
-/// porte ses conseils de saisie.
+/// Un engagement valide montre la paie qu'il a ecrite, avec ses numeros du moment. Un engagement en saisie se calcule,
+/// et porte ses conseils de saisie.
 /// L'APERCU D'UNE SAISIE DONT DES ENGAGEMENTS NE SE CALCULENT PAS ENCORE (`manques_de_la_saisie`) : les autres se
 /// calculent, et chacun de ceux-la tient sa place dans `paies` avec ce qui lui manque (`a_completer`), sans montant ;
 /// la carte qui en porte un n'a pas de total. Une saisie dont aucun refus ne se rapporte a un engagement refuse. Un mois
@@ -4728,8 +4720,7 @@ fn phrase_des_cartes(attendent: usize, aucun_chiffre: bool) -> Option<String> {
 fn apercu_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, ids: &[Identite], lignes: &R<LignesPreremplies>, dans_les_paies: &engagement::proposees::RubriquesDesPaies) -> R<Calcul> {
     let mois = data.mois;
     let lu = data.mois;
-    let montrees = paies_de_l_ecran(ctx, compagnie, data, mois)?;
-    let mut paies: Vec<Paie> = montrees.iter().map(|m| m.paie.clone()).collect();
+    let mut paies = paies_de_l_ecran(ctx, compagnie, data, mois)?;
     documents::ecrire_documents::numeroter(ctx, &mut paies, lu.annee(), &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?;
     let tous = &data.engagements;
     // Chaque paie de l'apercu est celle d'une carte de la saisie, au meme rang.
@@ -4749,11 +4740,6 @@ fn apercu_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     }
     for (i, v) in vues.iter_mut().enumerate() {
         dire_l_entree(ctx, mois, carte(i)?, v)?;
-    }
-    for (v, m) in vues.iter_mut().zip(&montrees) {
-        if let Some(phrase) = m.recalcul.as_ref().and_then(engagement::etats::phrase_du_recalcul) {
-            v.informations.insert(0, AvisVu::phrase(phrase));
-        }
     }
     let total_cout = vues.iter().fold(Montant::ZERO, |t, v| t + v.cout_employeur).au_centime();
     let total_net = net_paye_de(vues.iter());

@@ -152,11 +152,9 @@ pub fn en_fond<F: FnOnce() + Send + 'static>(f: F) {
     }
 }
 
-/// BRANCHE L'ENGAGEMENT SUR CE QUI L'ENTOURE, a l'entree de toute commande du moteur et de toute route servie : le temoin
-/// des recalculs refuses (`compagnie::incidents::brancher_l_engagement`) et ce qui dit si l'avenant d'un contrat parti
-/// modifie un article (`contrats::avenant_modifie`, `engagement::etats::poser_l_avenant`).
+/// BRANCHE L'ENGAGEMENT SUR CE QUI L'ENTOURE, a l'entree de toute commande du moteur et de toute route servie : ce qui
+/// dit si l'avenant d'un contrat parti modifie un article (`contrats::avenant_modifie`, `engagement::etats::poser_l_avenant`).
 pub fn brancher() {
-    compagnie::incidents::brancher_l_engagement();
     ::engagement::etats::poser_l_avenant(contrats::avenant_modifie);
 }
 

@@ -865,10 +865,9 @@ pub fn verifier(scenario: &Path, inst: &Path, travail: &Path) -> R<Vec<String>> 
 
 /// LA PAIE ECRITE `p` SANS CE QUI N'EST PAS UN RESULTAT DU CALCUL, ce que la comparaison de deux installations regarde
 /// (`comparer`) : son `empreinte` (ce que le calcul a lu et l'empreinte des sources du moteur qui l'a fait : de quoi
-/// savoir s'il se refait, que l'etalon et le code neuf ecrivent chacun a sa maniere) est vide, et son `recalcul` (quand
-/// et pourquoi elle s'est refaite : un instant, et une raison tiree de l'empreinte) aussi.
+/// savoir s'il se refait, que l'etalon et le code neuf ecrivent chacun a sa maniere) est vide.
 fn resultat_de(p: &engagement::paie_ecrite::PaieEcrite) -> engagement::paie_ecrite::PaieEcrite {
-    engagement::paie_ecrite::PaieEcrite { empreinte: engagement::paie_ecrite::Empreinte::default(), recalcul: None, ..p.clone() }
+    engagement::paie_ecrite::PaieEcrite { empreinte: engagement::paie_ecrite::Empreinte::default(), ..p.clone() }
 }
 
 /// COMPARER DEUX INSTALLATIONS ou les memes fictives ont ete rejouees (`rejouer`), l'une par l'etalon, l'autre par le code
@@ -1327,9 +1326,8 @@ mod enregistreur {
             Ok(t)
         }
 
-        /// L'ETAT D'UN MOIS QUE LA FENETRE REFAIT EN FOND (`etat_garde::FileDesEtats`) : ce qui se lit peut ecrire (une paie
-        /// validee qui se recalcule, celle d'un contrat sans terme qui entre dans le mois), sans qu'aucune route de la
-        /// page ne le demande. `f` le refait sous le meme tour, au meme instant fige ; s'il a ecrit, le geste `etat`
+        /// L'ETAT D'UN MOIS QUE LA FENETRE REFAIT EN FOND (`etat_garde::FileDesEtats`) : s'il a ecrit, sans qu'aucune route de
+        /// la page ne le demande, le rejeu le refait. `f` le refait sous le meme tour, au meme instant fige ; s'il a ecrit, le geste `etat`
         /// (la compagnie, la cle) entre dans le scenario, et le rejeu le refait (`etat_garde::lire`).
         pub fn fond<T, E>(&self, racine: &Path, cle: crate::etat_garde::Cle, f: impl FnOnce() -> std::thread::Result<Result<T, E>>) -> std::thread::Result<Result<T, E>> {
             let mut n = socle::memoire::tenu(&self.tour);
@@ -1340,8 +1338,7 @@ mod enregistreur {
             let ecrit = empreinte(racine) != avant;
             socle::temps::defiger();
             if ecrit {
-                // Un etat refait peut ecrire puis refuser (une paie recalculee, puis un engagement qui ne se calcule pas) :
-                // le rejeu attend le meme refus.
+                // Un etat refait peut ecrire puis refuser : le rejeu attend le meme refus.
                 let ok = (!matches!(rendu, Ok(Ok(_)))).then_some(false);
                 let ecrite = self.compagnie(racine).and_then(|c| self.ecrire(&mut n, Geste { compagnie: Some(c), cle: Some(cle), ok, ..Geste::du_banc(Genre::Etat) }, quand));
                 non_enregistre(ecrite);

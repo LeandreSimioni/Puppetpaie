@@ -666,14 +666,6 @@ fn refaire_l_ouverture(o: &Options, ctx: &Contexte, empreinte: Empreinte) -> R<E
         Err(e) => (None, Reponse::de(Route::MoisAOuvrir, Err(e))),
     };
     lectures.insert(Route::MoisAOuvrir.nom().to_string(), socle::ecriture::json_en_ligne(&reponse));
-    // Le mois que l'ouverture montre se lit avec elle : ses paies validees se recalculent ici (`engagement::etats::du_mois`),
-    // pas apres l'ecriture de l'etat, qui serait aussitot perime. Ce qui refuse ici refusera a l'ecran du mois, qui le dit.
-    if let Some(m) = ouvre {
-        let recalcul = envois::journal::lu(&ctx.racine).and_then(|j| engagement::etats::du_mois(ctx, compagnie, m, &j.departs));
-        if let Err(e) = recalcul {
-            noter(&format!("le recalcul de {} à l'ouverture refuse", m), &e);
-        }
-    }
     Ok(EtatDeLOuverture { format: FORMAT, moteur: env!("PAIE_SOURCES").to_string(), empreinte, ouvre, lectures })
 }
 
@@ -693,34 +685,26 @@ fn tableau_juste(ctx: &Contexte) -> R<Garde> {
 }
 
 /// Refait l'etat de `cle` (un mois, ou l'ouverture, qui s'ecrit ; le tableau, s'il n'est plus juste). Ce qui se lit
-/// peut ecrire (une paie validee qui se recalcule d'elle-meme quand on la lit, `engagement::etats::du_mois`) :
-/// l'empreinte d'apres n'est alors plus celle d'avant, et un second passage, sans recalcul cette fois, la retrouve.
+/// n'ecrit rien (une paie validee se lit telle qu'elle est ecrite, `engagement::etats::tels_qu_ecrits`) : l'empreinte
+/// lue avant est celle de l'etat refait.
 fn refaire(o: &Options, ctx: &Contexte, cle: Cle) -> R<Garde> {
-    for passage in 1..=2 {
-        let mois = match cle {
-            Cle::Tableau => return tableau_juste(ctx),
-            Cle::Mois(m) => Some(m),
-            Cle::Ouverture => None,
-        };
-        let avant = empreinte_de(&ctx.racine, mois, ctx.aujourdhui);
-        let garde = match mois {
-            Some(m) => Garde::Mois(Arc::new(refaire_le_mois(o, ctx, m, avant.clone())?)),
-            None => Garde::Ouverture(Arc::new(refaire_l_ouverture(o, ctx, avant.clone())?)),
-        };
-        let stable = empreinte_de(&ctx.racine, mois, ctx.aujourdhui) == avant;
-        if stable {
-            if let Garde::Ouverture(e) = &garde {
-                // Une ecriture impossible ne change rien au resultat : la prochaine lecture refera.
-                if let Err(m) = socle::ecriture::ecrire_json(&chemin(&ctx.racine), e.as_ref(), 0) {
-                    noter("l'état de l'ouverture ne s'écrit pas", &m);
-                }
-            }
-        }
-        if stable || passage == 2 {
-            return Ok(garde);
+    let mois = match cle {
+        Cle::Tableau => return tableau_juste(ctx),
+        Cle::Mois(m) => Some(m),
+        Cle::Ouverture => None,
+    };
+    let avant = empreinte_de(&ctx.racine, mois, ctx.aujourdhui);
+    let garde = match mois {
+        Some(m) => Garde::Mois(Arc::new(refaire_le_mois(o, ctx, m, avant)?)),
+        None => Garde::Ouverture(Arc::new(refaire_l_ouverture(o, ctx, avant)?)),
+    };
+    if let Garde::Ouverture(e) = &garde {
+        // Une ecriture impossible ne change rien au resultat : la prochaine lecture refera.
+        if let Err(m) = socle::ecriture::ecrire_json(&chemin(&ctx.racine), e.as_ref(), 0) {
+            noter("l'état de l'ouverture ne s'écrit pas", &m);
         }
     }
-    unreachable!("le second passage rend l'etat")
+    Ok(garde)
 }
 
 /// L'etat de l'ouverture tel qu'il est ecrit, de ce format et de ce moteur ; aucun s'il n'y en a pas, s'il ne se lit

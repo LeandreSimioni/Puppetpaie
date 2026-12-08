@@ -139,7 +139,7 @@ fn versions_du_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, t
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let ecrits = MatriculesEcrits::du_signalement(ctx, compagnie, trace, &cites, &departs)?;
     let cite = |cle: &IdSalarie, numero: &NumeroContrat| ecrits.de(cle, numero).is_some_and(|m| cites.iter().any(|(c, n)| *n == numero && *c == m));
-    let versions = envois::journal::versions_du_mois(ctx, compagnie, mois, &departs, |cle, numero, _| cite(cle, numero))?;
+    let versions = envois::journal::versions_du_mois(ctx, mois, &departs, |cle, numero, _| cite(cle, numero))?;
     if let Some((m, n)) = cites.iter().find(|(m, n)| !versions.iter().any(|v| v.numero == **n && ecrits.de(&v.salarie, &v.numero) == Some(*m))) {
         return Err(erreur(
             Classe::Refuse,
@@ -676,7 +676,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
                 false
             }
         };
-        let mut v = envois::journal::versions_du_mois(ctx, compagnie, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, garder)?;
+        let mut v = envois::journal::versions_du_mois(ctx, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, garder)?;
         if let Some(x) = faute.into_inner() {
             return Err(x);
         }
@@ -836,7 +836,6 @@ fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preu
 /// POSTER UNE DPAE, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue au guichet, des que ses
 /// embauches sont lues (`DeclarationAuGuichet::Dpae`) (`deposer_dpae`).
 fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, contournement: &str) -> R<Preparation> {
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dpae)?;
     let chemin = fichier.to_path_buf();
@@ -910,7 +909,7 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
     // marche ou elle la depose (`horloge`, `Geste::Dpae`).
     // La version de chaque engagement dont l'embauche part : une date d'embauche qui change ensuite le dit.
     let declare = |cle: &IdSalarie, n: &NumeroContrat| embauches.iter().any(|x| x.salarie == *cle && x.numero.as_ref() == Some(n));
-    let versions = envois::journal::versions_du_mois(ctx, compagnie, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, n, _| declare(cle, n))?;
+    let versions = envois::journal::versions_du_mois(ctx, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, n, _| declare(cle, n))?;
     if mode == Mode::Reel {
         let part = crate::envois_en_fond::CeQuiPartDeLEtape::Contrats(embauches.iter().map(|x| (x.salarie.clone(), x.numero.clone())).collect());
         let place = crate::envois_en_fond::PlaceDeLEnvoi::Etape { mois: le_mois, etape: crate::etapes::QuelleEtape::Dpae, part };

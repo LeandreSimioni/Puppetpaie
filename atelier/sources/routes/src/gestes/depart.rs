@@ -545,9 +545,6 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     crate::mois::refuser_si_clos(ctx, mois)?;
     pas_avant(ctx, mois)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    // LA DSN ATTEND LES PAIES QU'UNE MISE A JOUR CHANGE : elle declarerait ce qu'elles disaient avant.
-    let etats = engagement::etats::du_mois(ctx, compagnie, mois, &departs)?;
-    crate::etapes::refuser_si_des_paies_attendent(ctx, compagnie, mois, &departs, &etats, &|_| true, "La DSN")?;
     let mut avertissements: Vec<Avis> = Vec::new();
 
     // RIEN NE PART D'UN ENGAGEMENT EN SAISIE : la DSN declare les engagements valides du mois.
@@ -813,7 +810,7 @@ fn rectificatifs_du_mois(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs, paies: &[Paie], ecrits: &[engagement::etats::NumerosEcrits],
 ) -> R<HashMap<usize, documents::bulletin::Rectificatif>> {
     let clos = regularisations::se_corrige_ailleurs(ctx, departs, mois)?;
-    let valides: Vec<engagement::etats::Valide> = engagement::etats::du_mois(ctx, compagnie, mois, departs)?.iter().filter_map(|e| e.valide().cloned()).collect();
+    let valides: Vec<engagement::etats::Valide> = engagement::etats::tels_qu_ecrits(ctx, mois, departs)?.iter().filter_map(|e| e.valide().cloned()).collect();
     let mut rectificatifs: HashMap<usize, documents::bulletin::Rectificatif> = HashMap::new();
     for (i, apres) in paies.iter().enumerate() {
         let Some(r) = ecrits.get(i).and_then(|e| e.rectifie.clone()) else { continue };
@@ -957,7 +954,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
 
     // LES CERTIFICATS CONGES SPECTACLES : un par contrat qui finit ce mois-ci, numerotes dans la sequence continue, dans
     // l'ordre ou les documents partent, salarie par salarie, comme les bulletins.
-    let (mut pour_cs, avert_cs) = crate::dossier_salarie::certificats_dus(ctx, compagnie, &paies)?;
+    let (mut pour_cs, avert_cs) = crate::dossier_salarie::certificats_dus(ctx, &paies)?;
     faits.avertissements.extend(avert_cs);
     // Dans l'ordre des salaries demandes ; un salarie qu'ils ne nomment pas vient apres eux.
     pour_cs.sort_by_key(|(cle, _, _)| (cles.iter().position(|c| c == cle).is_none(), cles.iter().position(|c| c == cle)));
@@ -1717,7 +1714,7 @@ fn refaire_les_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
         let mut numeros: Vec<Option<NumeroDeBulletin>> = Vec::new();
         let mut premiers_ce: Vec<Option<NumeroDeCertificat>> = Vec::new();
         let mut rectificatifs: HashMap<usize, documents::bulletin::Rectificatif> = HashMap::new();
-        for e in engagement::etats::du_mois(&ctx, compagnie, mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)? {
+        for e in engagement::etats::tels_qu_ecrits(&ctx, mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)? {
             let Some(v) = e.valide() else { continue };
             let Some(p) = engagement::etats::paie_partie(&ctx, compagnie, v.objet(), &jusqu_a, mois)? else { continue };
             let ecrite = match p.numero_bulletin.as_ref() {
@@ -1736,7 +1733,7 @@ fn refaire_les_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
             premiers_ce.push(ecrite.as_ref().and_then(|x| x.ce));
             paies.push(p);
         }
-        let (mut pour_cs, _) = crate::dossier_salarie::certificats_dus(&ctx, compagnie, &paies)?;
+        let (mut pour_cs, _) = crate::dossier_salarie::certificats_dus(&ctx, &paies)?;
         // Dans l'ordre des salaries de l'envoi ; un salarie que l'envoi ne nomme pas vient apres eux.
         pour_cs.sort_by_key(|(cle, _, _)| (cles.iter().position(|c| c == cle).is_none(), cles.iter().position(|c| c == cle)));
         let mut certificats: Vec<(usize, &ContratDuCertificat, NumeroDeCertificat)> = Vec::new();

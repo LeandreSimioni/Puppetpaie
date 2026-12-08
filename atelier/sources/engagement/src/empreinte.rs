@@ -12,7 +12,8 @@
 //! s'appliquent a la periode payee (`regles`).
 //!
 //! L'empreinte TIENT quand chacune de ses entrees vaut encore ce qu'elle valait (`tient`) : aucun calcul, une relecture
-//! du disque. Elle ne tient plus : la paie se recalcule, et ce qui a change dit pourquoi (`etats::rafraichir`).
+//! du disque. Une paie validee ne se recalcule pas a sa lecture : l'empreinte ne sert plus qu'a la revalidation, qui
+//! reprend une paie partie dont les imprevus tiennent (`etats::imprevus_tiennent`), et au report des conges.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -87,23 +88,6 @@ pub fn tient(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagni
         }
     }
     Ok(true)
-}
-
-/// Une lecture du code qui calcule : sa marque, ou un fichier livre avec lui.
-pub(crate) fn est_du_code(k: &CleLue) -> bool {
-    matches!(k, CleLue::Moteur) || matches!(k.chemin(), Some(fichiers::CheminLu::Code(_)))
-}
-
-/// Une decision de l'editeur rend-elle l'empreinte ecrite `ecrite` (d'une paie de `mois`) fausse ? Le code qui calcule
-/// a change (`MOTEUR`, ou un fichier livre avec le code), ou une regle datee s'applique au mois qu'elle n'avait pas.
-/// Rien ne se calcule.
-pub fn code_ou_regle_change(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, ecrite: &crate::paie_ecrite::Empreinte, mois: Mois, relues: &mut Relues) -> R<bool> {
-    let entrees: BTreeMap<CleLue, ValeurLue> = ecrite.entrees.iter().filter(|(k, _)| est_du_code(k)).map(|(k, v)| (k.clone(), v.clone())).collect();
-    if !tient(ctx, compagnie, &entrees, relues)? {
-        return Ok(true);
-    }
-    let fin = mois.dernier_jour();
-    Ok(regles(ctx, &fin)?.iter().any(|x| !ecrite.regles.contains(x)))
 }
 
 fn entree_tient(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, k: &CleLue, v: &ValeurLue) -> R<bool> {

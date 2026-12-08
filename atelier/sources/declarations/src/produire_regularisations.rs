@@ -77,7 +77,7 @@ pub struct Due {
 /// a cote de lui, et un engagement en saisie n'est pas encore une correction (ce qui n'est pas valide n'est pas paye).
 pub fn corrections_dues(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, porteur: Option<Mois>, departs: &engagement::departs::Departs) -> R<Vec<Due>> {
     let mut out = Vec::new();
-    for (rang, e) in engagement::saisie::RangDansLeMois::de_chacun(engagement::etats::du_mois(ctx, compagnie, mois, departs)?) {
+    for (rang, e) in engagement::saisie::RangDansLeMois::de_chacun(engagement::etats::tels_qu_ecrits(ctx, mois, departs)?) {
         let Some(v) = e.valide().cloned() else { continue };
         if let Some(declarees) =
             engagement::etats::correction_due(ctx, compagnie, &v, departs, mois, porteur).map_err(|m| m.reclasser(Classe::MoisNonRegularisable))?

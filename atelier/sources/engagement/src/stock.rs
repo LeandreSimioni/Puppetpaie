@@ -1537,9 +1537,8 @@ pub fn cle_de_saisie(mois: Mois, salarie: Option<&IdSalarie>) -> droit::contexte
 /// L'empreinte de la saisie d'un mois : ce qu'elle dit, sans ce que le moteur tient seul (la validation) ni le numero du
 /// contrat (pose a l'envoi, il ne change aucun montant), sous sa forme canonique (`socle::ecriture::canonique`). Deux
 /// parts, `<le mois>:<ses engagements>` : ce que le mois pose pour tous (le taux du cachet), et ses
-/// engagements ; la raison d'un recalcul dit laquelle a change (`etats::raison`). Seuls les engagements valides
-/// comptent : une paie ecrite ne lit que ceux-la (`etats::calculer_les_rangs`), et un brouillon tape a cote d'elle ne
-/// la fait pas recalculer. Avec `salarie`, seuls ses engagements comptent : la paie d'un engagement ne lit, des autres
+/// engagements. Seuls les engagements valides comptent : une paie ecrite ne lit que ceux-la
+/// (`etats::calculer_les_rangs`). Avec `salarie`, seuls ses engagements comptent : la paie d'un engagement ne lit, des autres
 /// engagements du mois, que ceux du meme salarie (`etats::calculer_les_rangs`).
 pub fn empreinte_de_saisie(vue: &VueDuMois, salarie: Option<&IdSalarie>) -> EmpreinteDeSaisie {
     #[derive(Serialize)]

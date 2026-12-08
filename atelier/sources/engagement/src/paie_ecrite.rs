@@ -1,6 +1,6 @@
 //! LA PAIE ECRITE : ce que la validation d'un engagement ecrit de sa paie d'un mois (`etats::calculer_les_rangs`), dans le
 //! fichier de ce mois (`paies`), et ce que ses envois y posent ensuite (le numero du bulletin, le premier N CE, le
-//! bulletin qu'elle rectifie, pourquoi elle s'est recalculee). Une seule forme, lue avec le fichier des paies (`paies`) et ecrite
+//! bulletin qu'elle rectifie). Une seule forme, lue avec le fichier des paies (`paies`) et ecrite
 //! par serde ; une cle inconnue refuse en se nommant.
 
 use std::collections::BTreeMap;
@@ -36,8 +36,10 @@ pub struct PaieEcrite {
     pub ce: Option<crate::numeros::NumeroDeCertificat>,
     /// Le numero du bulletin d'une paie partie que celle-ci rectifie.
     pub rectifie: Option<crate::numeros::NumeroDeBulletin>,
-    /// Pourquoi la paie s'est recalculee d'elle-meme, et quand.
-    pub recalcul: Option<Recalcul>,
+    /// Pourquoi la paie s'etait recalculee d'elle-meme, et quand : une paie validee ne se recalcule plus a sa lecture,
+    /// la cle se lit dans les paies deja ecrites et ne dit rien ; elle ne se reecrit pas.
+    #[serde(default, skip_serializing, deserialize_with = "socle::forme::non_lue")]
+    pub recalcul: socle::forme::NonLue,
 }
 
 /// CE DONT LE CALCUL D'UNE PAIE DEPENDAIT : l'empreinte de chaque chose lue, les regles datees et les valeurs datees de la
@@ -50,15 +52,6 @@ pub struct Empreinte {
     pub entrees: BTreeMap<droit::contexte::CleLue, socle::fichiers::ValeurLue>,
     pub regles: Vec<Jour>,
     pub configuration: Vec<Jour>,
-}
-
-/// Une paie recalculee d'elle-meme : quand, et pourquoi (`etats::raison`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Recalcul {
-    #[serde(with = "socle::paris::ecrit::seconde")]
-    pub le: socle::paris::Moment,
-    pub raison: String,
 }
 
 impl PaieEcrite {

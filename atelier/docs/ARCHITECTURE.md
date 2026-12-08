@@ -1164,8 +1164,7 @@ un libellé, chacun sa forme.
   donnée (le taux de PAS, l'indemnité de mission d'un jour). Écrite par son texte, relue selon la sorte de sa clé,
   strictement.
 - **empreinte d'une saisie** : ce dont la saisie d'un mois est faite pour une paie : ce que le mois pose pour tous (le
-  taux du cachet), et ses engagements valides (ceux d'un salarié, pour sa paie), deux empreintes ; la raison d'un
-  recalcul dit laquelle a changé. `mois`, `engagements`, écrite `<mois>:<engagements>` et relue strictement ; seul
+  taux du cachet), et ses engagements valides (ceux d'un salarié, pour sa paie), deux empreintes. `mois`, `engagements`, écrite `<mois>:<engagements>` et relue strictement ; seul
   `engagement::stock::empreinte_de_saisie` la fait. Que portent une lecture notée d'une paie, la saisie d'un mois que
   l'écran garde, les empreintes des saisies de l'année qu'un export compta note au journal des écritures
   (`EmpreinteNotee::Annee`).
@@ -1705,11 +1704,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | registre des écarts d'import tel qu'il se lit (les paies comparées, les rapports notés, les écarts connus constatés : ce qu'il garde, ou illisible, un registre dont on ne sait rien, qui n'est pas un registre vide ; la carte d'une paie importée lit ainsi ses écarts connus) | `RegistreLu` | `import/src/ecarts.rs` |
 | paie importée qui ne se compare pas (la sorte de sa raison, tirée de l'endroit et de la classe du refus, jamais de sa phrase, et le refus qui la dit ; la sorte fait le genre de son incident, sans aucune valeur du cas) | `NonComparee`, `SorteDeNonComparaison` | `engagement/src/ecarts.rs` |
 | logiciel d'un bulletin importé | `LogicielDUnBulletin` | `engagement/src/importe.rs` |
-| raison d'un recalcul | `RaisonDuRecalcul` | `engagement/src/etats.rs` |
-| paie qui attend son recalcul (une décision de l'éditeur change seule ses chiffres, ou son recalcul refuse : elle se lit telle qu'elle est écrite jusqu'au geste « Recalculer les paies » ; qui, pourquoi, et ce que son recalcul change) | `Attente`, `CeQueChangeLeRecalcul` | `engagement/src/etats.rs` |
-| pourquoi une paie attend son recalcul (la règle datée la plus récente qui s'applique à son mois, sinon le code qui calcule ; la même raison que la paie refaite écrit) | `RecalculAttendu` | `engagement/src/etats.rs` |
 | ce qui dit si le contrat écrit sur une version passée de l'engagement dit autre chose qu'aujourd'hui, article par article (la couche qui écrit l'avenant le dit à l'engagement, qui ne demande ni avenant vide ni contrat refait pour rien) | `AvenantModifie` | `engagement/src/etats.rs` |
-| paies d'un mois qui attendent leur recalcul, telles que le mois les dit (leur phrase, et le geste qui les refait) | `routes::etapes::PaiesARecalculer` | `routes/src/etapes.rs` |
 | cotisation de la DSN | `CodeCotisation81` | `droit/src/code_cotisation.rs` |
 | clé de totalisation | `CleDeTotalisation` | `droit/src/code_cotisation.rs` |
 | assiette | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
@@ -2245,11 +2240,6 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   autre. Que portent un bulletin lu, le bulletin d'une paie versée, ce qu'une page dit d'elle-même dans le compte rendu
   de l'import, une comparaison ; l'incident d'un écart d'import l'écrit « autre » quand il n'y en a pas
   (`import::ecarts::LogicielDuRapport`, une écriture).
-- **raison d'un recalcul** : pourquoi une paie déjà écrite se recalcule : le taux de PAS reçu, une règle datée (`RegleDu`,
-  un jour), le code qui calcule corrigé, un autre engagement du salarié, la saisie du mois, un arrêt ou une absence, la
-  paie d'un autre mois, la configuration de la compagnie. Une liste du logiciel ; écrite par sa phrase (`Display` :
-  « calcul corrigé », « règle du JJ/MM/AAAA »…), que la paie écrite garde (`Recalcul::raison`, du texte). Le code et une
-  règle datée sont des décisions de l'éditeur (`decision_de_l_editeur`) : elles seules refont une paie partie.
 - **cotisation de la DSN** : une ligne du bloc 81, par son code S21.G00.81.001. Que portent `cotisations_dsn` (`code81`,
   `apres`), `cotisations_dsn_retirees`, `du_corps`, les codes de la réduction générale, la CET patronale d'une version
   de la norme ; une couche la nomme par son code et, quand plusieurs le partagent, son affectation (`059:203`) ou la
@@ -2454,7 +2444,7 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
                            │
                           mur       le dossier de la compagnie et le monde, lus et écrits à un seul endroit
                            │
-                       engagement   la saisie, le calcul (le seul), la validation, le recalcul
+                       engagement   la saisie, le calcul (le seul), la validation
                            │
                          droit      barèmes datés, conventions, natures de contrat, règles ; lit tout à une date
                            │
@@ -2465,7 +2455,7 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
 |---|---|---|
 | `socle` | dates, heure de Paris, temps simulé, nombres (`d28` : 28 chiffres significatifs, au pair sur le demi après chaque opération), texte, HTML et base64, fichiers, échecs, garde-fou réseau | aucun droit, aucun métier |
 | `droit` | barèmes datés et leurs trois étages, conventions, natures de contrat, minima, congés, PAS, cumuls des annexes 8 et 10, effectif | ne connaît pas l'engagement |
-| `engagement` | la saisie, le calcul de ses paies, la validation, la modification et ses versions, le recalcul de lui-même, l'engagement importé, l'engagement non actif, les écarts d'une paie importée avec le calcul du moteur ; reçoit ce qui est parti (`departs`) | ne fabrique aucun document, ne lit jamais le journal |
+| `engagement` | la saisie, le calcul de ses paies, la validation, la modification et ses versions, l'engagement importé, l'engagement non actif, les écarts d'une paie importée avec le calcul du moteur ; reçoit ce qui est parti (`departs`) | ne fabrique aucun document, ne lit jamais le journal |
 | `mur` | le dossier de la compagnie et le monde (les fichiers, l'horloge), lus et écrits à un seul endroit ; y sont la lecture de ce que le `Contexte` reçoit (`mur::lu`, ses fiches, effectifs et surcouches, le jour lu une fois par `mur::contexte`) et celle des organismes saisis (`mur::organismes`) ; les autres lectures et les écritures y montent lot après lot | n'est pris par aucune crate du dessous : le calcul ne touche aucun fichier et reçoit ses variables typées |
 | `documents` | contrat, avenant, bulletin, certificat Congés Spectacles, AER, questionnaire, récapitulatif annuel, bordereau, prélèvement, états de paie, du personnel et de comptabilité, plan comptable | ne calcule rien |
 | `declarations` | DSN mensuelle et signalements, DPAE, régularisations, bloc 44, CSA, OETH, CASC-SVP, et la norme qui les contrôle (usages, formats, natures, champs) ; prend à `documents` | ne calcule rien, n'envoie rien |
@@ -2783,9 +2773,7 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
     lit note leur empreinte (`reprises <mois> <salarié>`, comme `paies <mois> <salarié>` pour les validées, et `paies-regularisees <mois> <salarié>` pour les seules
     validées de ses contrats qui se régularisent (pas d'artiste), que la régularisation du plafond lit sans calculer les autres, et
     `paies-intermittentes <mois> <salarié>` pour celles de ses contrats d'intermittent, que l'année de sa retraite
-    complémentaire lit) : un
-    réimport, un bulletin qui complète une paie de DSN, une ligne rattachée font recalculer la paie validée qui les a
-    lues. Une paie reprise et une paie validée du même contrat le même mois refusent, en nommant le mois et le contrat :
+    complémentaire lit). Une paie reprise et une paie validée du même contrat le même mois refusent, en nommant le mois et le contrat :
     une paie ne se compte pas deux fois. Une grandeur que ses pièces ne disent pas (son brut, la déduction qu'il a
     retenue) ne se devine pas : le calcul refuse en nommant le mois ; pour les cumuls de l'année, la fiche du salarié
     dit ce que l'ancien logiciel avait cumulé à la reprise (`cumuls_reprise`, `droit::fiche::CumulsReprise`), qui vaut
@@ -2872,12 +2860,10 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   modèle d'avenant, `{{avenant.reference}}` : « commencé le 01/03/2022 »). Le PDF du contrat signé, déposé par la
   compagnie dans `salaries/<clé>/contrat-du-<début>/` (le chemin que rendent `avenant-apercu` et
   `etat-par-engagement`, la fenêtre l'ouvre), part joint à chaque avenant envoyé ; le logiciel ne le lit pas.
-- **Le recalcul de lui-même** (`etats::rafraichir`, à chaque lecture d'un mois, `etats::du_mois`) : une paie validée
-  dont l'empreinte ne tient plus et dont les documents ne sont pas partis se recalcule, d'un seul calcul du mois. Si un
-  chiffre change, elle dit pourquoi : « taux de PAS reçu », « règle du JJ/MM/AAAA », « calcul corrigé » (le code ou ce
-  qu'il livre), « un autre engagement du salarié a changé », « un arrêt ou une absence a changé », « configuration de la compagnie modifiée ». L'écran le montre
-  (« Recalculé le JJ/MM/AAAA : … »). Sans chiffre changé, rien ne se dit. Un recalcul que le moteur refuse
-  garde la paie validée et se note en incident pour l'éditeur (le témoin des recalculs refusés, `compagnie::incidents`).
+- **Une paie validée est écrite** (`etats::tels_qu_ecrits`, la seule lecture des engagements d'un mois) : la validation
+  écrit les paies de tous les mois de l'engagement d'un coup (`etats::valider`), et rien ne les recalcule à la lecture,
+  ni un taux de PAS reçu, ni une règle, ni un autre engagement du salarié, ni la saisie d'un mois. Pour changer une paie
+  validée, on rouvre l'engagement, on le modifie, on le revalide.
 - **Modifier…** (route `modifier-engagement`) écrit ses `changements` sur la carte d'un engagement validé et le
   revalide. Si ce qui est parti le demande, la route rend un avertissement et n'écrit rien sans `confirme` ; la
   revalidation reprend telles quelles les paies des mois partis si la saisie de leur mois n'a pas changé, et en fait une
@@ -3445,14 +3431,10 @@ d'un ancien logiciel n'entrent pas dans le cumul (la régularisation commence
 au premier mois payé ici) ; le chômage, l'AGS et l'Apec ne se régularisent pas.
 Une paie corrigée (une saisie d'un mois passé) n'est pas reprise par les
 suivantes : la suivante lit ce qu'elle a appliqué et rattrape l'écart. Une
-version qui change le calcul ne refait aucune paie d'elle-même : une paie dont
-un montant payé, cotisé ou déclaré change (comparé par `etats::chiffres_egaux`,
-sans ses avertissements ni sa part abattue) attend son recalcul
-(`etats::Attente`), le mois le dit ; la DSN du mois (et le signalement de fin de
-contrat) attend quand ce qu'elle déclare change ou que le recalcul refuse, et la
-DSN suivante d'un salarié attend la paie d'un mois déjà déclaré dont la
-correction part avec elle ; le geste « Recalculer les paies »
-(`etats::recalculer`) la refait : partie, elle devient
+version qui change le calcul ne refait aucune paie validée : elle est écrite, et
+ne change qu'en rouvrant son engagement. Revalidée, une paie dont un montant payé,
+cotisé ou déclaré change (comparé par `etats::chiffres_egaux`, sans ses
+avertissements ni sa part abattue) et qui est partie devient
 un bulletin rectificatif et une correction due à la DSN suivante
 (`etats::correction_due`), qui déclare la différence sans réécrire la DSN
 déposée ; sur un contrat parti dont elle change la rémunération (hors des lignes
@@ -5163,7 +5145,7 @@ installe un second logiciel. `routes/src/gestes/administrateur.rs` :
   compagnie de l'installation (pas les fictives) reçoit sa file des états sur **un seul fil de calcul** pour toute la
   fenêtre, la dernière ouverte d'abord (la date de son `journal/interface.log`), puis chacune son tour ; la compagnie
   choisie passe devant dès son choix (pendant qu'on tape son mot de passe). Une mise à jour ne réécrit rien d'elle-même :
-  une paie qu'elle change attend son recalcul, à la lecture de son mois (`etats::Attente`). L'état d'ouverture, le tableau (compagnie de
+  une paie validée reste telle qu'elle est écrite. L'état d'ouverture, le tableau (compagnie de
   l'administrateur, sous l'empreinte de l'ouverture) et les mois se refont en fond ; ouvrir sert un état frais sans
   attendre ; minuit passé, tout se revérifie. **Avant le mot de passe, du calcul local seulement** : le fil est marqué
   (`fil_de_fond`), et `garde_reseau` y refuse toute sortie, le coffre y refuse toute clé et toute dérivation de mot

@@ -1,6 +1,6 @@
 //! L'ECRITURE DES TAUX DE PAS RECUS (`droit::pas::TauxRecu`, chacun avec la cle de la fiche de son salarie) : chacun
-//! s'ecrit dans la fiche de son salarie (`routes::fiches::poser_taux_recu`), et les engagements qu'il touche se
-//! recalculent. `droit::pas` les lit.
+//! s'ecrit dans la fiche de son salarie (`routes::fiches::poser_taux_recu`). `droit::pas` les lit ; une paie deja
+//! validee garde le prelevement de sa validation (elle se lit telle qu'elle est ecrite).
 
 use droit::contexte::{Contexte, IdSalarie};
 use droit::pas::TauxRecu;
@@ -28,22 +28,5 @@ pub fn enregistrer(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &s
         changements.push(format!("{} : taux {}, type {}, identifiant {}, mis a disposition le {}", cle, r.taux, dit(&r.r#type), r.identifiant, mad.jj_mm_aaaa()));
         ecrits.push((cle, r));
     }
-    if !changements.is_empty() {
-        refaire_les_engagements(ctx)?;
-    }
     Ok(changements)
-}
-
-/// UN TAUX RECU REFAIT, DANS LE MEME GESTE, LES ENGAGEMENTS QU'IL TOUCHE : chaque mois saisi se relit
-/// (`engagement::etats::du_mois`) dans la compagnie telle qu'elle est maintenant, et ses engagements valides dont
-/// l'empreinte ne tient plus (le taux de leur salarie au jour de leur paiement, `droit::pas::taux_dgfip`) se reecrivent.
-/// Un mois dont les documents sont partis ne bouge pas.
-fn refaire_les_engagements(ctx: &Contexte) -> Result<(), Echec> {
-    let ctx = mur::relu(ctx)?;
-    let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))? {
-        engagement::etats::du_mois(&ctx, compagnie, mois, &departs)?;
-    }
-    Ok(())
 }

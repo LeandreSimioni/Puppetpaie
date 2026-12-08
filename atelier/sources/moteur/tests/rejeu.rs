@@ -346,15 +346,15 @@ fn les_organismes_de_la_fictive_rendent_le_taux_du_pas_et_le_refus_annonces() {
     assert_eq!(de_novembre(), avant + 2, "une DSN acceptee ne repart pas");
 }
 
-/// LA DEMANDE DE TAUX D'UNE EMBAUCHE PART, ET SA REPONSE FAIT L'ENGAGEMENT (le parcours du joueur L8, sa compagnie du Fil
-/// de Fer, mars 2026). Deux comediennes des Treteaux, FULLER et une seconde, sans taux, engagees les 20 et 21/11 ; leur
-/// DPAE est deposee en test le 16/11. Le 17/11, un taux arrive pour FULLER : son engagement valide se refait de lui-meme
-/// (son calcul depend du taux de son salarie au jour du versement, `droit::pas::taux_dgfip`), sans geste. Le 20/11,
-/// l'horloge depose la DPAE en reel : la seconde, seule sans taux, voit sa demande partir et sa reponse revenir ; FULLER,
-/// qui a le sien, n'en a pas (une demande, une fois, pour qui en a besoin). La DSN de novembre les declare toutes deux au
-/// taux transmis par la DGFiP (type 01).
+/// LA DEMANDE DE TAUX D'UNE EMBAUCHE PART, ET SA REPONSE NE CHANGE PAS LA PAIE VALIDEE (le parcours du joueur L8, sa
+/// compagnie du Fil de Fer, mars 2026). Deux comediennes des Treteaux, FULLER et une seconde, sans taux, engagees les 20
+/// et 21/11 ; leur DPAE est deposee en test le 16/11, leurs engagements valides au taux de la grille (type 13). Le 17/11,
+/// un taux arrive pour FULLER : sa paie validee est ecrite, elle ne change pas sans geste. Le 20/11, l'horloge depose la
+/// DPAE en reel : la seconde, seule sans taux, voit sa demande partir et sa reponse revenir dans sa fiche ; FULLER, qui a
+/// le sien, n'en a pas (une demande, une fois, pour qui en a besoin). La DSN de novembre declare les paies telles
+/// qu'elles sont ecrites, au taux de la grille.
 #[test]
-fn la_demande_de_taux_d_une_embauche_part_et_sa_reponse_fait_l_engagement() {
+fn la_demande_de_taux_d_une_embauche_part_et_sa_reponse_ne_change_pas_la_paie_validee() {
     let d = outils::dossier_de_test("rejeu", "demande_de_taux");
     let sc = d.join("scenario");
     std::fs::create_dir_all(&sc).unwrap();
@@ -388,12 +388,12 @@ fn la_demande_de_taux_d_une_embauche_part_et_sa_reponse_fait_l_engagement() {
 
     let type_ecrit = |s: &str| -> Value { outils::paie_ecrite(&racine, "2026-11", s, None)["pas"]["type"].clone() };
     assert_eq!(type_ecrit("FULLER"), json!("13"), "sans taux recu, la grille");
-    // Le taux de FULLER arrive le 17/11 dans sa fiche ; lire le mois suffit a refaire son engagement.
+    // Le taux de FULLER arrive le 17/11 dans sa fiche ; lire le mois ne refait pas son engagement valide.
     let mut fiches = outils::lire(&racine, "config/salaries.json");
     fiches["FULLER"]["taux_pas"] = json!([{"valeur": null}, {"depuis": "2026-11-17", "valeur": {"taux": "4.30", "type": "01", "identifiant": "190151266", "mis_a_disposition": "20261117100000"}}]);
     outils::ecrire(&racine, "config/salaries.json", &fiches);
     outils::reussi(&outils::route(&racine, "apercu", json!({"mois": "2026-11", "modifications": []}), "2026-11-17"));
-    assert_eq!(type_ecrit("FULLER"), json!("01"), "le taux arrive refait l'engagement");
+    assert_eq!(type_ecrit("FULLER"), json!("13"), "la paie validee ne change pas sans geste");
 
     for j in [le_jour("2026-11-20"), le_jour("2026-12-16")] {
         socle::temps::pendant(instant_naif(j, "09:00"), || routes::horloge::rattraper(&racine, Some(j), true)).unwrap();
@@ -407,7 +407,7 @@ fn la_demande_de_taux_d_une_embauche_part_et_sa_reponse_fait_l_engagement() {
     assert!(fiches["DUNCAN"]["taux_pas"].as_array().is_some_and(|l| l.iter().any(|e| e["valeur"]["type"] == json!("01"))), "la reponse est dans sa fiche : {}", fiches["DUNCAN"]);
     let dsn = String::from_utf8_lossy(&std::fs::read(racine.join("sorties/2026-11/DSN_Novembre2026.dsn")).unwrap()).into_owned();
     let types: Vec<&str> = dsn.lines().filter_map(|l| l.strip_prefix("S21.G00.50.007,")).collect();
-    assert_eq!(types, ["'01'", "'01'"], "la DSN de novembre declare les deux au taux transmis");
+    assert_eq!(types, ["'13'", "'13'"], "la DSN de novembre declare les paies telles qu'elles sont ecrites");
 }
 
 /// LE COMPTE RENDU D'UNE DSN NE REFAIT PAS LA PAIE QU'ELLE DECLARE (le parcours du joueur L9, sa compagnie du Fil de Fer,

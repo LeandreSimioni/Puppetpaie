@@ -421,7 +421,7 @@ pub(crate) fn route_arret_signaler(escalier: &Escalier, charge: &Charge) -> R<Re
 /// LA ROUTE `fin-contrat-signaler`, en escalier (`signaler_en_escalier`).
 pub(crate) fn route_fin_contrat_signaler(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
     let c: ChargeFinContratSignaler = charge.lire()?;
-    signaler_en_escalier(escalier, c.ordre, |ctx| fin_a_signaler(ctx, &variables_de_la_compagnie(&ctx.lu), &c), |ctx, ordre| signaler_la_fin(ctx, &variables_de_la_compagnie(&ctx.lu), &c, false, ordre))
+    signaler_en_escalier(escalier, c.ordre, |ctx| fin_a_signaler(ctx, &c), |ctx, ordre| signaler_la_fin(ctx, &variables_de_la_compagnie(&ctx.lu), &c, false, ordre))
 }
 
 // ------------------------------------------------------------------ les reponses
@@ -2657,12 +2657,6 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let cle = cle_du_nom(ctx, &c.salarie)?;
     let (rang, e, contrat) = engagement_qui_finit(&saisie, &cle, salarie, mois)?;
     let fin = fin_de_contrat_declaree(ctx, &e, &contrat, mois)?;
-    // LE SIGNALEMENT ATTEND, COMME LA DSN, les paies de son salarie qu'une mise a jour change : il declarerait ce
-    // qu'elles disaient avant. La piece partie, refaite pour se lire, est ce qui est parti.
-    if !refaire {
-        let departs = envois::journal::lu(&ctx.racine)?.departs;
-        crate::etapes::refuser_si_des_paies_attendent(ctx, compagnie, mois, &departs, &engagement::etats::du_mois(ctx, compagnie, mois, &departs)?, &|s| *s == cle, "Le signalement de fin de contrat")?;
-    }
     if remplace.is_none() && !refaire {
         refuser_si_fin_signalee(&envois::journal::lu(&ctx.racine)?.lignes, &cle, &fin.fin)?;
     }
@@ -2722,11 +2716,10 @@ fn refuser_si_fin_signalee(lignes: &[envois::journal::Ligne], cle: &IdSalarie, f
 
 /// LA SAISIE D'UNE FIN A SIGNALER, verifiee sans calculer les paies du mois (`signaler_en_escalier`) : ce que
 /// `signaler_la_fin` en verifie avant ses paies, sur la saisie du mois reduite a ses engagements valides (ce qui n'est pas
-/// valide n'existe pas) : l'engagement qui finit et sa fin declaree, les paies de son salarie qui n'attendent pas leur
-/// recalcul, et le signalement normal qui n'est pas deja parti.
-fn fin_a_signaler(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeFinContratSignaler) -> R<()> {
+/// valide n'existe pas) : l'engagement qui finit et sa fin declaree, et le signalement normal qui n'est pas deja parti.
+fn fin_a_signaler(ctx: &Contexte, c: &ChargeFinContratSignaler) -> R<()> {
     let journal = envois::journal::lu(&ctx.racine)?;
-    let etats = engagement::etats::du_mois(ctx, compagnie, c.mois, &journal.departs)?;
+    let etats = engagement::etats::tels_qu_ecrits(ctx, c.mois, &journal.departs)?;
     let saisie = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(c.mois)?.ok_or_else(|| refus(format!("Aucune saisie pour {}.", c.mois)))?;
     let valides = RangDansLeMois::de_chacun(&etats)
         .filter(|(_, e)| e.valide().is_some())
@@ -2736,7 +2729,6 @@ fn fin_a_signaler(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Charge
     let cle = cle_du_nom(ctx, &c.salarie)?;
     let (_, e, contrat) = engagement_qui_finit(&saisie, &cle, c.salarie.as_str(), c.mois)?;
     let fin = fin_de_contrat_declaree(ctx, &e, &contrat, c.mois)?;
-    crate::etapes::refuser_si_des_paies_attendent(ctx, compagnie, c.mois, &journal.departs, &etats, &|s| *s == cle, "Le signalement de fin de contrat")?;
     if c.remplace.is_some() { Ok(()) } else { refuser_si_fin_signalee(&journal.lignes, &cle, &fin.fin) }
 }
 

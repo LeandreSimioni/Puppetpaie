@@ -379,7 +379,7 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variab
         a_porter.push(avant_apres(mois, d.declarees.last().map(|x| &x.paie), &apres)?);
     }
     let mut portees = Vec::new();
-    for e in engagement::etats::du_mois(ctx, compagnie, mois, &departs)? {
+    for e in engagement::etats::tels_qu_ecrits(ctx, mois, &departs)? {
         let Some(v) = e.valide() else { continue };
         let declarees = engagement::etats::paies_declarees(ctx, compagnie, v.objet(), &departs, mois, None).map_err(|e| e.reclasser(Classe::MoisNonRegularisable))?;
         for (i, x) in declarees.iter().enumerate() {

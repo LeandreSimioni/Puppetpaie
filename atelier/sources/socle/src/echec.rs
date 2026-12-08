@@ -140,8 +140,6 @@ classes! {
     DossierNonVide,
     /// Un engagement est en saisie.
     EngagementEnSaisie,
-    /// Le recalcul d'un mois est refuse.
-    RecalculRefuse,
     /// Le logiciel s'est arrete sur la route : un defaut, a signaler.
     DefautDuLogiciel,
     /// Le nom n'est celui d'aucune route.

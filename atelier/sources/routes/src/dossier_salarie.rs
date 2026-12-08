@@ -448,7 +448,7 @@ fn verse_par_l_ancien_logiciel(i: &engagement::importe::Importe, regles: &droit:
 /// `paie_du_contrat_entier` : le contrat sur tous ses mois, pour son certificat, lu sans recalcul : chaque mois d'avant
 /// dans la paie validee de l'engagement (`engagement::etats::paie_ecrite_de`), ou ce que l'ancien logiciel a verse, et
 /// le dernier dans `p`. Rend le contrat du certificat et les mois du contrat dont aucune paie n'est ecrite.
-fn paie_du_contrat_entier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie) -> R<(ContratDuCertificat, Vec<Mois>)> {
+fn paie_du_contrat_entier(ctx: &Contexte, p: &Paie) -> R<(ContratDuCertificat, Vec<Mois>)> {
     let eng = &p.engagement;
     let cle = cle_de(p);
     let mut manquants: Vec<Mois> = Vec::new();
@@ -461,7 +461,7 @@ fn paie_du_contrat_entier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p:
     let mut mois_payes: Vec<MoisPaye> = Vec::new();
     for &m in eng.mois_du_contrat()?.iter().filter(|m| **m < eng.mois) {
         let ecrite = match eng.numero.as_ref() {
-            Some(n) => engagement::etats::paie_ecrite_de(ctx, compagnie, m, &cle, n, &departs)?,
+            Some(n) => engagement::etats::paie_ecrite_de(ctx, m, &cle, n, &departs)?,
             None => None,
         };
         let lu = match ecrite {
@@ -472,7 +472,7 @@ fn paie_du_contrat_entier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p:
             Some(mut mp) => {
                 let mut tout_lu = true;
                 if let Some(n) = eng.numero.as_ref() {
-                    tout_lu = rappels_d_un_autre_contrat(ctx, compagnie, m, &cle, n, &departs, &mut mp)?;
+                    tout_lu = rappels_d_un_autre_contrat(ctx, m, &cle, n, &departs, &mut mp)?;
                 }
                 if !tout_lu {
                     manquants.push(m);
@@ -484,7 +484,7 @@ fn paie_du_contrat_entier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p:
     }
     let mut dernier = MoisPaye::de(p)?;
     if let Some(n) = eng.numero.as_ref() {
-        if !rappels_d_un_autre_contrat(ctx, compagnie, eng.mois, &cle, n, &departs, &mut dernier)? {
+        if !rappels_d_un_autre_contrat(ctx, eng.mois, &cle, n, &departs, &mut dernier)? {
             manquants.push(eng.mois);
         }
     }
@@ -499,11 +499,11 @@ fn paie_du_contrat_entier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p:
 /// pas : ses rappels peuvent manquer, et le certificat compte ce mois parmi ceux qui manquent. Un engagement en saisie
 /// n'a rien verse.
 fn rappels_d_un_autre_contrat(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cle: &IdSalarie, numero: &engagement::numeros::NumeroContrat, departs: &engagement::departs::Departs,
+    ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &engagement::numeros::NumeroContrat, departs: &engagement::departs::Departs,
     mp: &mut MoisPaye,
 ) -> R<bool> {
     let mut tout_lu = true;
-    for e in engagement::etats::du_mois(ctx, compagnie, mois, departs)? {
+    for e in engagement::etats::tels_qu_ecrits(ctx, mois, departs)? {
         let o = e.objet();
         if o.carte().salarie.as_ref() != Some(cle) || o.carte().numero.as_ref() == Some(numero) || e.valide().is_none() {
             continue;
@@ -521,7 +521,7 @@ pub(crate) type Du = (IdSalarie, socle::date::Jour, Option<ContratDuCertificat>)
 
 /// `certificats_dus` : un certificat par contrat qui FINIT, pour le contrat entier quand il deborde
 /// du mois. Rend les certificats (dans l'ordre ou ils sont dus) et les avertissements.
-pub(crate) fn certificats_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Paie]) -> R<(Vec<Du>, Vec<String>)> {
+pub(crate) fn certificats_dus(ctx: &Contexte, paies: &[Paie]) -> R<(Vec<Du>, Vec<String>)> {
     let mut dus: Vec<Du> = Vec::new();
     let mut avertissements = Vec::new();
     let poser = |dus: &mut Vec<Du>, cle: IdSalarie, debut: socle::date::Jour, v: Option<ContratDuCertificat>| match dus.iter_mut().find(|d| d.0 == cle && d.1 == debut) {
@@ -546,7 +546,7 @@ pub(crate) fn certificats_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         } else if place == engagement::PlaceDuMois::Seul {
             poser(&mut dus, cle, debut, Some(contrat_du_certificat(p)?));
         } else {
-            let (entier, manquants) = paie_du_contrat_entier(ctx, compagnie, p)?;
+            let (entier, manquants) = paie_du_contrat_entier(ctx, p)?;
             poser(&mut dus, cle, debut, Some(entier));
             if !manquants.is_empty() {
                 avertissements.push(format!(
@@ -689,7 +689,7 @@ fn mois_puppetpaie(
 
     // 3. Les certificats Conges Spectacles partis, a leurs N CE, ecrits dans la paie a leur depart.
     if categories.contains(&CategorieDeDocument::CertificatsCs) && ecrit {
-        let (pour_cs, avert) = certificats_dus(ctx, compagnie, &paies)?;
+        let (pour_cs, avert) = certificats_dus(ctx, &paies)?;
         d.avertissements.extend(avert.into_iter().map(|a| format!("{} : {}", lib, a)));
         let ecrits = engagement::etats::numeros_des_documents(ctx, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?;
         let trouve = |cle: &IdSalarie, debut: socle::date::Jour| pour_cs.iter().find(|(c, de, _)| c == cle && *de == debut).and_then(|(_, _, v)| v.as_ref());

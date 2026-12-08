@@ -775,14 +775,10 @@ function dessinerOuEnEst(e, mois) {
   const cible = document.getElementById("resultat");
   const o = e.ou_en_est;
   const envois = e.envois || [];
-  if (!o.dernier && !o.prochaine && !envois.length && !o.a_recalculer) { cible.innerHTML = ""; return; }
-  // LES PAIES QUI ATTENDENT LEUR RECALCUL (`a_recalculer`) : la phrase du moteur, et son geste.
-  const recalcul = o.a_recalculer;
+  if (!o.dernier && !o.prochaine && !envois.length) { cible.innerHTML = ""; return; }
   cible.innerHTML = `
     <div class="carte" style="margin-top:20px">
       <h2>${echapper(o.titre)}</h2>
-      ${recalcul ? `<div class="encart attention" data-a-recalculer>${echapper(recalcul.phrase)}
-        <div>${boutonsDesGestes(recalcul.gestes)}</div></div>` : ""}
       ${encart(o.dernier)}
       ${envois.map((x, i) => `<div class="encart ${ENCART_DE_COULEUR[x.couleur]}">${echapper(x.phrase)}${x.refaire
         ? ` <button class="lien" data-refaire-mois="${i}">${echapper(x.refaire.libelle)}</button>` : ""}${
@@ -792,6 +788,5 @@ function dessinerOuEnEst(e, mois) {
   cible.querySelectorAll("[data-refaire-mois]").forEach((b) => {
     b.onclick = () => ouvrirGeste(envois[+b.dataset.refaireMois].refaire, mois);
   });
-  if (recalcul) brancherLesGestes(cible.querySelector("[data-a-recalculer]"), recalcul.gestes, {}, rafraichirActions);
 }
 

@@ -88,8 +88,8 @@ fn metier_illisible(e: &socle::echec::Echec) -> bool {
 /// la dire : l'annexe ne joue que sur la limite des heures d'un artiste (`droit::cumul::MoisCompte`).
 ///
 /// Sa phrase ne nomme que le geste qui la change : une paie validee a fige son metier (`droit::fiche::SalarieDuContrat::
-/// fige`), et seul le metier choisi sur sa carte, a sa modification, la recalcule a coup sur (le code emploi de la fiche
-/// ne touche plus un mois dont les documents sont partis, `etats::rafraichir`) ; un contrat importe ne lit que ses pieces
+/// fige`), et seul le metier choisi sur sa carte, a sa modification, la recalcule (le code emploi de la fiche ne touche
+/// pas une paie validee : elle se lit telle qu'elle est ecrite, `etats::tels_qu_ecrits`) ; un contrat importe ne lit que ses pieces
 /// (`carte::metier_de`), et aucun geste ne lui donne un metier : la phrase dit ce qui manque.
 fn annexes_dites(tous: Vec<(Declare, Origine)>, non_comptees: &mut Vec<LigneNonComptee>) -> Vec<Declare> {
     let mut dites: std::collections::BTreeMap<droit::contexte::IdSalarie, Vec<droit::emplois::AnnexeChomage>> = Default::default();

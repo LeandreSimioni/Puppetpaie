@@ -215,7 +215,7 @@ impl<'a> Declarations<'a> {
             let mois = self.mois[i];
             let ctx_m = self.ctx.du_mois(mois)?;
             let mut paies = Vec::new();
-            for e in engagement::etats::du_mois(self.ctx, self.compagnie, mois, self.departs)? {
+            for e in engagement::etats::tels_qu_ecrits(self.ctx, mois, self.departs)? {
                 if let Some(p) = e.valide().map(|v| engagement::etats::paie_declaree(&ctx_m, self.compagnie, v.objet(), self.departs, mois)).transpose()?.flatten() {
                     paies.push(p);
                 }
