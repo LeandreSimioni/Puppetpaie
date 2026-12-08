@@ -1994,8 +1994,8 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     // Ce que le contrat parti a dit est ecrit : la validation de la version sur laquelle il est parti a ecrit la page de
     // chacun de ses chapitres, et la version passee les garde (`engagement::paies::de_la_version`). Rien ne s'y recalcule.
     // Une version de l'ancienne forme, qui n'ecrivait ses pages que jusqu'au present, n'a pas toujours ecrit celle du
-    // mois compare (un contrat parti avant son premier mois) : elle se lit comme elle s'ecrivait, sa paie calculee de sa
-    // saisie (`paie_de_la_saisie_de_la_version`).
+    // mois compare (un contrat parti avant son premier mois) : l'avenant cite alors les termes que sa saisie ecrite dit
+    // (`stock::Validation::saisie`), en clair, sans rien calculer (`engagement::versions::termes_changes`).
     let o = siens.objet();
     let mut mois = engagement::paies::mois_ecrits(&ctx.racine, o)?;
     mois.retain(|m| *m <= mois_compare);
@@ -2006,22 +2006,29 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
             break;
         }
     }
-    let ancienne = match trouvee {
-        Some(p) => p,
-        None => engagement::etats::paie_de_la_saisie_de_la_version(ctx, compagnie, o, passee, mois_compare)?.ok_or_else(|| {
-            erreur(Classe::Refuse, format!("La version de l'engagement sur laquelle le contrat n° {} est parti ne touche pas {} : l'avenant ne peut pas citer son ancien texte.", numero_parti, mois_compare.libelle(socle::mois::Graphie::Accentuee)))
-        })?,
+    let modifications = match trouvee {
+        Some(ancienne) => {
+            let avant = documents::avenant::valeurs_de_la_paie(ctx, &ent, &ancienne, numero_porte)?;
+            documents::avenant::modifications(&modele, &avant, &vals)?
+                .into_iter()
+                .map(|x| ArticleModifie { numero: Some(x.numero), article: x.article, avant: x.avant, apres: x.apres, blocs: x.blocs, phrase: None, jour: None })
+                .collect()
+        }
+        None => {
+            let sans_saisie = || erreur(Classe::Illisible, format!("La version validée du contrat {} ne garde pas sa saisie : l'avenant ne se compare pas.", numero_parti));
+            let convenue = passee.saisie().ok_or_else(sans_saisie)?;
+            let presente = o.brut.valide.as_ref().and_then(|x| x.saisie.as_ref()).ok_or_else(sans_saisie)?;
+            let changes = engagement::versions::termes_changes(convenue, presente);
+            documents::avenant::changements_en_clair(ctx, &*p.engagement.nat()?, &changes)?
+                .into_iter()
+                .map(|m| ArticleModifie { numero: None, article: m.article, avant: m.avant, apres: m.apres, blocs: Vec::new(), phrase: Some(m.phrase), jour: Some(m.jour) })
+                .collect()
+        }
     };
-    let avant = documents::avenant::valeurs_de_la_paie(ctx, &ent, &ancienne, numero_porte)?;
-    let modifs = documents::avenant::modifications(&modele, &avant, &vals)?;
     let numero = papiers.avenant_suivant;
     let partis = departs.papiers(salarie, numero_parti);
     let date_contrat = engagement::etats::date_du_contrat(partis)
         .ok_or_else(|| refus(format!("Le contrat n° {} de {} n'est pas parti : il n'a pas d'avenant.", numero_parti, ctx.nomme(salarie))))?;
-    let modifications = modifs
-        .into_iter()
-        .map(|x| ArticleModifie { numero: Some(x.numero), article: x.article, avant: x.avant, apres: x.apres, blocs: x.blocs, phrase: None, jour: None })
-        .collect();
     let nomme = ContratNomme::de(p)?;
     Ok(Some(AvenantLu {
         salarie: c.salarie.clone(),
