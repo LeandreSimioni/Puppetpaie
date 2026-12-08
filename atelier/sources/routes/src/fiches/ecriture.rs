@@ -425,6 +425,12 @@ pub(crate) fn inscrire_taux_atmp(ctx: &Contexte, t: droit::fiche::TauxAtmp, note
     let ecrit = ecrire_ligne_atmp(&mut contenu, t, Some(note))?;
     if ecrit {
         ecrire_fichier::<FicheEntrepriseDatee>(ctx, &contenu)?;
+        // Le taux qui manquait a un chapitre refuse : ceux de tous se reessaient.
+        let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
+        reessayer_les_refus(ctx, None)?;
+        if let Some(b) = brouillon {
+            b.ecrire()?;
+        }
     }
     Ok(ecrit)
 }
@@ -1543,11 +1549,41 @@ impl<K: Serialize> crate::enveloppe::Dite for FicheEnregistree<K> {
 /// `confirme` ecrit, a partir de `depuis` (la date proposee, s'il manque).
 pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<crate::enveloppe::Rendu> {
     use crate::enveloppe::en_json;
-    match charge {
-        ChargeEnregistrer::Entreprise(e) => en_json(enregistrer::<FicheEntrepriseDatee>(ctx, e)?),
-        ChargeEnregistrer::Salarie(e) => en_json(enregistrer::<FicheSalarieDatee>(ctx, e)?),
-        ChargeEnregistrer::Spectacle(e) => en_json(enregistrer::<FicheSpectacleDatee>(ctx, e)?),
+    // Ce que la fiche ecrit peut etre ce qui manquait a un chapitre refuse : ceux de son salarie (ceux de tous, pour la
+    // fiche de l'employeur ou d'un spectacle) se reessaient (`reessayer_les_refus`), dans la meme marche.
+    let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
+    let rendu = match charge {
+        ChargeEnregistrer::Entreprise(e) => {
+            let r = enregistrer::<FicheEntrepriseDatee>(ctx, e)?;
+            reessayer_les_refus(ctx, None)?;
+            en_json(r)
+        }
+        ChargeEnregistrer::Salarie(e) => {
+            let cle = e.cle.clone();
+            let r = enregistrer::<FicheSalarieDatee>(ctx, e)?;
+            if let Some(c) = &cle {
+                reessayer_les_refus(ctx, Some(c))?;
+            }
+            en_json(r)
+        }
+        ChargeEnregistrer::Spectacle(e) => {
+            let r = enregistrer::<FicheSpectacleDatee>(ctx, e)?;
+            reessayer_les_refus(ctx, None)?;
+            en_json(r)
+        }
+    };
+    if let Some(b) = brouillon {
+        b.ecrire()?;
     }
+    rendu
+}
+
+/// `engagement::etats::reessayer_les_refus`, sur la compagnie relue : ce que le geste vient d'ecrire s'y lit.
+pub(crate) fn reessayer_les_refus(ctx: &Contexte, salarie: Option<&IdSalarie>) -> R<()> {
+    let relu = mur::relu(ctx)?;
+    let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
+    let departs = envois::journal::lu(&relu.racine)?.departs;
+    engagement::etats::reessayer_les_refus(&relu, &compagnie, salarie, &departs)
 }
 
 fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<FicheEnregistree<F::Cle>> {

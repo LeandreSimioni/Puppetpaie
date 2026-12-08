@@ -878,9 +878,11 @@ fn rectificatifs_du_mois(
 /// (`rectificatifs_du_mois`, `Ecart::mois_versement`), avec la paie refaite qu'il rectifie. Ce que l'etat des virements
 /// de `mois` verse en plus de ses paies (`documents::etats_paie::etat_des_virements`) : le bulletin rectificatif le dit
 /// « versé avec la paie » de ce mois. Un mois d'avant dont aucune paie n'est rectifiee, ou dont la DSN se refait encore
-/// (son rectificatif remplace le bulletin parti, sans ecart), n'en porte aucun.
-pub(crate) fn ecarts_verses_avec(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<(Paie, documents::bulletin::Ecart)>> {
+/// (son rectificatif remplace le bulletin parti, sans ecart), n'en porte aucun. Le chapitre refuse d'un mois qui porte des
+/// rectificatifs ne se compte pas : sa phrase le dit, a cote.
+pub(crate) fn ecarts_verses_avec(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<(Vec<(Paie, documents::bulletin::Ecart)>, Vec<String>)> {
     let mut out = Vec::new();
+    let mut en_attente = Vec::new();
     for avant in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m < mois) {
         let garder = lus_pour(ctx, avant, &[]);
         let ecrits = engagement::etats::numeros_des_documents(ctx, avant, departs, &garder)?;
@@ -888,6 +890,9 @@ pub(crate) fn ecarts_verses_avec(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             continue;
         }
         let Some((_, paies)) = engagement::etats::validees_du_mois_parmi(ctx, compagnie, avant, departs, &garder)? else { continue };
+        if let Some((_, _, de_cote)) = engagement::etats::validees_du_mois_et_de_cote(ctx, compagnie, avant, departs)? {
+            en_attente.extend(de_cote.iter().map(|d| format!("{} Son écart à reverser ne se compte pas tant qu'elle attend.", d.phrase())));
+        }
         let mut rectificatifs: Vec<(usize, documents::bulletin::Rectificatif)> = rectificatifs_du_mois(ctx, compagnie, avant, departs, &paies, &ecrits, &garder)?.into_iter().collect();
         rectificatifs.sort_by_key(|(i, _)| *i);
         for (i, r) in rectificatifs {
@@ -896,7 +901,7 @@ pub(crate) fn ecarts_verses_avec(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             out.push((apres, ecart));
         }
     }
-    Ok(out)
+    Ok((out, en_attente))
 }
 
 /// Le numero d'un bulletin dans un nom de fichier : `12/2026` -> `12-2026`.

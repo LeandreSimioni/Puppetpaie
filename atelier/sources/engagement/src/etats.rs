@@ -2811,6 +2811,23 @@ pub fn rouvrir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdS
     Ok(out)
 }
 
+/// LES CHAPITRES REFUSES SE REESSAIENT quand la compagnie ecrit ce qui leur manquait peut-etre (une fiche, un taux
+/// AT/MP) : les engagements valides de `salarie` (`None` : de tous) qui ont un chapitre ecrit refuse se rouvrent
+/// (`rouvrir`) depuis le premier. Un salarie sans refus ne se calcule pas : changer un nom ne recalcule rien.
+pub fn reessayer_les_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: Option<&IdSalarie>, departs: &Departs) -> R<()> {
+    let mut depuis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
+    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
+        let Some(s) = o.carte().salarie.clone().filter(|s| o.est_valide() && !o.est_non_actif() && !o.importe_seul() && salarie.is_none_or(|x| x == s)) else { continue };
+        if let Some((m, _)) = crate::paies::presentes(&ctx.racine, &o)?.into_iter().find(|(_, c)| c.ecrite().is_none()) {
+            depuis.entry(s).and_modify(|d| *d = (*d).min(m)).or_insert(m);
+        }
+    }
+    for (s, m) in depuis {
+        rouvrir(ctx, compagnie, &s, m, departs)?;
+    }
+    Ok(())
+}
+
 /// APRES UNE MISE A JOUR DU LOGICIEL, LE LIVRE SE ROUVRE UNE FOIS : ses regles ou son bareme ont pu changer, et une page
 /// ecrite ne se recalcule jamais a la lecture. Pour chaque salarie, ses engagements valides se rouvrent (`rouvrir`) depuis
 /// le premier mois dont les documents ne sont pas partis : le mois d'apres le dernier dont un bulletin ou une DSN est
