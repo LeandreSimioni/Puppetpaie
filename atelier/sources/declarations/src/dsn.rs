@@ -1034,7 +1034,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         }
         // Une cotisation qui porte un montant se declare sous son code (81.001) : le bareme le dit.
         if l.montant.is_some() && l.code81.is_none() {
-            return Err(socle::echec::livree(&droit::contexte::SOCLES, "cotisations_dsn.code81"));
+            return Err(socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn.code81"));
         }
         out.push(l);
         if unifie {
@@ -4187,7 +4187,7 @@ impl PopulationDuBordereau {
 fn code_declare(c: &Cotisation) -> R<CodeCotisation81> {
     match c.code81 {
         Some(code) => Ok(code),
-        None => Err(socle::echec::livree(&droit::contexte::SOCLES, "cotisations_dsn.code81")),
+        None => Err(socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn.code81")),
     }
 }
 

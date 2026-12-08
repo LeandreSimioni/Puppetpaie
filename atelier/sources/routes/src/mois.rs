@@ -4454,8 +4454,7 @@ struct Apercu {
 /// et porte ses conseils de saisie.
 /// L'APERCU D'UNE SAISIE DONT DES ENGAGEMENTS NE SE CALCULENT PAS ENCORE (`manques_de_la_saisie`) : les autres se
 /// calculent, et chacun de ceux-la tient sa place dans `paies` avec ce qui lui manque (`a_completer`), sans montant ;
-/// la carte qui en porte un n'a pas de total. Une saisie dont aucun refus ne se rapporte a un engagement refuse. Un mois
-/// d'une annee dont le logiciel n'a pas les taux (`droit::contexte::BaremeAbsent`) se montre : chaque carte le dit.
+/// la carte qui en porte un n'a pas de total. Une saisie dont aucun refus ne se rapporte a un engagement refuse.
 fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercu) -> R<Apercu> {
     // Les versements de rappels de contrats finis suivent les engagements a l'ecran (`engagement::etats::cartes_de_l_ecran`)
     // : les modifications en cours de chacun s'appliquent a sa carte.

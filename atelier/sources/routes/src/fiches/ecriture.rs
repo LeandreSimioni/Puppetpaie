@@ -268,14 +268,12 @@ impl SorteDeFiche for FicheEntrepriseDatee {
         t.provenance = Some(droit::fiche::ProvenanceAtmp::Saisie);
         t.notification = None;
     }
-    /// L'ORGANISATION PATRONALE SAISIE se reconnait dans le bareme de l'annee que l'ecran montre (`ctx.lue_au`), par son
-    /// sigle ou un alias de sa couche (`Pile::organisation`, la seule porte), et s'ecrit par sa cle ; une organisation que
-    /// ce bareme ne couvre pas est la faute de sa case. La liste est celle du socle que ce bareme reprend
-    /// (`Contexte::socle_repris` : celui que la surcouche de la compagnie nomme, sinon le socle livre de l'annee), lu sans
-    /// le taux AT/MP : une compagnie dit son organisation avant son taux, et une annee sans socle livre lit celui que sa
-    /// surcouche reprend. Une case qui ne change pas ne se relit pas ici (`avant` : la fiche que l'ecran a montree ; a la
-    /// verification, vide : toute case se relit). Une annee dont le logiciel n'a pas le bareme (`droit::contexte::BaremeAbsent`,
-    /// que `socle_repris` rend a part) : la faute de la case, avec les autres ; tout le reste remonte entier.
+    /// L'ORGANISATION PATRONALE SAISIE se reconnait dans le bareme en vigueur au jour que l'ecran montre (`ctx.lue_au`,
+    /// `Contexte::socle_au`), par son sigle ou un alias de sa couche (`Pile::organisation`, la seule porte), et s'ecrit
+    /// par sa cle ; une organisation que ce bareme ne couvre pas est la faute de sa case. Une case qui ne change pas ne se
+    /// relit pas ici (`avant` : la fiche que l'ecran a montree ; a la verification, vide : toute case se relit). Un jour
+    /// qui precede le bareme livre (`droit::contexte::AvantLeBareme`, que `socle_au` rend a part) : la faute de la case,
+    /// avec les autres ; tout le reste remonte entier.
     ///
     /// L'ANNEXE DE LA CONVENTION SAISIE est une de celles de la convention de la structure (`Table::annexes_de`, les
     /// choix que la fiche offre) : une autre est la faute de sa case. Comme l'organisation, elle ne se relit que si elle

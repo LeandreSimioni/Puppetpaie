@@ -60,9 +60,9 @@ pub fn relever(sources: &Path, donnees: &Path, telecharger: &dyn Fn(&str) -> R<V
         let o = telecharger(&url).map_err(|e| e.reformuler(|p| format!("{} : {}", url, p)))?;
         textes.push(String::from_utf8(o).map_err(|_| refus!("{} : le CSV n'est pas en UTF-8.", url))?);
     }
-    // Ce qui se livre : ce qu'une paie peut lire, depuis le premier jour de la plus ancienne annee dont un bareme est
-    // livre (un mois sans bareme ne se calcule pas).
-    let depuis = premier_jour_calculable(donnees)?;
+    // Ce qui se livre : ce qu'une paie peut lire, depuis le premier jour que le bareme livre couvre (avant, aucune paie ne
+    // se calcule).
+    let depuis = droit::forme_bareme::premier_jour_du_bareme()?;
     let livres: Vec<String> =
         JEUX.iter().zip(&textes).map(|((_, _, _, cles), t)| droit::missions::pour_les_paies(t, cles, &depuis)).collect::<Result<_, _>>()?;
     let (lieux, taux) = droit::missions::verifier(&livres[0], &livres[1])?;
@@ -80,24 +80,3 @@ pub fn relever(sources: &Path, donnees: &Path, telecharger: &dyn Fn(&str) -> R<V
     Ok(format!("Tables des missions relevées le {} : {} lieux, {} taux de chancellerie.", jour.jj_mm_aaaa(), lieux, taux))
 }
 
-/// Le 1er janvier de la plus ancienne annee dont `<donnees>/baremes/` livre le bareme (`AAAA.json`) : avant, aucune paie
-/// ne se calcule (`droit::contexte`, le socle du bareme de l'annee).
-fn premier_jour_calculable(donnees: &Path) -> R<socle::date::Jour> {
-    let dossier = donnees.join("baremes");
-    let lus = std::fs::read_dir(&dossier).map_err(|e| socle::echec::du_disque(&dossier, &e))?;
-    let mut ans = Vec::new();
-    for e in lus {
-        let nom = e.map_err(|e| socle::echec::du_disque(&dossier, &e))?.file_name();
-        if let Some(an) = nom.to_str().and_then(|n| n.strip_suffix(".json")) {
-            match socle::piece::Zone::lue(an, socle::piece::format::AnneeEnChiffres).valeur() {
-                Some(annee) => ans.push(annee?),
-                None => return Err(refus!("{} : {}.json n'est pas un barème d'une année.", dossier.display(), an)),
-            }
-        }
-    }
-    let an = ans
-        .into_iter()
-        .min()
-        .ok_or_else(|| refus!("{} : aucun barème livré, la première année calculable ne se lit pas.", dossier.display()))?;
-    Ok(an.premier_jour())
-}

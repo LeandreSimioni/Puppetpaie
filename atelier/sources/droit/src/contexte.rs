@@ -27,8 +27,8 @@ use socle::texte::cle_recherche;
 /// Le dossier des gabarits de la compagnie (son identite : `gabarits/identite/`), sous sa racine.
 pub const GABARITS: NomDeFichier = NomDeFichier::du_moteur("gabarits");
 
-/// Le dossier des socles livres, une annee par fichier (`<annee>.json`), sous `donnees/`.
-pub const SOCLES: CheminRelatif = CheminRelatif::du_moteur("baremes");
+/// Le bareme livre, une suite de valeurs datees (`forme_bareme::datee::suite`), sous `donnees/`.
+pub const BAREME: CheminRelatif = CheminRelatif::du_moteur("bareme.json");
 
 // ------------------------------------------------------------ les petits outils
 

@@ -709,8 +709,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
         let i = bloc.iter().position(|(k, v)| k == type_ && v == code).unwrap_or_else(|| panic!("aucun {} {} dans {:?}", type_, code, bloc));
         en_texte(&bloc[i..].iter().find(|(k, _)| k == rubrique).unwrap().1).unwrap()
     };
-    let bareme: Value = serde_json::from_slice(&std::fs::read(outils::code_livre().join("baremes/2026.json")).unwrap()).unwrap();
-    let abattement: Coefficient = en_texte(&bareme["abattement_csg"].to_string()).unwrap();
+    let abattement: Coefficient = droit::contexte::socle_livre_au(&le_mois("2026-02").premier_jour()).unwrap().unwrap().abattement_csg;
     let base_78 = |code: &str| apres("S21.G00.78.001", code, "S21.G00.78.004");
     let assiette = (base_78("04") + base_78("03") * (Coefficient::UN - abattement)).au_centime();
     let base_91 = bloc.iter().skip_while(|(k, v)| !(k == "S21.G00.78.001" && v == "03")).skip(1).take_while(|(k, _)| k != "S21.G00.78.001").any(|(k, v)| k == "S21.G00.79.001" && v == "91");
