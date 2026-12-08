@@ -14,7 +14,7 @@ use droit::catalogue::{code_54, HorsAssiette, Unite};
 use droit::contexte::{Contexte, IdSalarie};
 use socle::date::{Jour, Periode};
 use socle::texte::euros;
-use droit::emplois::{emploi_de, EmploiEcrit, EmploiEngagement};
+use droit::emplois::emploi_de;
 use crate::{Avis, Engagement, LignePaie};
 use crate::variables::VariablesDUnePaie;
 use crate::paie_ecrite::{Cle, FormeDePaie};
@@ -1566,15 +1566,10 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
     }
     .ok_or_else(|| socle::fichiers::absent("debut"))?;
     let cle = e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
-    // Le metier de la paie, par le meme chemin (`SalarieDuContrat::metier_de_la_paie`) : celui que la carte choisit ; la
-    // fiche porte le code qu'il declare, sauf celui que la carte ecrit a la main, comme l'engagement le resout.
+    // Le metier de la paie, par le meme chemin (`SalarieDuContrat::metier_de_la_paie`) : celui que la carte choisit ; son
+    // emploi, celui que l'engagement resout (`emploi_de_la_carte`), passe avant la fiche.
     let metier = e.metier_lu(&ctx.lu)?;
-    let code_emploi_ft = match (e.emploi.as_ref().and_then(|x| x.code_emploi_ft.clone()), &metier) {
-        (Some(c), _) => Some(c),
-        (None, Some(m)) => Some(m.code_emploi_ft()),
-        (None, None) => None,
-    };
-    let emploi = EmploiEngagement { ecrit: EmploiEcrit { code_emploi_ft, ..Default::default() }, emploi_affichage: None };
+    let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
     let fiche = convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(emploi_de(&ctx.salarie_au(cle, fin)?, &emploi)?, metier));
     droit::caisse_conges::affilie(&nat, &fiche, &contrat)
 }

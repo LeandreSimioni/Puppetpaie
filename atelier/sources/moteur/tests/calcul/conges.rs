@@ -17,10 +17,11 @@ struct EnNombre(#[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::
 
 /// LE SOLDE D'UN CDD PAYE AU MOIS, CALCULE AVANT SON MOIS : un permanent en CDD de droit commun du 1er au 31 mars, sans
 /// conges a la reprise ni caisse des Conges Spectacles (un emploi permanent, `droit::caisse_conges::personnel_du_spectacle`),
-/// valide en janvier ; un geste de janvier calcule mars. Son indemnite compensatrice (C. trav. L. 3141-28,
-/// `atelier/reference/sources/code-du-travail/articles-20261102.md`) cherche le premier mois paye ici avant mars, puis ne
-/// lit au mois meme que les paies ecrites (`conges::compte_sans_la_reprise`) : la paie de mars ne se recalcule pas pour
-/// elle-meme, et la pile ne deborde plus.
+/// valide en janvier ; un geste de janvier calcule mars. L'emploi est celui du metier de sa carte, que sa fiche (un
+/// technicien du spectacle) ne porte pas : le solde le prend a l'engagement (`emploi_de_la_carte`). Son indemnite
+/// compensatrice (C. trav. L. 3141-28, `atelier/reference/sources/code-du-travail/articles-20261102.md`) ne trouve aucun
+/// mois paye au mois avant mars (`Avant::premier` vide) : elle ne lit au mois meme que les paies ecrites
+/// (`conges::compte_sans_la_reprise`), la paie de mars ne se recalcule pas pour elle-meme, et la pile ne deborde plus.
 #[test]
 fn le_solde_d_un_cdd_au_mois_valide_avant_son_mois() {
     use crate::outils::rejeu::{rejouer_dossier, scenario};
@@ -33,13 +34,8 @@ fn le_solde_d_un_cdd_au_mois_valide_avant_son_mois() {
     let gestes: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
     std::fs::write(sc.join("gestes.jsonl"), gestes.join("\n") + "\n").unwrap();
     let (_, c) = rejouer_dossier(&sc, &d);
-    // Son emploi, permanent : la fiche le declare comme la DSN (S21.G00.40.005, 999SPT) et le nomme par son emploi
-    // (`droit::emplois::controler_fiche`), celui que le metier de sa carte porte au catalogue.
     let fiche = json!({"nom": "salarie", "cle": "CRAIG", "confirme": true, "changements": [{"case": "poste_depuis", "valeur": "2026-03-01"},
-        {"case": "jours_travailles", "valeur": ["lundi", "mardi", "mercredi", "jeudi", "vendredi"]},
-        {"case": "code_emploi_ft", "valeur": "999SPT"}, {"case": "emploi", "valeur": "DIRECTEUR ADMINISTRATIF ET FINANCIER"},
-        {"case": "emploi_affichage", "valeur": "Directeur administratif et financier"}, {"case": "pcs_ese", "valeur": "373d"},
-        {"case": "statut_conventionnel", "valeur": "04"}]});
+        {"case": "jours_travailles", "valeur": ["lundi", "mardi", "mercredi", "jeudi", "vendredi"]}]});
     reussi(&route(&c, "enregistrer-fiche", fiche, "2026-01-20"));
     let cdd = json!({"salarie": "CRAIG", "nature": "cdd", "debut": "2026-03-01", "fin": "2026-03-31", "salaire_mensuel": 4500,
         "quotite_contrat": nombre("151.67"), "metier": "CAT-DIRECTEUR-ADMINISTRATIF-FINANCIER", "motif_recours": "02"});
