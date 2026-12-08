@@ -1692,16 +1692,18 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | clé de totalisation | `CleDeTotalisation` | `droit/src/code_cotisation.rs` |
 | assiette | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
 | barème | `droit::forme_bareme::Pile` | `droit/src/forme_bareme.rs` |
-| barème d'une compagnie pour une année, par époques (entre deux jours où une valeur datée du socle commence, son `depuis`, celui d'un accord tel qu'il lie la compagnie, celui du SMIC, la pile est la même ; chacune se lit une fois, la première fois qu'un jour la demande, et un jour lit la sienne sans rien calculer ; ses variables : la fiche Employeur avec laquelle il s'empile, la surcouche et le socle qu'elle reprend, les effectifs, le taux AT/MP qu'une pièce atteste ; gardé d'un geste à l'autre tant qu'elles ne changent pas, `Contexte::epoques`) | `droit::contexte::EpoquesDuBareme` | `droit/src/contexte.rs` |
+| barème d'une compagnie pour une année, par époques (entre deux jours où une valeur datée du socle commence, son `depuis`, celui d'un accord tel qu'il lie la compagnie, celui du SMIC, la pile est la même ; chacune se lit une fois, la première fois qu'un jour la demande, et un jour lit la sienne sans rien calculer ; gardé d'un geste à l'autre tant que ses variables ne changent pas, une entrée par compagnie et par année, `Contexte::epoques`) | `droit::contexte::EpoquesDuBareme` | `droit/src/contexte.rs` |
+| variables du barème d'une compagnie pour une année (la compagnie, l'année, la fiche Employeur avec laquelle il s'empile, ses effectifs, le taux AT/MP qu'une pièce atteste, la surcouche de l'année), comparées entières : les mêmes variables font les mêmes époques | `droit::contexte::VariablesDuBareme` | `droit/src/contexte.rs` |
+| valeur datée du barème livré (elle vaut depuis son `depuis`, ou le jour où l'accord qui la porte lie la compagnie, jusqu'à la suivante de sa liste ; une case du barème, ou une valeur à l'intérieur d'une case, est la liste des siennes ; sa `source` se lit dans son type ; distincte de la valeur datée d'une fiche, `droit::fiche::Datee`, qui garde l'illisible) | `droit::forme_bareme::Datee<T>` | `droit/src/forme_bareme.rs` |
 | ce que le `Contexte` d'une compagnie a lu de son dossier (sa fiche Employeur datée, ses salariés, ses spectacles, ses effectifs, la surcouche de chaque année, et ce que chaque lecture a noté pour les affiches ; son catalogue des rubriques, `catalogues`, et ses copies, `regles` ; ses métiers créés, `metiers_crees`, le seul chemin dans un geste, que le calcul note là où il s'en sert, `CodeEmploi::metier`), lu une fois par geste par `mur::lu` et reçu tel quel par `Contexte::de`, qui n'ouvre aucun fichier | `droit::contexte::LuDeLaCompagnie` | `droit/src/contexte.rs` |
 | limites de l'année du forfait mobilités durables (la sienne, et avec la prise en charge obligatoire de l'abonnement de transport ; CGI art. 81, 19° ter, b) | `droit::forme_bareme::ForfaitMobilitesDurables` | `droit/src/forme_bareme.rs` |
 | barème kilométrique de l'administration fiscale (brochure IR, tableaux 5 à 7), une ligne par véhicule, puissance et électrique ou non, et une tranche de kilomètres de l'année avec sa formule | `droit::forme_bareme::BaremeKilometrique`, `LigneKilometrique`, `TrancheKilometrique` | `droit/src/forme_bareme.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit (son genre, sa puissance, 100 % électrique ; fait d'une fiche qui le dit entier) | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |
 | kilomètres de l'année civile d'un salarié dans la compagnie, véhicule par véhicule (le barème d'une ligne se lit sur ceux de son véhicule) | `droit::kilometrique::KilometresDeLAnnee` | `droit/src/kilometrique.rs` |
-| avant le barème (un jour que le barème livré ne couvre pas, avant son premier jour, `forme_bareme::premier_jour_du_bareme` ; aucune paie ne s'y calcule) | `droit::contexte::AvantLeBareme` | `droit/src/contexte.rs` |
-| socle lu (le barème livré, `logiciel/donnees/bareme.json`, une suite de valeurs datées par case, décodé à un jour : sa pile, et les jours où la lecture a vu une valeur datée commencer, ceux qu'elle a retenus et tous ceux qu'elle a vus, d'où se tirent les époques ; seul `lire_le_socle` le fait) | `droit::forme_bareme::SocleLu` | `droit/src/forme_bareme.rs` |
+| case sans valeur (une case exigée du barème livré dont aucune valeur n'a encore commencé au jour lu : elle ne vaut rien ce jour-là, et le calcul qui la lit refuse, en nommant la case et le jour) | `droit::contexte::SansValeur` | `droit/src/contexte.rs` |
+| socle lu (le barème livré, `logiciel/donnees/bareme.json`, une suite de valeurs datées par case, décodé à un jour, en une seule lecture stricte : sa pile, et tous les jours où la lecture a vu une valeur datée commencer, d'où se tirent les époques ; seul `lire_le_socle` le fait) | `droit::forme_bareme::SocleLu` | `droit/src/forme_bareme.rs` |
 | table des usages, table des formats qu'une version de la norme DSN nomme (`norme-dsn-base.json`), rangées dans le programme ; un nom qu'il ne range pas ne se lit pas | `declarations::norme::TableDesUsages`, `declarations::norme::TableDesFormats` | `declarations/src/norme.rs` |
-| ce que le logiciel ne livre pas pour calculer une paie (le barème de l'année, ou la couche de la convention de la compagnie, absente ou relevée sans être confirmée ; `Contexte::de_quoi_calculer` le rend à part, un refus partout ailleurs) | `droit::contexte::RienDeLivre` | `droit/src/contexte.rs` |
+| ce que le logiciel ne livre pas pour calculer une paie (une case du barème sans valeur au jour de la paie, `SansValeur`, ou la couche de la convention de la compagnie, absente ou relevée sans être confirmée ; `Contexte::de_quoi_calculer` le rend à part, un refus partout ailleurs) | `droit::contexte::RienDeLivre` | `droit/src/contexte.rs` |
 | emploi (un métier par son code ; sa fiche vient du catalogue ou de la nomenclature, `FicheDuMetier`, dont `FicheDuCatalogue` et `EmploiFt` sont les formes des fichiers ; les sept champs qu'il fait déclarer, `ChampsDuMetier` ; la PCS-ESE que la catégorie d'un niveau dit lui donne, `PcsDUneCategorie` ; un métier d'un déroulant, `MetierDuDeroulant`, une réponse) | `Metier` | `droit/src/emplois.rs` |
 | emploi d'un engagement (ce qu'un engagement dit de l'emploi qu'il fait déclarer, chaque champ seulement quand il est dit : le métier de sa carte résolu sous ce que la carte écrit à la main, ou ce qu'un bulletin importé imprime, `PaieVersee.emploi_imprime` ; et le libellé lisible de son métier, que l'engagement résout ; le reste vient de la fiche, `emploi_de` ; écrit à plat, ses sept champs) | `EmploiEngagement` | `droit/src/emplois.rs` |
 | emploi écrit (les six champs de l'emploi qu'une carte écrit à la main ou qu'un bulletin importé imprime, sans libellé lisible ; un emploi qui n'en dit aucun n'est pas écrit, sa case est vide, `EmploiEcrit::dit`. La carte le porte en une case, `engagement::saisie::Carte.emploi`, et un changement de la carte l'écrit entier, `{"case": "emploi", "valeur": {…}}` ; chacun de ses champs reste un champ de la carte, `saisie::Champ`, qu'un avenant change et retire seul ; l'import y pose l'emploi qu'un bulletin imprime, `EmploiEngagement.ecrit`) | `EmploiEcrit` | `droit/src/emplois.rs` |
@@ -2234,8 +2236,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   versements de la DSN.
 - **assiette** : ce sur quoi une cotisation se calcule.
 - **barème** : les taux d'un jour, en trois étages.
-- **avant le barème** : un jour qui précède le premier jour du barème livré (`forme_bareme::premier_jour_du_bareme`) ;
-  `Contexte::socle_au` le rend à part (`AvantLeBareme`), un refus ailleurs.
+- **case sans valeur** : une case exigée du barème livré dont aucune valeur n'a encore commencé au jour lu
+  (`SansValeur`) ; seul le calcul qui la lit refuse, en nommant la case et le jour.
 - **emploi** : ce que fait le salarié.
 - **code d'un métier** : un code de la nomenclature des emplois du spectacle de France Travail
   (`nomenclature-emplois-ft.json`), qui désigne un métier : du catalogue (`emplois-base.json`, dont chaque clé en est
@@ -2329,8 +2331,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   une saisie se range en sigle, se reconnaît (`enregistrer-fiche` et `fiche`, une seule fonction,
   `SorteDeFiche::reconnaitre`) dans le socle livré en vigueur au jour de l'écran (`Contexte::socle_au`, lu sans
   convention, surcouche ni taux AT/MP), par `Pile::organisation`, la seule porte, et s'écrit par sa clé ; une
-  organisation qu'il ne couvre pas, ou un jour qui précède le barème livré (`AvantLeBareme`, que `socle_au` rend à
-  part), est la faute de sa case ; tout autre refus remonte entier. Une
+  organisation qu'il ne couvre pas est la faute de sa case ; une case du barème sans valeur ce jour-là (`SansValeur`)
+  refuse le calcul qui la lit ; tout autre refus remonte entier. Une
   fiche écrite avant sous un alias se reconnaît de même à chaque lecture : le socle se lit avec la clé reconnue
   (`forme_bareme::lire_le_socle`), les minima la demandent à `Contexte::organisation_reconnue`, et un signataire se
   compare à elle (`minima::signataire`). Les cases du métier qu'une fiche montre
@@ -4419,8 +4421,8 @@ config/effectifs.json                   son effectif, écrit par le moteur depui
 `{depuis, valeur, source}`, la plus ancienne d'abord ; une valeur vaut de son `depuis` jusqu'au `depuis` suivant de la
 même case (une `valeur` nulle finit la case). Une case qui n'a jamais changé n'a qu'une valeur ; un bloc qui change
 d'un coup est une seule valeur datée. Lu à un jour (`forme_bareme::lire_le_socle`), chaque case donne sa valeur de ce
-jour ; les `depuis` font les époques (`EpoquesDuBareme`). Avant le premier jour que toutes les cases couvrent
-(`premier_jour_du_bareme`), rien ne se calcule (`AvantLeBareme`). La clé `socle` d'une surcouche écrite avant se lit
+jour ; les `depuis` font les époques (`EpoquesDuBareme`). Une case facultative qui n'a pas encore de valeur ce jour-là
+est vide ; une case exigée sans valeur fait refuser, ce jour-là, le calcul qui lit le barème (`SansValeur`). La clé `socle` d'une surcouche écrite avant se lit
 et ne dit rien.
 
 **Trois étages, et le deuxième est une bifurcation.** Le corps du socle porte

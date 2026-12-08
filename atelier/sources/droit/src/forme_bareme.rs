@@ -1008,6 +1008,7 @@ pub struct ReleveSante {
 
 forme! {
     pub struct NiveauSante {
+        #[serde(deserialize_with = "datee::valeur")]
         pub assure: Taux,
         pub conjoint: Taux,
         pub enfant: Taux,

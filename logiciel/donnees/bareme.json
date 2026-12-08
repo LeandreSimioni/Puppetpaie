@@ -8796,12 +8796,52 @@
           "releve_svp_sante": {
             "niveaux": {
               "1": {
-                "assure": 1.44,
+                "assure": [
+                  {
+                    "depuis": "2026-01-01",
+                    "valeur": 1.44
+                  },
+                  {
+                    "depuis": "2027-01-01",
+                    "valeur": 1.6,
+                    "source": {
+                      "idcc": "3090",
+                      "emetteur": "convention",
+                      "article": "KALIARTI000050394905",
+                      "citation": "– 1,60 % du PMSS au 1er janvier 2027 ;"
+                    }
+                  },
+                  {
+                    "depuis": "2028-01-01",
+                    "valeur": 1.75,
+                    "source": {
+                      "idcc": "3090",
+                      "emetteur": "convention",
+                      "article": "KALIARTI000050394905",
+                      "citation": "– 1,75 % du PMSS au 1er janvier 2028 ;"
+                    }
+                  }
+                ],
                 "conjoint": 1.44,
                 "enfant": 0.82
               },
               "2": {
-                "assure": 1.84,
+                "assure": [
+                  {
+                    "depuis": "2026-01-01",
+                    "valeur": 1.84
+                  },
+                  {
+                    "depuis": "2027-01-01",
+                    "valeur": 1.94,
+                    "source": {
+                      "idcc": "3090",
+                      "emetteur": "convention",
+                      "article": "KALIARTI000050394905",
+                      "citation": "– 1,94 % du PMSS au 1er janvier 2027 ;"
+                    }
+                  }
+                ],
                 "conjoint": 1.84,
                 "enfant": 1.05
               },
