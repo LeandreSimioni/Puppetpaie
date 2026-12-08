@@ -500,8 +500,10 @@ impl std::fmt::Debug for APart {
 
 /// CE QUE LE SOCLE MET A PART D'UN REFUS : le chemin d'un fichier, le fichier livre ou de la compagnie qu'il vise
 /// (relatif a sa racine : un nom, un chemin, un dossier), la cle d'une donnee, ce qui a ete lu ou ce que le systeme a
-/// dit. Ce qui n'est pas dit ne s'ecrit pas.
-#[derive(Debug, Default, Clone, serde::Serialize)]
+/// dit. Ce qui n'est pas dit ne s'ecrit pas. Il se relit avec le refus d'un chapitre qui le garde
+/// (`engagement::paies::RefusDuChapitre`).
+#[derive(Debug, Default, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Lieu {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub chemin: Option<String>,

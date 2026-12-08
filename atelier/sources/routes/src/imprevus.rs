@@ -949,24 +949,22 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 
 /// APRES L'ECRITURE D'UN IMPREVU : les engagements du salarie qui ont une paie ecrite d'un mois que l'imprevu touche
 /// (`range_le` : le jour qui le range dans le magasin, `imprevus::jour_de_rangement`, que la charge dit ; ce mois-la et
-/// les suivants) se revalident (`engagement::etats::apres_un_imprevu`) ; une paie partie qui change suit le chemin de
-/// toute correction d'un mois parti, et la phrase dit ce qu'il entraine, avec les mots de « Modifier l'engagement »
-/// (`crate::engagement::ce_que_le_changement_entraine`). Une paie qui attend se dit partie ou non, telle qu'elle est.
+/// les suivants) se revalident (`engagement::etats::rouvrir`) ; une paie partie qui change suit le chemin de toute
+/// correction d'un mois parti, et la phrase dit ce qu'il entraine, avec les mots de « Modifier l'engagement »
+/// (`crate::engagement::ce_que_le_changement_entraine`). Un chapitre qui ne se calcule pas s'ecrit refuse, et la carte de
+/// son mois le dit.
 fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &SalarieDesigne, range_le: Jour, phrase: &mut Phrase) -> R<()> {
-    use engagement::etats::Revalidation;
     let cle = cle_du_nom(ctx, salarie)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let mut dit = Vec::new();
-    for x in engagement::etats::apres_un_imprevu(ctx, compagnie, &cle, Mois::du_jour(&range_le), &departs)? {
-        match x {
-            Revalidation::Changee(v) => {
-                let lignes = crate::engagement::ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
-                if !lignes.is_empty() {
-                    dit.push(format!("La paie partie change : {}.", lignes.join(", ")));
-                }
-            }
-            Revalidation::Attend(_, partie, refus) => {
-                dit.push(format!("{} : {}", if partie.is_some() { "La paie partie attend" } else { "La paie attend" }, refus.phrase))
+    for v in engagement::etats::rouvrir(ctx, compagnie, &cle, Mois::du_jour(&range_le), &departs)? {
+        let lignes = crate::engagement::ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
+        if !lignes.is_empty() {
+            dit.push(format!("La paie partie change : {}.", lignes.join(", ")));
+        }
+        for c in engagement::paies::presentes(&ctx.racine, v.objet())?.range(Mois::du_jour(&range_le)..).map(|(_, c)| c) {
+            if let Err(refus) = c.page() {
+                dit.push(format!("La paie attend : {}", refus.phrase));
             }
         }
     }

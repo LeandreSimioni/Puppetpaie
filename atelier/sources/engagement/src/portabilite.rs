@@ -57,7 +57,7 @@ pub fn de(ctx: &Contexte, p: &Paie, numero: &crate::numeros::NumeroContrat, fin:
     // Les garanties : ce que la paie qui finit cotise, et chaque paie de l'engagement avant elle.
     let mut ids: Vec<IdDeCotisation> = p.lignes.iter().map(|l| l.id.clone()).collect();
     for o in siens.iter().filter(|o| o.carte().numero.as_ref() == Some(numero)) {
-        for paie in crate::paies::presentes(racine, o)?.into_values() {
+        for paie in crate::paies::presentes(racine, o)?.into_values().filter_map(|c| c.ecrite().cloned()) {
             ids.extend(paie.paie.lignes.into_iter().map(|l| l.id));
         }
     }
