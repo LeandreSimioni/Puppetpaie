@@ -465,11 +465,19 @@ fn deposer<T>(
         let (fichier, preparation) = match apres_les_bilans.take() {
             Some(prepare) => prepare,
             None => match escalier.marche(|ctx| {
+                // CE QUE LA DESIGNATION ECRIT (les paies et les numeros des bulletins qui manquaient a la DSN du mois)
+                // se tient dans le brouillon de la marche, pose une fois la lettre ecrite : un refus de la designation
+                // ou de la lettre n'ecrit aucune paie.
+                let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
                 let fichier = match designe.take() {
                     Some(f) => f,
                     None => designer(ctx)?,
                 };
-                match ecrire_la_lettre(ctx, &fichier, tapee.as_ref().or(preuve))? {
+                let lettre = ecrire_la_lettre(ctx, &fichier, tapee.as_ref().or(preuve))?;
+                if let Some(b) = brouillon {
+                    b.ecrire()?;
+                }
+                match lettre {
                     Preparation::Lettre(p) if p.au_guichet.is_none() => {
                         let finir = finir.take().ok_or_else(sans_suite)?;
                         Ok(TourDuDepot::Fini(finir(&Escalier::Tenue(ctx), fichier, p, tapee.take())))

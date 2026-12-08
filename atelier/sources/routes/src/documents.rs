@@ -891,6 +891,9 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         return Err(refus("Aucun salarié coché. Rien n'est imprimé."));
     }
     let choix = choisir(ctx, compagnie, mois, &paies)?;
+    // Les paies que la fabrication ecrit, et leurs numeros, se tiennent dans le brouillon du geste, pose une fois ses
+    // refus passes : un refus n'ecrit aucune paie.
+    let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
     let documents = crate::gestes::depart::fabriquer_documents(ctx, compagnie, mois, &cles, qui)?;
     let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?;
     let etiq = c.mois.etiquette();
@@ -920,6 +923,9 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let nom_impression = NomDeFichier::du(&impression)?;
     let avertissements = documents.avertissements.clone();
     documents.engager(ctx, mois)?;
+    if let Some(b) = brouillon {
+        b.ecrire()?;
+    }
     let detail = journal::DetailDocuments { salaries, remise: documents::ModeDeRemise::Imprime, expediteur: None, durees_ms: None, partis: None, echec_a: None };
     let reponse = format!("documents de {} salarie(s) imprimes pour une remise en main propre", cles.len());
     noter(ctx, journal::Ligne::Documents(par_courriel(Some(c.mois), qui, true, "", &reponse, detail, Some(versions))))?;
