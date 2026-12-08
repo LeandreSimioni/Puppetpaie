@@ -1043,8 +1043,7 @@ impl PaieDuMois {
 
 /// CE QUE LE GESTE A LU D'UN MOIS DU SALARIE `salarie` (la cle de sa fiche), SANS RELIRE AUCUNE PAIE (`lu_du_mois`) : la
 /// saisie du mois et les engagements valides du salarie (`engagements_valides_du_mois`, sous la validation en cours),
-/// dans l'ordre de l'ecran, chacun avec sa paie ecrite -- ou, pour un chapitre sans page de l'ancienne forme (`Valide::sans_page`), celle qui se
-/// calcule ici sans s'ecrire (`ecrite`) ; ses versements de rappels valides, chacun avec le contrat fini qui le porte ;
+/// dans l'ordre de l'ecran, chacun avec sa paie ecrite, ou son refus (`ecrite`) ; ses versements de rappels valides, chacun avec le contrat fini qui le porte ;
 /// ses paies reprises d'un ancien logiciel. Un engagement en saisie n'y est pas : ce qui n'est pas valide n'est pas paye.
 /// Pendant une validation, les mois que son engagement a deja calcules s'y lisent comme ecrits (`EnValidation`). Chaque
 /// part garde son refus a elle. S'en tire le passe du mois (`passe_du_mois`).
@@ -1059,10 +1058,10 @@ pub(crate) struct LuDUnMois {
 }
 
 /// La saisie d'un mois, quand il en a une, et les engagements valides du salarie qu'on y lit, avec leur rang et leur paie,
-/// ecrite ou calculee (`engagements_valides_du_mois`, `ecrite`).
+/// ecrite, ou son refus (`engagements_valides_du_mois`, `ecrite`).
 type Engagements = (Option<Arc<crate::saisie::VueDuMois>>, Vec<(RangDansLeMois, Valide, R<Arc<PaieEcrite>>)>);
 
-/// Ce qu'une lecture retient (`LuDUnMois::retenus`) : ses engagements valides avec leur paie, ecrite ou calculee, puis
+/// Ce qu'une lecture retient (`LuDUnMois::retenus`) : ses engagements valides avec leur paie ecrite, puis
 /// ses versements.
 type Retenus = (Vec<(RangDansLeMois, Valide, Arc<PaieEcrite>)>, Vec<(Objet, crate::rappel::VersementDeRappels)>);
 
@@ -1200,7 +1199,7 @@ impl LuDUnMois {
 
     /// CE QU'UNE LECTURE RETIENT, choisi sans relecture : ses versements que `versements` garde, quand elle en lit
     /// (chacun avec son contrat ; un contrat qui ne se lit pas refuse), et ses engagements valides que `garder` garde, sur
-    /// ce que la feuille et la paie, ecrite ou calculee, disent (un engagement que `garder` ecarte ne refuse rien) ; un engagement
+    /// ce que la feuille et la paie ecrite (ou son refus) disent (un engagement que `garder` ecarte ne refuse rien) ; un engagement
     /// retenu dont la paie ne se lit ni ne se calcule refuse.
     fn retenus(&self, garder: &dyn Fn(&Valide, &R<Arc<PaieEcrite>>) -> R<bool>, versements: Option<&dyn Fn(&Objet) -> R<bool>>) -> R<Retenus> {
         let mut gardes = Vec::new();
