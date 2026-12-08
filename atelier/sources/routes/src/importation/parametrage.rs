@@ -207,7 +207,7 @@ pub(crate) fn parametrer(ctx: &Contexte) -> Vec<String> {
 /// stock, le dossier des copies) est une panne : elle remonte.
 pub(crate) fn ce_que_l_import_a_repris(ctx: &Contexte) -> socle::echec::R<declarations::demarrage::CeQueLImportARepris> {
     use declarations::demarrage::CeQueLImportARepris;
-    let importes = engagement::importe::tous(&ctx.racine)?;
+    let importes = engagement::importe::tous(&ctx.lu)?;
     if importes.is_empty() {
         return Ok(CeQueLImportARepris::Rien);
     }

@@ -532,7 +532,7 @@ pub fn deposer_dsn<T>(
 /// l'aller a ranges ; aucun, ils se cherchent ici.
 #[allow(clippy::too_many_arguments)]
 fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str, bilans: Option<crate::gestes::releve::RelevePosee>) -> R<Preparation> {
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dsn)?;
     if mode == Mode::Reel && environnement != EnvironnementNetEntreprises::Production {
@@ -815,7 +815,7 @@ fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preu
             return puis(Ok(ctx), &fichier, fait).map(Ensuite::Fait);
         };
         let embauches = &dpae.detail.embauches;
-        let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+        let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
         let paies = paies_des_embauches(ctx, compagnie, fait.mois, embauches);
         let demandes = preparer_les_demandes(ctx, fait.mois, paies, mode, meme, qui.to_string(), contournement.to_string(), AVEC_LA_DPAE);
         if demandes.restantes.is_empty() {
@@ -836,7 +836,7 @@ fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preu
 /// POSTER UNE DPAE, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue au guichet, des que ses
 /// embauches sont lues (`DeclarationAuGuichet::Dpae`) (`deposer_dpae`).
 fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, contournement: &str) -> R<Preparation> {
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dpae)?;
     let chemin = fichier.to_path_buf();
@@ -945,7 +945,7 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<engagement::calcul::Paie>>, mode: Mode, preuve: Option<Preuve>, qui: String, contournement: String, avec: &'static str) -> Demandes {
     use compagnie::amorcage_demande as ad;
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let en = en_test(mode);
     let racine = ctx.racine.clone();
     let mut s = Demandes { racine, mois, mode, preuve, qui, contournement, avec, en, dit: Vec::new(), restantes: Vec::new(), releve: false, parties: Vec::new(), en_attente: Vec::new() };
@@ -1251,7 +1251,7 @@ pub(crate) fn paies_a_venir_du_salarie(ctx: &Contexte, compagnie: &VariablesDeLa
     let present = engagement::etats::mois_present(ctx);
     let sien = |v: &engagement::etats::Valide| v.objet().brut.saisie.carte.salarie.as_ref() == Some(salarie);
     let mut paies = Vec::new();
-    for mois in engagement::stock::mois_saisis(&ctx.racine)?.into_iter().filter(|m| *m >= present) {
+    for mois in engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m >= present) {
         let saisie = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &sien)?;
         let engagements = saisie.map(|(data, _)| engagement::engagements_de_la_saisie(ctx, compagnie, &data)).transpose()?;
         for e in engagements.into_iter().flatten().filter(|e| e.salarie == *salarie) {

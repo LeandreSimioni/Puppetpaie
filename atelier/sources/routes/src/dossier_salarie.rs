@@ -454,7 +454,7 @@ fn paie_du_contrat_entier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p:
     let mut manquants: Vec<Mois> = Vec::new();
     // Un contrat commence dans l'ancien logiciel : ses mois d'avant sont ceux que l'engagement importe a verses.
     let cherche = engagement::saisie::Carte { salarie: Some(p.salarie.id.clone()), debut: Some(eng.contrat().debut()), numero: eng.numero.clone(), ..Default::default() };
-    let importe = engagement::importe::continue_par(&ctx.racine, &cherche).map_err(|e| e.reclasser(Classe::Illisible))?;
+    let importe = engagement::importe::continue_par(&ctx.lu, &cherche).map_err(|e| e.reclasser(Classe::Illisible))?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs).map_err(|e| e.reclasser(Classe::Illisible))?;
     let plafonne = engagement::calcul::plafond_conges_spectacles(ctx, p.spectacle.as_ref(), &p.salarie)?.is_some();
     let regles = ctx.lu.regles()?;
@@ -508,7 +508,7 @@ fn rappels_d_un_autre_contrat(
         if o.carte().salarie.as_ref() != Some(cle) || o.carte().numero.as_ref() == Some(numero) || e.valide().is_none() {
             continue;
         }
-        match e.paie_ecrite(mois)? {
+        match e.paie_ecrite(&ctx.racine, mois)? {
             Some(pe) => mp.avec_les_rappels_d_un_autre_contrat(&pe.paie.rappels, numero)?,
             None => tout_lu = false,
         }
@@ -655,7 +655,7 @@ fn mois_puppetpaie(
             // Les contrats ecrits de ce salarie (`engagement::contrat_a_signer`), quelle que soit leur nature.
             let (mut a_lui, mut sans): (Vec<Paie>, usize) = (Vec::new(), 0);
             for p in indices.iter().map(|i| &source[*i]).filter(|p| cle_de(p) == *cle) {
-                if !engagement::contrat_a_signer(&ctx.racine, &p.engagement)? {
+                if !engagement::contrat_a_signer(&ctx.lu, &p.engagement)? {
                     continue;
                 }
                 match p.engagement.numero.as_ref() {
@@ -773,7 +773,7 @@ fn mois_puppetpaie(
             // Le contrat signe hors du logiciel (`engagement::signe_ailleurs`) : le PDF que la compagnie a depose dans son
             // dossier (`signature::contrat_signe_depose`), une fois sur la periode.
             for p in siennes.iter().map(|i| &paies[*i]).filter(|p| cle_de(p) == *cle) {
-                if !engagement::signe_ailleurs(&ctx.racine, &p.engagement)? {
+                if !engagement::signe_ailleurs(&ctx.lu, &p.engagement)? {
                     continue;
                 }
                 for f in crate::gestes::signature::contrat_signe_depose(&ctx.racine, cle, p.engagement.contrat().debut())? {
@@ -847,7 +847,7 @@ fn sans_accents(t: &str) -> String {
 /// signes. Ils vont dans le ZIP, pas dans un PDF.
 fn signatures(ctx: &Contexte, cle: &IdSalarie, p: &PeriodeDemandee) -> R<Vec<PathBuf>> {
     let mut out = Vec::new();
-    for mois in engagement::stock::mois_saisis(&ctx.racine)? {
+    for mois in engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))? {
         if !p.contient(mois) {
             continue;
         }
@@ -863,7 +863,7 @@ fn signatures(ctx: &Contexte, cle: &IdSalarie, p: &PeriodeDemandee) -> R<Vec<Pat
 /// sa copie dans `historique/bulletins/` et la page) : rattachees par la cle du salarie, datees du debut de la paie,
 /// dans la periode par le mois de la paie. Une copie qui manque se dit ; rien d'autre ne se devine.
 fn pages_importees(ctx: &Contexte, cles: &HashSet<IdSalarie>, p: &PeriodeDemandee, d: &mut Dossier) -> R<Vec<Page>> {
-    let lignes = engagement::importe::paies_lues(&ctx.racine)?;
+    let lignes = engagement::importe::paies_lues(&ctx.lu)?;
     let dossier = import::mois::dossier_des_bulletins(&ctx.racine);
     let (mut pages, mut manquent): (Vec<Page>, Vec<NomDeFichier>) = (Vec::new(), Vec::new());
     for x in lignes {
@@ -1179,8 +1179,8 @@ pub(crate) fn construire(ctx: &Contexte, demande: &DemandeDeDossier) -> R<Dossie
     let mut pages: Vec<Page> = Vec::new();
     let mut contrats_vus: HashSet<(IdSalarie, NumeroContrat)> = HashSet::new();
     let mut attente: HashMap<socle::mois::Annee, engagement::numeros::NumeroDeBulletin> = HashMap::new();
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
-    for m in engagement::stock::mois_saisis(&ctx.racine)? {
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    for m in engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))? {
         if p.contient(m) {
             pages.extend(mois_puppetpaie(ctx, compagnie, m, &ensemble_cles, &ensemble_cats, tmp, &mut d, &aujourdhui, &mut contrats_vus, &mut attente)?);
         }

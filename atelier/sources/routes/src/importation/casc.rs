@@ -53,7 +53,7 @@ struct Versee {
 /// geste qui le donne (`engagement::importe::OU_DONNER_LE_BRUT`).
 fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
     let mut out = Vec::new();
-    for i in engagement::importe::du_mois(&ctx.racine, mois)? {
+    for i in engagement::importe::du_mois(&ctx.lu, mois)? {
         let Some(p) = i.paies_lues()?.into_iter().find(|p| p.mois == mois && !p.paie.contrat.d_un_bulletin()) else { continue };
         let cle = &p.salarie;
         // Le brut que ses pieces disent, sinon celui que la compagnie a dit (`PaieVersee::brut_lu`) ; sans lui, la masse
@@ -269,7 +269,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     let eff = ctx.effectif().map_err(|e| e.reclasser(Classe::Refuse))?;
     let faits = declarations::casc::mois_regularises(ctx).map_err(|m| m.reclasser(Classe::Disque))?;
     let depuis = base.depuis;
-    let mut candidats: Vec<Mois> = import::mois::mois_importes(&ctx.racine)?.into_iter().filter(|m| *m >= depuis && !faits.contains(m)).collect();
+    let mut candidats: Vec<Mois> = import::mois::mois_importes(&ctx.lu)?.into_iter().filter(|m| *m >= depuis && !faits.contains(m)).collect();
     let annee_de = |m: &Mois| m.annee();
     if let Some(m) = d.mois {
         candidats.retain(|x| m == *x);

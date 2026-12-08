@@ -286,7 +286,7 @@ fn paies_des_mois(
     ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, departs: &engagement::departs::Departs,
 ) -> R<(Vec<(Mois, Vec<engagement::etats::PaieDuMois>)>, Vec<engagement::etats::PaieDeCote>)> {
     let (mut out, mut sans, mut non_rangees) = (Vec::new(), Vec::new(), Vec::new());
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for &m in &p.mois {
         let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, compagnie, m, departs).map_err(|e| e.reclasser(Classe::Refuse))?;
         avert.extend(a_dire.iter().map(engagement::etats::PaieDeCote::phrase));
@@ -329,7 +329,7 @@ fn dsn_des_mois(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, dsn_du_moi
     // Un mois dont la DSN ne se fait pas (une case que la compagnie n'a pas dite) ne coupe pas l'etat : il est dit, les
     // autres mois se rendent ; une panne remonte.
     let mut a_dire: Vec<String> = Vec::new();
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for &m in p.mois.iter().filter(|m| !importes.contains(m)) {
         let (mut une, mut refusee) = (false, false);
         for nic in ctx.entreprise.nics().map_err(|e| e.reclasser(Classe::Refuse))? {
@@ -640,7 +640,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut avert = Vec::new();
     // Un permanent est une nature MENSUELLE du catalogue des contrats.
     let mensuelles: Vec<String> = droit::natures::natures().map_err(|e| e.reclasser(Classe::Refuse))?.iter().filter(|n| n.mensuelle()).map(|n| n.libelle.clone()).collect();
-    let livre = lignes_livre(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), &p, &mut avert, &d.departs)?;
+    let livre = lignes_livre(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &p, &mut avert, &d.departs)?;
     // La masse de chaque annee ou un bulletin dit son brut, et celle de ses permanents.
     let mut par_an = cumuls_par(&livre, |l| l.brut.map(|_| l.mois.annee()));
     par_an.sort_by(|a, b| a.0.cmp(&b.0));
@@ -739,7 +739,7 @@ pub fn paritarisme_branche(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert: Vec<String> = Vec::new();
     // La masse de chaque annee ou un bulletin dit son brut : la somme de ses bruts.
-    let livre = lignes_livre(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), &p, &mut avert, &d.departs)?;
+    let livre = lignes_livre(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &p, &mut avert, &d.departs)?;
     let mut par_an = cumuls_par(&livre, |l| l.brut.map(|_| l.mois.annee()));
     par_an.sort_by(|a, b| a.0.cmp(&b.0));
     let mut lignes = Vec::new();

@@ -635,10 +635,10 @@ fn refaire_le_mois(o: &Options, ctx: &Contexte, mois: Mois, empreinte: Empreinte
     // L'APERCU : ce que la page demande des qu'un mois s'affiche (`calculerApercu`), sur la saisie qu'elle vient de lire
     // sans modification en cours (le mois enregistre : la page envoie `modifications: []`, le garde n'en dit aucune, c'est
     // la meme charge), quand le mois a une saisie ; la page ne le redemande que quand on modifie la saisie.
-    if engagement::stock::a_une_saisie(&ctx.racine, mois)? || !engagement::paies::versements_du_mois(&ctx.racine, mois)?.is_empty() {
+    if engagement::stock::Stock::du_dossier(&ctx.lu)?.a_une_saisie(mois)? || !engagement::paies::versements_du_mois(&ctx.racine, mois)?.is_empty() {
         lectures.push((Route::Apercu, lecture(o, Route::Apercu, &charge)));
     }
-    let etats = crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.racine), mois)?;
+    let etats = crate::etapes::les_deux_etats(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois)?;
     let par_engagement = Rendu::de(&etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::aucun())?)?;
     Ok(EtatDuMois { mois, empreinte, etats, par_engagement, lectures })
 }
@@ -652,7 +652,7 @@ fn refaire_l_ouverture(o: &Options, ctx: &Contexte, empreinte: Empreinte) -> R<E
         lectures.insert(route.nom().to_string(), lecture(o, route, &c));
     }
     crate::brancher();
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let (rappels, pour_demarrer) = {
         // Une lecture, comme une route servie (`servir_la_route`) : la compagnie lue une fois.
         let _geste = socle::forme::geste();
@@ -762,13 +762,13 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::EtatParEngagement => {
             let ChargeMois { mois } = charge.lire()?;
-            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.racine), mois)?;
+            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois)?;
             let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
             en_json(par)
         }
         Route::EtatDuMois => {
             let ChargeMois { mois } = charge.lire()?;
-            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.racine), mois)?;
+            let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois)?;
             let dit: DuMois = du_mois(&porte.ctx.racine, &etats, crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
             en_json(dit)
         }
@@ -794,8 +794,10 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
 
 /// Les mois dont l'etat se tient a jour : ceux que la saisie a touches, et le mois du jour.
 fn mois_suivis(racine: &Path) -> R<Vec<Mois>> {
-    let mut mois = engagement::stock::mois_saisis(racine)?;
-    mois.push(jour()?.mois_civil());
+    let courant = jour()?.mois_civil();
+    let lu = mur::lu(racine)?;
+    let mut mois = engagement::stock::Stock::du_dossier(&lu)?.mois_saisis(courant)?;
+    mois.push(courant);
     mois.sort();
     mois.dedup();
     Ok(mois)

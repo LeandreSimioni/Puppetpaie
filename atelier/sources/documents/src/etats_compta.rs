@@ -272,7 +272,7 @@ impl std::fmt::Display for NumeroDEcriture {
 fn ecritures_de(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, departs: &engagement::departs::Departs) -> R<(Vec<Ecriture>, Plan, String)> {
     let (plan, origine) = crate::plan_comptable::plan(ctx)?;
     let mut out = Vec::new();
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for &m in &p.mois {
         let (ecritures, non_portees) = ecritures_du_mois(ctx, compagnie, m, &plan, departs)?;
         out.extend(ecritures);
@@ -1159,7 +1159,7 @@ pub fn trop_longs(ctx: &Contexte, format: FormatDExport, departs: &engagement::d
     let mut ecr = Vec::new();
     let periode = Periode::nouvelle(ctx, None, None, true, false)?.mois;
     // Les libelles des seules ecritures fabriquees : une paie reprise qu'elles ne portent pas n'a pas de libelle ici.
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for &m in &periode {
         ecr.extend(ecritures_du_mois(ctx, compagnie, m, &plan, departs)?.0);
     }
@@ -1340,7 +1340,7 @@ fn provision_d_une_annee_importee(
     let cle_de = |p: &engagement::importe::PaieImportee| p.salarie.id.clone();
     // Les salaries dont un contrat repris court au-dela du dernier jour repris : il contient le lendemain (un contrat
     // repris commence au plus tard au dernier mois repris, qui l'atteste).
-    let continuent: BTreeSet<droit::contexte::IdSalarie> = engagement::importe::contrats_lus(&ctx.racine)
+    let continuent: BTreeSet<droit::contexte::IdSalarie> = engagement::importe::contrats_lus(&ctx.lu)
         .map_err(|x| x.reclasser(Classe::Refuse))?
         .into_iter()
         .filter(|c| c.periode.is_none_or(|p| p.contient(&lendemain)))
@@ -1659,7 +1659,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // brut) : le total est alors incomplet, et, la ou un montant se calcule (une part taxee dite), le calcul comme sa
     // conclusion le redisent.
     let mut ecartees = false;
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for m in p.mois.clone() {
         // (cle, nom du salarie, brut, assiette) de chaque paie que l'etat compte.
         let mut comptees: Vec<(String, String, Montant, Montant)> = Vec::new();

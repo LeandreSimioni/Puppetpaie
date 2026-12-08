@@ -113,7 +113,7 @@ fn demander(cadre: &Cadre, args: &Args) -> Result<ExitCode, Echec> {
                 return Ok(ExitCode::FAILURE);
             }
         },
-        None => match engagement::stock::mois_saisis(&ctx.racine)?.into_iter().last() {
+        None => match engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().last() {
             Some(m) => m,
             None => {
                 dire!("Aucun mois saisi : un signalement d'amorcage declare un contrat (bloc 40), et il n'y en a aucun.");
@@ -122,7 +122,7 @@ fn demander(cadre: &Cadre, args: &Args) -> Result<ExitCode, Echec> {
         },
     };
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let paies = declarations::dsn::contrats_du_mois(ctx, compagnie, mois, &departs)?;
     if paies.is_empty() {
         dire!("Aucun engagement valide ne touche {} : rien n'est ecrit.", mois);

@@ -30,7 +30,7 @@ fn faire(cadre: &Cadre, args: &Args) -> Result<ExitCode, Echec> {
     };
     refuser_si_pas_redirige(cadre, Organisme::Dsn, "le depot de test")?;
     // Un mois tape (`AAAA-MM`) designe la DSN du mois, comme la route (`depots::designee`) ; tout autre texte, un fichier.
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&cadre.ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&cadre.ctx.lu);
     let designee = match fichier.designe_un_mois() {
         Some(m) => routes::depots::designee(&cadre.ctx, compagnie, &routes::depots::Designation::du_mois(routes::depots::Quoi::Dsn, m))?.0,
         None => routes::depots::resoudre(&cadre.ctx.racine, std::path::Path::new(fichier.texte()))?,

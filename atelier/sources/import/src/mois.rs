@@ -31,8 +31,8 @@ use socle::grandeurs::Montant;
 use crate::proposee::A_COMPLETER;
 
 /// Les engagements importes qui touchent `mois`.
-fn importes_du_mois(racine: &Path, mois: Mois) -> R<Vec<Importe>> {
-    engagement::importe::du_mois(racine, mois)
+fn importes_du_mois(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<Vec<Importe>> {
+    engagement::importe::du_mois(lu, mois)
 }
 
 /// Un bulletin que l'ancien logiciel a fait, tel que l'import le garde : sa copie (relative a la compagnie), et le
@@ -60,9 +60,10 @@ pub fn dossier_des_bulletins(racine: &Path) -> std::path::PathBuf {
 
 /// LES BULLETINS REPRIS DE `mois` : la copie que l'import garde de chaque fichier lu (`historique/bulletins/`, le nom que
 /// porte la paie importee), un par fichier, avec le salarie qu'il paie. Un fichier qui manque ne se liste pas.
-pub fn bulletins_repris(racine: &Path, mois: Mois) -> R<Vec<BulletinRepris>> {
+pub fn bulletins_repris(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<Vec<BulletinRepris>> {
+    let racine = &lu.racine;
     let mut out: Vec<BulletinRepris> = Vec::new();
-    for p in engagement::importe::paies_lues(racine)? {
+    for p in engagement::importe::paies_lues(lu)? {
         if p.mois != mois {
             continue;
         }
@@ -77,11 +78,12 @@ pub fn bulletins_repris(racine: &Path, mois: Mois) -> R<Vec<BulletinRepris>> {
 }
 
 /// Les mois que les engagements importes touchent, qu'aucun engagement de la saisie ne touche.
-pub fn mois_importes(racine: &Path) -> R<Vec<Mois>> {
-    let mois: BTreeSet<Mois> = engagement::importe::tous(racine)?.iter().flat_map(Importe::mois).collect();
+pub fn mois_importes(lu: &droit::contexte::LuDeLaCompagnie) -> R<Vec<Mois>> {
+    let mois: BTreeSet<Mois> = engagement::importe::tous(lu)?.iter().flat_map(Importe::mois).collect();
+    let stock = engagement::stock::Stock::du_dossier(lu)?;
     let mut out = Vec::new();
     for m in mois {
-        if !engagement::stock::a_une_saisie(racine, m)? {
+        if !stock.a_une_saisie(m)? {
             out.push(m);
         }
     }
@@ -96,7 +98,7 @@ pub fn mois_importes(racine: &Path) -> R<Vec<Mois>> {
 /// `atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt`). La DSN de l'ancien logiciel ne se
 /// refait pas ici (regle 4).
 pub fn dsn_de_l_ancien_logiciel(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<Option<DsnDeLAncienLogiciel>> {
-    if engagement::importe::dsn_deposee(&ctx.racine, mois)?.is_none() {
+    if engagement::importe::dsn_deposee(&ctx.lu, mois)?.is_none() {
         return Ok(None);
     }
     let porteur = compagnie::etat_dsn::dsn_qui_porte(ctx, mois)?;
@@ -136,7 +138,7 @@ pub struct DsnDeLAncienLogiciel {
 pub fn refuser_la_dsn_de_l_ancien_logiciel(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<()> {
     let phrase = match dsn_de_l_ancien_logiciel(ctx, compagnie, mois)? {
         Some(d) => format!("{} Elle ne se refait pas ici.", d.phrase),
-        None if compagnie::etat_dsn::importe(&ctx.racine, mois)? => "mois tenu avant PuppetPaie, sa DSN est celle de l'ancien logiciel et ne se fait pas ici. Pour la garder, mettez son fichier dans le dossier d'import, puis « Importer » (Configuration › Reprendre l'historique).".to_string(),
+        None if compagnie::etat_dsn::importe(&ctx.lu, mois)? => "mois tenu avant PuppetPaie, sa DSN est celle de l'ancien logiciel et ne se fait pas ici. Pour la garder, mettez son fichier dans le dossier d'import, puis « Importer » (Configuration › Reprendre l'historique).".to_string(),
         None => return Ok(()),
     };
     Err(socle::echec::erreur(socle::echec::Classe::DsnDeLAncienLogiciel, format!("{} : {} Rien n'est écrit.", mois.libelle(Graphie::Accentuee), phrase)))
@@ -719,7 +721,7 @@ pub enum Teinte {
 /// engagements de la saisie : une carte par engagement importe, son contrat atteste et ce qui lui a ete verse ce
 /// mois-la, dans l'ordre de leur debut.
 pub fn cartes(ctx: &Contexte, mois: Mois) -> R<Vec<CarteImportee>> {
-    let importes = importes_du_mois(&ctx.racine, mois)?;
+    let importes = importes_du_mois(&ctx.lu, mois)?;
     if importes.is_empty() {
         return Ok(Vec::new());
     }
@@ -757,7 +759,7 @@ pub struct VueImportee {
 /// LE MOIS TENU AVANT, comme le panneau du mois le lit : `None` si un engagement de la saisie touche le mois ou si aucun
 /// engagement importe ne le touche.
 pub fn vue(ctx: &Contexte, mois: Mois) -> R<Option<VueImportee>> {
-    if !compagnie::etat_dsn::importe(&ctx.racine, mois)? {
+    if !compagnie::etat_dsn::importe(&ctx.lu, mois)? {
         return Ok(None);
     }
     let paies = cartes(ctx, mois)?;

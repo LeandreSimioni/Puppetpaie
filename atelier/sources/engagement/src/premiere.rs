@@ -55,7 +55,7 @@ fn saisie_engagee(o: &Objet) -> Option<&Saisie> {
 /// bulletin en garde les lignes, sans leurs jours) : elle ne dit pas qu'il a ete joue. Le spectacle se lit sur la carte
 /// du premier mois, pas dans les avenants.
 fn joue_avant(compagnie: &crate::variables::VariablesDeLaCompagnie, regles: &Regles, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
-    for o in compagnie.objets()?.iter() {
+    for o in compagnie.stock()?.objets().iter() {
         let Some(s) = saisie_engagee(o) else { continue };
         if s.carte.spectacle.as_ref() != Some(spectacle) {
             continue;

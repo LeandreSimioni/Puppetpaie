@@ -903,8 +903,9 @@ const AEM_DE_L_ANCIEN_LOGICIEL: (&str, &str) = ("AEM_", "AEM");
 
 /// `mois_connus` : les mois saisis et les mois produits, du plus recent au plus
 /// ancien -- `(mois, fichiers du dossier de sortie)`.
-pub(crate) fn mois_connus(racine: &Path) -> R<Vec<(Mois, Vec<NomDeFichier>)>> {
-    let mut vus: BTreeSet<Mois> = engagement::stock::mois_saisis(racine)?.into_iter().collect();
+pub(crate) fn mois_connus(lu: &droit::contexte::LuDeLaCompagnie, courant: Mois) -> R<Vec<(Mois, Vec<NomDeFichier>)>> {
+    let racine = &lu.racine;
+    let mut vus: BTreeSet<Mois> = engagement::stock::Stock::du_dossier(lu)?.mois_saisis(courant)?.into_iter().collect();
     vus.extend(documents::sorties_du_mois::mois_des_sorties(racine)?);
     let mut out = Vec::new();
     for mois in vus.into_iter().rev() {
@@ -1051,7 +1052,7 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
         let limite = echeance.jour;
         let en_retard = echeance.passee_au(&ctx.aujourdhui);
         // L'ETAT DE LA DSN, lu une fois (`compagnie::etat_dsn`) ; une DSN a deposer passee l'echeance est en retard.
-        let importe = compagnie::etat_dsn::importe(&ctx.racine, le_mois)?;
+        let importe = compagnie::etat_dsn::importe(&ctx.lu, le_mois)?;
         let lu = compagnie::etat_dsn::du_mois(ctx, le_mois, None)?;
         let retard = lu.etat == Etat::ADeposer && en_retard;
         let depose = lu.deposee();
@@ -1062,7 +1063,7 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
             sortes.push(mot_aem);
         }
         // Un mois tenu avant : ses bulletins sont ceux de l'ancien logiciel, que l'import garde.
-        if importe && !import::mois::bulletins_repris(&ctx.racine, le_mois)?.is_empty() {
+        if importe && !import::mois::bulletins_repris(&ctx.lu, le_mois)?.is_empty() {
             sortes.insert(0, "bulletins repris");
         }
         // LES AER DE FRANCE TRAVAIL : rangees avec les documents des salaries (`sorties/<mois>/envoi/`), pas a la
@@ -1133,9 +1134,9 @@ fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFic
 
 /// Ce que l'Historique montre de chaque mois.
 fn historique(m: &mut Moteur, ctx: &Contexte) -> R<Vec<MoisDuBilan>> {
-    let mut mois = mois_connus(&ctx.racine)?;
+    let mut mois = mois_connus(&ctx.lu, Mois::du_jour(&ctx.aujourdhui))?;
     // Les mois tenus avant ce logiciel sont des mois comme les autres : l'Historique les montre aussi.
-    for im in import::mois::mois_importes(&ctx.racine)? {
+    for im in import::mois::mois_importes(&ctx.lu)? {
         if !mois.iter().any(|(x, _)| *x == im) {
             mois.push((im, Vec::new()));
         }
@@ -1974,7 +1975,7 @@ pub(crate) struct EtatDeLaPage {
 
 /// La route `etat` : tout ce que la page lit en s'ouvrant.
 pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let mut m = Moteur::nouveau(ctx, compagnie);
     let configuration = configuration(ctx)?;
     let historique = historique(&mut m, ctx)?;
@@ -2025,7 +2026,7 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
         demo: crate::accueil::suppression::mention(&ctx.racine)?,
         // UNE COMPAGNIE VENUE D'UN LOGICIEL PRECEDENT, DONT RIEN N'EST ENCORE REPRIS : la page s'ouvre sur l'import et
         // son guide (`import::guide::commencer_par_l_import`) ; ce qui manque pour demarrer se dit apres lui.
-        commencer_par_l_import: import::guide::commencer_par_l_import(&ctx.racine)?,
+        commencer_par_l_import: import::guide::commencer_par_l_import(&ctx.lu)?,
         historique_dit: historique.is_empty().then_some(AUCUN_MOIS),
         historique,
         choix,

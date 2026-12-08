@@ -1044,7 +1044,7 @@ impl Brouillon {
             return Ok(self.clone());
         }
         // Ses jours sont ranges au mois ou elle vit (`Changements::appliquer`) : la ligne qui suit s'y range aussi.
-        let au_mois = crate::stock::mois_des_jours(&ctx.racine, mois, carte.debut, &lignes)?;
+        let au_mois = crate::stock::Stock::du_dossier(&ctx.lu)?.mois_des_jours(mois, carte.debut, &lignes);
         let mut suivies = Vec::new();
         for l in lignes {
             suivies.push(match ligne_qui_suit(ctx.lu.catalogues()?, au_mois, &l, &ancienne, &nouvelle, qui)? {
@@ -1094,9 +1094,9 @@ fn ligne_qui_suit(catalogues: &droit::catalogue::Catalogues, mois: socle::mois::
 /// egal, celui du fichier du mois le plus tard, puis du rang le plus haut dans ce fichier (le dernier ecrit). `None` sans
 /// aucun contrat. C'est la seule lecture de ce qu'une carte qui nomme son salarie en prend : son metier (`metier_de`),
 /// son niveau (`niveau_de`) et la rubrique de ses lignes de travail (`rubriques_du_contrat`).
-pub fn dernier_contrat(racine: &std::path::Path, s: &IdSalarie, sauf: Option<&crate::stock::Objet>) -> R<Option<crate::stock::Objet>> {
+pub fn dernier_contrat(stock: &crate::stock::Stock, s: &IdSalarie, sauf: Option<&crate::stock::Objet>) -> R<Option<crate::stock::Objet>> {
     let mut dernier: Option<((Jour, socle::mois::Mois, crate::stock::PlaceEcrite), crate::stock::Objet)> = None;
-    for o in crate::stock::objets(racine)? {
+    for o in stock.objets() {
         let c = o.carte();
         if c.salarie.as_ref() != Some(s) || o.est_non_actif() {
             continue;
@@ -1138,10 +1138,10 @@ pub fn niveau_de(o: &crate::stock::Objet) -> Option<droit::minima::CleDeGrille> 
 /// LES RUBRIQUES DES LIGNES DU CONTRAT `o` (`dernier_contrat`), sur chacun des mois que sa saisie touche
 /// (`stock::Objet::mois_saisis`, chacun tel que sa vue le montre), chacune une fois, dans l'ordre ou elles viennent ;
 /// celles de ses lignes de travail se reconnaissent au catalogue (`proposees::de_la_premiere_ligne`).
-pub fn rubriques_du_contrat(o: &crate::stock::Objet) -> R<Vec<droit::catalogue::CodeDeRubrique>> {
+pub fn rubriques_du_contrat(o: &crate::stock::Objet, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<Vec<droit::catalogue::CodeDeRubrique>> {
     let mut codes: Vec<droit::catalogue::CodeDeRubrique> = Vec::new();
     for m in o.mois_saisis() {
-        let Some(v) = o.vue(m)? else { continue };
+        let Some(v) = o.vue(m, catalogues)? else { continue };
         for l in v.lignes.iter().flatten() {
             if !codes.contains(l.rubrique()) {
                 codes.push(l.rubrique().clone());
@@ -1418,13 +1418,14 @@ impl Changements {
         let avant = b.en_carte();
         let debut = self.debut_une_fois_changee(&avant);
         let mut changements = self.0;
-        if !changements.iter().any(|ch| matches!(ch, Changement::Lignes(_))) && crate::stock::mois_des_jours(&ctx.racine, mois, debut, avant.lignes())? != mois {
+        let stock = crate::stock::Stock::du_dossier(&ctx.lu)?;
+        if !changements.iter().any(|ch| matches!(ch, Changement::Lignes(_))) && stock.mois_des_jours(mois, debut, avant.lignes()) != mois {
             if let Some(l) = &avant.lignes {
                 let regles = ctx.lu.regles()?;
                 changements.push(Changement::Lignes(Some(l.iter().filter_map(|x| x.donnee(&regles.de(x.rubrique()))).collect())));
             }
         }
-        let ranger = |l: Vec<LigneDonnee>, q: &str| ctx.lu.catalogues().and_then(|c| crate::ligne::ranger_a_leur_mois(c, &ctx.racine, mois, debut, l, q));
+        let ranger = |l: Vec<LigneDonnee>, q: &str| ctx.lu.catalogues().and_then(|c| crate::ligne::ranger_a_leur_mois(c, &stock, mois, debut, l, q));
         Changements(changements).appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
     }
 
@@ -1455,7 +1456,8 @@ impl Changements {
         qui: impl Fn(&Brouillon) -> String,
     ) -> R<()> {
         let debut = self.debut_une_fois_changee(&b.en_carte());
-        let ranger = |l: Vec<LigneDonnee>, q: &str| ctx.lu.catalogues().and_then(|c| crate::ligne::ranger_sur_l_ecran(c, &ctx.racine, mois, debut, l, q));
+        let stock = crate::stock::Stock::du_dossier(&ctx.lu)?;
+        let ranger = |l: Vec<LigneDonnee>, q: &str| ctx.lu.catalogues().and_then(|c| crate::ligne::ranger_sur_l_ecran(c, &stock, mois, debut, l, q));
         self.appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
     }
 

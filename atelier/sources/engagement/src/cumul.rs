@@ -133,7 +133,7 @@ fn annexes_dites(tous: Vec<(Declare, Origine)>, non_comptees: &mut Vec<LigneNonC
 /// le metier ne se lit pas (son code, ou le metier qu'il nomme) ne se compte pas non plus, et se dit (`metier_illisible`).
 fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
     let mut lues = LignesDeclarees::default();
-    for i in crate::importe::tous(&ctx.racine)?.into_iter().filter(|i| !i.permanent()) {
+    for i in crate::importe::tous(&ctx.lu)?.into_iter().filter(|i| !i.permanent()) {
         let Some(c) = i.contrat_lu()? else { continue };
         let Some(contrat) = c.periode else { continue };
         // Un contrat qui continue ici : ce que les pieces attestent s'arrete a son dernier mois verse, la suite est
@@ -300,7 +300,7 @@ impl<'a> Passe<'a> {
             let lignes = lignes_de_paie(ctx, p, &mut g.non_comptees)?;
             g.comptees.extend(lignes);
         }
-        for stem in crate::stock::mois_saisis(&ctx.racine)? {
+        for stem in crate::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))? {
             if groupes.iter().any(|(m, _)| *m == stem) || self.jusqu_au.is_some_and(|j| stem > j) {
                 continue;
             }

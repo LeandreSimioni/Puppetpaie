@@ -100,7 +100,7 @@ pub struct Periode {
 /// Les mois qu'il y a matiere a exporter : ceux que la saisie touche (`Saisie`), et ceux ou seuls des engagements
 /// importes ont ete payes (`Importe`).
 pub fn mois_disponibles(ctx: &Contexte) -> R<BTreeMap<Mois, OrigineDuMois>> {
-    let mois = engagement::stock::mois_saisis(&ctx.racine).map_err(|m| m.reclasser(Classe::Illisible))?;
+    let mois = engagement::stock::Stock::du_dossier(&ctx.lu).and_then(|s| s.mois_saisis(Mois::du_jour(&ctx.aujourdhui))).map_err(|m| m.reclasser(Classe::Illisible))?;
     let mut dispo: BTreeMap<Mois, OrigineDuMois> = mois_importes(ctx)?.into_iter().map(|m| (m, OrigineDuMois::Importe)).collect();
     dispo.extend(mois.into_iter().map(|m| (m, OrigineDuMois::Saisie)));
     Ok(dispo)
@@ -108,7 +108,7 @@ pub fn mois_disponibles(ctx: &Contexte) -> R<BTreeMap<Mois, OrigineDuMois>> {
 
 /// Les mois ou un engagement importe a ete paye : ce que l'import a lu de ses paies (`engagement::importe`).
 pub fn mois_importes(ctx: &Contexte) -> R<BTreeSet<Mois>> {
-    let tous = engagement::importe::tous(&ctx.racine).map_err(|m| m.reclasser(Classe::Illisible))?;
+    let tous = engagement::importe::tous(&ctx.lu).map_err(|m| m.reclasser(Classe::Illisible))?;
     Ok(tous.iter().flat_map(|i| i.paies().keys().copied()).collect())
 }
 
@@ -228,7 +228,7 @@ pub struct Lecture<'a> {
 
 impl<'a> Lecture<'a> {
     pub fn nouvelle(ctx: &'a Contexte, departs: &'a engagement::departs::Departs) -> Self {
-        Lecture { ctx, compagnie: variables_de_la_compagnie(&ctx.racine), departs, paies: HashMap::new(), pas: HashMap::new(), a_dire: Vec::new() }
+        Lecture { ctx, compagnie: variables_de_la_compagnie(&ctx.lu), departs, paies: HashMap::new(), pas: HashMap::new(), a_dire: Vec::new() }
     }
 
     /// La porte de la compagnie de l'export.
@@ -580,7 +580,7 @@ fn coordonnees_de(s: &droit::fiche::ChampsSalarie, coordonnees: bool) -> (Option
 /// qu'il ne compte pas (`engagement::etats::PaieDeCote`, en phrases). Un montant que les pieces d'une paie importee ne
 /// disent pas reste vide (`PaieDuMois`) ; aucun numero n'est invente.
 fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, coordonnees: bool, departs: &engagement::departs::Departs) -> R<(Vec<LigneLivre>, Vec<String>, bool, Vec<engagement::etats::PaieDeCote>)> {
-    if engagement::stock::vue_du_mois(&ctx.racine, mois)?.is_none() && !mois_importes(ctx)?.contains(&mois) {
+    if engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(mois)?.is_none() && !mois_importes(ctx)?.contains(&mois) {
         return Err(erreur(Classe::Refuse, format!("{} : aucun engagement ne touche ce mois.", mois)));
     }
     let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, compagnie, mois, departs).map_err(|m| m.reclasser(Classe::Refuse))?;
@@ -672,7 +672,7 @@ fn grouper(lignes: &[LigneLivre], regroupement: RegroupementDEtat) -> R<Vec<Grou
 
 /// Le livre de paie d'UNE periode (un mois, une annee ou toutes), au format et dans le regroupement demandes.
 pub fn livre_de_paie(ctx: &Contexte, d: &Demande) -> R<LivreDePaie> {
-    Ok(livre_lu(ctx, &variables_de_la_compagnie(&ctx.racine), d)?.0)
+    Ok(livre_lu(ctx, &variables_de_la_compagnie(&ctx.lu), d)?.0)
 }
 
 /// Le livre de paie (`livre_de_paie`), et les paies qu'il ne compte pas (`engagement::etats::PaieDeCote`,
@@ -1158,7 +1158,7 @@ pub fn recapitulatif_annuel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     }
     let p = Periode::nouvelle(ctx, None, d.annee, d.toutes, true)?;
     let mut avert = Vec::new();
-    let lignes = lignes_livre(ctx, &variables_de_la_compagnie(&ctx.racine), &p, &mut avert, &d.departs)?;
+    let lignes = lignes_livre(ctx, &variables_de_la_compagnie(&ctx.lu), &p, &mut avert, &d.departs)?;
     // Le cumul de chaque salarie par annee, et celui de chacun de ses mois.
     let par_mois = cumuls_par(&lignes, |l| Some((annee_de(l.mois), l.cle_salarie.clone(), l.mois.de_l_annee())));
     let mut a_trier = Vec::new();
@@ -1213,7 +1213,7 @@ pub fn recapitulatif_annuel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 pub fn masse_salariale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
-    let lignes = lignes_livre(ctx, &variables_de_la_compagnie(&ctx.racine), &p, &mut avert, &d.departs)?;
+    let lignes = lignes_livre(ctx, &variables_de_la_compagnie(&ctx.lu), &p, &mut avert, &d.departs)?;
     let mut a_trier = Vec::new();
     for (m, c) in cumuls_par(&lignes, |l| Some(l.mois)) {
         let mut ligne = Ligne::nouvelle();
@@ -1348,7 +1348,7 @@ fn virements_du_mois<'l>(lignes: &[&'l AVerser]) -> Vec<Virement<'l>> {
 pub fn etat_des_virements(ctx: &Contexte, d: &Demande, ecarts_verses_avec: EcartsVersesAvec) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
-    let porte = variables_de_la_compagnie(&ctx.racine);
+    let porte = variables_de_la_compagnie(&ctx.lu);
     let lignes = lignes_livre(ctx, &porte, &p, &mut avert, &d.departs)?;
     // Le nom de la compagnie tel que le bulletin l'imprime (`bulletin`, `nom_affichage`).
     let compagnie = ctx.entreprise.nom_affichage.remplie();
@@ -1717,7 +1717,7 @@ pub fn heures_et_cachets(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 pub fn cout_par_spectacle(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
-    let lignes = lignes_livre(ctx, &variables_de_la_compagnie(&ctx.racine), &p, &mut avert, &d.departs)?;
+    let lignes = lignes_livre(ctx, &variables_de_la_compagnie(&ctx.lu), &p, &mut avert, &d.departs)?;
     let spectacle_de = |l: &LigneLivre| if l.spectacle.is_empty() { "(sans spectacle)".to_string() } else { l.spectacle.clone() };
     let mut a_trier = Vec::new();
     for ((sp, cle), c) in cumuls_par(&lignes, |l| Some((spectacle_de(l), l.cle_salarie.clone()))) {

@@ -57,13 +57,13 @@ fn cle_du_lieu(ecrit: &str) -> Option<String> {
 }
 
 /// LES LIEUX QUE LA COMPAGNIE A DEJA ECRITS, une fois chacun (une cle du lieu, une ecriture) : ceux de toutes ses cartes
-/// (`stock::objets` : la carte de leur premier mois, les faits de leurs mois d'apres, leurs avenants), le lieu de la
+/// (`stock::Stock::objets` : la carte de leur premier mois, les faits de leurs mois d'apres, leurs avenants), le lieu de la
 /// carte, celui de chaque ligne, celui de chaque jour. Proposer les lieux deja ecrits pendant qu'on en tape un evite
 /// d'ecrire le meme lieu de deux facons, qui feraient deux lieux et deux comptes d'affectation (Leandre, 30/11/2026 :
 /// « si le lieu qu'on est en train d'écrire il ressemble à un autre, on nous le propose »). DE DEUX ECRITURES D'UN MEME
 /// LIEU, LA PLUS FREQUENTE, a egalite la derniere lue : celle que la compagnie ecrit d'habitude, donc celle qui garde ses
 /// comptes ensemble ; une ecriture neuve ne la remplace qu'en devenant la plus frequente. Dans l'ordre de leur cle.
-fn lieux_ecrits(racine: &std::path::Path) -> R<Vec<String>> {
+fn lieux_ecrits(stock: &crate::stock::Stock) -> R<Vec<String>> {
     // Sous la cle de chaque lieu, chaque ecriture : combien de fois, et la derniere fois lue (son rang de lecture).
     let mut par_cle: BTreeMap<String, BTreeMap<String, (usize, usize)>> = BTreeMap::new();
     let mut rang = 0;
@@ -75,7 +75,7 @@ fn lieux_ecrits(racine: &std::path::Path) -> R<Vec<String>> {
             *vu = (vu.0 + 1, rang);
         }
     };
-    for o in crate::stock::objets(racine)?.iter() {
+    for o in stock.objets().iter() {
         let s = &o.brut.saisie;
         let cartes = std::iter::once(&s.carte).chain(s.faits.values()).chain(s.avenants.iter().map(|a| &a.termes));
         for carte in cartes {
@@ -115,10 +115,10 @@ pub struct LieuQuiRessemble {
 /// LES LIEUX DEJA ECRITS QUI RESSEMBLENT A `tape` (`lieux_ecrits`) : ceux dont la cle du lieu contient la cle de ce qu'on
 /// tape (`cle_du_lieu` : sans majuscules, accents ni ponctuation ; « théâtre des f » trouve « Théâtre des Feuillants,
 /// 21000 Dijon »). Ce qu'on tape sans lettre ni chiffre ne ressemble a rien : aucun.
-pub fn lieux_qui_ressemblent(racine: &std::path::Path, tape: &str) -> R<Vec<LieuQuiRessemble>> {
+pub fn lieux_qui_ressemblent(stock: &crate::stock::Stock, tape: &str) -> R<Vec<LieuQuiRessemble>> {
     let Some(cherche) = cle_du_lieu(tape) else { return Ok(Vec::new()) };
     let mut ressemblent = Vec::new();
-    for lieu in lieux_ecrits(racine)? {
+    for lieu in lieux_ecrits(stock)? {
         if let Some(l) = coupe_autour(&lieu, &cherche)? {
             ressemblent.push(l);
         }
@@ -255,7 +255,7 @@ pub(crate) struct Affectations<'a> {
 /// La lecture se note (`affectations <mois> <salarie>`, `empreinte`) : qu'un engagement valide d'un autre mois change de
 /// jours ou de lieu, la paie se recalcule. `regles` : celles des rubriques de la compagnie.
 pub(crate) fn affectations<'a>(compagnie: &crate::variables::VariablesDeLaCompagnie, regles: &droit::catalogue::Regles, salarie: &IdSalarie, carte: &'a Carte, mois: Mois) -> R<Affectations<'a>> {
-    let valides = compagnie.mois_valides(salarie, mois)?;
+    let valides = compagnie.stock()?.mois_valides(salarie, mois)?;
     socle::fichiers::noter_lecture(&cle(mois, salarie), socle::fichiers::ValeurLue::Empreinte(empreinte(&valides, regles)?));
     let sa_version_ecrite = carte.numero.as_ref().filter(|n| valides.iter().any(|v| v.numero.as_ref() == Some(*n)));
     let mut par_lieu: BTreeMap<String, BTreeSet<Jour>> = BTreeMap::new();

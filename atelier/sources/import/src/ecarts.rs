@@ -309,12 +309,12 @@ pub struct Revue {
 /// refusee se compare de nouveau la fois suivante), et les ecarts connus constates. UN REGISTRE ILLISIBLE ne dit
 /// d'aucune paie qu'elle est deja comparee : toutes se comparent.
 fn rapports(ctx: &Contexte, deja: &RegistreLu<BTreeSet<EmpreinteCourte>>) -> R<Revue> {
-    let importes = engagement::importe::tous(&ctx.racine)?;
+    let importes = engagement::importe::tous(&ctx.lu)?;
     let comparee = |e: &EmpreinteCourte| match deja {
         RegistreLu::Lu(s) => s.contains(e),
         RegistreLu::Illisible(_) => false,
     };
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let comparaisons: Vec<Comparaison> = importes.iter().flat_map(|i| engagement::ecarts::comparer(&ctx.lu, ctx.aujourdhui, compagnie, i, &comparee)).collect();
     // UNE PAIE COMPAREE AVEC CE QUI N'EST QUE PROPOSE (l'effectif d'une annee que la compagnie n'a pas dit :
     // `Comparaison::effectif_propose`) n'entre pas au registre pour de bon : elle se compare de nouveau tant que la
@@ -458,7 +458,7 @@ pub fn rapporter(ctx: &Contexte) -> R<usize> {
 /// compte pas.
 pub fn noter(ctx: &Contexte) -> R<usize> {
     let racine = &ctx.racine;
-    if engagement::importe::tous(racine)?.is_empty() {
+    if engagement::importe::tous(&ctx.lu)?.is_empty() {
         return Ok(0);
     }
     // LES TROIS REGISTRES, lus une fois : un registre illisible (`RegistreLu::Illisible`) ne ferme rien, ne se reecrit

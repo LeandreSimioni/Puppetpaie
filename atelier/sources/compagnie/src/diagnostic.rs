@@ -1232,7 +1232,8 @@ pub struct EtatDuMois {
 
 /// L'etat de `mois`. Un engagement ou un journal qui ne se lit pas se refuse.
 pub fn etat_du_mois(racine: &Path, mois: socle::mois::Mois) -> R<EtatDuMois> {
-    let objets = engagement::stock::objets_du_mois(racine, mois)?;
+    let lu = mur::lu(racine)?;
+    let objets = engagement::stock::Stock::du_dossier(&lu)?.du_mois(mois)?;
     let journal = envois::journal::lu(racine)?;
     let du_mois: Vec<DepotDit> = journal
         .lignes

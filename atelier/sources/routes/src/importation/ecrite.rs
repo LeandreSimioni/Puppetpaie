@@ -56,7 +56,7 @@ fn en_os(e: &std::io::Error, p: &Path) -> Echec {
 /// `historique/bulletins/`, ou qu'est la compagnie. `None` : un mois que l'import n'a pas retenu ; un fichier retenu
 /// introuvable refuse.
 pub(crate) fn dsn_importee(ctx: &Contexte, mois: Mois) -> R<Option<PathBuf>> {
-    let fichiers: Vec<socle::fichiers::NomDeFichier> = engagement::importe::paies_lues(&ctx.racine)?
+    let fichiers: Vec<socle::fichiers::NomDeFichier> = engagement::importe::paies_lues(&ctx.lu)?
         .into_iter()
         .filter(|x| x.mois == mois && !x.paie.contrat.d_un_bulletin())
         .filter_map(|x| x.paie.fichier)
@@ -767,7 +767,7 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
         let (importes, dits) = engagements_importes(engagements, par_cle.into_values().collect(), le)?;
         crate::importation::incident::noter_les_contrats_dits_autrement(ctx, &dits);
         contrats = contrats_gagnes(&importes, contrats_avant);
-        for p in engagement::importe::ecrire_tous(&ctx.racine, importes)? {
+        for p in engagement::importe::ecrire_tous(&ctx.lu, importes)? {
             fichiers.push(p);
         }
     }
@@ -808,8 +808,8 @@ struct AEcrire {
 
 fn a_ecrire(ctx: &Contexte, imp: &crate::import::Apercu, fiche_de: &dyn Fn(&droit::fiche::Nir) -> R<Option<IdSalarie>>, le: socle::date::Jour) -> R<AEcrire> {
     // CE QUE L'IMPORT A DEJA ECRIT, relu de ses engagements importes : les contrats attestes, les paies versees.
-    let importes_avant_vide = engagement::importe::tous(&ctx.racine)?.is_empty();
-    let mut engagements: Vec<ContratLu> = engagement::importe::contrats_lus(&ctx.racine)?.into_iter().map(ContratRelu::a_l_apercu).collect();
+    let importes_avant_vide = engagement::importe::tous(&ctx.lu)?.is_empty();
+    let mut engagements: Vec<ContratLu> = engagement::importe::contrats_lus(&ctx.lu)?.into_iter().map(ContratRelu::a_l_apercu).collect();
     let contrats_avant = engagements.len();
     // LES CONTRATS QUE L'IMPORT RETIENT (`import::attestes` en a decide), rattaches par NIR a la fiche, comptes par bloc
     // du compte rendu.
@@ -1022,11 +1022,11 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     let frais = mur::relu(ctx)?;
     let mut faits = crate::importation::parametrage::parametrer(&frais);
     // La nature des contrats repris des permanents, quand leur DSN reprise la dit.
-    faits.extend(crate::importation::nature::dire_depuis_les_dsn(&ctx.racine, &ctx.date)?);
+    faits.extend(crate::importation::nature::dire_depuis_les_dsn(&ctx.lu, &ctx.date)?);
     reponse.parametrage = faits;
     // Ce qu'une DSN qui arrive declare d'un contrat de permanent autrement que sa carte : elle fait foi, tant que rien
     // n'est parti d'ici.
-    reponse.dsn_fait_foi = crate::importation::nature::la_dsn_fait_foi(&ctx.racine, &e.arrivees, &departs)?;
+    reponse.dsn_fait_foi = crate::importation::nature::la_dsn_fait_foi(&ctx.lu, &e.arrivees, &departs)?;
     let compte = |s: import::reponse::SortDeLaValeur| reponse.dsn_fait_foi.iter().filter(|v| v.sort == s).count();
     let matricules_dits = matricules.dire(true);
     let remplacees = match compte(import::reponse::SortDeLaValeur::Remplacee) {

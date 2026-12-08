@@ -271,7 +271,8 @@ fn a_des_spectacles(ctx: &Contexte) -> bool {
 /// engagement dont le spectacle ne se retrouve pas n'en dit aucun : sa carte le dit.
 fn spectacles_declares(ctx: &Contexte) -> R<Vec<droit::contexte::IdSpectacle>> {
     let mut out: Vec<droit::contexte::IdSpectacle> = Vec::new();
-    let Some(objets) = de_cote(engagement::stock::objets(&ctx.racine))? else { return Ok(out) };
+    let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.lu))? else { return Ok(out) };
+    let objets = stock.objets();
     for o in objets {
         if o.est_non_actif() || o.importe_seul() {
             continue;
@@ -612,7 +613,8 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
 /// se refuse sans elles.
 fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
     // Un engagement repris qui ne se lit pas ne propose rien ; les autres proposent le leur.
-    let Some(objets) = de_cote(engagement::stock::objets(&ctx.racine))? else { return Ok(Vec::new()) };
+    let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.lu))? else { return Ok(Vec::new()) };
+    let objets = stock.objets();
     let mut importes = Vec::new();
     for o in objets {
         if let Some(Some(i)) = de_cote(engagement::importe::Importe::de(o))? {
@@ -763,10 +765,10 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
     // (cle des cases d'un salarie au mois, salarie, debut du contrat, premier jour paye ici)
     let mut contrats: Vec<(droit::natures::AuMois, droit::contexte::IdSalarie, Jour, Jour)> = Vec::new();
     let mut vus: Vec<droit::contexte::IdSalarie> = Vec::new();
-    // Les engagements valides et actifs, chacun dans le mois de son fichier (`engagement::stock::objets`) : un brouillon
-    // n'engage rien, un contrat repris qui continue ici si.
-    let Some(objets) = de_cote(engagement::stock::objets(&ctx.racine))? else { return Ok(Vec::new()) };
-    for o in objets {
+    // Les engagements valides et actifs, chacun dans le mois de son fichier (`engagement::stock::Stock::objets`) : un
+    // brouillon n'engage rien, un contrat repris qui continue ici si.
+    let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.lu))? else { return Ok(Vec::new()) };
+    for o in stock.objets() {
         if !(o.est_valide() || o.est_importe()) || o.est_non_actif() || o.importe_seul() {
             continue;
         }
@@ -777,7 +779,7 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
             continue;
         };
         vus.push(salarie.clone());
-        if engagement::stock::commence_avant_le_logiciel(&ctx.racine, debut, o.premier_mois())? {
+        if stock.commence_avant_le_logiciel(debut, o.premier_mois()) {
             contrats.push((au, salarie, debut, o.premier_mois().premier_jour()));
         }
     }

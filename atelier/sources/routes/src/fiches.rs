@@ -523,7 +523,7 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
     let du_metier = cases_des_metiers(ctx, nom, cle, code_emploi)?;
     let (cse, casc) = if nom == NomDeFiche::Entreprise { pieces_de_l_effectif(ctx, entreprise)? } else { (false, false) };
     let reprise = match (nom, cle) {
-        (NomDeFiche::Salarie, Some(c)) => engagement::importe::reprise_des_cumuls_de(&ctx.racine, c)?.is_some(),
+        (NomDeFiche::Salarie, Some(c)) => engagement::importe::reprise_des_cumuls_de(&ctx.lu, c)?.is_some(),
         _ => false,
     };
     let ouverte = |piece: Piece, case: CaseDeFiche| match piece {
@@ -867,7 +867,7 @@ pub(crate) fn ranger_les_spectacles_endormis(ctx: &Contexte) -> R<Vec<String>> {
     use engagement::stock::DernierJourEngage;
     let jour = ctx.aujourdhui;
     let du_jour = ctx.au(&jour)?;
-    let engages = engagement::stock::derniers_jours_engages(&ctx.racine)?;
+    let engages = engagement::stock::Stock::du_dossier(&ctx.lu)?.derniers_jours_engages()?;
     let mut ranges = Vec::new();
     for (cle, s) in du_jour.spectacles.iter().filter(|(_, s)| !s.archivee()) {
         let Some(DernierJourEngage::Le(fin)) = engages.get(cle) else { continue };
@@ -944,7 +944,7 @@ struct SalarieSupprime {
 /// supprimer, rien ne la lit plus. Une demande de fiche en attente ne le lie pas : elle s'abandonne avec lui
 /// (`supprimer_salarie`).
 fn ce_qui_lie(ctx: &Contexte, cle: &IdSalarie, lignes: &[journal::Ligne]) -> R<Option<&'static str>> {
-    if engagement::stock::objets(&ctx.racine)?.iter().any(|o| o.carte().salarie.as_ref() == Some(cle)) {
+    if engagement::stock::Stock::du_dossier(&ctx.lu)?.objets().iter().any(|o| o.carte().salarie.as_ref() == Some(cle)) {
         return Ok(Some("un engagement le lie (une carte, validée ou non, ou un contrat repris de l'import)"));
     }
     if !engagement::imprevus::du_salarie(&ctx.racine, cle)?.is_empty() {
@@ -1058,7 +1058,7 @@ pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge
             }
             socle::mode::Mode::Test => None,
         };
-        let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+        let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
         let paies = crate::gestes::depot_acte::paies_a_venir_du_salarie(ctx, compagnie, &salarie);
         let mois = engagement::etats::mois_present(ctx);
         Ok(Ok((ctx.nomme(&salarie), crate::gestes::depot_acte::preparer_les_demandes(ctx, mois, paies, mode, preuve, INTERFACE.to_string(), String::new(), ""))))
@@ -1161,7 +1161,7 @@ pub(crate) fn dernier_mois_parti(ctx: &Contexte, nom: NomDeFiche, cle: Option<&I
         .filter(|d| matches!(d.envoi, Envoi::Documents | Envoi::Dsn))
         .filter_map(|d| d.mois.clone());
     let mut importes = Vec::new();
-    for i in engagement::importe::tous(&ctx.racine)? {
+    for i in engagement::importe::tous(&ctx.lu)? {
         if i.objet().brut.saisie.carte.salarie.as_ref().is_some_and(sien) {
             importes.extend(i.paies().keys().cloned());
         }
@@ -1339,7 +1339,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     }
     let saisie = engagement::saisie::VueDuMois { mois, taux_cachet: None, engagements };
     let ctx = mur::contexte(&racine, Some(jour))?;
-    let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&racine), &saisie)?.paies;
+    let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &saisie)?.paies;
     let (avec, sans): (Vec<_>, Vec<_>) = paies.iter().partition(|p| p.deduction_forfaitaire.is_some());
     // Deux paies du meme cachet, l'une sans la deduction, l'autre avec : le gabarit ne dit rien d'autre.
     let ([sans], [avec]) = (sans.as_slice(), avec.as_slice()) else {

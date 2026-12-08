@@ -390,7 +390,7 @@ pub struct VersionDeLaFrise {
 /// mois-ci reste tel qu'il est parti).
 pub fn frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, mois: Mois) -> R<Option<Frise>> {
     let passees = v.versions();
-    let paie_du_mois = |x: Version| -> R<_> { Ok(crate::etats::paie_ecrite_de_la_version(v.objet(), x, mois)?.map(|p| p.paie.clone())) };
+    let paie_du_mois = |x: Version| -> R<_> { Ok(crate::etats::paie_ecrite_de_la_version(&ctx.racine, v.objet(), x, mois)?.map(|p| p.paie.clone())) };
     let present = v.objet().brut.valide.as_ref().map(Version::Presente);
     let Some((a, p)) = passees.last().map(Version::Passee).zip(present) else { return Ok(None) };
     let avant = paie_du_mois(a)?;
@@ -432,7 +432,7 @@ pub fn frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, dep
 /// décembre 2025 ». Le detail, envoi par envoi, est dans la frise.
 fn phrase_de_la_frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, siens: &[Depart]) -> R<String> {
     let mut phrase = format!("Modifié le {}", v.le().jour_de_paris().jj_mm());
-    if let Some(m) = premier_mois_change(v)?.filter(|m| *m != v.objet().premier_mois()) {
+    if let Some(m) = premier_mois_change(&ctx.racine, v)?.filter(|m| *m != v.objet().premier_mois()) {
         phrase.push_str(&format!(", à partir de {}", m.libelle(Graphie::Accentuee)));
     }
     let (mut contrat, mut dpae) = (false, false);
@@ -476,11 +476,11 @@ fn phrase_de_la_frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Va
 
 /// Le premier mois dont la paie a change au dernier changement de l'engagement valide `v` (sa derniere version passee
 /// contre son present) ; `None` si aucune ne se lit autrement, ou sans version passee.
-fn premier_mois_change(v: &Valide) -> R<Option<Mois>> {
+fn premier_mois_change(racine: &std::path::Path, v: &Valide) -> R<Option<Mois>> {
     let (Some(passee), Some(valide)) = (v.versions().last(), v.objet().brut.valide.as_ref()) else { return Ok(None) };
     let (avant, present) = (Version::Passee(passee), Version::Presente(valide));
-    let paie = |x: Version, m: Mois| -> R<_> { Ok(crate::etats::paie_ecrite_de_la_version(v.objet(), x, m)?.map(|p| p.paie.clone())) };
-    for m in crate::paies::mois_ecrits(v.objet())? {
+    let paie = |x: Version, m: Mois| -> R<_> { Ok(crate::etats::paie_ecrite_de_la_version(racine, v.objet(), x, m)?.map(|p| p.paie.clone())) };
+    for m in crate::paies::mois_ecrits(racine, v.objet())? {
         if paie(avant, m)? != paie(present, m)? {
             return Ok(Some(m));
         }

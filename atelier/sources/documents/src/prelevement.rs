@@ -22,8 +22,8 @@ fn deja_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, pa: &Paie, d
     let Some(numero) = e.numero.as_ref() else { return Ok(None) };
     let fin = e.periode_payee()?.fin();
     let mois = fin.mois_civil();
-    // L'engagement du contrat, par son numero (`engagement::stock::du_contrat`).
-    let Some(o) = engagement::stock::du_contrat(&ctx.racine, &pa.salarie.id, numero)? else { return Ok(None) };
+    // L'engagement du contrat, par son numero (`engagement::stock::Stock::du_contrat`).
+    let Some(o) = compagnie.stock()?.du_contrat(&pa.salarie.id, numero) else { return Ok(None) };
     Ok(engagement::etats::paie_declaree(ctx, compagnie, &o, departs, mois)?.and_then(|p| p.pas.clone()))
 }
 

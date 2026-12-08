@@ -299,7 +299,7 @@ pub(crate) fn avant_le_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
         return Ok(a);
     }
     let cle = cle_de_fiche(ctx, cle_salarie)?;
-    let mensuels = mensuels_d_avant(&compagnie.objets()?, mois, &cle)?;
+    let mensuels = mensuels_d_avant(&compagnie.stock()?.objets(), mois, &cle)?;
     let lecture = droit::contexte::CleLue::Datee(socle::fichiers::LectureDatee::Mensuels { mois, salarie: cle.clone() });
     socle::fichiers::noter_lecture(&lecture, socle::fichiers::ValeurLue::Empreinte(empreinte_des(&mensuels)));
     let lus = if mensuels.is_empty() { Lus::Aucun } else { Lus::Avant(mois) };
@@ -347,8 +347,8 @@ fn empreinte_des(mensuels: &[String]) -> socle::fichiers::Empreinte {
 }
 
 /// L'empreinte des contrats payes au mois du salarie `cle` commences avant `mois` (`mensuels_d_avant`).
-pub(crate) fn empreinte_des_mensuels_d_avant(ctx: &Contexte, mois: Mois, cle: &IdSalarie) -> R<socle::fichiers::Empreinte> {
-    Ok(empreinte_des(&mensuels_d_avant(&crate::stock::objets(&ctx.racine)?, mois, cle)?))
+pub(crate) fn empreinte_des_mensuels_d_avant(compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, cle: &IdSalarie) -> R<socle::fichiers::Empreinte> {
+    Ok(empreinte_des(&mensuels_d_avant(&compagnie.stock()?.objets(), mois, cle)?))
 }
 
 /// Ce qu'une periode de reference a acquis (avant le plafond), vu prendre et paye, a mesure que ses mois s'y ajoutent,
@@ -727,7 +727,7 @@ fn commence_avant(paies: &[ApportDUnePaie], mois: Mois) -> Option<Jour> {
 /// Le premier mois ou le salarie a la paie validee d'un contrat paye au mois.
 fn premier_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, cle_salarie: &IdSalarie, lus: Lus) -> R<Option<Mois>> {
     let cle = cle_de_fiche(ctx, cle_salarie)?;
-    for mois in compagnie.mois_saisis()? {
+    for mois in compagnie.stock()?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))? {
         if !lus.lit(mois) {
             return Ok(None);
         }
@@ -748,7 +748,7 @@ fn mois_de_la_periode(
     lus: Lus,
 ) -> R<Vec<(Mois, Vec<ApportDUnePaie>)>> {
     let mut out = Vec::new();
-    let saisis = compagnie.mois_saisis()?;
+    let saisis = compagnie.stock()?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
     for m in p.mois() {
         if !lus.lit(m) || !saisis.contains(&m) {
             continue;

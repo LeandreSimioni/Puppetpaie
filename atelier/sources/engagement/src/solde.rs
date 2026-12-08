@@ -293,8 +293,9 @@ fn cdi_a_l_issue(compagnie: &VariablesDeLaCompagnie, e: &Carte, fin: &socle::dat
         mois.push(reprise.mois_civil());
     }
     let mut trouve = None;
+    let stock = compagnie.stock()?;
     for m in mois {
-        let Some(s) = compagnie.vue_et_empreinte(m)? else { continue };
+        let Some(s) = stock.vue_et_empreinte(m)? else { continue };
         socle::fichiers::noter_lecture(&crate::stock::cle_de_saisie(m, Some(salarie)), socle::fichiers::ValeurLue::Saisie(crate::stock::empreinte_de_saisie(&s.0, Some(salarie))));
         for x in &s.0.engagements {
             let sien = x.valide.is_some() && x.salarie.as_ref() == Some(salarie);
@@ -339,13 +340,14 @@ fn debut_du_service(compagnie: &VariablesDeLaCompagnie, e: &Carte, nat: &Nature)
         return Ok(debut);
     }
     let salarie = salarie_de(e)?;
+    let stock = compagnie.stock()?;
     for m in [debut.mois_civil().precedent(), debut.mois_civil()] {
-        if let Some(s) = compagnie.vue_et_empreinte(m)? {
+        if let Some(s) = stock.vue_et_empreinte(m)? {
             socle::fichiers::noter_lecture(&crate::stock::cle_de_saisie(m, Some(salarie)), socle::fichiers::ValeurLue::Saisie(crate::stock::empreinte_de_saisie(&s.0, Some(salarie))));
         }
     }
     let mut service = debut;
-    for o in compagnie.objets()? {
+    for o in stock.objets() {
         let c = o.carte();
         if c.salarie.as_ref() != Some(salarie) || o.est_non_actif() || !(o.est_valide() || o.importe_seul()) {
             continue;

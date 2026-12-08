@@ -1014,7 +1014,7 @@ fn hors_livraison(rel: &CheminRelatif) -> bool {
 fn courriels_gardes(racine: &Path, fin: Option<Moment>) -> R<std::collections::HashSet<String>> {
     let ctx = mur::contexte(racine, fin.map(|m| m.jour_de_paris()))?;
     let journal = envois::journal::lu(racine)?;
-    let (attendent, illisibles) = crate::etapes::papiers_qui_attendent(&ctx, &engagement::variables::variables_de_la_compagnie(racine), &journal.departs)?;
+    let (attendent, illisibles) = crate::etapes::papiers_qui_attendent(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &journal.departs)?;
     if !illisibles.is_empty() {
         return Err(au_chemin(format!("Les signatures attendues ne se lisent pas : {}", illisibles.join(" ; ")), racine));
     }

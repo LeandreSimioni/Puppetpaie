@@ -264,7 +264,7 @@ fn contrats_choisis(ctx: &Contexte, choisis: &Choisis, mois: Mois, paies: &[Paie
     let mut par_salarie: ParSalarie = Vec::new();
     for (rang, p) in paies.iter().enumerate() {
         let cle = cle_de(p);
-        if !engagement::contrat_a_signer(&ctx.racine, &p.engagement)? {
+        if !engagement::contrat_a_signer(&ctx.lu, &p.engagement)? {
             continue;
         }
         // Un papier ecarte ne part pas, et n'est pas un contrat qui manque.
@@ -1075,7 +1075,7 @@ fn paie_de_l_avenant(
 ) -> R<(Paie, bool)> {
     let aucun = || refus(format!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, a.debut.jj_mm_aaaa(), a.mois));
     let numero = a.contrat.as_ref().ok_or_else(aucun)?;
-    let mois_paie = engagement::etats::valide_du_contrat(ctx, salarie, numero)?.ok_or_else(aucun)?.mois_de_sa_paie(a.mois)?;
+    let mois_paie = engagement::etats::valide_du_contrat(ctx, salarie, numero)?.ok_or_else(aucun)?.mois_de_sa_paie(a.mois, &ctx.lu.catalogues)?;
     if !saisies.contains_key(&mois_paie) {
         let (d, p) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois_paie, None, departs)?;
         saisies.insert(mois_paie, (d, p));
@@ -1083,7 +1083,7 @@ fn paie_de_l_avenant(
     let (_, paies) = &saisies[&mois_paie];
     let rang_p = envois::etats::paie_du_contrat(paies, salarie, numero)?.ok_or_else(aucun)?;
     let p = paies[rang_p].clone();
-    let ailleurs = engagement::signe_ailleurs(&ctx.racine, &p.engagement)?;
+    let ailleurs = engagement::signe_ailleurs(&ctx.lu, &p.engagement)?;
     Ok((p, ailleurs))
 }
 

@@ -1298,7 +1298,8 @@ impl DebutDeLAnciennete {
         if let Some(d) = fiche.date_anciennete.dite() {
             return Ok(DebutDeLAnciennete::Dite(*d));
         }
-        let anterieur = compagnie.objets()?
+        let anterieur = compagnie.stock()?
+            .objets()
             .iter()
             .any(|o| o.carte().salarie.as_ref() == Some(cle) && o.carte().debut.is_some_and(|d| d < debut));
         Ok(if anterieur { DebutDeLAnciennete::NonDite } else { DebutDeLAnciennete::Embauche(debut) })

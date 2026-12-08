@@ -3,10 +3,10 @@
 //! (`VariablesDUnePaie`), qui ne lit rien d'avance : chaque lecture se fait la premiere fois que le calcul la demande
 //! (`etats::verse_au_salarie`, une fois par geste), et ce qui ne se lit pas ne refuse que le calcul qui s'en sert.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
-use droit::contexte::{Contexte, IdSalarie};
+use droit::contexte::{Contexte, IdSalarie, LuDeLaCompagnie};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
@@ -14,49 +14,37 @@ use socle::mois::Mois;
 use crate::calcul::Paie;
 use crate::etats::PaieAnterieure;
 use crate::imprevus::Imprevu;
-use crate::stock::Objet;
+use crate::stock::Stock;
 
 /// CE QU'UN CALCUL LIT DE CE QUE SA COMPAGNIE A ECRIT HORS DE SES FICHES, par sa seule porte
-/// (`variables_de_la_compagnie`) : ses engagements et la saisie de ses mois (`stock`), ses versements de rappels
-/// (`paies`), ses pieces importees (`importe`) et ses imprevus (`imprevus`), lus par leur lecteur a chaque demande. Son
-/// catalogue des rubriques et ses metiers crees, le calcul les lit au `Contexte` (`droit::contexte::LuDeLaCompagnie`).
+/// (`variables_de_la_compagnie`) : ses versements de rappels (`paies`), ses pieces importees (`importe`) et ses imprevus
+/// (`imprevus`), lus par leur lecteur a chaque demande. Ses engagements et la saisie de ses mois, le calcul les lit au
+/// stock (`stock::Stock`) ; son catalogue des rubriques et ses metiers crees, au `Contexte`
+/// (`droit::contexte::LuDeLaCompagnie`).
 /// Elle est une valeur, et non un emprunt : une lecture que le geste garde (`etats::VerseAuMois`) garde la copie de la
 /// porte du geste qui l'a ouverte.
 #[derive(Clone)]
 pub struct VariablesDeLaCompagnie {
+    lu: Arc<LuDeLaCompagnie>,
     racine: PathBuf,
 }
 
-/// LA PORTE DE CE QUE LA COMPAGNIE DE `racine` A ECRIT, a l'entree d'un geste ou d'une lecture : elle ne lit rien, et
-/// ne refuse rien.
-pub fn variables_de_la_compagnie(racine: &Path) -> VariablesDeLaCompagnie {
-    VariablesDeLaCompagnie { racine: racine.to_path_buf() }
+/// LA PORTE DE CE QUE LA COMPAGNIE LUE `lu` A ECRIT, a l'entree d'un geste ou d'une lecture : elle ne lit rien, et ne
+/// refuse rien.
+pub fn variables_de_la_compagnie(lu: &Arc<LuDeLaCompagnie>) -> VariablesDeLaCompagnie {
+    VariablesDeLaCompagnie { lu: lu.clone(), racine: lu.racine.clone() }
 }
 
 impl VariablesDeLaCompagnie {
-    /// SES ENGAGEMENTS, du plus ancien au plus recent (`stock::objets`).
-    pub fn objets(&self) -> R<Vec<Objet>> {
-        crate::stock::objets(&self.racine)
+    /// SES ENGAGEMENTS ET LA SAISIE DE SES MOIS, tels que ses fichiers les disent a cette demande (`stock::Stock`) : le
+    /// geste qui les ecrit les relit ainsi apres son ecriture.
+    pub fn stock(&self) -> R<Arc<Stock>> {
+        Stock::du_dossier(&self.lu)
     }
 
-    /// LES MOIS QUE SA SAISIE A TOUCHES (`stock::mois_saisis`).
-    pub fn mois_saisis(&self) -> R<Vec<Mois>> {
-        crate::stock::mois_saisis(&self.racine)
-    }
-
-    /// LES ENGAGEMENTS QUE L'ECRAN DE `mois` MONTRE, dans son ordre (`stock::objets_du_mois`).
-    pub(crate) fn objets_du_mois(&self, mois: Mois) -> R<Vec<Objet>> {
-        crate::stock::objets_du_mois(&self.racine, mois)
-    }
-
-    /// LA SAISIE DU MOIS `mois`, s'il en a une (`stock::vue_du_mois`).
-    pub(crate) fn vue_du_mois(&self, mois: Mois) -> R<Option<crate::saisie::VueDuMois>> {
-        crate::stock::vue_du_mois(&self.racine, mois)
-    }
-
-    /// L'ENGAGEMENT DU CONTRAT `numero` DU SALARIE `salarie`, ou qu'il soit ecrit (`stock::du_contrat`).
-    pub(crate) fn du_contrat(&self, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<Objet>> {
-        crate::stock::du_contrat(&self.racine, salarie, numero)
+    /// Son dossier, ou ses paies s'ecrivent (`paies`).
+    pub(crate) fn racine(&self) -> &std::path::Path {
+        &self.racine
     }
 
     /// LES VERSEMENTS DE RAPPELS DE `mois`, chacun avec son salarie et son contrat (`paies::versements_du_mois`).
@@ -66,23 +54,12 @@ impl VariablesDeLaCompagnie {
 
     /// LES PAIES DU SALARIE `salarie` DE `mois` REPRISES D'UN ANCIEN LOGICIEL (`importe::reprises_du_salarie`).
     pub(crate) fn reprises_du_salarie(&self, mois: Mois, salarie: &IdSalarie) -> R<Vec<crate::importe::PaieReprise>> {
-        crate::importe::reprises_du_salarie(&self.racine, mois, salarie)
-    }
-
-    /// L'HISTORIQUE DES ENGAGEMENTS VALIDES DU SALARIE `salarie` jusqu'au mois `jusqu_a`, mois par mois
-    /// (`stock::mois_valides`).
-    pub(crate) fn mois_valides(&self, salarie: &IdSalarie, jusqu_a: Mois) -> R<Arc<Vec<crate::stock::MoisValide>>> {
-        crate::stock::mois_valides(&self.racine, salarie, jusqu_a)
-    }
-
-    /// LA SAISIE DU MOIS `mois` ET SON EMPREINTE, s'il en a une (`stock::vue_et_empreinte`).
-    pub(crate) fn vue_et_empreinte(&self, mois: Mois) -> R<Option<Arc<(crate::saisie::VueDuMois, socle::fichiers::EmpreinteDeSaisie)>>> {
-        crate::stock::vue_et_empreinte(&self.racine, mois)
+        crate::importe::reprises_du_salarie(&self.lu, mois, salarie)
     }
 
     /// L'ENGAGEMENT IMPORTE QUE LA CARTE `carte` CONTINUE ICI, s'il en est un (`importe::continue_par`).
     pub fn importe_que_continue(&self, carte: &crate::saisie::Carte) -> R<Option<crate::importe::Importe>> {
-        crate::importe::continue_par(&self.racine, carte)
+        crate::importe::continue_par(&self.lu, carte)
     }
 
     /// LES IMPREVUS DU SALARIE `cle` (la cle de sa fiche), tels que le magasin les range (`imprevus::du_salarie`, qui

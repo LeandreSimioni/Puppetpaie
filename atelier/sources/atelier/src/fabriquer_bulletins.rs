@@ -1151,9 +1151,9 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
     if d.gabarit != Some(Gabarit::Spaiectacle) {
         return Err(refus("la description ne dit pas `\"gabarit\": \"spaiectacle\"` : seul ce gabarit imprime les cotisations d'une paie"));
     }
-    let importes = engagement::importe::tous(compagnie)?;
-    let porte = engagement::variables::variables_de_la_compagnie(compagnie);
     let ctx = mur::contexte(compagnie, None)?;
+    let importes = engagement::importe::tous(&ctx.lu)?;
+    let porte = engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let nirs: HashMap<&str, &str> = d
         .salaries
         .iter()

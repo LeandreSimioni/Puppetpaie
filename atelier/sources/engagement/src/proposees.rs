@@ -50,10 +50,10 @@ pub struct Proposees {
 /// (`paies::compter_les_lignes`), puis celles des paies que ses pieces importees disent, chaque ligne rattachee a une
 /// rubrique (`importe::LigneImprimee::rubrique`). Une rubrique qu'aucune ligne ne porte n'y est pas. Il se lit une fois
 /// par geste, pour toutes les cartes qu'il rend (`proposees`).
-pub fn lignes_par_rubrique(racine: &std::path::Path) -> R<RubriquesDesPaies> {
+pub fn lignes_par_rubrique(lu: &droit::contexte::LuDeLaCompagnie) -> R<RubriquesDesPaies> {
     let mut compte = BTreeMap::new();
-    crate::paies::compter_les_lignes(racine, &mut compte)?;
-    for i in crate::importe::tous(racine)? {
+    crate::paies::compter_les_lignes(&lu.racine, &mut compte)?;
+    for i in crate::importe::tous(lu)? {
         for l in i.paies().values().flat_map(|p| &p.lignes) {
             if let Some(code) = &l.rubrique {
                 *compte.entry(code.clone()).or_insert(0) += 1;

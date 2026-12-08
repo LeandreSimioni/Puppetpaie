@@ -832,7 +832,7 @@ struct CourrielPose {
 /// Une route de ce module.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
-    let compagnie = || variables_de_la_compagnie(&ctx.racine);
+    let compagnie = || variables_de_la_compagnie(&ctx.lu);
     match porte.route {
         Route::PoserCourriel => en_json(poser_courriel(ctx, charge.lire()?)?),
         Route::SignatureApercu => {
@@ -897,7 +897,7 @@ pub(crate) fn contrat_recu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c
     // Le mois de sa paie : un contrat numerote retrouve son engagement valide par son numero, ou qu'il soit ecrit
     // maintenant (l'avenant d'un contrat passe a un autre mois revient au mois du contrat parti) ; sans numero, le mois dit.
     let mois_paie = match numero {
-        Some(n) => engagement::etats::valide_du_contrat(ctx, salarie, n)?.ok_or_else(aucun)?.mois_de_sa_paie(c.mois)?,
+        Some(n) => engagement::etats::valide_du_contrat(ctx, salarie, n)?.ok_or_else(aucun)?.mois_de_sa_paie(c.mois, &ctx.lu.catalogues)?,
         None => c.mois,
     };
     // Les paies telles que la DSN les a declarees, sans rien ecrire.
@@ -1381,8 +1381,8 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     for p in &paies {
         // SEUL UN CONTRAT ECRIT SE FAIT SIGNER ICI (`engagement::contrat_a_signer`) ; un contrat signe hors du logiciel
         // (`engagement::signe_ailleurs`) n'y vient que pour son avenant, a faire ou attendu.
-        let ailleurs = engagement::signe_ailleurs(&ctx.racine, &p.engagement)?;
-        if !ailleurs && !engagement::contrat_a_signer(&ctx.racine, &p.engagement)? {
+        let ailleurs = engagement::signe_ailleurs(&ctx.lu, &p.engagement)?;
+        if !ailleurs && !engagement::contrat_a_signer(&ctx.lu, &p.engagement)? {
             continue;
         }
         let k: envois::etats::Paire = (p.salarie.id.clone(), p.engagement.numero.clone());
@@ -1936,7 +1936,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     // L'ENGAGEMENT DE CE CONTRAT, par son numero, ou qu'il soit ecrit maintenant ; sa paie presente se lit au mois de ses
     // dates (`mois_de_sa_paie`) : le mois parti, ou celui ou un report de ses dates l'a fait passer.
     let siens = engagement::etats::valide_du_contrat(ctx, salarie, numero_parti)?.ok_or_else(aucun)?;
-    let mois_paie = siens.mois_de_sa_paie(mois_parti)?;
+    let mois_paie = siens.mois_de_sa_paie(mois_parti, &ctx.lu.catalogues)?;
     let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois_paie, None, &departs)?;
     // La paie de CE contrat : celle qui porte son numero.
     let i = etats::paie_du_contrat(&paies, salarie, numero_parti)?.ok_or_else(aucun)?;
@@ -1962,7 +1962,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     };
     let passee = Some(engagement::etats::version_du_papier(&siens, depuis)?);
     let mois_effet = match passee {
-        Some(x) => engagement::etats::mois_du_changement(ctx.lu.regles(), &siens, x)?.filter(|m| *m > mois_paie),
+        Some(x) => engagement::etats::mois_du_changement(&ctx.lu, &siens, x)?.filter(|m| *m > mois_paie),
         None => None,
     };
     let (paies, i, mois_compare) = match mois_effet {
@@ -1977,7 +1977,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     let effet = match mois_effet {
         Some(me) => {
             // La date de la modification dite, sinon le premier jour du mois ou elle prend effet.
-            match siens.objet().vue(me)?.and_then(|x| x.date_modification) {
+            match siens.objet().vue(me, &ctx.lu.catalogues)?.and_then(|x| x.date_modification) {
                 Some(dite) => dite,
                 None => me.premier_jour(),
             }
@@ -1997,7 +1997,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     let ancienne = match passee {
         Some(x) => {
             let o = siens.objet();
-            let mut mois = engagement::paies::mois_ecrits(o)?;
+            let mut mois = engagement::paies::mois_ecrits(&ctx.racine, o)?;
             mois.retain(|m| *m <= mois_compare);
             let mut trouvee = None;
             for m in mois.iter().rev() {
@@ -2065,7 +2065,7 @@ fn avenant_d_un_contrat_signe_ailleurs(ctx: &Contexte, compagnie: &VariablesDeLa
     let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
     let Some(i) = etats::paie_du_contrat(&paies, salarie, numero)? else { return Ok(None) };
     let p = &paies[i];
-    if !engagement::signe_ailleurs(&ctx.racine, &p.engagement)? {
+    if !engagement::signe_ailleurs(&ctx.lu, &p.engagement)? {
         return Ok(None);
     }
     let debut = p.engagement.contrat().debut();

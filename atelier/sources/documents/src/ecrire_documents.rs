@@ -98,7 +98,7 @@ fn prochain_bulletin(ctx: &Contexte, annee: Annee, reserve: Option<NumeroDeBulle
         Some(_) => reserve,
         None => {
             let lu = compteurs(&ctx.racine)?.remove(&annee).and_then(|c| c.bulletin);
-            lu.into_iter().chain(engagement::numeros::dernier_bulletin_importe(&ctx.racine, annee)?).max()
+            lu.into_iter().chain(engagement::numeros::dernier_bulletin_importe(&ctx.lu, annee)?).max()
         }
     };
     Ok(match dernier {

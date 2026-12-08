@@ -103,7 +103,7 @@ pub(crate) fn apercu_description(modele: ModeleBulletin) -> R<fabrique_pdf::Desc
     let saisie = engagement::saisie::VueDuMois { mois: lue.mois, taux_cachet: None, engagements: lue.engagements };
     let le_mois = saisie.mois;
     let ctx = mur::contexte(&racine, Some(saisie.mois.dernier_jour()))?;
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let s = engagement::pour_l_ecran(&ctx, compagnie, &saisie)?;
     let mut fiche = ctx.entreprise.clone();
     fiche.modele_bulletin = Some(modele);

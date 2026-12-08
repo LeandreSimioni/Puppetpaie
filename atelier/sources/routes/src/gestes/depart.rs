@@ -280,7 +280,8 @@ fn refabriquer_sur(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lu: Optio
 /// L'engagement du salarie `cle` au contrat `numero` qu'une piece partie en `mois` nomme, actif ou non, ou qu'il soit
 /// ecrit maintenant (`engagement::stock::du_contrat`).
 fn engagement_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &NumeroContrat) -> R<engagement::stock::Objet> {
-    engagement::stock::du_contrat(&ctx.racine, cle, numero)?
+    engagement::stock::Stock::du_dossier(&ctx.lu)?
+        .du_contrat(cle, numero)
         .ok_or_else(|| erreur(Classe::Illisible, format!("{} : aucun engagement de {} ne porte le contrat {} qu'une DSN partie a declare.", cle, mois.libelle(socle::mois::Graphie::Accentuee), numero)))
 }
 
@@ -836,7 +837,7 @@ fn rectificatifs_du_mois(
 /// (son rectificatif remplace le bulletin parti, sans ecart), n'en porte aucun.
 pub(crate) fn ecarts_verses_avec(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<Vec<(Paie, documents::bulletin::Ecart)>> {
     let mut out = Vec::new();
-    for avant in engagement::stock::mois_saisis(&ctx.racine)?.into_iter().filter(|m| *m < mois) {
+    for avant in engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m < mois) {
         let ecrits = engagement::etats::numeros_des_documents(ctx, avant, departs)?;
         if ecrits.iter().all(|e| e.rectifie.is_none()) || !regularisations::se_corrige_ailleurs(ctx, departs, avant)? {
             continue;
@@ -1606,7 +1607,7 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         // Un avenant part au mois du contrat qu'il modifie ; la version qu'il emporte se lit au mois de ses dates
         // (`engagement::etats::mois_de_la_version`), comme a son ecriture (`signature::avenant_ecrit`).
         let v = o.brut.version(version).ok_or_else(|| erreur(Classe::Illisible, format!("{} : le contrat {} n'a pas de version {}.", cle, numero, version)))?;
-        let mois_v = engagement::etats::mois_de_la_version(&o, v, mois_c)?;
+        let mois_v = engagement::etats::mois_de_la_version(&o, v, mois_c, &ctx_j.lu.catalogues)?;
         paies.push(paie_de_la_version(&ctx_j.du_mois(mois_v)?, compagnie, &o, &cle, &numero, mois_v, version)?);
     }
     let (Some(premier), Some(p0)) = (contrats.first(), paies.first()) else {
@@ -1693,8 +1694,8 @@ fn recapitulatif_de(nom: &str) -> Option<&str> {
 const SANS_NUMERO: &str = "(sans numéro)";
 
 /// La paie ecrite de `mois` que porte la version de l'engagement `o` dont le bulletin a le numero `numero`.
-fn paie_ecrite_au_bulletin(o: &engagement::stock::Objet, mois: Mois, numero: &NumeroDeBulletin) -> R<Option<engagement::paie_ecrite::PaieEcrite>> {
-    Ok(engagement::paies::ecrites(o, mois)?.into_iter().find(|p| p.bulletin.as_ref() == Some(numero)))
+fn paie_ecrite_au_bulletin(racine: &Path, o: &engagement::stock::Objet, mois: Mois, numero: &NumeroDeBulletin) -> R<Option<engagement::paie_ecrite::PaieEcrite>> {
+    Ok(engagement::paies::ecrites(racine, o, mois)?.into_iter().find(|p| p.bulletin.as_ref() == Some(numero)))
 }
 
 /// LES DOCUMENTS QU'A FAIT PARTIR LA LIGNE `lignes[rang]` (un envoi aux salaries de `mois`), refaits tels qu'ils sont
@@ -1720,7 +1721,7 @@ fn refaire_les_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
             let Some(v) = e.valide() else { continue };
             let Some(p) = engagement::etats::paie_partie(&ctx, compagnie, v.objet(), &jusqu_a, mois)? else { continue };
             let ecrite = match p.numero_bulletin.as_ref() {
-                Some(n) => paie_ecrite_au_bulletin(v.objet(), mois, n)?,
+                Some(n) => paie_ecrite_au_bulletin(&ctx.racine, v.objet(), mois, n)?,
                 None => None,
             };
             if let Some(r) = ecrite.as_ref().and_then(|x| x.rectifie.as_ref()) {

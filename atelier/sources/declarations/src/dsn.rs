@@ -5037,7 +5037,7 @@ pub fn paies_declarees_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         }
         Ok(out)
     };
-    Ok(engagement::stock::vue_du_mois(&ctx.racine, mois)?.map(declarees).transpose()?.into_iter().flatten().collect())
+    Ok(engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(mois)?.map(declarees).transpose()?.into_iter().flatten().collect())
 }
 
 /// LES ASSIETTES DES CTP `codes` que le bordereau Urssaf de `mois` porte pour l'etablissement `nic` sur les paies
@@ -5081,7 +5081,7 @@ pub fn paies_de_l_annee(
         // Toutes les paies d'ici du mois, de tous les etablissements : la garde du doublon les lit toutes, puis
         // `paies_du_mois_de` garde celles de `nic`.
         let declarees = |m: Mois| -> R<Vec<Paie>> {
-            if !engagement::stock::a_une_saisie(&ctx.racine, m)? {
+            if !engagement::stock::Stock::du_dossier(&ctx.lu)?.a_une_saisie(m)? {
                 return Ok(Vec::new());
             }
             paies_declarees_du_mois(ctx, compagnie, m, departs).map_err(|e| e.reformuler(|e| format!("{} : {}", m, e)))

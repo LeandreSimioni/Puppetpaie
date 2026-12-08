@@ -161,13 +161,13 @@ pub mod compagnie {
 
 /// La saisie de `mois` telle que ses engagements la montrent (`engagement::vue_requise`).
 pub fn saisie(racine: &Path, mois: socle::mois::Mois) -> Value {
-    socle::ecriture::en_valeur(&engagement::vue_requise(racine, mois).unwrap())
+    socle::ecriture::en_valeur(&engagement::vue_requise(&mur::lu(racine).unwrap(), mois).unwrap())
 }
 
 /// « Valider l'engagement » sur la carte du premier engagement en saisie de `salarie` que l'ecran de `mois` montre,
 /// telle qu'elle est enregistree (son identite).
 pub fn valider_la_carte(racine: &Path, mois: socle::mois::Mois, salarie: &str, jour: &str) -> Value {
-    let vue = socle::ecriture::en_valeur(&engagement::stock::vue_du_mois(racine, mois).unwrap().unwrap());
+    let vue = socle::ecriture::en_valeur(&stock(racine).vue_du_mois(mois).unwrap().unwrap());
     let es = vue["engagements"].as_array().unwrap();
     let k = es.iter().position(|e| e["salarie"] == salarie && e["valide"].is_null()).expect("une carte en saisie");
     route(racine, "valider-engagement", json!({"mois": mois, "engagement": identite_a(racine, mois, k)}), jour)
@@ -254,14 +254,19 @@ pub fn valider(racine: &Path, mois: &str, engagement: Option<&Value>, saisie: &V
 /// L'identite (`engagement::stock::identites`) de la carte du premier engagement de `salarie` dans l'ecran de `mois`
 /// (de numero `numero` s'il est dit).
 pub fn identite(racine: &Path, mois: socle::mois::Mois, salarie: &str, numero: Option<&str>) -> engagement::stock::Identite {
-    let vue = socle::ecriture::en_valeur(&engagement::stock::vue_du_mois(racine, mois).unwrap().unwrap());
+    let vue = socle::ecriture::en_valeur(&stock(racine).vue_du_mois(mois).unwrap().unwrap());
     let k = vue["engagements"].as_array().unwrap().iter().position(|e| e["salarie"] == salarie && numero.is_none_or(|n| e["numero"] == n)).expect("la carte");
     identite_a(racine, mois, k)
 }
 
 /// L'identite de la `k`-ieme carte de l'ecran de `mois`.
 pub fn identite_a(racine: &Path, mois: socle::mois::Mois, k: usize) -> engagement::stock::Identite {
-    engagement::stock::identites(&engagement::stock::objets_du_mois(racine, mois).unwrap()).swap_remove(k)
+    engagement::stock::identites(&stock(racine).du_mois(mois).unwrap()).swap_remove(k)
+}
+
+/// Le stock des engagements de la compagnie de `racine`, tel que ses fichiers le disent maintenant.
+pub fn stock(racine: &Path) -> std::sync::Arc<engagement::stock::Stock> {
+    engagement::stock::Stock::du_dossier(&mur::lu(racine).unwrap()).unwrap()
 }
 
 

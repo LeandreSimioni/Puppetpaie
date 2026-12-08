@@ -22,8 +22,6 @@
 //! (`declarations::demarrage`), que la page montre apres l'import ; ce qu'une DSN pourrait donner s'y dit a part
 //! (`declarations::demarrage::ParUneDsn`). Un document ajoute ensuite se reprend en relancant l'import (`rejouer`).
 
-use std::path::Path;
-
 /// Le guide, tel que la page le montre.
 #[derive(Debug, serde::Serialize)]
 pub struct Guide {
@@ -141,8 +139,8 @@ pub fn guide() -> Guide {
 /// LA COMPAGNIE COMMENCE PAR L'IMPORT : elle est venue par « d'un logiciel precedent » (`compagnies::Venue`) et rien
 /// n'en est encore repris (aucun contrat ni aucune paie importes, `engagement::importe`). La page s'ouvre alors sur le
 /// guide (`routes::ouverture::etat`).
-pub fn commencer_par_l_import(racine: &Path) -> socle::echec::R<bool> {
-    Ok(compagnie::installation::venue(racine)? == Some(compagnie::installation::Venue::LogicielPrecedent)
-        && engagement::importe::contrats_lus(racine)?.is_empty()
-        && engagement::importe::paies_lues(racine)?.is_empty())
+pub fn commencer_par_l_import(lu: &droit::contexte::LuDeLaCompagnie) -> socle::echec::R<bool> {
+    Ok(compagnie::installation::venue(&lu.racine)? == Some(compagnie::installation::Venue::LogicielPrecedent)
+        && engagement::importe::contrats_lus(lu)?.is_empty()
+        && engagement::importe::paies_lues(lu)?.is_empty())
 }

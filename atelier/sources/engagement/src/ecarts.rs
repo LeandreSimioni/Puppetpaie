@@ -595,7 +595,8 @@ pub fn annees_du_taux_atmp_a_dire(ctx: &Contexte, an: socle::mois::Annee) -> R<s
     if !crate::stock::fichiers(&ctx.racine)?.iter().any(|m| *m < debut) {
         return Ok(annees);
     }
-    let Some(objets) = de_cote(crate::stock::objets(&ctx.racine))? else { return Ok(annees) };
+    let Some(stock) = de_cote(crate::stock::Stock::du_dossier(&ctx.lu))? else { return Ok(annees) };
+    let objets = stock.objets();
     // Chaque annee se juge une fois, a sa premiere paie qui demanderait le taux.
     let mut jugees = std::collections::BTreeSet::new();
     for o in objets.into_iter().filter(|o| o.fichier < debut) {

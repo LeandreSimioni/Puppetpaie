@@ -225,9 +225,10 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     let propre = documents::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine);
     let origine = documents::plan_comptable::origine(ctx)?;
     let mut mois: Vec<Mois> = Vec::new();
+    let stock = engagement::stock::Stock::du_dossier(&ctx.lu).map_err(|e| e.reclasser(Classe::Refuse))?;
     for m in mois_de_l_annee(ctx, annee)? {
         let n = m.numero();
-        if du <= n && n <= au && engagement::stock::a_une_saisie(&ctx.racine, m).map_err(|e| e.reclasser(Classe::Refuse))? {
+        if du <= n && n <= au && stock.a_une_saisie(m).map_err(|e| e.reclasser(Classe::Refuse))? {
             mois.push(m);
         }
     }
@@ -267,7 +268,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         std::fs::write(&f, csv_compta(&ecritures)).map_err(|e| en_os(&e, &f))?;
         // L'export de l'annee entiere note les saisies qu'il a lues (`export_compta_a_jour`).
         let lues = match (du, au) == (JANVIER, DECEMBRE) {
-            true => Some(compagnie::pieces_ecrites::EmpreinteNotee::Annee(empreintes_des_saisies(&ctx.racine, annee)?)),
+            true => Some(compagnie::pieces_ecrites::EmpreinteNotee::Annee(empreintes_des_saisies(&ctx.lu, Mois::du_jour(&ctx.aujourdhui), annee)?)),
             false => None,
         };
         compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&f), lues, None, None)?;
@@ -279,10 +280,11 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
 /// LES SAISIES DE L'ANNEE, PAR LEUR EMPREINTE : `{"AAAA-MM": empreinte}` pour chaque mois saisi de l'annee, l'empreinte
 /// de sa saisie (`engagement::stock::empreinte_de_la_saisie_du_mois` : ce qu'elle dit qui change la paie). Une saisie
 /// illisible se refuse. L'export compta de l'annee la note en s'ecrivant (`noter_piece_ecrite`) : c'est ce qu'il a lu.
-pub(crate) fn empreintes_des_saisies(racine: &Path, annee: Annee) -> R<BTreeMap<socle::mois::Mois, socle::fichiers::EmpreinteDeSaisie>> {
+pub(crate) fn empreintes_des_saisies(lu: &droit::contexte::LuDeLaCompagnie, courant: Mois, annee: Annee) -> R<BTreeMap<socle::mois::Mois, socle::fichiers::EmpreinteDeSaisie>> {
     let mut m = BTreeMap::new();
-    for mois in engagement::stock::mois_saisis(racine).map_err(|e| e.reclasser(Classe::Refuse))?.into_iter().filter(|x| x.annee() == annee) {
-        if let Some(e) = engagement::stock::empreinte_de_la_saisie_du_mois(racine, mois, None).map_err(|e| e.reclasser(Classe::Refuse))? {
+    let stock = engagement::stock::Stock::du_dossier(lu).map_err(|e| e.reclasser(Classe::Refuse))?;
+    for mois in stock.mois_saisis(courant).map_err(|e| e.reclasser(Classe::Refuse))?.into_iter().filter(|x| x.annee() == annee) {
+        if let Some(e) = stock.empreinte_de_la_saisie_du_mois(mois, None).map_err(|e| e.reclasser(Classe::Refuse))? {
             m.insert(mois, e);
         }
     }
@@ -295,15 +297,16 @@ pub(crate) fn empreintes_des_saisies(racine: &Path, annee: Annee) -> R<BTreeMap<
 /// date des fichiers : une fictive decompressee chez un visiteur a des dates qui ne disent rien. Un export dont le
 /// journal ne dit pas ce qu'il a lu n'est pas celui du moteur (pose a la main) : il ne compte pas, comme une DSN que le
 /// moteur n'a pas notee (`depart::mois_ecrit`).
-pub(crate) fn export_compta_a_jour(racine: &Path, annee: Annee) -> R<bool> {
+pub(crate) fn export_compta_a_jour(lu: &droit::contexte::LuDeLaCompagnie, courant: Mois, annee: Annee) -> R<bool> {
     use compagnie::pieces_ecrites::EmpreinteNotee;
+    let racine = &lu.racine;
     let f = documents::DossierHorsDuMois::Exercices.sous(racine).join(format!("{}{}.csv", documents::SorteDePieceProduite::Compta.prefixe(), annee));
     if !f.is_file() {
         return Ok(false);
     }
     let a_jour = |notee: EmpreinteNotee| -> R<bool> {
         match notee {
-            EmpreinteNotee::Annee(lues) => Ok(lues == empreintes_des_saisies(racine, annee)?),
+            EmpreinteNotee::Annee(lues) => Ok(lues == empreintes_des_saisies(lu, courant, annee)?),
             EmpreinteNotee::Saisie(saisie) => Err(socle::echec::erreur(
                 Classe::DefautDuLogiciel,
                 format!("Défaut du logiciel : l'export compta {} est noté avec l'empreinte d'un seul mois ({}), et non celles de l'année.", annee, saisie),
@@ -335,7 +338,7 @@ pub(crate) fn export_compta_route(ctx: &Contexte, c: ChargeExportCompta) -> R<Ex
         Some(m) => m,
         None => DECEMBRE,
     };
-    export_compta(ctx, &variables_de_la_compagnie(&ctx.racine), c.annee, du, au, c.apercu != Some(true))?.rendu()
+    export_compta(ctx, &variables_de_la_compagnie(&ctx.lu), c.annee, du, au, c.apercu != Some(true))?.rendu()
 }
 
 /// Le premier et le dernier mois d'une annee.
@@ -380,8 +383,9 @@ pub(crate) fn cloturer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee
     }
     let mois = mois_de_l_annee(ctx, annee)?;
     let mut sans_dsn: Vec<Mois> = Vec::new();
+    let stock = engagement::stock::Stock::du_dossier(&ctx.lu).map_err(|e| e.reclasser(Classe::Refuse))?;
     for &m in &mois {
-        if engagement::stock::a_une_saisie(&ctx.racine, m).map_err(|e| e.reclasser(Classe::Refuse))? && !dsn_acceptee(ctx, m)? {
+        if stock.a_une_saisie(m).map_err(|e| e.reclasser(Classe::Refuse))? && !dsn_acceptee(ctx, m)? {
             sans_dsn.push(m);
         }
     }
@@ -408,7 +412,7 @@ pub(crate) fn cloturer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee
     let mut fichiers_engagements: std::collections::BTreeSet<Mois> = std::collections::BTreeSet::new();
     for &m in &mois {
         fichiers_engagements.insert(m);
-        for o in engagement::stock::objets_du_mois(&ctx.racine, m).map_err(|e| e.reclasser(Classe::Refuse))? {
+        for o in stock.du_mois(m).map_err(|e| e.reclasser(Classe::Refuse))? {
             fichiers_engagements.insert(o.place.fichier);
         }
     }
@@ -637,5 +641,5 @@ pub(crate) fn cloture_route(ctx: &Contexte, c: ChargeCloture) -> R<Cloture> {
     if c.rouvrir == Some(true) {
         return rouvrir_exercice(ctx, annee, &qui).map(Cloture::Rouverte);
     }
-    cloturer(ctx, &variables_de_la_compagnie(&ctx.racine), annee, c.forcer == Some(true), &qui).map(Cloture::Close)
+    cloturer(ctx, &variables_de_la_compagnie(&ctx.lu), annee, c.forcer == Some(true), &qui).map(Cloture::Close)
 }

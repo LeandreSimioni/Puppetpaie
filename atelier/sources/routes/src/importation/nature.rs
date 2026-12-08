@@ -290,8 +290,8 @@ impl DeclareParLaDsn {
 
 
 /// Les engagements importes.
-fn importes(racine: &Path) -> R<Vec<Importe>> {
-    engagement::importe::tous(racine)
+fn importes(lu: &droit::contexte::LuDeLaCompagnie) -> R<Vec<Importe>> {
+    engagement::importe::tous(lu)
 }
 
 /// Le dernier mois repris : le plus recent que l'historique a verse (`AAAA-MM`) ; aucun sans paie reprise.
@@ -426,7 +426,7 @@ pub(crate) fn a_dire(ctx: &Contexte) -> R<Vec<ADire>> {
 
 fn a_dire_lu(ctx: &Contexte, dsn: &DsnReprises) -> R<Vec<ADire>> {
     let racine = ctx.racine.as_path();
-    let importes = importes(racine)?;
+    let importes = importes(&ctx.lu)?;
     let par = a_dire_par_salarie(&importes)?;
     if par.is_empty() {
         return Ok(Vec::new());
@@ -646,7 +646,7 @@ pub(crate) fn dire(ctx: &Contexte, charge: &ChargeNature) -> R<NatureDite> {
 fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<NatureDite> {
     let salarie = &charge.salarie;
     let nature = charge.nature;
-    let importes = importes(&ctx.racine)?;
+    let importes = importes(&ctx.lu)?;
     let qui = nom_du_salarie(&ctx.racine, salarie)?;
     let Some(c) = a_dire_par_salarie(&importes)?.remove(salarie) else {
         return Err(refus(format!("Aucun contrat repris de {} n'attend sa nature : rien n'a été écrit.", qui)));
@@ -791,7 +791,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
     // La nature va sur l'engagement de chaque contrat a dire ; ce qui definit le contrat qui court encore, sur le sien.
     // Un contrat a dire est celui dont ni la carte, ni la piece du contrat, ni la DSN ne portent la nature
     // (`engagement::importe::nature_de`) : qu'un bulletin l'atteste, ou ses seules DSN.
-    let ecrits = engagement::importe::completer(&ctx.racine, |e, pieces| {
+    let ecrits = engagement::importe::completer(&ctx.lu, |e, pieces| {
         if e.salarie.as_ref() != Some(salarie) {
             return false;
         }
@@ -870,10 +870,11 @@ impl crate::enveloppe::Dite for NatureDite {
 /// que la charge tait. Il en manque (le salaire d'un mois que la paie ne couvre pas entier), ou la nature declaree n'est
 /// pas celle d'un seul permanent : rien ne s'ecrit, et l'ecran ne demande que ce qui manque (`a_dire`). Rend ce que
 /// chaque nature dite a fait, en phrases ; une nature lue que l'ecriture refuse se dit aussi.
-pub(crate) fn dire_depuis_les_dsn(racine: &Path, quand: &Jour) -> R<Vec<String>> {
+pub(crate) fn dire_depuis_les_dsn(lu: &droit::contexte::LuDeLaCompagnie, quand: &Jour) -> R<Vec<String>> {
+    let racine = &lu.racine;
     let dsn = DsnReprises::de(racine);
     let mut faits = Vec::new();
-    let tous = importes(racine)?;
+    let tous = importes(lu)?;
     for (salarie, x) in a_dire_par_salarie(&tous)? {
         let ctx = mur::contexte(racine, Some(*quand))?;
         let permises = natures_permises(&ctx, &tous, &salarie, &dsn)?;
@@ -908,11 +909,12 @@ pub(crate) fn dire_depuis_les_dsn(racine: &Path, quand: &Jour) -> R<Vec<String>>
 /// recalcule pas (regle 4), et le debut et la nature, qui le designent avec lui dans la DSN, non plus ; rien ne s'y
 /// remplace, l'ecart se dit (`SortDeLaValeur::DejaDeclaree`).
 pub(crate) fn la_dsn_fait_foi(
-    racine: &Path,
+    lu: &droit::contexte::LuDeLaCompagnie,
     arrivees: &std::collections::HashSet<(socle::mois::Mois, IdSalarie, engagement::numeros::NumeroContrat)>,
     departs: &engagement::departs::Departs,
 ) -> R<Vec<import::reponse::ValeurDeLaDsn>> {
     use import::reponse::{SortDeLaValeur, ValeurDeLaDsn, ValeurDeclaree, ValeurDuContrat};
+    let racine = &lu.racine;
     if arrivees.is_empty() {
         return Ok(Vec::new());
     }
@@ -928,7 +930,7 @@ pub(crate) fn la_dsn_fait_foi(
     let mut a_remplacer: Vec<ARemplacer> = Vec::new();
     let mut lecture: Option<import::dsn_aem::LectureDsn> = None;
     let permises = natures_permanentes()?;
-    for i in importes(racine)? {
+    for i in importes(lu)? {
         let carte = i.objet().carte();
         let (Some(salarie), Some(nature)) = (carte.salarie.clone(), carte.nature) else { continue };
         // Le contrat d'un permanent : sa nature est dite, aucune piece ne l'atteste (une AEM, un certificat, un bulletin
@@ -984,7 +986,7 @@ pub(crate) fn la_dsn_fait_foi(
     // La carte prend les valeurs declarees : celle de l'engagement dont la paie arrivee est la sienne, s'il n'a rien dit
     // d'ici.
     if a_remplacer.iter().any(|x| x.deja.is_none()) {
-        engagement::importe::completer(racine, |e, pieces| {
+        engagement::importe::completer(lu, |e, pieces| {
             let Some(x) = a_remplacer.iter().filter(|x| x.deja.is_none()).find(|x| {
                 e.salarie.as_ref() == Some(&x.salarie) && pieces.paies.get(&x.mois).is_some_and(|p| p.contrat.numero_declare() == Some(&x.numero))
             }) else {

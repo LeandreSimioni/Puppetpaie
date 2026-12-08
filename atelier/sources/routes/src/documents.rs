@@ -107,7 +107,7 @@ pub const ROUTES: &[Fiche] = &[
 /// Une route de ce module, branchee sur l'enveloppe.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
-    let compagnie = || variables_de_la_compagnie(&ctx.racine);
+    let compagnie = || variables_de_la_compagnie(&ctx.lu);
     match porte.route {
         Route::EnvoiApercu => en_json(envoi_apercu(ctx, &compagnie(), charge.lire::<ChargeMois>()?.mois)?),
         Route::EnvoyerDocuments => en_json(envoyer_documents(ctx, &compagnie(), charge.lire()?, charge.mot_de_passe(), &mut || client_courriel(ctx))?),
@@ -399,7 +399,7 @@ fn paies_de_la_periode(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, perio
 fn periodes_attendues(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, par_mois: &mut HashMap<Mois, Vec<engagement::calcul::Paie>>, periode: Mois, cle: &droit::contexte::IdSalarie, departs: &engagement::departs::Departs,
 ) -> R<Option<Vec<engagement::calcul::Paie>>> {
-    if !engagement::stock::a_une_saisie(&ctx.racine, periode)? {
+    if !engagement::stock::Stock::du_dossier(&ctx.lu)?.a_une_saisie(periode)? {
         return Ok(None);
     }
     // `documents::aer` demande les paies d'un mois sans refus possible : le premier refus est garde, et rendu apres.
@@ -460,7 +460,7 @@ pub fn ranger_aer_detail(ctx: &Contexte, mois: Option<Mois>, fichiers: Option<&[
     let mut par_mois: HashMap<Mois, Vec<engagement::calcul::Paie>> = HashMap::new();
     // Ce qui est parti, lu une fois pour toutes les attestations.
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let compagnie = &variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &variables_de_la_compagnie(&ctx.lu);
     let mut cles: Vec<&CleAttestation> = vues.keys().collect();
     cles.sort();
     // `RangementAer.a_faire()` : d'abord les attestations sans salarie, puis les refusees (la paie ne les confirme pas).

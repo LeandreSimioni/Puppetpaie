@@ -299,8 +299,8 @@ struct CorrectionDite {
 /// (`crate::regularisation::corrections_du_mois`) : celles deja portees par la DSN d'un mois suivant, puis celles a porter.
 fn regularisations(ctx: &Contexte) -> R<Regularisations> {
     let mut out = Vec::new();
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
-    for mois in engagement::stock::mois_saisis(&ctx.racine)? {
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    for mois in engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))? {
         let (a_porter, portees) = crate::regularisation::corrections_du_mois(ctx, compagnie, mois)?;
         let dite = |correction, etat: &'static str, fait: bool| CorrectionDite { correction, etat, pastille: socle::ecran::Pastille::de(if fait { socle::ecran::EtatDEcran::Fait } else { socle::ecran::EtatDEcran::AFaire }, etat) };
         let mut corrections: Vec<CorrectionDite> = portees.into_iter().map(|c| dite(c, "portée", true)).collect();
@@ -398,7 +398,7 @@ fn exercices_route(ctx: &Contexte) -> R<ExercicesDits> {
 fn etat_exercices(ctx: &Contexte) -> R<Vec<ExerciceDit>> {
     let lus = documents::sorties_du_mois::lire_exercices(&ctx.racine)?;
     let clos = lus.clos();
-    let mois_tous: Vec<socle::mois::Mois> = mois_connus(&ctx.racine)?.into_iter().map(|(m, _)| m).collect();
+    let mois_tous: Vec<socle::mois::Mois> = mois_connus(&ctx.lu, socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().map(|(m, _)| m).collect();
     let mut annees: BTreeSet<socle::mois::Annee> = mois_tous.iter().map(|m| m.annee()).collect();
     annees.extend(clos.keys().copied());
     let mut out = Vec::new();

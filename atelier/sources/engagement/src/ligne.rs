@@ -3133,8 +3133,8 @@ pub fn ranger(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec
 /// que dit `stock::mois_des_jours` de ces lignes et du debut `debut` qu'elle dit) : une carte dont tous les jours sont
 /// dans un mois suivant y passe, et ces jours y sont ses jours joues. La quantite d'une ligne est celle que l'appelant
 /// donne et que ses jours disent (`LignePaie::jours_tenus`), sans rien d'autre : la page renvoie celle qu'elle montre.
-pub fn ranger_a_leur_mois(catalogues: &droit::catalogue::Catalogues, racine: &std::path::Path, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
-    ranger_au(catalogues, mois, lignes, qui, |formees| crate::stock::mois_des_jours(racine, mois, debut, formees), false)
+pub fn ranger_a_leur_mois(catalogues: &droit::catalogue::Catalogues, stock: &crate::stock::Stock, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
+    ranger_au(catalogues, mois, lignes, qui, |formees| Ok(stock.mois_des_jours(mois, debut, formees)), false)
 }
 
 /// LES LIGNES QU'UN APPELANT DONNE A UNE CARTE DE L'ECRAN DE `mois`, TENUES AU MOIS OU LA CARTE VIT
@@ -3142,8 +3142,8 @@ pub fn ranger_a_leur_mois(catalogues: &droit::catalogue::Catalogues, racine: &st
 /// (`carte::Changements::appliquer_sur_l_ecran`). Ses heures et sa quantite se tiennent la ou l'enregistrement les
 /// tiendra : l'apercu et l'enregistrement donnent les memes a chaque jour ; une carte que ses jours font passer dans un
 /// mois suivant n'a pas de jours joues dans l'ecran.
-pub fn ranger_sur_l_ecran(catalogues: &droit::catalogue::Catalogues, racine: &std::path::Path, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
-    ranger_au(catalogues, mois, lignes, qui, |formees| crate::stock::mois_des_jours(racine, mois, debut, formees), true)
+pub fn ranger_sur_l_ecran(catalogues: &droit::catalogue::Catalogues, stock: &crate::stock::Stock, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
+    ranger_au(catalogues, mois, lignes, qui, |formees| Ok(stock.mois_des_jours(mois, debut, formees)), true)
 }
 
 /// CE QUE LA REPONSE QUI ECRIT UNE CARTE DIT DES HEURES QU'ELLE N'ECRIT PAS : celles que sa charge disait sur un des jours

@@ -347,10 +347,11 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
     let (id, cible) = installation::IdDeCompagnie::libre(inst, installation::IdDeCompagnie::Cie, &socle::fichiers::NomDeFichier::lire(&installation::nom_de_dossier(&nom))?)?;
     let parent = installation::dessus(&cible);
     std::fs::create_dir_all(&parent).map_err(|e| socle::echec::du_disque(&parent, &e))?;
+    let lu = mur::lu(racine)?;
     let mention = FichierDemo {
         creee_le,
         gardee_le: socle::temps::secondes().a_la_seconde(),
-        mois: engagement::stock::mois_saisis(racine)?,
+        mois: engagement::stock::Stock::du_dossier(&lu)?.mois_saisis(socle::mois::Mois::du_jour(&droit::contexte::aujourdhui_sans_note()?))?,
         quoi: QUOI_DEMO.to_string(),
     };
     socle::ecriture::ecrire_json(&FICHIER_DEMO.dans(racine), &mention, 2)?;

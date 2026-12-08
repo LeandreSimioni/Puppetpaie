@@ -415,13 +415,13 @@ fn signaler_en_escalier<T: Dite>(escalier: &Escalier, dit: Option<NumeroDOrdre>,
 /// LA ROUTE `arret-signaler`, en escalier (`signaler_en_escalier`).
 pub(crate) fn route_arret_signaler(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
     let c: ChargeArretSignaler = charge.lire()?;
-    signaler_en_escalier(escalier, c.ordre, |ctx| arret_a_signaler(ctx, &c, None).map(|_| ()), |ctx, ordre| signaler_l_arret(ctx, &variables_de_la_compagnie(&ctx.racine), &c, None, ordre))
+    signaler_en_escalier(escalier, c.ordre, |ctx| arret_a_signaler(ctx, &c, None).map(|_| ()), |ctx, ordre| signaler_l_arret(ctx, &variables_de_la_compagnie(&ctx.lu), &c, None, ordre))
 }
 
 /// LA ROUTE `fin-contrat-signaler`, en escalier (`signaler_en_escalier`).
 pub(crate) fn route_fin_contrat_signaler(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
     let c: ChargeFinContratSignaler = charge.lire()?;
-    signaler_en_escalier(escalier, c.ordre, |ctx| fin_a_signaler(ctx, &variables_de_la_compagnie(&ctx.racine), &c), |ctx, ordre| signaler_la_fin(ctx, &variables_de_la_compagnie(&ctx.racine), &c, false, ordre))
+    signaler_en_escalier(escalier, c.ordre, |ctx| fin_a_signaler(ctx, &variables_de_la_compagnie(&ctx.lu), &c), |ctx, ordre| signaler_la_fin(ctx, &variables_de_la_compagnie(&ctx.lu), &c, false, ordre))
 }
 
 // ------------------------------------------------------------------ les reponses
@@ -884,7 +884,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     if porte.route == Route::SuspensionSaisie {
         return en_json(suspension_saisie(ctx, charge.lire()?)?);
     }
-    let compagnie = &variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &variables_de_la_compagnie(&ctx.lu);
     match porte.route {
         Route::Imprevus => en_json(imprevus(ctx, compagnie, charge.lire()?)?),
         Route::Arrets => {
@@ -2727,7 +2727,7 @@ fn refuser_si_fin_signalee(lignes: &[envois::journal::Ligne], cle: &IdSalarie, f
 fn fin_a_signaler(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeFinContratSignaler) -> R<()> {
     let journal = envois::journal::lu(&ctx.racine)?;
     let etats = engagement::etats::du_mois(ctx, compagnie, c.mois, &journal.departs)?;
-    let saisie = engagement::stock::vue_du_mois(&ctx.racine, c.mois)?.ok_or_else(|| refus(format!("Aucune saisie pour {}.", c.mois)))?;
+    let saisie = engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(c.mois)?.ok_or_else(|| refus(format!("Aucune saisie pour {}.", c.mois)))?;
     let valides = RangDansLeMois::de_chacun(&etats)
         .filter(|(_, e)| e.valide().is_some())
         .map(|(i, _)| i.dans(&saisie.engagements).cloned().ok_or_else(|| socle::echec::paie_illisible("engagements")))
@@ -3245,7 +3245,7 @@ impl FinASignaler {
 pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R<Vec<FinASignaler>> {
     // Un signalement de fin ne se doit que pour un engagement valide, lu tel qu'il est ecrit (`tels_qu_ecrits`) : un
     // brouillon ne part pas, et ce qui ne fait que lire ne recalcule rien. Un mois sans saisie n'a aucune fin.
-    let saisie = engagement::stock::vue_du_mois(&ctx.racine, mois)?;
+    let saisie = engagement::stock::Stock::du_dossier(&ctx.lu)?.vue_du_mois(mois)?;
     let cartes: Vec<&engagement::saisie::Carte> = saisie.iter().flat_map(|s| s.engagements.iter()).collect();
     if cartes.is_empty() {
         return Ok(Vec::new());
@@ -3412,7 +3412,7 @@ pub(crate) fn fins_en_retard_avant(ctx: &Contexte, mois: Mois, aujourdhui: Jour)
 fn contrats_au(ctx: &Contexte, cle: &IdSalarie, jour: Jour) -> R<Vec<ContratAuJour>> {
     let mut sorties: Vec<ContratAuJour> = Vec::new();
     let mut vus: BTreeSet<(Jour, Option<NumeroContrat>)> = BTreeSet::new();
-    let mut mois = engagement::stock::mois_saisis(&ctx.racine)?;
+    let mut mois = engagement::stock::Stock::du_dossier(&ctx.lu)?.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?;
     mois.reverse();
     for m in mois {
         for (c, e) in crate::mois::engagements_du_mois(ctx, m)? {

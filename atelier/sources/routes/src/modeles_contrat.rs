@@ -985,7 +985,7 @@ fn ce_qui_a_change(avant: &str, maintenant: &str) -> Vec<String> {
 /// dans le logiciel, de cette nature, le plus recent d'abord.
 fn engagements_de(ctx: &Contexte, nature: NatureDeContrat) -> R<Vec<EngagementAuChoix>> {
     let mut v: Vec<EngagementAuChoix> = Vec::new();
-    for o in engagement::stock::objets(&ctx.racine)? {
+    for o in engagement::stock::Stock::du_dossier(&ctx.lu)?.objets() {
         if !o.est_valide() || o.est_importe() || o.est_non_actif() || o.carte().nature != Some(nature) {
             continue;
         }
@@ -1108,7 +1108,7 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
             .map(|e| e.engagement)
             .ok_or_else(|| refus(format!("La compagnie n'a encore aucun engagement validé de {} : l'aperçu remplit le modèle avec l'un d'eux.", nat.nom_du_contrat())))?,
     };
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.racine);
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, vise.mois, None, &departs)?;
     let p = paies
@@ -1182,7 +1182,7 @@ fn renommer(ctx: &Contexte, c: ChargeRenommer) -> R<Modeles> {
 
 /// Les engagements dont une carte choisit le special `id` (sa case `modele_contrat`, au premier mois ou a un avenant).
 fn choisi_par(ctx: &Contexte, id: &IdDeModele) -> R<Vec<String>> {
-    Ok(engagement::stock::objets(&ctx.racine)?
+    Ok(engagement::stock::Stock::du_dossier(&ctx.lu)?.objets()
         .iter()
         .filter(|o| o.carte().modele_contrat.as_ref() == Some(id) || o.avenants().iter().any(|a| a.termes.modele_contrat.as_ref() == Some(id)))
         .map(|o| engagement::etats::qui_de(ctx, o))
