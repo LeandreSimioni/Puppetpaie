@@ -235,7 +235,10 @@ pub fn sans_nir(ctx: &Contexte, cle: &IdSalarie) -> bool {
 
 /// Le jour auquel on demande si un taux vaut encore : celui du contexte.
 pub fn le_jour(ctx: &Contexte, le: Option<Jour>) -> Jour {
-    le.unwrap_or(ctx.date)
+    match le {
+        Some(j) => j,
+        None => ctx.date,
+    }
 }
 
 /// LES TAUX RECUS POUR LE SALARIE `cle`, du premier mis a disposition au dernier (a instant egal, dans l'ordre ou ils
