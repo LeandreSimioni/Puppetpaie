@@ -3,8 +3,8 @@
 //! - la DSN du mois, quand on la depose (`fabriquer_dsn`, que la route `depot-apercu` appelle aussi, pour la montrer) : des
 //!   qu'un engagement du mois est valide, sans attendre ni DPAE ni contrat ; a son depot, les bulletins du mois qui ne
 //!   sont pas encore fabriques se fabriquent d'abord (`fabriquer_les_bulletins_qui_manquent`), et la DSN se fabrique
-//!   depuis les paies ecrites ; la DSN n'ecrit aucune paie ; son apercu ne fabrique aucun bulletin et ne note rien
-//!   (`DsnPour`). Le moteur dit si c'est un depot initial ou un annule-et-remplace ; apres la
+//!   depuis les paies ecrites ; la DSN n'ecrit aucune paie ; son apercu ne fabrique aucun bulletin et ne note que le
+//!   fichier deja note qu'il refait (`DsnPour`). Le moteur dit si c'est un depot initial ou un annule-et-remplace ; apres la
 //!   veille de l'echeance, un mois deja declare ne se redepose plus (`AnnuleRemplaceHorsDelai`, cahier technique DSN
 //!   §1.4.2) : sa correction part dans la DSN d'un mois suivant (`produire_regularisations::regularisations_pour`) ;
 //! - le bulletin et le certificat Conges Spectacles, quand les documents partent au salarie (`fabriquer_documents`, la
@@ -540,12 +540,13 @@ fn pas_avant(ctx: &Contexte, mois: Mois) -> R<()> {
 ///
 /// A SON DEPOT, LES BULLETINS DU MOIS SE FABRIQUENT D'ABORD (`fabriquer_les_bulletins_qui_manquent`), et la DSN se
 /// fabrique depuis les paies qu'ils ont ecrites : elle n'ecrit elle-meme aucune paie. Son apercu ne fabrique aucun
-/// bulletin et ne note rien au journal des pieces : il montre la DSN depuis les paies du mois telles qu'elles se lisent.
+/// bulletin : il montre la DSN depuis les paies du mois telles qu'elles se lisent, et ne note au journal des pieces que
+/// le fichier deja note qu'il refait.
 ///
-/// Refus : un mois de l'ancien logiciel, sa DSN importee ou non (`import::mois::refuser_la_dsn_de_l_ancien_logiciel`) ;
-/// un mois dont aucun engagement n'est valide alors qu'il en a (rien ne part d'un engagement en saisie) ; un mois
-/// deja declare dont l'annule-et-remplace n'est plus admis. Un refus n'ecrit ni paie ni numero de bulletin : ils
-/// s'ecrivent dans le brouillon du geste.
+/// Refus, tous avant la fabrication des bulletins : un mois de l'ancien logiciel, sa DSN importee ou non
+/// (`import::mois::refuser_la_dsn_de_l_ancien_logiciel`) ; un mois dont aucun engagement n'est valide alors qu'il en a
+/// (rien ne part d'un engagement en saisie) ; un mois deja declare dont l'annule-et-remplace n'est plus admis ; un
+/// fichier de la DSN deja parti. Un refus n'ecrit ni paie ni numero de bulletin.
 pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, qui: &str, pour: DsnPour) -> R<DsnFabriquee> {
     let mois = le_mois;
     import::mois::refuser_la_dsn_de_l_ancien_logiciel(ctx, compagnie, mois)?;
@@ -571,6 +572,30 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             en_saisie,
             mois.libelle(Graphie::Accentuee)
         )));
+    }
+    let fiche = ctx.entreprise_du_mois(mois);
+    let principal = fiche.nic_principal();
+    let plusieurs = !fiche.secondaires().is_empty();
+    let mut m = Moteur::nouveau(ctx, compagnie);
+    // LES REFUS QUI NE LISENT PAS LES PAIES, AVANT D'ECRIRE QUOI QUE CE SOIT (les bulletins, leurs numeros, la DSN) : un
+    // mois deja declare dont l'annule-et-remplace n'est plus admis (`forme_de_la_dsn`), un fichier de la DSN deja parti
+    // (`refuser_si_partie`). Un etablissement par NIC quand la compagnie en a plusieurs ; sinon le principal, sans NIC ;
+    // celle du principal garde son nom de toujours, les autres portent leur NIC, et un annule-et-remplace son ordre.
+    let nics: Vec<Option<Nic>> = if plusieurs { fiche.nics()?.into_iter().map(Some).collect() } else { vec![None] };
+    let etiq = le_mois.etiquette();
+    let sorties_du_mois = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, le_mois)?;
+    let mut formes: Vec<(Option<Nic>, TypeDeLaDeclaration, NumeroDOrdre, String)> = Vec::new();
+    for nic in &nics {
+        let (type_dsn, ordre) = forme_de_la_dsn(ctx, &mut m, le_mois, nic.as_ref())?;
+        let nom = match nic {
+            Some(x) if Some(x) != principal => format!("{}{}_{}.dsn", SorteDePieceProduite::Dsn.prefixe(), etiq, x),
+            _ => format!("{}{}.dsn", SorteDePieceProduite::Dsn.prefixe(), etiq),
+        };
+        let nom = if type_dsn.remplace() { format!("{}_AR{}.dsn", &nom[..nom.len() - ".dsn".len()], ordre) } else { nom };
+        if let Some(f) = sorties_du_mois.fichier(documents::PieceDuMois::Dsn.dossier(), &NomDeFichier::lire(&nom)?)? {
+            refuser_si_partie(&ctx.racine, &f)?;
+        }
+        formes.push((nic.clone(), type_dsn, ordre, nom));
     }
     // LES BULLETINS AVANT LA DSN, a son depot : ils ecrivent la paie du mois, dans le brouillon du geste, pose une fois la
     // DSN ecrite.
@@ -614,19 +639,8 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         }
     }
 
-    let fiche = ctx.entreprise_du_mois(mois);
-    let principal = fiche.nic_principal();
-    let plusieurs = !fiche.secondaires().is_empty();
-    let mut m = Moteur::nouveau(ctx, compagnie);
-    // Un mois deja declare dont l'annule-et-remplace n'est plus admis : refuse AVANT d'ecrire quoi que ce soit.
-    // Un etablissement par NIC quand la compagnie en a plusieurs ; sinon le principal, sans NIC.
-    let nics: Vec<Option<Nic>> = if plusieurs { fiche.nics()?.into_iter().map(Some).collect() } else { vec![None] };
-    for nic in &nics {
-        forme_de_la_dsn(ctx, &mut m, le_mois, nic.as_ref())?;
-    }
-    let etiq = le_mois.etiquette();
     // Elle s'ecrit dans les sorties du mois, par leur porte (une annee close a deja refuse plus haut).
-    let fabriquee = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, le_mois)?.ecrire(|sorties| {
+    let fabriquee = sorties_du_mois.ecrire(|sorties| {
     let sortie = documents::PieceDuMois::Dsn.dossier().sous(sorties);
 
     // LES CORRECTIONS DES MOIS DEJA DECLARES : la DSN de ce mois les porte, datees de leur mois d'origine.
@@ -666,24 +680,16 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     suspensions.extend(crate::metier::imprevus::magasin(declarations::dsn::suspensions_reportees(ctx, le_mois, &departs))?);
     let nomenclature = crate::metier::imprevus::nomenclatures()?;
 
-    // UNE DSN PAR ETABLISSEMENT : chacun avec ses salaries, ses corrections et ses arrets ; celle du principal garde
-    // son nom de toujours, les autres portent leur NIC. Un etablissement sans salarie ce mois-ci depose quand meme la
-    // sienne, sans individu : une DSN est due chaque mois, par SIRET.
-    let mut a_ecrire: Vec<(PathBuf, declarations::dsn::Fabriquee, Vec<envois::journal::Version>)> = Vec::new();
+    // UNE DSN PAR ETABLISSEMENT (`formes`) : chacun avec ses salaries, ses corrections et ses arrets. Un etablissement
+    // sans salarie ce mois-ci depose quand meme la sienne, sans individu : une DSN est due chaque mois, par SIRET.
+    let mut a_ecrire: Vec<(PathBuf, declarations::dsn::Fabriquee, Vec<envois::journal::Version>, bool)> = Vec::new();
     let mut fichiers: Vec<(PathBuf, Vec<Avis>)> = Vec::new();
-    for nic in &nics {
-        let n = nic.clone();
-        let mut nom = match &n {
-            Some(x) if Some(x) != principal => format!("{}{}_{}.dsn", SorteDePieceProduite::Dsn.prefixe(), etiq, x),
-            _ => format!("{}{}.dsn", SorteDePieceProduite::Dsn.prefixe(), etiq),
-        };
-        let (type_dsn, ordre) = forme_de_la_dsn(ctx, &mut m, le_mois, nic.as_ref())?;
+    for (n, type_dsn, ordre, nom) in formes {
         // Ce que la DSN de cet etablissement declare des imprevus : ses arrets reportes, ses suspensions.
         let mut siens = imprevus_declares(ctx, &nomenclature, &lu.arrets, &suspensions, &fiche, n.as_ref())?;
         let mut remplacee_versait_pas = None;
         if type_dsn.remplace() {
-            remplacee_versait_pas = remplacee_versait_pas_de(ctx, compagnie, &mut m, mois, nic.as_ref())?;
-            nom = format!("{}_AR{}.dsn", &nom[..nom.len() - ".dsn".len()], ordre);
+            remplacee_versait_pas = remplacee_versait_pas_de(ctx, compagnie, &mut m, mois, n.as_ref())?;
             // L'annule-et-remplace est celui de la DSN de cet etablissement : il se dit avec elle seule.
             siens.push(info(format!(
                 "La DSN de {} est deja partie : celle-ci est un ANNULE-ET-REMPLACE integral (ordre {}). Elle remplace la precedente, ordres de telepaiement compris, et s'envoie au plus tard le {} a minuit.",
@@ -695,9 +701,11 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         let f_dsn = sortie.join(&nom);
         // LE FICHIER DEJA ECRIT QUI DIT LA MEME CHOSE se reprend (`refabriquer`) : meme declaration, au jour ou il a ete
         // constitue. A son depot, un fichier que seul un apercu a ecrit (rien n'en est note au journal des pieces) se
-        // refait : son depot le note, au jour ou il est constitue.
-        let note = pour == DsnPour::Apercu || compagnie::pieces_ecrites::piece_notee(&ctx.racine, &f_dsn)?.is_some();
-        if !note || refabriquer_sur(ctx, compagnie, Some(&lu), &f_dsn, le_mois, n.as_ref())?.is_none() {
+        // refait : son depot le note, au jour ou il est constitue. Un fichier deja note se note de nouveau quand il se
+        // refait, apercu compris : la note dit toujours le fichier ecrit (`a_noter`).
+        let notee = compagnie::pieces_ecrites::piece_notee(&ctx.racine, &f_dsn)?.is_some();
+        let a_noter = pour == DsnPour::Depot || notee;
+        if !(pour == DsnPour::Apercu || notee) || refabriquer_sur(ctx, compagnie, Some(&lu), &f_dsn, le_mois, n.as_ref())?.is_none() {
             // Ce que la DSN de cet etablissement corrige des mois passes : elle le dit a son depot.
             let portees = declarations::produire_regularisations::versions_portees(ctx, &lu.regs, match n.as_ref() {
                 Some(x) => x,
@@ -709,23 +717,20 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
                 .map(|p| envois::journal::Version { salarie: p.salarie.clone(), numero: p.numero.clone(), version: p.version, mois: Some(p.mois) })
                 .collect();
             let forme = Forme { type_dsn, ordre, etablissement: n, constitution: ctx.aujourdhui, remplacee_versait_pas };
-            a_ecrire.push((f_dsn.clone(), fabriquer_du_present(ctx, compagnie, &lu, mois, &forme)?, portees));
+            a_ecrire.push((f_dsn.clone(), fabriquer_du_present(ctx, compagnie, &lu, mois, &forme)?, portees, a_noter));
         }
         fichiers.push((f_dsn, siens));
     }
-    for (f, _, _) in &a_ecrire {
-        refuser_si_partie(&ctx.racine, f)?;
-    }
     if !a_ecrire.is_empty() {
         std::fs::create_dir_all(&sortie).map_err(|e| os(&sortie, e))?;
-        for (f, fabriquee, _) in &a_ecrire {
+        for (f, fabriquee, _, _) in &a_ecrire {
             declarations::dsn::ecrire(&fabriquee.texte, f).map_err(|m| m.reclasser(Classe::Disque))?;
         }
-        // A son depot, la paie que chaque DSN declare : l'ecran dira si elle change avant l'envoi ; et ce que son en-tete
-        // porte. L'apercu ne note rien.
-        if pour == DsnPour::Depot {
+        // La paie que chaque DSN notee declare : l'ecran dira si elle change avant l'envoi ; et ce que son en-tete porte.
+        // L'apercu ne note que le fichier deja note qu'il refait : un mois qu'aucune DSN n'a ecrit ne l'est pas par lui.
+        if a_ecrire.iter().any(|(_, _, _, a_noter)| *a_noter) {
             let empreinte = m.empreinte_saisie_avec(le_mois, || Ok(Moteur::portees(&lu.regs)))?;
-            for (f, fabriquee, portees) in a_ecrire {
+            for (f, fabriquee, portees, _) in a_ecrire.into_iter().filter(|(_, _, _, a_noter)| *a_noter) {
                 noter_piece_ecrite(&ctx.racine, &cle_de_piece(&f), empreinte.clone().map(EmpreinteNotee::Saisie), Some(portees), Some(fabriquee.trace))?;
             }
         }
@@ -746,7 +751,8 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
 
 /// POUR QUOI LA DSN D'UN MOIS SE FABRIQUE (`fabriquer_dsn`) : son depot (la route `deposer`, l'horloge), ou les bulletins
 /// du mois se fabriquent d'abord et ou la DSN se note au journal des pieces ; ou son apercu (la route `depot-apercu`),
-/// qui la montre depuis les paies telles qu'elles se lisent, sans fabriquer aucun bulletin ni rien noter.
+/// qui la montre depuis les paies telles qu'elles se lisent, sans fabriquer aucun bulletin ; elle ne note que le fichier
+/// deja note qu'elle refait.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DsnPour {
     Depot,

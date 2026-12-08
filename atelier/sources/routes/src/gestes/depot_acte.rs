@@ -531,7 +531,26 @@ pub fn deposer_dsn<T>(
     puis: impl FnOnce(Result<&Contexte, &Echec>, &Path, R<DepotFait>) -> R<T>,
 ) -> R<T> {
     let ecrire = |ctx: &Contexte, f: &Path, preuve: Option<&Preuve>| poster_dsn(ctx, f, mode, preuve, qui, environnement, forcer, contournement, None);
+    // Ce qui ferme le depot sans lire le fichier se dit avant que la designation ne fabrique les bulletins du mois.
+    let designer = |ctx: &Contexte| {
+        porte_du_depot_dsn(ctx, mode, environnement)?;
+        designer(ctx)
+    };
     deposer(escalier, designer, preuve, ecrire, |escalier, fichier, postee, _| postee.porter_et_agrafer().suivre(escalier, |ctx, fait| puis(ctx, &fichier, fait)))
+}
+
+/// LA PORTE DU DEPOT D'UNE DSN, ou ce qui la ferme sans lire le fichier : le branchement de la compagnie (une demo ne
+/// depose rien, `ouvrir_le_depot`), un depot reel hors de la production. `deposer_dsn` la juge avant de designer le
+/// fichier (la designation fabrique les bulletins du mois), `poster_dsn` la prend.
+fn porte_du_depot_dsn(ctx: &Contexte, mode: Mode, environnement: EnvironnementNetEntreprises) -> R<envois::branchement::Porte> {
+    let porte = compagnie::bridage::branchement(&ctx.racine)?.ouvrir_le_depot(Acte::Dsn)?;
+    if mode == Mode::Reel && environnement != EnvironnementNetEntreprises::Production {
+        return Err(erreur(
+            Classe::Refuse,
+            format!("L'environnement '{}' est la plate-forme d'essai de l'editeur : rien n'y est declare. Un depot REEL ne part que sur 'production' ; pour essayer, un depot de test. Rien n'est parti.", environnement),
+        ));
+    }
+    Ok(porte)
 }
 
 /// POSTER UNE DSN, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue au guichet, des que sa
@@ -541,14 +560,7 @@ pub fn deposer_dsn<T>(
 #[allow(clippy::too_many_arguments)]
 fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str, bilans: Option<crate::gestes::releve::RelevePosee>) -> R<Preparation> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let branchement = compagnie::bridage::branchement(&ctx.racine)?;
-    let porte = branchement.ouvrir_le_depot(Acte::Dsn)?;
-    if mode == Mode::Reel && environnement != EnvironnementNetEntreprises::Production {
-        return Err(erreur(
-            Classe::Refuse,
-            format!("L'environnement '{}' est la plate-forme d'essai de l'editeur : rien n'y est declare. Un depot REEL ne part que sur 'production' ; pour essayer, un depot de test. Rien n'est parti.", environnement),
-        ));
-    }
+    let porte = porte_du_depot_dsn(ctx, mode, environnement)?;
     let chemin = fichier.to_path_buf();
     let octets = crate::depots::lire_octets(&chemin)?;
     // CE QUI PART, tel que les octets le disent : le mode qu'ils codent, l'identite de l'emetteur, et le contenu que la
@@ -658,7 +670,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
         repetition = Some(exiger_repetition(&lignes, Acte::Dsn, &chemin, contournement)?);
     }
 
-    let joue = branchement.joue();
+    let joue = porte.joue();
     let mut mdp: Option<socle::secret::Secret> = None;
     if !joue {
         mdp = motdepasse_organisme(ctx, "net-entreprises", preuve.and_then(|p| p.motdepasse.as_ref()))?;

@@ -1645,7 +1645,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | origine d'un mois des états | `documents::etats_paie::OrigineDuMois` | `documents/src/etats_paie.rs` |
 | étape du dépôt d'une déclaration écrite | `EtapeDuDepot` | `routes/src/etapes.rs` |
 | mode d'un envoi (test ou réel) | `socle::mode::Mode` | `socle/src/mode.rs` |
-| pour quoi la DSN d'un mois se fabrique : son dépôt, qui fabrique d'abord les bulletins du mois qui ne le sont pas encore et note la DSN au journal des pièces, ou son aperçu, qui ne fabrique aucun bulletin et ne note rien (`depart::fabriquer_dsn`, `depots::designee`) | `routes::gestes::depart::DsnPour` | `routes/src/gestes/depart.rs` |
+| pour quoi la DSN d'un mois se fabrique : son dépôt, qui fabrique d'abord les bulletins du mois qui ne le sont pas encore et note la DSN au journal des pièces, ou son aperçu, qui ne fabrique aucun bulletin et ne note que le fichier déjà noté qu'il refait (`depart::fabriquer_dsn`, `depots::designee`) | `routes::gestes::depart::DsnPour` | `routes/src/gestes/depart.rs` |
 | ce qui est prêt à partir au tableau de l'administrateur | `routes::gestes::administrateur::Pret` | `routes/src/gestes/administrateur.rs` |
 | mode de remise d'une pièce remise aux salariés | `ModeDeRemise` | `documents/src/lib.rs` |
 | sorte d'un envoi au journal des envois | `documents::Acte` | `documents/src/lib.rs` |
@@ -2877,8 +2877,9 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   mois du contrat : Léandre, 08/12/2026, le contrat est un document du salarié ; l'avenant suivant relit la paie que la
   version partie a écrite, `etats::paie_ecrite_relue`). La DSN n'écrit aucune paie : à son dépôt, les bulletins du
   mois qui ne sont pas encore fabriqués se fabriquent d'abord, dans le même geste (Léandre : « Quand on fabrique la DSN,
-  on ferme aussi le mois, c'est-à-dire qu'on fabrique aussi tous les bulletins par le même geste »), et elle se fabrique
-  depuis les paies écrites ; son aperçu ne fabrique aucun bulletin et ne note rien (`gestes::depart::DsnPour`). Rien ne
+  on ferme aussi le mois, c'est-à-dire qu'on fabrique aussi tous les bulletins par le même geste »), après les refus
+  qui ne lisent pas les paies, et elle se fabrique depuis les paies écrites ; son aperçu ne fabrique aucun bulletin et
+  ne note que le fichier déjà noté qu'il refait (`gestes::depart::DsnPour`). Rien ne
   recalcule une paie écrite à la lecture, ni un taux de PAS reçu, ni une règle, ni un autre engagement du salarié, ni
   la saisie d'un mois. Pour la changer, on rouvre l'engagement, on le modifie, on le revalide : la revalidation refait
   ses paies écrites, et n'en efface aucune d'un mois qui reste son chapitre ; une paie partie suit le rectificatif et la
