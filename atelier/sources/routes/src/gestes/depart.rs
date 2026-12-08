@@ -894,6 +894,9 @@ fn exiges_des_bulletins<'a>(ent: &droit::fiche::ChampsEntreprise, paies: impl It
 
 pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cles: &[IdSalarie], qui: &str) -> R<DocumentsFabriques> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    // LES CHIFFRES DU MOIS S'ECRIVENT A L'ENCRE a l'edition de ses bulletins, comme avant sa DSN : le bulletin remis et la
+    // DSN disent la meme paie.
+    engagement::etats::ecrire_a_l_encre(ctx, compagnie, mois, &departs)?;
     let validees = engagement::etats::validees_du_mois(ctx, compagnie, mois, &departs)?;
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
     if let Some((_, paies)) = &validees {
