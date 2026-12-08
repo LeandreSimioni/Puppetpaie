@@ -70,17 +70,22 @@ pub(crate) fn mois_lus(mois: Mois) -> BTreeSet<Mois> {
 /// registre du calcul qui le demande (`passe_du_mois` se fait sous un registre ecarte) : le calcul note ce qu'il en lit, quand il le lit (`VariablesDUnePaie::lue`).
 pub(crate) fn panier<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, salarie: &IdSalarie, lus: BTreeSet<Mois>) -> VariablesDUnePaie<'c> {
     let passe = lus.into_iter().map(|m| (m, crate::etats::passe_du_mois(ctx, compagnie, m, salarie))).collect();
-    VariablesDUnePaie { compagnie, salarie: salarie.clone(), passe }
+    VariablesDUnePaie { compagnie, salarie: salarie.clone(), passe, du_mois: &[] }
 }
 
 /// CE QU'UN CALCUL LIT DU PASSE DE SON SALARIE, rempli d'avance (`panier`) : pour chacun des mois qu'il lit (`mois_lus`),
-/// le passe de ce mois (`PasseDUnMois`) ou son refus ; et ce que sa compagnie a ecrit (`compagnie`). Un mois qu'il n'a
-/// pas n'a pas ete demande : le lire est un defaut du logiciel, qui nomme le mois.
+/// le passe de ce mois (`PasseDUnMois`) ou son refus ; les paies du mois meme qui precedent la sienne (`du_mois`) ; et ce
+/// que sa compagnie a ecrit (`compagnie`). Un mois qu'il n'a pas n'a pas ete demande : le lire est un defaut du
+/// logiciel, qui nomme le mois.
+#[derive(Clone)]
 pub struct VariablesDUnePaie<'c> {
     compagnie: &'c VariablesDeLaCompagnie,
     /// Le salarie : la cle de sa fiche.
     salarie: IdSalarie,
     passe: BTreeMap<Mois, R<Arc<PasseDUnMois>>>,
+    /// Les paies des cartes validees du mois qui precedent la paie, dans l'ordre de la saisie (`engagement::charger_donnees`),
+    /// puis les periodes de son mois deja calculees (`calcul::calculer_du_mois`) ; aucune pour qui ne calcule pas une paie.
+    du_mois: &'c [Paie],
 }
 
 /// CE QUE LE SALARIE A RECU UN MOIS D'AVANT, tel que les calculs le lisent, rempli d'avance (`etats::passe_du_mois`) :
@@ -115,6 +120,16 @@ impl<'c> VariablesDUnePaie<'c> {
     /// Le salarie dont elle lit le passe.
     pub(crate) fn salarie(&self) -> &IdSalarie {
         &self.salarie
+    }
+
+    /// Le meme panier, les paies `du_mois` du mois meme precedant la paie.
+    pub(crate) fn apres(self, du_mois: &'c [Paie]) -> VariablesDUnePaie<'c> {
+        VariablesDUnePaie { du_mois, ..self }
+    }
+
+    /// Les paies du mois meme qui precedent la paie (`du_mois`).
+    pub(crate) fn du_mois(&self) -> &[Paie] {
+        self.du_mois
     }
 
     /// LA LECTURE `vue` DU PASSE DE `m`, qui note ce qu'elle a lu au registre du calcul.

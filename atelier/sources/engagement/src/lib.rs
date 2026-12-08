@@ -3313,8 +3313,8 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let mut valides: Vec<crate::calcul::Paie> = Vec::new();
     for (e, carte) in engs.iter().zip(&data.engagements) {
         let _comme_validee = crate::etats::pour_la_carte(mois, carte)?;
-        let panier = crate::variables::panier(ctx, compagnie, &e.salarie, crate::variables::mois_lus(mois));
-        let p = crate::calcul::calculer_apres(ctx, e, &panier, &valides)?;
+        let panier = crate::variables::panier(ctx, compagnie, &e.salarie, crate::variables::mois_lus(mois)).apres(&valides);
+        let p = crate::calcul::calculer_apres(ctx, e, &panier)?;
         if carte.valide.is_some() {
             valides.push(p.clone());
         }
