@@ -37,7 +37,7 @@ les revalorise chaque 1er janvier (art. 10) ; cette page publie les montants rev
 
 ## Où le moteur s'en sert
 
-Les limites de 2026 du barème : `logiciel/donnees/baremes/2026.json`, `repas_deplacement` et `logement_grand_deplacement`
+Les limites de 2026 du barème : `logiciel/donnees/bareme.json` (depuis le 2026-01-01), `repas_deplacement` et `logement_grand_deplacement`
 (`engagement::frais_au_dela`). Les montants réduits au-delà de trois mois sur un même lieu : aucun n'est recopié, ils
 servent de contrôle du calcul (`engagement::ligne::PalierDAffectation::limite`, et le palier que le moteur compte,
 `engagement::affectation`).

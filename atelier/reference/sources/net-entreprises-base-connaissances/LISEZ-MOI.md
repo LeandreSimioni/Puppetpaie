@@ -154,7 +154,7 @@ la page urssaf.fr des contributions de formation y renvoie (`../majoration-caiss
   sous la base 03 (l. 43) ; l. 104, au 81.003 : « Pour les salariés affiliés à une caisse de congés payés du BTP, du transport
   ou des dockers, le montant d'assiette est majoré de 11,5% ».
 
-**Où le moteur s'en sert** : les socles `logiciel/donnees/baremes/2025.json` et `2026.json`, `par_nature.permanent`
+**Où le moteur s'en sert** : le socle `logiciel/donnees/bareme.json` (2025 et 2026), `par_nature.permanent`
 (`cotisations_dsn[128]`, `cpf_cdd.cotisation_dsn`, `rubriques_ajoutees[autres_4]`, leurs `_quoi`/`_base`) ; `src/dsn.rs`,
 `assiettes_ctp` et `assiette_declaree` (`cfp_permanent`). Lecture complète : `../majoration-caisses-conges/LISEZ-MOI.md`,
 « La forme de la déclaration ».

@@ -196,7 +196,7 @@ CoolPaie numérote ses bulletins dans l'année, dans l'ordre du temps (`k/année
 
 Le gabarit se donne dans la description ou par `--gabarit` (qui l'emporte). Le « plafond Urssaf » imprimé se calcule
 par la règle du moteur (`plafond.rs`), sur le plafond de la Sécurité sociale de l'année lu dans le barème livré
-(`logiciel/donnees/baremes/<année>.json`), sinon dans la table des paramètres du BOSS déposée
+(`logiciel/donnees/bareme.json`), sinon dans la table des paramètres du BOSS déposée
 (`atelier/reference/boss-table-parametres-2026.csv`, de 2021 à 2026) ; une année que ni l'un ni l'autre ne porte se
 refuse.
 

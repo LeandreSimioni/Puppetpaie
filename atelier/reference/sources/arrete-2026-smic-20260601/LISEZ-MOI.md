@@ -16,7 +16,7 @@ minimum garanti 4,35 €.
 
 ## Où le moteur s'en sert
 
-Le SMIC horaire de 12,31 € depuis le 01/06/2026 (`smic_horaire` de `logiciel/donnees/baremes/2026.json`). Cette liste
+Le SMIC horaire de 12,31 € depuis le 01/06/2026 (`smic_horaire` de `logiciel/donnees/bareme.json`). Cette liste
 datée ne porte pas de `source` (la forme `Datee` n'en accepte pas) : le texte est cité par la
 `reduction_generale` du technicien, qui garde le SMIC du 1er janvier (12,02 €) pour toute l'année (D. 241-7, II).
 

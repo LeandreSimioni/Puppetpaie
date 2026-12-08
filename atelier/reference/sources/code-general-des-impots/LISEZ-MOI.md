@@ -42,7 +42,7 @@ depuis le 01/03/2025, modifiée par la loi n° 2025-127 du 14/02/2025, art. 32, 
   précédente, qui n'est pas déposée : l'entrepôt LEGI ne garde que la version en vigueur, et le relevé dit seulement qu'elle a
   changé (`LEGIARTI000051215135` → `LEGIARTI000052488142`, livraison du 04/11/2025).
 
-**Où le moteur s'en sert** : `logiciel/donnees/baremes/2025.json` et `2026.json`, `taxe_sur_les_salaires.plafonds_franchise`
+**Où le moteur s'en sert** : `logiciel/donnees/bareme.json` (2025 et 2026), `taxe_sur_les_salaires.plafonds_franchise`
 (`prestations_de_services`, `total`, `en_vigueur_depuis`) ; `assujettissement::question_franchise`
 (`atelier/sources/paie/src/assujettissement.rs`) en écrit l'aide et les deux réponses de la question « Vos recettes »
 (Configuration › Entreprise, « Taxe sur les salaires »), par la route `taxe-sur-les-salaires-regime` (`franchise`) ;

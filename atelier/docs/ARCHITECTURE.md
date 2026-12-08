@@ -1698,9 +1698,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | barème kilométrique de l'administration fiscale (brochure IR, tableaux 5 à 7), une ligne par véhicule, puissance et électrique ou non, et une tranche de kilomètres de l'année avec sa formule | `droit::forme_bareme::BaremeKilometrique`, `LigneKilometrique`, `TrancheKilometrique` | `droit/src/forme_bareme.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit (son genre, sa puissance, 100 % électrique ; fait d'une fiche qui le dit entier) | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |
 | kilomètres de l'année civile d'un salarié dans la compagnie, véhicule par véhicule (le barème d'une ligne se lit sur ceux de son véhicule) | `droit::kilometrique::KilometresDeLAnnee` | `droit/src/kilometrique.rs` |
-| barème absent | `droit::contexte::BaremeAbsent` | `droit/src/contexte.rs` |
-| socle livré (le barème du droit commun d'une année, rangé dans le programme : son année et son texte ; qui le tient sait qu'il est livré, `socle_de_l_annee` le rend avec la surcouche qui le reprend) | `droit::contexte::SocleLivre` | `droit/src/contexte.rs` |
-| socle lu (un socle livré décodé à un jour : sa pile, et les jours où la lecture a vu une valeur datée commencer, ceux qu'elle a retenus et tous ceux qu'elle a vus, d'où se tirent les époques ; seul `lire_le_socle` le fait) | `droit::forme_bareme::SocleLu` | `droit/src/forme_bareme.rs` |
+| avant le barème (un jour que le barème livré ne couvre pas, avant son premier jour, `forme_bareme::premier_jour_du_bareme` ; aucune paie ne s'y calcule) | `droit::contexte::AvantLeBareme` | `droit/src/contexte.rs` |
+| socle lu (le barème livré, `logiciel/donnees/bareme.json`, une suite de valeurs datées par case, décodé à un jour : sa pile, et les jours où la lecture a vu une valeur datée commencer, ceux qu'elle a retenus et tous ceux qu'elle a vus, d'où se tirent les époques ; seul `lire_le_socle` le fait) | `droit::forme_bareme::SocleLu` | `droit/src/forme_bareme.rs` |
 | table des usages, table des formats qu'une version de la norme DSN nomme (`norme-dsn-base.json`), rangées dans le programme ; un nom qu'il ne range pas ne se lit pas | `declarations::norme::TableDesUsages`, `declarations::norme::TableDesFormats` | `declarations/src/norme.rs` |
 | ce que le logiciel ne livre pas pour calculer une paie (le barème de l'année, ou la couche de la convention de la compagnie, absente ou relevée sans être confirmée ; `Contexte::de_quoi_calculer` le rend à part, un refus partout ailleurs) | `droit::contexte::RienDeLivre` | `droit/src/contexte.rs` |
 | emploi (un métier par son code ; sa fiche vient du catalogue ou de la nomenclature, `FicheDuMetier`, dont `FicheDuCatalogue` et `EmploiFt` sont les formes des fichiers ; les sept champs qu'il fait déclarer, `ChampsDuMetier` ; la PCS-ESE que la catégorie d'un niveau dit lui donne, `PcsDUneCategorie` ; un métier d'un déroulant, `MetierDuDeroulant`, une réponse) | `Metier` | `droit/src/emplois.rs` |
@@ -2235,8 +2234,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   versements de la DSN.
 - **assiette** : ce sur quoi une cotisation se calcule.
 - **barème** : les taux d'un jour, en trois étages.
-- **barème absent** : l'année dont le logiciel n'a pas le barème (ni surcouche ni socle livré, ou une surcouche qui
-  nomme un socle non livré), avec les années livrées ; `Contexte::socle_repris` le rend à part, un refus ailleurs.
+- **avant le barème** : un jour qui précède le premier jour du barème livré (`forme_bareme::premier_jour_du_bareme`) ;
+  `Contexte::socle_au` le rend à part (`AvantLeBareme`), un refus ailleurs.
 - **emploi** : ce que fait le salarié.
 - **code d'un métier** : un code de la nomenclature des emplois du spectacle de France Travail
   (`nomenclature-emplois-ft.json`), qui désigne un métier : du catalogue (`emplois-base.json`, dont chaque clé en est
@@ -2328,10 +2327,10 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   sigle), la case de la fiche Employeur, et un signataire d'un accord de salaires (`minima::Convention::signataires`,
   écrit par sa clé du barème ; le nom que l'accord lui donne reste dans sa source). Lue à l'entrée par sigle ou alias :
   une saisie se range en sigle, se reconnaît (`enregistrer-fiche` et `fiche`, une seule fonction,
-  `SorteDeFiche::reconnaitre`) dans le socle que le barème de l'année de l'écran reprend (`Contexte::socle_repris` :
-  celui que la surcouche nomme, sinon le socle livré de l'année, lu sans le taux AT/MP), par `Pile::organisation`, la
-  seule porte, et s'écrit par sa clé ; une organisation qu'il ne couvre pas, ou une année dont le logiciel n'a pas le
-  barème (`BaremeAbsent`, que `socle_repris` rend à part), est la faute de sa case ; tout autre refus remonte entier. Une
+  `SorteDeFiche::reconnaitre`) dans le socle livré en vigueur au jour de l'écran (`Contexte::socle_au`, lu sans
+  convention, surcouche ni taux AT/MP), par `Pile::organisation`, la seule porte, et s'écrit par sa clé ; une
+  organisation qu'il ne couvre pas, ou un jour qui précède le barème livré (`AvantLeBareme`, que `socle_au` rend à
+  part), est la faute de sa case ; tout autre refus remonte entier. Une
   fiche écrite avant sous un alias se reconnaît de même à chaque lecture : le socle se lit avec la clé reconnue
   (`forme_bareme::lire_le_socle`), les minima la demandent à `Contexte::organisation_reconnue`, et un signataire se
   compare à elle (`minima::signataire`). Les cases du métier qu'une fiche montre
@@ -4409,12 +4408,20 @@ AT/MP notifié, lu dans sa configuration. Les premiers sont livrés : une compag
 elle-même les taux nationaux.
 
 ```
-logiciel/donnees/baremes/2026.json      le socle : droit commun + tout le spectacle
+logiciel/donnees/bareme.json            le socle : droit commun + tout le spectacle, chaque case datée
   └─ section `par_convention`           la couche de SA convention, choisie par l'IDCC
 config/baremes/2026.json                la surcouche de la compagnie, ce qu'elle corrige du socle
 config/effectifs.json                   son effectif, écrit par le moteur depuis
                                         les retours de nature 118 (envois/src/releve_retours.rs)
 ```
+
+**Le socle est une seule suite de valeurs datées, sans année.** Chaque case de `bareme.json` est une liste
+`{depuis, valeur, source}`, la plus ancienne d'abord ; une valeur vaut de son `depuis` jusqu'au `depuis` suivant de la
+même case (une `valeur` nulle finit la case). Une case qui n'a jamais changé n'a qu'une valeur ; un bloc qui change
+d'un coup est une seule valeur datée. Lu à un jour (`forme_bareme::lire_le_socle`), chaque case donne sa valeur de ce
+jour ; les `depuis` font les époques (`EpoquesDuBareme`). Avant le premier jour que toutes les cases couvrent
+(`premier_jour_du_bareme`), rien ne se calcule (`AvantLeBareme`). La clé `socle` d'une surcouche écrite avant se lit
+et ne dit rien.
 
 **Trois étages, et le deuxième est une bifurcation.** Le corps du socle porte
 le droit commun (Urssaf, Agirc-Arrco, CSG, plafond, SMIC) **et** ce qui vaut

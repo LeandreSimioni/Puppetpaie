@@ -9849,7 +9849,7 @@
           "citation": "e) Par l'opérateur France Travail, lorsqu'elles sont dues au titre des salariés engagés à titre temporaire qui relèvent des professions de la production cinématographique, de l'audiovisuel ou du spectacle et lorsque l'activité exercée bénéficie de l'aménagement des conditions d'indemnisation mentionné à l'article L. 5424-20 ;"
         }
       ],
-      "raisonnement": "Comme en 2026 (`baremes/2026.json`, `chomage_hors_des_annexes`) : l'annexe 8 ne range que les fonctions de sa liste ; hors d'elle, le règlement général, recouvré par l'Urssaf."
+      "raisonnement": "Comme en 2026 (`chomage_hors_des_annexes`, depuis le 2026-01-01) : l'annexe 8 ne range que les fonctions de sa liste ; hors d'elle, le règlement général, recouvré par l'Urssaf."
     },
     "note": "LE CHOMAGE DU CDD D'USAGE HORS DES ANNEXES : voir le barème 2026, même section."
   }

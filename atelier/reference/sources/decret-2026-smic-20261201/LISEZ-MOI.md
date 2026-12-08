@@ -16,7 +16,7 @@ Au **1er décembre 2026**, en métropole : « son montant est porté à 12,51 eu
 
 ## Où le moteur s'en sert
 
-Le SMIC horaire de 12,51 € depuis le 01/12/2026 (`smic_horaire` de `logiciel/donnees/baremes/2026.json`). La réduction
+Le SMIC horaire de 12,51 € depuis le 01/12/2026 (`smic_horaire` de `logiciel/donnees/bareme.json`). La réduction
 générale du technicien garde le SMIC du 1er janvier (12,02 €) pour toute l'année (D. 241-7, II). Le minimum garanti
 n'est lu par aucun calcul du moteur.
 

@@ -21,7 +21,7 @@ sociale, texte `artistes-1975`), et déposés à côté.
   jours de la période pendant laquelle les personnes sont employées. » C'est le prorata calendaire de `plafond.rs`.
 - **D. 242-17 à D. 242-19** : valeurs journalière (IV de D. 242-17) et horaire (D. 242-19 : « la valeur horaire est
   égale à la valeur mensuelle multipliée par 12 et divisée par le nombre d'heures annuelles de travail »), arrondies à
-  l'euro. Le plafond horaire 2026 (30 €) est dans `logiciel/donnees/baremes/2026.json`, `plafond_securite_sociale`.
+  l'euro. Le plafond horaire 2026 (30 €) est dans `logiciel/donnees/bareme.json`, `plafond_securite_sociale`.
 
 ### Arrêté du 24 janvier 1975 (`../arrete-1975-artistes-du-spectacle/`, JORFTEXT000000310494, relevé LEGI du 10/10/2026)
 
@@ -89,7 +89,7 @@ sociale, texte `artistes-1975`), et déposés à côté.
 - `paie/src/calcul.rs`, `calculer` (7.6) : pour un intermittent, `brut_plafonne` = min(brut, plafond),
   `brut_x115_plafonne`, `brut_chomage` = min(brut, 4 × plafond) ; `plafond_de_l_engagement` (la seule source du
   plafond, celle du bas de bulletin).
-- `logiciel/donnees/baremes/2026.json` : `vieil_plaf` sur `brut_plafonne`, `autres_2` (FNAL) sur
+- `logiciel/donnees/bareme.json` : `vieil_plaf` sur `brut_plafonne`, `autres_2` (FNAL) sur
   `brut_x115_plafonne`, `chomage` sur `brut_chomage` (artiste et technicien) ; DSN : base 02 = `brut_plafonne`, 049 sur
   `brut_x115_plafonne`, base 07 et 040/048/041 sur `brut_chomage`.
 - `paie/src/dsn.rs`, `assiettes_ctp` / `valeur_ctp` : sous le qualifiant 921, l'assiette plafonnée de la population

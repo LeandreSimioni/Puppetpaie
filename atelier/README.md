@@ -1264,7 +1264,7 @@ fois l'embauche commencée.
 
    Tout le reste — SMIC, plafond de Sécurité sociale, taux Urssaf,
    Agirc-Arrco, chômage, CSG, taux de la branche — est **livré avec le
-   logiciel** (`logiciel/donnees/baremes/<année>.json`, le même pour toutes les
+   logiciel** (`logiciel/donnees/bareme.json`, le même pour toutes les
    compagnies) et arrive par la mise à jour. Trois valeurs du socle supposent
    une entreprise de **moins de onze salariés** (FNAL 0,10 %, formation
    0,55 %, `tdelta` 0,3781) : au-delà, on les corrige dans son propre

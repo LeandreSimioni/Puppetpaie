@@ -84,7 +84,7 @@ Le règlement général art. 49 vaut pour toute l'année 2025, et la règle des 
   déposé ; il ne sert pas : l'assiette des paies de 2025 relève de la convention du 15/11/2024).
 - C. trav. L. 5422-9 (en vigueur depuis le 23/08/2019) et L. 3253-18 (depuis le 01/05/2008) couvrent 2025 (dates de
   `../code-du-travail/articles-20261010.md`, l. 578 et 600) ; CSS R. 242-2 depuis le 01/01/2020.
-- 15 700 € = 4 × 3 925 €, le PSS mensuel 2025 de `logiciel/donnees/baremes/2025.json` (`plafond_securite_sociale`).
+- 15 700 € = 4 × 3 925 €, le PSS mensuel 2025 de `logiciel/donnees/bareme.json` (`plafond_securite_sociale`).
 
 ### La circulaire Unédic n° 2026-06 du 1er septembre 2026
 
@@ -106,7 +106,7 @@ toujours fondé par aucun texte déposé.
 
 - `atelier/sources/paie/src/calcul.rs`, `calculer` (7.6, branche d'une nature mensuelle) : `brut_chomage` =
   min(brut, 4 × `pss_periode`), le même nombre que `apec_mensuelle` (l'Apec d'un cadre permanent, quatre plafonds aussi).
-- `logiciel/donnees/baremes/2026.json` (lot V2e) et `logiciel/donnees/baremes/2025.json` (lot R8),
+- `logiciel/donnees/bareme.json` (2026, lot V2e ; 2025, lot R8),
   `par_nature.permanent` : la rubrique `chomage` sur `brut_chomage` (note `_base`) ; les cotisations DSN 040 et 048,
   `base` et `base78` sur `brut_chomage` (base 07).
 - `atelier/sources/paie/src/dsn.rs` : `base_07` (la base 07 que le nominatif d'un contrat déclare), `assiettes_ctp`

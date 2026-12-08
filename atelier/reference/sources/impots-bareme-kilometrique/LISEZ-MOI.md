@@ -36,7 +36,7 @@ Relevé le 01/12/2026 dans le nuage (HTTP 200), sur impots.gouv.fr :
 
 ## Où le moteur s'en sert
 
-- Le barème de l'année (`bareme_kilometrique` de `logiciel/donnees/baremes/2025.json` et `2026.json`, lu par
+- Le barème de l'année (`bareme_kilometrique` de `logiciel/donnees/bareme.json`, 2025 et 2026, lu par
   `droit::forme_bareme::BaremeKilometrique`) : une ligne par véhicule, puissance et version (100 % électrique ou non),
   chacune citant sa ligne des tableaux 5 à 7 de la brochure 2026. Les deux années portent les mêmes tableaux ; pour
   2026, celui des revenus de 2026 n'étant pas publié, le moteur prend celui-ci, le dernier publié (décision de

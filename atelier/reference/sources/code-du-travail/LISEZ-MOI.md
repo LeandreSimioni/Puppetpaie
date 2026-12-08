@@ -174,7 +174,7 @@ Relevés depuis l'entrepôt LEGI (`relever_les_codes.py`, `assujettissement_fisc
   `../code-de-la-securite-sociale/articles-20261013.md`). Le guide Urssaf des contributions de formation du 12/03/2026
   (`../majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt`, l. 568-586) le dit de la CFP.
 
-**Où le moteur s'en sert** : `logiciel/donnees/baremes/2025.json` et `2026.json`, `seuils_effectif.valeurs[formation]`
+**Où le moteur s'en sert** : `logiciel/donnees/bareme.json` (2025 et 2026), `seuils_effectif.valeurs[formation]`
 (`source`, `sous_le_seuil`) ; `contexte::controler_effectif` refuse une surcouche qui porte la formation à une autre valeur que
 0,55 % tant que le seuil n'est pas franchi (`EffectifsParAnnee::atteint`). Test : `tests/calcul/seuils_effectif.rs`.
 
