@@ -1528,6 +1528,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | le catalogue des rubriques d'une compagnie, toutes ses époques (`Catalogues::au`, `Catalogues::rubrique`, `Catalogues::rubrique_a_saisir`) : construit une fois par geste par `mur::catalogues`, lu par le mur avec le reste du dossier (`LuDeLaCompagnie::catalogues`) ; le stock des engagements est tiré avec lui (`Stock::du_dossier`), et la vue d'un engagement le reçoit (`Objet::vue`) ; sans compagnie, par ce que `mur::catalogues` nomme (ce qui se lit depuis l'installation, l'atelier) | `droit::catalogue::Catalogues` | `droit/src/catalogue.rs` |
 | ce que le geste a lu d'un mois pour un salarié, la seule lecture des paies d'un mois d'avant (`etats::lu_du_mois`), une fois par geste, sous le mois, le salarié, ce que le contexte du mois prend au calcul et l'état de la validation en cours ; une écriture du geste, sur le disque ou dans un brouillon, la défait : la saisie et les engagements valides du mois, la paie de chacun, écrite ou calculée, ses versements de rappels et ses paies reprises, chacun avec son refus gardé comme une valeur ; ce que le panier en reçoit (`PasseDUnMois`, `etats::passe_du_mois`) en est tiré, chaque paie validée relue une fois | `engagement::etats::LuDUnMois` | `engagement/src/etats.rs` |
 | une validation en cours, en valeur : l'engagement qu'elle valide (sa place) et les paies de ses mois qu'elle vient de calculer, du premier au dernier, que chaque mois suivant lit comme écrites (`etats::engagements_valides_du_mois`) ; un numéro neuf par état, qui sépare ce que le geste a lu d'un mois sous chacun (`etats::cle_du_mois`) ; aucune hors d'une validation (`EnValidation::aucune`) ; le calcul la reçoit de qui le demande, portée par `VariablesDeLaCompagnie` (`validation`, `sous`) | `engagement::etats::EnValidation` | `engagement/src/etats.rs` |
+| les chapitres qu'une revalidation touche, lus champ par champ dans ce qui change de la saisie qu'elle remplace à la sienne (`etats::chapitres_touches`) : à partir d'un mois (un terme, une borne, un imprévu), et des mois seuls (un fait) ; les autres gardent leur page | `engagement::etats::ChapitresTouches` | `engagement/src/etats.rs` |
 | les engagements en saisie d'un écran qui se calculent comme leur validation les calculera, et pour leur seule carte (`etats::CommeLeurValidation::calculer`, par `charger_donnees` et `lue_sans_paie`) : pour chacun, sa place, et la validation (`EnValidation`) sous laquelle sa carte se calcule, ou le refus du calcul de ses mois d'avant, que seule sa carte rend (`pour_la_carte`) ; aucun hors d'un calcul d'écran | `engagement::etats::CommeLeurValidation` | `engagement/src/etats.rs` |
 | chiffres d'une paie reprise que lisent les montants de l'année (taxe sur les salaires, PEEC, taxe d'apprentissage : le brut que ses pièces disent, sinon celui que la compagnie a dit, `PaieVersee::brut_dit` et `brut_lu`, écrit à côté des pièces, jamais dedans ; les bases 04 et 03 et l'assiette de la taxe d'apprentissage que sa DSN déclare ; le seul porteur des chiffres d'une reprise, `RepriseDeLAnnee`, `PourquoiDeCote::NatureADire` ; l'assiette de sécurité sociale, que lisent la PEEC et la taxe d'apprentissage, `assiette_securite_sociale`) | `engagement::etats::ChiffresDUneReprise` | `engagement/src/etats.rs` |
 | paie reprise telle que la lisent les montants de l'année d'un établissement (le bloc 44 de décembre, le solde de la taxe d'apprentissage d'avril, la contribution supplémentaire de mars), rangée ou dont la nature reste à dire : sa nature, son motif, ses chiffres et sa déclaration à la caisse des Congés Spectacles, `caisse_conges`, sans sa paie rangée, dont ces montants ne lisent rien, `dsn::paies_de_l_annee`) | `engagement::etats::RepriseDeLAnnee` | `engagement/src/etats.rs` |
@@ -2852,15 +2853,20 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   qu'elle est calculée à chaque fois qu'on l'affiche »). **Ses chapitres** vont jusqu'à sa fin, sans dépasser douze mois devant le geste qui les donne
   (Léandre, 08/12/2026 : « quand on fabrique un bulletin, on écrit les 12 mois suivants s'ils ne sont pas écrits ») :
   la validation, douze mois après le mois validé ; la fabrication des bulletins d'un mois, douze mois après lui, pour
-  chaque engagement en cours, qui calcule et écrit la page de ceux qu'elle ajoute (`etats::prolonger_les_chapitres`) ;
+  chaque engagement en cours, qui calcule et écrit la page de ceux qu'elle ajoute, sous la validation de l'engagement
+  (`etats::EnValidation`), comme la validation (`etats::prolonger_les_chapitres`) ;
   jamais la date du jour. L'engagement les garde sous `valide` (`stock::Validation::chapitres_jusqu_a`) ; au-delà, il
-  ne touche aucun mois (`stock::Objet::couvre`) : ni paie, ni déclaration. Une validation écrite sans cette clé
-  couvrait tous ses mois et se lit ainsi, jusqu'à sa revalidation, qui l'écrit. Un chapitre sans page (une validation
-  écrite quand elle n'écrivait ses pages que jusqu'au présent) se lit calculé en mémoire (`etats::Valide::paie`), et s'écrit à la fabrication des
-  documents de son mois (`etats::ecrire_les_paies_du_mois`, appelé par `gestes::depart::fabriquer_documents` et par les
-  papiers et le signalement d'une fin de contrat, pour leur salarié). Le contrat qui part n'écrit aucune paie : la
+  ne touche aucun mois (`stock::Objet::couvre`) : ni paie, ni déclaration. **Deux formes de validation.** La neuve porte
+  `chapitres_jusqu_a` (`stock::Objet::valide_par_chapitres`) et a écrit la page de chacun de ses chapitres : un chapitre
+  sans page y est une erreur, qui remonte ; rien ne s'y calcule à la lecture. L'ancienne (écrite sans cette clé, quand
+  la validation n'écrivait ses pages que jusqu'au présent) couvre tous ses mois et se lit comme elle s'écrivait : un
+  mois sans page s'y calcule en mémoire (`etats::Valide::sans_page`), et s'écrit à la fabrication des documents de son
+  mois (`etats::ecrire_les_paies_du_mois`, appelé par `gestes::depart::fabriquer_documents` et par les papiers et le
+  signalement d'une fin de contrat, pour leur salarié) ; sa prochaine validation l'écrit dans la forme neuve, ses
+  chapitres bornés à douze mois devant le mois validé. Le contrat qui part n'écrit aucune paie : la
   version sur laquelle il part a écrit les pages de ses chapitres, et l'avenant suivant les relit telles qu'elles
-  sont écrites (`etats::paie_ecrite_relue`). La DSN n'écrit aucune paie : à son dépôt, les bulletins du
+  sont écrites (`etats::paie_ecrite_relue`) ; une version de l'ancienne forme qui n'a pas écrit la page du mois qu'il
+  cite se lit comme elle s'écrivait, sa paie calculée de sa saisie (`etats::paie_de_la_saisie_de_la_version`). La DSN n'écrit aucune paie : à son dépôt, les bulletins du
   mois qui ne sont pas encore fabriqués se fabriquent d'abord, dans le même geste (Léandre : « Quand on fabrique la DSN,
   on ferme aussi le mois, c'est-à-dire qu'on fabrique aussi tous les bulletins par le même geste »), après les refus
   qui ne lisent pas les paies, et elle se fabrique depuis les paies écrites ; son aperçu ne fabrique aucun bulletin et
@@ -2868,9 +2874,15 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   recalcule une paie écrite à la lecture, ni un taux de PAS reçu, ni une règle, ni un autre engagement du salarié, ni
   la saisie d'un mois. Pour la changer, on rouvre l'engagement, on le modifie, on le revalide : la revalidation ne
   recalcule que les chapitres que le changement de sa saisie touche, comparée par valeur à celle qu'elle remplace
-  (`etats::chapitres_touches`, Léandre, 08/12/2026 : « si je modifie dans novembre, ça devrait toucher que novembre ») :
-  un fait d'un mois touche ce mois seul ; un terme qui change à partir d'un mois (un avenant, ou la carte pour le premier
-  mois) touche ce mois et ceux d'après, jamais un mois d'avant. Les autres pages restent telles qu'elles sont écrites, et
+  (`etats::ChapitresTouches`, Léandre, 08/12/2026 : « si je modifie dans novembre, ça devrait toucher que novembre ») :
+  chaque chapitre se compare champ par champ, tel que chacune des deux saisies le dit (`stock::Objet::vue`), jamais en
+  bloc ; un fait d'un mois (ses lignes, ses congés) touche ce mois seul ; un terme qui y change (le groupe `Terme`, la
+  catégorie cadre, le métier créé choisi, que ce soit par la carte ou par un avenant) touche ce mois et ceux d'après ;
+  une borne du contrat (`debut`, `fin`) qui change touche à partir du mois de la plus tôt des deux, l'ancienne et la
+  neuve ; un autre salarié ou un autre numéro, c'est un autre engagement : tout ; jamais un mois d'avant. Le compteur de
+  congés suit : la page d'un chapitre que le changement ne touche pas relit le compteur que la page d'avant tient pour
+  elle, et seul ce compteur change, sauf si sa paie le lit (des congés pris, le solde d'un contrat qui finit), qui se
+  recalcule alors (`etats::paies_a_valider`). Les autres pages restent telles qu'elles sont écrites, et
   aucune ne s'efface d'un mois qui reste son chapitre ; une paie partie touchée suit le rectificatif et la DSN qui
   annule et remplace. Un imprévu saisi après rouvre de même chaque engagement du salarié qui a une paie écrite à partir
   du mois que l'imprévu touche (`etats::apres_un_imprevu`) : ce chapitre et ceux d'après se recalculent.
