@@ -1700,7 +1700,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | barème kilométrique de l'administration fiscale (brochure IR, tableaux 5 à 7), une ligne par véhicule, puissance et électrique ou non, et une tranche de kilomètres de l'année avec sa formule | `droit::forme_bareme::BaremeKilometrique`, `LigneKilometrique`, `TrancheKilometrique` | `droit/src/forme_bareme.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit (son genre, sa puissance, 100 % électrique ; fait d'une fiche qui le dit entier) | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |
 | kilomètres de l'année civile d'un salarié dans la compagnie, véhicule par véhicule (le barème d'une ligne se lit sur ceux de son véhicule) | `droit::kilometrique::KilometresDeLAnnee` | `droit/src/kilometrique.rs` |
-| case sans valeur (une case exigée du barème livré dont aucune valeur n'a encore commencé au jour lu : elle ne vaut rien ce jour-là, et le calcul qui la lit refuse, en nommant la case et le jour) | `droit::contexte::SansValeur` | `droit/src/contexte.rs` |
+| case sans valeur (une case exigée du barème livré, ou une valeur datée dans une case, dont aucune valeur n'a encore commencé au jour lu : le barème de ce jour ne se lit pas, et chaque calcul qui le lit ce jour-là refuse, en nommant la case et le jour ; un autre jour de l'année, et ce qui ne lit pas le barème, ne refusent pas) | `droit::contexte::SansValeur` | `droit/src/contexte.rs` |
+| une case du barème livré, par son chemin dans `bareme.json` tel que sa lecture le rend (ce que nomme une case sans valeur) | `droit::contexte::CaseDuBareme` | `droit/src/contexte.rs` |
 | socle lu (le barème livré, `logiciel/donnees/bareme.json`, une suite de valeurs datées par case, décodé à un jour, en une seule lecture stricte : sa pile, et tous les jours où la lecture a vu une valeur datée commencer, d'où se tirent les époques ; seul `lire_le_socle` le fait) | `droit::forme_bareme::SocleLu` | `droit/src/forme_bareme.rs` |
 | table des usages, table des formats qu'une version de la norme DSN nomme (`norme-dsn-base.json`), rangées dans le programme ; un nom qu'il ne range pas ne se lit pas | `declarations::norme::TableDesUsages`, `declarations::norme::TableDesFormats` | `declarations/src/norme.rs` |
 | ce que le logiciel ne livre pas pour calculer une paie (une case du barème sans valeur au jour de la paie, `SansValeur`, ou la couche de la convention de la compagnie, absente ou relevée sans être confirmée ; `Contexte::de_quoi_calculer` le rend à part, un refus partout ailleurs) | `droit::contexte::RienDeLivre` | `droit/src/contexte.rs` |
@@ -2237,7 +2238,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 - **assiette** : ce sur quoi une cotisation se calcule.
 - **barème** : les taux d'un jour, en trois étages.
 - **case sans valeur** : une case exigée du barème livré dont aucune valeur n'a encore commencé au jour lu
-  (`SansValeur`) ; seul le calcul qui la lit refuse, en nommant la case et le jour.
+  (`SansValeur`) ; le barème de ce jour ne se lit pas, et chaque calcul qui le lit ce jour-là refuse, en nommant la
+  case et le jour (`CaseDuBareme`).
 - **emploi** : ce que fait le salarié.
 - **code d'un métier** : un code de la nomenclature des emplois du spectacle de France Travail
   (`nomenclature-emplois-ft.json`), qui désigne un métier : du catalogue (`emplois-base.json`, dont chaque clé en est

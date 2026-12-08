@@ -350,20 +350,32 @@ pub fn socle_livre_au(jour: &Jour) -> R<Result<Pile, SansValeur>> {
     Ok(crate::forme_bareme::lire_le_socle(jour, None)?.map(|s| Arc::unwrap_or_clone(s.pile)))
 }
 
-/// UNE CASE EXIGEE DU BAREME LIVRE QUI N'A ENCORE AUCUNE VALEUR A `jour` (`forme_bareme::datee::suite`) : le bareme ne
-/// se lit pas ce jour-la, et le calcul qui le lit refuse, la case a part. Ses lecteurs le reconnaissent par son type :
-/// une paie importee qui ne se compare pas (`RienDeLivre`), une ligne qui dit ce qui lui manque, un refus partout
-/// ailleurs (`From`).
+/// UNE CASE EXIGEE DU BAREME LIVRE QUI N'A ENCORE AUCUNE VALEUR A `jour`, ou une valeur qui se date dans une case
+/// (`forme_bareme::datee::suite`, `datee::valeur`) : le bareme ne se lit pas ce jour-la, et chaque calcul qui lit le
+/// bareme de ce jour refuse, en nommant la case et le jour ; un autre jour, et ce qui ne lit pas le bareme, ne refusent
+/// pas. Ses lecteurs le reconnaissent par son type : une paie importee qui ne se compare pas (`RienDeLivre`), une ligne
+/// qui dit ce qui lui manque, un refus partout ailleurs (`From`).
 #[derive(Debug, Clone)]
 pub struct SansValeur {
-    pub case: String,
+    pub case: CaseDuBareme,
     pub jour: Jour,
+}
+
+/// UNE CASE DU BAREME LIVRE, par son chemin dans `logiciel/donnees/bareme.json` tel que sa lecture le rend
+/// (`forme_bareme::lire_le_socle`) : `par_statut.artiste`, `rubriques_bulletin[3]`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CaseDuBareme(pub(crate) String);
+
+impl std::fmt::Display for CaseDuBareme {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
 }
 
 impl From<SansValeur> for Echec {
     #[track_caller]
     fn from(s: SansValeur) -> Echec {
-        socle::echec::cle(format!("Le logiciel n'a pas de taux au {} : ce calcul ne se fait pas.", s.jour.jj_mm_aaaa()), &s.case)
+        socle::echec::cle(format!("Le barème n'a pas de valeur « {} » au {} : ce calcul ne se fait pas.", s.case, s.jour.jj_mm_aaaa()), &s.case.0)
     }
 }
 
@@ -1208,8 +1220,8 @@ pub struct TauxApplique {
 /// qu'un jour la demande, et une seule fois ; une lecture qui refuse ne se garde pas (son refus dit le jour demande).
 pub struct EpoquesDuBareme {
     variables: VariablesDuBareme,
-    /// Le socle livre lu seul au 1er janvier, sans organisation : ce contre quoi l'organisation patronale de la fiche se
-    /// reconnait (`Pile::organisation`), et son SMIC.
+    /// Le socle livre lu seul, sans organisation, au premier jour de l'annee qui le demande (`socle_seul`) : ce contre
+    /// quoi l'organisation patronale de la fiche se reconnait (`Pile::organisation`), et son SMIC.
     seul: OnceLock<Arc<crate::forme_bareme::SocleLu>>,
     epoques: OnceLock<Partage>,
 }
@@ -1267,15 +1279,16 @@ impl Partage {
 }
 
 impl EpoquesDuBareme {
-    /// LE SOCLE LIVRE LU SEUL au 1er janvier, sans organisation ni compagnie ; `Err` a part : une case exigee n'y a
-    /// encore aucune valeur, dite au jour demande `jour`.
+    /// LE SOCLE LIVRE LU SEUL, sans organisation ni compagnie, au premier jour `jour` de l'annee qui le demande : une case
+    /// qui ne commence qu'en cours d'annee ne ferme pas les jours d'apres son debut. `Err` a part : une case exigee n'a
+    /// encore aucune valeur ce jour-la ; rien n'est garde, et le jour suivant qui le demande le relit.
     fn socle_seul(&self, jour: &Jour) -> R<Result<Arc<crate::forme_bareme::SocleLu>, SansValeur>> {
         if let Some(seul) = self.seul.get() {
             return Ok(Ok(seul.clone()));
         }
-        let lu = match crate::forme_bareme::lire_le_socle(&self.variables.annee.premier_jour(), None)? {
+        let lu = match crate::forme_bareme::lire_le_socle(jour, None)? {
             Ok(lu) => Arc::new(lu),
-            Err(sans_valeur) => return Ok(Err(SansValeur { jour: *jour, ..sans_valeur })),
+            Err(sans_valeur) => return Ok(Err(sans_valeur)),
         };
         Ok(Ok(self.seul.get_or_init(|| lu).clone()))
     }
@@ -1293,7 +1306,7 @@ impl EpoquesDuBareme {
                 };
                 let organisation = self.variables.fiche.organisation_patronale.dite().and_then(|o| seul.pile.organisation(o)).map(|(k, _)| k.clone());
                 let (lu, le) = match &organisation {
-                    None => (seul, self.variables.annee.premier_jour()),
+                    None => (seul, *jour),
                     Some(o) => match crate::forme_bareme::lire_le_socle(jour, Some(o))? {
                         Ok(lu) => (Arc::new(lu), *jour),
                         Err(sans_valeur) => return Ok(Err(sans_valeur)),

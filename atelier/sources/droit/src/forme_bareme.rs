@@ -154,12 +154,10 @@ pub(crate) mod datee {
     /// Sans valeur encore ce jour-la, le bareme ne se lit pas a ce jour : la lecture le note (`contexte::SansValeur`, la
     /// case et le jour).
     pub fn suite<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<T, D::Error> {
-        if let Some(v) = derniere::<D, T>(d)? {
-            return Ok(v);
+        match derniere::<D, T>(d)? {
+            Some(v) => Ok(v),
+            None => Err(sans_valeur::<D::Error>()),
         }
-        let jour = jour_lu::<D::Error>()?;
-        LECTURE.with(|l| l.borrow_mut().as_mut().map(|l| l.sans_valeur = true));
-        Err(D::Error::custom(format!("aucune valeur ne s'applique au {}", jour.jj_mm_aaaa())))
     }
 
     /// UNE CASE FACULTATIVE DU BAREME LIVRE : sa valeur au jour de la lecture (`derniere`), nulle comprise ; tant
@@ -242,8 +240,22 @@ pub(crate) mod datee {
             Ecrite::Seule(v) => return Ok(v),
             Ecrite::Datee(e) => e,
         };
-        let jour = jour_lu::<D::Error>()?;
-        retenir_a_la_date::<D, T>(entrees)?.ok_or_else(|| D::Error::custom(format!("aucune valeur ne s'applique au {}", jour.jj_mm_aaaa())))
+        if let Some(v) = retenir_a_la_date::<D, T>(entrees)? {
+            return Ok(v);
+        }
+        Err(sans_valeur::<D::Error>())
+    }
+
+    /// AUCUNE VALEUR CE JOUR-LA, d'une case exigee (`suite`) ou dans une case (`valeur`) : la lecture le note
+    /// (`contexte::SansValeur`, la case et le jour) ; le bareme ne se dit pas illisible.
+    fn sans_valeur<E: Error>() -> E {
+        match jour_lu::<E>() {
+            Ok(jour) => {
+                LECTURE.with(|l| l.borrow_mut().as_mut().map(|l| l.sans_valeur = true));
+                E::custom(format!("aucune valeur ne s'applique au {}", jour.jj_mm_aaaa()))
+            }
+            Err(e) => e,
+        }
     }
 
     fn retenir_a_la_date<'de, D: Deserializer<'de>, T>(entrees: Vec<Datee<T>>) -> Result<Option<T>, D::Error> {
@@ -2020,7 +2032,7 @@ pub(crate) fn lire_le_socle(jour: &socle::date::Jour, organisation: Option<&Orga
     let pile = match lu {
         Ok(p) => p,
         Err(e) if lecture.sans_valeur => match e.a_part.as_ref().and_then(|a| a.lieu()).and_then(|l| l.cle.clone()) {
-            Some(case) => return Ok(Err(crate::contexte::SansValeur { case, jour: *jour })),
+            Some(case) => return Ok(Err(crate::contexte::SansValeur { case: crate::contexte::CaseDuBareme(case), jour: *jour })),
             None => return Err(e),
         },
         Err(e) => return Err(e),
