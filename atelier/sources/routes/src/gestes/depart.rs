@@ -961,7 +961,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
     engagement::etats::ecrire_les_paies_du_mois(ctx, compagnie, mois, &departs, None)?;
     // Et les engagements en cours ce mois-la recoivent leurs chapitres jusqu'a douze mois apres lui.
-    engagement::etats::prolonger_les_chapitres(ctx, mois)?;
+    engagement::etats::prolonger_les_chapitres(ctx, compagnie, mois)?;
     let validees = engagement::etats::validees_du_mois(ctx, compagnie, mois, &departs)?;
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
     if let Some((_, paies)) = &validees {
