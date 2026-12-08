@@ -236,6 +236,8 @@ pub struct Ouverture {
     pub retenue: bool,
     /// Les etapes finies de ce passage, dans l'ordre, et la duree de chacune (`dire_l_etape`).
     pub etapes: Vec<EtapeMesuree>,
+    /// La version du logiciel qui a rouvert le livre de la compagnie, telle que la trace la note (`Trace::version`).
+    pub version: Option<compagnie::maj::VersionDuLogiciel>,
     /// L'etape en cours : ce qu'elle dit, et quand elle est entree dans la marche.
     en_cours: Option<(String, std::time::Instant)>,
 }
@@ -261,6 +263,7 @@ impl Ouverture {
             injoignables: Vec::new(),
             retenue: false,
             etapes: Vec::new(),
+            version: None,
             en_cours: None,
         }
     }
@@ -703,6 +706,10 @@ pub struct Trace {
     /// ici. Un passage qui n'est entre dans aucune etape n'en ecrit pas.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub etapes: Vec<EtapeMesuree>,
+    /// La version du logiciel qui a rouvert le livre de la compagnie (`engagement::etats::apres_une_mise_a_jour`), notee
+    /// une fois la marche finie. Absente (une trace d'avant, ou une marche qui n'a pas fini) : le passage suivant la fait.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<compagnie::maj::VersionDuLogiciel>,
 }
 
 /// UNE ETAPE D'UN PASSAGE ET SA DUREE, telle que la trace la note : ce que l'etape a dit (`dire_l_etape`), et le temps
@@ -792,6 +799,7 @@ fn noter_ouverture(ctx: &Contexte, r: &mut Ouverture) -> R<()> {
         a_poser: r.a_poser.clone(),
         horloge: r.horloge.clone(),
         etapes: r.etapes.clone(),
+        version: r.version.clone(),
     };
     socle::ecriture::ecrire_json(&p, &trace, 1)
 }
@@ -1008,6 +1016,8 @@ fn decider(ctx: &Contexte, opt: &Options, debut: std::time::Instant) -> R<Decisi
         retours = false;
         signatures = false;
     }
+    // La version qui a rouvert le livre reste notee tant que la marche de ce passage ne la remplace pas.
+    r.version = precedente.and_then(|p| p.version);
     Ok(DecisionDuPassage::Entier { r, branchement, fictive, copie, sauvegarder, retours, signatures })
 }
 
@@ -1031,6 +1041,15 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     match crate::fiches::ranger_les_spectacles_endormis(ctx) {
         Ok(ranges) => r.spectacles_ranges = phrase_des_spectacles_ranges(&ranges).into_iter().collect(),
         Err(e) => r.incidents.push(format!("Spectacles sans engagement : {}", nomme(&ctx.racine, &e))),
+    }
+
+    // APRES UNE MISE A JOUR, LE LIVRE SE ROUVRE UNE FOIS (`rouvrir_le_livre`), avant que l'horloge d'une fictive ne joue :
+    // une version qui manque a la trace, ou qui differe de celle du logiciel, le demande. Un echec n'ecrit rien et laisse
+    // la version d'avant : le passage suivant recommence.
+    match rouvrir_le_livre(ctx, r.version.as_ref()) {
+        Ok(Some(v)) => r.version = Some(v),
+        Ok(None) => {}
+        Err(e) => r.incidents.push(format!("Paies à recalculer après la mise à jour : {}", nomme(&ctx.racine, &e))),
     }
 
     // LA COMPAGNIE FICTIVE : les retours des depots joues et les signatures demandees arrivent d'ici, sans coffre ni reseau --
@@ -1187,6 +1206,20 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
 
     clore(ctx, &mut r, debut)?;
     Ok(r)
+}
+
+/// LE LIVRE ROUVERT APRES UNE MISE A JOUR : si la version du logiciel (`compagnie::maj::courante`) n'est pas `deja`,
+/// celle qui l'a rouvert la derniere fois, chaque chapitre a venir se recalcule
+/// (`engagement::etats::apres_une_mise_a_jour`) ; rend la version a noter, `None` s'il n'y avait rien a faire.
+fn rouvrir_le_livre(ctx: &Contexte, deja: Option<&compagnie::maj::VersionDuLogiciel>) -> R<Option<compagnie::maj::VersionDuLogiciel>> {
+    let courante = compagnie::maj::courante(&compagnie::maj::dossier_installe()?)?;
+    if deja == Some(&courante) {
+        return Ok(None);
+    }
+    let variables = engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let departs = envois::journal::lu(&ctx.racine)?.departs;
+    engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs)?;
+    Ok(Some(courante))
 }
 
 /// `sauvegarde_seule` : la seconde moitie de la veille. La copie de developpement et la compagnie fictive ne sauvegardent pas
