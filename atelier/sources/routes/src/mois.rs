@@ -1649,7 +1649,7 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaComp
     let valides: Vec<Option<Echec>> = tous.iter().map(a_dire).collect();
     // Le refus de la saisie entiere ; la suite le refait engagement par engagement, et chacun dit le sien a son rang.
     let refus_d_ensemble = || -> Option<Echec> {
-        match engagement::pour_l_ecran(ctx, compagnie, data) {
+        match engagement::pour_l_ecran(ctx, compagnie, data, &[]) {
             Ok(_) => None,
             Err(m) => Some(m),
         }
@@ -1668,7 +1668,7 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaComp
             continue;
         }
         let essai = VueDuMois { engagements: gardes.iter().cloned().chain(std::iter::once(e.clone())).collect(), ..data.clone() };
-        manques.push(engagement::pour_l_ecran(ctx, compagnie, &essai).err());
+        manques.push(engagement::pour_l_ecran(ctx, compagnie, &essai, &[]).err());
     }
     manques
 }
@@ -1939,7 +1939,7 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         lues.push(lue);
     }
     let calculees = if lues.iter().any(Option::is_none) {
-        engagement::pour_l_ecran(ctx, compagnie, data).map_err(|m| refus_du_calcul(ctx, compagnie, data, m))?.paies
+        engagement::pour_l_ecran(ctx, compagnie, data, &lues).map_err(|m| refus_du_calcul(ctx, compagnie, data, m))?.paies
     } else {
         Vec::new()
     };

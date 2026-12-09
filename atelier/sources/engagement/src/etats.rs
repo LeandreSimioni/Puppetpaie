@@ -1879,7 +1879,7 @@ fn mois_lu(data: &crate::saisie::VueDuMois) -> crate::saisie::CeQueLeMoisDit {
 fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, rangs: &[RangDansLeMois]) -> R<Vec<PaieEcrite>> {
     let ctx = &ctx.du_mois(mois)?;
     let (data, places, objets) = saisie_des_rangs(&ctx.racine, &*stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, mois, rangs)?;
-    let s = crate::charger_donnees(ctx, compagnie, &data, crate::LectureDesCartes::Saisie)?;
+    let s = crate::charger_donnees(ctx, compagnie, &data, crate::LectureDesCartes::Saisie, &[])?;
     let mois_lu = mois_lu(&data);
     rangs
         .iter()
@@ -2403,7 +2403,7 @@ fn paie_rappelee(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaComp
         if let Some(e) = data.engagements.get_mut(j) {
             e.rappels_recus = rappels;
         }
-        let s = crate::charger_donnees(ctx, compagnie, &data, crate::LectureDesCartes::Saisie)?;
+        let s = crate::charger_donnees(ctx, compagnie, &data, crate::LectureDesCartes::Saisie, &[])?;
         return s.paies.into_iter().nth(j).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"));
     }
     match crate::importe::Importe::de(o.clone())? {

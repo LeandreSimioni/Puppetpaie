@@ -3440,8 +3440,11 @@ pub fn vue_requise(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<saisi
 
 /// Les engagements de la saisie `data` lus et ses paies calculees, sans numeroter les contrats ; les minima et le SMIC
 /// y portent leurs avertissements. La validation (`etats`) et l'ecran (`pour_l_ecran`) passent par lui, et la comparaison
-/// d'une paie importee (`ecarts::refaire`) ; `lecture` : qui lit les cartes (`LectureDesCartes`).
-pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, lecture: LectureDesCartes) -> R<Saisie> {
+/// d'une paie importee (`ecarts::refaire`) ; `lecture` : qui lit les cartes (`LectureDesCartes`). `relues` : au rang d'une
+/// carte validee, sa paie ecrite deja relue, qui ne se recalcule pas : elle entre telle quelle dans le calcul des cartes
+/// qui la suivent, et rien ne s'y ajoute ; vide, chaque carte se calcule.
+pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, lecture: LectureDesCartes, relues: &[Option<calcul::Paie>]) -> R<Saisie> {
+    let relue = |i: usize| relues.get(i).and_then(Option::as_ref);
     // Un engagement en saisie se calcule comme sa validation le calculera : ses propres mois d'avant comptent, pour le
     // calcul de sa carte seule (`etats::CommeLeurValidation`, ici et dans `engagements`).
     let mois = data.mois;
@@ -3454,10 +3457,15 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     // sous la validation de sa carte (`etats::CommeLeurValidation::pour_la_carte`) : ce sont ceux que sa validation calculera.
     let mut paies = Vec::new();
     let mut valides: Vec<crate::calcul::Paie> = Vec::new();
-    for (e, carte) in engs.iter().zip(&data.engagements) {
-        let de_la_carte = en_saisie.pour_la_carte(compagnie, carte)?;
-        let panier = crate::variables::panier_de_l_annee(ctx, &de_la_carte, &e.salarie, mois).apres(&valides);
-        let p = crate::calcul::calculer_apres(ctx, e, &panier)?;
+    for (i, (e, carte)) in engs.iter().zip(&data.engagements).enumerate() {
+        let p = match relue(i) {
+            Some(p) => p.clone(),
+            None => {
+                let de_la_carte = en_saisie.pour_la_carte(compagnie, carte)?;
+                let panier = crate::variables::panier_de_l_annee(ctx, &de_la_carte, &e.salarie, mois).apres(&valides);
+                crate::calcul::calculer_apres(ctx, e, &panier)?
+            }
+        };
         if carte.valide.is_some() {
             valides.push(p.clone());
         }
@@ -3466,7 +3474,10 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     // Ce que la deduction des lignes d'un permanent a eu a dire, ses suspensions (bloc 65), tirees du magasin des
     // imprevus pour le contrat de chaque paie, et les jours payes pendant un imprevu (`imprevus`).
     let jours_payes = crate::imprevus::avertir_les_jours_payes(ctx, compagnie, data)?;
-    for ((p, dit), payes) in paies.iter_mut().zip(dits).zip(jours_payes) {
+    for (i, ((p, dit), payes)) in paies.iter_mut().zip(dits).zip(jours_payes).enumerate() {
+        if relue(i).is_some() {
+            continue;
+        }
         let suspensions = crate::imprevus::suspensions_du_mois(ctx, compagnie, p, mois)?;
         let p = p.ecrire();
         p.avertissements.extend(dit);
@@ -3476,7 +3487,10 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     // Les minima conventionnels, puis le SMIC : des avertissements, jamais un refus. Leurs paliers comptent les
     // representations du salarie dans le mois, sur ses cartes validees et la carte de la paie, comme sa validation, et
     // les heures par semaine du contrat de cette carte (`minima::compte_du_salarie`).
-    for (p, carte) in paies.iter_mut().zip(&data.engagements) {
+    for (i, (p, carte)) in paies.iter_mut().zip(&data.engagements).enumerate() {
+        if relue(i).is_some() {
+            continue;
+        }
         let compte = crate::minima::compte_du_salarie(&ctx.lu.regles()?, data, &p.salarie.id, crate::minima::CarteDuCompte::Ecrite(carte))?;
         p.ecrire().compte_du_mois = Some(compte);
         let mut avis = crate::minima::avertissements(ctx, p)?;
@@ -3488,7 +3502,10 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     // Une carte ecrite avant, dont la cle gardee dit non cadre un metier habituellement cadre (`saisie::Carte.cadre`) : on
     // le dit.
     let tous = &data.engagements;
-    for (p, e) in paies.iter_mut().zip(tous) {
+    for (i, (p, e)) in paies.iter_mut().zip(tous).enumerate() {
+        if relue(i).is_some() {
+            continue;
+        }
         let m = match (&e.metier, e.cadre) {
             (Some(metier), Some(false)) => Some((metier, metier.metier_tel_que_choisi(e.metier_cree.as_ref(), &ctx.lu)?)),
             _ => None,
@@ -3563,11 +3580,14 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
 /// LE CALCUL D'UNE SAISIE POUR L'ECRAN : les paies de la saisie `data` (un formulaire, enregistre ou non) telles que
 /// la validation les calculera, avec leurs avertissements (minima, SMIC), et chacune son
 /// prelevement a la source (`etats::prelevement`). Rien ne s'ecrit et rien ne part d'elles : un document ne lit que les
-/// paies ecrites d'un engagement valide (`etats`), sauf le bulletin modele de l'ecran, qui imprime celles-ci.
+/// paies ecrites d'un engagement valide (`etats`), sauf le bulletin modele de l'ecran, qui imprime celles-ci. `relues` : au rang
+/// d'une carte validee, sa paie ecrite deja relue, qui ne se recalcule pas (`charger_donnees`) ; vide, chaque carte se
+/// calcule.
 #[cfg(feature = "ecran")]
-pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois) -> R<Saisie> {
+pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, relues: &[Option<calcul::Paie>]) -> R<Saisie> {
     let data = &compagnie.avec_les_paies_ecrites(data)?;
-    let mut s = charger_donnees(ctx, compagnie, data, LectureDesCartes::Saisie)?;
+    let mut s = charger_donnees(ctx, compagnie, data, LectureDesCartes::Saisie, relues)?;
+    let relue = |i: usize| relues.get(i).is_some_and(Option::is_some);
     // LES RAPPELS DE SALAIRE D'UNE CARTE se calculent comme la validation les calculera (`etats::rappels_verses`) : la
     // paie montree est celle qui s'ecrira, son prelevement compris. Seule une carte qui porte un rappel les lit.
     let objets = match data.engagements.iter().any(|c| c.lignes().iter().any(|l| l.rappel().is_some())) {
@@ -3581,8 +3601,8 @@ pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &s
             "Défaut du logiciel : le calcul du mois ne rend pas une paie par carte ; les rappels de salaire ne se placent pas.",
         ));
     }
-    for (p, carte) in s.paies.iter_mut().zip(&data.engagements) {
-        if !carte.lignes().iter().any(|l| l.rappel().is_some()) {
+    for (i, (p, carte)) in s.paies.iter_mut().zip(&data.engagements).enumerate() {
+        if relue(i) || !carte.lignes().iter().any(|l| l.rappel().is_some()) {
             continue;
         }
         // Une carte que le mois n'a pas encore ecrite n'a pas d'engagement : ses rappels sont ceux d'un autre contrat,
@@ -3595,7 +3615,10 @@ pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &s
             }
         };
     }
-    for p in s.paies.iter_mut() {
+    for (i, p) in s.paies.iter_mut().enumerate() {
+        if relue(i) {
+            continue;
+        }
         let pas = etats::prelevement(ctx, p)?;
         p.ecrire().pas = pas;
     }

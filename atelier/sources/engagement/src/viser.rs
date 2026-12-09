@@ -244,7 +244,7 @@ fn preparee(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, avec_provisoire
 /// comme l'ecran (`etats::avec_les_paies_ecrites`).
 fn paies_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &VueDuMois) -> R<Vec<Paie>> {
     let d = crate::etats::avec_les_paies_ecrites(&ctx.lu, d).map_err(RefusVisee::Calcul)?;
-    Ok(crate::charger_donnees(ctx, compagnie, &d, crate::LectureDesCartes::Saisie).map_err(RefusVisee::Calcul)?.paies)
+    Ok(crate::charger_donnees(ctx, compagnie, &d, crate::LectureDesCartes::Saisie, &[]).map_err(RefusVisee::Calcul)?.paies)
 }
 
 /// La ligne `k` de l'engagement `i` de la saisie `data` (telle que la carte l'ecrit) se vise (`lignes_qui_se_visent`) ;
