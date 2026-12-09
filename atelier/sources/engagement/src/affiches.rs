@@ -273,8 +273,27 @@ impl Etiquette {
             return false;
         }
         let sans = etiquette_sans_notes(ctx, commun, saisie, carte);
-        sans.code == self.code && sans.saisie == self.saisie && sans.contexte == self.contexte && sans.age == self.age && self.notes.iter().all(|n| compagnie.reponse_a(ctx, &n.question) == n.reponse)
+        sans.code == self.code && sans.saisie == self.saisie && sans.contexte == self.contexte && sans.age == self.age && self.notes.iter().all(|n| reponse_du_geste(ctx, compagnie, &n.question).is_ok_and(|r| r == n.reponse))
     }
+}
+
+/// Les reponses que la porte a deja donnees pendant le geste, par question (`reponse_du_geste`).
+#[cfg(feature = "ecran")]
+#[derive(Default)]
+struct ReponsesDuGeste(Mutex<Vec<(Question, Empreinte)>>);
+
+/// LA REPONSE DE LA PORTE `compagnie` A `question`, UNE FOIS PAR GESTE (`socle::forme::une_fois_par_geste`) : les cartes
+/// d'un mois posent pour la plupart les memes questions (le mois, son salarie) ; ce que le geste ecrit sous la compagnie
+/// les defait.
+#[cfg(feature = "ecran")]
+fn reponse_du_geste(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, question: &Question) -> R<Empreinte> {
+    let deja = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(ReponsesDuGeste::default()))?;
+    if let Some((_, r)) = socle::memoire::tenu(&deja.0).iter().find(|(q, _)| q == question) {
+        return Ok(r.clone());
+    }
+    let r = compagnie.reponse_a(ctx, question);
+    socle::memoire::tenu(&deja.0).push((question.clone(), r.clone()));
+    Ok(r)
 }
 
 /// UNE AFFICHE : la carte, son etiquette, sa paie sous sa forme ecrite (`relire::ecrire`) et son prelevement a la source.
