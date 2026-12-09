@@ -768,13 +768,13 @@ pub(crate) enum CarteLue {
 
 impl CarteLue {
     /// La carte `c` telle que `lecture` la lit ; `qui` : le salarie que le refus nomme.
-    pub(crate) fn depuis(c: &Carte, qui: &str, lecture: crate::LectureDesCartes) -> R<CarteLue> {
+    pub(crate) fn depuis(c: &Carte, qui: &str, lecture: crate::LectureDesCartes<'_>) -> R<CarteLue> {
         match lecture {
             crate::LectureDesCartes::Comparaison(preuve) if c.nature == Some(NatureDeContrat::CdduSpectacle) && c.spectacle.is_none() => {
                 CarteValide::verifiee(c, qui, Some(Champ::Spectacle))?;
                 Ok(CarteLue::CdduSansSpectacle(preuve))
             }
-            crate::LectureDesCartes::Comparaison(_) | crate::LectureDesCartes::Saisie | crate::LectureDesCartes::Relecture =>Ok(CarteLue::Valide(CarteValide::depuis(c, qui)?)),
+            crate::LectureDesCartes::Comparaison(_) | crate::LectureDesCartes::Saisie | crate::LectureDesCartes::Relecture(_) =>Ok(CarteLue::Valide(CarteValide::depuis(c, qui)?)),
         }
     }
 

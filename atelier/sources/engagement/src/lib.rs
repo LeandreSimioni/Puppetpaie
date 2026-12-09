@@ -165,15 +165,16 @@ pub struct Engagement {
 }
 
 /// QUI LIT LES CARTES D'UNE SAISIE (`engagements`, `charger_donnees`) : ce qui se saisit, se valide, se montre ou se
-/// declare (`Saisie`), qui ne lit qu'une carte valide ; la relecture d'une paie ecrite (`Relecture`, que seul
-/// `relire::engagements_ecrits` lit), qui lit la carte comme la saisie mais ne refuse aucune de ses lignes pour sa
-/// rubrique (`frais_d_un_mois_paye`, `lignes_d_un_contrat_d_usage`) : la paie est faite, elle se relit telle qu'elle a
-/// ete calculee ; ou la comparaison d'une paie importee (`Comparaison`, que seule `ecarts::refaire` fabrique), qui lit
-/// aussi un CDDU dont les pieces ne disent pas le spectacle (`carte::CarteLue`).
+/// declare (`Saisie`), qui ne lit qu'une carte valide ; la relecture des paies ecrites (`Relecture`, la forme ecrite
+/// de chacune, que seul `relire::engagements_ecrits` lit), qui lit la carte comme la saisie mais ne refuse aucune de
+/// ses lignes pour sa rubrique (`frais_d_un_mois_paye`, `lignes_d_un_contrat_d_usage`) et en prend les lignes ecrites :
+/// la paie est faite, elle se relit telle qu'elle a ete calculee ; ou la comparaison d'une paie importee
+/// (`Comparaison`, que seule `ecarts::refaire` fabrique), qui lit aussi un CDDU dont les pieces ne disent pas le
+/// spectacle (`carte::CarteLue`).
 #[derive(Debug, Clone, Copy)]
-pub(crate) enum LectureDesCartes {
+pub(crate) enum LectureDesCartes<'a> {
     Saisie,
-    Relecture,
+    Relecture(&'a [&'a paie_ecrite::FormeDePaie<Avis>]),
     Comparaison(ecarts::PourLaComparaison),
 }
 
@@ -1276,7 +1277,7 @@ pub(crate) fn engagements(
     data: &saisie::VueDuMois,
     en_saisie: &etats::CommeLeurValidation,
     lignes_permanent: LignesPermanent,
-    lecture: LectureDesCartes,
+    lecture: LectureDesCartes<'_>,
 ) -> R<(Vec<Engagement>, Vec<Vec<Avis>>)> {
     socle::compteurs::compter(socle::compteurs::Compteur::EngagementsDUnMoisConstruits);
     let mois_dit = data.mois;
@@ -1360,9 +1361,9 @@ pub(crate) fn engagements(
         }
         // Une paie ecrite se relit telle qu'elle a ete validee : ce qu'une saisie doit dire de plus depuis (le genre d'un
         // avantage en nature) ne la refuse pas.
-        let relecture = matches!(lecture, LectureDesCartes::Relecture);
+        let relecture = matches!(lecture, LectureDesCartes::Relecture(_));
         match (lecture, nat.mensuelle()) {
-            (LectureDesCartes::Relecture, _) => {}
+            (LectureDesCartes::Relecture(_), _) => {}
             (_, true) => frais_d_un_mois_paye(ctx, carte.lignes(), &qui)?,
             (_, false) => lignes_d_un_contrat_d_usage(ctx, carte.lignes(), &qui)?,
         }
@@ -1374,35 +1375,49 @@ pub(crate) fn engagements(
         let mut jours_du_mois: Option<Jours> = None;
         let mut sans_remuneration = None;
         let mut kilometres_a_dire = None;
-        let lignes = if nat.mensuelle() {
-            let (lignes, avis, jours_travailles, sans) = lignes_permanent(ctx, compagnie, carte, mois_dit)?;
-            dits.push(avis);
-            jours_du_mois = jours_travailles;
-            sans_remuneration = sans;
-            Some(lignes)
-        } else {
+        let lignes = if let LectureDesCartes::Relecture(ecrites) = lecture {
+            // UNE PAIE ECRITE SE RELIT TELLE QU'ELLE A ETE CALCULEE : ses lignes sont celles qu'elle a ecrites, abonnement,
+            // forfait mobilites et rappels compris, et les jours travailles d'un permanent, les siens. Ses heures se
+            // refont depuis ses jours, comme celles d'une carte (`stock::Objet::heures_lues`). Ses jours sans
+            // remuneration ne se deduisent pas : son plafond se lit (`relire::paie_lue`).
+            let ecrit = &rang.dans(ecrites).ok_or_else(|| socle::echec::paie_illisible("lignes"))?.engagement;
             dits.push(Vec::new());
-            match &carte.lignes {
+            if nat.mensuelle() {
+                jours_du_mois = Some(ecrit.jours);
+            }
+            let lues = ecrit.lignes.iter().cloned().map(|l| stock::Objet::heures_lues(&ctx.lu.catalogues, l, mois_dit)).collect::<R<Vec<_>>>()?;
+            Some(lues).filter(|_| nat.mensuelle() || carte.lignes.is_some())
+        } else {
+            let lignes = if nat.mensuelle() {
+                let (lignes, avis, jours_travailles, sans) = lignes_permanent(ctx, compagnie, carte, mois_dit)?;
+                dits.push(avis);
+                jours_du_mois = jours_travailles;
+                sans_remuneration = sans;
+                Some(lignes)
+            } else {
+                dits.push(Vec::new());
+                match &carte.lignes {
+                    Some(l) => {
+                        let l = frais_au_dela(entrees_des_frais(ctx, carte, l.clone(), mois_dit, &qui)?)?;
+                        // Les heures des journees de grande amplitude, majorees (`amplitude`).
+                        let l = amplitude::avec_les_majorations(ctx, compagnie, &data.engagements, rang, l, mois_dit)?;
+                        let (l, manque) = kilometres_au_bareme(ctx, compagnie, carte, l, mois_dit, &mut kilometres, &qui)?;
+                        kilometres_a_dire = manque;
+                        Some(l)
+                    }
+                    None => None,
+                }
+            };
+            // L'abonnement et le forfait mobilites durables, sur la carte de tout salarie (`se_saisit_au_mois`).
+            let lignes = match lignes {
                 Some(l) => {
-                    let l = frais_au_dela(entrees_des_frais(ctx, carte, l.clone(), mois_dit, &qui)?)?;
-                    // Les heures des journees de grande amplitude, majorees (`amplitude`).
-                    let l = amplitude::avec_les_majorations(ctx, compagnie, &data.engagements, rang, l, mois_dit)?;
-                    let (l, manque) = kilometres_au_bareme(ctx, compagnie, carte, l, mois_dit, &mut kilometres, &qui)?;
-                    kilometres_a_dire = manque;
-                    Some(l)
+                    let l = abonnement_au_dela(l, &regles, &qui)?;
+                    Some(forfait_mobilites_au_dela(ctx, compagnie, carte, l, mois_dit, &mut transports, abonnement)?)
                 }
                 None => None,
-            }
+            };
+            lignes_du_calcul(lignes, carte.rappels_recus.as_deref())
         };
-        // L'abonnement et le forfait mobilites durables, sur la carte de tout salarie (`se_saisit_au_mois`).
-        let lignes = match lignes {
-            Some(l) => {
-                let l = abonnement_au_dela(l, &regles, &qui)?;
-                Some(forfait_mobilites_au_dela(ctx, compagnie, carte, l, mois_dit, &mut transports, abonnement)?)
-            }
-            None => None,
-        };
-        let lignes = lignes_du_calcul(lignes, carte.rappels_recus.as_deref());
         // Un contrat d'usage commence dans l'ancien logiciel et continue ici : les jours du contrat entier comptent ceux
         // que les pieces importees attestent (`importe::Importe::jours_du_contrat_continue`).
         let continue_ = match &carte.jours_contrat {
@@ -3444,7 +3459,7 @@ pub fn vue_requise(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<saisi
 /// d'une paie importee (`ecarts::refaire`) ; `lecture` : qui lit les cartes (`LectureDesCartes`). `relues` : au rang d'une
 /// carte validee, sa paie ecrite deja relue, qui ne se recalcule pas : elle entre telle quelle dans le calcul des cartes
 /// qui la suivent, et rien ne s'y ajoute ; vide, chaque carte se calcule.
-pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, lecture: LectureDesCartes, relues: &[Option<calcul::Paie>]) -> R<Saisie> {
+pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, lecture: LectureDesCartes<'_>, relues: &[Option<calcul::Paie>]) -> R<Saisie> {
     let relue = |i: usize| relues.get(i).and_then(Option::as_ref);
     // Un engagement en saisie se calcule comme sa validation le calculera : ses propres mois d'avant comptent, pour le
     // calcul de sa carte seule (`etats::CommeLeurValidation`, ici et dans `engagements`).

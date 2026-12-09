@@ -145,6 +145,8 @@ struct Tables {
     change: HashMap<(CodeMonnaie, LieuDeMission), Vec<Datee<TauxDeChange>>>,
     /// code de ville -> (nom, pays).
     villes: HashMap<LieuDeMission, (String, socle::pays::CodePays)>,
+    /// Les lieux que le choix « Lieu » propose, ranges par nom une fois (`lieux`).
+    lieux: Vec<(LieuDeMission, String)>,
 }
 
 /// L'indemnite d'un jour, en euros (au centime), et d'ou elle vient : son montant dans sa monnaie, et le taux de change
@@ -227,6 +229,7 @@ fn construire_de(indemnites: &str, change: &str, villes: Villes) -> R<Tables> {
     for (code, v) in villes.villes {
         t.villes.insert(code, (v.nom, v.pays));
     }
+    t.lieux = lieux_de(&t)?;
     Ok(t)
 }
 
@@ -324,7 +327,11 @@ fn pas_un_lieu(code: &str) -> socle::echec::Echec {
 /// comme la liste des pays du logiciel (`socle::pays`) ; une ville, par `villes.json`, suivie de son pays. Un code que ni
 /// l'une ni l'autre ne nomme (un Etat disparu, une ligne d'avant 2006) n'est pas propose.
 pub fn lieux() -> R<Vec<(LieuDeMission, String)>> {
-    let t = tables()?;
+    Ok(tables()?.lieux.clone())
+}
+
+/// Les lieux que `t` nomme, par nom (`lieux`).
+fn lieux_de(t: &Tables) -> R<Vec<(LieuDeMission, String)>> {
     let mut out = Vec::new();
     for code in t.indemnites.keys() {
         let nom = match t.villes.get(code) {
@@ -335,13 +342,13 @@ pub fn lieux() -> R<Vec<(LieuDeMission, String)>> {
             out.push((code.clone(), n));
         }
     }
-    out.sort_by_key(|(_, n)| socle::texte::sans_accent(n).to_lowercase());
+    out.sort_by_cached_key(|(_, n)| socle::texte::sans_accent(n).to_lowercase());
     Ok(out)
 }
 
 /// Le nom d'un lieu de la table, tel que `lieux` le propose.
 pub fn nom(code: &LieuDeMission) -> R<Option<String>> {
-    Ok(lieux()?.into_iter().find(|(c, _)| c == code).map(|(_, n)| n))
+    Ok(tables()?.lieux.iter().find(|(c, _)| c == code).map(|(_, n)| n.clone()))
 }
 
 /// DEUX TABLES RELEVEES, relues comme le moteur les lit (`moteur-atelier releve-missions`) : le nombre de lieux de la table des

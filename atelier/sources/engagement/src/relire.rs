@@ -3,12 +3,10 @@
 //! ici, telle qu'elle a ete calculee : l'engagement de la saisie du mois, la fiche et le spectacle comme le calcul les lit
 //! (`calcul::fiche_de_l_engagement`), les montants ecrits, et les periodes elementaires d'un mois decoupe.
 
-use std::cell::Cell;
-
 use crate::calcul::{fiche_de_l_engagement, Paie};
 use crate::paie_ecrite::FormeDePaie;
 use crate::variables::VariablesDeLaCompagnie;
-use crate::{Avis, Engagement, LignePaie};
+use crate::{Avis, Engagement};
 use droit::contexte::Contexte;
 use socle::echec::R;
 
@@ -19,30 +17,14 @@ pub fn ecrire(p: &Paie) -> R<FormeDePaie<Avis>> {
 }
 
 
-/// Les engagements de la saisie `data`, construits sans rien chiffrer, puis ce que le calcul a pose dessus : le numero
-/// (quand l'engagement n'en porte pas),
-/// les jours du contrat, les suspensions, et, pour un permanent, les lignes et les jours que le moteur a deduits. `paies` : la forme
-/// ecrite de chaque paie, dans l'ordre de la saisie.
+/// Les engagements de la saisie `data`, construits sans rien chiffrer sur les lignes que chaque paie a ecrites, puis ce
+/// que le calcul a pose dessus : le numero (quand l'engagement n'en porte pas), les jours du contrat, les
+/// suspensions. `paies` : la forme ecrite de chaque paie, dans l'ordre de la saisie.
 pub fn engagements_ecrits(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, paies: &[&FormeDePaie<Avis>]) -> R<Vec<Engagement>> {
-    let mut mensuels: Vec<usize> = Vec::new();
-    for (i, e) in data.engagements.iter().enumerate() {
-        if e.mensuelle()? {
-            mensuels.push(i);
-        }
-    }
-    let appel = Cell::new(0usize);
-    // Le plafond d'une paie ecrite se lit (`paie_lue`) : ses jours sans remuneration ne se deduisent pas.
-    let lignes = |_: &Contexte,
-                  _: &crate::variables::VariablesDeLaCompagnie,
-                  _: &crate::saisie::Carte,
-                  _: socle::mois::Mois|
-     -> R<(Vec<LignePaie>, Vec<Avis>, Option<socle::grandeurs::Jours>, Option<droit::plafond::JoursSansRemuneration>)> {
-        let rang = *mensuels.get(appel.get()).ok_or_else(|| socle::echec::refus("rang d'engagement inconnu"))?;
-        appel.set(appel.get() + 1);
-        let ecrit = &paies.get(rang).ok_or_else(|| socle::echec::paie_illisible("lignes"))?.engagement;
-        Ok((ecrit.lignes.clone(), Vec::new(), Some(ecrit.jours), None))
-    };
-    let (mut engs, _) = crate::engagements(ctx, compagnie, data, &crate::etats::CommeLeurValidation::aucun(), &lignes, crate::LectureDesCartes::Relecture)?;
+    // Les lignes de chaque paie, et les jours d'un permanent, sont ceux qu'elle a ecrits (`LectureDesCartes::Relecture`) :
+    // aucune ne se deduit du mois.
+    let aucune: crate::LignesPermanent = &|_, _, _, _| Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Défaut du logiciel : la relecture d'une paie a déduit les lignes d'un permanent."));
+    let (mut engs, _) = crate::engagements(ctx, compagnie, data, &crate::etats::CommeLeurValidation::aucun(), aucune, crate::LectureDesCartes::Relecture(paies))?;
     if engs.len() != paies.len() {
         return Err(socle::echec::paie_illisible("paies"));
     }

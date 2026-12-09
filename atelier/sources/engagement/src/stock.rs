@@ -863,7 +863,7 @@ impl Objet {
     /// la meme rubrique (`Catalogues::rubrique`) et refusent avec sa phrase. La vue du mois ne ferme rien
     /// pour elle (« Le logiciel est doux ») ; seul le disque qui refuse remonte (`socle::echec::de_cote`). `catalogues` :
     /// celui de la compagnie, que seule une ligne d'unites et d'heures lit.
-    fn heures_lues(catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, l: crate::LignePaie, mois: Mois) -> R<crate::LignePaie> {
+    pub(crate) fn heures_lues(catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, l: crate::LignePaie, mois: Mois) -> R<crate::LignePaie> {
         let crate::LignePaie::UnitesEtHeures(_) = &l else {
             return Ok(l);
         };
