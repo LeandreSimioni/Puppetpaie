@@ -20,12 +20,22 @@ use serde_json::Value;
 
 // Un refus de lecture se note la ou la forme se lit (`#[track_caller]`), pas ici : aucune fermeture ne le construit.
 
+/// LA LECTURE RAPIDE D'UN TEXTE JSON EN `T`, entier et rien apres : `None` s'il ne se lit pas ainsi. Chaque lecture de ce
+/// fichier la tente d'abord ; seul un refus refait la lecture en suivant le chemin de chaque case (`serde_path_to_error`),
+/// pour nommer la case fautive : ce suivi ne se paie que quand il sert.
+fn vite<T: DeserializeOwned>(octets: &[u8]) -> Option<T> {
+    serde_json::from_slice(octets).ok()
+}
+
 /// La donnee `v` lue en `T`. `phrase` est celle du refus, pour l'ecran (« Le barème livré ne se lit pas : le signaler au
 /// développeur. ») ; le chemin de la cle et le detail vont a part. Elle se lit dans son texte (`lire_texte`) : un nombre
 /// n'y passe jamais par un flottant, que la lecture d'une `Value` lui donnerait.
 #[track_caller]
 pub fn lire<T: DeserializeOwned>(v: &Value, phrase: &str) -> R<T> {
     let texte = v.to_string();
+    if let Some(t) = vite(texte.as_bytes()) {
+        return Ok(t);
+    }
     let mut d = serde_json::Deserializer::from_str(&texte);
     match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, None, &e, &texte, false)) }
 }
@@ -91,6 +101,9 @@ pub fn lire_saisie<T: DeserializeOwned>(v: &Value, phrase: &str) -> R<T> {
 fn lire_saisie_au_chemin<T: DeserializeOwned>(v: &Value, phrase: &str) -> Result<T, ((Vec<serde_path_to_error::Segment>, Option<String>), Echec)> {
     let _remise = EnSaisie::ouverte();
     let texte = v.to_string();
+    if let Some(t) = vite(texte.as_bytes()) {
+        return Ok(t);
+    }
     let mut d = serde_json::Deserializer::from_str(&texte);
     let e = match serde_path_to_error::deserialize(&mut d) {
         Ok(t) => return Ok(t),
@@ -237,6 +250,9 @@ pub fn livree_en_texte<T>(cache: &'static OnceLock<Arc<T>>, texte: &'static str,
 /// Le texte JSON `texte` lu en `T` (`lire`, sans passer par une `Value`).
 #[track_caller]
 pub fn lire_texte<T: DeserializeOwned>(texte: &str, phrase: &str) -> R<T> {
+    if let Some(t) = vite(texte.as_bytes()) {
+        return Ok(t);
+    }
     let mut d = serde_json::Deserializer::from_str(texte);
     match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, None, &e, texte, true)) }
 }
@@ -532,6 +548,9 @@ impl Objet {
 fn une_entree<T: DeserializeOwned>(v: &Value, sous: &str) -> Result<T, (String, String)> {
     let _remise = EnSaisie::ouverte();
     let texte = v.to_string();
+    if let Some(t) = vite(texte.as_bytes()) {
+        return Ok(t);
+    }
     let mut d = serde_json::Deserializer::from_str(&texte);
     match serde_path_to_error::deserialize(&mut d) {
         Ok(t) => Ok(t),
@@ -761,6 +780,9 @@ impl serde::Serialize for ClesInconnues {
 pub fn lire_fichier<T: DeserializeOwned>(fichier: &Path, phrase: &str) -> R<T> {
     let texte = match crate::fichiers::texte(fichier) { Ok(t) => t, Err(e) => return Err(crate::echec::du_disque(fichier, &e)) };
     crate::compteurs::compter(crate::compteurs::Compteur::FeuillesLues);
+    if let Some(t) = vite(texte.as_bytes()) {
+        return Ok(t);
+    }
     let mut d = serde_json::Deserializer::from_str(&texte);
     match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus(phrase, Some(fichier), &e, &texte, true)) }
 }
@@ -772,6 +794,9 @@ pub fn lire_fichier<T: DeserializeOwned>(fichier: &Path, phrase: &str) -> R<T> {
 /// valeur, ne sort : `en_clair` sans `dire_la_valeur`.
 #[track_caller]
 pub fn lire_texte_sans_valeur<T: DeserializeOwned>(texte: &str, phrase: &str) -> R<T> {
+    if let Some(t) = vite(texte.as_bytes()) {
+        return Ok(t);
+    }
     let mut d = serde_json::Deserializer::from_str(texte);
     let t = match serde_path_to_error::deserialize(&mut d) { Ok(t) => t, Err(e) => return Err(refus_sans_valeur(phrase, &e.path().to_string(), e.inner(), texte)) };
     match d.end() { Ok(()) => Ok(t), Err(e) => Err(refus_sans_valeur(phrase, ".", &e, texte)) }
@@ -1714,6 +1739,9 @@ where
 pub fn lire_fichier_en_phrase<T: DeserializeOwned>(fichier: &Path, phrase: impl Fn(&str, &str) -> String) -> R<T> {
     let texte = match crate::fichiers::texte(fichier) { Ok(t) => t, Err(e) => return Err(crate::echec::du_disque(fichier, &e)) };
     crate::compteurs::compter(crate::compteurs::Compteur::FeuillesLues);
+    if let Some(t) = vite(texte.as_bytes()) {
+        return Ok(t);
+    }
     let mut d = serde_json::Deserializer::from_str(&texte);
     match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus_en_phrase(&phrase, &e, &texte)) }
 }
@@ -1777,6 +1805,9 @@ pub fn partagee<T: DeserializeOwned + Send + Sync + 'static>(chemin: &Path, phra
 /// `phrase`, la cle et le detail a part.
 #[track_caller]
 fn des_octets<T: DeserializeOwned>(chemin: &Path, octets: &[u8], phrase: &str) -> R<T> {
+    if let Some(t) = vite(octets) {
+        return Ok(t);
+    }
     let mut d = serde_json::Deserializer::from_slice(octets);
     let t = match serde_path_to_error::deserialize(&mut d) {
         Ok(t) => t,

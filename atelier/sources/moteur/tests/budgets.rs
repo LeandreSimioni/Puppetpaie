@@ -195,6 +195,27 @@ fn apres_une_ecriture() {
     assert!(hors_d_avril.is_empty(), "apres une ecriture : budget avril seul refait, refaits aussi {}\n{}", hors_d_avril.join(", "), dit);
 }
 
+/// DEPOSER LA DSN D'AVRIL, en test : elle se fabrique des paies validees, telles qu'elles sont ecrites ; rien ne se
+/// recalcule, et le bareme livre ne se decode qu'une fois par epoque (`forme_bareme::lire_le_socle`).
+#[test]
+fn deposer_une_dsn() {
+    let racine = copie("dsn");
+    let (_, c) = jouer(&racine, "deposer", json!({"quoi": "dsn", "mois": "2026-04"}));
+    exactement("deposer une DSN", &c, &[(Compteur::PaiesCalculees, 0)]);
+    au_plus("deposer une DSN", &c, &[(Compteur::BaremesDecodes, 2)]);
+}
+
+/// DEMANDER LA SIGNATURE DE DEUX CONTRATS : ils se fabriquent de leurs engagements valides, sans rien recalculer, et le
+/// bareme livre ne se decode qu'une fois par epoque, quel que soit le nombre de contrats.
+#[test]
+fn demander_une_signature() {
+    let racine = copie("signature");
+    let contrats = json!([{"salarie": "MARCHETOT", "debut": "2026-04-07"}, {"salarie": "FERRAND", "debut": "2026-04-07"}]);
+    let (_, c) = jouer(&racine, "demander-signature", json!({"mois": "2026-04", "contrats": contrats}));
+    exactement("demander une signature", &c, &[(Compteur::PaiesCalculees, 0)]);
+    au_plus("demander une signature", &c, &[(Compteur::BaremesDecodes, 2)]);
+}
+
 /// UN AVERTISSEMENT QUI NE S'AFFICHE PAS NE SE CALCULE PAS : l'adresse electronique d'un salarie changee, confirmee ;
 /// l'avertissement d'une valeur deja declaree (les DSN deposees, relues) ne s'affiche pas, aucune DSN ne se relit.
 #[test]
