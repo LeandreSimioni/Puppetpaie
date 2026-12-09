@@ -1556,7 +1556,7 @@ impl CommeLeurValidation {
         let mois = data.mois;
         let de_la_saisie: Vec<stock::PlaceEcrite> = data.engagements.iter().filter_map(|c| c.place).collect();
         let mut calcules = Vec::new();
-        for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(mois)? {
+        for o in compagnie.du_mois(mois)? {
             let ecrite = o.carte();
             if o.fichier >= mois || o.est_valide() || o.importe_seul() || o.est_non_actif() || ecrite.salarie.is_none() || ecrite.debut_lu().is_none() || !de_la_saisie.contains(&o.place) {
                 continue;
@@ -1615,12 +1615,11 @@ pub(crate) fn cartes_validees(stock: &stock::Stock, mois: Mois, salarie: &IdSala
 /// lus sur leur carte, sans rien calculer : ce que le compteur de conges lit du mois meme d'une paie quand aucun mois
 /// d'avant n'a la paie d'un contrat paye au mois (`conges::compte_sans_la_reprise`). Une paie qui n'est pas ecrite n'y
 /// entre pas : la calculer ici referait le calcul qui la demande. `validation` : celle en cours (`EnValidation`).
-pub(crate) fn debuts_des_paies_ecrites(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, validation: &EnValidation) -> R<Vec<Jour>> {
-    let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+pub(crate) fn debuts_des_paies_ecrites(stock: &stock::Stock, racine: &std::path::Path, mois: Mois, salarie: &IdSalarie, validation: &EnValidation) -> R<Vec<Jour>> {
     let mut debuts = Vec::new();
-    for (_, v) in engagements_valides_du_mois(&stock, mois, Some(salarie), validation)? {
+    for (_, v) in engagements_valides_du_mois(stock, mois, Some(salarie), validation)? {
         let carte = v.objet().carte();
-        if carte.mensuelle()? && v.paie_ecrite(&ctx.racine, mois)?.is_some() {
+        if carte.mensuelle()? && v.paie_ecrite(racine, mois)?.is_some() {
             debuts.push(carte.contrat()?.ok_or_else(|| socle::echec::paie_illisible("debut"))?.debut());
         }
     }
@@ -1729,7 +1728,12 @@ pub struct NumerosEcrits {
 
 /// Le rang de l'engagement `o` parmi ceux que `mois` montre.
 pub fn rang_dans(ctx: &Contexte, o: &Objet, mois: Mois) -> R<RangDansLeMois> {
-    RangDansLeMois::du_premier(&crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(mois)?, |x| x.place == o.place)
+    rang_parmi(ctx, &crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(mois)?, o, mois)
+}
+
+/// Le rang de `o` parmi `du_mois`, les engagements qui touchent `mois` (`rang_dans`).
+fn rang_parmi(ctx: &Contexte, du_mois: &[Objet], o: &Objet, mois: Mois) -> R<RangDansLeMois> {
+    RangDansLeMois::du_premier(du_mois, |x| x.place == o.place)
         .ok_or_else(|| socle::refus!("{} ne touche pas {}", qui_de(ctx, o), mois))
 }
 
@@ -1949,11 +1953,11 @@ pub(crate) fn rappels_des_lignes(
         let o = match (&contrat, porteur) {
             (None, Some(o)) => o.clone(),
             (None, None) => return Err(nomme(socle::refus!("le rappel ne dit pas son contrat"))),
-            (Some(n), _) => crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(salarie, n)
+            (Some(n), _) => compagnie.du_contrat(salarie, n)?
                 .ok_or_else(|| nomme(socle::refus!("le contrat n° {} n'est pas un contrat du salarié", n)))?,
         };
         let ctx_r = ctx.du_mois(r).map_err(nomme)?;
-        let avant = rappels_verses_avant(&ctx.lu, &o, porteur.is_some_and(|p| p.place == o.place), r, mois)?;
+        let avant = compagnie.rappels_verses_avant(&o, porteur.is_some_and(|p| p.place == o.place), r, mois)?;
         let sans = paie_rappelee(&ctx_r, compagnie, &o, r, avant.clone()).map_err(nomme)?;
         let avec = paie_rappelee(&ctx_r, compagnie, &o, r, avant.into_iter().chain(de_ces_lignes.iter().cloned()).collect()).map_err(nomme)?;
         let remuneration = de_ces_lignes.iter().map(|l| crate::calcul::ligne_brut(l, &ctx_r)).collect::<R<Vec<_>>>().map_err(nomme)?;
@@ -1969,7 +1973,7 @@ pub(crate) fn rappels_des_lignes(
 /// CE QUI N'EST PAS VALIDE N'EXISTE PAS (AGENTS.md) : seuls comptent les rappels d'un engagement valide et d'un versement
 /// valide. Les cartes de `o` lui-meme comptent aussi quand il est le porteur (`porteur`) : elles se valident avec la carte
 /// qui verse le rappel qu'on calcule.
-fn rappels_verses_avant(lu: &droit::contexte::LuDeLaCompagnie, o: &Objet, porteur: bool, r: Mois, verse: Mois) -> R<Vec<crate::LignePaie>> {
+pub(crate) fn rappels_verses_avant(lu: &droit::contexte::LuDeLaCompagnie, o: &Objet, porteur: bool, r: Mois, verse: Mois) -> R<Vec<crate::LignePaie>> {
     let mut out = match porteur || o.est_valide() {
         true => o.rappels_verses_avant(r, verse)?,
         false => Vec::new(),
@@ -2393,8 +2397,8 @@ pub fn versements_valides_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompa
 fn paie_rappelee(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, o: &Objet, r: Mois, rappels: Vec<crate::LignePaie>) -> R<Paie> {
     let rappels = (!rappels.is_empty()).then_some(rappels);
     if o.couvre(r)? {
-        let i = rang_dans(ctx, o, r)?;
-        let (mut data, places, _) = saisie_des_rangs(&ctx.racine, &*stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, r, &[i])?;
+        let i = rang_parmi(ctx, &compagnie.du_mois(r)?, o, r)?;
+        let (mut data, places, _) = compagnie.saisie_des_rangs(r, &[i])?;
         let j = *places.get(&i).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
         if let Some(e) = data.engagements.get_mut(j) {
             e.rappels_recus = rappels;
@@ -2410,7 +2414,7 @@ fn paie_rappelee(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaComp
 
 /// LA SAISIE DE `mois` QUE LE CALCUL DES ENGAGEMENTS DE RANGS `rangs` LIT (`calculer_les_rangs`), au stock
 /// (`stock`) : la place de chacun dans le calcul, et les engagements du mois.
-fn saisie_des_rangs(
+pub(crate) fn saisie_des_rangs(
     racine: &Path,
     stock: &stock::Stock,
     mois: Mois,

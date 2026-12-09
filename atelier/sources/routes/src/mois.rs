@@ -2994,7 +2994,7 @@ fn lignes_ou_leur_faute(
             }
             au_dela = engagement::amplitude::jours_au_dela(&avec, a);
         }
-        if let Some(s) = engagement::heures_en_plus::de_la_semaine(ctx, &engagement::etats::EnValidation::aucune(), cartes, rang, &avec, mois).map_err(de_la_carte)? {
+        if let Some(s) = engagement::heures_en_plus::de_la_semaine(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), cartes, rang, &avec, mois).map_err(de_la_carte)? {
             for (k, m) in &s.lignes {
                 posees.entry(*k).or_default().push(ligne_posee_de_la_semaine(m, &s.loi).map_err(de_la_carte)?);
             }

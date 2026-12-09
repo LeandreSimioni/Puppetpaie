@@ -86,6 +86,47 @@ impl VariablesDeLaCompagnie {
         crate::solde::cdi_a_l_issue(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, e, fin)
     }
 
+    /// LES CARTES VALIDES DU SALARIE `salarie` DANS L'ECRAN DE `mois`, sous la validation de la porte (`etats::cartes_validees`).
+    pub(crate) fn cartes_validees(&self, mois: Mois, salarie: &IdSalarie) -> R<Vec<crate::saisie::Carte>> {
+        crate::etats::cartes_validees(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, salarie, &self.validation)
+    }
+
+    /// L'HISTORIQUE DES ENGAGEMENTS VALIDES DU SALARIE `salarie` JUSQU'A `jusqu_a`, mois par mois (`stock::Stock::mois_valides`).
+    pub(crate) fn mois_valides(&self, salarie: &IdSalarie, jusqu_a: Mois) -> R<Arc<Vec<crate::stock::MoisValide>>> {
+        crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.mois_valides(salarie, jusqu_a)
+    }
+
+    /// LES DEBUTS DES CONTRATS PAYES AU MOIS DU SALARIE `salarie` DONT LA PAIE DE `mois` EST ECRITE, sous la validation de
+    /// la porte (`etats::debuts_des_paies_ecrites`).
+    pub(crate) fn debuts_des_paies_ecrites(&self, mois: Mois, salarie: &IdSalarie) -> R<Vec<socle::date::Jour>> {
+        crate::etats::debuts_des_paies_ecrites(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, &self.lu.racine, mois, salarie, &self.validation)
+    }
+
+    /// LES ENGAGEMENTS QUI TOUCHENT `mois`, tels qu'ecrits (`stock::Stock::du_mois`).
+    pub(crate) fn du_mois(&self, mois: Mois) -> R<Vec<crate::stock::Objet>> {
+        crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_mois(mois)
+    }
+
+    /// LA SAISIE DE `mois` QUE LE CALCUL DES ENGAGEMENTS DE RANGS `rangs` LIT (`etats::saisie_des_rangs`).
+    pub(crate) fn saisie_des_rangs(&self, mois: Mois, rangs: &[crate::saisie::RangDansLeMois]) -> R<(crate::saisie::VueDuMois, BTreeMap<crate::saisie::RangDansLeMois, usize>, Vec<crate::stock::Objet>)> {
+        crate::etats::saisie_des_rangs(&self.lu.racine, &*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, rangs)
+    }
+
+    /// LE CONTRAT N° `numero` DU SALARIE `salarie`, s'il en est un (`stock::Stock::du_contrat`).
+    pub(crate) fn du_contrat(&self, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<crate::stock::Objet>> {
+        Ok(crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_contrat(salarie, numero))
+    }
+
+    /// LA SAISIE `data` AVEC LES PAIES ECRITES DE SES CARTES VALIDES (`etats::avec_les_paies_ecrites`).
+    pub(crate) fn avec_les_paies_ecrites(&self, data: &crate::saisie::VueDuMois) -> R<crate::saisie::VueDuMois> {
+        crate::etats::avec_les_paies_ecrites(&self.lu, data)
+    }
+
+    /// LES RAPPELS DE SALAIRE DU MOIS `r` DU CONTRAT `o` VERSES ENTRE `r` ET `verse` (`etats::rappels_verses_avant`).
+    pub(crate) fn rappels_verses_avant(&self, o: &crate::stock::Objet, porteur: bool, r: Mois, verse: Mois) -> R<Vec<crate::LignePaie>> {
+        crate::etats::rappels_verses_avant(&self.lu, o, porteur, r, verse)
+    }
+
     /// LES IMPREVUS DU SALARIE `cle` (la cle de sa fiche), tels que le magasin les range (`imprevus::du_salarie`).
     pub fn imprevus_du_salarie(&self, cle: &IdSalarie) -> R<Vec<Imprevu>> {
         crate::imprevus::du_salarie(&self.lu.racine, cle)
