@@ -550,3 +550,18 @@ impl std::fmt::Display for EntierEcrit {
     }
 }
 
+
+/// Les jetons d'un texte pour comparer : minuscules, sans accents, apostrophe typographique lue droite, tiret lu
+/// comme un espace, deux-points colle retire (un « : » isole reste un jeton).
+pub fn jetons(texte: &str) -> Vec<String> {
+    let t = texte.replace(['\u{2019}', '\u{2018}'], "'");
+    ascii_nfkd(&t)
+        .to_lowercase()
+        .replace('-', " ")
+        .split_whitespace()
+        .filter_map(|m| {
+            let m = if m == ":" { m } else { m.trim_end_matches(':') };
+            (!m.is_empty()).then(|| m.to_string())
+        })
+        .collect()
+}

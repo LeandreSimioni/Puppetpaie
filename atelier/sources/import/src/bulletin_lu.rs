@@ -128,20 +128,7 @@ const LIBELLE_MARGE: Mesure = mesure!("15");
 
 // --------------------------------------------------------------------------------------------- le texte
 
-/// Les jetons d'un texte pour comparer : minuscules, sans accents, apostrophe typographique lue droite, tiret lu
-/// comme un espace, deux-points colle retire (un « : » isole reste un jeton).
-pub fn jetons(texte: &str) -> Vec<String> {
-    let t = texte.replace(['\u{2019}', '\u{2018}'], "'");
-    socle::texte::ascii_nfkd(&t)
-        .to_lowercase()
-        .replace('-', " ")
-        .split_whitespace()
-        .filter_map(|m| {
-            let m = if m == ":" { m } else { m.trim_end_matches(':') };
-            (!m.is_empty()).then(|| m.to_string())
-        })
-        .collect()
-}
+pub use socle::texte::jetons;
 
 fn canon(texte: &str) -> String {
     jetons(texte).join(" ")
@@ -293,11 +280,15 @@ struct Page {
 impl Page {
     fn nouvelle(mut mots: Vec<Mot>) -> Page {
         mots.sort_by(|a, b| a.cy().cmp(&b.cy()).then(a.x0.cmp(&b.x0)));
+        // Rangés par hauteur, les mots de la ligne d'un mot se suivent : son voisin se cherche parmi eux seuls.
+        let cys: Vec<Mesure> = mots.iter().map(Mot::cy).collect();
         let voisins = (0..mots.len())
             .map(|i| {
                 let m = &mots[i];
-                (0..mots.len())
-                    .filter(|&j| j != i && (mots[j].cy() - m.cy()).abs() <= TOLERANCE && mots[j].x0 >= m.x1 - mesure!("1") && mots[j].x0 - m.x1 <= ECART_MOTS)
+                let debut = cys.partition_point(|&c| c < cys[i] - TOLERANCE);
+                let fin = cys.partition_point(|&c| c <= cys[i] + TOLERANCE);
+                (debut..fin)
+                    .filter(|&j| j != i && mots[j].x0 >= m.x1 - mesure!("1") && mots[j].x0 - m.x1 <= ECART_MOTS)
                     .min_by(|&a, &b| mots[a].x0.cmp(&mots[b].x0))
             })
             .collect();

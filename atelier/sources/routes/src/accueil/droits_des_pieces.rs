@@ -2905,7 +2905,7 @@ fn minimum_du_bulletin(
         return Ok(());
     };
     let Some((metier, _)) = (match &emploi {
-        Some(e) => droit::emplois::par_intitule(e, crate::importation::bulletins::compare)?,
+        Some(e) => droit::emplois::par_intitule(e)?,
         None => None,
     }) else {
         manque(None, Manque::EmploiNonReconnu);

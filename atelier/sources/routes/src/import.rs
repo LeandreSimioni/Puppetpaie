@@ -219,7 +219,7 @@ fn fiche_salarie(decl: &SalarieDeclare) -> R<(ChampsSalarie, Vec<FauteDeCase>)> 
     let du_catalogue = match m {
         Some(m) => Some(m),
         None => match emploi.and_then(|e| e.emploi.as_deref()) {
-            Some(intitule) => match droit::emplois::par_intitule(intitule, crate::importation::bulletins::compare)? {
+            Some(intitule) => match droit::emplois::par_intitule(intitule)? {
                 Some((m, _)) => Some(m),
                 None => None,
             },

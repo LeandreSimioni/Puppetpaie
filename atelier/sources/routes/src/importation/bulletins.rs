@@ -2189,7 +2189,7 @@ fn metier_dit(
     e.statut = statut;
     e.statut_categoriel_rc = rc;
     let Some(intitule) = e.emploi.clone() else { return Ok(f) };
-    if let Some((metier, feminin)) = droit::emplois::par_intitule(&intitule, compare).map_err(|m| m.reclasser(Classe::Refuse))? {
+    if let Some((metier, feminin)) = droit::emplois::par_intitule(&intitule).map_err(|m| m.reclasser(Classe::Refuse))? {
         let cadre = e.statut_categoriel_rc.map(|s| s == droit::fiche::StatutCategorielRc::Cadre);
         let r = droit::emplois::resoudre(&metier, cadre, feminin || femme, idcc, None).map_err(|m| m.reclasser(Classe::Refuse))?;
         // Ce que le choix du metier donne ; le statut imprime prime.

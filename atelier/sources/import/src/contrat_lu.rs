@@ -571,7 +571,7 @@ impl LecteurDeContrats {
             let mut trouve = None;
             for f in (debut + 1..=fin).rev() {
                 let texte = ecrits(&mots[debut..f]);
-                if let Some((m, _)) = droit::emplois::par_intitule(&texte, |t| jetons(t).concat())? {
+                if let Some((m, _)) = droit::emplois::par_intitule(&texte)? {
                     trouve = Some((texte, Some(m)));
                     break;
                 }

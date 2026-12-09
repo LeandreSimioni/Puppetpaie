@@ -1708,23 +1708,38 @@ pub fn catalogue(idcc: Option<&Idcc>, crees: &[MetierCree]) -> R<Vec<MetierDuDer
     Ok(out)
 }
 
-/// Le metier du catalogue qu'un intitule imprime nomme (un bulletin d'un logiciel precedent : « MUSICIEN »), compare
-/// par `norme` (sans casse ni accents) a son libelle, a son feminin et a sa forme declaree. `(metier, feminin)` quand un
-/// seul metier porte cet intitule ; `None` quand aucun, ou plusieurs (« SCRIPTE ») : on ne choisit pas entre eux.
-pub fn par_intitule(intitule: &str, norme: impl Fn(&str) -> String) -> R<Option<(Metier, bool)>> {
-    let cherche = norme(intitule);
-    if cherche.is_empty() {
-        return Ok(None);
+/// Un intitule tel qu'on le compare : sans casse, sans accents, sans espaces ni ponctuation de bord.
+fn compare(t: &str) -> String {
+    socle::texte::jetons(t).concat()
+}
+
+/// Les metiers du catalogue par intitule compare (`compare`) : son libelle, son feminin et sa forme declaree, chacun
+/// avec `vrai` quand il ne se lit qu'au feminin. Le catalogue est livre : l'index se fait une fois.
+fn par_intitule_compare() -> R<&'static BTreeMap<String, Vec<(CodeEmploi, bool)>>> {
+    static INDEX: OnceLock<BTreeMap<String, Vec<(CodeEmploi, bool)>>> = OnceLock::new();
+    if let Some(i) = INDEX.get() {
+        return Ok(i);
     }
-    let mut trouves: Vec<(CodeEmploi, bool)> = Vec::new();
+    let mut index: BTreeMap<String, Vec<(CodeEmploi, bool)>> = BTreeMap::new();
     for (code, f) in &base()?.emplois {
-        let (libelle, feminin, emploi) = (norme(&f.libelle), norme(&f.feminin), norme(&f.emploi));
-        if [&libelle, &feminin, &emploi].contains(&&cherche) {
-            trouves.push((code.clone(), feminin == cherche && libelle != cherche));
+        let (libelle, feminin, emploi) = (compare(&f.libelle), compare(&f.feminin), compare(&f.emploi));
+        let mut cles = vec![libelle.clone(), feminin.clone(), emploi];
+        cles.sort();
+        cles.dedup();
+        for cle in cles.into_iter().filter(|c| !c.is_empty()) {
+            let au_feminin = feminin == cle && libelle != cle;
+            index.entry(cle).or_default().push((code.clone(), au_feminin));
         }
     }
-    match trouves.pop() {
-        Some((code, feminin)) if trouves.is_empty() => Ok(Some((code.du_catalogue_ou_de_la_nomenclature()?, feminin))),
+    Ok(INDEX.get_or_init(|| index))
+}
+
+/// Le metier du catalogue qu'un intitule imprime nomme (un bulletin d'un logiciel precedent : « MUSICIEN »), compare
+/// sans casse ni accents a son libelle, a son feminin et a sa forme declaree. `(metier, feminin)` quand un seul metier
+/// porte cet intitule ; `None` quand aucun, ou plusieurs (« SCRIPTE ») : on ne choisit pas entre eux.
+pub fn par_intitule(intitule: &str) -> R<Option<(Metier, bool)>> {
+    match par_intitule_compare()?.get(&compare(intitule)).map(Vec::as_slice) {
+        Some([(code, feminin)]) => Ok(Some((code.du_catalogue_ou_de_la_nomenclature()?, *feminin))),
         _ => Ok(None),
     }
 }
