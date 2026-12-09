@@ -731,11 +731,74 @@ fn ecrire_json_ainsi<T: Serialize + ?Sized>(chemin: &Path, donnees: &T, indent: 
     if let Some(dossier) = chemin.parent() {
         std::fs::create_dir_all(dossier).map_err(|e| crate::echec::du_disque(&dossier, &e))?;
     }
-    let donnees = en_valeur(donnees);
-    let mut texte = String::with_capacity(64 * 1024);
-    ecrire(&donnees, indent, 0, &mut texte);
-    texte.push('\n');
-    poser(chemin, texte.as_bytes(), sur_le_disque)
+    let mut texte = json_direct(donnees, indent);
+    texte.push(b'\n');
+    poser(chemin, &texte, sur_le_disque)
+}
+
+/// LE JSON INDENTE DE `donnees`, ecrit d'un trait depuis sa forme, sans passer par une valeur JSON entiere : les memes
+/// octets que `ecrire(&en_valeur(donnees), …)` (l'ordre des cles est celui de la forme, que `en_valeur` garde aussi ; un
+/// nombre s'ecrit par `nombre_ecrit`, une chaine echappee comme `chaine`).
+fn json_direct<T: Serialize + ?Sized>(donnees: &T, indent: usize) -> Vec<u8> {
+    let marge = " ".repeat(indent);
+    let mut octets = Vec::with_capacity(64 * 1024);
+    let mut s = serde_json::Serializer::with_formatter(&mut octets, Indente(serde_json::ser::PrettyFormatter::with_indent(marge.as_bytes())));
+    if let Err(e) = donnees.serialize(&mut s) {
+        unreachable!("une forme du logiciel ne s'écrit pas en JSON ({}) : {}", std::any::type_name::<T>(), e)
+    }
+    octets
+}
+
+/// La mise en page des fichiers (`PrettyFormatter`), et les nombres tels que `nombre_ecrit` les ecrit.
+struct Indente<'a>(serde_json::ser::PrettyFormatter<'a>);
+
+impl serde_json::ser::Formatter for Indente<'_> {
+    fn write_f64<W: ?Sized + std::io::Write>(&mut self, w: &mut W, v: f64) -> std::io::Result<()> {
+        match serde_json::Number::from_f64(v) {
+            Some(n) => w.write_all(nombre_ecrit(&n).as_bytes()),
+            None => w.write_all(b"null"),
+        }
+    }
+    fn write_f32<W: ?Sized + std::io::Write>(&mut self, w: &mut W, v: f32) -> std::io::Result<()> {
+        self.write_f64(w, f64::from(v))
+    }
+    fn write_number_str<W: ?Sized + std::io::Write>(&mut self, w: &mut W, t: &str) -> std::io::Result<()> {
+        // Le texte du nombre, tel que `nombre_ecrit` l'ecrit : un entier tel quel, un nombre a virgule par `a_virgule`.
+        if t.parse::<i64>().is_ok() || t.parse::<u64>().is_ok() {
+            return w.write_all(t.as_bytes());
+        }
+        match a_virgule(t) {
+            Some(e) => w.write_all(e.as_bytes()),
+            None => unreachable!("un nombre JSON s'ecrit en chiffres : {}", t),
+        }
+    }
+    fn begin_array<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.begin_array(w)
+    }
+    fn end_array<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.end_array(w)
+    }
+    fn begin_array_value<W: ?Sized + std::io::Write>(&mut self, w: &mut W, premier: bool) -> std::io::Result<()> {
+        self.0.begin_array_value(w, premier)
+    }
+    fn end_array_value<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.end_array_value(w)
+    }
+    fn begin_object<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.begin_object(w)
+    }
+    fn end_object<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.end_object(w)
+    }
+    fn begin_object_key<W: ?Sized + std::io::Write>(&mut self, w: &mut W, premier: bool) -> std::io::Result<()> {
+        self.0.begin_object_key(w, premier)
+    }
+    fn begin_object_value<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.begin_object_value(w)
+    }
+    fn end_object_value<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.end_object_value(w)
+    }
 }
 
 /// Comme `ecrire_json_sur_le_disque`, pour des octets tels quels : un fichier recu qui se garde octet pour octet (le
