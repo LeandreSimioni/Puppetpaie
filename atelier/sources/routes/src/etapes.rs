@@ -1863,6 +1863,19 @@ impl<'a> Moteur<'a> {
         Ok(SaisieMois { paies, identites, manques })
     }
 
+    /// LES EMBAUCHES DES ENGAGEMENTS VALIDES de `mois`, lues sans paie : ce que la DPAE declare. Une carte en saisie n'a
+    /// rien a declarer et ne change pas l'embauche d'une autre (`engagement::engagements` : ce qui n'est pas valide
+    /// n'existe pas) ; elle ne se lit donc pas ici, et ce qui lui manque ne se calcule pas. Un engagement valide auquel
+    /// il manque un fait (`mois::manques_de_la_saisie`) n'a pas d'embauche ; un valide a deja son numero.
+    fn embauches_validees(&self, mois: Mois) -> R<Vec<Paie>> {
+        let mut data = engagement::vue_requise(&self.ctx.lu, mois).map_err(classer_saisie)?;
+        data.engagements.retain(engagement::saisie::Carte::est_validee);
+        let manques = super::mois::manques_de_la_saisie(self.ctx, self.compagnie, &data);
+        let mut m = manques.iter();
+        data.engagements.retain(|_| m.next().is_some_and(Option::is_none));
+        engagement::lue_sans_paie(self.ctx, self.compagnie, &data).map_err(classer_saisie)
+    }
+
     // --------------------------------------------- ce que le journal et la saisie disent
 
     pub(crate) fn globales(&mut self) -> R<Rc<Globales>> {
@@ -2891,7 +2904,15 @@ impl<'a> Moteur<'a> {
             if !engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?.a_une_saisie(le_mois)? {
                 continue;
             }
-            let s = self.charger_saisie(le_mois)?;
+            let complete = self.saisies.get(&le_mois).cloned();
+            let validees;
+            let paies: &[Paie] = match &complete {
+                Some(s) => &s.paies,
+                None => {
+                    validees = self.embauches_validees(le_mois)?;
+                    &validees
+                }
+            };
             let etats_m = engagement::etats::tels_qu_ecrits(self.ctx, le_mois, &departs)?;
             // La DPAE part de l'engagement valide : un engagement en saisie n'a rien a declarer. Chacun retrouve son embauche
             // par son identite (salarie, numero du contrat).
@@ -2899,7 +2920,7 @@ impl<'a> Moteur<'a> {
                 let Some(v) = e.valide() else { continue };
                 let brut = &*v.objet().brut;
                 let (Some(cle), Some(numero)) = (&brut.saisie.carte.salarie, &brut.saisie.carte.numero) else { continue };
-                let Some(p) = s.paies.iter().find(|p| p.salarie.id == *cle && p.engagement.numero.as_ref() == Some(numero)) else {
+                let Some(p) = paies.iter().find(|p| p.salarie.id == *cle && p.engagement.numero.as_ref() == Some(numero)) else {
                     continue;
                 };
                 // Seule la DPAE partie se compare (`debut_declare`) : les paies parties ne se relisent pas ici, sauf
