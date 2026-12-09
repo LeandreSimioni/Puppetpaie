@@ -2028,13 +2028,39 @@ const SOCLE_ILLISIBLE: &str = "Le barème porte une clé ou une valeur que le mo
 /// LE BAREME LIVRE, range dans le programme : chaque case et la suite de ses valeurs datees (`datee::suite`).
 const BAREME_LIVRE: &str = include_str!("../../../../logiciel/donnees/bareme.json");
 
-/// LE BAREME LIVRE LU A `jour`, UNE EPOQUE DU BAREME (`contexte::EpoquesDuBareme`), pour la compagnie adherente de
+/// LES EPOQUES DU BAREME LIVRE DEJA LUES par ce processus (`lire_le_socle`) : l'organisation de la lecture, puis les
+/// bornes de l'epoque (son premier jour, le jour ou elle finit, dans l'annee) et sa lecture.
+type EpoqueLue = (Option<OrganisationPatronale>, socle::date::Jour, socle::date::Jour, std::sync::Arc<SocleLu>);
+static EPOQUES_LUES: std::sync::Mutex<Vec<EpoqueLue>> = std::sync::Mutex::new(Vec::new());
+
+/// LE BAREME LIVRE LU A `jour`, la seule lecture du bareme livre : il est range dans le programme et ne change pas,
+/// donc chaque epoque (entre deux jours ou une de ses valeurs commence, `SocleLu::vues`, dans une annee) ne se decode
+/// qu'une fois par processus (`decoder_le_socle`) ; un autre jour de la meme epoque la relit telle quelle. Une lecture qui
+/// refuse ne se garde pas.
+pub(crate) fn lire_le_socle(jour: &socle::date::Jour, organisation: Option<&OrganisationPatronale>) -> socle::echec::R<Result<SocleLu, crate::contexte::SansValeur>> {
+    let gardees = || EPOQUES_LUES.lock().unwrap_or_else(|p| p.into_inner());
+    if let Some((.., lu)) = gardees().iter().find(|(o, debut, fin, _)| o.as_ref() == organisation && debut <= jour && jour < fin) {
+        return Ok(Ok((**lu).clone()));
+    }
+    let lu = match decoder_le_socle(jour, organisation)? {
+        Ok(lu) => lu,
+        Err(sans_valeur) => return Ok(Err(sans_valeur)),
+    };
+    let annee = jour.annee();
+    let debut = lu.vues.iter().copied().filter(|v| v <= jour).max().map_or(annee.premier_jour(), |v| v.max(annee.premier_jour()));
+    let fin_de_l_annee = annee.suivante()?.premier_jour();
+    let fin = lu.vues.iter().copied().filter(|v| v > jour).min().map_or(fin_de_l_annee, |v| v.min(fin_de_l_annee));
+    gardees().push((organisation.cloned(), debut, fin, std::sync::Arc::new(lu.clone())));
+    Ok(Ok(lu))
+}
+
+/// LE DECODAGE DU BAREME LIVRE A `jour` (`lire_le_socle`, une fois par epoque), UNE EPOQUE DU BAREME (`contexte::EpoquesDuBareme`), pour la compagnie adherente de
 /// l'organisation patronale `organisation` telle que le socle la reconnait (`Pile::organisation`, la seule porte : sa
-/// cle, celle que nomment les signataires d'un accord, `minima::signataire`) : la seule lecture du bareme livre. Chaque
+/// cle, celle que nomment les signataires d'un accord, `minima::signataire`). Chaque
 /// case y vaut sa valeur de ce jour-la (`datee::suite`, `datee::facultative`), et chaque valeur datee en elle aussi
 /// (`datee::valeur`). `Ok(Err)` : une case exigee n'a encore aucune valeur ce jour-la (`contexte::SansValeur`) ; toute
 /// autre faute de lecture remonte telle quelle.
-pub(crate) fn lire_le_socle(jour: &socle::date::Jour, organisation: Option<&OrganisationPatronale>) -> socle::echec::R<Result<SocleLu, crate::contexte::SansValeur>> {
+fn decoder_le_socle(jour: &socle::date::Jour, organisation: Option<&OrganisationPatronale>) -> socle::echec::R<Result<SocleLu, crate::contexte::SansValeur>> {
     socle::compteurs::compter(socle::compteurs::Compteur::BaremesDecodes);
     LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false, annonces: Vec::new() }));
     let lu = socle::forme::lire_texte::<Pile>(BAREME_LIVRE, SOCLE_ILLISIBLE);
@@ -2074,6 +2100,7 @@ pub fn jours_du_bareme(jour: &socle::date::Jour) -> socle::echec::R<Result<Vec<s
 /// UNE EPOQUE DU SOCLE LUE (`lire_le_socle`) : la pile, et le `depuis` de chaque valeur datee que la lecture a vue,
 /// appliquee ou non (chaque valeur de chaque case, le SMIC, et ce qui se date dans les valeurs appliquees) : les jours
 /// ou le socle change, qui bornent les epoques. Du plus ancien au plus recent, sans doublon.
+#[derive(Clone)]
 pub(crate) struct SocleLu {
     pub pile: std::sync::Arc<Pile>,
     pub vues: Vec<socle::date::Jour>,
