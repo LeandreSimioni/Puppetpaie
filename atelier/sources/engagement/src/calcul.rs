@@ -11,7 +11,7 @@ use droit::bareme::{bareme_applique, SANTE_SUSPENSION, SANTE_SUSPENSION_MAINTENU
 use droit::natures::{AuMois, Nature};
 use droit::fiche::{AccordDfs, ChampsEntreprise, Lue, ChampsSalarie, FicheSalarie, OptionDfs, SalarieDuContrat, Statut};
 use droit::catalogue::{code_54, HorsAssiette, Unite};
-use droit::contexte::{Contexte, IdSalarie};
+use droit::contexte::Contexte;
 use socle::date::{Jour, Periode};
 use socle::texte::euros;
 use droit::emplois::emploi_de;
@@ -1252,7 +1252,7 @@ fn pile(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, fin: &Jour, caisse
 /// mois, telle qu'a la fin de la periode payee (`emplois::emploi_du_mois`). La paie (`calculer`) et ce qui lit un contrat
 /// sans le payer (`amorcage::embauche` : la DPAE, le signalement d'amorcage, les emplois multiples de la DSN) la
 /// lisent ici, et pas autrement : deux lectures d'un meme contrat feraient deux emplois.
-pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, imprevus: &crate::imprevus::ImprevusLus, eng: &Engagement) -> R<SalarieDuContrat> {
+pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, imprevus: &crate::imprevus::ImprevusLus, premier: R<Option<Jour>>, eng: &Engagement) -> R<SalarieDuContrat> {
     let nat = eng.nat()?;
     let cle = &eng.salarie;
     crate::fiche_du_salarie(ctx, cle)?;
@@ -1274,7 +1274,7 @@ pub(crate) fn fiche_de_l_engagement(ctx: &Contexte, imprevus: &crate::imprevus::
     let mut fiche = etablissement_du_contrat(fiche, eng);
     // L'embauche que ce contrat est (`DebutDeLAnciennete::Embauche`) date l'anciennete que la fiche ne dit pas encore ;
     // une anciennete ni dite ni lue reste vide, et ce qui la lit refuse en la nommant.
-    match DebutDeLAnciennete::de(&ctx.racine, &ctx.lu.catalogues, &fiche.fiche.champs, cle, eng.contrat().debut())? {
+    match DebutDeLAnciennete::de(&fiche.fiche.champs, eng.contrat().debut(), premier)? {
         DebutDeLAnciennete::Embauche(j) => fiche.fiche.champs.date_anciennete = Some(j),
         DebutDeLAnciennete::Dite(_) | DebutDeLAnciennete::NonDite => {}
     }
@@ -1316,17 +1316,14 @@ pub enum DebutDeLAnciennete {
 }
 
 impl DebutDeLAnciennete {
-    /// D'ou part l'anciennete de `fiche` (le salarie de cle `cle`) pour un contrat qui commence le `debut`.
-    /// Le stock des engagements ne se lit (`racine`, `catalogues` : `Stock::du_dossier`) que si la fiche ne la dit pas.
-    pub fn de(racine: &std::path::Path, catalogues: &R<Arc<droit::catalogue::Catalogues>>, fiche: &ChampsSalarie, cle: &IdSalarie, debut: Jour) -> R<DebutDeLAnciennete> {
+    /// D'ou part l'anciennete de `fiche` pour un contrat qui commence le `debut`. `premier` : le premier jour ou un
+    /// engagement de la compagnie nomme le salarie (`variables::VariablesDeLaCompagnie::premier_engagement`), ou son
+    /// refus, qui ne compte que si la fiche ne la dit pas.
+    pub fn de(fiche: &ChampsSalarie, debut: Jour, premier: R<Option<Jour>>) -> R<DebutDeLAnciennete> {
         if let Some(d) = fiche.date_anciennete.dite() {
             return Ok(DebutDeLAnciennete::Dite(*d));
         }
-        let anterieur = crate::stock::Stock::du_dossier(racine, catalogues)?
-            .objets()
-            .iter()
-            .any(|o| o.carte().salarie.as_ref() == Some(cle) && o.carte().debut.is_some_and(|d| d < debut));
-        Ok(if anterieur { DebutDeLAnciennete::NonDite } else { DebutDeLAnciennete::Embauche(debut) })
+        Ok(if premier?.is_some_and(|p| p < debut) { DebutDeLAnciennete::NonDite } else { DebutDeLAnciennete::Embauche(debut) })
     }
 
     /// Le jour d'ou elle part ; non dite, le calcul qui la lit refuse en nommant la case.
@@ -1410,7 +1407,7 @@ fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> 
     let mut parts: Vec<Paie> = Vec::new();
     // L'avis de la bascule de la CET va a la paie du mois, une fois, net de ses periodes (`avis_du_mois`).
     let mut annees: Vec<AnneeDeLaPeriode> = Vec::new();
-    for e in crate::periodes::engagements_des_periodes(ctx, eng, &bornes)? {
+    for e in crate::periodes::engagements_des_periodes(ctx, eng, &bornes, v.premier_engagement())? {
         let avant: Vec<Paie> = v.du_mois().iter().chain(parts.iter()).cloned().collect();
         let (p, annee) = calculer_periode(ctx, &e, &v.clone().apres(&avant))?;
         parts.push(p);
@@ -1661,7 +1658,7 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, v: &VariablesDU
     let mut avis_dfs: Vec<String> = Vec::new();
     let fin_periode = eng.periode_payee()?.fin();
     let ctx = &ctx.au(&fin_periode)?;
-    let sal = fiche_de_l_engagement(ctx, v.imprevus(), eng)?;
+    let sal = fiche_de_l_engagement(ctx, v.imprevus(), v.premier_engagement(), eng)?;
     essai_dans_son_plafond(ctx, eng, &nat, &sal)?;
     // Un contrat paye au mois n'a pas de spectacle ; un CDDU joue le sien, sauf la paie importee que la comparaison refait
     // sans lui (`Engagement::sans_spectacle`) : elle n'en lit que la convention de la compagnie (`minima::idcc_du_contrat`).

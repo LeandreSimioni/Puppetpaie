@@ -594,7 +594,7 @@ pub(crate) fn solde_de_tout_compte(
     }
 
     // --- le delai de prevenance d'une fin d'essai a l'initiative de l'employeur (L1221-25)
-    delai_de_prevenance(ctx, au, e, emploi, mois, deja, &fin, salaire, motif, &nat, &qui, &mut stc)?;
+    delai_de_prevenance(ctx, au, e, emploi, mois, deja, &fin, salaire, motif, &nat, &qui, compagnie.premier_engagement(salarie_de(e)?), &mut stc)?;
 
     // --- l'indemnite de rupture, et laquelle depend du motif
     let arret_de_sante = || arret_de_sante_a_la_fin(ctx, compagnie, au, e, &fin);
@@ -638,7 +638,7 @@ pub(crate) fn solde_de_tout_compte(
 /// a l'indemnite compensatrice de conges payes du solde.
 fn delai_de_prevenance(
     ctx: &Contexte, au: &AuMois, e: &Carte, emploi: &EmploiEngagement, mois: Mois, deja: &[LignePaie], fin: &socle::date::Jour, salaire: MontantUnitaire, motif: Option<MotifDeRupture>, nat: &Nature,
-    qui: &str, stc: &mut Solde,
+    qui: &str, premier: R<Option<socle::date::Jour>>, stc: &mut Solde,
 ) -> R<()> {
     let Some(regle) = permanents::regle_du_delai_de_prevenance(motif)? else {
         return Ok(());
@@ -713,7 +713,7 @@ fn delai_de_prevenance(
     let (mut fraction, mut jours) = (Coefficient::ZERO, Jours::ZERO);
     for mois_de_j in non_effectue.mois() {
         let Some(dans_le_mois) = non_effectue.croise(&Periode::du_mois(mois_de_j)) else { continue };
-        let horaire = crate::conges::horaire_du_mois(ctx, au, salarie_de(e)?, &debut, mois_de_j)?;
+        let horaire = crate::conges::horaire_du_mois(ctx, au, salarie_de(e)?, &debut, premier.clone(), mois_de_j)?;
         let part = droit::periodes::part_du_mois(&dans_le_mois, mois_de_j, droit::periodes::RegleDuMoisIncomplet::HoraireReel, &horaire)?;
         fraction += part.fraction;
         jours += part.jours;

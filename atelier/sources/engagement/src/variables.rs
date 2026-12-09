@@ -59,6 +59,13 @@ impl VariablesDeLaCompagnie {
         crate::importe::continue_par(&self.lu, carte)
     }
 
+    /// LE PREMIER JOUR OU UN ENGAGEMENT DE LA COMPAGNIE NOMME LE SALARIE `cle`, saisi, valide ou importe, lu au stock
+    /// (`stock::Stock::du_dossier`) ; aucun : `None`. D'ou part son anciennete quand sa fiche ne la dit pas
+    /// (`calcul::DebutDeLAnciennete`) : le calcul ne recoit que ce jour, pas le stock.
+    pub fn premier_engagement(&self, cle: &IdSalarie) -> R<Option<socle::date::Jour>> {
+        Ok(crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets().iter().filter(|o| o.carte().salarie.as_ref() == Some(cle)).filter_map(|o| o.carte().debut).min())
+    }
+
     /// LES IMPREVUS DU SALARIE `cle` (la cle de sa fiche), tels que le magasin les range (`imprevus::du_salarie`).
     pub fn imprevus_du_salarie(&self, cle: &IdSalarie) -> R<Vec<Imprevu>> {
         crate::imprevus::du_salarie(&self.lu.racine, cle)
@@ -91,7 +98,8 @@ pub(crate) fn mois_lus(mois: Mois) -> BTreeSet<Mois> {
 pub(crate) fn panier<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, salarie: &IdSalarie, lus: BTreeSet<Mois>) -> VariablesDUnePaie<'c> {
     let passe = lus.into_iter().map(|m| (m, crate::etats::passe_du_mois(ctx, compagnie, m, salarie))).collect();
     let imprevus = compagnie.imprevus_lus(ctx.fiche_de(salarie).map(|f| f.id));
-    VariablesDUnePaie { salarie: salarie.clone(), passe, apports: BTreeMap::new(), du_mois: &[], imprevus }
+    let premier_engagement = compagnie.premier_engagement(salarie);
+    VariablesDUnePaie { salarie: salarie.clone(), passe, apports: BTreeMap::new(), du_mois: &[], imprevus, premier_engagement }
 }
 
 /// LE PANIER D'UNE PAIE DE `mois` DU SALARIE `salarie` (la cle de sa fiche), REMPLI D'AVANCE de ce que chaque mois d'avant
@@ -100,7 +108,8 @@ pub(crate) fn panier<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, 
 pub(crate) fn panier_de_l_annee<'c>(ctx: &Contexte, compagnie: &'c VariablesDeLaCompagnie, salarie: &IdSalarie, mois: Mois) -> VariablesDUnePaie<'c> {
     let apports = mois_lus(mois).into_iter().map(|m| (m, crate::etats::apports_du_mois(ctx, compagnie, m, salarie))).collect();
     let imprevus = compagnie.imprevus_lus(ctx.fiche_de(salarie).map(|f| f.id));
-    VariablesDUnePaie { salarie: salarie.clone(), passe: BTreeMap::new(), apports, du_mois: &[], imprevus }
+    let premier_engagement = compagnie.premier_engagement(salarie);
+    VariablesDUnePaie { salarie: salarie.clone(), passe: BTreeMap::new(), apports, du_mois: &[], imprevus, premier_engagement }
 }
 
 /// CE QU'UN CALCUL LIT DU PASSE DE SON SALARIE, rempli d'avance (`panier`) : pour chacun des mois qu'il lit (`mois_lus`),
@@ -119,6 +128,9 @@ pub struct VariablesDUnePaie<'c> {
     du_mois: &'c [Paie],
     /// Les imprevus du salarie (la cle de sa fiche).
     imprevus: crate::imprevus::ImprevusLus,
+    /// Le premier jour ou un engagement de la compagnie le nomme (`VariablesDeLaCompagnie::premier_engagement`), ou son
+    /// refus : d'ou part son anciennete quand sa fiche ne la dit pas.
+    premier_engagement: R<Option<socle::date::Jour>>,
 }
 
 /// CE QUE LE SALARIE A RECU UN MOIS D'AVANT, tel que les calculs le lisent, rempli d'avance (`etats::passe_du_mois`) :
@@ -152,6 +164,11 @@ impl<'c> VariablesDUnePaie<'c> {
     /// LES IMPREVUS DU SALARIE (`imprevus::ImprevusLus`).
     pub(crate) fn imprevus(&self) -> &crate::imprevus::ImprevusLus {
         &self.imprevus
+    }
+
+    /// Le premier jour ou un engagement de la compagnie nomme le salarie (`premier_engagement`), ou son refus.
+    pub(crate) fn premier_engagement(&self) -> R<Option<socle::date::Jour>> {
+        self.premier_engagement.clone()
     }
 
     /// LA LECTURE `vue` DU PASSE DE `m`.

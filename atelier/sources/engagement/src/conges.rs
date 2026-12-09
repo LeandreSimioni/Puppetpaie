@@ -73,11 +73,12 @@ pub(crate) fn horaire_du_mois(
     au: &AuMois,
     salarie: &IdSalarie,
     debut_contrat: &Jour,
+    premier: R<Option<Jour>>,
     mois: Mois,
 ) -> R<droit::periodes::Horaire> {
     let fiche = ctx.fiche_de(salarie)?;
     let jours = droit::conges::JoursTravailles::de_la_fiche(&fiche, au)?;
-    let depuis = crate::calcul::DebutDeLAnciennete::de(&ctx.racine, &ctx.lu.catalogues, &fiche, salarie, *debut_contrat)?.jour()?;
+    let depuis = crate::calcul::DebutDeLAnciennete::de(&fiche, *debut_contrat, premier)?.jour()?;
     let feries_non_payes = droit::conges::feries_non_payes(&Periode::du_mois(mois), ctx.entreprise.feries_chomes(), &jours, &depuis)?;
     Ok(droit::periodes::Horaire { jours, feries_non_payes })
 }
@@ -1331,7 +1332,7 @@ pub(crate) fn lignes_du_mois(
     // (`droit::periodes::part_du_mois`).
     let salarie = salarie_de(e)?.clone();
     let regle = regle_du_mois_incomplet(ctx, &salarie, &presence, mois)?;
-    let horaire = horaire_du_mois(ctx, au, &salarie, &debut_saisi, mois)?;
+    let horaire = horaire_du_mois(ctx, au, &salarie, &debut_saisi, compagnie.premier_engagement(&salarie), mois)?;
     let part = droit::periodes::part_du_mois(&presence, mois, regle, &horaire)?;
     let fraction = part.fraction;
     let heures_par_jour = droit::conges::heures_par_jour(quotite, &horaire.jours);
@@ -1474,7 +1475,7 @@ pub(crate) fn lignes_du_mois(
     let mut sur_l_anciennete = Vec::new();
     // L'anciennete dite, ou l'embauche que ce contrat est (`calcul::DebutDeLAnciennete`) ; ni l'une ni l'autre, la prime
     // qui la lit refuse en nommant la case (`clauses::prime_anciennete`).
-    let depuis = match crate::calcul::DebutDeLAnciennete::de(&ctx.racine, &ctx.lu.catalogues, &fiche, &cle, debut_saisi)? {
+    let depuis = match crate::calcul::DebutDeLAnciennete::de(&fiche, debut_saisi, compagnie.premier_engagement(&cle))? {
         crate::calcul::DebutDeLAnciennete::Dite(j) | crate::calcul::DebutDeLAnciennete::Embauche(j) => Some(j),
         crate::calcul::DebutDeLAnciennete::NonDite => None,
     };
