@@ -213,8 +213,8 @@ function caseDeLaCarte(div, d, choix) {
 
 /** Ce que la route `convention-du-metier` a rendu, par mois, par carte, par métier, par salarié et par modifications en cours, sous le code de chaque
  *  rubrique : elle ne s'appelle qu'une fois pour eux, jamais à chaque frappe. `null` : sa réponse est attendue. Il
- *  s'oublie quand un mois se lit, au retour sur Engagements et après chaque écriture d'une carte (`oublierLesBulles`) :
- *  la convention, l'annexe ou les représentations du salarié dans le mois ont pu changer. */
+ *  s'oublie quand un mois se lit, au retour sur Engagements, et quand un engagement se valide ou se modifie (`oublierLesBulles`) :
+ *  le palier des cartes de son salarié a pu changer. Une touche sur une carte ne la redemande pas. */
 const CONVENTION_DU_METIER = new Map();
 
 /** Oublie ce que la route a rendu : la carte qui se redessine la redemande. */
@@ -460,8 +460,6 @@ async function changer(div, changements) {
   }
   const neuve = !div.dataset.engagement;
   div.dataset.engagement = JSON.stringify(r.engagement);
-  // Les représentations du salarié dans le mois ont pu changer : son aide se redemande.
-  oublierLesBulles();
   div._proposee = null;
   div._carte = r.brouillon;
   // Quand l'écriture a fait naître sa première ligne, la route rend ce que la carte montre (`ouvertes`) : il vaut
