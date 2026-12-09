@@ -14,8 +14,8 @@
 //!
 //! LES VERSIONS DATEES. Tant que rien n'est parti d'un engagement, il se modifie librement, sans historique. Des qu'un
 //! envoi est parti sur sa version (`departs`), une revalidation qui le change garde dans l'engagement la version d'avant
-//! (`versions` : sa saisie telle qu'elle etait, la date de sa validation et celle ou elle a ete remplacee ; ses paies se
-//! gardent sous son numero dans le fichier de leur mois, `paies::de_la_version`), et le present prend le numero suivant. Une
+//! (`versions` : sa saisie telle qu'elle etait, la date de sa validation et celle ou elle a ete remplacee ; ses paies des mois
+//! que la revalidation change se gardent sous son numero dans le fichier de leur mois, `paies::de_la_version`), et le present prend le numero suivant. Une
 //! revalidation qui ne change rien ne fait pas de version. Une
 //! version passee ne se reecrit jamais. Ce qui est a refaire (`a_refaire`) se tire de la comparaison entre le present et
 //! la version sur laquelle chaque envoi est parti.
@@ -2553,14 +2553,14 @@ fn memes_chiffres(a: &BTreeMap<Mois, crate::paies::Chapitre>, b: &BTreeMap<Mois,
 }
 
 /// LA VERSION QUE PREND LE PRESENT quand la validation `actuelle` de `o` est remplacee le `le` : si un envoi est parti
-/// sur elle (`siens`), elle se garde, datee, dans les versions de l'engagement, ses paies sous son numero dans le fichier
-/// de leur mois (`paies::garder_la_version`), et le present prend le numero suivant ; sinon le present garde son numero
+/// sur elle (`siens`), elle se garde, datee, dans les versions de l'engagement, ses paies des mois que les chapitres
+/// `nouveaux` changent sous son numero (`paies::garder_la_version`), et le present prend le numero suivant ; sinon le present garde son numero
 /// `n`, sans historique.
-fn nouvelle_version(racine: &Path, o: &mut Objet, actuelle: &stock::Validation, n: VersionDeLEngagement, siens: &[Depart], le: Moment) -> R<VersionDeLEngagement> {
+fn nouvelle_version(racine: &Path, o: &mut Objet, actuelle: &stock::Validation, n: VersionDeLEngagement, siens: &[Depart], le: Moment, nouveaux: &BTreeMap<Mois, crate::paies::Chapitre>) -> R<VersionDeLEngagement> {
     if !siens.iter().any(|d| d.version == n) {
         return Ok(n);
     }
-    crate::paies::garder_la_version(racine, o, n)?;
+    crate::paies::garder_la_version(racine, o, n, nouveaux)?;
     let passee = stock::VersionPassee { version: n, valide_le: actuelle.le, remplacee_le: le, saisie: actuelle.saisie.clone() };
     o.brut_mut().versions.push(passee);
     Ok(n.suivante())
@@ -2642,7 +2642,7 @@ fn valider_dans_le_brouillon(
     let compteur_change_en = anciennes.keys().chain(paies.keys()).copied().filter(|m| compteur_de(anciennes.get(m)) != compteur_de(paies.get(m))).min();
     // Une validation qui ne change rien garde sa version et la date de celle-ci : la version est la meme.
     let (version, le) = match precedente.as_ref().and_then(|p| Some((p, p.version?))) {
-        Some((p, n)) if p.saisie.as_ref() != Some(&saisie) || !memes_chiffres(&gardees, &paies) => (nouvelle_version(racine, &mut o, p, n, &siens, le)?, le),
+        Some((p, n)) if p.saisie.as_ref() != Some(&saisie) || !memes_chiffres(&gardees, &paies) => (nouvelle_version(racine, &mut o, p, n, &siens, le, &paies)?, le),
         Some((p, n)) => (n, p.le),
         None => (VersionDeLEngagement::premiere(), le),
     };
@@ -3168,7 +3168,7 @@ pub fn desactiver(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &De
         None => VersionDeLEngagement::premiere(),
     };
     if let Some((v, n)) = derniere.and_then(|v| Some((v.clone(), v.version?))) {
-        crate::paies::garder_la_version(racine, &o, n)?;
+        crate::paies::garder_la_version(racine, &o, n, &BTreeMap::new())?;
         o.brut_mut().versions.push(stock::VersionPassee { version: n, valide_le: v.le, remplacee_le: le.clone(), saisie: v.saisie });
     }
     // Rien de paye : il n'a plus de paie presente.
