@@ -162,13 +162,18 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, veille: Option<&Veil
     } else {
         compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), charge, duree, compteurs.as_ref(), issue(&rendu));
     }
-    // APRES UNE ECRITURE, les etats de tous les mois se verifient en fond, le mois affiche
-    // d'abord : une ecriture d'un mois peut changer les suivants (un contrat en cours, une numerotation, un cumul). Meme
-    // refusee : un envoi qui echoue note sa tentative au journal ; un mois deja juste ne coute que son empreinte. La
-    // reponse dit si la route a ecrit (`ecrit`) : la page oublie alors ce qu'elle a lu.
+    // APRES UNE ECRITURE, le mois qu'elle touche et le mois affiche se verifient en fond, puis l'ouverture ; un autre mois
+    // se verifie quand il s'affiche (`FileDesEtats::apres_une_ecriture`). Meme refusee : un envoi qui echoue note sa
+    // tentative au journal ; un mois deja juste ne coute que son empreinte. La reponse dit si la route a ecrit (`ecrit`) :
+    // la page oublie alors ce qu'elle a lu.
     if let Some(f) = etats {
         if routes::est_une_ecriture(nom) {
-            f.tout_verifier();
+            // Une charge dont le mois ne se lit pas, la route l'a refusee sans rien ecrire dans un mois.
+            let touche = match charge.mois() {
+                Ok(m) => m,
+                Err(_) => None,
+            };
+            f.apres_une_ecriture(touche);
         }
     }
     if let Some(r) = rendu.refus() {

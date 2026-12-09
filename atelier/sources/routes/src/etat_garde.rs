@@ -1020,9 +1020,9 @@ impl Fil {
 /// processus coute, l'antivirus l'inspecte). Le calcul est celui de `moteur route` (`garde_juste`, qui fait les memes routes par `routes::servir_la_route`),
 /// garde d'une panique (`catch_unwind`) : une route qui tombe rend un refus, la fenetre reste.
 ///
-/// Trois entrees : `demander` (une cle, devant ou a la suite), `tout_verifier` (au lancement de la fenetre, apres une
-/// ecriture, a l'ouverture, apres chaque tour de veille : le mois affiche et ses voisins d'abord, puis l'ouverture, puis
-/// les autres, du plus recent au plus ancien), et `attendre` (l'etat frais d'une cle, quand la page le demande ou
+/// Quatre entrees : `demander` (une cle, devant ou a la suite), `tout_verifier` (au lancement de la fenetre, a
+/// l'ouverture, apres chaque tour de veille : le mois affiche et ses voisins d'abord, puis l'ouverture, puis les autres,
+/// du plus recent au plus ancien), `apres_une_ecriture` (le mois touche et le mois affiche, puis l'ouverture), et `attendre` (l'etat frais d'une cle, quand la page le demande ou
 /// qu'aucun etat n'est garde). Un mois deja juste ne se recalcule pas : son passage dans la file ne coute que son
 /// empreinte.
 pub struct FileDesEtats {
@@ -1229,6 +1229,23 @@ impl FileDesEtats {
             // L'OUVERTURE : juste apres le mois affiche et ses voisins ; la premiere quand aucun mois n'est
             // encore affiche (au lancement, a l'ouverture d'une compagnie).
             Self::inscrire(&mut e, Cle::Ouverture, true);
+            for m in premiers.iter().rev() {
+                Self::inscrire(&mut e, Cle::Mois(*m), true);
+            }
+        }
+        self.fil.reveiller();
+    }
+
+    /// APRES UNE ECRITURE : le mois que la route a touche (`touche`, celui de sa charge) et le mois affiche se verifient
+    /// devant, puis l'ouverture. Les autres mois se verifient quand ils s'affichent (`ecran`, `demarrage`) : leur
+    /// empreinte dit alors s'ils sont encore justes (Leandre, 06/12/2026 : « si tu décides de tourner une affiche qui est
+    /// sur le mur, tu tournes que l'affiche »).
+    pub fn apres_une_ecriture(&self, touche: Option<Mois>) {
+        {
+            let mut e = self.verrou();
+            let mut premiers: Vec<Mois> = e.affiche.into_iter().collect();
+            premiers.extend(touche.filter(|t| !premiers.contains(t)));
+            Self::inscrire(&mut e, Cle::Ouverture, false);
             for m in premiers.iter().rev() {
                 Self::inscrire(&mut e, Cle::Mois(*m), true);
             }
