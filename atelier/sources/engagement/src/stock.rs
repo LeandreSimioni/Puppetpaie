@@ -763,6 +763,15 @@ impl Objet {
         self.brut.valide.is_some()
     }
 
+    /// LA CARTE DE SA DERNIERE VALIDATION : la sienne s'il est valide ; celle que sa modification va remplacer s'il est
+    /// rouvert (`etats::modifier`) ; `None` s'il n'a jamais ete valide. Ce qui n'est pas valide n'existe pas : c'est ce
+    /// que les autres engagements lisent de lui. Une validation qui ne garde pas sa saisie (`Validation::saisie`) est
+    /// comptee comme valide telle que l'engagement est ecrit.
+    pub(crate) fn carte_validee(&self) -> Option<&Carte> {
+        let v = self.brut.valide.as_ref().or(self.brut.precedente.as_ref())?;
+        Some(v.saisie.as_ref().map_or(&self.brut.saisie.carte, |s| &s.carte))
+    }
+
     /// Ce que l'engagement dit de `mois` : la saisie de ce mois-la, telle que l'ecran la montre et que le calcul la lit
     /// (`None` s'il ne le touche pas). Un engagement non actif dit encore ce qu'il etait, pour qu'il se lise. Elle se lit a
     /// la date, sans relire les mois d'entre-deux : la carte du premier mois, ou, apres lui, ses termes et les faits du
@@ -1243,6 +1252,30 @@ impl Stock {
         let horizon = v.iter().max().copied().map(|h| h.max(courant));
         for o in self.objets.iter().filter(|o| !o.importe_seul()) {
             v.extend(o.mois_saisis());
+            let premier = o.fichier;
+            let fin = o.dernier_mois()?.or(horizon.filter(|h| *h >= premier));
+            // Un engagement valide ne couvre que ses chapitres (`Objet::a_son_chapitre`).
+            let fin = match (fin, o.brut.valide.as_ref().and_then(|v| v.chapitres_jusqu_a)) {
+                (Some(d), Some(c)) => Some(d.min(c)),
+                (fin, _) => fin,
+            };
+            if let Some(d) = fin {
+                v.extend(premier.jusqu_a(d));
+            }
+        }
+        v.sort();
+        v.dedup();
+        Ok(v)
+    }
+
+    /// LES MOIS QUE TOUCHENT LES ENGAGEMENTS QUI EXISTENT (`existe`) : ceux que chacun a saisis ou couvre jusqu'a sa fin
+    /// (valide, jusqu'a la fin de ses chapitres) ; un contrat sans terme, jusqu'au plus loin de ces mois ou jusqu'au mois
+    /// `courant`. Ce qui n'est pas valide n'existe pas : une carte en saisie d'un autre engagement n'y ajoute rien.
+    pub(crate) fn mois_des_existants(&self, courant: Mois, existe: impl Fn(&Objet) -> bool) -> R<Vec<Mois>> {
+        let existants: Vec<&Objet> = self.objets.iter().filter(|o| !o.importe_seul() && existe(o)).collect();
+        let mut v: Vec<Mois> = existants.iter().flat_map(|o| o.mois_saisis()).collect();
+        let horizon = v.iter().max().copied().map(|h| h.max(courant));
+        for o in existants {
             let premier = o.fichier;
             let fin = o.dernier_mois()?.or(horizon.filter(|h| *h >= premier));
             // Un engagement valide ne couvre que ses chapitres (`Objet::a_son_chapitre`).

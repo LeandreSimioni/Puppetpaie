@@ -70,7 +70,7 @@ pub enum Question {
     MoisValides { salarie: IdSalarie, jusqu_a: Mois },
     DebutsDesPaiesEcrites { mois: Mois, salarie: IdSalarie },
     DuMois { mois: Mois },
-    EnSaisieAvant { mois: Mois },
+    EnSaisieAvant { mois: Mois, place: crate::stock::PlaceEcrite },
     SaisieDesRangs { mois: Mois, rangs: Vec<RangDansLeMois> },
     DuContrat { salarie: IdSalarie, numero: crate::numeros::NumeroContrat },
     /// `places` : la place de chaque carte de `data`, qui ne s'ecrit pas avec elle (`Carte::place`) et y designe sa paie ecrite.

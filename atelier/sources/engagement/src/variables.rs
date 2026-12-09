@@ -93,7 +93,7 @@ impl VariablesDeLaCompagnie {
             Q::MoisValides { salarie, jusqu_a } => empreinte_de(&porte.mois_valides(salarie, *jusqu_a)),
             Q::DebutsDesPaiesEcrites { mois, salarie } => empreinte_de(&porte.debuts_des_paies_ecrites(*mois, salarie)),
             Q::DuMois { mois } => empreinte_de(&porte.du_mois(*mois)),
-            Q::EnSaisieAvant { mois } => empreinte_de(&porte.en_saisie_avant(*mois)),
+            Q::EnSaisieAvant { mois, place } => empreinte_de(&porte.en_saisie_avant(*mois, *place)),
             Q::SaisieDesRangs { mois, rangs } => empreinte_de(&porte.saisie_des_rangs(*mois, rangs)),
             Q::DuContrat { salarie, numero } => empreinte_de(&porte.du_contrat(salarie, numero)),
             Q::AvecLesPaiesEcrites { data, places } => {
@@ -135,24 +135,53 @@ impl VariablesDeLaCompagnie {
         self.noter(|| Question::ImporteQueContinue { carte: carte.clone() }, || crate::importe::continue_par(&self.lu, carte))
     }
 
-    /// LE PREMIER JOUR OU UN ENGAGEMENT DE LA COMPAGNIE NOMME LE SALARIE `cle`, saisi, valide ou importe, lu au stock
-    /// (`stock::Stock::du_dossier`) ; aucun : `None`. D'ou part son anciennete quand sa fiche ne la dit pas
-    /// (`calcul::DebutDeLAnciennete`) : le calcul ne recoit que ce jour, pas le stock.
+    /// L'ENGAGEMENT `o` EXISTE-T-IL POUR UN CALCUL ? Ce qui n'est pas valide n'existe pas (Leandre, 09/12/2026 : « Il n'y a
+    /// que ce qu'on valide qui existe ») : un engagement valide, ou rouvert pour etre modifie (il a existe et existe
+    /// encore : un CDI ne se quitte pas parce qu'une paie n'est pas validee), et celui dont la validation est en cours
+    /// sous cette porte (`etats::EnValidation`), qui se calcule comme elle l'ecrira. Une carte en saisie d'un autre
+    /// engagement n'entre dans aucun calcul.
+    fn existe(&self, o: &crate::stock::Objet) -> bool {
+        o.carte_validee().is_some() || self.validation.porte(o.place)
+    }
+
+    /// LE PREMIER JOUR OU UN ENGAGEMENT QUI EXISTE (`existe`) NOMME LE SALARIE `cle`, valide ou importe, tel que sa
+    /// validation le dit, lu au stock (`stock::Stock::du_dossier`) ; aucun : `None`. D'ou part son anciennete quand sa fiche
+    /// ne la dit pas (`calcul::DebutDeLAnciennete`, qui prend aussi le debut de la carte calculee) : le calcul ne recoit
+    /// que ce jour, pas le stock.
     pub fn premier_engagement(&self, cle: &IdSalarie) -> R<Option<socle::date::Jour>> {
         self.noter(
             || Question::PremierEngagement { salarie: cle.clone() },
-            || Ok(crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets().iter().filter(|o| o.carte().salarie.as_ref() == Some(cle)).filter_map(|o| o.carte().debut).min()),
+            || {
+                let objets = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets();
+                Ok(objets
+                    .iter()
+                    .filter_map(|o| match o.carte_validee() {
+                        Some(c) => Some(c),
+                        None => self.validation.porte(o.place).then(|| o.carte()),
+                    })
+                    .filter(|c| c.salarie.as_ref() == Some(cle))
+                    .filter_map(|c| c.debut)
+                    .min())
+            },
         )
     }
 
-    /// LES MOIS SAISIS JUSQU'A `courant` (`stock::Stock::mois_saisis`) : ceux dont un panier peut lire le passe.
+    /// LES MOIS QUE TOUCHENT LES ENGAGEMENTS QUI EXISTENT (`existe`), jusqu'a `courant` (`stock::Stock::mois_des_existants`) :
+    /// ceux dont un panier peut lire le passe.
     pub(crate) fn mois_saisis(&self, courant: Mois) -> R<Vec<Mois>> {
-        self.noter(|| Question::MoisSaisis { courant }, || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.mois_saisis(courant))
+        self.noter(|| Question::MoisSaisis { courant }, || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.mois_des_existants(courant, |o| self.existe(o)))
     }
 
-    /// LE SALARIE `cle` (la cle de sa fiche) A-T-IL UN CONTRAT PAYE AU MOIS COMMENCE AVANT `mois` (`conges::mensuel_avant`) ?
+    /// LE SALARIE `cle` (la cle de sa fiche) A-T-IL UN CONTRAT PAYE AU MOIS QUI EXISTE (`existe`), COMMENCE AVANT `mois`
+    /// (`conges::mensuel_avant`) ?
     pub(crate) fn mensuel_avant(&self, cle: &IdSalarie, mois: Mois) -> R<bool> {
-        self.noter(|| Question::MensuelAvant { salarie: cle.clone(), mois }, || crate::conges::mensuel_avant(&crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets(), mois, cle))
+        self.noter(
+            || Question::MensuelAvant { salarie: cle.clone(), mois },
+            || {
+                let objets: Vec<crate::stock::Objet> = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets().into_iter().filter(|o| self.existe(o)).collect();
+                crate::conges::mensuel_avant(&objets, mois, cle)
+            },
+        )
     }
 
     /// LE DEBUT DU SERVICE QUE COMPTE LA FIN DU CONTRAT DE LA CARTE `e`, a la nature qu'elle dit (`solde::debut_du_service`).
@@ -195,19 +224,18 @@ impl VariablesDeLaCompagnie {
         self.noter(|| Question::DuMois { mois }, || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_mois(mois))
     }
 
-    /// LES ENGAGEMENTS QUI TOUCHENT `mois`, COMMENCES AVANT LUI ET ENCORE EN SAISIE, tels qu'ecrits : ceux dont un calcul de
-    /// `mois` prend les mois d'avant (`etats::CommeLeurValidation::calculer`). Ni un engagement valide, ni un engagement
-    /// tout entier repris d'un ancien logiciel, ni un engagement retire, ni une carte sans salarie ou sans dates : la
-    /// reponse ne porte que ce que ce calcul lit.
-    pub(crate) fn en_saisie_avant(&self, mois: Mois) -> R<Vec<crate::stock::Objet>> {
+    /// L'ENGAGEMENT ECRIT A `place`, S'IL TOUCHE `mois` EN Y ETANT COMMENCE AVANT ET ENCORE EN SAISIE : celui dont le calcul
+    /// de sa carte prend les mois d'avant (`etats::CommeLeurValidation::calculer`). Ni un engagement valide, ni un
+    /// engagement tout entier repris d'un ancien logiciel, ni un engagement retire, ni une carte sans salarie ou sans
+    /// dates. La reponse ne porte que lui : la saisie d'une autre carte n'y change rien.
+    pub(crate) fn en_saisie_avant(&self, mois: Mois, place: crate::stock::PlaceEcrite) -> R<Option<crate::stock::Objet>> {
         self.noter(
-            || Question::EnSaisieAvant { mois },
+            || Question::EnSaisieAvant { mois, place },
             || {
                 let objets = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_mois(mois)?;
-                Ok(objets
-                    .into_iter()
-                    .filter(|o| o.fichier < mois && !o.est_valide() && !o.importe_seul() && !o.est_non_actif() && o.carte().salarie.is_some() && o.carte().debut_lu().is_some())
-                    .collect())
+                Ok(objets.into_iter().find(|o| {
+                    o.place == place && o.fichier < mois && !o.est_valide() && !o.importe_seul() && !o.est_non_actif() && o.carte().salarie.is_some() && o.carte().debut_lu().is_some()
+                }))
             },
         )
     }

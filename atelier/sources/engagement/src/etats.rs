@@ -1536,6 +1536,11 @@ impl EnValidation {
     fn place(&self) -> Option<stock::PlaceEcrite> {
         self.engagement.as_ref().map(|(p, _)| *p)
     }
+
+    /// L'engagement ecrit a `place` est-il celui dont la validation est en cours ?
+    pub(crate) fn porte(&self, place: stock::PlaceEcrite) -> bool {
+        self.place() == Some(place)
+    }
 }
 
 /// LES MOIS D'AVANT `mois` DE L'ENGAGEMENT EN SAISIE `o`, comme sa validation les ecrira (`paies_a_valider`) : la page
@@ -1592,13 +1597,11 @@ impl CommeLeurValidation {
             return Ok(CommeLeurValidation::aucun());
         }
         let mois = data.mois;
-        let de_la_saisie: Vec<stock::PlaceEcrite> = data.engagements.iter().filter_map(|c| c.place).collect();
         let mut calcules = Vec::new();
-        for o in compagnie.en_saisie_avant(mois)? {
-            if !de_la_saisie.contains(&o.place) {
-                continue;
+        for place in data.engagements.iter().filter_map(|c| c.place) {
+            if let Some(o) = compagnie.en_saisie_avant(mois, place)? {
+                calcules.push((o.place, mois_d_avant(ctx, compagnie, &o, mois)));
             }
-            calcules.push((o.place, mois_d_avant(ctx, compagnie, &o, mois)));
         }
         Ok(CommeLeurValidation(calcules))
     }
