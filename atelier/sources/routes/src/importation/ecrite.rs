@@ -1020,6 +1020,11 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     // Ce que les DSN reprises disent de la configuration hors de la fiche (le taux AT/MP, les organismes), lu avec les
     // fiches telles que l'import les a ecrites.
     let frais = mur::relu(ctx)?;
+    // LES RUBRIQUES DES PAIES REPRISES SE CLASSENT tout de suite (`engagement::proposees::RubriquesDesPaies::classer`),
+    // sans attendre une DSN d'ici ; s'il ne se refait pas, l'import reste fait et le dit.
+    if let Err(e) = engagement::proposees::RubriquesDesPaies::classer(&frais.lu) {
+        reponse.avertissements.push(format!("Le classement des rubriques ne s'est pas refait : {}", e.phrase));
+    }
     let mut faits = crate::importation::parametrage::parametrer(&frais);
     // La nature des contrats repris des permanents, quand leur DSN reprise la dit.
     faits.extend(crate::importation::nature::dire_depuis_les_dsn(&ctx.lu, &ctx.date)?);

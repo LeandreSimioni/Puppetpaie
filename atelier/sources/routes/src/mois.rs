@@ -695,7 +695,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let mut neuves = Vec::new();
     let mut offertes = Vec::new();
     let mut propose = std::collections::BTreeMap::new();
-    let dans_les_paies = engagement::proposees::lignes_par_rubrique(&ctx.lu)?;
+    let dans_les_paies = engagement::proposees::RubriquesDesPaies::lire(&ctx.racine)?;
     for n in p.natures_neuves()?.iter() {
         neuves.push(n.cle);
         offertes.push(crate::ouverture::Choix::de(n.cle, &n.libelle));
@@ -1760,7 +1760,7 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
         (Some(a), Some((b, p))) => (a, b, p),
         _ => return Err(socle::refus!("{} : l'engagement visé n'a pas de paie calculée.", texte)),
     };
-    let vue = vue_paie(ctx, paie, i, &c.engagement, &v.saisie, &lignes_preremplies(ctx, &v.saisie), &engagement::proposees::lignes_par_rubrique(&ctx.lu)?)?;
+    let vue = vue_paie(ctx, paie, i, &c.engagement, &v.saisie, &lignes_preremplies(ctx, &v.saisie), &engagement::proposees::RubriquesDesPaies::lire(&ctx.racine)?)?;
     let atteint = v.atteint.au_centime();
     let mut change = ce_qui_a_change(avant, apres, i);
     // Une ligne visee seule change seule : une autre ligne au tarif de la convention, que la visee calcule a son taux,
@@ -4472,7 +4472,7 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercu) -
     for ((paie, engagement), brouillon) in std::mem::take(&mut r.paies).into_iter().zip(identites).zip(appliquees) {
         paies.push(PaieDeLApercu { paie, engagement, brouillon });
     }
-    let dans_les_paies = engagement::proposees::lignes_par_rubrique(&ctx.lu)?;
+    let dans_les_paies = engagement::proposees::RubriquesDesPaies::lire(&ctx.racine)?;
     for (v, id) in versements.iter().zip(ids_versements) {
         let (carte, brouillon) = match des_versements.iter().find(|m| m.engagement == id) {
             Some(m) => {
@@ -4608,7 +4608,7 @@ fn dire_l_entree(ctx: &Contexte, mois: Mois, brut: &SaisieCarte, v: &mut VuePaie
 fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, ids: &[Identite]) -> R<Calcul> {
     let lignes = &lignes_preremplies(ctx, data);
     // Combien de lignes des paies de la compagnie portent chaque rubrique, lu une fois pour toutes les cartes.
-    let dans_les_paies = &engagement::proposees::lignes_par_rubrique(&ctx.lu)?;
+    let dans_les_paies = &engagement::proposees::RubriquesDesPaies::lire(&ctx.racine)?;
     let refus = match apercu_de(ctx, compagnie, data, ids, lignes, dans_les_paies) {
         Ok(c) => return Ok(c),
         Err(refus) => refus,

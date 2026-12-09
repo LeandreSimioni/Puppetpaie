@@ -2906,6 +2906,10 @@ fn donner_leur_apport_aux_pages(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
 /// (`donner_leur_apport_aux_pages`). Rend le refus de chacun qui a echoue, son salarie nomme : vide, le livre est rouvert.
 pub fn apres_une_mise_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs) -> R<Vec<Echec>> {
     let mut echecs = donner_leur_apport_aux_pages(ctx, compagnie)?;
+    // Le classement des rubriques se refait aussi : une compagnie d'avant n'attend pas sa prochaine DSN pour l'avoir.
+    if let Err(e) = crate::proposees::RubriquesDesPaies::classer(&ctx.lu) {
+        echecs.push(e.reformuler(|p| format!("Classement des rubriques : {}", p)));
+    }
     let mut premiers: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
     let mut partis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
     for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {

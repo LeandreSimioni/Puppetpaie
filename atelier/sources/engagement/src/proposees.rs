@@ -9,7 +9,7 @@
 //! sur une carte au mois, celles qui s'y saisissent (`se_saisit_au_mois`). La rubrique d'une ligne neuve en tete quand
 //! elle y est, puis cet ordre. Une carte sans metier, ou dont la convention ne prevoit rien pour le metier, n'a rien
 //! au-dessus : pas de barre. En dessous, toutes les autres qui se saisissent : d'abord celles que la compagnie a
-//! employees dans ses paies, de la plus employee a la moins employee (`lignes_par_rubrique`), puis les autres, chaque
+//! employees dans ses paies, de la plus employee a la moins employee (`RubriquesDesPaies`, fige), puis les autres, chaque
 //! groupe par ordre alphabetique de son libelle.
 //!
 //! Les faits qui decident de celles que ce genre de carte emploie sont ceux que le calcul lit : la nature du contrat (la
@@ -46,32 +46,54 @@ pub struct Proposees {
     pub par_defaut: Option<CodeDeRubrique>,
 }
 
-/// COMBIEN DE LIGNES DES PAIES DE LA COMPAGNIE PORTENT CHAQUE RUBRIQUE : celles de ses paies ecrites
-/// (`paies::compter_les_lignes`), puis celles des paies que ses pieces importees disent, chaque ligne rattachee a une
-/// rubrique (`importe::LigneImprimee::rubrique`). Une rubrique qu'aucune ligne ne porte n'y est pas. Il se lit une fois
-/// par geste, pour toutes les cartes qu'il rend (`proposees`).
-pub fn lignes_par_rubrique(lu: &droit::contexte::LuDeLaCompagnie) -> R<RubriquesDesPaies> {
-    let mut compte = BTreeMap::new();
-    crate::paies::compter_les_lignes(&lu.racine, &mut compte)?;
-    for i in crate::importe::tous(lu)? {
-        for l in i.paies().values().flat_map(|p| &p.lignes) {
-            if let Some(code) = &l.rubrique {
-                *compte.entry(code.clone()).or_insert(0) += 1;
-            }
-        }
-    }
-    Ok(RubriquesDesPaies(compte))
+/// `config/rubriques-employees.json` : LES RUBRIQUES QUE LA COMPAGNIE EMPLOIE DANS SES PAIES, et combien de lignes de
+/// paie portent chacune : sous la barre, elles viennent d'abord, de la plus employee a la moins employee. Le classement
+/// est fige (Leandre, 09/12/2026 : « Le classement des rubriques il suffit de le figer ») : il se compte quand une DSN
+/// part en reel et a la fin d'un import (`classer`), et chaque geste le lit tel quel (`lire`), sans relire une paie.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RubriquesDesPaies {
+    quoi: String,
+    lignes: BTreeMap<CodeDeRubrique, usize>,
 }
 
-/// LES RUBRIQUES QUE LA COMPAGNIE EMPLOIE DANS SES PAIES, et combien de lignes de paie portent chacune
-/// (`lignes_par_rubrique`) : sous la barre, elles viennent d'abord, de la plus employee a la moins employee.
-#[derive(Debug, Clone, Default)]
-pub struct RubriquesDesPaies(BTreeMap<CodeDeRubrique, usize>);
+const QUOI_EMPLOYEES: &str = "Combien de lignes des paies de cette compagnie portent chaque rubrique, compté quand une DSN part et à la fin d'un import : l'ordre de la liste d'une ligne de paie, sous la barre. Aucun calcul ne le lit.";
+
+/// Le classement des rubriques, sous la racine.
+pub const RUBRIQUES_EMPLOYEES: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/rubriques-employees.json");
 
 impl RubriquesDesPaies {
     /// Combien de lignes de paie portent `code` ; aucune : `None`.
     pub fn lignes(&self, code: &CodeDeRubrique) -> Option<usize> {
-        self.0.get(code).copied()
+        self.lignes.get(code).copied()
+    }
+
+    /// LA SEULE LECTURE de `config/rubriques-employees.json`, stricte (`Classe::Illisible`) ; absent (aucune DSN partie,
+    /// aucun import), aucune rubrique n'est classee : la liste sous la barre suit l'ordre alphabetique. Une panne du
+    /// disque remonte.
+    pub fn lire(racine: &std::path::Path) -> R<RubriquesDesPaies> {
+        let p = RUBRIQUES_EMPLOYEES.dans(racine);
+        if !socle::fichiers::existe_lu(&p)? {
+            return Ok(RubriquesDesPaies { quoi: QUOI_EMPLOYEES.into(), lignes: BTreeMap::new() });
+        }
+        socle::forme::lire_fichier(&p, "Le classement des rubriques ne se lit pas : effacez son fichier ; il se refait au prochain envoi d'une DSN.")
+            .map_err(|m| m.reclasser(socle::echec::Classe::Illisible))
+    }
+
+    /// LE CLASSEMENT SE COMPTE ET S'ECRIT : les lignes des paies ecrites (`paies::compter_les_lignes`), puis celles des
+    /// paies que les pieces importees disent, chaque ligne rattachee a une rubrique (`importe::LigneImprimee::rubrique`).
+    /// Une rubrique qu'aucune ligne ne porte n'y est pas.
+    pub fn classer(lu: &droit::contexte::LuDeLaCompagnie) -> R<()> {
+        let mut lignes = BTreeMap::new();
+        crate::paies::compter_les_lignes(&lu.racine, &mut lignes)?;
+        for i in crate::importe::tous(lu)? {
+            for l in i.paies().values().flat_map(|p| &p.lignes) {
+                if let Some(code) = &l.rubrique {
+                    *lignes.entry(code.clone()).or_insert(0) += 1;
+                }
+            }
+        }
+        socle::ecriture::ecrire_json(&RUBRIQUES_EMPLOYEES.dans(&lu.racine), &RubriquesDesPaies { quoi: QUOI_EMPLOYEES.into(), lignes }, 1)
     }
 }
 
@@ -206,7 +228,7 @@ fn employees<'c>(ctx: &Contexte, cat: &'c [Rubrique], mensuelle: Option<bool>, s
 
 /// Les rubriques que la nature (`mensuelle` : payee au mois ; `None` : pas encore dite), le statut et le metier de la
 /// paie (`droit::emplois::metier_paye` ; `None` : pas encore dits) d'un engagement prennent, au catalogue de la
-/// compagnie a `jour` ; `dans_les_paies` : combien de lignes de ses paies portent chacune (`lignes_par_rubrique`).
+/// compagnie a `jour` ; `dans_les_paies` : combien de lignes de ses paies portent chacune (`RubriquesDesPaies::lire`).
 pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::fiche::Statut>, metier: Option<&droit::emplois::Metier>, jour: &Jour, dans_les_paies: &RubriquesDesPaies) -> R<Proposees> {
     let cat = ctx.lu.catalogues()?.au(jour)?;
     let Employees { saisissables, employees, prevues, par_defaut } = employees(ctx, &cat, mensuelle, statut, metier, jour)?;

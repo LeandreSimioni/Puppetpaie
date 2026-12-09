@@ -536,7 +536,21 @@ pub fn deposer_dsn<T>(
         porte_du_depot_dsn(ctx, mode, environnement)?;
         designer(ctx)
     };
-    deposer(escalier, designer, preuve, ecrire, |escalier, fichier, postee, _| postee.porter_et_agrafer().suivre(escalier, |ctx, fait| puis(ctx, &fichier, fait)))
+    deposer(escalier, designer, preuve, ecrire, |escalier, fichier, postee, _| {
+        postee.porter_et_agrafer().suivre(escalier, |ctx, fait| {
+            // UNE DSN PARTIE EN REEL FIGE LE CLASSEMENT DES RUBRIQUES pour le mois d'apres
+            // (`engagement::proposees::RubriquesDesPaies::classer`) ; s'il ne se refait pas, le depot reste fait et le dit.
+            let fait = fait.map(|mut f| {
+                if let (Ok(ctx), Mode::Reel) = (ctx, f.mode) {
+                    if let Err(e) = engagement::proposees::RubriquesDesPaies::classer(&ctx.lu) {
+                        f.suites.push(format!("Le classement des rubriques ne s'est pas refait : {}", e.phrase));
+                    }
+                }
+                f
+            });
+            puis(ctx, &fichier, fait)
+        })
+    })
 }
 
 /// LA PORTE DU DEPOT D'UNE DSN, ou ce qui la ferme sans lire le fichier : le branchement de la compagnie (une demo ne
