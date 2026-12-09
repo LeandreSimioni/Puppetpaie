@@ -80,7 +80,49 @@ fn un_rejeu(sc: &Path, faire: impl FnOnce() -> socle::echec::R<routes::scenario:
     let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     let r = faire().unwrap_or_else(|m| panic!("le scenario {} ne se rejoue pas : {}", sc.display(), m.en_lignes()));
     tenir_le_plafond(sc, &r);
+    tenir_le_temps(sc, &r);
     r
+}
+
+/// LE CHRONOMETRE DU REJEU (`Rejeu::chronometre`), tenu d'un lot a l'autre sur la meme machine : le meilleur temps des
+/// gestes de ce scenario est garde dans la cible (`<cible>/temps-rejeu/`, hors du depot : un temps ne vaut que pour sa
+/// machine) ; un rejeu plus lent de 30 % que ce meilleur temps echoue, avec le temps de chaque sorte de geste, avant et
+/// apres. Le chronometre se dit a chaque rejeu (`--nocapture`).
+fn tenir_le_temps(sc: &Path, r: &routes::scenario::Rejeu) {
+    let ms = |d: std::time::Duration| d.as_millis();
+    let dossier = Path::new(env!("CARGO_TARGET_TMPDIR")).join("..").join("temps-rejeu");
+    let nom = format!("{}-{}.txt", sc.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), r.gestes.len());
+    let garde = dossier.join(nom);
+    // Le meilleur temps d'avant : sa premiere ligne est le temps des gestes, les suivantes « sorte, nombre, temps ».
+    let avant = std::fs::read_to_string(&garde).unwrap_or_default();
+    let mut lignes = avant.lines();
+    let meilleur: Option<u128> = lignes.next().and_then(|l| l.parse().ok());
+    let par_sorte: std::collections::BTreeMap<String, u128> =
+        lignes.filter_map(|l| l.split('\t').collect::<Vec<_>>().get(0..3).and_then(|c| Some((c[0].to_string(), c[2].parse().ok()?)))).collect();
+    let total = ms(r.temps_des_gestes());
+    let mut dit = vec![format!(
+        "chronometre de {} : {} ms de gestes (meilleur d'avant : {})",
+        sc.display(),
+        total,
+        meilleur.map(|m| format!("{} ms", m)).unwrap_or_else(|| "aucun".into())
+    )];
+    for t in r.chronometre() {
+        let a = par_sorte.get(&t.quoi).map(|a| format!("{} ms avant", a)).unwrap_or_default();
+        dit.push(format!("  {:<28} {:>4} x  {:>8} ms  (le plus long {} ms)  {}", t.quoi, t.nombre, ms(t.total), ms(t.plus_long), a));
+    }
+    let dit = dit.join("\n");
+    eprintln!("{}", dit);
+    if let Some(m) = meilleur {
+        assert!(total * 10 <= m * 13, "le rejeu est plus lent de plus de 30 % que son meilleur temps sur cette machine :\n{}", dit);
+    }
+    if meilleur.is_none_or(|m| total < m) {
+        let mut ecrit = format!("{}\n", total);
+        for t in r.chronometre() {
+            ecrit.push_str(&format!("{}\t{}\t{}\n", t.quoi, t.nombre, ms(t.total)));
+        }
+        std::fs::create_dir_all(&dossier).unwrap_or_else(|e| panic!("{} : {}", dossier.display(), e));
+        std::fs::write(&garde, ecrit).unwrap_or_else(|e| panic!("{} : {}", garde.display(), e));
+    }
 }
 
 /// LE PLAFOND DE TEMPS D'UN GESTE (`docs/ARCHITECTURE.md`, « On ne calcule que ce qu'on montre ») : chaque geste d'un

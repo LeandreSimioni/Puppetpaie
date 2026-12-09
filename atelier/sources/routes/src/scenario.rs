@@ -360,6 +360,39 @@ pub struct GesteRejoue {
     pub compteurs: Option<socle::compteurs::Compteurs>,
 }
 
+/// LE TEMPS D'UNE SORTE DE GESTE AU REJEU (`Rejeu::chronometre`) : sa route (ou son genre), combien de fois le rejeu
+/// l'a jouee, son temps en tout et son geste le plus long.
+#[derive(Debug, Clone)]
+pub struct TempsDUneSorte {
+    pub quoi: String,
+    pub nombre: usize,
+    pub total: std::time::Duration,
+    pub plus_long: std::time::Duration,
+}
+
+impl Rejeu {
+    /// LE CHRONOMETRE DU REJEU : le temps de chaque sorte de geste, de la plus couteuse a la moins couteuse. C'est la
+    /// mesure d'un lot (`docs/ARCHITECTURE.md`, « On ne calcule que ce qu'on montre ») : le rejeu la dit a chaque fois.
+    pub fn chronometre(&self) -> Vec<TempsDUneSorte> {
+        let mut par: std::collections::BTreeMap<String, TempsDUneSorte> = std::collections::BTreeMap::new();
+        for g in &self.gestes {
+            let quoi = g.quoi.to_string();
+            let t = par.entry(quoi.clone()).or_insert(TempsDUneSorte { quoi, nombre: 0, total: std::time::Duration::ZERO, plus_long: std::time::Duration::ZERO });
+            t.nombre += 1;
+            t.total += g.duree;
+            t.plus_long = t.plus_long.max(g.duree);
+        }
+        let mut v: Vec<TempsDUneSorte> = par.into_values().collect();
+        v.sort_by(|a, b| b.total.cmp(&a.total));
+        v
+    }
+
+    /// Le temps de tous les gestes joues.
+    pub fn temps_des_gestes(&self) -> std::time::Duration {
+        self.gestes.iter().map(|g| g.duree).sum()
+    }
+}
+
 /// CE QUE JOUE UN GESTE DU SCENARIO : un geste du banc (`Genre`), une route, ou un nom qui n'est celui d'aucune route
 /// (une route d'avant, retiree), que le rejeu joue comme le moteur le refuse.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1130,6 +1163,16 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
                         r.autres_compagnies,
                         socle::temps::ecrit::secondes_au_dixieme_dites(debut.elapsed())
                     );
+                    dire!("Le temps des gestes : {} s.", socle::temps::ecrit::secondes_au_dixieme_dites(r.temps_des_gestes()));
+                    for t in r.chronometre() {
+                        dire!(
+                            "  {:<28} {:>4} geste(s)  {:>9} ms en tout  {:>7} ms le plus long",
+                            t.quoi,
+                            t.nombre,
+                            socle::temps::ecrit::millisecondes_dites(t.total),
+                            socle::temps::ecrit::millisecondes_dites(t.plus_long)
+                        );
+                    }
                     for e in &r.ecarts {
                         dire!("ECART  {}", e);
                     }

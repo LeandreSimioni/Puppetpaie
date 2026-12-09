@@ -728,6 +728,7 @@ un libellé, chacun sa forme.
 | clé de dépôt du banc | `routes::scenario::CleDeDepot` | `routes/src/scenario.rs` |
 | fichier d'une pièce du banc | `routes::scenario::FichierDeLaPiece` | `routes/src/scenario.rs` |
 | geste joué par le rejeu et ce qu'il a pris (son numéro, sa route ou son genre, sa durée, les compteurs d'une route : le plafond de temps d'un geste) | `routes::scenario::GesteRejoue` | `routes/src/scenario.rs` |
+| temps d'une sorte de geste au rejeu (sa route ou son genre, combien de fois, son temps en tout, son plus long geste : le chronomètre d'un lot) | `routes::scenario::TempsDUneSorte` | `routes/src/scenario.rs` |
 | ce que joue un geste du scénario (un geste du banc, une route, un nom qui n'est celui d'aucune route) | `routes::scenario::CeQueJoueLeGeste` | `routes/src/scenario.rs` |
 | différence entre deux formes écrites (le chemin d'une valeur, sa valeur de chaque côté : la comparaison de deux installations, `scenario comparer`) | `socle::ecriture::Difference` | `socle/src/ecriture.rs` |
 | empreinte | `Empreinte` | `socle/src/fichiers.rs` |
