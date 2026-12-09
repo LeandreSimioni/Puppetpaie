@@ -647,12 +647,30 @@ impl Drop for EnFichierPose {
 /// (`ClesInconnues`). Le logiciel est doux : une valeur qu'une version precedente ou une main a ecrite ne ferme pas la
 /// compagnie. Un fichier qui n'est pas du JSON, ou dont la structure d'ensemble est fausse, se refuse comme ailleurs. Les
 /// donnees livrees et les charges des routes ne passent jamais par ici : elles restent strictes.
+/// UNE FOIS PAR CONTENU, comme `partagee` : la forme qu'on en avait tiree sert tant que ses octets sont ceux d'alors.
 #[track_caller]
-pub fn lire_fichier_pose_en_phrase<T: DeserializeOwned>(fichier: &Path, phrase: impl Fn(&str, &str) -> String) -> R<T> {
-    let _remise = EnFichierPose::ouvert();
-    lire_fichier_en_phrase(fichier, phrase)
+pub fn lire_fichier_pose_en_phrase<T: DeserializeOwned + Send + Sync + 'static>(fichier: &Path, phrase: impl Fn(&str, &str) -> String) -> R<Arc<T>> {
+    let cle = (fichier.to_path_buf(), TypeId::of::<T>());
+    let octets = crate::fichiers::octets(fichier).map_err(|e| crate::echec::du_disque(fichier, &e))?;
+    // Les siennes, a part : une forme lue posee ne sert jamais a une lecture stricte du meme fichier (`partagee`).
+    static POSEES: OnceLock<CacheDesFormes> = OnceLock::new();
+    let cache = POSEES.get_or_init(|| Mutex::new(HashMap::new()));
+    let deja = crate::memoire::tenu(cache).get(&cle).filter(|(vus, _)| **vus == octets).map(|(_, f)| f.clone());
+    let f: Forme = match deja {
+        Some(f) => f,
+        None => {
+            let texte = std::str::from_utf8(&octets).map_err(|_| crate::echec::du_disque(fichier, &std::io::Error::new(std::io::ErrorKind::InvalidData, "stream did not contain valid UTF-8")))?;
+            let t: T = {
+                let _remise = EnFichierPose::ouvert();
+                du_texte_en_phrase(texte, phrase)?
+            };
+            let f: Forme = Arc::new(t);
+            crate::fichiers::ranger(cache, cle, (Arc::new(octets), f.clone()));
+            f
+        }
+    };
+    f.downcast::<T>().map_err(|_| crate::echec::erreur(crate::echec::Classe::DefautDuLogiciel, "Une forme partagée n'a pas le type de sa lecture : le signaler au développeur."))
 }
-
 /// Lit-on le fichier d'une installation posee (`lire_fichier_pose_en_phrase`) ? Ce qu'une installation a pu ecrire et
 /// que la forme neuve ne prend plus (le texte d'avant d'une case a choix, `droit::versement`) ne se lit que la.
 pub fn en_fichier_pose() -> bool {
@@ -1738,12 +1756,18 @@ where
 #[track_caller]
 pub fn lire_fichier_en_phrase<T: DeserializeOwned>(fichier: &Path, phrase: impl Fn(&str, &str) -> String) -> R<T> {
     let texte = match crate::fichiers::texte(fichier) { Ok(t) => t, Err(e) => return Err(crate::echec::du_disque(fichier, &e)) };
+    du_texte_en_phrase(&texte, phrase)
+}
+
+/// Le texte JSON d'un fichier lu en `T`, comme `lire_fichier_en_phrase`.
+#[track_caller]
+fn du_texte_en_phrase<T: DeserializeOwned>(texte: &str, phrase: impl Fn(&str, &str) -> String) -> R<T> {
     crate::compteurs::compter(crate::compteurs::Compteur::FeuillesLues);
     if let Some(t) = vite(texte.as_bytes()) {
         return Ok(t);
     }
-    let mut d = serde_json::Deserializer::from_str(&texte);
-    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus_en_phrase(&phrase, &e, &texte)) }
+    let mut d = serde_json::Deserializer::from_str(texte);
+    match serde_path_to_error::deserialize(&mut d) { Ok(t) => Ok(t), Err(e) => Err(refus_en_phrase(&phrase, &e, texte)) }
 }
 
 #[track_caller]

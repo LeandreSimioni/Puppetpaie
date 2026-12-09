@@ -450,7 +450,8 @@ fn texte_avec(p: &Personnes, s: &str, limite: usize) -> String {
     let t = motif_courriel().replace_all(&t, "[adresse courriel]").into_owned();
     let t = motif_telephone().replace_all(&t, "[téléphone]").into_owned();
     let mut t = motif_iban().replace_all(&t, "[IBAN]").into_owned();
-    if p.toutes.as_ref().is_some_and(|r| r.is_match(&t)) {
+    // Un nom a des lettres : un texte qui n'en a pas (une date, un nombre) ne se cherche pas.
+    if t.chars().any(char::is_alphabetic) && p.toutes.as_ref().is_some_and(|r| r.is_match(&t)) {
         for (r, quoi) in &p.une {
             t = r.replace_all(&t, format!("[{}]", quoi).as_str()).into_owned();
         }

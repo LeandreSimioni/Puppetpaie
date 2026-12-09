@@ -1389,9 +1389,9 @@ impl EpoquesDuBareme {
 #[derive(Debug)]
 pub struct LuDeLaCompagnie {
     pub racine: PathBuf,
-    pub entreprise: FicheEntrepriseDatee,
-    pub salaries: Salaries,
-    pub spectacles: Spectacles,
+    pub entreprise: Arc<FicheEntrepriseDatee>,
+    pub salaries: Arc<Salaries>,
+    pub spectacles: Arc<Spectacles>,
     pub effectifs: R<Option<FichierEffectifs>>,
     /// Les surcouches que le dossier porte, par annee ; une annee absente n'en a pas.
     pub surcouches: BTreeMap<Annee, R<Surcouche>>,
@@ -1970,7 +1970,7 @@ PSS_H_METROP).",
     pub fn non_lus(&self) -> Vec<crate::fiche::NonLu> {
         use crate::fiche::{non_lus, FicheNommee};
         let f = &self.lu;
-        let mut out = non_lus(&f.entreprise, &FicheNommee::Entreprise);
+        let mut out = non_lus(&*f.entreprise, &FicheNommee::Entreprise);
         for (k, s) in &f.salaries.fiches {
             out.extend(non_lus(s, &FicheNommee::Salarie(k.clone())));
         }

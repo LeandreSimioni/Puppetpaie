@@ -30,9 +30,9 @@ fn une_valeur_changee_a_une_date_ne_touche_pas_ce_qui_precede() {
     salaries.fiches.insert(droit::contexte::IdSalarie::lire("BRIOCHE").unwrap(), sal);
     let lue = LuDeLaCompagnie {
         racine: PathBuf::from("configuration-datee"),
-        entreprise: ent,
-        salaries,
-        spectacles: droit::fiche::Spectacles::default(),
+        entreprise: std::sync::Arc::new(ent),
+        salaries: std::sync::Arc::new(salaries),
+        spectacles: std::sync::Arc::new(droit::fiche::Spectacles::default()),
         effectifs: Ok(None),
         surcouches: BTreeMap::new(),
         catalogues: droit::catalogue::Catalogues::de(std::path::Path::new("configuration-datee"), None).map(std::sync::Arc::new),

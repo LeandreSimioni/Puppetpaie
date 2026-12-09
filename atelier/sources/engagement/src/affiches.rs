@@ -226,23 +226,25 @@ pub(crate) fn seule(data: &VueDuMois, i: usize) -> (VueDuMois, usize) {
 }
 
 /// L'EMPREINTE DE LA SAISIE QUE LIT LA CARTE DE RANG `i` DE `data` (`seule`) : le mois, le taux du cachet du mois, et
-/// l'empreinte de chacune de ses cartes, dans leur ordre ; `cartes` : au rang de chaque carte de `data`, la sienne. Une
-/// lecture de tout le mois prend celle de chaque carte une fois (`empreintes_des_cartes`), et non une fois par carte qui
-/// la lit.
+/// chacune de ses cartes, dans leur ordre, par son empreinte et sa place ; `cartes` : au rang de chaque carte de `data`,
+/// son empreinte. Une lecture de tout le mois prend celle de chaque carte une fois (`empreintes_des_cartes`), et non une
+/// fois par carte qui la lit.
 #[cfg(feature = "ecran")]
 fn saisie_lue(data: &VueDuMois, i: usize, cartes: &EmpreintesDesCartes) -> Empreinte {
-    let lues: Vec<&Empreinte> = data.engagements.iter().enumerate().filter(|(j, c)| *j == i || c.est_validee()).map(|(j, c)| cartes.de(j, c)).collect();
+    let lues: Vec<(&Empreinte, Option<crate::stock::PlaceEcrite>)> =
+        data.engagements.iter().enumerate().filter(|(j, c)| *j == i || c.est_validee()).map(|(j, c)| (cartes.de(j, c), c.place)).collect();
     empreinte_de(&(data.mois, &data.taux_cachet, lues))
 }
 
-/// L'empreinte de chaque carte de `data`, a son rang (`saisie_lue`), prise la premiere fois qu'une saisie la lit.
+/// L'empreinte de chaque carte de `data` telle qu'une affiche la garde (`sans_place`), a son rang : elle nomme le fichier
+/// de son affiche (`chemin`) et entre dans les saisies qui la lisent (`saisie_lue`). Prise la premiere fois qu'on la lit.
 #[cfg(feature = "ecran")]
 struct EmpreintesDesCartes(Vec<std::sync::OnceLock<Empreinte>>);
 
 #[cfg(feature = "ecran")]
 impl EmpreintesDesCartes {
     fn de(&self, j: usize, carte: &Carte) -> &Empreinte {
-        self.0[j].get_or_init(|| empreinte_de(carte))
+        self.0[j].get_or_init(|| empreinte_de(&sans_place(carte)))
     }
 }
 
@@ -338,18 +340,18 @@ fn dossier(racine: &Path, mois: Mois) -> PathBuf {
     racine.join(DOSSIER).join(mois.to_string())
 }
 
-/// LE FICHIER DE L'AFFICHE DE `carte`, dans le dossier de son mois : nomme par l'empreinte de la carte telle qu'une
-/// affiche la garde (`sans_place`). Une frappe ne refait que le sien.
+/// LE FICHIER DE L'AFFICHE D'UNE CARTE, dans le dossier de son mois : nomme par l'empreinte `carte` de la carte
+/// telle qu'une affiche la garde (`EmpreintesDesCartes`). Une frappe ne refait que le sien.
 #[cfg(feature = "ecran")]
-fn chemin(racine: &Path, mois: Mois, carte: &Carte) -> PathBuf {
-    dossier(racine, mois).join(format!("{}.json", empreinte_de(&sans_place(carte)).courte()))
+fn chemin(racine: &Path, mois: Mois, carte: &Empreinte) -> PathBuf {
+    dossier(racine, mois).join(format!("{}.json", carte.courte()))
 }
 
-/// L'affiche de `carte`, lue une fois par contenu (`socle::forme::partagee`) ; aucune quand son fichier n'est pas la, ne
+/// L'affiche de `carte`, d'empreinte `empreinte`, lue une fois par contenu (`socle::forme::partagee`) ; aucune quand son fichier n'est pas la, ne
 /// se lit pas en sa forme, ou garde une autre carte (module).
 #[cfg(feature = "ecran")]
-fn lue(racine: &Path, mois: Mois, carte: &Carte) -> Option<Arc<FichierDAffiche>> {
-    match socle::forme::partagee::<FichierDAffiche>(&chemin(racine, mois, carte), "affiche") {
+fn lue(racine: &Path, mois: Mois, empreinte: &Empreinte, carte: &Carte) -> Option<Arc<FichierDAffiche>> {
+    match socle::forme::partagee::<FichierDAffiche>(&chemin(racine, mois, empreinte), "affiche") {
         Ok(Some(f)) if f.format == FORMAT && f.affiche.est_de(carte) => Some(f),
         _ => None,
     }
@@ -385,7 +387,7 @@ pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun
         if carte.est_validee() || paies.get(i).is_some_and(Option::is_some) || ecrite == Some(i) {
             continue;
         }
-        let Some(f) = lue(&ctx.racine, data.mois, carte) else { continue };
+        let Some(f) = lue(&ctx.racine, data.mois, cartes.de(i, carte), carte) else { continue };
         if se_juge(ecrite, i) && !f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte) {
             continue;
         }
@@ -404,7 +406,7 @@ pub fn affichees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Co
     data.engagements
         .iter()
         .enumerate()
-        .map(|(i, carte)| !carte.est_validee() && lue(&ctx.racine, data.mois, carte).is_some_and(|f| f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte)))
+        .map(|(i, carte)| !carte.est_validee() && lue(&ctx.racine, data.mois, cartes.de(i, carte), carte).is_some_and(|f| f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte)))
         .collect()
 }
 
@@ -459,9 +461,9 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
         if carte.est_validee() || !se_juge(ecrite, i) {
             continue;
         }
-        let p = chemin(&ctx.racine, data.mois, carte);
+        let p = chemin(&ctx.racine, data.mois, cartes.de(i, carte));
         let saisie = saisie_lue(data, i, &cartes);
-        if lue(&ctx.racine, data.mois, carte).is_some_and(|f| f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie, carte)) {
+        if lue(&ctx.racine, data.mois, cartes.de(i, carte), carte).is_some_and(|f| f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie, carte)) {
             gardees.push(p);
             continue;
         }

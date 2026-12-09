@@ -54,7 +54,7 @@ pub(crate) trait SorteDeFiche: FicheDatee<Plate: FicheSaisie> {
         Vec::new()
     }
     /// Le fichier qui la porte.
-    type Fichier: Clone + Default + PartialEq + Serialize + serde::de::DeserializeOwned;
+    type Fichier: Clone + Default + PartialEq + Serialize + serde::de::DeserializeOwned + Send + Sync + 'static;
     /// La cle d'une fiche dans son fichier : `IdSalarie`, `IdSpectacle` ; l'entreprise, le fichier entier, n'en a pas
     /// (`()`).
     type Cle: Clone + PartialEq + std::fmt::Debug + Serialize + serde::de::DeserializeOwned;

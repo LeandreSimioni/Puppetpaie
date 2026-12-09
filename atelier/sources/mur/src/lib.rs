@@ -49,9 +49,9 @@ pub fn lu(racine: &Path) -> R<Arc<LuDeLaCompagnie>> {
     socle::forme::une_fois_par_geste(&cfg, || {
         Ok(LuDeLaCompagnie {
             racine: racine.to_path_buf(),
-            entreprise: lire_fiche_posee(&fiches[0], NomDeFiche::Entreprise)?,
-            salaries: lire_fiche_posee(&fiches[1], NomDeFiche::Salarie)?,
-            spectacles: lire_fiche_posee(&fiches[2], NomDeFiche::Spectacle)?,
+            entreprise: fiche_posee(&fiches[0], NomDeFiche::Entreprise)?,
+            salaries: fiche_posee(&fiches[1], NomDeFiche::Salarie)?,
+            spectacles: fiche_posee(&fiches[2], NomDeFiche::Spectacle)?,
             effectifs: effectifs_lus(racine),
             surcouches: surcouches(racine)?,
             catalogues: catalogues(racine),
@@ -99,7 +99,12 @@ pub fn fichier_organismes(racine: &Path) -> R<Arc<FichierOrganismes>> {
 /// ni l'autre ne ferme la compagnie (`routes::non_lus` les dit). Un fichier qui n'est pas du JSON, ou dont la structure
 /// d'ensemble est fausse (une fiche qui n'est pas un objet, une case qui n'est pas une liste datee, un jour `depuis`
 /// illisible), se refuse en mots d'administrateur (`droit::fiche::refus_de_fiche_posee`) ; le detail technique va a part.
-pub fn lire_fiche_posee<T: serde::de::DeserializeOwned>(chemin: &Path, nom: NomDeFiche) -> R<T> {
+pub fn lire_fiche_posee<T: serde::de::DeserializeOwned + Clone + Send + Sync + 'static>(chemin: &Path, nom: NomDeFiche) -> R<T> {
+    fiche_posee(chemin, nom).map(Arc::unwrap_or_clone)
+}
+
+/// `lire_fiche_posee`, partagee : le contexte d'un geste la prend sans la copier (`lu`).
+fn fiche_posee<T: serde::de::DeserializeOwned + Send + Sync + 'static>(chemin: &Path, nom: NomDeFiche) -> R<Arc<T>> {
     socle::forme::lire_fichier_pose_en_phrase(chemin, |_cle, _detail| droit::fiche::refus_de_fiche_posee(nom))
 }
 
