@@ -1,8 +1,7 @@
 //! L'ECRITURE DES TAUX DE PAS RECUS (`droit::pas::TauxRecu`, chacun avec la cle de la fiche de son salarie) : chacun
-//! s'ecrit dans la fiche de son salarie (`routes::fiches::poser_taux_recu`). `droit::pas` les lit ; les chapitres
-//! ecrits de son salarie dont la paie peut le prendre se rouvrent (`engagement::etats::rouvrir`), dans la meme marche, et
-//! eux seuls : ceux des mois ou il vaut (`fenetre`). Un taux deja recu rouvre aussi : si la reouverture a echoue la fois
-//! d'avant, le meme taux renvoye la refait.
+//! s'ecrit dans la fiche de son salarie (`routes::fiches::poser_taux_recu`). `droit::pas` les lit ; dans la meme marche,
+//! se rouvrent les chapitres ecrits de son salarie des mois ou il vaut (`fenetre`) dont la page n'est pas a ce taux
+//! (`engagement::etats::rouvrir_pour_des_taux`), et eux seuls.
 
 use droit::contexte::{Contexte, IdSalarie};
 use droit::pas::TauxRecu;
@@ -11,9 +10,9 @@ use socle::mois::Mois;
 
 /// Ecrit des taux recus ; rend les changements lisibles (`CLE : ...`). Chacun s'ecrit a sa date d'effet
 /// (`droit::pas::date_d_effet`). Un taux deja recu (meme identifiant, meme taux, meme instant) ne s'ecrit pas deux fois.
-/// Les chapitres ecrits du salarie d'un taux recu se rouvrent ensuite, une fois, sur la fenetre de ses taux (`fenetre`)
-/// (`engagement::etats::rouvrir`), dans un brouillon : un echec n'ecrit aucun chapitre, et le taux
-/// renvoye les rouvre.
+/// Les chapitres ecrits du salarie que ses taux touchent se rouvrent ensuite, une fois
+/// (`engagement::etats::rouvrir_pour_des_taux`), dans un brouillon : un echec n'ecrit aucun chapitre, et le taux
+/// renvoye les rouvre, leur page portant encore l'ancien taux.
 pub fn enregistrer(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &str) -> Result<Vec<String>, Echec> {
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
     let mut changements = Vec::new();
@@ -26,12 +25,12 @@ pub fn enregistrer(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &s
 
 fn poser_et_rouvrir(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &str, changements: &mut Vec<String>) -> Result<(), Echec> {
     let mut ecrits: Vec<(&IdSalarie, &TauxRecu)> = Vec::new();
-    let mut a_rouvrir: std::collections::BTreeMap<&IdSalarie, (Mois, Option<Mois>)> = std::collections::BTreeMap::new();
+    let mut a_rouvrir: std::collections::BTreeMap<&IdSalarie, Vec<(&TauxRecu, Mois, Option<Mois>)>> = std::collections::BTreeMap::new();
     for (cle, r) in releves {
         let mad = r.mise_a_disposition();
         let depuis = droit::pas::date_d_effet(mad, r.en_retour_de);
         let (debut, fin) = fenetre(r, depuis);
-        a_rouvrir.entry(cle).and_modify(|(d, f)| { *d = (*d).min(debut); *f = f.zip(fin).map(|(a, b)| a.max(b)); }).or_insert((debut, fin));
+        a_rouvrir.entry(cle).or_default().push((r, debut, fin));
         let deja = droit::pas::recus(ctx, cle)?.iter().chain(ecrits.iter().filter(|(c, _)| *c == cle).map(|(_, v)| *v)).any(|v| v == r);
         if deja {
             continue;
@@ -50,8 +49,8 @@ fn poser_et_rouvrir(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &
         let relu = mur::relu(ctx)?;
         let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
         let departs = envois::journal::lu(&relu.racine)?.departs;
-        for (cle, (depuis, jusqu_a)) in a_rouvrir {
-            engagement::etats::rouvrir(&relu, &compagnie, cle, depuis, jusqu_a, &departs)?;
+        for (cle, taux) in a_rouvrir {
+            engagement::etats::rouvrir_pour_des_taux(&relu, &compagnie, cle, &taux, &departs)?;
         }
     }
     Ok(())

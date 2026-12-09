@@ -1550,7 +1550,7 @@ fn mois_d_avant(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, m
     let v = (|| -> R<EnValidation> {
         let chapitres: Vec<Mois> = o.mois_couverts(mois)?.into_iter().filter(|m| *m < mois).collect();
         let Reprise { precedente, gardees, .. } = Reprise::de(ctx, o, || compagnie.pages_ecrites(o))?;
-        let touches = chapitres_touches(o, precedente.as_ref().and_then(|p| p.saisie.as_ref()), &chapitres, None, &ctx.lu.catalogues)?;
+        let touches = chapitres_touches(o, precedente.as_ref().and_then(|p| p.saisie.as_ref()), &chapitres, ChapitresTouches::default(), &ctx.lu.catalogues)?;
         let mut validation = EnValidation::ouverte(o.place, BTreeMap::new());
         for (m, c) in &paies_a_valider(ctx, compagnie, o, &chapitres, &gardees, &touches, None, &[])? {
             c.page()?;
@@ -2576,7 +2576,7 @@ fn nouvelle_version(racine: &Path, o: &mut Objet, actuelle: &stock::Validation, 
 /// validation s'ecrit dans un brouillon (`stock::Brouillon`), le sien ou celui du geste qui l'a ouvert.
 pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rang: RangDansLeMois, departs: &Departs) -> R<Valide> {
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
-    let v = valider_dans_le_brouillon(ctx, compagnie, mois, rang, departs, None, None)?;
+    let v = valider_dans_le_brouillon(ctx, compagnie, mois, rang, departs, ChapitresTouches::default(), None)?;
     if let Some(b) = brouillon {
         b.ecrire()?;
     }
@@ -2604,12 +2604,12 @@ impl Reprise {
     }
 }
 
-/// « Valider l'engagement » (`valider`), un brouillon ouvert. `rouvert` : les chapitres que touche ce qui rouvre
-/// l'engagement (`rouvrir`), d'un mois jusqu'a un autre compris (`None` : et tous ceux d'apres). `compteur` : le premier chapitre ecrit dont le compteur de conges
+/// « Valider l'engagement » (`valider`), un brouillon ouvert. `rouvert` : les chapitres que touche ce qui rouvre l'engagement
+/// (`rouvrir`, `rouvrir_pour_des_taux`), sans compter ceux que sa saisie change. `compteur` : le premier chapitre ecrit dont le compteur de conges
 /// se relit parce qu'un autre engagement du salarie a change le sien (`le_compteur_suit`). Si le compteur d'un de ses
 /// chapitres change, il suit dans les autres engagements du salarie.
 fn valider_dans_le_brouillon(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rang: RangDansLeMois, departs: &Departs, rouvert: Option<(Mois, Option<Mois>)>, compteur: Option<Mois>,
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rang: RangDansLeMois, departs: &Departs, rouvert: ChapitresTouches, compteur: Option<Mois>,
 ) -> R<Valide> {
     let racine = &ctx.racine;
     let mut o = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objet_du_mois(mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
@@ -2684,7 +2684,7 @@ fn le_compteur_suit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Obje
     for x in autres {
         let Some(depuis) = crate::paies::presentes(&ctx.racine, &x)?.into_keys().find(|m| *m > mois) else { continue };
         let premier = x.premier_mois();
-        valider_dans_le_brouillon(ctx, compagnie, premier, rang_dans(ctx, &x, premier)?, departs, None, Some(depuis))?;
+        valider_dans_le_brouillon(ctx, compagnie, premier, rang_dans(ctx, &x, premier)?, departs, ChapitresTouches::default(), Some(depuis))?;
     }
     Ok(())
 }
@@ -2723,17 +2723,11 @@ impl ChapitresTouches {
 ///   `Saisie::metiers_crees`) touche ce mois et ceux d'apres, comme l'avenant qui le change ; un fait qui y change (ses
 ///   lignes, ses conges, sa fin...) touche ce mois seul.
 ///
-/// `rouvert` : les chapitres que touche ce qui rouvre l'engagement (`rouvrir`), d'un mois jusqu'a un autre compris
-/// (`None` : et tous ceux d'apres). Sans saisie d'avant (une premiere validation, ou
+/// `rouvert` : les chapitres que touche ce qui rouvre l'engagement (`rouvrir`). Sans saisie d'avant (une premiere validation, ou
 /// une validation qui ne la garde pas), tout est touche. `catalogues` : celui de la compagnie, que lit la vue d'un mois.
-fn chapitres_touches(o: &Objet, avant: Option<&stock::Saisie>, chapitres: &[Mois], rouvert: Option<(Mois, Option<Mois>)>, catalogues: &R<Arc<droit::catalogue::Catalogues>>) -> R<ChapitresTouches> {
+fn chapitres_touches(o: &Objet, avant: Option<&stock::Saisie>, chapitres: &[Mois], rouvert: ChapitresTouches, catalogues: &R<Arc<droit::catalogue::Catalogues>>) -> R<ChapitresTouches> {
     let premier = o.premier_mois();
-    let mut t = ChapitresTouches::default();
-    match rouvert {
-        Some((depuis, None)) => t.depuis(depuis),
-        Some((depuis, Some(jusqu_a))) => t.seuls.extend(chapitres.iter().copied().filter(|m| (depuis..=jusqu_a).contains(m))),
-        None => {}
-    }
+    let mut t = rouvert;
     let Some(avant) = avant else {
         t.depuis(premier);
         return Ok(t);
@@ -2865,17 +2859,47 @@ fn garder_les_numeros(f: &PaieEcrite, p: &mut PaieEcrite) {
 }
 
 /// CE QUE LE SALARIE APPORTE CHANGE APRES L'ECRITURE DE SES CHAPITRES (un imprevu saisi, ses indemnites corrigees, une
-/// absence ; son taux de PAS recu) : chaque engagement valide de `salarie` qui a un chapitre ecrit de `depuis` a `jusqu_a` (le mois ou
-/// l'imprevu se range, `imprevus::jour_de_rangement` ; la fenetre ou le taux vaut) ; `jusqu_a` `None` : et d'apres (une paie d'apres compte les
-/// arrets des douze mois qui la precedent), se revalide (`valider_dans_le_brouillon`), dans son brouillon, sans rien
-/// comparer : on sait ce que le changement touche. Ces chapitres-la se recalculent
-/// (`chapitres_touches`), page ou refus ; les autres restent tels qu'ils sont ecrits. Si un chiffre d'une paie partie
-/// change, l'engagement prend une version nouvelle, la version d'avant garde ce qui est parti, et l'ecart suit le chemin
-/// de toute correction d'un mois parti (un bulletin rectificatif verse avec une paie suivante ; la DSN du mois tant que
-/// l'annule-et-remplace est admis, sinon la DSN qui porte la correction). Le mois parti ne se redepose pas. Un contrat
-/// repris d'un ancien logiciel qui continue ici se revalide comme les autres : ses mois repris ne sont pas les siens
-/// (`Objet::importe_seul`), seuls ses mois payes ici se refont. Rend les engagements dont un chapitre a change.
-pub fn rouvrir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, depuis: Mois, jusqu_a: Option<Mois>, departs: &Departs) -> R<Vec<Valide>> {
+/// absence) : chaque engagement valide de `salarie` qui a un chapitre ecrit de `depuis` (le mois ou l'imprevu se range,
+/// `imprevus::jour_de_rangement`) ou d'apres (une paie d'apres compte les arrets des douze mois qui la precedent), se
+/// revalide (`valider_dans_le_brouillon`), dans son brouillon, sans rien comparer : on sait ce que le changement touche.
+/// Ses chapitres de `depuis` et d'apres se recalculent (`chapitres_touches`), page ou refus ; ceux d'avant restent tels
+/// qu'ils sont ecrits. Si un chiffre d'une paie partie change, l'engagement prend une version nouvelle, la version d'avant
+/// garde ce qui est parti, et l'ecart suit le chemin de toute correction d'un mois parti (un bulletin rectificatif verse
+/// avec une paie suivante ; la DSN du mois tant que l'annule-et-remplace est admis, sinon la DSN qui porte la
+/// correction). Le mois parti ne se redepose pas. Un contrat repris d'un ancien logiciel qui continue ici se revalide
+/// comme les autres : ses mois repris ne sont pas les siens (`Objet::importe_seul`), seuls ses mois payes ici se refont.
+/// Rend les engagements dont un chapitre a change.
+pub fn rouvrir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, depuis: Mois, departs: &Departs) -> R<Vec<Valide>> {
+    rouvrir_ses_chapitres(ctx, compagnie, salarie, departs, |_| ChapitresTouches { a_partir_de: Some(depuis), seuls: std::collections::BTreeSet::new() })
+}
+
+/// DES TAUX DE PAS RECUS POUR `salarie` (`taux` : chacun, et les mois dont la paie peut le prendre, du premier au
+/// dernier compris ; `None` : sans fin) : un chapitre ecrit d'un de ces mois se rouvre (`rouvrir`, sur ce mois seul) si
+/// le prelevement de sa page n'est pas a ce taux (`droit::pas::Versement`, son taux et son type). Une page versee avant
+/// que le taux vaille le garde, et la recalculer n'y change rien ; une page versee apres le prend : au meme taux, il n'y a
+/// rien a refaire. Un taux renvoye a l'identique ne rouvre donc rien, et une reouverture qui a echoue se refait au
+/// suivant, sa page portant encore l'ancien taux.
+pub fn rouvrir_pour_des_taux(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, taux: &[(&droit::pas::TauxRecu, Mois, Option<Mois>)], departs: &Departs,
+) -> R<Vec<Valide>> {
+    let a_ce_taux = |v: &droit::pas::Versement, r: &droit::pas::TauxRecu| v.taux == r.taux && v.type_taux == r.r#type;
+    rouvrir_ses_chapitres(ctx, compagnie, salarie, departs, |avant| {
+        let seuls = avant
+            .iter()
+            .filter_map(|(m, c)| Some((*m, c.ecrite()?.pas.as_ref()?)))
+            .filter(|(m, v)| taux.iter().any(|(r, debut, fin)| *m >= *debut && fin.is_none_or(|f| *m <= f) && !a_ce_taux(v, r)))
+            .map(|(m, _)| m)
+            .collect();
+        ChapitresTouches { a_partir_de: None, seuls }
+    })
+}
+
+/// Chaque engagement valide de `salarie` (`rouvrir`) dont un chapitre ecrit est touche (`touches`, lu sur ses chapitres
+/// ecrits) se revalide, ces chapitres-la recalcules ; une validation de l'ancienne forme (sans `chapitres_jusqu_a`) n'a
+/// pas ecrit toutes ses pages : elle se revalide toujours, et s'ecrit dans la neuve.
+fn rouvrir_ses_chapitres(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, departs: &Departs, touches: impl Fn(&BTreeMap<Mois, crate::paies::Chapitre>) -> ChapitresTouches,
+) -> R<Vec<Valide>> {
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
     let mut out = Vec::new();
     for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
@@ -2883,14 +2907,13 @@ pub fn rouvrir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdS
             continue;
         }
         let avant = crate::paies::presentes(&ctx.racine, &o)?;
-        // Une validation de l'ancienne forme (sans `chapitres_jusqu_a`) n'a pas ecrit toutes ses pages : elle se revalide
-        // toujours, et s'ecrit dans la neuve.
-        if o.valide_par_chapitres() && !avant.keys().any(|m| *m >= depuis && jusqu_a.is_none_or(|j| *m <= j)) {
+        let rouvert = touches(&avant);
+        if o.valide_par_chapitres() && !avant.keys().any(|m| rouvert.touche(*m)) {
             continue;
         }
         let mois = o.premier_mois();
         let rang = rang_dans(ctx, &o, mois)?;
-        let v = valider_dans_le_brouillon(ctx, compagnie, mois, rang, departs, Some((depuis, jusqu_a)), None)?;
+        let v = valider_dans_le_brouillon(ctx, compagnie, mois, rang, departs, rouvert, None)?;
         if !memes_chiffres(&avant, &crate::paies::presentes(&ctx.racine, v.objet())?) {
             out.push(v);
         }
@@ -2913,7 +2936,7 @@ pub fn reessayer_les_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, s
         }
     }
     for (s, m) in depuis {
-        rouvrir(ctx, compagnie, &s, m, None, departs)?;
+        rouvrir(ctx, compagnie, &s, m, departs)?;
     }
     Ok(())
 }
@@ -2981,7 +3004,7 @@ pub fn apres_une_mise_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
             None => premier,
         };
         let brouillon = stock::Brouillon::ouvrir(&ctx.racine);
-        match rouvrir(ctx, compagnie, &s, depuis, None, departs) {
+        match rouvrir(ctx, compagnie, &s, depuis, departs) {
             Ok(_) => brouillon.ecrire()?,
             Err(e) => echecs.push(e.reformuler(|p| format!("{} : {}", ctx.nomme(&s), p))),
         }
