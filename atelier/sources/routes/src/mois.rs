@@ -128,7 +128,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Changer des cases du brouillon d'une carte, et l'écrire.",
         charge: &ChargeCase::CHARGE,
         exemple: r#"{"mois":"2026-11","carte":{"neuve":"cddu_spectacle"},"changements":[{"case":"salarie","valeur":"FULLER"},{"case":"spectacle","valeur":"le-banc-des-menteurs"},{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":1},"taux":150,"lieu":null,"dates":["2026-11-20"],"planning":[]}]}]}"#,
-        rend: "engagement (l'identité écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), ouvertes (quand cette écriture a fait naître sa première ligne, ce que la carte montre jusqu'à ce que l'aperçu rende sa paie : cases, chacune sa place, sa ligne née comprise, et ajouter_une_ligne ; null sinon), a_completer (ce qui lui manque pour être validé, ou null), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé)",
+        rend: "engagement (l'identité écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), ouvertes (quand cette écriture a fait naître sa première ligne, ce que la carte montre jusqu'à ce que l'aperçu rende sa paie : cases, chacune sa place, sa ligne née comprise, et ajouter_une_ligne ; null sinon), a_completer (ce qui lui manque pour être validé, ou null), apercu (la réponse de la route apercu sur le mois qui montre la carte, une fois écrite : le net de la carte et les nombres du mois), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé)",
         refus: &[OPERATION, FORME, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -351,6 +351,9 @@ struct CarteEcrite {
     /// montre ce qu'elle montrait.
     ouvertes: Option<CasesDeLaSaisie>,
     a_completer: Option<ACompleter>,
+    /// LE MOIS QUI MONTRE LA CARTE, une fois ecrite, tel que l'ecran le montre (`apercu`, sans modification en cours) : la
+    /// page y lit le net de la carte et les nombres du mois, sans le redemander. Son refus se lit a sa place.
+    apercu: crate::enveloppe::Reponse,
     /// Quand la carte s'est ecrite ; `null` quand rien n'a change (rien n'est ecrit).
     #[serde(with = "socle::paris::ecrit::seconde::option")]
     enregistre_a: Option<socle::paris::Moment>,
@@ -1275,16 +1278,15 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
     // d'un mois qui refuse toute ecriture (`avant_d_ecrire`). Ailleurs, une carte en saisie se reecrit telle qu'elle est.
     if let Some(i) = id.as_ref().filter(|_| applique.is_ok() && brouillon.en_carte() == avant) {
         if ecrit.as_ref().is_some_and(|o| o.est_valide()) || refus_du_mois.is_err() {
-            let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-            let vue = stock.vue_du_mois(mois)?.ok_or_else(|| refus(format!("{} : la carte ne s'y lit pas.", mois.libelle(Graphie::Accentuee))))?;
-            let (k, _) = stock.designe(mois, i)?;
+            let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, i);
             return Ok(CarteEcrite {
                 phrase: avec_les_heures_a_venir(Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE), heures_a_venir(&brouillon)?),
                 mois,
                 engagement: i.clone(),
                 ouvertes: None,
                 brouillon: brouillon_ecrit(ctx, mois, i)?,
-                a_completer: manque_de(ctx, compagnie, &vue, k).as_ref().map(ACompleter::de).transpose()?,
+                a_completer,
+                apercu,
                 enregistre_dit: crate::enveloppe::enregistre_dit(None),
                 enregistre_a: None,
             });
@@ -1386,16 +1388,16 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
     };
     let (ecran, id, fichier) = ecrire_une_carte(ctx, mois, id, &brouillon.en_carte())?;
     let brouillon = brouillon_ecrit(ctx, ecran, &id)?;
-    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let (k, _) = stock.designe(ecran, &id)?;
-    let vue = stock.vue_du_mois(ecran)?.ok_or_else(|| refus(format!("{} : la carte écrite ne s'y lit pas.", ecran.libelle(Graphie::Accentuee))))?;
-    let a_completer = manque_de(ctx, compagnie, &vue, k).as_ref().map(ACompleter::de).transpose()?;
     fichiers.ecrire()?;
     // UN MOIS FAIT EN DEMO, retravaille dans la compagnie gardee : il cesse d'etre « de demo » (`suppression::sortir_de_la_demo`),
     // celui de la carte comme celui qui recoit l'engagement.
     for m in [mois, fichier] {
         crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, m).map_err(|m| m.reclasser(Classe::Disque))?;
     }
+    // L'AFFICHE DE LA CARTE se refait dans la marche qui l'a changee, du calcul que l'ecran montre (une fois par geste,
+    // `engagement::affiches::la_carte_seule`) : le fond la trouve vraie et ne la recalcule pas.
+    refaire_les_affiches(ctx, ecran)?;
+    let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, ecran, &id);
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
         phrase: avec_les_heures_a_venir(
@@ -1410,9 +1412,25 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
         ouvertes: if nee { Some(CasesDeLaSaisie::de(&brouillon.en_carte())?) } else { None },
         brouillon,
         a_completer,
+        apercu,
         enregistre_dit: crate::enveloppe::enregistre_dit(Some(a)),
         enregistre_a: Some(a),
     })
+}
+
+/// LE MOIS `ecran` OU VIT LA CARTE `id` QU'ON VIENT D'ECRIRE, tel que l'ecran le montre (`apercu`, sans modification en
+/// cours), et ce qui manque a la carte pour se calculer, lu sur sa paie a completer : sa paie ne se calcule qu'une fois.
+/// L'apercu qui refuse se lit a sa place, et la carte n'y a rien a completer.
+fn le_mois_de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, ecran: Mois, id: &Identite) -> (crate::enveloppe::Reponse, Option<ACompleter>) {
+    let lu = apercu(ctx, compagnie, ChargeApercu { mois: ecran, modifications: None });
+    let a_completer = match &lu {
+        Ok(a) => a.paies.iter().find(|p| p.engagement == *id).and_then(|p| match &p.paie {
+            PaieVue::ACompleter(x) => Some(x.a_completer.clone()),
+            _ => None,
+        }),
+        Err(_) => None,
+    };
+    (crate::enveloppe::Reponse::de(Route::Apercu, lu.and_then(en_json)), a_completer)
 }
 
 /// LA CARTE D'UN VERSEMENT DE RAPPELS D'UN CONTRAT FINI (`v`, d'identite `id`) PREND SES CHANGEMENTS comme toute carte
@@ -1430,13 +1448,15 @@ fn enregistrer_le_versement(
     let metiers = metiers_de_la_compagnie(ctx)?;
     let applique = changements.appliquer(ctx, mois, None, &mut brouillon, &metiers, |b| qui_de_la_carte(ctx, &b.en_carte()));
     if applique.is_ok() && brouillon.en_carte() == avant {
+        let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, &id);
         return Ok(CarteEcrite {
             phrase: Phrase::fixe(crate::enveloppe::RIEN_N_A_CHANGE),
             mois,
             engagement: id,
             ouvertes: None,
             brouillon,
-            a_completer: manque_du_versement(ctx, compagnie, mois, &v, &v.carte)?,
+            a_completer,
+            apercu,
             enregistre_dit: crate::enveloppe::enregistre_dit(None),
             enregistre_a: None,
         });
@@ -1467,9 +1487,9 @@ fn versement_ecrit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
     let id = engagement::etats::identite_du_versement(ctx, mois, &salarie, n)?;
     let v = engagement::etats::versement_designe(ctx, mois, &id)?.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le versement écrit ne se relit pas."))?;
     let brouillon = Brouillon::de_la_carte(&v.carte, &qui_de_la_carte(ctx, &v.carte)).map_err(|m| m.reclasser(Classe::Refuse))?;
-    let a_completer = manque_du_versement(ctx, compagnie, mois, &v, &v.carte)?;
     fichiers.ecrire()?;
     crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, mois).map_err(|m| m.reclasser(Classe::Disque))?;
+    let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, &id);
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
         phrase: match &a_completer {
@@ -1481,22 +1501,10 @@ fn versement_ecrit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
         ouvertes: None,
         brouillon,
         a_completer,
+        apercu,
         enregistre_dit: crate::enveloppe::enregistre_dit(Some(a)),
         enregistre_a: Some(a),
     })
-}
-
-/// CE QUI MANQUE AU VERSEMENT `v` TEL QUE `carte` LE DIT POUR SE CALCULER (`engagement::etats::CarteDeVersement::paie_calculee`)
-/// ; un versement valide ne manque de rien. Une panne remonte.
-fn manque_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, v: &engagement::etats::CarteDeVersement, carte: &SaisieCarte) -> R<Option<ACompleter>> {
-    if v.versement.valide.is_some() {
-        return Ok(None);
-    }
-    match v.paie_calculee(ctx, compagnie, mois, carte) {
-        Ok(_) => Ok(None),
-        Err(m) if m.classe == Some(Classe::Disque) => Err(m),
-        Err(m) => Ok(Some(ACompleter::de(&m)?)),
-    }
 }
 
 /// LE BROUILLON QU'ECRIT L'ENGAGEMENT `id` de l'ecran de `mois` : sa vue de ce mois (`engagement::stock::Objet::vue`),

@@ -458,6 +458,7 @@ async function changer(div, changements) {
     dessinerCarte(div);
     return;
   }
+  const neuve = !div.dataset.engagement;
   div.dataset.engagement = JSON.stringify(r.engagement);
   // Les représentations du salarié dans le mois ont pu changer : son aide se redemande.
   oublierLesBulles();
@@ -478,7 +479,13 @@ async function changer(div, changements) {
   // La note est celle de la route (`enregistre_dit`), l'heure ou que rien n'a changé.
   noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
   redessinerSousLeCurseur(div);
-  await apresUneEcriture(mois);
+  // Le mois tel que la route l'a écrit (`apercu`) : le net de la carte et les nombres du mois se montrent de sa réponse.
+  await calculerApercu(r.apercu);
+  // Une carte qui naît compte dans l'historique des mois.
+  if (neuve) relireLEtat();
+  // Les étapes, l'état de chaque engagement et les imprévus suivent, sans retenir la carte.
+  rafraichirActions();
+  dessinerImprevus(mois);
 }
 
 /** UNE CARTE CHANGÉE SE REDESSINE. Le curseur dans une case de texte de la carte (qu'on tape, qu'on colle) : elle ne se
