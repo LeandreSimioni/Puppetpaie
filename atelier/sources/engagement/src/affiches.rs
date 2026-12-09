@@ -154,13 +154,16 @@ impl Commun {
     pub fn de(ctx: &Contexte, code: &str) -> R<Commun> {
         let dossier = ctx.racine.join(socle::fichiers::CONFIG.texte());
         let mut lus: Vec<(String, Vec<u8>)> = Vec::new();
-        for chemin in socle::fichiers::lister(&dossier)?.unwrap_or_default() {
-            let nom = chemin.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            if !chemin.is_file() || nom.starts_with('.') || !nom.ends_with(".json") || HORS_DU_CALCUL.contains(&nom.as_str()) {
+        // Sans dossier de configuration, aucun fichier n'est lu : l'empreinte est celle d'une liste vide.
+        let chemins = socle::fichiers::lister(&dossier)?;
+        for chemin in chemins.iter().flatten() {
+            // Un nom qui n'est pas de l'UTF-8 n'est pas un `.json` de la configuration.
+            let Some(nom) = chemin.file_name().and_then(|n| n.to_str()) else { continue };
+            if !chemin.is_file() || nom.starts_with('.') || !nom.ends_with(".json") || HORS_DU_CALCUL.contains(&nom) {
                 continue;
             }
-            let octets = socle::fichiers::octets(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
-            lus.push((nom, octets));
+            let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(chemin, &e))?;
+            lus.push((nom.to_string(), octets));
         }
         lus.sort();
         Ok(Commun { code: code.to_string(), configuration: empreinte_de(&lus) })
