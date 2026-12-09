@@ -229,15 +229,25 @@ pub(crate) fn seule(data: &VueDuMois, i: usize) -> (VueDuMois, usize) {
 /// lecture de tout le mois prend celle de chaque carte une fois (`empreintes_des_cartes`), et non une fois par carte qui
 /// la lit.
 #[cfg(feature = "ecran")]
-fn saisie_lue(data: &VueDuMois, i: usize, cartes: &[Empreinte]) -> Empreinte {
-    let lues: Vec<&Empreinte> = data.engagements.iter().zip(cartes).enumerate().filter(|(j, (c, _))| *j == i || c.est_validee()).map(|(_, (_, e))| e).collect();
+fn saisie_lue(data: &VueDuMois, i: usize, cartes: &EmpreintesDesCartes) -> Empreinte {
+    let lues: Vec<&Empreinte> = data.engagements.iter().enumerate().filter(|(j, c)| *j == i || c.est_validee()).map(|(j, c)| cartes.de(j, c)).collect();
     empreinte_de(&(data.mois, &data.taux_cachet, lues))
 }
 
-/// L'empreinte de chaque carte de `data`, a son rang (`saisie_lue`).
+/// L'empreinte de chaque carte de `data`, a son rang (`saisie_lue`), prise la premiere fois qu'une saisie la lit.
 #[cfg(feature = "ecran")]
-fn empreintes_des_cartes(data: &VueDuMois) -> Vec<Empreinte> {
-    data.engagements.iter().map(empreinte_de).collect()
+struct EmpreintesDesCartes(Vec<std::sync::OnceLock<Empreinte>>);
+
+#[cfg(feature = "ecran")]
+impl EmpreintesDesCartes {
+    fn de(&self, j: usize, carte: &Carte) -> &Empreinte {
+        self.0[j].get_or_init(|| empreinte_de(carte))
+    }
+}
+
+#[cfg(feature = "ecran")]
+fn empreintes_des_cartes(data: &VueDuMois) -> EmpreintesDesCartes {
+    EmpreintesDesCartes(data.engagements.iter().map(|_| std::sync::OnceLock::new()).collect())
 }
 
 /// L'etiquette de la carte `carte`, qui lit la saisie d'empreinte `saisie` (`saisie_lue`), sans ses notes.
@@ -435,14 +445,15 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
         if carte.est_validee() {
             continue;
         }
-        let saisie = saisie_lue(data, i, &cartes);
-        if let Some(a) = avant.iter().find(|a| a.est_de(carte) && (!se_juge(ecrite, i) || a.etiquette.dit_vrai(ctx, compagnie, commun, &saisie, carte))) {
+        let saisie = std::sync::OnceLock::new();
+        let saisie = || saisie.get_or_init(|| saisie_lue(data, i, &cartes));
+        if let Some(a) = avant.iter().find(|a| a.est_de(carte) && (!se_juge(ecrite, i) || a.etiquette.dit_vrai(ctx, compagnie, commun, saisie(), carte))) {
             apres.push(a.clone());
             continue;
         }
         let s = la_carte_seule(ctx, compagnie, data, i, relues)?;
         let (Ok(paie), Some(notes)) = (&s.paie, s.notes.clone()) else { continue };
-        let etiquette = Etiquette { notes, ..etiquette_sans_notes(ctx, commun, &saisie, carte) };
+        let etiquette = Etiquette { notes, ..etiquette_sans_notes(ctx, commun, saisie(), carte) };
         apres.push(Affiche { carte: sans_place(carte), etiquette, paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone() });
     }
     let change = apres.len() != avant.len() || apres.iter().zip(avant.iter()).any(|(a, b)| a.carte != b.carte || a.etiquette != b.etiquette);
@@ -453,5 +464,5 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
     if apres.is_empty() {
         return socle::fichiers::effacer(&p);
     }
-    socle::ecriture::ecrire_json(&p, &AffichesDuMois { format: FORMAT, affiches: apres }, 2)
+    socle::ecriture::ecrire_forme(&p, Arc::new(AffichesDuMois { format: FORMAT, affiches: apres }), 2)
 }

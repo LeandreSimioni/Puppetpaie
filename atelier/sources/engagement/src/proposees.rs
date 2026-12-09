@@ -215,7 +215,7 @@ fn employees<'c>(ctx: &Contexte, cat: &'c [Rubrique], mensuelle: Option<bool>, s
     };
     let mut employees: Vec<&Rubrique> = saisissables.iter().copied().filter(|r| emploie(r)).collect();
     // Celles que le releve ne prevoit pas (`None`) apres les autres.
-    employees.sort_by_key(|r| {
+    employees.sort_by_cached_key(|r| {
         let rang = prevues.iter().position(|c| *c == r.regle());
         (rang.is_none(), rang)
     });

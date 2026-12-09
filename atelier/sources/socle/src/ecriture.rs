@@ -718,6 +718,19 @@ pub fn ecrire_json<T: Serialize + ?Sized>(chemin: &Path, donnees: &T, indent: us
     ecrire_json_ainsi(chemin, donnees, indent, false)
 }
 
+/// Comme `ecrire_json`, pour une forme que `forme::partagee` lit : la forme ecrite est celle que sa prochaine lecture
+/// rend, sans relire le fichier, tant que ses octets sont ceux qu'on vient d'ecrire (`forme::ecrite`).
+pub fn ecrire_forme<T: Serialize + Send + Sync + 'static>(chemin: &Path, forme: std::sync::Arc<T>, indent: usize) -> R<()> {
+    if let Some(dossier) = chemin.parent() {
+        std::fs::create_dir_all(dossier).map_err(|e| crate::echec::du_disque(&dossier, &e))?;
+    }
+    let mut texte = json_direct(&*forme, indent);
+    texte.push(b'\n');
+    poser(chemin, &texte, false)?;
+    crate::forme::ecrite(chemin, texte, forme);
+    Ok(())
+}
+
 /// Comme `ecrire_json`, mais SUR LE DISQUE avant de rendre la main : le fichier provisoire est ecrit sur le disque
 /// (`sync_all`) avant de prendre sa place ; sa place, il la prend sur le disque : sous Windows par un renommage ecrit au
 /// travers (`systeme::renommer_sur_le_disque`), ailleurs en vidant aussi le dossier qui le porte, pour que son nouveau

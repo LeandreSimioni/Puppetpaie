@@ -1762,6 +1762,21 @@ type Forme = Arc<dyn Any + Send + Sync>;
 /// Ce que chaque fichier lu a donne, par son chemin et le type de sa forme : ses octets d'alors, et sa forme.
 type CacheDesFormes = Mutex<HashMap<(PathBuf, TypeId), (Arc<Vec<u8>>, Forme)>>;
 
+/// Les formes lues ou ecrites (`partagee`, `ecrite`), par contenu.
+fn formes() -> &'static CacheDesFormes {
+    static CACHE: OnceLock<CacheDesFormes> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// LE FICHIER `chemin` VIENT D'ETRE ECRIT DES OCTETS `octets`, TIRES DE `forme` (`ecriture::ecrire_forme`) : sa lecture
+/// (`partagee`) la rend sans relire le fichier, pendant le geste comme apres, tant que ses octets sont ceux-la.
+pub(crate) fn ecrite<T: Send + Sync + 'static>(chemin: &Path, octets: Vec<u8>, forme: Arc<T>) {
+    let cle = (chemin.to_path_buf(), TypeId::of::<T>());
+    crate::fichiers::ranger(formes(), cle.clone(), (Arc::new(octets), forme.clone() as Forme));
+    change_pendant_le_geste(chemin);
+    garder_dans_le_geste(cle, Some(forme));
+}
+
 /// UN FICHIER LU EN SA FORME `T`, UNE FOIS PAR CONTENU : hors d'un geste, le fichier se relit a chaque fois (ses octets),
 /// et la forme qu'on en avait tiree ne sert que si ses octets sont exactement ceux d'alors. Rien ne se lit perime, quel
 /// que soit qui l'a ecrit et quand (une autre fenetre, une restauration, une cle USB aux dates a deux secondes pres) :
@@ -1772,13 +1787,12 @@ type CacheDesFormes = Mutex<HashMap<(PathBuf, TypeId), (Arc<Vec<u8>>, Forme)>>;
 /// une forme fausse par `phrase`, la cle et le detail a part (`lire`), sans classe : le fichier est abime.
 #[track_caller]
 pub fn partagee<T: DeserializeOwned + Send + Sync + 'static>(chemin: &Path, phrase: &str) -> R<Option<Arc<T>>> {
-    static CACHE: OnceLock<CacheDesFormes> = OnceLock::new();
     let cle = (chemin.to_path_buf(), TypeId::of::<T>());
     let en_t = |f: Forme| f.downcast::<T>().map_err(|_| crate::echec::erreur(crate::echec::Classe::DefautDuLogiciel, "Une forme partagée n'a pas le type de sa lecture : le signaler au développeur."));
     if let Some(lu) = GESTE.with(|g| g.borrow().as_ref().and_then(|l| l.get(&cle).cloned())) {
         return lu.map(en_t).transpose();
     }
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let cache = formes();
     let octets = match crate::fichiers::octets(chemin) {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -1840,14 +1854,6 @@ pub fn change_pendant_le_geste(chemin: &Path) {
             l.retain(|(p, _), _| p != chemin && !chemin.starts_with(p));
         }
     });
-}
-
-/// Le geste vient d'ecrire `forme` dans `chemin` (`ecriture::ecrire_json`) : il la garde telle qu'il l'a ecrite, comme
-/// s'il venait de la relire, au lieu de relire tout le fichier a sa prochaine lecture (un mois de vingt engagements
-/// ecrits l'un apres l'autre se lirait vingt fois). Hors d'un geste, rien n'est garde.
-pub fn ecrit_pendant_le_geste<T: Send + Sync + 'static>(chemin: &Path, forme: Arc<T>) {
-    change_pendant_le_geste(chemin);
-    garder_dans_le_geste((chemin.to_path_buf(), TypeId::of::<T>()), Some(forme));
 }
 
 /// UN CALCUL SUR CE QUE PORTE LE DOSSIER `dossier`, FAIT UNE FOIS PAR GESTE (`geste`), rangé par son type `T` : le

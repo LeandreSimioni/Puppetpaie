@@ -124,13 +124,29 @@ fn metiers_crees(racine: &Path) -> R<Vec<MetierCree>> {
 pub fn catalogues(racine: &Path) -> R<Arc<droit::catalogue::Catalogues>> {
     socle::compteurs::compter(socle::compteurs::Compteur::CataloguesDesRubriques);
     let p = droit::catalogue::RUBRIQUES_COMPAGNIE.dans(racine);
-    socle::forme::une_fois_par_geste(&p, || {
-        let ecrites = match socle::fichiers::existe(&p) {
-            true => Some(droit::fiche::lire_fichier::<droit::catalogue::RubriquesDeLaCompagnie>(&p, droit::catalogue::RUBRIQUES_COMPAGNIE.texte())?),
-            false => None,
+    // UNE FOIS PAR CONTENU : le meme fichier, aux memes octets (ou le meme absent), sous la meme racine, donne le meme
+    // catalogue, dont les epoques deja construites servent encore (`Catalogues::au`).
+    type Construits = std::sync::Mutex<std::collections::HashMap<std::path::PathBuf, (Option<Vec<u8>>, Arc<droit::catalogue::Catalogues>)>>;
+    static CONSTRUITS: std::sync::OnceLock<Construits> = std::sync::OnceLock::new();
+    let construits = CONSTRUITS.get_or_init(Default::default);
+    let fait = socle::forme::une_fois_par_geste(&p, || {
+        let octets = match socle::fichiers::octets(&p) {
+            Ok(o) => Some(o),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(socle::fichiers::panne(&e, &p)),
         };
-        droit::catalogue::Catalogues::de(racine, ecrites)
-    })
+        if let Some((_, c)) = socle::memoire::tenu(construits).get(&p).filter(|(vus, _)| *vus == octets) {
+            return Ok(c.clone());
+        }
+        let ecrites = match &octets {
+            Some(_) => Some(droit::fiche::lire_fichier::<droit::catalogue::RubriquesDeLaCompagnie>(&p, droit::catalogue::RUBRIQUES_COMPAGNIE.texte())?),
+            None => None,
+        };
+        let c = Arc::new(droit::catalogue::Catalogues::de(racine, ecrites)?);
+        socle::fichiers::ranger(construits, p.clone(), (octets, c.clone()));
+        Ok(c)
+    })?;
+    Ok((*fait).clone())
 }
 
 /// LE TEXTE DE LA CONVENTION `idcc` TEL QUE LE LOGICIEL L'ENVOIE, sous le dossier `conventions` du depot public
