@@ -13,6 +13,7 @@
 #![forbid(unsafe_code)]
 
 pub mod affectation;
+pub mod affiches;
 pub mod annee;
 pub mod amplitude;
 pub mod calcul;

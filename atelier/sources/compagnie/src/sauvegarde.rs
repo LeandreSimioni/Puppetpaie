@@ -340,13 +340,14 @@ pub struct Etat {
     pub mtime: Moment,
 }
 
-/// Un chemin exclu (depuis la racine de la compagnie), un coffre mis de cote par ce poste
+/// Une affiche (`engagement::affiches`, tiree de la compagnie par le moteur), un chemin exclu (depuis la racine de la compagnie), un coffre mis de cote par ce poste
 /// (`restauration::est_un_coffre_de_cote`), un suffixe exclu, ou un dossier exclu n'importe ou dans le chemin relatif (le
 /// nom du fichier compris). La restauration s'en sert aussi : elle ne redescend que ce que la sauvegarde envoie, et ne
 /// compte pas ce qui est ecarte parmi ce qui est deja la.
 pub(crate) fn ecarte(relatif: &CheminRelatif) -> bool {
     let nom = relatif.nom();
-    chemins_exclus().contains(relatif) || crate::restauration::est_un_coffre_de_cote(relatif) || SUFFIXES_EXCLUS.iter().any(|s| nom.texte().ends_with(s)) || relatif.texte().split('/').any(|n| DOSSIERS_EXCLUS.contains(&n))
+    let affiche = relatif.texte().split('/').next() == Some(engagement::affiches::DOSSIER);
+    affiche || chemins_exclus().contains(relatif) || crate::restauration::est_un_coffre_de_cote(relatif) || SUFFIXES_EXCLUS.iter().any(|s| nom.texte().ends_with(s)) || relatif.texte().split('/').any(|n| DOSSIERS_EXCLUS.contains(&n))
 }
 
 /// Les entrees (fichiers et liens, pas les dossiers) sous `dossier`, relatives a `racine`. Un dossier lien n'est pas

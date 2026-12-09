@@ -1131,6 +1131,10 @@ fn lu_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagn
 /// LE PASSE DE `mois` DU SALARIE `salarie` (`variables::PasseDUnMois`), tel que le panier d'une paie le recoit
 /// (`variables::panier`) : ce que le geste en a lu (`lu_du_mois`), ses paies relues, une fois par geste.
 pub(crate) fn passe_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Arc<crate::variables::PasseDUnMois>> {
+    compagnie.noter(|| crate::affiches::Question::PasseDuMois { mois, salarie: salarie.clone() }, || passe_du_mois_lu(ctx, compagnie, mois, salarie))
+}
+
+fn passe_du_mois_lu(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Arc<crate::variables::PasseDUnMois>> {
     let (contexte, cle) = cle_du_mois(ctx, mois, salarie, compagnie.validation())?;
     let geste = socle::forme::une_fois_par_geste(&contexte.racine, || Ok(LuDuGeste::default()))?;
     if let Some(p) = socle::memoire::tenu(&geste.passes).get(&cle) {
@@ -1144,6 +1148,10 @@ pub(crate) fn passe_du_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
 /// CE QUE `mois` A APPORTE A L'ANNEE DU SALARIE `salarie` (`annee::ApportsDUnMois`), tel que le panier d'une paie le
 /// recoit (`variables::panier_de_l_annee`), une fois par geste, sous la meme cle que son passe (`cle_du_mois`).
 pub(crate) fn apports_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Arc<crate::annee::ApportsDUnMois>> {
+    compagnie.noter(|| crate::affiches::Question::ApportsDuMois { mois, salarie: salarie.clone() }, || apports_du_mois_lu(ctx, compagnie, mois, salarie))
+}
+
+fn apports_du_mois_lu(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Arc<crate::annee::ApportsDUnMois>> {
     let (contexte, cle) = cle_du_mois(ctx, mois, salarie, compagnie.validation())?;
     let geste = socle::forme::une_fois_par_geste(&contexte.racine, || Ok(LuDuGeste::default()))?;
     if let Some(a) = socle::memoire::tenu(&geste.apports).get(&cle) {
@@ -1494,6 +1502,11 @@ impl EnValidation {
     /// Aucune validation en cours.
     pub fn aucune() -> EnValidation {
         EnValidation::default()
+    }
+
+    /// Aucune validation n'est-elle en cours ?
+    pub(crate) fn est_aucune(&self) -> bool {
+        self.engagement.is_none()
     }
 
     /// La validation de l'engagement de place `place`, ses mois `paies` deja calcules (ou leur refus), sous un numero neuf.

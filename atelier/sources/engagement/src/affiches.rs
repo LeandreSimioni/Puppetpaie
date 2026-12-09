@@ -1,0 +1,327 @@
+//! L'AFFICHE D'UNE CARTE EN SAISIE : sa paie, gardee sur le disque avec son ETIQUETTE, l'empreinte de tout ce que son
+//! calcul a lu. Tant que l'etiquette dit vrai, la paie se relit au lieu de se recalculer (`atelier/AGENTS.md`, « On ne
+//! calcule que ce qu'on montre » : une affiche est juste tant qu'aucune de ses variables n'a change).
+//!
+//! UNE CARTE EN SAISIE SE CALCULE SEULE, avec les cartes validees de son mois (`seule`) : ce qui n'est pas valide n'existe
+//! pas, une carte en saisie n'entre dans le calcul d'aucune autre (`engagements`, `duree::au_dela_des_maximums`,
+//! `minima::compte_du_salarie`). Son etiquette dit donc tout ce qu'elle lit :
+//! - la saisie qu'elle lit : elle-meme, les cartes validees de son mois, le taux du cachet du mois (`saisie`) ;
+//! - ce que le contexte lui donne : la configuration de la compagnie, la fiche de son salarie, celle de son spectacle
+//!   (`contexte`), et le moteur qui l'a calculee (`code`) ;
+//! - l'age de son salarie, seule lecture du jour d'aujourd'hui dans un calcul (`solde::age`) ;
+//! - chaque question que son calcul a posee a la porte de la compagnie (`VariablesDeLaCompagnie`), et l'empreinte de
+//!   la reponse (`Note`). Tout ce qu'un calcul lit de ce que la compagnie a ecrit passe par elle : la noter, c'est
+//!   noter tout ce qu'il a lu, sans liste a tenir a la main.
+//!
+//! Juger une etiquette, c'est reposer ses questions : des lectures, aucun calcul. Les gestes qui ecrivent refont les
+//! affiches dont l'etiquette ne dit plus vrai (`refaire`, une marche) ; lire un mois ne fait que les lire (`poser`).
+//!
+//! Le fichier d'un mois (`affiches/AAAA-MM.json`) n'est pas une donnee de la compagnie : le moteur le tire d'elle et le
+//! refait. Ce qui ne s'y lit pas (une autre forme, un autre moteur) n'est pas une affiche juste : la carte se calcule,
+//! et le geste suivant qui ecrit le refait.
+
+#[cfg(feature = "ecran")]
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use serde::{Deserialize, Serialize};
+
+#[cfg(feature = "ecran")]
+use droit::contexte::Contexte;
+use droit::contexte::IdSalarie;
+#[cfg(feature = "ecran")]
+use socle::echec::R;
+use socle::fichiers::Empreinte;
+use socle::mois::Mois;
+
+#[cfg(feature = "ecran")]
+use crate::calcul::Paie;
+#[cfg(feature = "ecran")]
+use crate::paie_ecrite::FormeDePaie;
+use crate::saisie::{Carte, RangDansLeMois, VueDuMois};
+#[cfg(feature = "ecran")]
+use crate::variables::VariablesDeLaCompagnie;
+#[cfg(feature = "ecran")]
+use crate::Avis;
+
+/// La forme du fichier des affiches d'un mois : un autre ne se lit pas, ses cartes se calculent.
+#[cfg(feature = "ecran")]
+const FORMAT: u64 = 1;
+
+/// Le dossier des affiches, a la racine de la compagnie : hors des dossiers dont l'etat d'un mois prend l'empreinte
+/// (`stock::dossiers_tenus`), pour qu'ecrire une affiche ne perime aucun etat. Le moteur les tire de la compagnie : elles
+/// ne montent pas sur le Drive (`compagnie::sauvegarde::ecarte`).
+pub const DOSSIER: &str = "affiches";
+
+/// UNE QUESTION QU'UN CALCUL POSE A LA PORTE DE SA COMPAGNIE (`VariablesDeLaCompagnie`), telle qu'elle se repose plus
+/// tard (`VariablesDeLaCompagnie::reponse_a`) : une par lecture de la porte, avec ce qu'elle demande.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "snake_case", tag = "question")]
+pub enum Question {
+    VersementsDuMois { mois: Mois },
+    ReprisesDuSalarie { mois: Mois, salarie: IdSalarie },
+    ImporteQueContinue { carte: Carte },
+    PremierEngagement { salarie: IdSalarie },
+    MoisSaisis { courant: Mois },
+    MensuelAvant { salarie: IdSalarie, mois: Mois },
+    DebutDuService { carte: Carte },
+    CdiALIssue { carte: Carte, fin: socle::date::Jour },
+    CartesValidees { mois: Mois, salarie: IdSalarie },
+    MoisValides { salarie: IdSalarie, jusqu_a: Mois },
+    DebutsDesPaiesEcrites { mois: Mois, salarie: IdSalarie },
+    DuMois { mois: Mois },
+    SaisieDesRangs { mois: Mois, rangs: Vec<RangDansLeMois> },
+    DuContrat { salarie: IdSalarie, numero: crate::numeros::NumeroContrat },
+    AvecLesPaiesEcrites { data: VueDuMois },
+    RappelsVersesAvant { salarie: IdSalarie, numero: crate::numeros::NumeroContrat, porteur: bool, r: Mois, verse: Mois },
+    ImprevusDuSalarie { salarie: IdSalarie },
+    ImprevusLus { salarie: IdSalarie },
+    PasseDuMois { mois: Mois, salarie: IdSalarie },
+    ApportsDuMois { mois: Mois, salarie: IdSalarie },
+}
+
+/// Une question et l'empreinte de la reponse que la porte lui a donnee.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Note {
+    question: Question,
+    reponse: Empreinte,
+}
+
+/// L'EMPREINTE D'UNE REPONSE, refus compris : celle de ce qu'elle dit, champ par champ (`Debug`). Deux reponses
+/// differentes ont deux empreintes differentes ; deux reponses egales dont l'ordre d'une table changerait en ont deux
+/// aussi, et la carte se recalcule une fois.
+pub fn empreinte_de<T: std::fmt::Debug>(reponse: &T) -> Empreinte {
+    Empreinte::des_octets(format!("{:?}", reponse).as_bytes())
+}
+
+/// LE CARNET D'UN CALCUL : ce que la porte a repondu pendant qu'il se faisait (`VariablesDeLaCompagnie::notant`). Une
+/// lecture qui ne se repose pas (sous une validation en cours, dont les paies ne sont qu'en memoire ; un contrat sans
+/// numero) le rend sans affiche : la carte se calculera a chaque fois.
+#[derive(Clone)]
+pub struct Carnet(Arc<Mutex<Tenu>>);
+
+struct Tenu {
+    notes: Vec<Note>,
+    se_repose: bool,
+}
+
+impl Carnet {
+#[cfg(feature = "ecran")]
+    pub(crate) fn neuf() -> Carnet {
+        Carnet(Arc::new(Mutex::new(Tenu { notes: Vec::new(), se_repose: true })))
+    }
+
+    /// Note la reponse `reponse` a `question`, lue sous la validation `validation`.
+    pub(crate) fn noter<T: std::fmt::Debug>(&self, question: Option<Question>, reponse: &T, validation: &crate::etats::EnValidation) {
+        let mut t = socle::memoire::tenu(&self.0);
+        match question {
+            Some(q) if validation.est_aucune() => {
+                if !t.notes.iter().any(|n| n.question == q) {
+                    t.notes.push(Note { question: q, reponse: empreinte_de(reponse) });
+                }
+            }
+            _ => t.se_repose = false,
+        }
+    }
+
+    #[cfg(feature = "ecran")]
+    /// Les notes du carnet, si toutes se reposent.
+    fn notes(&self) -> Option<Vec<Note>> {
+        let t = socle::memoire::tenu(&self.0);
+        t.se_repose.then(|| t.notes.clone())
+    }
+}
+
+/// CE QUE TOUTES LES ETIQUETTES D'UN GESTE PRENNENT DE MEME : le moteur (`code`, l'empreinte de ses sources) et la
+/// configuration de la compagnie hors de ses fiches de salaries et de spectacles, que chaque etiquette prend une a une.
+#[cfg(feature = "ecran")]
+pub struct Commun {
+    code: String,
+    configuration: Empreinte,
+}
+
+/// Les fichiers de la configuration qu'aucun calcul de paie ne lit, ou qu'une etiquette prend fiche par fiche : les
+/// fiches des salaries et des spectacles (`contexte`), les echeances cochees, les compteurs des numeros des documents.
+#[cfg(feature = "ecran")]
+const HORS_DU_CALCUL: [&str; 4] = ["salaries.json", "spectacles.json", "echeancier.json", "compteurs.json"];
+
+#[cfg(feature = "ecran")]
+impl Commun {
+    /// Celui du moteur `code` sur la compagnie de `ctx` : le contenu de chaque fichier de sa configuration
+    /// (`config/`, hors des sauvegardes, des fichiers caches et de `HORS_DU_CALCUL`).
+    pub fn de(ctx: &Contexte, code: &str) -> R<Commun> {
+        let dossier = ctx.racine.join(socle::fichiers::CONFIG.texte());
+        let mut lus: Vec<(String, Vec<u8>)> = Vec::new();
+        for chemin in socle::fichiers::lister(&dossier)?.unwrap_or_default() {
+            let nom = chemin.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            if !chemin.is_file() || nom.starts_with('.') || !nom.ends_with(".json") || HORS_DU_CALCUL.contains(&nom.as_str()) {
+                continue;
+            }
+            let octets = socle::fichiers::octets(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
+            lus.push((nom, octets));
+        }
+        lus.sort();
+        Ok(Commun { code: code.to_string(), configuration: empreinte_de(&lus) })
+    }
+}
+
+/// L'ETIQUETTE D'UNE AFFICHE : ce que son calcul a lu, en empreintes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Etiquette {
+    code: String,
+    saisie: Empreinte,
+    contexte: Empreinte,
+    age: Empreinte,
+    notes: Vec<Note>,
+}
+
+/// LA SAISIE QUE LA CARTE DE RANG `i` DE `data` LIT : elle et les cartes validees du mois, dans leur ordre, et le taux
+/// du cachet du mois ; la place de la carte dans cette saisie.
+#[cfg(feature = "ecran")]
+pub(crate) fn seule(data: &VueDuMois, i: usize) -> (VueDuMois, usize) {
+    let mut engagements = Vec::new();
+    let mut place = 0;
+    for (j, c) in data.engagements.iter().enumerate() {
+        if j == i {
+            place = engagements.len();
+            engagements.push(c.clone());
+        } else if c.est_validee() {
+            engagements.push(c.clone());
+        }
+    }
+    (VueDuMois { mois: data.mois, taux_cachet: data.taux_cachet.clone(), engagements }, place)
+}
+
+/// L'etiquette de la carte `carte` de la saisie `lue` (`seule`), sans ses notes.
+#[cfg(feature = "ecran")]
+fn etiquette_sans_notes(ctx: &Contexte, commun: &Commun, lue: &VueDuMois, carte: &Carte) -> Etiquette {
+    let fiche = carte.salarie.as_ref().map(|s| ctx.lu.salaries.fiches.get(s));
+    let spectacle = carte.spectacle.as_ref().map(|s| ctx.lu.spectacles.fiches.get(s));
+    Etiquette {
+        code: commun.code.clone(),
+        saisie: empreinte_de(lue),
+        contexte: empreinte_de(&(&commun.configuration, fiche, spectacle)),
+        age: empreinte_de(&crate::solde::age(ctx, carte)),
+        notes: Vec::new(),
+    }
+}
+
+#[cfg(feature = "ecran")]
+impl Etiquette {
+    /// Dit-elle vrai pour la carte `carte` de la saisie `lue`, au contexte `ctx` : ses empreintes sont-elles celles
+    /// d'aujourd'hui, et la porte `compagnie` rend-elle a chacune de ses questions la reponse notee ?
+    fn dit_vrai(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, lue: &VueDuMois, carte: &Carte) -> bool {
+        let sans = etiquette_sans_notes(ctx, commun, lue, carte);
+        sans.code == self.code && sans.saisie == self.saisie && sans.contexte == self.contexte && sans.age == self.age && self.notes.iter().all(|n| compagnie.reponse_a(ctx, &n.question) == n.reponse)
+    }
+}
+
+/// UNE AFFICHE : la carte, son etiquette, sa paie sous sa forme ecrite (`relire::ecrire`) et son prelevement a la source.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg(feature = "ecran")]
+struct Affiche {
+    carte: Carte,
+    etiquette: Etiquette,
+    paie: FormeDePaie<Avis>,
+    pas: Option<droit::pas::Versement>,
+}
+
+/// Le fichier des affiches d'un mois.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg(feature = "ecran")]
+struct AffichesDuMois {
+    format: u64,
+    affiches: Vec<Affiche>,
+}
+
+#[cfg(feature = "ecran")]
+fn chemin(racine: &Path, mois: Mois) -> PathBuf {
+    racine.join(DOSSIER).join(format!("{}.json", mois))
+}
+
+/// Les affiches de `mois` ; aucune quand le fichier n'est pas la, ou ne se lit pas en sa forme (module).
+#[cfg(feature = "ecran")]
+fn lues(racine: &Path, mois: Mois) -> Vec<Affiche> {
+    let p = chemin(racine, mois);
+    let Ok(texte) = socle::fichiers::texte(&p) else { return Vec::new() };
+    match socle::forme::lire_texte::<AffichesDuMois>(&texte, "affiches") {
+        Ok(f) if f.format == FORMAT => f.affiches,
+        _ => Vec::new(),
+    }
+}
+
+/// LA PAIE QUE L'AFFICHE `a` GARDE, relue sur la carte de rang `i` de `data` (`relire::paies`).
+#[cfg(feature = "ecran")]
+fn paie_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, a: &Affiche) -> R<Paie> {
+    let une = crate::relire::saisie_d_un_engagement(data, i)?;
+    let mut paie = crate::relire::paies(ctx, compagnie, &une, &[&a.paie])?.pop().ok_or_else(|| socle::echec::paie_illisible("paie"))?;
+    paie.ecrire().pas = a.pas.clone();
+    Ok(paie)
+}
+
+/// LES PAIES QUE LES AFFICHES DE `data` DONNENT : au rang de chaque carte en saisie dont une affiche dit vrai, sa paie,
+/// posee dans `paies` (les cartes validees y ont deja la leur). Rien ne se calcule ni ne s'ecrit.
+#[cfg(feature = "ecran")]
+pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, paies: &mut [Option<Paie>]) -> R<()> {
+    let affiches = lues(&ctx.racine, data.mois);
+    if affiches.is_empty() {
+        return Ok(());
+    }
+    for (i, (rang, carte)) in RangDansLeMois::de_chacun(&data.engagements).enumerate() {
+        if carte.est_validee() || paies.get(i).is_some_and(Option::is_some) {
+            continue;
+        }
+        let (lue, _) = seule(data, i);
+        if let Some(a) = affiches.iter().find(|a| a.carte == *carte && a.etiquette.dit_vrai(ctx, compagnie, commun, &lue, carte)) {
+            if let Some(place) = paies.get_mut(i) {
+                *place = Some(paie_de(ctx, compagnie, data, rang, a)?);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// LES AFFICHES DE `data`, REFAITES CELLES QUI NE DISENT PLUS VRAI : une marche (un geste qui ecrit). Chaque carte en
+/// saisie dont aucune affiche ne dit vrai se calcule seule (`seule`), sous une porte qui note ce qu'elle lit ; `relues` :
+/// au rang de chaque carte validee, sa paie ecrite relue. Une carte qui refuse, ou dont une lecture ne se repose pas,
+/// n'a pas d'affiche. Le fichier ne s'ecrit que s'il change.
+#[cfg(feature = "ecran")]
+pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, relues: &[Option<Paie>]) -> R<()> {
+    let avant = lues(&ctx.racine, data.mois);
+    let mut apres = Vec::new();
+    for (i, carte) in data.engagements.iter().enumerate() {
+        if carte.est_validee() {
+            continue;
+        }
+        let (lue, place) = seule(data, i);
+        if let Some(a) = avant.iter().find(|a| a.carte == *carte && a.etiquette.dit_vrai(ctx, compagnie, commun, &lue, carte)) {
+            apres.push(a.clone());
+            continue;
+        }
+        let relues_lue: Vec<Option<Paie>> = data
+            .engagements
+            .iter()
+            .enumerate()
+            .filter(|(j, c)| *j == i || c.est_validee())
+            .map(|(j, _)| if j == i { None } else { relues.get(j).cloned().flatten() })
+            .collect();
+        let (porte, carnet) = compagnie.notant();
+        let Ok(s) = crate::pour_l_ecran(ctx, &porte, &lue, &relues_lue) else { continue };
+        let (Some(paie), Some(notes)) = (s.paies.get(place), carnet.notes()) else { continue };
+        let etiquette = Etiquette { notes, ..etiquette_sans_notes(ctx, commun, &lue, carte) };
+        apres.push(Affiche { carte: carte.clone(), etiquette, paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone() });
+    }
+    let change = apres.len() != avant.len() || apres.iter().zip(&avant).any(|(a, b)| a.carte != b.carte || a.etiquette != b.etiquette);
+    if !change {
+        return Ok(());
+    }
+    let p = chemin(&ctx.racine, data.mois);
+    if apres.is_empty() {
+        return socle::fichiers::effacer(&p);
+    }
+    socle::ecriture::ecrire_json(&p, &AffichesDuMois { format: FORMAT, affiches: apres }, 2)
+}

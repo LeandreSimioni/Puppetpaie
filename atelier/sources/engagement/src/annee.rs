@@ -65,6 +65,7 @@ pub struct KilometresPayes {
 /// ancien logiciel qu'aucune d'elles ne paie aussi) ; ce qui fait masse pour le plafond (`regularisees` : chaque paie
 /// validee qui se regularise, puis chaque versement de rappels) ; ce qui fait l'annee de la retraite d'un intermittent
 /// (`intermittentes` : ses paies et versements de contrats d'intermittent). Chaque lecture garde son refus a elle.
+#[derive(Debug)]
 pub struct ApportsDUnMois {
     pub(crate) versees: R<Vec<VerseeDansLAnnee>>,
     pub(crate) regularisees: R<Vec<droit::plafond::AnneeAnterieure>>,

@@ -1912,6 +1912,40 @@ pub(crate) fn qui_de_la_carte(ctx: &Contexte, c: &SaisieCarte) -> String {
 /// L'ecran rend chaque engagement valide tel que le moteur le lui a montre (`valide` pose) : il retrouve le sien, sur le
 /// disque, par son salarie et son numero de contrat (ecrit a la validation).
 pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois) -> R<Vec<Paie>> {
+    let mut lues = paies_ecrites(ctx, compagnie, data, mois)?;
+    // Une carte en saisie dont l'affiche dit encore vrai se lit (`engagement::affiches`) ; les autres se calculent.
+    let commun = engagement::affiches::Commun::de(ctx, env!("PAIE_SOURCES"))?;
+    engagement::affiches::poser(ctx, compagnie, &commun, data, &mut lues)?;
+    let calculees = if lues.iter().any(Option::is_none) {
+        engagement::pour_l_ecran(ctx, compagnie, data, &lues).map_err(|m| refus_du_calcul(ctx, compagnie, data, m))?.paies
+    } else {
+        Vec::new()
+    };
+    let mut out = Vec::new();
+    for (i, l) in lues.into_iter().enumerate() {
+        match l {
+            Some(l) => out.push(l),
+            None => out.push(calculees.get(i).cloned().ok_or_else(|| socle::echec::refus("le calcul du mois n'a pas cette paie"))?),
+        }
+    }
+    Ok(out)
+}
+
+/// LES AFFICHES DU MOIS `mois`, REFAITES celles qui ne disent plus vrai (`engagement::affiches::refaire`), sur la saisie
+/// telle qu'elle est ecrite : une marche, que le fond fait quand il refait l'etat du mois (`etat_garde`).
+pub(crate) fn refaire_les_affiches(ctx: &Contexte, mois: Mois) -> R<()> {
+    let Some(data) = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)? else {
+        return Ok(());
+    };
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    // Sans carte en saisie, aucune affiche ne se calcule : les paies ecrites ne se lisent pas.
+    let relues = if data.engagements.iter().all(engagement::saisie::Carte::est_validee) { Vec::new() } else { paies_ecrites(ctx, compagnie, &data, mois)? };
+    let commun = engagement::affiches::Commun::de(ctx, env!("PAIE_SOURCES"))?;
+    engagement::affiches::refaire(ctx, compagnie, &commun, &data, &relues)
+}
+
+/// AU RANG DE CHAQUE CARTE VALIDEE DE `data` qui a sa paie ecrite du mois, cette paie, lue ; `None` aux autres rangs.
+fn paies_ecrites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois) -> R<Vec<Option<Paie>>> {
     let disque = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let etats = if disque.is_some() { engagement::etats::tels_qu_ecrits(ctx, mois, &departs)? } else { Vec::new() };
@@ -1938,19 +1972,7 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         }
         lues.push(lue);
     }
-    let calculees = if lues.iter().any(Option::is_none) {
-        engagement::pour_l_ecran(ctx, compagnie, data, &lues).map_err(|m| refus_du_calcul(ctx, compagnie, data, m))?.paies
-    } else {
-        Vec::new()
-    };
-    let mut out = Vec::new();
-    for (i, l) in lues.into_iter().enumerate() {
-        match l {
-            Some(l) => out.push(l),
-            None => out.push(calculees.get(i).cloned().ok_or_else(|| socle::echec::refus("le calcul du mois n'a pas cette paie"))?),
-        }
-    }
-    Ok(out)
+    Ok(lues)
 }
 
 /// LA RUPTURE d'un engagement, telle que la page la propose (« Un imprévu… ») : le libelle de la porte et la fin du

@@ -13,6 +13,7 @@ use socle::mois::Mois;
 
 use crate::calcul::Paie;
 use crate::etats::{EnValidation, PaieAnterieure};
+use crate::affiches::Question;
 use crate::imprevus::Imprevu;
 
 /// CE QU'UN CALCUL LIT DE CE QUE SA COMPAGNIE A ECRIT HORS DE SES FICHES, par sa seule porte
@@ -25,12 +26,15 @@ use crate::imprevus::Imprevu;
 pub struct VariablesDeLaCompagnie {
     lu: Arc<LuDeLaCompagnie>,
     validation: EnValidation,
+    /// Le carnet ou elle note chaque question qu'on lui pose et sa reponse, pendant le calcul d'une carte en saisie
+    /// dont l'affiche se fait (`affiches`) ; aucun ailleurs.
+    carnet: Option<crate::affiches::Carnet>,
 }
 
 /// LA PORTE DE CE QUE LA COMPAGNIE LUE `lu` A ECRIT, a l'entree d'un geste ou d'une lecture : elle ne lit rien, et ne
 /// refuse rien ; aucune validation n'y est en cours.
 pub fn variables_de_la_compagnie(lu: &Arc<LuDeLaCompagnie>) -> VariablesDeLaCompagnie {
-    VariablesDeLaCompagnie { lu: lu.clone(), validation: EnValidation::aucune() }
+    VariablesDeLaCompagnie { lu: lu.clone(), validation: EnValidation::aucune(), carnet: None }
 }
 
 impl VariablesDeLaCompagnie {
@@ -39,97 +43,181 @@ impl VariablesDeLaCompagnie {
         &self.validation
     }
 
-    /// La meme porte, le calcul se faisant sous la validation `validation`.
+    /// La meme porte, le calcul se faisant sous la validation `validation` ; elle note dans le meme carnet.
     pub(crate) fn sous(&self, validation: EnValidation) -> VariablesDeLaCompagnie {
-        VariablesDeLaCompagnie { lu: self.lu.clone(), validation }
+        VariablesDeLaCompagnie { lu: self.lu.clone(), validation, carnet: self.carnet.clone() }
+    }
+
+    /// La meme porte, qui note chaque question et sa reponse dans un carnet neuf, rendu avec elle.
+    #[cfg(feature = "ecran")]
+    pub(crate) fn notant(&self) -> (VariablesDeLaCompagnie, crate::affiches::Carnet) {
+        let carnet = crate::affiches::Carnet::neuf();
+        (VariablesDeLaCompagnie { lu: self.lu.clone(), validation: self.validation.clone(), carnet: Some(carnet.clone()) }, carnet)
+    }
+
+    /// La reponse `lire` a la question `question`, notee au carnet s'il y en a un.
+    pub(crate) fn noter<T: std::fmt::Debug>(&self, question: impl FnOnce() -> crate::affiches::Question, lire: impl FnOnce() -> R<T>) -> R<T> {
+        let reponse = lire();
+        if let Some(c) = &self.carnet {
+            c.noter(Some(question()), &reponse, &self.validation);
+        }
+        reponse
+    }
+
+    /// La reponse `lire` a la question `question` ; une question qui ne se pose pas de nouveau (`None`) rend le carnet
+    /// sans affiche.
+    fn noter_si<T: std::fmt::Debug>(&self, question: Option<crate::affiches::Question>, lire: impl FnOnce() -> R<T>) -> R<T> {
+        let reponse = lire();
+        if let Some(c) = &self.carnet {
+            c.noter(question, &reponse, &self.validation);
+        }
+        reponse
+    }
+
+    /// L'EMPREINTE DE LA REPONSE QUE LA COMPAGNIE DONNE AUJOURD'HUI a la question `question`, posee au contexte `ctx` :
+    /// ce qu'une affiche compare a la reponse notee quand elle s'est faite (`affiches::Etiquette`). Rien ne se note.
+    #[cfg(feature = "ecran")]
+    pub(crate) fn reponse_a(&self, ctx: &Contexte, question: &crate::affiches::Question) -> socle::fichiers::Empreinte {
+        use crate::affiches::{empreinte_de, Question as Q};
+        let porte = VariablesDeLaCompagnie { lu: self.lu.clone(), validation: EnValidation::aucune(), carnet: None };
+        match question {
+            Q::VersementsDuMois { mois } => empreinte_de(&porte.versements_du_mois(*mois)),
+            Q::ReprisesDuSalarie { mois, salarie } => empreinte_de(&porte.reprises_du_salarie(*mois, salarie)),
+            Q::ImporteQueContinue { carte } => empreinte_de(&porte.importe_que_continue(carte)),
+            Q::PremierEngagement { salarie } => empreinte_de(&porte.premier_engagement(salarie)),
+            Q::MoisSaisis { courant } => empreinte_de(&porte.mois_saisis(*courant)),
+            Q::MensuelAvant { salarie, mois } => empreinte_de(&porte.mensuel_avant(salarie, *mois)),
+            Q::DebutDuService { carte } => empreinte_de(&porte.debut_du_service(carte)),
+            Q::CdiALIssue { carte, fin } => empreinte_de(&porte.cdi_a_l_issue(carte, fin)),
+            Q::CartesValidees { mois, salarie } => empreinte_de(&porte.cartes_validees(*mois, salarie)),
+            Q::MoisValides { salarie, jusqu_a } => empreinte_de(&porte.mois_valides(salarie, *jusqu_a)),
+            Q::DebutsDesPaiesEcrites { mois, salarie } => empreinte_de(&porte.debuts_des_paies_ecrites(*mois, salarie)),
+            Q::DuMois { mois } => empreinte_de(&porte.du_mois(*mois)),
+            Q::SaisieDesRangs { mois, rangs } => empreinte_de(&porte.saisie_des_rangs(*mois, rangs)),
+            Q::DuContrat { salarie, numero } => empreinte_de(&porte.du_contrat(salarie, numero)),
+            Q::AvecLesPaiesEcrites { data } => empreinte_de(&porte.avec_les_paies_ecrites(data)),
+            Q::RappelsVersesAvant { salarie, numero, porteur, r, verse } => match porte.du_contrat(salarie, numero) {
+                Ok(Some(o)) => empreinte_de(&porte.rappels_verses_avant(&o, *porteur, *r, *verse)),
+                // Le contrat n'est plus : la reponse n'est plus celle qui a ete notee.
+                autre => empreinte_de(&autre),
+            },
+            Q::ImprevusDuSalarie { salarie } => empreinte_de(&porte.imprevus_du_salarie(salarie)),
+            Q::ImprevusLus { salarie } => empreinte_de(&crate::imprevus::lus_du_salarie(&porte.lu.racine, salarie)),
+            Q::PasseDuMois { mois, salarie } => empreinte_de(&crate::etats::passe_du_mois(ctx, &porte, *mois, salarie)),
+            Q::ApportsDuMois { mois, salarie } => empreinte_de(&crate::etats::apports_du_mois(ctx, &porte, *mois, salarie)),
+        }
     }
 
     /// LES VERSEMENTS DE RAPPELS DE `mois`, chacun avec son salarie et son contrat (`paies::versements_du_mois`).
     pub(crate) fn versements_du_mois(&self, mois: Mois) -> R<Vec<(IdSalarie, crate::numeros::NumeroContrat, crate::rappel::Versement)>> {
-        crate::paies::versements_du_mois(&self.lu.racine, mois)
+        self.noter(|| Question::VersementsDuMois { mois }, || crate::paies::versements_du_mois(&self.lu.racine, mois))
     }
 
     /// LES PAIES DU SALARIE `salarie` DE `mois` REPRISES D'UN ANCIEN LOGICIEL (`importe::reprises_du_salarie`).
     pub(crate) fn reprises_du_salarie(&self, mois: Mois, salarie: &IdSalarie) -> R<Vec<crate::importe::PaieReprise>> {
-        crate::importe::reprises_du_salarie(&self.lu, mois, salarie)
+        self.noter(|| Question::ReprisesDuSalarie { mois, salarie: salarie.clone() }, || crate::importe::reprises_du_salarie(&self.lu, mois, salarie))
     }
 
     /// L'ENGAGEMENT IMPORTE QUE LA CARTE `carte` CONTINUE ICI, s'il en est un (`importe::continue_par`).
     pub fn importe_que_continue(&self, carte: &crate::saisie::Carte) -> R<Option<crate::importe::Importe>> {
-        crate::importe::continue_par(&self.lu, carte)
+        self.noter(|| Question::ImporteQueContinue { carte: carte.clone() }, || crate::importe::continue_par(&self.lu, carte))
     }
 
     /// LE PREMIER JOUR OU UN ENGAGEMENT DE LA COMPAGNIE NOMME LE SALARIE `cle`, saisi, valide ou importe, lu au stock
     /// (`stock::Stock::du_dossier`) ; aucun : `None`. D'ou part son anciennete quand sa fiche ne la dit pas
     /// (`calcul::DebutDeLAnciennete`) : le calcul ne recoit que ce jour, pas le stock.
     pub fn premier_engagement(&self, cle: &IdSalarie) -> R<Option<socle::date::Jour>> {
-        Ok(crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets().iter().filter(|o| o.carte().salarie.as_ref() == Some(cle)).filter_map(|o| o.carte().debut).min())
+        self.noter(
+            || Question::PremierEngagement { salarie: cle.clone() },
+            || Ok(crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets().iter().filter(|o| o.carte().salarie.as_ref() == Some(cle)).filter_map(|o| o.carte().debut).min()),
+        )
     }
 
     /// LES MOIS SAISIS JUSQU'A `courant` (`stock::Stock::mois_saisis`) : ceux dont un panier peut lire le passe.
     pub(crate) fn mois_saisis(&self, courant: Mois) -> R<Vec<Mois>> {
-        crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.mois_saisis(courant)
+        self.noter(|| Question::MoisSaisis { courant }, || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.mois_saisis(courant))
     }
 
     /// LE SALARIE `cle` (la cle de sa fiche) A-T-IL UN CONTRAT PAYE AU MOIS COMMENCE AVANT `mois` (`conges::mensuel_avant`) ?
     pub(crate) fn mensuel_avant(&self, cle: &IdSalarie, mois: Mois) -> R<bool> {
-        crate::conges::mensuel_avant(&crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets(), mois, cle)
+        self.noter(|| Question::MensuelAvant { salarie: cle.clone(), mois }, || crate::conges::mensuel_avant(&crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets(), mois, cle))
     }
 
-    /// LE DEBUT DU SERVICE QUE COMPTE LA FIN DU CONTRAT DE LA CARTE `e`, de nature `nat` (`solde::debut_du_service`).
-    pub(crate) fn debut_du_service(&self, e: &crate::saisie::Carte, nat: &droit::natures::Nature) -> R<socle::date::Jour> {
-        crate::solde::debut_du_service(&crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets(), e, nat)
+    /// LE DEBUT DU SERVICE QUE COMPTE LA FIN DU CONTRAT DE LA CARTE `e`, a la nature qu'elle dit (`solde::debut_du_service`).
+    pub(crate) fn debut_du_service(&self, e: &crate::saisie::Carte) -> R<socle::date::Jour> {
+        self.noter(
+            || Question::DebutDuService { carte: e.clone() },
+            || crate::solde::debut_du_service(&crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets(), e, &*e.nature_lue()?),
+        )
     }
 
     /// LE DEBUT DU CDI QUI POURSUIT A SON ISSUE LE CDD DE LA CARTE `e`, fini le `fin`, s'il en est un (`solde::cdi_a_l_issue`).
     pub(crate) fn cdi_a_l_issue(&self, e: &crate::saisie::Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
-        crate::solde::cdi_a_l_issue(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, e, fin)
+        self.noter(|| Question::CdiALIssue { carte: e.clone(), fin: *fin }, || crate::solde::cdi_a_l_issue(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, e, fin))
     }
 
     /// LES CARTES VALIDES DU SALARIE `salarie` DANS L'ECRAN DE `mois`, sous la validation de la porte (`etats::cartes_validees`).
     pub(crate) fn cartes_validees(&self, mois: Mois, salarie: &IdSalarie) -> R<Vec<crate::saisie::Carte>> {
-        crate::etats::cartes_validees(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, salarie, &self.validation)
+        self.noter(
+            || Question::CartesValidees { mois, salarie: salarie.clone() },
+            || crate::etats::cartes_validees(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, salarie, &self.validation),
+        )
     }
 
     /// L'HISTORIQUE DES ENGAGEMENTS VALIDES DU SALARIE `salarie` JUSQU'A `jusqu_a`, mois par mois (`stock::Stock::mois_valides`).
     pub(crate) fn mois_valides(&self, salarie: &IdSalarie, jusqu_a: Mois) -> R<Arc<Vec<crate::stock::MoisValide>>> {
-        crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.mois_valides(salarie, jusqu_a)
+        self.noter(|| Question::MoisValides { salarie: salarie.clone(), jusqu_a }, || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.mois_valides(salarie, jusqu_a))
     }
 
     /// LES DEBUTS DES CONTRATS PAYES AU MOIS DU SALARIE `salarie` DONT LA PAIE DE `mois` EST ECRITE, sous la validation de
     /// la porte (`etats::debuts_des_paies_ecrites`).
     pub(crate) fn debuts_des_paies_ecrites(&self, mois: Mois, salarie: &IdSalarie) -> R<Vec<socle::date::Jour>> {
-        crate::etats::debuts_des_paies_ecrites(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, &self.lu.racine, mois, salarie, &self.validation)
+        self.noter(
+            || Question::DebutsDesPaiesEcrites { mois, salarie: salarie.clone() },
+            || crate::etats::debuts_des_paies_ecrites(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, &self.lu.racine, mois, salarie, &self.validation),
+        )
     }
 
     /// LES ENGAGEMENTS QUI TOUCHENT `mois`, tels qu'ecrits (`stock::Stock::du_mois`).
     pub(crate) fn du_mois(&self, mois: Mois) -> R<Vec<crate::stock::Objet>> {
-        crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_mois(mois)
+        self.noter(|| Question::DuMois { mois }, || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_mois(mois))
     }
 
     /// LA SAISIE DE `mois` QUE LE CALCUL DES ENGAGEMENTS DE RANGS `rangs` LIT (`etats::saisie_des_rangs`).
     pub(crate) fn saisie_des_rangs(&self, mois: Mois, rangs: &[crate::saisie::RangDansLeMois]) -> R<(crate::saisie::VueDuMois, BTreeMap<crate::saisie::RangDansLeMois, usize>, Vec<crate::stock::Objet>)> {
-        crate::etats::saisie_des_rangs(&self.lu.racine, &*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, rangs)
+        self.noter(
+            || Question::SaisieDesRangs { mois, rangs: rangs.to_vec() },
+            || crate::etats::saisie_des_rangs(&self.lu.racine, &*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, mois, rangs),
+        )
     }
 
     /// LE CONTRAT N° `numero` DU SALARIE `salarie`, s'il en est un (`stock::Stock::du_contrat`).
     pub(crate) fn du_contrat(&self, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat) -> R<Option<crate::stock::Objet>> {
-        Ok(crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_contrat(salarie, numero))
+        self.noter(
+            || Question::DuContrat { salarie: salarie.clone(), numero: numero.clone() },
+            || Ok(crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_contrat(salarie, numero)),
+        )
     }
 
     /// LA SAISIE `data` AVEC LES PAIES ECRITES DE SES CARTES VALIDES (`etats::avec_les_paies_ecrites`).
+    #[cfg(feature = "ecran")]
     pub(crate) fn avec_les_paies_ecrites(&self, data: &crate::saisie::VueDuMois) -> R<crate::saisie::VueDuMois> {
-        crate::etats::avec_les_paies_ecrites(&self.lu, data)
+        self.noter(|| Question::AvecLesPaiesEcrites { data: data.clone() }, || crate::etats::avec_les_paies_ecrites(&self.lu, data))
     }
 
     /// LES RAPPELS DE SALAIRE DU MOIS `r` DU CONTRAT `o` VERSES ENTRE `r` ET `verse` (`etats::rappels_verses_avant`).
     pub(crate) fn rappels_verses_avant(&self, o: &crate::stock::Objet, porteur: bool, r: Mois, verse: Mois) -> R<Vec<crate::LignePaie>> {
-        crate::etats::rappels_verses_avant(&self.lu, o, porteur, r, verse)
+        let carte = o.carte();
+        let question = match (&carte.salarie, &carte.numero) {
+            (Some(salarie), Some(numero)) => Some(Question::RappelsVersesAvant { salarie: salarie.clone(), numero: numero.clone(), porteur, r, verse }),
+            _ => None,
+        };
+        self.noter_si(question, || crate::etats::rappels_verses_avant(&self.lu, o, porteur, r, verse))
     }
 
     /// LES IMPREVUS DU SALARIE `cle` (la cle de sa fiche), tels que le magasin les range (`imprevus::du_salarie`).
     pub fn imprevus_du_salarie(&self, cle: &IdSalarie) -> R<Vec<Imprevu>> {
-        crate::imprevus::du_salarie(&self.lu.racine, cle)
+        self.noter(|| Question::ImprevusDuSalarie { salarie: cle.clone() }, || crate::imprevus::du_salarie(&self.lu.racine, cle))
     }
 
     /// Les imprevus du salarie `fiche` (la cle de sa fiche, ou le refus de qui n'en a pas), lus une fois
@@ -137,7 +225,13 @@ impl VariablesDeLaCompagnie {
     /// hors de son calcul (`calcul::fiche_de_l_engagement`). Sans fiche, le refus se garde pour qui s'en sert.
     pub(crate) fn imprevus_lus(&self, fiche: R<IdSalarie>) -> crate::imprevus::ImprevusLus {
         match fiche {
-            Ok(cle) => crate::imprevus::lus_du_salarie(&self.lu.racine, &cle),
+            Ok(cle) => {
+                let lus = crate::imprevus::lus_du_salarie(&self.lu.racine, &cle);
+                if let Some(c) = &self.carnet {
+                    c.noter(Some(Question::ImprevusLus { salarie: cle }), &lus, &self.validation);
+                }
+                lus
+            }
             Err(e) => crate::imprevus::ImprevusLus::refus(e),
         }
     }
@@ -200,6 +294,7 @@ pub struct VariablesDUnePaie<'c> {
 /// rang (`relues`) : la derniere paie d'un contrat fini, base de son versement de rappels, s'y prend
 /// (`etats::derniere_paie`). Les cumuls de l'annee ne le lisent pas : ils lisent ce que chaque mois a apporte
 /// (`annee::ApportsDUnMois`).
+#[derive(Debug)]
 pub struct PasseDUnMois {
     pub(crate) validees: R<Vec<Paie>>,
     pub(crate) versees: R<Vec<PaieAnterieure>>,

@@ -343,7 +343,7 @@ pub fn lus_du_salarie(racine: &Path, cle: &IdSalarie) -> ImprevusLus {
 /// ou qui construit sa fiche, `calcul::fiche_de_l_engagement`) : lus d'avance, ils ne refusent que quand le calcul s'en
 /// sert (`lus`). Partages (`Arc`) : chaque periode d'un mois recoit le panier (`calcul::calculer_du_mois`) sans les
 /// recopier.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct ImprevusLus(R<std::sync::Arc<Vec<Imprevu>>>);
 
 impl ImprevusLus {
