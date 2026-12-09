@@ -2038,7 +2038,10 @@ static EPOQUES_LUES: std::sync::Mutex<Vec<EpoqueLue>> = std::sync::Mutex::new(Ve
 /// qu'une fois par processus (`decoder_le_socle`) ; un autre jour de la meme epoque la relit telle quelle. Une lecture qui
 /// refuse ne se garde pas.
 pub(crate) fn lire_le_socle(jour: &socle::date::Jour, organisation: Option<&OrganisationPatronale>) -> socle::echec::R<Result<SocleLu, crate::contexte::SansValeur>> {
-    let gardees = || EPOQUES_LUES.lock().unwrap_or_else(|p| p.into_inner());
+    let gardees = || match EPOQUES_LUES.lock() {
+        Ok(g) => g,
+        Err(empoisonnee) => empoisonnee.into_inner(),
+    };
     if let Some((.., lu)) = gardees().iter().find(|(o, debut, fin, _)| o.as_ref() == organisation && debut <= jour && jour < fin) {
         return Ok(Ok((**lu).clone()));
     }
@@ -2047,9 +2050,9 @@ pub(crate) fn lire_le_socle(jour: &socle::date::Jour, organisation: Option<&Orga
         Err(sans_valeur) => return Ok(Err(sans_valeur)),
     };
     let annee = jour.annee();
-    let debut = lu.vues.iter().copied().filter(|v| v <= jour).max().map_or(annee.premier_jour(), |v| v.max(annee.premier_jour()));
+    let debut = lu.vues.iter().copied().filter(|v| v <= jour).fold(annee.premier_jour(), |debut, v| debut.max(v));
     let fin_de_l_annee = annee.suivante()?.premier_jour();
-    let fin = lu.vues.iter().copied().filter(|v| v > jour).min().map_or(fin_de_l_annee, |v| v.min(fin_de_l_annee));
+    let fin = lu.vues.iter().copied().filter(|v| v > jour).fold(fin_de_l_annee, |fin, v| fin.min(v));
     gardees().push((organisation.cloned(), debut, fin, std::sync::Arc::new(lu.clone())));
     Ok(Ok(lu))
 }

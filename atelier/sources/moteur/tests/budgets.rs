@@ -205,13 +205,19 @@ fn deposer_une_dsn() {
     au_plus("deposer une DSN", &c, &[(Compteur::BaremesDecodes, 2)]);
 }
 
-/// DEMANDER LA SIGNATURE DE DEUX CONTRATS : ils se fabriquent de leurs engagements valides, sans rien recalculer, et le
-/// bareme livre ne se decode qu'une fois par epoque, quel que soit le nombre de contrats.
+/// DEMANDER LA SIGNATURE D'UN CONTRAT NEUF (une carte de mai validee) : il se fabrique de son engagement valide, sans
+/// rien recalculer, et le bareme livre ne se decode qu'une fois par epoque, quel que soit le nombre de contrats.
 #[test]
 fn demander_une_signature() {
     let racine = copie("signature");
-    let contrats = json!([{"salarie": "MARCHETOT", "debut": "2026-04-07"}, {"salarie": "FERRAND", "debut": "2026-04-07"}]);
-    let (_, c) = jouer(&racine, "demander-signature", json!({"mois": "2026-04", "contrats": contrats}));
+    let carte = json!({"ecrite": {"salarie": "MARCHETOT", "debut": null, "rang": 0}});
+    let lignes = json!([{"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 140, "lieu": "Théâtre municipal, 39000 Lons-le-Saunier", "dates": ["2026-05-11", "2026-05-12"], "planning": []}]);
+    jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": {"neuve": "cddu_spectacle"}, "changements": [{"case": "salarie", "valeur": "MARCHETOT"}]}));
+    jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": carte, "changements": [{"case": "spectacle", "valeur": "objet-256Z00931108"}]}));
+    jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}));
+    jouer(&racine, "valider-engagement", json!({"mois": "2026-05", "engagement": {"salarie": "MARCHETOT", "debut": "2026-05-11", "rang": 0}}));
+    let contrats = json!([{"salarie": "MARCHETOT", "debut": "2026-05-11"}]);
+    let (_, c) = jouer(&racine, "demander-signature", json!({"mois": "2026-05", "contrats": contrats}));
     exactement("demander une signature", &c, &[(Compteur::PaiesCalculees, 0)]);
     au_plus("demander une signature", &c, &[(Compteur::BaremesDecodes, 2)]);
 }

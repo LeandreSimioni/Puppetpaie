@@ -753,15 +753,6 @@ fn json_direct<T: Serialize + ?Sized>(donnees: &T, indent: usize) -> Vec<u8> {
 struct Indente<'a>(serde_json::ser::PrettyFormatter<'a>);
 
 impl serde_json::ser::Formatter for Indente<'_> {
-    fn write_f64<W: ?Sized + std::io::Write>(&mut self, w: &mut W, v: f64) -> std::io::Result<()> {
-        match serde_json::Number::from_f64(v) {
-            Some(n) => w.write_all(nombre_ecrit(&n).as_bytes()),
-            None => w.write_all(b"null"),
-        }
-    }
-    fn write_f32<W: ?Sized + std::io::Write>(&mut self, w: &mut W, v: f32) -> std::io::Result<()> {
-        self.write_f64(w, f64::from(v))
-    }
     fn write_number_str<W: ?Sized + std::io::Write>(&mut self, w: &mut W, t: &str) -> std::io::Result<()> {
         // Le texte du nombre, tel que `nombre_ecrit` l'ecrit : un entier tel quel, un nombre a virgule par `a_virgule`.
         if t.parse::<i64>().is_ok() || t.parse::<u64>().is_ok() {
