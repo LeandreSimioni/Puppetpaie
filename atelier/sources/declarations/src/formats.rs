@@ -445,7 +445,8 @@ pub fn caracteres_refuses(rubrique: RubriqueDeLaNorme, valeur: &str) -> R<Vec<ch
 /// Pourquoi cette valeur ne va pas dans cette version ; `None` si elle va, ou si la version n'a pas de format pour la
 /// rubrique (elle ne la connait pas : elle n'a rien a en redire).
 pub fn mauvaise_en(norme: &Norme, rubrique: RubriqueDeLaNorme, valeur: &str) -> R<Option<String>> {
-    let Some(fmt) = format_en(norme, rubrique)? else { return Ok(None) };
+    let table = table_de(norme)?;
+    let Some(fmt) = table.formats.get(&rubrique) else { return Ok(None) };
     let [mini, maxi] = fmt.longueur;
     let n = valeur.chars().count();
     if !(mini <= n && n <= maxi) {
