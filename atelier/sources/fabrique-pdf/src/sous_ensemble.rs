@@ -287,7 +287,11 @@ fn comprimer_comme_lopdf(s: &mut Stream) -> Result<(), Refus> {
         return Ok(());
     }
     let comprimes = COMPRIMES.get_or_init(Default::default);
-    let deja = comprimes.lock().unwrap_or_else(|e| e.into_inner()).get(&s.content).cloned();
+    let tenus = || match comprimes.lock() {
+        Ok(t) => t,
+        Err(empoisonne) => empoisonne.into_inner(),
+    };
+    let deja = tenus().get(&s.content).cloned();
     let comprime = match deja {
         Some(c) => c,
         None => {
@@ -296,12 +300,12 @@ fn comprimer_comme_lopdf(s: &mut Stream) -> Result<(), Refus> {
             let fait = z.write_all(&s.content).and_then(|()| z.finish());
             let c = fait.map_err(|e| interne(format!("un flux de police ne se comprime pas ({})", e)))?;
             let c = (c.len() + 19 < s.content.len()).then_some(c);
-            let mut tenus = comprimes.lock().unwrap_or_else(|e| e.into_inner());
+            let mut garde = tenus();
             // Une fenetre ouverte longtemps n'en garde qu'une poignee : les plus recents servent.
-            if tenus.len() >= 64 {
-                tenus.clear();
+            if garde.len() >= 64 {
+                garde.clear();
             }
-            tenus.insert(s.content.clone(), c.clone());
+            garde.insert(s.content.clone(), c.clone());
             c
         }
     };
