@@ -222,14 +222,30 @@ pub(crate) fn seule(data: &VueDuMois, i: usize) -> (VueDuMois, usize) {
     (VueDuMois { mois: data.mois, taux_cachet: data.taux_cachet.clone(), engagements }, place)
 }
 
-/// L'etiquette de la carte `carte` de la saisie `lue` (`seule`), sans ses notes.
+/// L'EMPREINTE DE LA SAISIE QUE LIT LA CARTE DE RANG `i` DE `data` (`seule`) : le mois, le taux du cachet du mois, et
+/// l'empreinte de chacune de ses cartes, dans leur ordre ; `cartes` : au rang de chaque carte de `data`, la sienne. Une
+/// lecture de tout le mois prend celle de chaque carte une fois (`empreintes_des_cartes`), et non une fois par carte qui
+/// la lit.
 #[cfg(feature = "ecran")]
-fn etiquette_sans_notes(ctx: &Contexte, commun: &Commun, lue: &VueDuMois, carte: &Carte) -> Etiquette {
+fn saisie_lue(data: &VueDuMois, i: usize, cartes: &[Empreinte]) -> Empreinte {
+    let lues: Vec<&Empreinte> = data.engagements.iter().zip(cartes).enumerate().filter(|(j, (c, _))| *j == i || c.est_validee()).map(|(_, (_, e))| e).collect();
+    empreinte_de(&(data.mois, &data.taux_cachet, lues))
+}
+
+/// L'empreinte de chaque carte de `data`, a son rang (`saisie_lue`).
+#[cfg(feature = "ecran")]
+fn empreintes_des_cartes(data: &VueDuMois) -> Vec<Empreinte> {
+    data.engagements.iter().map(empreinte_de).collect()
+}
+
+/// L'etiquette de la carte `carte`, qui lit la saisie d'empreinte `saisie` (`saisie_lue`), sans ses notes.
+#[cfg(feature = "ecran")]
+fn etiquette_sans_notes(ctx: &Contexte, commun: &Commun, saisie: &Empreinte, carte: &Carte) -> Etiquette {
     let fiche = carte.salarie.as_ref().map(|s| ctx.lu.salaries.fiches.get(s));
     let spectacle = carte.spectacle.as_ref().map(|s| ctx.lu.spectacles.fiches.get(s));
     Etiquette {
         code: commun.code.clone(),
-        saisie: empreinte_de(lue),
+        saisie: saisie.clone(),
         contexte: empreinte_de(&(&commun.configuration, fiche, spectacle)),
         age: empreinte_de(&crate::solde::age(ctx, carte)),
         notes: Vec::new(),
@@ -238,10 +254,13 @@ fn etiquette_sans_notes(ctx: &Contexte, commun: &Commun, lue: &VueDuMois, carte:
 
 #[cfg(feature = "ecran")]
 impl Etiquette {
-    /// Dit-elle vrai pour la carte `carte` de la saisie `lue`, au contexte `ctx` : ses empreintes sont-elles celles
-    /// d'aujourd'hui, et la porte `compagnie` rend-elle a chacune de ses questions la reponse notee ?
-    fn dit_vrai(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, lue: &VueDuMois, carte: &Carte) -> bool {
-        let sans = etiquette_sans_notes(ctx, commun, lue, carte);
+    /// Dit-elle vrai pour la carte `carte`, qui lit la saisie d'empreinte `saisie`, au contexte `ctx` : ses empreintes
+    /// sont-elles celles d'aujourd'hui, et la porte `compagnie` rend-elle a chacune de ses questions la reponse notee ?
+    fn dit_vrai(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, saisie: &Empreinte, carte: &Carte) -> bool {
+        if &self.saisie != saisie {
+            return false;
+        }
+        let sans = etiquette_sans_notes(ctx, commun, saisie, carte);
         sans.code == self.code && sans.saisie == self.saisie && sans.contexte == self.contexte && sans.age == self.age && self.notes.iter().all(|n| compagnie.reponse_a(ctx, &n.question) == n.reponse)
     }
 }
@@ -314,12 +333,13 @@ pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun
     if affiches.is_empty() {
         return Ok(());
     }
+    let cartes = empreintes_des_cartes(data);
     for (i, (rang, carte)) in RangDansLeMois::de_chacun(&data.engagements).enumerate() {
         if carte.est_validee() || paies.get(i).is_some_and(Option::is_some) {
             continue;
         }
-        let (lue, _) = seule(data, i);
-        if let Some(a) = affiches.iter().find(|a| a.est_de(carte) && a.etiquette.dit_vrai(ctx, compagnie, commun, &lue, carte)) {
+        let saisie = saisie_lue(data, i, &cartes);
+        if let Some(a) = affiches.iter().find(|a| a.est_de(carte) && a.etiquette.dit_vrai(ctx, compagnie, commun, &saisie, carte)) {
             if let Some(place) = paies.get_mut(i) {
                 *place = Some(paie_de(ctx, compagnie, data, rang, a)?);
             }
@@ -333,13 +353,17 @@ pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun
 #[cfg(feature = "ecran")]
 pub fn affichees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois) -> Vec<bool> {
     let affiches = lues(&ctx.racine, data.mois);
+    if affiches.is_empty() {
+        return vec![false; data.engagements.len()];
+    }
+    let cartes = empreintes_des_cartes(data);
     data.engagements
         .iter()
         .enumerate()
         .map(|(i, carte)| {
-            !carte.est_validee() && !affiches.is_empty() && {
-                let (lue, _) = seule(data, i);
-                affiches.iter().any(|a| a.est_de(carte) && a.etiquette.dit_vrai(ctx, compagnie, commun, &lue, carte))
+            !carte.est_validee() && {
+                let saisie = saisie_lue(data, i, &cartes);
+                affiches.iter().any(|a| a.est_de(carte) && a.etiquette.dit_vrai(ctx, compagnie, commun, &saisie, carte))
             }
         })
         .collect()
@@ -369,7 +393,8 @@ pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: 
     let rangs: Vec<usize> = (0..data.engagements.len()).filter(|j| *j == i || data.engagements.get(*j).is_some_and(Carte::est_validee)).collect();
     let relues_lue: Vec<Option<Paie>> = rangs.iter().map(|j| if *j == i { None } else { relues.get(*j).cloned().flatten() }).collect();
     let au_mois = ctx.du_mois(data.mois)?;
-    let cle = format!("{:?}", empreinte_de(&(&lue, relues_lue.iter().map(Option::is_some).collect::<Vec<_>>(), au_mois.ce_que_prend_un_calcul())));
+    let saisie = saisie_lue(data, i, &empreintes_des_cartes(data));
+    let cle = format!("{:?}", empreinte_de(&(&saisie, relues_lue.iter().map(Option::is_some).collect::<Vec<_>>(), au_mois.ce_que_prend_un_calcul())));
     let geste = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(SeulesDuGeste::default()))?;
     if let Some(s) = socle::memoire::tenu(&geste.0).get(&cle) {
         return Ok(s.clone());
@@ -389,18 +414,19 @@ pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: 
 pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, relues: &[Option<Paie>]) -> R<()> {
     let avant = lues(&ctx.racine, data.mois);
     let mut apres = Vec::new();
+    let cartes = empreintes_des_cartes(data);
     for (i, carte) in data.engagements.iter().enumerate() {
         if carte.est_validee() {
             continue;
         }
-        let (lue, _) = seule(data, i);
-        if let Some(a) = avant.iter().find(|a| a.est_de(carte) && a.etiquette.dit_vrai(ctx, compagnie, commun, &lue, carte)) {
+        let saisie = saisie_lue(data, i, &cartes);
+        if let Some(a) = avant.iter().find(|a| a.est_de(carte) && a.etiquette.dit_vrai(ctx, compagnie, commun, &saisie, carte)) {
             apres.push(a.clone());
             continue;
         }
         let s = la_carte_seule(ctx, compagnie, data, i, relues)?;
         let (Ok(paie), Some(notes)) = (&s.paie, s.notes.clone()) else { continue };
-        let etiquette = Etiquette { notes, ..etiquette_sans_notes(ctx, commun, &lue, carte) };
+        let etiquette = Etiquette { notes, ..etiquette_sans_notes(ctx, commun, &saisie, carte) };
         apres.push(Affiche { carte: sans_place(carte), etiquette, paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone() });
     }
     let change = apres.len() != avant.len() || apres.iter().zip(&avant).any(|(a, b)| a.carte != b.carte || a.etiquette != b.etiquette);

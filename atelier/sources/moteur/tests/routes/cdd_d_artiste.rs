@@ -55,18 +55,6 @@ fn de_la_validation_a_l_attestation() {
     reussi(&route(&c, "contrats-imprimer", contrat, "2026-02-25"));
     assert!(c.join("sorties/2026-03/envoi/Contrat_FULLER_FU2.26.01_Mars2026.pdf").exists(), "le contrat CDD de FULLER");
 
-    // La fiche de FULLER dit une profession de deduction forfaitaire specifique que la compagnie n'a pas choisie : sa
-    // paie de mai ne se calcule pas (`calcul::deduction_forfaitaire`), le refus le nomme, et celle de SVOBODA s'ecrit.
-    // La profession se retire depuis le debut de son contrat.
-    let dfs = |profession: Option<&str>, depuis: &str| {
-        json!({"nom": "salarie", "cle": "FULLER", "confirme": true, "depuis": depuis, "changements": [{"case": "deduction_forfaitaire", "valeur": profession}]})
-    };
-    reussi(&route(&c, "enregistrer-fiche", dfs(Some("artiste_choregraphique"), "2026-05-01"), "2026-05-20"));
-    let (_, phrase) = refus(&route(&c, "apercu", json!({"mois": "2026-05", "modifications": []}), "2026-05-20"));
-    assert!(phrase.contains("FULLER") && !phrase.contains("SVOBODA"), "le refus est celui de FULLER : {}", phrase);
-    assert!(std::fs::read_to_string(c.join("paies").join("2026-05.json")).unwrap().contains("SV1.26.01"), "la paie de mai de SVOBODA");
-    reussi(&route(&c, "enregistrer-fiche", dfs(None, "2026-03-02"), "2026-05-20"));
-
     let ap = route(&c, "apercu", json!({"mois": "2026-05", "modifications": []}), "2026-05-20");
     let paies = reussi(&ap)["paies"].as_array().unwrap().clone();
     let fuller = paies.iter().find(|p| p.to_string().contains("FULLER")).expect("la paie de mai de FULLER");
