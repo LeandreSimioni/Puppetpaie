@@ -527,7 +527,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let compagnie = || variables_de_la_compagnie(&ctx.lu);
     match porte.route {
         Route::Saisie => en_json(saisie(ctx, &compagnie(), charge.lire::<ChargeMois>()?.mois)?),
-        Route::Apercu => en_json(apercu(ctx, &compagnie(), charge.lire()?)?),
+        Route::Apercu => en_json(apercu(ctx, &compagnie(), charge.lire()?, Rendues::Toutes)?),
         Route::ContratsEnCours => en_json(contrats_en_cours_route(ctx, charge.lire::<ChargeMois>()?.mois)?),
         Route::ContratsPasses => en_json(contrats_passes_route(ctx, &compagnie(), charge.lire()?)?),
         Route::EnregistrerSaisie => en_json(enregistrer_saisie(ctx, &compagnie(), charge.lire()?)?),
@@ -1419,10 +1419,11 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
 }
 
 /// LE MOIS `ecran` OU VIT LA CARTE `id` QU'ON VIENT D'ECRIRE, tel que l'ecran le montre (`apercu`, sans modification en
-/// cours), et ce qui manque a la carte pour se calculer, lu sur sa paie a completer : sa paie ne se calcule qu'une fois.
+/// cours) : ses chiffres, et cette seule carte avec sa paie (`Rendues::Seule`, les autres n'ont pas change) ; et ce qui
+/// manque a la carte pour se calculer, lu sur sa paie a completer : sa paie ne se calcule qu'une fois.
 /// L'apercu qui refuse se lit a sa place, et la carte n'y a rien a completer.
 fn le_mois_de_la_carte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, ecran: Mois, id: &Identite) -> (crate::enveloppe::Reponse, Option<ACompleter>) {
-    let lu = apercu(ctx, compagnie, ChargeApercu { mois: ecran, modifications: None });
+    let lu = apercu(ctx, compagnie, ChargeApercu { mois: ecran, modifications: None }, Rendues::Seule(id));
     let a_completer = match &lu {
         Ok(a) => a.paies.iter().find(|p| p.engagement == *id).and_then(|p| match &p.paie {
             PaieVue::ACompleter(x) => Some(x.a_completer.clone()),
@@ -3969,7 +3970,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Iden
     // nets, son brut et son cout employeur.
     let net_a_payer = p.net_a_payer + engagement::rappel::RappelCotise::net_a_payer_de(&p.rappels);
     let net_imposable = p.net_imposable + engagement::rappel::RappelCotise::net_imposable_de(&p.rappels);
-    let net_paye = p.pas.as_ref().map(|v| (net_a_payer - v.prelevement).au_centime());
+    let chiffres = Chiffres::de(p)?;
     // LA LIGNE DU CONTRAT, SOUS SES LIGNES DE PAIE, la seule ou la carte dit ce qu'elle a compris : ses bornes et ses
     // jours travailles (`bornes_dites`), la periode payee d'un contrat a cheval, ce que le mois paye, en total
     // (« 3 cachets + 6 h », `Paie::paye_en_bref`), son numero de contrat et son bulletin ; puis ce qu'il fait par rapport
@@ -4104,14 +4105,11 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Iden
             .collect(),
         jours: e.jours,
         lieu,
-        brut: (p.brut + p.rappels.iter().map(|r| r.brut).sum::<Montant>()).au_centime(),
+        brut: chiffres.brut,
         net_a_payer: net_a_payer.au_centime(),
-        // CE QUE LA COMPAGNIE VIRE : la somme effectivement recue par le salarie (C. trav. R. 3243-1, 10°,
-        // `atelier/reference/sources/code-du-travail/articles-20261029.md`), le « MONTANT NET À PAYER » du bulletin :
-        // le net a payer moins l'impot preleve a la source.
-        net_paye,
+        net_paye: chiffres.net_paye,
         net_imposable: net_imposable.au_centime(),
-        cout_employeur: (p.cout_employeur + p.rappels.iter().map(|r| r.cout_employeur).sum::<Montant>()).au_centime(),
+        cout_employeur: chiffres.cout_employeur,
         se_visent: MontantsQuiSeVisent::de(engagement::viser::la_carte_se_vise(ctx.lu.catalogues()?, brut, data.mois)?),
         avertissements: p.avertissements.iter().filter(|a| !a.info).map(AvisVu::de).collect(),
         informations: p.avertissements.iter().filter(|a| a.info).map(AvisVu::de).collect(),
@@ -4361,15 +4359,66 @@ struct Trois {
     engagements: usize,
 }
 
-/// Le net paye de `vues` : leur somme, quand chacun est connu ; vide sinon.
-fn net_paye_de<'a>(vues: impl Iterator<Item = &'a VuePaie>) -> Option<Montant> {
-    vues.map(|v| v.net_paye).sum::<Option<Montant>>().map(Montant::au_centime)
+/// LES CHIFFRES D'UNE PAIE QUE LE MOIS SOMME (`Trois`), tires d'elle seule : son salarie, son brut, son net paye, son
+/// cout employeur. Les rappels de salaire verses avec la paie y comptent (`engagement::rappel::RappelCotise`), comme au
+/// bulletin. La vue d'une paie (`vue_paie`) les montre tels quels.
+struct Chiffres {
+    salarie: SalarieVu,
+    /// Le nom du salarie tel que la colonne « Le mois » l'ecrit.
+    nom: String,
+    brut: Montant,
+    /// CE QUE LA COMPAGNIE VIRE : la somme effectivement recue par le salarie (C. trav. R. 3243-1, 10°,
+    /// `atelier/reference/sources/code-du-travail/articles-20261029.md`), le « MONTANT NET À PAYER » du bulletin : le net
+    /// a payer moins l'impot preleve a la source. Une paie que rien n'a encore validee n'en a pas (`Paie::pas`) : vide.
+    net_paye: Option<Montant>,
+    cout_employeur: Montant,
+}
+
+impl Chiffres {
+    fn de(p: &Paie) -> R<Chiffres> {
+        let net_a_payer = p.net_a_payer + engagement::rappel::RappelCotise::net_a_payer_de(&p.rappels);
+        Ok(Chiffres {
+            salarie: salarie_vu(&p.salarie)?,
+            nom: super::nom_a_l_ecran(&p.salarie, &p.salarie.id),
+            brut: (p.brut + p.rappels.iter().map(|r| r.brut).sum::<Montant>()).au_centime(),
+            net_paye: p.pas.as_ref().map(|v| (net_a_payer - v.prelevement).au_centime()),
+            cout_employeur: (p.cout_employeur + p.rappels.iter().map(|r| r.cout_employeur).sum::<Montant>()).au_centime(),
+        })
+    }
+
+    /// Ceux qu'une vue montre deja (un versement de rappels, `vue_du_versement`) ; `nom` : celui de son salarie.
+    fn de_la_vue(v: &VuePaie, nom: String) -> Chiffres {
+        Chiffres { salarie: v.salarie.clone(), nom, brut: v.brut, net_paye: v.net_paye, cout_employeur: v.cout_employeur }
+    }
+}
+
+/// LES CARTES QUE L'APERCU REND, chacune avec sa carte et sa paie (`PaieDeLApercu`) : toutes (le mois qu'on lit), ou la
+/// seule qu'un geste vient d'ecrire (`enregistrer-saisie` : une touche ne redessine que sa carte). Les chiffres du mois
+/// (`Chiffres`, `Trois`) comptent toujours chaque paie.
+#[derive(Clone, Copy)]
+enum Rendues<'a> {
+    Toutes,
+    Seule(&'a Identite),
+}
+
+impl Rendues<'_> {
+    fn rend(self, id: &Identite) -> bool {
+        match self {
+            Rendues::Toutes => true,
+            Rendues::Seule(seule) => seule == id,
+        }
+    }
+}
+
+/// Le net paye de `chiffres` : leur somme, quand chacun est connu ; vide sinon.
+fn net_paye_de<'a>(chiffres: impl Iterator<Item = &'a Chiffres>) -> Option<Montant> {
+    chiffres.map(|c| c.net_paye).sum::<Option<Montant>>().map(Montant::au_centime)
 }
 
 impl Trois {
-    fn de(vues: &[&VuePaie]) -> Trois {
-        let somme = |f: fn(&VuePaie) -> Montant| vues.iter().fold(Montant::ZERO, |t, v| t + f(v)).au_centime();
-        Trois { net_paye: net_paye_de(vues.iter().copied()), brut: somme(|v| v.brut), cout_employeur: somme(|v| v.cout_employeur), engagements: vues.len() }
+    fn de(chiffres: &[&Chiffres]) -> Trois {
+        let somme = |f: fn(&Chiffres) -> Montant| chiffres.iter().fold(Montant::ZERO, |t, c| t + f(c)).au_centime();
+        Trois { net_paye: net_paye_de(chiffres.iter().copied()), brut: somme(|c| c.brut), cout_employeur: somme(|c| c.cout_employeur), engagements: chiffres.len() }
     }
 }
 
@@ -4460,10 +4509,14 @@ struct Calcul {
     phrase_du_mois: Option<String>,
     mois: Mois,
     libelle: String,
-    paies: Vec<PaieVue>,
+    /// Au rang de chaque carte, sa paie vue ; vide pour une carte que l'apercu ne rend pas (`Rendues`).
+    paies: Vec<Option<PaieVue>>,
+    /// Les cartes a completer, rendues ou non : elles ne comptent pas dans les chiffres (`phrase_du_mois`).
+    a_completer: usize,
     total_cout: Montant,
-    /// Vide tant qu'un net paye du mois ne l'est (`VuePaie::net_paye`).
+    /// Vide tant qu'un net paye du mois ne l'est (`Chiffres::net_paye`).
     total_net: Option<Montant>,
+    /// Au rang de chaque carte, ses trois nombres ; vide pour une carte a completer.
     blocs: Vec<Option<Trois>>,
     par_salarie: Vec<ParSalarie>,
     avertissements: Vec<AvisVu>,
@@ -4507,7 +4560,7 @@ struct Apercu {
 /// calculent, et chacun de ceux-la tient sa place dans `paies` avec ce qui lui manque (`a_completer`), sans montant ;
 /// la carte qui en porte un n'a pas de total. Une saisie dont aucun refus ne se rapporte a un engagement refuse. Un mois
 /// dont le bareme livre n'a pas de valeur (`droit::contexte::SansValeur`) se montre : chaque carte le dit.
-fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercu) -> R<Apercu> {
+fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercu, rendues: Rendues) -> R<Apercu> {
     // Les versements de rappels de contrats finis suivent les engagements a l'ecran (`engagement::etats::cartes_de_l_ecran`)
     // : les modifications en cours de chacun s'appliquent a sa carte.
     let (objets, versements, mut ids_ecran) = engagement::etats::cartes_de_l_ecran(ctx, c.mois)?;
@@ -4518,10 +4571,16 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercu) -
     // Ce qui n'est pas valide ne se paie pas : les virements se preparent des qu'un engagement du mois l'est.
     let un_valide = data.engagements.iter().any(|e| e.est_validee()) || versements.iter().any(|v| v.versement.valide.is_some());
     let gestes = if un_valide { vec![crate::archives::geste_des_virements(c.mois)] } else { Vec::new() };
-    let mut r = apercu_des_paies(ctx, compagnie, &data, &identites)?;
+    let mut r = apercu_des_paies(ctx, compagnie, &data, &identites, rendues)?;
+    // Chaque carte du mois compte, rendue ou non : la phrase du mois les nomme toutes.
+    let toutes = r.paies.len() + versements.len();
     let mut paies = Vec::new();
-    for ((paie, engagement), brouillon) in std::mem::take(&mut r.paies).into_iter().zip(identites).zip(appliquees) {
-        paies.push(PaieDeLApercu { paie, engagement, brouillon });
+    let mut blocs = Vec::new();
+    for (((paie, bloc), engagement), brouillon) in std::mem::take(&mut r.paies).into_iter().zip(std::mem::take(&mut r.blocs)).zip(identites).zip(appliquees) {
+        if let Some(paie) = paie {
+            paies.push(PaieDeLApercu { paie, engagement, brouillon });
+            blocs.push(bloc);
+        }
     }
     let dans_les_paies = engagement::proposees::RubriquesDesPaies::lire(&ctx.racine)?;
     for (v, id) in versements.iter().zip(ids_versements) {
@@ -4535,16 +4594,18 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercu) -
             None => (v.carte.clone(), None),
         };
         let paie = vue_du_versement(ctx, compagnie, c.mois, v, &carte, &dans_les_paies)?;
-        compter_le_versement(ctx, &mut r, &paie);
-        paies.push(PaieDeLApercu { paie, engagement: id, brouillon });
+        let bloc = compter_le_versement(ctx, &mut r, &paie);
+        if rendues.rend(&id) {
+            paies.push(PaieDeLApercu { paie, engagement: id, brouillon });
+            blocs.push(bloc);
+        }
     }
     if !versements.is_empty() {
-        let a_completer = paies.iter().filter(|p| matches!(p.paie, PaieVue::ACompleter(_))).count();
-        r.phrase_du_mois = phrase_des_cartes(a_completer, r.par_salarie.is_empty());
+        r.phrase_du_mois = phrase_des_cartes(r.a_completer, r.par_salarie.is_empty());
     }
     let phrase = match &r.phrase_du_mois {
         Some(p) => socle::phrase!("{}", p),
-        None => socle::phrase!("{} : {}.", r.libelle, socle::ecran::compte(paies.len(), "paie", "paies")),
+        None => socle::phrase!("{} : {}.", r.libelle, socle::ecran::compte(toutes, "paie", "paies")),
     };
     let mut phrases: Vec<String> = Vec::new();
     for t in r.avertissements.iter().chain(r.informations.iter()).map(|a| &a.texte).chain(paies.iter().flat_map(|p| p.paie.textes())) {
@@ -4562,7 +4623,7 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercu) -
         total_net: r.total_net,
         total_net_dit: "Net à virer",
         total_cout_dit: "Coût employeur",
-        blocs: r.blocs,
+        blocs,
         par_salarie: r.par_salarie,
         gestes,
         avertissements: r.avertissements,
@@ -4574,40 +4635,41 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercu) -
 /// LE VERSEMENT DE RAPPELS `paie` COMPTE DANS LES NOMBRES DU MOIS `r`, comme une carte (`apercu_de`) : son cout et son
 /// net dans les totaux, ses trois nombres en bloc et dans la colonne de son salarie, ses avis ; a completer, il n'a pas
 /// de total.
-fn compter_le_versement(ctx: &Contexte, r: &mut Calcul, paie: &PaieVue) {
+/// Rend ses trois nombres (`blocs`), vides s'il est a completer.
+fn compter_le_versement(ctx: &Contexte, r: &mut Calcul, paie: &PaieVue) -> Option<Trois> {
     let PaieVue::Calculee(v) = paie else {
-        r.blocs.push(None);
-        return;
+        r.a_completer += 1;
+        return None;
     };
-    r.total_cout = (r.total_cout + v.cout_employeur).au_centime();
-    r.total_net = r.total_net.zip(v.net_paye).map(|(a, b)| (a + b).au_centime());
-    r.blocs.push(Some(Trois::de(&[v])));
+    let nom = match ctx.salaries.get(&v.salarie.cle) {
+        Some(f) => super::nom_a_l_ecran(f, &v.salarie.cle),
+        None => v.salarie.cle.to_string(),
+    };
+    let c = Chiffres::de_la_vue(v, nom);
+    r.total_cout = (r.total_cout + c.cout_employeur).au_centime();
+    r.total_net = r.total_net.zip(c.net_paye).map(|(a, b)| (a + b).au_centime());
     r.avertissements.extend(v.avertissements.iter().cloned());
     r.informations.extend(v.informations.iter().cloned());
     let ajoute = |t: &Trois| Trois {
-        net_paye: t.net_paye.zip(v.net_paye).map(|(a, b)| (a + b).au_centime()),
-        brut: (t.brut + v.brut).au_centime(),
-        cout_employeur: (t.cout_employeur + v.cout_employeur).au_centime(),
+        net_paye: t.net_paye.zip(c.net_paye).map(|(a, b)| (a + b).au_centime()),
+        brut: (t.brut + c.brut).au_centime(),
+        cout_employeur: (t.cout_employeur + c.cout_employeur).au_centime(),
         engagements: t.engagements + 1,
     };
-    let trois = match r.par_salarie.iter().position(|s| s.salarie.cle == v.salarie.cle) {
+    let trois = match r.par_salarie.iter().position(|s| s.salarie.cle == c.salarie.cle) {
         Some(i) => {
             let s = &mut r.par_salarie[i];
             s.trois = ajoute(&s.trois);
             s
         }
         None => {
-            let nom = match ctx.salaries.get(&v.salarie.cle) {
-                Some(f) => super::nom_a_l_ecran(f, &v.salarie.cle),
-                None => v.salarie.cle.to_string(),
-            };
-            r.par_salarie.push(ParSalarie { trois: Trois::de(&[v]), salarie: v.salarie.clone(), nom, engagements_dit: String::new(), survol_dit: String::new() });
-            let Some(s) = r.par_salarie.last_mut() else { return };
-            s
+            r.par_salarie.push(ParSalarie { trois: Trois::de(&[&c]), salarie: c.salarie.clone(), nom: c.nom.clone(), engagements_dit: String::new(), survol_dit: String::new() });
+            r.par_salarie.last_mut()?
         }
     };
     trois.engagements_dit = socle::ecran::compte(trois.trois.engagements, "engagement", "engagements");
     trois.survol_dit = format!("coût employeur {} · brut {}", socle::texte::euros(trois.trois.cout_employeur), socle::texte::euros(trois.trois.brut));
+    Some(Trois::de(&[&c]))
 }
 
 /// « Nom Prenom », de ce que la fiche dit ; rien quand elle ne dit ni l'un ni l'autre.
@@ -4656,11 +4718,11 @@ fn dire_l_entree(ctx: &Contexte, mois: Mois, brut: &SaisieCarte, v: &mut VuePaie
 }
 
 /// Les paies de l'apercu de `data`, une par engagement, dans son ordre ; `ids` : l'identite de chacun, au meme rang.
-fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, ids: &[Identite]) -> R<Calcul> {
+fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, ids: &[Identite], rendues: Rendues) -> R<Calcul> {
     let lignes = &lignes_preremplies(ctx, data);
     // Combien de lignes des paies de la compagnie portent chaque rubrique, lu une fois pour toutes les cartes.
     let dans_les_paies = &engagement::proposees::RubriquesDesPaies::lire(&ctx.racine)?;
-    let refus = match apercu_de(ctx, compagnie, data, ids, lignes, dans_les_paies) {
+    let refus = match apercu_de(ctx, compagnie, data, ids, lignes, dans_les_paies, rendues) {
         Ok(c) => return Ok(c),
         Err(refus) => refus,
     };
@@ -4678,7 +4740,7 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
     let tous = &data.engagements;
     let complete = VueDuMois { engagements: tous.iter().zip(&manques).filter(|(_, m)| m.is_none()).map(|(e, _)| e.clone()).collect(), ..data.clone() };
     let ids_complets: Vec<Identite> = ids.iter().zip(&manques).filter(|(_, m)| m.is_none()).map(|(id, _)| id.clone()).collect();
-    let mut r = apercu_de(ctx, compagnie, &complete, &ids_complets, lignes, dans_les_paies)?;
+    let mut r = apercu_de(ctx, compagnie, &complete, &ids_complets, lignes, dans_les_paies, rendues)?;
     let regles = ctx.lu.regles()?;
     let mut calculees = std::mem::take(&mut r.paies).into_iter();
     let mut calcules = std::mem::take(&mut r.blocs).into_iter();
@@ -4690,6 +4752,13 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                 r.blocs.push(calcules.next().flatten());
             }
             Some(m) => {
+                // Une carte a completer n'a pas de total.
+                r.a_completer += 1;
+                r.blocs.push(None);
+                if !rendues.rend(id) {
+                    r.paies.push(None);
+                    continue;
+                }
                 let rupture = rupture_en_saisie(ctx, e, id, mois);
                 // Rien ne pre-remplit le jour du versement tant que la paie ne se calcule pas : le debut est celui que
                 // ses jours coches disent ; le metier, celui de la fiche du salarie qu'elle nomme.
@@ -4707,7 +4776,7 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                 dernier_contrat_illisible(ctx, mois, id, e, &mut ne_se_preremplit)?;
                 let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, ne_se_preremplit, paie: None };
                 let carte = carte_rendue(ctx, tous, rang, mois, sait)?;
-                r.paies.push(PaieVue::ACompleter(PaieACompleter {
+                r.paies.push(Some(PaieVue::ACompleter(PaieACompleter {
                     carte,
                     a_completer: ACompleter::de(m)?,
                     salarie: CleEcrite { cle: e.salarie.clone() },
@@ -4732,26 +4801,19 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                                 .filter_map(move |(case, aide)| Some(CaseDeFrais { ligne, case, libelle: libelle_de_case(case)?, aide }))
                         })
                         .collect(),
-                }));
-                // Une carte a completer n'a pas de total.
-                r.blocs.push(None);
+                })));
             }
         }
     }
     r.phrase_du_mois = match sans_valeur {
         Some(refus) => Some(refus.phrase),
-        None => phrase_du_mois(&r.paies, r.par_salarie.is_empty()),
+        None => phrase_des_cartes(r.a_completer, r.par_salarie.is_empty()),
     };
     Ok(r)
 }
 
-/// CE QUE LES CHIFFRES DU MOIS NE COMPTENT PAS, en une phrase sous eux (`None` : rien) : un engagement a completer ne
-/// se calcule pas, mais il est la ; un mois sans aucun engagement se dit aussi.
-fn phrase_du_mois(paies: &[PaieVue], aucun_chiffre: bool) -> Option<String> {
-    phrase_des_cartes(paies.iter().filter(|v| matches!(v, PaieVue::ACompleter(_))).count(), aucun_chiffre)
-}
-
-/// `phrase_du_mois`, de `attendent` cartes a completer.
+/// CE QUE LES CHIFFRES DU MOIS NE COMPTENT PAS, en une phrase sous eux (`None` : rien), de `attendent` cartes a
+/// completer : un engagement a completer ne se calcule pas, mais il est la ; un mois sans aucun engagement se dit aussi.
 fn phrase_des_cartes(attendent: usize, aucun_chiffre: bool) -> Option<String> {
     match (attendent, aucun_chiffre) {
         (0, true) => Some("Aucun engagement ce mois-ci.".to_string()),
@@ -4763,7 +4825,7 @@ fn phrase_des_cartes(attendent: usize, aucun_chiffre: bool) -> Option<String> {
 
 /// L'apercu de la saisie `data` : chaque engagement se calcule. `lignes` : ce qu'une ligne neuve prend
 /// (`lignes_preremplies`, de la saisie entiere).
-fn apercu_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, ids: &[Identite], lignes: &R<LignesPreremplies>, dans_les_paies: &engagement::proposees::RubriquesDesPaies) -> R<Calcul> {
+fn apercu_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, ids: &[Identite], lignes: &R<LignesPreremplies>, dans_les_paies: &engagement::proposees::RubriquesDesPaies, rendues: Rendues) -> R<Calcul> {
     let mois = data.mois;
     let lu = data.mois;
     let mut paies = paies_de_l_ecran(ctx, compagnie, data, mois)?;
@@ -4772,58 +4834,65 @@ fn apercu_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     // Chaque paie de l'apercu est celle d'une carte de la saisie, au meme rang.
     let carte = |i: usize| tous.get(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas sa carte."));
     let id = |i: RangDansLeMois| i.dans(ids).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas son identité."));
+    // LES CHIFFRES DE CHAQUE PAIE, et la vue de celles que l'apercu rend (`Rendues`).
+    let mut chiffres = Vec::new();
     let mut vues = Vec::new();
     for (i, p) in RangDansLeMois::de_chacun(&paies) {
-        vues.push(vue_paie(ctx, p, i, id(i)?, data, lignes, dans_les_paies)?);
+        chiffres.push(Chiffres::de(p)?);
+        let id = id(i)?;
+        vues.push(if rendues.rend(id) { Some(vue_paie(ctx, p, i, id, data, lignes, dans_les_paies)?) } else { None });
     }
     // LES CONSEILS DE SAISIE : au plus un par carte, quand l'option de la compagnie est cochee, pour un
     // engagement en saisie seulement. Ils ne vivent qu'ici, dans la vue de l'ecran : ni dans les avertissements de la
     // paie, ni au bulletin, ni a `produire`.
-    for (i, (v, c)) in vues.iter_mut().zip(crate::gestes::conseils::de_saisie(ctx, compagnie, &paies)?).enumerate() {
-        if !tous.get(i).is_some_and(SaisieCarte::est_validee) {
-            v.conseil = c;
+    if vues.iter().any(Option::is_some) {
+        for (i, (v, c)) in vues.iter_mut().zip(crate::gestes::conseils::de_saisie(ctx, compagnie, &paies)?).enumerate() {
+            if let Some(v) = v.as_mut().filter(|_| !tous.get(i).is_some_and(SaisieCarte::est_validee)) {
+                v.conseil = c;
+            }
         }
     }
     for (i, v) in vues.iter_mut().enumerate() {
-        dire_l_entree(ctx, mois, carte(i)?, v)?;
+        if let Some(v) = v {
+            dire_l_entree(ctx, mois, carte(i)?, v)?;
+        }
     }
-    let total_cout = vues.iter().fold(Montant::ZERO, |t, v| t + v.cout_employeur).au_centime();
-    let total_net = net_paye_de(vues.iter());
+    let total_cout = chiffres.iter().fold(Montant::ZERO, |t, c| t + c.cout_employeur).au_centime();
+    let total_net = net_paye_de(chiffres.iter());
     // LES TROIS NOMBRES, sommes ici : par carte (une carte, un engagement) et par salarie (la colonne « Le mois »).
-    let blocs = vues.iter().map(|v| Some(Trois::de(&[v]))).collect();
-    let mut salaries: Vec<(String, String, Vec<&VuePaie>)> = Vec::new();
-    for (v, p) in vues.iter().zip(&paies) {
-        let cle = v.salarie.cle.to_string();
-        match salaries.iter_mut().find(|(c, _, _)| *c == cle) {
-            Some((_, _, vs)) => vs.push(v),
-            None => salaries.push((cle, super::nom_a_l_ecran(&p.salarie, &p.salarie.id), vec![v])),
+    let blocs = chiffres.iter().map(|c| Some(Trois::de(&[c]))).collect();
+    let mut salaries: Vec<Vec<&Chiffres>> = Vec::new();
+    for c in &chiffres {
+        match salaries.iter_mut().find(|cs| cs[0].salarie.cle == c.salarie.cle) {
+            Some(cs) => cs.push(c),
+            None => salaries.push(vec![c]),
         }
     }
     let par_salarie = salaries
         .iter()
-        .map(|(_, nom, vs)| {
-            let trois = Trois::de(vs);
+        .map(|cs| {
+            let trois = Trois::de(cs);
             ParSalarie {
-                engagements_dit: socle::ecran::compte(vs.len(), "engagement", "engagements"),
+                engagements_dit: socle::ecran::compte(cs.len(), "engagement", "engagements"),
                 survol_dit: format!("coût employeur {} · brut {}", socle::texte::euros(trois.cout_employeur), socle::texte::euros(trois.brut)),
-                salarie: vs[0].salarie.clone(),
-                nom: nom.clone(),
+                salarie: cs[0].salarie.clone(),
+                nom: cs[0].nom.clone(),
                 trois,
             }
         })
         .collect::<Vec<_>>();
     let mut avertissements: Vec<AvisVu> = archives_employees(&paies)?.into_iter().map(AvisVu::phrase).collect();
     let mut informations = Vec::new();
-    for v in &vues {
+    for v in vues.iter().flatten() {
         avertissements.extend(v.avertissements.iter().cloned());
         informations.extend(v.informations.iter().cloned());
     }
-    let paies: Vec<PaieVue> = vues.into_iter().map(|v| PaieVue::Calculee(Box::new(v))).collect();
     Ok(Calcul {
-        phrase_du_mois: phrase_du_mois(&paies, par_salarie.is_empty()),
+        phrase_du_mois: phrase_des_cartes(0, par_salarie.is_empty()),
         mois: lu,
         libelle: lu.libelle(socle::mois::Graphie::TitreAccentue),
-        paies,
+        paies: vues.into_iter().map(|v| v.map(|v| PaieVue::Calculee(Box::new(v)))).collect(),
+        a_completer: 0,
         total_cout,
         total_net,
         blocs,

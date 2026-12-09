@@ -478,7 +478,7 @@ async function changer(div, changements) {
   noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
   redessinerSousLeCurseur(div);
   // Le mois tel que la route l'a écrit (`apercu`) : le net de la carte et les nombres du mois se montrent de sa réponse.
-  await calculerApercu(r.apercu);
+  await calculerApercu(r.apercu, true);
   // Une carte qui naît compte dans l'historique des mois.
   if (neuve) relireLEtat();
   // Les étapes, l'état de chaque engagement et les imprévus suivent, sans retenir la carte.
@@ -617,10 +617,12 @@ function peindreLesMontants(div) {
  *  ne retient rien en cours : la carte se redessine. */
 const onYTape = (div) => div.contains(document.activeElement) && document.activeElement.type !== "checkbox";
 
-/** Ce que l'aperçu rend pour chaque carte : la paie de son identité (une carte jamais écrite n'en a pas). */
-function poserLesPaies(a) {
+/** Ce que l'aperçu rend pour chaque carte : la paie de son identité (une carte jamais écrite n'en a pas). `seule` : la
+ *  réponse d'une écriture, qui ne rend que la carte écrite ; les autres n'ont pas changé et restent telles qu'elles sont. */
+function poserLesPaies(a, seule = false) {
   document.querySelectorAll("#engagements .engagement").forEach((div) => {
     const p = div.dataset.engagement ? a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement) : null;
+    if (seule && !p) return;
     const avant = div._paie;
     div._paie = p || null;
     // Sa paie rendue, ce que la route disait de ses cases avant elle (`ouvertes`) ne vaut plus : la carte se redessine.

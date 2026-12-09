@@ -164,23 +164,33 @@ const HORS_DU_CALCUL: [&str; 4] = ["salaries.json", "spectacles.json", "echeanci
 #[cfg(feature = "ecran")]
 impl Commun {
     /// Celui du moteur `code` sur la compagnie de `ctx` : le contenu de chaque fichier de sa configuration
-    /// (`config/`, hors des sauvegardes, des fichiers caches et de `HORS_DU_CALCUL`).
-    pub fn de(ctx: &Contexte, code: &str) -> R<Commun> {
+    /// (`config/`, hors des sauvegardes, des fichiers caches et de `HORS_DU_CALCUL`), hache tel qu'il est ecrit : son
+    /// nom, sa longueur et ses octets. UNE FOIS PAR GESTE (`socle::forme::une_fois_par_geste`) : chaque etiquette du geste
+    /// le prend ; ce que le geste ecrit dans la configuration le defait.
+    pub fn de(ctx: &Contexte, code: &str) -> R<Arc<Commun>> {
         let dossier = ctx.racine.join(socle::fichiers::CONFIG.texte());
-        let mut lus: Vec<(String, Vec<u8>)> = Vec::new();
-        // Sans dossier de configuration, aucun fichier n'est lu : l'empreinte est celle d'une liste vide.
-        let chemins = socle::fichiers::lister(&dossier)?;
-        for chemin in chemins.iter().flatten() {
-            // Un nom qui n'est pas de l'UTF-8 n'est pas un `.json` de la configuration.
-            let Some(nom) = chemin.file_name().and_then(|n| n.to_str()) else { continue };
-            if !chemin.is_file() || nom.starts_with('.') || !nom.ends_with(".json") || HORS_DU_CALCUL.contains(&nom) {
-                continue;
+        socle::forme::une_fois_par_geste(&dossier, || {
+            let mut lus: Vec<(String, Vec<u8>)> = Vec::new();
+            // Sans dossier de configuration, aucun fichier n'est lu : l'empreinte est celle d'une liste vide.
+            let chemins = socle::fichiers::lister(&dossier)?;
+            for chemin in chemins.iter().flatten() {
+                // Un nom qui n'est pas de l'UTF-8 n'est pas un `.json` de la configuration.
+                let Some(nom) = chemin.file_name().and_then(|n| n.to_str()) else { continue };
+                if !chemin.is_file() || nom.starts_with('.') || !nom.ends_with(".json") || HORS_DU_CALCUL.contains(&nom) {
+                    continue;
+                }
+                let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(chemin, &e))?;
+                lus.push((nom.to_string(), octets));
             }
-            let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(chemin, &e))?;
-            lus.push((nom.to_string(), octets));
-        }
-        lus.sort();
-        Ok(Commun { code: code.to_string(), configuration: empreinte_de(&lus) })
+            lus.sort();
+            let mut h = <sha2::Sha256 as sha2::Digest>::new();
+            for (nom, octets) in &lus {
+                for morceau in [nom.as_bytes(), &(nom.len() as u64).to_le_bytes(), &(octets.len() as u64).to_le_bytes(), octets] {
+                    sha2::Digest::update(&mut h, morceau);
+                }
+            }
+            Ok(Commun { code: code.to_string(), configuration: Empreinte::du_hachage(h) })
+        })
     }
 }
 
