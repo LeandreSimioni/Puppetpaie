@@ -1653,33 +1653,30 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaComp
         Ok(commun) => engagement::affiches::affichees(ctx, compagnie, &commun, data),
         Err(_) => vec![false; tous.len()],
     };
-    let sans_les_affichees = VueDuMois { engagements: tous.iter().zip(&affichees).filter(|(_, a)| !**a).map(|(e, _)| e.clone()).collect(), ..data.clone() };
-    // Le refus de la saisie entiere ; la suite le refait engagement par engagement, et chacun dit le sien a son rang.
-    let refus_d_ensemble = || -> Option<Echec> {
-        match engagement::pour_l_ecran(ctx, compagnie, &sans_les_affichees, &[]) {
-            Ok(_) => None,
-            Err(m) => Some(m),
-        }
-    };
-    if valides.iter().all(Option::is_none) && (sans_les_affichees.engagements.iter().all(SaisieCarte::est_validee) || refus_d_ensemble().is_none()) {
-        return vec![None; tous.len()];
-    }
-    let mut gardes: Vec<SaisieCarte> = Vec::new();
+    // Chaque autre carte en saisie manque de ce que son calcul refuse : le calcul de la carte seule avec les cartes
+    // validees qui ne manquent de rien (`engagement::affiches::la_carte_seule`), celui que l'ecran montre. Ce qui
+    // empeche de lire les paies ecrites manque a chacune.
+    let gardes: Vec<usize> = (0..tous.len()).filter(|j| !tous[*j].est_validee() || valides[*j].is_none()).collect();
+    let lue = VueDuMois { engagements: gardes.iter().map(|j| tous[*j].clone()).collect(), ..data.clone() };
+    let relues = if tous.iter().zip(&affichees).all(|(e, a)| e.est_validee() || *a) { Ok(Vec::new()) } else { paies_ecrites(ctx, compagnie, &lue, mois) };
     let mut manques = Vec::new();
-    for ((e, manque), affichee) in tous.iter().zip(valides).zip(affichees) {
-        if affichee {
-            manques.push(None);
-            continue;
-        }
+    for (j, (e, manque)) in tous.iter().zip(valides).enumerate() {
         if e.est_validee() {
-            if manque.is_none() {
-                gardes.push(e.clone());
-            }
             manques.push(manque);
             continue;
         }
-        let essai = VueDuMois { engagements: gardes.iter().cloned().chain(std::iter::once(e.clone())).collect(), ..data.clone() };
-        manques.push(engagement::pour_l_ecran(ctx, compagnie, &essai, &[]).err());
+        if affichees[j] {
+            manques.push(None);
+            continue;
+        }
+        let rang = gardes.partition_point(|g| *g < j);
+        manques.push(match &relues {
+            Ok(relues) => match engagement::affiches::la_carte_seule(ctx, compagnie, &lue, rang, relues) {
+                Ok(s) => s.paie.as_ref().err().cloned(),
+                Err(m) => Some(m),
+            },
+            Err(m) => Some(m.clone()),
+        });
     }
     manques
 }
@@ -1923,10 +1920,23 @@ pub(crate) fn qui_de_la_carte(ctx: &Contexte, c: &SaisieCarte) -> String {
 /// L'ecran rend chaque engagement valide tel que le moteur le lui a montre (`valide` pose) : il retrouve le sien, sur le
 /// disque, par son salarie et son numero de contrat (ecrit a la validation).
 pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois) -> R<Vec<Paie>> {
-    let mut lues = paies_ecrites(ctx, compagnie, data, mois)?;
-    // Une carte en saisie dont l'affiche dit encore vrai se lit (`engagement::affiches`) ; les autres se calculent.
+    let relues = paies_ecrites(ctx, compagnie, data, mois)?;
+    let mut lues = relues.clone();
+    // Une carte en saisie dont l'affiche dit encore vrai se lit (`engagement::affiches`) ; les autres se calculent
+    // seules, du calcul que leurs autres lecteurs lisent dans le geste (`engagement::affiches::la_carte_seule`).
     let commun = engagement::affiches::Commun::de(ctx, env!("PAIE_SOURCES"))?;
     engagement::affiches::poser(ctx, compagnie, &commun, data, &mut lues)?;
+    for (i, e) in data.engagements.iter().enumerate() {
+        if e.est_validee() || lues[i].is_some() {
+            continue;
+        }
+        let s = engagement::affiches::la_carte_seule(ctx, compagnie, data, i, &relues)?;
+        match &s.paie {
+            Ok(p) => lues[i] = Some(p.clone()),
+            Err(m) => return Err(refus_du_calcul(ctx, compagnie, data, m.clone())),
+        }
+    }
+    // Restent les cartes validees sans paie ecrite du mois.
     let calculees = if lues.iter().any(Option::is_none) {
         engagement::pour_l_ecran(ctx, compagnie, data, &lues).map_err(|m| refus_du_calcul(ctx, compagnie, data, m))?.paies
     } else {

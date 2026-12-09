@@ -322,8 +322,44 @@ pub fn affichees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Co
         .collect()
 }
 
+/// UNE CARTE EN SAISIE CALCULEE SEULE (`seule`) : sa paie ou son refus, et ce que son calcul a lu de la porte (`notes` ;
+/// `None` : une lecture ne se repose pas).
+#[cfg(feature = "ecran")]
+pub struct CarteSeule {
+    pub paie: R<Paie>,
+    notes: Option<Vec<Note>>,
+}
+
+/// Les cartes que le geste a calculees seules, par leur cle (`la_carte_seule`).
+#[cfg(feature = "ecran")]
+#[derive(Default)]
+struct SeulesDuGeste(Mutex<std::collections::HashMap<String, Arc<CarteSeule>>>);
+
+/// LA CARTE EN SAISIE DE RANG `i` DE `data`, CALCULEE SEULE avec les cartes validees du mois (`seule`), sous une porte qui
+/// note ce qu'elle lit : `relues`, au rang de chaque carte validee de `data`, sa paie ecrite relue. UNE FOIS PAR GESTE
+/// (`socle::forme::une_fois_par_geste`) : l'affiche qui se refait, la paie que l'ecran montre et ce qui manque a la carte
+/// lisent ce meme calcul. Sa cle : la carte et les cartes validees de son mois, les rangs dont la paie est relue (le
+/// geste les relit telles qu'elles sont ecrites) et ce que le contexte du mois prend au calcul.
+#[cfg(feature = "ecran")]
+pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: usize, relues: &[Option<Paie>]) -> R<Arc<CarteSeule>> {
+    let (lue, place) = seule(data, i);
+    let rangs: Vec<usize> = (0..data.engagements.len()).filter(|j| *j == i || data.engagements.get(*j).is_some_and(Carte::est_validee)).collect();
+    let relues_lue: Vec<Option<Paie>> = rangs.iter().map(|j| if *j == i { None } else { relues.get(*j).cloned().flatten() }).collect();
+    let au_mois = ctx.du_mois(data.mois)?;
+    let cle = format!("{:?}", empreinte_de(&(&lue, relues_lue.iter().map(Option::is_some).collect::<Vec<_>>(), au_mois.ce_que_prend_un_calcul())));
+    let geste = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(SeulesDuGeste::default()))?;
+    if let Some(s) = socle::memoire::tenu(&geste.0).get(&cle) {
+        return Ok(s.clone());
+    }
+    let (porte, carnet) = compagnie.notant();
+    let paie = crate::pour_l_ecran(ctx, &porte, &lue, &relues_lue).and_then(|s| s.paies.into_iter().nth(place).ok_or_else(|| socle::echec::refus("le calcul de la carte n'a pas sa paie")));
+    let s = Arc::new(CarteSeule { paie, notes: carnet.notes() });
+    let gardee = socle::memoire::tenu(&geste.0).entry(cle).or_insert(s).clone();
+    Ok(gardee)
+}
+
 /// LES AFFICHES DE `data`, REFAITES CELLES QUI NE DISENT PLUS VRAI : une marche (un geste qui ecrit). Chaque carte en
-/// saisie dont aucune affiche ne dit vrai se calcule seule (`seule`), sous une porte qui note ce qu'elle lit ; `relues` :
+/// saisie dont aucune affiche ne dit vrai se calcule seule (`la_carte_seule`), sous une porte qui note ce qu'elle lit ; `relues` :
 /// au rang de chaque carte validee, sa paie ecrite relue. Une carte qui refuse, ou dont une lecture ne se repose pas,
 /// n'a pas d'affiche. Le fichier ne s'ecrit que s'il change.
 #[cfg(feature = "ecran")]
@@ -334,21 +370,13 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
         if carte.est_validee() {
             continue;
         }
-        let (lue, place) = seule(data, i);
+        let (lue, _) = seule(data, i);
         if let Some(a) = avant.iter().find(|a| a.est_de(carte) && a.etiquette.dit_vrai(ctx, compagnie, commun, &lue, carte)) {
             apres.push(a.clone());
             continue;
         }
-        let relues_lue: Vec<Option<Paie>> = data
-            .engagements
-            .iter()
-            .enumerate()
-            .filter(|(j, c)| *j == i || c.est_validee())
-            .map(|(j, _)| if j == i { None } else { relues.get(j).cloned().flatten() })
-            .collect();
-        let (porte, carnet) = compagnie.notant();
-        let Ok(s) = crate::pour_l_ecran(ctx, &porte, &lue, &relues_lue) else { continue };
-        let (Some(paie), Some(notes)) = (s.paies.get(place), carnet.notes()) else { continue };
+        let s = la_carte_seule(ctx, compagnie, data, i, relues)?;
+        let (Ok(paie), Some(notes)) = (&s.paie, s.notes.clone()) else { continue };
         let etiquette = Etiquette { notes, ..etiquette_sans_notes(ctx, commun, &lue, carte) };
         apres.push(Affiche { carte: sans_place(carte), etiquette, paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone() });
     }

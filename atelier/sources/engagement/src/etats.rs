@@ -1103,6 +1103,7 @@ struct LuDuGeste {
     lus: std::sync::Mutex<std::collections::HashMap<String, Arc<LuDUnMois>>>,
     passes: std::sync::Mutex<std::collections::HashMap<String, Arc<crate::variables::PasseDUnMois>>>,
     apports: std::sync::Mutex<std::collections::HashMap<String, Arc<crate::annee::ApportsDUnMois>>>,
+    mois_d_avant: std::sync::Mutex<std::collections::HashMap<String, R<EnValidation>>>,
 }
 
 /// LE CONTEXTE DU MOIS `mois` ET LA CLE DE CE QUE LE GESTE EN LIT POUR `salarie` : le mois, le salarie, ce que le contexte
@@ -1537,9 +1538,33 @@ impl EnValidation {
     }
 }
 
-/// `mois` prend les mois d'avant de chaque engagement de sa saisie commence avant `mois` et encore en saisie, tels que
-/// sa validation les ecrira (`paies_a_valider` : la page ecrite d'un chapitre que sa modification ne touche pas se garde,
-/// les autres se calculent, sous sa propre
+/// LES MOIS D'AVANT `mois` DE L'ENGAGEMENT EN SAISIE `o`, comme sa validation les ecrira (`paies_a_valider`) : la page
+/// ecrite d'un chapitre que sa modification ne touche pas se garde, les autres se calculent ; le premier qui refuse fait
+/// refuser sa carte. Une fois par geste (`LuDuGeste`), quel que soit le lecteur de sa carte.
+fn mois_d_avant(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, mois: Mois) -> R<EnValidation> {
+    let cle = format!("{:?}|{}|{}", o.place, mois, ctx.du_mois(mois)?.ce_que_prend_un_calcul());
+    let geste = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))?;
+    if let Some(v) = socle::memoire::tenu(&geste.mois_d_avant).get(&cle) {
+        return v.clone();
+    }
+    let v = (|| -> R<EnValidation> {
+        let chapitres: Vec<Mois> = o.mois_couverts(mois)?.into_iter().filter(|m| *m < mois).collect();
+        let Reprise { precedente, gardees, .. } = Reprise::de(ctx, o, || compagnie.pages_ecrites(o))?;
+        let touches = chapitres_touches(o, precedente.as_ref().and_then(|p| p.saisie.as_ref()), &chapitres, None, &ctx.lu.catalogues)?;
+        let mut validation = EnValidation::ouverte(o.place, BTreeMap::new());
+        for (m, c) in &paies_a_valider(ctx, compagnie, o, &chapitres, &gardees, &touches, None, &[])? {
+            c.page()?;
+            validation = validation.avec(*m, c);
+        }
+        Ok(validation)
+    })();
+    let gardee = socle::memoire::tenu(&geste.mois_d_avant).entry(cle).or_insert(v).clone();
+    gardee
+}
+
+/// UN ENGAGEMENT EN SAISIE SE CALCULE POUR L'ECRAN COMME SA VALIDATION LE CALCULERA, ET POUR LUI SEUL : le calcul de
+/// `mois` prend les mois d'avant de chaque engagement de sa saisie commence avant `mois` et encore en saisie
+/// (`mois_d_avant`, sous sa propre
 /// `EnValidation` : ni un autre engagement en saisie, ni les mois d'avant d'un autre n'y comptent) ; seul le calcul de sa
 /// carte les lit (`pour_la_carte`), si bien que l'indemnite de conges montree est celle qui sera retenue. Ce qui n'est pas
 /// valide n'existe pas pour un autre engagement : ni le calcul d'une autre carte, ni un autre mois ne le lisent, et ce qui
@@ -1574,20 +1599,7 @@ impl CommeLeurValidation {
             if o.fichier >= mois || o.est_valide() || o.importe_seul() || o.est_non_actif() || ecrite.salarie.is_none() || ecrite.debut_lu().is_none() || !de_la_saisie.contains(&o.place) {
                 continue;
             }
-            // Ses mois d'avant, comme sa validation les ecrira (`paies_a_valider`) : la page ecrite d'un chapitre que sa
-            // modification ne touche pas se garde, les autres se calculent. Le premier qui refuse fait refuser sa carte.
-            let validation = (|| -> R<EnValidation> {
-                let chapitres: Vec<Mois> = o.mois_couverts(mois)?.into_iter().filter(|m| *m < mois).collect();
-                let Reprise { precedente, gardees, .. } = Reprise::de(ctx, &o, || compagnie.pages_ecrites(&o))?;
-                let touches = chapitres_touches(&o, precedente.as_ref().and_then(|p| p.saisie.as_ref()), &chapitres, None, &ctx.lu.catalogues)?;
-                let mut validation = EnValidation::ouverte(o.place, BTreeMap::new());
-                for (m, c) in &paies_a_valider(ctx, compagnie, &o, &chapitres, &gardees, &touches, None, &[])? {
-                    c.page()?;
-                    validation = validation.avec(*m, c);
-                }
-                Ok(validation)
-            })();
-            calcules.push((o.place, validation));
+            calcules.push((o.place, mois_d_avant(ctx, compagnie, &o, mois)));
         }
         Ok(CommeLeurValidation(calcules))
     }
