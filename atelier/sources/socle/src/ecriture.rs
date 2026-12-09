@@ -485,9 +485,7 @@ fn ecrire_trie(v: &Value, s: &mut String) {
 
 fn marge(s: &mut String, indent: usize, niveau: usize) {
     s.push('\n');
-    for _ in 0..indent * niveau {
-        s.push(' ');
-    }
+    s.extend(std::iter::repeat_n(' ', indent * niveau));
 }
 
 fn ecrire(v: &Value, indent: usize, niveau: usize, s: &mut String) {
@@ -532,6 +530,11 @@ fn ecrire(v: &Value, indent: usize, niveau: usize, s: &mut String) {
 /// `\t` nommes, les autres controles en `\u00xx`.
 fn chaine(t: &str, s: &mut String) {
     s.push('"');
+    if !t.bytes().any(|b| b < 0x20 || b == b'"' || b == b'\\') {
+        s.push_str(t);
+        s.push('"');
+        return;
+    }
     for c in t.chars() {
         match c {
             '"' => s.push_str("\\\""),
@@ -729,7 +732,7 @@ fn ecrire_json_ainsi<T: Serialize + ?Sized>(chemin: &Path, donnees: &T, indent: 
         std::fs::create_dir_all(dossier).map_err(|e| crate::echec::du_disque(&dossier, &e))?;
     }
     let donnees = en_valeur(donnees);
-    let mut texte = String::new();
+    let mut texte = String::with_capacity(64 * 1024);
     ecrire(&donnees, indent, 0, &mut texte);
     texte.push('\n');
     poser(chemin, texte.as_bytes(), sur_le_disque)

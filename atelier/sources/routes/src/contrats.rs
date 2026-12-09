@@ -1040,10 +1040,11 @@ fn se_releve_avant(c: &ChargeSignature, x: &ContratASigner) -> bool {
 /// passe verifie (`releve_signatures::relever_signatures`) : la reponse a pu arriver depuis l'ouverture de la boite, et un
 /// papier signe se modifie par un avenant, il ne se refait pas. Rend l'etat des contrats du mois, lu apres le releve, et,
 /// si la boite n'a pas pu se lire (la boite, le transport : `ReleveSignatures::incidents`), pourquoi : les papiers qui en
-/// avaient besoin, et eux seuls, ne partent pas (`ecarter`).
-fn releve_avant_de_refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeSignature) -> R<(Vec<ContratASigner>, Option<String>)> {
+/// avaient besoin, et eux seuls, ne partent pas (`ecarter`). Aucune signature arrivee : rien n'a change, l'etat lu
+/// avant le releve reste celui du mois.
+fn releve_avant_de_refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeSignature, avant: Vec<ContratASigner>) -> R<(Vec<ContratASigner>, Option<String>)> {
     let releve = crate::gestes::releve_signatures::relever_signatures(ctx, None, None, INTERFACE)?;
-    let contrats = signature_apercu(ctx, compagnie, c.mois, None)?.contrats;
+    let contrats = if releve.recues.is_empty() { avant } else { signature_apercu(ctx, compagnie, c.mois, None)?.contrats };
     let rate = (!releve.incidents.is_empty()).then(|| releve.incidents.join(" ").trim_end_matches('.').to_string());
     Ok((contrats, rate))
 }
@@ -1152,7 +1153,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let mut rate = None;
     if etats_des_contrats.iter().any(|x| se_releve_avant(&c, x)) && crate::ouverture::boite_liee(ctx)? {
         preuve = Preuve { donnee: Some(verifier_preuve(ctx, Some(&preuve), &demande_du_mot_de_passe)?), ..Preuve::default() };
-        (etats_des_contrats, rate) = releve_avant_de_refaire(ctx, compagnie, &c)?;
+        (etats_des_contrats, rate) = releve_avant_de_refaire(ctx, compagnie, &c, std::mem::take(&mut etats_des_contrats))?;
     }
     // Ce qui ne se refait pas encore (la question du papier imprime sans reponse, le releve rate) ne part pas ; le reste
     // part.
