@@ -95,7 +95,13 @@ impl VariablesDeLaCompagnie {
             Q::DuMois { mois } => empreinte_de(&porte.du_mois(*mois)),
             Q::SaisieDesRangs { mois, rangs } => empreinte_de(&porte.saisie_des_rangs(*mois, rangs)),
             Q::DuContrat { salarie, numero } => empreinte_de(&porte.du_contrat(salarie, numero)),
-            Q::AvecLesPaiesEcrites { data } => empreinte_de(&porte.avec_les_paies_ecrites(data)),
+            Q::AvecLesPaiesEcrites { data, places } => {
+                let mut data = data.clone();
+                for (c, p) in data.engagements.iter_mut().zip(places) {
+                    c.place = *p;
+                }
+                empreinte_de(&porte.avec_les_paies_ecrites(&data))
+            }
             Q::RappelsVersesAvant { salarie, numero, porteur, r, verse } => match porte.du_contrat(salarie, numero) {
                 Ok(Some(o)) => empreinte_de(&porte.rappels_verses_avant(&o, *porteur, *r, *verse)),
                 // Le contrat n'est plus : la reponse n'est plus celle qui a ete notee.
@@ -202,7 +208,8 @@ impl VariablesDeLaCompagnie {
     /// LA SAISIE `data` AVEC LES PAIES ECRITES DE SES CARTES VALIDES (`etats::avec_les_paies_ecrites`).
     #[cfg(feature = "ecran")]
     pub(crate) fn avec_les_paies_ecrites(&self, data: &crate::saisie::VueDuMois) -> R<crate::saisie::VueDuMois> {
-        self.noter(|| Question::AvecLesPaiesEcrites { data: data.clone() }, || crate::etats::avec_les_paies_ecrites(&self.lu, data))
+        let places = || data.engagements.iter().map(|c| c.place).collect();
+        self.noter(|| Question::AvecLesPaiesEcrites { data: data.clone(), places: places() }, || crate::etats::avec_les_paies_ecrites(&self.lu, data))
     }
 
     /// LES RAPPELS DE SALAIRE DU MOIS `r` DU CONTRAT `o` VERSES ENTRE `r` ET `verse` (`etats::rappels_verses_avant`).

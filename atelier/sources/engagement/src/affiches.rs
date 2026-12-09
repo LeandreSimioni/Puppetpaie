@@ -72,7 +72,8 @@ pub enum Question {
     DuMois { mois: Mois },
     SaisieDesRangs { mois: Mois, rangs: Vec<RangDansLeMois> },
     DuContrat { salarie: IdSalarie, numero: crate::numeros::NumeroContrat },
-    AvecLesPaiesEcrites { data: VueDuMois },
+    /// `places` : la place de chaque carte de `data`, qui ne s'ecrit pas avec elle (`Carte::place`) et y designe sa paie ecrite.
+    AvecLesPaiesEcrites { data: VueDuMois, places: Vec<Option<crate::stock::PlaceEcrite>> },
     RappelsVersesAvant { salarie: IdSalarie, numero: crate::numeros::NumeroContrat, porteur: bool, r: Mois, verse: Mois },
     ImprevusDuSalarie { salarie: IdSalarie },
     ImprevusLus { salarie: IdSalarie },
@@ -107,7 +108,7 @@ struct Tenu {
 }
 
 impl Carnet {
-#[cfg(feature = "ecran")]
+    #[cfg(feature = "ecran")]
     pub(crate) fn neuf() -> Carnet {
         Carnet(Arc::new(Mutex::new(Tenu { notes: Vec::new(), se_repose: true })))
     }
@@ -229,6 +230,21 @@ struct Affiche {
     pas: Option<droit::pas::Versement>,
 }
 
+#[cfg(feature = "ecran")]
+impl Affiche {
+    /// L'affiche est-elle celle de `carte` ? Sa place dans le fichier du mois ne s'ecrit pas (`Carte::place`) : elle ne
+    /// compte pas ; la place de la carte entre dans l'etiquette (`Etiquette::saisie`).
+    fn est_de(&self, carte: &Carte) -> bool {
+        self.carte == sans_place(carte)
+    }
+}
+
+/// `carte` telle qu'une affiche la garde : sans sa place dans le fichier du mois, qui ne s'ecrit pas.
+#[cfg(feature = "ecran")]
+fn sans_place(carte: &Carte) -> Carte {
+    Carte { place: None, ..carte.clone() }
+}
+
 /// Le fichier des affiches d'un mois.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -276,13 +292,30 @@ pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun
             continue;
         }
         let (lue, _) = seule(data, i);
-        if let Some(a) = affiches.iter().find(|a| a.carte == *carte && a.etiquette.dit_vrai(ctx, compagnie, commun, &lue, carte)) {
+        if let Some(a) = affiches.iter().find(|a| a.est_de(carte) && a.etiquette.dit_vrai(ctx, compagnie, commun, &lue, carte)) {
             if let Some(place) = paies.get_mut(i) {
                 *place = Some(paie_de(ctx, compagnie, data, rang, a)?);
             }
         }
     }
     Ok(())
+}
+
+/// AU RANG DE CHAQUE CARTE DE `data` : en saisie, une affiche y dit-elle vrai ? Une telle carte s'est calculee seule avec
+/// les cartes validees du mois, sans refus : rien ne lui manque. Rien ne se calcule ni ne se relit.
+#[cfg(feature = "ecran")]
+pub fn affichees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois) -> Vec<bool> {
+    let affiches = lues(&ctx.racine, data.mois);
+    data.engagements
+        .iter()
+        .enumerate()
+        .map(|(i, carte)| {
+            !carte.est_validee() && !affiches.is_empty() && {
+                let (lue, _) = seule(data, i);
+                affiches.iter().any(|a| a.est_de(carte) && a.etiquette.dit_vrai(ctx, compagnie, commun, &lue, carte))
+            }
+        })
+        .collect()
 }
 
 /// LES AFFICHES DE `data`, REFAITES CELLES QUI NE DISENT PLUS VRAI : une marche (un geste qui ecrit). Chaque carte en
@@ -298,7 +331,7 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
             continue;
         }
         let (lue, place) = seule(data, i);
-        if let Some(a) = avant.iter().find(|a| a.carte == *carte && a.etiquette.dit_vrai(ctx, compagnie, commun, &lue, carte)) {
+        if let Some(a) = avant.iter().find(|a| a.est_de(carte) && a.etiquette.dit_vrai(ctx, compagnie, commun, &lue, carte)) {
             apres.push(a.clone());
             continue;
         }
@@ -313,7 +346,7 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
         let Ok(s) = crate::pour_l_ecran(ctx, &porte, &lue, &relues_lue) else { continue };
         let (Some(paie), Some(notes)) = (s.paies.get(place), carnet.notes()) else { continue };
         let etiquette = Etiquette { notes, ..etiquette_sans_notes(ctx, commun, &lue, carte) };
-        apres.push(Affiche { carte: carte.clone(), etiquette, paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone() });
+        apres.push(Affiche { carte: sans_place(carte), etiquette, paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone() });
     }
     let change = apres.len() != avant.len() || apres.iter().zip(&avant).any(|(a, b)| a.carte != b.carte || a.etiquette != b.etiquette);
     if !change {

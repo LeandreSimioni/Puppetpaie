@@ -621,7 +621,8 @@ pub(crate) fn lire_dans<T: FichierDuStock>(racine: &Path, mois: Mois) -> R<Optio
 /// temps d'un geste. C'est le fichier de son premier mois (`Objet::fichier`), sauf pour l'engagement qu'un moteur d'avant
 /// laissait dans le fichier de son ancien mois quand ses dates le faisaient commencer plus tard : il se lit au mois de
 /// ses dates (`tous`), et y passe a sa premiere ecriture (`ecrire_a_sa_place`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PlaceEcrite {
     pub fichier: Mois,
     pub rang: usize,

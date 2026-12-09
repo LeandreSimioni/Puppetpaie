@@ -1647,19 +1647,30 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaComp
         }
     };
     let valides: Vec<Option<Echec>> = tous.iter().map(a_dire).collect();
+    // Une carte en saisie dont une affiche dit vrai ne manque de rien (`engagement::affiches::affichees`) : elle ne se
+    // calcule pas. Une configuration qui ne se lit pas n'en montre aucune : chaque carte se calcule, et son calcul le dit.
+    let affichees = match engagement::affiches::Commun::de(ctx, env!("PAIE_SOURCES")) {
+        Ok(commun) => engagement::affiches::affichees(ctx, compagnie, &commun, data),
+        Err(_) => vec![false; tous.len()],
+    };
+    let sans_les_affichees = VueDuMois { engagements: tous.iter().zip(&affichees).filter(|(_, a)| !**a).map(|(e, _)| e.clone()).collect(), ..data.clone() };
     // Le refus de la saisie entiere ; la suite le refait engagement par engagement, et chacun dit le sien a son rang.
     let refus_d_ensemble = || -> Option<Echec> {
-        match engagement::pour_l_ecran(ctx, compagnie, data, &[]) {
+        match engagement::pour_l_ecran(ctx, compagnie, &sans_les_affichees, &[]) {
             Ok(_) => None,
             Err(m) => Some(m),
         }
     };
-    if valides.iter().all(Option::is_none) && (tous.iter().all(SaisieCarte::est_validee) || refus_d_ensemble().is_none()) {
+    if valides.iter().all(Option::is_none) && (sans_les_affichees.engagements.iter().all(SaisieCarte::est_validee) || refus_d_ensemble().is_none()) {
         return vec![None; tous.len()];
     }
     let mut gardes: Vec<SaisieCarte> = Vec::new();
     let mut manques = Vec::new();
-    for (e, manque) in tous.iter().zip(valides) {
+    for ((e, manque), affichee) in tous.iter().zip(valides).zip(affichees) {
+        if affichee {
+            manques.push(None);
+            continue;
+        }
         if e.est_validee() {
             if manque.is_none() {
                 gardes.push(e.clone());
