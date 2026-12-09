@@ -1842,6 +1842,14 @@ pub fn change_pendant_le_geste(chemin: &Path) {
     });
 }
 
+/// Le geste vient d'ecrire `forme` dans `chemin` (`ecriture::ecrire_json`) : il la garde telle qu'il l'a ecrite, comme
+/// s'il venait de la relire, au lieu de relire tout le fichier a sa prochaine lecture (un mois de vingt engagements
+/// ecrits l'un apres l'autre se lirait vingt fois). Hors d'un geste, rien n'est garde.
+pub fn ecrit_pendant_le_geste<T: Send + Sync + 'static>(chemin: &Path, forme: Arc<T>) {
+    change_pendant_le_geste(chemin);
+    garder_dans_le_geste((chemin.to_path_buf(), TypeId::of::<T>()), Some(forme));
+}
+
 /// UN CALCUL SUR CE QUE PORTE LE DOSSIER `dossier`, FAIT UNE FOIS PAR GESTE (`geste`), rangé par son type `T` : le
 /// premier appel du geste le fait, les suivants rendent le meme ; ce que le geste ecrit ou efface sous `dossier` le
 /// defait (`change_pendant_le_geste`). Hors d'un geste, il se fait a chaque appel. Un calcul qui echoue ne se garde pas.

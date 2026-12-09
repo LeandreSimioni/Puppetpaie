@@ -1512,9 +1512,16 @@ impl Importe {
     }
 }
 
-/// Tous les engagements importes, fichier par fichier.
+/// Tous les engagements importes, fichier par fichier. Ils se relevent une fois par geste (`socle::forme::une_fois_par_geste`,
+/// sur le dossier des engagements : ce que le geste y ecrit les fait relever).
 pub fn tous(lu: &LuDeLaCompagnie) -> R<Vec<Importe>> {
-    Ok(stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.objets().into_iter().map(Importe::de).collect::<R<Vec<_>>>()?.into_iter().flatten().collect())
+    /// Les engagements importes, tels que le geste les a releves.
+    struct Releves(Vec<Importe>);
+    let dossier = lu.racine.join(stock::Dossier::Engagements.nom());
+    let releves = socle::forme::une_fois_par_geste(&dossier, || -> R<Releves> {
+        Ok(Releves(stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.objets().into_iter().map(Importe::de).collect::<R<Vec<_>>>()?.into_iter().flatten().collect()))
+    })?;
+    Ok(releves.0.clone())
 }
 
 /// Les engagements importes qui touchent `mois`.

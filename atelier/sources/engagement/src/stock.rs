@@ -54,7 +54,7 @@ pub(crate) enum Dossier {
 }
 
 impl Dossier {
-    fn nom(self) -> NomDeFichier {
+    pub(crate) fn nom(self) -> NomDeFichier {
         match self {
             Dossier::Engagements => DOSSIER,
             Dossier::Paies => crate::paies::DOSSIER,
@@ -586,6 +586,7 @@ pub(crate) fn poser_dans<T: FichierDuStock>(racine: &Path, mois: Mois, contenu: 
         std::fs::create_dir_all(dir).map_err(|e| socle::fichiers::panne(&e, dir))?;
     }
     socle::ecriture::ecrire_json(&p, contenu, 2)?;
+    socle::forme::ecrit_pendant_le_geste(&p, std::sync::Arc::new(contenu.clone()));
     Ok(p)
 }
 
