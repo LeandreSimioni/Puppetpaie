@@ -1537,9 +1537,9 @@ impl EnValidation {
     }
 }
 
-/// UN ENGAGEMENT EN SAISIE SE CALCULE POUR L'ECRAN COMME SA VALIDATION LE CALCULERA, ET POUR LUI SEUL : le calcul de
-/// `mois` calcule les mois d'avant de chaque engagement de sa saisie commence avant `mois` et encore en saisie, tels que
-/// sa validation les calculerait (`calculer`, du premier au dernier, comme `paies_a_valider`, sous sa propre
+/// `mois` prend les mois d'avant de chaque engagement de sa saisie commence avant `mois` et encore en saisie, tels que
+/// sa validation les ecrira (`paies_a_valider` : la page ecrite d'un chapitre que sa modification ne touche pas se garde,
+/// les autres se calculent, sous sa propre
 /// `EnValidation` : ni un autre engagement en saisie, ni les mois d'avant d'un autre n'y comptent) ; seul le calcul de sa
 /// carte les lit (`pour_la_carte`), si bien que l'indemnite de conges montree est celle qui sera retenue. Ce qui n'est pas
 /// valide n'existe pas pour un autre engagement : ni le calcul d'une autre carte, ni un autre mois ne le lisent, et ce qui
@@ -1574,11 +1574,16 @@ impl CommeLeurValidation {
             if o.fichier >= mois || o.est_valide() || o.importe_seul() || o.est_non_actif() || ecrite.salarie.is_none() || ecrite.debut_lu().is_none() || !de_la_saisie.contains(&o.place) {
                 continue;
             }
+            // Ses mois d'avant, comme sa validation les ecrira (`paies_a_valider`) : la page ecrite d'un chapitre que sa
+            // modification ne touche pas se garde, les autres se calculent. Le premier qui refuse fait refuser sa carte.
             let validation = (|| -> R<EnValidation> {
+                let chapitres: Vec<Mois> = o.mois_couverts(mois)?.into_iter().filter(|m| *m < mois).collect();
+                let Reprise { precedente, gardees, .. } = Reprise::de(ctx, &o, || compagnie.pages_ecrites(&o))?;
+                let touches = chapitres_touches(&o, precedente.as_ref().and_then(|p| p.saisie.as_ref()), &chapitres, None, &ctx.lu.catalogues)?;
                 let mut validation = EnValidation::ouverte(o.place, BTreeMap::new());
-                for m in o.mois_couverts(mois)?.into_iter().filter(|m| *m < mois) {
-                    let p = calculer(ctx, &compagnie.sous(validation.clone()), &o, m)?;
-                    validation = validation.avec(m, &crate::paies::Chapitre::Page(p));
+                for (m, c) in &paies_a_valider(ctx, compagnie, &o, &chapitres, &gardees, &touches, None, &[])? {
+                    c.page()?;
+                    validation = validation.avec(*m, c);
                 }
                 Ok(validation)
             })();
@@ -2566,6 +2571,27 @@ pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, r
     Ok(v)
 }
 
+/// CE QU'UNE VALIDATION DE `o` REPREND DE LA SIENNE D'AVANT : celle-ci (`deja`, presente ou gardee quand on l'a
+/// modifie), et si elle se reprend (`precedente` : elle dit sa version et sa saisie, `a_revalider` ; sinon tout se
+/// recalcule, en version 1) ; ses paies sous le numero qu'elle portait (`anciennes`, lues sur `avant`, l'engagement tel
+/// qu'elle l'a ecrit, que `lire_les_anciennes` lit), et celles qui se gardent (`gardees` : toutes si elle se reprend, aucune sinon).
+struct Reprise {
+    deja: Option<stock::Validation>,
+    precedente: Option<stock::Validation>,
+    anciennes: BTreeMap<Mois, crate::paies::Chapitre>,
+    gardees: BTreeMap<Mois, crate::paies::Chapitre>,
+}
+
+impl Reprise {
+    fn de(ctx: &Contexte, o: &Objet, lire_les_anciennes: impl FnOnce() -> R<BTreeMap<Mois, crate::paies::Chapitre>>) -> R<Reprise> {
+        let deja = o.brut.precedente.clone().or_else(|| o.brut.valide.clone());
+        let precedente = deja.clone().filter(|p| a_revalider(ctx, o, stock::Version::Presente(p)).is_none());
+        let anciennes = if deja.is_some() { lire_les_anciennes()? } else { BTreeMap::new() };
+        let gardees = if precedente.is_some() { anciennes.clone() } else { BTreeMap::new() };
+        Ok(Reprise { deja, precedente, anciennes, gardees })
+    }
+}
+
 /// « Valider l'engagement » (`valider`), un brouillon ouvert. `imprevu` : le mois d'un imprevu qui rouvre l'engagement
 /// (`rouvrir`) ; il touche ce chapitre et ceux d'apres. `compteur` : le premier chapitre ecrit dont le compteur de conges
 /// se relit parce qu'un autre engagement du salarie a change le sien (`le_compteur_suit`). Si le compteur d'un de ses
@@ -2583,13 +2609,7 @@ fn valider_dans_le_brouillon(
         stock::ecrire_a_sa_place(ctx, &mut o)?;
     }
     let siens = ses_departs(&o, departs).to_vec();
-    // Une validation qui ne dit pas sa version ou sa saisie (`a_revalider`) ne se reprend pas : celle-ci s'ecrit entiere,
-    // en version 1.
-    let deja = o.brut.precedente.clone().or_else(|| o.brut.valide.clone());
-    let precedente = deja.clone().filter(|p| a_revalider(ctx, &o, stock::Version::Presente(p)).is_none());
-    // Les paies de la validation d'avant, sous le numero qu'elle portait.
-    let anciennes = if deja.is_some() { crate::paies::presentes(racine, &avant)? } else { BTreeMap::new() };
-    let gardees = if precedente.is_some() { anciennes.clone() } else { BTreeMap::new() };
+    let Reprise { deja, precedente, anciennes, gardees } = Reprise::de(ctx, &o, || crate::paies::presentes(racine, &avant))?;
     // SES CHAPITRES vont jusqu'a douze mois apres le mois valide, et au moins jusqu'au present ; ceux qu'il avait deja, et
     // les mois dont la paie est ecrite, restent les siens.
     let ses_chapitres = deja.as_ref().and_then(|v| v.chapitres_jusqu_a).into_iter().chain(anciennes.keys().last().copied()).chain([mois_present(ctx)]).fold(mois.apres(DOUZE_MOIS)?, Mois::max);

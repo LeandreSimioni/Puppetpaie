@@ -74,6 +74,7 @@ pub enum Question {
     DuContrat { salarie: IdSalarie, numero: crate::numeros::NumeroContrat },
     /// `places` : la place de chaque carte de `data`, qui ne s'ecrit pas avec elle (`Carte::place`) et y designe sa paie ecrite.
     AvecLesPaiesEcrites { data: VueDuMois, places: Vec<Option<crate::stock::PlaceEcrite>> },
+    PagesEcrites { salarie: IdSalarie, numero: crate::numeros::NumeroContrat },
     RappelsVersesAvant { salarie: IdSalarie, numero: crate::numeros::NumeroContrat, porteur: bool, r: Mois, verse: Mois },
     ImprevusDuSalarie { salarie: IdSalarie },
     ImprevusLus { salarie: IdSalarie },

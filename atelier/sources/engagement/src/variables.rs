@@ -102,6 +102,11 @@ impl VariablesDeLaCompagnie {
                 }
                 empreinte_de(&porte.avec_les_paies_ecrites(&data))
             }
+            Q::PagesEcrites { salarie, numero } => match porte.du_contrat(salarie, numero) {
+                Ok(Some(o)) => empreinte_de(&porte.pages_ecrites(&o)),
+                // Le contrat n'est plus : la reponse n'est plus celle qui a ete notee.
+                autre => empreinte_de(&autre),
+            },
             Q::RappelsVersesAvant { salarie, numero, porteur, r, verse } => match porte.du_contrat(salarie, numero) {
                 Ok(Some(o)) => empreinte_de(&porte.rappels_verses_avant(&o, *porteur, *r, *verse)),
                 // Le contrat n'est plus : la reponse n'est plus celle qui a ete notee.
@@ -210,6 +215,17 @@ impl VariablesDeLaCompagnie {
     pub(crate) fn avec_les_paies_ecrites(&self, data: &crate::saisie::VueDuMois) -> R<crate::saisie::VueDuMois> {
         let places = || data.engagements.iter().map(|c| c.place).collect();
         self.noter(|| Question::AvecLesPaiesEcrites { data: data.clone(), places: places() }, || crate::etats::avec_les_paies_ecrites(&self.lu, data))
+    }
+
+    /// LES PAGES ECRITES DE L'ENGAGEMENT `o`, chapitre par chapitre (`paies::presentes`) : celles de sa validation, ou de
+    /// celle qu'il garde quand on l'a modifie.
+    pub(crate) fn pages_ecrites(&self, o: &crate::stock::Objet) -> R<std::collections::BTreeMap<Mois, crate::paies::Chapitre>> {
+        let carte = o.carte();
+        let question = match (&carte.salarie, &carte.numero) {
+            (Some(salarie), Some(numero)) => Some(Question::PagesEcrites { salarie: salarie.clone(), numero: numero.clone() }),
+            _ => None,
+        };
+        self.noter_si(question, || crate::paies::presentes(&self.lu.racine, o))
     }
 
     /// LES RAPPELS DE SALAIRE DU MOIS `r` DU CONTRAT `o` VERSES ENTRE `r` ET `verse` (`etats::rappels_verses_avant`).
