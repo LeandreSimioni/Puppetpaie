@@ -632,7 +632,7 @@ fn charge_du_mois(mois: Mois) -> R<Charge> {
 fn refaire_le_mois(o: &Options, ctx: &Contexte, mois: Mois, empreinte: Empreinte) -> R<EtatDuMois> {
     let charge = charge_du_mois(mois)?;
     // Les affiches du mois d'abord : les lectures qui suivent les lisent (`mois::paies_de_l_ecran`).
-    crate::mois::refaire_les_affiches(ctx, mois)?;
+    crate::mois::refaire_les_affiches(ctx, mois, None)?;
     let mut lectures: Vec<(Route, String)> = LECTURES.iter().map(|r| (*r, lecture(o, *r, &charge))).collect();
     // L'APERCU : ce que la page demande des qu'un mois s'affiche (`calculerApercu`), sur la saisie qu'elle vient de lire
     // sans modification en cours (le mois enregistre : la page envoie `modifications: []`, le garde n'en dit aucune, c'est

@@ -1396,7 +1396,7 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
     }
     // L'AFFICHE DE LA CARTE se refait dans la marche qui l'a changee, du calcul que l'ecran montre (une fois par geste,
     // `engagement::affiches::la_carte_seule`) : le fond la trouve vraie et ne la recalcule pas.
-    refaire_les_affiches(ctx, ecran)?;
+    refaire_les_affiches(ctx, ecran, Some(&id))?;
     let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, ecran, &id);
     let a = socle::temps::secondes().a_la_seconde();
     Ok(CarteEcrite {
@@ -1928,13 +1928,14 @@ pub(crate) fn qui_de_la_carte(ctx: &Contexte, c: &SaisieCarte) -> String {
 ///
 /// L'ecran rend chaque engagement valide tel que le moteur le lui a montre (`valide` pose) : il retrouve le sien, sur le
 /// disque, par son salarie et son numero de contrat (ecrit a la validation).
-pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois) -> R<Vec<Paie>> {
+pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois, ecrite: Option<usize>) -> R<Vec<Paie>> {
     let relues = paies_ecrites(ctx, compagnie, data, mois)?;
     let mut lues = relues.clone();
     // Une carte en saisie dont l'affiche dit encore vrai se lit (`engagement::affiches`) ; les autres se calculent
     // seules, du calcul que leurs autres lecteurs lisent dans le geste (`engagement::affiches::la_carte_seule`).
+    // `ecrite` : la seule carte que le geste vient d'ecrire ; les affiches des autres se lisent sans se juger.
     let commun = engagement::affiches::Commun::de(ctx, env!("PAIE_SOURCES"))?;
-    engagement::affiches::poser(ctx, compagnie, &commun, data, &mut lues)?;
+    engagement::affiches::poser(ctx, compagnie, &commun, data, ecrite, &mut lues)?;
     for (i, e) in data.engagements.iter().enumerate() {
         if e.est_validee() || lues[i].is_some() {
             continue;
@@ -1962,16 +1963,22 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
 }
 
 /// LES AFFICHES DU MOIS `mois`, REFAITES celles qui ne disent plus vrai (`engagement::affiches::refaire`), sur la saisie
-/// telle qu'elle est ecrite : une marche, que le fond fait quand il refait l'etat du mois (`etat_garde`).
-pub(crate) fn refaire_les_affiches(ctx: &Contexte, mois: Mois) -> R<()> {
-    let Some(data) = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)? else {
+/// telle qu'elle est ecrite : une marche, que le fond fait quand il refait l'etat du mois (`etat_garde`, `ecrite` vide :
+/// chacune se juge), et la carte qu'on vient d'ecrire (`ecrite`) : elle seule se juge.
+pub(crate) fn refaire_les_affiches(ctx: &Contexte, mois: Mois, ecrite: Option<&Identite>) -> R<()> {
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let Some(data) = stock.vue_du_mois(mois)? else {
         return Ok(());
+    };
+    let ecrite = match ecrite {
+        Some(id) => engagement::stock::identites(&stock.du_mois(mois)?).iter().position(|x| x == id),
+        None => None,
     };
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     // Sans carte en saisie, aucune affiche ne se calcule : les paies ecrites ne se lisent pas.
     let relues = if data.engagements.iter().all(engagement::saisie::Carte::est_validee) { Vec::new() } else { paies_ecrites(ctx, compagnie, &data, mois)? };
     let commun = engagement::affiches::Commun::de(ctx, env!("PAIE_SOURCES"))?;
-    engagement::affiches::refaire(ctx, compagnie, &commun, &data, &relues)
+    engagement::affiches::refaire(ctx, compagnie, &commun, &data, ecrite, &relues)
 }
 
 /// AU RANG DE CHAQUE CARTE VALIDEE DE `data` qui a sa paie ecrite du mois, cette paie, lue ; `None` aux autres rangs.
@@ -4408,6 +4415,15 @@ impl Rendues<'_> {
             Rendues::Seule(seule) => seule == id,
         }
     }
+
+    /// Le rang, parmi `ids`, de la seule carte que le geste vient d'ecrire : les affiches des autres se lisent sans se juger
+    /// (`engagement::affiches::poser`) ; `None` quand toutes se rendent, ou qu'elle n'est pas a l'ecran : chacune se juge.
+    fn ecrite(self, ids: &[Identite]) -> Option<usize> {
+        match self {
+            Rendues::Toutes => None,
+            Rendues::Seule(seule) => ids.iter().position(|x| x == seule),
+        }
+    }
 }
 
 /// Le net paye de `chiffres` : leur somme, quand chacun est connu ; vide sinon.
@@ -4828,7 +4844,7 @@ fn phrase_des_cartes(attendent: usize, aucun_chiffre: bool) -> Option<String> {
 fn apercu_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, ids: &[Identite], lignes: &R<LignesPreremplies>, dans_les_paies: &engagement::proposees::RubriquesDesPaies, rendues: Rendues) -> R<Calcul> {
     let mois = data.mois;
     let lu = data.mois;
-    let mut paies = paies_de_l_ecran(ctx, compagnie, data, mois)?;
+    let mut paies = paies_de_l_ecran(ctx, compagnie, data, mois, rendues.ecrite(ids))?;
     documents::ecrire_documents::numeroter(ctx, &mut paies, lu.annee(), &envois::journal::lu(&ctx.racine).map(|j| j.departs)?)?;
     let tous = &data.engagements;
     // Chaque paie de l'apercu est celle d'une carte de la saisie, au meme rang.

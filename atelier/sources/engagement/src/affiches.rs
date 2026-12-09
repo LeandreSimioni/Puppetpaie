@@ -14,7 +14,8 @@
 //!   noter tout ce qu'il a lu, sans liste a tenir a la main.
 //!
 //! Juger une etiquette, c'est reposer ses questions : des lectures, aucun calcul. Les gestes qui ecrivent refont les
-//! affiches dont l'etiquette ne dit plus vrai (`refaire`, une marche) ; lire un mois ne fait que les lire (`poser`).
+//! affiches dont l'etiquette ne dit plus vrai (`refaire`, une marche) ; lire un mois ne fait que les lire (`poser`). Le
+//! geste qui n'ecrit qu'une carte en saisie ne juge qu'elle (`se_juge`) : les autres ne la lisent pas.
 //!
 //! Le fichier d'un mois (`affiches/AAAA-MM.json`) n'est pas une donnee de la compagnie : le moteur le tire d'elle et le
 //! refait. Ce qui ne s'y lit pas (une autre forme, un autre moteur) n'est pas une affiche juste : la carte se calcule,
@@ -306,15 +307,23 @@ fn chemin(racine: &Path, mois: Mois) -> PathBuf {
     racine.join(DOSSIER).join(format!("{}.json", mois))
 }
 
-/// Les affiches de `mois` ; aucune quand le fichier n'est pas la, ou ne se lit pas en sa forme (module).
+/// Les affiches de `mois`, lues une fois par contenu (`socle::forme::partagee`) ; aucune quand le fichier n'est pas la, ou
+/// ne se lit pas en sa forme (module).
 #[cfg(feature = "ecran")]
-fn lues(racine: &Path, mois: Mois) -> Vec<Affiche> {
-    let p = chemin(racine, mois);
-    let Ok(texte) = socle::fichiers::texte(&p) else { return Vec::new() };
-    match socle::forme::lire_texte::<AffichesDuMois>(&texte, "affiches") {
-        Ok(f) if f.format == FORMAT => f.affiches,
-        _ => Vec::new(),
+fn lues(racine: &Path, mois: Mois) -> Arc<AffichesDuMois> {
+    match socle::forme::partagee::<AffichesDuMois>(&chemin(racine, mois), "affiches") {
+        Ok(Some(f)) if f.format == FORMAT => f,
+        _ => Arc::new(AffichesDuMois { format: FORMAT, affiches: Vec::new() }),
     }
+}
+
+/// LA SEULE CARTE QU'UN GESTE A ECRITE, au rang `ecrite` de la saisie : elle se juge, ou se calcule ; les affiches des autres
+/// cartes se lisent sans se juger. Ce qui n'est pas valide n'existe pas : la saisie d'une carte n'entre dans le calcul
+/// d'aucune autre (module), et le geste n'a rien ecrit d'autre. `None` : chaque affiche se juge (une lecture du mois, le
+/// fond), ce qui voit aussi ce qui s'est ecrit hors du geste.
+#[cfg(feature = "ecran")]
+fn se_juge(ecrite: Option<usize>, i: usize) -> bool {
+    ecrite.is_none_or(|e| e == i)
 }
 
 /// LA PAIE QUE L'AFFICHE `a` GARDE, relue sur la carte de rang `i` de `data` (`relire::paies`).
@@ -327,20 +336,24 @@ fn paie_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois,
 }
 
 /// LES PAIES QUE LES AFFICHES DE `data` DONNENT : au rang de chaque carte en saisie dont une affiche dit vrai, sa paie,
-/// posee dans `paies` (les cartes validees y ont deja la leur). Rien ne se calcule ni ne s'ecrit.
+/// posee dans `paies` (les cartes validees y ont deja la leur). `ecrite` : la seule carte que le geste a ecrite
+/// (`se_juge`), qui n'y est pas posee. Rien ne se calcule ni ne s'ecrit.
 #[cfg(feature = "ecran")]
-pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, paies: &mut [Option<Paie>]) -> R<()> {
-    let affiches = lues(&ctx.racine, data.mois);
+pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, ecrite: Option<usize>, paies: &mut [Option<Paie>]) -> R<()> {
+    let lues = lues(&ctx.racine, data.mois);
+    let affiches = &lues.affiches;
     if affiches.is_empty() {
         return Ok(());
     }
     let cartes = empreintes_des_cartes(data);
     for (i, (rang, carte)) in RangDansLeMois::de_chacun(&data.engagements).enumerate() {
-        if carte.est_validee() || paies.get(i).is_some_and(Option::is_some) {
+        // La carte que le geste a ecrite a refait son affiche du calcul du geste (`refaire`, `la_carte_seule`) : elle le
+        // relit, sans se juger de nouveau.
+        if carte.est_validee() || paies.get(i).is_some_and(Option::is_some) || ecrite == Some(i) {
             continue;
         }
-        let saisie = saisie_lue(data, i, &cartes);
-        if let Some(a) = affiches.iter().find(|a| a.est_de(carte) && a.etiquette.dit_vrai(ctx, compagnie, commun, &saisie, carte)) {
+        let vraie = |a: &&Affiche| a.est_de(carte) && (!se_juge(ecrite, i) || a.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte));
+        if let Some(a) = affiches.iter().find(vraie) {
             if let Some(place) = paies.get_mut(i) {
                 *place = Some(paie_de(ctx, compagnie, data, rang, a)?);
             }
@@ -353,7 +366,8 @@ pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun
 /// les cartes validees du mois, sans refus : rien ne lui manque. Rien ne se calcule ni ne se relit.
 #[cfg(feature = "ecran")]
 pub fn affichees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois) -> Vec<bool> {
-    let affiches = lues(&ctx.racine, data.mois);
+    let lues = lues(&ctx.racine, data.mois);
+    let affiches = &lues.affiches;
     if affiches.is_empty() {
         return vec![false; data.engagements.len()];
     }
@@ -410,10 +424,11 @@ pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: 
 /// LES AFFICHES DE `data`, REFAITES CELLES QUI NE DISENT PLUS VRAI : une marche (un geste qui ecrit). Chaque carte en
 /// saisie dont aucune affiche ne dit vrai se calcule seule (`la_carte_seule`), sous une porte qui note ce qu'elle lit ; `relues` :
 /// au rang de chaque carte validee, sa paie ecrite relue. Une carte qui refuse, ou dont une lecture ne se repose pas,
-/// n'a pas d'affiche. Le fichier ne s'ecrit que s'il change.
+/// n'a pas d'affiche. `ecrite` : la seule carte que le geste a ecrite (`se_juge`). Le fichier ne s'ecrit que s'il change.
 #[cfg(feature = "ecran")]
-pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, relues: &[Option<Paie>]) -> R<()> {
-    let avant = lues(&ctx.racine, data.mois);
+pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, ecrite: Option<usize>, relues: &[Option<Paie>]) -> R<()> {
+    let lues = lues(&ctx.racine, data.mois);
+    let avant = &lues.affiches;
     let mut apres = Vec::new();
     let cartes = empreintes_des_cartes(data);
     for (i, carte) in data.engagements.iter().enumerate() {
@@ -421,7 +436,7 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
             continue;
         }
         let saisie = saisie_lue(data, i, &cartes);
-        if let Some(a) = avant.iter().find(|a| a.est_de(carte) && a.etiquette.dit_vrai(ctx, compagnie, commun, &saisie, carte)) {
+        if let Some(a) = avant.iter().find(|a| a.est_de(carte) && (!se_juge(ecrite, i) || a.etiquette.dit_vrai(ctx, compagnie, commun, &saisie, carte))) {
             apres.push(a.clone());
             continue;
         }
@@ -430,7 +445,7 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
         let etiquette = Etiquette { notes, ..etiquette_sans_notes(ctx, commun, &saisie, carte) };
         apres.push(Affiche { carte: sans_place(carte), etiquette, paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone() });
     }
-    let change = apres.len() != avant.len() || apres.iter().zip(&avant).any(|(a, b)| a.carte != b.carte || a.etiquette != b.etiquette);
+    let change = apres.len() != avant.len() || apres.iter().zip(avant.iter()).any(|(a, b)| a.carte != b.carte || a.etiquette != b.etiquette);
     if !change {
         return Ok(());
     }
