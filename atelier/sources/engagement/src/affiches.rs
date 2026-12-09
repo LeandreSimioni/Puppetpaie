@@ -46,7 +46,7 @@ use crate::Avis;
 
 /// La forme du fichier des affiches d'un mois : un autre ne se lit pas, ses cartes se calculent.
 #[cfg(feature = "ecran")]
-const FORMAT: u64 = 1;
+const FORMAT: u64 = 2;
 
 /// Le dossier des affiches, a la racine de la compagnie : hors des dossiers dont l'etat d'un mois prend l'empreinte
 /// (`stock::dossiers_tenus`), pour qu'ecrire une affiche ne perime aucun etat. Le moteur les tire de la compagnie : elles
@@ -70,6 +70,7 @@ pub enum Question {
     MoisValides { salarie: IdSalarie, jusqu_a: Mois },
     DebutsDesPaiesEcrites { mois: Mois, salarie: IdSalarie },
     DuMois { mois: Mois },
+    EnSaisieAvant { mois: Mois },
     SaisieDesRangs { mois: Mois, rangs: Vec<RangDansLeMois> },
     DuContrat { salarie: IdSalarie, numero: crate::numeros::NumeroContrat },
     /// `places` : la place de chaque carte de `data`, qui ne s'ecrit pas avec elle (`Carte::place`) et y designe sa paie ecrite.

@@ -1594,9 +1594,8 @@ impl CommeLeurValidation {
         let mois = data.mois;
         let de_la_saisie: Vec<stock::PlaceEcrite> = data.engagements.iter().filter_map(|c| c.place).collect();
         let mut calcules = Vec::new();
-        for o in compagnie.du_mois(mois)? {
-            let ecrite = o.carte();
-            if o.fichier >= mois || o.est_valide() || o.importe_seul() || o.est_non_actif() || ecrite.salarie.is_none() || ecrite.debut_lu().is_none() || !de_la_saisie.contains(&o.place) {
+        for o in compagnie.en_saisie_avant(mois)? {
+            if !de_la_saisie.contains(&o.place) {
                 continue;
             }
             calcules.push((o.place, mois_d_avant(ctx, compagnie, &o, mois)));

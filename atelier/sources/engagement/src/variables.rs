@@ -93,6 +93,7 @@ impl VariablesDeLaCompagnie {
             Q::MoisValides { salarie, jusqu_a } => empreinte_de(&porte.mois_valides(salarie, *jusqu_a)),
             Q::DebutsDesPaiesEcrites { mois, salarie } => empreinte_de(&porte.debuts_des_paies_ecrites(*mois, salarie)),
             Q::DuMois { mois } => empreinte_de(&porte.du_mois(*mois)),
+            Q::EnSaisieAvant { mois } => empreinte_de(&porte.en_saisie_avant(*mois)),
             Q::SaisieDesRangs { mois, rangs } => empreinte_de(&porte.saisie_des_rangs(*mois, rangs)),
             Q::DuContrat { salarie, numero } => empreinte_de(&porte.du_contrat(salarie, numero)),
             Q::AvecLesPaiesEcrites { data, places } => {
@@ -192,6 +193,23 @@ impl VariablesDeLaCompagnie {
     /// LES ENGAGEMENTS QUI TOUCHENT `mois`, tels qu'ecrits (`stock::Stock::du_mois`).
     pub(crate) fn du_mois(&self, mois: Mois) -> R<Vec<crate::stock::Objet>> {
         self.noter(|| Question::DuMois { mois }, || crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_mois(mois))
+    }
+
+    /// LES ENGAGEMENTS QUI TOUCHENT `mois`, COMMENCES AVANT LUI ET ENCORE EN SAISIE, tels qu'ecrits : ceux dont un calcul de
+    /// `mois` prend les mois d'avant (`etats::CommeLeurValidation::calculer`). Ni un engagement valide, ni un engagement
+    /// tout entier repris d'un ancien logiciel, ni un engagement retire, ni une carte sans salarie ou sans dates : la
+    /// reponse ne porte que ce que ce calcul lit.
+    pub(crate) fn en_saisie_avant(&self, mois: Mois) -> R<Vec<crate::stock::Objet>> {
+        self.noter(
+            || Question::EnSaisieAvant { mois },
+            || {
+                let objets = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.du_mois(mois)?;
+                Ok(objets
+                    .into_iter()
+                    .filter(|o| o.fichier < mois && !o.est_valide() && !o.importe_seul() && !o.est_non_actif() && o.carte().salarie.is_some() && o.carte().debut_lu().is_some())
+                    .collect())
+            },
+        )
     }
 
     /// LA SAISIE DE `mois` QUE LE CALCUL DES ENGAGEMENTS DE RANGS `rangs` LIT (`etats::saisie_des_rangs`).
