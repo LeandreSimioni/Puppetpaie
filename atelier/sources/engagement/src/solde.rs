@@ -278,7 +278,7 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
 /// Le debut du CDI valide du meme salarie qui commence apres le debut du CDD `e` et au plus tard le premier jour de
 /// semaine qui suit son terme `fin`, ou `None`. INFERENCE : « a l'issue » se lit sans jour de semaine entre les deux (un
 /// CDD qui finit le vendredi, un CDI qui commence le lundi) ; un jour ferie entre eux n'est pas compte.
-fn cdi_a_l_issue(stock: &crate::stock::Stock, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
+pub(crate) fn cdi_a_l_issue(stock: &crate::stock::Stock, e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
     let salarie = salarie_de(e)?;
     let debut = debut_de(e)?;
     let reprise = a_l_issue(fin)?;
@@ -324,15 +324,14 @@ fn a_l_issue(fin: &socle::date::Jour) -> R<socle::date::Jour> {
 /// INFERENCE, sans jour de semaine entre les deux). Un engagement en saisie n'y est pas, ni un contrat repris d'un ancien
 /// logiciel qui continue ici en saisie : ce qui n'est pas valide n'existe pas, et seuls ses mois repris sont des faits,
 /// pas le terme que sa saisie dit (`Objet::importe_seul`).
-fn debut_du_service(racine: &std::path::Path, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, e: &Carte, nat: &Nature) -> R<socle::date::Jour> {
+pub(crate) fn debut_du_service(objets: &[crate::stock::Objet], e: &Carte, nat: &Nature) -> R<socle::date::Jour> {
     let debut = debut_de(e)?;
     if !nat.duree_indeterminee {
         return Ok(debut);
     }
     let salarie = salarie_de(e)?;
-    let stock = crate::stock::Stock::du_dossier(racine, catalogues)?;
     let mut service = debut;
-    for o in stock.objets() {
+    for o in objets {
         let c = o.carte();
         if c.salarie.as_ref() != Some(salarie) || o.est_non_actif() || !(o.est_valide() || o.importe_seul()) {
             continue;
@@ -433,7 +432,7 @@ pub(crate) fn solde_de_tout_compte(
     }
 
     // --- l'indemnite de fin de CDD (L1243-8)
-    let cdi = if nat.duree_indeterminee { None } else { cdi_a_l_issue(&*crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?, e, &fin)? };
+    let cdi = if nat.duree_indeterminee { None } else { compagnie.cdi_a_l_issue(e, &fin)? };
     match permanents::precarite_due(&nat, motif)? {
         None if cdi.is_some() => {
             stc.avertissements.push(info(format!(
@@ -491,7 +490,7 @@ pub(crate) fn solde_de_tout_compte(
 
     // --- le preavis non effectue : L1234-5 pour un licenciement ; les autres fins de contrat ont leurs articles
     // (`preavis.indemnite_compensatrice`), et certaines n'ouvrent aucune indemnite (037, 059, 039, 091).
-    let contrat = Periode::du_au(debut_du_service(&ctx.racine, &ctx.lu.catalogues, e, &nat)?, fin)?;
+    let contrat = Periode::du_au(compagnie.debut_du_service(e, &nat)?, fin)?;
     let anciennete = contrat.anciennete();
     let mut anciennete_de_l_indemnite = anciennete;
     let indemnite = if e.preavis_non_effectue == Some(true) {
@@ -1425,7 +1424,7 @@ fn salaire_de_reference(
 /// mois se lit par `brut_d_un_mois_de_service`.
 fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, arret: Option<socle::date::Jour>) -> R<(Vec<Montant>, Vec<Montant>)> {
     let salarie = salarie_de(e)?;
-    let depuis = debut_du_service(&ctx.racine, &ctx.lu.catalogues, e, &*e.nature_lue()?)?;
+    let depuis = compagnie.debut_du_service(e, &*e.nature_lue()?)?;
     let refus = |pourquoi: String| {
         socle::refus!(
             "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se calcule sur les bruts des douze et des trois \

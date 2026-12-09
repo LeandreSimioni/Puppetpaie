@@ -320,15 +320,14 @@ pub(crate) fn avant_le_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
             return Ok(a);
         }
     }
-    let mensuels = mensuels_d_avant(&crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets(), mois, &cle)?;
-    let lus = if mensuels.is_empty() { Lus::Aucun } else { Lus::Avant(mois) };
+    let lus = if compagnie.mensuel_avant(&cle, mois)? { Lus::Avant(mois) } else { Lus::Aucun };
     let v = panier_des_saisis(ctx, compagnie, &cle, lus)?;
-    compteur(ctx, &v, au, cle_salarie, a_la_date, lus)
+    compteur(ctx, &v, au, cle_salarie, a_la_date)
 }
 
 /// Le panier des paies du salarie `cle` (la cle de sa fiche) dans les mois saisis que `lus` lit.
 fn panier_des_saisis<'c>(ctx: &Contexte, compagnie: &'c crate::variables::VariablesDeLaCompagnie, cle: &IdSalarie, lus: Lus) -> R<VariablesDUnePaie<'c>> {
-    let saisis = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
+    let saisis = compagnie.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
     Ok(crate::variables::panier(ctx, compagnie, cle, saisis.into_iter().filter(|m| lus.lit(*m)).collect()))
 }
 
@@ -352,17 +351,16 @@ impl Lus {
 
 /// LE PREMIER MOIS D'UN PERMANENT NE RELIT RIEN : seul un mois paye au mois apporte des conges (`Tenue::ajouter`). Sans
 /// contrat paye au mois du salarie `cle` (la cle de sa fiche) commence avant `mois` (un engagement actif, qui n'est pas
-/// qu'importe), l'etat avant le mois est le fait de son entree : zero, ou la reprise de sa fiche (`conges_reprise`). Rend
-/// ces contrats (leur premier mois et leur debut).
-fn mensuels_d_avant(objets: &[crate::stock::Objet], mois: Mois, cle: &IdSalarie) -> R<Vec<String>> {
-    let mut out: Vec<String> = Vec::new();
+/// qu'importe), l'etat avant le mois est le fait de son entree : zero, ou la reprise de sa fiche (`conges_reprise`). Dit
+/// s'il en est un.
+pub(crate) fn mensuel_avant(objets: &[crate::stock::Objet], mois: Mois, cle: &IdSalarie) -> R<bool> {
+    let mut un = false;
     for o in objets {
         if o.fichier < mois && !o.est_non_actif() && !o.importe_seul() && o.mensuel()? && o.carte().salarie.as_ref() == Some(cle) {
-            out.push(format!("{}#{}", o.fichier, crate::debut_brut(&o.brut).map(|d| d.iso()).into_iter().collect::<String>()));
+            un = true;
         }
     }
-    out.sort();
-    Ok(out)
+    Ok(un)
 }
 
 /// Ce qu'une periode de reference a acquis (avant le plafond), vu prendre et paye, a mesure que ses mois s'y ajoutent,
@@ -439,13 +437,12 @@ fn periode(
     au: &AuMois,
     cle_salarie: &IdSalarie,
     p: &Periode,
-    lus: Lus,
     remuneration: bool,
 ) -> R<(Jours, Jours, Montant, Vec<Avis>)> {
     let rep = reprise_conges(ctx, au, cle_salarie)?;
     let mut t = Tenue::ouvrir(rep.as_ref(), p)?;
     let cle = cle_de_fiche(ctx, cle_salarie)?;
-    for (mois, paies) in mois_de_la_periode(ctx, v, p, lus)? {
+    for (mois, paies) in mois_de_la_periode(ctx, v, p)? {
         t.ajouter(v.imprevus(), cle_salarie, &cle, rep.as_ref(), p, mois, &paies, remuneration)?;
     }
     Ok((plafonner(t.acquis)?, t.pris, t.brut, t.avis))
@@ -457,14 +454,13 @@ fn compteur(
     au: &AuMois,
     cle_salarie: &IdSalarie,
     a_la_date: &Jour,
-    lus: Lus,
 ) -> R<Avant> {
     let reference = periode_de_reference(a_la_date)?;
-    let (acquis, pris, remuneration, avert) = periode(ctx, v, au, cle_salarie, &reference, lus, true)?;
-    let report = report(ctx, v, au, cle_salarie, &reference.debut(), lus)?;
+    let (acquis, pris, remuneration, avert) = periode(ctx, v, au, cle_salarie, &reference, true)?;
+    let report = report(ctx, v, au, cle_salarie, &reference.debut())?;
     // Un jour du report se paie au dixieme de la periode ou il a ete acquis (`indemnite_des_jours`).
     let remuneration_report = match report.periode {
-        Some(r) if report.reports > Jours::ZERO => periode(ctx, v, au, cle_salarie, &r, lus, true)?.2,
+        Some(r) if report.reports > Jours::ZERO => periode(ctx, v, au, cle_salarie, &r, true)?.2,
         _ => Montant::ZERO,
     };
     let avis_du_report = report.avertissements.len();
@@ -639,11 +635,10 @@ struct Report {
 
 fn report(
     ctx: &Contexte, v: &VariablesDUnePaie, au: &AuMois, cle_salarie: &IdSalarie, debut_courant: &Jour,
-    lus: Lus,
 ) -> R<Report> {
     let vide = Report { reports: Jours::ZERO, acquis: Jours::ZERO, periode: None, avertissements: vec![], premier: None };
     let rep = reprise_conges(ctx, au, cle_salarie)?;
-    let premier_et_paies = premier_mois(ctx, v, lus)?;
+    let premier_et_paies = premier_mois(ctx, v)?;
     let premier = premier_et_paies.as_ref().map(|(m, _)| *m);
     let mut out = Report { avertissements: vec![], ..vide };
     let mut avert = Vec::new();
@@ -678,7 +673,7 @@ fn report(
         return Ok(Report { avertissements: vec![], premier, ..out });
     }
     while p.debut() < *debut_courant {
-        let (acquis, pris, _, _) = periode(ctx, v, au, cle_salarie, &p, lus, false)?;
+        let (acquis, pris, _, _) = periode(ctx, v, au, cle_salarie, &p, false)?;
         // Les jours deja pris par l'ancien logiciel sur SA periode N sont
         // imputes sur N, pas sur le report.
         let deja = pris_de_la_reprise(ctx, au, cle_salarie, &p)?;
@@ -744,13 +739,10 @@ fn commence_avant(paies: &[ApportDUnePaie], mois: Mois) -> Option<Jour> {
 }
 
 /// Le premier mois ou le salarie de `v` a la paie validee d'un contrat paye au mois, avec ce que ses paies de ce mois
-/// apportent. Les mois saisis que `lus` lit se parcourent du plus ancien, dans le panier `v`, rempli sur ces mois
-/// (`panier_des_saisis`) : on s'arrete au premier, sans lire ceux d'apres.
-fn premier_mois(ctx: &Contexte, v: &VariablesDUnePaie, lus: Lus) -> R<Option<(Mois, Vec<ApportDUnePaie>)>> {
-    for mois in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))? {
-        if !lus.lit(mois) {
-            return Ok(None);
-        }
+/// apportent. Les mois du panier `v` (rempli sur les mois saisis que le compteur lit, `panier_des_saisis`) se
+/// parcourent du plus ancien : on s'arrete au premier, sans lire ceux d'apres.
+fn premier_mois(ctx: &Contexte, v: &VariablesDUnePaie) -> R<Option<(Mois, Vec<ApportDUnePaie>)>> {
+    for mois in v.mois_du_passe() {
         let paies = paies_du_mois(ctx, v, mois)?;
         if paies.iter().any(|p| p.mensuel.is_some()) {
             return Ok(Some((mois, paies)));
@@ -760,17 +752,12 @@ fn premier_mois(ctx: &Contexte, v: &VariablesDUnePaie, lus: Lus) -> R<Option<(Mo
 }
 
 /// Les mois qui croisent la periode, du plus ancien au plus recent, avec ce que les paies validees du salarie de `v`
-/// y apportent (`paies_du_mois`) : un contrat paye au mois a une paie dans chacun de ses mois.
-fn mois_de_la_periode(
-    ctx: &Contexte,
-    v: &VariablesDUnePaie,
-    p: &Periode,
-    lus: Lus,
-) -> R<Vec<(Mois, Vec<ApportDUnePaie>)>> {
+/// y apportent (`paies_du_mois`), parmi les mois du panier `v` : un contrat paye au mois a une paie dans chacun de ses mois.
+fn mois_de_la_periode(ctx: &Contexte, v: &VariablesDUnePaie, p: &Periode) -> R<Vec<(Mois, Vec<ApportDUnePaie>)>> {
     let mut out = Vec::new();
-    let saisis = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
+    let lus: Vec<Mois> = v.mois_du_passe().collect();
     for m in p.mois() {
-        if !lus.lit(m) || !saisis.contains(&m) {
+        if !lus.contains(&m) {
             continue;
         }
         let paies = paies_du_mois(ctx, v, m)?;

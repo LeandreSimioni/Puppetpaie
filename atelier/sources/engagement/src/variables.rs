@@ -66,6 +66,26 @@ impl VariablesDeLaCompagnie {
         Ok(crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets().iter().filter(|o| o.carte().salarie.as_ref() == Some(cle)).filter_map(|o| o.carte().debut).min())
     }
 
+    /// LES MOIS SAISIS JUSQU'A `courant` (`stock::Stock::mois_saisis`) : ceux dont un panier peut lire le passe.
+    pub(crate) fn mois_saisis(&self, courant: Mois) -> R<Vec<Mois>> {
+        crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.mois_saisis(courant)
+    }
+
+    /// LE SALARIE `cle` (la cle de sa fiche) A-T-IL UN CONTRAT PAYE AU MOIS COMMENCE AVANT `mois` (`conges::mensuel_avant`) ?
+    pub(crate) fn mensuel_avant(&self, cle: &IdSalarie, mois: Mois) -> R<bool> {
+        crate::conges::mensuel_avant(&crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets(), mois, cle)
+    }
+
+    /// LE DEBUT DU SERVICE QUE COMPTE LA FIN DU CONTRAT DE LA CARTE `e`, de nature `nat` (`solde::debut_du_service`).
+    pub(crate) fn debut_du_service(&self, e: &crate::saisie::Carte, nat: &droit::natures::Nature) -> R<socle::date::Jour> {
+        crate::solde::debut_du_service(&crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?.objets(), e, nat)
+    }
+
+    /// LE DEBUT DU CDI QUI POURSUIT A SON ISSUE LE CDD DE LA CARTE `e`, fini le `fin`, s'il en est un (`solde::cdi_a_l_issue`).
+    pub(crate) fn cdi_a_l_issue(&self, e: &crate::saisie::Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
+        crate::solde::cdi_a_l_issue(&*crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?, e, fin)
+    }
+
     /// LES IMPREVUS DU SALARIE `cle` (la cle de sa fiche), tels que le magasin les range (`imprevus::du_salarie`).
     pub fn imprevus_du_salarie(&self, cle: &IdSalarie) -> R<Vec<Imprevu>> {
         crate::imprevus::du_salarie(&self.lu.racine, cle)
@@ -169,6 +189,11 @@ impl<'c> VariablesDUnePaie<'c> {
     /// Le premier jour ou un engagement de la compagnie nomme le salarie (`premier_engagement`), ou son refus.
     pub(crate) fn premier_engagement(&self) -> R<Option<socle::date::Jour>> {
         self.premier_engagement.clone()
+    }
+
+    /// Les mois dont le panier porte le passe, du plus ancien au plus recent : ceux qu'il a ete rempli pour lire.
+    pub(crate) fn mois_du_passe(&self) -> impl Iterator<Item = Mois> + '_ {
+        self.passe.keys().copied()
     }
 
     /// LA LECTURE `vue` DU PASSE DE `m`.
