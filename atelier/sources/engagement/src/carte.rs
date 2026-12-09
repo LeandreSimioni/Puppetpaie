@@ -1341,6 +1341,29 @@ changements! {
 #[serde(transparent)]
 pub struct Changements(Vec<Changement<LigneDonnee, String, String, String>>);
 
+/// LES METIERS DE LA COMPAGNIE, ceux qu'une carte choisit (Configuration › Métiers) : lus la premiere fois qu'une carte en
+/// choisit un autre que le sien (`Changements::appliquer`), et une fois seulement.
+pub struct MetiersDeLaCompagnie<'a> {
+    lire: Box<dyn Fn() -> R<Vec<droit::emplois::CodeEmploi>> + 'a>,
+    lus: std::sync::OnceLock<Vec<droit::emplois::CodeEmploi>>,
+}
+
+impl<'a> MetiersDeLaCompagnie<'a> {
+    /// Ceux que `lire` rend.
+    pub fn par(lire: impl Fn() -> R<Vec<droit::emplois::CodeEmploi>> + 'a) -> Self {
+        MetiersDeLaCompagnie { lire: Box::new(lire), lus: std::sync::OnceLock::new() }
+    }
+
+    /// `m` est-il un metier de la compagnie ?
+    pub fn contient(&self, m: &droit::emplois::CodeEmploi) -> R<bool> {
+        if let Some(l) = self.lus.get() {
+            return Ok(l.contains(m));
+        }
+        let l = (self.lire)()?;
+        Ok(self.lus.get_or_init(|| l).contains(m))
+    }
+}
+
 impl Changements {
     /// Aucun changement : la charge de « Modifier l'engagement » telle que sa carte s'ouvre, avant qu'une case change.
     pub fn aucun() -> Changements {
@@ -1412,7 +1435,7 @@ impl Changements {
         mois: socle::mois::Mois,
         ecrit: Option<&crate::stock::Objet>,
         b: &mut Brouillon,
-        metiers: &[droit::emplois::CodeEmploi],
+        metiers: &MetiersDeLaCompagnie,
         qui: impl Fn(&Brouillon) -> String,
     ) -> R<()> {
         let avant = b.en_carte();
@@ -1452,7 +1475,7 @@ impl Changements {
         mois: socle::mois::Mois,
         ecrit: Option<&crate::stock::Objet>,
         b: &mut Brouillon,
-        metiers: &[droit::emplois::CodeEmploi],
+        metiers: &MetiersDeLaCompagnie,
         qui: impl Fn(&Brouillon) -> String,
     ) -> R<()> {
         let debut = self.debut_une_fois_changee(&b.en_carte());
@@ -1469,7 +1492,7 @@ impl Changements {
         mois: socle::mois::Mois,
         ecrit: Option<&crate::stock::Objet>,
         b: &mut Brouillon,
-        metiers: &[droit::emplois::CodeEmploi],
+        metiers: &MetiersDeLaCompagnie,
         qui: impl Fn(&Brouillon) -> String,
         ranger: &dyn Fn(Vec<LigneDonnee>, &str) -> R<Vec<LignePaie>>,
     ) -> R<()> {
@@ -1482,7 +1505,7 @@ impl Changements {
         for ch in self.0 {
             let q = qui(&essai);
             if let Changement::Metier(Some(m)) = &ch {
-                if avant.metier.as_ref() != Some(m) && !metiers.contains(m) {
+                if avant.metier.as_ref() != Some(m) && !metiers.contient(m)? {
                     return Err(droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::Metiers).refus(
                         socle::echec::Classe::Refuse,
                         format!("{} : le métier {} n'est pas dans les métiers de la compagnie : ajoutez-le d'abord. Rien n'est écrit.", q, m),

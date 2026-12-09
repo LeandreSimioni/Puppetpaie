@@ -451,6 +451,10 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
             apres.push(a.clone());
             continue;
         }
+        // Un geste qui a ecrit une carte ne calcule qu'elle : une autre carte sans affiche attend le fond.
+        if !se_juge(ecrite, i) {
+            continue;
+        }
         let s = la_carte_seule(ctx, compagnie, data, i, relues)?;
         let (Ok(paie), Some(notes)) = (&s.paie, s.notes.clone()) else { continue };
         let etiquette = Etiquette { notes, ..etiquette_sans_notes(ctx, commun, saisie(), carte) };

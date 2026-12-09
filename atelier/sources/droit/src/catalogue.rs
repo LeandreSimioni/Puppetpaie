@@ -1132,6 +1132,8 @@ pub struct Catalogues {
     livree: Arc<Livree>,
     debuts: Vec<Jour>,
     epoques: Vec<OnceLock<R<Arc<Vec<Rubrique>>>>>,
+    /// La cle de l'ordre alphabetique de chaque rubrique de chaque epoque (`alphabetique_au`).
+    alphabetiques: Vec<OnceLock<R<Arc<std::collections::HashMap<CodeDeRubrique, String>>>>>,
 }
 
 impl std::fmt::Debug for Catalogues {
@@ -1159,7 +1161,8 @@ impl Catalogues {
         debuts.sort();
         debuts.dedup();
         let epoques = (0..=debuts.len()).map(|_| OnceLock::new()).collect();
-        Ok(Catalogues { racine: racine.to_path_buf(), lues: Arc::new(lues), livree: livree()?, debuts, epoques })
+        let alphabetiques = (0..=debuts.len()).map(|_| OnceLock::new()).collect();
+        Ok(Catalogues { racine: racine.to_path_buf(), lues: Arc::new(lues), livree: livree()?, debuts, epoques, alphabetiques })
     }
 
     /// CE CATALOGUE DIT-IL LES MEMES RUBRIQUES QUE `autre` ? La meme compagnie, et les memes rubriques ecrites : les
@@ -1176,6 +1179,15 @@ impl Catalogues {
             None => (0, *jour),
         };
         self.epoques[i].get_or_init(|| construire_catalogue(&self.livree.rangees, &self.lues, &construit_a).map(Arc::new)).clone()
+    }
+
+    /// LA CLE DE L'ORDRE ALPHABETIQUE de chaque rubrique du catalogue de l'epoque de `jour` (`au`), par son code : son
+    /// libelle tel qu'une recherche le compare (`socle::texte::cle_recherche`), prise une fois par epoque.
+    pub fn alphabetique_au(&self, jour: &Jour) -> R<Arc<std::collections::HashMap<CodeDeRubrique, String>>> {
+        let i = self.debuts.iter().rposition(|d| d <= jour).map_or(0, |k| k + 1);
+        self.alphabetiques[i]
+            .get_or_init(|| Ok(Arc::new(self.au(jour)?.iter().map(|r| (r.code.clone(), socle::texte::cle_recherche(&r.libelle))).collect())))
+            .clone()
     }
 
     /// Les regles de ses rubriques : les copies de la meme lecture que ses epoques.

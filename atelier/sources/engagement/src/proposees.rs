@@ -242,7 +242,8 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
         dessus.insert(0, d);
     }
     let mut dessous: Vec<&Rubrique> = saisissables.into_iter().filter(|r| !dessus.iter().any(|d| d.code == r.code)).collect();
-    dessous.sort_by_cached_key(|r| (std::cmp::Reverse(dans_les_paies.lignes(&r.code)), socle::texte::cle_recherche(&r.libelle)));
+    let alphabetique = ctx.lu.catalogues()?.alphabetique_au(jour)?;
+    dessous.sort_by_cached_key(|r| (std::cmp::Reverse(dans_les_paies.lignes(&r.code)), alphabetique.get(&r.code)));
     Ok(Proposees {
         par_defaut: par_defaut.map(|r| r.code.clone()),
         au_dessus: dessus.len(),
