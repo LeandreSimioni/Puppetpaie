@@ -39,7 +39,6 @@ use engagement::importe::ActiviteDuMois;
 use engagement::viser::Cible;
 use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use droit::contexte::{Contexte, IdSalarie, LuDeLaCompagnie};
-use droit::emplois;
 use engagement::{self, LignePaie, PlaceDuMois};
 use socle::date::{Jour, Periode, PeriodeOuverte};
 use socle::echec::{erreur, Classe, Echec, R};
