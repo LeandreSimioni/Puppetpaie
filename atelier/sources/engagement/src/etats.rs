@@ -3941,11 +3941,13 @@ fn versions_declarees(ctx: &Contexte, o: &Objet, departs: &Departs, mois: Mois, 
 /// des declarations dit si le mois se corrige ainsi (sa DSN partie, son annule-et-remplace passe). Les paies declarees ne
 /// se relisent que quand la correction est due.
 pub fn correction_due(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, mois: Mois, avant: Option<Mois>) -> R<Option<Vec<Declaree>>> {
-    let Some(presente) = v.paie_ecrite(&ctx.racine, mois)? else { return Ok(None) };
-    let Some(&(_, derniere)) = versions_declarees(ctx, &v.objet, departs, mois, avant)?.last() else { return Ok(Some(Vec::new())) };
-    if Some(derniere) == v.version() {
+    // La version declaree d'abord (le journal des envois) : declaree telle qu'elle est, la paie du mois ne se relit pas.
+    let declarees = versions_declarees(ctx, &v.objet, departs, mois, avant);
+    if declarees.as_ref().is_ok_and(|d| d.last().is_some_and(|&(_, d)| Some(d) == v.version())) {
         return Ok(None);
     }
+    let Some(presente) = v.paie_ecrite(&ctx.racine, mois)? else { return Ok(None) };
+    let Some(&(_, derniere)) = declarees?.last() else { return Ok(Some(Vec::new())) };
     let ecrite = version_ecrite(ctx, &v.objet, derniere)?.map(|x| paie_ecrite_de_la_version(&ctx.racine, &v.objet, x, mois)).transpose()?.flatten();
     if ecrite.is_some_and(|e| egales_sans_avis(&e.paie, &presente.paie)) {
         return Ok(None);
