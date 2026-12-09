@@ -504,9 +504,16 @@ fn composantes((r, v, b): Rvb) -> String {
 
 /// Des codes de deux octets en chaîne hexadécimale.
 fn hexa(codes: &[char]) -> String {
-    let mut s = String::from("<");
+    const CHIFFRES: &[u8; 16] = b"0123456789ABCDEF";
+    let mut s = String::with_capacity(2 + 4 * codes.len());
+    s.push('<');
     for c in codes {
-        s.push_str(&format!("{:04X}", *c as u32));
+        // `{:04X}` : quatre chiffres au moins ; un code au-dela de FFFF en garde tous les siens.
+        let n = *c as u32;
+        let chiffres = (32 - n.leading_zeros()).div_ceil(4).max(4);
+        for i in (0..chiffres).rev() {
+            s.push(char::from(CHIFFRES[((n >> (4 * i)) & 0xF) as usize]));
+        }
     }
     s.push('>');
     s

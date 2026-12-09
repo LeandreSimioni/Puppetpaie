@@ -268,8 +268,46 @@ fn comprimer_police(pdf: &mut Document, objets: &ObjetsDePolice) -> Result<(), R
     };
     for id in [Some(objets.fichier), Some(objets.tounicode), gid].iter().flatten() {
         if let Some(Object::Stream(s)) = pdf.objects.get_mut(id) {
-            s.compress().map_err(|e| interne(format!("un flux de police ne se comprime pas ({})", e)))?;
+            comprimer_comme_lopdf(s)?;
         }
+    }
+    Ok(())
+}
+
+/// UN FLUX DE POLICE COMPRIME comme `lopdf::Stream::compress` le comprime (zlib au meilleur niveau, garde seulement s'il
+/// gagne plus que les 19 octets du filtre), aux memes octets : deux documents qui impriment les memes caracteres ont le
+/// meme sous-ensemble, et il ne se comprime qu'une fois par processus (la compression au meilleur niveau est la part la
+/// plus lourde d'un bulletin).
+fn comprimer_comme_lopdf(s: &mut Stream) -> Result<(), Refus> {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    type Comprimes = Mutex<HashMap<Vec<u8>, Option<Vec<u8>>>>;
+    static COMPRIMES: OnceLock<Comprimes> = OnceLock::new();
+    if s.dict.get(b"Filter").is_ok() {
+        return Ok(());
+    }
+    let comprimes = COMPRIMES.get_or_init(Default::default);
+    let deja = comprimes.lock().unwrap_or_else(|e| e.into_inner()).get(&s.content).cloned();
+    let comprime = match deja {
+        Some(c) => c,
+        None => {
+            use std::io::Write;
+            let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+            let fait = z.write_all(&s.content).and_then(|()| z.finish());
+            let c = fait.map_err(|e| interne(format!("un flux de police ne se comprime pas ({})", e)))?;
+            let c = (c.len() + 19 < s.content.len()).then_some(c);
+            let mut tenus = comprimes.lock().unwrap_or_else(|e| e.into_inner());
+            // Une fenetre ouverte longtemps n'en garde qu'une poignee : les plus recents servent.
+            if tenus.len() >= 64 {
+                tenus.clear();
+            }
+            tenus.insert(s.content.clone(), c.clone());
+            c
+        }
+    };
+    if let Some(c) = comprime {
+        s.dict.set("Filter", "FlateDecode");
+        s.set_content(c);
     }
     Ok(())
 }

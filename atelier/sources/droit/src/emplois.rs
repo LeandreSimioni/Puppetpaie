@@ -1686,7 +1686,22 @@ pub fn catalogue(idcc: Option<&Idcc>, crees: &[MetierCree]) -> R<Vec<MetierDuDer
             },
         })
     };
-    let mut out = base()?.emplois.iter().map(|(code, f)| du_deroulant(code, f, None)).collect::<R<Vec<_>>>()?;
+    // Les metiers du catalogue livre ne dependent que de la convention : ils se font une fois par processus et par
+    // convention, et chaque appel les reprend.
+    type DuCatalogue = std::sync::Mutex<std::collections::HashMap<Option<Idcc>, Arc<Vec<MetierDuDeroulant>>>>;
+    static DU_CATALOGUE: OnceLock<DuCatalogue> = OnceLock::new();
+    let faits = DU_CATALOGUE.get_or_init(Default::default);
+    let deja = socle::memoire::tenu(faits).get(&idcc.cloned()).cloned();
+    let du_livre = match deja {
+        Some(l) => l,
+        None => {
+            let l = Arc::new(base()?.emplois.iter().map(|(code, f)| du_deroulant(code, f, None)).collect::<R<Vec<_>>>()?);
+            socle::memoire::tenu(faits).insert(idcc.cloned(), l.clone());
+            l
+        }
+    };
+    let mut out = Vec::with_capacity(du_livre.len() + crees.len());
+    out.extend(du_livre.iter().cloned());
     for c in crees {
         out.push(du_deroulant(&c.code, &c.fiche, Some(c))?);
     }

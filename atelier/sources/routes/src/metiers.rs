@@ -252,6 +252,13 @@ pub(crate) fn metiers(ctx: &Contexte) -> R<Vec<MetierDuDeroulant>> {
     deroulant(ctx, &DitsDeLaCompagnie::lire(&ctx.lu)?)
 }
 
+/// Les codes des metiers du deroulant (`metiers`), sans leur ordre : ce qu'une carte verifie du metier qu'elle choisit.
+pub(crate) fn codes(ctx: &Contexte) -> R<Vec<emplois::CodeEmploi>> {
+    let DitsDeLaCompagnie { retenus, crees, .. } = DitsDeLaCompagnie::lire(&ctx.lu)?;
+    let idcc = ctx.entreprise.idcc.dite();
+    Ok(emplois::catalogue(idcc, &crees)?.into_iter().filter(|m| retenus.visible(m, idcc)).map(|m| m.code).collect())
+}
+
 /// Le deroulant de ce que la compagnie a dit de ses metiers, `dits`.
 fn deroulant(ctx: &Contexte, dits: &DitsDeLaCompagnie) -> R<Vec<MetierDuDeroulant>> {
     let ordre = rang_des_familles(&emplois::familles()?);

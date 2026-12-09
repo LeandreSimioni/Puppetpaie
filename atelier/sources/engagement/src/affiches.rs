@@ -94,7 +94,20 @@ pub struct Note {
 /// differentes ont deux empreintes differentes ; deux reponses egales dont l'ordre d'une table changerait en ont deux
 /// aussi, et la carte se recalcule une fois.
 pub fn empreinte_de<T: std::fmt::Debug>(reponse: &T) -> Empreinte {
-    Empreinte::des_octets(format!("{:?}", reponse).as_bytes())
+    use sha2::Digest;
+    /// Le texte `Debug` hache au fil de son ecriture, sans etre garde : la meme empreinte que celle de ses octets.
+    struct Hache(sha2::Sha256);
+    impl std::fmt::Write for Hache {
+        fn write_str(&mut self, s: &str) -> std::fmt::Result {
+            self.0.update(s.as_bytes());
+            Ok(())
+        }
+    }
+    let mut h = Hache(sha2::Sha256::new());
+    if std::fmt::write(&mut h, format_args!("{:?}", reponse)).is_err() {
+        unreachable!("le texte Debug d'une reponse s'ecrit toujours");
+    }
+    Empreinte::du_hachage(h.0)
 }
 
 /// LE CARNET D'UN CALCUL : ce que la porte a repondu pendant qu'il se faisait (`VariablesDeLaCompagnie::notant`). Une
