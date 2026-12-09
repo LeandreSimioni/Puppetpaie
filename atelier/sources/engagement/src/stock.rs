@@ -1031,6 +1031,11 @@ pub enum DernierJourEngage {
 /// contient (`socle::forme::partagee` : la meme forme tant que les octets sont les memes).
 type Lus = Vec<(Mois, std::sync::Arc<FichierDuMois>)>;
 
+/// Le stock qu'un geste a deja tire (`Stock::du_dossier`) : un geste demande le stock des milliers de fois, et ne
+/// relit ses fichiers qu'apres y avoir ecrit.
+#[derive(Default)]
+struct StockDuGeste(std::sync::Mutex<Option<std::sync::Arc<Stock>>>);
+
 /// Deux lectures ont-elles trouve exactement les memes fichiers, aux memes octets ?
 fn memes(a: &Lus, b: &Lus) -> bool {
     a.len() == b.len() && a.iter().zip(b).all(|((m, x), (n, y))| m == n && std::sync::Arc::ptr_eq(x, y))
@@ -1096,15 +1101,24 @@ impl Stock {
     pub fn du_dossier(racine: &Path, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<std::sync::Arc<Stock>> {
         type Gardes = std::sync::Mutex<std::collections::HashMap<PathBuf, std::sync::Arc<Stock>>>;
         static GARDES: std::sync::OnceLock<Gardes> = std::sync::OnceLock::new();
-        let gardes = GARDES.get_or_init(Default::default);
-        let fichiers = lus(racine)?;
         let meme_catalogue = |s: &Stock| matches!((&s.catalogues, catalogues), (Ok(a), Ok(b)) if a.dit_les_memes(b));
-        let avant = verrouille(gardes).get(racine).cloned().filter(|s| meme_catalogue(s));
-        if let Some(s) = avant.as_ref().filter(|s| memes(&s.fichiers, &fichiers)) {
+        // Le stock du geste : ce que le geste ecrit sous le dossier des engagements le defait (`une_fois_par_geste`).
+        let du_geste = socle::forme::une_fois_par_geste(&racine.join(Dossier::Engagements.nom()), || Ok(StockDuGeste::default()))?;
+        if let Some(s) = verrouille(&du_geste.0).as_ref().filter(|s| meme_catalogue(s)) {
             return Ok(s.clone());
         }
-        let out = std::sync::Arc::new(Stock::tirer(fichiers, catalogues.clone(), avant.as_deref()));
-        socle::fichiers::ranger(gardes, racine.to_path_buf(), out.clone());
+        let gardes = GARDES.get_or_init(Default::default);
+        let fichiers = lus(racine)?;
+        let avant = verrouille(gardes).get(racine).cloned().filter(|s| meme_catalogue(s));
+        let out = match avant.as_ref().filter(|s| memes(&s.fichiers, &fichiers)) {
+            Some(s) => s.clone(),
+            None => {
+                let out = std::sync::Arc::new(Stock::tirer(fichiers, catalogues.clone(), avant.as_deref()));
+                socle::fichiers::ranger(gardes, racine.to_path_buf(), out.clone());
+                out
+            }
+        };
+        *verrouille(&du_geste.0) = Some(out.clone());
         Ok(out)
     }
 
