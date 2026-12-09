@@ -345,9 +345,10 @@ ou poser l'effectif Â»). Le compte rendu de nature 118 de l'Urssaf le remplace Ã
 // ----------------------------------------- les baremes : socle, convention, fusion
 
 /// LE SOCLE LIVRE A `jour`, seul (sans convention ni compagnie) : chaque case du bareme livre a sa valeur de ce jour-la
-/// (`forme_bareme::lire_le_socle`). `Ok(Err)` : une case exigee n'y a encore aucune valeur ce jour-la.
-pub fn socle_livre_au(jour: &Jour) -> R<Result<Pile, SansValeur>> {
-    Ok(crate::forme_bareme::lire_le_socle(jour, None)?.map(|s| Arc::unwrap_or_clone(s.pile)))
+/// (`forme_bareme::lire_le_socle`), tel qu'il est garde : partage, sans copie. `Ok(Err)` : une case exigee n'y a encore
+/// aucune valeur ce jour-la.
+pub fn socle_livre_au(jour: &Jour) -> R<Result<Arc<Pile>, SansValeur>> {
+    Ok(crate::forme_bareme::lire_le_socle(jour, None)?.map(|s| s.pile))
 }
 
 /// UNE CASE EXIGEE DU BAREME LIVRE QUI N'A ENCORE AUCUNE VALEUR A `jour`, ou une valeur qui se date dans une case
@@ -1639,7 +1640,7 @@ impl Contexte {
     pub fn conventions_servies(&self) -> R<BTreeMap<Idcc, crate::forme_bareme::Convention>> {
         let jour = self.aujourdhui;
         let socle = socle_livre_au(&jour)??;
-        Ok(socle.par_convention)
+        Ok(socle.par_convention.clone())
     }
 
     /// Le dossier des gabarits de la compagnie.
@@ -1792,7 +1793,7 @@ impl Contexte {
             Ok(s) => s,
             Err(e) => return Some(Err(e)),
         };
-        taux_atmp_du_siege(&self.atmp_lu, an, &self.entreprise_au(&jour), socle_an.as_ref().ok())
+        taux_atmp_du_siege(&self.atmp_lu, an, &self.entreprise_au(&jour), socle_an.as_ref().ok().map(|s| &**s))
     }
 
     /// La compagnie a-t-elle dit son taux AT/MP pour l'annee `an` (sa fiche le porte avec cette annee) ? Sinon, celui

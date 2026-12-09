@@ -192,7 +192,7 @@ fn table_boss() -> std::path::PathBuf {
 /// l'invente pas.
 fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
     let entier = droit::plafond::Pss::en_euros_entiers;
-    if let Some(p) = droit::contexte::socle_livre_au(&annee.premier_jour())?.ok().and_then(|pile| pile.plafond_securite_sociale) {
+    if let Some(p) = droit::contexte::socle_livre_au(&annee.premier_jour())?.ok().and_then(|pile| pile.plafond_securite_sociale.clone()) {
         return Ok(entier(p.mensuel, p.horaire));
     }
     let chemin = table_boss();

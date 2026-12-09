@@ -1457,7 +1457,7 @@ pub struct PaieReprise {
 /// eux-memes le refuse, `cle_ecrite`).
 pub fn reprises_du_salarie(lu: &LuDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Vec<PaieReprise>> {
     let mut out = Vec::new();
-    for i in du_mois(lu, mois)?.into_iter().filter(|i| i.objet.carte().salarie.as_ref() == Some(salarie)) {
+    for i in releves(lu)?.0.iter().filter(|i| i.mois().contains(&mois) && i.objet.carte().salarie.as_ref() == Some(salarie)) {
         if let Some(p) = i.paies().get(&mois) {
             out.push(PaieReprise { numero: i.numero_de_la_paie(p), paie: p.clone() });
         }
@@ -1515,18 +1515,23 @@ impl Importe {
 /// Tous les engagements importes, fichier par fichier. Ils se relevent une fois par geste (`socle::forme::une_fois_par_geste`,
 /// sur le dossier des engagements : ce que le geste y ecrit les fait relever).
 pub fn tous(lu: &LuDeLaCompagnie) -> R<Vec<Importe>> {
-    /// Les engagements importes, tels que le geste les a releves.
-    struct Releves(Vec<Importe>);
+    Ok(releves(lu)?.0.clone())
+}
+
+/// Les engagements importes, tels que le geste les a releves.
+struct Releves(Vec<Importe>);
+
+/// Les engagements importes du geste, partages : qui n'en garde qu'une part ne copie que celle-la.
+fn releves(lu: &LuDeLaCompagnie) -> R<std::sync::Arc<Releves>> {
     let dossier = lu.racine.join(stock::Dossier::Engagements.nom());
-    let releves = socle::forme::une_fois_par_geste(&dossier, || -> R<Releves> {
+    socle::forme::une_fois_par_geste(&dossier, || -> R<Releves> {
         Ok(Releves(stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.objets().into_iter().map(Importe::de).collect::<R<Vec<_>>>()?.into_iter().flatten().collect()))
-    })?;
-    Ok(releves.0.clone())
+    })
 }
 
 /// Les engagements importes qui touchent `mois`.
 pub fn du_mois(lu: &LuDeLaCompagnie, mois: Mois) -> R<Vec<Importe>> {
-    Ok(tous(lu)?.into_iter().filter(|i| i.mois().contains(&mois)).collect())
+    Ok(releves(lu)?.0.iter().filter(|i| i.mois().contains(&mois)).cloned().collect())
 }
 
 /// LE NUMERO D'OBJET D'UNE PAIE IMPORTEE `p` : celui que sa piece imprime, ou celui que son contrat atteste (`contrat`) ;

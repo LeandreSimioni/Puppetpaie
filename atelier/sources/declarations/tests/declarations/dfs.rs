@@ -42,7 +42,7 @@ fn la_fiche_salarie_dit_une_profession_et_son_accord_la_fiche_entreprise_l_optio
     assert!(erreur(droit::fiche::NomDeFiche::Entreprise, "deduction_forfaitaire_option", "oui"));
     // Les professions de la fiche sont celles du bareme de l'annee, et aucune autre.
     let bar = droit::contexte::socle_livre_au(&socle::annee!("2026").premier_jour()).unwrap().unwrap();
-    let mut du_bareme: Vec<String> = bar.deduction_forfaitaire.unwrap().professions.into_keys().map(|p| p.as_str().to_string()).collect();
+    let mut du_bareme: Vec<String> = bar.deduction_forfaitaire.clone().unwrap().professions.into_keys().map(|p| p.as_str().to_string()).collect();
     du_bareme.sort();
     let champs = declarations::champs::fiche(droit::fiche::NomDeFiche::Salarie).unwrap();
     let c = champs.iter().find(|c| c.cle == droit::fiche::CaseSalarie::DeductionForfaitaire.into()).unwrap();

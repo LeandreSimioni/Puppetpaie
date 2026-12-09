@@ -289,7 +289,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
     // Le plafond en vigueur le dernier jour du mois civil qui precede le conge (R. 331-5, al. 2).
     let veille = Mois::du_jour(debut).precedent().dernier_jour();
     let an = Annee::du_jour(&veille);
-    let Some(plafond) = crate::contexte::socle_livre_au(&veille)?.ok().and_then(|p| p.plafond_securite_sociale).map(|p| p.mensuel) else {
+    let Some(plafond) = crate::contexte::socle_livre_au(&veille)?.ok().and_then(|p| p.plafond_securite_sociale.clone()).map(|p| p.mensuel) else {
         return Ok(Err(ManqueDuGain::Plafond(an)));
     };
     let mut retenues = Vec::new();

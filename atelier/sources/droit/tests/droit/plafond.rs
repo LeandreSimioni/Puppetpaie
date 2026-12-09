@@ -60,7 +60,7 @@ fn du_au(d: Jour, f: Jour) -> Periode {
 fn table() -> HashMap<Annee, Pss> {
     let mut t = HashMap::new();
     for annee in [l_annee("2025"), l_annee("2026")] {
-        let p = droit::contexte::socle_livre_au(&annee.premier_jour()).unwrap().unwrap().plafond_securite_sociale.unwrap();
+        let p = droit::contexte::socle_livre_au(&annee.premier_jour()).unwrap().unwrap().plafond_securite_sociale.clone().unwrap();
         t.insert(annee, Pss::en_euros_entiers(p.mensuel, p.horaire));
     }
     t

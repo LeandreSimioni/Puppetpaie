@@ -38,7 +38,7 @@ enum Bareme {
 }
 
 /// Le bareme livre lu au jour `j`.
-fn livre_au(j: Jour) -> Pile {
+fn livre_au(j: Jour) -> std::sync::Arc<Pile> {
     droit::contexte::socle_livre_au(&j).unwrap_or_else(|e| panic!("{}", e.phrase)).expect("le barème est livré à ce jour")
 }
 
@@ -57,7 +57,7 @@ fn pile(b: Bareme, le: Option<Jour>) -> Pile {
                 Some(l) => l,
                 None => fin,
             };
-            let mut s = livre_au(jour).pas_taux_par_defaut.expect("le barème livré porte le PAS");
+            let mut s = livre_au(jour).pas_taux_par_defaut.clone().expect("le barème livré porte le PAS");
             if le.is_some_and(|l| l < debut) {
                 s.abattement_contrats_courts = None;
             }
@@ -65,7 +65,7 @@ fn pile(b: Bareme, le: Option<Jour>) -> Pile {
         }
     };
     // Le reste de la pile est celui d'un socle livre : le PAS n'en lit que sa section.
-    Pile { pas_taux_par_defaut: section, ..livre_au(l_annee("2026").premier_jour()) }
+    Pile { pas_taux_par_defaut: section, ..std::sync::Arc::unwrap_or_clone(livre_au(l_annee("2026").premier_jour())) }
 }
 
 /// Ce que rend le PAS pour un montant : sa valeur, ou son refus (la phrase).

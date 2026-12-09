@@ -475,7 +475,7 @@ fn val_euros(m: Montant) -> Valeur {
 /// gabarit lui demande), les minima.
 struct Donnees {
     annee: socle::mois::Annee,
-    bareme: OnceCell<Option<Pile>>,
+    bareme: OnceCell<Option<std::sync::Arc<Pile>>>,
 }
 
 impl Donnees {
@@ -486,10 +486,10 @@ impl Donnees {
     /// Le bareme livre en vigueur au 1er janvier de l'annee ; `None` : il n'a pas encore de valeur ce jour-la.
     fn bareme(&self) -> R<Option<&Pile>> {
         if let Some(b) = self.bareme.get() {
-            return Ok(b.as_ref());
+            return Ok(b.as_deref());
         }
         let lu = droit::contexte::socle_livre_au(&self.annee.premier_jour())?.ok();
-        Ok(self.bareme.get_or_init(|| lu).as_ref())
+        Ok(self.bareme.get_or_init(|| lu).as_deref())
     }
 
     /// La valeur livree ; `None` : la donnee ne la porte pas.

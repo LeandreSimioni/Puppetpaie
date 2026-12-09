@@ -289,7 +289,7 @@ fn entiers(j: Jours) -> R<Jours> {
 /// a son 1er janvier (Léandre, 28/11/2026 : « on prend le dernier en date 2027 arrive bientôt »). Aucun : le bareme
 /// livre n'en porte pas a ce jour, ou n'a pas encore de valeur ce jour-la (`SansValeur`).
 pub fn plafond_mensuel_livre(an: Annee) -> R<Option<Montant>> {
-    Ok(crate::contexte::socle_livre_au(&an.premier_jour())?.ok().and_then(|s| s.plafond_securite_sociale).map(|p| p.mensuel))
+    Ok(crate::contexte::socle_livre_au(&an.premier_jour())?.ok().and_then(|s| s.plafond_securite_sociale.clone()).map(|p| p.mensuel))
 }
 
 /// LA PARTICIPATION RETRAITE D'UN JOUR (art. 19) sur l'allocation brute `allocation` de l'annexe `annexe` : le salaire

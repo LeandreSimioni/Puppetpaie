@@ -1106,25 +1106,24 @@ struct LuDuGeste {
     mois_d_avant: std::sync::Mutex<std::collections::HashMap<String, R<EnValidation>>>,
 }
 
-/// LE CONTEXTE DU MOIS `mois` ET LA CLE DE CE QUE LE GESTE EN LIT POUR `salarie` : le mois, le salarie, ce que le contexte
-/// du mois prend au calcul (`Contexte::ce_que_prend_un_calcul`) et le numero de l'etat de la validation `validation`
-/// (`EnValidation`). Ce qu'une autre lecture a lu ne se sert donc ni apres une ecriture, ni sous un autre contexte, ni
-/// sous un autre etat de la validation.
-fn cle_du_mois(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, validation: &EnValidation) -> R<(Contexte, String)> {
-    let ctx = ctx.du_mois(mois)?;
-    let cle = format!("{}|{}|{}|{}", mois, salarie, ctx.ce_que_prend_un_calcul(), validation.numero);
-    Ok((ctx, cle))
+/// LA CLE DE CE QUE LE GESTE LIT DE `mois` POUR `salarie` : le mois, le salarie, ce que le contexte du mois prend au
+/// calcul (`Contexte::ce_que_prend_un_calcul`, que le contexte du mois tient de `ctx` tel quel : elle se forme sans le
+/// construire) et le numero de l'etat de la validation `validation` (`EnValidation`). Ce qu'une autre lecture a lu ne
+/// se sert donc ni apres une ecriture, ni sous un autre contexte, ni sous un autre etat de la validation. Le contexte du
+/// mois ne se construit que pour lire ce que le geste n'a pas encore (`Contexte::du_mois`).
+fn cle_du_mois(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, validation: &EnValidation) -> String {
+    format!("{}|{}|{}|{}", mois, salarie, ctx.ce_que_prend_un_calcul(), validation.numero)
 }
 
 /// CE QUE LE GESTE A LU DE `mois` POUR LE SALARIE `salarie` (`LuDUnMois`), une fois par geste, au contexte de ce mois
 /// quel que soit le jour de qui le demande.
 fn lu_du_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Arc<LuDUnMois>> {
-    let (ctx, cle) = cle_du_mois(ctx, mois, salarie, compagnie.validation())?;
+    let cle = cle_du_mois(ctx, mois, salarie, compagnie.validation());
     let geste = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))?;
     if let Some(lu) = socle::memoire::tenu(&geste.lus).get(&cle) {
         return Ok(lu.clone());
     }
-    let lu = Arc::new(LuDUnMois::lire(ctx, compagnie, mois, salarie));
+    let lu = Arc::new(LuDUnMois::lire(ctx.du_mois(mois)?, compagnie, mois, salarie));
     let gardee = socle::memoire::tenu(&geste.lus).entry(cle).or_insert(lu).clone();
     Ok(gardee)
 }
@@ -1136,8 +1135,8 @@ pub(crate) fn passe_du_mois(ctx: &Contexte, compagnie: &crate::variables::Variab
 }
 
 fn passe_du_mois_lu(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Arc<crate::variables::PasseDUnMois>> {
-    let (contexte, cle) = cle_du_mois(ctx, mois, salarie, compagnie.validation())?;
-    let geste = socle::forme::une_fois_par_geste(&contexte.racine, || Ok(LuDuGeste::default()))?;
+    let cle = cle_du_mois(ctx, mois, salarie, compagnie.validation());
+    let geste = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))?;
     if let Some(p) = socle::memoire::tenu(&geste.passes).get(&cle) {
         return Ok(p.clone());
     }
@@ -1153,12 +1152,12 @@ pub(crate) fn apports_du_mois(ctx: &Contexte, compagnie: &crate::variables::Vari
 }
 
 fn apports_du_mois_lu(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Arc<crate::annee::ApportsDUnMois>> {
-    let (contexte, cle) = cle_du_mois(ctx, mois, salarie, compagnie.validation())?;
-    let geste = socle::forme::une_fois_par_geste(&contexte.racine, || Ok(LuDuGeste::default()))?;
+    let cle = cle_du_mois(ctx, mois, salarie, compagnie.validation());
+    let geste = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(LuDuGeste::default()))?;
     if let Some(a) = socle::memoire::tenu(&geste.apports).get(&cle) {
         return Ok(a.clone());
     }
-    let apports = Arc::new(lire_les_apports(&contexte, compagnie, mois, salarie));
+    let apports = Arc::new(lire_les_apports(&ctx.du_mois(mois)?, compagnie, mois, salarie));
     let gardee = socle::memoire::tenu(&geste.apports).entry(cle).or_insert(apports).clone();
     Ok(gardee)
 }

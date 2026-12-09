@@ -223,7 +223,7 @@ pub struct Demande {
 /// lu (`Pss::en_euros_entiers`) ; aucun quand le bareme livre n'a pas encore de valeur ce jour-la.
 fn plafond_mensuel(mois: Mois) -> R<Option<Montant>> {
     let Ok(socle) = droit::contexte::socle_livre_au(&mois.premier_jour()).map_err(|m| m.reclasser(Classe::Illisible))? else { return Ok(None) };
-    match socle.plafond_securite_sociale {
+    match socle.plafond_securite_sociale.clone() {
         Some(p) => Ok(Some(droit::plafond::Pss::en_euros_entiers(p.mensuel, p.horaire).mensuel())),
         None => Err(erreur(Classe::DefautDuLogiciel, format!("Le barème livré n'a pas le plafond de la Sécurité sociale au {} : le signaler au développeur.", mois.premier_jour().jj_mm_aaaa()))),
     }
