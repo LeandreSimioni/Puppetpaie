@@ -17,7 +17,7 @@
 //! affiches dont l'etiquette ne dit plus vrai (`refaire`, une marche) ; lire un mois ne fait que les lire (`poser`). Le
 //! geste qui n'ecrit qu'une carte en saisie ne juge qu'elle (`se_juge`) : les autres ne la lisent pas.
 //!
-//! Chaque affiche a son fichier (`affiches/AAAA-MM/<empreinte de sa carte>.json`) : le geste qui n'ecrit qu'une carte
+//! Chaque affiche a son fichier (`affiches/AAAA-MM/<empreinte de sa carte et de sa place>.json`) : le geste qui n'ecrit qu'une carte
 //! ne refait que le sien. Ces fichiers ne sont pas une donnee de la compagnie : le moteur les tire d'elle et les refait.
 //! Ce qui ne s'y lit pas (une autre forme, un autre moteur) n'est pas une affiche juste : la carte se calcule, et le
 //! geste suivant qui ecrit la refait.
@@ -361,18 +361,19 @@ fn dossier(racine: &Path, mois: Mois) -> PathBuf {
     racine.join(DOSSIER).join(mois.to_string())
 }
 
-/// LE FICHIER DE L'AFFICHE D'UNE CARTE, dans le dossier de son mois : nomme par l'empreinte `carte` de la carte
-/// telle qu'une affiche la garde (`EmpreintesDesCartes`). Une frappe ne refait que le sien.
+/// LE FICHIER DE L'AFFICHE D'UNE CARTE, dans le dossier de son mois : nomme par l'empreinte de la carte telle qu'une
+/// affiche la garde (`EmpreintesDesCartes`) et par sa place dans le mois, que son etiquette lit (`saisie_lue`) : deux
+/// cartes pareilles (une copie qu'on n'a pas encore changee) ont chacune la sienne. Une frappe ne refait que le sien.
 #[cfg(feature = "ecran")]
-fn chemin(racine: &Path, mois: Mois, carte: &Empreinte) -> PathBuf {
-    dossier(racine, mois).join(format!("{}.json", carte.courte()))
+fn chemin(racine: &Path, mois: Mois, cartes: &EmpreintesDesCartes, carte: &Carte) -> PathBuf {
+    dossier(racine, mois).join(format!("{}.json", empreinte_de(&(cartes.de(carte), carte.place)).courte()))
 }
 
-/// L'affiche de `carte`, d'empreinte `empreinte`, lue une fois par contenu (`socle::forme::partagee`) ; aucune quand son fichier n'est pas la, ne
-/// se lit pas en sa forme, ou garde une autre carte (module).
+/// L'affiche de `carte` (`chemin`), lue une fois par contenu (`socle::forme::partagee`) ; aucune quand son fichier n'est
+/// pas la, ne se lit pas en sa forme, ou garde une autre carte (module).
 #[cfg(feature = "ecran")]
-fn lue(racine: &Path, mois: Mois, empreinte: &Empreinte, carte: &Carte) -> Option<Arc<FichierDAffiche>> {
-    match socle::forme::partagee::<FichierDAffiche>(&chemin(racine, mois, empreinte), "affiche") {
+fn lue(racine: &Path, mois: Mois, cartes: &EmpreintesDesCartes, carte: &Carte) -> Option<Arc<FichierDAffiche>> {
+    match socle::forme::partagee::<FichierDAffiche>(&chemin(racine, mois, cartes, carte), "affiche") {
         Ok(Some(f)) if f.format == FORMAT && f.affiche.est_de(carte) => Some(f),
         _ => None,
     }
@@ -412,7 +413,7 @@ pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun
         if carte.est_validee() || paies.get(i).is_some_and(Option::is_some) || ecrite == Some(i) {
             continue;
         }
-        let Some(f) = lue(&ctx.racine, data.mois, &cartes.de(carte), carte) else { continue };
+        let Some(f) = lue(&ctx.racine, data.mois, &cartes, carte) else { continue };
         if se_juge(ecrite, i) && !f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte) {
             continue;
         }
@@ -432,7 +433,7 @@ pub fn affichees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Co
         .engagements
         .iter()
         .enumerate()
-        .map(|(i, carte)| !carte.est_validee() && lue(&ctx.racine, data.mois, &cartes.de(carte), carte).is_some_and(|f| f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte)))
+        .map(|(i, carte)| !carte.est_validee() && lue(&ctx.racine, data.mois, &cartes, carte).is_some_and(|f| f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte)))
         .collect())
 }
 
@@ -487,9 +488,9 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
         if carte.est_validee() || !se_juge(ecrite, i) {
             continue;
         }
-        let p = chemin(&ctx.racine, data.mois, &cartes.de(carte));
+        let p = chemin(&ctx.racine, data.mois, &cartes, carte);
         let saisie = saisie_lue(data, i, &cartes);
-        if lue(&ctx.racine, data.mois, &cartes.de(carte), carte).is_some_and(|f| f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie, carte)) {
+        if lue(&ctx.racine, data.mois, &cartes, carte).is_some_and(|f| f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie, carte)) {
             gardees.push(p);
             continue;
         }
