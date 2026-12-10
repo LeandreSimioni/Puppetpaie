@@ -2577,6 +2577,7 @@ fn nouvelle_version(racine: &Path, o: &mut Objet, actuelle: &stock::Validation, 
 /// validation s'ecrit dans un brouillon (`stock::Brouillon`), le sien ou celui du geste qui l'a ouvert.
 /// Un CDI valide rouvre la fin du CDD qu'il poursuit (`rouvrir_le_cdd_qui_precede`).
 pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rang: RangDansLeMois, departs: &Departs) -> R<Valide> {
+    pas_avant_un_solde_valide(ctx, mois, rang)?;
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
     let v = valider_dans_le_brouillon(ctx, compagnie, mois, rang, departs, ChapitresTouches::default(), None)?;
     // Une carte dont un mois, jusqu'au sien, ne se calcule pas ne se valide pas (Leandre, ticket #870) : son refus se dit,
@@ -2597,6 +2598,39 @@ pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, r
         b.ecrire()?;
     }
     Ok(v)
+}
+
+/// UNE PAIE AU MOIS NE SE VALIDE PAS AVANT LE SOLDE DEJA VALIDE D'UN AUTRE CONTRAT AU MOIS DU SALARIE : ce solde compte
+/// ses conges sur les paies d'avant lui (`solde`, L3141-28), et une paie validee ne se recalcule pas d'elle-meme. Une paie
+/// au mois se paie a son mois (« Le paiement de la rémunération est effectué une fois par mois », C. trav. L3242-1,
+/// `atelier/reference/sources/code-du-travail/xml/L3242-1.xml`) : le cas ne vient que du desordre, et il se refuse
+/// (Leandre, 10/12/2026, ticket #871). Seule la premiere validation d'un engagement au mois s'y regarde.
+fn pas_avant_un_solde_valide(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> R<()> {
+    let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let Some(o) = stock.objet_du_mois(mois, rang)? else { return Ok(()) };
+    if o.est_valide() || o.brut.precedente.is_some() || !o.mensuel()? {
+        return Ok(());
+    }
+    let Some(salarie) = o.carte().salarie.as_ref() else { return Ok(()) };
+    for x in stock.objets() {
+        if x.place == o.place || !x.est_valide() || x.est_non_actif() || x.importe_seul() || x.carte().salarie.as_ref() != Some(salarie) || !x.mensuel()? {
+            continue;
+        }
+        let Some(fin) = x.carte().fin_lue().map(|f| f.mois_civil()) else { continue };
+        if fin > o.premier_mois() && crate::paies::presentes(&ctx.racine, &x)?.contains_key(&fin) {
+            return Err(socle::refus!(
+                "{} : sa paie de {}, qui solde son contrat payé au mois, est déjà validée ; une paie au mois de {} ne se valide \
+                 pas après elle (L3242-1). Pour la faire, retirez d'abord l'engagement de {}, validez celui-ci, puis refaites \
+                 {}. Rien n'est écrit.",
+                qui_de(ctx, &o),
+                fin.libelle(Graphie::Accentuee),
+                o.premier_mois().libelle(Graphie::Accentuee),
+                fin.libelle(Graphie::Accentuee),
+                fin.libelle(Graphie::Accentuee),
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// CE QU'UNE VALIDATION DE `o` REPREND DE LA SIENNE D'AVANT : celle-ci (`deja`, presente ou gardee quand on l'a
