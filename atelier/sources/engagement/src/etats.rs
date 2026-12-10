@@ -2575,9 +2575,17 @@ fn nouvelle_version(racine: &Path, o: &mut Objet, actuelle: &stock::Validation, 
 /// une version (`nouvelle_version`) ; une validation qui ne change rien garde le numero. Un chapitre dont le calcul
 /// refuse s'ecrit refuse, a la place de sa page (`paies::Chapitre`). Une erreur du logiciel ne laisse rien d'ecrit : la
 /// validation s'ecrit dans un brouillon (`stock::Brouillon`), le sien ou celui du geste qui l'a ouvert.
+/// Un CDI valide rouvre la fin du CDD qu'il poursuit (`rouvrir_le_cdd_qui_precede`).
 pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rang: RangDansLeMois, departs: &Departs) -> R<Valide> {
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
     let v = valider_dans_le_brouillon(ctx, compagnie, mois, rang, departs, ChapitresTouches::default(), None)?;
+    // Un CDI qui commence a l'issue d'un CDD du meme salarie en retire l'indemnite de fin de contrat (L1243-8).
+    let carte = v.objet().carte();
+    if let (Some(s), Some(debut)) = (carte.salarie.clone(), carte.debut) {
+        if carte.nature_lue()?.duree_indeterminee {
+            rouvrir_le_cdd_qui_precede(ctx, compagnie, &s, debut, departs)?;
+        }
+    }
     if let Some(b) = brouillon {
         b.ecrire()?;
     }
@@ -2873,7 +2881,7 @@ fn garder_les_numeros(f: &PaieEcrite, p: &mut PaieEcrite) {
 /// comme les autres : ses mois repris ne sont pas les siens (`Objet::importe_seul`), seuls ses mois payes ici se refont.
 /// Rend les engagements dont un chapitre a change.
 pub fn rouvrir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, depuis: Mois, departs: &Departs) -> R<Vec<Valide>> {
-    rouvrir_ses_chapitres(ctx, compagnie, salarie, departs, |_| ChapitresTouches { a_partir_de: Some(depuis), seuls: std::collections::BTreeSet::new() })
+    rouvrir_ses_chapitres(ctx, compagnie, salarie, departs, |_, _| Ok(ChapitresTouches { a_partir_de: Some(depuis), seuls: std::collections::BTreeSet::new() }))
 }
 
 /// DES TAUX DE PAS RECUS POUR `salarie` (`taux` : chacun, et les mois dont la paie peut le prendre, du premier au
@@ -2886,14 +2894,32 @@ pub fn rouvrir_pour_des_taux(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, taux: &[(&droit::pas::TauxRecu, Mois, Option<Mois>)], departs: &Departs,
 ) -> R<Vec<Valide>> {
     let a_ce_taux = |v: &droit::pas::Versement, r: &droit::pas::TauxRecu| v.taux == r.taux && v.type_taux == r.r#type;
-    rouvrir_ses_chapitres(ctx, compagnie, salarie, departs, |avant| {
+    rouvrir_ses_chapitres(ctx, compagnie, salarie, departs, |_, avant| {
         let seuls = avant
             .iter()
             .filter_map(|(m, c)| Some((*m, c.ecrite()?.pas.as_ref()?)))
             .filter(|(m, v)| taux.iter().any(|(r, debut, fin)| *m >= *debut && fin.is_none_or(|f| *m <= f) && !a_ce_taux(v, r)))
             .map(|(m, _)| m)
             .collect();
-        ChapitresTouches { a_partir_de: None, seuls }
+        Ok(ChapitresTouches { a_partir_de: None, seuls })
+    })
+}
+
+/// UN CDI VALIDE QUI POURSUIT UN CDD DU MEME SALARIE : l'indemnite de fin de contrat n'est pas due « lorsque, a l'issue
+/// d'un contrat de travail a duree determinee, les relations contractuelles de travail [ne] se poursuivent [pas] par un
+/// contrat a duree indeterminee » (C. trav. L1243-8, `solde::cdi_a_l_issue`). Le CDD dont le terme precede le debut
+/// `debut` du CDI de `salarie` sans jour de semaine entre eux (`solde::a_l_issue`) rouvre le chapitre du mois de son
+/// terme, ou se paie la fin du contrat ; aucun autre.
+fn rouvrir_le_cdd_qui_precede(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, debut: socle::date::Jour, departs: &Departs) -> R<Vec<Valide>> {
+    rouvrir_ses_chapitres(ctx, compagnie, salarie, departs, |o, avant| {
+        let mut seuls = std::collections::BTreeSet::new();
+        let carte = o.carte();
+        if let (Some(d), Some(fin)) = (carte.debut, carte.fin_lue()) {
+            if !carte.nature_lue()?.duree_indeterminee && d < debut && fin < debut && crate::solde::a_l_issue(&fin)? >= debut && avant.contains_key(&fin.mois_civil()) {
+                seuls.insert(fin.mois_civil());
+            }
+        }
+        Ok(ChapitresTouches { a_partir_de: None, seuls })
     })
 }
 
@@ -2901,7 +2927,7 @@ pub fn rouvrir_pour_des_taux(
 /// ecrits) se revalide, ces chapitres-la recalcules ; une validation de l'ancienne forme (sans `chapitres_jusqu_a`) n'a
 /// pas ecrit toutes ses pages : elle se revalide toujours, et s'ecrit dans la neuve.
 fn rouvrir_ses_chapitres(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, departs: &Departs, touches: impl Fn(&BTreeMap<Mois, crate::paies::Chapitre>) -> ChapitresTouches,
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, departs: &Departs, touches: impl Fn(&Objet, &BTreeMap<Mois, crate::paies::Chapitre>) -> R<ChapitresTouches>,
 ) -> R<Vec<Valide>> {
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
     let mut out = Vec::new();
@@ -2910,7 +2936,7 @@ fn rouvrir_ses_chapitres(
             continue;
         }
         let avant = crate::paies::presentes(&ctx.racine, &o)?;
-        let rouvert = touches(&avant);
+        let rouvert = touches(&o, &avant)?;
         if o.valide_par_chapitres() && !avant.keys().any(|m| rouvert.touche(*m)) {
             continue;
         }

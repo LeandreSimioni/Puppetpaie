@@ -305,7 +305,7 @@ pub(crate) fn cdi_a_l_issue(stock: &crate::stock::Stock, e: &Carte, fin: &socle:
 
 /// LE DERNIER JOUR OU UN CONTRAT COMMENCE « A L'ISSUE » D'UN CDD DONT LE TERME EST `fin` (`cdi_a_l_issue`) : le premier
 /// jour de semaine (du lundi au vendredi) apres le terme.
-fn a_l_issue(fin: &socle::date::Jour) -> R<socle::date::Jour> {
+pub(crate) fn a_l_issue(fin: &socle::date::Jour) -> R<socle::date::Jour> {
     let mut reprise = fin.apres(socle::date::Duree::jours(1))?;
     while !socle::date::Semaine::DuLundiAuVendredi.contient(reprise.jour_de_la_semaine()) {
         reprise = reprise.apres(socle::date::Duree::jours(1))?;
