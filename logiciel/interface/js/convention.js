@@ -57,6 +57,17 @@ function planDeConvention(elements) {
   }).join("");
 }
 
+/** LA RECHERCHE, telle que la route la rend (`recherche`) : sa case, qui envoie les mots à la page de la convention
+ *  (`chemin`, sous sa clé, avec ce qu'elle garde de la page : `garde`) ; dessous, ce qu'elle a trouvé (`trouves` : sa
+ *  phrase, puis chaque article, un lien). */
+function rechercheDeConvention(r) {
+  const gardees = Object.entries(r.garde).map(([k, v]) => `<input type="hidden" name="${echapper(k)}" value="${echapper(v)}">`).join("");
+  const trouves = r.trouves ? `<div class="c-trouves"><p>${echapper(r.trouves.phrase)}</p>${r.trouves.articles.map((x) =>
+    `<a class="c-trouve${x.ouvert === "ici" ? " ici" : ""}" href="${echapper(x.adresse)}">${echapper(x.libelle)}<small>${echapper(x.dit)}</small></a>`).join("")}</div>` : "";
+  return `<form class="c-cherche" method="get" action="${echapper(r.chemin)}">${gardees}<input type="search" name="${echapper(r.cle)}"${
+    r.valeur ? ` value="${echapper(r.valeur)}"` : ""} placeholder="${echapper(r.libelle)}" aria-label="${echapper(r.libelle)}"></form>${trouves}`;
+}
+
 /** LE TEXTE D'UNE CONVENTION, tel que la route le rend : le plan à gauche, l'article ouvert au centre, et ses liens. */
 function dessinerLaConvention(c) {
   const plan = c.plan.map((r) => `<div class="c-rubrique"><b>${echapper(r.titre)}</b>${r.textes.map((t) =>
@@ -65,7 +76,8 @@ function dessinerLaConvention(c) {
   const a = c.article;
   const voisin = (l) => (l ? lienDeConvention(l, "c-voisin") : "<span></span>");
   return `<div class="convention">
-    <nav class="c-plan"><p class="c-titre">${echapper(c.titre)}</p>${plan}</nav>
+    <div class="c-gauche">${rechercheDeConvention(c.recherche)}
+    <nav class="c-plan"><p class="c-titre">${echapper(c.titre)}</p>${plan}</nav></div>
     <article class="c-lecture">
       <header class="c-entete">
         <p class="c-d-ou">${echapper(a.texte)}</p>
@@ -94,6 +106,9 @@ function poserLaConvention() {
   if (c) document.title = c.titre;
   page.innerHTML = phrasesDe(r.resultat).map((p) => `<p>${echapper(p)}</p>`).join("") + (c ? dessinerLaConvention(c) : "");
   if (!c) return;
+  // Une case de recherche vide ne part pas : le vide s'écrit absent (la route refuse un texte vide).
+  const cherche = page.querySelector(`.c-cherche [name="${CSS.escape(c.recherche.cle)}"]`);
+  cherche.form.onsubmit = () => { if (!cherche.value.trim()) cherche.removeAttribute("name"); };
   const corps = page.querySelector(".c-corps");
   const marquer = (endroits, classe) => (endroits || []).forEach((e) => {
     const x = corps.querySelector(`[data-endroit="${e.join(".")}"]`);

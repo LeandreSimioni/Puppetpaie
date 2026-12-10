@@ -23,7 +23,7 @@ use droit::contexte::Contexte;
 use droit::dila::Kaliarti;
 use droit::fiche::Idcc;
 use droit::texte_de_convention::{
-    fichier_de, nom_du_fichier, nombres, servi_sous, surligner, ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, TexteDeLaConvention, TexteDuPlan,
+    a_plat, fichier_de, nom_du_fichier, nombres, sans_casse, servi_sous, surligner, surligner_les_mots, ArticleDeLaConvention, BlocDuTexte, ElementDuPlan, EndroitDansLArticle, TexteDeLaConvention, TexteDuPlan,
     CONVENTIONS, DOSSIER_DU_DEPOT,
 };
 
@@ -54,7 +54,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Lire la convention collective, un article, un passage surligné.",
     charge: &ChargeDeLaConvention::CHARGE,
     exemple: r#"{"idcc":"3090"}"#,
-    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; servi (où le texte est servi, toujours : son dossier, son nom, et son adresse quand la version se lit) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant)",
+    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; servi (où le texte est servi, toujours : son dossier, son nom, et son adresse quand la version se lit) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant), recherche (la case : chemin, garde, cle, libelle, valeur ; trouves, quand des mots sont cherchés : phrase, articles : libelle, dit, ouvert, charge, adresse)",
     refus: &[FORME],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
     acte: Acte::Lit,
@@ -83,19 +83,21 @@ const _: () = {
         }
         true
     }
-    let [idcc, article, passage] = droit::texte_de_convention::CLES_DE_L_ADRESSE;
+    let [idcc, article, passage, cherche] = droit::texte_de_convention::CLES_DE_L_ADRESSE;
     assert!(egales(cle!(ChargeDeLaConvention, idcc), idcc));
     assert!(egales(cle!(ChargeDeLaConvention, article), article));
     assert!(egales(cle!(ChargeDeLaConvention, passage), passage));
+    assert!(egales(cle!(ChargeDeLaConvention, cherche), cherche));
 };
 
 charge! {
-    /// La charge : la convention, et, s'il le faut, l'article a ouvrir et le passage a surligner.
+    /// La charge : la convention, et, s'il le faut, l'article a ouvrir, le passage a surligner et les mots a chercher.
     #[derive(Debug)]
     struct ChargeDeLaConvention {
         idcc: Idcc = dit("Convention (IDCC)", "l'IDCC de la convention, 3090 par exemple"),
         article: Option<Kaliarti> = dit("Article", "l'identifiant KALIARTI de l'article à ouvrir ; sans lui, le premier du plan"),
         passage: Option<TexteDit> = dit("Passage", "un texte exact de l'article, à surligner"),
+        cherche: Option<TexteDit> = dit("Chercher", "des mots à chercher dans les articles de la convention, majuscules et minuscules confondues"),
     }
 }
 
@@ -138,6 +140,42 @@ struct ConventionMontree {
     route: Route,
     plan: Vec<RubriqueMontree>,
     article: ArticleMontre,
+    recherche: Recherche,
+}
+
+/// LA RECHERCHE DANS LA CONVENTION : la case ou l'on tape les mots (sa cle dans la charge, `cle`, son libelle, ce qu'on y
+/// a tape : `valeur`), ce qu'elle garde de la page en cherchant (`garde` : la convention et l'article ouvert, sous les
+/// cles de la charge) et le chemin de la page ou elle les envoie (`chemin`) ; puis ce qu'elle a trouve.
+#[derive(Debug, Serialize)]
+struct Recherche {
+    chemin: &'static str,
+    garde: VersLArticle,
+    cle: &'static str,
+    libelle: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    valeur: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trouves: Option<Trouves>,
+}
+
+/// Ce que la recherche a trouve : sa phrase, et les articles que le plan montre qui portent les mots, du plus recent au
+/// plus ancien.
+#[derive(Debug, Serialize)]
+struct Trouves {
+    phrase: Phrase,
+    articles: Vec<ArticleTrouve>,
+}
+
+/// Un article trouve : son libelle (celui du plan), le texte qui le porte et ses dates (`dit`), s'il est ouvert, la charge
+/// qui l'ouvre et l'adresse de sa page (la recherche y reste).
+#[derive(Debug, Serialize)]
+struct ArticleTrouve {
+    libelle: String,
+    dit: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ouvert: Option<Ouvert>,
+    charge: VersLArticle,
+    adresse: String,
 }
 
 /// Ce qui ouvre un article : la charge de la route `convention`.
@@ -360,6 +398,8 @@ struct Montrer<'t> {
     texte: &'t TexteDeLaConvention,
     ouvert: &'t Kaliarti,
     depuis: Jour,
+    /// Les mots cherches : chaque lien les garde, et la recherche reste a l'article qu'il ouvre.
+    cherche: Option<&'t TexteDit>,
 }
 
 impl Montrer<'_> {
@@ -374,7 +414,7 @@ impl Montrer<'_> {
     }
 
     fn adresse_de(&self, id: &Kaliarti) -> String {
-        droit::texte_de_convention::adresse(&self.texte.idcc, Some(id), None)
+        droit::texte_de_convention::adresse(&self.texte.idcc, Some(id), None, self.cherche)
     }
 
     fn autour(&self, oui: bool) -> Option<Ouvert> {
@@ -412,6 +452,41 @@ impl Montrer<'_> {
                 })],
             })
             .collect()
+    }
+
+    /// LA RECHERCHE : sa case, et, quand des mots sont cherches, les articles que le plan montre qui les portent (dans
+    /// leur titre ou leur texte, majuscules et minuscules confondues, les blancs comme `surligner` les compte), du plus
+    /// recent au plus ancien.
+    fn recherche(&self, places: &[ALaPlace]) -> Recherche {
+        let trouves = self.cherche.map(|m| (m, sans_casse(&m.to_string()))).filter(|(_, m)| !m.is_empty()).map(|(dits, m)| {
+            let porte = |a: &ArticleDeLaConvention| a.titre.as_deref().is_some_and(|t| sans_casse(t).contains(&m)) || sans_casse(&a_plat(&a.blocs)).contains(&m);
+            let mut t: Vec<&ALaPlace> = places.iter().filter(|p| self.montre(p.article) && porte(p.article)).collect();
+            t.sort_by(|a, b| b.article.debut.cmp(&a.article.debut));
+            let phrase = match t.len() {
+                0 => socle::phrase!("Aucun article ne porte « {} ».", dits),
+                1 => socle::phrase!("1 article porte « {} ».", dits),
+                n => socle::phrase!("{} articles portent « {} ».", n, dits),
+            };
+            let articles = t
+                .iter()
+                .map(|p| ArticleTrouve {
+                    libelle: libelle(p.article, p.porte_par()),
+                    dit: [Some(nom_du_texte(p.texte)), p.article.debut.map(|j| format!("depuis le {}", j.jj_mm_aaaa()))].into_iter().flatten().collect::<Vec<_>>().join(" · "),
+                    ouvert: if &p.article.id == self.ouvert { Some(Ouvert::Ici) } else { None },
+                    charge: self.vers(&p.article.id),
+                    adresse: self.adresse_de(&p.article.id),
+                })
+                .collect();
+            Trouves { phrase, articles }
+        });
+        Recherche {
+            chemin: CHEMIN,
+            garde: self.vers(self.ouvert),
+            cle: cle!(ChargeDeLaConvention, cherche),
+            libelle: "Chercher dans la convention",
+            valeur: self.cherche.map(|m| m.to_string()),
+            trouves,
+        }
     }
 
     /// Le plan montre : un texte qui n'a rien a montrer n'y est pas, une rubrique sans texte non plus.
@@ -677,9 +752,11 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         return Ok(LaConvention { phrase: socle::phrase!("Le texte de la convention {} ne porte aucun article.", c.idcc), phrases, convention: None, servi });
     };
     let a = ici.article;
-    let surligne = match &c.passage {
-        None => Vec::new(),
-        Some(p) => {
+    let surligne = match (&c.passage, &c.cherche) {
+        (None, None) => Vec::new(),
+        // Les mots cherches se marquent la ou l'article les porte ; ailleurs (son titre seul), rien ne se dit.
+        (None, Some(m)) => surligner_les_mots(&a.blocs, &m.to_string()),
+        (Some(p), _) => {
             let s = surligner(&a.blocs, p);
             if s.is_empty() {
                 phrases.push(Phrase::fixe("Ce passage n'est pas dans l'article : rien n'est surligné."));
@@ -687,7 +764,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
             s
         }
     };
-    let montrer = Montrer { texte: &texte, ouvert: &a.id, depuis };
+    let montrer = Montrer { texte: &texte, ouvert: &a.id, depuis, cherche: c.cherche.as_ref() };
     // L'article precedent et le suivant, parmi ceux que le plan montre : l'ouvert y est toujours.
     let montres: Vec<&ALaPlace> = places.iter().filter(|p| montrer.montre(p.article)).collect();
     let ici_parmi = montres.iter().position(|p| p.article.id == a.id);
@@ -719,6 +796,6 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         montrer.depuis.jj_mm_aaaa(),
         texte.fabrique_le.jj_mm_aaaa()
     );
-    let montree = ConventionMontree { titre: texte.titre.clone(), source, route: Route::Convention, plan: montrer.plan(), article };
+    let montree = ConventionMontree { titre: texte.titre.clone(), source, route: Route::Convention, plan: montrer.plan(), article, recherche: montrer.recherche(&places) };
     Ok(LaConvention { phrase, phrases, convention: Some(montree), servi })
 }

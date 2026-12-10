@@ -64,15 +64,15 @@ pub fn servi_sous(idcc: &Idcc) -> String {
 /// de la route `convention` (`CLES_DE_L_ADRESSE`), que la fenetre lit comme toute charge.
 pub const CHEMIN: &str = "/convention";
 
-/// LES CLES DE L'ADRESSE DE LA PAGE : la convention, l'article a ouvrir, le passage a surligner. Ce sont celles de la
+/// LES CLES DE L'ADRESSE DE LA PAGE : la convention, l'article a ouvrir, le passage a surligner, les mots cherches. Ce sont celles de la
 /// charge de la route `convention`, que `routes::convention` tient egales a ses champs au compilateur.
-pub const CLES_DE_L_ADRESSE: [&str; 3] = ["idcc", "article", "passage"];
+pub const CLES_DE_L_ADRESSE: [&str; 4] = ["idcc", "article", "passage", "cherche"];
 
-/// L'ADRESSE OU LA FENETRE SERT LA CONVENTION A LIRE : le chemin de sa page (`CHEMIN`), puis la convention, l'article et le
-/// passage, chacun sous sa cle (`CLES_DE_L_ADRESSE`). La meme dans la fenetre du poste et dans un navigateur ; un avis de
+/// L'ADRESSE OU LA FENETRE SERT LA CONVENTION A LIRE : le chemin de sa page (`CHEMIN`), puis la convention, l'article, le
+/// passage et les mots cherches, chacun sous sa cle (`CLES_DE_L_ADRESSE`). La meme dans la fenetre du poste et dans un navigateur ; un avis de
 /// la paie la garde telle qu'elle se fabrique (`crate::source::TexteALire`).
-pub fn adresse(idcc: &Idcc, article: Option<&Kaliarti>, passage: Option<&socle::forme::TexteDit>) -> String {
-    let [cle_idcc, cle_article, cle_passage] = CLES_DE_L_ADRESSE;
+pub fn adresse(idcc: &Idcc, article: Option<&Kaliarti>, passage: Option<&socle::forme::TexteDit>, cherche: Option<&socle::forme::TexteDit>) -> String {
+    let [cle_idcc, cle_article, cle_passage, cle_cherche] = CLES_DE_L_ADRESSE;
     let parametre = |cle: &str, valeur: String| format!("{}={}", cle, socle::html::pourcent(&valeur, ""));
     let mut a = format!("{}?{}", CHEMIN, parametre(cle_idcc, idcc.to_string()));
     if let Some(x) = article {
@@ -80,6 +80,9 @@ pub fn adresse(idcc: &Idcc, article: Option<&Kaliarti>, passage: Option<&socle::
     }
     if let Some(p) = passage {
         a += &format!("&{}", parametre(cle_passage, p.to_string()));
+    }
+    if let Some(m) = cherche {
+        a += &format!("&{}", parametre(cle_cherche, m.to_string()));
     }
     a
 }
@@ -518,8 +521,8 @@ enum Noeud<'a> {
 }
 
 impl<'a> Noeud<'a> {
-    fn texte(self) -> String {
-        compare(&match self {
+    fn texte(self, comme: fn(&str) -> String) -> String {
+        comme(&match self {
             Noeud::Bloc(b) => b.a_plat(),
             Noeud::Rangee(r) => r.a_plat(),
         })
@@ -570,13 +573,13 @@ fn retenir(meilleur: &mut Meilleur, longueur: usize, endroits: Vec<EndroitDansLA
 
 /// Cherche `p` dans la suite `noeuds` : chaque noeud qui le porte, puis ce qu'il porte ; et les noeuds voisins qui ne le
 /// portent qu'ensemble (un passage sur deux paragraphes).
-fn chercher(noeuds: &[(Vec<usize>, Noeud)], p: &str, meilleur: &mut Meilleur) {
-    let textes: Vec<String> = noeuds.iter().map(|(_, n)| n.texte()).collect();
+fn chercher(noeuds: &[(Vec<usize>, Noeud)], p: &str, comme: fn(&str) -> String, meilleur: &mut Meilleur) {
+    let textes: Vec<String> = noeuds.iter().map(|(_, n)| n.texte(comme)).collect();
     for (i, (chemin, n)) in noeuds.iter().enumerate() {
         if textes[i].contains(p) {
             retenir(meilleur, textes[i].len(), vec![EndroitDansLArticle(chemin.clone())]);
             for suite in n.dessous(chemin) {
-                chercher(&suite, p, meilleur);
+                chercher(&suite, p, comme, meilleur);
             }
         }
     }
@@ -635,13 +638,28 @@ pub fn nombres(blocs: &[BlocDuTexte]) -> Vec<EndroitDansLArticle> {
 /// s'il passe de l'un a l'autre, les blocs (ou les rangees) voisins qui le portent ensemble. Les blancs ne comptent pas
 /// (`compare`). Aucun : le passage n'est pas dans ces blocs.
 pub fn surligner(blocs: &[BlocDuTexte], passage: &str) -> Vec<EndroitDansLArticle> {
-    let p = compare(passage);
+    surligner_selon(blocs, passage, compare)
+}
+
+/// LE PLUS PETIT ENDROIT DE `blocs` QUI PORTE LES MOTS CHERCHES `mots`, comme `surligner`, majuscules et minuscules
+/// confondues : on cherche des mots, on ne cite pas un passage.
+pub fn surligner_les_mots(blocs: &[BlocDuTexte], mots: &str) -> Vec<EndroitDansLArticle> {
+    surligner_selon(blocs, mots, sans_casse)
+}
+
+/// Un texte comme des mots cherches se comparent : `compare`, en minuscules.
+pub fn sans_casse(t: &str) -> String {
+    compare(t).to_lowercase()
+}
+
+fn surligner_selon(blocs: &[BlocDuTexte], passage: &str, comme: fn(&str) -> String) -> Vec<EndroitDansLArticle> {
+    let p = comme(passage);
     if p.is_empty() {
         return Vec::new();
     }
     let noeuds: Vec<(Vec<usize>, Noeud)> = blocs.iter().enumerate().map(|(k, b)| (vec![k], Noeud::Bloc(b))).collect();
     let mut meilleur: Meilleur = None;
-    chercher(&noeuds, &p, &mut meilleur);
+    chercher(&noeuds, &p, comme, &mut meilleur);
     match meilleur {
         Some((_, endroits)) => endroits,
         None => Vec::new(),

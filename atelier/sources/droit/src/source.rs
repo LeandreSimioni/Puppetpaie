@@ -358,7 +358,7 @@ impl TexteALire {
             Some((i, a)) if i == idcc => Some((a, &s.citation)),
             _ => None,
         });
-        (crate::texte_de_convention::adresse(idcc, article.map(|(a, _)| a), article.map(|(_, c)| c)), article.is_some())
+        (crate::texte_de_convention::adresse(idcc, article.map(|(a, _)| a), article.map(|(_, c)| c), None), article.is_some())
     }
 
     /// « Voir la convention » tel qu'un avis ecrit avant l'a garde : l'adresse qu'il porte (`engagement::Avis`), relue
@@ -390,7 +390,7 @@ pub fn lus<'a>(cites: impl IntoIterator<Item = (&'a Source, Option<&'a crate::fi
             Some((idcc, article)) => {
                 rang += 1;
                 let libelle = if combien == 1 { "lire dans la convention".to_string() } else { format!("lire dans la convention ({})", rang) };
-                lus.push(TexteALire { libelle, adresse: Some(crate::texte_de_convention::adresse(idcc, Some(article), Some(&s.citation))) });
+                lus.push(TexteALire { libelle, adresse: Some(crate::texte_de_convention::adresse(idcc, Some(article), Some(&s.citation), None)) });
             }
             None => lus.push(TexteALire { libelle: s.recopie(), adresse: s.legifrance.as_ref().map(crate::dila::ArticleDeLegifrance::adresse) }),
         }
