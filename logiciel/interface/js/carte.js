@@ -1232,30 +1232,103 @@ async function poserContratsEnCours(mois) {
  * Ctrl+V la pose au bout de la carte où l'on a cliqué depuis. Le clic droit fait de même (`MENU_DE_LIGNE`). La carte d'arrivée l'écrit comme « + une ligne » : par
  * son geste (`changer`), dans son seul engagement. */
 
-/** Le type des données d'une ligne qu'on glisse. */
-const LIGNE_GLISSEE = "application/x-puppetpaie-ligne";
 /** La ligne retenue par Ctrl+C, telle que sa carte la lit ; `null` : aucune. */
 let LIGNE_COPIEE = null;
-/** La ligne qu'on glisse : son bloc et son rang (le type des données ne se lit qu'au lâcher). */
-let LIGNE_PORTEE = null;
 /** La dernière carte où l'on a cliqué : Ctrl+V y pose la ligne retenue. */
 let CARTE_CLIQUEE = null;
 
-/** Le rang où une ligne lâchée en `y` (sur l'écran) s'insère dans le bloc : avant la première ligne dont le milieu est
- *  plus bas. */
+/** LA LIGNE QU'ON PORTE, de sa poignée au lâcher : son bloc, son rang, ce qu'elle est (`lireLesLignes`), sa rangée
+ *  cachée tant que le creux est dans sa carte, la copie qui suit la souris, le creux où elle tombera et le bloc qui le
+ *  tient. `null` : aucune. */
+let LIGNE_PORTEE = null;
+
+/** Les rangées d'un bloc entre lesquelles une ligne peut tomber : toutes, sauf celle qu'on porte. */
+function rangeesOuTomber(bloc) {
+  return [...bloc.querySelectorAll(".ligne-paie[data-ligne]")].filter((r) => !LIGNE_PORTEE || r !== LIGNE_PORTEE.rangee);
+}
+
+/** Le rang où une ligne lâchée en `y` (sur l'écran) tombe dans le bloc, parmi `rangeesOuTomber` : avant la première dont
+ *  le milieu est plus bas. */
 function rangDuLacher(bloc, y) {
-  const rangees = [...bloc.querySelectorAll(".ligne-paie[data-ligne]")];
+  const rangees = rangeesOuTomber(bloc);
   const k = rangees.findIndex((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
   return k < 0 ? rangees.length : k;
 }
 
-/** La marque du lâcher : un filet au-dessus de la ligne de rang `rang`, ou sous la dernière. */
-function marquerLeLacher(bloc, rang) {
-  document.querySelectorAll(".lacher-avant, .lacher-apres").forEach((x) => x.classList.remove("lacher-avant", "lacher-apres"));
-  if (rang == null) return;
-  const rangees = bloc.querySelectorAll(".ligne-paie[data-ligne]");
-  if (rang < rangees.length) rangees[rang].classList.add("lacher-avant");
-  else if (rangees.length) rangees[rangees.length - 1].classList.add("lacher-apres");
+/** Le creux de la ligne portée, dans le bloc `bloc` au rang `rang` : les autres lignes s'écartent pour lui. Dans sa
+ *  propre carte, la ligne portée laisse sa place ; ailleurs (une copie), elle reste où elle est. */
+function poserLeCreux(bloc, rang) {
+  const p = LIGNE_PORTEE;
+  p.rangee.classList.toggle("portee", bloc === p.bloc);
+  p.dans = bloc;
+  p.rang = rang;
+  const rangees = rangeesOuTomber(bloc);
+  if (rang < rangees.length) rangees[rang].before(p.creux);
+  else if (rangees.length) rangees[rangees.length - 1].after(p.creux);
+  else (bloc.querySelector(".lignes-paie .ajout") || bloc.querySelector(".lignes-paie")).before(p.creux);
+}
+
+/** Le bloc d'une carte ouverte sous le point (`x`, `y`) de l'écran, qui reçoit une ligne ; aucun : `null`. */
+function blocSous(x, y) {
+  const sous = document.elementFromPoint(x, y);
+  const div = sous && sous.closest("#engagements .engagement");
+  if (!div || carteFermee(div)) return null;
+  return div.querySelector(".case-lignes");
+}
+
+/** Prend la ligne de la poignée `p` (rangée `rangee`, du bloc `bloc`) : elle se soulève, une copie suit la souris. */
+function prendreLaLigne(bloc, rangee, ev) {
+  const r = rangee.getBoundingClientRect();
+  const grille = rangee.closest(".lignes-paie");
+  const flottante = document.createElement("div");
+  flottante.className = "lignes-paie flottante";
+  flottante.style.width = `${r.width}px`;
+  flottante.style.gridTemplateColumns = getComputedStyle(grille).gridTemplateColumns;
+  const copie = rangee.cloneNode(true);
+  copie.classList.add("soulevee");
+  copie.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+  flottante.appendChild(copie);
+  document.body.appendChild(flottante);
+  const creux = document.createElement("div");
+  creux.className = "creux";
+  creux.style.height = `${r.height}px`;
+  LIGNE_PORTEE = { bloc, rangee, ligne: lireLesLignes(bloc)[+rangee.dataset.ligne], depuis: +rangee.dataset.ligne,
+    flottante, creux, dx: ev.clientX - r.left, dy: ev.clientY - r.top, dans: null, rang: null };
+  document.body.classList.add("ligne-portee");
+  suivreLaSouris(ev);
+}
+
+/** La copie suit la souris ; le creux va où la ligne tomberait, dans sa carte ou dans une autre. */
+function suivreLaSouris(ev) {
+  const p = LIGNE_PORTEE;
+  p.flottante.style.left = `${ev.clientX - p.dx}px`;
+  p.flottante.style.top = `${ev.clientY - p.dy}px`;
+  const bloc = blocSous(ev.clientX, ev.clientY);
+  if (!bloc) {
+    // Hors de toute carte ouverte : la ligne retournerait à sa place.
+    p.rangee.classList.remove("portee");
+    p.creux.remove();
+    p.dans = null;
+    return;
+  }
+  const rang = rangDuLacher(bloc, ev.clientY);
+  if (bloc !== p.dans || rang !== p.rang) poserLeCreux(bloc, rang);
+}
+
+/** Lâche la ligne portée : posée là où est le creux (`poserLaLigne`), ou rendue à sa place (`annuler`, ou hors d'une
+ *  carte). */
+function lacherLaLigne(annuler) {
+  const p = LIGNE_PORTEE;
+  LIGNE_PORTEE = null;
+  document.body.classList.remove("ligne-portee");
+  p.flottante.remove();
+  p.creux.remove();
+  p.rangee.classList.remove("portee");
+  if (annuler || !p.dans) return;
+  const div = p.dans.closest(".engagement");
+  // Dans sa carte, `poserLaLigne` compte les rangs avec la ligne encore à sa place.
+  if (p.dans === p.bloc) poserLaLigne(div, p.ligne, p.rang >= p.depuis ? p.rang + 1 : p.rang, p.depuis);
+  else poserLaLigne(div, p.ligne, p.rang);
 }
 
 /** Pose la ligne `ligne` dans la carte `div`, au rang `rang` (au bout sans lui) ; venue de sa propre carte (`depuis`, son
@@ -1278,41 +1351,45 @@ function poserLaLigne(div, ligne, rang, depuis = null) {
   changer(div, [{ case: bloc.dataset.cle, valeur: lignes }]);
 }
 
-/** Les poignées de la carte `div`, et son bloc de lignes qui reçoit une ligne lâchée. */
+/** Les poignées de la carte `div` : appuyer et tirer soulève la ligne, qui suit la souris ; la lâcher dans sa carte la
+ *  déplace, dans une autre la copie ; Échap la rend à sa place. Ctrl+C sur la poignée la retient. */
 function brancherLesPoignees(div) {
   const bloc = div.querySelector(".case-lignes");
   if (!bloc) return;
   bloc.querySelectorAll(".poignee").forEach((p) => {
-    const rang = () => +p.closest(".ligne-paie").dataset.ligne;
-    p.ondragstart = (ev) => {
-      const ligne = lireLesLignes(bloc)[rang()];
-      LIGNE_PORTEE = { bloc, rang: rang() };
-      ev.dataTransfer.setData(LIGNE_GLISSEE, JSON.stringify(ligne));
-      ev.dataTransfer.effectAllowed = "copyMove";
-      ev.dataTransfer.setDragImage(p.closest(".ligne-paie"), 0, 0);
+    p.onpointerdown = (ev) => {
+      if (ev.button !== 0 || LIGNE_PORTEE) return;
+      ev.preventDefault();
+      p.focus();
+      const rangee = p.closest(".ligne-paie");
+      const depart = { x: ev.clientX, y: ev.clientY };
+      // La souris se suit sur toute la page : la rangée de la poignée se cache quand la ligne quitte sa place.
+      // La ligne ne se soulève qu'une fois la souris partie de quelques pixels : un simple clic ne déplace rien.
+      const bouge = (m) => {
+        if (LIGNE_PORTEE) { suivreLaSouris(m); return; }
+        if (Math.hypot(m.clientX - depart.x, m.clientY - depart.y) > 4) prendreLaLigne(bloc, rangee, m);
+      };
+      const fin = (annuler) => {
+        removeEventListener("pointermove", bouge);
+        removeEventListener("pointerup", lache);
+        removeEventListener("pointercancel", rompt);
+        removeEventListener("keydown", echap, true);
+        if (LIGNE_PORTEE) lacherLaLigne(annuler);
+      };
+      const lache = () => fin(false);
+      const rompt = () => fin(true);
+      const echap = (k) => { if (k.key === "Escape" && LIGNE_PORTEE) { k.preventDefault(); k.stopPropagation(); fin(true); } };
+      addEventListener("pointermove", bouge);
+      addEventListener("pointerup", lache);
+      addEventListener("pointercancel", rompt);
+      addEventListener("keydown", echap, true);
     };
-    p.ondragend = () => { LIGNE_PORTEE = null; marquerLeLacher(bloc, null); };
     p.onkeydown = (ev) => {
       if (!(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== "c") return;
       ev.preventDefault();
       copierLaLigne(p.closest(".ligne-paie"));
     };
   });
-  bloc.ondragover = (ev) => {
-    if (!ev.dataTransfer.types.includes(LIGNE_GLISSEE) || carteFermee(div)) return;
-    ev.preventDefault();
-    ev.dataTransfer.dropEffect = LIGNE_PORTEE && LIGNE_PORTEE.bloc === bloc ? "move" : "copy";
-    marquerLeLacher(bloc, rangDuLacher(bloc, ev.clientY));
-  };
-  bloc.ondragleave = (ev) => { if (!bloc.contains(ev.relatedTarget)) marquerLeLacher(bloc, null); };
-  bloc.ondrop = (ev) => {
-    const lue = ev.dataTransfer.getData(LIGNE_GLISSEE);
-    marquerLeLacher(bloc, null);
-    if (!lue || carteFermee(div)) return;
-    ev.preventDefault();
-    const depuis = LIGNE_PORTEE && LIGNE_PORTEE.bloc === bloc ? LIGNE_PORTEE.rang : null;
-    poserLaLigne(div, JSON.parse(lue), rangDuLacher(bloc, ev.clientY), depuis);
-  };
 }
 
 /** LE MENU DU CLIC DROIT SUR UNE CARTE : « Copier la ligne » sur une ligne, « Coller la ligne » quand une ligne est

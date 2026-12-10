@@ -1777,8 +1777,8 @@ body.fictive button.envoi::after { content: " — simulé"; }
 }
 
 /* LA POIGNÉE D'UNE LIGNE DE PAIE (js/carte.js, `brancherLesPoignees`) : six points, deux de large sur trois de haut,
-   devant la rubrique ; elle se glisse dans une autre carte (copie) ou dans la sienne (déplacement). Le filet dit où la
-   ligne tombera ; une ligne copiée (Ctrl+C) s'éclaire un instant. */
+   devant la rubrique ; tirée, la ligne se soulève et suit la souris, et un creux en pointillés montre où elle tombera :
+   dans sa carte (déplacement) ou dans une autre (copie). Une ligne copiée (Ctrl+C) s'éclaire un instant. */
 .poignee { align-self: center; width: 8px; height: 12px; cursor: grab; opacity: .35;
   background-image: radial-gradient(circle, var(--discret) 1.1px, transparent 1.4px); background-size: 4px 4px; }
 .ligne-paie:hover .poignee { opacity: .7; }
@@ -1786,8 +1786,15 @@ body.fictive button.envoi::after { content: " — simulé"; }
 .poignee:active { cursor: grabbing; }
 /* La rubrique contre sa poignée, et son titre au-dessus d'elle : le pas de la grille ne les sépare pas. */
 .poignee + *, .ligne-paie.tete > .place-poignee + * { margin-left: -6px; }
-.ligne-paie.lacher-avant { box-shadow: 0 -2px 0 var(--action); }
-.ligne-paie.lacher-apres { box-shadow: 0 2px 0 var(--action); }
+.ligne-paie.portee { display: none; }
+.lignes-paie > .creux { grid-column: 1 / -1; box-sizing: border-box; margin: 2px 0; border: 2px dashed var(--action);
+  border-radius: 4px; background: var(--succes-fond); }
+.lignes-paie.flottante { position: fixed; z-index: 60; margin: 0; border: 0; background: none; pointer-events: none;
+  transform: rotate(-.6deg); }
+.lignes-paie.flottante > .soulevee { background: var(--carte); box-shadow: 0 8px 20px rgba(0, 0, 0, .22);
+  outline: 1px solid var(--action); border-radius: 3px; }
+.lignes-paie.flottante .poignee { opacity: 1; }
+body.ligne-portee, body.ligne-portee * { cursor: grabbing !important; user-select: none; }
 .ligne-paie.copiee { background: var(--succes-fond); transition: background .3s; }
 /* Le menu du clic droit sur une carte (js/carte.js, `MENU_DE_LIGNE`) : copier une ligne, coller celle qu'on a copiée. */
 .menu-ligne { position: fixed; z-index: 50; display: flex; flex-direction: column; min-width: 150px; padding: 4px 0;

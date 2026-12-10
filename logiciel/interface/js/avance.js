@@ -1045,7 +1045,7 @@ function lignesDePaie(lignes, choixDe, o) {
         pj.obligatoire ? ` <span class="etoile" aria-hidden="true">*</span>` : ""}</button>`
       : "<span></span>";
     return `<div class="ligne-paie" data-ligne="${i}" data-valeur="${echapper(JSON.stringify(l))}">
-      ${o.poignees ? `<span class="poignee" draggable="true" tabindex="0" title="${echapper(POIGNEE_DIT)}" aria-label="${echapper(POIGNEE_DIT)}"></span>` : ""}
+      ${o.poignees ? `<span class="poignee" tabindex="0" title="${echapper(POIGNEE_DIT)}" aria-label="${echapper(POIGNEE_DIT)}"></span>` : ""}
       ${rangee}
       ${detail}
       <button type="button" class="lien retirer-ligne" title="retirer cette ligne" aria-label="retirer cette ligne">&times;</button>
