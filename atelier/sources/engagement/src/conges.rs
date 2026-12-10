@@ -280,9 +280,10 @@ fn reprise_ecrite(ctx: &Contexte, au: &AuMois, cle_salarie: &IdSalarie) -> R<Opt
 /// devinent pas (regle 1). Le premier mois avant `mois`, celui de la paie qui demande, est celui que le compteur a trouve
 /// (`premier`, `Avant::premier`) : seules ses paies se relisent. Sans lui, le contrat se lit au mois meme, sur les seules
 /// paies ecrites (`etats::debuts_des_paies_ecrites`) : calculer la paie de `mois` referait le calcul qui demande. Rend le
-/// debut du contrat et ce premier mois ; `None` : le compteur compte tout.
+/// debut du contrat et ce premier mois ; `None` : le compteur compte tout. `la_sienne` : le debut du contrat paye au mois dont
+/// la paie demande : pendant son calcul, sa paie n'est pas encore ecrite.
 pub(crate) fn compte_sans_la_reprise(
-    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, cle_salarie: &IdSalarie, depuis: &Jour, mois: Mois, premier: Option<Mois>,
+    ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, cle_salarie: &IdSalarie, depuis: &Jour, mois: Mois, premier: Option<Mois>, la_sienne: Option<Jour>,
 ) -> R<Option<(Jour, Mois)>> {
     if reprise_conges(ctx, au, cle_salarie)?.is_some() {
         return Ok(None);
@@ -299,7 +300,7 @@ pub(crate) fn compte_sans_la_reprise(
         return Ok(None);
     }
     let debuts = compagnie.debuts_des_paies_ecrites(mois, &cle)?;
-    Ok(debuts.into_iter().find(|debut| *debut < mois.premier_jour()).map(|debut| (debut, mois)))
+    Ok(debuts.into_iter().chain(la_sienne).find(|debut| *debut < mois.premier_jour()).map(|debut| (debut, mois)))
 }
 
 /// Le compteur de conges d'un salarie avant `mois` (les mois strictement anterieurs), a la date `a_la_date` de ce mois,

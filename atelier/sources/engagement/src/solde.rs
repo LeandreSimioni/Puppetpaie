@@ -380,7 +380,12 @@ pub(crate) fn solde_de_tout_compte(
             Some(report) => report.debut(),
             None => cpt.periode.debut(),
         };
-        if let Some((debut, premier)) = crate::conges::compte_sans_la_reprise(ctx, compagnie, au, &salarie, &depuis, mois, avant.premier)? {
+        // Le contrat de cette paie, s'il est paye au mois : sa paie se calcule ici, elle n'est pas encore ecrite.
+        let la_sienne = match e.mensuelle()? {
+            true => Some(e.contrat()?.ok_or_else(|| socle::fichiers::absent("debut"))?.debut()),
+            false => None,
+        };
+        if let Some((debut, premier)) = crate::conges::compte_sans_la_reprise(ctx, compagnie, au, &salarie, &depuis, mois, avant.premier, la_sienne)? {
             stc.avertissements.push(avertir(format!(
                 "{} : son contrat a commencé le {}, avant {}, premier mois payé ici ; ses congés acquis avant ne sont pas \
                  comptés dans l'indemnité de ses congés non pris (L3141-28). Saisissez dans sa fiche « Congés payés à la \
