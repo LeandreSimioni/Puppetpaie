@@ -17,7 +17,6 @@ pub mod navigateur;
 pub mod onglet;
 pub mod veille;
 
-use std::collections::HashMap;
 use std::io::Write;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
