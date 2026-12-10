@@ -596,7 +596,7 @@ fn libelle_de_case(case: engagement::CaseCochee) -> Option<&'static str> {
     use engagement::CaseCochee as K;
     Some(match case {
         K::Paris => "Paris ou petite couronne",
-        K::Restaurant => "au restaurant",
+        K::Restaurant => "contraint d'aller au restaurant",
         K::Loge => "hôtel payé par la compagnie",
         K::Justificatif => "justificatif conservé",
         K::MidiOffert => "repas de midi payé par la compagnie",
