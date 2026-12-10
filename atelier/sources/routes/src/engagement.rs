@@ -55,7 +55,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::ModifierEngagement,
         geste: "Modifier un engagement validé : changer des cases de sa carte, et le revalider.",
         charge: &CHARGE_MODIFIER,
-        exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0},"changements":[{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":1},"taux":160,"lieu":null,"dates":["2026-11-27"],"planning":[]}]}],"confirme":false,"jour":null}"#,
+        exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0},"changements":[{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":1},"taux":160,"lieu":null,"dates":["2026-11-27"],"planning":[]},{"rubrique":"repas","quantite":{"unites":1},"taux":25,"territoire":null,"cases":[],"lieu":null,"dates":["2026-11-27"],"planning":[]}]}],"confirme":false,"jour":null}"#,
         rend: "rien n'a changé : change faux ; ce qui est parti le demande : avertissement (à montrer, puis renvoyer avec confirme : son titre, annuler, confirmer, et la case du jour, jour_libelle et jour_propose, quand un terme vaut d'un autre jour), rien n'est écrit ; écrit : change, phrase (un terme vaut à partir du mois de la carte) ; fait ou non, mois et engagement : l'écran qui le montre (celui où ses dates l'ont fait passer) et son identité dans cet écran",
         refus: &[
             SAISIE_INCOMPLETE,
