@@ -18,8 +18,7 @@ const JOURS_SEMAINE = ["L", "M", "M", "J", "V", "S", "D"];
 /* LE JOUR QU'ON EST, CELUI DU MOTEUR. La page préremplissait
    des dates avec l'horloge du navigateur ; le jour vient du moteur (règle 2) —
    au banc d'essai, il a son temps simulé. L'ouverture le dit (`aujourdhui`,
-   `etat_garde::FileDesEtats::ouverture`) et chaque ouverture fraîche le
-   repose (`js/demarrage.js`). AAAA-MM-JJ ; vide tant qu'il n'est pas arrivé. */
+   route `demarrage`, `js/demarrage.js`). AAAA-MM-JJ ; vide tant qu'il n'est pas arrivé. */
 let AUJOURDHUI = "";
 
 /** Le jour du moteur, AAAA-MM-JJ. */

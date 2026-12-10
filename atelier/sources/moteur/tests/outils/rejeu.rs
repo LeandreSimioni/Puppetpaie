@@ -21,7 +21,7 @@
 //! chaque geste et les aleas suivent une suite fixe, `socle/src/temps.rs`), deux rejeux ecrivent les memes octets. Ce
 //! qui est ecarte, et pourquoi :
 //! - le chemin du dossier de test, s'il apparait (un texte qui cite un chemin) : remplace par `<racine>` ;
-//! - le cache que la fenetre refait (`ouverture.etat.json`) et les fichiers caches (`.ouverture.json`, la
+//! - les fichiers caches (`.ouverture.json`, la
 //!   trace du dernier passage de la veille) : ce ne sont pas des sorties ;
 //! - les copies d'avant une ecriture (`avant/`) : seulement leur nom ;
 //! - le texte d'une convention (`config/conventions/`) : son empreinte seulement ; c'est le texte envoye, pose tel
@@ -260,9 +260,6 @@ pub fn sorties(racine: &Path, jour: socle::date::Jour) -> Value {
     let mut par_fichier = Map::new();
     let mut avant = Vec::new();
     for rel in fichiers(racine) {
-        if rel == "ouverture.etat.json" {
-            continue;
-        }
         if rel.contains("/avant/") || rel.starts_with("avant/") {
             avant.push(json!(rel));
             continue;

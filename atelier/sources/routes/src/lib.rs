@@ -34,7 +34,7 @@
 //! l'ecran du socle (`socle::ecran`), qui ecrit (`INTERFACE`) et quand (`maintenant`) a la compagnie.
 //!
 //! SOUS LES ROUTES, ce qu'elles font, au-dessus de la compagnie (la crate `compagnie`) et de l'import (la crate
-//! `import`) : la compagnie qu'une route sert (`service`), l'etat garde d'un mois (`etat_garde`), les gestes de la
+//! `import`) : la compagnie qu'une route sert (`service`), l'ecran d'un mois et l'ouverture (`etat_garde`), les gestes de la
 //! compagnie qui appellent des routes (`gestes`), le metier qu'elles partagent (`metier`), ce que l'import compose et
 //! ecrit pour elles (`importation`), les obligations d'un arret (`obligations`), les regularisations
 //! (`regularisation`), l'Historique d'un mois (`historique_mois`), l'apercu d'une DSN (`apercu_dsn`), ce que la veille
@@ -125,10 +125,9 @@ pub(crate) fn nom_a_l_ecran(sal: &droit::fiche::ChampsSalarie, cle: &droit::cont
 /// meme taille, posee a l'edition des liens (`atelier/sources/.cargo/config.toml`, `[target.wasm32-wasip1]`).
 pub(crate) const PILE_D_UNE_ROUTE: usize = 8 * 1024 * 1024;
 
-/// Un fil qui sert des routes dans la fenetre (une connexion, la file des etats, la veille, un passage en fond), avec
-/// la pile qu'il leur faut (`PILE_D_UNE_ROUTE`). Vrai s'il a demarre ; un fil qui ne demarre pas se dit ici, et `f` ne
-/// se fait pas. Dans le navigateur (WASI), aucun fil ne demarre : la file des etats fait alors son travail sur le fil
-/// qui l'attend (`etat_garde::Fil`).
+/// Un fil qui sert des routes dans la fenetre (une connexion, la veille, un passage en fond), avec la pile qu'il leur
+/// faut (`PILE_D_UNE_ROUTE`). Vrai s'il a demarre ; un fil qui ne demarre pas se dit ici, et `f` ne se fait pas. Dans
+/// le navigateur (WASI), aucun fil ne demarre (`SANS_FIL`).
 pub fn fil_de_routes<F: FnOnce() + Send + 'static>(f: F) -> bool {
     match std::thread::Builder::new().stack_size(PILE_D_UNE_ROUTE).spawn(f) {
         Ok(_) => true,
@@ -158,14 +157,13 @@ pub fn brancher() {
     ::engagement::etats::poser_l_avenant(contrats::avenant_modifie);
 }
 
-/// Le fil remis propre apres une route servie dans la fenetre (`dans_la_fenetre`, `etat_garde::FileDesEtats`) : plus
-/// de mot de passe tape.
+/// Le fil remis propre apres une route servie dans la fenetre (`dans_la_fenetre`) : plus de mot de passe tape.
 pub(crate) fn remettre_le_fil() {
     compagnie::coffre::oublier_mot_de_passe_tape();
 }
 
 /// UNE ROUTE SERVIE DANS LA FENETRE, ET CE QU'ELLE LAISSE SUR SON FIL. La fenetre sert ses routes dans son
-/// processus (`interface::api::route`, la file des etats), et le fil d'une connexion en sert d'autres ensuite. Cette
+/// processus (`interface::api::route`), et le fil d'une connexion en sert d'autres ensuite. Cette
 /// fonction fait la route (`servir_la_route`), gardee d'une panique (une route qui tombe rend un refus `DefautDuLogiciel`
 /// et le fil continue), puis remet le fil propre, quoi qu'il soit arrive : le mot de passe tape oublie (`coffre::TAPE` :
 /// il ne survit jamais a sa route).
@@ -280,8 +278,8 @@ fn apres_l_ecriture(o: &Options, route: Route, rendu: R<Rendu>) -> R<Rendu> {
     Ok(rendu)
 }
 
-/// `f`, EN UNE MARCHE (`socle::marche`) : une route (`servir_la_route`), un pas de la file des etats
-/// (`etat_garde::FileDesEtats`), ce que la fenetre fait elle-meme d'une compagnie (la supprimer, la garder) ou range
+/// `f`, EN UNE MARCHE (`socle::marche`) : une route (`servir_la_route`), le tableau d'une compagnie pour
+/// l'administrateur (`etat_garde::tableau`), ce que la fenetre fait elle-meme d'une compagnie (la supprimer, la garder) ou range
 /// pour elle (le Drive lu a l'ouverture, les reponses de l'editeur).
 pub fn marche<T>(f: impl FnOnce() -> T) -> T {
     socle::marche::faire(f)
@@ -469,7 +467,7 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(rubriques::ROUTES) => M(rubriques::route),
         _ if dans(plan_comptable::ROUTES) => M(plan_comptable::route),
         _ if dans(libelles_courts::ROUTES) => M(libelles_courts::route),
-        // L'etat d'un mois : l'etat garde, ecrit apres chaque ecriture, lu tel quel (`etat_garde`).
+        // L'ecran d'un mois et l'ouverture, lus tels qu'ils sont ecrits (`etat_garde`).
         _ if dans(crate::etat_garde::ROUTES) => M(|porte, charge| crate::etat_garde::route(porte.options, porte, charge)),
         // Un geste de l'ecran, une route : un module par geste.
         _ if dans(mois::ROUTES) => M(mois::route),

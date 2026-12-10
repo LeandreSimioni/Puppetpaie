@@ -70,9 +70,6 @@ fn dans_l_installation<T>(racine: &Path, faire: impl FnOnce() -> T) -> T {
     let instant = socle::paris::Moment::a_paris(le_jour(JOUR), socle::paris::HeureDuJour::a(10, 0)).unwrap();
     let inst = racine.parent().and_then(Path::parent).unwrap().to_path_buf();
     compagnie::installation::poser_l_installation_du_rejeu(Some(inst));
-    // LE FIL DE FOND (la file des etats) ne voit pas l'instant fige d'un autre fil : le temps du processus coule depuis
-    // le meme instant, et le fond calcule le meme jour que les gestes.
-    socle::temps::couler_depuis(instant);
     let fait = socle::temps::pendant(instant, faire);
     compagnie::installation::poser_l_installation_du_rejeu(None);
     fait
@@ -176,39 +173,17 @@ fn valider_un_engagement() {
     au_plus("valider un engagement", &c, &[(Compteur::PaiesCalculees, 1 + u64::try_from(suivantes).unwrap()), (Compteur::PaiesValideesRelues, 4), (Compteur::CataloguesDesRubriques, 4)]);
 }
 
-/// APRES UNE ECRITURE, seulement les mois et les salaries touches : une carte neuve de Basile Ferrand s'ecrit en avril
-/// (en saisie, elle ne change la paie d'aucun engagement valide), servie comme la fenetre la sert (`api::repondre`, sa
-/// file des etats), puis tout le travail de fond qu'elle declenche (`FileDesEtats::tout_verifier`), jusqu'au bout
-/// (`jusqu_au_bout`). L'ensemble calcule au plus une paie, la sienne, et seul avril se refait. Les etats de la compagnie
-/// sont d'abord tous faits et justes : seul compte ce que l'ecriture fait refaire.
+/// APRES UNE ECRITURE, seulement ce qu'elle touche : une carte neuve de Basile Ferrand s'ecrit en avril (en saisie,
+/// elle ne change la paie d'aucun engagement valide). L'ecriture refait ce qui depend d'elle, au plus une paie, la
+/// sienne ; relire le mois ensuite (`mois`, la meme route a la fenetre et en ligne de commande) ne calcule rien.
 #[test]
 fn apres_une_ecriture() {
     let racine = copie("ecriture");
-    let file = routes::etat_garde::FileDesEtats::nouvelle(&racine, Some(le_jour(JOUR)));
     let changements = json!([{"case": "nature", "valeur": "cddu_spectacle"}, {"case": "salarie", "valeur": "FERRAND"}, {"case": "spectacle", "valeur": "objet-256Z00931107"}]);
-    let (route, charge) = route_et_charge("enregistrer-saisie", json!({"mois": "2026-04", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}));
-    let (ecriture, passages) = dans_l_installation(&racine, || {
-        file.tout_verifier();
-        file.jusqu_au_bout().unwrap();
-        file.mesurer();
-        let rep = moteur::interface::api::repondre(&racine, route, &charge, None, Some(&file), None);
-        rendue("enregistrer-saisie", &rep);
-        let ecriture = socle::compteurs::du_dernier_geste();
-        let passages = file.jusqu_au_bout().unwrap().expect("la mesure ouverte avant l'ecriture");
-        (ecriture, passages)
-    });
-    file.arreter();
-    let relu = ouvrir(&racine, "2026-04");
-    let sans_compteurs: Vec<String> = passages.iter().filter(|(_, c)| c.is_none()).map(|(cle, _)| cle.to_string()).collect();
-    assert!(sans_compteurs.is_empty(), "apres une ecriture : des passages du fond sans compteurs, le budget ne se lit pas : {}", sans_compteurs.join(", "));
-    let fond: Vec<(routes::etat_garde::Cle, Compteurs)> = passages.into_iter().filter_map(|(cle, c)| c.map(|c| (cle, c))).collect();
-    exactement("rouvrir le mois apres une ecriture", &relu, &[(Compteur::PaiesCalculees, 0)]);
-    let paies = ecriture.de(Compteur::PaiesCalculees) + fond.iter().map(|(_, c)| c.de(Compteur::PaiesCalculees)).sum::<u64>();
-    let avril = routes::etat_garde::Cle::Mois(outils::le_mois("2026-04"));
-    let hors_d_avril: Vec<String> = fond.iter().filter(|(cle, c)| *cle != avril && c.de(Compteur::PaiesCalculees) > 0).map(|(cle, c)| format!("{} ({} paies calculees)", cle, c.de(Compteur::PaiesCalculees))).collect();
-    let dit = format!("l'ecriture : {}\nle fond :\n{}", ecriture.en_ligne(), fond.iter().map(|(cle, c)| format!("  {} : {}", cle, c.en_ligne())).collect::<Vec<_>>().join("\n"));
-    assert!(paies <= 1, "apres une ecriture : budget 1 paie calculee au plus, ecriture et fond ensemble, compte {}\n{}", paies, dit);
-    assert!(hors_d_avril.is_empty(), "apres une ecriture : budget avril seul refait, refaits aussi {}\n{}", hors_d_avril.join(", "), dit);
+    let (_, ecriture) = jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-04", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}));
+    au_plus("ecrire une carte neuve", &ecriture, &[(Compteur::PaiesCalculees, 1)]);
+    let (_, relu) = jouer(&racine, "mois", json!({"mois": "2026-04"}));
+    exactement("relire le mois apres une ecriture", &relu, &[(Compteur::PaiesCalculees, 0)]);
 }
 
 /// DEPOSER LA DSN D'AVRIL, en test : elle se fabrique des paies validees, telles qu'elles sont ecrites ; rien ne se

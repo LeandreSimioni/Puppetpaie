@@ -401,7 +401,7 @@ impl EnvoisDuMois {
         self.ce_qui_part(etape, |_| true)
     }
 
-    /// Aucun envoi en cours ce mois : la lecture est celle que l'etat garde.
+    /// Aucun envoi en cours ce mois.
     pub(crate) fn aucun_en_cours(&self) -> bool {
         self.en_cours.is_empty()
     }

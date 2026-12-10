@@ -741,24 +741,6 @@ pub fn porteurs(inst: &Path) -> Vec<PathBuf> {
     std::iter::once(inst.to_path_buf()).chain(GROUPES.iter().map(|(groupe, _)| groupe.dans(inst))).collect()
 }
 
-/// LES COMPAGNIES QUE LA FENETRE TIENT A JOUR EN FOND des son lancement (`Fenetre::prechauffer`) : les
-/// vraies compagnies de l'installation `b` (pas les fictives), la derniere ouverte d'abord -- la date de son journal de
-/// la fenetre (`journal/interface.log`), que chaque ouverture recommence ; jamais ouverte (sans journal), a la fin.
-pub fn a_tenir_a_jour(b: &Path) -> R<Vec<PathBuf>> {
-    let mut datees = Vec::new();
-    for c in liste_de(b)?.into_iter().filter(|c| c.reelle) {
-        let journal = JOURNAL_INTERFACE.dans(&c.racine);
-        let date = match std::fs::metadata(&journal).and_then(|m| m.modified()) {
-            Ok(d) => Some(d),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(e) => return Err(socle::echec::du_disque(&journal, &e)),
-        };
-        datees.push((date, c.racine));
-    }
-    datees.sort_by_key(|(d, _)| std::cmp::Reverse(*d));
-    Ok(datees.into_iter().map(|(_, r)| r).collect())
-}
-
 /// Le dossier d'une tuile -- et seulement d'une tuile : l'identifiant ne designe jamais un chemin qu'on n'a pas propose.
 pub fn racine_choisie(inst: &Path, id: &IdDeCompagnie) -> R<PathBuf> {
     liste_de(inst)?

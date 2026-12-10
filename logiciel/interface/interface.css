@@ -281,8 +281,6 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
    grille au clic. */
 .choix-mois { position: relative; width: 15rem; }
 .choix-mois-lib { display: block; font-size: 12px; color: var(--discret); }
-.mois-maj { font-style: italic; }
-.mois-maj[hidden] { display: inline !important; visibility: hidden; }  /* sa place reste prise : rien ne bouge */
 .choix-mois-case {
   display: flex; align-items: stretch; margin-top: 3px;
   border: 1px solid var(--bord); border-radius: 3px; background: var(--carte);
@@ -1367,8 +1365,7 @@ table.compta tr.total-general td {
 pre.courriel { white-space: pre-wrap; font: 12px/1.5 Consolas, monospace;
   background: var(--carte); border: 1px solid var(--bord); padding: 10px; }
 
-/* LE VOILE DU DEMARRAGE : la page ne se montre qu'une fois peinte, d'un coup ; s'il faut attendre, la
-   phrase du moteur, sans roue. */
+/* LE VOILE DU DEMARRAGE : la page ne se montre qu'une fois peinte, d'un coup. */
 #chargement { position: fixed; inset: 0; z-index: 9999; display: flex;
   align-items: center; justify-content: center;
   background: var(--fond); color: var(--discret); font-size: 14px; }

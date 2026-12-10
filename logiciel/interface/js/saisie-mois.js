@@ -86,9 +86,8 @@ async function chargerMois(mois, repeint = false) {
   DEMANDE_MOIS = mois;
   const cible = document.getElementById("engagements");
   let lu;
-  try { lu = await lireLeMois(mois, !repeint); } catch (e) { if (DEMANDE_MOIS === mois) cible.classList.remove("en-lecture"); throw e; }
+  try { lu = await lireLeMois(mois); } catch (e) { if (DEMANDE_MOIS === mois) cible.classList.remove("en-lecture"); throw e; }
   if (DEMANDE_MOIS !== mois) return;
-  if (!lu.perime) moisConfirme(mois);
   const r = await api("saisie", { mois });
   // Un mois plus récent a été demandé pendant que celui-ci arrivait : on le laisse tomber.
   if (DEMANDE_MOIS !== mois) return;
@@ -112,20 +111,7 @@ async function chargerMois(mois, repeint = false) {
   dessinerMoisImporte(r.ferme_aux_neufs, r);
   document.getElementById("resultat").innerHTML = "";
   calculerApercu(lu.lectures.apercu);
-  const peint = Promise.allSettled([dessinerActions(mois), dessinerImprevus(mois), dessinerEtatsDesEngagements(mois)]);
-  // UN ÉTAT PÉRIMÉ SE VÉRIFIE DERRIÈRE : le moteur le refait déjà ; l'écran se repeint de lui-même s'il a changé.
-  if (lu.perime && !repeint) verifierLeMois(mois, peint);
-  return peint;
-}
-
-/** L'ÉTAT FRAIS D'UN MOIS DÉJÀ AFFICHÉ. Rien n'a changé : rien ne bouge. Sinon le mois se relit, sauf pendant une
- *  écriture : alors seul ce que le moteur en dit se repeint. */
-async function repeindreLeMois(mois, ancien, frais) {
-  const memes = (k) => JSON.stringify(ancien.lectures[k]) === JSON.stringify(frais.lectures[k]);
-  const cles = new Set([...Object.keys(ancien.lectures), ...Object.keys(frais.lectures)]);
-  if ([...cles].every(memes)) return;
-  if (toutEstEcrit()) { await chargerMois(mois, true); return; }
-  await Promise.allSettled([dessinerActions(mois), dessinerImprevus(mois), dessinerEtatsDesEngagements(mois)]);
+  return Promise.allSettled([dessinerActions(mois), dessinerImprevus(mois), dessinerEtatsDesEngagements(mois)]);
 }
 
 /** Ce que l'écran dit d'un mois, au-dessus de ses engagements : la mention d'un mois saisi en démo et la phrase que le

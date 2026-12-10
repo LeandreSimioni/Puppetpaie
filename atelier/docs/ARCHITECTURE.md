@@ -696,7 +696,7 @@ un libellé, chacun sa forme.
 | ce poste n'a pas la main (un autre poste la tient depuis une date, ou elle ne se lit pas), tel que le dernier passage l'a noté dans l'index ; tant qu'il le dit, ce poste ne sauvegarde ni n'archive sur le Drive, et la compagnie s'y sert comme avant | `compagnie::sauvegarde::SansLaMain` | `compagnie/src/sauvegarde.rs` |
 | geste « Prendre la main » que le bandeau propose à côté de ce qui persiste de la sauvegarde | `routes::veille::PrendreLaMain` | `routes/src/veille.rs` |
 | Drive lu, que le moteur garde pour la session de la compagnie (en mémoire, jamais dans un fichier) : le compte lié, les dossiers vus (ou ce qui ne s'est pas lu) et l'heure de la lecture ; lu en fond à l'ouverture, relu par « Actualiser » (`drive-actualiser`), après « Supprimer… » et « Prendre la main… », et à la fin d'une sauvegarde ; `drive-etat` le montre | `routes::drive::DriveLu` | `routes/src/drive.rs` |
-| ce qui tient une compagnie ouverte (la fenêtre : sa veille, sa file des états, ses envois en fond, son journal) et la lâche quand une route remplace son dossier sous elle (`drive-prendre-la-main`), passé à la route par ses options ; en ligne de commande, rien ne la tient | `routes::enveloppe::LacherLaCompagnie` | `routes/src/enveloppe.rs` |
+| ce qui tient une compagnie ouverte (la fenêtre : sa veille, ses envois en fond, son journal) et la lâche quand une route remplace son dossier sous elle (`drive-prendre-la-main`), passé à la route par ses options ; en ligne de commande, rien ne la tient | `routes::enveloppe::LacherLaCompagnie` | `routes/src/enveloppe.rs` |
 | récupération du Drive par « Prendre la main » quand un autre poste tient la main (ou qu'elle ne se lit pas) : le dossier de la compagnie revient dans un dossier caché à côté (`.recuperee-…`, par `restauration::restaurer`), ce qui est propre au poste y passe (le coffre, le jeton Google, les journaux), puis les deux dossiers s'échangent et l'ancienne compagnie s'efface, sans copie de côté (ce qu'elle a écrit sans la main est perdu, et la boîte le dit avant) ; ce qu'elle a fait (pas au bout, pas échangée, échangée) ; un échange coupé se répare au lancement | `compagnie::recuperation::Recuperation` | `compagnie/src/recuperation.rs` |
 | main sur le dossier du Drive qu'une reprise allée au bout garde (rien à prendre, déjà la sienne, prise, pas prise et pourquoi), à l'accueil (`drive-reprendre`, que `moteur restaurer` sert sous un nom de commande) | `compagnie::restauration::MainDeLaReprise` | `compagnie/src/restauration.rs` |
 | sous-dossier du Drive (son nom, son identifiant, sa marque) | `envois::drive::SousDossier` | `envois/src/drive.rs` |
@@ -767,7 +767,6 @@ un libellé, chacun sa forme.
 | adresse | `Url` | `socle/src/garde_reseau.rs` |
 | un POST du module que l'hôte du navigateur fait vers le filet (sa seule porte vers dehors) ; ce que l'hôte en rend : `ReponseDeLHote`, lue en `RenduDeLHoteLu` ; la réponse du serveur ainsi reçue : `RenduDeLHote` | `DemandeALHote` | `socle/src/garde_reseau.rs` |
 | l'archive d'une fictive que le moteur de l'onglet demande à l'hôte du navigateur de télécharger, et le dossier où la déballer ; ce que l'hôte en dit (reçus, attendus, `fini`) : `TelechargementDeLHote` ; la panne qui l'arrête (hors ligne, introuvable, illisible) : `PanneDeLHote` | `ATelecharger` | `compagnie/src/maj.rs` |
-| le temps d'un travail du fil de fond fait par qui l'attend (le navigateur, sans second fil) | `LeTempsDUnTravail` | `socle/src/fil_de_fond.rs` |
 | un envoi parti en fond, dans la fenêtre (ce qu'il dit en partant : `EnvoiQuiPart` ; où il en est, et sa phrase : `EtatDUnEnvoi` ; tel que le bandeau et le cadre du mois le disent : `EnvoiDit`) | `EnvoiEnFond` | `routes/src/envois_en_fond.rs` |
 | où un envoi parti en fond se dit, en plus du bandeau : l'étape du mois d'où il part, la fiche d'où part une demande de fiche, ailleurs | `PlaceDeLEnvoi` | `routes/src/envois_en_fond.rs` |
 | ce qu'un envoi parti en fond emporte de son étape, nommé au départ : des contrats ou des embauches (salarié et numéro), les documents de ces salariés, la DSN d'un établissement | `CeQuiPartDeLEtape` | `routes/src/envois_en_fond.rs` |
@@ -2476,8 +2475,7 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
 
 **Les cibles** : Windows (`x86_64-pc-windows-gnu`, ce que les compagnies reçoivent), Linux, macOS, et le navigateur
 (`wasm32-wasip1`), la démo de puppetpaie.fr : le même moteur, bridé, dans un onglet. Le navigateur est un système de
-plus, aux seuls endroits où un système diffère d'un autre : aucun fil ne démarre (`routes::fil_de_routes` le dit, et la
-file des états se fait sur le fil qui l'attend, `etat_garde::Fil`), aucune prise réseau (`socle::garde_reseau` refuse
+plus, aux seuls endroits où un système diffère d'un autre : aucun fil ne démarre (`routes::fil_de_routes` le dit), aucune prise réseau (`socle::garde_reseau` refuse
 toute sortie ; seul le canal de l'éditeur joint le filet, par l'hôte JavaScript : `garde_reseau::par_l_hote`, l'import
 `puppetpaie.poster` de `socle::systeme`), aucun programme ne se lance (`compagnie::poste`), et ni `canonicalize` ni le numéro du processus
 (`socle::fichiers::resolu`, `socle::processus`), ni le dossier temporaire du système, celui que l'hôte nomme
@@ -2498,7 +2496,7 @@ navigateur (`AGENTS.md`, le flux « Tests »).
 | `metier/` | le métier que des routes partagent (`imprevus`) |
 
 À sa racine, à côté des routes : `service.rs` (la demande et la réponse de `moteur route`), `etat_garde.rs` (l'état
-d'un mois et de l'ouverture tels que l'écran les lit, refaits en fond), `veille.rs` (ce que la veille dit à la page),
+d'un mois et de l'ouverture tels que l'écran les lit), `veille.rs` (ce que la veille dit à la page),
 `envois_en_fond.rs` (les envois que la fenêtre fait partir en fond, et ce que le bandeau en dit),
 `horloge.rs` (l'horloge des compagnies fictives), `scenario.rs` (le scénario d'une compagnie et son rejeu, le circuit
 des fictives), et ce que l'écran lit d'un mois : `apercu_dsn.rs`, `historique_mois.rs`, `obligations.rs`,
@@ -5194,22 +5192,12 @@ installe un second logiciel. `routes/src/gestes/administrateur.rs` :
   se retient dans le dossier de l'utilisateur, et l'accueil la redit. Le créneau retenu (`.fenetre.json`) voyage avec
   l'installation : le port de la page, donc ce que le navigateur retient, ne change pas.
 - **Une marche après l'autre** (`socle::marche`, `routes::marche`) : toute route est une marche, prise à la porte
-  (`servir_la_route`, et `garde_dans_la_fenetre` pour ce que la fenêtre fait elle-même) ; un pas de la file des états
-  aussi. Aller à un organisme ne fait que lire et se fait hors de toute marche, par l'escalier de sa route
+  (`servir_la_route`, et `garde_dans_la_fenetre` pour ce que la fenêtre fait elle-même). Aller à un organisme ne fait que lire et se fait hors de toute marche, par l'escalier de sa route
   (`guichet::Escalier`) : la lettre d'un dépôt se porte, la boîte se relève (`releve_retours::ALaBoite::aller`, qui
   n'écrit rien), puis la marche suivante range ce qui est revenu, en jugeant sur ce qu'elle lit elle-même
   (`releve_retours::ranger`). Les autres sorties (la boîte courriel, le Drive, Google, le serveur de l'éditeur, la mise
   à jour) se font hors d'elle (`marche::dehors`, que le transport prend, `transport::envoyer`).
-- **Toutes les compagnies tenues à jour dès le lancement** (`Fenetre::prechauffer`, `etat_garde::Fil`) : chaque vraie
-  compagnie de l'installation (pas les fictives) reçoit sa file des états sur **un seul fil de calcul** pour toute la
-  fenêtre, la dernière ouverte d'abord (la date de son `journal/interface.log`), puis chacune son tour ; la compagnie
-  choisie passe devant dès son choix (pendant qu'on tape son mot de passe). Une mise à jour ne réécrit rien d'elle-même :
-  une paie validée reste telle qu'elle est écrite. L'état d'ouverture, le tableau (compagnie de
-  l'administrateur, sous l'empreinte de l'ouverture) et les mois se refont en fond ; ouvrir sert un état frais sans
-  attendre ; minuit passé, tout se revérifie. **Avant le mot de passe, du calcul local seulement** : le fil est marqué
-  (`fil_de_fond`), et `garde_reseau` y refuse toute sortie, le coffre y refuse toute clé et toute dérivation de mot
-  de passe ; dans le navigateur, sans second fil, celui qui attend un état fait le travail de la file avec les mêmes
-  refus, le temps de ce travail (`fil_de_fond::LeTempsDUnTravail`). La veille (réseau, coffre, relève, sauvegarde) ne démarre qu'à l'ouverture d'une compagnie ; le tableau de
+- **Ce que la page lit est écrit** (#874) : chaque geste qui écrit refait, dans sa marche, ce qui dépend de lui (`routes::apres_l_ecriture`) ; `mois` et `demarrage` sont des routes comme les autres, qui lisent sans rien calculer, servies par le même chemin à la fenêtre et en ligne de commande. Une mise à jour ne réécrit rien d'elle-même : une paie validée reste telle qu'elle est écrite. La veille (réseau, coffre, relève, sauvegarde) ne démarre qu'à l'ouverture d'une compagnie ; le tableau de
   l'accueil ne relève les comptes rendus qu'une fois le mot de passe de l'administrateur tapé dans la fenêtre.
 - **Les envois longs partent en fond** (#683 ; `routes::envois_en_fond`). Une route qui engage (sa fiche :
   `Acte::Engage` : la signature, les documents, le dépôt, la demande de fiche, le dossier, la régularisation CASC-SVP)

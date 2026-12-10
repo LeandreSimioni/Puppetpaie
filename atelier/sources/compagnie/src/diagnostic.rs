@@ -1011,7 +1011,7 @@ pub fn page() -> Option<PageDite> {
 // ===================================================================================================== les echecs
 
 /// La trace d'un refus de route : l'endroit ou son echec a ete construit (celui qui porte son message, sur quelque fil
-/// que ce soit : un etat de mois se calcule dans le fil de fond), et la chaine des echecs construits avant lui sur le
+/// que ce soit), et la chaine des echecs construits avant lui sur le
 /// meme fil, depuis `debut` (le debut de la route) ou cinq secondes avant lui. `None` : aucun echec note ne s'y rattache.
 pub fn trace_du_refus(racine: &Path, message: &str, debut: u64) -> Option<String> {
     let l = socle::echec::echecs_notes();

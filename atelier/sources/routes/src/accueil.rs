@@ -136,7 +136,7 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{}"#,
         rend: "compagnies (chacune ses déclarations triées par urgence, et où en est leur fichier), groupe (ce que le dépôt groupé propose)",
         refus: &[OPERATION],
-        // Le tableau d'une compagnie qui attend une valeur a saisir de nouveau ne se calcule pas (`etat_garde::Cle::route`).
+        // Le tableau d'une compagnie qui attend une valeur a saisir de nouveau ne se calcule pas (`etat_garde::tableau`).
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,

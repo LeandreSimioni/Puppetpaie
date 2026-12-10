@@ -9,8 +9,6 @@ use std::path::Path;
 
 use socle::echec::Classe;
 
-use super::veille::Veille;
-use routes::etat_garde::{ACote, FileDesEtats};
 use routes::catalogue::Route;
 use routes::enveloppe::{Charge, LacherLaCompagnie, Reponse};
 
@@ -69,7 +67,7 @@ thread_local! {
 /// `lacher` : ce par quoi la fenetre lache la compagnie, quand la route remplace son dossier (`LacherLaCompagnie`).
 fn route_seule(racine: &Path, nom: Route, charge: &Charge, lacher: Option<LacherLaCompagnie>) -> Reponse {
     let o = routes::enveloppe::Options { lacher, ..routes::enveloppe::Options::de_la_compagnie(racine) };
-    // LE BANC D'ESSAI (l'atelier seulement) : chaque route que la fenetre sert -- la page, la veille, le fil de fond --
+    // LE BANC D'ESSAI (l'atelier seulement) : chaque route que la fenetre sert -- la page, la veille --
     // passe par l'enregistreur, qui garde celles qu'il enregistre dans le scenario, avec leur charge et leur instant
     // (`scenario::Enregistreur::route`).
     #[cfg(feature = "atelier")]
@@ -91,19 +89,9 @@ fn signalements_en_fond(racine: &Path) {
     });
 }
 
-/// LA PAGE D'UNE COMPAGNIE OUVERTE. Deux routes se lisent dans la memoire de la fenetre, sans processus : l'ecran d'un
-/// mois (`mois` : le dernier etat connu, tout de suite, meme perime -- marque `perime`, et refait en fond ; `attendre` :
-/// l'etat frais) et ce que la page lit en s'ouvrant (`demarrage` : l'etat garde de l'ouverture, et, lus a cote, la veille
-/// de la fenetre, la mise a jour et les signalements). Sans la fenetre, la porte du moteur les sert (`etat_garde::route`).
-fn traiter(racine: &Path, nom: Route, charge: &Charge, veille: Option<&Veille>, etats: Option<&FileDesEtats>, lacher: Option<LacherLaCompagnie>) -> Reponse {
-    if let Some(f) = etats {
-        if nom == Route::Mois {
-            return Reponse::de(nom, f.ecran(charge));
-        }
-        if nom == Route::Demarrage {
-            return Reponse::de(nom, f.demarrage(charge, || ACote::de(racine, veille.map(Veille::etat))));
-        }
-    }
+/// LA PAGE D'UNE COMPAGNIE OUVERTE : chaque route, l'ecran d'un mois et l'ouverture compris, servie comme `moteur route`
+/// la sert (`routes::dans_la_fenetre`).
+fn traiter(racine: &Path, nom: Route, charge: &Charge, lacher: Option<LacherLaCompagnie>) -> Reponse {
     // Dans la page, la route ne se note pas une a une dans le fil (`route`) : `repondre` la note.
     let r = route_seule(racine, nom, charge, lacher);
     if nom == Route::SignalementEnvoyer && r.est_rendue() {
@@ -130,14 +118,13 @@ struct RefusDeLaPage<'a> {
 
 /// La reponse a `/api/<nom>`, dans l'enveloppe des routes. `lacher` : ce par quoi la fenetre lache la compagnie ouverte,
 /// passe a la route par ses options (`LacherLaCompagnie`).
-pub fn repondre(racine: &Path, nom: Route, charge: &Charge, veille: Option<&Veille>, etats: Option<&FileDesEtats>, lacher: Option<LacherLaCompagnie>) -> Reponse {
+pub fn repondre(racine: &Path, nom: Route, charge: &Charge, lacher: Option<LacherLaCompagnie>) -> Reponse {
     let debut = std::time::Instant::now();
     let debut_ms = socle::temps::maintenant_ms();
     let avant = DANS_LA_PAGE.with(|d| d.replace(true));
-    // LES COMPTEURS DU GESTE (`socle::compteurs`) : ceux du geste que la route a ouvert sur ce fil ; aucun pour un ecran
-    // servi de l'etat garde.
+    // LES COMPTEURS DU GESTE (`socle::compteurs`) : ceux du geste que la route a ouvert sur ce fil.
     let geste_avant = socle::compteurs::du_dernier_geste().numero();
-    let rendu = traiter(racine, nom, charge, veille, etats, lacher);
+    let rendu = traiter(racine, nom, charge, lacher);
     let compteurs = socle::compteurs::depuis(geste_avant);
     DANS_LA_PAGE.with(|d| d.set(avant));
     let duree = debut.elapsed();
@@ -161,20 +148,6 @@ pub fn repondre(racine: &Path, nom: Route, charge: &Charge, veille: Option<&Veil
         compagnie::diagnostic::noter_moteur(&dit);
     } else {
         compagnie::diagnostic::noter_route(racine, compagnie::diagnostic::OrigineDeLAppel::Page, nom.nom(), routes::est_une_ecriture(nom), charge, duree, compteurs.as_ref(), issue(&rendu));
-    }
-    // APRES UNE ECRITURE (pas un brouillon, `routes::refait_ce_qui_l_entoure`), le mois qu'elle touche et le mois affiche se verifient en fond, puis l'ouverture ; un autre mois
-    // se verifie quand il s'affiche (`FileDesEtats::apres_une_ecriture`). Meme refusee : un envoi qui echoue note sa
-    // tentative au journal ; un mois deja juste ne coute que son empreinte. La reponse dit si la route a ecrit (`ecrit`) :
-    // la page oublie alors ce qu'elle a lu.
-    if let Some(f) = etats {
-        if routes::refait_ce_qui_l_entoure(nom) {
-            // Une charge dont le mois ne se lit pas, la route l'a refusee sans rien ecrire dans un mois.
-            let touche = match charge.mois() {
-                Ok(m) => m,
-                Err(_) => None,
-            };
-            f.apres_une_ecriture(touche);
-        }
     }
     if let Some(r) = rendu.refus() {
         if !r.classe.is_some_and(|c| PAS_DES_INCIDENTS.contains(&c)) && nom != Route::IncidentNavigateur {

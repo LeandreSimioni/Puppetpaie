@@ -379,8 +379,8 @@ pub const MARQUEUR_COPIE: NomDeFichier = NomDeFichier::du_moteur("COPIE-DE-DEVEL
 pub const JETON_GOOGLE: CheminRelatif = CheminRelatif::du_moteur("config/google-jeton.bin");
 pub const TRACE_DE_L_OUVERTURE: CheminRelatif = CheminRelatif::du_moteur("config/.ouverture.json");
 pub const ETAPE_DE_L_OUVERTURE: CheminRelatif = CheminRelatif::du_moteur("config/.ouverture-etape.json");
-/// L'etat garde de l'ouverture, a la racine de la compagnie (`routes::etat_garde`) : un cache du poste, qui porte ses
-/// chemins absolus.
+/// L'ancien etat garde de l'ouverture, a la racine de la compagnie : les versions d'avant l'ecrivaient, plus rien ne
+/// l'ecrit ni ne le lit. Il porte des chemins absolus du poste : il ne se sauvegarde ni ne se compare.
 pub const ETAT_DE_L_OUVERTURE: NomDeFichier = NomDeFichier::du_moteur("ouverture.etat.json");
 /// Le dernier tableau de l'administrateur connu d'une compagnie (`routes::gestes::administrateur`) : un cache de
 /// l'installation du poste.

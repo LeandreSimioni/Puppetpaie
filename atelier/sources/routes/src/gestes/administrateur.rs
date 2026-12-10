@@ -769,9 +769,9 @@ fn cle_d_urgence(en_retard: bool, butoir: &Option<Jour>) -> (bool, bool, Option<
 /// LE TABLEAU DE LA COMPAGNIE `ctx` : ses declarations obligatoires, du plus presse au moins presse, chacune avec sa date
 /// limite et, pour ce qui part par la DSN, ou en est son fichier. Ecrit dans `config/.tableau.json` (ce que l'accueil lit).
 pub(crate) fn tableau_compagnie(ctx: &Contexte) -> R<TableauCompagnie> {
-    // L'EMPREINTE DE TOUTE LA COMPAGNIE, prise avant (celle de l'etat d'ouverture, `etat_garde::empreinte_de`) : le fil de
-    // la fenetre ne le refait pas tant qu'elle n'a pas bouge (`FileDesEtats::faire_le_tableau`).
-    let empreinte = crate::etat_garde::empreinte_de(&ctx.racine, None, ctx.aujourdhui);
+    // L'EMPREINTE DE TOUTE LA COMPAGNIE, prise avant (`etat_garde::empreinte_de`) : le tableau ne se refait pas tant
+    // qu'elle n'a pas bouge (`etat_garde::tableau`).
+    let empreinte = crate::etat_garde::empreinte_de(&ctx.racine, ctx.aujourdhui);
     let compagnie = &variables_de_la_compagnie(&ctx.lu);
     let rappels = crate::rappels::rappels_dus(ctx, compagnie).map_err(|e| e.reclasser(Classe::Refuse))?;
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;

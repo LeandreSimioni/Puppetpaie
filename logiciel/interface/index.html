@@ -12,9 +12,8 @@
 </head>
 <body data-jeton="{{JETON}}" data-copie="{{COPIE}}">
 <!-- LE VOILE DU DEMARRAGE : le fond seul, le temps que la page se peigne
-     d'un coup avec l'ouverture ; s'il faut attendre (rien n'est encore connu), la phrase du moteur, jamais une roue
-     muette. Retire par `finirChargement` dans js/demarrage.js. -->
-<div id="chargement" aria-live="polite"><div id="chargement-phrase"></div></div>
+     d'un coup avec l'ouverture, sans roue ni phrase. Retire par `finirChargement` dans js/demarrage.js. -->
+<div id="chargement" aria-live="polite"></div>
 
 <header class="bandeau">
   <!-- A GAUCHE, AVANT LE LOGO, AVEC UNE MAISON : le
@@ -88,7 +87,7 @@
              clic n'importe où ailleurs ouvre les douze mois de l'année. La
              valeur vit dans le champ caché #mois, que toute la page lit. -->
         <div class="choix-mois" id="choix-mois">
-          <span class="choix-mois-lib">Mois <span id="mois-maj" class="mois-maj" hidden>· vérification…</span></span>
+          <span class="choix-mois-lib">Mois</span>
           <div class="choix-mois-case">
             <button type="button" class="choix-mois-pas" id="mois-avant"
                     title="Mois précédent" aria-label="Mois précédent">&lsaquo;</button>

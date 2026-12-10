@@ -34,7 +34,7 @@ fn options(args: &[&Argument]) -> Option<R<Options>> {
     Some(Ok(o))
 }
 
-/// La compagnie d'une commande : `--racine` (toujours pose par la fenetre et la file des etats), sinon, a la ligne de
+/// La compagnie d'une commande : `--racine` (toujours pose par la fenetre), sinon, a la ligne de
 /// commande seulement, `PUPPETPAIE_DONNEES` (`moteur route` lance a la main ou par un test).
 pub(crate) fn racine_de(o: &Options) -> PathBuf {
     match (&o.racine, std::env::var("PUPPETPAIE_DONNEES")) {
@@ -60,8 +60,8 @@ pub(crate) fn contexte(o: &Options) -> R<Contexte> {
     mur::contexte(&racine, o.date)
 }
 
-/// LA COMPAGNIE QU'OUVRE LA ROUTE `route` (servie par la porte, `servir`, ou par l'etat garde de la fenetre,
-/// `etat_garde`) : ce que ses fiches portent et ne lisent pas part chez l'editeur, une fois par chose (`non_lus`) ; puis le
+/// LA COMPAGNIE QU'OUVRE LA ROUTE `route` (servie par la porte, `servir`, ou pour le tableau de
+/// l'administrateur, `etat_garde::tableau`) : ce que ses fiches portent et ne lisent pas part chez l'editeur, une fois par chose (`non_lus`) ; puis le
 /// barrage d'une valeur a saisir de nouveau (`redire::barrage`) : une route que sa fiche ne dit pas servie refuse.
 pub(crate) fn contexte_de_la_route(o: &Options, route: crate::catalogue::Route) -> R<Contexte> {
     let ctx = contexte(o)?;

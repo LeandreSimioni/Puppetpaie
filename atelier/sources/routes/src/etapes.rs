@@ -54,7 +54,7 @@ use crate::gestes::signature::ContratSigneDit;
 /// Ou ces routes se voient a l'ecran (une place par module).
 const ECRAN: Ecran = Ecran::Lecture;
 
-/// Les routes de ce module, et leurs fiches ; les deux etats d'un mois se servent de l'etat garde (`etat_garde::ROUTES`).
+/// Les routes de ce module, et leurs fiches ; les deux etats d'un mois se servent avec l'ecran du mois (`etat_garde::ROUTES`).
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::MoisAOuvrir,
@@ -1775,12 +1775,12 @@ pub struct Moteur<'a> {
     fichiers: HashMap<Mois, Rc<Deposables>>,
     /// LE MOIS LU A L'OUVERTURE : ce que lit `mois_a_ouvrir`, qui regarde chaque mois passe et ne calcule rien.
     ecrit: bool,
-    /// CE QU'IL A LU D'UN MOIS, une fois pour sa vie (une route, l'etat garde d'un mois) : la saisie chargee
+    /// CE QU'IL A LU D'UN MOIS, une fois pour sa vie (une route, l'ecran d'un mois) : la saisie chargee
     /// (`charger_saisie`), ce qui est a refaire de chaque engagement valide (`a_refaire_du_mois`, par mois, salarie et
     /// numero) et l'etat de chaque engagement (`etat_par_engagement`).
     saisies: HashMap<Mois, Rc<SaisieMois>>,
     refaire: HashMap<(Mois, IdSalarie, NumeroContrat), Rc<Vec<ARefaire>>>,
-    /// Partagees (`Arc`) : l'etat garde d'un mois les garde telles quelles (`LesDeuxEtats`), sans les recopier.
+    /// Partagees (`Arc`) : l'ecran d'un mois les prend telles quelles (`LesDeuxEtats`), sans les recopier.
     lignes: HashMap<Mois, std::sync::Arc<Vec<Ligne>>>,
 }
 
@@ -3440,7 +3440,7 @@ impl Dite for MoisAOuvrir {
 
 /// LES DEUX ETATS DE `mois`, servis par une meme lecture (`Moteur`) : les lignes de chaque engagement et ceux qui ne sont
 /// pas actifs (ce que `etat-par-engagement` rend : `par_engagement`), et le bilan du mois (`etat-du-mois` : `bilan`), tels
-/// que l'etat garde d'un mois les garde (`etat_garde`). A LA LECTURE, UNE SEULE SURCOUCHE : les envois du mois en cours
+/// que l'ecran d'un mois les lit (`etat_garde`). A LA LECTURE, UNE SEULE SURCOUCHE : les envois du mois en cours
 /// (`envois_en_fond::EnvoisDuMois`) se disent a la place des gestes qu'ils font, dans l'un comme dans l'autre.
 pub(crate) struct LesDeuxEtats {
     mois: Mois,
@@ -3503,7 +3503,7 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::
     Ok(LesDeuxEtats { mois, lignes, non_actifs, bilan })
 }
 
-/// LE MOIS A OUVRIR (`mois-a-ouvrir`), tel que l'etat garde de l'ouverture le garde : le mois, et la reponse rendue.
+/// LE MOIS A OUVRIR (`mois-a-ouvrir`), tel que l'ouverture le lit (`etat_garde`) : le mois, et la reponse rendue.
 pub(crate) fn le_mois_a_ouvrir(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie) -> R<(Mois, Rendu)> {
     let m = Moteur::nouveau(ctx, compagnie).mois_a_ouvrir()?;
     Ok((m.mois, Rendu::de(&m)?))

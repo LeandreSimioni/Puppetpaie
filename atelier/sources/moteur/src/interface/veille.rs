@@ -15,7 +15,6 @@ use super::api::route;
 use routes::gestes::ouverture::ChargeOuverture;
 use routes::veille::{acces_a_poser, dit_du_bandeau, main_a_prendre, souci_de_la_sauvegarde, EtatDeLaVeille, SauvegardeQuiSuit};
 use routes::envois_en_fond::EnvoisEnFond;
-use routes::etat_garde::FileDesEtats;
 use routes::catalogue::Route;
 use routes::enveloppe::{Charge, Refus};
 
@@ -35,8 +34,6 @@ pub struct Veille {
     sauvegarde_due: Mutex<Option<SauvegardeQuiSuit>>,
     /// Quand partira le prochain tour de la boucle (« prochain relevé dans … minutes »).
     prochain: Mutex<Option<Instant>>,
-    /// Les etats des mois, a verifier apres chaque tour : un retour releve, une signature notee changent un mois.
-    etats: Option<Arc<FileDesEtats>>,
     /// Les envois de la compagnie partis en fond (`EnvoisEnFond`) : le bandeau les dit, et le passage les suit.
     envois: Arc<EnvoisEnFond>,
 }
@@ -58,7 +55,7 @@ pub struct EtapeDeLaVeille {
 }
 
 impl Veille {
-    pub fn nouvelle(racine: &Path, periode: Duration, etats: Option<Arc<FileDesEtats>>, envois: Arc<EnvoisEnFond>) -> Arc<Veille> {
+    pub fn nouvelle(racine: &Path, periode: Duration, envois: Arc<EnvoisEnFond>) -> Arc<Veille> {
         Arc::new(Veille {
             racine: racine.to_path_buf(),
             periode,
@@ -71,7 +68,6 @@ impl Veille {
             du: AtomicBool::new(false),
             sauvegarde_due: Mutex::new(None),
             prochain: Mutex::new(None),
-            etats,
             envois,
         })
     }
@@ -203,15 +199,11 @@ impl Veille {
         *tenu(&self.erreur) = erreur.map(|r| r.phrase);
         self.en_cours.store(false, Ordering::SeqCst);
         self.sauvegarde_en_cours.store(false, Ordering::SeqCst);
-        if let Some(f) = &self.etats {
-            f.tout_verifier();
-        }
         self.etat()
     }
 
-    /// Le premier tour, complet, puis un tour toutes les `periode` tant que la veille n'est pas arretee. Le premier tour
-    /// attend que la file ait pris en compte la mise a jour (`tour`), sur le fil de la veille : la requete qui ouvre la
-    /// compagnie n'attend pas, la page voit « Prise en compte de la mise à jour… » (`demarrage`).
+    /// Le premier tour, complet, puis un tour toutes les `periode` tant que la veille n'est pas arretee, sur le fil
+    /// de la veille : la requete qui ouvre la compagnie n'attend pas.
     /// SANS FIL (le navigateur), aucune boucle : le premier tour est du, et la page qui suit la veille le fait
     /// (`suivie`) ; ensuite, un tour se demande (« relever maintenant »).
     pub fn demarrer(self: &Arc<Self>) {

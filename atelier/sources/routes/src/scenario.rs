@@ -15,10 +15,9 @@
 //!   - `{"geste": "jour", "jour", "veille"}` : le calendrier avance, et chaque compagnie du scenario s'ouvre ce jour-la :
 //!     son horloge joue ce qui etait du (`horloge::rattraper`, comme a l'ouverture). `veille` (le banc, quand une
 //!     compagnie est ouverte) : sa veille passe, et son horloge joue dans la route `ouverture` qui suit, pas ici ;
-//!   - `{"geste": "etat", "cle"}` : l'etat d'un mois (ou de l'ouverture) que la fenetre a refait en fond et qui a ecrit
-//!     (`Enregistreur::fond`) ; le rejeu le refait (`etat_garde::lire`). `ok` (vrai par defaut) : il a reussi, et le rejeu
-//!     le verifie (un etat peut ecrire, puis refuser) ;
-//!   - `{"route", "charge"}` : une route du moteur, telle que la fenetre l'a servie (la page, la veille, le fil de fond :
+//!   - `{"geste": "etat", "cle"}` : d'anciens scenarios l'ecrivent, quand la fenetre refaisait en fond l'etat d'un mois
+//!     (`CleDUnEtat`) ; il se lit et ne dit rien : chaque geste qui ecrit refait ce qui en depend, et le rejeu le rejoue ;
+//!   - `{"route", "charge"}` : une route du moteur, telle que la fenetre l'a servie (la page, la veille :
 //!     `interface::api::route`), avec la charge que le moteur a recue. `ecrit` (vrai par defaut) : la route a change un
 //!     fichier de la compagnie -- le banc le note, et le rejeu ecarte les routes qui n'ont rien ecrit ; `ok` (vrai par
 //!     defaut) : elle a reussi, et le rejeu le verifie. `pieces` : ce qu'on avait depose dans un dossier que la route lit
@@ -99,9 +98,9 @@ pub struct Geste {
     /// La compagnie, ecrite par son dossier relatif a l'installation ; absente, la derniere ajoutee.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "compagnie::installation::en_dossier")]
     pub compagnie: Option<IdDeCompagnie>,
-    /// L'etat refait (`etat`) : un mois, ou l'ouverture.
+    /// L'etat qu'un ancien scenario dit refait en fond (`etat`) : il se lit et ne dit rien.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub cle: Option<crate::etat_garde::Cle>,
+    pub cle: Option<CleDUnEtat>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub charge: Option<Charge>,
     /// Ce qu'on avait depose dans un dossier que la route lit, par cle de la charge.
@@ -146,6 +145,23 @@ pub enum Genre {
     Annoncer,
     Jour,
     Etat,
+}
+
+/// LA CLE D'UN ETAT QUE LA FENETRE REFAISAIT EN FOND, telle que d'anciens scenarios l'ecrivent (`etat`) : un mois
+/// (AAAA-MM), `ouverture` ou `tableau`. Elle se lit et ne dit rien : la fenetre ne refait plus rien en fond.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(untagged, expecting = "le mois de l'état (AAAA-MM), « ouverture » ou « tableau »")]
+pub enum CleDUnEtat {
+    Nommee(NomDUnEtat),
+    Mois(socle::mois::Mois),
+}
+
+/// Un etat refait en fond qui n'etait pas un mois (`CleDUnEtat`).
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum NomDUnEtat {
+    Ouverture,
+    Tableau,
 }
 
 impl Geste {
@@ -690,31 +706,9 @@ fn rejouer_les_gestes(
                 let b = compagnie::bridage::branchement(&racine).map_err(|m| m.reformuler(|p| format!("geste {} : {}", n, p)))?;
                 envois::organismes_simules::annoncer(&racine, b, annonce).map_err(|e| e.reformuler(|p| format!("geste {} : {}", n, p)))?;
             }
-            CeQueJoueLeGeste::DuBanc(Genre::Etat) => {
-                let Some(racine) = racine_nommee(&racines, &derniere, compagnie) else {
-                    r.autres_compagnies += 1;
-                    continue;
-                };
-                let cle = g.cle.ok_or_else(|| refus!("Geste {} : un état gardé sans le nom de ce qu'il garde.", n))?;
-                let o = Options::de_la_compagnie(&racine);
-                let refait = crate::service::contexte(&o).and_then(|ctx| crate::etat_garde::lire(&o, &ctx, cle));
-                crate::remettre_le_fil();
-                // Comme une route : l'etat refait reussit, ou refuse, comme il l'a fait au banc (`ok`, vrai s'il est tu).
-                let attendu = g.a_reussi();
-                match refait {
-                    // Refuse au banc, il refuse au rejeu : rien a dire.
-                    Err(e) => {
-                        if attendu {
-                            r.ecarts.push(format!("geste {} ({}) : l'etat de {} refuse au rejeu : {}", n, heure(t), cle, e.phrase));
-                        }
-                    }
-                    Ok(()) => {
-                        if !attendu {
-                            r.ecarts.push(format!("geste {} ({}) : l'etat de {} reussit au rejeu, refuse a l'enregistrement", n, heure(t), cle));
-                        }
-                    }
-                }
-            }
+            // L'etat qu'un ancien scenario dit refait en fond : chaque geste qui ecrit refait ce qui en depend, et ce geste
+            // l'a deja fait au rejeu.
+            CeQueJoueLeGeste::DuBanc(Genre::Etat) => {}
             // Au banc, la compagnie ouverte joue son horloge dans sa veille, la route `ouverture` qui suit (`veille`) : le
             // jour ne la joue pas une fois de plus, ce qu'un pas refuse se rejouant a chaque passage.
             CeQueJoueLeGeste::DuBanc(Genre::Jour) if g.veille == Some(true) => {}
@@ -1360,26 +1354,6 @@ mod enregistreur {
             let (t, ligne) = rendu?;
             self.ecrire(&mut n, ligne, quand)?;
             Ok(t)
-        }
-
-        /// L'ETAT D'UN MOIS QUE LA FENETRE REFAIT EN FOND (`etat_garde::FileDesEtats`) : s'il a ecrit, sans qu'aucune route de
-        /// la page ne le demande, le rejeu le refait. `f` le refait sous le meme tour, au meme instant fige ; s'il a ecrit, le geste `etat`
-        /// (la compagnie, la cle) entre dans le scenario, et le rejeu le refait (`etat_garde::lire`).
-        pub fn fond<T, E>(&self, racine: &Path, cle: crate::etat_garde::Cle, f: impl FnOnce() -> std::thread::Result<Result<T, E>>) -> std::thread::Result<Result<T, E>> {
-            let mut n = socle::memoire::tenu(&self.tour);
-            let quand = socle::temps::secondes();
-            socle::temps::figer(quand);
-            let avant = empreinte(racine);
-            let rendu = f();
-            let ecrit = empreinte(racine) != avant;
-            socle::temps::defiger();
-            if ecrit {
-                // Un etat refait peut ecrire puis refuser : le rejeu attend le meme refus.
-                let ok = (!matches!(rendu, Ok(Ok(_)))).then_some(false);
-                let ecrite = self.compagnie(racine).and_then(|c| self.ecrire(&mut n, Geste { compagnie: Some(c), cle: Some(cle), ok, ..Geste::du_banc(Genre::Etat) }, quand));
-                non_enregistre(ecrite);
-            }
-            rendu
         }
 
         /// La compagnie de `racine` dans l'installation du banc, telle que le scenario la nomme ; une compagnie hors de
