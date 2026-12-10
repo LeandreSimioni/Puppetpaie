@@ -1762,7 +1762,7 @@ body.fictive button.envoi::after { content: " — simulé"; }
 /* LA POIGNÉE D'UNE LIGNE DE PAIE (js/carte.js, `brancherLesPoignees`) : six points, deux de large sur trois de haut,
    devant la rubrique ; elle se glisse dans une autre carte (copie) ou dans la sienne (déplacement). Le filet dit où la
    ligne tombera ; une ligne copiée (Ctrl+C) s'éclaire un instant. */
-.poignee { align-self: center; width: 8px; height: 12px; cursor: grab; opacity: .55;
+.poignee { align-self: center; justify-self: end; margin-right: -14px; width: 8px; height: 12px; cursor: grab; opacity: .55;
   background-image: radial-gradient(circle, var(--discret) 1.1px, transparent 1.4px); background-size: 4px 4px; }
 .poignee:hover, .poignee:focus-visible { opacity: 1; }
 .poignee:active { cursor: grabbing; }
