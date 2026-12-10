@@ -3,11 +3,10 @@
 //! ici, telle qu'elle a ete calculee : l'engagement de la saisie du mois, la fiche et le spectacle comme le calcul les lit
 //! (`calcul::fiche_de_l_engagement`), les montants ecrits, et les periodes elementaires d'un mois decoupe.
 
-use std::cell::Cell;
-
 use crate::calcul::{fiche_de_l_engagement, Paie};
 use crate::paie_ecrite::FormeDePaie;
-use crate::{Avis, Engagement, LignePaie};
+use crate::variables::VariablesDeLaCompagnie;
+use crate::{Avis, Engagement};
 use droit::contexte::Contexte;
 use socle::echec::R;
 
@@ -18,33 +17,18 @@ pub fn ecrire(p: &Paie) -> R<FormeDePaie<Avis>> {
 }
 
 
-/// Les engagements de la saisie `data`, construits sans rien chiffrer, puis ce que le calcul a pose dessus : le numero
-/// (quand l'engagement n'en porte pas),
-/// les jours du contrat, les suspensions, et, pour un permanent, les lignes et les jours que le moteur a deduits. `paies` : la forme
-/// ecrite de chaque paie, dans l'ordre de la saisie.
-pub fn engagements_ecrits(ctx: &Contexte, data: &crate::saisie::VueDuMois, paies: &[&FormeDePaie<Avis>]) -> R<Vec<Engagement>> {
-    let mut mensuels: Vec<usize> = Vec::new();
-    for (i, e) in data.engagements.iter().enumerate() {
-        if e.mensuelle()? {
-            mensuels.push(i);
-        }
-    }
-    let appel = Cell::new(0usize);
-    // Le plafond d'une paie ecrite se lit (`paie_lue`) : ses jours sans remuneration ne se deduisent pas.
-    let lignes = |_: &Contexte,
-                  _: &crate::saisie::Carte,
-                  _: socle::mois::Mois|
-     -> R<(Vec<LignePaie>, Vec<Avis>, Option<socle::grandeurs::Jours>, Option<droit::plafond::JoursSansRemuneration>)> {
-        let rang = *mensuels.get(appel.get()).ok_or_else(|| socle::echec::refus("rang d'engagement inconnu"))?;
-        appel.set(appel.get() + 1);
-        let ecrit = &paies.get(rang).ok_or_else(|| socle::echec::paie_illisible("lignes"))?.engagement;
-        Ok((ecrit.lignes.clone(), Vec::new(), Some(ecrit.jours), None))
-    };
-    let (mut engs, _) = crate::engagements(ctx, data, &lignes, crate::LectureDesCartes::Relecture)?;
+/// Les engagements de la saisie `data`, construits sans rien chiffrer sur les lignes que chaque paie a ecrites, puis ce
+/// que le calcul a pose dessus : le numero (quand l'engagement n'en porte pas), les jours du contrat, les
+/// suspensions. `paies` : la forme ecrite de chaque paie, dans l'ordre de la saisie.
+pub fn engagements_ecrits(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, paies: &[&FormeDePaie<Avis>]) -> R<Vec<Engagement>> {
+    // Les lignes de chaque paie, et les jours d'un permanent, sont ceux qu'elle a ecrits (`LectureDesCartes::Relecture`) :
+    // aucune ne se deduit du mois.
+    let aucune: crate::LignesPermanent = &|_, _, _, _| Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Défaut du logiciel : la relecture d'une paie a déduit les lignes d'un permanent."));
+    let (mut engs, _) = crate::engagements(ctx, compagnie, data, &crate::etats::CommeLeurValidation::aucun(), aucune, crate::LectureDesCartes::Relecture(paies))?;
     if engs.len() != paies.len() {
         return Err(socle::echec::paie_illisible("paies"));
     }
-    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
+    let regles = ctx.lu.regles()?;
     for (e, p) in engs.iter_mut().zip(paies) {
         // Le numero est celui de l'engagement, pose quand le contrat part ; une paie validee avant ne le porte pas.
         if e.numero.is_none() {
@@ -59,8 +43,8 @@ pub fn engagements_ecrits(ctx: &Contexte, data: &crate::saisie::VueDuMois, paies
 }
 
 /// Une `Paie` du moteur, sur l'engagement `eng`, depuis sa forme ecrite `v`.
-pub fn paie(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis>) -> R<Paie> {
-    paie_lue(ctx, eng, v, None, &[])
+pub fn paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: Engagement, v: &FormeDePaie<Avis>) -> R<Paie> {
+    paie_lue(ctx, compagnie, eng, v, None, &[])
 }
 
 /// LES FICHES DU SALARIE TELLES QUE LE CALCUL D'UNE PAIE LES A LUES : celle de la paie, et celle de chaque periode
@@ -95,17 +79,17 @@ impl FichesDuCalcul {
 
 /// Une `Paie` du moteur, sur l'engagement `eng`, depuis sa forme ecrite `v`, sur les fiches du salarie telles que son
 /// calcul les a lues plutot que sur la fiche d'aujourd'hui.
-pub fn paie_sur_ses_fiches(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis>, fiches: &FichesDuCalcul) -> R<Paie> {
-    paie_lue(ctx, eng, v, Some(&fiches.paie), &fiches.periodes)
+pub fn paie_sur_ses_fiches(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: Engagement, v: &FormeDePaie<Avis>, fiches: &FichesDuCalcul) -> R<Paie> {
+    paie_lue(ctx, compagnie, eng, v, Some(&fiches.paie), &fiches.periodes)
 }
 
-fn paie_lue(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis>, fiche: Option<&droit::fiche::SalarieDuContrat>, periodes: &[droit::fiche::SalarieDuContrat]) -> R<Paie> {
+fn paie_lue(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: Engagement, v: &FormeDePaie<Avis>, fiche: Option<&droit::fiche::SalarieDuContrat>, periodes: &[droit::fiche::SalarieDuContrat]) -> R<Paie> {
     let sal = match fiche {
         // La fiche ecrite porte le metier de la paie tel que le calcul l'a lu ; ecrite avant qu'il s'ecrive (ou sans
         // metier), elle ne le porte pas, et il se relit de la carte de l'engagement (`Engagement::metier`).
         Some(f) if f.porte_son_metier() => f.clone(),
         Some(f) => f.clone().avec_le_metier_de_la_carte(eng.metier.clone()),
-        None => fiche_de_l_engagement(ctx, &eng)?,
+        None => fiche_de_l_engagement(ctx, &compagnie.imprevus_lus(ctx.fiche_de(&eng.salarie).map(|f| f.id)), compagnie.premier_engagement(&eng.salarie), &eng)?,
     };
     let spectacle = if eng.nat()?.mensuelle() {
         None
@@ -124,7 +108,7 @@ fn paie_lue(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis>, fiche: Optio
         // Une periode elementaire est celle d'un salarie au mois : sa quotite compte des heures.
         sub.quotite_contrat = Some(socle::grandeurs::courte(e.quotite.heures("La quotité d'une période élémentaire")?));
         sub.heures = e.heures.map(socle::grandeurs::courte);
-        periodes_lues.push(paie_lue(ctx, sub, x, periodes.get(n), &[])?);
+        periodes_lues.push(paie_lue(ctx, compagnie, sub, x, periodes.get(n), &[])?);
     }
     let p = paie.ecrire();
     p.total_pat = v.total_pat;
@@ -151,9 +135,9 @@ fn paie_lue(ctx: &Contexte, eng: Engagement, v: &FormeDePaie<Avis>, fiche: Optio
 }
 
 /// Les paies ecrites d'une saisie de mois, dans son ordre : `ecrites[i]` est la forme ecrite de l'engagement `i`.
-pub fn paies(ctx: &Contexte, data: &crate::saisie::VueDuMois, ecrites: &[&FormeDePaie<Avis>]) -> R<Vec<Paie>> {
-    let engs = engagements_ecrits(ctx, data, ecrites)?;
-    engs.into_iter().zip(ecrites).map(|(e, v)| paie(ctx, e, v)).collect()
+pub fn paies(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, data: &crate::saisie::VueDuMois, ecrites: &[&FormeDePaie<Avis>]) -> R<Vec<Paie>> {
+    let engs = engagements_ecrits(ctx, compagnie, data, ecrites)?;
+    engs.into_iter().zip(ecrites).map(|(e, v)| paie(ctx, compagnie, e, v)).collect()
 }
 
 /// La saisie `data` reduite a son engagement `i` : ce que la relecture d'une seule paie lit.

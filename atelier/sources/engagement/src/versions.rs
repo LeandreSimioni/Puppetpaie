@@ -11,6 +11,7 @@ use crate::departs::{Depart, Departs, Envoi};
 use crate::etats::{ses_departs, ARefaire, Valide};
 use crate::saisie::{Carte, Champ, Groupe, Valeur};
 use crate::stock::{Saisie, Version};
+use crate::variables::VariablesDeLaCompagnie;
 use droit::catalogue::Unite;
 use droit::contexte::Contexte;
 use socle::date::{Jour, PeriodeOuverte};
@@ -44,7 +45,7 @@ fn borne_courte(j: Option<Jour>) -> String {
 
 /// Le libelle d'une rubrique au catalogue, et son unite.
 fn libelle(ctx: &Contexte, code: &droit::catalogue::CodeDeRubrique) -> R<(String, Unite)> {
-    let r = droit::catalogue::rubrique(&ctx.racine, code, &ctx.lue_au)?;
+    let r = ctx.lu.catalogues()?.rubrique(code, &ctx.lue_au)?;
     Ok((r.libelle, r.unite))
 }
 
@@ -387,9 +388,9 @@ pub struct VersionDeLaFrise {
 /// LA FRISE de l'engagement valide `v` (`Frise`). `None` : aucune version passee, jamais modifie apres un envoi, ou la
 /// paie de `mois` est restee celle de la version d'avant (un contrat au mois change a partir d'un mois suivant : ce
 /// mois-ci reste tel qu'il est parti).
-pub fn frise(ctx: &Contexte, v: &Valide, departs: &Departs, mois: Mois) -> R<Option<Frise>> {
+pub fn frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, mois: Mois) -> R<Option<Frise>> {
     let passees = v.versions();
-    let paie_du_mois = |x: Version| -> R<_> { Ok(crate::etats::paie_ecrite_de_la_version(v.objet(), x, mois)?.map(|p| p.paie.clone())) };
+    let paie_du_mois = |x: Version| -> R<_> { Ok(crate::etats::paie_ecrite_de_la_version(&ctx.racine, v.objet(), x, mois)?.map(|p| p.paie.clone())) };
     let present = v.objet().brut.valide.as_ref().map(Version::Presente);
     let Some((a, p)) = passees.last().map(Version::Passee).zip(present) else { return Ok(None) };
     let avant = paie_du_mois(a)?;
@@ -422,21 +423,21 @@ pub fn frise(ctx: &Contexte, v: &Valide, departs: &Departs, mois: Mois) -> R<Opt
         versions.push(VersionDeLaFrise { version: n, le: *le, jour_affichage: le.jour_de_paris().jj_mm(), titre_dit, jour_dit: format!("le {}", le.jour_de_paris().jj_mm()), changements: changes, partis, partis_dit });
         precedente = Some(*x);
     }
-    Ok(Some(Frise { phrase: phrase_de_la_frise(ctx, v, departs, siens)?, versions }))
+    Ok(Some(Frise { phrase: phrase_de_la_frise(ctx, compagnie, v, departs, siens)?, versions }))
 }
 
 /// LA LIGNE SOUS LA CARTE : quand l'engagement a change, a partir de quel mois si ce n'est pas son premier, et ce qui
 /// etait parti que le changement touche (`etats::a_refaire`), groupe par sorte, les mois qui se suivent en une etendue :
 /// « Modifié le 20/01, à partir de septembre 2025, après l'envoi du contrat, des documents et des DSN de septembre à
 /// décembre 2025 ». Le detail, envoi par envoi, est dans la frise.
-fn phrase_de_la_frise(ctx: &Contexte, v: &Valide, departs: &Departs, siens: &[Depart]) -> R<String> {
+fn phrase_de_la_frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, siens: &[Depart]) -> R<String> {
     let mut phrase = format!("Modifié le {}", v.le().jour_de_paris().jj_mm());
-    if let Some(m) = premier_mois_change(v)?.filter(|m| *m != v.objet().premier_mois()) {
+    if let Some(m) = premier_mois_change(&ctx.racine, v)?.filter(|m| *m != v.objet().premier_mois()) {
         phrase.push_str(&format!(", à partir de {}", m.libelle(Graphie::Accentuee)));
     }
     let (mut contrat, mut dpae) = (false, false);
     let (mut documents, mut dsn) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
-    for a in crate::etats::a_refaire(ctx, v, departs)? {
+    for a in crate::etats::a_refaire(ctx, compagnie, v, departs)? {
         match a {
             ARefaire::Contrat { .. } | ARefaire::Avenant { .. } => contrat = true,
             ARefaire::Dpae { .. } => dpae = true,
@@ -475,11 +476,11 @@ fn phrase_de_la_frise(ctx: &Contexte, v: &Valide, departs: &Departs, siens: &[De
 
 /// Le premier mois dont la paie a change au dernier changement de l'engagement valide `v` (sa derniere version passee
 /// contre son present) ; `None` si aucune ne se lit autrement, ou sans version passee.
-fn premier_mois_change(v: &Valide) -> R<Option<Mois>> {
+fn premier_mois_change(racine: &std::path::Path, v: &Valide) -> R<Option<Mois>> {
     let (Some(passee), Some(valide)) = (v.versions().last(), v.objet().brut.valide.as_ref()) else { return Ok(None) };
     let (avant, present) = (Version::Passee(passee), Version::Presente(valide));
-    let paie = |x: Version, m: Mois| -> R<_> { Ok(crate::etats::paie_ecrite_de_la_version(v.objet(), x, m)?.map(|p| p.paie.clone())) };
-    for m in crate::paies::mois_ecrits(v.objet())? {
+    let paie = |x: Version, m: Mois| -> R<_> { Ok(crate::etats::paie_ecrite_de_la_version(racine, v.objet(), x, m)?.map(|p| p.paie.clone())) };
+    for m in crate::paies::mois_ecrits(racine, v.objet())? {
         if paie(avant, m)? != paie(present, m)? {
             return Ok(Some(m));
         }

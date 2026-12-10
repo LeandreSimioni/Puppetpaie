@@ -242,10 +242,11 @@ const SANS_MINIMUM: &str = "Il n'y a pas de minimum fixé par la convention pour
 /// heures ou en cachets (`droit::catalogue::Rubrique::declaree_en`), que l'avertissement compare a un plancher quand la
 /// convention ne fixe pas de minimum au metier ; chaque regle une fois (`Rubrique::regle`).
 fn rubriques_de_salaire(ctx: &Contexte, code: &CodeEmploi, jour: &Jour) -> R<Vec<droit::catalogue::RegleDeRubrique>> {
-    let metier = code.metier(&ctx.racine)?;
+    let metier = code.metier(&ctx.lu)?;
     let mut out = Vec::new();
+    let catalogues = ctx.lu.catalogues()?;
     for c in &engagement::proposees::que_ce_genre_de_carte_emploie(ctx, Some(metier.statut()), Some(&metier), jour)? {
-        let r = droit::catalogue::rubrique(&ctx.racine, c, jour)?;
+        let r = catalogues.rubrique(c, jour)?;
         if r.declaree_en().is_some() && !out.contains(&r.regle()) {
             out.push(r.regle());
         }
@@ -376,7 +377,7 @@ fn aide_de_l_annexe(
     // Le tarif d'une rubrique sans minimums, avec les passages de la source des tarifs qui le portent : la lecture du
     // dessus (`minimum`) les rend.
     if let (true, Some((montant, quoi, sources))) = (r.minima.is_empty(), &minimum) {
-        detail.push(LigneDuDetail { dit: format!("{}, {} :", r.nom, quoi), minimum: Some(montant_dit(*montant, Some("(SMIC)"))?), lire: passages(idcc, &Fondement::Texte(sources.clone()))? });
+        detail.push(LigneDuDetail { dit: format!("{}, {} :", r.nom, quoi), minimum: Some(montant_dit(*montant, Some("(SMIC)"))?), lire: passages(idcc, &Fondement::Texte(sources.clone().into()))? });
     }
     detail.extend(lignes_des_regles(idcc, &r.regles)?);
     let personnel = r.du_personnel.iter().map(|p| regles_pour(idcc, p.libelle_dans_l_annexe(), &p.regles)).collect::<R<Vec<_>>>()?;
@@ -443,7 +444,7 @@ fn compte_de_la_carte(
         }
     };
     let nature_et_contrat = en_cours.nature_et_contrat();
-    Ok((engagement::minima::compte_du_salarie(&ctx.racine, &vue, salarie, en_cours)?, nature_et_contrat))
+    Ok((engagement::minima::compte_du_salarie(&ctx.lu.regles()?, &vue, salarie, en_cours)?, nature_et_contrat))
 }
 
 /// `convention-du-metier` : ce que releve la convention du contrat pour une carte du mois
@@ -460,7 +461,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
     // Ce qui manque à la carte (une fiche, le métier d'un contrat de télévision) se dit et ne ferme pas l'aide ; une
     // erreur technique (un refus qui porte sa classe) remonte.
     let dit_ce_qui_manque = |e: socle::echec::Echec| match e.classe {
-        None => Ok(e.phrase),
+        None | Some(socle::echec::Classe::BaremeSansValeur) => Ok(e.phrase),
         Some(_) => Err(e),
     };
     let f = match de_la_carte(ctx, &code, c.niveau.as_ref(), c.mois, c.salarie.as_ref(), c.spectacle.as_ref()) {
@@ -536,7 +537,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
 /// autres, chacune dans l'ordre du releve. Un metier que la convention ne releve pas le dit ; une grille qui ne se lit
 /// pas au jour du contrat le dit (`manque`).
 pub(crate) fn aide_d_un_contrat(
-    racine: &std::path::Path,
+    catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>,
     idcc: &Idcc,
     metier: &droit::emplois::Metier,
     jour: Jour,
@@ -546,10 +547,10 @@ pub(crate) fn aide_d_un_contrat(
 ) -> R<ConventionDuMetier> {
     let rien = || ConventionDuMetier { phrase: Phrase::fixe("La convention ne fixe rien de relevé pour ce métier."), manque: None, etiquette: None, rubriques: Vec::new() };
     let Some(f) = engagement::minima::ce_que_fixe_la_convention_au_contrat(idcc, metier, jour)? else { return Ok(rien()) };
-    let lu = LuPour::Contrat { racine, idcc, jour };
+    let lu = LuPour::Contrat { catalogues, idcc, jour };
     let (grille, _) = match f.grille(&lu) {
         Ok(g) => g,
-        Err(e) if e.classe.is_none() => return Ok(ConventionDuMetier { manque: Some(e.phrase), ..rien() }),
+        Err(e) if matches!(e.classe, None | Some(socle::echec::Classe::BaremeSansValeur)) => return Ok(ConventionDuMetier { manque: Some(e.phrase), ..rien() }),
         Err(e) => return Err(e),
     };
     let sans_minimum = match f.releve.ne_fixe_rien() {
@@ -603,7 +604,7 @@ fn aide_des_rubriques(
     }
     // L'aide d'une regle vaut pour chaque rubrique qui la suit : l'originale et ses copies (`Rubrique::regle`), chacune
     // sous son code, celui de sa ligne.
-    let cat = droit::catalogue::catalogue(lu.racine(), &jour)?;
+    let cat = lu.catalogue(&jour)?;
     let paires: Vec<(droit::catalogue::RegleDeRubrique, CodeDeRubrique)> = codes.iter().flat_map(|g| cat.iter().filter(move |r| r.regle() == *g).map(move |r| (g.clone(), r.code.clone()))).collect();
     let mut rubriques = Vec::new();
     for (code, de_la_ligne) in paires {
@@ -615,7 +616,7 @@ fn aide_des_rubriques(
         // ce qu'elles en disent, avec les passages qui le portent ; aucune annexe ne le dit.
         if let (Some(g), Some(premier), false) = (f.releve.generales_de(&code).next(), convention.first_mut(), f.releve.annexes.iter().any(|a| a.rubrique(&code).is_some())) {
             let ligne = match engagement::tarif_et_passages(lu, &code, &jour)? {
-                Ok(Some((montant, sources))) => Some(LigneDuDetail { dit: format!("{}, {} :", g.nom, engagement::minima::LE_TARIF), minimum: Some(MontantDeLAide { convention: euros(montant), smic: None, apres: None }), lire: passages(&f.idcc, &Fondement::Texte(sources))? }),
+                Ok(Some((montant, sources))) => Some(LigneDuDetail { dit: format!("{}, {} :", g.nom, engagement::minima::LE_TARIF), minimum: Some(MontantDeLAide { convention: euros(montant), smic: None, apres: None }), lire: passages(&f.idcc, &Fondement::Texte(sources.into()))? }),
                 Ok(None) => None,
                 Err(e) => Some(LigneDuDetail { dit: format!("{} : {}", g.nom, e.phrase), minimum: None, lire: Vec::new() }),
             };

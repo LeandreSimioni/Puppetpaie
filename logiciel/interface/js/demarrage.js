@@ -6,17 +6,12 @@
    =======================================================================
    L'OUVERTURE D'UN COUP : la page entière d'un seul geste, jamais petit à
    petit ni derrière une roue qui tourne sans dire pourquoi. UNE demande,
-   `demarrage`, que la fenêtre sert sans processus
-   (`etat_garde::FileDesEtats::demarrage`) : tout ce que la page lit en
+   `demarrage`, une route comme les autres (`etat_garde`) : tout ce que la page lit en
    s'ouvrant, juste — l'accueil, le mois à ouvrir et son écran,
    l'échéancier, les rappels, ce qui manque pour démarrer, les conseils, la
-   veille, la mise à jour, les signalements. La page se peint d'un coup
-   avec, et le voile s'en va. L'écran du mois peut arriver périmé
-   (`ecran.perime`) : l'état frais le remplace en place (`verifierLeMois`).
-
-   Ce qui se refait (compagnie neuve, une écriture depuis), le moteur le
-   fait et dit ce qu'il fait (`phrase`) : le voile l'affiche, et la page
-   redemande. */
+   mise à jour, les signalements. La page se peint d'un coup avec, et le
+   voile s'en va. Ce qu'elle lit est écrit : chaque geste qui écrit l'a
+   tenu à jour avant de rendre la main. La veille se lit à la fenêtre. */
 
 /** Une lecture de l'ouverture : son résultat, ou son refus levé (comme `api`). */
 function lectureDe(o, route) {
@@ -63,16 +58,11 @@ async function demarrer() {
   CATALOGUE = Object.fromEntries((await appelerMoteur("routes", { avance: true })).routes.map((f) => [f.nom, f]));
   rangerLAvance();
   dessinerLesAvances();
-  let o = await appelerMoteur("demarrage", { patienter: 400 });
-  while (!o.pret) {
-    // LA SEULE ATTENTE : ce que la page lit se refait. Le moteur dit ce qu'il fait.
-    document.getElementById("chargement-phrase").textContent = o.phrase;
-    o = await appelerMoteur("demarrage", { patienter: 400 });
-  }
+  const o = await appelerMoteur("demarrage", {});
   AUJOURDHUI = o.aujourdhui;
   poserEtat(lectureDe(o, "etat"));
   if (window.poserAuteur) window.poserAuteur(ETAT.auteur);
-  dessinerVeille(o.veille);
+  try { dessinerVeille((await fenetre("veille")).etat); } catch (e) { direLeRefusDuSuivi("veille", e); }
   try { dessinerPastilleReponses(lireReponse(o.signalements)); } catch (e) { dire(e, "erreur"); }
   if (window.miseAJourMontrer) window.miseAJourMontrer(o.maj);
   // Le conseil du jour, quand la compagnie a coché l'option : il ne retient rien.

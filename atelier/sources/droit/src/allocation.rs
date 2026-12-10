@@ -21,16 +21,15 @@
 //! partie A, 31,96 x 6 228 / 5 000 = 39,809…, s'y ecrit 39,80 € ; « 39,80 + 12,20 + 12,78 = 64,78 € ») ; aucun article
 //! des annexes ne dit l'arrondi.
 
-use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
+use crate::catalogue::Catalogues;
 use crate::contexte::IdSalarie;
 use crate::cumul::{derniere_fin, fenetre_des_droits, jours_qui_allongent, position, Constantes, Declare, PeriodeIndemnisee, Position};
 use crate::emplois::AnnexeChomage;
 use crate::source::forme_notee;
 use socle::date::{Duree, EnJours, Jour};
 use socle::echec::R;
-use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
 use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Jours, Montant, Taux};
 
 forme_notee! {
@@ -195,10 +194,10 @@ forme_notee! {
     }
 }
 
-/// LA LECTURE DE `allocation-intermittents.json`, la seule, une fois tant que le fichier ne change pas.
+/// LA LECTURE DE `allocation-intermittents.json`, rangé dans le programme, la seule, une fois par processus.
 pub fn allocation() -> R<Arc<Allocation>> {
-    static CACHE: OnceLock<FormeGardee<Allocation>> = OnceLock::new();
-    forme_en_cache(&CACHE, &const { CheminRelatif::du_moteur("allocation-intermittents.json") }, "La table livrée de l'allocation des intermittents ne se lit pas : le signaler au développeur.", Ok)
+    static CACHE: OnceLock<Arc<Allocation>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/allocation-intermittents.json"), "La table livrée de l'allocation des intermittents ne se lit pas : le signaler au développeur.", Ok)
 }
 
 impl Allocation {
@@ -470,7 +469,7 @@ pub struct Affiliation {
 /// Les periodes indemnisees `periodes` de la personne (aucune pour une compagnie, qui ne les connait pas) comptent comme
 /// `affiliation` le dit.
 #[allow(clippy::too_many_arguments)]
-pub fn affiliation_des_droits(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, anniversaire: Option<Jour>, jusqu_au: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
+pub fn affiliation_des_droits(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, anniversaire: Option<Jour>, jusqu_au: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
     let siennes: Vec<Declare> = lignes.iter().filter(|l| l.salarie == *salarie && jusqu_au.is_none_or(|j| l.fin <= j)).cloned().collect();
     let fin = match (derniere_fin(&siennes, salarie), jusqu_au) {
         (Some(j), _) | (None, Some(j)) => j,
@@ -480,7 +479,7 @@ pub fn affiliation_des_droits(racine: &Path, c: &Constantes, r: &Readmission, li
         Some(a) => Some(fin_qui_a_ouvert(a)?),
         None => None,
     };
-    affiliation(racine, c, r, &siennes, periodes, salarie, fin, precedente, naissance)
+    affiliation(catalogues, c, r, &siennes, periodes, salarie, fin, precedente, naissance)
 }
 
 /// LA FIN DE CONTRAT QUI A OUVERT LE DROIT PRECEDENT, que dit la date anniversaire `anniversaire` : douze mois avant
@@ -501,7 +500,7 @@ pub fn fin_qui_a_ouvert(anniversaire: Jour) -> R<Jour> {
 /// (`cumul::fenetre_des_droits`). Un droit deja ouvert, que demande une affection de longue duree (art. 3 §3 c), se
 /// dit par la readmission (`precedente`).
 #[allow(clippy::too_many_arguments)]
-pub fn affiliation(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, fin: Jour, precedente: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
+pub fn affiliation(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, fin: Jour, precedente: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
     let siennes: Vec<Declare> = match precedente {
         Some(p) => lignes.iter().filter(|l| l.fin > p).cloned().collect(),
         None => lignes.to_vec(),
@@ -515,7 +514,7 @@ pub fn affiliation(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Dec
             break;
         }
         let exigees = c.seuil_heures + r.heures_par_periode.fois(k as usize);
-        let p = position(racine, c, &siennes, salarie, &fenetre, naissance).avec_les_periodes(periodes, droit_ouvert);
+        let p = position(catalogues, c, &siennes, salarie, &fenetre, naissance).avec_les_periodes(periodes, droit_ouvert);
         let manque = (exigees - p.heures_ouverture()?).max(Heures::ZERO);
         let atteinte = manque.est_nul();
         if meilleure.as_ref().is_none_or(|m| manque < m.manque) {
@@ -550,7 +549,7 @@ pub struct Butoir {
 /// compte des heures sort de la fenetre comme une ligne qui finirait ce jour-la, et les jours qui l'allongent la
 /// prolongent d'autant (`cumul::jours_qui_allongent`).
 #[allow(clippy::too_many_arguments)]
-pub fn butoir(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, naissance: Option<Jour>, a_la_fin: &Affiliation) -> R<Option<Butoir>> {
+pub fn butoir(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, naissance: Option<Jour>, a_la_fin: &Affiliation) -> R<Option<Butoir>> {
     let fin = a_la_fin.position.periode.fin();
     let precedente = a_la_fin.precedente;
     let droit_ouvert = precedente.is_some();
@@ -595,7 +594,7 @@ pub fn butoir(racine: &Path, c: &Constantes, r: &Readmission, lignes: &[Declare]
     jours.sort();
     jours.dedup();
     for j in jours {
-        let a = affiliation(racine, c, r, lignes, periodes, salarie, j, precedente, naissance)?;
+        let a = affiliation(catalogues, c, r, lignes, periodes, salarie, j, precedente, naissance)?;
         if a.manque > a_la_fin.manque {
             return Ok(Some(Butoir { jour: j.avant(Duree::jours(1))?, lendemain: a }));
         }

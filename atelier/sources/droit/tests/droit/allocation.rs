@@ -38,8 +38,8 @@ fn un_conge_maternite_compte_5_heures_par_jour_et_une_maladie_allonge_la_periode
     use crate::outils::le_jour;
     use droit::cumul::{Constantes, Declare, EmployeurDeLaLigne, NatureDeLaPeriode, PeriodeIndemnisee};
     use socle::date::Periode;
-    let racine = std::env::temp_dir();
-    let c = Constantes::lire(&racine, &le_jour("2026-06-30")).unwrap();
+    let cat = droit::catalogue::Catalogues::de(&std::env::temp_dir(), None).unwrap();
+    let c = Constantes::de(&cat, &le_jour("2026-06-30")).unwrap();
     let r = &allocation().unwrap().readmission;
     let x = droit::contexte::IdSalarie::lire("X").unwrap();
     let ligne = |fin: &str, heures: &str| Declare {
@@ -58,15 +58,15 @@ fn un_conge_maternite_compte_5_heures_par_jour_et_une_maladie_allonge_la_periode
     let h = |x: &str| -> Heures { en_texte(x).unwrap() };
 
     let maternite = [periode(NatureDeLaPeriode::Maternite, "2026-01-01", "2026-04-30")];
-    let a = droit::allocation::affiliation(&racine, &c, r, &[ligne("2026-06-30", "100")], &maternite, &x, le_jour("2026-06-30"), None, None).unwrap();
+    let a = droit::allocation::affiliation(&cat, &c, r, &[ligne("2026-06-30", "100")], &maternite, &x, le_jour("2026-06-30"), None, None).unwrap();
     assert_eq!((a.position.heures_indemnisees(), a.position.heures_ouverture().unwrap()), (h("600"), h("700")));
     assert_eq!(a.position.jours_du_salaire_annuel().jours_a_ecrire(), 120);
 
     // Chaque mois sous sa limite de 208 heures (art. 3 §1).
     let lignes = [ligne("2025-05-20", "200"), ligne("2026-05-31", "200")];
-    let sans = droit::allocation::affiliation(&racine, &c, r, &lignes, &[], &x, le_jour("2026-05-31"), None, None).unwrap();
+    let sans = droit::allocation::affiliation(&cat, &c, r, &lignes, &[], &x, le_jour("2026-05-31"), None, None).unwrap();
     let maladie = [periode(NatureDeLaPeriode::Maladie, "2025-09-01", "2025-09-30")];
-    let avec = droit::allocation::affiliation(&racine, &c, r, &lignes, &maladie, &x, le_jour("2026-05-31"), None, None).unwrap();
+    let avec = droit::allocation::affiliation(&cat, &c, r, &lignes, &maladie, &x, le_jour("2026-05-31"), None, None).unwrap();
     assert_eq!((sans.position.heures_ouverture().unwrap(), avec.position.heures_ouverture().unwrap()), (h("200"), h("400")));
     assert_eq!(avec.position.periode.duree().jours_a_ecrire(), 395);
 }
@@ -80,8 +80,8 @@ fn chaque_jour_d_un_conge_maternite_sort_de_la_fenetre_a_son_tour() {
     use crate::outils::le_jour;
     use droit::cumul::{Constantes, Declare, EmployeurDeLaLigne, NatureDeLaPeriode, PeriodeIndemnisee};
     use socle::date::Periode;
-    let racine = std::env::temp_dir();
-    let c = Constantes::lire(&racine, &le_jour("2026-05-31")).unwrap();
+    let cat = droit::catalogue::Catalogues::de(&std::env::temp_dir(), None).unwrap();
+    let c = Constantes::de(&cat, &le_jour("2026-05-31")).unwrap();
     let r = &allocation().unwrap().readmission;
     let x = droit::contexte::IdSalarie::lire("X").unwrap();
     let lignes = [Declare {
@@ -97,8 +97,8 @@ fn chaque_jour_d_un_conge_maternite_sort_de_la_fenetre_a_son_tour() {
         annexe: Some(AnnexeChomage::Viii),
     }];
     let maternite = [PeriodeIndemnisee { nature: NatureDeLaPeriode::Maternite, periode: Periode::du_au(le_jour("2025-05-15"), le_jour("2025-08-11")).unwrap() }];
-    let a = droit::allocation::affiliation(&racine, &c, r, &lignes, &maternite, &x, le_jour("2026-05-31"), None, None).unwrap();
+    let a = droit::allocation::affiliation(&cat, &c, r, &lignes, &maternite, &x, le_jour("2026-05-31"), None, None).unwrap();
     assert_eq!(a.manque, en_texte::<Heures>("47").unwrap());
-    let b = droit::allocation::butoir(&racine, &c, r, &lignes, &maternite, &x, None, &a).unwrap().unwrap();
+    let b = droit::allocation::butoir(&cat, &c, r, &lignes, &maternite, &x, None, &a).unwrap().unwrap();
     assert_eq!((b.jour, b.lendemain.manque), (le_jour("2026-05-31"), en_texte::<Heures>("52").unwrap()));
 }

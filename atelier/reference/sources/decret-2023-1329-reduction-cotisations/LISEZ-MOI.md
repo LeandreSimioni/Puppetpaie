@@ -18,7 +18,7 @@ elles-mêmes se lisent dans les articles modifiés (`../legifrance-versions-date
 
 ## Où le moteur s'en sert
 
-La réduction générale 2025 (`par_statut.technicien.reduction_generale`, `logiciel/donnees/baremes/2025.json`) : il établit
+La réduction générale 2025 (`par_statut.technicien.reduction_generale`, `logiciel/donnees/bareme.json`, depuis le 2025-01-01) : il établit
 que D. 241-7 dans sa version du 31/12/2023 (T = 0,3194) est celle du décret de 2023.
 
 ## Empreintes

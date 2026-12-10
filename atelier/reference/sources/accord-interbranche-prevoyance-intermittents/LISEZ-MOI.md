@@ -64,7 +64,7 @@ le cinéma.
   texte de base de l'accord (20/12/2006) et ses avenants 1 à 4 ne sont pas déposés : s'ils prévoient autre chose,
   c'est là.
 
-- `logiciel/donnees/baremes/2026.json` : la prévoyance des intermittents (non cadres : 0,34 + 0,12 et le fonds collectif
+- `logiciel/donnees/bareme.json` (depuis le 2026-01-01) : la prévoyance des intermittents (non cadres : 0,34 + 0,12 et le fonds collectif
   0,77, avenants 7 et 8 ; cadres : `par_categorie.cadre`, 0,88 + 0,12 et 0,81). Le barème 2027 prendra les taux de
   l'avenant 9 (ticket #287 du privé).
 - Le même barème, `par_convention.3097` : sa `source` (avenant 5, préambule ; avenant 7, II.2.2 et article 2, avec

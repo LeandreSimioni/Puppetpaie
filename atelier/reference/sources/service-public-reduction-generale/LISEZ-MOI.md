@@ -33,7 +33,7 @@ Les pages que celle-ci cite et que le nuage n'atteint pas (connexion coupée, le
 ## Où le moteur s'en sert
 
 Nulle part encore. Ce texte et L. 241-13, VI fondent ce que le barème 2026 fait déjà, sans source citée :
-`logiciel/donnees/baremes/2026.json`, `par_statut.technicien.reduction_generale.statuts = ["technicien"]` (l'artiste
+`logiciel/donnees/bareme.json` (depuis le 2026-01-01), `par_statut.technicien.reduction_generale.statuts = ["technicien"]` (l'artiste
 n'a pas la réduction). Le barème n'est pas changé : Léandre décide s'il cite ces deux textes.
 
 ## Empreintes

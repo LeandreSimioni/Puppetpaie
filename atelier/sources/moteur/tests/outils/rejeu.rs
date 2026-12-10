@@ -21,7 +21,7 @@
 //! chaque geste et les aleas suivent une suite fixe, `socle/src/temps.rs`), deux rejeux ecrivent les memes octets. Ce
 //! qui est ecarte, et pourquoi :
 //! - le chemin du dossier de test, s'il apparait (un texte qui cite un chemin) : remplace par `<racine>` ;
-//! - le cache que la fenetre refait (`ouverture.etat.json`) et les fichiers caches (`.ouverture.json`, la
+//! - les fichiers caches (`.ouverture.json`, la
 //!   trace du dernier passage de la veille) : ce ne sont pas des sorties ;
 //! - les copies d'avant une ecriture (`avant/`) : seulement leur nom ;
 //! - le texte d'une convention (`config/conventions/`) : son empreinte seulement ; c'est le texte envoye, pose tel
@@ -58,10 +58,8 @@ pub fn rejouer(nom: &str, dossier: &Path) -> (routes::scenario::Rejeu, PathBuf) 
 
 /// `rejouer`, pour un scenario pris ailleurs que dans `tests/donnees/scenarios/` (un scenario elague par le test).
 pub fn rejouer_dossier(sc: &Path, dossier: &Path) -> (routes::scenario::Rejeu, PathBuf) {
-    let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     let nom = sc.display();
-    let r = routes::scenario::rejouer(sc, &dossier.join("installation"), &routes::scenario::OptionsRejeu::entier())
-        .unwrap_or_else(|m| panic!("le scenario {} ne se rejoue pas : {}", nom, m.en_lignes()));
+    let r = un_rejeu(sc, || routes::scenario::rejouer(sc, &dossier.join("installation"), &routes::scenario::OptionsRejeu::entier()));
     assert!(r.ecarts.is_empty(), "le rejeu de {} s'ecarte de l'enregistrement :\n{}", nom, r.ecarts.join("\n"));
     let racine = r.compagnies.first().map(|(_, p)| p.clone()).unwrap_or_else(|| panic!("le scenario {} n'ajoute aucune compagnie", nom));
     (r, racine)
@@ -70,10 +68,84 @@ pub fn rejouer_dossier(sc: &Path, dossier: &Path) -> (routes::scenario::Rejeu, P
 /// LIVRE le scenario `sc` tel qu'il est le soir de `jour` (`scenario::livrer`, ce que « Publier » pose) dans
 /// `dossier/installation/fictives/<nom du scenario>` ; rend la racine de la fictive livree.
 pub fn livrer(sc: &Path, dossier: &Path, jour: socle::date::Jour) -> PathBuf {
-    let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     let dest = dossier.join("installation").join("fictives").join(sc.file_name().unwrap());
-    routes::scenario::livrer(sc, &dest, Some(jour)).unwrap_or_else(|m| panic!("{} ne se livre pas : {}", sc.display(), m.en_lignes()));
+    un_rejeu(sc, || routes::scenario::livrer(sc, &dest, Some(jour)));
     dest
+}
+
+/// UN REJEU DU SCENARIO `sc`, par `faire`, le seul chemin de tout rejeu de ce fichier (`rejouer`, `rejouer_dossier`,
+/// `rejouer_et_lire`, `rejouer_et_comparer`, `livrer`) : un a la fois dans le processus ; un refus fait echouer le test ;
+/// le plafond de temps d'un geste est tenu (`tenir_le_plafond`).
+fn un_rejeu(sc: &Path, faire: impl FnOnce() -> socle::echec::R<routes::scenario::Rejeu>) -> routes::scenario::Rejeu {
+    let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
+    let r = faire().unwrap_or_else(|m| panic!("le scenario {} ne se rejoue pas : {}", sc.display(), m.en_lignes()));
+    tenir_le_plafond(sc, &r);
+    tenir_le_compte(sc, &r);
+    r
+}
+
+/// CE QUE LE REJEU FAIT, tenu d'un lot a l'autre : la somme, sur les gestes qui ont leurs compteurs, des paies calculees,
+/// des fichiers ecrits et des pieces relues (`socle::compteurs`) ; pas les baremes decodes, qu'un cache du
+/// processus garde d'un test a l'autre. Le plus petit compte de ce scenario, dans ce test, est garde dans la cible (`<cible>/compte-rejeu/`) ; un rejeu qui en fait davantage echoue, avec le compte
+/// de chaque sorte de geste. Un compte ne depend que du code, pas de la charge de la machine : le temps, lui, se dit a
+/// chaque rejeu (`--nocapture`), pour information, et ne fait jamais echouer.
+fn tenir_le_compte(sc: &Path, r: &routes::scenario::Rejeu) {
+    use socle::compteurs::Compteur as C;
+    const COMPTES: [C; 3] = [C::PaiesCalculees, C::FichiersEcrits, C::PiecesDeposeesRelues];
+    let tmp = Path::new(env!("CARGO_TARGET_TMPDIR"));
+    let dossier = tmp.join("..").join("compte-rejeu");
+    // Un scenario se nomme par son chemin sous les dossiers de test et par le test qui le joue : deux tests qui rejouent
+    // le meme debut ne se comparent pas l'un a l'autre.
+    let chemin = sc.strip_prefix(tmp).unwrap_or(sc).components().filter_map(|c| match c { std::path::Component::Normal(n) => Some(n.to_string_lossy().into_owned()), _ => None }).collect::<Vec<_>>().join("-");
+    let test = std::thread::current().name().map(|n| n.replace("::", "-")).unwrap_or_default();
+    let garde = dossier.join(format!("{}-{}-{}.txt", test, chemin, r.gestes.len()));
+    let compte: Vec<u64> = COMPTES.iter().map(|c| r.gestes.iter().filter_map(|g| g.compteurs.as_ref()).map(|k| k.de(*c)).sum()).collect();
+    // Le plus petit compte d'avant : une ligne « nom, nombre » par compteur.
+    let avant: std::collections::BTreeMap<String, u64> = match std::fs::read_to_string(&garde) {
+        Ok(t) => t.lines().filter_map(|l| l.split_once('\t').and_then(|(n, v)| Some((n.to_string(), v.parse().ok()?)))).collect(),
+        Err(_) => std::collections::BTreeMap::new(),
+    };
+    let ms = |d: std::time::Duration| d.as_millis();
+    let mut dit = vec![format!("compte du rejeu de {} ({} ms de gestes, pour information)", sc.display(), ms(r.temps_des_gestes()))];
+    for (c, n) in COMPTES.iter().zip(&compte) {
+        let a = avant.get(c.nom()).map(|a| format!("  ({} au mieux)", a)).unwrap_or_default();
+        dit.push(format!("  {:<24} {:>8}{}", c.nom(), n, a));
+    }
+    for t in r.chronometre() {
+        dit.push(format!("  {:<28} {:>4} x  {:>8} ms  (le plus long {} ms)", t.quoi, t.nombre, ms(t.total), ms(t.plus_long)));
+    }
+    let dit = dit.join("\n");
+    eprintln!("{}", dit);
+    let montes: Vec<&str> = COMPTES.iter().zip(&compte).filter(|(c, n)| avant.get(c.nom()).is_some_and(|a| **n > *a)).map(|(c, _)| c.nom()).collect();
+    assert!(
+        montes.is_empty(),
+        "le rejeu fait davantage que sa meilleure fois ({}) ; si ce lot doit en faire davantage, effacer {} :\n{}",
+        montes.join(", "),
+        garde.display(),
+        dit
+    );
+    let ecrit: String = COMPTES.iter().zip(&compte).map(|(c, n)| format!("{}\t{}\n", c.nom(), n)).collect();
+    std::fs::create_dir_all(&dossier).unwrap_or_else(|e| panic!("{} : {}", dossier.display(), e));
+    std::fs::write(&garde, ecrit).unwrap_or_else(|e| panic!("{} : {}", garde.display(), e));
+}
+
+/// LE PLAFOND DE TEMPS D'UN GESTE (`docs/ARCHITECTURE.md`, « On ne calcule que ce qu'on montre ») : chaque geste d'un
+/// rejeu tient en 2 secondes ; un geste qui le depasse fait echouer le rejeu, nomme, avec sa duree et ses compteurs.
+fn tenir_le_plafond(sc: &Path, r: &routes::scenario::Rejeu) {
+    let plafond = std::time::Duration::from_secs(2);
+    let lents: Vec<String> = r
+        .gestes
+        .iter()
+        .filter(|g| g.duree > plafond)
+        .map(|g| {
+            let compteurs = match &g.compteurs {
+                Some(c) => c.en_lignes(),
+                None => "(ses compteurs : plusieurs gestes)".to_string(),
+            };
+            format!("geste {} ({}) : {} ms\n{}", g.n, g.quoi, socle::temps::ecrit::millisecondes_dites(g.duree), compteurs)
+        })
+        .collect();
+    assert!(lents.is_empty(), "le rejeu de {} depasse le plafond de 2 s par geste :\n{}", sc.display(), lents.join("\n"));
 }
 
 /// UN SOIR DU REJEU : la compagnie telle qu'elle est a la fin du jour `jour`, avant le premier geste du lendemain
@@ -133,14 +205,15 @@ impl Soir<'_> {
 /// REJOUE le scenario `nom` UNE FOIS, et le lit le soir de chacun des `jours` (dans l'ordre) : `lire` recoit la compagnie
 /// telle qu'elle est ce soir-la, puis le rejeu reprend. Un ecart avec l'enregistrement fait echouer le test.
 pub fn rejouer_et_lire(nom: &str, dossier: &Path, jours: &[socle::date::Jour], mut lire: impl FnMut(&Soir)) -> (routes::scenario::Rejeu, PathBuf) {
-    let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     let mut lus = 0;
-    let r = routes::scenario::rejouer_et_lire(&scenario(nom), &dossier.join("installation"), &routes::scenario::OptionsRejeu::entier(), jours, &mut |jour, r| {
-        let (_, racine) = r.compagnies.first().unwrap_or_else(|| panic!("le scenario {} n'a pas encore de compagnie le {}", nom, jour.iso()));
-        lire(&Soir { jour: jour.iso(), racine });
-        lus += 1;
-    })
-    .unwrap_or_else(|m| panic!("le scenario {} ne se rejoue pas : {}", nom, m.en_lignes()));
+    let sc = scenario(nom);
+    let r = un_rejeu(&sc, || {
+        routes::scenario::rejouer_et_lire(&sc, &dossier.join("installation"), &routes::scenario::OptionsRejeu::entier(), jours, &mut |jour, r| {
+            let (_, racine) = r.compagnies.first().unwrap_or_else(|| panic!("le scenario {} n'a pas encore de compagnie le {}", nom, jour.iso()));
+            lire(&Soir { jour: jour.iso(), racine });
+            lus += 1;
+        })
+    });
     assert_eq!(lus, jours.len(), "des soirs n'ont pas ete lus");
     assert!(r.ecarts.is_empty(), "le rejeu de {} s'ecarte de l'enregistrement :\n{}", nom, r.ecarts.join("\n"));
     let racine = r.compagnies.first().map(|(_, p)| p.clone()).unwrap_or_else(|| panic!("le scenario {} n'ajoute aucune compagnie", nom));
@@ -151,13 +224,7 @@ fn masquer(v: Value, racine: &str) -> Value {
     match v {
         Value::String(s) => Value::String(s.replace(racine, "<racine>")),
         Value::Array(a) => Value::Array(a.into_iter().map(|x| masquer(x, racine)).collect()),
-        // L'empreinte du code du moteur change a chaque compilation qui touche le moteur : elle dit quel calcul a ecrit
-        // la paie, pas ce que la paie vaut.
-        Value::Object(o) => Value::Object(
-            o.into_iter()
-                .map(|(k, x)| if k == "moteur" && x.is_string() { (k, json!("<moteur>")) } else { (k, masquer(x, racine)) })
-                .collect(),
-        ),
+        Value::Object(o) => Value::Object(o.into_iter().map(|(k, x)| (k, masquer(x, racine))).collect()),
         x => x,
     }
 }
@@ -193,9 +260,6 @@ pub fn sorties(racine: &Path, jour: socle::date::Jour) -> Value {
     let mut par_fichier = Map::new();
     let mut avant = Vec::new();
     for rel in fichiers(racine) {
-        if rel == "ouverture.etat.json" {
-            continue;
-        }
         if rel.contains("/avant/") || rel.starts_with("avant/") {
             avant.push(json!(rel));
             continue;
@@ -222,10 +286,11 @@ pub fn sorties(racine: &Path, jour: socle::date::Jour) -> Value {
     }
     // Les paies de chaque mois saisi, calculees au dernier jour du scenario.
     let mut paies = Map::new();
-    let ctx = droit::contexte::Contexte::nouveau(&racine, Some(jour)).unwrap();
-    for mois in engagement::stock::mois_saisis(&racine).unwrap() {
-        let calcul = engagement::vue_requise(&racine, mois)
-            .and_then(|d| engagement::pour_l_ecran(&ctx, &d))
+    let ctx = mur::contexte(&racine, Some(jour)).unwrap();
+    let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).unwrap().mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui)).unwrap() {
+        let calcul = engagement::vue_requise(&ctx.lu, mois)
+            .and_then(|d| engagement::pour_l_ecran(&ctx, &compagnie, &d, &[]))
             .and_then(|s| s.paies.iter().map(|p| p.canon()).collect::<Result<Vec<_>, _>>())
             .map_or_else(|m| json!({"refus": m.phrase}), |v| json!({"paies": v}));
         paies.insert(mois.to_string(), masquer(calcul, &r));

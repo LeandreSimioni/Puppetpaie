@@ -24,6 +24,7 @@ test = false
 socle = { path = "../socle" }
 droit = { path = "../droit" }
 engagement = { path = "../engagement" }
+mur = { path = "../mur" }
 documents = { path = "../documents" }
 declarations = { path = "../declarations" }
 import = { path = "../import" }

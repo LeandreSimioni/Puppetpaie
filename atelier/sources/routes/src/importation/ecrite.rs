@@ -56,7 +56,7 @@ fn en_os(e: &std::io::Error, p: &Path) -> Echec {
 /// `historique/bulletins/`, ou qu'est la compagnie. `None` : un mois que l'import n'a pas retenu ; un fichier retenu
 /// introuvable refuse.
 pub(crate) fn dsn_importee(ctx: &Contexte, mois: Mois) -> R<Option<PathBuf>> {
-    let fichiers: Vec<socle::fichiers::NomDeFichier> = engagement::importe::paies_lues(&ctx.racine)?
+    let fichiers: Vec<socle::fichiers::NomDeFichier> = engagement::importe::paies_lues(&ctx.lu)?
         .into_iter()
         .filter(|x| x.mois == mois && !x.paie.contrat.d_un_bulletin())
         .filter_map(|x| x.paie.fichier)
@@ -686,7 +686,7 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
     let relu;
     let ctx = if matricules.ecrit() {
         matricules.ecrire(ctx, note)?;
-        relu = Contexte::nouveau(&ctx.racine, Some(ctx.date))?.au(&ctx.lue_au)?;
+        relu = mur::relu(ctx)?.au(&ctx.lue_au)?;
         &relu
     } else {
         ctx
@@ -737,7 +737,7 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
     let mut avertissements: Vec<String> = Vec::new();
 
     // Les engagements importes, avec les fiches telles qu'elles sont MAINTENANT.
-    let frais = Contexte::nouveau(&ctx.racine, None)?;
+    let frais = mur::contexte(&ctx.racine, None)?;
     let par_nir = fiches_par_nir(&frais);
     let le = aujourdhui;
     let AEcrire { importes_avant_vide, engagements, contrats_avant, comptes, mut par_cle, avant } = a_ecrire(ctx, imp, &|n| Ok(par_nir.get(n).cloned()), le)?;
@@ -767,7 +767,7 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
         let (importes, dits) = engagements_importes(engagements, par_cle.into_values().collect(), le)?;
         crate::importation::incident::noter_les_contrats_dits_autrement(ctx, &dits);
         contrats = contrats_gagnes(&importes, contrats_avant);
-        for p in engagement::importe::ecrire_tous(&ctx.racine, importes)? {
+        for p in engagement::importe::ecrire_tous(&ctx.lu, importes)? {
             fichiers.push(p);
         }
     }
@@ -808,8 +808,8 @@ struct AEcrire {
 
 fn a_ecrire(ctx: &Contexte, imp: &crate::import::Apercu, fiche_de: &dyn Fn(&droit::fiche::Nir) -> R<Option<IdSalarie>>, le: socle::date::Jour) -> R<AEcrire> {
     // CE QUE L'IMPORT A DEJA ECRIT, relu de ses engagements importes : les contrats attestes, les paies versees.
-    let importes_avant_vide = engagement::importe::tous(&ctx.racine)?.is_empty();
-    let mut engagements: Vec<ContratLu> = engagement::importe::contrats_lus(&ctx.racine)?.into_iter().map(ContratRelu::a_l_apercu).collect();
+    let importes_avant_vide = engagement::importe::tous(&ctx.lu)?.is_empty();
+    let mut engagements: Vec<ContratLu> = engagement::importe::contrats_lus(&ctx.lu)?.into_iter().map(ContratRelu::a_l_apercu).collect();
     let contrats_avant = engagements.len();
     // LES CONTRATS QUE L'IMPORT RETIENT (`import::attestes` en a decide), rattaches par NIR a la fiche, comptes par bloc
     // du compte rendu.
@@ -925,8 +925,8 @@ fn copier_repris(ctx: &Contexte, lu: &crate::importation::bulletins::DossierLu) 
         let source = &lu.tri.fichiers[*i].disque;
         let cible = dossier.join(nom);
         if cible.exists() {
-            let a = std::fs::read(source).map_err(|e| en_os(&e, source))?;
-            let b = std::fs::read(&cible).map_err(|e| en_os(&e, &cible))?;
+            let a = socle::fichiers::octets(source).map_err(|e| en_os(&e, source))?;
+            let b = socle::fichiers::octets(&cible).map_err(|e| en_os(&e, &cible))?;
             if a == b {
                 identiques += 1;
                 noms.push(nom.clone());
@@ -979,7 +979,7 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
         for nom in &noms {
             std::fs::copy(copies.join(nom), relu.join(nom)).map_err(|e| en_os(&e, &copies.join(nom)))?;
         }
-        let frais_avant = Contexte::nouveau(&ctx.racine, None)?;
+        let frais_avant = mur::contexte(&ctx.racine, None)?;
         crate::importation::bulletins::lire_dossier(&frais_avant, &relu, &deposes, choisie, |lu| Ok(lu.ap))
     };
     let mut imp = match relire() {
@@ -1019,14 +1019,19 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     reponse.depots_repris = Some(depots_attestes_au_journal(ctx)?);
     // Ce que les DSN reprises disent de la configuration hors de la fiche (le taux AT/MP, les organismes), lu avec les
     // fiches telles que l'import les a ecrites.
-    let frais = Contexte::nouveau(&ctx.racine, Some(ctx.date))?;
+    let frais = mur::relu(ctx)?;
+    // LES RUBRIQUES DES PAIES REPRISES SE CLASSENT tout de suite (`engagement::proposees::RubriquesDesPaies::classer`),
+    // sans attendre une DSN d'ici ; s'il ne se refait pas, l'import reste fait et le dit.
+    if let Err(e) = engagement::proposees::RubriquesDesPaies::classer(&frais.lu) {
+        reponse.avertissements.push(format!("Le classement des rubriques ne s'est pas refait : {}", e.phrase));
+    }
     let mut faits = crate::importation::parametrage::parametrer(&frais);
     // La nature des contrats repris des permanents, quand leur DSN reprise la dit.
-    faits.extend(crate::importation::nature::dire_depuis_les_dsn(&ctx.racine, &ctx.date)?);
+    faits.extend(crate::importation::nature::dire_depuis_les_dsn(&ctx.lu, &ctx.date)?);
     reponse.parametrage = faits;
     // Ce qu'une DSN qui arrive declare d'un contrat de permanent autrement que sa carte : elle fait foi, tant que rien
     // n'est parti d'ici.
-    reponse.dsn_fait_foi = crate::importation::nature::la_dsn_fait_foi(&ctx.racine, &e.arrivees, &departs)?;
+    reponse.dsn_fait_foi = crate::importation::nature::la_dsn_fait_foi(&ctx.lu, &e.arrivees, &departs)?;
     let compte = |s: import::reponse::SortDeLaValeur| reponse.dsn_fait_foi.iter().filter(|v| v.sort == s).count();
     let matricules_dits = matricules.dire(true);
     let remplacees = match compte(import::reponse::SortDeLaValeur::Remplacee) {
@@ -1061,7 +1066,7 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     // (la note `titre_propose`), ou les pieces ne portent que son numero d'objet ; le contrat imprime le titre, la phrase
     // le dit. Lu dans les fiches telles que l'import les a ecrites.
     let (mut proposes, mut sans_titre) = (0, 0);
-    let frais = Contexte::nouveau(&ctx.racine, Some(ctx.date))?;
+    let frais = mur::relu(ctx)?;
     {
         for sp in frais.spectacles.values().filter(|sp| !sp.archivee()) {
             if sp.titre.portee().is_some_and(|t| t.trim().eq_ignore_ascii_case(import::proposee::A_COMPLETER)) {

@@ -67,8 +67,8 @@ routes! {
         EnregistrerSaisie = "enregistrer-saisie",
         CopierEngagement = "copier-engagement",
         Ajuster = "ajuster",
+        LaFacture = "la-facture",
         MoisAOuvrir = "mois-a-ouvrir",
-        RecalculerLesPaies = "recalculer-les-paies",
         Imprevus = "imprevus",
         Arrets = "arrets",
         FinsDeContrat = "fins-de-contrat",
@@ -283,6 +283,10 @@ impl<'de> serde::Deserialize<'de> for Route {
 pub enum Acte {
     /// Elle lit : rien ne s'ecrit.
     Lit,
+    /// Elle ecrit le brouillon d'une carte, et rien autour (Leandre, 10/12/2026 : « Un brouillon, c'est un brouillon. Et tant
+    /// qu'il est en brouillon, il touche rien de ce qu'il y a autour ») : ni le mois ni l'ouverture ne se refont apres elle
+    /// (`crate::refait_ce_qui_l_entoure`) ; ils se refont a la validation, ou quand ils s'affichent.
+    Brouillon,
     /// Elle ecrit dans la compagnie ; rien ne part.
     Ecrit,
     /// Un acte reel (un envoi, un depot, une signature) : le mot de passe du logiciel, tape par un humain.
@@ -293,6 +297,7 @@ impl Acte {
     pub fn mot(self) -> &'static str {
         match self {
             Acte::Lit => "lit",
+            Acte::Brouillon => "écrit un brouillon",
             Acte::Ecrit => "écrit",
             Acte::Engage => "engage (le mot de passe du logiciel, tapé par un humain)",
         }
@@ -835,6 +840,7 @@ impl Fiche {
             refus: self.refus.iter().map(|r| RefusEcrit { classe: r.classe, corriger: r.corriger }).collect(),
             acte: match self.acte {
                 Acte::Lit => "lit",
+                Acte::Brouillon => "brouillon",
                 Acte::Ecrit => "ecrit",
                 Acte::Engage => "engage",
             },
@@ -1063,7 +1069,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     dire!("Les routes (echo '{{\"route\":NOM,\"charge\":{{…}}}}' | moteur route ; la fiche : moteur routes NOM ; toutes : --avance)\n");
     let large = montrees.iter().map(|f| f.nom().len()).fold(0, usize::max);
     for f in &montrees {
-        dire!("  {:<large$}  {:<5}  {}  [{}]", f.nom(), match f.acte { Acte::Lit => "lit", Acte::Ecrit => "écrit", Acte::Engage => "engage" }, f.geste, f.ecran.texte());
+        dire!("  {:<large$}  {:<5}  {}  [{}]", f.nom(), match f.acte { Acte::Lit => "lit", Acte::Brouillon => "brouillon", Acte::Ecrit => "écrit", Acte::Engage => "engage" }, f.geste, f.ecran.texte());
     }
     let cachees = tout.len() - montrees.len();
     if cachees > 0 {

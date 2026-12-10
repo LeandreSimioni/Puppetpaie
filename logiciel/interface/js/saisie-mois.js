@@ -49,21 +49,23 @@ function brancherLesGestesDuMois(cible, a) {
 
 /** L'APERÇU DU MOIS (`apercu`), et la paie de chaque carte (`poserLesPaies`). `lu` : l'aperçu tel que la lecture du
  *  mois le porte (la saisie enregistrée, sans modification en cours) ; sans lui, on le demande au moteur. Rend le refus
- *  du moteur (l'erreur qui le porte, `refusDe`), s'il refuse (il se lit aussi à la place de l'aperçu). */
-async function calculerApercu(lu) {
+ *  du moteur (l'erreur qui le porte, `refusDe`), s'il refuse (il se lit aussi à la place de l'aperçu). `seule` : `lu`
+ *  est la réponse d'une écriture (`enregistrer-saisie`), qui ne rend que la carte écrite avec les chiffres du mois. */
+async function calculerApercu(lu, seule = false) {
   const cible = document.getElementById("apercu");
   const mois = MOIS_AFFICHE;
   if (!mois) return;
   cible.classList.add("attente");
   try {
     const modifications = modificationsAuMoteur();
+    const rendueSeule = seule && lu && !modifications.length;
     const a = lu && !modifications.length ? lireReponse(lu)
       : await aSonTour(() => api("apercu", { mois, modifications }));
     if (MOIS_AFFICHE !== mois) return;
     // Un mois sans engagement d'ici : ce que la route `saisie` en dit (`vide_dit`).
     cible.innerHTML = a.paies.length ? vueApercu(a) : `<p class="discret">${echapper(VIDE_DIT)}</p>`;
     brancherLesGestesDuMois(cible, a);
-    poserLesPaies(a);
+    poserLesPaies(a, rendueSeule);
     return null;
   } catch (e) {
     cible.innerHTML = `<div class="encart erreur">${erreurEnClair(e)}</div>`;
@@ -84,9 +86,8 @@ async function chargerMois(mois, repeint = false) {
   DEMANDE_MOIS = mois;
   const cible = document.getElementById("engagements");
   let lu;
-  try { lu = await lireLeMois(mois, !repeint); } catch (e) { if (DEMANDE_MOIS === mois) cible.classList.remove("en-lecture"); throw e; }
+  try { lu = await lireLeMois(mois); } catch (e) { if (DEMANDE_MOIS === mois) cible.classList.remove("en-lecture"); throw e; }
   if (DEMANDE_MOIS !== mois) return;
-  if (!lu.perime) moisConfirme(mois);
   const r = await api("saisie", { mois });
   // Un mois plus récent a été demandé pendant que celui-ci arrivait : on le laisse tomber.
   if (DEMANDE_MOIS !== mois) return;
@@ -94,12 +95,14 @@ async function chargerMois(mois, repeint = false) {
   IMPORTES = r.importes;
   NOUVELLE_CARTE = r.nouvelle_carte;
   VIDE_DIT = r.vide_dit;
+  // Le mois que l'écran montrait : s'il se redessine, ses cartes modifiées et neuves restent (`poserLesCartes`).
+  const quitte = MOIS_AFFICHE;
   MOIS_AFFICHE = mois;
   if (!repeint) oublierLesBulles();
   document.getElementById("mois").value = mois;
   afficherMoisChoisi();
   const defilement = window.scrollY;
-  poserLesCartes(r);
+  poserLesCartes(r, quitte, mois);
   cible.classList.remove("en-lecture");
   if (repeint) window.scrollTo(0, defilement);
   await poserContratsEnCours(mois);
@@ -108,20 +111,7 @@ async function chargerMois(mois, repeint = false) {
   dessinerMoisImporte(r.ferme_aux_neufs, r);
   document.getElementById("resultat").innerHTML = "";
   calculerApercu(lu.lectures.apercu);
-  const peint = Promise.allSettled([dessinerActions(mois), dessinerImprevus(mois), dessinerEtatsDesEngagements(mois)]);
-  // UN ÉTAT PÉRIMÉ SE VÉRIFIE DERRIÈRE : le moteur le refait déjà ; l'écran se repeint de lui-même s'il a changé.
-  if (lu.perime && !repeint) verifierLeMois(mois, peint);
-  return peint;
-}
-
-/** L'ÉTAT FRAIS D'UN MOIS DÉJÀ AFFICHÉ. Rien n'a changé : rien ne bouge. Sinon le mois se relit, sauf pendant une
- *  écriture : alors seul ce que le moteur en dit se repeint. */
-async function repeindreLeMois(mois, ancien, frais) {
-  const memes = (k) => JSON.stringify(ancien.lectures[k]) === JSON.stringify(frais.lectures[k]);
-  const cles = new Set([...Object.keys(ancien.lectures), ...Object.keys(frais.lectures)]);
-  if ([...cles].every(memes)) return;
-  if (toutEstEcrit()) { await chargerMois(mois, true); return; }
-  await Promise.allSettled([dessinerActions(mois), dessinerImprevus(mois), dessinerEtatsDesEngagements(mois)]);
+  return Promise.allSettled([dessinerActions(mois), dessinerImprevus(mois), dessinerEtatsDesEngagements(mois)]);
 }
 
 /** Ce que l'écran dit d'un mois, au-dessus de ses engagements : la mention d'un mois saisi en démo et la phrase que le

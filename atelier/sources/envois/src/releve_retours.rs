@@ -1,6 +1,8 @@
 //! La releve des retours des organismes et le client qui leur parle (net-entreprises pour la DSN, l'Urssaf pour la DPAE).
 //!
-//! RELEVER EST UNE LECTURE : on archive sans rien demander a personne, aucune seance n'est exigee, rien
+//! RELEVER SE FAIT EN DEUX TEMPS (`AGENTS.md`, « Une marche après l'autre ») : aller a la boite de l'organisme ne fait
+//! que lire, hors de toute marche, et ne rapporte que ce qu'il a publie (`ALaBoite::aller`, `Rapporte`) ; ranger ce qu'on
+//! rapporte est une marche, qui juge sur ce qu'elle lit elle-meme (`ranger`). Aucune seance n'est exigee, rien
 //! n'est applique. L'archive brute est la piece justificative : elle est ecrite avant toute analyse. Un 404
 //! sur une tranche veut dire << rien sur cette tranche >>, tout autre refus arrete (atelier/AGENTS.md, regle 5).
 //!
@@ -332,8 +334,8 @@ pub struct Releve {
     pub trouves: Vec<Annonce>,
     pub nouveaux: Vec<Annonce>,
     pub archives: Vec<RetourArchive>,
-    /// CE QUI A EMPECHE DE LIRE LA PLATE-FORME, des incidents que l'appelant dit (`ordre_signalements::relever_la_plateforme`
-    /// en une phrase, la releve de toutes les natures en tete de ce qu'elle a a dire) : la liste des retours (le mot de
+    /// CE QUI A EMPECHE DE LIRE LA PLATE-FORME, des incidents que l'appelant dit (les bilans avant un ordre en
+    /// une phrase, la releve de toutes les natures en tete de ce qu'elle a a dire) : la liste des retours (le mot de
     /// passe, l'authentification, la consultation), ou un bilan (nature 11) qui ne s'est pas telecharge. Un autre retour
     /// rate n'y est pas : il ne dit rien de ce que la plate-forme sait des ordres, et se dit dans les suites
     /// (`Suites::dit`).
@@ -578,14 +580,17 @@ pub struct ReleveComplet {
 /// Ce que `releve-complet.json` dit de lui-meme.
 const QUOI_RELEVE_COMPLET: &str = "Jusqu'où le dernier relevé complet des retours (celui de l'ouverture) a lu ce canal, les retours listés pas encore vus, à reprendre (le relevé suivant repart une journée avant, et reprend ceux-là sans relister), et ceux dont le téléchargement a raté.";
 
-/// Le fichier de `ReleveComplet` du canal.
+/// Le nom du fichier de `ReleveComplet`, dans le dossier de son canal.
+const RELEVE_COMPLET: &str = "releve-complet.json";
+
+/// Le fichier de `ReleveComplet` du canal, son dossier cree.
 fn fichier_du_releve_complet(ctx: &Contexte, canal: CanalDesRetours) -> R<PathBuf> {
-    Ok(dossier_archive(&ctx.racine, canal)?.join("releve-complet.json"))
+    Ok(dossier_archive(&ctx.racine, canal)?.join(RELEVE_COMPLET))
 }
 
-/// Jusqu'ou le dernier releve complet du canal a lu ; aucun : il n'y en a pas encore eu.
-fn releve_complet(ctx: &Contexte, canal: CanalDesRetours) -> R<Option<ReleveComplet>> {
-    let p = fichier_du_releve_complet(ctx, canal)?;
+/// Jusqu'ou le dernier releve complet du canal a lu ; aucun : il n'y en a pas encore eu. Une lecture : rien ne se cree.
+fn releve_complet(racine: &Path, canal: CanalDesRetours) -> R<Option<ReleveComplet>> {
+    let p = canal.chemin(racine).join(RELEVE_COMPLET);
     if !p.exists() {
         return Ok(None);
     }
@@ -602,7 +607,7 @@ fn retenir_le_releve_complet(ctx: &Contexte, canal: CanalDesRetours, lu_jusqu_a:
 /// au telechargement de l'un d'eux, de nouveau, fait l'incident de l'organisme (`Suites::panne`) ; le premier echec d'un
 /// retour ne le fait pas, il se retente. Sans releve complet encore, aucun n'a rate.
 fn rates_au_releve_complet(ctx: &Contexte, canal: CanalDesRetours) -> R<Vec<CleDuRetour>> {
-    Ok(releve_complet(ctx, canal)?.into_iter().flat_map(|c| c.rates).map(|r| r.cle()).collect())
+    Ok(releve_complet(&ctx.racine, canal)?.into_iter().flat_map(|c| c.rates).map(|r| r.cle()).collect())
 }
 
 /// UN RETOUR A REPRENDRE QUE LE SI DSN NE SERT PLUS : publie il y a plus de quatre-vingt-dix jours
@@ -697,7 +702,7 @@ fn archive_deja_la(racine: &Path, canal: CanalDesRetours, retour: &Annonce) -> R
 fn piece_deja_la(racine: &Path, canal: CanalDesRetours, retour: &Annonce) -> R<Option<(Vec<u8>, PathBuf)>> {
     match archive_deja_la(racine, canal, retour)? {
         Some(chemin) => {
-            let contenu = std::fs::read(&chemin).map_err(|e| crate::etats::erreur_io(&e, &chemin))?;
+            let contenu = socle::fichiers::octets(&chemin).map_err(|e| crate::etats::erreur_io(&e, &chemin))?;
             Ok(Some((contenu, chemin)))
         }
         None => Ok(None),
@@ -718,16 +723,9 @@ fn piece_a_telecharger(r: &Annonce, canal: CanalDesRetours) -> Option<Url> {
     }
 }
 
-/// Telecharge la piece d'un retour et l'archive : son contenu, son archive.
-fn telecharger_et_archiver(ctx: &Contexte, client: &mut Client, canal: CanalDesRetours, retour: &Annonce, url: &Url) -> Result<(Vec<u8>, PathBuf), Panne> {
-    let (contenu, ctype) = client.telecharger(url)?;
-    let chemin = archiver(ctx, retour, &contenu, ctype.as_deref(), canal)?;
-    Ok((contenu, chemin))
-}
-
-/// Les cles des retours deja vus sur le canal.
-fn deja_vus(ctx: &Contexte, canal: CanalDesRetours) -> R<Vec<CleDuRetour>> {
-    Ok(lire_vus(&journal_des_vus(ctx, canal)?)?.iter().map(Annonce::cle).collect())
+/// Les cles des retours deja vus sur le canal. Une lecture : rien ne se cree.
+fn deja_vus(racine: &Path, canal: CanalDesRetours) -> R<Vec<CleDuRetour>> {
+    Ok(lire_vus(&canal.chemin(racine).join(JOURNAL_DES_VUS))?.iter().map(Annonce::cle).collect())
 }
 
 /// Le retour est-il parmi `connus` ? Sa cle le dit (`CleDuRetour`).
@@ -876,7 +874,7 @@ pub fn rattacher_simulation(ctx: &Contexte, suites: &mut Suites) -> R<usize> {
         }
         suites.garder(crate::etats::rattacher_retours_avec_contenus(&ctx.racine, &decrits, &contenus))?;
         // L'EFFECTIF S'ECRIT SEUL, comme a la releve reelle.
-        suites.illisibles.extend(reconstruire_effectifs(&ctx.racine)?);
+        suites.illisibles.extend(reconstruire_effectifs(&ctx.racine, ecrits(ctx)?)?);
     }
     Ok(faits)
 }
@@ -899,69 +897,259 @@ fn aer_jouee(ctx: &Contexte, l: &Ligne) -> R<Option<Vec<u8>>> {
     crate::aer_fictive::archive(ctx, &octets, mois, ctx.aujourdhui)
 }
 
-/// Telecharge et archive ce que les organismes ont publie sur la plage. `client` : le client du service, avec son mot de
-/// passe (le canal DPAE passe le sien, avec `canal` `Dpae`) ; `None` dans le monde : aucun mot de passe n'est pose, et
-/// cela se dit.
-pub fn relever_retours(
-    ctx: &Contexte,
-    branchement: Branchement,
-    plage: PlageDuReleve,
-    tout: bool,
-    client: Option<Client>,
+// ------------------------------------------------------------------ la releve : aller a la boite, puis ranger
+
+/// CE QU'ON VA CHERCHER A LA BOITE D'UN ORGANISME (`AGENTS.md`, « Une marche après l'autre ») : aller chercher sa
+/// reponse ne fait que lire, et se fait hors de toute marche (`aller`) ; ranger ce qu'on a rapporte ecrit, et se fait
+/// dans une marche (`ranger`), qui juge sur ce qu'elle lit elle-meme. `client` : le client du service, avec son mot de
+/// passe (le canal DPAE passe le sien, avec `canal` `Dpae`) ; aucun : aucun mot de passe n'est pose, et cela se dit.
+/// `tout` : les retours deja vus se retelechargent aussi. `flux` : le flux d'une DPAE, quand on le connait, le seul
+/// chemin documente (la FAQ) ; ses retours se listent par lui, sans plage, et n'avancent pas le releve complet.
+pub struct ALaBoite {
+    pub racine: PathBuf,
+    pub client: Option<Client>,
+    pub canal: CanalDesRetours,
+    pub plage: PlageDuReleve,
+    pub tout: bool,
+    pub flux: Option<IdDeFlux>,
+}
+
+/// CE QU'ON RAPPORTE DE LA BOITE (`ALaBoite::aller`), et rien d'autre : ce que l'organisme a rendu, ses annonces, ses
+/// pieces et leurs octets ; ce qui a empeche de le lire. Rien n'en est encore ecrit : le rangement (`ranger`) l'archive et
+/// le range.
+pub struct Rapporte {
     canal: CanalDesRetours,
-    suites: &mut Suites,
-) -> R<Releve> {
-    let mut releve = Releve::vide();
-    match branchement {
-        // Rien n'est parti, rien ne revient.
-        Branchement::Message(_) => return Ok(releve),
-        // Les retours des depots joues arrivent d'ici, sans reseau ni mot de passe.
-        Branchement::Simulateur if client.is_none() => {
-            releve.rattaches = rattacher_simulation(ctx, suites)?;
-            return Ok(releve);
-        }
-        _ => {}
+    tout: bool,
+    /// La plage listee ; aucune par flux.
+    plage: Option<PlageListee>,
+    /// Les annonces que la liste a rendues (de la seule nature demandee, s'il y en a une).
+    listes: Vec<Annonce>,
+    /// Les pieces telechargees, avec le type de contenu que l'organisme a dit.
+    pieces: Vec<(Annonce, Vec<u8>, Option<String>)>,
+    /// Les pieces que l'organisme n'a pas rendues.
+    rates: Vec<(Annonce, PieceRatee)>,
+    /// Ce qui a empeche de lire la liste (`Releve::plateforme_non_lue`).
+    plateforme_non_lue: Vec<String>,
+    /// Les pannes de l'organisme rencontrees en liste (`Suites::panne`).
+    pannes: Vec<Panne>,
+    /// Ce qui a arrete l'aller en chemin (un disque, une reponse qui ne se lit pas) : le rangement archive ce qui est
+    /// rapporte, puis le rend.
+    arret: Option<Echec>,
+}
+
+/// LA PLAGE QUE L'ALLER A LISTEE : `complete` (l'horizon d'un releve complet, `PlageDuReleve::Complete`), son debut et sa
+/// fin, et `lu_jusqu_a` : la fin de la derniere tranche listee sans echec, toutes celles d'avant listees aussi.
+struct PlageListee {
+    complete: Option<std::time::Duration>,
+    debut: Moment,
+    fin: Moment,
+    lu_jusqu_a: Option<Moment>,
+}
+
+/// UNE PIECE QUE L'ORGANISME N'A PAS RENDUE : retiree (HTTP 410, son adresse et le refus), une panne de l'organisme, ou un
+/// hote qui ne repondait plus dans cet aller (la phrase de sa panne) et qui n'a pas ete appele pour elle.
+enum PieceRatee {
+    Retire(Url, Echec),
+    Panne(Panne),
+    Muet(String),
+}
+
+impl Rapporte {
+    fn nouveau(canal: CanalDesRetours, tout: bool) -> Rapporte {
+        Rapporte { canal, tout, plage: None, listes: Vec::new(), pieces: Vec::new(), rates: Vec::new(), plateforme_non_lue: Vec::new(), pannes: Vec::new(), arret: None }
     }
-    let Some(mut client) = client else {
-        releve.plateforme_non_lue.push(
-            format!("Le mot de passe de {} n'est pas posé : le poser dans Configuration › Mots de passe.", canal.service_du_mot_de_passe()),
-        );
-        return Ok(releve);
+}
+
+impl ALaBoite {
+    /// ALLER A LA BOITE, hors de toute marche : lister ce que l'organisme a publie et telecharger les pieces. Rien ne
+    /// s'ecrit dans la compagnie ; ce qui y est deja (les retours vus, le releve complet, les archives) se lit pour ne pas
+    /// retelecharger une piece, et le rangement le rejuge (`ranger`).
+    pub fn aller(self) -> Rapporte {
+        let ALaBoite { racine, client, canal, plage, tout, flux } = self;
+        // PAR FLUX, chaque retour du flux se reprend, vu ou non : le flux est le chemin d'une seule declaration.
+        let mut r = Rapporte::nouveau(canal, tout || flux.is_some());
+        match client {
+            Some(mut client) => {
+                if let Err(e) = r.chercher(&racine, &mut client, plage, flux.as_ref()) {
+                    r.arret = Some(e);
+                }
+            }
+            None => r.plateforme_non_lue.push(format!("Le mot de passe de {} n'est pas posé : le poser dans Configuration › Mots de passe.", canal.service_du_mot_de_passe())),
+        }
+        r
+    }
+}
+
+impl Rapporte {
+    /// La liste (par flux, ou la plage par tranches d'une journee) puis les pieces, hors de toute marche.
+    fn chercher(&mut self, racine: &Path, client: &mut Client, plage: PlageDuReleve, flux: Option<&IdDeFlux>) -> R<()> {
+        let canal = self.canal;
+        if let Some(flux) = flux {
+            match client.authentifier().and_then(|_| client.lister_retours_du_flux(flux)) {
+                Ok(t) => self.listes = t,
+                Err(p) if p.est_api() => {
+                    self.plateforme_non_lue.push(format!("Le flux {} ne s'est pas consulté : {}", flux, p.echec.phrase));
+                    self.pannes.push(p);
+                    return Ok(());
+                }
+                Err(p) => return Err(en_echec(p)),
+            }
+            let a_chercher = self.listes.clone();
+            return self.telecharger(racine, client, a_chercher, Vec::new());
+        }
+        match client.authentifier() {
+            Ok(()) => {}
+            Err(p) if p.est_api() => {
+                self.plateforme_non_lue.push(p.echec.phrase.clone());
+                self.pannes.push(p);
+                return Ok(());
+            }
+            Err(p) => return Err(en_echec(p)),
+        }
+        let connus = deja_vus(racine, canal)?;
+        let maintenant = socle::temps::secondes();
+        let (debut, fin, nature, complete, precedent) = match plage {
+            PlageDuReleve::Complete { jusqu_a } => {
+                let precedent = releve_complet(racine, canal)?;
+                let debut = depart_du_releve_complet(precedent.as_ref(), maintenant, jusqu_a)?.0;
+                (debut, maintenant, None, Some(jusqu_a), precedent)
+            }
+            PlageDuReleve::Bornee { debut, fin, nature } => (debut, fin, nature, None, None),
+        };
+        // CE QUE LE RELEVE COMPLET PRECEDENT A LAISSE A REPRENDRE (`ReleveComplet::a_reprendre`) se cherche avec les
+        // retours listes ; le rangement juge ce qui en sort (`ranger`).
+        let retenus: Vec<Annonce> = precedent.iter().flat_map(|c| c.a_reprendre.iter()).filter(|r| !est_connu(&connus, r)).cloned().collect();
+        // LA PLAGE SE DEMANDE PAR TRANCHES D'UNE JOURNEE (`UNE_JOURNEE`), contigues.
+        // UN 404 SUR UNE TRANCHE VEUT DIRE << RIEN SUR CETTE TRANCHE >> ; tout autre code arrete : un 401 ne
+        // s'ameliorera pas au jour suivant.
+        let mut lu_jusqu_a: Option<Moment> = None;
+        // Les hotes qui n'ont pas repondu dans cet aller, avec la phrase de leur panne.
+        let mut muets: Vec<(String, String)> = Vec::new();
+        for (t0, t1) in tranches(debut, fin)? {
+            match client.lister_retours(t0, t1) {
+                Ok(trouves) => self.listes.extend(trouves.into_iter().filter(|r| nature.is_none_or(|n| r.nature_retour == n))),
+                Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::NOT_FOUND) => {}
+                Err(p) if p.est_api() => {
+                    self.plateforme_non_lue.push(p.echec.phrase.clone());
+                    // UN HOTE QUI NE REPOND PAS (aucun statut HTTP) n'est plus appele dans cet aller (`telecharger`).
+                    if p.code.is_none() {
+                        muets.push((socle::garde_reseau::hote_de(client.adresses.retours.texte()), p.echec.phrase.clone()));
+                    }
+                    self.pannes.push(p);
+                    break;
+                }
+                Err(p) => return Err(en_echec(p)),
+            }
+            lu_jusqu_a = Some(t1);
+        }
+        self.plage = Some(PlageListee { complete, debut, fin, lu_jusqu_a });
+        let listes: Vec<CleDuRetour> = self.listes.iter().map(Annonce::cle).collect();
+        let mut a_chercher = self.listes.clone();
+        a_chercher.extend(retenus.into_iter().filter(|r| !est_connu(&listes, r)));
+        let a_chercher = if self.tout { a_chercher } else { a_chercher.into_iter().filter(|r| !est_connu(&connus, r)).collect() };
+        self.telecharger(racine, client, a_chercher, muets)
+    }
+
+    /// LES PIECES DE `a_chercher` que le disque n'a pas deja (`archive_deja_la` : elles se relisent au rangement) :
+    /// telechargees, ou ce qui les a retenues. UN HOTE QUI NE REPOND PAS (aucun statut HTTP) n'est plus appele dans cet
+    /// aller. Un retour que l'organisme a retire (HTTP 410) le dit.
+    fn telecharger(&mut self, racine: &Path, client: &mut Client, a_chercher: Vec<Annonce>, mut muets: Vec<(String, String)>) -> R<()> {
+        let canal = self.canal;
+        for r in a_chercher {
+            let Some(url) = piece_a_telecharger(&r, canal) else { continue };
+            if archive_deja_la(racine, canal, &r)?.is_some() {
+                continue;
+            }
+            let hote = socle::garde_reseau::hote_de(url.texte());
+            if let Some((_, panne)) = muets.iter().find(|(h, _)| *h == hote) {
+                let panne = panne.clone();
+                self.rates.push((r, PieceRatee::Muet(panne)));
+                continue;
+            }
+            match client.telecharger(&url) {
+                Ok((contenu, ctype)) => self.pieces.push((r, contenu, ctype)),
+                Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::GONE) => self.rates.push((r, PieceRatee::Retire(url, p.echec))),
+                Err(p) if p.est_api() => {
+                    if p.code.is_none() {
+                        muets.push((hote, p.echec.phrase.clone()));
+                    }
+                    self.rates.push((r, PieceRatee::Panne(p)));
+                }
+                Err(p) => return Err(en_echec(p)),
+            }
+        }
+        Ok(())
+    }
+}
+
+/// D'OU REPART UN RELEVE COMPLET, a `fin`, apres `precedent` : l'instant ou il s'etait arrete, moins le recouvrement,
+/// jamais plus loin que `jusqu_a` avant `fin` ; et s'il lit tout ce qu'un releve complet doit lire (`entiere`).
+/// Un instant retenu posterieur a `fin` (une montre en avance le jour ou il a ete ecrit) ne dit rien : la plage repart du
+/// plus loin, comme sans releve precedent. UNE PLAGE ENTIERE est celle que l'appelant n'a pas raccourcie (`jusqu_a` plus
+/// court que l'horizon laisserait un trou entre l'instant retenu et le debut de cette plage, que l'instant avance
+/// refermerait pour toujours).
+fn depart_du_releve_complet(precedent: Option<&ReleveComplet>, fin: Moment, jusqu_a: std::time::Duration) -> R<(Moment, bool)> {
+    let au_plus_loin = fin.moins_duree(jusqu_a).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))?;
+    let repris = match precedent.filter(|c| c.lu_jusqu_a <= fin) {
+        Some(c) => Some(c.lu_jusqu_a.moins_duree(RECOUVREMENT).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))?),
+        None => None,
     };
-    match client.authentifier() {
-        Ok(()) => {}
-        Err(p) if p.est_api() => {
-            releve.plateforme_non_lue.push(p.echec.phrase.clone());
-            suites.panne(p);
-            return Ok(releve);
-        }
-        Err(p) => return Err(en_echec(p)),
+    let entiere = jusqu_a >= HORIZON_DU_RELEVE_COMPLET || repris.is_some_and(|r| r >= au_plus_loin);
+    let depart = match repris {
+        Some(r) => r.max(au_plus_loin),
+        None => au_plus_loin,
+    };
+    Ok((depart, entiere))
+}
+
+/// RANGER CE QU'ON A RAPPORTE DE LA BOITE, dans une marche, sur ce que cette marche lit elle-meme : les retours deja vus,
+/// le releve complet et ce qu'il laisse a reprendre, les archives. L'archive brute est la piece justificative : elle
+/// s'ecrit avant toute analyse. LE BRANCHEMENT, lu dans cette marche (`branchement`), decide : la branche « message » ne
+/// range rien (rien n'est parti, rien ne revient).
+pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suites: &mut Suites) -> R<Releve> {
+    let mut releve = Releve::vide();
+    if let Branchement::Message(_) = branchement {
+        return Ok(releve);
     }
-    let connus = deja_vus(ctx, canal)?;
-    let fin = socle::temps::secondes();
-    let (debut, fin, nature, complet, precedent) = match plage {
-        PlageDuReleve::Complete { jusqu_a } => {
-            let au_plus_loin = fin.moins_duree(jusqu_a).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))?;
-            let precedent = releve_complet(ctx, canal)?;
-            // Un instant retenu posterieur a maintenant (une montre en avance le jour ou il a ete ecrit) ne dit rien :
-            // la plage repart du plus loin, comme sans releve precedent.
-            let repris = match precedent.as_ref().filter(|c| c.lu_jusqu_a <= fin) {
-                Some(c) => Some(c.lu_jusqu_a.moins_duree(RECOUVREMENT).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))?),
-                None => None,
-            };
-            // CE RELEVE N'AVANCE L'INSTANT RETENU QUE S'IL A LU TOUT CE QU'UN RELEVE COMPLET DOIT LIRE : a la date reelle
-            // de la machine (un jour pose par `--date` ecrirait un instant qui n'est pas celui de la montre), et sur une
-            // plage que l'appelant n'a pas raccourcie (`jusqu_a` plus court que l'horizon laisserait un trou entre
-            // l'instant retenu et le debut de cette plage, que l'instant avance refermerait pour toujours).
-            let a_la_date_reelle = socle::temps::jour_de_paris() == socle::temps::jour_de_la_montre();
-            let entiere = jusqu_a >= HORIZON_DU_RELEVE_COMPLET || repris.is_some_and(|r| r >= au_plus_loin);
-            let debut = match repris {
-                Some(r) => r.max(au_plus_loin),
-                None => au_plus_loin,
-            };
-            (debut, fin, None, a_la_date_reelle && entiere, precedent)
+    let Rapporte { canal, tout, plage, listes, mut pieces, rates: mut rapportes, plateforme_non_lue, pannes, arret } = rapporte;
+    releve.plateforme_non_lue = plateforme_non_lue;
+    for p in pannes {
+        suites.panne(p);
+    }
+    // UN ALLER ARRETE EN CHEMIN : ce qu'il a rapporte s'archive, puis l'arret se rend ; le releve suivant relit ces pieces
+    // de leur archive (`piece_deja_la`).
+    if let Some(e) = arret {
+        for (r, contenu, ctype) in &pieces {
+            archiver(ctx, r, contenu, ctype.as_deref(), canal)?;
         }
-        PlageDuReleve::Bornee { debut, fin, nature } => (debut, fin, nature, false, None),
+        return Err(e);
+    }
+    let connus = deja_vus(&ctx.racine, canal)?;
+    let fin = match &plage {
+        Some(p) => p.fin,
+        None => socle::temps::secondes(),
+    };
+    // LE RELEVE COMPLET, tel que ce rangement le lit : ce releve n'avance l'instant retenu que s'il a lu tout ce qu'un
+    // releve complet doit lire, a la date reelle de la machine (un jour pose par `--date` ecrirait un instant qui n'est pas
+    // celui de la montre), depuis la ou le releve complet repart maintenant (`depart_du_releve_complet`) : l'aller ne
+    // laisse aucun trou entre l'instant retenu et le debut de ce qu'il a liste.
+    let (precedent, complet) = match &plage {
+        Some(PlageListee { complete: Some(jusqu_a), debut, fin, .. }) => {
+            let precedent = releve_complet(&ctx.racine, canal)?;
+            let (depart, entiere) = depart_du_releve_complet(precedent.as_ref(), *fin, *jusqu_a)?;
+            let a_la_date_reelle = socle::temps::jour_de_paris() == socle::temps::jour_de_la_montre();
+            (precedent, a_la_date_reelle && entiere && *debut <= depart)
+        }
+        Some(_) | None => (None, false),
+    };
+    let lu_jusqu_a = plage.as_ref().and_then(|p| p.lu_jusqu_a);
+    // JUSQU'OU LE RELEVE COMPLET A LU, apres ce rangement : la fin de ce que l'aller a liste sans echec, jamais avant
+    // l'instant qu'un autre releve a retenu entre-temps ; une liste qui n'a lu aucune tranche laisse l'instant ou il etait.
+    let retenu_avant = precedent.as_ref().map(|c| c.lu_jusqu_a).filter(|t| *t <= fin);
+    let avance = |lu: Option<Moment>| match (lu, retenu_avant) {
+        (Some(t), Some(r)) => Some(t.max(r)),
+        (Some(t), None) => Some(t),
+        (None, _) => precedent.as_ref().map(|c| c.lu_jusqu_a),
     };
     // CE QUE LE RELEVE COMPLET PRECEDENT A LAISSE A REPRENDRE (`ReleveComplet::a_reprendre`) : ce qu'un autre releve a
     // note vu depuis en sort ; ce que le SI DSN ne sert plus en sort aussi, note vu, et l'editeur le sait
@@ -989,47 +1177,23 @@ pub fn relever_retours(
     if !expires.is_empty() {
         noter_vus(ctx, &expires, canal)?;
     }
+    // CE QUE LA LISTE A RENDU : un retour retenu qu'elle rend de nouveau n'est pas nouveau, il a deja ete compte.
     let cles_retenues: Vec<CleDuRetour> = retenus.iter().map(Annonce::cle).collect();
-    // LA PLAGE SE DEMANDE PAR TRANCHES D'UNE JOURNEE (`UNE_JOURNEE`), contigues.
-    // UN 404 SUR UNE TRANCHE VEUT DIRE << RIEN SUR CETTE TRANCHE >> ; tout autre code arrete : un 401 ne
-    // s'ameliorera pas au jour suivant. `lu_jusqu_a` : la fin de la derniere tranche listee, toutes celles d'avant
-    // listees aussi. Un retour retenu que la liste rend de nouveau n'est pas nouveau : il a deja ete compte.
-    let mut lu_jusqu_a: Option<Moment> = None;
-    // Les hotes qui n'ont pas repondu dans ce releve, avec la phrase de leur panne.
-    let mut muets: Vec<(String, String)> = Vec::new();
-    for (t0, t1) in tranches(debut, fin)? {
-        match client.lister_retours(t0, t1) {
-            Ok(trouves) => {
-                for r in trouves.into_iter().filter(|r| nature.is_none_or(|n| r.nature_retour == n)) {
-                    if !est_connu(&connus, &r) && !est_connu(&cles_retenues, &r) {
-                        releve.nouveaux.push(r.clone());
-                    }
-                    releve.trouves.push(r);
-                }
-            }
-            Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::NOT_FOUND) => {}
-            Err(p) if p.est_api() => {
-                releve.plateforme_non_lue.push(p.echec.phrase.clone());
-                // UN HOTE QUI NE REPOND PAS (aucun statut HTTP) n'est plus appele dans ce releve (plus bas).
-                if p.code.is_none() {
-                    muets.push((socle::garde_reseau::hote_de(client.adresses.retours.texte()), p.echec.phrase.clone()));
-                }
-                suites.panne(p);
-                break;
-            }
-            Err(p) => return Err(en_echec(p)),
+    for r in listes {
+        if !est_connu(&connus, &r) && !est_connu(&cles_retenues, &r) {
+            releve.nouveaux.push(r.clone());
         }
-        lu_jusqu_a = Some(t1);
+        releve.trouves.push(r);
     }
     // LES RETOURS RETENUS que la liste n'a pas rendus de nouveau se reprennent par leur annonce, sans relister leur
-    // journee : ils rejoignent les retours trouves, et suivent leur chemin (telechargement ou archive deja la, lecture,
+    // journee : ils rejoignent les retours trouves, et suivent leur chemin (piece rapportee ou archive deja la, lecture,
     // rangement, vus).
     let listes: Vec<CleDuRetour> = releve.trouves.iter().map(Annonce::cle).collect();
     releve.trouves.extend(retenus.into_iter().filter(|r| !est_connu(&listes, r)));
-    // La liste n'a pas pu se lire, et rien n'est trouve ni a reprendre : il n'y a rien a telecharger ni a ranger ; ce qui
-    // a ete liste sans echec avance le releve complet.
+    // La liste n'a pas pu se lire, et rien n'est trouve ni a reprendre : il n'y a rien a ranger ; ce qui a ete liste sans
+    // echec avance le releve complet.
     if !releve.plateforme_non_lue.is_empty() && releve.trouves.is_empty() {
-        if let (true, Some(jusqu_a)) = (complet, lu_jusqu_a) {
+        if let (true, Some(jusqu_a)) = (complet, avance(lu_jusqu_a).filter(|_| lu_jusqu_a.is_some())) {
             retenir_le_releve_complet(ctx, canal, jusqu_a, Vec::new(), Vec::new())?;
         }
         return Ok(releve);
@@ -1039,54 +1203,58 @@ pub fn relever_retours(
     // l'organisme a retire : HTTP 410, « la ressource n'est plus disponible » (guide de l'API DSN v6.9, § 9.1.7 « Codes
     // HTTP standard », l. 5413-5416) ; il ne reviendra pas, il se note vu, et l'editeur le sait (`Suites::retires`). Sur
     // le canal DPAE, aucun texte de l'Urssaf ne dit le 410 : INFERENCE, son service suit le code HTTP comme celui de la DSN.
-    // UN HOTE QUI NE REPOND PAS (aucun statut HTTP) n'est plus appele dans ce releve : les autres retours qu'il sert
+    // UN HOTE QUI NE REPOND PAS (aucun statut HTTP) n'est plus appele dans l'aller : les autres retours qu'il sert
     // restent neufs, et se tentent au releve suivant ; un bilan parmi eux n'est pas lu, et cela se dit, de ce bilan.
-    // UNE PIECE DEJA ARCHIVEE se relit du disque, sans reseau (`piece_deja_la`) : une piece que son lecteur n'a pas lue,
-    // ou un taux que les suites n'ont pas encore note vu.
+    // UNE PIECE DEJA ARCHIVEE se relit du disque (`piece_deja_la`) : une piece que son lecteur n'a pas lue, ou un taux
+    // que les suites n'ont pas encore note vu. UNE PIECE QUE L'ALLER N'A PAS CHERCHEE (un retour qu'il ne savait pas a
+    // reprendre) reste neuve, sans avoir rate : le releve suivant la cherche.
     // UNE PANNE D'ORGANISME NE FAIT UN INCIDENT QUE SI ELLE RECOMMENCE : le telechargement d'un retour qui avait deja
     // rate au releve complet precedent (`rates_au_releve_complet`) ; le premier echec se retente seulement.
     let deja_rates = rates_au_releve_complet(ctx, canal)?;
     let mut rates: Vec<Annonce> = Vec::new();
+    let mut pas_cherches: Vec<Annonce> = Vec::new();
     let a_telecharger: Vec<Annonce> = if tout { releve.trouves.clone() } else { releve.trouves.iter().filter(|r| !est_connu(&connus, r)).cloned().collect() };
     for r in a_telecharger {
-        let Some(url) = piece_a_telecharger(&r, canal) else { continue };
-        let (contenu, chemin) = match piece_deja_la(&ctx.racine, canal, &r)? {
-            Some(piece) => piece,
-            None => {
-                let hote = socle::garde_reseau::hote_de(url.texte());
-                if let Some((_, panne)) = muets.iter().find(|(h, _)| *h == hote) {
-                    if r.nature_retour == NatureDuRetour::CertificatDeConformite {
-                        let phrase = format!("Le retour de nature {} ne s'est pas téléchargé : {}", r.nature_retour, panne);
-                        if !releve.plateforme_non_lue.contains(&phrase) {
-                            releve.plateforme_non_lue.push(phrase);
-                        }
+        if piece_a_telecharger(&r, canal).is_none() {
+            continue;
+        }
+        let rapportee = pieces.iter().position(|(a, _, _)| a.cle() == r.cle()).map(|i| pieces.swap_remove(i));
+        let ratee = rapportes.iter().position(|(a, _)| a.cle() == r.cle()).map(|i| rapportes.swap_remove(i).1);
+        let (contenu, chemin) = match (piece_deja_la(&ctx.racine, canal, &r)?, rapportee, ratee) {
+            (Some(piece), _, _) => piece,
+            (None, Some((_, contenu, ctype)), _) => {
+                let chemin = archiver(ctx, &r, &contenu, ctype.as_deref(), canal)?;
+                (contenu, chemin)
+            }
+            (None, None, Some(PieceRatee::Retire(url, e))) => {
+                suites.retires.push((r.nature_retour, url, e));
+                continue;
+            }
+            (None, None, Some(PieceRatee::Muet(panne))) => {
+                if r.nature_retour == NatureDuRetour::CertificatDeConformite {
+                    let phrase = format!("Le retour de nature {} ne s'est pas téléchargé : {}", r.nature_retour, panne);
+                    if !releve.plateforme_non_lue.contains(&phrase) {
+                        releve.plateforme_non_lue.push(phrase);
                     }
-                    rates.push(r);
-                    continue;
                 }
-                match telecharger_et_archiver(ctx, &mut client, canal, &r, &url) {
-                    Ok(piece) => piece,
-                    Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::GONE) => {
-                        suites.retires.push((r.nature_retour, url, p.echec));
-                        continue;
-                    }
-                    Err(p) if p.est_api() => {
-                        let phrase = format!("Le retour de nature {} ne s'est pas téléchargé : {}", r.nature_retour, p.echec.phrase);
-                        if p.code.is_none() {
-                            muets.push((hote, p.echec.phrase.clone()));
-                        }
-                        if est_connu(&deja_rates, &r) {
-                            suites.panne(p);
-                        }
-                        match r.nature_retour {
-                            NatureDuRetour::CertificatDeConformite => releve.plateforme_non_lue.push(phrase),
-                            _ => suites.dit.incidents.push(phrase),
-                        }
-                        rates.push(r);
-                        continue;
-                    }
-                    Err(p) => return Err(en_echec(p)),
+                rates.push(r);
+                continue;
+            }
+            (None, None, Some(PieceRatee::Panne(p))) => {
+                let phrase = format!("Le retour de nature {} ne s'est pas téléchargé : {}", r.nature_retour, p.echec.phrase);
+                if est_connu(&deja_rates, &r) {
+                    suites.panne(p);
                 }
+                match r.nature_retour {
+                    NatureDuRetour::CertificatDeConformite => releve.plateforme_non_lue.push(phrase),
+                    _ => suites.dit.incidents.push(phrase),
+                }
+                rates.push(r);
+                continue;
+            }
+            (None, None, None) => {
+                pas_cherches.push(r);
+                continue;
             }
         };
         // LE TAUX AT/MP NOTIFIE SE LIT DE LA NOTIFICATION (regle 1) : il se pose dans la surcouche, par les suites.
@@ -1113,7 +1281,7 @@ pub fn relever_retours(
 
     if canal == CanalDesRetours::Dsn {
         // L'EFFECTIF S'ECRIT SEUL : `config/effectifs.json` se refait depuis les archives.
-        suites.illisibles.extend(reconstruire_effectifs(&ctx.racine)?);
+        suites.illisibles.extend(reconstruire_effectifs(&ctx.racine, ecrits(ctx)?)?);
     }
 
     let mut vus: Vec<Annonce> = Vec::new();
@@ -1127,7 +1295,7 @@ pub fn relever_retours(
         // du PAS se lisent dans les suites : ils s'y notent vus, une fois lus.
         let lus_aux_suites = |r: &Annonce| canal == CanalDesRetours::Dsn && matches!(r.nature_retour, NatureDuRetour::TauxAtMp | NatureDuRetour::TauxPas);
         let non_lus = archives_non_lues(&releve.archives, &suites.illisibles)?;
-        for r in releve.trouves.iter().filter(|r| !rates.contains(r) && !non_lus.contains(r)) {
+        for r in releve.trouves.iter().filter(|r| !rates.contains(r) && !pas_cherches.contains(r) && !non_lus.contains(r)) {
             if lus_aux_suites(r) && releve.archives.iter().any(|a| &a.retour == r) {
                 suites.vus_une_fois_lus.push(r.clone());
             } else {
@@ -1137,16 +1305,10 @@ pub fn relever_retours(
         noter_vus(ctx, &vus, canal)?;
     }
 
-    // LE RELEVE COMPLET AVANCE jusqu'a la fin de ce qu'il a liste sans echec, et retient ce qu'il n'a pas note vu (rate,
-    // piece non lue, taux que les suites liront) : le releve suivant le reprend par son annonce. Une liste qui n'a lu
-    // aucune tranche laisse l'instant ou il etait.
+    // LE RELEVE COMPLET AVANCE (`avance`), et retient ce qu'il n'a pas note vu (rate, pas cherche, piece non lue, taux que
+    // les suites liront) : le releve suivant le reprend par son annonce.
     if complet {
-        let jusqu_a = match (lu_jusqu_a, &precedent) {
-            (Some(t), _) => Some(t),
-            (None, Some(c)) => Some(c.lu_jusqu_a),
-            (None, None) => None,
-        };
-        if let Some(jusqu_a) = jusqu_a {
+        if let Some(jusqu_a) = avance(lu_jusqu_a) {
             let a_reprendre: Vec<Annonce> = releve.trouves.iter().filter(|r| !est_connu(&connus, r) && !vus.contains(r)).cloned().collect();
             retenir_le_releve_complet(ctx, canal, jusqu_a, a_reprendre, rates)?;
         }
@@ -1169,84 +1331,6 @@ pub fn relever_retours(
         );
     }
     Ok(releve)
-}
-
-/// Les retours de l'API DPAE -- UN AUTRE SERVICE que celui de la DSN, ses archives sont dans `retours/dpae/`. `flux` : le
-/// seul chemin documente (la FAQ) quand on connait l'idflux ; sinon la consultation par plage, sur le canal `dpae`.
-/// `client` : le client Urssaf, avec son mot de passe ; `None` dans le monde : aucun mot de passe n'est pose. Le chemin
-/// par flux n'avance pas le releve complet (`ReleveComplet`) : il ne lit pas une plage.
-pub fn relever_retours_dpae(
-    ctx: &Contexte,
-    branchement: Branchement,
-    plage: PlageDuReleve,
-    tout: bool,
-    flux: Option<&IdDeFlux>,
-    client: Option<Client>,
-    suites: &mut Suites,
-) -> R<Releve> {
-    match branchement {
-        Branchement::Message(_) => return Ok(Releve::vide()),
-        Branchement::Simulateur => {
-            let mut r = Releve::vide();
-            r.rattaches = rattacher_simulation(ctx, suites)?;
-            return Ok(r);
-        }
-        Branchement::Monde => {}
-    }
-    let Some(mut client) = client else {
-        let mut r = Releve::vide();
-        r.plateforme_non_lue.push(format!("Le mot de passe de {} n'est pas posé : le poser dans Configuration › Mots de passe.", CanalDesRetours::Dpae.service_du_mot_de_passe()));
-        return Ok(r);
-    };
-    let Some(flux) = flux else {
-        return relever_retours(ctx, branchement, plage, tout, Some(client), CanalDesRetours::Dpae, suites);
-    };
-    let mut r = Releve::vide();
-    let trouves = client.authentifier().and_then(|_| client.lister_retours_du_flux(flux));
-    match trouves {
-        Ok(t) => r.trouves = t,
-        Err(p) if p.est_api() => {
-            r.plateforme_non_lue.push(format!("Le flux {} ne s'est pas consulté : {}", flux, p.echec.phrase));
-            suites.panne(p);
-            return Ok(r);
-        }
-        Err(p) => return Err(en_echec(p)),
-    }
-    // Un telechargement rate (hors 410) n'est pas vu : la consultation par plage le reprend ; il ne fait l'incident de
-    // l'organisme que s'il avait deja rate au releve complet precedent (`rates_au_releve_complet`).
-    let deja_rates = rates_au_releve_complet(ctx, CanalDesRetours::Dpae)?;
-    let mut rates: Vec<Annonce> = Vec::new();
-    for x in r.trouves.clone() {
-        let Some(url) = piece_a_telecharger(&x, CanalDesRetours::Dpae) else { continue };
-        let piece = match piece_deja_la(&ctx.racine, CanalDesRetours::Dpae, &x)? {
-            Some(piece) => Ok(piece),
-            None => telecharger_et_archiver(ctx, &mut client, CanalDesRetours::Dpae, &x, &url),
-        };
-        match piece {
-            Ok((contenu, chemin)) => r.archives.push(RetourArchive { retour: x, chemin, contenu }),
-            // Un retour retire (HTTP 410) ne reviendra pas : l'editeur le sait, comme par la plage (INFERENCE, aucun
-            // texte de l'Urssaf ne dit le 410 : `relever_retours`).
-            Err(p) if p.est_api() && p.code == Some(ureq::http::StatusCode::GONE) => suites.retires.push((x.nature_retour, url, p.echec)),
-            Err(p) if p.est_api() => {
-                suites.dit.incidents.push(format!("Le retour de nature {} ne s'est pas téléchargé : {}", x.nature_retour, p.echec.phrase));
-                if est_connu(&deja_rates, &x) {
-                    suites.panne(p);
-                }
-                rates.push(x);
-            }
-            Err(p) => return Err(en_echec(p)),
-        }
-    }
-    if !r.trouves.is_empty() {
-        // Le chemin par flux accroche aussi ce qu'il trouve au journal.
-        let contenus: Vec<_> = r.archives.iter().map(|a| (a.retour.cle(), a.contenu.clone())).collect();
-        r.rattaches = suites.garder(crate::etats::rattacher_retours_avec_contenus(&ctx.racine, &r.trouves, &contenus))?;
-        // Une piece que son lecteur ne lit pas n'est pas vue : la consultation par plage la reprend aussi.
-        let non_lus = archives_non_lues(&r.archives, &suites.illisibles)?;
-        let vus: Vec<Annonce> = r.trouves.iter().filter(|x| !rates.contains(x) && !non_lus.contains(x)).cloned().collect();
-        noter_vus(ctx, &vus, CanalDesRetours::Dpae)?;
-    }
-    Ok(r)
 }
 
 // ------------------------------------------------------------------- l'effectif
@@ -1277,9 +1361,9 @@ struct Mesure118 {
 /// Ce que `config/effectifs.json` dit de lui-meme.
 const QUOI_EFFECTIFS: &str = "Effectifs par année civile. A01 = effectif de sécurité sociale (art. L. 130-1 CSS), celui des seuils de cotisation. Ceux que l'Urssaf calcule et renvoie en compte rendu de nature 118 s'écrivent au relevé des retours ; ceux que la compagnie dit (dit_le) pour une année sans 118, par la route effectif, jusqu'à ce qu'un 118 de cette année les remplace.";
 
-/// `config/effectifs.json` lu par sa forme (`droit::contexte::effectifs_lus`) ; aucun s'il n'existe pas.
-fn effectifs_lus(racine: &Path) -> R<Option<FichierEffectifs>> {
-    droit::contexte::effectifs_lus(racine).map_err(|m| m.reclasser(Classe::Illisible))
+/// `config/effectifs.json` tel que le contexte le porte (`Contexte::effectifs_ecrits`) ; aucun s'il n'existe pas.
+fn ecrits(ctx: &Contexte) -> R<Option<&FichierEffectifs>> {
+    ctx.effectifs_ecrits().map_err(|m| m.reclasser(Classe::Illisible))
 }
 
 /// Ecrit `config/effectifs.json` s'il change : les effectifs par annee et par code.
@@ -1292,8 +1376,8 @@ fn ecrire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>, annees: 
 }
 
 /// L'effectif de l'annee `an` est-il celui que la compagnie a dit (`dit_le`), et non celui d'un 118 ?
-pub fn effectif_dit_par_la_compagnie(racine: &Path, an: Annee) -> R<bool> {
-    Ok(dits(effectifs_lus(racine)?.as_ref()).iter().any(|(a, _)| *a == an))
+pub fn effectif_dit_par_la_compagnie(ctx: &Contexte, an: Annee) -> R<bool> {
+    Ok(dits(ecrits(ctx)?).iter().any(|(a, _)| *a == an))
 }
 
 /// Les effectifs que la compagnie a dits (`dit_le`), par annee.
@@ -1308,8 +1392,8 @@ fn dits(existant: Option<&FichierEffectifs>) -> Vec<(Annee, EffectifEcrit)> {
 /// Relit tous les 118 archives et reecrit `config/effectifs.json`. Pour chaque annee
 /// et chaque code, le calcul le plus RECENT l'emporte ; l'effectif qu'une annee sans 118 a recu de la compagnie reste.
 /// Ne touche pas au fichier s'il n'y a aucun 118. Un 118 que son lecteur ne lit pas se rend et ne compte pas (les autres
-/// comptent : ce qu'un 118 lisible a dit reste) ; le disque remonte.
-pub fn reconstruire_effectifs(racine: &Path) -> R<Vec<crate::retours::PieceIllisible>> {
+/// comptent : ce qu'un 118 lisible a dit reste) ; le disque remonte. `existant` : le fichier tel qu'il est.
+pub fn reconstruire_effectifs(racine: &Path, existant: Option<&FichierEffectifs>) -> R<Vec<crate::retours::PieceIllisible>> {
     let dossier = racine.join(crate::retours::RETOURS);
     let mut illisibles = Vec::new();
     // Sans dossier des retours, aucun 118 n'est arrive.
@@ -1329,7 +1413,7 @@ pub fn reconstruire_effectifs(racine: &Path) -> R<Vec<crate::retours::PieceIllis
     let mut annees: BTreeMap<Annee, BTreeMap<TypeDeParametreNeores, EffectifEcrit>> = BTreeMap::new();
     for nom in &noms {
         let p = dossier.join(nom);
-        let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
+        let octets = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
         let mesures = match lire_crm118(&octets) {
             Ok(Some(m)) => m,
             Ok(None) => continue,
@@ -1350,26 +1434,24 @@ pub fn reconstruire_effectifs(racine: &Path) -> R<Vec<crate::retours::PieceIllis
     if annees.is_empty() {
         return Ok(illisibles);
     }
-    let existant = effectifs_lus(racine)?;
-    for (an, dit) in dits(existant.as_ref()) {
+    for (an, dit) in dits(existant) {
         annees.entry(an).or_default().entry(TypeDeParametreNeores::EffectifMoyen).or_insert(dit);
     }
-    ecrire_effectifs(racine, existant.as_ref(), annees)?;
+    ecrire_effectifs(racine, existant, annees)?;
     Ok(illisibles)
 }
 
 /// L'EFFECTIF QUE LA COMPAGNIE DIT POUR L'ANNEE `an` (l'effectif annuel moyen de l'annee civile, L. 130-1, I, CSS ;
 /// `atelier/reference/sources/code-de-la-securite-sociale/LISEZ-MOI.md`, « L'effectif au sens de la sécurité sociale ») :
 /// une compagnie venue d'un autre logiciel n'a pas les 118 de ses annees passees. `Ok(false)` : un 118 de cette annee
-/// est deja la, et c'est lui qui vaut ; rien n'est ecrit.
-pub fn poser_effectif(racine: &Path, an: Annee, valeur: Effectif, le: Jour) -> R<bool> {
-    let existant = effectifs_lus(racine)?;
+/// est deja la, et c'est lui qui vaut ; rien n'est ecrit. `existant` : le fichier tel qu'il est.
+pub fn poser_effectif(racine: &Path, existant: Option<&FichierEffectifs>, an: Annee, valeur: Effectif, le: Jour) -> R<bool> {
     let mut annees: BTreeMap<_, _> = existant.iter().flat_map(|f| f.annees.iter()).map(|(an, c)| (*an, c.clone())).collect();
     let codes = annees.entry(an).or_default();
     if codes.get(&TypeDeParametreNeores::EffectifMoyen).is_some_and(|a| a.dit_le.is_none()) {
         return Ok(false);
     }
     codes.insert(TypeDeParametreNeores::EffectifMoyen, EffectifEcrit { valeur, calcule_le: None, source: None, dit_le: Some(le) });
-    ecrire_effectifs(racine, existant.as_ref(), annees)?;
+    ecrire_effectifs(racine, existant, annees)?;
     Ok(true)
 }

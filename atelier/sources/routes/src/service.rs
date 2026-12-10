@@ -1,5 +1,6 @@
 //! `moteur route` : la demande sur l'entree standard, la reponse de l'enveloppe des routes (`routes::enveloppe::Reponse`)
-//! en une ligne de JSON sur la sortie standard (`--texte` : ses phrases) ; un refus sort en code 1. Et ce dont les routes
+//! en une ligne de JSON sur la sortie standard (`--texte` : ses phrases ; `--chrono` : le geste mesure, sur la sortie
+//! d'erreur) ; un refus sort en code 1. Et ce dont les routes
 //! ont besoin pour lire la compagnie (`contexte`).
 
 use std::io::Read;
@@ -33,7 +34,7 @@ fn options(args: &[&Argument]) -> Option<R<Options>> {
     Some(Ok(o))
 }
 
-/// La compagnie d'une commande : `--racine` (toujours pose par la fenetre et la file des etats), sinon, a la ligne de
+/// La compagnie d'une commande : `--racine` (toujours pose par la fenetre), sinon, a la ligne de
 /// commande seulement, `PUPPETPAIE_DONNEES` (`moteur route` lance a la main ou par un test).
 pub(crate) fn racine_de(o: &Options) -> PathBuf {
     match (&o.racine, std::env::var("PUPPETPAIE_DONNEES")) {
@@ -56,11 +57,11 @@ pub(crate) fn contexte(o: &Options) -> R<Contexte> {
     if compagnie::installation::en_reprise(&racine) {
         return Err(socle::echec::erreur(socle::echec::Classe::Refuse, "Cette compagnie est en cours de reprise : finir ou abandonner la reprise d'abord."));
     }
-    Contexte::nouveau(&racine, o.date)
+    mur::contexte(&racine, o.date)
 }
 
-/// LA COMPAGNIE QU'OUVRE LA ROUTE `route` (servie par la porte, `servir`, ou par l'etat garde de la fenetre,
-/// `etat_garde`) : ce que ses fiches portent et ne lisent pas part chez l'editeur, une fois par chose (`non_lus`) ; puis le
+/// LA COMPAGNIE QU'OUVRE LA ROUTE `route` (servie par la porte, `servir`, ou pour le tableau de
+/// l'administrateur, `etat_garde::tableau`) : ce que ses fiches portent et ne lisent pas part chez l'editeur, une fois par chose (`non_lus`) ; puis le
 /// barrage d'une valeur a saisir de nouveau (`redire::barrage`) : une route que sa fiche ne dit pas servie refuse.
 pub(crate) fn contexte_de_la_route(o: &Options, route: crate::catalogue::Route) -> R<Contexte> {
     let ctx = contexte(o)?;
@@ -69,7 +70,9 @@ pub(crate) fn contexte_de_la_route(o: &Options, route: crate::catalogue::Route) 
     Ok(ctx)
 }
 
-/// `moteur route [--racine R] [--date D] [--texte]` : la demande sur l'entree standard. `None` : usage.
+/// `moteur route [--racine R] [--date D] [--texte] [--chrono]` : la demande sur l'entree standard. `None` : usage.
+/// `--chrono` ecrit en plus, sur la sortie d'erreur, la duree du geste, de ses etapes et ses compteurs
+/// (`socle::compteurs`) ; la reponse ne change pas.
 ///
 /// UN ACTE REEL PAR `moteur route` : la demande du mot de passe du logiciel est celle du moteur (`demande::Reel` : sa
 /// fenetre, sinon le terminal de l'humain, sans echo, sinon un refus). L'entree standard est celle d'un programme (un LLM,
@@ -79,7 +82,8 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
         return None;
     }
     let texte_seul = args.iter().any(|a| a.texte() == "--texte");
-    let args: Vec<&Argument> = args.iter().filter(|a| a.texte() != "--texte").collect();
+    let chrono = args.iter().any(|a| a.texte() == "--chrono");
+    let args: Vec<&Argument> = args.iter().filter(|a| !matches!(a.texte(), "--texte" | "--chrono")).collect();
     // Les referentiels : ceux de l'installation du programme, comme pour toute autre entree ; un dossier du code qui ne se
     // trouve pas refuse la route.
     let lues = options(&args)?
@@ -112,6 +116,8 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
         Ok(_) => crate::commande_et_route(&o, entree.trim_start_matches('\u{feff}')),
         Err(e) => (None, Reponse::refusee(Refus::nouveau(Classe::DemandeIllisible, format!("L'entrée standard ne se lit pas : {}.", e)))),
     };
+    // LE GESTE DE LA ROUTE, MESURE (`--chrono`) : ses compteurs, lus avant toute autre route du processus.
+    let compteurs = socle::compteurs::du_dernier_geste();
     // LE MESSAGE AU DEVELOPPEUR PART AUSSITOT, comme la fenetre le fait partir en fond (`interface::api`) : le processus
     // attend son depart, sans changer ce que la route a rendu. Ce qui ne part pas attend sa ligne, la veille suivante
     // reessaie, et le refus se note, comme dans la fenetre (`interface::api::signalements_en_fond`).
@@ -120,6 +126,7 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
             compagnie::diagnostic::noter_moteur(&format!("Les messages au développeur ne partent pas : {}", x.phrase));
         }
     }
+    let ecrite = std::time::Instant::now();
     if texte_seul {
         // Une demande sans route lisible : son texte ne nomme aucune route.
         const SANS_ROUTE: &str = "";
@@ -129,6 +136,10 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
         }));
     } else {
         dire!("{}", reponse.en_json());
+    }
+    // Sur la sortie d'ERREUR : la reponse, sur la sortie standard, ne change pas.
+    if chrono {
+        eprintln!("{}\n  reponse ecrite : {} ms", compteurs.en_lignes(), socle::temps::ecrit::millisecondes_dites(ecrite.elapsed()));
     }
     // UN REFUS SORT EN 1 (la reponse reste la meme) : qui se fie au code de sortie ne croit pas le geste fait. 2 : la
     // commande elle-meme est mal dite (`usage`).

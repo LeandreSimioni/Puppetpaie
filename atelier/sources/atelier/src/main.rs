@@ -6,10 +6,10 @@
 fn usage() -> std::process::ExitCode {
     eprintln!(
         "usage : moteur-atelier [--dev] COMMANDE [options]   (la ligne de commande du produit et de l'atelier : moteur-atelier aide)\n\
-         \x20       moteur-atelier route [--racine R] [--date D]   (route et charge en JSON sur l entree standard : les routes de l interface)\n\
+         \x20       moteur-atelier route [--racine R] [--date D] [--texte] [--chrono]   (route et charge en JSON sur l entree standard : les routes de l interface ; --chrono : la duree du geste et ses compteurs, sur la sortie d erreur)\n\
          \x20       moteur-atelier routes [NOM] [--avance] [--json]   (le catalogue des routes, et la fiche d une route)\n\
          \x20       moteur-atelier pdf ...   (la ligne de commande de la fabrique : moteur-atelier pdf --aide)\n\
-         \x20       moteur-atelier scenario ...   (les scenarios du banc d'essai : rejouer, verifier un banc, elaguer)\n\
+         \x20       moteur-atelier scenario ...   (les scenarios du banc d'essai : rejouer, verifier un banc, elaguer, livrer, comparer deux installations)\n\
          \x20       moteur-atelier guet [--seuil N] [--commits] [--transcript F]   (la veille du contexte d'un sous-agent)\n\
          \x20       moteur-atelier verifier-avant-commit [--indexes]   (le garde avant commit : rien de reel dans ce que git emporterait)\n\
          \x20       moteur-atelier empreintes   (l'empreinte de chaque texte depose, dans le LISEZ-MOI de son dossier)\n\

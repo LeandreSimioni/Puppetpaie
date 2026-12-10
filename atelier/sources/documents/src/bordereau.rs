@@ -36,15 +36,11 @@
 
 use droit::organismes::{CodeCtp, FormatDeCtp, QualifiantDAssiette};
 use socle::date::Jour;
-use socle::fichiers::{dossier_du_code, signature};
 use socle::grandeurs::{Montant, Taux};
 use socle::echec::{refus, R};
 use socle::texte::euros;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
-
-const NOM_TABLE: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur("urssaf-codes-types-personnel.csv");
+use std::sync::{Arc, OnceLock};
 
 /// Une ligne 23, en donnee : ce que la DSN ecrit en 001 a 005. `assiette`
 /// (formats A, C, D, E, K, Z) ou `montant` (format F), jamais les deux.
@@ -168,13 +164,11 @@ fn enregistrements(texte: &str) -> Vec<Vec<String>> {
 }
 
 /// Code -> lignes de la table.
-fn lire(chemin: &Path) -> R<Table> {
-    let octets = std::fs::read(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
-    let texte = String::from_utf8(octets).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
+fn lire(texte: &str) -> R<Table> {
     // Le BOM d'un fichier enregistre par un tableur n'est pas une donnee.
     let texte = match texte.strip_prefix('\u{feff}') {
-        Some(t) => t,
-        None => texte.as_str(),
+        Some(sans_bom) => sans_bom,
+        None => texte,
     };
     let fautive = |detail: &str| socle::echec::a_la_cle("La table des cotisations livrée avec le logiciel ne se lit pas : le signaler au développeur.", "colonne", detail);
     let mut recs = enregistrements(texte).into_iter();
@@ -205,25 +199,10 @@ fn lire(chemin: &Path) -> R<Table> {
     Ok(table)
 }
 
-/// La table, lue une fois tant que le fichier ne change pas.
+/// La table, donnee livree rangée dans le programme, lue une fois par processus.
 fn table() -> R<Arc<Table>> {
-    type Cache = Mutex<HashMap<PathBuf, ((u128, u64), Arc<Table>)>>;
-    static CACHE: OnceLock<Cache> = OnceLock::new();
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    let chemin = dossier_du_code().join(NOM_TABLE);
-    let sig = signature(&chemin)?;
-    if let Some(s) = sig {
-        if let Some((vue, t)) = cache.lock().unwrap().get(&chemin) {
-            if *vue == s {
-                return Ok(t.clone());
-            }
-        }
-    }
-    let t = Arc::new(lire(&chemin)?);
-    if let Some(s) = sig {
-        cache.lock().unwrap().insert(chemin, (s, t.clone()));
-    }
-    Ok(t)
+    static CACHE: OnceLock<Arc<Table>> = OnceLock::new();
+    socle::forme::livree_en_texte(&CACHE, include_str!("../../../../logiciel/donnees/urssaf-codes-types-personnel.csv"), lire)
 }
 
 /// La ligne de la table en vigueur ce jour-la pour ce CTP : la date d'effet la

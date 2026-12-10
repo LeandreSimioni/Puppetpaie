@@ -159,7 +159,7 @@ fn un_engagement_non_actif_fait_annuler_ce_qui_a_ete_declare_pour_lui() {
     outils::reussi(&outils::route(&racine, "retirer-engagement", charge, "2026-12-16"));
     assert_eq!(dsn_de_decembre(), ["a_faire"], "la DSN de decembre porte la correction de novembre");
 
-    let ctx = |j: socle::date::Jour| droit::contexte::Contexte::nouveau(&racine, Some(j)).unwrap();
+    let ctx = |j: socle::date::Jour| mur::contexte(&racine, Some(j)).unwrap();
     let na = engagement::etats::non_actifs_du_mois(&ctx(le_jour("2026-12-16")), novembre()).unwrap().pop().expect("l'engagement non actif");
     let a_refaire = na.a_refaire(&envois::journal::lu(&racine).map(|j| j.departs).unwrap());
     assert!(a_refaire.iter().any(|a| matches!(a, ARefaire::Dsn { mois, .. } if mois.to_string() == "2026-11")), "{:?}", a_refaire);
@@ -187,7 +187,7 @@ fn un_engagement_non_actif_fait_annuler_ce_qui_a_ete_declare_pour_lui() {
     envois::journal::noter(&racine, envois::journal::Ligne::Dsn(e), Some(std::path::Path::new("DSN_Decembre2026.dsn")), date).unwrap();
     let a_refaire = na.a_refaire(&envois::journal::lu(&racine).map(|j| j.departs).unwrap());
     assert!(!a_refaire.iter().any(|a| matches!(a, ARefaire::Dsn { .. })), "{:?}", a_refaire);
-    assert!(declarations::produire_regularisations::regularisations_pour(&ctx(le_jour("2027-01-20")), le_mois("2027-01"), &envois::journal::lu(&racine).map(|j| j.departs).unwrap()).unwrap().is_empty());
+    assert!(declarations::produire_regularisations::regularisations_pour(&ctx(le_jour("2027-01-20")), &engagement::variables::variables_de_la_compagnie(&mur::lu(&racine).unwrap()), le_mois("2027-01"), &envois::journal::lu(&racine).map(|j| j.departs).unwrap()).unwrap().is_empty());
 }
 
 /// UN ENGAGEMENT AJOUTE A UN MOIS DEJA DECLARE A UN SEUL BULLETIN ET UN SEUL PAIEMENT. Aux Treteaux, apres la veille de
@@ -295,12 +295,12 @@ fn les_organismes_de_la_fictive_rendent_le_taux_du_pas_et_le_refus_annonces() {
     };
     let relever = || {
         socle::temps::pendant(fin, || {
-            let ctx = droit::contexte::Contexte::nouveau(&racine, None).unwrap();
+            let ctx = mur::contexte(&racine, None).unwrap();
             let (_, dit) = routes::gestes::releve::rattacher_simulation(&ctx).unwrap();
             assert!(dit.incidents.is_empty(), "{:?}", dit.incidents);
         })
     };
-    let ctx = droit::contexte::Contexte::nouveau(&racine, None).unwrap();
+    let ctx = mur::contexte(&racine, None).unwrap();
     let (salarie, fiche) = ctx.salaries.iter().next().map(|(c, f)| (c.clone(), f.clone())).unwrap();
     assert!(fiche.nir.is_some(),"la fiche de la comedienne porte son NIR");
 
@@ -346,15 +346,16 @@ fn les_organismes_de_la_fictive_rendent_le_taux_du_pas_et_le_refus_annonces() {
     assert_eq!(de_novembre(), avant + 2, "une DSN acceptee ne repart pas");
 }
 
-/// LA DEMANDE DE TAUX D'UNE EMBAUCHE PART, ET SA REPONSE FAIT L'ENGAGEMENT (le parcours du joueur L8, sa compagnie du Fil
-/// de Fer, mars 2026). Deux comediennes des Treteaux, FULLER et une seconde, sans taux, engagees les 20 et 21/11 ; leur
-/// DPAE est deposee en test le 16/11. Le 17/11, un taux arrive pour FULLER : son engagement valide se refait de lui-meme
-/// (son calcul depend du taux de son salarie au jour du versement, `droit::pas::taux_dgfip`), sans geste. Le 20/11,
-/// l'horloge depose la DPAE en reel : la seconde, seule sans taux, voit sa demande partir et sa reponse revenir ; FULLER,
-/// qui a le sien, n'en a pas (une demande, une fois, pour qui en a besoin). La DSN de novembre les declare toutes deux au
-/// taux transmis par la DGFiP (type 01).
+/// LA DEMANDE DE TAUX D'UNE EMBAUCHE PART, ET SA REPONSE VAUT POUR LA PAIE VERSEE APRES (le parcours du joueur L8, sa
+/// compagnie du Fil de Fer, mars 2026). Deux comediennes des Treteaux, FULLER et une seconde, sans taux, engagees les 20
+/// et 21/11 ; leur DPAE est deposee en test le 16/11, leurs engagements valides au taux de la grille (type 13). Le 17/11,
+/// un taux arrive pour FULLER : sa paie validee est ecrite, elle ne change pas sans geste. Le 20/11, l'horloge depose la
+/// DPAE en reel : la seconde, seule sans taux, voit sa demande partir et sa reponse revenir dans sa fiche ; FULLER, qui a
+/// le sien, n'en a pas (une demande, une fois, pour qui en a besoin). Sa reponse rouvre sa paie de novembre, versee apres
+/// elle : la retenue se fait « lors du paiement » (CGI, art. 1671, 1), la grille « à défaut de taux transmis » (art. 1671, 2).
+/// La DSN de novembre declare les paies telles qu'elles sont ecrites : FULLER a la grille, la seconde a son taux.
 #[test]
-fn la_demande_de_taux_d_une_embauche_part_et_sa_reponse_fait_l_engagement() {
+fn la_demande_de_taux_d_une_embauche_part_et_sa_reponse_vaut_pour_la_paie_versee_apres() {
     let d = outils::dossier_de_test("rejeu", "demande_de_taux");
     let sc = d.join("scenario");
     std::fs::create_dir_all(&sc).unwrap();
@@ -374,7 +375,7 @@ fn la_demande_de_taux_d_une_embauche_part_et_sa_reponse_fait_l_engagement() {
     }
     fiches["DUNCAN"] = seconde;
     outils::ecrire(&racine, "config/salaries.json", &fiches);
-    let vue = socle::ecriture::en_valeur(&engagement::stock::vue_du_mois(&racine, novembre()).unwrap().unwrap());
+    let vue = socle::ecriture::en_valeur(&outils::stock(&racine).vue_du_mois(novembre()).unwrap().unwrap());
     let mut carte = vue["engagements"][0].clone();
     carte["salarie"] = json!("DUNCAN");
     for k in ["numero", "numero_pour", "valide"] {
@@ -388,12 +389,12 @@ fn la_demande_de_taux_d_une_embauche_part_et_sa_reponse_fait_l_engagement() {
 
     let type_ecrit = |s: &str| -> Value { outils::paie_ecrite(&racine, "2026-11", s, None)["pas"]["type"].clone() };
     assert_eq!(type_ecrit("FULLER"), json!("13"), "sans taux recu, la grille");
-    // Le taux de FULLER arrive le 17/11 dans sa fiche ; lire le mois suffit a refaire son engagement.
+    // Le taux de FULLER arrive le 17/11 dans sa fiche ; lire le mois ne refait pas son engagement valide.
     let mut fiches = outils::lire(&racine, "config/salaries.json");
     fiches["FULLER"]["taux_pas"] = json!([{"valeur": null}, {"depuis": "2026-11-17", "valeur": {"taux": "4.30", "type": "01", "identifiant": "190151266", "mis_a_disposition": "20261117100000"}}]);
     outils::ecrire(&racine, "config/salaries.json", &fiches);
     outils::reussi(&outils::route(&racine, "apercu", json!({"mois": "2026-11", "modifications": []}), "2026-11-17"));
-    assert_eq!(type_ecrit("FULLER"), json!("01"), "le taux arrive refait l'engagement");
+    assert_eq!(type_ecrit("FULLER"), json!("13"), "la paie validee ne change pas sans geste");
 
     for j in [le_jour("2026-11-20"), le_jour("2026-12-16")] {
         socle::temps::pendant(instant_naif(j, "09:00"), || routes::horloge::rattraper(&racine, Some(j), true)).unwrap();
@@ -407,7 +408,7 @@ fn la_demande_de_taux_d_une_embauche_part_et_sa_reponse_fait_l_engagement() {
     assert!(fiches["DUNCAN"]["taux_pas"].as_array().is_some_and(|l| l.iter().any(|e| e["valeur"]["type"] == json!("01"))), "la reponse est dans sa fiche : {}", fiches["DUNCAN"]);
     let dsn = String::from_utf8_lossy(&std::fs::read(racine.join("sorties/2026-11/DSN_Novembre2026.dsn")).unwrap()).into_owned();
     let types: Vec<&str> = dsn.lines().filter_map(|l| l.strip_prefix("S21.G00.50.007,")).collect();
-    assert_eq!(types, ["'01'", "'01'"], "la DSN de novembre declare les deux au taux transmis");
+    assert_eq!(types, ["'13'", "'01'"], "la DSN de novembre declare les paies telles qu'elles sont ecrites");
 }
 
 /// LE COMPTE RENDU D'UNE DSN NE REFAIT PAS LA PAIE QU'ELLE DECLARE (le parcours du joueur L9, sa compagnie du Fil de Fer,
@@ -429,7 +430,7 @@ fn le_compte_rendu_d_une_dsn_ne_refait_pas_la_paie_qu_elle_declare() {
     let mut fiches = outils::lire(&racine, "config/salaries.json");
     fiches["FULLER"]["taux_pas"] = json!([{"valeur": null}, {"depuis": "2026-11-17", "valeur": {"taux": "4.30", "type": "01", "identifiant": "190151266", "mis_a_disposition": "20261117100000"}}]);
     outils::ecrire(&racine, "config/salaries.json", &fiches);
-    let vue = socle::ecriture::en_valeur(&engagement::stock::vue_du_mois(&racine, novembre()).unwrap().unwrap());
+    let vue = socle::ecriture::en_valeur(&outils::stock(&racine).vue_du_mois(novembre()).unwrap().unwrap());
     let mut carte = vue["engagements"][0].clone();
     carte["date_paiement"] = json!("2026-12-20");
     for k in ["numero_pour", "valide"] {
@@ -489,9 +490,12 @@ fn la_fictive_tient_son_annee_et_se_livre(nom: &str, decembre: usize, dpae: &[&s
     // ne s'ecarte de ce qu'il calcule de sa saisie. Leurs bulletins disent ce que le moteur calcule
     // (`moteur-atelier remplir-bulletins`) : un ecart ici est une regression du calcul. Le taux AT/MP de 2025 est celui
     // que la DSN de decembre reprise declare (S21.G00.40.043), pose au 1er janvier par l'import : l'AT/MP se compare aussi.
-    let importes = engagement::importe::tous(&racine).unwrap();
+    let lu = mur::lu(&racine).unwrap();
+    let importes = engagement::importe::tous(&lu).unwrap();
     let paies_importees: usize = importes.iter().map(|i| i.paies().len()).sum();
-    let comparaisons: Vec<engagement::ecarts::Comparaison> = importes.iter().flat_map(|i| engagement::ecarts::comparer(&racine, i, &|_| false)).collect();
+    let compagnie = engagement::variables::variables_de_la_compagnie(&lu);
+    let lue = mur::contexte(&racine, None).unwrap();
+    let comparaisons: Vec<engagement::ecarts::Comparaison> = importes.iter().flat_map(|i| engagement::ecarts::comparer(&lue.lu, lue.aujourdhui, &compagnie, i, &|_| false)).collect();
     assert!(paies_importees > 0 && comparaisons.len() == paies_importees, "{} paie(s) importee(s), {} comparee(s)", paies_importees, comparaisons.len());
     let de_la_compagnie = Some(engagement::ecarts::OrigineDuTauxAtmp::Compagnie);
     let ecartees: Vec<String> = comparaisons
@@ -516,7 +520,7 @@ fn la_fictive_tient_son_annee_et_se_livre(nom: &str, decembre: usize, dpae: &[&s
         ecrites.extend(m["paies"].as_array().unwrap().iter().map(|p| (m["mois"].as_str().unwrap().to_string(), p.clone())));
     }
     // Un mois que traverse un CDI sans carte neuve (aout) n'a pas de fichier : ses paies sont sous le mois du CDI.
-    for mois in engagement::stock::mois_saisis(&racine).unwrap().into_iter().filter(|m| racine.join(format!("engagements/{}.json", m)).exists()) {
+    for mois in outils::stock(&racine).mois_saisis(socle::mois::Mois::du_jour(&droit::contexte::aujourdhui().unwrap())).unwrap().into_iter().filter(|m| racine.join(format!("engagements/{}.json", m)).exists()) {
         let m = outils::lire(&racine, &format!("engagements/{}.json", mois));
         let v: Vec<Value> = m["engagements"].as_array().unwrap().iter().flat_map(|e| {
             ecrites.iter().filter(move |(_, p)| p["salarie"] == e["saisie"]["carte"]["salarie"] && p["numero"] == e["saisie"]["carte"]["numero"] && !e["valide"].is_null()).map(move |(pm, p)| {
@@ -706,8 +710,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
         let i = bloc.iter().position(|(k, v)| k == type_ && v == code).unwrap_or_else(|| panic!("aucun {} {} dans {:?}", type_, code, bloc));
         en_texte(&bloc[i..].iter().find(|(k, _)| k == rubrique).unwrap().1).unwrap()
     };
-    let bareme: Value = serde_json::from_slice(&std::fs::read(outils::code_livre().join("baremes/2026.json")).unwrap()).unwrap();
-    let abattement: Coefficient = en_texte(&bareme["abattement_csg"].to_string()).unwrap();
+    let abattement: Coefficient = droit::contexte::socle_livre_au(&le_mois("2026-02").premier_jour()).unwrap().unwrap().abattement_csg;
     let base_78 = |code: &str| apres("S21.G00.78.001", code, "S21.G00.78.004");
     let assiette = (base_78("04") + base_78("03") * (Coefficient::UN - abattement)).au_centime();
     let base_91 = bloc.iter().skip_while(|(k, v)| !(k == "S21.G00.78.001" && v == "03")).skip(1).take_while(|(k, _)| k != "S21.G00.78.001").any(|(k, v)| k == "S21.G00.79.001" && v == "91");

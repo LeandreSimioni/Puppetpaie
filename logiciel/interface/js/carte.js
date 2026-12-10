@@ -198,7 +198,7 @@ function caseDeLaCarte(div, d, choix) {
     const dite = ceQueDitLaRoute(div);
     const ajout = dite && dite.ajouter_une_ligne;
     return `<div class="case case-lignes" data-cle="${d.cle}">
-      ${lignesDePaie(v || [], lignesChoixDe(div), { choix: choixDesLignes(div, v || []), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
+      ${lignesDePaie(v || [], lignesChoixDe(div), { poignees: true, choix: choixDesLignes(div, v || []), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
         bulles: bullesDeLaCarte(div), aides: div._paie && div._paie.aides_de_ligne ? div._paie.aides_de_ligne : [],
         ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
         parJour: joursOuverts(div) })}
@@ -213,8 +213,8 @@ function caseDeLaCarte(div, d, choix) {
 
 /** Ce que la route `convention-du-metier` a rendu, par mois, par carte, par métier, par salarié et par modifications en cours, sous le code de chaque
  *  rubrique : elle ne s'appelle qu'une fois pour eux, jamais à chaque frappe. `null` : sa réponse est attendue. Il
- *  s'oublie quand un mois se lit, au retour sur Engagements et après chaque écriture d'une carte (`oublierLesBulles`) :
- *  la convention, l'annexe ou les représentations du salarié dans le mois ont pu changer. */
+ *  s'oublie quand un mois se lit, au retour sur Engagements, et quand un engagement se valide ou se modifie (`oublierLesBulles`) :
+ *  le palier des cartes de son salarié a pu changer. Une touche sur une carte ne la redemande pas. */
 const CONVENTION_DU_METIER = new Map();
 
 /** Oublie ce que la route a rendu : la carte qui se redessine la redemande. */
@@ -373,6 +373,7 @@ function dessinerLaCarte(div) {
       changer(div, [{ case: bloc.dataset.cle, valeur: lignes }]);
     };
   });
+  brancherLesPoignees(div);
   // La croix d'un jour sous « par jour » : le jour quitte sa ligne, avec sa quantité et son lieu, et les lignes partent à
   // la route (`LignePaie::jours_tenus`).
   div.querySelectorAll(".retirer-jour").forEach((b) => {
@@ -459,8 +460,6 @@ async function changer(div, changements) {
     return;
   }
   div.dataset.engagement = JSON.stringify(r.engagement);
-  // Les représentations du salarié dans le mois ont pu changer : son aide se redemande.
-  oublierLesBulles();
   div._proposee = null;
   div._carte = r.brouillon;
   // Quand l'écriture a fait naître sa première ligne, la route rend ce que la carte montre (`ouvertes`) : il vaut
@@ -478,7 +477,10 @@ async function changer(div, changements) {
   // La note est celle de la route (`enregistre_dit`), l'heure ou que rien n'a changé.
   noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
   redessinerSousLeCurseur(div);
-  await apresUneEcriture(mois);
+  // Le mois tel que la route l'a écrit (`apercu`) : le net de la carte et les nombres du mois se montrent de sa réponse.
+  // Un brouillon ne touche rien autour de lui : les étapes, l'état des engagements, les imprévus et l'historique se
+  // relisent à la validation, ou quand le mois s'affiche.
+  await calculerApercu(r.apercu, true);
 }
 
 /** UNE CARTE CHANGÉE SE REDESSINE. Le curseur dans une case de texte de la carte (qu'on tape, qu'on colle) : elle ne se
@@ -523,15 +525,16 @@ async function relireLEtat() {
  *  bulles et ses « par jour ». `refermer` : un engagement validé qu'on vient de modifier s'y montre fermé, comme au même
  *  mois (`chargerMois(mois, true)`). Elle vient d'être écrite : quitter le mois ne demande rien. */
 async function suivreLaCarte(div, r, refermer = false) {
-  const ouverte = { modif: !!div._modif, fin: div._finOuverte, avance: div._avance, bulles: div._bulles, parJour: div._parJour };
+  const modif = !!div._modif;
+  const ouverte = commeElleEtaitOuverte(div);
   fermerLesCalendriers();
   await chargerMois(r.mois);
   if (MOIS_AFFICHE !== r.mois) return;
   const id = JSON.stringify(r.engagement);
   const la = [...document.querySelectorAll("#engagements .engagement")].find((d) => d.dataset.engagement === id);
   if (!la) return;
-  Object.assign(la, { _finOuverte: ouverte.fin, _avance: ouverte.avance, _bulles: ouverte.bulles, _parJour: ouverte.parJour });
-  if (ouverte.modif && !refermer) ouvrirEnModification(la);
+  Object.assign(la, ouverte);
+  if (modif && !refermer) ouvrirEnModification(la);
   else dessinerCarte(la);
   la.scrollIntoView({ block: "center" });
 }
@@ -611,10 +614,12 @@ function peindreLesMontants(div) {
  *  ne retient rien en cours : la carte se redessine. */
 const onYTape = (div) => div.contains(document.activeElement) && document.activeElement.type !== "checkbox";
 
-/** Ce que l'aperçu rend pour chaque carte : la paie de son identité (une carte jamais écrite n'en a pas). */
-function poserLesPaies(a) {
+/** Ce que l'aperçu rend pour chaque carte : la paie de son identité (une carte jamais écrite n'en a pas). `seule` : la
+ *  réponse d'une écriture, qui ne rend que la carte écrite ; les autres n'ont pas changé et restent telles qu'elles sont. */
+function poserLesPaies(a, seule = false) {
   document.querySelectorAll("#engagements .engagement").forEach((div) => {
     const p = div.dataset.engagement ? a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement) : null;
+    if (seule && !p) return;
     const avant = div._paie;
     div._paie = p || null;
     // Sa paie rendue, ce que la route disait de ses cases avant elle (`ouvertes`) ne vaut plus : la carte se redessine.
@@ -778,8 +783,7 @@ function dessinerLaLigne(div) {
   const ligne = div._ligne, p = div._paie;
   const q = p ? p.quand : null;
   const pourquoi = [pourQuoi(ligne), p && p.paye_dit, ligne.repris_dit].filter(Boolean).join(" · ");
-  // Le recalcul (« Recalculé le 24/11/2026 : taux de PAS reçu. ») se lit au survol, avec le reste du détail (ticket 642).
-  const detail = [p && p.bulletin_dit, ligne.numero_dit, ligne.validee_dit, ligne.recalcul].filter(Boolean).join(" · ");
+  const detail = [p && p.bulletin_dit, ligne.numero_dit, ligne.validee_dit].filter(Boolean).join(" · ");
   div.innerHTML = `
     <div class="e-resume">
       <div class="carte-quand"${q ? ` title="${echapper(q.titre)}"` : ""}>
@@ -824,7 +828,7 @@ function peindreLesEtats(div) {
     b.textContent = "\u2014";
     b.title = g.reduire.libelle;
     b.setAttribute("aria-label", g.reduire.libelle);
-    b.onclick = (ev) => { ev.preventDefault(); annulerLaCarte(g.reduire); };
+    b.onclick = (ev) => { ev.preventDefault(); annulerLaCarte(div, g.reduire); };
     div.prepend(b);
   }
   const gestes = g
@@ -842,8 +846,8 @@ function peindreLesEtats(div) {
   const sur = (s, f) => { const b = cible.querySelector(s); if (b) b.onclick = (ev) => { ev.preventDefault(); f(ev); }; };
   sur(".v-valider", () => validerLaCarte(g.valider));
   sur(".v-modifier", () => modifierLaCarte(div, g.modifier));
-  sur(".v-annuler", () => annulerLaCarte(annuler));
-  sur(".retirer-engagement", () => retirerLaCarte(g.retirer));
+  sur(".v-annuler", () => annulerLaCarte(div, annuler));
+  sur(".retirer-engagement", () => retirerLaCarte(div, g.retirer));
   sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, { div }); });
   sur(".carte-versions", (ev) => { ev.stopPropagation(); boiteFrise(ligne); });
   cible.querySelectorAll(".v-pieces").forEach((b) => { b.onclick = () => boitePieces(ligne, b.dataset.acte); });
@@ -878,19 +882,22 @@ async function validerLaCarte(geste) {
     // Une carte validée compte au palier des autres cartes de son salarié : leur aide se redemande.
     oublierLesBulles();
     await chargerMois(mois, true);
+    // Validée, elle compte dans l'historique des mois.
+    relireLEtat();
   } catch (e) { dire(e, "erreur"); }
 }
 
-/** « Annuler » (`geste`), et « Retirer cet engagement » d'une carte neuve jamais écrite : rien ne s'écrit ; l'action
- *  rendue relit le mois (la route `saisie` sur son mois), ce que fait la lecture du mois (`chargerMois`) : la carte
- *  ouverte se referme en sa ligne, la carte neuve n'y est plus. */
-async function annulerLaCarte(geste) {
+/** « Annuler » (`geste`, de la carte `div`), et « Retirer cet engagement » d'une carte neuve jamais écrite : rien ne
+ *  s'écrit ; ce qu'on y avait changé est jeté ; l'action rendue relit le mois (la route `saisie` sur son mois), ce que
+ *  fait la lecture du mois (`chargerMois`) : la carte ouverte se referme en sa ligne, la carte neuve n'y est plus. */
+async function annulerLaCarte(div, geste) {
+  oublierLesChangements(div);
   try { await chargerMois(geste.charge.mois, true); } catch (e) { dire(e, "erreur"); }
 }
 
-/** « Retirer cet engagement » (`geste`) : la route décide (rien de parti, il s'efface ; un envoi parti, elle avertit, et
- *  la page propose de le rendre non actif). */
-async function retirerLaCarte(geste) {
+/** « Retirer cet engagement » (`geste`, de la carte `div`) : la route décide (rien de parti, il s'efface ; un envoi parti,
+ *  elle avertit, et la page propose de le rendre non actif). */
+async function retirerLaCarte(div, geste) {
   const mois = geste.charge.mois;
   const charge = geste.charge;
   try {
@@ -901,6 +908,7 @@ async function retirerLaCarte(geste) {
       r = await api(geste.route, { ...charge, confirme: true });
     }
     dire(r.phrase);
+    oublierLesChangements(div);
     await chargerMois(mois, true);
   } catch (e) { dire(e, "erreur"); }
 }
@@ -922,30 +930,34 @@ function ouvrirCarte(div) {
 /** « MODIFIER L'ENGAGEMENT » : ce qu'on a changé, case par case ; la route dit si rien n'a changé, écrit, ou rend son
  *  avertissement quand ce qui est parti le demande. Une case d'une autre fiche tapée sur la carte s'écrit d'abord dans
  *  sa fiche (`ecrireDansUneFiche`) : une fiche qui refuse arrête tout, rien de l'engagement ne s'écrit ; une fiche écrite
- *  le reste, même si l'engagement refuse ensuite. */
+ *  le reste, même si l'engagement refuse ensuite. Rend vrai quand c'est écrit (ou que rien n'avait changé). */
 async function modifierLaCarte(div, geste) {
   const mois = geste.charge.mois;
   try {
     for (const { x, valeur } of div._modifFiches || []) {
-      if (!(await ecrireDansUneFiche(x.enregistrer, { [x.case.cle]: valeur }))) return;
+      if (!(await ecrireDansUneFiche(x.enregistrer, { [x.case.cle]: valeur }))) return false;
       div._modifFiches = div._modifFiches.filter((y) => y.x !== x);
     }
     // Une carte qui n'a pas été ouverte pour être modifiée (`_modif`), ou rien de changé : le mois se relit.
-    if (!div._modif || !div._modif.length) { await chargerMois(mois, true); return; }
+    if (!div._modif || !div._modif.length) { await chargerMois(mois, true); return true; }
     const charge = { ...geste.charge, changements: div._modif, jour: null };
     let r = await api(geste.route, charge);
     while (r && r.avertissement) {
       const reponse = await boiteAvertissement(r.avertissement);
-      if (!reponse) return;
+      if (!reponse) return false;
       r = await api(geste.route, { ...charge, confirme: true, jour: reponse.jour });
     }
     if (r && r.change) dire(r.phrase);
+    // Écrite, elle n'a plus rien à garder : elle se referme, les autres cartes modifiées restent ouvertes
+    // (`poserLesCartes`).
+    oublierLesChangements(div);
     // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
-    if (r && r.mois !== mois) { await suivreLaCarte(div, r, true); return; }
+    if (r && r.mois !== mois) { await suivreLaCarte(div, r, true); return true; }
     // L'engagement modifié change le palier des autres cartes de son salarié : leur aide se redemande.
     oublierLesBulles();
     await chargerMois(mois, true);
-  } catch (e) { dire(e, "erreur"); }
+    return true;
+  } catch (e) { dire(e, "erreur"); return false; }
 }
 
 /** Les engagements validés ouverts et changés, pas encore écrits : l'aperçu les calcule (`modifications`). */
@@ -1040,15 +1052,74 @@ function pourQuoi(ligne) {
 
 /* ------------------------------------------------ les cartes du mois */
 
-/** Les cartes du mois lu (`saisie`) : une par engagement, sa carte et son identité. */
-function poserLesCartes(r) {
+/** Une carte d'un engagement validé, ouverte, où l'on a changé une case sans l'écrire. */
+function carteModifiee(div) {
+  return !!(div.dataset.engagement && div._modif && (div._modif.length || (div._modifFiches && div._modifFiches.length)));
+}
+
+/** Une carte écrite, annulée ou retirée ne garde rien de ce qu'on y avait changé. */
+function oublierLesChangements(div) {
+  div._modif = null;
+  div._modifFiches = [];
+}
+
+/** UNE CARTE VALIDÉE, OUVERTE ET MODIFIÉE SANS ÊTRE ÉCRITE, SE QUITTE COMME TOUT ÉCRAN RETENU (`quitterLEcran`) : la
+ *  boîte demande (enregistrer, jeter, rester) ; celle que la route dit se revalider d'elle-même (`se_revalide_en_partant`
+ *  de la route saisie : un contrat payé au mois) passe par « Modifier l'engagement » sans rien demander, et la boîte ne
+ *  s'ouvre que s'il refuse. */
+function retenirLaCarte(div) {
+  retenirLEcran(div, {
+    change: () => carteModifiee(div),
+    seul: () => !!div._seRevalide,
+    enregistrer: () => {
+      const g = div._ligne && div._ligne.gestes;
+      return g && g.modifier ? modifierLaCarte(div, g.modifier) : false;
+    },
+    jeter: () => oublierLesChangements(div),
+  });
+}
+
+/** Comment une carte était ouverte : sa fin, « Avancé », ses bulles, ses « par jour ». Un redessin la rouvre ainsi
+ *  (`poserLesCartes`, `suivreLaCarte`). */
+function commeElleEtaitOuverte(div) {
+  return { _finOuverte: div._finOuverte, _avance: div._avance, _bulles: div._bulles, _parJour: div._parJour };
+}
+
+/** LES CARTES DU MOIS LU (`saisie`, le mois `pose`) : une par engagement, sa carte et son identité. Quand le mois que
+ *  l'écran montrait (`quitte`) se redessine, ses cartes ouvertes et modifiées s'y rouvrent telles qu'elles étaient,
+ *  l'aperçu recalculant leurs changements (`modificationsAuMoteur`), et ses cartes neuves ou copiées pas encore écrites
+ *  (`_proposee`) restent, après les autres. Quitter le mois avec une carte modifiée a demandé avant (`retenirLaCarte`) :
+ *  rien ne se garde d'un mois à l'autre. Une carte dont l'engagement n'est plus dans le mois (retiré, passé dans un autre
+ *  mois) ne se rouvre pas : ce qu'on y avait changé valait pour lui, dans ce mois. */
+function poserLesCartes(r, quitte, pose) {
   const cible = document.getElementById("engagements");
+  const gardees = new Map();
+  const neuves = [];
+  if (quitte === pose) {
+    cible.querySelectorAll(".engagement").forEach((div) => {
+      if (carteModifiee(div)) {
+        gardees.set(div.dataset.engagement, {
+          _carte: div._carte, _modif: div._modif, _modifFiches: div._modifFiches || [], ...commeElleEtaitOuverte(div),
+        });
+      } else if (!div.dataset.engagement && div._proposee) {
+        neuves.push(div);
+      }
+    });
+  }
   cible.innerHTML = "";
   r.saisie.engagements.forEach((e, i) => {
-    const div = carteDEngagement(e, r.identites[i], r.ouvertes[i]);
+    const garde = r.identites[i] ? gardees.get(JSON.stringify(r.identites[i])) : null;
+    const div = carteDEngagement(garde ? garde._carte : e, r.identites[i], r.ouvertes[i]);
     div._aCompleter = r.a_completer[i];
+    div._seRevalide = r.se_revalide_en_partant[i];
+    if (garde) {
+      Object.assign(div, garde);
+      dessinerCarte(div);
+    }
     cible.appendChild(div);
+    if (div.dataset.engagement) retenirLaCarte(div);
   });
+  neuves.forEach((div) => cible.appendChild(div));
 }
 
 /* UNE CARTE NEUVE s'ouvre telle que la route la rend (`nouvelle_carte.brouillon` de la route saisie : sa nature,
@@ -1103,3 +1174,110 @@ async function poserContratsEnCours(mois) {
     cible.appendChild(div);
   });
 }
+
+/* ------------------------------------------------ copier ou déplacer une ligne (ticket #875) */
+
+/* LA POIGNÉE D'UNE LIGNE (`lignesDePaie`, `poignees`) : glissée dans une autre carte, la ligne s'y ajoute telle quelle,
+ * ses jours et ses lieux compris ; glissée dans sa carte, elle y change de place. Ctrl+C sur la poignée la retient, et
+ * Ctrl+V la pose au bout de la carte où l'on a cliqué depuis. La carte d'arrivée l'écrit comme « + une ligne » : par
+ * son geste (`changer`), dans son seul engagement. */
+
+/** Le type des données d'une ligne qu'on glisse. */
+const LIGNE_GLISSEE = "application/x-puppetpaie-ligne";
+/** La ligne retenue par Ctrl+C, telle que sa carte la lit ; `null` : aucune. */
+let LIGNE_COPIEE = null;
+/** La ligne qu'on glisse : son bloc et son rang (le type des données ne se lit qu'au lâcher). */
+let LIGNE_PORTEE = null;
+/** La dernière carte où l'on a cliqué : Ctrl+V y pose la ligne retenue. */
+let CARTE_CLIQUEE = null;
+
+/** Le rang où une ligne lâchée en `y` (sur l'écran) s'insère dans le bloc : avant la première ligne dont le milieu est
+ *  plus bas. */
+function rangDuLacher(bloc, y) {
+  const rangees = [...bloc.querySelectorAll(".ligne-paie[data-ligne]")];
+  const k = rangees.findIndex((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+  return k < 0 ? rangees.length : k;
+}
+
+/** La marque du lâcher : un filet au-dessus de la ligne de rang `rang`, ou sous la dernière. */
+function marquerLeLacher(bloc, rang) {
+  document.querySelectorAll(".lacher-avant, .lacher-apres").forEach((x) => x.classList.remove("lacher-avant", "lacher-apres"));
+  if (rang == null) return;
+  const rangees = bloc.querySelectorAll(".ligne-paie[data-ligne]");
+  if (rang < rangees.length) rangees[rang].classList.add("lacher-avant");
+  else if (rangees.length) rangees[rangees.length - 1].classList.add("lacher-apres");
+}
+
+/** Pose la ligne `ligne` dans la carte `div`, au rang `rang` (au bout sans lui) ; venue de sa propre carte (`depuis`, son
+ *  rang), elle y change de place. */
+function poserLaLigne(div, ligne, rang, depuis = null) {
+  if (carteFermee(div)) return;
+  const bloc = div.querySelector(".case-lignes");
+  if (!bloc) return;
+  const lignes = lireLesLignes(bloc);
+  let a = rang == null ? lignes.length : rang;
+  if (depuis != null) {
+    lignes.splice(depuis, 1);
+    if (a > depuis) a -= 1;
+    if (a === depuis) return;
+    // Les bulles et « par jour » ouverts suivaient les rangs : la ligne déplacée les referme.
+    bullesOuvertes(div).clear();
+    joursOuverts(div).clear();
+  }
+  lignes.splice(a, 0, structuredClone(ligne));
+  changer(div, [{ case: bloc.dataset.cle, valeur: lignes }]);
+}
+
+/** Les poignées de la carte `div`, et son bloc de lignes qui reçoit une ligne lâchée. */
+function brancherLesPoignees(div) {
+  const bloc = div.querySelector(".case-lignes");
+  if (!bloc) return;
+  bloc.querySelectorAll(".poignee").forEach((p) => {
+    const rang = () => +p.closest(".ligne-paie").dataset.ligne;
+    p.ondragstart = (ev) => {
+      const ligne = lireLesLignes(bloc)[rang()];
+      LIGNE_PORTEE = { bloc, rang: rang() };
+      ev.dataTransfer.setData(LIGNE_GLISSEE, JSON.stringify(ligne));
+      ev.dataTransfer.effectAllowed = "copyMove";
+      ev.dataTransfer.setDragImage(p.closest(".ligne-paie"), 0, 0);
+    };
+    p.ondragend = () => { LIGNE_PORTEE = null; marquerLeLacher(bloc, null); };
+    p.onkeydown = (ev) => {
+      if (!(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== "c") return;
+      ev.preventDefault();
+      LIGNE_COPIEE = lireLesLignes(bloc)[rang()];
+      const rangee = p.closest(".ligne-paie");
+      rangee.classList.add("copiee");
+      setTimeout(() => rangee.classList.remove("copiee"), 600);
+    };
+  });
+  bloc.ondragover = (ev) => {
+    if (!ev.dataTransfer.types.includes(LIGNE_GLISSEE) || carteFermee(div)) return;
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = LIGNE_PORTEE && LIGNE_PORTEE.bloc === bloc ? "move" : "copy";
+    marquerLeLacher(bloc, rangDuLacher(bloc, ev.clientY));
+  };
+  bloc.ondragleave = (ev) => { if (!bloc.contains(ev.relatedTarget)) marquerLeLacher(bloc, null); };
+  bloc.ondrop = (ev) => {
+    const lue = ev.dataTransfer.getData(LIGNE_GLISSEE);
+    marquerLeLacher(bloc, null);
+    if (!lue || carteFermee(div)) return;
+    ev.preventDefault();
+    const depuis = LIGNE_PORTEE && LIGNE_PORTEE.bloc === bloc ? LIGNE_PORTEE.rang : null;
+    poserLaLigne(div, JSON.parse(lue), rangDuLacher(bloc, ev.clientY), depuis);
+  };
+}
+
+// La carte où l'on clique reçoit Ctrl+V ; une case où l'on tape garde son coller à elle.
+document.addEventListener("mousedown", (ev) => {
+  CARTE_CLIQUEE = ev.target.closest ? ev.target.closest(".engagement") : null;
+}, true);
+document.addEventListener("keydown", (ev) => {
+  if (!LIGNE_COPIEE || !(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== "v") return;
+  const ici = document.activeElement;
+  if (ici && (ici.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ici.tagName))) return;
+  const div = (ici && ici.closest && ici.closest(".engagement")) || CARTE_CLIQUEE;
+  if (!div || !div.isConnected) return;
+  ev.preventDefault();
+  poserLaLigne(div, LIGNE_COPIEE);
+});

@@ -11,7 +11,7 @@ include!("../../empreinte.rs");
 /// de sources a cote de lui (un binaire copie hors du depot).
 pub fn avertissement() -> Option<String> {
     let crate_ = dossier_de_la_crate()?;
-    let presentes = format!("{:016x}", empreinte_des_sources(&crate_, "../Cargo.lock", false));
+    let presentes = format!("{:016x}", empreinte_des_sources(&crate_, &[], "../Cargo.lock", false));
     let compilees = env!("ATELIER_SOURCES");
     (presentes != compilees).then(|| {
         format!(

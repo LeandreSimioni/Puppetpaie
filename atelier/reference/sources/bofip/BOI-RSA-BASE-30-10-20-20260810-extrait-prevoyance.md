@@ -6,7 +6,7 @@
 | page brute | `BOI-RSA-BASE-30-10-20-20260810.html` (même dossier, telle que servie) |
 | relevé le | 2026-10-10 (séance cloud, corrections DSN vague 1b) |
 | ce qu'on en lit | § 200 : la part patronale de prévoyance correspondant à des garanties **frais de santé** (maladie, maternité, accident) est un complément de rémunération **imposable** ; la part couvrant incapacité, invalidité, décès, dépendance est déductible sous plafond. § 230 : la déduction suppose des garanties « auxquelles le salarié est **affilié à titre obligatoire** ». |
-| où ça sert | `calcul.rs` (`reintegrations` : la part patronale `mutuelle` entre dans le net imposable, `S21.G00.50.002`) ; la note `_source` de la ligne `prevoyance` des intermittents dans `baremes/2026.json` (le Fonds collectif du spectacle pour la santé n'est pas une garantie à laquelle le salarié est affilié : pas réintégré, inférence sur un cas que le BOFiP ne nomme pas) |
+| où ça sert | `calcul.rs` (`reintegrations` : la part patronale `mutuelle` entre dans le net imposable, `S21.G00.50.002`) ; la note `_source` de la ligne `prevoyance` des intermittents dans `bareme.json` (le Fonds collectif du spectacle pour la santé n'est pas une garantie à laquelle le salarié est affilié : pas réintégré, inférence sur un cas que le BOFiP ne nomme pas) |
 
 ## Texte (transcription de la page, sans mise en forme)
 

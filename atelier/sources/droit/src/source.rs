@@ -131,7 +131,7 @@ impl CheminDepose {
 ///   texte quand il en est un (`idcc` : un avenant transcrit a part) ;
 /// - `Convention` : un article du texte d'une convention collective, celui que le logiciel envoie
 ///   (`conventions/<forme>/<IDCC>.json`, `texte_de_convention`), nomme par son identifiant a la DILA. Il n'a pas de chemin :
-///   la convention et l'article suffisent a le trouver (`texte_de_convention::servi`), et ouvrent la convention a cet
+///   la convention et l'article suffisent a le trouver (`mur::texte_servi`), et ouvrent la convention a cet
 ///   article (`lus`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum TexteCite {
@@ -358,7 +358,7 @@ impl TexteALire {
             Some((i, a)) if i == idcc => Some((a, &s.citation)),
             _ => None,
         });
-        (crate::texte_de_convention::adresse(idcc, article.map(|(a, _)| a), article.map(|(_, c)| c)), article.is_some())
+        (crate::texte_de_convention::adresse(idcc, article.map(|(a, _)| a), article.map(|(_, c)| c), None), article.is_some())
     }
 
     /// « Voir la convention » tel qu'un avis ecrit avant l'a garde : l'adresse qu'il porte (`engagement::Avis`), relue
@@ -390,7 +390,7 @@ pub fn lus<'a>(cites: impl IntoIterator<Item = (&'a Source, Option<&'a crate::fi
             Some((idcc, article)) => {
                 rang += 1;
                 let libelle = if combien == 1 { "lire dans la convention".to_string() } else { format!("lire dans la convention ({})", rang) };
-                lus.push(TexteALire { libelle, adresse: Some(crate::texte_de_convention::adresse(idcc, Some(article), Some(&s.citation))) });
+                lus.push(TexteALire { libelle, adresse: Some(crate::texte_de_convention::adresse(idcc, Some(article), Some(&s.citation), None)) });
             }
             None => lus.push(TexteALire { libelle: s.recopie(), adresse: s.legifrance.as_ref().map(crate::dila::ArticleDeLegifrance::adresse) }),
         }
@@ -404,8 +404,8 @@ pub fn lus<'a>(cites: impl IntoIterator<Item = (&'a Source, Option<&'a crate::fi
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(try_from = "FondementLu")]
 pub enum Fondement {
-    Texte(Vec<Source>),
-    Convergence { sources: Vec<Source>, raisonnement: String },
+    Texte(std::sync::Arc<[Source]>),
+    Convergence { sources: std::sync::Arc<[Source]>, raisonnement: std::sync::Arc<str> },
 }
 
 /// La forme ecrite d'un fondement, avant de savoir lequel c'est.
@@ -428,10 +428,10 @@ impl TryFrom<FondementLu> for Fondement {
     fn try_from(l: FondementLu) -> Result<Self, FauteDeSource> {
         let a_plat = l.fichier.is_some() || l.emetteur.is_some() || l.article.is_some() || l.citation.is_some() || l.legifrance.is_some() || l.idcc.is_some();
         match (l.sources, l.raisonnement) {
-            (Some(sources), Some(raisonnement)) if !a_plat => Ok(Fondement::Convergence { sources, raisonnement }),
-            (Some(sources), None) if !a_plat && !sources.is_empty() => Ok(Fondement::Texte(sources)),
+            (Some(sources), Some(raisonnement)) if !a_plat => Ok(Fondement::Convergence { sources: sources.into(), raisonnement: raisonnement.into() }),
+            (Some(sources), None) if !a_plat && !sources.is_empty() => Ok(Fondement::Texte(sources.into())),
             (None, None) => match (l.emetteur, l.citation) {
-                (Some(emetteur), Some(citation)) => Ok(Fondement::Texte(vec![Source::de(l.fichier, emetteur, l.article, citation, l.annexe, l.legifrance, l.idcc)?])),
+                (Some(emetteur), Some(citation)) => Ok(Fondement::Texte(std::sync::Arc::from([Source::de(l.fichier, emetteur, l.article, citation, l.annexe, l.legifrance, l.idcc)?]))),
                 _ => Err(FauteDeSource::SourceIncomplete),
             },
             _ => Err(FauteDeSource::ConvergenceMelee),

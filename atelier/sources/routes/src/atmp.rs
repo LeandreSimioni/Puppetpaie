@@ -37,10 +37,11 @@ use socle::echec::{Classe, R};
 use socle::grandeurs::Taux;
 use socle::texte::pourcent;
 
-/// Le socle livre de l'annee, s'il existe, lu par sa forme (`droit::contexte::socle_livre_lu`) ; un socle livre qui ne se
-/// lit pas se refuse.
-fn socle_de(an: Annee) -> R<Option<droit::forme_bareme::Pile>> {
-    droit::contexte::socle_livre_lu(an).map_err(|m| m.reclasser(Classe::Illisible))
+/// Le bareme livre en vigueur au 1er janvier de l'annee, celui de l'arrete de l'annee (`droit::contexte::socle_livre_au`) ;
+/// `None` : le bareme livre n'a pas encore de valeur ce jour-la (`SansValeur`) ; un bareme livre qui ne se lit pas se
+/// refuse.
+fn socle_de(an: Annee) -> R<Option<std::sync::Arc<droit::forme_bareme::Pile>>> {
+    Ok(droit::contexte::socle_livre_au(&an.premier_jour()).map_err(|m| m.reclasser(Classe::Illisible))?.ok())
 }
 
 // ------------------------------------------------------------------ les sources
@@ -157,13 +158,13 @@ fn recue_par_un_etablissement(ctx: &Contexte, t: TauxAtmp, n: &envois::retours::
 /// l'enregistrement de la case (`SorteDeFiche::apres_ecriture`). Rend ce qui s'est inscrit, en phrases.
 pub(crate) fn inscrire_l_arrete(ctx: &Contexte, an: Annee) -> R<Vec<String>> {
     // Une annee sans socle livre n'a pas d'arrete a inscrire.
-    Ok(socle_de(an)?.map(|socle| inscrire_selon(ctx, an, socle)).transpose()?.into_iter().flatten().collect())
+    Ok(socle_de(an)?.map(|socle| inscrire_selon(ctx, an, &socle)).transpose()?.into_iter().flatten().collect())
 }
 
-fn inscrire_selon(ctx: &Contexte, an: Annee, socle: droit::forme_bareme::Pile) -> R<Vec<String>> {
+fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) -> R<Vec<String>> {
     let janvier = an.premier_jour();
-    let risques = bareme::risques_de(&socle);
-    let arrete = match bareme::arrete_atmp(&socle) {
+    let risques = bareme::risques_de(socle);
+    let arrete = match bareme::arrete_atmp(socle) {
         Some(a) => a,
         None => format!("l'arrêté de tarification de {}", an),
     };
@@ -434,7 +435,7 @@ pub(crate) fn route(ctx: &Contexte) -> R<TauxAtmpDit> {
     let aujourdhui = ctx.aujourdhui;
     let an = aujourdhui.annee();
     let socle = socle_de(an)?;
-    let risques: Vec<RisqueAtmp> = socle.iter().flat_map(bareme::risques_de).collect();
+    let risques: Vec<RisqueAtmp> = socle.iter().flat_map(|s| bareme::risques_de(s)).collect();
     let nom_de_code = |code: &Option<CodeRisqueAt>| -> (Option<String>, Option<&RisqueAtmp>) {
         let r = code.as_ref().and_then(|c| risques.iter().find(|r| r.code == *c));
         (r.and_then(|r| r.code_arrete.as_ref().map(CodeRisqueAt::a_l_arrete)).or_else(|| code.as_ref().map(CodeRisqueAt::to_string)), r)
@@ -453,7 +454,7 @@ pub(crate) fn route(ctx: &Contexte) -> R<TauxAtmpDit> {
         let (avant, maintenant, a_venir) = trois(&case_d_un_etablissement(&versions, n.as_ref()), &aujourdhui)?;
         let code = e.taux_atmp.as_ref().and_then(|t| t.code_risque.clone());
         let (nom, r) = nom_de_code(&code);
-        let lu = e.taux_atmp.as_ref().and_then(|t| bareme::taux_atmp_de_l_annee(t, an, socle.as_ref(), bareme::en_alsace_moselle(e.code_postal.portee())));
+        let lu = e.taux_atmp.as_ref().and_then(|t| bareme::taux_atmp_de_l_annee(t, an, socle.as_deref(), bareme::en_alsace_moselle(e.code_postal.portee())));
         let (phrase, explication) = dire(lu, an, &nom);
         etablissements.push(EtablissementDit { nic: n, libelle: e.libelle.portee().map(String::from), phrase, explication, risque: r.map(risque_dit), avant, maintenant, a_venir });
     }

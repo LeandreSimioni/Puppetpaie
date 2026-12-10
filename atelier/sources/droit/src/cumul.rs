@@ -3,9 +3,8 @@
 //! lignes declarees, `Declare`) ; les lire dans les paies et l'historique est l'affaire de l'engagement.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
-use crate::catalogue::{annexes, rubrique};
+use crate::catalogue::{annexes, Catalogues};
 use crate::fiche::Lue;
 use crate::contexte::{Contexte, IdSalarie};
 use crate::emplois::AnnexeChomage;
@@ -41,8 +40,9 @@ pub struct Constantes {
 
 
 impl Constantes {
-    pub fn lire(racine: &Path, jour: &Jour) -> R<Constantes> {
-        let cachet = rubrique(racine, crate::catalogue::CACHET.code(), jour)?;
+    /// Les constantes a `jour`, le cachet lu au catalogue `catalogues` de la compagnie.
+    pub fn de(catalogues: &Catalogues, jour: &Jour) -> R<Constantes> {
+        let cachet = catalogues.rubrique(crate::catalogue::CACHET.code(), jour)?;
         let a = annexes()?;
         let l = &a.limite_mensuelle;
         Ok(Constantes {
@@ -62,9 +62,9 @@ impl Constantes {
 }
 
 /// `plafond_enseignement` : 70 h, ou 120 h a partir de 50 ans a la date
-/// donnee ; sans date de naissance, le plafond bas.
-pub fn plafond_enseignement(racine: &Path, date_naissance: Option<Jour>, a_la_date: Jour) -> R<Heures> {
-    let r = rubrique(racine, &const { crate::catalogue::CodeDeRubrique::du_moteur("enseignement") }, &a_la_date)?;
+/// donnee ; sans date de naissance, le plafond bas. La rubrique se lit au catalogue `catalogues`.
+pub fn plafond_enseignement(catalogues: &Catalogues, date_naissance: Option<Jour>, a_la_date: Jour) -> R<Heures> {
+    let r = catalogues.rubrique(&const { crate::catalogue::CodeDeRubrique::du_moteur("enseignement") }, &a_la_date)?;
     let Some(p) = r.plafond_annuel_heures else {
         return Err(socle::echec::livree(&const { socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json") }, "rubriques.enseignement.plafond_annuel_heures"));
     };
@@ -399,12 +399,13 @@ pub fn jours_qui_allongent(fin: Jour, jours: Duree<EnJours>, periodes: &[Periode
 #[derive(Debug, Clone)]
 pub struct Position {
     pub constantes: Constantes,
-    pub racine: std::path::PathBuf,
+    /// Le plafond de l'enseignement a la fin de la fenetre (`plafond_enseignement`), ou son refus.
+    plafond_enseignement: R<Heures>,
     pub salarie: IdSalarie,
     pub periode: Periode,
     pub libelle_fenetre: String,
     pub engagements: Vec<Declare>,
-    /// Pour le plafond d'enseignement (age a la fin de la fenetre).
+    /// La date de naissance du salarie, que l'archive des droits dit (`routes::archives`).
     pub date_naissance: Option<Jour>,
     /// Les periodes indemnisees de la personne (`avec_les_periodes`) ; une compagnie n'en connait aucune.
     pub periodes: Vec<PeriodeIndemnisee>,
@@ -569,7 +570,7 @@ impl Position {
     }
 
     pub fn plafond_enseignement(&self) -> R<Heures> {
-        plafond_enseignement(&self.racine, self.date_naissance, self.periode.fin())
+        self.plafond_enseignement.clone()
     }
 
     pub fn heures_enseignement_retenues(&self) -> R<Heures> {
@@ -671,10 +672,10 @@ pub fn fenetre_des_droits(c: &Constantes, fin: Jour, en_plus: Duree<EnJours>, pe
     }
 }
 
-/// Les engagements du salarie dont la FIN est dans la fenetre. `racine` : la compagnie, dont le catalogue dit le plafond
-/// de l'enseignement ; sans compagnie (les pieces d'un intermittent), un dossier sans `config/` : le catalogue livre.
+/// Les engagements du salarie dont la FIN est dans la fenetre. `catalogues` : celui de la compagnie, qui dit le plafond
+/// de l'enseignement ; sans compagnie (les pieces d'un intermittent), le catalogue livre.
 pub fn position(
-    racine: &Path,
+    catalogues: &Catalogues,
     c: &Constantes,
     engagements: &[Declare],
     salarie: &IdSalarie,
@@ -684,7 +685,7 @@ pub fn position(
     let (periode, libelle) = fenetre;
     Position {
         constantes: *c,
-        racine: racine.to_path_buf(),
+        plafond_enseignement: plafond_enseignement(catalogues, date_naissance, periode.fin()),
         salarie: salarie.clone(),
         periode: *periode,
         libelle_fenetre: libelle.clone(),
@@ -708,17 +709,18 @@ pub fn derniere_fin(engagements: &[Declare], salarie: &IdSalarie) -> Option<Jour
 /// L'AFFILIATION D'UN SALARIE D'UNE COMPAGNIE au regard des annexes 8 et 10 : le meme compte que les droits d'un
 /// intermittent depuis ses pieces (`allocation::affiliation_des_droits`), sa date anniversaire (notifiee par France
 /// Travail, dans sa fiche) declenchant la readmission ; `jusqu_au` : le jour ou l'on se place (aucun : tout ce qui est
-/// declare).
+/// declare). `catalogues` : celui de la compagnie.
 pub fn position_droits(
     ctx: &Contexte,
+    catalogues: &Catalogues,
     salarie: &IdSalarie,
     engagements: &[Declare],
     anniversaire: Option<Jour>,
     jusqu_au: Option<Jour>,
 ) -> R<crate::allocation::Affiliation> {
-    let c = Constantes::lire(&ctx.racine, &ctx.lue_au)?;
+    let c = Constantes::de(catalogues, &ctx.lue_au)?;
     let r = &crate::allocation::allocation()?.readmission;
-    crate::allocation::affiliation_des_droits(&ctx.racine, &c, r, engagements, &[], salarie, anniversaire, jusqu_au, naissance(ctx, salarie)?)
+    crate::allocation::affiliation_des_droits(catalogues, &c, r, engagements, &[], salarie, anniversaire, jusqu_au, naissance(ctx, salarie)?)
 }
 
 // ------------------------------------------------------- bloc du bulletin
@@ -737,18 +739,19 @@ pub struct Colonne {
 }
 
 /// Les colonnes : le mois, l'annee civile (arretee a la fin du mois), et
-/// la fenetre des droits quand `anniversaire_droits` est dans la fiche.
+/// la fenetre des droits quand `anniversaire_droits` est dans la fiche. `catalogues` : celui de la compagnie.
 pub fn tableau_cumul(
     ctx: &Contexte,
+    catalogues: &Catalogues,
     salarie: &IdSalarie,
     mois: socle::mois::Mois,
     engagements: &[Declare],
 ) -> R<Vec<Colonne>> {
-    let c = Constantes::lire(&ctx.racine, &ctx.lue_au)?;
+    let c = Constantes::de(catalogues, &ctx.lue_au)?;
     let annee = mois.annee();
     let ne = naissance(ctx, salarie)?;
-    let p_mois = position(&ctx.racine, &c, engagements, salarie, &(Periode::du_mois(mois), "periode".to_string()), ne);
-    let p_annee = position(&ctx.racine, &c, engagements, salarie, &fenetre_annee_civile(mois)?, ne);
+    let p_mois = position(catalogues, &c, engagements, salarie, &(Periode::du_mois(mois), "periode".to_string()), ne);
+    let p_annee = position(catalogues, &c, engagements, salarie, &fenetre_annee_civile(mois)?, ne);
 
     let col = |titre: &str, sous: String, p: &Position| -> R<Colonne> {
         Ok(Colonne {
@@ -770,7 +773,7 @@ pub fn tableau_cumul(
     // (`position_droits`), a la derniere fin de contrat jusqu'a la fin du mois ; son sous-titre, la fenetre telle que
     // l'affiliation la nomme (allongee a la readmission).
     if let Some(anniv) = anniversaire_configure(ctx, salarie)? {
-        let a = position_droits(ctx, salarie, engagements, Some(anniv), Some(mois.dernier_jour()))?;
+        let a = position_droits(ctx, catalogues, salarie, engagements, Some(anniv), Some(mois.dernier_jour()))?;
         colonnes.push(col("Droits", a.position.libelle_fenetre.clone(), &a.position)?);
     }
     Ok(colonnes)

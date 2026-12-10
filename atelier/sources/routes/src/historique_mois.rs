@@ -514,7 +514,7 @@ fn documents(ctx: &Contexte, mois: Mois, lignes: &[Ligne]) -> R<Vec<Document>> {
     let mut out: Vec<Document> = Vec::new();
     let sorties = DossierDuMois::Sorties.chemin(mois);
     let envoi = DossierDuMois::Envoi.chemin(mois);
-    let noms = crate::ouverture::mois_connus(&ctx.racine)?.into_iter().filter(|(m, _)| *m == mois).flat_map(|(_, n)| n);
+    let noms = crate::ouverture::mois_connus(&ctx.lu, Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|(m, _)| *m == mois).flat_map(|(_, n)| n);
     for nom in noms.filter(|n| !n.texte().ends_with(".zip")) {
         out.push(Document { sorte: rubrique_de(nom.texte()), salarie: None, chemin: sorties.joint(&nom), refaire: None, nom: nom.into() });
     }
@@ -535,7 +535,7 @@ fn documents(ctx: &Contexte, mois: Mois, lignes: &[Ligne]) -> R<Vec<Document>> {
         out.push(Document { sorte: rubrique_de(nom.texte()), salarie: None, chemin, refaire: Some(refaire), nom: nom.into() });
     }
     // LES BULLETINS QUE L'ANCIEN LOGICIEL A FAITS, tels que l'import les garde : ce sont les bulletins du mois.
-    for b in import::mois::bulletins_repris(&ctx.racine, mois)? {
+    for b in import::mois::bulletins_repris(&ctx.lu, mois)? {
         let nom = format!("Bulletin de {} (ancien logiciel)", qui_de_la_cle(ctx, &b.salarie));
         out.push(Document { nom, sorte: RubriqueDeLHistorique::Bulletins, salarie: Some(b.salarie.clone()), chemin: b.chemin, refaire: None });
     }
@@ -1129,7 +1129,7 @@ fn retour_lu(racine: &Path, ligne: &Ligne, r: &envois::journal::RetourOrganisme)
         (None, None) => PieceDuRetour::Aucune,
         _ => match piece_du_retour(racine, canal, flux, nature, publication) {
             Ok(None) => PieceDuRetour::Aucune,
-            Ok(Some(p)) => match std::fs::read(&p) {
+            Ok(Some(p)) => match socle::fichiers::octets(&p) {
                 Ok(o) => {
                     let mut l = lire_piece(&o, canal, nature, format);
                     // UN SIGNALEMENT REFUSE B1-208-10 : la conduite a tenir se lit sous son bilan, comme le releve la dit

@@ -295,7 +295,7 @@ impl Trieur {
     /// Un fichier : son empreinte, puis ce que son contenu dit.
     fn classer(&mut self, rel: CheminRelatif, disque: PathBuf, archive: Option<&CheminRelatif>, profondeur: usize) -> R<()> {
         let mut f = self.nouveau(rel, disque, archive);
-        let octets = match std::fs::read(&f.disque) {
+        let octets = match socle::fichiers::octets(&f.disque) {
             Ok(o) => o,
             Err(e) => {
                 f.sorte = Sorte::Illisible;
@@ -327,7 +327,7 @@ impl Trieur {
             lire_pdf(&mut f, &self.contrats);
         } else if declarations::dsn_lue::est_une_dsn(&octets) {
             let lue = match declarations::dsn_lue::reconnaitre(&octets) {
-                Ok(()) => Ok(declarations::dsn_lue::lire(&octets, Some(&NomDeFichier::du(&f.disque)?))?),
+                Ok(()) => Ok(declarations::dsn_lue::relire(&octets, &NomDeFichier::du(&f.disque)?)?),
                 Err(pas) => Err(pas),
             };
             match lue {

@@ -9,7 +9,7 @@
       "a": "2026-02",
       "pour": "la prévoyance de ses salariés (Audiens, non cadres)",
       "explication": "en janvier et février 2026, Coolpaie appliquait encore le taux de 2025.",
-      "note": "Le taux de 2025 (1,04 %) est celui du barème 2025 livré (`baremes/2025.json`, `prevoyance`). Tri de l'import Coolpaie du 23/11/2026, 8c : les écarts relatifs de montant observés (-6,25 % à -7,46 %) sont 1,04 / 1,11 - 1 à l'arrondi des petits montants près.",
+      "note": "Le taux de 2025 (1,04 %) est celui du barème livré en 2025 (`bareme.json`, `prevoyance`, depuis le 2025-01-01). Tri de l'import Coolpaie du 23/11/2026, 8c : les écarts relatifs de montant observés (-6,25 % à -7,46 %) sont 1,04 / 1,11 - 1 à l'arrondi des petits montants près.",
       "source": {
         "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
         "emetteur": "audiens",
@@ -25,7 +25,7 @@
       "a": "2026-02",
       "pour": "les activités sociales et culturelles du spectacle vivant privé (CASC-SVP, IDCC 3090)",
       "explication": "en janvier et février 2026, Coolpaie appliquait encore le taux de 2025.",
-      "note": "Le taux de 2025 (0,40 %) est celui du barème 2025 livré (`baremes/2025.json`, `ccn`). Tri de l'import Coolpaie du 23/11/2026, 8c : l'écart relatif de montant observé est -20 %, 0,40 / 0,50 - 1.",
+      "note": "Le taux de 2025 (0,40 %) est celui du barème livré en 2025 (`bareme.json`, `ccn`, depuis le 2025-01-01). Tri de l'import Coolpaie du 23/11/2026, 8c : l'écart relatif de montant observé est -20 %, 0,40 / 0,50 - 1.",
       "source": {
         "sources": [
           {
@@ -52,7 +52,7 @@
       "a": "2025-01",
       "pour": "les activités sociales et culturelles du spectacle vivant privé (CASC-SVP, IDCC 3090)",
       "explication": "en janvier 2025, Coolpaie appliquait encore un taux remplacé de la convention.",
-      "note": "Le taux de 2025 (0,40 %) est celui du barème 2025 livré (`baremes/2025.json`, `ccn`). Incident #796 (02/12/2026) : l'écart relatif de montant observé est -0,375, 0,25 / 0,40 - 1 ; la version remplacée de l'article 4.22 (entrepôt KALI) disait 0,25 %.",
+      "note": "Le taux de 2025 (0,40 %) est celui du barème livré en 2025 (`bareme.json`, `ccn`, depuis le 2025-01-01). Incident #796 (02/12/2026) : l'écart relatif de montant observé est -0,375, 0,25 / 0,40 - 1 ; la version remplacée de l'article 4.22 (entrepôt KALI) disait 0,25 %.",
       "source": {
         "fichier": "atelier/reference/sources/kali-3090-titres-iv-v-sante-20260923.md",
         "emetteur": "convention",
@@ -68,7 +68,7 @@
       "a": "2025-05",
       "pour": "l'assurance chômage de ses salariés",
       "explication": "en mai 2025, Coolpaie appliquait encore la contribution patronale de 4,05 %, ramenée à 4 % au 1er mai 2025.",
-      "note": "Le taux de mai 2025 (9,75 % : 4 + 5 + 0,5 + AGS 0,25) est celui du barème 2025 livré (`baremes/2025.json`, `chomage`, depuis le 2025-05-01). Incidents #794 et #795 (02/12/2026) : trois paies de mai 2025 à 9,80 %, 9,80 / 9,75 - 1 = +0,51 % ; dès juin 2025, Coolpaie applique 9,75 %.",
+      "note": "Le taux de mai 2025 (9,75 % : 4 + 5 + 0,5 + AGS 0,25) est celui du barème livré en 2025 (`bareme.json`, `chomage`, depuis le 2025-05-01). Incidents #794 et #795 (02/12/2026) : trois paies de mai 2025 à 9,80 %, 9,80 / 9,75 - 1 = +0,51 % ; dès juin 2025, Coolpaie applique 9,75 %.",
       "source": {
         "sources": [
           {
@@ -96,7 +96,7 @@
       "statut": "artiste",
       "pour": "l'assurance maladie de ses artistes",
       "explication": "en janvier et février 2026, Coolpaie appliquait encore le taux réduit que la loi a supprimé au 1er janvier 2026 (article L. 241-2-1 du code de la sécurité sociale, abrogé).",
-      "note": "L. 241-2-1 CSS est abrogé au 01/01/2026 (`atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale`, sa dernière version, du 01/01/2025, « en_vigueur: false ») ; le barème 2026 livré prend le taux plein des artistes (`baremes/2026.json`, `maladie`). Tri de l'import Coolpaie du 23/11/2026, 8b : notre taux 9,10, le leur 4,90, l'écart de montant -0,4615 = 4,90 / 9,10 - 1.",
+      "note": "L. 241-2-1 CSS est abrogé au 01/01/2026 (`atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale`, sa dernière version, du 01/01/2025, « en_vigueur: false ») ; le barème livré prend le taux plein des artistes depuis le 2026-01-01 (`bareme.json`, `maladie`). Tri de l'import Coolpaie du 23/11/2026, 8b : notre taux 9,10, le leur 4,90, l'écart de montant -0,4615 = 4,90 / 9,10 - 1.",
       "source": {
         "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt",
         "emetteur": "urssaf",
@@ -113,7 +113,7 @@
       "statut": "artiste",
       "pour": "la sécurité sociale, la retraite complémentaire et l'assurance chômage de ses salariés",
       "explication": "Coolpaie a appliqué la réduction générale, que la loi n'accorde pas sur la paie d'un artiste du spectacle, dont les taux sont déjà spécifiques.",
-      "note": "Tri de l'import Coolpaie du 23/11/2026, 8b et #620 : « EXONERATIONS ET ALLEGEMENTS DE COTISATIONS » sur 7 paies d'artistes de janvier et février 2026 ; puis #649 et #653 (24/11/2026) : la même ligne sur des paies d'artistes de 2025-06 à 2025-12. Étendu à toute la période des bulletins Coolpaie importés, de 2025-01 (les plus anciens, tri 4) à 2026-02 (Léandre, 24/11/2026). En 2025 comme en 2026, le barème livré ne la fait qu'au technicien (`baremes/2025.json` et `baremes/2026.json`, `par_statut.technicien.reduction_generale`). Son effet est une déduction (arrêté du 25/02/2016, art. 4, la dernière source) : la carte dit que la compagnie a cotisé de moins la somme des lignes que le bulletin imprime, signes compris, en valeur absolue, quel que soit le signe qu'il lui donne ; le signe que Coolpaie imprime n'est pas encore vu sur une de ses paies (question posée à Léandre le 24/11/2026).",
+      "note": "Tri de l'import Coolpaie du 23/11/2026, 8b et #620 : « EXONERATIONS ET ALLEGEMENTS DE COTISATIONS » sur 7 paies d'artistes de janvier et février 2026 ; puis #649 et #653 (24/11/2026) : la même ligne sur des paies d'artistes de 2025-06 à 2025-12. Étendu à toute la période des bulletins Coolpaie importés, de 2025-01 (les plus anciens, tri 4) à 2026-02 (Léandre, 24/11/2026). En 2025 comme en 2026, le barème livré ne la fait qu'au technicien (`bareme.json`, `par_statut.technicien.reduction_generale`, depuis le 2025-01-01 et le 2026-01-01). Son effet est une déduction (arrêté du 25/02/2016, art. 4, la dernière source) : la carte dit que la compagnie a cotisé de moins la somme des lignes que le bulletin imprime, signes compris, en valeur absolue, quel que soit le signe qu'il lui donne ; le signe que Coolpaie imprime n'est pas encore vu sur une de ses paies (question posée à Léandre le 24/11/2026).",
       "source": {
         "sources": [
           {

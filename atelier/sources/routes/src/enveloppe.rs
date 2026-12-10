@@ -266,7 +266,7 @@ impl Options {
     }
 }
 
-/// CE QUI TIENT UNE COMPAGNIE OUVERTE ET LA LACHE (la fenetre : sa veille, sa file des etats, ses envois en fond, son
+/// CE QUI TIENT UNE COMPAGNIE OUVERTE ET LA LACHE (la fenetre : sa veille, ses envois en fond, son
 /// journal), passe a la route par ses options, quand la route remplace le dossier de la compagnie sous elle
 /// (`drive-prendre-la-main`, `compagnie::recuperation::recuperer`). La route l'appelle une fois tout pret, juste avant ;
 /// qui l'a pose sait ainsi qu'il doit rouvrir la compagnie.
@@ -526,7 +526,7 @@ impl Serialize for Reponse {
     }
 }
 
-/// La reponse telle qu'elle se relit (une reponse gardee, `etat_garde`) : rendue, elle porte son resultat ; refusee, son
+/// La reponse telle qu'elle se relit (une lecture de l'ecran, faite par sa route : `etat_garde`) : rendue, elle porte son resultat ; refusee, son
 /// refus ; jamais les deux.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

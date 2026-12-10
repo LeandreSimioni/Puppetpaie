@@ -108,7 +108,7 @@ pub(crate) fn dit(e: Option<&Eng>) -> R<DitParLEngagement> {
     let Some(e) = e else { return Ok(DitParLEngagement::default()) };
     let dite = |v: &Option<String>| v.clone().filter(|s| !s.is_empty());
     // Les codes de l'oracle sont du catalogue : ils ne lisent aucune compagnie.
-    let metier = dite(&e.metier).map(|c| droit::emplois::CodeEmploi::lire(&c).and_then(|c| c.metier(std::path::Path::new("")))).transpose()?;
+    let metier = dite(&e.metier).map(|c| droit::emplois::CodeEmploi::lire(&c).and_then(|c| c.du_catalogue_ou_de_la_nomenclature())).transpose()?;
     let niveau = dite(&e.niveau).map(|n| droit::minima::CleDeGrille::lire(&n)).transpose()?;
     Ok(DitParLEngagement { statut: e.statut, metier, debut: e.debut, niveau })
 }
@@ -650,4 +650,8 @@ fn l_avenant_s_ecrit_15_jours_ouvres_apres_l_accord() {
         let e = droit::echeances::avenant_ecrit(&j("2026-12-01"), true, Some(idcc), None).unwrap().expect("la convention fixe le délai");
         assert_eq!(e.jour(), j("2026-12-22"), "{}", e.source);
     }
+    // Un CDD : la 3090 ne fixe le délai que pour un contrat à durée indéterminée ; la 1285, pour tout contrat.
+    assert!(droit::echeances::avenant_ecrit(&j("2026-12-01"), false, Some(&droit::fiche::IDCC_3090), None).unwrap().is_none());
+    let e = droit::echeances::avenant_ecrit(&j("2026-12-01"), false, Some(&c::IDCC_CCNEAC), None).unwrap().expect("la 1285 fixe le délai d'un CDD");
+    assert_eq!(e.jour(), j("2026-12-22"), "{}", e.source);
 }

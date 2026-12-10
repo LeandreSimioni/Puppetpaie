@@ -264,7 +264,7 @@ pub fn nom_d_installation(version: &VersionDuLogiciel, cle: CleDArchive) -> R<No
 /// qu'une version, se refuse.
 pub fn courante(code: &Path) -> R<VersionDuLogiciel> {
     let p = code.join("VERSION");
-    let t = socle::fichiers::lire_texte(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
+    let t = socle::fichiers::texte(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
     VersionDuLogiciel::lire(&t)
 }
 
@@ -519,10 +519,12 @@ impl EchecDeMiseAJour {
 /// Un echec de la mise a jour : ce qui l'a fait echouer, et le refus.
 type Rate = (EchecDeMiseAJour, Echec);
 
+/// Ce qu'un fichier du depot peut peser, au plus.
+const LIMITE: u64 = 512 * 1024 * 1024;
+
 /// `lire_depot`, en disant a `suivre` ce qui est recu (octets recus, octets attendus si le depot le dit) : la barre de
 /// l'indicateur (`Recherche`). Un echec dit s'il est injoignable (`HorsLigne`) ou absent (`Introuvable`).
 fn lire_depot_suivi(depot: &DepotDesMisesAJour, nom: &NomDeFichier, suivre: &dyn Fn(Octets, Option<Octets>)) -> Result<Vec<u8>, Rate> {
-    const LIMITE: u64 = 512 * 1024 * 1024;
     // La longueur que le disque ou le serveur annonce, en octets : la porte de leur lecture.
     let lire_tout = |lecteur: &mut dyn Read, annonces: Option<u64>| -> std::io::Result<Vec<u8>> {
         let mut o = Vec::new();
@@ -546,12 +548,18 @@ fn lire_depot_suivi(depot: &DepotDesMisesAJour, nom: &NomDeFichier, suivre: &dyn
         DepotDesMisesAJour::Dossier(dossier) => {
             let p = dossier.join(nom);
             let dit = |e: std::io::Error| (EchecDeMiseAJour::Introuvable, socle::echec::du_disque(&p, &e));
-            let mut f = std::fs::File::open(&p).map_err(dit)?;
+            let mut f = socle::fichiers::ouvrir(&p).map_err(dit)?;
             let annonces = f.metadata().map_err(dit)?.len();
             return lire_tout(&mut f, Some(annonces)).map_err(dit);
         }
     };
     let url = Url::lire(&format!("{}/{}", adresse.texte().trim_end_matches('/'), nom)).map_err(|e| (EchecDeMiseAJour::HorsLigne, e))?;
+    // Le reseau, hors de la marche (`socle::marche`).
+    socle::marche::dehors(|| sur_le_reseau(&url, &lire_tout))
+}
+
+/// `lire_depot_suivi` d'une adresse : le telechargement, ses octets lus par `lire_tout`.
+fn sur_le_reseau(url: &Url, lire_tout: &dyn Fn(&mut dyn Read, Option<u64>) -> std::io::Result<Vec<u8>>) -> Result<Vec<u8>, Rate> {
     let mut c = ureq::Agent::config_builder().user_agent(AGENT).timeout_global(Some(std::time::Duration::from_secs(120)));
     if url.texte().starts_with("https:") {
         c = c.tls_config(ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build());
@@ -564,7 +572,7 @@ fn lire_depot_suivi(depot: &DepotDesMisesAJour, nom: &NomDeFichier, suivre: &dyn
     })?;
     let annonces = r.body().content_length();
     let mut lecteur = r.body_mut().with_config().limit(LIMITE).reader();
-    lire_tout(&mut lecteur, annonces).map_err(|e| (EchecDeMiseAJour::HorsLigne,socle::refus!("{} : {}", url, e)))
+    lire_tout(&mut lecteur, annonces).map_err(|e| (EchecDeMiseAJour::HorsLigne, socle::refus!("{} : {}", url, e)))
 }
 
 /// `derniere.json`, LA VERSION PUBLIEE : ce qu'ecrit `moteur::publication` et que lit chaque installation, une
@@ -1355,7 +1363,9 @@ fn dit_au_clic((mot, e): Rate) -> Echec {
 /// `maj/fictives-recues/` ; puis, venue, chaque fictive absente du poste s'y pose, et AUCUNE PRESENTE N'EST TOUCHEE ;
 /// remise a zero, seule la demandee est remplacee, ce qui est au poste garde (`installation::remplacer_la_fictive`).
 /// Le telechargement se fait sur un fil a part : chaque appel dit ou il en est, et l'issue se rend une fois ;
-/// `attendre_la_fin` attend l'issue (la ligne de commande, que rien ne relit). Dans le navigateur, c'est l'hote de l'onglet qui telecharge
+/// `attendre_la_fin` (la ligne de commande, un processus par route, que rien ne relit) le fait sur place et rend
+/// l'issue. Poser les fictives
+/// recues est une marche (`socle::marche`). Dans le navigateur, c'est l'hote de l'onglet qui telecharge
 /// l'archive de la fictive (`<dossier>.tar.gz`, a cote du module) et la deballe ou le moteur la lui nomme
 /// (`socle::systeme::telecharger_par_l_hote`). Le DEPOT DE TRAVAIL (`.git` dans l'installation : les fictives s'y
 /// refont de leur scenario) ne recoit rien.
@@ -1383,8 +1393,18 @@ struct EnCours {
 /// Le telechargement de fictives de ce processus : un seul a la fois.
 #[cfg(not(target_os = "wasi"))]
 static EN_COURS: std::sync::Mutex<Option<EnCours>> = std::sync::Mutex::new(None);
+
+/// `recevoir`, garde d'une panique : son issue.
 #[cfg(not(target_os = "wasi"))]
-static ISSUE_RENDUE: std::sync::Condvar = std::sync::Condvar::new();
+fn recevoir_garde(inst: &Path, demande: &DemandeDeFictive, cles: &[&str]) -> R<()> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| recevoir(inst, demande, cles))) {
+        Ok(r) => r,
+        Err(_) => Err(socle::echec::erreur(
+            socle::echec::Classe::DefautDuLogiciel,
+            "Le téléchargement s'est arrêté sur un défaut du logiciel : cliquez de nouveau ; si cela revient, signalez-le.",
+        )),
+    }
+}
 
 /// L'issue d'une venue deja posee ne se rend plus.
 #[cfg(not(target_os = "wasi"))]
@@ -1408,28 +1428,29 @@ fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static
         }
         _ => {
             *g = Some(EnCours { demande: demande.clone(), recus: Octets::ZERO, attendus: None, issue: None });
-            let (inst, demande) = (inst.to_path_buf(), demande.clone());
-            let fil = std::thread::Builder::new().name("fictives".into()).spawn(move || {
-                let issue = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| recevoir(&inst, &demande, &cles))) {
-                    Ok(r) => r,
-                    Err(_) => Err(socle::echec::erreur(
-                        socle::echec::Classe::DefautDuLogiciel,
-                        "Le téléchargement s'est arrêté sur un défaut du logiciel : cliquez de nouveau ; si cela revient, signalez-le.",
-                    )),
-                };
-                if let Some(e) = socle::memoire::tenu(&EN_COURS).as_mut() {
+            // QUI ATTEND LA FIN (la ligne de commande) RECOIT ICI : sa route est une marche, et le fil du telechargement en
+            // prendrait une pour poser les fictives ; la marche n'attend donc aucun autre fil.
+            if attendre_la_fin {
+                drop(g);
+                let issue = recevoir_garde(inst, &demande, &cles);
+                g = socle::memoire::tenu(&EN_COURS);
+                if let Some(e) = g.as_mut() {
                     e.issue = Some(issue);
                 }
-                ISSUE_RENDUE.notify_all();
-            });
-            if let Err(e) = fil {
-                *g = None;
-                return Err(avec_le_detail(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Le téléchargement ne démarre pas : cliquez de nouveau ; si cela revient, signalez-le."), e.to_string()));
+            } else {
+                let (inst, demande) = (inst.to_path_buf(), demande.clone());
+                let fil = std::thread::Builder::new().name("fictives".into()).spawn(move || {
+                    let issue = recevoir_garde(&inst, &demande, &cles);
+                    if let Some(e) = socle::memoire::tenu(&EN_COURS).as_mut() {
+                        e.issue = Some(issue);
+                    }
+                });
+                if let Err(e) = fil {
+                    *g = None;
+                    return Err(avec_le_detail(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Le téléchargement ne démarre pas : cliquez de nouveau ; si cela revient, signalez-le."), e.to_string()));
+                }
             }
         }
-    }
-    while attendre_la_fin && g.as_ref().is_some_and(|e| e.issue.is_none()) {
-        g = socle::memoire::repris(ISSUE_RENDUE.wait(g));
     }
     match g.as_mut() {
         Some(e) if e.demande == demande && e.issue.is_none() => Ok(AvancementDesFictives::en_cours(nom, e.recus, e.attendus)),
@@ -1468,7 +1489,7 @@ fn recevoir(inst: &Path, demande: &DemandeDeFictive, cles: &[&str]) -> R<()> {
         if empreinte_retenue(&fictives)?.as_ref() != Some(&d.fictives.empreinte) {
             return Err(avec_le_detail(pas_de_l_editeur(), format!("empreinte attendue {}", d.fictives.empreinte)));
         }
-        poser_les_recues(inst, &fictives, demande)
+        socle::marche::faire(|| poser_les_recues(inst, &fictives, demande))
     });
     match posees {
         Ok(()) => socle::fichiers::effacer(&recues),

@@ -14,7 +14,7 @@ use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::{creer_dossier, ecrire, refus};
 use crate::imprevus::GesteDeRoute;
 use compagnie::avant::sauver_avant;
-use droit::contexte::Contexte;
+use droit::contexte::{Contexte, LuDeLaCompagnie};
 use droit::emplois::{self, FamilleDeMetier, MetierDuDeroulant};
 use socle::echec::R;
 
@@ -202,7 +202,7 @@ fn rang_des_familles(familles: &[FamilleDeMetier]) -> HashMap<FamilleDeMetier, u
 }
 
 /// CE QUE LA COMPAGNIE A DIT DE SES METIERS, lu pour une lecture : ceux qu'elle a coches ou decoches (`MetiersAjoutes`)
-/// et ceux qu'elle a crees (`emplois::metiers_crees`). Regarder n'est jamais refuse (« le logiciel est doux ») : un de
+/// et ceux qu'elle a crees (`LuDeLaCompagnie::metiers_crees`). Regarder n'est jamais refuse (« le logiciel est doux ») : un de
 /// ces fichiers qui ne se lit pas (`Classe::Illisible`) ne ferme ni la route d'etat, ni la liste des metiers d'une carte ;
 /// la lecture se fait sans lui, et sa faute se dit (`fautes`, dans la phrase de l'onglet Metiers). Une carte qui nomme un
 /// metier cree garde sa faute sur elle (`CodeEmploi::metier`), et une ecriture de ces fichiers les lit en strict, et
@@ -214,13 +214,19 @@ struct DitsDeLaCompagnie {
 }
 
 impl DitsDeLaCompagnie {
-    fn lire(racine: &Path) -> R<DitsDeLaCompagnie> {
+    /// Ce que le geste a lu : les metiers crees du mur (`LuDeLaCompagnie::metiers_crees`).
+    fn lire(lu: &LuDeLaCompagnie) -> R<DitsDeLaCompagnie> {
+        DitsDeLaCompagnie::avec(lu, lu.metiers_crees().map(<[_]>::to_vec))
+    }
+
+    /// `crees` : ceux que le geste a lus, ou ceux qu'il vient d'ecrire (`ecrire_les_crees`).
+    fn avec(lu: &LuDeLaCompagnie, crees: R<Vec<emplois::MetierCree>>) -> R<DitsDeLaCompagnie> {
         let mut fautes = Vec::new();
-        let retenus = match lu_ou_dit(MetiersAjoutes::lire(racine), &mut fautes)? {
+        let retenus = match lu_ou_dit(MetiersAjoutes::lire(&lu.racine), &mut fautes)? {
             Some(r) => r,
             None => MetiersAjoutes::aucun(),
         };
-        let crees = match lu_ou_dit(emplois::metiers_crees(racine), &mut fautes)? {
+        let crees = match lu_ou_dit(crees, &mut fautes)? {
             Some(c) => c,
             None => Vec::new(),
         };
@@ -243,10 +249,22 @@ fn lu_ou_dit<T>(lu: R<T>, fautes: &mut Vec<String>) -> R<Option<T>> {
 /// `metiers` : le catalogue des metiers que le deroulant de cette compagnie montre, groupe par famille (les artistes en
 /// tete), chaque convention voyant ses metiers et seulement eux.
 pub(crate) fn metiers(ctx: &Contexte) -> R<Vec<MetierDuDeroulant>> {
-    let ordre = rang_des_familles(&emplois::familles()?);
-    let DitsDeLaCompagnie { retenus, crees, .. } = DitsDeLaCompagnie::lire(&ctx.racine)?;
+    deroulant(ctx, &DitsDeLaCompagnie::lire(&ctx.lu)?)
+}
+
+/// Les codes des metiers du deroulant (`metiers`), sans leur ordre : ce qu'une carte verifie du metier qu'elle choisit.
+pub(crate) fn codes(ctx: &Contexte) -> R<Vec<emplois::CodeEmploi>> {
+    let DitsDeLaCompagnie { retenus, crees, .. } = DitsDeLaCompagnie::lire(&ctx.lu)?;
     let idcc = ctx.entreprise.idcc.dite();
-    let mut liste: Vec<MetierDuDeroulant> = emplois::catalogue(idcc, &crees)?.into_iter().filter(|m| retenus.visible(m, idcc)).collect();
+    Ok(emplois::catalogue(idcc, &crees)?.into_iter().filter(|m| retenus.visible(m, idcc)).map(|m| m.code).collect())
+}
+
+/// Le deroulant de ce que la compagnie a dit de ses metiers, `dits`.
+fn deroulant(ctx: &Contexte, dits: &DitsDeLaCompagnie) -> R<Vec<MetierDuDeroulant>> {
+    let ordre = rang_des_familles(&emplois::familles()?);
+    let DitsDeLaCompagnie { retenus, crees, .. } = dits;
+    let idcc = ctx.entreprise.idcc.dite();
+    let mut liste: Vec<MetierDuDeroulant> = emplois::catalogue(idcc, crees)?.into_iter().filter(|m| retenus.visible(m, idcc)).collect();
     // Chaque famille du catalogue a son rang (`emplois::familles`).
     liste.sort_by_cached_key(|m| (ordre.get(&m.famille).copied(), m.libelle.to_lowercase()));
     Ok(liste)
@@ -269,12 +287,12 @@ pub(crate) struct MetierAutre {
 }
 
 /// `metiers_autres_conventions` : les metiers des AUTRES conventions, ceux que la compagnie peut ajouter a son deroulant.
-pub(crate) fn metiers_autres_conventions(ctx: &Contexte) -> R<Vec<MetierAutre>> {
+fn metiers_autres_conventions(ctx: &Contexte, dits: &DitsDeLaCompagnie) -> R<Vec<MetierAutre>> {
     let noms = emplois::noms_des_conventions()?;
-    let DitsDeLaCompagnie { retenus, crees, .. } = DitsDeLaCompagnie::lire(&ctx.racine)?;
+    let DitsDeLaCompagnie { retenus, crees, .. } = dits;
     let idcc = ctx.entreprise.idcc.dite();
     let mut out: Vec<MetierAutre> =
-        emplois::catalogue(idcc, &crees)?.into_iter().filter(|m| m.copie_de.is_none() && !retenus.visible(m, idcc)).map(|m| Ok(MetierAutre { de: conventions_dites(&m, &noms, true)?, metier: m })).collect::<R<_>>()?;
+        emplois::catalogue(idcc, crees)?.into_iter().filter(|m| m.copie_de.is_none() && !retenus.visible(m, idcc)).map(|m| Ok(MetierAutre { de: conventions_dites(&m, &noms, true)?, metier: m })).collect::<R<_>>()?;
     out.sort_by(|a, b| (&a.de, a.metier.libelle.to_lowercase()).cmp(&(&b.de, b.metier.libelle.to_lowercase())));
     Ok(out)
 }
@@ -384,7 +402,7 @@ fn metiers_catalogue(ctx: &Contexte) -> R<MetiersDuCatalogue> {
     let familles = emplois::familles()?;
     let ordre = rang_des_familles(&familles);
     let noms = emplois::noms_des_conventions()?;
-    let DitsDeLaCompagnie { retenus, crees, fautes } = DitsDeLaCompagnie::lire(&ctx.racine)?;
+    let DitsDeLaCompagnie { retenus, crees, fautes } = DitsDeLaCompagnie::lire(&ctx.lu)?;
     let classements = classements_offerts()?;
     let idcc = ctx.entreprise.idcc.dite();
     let mut metiers: Vec<MetierDeLOnglet> = emplois::catalogue(idcc, &crees)?
@@ -403,7 +421,7 @@ fn metiers_catalogue(ctx: &Contexte) -> R<MetiersDuCatalogue> {
             let code = &m.metier.code;
             let de = match crees.iter().find(|c| c.code == *code) {
                 Some(c) => c.metier(),
-                None => code.metier(&ctx.racine)?,
+                None => code.metier(&ctx.lu)?,
             };
             let choix = crate::ouverture::Choix::de(code, &m.metier.libelle).sous(Some(m.metier.famille.to_string()));
             Ok((choix, emplois::MetierCree::copie_non_cadre_a_classer(&de)?))
@@ -461,16 +479,15 @@ struct EmploisRendus {
 }
 
 impl EmploisRendus {
-    /// La phrase, et les metiers proposes tels qu'ils sont maintenant.
-    fn de(ctx: &Contexte, phrase: Phrase, emplois: Vec<MetierDuDeroulant>) -> R<EmploisRendus> {
-        Ok(EmploisRendus { phrase, emplois, emplois_autres: metiers_autres_conventions(ctx)? })
+    /// La phrase, et les metiers proposes tels qu'ils sont maintenant, `dits` apres le geste.
+    fn de(ctx: &Contexte, phrase: Phrase, emplois: Vec<MetierDuDeroulant>, dits: &DitsDeLaCompagnie) -> R<EmploisRendus> {
+        Ok(EmploisRendus { phrase, emplois, emplois_autres: metiers_autres_conventions(ctx, dits)? })
     }
 }
 
 fn metier_retenu(ctx: &Contexte, c: MetierARetenir) -> R<EmploisRendus> {
-    let _verrou = crate::mois::une_ecriture_a_la_fois();
     let idcc = ctx.entreprise.idcc.dite();
-    let catalogue = emplois::catalogue(idcc, &emplois::metiers_crees(&ctx.racine)?)?;
+    let catalogue = emplois::catalogue(idcc, ctx.lu.metiers_crees()?)?;
     let Some(m) = catalogue.iter().find(|m| m.code == c.code) else {
         return Err(refus(format!("Metier hors catalogue : {}.", c.code)));
     };
@@ -485,8 +502,9 @@ fn metier_retenu(ctx: &Contexte, c: MetierARetenir) -> R<EmploisRendus> {
         retenus.retires.push(c.code.clone());
     }
     retenus.ecrire(ctx)?;
-    let emplois = metiers(ctx)?;
-    EmploisRendus::de(ctx, socle::phrase!("Métiers retenus par la compagnie : {}.", emplois.len()), emplois)
+    let dits = DitsDeLaCompagnie::lire(&ctx.lu)?;
+    let emplois = deroulant(ctx, &dits)?;
+    EmploisRendus::de(ctx, socle::phrase!("Métiers retenus par la compagnie : {}.", emplois.len()), emplois, &dits)
 }
 
 // ---------------------------------------------------------------- les metiers crees
@@ -515,9 +533,8 @@ struct MetierCreeRendu {
 /// que la compagnie a deja cree ; il prend le numero qui suit le plus haut des metiers crees (`CodeEmploi::cree`), et se
 /// propose aussitot dans les cartes. Le metier copie se lit par le seul chemin des metiers (`CodeEmploi::metier`).
 fn metier_cree(ctx: &Contexte, c: MetierACreer) -> R<MetierCreeRendu> {
-    let _verrou = crate::mois::une_ecriture_a_la_fois();
-    let de = c.copie_de.metier(&ctx.racine)?;
-    let mut crees = emplois::metiers_crees(&ctx.racine)?;
+    let de = c.copie_de.metier(&ctx.lu)?;
+    let mut crees = ctx.lu.metiers_crees()?.to_vec();
     nom_libre(ctx, &crees, None, &c.libelle)?;
     let numero = match crees.iter().filter_map(|m| m.code.numero_cree()).max() {
         Some(n) => n + 1,
@@ -534,7 +551,7 @@ fn metier_cree(ctx: &Contexte, c: MetierACreer) -> R<MetierCreeRendu> {
     neuf.classement_qui_se_declare()?;
     let code = neuf.code.clone();
     crees.push(neuf);
-    ecrire_les_crees(ctx, crees)?;
+    let dits = ecrire_les_crees(ctx, crees)?;
     let phrase = socle::phrase!(
         "Métier créé : {} ({}), copie de {}, {}. Il se propose dans les cartes ; le reste se modifie sous « Avancé ».",
         c.libelle,
@@ -542,8 +559,8 @@ fn metier_cree(ctx: &Contexte, c: MetierACreer) -> R<MetierCreeRendu> {
         de.libelle(),
         if cadre { "cadre" } else { "non cadre" }
     );
-    let emplois = metiers(ctx)?;
-    Ok(MetierCreeRendu { code, emplois: EmploisRendus::de(ctx, phrase, emplois)? })
+    let emplois = deroulant(ctx, &dits)?;
+    Ok(MetierCreeRendu { code, emplois: EmploisRendus::de(ctx, phrase, emplois, &dits)? })
 }
 
 charge! {
@@ -577,8 +594,7 @@ fn nom_libre(ctx: &Contexte, crees: &[emplois::MetierCree], sauf: Option<&emploi
 
 /// UN METIER CREE SE MODIFIE, case par case ; un metier du catalogue ne se modifie pas : il se copie.
 fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<EmploisRendus> {
-    let _verrou = crate::mois::une_ecriture_a_la_fois();
-    let mut crees = emplois::metiers_crees(&ctx.racine)?;
+    let mut crees = ctx.lu.metiers_crees()?.to_vec();
     if let Some(v) = &c.libelle {
         nom_libre(ctx, &crees, Some(&c.code), v)?;
     }
@@ -613,17 +629,19 @@ fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<EmploisRendus> {
     }
     m.classement_qui_se_declare()?;
     let phrase =socle::phrase!("Métier modifié : {} ({}), {}.", m.fiche.libelle, m.code, if m.fiche.cadre_par_defaut { "cadre" } else { "non cadre" });
-    ecrire_les_crees(ctx, crees)?;
-    let emplois = metiers(ctx)?;
-    EmploisRendus::de(ctx, phrase, emplois)
+    let dits = ecrire_les_crees(ctx, crees)?;
+    let emplois = deroulant(ctx, &dits)?;
+    EmploisRendus::de(ctx, phrase, emplois, &dits)
 }
 
-/// LA SEULE ECRITURE de `config/metiers-crees.json` (`emplois::METIERS_CREES`), la version d'avant gardee.
-fn ecrire_les_crees(ctx: &Contexte, metiers: Vec<emplois::MetierCree>) -> R<()> {
+/// LA SEULE ECRITURE de `config/metiers-crees.json` (`emplois::METIERS_CREES`), la version d'avant gardee. Elle rend ce
+/// que la compagnie dit de ses metiers apres elle : ceux qu'elle vient d'ecrire.
+fn ecrire_les_crees(ctx: &Contexte, metiers: Vec<emplois::MetierCree>) -> R<DitsDeLaCompagnie> {
     let p = emplois::METIERS_CREES.dans(&ctx.racine);
     if let Some(parent) = p.parent() {
         creer_dossier(parent)?;
     }
     sauver_avant(&p)?;
-    ecrire(&p, &emplois::MetiersCrees { quoi: emplois::QUOI_METIERS_CREES.into(), metiers })
+    ecrire(&p, &emplois::MetiersCrees { quoi: emplois::QUOI_METIERS_CREES.into(), metiers: metiers.clone() })?;
+    DitsDeLaCompagnie::avec(&ctx.lu, Ok(metiers))
 }

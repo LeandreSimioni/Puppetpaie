@@ -56,6 +56,10 @@ const caseDe = (page, etape) => page.locator("#actions-mois .kase", { hasText: e
 
   // 1. L'accueil : la tuile de la fictive livrée ; puis la compagnie, dont le bienvenu dit ce qui est à faire ce jour-là.
   const tuile = page.locator(".tuile", { hasText: NOM }).first();
+  // Les fictives sont sous leur volet replié : on l'ouvre, comme une personne.
+  const volet = page.locator(".fictives:not([open]) > summary").first();
+  await page.locator(".fictives > summary").first().waitFor();
+  if (await volet.isVisible()) await volet.click();
   await tuile.waitFor();
   await capture(page, "01-accueil.png");
   dire("tuile : " + (await tuile.innerText()).replace(/\n/g, " | "));

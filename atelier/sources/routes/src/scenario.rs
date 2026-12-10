@@ -15,10 +15,9 @@
 //!   - `{"geste": "jour", "jour", "veille"}` : le calendrier avance, et chaque compagnie du scenario s'ouvre ce jour-la :
 //!     son horloge joue ce qui etait du (`horloge::rattraper`, comme a l'ouverture). `veille` (le banc, quand une
 //!     compagnie est ouverte) : sa veille passe, et son horloge joue dans la route `ouverture` qui suit, pas ici ;
-//!   - `{"geste": "etat", "cle"}` : l'etat d'un mois (ou de l'ouverture) que la fenetre a refait en fond et qui a ecrit
-//!     (`Enregistreur::fond`) ; le rejeu le refait (`etat_garde::lire`). `ok` (vrai par defaut) : il a reussi, et le rejeu
-//!     le verifie (un etat peut ecrire, puis refuser) ;
-//!   - `{"route", "charge"}` : une route du moteur, telle que la fenetre l'a servie (la page, la veille, le fil de fond :
+//!   - `{"geste": "etat", "cle"}` : d'anciens scenarios l'ecrivent, quand la fenetre refaisait en fond l'etat d'un mois
+//!     (`CleDUnEtat`) ; il se lit et ne dit rien : chaque geste qui ecrit refait ce qui en depend, et le rejeu le rejoue ;
+//!   - `{"route", "charge"}` : une route du moteur, telle que la fenetre l'a servie (la page, la veille :
 //!     `interface::api::route`), avec la charge que le moteur a recue. `ecrit` (vrai par defaut) : la route a change un
 //!     fichier de la compagnie -- le banc le note, et le rejeu ecarte les routes qui n'ont rien ecrit ; `ok` (vrai par
 //!     defaut) : elle a reussi, et le rejeu le verifie. `pieces` : ce qu'on avait depose dans un dossier que la route lit
@@ -99,9 +98,9 @@ pub struct Geste {
     /// La compagnie, ecrite par son dossier relatif a l'installation ; absente, la derniere ajoutee.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "compagnie::installation::en_dossier")]
     pub compagnie: Option<IdDeCompagnie>,
-    /// L'etat refait (`etat`) : un mois, ou l'ouverture.
+    /// L'etat qu'un ancien scenario dit refait en fond (`etat`) : il se lit et ne dit rien.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub cle: Option<crate::etat_garde::Cle>,
+    pub cle: Option<CleDUnEtat>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub charge: Option<Charge>,
     /// Ce qu'on avait depose dans un dossier que la route lit, par cle de la charge.
@@ -146,6 +145,23 @@ pub enum Genre {
     Annoncer,
     Jour,
     Etat,
+}
+
+/// LA CLE D'UN ETAT QUE LA FENETRE REFAISAIT EN FOND, telle que d'anciens scenarios l'ecrivent (`etat`) : un mois
+/// (AAAA-MM), `ouverture` ou `tableau`. Elle se lit et ne dit rien : la fenetre ne refait plus rien en fond.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(untagged, expecting = "le mois de l'état (AAAA-MM), « ouverture » ou « tableau »")]
+pub enum CleDUnEtat {
+    Nommee(NomDUnEtat),
+    Mois(socle::mois::Mois),
+}
+
+/// Un etat refait en fond qui n'etait pas un mois (`CleDUnEtat`).
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum NomDUnEtat {
+    Ouverture,
+    Tableau,
 }
 
 impl Geste {
@@ -346,12 +362,86 @@ pub struct Rejeu {
     pub fin: Option<Moment>,
     /// Ce qui ne s'est pas passe comme a l'enregistrement : une route reussie qui refuse au rejeu, ou l'inverse.
     pub ecarts: Vec<String>,
+    /// Chaque geste joue, dans l'ordre, avec sa duree (le plafond de temps d'un geste, `moteur/tests/rejeu.rs`).
+    pub gestes: Vec<GesteRejoue>,
+}
+
+/// UN GESTE JOUE PAR LE REJEU ET CE QU'IL A PRIS : son numero dans le scenario, sa route (ou son genre), sa duree, et,
+/// pour une route, les compteurs de son geste (`socle::compteurs`) ; l'horloge et un etat garde en ouvrent plusieurs.
+#[derive(Debug, Clone)]
+pub struct GesteRejoue {
+    pub n: usize,
+    pub quoi: CeQueJoueLeGeste,
+    pub duree: std::time::Duration,
+    pub compteurs: Option<socle::compteurs::Compteurs>,
+}
+
+/// LE TEMPS D'UNE SORTE DE GESTE AU REJEU (`Rejeu::chronometre`) : sa route (ou son genre), combien de fois le rejeu
+/// l'a jouee, son temps en tout et son geste le plus long.
+#[derive(Debug, Clone)]
+pub struct TempsDUneSorte {
+    pub quoi: String,
+    pub nombre: usize,
+    pub total: std::time::Duration,
+    pub plus_long: std::time::Duration,
+}
+
+impl Rejeu {
+    /// LE CHRONOMETRE DU REJEU : le temps de chaque sorte de geste, de la plus couteuse a la moins couteuse. C'est la
+    /// mesure d'un lot (`docs/ARCHITECTURE.md`, « On ne calcule que ce qu'on montre ») : le rejeu la dit a chaque fois.
+    pub fn chronometre(&self) -> Vec<TempsDUneSorte> {
+        let mut par: std::collections::BTreeMap<String, TempsDUneSorte> = std::collections::BTreeMap::new();
+        for g in &self.gestes {
+            let quoi = g.quoi.to_string();
+            let t = par.entry(quoi.clone()).or_insert(TempsDUneSorte { quoi, nombre: 0, total: std::time::Duration::ZERO, plus_long: std::time::Duration::ZERO });
+            t.nombre += 1;
+            t.total += g.duree;
+            t.plus_long = t.plus_long.max(g.duree);
+        }
+        let mut v: Vec<TempsDUneSorte> = par.into_values().collect();
+        v.sort_by(|a, b| b.total.cmp(&a.total));
+        v
+    }
+
+    /// Le temps de tous les gestes joues.
+    pub fn temps_des_gestes(&self) -> std::time::Duration {
+        self.gestes.iter().map(|g| g.duree).sum()
+    }
+}
+
+/// CE QUE JOUE UN GESTE DU SCENARIO : un geste du banc (`Genre`), une route, ou un nom qui n'est celui d'aucune route
+/// (une route d'avant, retiree), que le rejeu joue comme le moteur le refuse.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CeQueJoueLeGeste {
+    DuBanc(Genre),
+    Route(Route),
+    RouteInconnue(String),
+}
+
+impl CeQueJoueLeGeste {
+    /// La route qu'il joue, s'il en joue une qui existe.
+    fn route(&self) -> Option<Route> {
+        match self {
+            CeQueJoueLeGeste::Route(r) => Some(*r),
+            CeQueJoueLeGeste::DuBanc(_) | CeQueJoueLeGeste::RouteInconnue(_) => None,
+        }
+    }
+}
+
+impl std::fmt::Display for CeQueJoueLeGeste {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            CeQueJoueLeGeste::DuBanc(g) => write!(f, "{:?}", g),
+            CeQueJoueLeGeste::Route(r) => f.write_str(r.nom()),
+            CeQueJoueLeGeste::RouteInconnue(nom) => f.write_str(nom),
+        }
+    }
 }
 
 /// Les gestes d'un scenario, lus tels qu'ils sont ecrits.
 pub fn lire(scenario: &Path) -> R<Vec<Geste>> {
     let f = scenario.join(GESTES);
-    let texte = std::fs::read_to_string(&f).map_err(|e| du_disque(&f, &e))?;
+    let texte = socle::fichiers::texte(&f).map_err(|e| du_disque(&f, &e))?;
     texte
         .lines()
         .enumerate()
@@ -533,6 +623,7 @@ fn rejouer_les_gestes(
         horloge: Vec::new(),
         fin: None,
         ecarts: Vec::new(),
+        gestes: Vec::new(),
     };
     let mut arrets = arrets.iter().copied().peekable();
     // LA LECTURE D'UN SOIR, avant le premier geste du lendemain. Ce qu'elle tire d'aleas ne change rien : chaque geste
@@ -577,8 +668,19 @@ fn rejouer_les_gestes(
         socle::temps::figer(t);
         r.fin = Some(t);
         let compagnie = g.compagnie.as_ref();
-        match g.geste {
-            Some(Genre::Ajouter) => {
+        let quoi = match (g.geste, g.route.as_deref()) {
+            (Some(genre), _) => CeQueJoueLeGeste::DuBanc(genre),
+            // Un nom qui n'est celui d'aucune route (une route d'avant, retiree) se rejoue comme le moteur le refuse.
+            (None, Some(nom)) => match Route::lire(nom) {
+                Some(route) => CeQueJoueLeGeste::Route(route),
+                None => CeQueJoueLeGeste::RouteInconnue(nom.to_string()),
+            },
+            (None, None) => return Err(refus!("Geste {} : il ne dit ni son geste ni sa route.", n)),
+        };
+        let debut = std::time::Instant::now();
+        let mut compteurs = None;
+        match &quoi {
+            CeQueJoueLeGeste::DuBanc(Genre::Ajouter) => {
                 let nom = g.nom.as_deref().ok_or_else(|| refus!("Geste {} : une compagnie s'ajoute avec son nom.", n))?;
                 let venue = g.venue.ok_or_else(|| refus!("Geste {} : une compagnie s'ajoute avec sa venue (« neuve » ou « logiciel_precedent »).", n))?;
                 let c = crate::accueil::ajouter_venant(inst, nom, venue).map_err(|m| m.reformuler(|p| format!("geste {} : « + » refuse : {}", n, p)))?;
@@ -594,45 +696,23 @@ fn rejouer_les_gestes(
                 derniere = Some(c.racine.clone());
                 r.compagnies.push((nomme, c.racine));
             }
-            Some(Genre::Simuler) => {
+            CeQueJoueLeGeste::DuBanc(Genre::Simuler) => {
                 let racine = racine_nommee(&racines, &derniere, compagnie).ok_or_else(|| refus!("Geste {} : on ne simule qu'une compagnie que le scénario a ajoutée.", n))?;
                 rendre_simulee(&racine).map_err(|m| m.reformuler(|p| format!("geste {} : {}", n, p)))?;
             }
-            Some(Genre::Annoncer) => {
+            CeQueJoueLeGeste::DuBanc(Genre::Annoncer) => {
                 let racine = racine_nommee(&racines, &derniere, compagnie).ok_or_else(|| refus!("Geste {} : on n'annonce qu'à une compagnie que le scénario a ajoutée.", n))?;
                 let annonce = g.annonce.as_ref().ok_or_else(|| refus!("Geste {} : une annonce sans ce qu'elle annonce.", n))?;
                 let b = compagnie::bridage::branchement(&racine).map_err(|m| m.reformuler(|p| format!("geste {} : {}", n, p)))?;
                 envois::organismes_simules::annoncer(&racine, b, annonce).map_err(|e| e.reformuler(|p| format!("geste {} : {}", n, p)))?;
             }
-            Some(Genre::Etat) => {
-                let Some(racine) = racine_nommee(&racines, &derniere, compagnie) else {
-                    r.autres_compagnies += 1;
-                    continue;
-                };
-                let cle = g.cle.ok_or_else(|| refus!("Geste {} : un état gardé sans le nom de ce qu'il garde.", n))?;
-                let o = Options::de_la_compagnie(&racine);
-                let refait = crate::service::contexte(&o).and_then(|ctx| crate::etat_garde::lire(&o, &ctx, cle));
-                crate::remettre_le_fil();
-                // Comme une route : l'etat refait reussit, ou refuse, comme il l'a fait au banc (`ok`, vrai s'il est tu).
-                let attendu = g.a_reussi();
-                match refait {
-                    // Refuse au banc, il refuse au rejeu : rien a dire.
-                    Err(e) => {
-                        if attendu {
-                            r.ecarts.push(format!("geste {} ({}) : l'etat de {} refuse au rejeu : {}", n, heure(t), cle, e.phrase));
-                        }
-                    }
-                    Ok(()) => {
-                        if !attendu {
-                            r.ecarts.push(format!("geste {} ({}) : l'etat de {} reussit au rejeu, refuse a l'enregistrement", n, heure(t), cle));
-                        }
-                    }
-                }
-            }
+            // L'etat qu'un ancien scenario dit refait en fond : chaque geste qui ecrit refait ce qui en depend, et ce geste
+            // l'a deja fait au rejeu.
+            CeQueJoueLeGeste::DuBanc(Genre::Etat) => {}
             // Au banc, la compagnie ouverte joue son horloge dans sa veille, la route `ouverture` qui suit (`veille`) : le
             // jour ne la joue pas une fois de plus, ce qu'un pas refuse se rejouant a chaque passage.
-            Some(Genre::Jour) if g.veille == Some(true) => {}
-            Some(Genre::Jour) => {
+            CeQueJoueLeGeste::DuBanc(Genre::Jour) if g.veille == Some(true) => {}
+            CeQueJoueLeGeste::DuBanc(Genre::Jour) => {
                 for (_, racine) in &r.compagnies {
                     match crate::horloge::rattraper(racine, Some(jour), true) {
                         Ok(fait) => r.horloge.extend(fait.iter().map(|p| format!("{} {}", heure(t), p))),
@@ -640,11 +720,9 @@ fn rejouer_les_gestes(
                     }
                 }
             }
-            Some(Genre::Debut) => {}
-            None => {
-                let nom = g.route.as_deref().ok_or_else(|| refus!("Geste {} : il ne dit ni son geste ni sa route.", n))?;
-                // Un nom qui n'est celui d'aucune route (une route d'avant, retiree) se rejoue comme le moteur le refuse.
-                let route = Route::lire(nom);
+            CeQueJoueLeGeste::DuBanc(Genre::Debut) => {}
+            CeQueJoueLeGeste::Route(_) | CeQueJoueLeGeste::RouteInconnue(_) => {
+                let (route, nom) = (quoi.route(), quoi.to_string());
                 let Some(racine) = racine_nommee(&racines, &derniere, compagnie) else {
                     r.autres_compagnies += 1;
                     continue;
@@ -655,8 +733,12 @@ fn rejouer_les_gestes(
                 }
                 let charge = poser_les_pieces(scenario, &racine, travail, n, g)?;
                 let rep = match route {
-                    Some(route) => crate::dans_la_fenetre(&Options::de_la_compagnie(&racine), route, &charge),
-                    None => Reponse::refusee(Refus::de(None, crate::enveloppe::route_inconnue(nom))),
+                    Some(route) => {
+                        let rep = crate::dans_la_fenetre(&Options::de_la_compagnie(&racine), route, &charge);
+                        compteurs = Some(socle::compteurs::du_dernier_geste());
+                        rep
+                    }
+                    None => Reponse::refusee(Refus::de(None, crate::enveloppe::route_inconnue(&nom))),
                 };
                 r.routes_rejouees += 1;
                 let ok = rep.est_rendue();
@@ -683,6 +765,7 @@ fn rejouer_les_gestes(
                 }
             }
         }
+        r.gestes.push(GesteRejoue { n, quoi, duree: debut.elapsed(), compteurs });
     }
     for j in arrets {
         lire_au(j, &r);
@@ -767,7 +850,7 @@ fn fichiers_compares(racine: &Path) -> R<BTreeMap<CheminRelatif, PathBuf>> {
 
 /// Le contenu d'un fichier, le chemin de sa compagnie remplace par `<racine>` (un journal note des chemins).
 fn contenu(p: &Path, racine: &Path) -> R<Vec<u8>> {
-    let o = std::fs::read(p).map_err(|e| du_disque(p, &e))?;
+    let o = socle::fichiers::octets(p).map_err(|e| du_disque(p, &e))?;
     Ok(match String::from_utf8(o) {
         Ok(t) => t.replace(&racine.to_string_lossy().into_owned(), "<racine>").into_bytes(),
         Err(e) => e.into_bytes(),
@@ -805,6 +888,119 @@ pub fn verifier(scenario: &Path, inst: &Path, travail: &Path) -> R<Vec<String>> 
     Ok(ecarts)
 }
 
+// ------------------------------------------------------------------ comparer deux installations
+
+/// COMPARER DEUX INSTALLATIONS ou les memes fictives ont ete rejouees (`rejouer`), l'une par l'etalon, l'autre par le code
+/// neuf : compagnie par compagnie, chaque paie ecrite (ses lignes, ses totaux, tout ce qu'elle ecrit ; l'`empreinte` que
+/// l'etalon ecrit se lit et ne dit rien, `paie_ecrite::PaieEcrite`), chaque versement de rappels, et, octet par octet, chaque DSN et chaque bulletin des sorties de chaque
+/// mois. Le reste d'une compagnie n'est pas compare : ce sont ses saisies et ses journaux, que le rejeu de chaque cote ecrit
+/// des memes gestes. Rend les ecarts, en phrases (vide : les memes resultats).
+pub fn comparer(a: &Path, b: &Path) -> R<Vec<String>> {
+    let _geste = socle::forme::geste();
+    let compagnies_de = |inst: &Path| -> R<BTreeMap<CheminRelatif, PathBuf>> {
+        let mut out = BTreeMap::new();
+        for (id, racine) in compagnie::installation::compagnies(inst, |_| true)? {
+            if socle::fichiers::present(&racine)? {
+                out.insert(id.dossier(), racine);
+            }
+        }
+        Ok(out)
+    };
+    let (ca, cb) = (compagnies_de(a)?, compagnies_de(b)?);
+    let mut ecarts: Vec<String> = Vec::new();
+    for rel in ca.keys().filter(|r| !cb.contains_key(*r)) {
+        ecarts.push(format!("{} : dans {}, pas dans {}", rel, a.display(), b.display()));
+    }
+    for rel in cb.keys().filter(|r| !ca.contains_key(*r)) {
+        ecarts.push(format!("{} : dans {}, pas dans {}", rel, b.display(), a.display()));
+    }
+    for (rel, ra) in &ca {
+        let Some(rb) = cb.get(rel) else { continue };
+        comparer_les_paies(rel, ra, rb, &mut ecarts)?;
+        comparer_les_pieces(rel, ra, rb, &mut ecarts)?;
+    }
+    Ok(ecarts)
+}
+
+/// Ce qu'une difference de deux formes ecrites dit : son chemin, puis chaque cote (`absente` : la valeur n'y est pas).
+fn difference_dite(d: &socle::ecriture::Difference) -> String {
+    let cote = |v: &Option<String>| match v {
+        Some(t) => t.clone(),
+        None => "absente".to_string(),
+    };
+    format!("{} : {} / {}", d.chemin, cote(&d.a), cote(&d.b))
+}
+
+/// Les paies ecrites et les versements de rappels de la compagnie `rel`, mois par mois, des deux cotes (`comparer`).
+fn comparer_les_paies(rel: &CheminRelatif, ra: &Path, rb: &Path, ecarts: &mut Vec<String>) -> R<()> {
+    let mois: std::collections::BTreeSet<socle::mois::Mois> = engagement::paies::mois_payes(ra)?.into_iter().chain(engagement::paies::mois_payes(rb)?).collect();
+    for m in mois {
+        let (pa, pb) = (engagement::paies::ecrites_du_mois(ra, m)?, engagement::paies::ecrites_du_mois(rb, m)?);
+        let cles: std::collections::BTreeSet<_> = pa.keys().chain(pb.keys()).collect();
+        for cle in cles {
+            let (salarie, numero, version) = cle;
+            let quelle: String = version.iter().map(|v| format!(" (version passee {})", v)).collect();
+            let dite = format!("{} paies {} {} {}{}", rel, m, salarie, numero, quelle);
+            match (pa.get(cle), pb.get(cle)) {
+                (Some(x), Some(y)) => ecarts.extend(socle::ecriture::differences(x, y).iter().map(|d| format!("{} : {}", dite, difference_dite(d)))),
+                (Some(_), None) => ecarts.push(format!("{} : d'un cote seulement (le premier)", dite)),
+                (None, Some(_)) => ecarts.push(format!("{} : d'un cote seulement (le second)", dite)),
+                (None, None) => {}
+            }
+        }
+        let (va, vb) = (engagement::paies::versements_du_mois(ra, m)?, engagement::paies::versements_du_mois(rb, m)?);
+        ecarts.extend(socle::ecriture::differences(&va, &vb).iter().map(|d| format!("{} versements {} : {}", rel, m, difference_dite(d))));
+    }
+    Ok(())
+}
+
+/// Les DSN et les bulletins des sorties de la compagnie `rel`, mois par mois et dossier par dossier, octet par octet
+/// (`comparer`). Une DSN se reconnait a ses octets (`dsn_lue::est_une_dsn`), un bulletin a son nom (la sorte
+/// `Bulletin`, ou `Bulletins` : celui du mois entier).
+fn comparer_les_pieces(rel: &CheminRelatif, ra: &Path, rb: &Path, ecarts: &mut Vec<String>) -> R<()> {
+    use documents::sorties_du_mois::{mois_des_sorties, SortiesDuMois};
+    let est_un_bulletin = |nom: &NomDeFichier| {
+        matches!(documents::SorteDePieceProduite::du_nom(nom.texte()), Some((documents::SorteDePieceProduite::Bulletin | documents::SorteDePieceProduite::Bulletins, _)))
+    };
+    let mois: std::collections::BTreeSet<socle::mois::Mois> = mois_des_sorties(ra)?.into_iter().chain(mois_des_sorties(rb)?).collect();
+    for m in mois {
+        let (sa, sb) = (SortiesDuMois::du_mois(ra, m)?, SortiesDuMois::du_mois(rb, m)?);
+        for d in documents::DossierDuMois::TOUS {
+            let (na, nb) = (sa.noms(d)?, sb.noms(d)?);
+            let noms: std::collections::BTreeSet<&NomDeFichier> = na.iter().chain(&nb).collect();
+            for nom in noms {
+                let lire = |s: &SortiesDuMois, ses_noms: &[NomDeFichier]| -> R<Option<Vec<u8>>> {
+                    if ses_noms.contains(nom) {
+                        return s.octets_listes(d, nom).map(Some);
+                    }
+                    Ok(None)
+                };
+                let (oa, ob) = (lire(&sa, &na)?, lire(&sb, &nb)?);
+                let comparee = |o: &Option<Vec<u8>>| o.as_deref().is_some_and(declarations::dsn_lue::est_une_dsn) || est_un_bulletin(nom);
+                if !comparee(&oa) && !comparee(&ob) {
+                    continue;
+                }
+                let dite = format!("{} sorties {} {:?} {}", rel, m, d, nom);
+                match (oa, ob) {
+                    (Some(x), Some(y)) if x == y => {}
+                    (Some(x), Some(y)) => {
+                        let ou = x.iter().zip(&y).position(|(u, v)| u != v);
+                        let ou: String = match ou {
+                            Some(i) => format!("des l'octet {}", i),
+                            None => format!("longueurs {} / {}", x.len(), y.len()),
+                        };
+                        ecarts.push(format!("{} : differe ({})", dite, ou));
+                    }
+                    (Some(_), None) => ecarts.push(format!("{} : d'un cote seulement (le premier)", dite)),
+                    (None, Some(_)) => ecarts.push(format!("{} : d'un cote seulement (le second)", dite)),
+                    (None, None) => {}
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 // ------------------------------------------------------------------ les fictives de reference
 
 /// LES FICTIVES DE REFERENCE, a cote du logiciel (`<depot>/atelier/fictives/<nom>/`) : chacune est un scenario ecrit
@@ -835,9 +1031,9 @@ fn hors_livraison(rel: &CheminRelatif) -> bool {
 /// Une signature est attendue quand la seule decision sur les papiers de son contrat le dit
 /// (`etapes::papiers_qui_attendent`), au jour du dernier geste rejoue (`fin`).
 fn courriels_gardes(racine: &Path, fin: Option<Moment>) -> R<std::collections::HashSet<String>> {
-    let ctx = droit::contexte::Contexte::nouveau(racine, fin.map(|m| m.jour_de_paris()))?;
+    let ctx = mur::contexte(racine, fin.map(|m| m.jour_de_paris()))?;
     let journal = envois::journal::lu(racine)?;
-    let (attendent, illisibles) = crate::etapes::papiers_qui_attendent(&ctx, &journal.departs)?;
+    let (attendent, illisibles) = crate::etapes::papiers_qui_attendent(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &journal.departs)?;
     if !illisibles.is_empty() {
         return Err(au_chemin(format!("Les signatures attendues ne se lisent pas : {}", illisibles.join(" ; ")), racine));
     }
@@ -903,10 +1099,11 @@ fn poser_livree(racine: &Path, dest: &Path, fin: Option<Moment>) -> R<()> {
 const USAGE: &str = "scenario rejouer <scenario> <installation neuve> [--lectures] [--jusqu-au AAAA-MM-JJ]\n\
                      scenario verifier <scenario> <installation du banc> <dossier de travail>\n\
                      scenario elaguer <scenario> <scenario sans lectures>\n\
-                     scenario livrer <scenario> <dossier de la fictive> [--jusqu-au AAAA-MM-JJ]";
+                     scenario livrer <scenario> <dossier de la fictive> [--jusqu-au AAAA-MM-JJ]\n\
+                     scenario comparer <installation A> <installation B>   (les paies, DSN et bulletins de deux rejeux)";
 
 /// LA LIGNE DE COMMANDE DES SCENARIOS : `moteur-atelier scenario ...` (le banc) et l'exemple `vie_fictive` (sans le binaire
-/// de l'atelier). `rejouer`, `verifier`, `elaguer`. Rend le code de sortie : 1 a la moindre difference.
+/// de l'atelier). `rejouer`, `verifier`, `elaguer`, `livrer`, `comparer`. Rend le code de sortie : 1 a la moindre difference.
 pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     use std::process::ExitCode;
     let mut options = OptionsRejeu::entier();
@@ -960,6 +1157,16 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
                         r.autres_compagnies,
                         socle::temps::ecrit::secondes_au_dixieme_dites(debut.elapsed())
                     );
+                    dire!("Le temps des gestes : {} s.", socle::temps::ecrit::secondes_au_dixieme_dites(r.temps_des_gestes()));
+                    for t in r.chronometre() {
+                        dire!(
+                            "  {:<28} {:>4} geste(s)  {:>9} ms en tout  {:>7} ms le plus long",
+                            t.quoi,
+                            t.nombre,
+                            socle::temps::ecrit::millisecondes_dites(t.total),
+                            socle::temps::ecrit::millisecondes_dites(t.plus_long)
+                        );
+                    }
                     for e in &r.ecarts {
                         dire!("ECART  {}", e);
                     }
@@ -991,6 +1198,23 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             Ok(r) => {
                 dire!("{} : {} route(s) rejouee(s), {} geste(s) d'apres le jour laisse(s) a l'horloge, en {} s.", dest, r.routes_rejouees, r.laisses, socle::temps::ecrit::secondes_au_dixieme_dites(debut.elapsed()));
                 ExitCode::SUCCESS
+            }
+            Err(m) => {
+                eprintln!("{}", m.en_lignes());
+                ExitCode::FAILURE
+            }
+        },
+        ["comparer", ia, ib] => match comparer(Path::new(ia), Path::new(ib)) {
+            Ok(e) if e.is_empty() => {
+                dire!("Les deux installations ont les memes paies, DSN et bulletins ({} s).", socle::temps::ecrit::secondes_au_dixieme_dites(debut.elapsed()));
+                ExitCode::SUCCESS
+            }
+            Ok(e) => {
+                for x in &e {
+                    dire!("ECART  {}", x);
+                }
+                dire!("{} ecart(s).", e.len());
+                ExitCode::FAILURE
             }
             Err(m) => {
                 eprintln!("{}", m.en_lignes());
@@ -1132,28 +1356,6 @@ mod enregistreur {
             Ok(t)
         }
 
-        /// L'ETAT D'UN MOIS QUE LA FENETRE REFAIT EN FOND (`etat_garde::FileDesEtats`) : ce qui se lit peut ecrire (une paie
-        /// validee qui se recalcule, celle d'un contrat sans terme qui entre dans le mois), sans qu'aucune route de la
-        /// page ne le demande. `f` le refait sous le meme tour, au meme instant fige ; s'il a ecrit, le geste `etat`
-        /// (la compagnie, la cle) entre dans le scenario, et le rejeu le refait (`etat_garde::lire`).
-        pub fn fond<T, E>(&self, racine: &Path, cle: crate::etat_garde::Cle, f: impl FnOnce() -> std::thread::Result<Result<T, E>>) -> std::thread::Result<Result<T, E>> {
-            let mut n = socle::memoire::tenu(&self.tour);
-            let quand = socle::temps::secondes();
-            socle::temps::figer(quand);
-            let avant = empreinte(racine);
-            let rendu = f();
-            let ecrit = empreinte(racine) != avant;
-            socle::temps::defiger();
-            if ecrit {
-                // Un etat refait peut ecrire puis refuser (une paie recalculee, puis un engagement qui ne se calcule pas) :
-                // le rejeu attend le meme refus.
-                let ok = (!matches!(rendu, Ok(Ok(_)))).then_some(false);
-                let ecrite = self.compagnie(racine).and_then(|c| self.ecrire(&mut n, Geste { compagnie: Some(c), cle: Some(cle), ok, ..Geste::du_banc(Genre::Etat) }, quand));
-                non_enregistre(ecrite);
-            }
-            rendu
-        }
-
         /// La compagnie de `racine` dans l'installation du banc, telle que le scenario la nomme ; une compagnie hors de
         /// l'installation ne s'enregistre pas.
         pub fn compagnie(&self, racine: &Path) -> R<IdDeCompagnie> {
@@ -1197,7 +1399,7 @@ mod enregistreur {
 
         /// Recopie un fichier dans `pieces/` (une fois par contenu) ; rend son empreinte.
         fn recopier(&self, p: &Path) -> R<socle::fichiers::Empreinte> {
-            let octets = std::fs::read(p).map_err(|e| du_disque(p, &e))?;
+            let octets = socle::fichiers::octets(p).map_err(|e| du_disque(p, &e))?;
             let sha = socle::fichiers::Empreinte::des_octets(&octets);
             let dest = self.dossier.join(PIECES).join(sha.texte());
             if !dest.exists() {

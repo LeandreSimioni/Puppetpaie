@@ -109,6 +109,65 @@ soient droits.
   et ses tests dans le même geste ; un lot finit avec moins de lignes et de tests (sauf une forme qu'on déclare). Rien
   sans l'aval de Léandre ; une pause demandée est une pause.
 
+## On ne calcule que ce qu'on montre
+
+Léandre, 06/12/2026 : « chaque case qui est affichée à l'écran, elle est liée à un calcul. Et c'est uniquement ce dont
+dépend ce calcul qui doit être calculé. C'est tout. Rien de plus. » ; « si tu décides de tourner une affiche qui est sur
+le mur, tu tournes que l'affiche. T'as pas besoin de recalculer tout le mur » ; « on est en Rust. Chaque calcul, il
+dépend de variables. Et ces variables, elles sont typées ». La forme et ses garde-fous : `docs/ARCHITECTURE.md`, « On ne
+calcule que ce qu'on montre ».
+
+- **Le mur est le dossier de la compagnie** : ce qui y est écrit (une **feuille** : une fiche, un engagement, la
+  configuration, un barème) se lit à un seul endroit, une fois par geste.
+- **Chaque valeur montrée est un calcul qui reçoit ses variables typées, et rien d'autre** ; un calcul n'ouvre aucun
+  fichier. Son résultat gardé est une **affiche** (la paie d'un engagement sur un mois, les totaux du mois), juste tant
+  qu'aucune de ses variables n'a changé.
+- **On ne calcule que ce qui est montré ou utilisé**, quand on en a besoin : un geste touche une affiche, puis celles qui
+  en dépendent, et s'arrête là. Ce qui ne se calcule pas se lit : changer le nom d'un salarié ne recalcule rien.
+- **Un refus reste sur l'affiche qui en a besoin** ; le mois rassemble et ne refuse jamais en bloc.
+- **La même réponse et le même coût**, que la main soit la page ou la ligne de commande.
+
+**Deux circuits : le brouillon est un piano, le validé est un livre écrit** (Léandre, 07/12/2026 : « le brouillon,
+c'est un livre ouvert, mais un livre un peu particulier. Quand on écrit des trucs dedans, il y a d'autres choses qui se
+bougent », « Comme un piano, on appuie sur la touche et ça fait la note, direct », « Une paye validée, c'est écrit dans
+un livre. Si on décide de la modifier, on réouvre le livre », « Il y en a un qui peut se permettre d'être long »). La
+carte en saisie fait le même calcul que la paie validée, et montre le vrai net ; elle n'a pas le même besoin de
+complétude : elle est petite, complète en elle-même, et chaque touche fait sa note tout de suite, sans ralentir
+l'écran. La paie validée est complète et précise ; c'est d'elle seule que se fabriquent les documents officiels
+(bulletin, DSN, contrat), et ce circuit peut être long, en arrière-plan après la validation. Le plafond d'un repas en
+est la mesure : taper 20 € dit tout de suite s'ils dépassent le plafond, sans connaître le nom du salarié.
+
+**Chaque rubrique est une petite mécanique, dans un cadre ouvert** (Léandre, 07/12/2026 : « toutes les rubriques, elles
+doivent avoir une horlogerie interne. Hyper efficace. Qui se base sur le moins de trucs possible », « ce qui est
+important, c'est de ne pas fermer le cadre, c'est plutôt de laisser ouvert », « Si la petite mécanique pète, il n'y a
+que cette petite mécanique à changer »). Une mécanique dit de quoi elle a besoin, le moins possible, et rend ce qu'elle
+calcule ; le cadre ne fait que la faire tourner quand une de ses entrées change, puis ce qui dépend d'elle. Une
+mécanique se remplace sans toucher au reste ; celle qui refuse ne ferme que sa ligne. Le millier de lignes n'est là que
+s'il est nécessaire (« On ne fait que ce dont on a besoin ») : une DSN de l'année prend toutes les paies validées si elle
+en a besoin, une touche du piano ne prend que ses entrées.
+
+**Trois penchants ont fait de l'ancienne structure un empilement de rustines ; chacun est une faute** : juger un
+changement à son gain immédiat ou au nombre de lots plutôt qu'à ce qu'il rend juste ; prendre ce qui existe pour une
+contrainte et ajouter à côté au lieu de remplacer ; poser une rustine (un cache de plus, une relecture « pour être
+sûr », un recalcul large « par prudence », le `Contexte` entier passé pour ne pas ajouter une variable). Chaque geste a
+un budget de calculs (`docs/ARCHITECTURE.md`) qu'un test tient : un lot peut en faire passer au vert, jamais au rouge.
+
+**Une marche après l'autre** (Léandre, 07/12/2026 : « C'est une action après une autre […] une marche d'escalier
+après l'autre marche d'escalier. Sinon […] on s'étale dans les escaliers », « il faut différencier […] une chose qui
+est écrite à l'intérieur du logiciel et […] une chose qui fait que lire, faire de l'affichage »). Ce qui écrit dans la
+compagnie (un geste, le retour d'un organisme qu'on range, le calcul de ce qu'un geste touche) est une marche : une
+seule à la fois, faite jusqu'au bout, la suivante attend son tour et n'est jamais refusée. Le calcul fait partie de la
+marche qui le rend nécessaire. Lire et montrer n'écrit rien et ne calcule rien : plusieurs lectures vont ensemble, et
+attendent seulement qu'une marche finisse. Envoyer une demande à un organisme ou aller chercher sa réponse ne fait que
+lire ; ranger cette réponse est une marche. Aucun code ne prévoit deux marches en même temps.
+
+**L'orchestrateur vérifie tout, à l'arrivée de chaque lot** (Léandre : « ton rôle, c'est de vérifier tout ça ») : les
+tests des crates touchées ; toutes les fictives rejouées avec l'étalon (le moteur d'avant le chantier, gardé hors du
+code) et avec le code neuf, comparées paie par paie au centime et DSN octet par octet, un écart arrête tout ; les
+compteurs et les budgets ; les lignes avant et après ; une compagnie à l'ancienne qui s'ouvre si une forme écrite
+change ; sa relecture, puis celle d'un agent neuf qui y cherche les trois penchants. Il montre à Léandre les chiffres du
+lot et attend son « oui » avant le suivant.
+
 ## Un seul logiciel, qui que soit la main
 
 **Pourquoi, d'abord : le logiciel a deux écrans** (Léandre, 23/11/2026 : « on fait un logiciel pour deux écrans

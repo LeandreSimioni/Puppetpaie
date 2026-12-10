@@ -9,7 +9,7 @@
 //! (2025-2026, tous les mois, deux departs, durees 1 a 62 jours, 0, 1, 3 ou 6 cachets, artiste ou technicien), et a
 //! `plafond-dates.json`, ecrit a la main depuis les memes textes.
 
-use socle::grandeurs::{Jours, Montant, MontantUnitaire};
+use socle::grandeurs::{Jours, Montant};
 use droit::plafond::{plafond_urssaf, pour_paie, EngagementPlafond, Pss};
 use socle::date::{Duree, Jour, Periode};
 use socle::mois::{Annee, Mois};
@@ -18,7 +18,7 @@ use serde::Deserialize;
 use std::collections::HashMap;
 use crate::outils::le_jour as j;
 use crate::outils::l_annee;
-use crate::outils::typee::{chemin_donnee, code_livre, lire, lire_chemin};
+use crate::outils::typee::{chemin_donnee, lire_chemin};
 
 /// Le montant qu'un exemple ecrit.
 fn montant(t: &str) -> Montant {
@@ -40,18 +40,6 @@ struct Cas {
     sans_date: Vec<(Jour, Jour, String, String)>,
 }
 
-/// Du bareme livre, la seule section que ce test lit : le plafond de la securite sociale.
-#[derive(Deserialize)]
-struct BaremePss {
-    plafond_securite_sociale: PssLu,
-}
-
-#[derive(Deserialize)]
-struct PssLu {
-    mensuel: Montant,
-    horaire: MontantUnitaire,
-}
-
 /// Le plafond de chaque annee de la table.
 fn pss_depuis_table(table: &HashMap<Annee, Pss>) -> impl Fn(Annee) -> R<Pss> + '_ {
     move |annee| table.get(&annee).copied().ok_or_else(|| socle::refus!("pas de plafond pour {}", annee))
@@ -67,12 +55,13 @@ fn du_au(d: Jour, f: Jour) -> Periode {
     Periode::du_au(d, f).unwrap()
 }
 
-/// Le PSS : la section `plafond_securite_sociale` du bareme de l'annee (`donnees/baremes/AAAA.json`).
+/// Le PSS : la case `plafond_securite_sociale` du bareme livre (`donnees/bareme.json`), en vigueur au 1er janvier de
+/// chaque annee.
 fn table() -> HashMap<Annee, Pss> {
     let mut t = HashMap::new();
     for annee in [l_annee("2025"), l_annee("2026")] {
-        let b: BaremePss = lire(&code_livre(), &format!("baremes/{}.json", annee));
-        t.insert(annee, Pss::en_euros_entiers(b.plafond_securite_sociale.mensuel, b.plafond_securite_sociale.horaire));
+        let p = droit::contexte::socle_livre_au(&annee.premier_jour()).unwrap().unwrap().plafond_securite_sociale.clone().unwrap();
+        t.insert(annee, Pss::en_euros_entiers(p.mensuel, p.horaire));
     }
     t
 }

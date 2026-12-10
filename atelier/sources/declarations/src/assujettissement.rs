@@ -19,7 +19,7 @@
 //! seconde fois). Les textes sont deposes sous `atelier/reference/sources/` (LISEZ-MOI de `bloc-44-assujettissement/`) :
 //! - taxe d'apprentissage (001/002) et CFP (007/008) : elles se paient a l'Urssaf, au bordereau de chaque mois, et c'est
 //!   le moteur qui les y met (CTP 992, ou 993 en Alsace-Moselle ; CTP 983, 959 ou 971 de `donnees/organismes-base.json`
-//!   que `Contexte::organismes` compose). Le bloc 44 dit ce que le bordereau paie : 001 si le CTP 992 ou 993
+//!   que `mur::organismes` compose). Le bloc 44 dit ce que le bordereau paie : 001 si le CTP 992 ou 993
 //!   y est, 007 si un CTP de formation y est (008 sinon). Sans la taxe d'apprentissage au bordereau : 002, avec le motif
 //!   de la table MNATA (44.004) que la fiche Employeur dit (`taxe_apprentissage_motif_non_assujettissement`), sinon
 //!   refus. Le motif 007 « Associations sans but lucratif » ne vaut que jusqu'au millesime 2025 : L. 6241-1,
@@ -320,8 +320,9 @@ ou la table livrée. Rien n'est écrit.",
 /// decembre (la norme ne les demande qu'une fois l'an, « au plus tard » en decembre ; le moteur ne connait pas la
 /// cessation d'activite, seul autre cas de la p. 58). `ent` : la fiche Employeur ; `ent_e` : vue depuis
 /// l'etablissement ; `bar` : le bareme du mois pour l'etablissement ; `paies` : celles que la DSN declare.
+#[allow(clippy::too_many_arguments)]
 pub fn blocs(
-    ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, ent_e: &droit::fiche::ChampsEntreprise, orgs: &droit::organismes::Organismes, bar: &droit::forme_bareme::Pile, nic: &Nic, mois: Mois, paies: &[Paie], departs: &engagement::departs::Departs,
+    ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, ent: &droit::fiche::ChampsEntreprise, ent_e: &droit::fiche::ChampsEntreprise, orgs: &droit::organismes::Organismes, bar: &droit::forme_bareme::Pile, nic: &Nic, mois: Mois, paies: &[Paie], departs: &engagement::departs::Departs,
 ) -> R<Vec<Bloc44>> {
     if mois.numero() != 12 {
         return Ok(Vec::new());
@@ -359,7 +360,7 @@ pas son assiette. Rien n'est ecrit.",
     // Les paies de l'annee de l'etablissement : les montants de la PEEC et de la taxe sur les salaires, les contrats de la
     // CPF-CDD. Une paie mise de cote ne bloque que ce qu'elle peut changer : un montant de l'annee, ou la CPF-CDD
     // qu'aucun autre contrat n'ouvre (`cpf_cdd`).
-    let annee = crate::dsn::paies_de_l_annee(ctx, an, nic, Some((mois, paies)), departs)?;
+    let annee = crate::dsn::paies_de_l_annee(ctx, compagnie, an, nic, Some((mois, paies)), departs)?;
 
     // La PEEC : CCH L. 313-1, cinquante salaries.
     out.push(if peec {

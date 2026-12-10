@@ -19,6 +19,7 @@ use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
 
 use droit::contexte::Contexte;
+use engagement::variables::variables_de_la_compagnie;
 use envois::courriel::Courriel;
 use envois::envoi;
 use envois::etats;
@@ -41,7 +42,7 @@ pub(crate) fn boite_des_signatures(ctx: &Contexte) -> R<BoiteQuiRepond> {
     let journal = envois::journal::lu(&ctx.racine)?;
     // Les salaries fictifs ne repondent qu'aux papiers que la seule decision dit en attente ; un contrat qui ne se lit
     // pas, la releve le dit (`relever_signatures`).
-    let (attendent, _) = crate::etapes::papiers_qui_attendent(ctx, &journal.departs)?;
+    let (attendent, _) = crate::etapes::papiers_qui_attendent(ctx, &variables_de_la_compagnie(&ctx.lu), &journal.departs)?;
     let attendues = etats::signatures_attendues(|c| ctx.salaries.get(c).map(|f| &f.champs), &journal.lignes, &attendent, None);
     // Les courriels joues, par leur `Message-ID` : la demande retrouve ainsi son bouton.
     let envoyes = envois::simulation_courriels::courriels_par_identifiant(&ctx.racine)?;
@@ -119,9 +120,11 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
     let mut r = ReleveSignatures::nouvelle();
     let journal = envois::journal::lu(&ctx.racine)?;
     let lignes = journal.lignes.clone();
-    // CE QUI ATTEND, la seule decision le dit (`EtatDesPapiers::demandes`) ; un contrat qui ne se lit pas se dit ici.
-    let (attendent, illisibles) = crate::etapes::papiers_qui_attendent(ctx, &journal.departs)?;
-    r.illisibles = illisibles;
+    let compagnie = &variables_de_la_compagnie(&ctx.lu);
+    // CE QUI ATTEND, la seule decision le dit (`EtatDesPapiers::demandes`) ; un contrat qui ne se lit pas se dit dans les
+    // incidents, que la boite montre dans ses avertissements.
+    let (attendent, illisibles) = crate::etapes::papiers_qui_attendent(ctx, compagnie, &journal.departs)?;
+    r.incidents.extend(illisibles);
     let attendues = etats::signatures_attendues(|c| ctx.salaries.get(c).map(|f| &f.champs), &lignes, &attendent, mois);
     r.attendues = attendues.len();
     if attendues.is_empty() {
@@ -203,7 +206,7 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
                     // L'EXEMPLAIRE CONTRESIGNE : le PDF parti avec ce code, octet pour octet, plus la mention de l'artiste
                     // dans sa case.
                     match &mention {
-                        Some(m) => crate::gestes::depart::contresigner(ctx, &lignes, &code, &envoye, &signe, m).map(|()| signe),
+                        Some(m) => crate::gestes::depart::contresigner(ctx, compagnie, &lignes, &code, &envoye, &signe, m).map(|()| signe),
                         None => Err(socle::refus!("la fiche du salarié ne dit pas son nom")),
                     }
                 })
@@ -245,7 +248,7 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
             let note = match a.mois {
                 Some(mois) => {
                     let charge = crate::contrats::ChargeRecu { mois, salarie: c.salarie.clone(), debut: c.contrat.debut(), numero: c.numero.clone(), avenant: None, recu: true };
-                    crate::contrats::contrat_recu(ctx, &charge, qui, Some(&courriel)).map(|_| ())
+                    crate::contrats::contrat_recu(ctx, compagnie, &charge, qui, Some(&courriel)).map(|_| ())
                 }
                 None => Err(erreur(Classe::Refuse, "la demande de signature ne dit pas son mois")),
             };

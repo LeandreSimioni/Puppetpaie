@@ -11,7 +11,6 @@ use serde::Deserialize;
 
 use droit::fiche::{CodeMedecine, IdentifiantSpst};
 use socle::echec::R;
-use socle::fichiers::{forme_en_cache, FormeGardee};
 
 /// `spst-base.json`.
 #[derive(Debug, Clone, Deserialize)]
@@ -44,10 +43,10 @@ pub const THALIE_SANTE: &str = "MT176";
 
 /// Le referentiel livre, lu par sa forme.
 pub fn base() -> R<Arc<BaseSpst>> {
-    static CACHE: OnceLock<FormeGardee<BaseSpst>> = OnceLock::new();
-    forme_en_cache(
+    static CACHE: OnceLock<Arc<BaseSpst>> = OnceLock::new();
+    socle::forme::livree(
         &CACHE,
-        &const { socle::fichiers::CheminRelatif::du_moteur("spst-base.json") },
+        include_str!("../../../../logiciel/donnees/spst-base.json"),
         "Le référentiel des services de santé au travail livré avec le logiciel ne se lit pas : le signaler au développeur.",
         Ok,
     )

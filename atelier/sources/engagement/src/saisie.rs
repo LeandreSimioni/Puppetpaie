@@ -200,7 +200,7 @@ carte! {
         /// L'ENGAGEMENT ECRIT DONT LA CARTE EST LA VUE (sa place, `stock::PlaceEcrite`) : une cle portee, que la vue d'un
         /// engagement ecrit pose (`stock::Objet::vue`) et que la carte garde dans toute saisie qui la reprend, entiere
         /// ou en partie, et quand l'ecran la change sans l'ecrire (`stock::en_forme` l'ote). Le calcul d'une saisie y
-        /// lit l'engagement de chaque carte (`etats::CommeALaValidation`, `etats::pour_la_carte`), jamais sa place dans
+        /// lit l'engagement de chaque carte (`etats::CommeLeurValidation`), jamais sa place dans
         /// la saisie. `None` : une carte qu'aucun engagement ecrit ne porte (une carte neuve, une paie fictive).
         pub place: Option<crate::stock::PlaceEcrite>,
         #[champ(Terme, Lieu)]
@@ -507,10 +507,11 @@ impl Carte {
         }
     }
 
-    /// LE METIER QUE LA CARTE CHOISIT, lu (`CodeEmploi::metier_tel_que_choisi`) : la ligne du metier cree que l'engagement
-    /// a choisie (`metier_cree`), sinon ce que son code nomme ; `None` : elle n'en choisit pas.
-    pub fn metier_lu(&self, racine: &std::path::Path) -> R<Option<droit::emplois::Metier>> {
-        self.metier.as_ref().map(|c| c.metier_tel_que_choisi(self.metier_cree.as_ref(), racine)).transpose()
+    /// LE METIER QUE LA CARTE CHOISIT, lu parmi ce que sa compagnie a ecrit (`droit::emplois::CodeEmploi::metier_tel_que_choisi`) :
+    /// la ligne du metier cree que l'engagement a choisie (`metier_cree`), sinon ce que son code nomme ; `None` : elle
+    /// n'en choisit pas.
+    pub(crate) fn metier_lu(&self, lu: &droit::contexte::LuDeLaCompagnie) -> R<Option<droit::emplois::Metier>> {
+        self.metier.as_ref().map(|c| c.metier_tel_que_choisi(self.metier_cree.as_ref(), lu)).transpose()
     }
 
     /// Chaque champ que `de` dit se pose sur la carte ; les autres restent ce qu'ils sont.
@@ -679,7 +680,7 @@ pub struct CeQueLeMoisDit {
     pub taux_cachet: Option<MontantUnitaire>,
 }
 
-/// LE MOIS DE L'ECRAN (`stock::vue_du_mois`) : le mois, le cachet qu'il dit par defaut, et la vue de chaque engagement qui
+/// LE MOIS DE L'ECRAN (`Stock::vue_du_mois`) : le mois, le cachet qu'il dit par defaut, et la vue de chaque engagement qui
 /// le touche, dans l'ordre de l'ecran.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -698,7 +699,7 @@ impl VueDuMois {
 }
 
 /// LE RANG D'UN ENGAGEMENT DANS L'ECRAN DE SON MOIS : sa place parmi les engagements que le mois montre, dans l'ordre de
-/// l'ecran (`stock::objets_du_mois`, `VueDuMois::engagements`). Ecrit en nombre, a partir de zero ; il se dit a partir
+/// l'ecran (`Stock::du_mois`, `VueDuMois::engagements`). Ecrit en nombre, a partir de zero ; il se dit a partir
 /// de un (`Display`). Ce n'est ni le rang d'un engagement dans son fichier (`stock::Objet::rang`), ni celui d'une ligne
 /// (`ligne::RangDeLigne`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

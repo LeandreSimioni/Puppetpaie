@@ -68,8 +68,8 @@ pub struct SignatureRecue {
 }
 
 /// Combien de signatures attendaient, celles qui sont arrivees, ce qui a empeche le reste (`incidents` : la boite, le
-/// transport, une reponse qui ne se lit pas). `illisibles` : les contrats dont ce qui attend ne se lit pas ; ils ne se
-/// relevent pas, et chacun se dit sur sa ligne (il n'empeche rien d'autre).
+/// transport, une reponse qui ne se lit pas, un contrat dont ce qui attend ne se lit pas : il ne se releve pas, et
+/// n'empeche rien d'autre).
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct ReleveSignatures {
     #[serde(with = "socle::paris::ecrit::seconde")]
@@ -77,12 +77,11 @@ pub struct ReleveSignatures {
     pub attendues: usize,
     pub recues: Vec<SignatureRecue>,
     pub incidents: Vec<String>,
-    pub illisibles: Vec<String>,
 }
 
 impl ReleveSignatures {
     pub fn nouvelle() -> ReleveSignatures {
-        ReleveSignatures { quand: socle::temps::secondes().a_la_seconde(), attendues: 0, recues: Vec::new(), incidents: Vec::new(), illisibles: Vec::new() }
+        ReleveSignatures { quand: socle::temps::secondes().a_la_seconde(), attendues: 0, recues: Vec::new(), incidents: Vec::new() }
     }
 
     /// La phrase de la veille, vide quand rien n'etait attendu ni arrive : contrat par contrat, chaque salarie et les

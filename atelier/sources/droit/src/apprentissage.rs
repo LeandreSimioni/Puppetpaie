@@ -1,9 +1,8 @@
 //! La taxe d'apprentissage : la fiche Employeur dit-elle un motif de non-assujettissement (table MNATA), et vaut-il pour
 //! la periode payee ? Le bareme du contrat, le bordereau et le bloc 44 de la DSN lisent cette meme decision.
 
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
-use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
 use socle::echec::R;
 use socle::mois::{Annee, Mois};
 
@@ -70,8 +69,8 @@ pub const PREMIERE_PERIODE_ASSOCIATIONS_REDEVABLES: Mois = socle::mois!("2026-03
 
 /// La table MNATA livree : (code, libelle).
 pub fn motifs_mnata() -> R<Vec<(MotifNonAssujettissement, String)>> {
-    static CACHE: OnceLock<FormeGardee<TableMnata>> = OnceLock::new();
-    let t = forme_en_cache(&CACHE, &const { CheminRelatif::du_moteur("mnata-base.json") }, "La table MNATA livrée ne se lit pas : le signaler au développeur.", Ok)?;
+    static CACHE: OnceLock<Arc<TableMnata>> = OnceLock::new();
+    let t = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/mnata-base.json"), "La table MNATA livrée ne se lit pas : le signaler au développeur.", Ok)?;
     Ok(t.motifs.iter().map(|m| (m.code, m.libelle.trim().to_string())).collect())
 }
 

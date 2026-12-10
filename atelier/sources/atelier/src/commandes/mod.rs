@@ -47,7 +47,7 @@ pub fn lancer(nom: &str, args: &[socle::ligne::Argument]) -> Option<std::process
         "formulaire-fiche" => super::formulaire_fiche::commande(args),
         // Le tableau des conventions de l'accueil de puppetpaie.fr, que « Publier » joint a la Release (`conventions_accueil`).
         "conventions-accueil" => super::conventions_accueil::commande(args),
-        // Les scenarios du banc d'essai : rejouer, verifier un banc, elaguer.
+        // Les scenarios du banc d'essai : rejouer, verifier un banc, elaguer, livrer, comparer deux installations.
         "scenario" => routes::scenario::commande(args),
         _ => return None,
     })

@@ -88,7 +88,7 @@ fn age_du_verrou(chemin: &Path) -> std::io::Result<AgeDuVerrou> {
 
 /// Le verrou tel que le disque le dit : son age et sa marque ; aucun s'il n'est pas sur le disque.
 fn lu(chemin: &Path) -> std::io::Result<Option<(AgeDuVerrou, String)>> {
-    match age_du_verrou(chemin).and_then(|age| std::fs::read(chemin).map(|b| (age, String::from_utf8_lossy(&b).trim().to_string()))) {
+    match age_du_verrou(chemin).and_then(|age| crate::fichiers::octets(chemin).map(|b| (age, String::from_utf8_lossy(&b).trim().to_string()))) {
         Ok(l) => Ok(Some(l)),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e),
@@ -144,7 +144,7 @@ fn lever(chemin: &Path, abandonne: &str) -> R<()> {
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
         Err(e) => return Err(crate::echec::du_disque(chemin, &e)),
     }
-    let relu = std::fs::read(&a_part).map_err(|e| crate::echec::du_disque(&a_part, &e))?;
+    let relu = crate::fichiers::octets(&a_part).map_err(|e| crate::echec::du_disque(&a_part, &e))?;
     if String::from_utf8_lossy(&relu).trim() == abandonne {
         return crate::fichiers::effacer(&a_part);
     }
@@ -165,7 +165,7 @@ pub fn rendre(chemin: &Path, marque: &str) -> R<()> {
 
 /// `rendre`, tel que le disque le dit.
 fn rendre_au_disque(chemin: &Path, marque: &str) -> std::io::Result<()> {
-    match std::fs::read(chemin) {
+    match crate::fichiers::octets(chemin) {
         Ok(b) if String::from_utf8_lossy(&b).trim() == marque => crate::fichiers::effacer_du_disque(chemin),
         Ok(_) => Ok(()),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),

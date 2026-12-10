@@ -1,13 +1,19 @@
 //! OU VIVENT LES PAIES : `paies/AAAA-MM.json`, le fichier du mois paye (`FichierDesPaies` : `{"mois", "paies": [...]}`). Une
 //! entree par engagement valide qui touche le mois, designee par son salarie et le numero de son contrat (`salarie`,
-//! `numero`, tels que l'engagement les porte) : sa paie ecrite (`presente`, une `paie_ecrite::PaieEcrite`), et, sous
-//! `versions`, la paie de ce mois que chaque version passee de l'engagement avait ecrite (`{"<n>": <paie ecrite>}`) : ce
-//! qui est parti sur elle s'y relit. L'engagement ne porte que ses termes ; un mois se lit dans son seul fichier.
+//! `numero`, tels que l'engagement les porte) : son chapitre (`presente`, `Chapitre` : sa page, une `paie_ecrite::PaieEcrite`, ou le
+//! refus de son calcul), et, sous
+//! `versions`, la paie de ce mois que chaque version passee de l'engagement avait ecrite, la seulement ou la version suivante
+//! l'a changee (`{"<n>": <paie ecrite>}`, `sans` : elle n'en avait pas ; ailleurs, c'est celle de la suivante) : ce qui est parti sur elle
+//! s'y relit. L'engagement ne porte que ses termes ; un mois se lit dans son seul fichier.
 //!
 //! UNE SEULE FONCTION LIT UN FICHIER DE PAIES (`fichier`), UNE SEULE L'ECRIT (`ecrire`), par le stock et son brouillon
 //! (`stock::Brouillon`) : un engagement et ses paies s'ecrivent dans la meme ecriture.
+//!
+//! CE QUE LES PAIES DU MOIS APPORTENT A L'ANNEE (`annee::ApportALAnnee`) a son propre fichier, `apports/AAAA-MM.json`
+//! (`FichierDesApports`), petit, que lisent les cumuls de l'annee (`apport`) sans relire une paie. Il n'est que la copie
+//! de ce que les pages presentes du mois portent, et c'est la meme ecriture (`ecrire`) qui le refait, avec elles.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -37,23 +43,185 @@ impl FichierDuStock for FichierDesPaies {
     fn de(t: &Tenu) -> Option<Arc<Self>> {
         match t {
             Tenu::Paies(f) => Some(f.clone()),
-            Tenu::Engagements(_) => None,
+            Tenu::Engagements(_) | Tenu::Apports(_) => None,
         }
     }
 }
 
-/// L'entree d'un engagement : qui elle est, sa paie presente, et celles des versions passees.
+/// Le dossier de ce que les paies apportent a l'annee, sous les donnees de la compagnie.
+pub(crate) const APPORTS: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur("apports");
+
+/// LE FICHIER DE CE QUE LES PAIES D'UN MOIS APPORTENT A L'ANNEE : une entree par engagement dont le chapitre present du
+/// mois est ecrit, page qui porte son apport ou refus.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct FichierDesApports {
+    mois: Mois,
+    apports: Vec<EntreeDApport>,
+}
+
+impl FichierDuStock for FichierDesApports {
+    const DOSSIER: Dossier = Dossier::Apports;
+    const ILLISIBLE: &'static str = socle::echec::PAIE_ILLISIBLE;
+    fn tenu(f: Arc<Self>) -> Tenu {
+        Tenu::Apports(f)
+    }
+    fn de(t: &Tenu) -> Option<Arc<Self>> {
+        match t {
+            Tenu::Apports(f) => Some(f.clone()),
+            Tenu::Engagements(_) | Tenu::Paies(_) => None,
+        }
+    }
+}
+
+/// L'apport de l'engagement de ce salarie a ce numero de contrat : celui de sa page (`PaieEcrite::annee`), ou le refus
+/// de son chapitre (une page ecrite avant que son apport s'ecrive n'en a pas) ; et le versement de rappels du mois apres
+/// la fin de son contrat (`Entree::versement`), tel quel.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EntreeDApport {
+    salarie: droit::contexte::IdSalarie,
+    numero: crate::numeros::NumeroContrat,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    chapitre: Option<ApportDuChapitre>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    versement: Option<crate::rappel::Versement>,
+}
+
+/// Ce qu'un chapitre apporte : l'apport de sa page, ou son refus.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+enum ApportDuChapitre {
+    #[serde(rename = "apport")]
+    Page(crate::annee::ApportALAnnee),
+    #[serde(rename = "refus")]
+    Refus(RefusDuChapitre),
+}
+
+/// L'entree d'un engagement : qui elle est, son chapitre present (sa page, ou son refus), et les paies des versions passees.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Entree {
     salarie: droit::contexte::IdSalarie,
     numero: crate::numeros::NumeroContrat,
-    presente: Option<PaieEcrite>,
+    presente: Option<Chapitre>,
     versions: BTreeMap<VersionDeLEngagement, PaieEcrite>,
+    /// LES VERSIONS PASSEES QUI N'AVAIENT PAS DE PAIE CE MOIS quand la suivante en a une (`garder_la_version`). Un
+    /// fichier ecrit sans elle se lit vide.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    sans: BTreeSet<VersionDeLEngagement>,
     /// LE VERSEMENT DE RAPPELS DE CE MOIS, apres la fin du contrat (`rappel::Versement`) : une entree qui l'a n'a pas de
     /// paie du mois. Un fichier ecrit sans elle se lit vide.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     versement: Option<crate::rappel::Versement>,
+}
+
+impl Entree {
+    /// LA PAIE DES VERSIONS `dans` : celle de la premiere d'entre elles qui a garde la sienne ou n'en avait pas (`sans`),
+    /// sinon la page presente. Une version passee ne garde sa paie que la ou la version suivante la change
+    /// (`garder_la_version`) : ailleurs, sa paie est celle de la suivante.
+    fn paie_des_versions(&self, dans: impl std::ops::RangeBounds<VersionDeLEngagement> + Clone) -> Option<&PaieEcrite> {
+        let gardee = self.versions.range(dans.clone()).next().map(|(v, p)| (*v, Some(p)));
+        let sans = self.sans.range(dans).next().map(|v| (*v, None));
+        match [gardee, sans].into_iter().flatten().min_by_key(|(v, _)| *v) {
+            Some((_, p)) => p,
+            None => self.presente.as_ref().and_then(Chapitre::ecrite),
+        }
+    }
+
+    /// La paie de ce mois de la version passee `n`.
+    fn de_la_version(&self, n: VersionDeLEngagement) -> Option<&PaieEcrite> {
+        self.paie_des_versions(n..)
+    }
+
+    /// La paie de ce mois des versions d'apres `n` : celle que `n` aurait si elle n'avait pas garde la sienne.
+    fn apres_la_version(&self, n: VersionDeLEngagement) -> Option<&PaieEcrite> {
+        self.paie_des_versions((std::ops::Bound::Excluded(n), std::ops::Bound::Unbounded))
+    }
+}
+
+/// UN CHAPITRE ECRIT (un mois de l'engagement) : sa page, la paie calculee et ecrite ; ou le refus de son calcul, ecrit a
+/// sa place (Leandre, 08/12/2026), que la lecture du mois rend sur sa carte et que la fabrication d'un document de ce mois
+/// rend en refusant (`presente`). Une page s'ecrit telle quelle, `{"refus": ...}` pour un refus : une entree ecrite avant
+/// que le refus s'ecrive est une page et se lit telle qu'elle s'ecrivait.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+pub enum Chapitre {
+    Refus { refus: RefusDuChapitre },
+    Page(PaieEcrite),
+}
+
+/// LE REFUS DU CALCUL D'UN CHAPITRE, tel qu'il s'ecrit a la place de sa page : sa phrase, sa classe, ce qu'il met a part
+/// (`socle::echec::Lieu`) et le jour ou il s'est ecrit. Seul un refus d'une case ou du bareme livre
+/// (`Echec::refuse_un_chapitre`) s'ecrit ainsi ; le reste remonte. Il se recalcule quand ce qui le touche change, comme une page.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RefusDuChapitre {
+    phrase: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    classe: Option<socle::echec::Classe>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    lieu: Option<socle::echec::Lieu>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    case: Option<droit::fiche::CaseARemplir>,
+    ecrit_le: socle::date::Jour,
+}
+
+impl Chapitre {
+    /// LE CHAPITRE QUE REND LE CALCUL `calcul` d'un mois, ecrit le `jour` : sa page, ou le refus d'une case que la
+    /// compagnie n'a pas dite ou d'une valeur que le bareme livre n'a pas encore (`Echec::refuse_un_chapitre`) ; le reste
+    /// remonte.
+    pub(crate) fn du_calcul(calcul: R<PaieEcrite>, jour: socle::date::Jour) -> R<Chapitre> {
+        match calcul {
+            Ok(p) => Ok(Chapitre::Page(p)),
+            Err(e) if e.refuse_un_chapitre() => RefusDuChapitre::de(e, jour).map(|refus| Chapitre::Refus { refus }),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Sa page ; `None` pour un refus.
+    pub fn ecrite(&self) -> Option<&PaieEcrite> {
+        match self {
+            Chapitre::Page(p) => Some(p),
+            Chapitre::Refus { .. } => None,
+        }
+    }
+
+    /// Sa page, ou le refus de son calcul, rendu tel qu'il s'est ecrit.
+    pub fn page(&self) -> R<&PaieEcrite> {
+        match self {
+            Chapitre::Page(p) => Ok(p),
+            Chapitre::Refus { refus } => Err(refus.echec()),
+        }
+    }
+}
+
+impl RefusDuChapitre {
+    /// LE REFUS `e`, TEL QU'IL S'ECRIT le `jour` : sa phrase, sa classe et ce qu'il met a part, un lieu ou la case a remplir
+    /// (`droit::fiche::CaseARemplir`). Un refus qui met a part une autre forme ne s'ecrit pas : il se rend tel quel.
+    pub(crate) fn de(e: socle::echec::Echec, jour: socle::date::Jour) -> Result<RefusDuChapitre, socle::echec::Echec> {
+        use socle::echec::APart;
+        let (lieu, case) = match &e.a_part {
+            None => (None, None),
+            Some(APart::Lieu(l)) => (Some(l.clone()), None),
+            Some(APart::Forme(_)) => match e.forme_a_part::<droit::fiche::CaseARemplir>() {
+                Some(c) => (None, Some(c.clone())),
+                None => return Err(e),
+            },
+            Some(APart::Case(_)) => return Err(e),
+        };
+        Ok(RefusDuChapitre { phrase: e.phrase, classe: e.classe, lieu, case, ecrit_le: jour })
+    }
+
+    /// Le refus, rendu tel qu'il s'est ecrit.
+    pub(crate) fn echec(&self) -> socle::echec::Echec {
+        let a_part = match (&self.lieu, &self.case) {
+            (Some(l), _) => Some(socle::echec::APart::Lieu(l.clone())),
+            (None, Some(c)) => Some(socle::echec::APart::forme(c.clone())),
+            (None, None) => None,
+        };
+        socle::echec::Echec { classe: self.classe, phrase: self.phrase.clone(), a_part }
+    }
 }
 
 /// Le fichier des paies de `mois` tel qu'il est sur le disque (l'archive de l'exercice) ; `None` s'il n'y est pas.
@@ -74,17 +242,22 @@ fn fichier(racine: &std::path::Path, mois: Mois) -> R<Option<Arc<FichierDesPaies
 }
 
 /// L'entree de l'engagement `o` dans le fichier de `mois`, telle qu'elle est ecrite.
-fn entree(o: &Objet, mois: Mois) -> R<Option<Entree>> {
+fn entree(racine: &std::path::Path, o: &Objet, mois: Mois) -> R<Option<Entree>> {
+    dans_l_entree(racine, o, mois, |e| e.clone())
+}
+
+/// Ce que `prendre` tire de l'entree de l'engagement `o` dans le fichier de `mois`, sans la recopier entiere.
+fn dans_l_entree<T>(racine: &std::path::Path, o: &Objet, mois: Mois, prendre: impl FnOnce(&Entree) -> T) -> R<Option<T>> {
     let Some(cle) = cle(o) else { return Ok(None) };
-    Ok(fichier(&o.racine, mois)?.and_then(|f| f.paies.iter().find(|e| (&e.salarie, &e.numero) == (&cle.0, &cle.1)).cloned()))
+    Ok(fichier(racine, mois)?.and_then(|f| f.paies.iter().find(|e| (&e.salarie, &e.numero) == (&cle.0, &cle.1)).map(prendre)))
 }
 
 /// L'ECRITURE D'UNE PAIE : l'entree de `o` dans le fichier de `mois` (neuve s'il n'en a pas) passe par `change` ; une
 /// entree qui ne porte plus rien s'en va. Le fichier ne s'ecrit que s'il change. Refus : un engagement sans numero de
 /// contrat.
-fn ecrire(o: &Objet, mois: Mois, change: impl FnOnce(&mut Entree)) -> R<()> {
+fn ecrire(racine: &std::path::Path, o: &Objet, mois: Mois, change: impl FnOnce(&mut Entree)) -> R<()> {
     let (salarie, numero) = cle(o).ok_or_else(|| socle::refus!("{} : un engagement sans numero de contrat n'a pas de paie", mois))?;
-    let lu = fichier(&o.racine, mois)?;
+    let lu = fichier(racine, mois)?;
     let mut f = match &lu {
         Some(f) => (**f).clone(),
         None => FichierDesPaies { mois, paies: Vec::new() },
@@ -92,10 +265,10 @@ fn ecrire(o: &Objet, mois: Mois, change: impl FnOnce(&mut Entree)) -> R<()> {
     let place = f.paies.iter().position(|e| e.salarie == salarie && e.numero == numero);
     let mut e = match place {
         Some(i) => f.paies[i].clone(),
-        None => Entree { salarie, numero, presente: None, versions: BTreeMap::new(), versement: None },
+        None => Entree { salarie, numero, presente: None, versions: BTreeMap::new(), sans: BTreeSet::new(), versement: None },
     };
     change(&mut e);
-    let vide = e.presente.is_none() && e.versions.is_empty() && e.versement.is_none();
+    let vide = e.presente.is_none() && e.versions.is_empty() && e.sans.is_empty() && e.versement.is_none();
     match (place, vide) {
         (Some(i), true) => {
             f.paies.remove(i);
@@ -107,37 +280,85 @@ fn ecrire(o: &Objet, mois: Mois, change: impl FnOnce(&mut Entree)) -> R<()> {
     if lu.as_deref() == Some(&f) {
         return Ok(());
     }
-    stock::poser_dans(&o.racine, mois, &f)?;
+    stock::poser_dans(racine, mois, &f)?;
+    ecrire_les_apports(racine, &f)
+}
+
+/// CE QUE LES PAIES DU FICHIER `f` APPORTENT A L'ANNEE devient le fichier des apports de son mois (`FichierDesApports`),
+/// copie de chaque chapitre present (l'apport de sa page, ou son refus ; une page sans apport n'en a pas) et de chaque
+/// versement de rappels. Il ne s'ecrit que s'il change.
+fn ecrire_les_apports(racine: &std::path::Path, f: &FichierDesPaies) -> R<()> {
+    let apports = f
+        .paies
+        .iter()
+        .filter_map(|e| {
+            let chapitre = match e.presente.as_ref() {
+                Some(Chapitre::Page(p)) => p.annee.clone().map(ApportDuChapitre::Page),
+                Some(Chapitre::Refus { refus }) => Some(ApportDuChapitre::Refus(refus.clone())),
+                None => None,
+            };
+            (chapitre.is_some() || e.versement.is_some()).then(|| EntreeDApport { salarie: e.salarie.clone(), numero: e.numero.clone(), chapitre, versement: e.versement.clone() })
+        })
+        .collect();
+    let neuf = FichierDesApports { mois: f.mois, apports };
+    if stock::lire_dans::<FichierDesApports>(racine, f.mois)?.as_deref() == Some(&neuf) {
+        return Ok(());
+    }
+    stock::poser_dans(racine, f.mois, &neuf)?;
     Ok(())
 }
 
-/// La paie ecrite de `mois` de l'engagement `o`, celle de sa version presente ; `None` s'il n'en a pas.
-pub fn presente(o: &Objet, mois: Mois) -> R<Option<Arc<PaieEcrite>>> {
-    Ok(entree(o, mois)?.and_then(|e| e.presente).map(Arc::new))
+/// CE QUE LA PAIE PRESENTE DE `mois` DE L'ENGAGEMENT `o` APPORTE A L'ANNEE, lu dans le fichier des apports du mois, sans
+/// relire sa page : `None`, rien n'y est ecrit pour lui (pas de chapitre, ou une page ecrite avant que son apport
+/// s'ecrive) ; un chapitre refuse rend son refus, comme `presente`.
+pub(crate) fn apport(racine: &std::path::Path, o: &Objet, mois: Mois) -> R<Option<crate::annee::ApportALAnnee>> {
+    let Some((salarie, numero)) = cle(o) else { return Ok(None) };
+    let Some(f) = stock::lire_dans::<FichierDesApports>(racine, mois)? else { return Ok(None) };
+    match f.apports.iter().find(|e| e.salarie == salarie && e.numero == numero).and_then(|e| e.chapitre.as_ref()) {
+        None => Ok(None),
+        Some(ApportDuChapitre::Page(a)) => Ok(Some(a.clone())),
+        Some(ApportDuChapitre::Refus(r)) => Err(r.echec().reformuler(|p| format!("Paie de {} : {}", mois.libelle(socle::mois::Graphie::Accentuee), p))),
+    }
+}
+
+/// La paie ecrite de `mois` de l'engagement `o`, celle de sa version presente ; `None` s'il n'en a pas. Un chapitre
+/// refuse rend son refus, qui nomme son mois.
+pub fn presente(racine: &std::path::Path, o: &Objet, mois: Mois) -> R<Option<Arc<PaieEcrite>>> {
+    let page = dans_l_entree(racine, o, mois, |e| e.presente.as_ref().map(|c| c.page().map(|p| Arc::new(p.clone()))))?.flatten();
+    match page {
+        None => Ok(None),
+        Some(Ok(p)) => Ok(Some(p)),
+        Some(Err(e)) => Err(e.reformuler(|p| format!("Paie de {} : {}", mois.libelle(socle::mois::Graphie::Accentuee), p))),
+    }
+}
+
+/// Le chapitre de `mois` de l'engagement `o` tel qu'il est ecrit, page ou refus ; `None` : rien n'y est ecrit.
+pub fn chapitre(racine: &std::path::Path, o: &Objet, mois: Mois) -> R<Option<Chapitre>> {
+    Ok(dans_l_entree(racine, o, mois, |e| e.presente.clone())?.flatten())
 }
 
 /// La paie de `mois` que la version passee `n` de l'engagement `o` avait ecrite ; `None` si elle n'en a pas.
-pub fn de_la_version(o: &Objet, n: VersionDeLEngagement, mois: Mois) -> R<Option<PaieEcrite>> {
-    Ok(entree(o, mois)?.and_then(|mut e| e.versions.remove(&n)))
+pub fn de_la_version(racine: &std::path::Path, o: &Objet, n: VersionDeLEngagement, mois: Mois) -> R<Option<PaieEcrite>> {
+    Ok(dans_l_entree(racine, o, mois, |e| e.de_la_version(n).cloned())?.flatten())
 }
 
-/// Toutes les paies ecrites de `mois` de l'engagement `o` : la presente, puis celles des versions passees.
-pub fn ecrites(o: &Objet, mois: Mois) -> R<Vec<PaieEcrite>> {
-    Ok(entree(o, mois)?.into_iter().flat_map(|e| e.presente.into_iter().chain(e.versions.into_values())).collect())
+/// Toutes les paies ecrites de `mois` de l'engagement `o` : la page presente, puis celles des versions passees.
+pub fn ecrites(racine: &std::path::Path, o: &Objet, mois: Mois) -> R<Vec<PaieEcrite>> {
+    Ok(entree(racine, o, mois)?.into_iter().flat_map(|e| e.presente.as_ref().and_then(Chapitre::ecrite).cloned().into_iter().chain(e.versions.into_values())).collect())
 }
 
 /// Les mois qui ont un fichier de paies, du plus ancien au plus recent.
-pub(crate) fn mois_payes(racine: &std::path::Path) -> R<Vec<Mois>> {
+pub fn mois_payes(racine: &std::path::Path) -> R<Vec<Mois>> {
     stock::fichiers_dans(racine, Dossier::Paies)
 }
 
 /// Les mois ou l'engagement `o` a une paie ecrite (presente ou d'une version passee), du premier au dernier. Tous les
 /// mois payes se lisent, d'avant son fichier compris : une version passee vivait au mois de ses dates, qu'il a quitte
-/// quand elles ont change (`stock::ou_s_ecrit`), et la paie qu'elle y a ecrite se lit par son numero.
-pub fn mois_ecrits(o: &Objet) -> R<Vec<Mois>> {
+/// quand elles ont change (`Stock::ou_s_ecrit`), et la paie qu'elle y a ecrite se lit par son numero.
+pub fn mois_ecrits(racine: &std::path::Path, o: &Objet) -> R<Vec<Mois>> {
     let mut out = Vec::new();
-    for m in stock::fichiers_dans(&o.racine, Dossier::Paies)? {
-        if entree(o, m)?.is_some() {
+    for m in stock::fichiers_dans(racine, Dossier::Paies)? {
+        if dans_l_entree(racine, o, m, |_| ())?.is_some() {
             out.push(m);
         }
     }
@@ -154,10 +375,10 @@ pub fn mois_ecrits(o: &Objet) -> R<Vec<Mois>> {
 /// a connu ou aurait dû connaître les faits lui permettant de l'exercer », C. trav. L3245-1,
 /// `atelier/reference/sources/legi-entrepot/articles.jsonl.gz`, cle `travail` `L3245-1`) ; et son point de depart, le
 /// jour ou le salarie a connu les faits, ne se lit nulle part dans le logiciel.
-pub fn mois_rappelables(o: &Objet, mois: Mois) -> R<Vec<Mois>> {
+pub fn mois_rappelables(racine: &std::path::Path, o: &Objet, mois: Mois) -> R<Vec<Mois>> {
     let mut out = std::collections::BTreeSet::new();
-    for m in mois_ecrits(o)? {
-        if m < mois && presente(o, m)?.is_some() {
+    for m in mois_ecrits(racine, o)? {
+        if m < mois && chapitre(racine, o, m)?.is_some_and(|c| c.ecrite().is_some()) {
             out.insert(m);
         }
     }
@@ -174,11 +395,12 @@ pub fn mois_rappelables(o: &Objet, mois: Mois) -> R<Vec<Mois>> {
 /// periode de son contrat dans ce mois, qui le distingue d'un autre contrat du salarie le meme mois ; du plus ancien au
 /// plus recent.
 pub fn mois_rappelables_du_salarie(
-    racine: &std::path::Path, salarie: &droit::contexte::IdSalarie, de_la_carte: Option<&Objet>, mois: Mois,
+    lu: &droit::contexte::LuDeLaCompagnie, salarie: &droit::contexte::IdSalarie, de_la_carte: Option<&Objet>, mois: Mois,
 ) -> R<Vec<(crate::ligne::MoisRappele, Option<socle::date::Periode>)>> {
+    let racine = &lu.racine;
     let du_porteur = de_la_carte.and_then(|o| o.carte().numero.clone());
     let mut contrats: Vec<Objet> = de_la_carte.cloned().into_iter().collect();
-    for o in crate::stock::contrats_du_salarie(racine, salarie)? {
+    for o in stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.contrats_du_salarie(salarie) {
         if o.carte().numero != du_porteur {
             contrats.push(o);
         }
@@ -187,7 +409,7 @@ pub fn mois_rappelables_du_salarie(
     for o in &contrats {
         let numero = o.carte().numero.clone().filter(|n| Some(n) != du_porteur.as_ref());
         let contrat = o.carte().contrat()?;
-        for m in mois_rappelables(o, mois)? {
+        for m in mois_rappelables(racine, o, mois)? {
             let periode = contrat.as_ref().and_then(|c| c.croise(&socle::date::Periode::du_mois(m)));
             out.push((crate::ligne::MoisRappele { mois: m, contrat: numero.clone() }, periode));
         }
@@ -212,8 +434,9 @@ pub enum PorteurDeRappels<'a> {
 /// (`refuser_un_mois_rappele_deux_fois`). Chacun avec la carte qui le porte, dite pour un refus (« la carte du contrat
 /// n° … »).
 pub fn rappels_vises_ailleurs(
-    racine: &std::path::Path, salarie: &droit::contexte::IdSalarie, mois: Mois, hors: PorteurDeRappels,
+    lu: &droit::contexte::LuDeLaCompagnie, salarie: &droit::contexte::IdSalarie, mois: Mois, hors: PorteurDeRappels,
 ) -> R<Vec<(Mois, crate::numeros::NumeroContrat, String)>> {
+    let stock = stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?;
     let mut out = Vec::new();
     let mut ajouter = |lignes: &[crate::LignePaie], de_la_carte: Option<&crate::numeros::NumeroContrat>, carte: &str| {
         for m in lignes.iter().filter_map(|l| l.rappel()?.mois_rappele.as_ref()) {
@@ -222,11 +445,11 @@ pub fn rappels_vises_ailleurs(
             }
         }
     };
-    for o in stock::objets_du_mois(racine, mois)? {
+    for o in stock.du_mois(mois)? {
         if o.carte().salarie.as_ref() != Some(salarie) || matches!(hors, PorteurDeRappels::Engagement(Some(p)) if p == o.place) {
             continue;
         }
-        if let Some(carte) = o.vue(mois)? {
+        if let Some(carte) = o.vue(mois, &lu.catalogues)? {
             let dite = match (&o.carte().numero, o.carte().debut_lu()) {
                 (Some(n), _) => format!("la carte du contrat n° {}", n),
                 (None, Some(d)) => format!("la carte du contrat commencé le {}", d.jj_mm_aaaa()),
@@ -235,7 +458,7 @@ pub fn rappels_vises_ailleurs(
             ajouter(carte.lignes(), o.carte().numero.as_ref(), &dite);
         }
     }
-    for (s, n, v) in versements_du_mois(racine, mois)? {
+    for (s, n, v) in versements_du_mois(&lu.racine, mois)? {
         if &s != salarie || matches!(hors, PorteurDeRappels::Versement(h) if *h == n) {
             continue;
         }
@@ -262,7 +485,7 @@ fn meme_mois_vise(a: (Mois, Option<&crate::numeros::NumeroContrat>), b: (Mois, O
 /// mois. Ce que `porteur` portait deja (`avant`) ne se refuse pas : enregistrer sans rien changer n'est jamais une faute
 /// (AGENTS.md). Rien n'est ecrit.
 pub fn refuser_un_mois_rappele_deux_fois(
-    racine: &std::path::Path, salarie: Option<&droit::contexte::IdSalarie>, numero: Option<&crate::numeros::NumeroContrat>, mois: Mois,
+    lu: &droit::contexte::LuDeLaCompagnie, salarie: Option<&droit::contexte::IdSalarie>, numero: Option<&crate::numeros::NumeroContrat>, mois: Mois,
     lignes: &[crate::LignePaie], avant: &[crate::LignePaie], porteur: PorteurDeRappels,
 ) -> R<()> {
     let neufs = mois_vises(lignes, numero);
@@ -271,7 +494,7 @@ pub fn refuser_un_mois_rappele_deux_fois(
     }
     let anciens = mois_vises(avant, numero);
     let ailleurs = match salarie {
-        Some(s) => rappels_vises_ailleurs(racine, s, mois, porteur)?,
+        Some(s) => rappels_vises_ailleurs(lu, s, mois, porteur)?,
         None => Vec::new(),
     };
     let dans = socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee));
@@ -299,12 +522,12 @@ pub fn refuser_un_mois_rappele_deux_fois(
     Ok(())
 }
 
-/// Les paies ecrites de la version presente de l'engagement `o`, par mois (`mois_ecrits`).
-pub fn presentes(o: &Objet) -> R<BTreeMap<Mois, PaieEcrite>> {
+/// Les chapitres ecrits de la version presente de l'engagement `o`, pages et refus, par mois (`mois_ecrits`).
+pub fn presentes(racine: &std::path::Path, o: &Objet) -> R<BTreeMap<Mois, Chapitre>> {
     let mut out = BTreeMap::new();
-    for m in mois_ecrits(o)? {
-        if let Some(p) = presente(o, m)? {
-            out.insert(m, (*p).clone());
+    for m in mois_ecrits(racine, o)? {
+        if let Some(c) = chapitre(racine, o, m)? {
+            out.insert(m, c);
         }
     }
     Ok(out)
@@ -322,7 +545,7 @@ pub(crate) fn compter_les_lignes(racine: &std::path::Path, compte: &mut BTreeMap
             Err(abime) if abime.classe.is_none() => continue,
             Err(e) => return Err(e),
         };
-        for p in f.iter().flat_map(|f| &f.paies).filter_map(|e| e.presente.as_ref()) {
+        for p in f.iter().flat_map(|f| &f.paies).filter_map(|e| e.presente.as_ref()?.ecrite()) {
             for l in &p.paie.engagement.lignes {
                 *compte.entry(l.rubrique().clone()).or_insert(0) += 1;
             }
@@ -331,24 +554,72 @@ pub(crate) fn compter_les_lignes(racine: &std::path::Path, compte: &mut BTreeMap
     Ok(())
 }
 
-/// Le nombre de paies ecrites de `mois`, celles des versions presentes des engagements.
-pub fn nombre(racine: &std::path::Path, mois: Mois) -> R<usize> {
-    Ok(fichier(racine, mois)?.iter().flat_map(|f| &f.paies).filter(|e| e.presente.is_some()).count())
+/// CHAQUE PAIE ECRITE DE `mois`, telle qu'elle est ecrite : par salarie et numero de contrat, la presente (`None`) et
+/// celles des versions passees (leur version). Ce que deux installations comparent paie par paie
+/// (`routes::scenario::comparer`).
+pub fn ecrites_du_mois(racine: &std::path::Path, mois: Mois) -> R<BTreeMap<(droit::contexte::IdSalarie, crate::numeros::NumeroContrat, Option<VersionDeLEngagement>), PaieEcrite>> {
+    let mut out = BTreeMap::new();
+    for e in fichier(racine, mois)?.iter().flat_map(|f| &f.paies) {
+        let cle = |v: Option<VersionDeLEngagement>| (e.salarie.clone(), e.numero.clone(), v);
+        if let Some(p) = e.presente.as_ref().and_then(Chapitre::ecrite) {
+            out.insert(cle(None), p.clone());
+        }
+        // Une version qui garde la paie que la suivante a aussi ne la change pas : elle ne compte pas (un fichier ecrit
+        // quand chaque version gardait chacun de ses mois).
+        for (v, p) in e.versions.iter().filter(|(v, p)| e.apres_la_version(**v) != Some(*p)) {
+            out.insert(cle(Some(*v)), p.clone());
+        }
+    }
+    Ok(out)
 }
 
-/// La paie ecrite de `mois` de l'engagement `o` devient `paie` ; `None` la retire (les versions passees restent).
-pub(crate) fn poser(o: &Objet, mois: Mois, paie: Option<PaieEcrite>) -> R<()> {
-    ecrire(o, mois, |e| e.presente = paie)
+/// Le nombre de paies ecrites de `mois`, celles des versions presentes des engagements.
+pub fn nombre(racine: &std::path::Path, mois: Mois) -> R<usize> {
+    Ok(fichier(racine, mois)?.iter().flat_map(|f| &f.paies).filter(|e| e.presente.as_ref().is_some_and(|c| c.ecrite().is_some())).count())
+}
+
+/// Le chapitre de `mois` de l'engagement `o` devient `chapitre`, page ou refus ; `None` le retire (les versions passees
+/// restent).
+pub(crate) fn poser(racine: &std::path::Path, o: &Objet, mois: Mois, chapitre: Option<Chapitre>) -> R<()> {
+    ecrire(racine, o, mois, |e| e.presente = chapitre)
+}
+
+/// LE MOIS `mois` A-T-IL DES PAIES SANS LEUR FICHIER DES APPORTS ? Celui d'une compagnie dont les paies se sont ecrites
+/// avant qu'il s'ecrive, jusqu'a ce que la marche d'apres la mise a jour l'ecrive (`completer_les_apports`) : ce que ses
+/// paies apportent a l'annee ne se lit pas encore.
+pub(crate) fn sans_apports(racine: &std::path::Path, mois: Mois) -> R<bool> {
+    Ok(stock::fichiers_dans(racine, Dossier::Paies)?.contains(&mois) && !stock::fichiers_dans(racine, Dossier::Apports)?.contains(&mois))
+}
+
+/// LE FICHIER DES APPORTS DE `mois` S'ECRIT depuis ses paies telles qu'elles sont ecrites (`ecrire_les_apports`), s'il
+/// a des paies : la marche d'apres la mise a jour (`etats::apres_une_mise_a_jour`), apres avoir donne son apport a
+/// chaque page qui n'en avait pas.
+pub(crate) fn completer_les_apports(racine: &std::path::Path, mois: Mois) -> R<()> {
+    match fichier(racine, mois)? {
+        Some(f) => ecrire_les_apports(racine, &f),
+        None => Ok(()),
+    }
+}
+
+/// LES VERSEMENTS DE RAPPELS DE `mois` DU SALARIE `salarie`, lus dans le fichier des apports (`FichierDesApports`), sans
+/// relire les paies du mois : le numero du contrat de chacun et son versement, dans l'ordre du fichier.
+pub(crate) fn versements_du_salarie(racine: &std::path::Path, mois: Mois, salarie: &droit::contexte::IdSalarie) -> R<Vec<(crate::numeros::NumeroContrat, crate::rappel::Versement)>> {
+    Ok(stock::lire_dans::<FichierDesApports>(racine, mois)?
+        .iter()
+        .flat_map(|f| f.apports.iter())
+        .filter(|e| e.salarie == *salarie)
+        .filter_map(|e| e.versement.clone().map(|v| (e.numero.clone(), v)))
+        .collect())
 }
 
 /// LE VERSEMENT DE RAPPELS DE `mois` DU CONTRAT DE `o` (`rappel::Versement`), s'il en a un.
-pub fn versement(o: &Objet, mois: Mois) -> R<Option<crate::rappel::Versement>> {
-    Ok(entree(o, mois)?.and_then(|e| e.versement))
+pub fn versement(racine: &std::path::Path, o: &Objet, mois: Mois) -> R<Option<crate::rappel::Versement>> {
+    Ok(dans_l_entree(racine, o, mois, |e| e.versement.clone())?.flatten())
 }
 
 /// L'ECRITURE DU VERSEMENT DE RAPPELS de `mois` du contrat de `o` (`None` : il s'efface).
-pub(crate) fn poser_le_versement(o: &Objet, mois: Mois, v: Option<crate::rappel::Versement>) -> R<()> {
-    ecrire(o, mois, |e| e.versement = v)
+pub(crate) fn poser_le_versement(racine: &std::path::Path, o: &Objet, mois: Mois, v: Option<crate::rappel::Versement>) -> R<()> {
+    ecrire(racine, o, mois, |e| e.versement = v)
 }
 
 /// LES VERSEMENTS DE RAPPELS DE `mois` (`rappel::Versement`) : le salarie et le numero du contrat de chacun, dans l'ordre
@@ -361,23 +632,34 @@ pub fn versements_du_mois(racine: &std::path::Path, mois: Mois) -> R<Vec<(droit:
         .collect())
 }
 
-/// LA VERSION `n` DE L'ENGAGEMENT `o` DEVIENT PASSEE : la paie presente de chaque mois ou il en a une se garde sous son
-/// numero (`de_la_version`).
-pub(crate) fn garder_la_version(o: &Objet, n: VersionDeLEngagement) -> R<()> {
-    for m in mois_ecrits(o)? {
-        if let Some(p) = presente(o, m)? {
-            ecrire(o, m, |e| {
-                e.versions.insert(n, (*p).clone());
-            })?;
+/// LA VERSION `n` DE L'ENGAGEMENT `o` DEVIENT PASSEE, remplacee par les chapitres `nouveaux` : elle ne garde sa paie que
+/// dans les mois ou elle change, sous son numero (`versions`), ou qu'elle n'en avait pas la ou la suivante en a une
+/// (`sans`). Ailleurs, rien ne s'ecrit : sa paie est celle de la suivante (`de_la_version`).
+pub(crate) fn garder_la_version(racine: &std::path::Path, o: &Objet, n: VersionDeLEngagement, nouveaux: &BTreeMap<Mois, Chapitre>) -> R<()> {
+    let mois: BTreeSet<Mois> = mois_ecrits(racine, o)?.into_iter().chain(nouveaux.keys().copied()).collect();
+    for m in mois {
+        let avant = chapitre(racine, o, m)?;
+        let avant = avant.as_ref().and_then(Chapitre::ecrite);
+        if avant == nouveaux.get(&m).and_then(Chapitre::ecrite) {
+            continue;
         }
+        let avant = avant.cloned();
+        ecrire(racine, o, m, |e| match avant {
+            Some(p) => {
+                e.versions.insert(n, p);
+            }
+            None => {
+                e.sans.insert(n);
+            }
+        })?;
     }
     Ok(())
 }
 
 /// Les paies de l'engagement `o`, presentes et passees, s'effacent de tous ses mois.
-pub(crate) fn effacer(o: &Objet) -> R<()> {
-    for m in mois_ecrits(o)? {
-        ecrire(o, m, |e| {
+pub(crate) fn effacer(racine: &std::path::Path, o: &Objet) -> R<()> {
+    for m in mois_ecrits(racine, o)? {
+        ecrire(racine, o, m, |e| {
             e.presente = None;
             e.versions.clear();
         })?;

@@ -159,7 +159,7 @@ impl EmpreinteMd5 {
     /// L'empreinte du contenu du fichier `chemin`, lu par morceaux.
     pub fn du_fichier(chemin: &Path) -> std::io::Result<EmpreinteMd5> {
         use std::io::Read;
-        let mut f = std::fs::File::open(chemin)?;
+        let mut f = socle::fichiers::ouvrir(chemin)?;
         let mut h = md5::Md5::new();
         let mut bloc = vec![0u8; 1024 * 256];
         loop {
@@ -627,7 +627,9 @@ impl Client {
             };
             match r {
                 Err(e) if passagere(&e) && tentative < NOUVELLES_TENTATIVES => {
-                    std::thread::sleep(std::time::Duration::from_millis(attente(ATTENTE_DE_BASE_MS, tentative)?));
+                    // L'attente avant de retenter fait partie du reseau : hors de la marche (`socle::marche`).
+                    let ms = attente(ATTENTE_DE_BASE_MS, tentative)?;
+                    socle::marche::dehors(|| std::thread::sleep(std::time::Duration::from_millis(ms)));
                     tentative += 1;
                 }
                 autre => return autre,
@@ -797,7 +799,7 @@ impl Drive for Client {
                 distant.id,
                 encoder(&[("uploadType", "media".into()), ("fields", "id,name,webViewLink".into())])
             ));
-            let contenu = std::fs::read(fichier).map_err(|e| ErreurGoogle::fichier(&e, fichier))?;
+            let contenu = socle::fichiers::octets(fichier).map_err(|e| ErreurGoogle::fichier(&e, fichier))?;
             let r: FichierDrive = self.appel(&url, Some(&contenu), Some(type_mime), Some("PATCH"))?;
             let mut depose = depose_de(r);
             depose.remplace = true;
@@ -805,7 +807,7 @@ impl Drive for Client {
         }
 
         let frontiere = format!("----{}", hasard_hex()?);
-        let contenu = std::fs::read(fichier).map_err(|e| ErreurGoogle::fichier(&e, fichier))?;
+        let contenu = socle::fichiers::octets(fichier).map_err(|e| ErreurGoogle::fichier(&e, fichier))?;
         let corps = corps_multipart(&nom, parent, type_mime, &contenu, &frontiere);
         let url = self.adresses.televersement.joindre(&format!(
             "?{}",

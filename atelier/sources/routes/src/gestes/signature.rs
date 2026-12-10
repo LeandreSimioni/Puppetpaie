@@ -24,6 +24,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use engagement::calcul::Paie;
+use engagement::variables::VariablesDeLaCompagnie;
 use droit::contexte::Contexte;
 use envois::courriel::Courriel;
 use envois::envoi::{self, Message};
@@ -263,7 +264,7 @@ fn contrats_choisis(ctx: &Contexte, choisis: &Choisis, mois: Mois, paies: &[Paie
     let mut par_salarie: ParSalarie = Vec::new();
     for (rang, p) in paies.iter().enumerate() {
         let cle = cle_de(p);
-        if !engagement::contrat_a_signer(&ctx.racine, &p.engagement)? {
+        if !engagement::contrat_a_signer(&ctx.lu, &p.engagement)? {
             continue;
         }
         // Un papier ecarte ne part pas, et n'est pas un contrat qui manque.
@@ -333,7 +334,7 @@ pub(crate) fn controler_avenants(ctx: &Contexte, avenants: &[(IdSalarie, Vec<UnA
 /// Le contrat tel qu'il part, pour le journal : qui, quand, sous quel numero, dans quel fichier, et ce qu'il dit, clause
 /// par clause, et le modele qu'il suit (`modele`, son empreinte, `modeles_figes`). La version de l'engagement sur
 /// laquelle il part, la ligne du journal la porte (`journal::versions_des_contrats`).
-fn entree_du_contrat(ctx: &Contexte, p: &Paie, cle: &IdSalarie, pdf: &std::path::Path, titre: &str, mois: Mois, ent: &droit::contexte::EntrepriseDuDocument, modele: EmpreinteCourte) -> R<ContratParti> {
+fn entree_du_contrat(p: &Paie, cle: &IdSalarie, pdf: &std::path::Path, titre: &str, mois: Mois, modele: EmpreinteCourte, clauses: std::collections::BTreeMap<Marqueur, Option<String>>) -> R<ContratParti> {
     Ok(ContratParti {
         salarie: cle.clone(),
         contrat: p.engagement.contrat(),
@@ -347,7 +348,7 @@ fn entree_du_contrat(ctx: &Contexte, p: &Paie, cle: &IdSalarie, pdf: &std::path:
         effet: None,
         modifie: None,
         modifications: None,
-        clauses: Some(clauses_du_contrat(ctx, p, ent)?),
+        clauses: Some(clauses),
         code: None,
         adresse: None,
         relance: None,
@@ -419,9 +420,9 @@ pub(crate) struct Impression {
 /// sien, et le journal le note (`contrat-signature`, `remise` ; une ligne pour les contrats, une pour les avenants) ;
 /// ce qui revient signe se note ensuite d'un clic (`contrat-recu`). Rien ne quitte le poste : aucun mot de passe. `qui` :
 /// la ligne du journal.
-pub(crate) fn contrats_imprimer(ctx: &Contexte, mois: Mois, choisis: Option<&Choisis>, avenants: &[(IdSalarie, Vec<UnAvenant>)], qui: &str) -> R<Impression> {
+pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, choisis: Option<&Choisis>, avenants: &[(IdSalarie, Vec<UnAvenant>)], qui: &str) -> R<Impression> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois, None, &departs)?;
+    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
     let s_mois = data.mois;
     // Sans contrats choisis, seuls les avenants s'impriment.
     let signes = contrats_revenus_signes(ctx)?;
@@ -431,7 +432,7 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, mois: Mois, choisis: Option<&Cho
     }
     controler_avenants(ctx, avenants)?;
     // Un contrat parti, pas signe et change depuis se refait : imprime, il annule et remplace celui qui est parti.
-    let (remplacements, _) = remplacements_de(ctx, mois, &par_salarie)?;
+    let (remplacements, _) = remplacements_de(ctx, compagnie, mois, &par_salarie)?;
     // Les contrats et le PDF a imprimer s'ecrivent dans les sorties du mois, par leur porte (en vrac, ou dans l'archive de
     // l'exercice d'une annee close).
     let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, s_mois)?;
@@ -444,9 +445,9 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, mois: Mois, choisis: Option<&Cho
             let remplace = ps.iter().any(|p| remplace_un_contrat(&remplacements, cle, p));
             let pdf = dossier.join(nom_du_pdf(cle, ps, &etiq, if remplace { "_remplace" } else { "" })?);
             let (modeles, figes) = modeles_figes(ctx, ps)?;
-            documents::contrat::ecrire_contrat(ctx, ps, &modeles, &ent, &pdf, &remplacements)?;
+            documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, ps, &modeles, &ent, &remplacements, &[])?, &pdf)?;
             for (p, fige) in ps.iter().zip(figes) {
-                let mut c = entree_du_contrat(ctx, p, cle, &pdf, &p.titre()?, s_mois, &ent, fige)?;
+                let mut c = entree_du_contrat(p, cle, &pdf, &p.titre()?, s_mois, fige, clauses_du_contrat(ctx, p, &ent)?)?;
                 marquer_le_remplacement(&mut c, &remplacements, cle, p);
                 contrats.push(c);
             }
@@ -458,7 +459,7 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, mois: Mois, choisis: Option<&Cho
     let mut lignes_avenants: Vec<ContratParti> = Vec::new();
     for (salarie, aa) in avenants {
         for a in aa {
-            let (pdf, c, _) = avenant_ecrit(ctx, salarie, a, &mut saisies, &departs)?;
+            let (pdf, c, _) = avenant_ecrit(ctx, compagnie, salarie, a, &mut saisies, &departs)?;
             fichiers.push(pdf);
             lignes_avenants.push(c);
         }
@@ -488,15 +489,15 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, mois: Mois, choisis: Option<&Cho
 // ------------------------------------------------------------------ le contrat refait
 
 /// Chaque contrat qui se refait, (salarie, debut, son numero) -> le numero et le jour du contrat parti qu'il annule et
-/// remplace (`documents::contrat::ecrire_contrat` l'ecrit en tete).
+/// remplace (`documents::contrat::description` l'ecrit en tete).
 type Remplacements = Vec<((IdSalarie, Jour, NumeroContrat), (String, Jour))>;
 
 /// LES CONTRATS QUI SE REFONT parmi ceux qui partent : partis, pas signes, et changes depuis (`AFaire::Contrat`,
 /// `etapes::etats_des_papiers`) ; le nouveau annule et remplace le dernier parti (`envois::etats::contrat_parti`). Un
 /// contrat sans numero n'a rien qui le designe : il ne se refait pas, il part. Rend aussi ceux dont le contrat remplace
 /// a ete remis en main propre, pas envoye (`Remis`, ce que le message en dit).
-fn remplacements_de(ctx: &Contexte, mois: Mois, par_salarie: &ParSalarie) -> R<(Remplacements, Remis)> {
-    let papiers = crate::etapes::etats_des_papiers(ctx, mois)?;
+fn remplacements_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, par_salarie: &ParSalarie) -> R<(Remplacements, Remis)> {
+    let papiers = crate::etapes::etats_des_papiers(ctx, compagnie, mois)?;
     let (mut out, mut remis) = (Vec::new(), Vec::new());
     for (k, ps, _) in par_salarie {
         for p in ps {
@@ -576,11 +577,11 @@ pub(crate) struct ContratsEnvoyes {
 /// LA SELECTION EST PAR CONTRAT, pas par salarie (`contrats`). `salaries` reste accepte (tous les contrats de ces
 /// salaries). UN COURRIEL PAR SALARIE, UN PDF PAR COURRIEL, tous ses contrats dedans (une page par contrat), ecrit
 /// dans `sorties/<mois>/envoi/` avec les MEMES numeros que le fichier groupe.
-pub(crate) fn demander_signature(ctx: &Contexte, d: &DemandeDeSignature, client: &mut dyn Courriel) -> R<ContratsEnvoyes> {
+pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &DemandeDeSignature, client: &mut dyn Courriel) -> R<ContratsEnvoyes> {
     let mois = d.mois;
     // Chaque contrat sous le numero qu'il porte, ou celui qui lui serait donne : c'est celui-la qui part.
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois, None, &departs)?;
+    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
     let s_mois = data.mois;
     // Le contrat s'ecrit dans les sorties du mois, par leur porte (en vrac, ou dans l'archive de l'exercice d'une annee
     // close).
@@ -593,7 +594,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, d: &DemandeDeSignature, client:
     // autres partent. Les adresses se lisent avant d'ecrire le moindre PDF : un refus ne laisse rien sur le disque.
     let (par_salarie, noms_sans) = avec_et_sans_courriel(d.contrats(ctx, &paies)?)?;
 
-    let (remplacements, remis) = remplacements_de(ctx, mois, &par_salarie)?;
+    let (remplacements, remis) = remplacements_de(ctx, compagnie, mois, &par_salarie)?;
 
     let (signataire, raison) = signataire_et_raison(ctx)?;
     let expediteur = droit::fiche::Courriel::lire(&client.compte().to_lowercase())?;
@@ -608,7 +609,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, d: &DemandeDeSignature, client:
         let remplace = ps.iter().any(|p| remplace_un_contrat(&remplacements, cle, p));
         let pdf = sorties.ecrire(|s| {
             let pdf = documents::PieceDuMois::Contrat.dossier().sous(s).join(nom_du_pdf(cle, ps, &etiq, if remplace { "_remplace" } else { "" })?);
-            documents::contrat::ecrire_contrat(ctx, ps, &modeles, &ent, &pdf, &remplacements)?;
+            documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, ps, &modeles, &ent, &remplacements, &[])?, &pdf)?;
             Ok(pdf)
         })?;
         // Le PDF tel qu'il part : son exemplaire contresigne commencera par ces octets-la (`depart::contresigner`).
@@ -681,7 +682,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, d: &DemandeDeSignature, client:
         )?;
         messages.push(message);
         for (((p, t), fige), rappel) in ps.iter().zip(&titres).zip(figes).zip(&rappels) {
-            let mut c = entree_du_contrat(ctx, p, cle, &pdf, t, s_mois, &ent, fige)?;
+            let mut c = entree_du_contrat(p, cle, &pdf, t, s_mois, fige, clauses_du_contrat(ctx, p, &ent)?)?;
             // Ce qu'il faut pour reconnaitre la reponse : le code, et l'adresse dont elle doit venir.
             c.code = Some(code.clone());
             c.adresse = Some(adresse.clone());
@@ -823,9 +824,9 @@ pub(crate) struct DemandeVerifiee {
 /// qui part. Un rappel renvoie le meme contrat, et seulement un contrat pas revenu, a jour. Rien n'est ecrit. Un contrat
 /// parti imprime peut partir par courriel : l'envoi ne bloque pas, il se dit (`deja_parti_dit`), et ces phrases sont
 /// rendues.
-pub(crate) fn verifier_demande(ctx: &Contexte, d: &DemandeDeSignature) -> R<DemandeVerifiee> {
+pub(crate) fn verifier_demande(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &DemandeDeSignature) -> R<DemandeVerifiee> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, d.mois, None, &departs)?;
+    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, d.mois, None, &departs)?;
     let (par_salarie, _) = avec_et_sans_courriel(d.contrats(ctx, &paies)?)?;
     let cles: Vec<(IdSalarie, Option<NumeroContrat>)> = par_salarie.iter().flat_map(|(k, ps, _)| ps.iter().map(|p| (k.clone(), p.engagement.numero.clone()))).collect();
     let mut verifiee = DemandeVerifiee { avertissements: Vec::new() };
@@ -1010,13 +1011,14 @@ impl ContratNomme {
 /// du journal et la paie du contrat.
 fn avenant_ecrit(
     ctx: &Contexte,
+    compagnie: &VariablesDeLaCompagnie,
     salarie: &IdSalarie,
     a: &UnAvenant,
     saisies: &mut HashMap<Mois, (engagement::saisie::VueDuMois, Vec<Paie>)>,
     departs: &engagement::departs::Departs,
 ) -> R<(PathBuf, ContratParti, Paie)> {
     let mois_a = a.mois;
-    let (p, ailleurs) = paie_de_l_avenant(ctx, salarie, a, saisies, departs)?;
+    let (p, ailleurs) = paie_de_l_avenant(ctx, compagnie, salarie, a, saisies, departs)?;
     let p = &p;
     let ent = documents::avenant::ent_du_mois(ctx, mois_a);
     // Il se lit et s'ecrit dans les sorties de son mois, par leur porte (en vrac, ou dans l'archive de l'exercice d'une
@@ -1065,6 +1067,7 @@ fn avenant_ecrit(
 /// presente se lit au mois de ses dates (`mois_de_sa_paie`).
 fn paie_de_l_avenant(
     ctx: &Contexte,
+    compagnie: &VariablesDeLaCompagnie,
     salarie: &IdSalarie,
     a: &UnAvenant,
     saisies: &mut HashMap<Mois, (engagement::saisie::VueDuMois, Vec<Paie>)>,
@@ -1072,15 +1075,15 @@ fn paie_de_l_avenant(
 ) -> R<(Paie, bool)> {
     let aucun = || refus(format!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, a.debut.jj_mm_aaaa(), a.mois));
     let numero = a.contrat.as_ref().ok_or_else(aucun)?;
-    let mois_paie = engagement::etats::valide_du_contrat(ctx, salarie, numero)?.ok_or_else(aucun)?.mois_de_sa_paie(a.mois)?;
+    let mois_paie = engagement::etats::valide_du_contrat(ctx, salarie, numero)?.ok_or_else(aucun)?.mois_de_sa_paie(a.mois, &ctx.lu.catalogues)?;
     if !saisies.contains_key(&mois_paie) {
-        let (d, p) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois_paie, None, departs)?;
+        let (d, p) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois_paie, None, departs)?;
         saisies.insert(mois_paie, (d, p));
     }
     let (_, paies) = &saisies[&mois_paie];
     let rang_p = envois::etats::paie_du_contrat(paies, salarie, numero)?.ok_or_else(aucun)?;
     let p = paies[rang_p].clone();
-    let ailleurs = engagement::signe_ailleurs(&ctx.racine, &p.engagement)?;
+    let ailleurs = engagement::signe_ailleurs(&ctx.lu, &p.engagement)?;
     Ok((p, ailleurs))
 }
 
@@ -1135,23 +1138,23 @@ fn dossier_des_apercus(ctx: &Contexte) -> R<PathBuf> {
 }
 
 /// LE CONTRAT QUI PARTIRAIT, fait a part pour se regarder avant l'envoi (`papier-apercu`) : les contrats `cible` du
-/// mois, par la fabrication du depart (`documents::contrat::ecrire_contrat`, le modele que suit l'engagement, le contrat
+/// mois, par la fabrication du depart (`documents::contrat::description`, le modele que suit l'engagement, le contrat
 /// qu'il remplace), dans le dossier des apercus ; rien dans les sorties, rien au journal. Le refus d'un contrat qui ne
 /// part pas est celui du depart (`contrats_choisis`).
-pub(crate) fn contrat_a_part(ctx: &Contexte, mois: Mois, cible: Cible) -> R<PathBuf> {
+pub(crate) fn contrat_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cible: Cible) -> R<PathBuf> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, mois, None, &departs)?;
+    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
     let signes = contrats_revenus_signes(ctx)?;
     let choisis = Choisis { salaries: None, contrats: Some(vec![cible]), ecartes: Vec::new() };
     let par_salarie = contrats_choisis(ctx, &choisis, mois, &paies, &signes)?;
-    let (remplacements, _) = remplacements_de(ctx, mois, &par_salarie)?;
+    let (remplacements, _) = remplacements_de(ctx, compagnie, mois, &par_salarie)?;
     let ent = documents::avenant::ent_du_mois(ctx, data.mois);
     let d = dossier_des_apercus(ctx)?;
     let mut pdf = None;
     for (cle, ps, _) in &par_salarie {
         let modeles = ps.iter().map(|p| crate::modeles_contrat::du_contrat(ctx, p)).collect::<R<Vec<_>>>()?;
         let f = d.join(nom_du_pdf(cle, ps, &data.mois.etiquette(), "")?);
-        documents::contrat::ecrire_contrat(ctx, ps, &modeles, &ent, &f, &remplacements)?;
+        documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, ps, &modeles, &ent, &remplacements, &[])?, &f)?;
         pdf = Some(f);
     }
     pdf.ok_or_else(|| refus(format!("Aucun contrat à faire signer pour {}.", mois)))
@@ -1159,12 +1162,12 @@ pub(crate) fn contrat_a_part(ctx: &Contexte, mois: Mois, cible: Cible) -> R<Path
 
 /// L'AVENANT QUI PARTIRAIT, fait a part pour se regarder avant l'envoi (`papier-apercu`) : un avenant neuf par sa
 /// fabrication (`ecrire_l_avenant`), dans le dossier des apercus ; un avenant repris, le PDF parti qui repart.
-pub(crate) fn avenant_a_part(ctx: &Contexte, salarie: &IdSalarie, a: &UnAvenant) -> R<PathBuf> {
+pub(crate) fn avenant_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, a: &UnAvenant) -> R<PathBuf> {
     if let Some(r) = &a.repris {
         return avenant_repris(&documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, a.mois)?, salarie, a, r);
     }
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (p, ailleurs) = paie_de_l_avenant(ctx, salarie, a, &mut HashMap::new(), &departs)?;
+    let (p, ailleurs) = paie_de_l_avenant(ctx, compagnie, salarie, a, &mut HashMap::new(), &departs)?;
     let f = dossier_des_apercus(ctx)?.join(nom_de_l_avenant(salarie, a, ""));
     ecrire_l_avenant(ctx, salarie, a, &p, ailleurs, &f)?;
     Ok(f)
@@ -1183,7 +1186,7 @@ pub(crate) struct Avenants {
 ///
 /// Le journal `contrat-signature` porte une ligne par courriel, `acte: "avenant"` et le numero de chacun ;
 /// la version de chaque engagement y est notee, et c'est elle qui dit ensuite que le contrat est a jour.
-pub(crate) fn envoyer_avenants(ctx: &Contexte, par_salarie: &[(IdSalarie, Vec<UnAvenant>)], client: &mut dyn Courriel) -> R<Avenants> {
+pub(crate) fn envoyer_avenants(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, par_salarie: &[(IdSalarie, Vec<UnAvenant>)], client: &mut dyn Courriel) -> R<Avenants> {
     let (signataire, raison) = signataire_et_raison(ctx)?;
     let expediteur = droit::fiche::Courriel::lire(&client.compte().to_lowercase())?;
     // La saisie de chaque mois, lue une fois : rien ne l'ecrit pendant l'envoi.
@@ -1198,7 +1201,7 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, par_salarie: &[(IdSalarie, Vec<Un
         let mut nommes: Vec<ContratNomme> = Vec::new();
         let mut sal: Option<droit::fiche::SalarieDuContrat> = None;
         for a in aa {
-            let (pdf, mut c, p) = avenant_ecrit(ctx, salarie, a, &mut saisies, &departs)?;
+            let (pdf, mut c, p) = avenant_ecrit(ctx, compagnie, salarie, a, &mut saisies, &departs)?;
             nommes.push(ContratNomme::de(&p)?);
             sal = Some(p.salarie.clone());
             c.adresse = a.destinataire.as_ref().map(|d| droit::fiche::Courriel::lire(&d.trim().to_lowercase())).transpose()?;

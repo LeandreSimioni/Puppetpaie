@@ -1065,7 +1065,7 @@ fn archive_du_retour(racine: &Path, r: &Annonce, quoi: Acte) -> R<Option<PathBuf
 }
 
 fn lire_archive(f: &Path) -> R<Vec<u8>> {
-    std::fs::read(f).map_err(|e| erreur_io(&e, f))
+    socle::fichiers::octets(f).map_err(|e| erreur_io(&e, f))
 }
 
 /// Ce que le certificat de conformite d'une DPAE (nature 41) dit de chaque personne ; rien s'il ne se lit pas.

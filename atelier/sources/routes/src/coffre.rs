@@ -762,7 +762,7 @@ fn ecrire_compte_dpae(ctx: &Contexte, propres: Vec<(&'static str, String)>) -> R
         *case = Some(v);
     }
     crate::fiches::poser_entreprise(ctx, droit::fiche::ChangementEntreprise::ApiDpae(Some(cfg)), Some(ctx.aujourdhui))?;
-    Ok(droit::fiche::lire_fiche_posee::<droit::fiche::FicheEntrepriseDatee>(&droit::contexte::ENTREPRISE.dans(&ctx.racine), droit::fiche::NomDeFiche::Entreprise)?.au(&ctx.aujourdhui))
+    Ok(mur::lire_fiche_posee::<droit::fiche::FicheEntrepriseDatee>(&droit::contexte::ENTREPRISE.dans(&ctx.racine), droit::fiche::NomDeFiche::Entreprise)?.au(&ctx.aujourdhui))
 }
 
 // ------------------------------------------------------------------ le mot de passe du logiciel
@@ -920,7 +920,7 @@ impl Jeton {
 
     fn ouvrir(racine: &Path, p: &Path) -> R<JetonEcrit> {
         // Une lecture impossible (droits) se range avec les refus du coffre : l'etat se lit.
-        let brut = std::fs::read(p).map_err(|e| socle::echec::du_disque(p, &e))?;
+        let brut = socle::fichiers::octets(p).map_err(|e| socle::echec::du_disque(p, &e))?;
         let lu = compagnie::coffre::Coffre::du_poste(racine).deproteger(&brut, DESCRIPTION)?;
         // Scelle autrefois par l'ancienne cle du poste : il se recrit, scelle par le coffre.
         // Sa date reste celle de la liaison, que l'ecran dit (`lie_le`).

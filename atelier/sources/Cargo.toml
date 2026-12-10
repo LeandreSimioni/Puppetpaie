@@ -24,6 +24,8 @@
 #     declarations  ce qu'un engagement validé fait déclarer (DSN mensuelle et signalements, DPAE, régularisations,
 #                   bloc 44, CSA, OETH, CASC-SVP, et la norme qui les contrôle : usages, formats, natures, champs) ;
 #                   les états de ce qu'une DSN a porté ; ne recalcule rien
+#     mur           le dossier de la compagnie et le monde (les fichiers, l'horloge), lus et écrits à un seul endroit ;
+#                   le calcul, en dessous, ne le prend pas et reçoit ses variables typées
 #     documents     ce qu'un engagement validé fait imprimer, signer ou envoyer (contrat, avenant, bulletin, certificat
 #                   Congés Spectacles, AER, questionnaire, récapitulatif annuel, bordereau, prélèvement, états de paie,
 #                   du personnel et de comptabilité, plan comptable, numéros des pièces, fabrique de PDF) ; ne
@@ -52,8 +54,8 @@
 # que rien ne prend, qui ne se construit que pour le navigateur (`wasm32-wasip1`, profil `navigateur`).
 
 [workspace]
-members = ["socle", "droit", "engagement", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "atelier", "onglet"]
-default-members = ["socle", "droit", "engagement", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur"]
+members = ["socle", "droit", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "atelier", "onglet"]
+default-members = ["socle", "droit", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur"]
 exclude = ["fenetre", "fabrique-pdf"]
 resolver = "2"
 

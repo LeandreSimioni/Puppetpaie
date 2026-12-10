@@ -107,8 +107,8 @@ document.addEventListener("click", (e) => {
   fermerLesListesAvancees(mot ? mot.parentElement : null);
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") fermerLesListesAvancees(null); });
-let LU = null;            // { mois, lectures, perime } : la dernière lecture `mois`
-let LU_EN_COURS = null;   // { mois, promesse, perimeAdmis } : celle qui est en route
+let LU = null;            // { mois, lectures } : la dernière lecture `mois`
+let LU_EN_COURS = null;   // { mois, promesse } : celle qui est en route
 let LU_GENERATION = 0;
 
 /** Une réponse du moteur (l'enveloppe des routes) : son résultat, ou son refus levé, qu'on garde entier (`detail` : sa
@@ -121,16 +121,14 @@ function lireReponse(d) {
   return d.resultat;
 }
 
-/** Tout ce que l'écran de `mois` lit, en une demande (partagée si elle est déjà en route).
- *  `perimeAdmis` (le changement de mois) : le dernier état connu, même périmé — il arrive tout de suite,
- *  marqué `perime`, et `verifierLeMois` le remplace par l'état frais. Sans lui (une relecture après une écriture) :
- *  l'état frais seulement. */
-function lireLeMois(mois, perimeAdmis = false) {
+/** Tout ce que l'écran de `mois` lit, en une demande (partagée si elle est déjà en route) : ce qui est écrit, que
+ *  chaque geste qui écrit a tenu à jour avant de rendre la main. */
+function lireLeMois(mois) {
   if (LU && LU.mois === mois) return Promise.resolve(LU);
-  if (LU_EN_COURS && LU_EN_COURS.mois === mois && (perimeAdmis || !LU_EN_COURS.perimeAdmis)) return LU_EN_COURS.promesse;
+  if (LU_EN_COURS && LU_EN_COURS.mois === mois) return LU_EN_COURS.promesse;
   const generation = LU_GENERATION;
-  const promesse = appelerMoteur("mois", perimeAdmis ? { mois } : { mois, attendre: true }).then((r) => {
-    const lu = { mois, lectures: r.lectures, perime: r.perime };
+  const promesse = appelerMoteur("mois", { mois }).then((r) => {
+    const lu = { mois, lectures: r.lectures };
     retenirLesLectures(lu.lectures);
     if (generation === LU_GENERATION) LU = lu;
     if (LU_EN_COURS && LU_EN_COURS.promesse === promesse) LU_EN_COURS = null;
@@ -139,67 +137,19 @@ function lireLeMois(mois, perimeAdmis = false) {
     if (LU_EN_COURS && LU_EN_COURS.promesse === promesse) LU_EN_COURS = null;
     throw e;
   });
-  LU_EN_COURS = { mois, promesse, perimeAdmis };
+  LU_EN_COURS = { mois, promesse };
   return promesse;
 }
 
 function oublierLeMois() { LU = null; LU_EN_COURS = null; LU_GENERATION++; }
 
 /** L'écran de `mois` arrivé avec l'ouverture (js/demarrage.js) : c'est la lecture `mois` que la page
- *  aurait faite, servie de même (dernier état connu, `perime` s'il l'est). */
+ *  aurait faite. */
 function poserLeMois(mois, ecran) {
-  LU = { mois, lectures: ecran.lectures, perime: ecran.perime };
+  LU = { mois, lectures: ecran.lectures };
   retenirLesLectures(LU.lectures);
   LU_EN_COURS = null;
 }
-
-/* L'ÉTAT AFFICHÉ SE VÉRIFIE DERRIÈRE : changer de mois est
- * instantané. Un mois s'affiche avec
- * son dernier état connu, même périmé ; le moteur le refait en fond, et
- * `verifierLeMois` attend l'état frais (`attendre`) pour repeindre l'écran,
- * s'il a changé, sans toucher à une saisie en cours (`repeindreLeMois`). Tant
- * que ce n'est pas fait, la case du mois dit « mise à jour… », et les gestes
- * qui écrivent ou engagent (l'acte de leur fiche, `CATALOGUE`) attendent : on ne valide, ne fabrique,
- * ne dépose ni n'envoie sur un écran que le moteur n'a pas confirmé. */
-let VERIF = null;         // { mois, promesse } : la vérification en route
-
-function marquerMiseAJour(oui) {
-  const el = document.getElementById("mois-maj");
-  if (el) el.hidden = !oui;
-}
-
-/** L'état frais de `mois`, puis l'écran repeint s'il a changé. `peint` : la fin de la peinture en cours (on ne repeint
- *  pas par-dessus un écran qui se dessine). Rend une promesse qui ne lève jamais. */
-function verifierLeMois(mois, peint) {
-  marquerMiseAJour(true);
-  const generation = LU_GENERATION;
-  const promesse = appelerMoteur("mois", { mois, attendre: true }).then(async (r) => {
-    await peint;
-    // Le mois a été quitté, une écriture de la page l'a relu depuis, ou une vérification plus récente est partie (après
-    // une écriture) : rien à repeindre ici.
-    if (generation !== LU_GENERATION || MOIS_AFFICHE !== mois || DEMANDE_MOIS !== mois) return;
-    if (!VERIF || VERIF.promesse !== promesse) return;
-    const ancien = LU && LU.mois === mois ? LU : null;
-    const frais = { mois, lectures: r.lectures, perime: false };
-    retenirLesLectures(frais.lectures);
-    LU = frais;
-    if (ancien) await repeindreLeMois(mois, ancien, frais);
-  }).catch((e) => {
-    if (MOIS_AFFICHE === mois) dire(e, "erreur");
-  }).finally(() => {
-    if (VERIF && VERIF.promesse === promesse) { VERIF = null; marquerMiseAJour(false); }
-  });
-  VERIF = { mois, promesse };
-  return promesse;
-}
-
-/** Le mois affiché est confirmé : plus rien à attendre (on a changé de mois vers un état juste). */
-function moisConfirme(mois) {
-  if (VERIF && VERIF.mois !== mois) { VERIF = null; marquerMiseAJour(false); }
-}
-
-/** Ce qu'un geste qui engage attend : la vérification du mois affiché, s'il y en a une en route. */
-function attendreLeMoisFrais() { return VERIF ? VERIF.promesse : Promise.resolve(); }
 
 /** Le mois dont `route` est une lecture, ou `null` : `{mois}` pour une lecture du mois. */
 function moisDeLaLecture(route, charge) {
@@ -214,7 +164,8 @@ async function api(route, charge = {}) {
     const lu = await lireLeMois(mois);
     if (route in lu.lectures) return structuredClone(lireReponse(lu.lectures[route]));
   }
-  if (acteDe(route) && acteDe(route) !== "lit") { await attendreLeMoisFrais(); oublierLeMois(); }
+  // Un brouillon ne touche rien autour de lui : il n'attend pas le mois (`Acte::Brouillon`).
+  if (acteDe(route) && acteDe(route) !== "lit" && acteDe(route) !== "brouillon") oublierLeMois();
   return appelerMoteur(route, charge);
 }
 

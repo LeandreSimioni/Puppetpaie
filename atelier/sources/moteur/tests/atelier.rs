@@ -12,12 +12,13 @@ mod livre {
         octets.windows(aiguille.len()).any(|f| f == aiguille)
     }
 
-    /// Le binaire livre ne porte ni les noms des variables de redirection, ni la phrase du refus, ni le mot « atelier » de
-    /// `version` : le code de l'atelier n'y est pas compile.
+    /// Le binaire livre ne porte ni les noms des variables de redirection, ni la phrase du refus, ni l'adresse refusee :
+    /// le code de l'atelier n'y est pas compile. On n'y cherche que ce que seul ce code ecrit : les donnees livrees
+    /// rangees dans le programme peuvent nommer l'outil qui les a extraites (`moteur-atelier extraire emplois`).
     #[test]
     fn le_binaire_livre_ne_contient_pas_la_redirection() {
         let octets = std::fs::read(LIVRE).unwrap();
-        for absent in ["PUPPETPAIE_ATELIER", "moteur-atelier", "BINAIRE DE L'ATELIER", "adresse-non-locale-refusee"] {
+        for absent in ["PUPPETPAIE_ATELIER", "Ceci est le binaire de l'atelier", "adresse-non-locale-refusee"] {
             assert!(!contient(&octets, absent.as_bytes()), "le binaire livre contient « {} »", absent);
         }
     }

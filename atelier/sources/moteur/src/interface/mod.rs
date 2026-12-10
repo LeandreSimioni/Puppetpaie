@@ -17,7 +17,6 @@ pub mod navigateur;
 pub mod onglet;
 pub mod veille;
 
-use std::collections::HashMap;
 use std::io::Write;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
@@ -31,7 +30,6 @@ use routes::accueil::suppression;
 use compagnie::installation::{self, JOURNAL_INTERFACE};
 use compagnie::instance::{self, Instance, Prise};
 use compagnie::poste;
-use routes::etat_garde::{Fil, FileDesEtats};
 use routes::veille::EtatDeLaVeille;
 use veille::Veille;
 use routes::catalogue::Route;
@@ -194,7 +192,7 @@ struct ChargeJour {
 enum Phase {
     Accueil,
     MotDePasse { racine: PathBuf, premiere: bool },
-    Ouverte { racine: PathBuf, veille: Arc<Veille>, etats: Arc<FileDesEtats> },
+    Ouverte { racine: PathBuf, veille: Arc<Veille> },
 }
 
 pub struct Fenetre {
@@ -205,11 +203,6 @@ pub struct Fenetre {
     /// Le dossier de cette fenetre sur le poste (`navigateur::dossier_local`) : le jeton, le profil du navigateur, le
     /// journal d'avant toute compagnie.
     local: PathBuf,
-    /// LE FIL DES CALCULS EN FOND (`etat_garde::Fil`) et la file de chaque compagnie qu'il tient, par
-    /// dossier : nees au lancement pour les compagnies de l'installation (`prechauffer`), ou a l'ouverture d'une autre ;
-    /// reprises, jamais refaites, quand la compagnie s'ouvre, se ferme et se rouvre.
-    fil: Arc<Fil>,
-    files: Mutex<HashMap<PathBuf, Arc<FileDesEtats>>>,
     phase: Mutex<Phase>,
     /// LE MOT DE PASSE DE L'ADMINISTRATEUR, tape une fois dans cette fenetre : il ouvre ses autres
     /// compagnies sans le redemander tant que la fenetre vit. Il OUVRE, il n'autorise rien : un acte reel redemande
@@ -330,7 +323,7 @@ fn empreinte() -> String {
     for (nom, _) in &noms {
         h.update(nom.as_bytes());
         h.update([0u8]);
-        match std::fs::read(ressources().join(nom)) {
+        match socle::fichiers::octets(ressources().join(nom)) {
             Ok(o) => {
                 h.update((o.len() as u64).to_le_bytes());
                 h.update(&o);
@@ -378,7 +371,7 @@ fn fichier_de_la_page(chemin: &str) -> R<Option<(Vec<u8>, &'static str)>> {
     if !vrai.starts_with(&racine) || !vrai.is_file() {
         return Ok(None);
     }
-    std::fs::read(&vrai).map(|o| Some((o, mime))).map_err(|e| socle::echec::du_disque(&vrai, &e))
+    socle::fichiers::octets(&vrai).map(|o| Some((o, mime))).map_err(|e| socle::echec::du_disque(&vrai, &e))
 }
 
 /// Le fichier du jeton d'une fenetre, dans son dossier sur le poste (`navigateur::dossier_local`), hors de toute
@@ -390,7 +383,7 @@ const JETON_DE_LA_FENETRE: socle::fichiers::NomDeFichier = socle::fichiers::NomD
 /// previsible.
 fn jeton(local: &Path) -> R<socle::secret::Secret> {
     let p = local.join(JETON_DE_LA_FENETRE);
-    match std::fs::read_to_string(&p) {
+    match socle::fichiers::texte(&p) {
         Ok(j) => {
             let j = j.trim();
             if j.len() >= 24 && j.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
@@ -427,7 +420,7 @@ fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
 /// Le logo d'une tuile, pose dans la page ; un logo qui ne se lit pas laisse l'initiale, et le dit sur la sortie d'erreur.
 fn logo_en_ligne(logo: &Path) -> Option<String> {
     let mime = if logo.extension().is_some_and(|e| e == "svg") { "image/svg+xml" } else { "image/png" };
-    match std::fs::read(logo) {
+    match socle::fichiers::octets(logo) {
         Ok(o) => Some(format!("data:{};base64,{}", mime, socle::base64::ecrire(&o))),
         Err(e) => {
             eprintln!("Un logo de l'accueil ne se lit pas : {}", socle::echec::du_disque(&logo, &e).en_lignes());
@@ -521,7 +514,7 @@ fn style_de_la_compagnie(racine: &Path) -> R<String> {
 /// (`droit::texte_de_convention::adresse`).
 fn page_de_la_convention(racine: &Path, reponse: &RouteReponse) -> R<String> {
     let chemin = ressources().join("convention.html");
-    let brut = std::fs::read_to_string(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
+    let brut = socle::fichiers::texte(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
     Ok(brut
         .replace("{{EMPREINTE}}", &empreinte())
         .replace("{{STYLE_COMPAGNIE}}", &style_de_la_compagnie(racine)?)
@@ -530,7 +523,7 @@ fn page_de_la_convention(racine: &Path, reponse: &RouteReponse) -> R<String> {
 
 /// La page du logiciel, telle que la fenetre la recoit (publique pour `tests/interface_fichiers.rs`).
 pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]) -> R<String> {
-    let brut = std::fs::read_to_string(ressources().join("index.html")).map_err(|e| socle::echec::du_disque(&ressources().join("index.html"), &e))?;
+    let brut = socle::fichiers::texte(ressources().join("index.html")).map_err(|e| socle::echec::du_disque(&ressources().join("index.html"), &e))?;
     let copie = installation::est_copie(racine);
     let mut p = brut
         .replace("{{JETON}}", jeton.devoiler())
@@ -553,8 +546,6 @@ impl Fenetre {
             jeton: jeton(&local)?,
             port,
             local,
-            fil: Fil::nouveau(),
-            files: Mutex::new(HashMap::new()),
             phase: Mutex::new(Phase::Accueil),
             administrateur: Mutex::new(None),
             temoin: Mutex::new(Instant::now()),
@@ -582,16 +573,11 @@ impl Fenetre {
         tenu(&self.phase).clone()
     }
 
-    /// La phase change. La compagnie qu'on quitte arrete sa veille ; sa file reste au fil (elle se rouvrira sans attendre),
-    /// et ne passe plus devant les autres. Revenir a l'accueil : aucune compagnie devant.
+    /// La phase change. La compagnie qu'on quitte arrete sa veille.
     fn poser_phase(&self, p: Phase) {
-        let accueil = matches!(p, Phase::Accueil);
         let avant = std::mem::replace(&mut *tenu(&self.phase), p);
         if let Phase::Ouverte { veille, .. } = avant {
             veille.arreter();
-        }
-        if accueil {
-            self.fil.devant(None);
         }
     }
 
@@ -608,52 +594,12 @@ impl Fenetre {
         eprintln!("{}", message);
         match self.phase() {
             Phase::Ouverte { racine, .. } => {
-                if let Err(e) = compagnie::incidents::depuis_exception(&racine, None, message, Some(compagnie::incidents::LOGICIEL), ou, (), None) {
+                if let Err(e) = routes::marche(|| compagnie::incidents::depuis_exception(&racine, None, message, Some(compagnie::incidents::LOGICIEL), ou, (), None)) {
                     compagnie::diagnostic::noter_moteur(&format!("{} (le journal des incidents ne l'a pas noté : {})", message, e.phrase));
                 }
             }
             Phase::Accueil | Phase::MotDePasse { .. } => compagnie::diagnostic::noter_moteur(message),
         }
-    }
-
-    /// La file de la compagnie `racine` sur le fil de la fenetre : celle qu'il tient deja, sinon une neuve.
-    fn file_de(&self, racine: &Path) -> Arc<FileDesEtats> {
-        let cle = cle_du_dossier(racine);
-        let mut files = tenu(&self.files);
-        files.entry(cle).or_insert_with(|| self.fil.file(racine, None)).clone()
-    }
-
-    /// LES COMPAGNIES DE L'INSTALLATION, TENUES A JOUR DES LE LANCEMENT : n'importe quelle compagnie s'ouvre
-    /// instantanement, meme a la premiere ouverture du jour. Chaque vraie compagnie de l'installation -- celles de
-    /// l'administrateur, et celles qui ont garde leur mot de passe : toutes sont sur ce disque, en clair -- recoit sa file
-    /// sur le fil de la fenetre, qui y verifie et refait en fond son etat d'ouverture, son tableau (une compagnie de
-    /// l'administrateur), puis ses mois. La derniere ouverte d'abord (la date de son journal de la fenetre, que chaque
-    /// ouverture recommence), puis chacune son tour.
-    ///
-    /// AVANT TOUT MOT DE PASSE : du calcul local seulement. Le fil ne sort pas et n'ouvre aucun coffre (`fil_de_fond`) ;
-    /// la veille (le reseau, le coffre, la releve, la sauvegarde) ne demarre qu'a l'ouverture d'une compagnie, apres son
-    /// mot de passe (`ouvrir`). Les donnees sont en clair sur le disque : ce calcul ne revele rien que le disque ne montre
-    /// deja. Les compagnies fictives ne sont pas prechauffees : elles s'ouvrent sur leur dernier etat garde, et le fil les
-    /// prend a leur ouverture. Bride, rien.
-    pub fn prechauffer(self: &Arc<Self>) {
-        if compagnie::bridage::est_bride() {
-            return;
-        }
-        let f = self.clone();
-        routes::fil_de_routes(move || {
-            let reelles = match installation::a_tenir_a_jour(&installation::base()) {
-                Ok(r) => r,
-                Err(e) => {
-                    f.ecrire(&format!("Calcul en fond non lance : {}\n", e.phrase));
-                    return;
-                }
-            };
-            for r in &reelles {
-                f.file_de(r).tout_verifier();
-            }
-            let noms: Vec<String> = reelles.iter().map(|r| r.display().to_string()).collect();
-            f.ecrire(&format!("Calcul en fond, sans rien ouvrir : {} compagnie(s) a tenir a jour ({}).\n", reelles.len(), noms.join(", ")));
-        });
     }
 
     /// Le nom du cookie du jeton : un par port (un cookie ne distingue pas les ports d'un meme hote).
@@ -677,11 +623,6 @@ impl Fenetre {
         std::fs::write(&journal, "").map_err(|e| socle::echec::du_disque(&journal, &e))?;
         *tenu(&self.journal) = Some(journal);
         self.ecrire(&format!("Compagnie : {}\n", racine.display()));
-        // La compagnie choisie passe devant les autres sur le fil des le choix : son calcul local se fait pendant qu'on
-        // tape son mot de passe.
-        let etats = self.file_de(&racine);
-        self.fil.devant(Some(&etats));
-        etats.tout_verifier();
         if compagnie::bridage::est_bride() || installation::est_fictive(&racine)? {
             self.ouvrir(racine)?;
             return Ok(());
@@ -706,13 +647,19 @@ impl Fenetre {
     /// dossier, et rien ne la refait apparaitre.
     fn lacher(&self, racine: &Path) -> R<()> {
         let cle = cle_du_dossier(racine);
+        // D'ABORD L'ACCUEIL, avant toute attente : la page ne sert plus aucune route de cette compagnie, et sa veille ne
+        // commence plus de tour.
+        let veille = match self.phase() {
+            Phase::Ouverte { racine: r, veille, .. } if cle_du_dossier(&r) == cle => {
+                self.poser_phase(Phase::Accueil);
+                Some(veille)
+            }
+            _ => None,
+        };
         // Un envoi en fond ecrit dans ce dossier : il va au bout avant que la compagnie s'en aille, et rien de neuf ne part.
         routes::envois_en_fond::lacher(racine)?;
-        if let Phase::Ouverte { racine: r, veille, .. } = self.phase() {
-            if cle_du_dossier(&r) == cle {
-                veille.arreter_et_attendre();
-                self.poser_phase(Phase::Accueil);
-            }
+        if let Some(v) = veille {
+            v.arreter_et_attendre();
         }
         // Le coffre se referme une fois la veille arretee : un tour en cours le lisait encore.
         compagnie::coffre::Coffre::du_poste(racine).lacher_ouvert()?;
@@ -723,10 +670,6 @@ impl Fenetre {
             if journal.as_ref().is_some_and(|j| j.starts_with(racine) || j.starts_with(&cle)) {
                 *journal = None;
             }
-        }
-        let file = tenu(&self.files).remove(&cle);
-        if let Some(f) = file {
-            f.quitter();
         }
         Ok(())
     }
@@ -756,19 +699,11 @@ impl Fenetre {
     fn ouvrir(&self, racine: PathBuf) -> R<()> {
         // La mise a jour ne se fait pas ici : le logiciel la cherche au lancement (`maj::chercher_en_fond`) et l'applique
         // au lancement suivant, avant toute fenetre (`maj::au_lancement`), sans qu'aucune compagnie soit ouverte.
-        // Les etats des mois se refont en fond, dans ce processus, s'ils ne sont plus justes (`etat_garde::FileDesEtats`) :
-        // a l'ouverture, apres chaque ecriture et chaque tour de veille. Un mois s'affiche ensuite sans calcul. La file est
-        // celle que le fil de la fenetre tient deja pour cette compagnie (`prechauffer`) : elle passe devant. La veille ne
-        // fait son premier tour qu'apres la prise en compte de la mise a jour par cette file (`Veille::tour`), sur son
-        // propre fil : cette requete n'attend pas, et la veille ne croise jamais la reecriture des paies.
-        let etats = self.file_de(&racine);
-        self.fil.devant(Some(&etats));
-        etats.tout_verifier();
         // Les envois partis en fond de la compagnie : la veille les dit dans le bandeau ; gardes quand la compagnie se
         // ferme et se rouvre (`routes::envois_en_fond`).
-        let veille = Veille::nouvelle(&racine, self.veille, Some(etats.clone()), routes::envois_en_fond::de_la_compagnie(&racine)?);
+        let veille = Veille::nouvelle(&racine, self.veille, routes::envois_en_fond::de_la_compagnie(&racine)?);
         veille.demarrer();
-        self.poser_phase(Phase::Ouverte { racine, veille, etats });
+        self.poser_phase(Phase::Ouverte { racine, veille });
         Ok(())
     }
 
@@ -847,11 +782,7 @@ impl Fenetre {
                 }
                 self.ecrire(&format!("Banc d'essai : le calendrier avance au {}.\n", jour.iso()));
                 let veille = match phase {
-                    Phase::Ouverte { veille, etats, .. } => {
-                        let v = veille.tour(false, false);
-                        etats.tout_verifier();
-                        Some(v)
-                    }
+                    Phase::Ouverte { veille, .. } => Some(veille.tour(false, false)),
                     Phase::Accueil | Phase::MotDePasse { .. } => None,
                 };
                 Ok(Atelier::Jour { ok: true, jour, veille })
@@ -859,12 +790,14 @@ impl Fenetre {
             "simuler" => {
                 let racine = ouverte.ok_or_else(|| socle::echec::refus("Aucune compagnie n'est ouverte."))?;
                 use routes::scenario::{Genre, Geste};
+                // Rendre la compagnie simulee ecrit dans son dossier : une marche, prise sous le tour de l'enregistreur,
+                // dans le meme ordre que ses routes et son fond (`routes::scenario::Enregistreur`).
                 match enr {
-                    Some(e) => e.geste(|| {
+                    Some(e) => e.geste(|| routes::marche(|| {
                         routes::scenario::rendre_simulee(&racine)?;
                         Ok(((), Geste { compagnie: Some(e.compagnie(&racine)?), ..Geste::du_banc(Genre::Simuler) }))
-                    })?,
-                    None => routes::scenario::rendre_simulee(&racine)?,
+                    }))?,
+                    None => routes::marche(|| routes::scenario::rendre_simulee(&racine))?,
                 }
                 self.ecrire("Banc d'essai : la compagnie devient une fictive aux envois simules.\n");
                 Ok(Atelier::Fait { ok: true })
@@ -875,8 +808,7 @@ impl Fenetre {
 
     /// UNE ROUTE DE L'INSTALLATION, demandee par la page (`routes::accueil`). La fenetre n'y ajoute que ce qui la regarde :
     /// avant que les compagnies creees en demo soient gardees ou supprimees, elle lache ce qu'elle en tient (`lacher`) ;
-    /// le tableau de l'administrateur se lit, comme l'ecran d'un mois, dans ce que son fil a deja refait (`prechauffer`),
-    /// et ne releve les comptes rendus (le reseau, le coffre) qu'une fois le mot de passe de l'administrateur tape ici.
+    /// le tableau de l'administrateur se lit juste (`etat_garde::tableau`), et ne releve les comptes rendus (le reseau, le coffre) qu'une fois le mot de passe de l'administrateur tape ici.
     fn route_de_l_installation(&self, nom: Route, charge: &Charge) -> RouteReponse {
         let inst = installation::base();
         // On ne lache que ce qui s'en va, une fois decide qu'il s'en va (`accueil::garder_ou_supprimer`, compagnie par
@@ -884,8 +816,10 @@ impl Fenetre {
         // compagnie nommee nulle part reste, avec ses envois. Un echec a la lacher se dit pour elle.
         if nom == Route::CompagniesGarder {
             return routes::garde_dans_la_fenetre(nom, || {
-                let rendu = charge.lire::<routes::accueil::ChargeGarder>().map_err(|e| routes::case_nommee(nom, e)).and_then(|c| routes::accueil::garder_ou_supprimer(&inst, c, &|r| self.lacher(r)));
-                RouteReponse::de(nom, rendu)
+                routes::marche(|| {
+                    let rendu = charge.lire::<routes::accueil::ChargeGarder>().map_err(|e| routes::case_nommee(nom, e)).and_then(|c| routes::accueil::garder_ou_supprimer(&inst, c, &|r| self.lacher(r)));
+                    RouteReponse::de(nom, rendu)
+                })
             });
         }
         // Un deplacement demande part au relais, et le logiciel se ferme comme par sa croix : ses envois en vol vont
@@ -930,7 +864,7 @@ impl Fenetre {
                 };
             }
             let tableau = routes::gestes::administrateur::rattachees(&inst).and_then(|rattachees| {
-                let par = rattachees.iter().map(|r| (r.clone(), self.file_de(r).tableau())).collect();
+                let par = rattachees.iter().map(|r| (r.clone(), routes::etat_garde::tableau(r))).collect();
                 routes::gestes::administrateur::tableau_de(&inst, par)
             });
             return RouteReponse::de(nom, tableau.and_then(|t| Rendu::de(&t)));
@@ -1103,9 +1037,9 @@ impl Fenetre {
                     self.ecrire(&ligne_de_route(nom, debut.elapsed(), &rendu));
                     return Reponse::json(200, &rendu);
                 }
-                let (racine, veille, etats) = match self.phase() {
-                    Phase::Ouverte { racine, veille, etats } => (racine, Some(veille), Some(etats)),
-                    Phase::MotDePasse { racine, premiere: true } => (racine, None, None),
+                let (racine, veille) = match self.phase() {
+                    Phase::Ouverte { racine, veille } => (racine, Some(veille)),
+                    Phase::MotDePasse { racine, premiere: true } => (racine, None),
                     // « Un probleme, une idee ? » sans compagnie ouverte (l'accueil) : la boite du poste, comme en ligne
                     // de commande sans `--racine` (`routes::filet::route_sans_compagnie`).
                     _ if routes::catalogue::dans(routes::filet::ROUTES, nom).is_some() => {
@@ -1125,8 +1059,8 @@ impl Fenetre {
                     compagnie::diagnostic::noter_gestes(&racine, &http::decoder_pourcent(g));
                 }
                 // SUPPRIMER LA COMPAGNIE OUVERTE (`compagnie-supprimer` confirmee) : la route decide tout
-                // (`suppression::route`) ; la fenetre lache d'abord ce qu'elle tient de la compagnie (sa veille, sa file
-                // des etats, son journal), et ne note rien apres dans un dossier qui n'est plus. Un passage de la veille en
+                // (`suppression::route`) ; la fenetre lache d'abord ce qu'elle tient de la compagnie (sa veille, son
+                // journal), et ne note rien apres dans un dossier qui n'est plus. Un passage de la veille en
                 // cours ecrit dans ce dossier : on attend qu'il finisse.
                 if nom == Route::CompagnieSupprimer {
                     let c: suppression::ChargeSupprimer = match charge.lire() {
@@ -1142,7 +1076,7 @@ impl Fenetre {
                         } else if let Err(e) = envoi_en_vol {
                             RouteReponse::refusee_par(nom, Refus::de(None, e.reclasser(Classe::Refuse)))
                         } else {
-                            match suppression::route(&racine, c, charge.mot_de_passe(), &|r| self.lacher(r)) {
+                            match routes::marche(|| suppression::route(&racine, c, charge.mot_de_passe(), &|r| self.lacher(r))) {
                                 Ok(s) => RouteReponse::de(nom, routes::enveloppe::en_json(s)),
                                 Err(m) => RouteReponse::refusee_par(nom, Refus::de(None, m.reclasser(Classe::Refuse))),
                             }
@@ -1160,20 +1094,20 @@ impl Fenetre {
                     match routes::envois_en_fond::de_la_compagnie(&racine) {
                         Ok(envois) => {
                             let (r, c) = (racine.clone(), charge.clone());
-                            envois.servir(nom, move || api::repondre(&r, nom, &c, veille.as_deref(), etats.as_deref(), None))
+                            envois.servir(nom, move || api::repondre(&r, nom, &c, None))
                         }
                         Err(e) => RouteReponse::de(nom, Err(e)),
                     }
                 } else {
                     // UNE ROUTE QUI REMPLACE LE DOSSIER DE LA COMPAGNIE OUVERTE (`drive-prendre-la-main`) la fait lacher
-                    // par la fenetre (sa veille, sa file des etats, ses envois, son journal), juste avant
+                    // par la fenetre (sa veille, ses envois, son journal), juste avant
                     // (`LacherLaCompagnie`) ; la fenetre la rouvre ensuite, telle qu'elle est alors.
                     let lachee = Arc::new(std::sync::atomic::AtomicBool::new(false));
                     let lacher = veille.is_some().then(|| {
                         let (fenetre, l) = (Arc::clone(self), Arc::clone(&lachee));
                         routes::enveloppe::LacherLaCompagnie::nouveau(move |r| fenetre.lacher(r).map(|()| l.store(true, std::sync::atomic::Ordering::SeqCst)))
                     });
-                    let rendu = api::repondre(&racine, nom, &charge, veille.as_deref(), etats.as_deref(), lacher);
+                    let rendu = api::repondre(&racine, nom, &charge, lacher);
                     // CE QUE LA REPONSE DIT SUIVRE (`ensuite` : la sauvegarde du Drive lie), la veille le fait, sur son fil :
                     // celle de la compagnie rouverte, si la route l'a fait lacher.
                     if lachee.load(std::sync::atomic::Ordering::SeqCst) {
@@ -1642,8 +1576,6 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    // Les compagnies de l'installation se tiennent a jour en fond, des maintenant, sans rien ouvrir (`prechauffer`).
-    f.prechauffer();
     // Ce qui arrete la fenetre arrive au fil principal, qui rend son code de sortie : « fermer » (la reponse part
     // d'abord), ou la fin du navigateur a nous.
     let (signal, signaux) = std::sync::mpsc::channel::<Signal>();

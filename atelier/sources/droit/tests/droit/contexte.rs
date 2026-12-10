@@ -1,10 +1,10 @@
 //! La configuration datee, lue a la date de la periode.
 
-use droit::contexte::Contexte;
+use droit::contexte::{Contexte, LuDeLaCompagnie};
 use droit::fiche::Lue;
 use crate::outils::typee::lu;
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::PathBuf;
 
 /// TOUTE LA CONFIGURATION EST DATEE : une valeur changee a une date ne touche pas ce qui precede. La compagnie passe de la
 /// 3090 a la 1285 et demenage le 01/11/2026 : octobre se lit sous la 3090 et l'ancienne adresse (la fiche, le contexte
@@ -14,9 +14,6 @@ use std::path::Path;
 fn une_valeur_changee_a_une_date_ne_touche_pas_ce_qui_precede() {
     use droit::fiche::{ChampsEntreprise, ChampsSalarie, ChangementEntreprise, ChangementSalarie, FicheDatee, FicheEntrepriseDatee, FicheSalarieDatee};
     use socle::date::Jour;
-    let racine = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("configuration-datee-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&racine);
-    std::fs::create_dir_all(racine.join("config")).unwrap();
     use crate::outils::{le_jour as j, le_mois as mois};
     let plate = r#"{"raison_sociale": "CIE DATEE", "idcc": "3090", "annexe_convention": "4", "adresse": "21 RUE DU PORT",
                     "premiere_embauche": "2026-01-01", "taux_atmp": {"valeur": 1.25, "code_risque": "923AD", "depuis": "2026-01-01"}}"#;
@@ -29,13 +26,21 @@ fn une_valeur_changee_a_une_date_ne_touche_pas_ce_qui_precede() {
     let s = |texte: &str| lu::<ChampsSalarie>(texte);
     let mut sal = FicheSalarieDatee::neuve(&s(r#"{"nom": "BRIOCHE", "prenom": "FANCHON"}"#));
     sal.changer(lu::<ChangementSalarie>(r#"{"case": "emploi", "valeur": "COMEDIENNE"}"#), Some(&j("2026-10-15")), false, None);
-    let ecrire = |rel: &str, texte: String| std::fs::write(racine.join("config").join(rel), texte).unwrap();
-    ecrire("entreprise.json", socle::ecriture::json_indente(&ent, 2));
-    ecrire("salaries.json", socle::ecriture::json_indente(&BTreeMap::from([("BRIOCHE", &sal)]), 2));
-    ecrire("spectacles.json", "{}".to_string());
+    let mut salaries = droit::fiche::Salaries::default();
+    salaries.fiches.insert(droit::contexte::IdSalarie::lire("BRIOCHE").unwrap(), sal);
+    let lue = LuDeLaCompagnie {
+        racine: PathBuf::from("configuration-datee"),
+        entreprise: std::sync::Arc::new(ent),
+        salaries: std::sync::Arc::new(salaries),
+        spectacles: std::sync::Arc::new(droit::fiche::Spectacles::default()),
+        effectifs: Ok(None),
+        surcouches: BTreeMap::new(),
+        catalogues: droit::catalogue::Catalogues::de(std::path::Path::new("configuration-datee"), None).map(std::sync::Arc::new),
+        metiers_crees: Ok(std::sync::Arc::new(Vec::new())),
+    };
 
     // Le contexte d'aujourd'hui (decembre) et celui d'octobre : la meme compagnie, chacun sous ses valeurs.
-    let ctx = Contexte::nouveau(&racine, Some(j("2026-12-15"))).unwrap();
+    let ctx = Contexte::de(std::sync::Arc::new(lue), j("2026-12-15"), j("2026-12-15"));
     assert_eq!(ctx.entreprise.idcc.portee(), Some("1285"));
     let octobre = ctx.du_mois(mois("2026-10")).unwrap();
     assert_eq!((octobre.entreprise.idcc.portee(), octobre.entreprise.adresse.portee()), (Some("3090"), Some("21 RUE DU PORT")));
@@ -47,5 +52,4 @@ fn une_valeur_changee_a_une_date_ne_touche_pas_ce_qui_precede() {
     assert_eq!(ctx.salarie_au(&droit::contexte::IdSalarie::lire("BRIOCHE").unwrap(), &j("2020-03-01")).unwrap().nom.portee(), Some("BRIOCHE"));
     assert_eq!(ctx.au(&j("2020-03-01")).unwrap().salaries[&droit::contexte::IdSalarie::lire("BRIOCHE").unwrap()].emploi.portee(), Some("COMEDIENNE"));
     assert_eq!(ctx.entreprise_au(&j("2019-01-01")).idcc.portee(), Some("3090"));
-    std::fs::remove_dir_all(&racine).unwrap();
 }

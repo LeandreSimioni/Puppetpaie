@@ -3,7 +3,7 @@
 //! `PUPPETPAIE_REECRIRE_ORACLES=1` reecrit l'oracle.
 
 use crate::outils::{dossier_de_test, grandeur, lire_oracle, oracle, sceller};
-use droit::catalogue::{code_54, rubrique};
+use droit::catalogue::code_54;
 use droit::reduction::{au_dela_du_seuil, reduction_generale};
 use serde_json::{json, Value};
 use socle::grandeurs::{Coefficient, Heures, Montant};
@@ -52,7 +52,7 @@ fn le_code_du_bloc_54() {
     let racine = dossier_de_test("calcul_pieces", "code_54");
     let mut refus = 0;
     for c in cas.as_array_mut().unwrap() {
-        let r = rubrique(&racine, &droit::catalogue::CodeDeRubrique::lire(c[0].as_str().unwrap()).unwrap(), &crate::outils::le_jour("2026-10-28")).unwrap();
+        let r = mur::catalogues(&racine).unwrap().rubrique(&droit::catalogue::CodeDeRubrique::lire(c[0].as_str().unwrap()).unwrap(), &crate::outils::le_jour("2026-10-28")).unwrap();
         let vu = socle::forme::lire::<Option<droit::autre_revenu_brut::AutreElementDeRevenuBrut>>(&c[1]["genre"], "La ligne ne se lit pas.").and_then(|g| code_54(&r, g));
         refus += vu.is_err() as usize;
         c[2] = essai(vu.map(|o| o.map_or(Value::Null, |a| Value::String(a.code().to_string()))));

@@ -54,7 +54,7 @@ pub(crate) trait SorteDeFiche: FicheDatee<Plate: FicheSaisie> {
         Vec::new()
     }
     /// Le fichier qui la porte.
-    type Fichier: Clone + Default + PartialEq + Serialize + serde::de::DeserializeOwned;
+    type Fichier: Clone + Default + PartialEq + Serialize + serde::de::DeserializeOwned + Send + Sync + 'static;
     /// La cle d'une fiche dans son fichier : `IdSalarie`, `IdSpectacle` ; l'entreprise, le fichier entier, n'en a pas
     /// (`()`).
     type Cle: Clone + PartialEq + std::fmt::Debug + Serialize + serde::de::DeserializeOwned;
@@ -268,14 +268,12 @@ impl SorteDeFiche for FicheEntrepriseDatee {
         t.provenance = Some(droit::fiche::ProvenanceAtmp::Saisie);
         t.notification = None;
     }
-    /// L'ORGANISATION PATRONALE SAISIE se reconnait dans le bareme de l'annee que l'ecran montre (`ctx.lue_au`), par son
-    /// sigle ou un alias de sa couche (`Pile::organisation`, la seule porte), et s'ecrit par sa cle ; une organisation que
-    /// ce bareme ne couvre pas est la faute de sa case. La liste est celle du socle que ce bareme reprend
-    /// (`Contexte::socle_repris` : celui que la surcouche de la compagnie nomme, sinon le socle livre de l'annee), lu sans
-    /// le taux AT/MP : une compagnie dit son organisation avant son taux, et une annee sans socle livre lit celui que sa
-    /// surcouche reprend. Une case qui ne change pas ne se relit pas ici (`avant` : la fiche que l'ecran a montree ; a la
-    /// verification, vide : toute case se relit). Une annee dont le logiciel n'a pas le bareme (`droit::contexte::BaremeAbsent`,
-    /// que `socle_repris` rend a part) : la faute de la case, avec les autres ; tout le reste remonte entier.
+    /// L'ORGANISATION PATRONALE SAISIE se reconnait dans le bareme en vigueur au jour que l'ecran montre (`ctx.lue_au`,
+    /// `Contexte::socle_au`), par son sigle ou un alias de sa couche (`Pile::organisation`, la seule porte), et s'ecrit
+    /// par sa cle ; une organisation que ce bareme ne couvre pas est la faute de sa case. Une case qui ne change pas ne se
+    /// relit pas ici (`avant` : la fiche que l'ecran a montree ; a la verification, vide : toute case se relit). Un bareme
+    /// livre sans valeur ce jour-la (`droit::contexte::SansValeur`, que `socle_au` rend a part) : la faute de la case,
+    /// avec les autres ; tout le reste remonte entier.
     ///
     /// L'ANNEXE DE LA CONVENTION SAISIE est une de celles de la convention de la structure (`Table::annexes_de`, les
     /// choix que la fiche offre) : une autre est la faute de sa case. Comme l'organisation, elle ne se relit que si elle
@@ -291,10 +289,10 @@ impl SorteDeFiche for FicheEntrepriseDatee {
         }
         let an = ctx.lue_au.annee();
         let faute = |phrase: String| FauteDeCase { case: CaseEntreprise::OrganisationPatronale.into(), chemin: None, phrase };
-        let pile = match ctx.socle_repris(an)? {
+        let pile = match ctx.socle_au(&ctx.lue_au)? {
             Ok(p) => p,
-            Err(absent) => {
-                fautes.push(faute(absent.phrase()));
+            Err(sans_valeur) => {
+                fautes.push(faute(socle::echec::Echec::from(sans_valeur).phrase));
                 return Ok(fautes);
             }
         };
@@ -427,6 +425,12 @@ pub(crate) fn inscrire_taux_atmp(ctx: &Contexte, t: droit::fiche::TauxAtmp, note
     let ecrit = ecrire_ligne_atmp(&mut contenu, t, Some(note))?;
     if ecrit {
         ecrire_fichier::<FicheEntrepriseDatee>(ctx, &contenu)?;
+        // Le taux qui manquait a un chapitre refuse : ceux de tous se reessaient.
+        let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
+        reessayer_les_refus(ctx, None)?;
+        if let Some(b) = brouillon {
+            b.ecrire()?;
+        }
     }
     Ok(ecrit)
 }
@@ -734,7 +738,7 @@ pub(crate) fn lire_fichier<F: SorteDeFiche>(ctx: &Contexte) -> R<F::Fichier> {
     if !chemin.exists() {
         return Ok(F::Fichier::default());
     }
-    droit::fiche::lire_fiche_posee(&chemin, F::NOM)
+    mur::lire_fiche_posee(&chemin, F::NOM)
 }
 
 /// Le fichier ecrit, l'ancien sauvegarde.
@@ -1401,8 +1405,7 @@ pub(crate) struct Avertissement {
 /// L'avertissement d'une fiche preparee ; `None` : rien n'est a dater ni a confirmer. N'ecrit rien.
 fn avertissement<F: SorteDeFiche>(ctx: &Contexte, p: &Preparee<F>) -> R<Option<Avertissement>> {
     let usage = F::usage(ctx, &p.avant, &p.apres)?;
-    let cles: Vec<CaseDeFiche> = F::differentes(&p.avant, &p.apres).into_iter().filter(|k| !F::a_part().contains(k)).collect();
-    let a_dater = changements_a_dater::<F>(&p.avant, &p.apres, &cles, false)?;
+    let a_dater = cases_a_dater(p)?;
     let mut changements = changements_dits::<F>(ctx, &p.avant, &p.apres, &a_dater)?;
     if !F::est_vide(&p.avant) {
         changements.extend(F::a_dater_a_part(&p.avant, &p.apres));
@@ -1412,6 +1415,22 @@ fn avertissement<F: SorteDeFiche>(ctx: &Contexte, p: &Preparee<F>) -> R<Option<A
     }
     let (depuis, pourquoi) = date_proposee(ctx, F::NOM, p.cle.as_ref().and_then(F::salarie))?;
     Ok(Some(Avertissement { changements, depuis: Some(depuis), pourquoi: Some(pourquoi), usage }))
+}
+
+/// Les cases d'une fiche preparee dont la valeur existante change et demande sa date d'effet (hors des cases a part).
+fn cases_a_dater<F: SorteDeFiche>(p: &Preparee<F>) -> R<Vec<CaseDeFiche>> {
+    let cles: Vec<CaseDeFiche> = F::differentes(&p.avant, &p.apres).into_iter().filter(|k| !F::a_part().contains(k)).collect();
+    changements_a_dater::<F>(&p.avant, &p.apres, &cles, false)
+}
+
+/// LA DATE QU'UN ENREGISTREMENT CONFIRME PREND quand la charge n'en dit pas : celle que l'avertissement proposait
+/// (`date_proposee`), quand quelque chose se date (`avertissement`) ; `None` sinon.
+fn date_d_un_changement_confirme<F: SorteDeFiche>(ctx: &Contexte, p: &Preparee<F>) -> R<Option<Jour>> {
+    let se_date = !cases_a_dater(p)?.is_empty() || (!F::est_vide(&p.avant) && !F::a_dater_a_part(&p.avant, &p.apres).is_empty());
+    match se_date {
+        true => Ok(Some(date_proposee(ctx, F::NOM, p.cle.as_ref().and_then(F::salarie))?.0)),
+        false => Ok(None),
+    }
 }
 
 /// Chaque valeur a dater, telle que la boite la montre ; un champ declare dit aussi ce que sa valeur sortante a deja
@@ -1545,11 +1564,41 @@ impl<K: Serialize> crate::enveloppe::Dite for FicheEnregistree<K> {
 /// `confirme` ecrit, a partir de `depuis` (la date proposee, s'il manque).
 pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<crate::enveloppe::Rendu> {
     use crate::enveloppe::en_json;
-    match charge {
-        ChargeEnregistrer::Entreprise(e) => en_json(enregistrer::<FicheEntrepriseDatee>(ctx, e)?),
-        ChargeEnregistrer::Salarie(e) => en_json(enregistrer::<FicheSalarieDatee>(ctx, e)?),
-        ChargeEnregistrer::Spectacle(e) => en_json(enregistrer::<FicheSpectacleDatee>(ctx, e)?),
+    // Ce que la fiche ecrit peut etre ce qui manquait a un chapitre refuse : ceux de son salarie (ceux de tous, pour la
+    // fiche de l'employeur ou d'un spectacle) se reessaient (`reessayer_les_refus`), dans la meme marche.
+    let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
+    let rendu = match charge {
+        ChargeEnregistrer::Entreprise(e) => {
+            let r = enregistrer::<FicheEntrepriseDatee>(ctx, e)?;
+            reessayer_les_refus(ctx, None)?;
+            en_json(r)
+        }
+        ChargeEnregistrer::Salarie(e) => {
+            let cle = e.cle.clone();
+            let r = enregistrer::<FicheSalarieDatee>(ctx, e)?;
+            if let Some(c) = &cle {
+                reessayer_les_refus(ctx, Some(c))?;
+            }
+            en_json(r)
+        }
+        ChargeEnregistrer::Spectacle(e) => {
+            let r = enregistrer::<FicheSpectacleDatee>(ctx, e)?;
+            reessayer_les_refus(ctx, None)?;
+            en_json(r)
+        }
+    };
+    if let Some(b) = brouillon {
+        b.ecrire()?;
     }
+    rendu
+}
+
+/// `engagement::etats::reessayer_les_refus`, sur la compagnie relue : ce que le geste vient d'ecrire s'y lit.
+pub(crate) fn reessayer_les_refus(ctx: &Contexte, salarie: Option<&IdSalarie>) -> R<()> {
+    let relu = mur::relu(ctx)?;
+    let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
+    let departs = envois::journal::lu(&relu.racine)?.departs;
+    engagement::etats::reessayer_les_refus(&relu, &compagnie, salarie, &departs)
 }
 
 fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<FicheEnregistree<F::Cle>> {
@@ -1584,14 +1633,19 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
             .collect()
     })?;
     let forcer = forcer == Some(true);
-    let mut depuis = depuis;
-    if let Some(a) = avertissement(ctx, &p)? {
-        if confirme != Some(true) {
-            let phrase = if a.depuis.is_some() { "Ce qui change se date : rien n'est écrit." } else { "À confirmer : rien n'est écrit." };
-            return Ok(FicheEnregistree::Avertie { phrases: avertissement_en_phrases(&a), avertissement: a, phrase: socle::texte::Phrase::fixe(phrase) });
+    // CONFIRME, la boite ne se montre plus : seule la date qu'elle proposait sert, quand la charge n'en dit pas ; ce
+    // qu'elle seule montre (les DSN ou une valeur a deja servi, `usages_declares`) ne se relit pas.
+    let depuis = match (confirme == Some(true), depuis) {
+        (true, Some(d)) => Some(d),
+        (true, None) => date_d_un_changement_confirme(ctx, &p)?,
+        (false, depuis) => {
+            if let Some(a) = avertissement(ctx, &p)? {
+                let phrase = if a.depuis.is_some() { "Ce qui change se date : rien n'est écrit." } else { "À confirmer : rien n'est écrit." };
+                return Ok(FicheEnregistree::Avertie { phrases: avertissement_en_phrases(&a), avertissement: a, phrase: socle::texte::Phrase::fixe(phrase) });
+            }
+            depuis
         }
-        depuis = depuis.or(a.depuis);
-    }
+    };
     let neuve = F::NOM != NomDeFiche::Entreprise && cle.is_none();
     let note = note.as_deref().map(str::trim).filter(|n| !n.is_empty());
     let e = ecrire_fiche::<F>(ctx, p, if forcer { Forcer::Forme } else { Forcer::Rien }, depuis, note)?;

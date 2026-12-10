@@ -267,9 +267,9 @@ pub struct DernierDeclare {
 /// du mois d'origine ; la date de debut, la derniere declaree (`engagement::etats::debut_declare`). `None` : aucune DSN
 /// n'a declare ce contrat pour `mois`.
 pub fn dernier_declare(
-    ctx: &Contexte, o: &engagement::stock::Objet, departs: &engagement::departs::Departs, mois: Mois, mois_courant: Mois,
+    ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, o: &engagement::stock::Objet, departs: &engagement::departs::Departs, mois: Mois, mois_courant: Mois,
 ) -> R<Option<DernierDeclare>> {
-    let declarees = engagement::etats::paies_declarees(ctx, o, departs, mois, Some(mois_courant))?;
+    let declarees = engagement::etats::paies_declarees(ctx, compagnie, o, departs, mois, Some(mois_courant))?;
     let Some(derniere) = declarees.last() else { return Ok(None) };
     let mut etat = de_la_paie(ctx, &derniere.paie, mois, engagement::etats::taux_de_pas_initial(&declarees))?;
     let mut rappels = Montant::ZERO;

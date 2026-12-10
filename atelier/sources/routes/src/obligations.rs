@@ -1604,7 +1604,9 @@ fn accident_recapitulatif(ctx: &Contexte, c: ChargeRecapitulatif) -> R<Recapitul
     let mois = a.dernier_jour_travaille.mois_civil();
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     // Un mois sans paie validee n'a pas celle du contrat suspendu : le refus plus bas le dit.
-    let paies = match engagement::etats::validees_du_mois(ctx, mois, &departs)? {
+    // Ses seules paies : le chapitre refuse d'un autre salarie ne ferme pas son recapitulatif.
+    let sien = |v: &engagement::etats::Valide| v.objet().carte().salarie.as_ref() == Some(&cle);
+    let paies = match engagement::etats::validees_du_mois_parmi(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), mois, &departs, &sien)? {
         Some((_, p)) => p,
         None => Vec::new(),
     };
@@ -1815,7 +1817,7 @@ charge! {
 /// sien, ou celui qu'on a choisi ; aucun : le seul qui couvre le jour) et du droit (`imprevus::subrogation_de`), comme a
 /// l'enregistrement ; ou ce qui l'empeche encore de s'ecrire (le salarie, son contrat), en phrase : c'est
 /// `arret-enregistrer` qui le refusera.
-fn arret_tel_qu_il_s_ecrirait(ctx: &Contexte, c: &ChargeArretObligations, salarie: &SalarieDesigne, voulu: Option<&engagement::numeros::NumeroContrat>, dernier: Jour, debut: Jour, fin: Jour) -> R<ArretEcrit> {
+fn arret_tel_qu_il_s_ecrirait(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, c: &ChargeArretObligations, salarie: &SalarieDesigne, voulu: Option<&engagement::numeros::NumeroContrat>, dernier: Jour, debut: Jour, fin: Jour) -> R<ArretEcrit> {
     let cle = match ctx.cle_du_salarie(salarie) {
         Ok(cle) => cle,
         Err(m) => return Ok(ArretEcrit::PasEncore(m.phrase)),
@@ -1836,7 +1838,7 @@ fn arret_tel_qu_il_s_ecrirait(ctx: &Contexte, c: &ChargeArretObligations, salari
         jours_deja_indemnises: None,
         note: None,
     });
-    crate::imprevus::poser_la_subrogation(ctx, &mut arret)?;
+    crate::imprevus::poser_la_subrogation(ctx, compagnie, &mut arret)?;
     Ok(ArretEcrit::Saisi(arret))
 }
 
@@ -1941,7 +1943,7 @@ fn arret_obligations(ctx: &Contexte, c: ChargeArretObligations) -> R<ArretASaisi
     // L'ARRET TEL QU'IL S'ECRIRAIT, quand le salarie, son contrat et les trois jours le permettent : d'ou la subrogation
     // et le premier jour d'absence. Sinon, ce qui est tape seulement ; ce qui l'empeche se dit.
     let ecrit = match (c.salarie.as_ref(), dernier, debut, fin) {
-        (Some(s), Some(dj), Some(d), Some(f)) => Some(arret_tel_qu_il_s_ecrirait(ctx, &c, s, voulu.as_ref(), dj, d, f)?),
+        (Some(s), Some(dj), Some(d), Some(f)) => Some(arret_tel_qu_il_s_ecrirait(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &c, s, voulu.as_ref(), dj, d, f)?),
         _ => None,
     };
     let (saisi, pas_encore) = match ecrit {

@@ -28,7 +28,7 @@ use serde::Deserialize;
 
 use droit::fiche::Lue as _;
 use droit::fiche::CodeNaf;
-use socle::fichiers::{forme_en_cache, CheminRelatif, Empreinte, FormeGardee, NomDeFichier};
+use socle::fichiers::{CheminRelatif, Empreinte, NomDeFichier};
 use crate::norme::Norme;
 use socle::echec::{refus, refus_avec, Lieu, R};
 
@@ -89,8 +89,8 @@ struct Vers {
 }
 
 fn base() -> R<Arc<Base>> {
-    static CACHE: OnceLock<FormeGardee<Base>> = OnceLock::new();
-    forme_en_cache(&CACHE, &BASE, "La table NAF livrée avec le logiciel ne se lit pas : le signaler au développeur.", Ok)
+    static CACHE: OnceLock<Arc<Base>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/naf-base.json"), "La table NAF livrée avec le logiciel ne se lit pas : le signaler au développeur.", Ok)
 }
 
 /// Le code tel que la fiche le porte : sans espace, en majuscules.

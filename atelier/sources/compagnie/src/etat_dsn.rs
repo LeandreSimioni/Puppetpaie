@@ -100,7 +100,7 @@ pub fn du_mois(ctx: &Contexte, le_mois: Mois, nic: Option<&Nic>) -> R<EtatDsn> {
         };
         return Ok(EtatDsn { etat, courte: Some(courte), phrase: Some(phrase), quand: Some(e.quand), anomalies: Some(e.anomalies), aer_recue: Some(e.aer_recue) });
     }
-    if let Some(etablie) = dsn_importee_le(&ctx.racine, mois)? {
+    if let Some(etablie) = dsn_importee_le(&ctx.lu, mois)? {
         const SANS_BILAN: &str = "aucun bilan de la plate-forme n'est lu pour elle. Rien n'est à refaire ici.";
         let phrase = match etablie {
             Some(j) => format!("DSN déclarée avant PuppetPaie : celle de l'ancien logiciel, importée (établie le {}) — {}", j.jj_mm_aaaa(), SANS_BILAN),
@@ -108,7 +108,7 @@ pub fn du_mois(ctx: &Contexte, le_mois: Mois, nic: Option<&Nic>) -> R<EtatDsn> {
         };
         return Ok(EtatDsn::dit(Etat::Importee, "déclarée avant PuppetPaie", &phrase));
     }
-    if !importe(&ctx.racine, mois)? {
+    if !importe(&ctx.lu, mois)? {
         return Ok(EtatDsn { etat: Etat::ADeposer, courte: None, phrase: None, quand: None, anomalies: None, aer_recue: None });
     }
     Ok(EtatDsn::dit(
@@ -119,18 +119,18 @@ pub fn du_mois(ctx: &Contexte, le_mois: Mois, nic: Option<&Nic>) -> R<EtatDsn> {
 }
 
 /// Le mois est-il tenu avant ce logiciel : aucun engagement de la saisie ne le touche, et un engagement importe le touche.
-pub fn importe(racine: &std::path::Path, mois: Mois) -> R<bool> {
-    if engagement::stock::a_une_saisie(racine, mois)? {
+pub fn importe(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<bool> {
+    if engagement::stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.a_une_saisie(mois)? {
         return Ok(false);
     }
-    Ok(!engagement::importe::du_mois(racine, mois)?.is_empty())
+    Ok(!engagement::importe::du_mois(lu, mois)?.is_empty())
 }
 
 /// LA DSN QUE L'IMPORT A LUE POUR `mois` (`engagement::importe::dsn_deposee`), que la saisie touche aussi le mois ou
 /// non : `Some` du jour que le fichier de l'ancien logiciel porte (S20.G00.05.007, sa constitution ; aucun s'il n'en
 /// porte pas), pas celui d'un depot -- aucun bilan de la plate-forme n'est lu pour lui. `None` : aucune DSN.
-pub(crate) fn dsn_importee_le(racine: &std::path::Path, mois: Mois) -> R<Option<Option<socle::date::Jour>>> {
-    Ok(engagement::importe::dsn_deposee(racine, mois)?.map(|x| x.paie.depose_le))
+pub(crate) fn dsn_importee_le(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<Option<Option<socle::date::Jour>>> {
+    Ok(engagement::importe::dsn_deposee(lu, mois)?.map(|x| x.paie.depose_le))
 }
 
 /// LA DSN QUI PORTE LES CORRECTIONS DE `mois` : la premiere DSN d'un mois suivant qui n'est pas partie (ni ici, ni par
@@ -152,7 +152,7 @@ pub fn premier_mois_du(ctx: &Contexte) -> R<Option<Mois>> {
     if let Some(j) = ctx.entreprise.premiere_embauche.dite() {
         return Ok(Some(Mois::du_jour(j)));
     }
-    if !engagement::stock::mois_saisis(&ctx.racine)?.is_empty() {
+    if !engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?.is_empty() {
         return Ok(None);
     }
     let journal = envois::journal::lu(&ctx.racine)?;

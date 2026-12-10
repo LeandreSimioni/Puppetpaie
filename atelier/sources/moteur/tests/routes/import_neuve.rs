@@ -48,7 +48,7 @@ fn salaries_lus(racine: &Path) -> Value {
 
 /// Les contrats attestes des engagements importes, chacun avec son salarie.
 fn contrats_importes(racine: &Path) -> Vec<Value> {
-    engagement::importe::contrats_lus(racine).unwrap().iter().map(socle::ecriture::en_valeur).collect()
+    engagement::importe::contrats_lus(&mur::lu(racine).unwrap()).unwrap().iter().map(socle::ecriture::en_valeur).collect()
 }
 
 /// Les fichiers des engagements, tels qu'ils sont sur le disque.
@@ -163,7 +163,7 @@ fn l_apercu_annonce_ce_que_l_ecriture_trouvera() {
             }
         }
     }
-    for p in engagement::importe::paies_lues(&racine).unwrap().iter().map(socle::ecriture::en_valeur) {
+    for p in engagement::importe::paies_lues(&mur::lu(&racine).unwrap()).unwrap().iter().map(socle::ecriture::en_valeur) {
         for k in ["brut", "net_a_payer", "net_imposable", "net_social", "cout_employeur"] {
             if let Some(v) = p[k].as_str() {
                 interdits.extend([v.to_string(), v.replace('.', ",")]);
@@ -365,7 +365,7 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     let licence = dsn.lines().find_map(|l| l.strip_prefix("S21.G00.40.049,'")).map(|l| l.trim_end_matches(['\'', '\r'])).unwrap();
     assert_eq!(entreprise_lue(&racine)["licence_spectacle"], json!(licence));
 
-    let importes = engagement::importe::tous(&racine).unwrap();
+    let importes = engagement::importe::tous(&mur::lu(&racine).unwrap()).unwrap();
     assert_eq!(importes.len(), 1, "{:?}", importes);
     let i = &importes[0];
     assert_eq!((i.objet().carte().numero.as_ref().map(engagement::numeros::NumeroContrat::as_str), i.objet().carte().fin.map(|j| j.iso())), (Some("FU1.26.01"), Some("2026-12-03".to_string())));
@@ -412,9 +412,9 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     for attendu in ["S21.G00.40.001,'20112026'", "S21.G00.40.009,'FU1.26.01'", "S21.G00.40.013,'4.00'", "S21.G00.50.007,'01'", identifiant.as_str()] {
         assert!(decembre.contains(attendu), "{} manque :\n{}", attendu, decembre);
     }
-    let ctx = droit::contexte::Contexte::nouveau(&racine, None).unwrap();
+    let ctx = mur::contexte(&racine, None).unwrap();
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs).unwrap();
-    let declares = engagement::cumul::Passe::lire(&ctx, None, None, &departs).engagements(None).unwrap().comptees;
+    let declares = engagement::cumul::Passe::lire(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), None, None, &departs).engagements(None).unwrap().comptees;
     assert_eq!(declares.iter().map(|e| e.cachets).sum::<socle::grandeurs::Cachets>(), socle::grandeurs::Cachets::de_dates(4), "{:?}", declares);
 }
 
@@ -584,7 +584,7 @@ fn les_aem_en_pdf_seules_et_le_contrat_d_un_certificat_que_le_bulletin_remplace(
     assert_eq!(contrats.len(), 1, "{:?}", contrats);
     assert_eq!(contrats[0]["atteste_par"], json!("bulletin"), "{}", contrats[0]);
     assert!(contrats[0]["heures"].is_u64() && contrats[0]["heures"] != json!(0), "{}", contrats[0]);
-    assert_eq!(engagement::importe::tous(&racine).unwrap().len(), 1, "un engagement, pas deux");
+    assert_eq!(engagement::importe::tous(&mur::lu(&racine).unwrap()).unwrap().len(), 1, "un engagement, pas deux");
 }
 
 /// UN CERTIFICAT SUR DEUX MOIS ET LE BULLETIN D'UN SEUL, d'un technicien (le certificat compte ses jours) : le bulletin

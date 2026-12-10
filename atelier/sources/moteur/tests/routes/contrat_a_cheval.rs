@@ -35,8 +35,8 @@ fn le_second_mois_d_un_contrat_d_usage_n_est_pas_une_embauche() {
     assert!(dpae.iter().all(|n| n.contains("_202611")), "une DPAE est repartie en decembre : {:?}", dpae);
     assert!(!c.join("sorties/2026-12/envoi").exists(), "un contrat est refait en decembre : {:?}", noms(&c.join("sorties/2026-12/envoi")));
     let jour = "2026-12-20";
-    let ctx = droit::contexte::Contexte::nouveau(&c, Some(crate::outils::le_jour(jour))).unwrap();
-    assert!(routes::etapes::Moteur::nouveau(&ctx).embauches_a_declarer(None).unwrap().is_empty());
+    let ctx = mur::contexte(&c, Some(crate::outils::le_jour(jour))).unwrap();
+    assert!(routes::etapes::Moteur::nouveau(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu)).embauches_a_declarer(None).unwrap().is_empty());
     // LA LIGNE DU SECOND MOIS DIT SON EMBAUCHE, sa periode et son contrat, que la boite des DPAE, la carte et le detail d'une
     // piece ecrivent (un bug qui a echappe : la route ne rendait plus ces phrases, la boite ecrivait « FULLER — »).
     let lignes = reussi(&route(&c, "etat-par-engagement", json!({"mois": "2026-12"}), jour))["engagements"].clone();

@@ -4,25 +4,13 @@
 //! I et IV (`atelier/reference/sources/code-de-la-securite-sociale/xml/D241-10.xml`, LEGIARTI000054252223) : « Coefficient = (Tmin +
 //! (Tdelta x [...]P)) x b », b = 100/90 pour les professions dont les conges sont payes par une caisse.
 
-use crate::outils::typee::{code_livre, lire};
 use droit::reduction::reduction_generale;
-use serde::Deserialize;
 use socle::grandeurs::{Coefficient, Heures, Montant};
 
-/// Du bareme livre, la seule partie que ce test lit.
-#[derive(Deserialize)]
-struct Bareme {
-    par_statut: ParStatut,
-}
-
-#[derive(Deserialize)]
-struct ParStatut {
-    technicien: Technicien,
-}
-
-#[derive(Deserialize)]
-struct Technicien {
-    reduction_generale: droit::forme_bareme::ParametresDeLaReduction,
+/// Les parametres de la reduction generale d'un technicien, du bareme livre au 1er janvier 2026.
+fn du_technicien() -> droit::forme_bareme::ParametresDeLaReduction {
+    let pile = droit::contexte::socle_livre_au(&crate::outils::l_annee("2026").premier_jour()).unwrap().unwrap();
+    pile.par_statut.get(&droit::fiche::Statut::Technicien).and_then(|s| s.reduction_generale.clone()).unwrap()
 }
 
 /// La grandeur qu'un exemple ecrit.
@@ -32,8 +20,8 @@ fn lue<G: socle::grandeurs::Grandeur>(t: &str) -> G {
 
 #[test]
 fn le_coefficient_majore_ne_s_arrondit_qu_une_fois() {
-    let bareme: Bareme = lire(&code_livre(), "baremes/2026.json");
-    let technicien = Some(&bareme.par_statut.technicien.reduction_generale);
+    let parametres = du_technicien();
+    let technicien = Some(&parametres);
     // Une journee de 7 h payee 100 : SMIC de reference 12,02 x 7 = 84,14 ; (0,02 + 0,3781 x 0,7621^1,75) = 0,25503...
     let (brut, heures): (Montant, Heures) = (lue("100"), lue("7"));
     let sans = reduction_generale(technicien, Some(droit::fiche::Statut::Technicien), brut, heures, false).unwrap().unwrap();
@@ -60,8 +48,7 @@ fn le_coefficient_majore_ne_s_arrondit_qu_une_fois() {
 ///   ramenee a 706,99 (le BOSS : 714,32 ramenee a 698,79).
 #[test]
 fn sous_dfs_la_reduction_se_limite_a_130_pourcent_de_celle_du_brut_sans_les_frais() {
-    let bareme: Bareme = lire(&code_livre(), "baremes/2026.json");
-    let mut parametres = bareme.par_statut.technicien.reduction_generale.clone();
+    let mut parametres = du_technicien();
     parametres.tdelta = Some(lue("0.3821"));
     let technicien = Some(droit::fiche::Statut::Technicien);
     let heures: Heures = lue("151.6667");

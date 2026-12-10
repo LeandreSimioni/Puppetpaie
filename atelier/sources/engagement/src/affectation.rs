@@ -3,7 +3,8 @@
 //! l. 163-177) : au-dela de trois mois « sur un même lieu de travail de façon continue ou discontinue », la limite d'une
 //! indemnite de grand deplacement baisse (`ligne::PalierDAffectation`). Le moteur compte les mois depuis le lieu que la
 //! compagnie ecrit au contrat (Leandre, 30/11/2026 : « on va partir du fait que les gens, ils écrivent le lieu ») ; le
-//! choix d'une ligne l'emporte (`ligne::Frais::affectation`), et l'aide dit encore ce que le compte donnait.
+//! choix d'une ligne l'emporte (`ligne::Frais::affectation`). Le palier se compte a l'ecriture de la carte et
+//! s'ecrit sur chaque jour qu'il touche (`ligne::JourDeLigne::affectation`), seulement quand il baisse la limite.
 //!
 //! LES JOURS QUI COMPTENT. Le BOSS, Frais professionnels, § 1300 (`atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt`
 //! l. 1551-1552) : « La durée de déplacement sur un même chantier ou site s'entend de la durée d'affectation. Cette durée
@@ -12,7 +13,7 @@
 //! (`Carte::contrat`), suspensions comprises, sur le lieu ecrit au contrat ; un jour qui a son propre lieu de ligne va a
 //! ce lieu-la (`lieu_ecrit`, la regle de `Engagement::lieu_de`) ; s'y ajoutent les jours de ses lignes hors de cette
 //! periode (un repas ou une nuitee la veille). Ce sont ceux de tous ses engagements valides jusqu'au mois de la paie
-//! (`stock::mois_valides`), et ceux de la carte qui se calcule ; un jour compte une fois par lieu. Un contrat paye au
+//! (`Stock::mois_valides`), et ceux de la carte qui se calcule ; un jour compte une fois par lieu. Un contrat paye au
 //! mois ne compte que les jours ou ses lignes de travail ecrivent un lieu : le lieu de son contrat est celui ou il
 //! travaille d'habitude (`jours_de_la_carte`).
 //!
@@ -37,7 +38,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use droit::contexte::{Contexte, IdSalarie};
+use droit::contexte::IdSalarie;
 use socle::date::{Anciennete, Duree, Jour};
 use socle::echec::{refus, R};
 use socle::grandeurs::MontantUnitaire;
@@ -57,13 +58,13 @@ fn cle_du_lieu(ecrit: &str) -> Option<String> {
 }
 
 /// LES LIEUX QUE LA COMPAGNIE A DEJA ECRITS, une fois chacun (une cle du lieu, une ecriture) : ceux de toutes ses cartes
-/// (`stock::objets` : la carte de leur premier mois, les faits de leurs mois d'apres, leurs avenants), le lieu de la
+/// (`stock::Stock::objets` : la carte de leur premier mois, les faits de leurs mois d'apres, leurs avenants), le lieu de la
 /// carte, celui de chaque ligne, celui de chaque jour. Proposer les lieux deja ecrits pendant qu'on en tape un evite
 /// d'ecrire le meme lieu de deux facons, qui feraient deux lieux et deux comptes d'affectation (Leandre, 30/11/2026 :
 /// « si le lieu qu'on est en train d'écrire il ressemble à un autre, on nous le propose »). DE DEUX ECRITURES D'UN MEME
 /// LIEU, LA PLUS FREQUENTE, a egalite la derniere lue : celle que la compagnie ecrit d'habitude, donc celle qui garde ses
 /// comptes ensemble ; une ecriture neuve ne la remplace qu'en devenant la plus frequente. Dans l'ordre de leur cle.
-fn lieux_ecrits(racine: &std::path::Path) -> R<Vec<String>> {
+fn lieux_ecrits(stock: &crate::stock::Stock) -> R<Vec<String>> {
     // Sous la cle de chaque lieu, chaque ecriture : combien de fois, et la derniere fois lue (son rang de lecture).
     let mut par_cle: BTreeMap<String, BTreeMap<String, (usize, usize)>> = BTreeMap::new();
     let mut rang = 0;
@@ -75,7 +76,7 @@ fn lieux_ecrits(racine: &std::path::Path) -> R<Vec<String>> {
             *vu = (vu.0 + 1, rang);
         }
     };
-    for o in crate::stock::objets(racine)?.iter() {
+    for o in stock.objets().iter() {
         let s = &o.brut.saisie;
         let cartes = std::iter::once(&s.carte).chain(s.faits.values()).chain(s.avenants.iter().map(|a| &a.termes));
         for carte in cartes {
@@ -115,10 +116,10 @@ pub struct LieuQuiRessemble {
 /// LES LIEUX DEJA ECRITS QUI RESSEMBLENT A `tape` (`lieux_ecrits`) : ceux dont la cle du lieu contient la cle de ce qu'on
 /// tape (`cle_du_lieu` : sans majuscules, accents ni ponctuation ; « théâtre des f » trouve « Théâtre des Feuillants,
 /// 21000 Dijon »). Ce qu'on tape sans lettre ni chiffre ne ressemble a rien : aucun.
-pub fn lieux_qui_ressemblent(racine: &std::path::Path, tape: &str) -> R<Vec<LieuQuiRessemble>> {
+pub fn lieux_qui_ressemblent(stock: &crate::stock::Stock, tape: &str) -> R<Vec<LieuQuiRessemble>> {
     let Some(cherche) = cle_du_lieu(tape) else { return Ok(Vec::new()) };
     let mut ressemblent = Vec::new();
-    for lieu in lieux_ecrits(racine)? {
+    for lieu in lieux_ecrits(stock)? {
         if let Some(l) = coupe_autour(&lieu, &cherche)? {
             ressemblent.push(l);
         }
@@ -156,15 +157,23 @@ fn lieux_du_travail(carte: &Carte) -> BTreeMap<Jour, String> {
     carte.dates().into_iter().filter_map(|d| d.lieu().map(|l| (d.jour(), l.trim().to_string()))).filter(|(_, l)| cle_du_lieu(l).is_some()).collect()
 }
 
-/// LE LIEU ECRIT AU CONTRAT POUR `jour`, comme `Engagement::lieu_de` le lit : celui des lignes de travail ce jour-la,
-/// sinon celui de la carte, sauf pour un contrat paye au mois (`Carte::mensuelle`), dont le lieu est celui ou il
-/// travaille d'habitude et pas celui d'un deplacement (`jours_de_la_carte`) ; `None` : aucun n'est ecrit.
-fn lieu_ecrit(carte: &Carte, travail: &BTreeMap<Jour, String>, jour: &Jour) -> R<Option<String>> {
-    Ok(match travail.get(jour) {
-        Some(l) => Some(l.clone()),
-        None if carte.mensuelle()? => None,
-        None => carte.lieu.as_ref().map(|l| l.trim().to_string()).filter(|l| cle_du_lieu(l).is_some()),
+/// LE LIEU DU CONTRAT D'UNE CARTE QUI VAUT POUR UN DEPLACEMENT : celui de la carte, sauf pour un contrat paye au mois
+/// (`Carte::mensuelle`), dont le lieu est celui ou il travaille d'habitude et pas celui d'un deplacement
+/// (`jours_de_la_carte`) ; `None` : aucun n'est ecrit.
+fn lieu_du_contrat(carte: &Carte) -> R<Option<String>> {
+    Ok(match carte.mensuelle()? {
+        true => None,
+        false => carte.lieu.as_ref().map(|l| l.trim().to_string()).filter(|l| cle_du_lieu(l).is_some()),
     })
+}
+
+/// LE LIEU ECRIT AU CONTRAT POUR `jour`, comme `Engagement::lieu_de` le lit : celui des lignes de travail ce jour-la
+/// (`travail`), sinon celui du contrat (`lieu_du_contrat`) ; `None` : aucun n'est ecrit.
+fn lieu_ecrit(contrat: Option<&str>, travail: &BTreeMap<Jour, String>, jour: &Jour) -> Option<String> {
+    match travail.get(jour) {
+        Some(l) => Some(l.clone()),
+        None => contrat.map(str::to_string),
+    }
 }
 
 /// LES JOURS D'UNE CARTE JUSQU'AU `jusqu_au`, et leur lieu ecrit : ceux de la periode de son contrat, suspensions
@@ -179,7 +188,7 @@ fn jours_de_la_carte(carte: &Carte, regles: &droit::catalogue::Regles, des: Opti
     // 2025, art. 5, I, 1°, l. 127-130 du texte cite en tete), et les repas se jugent au regard de son « lieu habituel de
     // travail » (art. 3, l. 90 et 103) ; INFERENCE : le lieu ecrit au contrat d'un permanent est son lieu habituel de
     // travail, d'ou il part en deplacement, pas le lieu d'un deplacement. Un jour sans lieu de travail ecrit ne compte
-    // pas (`Compte::SansLieu`), et la ligne de frais le dit (« Durée sur ce lieu », `ligne::Frais::affectation`).
+    // pas : la limite du I reste la sienne, sauf choix de la ligne (« Durée sur ce lieu », `ligne::Frais::affectation`).
     let travail = lieux_du_travail(carte);
     let mut jours: BTreeSet<Jour> = carte.dates().iter().map(DateDeLigne::jour).collect();
     for l in carte.lignes() {
@@ -201,19 +210,35 @@ fn jours_de_la_carte(carte: &Carte, regles: &droit::catalogue::Regles, des: Opti
             jours.extend(socle::date::Periode::du_au(debut, fin)?.jours());
         }
     }
+    lieux_aux_jours(carte, &travail, jours.into_iter().filter(|j| *j <= jusqu_au))
+}
+
+/// LES JOURS `jours` DE LA CARTE `carte` QUI ONT UN LIEU ECRIT (`lieu_ecrit`), et ce lieu ; `travail` : les lieux de ses
+/// lignes de travail (`lieux_du_travail`). Le lieu du contrat ne se lit que pour un jour qui n'en a pas d'autre.
+fn lieux_aux_jours(carte: &Carte, travail: &BTreeMap<Jour, String>, jours: impl IntoIterator<Item = Jour>) -> R<Vec<(Jour, String)>> {
+    let mut contrat: Option<Option<String>> = None;
     let mut out = Vec::new();
-    for j in jours.into_iter().filter(|j| *j <= jusqu_au) {
-        if let Some(l) = lieu_ecrit(carte, &travail, &j)? {
+    for j in jours {
+        let du_contrat = match (&contrat, travail.contains_key(&j)) {
+            (_, true) => None,
+            (Some(c), false) => c.clone(),
+            (None, false) => {
+                let c = lieu_du_contrat(carte)?;
+                contrat = Some(c.clone());
+                c
+            }
+        };
+        if let Some(l) = lieu_ecrit(du_contrat.as_deref(), travail, &j) {
             out.push((j, l));
         }
     }
     Ok(out)
 }
 
-/// Ajoute des jours, chacun sous la cle de son lieu.
-fn poser(par_lieu: &mut BTreeMap<String, BTreeSet<Jour>>, jours: impl IntoIterator<Item = (Jour, String)>) {
+/// Ajoute des jours, chacun sous la cle de son lieu, ceux des seuls lieux `cles`.
+fn poser(par_lieu: &mut BTreeMap<String, BTreeSet<Jour>>, cles: &BTreeSet<String>, jours: impl IntoIterator<Item = (Jour, String)>) {
     for (j, l) in jours {
-        if let Some(k) = cle_du_lieu(&l) {
+        if let Some(k) = cle_du_lieu(&l).filter(|k| cles.contains(k)) {
             par_lieu.entry(k).or_default().insert(j);
         }
     }
@@ -224,128 +249,48 @@ fn jours_du_mois_valide(v: &crate::stock::MoisValide, regles: &droit::catalogue:
     Ok(jours_de_la_carte(&v.carte, regles, Some(v.mois.premier_jour()), v.mois.dernier_jour())?.into_iter().filter(|(j, _)| v.mois.contient(j)).collect())
 }
 
-/// LA LECTURE QUE NOTE UNE PAIE QUI COMPTE UNE AFFECTATION : `affectations <mois> <salarie>`.
-fn cle(mois: Mois, salarie: &IdSalarie) -> droit::contexte::CleLue {
-    droit::contexte::CleLue::Datee(socle::fichiers::LectureDatee::Affectations { mois, salarie: salarie.clone() })
-}
-
-/// L'EMPREINTE DES JOURS DE `salarie` SUR CHAQUE LIEU dans ses engagements valides jusqu'au mois `mois` : ce dont depend
-/// une paie qui compte une affectation. Elle ne change que si un de ces jours ou son lieu change : une retouche d'un
-/// brouillon, ou d'un engagement valide qui ne touche ni ses jours ni son lieu, ne refait pas ses paies.
-pub(crate) fn empreinte(racine: &std::path::Path, mois: Mois, salarie: &IdSalarie) -> R<socle::fichiers::Empreinte> {
-    let mut par_lieu: BTreeMap<String, BTreeSet<Jour>> = BTreeMap::new();
-    let regles = droit::catalogue::Regles::lire(racine)?;
-    for v in crate::stock::mois_valides(racine, salarie, mois)?.iter() {
-        poser(&mut par_lieu, jours_du_mois_valide(v, &regles)?);
+/// LES PALIERS QUI BAISSENT LA LIMITE, AUX JOURS `jours` DE LA CARTE `carte` du salarie `salarie`, jusqu'au mois
+/// `mois` : le lieu ecrit au contrat chacun de ces jours (`lieux_aux_jours`), et, sur ces seuls lieux, les jours de ses
+/// engagements valides (`Stock::mois_valides`, du `stock` que l'ecriture de la carte a lu) et ceux de la carte. LA CARTE
+/// NE COMPTE PAS DEUX FOIS : quand l'engagement valide de meme numero de contrat est dans l'historique (sa version
+/// ecrite), la carte remplace son mois `mois`, et ses autres mois restent ceux de l'historique ; sinon elle compte tous
+/// ses jours jusqu'a la fin du mois. Seul un jour a partir du 4e mois sur son lieu a un palier ; un jour sans lieu ecrit,
+/// ou dans les trois premiers mois, n'en a pas : la limite du I est la sienne. `regles` : celles des rubriques.
+pub(crate) fn paliers_des_jours(
+    stock: &crate::stock::Stock,
+    regles: &droit::catalogue::Regles,
+    salarie: &IdSalarie,
+    carte: &Carte,
+    mois: Mois,
+    jours: &BTreeSet<Jour>,
+) -> R<BTreeMap<Jour, PalierDAffectation>> {
+    let travail = lieux_du_travail(carte);
+    let lieux: BTreeMap<Jour, String> = lieux_aux_jours(carte, &travail, jours.iter().copied())?.into_iter().collect();
+    let cles: BTreeSet<String> = lieux.values().filter_map(|l| cle_du_lieu(l)).collect();
+    if cles.is_empty() {
+        return Ok(BTreeMap::new());
     }
-    Ok(socle::fichiers::Empreinte::des_octets(socle::ecriture::canonique(&par_lieu).as_bytes()))
-}
-
-/// LES JOURS D'AFFECTATION D'UN SALARIE, lieu par lieu (sous la cle du lieu, `cle_du_lieu`), et la carte qui se calcule.
-pub(crate) struct Affectations<'a> {
-    carte: &'a Carte,
-    travail: BTreeMap<Jour, String>,
-    par_lieu: BTreeMap<String, BTreeSet<Jour>>,
-}
-
-/// LES JOURS D'AFFECTATION DU SALARIE `salarie` jusqu'au mois `mois` : ceux de ses engagements valides
-/// (`stock::mois_valides`, lus une fois), et ceux de la carte `carte` qui se calcule. LA CARTE NE COMPTE PAS DEUX FOIS :
-/// quand l'engagement valide de meme numero de contrat est dans l'historique (sa version ecrite), la carte remplace son
-/// mois `mois`, et ses autres mois restent ceux de l'historique ; sinon elle compte tous ses jours jusqu'a la fin du mois.
-/// La lecture se note (`affectations <mois> <salarie>`, `empreinte`) : qu'un engagement valide d'un autre mois change de
-/// jours ou de lieu, la paie se recalcule.
-pub(crate) fn affectations<'a>(ctx: &Contexte, salarie: &IdSalarie, carte: &'a Carte, mois: Mois) -> R<Affectations<'a>> {
-    let valides = crate::stock::mois_valides(&ctx.racine, salarie, mois)?;
-    socle::fichiers::noter_lecture(&cle(mois, salarie), socle::fichiers::ValeurLue::Empreinte(empreinte(&ctx.racine, mois, salarie)?));
-    let sa_version_ecrite = carte.numero.as_ref().filter(|n| valides.iter().any(|v| v.numero.as_ref() == Some(*n)));
     let mut par_lieu: BTreeMap<String, BTreeSet<Jour>> = BTreeMap::new();
-    let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
+    let valides = stock.mois_valides(salarie, mois)?;
+    let sa_version_ecrite = carte.numero.as_ref().filter(|n| valides.iter().any(|v| v.numero.as_ref() == Some(*n)));
     for v in valides.iter() {
         if sa_version_ecrite.is_some() && v.numero.as_ref() == sa_version_ecrite && v.mois == mois {
             continue;
         }
-        poser(&mut par_lieu, jours_du_mois_valide(v, &regles)?);
+        poser(&mut par_lieu, &cles, jours_du_mois_valide(v, regles)?);
     }
-    let siens = jours_de_la_carte(carte, &regles, None, mois.dernier_jour())?;
+    let siens = jours_de_la_carte(carte, regles, None, mois.dernier_jour())?;
     match sa_version_ecrite {
-        Some(_) => poser(&mut par_lieu, siens.into_iter().filter(|(j, _)| mois.contient(j))),
-        None => poser(&mut par_lieu, siens),
+        Some(_) => poser(&mut par_lieu, &cles, siens.into_iter().filter(|(j, _)| mois.contient(j))),
+        None => poser(&mut par_lieu, &cles, siens),
     }
-    Ok(Affectations { carte, travail: lieux_du_travail(carte), par_lieu })
-}
-
-/// CE QUE LE COMPTE DONNE POUR UN JOUR D'UNE LIGNE DE GRAND DEPLACEMENT.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Compte {
-    /// Le `mois`-ieme mois sur le lieu `lieu` (tel que le contrat l'ecrit ce jour-la), dans l'affectation qui commence
-    /// le `depuis`.
-    Au { palier: PalierDAffectation, mois: u32, lieu: String, depuis: Jour },
-    /// Aucun lieu n'est ecrit pour ce jour : le moteur ne peut pas compter, et la limite reste celle des trois premiers
-    /// mois tant que la compagnie n'a ni ecrit le lieu ni choisi (Leandre, 30/11/2026 : « on va partir du fait que les
-    /// gens, ils écrivent le lieu »).
-    SansLieu,
-    /// La ligne ne dit pas ses jours : de meme, rien ne se compte.
-    SansJour,
-}
-
-impl Compte {
-    fn palier(&self) -> PalierDAffectation {
-        match self {
-            Compte::Au { palier, .. } => *palier,
-            Compte::SansLieu | Compte::SansJour => PalierDAffectation::TroisPremiersMois,
+    let mut out = BTreeMap::new();
+    for (j, lieu) in &lieux {
+        if let Some(p) = palier_du_jour(&par_lieu, lieu, j)? {
+            out.insert(*j, p);
         }
     }
-}
-
-/// CE QUE LE MOTEUR RETIENT POUR UN JOUR D'UNE LIGNE DE GRAND DEPLACEMENT, et pourquoi (l'aide de la ligne le dit).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum PalierDuJour {
-    /// La ligne le choisit (« Durée sur ce lieu ») ; le compte se dit a cote, pour que rien ne se cache.
-    Choisi(PalierDAffectation, Compte),
-    /// Le moteur le compte.
-    Compte(Compte),
-}
-
-impl PalierDuJour {
-    fn palier(&self) -> PalierDAffectation {
-        match self {
-            PalierDuJour::Choisi(p, _) => *p,
-            PalierDuJour::Compte(c) => c.palier(),
-        }
-    }
-
-    /// Ce que l'aide de la ligne en dit, avec la limite du I `base` quand la ligne en a une.
-    fn dit(&self, base: Option<MontantUnitaire>) -> String {
-        let a_choisir = "le logiciel ne peut pas compter les mois sur un même lieu, et garde la limite des 3 premiers mois tant que le lieu n'est pas écrit ou que la durée n'est pas choisie sous « Durée sur ce lieu »";
-        match self {
-            PalierDuJour::Choisi(p, compte) => {
-                let donnerait = match compte {
-                    Compte::Au { palier, mois, lieu, .. } => format!("le lieu écrit au contrat donnerait le {} mois à « {} », {}", rang(*mois), lieu, limite_dite(*palier, base)),
-                    Compte::SansLieu => "aucun lieu n'est écrit au contrat pour ce jour : le logiciel ne pourrait pas compter".to_string(),
-                    Compte::SansJour => "la ligne ne dit pas ses jours : le logiciel ne pourrait pas compter".to_string(),
-                };
-                format!("Choisi sous « Durée sur ce lieu » : {} ; {}.", limite_dite(*p, base), donnerait)
-            }
-            PalierDuJour::Compte(Compte::Au { palier, mois, lieu, depuis }) => format!(
-                "{} mois à « {} », en additionnant les jours passés à ce lieu depuis le {}, premier jour de cette affectation, ses engagements validés en déplacement compris : {}.",
-                rang(*mois),
-                lieu,
-                depuis.jj_mm_aaaa(),
-                limite_dite(*palier, base)
-            ),
-            PalierDuJour::Compte(Compte::SansLieu) => format!("Aucun lieu n'est écrit au contrat pour ce jour : {}.", a_choisir),
-            PalierDuJour::Compte(Compte::SansJour) => format!("La ligne ne dit pas ses jours : {}.", a_choisir),
-        }
-    }
-}
-
-/// « 1er », « 7e ».
-fn rang(mois: u32) -> String {
-    if mois == 1 {
-        "1er".to_string()
-    } else {
-        format!("{}e", mois)
-    }
+    Ok(out)
 }
 
 /// La limite a un palier, telle que l'aide la dit, chiffree sur la limite du I `base` quand la ligne en a une.
@@ -362,15 +307,13 @@ fn limite_dite(palier: PalierDAffectation, base: Option<MontantUnitaire>) -> Str
     }
 }
 
-/// UN PALIER D'UNE LIGNE : le palier, ses jours, et ce que le moteur retient pour le premier d'entre eux.
-pub(crate) type PalierDeLaLigne = (PalierDAffectation, Vec<DateDeLigne>, PalierDuJour);
-
-/// LA REGLE, telle que l'aide de chaque ligne de grand deplacement la dit : les paliers, chiffres sur sa limite du I
-/// (`base`, quand elle en a une ; a l'etranger, l'indemnite du jour la donne) ; au-dela du 60e mois, plus aucun forfait
-/// (l'arrete, art. 5, II, l. 176-177 : « L'employeur ne peut bénéficier de la déduction pour les périodes d'affectation
-/// au-delà du soixantième mois »), seuls les frais reels justifies (BOSS, frais professionnels, § 120) ; et quand le compte repart (la decision de l'editeur, `debut_de_l_affectation`).
-fn regle(base: Option<MontantUnitaire>) -> String {
-    let paliers = match base {
+/// L'AIDE D'UNE LIGNE DE GRAND DEPLACEMENT DONT LE PALIER BAISSE LA LIMITE : la regle (art. 5, II ; au-dela du 60e mois,
+/// l. 176-177 : « L'employeur ne peut bénéficier de la déduction pour les périodes d'affectation au-delà du soixantième
+/// mois », seuls les frais reels justifies, BOSS, Frais professionnels, § 120), chiffree sur la limite du I `base` quand
+/// la ligne en a une, puis le palier de ses jours : celui que la ligne choisit (`choisi`), sinon chaque palier
+/// (`paliers`) depuis son premier jour (`None` : la ligne ne dit pas ses jours).
+pub(crate) fn aide(paliers: &[(Option<Jour>, PalierDAffectation)], choisi: bool, base: Option<MontantUnitaire>) -> String {
+    let regle = match base {
         Some(l) => format!(
             "{} les 3 premiers mois, {} du 4e au 24e, {} du 25e au 60e",
             socle::texte::euros(l),
@@ -379,22 +322,16 @@ fn regle(base: Option<MontantUnitaire>) -> String {
         ),
         None => "85 % du 4e au 24e mois, 70 % du 25e au 60e".to_string(),
     };
-    format!(
-        "Au-delà de 3 mois sur un même lieu de travail, continus ou non, la limite d'un grand déplacement baisse (arrêté du 4 septembre 2025, art. 5, II) : {} ; au-delà du 60e mois, plus aucun forfait n'est exonéré, seuls les frais réels justifiés le sont (« justificatif conservé »). Ce sont les jours passés sur le lieu qui s'additionnent (environ 92 jours font 3 mois), tant que deux passages n'y sont pas séparés de plus de 3 mois ; au-delà, le compte repart à zéro (décision de l'éditeur : aucun texte ne fixe ce seuil).",
-        paliers
-    )
-}
-
-/// L'AIDE D'UNE LIGNE DE GRAND DEPLACEMENT : la regle (`regle`), puis le palier que le moteur retient pour ses jours, et
-/// pourquoi.
-pub(crate) fn aide(paliers: &[PalierDeLaLigne], base: Option<MontantUnitaire>) -> String {
-    let mut phrases = vec![regle(base)];
-    for (_, jours, retenu) in paliers {
-        let dit = retenu.dit(base);
-        match jours.first() {
-            Some(d) if paliers.len() > 1 => phrases.push(format!("À partir du {} : {}", d.jour().jj_mm_aaaa(), dit)),
-            _ => phrases.push(dit),
-        }
+    let mut phrases = vec![format!(
+        "Au-delà de 3 mois sur un même lieu de travail, continus ou non, la limite d'un grand déplacement baisse (arrêté du 4 septembre 2025, art. 5, II) : {} ; au-delà du 60e mois, plus aucun forfait n'est exonéré, seuls les frais réels justifiés le sont (« justificatif conservé »).",
+        regle
+    )];
+    for (depuis, p) in paliers {
+        phrases.push(match (choisi, depuis) {
+            (true, _) => format!("Choisi sous « Durée sur ce lieu » : {}.", limite_dite(*p, base)),
+            (false, Some(j)) => format!("À partir du {}, plus de 3 mois sur le lieu écrit au contrat : {}.", j.jj_mm_aaaa(), limite_dite(*p, base)),
+            (false, None) => format!("Plus de 3 mois sur le lieu écrit au contrat : {}.", limite_dite(*p, base)),
+        });
     }
     phrases.join(" ")
 }
@@ -408,60 +345,31 @@ pub(crate) fn aide_hors_grand_deplacement(choisi: PalierDAffectation) -> R<Strin
     ))
 }
 
-impl Affectations<'_> {
-    /// LES PALIERS DES JOURS D'UNE LIGNE (`dates`), groupes par palier dans l'ordre de leurs jours, chacun avec ce que le
-    /// moteur retient pour le premier d'entre eux : celui que la ligne choisit (`choisi`), sinon celui que le moteur
-    /// compte, jour par jour (`compte_du_jour`).
-    pub(crate) fn paliers_de_la_ligne(&self, choisi: Option<PalierDAffectation>, dates: &[DateDeLigne]) -> R<Vec<PalierDeLaLigne>> {
-        let retenu = |c: Compte| match choisi {
-            Some(p) => PalierDuJour::Choisi(p, c),
-            None => PalierDuJour::Compte(c),
-        };
-        if dates.is_empty() {
-            let r = retenu(Compte::SansJour);
-            return Ok(vec![(r.palier(), Vec::new(), r)]);
-        }
-        let mut out: Vec<PalierDeLaLigne> = Vec::new();
-        for d in dates {
-            let r = retenu(self.compte_du_jour(&d.jour())?);
-            let p = r.palier();
-            match out.iter_mut().find(|(q, _, _)| *q == p) {
-                Some((_, jours, _)) => jours.push(d.clone()),
-                None => out.push((p, vec![d.clone()], r)),
-            }
-        }
-        Ok(out)
+/// LE PALIER DU JOUR `jour`, sur le lieu `lieu` ecrit ce jour-la, les jours du salarie lieu par lieu (`par_lieu`), quand
+/// il baisse la limite (a partir du 4e mois) ; `None` sinon.
+fn palier_du_jour(par_lieu: &BTreeMap<String, BTreeSet<Jour>>, lieu: &str, jour: &Jour) -> R<Option<PalierDAffectation>> {
+    let Some(cle) = cle_du_lieu(lieu) else {
+        return Ok(None);
+    };
+    // Les jours du lieu jusqu'au jour, lui compris.
+    let mut jours: Vec<Jour> = match par_lieu.get(&cle) {
+        Some(js) => js.range(..=*jour).copied().collect(),
+        None => Vec::new(),
+    };
+    if jours.last() != Some(jour) {
+        jours.push(*jour);
     }
-
-    /// CE QUE LE COMPTE DONNE POUR LE JOUR `jour` d'une ligne de la carte, sur le lieu ecrit ce jour-la.
-    fn compte_du_jour(&self, jour: &Jour) -> R<Compte> {
-        let Some(lieu) = lieu_ecrit(self.carte, &self.travail, jour)? else {
-            return Ok(Compte::SansLieu);
-        };
-        let Some(cle) = cle_du_lieu(&lieu) else {
-            return Ok(Compte::SansLieu);
-        };
-        // Les jours du lieu jusqu'au jour, lui compris.
-        let mut jours: Vec<Jour> = match self.par_lieu.get(&cle) {
-            Some(js) => js.range(..=*jour).copied().collect(),
-            None => Vec::new(),
-        };
-        if jours.last() != Some(jour) {
-            jours.push(*jour);
-        }
-        let premier = debut_de_l_affectation(&jours)?;
-        let depuis = jours[premier];
-        let presents = u32::try_from(jours.len() - premier - 1).map_err(|_| refus("un compte de jours d'affectation trop grand : le signaler au développeur"))?;
-        let comme_suivis = depuis.apres(Duree::jours(presents))?;
-        let mois = Anciennete::revolue(&depuis, &comme_suivis).fois_entieres(Anciennete::mois_fixes(1))? + 1;
-        let palier = match mois {
-            0..=3 => PalierDAffectation::TroisPremiersMois,
-            4..=24 => PalierDAffectation::JusquAuVingtQuatriemeMois,
-            25..=60 => PalierDAffectation::JusquAuSoixantiemeMois,
-            _ => PalierDAffectation::AuDelaDuSoixantiemeMois,
-        };
-        Ok(Compte::Au { palier, mois, lieu, depuis })
-    }
+    let premier = debut_de_l_affectation(&jours)?;
+    let depuis = jours[premier];
+    let presents = u32::try_from(jours.len() - premier - 1).map_err(|_| refus("un compte de jours d'affectation trop grand : le signaler au développeur"))?;
+    let comme_suivis = depuis.apres(Duree::jours(presents))?;
+    let mois = Anciennete::revolue(&depuis, &comme_suivis).fois_entieres(Anciennete::mois_fixes(1))? + 1;
+    Ok(match mois {
+        0..=3 => None,
+        4..=24 => Some(PalierDAffectation::JusquAuVingtQuatriemeMois),
+        25..=60 => Some(PalierDAffectation::JusquAuSoixantiemeMois),
+        _ => Some(PalierDAffectation::AuDelaDuSoixantiemeMois),
+    })
 }
 
 /// LE RANG DU PREMIER JOUR DE L'AFFECTATION QUI FINIT AU DERNIER DE `jours` (tries, sur un meme lieu) : en remontant, la

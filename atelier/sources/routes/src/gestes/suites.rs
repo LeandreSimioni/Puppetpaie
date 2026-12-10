@@ -14,17 +14,10 @@ use socle::echec::R;
 /// pas est un refus. Une piece de retour que son lecteur ne lit pas, quelle que soit sa nature, se note chez l'editeur
 /// (`compagnie::incidents::noter_retour_illisible`), comme un retour que l'organisme a retire
 /// (`compagnie::incidents::noter_retour_retire`) ; les autres se rangent.
-pub fn faire(ctx: &Contexte, s: Suites) -> R<ADire> {
-    let mut faites = s.dit;
-    let mut illisibles = s.illisibles;
-    if !s.incidents_des_retours.is_empty() {
-        compagnie::incidents::noter_ceux_des_retours(&ctx.racine, envois::etats::AvecIncidents { resultat: Ok(()), incidents: s.incidents_des_retours, illisibles: Vec::new() })?;
-    }
-    if let Some(d) = &s.depot_refuse {
-        if let Err(e) = noter_incident_depot(ctx, d) {
-            faites.incidents.push(format!("Le dépôt refusé ne s'est pas noté au journal des incidents : {}", e.phrase));
-        }
-    }
+pub fn faire(ctx: &Contexte, mut s: Suites) -> R<ADire> {
+    let mut faites = std::mem::take(&mut s.dit);
+    let mut illisibles = std::mem::take(&mut s.illisibles);
+    noter_l_envoi(&ctx.racine, &mut s, &mut faites)?;
     // Ce que les suites ont lu jusqu'au bout : ses retours se notent vus.
     let mut lus: Vec<&(envois::retours::Annonce, std::path::PathBuf)> = Vec::new();
     if !s.taux_pas.is_empty() {
@@ -55,23 +48,8 @@ pub fn faire(ctx: &Contexte, s: Suites) -> R<ADire> {
             Err(e) => faites.incidents.push(format!("Attestations France Travail recues mais non rangees : {}", e.phrase)),
         }
     }
-    // LES PANNES D'UN ORGANISME : la compagnie en a lu la phrase ; le detail technique (`a_part`) part chez l'editeur.
-    for p in &s.pannes {
-        if let Err(n) = noter_la_panne(&ctx.racine, "releve", &p.echec, p.dit_un_refus()) {
-            faites.incidents.push(format!("Une réponse d'organisme ne s'est pas notée au journal des incidents : {}", n.phrase));
-        }
-    }
-    for (nature, url, echec) in &s.retires {
-        if let Err(n) = compagnie::incidents::noter_retour_retire(&ctx.racine, *nature, url, echec) {
-            faites.incidents.push(format!("Retour de nature {} retiré par l'organisme : l'incident ne s'est pas noté au journal des incidents : {}", nature, n.phrase));
-        }
-    }
-    for p in &illisibles {
-        if let Err(n) = compagnie::incidents::noter_retour_illisible(&ctx.racine, p) {
-            faites.incidents.push(format!("Archive {} : l'incident ne s'est pas noté au journal des incidents : {}", p.archive, n.phrase));
-        }
-    }
-    // UNE PIECE QUE SON LECTEUR NE LIT PAS N'EST PAS UN RETOUR VU (`envois::releve_retours::relever_retours`) : le
+    noter_ce_qui_n_a_pas_ete_lu(&ctx.racine, &s, &illisibles, &mut faites);
+    // UNE PIECE QUE SON LECTEUR NE LIT PAS N'EST PAS UN RETOUR VU (`envois::releve_retours::ranger`) : le
     // releve suivant la retelecharge et la relit.
     let mut vus: Vec<envois::retours::Annonce> = Vec::new();
     for (retour, chemin) in lus {
@@ -85,6 +63,53 @@ pub fn faire(ctx: &Contexte, s: Suites) -> R<ADire> {
         envois::releve_retours::noter_vus(ctx, &vus, envois::releve_retours::CanalDesRetours::Dsn)?;
     }
     Ok(faites)
+}
+
+/// LES SUITES D'UN ENVOI PARTI, QUAND SA COMPAGNIE NE S'EST PAS ROUVERTE (`pourquoi`) : ce qui ne demande que son dossier
+/// `racine` se fait (les incidents) ; ce qui la lit (les taux reçus, les attestations, les retours notés vus) ne se fait
+/// pas, et cela se dit. Les retours qui ne se notent pas vus se relisent au relevé suivant.
+pub fn faire_sans_compagnie(racine: &std::path::Path, mut s: Suites, pourquoi: &socle::echec::Echec) -> R<ADire> {
+    let mut faites = std::mem::take(&mut s.dit);
+    let illisibles = std::mem::take(&mut s.illisibles);
+    noter_l_envoi(racine, &mut s, &mut faites)?;
+    noter_ce_qui_n_a_pas_ete_lu(racine, &s, &illisibles, &mut faites);
+    faites.incidents.push(format!("Ce qui suit l'envoi n'a pas pu se faire : {}", pourquoi.phrase));
+    Ok(faites)
+}
+
+/// CE QUE L'ENVOI A RELEVÉ, au journal des incidents de `racine` : les incidents de ses retours, et son dépôt refusé.
+fn noter_l_envoi(racine: &std::path::Path, s: &mut Suites, faites: &mut ADire) -> R<()> {
+    let incidents = std::mem::take(&mut s.incidents_des_retours);
+    if !incidents.is_empty() {
+        compagnie::incidents::noter_ceux_des_retours(racine, envois::etats::AvecIncidents { resultat: Ok(()), incidents, illisibles: Vec::new() })?;
+    }
+    if let Some(d) = &s.depot_refuse {
+        if let Err(e) = noter_incident_depot(racine, d) {
+            faites.incidents.push(format!("Le dépôt refusé ne s'est pas noté au journal des incidents : {}", e.phrase));
+        }
+    }
+    Ok(())
+}
+
+/// CE QUE L'ENVOI N'A PAS PU LIRE, chez l'éditeur, par le journal des incidents de `racine` : les pannes d'un organisme,
+/// les retours qu'il a retirés, les pièces que leur lecteur ne lit pas (`illisibles`).
+fn noter_ce_qui_n_a_pas_ete_lu(racine: &std::path::Path, s: &Suites, illisibles: &[envois::retours::PieceIllisible], faites: &mut ADire) {
+    // LES PANNES D'UN ORGANISME : la compagnie en a lu la phrase ; le detail technique (`a_part`) part chez l'editeur.
+    for p in &s.pannes {
+        if let Err(n) = noter_la_panne(racine, "releve", &p.echec, p.dit_un_refus()) {
+            faites.incidents.push(format!("Une réponse d'organisme ne s'est pas notée au journal des incidents : {}", n.phrase));
+        }
+    }
+    for (nature, url, echec) in &s.retires {
+        if let Err(n) = compagnie::incidents::noter_retour_retire(racine, *nature, url, echec) {
+            faites.incidents.push(format!("Retour de nature {} retiré par l'organisme : l'incident ne s'est pas noté au journal des incidents : {}", nature, n.phrase));
+        }
+    }
+    for p in illisibles {
+        if let Err(n) = compagnie::incidents::noter_retour_illisible(racine, p) {
+            faites.incidents.push(format!("Archive {} : l'incident ne s'est pas noté au journal des incidents : {}", p.archive, n.phrase));
+        }
+    }
 }
 
 /// Les taux qu'un compte rendu DGFiP de nature 94 communique vont dans la fiche de leur salarie : un taux se lit
@@ -105,7 +130,7 @@ fn appliquer_taux_pas(ctx: &Contexte, crm: &[(envois::retours::Annonce, std::pat
     let mut sans_taux = Vec::new();
     for (retour, chemin) in crm {
         let en_retour_de = mois_declare(retour);
-        let octets = std::fs::read(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
+        let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
         let nom = socle::fichiers::NomDeFichier::du(chemin)?;
         // Un compte rendu que le lecteur ne lit pas ne pose rien, et n'empeche pas les autres.
         let lus = match envois::retours::taux_pas_d_octets(&octets) {
@@ -162,7 +187,7 @@ fn appliquer_taux_atmp(
             Some(le) => format!("Notification AT/MP de la CARSAT reçue le {} (retour DSN de nature 34, archive retours/{})", le, archive),
             None => format!("Notification AT/MP de la CARSAT (retour DSN de nature 34, archive retours/{})", archive),
         };
-        let octets = std::fs::read(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
+        let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
         let lus = match envois::retours::taux_atmp_d_octets(&octets) {
             Ok(l) => l,
             Err(e) => {
@@ -234,10 +259,10 @@ pub(crate) fn a_dire_du_releve_arrete(racine: &std::path::Path, ou: &str, e: soc
 
 /// Un depot refuse s'ecrit au journal des incidents, test comme reel. LE CAS URGENT SE DISTINGUE ICI : un refus en REEL
 /// alors que la repetition etait conforme.
-fn noter_incident_depot(ctx: &Contexte, d: &envois::suites::DepotRefuse) -> R<()> {
+fn noter_incident_depot(racine: &std::path::Path, d: &envois::suites::DepotRefuse) -> R<()> {
     let apres_test = d.mode == socle::mode::Mode::Reel && d.repetition.as_ref().is_some_and(|r| r.test.is_some());
     compagnie::incidents::noter(
-        &ctx.racine,
+        racine,
         &compagnie::incidents::Note {
             nature: if d.quoi == documents::Acte::Dsn { compagnie::incidents::DSN } else { compagnie::incidents::DPAE },
             ou: &format!("depot-{}", d.quoi.nom()),

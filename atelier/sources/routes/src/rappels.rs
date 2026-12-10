@@ -16,6 +16,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use droit::contexte::Contexte;
+use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use socle::date::Jour;
 use socle::mois::{Annee, Graphie, Mois};
 use engagement;
@@ -351,14 +352,15 @@ fn pour_demarrer(ctx: &Contexte) -> DemarrageLu {
 /// Une route de ce module.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
+    let compagnie = || variables_de_la_compagnie(&ctx.lu);
     match porte.route {
         Route::Rappels => {
             let SansCharge {} = charge.lire()?;
-            en_json(rappels(ctx, &pour_demarrer(ctx))?)
+            en_json(rappels(ctx, &compagnie(), &pour_demarrer(ctx))?)
         }
         Route::Echeancier => {
             let SansCharge {} = charge.lire()?;
-            en_json(echeancier(ctx)?)
+            en_json(echeancier(ctx, &compagnie())?)
         }
         Route::EcheanceFaite => en_json(echeance_faite(ctx, charge.lire()?)?),
         Route::MessageLu => en_json(crate::messages::noter_lu(ctx, charge.lire()?)?),
@@ -372,9 +374,9 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 
 /// LES DEUX LECTURES DE L'OUVERTURE QUI DISENT « POUR DÉMARRER » (`etat_garde`), d'un seul calcul de sa liste : `rappels`
 /// (qu'elle ouvre la boite, ou son refus) et `pour-demarrer`.
-pub(crate) fn rappels_et_pour_demarrer(ctx: &Contexte) -> (R<Rendu>, R<Rendu>) {
+pub(crate) fn rappels_et_pour_demarrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> (R<Rendu>, R<Rendu>) {
     let demarrage = pour_demarrer(ctx);
-    let rappels = rappels(ctx, &demarrage).and_then(en_json);
+    let rappels = rappels(ctx, compagnie, &demarrage).and_then(en_json);
     (rappels, demarrage.and_then(|d| pour_demarrer_vu(ctx, d)).and_then(en_json))
 }
 
@@ -871,17 +873,18 @@ pub(crate) struct EcheanceDite {
 /// Ce qu'une echeance lit : la compagnie, le jour, et le journal des depots (lu une fois).
 pub(crate) struct Etat<'a> {
     pub(crate) ctx: &'a Contexte,
+    pub(crate) compagnie: &'a VariablesDeLaCompagnie,
     pub(crate) aujourdhui: Jour,
     pub(crate) journal: std::sync::Arc<Vec<envois::journal::Ligne>>,
 }
 
-impl Etat<'_> {
+impl<'a> Etat<'a> {
     fn racine(&self) -> &Path {
         &self.ctx.racine
     }
 
-    fn de(ctx: &Contexte) -> socle::echec::R<Etat<'_>> {
-        Ok(Etat { ctx, aujourdhui: ctx.aujourdhui, journal: envois::journal::lu(&ctx.racine).map(|j| j.lignes)? })
+    fn de(ctx: &'a Contexte, compagnie: &'a VariablesDeLaCompagnie) -> socle::echec::R<Etat<'a>> {
+        Ok(Etat { ctx, compagnie, aujourdhui: ctx.aujourdhui, journal: envois::journal::lu(&ctx.racine).map(|j| j.lignes)? })
     }
 }
 
@@ -891,8 +894,8 @@ fn dues(tout: &[Echeance]) -> R<Vec<EcheanceDite>> {
 }
 
 /// Les rappels de la compagnie au jour de `ctx` (le tableau de l'administrateur les lit).
-pub(crate) fn rappels_dus(ctx: &Contexte) -> R<Vec<EcheanceDite>> {
-    dues(&echeances(&Etat::de(ctx)?)?)
+pub(crate) fn rappels_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> R<Vec<EcheanceDite>> {
+    dues(&echeances(&Etat::de(ctx, compagnie)?)?)
 }
 
 /// Ce que « Pour démarrer » a dit (`pour_demarrer`), ou son refus.
@@ -901,8 +904,8 @@ type DemarrageLu = R<(declarations::demarrage::PourDemarrer, Option<Pastille>)>;
 /// `rappels` : les echeances dues maintenant (`echeances`, `due`), dans l'ordre ou elles se font, au jour de la compagnie,
 /// et si la boite de l'ouverture s'ouvre, d'apres elles, ce qui est a faire ce mois-ci et ce que « Pour démarrer » a dit
 /// (`demarrage` : son refus ne ferme rien, il ouvre la boite, ou il se dit).
-fn rappels(ctx: &Contexte, demarrage: &DemarrageLu) -> socle::echec::R<Rappels> {
-    let st = Etat::de(ctx)?;
+fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &DemarrageLu) -> socle::echec::R<Rappels> {
+    let st = Etat::de(ctx, compagnie)?;
     let tout = echeances(&st)?;
     let rappels = dues(&tout)?;
     let courant = st.aujourdhui.mois_civil();
@@ -957,8 +960,8 @@ fn sans_numero_conges_spectacles(ctx: &Contexte) -> Vec<String> {
 
 /// `echeancier` : les memes echeances, rangees. « Ce mois-ci » : celles qui sont dues (un rappel les dit, avec leur
 /// geste) et celles qui tombent ce mois ; « a venir » : les autres, sur douze mois.
-fn echeancier(ctx: &Contexte) -> socle::echec::R<Echeancier> {
-    let st = Etat::de(ctx)?;
+fn echeancier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> socle::echec::R<Echeancier> {
+    let st = Etat::de(ctx, compagnie)?;
     let courant = st.aujourdhui.mois_civil();
     let fin = courant.apres(MOIS_A_VENIR)?;
     let (mut ce_mois, mut a_venir) = (Vec::new(), Vec::new());
@@ -1133,7 +1136,7 @@ fn annuelles(st: &Etat, base: &EcheancierBase) -> R<Vec<Echeance>> {
 
 /// L'export compta de l'annee passee : du des janvier, tant que l'annee n'est pas close et que l'export n'est pas a jour.
 fn export_compta(st: &Etat, annee: Annee) -> R<Option<Echeance>> {
-    if annee != st.aujourdhui.annee().precedente()? || crate::gestes::exercice_ecrit::export_compta_a_jour(&st.ctx.racine, annee)? {
+    if annee != st.aujourdhui.annee().precedente()? || crate::gestes::exercice_ecrit::export_compta_a_jour(&st.ctx.lu, Mois::du_jour(&st.ctx.aujourdhui), annee)? {
         return Ok(None);
     }
     let mut r = Echeance::nouveau(
@@ -1263,8 +1266,11 @@ enum FaitPar {
     Coche,
 }
 
-fn echeancier_base() -> socle::echec::R<EcheancierBase> {
-    socle::forme::lire_fichier(&socle::fichiers::dossier_du_code().join("echeancier-base.json"), "L'échéancier livré avec le logiciel ne se lit pas : le signaler au développeur.").map_err(|m| m.reclasser(Classe::Illisible))
+/// L'échéancier livré, rangé dans le programme, lu une fois par processus.
+fn echeancier_base() -> socle::echec::R<std::sync::Arc<EcheancierBase>> {
+    static CACHE: std::sync::OnceLock<std::sync::Arc<EcheancierBase>> = std::sync::OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/echeancier-base.json"), "L'échéancier livré avec le logiciel ne se lit pas : le signaler au développeur.", Ok)
+        .map_err(|m| m.reclasser(Classe::Illisible))
 }
 
 // ------------------------------------------------------ ce que la compagnie a coche
@@ -1369,7 +1375,7 @@ pub(crate) fn exercice_clos(ctx: &Contexte, annee: Annee) -> R<Option<documents:
 
 /// Les mois de l'annee connus du dossier.
 pub(crate) fn mois_de_l_annee(ctx: &Contexte, annee: Annee) -> R<Vec<Mois>> {
-    let mut v: Vec<Mois> = super::ouverture::mois_connus(&ctx.racine)?.into_iter().map(|m| m.0).filter(|m| m.annee() == annee).collect();
+    let mut v: Vec<Mois> = super::ouverture::mois_connus(&ctx.lu, Mois::du_jour(&ctx.aujourdhui))?.into_iter().map(|m| m.0).filter(|m| m.annee() == annee).collect();
     v.sort();
     Ok(v)
 }
@@ -1413,11 +1419,11 @@ fn mois_a_declarer(st: &Etat) -> R<Vec<Mois>> {
 }
 
 /// LES MOIS QUI ONT QUELQUE CHOSE A FAIRE au jour `aujourdhui`, du plus ancien au plus recent : ceux que la saisie
-/// touche (`stock::mois_saisis`), et ceux dont la DSN est reclamee sans engagement (`mois_a_declarer` : une DSN sans
+/// touche (`Stock::mois_saisis`), et ceux dont la DSN est reclamee sans engagement (`mois_a_declarer` : une DSN sans
 /// individu, cahier technique DSN 2026.1, § 2.4). Le mois a ouvrir et l'horloge de la compagnie fictive les parcourent.
-pub(crate) fn mois_a_parcourir(ctx: &Contexte, aujourdhui: Jour) -> socle::echec::R<Vec<Mois>> {
-    let mut mois = engagement::stock::mois_saisis(&ctx.racine)?;
-    let st = Etat { ctx, aujourdhui, journal: envois::journal::lu(&ctx.racine)?.lignes };
+pub(crate) fn mois_a_parcourir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, aujourdhui: Jour) -> socle::echec::R<Vec<Mois>> {
+    let mut mois = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?;
+    let st = Etat { ctx, compagnie, aujourdhui, journal: envois::journal::lu(&ctx.racine)?.lignes };
     mois.extend(mois_a_declarer(&st)?);
     mois.sort();
     mois.dedup();
@@ -1480,7 +1486,7 @@ fn rappel_dsn(st: &Etat, le_mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
     r.source = formater(&modele.source, &[])?;
     r.echeance_depot = Some(dite);
 
-    if !engagement::stock::a_une_saisie(&st.ctx.racine, mois)? {
+    if !engagement::stock::Stock::du_dossier(&st.ctx.racine, &st.ctx.lu.catalogues)?.a_une_saisie(mois)? {
         r.etape = Some(EtapeDEcheance::ASaisir);
         r.detail = format!(
             "Aucun engagement saisi pour {}. S'il n'y a eu aucun cachet, une DSN « néant » se dépose quand même : le mois s'écrit vide, puis se dépose.",
@@ -1537,8 +1543,8 @@ fn rappel_dsn(st: &Etat, le_mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
 /// Ce que la DSN de `mois` declare en plus pour les mois dont l'ancien logiciel a depose la DSN, dit comme la page Paie
 /// le dit (`import::mois::dsn_de_l_ancien_logiciel`).
 fn ajouter_les_mois_de_l_ancien_logiciel(st: &Etat, mois: Mois, r: &mut Echeance) -> R<()> {
-    for m in engagement::stock::mois_saisis(st.racine())?.into_iter().filter(|&m| m < mois) {
-        let Some(d) = import::mois::dsn_de_l_ancien_logiciel(st.ctx, m)? else { continue };
+    for m in engagement::stock::Stock::du_dossier(&st.ctx.racine, &st.ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&st.ctx.aujourdhui))?.into_iter().filter(|&m| m < mois) {
+        let Some(d) = import::mois::dsn_de_l_ancien_logiciel(st.ctx, st.compagnie, m)? else { continue };
         if mois == d.porteur && d.engagements > 0 {
             let lib = m.libelle(Graphie::Accentuee);
             r.detail.push_str(&format!(" {} : {}", socle::texte::capitaliser(&lib), d.phrase));
@@ -1619,7 +1625,7 @@ fn rappels_obligations(st: &Etat) -> R<Vec<Echeance>> {
             if illisible.is_none() && !obligations.iter().any(du) {
                 continue;
             }
-            let resume = crate::imprevus::resume_d_arret_complet(st.ctx, &n, a, envois, obligations)?;
+            let resume = crate::imprevus::resume_d_arret_complet(st.ctx, st.compagnie, &n, a, envois, obligations)?;
             let nom = st.ctx.nomme(&a.salarie);
             let dernier = a.dernier_jour_travaille;
             if let Some(pourquoi) = illisible {
@@ -1692,7 +1698,7 @@ fn rappel_d_obligation(o: &crate::obligations::Obligation, cle: CleDEcheance, ti
 fn rappels_dpae(st: &Etat) -> R<Vec<Echeance>> {
     let aujourdhui = st.aujourdhui;
     let mut jours: BTreeMap<(Mois, Jour), Vec<crate::etapes::DpaeDue>> = BTreeMap::new();
-    for e in crate::etapes::Moteur::nouveau(st.ctx).embauches_a_declarer(None)? {
+    for e in crate::etapes::Moteur::nouveau(st.ctx, st.compagnie).embauches_a_declarer(None)? {
         jours.entry((e.mois, e.contrat.debut())).or_default().push(e);
     }
 
@@ -1770,8 +1776,7 @@ fn acces_proposes(ctx: &Contexte) -> socle::echec::R<(Vec<Manque>, Option<(Pose,
         out.push(acces_propose(format!("acces.{}", s.service), s.libelle.to_string(), format!("{} depuis le logiciel", s.sert_a), "vous le faites vous-même, hors du logiciel"));
     }
     // Le Drive de la sauvegarde : se lie au meme endroit (« Lier le Drive »), sans reseau pour le savoir. Le jeton
-    // scelle existe ou non, sans l'ouvrir : cette liste se calcule aussi sur le fil de fond, qui n'ouvre aucun coffre
-    // (`socle::fil_de_fond`), ou dechiffrer le jeton echouerait toujours.
+    // scelle existe ou non, sans l'ouvrir.
     if super::coffre::lie_le(&ctx.racine)?.is_none() {
         out.push(acces_propose("acces.google".into(), "Google Drive".into(), "sauvegarder la compagnie dans votre Drive".into(), "rien ne se sauvegarde hors de ce poste"));
     }

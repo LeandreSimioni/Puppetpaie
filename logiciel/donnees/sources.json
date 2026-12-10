@@ -189,8 +189,7 @@
       "transcription": "audiens-fp-taux-repartition-retraite-2026.txt",
       "verification": "telechargement",
       "nourrit": [
-        "baremes/2025.json",
-        "baremes/2026.json"
+        "bareme.json"
       ]
     },
     "ccneac-accord-nao-2026-signe": {
@@ -224,7 +223,7 @@
       "verification": "manuelle",
       "verification_comment": "Les XML sont ceux des archives open data de la DILA (une archive par livraison, pas un fichier par texte) : la copie ne se retelecharge pas telle quelle. Le bloc `kali` dit si le texte a bouge depuis le releve.",
       "nourrit": [
-        "baremes/2026.json",
+        "bareme.json",
         "minima-conventionnels.json"
       ],
       "kali": {
@@ -375,7 +374,7 @@
       "verification_comment": "La copie est extraite des archives open data de la DILA, qui se relisent sans compte (`moteur/src/atelier/releve/kali.rs`). La veille KALI (bloc `kali`) dit si la convention bouge apres le releve ; un article XII.2, III.3 ou II.2 modifie veut dire que la couche 1285 du bareme et le catalogue de prevoyance sont a relire.",
       "nourrit": [
         "prevoyance-conventionnelle-base.json",
-        "baremes/2026.json",
+        "bareme.json",
         "minima-conventionnels.json",
         "emplois-base.json"
       ],
@@ -541,7 +540,7 @@
       "verification": "manuelle",
       "verification_comment": "boss.gouv.fr est injoignable depuis l'environnement de travail (connexion reinitialisee) : le CSV se telecharge a la main, le mois le plus recent, et se compare aux valeurs du socle. `releve_le` est la date ou la copie est entree au depot : le telechargement lui-meme n'a pas ete date, il est anterieur ou egal.",
       "nourrit": [
-        "baremes/2026.json"
+        "bareme.json"
       ]
     },
     "audiens-parametres-et-taux-2026": {
@@ -557,7 +556,7 @@
       "transcription": "audiens-parametres-2026/Audiens-Parametres-2026.txt",
       "verification": "telechargement",
       "nourrit": [
-        "baremes/2026.json",
+        "bareme.json",
         "ecarts-connus-base.json"
       ]
     },
@@ -661,7 +660,7 @@
       "verification": "manuelle",
       "verification_comment": "Le support n'a pas d'adresse stable relevee : il se cherche chaque janvier sur audiens.org (reference-privee/veille-taux.md (releve sur une compagnie reelle, piece hors du depot public : depot prive)). Le nom de la copie ne dit pas l'adresse d'ou elle vient. `releve_le` est la date ou la copie est entree au depot : le telechargement lui-meme n'a pas ete date, il est anterieur ou egal.",
       "nourrit": [
-        "baremes/2026.json"
+        "bareme.json"
       ]
     },
     "audiens-fiche-parametrage-oc-139": {
@@ -679,7 +678,7 @@
       "verification": "manuelle",
       "verification_comment": "Elle ne se telecharge pas d'une adresse publique : elle arrive dans les retours de l'entreprise (API net-entreprises), ou s'exporte de l'espace employeur Audiens. `releve_le` est la date ou la copie est entree au depot : le telechargement lui-meme n'a pas ete date, il est anterieur ou egal.",
       "nourrit": [
-        "baremes/2026.json"
+        "bareme.json"
       ]
     },
     "afdas-contributions-2026-audiovisuel": {
@@ -695,7 +694,7 @@
       "transcription": "afdas-2026-plaquette-audiovisuel-dialogue-social-20260929.md",
       "verification": "telechargement",
       "nourrit": [
-        "baremes/2026.json"
+        "bareme.json"
       ]
     },
     "spiac-cgt-pav-minima-20260101": {
@@ -764,7 +763,7 @@
       "sha256": "33039432673f2d38e67e97d6f762d82cb422560287105de363aac848331ebc40",
       "verification": "telechargement",
       "nourrit": [
-        "baremes/2026.json",
+        "bareme.json",
         "organismes-base.json"
       ]
     },

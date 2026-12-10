@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::{Arc, OnceLock};
 
 use droit::arrets::MotifDArret;
-use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
+use socle::fichiers::CheminRelatif;
 use socle::echec::{Echec, R};
 
 /// `obligations-base.json` : chaque obligation, son delai, son point de depart et ses textes. Ses `quoi` et `note` ne
@@ -338,10 +338,10 @@ pub fn livree(cle: &str) -> Echec {
 /// La table livree des obligations, sous `donnees/`.
 const BASE: CheminRelatif = CheminRelatif::du_moteur("obligations-base.json");
 
-/// `obligations-base.json`, lu par sa forme (une fois tant que le fichier ne change pas).
+/// `obligations-base.json`, rangé dans le programme, lu par sa forme une fois par processus.
 pub fn base() -> R<BaseDesObligations> {
-    static CACHE: OnceLock<FormeGardee<BaseDesObligations>> = OnceLock::new();
+    static CACHE: OnceLock<Arc<BaseDesObligations>> = OnceLock::new();
     let lue: Arc<BaseDesObligations> =
-        forme_en_cache(&CACHE, &BASE, "Les obligations livrées avec le logiciel ne se lisent pas : le signaler au développeur.", Ok)?;
+        socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/obligations-base.json"), "Les obligations livrées avec le logiciel ne se lisent pas : le signaler au développeur.", Ok)?;
     Ok((*lue).clone())
 }

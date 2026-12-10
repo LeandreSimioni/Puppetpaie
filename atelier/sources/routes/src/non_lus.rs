@@ -1,5 +1,5 @@
 //! CE QUE LES FICHES D'UNE COMPAGNIE PORTENT ET QUE LE MOTEUR NE LIT PAS (`droit::fiche::NonLu` : une valeur datee
-//! illisible, une cle que la forme ne connait pas) : la compagnie s'ouvre (`droit::fiche::lire_fiche_posee`) ; une valeur
+//! illisible, une cle que la forme ne connait pas) : la compagnie s'ouvre (`mur::lire_fiche_posee`) ; une valeur
 //! illisible, la compagnie la saisit de nouveau, et rien ne se calcule d'ici la (`crate::redire`) ; une cle inconnue se
 //! garde et ne dit rien. L'editeur l'apprend, EN SILENCE, par le journal des incidents (`compagnie::incidents`), pour que
 //! le lecteur de la case apprenne l'ecriture qu'il ne connait pas, comme un document que l'import n'a pas lu

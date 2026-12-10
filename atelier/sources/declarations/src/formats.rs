@@ -345,9 +345,16 @@ impl Regex {
 
 // ----------------------------------------------------------------- la table
 
-/// La table des formats de cette version de la norme.
+/// La table des formats de cette version de la norme, rangée dans le programme.
 pub fn table_de(norme: &Norme) -> R<Arc<Table>> {
-    crate::norme::livree(&norme.table_formats()?)
+    use crate::norme::TableDesFormats;
+    static P26V01: OnceLock<Arc<Table>> = OnceLock::new();
+    static P27V01: OnceLock<Arc<Table>> = OnceLock::new();
+    let (cache, texte) = match norme.table_formats()? {
+        TableDesFormats::P26V01 => (&P26V01, include_str!("../../../../logiciel/donnees/formats-dsn-base.json")),
+        TableDesFormats::P27V01 => (&P27V01, include_str!("../../../../logiciel/donnees/formats-dsn-p27v01-base.json")),
+    };
+    socle::forme::livree(cache, texte, "La table des formats de la norme DSN livrée avec le logiciel ne se lit pas : le signaler au développeur.", Ok)
 }
 
 /// Une table des formats (`formats-dsn-base.json`, `formats-dsn-p27v01-base.json`).
@@ -396,7 +403,7 @@ pub fn format_de(rubrique: RubriqueDeLaNorme) -> R<Option<Format>> {
 }
 
 fn expressions(norme: &Norme, rubrique: RubriqueDeLaNorme) -> R<Arc<Vec<Regex>>> {
-    static CACHE: OnceLock<Mutex<HashMap<(socle::fichiers::CheminRelatif, RubriqueDeLaNorme), Arc<Vec<Regex>>>>> = OnceLock::new();
+    static CACHE: OnceLock<Mutex<HashMap<(crate::norme::TableDesFormats, RubriqueDeLaNorme), Arc<Vec<Regex>>>>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let cle = (norme.table_formats()?, rubrique);
     if let Some(e) = cache.lock().unwrap().get(&cle) {
@@ -438,7 +445,8 @@ pub fn caracteres_refuses(rubrique: RubriqueDeLaNorme, valeur: &str) -> R<Vec<ch
 /// Pourquoi cette valeur ne va pas dans cette version ; `None` si elle va, ou si la version n'a pas de format pour la
 /// rubrique (elle ne la connait pas : elle n'a rien a en redire).
 pub fn mauvaise_en(norme: &Norme, rubrique: RubriqueDeLaNorme, valeur: &str) -> R<Option<String>> {
-    let Some(fmt) = format_en(norme, rubrique)? else { return Ok(None) };
+    let table = table_de(norme)?;
+    let Some(fmt) = table.formats.get(&rubrique) else { return Ok(None) };
     let [mini, maxi] = fmt.longueur;
     let n = valeur.chars().count();
     if !(mini <= n && n <= maxi) {
@@ -557,7 +565,7 @@ pub fn verifier_fichier(texte: &str) -> R<()> {
     }
     Err(refus_avec(
         format!("Valeur(s) qui ne suivent pas le format de la norme :\n{}\n  Formats du cahier technique NEODeS.{}", dites.join("\n"), trou),
-        Lieu { fichier: Some(norme.table_formats()?), ..Lieu::default() },
+        Lieu { fichier: Some(norme.table_formats()?.fichier()), ..Lieu::default() },
     ))
 }
 

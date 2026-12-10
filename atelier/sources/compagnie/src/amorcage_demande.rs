@@ -13,6 +13,7 @@ use socle::echec::Classe;
 use std::path::PathBuf;
 
 use engagement::calcul::Paie;
+use engagement::variables::VariablesDeLaCompagnie;
 use droit::contexte::{Contexte, IdSalarie};
 use droit::nature_declaration::NatureDEvenementDeclencheur;
 use declarations::dsn_ecrite::TraceDeLaDsn;
@@ -167,7 +168,9 @@ pub fn a_combler(ctx: &Contexte, paies: &[Paie], motif: NatureDEvenementDeclench
 /// suite de tous les signalements deja partis : la sequence ne se remet jamais a zero (cahier technique DSN, p. 136), et
 /// deux signalements au meme ordre ne passent pas (p. 14) ; ecrits ensemble, ils se suivent. Ils se notent au journal
 /// des pieces ecrites une fois ranges (`noter`), hors de l'ecriture des sorties du mois.
-pub fn ecrire(ctx: &Contexte, paies: &[Paie], retenues: &[Ligne], motif: NatureDEvenementDeclencheur, dossier: &std::path::Path, constitution: Jour, mode: Mode) -> R<Vec<(PathBuf, TraceDeLaDsn)>> {
+pub fn ecrire(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Paie], retenues: &[Ligne], motif: NatureDEvenementDeclencheur, dossier: &std::path::Path, constitution: Jour, mode: Mode,
+) -> R<Vec<(PathBuf, TraceDeLaDsn)>> {
     use declarations::amorcage as am;
     let premier = droit::natures::NumeroDOrdre::suivant(envois::journal::dernier_ordre_des_signalements(&ctx.racine).map_err(|e| e.reclasser(Classe::Refuse))?)?;
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs).map_err(|e| e.reclasser(Classe::Disque))?;
@@ -187,7 +190,7 @@ pub fn ecrire(ctx: &Contexte, paies: &[Paie], retenues: &[Ligne], motif: NatureD
             mode,
             date_constitution: Some(constitution),
         };
-        let (texte, trace) = am::generer(ctx, &paies[l.indice], &options, &departs).map_err(|e| e.en_classe(Classe::Refuse))?;
+        let (texte, trace) = am::generer(ctx, compagnie, &paies[l.indice], &options, &departs).map_err(|e| e.en_classe(Classe::Refuse))?;
         let cible = dossier.join(format!("{}{}_{}_{}.dsn", documents::SorteDePieceProduite::Amorcage.prefixe(), motif, l.salarie, constitution.aaaammjj()));
         crate::pieces_ecrites::refuser_si_partie(&ctx.racine, &cible)?;
         declarations::dsn::ecrire(&texte, &cible).map_err(|e| e.reclasser(Classe::Disque))?;
@@ -200,14 +203,14 @@ pub fn ecrire(ctx: &Contexte, paies: &[Paie], retenues: &[Ligne], motif: NatureD
 /// porte, une fois ranges dans les sorties de leur mois (en vrac, ou dans l'archive de l'exercice d'une annee close).
 pub fn noter(ctx: &Contexte, fichiers: &[(PathBuf, TraceDeLaDsn)]) -> R<()> {
     for (f, trace) in fichiers {
-        crate::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &crate::pieces_ecrites::cle_de_piece(f), None, None, Some(trace.clone()))?;
+        crate::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &crate::pieces_ecrites::cle_de_piece(f), None, None, None, Some(trace.clone()))?;
     }
     Ok(())
 }
 
 /// `produire` (l'outil de l'atelier) : ecrit un signalement par individu qui a un taux a demander, et son
 /// recapitulatif ; rien ne se depose. `ecrits` : les fichiers poses, au fur et a mesure.
-pub fn produire(ctx: &Contexte, paies: &[Paie], d: &Demande, ecrits: &mut Vec<PathBuf>) -> R<Lot> {
+pub fn produire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Paie], d: &Demande, ecrits: &mut Vec<PathBuf>) -> R<Lot> {
     use declarations::amorcage as am;
     let mut lignes = a_combler(ctx, paies, d.motif, d.forcer)?;
     if let Some(voulus) = d.salaries {
@@ -239,7 +242,7 @@ pub fn produire(ctx: &Contexte, paies: &[Paie], d: &Demande, ecrits: &mut Vec<Pa
     // l'exercice d'une annee close).
     let lot = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|sorties| {
     let dossier = documents::PieceDuMois::Amorcage.dossier().sous(sorties);
-    let ecrites = ecrire(ctx, paies, &retenus, d.motif, &dossier, d.constitution, d.mode)?;
+    let ecrites = ecrire(ctx, compagnie, paies, &retenus, d.motif, &dossier, d.constitution, d.mode)?;
     let fichiers: Vec<PathBuf> = ecrites.iter().map(|(f, _)| f.clone()).collect();
     ecrits.extend(fichiers.iter().cloned());
     // Le recapitulatif : ce qu'on lit avant de deposer -- et apres, pour savoir ce qu'on attend.

@@ -53,7 +53,7 @@ struct Versee {
 /// geste qui le donne (`engagement::importe::OU_DONNER_LE_BRUT`).
 fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
     let mut out = Vec::new();
-    for i in engagement::importe::du_mois(&ctx.racine, mois)? {
+    for i in engagement::importe::du_mois(&ctx.lu, mois)? {
         let Some(p) = i.paies_lues()?.into_iter().find(|p| p.mois == mois && !p.paie.contrat.d_un_bulletin()) else { continue };
         let cle = &p.salarie;
         // Le brut que ses pieces disent, sinon celui que la compagnie a dit (`PaieVersee::brut_lu`) ; sans lui, la masse
@@ -218,15 +218,14 @@ pub struct Demande {
     pub boite_liee: bool,
 }
 
-/// Le plafond mensuel de la Securite sociale du mois `mois` (`AAAA-MM`), tel que le socle livre de son annee le dit
-/// (un plafond national : ni la convention ni la compagnie n'y changent rien), en euros entiers comme tout plafond lu
-/// (`Pss::en_euros_entiers`) ; aucun quand le logiciel ne livre pas le bareme de cette annee.
+/// Le plafond mensuel de la Securite sociale du mois `mois` (`AAAA-MM`), tel que le bareme livre le dit a son premier
+/// jour (un plafond national : ni la convention ni la compagnie n'y changent rien), en euros entiers comme tout plafond
+/// lu (`Pss::en_euros_entiers`) ; aucun quand le bareme livre n'a pas encore de valeur ce jour-la.
 fn plafond_mensuel(mois: Mois) -> R<Option<Montant>> {
-    let an = mois.annee();
-    let Some(socle) = droit::contexte::socle_livre_lu(an).map_err(|m| m.reclasser(Classe::Illisible))? else { return Ok(None) };
-    match socle.plafond_securite_sociale {
+    let Ok(socle) = droit::contexte::socle_livre_au(&mois.premier_jour()).map_err(|m| m.reclasser(Classe::Illisible))? else { return Ok(None) };
+    match socle.plafond_securite_sociale.clone() {
         Some(p) => Ok(Some(droit::plafond::Pss::en_euros_entiers(p.mensuel, p.horaire).mensuel())),
-        None => Err(erreur(Classe::DefautDuLogiciel, format!("Le barème livré de {} n'a pas le plafond de la Sécurité sociale : le signaler au développeur.", an))),
+        None => Err(erreur(Classe::DefautDuLogiciel, format!("Le barème livré n'a pas le plafond de la Sécurité sociale au {} : le signaler au développeur.", mois.premier_jour().jj_mm_aaaa()))),
     }
 }
 
@@ -269,7 +268,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     let eff = ctx.effectif().map_err(|e| e.reclasser(Classe::Refuse))?;
     let faits = declarations::casc::mois_regularises(ctx).map_err(|m| m.reclasser(Classe::Disque))?;
     let depuis = base.depuis;
-    let mut candidats: Vec<Mois> = import::mois::mois_importes(&ctx.racine)?.into_iter().filter(|m| *m >= depuis && !faits.contains(m)).collect();
+    let mut candidats: Vec<Mois> = import::mois::mois_importes(&ctx.lu)?.into_iter().filter(|m| *m >= depuis && !faits.contains(m)).collect();
     let annee_de = |m: &Mois| m.annee();
     if let Some(m) = d.mois {
         candidats.retain(|x| m == *x);

@@ -37,6 +37,7 @@ use droit::fiche::Lue;
 use crate::imprevus::{ArretSaisi, Imprevu};
 use crate::ligne::{IndemniteJournaliere, LignePaie, Maintien, PaiementDeLigne};
 use crate::Avis;
+use crate::variables::VariablesDeLaCompagnie;
 use droit::contexte::Contexte;
 use droit::maintien::{self as dm, Base, Droit, DureeDUneTranche, MaintienDeSalaire, Origine};
 use socle::date::{Duree, EnJours, EnMois};
@@ -103,12 +104,12 @@ pub fn origine(imp: &ArretSaisi) -> R<Option<Origine>> {
 /// fiche ou l'embauche que ce contrat est (`calcul::DebutDeLAnciennete`), moins les suspensions qui ne comptent pas (`imprevus::anciennete_depuis`). La convention
 /// ne se lit que pour un contrat paye au mois : ses clauses de maintien sont celles des permanents (3252 : « ces clauses
 /// sont celles des PERMANENTS », `clauses-conventionnelles-base.json`) ; la loi exclut les intermittents (L1226-1).
-pub fn droits(ctx: &Contexte, imp: &ArretSaisi, nat: &Nature) -> R<Option<Droits>> {
+pub fn droits(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSaisi, nat: &Nature) -> R<Option<Droits>> {
     let Some(origine) = origine(imp)? else { return Ok(None) };
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
     let fiche = ctx.fiche_de(&imp.salarie)?;
-    let depuis = crate::calcul::DebutDeLAnciennete::de(&ctx.racine, &fiche, &imp.salarie, imp.contrat_debut)?.jour()?;
-    let (depuis, sur_l_anciennete) = crate::imprevus::anciennete_depuis(&ctx.racine, &fiche.id, &depuis, &premier)?;
+    let depuis = crate::calcul::DebutDeLAnciennete::de(&fiche, imp.contrat_debut, compagnie.premier_engagement(&imp.salarie))?.jour()?;
+    let (depuis, sur_l_anciennete) = crate::imprevus::anciennete_depuis(compagnie, &fiche.id, &depuis, &premier)?;
     let anciennete = socle::date::Anciennete::entre(&depuis, &premier);
     let loi = dm::legal(nat, anciennete, origine)?;
     let convention = if nat.mensuelle() { dm::conventionnel(ctx.entreprise.idcc.dite(), anciennete, origine)? } else { None };
@@ -187,7 +188,7 @@ pub fn fin_possible(r: &MaintienDeSalaire, arret: &Periode) -> R<Jour> {
 /// Les jours deja indemnises, pour le texte `t`, dans les douze mois qui precedent le premier jour de `imp` : ceux des
 /// arrets anterieurs du meme salarie (comptes par le meme texte, a leur propre anciennete), plus ceux que l'arret dit
 /// (`jours_deja_indemnises` : ce qu'aucun arret du magasin ne porte).
-pub fn deja_indemnises(ctx: &Contexte, imp: &ArretSaisi, nat: &Nature, t: Texte) -> R<Duree<EnJours>> {
+pub fn deja_indemnises(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSaisi, nat: &Nature, t: Texte) -> R<Duree<EnJours>> {
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
     // Les douze mois qui precedent son premier jour.
     let fenetre = Periode::du_au(premier.avant(DOUZE_MOIS)?, premier.avant(Duree::jours(1))?)?;
@@ -196,7 +197,7 @@ pub fn deja_indemnises(ctx: &Contexte, imp: &ArretSaisi, nat: &Nature, t: Texte)
         total = total.plus(saisis);
     }
     let cle = &imp.salarie;
-    for autre in crate::imprevus::du_salarie(&ctx.racine, cle)? {
+    for autre in compagnie.imprevus_du_salarie(cle)? {
         let Imprevu::Arret(autre) = autre else { continue };
         if autre.salarie != *cle {
             continue;
@@ -206,9 +207,9 @@ pub fn deja_indemnises(ctx: &Contexte, imp: &ArretSaisi, nat: &Nature, t: Texte)
         if arret.croise(&fenetre).is_none() {
             continue;
         }
-        let Some(dr) = droits(ctx, &autre, nat)? else { continue };
+        let Some(dr) = droits(ctx, compagnie, &autre, nat)? else { continue };
         let Some(r) = dr.regime(t) else { continue };
-        let taux = taux_des_jours(r, &arret, deja_indemnises(ctx, &autre, nat, t)?)?;
+        let taux = taux_des_jours(r, &arret, deja_indemnises(ctx, compagnie, &autre, nat, t)?)?;
         for (j, x) in arret.jours().zip(&taux) {
             if *x > Coefficient::ZERO && fenetre.contient(&j) {
                 total = total.plus(Duree::jours(1));
@@ -224,8 +225,8 @@ pub fn deja_indemnises(ctx: &Contexte, imp: &ArretSaisi, nat: &Nature, t: Texte)
 /// salarie (1285, X.4.6 : « tout salarie beneficie de la subrogation et du maintien de son salaire brut »), sinon le choix
 /// de la compagnie (fiche Employeur, `subrogation_ij`) ; ses dates vont du premier jour de l'arret a la fin de la duree
 /// maximale du maintien (« Il ne faut surtout pas se limiter a la date de fin de l'arret », ameli).
-pub fn subrogation(ctx: &Contexte, imp: &ArretSaisi, nat: &Nature) -> R<Option<Periode>> {
-    let Some(dr) = droits(ctx, imp, nat)? else { return Ok(None) };
+pub fn subrogation(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSaisi, nat: &Nature) -> R<Option<Periode>> {
+    let Some(dr) = droits(ctx, compagnie, imp, nat)? else { return Ok(None) };
     let regimes: Vec<&MaintienDeSalaire> = [Texte::Loi, Texte::Convention].iter().filter_map(|t| dr.regime(*t)).collect();
     if regimes.is_empty() {
         return Ok(None);
@@ -369,9 +370,9 @@ fn retenue(m: &crate::imprevus::MoisDuContrat, taux_horaire: MontantUnitaire, de
 /// CE QU'UN ARRET DONNE AU MOIS `mois` D'UN PERMANENT, ajoute a `dm` (les arrets du mois s'additionnent). Refuse quand le
 /// maintien est du et que les indemnites journalieres du mois ne sont pas dites (regle 1 : elles se lisent sur le releve
 /// de la caisse).
-pub fn ajouter(ctx: &Contexte, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: &Nature, mois: Mois, m: &crate::imprevus::MoisDuContrat, out: &mut DuMois) -> R<()> {
+pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: &Nature, mois: Mois, m: &crate::imprevus::MoisDuContrat, out: &mut DuMois) -> R<()> {
     let qui = crate::conges::qui(ctx, e);
-    let Some(dr) = droits(ctx, imp, nat)? else { return Ok(()) };
+    let Some(dr) = droits(ctx, compagnie, imp, nat)? else { return Ok(()) };
     out.avis.extend(dr.sur_l_anciennete.iter().cloned());
     if !dr.du() {
         let mut raisons = Vec::new();
@@ -438,7 +439,7 @@ pub fn ajouter(ctx: &Contexte, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: 
     let mut heures_max = Heures::ZERO;
     for t in [Texte::Loi, Texte::Convention] {
         let Some(r) = dr.regime(t) else { continue };
-        let deja = deja_indemnises(ctx, imp, nat, t)?;
+        let deja = deja_indemnises(ctx, compagnie, imp, nat, t)?;
         let taux = taux_des_jours(r, &arret, deja)?;
         let (mut complement, mut garantie, mut deduit) = (nulle::<Montant>(), nulle::<Montant>(), nulle::<Montant>());
         let mut parts = Vec::new();
@@ -578,7 +579,7 @@ calculé.",
 /// CE QUI MANQUE AU MOIS `mois` D'UN ENGAGEMENT PAYE AU MOIS POUR SE CALCULER, lu sans calculer : les indemnites
 /// journalieres d'un arret qui ouvre le maintien (le refus que `ajouter` donnerait). Un engagement valide en manque
 /// quand un arret vient apres sa validation : l'ecran le montre a completer.
-pub fn indemnites_a_dire(ctx: &Contexte, carte: &crate::saisie::Carte, mois: Mois) -> R<Option<String>> {
+pub fn indemnites_a_dire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, carte: &crate::saisie::Carte, mois: Mois) -> R<Option<String>> {
     let nat = carte.nature_lue()?;
     // Un contrat sans date de debut ecrite ne se designe pas : aucun imprevu ne peut le nommer (S21.G00.40.001).
     let (Some(contrat), Some(salarie)) = (carte.contrat()?, carte.salarie.as_ref()) else { return Ok(None) };
@@ -588,9 +589,9 @@ pub fn indemnites_a_dire(ctx: &Contexte, carte: &crate::saisie::Carte, mois: Moi
     let debut_contrat = contrat.debut();
     // Le contrat borne au mois.
     let presence = crate::contrat_dans_le_mois(&contrat, mois, &ctx.nomme(salarie))?;
-    for imp in crate::imprevus::du_contrat_dans_le_mois(ctx, salarie, &debut_contrat, carte.numero.as_ref(), mois)? {
+    for imp in crate::imprevus::du_contrat_dans_le_mois(ctx, compagnie, salarie, &debut_contrat, carte.numero.as_ref(), mois)? {
         let Imprevu::Arret(imp) = imp else { continue };
-        if !droits(ctx, &imp, &nat)?.is_some_and(|dr| dr.du()) {
+        if !droits(ctx, compagnie, &imp, &nat)?.is_some_and(|dr| dr.du()) {
             continue;
         }
         let Some(o) = origine(&imp)? else { continue };
@@ -625,7 +626,7 @@ const IJ_A_VERIFIER: &str = "quand le relevé CPAM arrive, vérifiez le montant 
 /// paie du salarie, une paie reprise de l'ancien logiciel qui ne dit pas son brut, un bareme absent. Une paie reprise se
 /// lit telle que ses pieces la disent, son brut seul (`etats::PaieAnterieure`) : ni sa nature, ni le bareme ou la
 /// convention de son mois ne la font refuser. Seul remonte un fichier qui ne se lit pas ; une paie reprise que ce
-/// logiciel a deja payee ne se lit pas (`etats::paies_du_salarie`).
+/// logiciel a deja payee ne se lit pas (`variables::VariablesDUnePaie::versees`).
 /// Une maladie : la moitie (CSS R323-5) de 1/91,25 des trois dernieres paies des mois civils anterieurs a l'interruption
 /// (R323-4, 1°), chacune dans la limite de 1,4 SMIC du mois, au SMIC en vigueur le dernier jour du mois civil precedant
 /// l'interruption, sur la duree legale (R323-4, al. 5) ; le brut des paies, sans abattement (meme alinea), validees ou
@@ -636,7 +637,7 @@ const IJ_A_VERIFIER: &str = "quand le relevé CPAM arrive, vérifiez le montant 
 /// mois civil anterieur (R433-4, 1°), pris dans la limite de 0,226 % du plafond annuel (L433-2, R433-2) ; l'indemnite au
 /// plus le gain journalier net, ce salaire diminue du taux forfaitaire de 21 % (R433-4, dernier alinea ; R331-5, al. 2 ;
 /// arrete du 28 mars 2013). Net : CSG (L136-8, II, 1°, b) et CRDS (ordonnance n° 96-50, art. 14, I, et 19).
-pub fn ij_de_principe(ctx: &Contexte, imp: &ArretSaisi) -> R<IjDePrincipe> {
+pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSaisi) -> R<IjDePrincipe> {
     use IjDePrincipe::AuReleve;
     let rg = droit::permanents::regles()?;
     let regles = &rg.indemnites_journalieres;
@@ -644,9 +645,11 @@ pub fn ij_de_principe(ctx: &Contexte, imp: &ArretSaisi) -> R<IjDePrincipe> {
     let veille = premier.mois_civil().premier_jour().avant(Duree::jours(1))?;
     let salarie = imp.salarie.clone();
     // Le brut que l'employeur a verse au salarie un mois, ses paies validees et importees (`conges::brut_verse`) ; sans
-    // paie, ou d'une paie reprise qui ne dit pas son brut, rien ne se propose.
-    let paie = |mois: Mois| -> R<Result<Montant, IjDePrincipe>> {
-        Ok(match crate::conges::brut_verse(ctx, mois, &salarie)? {
+    // paie, ou d'une paie reprise qui ne dit pas son brut, rien ne se propose. Le panier de l'arret porte les mois que
+    // chaque montant nomme (`variables::panier`).
+    let panier = |lus: std::collections::BTreeSet<Mois>| -> R<crate::variables::VariablesDUnePaie> { Ok(crate::variables::panier(ctx, compagnie, &ctx.fiche_de(&salarie)?.id, lus)) };
+    let paie = |v: &crate::variables::VariablesDUnePaie, mois: Mois| -> R<Result<Montant, IjDePrincipe>> {
+        Ok(match crate::conges::brut_verse(v, mois)? {
             Some(brut) if brut > Montant::ZERO => Ok(brut),
             Some(_) => Err(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : aucune paie en {}.", mois.libelle(Graphie::Accentuee)))),
             None => Err(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}.", crate::conges::brut_non_dit(mois)))),
@@ -661,14 +664,20 @@ pub fn ij_de_principe(ctx: &Contexte, imp: &ArretSaisi) -> R<IjDePrincipe> {
                 Err(pourquoi) => return Ok(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}", pourquoi.phrase))),
             };
             let combien = p.mois;
-            let (mut bruts, mut jour) = (Vec::new(), veille.clone());
+            // Les mois du salaire de principe : celui de la veille de l'arret, et ceux d'avant.
+            let (mut lus, mut jour) = (Vec::new(), veille.clone());
             for _ in 0..combien {
                 let mois = jour.mois_civil();
-                match paie(mois)? {
+                lus.push(mois);
+                jour = mois.premier_jour().avant(Duree::jours(1))?;
+            }
+            let v = panier(lus.iter().copied().collect())?;
+            let mut bruts = Vec::new();
+            for mois in lus {
+                match paie(&v, mois)? {
                     Ok(b) => bruts.push(b),
                     Err(au_releve) => return Ok(au_releve),
                 }
-                jour = mois.premier_jour().avant(Duree::jours(1))?;
             }
             let brute = montant_de_principe(&bruts, smic, p)?;
             Ok(IjDePrincipe::Calculee(IjCalculee {
@@ -692,7 +701,7 @@ pub fn ij_de_principe(ctx: &Contexte, imp: &ArretSaisi) -> R<IjDePrincipe> {
                 Err(pourquoi) => return Ok(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}", pourquoi.phrase))),
             };
             let mois = veille.mois_civil();
-            let brut = match paie(mois)? {
+            let brut = match paie(&panier(std::iter::once(mois).collect())?, mois)? {
                 Ok(b) => b,
                 Err(au_releve) => return Ok(au_releve),
             };

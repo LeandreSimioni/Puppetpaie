@@ -176,10 +176,6 @@ pub fn sortie_vers(hote: &str) -> R<Sortie> {
     if SANS_PRISE {
         return Err(crate::echec::refus(format!("Dans le navigateur, le logiciel ne se connecte à aucun serveur : rien ne part vers {}.", hote)));
     }
-    // LE FIL DE FOND de la fenetre (`fil_de_fond`) : il tourne avant tout mot de passe, et ne sort jamais.
-    if crate::fil_de_fond::ici() {
-        return Err(crate::echec::refus(crate::fil_de_fond::refus(&format!("une sortie vers {}", hote))));
-    }
     let Some(valeur) = std::env::var_os(VARIABLE) else { return Ok(Sortie::Libre) };
     if est_locale(hote) {
         return Ok(Sortie::Locale);
@@ -236,15 +232,12 @@ pub struct RenduDeLHote {
 }
 
 /// LA SEULE PORTE DU NAVIGATEUR VERS DEHORS : un POST vers le filet (`FILET`), que l'hote JavaScript fait pour le module
-/// (`systeme::poster_par_l_hote`). Toute autre adresse, et le fil de fond (`fil_de_fond`), se refusent ici, avant que
+/// (`systeme::poster_par_l_hote`). Toute autre adresse se refuse ici, avant que
 /// rien ne parte ; la panne de l'hote (pas de reseau, une reponse qui ne se lit pas) est un refus de classe `Reseau`,
 /// que l'appelant fait sienne comme celle d'un serveur injoignable.
 #[cfg(target_os = "wasi")]
 pub fn par_l_hote(url: &Url, entetes: &[(&str, &str)], corps: &[u8], delai: std::time::Duration) -> R<RenduDeLHote> {
     let hote = hote_de(url.texte());
-    if crate::fil_de_fond::ici() {
-        return Err(crate::echec::refus(crate::fil_de_fond::refus(&format!("une sortie vers {}", hote))));
-    }
     // L'adresse entiere commence par celle du filet, suivie d'un chemin : le schema, l'hote et le port sont ceux du
     // filet, et rien de ce qui suit (`@`, `\`) ne les change pour le navigateur.
     if !url.texte().strip_prefix(FILET.texte()).is_some_and(|reste| reste.starts_with('/')) {

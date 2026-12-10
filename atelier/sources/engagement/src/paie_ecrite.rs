@@ -1,6 +1,6 @@
 //! LA PAIE ECRITE : ce que la validation d'un engagement ecrit de sa paie d'un mois (`etats::calculer_les_rangs`), dans le
 //! fichier de ce mois (`paies`), et ce que ses envois y posent ensuite (le numero du bulletin, le premier N CE, le
-//! bulletin qu'elle rectifie, pourquoi elle s'est recalculee). Une seule forme, lue avec le fichier des paies (`paies`) et ecrite
+//! bulletin qu'elle rectifie). Une seule forme, lue avec le fichier des paies (`paies`) et ecrite
 //! par serde ; une cle inconnue refuse en se nommant.
 
 use std::collections::BTreeMap;
@@ -24,44 +24,38 @@ pub struct PaieEcrite {
     pub fiches: crate::relire::FichesDuCalcul,
     /// Ce que la saisie du mois posait pour tous ses engagements.
     pub saisie_du_mois: crate::saisie::CeQueLeMoisDit,
-    /// Ce dont le calcul dependait (`empreinte`).
-    pub empreinte: Empreinte,
+    /// Ce dont le calcul dependait : rien ne se recalcule de soi-meme, la cle se lit dans les paies deja ecrites et ne
+    /// dit rien ; elle ne se reecrit pas.
+    #[serde(default, skip_serializing, deserialize_with = "socle::forme::non_lue")]
+    pub empreinte: socle::forme::NonLue,
     /// Le prelevement a la source (`etats::prelevement`).
     pub pas: Option<droit::pas::Versement>,
     /// Le compteur de conges d'un permanent a la fin du mois, et ce qu'il tient pour le mois suivant.
     pub conges: Option<crate::conges::CompteurConges>,
     pub conges_avant: Option<crate::conges::Avant>,
+    /// Ce qu'elle apporte a l'annee civile de son salarie (`annee::ApportALAnnee`), compte quand elle s'est calculee.
+    /// Absent : une page ecrite avant qu'il s'ecrive, que la marche d'apres la mise a jour complete
+    /// (`etats::apres_une_mise_a_jour`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annee: Option<crate::annee::ApportALAnnee>,
     /// Le numero du bulletin et le premier N CE, ecrits quand ses documents sont partis (`etats::poser_numeros_des_documents`).
     pub bulletin: Option<crate::numeros::NumeroDeBulletin>,
     pub ce: Option<crate::numeros::NumeroDeCertificat>,
     /// Le numero du bulletin d'une paie partie que celle-ci rectifie.
     pub rectifie: Option<crate::numeros::NumeroDeBulletin>,
-    /// Pourquoi la paie s'est recalculee d'elle-meme, et quand.
-    pub recalcul: Option<Recalcul>,
-}
-
-/// CE DONT LE CALCUL D'UNE PAIE DEPENDAIT : l'empreinte de chaque chose lue, les regles datees et les valeurs datees de la
-/// compagnie (`empreinte`).
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Empreinte {
-    /// Chaque lecture notee et ce qu'elle valait, ecrites par leur texte (`socle::fichiers::lectures`).
-    #[serde(with = "socle::fichiers::lectures")]
-    pub entrees: BTreeMap<droit::contexte::CleLue, socle::fichiers::ValeurLue>,
-    pub regles: Vec<Jour>,
-    pub configuration: Vec<Jour>,
-}
-
-/// Une paie recalculee d'elle-meme : quand, et pourquoi (`etats::raison`).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Recalcul {
-    #[serde(with = "socle::paris::ecrit::seconde")]
-    pub le: socle::paris::Moment,
-    pub raison: String,
+    /// Pourquoi la paie s'etait recalculee d'elle-meme, et quand : une paie validee ne se recalcule plus a sa lecture,
+    /// la cle se lit dans les paies deja ecrites et ne dit rien ; elle ne se reecrit pas.
+    #[serde(default, skip_serializing, deserialize_with = "socle::forme::non_lue")]
+    pub recalcul: socle::forme::NonLue,
 }
 
 impl PaieEcrite {
+    /// SANS PAIE, comme `calcul::Paie::sans_paie` : un engagement sans ligne, qui ne verse aucun rappel. Elle n'a pas de
+    /// bulletin.
+    pub fn sans_paie(&self) -> bool {
+        self.paie.engagement.lignes.is_empty() && self.paie.rappels.is_empty()
+    }
+
     /// Le compteur de conges sans ses avertissements, pour comparer deux paies sur leurs chiffres.
     pub fn conges_sans_avis(&self) -> Option<crate::conges::CompteurConges> {
         self.conges.clone().map(|c| crate::conges::CompteurConges { avertissements: Vec::new(), ..c })

@@ -252,7 +252,7 @@ impl Registre {
     pub fn de_l_historique(ctx: &Contexte, par_cle: &HashMap<droit::contexte::IdSalarie, Nir>) -> R<Registre> {
         let mut tous = Vec::new();
         let mut muets = Vec::new();
-        for i in engagement::importe::tous(&ctx.racine)? {
+        for i in engagement::importe::tous(&ctx.lu)? {
             let Some(c) = i.contrat_lu()? else { continue };
             let (cle, lue) = (c.salarie.clone(), c.periode);
             let permanent = i.permanent();

@@ -2,6 +2,7 @@
 //! dans la paie (`engagement::etats`). Rien ne s'y calcule.
 
 use engagement::calcul::Paie;
+use engagement::variables::VariablesDeLaCompagnie;
 use droit::contexte::Contexte;
 use droit::pas::Versement;
 use socle::echec::R;
@@ -16,28 +17,28 @@ use socle::echec::R;
 /// tard le deuxième mois suivant sa transmission ». Ce qui a ete retenu l'a ete au paiement, au taux de ce jour-la : le
 /// prelevement de la paie que la DSN a declaree (`engagement::etats::paie_declaree`), pas celui d'un recalcul au taux du
 /// jour. Le mois declare est celui de la fin de la periode de la paie, comme le declare `dsn::bloc_versement` (50.001).
-fn deja_declare(ctx: &Contexte, pa: &Paie, departs: &engagement::departs::Departs) -> R<Option<Versement>> {
+fn deja_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, pa: &Paie, departs: &engagement::departs::Departs) -> R<Option<Versement>> {
     let e = &pa.engagement;
     let Some(numero) = e.numero.as_ref() else { return Ok(None) };
     let fin = e.periode_payee()?.fin();
     let mois = fin.mois_civil();
-    // L'engagement du contrat, par son numero (`engagement::stock::du_contrat`).
-    let Some(o) = engagement::stock::du_contrat(&ctx.racine, &pa.salarie.id, numero)? else { return Ok(None) };
-    Ok(engagement::etats::paie_declaree(ctx, &o, departs, mois)?.and_then(|p| p.pas.clone()))
+    // L'engagement du contrat, par son numero (`engagement::stock::Stock::du_contrat`).
+    let Some(o) = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(&pa.salarie.id, numero) else { return Ok(None) };
+    Ok(engagement::etats::paie_declaree(ctx, compagnie, &o, departs, mois)?.and_then(|p| p.pas.clone()))
 }
 
 /// Le prelevement de chaque paie, par POSITION dans `paies` (`None` : un mois sans paie, sans bulletin). Une paie deja
 /// declaree garde le prelevement de la paie declaree (`deja_declare`) ; une autre, celui que l'engagement a ecrit ou
 /// calcule pour elle (`Paie::pas`). Aucun ne se calcule ici : une paie qui n'en porte pas se refuse.
-pub fn des_paies(ctx: &Contexte, paies: &[Paie], departs: &engagement::departs::Departs) -> R<Vec<Option<Versement>>> {
-    paies.iter().map(|pa| de_la_paie(ctx, pa, departs)).collect()
+pub fn des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Paie], departs: &engagement::departs::Departs) -> R<Vec<Option<Versement>>> {
+    paies.iter().map(|pa| de_la_paie(ctx, compagnie, pa, departs)).collect()
 }
 
-fn de_la_paie(ctx: &Contexte, pa: &Paie, departs: &engagement::departs::Departs) -> R<Option<Versement>> {
+fn de_la_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, pa: &Paie, departs: &engagement::departs::Departs) -> R<Option<Versement>> {
     if pa.sans_paie() {
         return Ok(None);
     }
-    if let Some(v) = deja_declare(ctx, pa, departs)? {
+    if let Some(v) = deja_declare(ctx, compagnie, pa, departs)? {
         return Ok(Some(v));
     }
     let v = pa.pas.clone().ok_or_else(|| {
@@ -98,11 +99,11 @@ impl Prelevement {
 /// Le prelevement de chaque paie du mois, par POSITION dans `paies` (`None` : un mois sans paie, ou une paie importee
 /// dont les pieces ne disent pas de prelevement) : celui d'une paie validee (`des_paies`), celui que les pieces d'une
 /// paie importee disent.
-pub fn du_mois(ctx: &Contexte, paies: &[engagement::etats::PaieDuMois], departs: &engagement::departs::Departs) -> R<Vec<Option<Prelevement>>> {
+pub fn du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[engagement::etats::PaieDuMois], departs: &engagement::departs::Departs) -> R<Vec<Option<Prelevement>>> {
     paies
         .iter()
         .map(|pa| match pa {
-            engagement::etats::PaieDuMois::Validee(p) => Ok(de_la_paie(ctx, p, departs)?.map(Prelevement::Calcule)),
+            engagement::etats::PaieDuMois::Validee(p) => Ok(de_la_paie(ctx, compagnie, p, departs)?.map(Prelevement::Calcule)),
             engagement::etats::PaieDuMois::Importee(p) => Ok(p.pas.clone().map(Prelevement::Importe)),
         })
         .collect()

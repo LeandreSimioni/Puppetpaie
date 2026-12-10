@@ -34,7 +34,7 @@ l'année 2025 n'a qu'un jeu de montants.
 
 ## Où le moteur s'en sert
 
-Les limites de 2025 du barème, du 1er janvier au 6 septembre : `logiciel/donnees/baremes/2025.json`, `repas_deplacement`
+Les limites de 2025 du barème, du 1er janvier au 6 septembre : `logiciel/donnees/bareme.json` (depuis le 2025-01-01), `repas_deplacement`
 et `logement_grand_deplacement` (`engagement::frais_au_dela`).
 
 ## Empreintes

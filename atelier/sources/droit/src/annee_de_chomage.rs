@@ -35,9 +35,9 @@
 //!   salaires, ses salaires et le SMIC de son dernier jour. Ce qu'un mois n'a pas pris passe au suivant. Ce qui manque
 //!   pour l'une ou l'autre ne devient pas zero : elle ne se deduit pas, et l'annee le dit (`ManqueDeLAnnee`) : son chomage
 //!   est alors « au plus ».
-//! - LE PLAFOND DE LA SECURITE SOCIALE d'une annee que le bareme livre ne porte pas encore : le dernier qu'il porte
-//!   (Léandre, 28/11/2026 : « on prend le dernier en date 2027 arrive bientôt » ; `plafond_mensuel_livre`), et l'annee le
-//!   dit (`AnneeDeChomage::plafonds_repris`).
+//! - LE PLAFOND DE LA SECURITE SOCIALE d'une annee : celui que le bareme livre a en vigueur a son 1er janvier, tant
+//!   qu'une valeur plus recente ne le remplace pas (Léandre, 28/11/2026 : « on prend le dernier en date 2027 arrive
+//!   bientôt » ; `plafond_mensuel_livre`).
 //!
 //! Les jours de travail, les jours retires et les jours payes d'un mois ne s'arrondissent pas : seuls le plafond du cumul
 //! (art. 30) et les franchises (leur total, leur part du mois) disent un arrondi. Les valeurs et leurs textes sont dans
@@ -244,7 +244,6 @@ pub struct AnneeDeChomage {
     pub contributions: Montant,
     pub versee: Montant,
     pub manques: Vec<ManqueDeLAnnee>,
-    pub plafonds_repris: Vec<(Annee, Annee)>,
 }
 
 impl MoisDeChomage {
@@ -286,17 +285,11 @@ fn entiers(j: Jours) -> R<Jours> {
     Ok(Jours::UN * j.rapport(Jours::UN).ok_or_else(|| socle::fichiers::absent("un jour"))?.entier())
 }
 
-/// LE PLAFOND MENSUEL DE LA SECURITE SOCIALE QUE L'ANNEE `an` PREND (art. 30) : le sien, quand le bareme livre le porte ;
-/// sinon le dernier que le bareme livre porte avant elle (Léandre, 28/11/2026 : « on prend le dernier en date 2027 arrive
-/// bientôt ») ; avec l'annee dont il est. Aucun : le bareme livre n'en porte aucun jusqu'a `an`.
-pub fn plafond_mensuel_livre(an: Annee) -> R<Option<(Annee, Montant)>> {
-    let livrees = crate::contexte::annees_du_socle(&socle::fichiers::dossier_du_code().join("baremes"))?;
-    for a in livrees.into_iter().rev().filter(|a| *a <= an) {
-        if let Some(p) = crate::contexte::socle_livre_lu(a)?.and_then(|p| p.plafond_securite_sociale) {
-            return Ok(Some((a, p.mensuel)));
-        }
-    }
-    Ok(None)
+/// LE PLAFOND MENSUEL DE LA SECURITE SOCIALE QUE L'ANNEE `an` PREND (art. 30) : celui que le bareme livre a en vigueur
+/// a son 1er janvier (Léandre, 28/11/2026 : « on prend le dernier en date 2027 arrive bientôt »). Aucun : le bareme
+/// livre n'en porte pas a ce jour, ou n'a pas encore de valeur ce jour-la (`SansValeur`).
+pub fn plafond_mensuel_livre(an: Annee) -> R<Option<Montant>> {
+    Ok(crate::contexte::socle_livre_au(&an.premier_jour())?.ok().and_then(|s| s.plafond_securite_sociale.clone()).map(|p| p.mensuel))
 }
 
 /// LA PARTICIPATION RETRAITE D'UN JOUR (art. 19) sur l'allocation brute `allocation` de l'annexe `annexe` : le salaire
@@ -431,9 +424,9 @@ fn debut_et_delai(t: &Allocation, o: &OuvertureDesDroits) -> R<(Jour, Option<Jou
 
 /// L'ANNEE D'INDEMNISATION de l'ouverture `o` (voir le module) : de son debut au terme des douze mois qui suivent sa fin
 /// de contrat, avec le travail `travail` (vide : sans travail), mois par mois ; `pmss` dit le plafond mensuel de la
-/// Securite sociale qu'une annee prend, et l'annee dont il est (`plafond_mensuel_livre` ; aucun : le bareme livre n'en
-/// porte pas). Aucune annee : la date anniversaire precedente tombe au terme de ces douze mois, ou apres.
-pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], pmss: &dyn Fn(Annee) -> R<Option<(Annee, Montant)>>) -> R<Option<AnneeDeChomage>> {
+/// Securite sociale qu'une annee prend (`plafond_mensuel_livre` ; aucun : le bareme livre n'en porte pas). Aucune
+/// annee : la date anniversaire precedente tombe au terme de ces douze mois, ou apres.
+pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], pmss: &dyn Fn(Annee) -> R<Option<Montant>>) -> R<Option<AnneeDeChomage>> {
     let (debut, delai_total) = debut_et_delai(t, o)?;
     let fin = o.fin.apres(Duree::mois(12))?;
     if debut > fin {
@@ -443,7 +436,6 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
     let mois = periode.mois();
     let jour = allocation_du_jour(t, o)?;
     let mut manques = Vec::new();
-    let mut plafonds_repris = Vec::new();
     if delai_total.is_none() {
         manques.push(ManqueDeLAnnee::DelaiDAttente);
     }
@@ -496,10 +488,7 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
                     }
                     PlafondDuCumul::Inconnu
                 }
-                Some((de, p)) => {
-                    if de != m.annee() && !plafonds_repris.contains(&(m.annee(), de)) {
-                        plafonds_repris.push((m.annee(), de));
-                    }
+                Some(p) => {
                     let plafond = (p * t.activite_reprise.plafond_du_cumul).au_centime();
                     match s + a_verser > plafond {
                         false => PlafondDuCumul::SousLePlafond(plafond),
@@ -595,6 +584,5 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
         contributions,
         versee,
         manques,
-        plafonds_repris,
     }))
 }

@@ -21,7 +21,7 @@ use engagement::calcul::BaseDeCotisation;
 use engagement::ecarts::RegroupementDeComparaison;
 use engagement::etats::CotisationDuMois;
 use droit::organismes::QualifiantDAssiette;
-use socle::echec::{erreur, refus_avec, Lieu, Classe};
+use socle::echec::{refus_avec, Lieu, Classe};
 use socle::mois::Annee;
 use socle::mois::{Graphie, Mois};
 use documents::etats_paie::{cumul_de, cumuls_par, finir, lignes_livre, Demande, Lecture, Periode};
@@ -67,23 +67,19 @@ fn organismes(ctx: &Contexte) -> R<Vec<(RegroupementDeComparaison, String)>> {
         .collect())
 }
 
-/// Ce que la convention `idcc` fait payer hors du bulletin (`hors_bulletin`), dans le socle livre de l'annee `an`, a
-/// defaut dans le plus recent livre.
-fn hors_bulletin(ctx: &Contexte, an: Annee, idcc: &Idcc) -> R<Option<droit::forme_bareme::HorsBulletin>> {
-    let socle = match droit::contexte::socle_livre_lu(an).map_err(|e| e.reclasser(Classe::Disque))? {
-        Some(s) => s,
-        None => {
-            let derniere = droit::contexte::annees_du_socle(&ctx.code.join("baremes"))?
-                .into_iter()
-                .max()
-                .ok_or_else(|| erreur(Classe::Illisible, "Aucun barème n'est livré avec le logiciel : le signaler au développeur."))?;
-            match droit::contexte::socle_livre_lu(derniere).map_err(|e| e.reclasser(Classe::Disque))? {
-                Some(s) => s,
-                None => return Ok(None),
-            }
-        }
-    };
-    Ok(socle.par_convention.get(idcc).and_then(|c| c.hors_bulletin.clone()))
+/// Ce que la convention `idcc` fait payer hors du bulletin (`hors_bulletin`) sur la masse de l'annee `an`, dans le
+/// bareme livre en vigueur au 1er janvier de cette annee. `Ok(Err)` : le bareme n'a pas encore de valeur ce jour-la
+/// (`ligne_sans_valeur`).
+fn hors_bulletin(an: Annee, idcc: &Idcc) -> R<Result<Option<droit::forme_bareme::HorsBulletin>, droit::contexte::SansValeur>> {
+    Ok(droit::contexte::socle_livre_au(&an.premier_jour())?.map(|socle| socle.par_convention.get(idcc).and_then(|c| c.hors_bulletin.clone())))
+}
+
+/// LA LIGNE D'UNE ANNEE QUE LE BAREME LIVRE NE COUVRE PAS ENCORE (`hors_bulletin`) : son annee, sa masse, et, a la place
+/// de ce qui se paie, ce qui lui manque ; les autres annees se rendent.
+fn ligne_sans_valeur(an: Annee, masse: Montant, sans_valeur: droit::contexte::SansValeur) -> Ligne {
+    let mut l = Ligne::nouvelle();
+    l.t(C::Annee, an.to_string()).montant(C::Masse, masse).t(C::APayer, socle::echec::Echec::from(sans_valeur).phrase);
+    l
 }
 
 /// L'IDCC de la fiche Employeur, que chacun de ces etats exige.
@@ -294,8 +290,9 @@ fn paies_des_mois(
     ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, departs: &engagement::departs::Departs,
 ) -> R<(Vec<(Mois, Vec<engagement::etats::PaieDuMois>)>, Vec<engagement::etats::PaieDeCote>)> {
     let (mut out, mut sans, mut non_rangees) = (Vec::new(), Vec::new(), Vec::new());
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for &m in &p.mois {
-        let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, m, departs).map_err(|e| e.reclasser(Classe::Refuse))?;
+        let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, compagnie, m, departs).map_err(|e| e.reclasser(Classe::Refuse))?;
         avert.extend(a_dire.iter().map(engagement::etats::PaieDeCote::phrase));
         match (paies.is_empty(), a_dire.is_empty()) {
             (true, true) => sans.push(m.to_string()),
@@ -315,7 +312,7 @@ fn paies_des_mois(
 
 /// La DSN d'un mois et d'un etablissement (`None` : le principal) : celle qui est partie, telle qu'elle est partie, ou
 /// celle qui partirait, et si elle est partie. La fournit qui lit le journal des envois (`routes::gestes::depart::dsn_du_mois`).
-pub type DsnDuMois<'a> = &'a dyn Fn(&Contexte, Mois, Option<&droit::fiche::Nic>) -> socle::echec::R<Option<(crate::dsn::Fabriquee, bool)>>;
+pub type DsnDuMois<'a> = &'a dyn Fn(&Contexte, &engagement::variables::VariablesDeLaCompagnie, Mois, Option<&droit::fiche::Nic>) -> socle::echec::R<Option<(crate::dsn::Fabriquee, bool)>>;
 
 /// LA DSN DE CHAQUE MOIS DE LA PERIODE, par etablissement (le principal d'abord) : celle qui est partie telle qu'elle est
 /// partie, ou celle qui partirait (`dsn_du_mois`) : `(mois, nic, la DSN, partie)`. Un mois sans DSN est dit.
@@ -336,11 +333,12 @@ fn dsn_des_mois(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, dsn_du_moi
     // Un mois dont la DSN ne se fait pas (une case que la compagnie n'a pas dite) ne coupe pas l'etat : il est dit, les
     // autres mois se rendent ; une panne remonte.
     let mut a_dire: Vec<String> = Vec::new();
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for &m in p.mois.iter().filter(|m| !importes.contains(m)) {
         let (mut une, mut refusee) = (false, false);
         for nic in ctx.entreprise.nics().map_err(|e| e.reclasser(Classe::Refuse))? {
             let etablissement = if Some(&nic) == principal { None } else { Some(&nic) };
-            match dsn_du_mois(ctx, m, etablissement) {
+            match dsn_du_mois(ctx, compagnie, m, etablissement) {
                 Ok(Some((f, partie))) => {
                     out.push((m, nic, f, partie));
                     une = true;
@@ -382,10 +380,10 @@ fn nom_de_la_dsn(m: Mois, partie: bool) -> String {
     format!("DSN de {}{}", libelle_mois(m), if partie { "" } else { " (à déposer)" })
 }
 
-/// SIRET -> libelle, lu dans les organismes de la compagnie (`Contexte::organismes`).
+/// SIRET -> libelle, lu dans les organismes de la compagnie (`mur::organismes`).
 fn libelles_organismes(ctx: &Contexte) -> R<Vec<(droit::organismes::IdentifiantDOrganisme, String)>> {
     let mut out: Vec<(droit::organismes::IdentifiantDOrganisme, String)> = Vec::new();
-    for v in ctx.organismes()?.versements() {
+    for v in mur::organismes(ctx)?.versements() {
         match out.iter_mut().find(|(c, _)| *c == v.siret) {
             Some(x) => x.1 = v.libelle.clone(),
             None => out.push((v.siret.clone(), v.libelle.clone())),
@@ -518,7 +516,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut avert = Vec::new();
     let (taux, plancher, plafond) = (fp.taux, fp.plancher, fp.plafond);
     let mut par_an: Vec<(Annee, usize, Montant)> = Vec::new();
-    let orgs = ctx.organismes().map_err(|e| e.reclasser(Classe::Refuse))?;
+    let orgs = mur::organismes(ctx).map_err(|e| e.reclasser(Classe::Refuse))?;
     let (des_mois, non_rangees) = paies_des_mois(ctx, &p, &mut avert, &d.departs)?;
     // UNE ANNEE DONT UNE PAIE EST MISE DE COTE (`engagement::etats::PaieDeCote`, dite dans `avert`) : sa tranche A ne se
     // somme pas sans elle ; sa contribution ne se calcule pas, et se dit. Les autres annees se calculent.
@@ -646,7 +644,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut avert = Vec::new();
     // Un permanent est une nature MENSUELLE du catalogue des contrats.
     let mensuelles: Vec<String> = droit::natures::natures().map_err(|e| e.reclasser(Classe::Refuse))?.iter().filter(|n| n.mensuelle()).map(|n| n.libelle.clone()).collect();
-    let livre = lignes_livre(ctx, &p, &mut avert, &d.departs)?;
+    let livre = lignes_livre(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &p, &mut avert, &d.departs)?;
     // La masse de chaque annee ou un bulletin dit son brut, et celle de ses permanents.
     let mut par_an = cumuls_par(&livre, |l| l.brut.map(|_| l.mois.annee()));
     par_an.sort_by(|a, b| a.0.cmp(&b.0));
@@ -654,7 +652,14 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut lignes = Vec::new();
     for (an, c) in par_an {
         let (masse, masse_permanents) = (c.brut.montant, cumul_de(&des_permanents, &an).brut.montant);
-        let Some(hb) = hors_bulletin(ctx, an, &idcc)? else {
+        let hb = match hors_bulletin(an, &idcc)? {
+            Ok(hb) => hb,
+            Err(sans_valeur) => {
+                lignes.push(ligne_sans_valeur(an, masse, sans_valeur));
+                continue;
+            }
+        };
+        let Some(hb) = hb else {
             return Err(socle::echec::cle(format!("Le barème {} ne porte pas les contributions Afdas de la {}.", an, idcc), &format!("par_convention.{}.hors_bulletin", idcc))
                 .reclasser(Classe::Refuse));
         };
@@ -745,13 +750,19 @@ pub fn paritarisme_branche(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert: Vec<String> = Vec::new();
     // La masse de chaque annee ou un bulletin dit son brut : la somme de ses bruts.
-    let livre = lignes_livre(ctx, &p, &mut avert, &d.departs)?;
+    let livre = lignes_livre(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &p, &mut avert, &d.departs)?;
     let mut par_an = cumuls_par(&livre, |l| l.brut.map(|_| l.mois.annee()));
     par_an.sort_by(|a, b| a.0.cmp(&b.0));
     let mut lignes = Vec::new();
     for (an, c) in par_an {
         let masse = c.brut.montant;
-        let f = hors_bulletin(ctx, an, &idcc)?.and_then(|h| h.financement_paritarisme);
+        let f = match hors_bulletin(an, &idcc)? {
+            Ok(hb) => hb.and_then(|h| h.financement_paritarisme),
+            Err(sans_valeur) => {
+                lignes.push(ligne_sans_valeur(an, masse, sans_valeur));
+                continue;
+            }
+        };
         let Some(f) = f else {
             return Err(socle::echec::cle(
                 format!("La convention {} n'a pas de paritarisme annuel hors DSN dans le barème {}.", idcc, an),

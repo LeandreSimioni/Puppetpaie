@@ -21,20 +21,22 @@ const DSN_ECRITES: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelat
 /// DPAE, un export compta -- y note QUAND, au temps du moteur (`temps.rs`, par `socle::paris::maintenant`). C'est ce que
 /// l'ecran dit (« ecrit le ... ») : la date d'un fichier n'est pas celle de son ecriture (une fictive livree est
 /// decompressee chez le visiteur, un banc simule le temps). `cle` : `<mois>/<fichier>`, ou `exercices/<fichier>` ;
-/// `empreinte_saisie` : la paie que la piece declare -- pour une DSN, celle de ses paies validees ; pour l'export compta
-/// de l'annee, celles de ses saisies (`exercice_ecrit::empreintes_des_saisies`) ; `versions_portees` : pour une DSN
-/// mensuelle, la version de chaque engagement d'un mois passe dont elle porte la correction
-/// (`produire_regularisations::versions_portees`), que la ligne du journal de son depot emporte (`versions_portees_de`) ;
-/// `dsn` : pour une DSN, ce que sa fabrication a mis dans son en-tete (`declarations::dsn_ecrite::TraceDeLaDsn`).
+/// `empreinte_saisie` : pour l'export compta de l'annee, les saisies qu'il declare
+/// (`exercice_ecrit::empreintes_des_saisies`) ; `bulletins` : pour une DSN mensuelle, les bulletins du mois qu'elle porte
+/// (`engagement::etats::BulletinsDuMois::faits`) ; `versions_portees` : pour une DSN mensuelle, la version de chaque
+/// engagement d'un mois passe dont elle porte la correction (`produire_regularisations::versions_portees`), que la ligne
+/// du journal de son depot emporte (`versions_portees_de`) ; `dsn` : pour une DSN, ce que sa fabrication a mis dans son
+/// en-tete (`declarations::dsn_ecrite::TraceDeLaDsn`).
 pub fn noter_piece_ecrite(
     racine: &Path,
     cle: &str,
     empreinte_saisie: Option<EmpreinteNotee>,
+    bulletins: Option<Vec<engagement::numeros::NumeroDeBulletin>>,
     versions_portees: Option<Vec<envois::journal::Version>>,
     dsn: Option<TraceDeLaDsn>,
 ) -> R<()> {
     let mut d = journal_des_ecritures(racine)?;
-    d.insert(cle.to_string(), PieceNotee { quand: socle::temps::secondes().a_la_seconde(), empreinte_saisie, versions_portees, dsn });
+    d.insert(cle.to_string(), PieceNotee { quand: socle::temps::secondes().a_la_seconde(), empreinte_saisie, bulletins, versions_portees, dsn });
     ecrire_le_journal(racine, &d)
 }
 
@@ -59,9 +61,9 @@ pub fn trace_de_la_dsn(racine: &Path, fichier: &Path) -> R<Option<TraceDeLaDsn>>
     if let Some(t) = piece_notee(racine, fichier)?.and_then(|n| n.dsn) {
         return Ok(Some(t));
     }
-    let octets = std::fs::read(fichier).map_err(|e| os(fichier, e))?;
+    let octets = socle::fichiers::octets(fichier).map_err(|e| os(fichier, e))?;
     let nom = socle::fichiers::NomDeFichier::du(fichier)?;
-    let lue = declarations::dsn_lue::lire(&octets, Some(&nom))?;
+    let lue = declarations::dsn_lue::relire(&octets, &nom)?;
     if let Some(n) = lue.non_lues.first() {
         return Err(socle::echec::refus_avec(
             "Cette DSN ne suit plus la norme : elle a changé depuis que le logiciel l'a écrite. Refaites-la. Rien n'est parti.",
@@ -132,8 +134,8 @@ pub fn ecrit_le(racine: &Path, fichier: &Path) -> R<Option<socle::paris::Moment>
     Ok(piece_notee(racine, fichier)?.map(|n| n.quand.a_la_minute()))
 }
 
-/// UNE PIECE NOTEE AU JOURNAL DES ECRITURES, telle que `noter_piece_ecrite` l'ecrit : quand, la paie qu'elle declare, et
-/// ce qu'une DSN mensuelle corrige.
+/// UNE PIECE NOTEE AU JOURNAL DES ECRITURES, telle que `noter_piece_ecrite` l'ecrit : quand, ce qu'elle declare (les
+/// saisies de l'export compta, les bulletins d'une DSN mensuelle), et ce qu'une DSN mensuelle corrige.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PieceNotee {
@@ -141,16 +143,21 @@ pub struct PieceNotee {
     pub quand: socle::paris::Moment,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub empreinte_saisie: Option<EmpreinteNotee>,
+    /// Pour une DSN mensuelle : les bulletins du mois qu'elle porte, rectificatifs compris. Absente d'une note ecrite
+    /// avant qu'elle les note : cette DSN est a refaire.
     #[serde(skip_serializing_if = "Option::is_none")]
-    versions_portees: Option<Vec<envois::journal::Version>>,
+    pub bulletins: Option<Vec<engagement::numeros::NumeroDeBulletin>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub versions_portees: Option<Vec<envois::journal::Version>>,
     /// Pour une DSN : ce que sa fabrication a mis dans son en-tete (`trace_de_la_dsn`). Absente d'une note ecrite avant
     /// qu'elle se note, et d'une piece qui n'est pas une DSN.
     #[serde(skip_serializing_if = "Option::is_none")]
-    dsn: Option<TraceDeLaDsn>,
+    pub dsn: Option<TraceDeLaDsn>,
 }
 
-/// La paie qu'une piece declare : celle d'une DSN (l'empreinte de ses paies validees), ou celles des saisies d'une annee
-/// pour l'export compta (`exercice_ecrit::empreintes_des_saisies`).
+/// Ce qu'une piece declare, empreinte faite : les saisies d'une annee pour l'export compta
+/// (`exercice_ecrit::empreintes_des_saisies`) ; `Saisie` : l'empreinte des paies d'une DSN, telle que sa note s'ecrivait
+/// avant qu'elle note ses bulletins (`PieceNotee::bulletins`), qui se lit et ne dit rien.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 pub enum EmpreinteNotee {

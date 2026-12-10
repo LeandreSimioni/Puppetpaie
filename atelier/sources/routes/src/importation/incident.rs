@@ -216,7 +216,7 @@ pub(crate) fn noter_les_non_lus(ctx: &Contexte, lu: &DossierLu) -> socle::echec:
         if deja.contains(&empreinte) || !vues.insert(empreinte) {
             continue;
         }
-        let texte = match std::fs::read(&f.disque) {
+        let texte = match socle::fichiers::octets(&f.disque) {
             Ok(octets) => masquer_avec(&socle::texte::texte_latin1(&octets), voc),
             Err(e) => format!("le fichier ne se relit pas : {}", e),
         };

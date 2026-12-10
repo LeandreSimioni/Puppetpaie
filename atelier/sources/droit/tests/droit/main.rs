@@ -8,7 +8,6 @@ mod outils;
 
 mod allocation;
 mod caisse_conges;
-mod catalogue;
 mod clauses;
 mod contexte;
 mod emplois;

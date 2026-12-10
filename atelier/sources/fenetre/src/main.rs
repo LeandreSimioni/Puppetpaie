@@ -199,8 +199,6 @@ fn main() -> std::process::ExitCode {
             return std::process::ExitCode::FAILURE;
         }
     };
-    // Les compagnies de l'installation se tiennent a jour en fond des maintenant, sans rien ouvrir (calcul local seulement).
-    fenetre.prechauffer();
     // LE PROFIL DU NAVIGATEUR DE LA FENETRE, a elle (WebView2 sous Windows, WebKit ailleurs) : un par fenetre
     // (`navigateur::dossier_local`), jamais celui d'une autre installation ouverte a cote -- ses cookies, ce qu'elle a
     // retenu, et son processus de rendu.

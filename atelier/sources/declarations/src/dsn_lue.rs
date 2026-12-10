@@ -1107,7 +1107,7 @@ fn parcourir(dossier: &Path, out: &mut Vec<PathBuf>) -> R<()> {
 fn tete(chemin: &Path) -> std::io::Result<Vec<u8>> {
     use std::io::Read;
     let mut t = Vec::with_capacity(64);
-    std::fs::File::open(chemin)?.take(64).read_to_end(&mut t)?;
+    socle::fichiers::ouvrir(chemin)?.take(64).read_to_end(&mut t)?;
     Ok(t)
 }
 
@@ -1230,11 +1230,19 @@ fn premier<T: Clone>(a: &mut Option<T>, v: &Option<T>) {
 /// La DSN du fichier `chemin` (`lire`) ; `Ok(None)` si on ne le reconnait pas comme une DSN (`reconnaitre`). Un disque
 /// qui refuse se dit.
 pub fn lire_une_dsn(chemin: &Path) -> R<Option<DsnLue>> {
-    let octets = std::fs::read(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))?;
+    let octets = socle::fichiers::octets(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))?;
     if reconnaitre(&octets).is_err() {
         return Ok(None);
     }
-    lire(&octets, Some(&NomDeFichier::du(chemin)?)).map(Some)
+    relire(&octets, &NomDeFichier::du(chemin)?).map(Some)
+}
+
+/// UNE PIECE DEPOSEE RELUE : la DSN `octets` d'un fichier garde par la compagnie (importee, ou dans les sorties d'un
+/// mois, deposee ou a deposer, sa trace comprise), lue (`lire`) et comptee (`Compteur::PiecesDeposeesRelues`). Celle
+/// qu'on vient de fabriquer, encore en memoire, se lit par `lire` et ne se compte pas.
+pub fn relire(octets: &[u8], fichier: &NomDeFichier) -> R<DsnLue> {
+    socle::compteurs::compter(socle::compteurs::Compteur::PiecesDeposeesRelues);
+    lire(octets, Some(fichier))
 }
 
 /// UNE DSN, LUE AU MIEUX (`fichier` : son nom, aucun pour des octets sans fichier), un signalement sans mois principal

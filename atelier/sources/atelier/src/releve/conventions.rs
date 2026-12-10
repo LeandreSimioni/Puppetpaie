@@ -63,7 +63,7 @@ pub(crate) fn globale(source: &dyn Source) -> R<String> {
 
 /// Le texte servi de la convention `idcc` sous `conventions`, qui doit y etre.
 fn texte(conventions: &Path, idcc: &Idcc) -> R<TexteDeLaConvention> {
-    droit::texte_de_convention::servi(conventions, idcc)?.ok_or_else(|| {
+    mur::texte_servi(conventions, idcc)?.ok_or_else(|| {
         refus!(
             "Le texte de la convention {} n'est pas sous {} : `moteur-atelier releve-conventions fichier {} {}` le fabrique.",
             idcc,
@@ -252,7 +252,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             let r = args[2..].iter().map(|a| Idcc::lire(a)).collect::<R<Vec<Idcc>>>().and_then(|idccs| {
                 compagnie::installation::fixer_le_code()?;
                 let m = crate::sources::manifeste(&socle::fichiers::dossier_du_code())?;
-                let jour = droit::contexte::aujourdhui_sans_note()?;
+                let jour = droit::contexte::aujourdhui()?;
                 crate::releve::texte_kali::fabriquer(racine, &idccs, &m, &socle::fichiers::dossier_du_code(), &crate::releve::entrepot_dila::Reseau, jour)
             });
             sortie(r)

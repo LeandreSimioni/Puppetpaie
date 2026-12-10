@@ -306,10 +306,14 @@ pub enum PorteesParLaPaie {
 /// depuis le debut de l'annee », « la somme des plafonds applicables au titre de l'ensemble de cette periode d'emploi »,
 /// et « le montant des assiettes plafonnees appliquees sur chaque echeance de paie precedente », des seules paies qui la
 /// portent (`PorteesParLaPaie`), chacune sur la remuneration qu'elle compte (`RemunerationsRegularisees`).
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CumulDeLAssiette {
+    #[serde(with = "socle::grandeurs::ecrit::nombre")]
     remunerations: Montant,
+    #[serde(with = "socle::grandeurs::ecrit::nombre")]
     plafonds: Montant,
+    #[serde(with = "socle::grandeurs::ecrit::nombre")]
     appliquee: Montant,
 }
 
@@ -338,8 +342,10 @@ impl CumulDeLAssiette {
 /// de l'embauche » ; BOSS, assiette generale, § 1230) : un cumul par assiette regularisee (`CumulDeLAssiette`), chacun
 /// des paies qui portent l'assiette et sur la remuneration qu'elle compte : la vieillesse plafonnee sur la base de calcul
 /// des cotisations, la part abattue de la CSG sur le brut entier. Elle part de rien (`debut`), et chaque paie qui se
-/// regularise s'y ajoute (`ajouter`). Elle ne s'ecrit pas : elle se refait des paies ecrites de l'annee.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// regularise s'y ajoute (`ajouter`). Ce qu'une paie y ajoute, partie de rien, s'ecrit avec elle (son apport a l'annee) ;
+/// l'annee d'une paie joint ceux des paies qui la precedent (`joindre`).
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AnneeAnterieure {
     t1: CumulDeLAssiette,
     t2: CumulDeLAssiette,
@@ -376,6 +382,20 @@ impl AnneeAnterieure {
             self.t2_conventionnelle.ajouter(c, plafond, appliquees.t2_conventionnelle);
             self.t1_t2.ajouter(c, plafond, appliquees.t1_t2);
             self.cet.ajouter(c, plafond, appliquees.cet);
+        }
+    }
+
+    /// CE QU'UNE PAIE A AJOUTE, `apport` (partie de `debut`), en plus : chaque cumul fait la somme.
+    pub fn joindre(&mut self, apport: &AnneeAnterieure) {
+        for (c, a) in [
+            (&mut self.t1, apport.t1),
+            (&mut self.t2, apport.t2),
+            (&mut self.t2_conventionnelle, apport.t2_conventionnelle),
+            (&mut self.t1_t2, apport.t1_t2),
+            (&mut self.cet, apport.cet),
+            (&mut self.abattue_csg, apport.abattue_csg),
+        ] {
+            c.ajouter(a.remunerations, a.plafonds, a.appliquee);
         }
     }
 

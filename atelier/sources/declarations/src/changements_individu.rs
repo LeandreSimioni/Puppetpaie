@@ -20,6 +20,7 @@
 use std::collections::BTreeMap;
 
 use droit::contexte::Contexte;
+use engagement::variables::VariablesDeLaCompagnie;
 use droit::fiche::{ChampsSalarie, Lue, Datee, FicheSalarie, FicheSalarieDatee, Matricule, Nir};
 use socle::date::Jour;
 use socle::mois::Mois;
@@ -190,6 +191,8 @@ pub fn identite_du_mois(salarie: &FicheSalarie, brute: Option<&FicheSalarieDatee
 /// Les identites declarees des mois anterieurs au mois declare, lues a la demande, du plus recent au plus ancien.
 pub struct Declarations<'a> {
     ctx: &'a Contexte,
+    /// La porte de la compagnie de la declaration qui les lit.
+    compagnie: &'a engagement::variables::VariablesDeLaCompagnie,
     departs: &'a engagement::departs::Departs,
     mois: Vec<Mois>,
     lus: BTreeMap<usize, Vec<Declaree>>,
@@ -197,11 +200,11 @@ pub struct Declarations<'a> {
 
 impl<'a> Declarations<'a> {
     /// Les mois saisis avant `mois`.
-    pub fn avant(ctx: &'a Contexte, mois: Mois, departs: &'a engagement::departs::Departs) -> R<Declarations<'a>> {
-        let mut avant: Vec<Mois> = engagement::stock::mois_saisis(&ctx.racine)?.into_iter().filter(|m| *m < mois).collect();
+    pub fn avant(ctx: &'a Contexte, compagnie: &'a engagement::variables::VariablesDeLaCompagnie, mois: Mois, departs: &'a engagement::departs::Departs) -> R<Declarations<'a>> {
+        let mut avant: Vec<Mois> = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m < mois).collect();
         avant.sort();
         avant.reverse();
-        Ok(Declarations { ctx, departs, mois: avant, lus: BTreeMap::new() })
+        Ok(Declarations { ctx, compagnie, departs, mois: avant, lus: BTreeMap::new() })
     }
 
     /// Les individus que les paies du `i`-ieme mois qu'une DSN partie a declarees portent (`engagement::etats::paie_declaree`),
@@ -212,8 +215,8 @@ impl<'a> Declarations<'a> {
             let mois = self.mois[i];
             let ctx_m = self.ctx.du_mois(mois)?;
             let mut paies = Vec::new();
-            for e in engagement::etats::du_mois(self.ctx, mois, self.departs)? {
-                if let Some(p) = e.valide().map(|v| engagement::etats::paie_declaree(&ctx_m, v.objet(), self.departs, mois)).transpose()?.flatten() {
+            for e in engagement::etats::tels_qu_ecrits(self.ctx, mois, self.departs)? {
+                if let Some(p) = e.valide().map(|v| engagement::etats::paie_declaree(&ctx_m, self.compagnie, v.objet(), self.departs, mois)).transpose()?.flatten() {
                     paies.push(p);
                 }
             }
@@ -277,8 +280,8 @@ devine pas. Rien n'est ecrit.",
 /// L'identite que la derniere DSN mensuelle a declaree pour `salarie` (sa fiche lue), des mois saisis jusqu'a celui de
 /// `jour` compris : ce que lit une DSN hors du mois (un signalement, une demande de taux) pour poser son NTT
 /// (`ntt::poser_ntt`).
-pub fn derniere_declaree(ctx: &Contexte, salarie: &droit::fiche::SalarieDuContrat, jour: &Jour, departs: &engagement::departs::Departs) -> R<Option<Declaree>> {
-    Declarations::avant(ctx, jour.mois_civil().suivant(), departs)?.derniere(salarie, ctx.salarie_brut(&salarie.id))
+pub fn derniere_declaree(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &droit::fiche::SalarieDuContrat, jour: &Jour, departs: &engagement::departs::Departs) -> R<Option<Declaree>> {
+    Declarations::avant(ctx, compagnie, jour.mois_civil().suivant(), departs)?.derniere(salarie, ctx.salarie_brut(&salarie.id))
 }
 
 fn qui(salarie: &ChampsSalarie) -> String {

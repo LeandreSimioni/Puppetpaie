@@ -33,7 +33,7 @@ l'Urssaf applique les textes ; il cite ses références (Légifrance, Audiens). 
   `brut_x115`, CTP 334/332 × 1,115), dont le texte n'est toujours pas déposé.
 - Caisse des congés spectacles : 15,40 % du brut (référence Audiens, art. L. 3141-30).
 
-Où le moteur s'en sert : `atelier/sources/paie/src/plafond.rs` (lots 1i, 1l), barème `logiciel/donnees/baremes/`.
+Où le moteur s'en sert : `atelier/sources/paie/src/plafond.rs` (lots 1i, 1l), barème `logiciel/donnees/bareme.json`.
 
 ## `mon-entreprise-artiste-du-spectacle-20261123.pdf`
 

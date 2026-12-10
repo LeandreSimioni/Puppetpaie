@@ -768,13 +768,13 @@ pub(crate) enum CarteLue {
 
 impl CarteLue {
     /// La carte `c` telle que `lecture` la lit ; `qui` : le salarie que le refus nomme.
-    pub(crate) fn depuis(c: &Carte, qui: &str, lecture: crate::LectureDesCartes) -> R<CarteLue> {
+    pub(crate) fn depuis(c: &Carte, qui: &str, lecture: crate::LectureDesCartes<'_>) -> R<CarteLue> {
         match lecture {
             crate::LectureDesCartes::Comparaison(preuve) if c.nature == Some(NatureDeContrat::CdduSpectacle) && c.spectacle.is_none() => {
                 CarteValide::verifiee(c, qui, Some(Champ::Spectacle))?;
                 Ok(CarteLue::CdduSansSpectacle(preuve))
             }
-            crate::LectureDesCartes::Comparaison(_) | crate::LectureDesCartes::Saisie | crate::LectureDesCartes::Relecture =>Ok(CarteLue::Valide(CarteValide::depuis(c, qui)?)),
+            crate::LectureDesCartes::Comparaison(_) | crate::LectureDesCartes::Saisie | crate::LectureDesCartes::Relecture(_) =>Ok(CarteLue::Valide(CarteValide::depuis(c, qui)?)),
         }
     }
 
@@ -1044,10 +1044,10 @@ impl Brouillon {
             return Ok(self.clone());
         }
         // Ses jours sont ranges au mois ou elle vit (`Changements::appliquer`) : la ligne qui suit s'y range aussi.
-        let au_mois = crate::stock::mois_des_jours(&ctx.racine, mois, carte.debut, &lignes)?;
+        let au_mois = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_des_jours(mois, carte.debut, &lignes);
         let mut suivies = Vec::new();
         for l in lignes {
-            suivies.push(match ligne_qui_suit(&ctx.racine, au_mois, &l, &ancienne, &nouvelle, qui)? {
+            suivies.push(match ligne_qui_suit(ctx.lu.catalogues()?, au_mois, &l, &ancienne, &nouvelle, qui)? {
                 Some(suivie) => suivie,
                 None => l,
             });
@@ -1062,17 +1062,17 @@ impl Brouillon {
 /// rubrique `ancienne` (`LigneDonnee::neuve`) portant ses seuls jours, sans quantite (rangee comme toute ligne,
 /// `ligne::ranger`) ; sinon `None`, et `l` reste telle qu'elle est. Une rubrique `nouvelle` qui ne compte pas de jours ne
 /// prend pas une ligne qui en a : `None`.
-fn ligne_qui_suit(racine: &std::path::Path, mois: socle::mois::Mois, l: &LignePaie, ancienne: &droit::catalogue::CodeDeRubrique, nouvelle: &droit::catalogue::CodeDeRubrique, qui: &str) -> R<Option<LignePaie>> {
+fn ligne_qui_suit(catalogues: &droit::catalogue::Catalogues, mois: socle::mois::Mois, l: &LignePaie, ancienne: &droit::catalogue::CodeDeRubrique, nouvelle: &droit::catalogue::CodeDeRubrique, qui: &str) -> R<Option<LignePaie>> {
     if l.rubrique() != ancienne {
         return Ok(None);
     }
-    let Some(donnee) = l.donnee(&droit::catalogue::regle_de(racine, l.rubrique())?) else { return Ok(None) };
+    let Some(donnee) = l.donnee(&catalogues.regles().de(l.rubrique())) else { return Ok(None) };
     let jour = donnee.jour(mois);
     let sans_quantite = |x: &Option<Vec<crate::ligne::DateDeLigne>>| x.iter().flatten().map(|d| d.portant(None)).collect::<Vec<_>>();
     let (dates, planning) = (sans_quantite(&donnee.dates), sans_quantite(&donnee.planning));
     // La ligne neuve de la rubrique `code`, avec ces jours ; `None` : sa forme ne compte pas de jours, et il y en a.
     let neuve_avec_les_jours = |code: &droit::catalogue::CodeDeRubrique| -> R<Option<LigneDonnee>> {
-        let mut x = LigneDonnee::neuve(&droit::catalogue::rubrique_a_saisir(racine, code, &jour)?)?;
+        let mut x = LigneDonnee::neuve(&catalogues.rubrique_a_saisir(code, &jour)?)?;
         match (x.dates.is_some(), x.planning.is_some()) {
             (true, true) => (x.dates, x.planning) = (Some(dates.clone()), Some(planning.clone())),
             (true, false) if planning.is_empty() => x.dates = Some(dates.clone()),
@@ -1082,11 +1082,11 @@ fn ligne_qui_suit(racine: &std::path::Path, mois: socle::mois::Mois, l: &LignePa
         Ok(Some(x))
     };
     let Some(telle_qu_elle_s_ouvre) = neuve_avec_les_jours(ancienne)? else { return Ok(None) };
-    if crate::ligne::ranger(racine, mois, vec![telle_qu_elle_s_ouvre], qui)?.first() != Some(l) {
+    if crate::ligne::ranger(catalogues, mois, vec![telle_qu_elle_s_ouvre], qui)?.first() != Some(l) {
         return Ok(None);
     }
     let Some(suivie) = neuve_avec_les_jours(nouvelle)? else { return Ok(None) };
-    Ok(crate::ligne::ranger(racine, mois, vec![suivie], qui)?.into_iter().next())
+    Ok(crate::ligne::ranger(catalogues, mois, vec![suivie], qui)?.into_iter().next())
 }
 
 /// LE DERNIER CONTRAT DU SALARIE `s`, d'ici ou repris d'un ancien logiciel (l'historique du salarie est d'un seul
@@ -1094,9 +1094,9 @@ fn ligne_qui_suit(racine: &std::path::Path, mois: socle::mois::Mois, l: &LignePa
 /// egal, celui du fichier du mois le plus tard, puis du rang le plus haut dans ce fichier (le dernier ecrit). `None` sans
 /// aucun contrat. C'est la seule lecture de ce qu'une carte qui nomme son salarie en prend : son metier (`metier_de`),
 /// son niveau (`niveau_de`) et la rubrique de ses lignes de travail (`rubriques_du_contrat`).
-pub fn dernier_contrat(racine: &std::path::Path, s: &IdSalarie, sauf: Option<&crate::stock::Objet>) -> R<Option<crate::stock::Objet>> {
+pub fn dernier_contrat(stock: &crate::stock::Stock, s: &IdSalarie, sauf: Option<&crate::stock::Objet>) -> R<Option<crate::stock::Objet>> {
     let mut dernier: Option<((Jour, socle::mois::Mois, crate::stock::PlaceEcrite), crate::stock::Objet)> = None;
-    for o in crate::stock::objets(racine)? {
+    for o in stock.objets() {
         let c = o.carte();
         if c.salarie.as_ref() != Some(s) || o.est_non_actif() {
             continue;
@@ -1138,10 +1138,10 @@ pub fn niveau_de(o: &crate::stock::Objet) -> Option<droit::minima::CleDeGrille> 
 /// LES RUBRIQUES DES LIGNES DU CONTRAT `o` (`dernier_contrat`), sur chacun des mois que sa saisie touche
 /// (`stock::Objet::mois_saisis`, chacun tel que sa vue le montre), chacune une fois, dans l'ordre ou elles viennent ;
 /// celles de ses lignes de travail se reconnaissent au catalogue (`proposees::de_la_premiere_ligne`).
-pub fn rubriques_du_contrat(o: &crate::stock::Objet) -> R<Vec<droit::catalogue::CodeDeRubrique>> {
+pub fn rubriques_du_contrat(o: &crate::stock::Objet, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>) -> R<Vec<droit::catalogue::CodeDeRubrique>> {
     let mut codes: Vec<droit::catalogue::CodeDeRubrique> = Vec::new();
     for m in o.mois_saisis() {
-        let Some(v) = o.vue(m)? else { continue };
+        let Some(v) = o.vue(m, catalogues)? else { continue };
         for l in v.lignes.iter().flatten() {
             if !codes.contains(l.rubrique()) {
                 codes.push(l.rubrique().clone());
@@ -1341,6 +1341,29 @@ changements! {
 #[serde(transparent)]
 pub struct Changements(Vec<Changement<LigneDonnee, String, String, String>>);
 
+/// LES METIERS DE LA COMPAGNIE, ceux qu'une carte choisit (Configuration › Métiers) : lus la premiere fois qu'une carte en
+/// choisit un autre que le sien (`Changements::appliquer`), et une fois seulement.
+pub struct MetiersDeLaCompagnie<'a> {
+    lire: Box<dyn Fn() -> R<Vec<droit::emplois::CodeEmploi>> + 'a>,
+    lus: std::sync::OnceLock<Vec<droit::emplois::CodeEmploi>>,
+}
+
+impl<'a> MetiersDeLaCompagnie<'a> {
+    /// Ceux que `lire` rend.
+    pub fn par(lire: impl Fn() -> R<Vec<droit::emplois::CodeEmploi>> + 'a) -> Self {
+        MetiersDeLaCompagnie { lire: Box::new(lire), lus: std::sync::OnceLock::new() }
+    }
+
+    /// `m` est-il un metier de la compagnie ?
+    pub fn contient(&self, m: &droit::emplois::CodeEmploi) -> R<bool> {
+        if let Some(l) = self.lus.get() {
+            return Ok(l.contains(m));
+        }
+        let l = (self.lire)()?;
+        Ok(self.lus.get_or_init(|| l).contains(m))
+    }
+}
+
 impl Changements {
     /// Aucun changement : la charge de « Modifier l'engagement » telle que sa carte s'ouvre, avant qu'une case change.
     pub fn aucun() -> Changements {
@@ -1348,12 +1371,12 @@ impl Changements {
     }
 
     /// LES JOURS DONT CES CHANGEMENTS DISENT LES HEURES, du mois ou a venir, dans celles de leurs lignes qui disent leurs
-    /// heures (`ligne::FormeSaisie::UnitesEtHeures`, sa rubrique lue au catalogue de la compagnie, `racine`, au jour de
-    /// la ligne sur une carte de `mois`, comme `ligne::ranger`) : une autre ligne (un cachet) ne lit pas les heures d'un
-    /// jour. Celles d'un jour d'un mois suivant celui ou la carte vit ne s'ecrivent pas (`ligne::UnitesEtHeures::tenue`) :
-    /// la reponse qui ecrit la carte le dit (`ligne::heures_qui_ne_s_ecrivent_pas`). Une ligne qui ne dit pas sa
-    /// rubrique n'en dit aucune : `appliquer` la refuse.
-    pub fn jours_aux_heures(&self, racine: &std::path::Path, mois: socle::mois::Mois) -> R<Vec<Jour>> {
+    /// heures (`ligne::FormeSaisie::UnitesEtHeures`, sa rubrique lue au catalogue de la compagnie, `catalogues`, au jour
+    /// de la ligne sur une carte de `mois`, comme `ligne::ranger`) : une autre ligne (un cachet) ne lit pas les heures
+    /// d'un jour. Celles d'un jour d'un mois suivant celui ou la carte vit ne s'ecrivent pas
+    /// (`ligne::UnitesEtHeures::tenue`) : la reponse qui ecrit la carte le dit (`ligne::heures_qui_ne_s_ecrivent_pas`).
+    /// Une ligne qui ne dit pas sa rubrique n'en dit aucune : `appliquer` la refuse.
+    pub fn jours_aux_heures(&self, catalogues: &droit::catalogue::Catalogues, mois: socle::mois::Mois) -> R<Vec<Jour>> {
         let lignes = self
             .0
             .iter()
@@ -1366,7 +1389,7 @@ impl Changements {
         for l in lignes {
             let dits: Vec<Jour> = l.dates.iter().flatten().chain(l.planning.iter().flatten()).filter(|d| d.heures().is_some()).map(crate::DateDeLigne::jour).collect();
             let Some(code) = l.rubrique.as_ref().filter(|_| !dits.is_empty()) else { continue };
-            let r = droit::catalogue::rubrique_a_saisir(racine, code, &l.jour(mois))?;
+            let r = catalogues.rubrique_a_saisir(code, &l.jour(mois))?;
             if crate::ligne::FormeSaisie::de(&r)? == Some(crate::ligne::FormeSaisie::UnitesEtHeures) {
                 jours.extend(dits);
             }
@@ -1405,26 +1428,27 @@ impl Changements {
     ///
     /// `ecrit` : l'engagement dont `b` est la carte de `mois` (`None` : une carte neuve) ; ce qu'il ecrit des autres mois
     /// juge sa rupture (`la_fin_que_le_motif_ecrit`, `stock::refuser_une_rupture_avant_des_jours_joues`).
+    #[allow(clippy::too_many_arguments)]
     pub fn appliquer(
         self,
         ctx: &droit::contexte::Contexte,
         mois: socle::mois::Mois,
         ecrit: Option<&crate::stock::Objet>,
         b: &mut Brouillon,
-        metiers: &[droit::emplois::CodeEmploi],
+        metiers: &MetiersDeLaCompagnie,
         qui: impl Fn(&Brouillon) -> String,
     ) -> R<()> {
         let avant = b.en_carte();
         let debut = self.debut_une_fois_changee(&avant);
         let mut changements = self.0;
-        if !changements.iter().any(|ch| matches!(ch, Changement::Lignes(_))) && crate::stock::mois_des_jours(&ctx.racine, mois, debut, avant.lignes())? != mois {
+        let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+        if !changements.iter().any(|ch| matches!(ch, Changement::Lignes(_))) && stock.mois_des_jours(mois, debut, avant.lignes()) != mois {
             if let Some(l) = &avant.lignes {
-                let regles = droit::catalogue::Regles::lire(&ctx.racine)?;
+                let regles = ctx.lu.regles()?;
                 changements.push(Changement::Lignes(Some(l.iter().filter_map(|x| x.donnee(&regles.de(x.rubrique()))).collect())));
             }
         }
-        let racine = &ctx.racine;
-        let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger_a_leur_mois(racine, mois, debut, l, q);
+        let ranger = |l: Vec<LigneDonnee>, q: &str| ctx.lu.catalogues().and_then(|c| crate::ligne::ranger_a_leur_mois(c, &stock, mois, debut, l, q));
         Changements(changements).appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
     }
 
@@ -1444,29 +1468,31 @@ impl Changements {
     /// engagement valide a sa place dans ce mois (`routes::mois::mois_designe`), ses heures et sa quantite telles que
     /// l'enregistrement les tiendra ; une carte que ses jours feraient passer dans un mois suivant n'y a pas de jours
     /// joues, et s'y dit a completer, sans fermer le calcul des autres.
+    #[allow(clippy::too_many_arguments)]
     pub fn appliquer_sur_l_ecran(
         self,
         ctx: &droit::contexte::Contexte,
         mois: socle::mois::Mois,
         ecrit: Option<&crate::stock::Objet>,
         b: &mut Brouillon,
-        metiers: &[droit::emplois::CodeEmploi],
+        metiers: &MetiersDeLaCompagnie,
         qui: impl Fn(&Brouillon) -> String,
     ) -> R<()> {
-        let racine = &ctx.racine;
         let debut = self.debut_une_fois_changee(&b.en_carte());
-        let ranger = |l: Vec<LigneDonnee>, q: &str| crate::ligne::ranger_sur_l_ecran(racine, mois, debut, l, q);
+        let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+        let ranger = |l: Vec<LigneDonnee>, q: &str| ctx.lu.catalogues().and_then(|c| crate::ligne::ranger_sur_l_ecran(c, &stock, mois, debut, l, q));
         self.appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
     }
 
     /// `appliquer`, ses lignes rangees par `ranger` (les lignes donnees, le salarie que le refus nomme).
+    #[allow(clippy::too_many_arguments)]
     fn appliquer_par(
         self,
         ctx: &droit::contexte::Contexte,
         mois: socle::mois::Mois,
         ecrit: Option<&crate::stock::Objet>,
         b: &mut Brouillon,
-        metiers: &[droit::emplois::CodeEmploi],
+        metiers: &MetiersDeLaCompagnie,
         qui: impl Fn(&Brouillon) -> String,
         ranger: &dyn Fn(Vec<LigneDonnee>, &str) -> R<Vec<LignePaie>>,
     ) -> R<()> {
@@ -1479,7 +1505,7 @@ impl Changements {
         for ch in self.0 {
             let q = qui(&essai);
             if let Changement::Metier(Some(m)) = &ch {
-                if avant.metier.as_ref() != Some(m) && !metiers.contains(m) {
+                if avant.metier.as_ref() != Some(m) && !metiers.contient(m)? {
                     return Err(droit::fiche::CaseARemplir::page(droit::fiche::OuRemplir::Metiers).refus(
                         socle::echec::Classe::Refuse,
                         format!("{} : le métier {} n'est pas dans les métiers de la compagnie : ajoutez-le d'abord. Rien n'est écrit.", q, m),
@@ -1644,10 +1670,10 @@ fn niveau_parmi_les_choix(ctx: &droit::contexte::Contexte, mois: socle::mois::Mo
     let salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
     // Le metier de la carte tel que l'engagement l'a choisi (`Carte::metier_lu`), sinon celui que nomme le code declare
     // de la fiche.
-    let metier = match (c.metier_lu(&ctx.racine)?, &salarie) {
+    let metier = match (c.metier_lu(&ctx.lu)?, &salarie) {
         (Some(m), _) => Some(m),
         (None, Some(s)) => match droit::fiche::Lue::dite(&s.champs.code_emploi_ft) {
-            Some(code) => droit::emplois::CodeEmploi::du_code_declare(code)?.map(|m| m.metier(&ctx.racine)).transpose()?,
+            Some(code) => droit::emplois::CodeEmploi::du_code_declare(code)?.map(|m| m.metier(&ctx.lu)).transpose()?,
             None => None,
         },
         (None, None) => None,

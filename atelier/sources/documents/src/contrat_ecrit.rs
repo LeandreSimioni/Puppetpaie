@@ -182,7 +182,7 @@ impl Organisme {
     }
 }
 
-/// Les organismes de la compagnie : ses versements et ses adhesions (`Contexte::organismes`), et la partie normative
+/// Les organismes de la compagnie : ses versements et ses adhesions (`mur::organismes`), et la partie normative
 /// livree (`organismes-base.json`), qui porte les adresses et les organismes que la branche designe.
 struct Organismes {
     compagnie: droit::organismes::Organismes,
@@ -191,7 +191,7 @@ struct Organismes {
 
 impl Organismes {
     fn lire(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise) -> R<Organismes> {
-        Ok(Organismes { compagnie: ctx.organismes()?, idcc: ent.idcc.clone() })
+        Ok(Organismes { compagnie: mur::organismes(ctx)?, idcc: ent.idcc.clone() })
     }
 
     /// L'organisme de ce siret : son nom, et l'adresse que la donnee livree lui donne.

@@ -39,7 +39,7 @@ lieu à une régularisation progressive telle que prévue au II. de l'article R.
 
 ## Où le moteur s'en sert
 
-`logiciel/donnees/baremes/2026.json` (T1/T2, CEG, CET : les notes `_source` citent Audiens « Paramètres 2026 »,
+`logiciel/donnees/bareme.json` (T1/T2, CEG, CET : les notes `_source` citent Audiens « Paramètres 2026 »,
 `atelier/reference/sources/audiens-parametres-2026/`, et la
 fiche « taux et répartition ») ; `paie/src/norme.rs` ou équivalent (`cotisation_cet_patronale`).
 

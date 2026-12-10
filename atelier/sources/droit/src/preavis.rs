@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use socle::fichiers::{forme_en_cache, repr, CheminRelatif, FormeGardee};
+use socle::fichiers::{repr, CheminRelatif};
 
 /// Les codes livres du signalement de fin de contrat, sous `donnees/`.
 pub const FCTU: CheminRelatif = CheminRelatif::du_moteur("fctu-base.json");
@@ -156,10 +156,10 @@ pub struct NotificationRupture {
     pub motifs: Vec<crate::natures::MotifDeRupture>,
 }
 
-/// `fctu-base.json`, lu par sa forme, partage tel que le cache le garde : il se lit sans se recopier.
+/// `fctu-base.json`, rangé dans le programme, lu par sa forme une fois par processus, partage sans se recopier.
 pub fn base() -> R<std::sync::Arc<BaseFctu>> {
-    static CACHE: std::sync::OnceLock<FormeGardee<BaseFctu>> = std::sync::OnceLock::new();
-    forme_en_cache(&CACHE, &FCTU, "Les codes du signalement de fin de contrat livrés avec le logiciel ne se lisent pas : le signaler au développeur.", Ok)
+    static CACHE: std::sync::OnceLock<std::sync::Arc<BaseFctu>> = std::sync::OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/fctu-base.json"), "Les codes du signalement de fin de contrat livrés avec le logiciel ne se lisent pas : le signaler au développeur.", Ok)
 }
 
 /// La date de notification de la rupture (S21.G00.62.003) est-elle obligatoire pour ce motif de rupture ? La liste

@@ -78,7 +78,7 @@ contenu, chaque tableau en colonnes ; la deuxième, une ligne par article dont l
 
 **Où le moteur s'en sert** : chaque `source` d'une donnée livrée qui cite une convention (`minima-conventionnels.json`,
 `clauses-conventionnelles-base.json`, `rubriques-base.json`, `prevoyance-conventionnelle-base.json`,
-`organismes-base.json`, `baremes/<an>.json`), que la route `convention` ouvre à l'article cité, le passage surligné.
+`organismes-base.json`, `bareme.json`), que la route `convention` ouvre à l'article cité, le passage surligné.
 
 ## Comment les refaire
 

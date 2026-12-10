@@ -1143,9 +1143,12 @@ fn cout_lu(b: &import::bulletin_lu::BulletinLu) -> Option<CoutDUnePaie> {
 /// aucune telle ligne : zero ; une telle ligne sans montant : aucun, il ne se dit pas.
 fn salaire_d_enseignement(inst: &Path, b: &import::bulletin_lu::BulletinLu) -> R<Option<Montant>> {
     let mut total = Montant::ZERO;
+    // La page des droits n'a pas de compagnie : le catalogue livre, a la racine de l'installation, ne refuse que la ligne
+    // qui le lit.
+    let catalogues = mur::catalogues(inst);
     for l in &b.lignes {
         let Some(code) = &l.rubrique else { continue };
-        if droit::catalogue::rubrique(inst, code, &b.periode.fin())?.compte_pour != droit::catalogue::ComptePour::OuvertureDesDroits {
+        if catalogues.clone()?.rubrique(code, &b.periode.fin())?.compte_pour != droit::catalogue::ComptePour::OuvertureDesDroits {
             continue;
         }
         match l.montant {
@@ -1268,7 +1271,7 @@ const ACCEPTEES: &str = "Déposez des bulletins de paie, des AEM ou des certific
 pub(crate) fn est_une_image(chemin: &Path) -> R<bool> {
     use std::io::Read;
     let mut tete = [0u8; 8];
-    let lus = std::fs::File::open(chemin)
+    let lus = socle::fichiers::ouvrir(chemin)
         .and_then(|mut f| f.read(&mut tete))
         .map_err(|e| socle::echec::du_disque(chemin, &e).reclasser(Classe::Disque))?;
     let tete = &tete[..lus];
@@ -1294,7 +1297,7 @@ fn premier_jour_qui_compte(inst: &Path, c: &ChargeDroitsDesPieces, derniere: Opt
     match (c.anniversaire, derniere) {
         (Some(a), _) => Ok(Some(droit::allocation::fin_qui_a_ouvert(a)?.apres(Duree::jours(1))?)),
         (None, Some(fin)) => {
-            let constantes = Constantes::lire(inst, &aujourdhui)?;
+            let constantes = Constantes::de(&*mur::catalogues(inst)?, &aujourdhui)?;
             let periodes: Vec<droit::cumul::PeriodeIndemnisee> = c.periodes.iter().flatten().filter_map(|p| p.indemnisee().ok()).collect();
             Ok(Some(droit::cumul::fenetre_des_droits(&constantes, fin, Duree::jours(0), &periodes, false)?.0.debut()))
         }
@@ -1736,7 +1739,7 @@ fn pris_sur_image(inst: &Path, b: &import::bulletin_lu::BulletinLu) -> R<Result<
     if !b.entreprise.employeur.siret.as_ref().is_some_and(droit::fiche::Siret::cle_juste) || b.entreprise.faute_siret.is_some() {
         return Ok(Err("le Siret de l'employeur ne se lit pas".into()));
     }
-    Ok(Ok((nir, import::bulletin_lu::ce_qu_une_image_dit(b, inst)?)))
+    Ok(Ok((nir, import::bulletin_lu::ce_qu_une_image_dit(b, mur::catalogues(inst).as_deref().map_err(Clone::clone))?)))
 }
 
 /// LA PAIE D'UNE PAGE LUE SUR UNE IMAGE, telle qu'elle compte : le contrat qu'elle atteste tel qu'il se lit (`ligne` :
@@ -2408,7 +2411,7 @@ fn lire_le_dossier(
                 // bulletins, comme a l'import (`importation::bulletins`) ; ses autres pages se lisent ensuite.
                 let mut pages_certificats = std::collections::HashSet::new();
                 let mut certificats_lus = 0usize;
-                let octets = std::fs::read(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
+                let octets = socle::fichiers::octets(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
                 let (certificats, aem, aer) = match (import::certificat_lu::lire(&f.disque), import::aem_lu::lire(&f.disque), import::aem_lu::lire_aer(&octets)) {
                     (Ok(c), Ok(a), Ok(r)) => (c, a, r),
                     (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) => {
@@ -2743,6 +2746,7 @@ fn lire_le_dossier(
     }
     // Les bulletins, comptes avec leurs freres (le meme salarie, le meme logiciel, une periode qui finit le meme mois),
     // comme a l'import (`importation::bulletins::compter`).
+    let catalogues = mur::catalogues(inst);
     for (i, (nom, page, copie, b, nir)) in bulletins.iter().enumerate() {
         let freres: Vec<&import::bulletin_lu::BulletinLu> = bulletins
             .iter()
@@ -2751,7 +2755,7 @@ fn lire_le_dossier(
             .filter(|(_, x)| (&x.3.numero, x.3.periode) != (&b.numero, b.periode))
             .map(|(_, x)| &x.3)
             .collect();
-        let compte = import::bulletin_lu::compteurs(b, &freres, inst).and_then(|c| contrat_du_bulletin(b, *page, &c, &None, copie));
+        let compte = import::bulletin_lu::compteurs(b, &freres, catalogues.as_deref().map_err(Clone::clone)).and_then(|c| contrat_du_bulletin(b, *page, &c, &None, copie));
         let ligne = match compte {
             Ok((_, ligne)) => ligne,
             Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
@@ -2870,11 +2874,12 @@ fn minimum_du_bulletin(
             non_comparees.push(n);
         }
     };
-    // Les lignes de salaire, chacune au prix d'une unite qu'elle imprime, et l'unite de sa rubrique.
-    let mut lignes: Vec<(engagement::minima::LigneImprimee, droit::catalogue::Unite)> = Vec::new();
+    // Les lignes de salaire, chacune au prix d'une unite qu'elle imprime (et son unite).
+    let mut lignes: Vec<engagement::minima::LigneImprimee> = Vec::new();
+    let catalogues = mur::catalogues(inst);
     for l in b.lignes.iter().filter(|l| l.soumis) {
         let Some(code) = &l.rubrique else { continue };
-        let r = droit::catalogue::rubrique(inst, code, &jour)?;
+        let r = catalogues.clone()?.rubrique(code, &jour)?;
         if r.declaree_en().is_none() {
             continue;
         }
@@ -2888,7 +2893,7 @@ fn minimum_du_bulletin(
             _ => Err(Manque::TauxNonImprime),
         };
         match paye {
-            Ok(paye) => lignes.push((engagement::minima::LigneImprimee { regle: r.regle(), paye }, r.unite)),
+            Ok(paye) => lignes.push(engagement::minima::LigneImprimee { regle: r.regle(), paye, unite: r.unite }),
             Err(m) => manque(Some(r.regle()), m),
         }
     }
@@ -2900,7 +2905,7 @@ fn minimum_du_bulletin(
         return Ok(());
     };
     let Some((metier, _)) = (match &emploi {
-        Some(e) => droit::emplois::par_intitule(e, crate::importation::bulletins::compare)?,
+        Some(e) => droit::emplois::par_intitule(e)?,
         None => None,
     }) else {
         manque(None, Manque::EmploiNonReconnu);
@@ -2918,7 +2923,7 @@ fn minimum_du_bulletin(
         }
         for l in x.lignes.iter().filter(|l| l.soumis) {
             let Some(code) = &l.rubrique else { continue };
-            if !engagement::minima::est_une_representation(&droit::catalogue::rubrique(inst, code, &x.periode.fin())?.regle())? {
+            if !engagement::minima::est_une_representation(&catalogues.clone()?.rubrique(code, &x.periode.fin())?.regle())? {
                 continue;
             }
             representations = match (representations, l.quantite.clone().map(|q| q.cachets())) {
@@ -2927,15 +2932,14 @@ fn minimum_du_bulletin(
             };
         }
     }
-    let lues: Vec<engagement::minima::LigneImprimee> = lignes.iter().map(|(l, _)| l.clone()).collect();
-    let dit = engagement::minima::minimum_d_une_piece(&idcc, &metier, jour, representations, &lues)?;
+    let dit = engagement::minima::minimum_d_une_piece(&*catalogues.clone()?, &idcc, &metier, jour, representations, &lignes)?;
     for (rubrique, m) in dit.manques {
         manque(rubrique, m);
     }
     // Un fichier de plusieurs bulletins dit la page de la paie.
     let plusieurs = bulletins.iter().filter(|x| x.0 == *nom).count() > 1;
     for s in dit.comparees.into_iter().filter(engagement::minima::MinimumDUneLigne::sous) {
-        let unite = match lignes.iter().find(|(l, _)| l.regle == s.regle).map(|(_, u)| *u) {
+        let unite = match lignes.iter().find(|l| l.regle == s.regle).map(|l| l.unite) {
             Some(droit::catalogue::Unite::Cachet) => "le cachet",
             Some(droit::catalogue::Unite::Heure) => "l'heure",
             Some(droit::catalogue::Unite::Jour) => "la journée",
@@ -3789,7 +3793,7 @@ struct ReponseDite {
 /// LA REPONSE SANS CALCUL (aucune piece ne porte de personne, ou les pieces en portent plusieurs et aucune n'est
 /// choisie) : ce qu'il y a a faire, et le seuil, que dit le moteur (`droit::cumul::Constantes`).
 fn reponse_sans_calcul(inst: &Path, personnes: usize, au_illisible: bool) -> R<ReponseDite> {
-    let seuil = Constantes::lire(inst, &droit::contexte::aujourdhui()?)?.seuil_heures;
+    let seuil = Constantes::de(&*mur::catalogues(inst)?, &droit::contexte::aujourdhui()?)?.seuil_heures;
     let heures = match personnes {
         _ if au_illisible => "« Calculer au » ne se lit pas : saisissez-la de nouveau, ou videz-la.".to_string(),
         0 | 1 => "Déposez vos bulletins ou remplissez vos paies pour connaître vos droits au chômage et leur montant.".to_string(),
@@ -4712,9 +4716,9 @@ fn droits_des_pieces(inst: &Path, ecartees: Ecartees) -> R<DroitsDesPieces> {
     Ok(DroitsDesPieces { phrase, ecran })
 }
 
-/// Le plafond de la Securite sociale de l'annee `an`, tel que le bareme livre le porte.
+/// Le plafond de la Securite sociale de l'annee `an`, tel que le bareme livre le porte a son 1er janvier.
 fn pss(an: Annee) -> R<droit::plafond::Pss> {
-    match droit::contexte::socle_livre_lu(an)?.and_then(|p| p.plafond_securite_sociale) {
+    match droit::contexte::socle_livre_au(&an.premier_jour())?.ok().and_then(|p| p.plafond_securite_sociale.clone()) {
         Some(x) => Ok(droit::plafond::Pss::en_euros_entiers(x.mensuel, x.horaire)),
         None => Err(socle::refus!("le plafond de la Sécurité sociale de {} manque", an)),
     }
@@ -4770,7 +4774,8 @@ fn plafond_le_plus_bas(fin: Jour, artiste: bool) -> Result<Montant, PlafondIncon
 fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>, nom: Option<String>, ecartees: &Ecartees) -> R<CalculDesDroits> {
     let c = &ecartees.lue;
     let aujourdhui = c.jour_du_calcul()?;
-    let constantes = Constantes::lire(inst, &aujourdhui)?;
+    let catalogues = mur::catalogues(inst)?;
+    let constantes = Constantes::de(&catalogues, &aujourdhui)?;
     let t = droit::allocation::allocation()?;
     let naissance = nir.and_then(|nir| attestees.iter().filter(|a| a.nir == *nir).find_map(|a| a.naissance));
     let mut notes = Vec::new();
@@ -4845,7 +4850,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // par le meme compte que les paies.
     let periodes: Vec<droit::cumul::PeriodeIndemnisee> = c.periodes.iter().flatten().filter_map(|p| p.indemnisee().ok()).collect();
     let maternite = maternite_dite(ecartees, &lignes, &periodes)?;
-    let aff = droit::allocation::affiliation_des_droits(inst, &constantes, r, &lignes, &periodes, &cle, c.anniversaire, c.au, naissance)?;
+    let aff = droit::allocation::affiliation_des_droits(&catalogues, &constantes, r, &lignes, &periodes, &cle, c.anniversaire, c.au, naissance)?;
     let fin = aff.position.periode.fin();
     let atteintes = aff.manque.est_nul();
     // Ce qu'il y a a faire sur une paie qui finit avant la periode ne la ferait pas compter : sa piece ne le dit pas,
@@ -4890,7 +4895,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // CE QUI MANQUE, compte a partir d'aujourd'hui quand cette fin est passee : un contrat de plus finira au plus tot
     // aujourd'hui. Le meme compte (`droit::allocation::affiliation`), a une autre fin, la meme readmission.
     let a_partir = match aujourdhui > fin && !atteintes {
-        true => droit::allocation::affiliation(inst, &constantes, r, &lignes, &periodes, &cle, aujourdhui, aff.precedente, naissance)?,
+        true => droit::allocation::affiliation(&catalogues, &constantes, r, &lignes, &periodes, &cle, aujourdhui, aff.precedente, naissance)?,
         false => aff.clone(),
     };
     // Ce que compte chaque periode de la charge, sous sa rangee, dans la periode de la reponse : les periodes completes
@@ -4910,7 +4915,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     // periode en sort (`droit::allocation::butoir`, la periode allongee comme a cette fin).
     let anniversaire = c.anniversaire.filter(|da| *da >= aujourdhui);
     let butoir = match (atteintes, anniversaire) {
-        (false, None) => droit::allocation::butoir(inst, &constantes, r, &lignes, &periodes, &cle, naissance, &a_partir)?,
+        (false, None) => droit::allocation::butoir(&catalogues, &constantes, r, &lignes, &periodes, &cle, naissance, &a_partir)?,
         (true, _) | (false, Some(_)) => None,
     };
     let (lignes_du_compte, notes_du_compte) = crate::archives::comptes_de_la_position(&aff)?;
@@ -4920,7 +4925,7 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
     }
     // Pourquoi ce jour, replie dans le detail : la paie qui sort des 12 mois, et ce qui manquera ensuite.
     if let Some(b) = &butoir {
-        let veille = droit::allocation::affiliation(inst, &constantes, r, &lignes, &periodes, &cle, b.jour, a_partir.precedente, naissance)?;
+        let veille = droit::allocation::affiliation(&catalogues, &constantes, r, &lignes, &periodes, &cle, b.jour, a_partir.precedente, naissance)?;
         notes.push(pourquoi_le_butoir(b, &veille));
     }
     // Les paies que la fenetre compte : celles de la position retenue.
@@ -5394,7 +5399,7 @@ fn estimer(
     }
     let du_salaire: Vec<&&PaieComptee> = paies.iter().filter(|x| !x.d_enseignement() && x.brut.is_some()).collect();
     let annee = fin.annee();
-    let pss_annuel = match droit::contexte::socle_livre_lu(annee)?.and_then(|s| s.plafond_securite_sociale) {
+    let pss_annuel = match droit::contexte::socle_livre_au(&annee.premier_jour())?.ok().and_then(|s| s.plafond_securite_sociale.clone()) {
         Some(x) => x.annuel,
         None => return Ok(Err(format!("le plafond de la Sécurité sociale de {} manque", annee))),
     };
@@ -5829,12 +5834,6 @@ fn manque_dit(m: &ManqueDeLAnnee, fin: Jour) -> String {
     }
 }
 
-/// LE PLAFOND DE LA SECURITE SOCIALE QU'UNE ANNEE `an` PREND A L'ANNEE `de` (`droit::annee_de_chomage::plafond_mensuel_livre`),
-/// en une phrase.
-fn plafond_repris_dit(an: Annee, de: Annee) -> String {
-    format!("Le plafond de la Sécurité sociale de {} manque : le plafond du cumul prend celui de {}.", an, de)
-}
-
 /// CE QUE LA DATE ANNIVERSAIRE DITE FAIT AU DEBUT DE L'ANNEE ET A SON DELAI D'ATTENTE (`droit::annee_de_chomage`) ; rien
 /// sans date anniversaire, ni quand le delai ne se compte pas (`manque_dit` le dit).
 fn delai_dit(t: &Allocation, o: &OuvertureDesDroits, a: &droit::annee_de_chomage::AnneeDeChomage) -> Option<String> {
@@ -6012,10 +6011,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         _ => None,
     };
     let jours_environ = !des_lignes.is_empty();
-    let smic = match droit::contexte::socle_livre_lu(fin.annee())? {
-        Some(p) => droit::contexte::smic_en_vigueur(&p.smic_horaire, &fin)?.map(|(_, v)| v),
-        None => None,
-    };
+    let smic = droit::contexte::socle_livre_au(&fin)?.ok().and_then(|p| droit::contexte::smic_en_vigueur(&p.smic_horaire, &fin)).map(|(_, v)| v);
     let o = OuvertureDesDroits {
         annexe,
         allocation: e.retenue,
@@ -6264,7 +6260,6 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
                     dit.push(phrase);
                 }
             }
-            precisions.extend(cm.plafonds_repris.iter().map(|(an, de)| plafond_repris_dit(*an, *de)));
             // Le plafond du cumul (art. 30) : les mois ou il ramene le chomage, ou qu'il ne joue pas.
             let plafonnes: Vec<String> = cm.mois.iter().filter(|m| matches!(m.cumul, PlafondDuCumul::Plafonne(_))).map(|m| m.mois.libelle(socle::mois::Graphie::Accentuee)).collect();
             let un_plafond = cm.mois.iter().find_map(|m| match m.cumul {
@@ -6495,8 +6490,8 @@ fn cout_du_travail(
     ks.dedup();
     let ici = ks.iter().position(|k| *k == Coefficient::UN).ok_or_else(|| socle::fichiers::absent("le point de vos bulletins"))?;
     // Le plafond de la Securite sociale de chaque annee, lu une fois.
-    let lus: std::cell::RefCell<BTreeMap<Annee, Option<(Annee, Montant)>>> = std::cell::RefCell::new(BTreeMap::new());
-    let pmss = |an: Annee| -> R<Option<(Annee, Montant)>> {
+    let lus: std::cell::RefCell<BTreeMap<Annee, Option<Montant>>> = std::cell::RefCell::new(BTreeMap::new());
+    let pmss = |an: Annee| -> R<Option<Montant>> {
         if let Some(x) = lus.borrow().get(&an) {
             return Ok(*x);
         }

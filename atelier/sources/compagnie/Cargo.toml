@@ -21,6 +21,7 @@ atelier = ["envois/atelier"]
 socle = { path = "../socle" }
 droit = { path = "../droit" }
 engagement = { path = "../engagement" }
+mur = { path = "../mur" }
 # Les états de ce qu'une DSN a porté.
 declarations = { path = "../declarations" }
 # La sorte d'une piece produite (le nom des fichiers d'amorcage).

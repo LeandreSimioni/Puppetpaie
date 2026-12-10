@@ -6,7 +6,7 @@ JORFTEXT000000310494 : la base range un texte non codifié sous son JORFTEXT). `
 les pièces, `articles-20261010.md` le texte.
 
 - art. 1 et 2 : les taux des artistes (cotisations, FNAL, versement transport) à 70 % du régime général. Le moteur les
-  porte « cuits » dans les taux du barème (`logiciel/donnees/baremes/2026.json`, `_statuts`) et le facteur AT/MP 0,70 ;
+  porte « cuits » dans les taux du barème (`logiciel/donnees/bareme.json`, `_statuts`) et le facteur AT/MP 0,70 ;
   la cotisation du régime local d'Alsace-Moselle de l'artiste aussi, 0,91 = 1,3 × 70 % (`regime_local_alsace_moselle`
   du corps des barèmes 2025 et 2026, avec la page des taux réduits de l'Urssaf : `../urssaf-taux-reduits-artistes/`).
   L'art. 1 (`articles-20261110.md`) fonde aussi, avec le BOSS § 220 et la page Urssaf de la réduction générale, la

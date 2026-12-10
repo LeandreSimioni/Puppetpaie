@@ -6,7 +6,9 @@
 //! (`PUPPETPAIE_AUJOURDHUI`) ; l'horodatage d'un fichier partiel de DPAE est la minute de l'horloge, a l'heure de Paris.
 
 use droit::fiche::{Lue as _, Nic};
+use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use std::collections::{BTreeSet, HashMap};
+use std::ops::ControlFlow::Break;
 use std::path::{Path, PathBuf};
 
 use compagnie::preuve::Preuve;
@@ -369,6 +371,14 @@ pub(crate) struct Suivi {
     couleur: &'static str,
 }
 
+impl Suivi {
+    /// LE SUIVI D'UNE COMPAGNIE QUI NE S'OUVRE PAS (`Classe::ValeurARedire`) : rien n'est tranche, sa ligne dit pourquoi.
+    pub(crate) fn ne_s_ouvre_pas(e: &Echec) -> Suivi {
+        let couleur = socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::AFaire);
+        Suivi { fini: false, passe: false, refuse: false, a_dire: ADire::default(), phrase: socle::phrase!("La compagnie ne s'ouvre pas : {}", e.phrase), couleur }
+    }
+}
+
 /// La reponse de `bilan-repetition` : ou en est le test (`etats::Repetition`), et ce que son releve a a dire.
 #[derive(Debug, Serialize)]
 pub(crate) struct BilanDuTest {
@@ -382,9 +392,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     match porte.route {
         Route::DepotApercu => en_json(depot_apercu(ctx, charge.lire()?)?),
-        Route::Deposer => en_json(deposer(ctx, charge.lire()?, charge.mot_de_passe())?),
-        Route::SuivreDepot => en_json(suivre_depot(ctx, charge.lire()?)?),
-        Route::BilanRepetition => en_json(bilan_repetition(ctx, charge.lire()?)?),
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
 }
@@ -582,17 +589,17 @@ fn embauche_dpae(p: &Paie, spectacle: bool) -> Embauche {
 /// La DPAE, due AVANT le premier jour travaille : tout le mois `le_mois`, ou les embauches `selection` (le salarie et le
 /// numero du contrat de l'engagement) dans un fichier horodate a cote du complet. La phrase rendue dit combien
 /// d'embauches elle declare ; la demande de taux de PAS part avec son depot (`depot_acte::deposer_dpae`).
-pub(crate) fn dpae(ctx: &Contexte, le_mois: Mois, selection: Option<&[EmbaucheDesignee]>) -> R<Dpae> {
+pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, selection: Option<&[EmbaucheDesignee]>) -> R<Dpae> {
     let mois = le_mois.to_string();
 
     // Les engagements valides du mois (rien ne part d'un engagement en saisie), vus comme des embauches, sans relire leur
     // paie.
     let journal = envois::journal::lu(&ctx.racine)?;
-    let data = engagement::etats::validees_du_mois(ctx, le_mois, &journal.departs)?.map(|(d, _)| d)
+    let data = engagement::etats::saisie_des_valides(ctx, le_mois, &journal.departs)?
         .ok_or_else(|| erreur(Classe::FichierAbsent, format!("Aucune saisie pour {}.", mois)))?;
     let paies: Vec<Paie> = {
-        let engs = engagement::engagements_de_la_saisie(ctx, &data)?;
-        engs.iter().map(|e| engagement::embauche(ctx, e)).collect::<Result<_, _>>()?
+        let engs = engagement::engagements_de_la_saisie(ctx, compagnie, &data)?;
+        engs.iter().map(|e| engagement::embauche(ctx, compagnie, e)).collect::<Result<_, _>>()?
     };
     let etiq = le_mois.etiquette();
     // Elle s'ecrit dans les sorties du mois, par leur porte (en vrac, ou dans l'archive de l'exercice d'une annee close).
@@ -604,7 +611,7 @@ pub(crate) fn dpae(ctx: &Contexte, le_mois: Mois, selection: Option<&[EmbaucheDe
 
     // LES DPAE A FAIRE DU MOIS (`Moteur::embauches_a_declarer`, la seule liste) : une embauche deja partie en DPAE
     // reelle, ou un contrat en cours depuis un mois precedent (sa DPAE part avec son premier mois), n'y est pas.
-    let a_faire: BTreeSet<(IdSalarie, NumeroContrat)> = crate::etapes::Moteur::nouveau(ctx)
+    let a_faire: BTreeSet<(IdSalarie, NumeroContrat)> = crate::etapes::Moteur::nouveau(ctx, compagnie)
         .embauches_a_declarer(Some(le_mois))?
         .into_iter()
         .map(|e| (e.salarie, e.numero))
@@ -686,7 +693,7 @@ pub(crate) fn dpae(ctx: &Contexte, le_mois: Mois, selection: Option<&[EmbaucheDe
         let partiel = !marque.is_empty() || compagnie::pieces_ecrites::partie_le(&ctx.racine, &complet)?.is_some();
         let candidats = if !partiel { vec![complet].into_iter().filter(|c| c.is_file()).collect() } else { fichiers_partiels(&sortie, &etiq)? };
         for x in candidats {
-            let contenu = std::fs::read(&x).map_err(|e| socle::echec::du_disque(&x, &e).reclasser(Classe::Disque))?;
+            let contenu = socle::fichiers::octets(&x).map_err(|e| socle::echec::du_disque(&x, &e).reclasser(Classe::Disque))?;
             if declarations::dpae::meme_declaration(&latin1(&contenu), &voulu) {
                 pareils.push(x);
             }
@@ -741,7 +748,7 @@ pub(crate) fn dpae(ctx: &Contexte, le_mois: Mois, selection: Option<&[EmbaucheDe
     })?;
     // Elle se note au journal des pieces ecrites une fois rangee.
     if let Some(cible) = ecrite {
-        compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&cible), None, None, None)?;
+        compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&cible), None, None, None, None)?;
     }
     Ok(rendue)
 }
@@ -828,8 +835,9 @@ pub struct DitALEcriture {
 /// a corriger. La DPAE du mois (`quoi` : dpae, `mois`, `engagements`) : celle de ces embauches, ou de celles qui restent
 /// a declarer (`dpae`, meme reprise) ; une fois partie, il n'en reste aucune a declarer, et c'est celle qui est partie
 /// (`partie`), jamais refaite (regle 4). `fichier` : un signalement ecrit, resolu ici (`resoudre`). Le chemin rendu est
-/// resolu : ce qui suit le lit tel quel.
-pub fn designee(ctx: &Contexte, d: &Designation) -> R<(PathBuf, DitALEcriture)> {
+/// resolu : ce qui suit le lit tel quel. `pour` : la DSN de son depot, qui fabrique d'abord les bulletins du mois
+/// qui manquent, ou de son apercu, qui n'en fabrique aucun (`depart::DsnPour`).
+pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designation, pour: crate::gestes::depart::DsnPour) -> R<(PathBuf, DitALEcriture)> {
     // Un signalement se nomme par son fichier, la declaration du mois par son mois : les deux ne designent pas la meme.
     let (le_mois, fichier) = (d.mois, d.fichier.as_deref().filter(|f| !f.as_os_str().is_empty()));
     let Some(le_mois) = le_mois else {
@@ -851,12 +859,12 @@ pub fn designee(ctx: &Contexte, d: &Designation) -> R<(PathBuf, DitALEcriture)> 
         // partie. Une DSN refusee au bilan n'est pas partie (regle 5).
         let nic = d.nic();
         let e = compagnie::etat_dsn::du_mois(ctx, le_mois, nic)?;
-        if e.deposee() && !e.refusee() && !crate::etapes::Moteur::nouveau(ctx).etat_remplacement(le_mois, nic)?.a_envoyer {
+        if e.deposee() && !e.refusee() && !crate::etapes::Moteur::nouveau(ctx, compagnie).etat_remplacement(le_mois, nic)?.a_envoyer {
             if let Some(c) = partie(ctx, d, le_mois)? {
                 return Ok((c, DitALEcriture::default()));
             }
         }
-        let dsn = crate::gestes::depart::fabriquer_dsn(ctx, le_mois, "interface")?;
+        let dsn = crate::gestes::depart::fabriquer_dsn(ctx, compagnie, le_mois, "interface", pour)?;
         let deposee = match &d.etablissement {
             Some(n) => dsn.fichiers.iter().find(|(f, _)| f.file_name().is_some_and(|x| x.to_string_lossy().contains(&format!("_{}", n)))),
             None => dsn.fichiers.first(),
@@ -867,7 +875,7 @@ pub fn designee(ctx: &Contexte, d: &Designation) -> R<(PathBuf, DitALEcriture)> 
         return Ok((chemin.clone(), DitALEcriture { phrase: None, avertissements, informations }));
     }
     // Ce qui reste a declarer s'ecrit, et un manque refuse ; quand rien ne reste, c'est la DPAE partie.
-    match dpae(ctx, le_mois, d.engagements.as_deref())? {
+    match dpae(ctx, compagnie, le_mois, d.engagements.as_deref())? {
         Dpae::Ecrite(w) => Ok((w.chemin, DitALEcriture { phrase: Some(w.phrase), ..Default::default() })),
         Dpae::Rien(phrase) => partie(ctx, d, le_mois)?.map(|c| (c, DitALEcriture::default())).ok_or_else(|| refus(phrase)),
     }
@@ -902,8 +910,12 @@ fn partie(ctx: &Contexte, d: &Designation, mois: Mois) -> R<Option<PathBuf>> {
 /// corps du POST, il n'est ni journalise ni renvoye. `contournement` : le motif ECRIT d'un depot reel sans
 /// repetition. `forcer` : l'annule-et-remplace voulu, apres l'avertissement que la page affiche sur
 /// `DsnDejaDeposee` -- jamais par defaut.
-fn deposer(ctx: &Contexte, c: ChargeDeposer, motdepasse: Option<&socle::secret::Secret>) -> R<Deposee> {
-    let ChargeDeposer { quoi, mois, etablissement, engagements, fichier, mode, forcer, contournement } = c;
+///
+/// Le depot poste sa lettre (`depot_acte::deposer_dsn`, `deposer_dpae`), le fichier designe dans la meme marche ; la
+/// phrase se fait apres son recu, dans la marche de sa suite, ou apres ses retours (`deposee`).
+pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Rendu> {
+    let ChargeDeposer { quoi, mois, etablissement, engagements, fichier, mode, forcer, contournement } = charge.lire()?;
+    let motdepasse = charge.mot_de_passe();
     // Un depot que la charge ne demande pas reel est un test (la charge, ci-dessus : « absents, ils ne sont pas demandes »).
     let mode = match mode {
         Some(m) => m,
@@ -911,57 +923,117 @@ fn deposer(ctx: &Contexte, c: ChargeDeposer, motdepasse: Option<&socle::secret::
     };
     let forcer = forcer == Some(true);
     let d = Designation { quoi, mois, etablissement, engagements, fichier };
-    let (fichier, _) = designee(ctx, &d)?;
+    let designer = |ctx: &Contexte| Ok(designee(ctx, &variables_de_la_compagnie(&ctx.lu), &d, crate::gestes::depart::DsnPour::Depot)?.0);
     let preuve = Preuve::du_mot_de_passe(motdepasse.cloned());
     // Le motif ecrit d'un reel sans test ; aucun motif, aucun contournement (`depot_acte::exiger_repetition`).
     let contournement: String = contournement.iter().map(|c| c.trim()).collect();
     let contournement = contournement.as_str();
-    let mut fait = match quoi {
-        Quoi::Dsn => depot_acte::deposer_dsn(ctx, &fichier, mode, Some(&preuve), "interface", forcer, contournement)?,
-        Quoi::Dpae => depot_acte::deposer_dpae(ctx, &fichier, mode, Some(&preuve), "interface", false, contournement)?,
-    };
-    // LA PHRASE DU DEPOT : ou en est son test, ou ce qu'ont dit les retours du reel s'ils sont deja la (le simulateur repond
-    // dans le geste) ; puis ses suites.
-    let tranche = if mode == Mode::Test {
-        let b = bilan_du_fichier(ctx, quoi, &fichier)?;
-        socle::phrase!("{} {}", b.titre, b.phrase)
-    } else if fait.ligne.nombre_de_retours() > 0 {
-        suivre_depot(ctx, ChargeSuivre { quoi, flux: fait.flux.clone(), mois: Some(fait.mois) })?.phrase
-    } else {
-        match quoi {
+    // La phrase du depot se fait dans la marche de sa suite, sur la compagnie de l'escalier.
+    let suite = match quoi {
+        Quoi::Dsn => depot_acte::deposer_dsn(escalier, designer, mode, Some(&preuve), "interface", releve_retours::EnvironnementNetEntreprises::Production, forcer, contournement, |ctx, fichier, fait| {
+            deposee(ctx.ok(), quoi, fichier, mode, fait?)
+        }),
+        Quoi::Dpae => depot_acte::deposer_dpae(escalier, designer, mode, Some(&preuve), "interface", contournement, |ctx, fichier, fait| deposee(ctx.ok(), quoi, fichier, mode, fait)),
+    }?;
+    // Une compagnie qui ne se rouvre pas pour ranger les retours ne fait pas refuser le depot parti : il se dit.
+    en_json(escalier.puis_la_boite(suite, |e, parti| Ok(parti.dit(Some(Err(e)))))?)
+}
+
+/// UN DEPOT PARTI, que sa phrase attend (`deposee`).
+struct Parti {
+    quoi: Quoi,
+    mode: Mode,
+    fait: depot_acte::DepotFait,
+}
+
+/// LA PHRASE DU DEPOT : ou en est son test, ou ce qu'ont dit les retours du reel s'il en a deja (ceux de la derniere
+/// journee, releves en deux temps : l'aller, puis `retours_du_depot`) ; puis ses suites. Sans la compagnie (`None` : elle ne s'est pas
+/// rouverte apres le depot, et ses suites le disent), seules ses suites se lisent. CE QUI EST PARTI SE DIT TOUJOURS : un
+/// bilan ou des retours qui ne se lisent pas ne font pas refuser le depot parti, ils se disent a sa suite.
+fn deposee(ctx: Option<&Contexte>, quoi: Quoi, fichier: &Path, mode: Mode, fait: depot_acte::DepotFait) -> R<std::ops::ControlFlow<Deposee, crate::guichet::ApresLaBoite<Parti, R<releve_retours::ALaBoite>, fn(&Contexte, Parti, Option<crate::gestes::releve::RelevePosee>) -> R<Deposee>>>> {
+    let parti = Parti { quoi, mode, fait };
+    match ctx {
+        Some(ctx) if mode == Mode::Test => Ok(Break(parti.dit(Some(bilan_du_fichier(ctx, quoi, fichier).map(|b| socle::phrase!("{} {}", b.titre, b.phrase)))))),
+        Some(ctx) if parti.fait.ligne.nombre_de_retours() > 0 => match boite_du_depot(ctx, quoi, parti.fait.flux.clone()) {
+            Ok(boite) => crate::guichet::avant_la_boite(ctx, |_| Ok((parti, boite)), retours_du_depot as _),
+            Err(e) => Ok(Break(parti.dit(Some(Err(e))))),
+        },
+        Some(_) | None => Ok(Break(parti.dit(None))),
+    }
+}
+
+/// LES RETOURS DU DEPOT, ranges (`a_dire_du_releve`) puis juges (`juger`), dans la marche de `ctx`.
+fn retours_du_depot(ctx: &Contexte, parti: Parti, range: Option<crate::gestes::releve::RelevePosee>) -> R<Deposee> {
+    let a_dire = a_dire_du_releve(ctx, range, "suivre-depot");
+    let lu = juger(ctx, ChargeSuivre { quoi: parti.quoi, flux: parti.fait.flux.clone(), mois: Some(parti.fait.mois) }, a_dire).map(|s| s.phrase);
+    Ok(parti.dit(Some(lu)))
+}
+
+impl Parti {
+    /// Ce que le depot dit : ce qui s'en lit (`lu`, rien : il est parti), ou ce qui l'a empeche, puis ses suites.
+    fn dit(self, lu: Option<R<Phrase>>) -> Deposee {
+        let Parti { quoi, mode, mut fait } = self;
+        let parti = match quoi {
             Quoi::Dpae => Phrase::fixe("La DPAE est partie."),
             Quoi::Dsn => Phrase::fixe("La DSN est partie."),
+        };
+        let tranche = match lu {
+            None => parti,
+            Some(Ok(p)) => p,
+            Some(Err(e)) => socle::phrase!("{} Ses retours ne se lisent pas : {}", parti, e.phrase),
+        };
+        let phrase = socle::phrase!("{}{}", tranche, fait.suites.iter().map(|s| format!(" {}", s)).collect::<String>());
+        // Ce qui suit la DSN reelle (les documents des salaries) se lit dans le cadre du mois (`etat-du-mois`, `ou_en_est`).
+        etats::poser_les_pastilles(&mut fait.ligne);
+        poser_les_pastilles(&mut fait.deja);
+        // PARTI EN FOND, le depot reel se suit depuis le bandeau, comme la page le suit apres l'avoir attendu (`suivre-depot`).
+        if mode == Mode::Reel {
+            crate::envois_en_fond::a_suivre(ChargeSuivre { quoi, flux: fait.flux.clone(), mois: Some(fait.mois) });
         }
-    };
-    let phrase = socle::phrase!("{}{}", tranche, fait.suites.iter().map(|s| format!(" {}", s)).collect::<String>());
-    // Ce qui suit la DSN reelle (les documents des salaries) se lit dans le cadre du mois (`etat-du-mois`, `ou_en_est`).
-    etats::poser_les_pastilles(&mut fait.ligne);
-    poser_les_pastilles(&mut fait.deja);
-    // PARTI EN FOND, le depot reel se suit depuis le bandeau, comme la page le suit apres l'avoir attendu (`suivre-depot`).
-    if mode == Mode::Reel {
-        crate::envois_en_fond::a_suivre(ChargeSuivre { quoi, flux: fait.flux.clone(), mois: Some(fait.mois) });
+        Deposee { phrase, fait }
     }
-    Ok(Deposee { phrase, fait })
 }
 
 // ------------------------------------------------------------------ suivre-depot
 
-/// `suivre_le_depot` : juste apres un depot REEL, relever ses retours et dire s'il est tranche. Une LECTURE. Fini quand
-/// chaque embauche du depot est passee ou refusee (DPAE), quand le bilan du mois est la (DSN), ou quand rien n'est parti
-/// (aucune ligne du journal pour ce flux, ni DSN du mois deposee) : il n'y a rien a attendre.
-pub(crate) fn suivre_depot(ctx: &Contexte, c: ChargeSuivre) -> R<Suivi> {
+/// LA ROUTE `suivre-depot`, en escalier (`suivre_depot`).
+pub(crate) fn suivre_depot_route(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Rendu> {
+    en_json(suivre_depot(escalier, charge.lire()?)?)
+}
+
+/// CE QU'ON VA CHERCHER A LA BOITE apres un depot (`gestes::releve::a_la_boite`) : les retours de la derniere journee,
+/// du canal de `quoi` (par son flux, pour une DPAE qui le dit) ; ce qui empeche de le lire se dit au rangement.
+fn boite_du_depot(ctx: &Contexte, quoi: Quoi, flux: Option<envois::retours::IdDeFlux>) -> R<Option<R<releve_retours::ALaBoite>>> {
+    let plage = releve_retours::PlageDuReleve::derniere_journee()?;
+    let production = releve_retours::EnvironnementNetEntreprises::Production;
+    let boite = match quoi {
+        Quoi::Dpae => crate::gestes::releve::a_la_boite(ctx, plage, false, production, releve_retours::CanalDesRetours::Dpae, flux),
+        Quoi::Dsn => crate::gestes::releve::a_la_boite(ctx, plage, false, production, releve_retours::CanalDesRetours::Dsn, None),
+    };
+    Ok(boite.transpose())
+}
+
+/// CE QUE LA RELEVE A A DIRE (`gestes::releve::rangee`), dans la marche de l'appelant : ce qu'elle laisse a faire, ou ce
+/// qui l'a arretee (au nom de `route`).
+fn a_dire_du_releve(ctx: &Contexte, range: Option<crate::gestes::releve::RelevePosee>, route: &str) -> ADire {
+    match crate::gestes::releve::rangee(ctx, range) {
+        Ok((_, dit)) => dit,
+        Err(e) => crate::gestes::suites::a_dire_du_releve_arrete(&ctx.racine, route, e),
+    }
+}
+
+/// `suivre_le_depot` : juste apres un depot REEL, relever ses retours (`boite_du_depot`, en deux temps :
+/// `Escalier::par_la_boite`) et dire s'il est tranche (`juger`). Rien ne part.
+pub(crate) fn suivre_depot(escalier: &crate::guichet::Escalier, c: ChargeSuivre) -> R<Suivi> {
+    escalier.par_la_boite(|ctx| Ok((c.clone(), boite_du_depot(ctx, c.quoi, c.flux.clone())?)), |ctx, c, range| juger(ctx, c, a_dire_du_releve(ctx, range, "suivre-depot")))
+}
+
+/// LE DEPOT JUGE sur ce que ce dossier sait, retours ranges : fini quand chaque embauche du depot est passee ou refusee
+/// (DPAE), quand le bilan du mois est la (DSN), ou quand rien n'est parti (aucune ligne du journal pour ce flux, ni DSN
+/// du mois deposee) : il n'y a rien a attendre. `a_dire` : ce que le rangement a dit.
+fn juger(ctx: &Contexte, c: ChargeSuivre, a_dire: ADire) -> R<Suivi> {
     let ChargeSuivre { quoi, flux, mois } = c;
     let dpae = quoi == Quoi::Dpae;
-    let plage = releve_retours::PlageDuReleve::derniere_journee()?;
-    let releve = if dpae {
-        crate::gestes::releve::relever_retours_dpae(ctx, plage, false, flux.as_ref())
-    } else {
-        crate::gestes::releve::relever_retours(ctx, plage, false, releve_retours::EnvironnementNetEntreprises::Production, None, envois::releve_retours::CanalDesRetours::Dsn)
-    };
-    let a_dire = match releve {
-        Ok((_, dit)) => dit,
-        Err(e) => crate::gestes::suites::a_dire_du_releve_arrete(&ctx.racine, "suivre-depot", e),
-    };
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
     // La ligne du journal du depot que le flux nomme ; sans flux, aucune.
     let du_flux = |q: documents::Acte| flux.as_ref().and_then(|f| lignes.iter().rev().find(|l| l.acte() == q && l.flux() == Some(f)));
@@ -1021,31 +1093,32 @@ pub(crate) fn suivre_depot(ctx: &Contexte, c: ChargeSuivre) -> R<Suivi> {
 
 // ------------------------------------------------------------------ bilan-repetition
 
-/// `bilan_de_la_repetition` : ou en est le test de CE fichier -- et, s'il attend son compte rendu, aller le
-/// chercher maintenant. Une LECTURE : rien ne part. Rend `etats::Repetition`, et ce que le releve a a dire
-/// (`a_dire` : ce qui n'a pas pu se faire, le test reste ce qu'il est et on le redira au passage suivant ; ce qu'un
-/// retour laisse a faire).
-fn bilan_repetition(ctx: &Contexte, d: Designation) -> R<BilanDuTest> {
-    let fichier = fichier_du_test(ctx, &d)?;
-    let mut repetition = bilan_du_fichier(ctx, d.quoi, &fichier)?;
-    let mut a_dire = ADire::default();
-    if repetition.etat == etats::EtatDuTest::EnTest {
-        let plage = releve_retours::PlageDuReleve::derniere_journee()?;
-        let releve = match d.quoi {
-            Quoi::Dpae => {
-                let flux = repetition.flux_conforme();
-                crate::gestes::releve::relever_retours_dpae(ctx, plage, false, flux.as_ref())
+/// LA ROUTE `bilan-repetition` : ou en est le test de CE fichier -- et, s'il attend son compte rendu, aller le chercher
+/// maintenant (`boite_du_depot`, en deux temps : `Escalier::par_la_boite`), puis le relire. Rien ne part. Rend
+/// `etats::Repetition`, et ce que le releve a a dire (`a_dire` : ce qui n'a pas pu se faire, le test reste ce qu'il est
+/// et on le redira au passage suivant ; ce qu'un retour laisse a faire).
+pub(crate) fn bilan_repetition_route(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Rendu> {
+    let d: Designation = charge.lire()?;
+    let relu = |ctx: &Contexte| -> R<Repetition> { bilan_du_fichier(ctx, d.quoi, &fichier_du_test(ctx, &d)?) };
+    let (mut repetition, a_dire) = escalier.par_la_boite(
+        |ctx| {
+            let repetition = relu(ctx)?;
+            let boite = match repetition.etat {
+                etats::EtatDuTest::EnTest => boite_du_depot(ctx, d.quoi, repetition.flux_conforme())?,
+                _ => None,
+            };
+            Ok((repetition, boite))
+        },
+        |ctx, repetition, range| match repetition.etat {
+            etats::EtatDuTest::EnTest => {
+                let a_dire = a_dire_du_releve(ctx, range, "bilan-repetition");
+                Ok((relu(ctx)?, a_dire))
             }
-            Quoi::Dsn => crate::gestes::releve::relever_retours(ctx, plage, false, releve_retours::EnvironnementNetEntreprises::Production, None, envois::releve_retours::CanalDesRetours::Dsn),
-        };
-        a_dire = match releve {
-            Ok((_, dit)) => dit,
-            Err(e) => crate::gestes::suites::a_dire_du_releve_arrete(&ctx.racine, "bilan-repetition", e),
-        };
-        repetition = bilan_du_fichier(ctx, d.quoi, &fichier)?;
-    }
+            _ => Ok((repetition, ADire::default())),
+        },
+    )?;
     pastilles_du_test(&mut repetition);
-    Ok(BilanDuTest { repetition, a_dire })
+    en_json(BilanDuTest { repetition, a_dire })
 }
 
 // ------------------------------------------------------------------ les chemins
@@ -1115,7 +1188,7 @@ pub(crate) fn lire_octets(chemin: &Path) -> R<Vec<u8>> {
     if chemin.as_os_str().as_encoded_bytes().contains(&0) {
         return Err(erreur(Classe::Illisible, "embedded null byte"));
     }
-    std::fs::read(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))
+    socle::fichiers::octets(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))
 }
 
 /// UNE EMBAUCHE QUE LE FICHIER DPAE DECLARE : le salarie (`?` s'il n'est pas de la configuration), son nom, son contrat
@@ -1159,12 +1232,12 @@ pub(crate) fn apercu_depot_dpae(ctx: &Contexte, fichier: &Path) -> R<ApercuDpae>
     let contenu = lire_octets(&chemin)?;
     let texte: String = contenu.iter().map(|&b| b as char).collect();
     let enrs = declarations::dpae::relire(&texte)?;
-    let m = crate::etapes::Moteur::nouveau(ctx);
-    let lignes_journal = m.lignes()?;
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let lignes_journal = journal.lignes;
     let faites = etats::embauches_par_depot(&lignes_journal);
     // LE NUMERO DU CONTRAT DE CHAQUE EMBAUCHE : celui de l'engagement valide du salarie qui commence ce jour-la. C'est lui
     // qui relie la DPAE, partie ou refusee, a son engagement.
-    let departs = m.departs()?;
+    let departs = journal.departs;
     let mut numeros: HashMap<(IdSalarie, Option<Jour>), NumeroContrat> = HashMap::new();
     // La nature de chaque embauche, par son nom court (« CDDU ») : le fichier ne dit que CDD, CDI ou CTT (Format 120).
     let mut natures: HashMap<(IdSalarie, Option<Jour>), String> = HashMap::new();
@@ -1269,7 +1342,8 @@ pub(crate) fn apercu_depot_dpae(ctx: &Contexte, fichier: &Path) -> R<ApercuDpae>
 /// `depot-apercu` : la declaration designee, ecrite ou reprise (`designee`), et ce qu'elle declare, avec ce que son
 /// ecriture a dit (ce que deux engagements disent pareil se dit une fois) ; les encarts de la boite et sa phrase.
 fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
-    let (fichier, dit) = designee(ctx, &d)?;
+    let compagnie = &variables_de_la_compagnie(&ctx.lu);
+    let (fichier, dit) = designee(ctx, compagnie, &d, crate::gestes::depart::DsnPour::Apercu)?;
     let une_fois = |l: Vec<crate::mois::AvisVu>| {
         let mut vus: Vec<crate::mois::AvisVu> = Vec::new();
         l.into_iter().filter(|x| if vus.contains(x) { false } else { vus.push(x.clone()); true }).collect::<Vec<_>>()
@@ -1278,7 +1352,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
     let ecrite = dit.phrase;
     let mut a = match d.quoi {
         Quoi::Dsn => {
-            let mut a = crate::apercu_dsn::apercu_depot_dsn(ctx, &fichier)?;
+            let mut a = crate::apercu_dsn::apercu_depot_dsn(ctx, compagnie, &fichier)?;
             poser_les_pastilles(&mut a.deja_depose);
             pastilles_du_test(&mut a.repetition);
             // Une DSN se dit par sa nature, son mois et ses salaries quand rien d'autre n'est a dire.
@@ -1352,6 +1426,6 @@ fn fichier_du_test(ctx: &Contexte, d: &Designation) -> R<PathBuf> {
 fn bilan_du_fichier(ctx: &Contexte, quoi: Quoi, chemin: &Path) -> R<Repetition> {
     let empreinte = empreinte_du_fichier(chemin)?;
     let nom = NomDeFichier::du(chemin)?;
-    let lignes = crate::etapes::Moteur::nouveau(ctx).lignes()?;
+    let lignes = envois::journal::lu(&ctx.racine)?.lignes;
     Ok(etats::repetition(&lignes, quoi.acte(), &empreinte, &nom))
 }

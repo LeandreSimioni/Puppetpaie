@@ -287,9 +287,9 @@ pub fn former(fiche: &droit::fiche::ChampsSalarie, cle: &IdSalarie, pris: &mut P
 /// LES NUMEROS DE CONTRAT QUE LE MOTEUR A FORMES (`a_la_validation`, `numero_pour`), un par salarie pour qui il l'a
 /// forme : chacun porte les initiales et le matricule que sa fiche avait alors (`former`). Le matricule d'un salarie qui
 /// en a un est engage : le numero le dit, et il ne se recalcule pas (regle 4).
-pub fn formes(racine: &std::path::Path) -> R<HashMap<IdSalarie, NumeroContrat>> {
+pub fn formes(stock: &stock::Stock) -> R<HashMap<IdSalarie, NumeroContrat>> {
     let mut out = HashMap::new();
-    for o in stock::objets(racine)? {
+    for o in stock.objets() {
         if let (Some(p), Some(n)) = (&o.brut.numero_pour, &o.carte().numero) {
             out.entry(p.salarie.clone()).or_insert_with(|| n.clone());
         }
@@ -315,7 +315,7 @@ fn derniers_pris_sauf(ctx: &Contexte, annee: Annee, sauf: Option<stock::PlaceEcr
             pris.derniers.insert(cle, numero.clone());
         }
     };
-    for o in stock::objets(&ctx.racine)? {
+    for o in stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
         if sauf == Some(o.place) {
             continue;
         }
@@ -337,7 +337,7 @@ fn derniers_pris_sauf(ctx: &Contexte, annee: Annee, sauf: Option<stock::PlaceEcr
 /// LE PLUS HAUT NUMERO DE BULLETIN `N/AAAA` DE `annee` QU'UN BULLETIN IMPORTE IMPRIME (aucun sans aucun) : la suite des
 /// bulletins de l'annee continue apres lui, et deux bulletins de la meme annee ne portent jamais le meme numero. Un
 /// numero d'une autre forme n'est pas un numero de cette suite : il ne se lit pas comme tel.
-pub fn dernier_bulletin_importe(racine: &std::path::Path, annee: Annee) -> R<Option<NumeroDeBulletin>> {
+pub fn dernier_bulletin_importe(lu: &droit::contexte::LuDeLaCompagnie, annee: Annee) -> R<Option<NumeroDeBulletin>> {
     let de_l_annee = |t: Option<&str>| -> Option<NumeroDeBulletin> {
         let n = match NumeroDeBulletin::lire(t?.trim()) {
             Ok(n) => n,
@@ -346,7 +346,7 @@ pub fn dernier_bulletin_importe(racine: &std::path::Path, annee: Annee) -> R<Opt
         (n.annee() == annee).then_some(n)
     };
     let mut haut = None;
-    for i in crate::importe::tous(racine)? {
+    for i in crate::importe::tous(lu)? {
         let du_contrat = de_l_annee(i.contrat().and_then(|c| c.numero_bulletin.as_deref()));
         let des_paies = i.paies().values().filter_map(|p| de_l_annee(p.bulletin.as_ref().and_then(|b| b.numero.as_deref()))).max();
         haut = haut.into_iter().chain(du_contrat).chain(des_paies).max();
@@ -378,8 +378,8 @@ fn porte_par_un_envoi(o: &Objet, cle: &IdSalarie, n: &NumeroContrat, departs: &D
 /// ni l'autre ne remplace en silence celui qu'on a dit.
 pub(crate) fn porteur(ctx: &Contexte, place: Option<stock::PlaceEcrite>, carte: &crate::saisie::Carte, n: &NumeroContrat) -> R<Option<Objet>> {
     let Some(salarie) = carte.salarie.as_ref() else { return Ok(None) };
-    let continue_ = crate::importe::continue_par(&ctx.racine, carte)?.map(|i| i.objet().place);
-    Ok(stock::objets(&ctx.racine)?.into_iter().find(|x| {
+    let continue_ = crate::importe::continue_par(&ctx.lu, carte)?.map(|i| i.objet().place);
+    Ok(stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets().into_iter().find(|x| {
         Some(x.place) != place
             && x.carte().salarie.as_ref() == Some(salarie)
             && continue_ != Some(x.place)

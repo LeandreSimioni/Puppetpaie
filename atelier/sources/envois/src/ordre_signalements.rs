@@ -36,9 +36,7 @@ use droit::nature_declaration::NatureDeLaDeclaration;
 use socle::mode::Mode;
 use droit::natures::NumeroDOrdre;
 use socle::echec::{erreur, Classe};
-use crate::branchement::Branchement;
-use crate::releve_retours::{self, Client};
-use crate::suites::Suites;
+use crate::releve_retours;
 use socle::echec::Echec;
 use socle::mois::Mois;
 use socle::paris::Moment;
@@ -76,7 +74,7 @@ fn siren(ent: &droit::fiche::ChampsEntreprise) -> Result<Siren, Echec> {
 pub fn dernier_ordre_des_bilans(racine: &Path, siren: &Siren) -> Result<Option<(NumeroDOrdre, Option<IdDeFlux>)>, Echec> {
     let mut dernier: Option<(NumeroDOrdre, Option<IdDeFlux>)> = None;
     for (nom, p) in bilans_archives(racine)? {
-        let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
+        let octets = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
         let Some(flux) = crate::releve_retours::flux_de_l_archive(&nom) else { continue };
         let flux = Some(flux).filter(|f| *f != "sansflux").and_then(IdDeFlux::lu);
         for d in crate::retours::declarations_du_bilan(&octets)? {
@@ -145,45 +143,22 @@ pub fn depuis_le_mois(mois: Mois) -> Result<Moment, Echec> {
     Ok(premier.max(depuis_trois_mois()?))
 }
 
-/// LA PLATE-FORME RELEVEE avant d'ecrire un ordre, signalement ou essai de mensuelle : la releve des BILANS (nature 11,
-/// les seuls retours que l'ordre lit : `dernier_ordre_des_bilans`, `dernier_ordre_des_mensuelles`) publies depuis
-/// `debut` (`depuis_trois_mois`, `depuis_le_mois`), par `releve_retours::relever_retours`, qui archive avant toute
-/// lecture, pour que les bilans archives que l'ordre lit ensuite disent ce qu'elle sait. Les autres retours, et les
-/// retours rates d'une autre nature, attendent le releve de toutes les natures. Ce qui empeche de la lire, en une
-/// phrase ; `None` : elle est lue, ou c'est une compagnie fictive (organismes simulés, aucune plate-forme), qui n'a rien
-/// a dire.
-pub fn relever_la_plateforme(ctx: &Contexte, branchement: Branchement, client: Option<Client>, debut: Moment, suites: &mut Suites) -> Option<String> {
-    if client.is_none() && branchement.joue() {
-        return None;
-    }
-    let fin = socle::temps::secondes();
-    let plage = releve_retours::PlageDuReleve::Bornee { debut, fin, nature: Some(crate::retours::NatureDuRetour::CertificatDeConformite) };
-    match releve_retours::relever_retours(ctx, branchement, plage, false, client, releve_retours::CanalDesRetours::Dsn, suites) {
-        // Seul ce qui empeche de lire la liste des retours ou un bilan se dit ici (`Releve::plateforme_non_lue`) ; le
-        // reste de ce que la releve a a dire est dans les suites (`Suites::dit`).
-        Ok(r) if r.plateforme_non_lue.is_empty() => None,
-        Ok(r) => Some(r.plateforme_non_lue.join("; ")),
-        // La compagnie en lit la phrase ; le detail part chez l'editeur par les suites.
-        Err(e) => {
-            suites.arret(&e);
-            Some(e.phrase)
-        }
-    }
+/// LA PLAGE DES BILANS a chercher avant d'ecrire un ordre, signalement ou essai de mensuelle : les BILANS (nature 11, les
+/// seuls retours que l'ordre lit : `dernier_ordre_des_bilans`, `dernier_ordre_des_mensuelles`) publies depuis `debut`
+/// (`depuis_trois_mois`, `depuis_le_mois`) jusqu'a maintenant, pour que les bilans archives que l'ordre lit ensuite disent
+/// ce que la plate-forme sait. Ils se cherchent comme tout retour (`releve_retours::ALaBoite`) ; les autres natures
+/// attendent le releve de toutes les natures.
+pub fn plage_des_bilans(debut: Moment) -> releve_retours::PlageDuReleve {
+    releve_retours::PlageDuReleve::Bornee { debut, fin: socle::temps::secondes(), nature: Some(crate::retours::NatureDuRetour::CertificatDeConformite) }
 }
 
-/// Le plus grand ordre de signalement connu, la plate-forme faisant foi : la plate-forme relevee
-/// (`relever_la_plateforme`), puis le plus grand de ce que disent les bilans
-/// archives et le journal (reels, `journal::dernier_ordre_des_signalements`, qui refuse une ligne reelle sans son
-/// ordre ; essais). `client` : le client net-entreprises, avec le mot de passe de consultation que `moteur` a pris (un test
-/// le pointe sur un faux serveur) ; `None` : aucun mot de passe, la plate-forme ne se lit pas et cela se dit.
-pub fn dernier_ordre_connu(ctx: &Contexte, branchement: Branchement, client: Option<Client>, suites: &mut Suites) -> Result<OrdreConnu, Echec> {
+/// Le plus grand ordre de signalement connu, la plate-forme faisant foi : ses bilans ranges (ce qui a empeche de la
+/// lire : `pas_lue`), puis le plus grand de ce que disent les bilans archives et le journal (reels,
+/// `journal::dernier_ordre_des_signalements`, qui refuse une ligne reelle sans son ordre ; essais).
+pub fn dernier_ordre_connu(ctx: &Contexte, pas_lue: Option<String>) -> Result<OrdreConnu, Echec> {
     let reels = crate::journal::dernier_ordre_des_signalements(&ctx.racine).map_err(|m| m.reclasser(Classe::Refuse))?;
     let journal = reels.max(dernier_ordre_des_essais(&ctx.racine)?);
     let mut avertissements = Vec::new();
-    let pas_lue = match depuis_trois_mois() {
-        Ok(debut) => relever_la_plateforme(ctx, branchement, client, debut, suites),
-        Err(e) => Some(e.phrase),
-    };
 
     let bilans = dernier_ordre_des_bilans(&ctx.racine, &siren(&ctx.entreprise)?)?;
     let dernier = match &bilans {
@@ -272,21 +247,21 @@ impl MensuellesVues {
 /// L'ordre d'une mensuelle « au cours du mois courant », lu sur la plate-forme. Cahier technique DSN 2026.1, p. 136
 /// (`atelier/reference/norme-dsn/texte/bloc-S20.G00.05.txt`) : le numero d'ordre « permet d'identifier le rang de
 /// constitution d'une declaration au cours du mois courant. Pour une Mensuelle, ce numero est remis a zero a chaque
-/// premier jour de mois civil » ; et B1-208-11 (`dsn::generer`) compare le rang « AAAAMM + ordre » au
+/// premier jour de mois civil » ; et B1-208-11 (`dsn::fabriquer`) compare le rang « AAAAMM + ordre » au
 /// « dernier ordre accepte ». La plate-forme se souvient de tout ce qui est parti sous le SIREN, d'ou qu'il vienne
 /// (l'atelier, un autre poste) ; le journal du dossier ne sait que ce qu'il a envoye.
 ///
 /// Deux lectures, sur les bilans de nature 11 archives dans `retours/` pour ce SIREN et cette base (`essai_reel`) :
 /// - l'ordre de chaque mensuelle (nature 01) recue le mois `constitution`. Le mois de reception du bilan
 ///   (`date_reception`) tient lieu de mois de constitution : la date de constitution est le jour meme ou le fichier
-///   s'ecrit (`dsn::generer`), et un fichier se depose ce jour-la ou plus tard ; la lecture ne peut donc que surestimer
+///   s'ecrit (`dsn::fabriquer`), et un fichier se depose ce jour-la ou plus tard ; la lecture ne peut donc que surestimer
 ///   l'ordre (un fichier ecrit le 31 et depose le 1er compte pour le mois suivant), jamais le sous-estimer, et trop
 ///   grand ne coute rien ;
 /// - le rang que la plate-forme cite dans un refus (« d'ordre 20261021 inferieur (ou egal) au dernier ordre accepte
 ///   20261030 ») : AAAAMM + ordre, exact, quel que soit le jour du bilan.
 ///
 /// Les bilans ne disent que ce qui a ete releve : l'essai d'une mensuelle releve d'abord la plate-forme
-/// (`relever_la_plateforme`), comme un signalement.
+/// (`plage_des_bilans`), comme un signalement.
 ///
 /// `mois` : le mois declare (S20.G00.05.005) dont on cherche une mensuelle acceptee.
 pub fn dernier_ordre_des_mensuelles(racine: &Path, siren: &Siren, base: Mode, constitution: Mois, mois: Mois) -> Result<MensuellesVues, Echec> {
@@ -295,7 +270,7 @@ pub fn dernier_ordre_des_mensuelles(racine: &Path, siren: &Siren, base: Mode, co
     // Avant le premier bilan lu : aucune mensuelle vue.
     let mut vues = MensuellesVues { ordre: None, du_mois_acceptee: false };
     for (_, p) in bilans_archives(racine)? {
-        let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
+        let octets = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
         let Some(bilan) = crate::retours::bilan_si_xml(&octets)? else { continue };
         if bilan.essai_reel != Some(base) {
             continue;

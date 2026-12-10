@@ -8,11 +8,10 @@
 //! `noms_des_conventions` et `controler_fiche`.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use serde::{Deserialize, Serialize};
-use socle::fichiers::{forme_en_cache, repr, CheminRelatif, FormeGardee};
+use socle::fichiers::{repr, CheminRelatif};
 
 /// Le catalogue livre des emplois, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("emplois-base.json");
@@ -255,21 +254,19 @@ impl CodeEmploi {
         &self.0
     }
 
-    /// SON METIER, le seul chemin : celui que la compagnie a cree (`config/metiers-crees.json` sous `racine`), sinon celui
-    /// du catalogue, sinon celui de la nomenclature, qui a tous les codes. Un metier cree qui n'est pas dans les metiers
-    /// de la compagnie se refuse en disant ou le creer. Celui qu'un engagement a choisi se lit par
-    /// `metier_tel_que_choisi`, qui passe par ici quand il ne porte pas sa ligne.
-    pub fn metier(&self, racine: &Path) -> R<Metier> {
+    /// SON METIER, le seul chemin : celui que la compagnie a cree (ses metiers crees, que `lu` porte), sinon celui du
+    /// catalogue, sinon celui de la nomenclature, qui a tous les codes. Un metier cree qui n'est pas dans les metiers de
+    /// la compagnie se refuse en disant ou le creer ; des metiers crees qui ne se lisent pas ne refusent qu'un code cree.
+    /// Celui qu'un engagement a choisi se lit par `metier_tel_que_choisi`, qui passe par ici quand il ne porte pas sa
+    /// ligne.
+    pub fn metier(&self, lu: &crate::contexte::LuDeLaCompagnie) -> R<Metier> {
         if self.numero_cree().is_none() {
             return self.du_catalogue_ou_de_la_nomenclature();
         }
-        let crees = metiers_crees(racine)?;
-        let Some(m) = crees.iter().find(|m| m.code == *self) else {
+        let Some(m) = lu.metiers_crees()?.iter().find(|m| m.code == *self) else {
             return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Metiers)
                 .refus(socle::echec::Classe::Manque, format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
         };
-        // Le calcul qui lit un metier cree depend de ce qu'il dit : son fichier se note dans l'empreinte de la paie.
-        socle::fichiers::noter_si_besoin(&METIERS_CREES.dans(racine));
         Ok(m.metier())
     }
 
@@ -278,15 +275,21 @@ impl CodeEmploi {
     /// quand elle est celle de ce code ; sinon ce que le code nomme aujourd'hui (`metier`) : un metier du catalogue ou de
     /// la nomenclature, ou un metier cree qu'aucune ligne choisie ne porte encore (une carte ecrite avant qu'elle
     /// s'ecrive, une carte qui vient de le choisir).
-    pub fn metier_tel_que_choisi(&self, choisie: Option<&MetierCree>, racine: &Path) -> R<Metier> {
+    pub fn metier_tel_que_choisi(&self, choisie: Option<&MetierCree>, lu: &crate::contexte::LuDeLaCompagnie) -> R<Metier> {
         match choisie.filter(|m| m.code == *self) {
             Some(m) => Ok(m.metier()),
-            None => self.metier(racine),
+            None => self.metier(lu),
         }
     }
 
     /// Le metier d'un code de la nomenclature ou propre au catalogue : celui du catalogue, sinon celui de la nomenclature.
-    fn du_catalogue_ou_de_la_nomenclature(&self) -> R<Metier> {
+    /// Il ne lit rien de la compagnie : un code qu'elle a cree se lit par `metier`, et se refuse ici comme la-bas quand
+    /// on ne le lui donne pas.
+    pub fn du_catalogue_ou_de_la_nomenclature(&self) -> R<Metier> {
+        if self.numero_cree().is_some() {
+            return Err(crate::fiche::CaseARemplir::page(crate::fiche::OuRemplir::Metiers)
+                .refus(socle::echec::Classe::Manque, format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
+        }
         if let Some((_, f)) = base()?.emplois.iter().find(|(c, _)| c == self) {
             return Ok(Metier::du_catalogue(self, f));
         }
@@ -575,8 +578,18 @@ const CATALOGUE_ILLISIBLE: &str = "Le catalogue des métiers livré avec le logi
 
 /// LA SEULE LECTURE D'`emplois-base.json`.
 pub fn base() -> R<Arc<BaseEmplois>> {
-    static CACHE: OnceLock<FormeGardee<BaseEmplois>> = OnceLock::new();
-    forme_en_cache(&CACHE, &BASE, CATALOGUE_ILLISIBLE, BaseEmplois::tenue)
+    static CACHE: OnceLock<Arc<BaseEmplois>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/emplois-base.json"), CATALOGUE_ILLISIBLE, Ok)
+}
+
+/// Le catalogue livre se tient (`BaseEmplois::tenue`). Rangé dans le programme, il ne change plus apres la
+/// compilation : il se controle dans la suite, avant qu'un binaire ne parte.
+#[cfg(test)]
+#[test]
+fn le_catalogue_livre_se_tient() {
+    if let Err(e) = base().and_then(|b| b.tenue()) {
+        panic!("{}", e);
+    }
 }
 
 impl BaseEmplois {
@@ -584,7 +597,8 @@ impl BaseEmplois {
     /// ou un code que la table ART a ferme (`EmploiFt::fin`), a son code voisin (`FicheDuCatalogue::code_declare`), un
     /// code ouvert de la nomenclature ; un code ouvert de la nomenclature n'en a pas. Un emploi permanent (sans annexe) a
     /// un code propre au catalogue, et aucun code voisin : il n'en declare aucun.
-    fn tenue(self) -> R<BaseEmplois> {
+    #[cfg(test)]
+    fn tenue(&self) -> R<()> {
         let nomenclature = nomenclature()?;
         let ferme = |c: &CodeEmploi| nomenclature.emplois.get(c).is_some_and(EmploiFt::ferme);
         for (code, f) in &self.emplois {
@@ -607,14 +621,14 @@ impl BaseEmplois {
                 return Err(socle::echec::livree(&BASE, &format!("emplois.{}.complement_pcs_ese", code)));
             }
         }
-        Ok(self)
+        Ok(())
     }
 }
 
 /// LA SEULE LECTURE DE `nomenclature-emplois-ft.json`.
 pub fn nomenclature() -> R<Arc<Nomenclature>> {
-    static CACHE: OnceLock<FormeGardee<Nomenclature>> = OnceLock::new();
-    forme_en_cache(&CACHE, &NOMENCLATURE, "La nomenclature des emplois France Travail livrée avec le logiciel ne se lit pas : le signaler au développeur.", NomenclatureLue::lue)
+    static CACHE: OnceLock<Arc<Nomenclature>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/nomenclature-emplois-ft.json"), "La nomenclature des emplois France Travail livrée avec le logiciel ne se lit pas : le signaler au développeur.", NomenclatureLue::lue)
 }
 
 /// Premiere lettre en majuscule, le reste en minuscules.
@@ -1596,24 +1610,24 @@ impl MetierCree {
 
 /// La faute d'un fichier des metiers crees qui ne se lit pas : une phrase de l'onglet Metiers (`routes::metiers`), sans
 /// chemin ; le fichier, `METIERS_CREES`.
-const CREES_ILLISIBLES: &str = "Les métiers créés par la compagnie ne se lisent pas : leur fichier a été changé à la main ; le remettre tel que le logiciel l'a écrit.";
+pub const CREES_ILLISIBLES: &str = "Les métiers créés par la compagnie ne se lisent pas : leur fichier a été changé à la main ; le remettre tel que le logiciel l'a écrit.";
 
-/// LA SEULE LECTURE de `config/metiers-crees.json` sous `racine` : aucun sans le fichier. Chaque code est celui d'un
-/// metier cree, une seule fois ; le code qu'il fait declarer est de la nomenclature, et il en a un si et seulement si sa
-/// fiche dit une annexe (un emploi permanent n'en declare aucun). Un fichier qui ne se lit pas, ou qui ne tient pas cela,
-/// est `Classe::Illisible` : une lecture le passe et le dit (`routes::metiers`).
-pub fn metiers_crees(racine: &Path) -> R<Vec<MetierCree>> {
-    let illisible = |e: socle::echec::Echec| e.reclasser(socle::echec::Classe::Illisible);
-    let Some(lus) = socle::forme::partagee::<MetiersCrees>(&METIERS_CREES.dans(racine), CREES_ILLISIBLES).map_err(illisible)? else { return Ok(Vec::new()) };
-    let mut vus = std::collections::BTreeSet::new();
-    for m in &lus.metiers {
-        let declare_hors_nomenclature = m.code_declare.as_ref().is_some_and(|c| c.numero_cree().is_some() || c.propre_au_catalogue());
-        let declare_selon_l_annexe = m.code_declare.is_some() == m.fiche.annexe.is_some();
-        if m.code.numero_cree().is_none() || declare_hors_nomenclature || !declare_selon_l_annexe || m.fiche.code_declare.is_some() || !vus.insert(m.code.clone()) {
-            return Err(illisible(socle::refus!("{} (métier {})", CREES_ILLISIBLES, m.code)));
+impl MetiersCrees {
+    /// SES METIERS, s'ils tiennent (`mur::metiers_crees`, la seule lecture du fichier) : chaque code est celui d'un
+    /// metier cree, une seule fois ; le code qu'il fait declarer est de la nomenclature, et il en a un si et seulement si
+    /// sa fiche dit une annexe (un emploi permanent n'en declare aucun). Sinon `Classe::Illisible` : une lecture le passe
+    /// et le dit (`routes::metiers`).
+    pub fn verifies(&self) -> R<Vec<MetierCree>> {
+        let mut vus = std::collections::BTreeSet::new();
+        for m in &self.metiers {
+            let declare_hors_nomenclature = m.code_declare.as_ref().is_some_and(|c| c.numero_cree().is_some() || c.propre_au_catalogue());
+            let declare_selon_l_annexe = m.code_declare.is_some() == m.fiche.annexe.is_some();
+            if m.code.numero_cree().is_none() || declare_hors_nomenclature || !declare_selon_l_annexe || m.fiche.code_declare.is_some() || !vus.insert(m.code.clone()) {
+                return Err(socle::refus!("{} (métier {})", CREES_ILLISIBLES, m.code).reclasser(socle::echec::Classe::Illisible));
+            }
         }
+        Ok(self.metiers.clone())
     }
-    Ok(lus.metiers.clone())
 }
 
 // ------------------------------------------------------------- l'interface
@@ -1672,30 +1686,60 @@ pub fn catalogue(idcc: Option<&Idcc>, crees: &[MetierCree]) -> R<Vec<MetierDuDer
             },
         })
     };
-    let mut out = base()?.emplois.iter().map(|(code, f)| du_deroulant(code, f, None)).collect::<R<Vec<_>>>()?;
+    // Les metiers du catalogue livre ne dependent que de la convention : ils se font une fois par processus et par
+    // convention, et chaque appel les reprend.
+    type DuCatalogue = std::sync::Mutex<std::collections::HashMap<Option<Idcc>, Arc<Vec<MetierDuDeroulant>>>>;
+    static DU_CATALOGUE: OnceLock<DuCatalogue> = OnceLock::new();
+    let faits = DU_CATALOGUE.get_or_init(Default::default);
+    let deja = socle::memoire::tenu(faits).get(&idcc.cloned()).cloned();
+    let du_livre = match deja {
+        Some(l) => l,
+        None => {
+            let l = Arc::new(base()?.emplois.iter().map(|(code, f)| du_deroulant(code, f, None)).collect::<R<Vec<_>>>()?);
+            socle::memoire::tenu(faits).insert(idcc.cloned(), l.clone());
+            l
+        }
+    };
+    let mut out = Vec::with_capacity(du_livre.len() + crees.len());
+    out.extend(du_livre.iter().cloned());
     for c in crees {
         out.push(du_deroulant(&c.code, &c.fiche, Some(c))?);
     }
     Ok(out)
 }
 
-/// Le metier du catalogue qu'un intitule imprime nomme (un bulletin d'un logiciel precedent : « MUSICIEN »), compare
-/// par `norme` (sans casse ni accents) a son libelle, a son feminin et a sa forme declaree. `(metier, feminin)` quand un
-/// seul metier porte cet intitule ; `None` quand aucun, ou plusieurs (« SCRIPTE ») : on ne choisit pas entre eux.
-pub fn par_intitule(intitule: &str, norme: impl Fn(&str) -> String) -> R<Option<(Metier, bool)>> {
-    let cherche = norme(intitule);
-    if cherche.is_empty() {
-        return Ok(None);
+/// Un intitule tel qu'on le compare : sans casse, sans accents, sans espaces ni ponctuation de bord.
+fn compare(t: &str) -> String {
+    socle::texte::jetons(t).concat()
+}
+
+/// Les metiers du catalogue par intitule compare (`compare`) : son libelle, son feminin et sa forme declaree, chacun
+/// avec `vrai` quand il ne se lit qu'au feminin. Le catalogue est livre : l'index se fait une fois.
+fn par_intitule_compare() -> R<&'static BTreeMap<String, Vec<(CodeEmploi, bool)>>> {
+    static INDEX: OnceLock<BTreeMap<String, Vec<(CodeEmploi, bool)>>> = OnceLock::new();
+    if let Some(i) = INDEX.get() {
+        return Ok(i);
     }
-    let mut trouves: Vec<(CodeEmploi, bool)> = Vec::new();
+    let mut index: BTreeMap<String, Vec<(CodeEmploi, bool)>> = BTreeMap::new();
     for (code, f) in &base()?.emplois {
-        let (libelle, feminin, emploi) = (norme(&f.libelle), norme(&f.feminin), norme(&f.emploi));
-        if [&libelle, &feminin, &emploi].contains(&&cherche) {
-            trouves.push((code.clone(), feminin == cherche && libelle != cherche));
+        let (libelle, feminin, emploi) = (compare(&f.libelle), compare(&f.feminin), compare(&f.emploi));
+        let mut cles = vec![libelle.clone(), feminin.clone(), emploi];
+        cles.sort();
+        cles.dedup();
+        for cle in cles.into_iter().filter(|c| !c.is_empty()) {
+            let au_feminin = feminin == cle && libelle != cle;
+            index.entry(cle).or_default().push((code.clone(), au_feminin));
         }
     }
-    match trouves.pop() {
-        Some((code, feminin)) if trouves.is_empty() => Ok(Some((code.du_catalogue_ou_de_la_nomenclature()?, feminin))),
+    Ok(INDEX.get_or_init(|| index))
+}
+
+/// Le metier du catalogue qu'un intitule imprime nomme (un bulletin d'un logiciel precedent : « MUSICIEN »), compare
+/// sans casse ni accents a son libelle, a son feminin et a sa forme declaree. `(metier, feminin)` quand un seul metier
+/// porte cet intitule ; `None` quand aucun, ou plusieurs (« SCRIPTE ») : on ne choisit pas entre eux.
+pub fn par_intitule(intitule: &str) -> R<Option<(Metier, bool)>> {
+    match par_intitule_compare()?.get(&compare(intitule)).map(Vec::as_slice) {
+        Some([(code, feminin)]) => Ok(Some((code.du_catalogue_ou_de_la_nomenclature()?, *feminin))),
         _ => Ok(None),
     }
 }

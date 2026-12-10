@@ -19,7 +19,7 @@ la valeur du SMIC ». Les articles eux-mêmes (réduction de 6 points et de 1,8 
 ## Où le moteur s'en sert
 
 Les seuils `seuil_smic` 2,25 (CTP 635, maladie) et 3,3 (CTP 430, allocations familiales) des lignes DSN 102 et 907 du
-technicien et du permanent, barème 2025 (`logiciel/donnees/baremes/2025.json`).
+technicien et du permanent, barème 2025 (`logiciel/donnees/bareme.json`, depuis le 2025-01-01).
 
 ## Empreintes
 

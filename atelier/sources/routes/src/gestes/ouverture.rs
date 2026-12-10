@@ -10,14 +10,15 @@
 //! La paie se calcule tres bien hors ligne.
 //!
 //! Chaque acte est celui de son module, appele tel quel --
-//! `releve_retours::{relever_retours, relever_retours_dpae, rattacher_simulation}`,
+//! `releve_retours::{ALaBoite::aller, ranger, rattacher_simulation}`,
 //! `releve_signatures::{relever_signatures, relever_signatures_fictive}`,
 //! `crate::fiches::relever_fiches`, `horloge::{rattraper, dernier_rattrapage}`,
 //! `incidents::envoyer` et `problemes::relever_reponses` (le canal de l'editeur), `sauvegarde::{sauvegarder,
 //! rien_n_a_bouge, hors_ligne}`, `crate::coffre::autorise`, `coffre::Coffre`.
 //!
-//! CHAQUE CLIENT RESEAU PEUT ETRE REMPLACE (`Clients`) : le compte net-entreprises, le compte Urssaf (DPAE), la boite
-//! courriel (signatures et fiches), le Drive. Un client donne est utilise a la place du vrai, SANS regarder le coffre.
+//! CHAQUE CLIENT RESEAU PEUT ETRE REMPLACE (`Clients`) : la boite courriel (signatures et fiches), le Drive. Un client
+//! donne est utilise a la place du vrai, SANS regarder le coffre. Les retours des organismes se cherchent hors de la
+//! marche de l'ouverture, par le client de la consultation de la compagnie (`route`, `RetoursAChercher`).
 //! Le serveur des incidents est celui de la configuration (`incidents::configuration`), qu'un serveur local peut tenir.
 //!
 //! LA MISE A JOUR N'EST PAS ICI : le logiciel la cherche pour l'installation (`maj::chercher_en_fond`) et l'indicateur la
@@ -35,13 +36,15 @@ use envois::etats;
 use socle::echec::R;
 use socle::grandeurs::Coefficient;
 use socle::paris::{ecrit, Moment};
-use envois::releve_retours::{Client, Releve};
+use envois::releve_retours::{ALaBoite, CanalDesRetours, Rapporte, Releve};
+use envois::suites::ADire;
+use crate::guichet::{AChercher, Escalier};
 use envois::releve_signatures::ReleveDite;
 use crate::gestes::releve_signatures::{self, ReleveSignatures};
 use crate::catalogue::{Acte, Affiche, Forme, Fiche, OPERATION};
 use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
 use crate::catalogue::Route;
-use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
+use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use crate::fiches::{FicheRecue, ReleveFiches};
 use compagnie::sauvegarde::{self, Sauvegarde};
 
@@ -55,7 +58,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Ouvrir la compagnie : sauvegarder, relever retours, signatures et fiches.",
         charge: &ChargeOuverture::CHARGE,
         exemple: r#"{}"#,
-        rend: "ce que chaque passage a fait (sauvegarde, retours, signatures, fiches, filet, spectacles_ranges : ceux que 24 mois sans engagement ont rangés dans les archives), et les incidents en phrases ; ne refuse jamais",
+        rend: "ce que chaque passage a fait (sauvegarde, retours, signatures, fiches, filet, spectacles_ranges : ceux que 24 mois sans engagement ont rangés dans les archives, annonces : les changements du barème à venir, à la première ouverture après une mise à jour), et les incidents en phrases ; ne refuse jamais",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Ecrit,
@@ -193,10 +196,6 @@ impl Options {
 /// le vrai, construit ici. Un client donne n'est jamais confronte au coffre.
 #[derive(Default)]
 pub struct Clients<'a> {
-    /// Le compte net-entreprises (retours DSN).
-    pub dsn: Option<Client>,
-    /// Le compte Urssaf (retours DPAE).
-    pub dpae: Option<Client>,
     /// La boite courriel, pour les signatures ET les fiches.
     pub courriel: Option<&'a mut (dyn Courriel + 'a)>,
     /// Le Drive.
@@ -225,6 +224,9 @@ pub struct Ouverture {
     pub horloge: Vec<String>,
     /// Les spectacles que le temps a ranges dans les archives (`fiches::ranger_les_spectacles_endormis`), en une phrase.
     pub spectacles_ranges: Vec<String>,
+    /// Les changements du bareme a venir que la mise a jour apporte (`droit::forme_bareme::annonces_du_bareme`), dits a la
+    /// premiere ouverture qui la suit, une phrase chacun.
+    pub annonces: Vec<String>,
     /// La duree de l'ouverture.
     pub duree: Duration,
     /// Le reseau manquait : dit une fois, pas par erreur.
@@ -237,7 +239,9 @@ pub struct Ouverture {
     pub retenue: bool,
     /// Les etapes finies de ce passage, dans l'ordre, et la duree de chacune (`dire_l_etape`).
     pub etapes: Vec<EtapeMesuree>,
-    /// L'etape en cours : ce qu'elle dit, et quand elle a commence.
+    /// La version du logiciel qui a rouvert le livre de la compagnie, telle que la trace la note (`Trace::version`).
+    pub version: Option<compagnie::maj::VersionDuLogiciel>,
+    /// L'etape en cours : ce qu'elle dit, et quand elle est entree dans la marche.
     en_cours: Option<(String, std::time::Instant)>,
 }
 
@@ -257,11 +261,13 @@ impl Ouverture {
             phrases_coffre: Vec::new(),
             horloge: Vec::new(),
             spectacles_ranges: Vec::new(),
+            annonces: Vec::new(),
             duree: Duration::ZERO,
             hors_ligne: false,
             injoignables: Vec::new(),
             retenue: false,
             etapes: Vec::new(),
+            version: None,
             en_cours: None,
         }
     }
@@ -308,7 +314,7 @@ impl Ouverture {
             Some(r) => socle::phrase!("Ouverture du {} : {}", ecrit::francaise::texte(self.quand), r),
             None => socle::phrase!("Ouverture du {}.", ecrit::francaise::texte(self.quand)),
         };
-        let phrases: Vec<String> = self.horloge.iter().chain(&self.spectacles_ranges).chain(&self.manquants).chain(&self.incidents).cloned().collect();
+        let phrases: Vec<String> = self.annonces.iter().chain(&self.horloge).chain(&self.spectacles_ranges).chain(&self.manquants).chain(&self.incidents).cloned().collect();
         let sauvegarde = self.sauvegarde.as_ref().map(|s| SauvegardeDite {
             resume: s.resume(),
             deposes: s.deposes.iter().map(|f| f.relatif.clone()).collect(),
@@ -367,6 +373,7 @@ impl Ouverture {
             a_poser: self.a_poser,
             horloge: self.horloge,
             spectacles_ranges: self.spectacles_ranges,
+            annonces: self.annonces,
             hors_ligne: self.hors_ligne,
             injoignables: self.injoignables,
             tout_va_bien,
@@ -396,6 +403,8 @@ pub struct OuvertureDite {
     pub horloge: Vec<String>,
     /// Les spectacles que le temps a ranges dans les archives, en une phrase ; vide sinon.
     pub spectacles_ranges: Vec<String>,
+    /// Les changements du bareme a venir, dits a la premiere ouverture apres la mise a jour qui les apporte ; vide sinon.
+    pub annonces: Vec<String>,
     pub hors_ligne: bool,
     pub injoignables: Vec<String>,
     pub tout_va_bien: bool,
@@ -477,15 +486,118 @@ pub struct FichesDites {
 // ------------------------------------------------------------------ la route
 
 /// La route `ouverture` (`ChargeOuverture` -> `OuvertureDite`). **Hors d'une compagnie fictive, elle va au reseau.** Elle
-/// ne refuse que sa charge mal formee et un disque qui n'ecrit pas sa trace : une panne est une phrase de `incidents`.
-pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
-    match porte.route {
-        Route::Ouverture => {
-            let dite: OuvertureDite = ouverture(porte.ctx, &Options::de_la_charge(charge.lire()?), Clients::default(), None)?.dite()?;
-            en_json(dite)
+/// ne refuse que sa charge mal formee et un disque qui n'ecrit pas sa trace ou n'efface pas son etape : une panne, et une
+/// etape qui ne s'ecrit pas pendant l'aller, sont des phrases de `incidents`. ELLE SE FAIT EN DEUX TEMPS (`Escalier::par_la_boite`, `RetoursAChercher`) ; la seconde marche redecide
+/// tout. Sa duree compte le geste entier ; l'etape montree s'efface quoi qu'il arrive.
+pub(crate) fn route(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
+    let opt = Options::de_la_charge(charge.lire()?);
+    let debut = std::time::Instant::now();
+    let fait = escalier.par_la_boite(
+        |ctx| Ok(((), les_retours_a_chercher(ctx, &opt, &decider(ctx, &opt, debut)?))),
+        |ctx, (), ranges| {
+            // Une etape qui ne s'est pas ecrite pendant l'aller ne ferme pas l'ouverture : ce qui est revenu se range, et
+            // elle se dit en incident.
+            let (ranges, etape) = match ranges {
+                Some(RetoursDesCanaux { canaux, etape }) => (Some(RetoursDesCanaux { canaux, etape: Ok(()) }), etape),
+                None => (None, Ok(())),
+            };
+            let fait = ouverture(ctx, &opt, Clients::default(), ranges, debut).map(|mut o| {
+                if let Err(e) = etape {
+                    o.incidents.push(format!("Étape de l'ouverture : {}", nomme(&ctx.racine, &e)));
+                }
+                o
+            });
+            let efface = socle::fichiers::effacer(&chemin_etape(&ctx.racine));
+            fait.and_then(|fait| efface.map(|()| fait))
+        },
+    )?;
+    en_json(fait.dite()?)
+}
+
+// ------------------------------------------------------------------ les retours a aller chercher
+
+/// L'etape de l'aller a la boite de chaque canal (`RetoursAChercher::aller`).
+const ETAPE_DSN: &str = "net-entreprises : retours des DSN…";
+const ETAPE_DPAE: &str = "Urssaf : retours des DPAE…";
+
+/// LES CANAUX OU L'OUVERTURE VA CHERCHER DES RETOURS : celui des DSN, et celui des DPAE s'il en est ; ou celui des DPAE
+/// seul. Jamais aucun.
+pub(crate) enum LesCanaux<T> {
+    Dsn(T, Option<T>),
+    Dpae(T),
+}
+
+impl<T> LesCanaux<T> {
+    /// Les canaux de `dsn` et `dpae` qui sont la ; aucun, rien.
+    fn de(dsn: Option<T>, dpae: Option<T>) -> Option<LesCanaux<T>> {
+        match dsn {
+            Some(dsn) => Some(LesCanaux::Dsn(dsn, dpae)),
+            None => dpae.map(LesCanaux::Dpae),
         }
-        autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
+
+    /// `f` sur chaque canal, celui des DSN d'abord, avec l'etape qui le dit.
+    fn chacun<U>(self, mut f: impl FnMut(&str, T) -> U) -> LesCanaux<U> {
+        match self {
+            LesCanaux::Dsn(dsn, dpae) => {
+                let dsn = f(ETAPE_DSN, dsn);
+                LesCanaux::Dsn(dsn, dpae.map(|t| f(ETAPE_DPAE, t)))
+            }
+            LesCanaux::Dpae(dpae) => LesCanaux::Dpae(f(ETAPE_DPAE, dpae)),
+        }
+    }
+}
+
+/// LES RETOURS QUE L'OUVERTURE VA CHERCHER (`les_retours_a_chercher`) : la boite de chaque canal, ou ce qui a empeche de
+/// la lire ; `racine` : la compagnie, ou l'aller ecrit son etape.
+struct RetoursAChercher {
+    racine: PathBuf,
+    boites: LesCanaux<R<ALaBoite>>,
+}
+
+/// LES RETOURS DE CHAQUE CANAL, rapportes puis ranges (`RetoursAChercher`) ; l'etape de l'aller, ecrite puis effacee, ou
+/// ce qui l'en a empeche.
+pub(crate) struct RetoursDesCanaux<T> { canaux: LesCanaux<T>, etape: R<()> }
+
+impl AChercher for RetoursAChercher {
+    type Rapporte = RetoursDesCanaux<R<Rapporte>>;
+    type Range = RetoursDesCanaux<R<(Releve, ADire)>>;
+
+    /// ALLER AUX BOITES, hors de toute marche, l'une apres l'autre (`envois::releve_retours::ALaBoite::aller`) : rien ne
+    /// s'ecrit, sauf l'etape de chaque aller, que la veille lit pendant qu'il se fait (une marche qui n'ouvre rien
+    /// d'autre), et qui s'efface au retour. Un canal dont la boite ne se lit pas n'y va pas ; une etape qui ne s'ecrit pas
+    /// arrete l'aller.
+    fn aller(self) -> RetoursDesCanaux<R<Rapporte>> {
+        let RetoursAChercher { racine, boites } = self;
+        let mut etape = Ok(());
+        let canaux = boites.chacun(|dite, boite| {
+            let boite = boite?;
+            etape.clone()?;
+            etape = crate::marche(|| redire_l_etape(&racine, dite, socle::temps::secondes().a_la_minute(), None));
+            etape.clone().map(|()| boite.aller())
+        });
+        let efface = crate::marche(|| socle::fichiers::effacer(&chemin_etape(&racine)));
+        RetoursDesCanaux { canaux, etape: etape.and(efface) }
+    }
+
+    /// RANGER CE QUI EST REVENU, chaque canal par la releve.
+    fn ranger(ctx: &Contexte, rapporte: RetoursDesCanaux<R<Rapporte>>) -> RetoursDesCanaux<R<(Releve, ADire)>> {
+        RetoursDesCanaux { canaux: rapporte.canaux.chacun(|_, r| crate::gestes::releve::aplatie(<R<ALaBoite> as AChercher>::ranger(ctx, r))), etape: rapporte.etape }
+    }
+}
+
+/// LES RETOURS A ALLER CHERCHER, dans la premiere marche, si le passage releve les retours (`decider`) : pour chaque
+/// canal ou la compagnie va (`gestes::releve::a_la_boite`) et dont l'acces est pose, sa boite (la plage du releve
+/// complet), ou ce qui a empeche de la lire.
+fn les_retours_a_chercher(ctx: &Contexte, opt: &Options, passage: &DecisionDuPassage) -> Option<RetoursAChercher> {
+    let DecisionDuPassage::Entier { retours: true, .. } = passage else { return None };
+    let production = envois::releve_retours::EnvironnementNetEntreprises::Production;
+    let boite = |service: &str, canal| match crate::gestes::releve::a_la_boite(ctx, envois::releve_retours::PlageDuReleve::Complete { jusqu_a: opt.jours }, false, production, canal, None) {
+        Ok(boite) => boite.and_then(|b| acces_pose(&ctx.racine, service).map(|pose| pose.then_some(b)).transpose()),
+        Err(e) => Some(Err(e)),
+    };
+    let boites = LesCanaux::de(boite("net-entreprises", CanalDesRetours::Dsn), boite("urssaf", CanalDesRetours::Dpae))?;
+    Some(RetoursAChercher { racine: ctx.racine.clone(), boites })
 }
 
 // ------------------------------------------------------------------ l'etape en cours
@@ -601,6 +713,10 @@ pub struct Trace {
     /// ici. Un passage qui n'est entre dans aucune etape n'en ecrit pas.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub etapes: Vec<EtapeMesuree>,
+    /// La version du logiciel qui a rouvert le livre de la compagnie (`engagement::etats::apres_une_mise_a_jour`), notee
+    /// une fois la marche finie. Absente (une trace d'avant, ou une marche qui n'a pas fini) : le passage suivant la fait.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<compagnie::maj::VersionDuLogiciel>,
 }
 
 /// UNE ETAPE D'UN PASSAGE ET SA DUREE, telle que la trace la note : ce que l'etape a dit (`dire_l_etape`), et le temps
@@ -690,6 +806,7 @@ fn noter_ouverture(ctx: &Contexte, r: &mut Ouverture) -> R<()> {
         a_poser: r.a_poser.clone(),
         horloge: r.horloge.clone(),
         etapes: r.etapes.clone(),
+        version: r.version.clone(),
     };
     socle::ecriture::ecrire_json(&p, &trace, 1)
 }
@@ -821,10 +938,8 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 ///   relevent pas trois fois.
 /// - `veille` : le passage periodique. Il saute la sauvegarde quand rien n'a bouge sur le disque -- une comparaison locale,
 ///   sans un octet de reseau.
-/// - `apres_releve` : appele une fois les retours releves, AVANT la sauvegarde (qui passe en dernier :
-///   elle peut prendre des minutes, et les retours n'attendent pas derriere elle). La trace de l'ouverture est ecrite a ce
-///   moment-la, puis refaite a la fin. La route n'en a pas : un processus ne rappelle pas son appelant.
 /// - `clients` : les clients reseau a utiliser a la place des vrais (la preuve).
+/// - `ranges` : les retours rapportes des boites, et ranges (`RetoursAChercher`) ; `debut` : le debut du geste.
 ///
 /// LA COPIE DE DEVELOPPEMENT ne sauvegarde pas (elle ecrirait dans le Drive de la vraie compagnie), ne releve pas les
 /// signatures d'elle-meme (la copie et l'original liraient la meme boite et renverraient chacun le contrat contresigne). Les
@@ -832,15 +947,36 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 ///
 /// LA COMPAGNIE FICTIVE : l'horloge d'abord, les retours des depots joues, les signatures et les fiches qui repondent, le filet,
 /// et rien d'autre (ni coffre, ni reseau, ni sauvegarde, ni texte de la convention ; une fictive ajoutee non plus).
-pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut apres_releve: Option<&mut dyn FnMut()>) -> R<Ouverture> {
-    let debut = std::time::Instant::now();
+///
+/// L'OUVERTURE D'UNE COMPAGNIE EST UNE MARCHE, celle de qui l'appelle (la route `ouverture`, la sauvegarde de
+/// `sauvegarder`), fictive ou non : l'horloge d'une compagnie fictive y joue et y depose (`horloge::rattraper`).
+pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
+    let passage = decider(ctx, opt, debut)?;
+    ouvrir(ctx, opt, clients, passage, ranges, debut)
+}
+
+/// CE QUE LE PASSAGE FAIT, decide sur ce que sa marche lit (`decider`) : la marche qui prepare l'aller aux boites
+/// (`les_retours_a_chercher`) et celle de l'ouverture (`ouvrir`) le lisent de la meme fonction.
+enum DecisionDuPassage {
+    /// Le passage s'arrete la : son compte rendu dit pourquoi.
+    Arrete(Ouverture),
+    /// La seconde moitie de la veille : la sauvegarde seule, sur la trace d'avant.
+    SauvegardeSeule(Ouverture, Option<Trace>),
+    /// Le passage entier : son compte rendu commence, la compagnie telle que la marche l'a lue (son branchement, fictive,
+    /// copie de developpement), et ce qu'il fait de ce que les options demandent.
+    Entier { r: Ouverture, branchement: envois::branchement::Branchement, fictive: bool, copie: bool, sauvegarder: bool, retours: bool, signatures: bool },
+}
+
+/// DECIDER DU PASSAGE (`DecisionDuPassage`), dans sa marche, sur ce qu'elle lit ; `debut` : l'instant ou le passage a
+/// commence.
+fn decider(ctx: &Contexte, opt: &Options, debut: std::time::Instant) -> R<DecisionDuPassage> {
     let mut r = Ouverture::commence();
     // UNE VALEUR D'UNE FICHE A SAISIR DE NOUVEAU (`routes::redire`) : rien ne se releve, ne s'inscrit ni ne se sauvegarde
     // tant que la compagnie n'a pas repondu ; l'ouverture rend la main sans rien ecrire, et le dit.
     if let Some(phrase) = crate::redire::en_attente(ctx)? {
         r.manquants.push(phrase);
         r.duree = debut.elapsed();
-        return Ok(r);
+        return Ok(DecisionDuPassage::Arrete(r));
     }
     let mut sauvegarder = opt.sauvegarder;
     let mut retours = opt.retours;
@@ -856,14 +992,14 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
     };
 
     if opt.sauvegarde_seule {
-        return sauvegarder_seulement(ctx, opt, clients, r, debut, precedente);
+        return Ok(DecisionDuPassage::SauvegardeSeule(r, precedente));
     }
 
     if let (false, Some(p)) = (opt.pas_avant.is_zero(), &precedente) {
         if let Some(minutes) = trop_recente(p, opt.pas_avant) {
             r.incidents.push(format!("Ouverture deja faite il y a {} minute(s) : rien a refaire.", minutes));
             r.retenue = true;
-            return Ok(r);
+            return Ok(DecisionDuPassage::Arrete(r));
         }
     }
 
@@ -880,19 +1016,56 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
         Ok(x) => x,
         Err(e) => {
             r.incidents.push(nomme(&ctx.racine, &e));
-            return Ok(r);
+            return Ok(DecisionDuPassage::Arrete(r));
         }
     };
     if branchement.refus().is_some() {
         retours = false;
         signatures = false;
     }
+    // La version qui a rouvert le livre reste notee tant que la marche de ce passage ne la remplace pas.
+    r.version = precedente.and_then(|p| p.version);
+    Ok(DecisionDuPassage::Entier { r, branchement, fictive, copie, sauvegarder, retours, signatures })
+}
+
+/// L'OUVERTURE DU PASSAGE DECIDE (`decider`), dans la meme marche ; `debut` : l'instant ou le passage a commence.
+fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: DecisionDuPassage, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
+    let (mut r, branchement, fictive, copie, mut sauvegarder, mut retours, mut signatures) = match passage {
+        // Ce qui est revenu des boites se dit, meme d'un passage qui ne releve plus.
+        DecisionDuPassage::Arrete(mut r) => {
+            relever_les_retours(ctx, ranges, &mut r, false);
+            return Ok(r);
+        }
+        DecisionDuPassage::SauvegardeSeule(mut r, precedente) => {
+            relever_les_retours(ctx, ranges, &mut r, false);
+            return sauvegarder_seulement(ctx, opt, &mut clients, r, debut, precedente);
+        }
+        DecisionDuPassage::Entier { r, branchement, fictive, copie, sauvegarder, retours, signatures } => (r, branchement, fictive, copie, sauvegarder, retours, signatures),
+    };
 
     // LES SPECTACLES QUE LE TEMPS RANGE : plus de 24 mois sans engagement ni reactivation, ils s'archivent. Des engagements
     // qui ne se lisent pas ne rangent rien, et le passage le dit.
     match crate::fiches::ranger_les_spectacles_endormis(ctx) {
         Ok(ranges) => r.spectacles_ranges = phrase_des_spectacles_ranges(&ranges).into_iter().collect(),
         Err(e) => r.incidents.push(format!("Spectacles sans engagement : {}", nomme(&ctx.racine, &e))),
+    }
+
+    // APRES UNE MISE A JOUR, LE LIVRE SE ROUVRE UNE FOIS (`rouvrir_le_livre`), avant que l'horloge d'une fictive ne joue :
+    // une version qui manque a la trace, ou qui differe de celle du logiciel, le demande. Le salarie qui echoue n'ecrit
+    // rien, se dit en incident, et laisse la version d'avant : le passage suivant le recommence ; les autres sont ecrits.
+    match rouvrir_le_livre(ctx, r.version.as_ref()) {
+        Ok(Some((v, echecs))) if echecs.is_empty() => {
+            r.version = Some(v);
+            // Ce que la mise a jour apporte au bareme, a venir : une phrase chacun.
+            match droit::forme_bareme::annonces_du_bareme(&ctx.aujourdhui) {
+                Ok(Ok(a)) => r.annonces = a.into_iter().map(|(j, p)| format!("À partir du {} : {}", j.jj_mm_aaaa(), p)).collect(),
+                Ok(Err(sans)) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &socle::echec::Echec::from(sans)))),
+                Err(e) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &e))),
+            }
+        }
+        Ok(Some((_, echecs))) => r.incidents.extend(echecs.iter().map(|e| format!("Paies à recalculer après la mise à jour : {}", nomme(&ctx.racine, e)))),
+        Ok(None) => {}
+        Err(e) => r.incidents.push(format!("Paies à recalculer après la mise à jour : {}", nomme(&ctx.racine, &e))),
     }
 
     // LA COMPAGNIE FICTIVE : les retours des depots joues et les signatures demandees arrivent d'ici, sans coffre ni reseau --
@@ -934,8 +1107,8 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
         sauvegarder = false;
     }
 
-    if retours {
-        relever_les_retours(ctx, opt, &mut clients, &mut r)?;
+    if retours || ranges.is_some() {
+        relever_les_retours(ctx, ranges, &mut r, retours);
     }
 
     if signatures {
@@ -962,7 +1135,8 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
 
     // LES ECARTS DE CALCUL DES PAIES IMPORTEES qui ne sont pas encore comparees (`import::ecarts::noter`) : une
     // compagnie completee depuis l'import compare celles que le calcul refusait. Ils partent avec les autres incidents.
-    if let Err(e) = import::ecarts::noter(ctx) {
+    // L'ouverture a pu ecrire (les retours ranges, les fiches relevees) : elles se comparent sur ce qu'elle a ecrit.
+    if let Err(e) = mur::relu(ctx).and_then(|ecrit| import::ecarts::noter(&ecrit)) {
         r.incidents.push(format!("Écarts de calcul de l'import : {}", nomme(&ctx.racine, &e)));
     }
 
@@ -1042,11 +1216,6 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
         r.finir_l_etape();
     }
 
-    if let Some(rappel) = apres_releve.as_mut() {
-        clore(ctx, &mut r, debut)?;
-        rappel();
-    }
-
     if sauvegarder {
         sauvegarder_le_dossier(ctx, opt, &mut clients, &mut r)?;
     }
@@ -1055,9 +1224,24 @@ pub fn ouverture(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut ap
     Ok(r)
 }
 
+/// LE LIVRE ROUVERT APRES UNE MISE A JOUR : si la version du logiciel (`compagnie::maj::courante`) n'est pas `deja`,
+/// celle qui l'a rouvert la derniere fois, chaque chapitre a venir se recalcule
+/// (`engagement::etats::apres_une_mise_a_jour`) ; rend la version a noter et le refus de chaque salarie qui a echoue,
+/// `None` s'il n'y avait rien a faire.
+fn rouvrir_le_livre(ctx: &Contexte, deja: Option<&compagnie::maj::VersionDuLogiciel>) -> R<Option<(compagnie::maj::VersionDuLogiciel, Vec<socle::echec::Echec>)>> {
+    let courante = compagnie::maj::courante(&compagnie::maj::dossier_installe()?)?;
+    if deja == Some(&courante) {
+        return Ok(None);
+    }
+    let variables = engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let departs = envois::journal::lu(&ctx.racine)?.departs;
+    let echecs = engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs)?;
+    Ok(Some((courante, echecs)))
+}
+
 /// `sauvegarde_seule` : la seconde moitie de la veille. La copie de developpement et la compagnie fictive ne sauvegardent pas
 /// (rien a faire, la trace n'est pas touchee) ; sinon la sauvegarde, en dernier, et la trace du premier appel completee.
-fn sauvegarder_seulement(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, mut r: Ouverture, debut: std::time::Instant, precedente: Option<Trace>) -> R<Ouverture> {
+fn sauvegarder_seulement(ctx: &Contexte, opt: &Options, clients: &mut Clients<'_>, mut r: Ouverture, debut: std::time::Instant, precedente: Option<Trace>) -> R<Ouverture> {
     let joue = match compagnie::bridage::branchement(&ctx.racine) {
         Ok(b) => b.joue(),
         Err(e) => {
@@ -1068,7 +1252,7 @@ fn sauvegarder_seulement(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>
     if !opt.sauvegarder || est_copie(&ctx.racine) || joue {
         return Ok(r);
     }
-    sauvegarder_le_dossier(ctx, opt, &mut clients, &mut r)?;
+    sauvegarder_le_dossier(ctx, opt, clients, &mut r)?;
     completer_la_trace(ctx, &mut r, debut, precedente)?;
     Ok(r)
 }
@@ -1103,82 +1287,49 @@ fn noter_le_releve_refuse(ctx: &Contexte, r: &mut Ouverture, quoi: &str, e: &soc
     }
 }
 
-/// Les retours DSN (net-entreprises) puis DPAE (Urssaf) : un secret absent est un manque, une panne est un incident.
-fn relever_les_retours(ctx: &Contexte, opt: &Options, clients: &mut Clients<'_>, r: &mut Ouverture) -> R<()> {
-    // Le canal DSN.
-    let client_dsn = clients.dsn.take();
-    let dispo = match &client_dsn {
-        Some(_) => Some(true),
-        None => match acces_pose(&ctx.racine, "net-entreprises") {
-            Ok(b) => Some(b),
-            Err(m) => {
-                // Une erreur du coffre : l'ouverture ne tombe pas.
-                r.incidents.push(format!("Retours : {}", nomme(&ctx.racine, &m)));
-                None
-            }
-        },
+/// Les retours DSN (net-entreprises) puis DPAE (Urssaf), ranges (`ranges`) : un secret absent est un manque, une panne
+/// est un incident. Un canal dont l'acces s'est pose apres la premiere marche se releve au passage suivant. LE CANAL DPAE
+/// AUSSI : une DPAE refusee en douze secondes ne reste pas « pas encore de retour » jusqu'a ce qu'on tape la commande.
+/// Ce qui est revenu des boites se dit toujours ; ce qui n'est pas pose, seulement si le passage releve les retours
+/// (`passage_releve`).
+fn relever_les_retours(ctx: &Contexte, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, r: &mut Ouverture, passage_releve: bool) {
+    let (dsn, dpae) = match ranges.map(|c| c.canaux) {
+        Some(LesCanaux::Dsn(dsn, dpae)) => (Some(dsn), dpae),
+        Some(LesCanaux::Dpae(dpae)) => (None, Some(dpae)),
+        None => (None, None),
     };
-    match dispo {
-        Some(false) => {
-            r.a_poser.push("net-entreprises".to_string());
-            r.manque_coffre(
-                "Mot de passe net-entreprises absent du coffre : les retours ne peuvent pas etre releves seuls. `route coffre-poser, service net-entreprises`.",
-            );
-        }
-        Some(true) => {
-            dire_l_etape(ctx, r, "net-entreprises : retours des DSN…")?;
-            let plage = envois::releve_retours::PlageDuReleve::Complete { jusqu_a: opt.jours };
-            match crate::gestes::releve::relever_retours(ctx, plage, false, envois::releve_retours::EnvironnementNetEntreprises::Production, client_dsn, envois::releve_retours::CanalDesRetours::Dsn) {
-                Ok((rel, dit)) => {
-                    r.dire(dit);
-                    r.releve = Some(rel);
-                }
-                Err(e) => noter_le_releve_refuse(ctx, r, "Retours", &e),
-            }
-            r.finir_l_etape();
-        }
-        None => {}
+    let manque_dsn = "Mot de passe net-entreprises absent du coffre : les retours ne peuvent pas etre releves seuls. `route coffre-poser, service net-entreprises`.";
+    // Un canal qui n'a rien rapporte laisse la releve deja posee.
+    if let Some(releve) = ranger_le_canal(ctx, r, dsn, passage_releve, "net-entreprises", "Retours", manque_dsn) {
+        r.releve = Some(releve);
     }
+    let manque_dpae = "Mot de passe Urssaf (DPAE) absent du coffre : les retours de DPAE ne peuvent pas etre releves seuls. `route coffre-poser, service urssaf`.";
+    if let Some(releve) = ranger_le_canal(ctx, r, dpae, passage_releve, "urssaf", "Retours DPAE", manque_dpae) {
+        r.releve_dpae = Some(releve);
+    }
+}
 
-    // LE CANAL DPAE AUSSI : une DPAE refusee en douze secondes ne reste pas « pas encore de retour »
-    // jusqu'a ce qu'on tape la commande a la main.
-    let client_dpae = clients.dpae.take();
-    let dispo = match &client_dpae {
-        Some(_) => Some(true),
-        None => match acces_pose(&ctx.racine, "urssaf") {
-            Ok(b) => Some(b),
-            Err(m) => {
-                r.incidents.push(format!("Retours DPAE : {}", nomme(&ctx.racine, &m)));
-                None
+/// UN CANAL DES RETOURS RANGE (`relever_les_retours`) : celui de l'acces `service`, qui se dit `quoi` ; `manque` : la
+/// phrase d'un acces qui n'est pas pose. Rend la releve rangee.
+fn ranger_le_canal(ctx: &Contexte, r: &mut Ouverture, range: Option<R<(Releve, ADire)>>, passage_releve: bool, service: &str, quoi: &str, manque: &str) -> Option<Releve> {
+    match range {
+        Some(Ok((releve, dit))) => {
+            r.dire(dit);
+            return Some(releve);
+        }
+        Some(Err(e)) => noter_le_releve_refuse(ctx, r, quoi, &e),
+        None if !passage_releve => {}
+        None => match acces_pose(&ctx.racine, service) {
+            // Une erreur du coffre : l'ouverture ne tombe pas.
+            Err(m) => r.incidents.push(format!("{} : {}", quoi, nomme(&ctx.racine, &m))),
+            Ok(false) => {
+                r.a_poser.push(service.to_string());
+                r.manque_coffre(manque);
             }
+            Ok(true) => {}
         },
-    };
-    match dispo {
-        Some(false) => {
-            r.a_poser.push("urssaf".to_string());
-            r.manque_coffre("Mot de passe Urssaf (DPAE) absent du coffre : les retours de DPAE ne peuvent pas etre releves seuls. `route coffre-poser, service urssaf`.");
-        }
-        Some(true) => {
-            dire_l_etape(ctx, r, "Urssaf : retours des DPAE…")?;
-            // Un client donne passe par la meme releve que le vrai (canal `dpae`) ; sans client, `relever_retours_dpae`
-            // cherche le mot de passe de consultation et construit le sien.
-            let plage = envois::releve_retours::PlageDuReleve::Complete { jusqu_a: opt.jours };
-            let rel = match client_dpae {
-                Some(c) => crate::gestes::releve::relever_retours(ctx, plage, false, envois::releve_retours::EnvironnementNetEntreprises::Production, Some(c), envois::releve_retours::CanalDesRetours::Dpae),
-                None => crate::gestes::releve::relever_retours_dpae(ctx, plage, false, None),
-            };
-            match rel {
-                Ok((rel, dit)) => {
-                    r.dire(dit);
-                    r.releve_dpae = Some(rel);
-                }
-                Err(e) => noter_le_releve_refuse(ctx, r, "Retours DPAE", &e),
-            }
-            r.finir_l_etape();
-        }
-        None => {}
     }
-    Ok(())
+    None
 }
 
 /// La sauvegarde, en dernier : un compte Google non lie est un manque ; rien de neuf sur le disque, en veille, est un

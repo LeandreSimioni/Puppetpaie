@@ -38,6 +38,7 @@
 //! Ce qui est hors DSN (la declaration d'accident, l'attestation de salaire) s'affiche avec son echeance et la marche a
 //! suivre : rien ne le depose.
 
+use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use socle::date::Jour;
 use socle::echec::Classe;
 use crate::enveloppe::{Options, Phrase};
@@ -331,7 +332,7 @@ fn remplacer(chemin: &Path, octets: &[u8]) -> R<()> {
 
 /// Le fichier `chemin` tel qu'il est, pour le remettre (`None` : il n'existe pas).
 fn tel_qu_il_est(chemin: &Path) -> R<Option<Vec<u8>>> {
-    match std::fs::read(chemin) {
+    match socle::fichiers::octets(chemin) {
         Ok(o) => Ok(Some(o)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(socle::echec::du_disque(chemin, &e)),
@@ -586,14 +587,14 @@ pub struct TableauCompagnie {
 
 /// Ou en est un fichier DSN ecrit (mensuelle ou signalement), lu du journal : `None` quand un depot reel accepte de ce
 /// contenu est note. Les memes lectures que l'etape de depot du mois (`crate::etapes`, la route `etat-du-mois`).
-fn etape_du_fichier(ctx: &Contexte, lignes: &[envois::journal::Ligne], chemin: &Path, mensuelle: Option<Mois>) -> R<Option<Etape>> {
-    let octets = std::fs::read(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
+fn etape_du_fichier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &[envois::journal::Ligne], chemin: &Path, mensuelle: Option<Mois>) -> R<Option<Etape>> {
+    let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
     let empreinte = socle::fichiers::Empreinte::des_octets(&octets).courte();
     if etats::deja_depose(lignes, documents::Acte::Dsn, &empreinte).is_some() {
         return Ok(None);
     }
     if let Some(m) = mensuelle {
-        if crate::etapes::Moteur::nouveau(ctx).paie_changee_depuis_l_ecriture(m, chemin)?.is_some() {
+        if crate::etapes::Moteur::nouveau(ctx, compagnie).paie_changee_depuis_l_ecriture(m, chemin)?.is_some() {
             return Ok(Some(Etape::PaieChangee));
         }
     }
@@ -661,7 +662,7 @@ fn rappel_incomplet(quoi: &str) -> Echec {
 
 /// Une declaration du tableau, a partir d'un rappel de la compagnie ; `None` pour un rappel qui n'en est pas une, ou une
 /// declaration deja deposee.
-fn declaration(ctx: &Contexte, lignes: &[envois::journal::Ligne], r: &EcheanceDite) -> R<Option<Declaration>> {
+fn declaration(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &[envois::journal::Ligne], r: &EcheanceDite) -> R<Option<Declaration>> {
     let mut fichier: Option<PathBuf> = None;
     let mut mensuelle: Option<Mois> = None;
     let mut d = match r.quoi {
@@ -744,7 +745,7 @@ fn declaration(ctx: &Contexte, lignes: &[envois::journal::Ligne], r: &EcheanceDi
     };
     if let Some(f) = fichier.filter(|f| f.is_file()) {
         // Le depot reel de ce contenu est deja note : le rappel se taira au prochain releve.
-        let Some(etape) = etape_du_fichier(ctx, lignes, &f, mensuelle)? else { return Ok(None) };
+        let Some(etape) = etape_du_fichier(ctx, compagnie, lignes, &f, mensuelle)? else { return Ok(None) };
         // Le mode que le fichier dit (S10.G00.00.005), tel que sa fabrication l'a note : seul un fichier reel teste part
         // en reel.
         let mode_du_fichier = compagnie::pieces_ecrites::trace_de_la_dsn(&ctx.racine, &f)?.map(|t| t.envoi);
@@ -768,14 +769,15 @@ fn cle_d_urgence(en_retard: bool, butoir: &Option<Jour>) -> (bool, bool, Option<
 /// LE TABLEAU DE LA COMPAGNIE `ctx` : ses declarations obligatoires, du plus presse au moins presse, chacune avec sa date
 /// limite et, pour ce qui part par la DSN, ou en est son fichier. Ecrit dans `config/.tableau.json` (ce que l'accueil lit).
 pub(crate) fn tableau_compagnie(ctx: &Contexte) -> R<TableauCompagnie> {
-    // L'EMPREINTE DE TOUTE LA COMPAGNIE, prise avant (celle de l'etat d'ouverture, `etat_garde::empreinte_de`) : le fil de
-    // la fenetre ne le refait pas tant qu'elle n'a pas bouge (`FileDesEtats::faire_le_tableau`).
-    let empreinte = crate::etat_garde::empreinte_de(&ctx.racine, None, ctx.aujourdhui);
-    let rappels = crate::rappels::rappels_dus(ctx).map_err(|e| e.reclasser(Classe::Refuse))?;
+    // L'EMPREINTE DE TOUTE LA COMPAGNIE, prise avant (`etat_garde::empreinte_de`) : le tableau ne se refait pas tant
+    // qu'elle n'a pas bouge (`etat_garde::tableau`).
+    let empreinte = crate::etat_garde::empreinte_de(&ctx.racine, ctx.aujourdhui);
+    let compagnie = &variables_de_la_compagnie(&ctx.lu);
+    let rappels = crate::rappels::rappels_dus(ctx, compagnie).map_err(|e| e.reclasser(Classe::Refuse))?;
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
     let mut declarations = Vec::new();
     for r in &rappels {
-        if let Some(d) = declaration(ctx, &lignes, r)? {
+        if let Some(d) = declaration(ctx, compagnie, &lignes, r)? {
             declarations.push(d);
         }
     }
@@ -1047,27 +1049,49 @@ impl Dite for SuivisDuGroupe {
 }
 
 /// LE SUIVI DU DEPOT GROUPE, juste apres un depot reel : chaque declaration partie se suit dans sa compagnie, par la meme
-/// lecture que la page d'une compagnie (`routes::depots::suivre_depot`). Une compagnie que le registre ne nomme pas se
-/// refuse. Une LECTURE : rien ne part.
+/// lecture que la page d'une compagnie (`routes::depots::suivre_depot`, son escalier : ses retours se cherchent hors de
+/// toute marche). Une compagnie que le registre ne nomme pas se refuse. Rien ne part.
 pub fn suivre(o: &Options, inst: &Path, a_suivre: Vec<ASuivre>) -> R<SuivisDuGroupe> {
-    let groupe = rattachees(inst)?;
-    let mut suivies = Vec::new();
-    for s in a_suivre {
-        let racine = s.dossier.racine(inst);
-        if !groupe.contains(&racine) {
-            return Err(erreur(Classe::Refuse, format!("La compagnie « {} » n'est pas rattachée à l'administrateur : rien n'est suivi.", s.dossier)));
+    // Le groupe, et le nom de chaque compagnie a suivre, lus en une marche.
+    let a_suivre = crate::marche(|| -> R<Vec<(PathBuf, String, crate::depots::ChargeSuivre)>> {
+        let groupe = rattachees(inst)?;
+        let mut lues = Vec::new();
+        for s in a_suivre {
+            let racine = s.dossier.racine(inst);
+            if !groupe.contains(&racine) {
+                return Err(erreur(Classe::Refuse, format!("La compagnie « {} » n'est pas rattachée à l'administrateur : rien n'est suivi.", s.dossier)));
+            }
+            let nom = nom_de(inst, &racine)?;
+            lues.push((racine, nom, s.depot));
         }
-        let ctx = crate::service::contexte(&o_de(o, &racine))?;
-        let suivi = crate::depots::suivre_depot(&ctx, s.depot)?;
-        suivies.push(Suivie { compagnie: nom_de(inst, &racine)?, suivi });
+        Ok(lues)
+    })?;
+    let mut suivies = Vec::new();
+    let (mut tranches, mut attendent, mut fermees) = (0, 0, 0);
+    for (racine, compagnie, depot) in a_suivre {
+        let options = o_de(o, &racine);
+        // Une compagnie qui ne s'ouvre pas (une valeur a redire) le dit sur sa ligne, et n'attend aucun retour : rien ne
+        // la suit tant qu'elle ne s'ouvre pas. Tout autre echec refuse le suivi.
+        let suivi = match crate::depots::suivre_depot(&crate::guichet::Escalier::Route { options: &options, route: crate::catalogue::Route::SuivreDepot, mois: None }, depot) {
+            Ok(suivi) => {
+                if suivi.fini { tranches += 1 } else { attendent += 1 }
+                suivi
+            }
+            Err(e) if e.classe == Some(Classe::ValeurARedire) => {
+                fermees += 1;
+                crate::depots::Suivi::ne_s_ouvre_pas(&e)
+            }
+            Err(e) => return Err(e),
+        };
+        suivies.push(Suivie { compagnie, suivi });
     }
-    let fini = suivies.iter().all(|s| s.suivi.fini);
-    let tranches = suivies.iter().filter(|s| s.suivi.fini).count();
-    let attendent = suivies.len() - tranches;
+    let fini = attendent == 0;
+    // Une compagnie qui ne s'ouvre pas n'est ni tranchee ni en attente : elle se compte a part.
+    let fermees = if fermees == 0 { String::new() } else { format!(" {}.", socle::ecran::compte(fermees, "compagnie ne s'ouvre pas", "compagnies ne s'ouvrent pas")) };
     let phrase = if fini {
-        socle::phrase!("{} : retours reçus.", socle::ecran::compte(tranches, "déclaration tranchée", "déclarations tranchées"))
+        socle::phrase!("{} : retours reçus.{}", socle::ecran::compte(tranches, "déclaration tranchée", "déclarations tranchées"), fermees)
     } else {
-        socle::phrase!("{} attendent encore le retour de l'organisme.", socle::ecran::compte(attendent, "déclaration", "déclarations"))
+        socle::phrase!("{} attendent encore le retour de l'organisme.{}", socle::ecran::compte(attendent, "déclaration", "déclarations"), fermees)
     };
     Ok(SuivisDuGroupe { phrase, fini, suivies })
 }
@@ -1094,27 +1118,34 @@ impl Dite for DepotGroupe {
 /// de l'administrateur part, compagnie par compagnie, par la route `deposer` de chacune. `motdepasse` (reel) : celui que la
 /// fenetre a fait taper au moment de l'acte ; sans lui, le moteur le demande a un humain. Rend, declaration par
 /// declaration, ce qui est parti et ce qui a refuse, et le tableau refait.
+///
+/// UN DEPOT QUI POSTE (`guichet`) : il se sert hors de toute marche ; ce qu'il lit et ecrit prend chaque fois la sienne
+/// (`crate::marche`), le mot de passe se tape entre deux, et chaque declaration part par la route `deposer` de sa
+/// compagnie, qui prend ses marches elle-meme.
 pub fn deposer(o: &Options, inst: &Path, mode: Mode, motdepasse: Option<socle::secret::Secret>) -> R<DepotGroupe> {
-    let groupe = rattachees(inst)?;
-    if groupe.is_empty() {
-        return Err(erreur(Classe::Refuse, "Ce logiciel n'a pas d'administrateur : chaque compagnie dépose depuis sa page. Rien n'est parti."));
-    }
-    // Ce qui est pret, decide maintenant, sur l'etat d'aujourd'hui (pas sur le tableau garde).
-    let mut a_faire: Vec<(PathBuf, String, Declaration)> = Vec::new();
-    let mut resultats: Vec<Resultat> = Vec::new();
-    for r in &groupe {
-        let nom = nom_de(inst, r)?;
-        match refaire_compagnie(o, r) {
-            Ok(t) => {
-                for d in t.declarations {
-                    if d.pret == Pret::Pour(mode) {
-                        a_faire.push((r.clone(), nom.clone(), d));
+    // Ce qui est pret, decide maintenant, sur l'etat d'aujourd'hui (pas sur le tableau garde) : en une marche.
+    let (groupe, a_faire, mut resultats) = crate::marche(|| -> R<_> {
+        let groupe = rattachees(inst)?;
+        if groupe.is_empty() {
+            return Err(erreur(Classe::Refuse, "Ce logiciel n'a pas d'administrateur : chaque compagnie dépose depuis sa page. Rien n'est parti."));
+        }
+        let mut a_faire: Vec<(PathBuf, String, Declaration)> = Vec::new();
+        let mut resultats: Vec<Resultat> = Vec::new();
+        for r in &groupe {
+            let nom = nom_de(inst, r)?;
+            match refaire_compagnie(o, r) {
+                Ok(t) => {
+                    for d in t.declarations {
+                        if d.pret == Pret::Pour(mode) {
+                            a_faire.push((r.clone(), nom.clone(), d));
+                        }
                     }
                 }
+                Err(m) => resultats.push(Resultat { compagnie: nom, titre: None, fichier: None, genre: None, parti: false, phrase: None, refus: Some(m.phrase), classe: None, flux: None, suivre: None }),
             }
-            Err(m) => resultats.push(Resultat { compagnie: nom, titre: None, fichier: None, genre: None, parti: false, phrase: None, refus: Some(m.phrase), classe: None, flux: None, suivre: None }),
         }
-    }
+        Ok((groupe, a_faire, resultats))
+    })?;
     // RIEN DE PRET : rien ne part, et la phrase dit pourquoi (ce n'est pas un refus : il n'y a rien a corriger).
     if a_faire.is_empty() {
         let phrase = match mode {
@@ -1122,7 +1153,7 @@ pub fn deposer(o: &Options, inst: &Path, mode: Mode, motdepasse: Option<socle::s
             Mode::Test => "Aucune déclaration écrite n'attend son dépôt de test.",
         };
         let refuses = resultats.len();
-        return Ok(DepotGroupe { phrase: Phrase::fixe(phrase), mode, partis: 0, refuses, resultats, tableau: tableau(o, inst, false)? });
+        return Ok(DepotGroupe { phrase: Phrase::fixe(phrase), mode, partis: 0, refuses, resultats, tableau: crate::marche(|| tableau(o, inst, false))? });
     }
     let mut mdp: Option<socle::secret::Secret> = None;
     if mode == Mode::Reel {
@@ -1140,18 +1171,16 @@ pub fn deposer(o: &Options, inst: &Path, mode: Mode, motdepasse: Option<socle::s
     }
     for (racine, nom, d) in &a_faire {
         let charge = en_charge(ChargeDeposer::de(designation(d)?, mode, mdp.clone()))?;
-        let avant = envois::journal::lu(racine)?.lignes.len();
+        // La route `deposer` de la compagnie, hors de toute marche : elle prend les siennes.
         let rep = crate::servir_la_route(&o_de(o, racine), Route::Deposer, &charge);
         compagnie::coffre::oublier_mot_de_passe_tape();
-        let (parti, phrase, refus, classe, flux) = match rep.en_refus() {
-            Ok(_) => {
+        let (parti, phrase, refus, classe, flux) = match rep.lire_cles::<FluxDuDepot>(&["flux"]) {
+            Ok(FluxDuDepot { flux }) => {
                 let phrase = match mode {
                     Mode::Reel => "Partie pour de vrai : son bilan arrive avec les retours.",
                     Mode::Test => "Partie en test, compte rendu attendu : le dépôt réel se fait une fois le test revenu conforme.",
                 };
-                // Le flux de ce qui est parti : la ligne que le depot a ecrite au journal des envois.
-                let journal = envois::journal::lu(racine)?;
-                let flux = journal.lignes.get(avant..).and_then(|nouvelles| nouvelles.last()).and_then(|l| l.flux().cloned());
+                // Le flux de ce qui est parti : celui que la route `deposer` rend (`depots::Deposee`, son depot fait).
                 (true, Some(phrase), None, None, flux)
             }
             Err(r) => (false, None, Some(r.phrase), r.classe, None),
@@ -1164,7 +1193,7 @@ pub fn deposer(o: &Options, inst: &Path, mode: Mode, motdepasse: Option<socle::s
             Genre::HorsDsn => None,
         };
         let suivre = match (mode, parti, quoi) {
-            (Mode::Reel, true, Some(quoi)) => DossierRattache::de(inst, racine)?.map(|dossier| ASuivre {
+            (Mode::Reel, true, Some(quoi)) => crate::marche(|| DossierRattache::de(inst, racine))?.map(|dossier| ASuivre {
                 dossier,
                 depot: crate::depots::ChargeSuivre { quoi, flux: flux.clone(), mois: d.mois },
             }),
@@ -1176,7 +1205,15 @@ pub fn deposer(o: &Options, inst: &Path, mode: Mode, motdepasse: Option<socle::s
     let refuses = resultats.len() - partis;
     let refuses_dit: String = (refuses > 0).then(|| format!(", {}", socle::ecran::compte(refuses, "refusée", "refusées"))).into_iter().collect();
     let phrase = socle::phrase!("{}{}.", socle::ecran::compte(partis, "déclaration partie", "déclarations parties"), refuses_dit);
-    Ok(DepotGroupe { phrase, mode, partis, refuses, resultats, tableau: tableau(o, inst, false)? })
+    Ok(DepotGroupe { phrase, mode, partis, refuses, resultats, tableau: crate::marche(|| tableau(o, inst, false))? })
+}
+
+/// CE QUE LE DEPOT GROUPE LIT DE LA REPONSE DE `deposer` : le flux de ce qui est parti (`envois::depot_acte::DepotFait`,
+/// que `depots::Deposee` rend a plat).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FluxDuDepot {
+    flux: Option<envois::retours::IdDeFlux>,
 }
 
 /// La designation de la declaration `d` du tableau : la DSN de son mois, ou le signalement ecrit.

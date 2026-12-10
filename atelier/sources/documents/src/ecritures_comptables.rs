@@ -82,8 +82,8 @@ fn date_et_libelle(mois: Mois) -> (socle::date::Jour, String) {
 /// bulletin. Un identifiant de ligne absent du plan fait refuser : on ne devine pas un compte. Rend aussi ce qu'elle ne
 /// porte pas : une phrase par paie mise de cote (`engagement::etats::PaieDeCote`),
 /// que l'export dit sans refuser le reste.
-pub fn ecritures_du_mois(ctx: &Contexte, mois: Mois, plan: &Plan, departs: &engagement::departs::Departs) -> R<(Vec<Ecriture>, Vec<String>)> {
-    let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, mois, departs).map_err(|m| m.reclasser(Classe::Refuse))?;
+pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, plan: &Plan, departs: &engagement::departs::Departs) -> R<(Vec<Ecriture>, Vec<String>)> {
+    let (paies, a_dire) = engagement::etats::paies_du_mois(ctx, compagnie, mois, departs).map_err(|m| m.reclasser(Classe::Refuse))?;
     let (date, lib_mois) = date_et_libelle(mois);
     let jrn = plan.journal.clone();
     let zero = Montant::ZERO;
@@ -100,7 +100,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, mois: Mois, plan: &Plan, departs: &enga
     // comptable general, atelier/reference/sources/plan-comptable-general/LISEZ-MOI.md), tel que la paie le porte. Le PAS d'un
     // mois declare est celui de la paie declaree (`engagement::etats::paie_declaree`), lu et non recalcule au taux du
     // jour (CGI art. 1671 : `prelevement::des_paies`).
-    let pas_des_paies = crate::prelevement::du_mois(ctx, &paies, departs).map_err(|m| m.reclasser(Classe::Refuse))?;
+    let pas_des_paies = crate::prelevement::du_mois(ctx, compagnie, &paies, departs).map_err(|m| m.reclasser(Classe::Refuse))?;
     let mut pas_du_mois = zero;
     // LES RETENUES (une ligne hors assiette de nature `retenue` : acompte, avance, saisie) ne sont pas une charge : un
     // acompte solde une avance deja versee (425 « Personnel - Avances et acomptes et autres comptes debiteurs »), une
@@ -140,7 +140,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, mois: Mois, plan: &Plan, departs: &enga
                 RemunerationDuMois::Rattachee(l) if l.soumis => (&l.code, l.montant),
                 _ => continue,
             };
-            if catalogue::rubrique(&ctx.racine, code, &ctx.lue_au).map_err(|m| m.reclasser(Classe::Refuse))?.nature == catalogue::NatureDeRubrique::AvantageNature {
+            if ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au)).map_err(|m| m.reclasser(Classe::Refuse))?.nature == catalogue::NatureDeRubrique::AvantageNature {
                 en_nature += montant.au_centime();
             }
         }
@@ -163,7 +163,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, mois: Mois, plan: &Plan, departs: &enga
                 }
                 RemunerationDuMois::Imprimee(_) => continue,
             };
-            let rubrique = catalogue::rubrique(&ctx.racine, code, &ctx.lue_au).map_err(|m| m.reclasser(Classe::Refuse))?;
+            let rubrique = ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au)).map_err(|m| m.reclasser(Classe::Refuse))?;
             if rubrique.hors_assiette().map_err(|m| m.reclasser(Classe::Refuse))? != HorsAssiette::Mouvement {
                 continue;
             }

@@ -206,8 +206,7 @@ fn le_dossier(client: &mut dyn Drive, parent: &IdDrive, nom: &str, chemin: &str)
     }
 }
 
-/// UNE RESTAURATION A LA FOIS PAR DOSSIER, d'un processus a l'autre (la fenetre sert ses routes en parallele, et `moteur
-/// route` est un autre processus) : un fichier cache a cote du dossier cible
+/// UNE RESTAURATION A LA FOIS PAR DOSSIER, d'un processus a l'autre (la fenetre et `moteur route`) : un fichier cache a cote du dossier cible
 /// (`.restauration-<dossier>.verrou`, que `installation::est_cache` ecarte ; `socle::verrou`), pris avant de restaurer
 /// ou d'abandonner une reprise, rendu a la fin du geste. `restaurer` l'exige et le rafraichit a chaque fichier : une
 /// longue restauration ne passe pas pour abandonnee, et celle qui l'a perdu s'arrete.

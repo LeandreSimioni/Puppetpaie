@@ -410,21 +410,17 @@ ans d'une entreprise creee a vingt salaries, L5212-4 ; seuil pas encore franchi,
             return Ok(None);
         }
     }
-    Ok(Some(calculer(millesime, &donnees, smic_au_31_decembre(ctx, millesime)?)?))
+    Ok(Some(calculer(millesime, &donnees, smic_au_31_decembre(millesime)?)?))
 }
 
 /// Le SMIC horaire brut au 31/12 du millesime (D5212-20, dernier alinea) : national,
-/// lu dans le socle livre ; une annee sans socle se lit chez la compagnie.
-pub fn smic_au_31_decembre(ctx: &Contexte, millesime: Annee) -> R<MontantUnitaire> {
+/// lu dans le bareme livre ; un bareme sans valeur ce jour-la refuse (`SansValeur`).
+pub fn smic_au_31_decembre(millesime: Annee) -> R<MontantUnitaire> {
     let jour = millesime.dernier_jour();
-    let socle = droit::contexte::socle_livre_lu(millesime)?;
-    let liste = match socle.as_ref().map(|s| &s.smic_horaire) {
-        Some(l) if !l.is_empty() => l,
-        _ => return ctx.smic(&jour),
-    };
-    match droit::contexte::smic_en_vigueur(liste, &jour)? {
+    let socle = droit::contexte::socle_livre_au(&jour)??;
+    match droit::contexte::smic_en_vigueur(&socle.smic_horaire, &jour) {
         Some((_, smic)) => Ok(smic),
-        None => Err(socle::refus!("Aucun SMIC au {} dans le socle {}.", jour.iso(), millesime)),
+        None => Err(socle::refus!("Aucun SMIC au {} dans le barème.", jour.iso())),
     }
 }
 
@@ -432,8 +428,7 @@ pub fn smic_au_31_decembre(ctx: &Contexte, millesime: Annee) -> R<MontantUnitair
 /// seuil ; sinon la regle des cinq ans (L. 130-1, II, CSS) : un effectif qu'elle ne departage pas refuse, en disant
 /// quelles annees manquent (`EffectifsParAnnee::atteint`).
 fn assujetti_selon_l_effectif(ctx: &Contexte, millesime: Annee) -> R<bool> {
-    let effectifs = droit::contexte::effectifs_lus(&ctx.racine)?;
-    if let Some(a04) = crate::csa::effectif_du_118(effectifs.as_ref(), millesime, droit::contexte::TypeDeParametreNeores::EffectifOeth) {
+    if let Some(a04) = crate::csa::effectif_du_118(ctx.effectifs_ecrits()?, millesime, droit::contexte::TypeDeParametreNeores::EffectifOeth) {
         if a04 < SEUIL {
             return Ok(false);
         }

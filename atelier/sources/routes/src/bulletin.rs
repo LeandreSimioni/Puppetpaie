@@ -8,7 +8,6 @@ use crate::catalogue::{Acte, Ecran, Fiche, FORME, OPERATION};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
-use droit::contexte::Contexte;
 use documents::bulletin::jeux_et_description;
 use droit::fiche::ModeleBulletin;
 use socle::fichiers::dossier_du_code;
@@ -103,8 +102,9 @@ pub(crate) fn apercu_description(modele: ModeleBulletin) -> R<fabrique_pdf::Desc
     let lue: SaisieDeLApercu = socle::forme::lire_fichier(&racine.join("saisie.json"), "La paie de l'aperçu ne se lit pas.")?;
     let saisie = engagement::saisie::VueDuMois { mois: lue.mois, taux_cachet: None, engagements: lue.engagements };
     let le_mois = saisie.mois;
-    let ctx = Contexte::nouveau(&racine, Some(saisie.mois.dernier_jour()))?;
-    let s = engagement::pour_l_ecran(&ctx, &saisie)?;
+    let ctx = mur::contexte(&racine, Some(saisie.mois.dernier_jour()))?;
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let s = engagement::pour_l_ecran(&ctx, compagnie, &saisie, &[])?;
     let mut fiche = ctx.entreprise.clone();
     fiche.modele_bulletin = Some(modele);
     // Ni le logo ni la signature du poste sur une paie fictive : ses gabarits sont un dossier qui n'existe pas.
@@ -114,8 +114,8 @@ pub(crate) fn apercu_description(modele: ModeleBulletin) -> R<fabrique_pdf::Desc
     let numeros: Vec<Option<engagement::numeros::NumeroDeBulletin>> =
         std::iter::successors(Some(engagement::numeros::NumeroDeBulletin::premier(le_mois.annee())), |n| Some(n.suivant())).take(s.paies.len()).map(Some).collect();
     let departs = engagement::departs::Departs::default();
-    let passe = documents::bulletin::passe_des_bulletins(&ctx, &s.paies, le_mois, &departs)?;
-    jeux_et_description(&ctx, &s.paies, &numeros, &ent, le_mois, None, false, &HashMap::new(), &departs, &passe)
+    let passe = documents::bulletin::passe_des_bulletins(&ctx, compagnie, &s.paies, le_mois, &departs)?;
+    jeux_et_description(&ctx, compagnie, &s.paies, &numeros, &ent, le_mois, None, false, &HashMap::new(), &departs, &passe)
 }
 
 /// Le PDF de la paie fictive sous `modele`.

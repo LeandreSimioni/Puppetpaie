@@ -327,7 +327,7 @@ fn construire(racine: &Path) -> Personnes {
     };
     let salaries = droit::contexte::SALARIES.dans(racine);
     if salaries.is_file() {
-        match droit::fiche::lire_fiche_posee::<droit::fiche::Salaries>(&salaries, droit::fiche::NomDeFiche::Salarie) {
+        match mur::lire_fiche_posee::<droit::fiche::Salaries>(&salaries, droit::fiche::NomDeFiche::Salarie) {
             Ok(fiches) => {
                 for (rang, (cle, datee)) in fiches.fiches.iter().enumerate() {
                     let fiche = TextesDeFiche::de(datee);
@@ -350,7 +350,7 @@ fn construire(racine: &Path) -> Personnes {
     }
     let entreprise = droit::contexte::ENTREPRISE.dans(racine);
     if entreprise.is_file() {
-        match droit::fiche::lire_fiche_posee::<droit::fiche::FicheEntrepriseDatee>(&entreprise, droit::fiche::NomDeFiche::Entreprise) {
+        match mur::lire_fiche_posee::<droit::fiche::FicheEntrepriseDatee>(&entreprise, droit::fiche::NomDeFiche::Entreprise) {
             Ok(e) => {
                 let fiche = TextesDeFiche::de(&e);
                 let mut noms = Vec::new();
@@ -450,7 +450,8 @@ fn texte_avec(p: &Personnes, s: &str, limite: usize) -> String {
     let t = motif_courriel().replace_all(&t, "[adresse courriel]").into_owned();
     let t = motif_telephone().replace_all(&t, "[téléphone]").into_owned();
     let mut t = motif_iban().replace_all(&t, "[IBAN]").into_owned();
-    if p.toutes.as_ref().is_some_and(|r| r.is_match(&t)) {
+    // Un nom a des lettres : un texte qui n'en a pas (une date, un nombre) ne se cherche pas.
+    if t.chars().any(char::is_alphabetic) && p.toutes.as_ref().is_some_and(|r| r.is_match(&t)) {
         for (r, quoi) in &p.une {
             t = r.replace_all(&t, format!("[{}]", quoi).as_str()).into_owned();
         }
@@ -695,7 +696,16 @@ fn le_fil() -> &'static Mutex<VecDeque<Entree>> {
 
 /// Ajoute une action au fil, a son heure (`t`, en ms) : une repetition recente se compte dans sa ligne.
 fn ajouter(t: u64, texte: String, cle: String) {
-    let texte = if nb_car(&texte) > LIGNE_MAX { format!("{}…", texte.chars().take(LIGNE_MAX).collect::<String>()) } else { texte };
+    poser(t, coupe(texte, LIGNE_MAX), cle);
+}
+
+/// `texte`, coupe a `limite` caracteres (« … » apres la coupe).
+fn coupe(texte: String, limite: usize) -> String {
+    if nb_car(&texte) > limite { format!("{}…", texte.chars().take(limite).collect::<String>()) } else { texte }
+}
+
+/// Pose une ligne deja a sa mesure dans le fil (`ajouter`, `noter_route`).
+fn poser(t: u64, texte: String, cle: String) {
     let mut f = socle::memoire::tenu(le_fil());
     let limite = maintenant_ms().saturating_sub(FENETRE_MS);
     while f.front().is_some_and(|e| e.dernier < limite) || f.len() >= FIL_MAX {
@@ -767,15 +777,29 @@ impl OrigineDeLAppel {
 
 /// Une route servie par la fenetre : d'ou vient l'appel (`source`) ; son nom, si elle ecrit (`ecriture` : l'acte de sa
 /// fiche, `routes::est_une_ecriture`), sa charge mise en forme, sa duree, son issue.
-pub fn noter_route<C: Serialize + ?Sized>(racine: &Path, source: OrigineDeLAppel, nom: &str, ecriture: bool, charge: &C, duree: Duration, issue: Result<(), (&str, &str)>) {
+pub fn noter_route<C: Serialize + ?Sized>(
+    racine: &Path,
+    source: OrigineDeLAppel,
+    nom: &str,
+    ecriture: bool,
+    charge: &C,
+    duree: Duration,
+    compteurs: Option<&socle::compteurs::Compteurs>,
+    issue: Result<(), (&str, &str)>,
+) {
     let forme = en_forme(Some(racine), charge);
     let ch = if forme == "{}" || forme == "null" { String::new() } else { format!(" {}", compact(&forme, CHARGE_LIGNE_MAX)) };
     let ms = socle::temps::ecrit::millisecondes_dites(duree);
-    let (fin, cle_issue, refusee) = match issue {
-        Ok(()) => (format!("→ ok, {} ms", ms), "ok".to_string(), false),
+    // LES COMPTEURS DU GESTE (`socle::compteurs`), ceux qui ne sont pas nuls, apres la duree ; aucun quand rien ne s'est
+    // fait sur le fil de la route (un ecran servi de l'etat garde).
+    let comptes: String = compteurs.map(socle::compteurs::Compteurs::en_ligne).filter(|l| !l.is_empty()).map(|l| format!(" ({})", l)).into_iter().collect();
+    // LA TETE DE LA LIGNE (la route, son issue, sa duree, ses compteurs) ne se coupe jamais ; la queue (la phrase d'un
+    // refus, la charge) se coupe a ce qui reste de la ligne.
+    let (fin, cle_issue, refusee, issue_tete, issue_queue) = match issue {
+        Ok(()) => (format!("→ ok, {} ms", ms), "ok".to_string(), false, format!("→ ok, {} ms", ms), String::new()),
         Err((classe, message)) => {
             let m = texte_en_forme(Some(racine), message, 200);
-            (format!("→ refus {} « {} », {} ms", classe, m, ms), format!("refus {} {}", classe, m), true)
+            (format!("→ refus {} « {} », {} ms", classe, m, ms), format!("refus {} {}", classe, m), true, format!("→ refus {}, {} ms", classe, ms), format!(" « {} »", m))
         }
     };
     let quoi = match source {
@@ -800,7 +824,9 @@ pub fn noter_route<C: Serialize + ?Sized>(racine: &Path, source: OrigineDeLAppel
             _ => e.push_back(EcritureGardee { t, route: nom.to_string(), charge: forme.clone(), issue: issue_texte }),
         }
     }
-    ajouter(t, format!("{} {}{} {}", quoi, nom, ch, fin), format!("{}|{}|{}|{}", source.nom(), nom, ch, cle_issue));
+    let tete = format!("{} {} {}{}", quoi, nom, issue_tete, comptes);
+    let queue = coupe(format!("{}{}", issue_queue, ch), LIGNE_MAX.saturating_sub(nb_car(&tete)));
+    poser(t, tete + &queue, format!("{}|{}|{}|{}", source.nom(), nom, ch, cle_issue));
 }
 
 /// Les ecritures (et les refus) de la page gardees entieres : au plus tant, dans la fenetre.
@@ -985,7 +1011,7 @@ pub fn page() -> Option<PageDite> {
 // ===================================================================================================== les echecs
 
 /// La trace d'un refus de route : l'endroit ou son echec a ete construit (celui qui porte son message, sur quelque fil
-/// que ce soit : un etat de mois se calcule dans le fil de fond), et la chaine des echecs construits avant lui sur le
+/// que ce soit), et la chaine des echecs construits avant lui sur le
 /// meme fil, depuis `debut` (le debut de la route) ou cinq secondes avant lui. `None` : aucun echec note ne s'y rattache.
 pub fn trace_du_refus(racine: &Path, message: &str, debut: u64) -> Option<String> {
     let l = socle::echec::echecs_notes();
@@ -1026,7 +1052,7 @@ pub enum Lu<T> {
 /// La memoire du poste, en Mo : (totale, disponible).
 #[cfg(target_os = "linux")]
 fn memoire() -> (Lu<u64>, Lu<u64>) {
-    let t = match std::fs::read_to_string("/proc/meminfo") {
+    let t = match socle::fichiers::texte("/proc/meminfo") {
         Ok(t) => t,
         Err(e) => return (Lu::PasDit(e.to_string()), Lu::PasDit(e.to_string())),
     };
@@ -1144,7 +1170,7 @@ pub fn machine(racine: &Path) -> Machine {
     };
     // Les dernieres lignes du journal des mises a jour ; sans journal, aucune n'a eu lieu.
     let journal = crate::maj::dossier_maj(&base).join("journal.log");
-    let mises_a_jour: Vec<String> = match std::fs::read_to_string(&journal) {
+    let mises_a_jour: Vec<String> = match socle::fichiers::texte(&journal) {
         Ok(t) => {
             let l: Vec<&str> = t.lines().filter(|l| !l.trim().is_empty()).collect();
             l[l.len().saturating_sub(6)..].iter().map(|x| texte_en_forme(None, &chemin_sans_session(Path::new(x)), 200)).collect()
@@ -1207,7 +1233,7 @@ pub struct EtatDuMois {
 
 /// L'etat de `mois`. Un engagement ou un journal qui ne se lit pas se refuse.
 pub fn etat_du_mois(racine: &Path, mois: socle::mois::Mois) -> R<EtatDuMois> {
-    let objets = engagement::stock::objets_du_mois(racine, mois)?;
+    let objets = engagement::stock::Stock::du_dossier(racine, &mur::catalogues(racine))?.du_mois(mois)?;
     let journal = envois::journal::lu(racine)?;
     let du_mois: Vec<DepotDit> = journal
         .lignes

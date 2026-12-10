@@ -23,7 +23,6 @@ use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
 use crate::source::forme_notee;
 use socle::date::{Duree, Jour, Periode};
 use socle::echec::R;
-use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
 use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, Taux};
 use socle::mois::{Annee, Mois};
 
@@ -108,8 +107,8 @@ forme_notee! {
 
 /// LA SEULE LECTURE DE `maternite-intermittents.json` : sa forme.
 pub fn maternite() -> R<Arc<Maternite>> {
-    static CACHE: OnceLock<FormeGardee<Maternite>> = OnceLock::new();
-    forme_en_cache(&CACHE, &const { CheminRelatif::du_moteur("maternite-intermittents.json") }, "La table livrée de l'indemnité de maternité ne se lit pas : le signaler au développeur.", Ok)
+    static CACHE: OnceLock<Arc<Maternite>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/maternite-intermittents.json"), "La table livrée de l'indemnité de maternité ne se lit pas : le signaler au développeur.", Ok)
 }
 
 /// LA PERIODE D'OUVERTURE dont une condition se compte : la courte (R. 313-3, 1°) ou la longue (R. 313-7).
@@ -240,12 +239,9 @@ fn dans<'a>(paies: &'a [Declare], p: &'a Periode) -> impl Iterator<Item = &'a De
     paies.iter().filter(move |d| p.contient(&d.fin))
 }
 
-/// Le SMIC horaire en vigueur le jour `j`, du bareme livre de son annee ; aucun : le bareme n'est pas livre.
+/// Le SMIC horaire en vigueur le jour `j`, du bareme livre ; aucun : le bareme n'a pas encore de valeur ce jour-la.
 fn smic(j: &Jour) -> R<Option<MontantUnitaire>> {
-    match crate::contexte::socle_livre_lu(Annee::du_jour(j))? {
-        Some(p) => Ok(crate::contexte::smic_en_vigueur(&p.smic_horaire, j)?.map(|(_, v)| v)),
-        None => Ok(None),
-    }
+    Ok(crate::contexte::socle_livre_au(j)?.ok().and_then(|p| crate::contexte::smic_en_vigueur(&p.smic_horaire, j)).map(|(_, v)| v))
 }
 
 /// LES CONDITIONS D'OUVERTURE D'UNE PERIODE `o` : les cachets, les heures, le salaire (quand le SMIC de la date est
@@ -293,7 +289,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
     // Le plafond en vigueur le dernier jour du mois civil qui precede le conge (R. 331-5, al. 2).
     let veille = Mois::du_jour(debut).precedent().dernier_jour();
     let an = Annee::du_jour(&veille);
-    let Some(plafond) = crate::contexte::socle_livre_lu(an)?.and_then(|p| p.plafond_securite_sociale).map(|p| p.mensuel) else {
+    let Some(plafond) = crate::contexte::socle_livre_au(&veille)?.ok().and_then(|p| p.plafond_securite_sociale.clone()).map(|p| p.mensuel) else {
         return Ok(Err(ManqueDuGain::Plafond(an)));
     };
     let mut retenues = Vec::new();

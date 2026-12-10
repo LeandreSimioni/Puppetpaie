@@ -60,10 +60,28 @@ pub struct JourDeLigne {
     pub detail: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cases: Vec<CaseCochee>,
+    /// Le palier de l'affectation sur un meme lieu ce jour-la, quand il baisse la limite d'un grand deplacement : a partir
+    /// du 4e mois (arrete du 4 septembre 2025, art. 5, II). Le moteur le compte a l'ecriture de la carte
+    /// (`crate::proposer_les_paliers`) ; la limite le lit (`crate::frais_au_dela`). Absent : la limite du I.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub affectation: Option<PalierDAffectation>,
 }
 
 
 impl DateDeLigne {
+    /// Le palier de l'affectation que le jour dit (`JourDeLigne::affectation`) ; `None` : il n'en dit pas.
+    pub fn affectation(&self) -> Option<PalierDAffectation> {
+        match self {
+            DateDeLigne::Detaillee(d) => d.affectation,
+            DateDeLigne::Nue(_) => None,
+        }
+    }
+
+    /// La meme date, au palier `p` (aucun : `None`), le reste garde.
+    pub(crate) fn au_palier(&self, p: Option<PalierDAffectation>) -> DateDeLigne {
+        DateDeLigne::rangee(JourDeLigne { affectation: p, ..self.ce_qu_il_dit() })
+    }
+
     /// Le jour.
     pub fn jour(&self) -> Jour {
         match self {
@@ -106,18 +124,18 @@ impl DateDeLigne {
     /// Le jour `jour`, sa quantite `quantite`, son lieu `lieu` et son detail `detail` quand ils sont dits (un lieu vide, un
     /// detail fait de blancs ne le sont pas) ; aucun : nu.
     pub fn de(jour: Jour, quantite: Option<QuantiteDeLigne>, lieu: Option<String>, detail: Option<String>) -> DateDeLigne {
-        DateDeLigne::rangee(JourDeLigne { jour, quantite, heures: None, lieu, detail, cases: Vec::new() })
+        DateDeLigne::rangee(JourDeLigne { jour, quantite, heures: None, lieu, detail, cases: Vec::new(), affectation: None })
     }
 
     /// LE JOUR `j`, TEL QU'IL S'ECRIT : un lieu vide, un detail fait de blancs ne sont pas dits, ses cases une fois
-    /// chacune ; ni quantite, ni heures, ni lieu, ni detail, ni case : nu.
+    /// chacune ; ni quantite, ni heures, ni lieu, ni detail, ni case, ni palier : nu.
     fn rangee(mut j: JourDeLigne) -> DateDeLigne {
         j.lieu = j.lieu.filter(|l| !l.is_empty());
         j.detail = j.detail.filter(|d| !d.trim().is_empty());
         j.cases.sort();
         j.cases.dedup();
         match j {
-            JourDeLigne { jour, quantite: None, heures: None, lieu: None, detail: None, ref cases } if cases.is_empty() => DateDeLigne::Nue(jour),
+            JourDeLigne { jour, quantite: None, heures: None, lieu: None, detail: None, ref cases, affectation: None } if cases.is_empty() => DateDeLigne::Nue(jour),
             j => DateDeLigne::Detaillee(j),
         }
     }
@@ -126,7 +144,7 @@ impl DateDeLigne {
     fn ce_qu_il_dit(&self) -> JourDeLigne {
         match self {
             DateDeLigne::Detaillee(d) => d.clone(),
-            DateDeLigne::Nue(jour) => JourDeLigne { jour: *jour, quantite: None, heures: None, lieu: None, detail: None, cases: Vec::new() },
+            DateDeLigne::Nue(jour) => JourDeLigne { jour: *jour, quantite: None, heures: None, lieu: None, detail: None, cases: Vec::new(), affectation: None },
         }
     }
 
@@ -464,8 +482,8 @@ pub struct Frais {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pays: Option<droit::missions::LieuDeMission>,
     /// Le palier de l'affectation sur un meme lieu que la compagnie choisit (`PalierDAffectation`, le choix « Même lieu
-    /// depuis plus de 3 mois », sous « Avancé ») ; absent : le moteur le compte depuis le lieu ecrit au contrat
-    /// (`affectation::palier_du_jour`). Il ne s'ecrit que choisi.
+    /// depuis plus de 3 mois », sous « Avancé ») ; absent : celui de chaque jour (`JourDeLigne::affectation`). Il ne
+    /// s'ecrit que choisi.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub affectation: Option<PalierDAffectation>,
     /// Les cases cochees de la ligne, qui valent pour chacun de ses jours. Un repas coche les siennes jour par jour
@@ -555,6 +573,22 @@ impl Frais {
     /// que le « Détail » montre ; un jour d'un mois suivant se compte dans le sien) ?
     pub fn cochee_un_jour(&self, case: CaseCochee) -> bool {
         self.cochee(case) || self.dates.iter().any(|d| d.coche(case))
+    }
+
+    /// LA CASE `case` COCHEE (`cochee`) OU NON PARTOUT : chacun de ses jours la dit, ou, sans jour, la ligne.
+    pub fn cocher_partout(&mut self, case: CaseCochee, cochee: bool) {
+        self.cases.retain(|k| *k != case);
+        let sans_jour = self.dates.is_empty() && self.planning.is_empty();
+        for d in self.dates.iter_mut().chain(self.planning.iter_mut()) {
+            let mut cases: Vec<CaseCochee> = d.cases().iter().copied().filter(|k| *k != case).collect();
+            if cochee {
+                cases.push(case);
+            }
+            *d = DateDeLigne::rangee(JourDeLigne { cases, ..d.ce_qu_il_dit() });
+        }
+        if cochee && sans_jour {
+            self.cases.push(case);
+        }
     }
 }
 
@@ -873,10 +907,10 @@ pub fn paie_des_heures_de_travail(r: &droit::catalogue::Rubrique) -> bool {
 }
 
 /// LES LIGNES D'HEURES DES LIGNES `lignes` D'UNE CARTE (`LigneDHeures`), leurs rubriques lues au jour `jour`.
-pub fn lignes_d_heures(racine: &std::path::Path, lignes: &[LignePaie], jour: &Jour) -> R<Vec<LigneDHeures>> {
+pub fn lignes_d_heures(catalogues: &droit::catalogue::Catalogues, lignes: &[LignePaie], jour: &Jour) -> R<Vec<LigneDHeures>> {
     let mut out = Vec::new();
     for l in lignes {
-        let r = droit::catalogue::rubrique(racine, l.rubrique(), jour)?;
+        let r = catalogues.rubrique(l.rubrique(), jour)?;
         let d_heures = paie_des_heures_de_travail(&r);
         // Une ligne qui paie a l'unite : sa case du taux, ou ce que le moteur a compose.
         let taux = match (l.taux_saisi(), l) {
@@ -991,24 +1025,33 @@ pub enum LignePaie {
 /// CE QUE LE MOTEUR POSE SUR UNE LIGNE DE FRAIS CALCULEE, pour l'ecran (`frais_au_dela`) : son rang parmi les lignes de
 /// la carte, les cases qui ont lieu d'etre et leur aide, le taux saisi avant que sa part au-dela de la limite s'en
 /// detache, et l'aide de la ligne.
-#[derive(Debug, Clone, Default, PartialEq)]
+/// Elles ne s'ecrivent pas avec la ligne ; l'affiche d'une carte en saisie les garde avec sa paie
+/// (`crate::affiches`), qu'elle rend telle que son calcul l'a faite.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Marques {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rang: Option<RangDeLigne>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cases: Vec<CaseCochee>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub aides: BTreeMap<CaseCochee, AideCitee>,
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "texte_option")]
     pub taux_saisi: Option<MontantUnitaire>,
     /// La quantite saisie d'une ligne de frais dont des jours, coupes a leur limite, se paient sur une ligne a eux
     /// (`crate::frais_au_dela`) : la ligne de la paie n'en garde que celle de ses jours restants.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quantite_saisie: Option<QuantiteDeLigne>,
     /// CE QUE LA LIGNE DIT D'ELLE-MEME, une aide pour la remplir (son taux au tarif de la convention, la limite
     /// d'exoneration, ce qui entre dans le brut, la case qui l'eviterait), et sa reference quand elle en a une (la
     /// journee a l'etranger, `crate::REFERENCE_JOURNEE_A_L_ETRANGER`) : l'aide de la ligne, pas un avertissement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aide: Option<Aide>,
 }
 
 /// L'AIDE D'UNE LIGNE, sous son « i » (`Marques::aide`, `crate::aide_de_la_rubrique`) : citee (`AideCitee`), quand un
 /// texte la fonde ; seule sinon, ce qu'elle demande ou dit pour remplir (`aide`) et ses passages a lire (`lire`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Aide {
     Citee(AideCitee),
@@ -1048,7 +1091,8 @@ impl From<AideCitee> for Aide {
 /// (`reference` : le texte depose qui la fonde, cite : la convention, son annexe et son article), et ses passages a lire
 /// (`lire`). L'aide d'une case (une colonne du « Détail », une cle d'une ligne, une case qu'un frais coche) l'est
 /// toujours ; celle d'une ligne l'est quand un texte la fonde (`Aide::Citee`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AideCitee {
     pub aide: String,
     pub reference: String,
@@ -1285,13 +1329,18 @@ impl QuantiteDeLigne {
         }))
     }
 
-    /// UNE PAR DATE, `n` dates : des cachets, des journees ou des services, qui se comptent ainsi ; `None` pour une
-    /// autre unite (des heures ne se deduisent pas d'un nombre de jours).
-    pub fn par_dates(unite: Unite, n: usize) -> Option<QuantiteDeLigne> {
-        match unite {
+    /// UNE PAR DATE, `n` dates, sur une ligne de la rubrique `r` : des cachets, des journees ou des services, qui se
+    /// comptent ainsi, et un frais dont chaque unite est une nuit ou un jour (la nuitee, la double residence, l'installation, la journee a
+    /// l'etranger : `crate::UniteDUnFrais::une_par_jour`) ; `None` pour une autre (des heures ne se deduisent pas d'un
+    /// nombre de jours, ni des repas : un jour en compte un ou deux).
+    pub fn par_dates(r: &droit::catalogue::Rubrique, n: usize) -> Option<QuantiteDeLigne> {
+        match r.unite {
             Unite::Cachet => Some(QuantiteDeLigne::Cachets(socle::grandeurs::Cachets::de_dates(n))),
             Unite::Jour => Some(QuantiteDeLigne::Jours(Jours::de_dates(n))),
             Unite::Service => Some(QuantiteDeLigne::Services(socle::grandeurs::Services::comptes(n))),
+            Unite::Forfait if crate::unite_d_un_frais(&r.regle()).is_some_and(crate::UniteDUnFrais::une_par_jour) => {
+                Some(QuantiteDeLigne::Unites(socle::grandeurs::Unites::UNE.fois(n)))
+            }
             Unite::Heure | Unite::Semaine | Unite::Mois | Unite::Forfait | Unite::Pourcentage => None,
         }
     }
@@ -1769,7 +1818,7 @@ impl LignePaie {
         LignePaie::Pourcentage(EnPourcentage { rubrique, base: Some(base), taux_majoration: Some(pourcentage) })
     }
 
-    /// Le code de sa rubrique au catalogue (`droit::catalogue::rubrique`).
+    /// Le code de sa rubrique au catalogue (`droit::catalogue::Catalogues::rubrique`).
     pub fn rubrique(&self) -> &CodeDeRubrique {
         match self {
             LignePaie::Mention(l) => &l.rubrique,
@@ -1989,9 +2038,11 @@ impl LignePaie {
     ///   avec 12 : 4 · 4 · 4) ; ce que disaient ses jours est remplace, et rien ne s'en refuse (on change de rubrique en
     ///   tapant la quantite).
     ///
-    /// UN CACHET, UNE JOURNEE OU UN SERVICE PAR JOUR COCHE (Leandre, 30/11/2026, #753 : « quand je mets les jours, il
-    /// devrait automatiquement mettre le bon nombre de cachets, 1 par jour ») : sur une ligne dont l'unite se compte une
-    /// par date (`QuantiteDeLigne::par_dates`, celle qui remplit deja les lignes du planning, `lignes_du_planning`), la
+    /// UN CACHET, UNE JOURNEE, UN SERVICE, UNE NUITEE, UNE DOUBLE RESIDENCE, UN JOUR D'INSTALLATION OU UNE JOURNEE A L'ETRANGER PAR JOUR COCHE
+    /// (Leandre, 30/11/2026, #753 : « quand je mets les jours, il devrait automatiquement mettre le bon nombre de
+    /// cachets, 1 par jour » ; 06/12/2026, #859 : « un jour une nuit » ; un repas se tape, un jour en compte un ou deux) :
+    /// sur une ligne dont l'unite se compte une par date (`QuantiteDeLigne::par_dates`, celle qui remplit deja les lignes
+    /// du planning, `lignes_du_planning`), la
     /// quantite que personne n'a dite se propose et s'ecrit avec la carte, comme son metier : des dates nues sans quantite
     /// en prennent une par date, et un jour qui n'en dit pas, parmi des jours qui disent la leur, en prend une (16 jours
     /// coches : 16 cachets ; un 17e coche : 17). Aucun texte ne fixe un cachet par jour (l'annexe I de la 3090 ne le dit
@@ -2056,13 +2107,13 @@ impl LignePaie {
             return Ok(self.avec_les_jours(dates, planning));
         }
         let n = self.dates().len();
-        // Une par jour coche, quand l'unite se compte ainsi (`par_dates`) ; `None` : des heures, un forfait.
-        let une_par_jour = QuantiteDeLigne::par_dates(unite, 1);
+        // Une par jour coche, quand l'unite se compte ainsi (`par_dates`) ; `None` : des heures, des repas, un autre forfait.
+        let une_par_jour = QuantiteDeLigne::par_dates(r, 1);
         let (quantite, parts): (Option<QuantiteDeLigne>, Vec<Option<QuantiteDeLigne>>) = if tapee || dits.is_empty() {
             let q = match self.quantite_dite().flatten() {
                 Some(q) => Some(q),
                 // Personne ne l'a dite (une quantite videe a la main, `tapee`, reste vide) : une par jour coche.
-                None if !tapee && n > 0 => QuantiteDeLigne::par_dates(unite, n),
+                None if !tapee && n > 0 => QuantiteDeLigne::par_dates(r, n),
                 None => None,
             };
             let parts = match q {
@@ -2220,8 +2271,9 @@ impl LignePaie {
     /// (`droit::catalogue::ne_change_pas_le_contrat`) : l'ajouter, la changer ou la retirer ne demande pas d'avenant
     /// (`etats::a_refaire`), et le contrat ecrit ne l'imprime pas (`documents::avenant`) ; la paie et les declarations la
     /// lisent comme les autres.
-    pub fn change_le_contrat(&self, racine: &std::path::Path) -> R<bool> {
-        Ok(!droit::catalogue::ne_change_pas_le_contrat(&droit::catalogue::regle_de(racine, self.rubrique())?)?)
+    /// `regles` : celles de la compagnie (`LuDeLaCompagnie::regles`).
+    pub fn change_le_contrat(&self, regles: &droit::catalogue::Regles) -> R<bool> {
+        Ok(!droit::catalogue::ne_change_pas_le_contrat(&regles.de(self.rubrique()))?)
     }
 
     /// FAIT-ELLE DES JOURS DE TRAVAIL de l'engagement (`crate::jours_des_lignes`) ? Non pour une ligne de frais (`frais`)
@@ -3114,19 +3166,19 @@ impl LigneDonnee {
 }
 
 /// LES LIGNES QU'UN APPELANT DONNE A UNE CARTE DE `mois`, RANGEES (`LigneDonnee::ranger`) : chacune sa rubrique lue au
-/// catalogue de la compagnie a son jour (`LigneDonnee::jour`), ses jours ranges par le mois de la carte
+/// catalogue de la compagnie (`catalogues`) a son jour (`LigneDonnee::jour`), ses jours ranges par le mois de la carte
 /// (`LignePaie::jours_ranges` : l'appelant peut tous les donner dans `dates`). Le premier refus nomme le salarie
 /// (`qui`) et la ligne ; rien ne s'ecrit.
-pub fn ranger(racine: &std::path::Path, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
-    ranger_au(racine, mois, lignes, qui, |_| Ok(mois), false)
+pub fn ranger(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
+    ranger_au(catalogues, mois, lignes, qui, |_| Ok(mois), false)
 }
 
 /// LES LIGNES QU'UN APPELANT DONNE A UNE CARTE DE L'ECRAN DE `mois`, RANGEES AU MOIS OU LA CARTE VIT (`ranger`, au mois
 /// que dit `stock::mois_des_jours` de ces lignes et du debut `debut` qu'elle dit) : une carte dont tous les jours sont
 /// dans un mois suivant y passe, et ces jours y sont ses jours joues. La quantite d'une ligne est celle que l'appelant
 /// donne et que ses jours disent (`LignePaie::jours_tenus`), sans rien d'autre : la page renvoie celle qu'elle montre.
-pub fn ranger_a_leur_mois(racine: &std::path::Path, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
-    ranger_au(racine, mois, lignes, qui, |formees| crate::stock::mois_des_jours(racine, mois, debut, formees), false)
+pub fn ranger_a_leur_mois(catalogues: &droit::catalogue::Catalogues, stock: &crate::stock::Stock, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
+    ranger_au(catalogues, mois, lignes, qui, |formees| Ok(stock.mois_des_jours(mois, debut, formees)), false)
 }
 
 /// LES LIGNES QU'UN APPELANT DONNE A UNE CARTE DE L'ECRAN DE `mois`, TENUES AU MOIS OU LA CARTE VIT
@@ -3134,8 +3186,8 @@ pub fn ranger_a_leur_mois(racine: &std::path::Path, mois: Mois, debut: Option<Jo
 /// (`carte::Changements::appliquer_sur_l_ecran`). Ses heures et sa quantite se tiennent la ou l'enregistrement les
 /// tiendra : l'apercu et l'enregistrement donnent les memes a chaque jour ; une carte que ses jours font passer dans un
 /// mois suivant n'a pas de jours joues dans l'ecran.
-pub fn ranger_sur_l_ecran(racine: &std::path::Path, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
-    ranger_au(racine, mois, lignes, qui, |formees| crate::stock::mois_des_jours(racine, mois, debut, formees), true)
+pub fn ranger_sur_l_ecran(catalogues: &droit::catalogue::Catalogues, stock: &crate::stock::Stock, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
+    ranger_au(catalogues, mois, lignes, qui, |formees| Ok(stock.mois_des_jours(mois, debut, formees)), true)
 }
 
 /// CE QUE LA REPONSE QUI ECRIT UNE CARTE DIT DES HEURES QU'ELLE N'ECRIT PAS : celles que sa charge disait sur un des jours
@@ -3158,7 +3210,7 @@ pub fn heures_qui_ne_s_ecrivent_pas(jours: &[Jour], vit: Mois) -> Option<String>
 /// (`LignePaie::heures_saisies`), leur quantite s'y tient avec leurs jours (`LignePaie::jours_tenus`), et leurs heures
 /// encore (`LignePaie::heures_tenues`). `a_l_ecran` : leurs jours se rangent ensuite au mois de l'ecran
 /// (`ranger_sur_l_ecran`).
-fn ranger_au(racine: &std::path::Path, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str, au: impl FnOnce(&[LignePaie]) -> R<Mois>, a_l_ecran: bool) -> R<Vec<LignePaie>> {
+fn ranger_au(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str, au: impl FnOnce(&[LignePaie]) -> R<Mois>, a_l_ecran: bool) -> R<Vec<LignePaie>> {
     let dans_la_ligne = |i: usize| move |m: Echec| m.reformuler(|p| format!("{} : sa ligne {} : {} Rien n'est écrit.", qui, i + 1, p));
     let mut lues = Vec::new();
     let mut formees = Vec::new();
@@ -3166,7 +3218,7 @@ fn ranger_au(racine: &std::path::Path, mois: Mois, lignes: Vec<LigneDonnee>, qui
         let Some(code) = l.rubrique.clone() else {
             return Err(dans_la_ligne(i)(refus("elle dit sa rubrique (« rubrique »).")));
         };
-        let r = droit::catalogue::rubrique_a_saisir(racine, &code, &l.jour(mois)).map_err(dans_la_ligne(i))?;
+        let r = catalogues.rubrique_a_saisir(&code, &l.jour(mois)).map_err(dans_la_ligne(i))?;
         formees.push(l.clone().ranger(&r).map_err(dans_la_ligne(i))?);
         lues.push((l, r));
     }

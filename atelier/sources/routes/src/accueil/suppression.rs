@@ -15,8 +15,8 @@
 //! efface ; ce qui ne s'efface pas reste cache (l'accueil, la mise a jour et l'administrateur ignorent un dossier qui
 //! commence par un point) et s'efface au lancement suivant (`effacer_les_restes`). Avec la compagnie partent : son
 //! entree au registre de l'administrateur (`administrateur::oublier`), sa seance gardee a cote de la cle des seances
-//! (`Coffre::oublier_ouverture_gardee`). Le prechauffage (`installation::a_tenir_a_jour`) et la derniere ouverte (la date
-//! de son `journal/interface.log`) se lisent sur le disque : rien a defaire.
+//! (`Coffre::oublier_ouverture_gardee`). La derniere ouverte (la date de son `journal/interface.log`) se lit
+//! sur le disque : rien a defaire.
 //!
 //! AU DEBLOCAGE (`a_garder`, `repondre`). Un logiciel debloque qui porte encore des fictives ajoutees demande, a l'accueil,
 //! lesquelles garder ; tant qu'il en reste, la question revient. Celle qu'on GARDE devient une compagnie reelle
@@ -29,7 +29,7 @@
 //! du poste, s'ouvre encore par elle) ; une compagnie reelle sans mot de passe du logiciel le fait choisir a sa premiere
 //! ouverture (`Phase::MotDePasse`, premiere), et `Coffre::poser_ouverture` rescelle alors ce coffre -- ce qui y a ete pose
 //! en demo (un mot de passe d'organisme) est garde, scelle comme celui de toute compagnie reelle. Rien n'est a reposer.
-//! Ses etats gardes se refont seuls : leur empreinte porte le chemin de la compagnie (`etat_garde::empreinte_de`).
+//! Son tableau garde se refait seul : son empreinte porte le chemin de la compagnie (`etat_garde::empreinte_de`).
 //!
 //! LES PAIES FAITES EN DEMO n'ont ete ni declarees ni envoyees : en demo, tout envoi est refuse avant d'ecrire au journal
 //! des depots (`bridage::branchement`). La page d'un mois les montre donc a faire (une DPAE « rien n'est parti », meme
@@ -350,7 +350,7 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
     let mention = FichierDemo {
         creee_le,
         gardee_le: socle::temps::secondes().a_la_seconde(),
-        mois: engagement::stock::mois_saisis(racine)?,
+        mois: engagement::stock::Stock::du_dossier(racine, &mur::catalogues(racine))?.mois_saisis(socle::mois::Mois::du_jour(&droit::contexte::aujourdhui()?))?,
         quoi: QUOI_DEMO.to_string(),
     };
     socle::ecriture::ecrire_json(&FICHIER_DEMO.dans(racine), &mention, 2)?;

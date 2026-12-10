@@ -20,7 +20,6 @@ use std::sync::{Arc, OnceLock};
 
 use serde::{Deserialize, Serialize};
 use socle::echec::R;
-use socle::fichiers::{forme_en_cache, CheminRelatif, FormeGardee};
 use socle::grandeurs::{Montant, Taux};
 use socle::mois::Mois;
 
@@ -136,10 +135,10 @@ struct Fichier {
     ecarts: Vec<EcartConnu>,
 }
 
-/// LA LECTURE DE `ecarts-connus-base.json`, la seule, une fois tant que le fichier ne change pas.
+/// LA LECTURE DE `ecarts-connus-base.json`, rangé dans le programme, la seule, une fois par processus.
 fn livres() -> R<Arc<Vec<EcartConnu>>> {
-    static CACHE: OnceLock<FormeGardee<Vec<EcartConnu>>> = OnceLock::new();
-    forme_en_cache(&CACHE, &const { CheminRelatif::du_moteur("ecarts-connus-base.json") }, "La table livrée des écarts connus des anciens logiciels ne se lit pas : le signaler au développeur.", |f: Fichier| Ok(f.ecarts))
+    static CACHE: OnceLock<Arc<Vec<EcartConnu>>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/ecarts-connus-base.json"), "La table livrée des écarts connus des anciens logiciels ne se lit pas : le signaler au développeur.", |f: Fichier| Ok(f.ecarts))
 }
 
 /// Les ecarts connus du logiciel `logiciel` pour la paie du mois `mois`, du statut `statut`, sur la cotisation

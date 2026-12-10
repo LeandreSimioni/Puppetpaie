@@ -306,7 +306,8 @@ pub fn autoriser(
     };
     dire_url(&url);
 
-    let recu = match rx.recv_timeout(delai) {
+    // L'attente de la personne, hors de la marche (`socle::marche`).
+    let recu = match socle::marche::dehors(|| rx.recv_timeout(delai)) {
         Ok(r) => {
             rejoindre(fil)?;
             r?

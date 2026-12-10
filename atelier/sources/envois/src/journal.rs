@@ -210,6 +210,7 @@ impl Tenu {
         let illisible = |quoi: &str| abime_a(p, n, quoi);
         match e {
             Enregistrement { id: Some(id), ligne: Some(ligne), a: None, retour: None, nature_retour: None, publication: None, complete: None } => {
+                let ligne = ligne.lue();
                 if self.index.contains_key(&id) {
                     // Le meme envoi (son `id` est l'empreinte du texte qu'il a note), lu dans deux journaux reunis, ne compte
                     // qu'une fois ; ce qui lui est revenu sur chaque poste s'est range a la suite.
@@ -319,7 +320,7 @@ fn a_jour<'t>(tenus: &'t mut HashMap<PathBuf, Tenu>, p: &Path) -> R<&'t mut Tenu
     if tenus.get(p).is_some_and(|t| t.vu == vu) {
         return Ok(tenus.entry(p.to_path_buf()).or_default());
     }
-    let octets = std::fs::read(p).map_err(|e| socle::echec::du_disque(&p, &e))?;
+    let octets = socle::fichiers::octets(p).map_err(|e| socle::echec::du_disque(&p, &e))?;
     // Ce qui a ete lu reste en tete du fichier, puisqu'on n'y fait qu'ajouter : seul le reste se replie. Un fichier
     // qui ne commence plus par ce qui a ete lu (un journal remplace) se replie en entier.
     let mut t = match tenus.remove(p) {
@@ -338,9 +339,6 @@ pub fn lu(racine: &Path) -> R<Journal> {
     let p = chemin(racine);
     let mut tenus = tenus();
     let t = a_jour(&mut tenus, &p)?;
-    if t.vu.is_some() {
-        socle::fichiers::noter_si_besoin(&p);
-    }
     Ok(t.journal.clone())
 }
 
@@ -385,7 +383,7 @@ fn ajouter(racine: &Path, faire: impl FnOnce(&Journal, &HashMap<IdDEnvoi, usize>
 /// n'est a garder.
 pub fn ne_garder_que(racine: &Path, garder: impl Fn(&Ligne) -> bool) -> R<()> {
     let p = chemin(racine);
-    let octets = match std::fs::read(&p) {
+    let octets = match socle::fichiers::octets(&p) {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(e) => return Err(socle::echec::du_disque(&p, &e)),
@@ -685,7 +683,7 @@ fn noter_ligne(d: &mut engagement::departs::Departs, rang: usize, l: &Ligne) {
 /// AVANT l'envoi, qui ne part pas d'un engagement a revalider (`Valide::a_revalider`).
 pub fn versions_du_mois(ctx: &droit::contexte::Contexte, mois: Mois, departs: &engagement::departs::Departs, garder: impl Fn(&droit::contexte::IdSalarie, &engagement::numeros::NumeroContrat, &engagement::stock::Ecrit) -> bool) -> R<Vec<Version>> {
     let mut out = Vec::new();
-    for e in engagement::etats::du_mois(ctx, mois, departs)? {
+    for e in engagement::etats::tels_qu_ecrits(ctx, mois, departs)? {
         let Some(v) = e.valide() else { continue };
         let brut = &*v.objet().brut;
         let (Some(cle), Some(numero)) = (&brut.saisie.carte.salarie, &brut.saisie.carte.numero) else { continue };

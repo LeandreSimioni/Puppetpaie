@@ -271,7 +271,8 @@ fn a_des_spectacles(ctx: &Contexte) -> bool {
 /// engagement dont le spectacle ne se retrouve pas n'en dit aucun : sa carte le dit.
 fn spectacles_declares(ctx: &Contexte) -> R<Vec<droit::contexte::IdSpectacle>> {
     let mut out: Vec<droit::contexte::IdSpectacle> = Vec::new();
-    let Some(objets) = de_cote(engagement::stock::objets(&ctx.racine))? else { return Ok(out) };
+    let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues))? else { return Ok(out) };
+    let objets = stock.objets();
     for o in objets {
         if o.est_non_actif() || o.importe_seul() {
             continue;
@@ -573,7 +574,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     // Le mois que « Pour demarrer » prepare : celui du jour.
     let mois = ctx.aujourdhui.mois_civil();
     let permanents = de_cote(engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_mois(mois)))?;
-    if permanents.is_some_and(|p| p.ouverts()) &&ctx.organismes()?.par_nature.permanent.references.is_empty() {
+    if permanents.is_some_and(|p| p.ouverts()) && mur::organismes(ctx)?.par_nature.permanent.references.is_empty() {
         out.push(Manque::bloquante(
             "organismes_permanents",
             "Les contrats de prévoyance et de santé des permanents".into(),
@@ -612,7 +613,8 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
 /// se refuse sans elles.
 fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
     // Un engagement repris qui ne se lit pas ne propose rien ; les autres proposent le leur.
-    let Some(objets) = de_cote(engagement::stock::objets(&ctx.racine))? else { return Ok(Vec::new()) };
+    let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues))? else { return Ok(Vec::new()) };
+    let objets = stock.objets();
     let mut importes = Vec::new();
     for o in objets {
         if let Some(Some(i)) = de_cote(engagement::importe::Importe::de(o))? {
@@ -670,7 +672,7 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
         if de_cote(ctx.surcouche_de(an))?.is_none() {
             continue;
         }
-        let professions = match ctx.socle_repris(an)? {
+        let professions = match ctx.socle_au(&mois.premier_jour())? {
             Ok(pile) => pile.deduction_forfaitaire.as_ref().map(|d| d.professions_au_taux(taux).into_iter().map(|(p, f)| (p, f.libelle.to_lowercase())).collect::<Vec<_>>()),
             Err(_) => None,
         };
@@ -763,10 +765,10 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
     // (cle des cases d'un salarie au mois, salarie, debut du contrat, premier jour paye ici)
     let mut contrats: Vec<(droit::natures::AuMois, droit::contexte::IdSalarie, Jour, Jour)> = Vec::new();
     let mut vus: Vec<droit::contexte::IdSalarie> = Vec::new();
-    // Les engagements valides et actifs, chacun dans le mois de son fichier (`engagement::stock::objets`) : un brouillon
-    // n'engage rien, un contrat repris qui continue ici si.
-    let Some(objets) = de_cote(engagement::stock::objets(&ctx.racine))? else { return Ok(Vec::new()) };
-    for o in objets {
+    // Les engagements valides et actifs, chacun dans le mois de son fichier (`engagement::stock::Stock::objets`) : un
+    // brouillon n'engage rien, un contrat repris qui continue ici si.
+    let Some(stock) = de_cote(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues))? else { return Ok(Vec::new()) };
+    for o in stock.objets() {
         if !(o.est_valide() || o.est_importe()) || o.est_non_actif() || o.importe_seul() {
             continue;
         }
@@ -777,7 +779,7 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
             continue;
         };
         vus.push(salarie.clone());
-        if engagement::stock::commence_avant_le_logiciel(&ctx.racine, debut, o.premier_mois())? {
+        if stock.commence_avant_le_logiciel(debut, o.premier_mois()) {
             contrats.push((au, salarie, debut, o.premier_mois().premier_jour()));
         }
     }
@@ -832,7 +834,7 @@ fn pose_atmp(an: socle::mois::Annee, t: droit::fiche::TauxAtmp) -> R<Option<Pose
         _ => return Ok(None),
     };
     let risque = match &t.code_risque {
-        Some(code) => droit::contexte::socle_livre_lu(an)?.and_then(|s| droit::bareme::risques_de(&s).into_iter().find(|r| r.code == *code)),
+        Some(code) => droit::contexte::socle_livre_au(&an.premier_jour())?.ok().and_then(|s| droit::bareme::risques_de(&s).into_iter().find(|r| r.code == *code)),
         None => None,
     };
     let nom = match (&risque, &t.code_risque) {

@@ -458,7 +458,7 @@ pub fn lire_aem(dossier: &Path) -> Result<(Vec<ContratAtteste>, Vec<NoteDUneAem>
     let noms: Vec<String> = noms_tries(dossier)?.into_iter().filter(|n| !n.starts_with('.') && n.ends_with(".txt")).collect();
     for nom in noms {
         let f = dossier.join(&nom);
-        let octets = match std::fs::read(&f) {
+        let octets = match socle::fichiers::octets(&f) {
             Ok(o) => o,
             Err(e) => {
                 illisibles.push(NoteDUneAem { fichier: nom.clone(), pourquoi: PourquoiUneAem::Fichier(e.to_string()) });
@@ -593,7 +593,7 @@ pub fn employeur_dsn(chemin: &Path) -> Result<Employeur, Echec> {
 /// se lit plus se refuse.
 pub fn employeur_aem(chemin: &Path) -> Result<Employeur, Echec> {
     let mut e = Employeur { sirens: BTreeMap::new(), illisibles: 0 };
-    let octets = std::fs::read(chemin).map_err(|x| socle::echec::du_disque(chemin, &x).reclasser(socle::echec::Classe::Disque))?;
+    let octets = socle::fichiers::octets(chemin).map_err(|x| socle::echec::du_disque(chemin, &x).reclasser(socle::echec::Classe::Disque))?;
     for ligne in lignes_du_texte(&texte_latin1(&octets)) {
         let l: Vec<char> = ligne.chars().collect();
         // Les enregistrements que `lire_aem` lit.

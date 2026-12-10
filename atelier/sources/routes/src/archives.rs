@@ -1368,7 +1368,8 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
         None => ctx.aujourdhui.mois_civil(),
     };
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let passe = engagement::cumul::Passe::lire(ctx, None, None, &departs);
+    let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let passe = engagement::cumul::Passe::lire(ctx, &compagnie, None, None, &departs);
     // Ce qui ne se compte pas (un contrat importe dont la piece ne dit pas ses heures, ses cachets ou son brut, un metier
     // qui ne se lit pas, une annexe qui ne se dit pas : `engagement::cumul::Passe::engagements`) se dit dans les notes de
     // son salarie, qui se choisit meme quand c'est son seul contrat.
@@ -1387,7 +1388,7 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
     let mut salarie = None;
     if let Some(cle) = &c.salarie {
         let anniv = anniversaire_configure(ctx, cle)?;
-        let a = position_droits(ctx, cle, &engs, anniv, None)?;
+        let a = position_droits(ctx, ctx.lu.catalogues()?, cle, &engs, anniv, None)?;
         let p = &a.position;
         use socle::grandeurs::ecrit::sans_zero::dit;
         let h = |n: socle::grandeurs::Heures| format!("{} h", dit(n));
@@ -1415,7 +1416,7 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
                 .ok_or_else(|| socle::fichiers::absent("anniversaire_droits (champs-base.json)"))?;
             notes.push(format!("Sans « {} » dans sa fiche, on compte une première ouverture ; la date que France Travail lui notifie dit la réadmission.", case));
         }
-        let colonnes = tableau_cumul(ctx, cle, mois, &engs)?;
+        let colonnes = tableau_cumul(ctx, ctx.lu.catalogues()?, cle, mois, &engs)?;
         let rangee = |quoi: &'static str, valeur: &dyn Fn(&droit::cumul::Colonne) -> String| Rangee { quoi, valeurs: colonnes.iter().map(valeur).collect() };
         let heures = h;
         let tableau = TableauDesDroits {

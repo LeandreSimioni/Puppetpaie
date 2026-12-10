@@ -411,7 +411,7 @@ fn existe(p: &Path) -> R<bool> {
 }
 
 fn lire_octets(p: &Path) -> R<Vec<u8>> {
-    std::fs::read(p).map_err(|e| oserr(&e, p))
+    socle::fichiers::octets(p).map_err(|e| oserr(&e, p))
 }
 
 /// La cle du poste telle qu'elle est posee. Une cle plus courte que 32 octets peut etre celle qu'une autre commande
@@ -500,10 +500,6 @@ fn aad_fiches(fiches: &BTreeMap<String, FichePosee>) -> Vec<u8> {
 /// La cle scrypt de 32 octets. Les parametres sont ceux du fichier : ils sont
 /// verifies avant la derivation, memoire comprise (`SCRYPT_MAXMEM`).
 pub fn deriver(motdepasse: &Secret, kdf: &Kdf) -> R<Vec<u8>> {
-    // Le fil de fond de la fenetre ne dechiffre rien : aucun mot de passe ne s'y derive.
-    if socle::fil_de_fond::ici() {
-        return Err(refus(socle::fil_de_fond::refus("le coffre")));
-    }
     if kdf.algo != "scrypt" {
         return Err(refus(format!("Ce coffre dit avoir ete ferme par {}, que cette version ne sait pas ouvrir.", repr_chaine(&kdf.algo))));
     }
@@ -851,10 +847,6 @@ impl Coffre {
     /// plus. Une cle qui n'a pas ses 32 octets n'ouvre rien : elle ne compte pas (elle ne bloque pas ce que la cle
     /// maitresse a deja rescelle) ; un disque qui refuse de la lire remonte.
     fn anciennes_cles(&self) -> R<Vec<Vec<u8>>> {
-        // Le fil de fond de la fenetre ne dechiffre rien : aucune cle ne s'y sert.
-        if socle::fil_de_fond::ici() {
-            return Err(refus(socle::fil_de_fond::refus("le coffre")));
-        }
         let mut cles = Vec::new();
         for p in self.chemins_de_l_ancienne_cle() {
             if existe(&p)? {
@@ -940,10 +932,6 @@ pub struct Deprotege {
 
 /// Les 32 octets de la cle `p`, ou None ; `creer` en tire de neufs.
 fn cle_dans(p: &Path, creer: bool) -> R<Option<Vec<u8>>> {
-        // Le fil de fond de la fenetre ne dechiffre rien : aucune cle ne s'y sert.
-        if socle::fil_de_fond::ici() {
-            return Err(refus(socle::fil_de_fond::refus("le coffre")));
-        }
         let p = p.to_path_buf();
         if existe(&p)? {
             let cle = lire_cle_posee(&p)?;
@@ -1039,10 +1027,6 @@ impl Coffre {
     /// coffre ; elle n'AUTORISE aucun acte reel (cela, seule `demande::autoriser_acte` le fait). Un coffre d'avant
     /// s'ouvre aussi par l'ancienne cle du poste, jusqu'a sa premiere reecriture.
     fn ouvrir(&self, contenu: &Contenu, motdepasse: Option<&Secret>) -> R<Option<Vec<u8>>> {
-        // Le fil de fond de la fenetre ne dechiffre rien.
-        if socle::fil_de_fond::ici() {
-            return Err(refus(socle::fil_de_fond::refus("le coffre")));
-        }
         if let Some(m) = self.ouvrir_a_l_ancienne(contenu)? {
             return Ok(Some(m));
         }

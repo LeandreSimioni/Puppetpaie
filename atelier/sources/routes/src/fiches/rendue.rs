@@ -1049,7 +1049,7 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
         // Un code que la liste n'offre pas (le metier d'une autre convention) reste offert, nomme par son metier.
         if let Some(code) = s.code_emploi_ft.as_ref().filter(|c| !choix.iter().any(|x| x.code() == c.as_str())) {
             if let Some(emploi) = droit::emplois::CodeEmploi::du_code_declare(code)? {
-                choix.push(Choix::de(code.as_str(), emploi.metier(&ctx.racine)?.libelle()));
+                choix.push(Choix::de(code.as_str(), emploi.metier(&ctx.lu)?.libelle()));
             }
         }
         case.choix = Some(choix);
@@ -1128,7 +1128,7 @@ pub(super) fn reprendre_le_salarie(
     let Some(code) = plate.code_emploi_ft.clone() else { return Ok(reecrites) };
     let Some(emploi) = droit::emplois::CodeEmploi::du_code_declare(&code)? else { return Ok(reecrites) };
     let feminin = declarations::ntt::sexe_de(plate.nir.dite().and_then(|n| droit::fiche::Sexe::du_nir(n.as_ref())), plate.sexe.code()) == Some("2");
-    let m = match droit::emplois::resoudre(&emploi.metier(&ctx.racine)?, None, feminin, ctx.entreprise.idcc.dite(), None) {
+    let m = match droit::emplois::resoudre(&emploi.metier(&ctx.lu)?, None, feminin, ctx.entreprise.idcc.dite(), None) {
         Ok(m) => m,
         Err(e) => {
             fautes.push(FauteDeCase { case: S::CodeEmploiFt.into(), chemin: None, phrase: e.phrase });

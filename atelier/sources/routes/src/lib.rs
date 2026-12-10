@@ -12,7 +12,7 @@
 //! `modeles_contrat`, `coffre`, `import`), l'Historique (`historique`), les Exports (`archives`, `dossier_salarie`),
 //! « Un probleme, une idee ? » (`filet`), l'accueil des compagnies (`accueil` : les routes de l'installation), et les
 //! lectures que les ecrans partagent (`ouverture`, et `bulletin` : le bulletin d'exemple d'un modele). Chacun dit ses routes et leurs fiches (`ROUTES`, `catalogue::FICHES`) ;
-//! l'aiguillage (`servir`) ne fait rien d'autre que les servir.
+//! l'aiguillage (`aiguillage`) ne fait rien d'autre que les servir.
 //!
 //! BRANCHER UN MODULE SUR L'ENVELOPPE :
 //! 1. sa fonction `route` prend la porte et la charge et rend un rendu :
@@ -28,13 +28,13 @@
 //! 4. un refus est un `Echec` dont la classe est un mot du logiciel (`erreur(Classe::Manque, …)`), ce qui n'est pas pour
 //!    l'ecran a part (`socle::echec::APart`, que la reponse rend dans `refus.a_part`) ; la fiche dit quoi corriger pour
 //!    chaque classe qu'elle refuse ;
-//! 5. dans `servir`, son bras est `m::route(&porte, charge)`.
+//! 5. dans `aiguillage`, son bras est `M(m::route)` (`Service::EnUneMarche`).
 //!
 //! Ce que les routes partagent (l'encart, le nom d'un salarie) est ici ; la pastille, `quand` et `compte` sont a
 //! l'ecran du socle (`socle::ecran`), qui ecrit (`INTERFACE`) et quand (`maintenant`) a la compagnie.
 //!
 //! SOUS LES ROUTES, ce qu'elles font, au-dessus de la compagnie (la crate `compagnie`) et de l'import (la crate
-//! `import`) : la compagnie qu'une route sert (`service`), l'etat garde d'un mois (`etat_garde`), les gestes de la
+//! `import`) : la compagnie qu'une route sert (`service`), l'ecran d'un mois et l'ouverture (`etat_garde`), les gestes de la
 //! compagnie qui appellent des routes (`gestes`), le metier qu'elles partagent (`metier`), ce que l'import compose et
 //! ecrit pour elles (`importation`), les obligations d'un arret (`obligations`), les regularisations
 //! (`regularisation`), l'Historique d'un mois (`historique_mois`), l'apercu d'une DSN (`apercu_dsn`), ce que la veille
@@ -108,6 +108,7 @@ pub mod service;
 mod simulation_courriels;
 pub mod veille;
 pub mod envois_en_fond;
+pub mod guichet;
 
 /// LE NOM D'UN SALARIE A L'ECRAN : celui que sa fiche porte (`ChampsSalarie::nomme`) ; une fiche qui ne nomme personne se
 /// designe par sa cle, `cle`.
@@ -124,10 +125,9 @@ pub(crate) fn nom_a_l_ecran(sal: &droit::fiche::ChampsSalarie, cle: &droit::cont
 /// meme taille, posee a l'edition des liens (`atelier/sources/.cargo/config.toml`, `[target.wasm32-wasip1]`).
 pub(crate) const PILE_D_UNE_ROUTE: usize = 8 * 1024 * 1024;
 
-/// Un fil qui sert des routes dans la fenetre (une connexion, la file des etats, la veille, un passage en fond), avec
-/// la pile qu'il leur faut (`PILE_D_UNE_ROUTE`). Vrai s'il a demarre ; un fil qui ne demarre pas se dit ici, et `f` ne
-/// se fait pas. Dans le navigateur (WASI), aucun fil ne demarre : la file des etats fait alors son travail sur le fil
-/// qui l'attend (`etat_garde::Fil`).
+/// Un fil qui sert des routes dans la fenetre (une connexion, la veille, un passage en fond), avec la pile qu'il leur
+/// faut (`PILE_D_UNE_ROUTE`). Vrai s'il a demarre ; un fil qui ne demarre pas se dit ici, et `f` ne se fait pas. Dans
+/// le navigateur (WASI), aucun fil ne demarre (`SANS_FIL`).
 pub fn fil_de_routes<F: FnOnce() + Send + 'static>(f: F) -> bool {
     match std::thread::Builder::new().stack_size(PILE_D_UNE_ROUTE).spawn(f) {
         Ok(_) => true,
@@ -151,36 +151,34 @@ pub fn en_fond<F: FnOnce() + Send + 'static>(f: F) {
     }
 }
 
-/// BRANCHE L'ENGAGEMENT SUR CE QUI L'ENTOURE, a l'entree de toute commande du moteur et de toute route servie : le temoin
-/// des recalculs refuses (`compagnie::incidents::brancher_l_engagement`) et ce qui dit si l'avenant d'un contrat parti
-/// modifie un article (`contrats::avenant_modifie`, `engagement::etats::poser_l_avenant`).
+/// BRANCHE L'ENGAGEMENT SUR CE QUI L'ENTOURE, a l'entree de toute commande du moteur et de toute route servie : ce qui
+/// dit si l'avenant d'un contrat parti modifie un article (`contrats::avenant_modifie`, `engagement::etats::poser_l_avenant`).
 pub fn brancher() {
-    compagnie::incidents::brancher_l_engagement();
     ::engagement::etats::poser_l_avenant(contrats::avenant_modifie);
 }
 
-/// Le fil remis propre apres une route servie dans la fenetre (`dans_la_fenetre`, `etat_garde::FileDesEtats`) : plus
-/// de mot de passe tape, aucun registre de lectures ouvert.
+/// Le fil remis propre apres une route servie dans la fenetre (`dans_la_fenetre`) : plus de mot de passe tape.
 pub(crate) fn remettre_le_fil() {
     compagnie::coffre::oublier_mot_de_passe_tape();
-    socle::fichiers::fermer_tout();
 }
 
 /// UNE ROUTE SERVIE DANS LA FENETRE, ET CE QU'ELLE LAISSE SUR SON FIL. La fenetre sert ses routes dans son
-/// processus (`interface::api::route`, la file des etats), et le fil d'une connexion en sert d'autres ensuite. Cette
+/// processus (`interface::api::route`), et le fil d'une connexion en sert d'autres ensuite. Cette
 /// fonction fait la route (`servir_la_route`), gardee d'une panique (une route qui tombe rend un refus `DefautDuLogiciel`
 /// et le fil continue), puis remet le fil propre, quoi qu'il soit arrive : le mot de passe tape oublie (`coffre::TAPE` :
-/// il ne survit jamais a sa route), le registre des lectures qu'un calcul aurait laisse ouvert en tombant ferme
-/// (`fichiers::suivre`).
+/// il ne survit jamais a sa route).
 ///
 /// `moteur route` et la ligne de commande (`commandes::Cadre`) appellent `commande` directement : le processus meurt avec
-/// sa commande, et le mot de passe qu'elle a fait taper (`demande::autoriser_acte`) sert a toute la commande.
+/// sa commande, et le mot de passe qu'elle a fait taper, retenu (`coffre::retenir_mot_de_passe_tape`), sert a toute la
+/// commande.
 pub fn dans_la_fenetre(o: &Options, route: Route, charge: &Charge) -> Reponse {
     garde_dans_la_fenetre(route, || servir_la_route(o, route, charge))
 }
 
 /// LA GARDE D'UNE ROUTE DANS LA FENETRE (`dans_la_fenetre`), pour une route que la fenetre fait elle-meme parce qu'elle y
-/// joint ce qu'elle seule tient (`compagnies-garder` et le lacher de ses envois en fond) : la panique gardee, le fil remis.
+/// joint ce qu'elle seule tient (`compagnies-garder` et le lacher de ses envois en fond) : la panique gardee, le fil
+/// remis. Elle ne prend aucune marche : la route prend les siennes (`servir_la_route`), et une lettre se porte hors
+/// d'elles.
 pub fn garde_dans_la_fenetre(route: Route, faire: impl FnOnce() -> Reponse) -> Reponse {
     let rendu = std::panic::catch_unwind(std::panic::AssertUnwindSafe(faire));
     remettre_le_fil();
@@ -226,28 +224,99 @@ pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Re
     }
 }
 
-/// La route `route` servie sur `charge`, et ce que l'ecran et le LLM en lisent (`Reponse`).
+/// La route `route` servie sur `charge`, et ce que l'ecran et le LLM en lisent (`Reponse`). TOUTE ROUTE EST UNE MARCHE
+/// (`marche`), prise ici, a la porte : tant que lire un mois calcule et range des paies, une route ne se sert qu'apres
+/// celle d'avant. Une route en escalier (`Service::EnEscalier`) prend les siennes elle-meme, par l'escalier que la porte
+/// lui donne (`guichet::Escalier`) : entre deux, rien ne la tient, le transport porte sa lettre ou rapporte la reponse
+/// d'un organisme ; sa reponse se fait dans une derniere marche.
 pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Reponse {
-    // Le code livre ne bouge pas le temps de la route : ses signatures se lisent une fois (`fichiers::code_fige`).
-    let _code = socle::fichiers::code_fige();
-    // Ce que la compagnie porte (les engagements, leurs paies, les imprevus) se lit une fois par geste (`socle::forme::geste`).
-    let _geste = socle::forme::geste();
-    brancher();
     let journal_avant = envois::journal::ecritures_du_fil();
-    let rendu = servir(o, route, charge).map_err(|e| case_nommee(route, e));
+    brancher();
+    // Le mot de passe du logiciel tape pour cette route ouvre aussi le coffre (`coffre::retenir_mot_de_passe_tape`) ;
+    // dans la fenetre, le temps de cette route seulement (`dans_la_fenetre`).
+    if let Some(m) = charge.mot_de_passe() {
+        compagnie::coffre::retenir_mot_de_passe_tape(m);
+    }
+    let f = match aiguillage(route) {
+        // Une route en escalier prend plusieurs marches, chacune sa lecture de la compagnie : ses compteurs la mesurent
+        // entiere (`socle::compteurs::geste_entier`), comme une route servie en une marche.
+        Some(Service::EnEscalier(f)) => {
+            let _mesure = socle::compteurs::geste_entier();
+            let rendu = servir_en_escalier(o, route, charge, f);
+            return marche(|| repondre(o, route, apres_l_ecriture(o, route, rendu), journal_avant));
+        }
+        Some(Service::EnEscalierDeLInstallation(f)) => {
+            let _mesure = socle::compteurs::geste_entier();
+            let rendu = f(o, charge);
+            return marche(|| repondre(o, route, apres_l_ecriture(o, route, rendu), journal_avant));
+        }
+        Some(Service::EnUneMarche(f)) => Some(f),
+        None => None,
+    };
+    marche(|| {
+        // Ce que la compagnie porte (les engagements, leurs paies, les imprevus) se lit une fois par geste
+        // (`socle::forme::geste`).
+        let _geste = socle::forme::geste();
+        repondre(o, route, apres_l_ecriture(o, route, servir(o, route, charge, f)), journal_avant)
+    })
+}
+
+/// APRES UN GESTE QUI ECRIT OU ENGAGE (`refait_ce_qui_l_entoure`), DANS SA MARCHE : les affiches des mois suivis
+/// (`etat_garde::mois_suivis`) qui ne disent plus vrai se refont (`mois::refaire_les_affiches`), sur la compagnie telle
+/// que le geste l'a laissee ; lire un mois ne calcule alors rien. L'ouverture en est un : ce qu'une mise a jour, un
+/// fichier change a la main ou un jour neuf rendent faux s'y refait.
+fn apres_l_ecriture(o: &Options, route: Route, rendu: R<Rendu>) -> R<Rendu> {
+    if !refait_ce_qui_l_entoure(route) || accueil::est_de_l_installation(route) || !crate::service::compagnie_nommee(o) {
+        return rendu;
+    }
+    let rendu = rendu?;
+    let _geste = socle::forme::geste();
+    let ctx = ouvrir(o, route, None)?;
+    for m in etat_garde::mois_suivis(&ctx.racine)? {
+        mois::refaire_les_affiches(&ctx, m, None)?;
+    }
+    Ok(rendu)
+}
+
+/// `f`, EN UNE MARCHE (`socle::marche`) : une route (`servir_la_route`), le tableau d'une compagnie pour
+/// l'administrateur (`etat_garde::tableau`), ce que la fenetre fait elle-meme d'une compagnie (la supprimer, la garder) ou range
+/// pour elle (le Drive lu a l'ouverture, les reponses de l'editeur).
+pub fn marche<T>(f: impl FnOnce() -> T) -> T {
+    socle::marche::faire(f)
+}
+
+/// UNE ROUTE EN ESCALIER, servie par son escalier : ce qu'elle rend, ou son refus, complete de ce qui manque encore a
+/// « Pour demarrer » s'il la bloque (`avec_ce_qui_manque`, sur la compagnie rouverte) ; une compagnie qui ne se rouvre
+/// pas laisse le refus tel quel, et dit pourquoi a sa suite.
+fn servir_en_escalier(o: &Options, route: Route, charge: &Charge, f: EnEscalier) -> R<Rendu> {
+    let escalier = guichet::Escalier::Route { options: o, route, mois: charge.mois()? };
+    match f(&escalier, charge) {
+        Err(e) if bloque_au_demarrage(route, &e) => Err(escalier.marche_apres(|ctx| match ctx {
+            Ok(ctx) => avec_ce_qui_manque(ctx, e),
+            Err(m) => e.reformuler(|p| format!("{} {}", p, m.phrase)),
+        })),
+        rendu => rendu,
+    }
+}
+
+/// LA REPONSE de la route `route`, depuis ce qu'elle a rendu : ses phrases a leur place, son refus nomme.
+fn repondre(o: &Options, route: Route, rendu: R<Rendu>, journal_avant: u64) -> Reponse {
+    let rendu = rendu.map_err(|e| case_nommee(route, e));
     let au_journal = envois::journal::ecritures_du_fil() != journal_avant;
     // Ce que la route rend, reussite ou refus, est ce que l'ecran lit : ses phrases passent ici (`phrase_a_sa_place`).
     let racine = crate::service::compagnie_nommee(o).then(|| crate::service::racine_de(o));
-    if let (Ok(v), Some(r)) = (&rendu, &racine) {
-        if !accueil::est_de_l_installation(route) && catalogue::dans(catalogue::ROUTES, route).is_none() {
-            phrase_a_sa_place(r, route, v);
+    socle::compteurs::mesurer(socle::compteurs::Etape::Phrases, || {
+        if let (Ok(v), Some(r)) = (&rendu, &racine) {
+            if !accueil::est_de_l_installation(route) && catalogue::dans(catalogue::ROUTES, route).is_none() {
+                phrase_a_sa_place(r, route, v);
+            }
         }
-    }
-    let reponse = Reponse::du_geste(route, rendu, au_journal);
-    if let (Some(refus), Some(r)) = (reponse.refus(), &racine) {
-        refus_a_sa_place(r, route.nom(), &refus.phrase);
-    }
-    reponse
+        let reponse = Reponse::du_geste(route, rendu, au_journal);
+        if let (Some(refus), Some(r)) = (reponse.refus(), &racine) {
+            refus_a_sa_place(r, route.nom(), &refus.phrase);
+        }
+        reponse
+    })
 }
 
 /// LE REFUS `e` DE LA ROUTE `route`, s'il est celui d'une case de sa charge (`Charge::lire`, `CaseRefusee`) : sa phrase
@@ -279,13 +348,8 @@ fn libelle_de_la_case(route: Route, case: &socle::echec::CaseDeLaSaisie) -> Stri
     }
 }
 
-/// LA ROUTE `route` SERVIE : ce qu'elle rend, ou son refus. L'aiguillage, rien d'autre.
-fn servir(o: &Options, route: Route, charge: &Charge) -> R<Rendu> {
-    // Le mot de passe du logiciel tape pour cette route ouvre aussi le coffre (`coffre::retenir_mot_de_passe_tape`) ;
-    // dans la fenetre, le temps de cette route seulement (`dans_la_fenetre`).
-    if let Some(m) = charge.mot_de_passe() {
-        compagnie::coffre::retenir_mot_de_passe_tape(m);
-    }
+/// LA ROUTE `route` SERVIE en une marche, par sa fonction `f` (`aiguillage`) : ce qu'elle rend, ou son refus.
+fn servir(o: &Options, route: Route, charge: &Charge, f: Option<EnUneMarche>) -> R<Rendu> {
     // UNE ROUTE QUI TOMBE, pour les essais seulement (`garde_reseau::en_essai`, que Cargo pose) : la fenetre doit rendre
     // un refus et servir la suivante (`dans_la_fenetre`, `tests/routes/`). Le fil est laisse sale
     // expres, comme un calcul qui tombe le laisserait. Hors des essais, elle n'existe pas.
@@ -308,93 +372,141 @@ fn servir(o: &Options, route: Route, charge: &Charge) -> R<Rendu> {
     if route == Route::Routes {
         return catalogue::route(route, charge);
     }
-    // UNE ROUTE QUI PORTE UN MOIS LIT LA CONFIGURATION DE CE MOIS (`Contexte::du_mois`) : sa paie, sa DSN et ses documents
-    // se font sous les valeurs qui valaient alors, jamais sous celles d'aujourd'hui. Un mois qui ne se lit pas refuse la
-    // route, rien ne s'ecrit.
-    // LA COMPAGNIE QUE LA ROUTE OUVRE, et le barrage d'une valeur a saisir de nouveau (`service::contexte_de_la_route`).
-    let ctx = match charge.mois()? {
-        Some(m) => contexte_de_la_route(o, route)?.du_mois(m)?,
-        None => contexte_de_la_route(o, route)?,
-    };
-    let porte = Porte { route, ctx: &ctx, options: o };
-    let dans = |l: &[catalogue::Fiche]| catalogue::dans(l, route).is_some();
-    let rendu: R<Rendu> = match route {
-        // Les modules branches sur l'enveloppe : leur charge lue en sa forme, leur rendu ecrit depuis la sienne.
-        _ if dans(bulletin::ROUTES) => bulletin::route(&porte, charge),
-        _ if dans(metiers::ROUTES) => metiers::route(&porte, charge),
-        _ if dans(rubriques::ROUTES) => rubriques::route(&porte, charge),
-        _ if dans(plan_comptable::ROUTES) => plan_comptable::route(&porte, charge),
-        _ if dans(libelles_courts::ROUTES) => libelles_courts::route(&porte, charge),
-        // L'etat d'un mois : l'etat garde, ecrit apres chaque ecriture, lu tel quel (`etat_garde`).
-        _ if dans(crate::etat_garde::ROUTES) => crate::etat_garde::route(o, &porte, charge),
-        // Un geste de l'ecran, une route : un module par geste.
-        _ if dans(mois::ROUTES) => mois::route(&porte, charge),
-        _ if dans(convention_du_metier::ROUTES) => convention_du_metier::route(&porte, charge),
-        // Ce que la compagnie a deja ecrit, propose pendant qu'on tape un texte libre.
-        _ if dans(propositions::ROUTES) => propositions::route(&porte, charge),
-        // Lire sa convention, dans le texte que le dossier de la compagnie garde.
-        _ if dans(convention::ROUTES) => convention::route(&porte, charge),
-        _ if dans(etapes::ROUTES) => etapes::route(&porte, charge),
-        _ if dans(engagement::ROUTES) => engagement::route(&porte, charge),
-        _ if dans(contrats::ROUTES) => contrats::route(&porte, charge),
-        _ if dans(modeles_contrat::ROUTES) => modeles_contrat::route(&porte, charge),
-        _ if dans(documents::ROUTES) => documents::route(&porte, charge),
-        _ if dans(depots::ROUTES) => depots::route(&porte, charge),
-        _ if dans(imprevus::ROUTES) => imprevus::route(&porte, charge),
-        // Les obligations d'un arret : le jour ou la compagnie l'a su, la declaration d'accident faite.
-        _ if dans(crate::obligations::ROUTES) => crate::obligations::route(&porte, charge),
-        _ if dans(fiches::ROUTES) => fiches::route(&porte, charge),
-        _ if dans(identite::ROUTES) => identite::route(&porte, charge),
-        // Les organismes et les contrats de la DSN : lus, et composes quand la compagnie les enregistre (`organismes`).
-        _ if dans(crate::gestes::organismes::ROUTES) => crate::gestes::organismes::route(&porte, charge),
-        _ if dans(coffre::ROUTES) => coffre::route(&porte, charge),
-        _ if dans(drive::ROUTES) => drive::route(&porte, charge),
-        _ if dans(filet::ROUTES) => filet::route(&porte, charge),
-        _ if dans(import::ROUTES) => import::route(&porte, charge),
-        _ if dans(archives::ROUTES) => archives::route(&porte, charge),
-        _ if dans(historique::ROUTES) => historique::route(&porte, charge),
-        // L'Historique d'un mois : ses documents, ses envois et leurs retours, lus (lecture seule).
-        Route::HistoriqueMois => crate::historique_mois::route(&porte, charge),
-        _ if dans(dossier_salarie::ROUTES) => dossier_salarie::route(&porte, charge),
-        _ if dans(ouverture::ROUTES) => ouverture::route(&porte, charge),
-        _ if dans(redire::ROUTES) => redire::route(&porte, charge),
-        _ if dans(rappels::ROUTES) => rappels::route(&porte, charge),
-        // Les conseils « Le saviez-vous ? » : le conseil du jour, ceux du dossier d'un salarie, le resume de l'accueil.
-        _ if dans(crate::gestes::conseils::ROUTES) => crate::gestes::conseils::route(&porte, charge),
-        // L'ouverture du logiciel et la veille : sauvegarder, relever les retours, les signatures et les fiches, sans
-        // jamais echouer. ATTENTION : hors d'une compagnie fictive, cette route va au reseau (net-entreprises, Urssaf,
-        // boite courriel, Drive, serveur des incidents).
-        _ if dans(crate::gestes::ouverture::ROUTES) => crate::gestes::ouverture::route(&porte, charge),
-        // Le banc : l'horloge de la compagnie fictive (rattraper ce qui etait du, ce que le bandeau « pendant votre
-        // absence » lit ; `horloge::HorlogeFictive`).
-        Route::HorlogeRattraper => crate::horloge::route(&ctx, charge),
-        autre => return Err(enveloppe::route_inconnue(autre.nom())),
-    };
-    // UN ACTE REFUSE PARCE QU'UN MANQUE DE « POUR DEMARRER » LE BLOQUE (une case qu'il exige, le taux AT/MP, l'effectif :
-    // sa classe le dit) dit tout ce qui manque encore, pas un manque a la fois. Tout autre refus dit ce qui corrige CE
-    // geste, et se dit seul.
-    let bloque_au_demarrage = |e: &Echec| matches!(e.classe, Some(Classe::CaseExigee | Classe::TauxAtmpAbsent | Classe::EffectifAbsent));
-    match rendu {
-        Err(e) if est_une_ecriture(route) && bloque_au_demarrage(&e) => {
-            // Un refus qui porte une autre donnee a part que la case a remplir (l'etat d'un mois, les anomalies d'une
-            // fiche, un chemin) se dit seul ; celui qui porte sa case la garde, et la suite s'y ajoute.
-            let sa_case = e.forme_a_part::<droit::fiche::CaseARemplir>().is_some();
-            if e.a_part.is_some() && !sa_case {
-                return Err(e);
-            }
-            match declarations::demarrage::a_la_suite(&ctx, &e.phrase) {
-                Ok(Some(suite)) => Err(e.reformuler(|p| format!("{}{}", p, suite))),
-                Ok(None) => Err(e),
-                // « Pour demarrer » qui ne se lit pas : une panne remonte telle quelle, sa classe avec elle ; un manque
-                // qu'il rencontre se dit a la suite du refus, qui garde sa case s'il en porte une.
-                Err(m) if !m.dit_un_manque() => Err(m),
-                Err(m) if sa_case => Err(e.reformuler(|p| format!("{} {}", p, m.phrase))),
-                Err(m) => Err(Echec { a_part: m.a_part, ..e.reformuler(|p| format!("{} {}", p, m.phrase)) }),
-            }
-        }
-        autre => autre,
+    let f = f.ok_or_else(|| enveloppe::route_inconnue(route.nom()))?;
+    let ctx = ouvrir(o, route, charge.mois()?)?;
+    f(&Porte { route, ctx: &ctx, options: o }, charge).map_err(|e| match bloque_au_demarrage(route, &e) {
+        true => avec_ce_qui_manque(&ctx, e),
+        false => e,
+    })
+}
+
+/// LA COMPAGNIE QUE LA ROUTE `route` OUVRE, et le barrage d'une valeur a saisir de nouveau (`service::contexte_de_la_route`).
+/// UNE ROUTE QUI PORTE UN MOIS LIT LA CONFIGURATION DE CE MOIS (`Contexte::du_mois`) : sa paie, sa DSN et ses documents
+/// se font sous les valeurs qui valaient alors, jamais sous celles d'aujourd'hui. Un mois qui ne se lit pas refuse la
+/// route, rien ne s'ecrit.
+pub(crate) fn ouvrir(o: &Options, route: Route, mois: Option<socle::mois::Mois>) -> R<droit::contexte::Contexte> {
+    socle::compteurs::mesurer(socle::compteurs::Etape::OuvrirLaCompagnie, || match mois {
+        Some(m) => contexte_de_la_route(o, route)?.du_mois(m),
+        None => contexte_de_la_route(o, route),
+    })
+}
+
+/// UN ACTE REFUSE PARCE QU'UN MANQUE DE « POUR DEMARRER » LE BLOQUE (une case qu'il exige, le taux AT/MP, l'effectif :
+/// sa classe le dit) dit tout ce qui manque encore, pas un manque a la fois (`avec_ce_qui_manque`). Tout autre refus dit
+/// ce qui corrige CE geste, et se dit seul.
+fn bloque_au_demarrage(route: Route, e: &Echec) -> bool {
+    est_une_ecriture(route) && matches!(e.classe, Some(Classe::CaseExigee | Classe::TauxAtmpAbsent | Classe::EffectifAbsent))
+}
+
+/// Le refus `e` qui bloque au demarrage, avec ce qui manque encore a « Pour demarrer » sur `ctx`.
+fn avec_ce_qui_manque(ctx: &droit::contexte::Contexte, e: Echec) -> Echec {
+    // Un refus qui porte une autre donnee a part que la case a remplir (l'etat d'un mois, les anomalies d'une
+    // fiche, un chemin) se dit seul ; celui qui porte sa case la garde, et la suite s'y ajoute.
+    let sa_case = e.forme_a_part::<droit::fiche::CaseARemplir>().is_some();
+    if e.a_part.is_some() && !sa_case {
+        return e;
+    }
+    match declarations::demarrage::a_la_suite(ctx, &e.phrase) {
+        Ok(Some(suite)) => e.reformuler(|p| format!("{}{}", p, suite)),
+        Ok(None) => e,
+        // « Pour demarrer » qui ne se lit pas : une panne remonte telle quelle, sa classe avec elle ; un manque
+        // qu'il rencontre se dit a la suite du refus, qui garde sa case s'il en porte une.
+        Err(m) if !m.dit_un_manque() => m,
+        Err(m) if sa_case => e.reformuler(|p| format!("{} {}", p, m.phrase)),
+        Err(m) => Echec { a_part: m.a_part, ..e.reformuler(|p| format!("{} {}", p, m.phrase)) },
     }
 }
+
+/// UNE ROUTE QUI SE SERT EN UNE MARCHE, sur la compagnie que la porte a ouverte.
+type EnUneMarche = fn(&Porte, &Charge) -> R<Rendu>;
+
+/// UNE ROUTE EN ESCALIER : elle va a un organisme (poster, aller chercher sa reponse) hors de toute marche, et prend ses
+/// marches elle-meme, par l'escalier (`guichet::Escalier`).
+type EnEscalier = fn(&guichet::Escalier, &Charge) -> R<Rendu>;
+
+/// UNE ROUTE DE L'INSTALLATION EN ESCALIER : elle prend ses marches elle-meme, sur les compagnies qu'elle nomme.
+type EnEscalierDeLInstallation = fn(&Options, &Charge) -> R<Rendu>;
+
+/// CE QUE LA PORTE SERT D'UNE ROUTE : sa fonction, dont le type dit si elle se sert en une marche ou en escalier.
+enum Service {
+    EnUneMarche(EnUneMarche),
+    EnEscalier(EnEscalier),
+    EnEscalierDeLInstallation(EnEscalierDeLInstallation),
+}
+
+/// L'AIGUILLAGE d'une route de la compagnie, et d'une route de l'installation en escalier : sa fonction ; aucune pour une
+/// route qu'aucun module ne sert ici (les autres routes de l'installation se servent par `servir`).
+fn aiguillage(route: Route) -> Option<Service> {
+    use Service::{EnEscalier as E, EnUneMarche as M};
+    let dans = |l: &[catalogue::Fiche]| catalogue::dans(l, route).is_some();
+    Some(match route {
+        // LES ROUTES QUI VONT A UN ORGANISME (`guichet`) : poster, ou aller chercher ses retours, se fait hors de toute
+        // marche ; ranger ce qui revient est une marche.
+        Route::Deposer => E(depots::deposer),
+        Route::DemanderTaux => E(fiches::demander_taux),
+        Route::SuivreDepot => E(depots::suivre_depot_route),
+        Route::BilanRepetition => E(depots::bilan_repetition_route),
+        Route::ArretSignaler => E(imprevus::route_arret_signaler),
+        Route::FinContratSignaler => E(imprevus::route_fin_contrat_signaler),
+        // L'ouverture du logiciel et la veille : sauvegarder, relever les retours, les signatures et les fiches, sans
+        // jamais echouer ; les retours se cherchent hors de toute marche, le reste se fait dans la suivante ; dans une
+        // compagnie fictive, l'horloge y joue ce qui etait du, et depose, dans la meme marche. ATTENTION : hors
+        // d'une compagnie fictive, cette route va au reseau (net-entreprises, Urssaf, boite courriel, Drive, serveur des
+        // incidents).
+        _ if dans(crate::gestes::ouverture::ROUTES) => E(crate::gestes::ouverture::route),
+        // Le banc : l'horloge de la compagnie fictive (rattraper ce qui etait du, ce que le bandeau « pendant votre
+        // absence » lit ; `horloge::HorlogeFictive`), qui depose, en une marche.
+        Route::HorlogeRattraper => M(crate::horloge::route),
+        // Le depot groupe de l'administrateur : chaque declaration part par la route `deposer` de sa compagnie ; le suivi
+        // d'un depot, par la route `suivre-depot` de la sienne.
+        Route::AdministrateurDeposer => Service::EnEscalierDeLInstallation(accueil::deposer_le_groupe),
+        Route::AdministrateurSuivre => Service::EnEscalierDeLInstallation(accueil::suivre_le_groupe),
+        // Les modules branches sur l'enveloppe : leur charge lue en sa forme, leur rendu ecrit depuis la sienne.
+        _ if dans(bulletin::ROUTES) => M(bulletin::route),
+        _ if dans(metiers::ROUTES) => M(metiers::route),
+        _ if dans(rubriques::ROUTES) => M(rubriques::route),
+        _ if dans(plan_comptable::ROUTES) => M(plan_comptable::route),
+        _ if dans(libelles_courts::ROUTES) => M(libelles_courts::route),
+        // L'ecran d'un mois et l'ouverture, lus tels qu'ils sont ecrits (`etat_garde`).
+        _ if dans(crate::etat_garde::ROUTES) => M(|porte, charge| crate::etat_garde::route(porte.options, porte, charge)),
+        // Un geste de l'ecran, une route : un module par geste.
+        _ if dans(mois::ROUTES) => M(mois::route),
+        _ if dans(convention_du_metier::ROUTES) => M(convention_du_metier::route),
+        // Ce que la compagnie a deja ecrit, propose pendant qu'on tape un texte libre.
+        _ if dans(propositions::ROUTES) => M(propositions::route),
+        // Lire sa convention, dans le texte que le dossier de la compagnie garde.
+        _ if dans(convention::ROUTES) => M(convention::route),
+        _ if dans(etapes::ROUTES) => M(etapes::route),
+        _ if dans(engagement::ROUTES) => M(engagement::route),
+        _ if dans(contrats::ROUTES) => M(contrats::route),
+        _ if dans(modeles_contrat::ROUTES) => M(modeles_contrat::route),
+        _ if dans(documents::ROUTES) => M(documents::route),
+        _ if dans(depots::ROUTES) => M(depots::route),
+        _ if dans(imprevus::ROUTES) => M(imprevus::route),
+        // Les obligations d'un arret : le jour ou la compagnie l'a su, la declaration d'accident faite.
+        _ if dans(crate::obligations::ROUTES) => M(crate::obligations::route),
+        _ if dans(fiches::ROUTES) => M(fiches::route),
+        _ if dans(identite::ROUTES) => M(identite::route),
+        // Les organismes et les contrats de la DSN : lus, et composes quand la compagnie les enregistre (`organismes`).
+        _ if dans(crate::gestes::organismes::ROUTES) => M(crate::gestes::organismes::route),
+        _ if dans(coffre::ROUTES) => M(coffre::route),
+        _ if dans(drive::ROUTES) => M(drive::route),
+        _ if dans(filet::ROUTES) => M(filet::route),
+        _ if dans(import::ROUTES) => M(import::route),
+        _ if dans(archives::ROUTES) => M(archives::route),
+        _ if dans(historique::ROUTES) => M(historique::route),
+        // L'Historique d'un mois : ses documents, ses envois et leurs retours, lus (lecture seule).
+        Route::HistoriqueMois => M(crate::historique_mois::route),
+        _ if dans(dossier_salarie::ROUTES) => M(dossier_salarie::route),
+        _ if dans(ouverture::ROUTES) => M(ouverture::route),
+        _ if dans(redire::ROUTES) => M(redire::route),
+        _ if dans(rappels::ROUTES) => M(rappels::route),
+        // Les conseils « Le saviez-vous ? » : le conseil du jour, ceux du dossier d'un salarie, le resume de l'accueil.
+        _ if dans(crate::gestes::conseils::ROUTES) => M(crate::gestes::conseils::route),
+        _ => return None,
+    })
+}
+
 /// Ce qu'un incident silencieux de la porte dit au developpeur d'une phrase : la route, et selon le cas le defaut, la
 /// place et la longueur. Jamais la phrase, qui peut nommer un salarie.
 #[derive(serde::Serialize)]
@@ -462,10 +574,16 @@ fn phrase_a_sa_place(racine: &Path, route: Route, rendu: &Rendu) {
     PhraseNotee { place: Some(place), longueur: Some(longueur), ..PhraseNotee::de(route.nom()) }.noter(racine, "PhraseTropLongue", &resume);
 }
 
-/// Les routes qui ecrivent ou engagent, d'apres l'acte de leur fiche : apres elles, la fenetre verifie les etats des mois
-/// (`interface/api.rs`), et la reponse le dit (`Reponse::ecrit`).
+/// Les routes qui ecrivent (un brouillon compris) ou engagent, d'apres l'acte de leur fiche : la reponse le dit
+/// (`Reponse::ecrit`), et la page oublie ce qu'elle a lu.
 pub fn est_une_ecriture(route: Route) -> bool {
     catalogue::FICHES.iter().any(|l| catalogue::dans(l, route).is_some_and(|f| f.acte != catalogue::Acte::Lit))
+}
+
+/// Les routes apres lesquelles la fenetre verifie le mois touche, le mois affiche et l'ouverture (`interface/api.rs`) :
+/// celles qui ecrivent ou engagent ; pas un brouillon (`catalogue::Acte::Brouillon`), qui ne touche rien autour de lui.
+pub fn refait_ce_qui_l_entoure(route: Route) -> bool {
+    catalogue::FICHES.iter().any(|l| catalogue::dans(l, route).is_some_and(|f| matches!(f.acte, catalogue::Acte::Ecrit | catalogue::Acte::Engage)))
 }
 
 declaration::charge! {

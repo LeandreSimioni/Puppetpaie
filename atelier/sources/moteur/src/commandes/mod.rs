@@ -125,7 +125,7 @@ fn aide(table: &[Commande]) -> String {
     for c in table.iter().filter(|c| !c.cachee) {
         t.push_str(&format!("  {:<11} {}\n", c.nom, c.aide));
     }
-    t.push_str("\nTout ce que fait la fenetre : `moteur routes` (le catalogue), `moteur route` (une route, `--texte` : ses phrases). `moteur pdf` est la fabrique de PDF.\n");
+    t.push_str("\nTout ce que fait la fenetre : `moteur routes` (le catalogue), `moteur route` (une route, `--texte` : ses phrases, `--chrono` : la duree du geste et ses compteurs). `moteur pdf` est la fabrique de PDF.\n");
     t
 }
 
@@ -203,7 +203,7 @@ fn executer(args: &[Argument], de_l_atelier: Vec<Commande>) -> ExitCode {
     let mut o = HashMap::new();
     o.insert("racine".to_string(), racine.to_string_lossy().into_owned());
     o.insert("date".to_string(), aujourdhui.iso());
-    let ctx = match Contexte::nouveau(&racine, Some(aujourdhui)) {
+    let ctx = match mur::contexte(&racine, Some(aujourdhui)) {
         Ok(c) => c,
         Err(m) => {
             eprintln!("{}", m.en_lignes());

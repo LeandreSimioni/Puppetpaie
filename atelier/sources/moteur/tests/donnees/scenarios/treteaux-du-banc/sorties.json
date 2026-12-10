@@ -325,6 +325,92 @@
       "quand": "2026-11-02T09:00:47",
       "quoi": "Une compagnie ajoutee par le « + », devenue fictive aux envois SIMULES sur le banc d'essai de l'atelier (scenario.rs, geste `simuler`) : ses DPAE, DSN et courriels sont joues, rien ne part."
     },
+    "apports/2026-11.json": {
+      "mois": "2026-11",
+      "apports": [
+        {
+          "salarie": "FULLER",
+          "numero": "FU1.26.01",
+          "chapitre": {
+            "apport": {
+              "periode": {
+                "du": "2026-11-20",
+                "au": "2026-11-21"
+              },
+              "deduction_forfaitaire": "0",
+              "forfait_mobilites": "0",
+              "abonnement": "0",
+              "heures_supplementaires": "0",
+              "heures_en_plus_exonerees": "0",
+              "plafond": {
+                "t1": {
+                  "remunerations": "0",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "t2": {
+                  "remunerations": "0",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "t2_conventionnelle": {
+                  "remunerations": "0",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "t1_t2": {
+                  "remunerations": "0",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "cet": {
+                  "remunerations": "0",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "abattue_csg": {
+                  "remunerations": "0",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                }
+              },
+              "retraite": {
+                "t1": {
+                  "remunerations": "300",
+                  "plafonds": "0",
+                  "appliquee": "300"
+                },
+                "t2": {
+                  "remunerations": "300",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "t2_conventionnelle": {
+                  "remunerations": "300",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "t1_t2": {
+                  "remunerations": "300",
+                  "plafonds": "0",
+                  "appliquee": "300"
+                },
+                "cet": {
+                  "remunerations": "300",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "abattue_csg": {
+                  "remunerations": "300",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "config/compteurs.json": {
       "2026": {
         "bulletin": "1/2026",
@@ -467,6 +553,16 @@
             "depuis": "2026-01-01",
             "provenance": "saisie"
           }
+        },
+        {
+          "depuis": "2027-01-01",
+          "valeur": {
+            "code_risque": "923AD",
+            "valeur": 1.5,
+            "depuis": "2027-01-01",
+            "provenance": "arrete"
+          },
+          "note": "Taux collectif de l'arrêté du 30 décembre 2025 relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2026 (annexe 1 ; code de la sécurité sociale, art. D. 242-6-14), atelier/reference/sources/tarification-atmp/."
         }
       ],
       "signataire": [
@@ -536,6 +632,12 @@
         }
       ],
       "quoi": "Ce que la compagnie a saisi dans Configuration › Organismes et contrats, et les identifiants d'adhesion attribues, date : chaque cle est une liste {depuis, valeur}. Le reste se compose des textes livres a la date de chaque mois. Ne pas modifier a la main."
+    },
+    "config/rubriques-employees.json": {
+      "quoi": "Combien de lignes des paies de cette compagnie portent chaque rubrique, compté quand une DSN part et à la fin d'un import : l'ordre de la liste d'une ligne de paie, sous la barre. Aucun calcul ne le lit.",
+      "lignes": {
+        "cachet": 1
+      }
     },
     "config/salaries.json": {
       "FULLER": {
@@ -1200,7 +1302,7 @@
             "faits": {}
           },
           "valide": {
-            "le": "2026-11-20T05:00:00",
+            "le": "2026-11-20T07:00:00",
             "version": 2,
             "saisie": {
               "carte": {
@@ -1271,7 +1373,8 @@
               },
               "avenants": [],
               "faits": {}
-            }
+            },
+            "chapitres_jusqu_a": "2027-11"
           },
           "precedente": null,
           "versions": [
@@ -1937,7 +2040,9 @@
       },
       "2026-11/DSN_Novembre2026.dsn": {
         "quand": "2026-12-15T10:00:00",
-        "empreinte_saisie": "c1a5fd9d3b936251",
+        "bulletins": [
+          "1/2026"
+        ],
         "versions_portees": [],
         "dsn": {
           "nature": "01",
@@ -2337,36 +2442,6 @@
             "saisie_du_mois": {
               "taux_cachet": null
             },
-            "empreinte": {
-              "entrees": {
-                "dossier? racine:": "oui",
-                "existe code:baremes/2026.json": "oui",
-                "existe code:rubriques-base.json": "oui",
-                "existe racine:config/baremes/2026.json": "non",
-                "existe racine:config/effectifs.json": "non",
-                "existe racine:config/rubriques-compagnie.json": "non",
-                "fiches [\"2026-11\",\"FULLER\",\"le-banc-des-menteurs\"]": "4565972d97b4b1465613c9f90024ddb803abfcb07dcde426c14b7580099b2ca5",
-                "fichier code:baremes/2026.json": "c5ba702a29489e720c18b83c0153d35a49d574f3bfab3fccced36378b8571572",
-                "fichier code:contrats-base.json": "bf6eea3c8447d0c6547ac4d060795407d6f239540d1c59f302b24823de5b8c13",
-                "fichier code:emplois-base.json": "1768ae5964d9d2f5a1f7a1ee1f6f9d4a4b3a76de96b97c8ef57032f24fd6385b",
-                "fichier code:feries-base.json": "455910306955a56cba75ec96bde2ac7a21daae9489386fe0bcbcbb5446d9d6f7",
-                "fichier code:minima-conventionnels.json": "3da03d93f3896534f1c5651250d1ba862104e4c2f69aa6136e5a53013463573a",
-                "fichier code:nomenclature-emplois-ft.json": "e4aa4c40c517681c5125d2a9e4082a60eb69f11acb92d26053174d7a78bf065c",
-                "fichier code:rubriques-base.json": "7f8d28352b31b807ad4121b033e3064b1500e874513e32f3214dad063a35a3d4",
-                "imprevus racine:imprevus FULLER": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-                "moteur": "<moteur>",
-                "pas FULLER 2026-11-30 2026-11": "[\"8.30\",\"01\",\"442936195\"]",
-                "saisie 2026-11 FULLER": "e0ad37804bbfa6e0f816dbaa7e0da47844374179868ad0b6bcde25d23ebfa70c:468404df0586843106dc4f71521ee4686db067fe863d34763ed7e4ba78b48702"
-              },
-              "regles": [
-                "2026-06-01",
-                "2026-09-19"
-              ],
-              "configuration": [
-                "2026-01-01",
-                "2026-11-20"
-              ]
-            },
             "pas": {
               "taux": "8.30",
               "type": "01",
@@ -2377,13 +2452,84 @@
             },
             "conges": null,
             "conges_avant": null,
+            "annee": {
+              "periode": {
+                "du": "2026-11-20",
+                "au": "2026-11-21"
+              },
+              "deduction_forfaitaire": "0",
+              "forfait_mobilites": "0",
+              "abonnement": "0",
+              "heures_supplementaires": "0",
+              "heures_en_plus_exonerees": "0",
+              "plafond": {
+                "t1": {
+                  "remunerations": "0",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "t2": {
+                  "remunerations": "0",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "t2_conventionnelle": {
+                  "remunerations": "0",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "t1_t2": {
+                  "remunerations": "0",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "cet": {
+                  "remunerations": "0",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "abattue_csg": {
+                  "remunerations": "0",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                }
+              },
+              "retraite": {
+                "t1": {
+                  "remunerations": "300",
+                  "plafonds": "0",
+                  "appliquee": "300"
+                },
+                "t2": {
+                  "remunerations": "300",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "t2_conventionnelle": {
+                  "remunerations": "300",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "t1_t2": {
+                  "remunerations": "300",
+                  "plafonds": "0",
+                  "appliquee": "300"
+                },
+                "cet": {
+                  "remunerations": "300",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                },
+                "abattue_csg": {
+                  "remunerations": "300",
+                  "plafonds": "0",
+                  "appliquee": "0"
+                }
+              }
+            },
             "bulletin": "1/2026",
             "ce": 1,
-            "rectifie": null,
-            "recalcul": {
-              "le": "2026-11-20T07:00:00",
-              "raison": "taux de PAS reçu"
-            }
+            "rectifie": null
           },
           "versions": {
             "1": {
@@ -2767,35 +2913,6 @@
               "saisie_du_mois": {
                 "taux_cachet": null
               },
-              "empreinte": {
-                "entrees": {
-                  "dossier? racine:": "oui",
-                  "existe code:baremes/2026.json": "oui",
-                  "existe code:rubriques-base.json": "oui",
-                  "existe racine:config/baremes/2026.json": "non",
-                  "existe racine:config/effectifs.json": "non",
-                  "existe racine:config/rubriques-compagnie.json": "non",
-                  "fiches [\"2026-11\",\"FULLER\",\"le-banc-des-menteurs\"]": "4565972d97b4b1465613c9f90024ddb803abfcb07dcde426c14b7580099b2ca5",
-                  "fichier code:baremes/2026.json": "c5ba702a29489e720c18b83c0153d35a49d574f3bfab3fccced36378b8571572",
-                  "fichier code:contrats-base.json": "bf6eea3c8447d0c6547ac4d060795407d6f239540d1c59f302b24823de5b8c13",
-                  "fichier code:emplois-base.json": "1768ae5964d9d2f5a1f7a1ee1f6f9d4a4b3a76de96b97c8ef57032f24fd6385b",
-                  "fichier code:feries-base.json": "455910306955a56cba75ec96bde2ac7a21daae9489386fe0bcbcbb5446d9d6f7",
-                  "fichier code:minima-conventionnels.json": "3da03d93f3896534f1c5651250d1ba862104e4c2f69aa6136e5a53013463573a",
-                  "fichier code:nomenclature-emplois-ft.json": "e4aa4c40c517681c5125d2a9e4082a60eb69f11acb92d26053174d7a78bf065c",
-                  "fichier code:rubriques-base.json": "7f8d28352b31b807ad4121b033e3064b1500e874513e32f3214dad063a35a3d4",
-                  "imprevus racine:imprevus FULLER": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-                  "moteur": "<moteur>",
-                  "pas FULLER 2026-11-30 2026-11": "aucun",
-                  "saisie 2026-11 FULLER": "e0ad37804bbfa6e0f816dbaa7e0da47844374179868ad0b6bcde25d23ebfa70c:468404df0586843106dc4f71521ee4686db067fe863d34763ed7e4ba78b48702"
-                },
-                "regles": [
-                  "2026-06-01",
-                  "2026-09-19"
-                ],
-                "configuration": [
-                  "2026-01-01"
-                ]
-              },
               "pas": {
                 "taux": "0.00",
                 "type": "13",
@@ -2806,10 +2923,84 @@
               },
               "conges": null,
               "conges_avant": null,
+              "annee": {
+                "periode": {
+                  "du": "2026-11-20",
+                  "au": "2026-11-21"
+                },
+                "deduction_forfaitaire": "0",
+                "forfait_mobilites": "0",
+                "abonnement": "0",
+                "heures_supplementaires": "0",
+                "heures_en_plus_exonerees": "0",
+                "plafond": {
+                  "t1": {
+                    "remunerations": "0",
+                    "plafonds": "0",
+                    "appliquee": "0"
+                  },
+                  "t2": {
+                    "remunerations": "0",
+                    "plafonds": "0",
+                    "appliquee": "0"
+                  },
+                  "t2_conventionnelle": {
+                    "remunerations": "0",
+                    "plafonds": "0",
+                    "appliquee": "0"
+                  },
+                  "t1_t2": {
+                    "remunerations": "0",
+                    "plafonds": "0",
+                    "appliquee": "0"
+                  },
+                  "cet": {
+                    "remunerations": "0",
+                    "plafonds": "0",
+                    "appliquee": "0"
+                  },
+                  "abattue_csg": {
+                    "remunerations": "0",
+                    "plafonds": "0",
+                    "appliquee": "0"
+                  }
+                },
+                "retraite": {
+                  "t1": {
+                    "remunerations": "300",
+                    "plafonds": "0",
+                    "appliquee": "300"
+                  },
+                  "t2": {
+                    "remunerations": "300",
+                    "plafonds": "0",
+                    "appliquee": "0"
+                  },
+                  "t2_conventionnelle": {
+                    "remunerations": "300",
+                    "plafonds": "0",
+                    "appliquee": "0"
+                  },
+                  "t1_t2": {
+                    "remunerations": "300",
+                    "plafonds": "0",
+                    "appliquee": "300"
+                  },
+                  "cet": {
+                    "remunerations": "300",
+                    "plafonds": "0",
+                    "appliquee": "0"
+                  },
+                  "abattue_csg": {
+                    "remunerations": "300",
+                    "plafonds": "0",
+                    "appliquee": "0"
+                  }
+                }
+              },
               "bulletin": null,
               "ce": null,
-              "rectifie": null,
-              "recalcul": null
+              "rectifie": null
             }
           }
         }

@@ -758,6 +758,9 @@ function titreDeCase(t, porte = "") {
   return `<span${survol}>${echapper(t.titre || "")}</span>${t.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}${porte}`;
 }
 
+/** Ce que dit la poignée d'une ligne, au survol. */
+const POIGNEE_DIT = "Glisser pour copier la ligne dans une autre carte, ou la déplacer ; ou Ctrl+C, puis Ctrl+V dans l'autre carte";
+
 /** La largeur d'une colonne, par sa forme : une liste où l'on choisit et un texte s'élargissent, un nombre reste court. */
 const LARGEUR_DE_COLONNE = {
   choix_rendu: "minmax(8rem, 1.4fr)", choix: "minmax(8rem, 1.4fr)", texte: "minmax(8rem, 2fr)",
@@ -781,14 +784,18 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   const marque = (j, c) => (c.code ? `data-case data-jour="${echapper(j.jour)}" data-jour-coche="${echapper(c.cle)}" data-jour-case="${echapper(c.code)}"`
     : c.de_la_ligne ? `data-case data-cle="${echapper(c.cle)}"`
     : `data-case data-jour="${echapper(j.jour)}" data-jour-cle="${echapper(c.cle)}"`);
-  const caseDuJour = (j, c) => `<span class="detail-case${c.manque ? " requise" : ""}">${caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle })
+  const caseDuJour = (j, c, k) => `<span class="detail-case${c.manque ? " requise" : ""}" data-colonne="${k}">${caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle })
     .replace("data-case", marque(j, c))}${etoileDeLaCase(c.manque)}</span>`;
   // Une colonne à sa largeur, sauf celle d'un texte qui se propose (le lieu) : elle prend la place qui reste.
   const forme = (k) => (p.jours.length ? p.jours[0].cases[k].forme : null);
   const souple = p.tetes.some((t, k) => forme(k) === "texte_propose");
   const gabarit = ["6.5rem", ...p.tetes.map((t, k) => (forme(k) === "texte_propose" ? "minmax(9rem, 1fr)" : "auto")),
     souple ? "1.2rem" : "minmax(1.2rem, 1fr)"].join(" ");
-  const aides = p.tetes.map((t, k) => (t.aide ? aideSousLaCase(t.titre, t.aide, `${i}-${k}`) : "")).join("");
+  // Une colonne de cases que le jour coche (`code`) a la sienne en tête, qui les coche ou les décoche toutes d'un clic
+  // (`suivreLaCaseDeTete`, qui la pose aussi, une fois les jours dans la page).
+  const caseDeTete = (k) => (p.jours.length && p.jours.every((j) => j.cases[k].code)
+    ? `<input type="checkbox" class="coche-colonne" data-colonne="${k}">` : "");
+  const aides = p.tetes.map((t, k) => (t.aide ? aideSousLaCase(t.titre, t.aide, `${i}-${k}`, t.chiffre) : "")).join("");
   // Le titre commun de colonnes voisines (`groupe`), une fois, au-dessus d'elles.
   const groupes = [];
   p.tetes.forEach((t) => {
@@ -801,24 +808,68 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   return `<details class="detail-contrat"${ouverte || p.ouvert ? " open" : ""}><summary>${echapper(p.titre)}${
     p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary>${
       tete ? `<div class="detail-tete-de-ligne">${tete}</div>` : ""}${p.jours.length ? `<div class="detail-grille" style="--jours: ${gabarit}">
-    ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`) : "")}</span>`).join("")}<span></span></div>
+    ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${caseDeTete(k)}${titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`, t.chiffre && { route: t.chiffre, ligne: i }) : "")}</span>`).join("")}<span></span></div>
     ${p.jours.map((j) => `<div class="detail-jour"><span class="detail-date">${echapper(j.dates)}</span>${
-      j.cases.map((c) => caseDuJour(j, c)).join("")}${croix(j)}</div>`).join("")}</div>` : ""}${
+      j.cases.map((c, k) => caseDuJour(j, c, k)).join("")}${croix(j)}</div>`).join("")}</div>` : ""}${
       pied ? `<div class="detail-pied">${pied}</div>` : ""}</details>${aides}`;
 }
 
+/** UNE CASE EN TÊTE DE CASES À COCHER (`maitre`, `cases` : celles qu'elle tient, hors les grisées) : cochée quand elles
+ *  le sont toutes, à moitié quand certaines le sont. La même pour une colonne de jours et pour une liste de choix
+ *  (`ajouterToutCocher`). */
+function suivreLaCaseDeTete(maitre, cases) {
+  const n = cases.filter((x) => x.checked).length;
+  maitre.checked = cases.length > 0 && n === cases.length;
+  maitre.indeterminate = n > 0 && n < cases.length;
+}
+
+// LA CASE EN TÊTE D'UNE COLONNE DE JOURS (`joursDeLaLigne`) coche ou décoche toute sa colonne d'un clic ; une case d'un
+// jour la fait suivre. Écoutée avant tout autre : la carte qui lit ensuite le changement lit la colonne entière, et
+// l'écrit d'un seul geste.
+document.addEventListener("change", (ev) => {
+  const x = ev.target;
+  const grille = x.closest && x.closest(".detail-grille");
+  if (!grille || x.type !== "checkbox") return;
+  const jour = x.closest(".detail-case[data-colonne]");
+  const maitre = x.classList.contains("coche-colonne") ? x : jour && grille.querySelector(`.coche-colonne[data-colonne="${jour.dataset.colonne}"]`);
+  if (!maitre) return;
+  const cases = casesDeLaColonne(maitre);
+  if (x === maitre) cases.forEach((c) => { c.checked = maitre.checked; });
+  suivreLaCaseDeTete(maitre, cases);
+}, true);
+
+/** Les cases d'une colonne de jours que tient sa case de tête (`maitre`), hors les grisées. */
+function casesDeLaColonne(maitre) {
+  return [...maitre.closest(".detail-grille").querySelectorAll(`.detail-case[data-colonne="${maitre.dataset.colonne}"] input[type="checkbox"]:not(:disabled)`)];
+}
+
 /** LE « i » D'UNE CASE QUI A UNE AIDE (`aide` : ce qu'elle demande, sa référence, ses textes à lire) : il ouvre son aide,
- *  posée cachée sous la ligne (`aideSousLaCase`, de même `cle`). */
-function porteDeLAide(aide, cle) {
-  return `<button type="button" class="lien bulle-i aide-i" data-aide-case="${echapper(cle)}" aria-expanded="false" title="${
+ *  posée cachée sous la ligne (`aideSousLaCase`, de même `cle`) ; quand la route dit ce qui la chiffre (`chiffre` : sa
+ *  route et la ligne), il l'appelle à chaque ouverture (`brancherLesBulles`). */
+function porteDeLAide(aide, cle, chiffre) {
+  const lit = chiffre ? ` data-chiffre="${echapper(chiffre.route)}" data-chiffre-ligne="${chiffre.ligne}"` : "";
+  return `<button type="button" class="lien bulle-i aide-i" data-aide-case="${echapper(cle)}"${lit} aria-expanded="false" title="${
     echapper(aide.aide)}">i</button>`;
 }
 
 /** L'AIDE D'UNE CASE, cachée sous sa ligne jusqu'à ce que son « i » l'ouvre (`porteDeLAide`) : son titre, ce qu'elle
- *  demande, sa référence et ses textes à lire. */
-function aideSousLaCase(titre, aide, cle) {
+ *  demande, la phrase de ce qui la chiffre quand elle en a (`chiffre`), sa référence et ses textes à lire. */
+function aideSousLaCase(titre, aide, cle, chiffre) {
   return `<div class="aide-case" data-aide="${echapper(cle)}" hidden><b>${echapper(titre)}</b><div>${
-    echapper(aide.aide)}</div><div>${echapper(aide.reference)} ${textesALire(aide.lire)}</div></div>`;
+    echapper(aide.aide)}</div>${chiffre ? `<div class="aide-chiffre"></div>` : ""}<div>${echapper(aide.reference)} ${textesALire(aide.lire)}</div></div>`;
+}
+
+/** CE QUI CHIFFRE UNE AIDE (`porteDeLAide`) : sa route, appelée avec la carte et la ligne (`contexteDuVise`), dit sa
+ *  phrase sous l'aide ; un refus se dit comme ailleurs. */
+async function chiffrerLAide(b, ou) {
+  const carte = b.closest("[data-engagement]");
+  try {
+    const r = await aSonTour(() => api(b.dataset.chiffre, contexteDuVise(carte, +b.dataset.chiffreLigne)));
+    ou.textContent = r.phrase;
+  } catch (e) {
+    ou.textContent = "";
+    dire(e, "erreur");
+  }
 }
 
 /** L'ÉTOILE ROUGE D'UNE CASE QUI MANQUE (`manque` : la route le dit, `manque` d'une case d'un jour, `a_remplir` d'une
@@ -854,7 +905,8 @@ function brancherLesEtoiles(bloc) {
  *  jours (la case des jours). `o.bulles` : ce qu'une route dit d'une rubrique (`bulleDeLaLigne`), sous son code ;
  *  `o.aides` : ce qu'une ligne dit d'elle-même (`aides_de_ligne` de sa paie : son rang, son aide). Une ligne qui a l'une
  *  ou l'autre porte un « i » au bout, qui ouvre sa bulle sous elle (`o.ouvertes` : les rangs des lignes dont la bulle
- *  est ouverte). */
+ *  est ouverte). `o.poignees` : chaque ligne porte devant elle sa poignée (six points), qui la fait glisser ou la copie
+ *  (`js/carte.js`, `brancherLesPoignees`). */
 function lignesDePaie(lignes, choixDe, o) {
   const rendues = o.rendues || [];
   const colonnes = colonnesDesLignes(lignes, o.choix);
@@ -868,8 +920,9 @@ function lignesDePaie(lignes, choixDe, o) {
   };
   const bulleDe = (l, i) => (fondementDe(l) || conventionDe(l) || aideDe(i) ? { fondement: fondementDe(l), convention: conventionDe(l), aide: aideDe(i) } : null);
   const avecBulles = lignes.some(bulleDe);
-  const gabarit = colonnes.map((c) => LARGEUR_DE_COLONNE[c.forme] || "minmax(6rem, 1fr)").concat("2rem", avecBulles ? ["1.5rem"] : []).join(" ");
-  const tete = `<div class="ligne-paie tete">${colonnes.map((c) => `<span>${titreDeCase(c)}</span>`).join("")}<span></span>${avecBulles ? "<span></span>" : ""}</div>`;
+  const poignee = o.poignees ? ["0.9rem"] : [];
+  const gabarit = poignee.concat(colonnes.map((c) => LARGEUR_DE_COLONNE[c.forme] || "minmax(6rem, 1fr)"), "2rem", avecBulles ? ["1.5rem"] : []).join(" ");
+  const tete = `<div class="ligne-paie tete">${o.poignees ? "<span class=\"place-poignee\"></span>" : ""}${colonnes.map((c) => `<span>${titreDeCase(c)}</span>`).join("")}<span></span>${avecBulles ? "<span></span>" : ""}</div>`;
   return `<div class="lignes-paie" style="--colonnes: ${gabarit}">${lignes.length ? tete : ""}${lignes.map((l, i) => {
     const r = rubriqueDe(l.rubrique);
     const cles = clesDeLaLigne(r, o.choix);
@@ -978,6 +1031,7 @@ function lignesDePaie(lignes, choixDe, o) {
         bulle.convention ? ` aria-label="${echapper(bulle.convention.etiquette)}"` : ""}>i</button>`
       : "<span></span>";
     return `<div class="ligne-paie" data-ligne="${i}" data-valeur="${echapper(JSON.stringify(l))}">
+      ${o.poignees ? `<span class="poignee" draggable="true" tabindex="0" title="${echapper(POIGNEE_DIT)}" aria-label="${echapper(POIGNEE_DIT)}"></span>` : ""}
       ${rangee}
       <button type="button" class="lien retirer-ligne" title="retirer cette ligne" aria-label="retirer cette ligne">&times;</button>
       ${porte}
@@ -995,6 +1049,7 @@ function lignesDePaie(lignes, choixDe, o) {
  *  reste quand les lignes se redessinent. */
 function brancherLesJoursDesLignes(bloc, ouverts) {
   brancherLesEtoiles(bloc);
+  bloc.querySelectorAll(".coche-colonne").forEach((m) => suivreLaCaseDeTete(m, casesDeLaColonne(m)));
   bloc.querySelectorAll(".detail-contrat").forEach((d) => {
     d.ontoggle = () => {
       const i = +d.closest(".ligne-paie").dataset.ligne;
@@ -1068,6 +1123,7 @@ function brancherLesBulles(bloc, ouvertes) {
       const aide = b.closest(".ligne-paie").querySelector(`.aide-case[data-aide="${b.dataset.aideCase}"]`);
       aide.hidden = !aide.hidden;
       b.setAttribute("aria-expanded", String(!aide.hidden));
+      if (!aide.hidden && b.dataset.chiffre) chiffrerLAide(b, aide.querySelector(".aide-chiffre"));
     };
   });
   bloc.querySelectorAll(".bulle-i[data-bulle]").forEach((b) => {
@@ -1568,12 +1624,17 @@ let ECRANS_RETENUS = [];
 const casesDuBloc = (bloc) => JSON.stringify(lesCasesLues(bloc));
 
 /** Un écran retenu a changé : il est à l'écran et ses cases ne disent plus ce qu'elles disaient à l'ouverture. */
-const aChange = (e) => e.bloc.isConnected && casesDuBloc(e.bloc) !== e.depart;
+const aChange = (e) => e.bloc.isConnected && (e.change ? e.change() : casesDuBloc(e.bloc) !== e.depart);
 
-/** Retient l'écran dont les cases sont dans `bloc`, tel qu'il s'ouvre (`o` : `enregistrer`, `jeter`, `quandChange`). */
+/** Retient l'écran dont les cases sont dans `bloc`, tel qu'il s'ouvre (`o` : `enregistrer`, `jeter`, `quandChange`).
+ *  `change` : ce qui dit qu'il a changé, quand ce ne sont pas ses cases (une carte validée : ses changements gardés) ;
+ *  `seul` : il s'enregistre sans rien demander quand on le quitte (`quitterLEcran`). */
 function retenirLEcran(bloc, o) {
   ECRANS_RETENUS = ECRANS_RETENUS.filter((e) => e.bloc !== bloc && e.bloc.isConnected);
-  ECRANS_RETENUS.push({ bloc, depart: casesDuBloc(bloc), enregistrer: o.enregistrer, jeter: o.jeter || null, quandChange: o.quandChange || null });
+  ECRANS_RETENUS.push({
+    bloc, depart: o.change ? null : casesDuBloc(bloc), change: o.change || null, seul: o.seul || null,
+    enregistrer: o.enregistrer, jeter: o.jeter || null, quandChange: o.quandChange || null,
+  });
 }
 
 /** Oublie l'écran de `bloc` : ce qu'il porte vient d'être écrit, ou abandonné d'un geste (« Annuler »). */
@@ -1623,14 +1684,21 @@ async function quitterLEcran(dans = document) {
   ECRANS_RETENUS = ECRANS_RETENUS.filter((e) => e.bloc.isConnected);
   for (const e of ECRANS_RETENUS.filter((x) => dans.contains(x.bloc))) {
     if (!aChange(e)) continue;
-    const choix = await demanderSiEnregistrer();
+    // Un écran qui s'enregistre seul (`seul`) ne demande que s'il refuse : on peut alors jeter, ou rester.
+    const seul = !!(e.seul && e.seul());
+    let choix = seul ? "enregistrer" : await demanderSiEnregistrer();
     if (choix === "rester") return false;
+    let fait = choix === "enregistrer" && await e.enregistrer();
+    if (seul && !fait) {
+      choix = await demanderSiEnregistrer();
+      if (choix === "rester") return false;
+      if (choix === "enregistrer") fait = await e.enregistrer();
+    }
     if (choix === "jeter") {
       oublierLEcran(e.bloc);
       if (e.jeter) await e.jeter();
       continue;
     }
-    const fait = await e.enregistrer();
     if (!fait) return false;
     oublierLEcran(e.bloc);
     // L'enregistrement a ouvert la page qui le suit : on reste sur elle.

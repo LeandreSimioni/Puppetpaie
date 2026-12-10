@@ -5,8 +5,6 @@
 //! livraison (`droit::catalogue::travail_du_spectacle`) : le repeter, ou le jouer, un cachet de representation (le
 //! texte qui le fonde : `representations.cachet.source` de `rubriques-base.json`).
 
-use std::path::Path;
-
 use droit::catalogue::{travail_du_spectacle, Regles, TravailDuSpectacle};
 use droit::contexte::IdSpectacle;
 use socle::date::Jour;
@@ -19,10 +17,10 @@ use crate::LignePaie;
 /// LA PREMIERE SE DIT-ELLE POUR L'ENGAGEMENT du spectacle `spectacle` qui commence le `debut` et paie les lignes
 /// `lignes` ? Oui quand une de ses lignes repete le spectacle, qu'aucune ne le joue, et que le spectacle n'a ete joue,
 /// avant `debut`, dans aucun engagement de la compagnie (`joue_avant`). Les autres lignes (des heures, un frais, une
-/// prime) ne disent rien du spectacle.
-pub fn se_dit_pour(racine: &Path, spectacle: &IdSpectacle, lignes: &[LignePaie], debut: Jour) -> R<bool> {
+/// prime) ne disent rien du spectacle. `regles` : celles des rubriques de la compagnie
+/// (`droit::contexte::LuDeLaCompagnie::regles`).
+pub fn se_dit_pour(racine: &std::path::Path, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, regles: &droit::catalogue::Regles, spectacle: &IdSpectacle, lignes: &[LignePaie], debut: Jour) -> R<bool> {
     let mut repete = false;
-    let regles = Regles::lire(racine)?;
     for l in lignes {
         match travail_du_spectacle(&regles.de(l.rubrique()))? {
             Some(TravailDuSpectacle::Representation) => return Ok(false),
@@ -30,7 +28,7 @@ pub fn se_dit_pour(racine: &Path, spectacle: &IdSpectacle, lignes: &[LignePaie],
             None => {}
         }
     }
-    Ok(repete && !joue_avant(racine, spectacle, debut)?)
+    Ok(repete && !joue_avant(&*crate::stock::Stock::du_dossier(racine, catalogues)?, regles, spectacle, debut)?)
 }
 
 /// CE QUE L'ENGAGEMENT `o` A ENGAGE : la saisie de sa validation (celle qu'une modification en cours va remplacer
@@ -56,9 +54,8 @@ fn saisie_engagee(o: &Objet) -> Option<&Saisie> {
 /// supposition). Une paie importee d'un ancien logiciel n'a pas de ligne sur sa carte (son
 /// bulletin en garde les lignes, sans leurs jours) : elle ne dit pas qu'il a ete joue. Le spectacle se lit sur la carte
 /// du premier mois, pas dans les avenants.
-fn joue_avant(racine: &Path, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
-    let regles = Regles::lire(racine)?;
-    for o in crate::stock::objets(racine)?.iter() {
+fn joue_avant(stock: &crate::stock::Stock, regles: &Regles, spectacle: &IdSpectacle, jour: Jour) -> R<bool> {
+    for o in stock.objets().iter() {
         let Some(s) = saisie_engagee(o) else { continue };
         if s.carte.spectacle.as_ref() != Some(spectacle) {
             continue;

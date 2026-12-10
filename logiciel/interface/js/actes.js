@@ -745,10 +745,18 @@ async function boiteAvenant(mois, salarie, debut, numero) {
     ev.preventDefault();
     ouvrirEtDire(a.contrat_signe.chemin, "", true);
   };
+  // LA CHARGE D'UN GESTE DE LA BOÎTE : la sienne, et ce que disent les cases qu'il déclare, telles qu'elles sont ; une case
+  // vidée part vide, et la route refuse en le disant.
+  const sesCases = (g) => {
+    const champs = champsDuGeste(g);
+    if (!champs.length) return g.charge;
+    const lu = lireLesCases(cases);
+    return { ...g.charge, ...Object.fromEntries(champs.map((c) => [c.nom, lu[c.nom] ?? null])) };
+  };
   // L'AVENANT TEL QU'IL PARTIRAIT (`voir`, un geste de la route) : son PDF s'ouvre à côté, la boîte reste telle quelle ;
   // la case qu'il déclare (la date d'effet tapée) se prend dans celles que la route rend, comme pour un envoi.
   const voir = document.getElementById("av-voir");
-  if (voir) voir.onclick = () => faireLeGeste({ ...a.voir, charge: (a.voir.cases.length && chargeDuGeste(cases, a.voir)) || a.voir.charge, cases: [] }, {}, (r) => ouvrirEtDire(r.chemin), voir);
+  if (voir) voir.onclick = () => faireLeGeste({ ...a.voir, charge: sesCases(a.voir), cases: [] }, {}, (r) => ouvrirEtDire(r.chemin), voir);
   document.getElementById("av-pieces").onclick = (ev) => {
     ev.preventDefault();
     fermerBoite();
@@ -764,7 +772,7 @@ async function boiteAvenant(mois, salarie, debut, numero) {
   };
   document.querySelectorAll("#av-envois [data-geste]").forEach((b) => {
     const g = gestes[+b.dataset.geste];
-    b.onclick = () => faireLeGeste({ ...g, charge: chargeDuGeste(cases, g) || g.charge, cases: [] }, {}, apres, b);
+    b.onclick = () => faireLeGeste({ ...g, charge: sesCases(g), cases: [] }, {}, apres, b);
   });
 }
 
@@ -775,14 +783,10 @@ function dessinerOuEnEst(e, mois) {
   const cible = document.getElementById("resultat");
   const o = e.ou_en_est;
   const envois = e.envois || [];
-  if (!o.dernier && !o.prochaine && !envois.length && !o.a_recalculer) { cible.innerHTML = ""; return; }
-  // LES PAIES QUI ATTENDENT LEUR RECALCUL (`a_recalculer`) : la phrase du moteur, et son geste.
-  const recalcul = o.a_recalculer;
+  if (!o.dernier && !o.prochaine && !envois.length) { cible.innerHTML = ""; return; }
   cible.innerHTML = `
     <div class="carte" style="margin-top:20px">
       <h2>${echapper(o.titre)}</h2>
-      ${recalcul ? `<div class="encart attention" data-a-recalculer>${echapper(recalcul.phrase)}
-        <div>${boutonsDesGestes(recalcul.gestes)}</div></div>` : ""}
       ${encart(o.dernier)}
       ${envois.map((x, i) => `<div class="encart ${ENCART_DE_COULEUR[x.couleur]}">${echapper(x.phrase)}${x.refaire
         ? ` <button class="lien" data-refaire-mois="${i}">${echapper(x.refaire.libelle)}</button>` : ""}${
@@ -792,6 +796,5 @@ function dessinerOuEnEst(e, mois) {
   cible.querySelectorAll("[data-refaire-mois]").forEach((b) => {
     b.onclick = () => ouvrirGeste(envois[+b.dataset.refaireMois].refaire, mois);
   });
-  if (recalcul) brancherLesGestes(cible.querySelector("[data-a-recalculer]"), recalcul.gestes, {}, rafraichirActions);
 }
 

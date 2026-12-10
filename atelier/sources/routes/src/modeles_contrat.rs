@@ -258,7 +258,7 @@ fn disque(chemin: &Path, e: std::io::Error) -> Echec {
 }
 
 fn lire_texte(chemin: &Path) -> R<String> {
-    std::fs::read_to_string(chemin).map_err(|e| disque(chemin, e))
+    socle::fichiers::texte(chemin).map_err(|e| disque(chemin, e))
 }
 
 /// Les modeles de la compagnie ; aucun fichier : elle n'en a fait aucun.
@@ -985,7 +985,7 @@ fn ce_qui_a_change(avant: &str, maintenant: &str) -> Vec<String> {
 /// dans le logiciel, de cette nature, le plus recent d'abord.
 fn engagements_de(ctx: &Contexte, nature: NatureDeContrat) -> R<Vec<EngagementAuChoix>> {
     let mut v: Vec<EngagementAuChoix> = Vec::new();
-    for o in engagement::stock::objets(&ctx.racine)? {
+    for o in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
         if !o.est_valide() || o.est_importe() || o.est_non_actif() || o.carte().nature != Some(nature) {
             continue;
         }
@@ -1108,8 +1108,9 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
             .map(|e| e.engagement)
             .ok_or_else(|| refus(format!("La compagnie n'a encore aucun engagement validé de {} : l'aperçu remplit le modèle avec l'un d'eux.", nat.nom_du_contrat())))?,
     };
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, vise.mois, None, &departs)?;
+    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, vise.mois, None, &departs)?;
     let p = paies
         .into_iter()
         .find(|p| p.salarie.id == vise.salarie && p.engagement.contrat().debut() == vise.debut)
@@ -1129,7 +1130,7 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
     };
     let chemin = d.join(format!("modele-{}-{}-{}.pdf", nat.cle, modele_du_fichier, sorte));
     match c.partie {
-        Partie::Contrat => documents::contrat::ecrire_contrat(ctx, std::slice::from_ref(&p), &[modele], &ent, &chemin, &[])?,
+        Partie::Contrat => documents::fabrique::ecrire_pdf(&documents::contrat::description(ctx, std::slice::from_ref(&p), &[modele], &ent, &[], &[])?, &chemin)?,
         Partie::Avenant => {
             // Rien ne change : l'apercu cite le premier article du contrat tel qu'il est (`modification_d_apercu`).
             let v = documents::contrat::valeurs_de_paie(ctx, &ent, &p)?;
@@ -1181,7 +1182,7 @@ fn renommer(ctx: &Contexte, c: ChargeRenommer) -> R<Modeles> {
 
 /// Les engagements dont une carte choisit le special `id` (sa case `modele_contrat`, au premier mois ou a un avenant).
 fn choisi_par(ctx: &Contexte, id: &IdDeModele) -> R<Vec<String>> {
-    Ok(engagement::stock::objets(&ctx.racine)?
+    Ok(engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()
         .iter()
         .filter(|o| o.carte().modele_contrat.as_ref() == Some(id) || o.avenants().iter().any(|a| a.termes.modele_contrat.as_ref() == Some(id)))
         .map(|o| engagement::etats::qui_de(ctx, o))

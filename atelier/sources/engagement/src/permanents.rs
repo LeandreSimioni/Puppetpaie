@@ -41,7 +41,7 @@ impl Permanents {
     /// LA REPONSE SUR `periode` : la case sur la periode, et les engagements payes au mois qui y courent.
     pub fn de(ctx: &Contexte, periode: &Periode) -> R<Permanents> {
         let mut dus = Vec::new();
-        for o in crate::stock::objets(&ctx.racine)? {
+        for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
             if o.est_non_actif() || o.importe_seul() {
                 continue;
             }
@@ -90,7 +90,7 @@ impl Permanents {
 /// lit, et sa fiche ne le montre pas (`routes::fiches::montres`). Rien n'est attache a la personne : c'est l'engagement
 /// qui ouvre la piece.
 pub fn cle_du_salarie(ctx: &Contexte, salarie: &IdSalarie) -> R<Option<droit::natures::AuMois>> {
-    for o in crate::stock::objets(&ctx.racine)? {
+    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets() {
         if o.est_non_actif() || o.importe_seul() || o.carte().salarie.as_ref() != Some(salarie) {
             continue;
         }

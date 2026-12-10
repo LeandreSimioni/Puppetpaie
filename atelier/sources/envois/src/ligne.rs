@@ -98,6 +98,20 @@ macro_rules! commun {
 }
 
 impl Ligne {
+    /// LA LIGNE TELLE QU'ELLE SE LIT : une demande de signature dont la ligne dit « avenant » (`DetailSignature::acte`) ne
+    /// porte que des avenants, et chacun le dit (`ContratParti::acte`) : un avenant parti sans numero ne se prend jamais pour
+    /// le contrat (`ContratParti::piece`).
+    pub(crate) fn lue(mut self) -> Ligne {
+        if let Ligne::ContratSignature(e) = &mut self {
+            if e.detail.acte == Some(ActeDuContrat::Avenant) {
+                for c in e.detail.contrats.iter_mut().filter(|c| c.acte.is_none()) {
+                    c.acte = Some(ActeDuContrat::Avenant);
+                }
+            }
+        }
+        self
+    }
+
     pub fn acte(&self) -> Acte {
         match self {
             Ligne::Dsn(_) => Acte::Dsn,
@@ -617,16 +631,11 @@ pub struct ContratParti {
 }
 
 impl ContratParti {
-    /// Un avenant au contrat, pas le contrat.
-    pub fn est_avenant(&self) -> bool {
-        self.acte == Some(ActeDuContrat::Avenant)
-    }
-
     /// CE QU'EST CE PAPIER parmi ceux de son contrat, la seule cle qui le place : un avenant (son acte, ou le numero
     /// d'avenant qu'il porte) sous son numero, ou sans numero ; sinon le contrat (ou celui qui l'a refait). Un avenant
     /// n'est jamais pris pour le contrat.
     pub fn piece(&self) -> PieceDuContrat {
-        match (self.est_avenant() || self.avenant.is_some(), self.avenant) {
+        match (self.acte == Some(ActeDuContrat::Avenant) || self.avenant.is_some(), self.avenant) {
             (true, Some(n)) => PieceDuContrat::Avenant(n),
             (true, None) => PieceDuContrat::AvenantSansNumero,
             (false, _) => PieceDuContrat::Contrat,

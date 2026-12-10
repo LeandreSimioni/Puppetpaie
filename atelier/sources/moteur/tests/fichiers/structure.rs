@@ -296,7 +296,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         assert_eq!(r["ok"], json!(true), "le permanent des exemples : arret-enregistrer : {}", r);
     }
     // La carte que valident, modifient et ajustent les exemples, ecrite comme l'ecran l'ecrit.
-    let fuller = json!({"salarie": "FULLER", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": [{"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-11-27"], "planning": []}]});
+    let fuller = json!({"salarie": "FULLER", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": [{"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-11-27"], "planning": []}, {"rubrique": "repas", "quantite": {"unites": 1}, "taux": 25, "territoire": null, "cases": [], "lieu": null, "dates": ["2026-11-27"], "planning": []}]});
     let r = crate::outils::saisir(&c, "2026-11", None, &fuller, "2026-11-02");
     assert_eq!(r["ok"], json!(true), "la carte des exemples : {}", r);
     // Le retrait de l'engagement en dernier : les exemples des imprevus portent sur celui que valider-engagement pose.
@@ -1714,5 +1714,20 @@ fn le_texte_envoye_est_le_texte_servi() {
         flate2::read::GzDecoder::new(compresse.as_slice()).read_to_end(&mut octets).unwrap_or_else(|e| panic!("{} : {}", envoye.display(), e));
         let attendu = std::fs::read(&servi).unwrap_or_else(|e| panic!("{} : {} ; {}", servi.display(), e, refaire));
         assert!(octets == attendu, "{} n'est pas {} : {}", envoye.display(), servi.display(), refaire);
+    }
+}
+
+/// LE BAREME LIVRE EST UNE SUITE DE VALEURS DATEES : chaque case de `logiciel/donnees/bareme.json` est une liste de
+/// `{ depuis, valeur, source }`, de la plus ancienne a la plus recente (sa lecture le refuse sinon), et le bareme se lit
+/// a chacun des jours ou il change (`droit::forme_bareme::jours_du_bareme`, `droit::contexte::socle_livre_au`) : une
+/// valeur deposee qui ne se lirait qu'a son jour ne passe pas.
+#[test]
+fn chaque_socle_livre_est_range() {
+    let aujourdhui = droit::contexte::aujourdhui().unwrap_or_else(|e| panic!("{}", e.en_lignes()));
+    let jours = droit::forme_bareme::jours_du_bareme(&aujourdhui).unwrap_or_else(|e| panic!("{}", e.en_lignes())).unwrap_or_else(|s| panic!("{}", socle::echec::Echec::from(s).en_lignes()));
+    for jour in jours {
+        if let Err(s) = droit::contexte::socle_livre_au(&jour).unwrap_or_else(|e| panic!("au {} : {}", jour.iso(), e.en_lignes())) {
+            panic!("le barème livré ne se lit pas au {} : {}", jour.iso(), socle::echec::Echec::from(s).en_lignes());
+        }
     }
 }

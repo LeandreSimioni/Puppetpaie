@@ -218,7 +218,7 @@ fn mois_dits(m: &[Mois]) -> String {
 /// Rendue avec, quand la date de la premiere embauche n'est pas dite, celle que les pieces reprises proposent
 /// (`PremiereEmbaucheReprise`) : « Pour démarrer » en remplit la case, que la compagnie valide ou corrige.
 pub fn effectifs_repris(ctx: &Contexte, annees: &[Annee]) -> R<(Vec<EffectifRepris>, Option<PremiereEmbaucheReprise>)> {
-    let objets = crate::stock::objets(&ctx.racine)?;
+    let objets = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets();
     let mut importes = Vec::new();
     for o in &objets {
         if o.est_non_actif() {

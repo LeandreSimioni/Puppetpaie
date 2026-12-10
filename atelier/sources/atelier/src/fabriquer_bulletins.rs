@@ -164,15 +164,14 @@ const fn t(milliemes: u32) -> Taux {
 /// 2025 lit et cite (`limite_abattement_csg.source` : « en vigueur depuis le 16/12/2020 ») ; ils valent de 2021 a 2024
 /// comme en 2025, et se lisent donc la. Avant 2021, aucun texte depose ne les dit : refus.
 fn assiette_csg(brut: Montant, plafond: Montant, annee: socle::mois::Annee) -> R<Montant> {
-    let livre = match droit::contexte::socle_livre_lu(annee)? {
-        Some(p) => Some(p),
-        None if annee >= socle::annee!("2021") && annee < socle::annee!("2025") => droit::contexte::socle_livre_lu(socle::annee!("2025"))?,
-        None => None,
+    let livre = match droit::contexte::socle_livre_au(&annee.premier_jour())? {
+        Ok(p) => Some(p),
+        Err(_) if annee >= socle::annee!("2021") => droit::contexte::socle_livre_au(&socle::annee!("2025").premier_jour())?.ok(),
+        Err(_) => None,
     };
     let Some(pile) = livre else {
         return Err(refus!(
-            "pas de barème livré pour {} (logiciel/donnees/baremes/{}.json), ni de texte déposé qui dise pour cette année l'abattement de la CSG et sa limite (CSS L. 136-2, I, en vigueur depuis le 16/12/2020)",
-            annee,
+            "pas de barème livré pour {} (logiciel/donnees/bareme.json), ni de texte déposé qui dise pour cette année l'abattement de la CSG et sa limite (CSS L. 136-2, I, en vigueur depuis le 16/12/2020)",
             annee
         ));
     };
@@ -188,12 +187,12 @@ fn table_boss() -> std::path::PathBuf {
 }
 
 /// LE PLAFOND DE LA SECURITE SOCIALE D'UNE ANNEE (mensuel, horaire), d'un texte et non de memoire :
-/// le bareme livre du moteur (`logiciel/donnees/baremes/<annee>.json`, `plafond_securite_sociale`, qui cite sa
+/// le bareme livre du moteur au 1er janvier (`logiciel/donnees/bareme.json`, `plafond_securite_sociale`, qui cite sa
 /// source), sinon la table des parametres du BOSS deposee (`table_boss`), sinon refus -- l'annee manque, on ne
 /// l'invente pas.
 fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
     let entier = droit::plafond::Pss::en_euros_entiers;
-    if let Some(p) = droit::contexte::socle_livre_lu(annee)?.and_then(|pile| pile.plafond_securite_sociale) {
+    if let Some(p) = droit::contexte::socle_livre_au(&annee.premier_jour())?.ok().and_then(|pile| pile.plafond_securite_sociale.clone()) {
         return Ok(entier(p.mensuel, p.horaire));
     }
     let chemin = table_boss();
@@ -211,9 +210,8 @@ fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
     match (mensuel, horaire) {
         (Some(m), Some(h)) => Ok(entier(m, h)),
         _ => Err(refus!(
-            "pas de plafond de la Sécurité sociale pour {} : ni bareme livré (logiciel/donnees/baremes/{}.json) ni ligne \
+            "pas de plafond de la Sécurité sociale pour {} : ni bareme livré (logiciel/donnees/bareme.json) ni ligne \
              PSS_M_METROP/PSS_H_METROP au 01/01/{} dans {} -- déposez le texte qui le donne",
-            annee,
             annee,
             annee,
             chemin.display()
@@ -662,7 +660,7 @@ fn lire_description(d: DescriptionLue, gabarit: Option<Gabarit>, racine_catalogu
             refus!("{} : « {} » n'a pas de rubrique sûre dans la table : la page se lirait sans contrat", ou, connu.libelle)
         })?;
         // Le dossier de fabrication n'a pas de rubriques de la compagnie : le catalogue livre, le meme a toute date.
-        let r = droit::catalogue::rubrique(racine_catalogue, &code, &droit::contexte::jour_reel())?;
+        let r = mur::catalogues(racine_catalogue)?.rubrique(&code, &droit::contexte::jour_reel())?;
         if r.soumis != soumise {
             return Err(refus!(
                 "{} : « {} » ({}) est une ligne {} : mettez-la dans `{}`",
@@ -739,7 +737,7 @@ fn lire_description(d: DescriptionLue, gabarit: Option<Gabarit>, racine_catalogu
             paie,
         });
     }
-    let forfait_cachet = droit::catalogue::rubrique(racine_catalogue, droit::catalogue::CACHET.code(),&droit::contexte::jour_reel())?
+    let forfait_cachet = mur::catalogues(racine_catalogue)?.rubrique(droit::catalogue::CACHET.code(), &droit::contexte::jour_reel())?
         .heures_forfait
         .ok_or_else(|| refus("le cachet du catalogue livré ne dit pas ses heures"))?;
     Ok(Description { gabarit, entreprise: e, salaries, bulletins, forfait_cachet })
@@ -1151,7 +1149,9 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
     if d.gabarit != Some(Gabarit::Spaiectacle) {
         return Err(refus("la description ne dit pas `\"gabarit\": \"spaiectacle\"` : seul ce gabarit imprime les cotisations d'une paie"));
     }
-    let importes = engagement::importe::tous(compagnie)?;
+    let ctx = mur::contexte(compagnie, None)?;
+    let importes = engagement::importe::tous(&ctx.lu)?;
+    let porte = engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let nirs: HashMap<&str, &str> = d
         .salaries
         .iter()
@@ -1174,7 +1174,7 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
         let [imp] = siennes.as_slice() else {
             return Err(refus!("{} : {} paie(s) importée(s) de ce salarié, de ce mois et de cette période dans {}, il en faut une", ou, siennes.len(), compagnie.display()));
         };
-        let paie = engagement::ecarts::calculee(compagnie, imp, mois, None).map_err(|m| m.reformuler(|p| format!("{} : ce moteur ne calcule pas sa paie : {}", ou, p)))?;
+        let paie = engagement::ecarts::calculee(&ctx.lu, ctx.aujourdhui, &porte, imp, mois, None).map_err(|m| m.reformuler(|p| format!("{} : ce moteur ne calcule pas sa paie : {}", ou, p)))?;
         let Some(taux) = droit::pas::TauxDePas::du_taux(b.taux_pas) else {
             return Err(refus!("{} : `taux_pas` {} n'est pas un taux de PAS", ou, socle::grandeurs::ecrit::sans_zero::dit(b.taux_pas)));
         };

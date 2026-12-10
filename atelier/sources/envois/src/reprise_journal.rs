@@ -75,7 +75,7 @@ fn depots_attestes(ctx: &Contexte) -> R<(Vec<Atteste>, Vec<crate::retours::Piece
     let mut par_flux: Vec<(IdDeFlux, Vec<(Bilan, NomDeFichier)>)> = vec![];
     let mut illisibles = vec![];
     for (nom, p) in fichiers_du_dossier(&dossier, |n| n.ends_with(".xml"))? {
-        let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
+        let octets = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e))?;
         let b = match crate::retours::bilan_d_octets(&octets) {
             Ok(Some(b)) => b,
             Ok(None) => continue,
@@ -302,7 +302,7 @@ pub fn embauches_attestees(ctx: &Contexte) -> R<(Vec<DpaeAttestee>, Vec<String>)
     let par_nir = salarie_par_nir(ctx);
     let (mut sortie, mut inconnus): (Vec<DpaeAttestee>, Vec<String>) = (vec![], vec![]);
     for (nom, p) in fichiers_du_dossier(&dossier, |n| crate::retours::archive_de_nature(n, crate::retours::NatureDuRetour::CertificatDpae))? {
-        let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
+        let octets = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
         let texte: String = octets.iter().map(|&b| b as char).collect();
         let (mut embauches, mut quand, mut mois) = (Vec::new(), None, None);
         for ligne in declarations::dpae::relire(&texte)? {
@@ -372,7 +372,7 @@ pub fn reprise_dpae(ctx: &Contexte, ecrire: bool, qui: &str) -> R<RepriseDpae> {
     let dossier = crate::releve_retours::CanalDesRetours::Dpae.chemin(&ctx.racine);
     let mut bilans: Vec<(IdDeFlux, Vec<Bilan>)> = Vec::new();
     for (_, p) in fichiers_du_dossier(&dossier, |n| n.ends_with(".xml"))? {
-        let octets = std::fs::read(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
+        let octets = socle::fichiers::octets(&p).map_err(|e| socle::echec::du_disque(&p, &e).reclasser(Classe::Disque))?;
         let Some(b) = crate::retours::bilan_si_xml(&octets)? else { continue };
         match bilans.iter_mut().find(|(f, _)| *f == b.flux) {
             Some((_, l)) => l.push(b),

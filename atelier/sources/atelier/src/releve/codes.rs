@@ -50,7 +50,7 @@
 //!
 //! Les documents ecrits nomment la commande (`moteur releve-codes`) ; l'entrepot est une archive compressee
 //! (`entrepot_dila`) ; la date du jour se prend dans
-//! `PUPPETPAIE_AUJOURDHUI` quand elle est posee (`contexte::aujourdhui_sans_note`, en temps universel sinon).
+//! `PUPPETPAIE_AUJOURDHUI` quand elle est posee (`contexte::aujourdhui`, en temps universel sinon).
 
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
@@ -87,9 +87,6 @@ pub const ANTERIEUR: &str = "xml-anterieur";
 /// ou elle commence (`fichier_de_la_version`). Le nom ne change pas quand une version neuve paraît : un bareme d'une
 /// annee cite celle de son annee.
 pub const VERSIONS: &str = "xml-versions";
-/// LE PREMIER JOUR QU'UN BAREME LIVRE COUVRE (`logiciel/donnees/baremes/2025.json`, le plus ancien) : une version finie
-/// avant ne se cite pas, et ne s'ecrit pas dans `VERSIONS`. Un bareme plus ancien qui entrerait le recule.
-const VERSIONS_DEPUIS: &str = "2025-01-01";
 /// L'entrepot des textes suivis, a cote des releves.
 pub const ENTREPOT: &str = "legi-entrepot";
 
@@ -353,7 +350,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         return ExitCode::from(2);
     }
     let racine = Path::new(&args[1]);
-    let aujourdhui = match droit::contexte::aujourdhui_sans_note() {
+    let aujourdhui = match droit::contexte::aujourdhui() {
         Ok(j) => j,
         Err(m) => {
             eprintln!("{}", m.en_lignes());
@@ -705,6 +702,8 @@ fn ecrire(
     changes: &[&ChangeLegi],
     jour: Jour,
 ) -> R<()> {
+    // Le plus ancien jour d'une valeur du bareme livre : une version finie avant, aucune paie ne la lit.
+    let depuis = crate::releve::plus_ancien_jour_du_bareme(&jour)?;
     for texte in TEXTES {
         let dossier = racine.join(texte.dossier);
         // Le XML de chaque article dans `xml/`, le releve a cote : c'est la piece justificative qui reste a cote du compte
@@ -719,8 +718,8 @@ fn ecrire(
             std::fs::write(&f, &a.xml).map_err(|e| refus!("{} : {}", f.display(), e))?;
             // Chaque version datee, celle-ci comprise, sous le nom du jour ou elle commence.
             let celle_ci = VersionLegi { debut: a.debut, fin: jour_du_xml(&a.xml, re_fin(), "DATE_FIN", &a.cle.join(" "))?, id: a.id.clone(), xml: a.xml.clone() };
-            // Seules les versions qu'un bareme livre peut citer : en vigueur un jour depuis `VERSIONS_DEPUIS`.
-            let depuis = socle::piece::Zone::lue(VERSIONS_DEPUIS, socle::piece::format::JourIso).valeur().ok_or_else(|| refus!("VERSIONS_DEPUIS « {} » n'est pas un jour", VERSIONS_DEPUIS))?;
+            // Seules les versions que le bareme livre peut citer : en vigueur un jour depuis sa plus ancienne valeur (une
+            // version finie avant ne se cite pas, et ne s'ecrit pas dans `VERSIONS`).
             let mut toutes: Vec<&VersionLegi> =
                 std::iter::once(&celle_ci).chain(a.versions.iter().flatten().filter(|v| match v.fin {
                     // Une version sans fin dite vaut encore.

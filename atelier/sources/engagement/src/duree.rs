@@ -34,7 +34,6 @@ use std::collections::BTreeMap;
 use crate::saisie::{Carte, VueDuMois};
 use crate::LignePaie;
 
-use droit::catalogue::rubrique;
 use droit::contexte::{Contexte, IdSalarie};
 use socle::date::{Duree, Jour};
 use socle::echec::R;
@@ -62,7 +61,7 @@ const JOURNEE: Heures = Heures::fixes(24);
 fn heures_par_jour(ctx: &Contexte, lignes: &[LignePaie]) -> R<BTreeMap<Jour, Heures>> {
     let mut jours: BTreeMap<Jour, Heures> = BTreeMap::new();
     for l in lignes {
-        let r = rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?;
+        let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
         let travail = r.nature == droit::catalogue::NatureDeRubrique::Salaire
             && matches!(r.unite, droit::catalogue::Unite::Heure | droit::catalogue::Unite::Jour | droit::catalogue::Unite::Service)
             && r.heures_forfait.is_none()
@@ -124,8 +123,8 @@ fn cumul(jours: &BTreeMap<Jour, Heures>, debut: Jour, fin: Jour, seuil: Heures) 
 /// CE QUI SE DIT SANS SE REFUSER sur la carte `carte` de la saisie `vue`, celle du salarie `salarie` (nomme `qui`) : ses
 /// jours au-dela de 10 heures, puis de 12, ses semaines au-dela de 48 heures, et la premiere periode de douze semaines
 /// au-dela de 44 heures en moyenne, dont elle fait passer le seuil. Les heures sont les siennes et celles de ses autres
-/// engagements valides : ceux de `vue`, et ceux des mois voisins (`stock::mois_valides`).
-pub(crate) fn au_dela_des_maximums(ctx: &Contexte, vue: &VueDuMois, carte: &Carte, salarie: &IdSalarie, qui: &str) -> R<Vec<String>> {
+/// engagements valides : ceux de `vue`, et ceux des mois voisins (`Stock::mois_valides`).
+pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, vue: &VueDuMois, carte: &Carte, salarie: &IdSalarie, qui: &str) -> R<Vec<String>> {
     let siens: BTreeMap<Jour, Heures> = heures_par_jour(ctx, carte.lignes())?.into_iter().filter(|(_, h)| *h > Heures::ZERO).collect();
     let (Some(premier), Some(dernier)) = (siens.keys().next().copied(), siens.keys().next_back().copied()) else {
         return Ok(Vec::new());
@@ -140,7 +139,7 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, vue: &VueDuMois, carte: &Cart
     for c in vue.engagements.iter().filter(|c| !std::ptr::eq(*c, carte) && c.est_validee() && c.salarie.as_ref() == Some(salarie)) {
         ajouter(&mut tous, heures_par_jour(ctx, c.lignes())?);
     }
-    for m in crate::stock::mois_valides(&ctx.racine, salarie, jusqu_a.mois_civil())?.iter() {
+    for m in compagnie.mois_valides(salarie, jusqu_a.mois_civil())?.iter() {
         if m.mois != vue.mois && m.mois >= depuis.mois_civil() {
             ajouter(&mut tous, heures_par_jour(ctx, m.carte.lignes())?);
         }

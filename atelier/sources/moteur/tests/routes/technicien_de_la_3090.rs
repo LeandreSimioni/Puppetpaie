@@ -146,7 +146,7 @@ fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
 /// rémunérée par l'employeur : [...] le maintien d'un avantage en nature par l'employeur », « Le plafond ne peut donc pas
 /// être réduit ». FORTUNY, en CDI, est loge par la compagnie des octobre 2026 (un avantage de 300 €, genre 03, sur la carte
 /// de son contrat paye au mois) ; il est en conge sans solde (motif 501) tout novembre, et le logement revient sur ce mois
-/// sans qu'on le redise. Son plafond de novembre est entier : 4 005 € (le PSS mensuel de 2026, `baremes/2026.json`) ; sans
+/// sans qu'on le redise. Son plafond de novembre est entier : 4 005 € (le PSS mensuel de 2026, `bareme.json`) ; sans
 /// le logement, il serait nul (`la_vie_d_un_technicien_au_mois_de_l_annexe_1`).
 #[test]
 fn l_avantage_en_nature_maintenu_pendant_un_mois_sans_solde_garde_le_plafond_entier() {

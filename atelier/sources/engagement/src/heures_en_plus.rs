@@ -57,7 +57,7 @@ pub fn decomptees_par_semaine(ctx: &Contexte) -> R<bool> {
 /// par mois, a temps `partiel` ou non : une ligne par majoration, au taux horaire du contrat majore. INFERENCE, ecrite
 /// comme telle : le taux horaire est le salaire mensuel du contrat sur ses heures par mois ; le BOSS (§ 310) y ajoute les
 /// primes qui sont la contrepartie du travail, que la carte ne distingue pas des autres.
-pub(crate) fn lignes(ctx: &Contexte, e: &Carte, mois: Mois, salaire: MontantUnitaire, quotite: Heures, partiel: bool) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
+pub(crate) fn lignes(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, e: &Carte, mois: Mois, salaire: MontantUnitaire, quotite: Heures, partiel: bool) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
     let heures = |x: &Option<Heures>, nom: &str| crate::conges::heures_dites(ctx, e, x, nom);
     let (sup, a_50, comp) = (
         heures(&e.heures_supplementaires, "Heures supplémentaires")?,
@@ -91,7 +91,7 @@ pub(crate) fn lignes(ctx: &Contexte, e: &Carte, mois: Mois, salaire: MontantUnit
     } else {
         let salarie = crate::conges::salarie_de(e)?;
         let deja = if droit::heures_en_plus::paliers_conventionnels(idcc)? || droit::clauses::releve(idcc)?.is_some_and(|c| c.heures_supplementaires.is_some()) {
-            crate::conges::heures_supplementaires_des_mois_anterieurs(ctx, mois, &salarie)?
+            crate::conges::heures_supplementaires_des_mois_anterieurs(ctx, &crate::variables::panier_de_l_annee(ctx, compagnie, &salarie, mois), mois)?
         } else {
             Heures::ZERO
         };
@@ -175,7 +175,10 @@ pub struct DeLaSemaine {
 ///   heures (le rang de leur premiere heure) : chacune au plus la majoration de ses propres heures supplementaires, moins
 ///   ce qu'une paie d'avant a deja deduit (`majorees`). La semaine paie ainsi la plus grande des deux majorations, jamais
 ///   les deux. Une ligne `AMPLITUDE_DEDUITE`, sous la premiere ligne des heures supplementaires.
-pub fn de_la_semaine(ctx: &Contexte, cartes: &[Carte], rang: RangDansLeMois, lignes: &[(&crate::LignePaie, &droit::catalogue::Rubrique)], mois: Mois) -> R<Option<DeLaSemaine>> {
+///
+/// `validation` : celle sous laquelle la carte se calcule (`etats::EnValidation`) ; son engagement compte valide dans les
+/// autres mois (`etats::cartes_validees`).
+pub fn de_la_semaine(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, cartes: &[Carte], rang: RangDansLeMois, lignes: &[(&crate::LignePaie, &droit::catalogue::Rubrique)], mois: Mois) -> R<Option<DeLaSemaine>> {
     let carte = rang.dans(cartes).ok_or_else(|| socle::refus!("La carte {} n'est pas dans son mois : le signaler au développeur.", rang))?;
     let Some(s) = regle_de_la_semaine(ctx, carte)? else { return Ok(None) };
     let Some(salarie) = carte.salarie.as_ref() else { return Ok(None) };
@@ -189,7 +192,7 @@ pub fn de_la_semaine(ctx: &Contexte, cartes: &[Carte], rang: RangDansLeMois, lig
     let a = if deduite { crate::amplitude::regle(ctx, carte)? } else { None };
     let mut apports = apports_des_jours(sienne, &siens, a.as_ref())?;
     let lundis: std::collections::BTreeSet<Jour> = apports.iter().map(|x| x.lundi).collect();
-    for x in des_autres(ctx, cartes, rang, salarie, mois, &lundis, deduite)? {
+    for x in des_autres(ctx, compagnie, cartes, rang, salarie, mois, &lundis, deduite)? {
         if lundis.contains(&x.lundi) {
             apports.push(x);
         }
@@ -244,7 +247,7 @@ fn apports_des_jours(paie: PaieDeLaSemaine, jours: &BTreeMap<Jour, JourDeTravail
 /// autres mois que ces semaines touchent (`etats::cartes_validees`, qui note la lecture). `deduite` : la majoration
 /// d'amplitude de la semaine se deduit, et chaque carte apporte la sienne (`amplitude::regle`). Ce qui n'est pas valide
 /// n'est pas compte.
-fn des_autres(ctx: &Contexte, cartes: &[Carte], rang: RangDansLeMois, salarie: &IdSalarie, mois: Mois, lundis: &std::collections::BTreeSet<Jour>, deduite: bool) -> R<Vec<Apport>> {
+fn des_autres(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, cartes: &[Carte], rang: RangDansLeMois, salarie: &IdSalarie, mois: Mois, lundis: &std::collections::BTreeSet<Jour>, deduite: bool) -> R<Vec<Apport>> {
     let mut out = Vec::new();
     for (i, c) in RangDansLeMois::de_chacun(cartes) {
         if i == rang || c.valide.is_none() || c.salarie.as_ref() != Some(salarie) {
@@ -258,7 +261,7 @@ fn des_autres(ctx: &Contexte, cartes: &[Carte], rang: RangDansLeMois, salarie: &
     }
     les_mois.remove(&mois);
     for m in les_mois {
-        for (i, c) in RangDansLeMois::de_chacun(crate::etats::cartes_validees(ctx, m, salarie)?) {
+        for (i, c) in RangDansLeMois::de_chacun(compagnie.cartes_validees(m, salarie)?) {
             out.extend(apports_saisis(ctx, &c, PaieDeLaSemaine { debut: c.debut, mois: m, rang: i }, deduite)?);
         }
     }
@@ -276,7 +279,7 @@ fn apports_saisis(ctx: &Contexte, c: &Carte, paie: PaieDeLaSemaine, deduite: boo
     };
     let mut rubriques = Vec::with_capacity(lignes.len());
     for l in lignes {
-        rubriques.push(droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &l.jour_de_sa_rubrique(paie.mois))?);
+        rubriques.push(ctx.lu.catalogues()?.rubrique(l.rubrique(), &l.jour_de_sa_rubrique(paie.mois))?);
     }
     let avec: Vec<(&crate::LignePaie, &droit::catalogue::Rubrique)> = lignes.iter().zip(&rubriques).collect();
     let a = if deduite { crate::amplitude::regle(ctx, c)? } else { None };
@@ -434,7 +437,7 @@ pub(crate) struct Suites {
 pub(crate) fn apres_les_cotisations(
     ctx: &Contexte, bar: &droit::forme_bareme::Pile, lb: &[LigneBrut], lignes: &[LigneCotisation], brut: Montant, abattue_csg: Montant, tot_pat: Montant, deja: impl FnOnce() -> R<Montant>,
 ) -> R<Option<Suites>> {
-    let regles = Regles::lire(&ctx.racine)?;
+    let regles = ctx.lu.regles()?;
     let mut remuneration = Montant::ZERO;
     for l in lb {
         let regle = regles.de(&l.code);

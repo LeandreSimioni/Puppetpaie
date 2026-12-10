@@ -131,7 +131,7 @@ pub fn taux(quotient: Coefficient, plus_de_deux_mille: bool) -> Option<Taux> {
     }
 }
 
-/// La valeur d'un code du CRM 118 pour une annee (`config/effectifs.json`, `droit::contexte::effectifs_lus` : sans
+/// La valeur d'un code du CRM 118 pour une annee (`config/effectifs.json`, `Contexte::effectifs_ecrits` : sans
 /// fichier, aucun effectif), ou `None`.
 pub(crate) fn effectif_du_118(effectifs: Option<&FichierEffectifs>, annee: Annee, code: TypeDeParametreNeores) -> Option<Effectif> {
     effectifs.and_then(|e| e.du_118(annee, code))
@@ -164,7 +164,7 @@ compte rendu metier de nature 118 (code A01) : relever les retours. Rien n'est e
 
 /// Ce que la DSN de mars de l'annee N+1 porte au titre de N, ou `None` (un autre mois ; une fiche qui ne dit pas cinquante salaries ;
 /// une compagnie qui ne doit pas la taxe d'apprentissage pour N, ou qui n'atteint pas 250 salaries). Le moteur la porte sur l'etablissement principal.
-pub fn declaration(ctx: &Contexte, mois: socle::mois::Mois, departs: &engagement::departs::Departs) -> R<Option<Csa>> {
+pub fn declaration(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: socle::mois::Mois, departs: &engagement::departs::Departs) -> R<Option<Csa>> {
     if mois.numero() != MOIS_DE_DECLARATION {
         return Ok(None);
     }
@@ -183,9 +183,8 @@ pub fn declaration(ctx: &Contexte, mois: socle::mois::Mois, departs: &engagement
     if !assujettie {
         return Ok(None);
     }
-    let effectifs = droit::contexte::effectifs_lus(&ctx.racine)?;
-    let (alternants, denominateur) =
-        (effectif_du_118(effectifs.as_ref(), n, CODE_ALTERNANTS), effectif_du_118(effectifs.as_ref(), n, CODE_DENOMINATEUR));
+    let effectifs = ctx.effectifs_ecrits()?;
+    let (alternants, denominateur) = (effectif_du_118(effectifs, n, CODE_ALTERNANTS), effectif_du_118(effectifs, n, CODE_DENOMINATEUR));
     let (Some(alternants), Some(denominateur)) = (alternants, denominateur) else {
         return Err(socle::refus!(
             "DSN de mars {} : la compagnie compte au moins 250 salaries et doit la taxe d'apprentissage ; la contribution \
@@ -226,7 +225,7 @@ pour {} : le quotient de la contribution supplementaire a l'apprentissage ne se 
     if quotient >= Taux::points(3).en_coefficient() {
         // L. 6242-1, II, dernier alinea : 3 % et une progression d'au moins 10 % sur l'annee precedente.
         let n_moins_un = n.precedente()?;
-        let Some(avant) = effectif_du_118(effectifs.as_ref(), n_moins_un, CODE_ALTERNANTS) else {
+        let Some(avant) = effectif_du_118(effectifs, n_moins_un, CODE_ALTERNANTS) else {
             return Err(socle::refus!(
                 "DSN de mars {} : les alternants font {} % de l'effectif en {}, entre 3 et 5 % : la contribution \
 supplementaire a l'apprentissage n'est pas due si leur effectif a progresse d'au moins 10 % sur {} (L. 6242-1, II). \
@@ -249,7 +248,7 @@ de {}. Rien n'est ecrit.",
     // montant « pour l'ensemble de ses établissements »).
     let (mut assiette, mut alsace) = (Montant::ZERO, Montant::ZERO);
     for nic in ctx.entreprise.nics()? {
-        let a = crate::dsn::assiettes_de_l_annee(ctx, n, &nic, &crate::assujettissement::CTP_TAXE_APPRENTISSAGE, departs)?;
+        let a = crate::dsn::assiettes_de_l_annee(ctx, compagnie, n, &nic, &crate::assujettissement::CTP_TAXE_APPRENTISSAGE, departs)?;
         assiette += a[0];
         alsace += a[1];
     }

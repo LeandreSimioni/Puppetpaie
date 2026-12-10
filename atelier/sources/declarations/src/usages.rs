@@ -137,9 +137,16 @@ pub fn rubrique_valeur(ligne: &str) -> Option<(RubriqueDeLaNorme, &str)> {
     Some((RubriqueDeLaNorme::lue(r)?, v))
 }
 
-/// Le tableau des usages de cette version de la norme.
+/// Le tableau des usages de cette version de la norme, rangé dans le programme.
 pub fn table_de(norme: &Norme) -> R<Arc<Table>> {
-    crate::norme::livree(&norme.table_usages()?)
+    use crate::norme::TableDesUsages;
+    static P26V01: std::sync::OnceLock<Arc<Table>> = std::sync::OnceLock::new();
+    static P27V01: std::sync::OnceLock<Arc<Table>> = std::sync::OnceLock::new();
+    let (cache, texte) = match norme.table_usages()? {
+        TableDesUsages::P26V01 => (&P26V01, include_str!("../../../../logiciel/donnees/usages-dsn-base.json")),
+        TableDesUsages::P27V01 => (&P27V01, include_str!("../../../../logiciel/donnees/usages-dsn-p27v01-base.json")),
+    };
+    socle::forme::livree(cache, texte, "Le tableau des usages de la norme DSN livré avec le logiciel ne se lit pas : le signaler au développeur.", Ok)
 }
 
 /// La rubrique est-elle au tableau des usages de cette version, quelle que soit la nature ?
@@ -180,7 +187,7 @@ pub fn verifier(texte: &str, nature: NatureDeLaDeclaration, norme: &Norme) -> R<
     if mauvaises.is_empty() {
         return Ok(());
     }
-    let (t, table) = (table_de(norme)?, norme.table_usages()?);
+    let (t, table) = (table_de(norme)?, norme.table_usages()?.fichier());
     let libelle = t.natures.get(&nature).ok_or_else(|| socle::echec::livree(&table, &format!("natures.{}", nature)))?;
     let lignes: Vec<String> = mauvaises
         .iter()

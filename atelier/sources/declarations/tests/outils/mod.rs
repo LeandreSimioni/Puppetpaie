@@ -1,9 +1,5 @@
-//! Les aides des tests des declarations : les donnees livrees, et les anomalies d'une fiche tapee, lue par sa porte
-//! (`droit::fiche::FicheSaisie::lire_cases`).
-
-use std::path::{Path, PathBuf};
-
-use serde::de::DeserializeOwned;
+//! Les aides des tests des declarations : les jours et les mois qu'un test ecrit, et les anomalies d'une fiche tapee,
+//! lue par sa porte (`droit::fiche::FicheSaisie::lire_cases`).
 
 /// Le jour que le test ecrit (`AAAA-MM-JJ`), lu par sa forme.
 pub fn le_jour(ecrit: &str) -> socle::date::Jour {
@@ -13,19 +9,6 @@ pub fn le_jour(ecrit: &str) -> socle::date::Jour {
 /// Le mois que le test ecrit (`AAAA-MM`), lu par sa forme.
 pub fn le_mois(ecrit: &str) -> socle::mois::Mois {
     socle::forme::lire_texte(&format!("\"{}\"", ecrit), "le mois du test").unwrap()
-}
-
-/// Les donnees livrees (`logiciel/donnees`).
-pub fn code_livre() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../logiciel/donnees")
-}
-
-/// Le fichier `rel` sous `racine`, lu par la porte du socle, dans son type.
-pub fn lire<T: DeserializeOwned>(racine: &Path, rel: &str) -> T {
-    let chemin = racine.join(rel);
-    let texte = std::fs::read_to_string(&chemin).unwrap_or_else(|e| panic!("{} illisible : {}", chemin.display(), e));
-    socle::forme::lire_texte(&texte, &format!("{} ne se lit pas.", chemin.display()))
-        .unwrap_or_else(|e| panic!("{} : {}", chemin.display(), e.phrase))
 }
 
 /// LES ANOMALIES DE LA FICHE `nom` TAPEE de ces cases-la (des textes), lue par sa porte (`lire_cases`) : les fautes de

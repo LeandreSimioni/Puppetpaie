@@ -281,8 +281,6 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
    grille au clic. */
 .choix-mois { position: relative; width: 15rem; }
 .choix-mois-lib { display: block; font-size: 12px; color: var(--discret); }
-.mois-maj { font-style: italic; }
-.mois-maj[hidden] { display: inline !important; visibility: hidden; }  /* sa place reste prise : rien ne bouge */
 .choix-mois-case {
   display: flex; align-items: stretch; margin-top: 3px;
   border: 1px solid var(--bord); border-radius: 3px; background: var(--carte);
@@ -502,8 +500,8 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .aide-case { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; font-size: 12px;
   background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
 .aide-case[hidden] { display: none; }
-/* Le montant posé tombe sous la colonne du montant, la cinquième des colonnes fixes. */
-.ligne-posee { grid-column: 1 / 6; display: flex; justify-content: space-between; gap: 14px; font-size: 13px;
+/* Le montant posé tombe sous la colonne du montant, la cinquième des colonnes fixes (après la poignée). */
+.ligne-posee { grid-column: 2 / 7; display: flex; justify-content: space-between; gap: 14px; font-size: 13px;
   color: var(--discret); padding: 2px 0 4px 8px; }
 .detail-contrat .retirer-jour { border: 0; background: transparent; color: var(--erreur); font-size: 16px; padding: 0;
   cursor: pointer; justify-self: end; }
@@ -1367,8 +1365,7 @@ table.compta tr.total-general td {
 pre.courriel { white-space: pre-wrap; font: 12px/1.5 Consolas, monospace;
   background: var(--carte); border: 1px solid var(--bord); padding: 10px; }
 
-/* LE VOILE DU DEMARRAGE : la page ne se montre qu'une fois peinte, d'un coup ; s'il faut attendre, la
-   phrase du moteur, sans roue. */
+/* LE VOILE DU DEMARRAGE : la page ne se montre qu'une fois peinte, d'un coup. */
 #chargement { position: fixed; inset: 0; z-index: 9999; display: flex;
   align-items: center; justify-content: center;
   background: var(--fond); color: var(--discret); font-size: 14px; }
@@ -1706,14 +1703,24 @@ body.fictive button.envoi::after { content: " — simulé"; }
 .capitale::first-letter { text-transform: uppercase; }
 
 /* LE TEXTE D'UNE CONVENTION (la page `convention.html`, `dessinerLaConvention` de js/convention.js) : le plan à gauche,
-   l'article au centre, en serif, environ 70 caractères par ligne ; un tableau trop large défile dans son cadre, jamais
-   la page. Sous 760 px, le plan passe au-dessus de l'article. Chaque lien est l'adresse d'une autre page. */
+   l'article au centre, dans un panneau, avec la police du logiciel ; un tableau trop large défile dans son cadre, jamais
+   la page. Au-dessus du plan, la case de recherche et ce qu'elle trouve. Sous 760 px, ils passent au-dessus de
+   l'article. Chaque lien est l'adresse d'une autre page. */
 .page-convention { max-width: 1240px; margin: 0 auto; }
 .convention a { color: var(--action); }
 .convention .c-article { text-decoration: none; }
 .convention .c-article:hover { text-decoration: underline; }
 .convention { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 10px; }
-.convention .c-plan { position: sticky; top: 8px; max-height: 80vh; overflow-y: auto; padding: 8px 10px; border: 1px solid var(--bord);
+.convention .c-gauche { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 16px); }
+.convention .c-cherche input { width: 100%; box-sizing: border-box; }
+.convention .c-trouves { flex: 0 0 auto; max-height: 35vh; overflow-y: auto; padding: 6px 10px; border: 1px solid var(--bord);
+  border-radius: 6px; background: var(--carte); font-size: 13px; }
+.convention .c-trouves p { margin: 2px 0 4px; font-weight: bold; }
+.convention .c-trouve { display: block; padding: 4px 4px; border-top: 1px solid var(--bord); text-decoration: none; }
+.convention .c-trouve:hover { text-decoration: underline; }
+.convention .c-trouve.ici { background: var(--surligne); font-weight: bold; }
+.convention .c-trouve small { display: block; color: var(--discret); font-weight: normal; }
+.convention .c-plan { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 10px; border: 1px solid var(--bord);
   border-radius: 6px; background: var(--carte); font-size: 13px; }
 .convention .c-titre { margin: 0 0 8px; font-weight: bold; }
 .convention .c-rubrique { margin: 8px 0; }
@@ -1723,10 +1730,11 @@ body.fictive button.envoi::after { content: " — simulé"; }
 .convention .c-section { margin-left: 12px; }
 .convention .c-article { display: block; margin: 1px 0 1px 18px; padding: 1px 4px; text-align: left; }
 .convention .c-article.ici { background: var(--surligne); font-weight: bold; border-radius: 3px; }
-.convention .c-lecture { max-width: 72ch; min-width: 0; font: 16px/1.6 Georgia, "Times New Roman", serif; }
+.convention .c-lecture { max-width: 90ch; min-width: 0; line-height: 1.55; padding: 18px 26px; border: 1px solid var(--bord); border-radius: 6px;
+  background: var(--carte); }
 .convention .c-entete { margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--bord); }
-.convention .c-entete h3 { margin: 4px 0; font-size: 20px; }
-.convention .c-d-ou, .convention .c-chemin, .convention .c-etat { margin: 2px 0; font: 13px/1.4 Arial, Helvetica, sans-serif; color: var(--discret); }
+.convention .c-entete h3 { margin: 4px 0; font-size: 18px; }
+.convention .c-d-ou, .convention .c-chemin, .convention .c-etat { margin: 2px 0; font-size: 13px; line-height: 1.4; color: var(--discret); }
 .convention .c-alinea { margin: 0 0 10px; }
 .convention .c-tableau .c-alinea { margin: 0; }
 .convention .al-gauche { text-align: left; }
@@ -1743,9 +1751,23 @@ body.fictive button.envoi::after { content: " — simulé"; }
 .convention .surligne, .convention .surligne > th, .convention .surligne > td { background: var(--surligne); }
 .convention .c-nota { margin: 14px 0; padding: 8px 12px; border-left: 3px solid var(--bord); font-size: 14px; color: var(--discret); }
 .convention .c-liens { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 18px 0 6px; padding-top: 8px;
-  border-top: 1px solid var(--bord); font: 14px/1.4 Arial, Helvetica, sans-serif; }
-.convention .c-source { margin: 6px 0; font: 12px/1.4 Arial, Helvetica, sans-serif; color: var(--discret); }
+  border-top: 1px solid var(--bord); }
+.convention .c-source { margin: 6px 0; font-size: 12px; line-height: 1.4; color: var(--discret); }
 @media (max-width: 760px) {
   .convention { grid-template-columns: minmax(0, 1fr); }
-  .convention .c-plan { position: static; max-height: 40vh; }
+  .convention .c-gauche { position: static; max-height: none; }
+  .convention .c-plan { max-height: 40vh; }
 }
+
+/* LA POIGNÉE D'UNE LIGNE DE PAIE (js/carte.js, `brancherLesPoignees`) : six points, deux de large sur trois de haut,
+   devant la rubrique ; elle se glisse dans une autre carte (copie) ou dans la sienne (déplacement). Le filet dit où la
+   ligne tombera ; une ligne copiée (Ctrl+C) s'éclaire un instant. */
+.poignee { align-self: center; width: 8px; height: 12px; cursor: grab; opacity: .55;
+  background-image: radial-gradient(circle, var(--discret) 1.1px, transparent 1.4px); background-size: 4px 4px; }
+.poignee:hover, .poignee:focus-visible { opacity: 1; }
+.poignee:active { cursor: grabbing; }
+/* La rubrique contre sa poignée, et son titre au-dessus d'elle : le pas de la grille ne les sépare pas. */
+.poignee + *, .ligne-paie.tete > .place-poignee + * { margin-left: -14px; }
+.ligne-paie.lacher-avant { box-shadow: 0 -2px 0 var(--action); }
+.ligne-paie.lacher-apres { box-shadow: 0 2px 0 var(--action); }
+.ligne-paie.copiee { background: var(--succes-fond); transition: background .3s; }

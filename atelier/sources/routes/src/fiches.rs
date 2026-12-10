@@ -280,7 +280,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::Couts => en_json(couts(ctx, charge.lire()?)?),
         Route::ActiverFiche => en_json(activer_fiche_route(ctx, charge.lire()?)?),
         Route::SupprimerSalarie => en_json(supprimer_salarie(ctx, charge.lire()?)?),
-        Route::DemanderTaux => en_json(demander_taux(ctx, charge.lire()?, charge.mot_de_passe())?),
         Route::SauvegardeMaintenant => {
             let super::SansCharge {} = charge.lire()?;
             let faite: SauvegardeFaite = sauvegarde_maintenant(ctx)?;
@@ -357,7 +356,7 @@ dites!(FicheActivee, SalarieSupprime, SauvegardeFaite, FichesRelevees, RegimeDeL
 fn sauvegarde_maintenant(ctx: &Contexte) -> R<SauvegardeFaite> {
     use crate::gestes::ouverture::{ouverture, Clients, Options};
     let opt = Options { sauvegarde_seule: true, incidents_editeur: false, ..Options::entiere() };
-    let r = ouverture(ctx, &opt, Clients::default(), None)?;
+    let r = ouverture(ctx, &opt, Clients::default(), None, std::time::Instant::now())?;
     // Sans la main sur le Drive, rien n'est parti : la phrase le dit (`SansLaMain`).
     let sans_la_main = r.sauvegarde.as_ref().and_then(|s| s.sans_la_main.as_ref()).map(|s| s.phrase());
     let erreurs: Vec<String> = sans_la_main.into_iter().chain(r.manquants).chain(r.incidents).collect();
@@ -424,13 +423,21 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
         // (`atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml` : « il n'est pas tenu compte de la
         // fraction d'effectif au-delà de la deuxième décimale »).
         let x = x.tronque_au_centieme();
-        if !envois::releve_retours::poser_effectif(&ctx.racine, an, x, ctx.aujourdhui)? {
+        if !envois::releve_retours::poser_effectif(&ctx.racine, ctx.effectifs_ecrits()?, an, x, ctx.aujourdhui)? {
             return Err(erreur(Classe::Refuse, format!("L'Urssaf a renvoyé l'effectif de {} : c'est le sien qui vaut. Rien n'est écrit.", an)));
         }
         pose = Some(socle::phrase!("Effectif de {} : {}.", an, en_clair(x)));
     }
+    // Ce qui vient de s'ecrire dans `config/effectifs.json` se lit.
+    let relu;
+    let ctx = if pose.is_some() {
+        relu = mur::relu(ctx)?;
+        &relu
+    } else {
+        ctx
+    };
     let e = ctx.effectif()?;
-    let dit = envois::releve_retours::effectif_dit_par_la_compagnie(&ctx.racine, an)?;
+    let dit = envois::releve_retours::effectif_dit_par_la_compagnie(ctx, an)?;
     let (valeur, source) = match e.annees.get(&an) {
         Some(v) => (Some(*v), Some(if dit { "la compagnie" } else { "l'Urssaf" })),
         None => match e.annee(an) {
@@ -516,7 +523,7 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
     let du_metier = cases_des_metiers(ctx, nom, cle, code_emploi)?;
     let (cse, casc) = if nom == NomDeFiche::Entreprise { pieces_de_l_effectif(ctx, entreprise)? } else { (false, false) };
     let reprise = match (nom, cle) {
-        (NomDeFiche::Salarie, Some(c)) => engagement::importe::reprise_des_cumuls_de(&ctx.racine, c)?.is_some(),
+        (NomDeFiche::Salarie, Some(c)) => engagement::importe::reprise_des_cumuls_de(&ctx.lu, c)?.is_some(),
         _ => false,
     };
     let ouverte = |piece: Piece, case: CaseDeFiche| match piece {
@@ -580,7 +587,7 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
                 // la fiche : sa faute reste sur elle, que son calcul dit ; la fiche se lit (« le logiciel est doux »).
                 // Le metier tel que l'engagement l'a choisi (`Saisie::metiers_crees`), comme la paie le lit.
                 let du_metier = match &t.metier {
-                    Some(m) => match m.metier_tel_que_choisi(s.ligne_choisie(m), &ctx.racine) {
+                    Some(m) => match m.metier_tel_que_choisi(s.ligne_choisie(m), &ctx.lu) {
                         Ok(lu) => Some(lu),
                         // Un metier cree absent (`Manque`), ou le fichier des metiers crees illisible (`Illisible`) ; une
                         // autre panne (le disque, une donnee livree) remonte.
@@ -732,14 +739,14 @@ fn taxe_sur_les_salaires_regime(ctx: &Contexte, charge: ChargeTaxeSurLesSalaires
 /// LA QUESTION DE LA FRANCHISE ET LA CONCLUSION DU MOTEUR pour la fiche `ent` (CGI art. 231, 1), les salaires de
 /// `annee` : `taxe-sur-les-salaires-regime`, et la case de la taxe que rend la route `fiche`.
 pub(crate) fn regime_de_la_taxe(ctx: &Contexte, ent: &ChampsEntreprise, annee: Annee) -> R<(documents::taxe_sur_les_salaires::QuestionFranchise, documents::taxe_sur_les_salaires::RegimeTaxeSalaires)> {
-    let bar = match droit::contexte::socle_livre_lu(annee)? {
-        // Le bareme avant son controle : les plafonds de la franchise n'attendent pas l'effectif.
-        Some(_) => match ctx.bareme_fondu(&annee.premier_jour()) {
-            Ok(b) => Some(b),
-            Err(e) if e.dit_un_manque() => None,
-            Err(e) => return Err(e),
-        },
-        None => None,
+    let jour = annee.premier_jour();
+    // Le bareme avant son controle : les plafonds de la franchise n'attendent pas l'effectif. Un bareme sans valeur au
+    // 1er janvier n'en dit aucun.
+    let bar = match ctx.bareme_fondu(&jour) {
+        Ok(Ok(b)) => Some(b),
+        Ok(Err(_sans_valeur)) => None,
+        Err(e) if e.dit_un_manque() => None,
+        Err(e) => return Err(e),
     };
     let q = documents::taxe_sur_les_salaires::question_franchise(bar.as_ref(), annee).map_err(|m| m.reclasser(Classe::Illisible))?;
     // La conclusion nomme les deux plafonds.
@@ -781,7 +788,7 @@ fn usages_declares(ctx: &Contexte, rubrique: Option<droit::natures::RubriqueDeLa
                 for nom in sorties.noms(d)? {
                     let o = sorties.octets_listes(d, &nom)?;
                     if declarations::dsn_lue::est_une_dsn(&o) {
-                        lues.push(declarations::dsn_lue::lire(&o, Some(&nom))?);
+                        lues.push(declarations::dsn_lue::relire(&o, &nom)?);
                     }
                 }
             }
@@ -821,7 +828,7 @@ pub(crate) fn ecrire<T: serde::Serialize + ?Sized>(chemin: &Path, v: &T) -> R<()
 /// La configuration, relue apres l'ecriture (`web._configuration(Contexte(racine))`).
 /// Ce que la page lit de la compagnie (la route `etat`), relu apres une ecriture : la page n'a rien d'autre a relire.
 pub(crate) fn etat_relu(ctx: &Contexte) -> R<crate::ouverture::EtatDeLaPage> {
-    let neuf = Contexte::nouveau(&ctx.racine, None)?;
+    let neuf = mur::contexte(&ctx.racine, None)?;
     crate::ouverture::etat(&neuf)
 }
 
@@ -852,7 +859,7 @@ const SANS_ENGAGEMENT: socle::date::Duree<socle::date::EnMois> = import::dernier
 /// LES SPECTACLES QUE LE TEMPS RANGE (Léandre, ticket #621 : « si jamais on n'a pas fait un spectacle dans les 12 mois,
 /// ils s'archivent automatiquement. Mais si on continue de les jouer, ils continuent d'exister et on peut toujours les
 /// désarchiver. On peut dire 24 mois. » ; réactivé, les 24 mois repartent du jour de la réactivation) : chaque spectacle
-/// actif dont le dernier jour engage (`engagement::stock::derniers_jours_engages`) et le jour ou il a ete reactive, s'il
+/// actif dont le dernier jour engage (`engagement::stock::Stock::derniers_jours_engages`) et le jour ou il a ete reactive, s'il
 /// l'a ete, sont tous deux plus de 24 mois avant aujourd'hui, s'archive comme a la main (`activer_fiche`). Un spectacle
 /// qu'aucun engagement n'engage, ou qu'un contrat sans fin tient en cours, reste. Le geste `ouverture` est le seul qui
 /// l'appelle. Rend le nom de chaque spectacle range.
@@ -860,7 +867,7 @@ pub(crate) fn ranger_les_spectacles_endormis(ctx: &Contexte) -> R<Vec<String>> {
     use engagement::stock::DernierJourEngage;
     let jour = ctx.aujourdhui;
     let du_jour = ctx.au(&jour)?;
-    let engages = engagement::stock::derniers_jours_engages(&ctx.racine)?;
+    let engages = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.derniers_jours_engages()?;
     let mut ranges = Vec::new();
     for (cle, s) in du_jour.spectacles.iter().filter(|(_, s)| !s.archivee()) {
         let Some(DernierJourEngage::Le(fin)) = engages.get(cle) else { continue };
@@ -929,7 +936,7 @@ struct SalarieSupprime {
 }
 
 /// CE QUI LIE LE SALARIE `cle` A LA COMPAGNIE, le premier trouve, tel que le refus le dit : un engagement (une carte,
-/// validee ou non, retiree, ou un contrat repris de l'import : `engagement::stock::objets`, ou vivent aussi les
+/// validee ou non, retiree, ou un contrat repris de l'import : `engagement::stock::Stock::objets`, ou vivent aussi les
 /// engagements importes ; ses paies n'existent que par lui, et `engagement::etats::supprimer` les efface avec lui), un
 /// imprevu saisi (`engagement::imprevus`), une piece partie qui le nomme (`lignes`, le journal deja lu : `Ligne::nomme`,
 /// DPAE, DSN, contrat, documents, dossier), un fichier depose dans son dossier (un contrat signe hors du logiciel,
@@ -937,7 +944,7 @@ struct SalarieSupprime {
 /// supprimer, rien ne la lit plus. Une demande de fiche en attente ne le lie pas : elle s'abandonne avec lui
 /// (`supprimer_salarie`).
 fn ce_qui_lie(ctx: &Contexte, cle: &IdSalarie, lignes: &[journal::Ligne]) -> R<Option<&'static str>> {
-    if engagement::stock::objets(&ctx.racine)?.iter().any(|o| o.carte().salarie.as_ref() == Some(cle)) {
+    if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets().iter().any(|o| o.carte().salarie.as_ref() == Some(cle)) {
         return Ok(Some("un engagement le lie (une carte, validée ou non, ou un contrat repris de l'import)"));
     }
     if !engagement::imprevus::du_salarie(&ctx.racine, cle)?.is_empty() {
@@ -1026,30 +1033,49 @@ struct TauxDemande {
 
 /// `demander-taux` : LE CHEMIN DE LA DPAE, pour un salarie dont la demande de taux n'est pas partie avec elle (ou dont la
 /// DPAE est partie ailleurs : le site de l'Urssaf, une compagnie importee). Ses paies a venir
-/// (`depot_acte::paies_a_venir_du_salarie`) reprennent `depot_acte::deposer_les_amorcages`, tel que le depot de la DPAE
-/// l'appelle : celles qui attendent un taux (`amorcage_demande::a_combler`), la demande ecrite, son test, puis le reel. Le
-/// reel se fait sous la preuve du mot de passe du logiciel, verifiee ici une fois, comme `deposer` ; ce qui est ecarte se
-/// dit par sa raison et ne depose rien. Un salarie inconnu se refuse.
-fn demander_taux(ctx: &Contexte, c: ChargeDemanderTaux, motdepasse: Option<&socle::secret::Secret>) -> R<TauxDemande> {
-    let ChargeDemanderTaux { salarie, mode } = c;
-    ctx.fiche_de(&salarie)?;
-    let qui = ctx.nomme(&salarie);
-    let preuve = match mode {
-        socle::mode::Mode::Reel => {
-            let tapee = Preuve::du_mot_de_passe(motdepasse.cloned());
-            let forme = verifier_preuve(ctx, Some(&tapee), &crate::coffre::demande(&ctx.racine, GESTE_DEMANDER_TAUX)?)?;
-            Some(Preuve { donnee: Some(forme), motdepasse: tapee.motdepasse })
-        }
-        socle::mode::Mode::Test => None,
+/// (`depot_acte::paies_a_venir_du_salarie`) reprennent `depot_acte::preparer_les_demandes` et `deposer_les_demandes`,
+/// tels que le depot de la DPAE les appelle : celles qui attendent un taux (`amorcage_demande::a_combler`), la demande
+/// ecrite, son test, puis le reel. Le reel se fait sous la preuve du mot de passe du logiciel, verifiee ici une fois, comme
+/// `deposer` ; ce qui est ecarte se dit par sa raison et ne depose rien. Un salarie inconnu se refuse.
+///
+/// Marche : le salarie, la preuve verifiee et les demandes ecrites ; un reel dont le mot de passe n'est pas dans la charge
+/// s'arrete avant d'ecrire : le mot de passe se tape, hors de toute marche, puis la marche se refait avec lui. Puis les
+/// demandes partent, l'une apres l'autre.
+pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Rendu> {
+    let ChargeDemanderTaux { salarie, mode } = charge.lire()?;
+    let dans_la_charge = Preuve::du_mot_de_passe(charge.mot_de_passe().cloned());
+    // La marche qui ecrit les demandes, sous la preuve `tapee` ; `Err` : le mot de passe d'un reel est a taper d'abord.
+    let ecrire = |ctx: &Contexte, tapee: &Preuve| -> R<Result<(String, crate::gestes::depot_acte::Demandes), (std::path::PathBuf, compagnie::demande::DemandeDuMotDePasse)>> {
+        ctx.fiche_de(&salarie)?;
+        let preuve = match mode {
+            socle::mode::Mode::Reel => {
+                let demande = crate::coffre::demande(&ctx.racine, GESTE_DEMANDER_TAUX)?;
+                if compagnie::preuve::a_taper(ctx, Some(tapee))? {
+                    return Ok(Err((ctx.racine.clone(), demande)));
+                }
+                let forme = verifier_preuve(ctx, Some(tapee), &demande)?;
+                Some(Preuve { donnee: Some(forme), motdepasse: tapee.motdepasse.clone() })
+            }
+            socle::mode::Mode::Test => None,
+        };
+        let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+        let paies = crate::gestes::depot_acte::paies_a_venir_du_salarie(ctx, compagnie, &salarie);
+        let mois = engagement::etats::mois_present(ctx);
+        Ok(Ok((ctx.nomme(&salarie), crate::gestes::depot_acte::preparer_les_demandes(ctx, mois, paies, mode, preuve, INTERFACE.to_string(), String::new(), ""))))
     };
-    let paies = crate::gestes::depot_acte::paies_a_venir_du_salarie(ctx, &salarie);
-    let mois = engagement::etats::mois_present(ctx);
-    let dit = crate::gestes::depot_acte::deposer_les_amorcages(ctx, mois, paies, mode, preuve.as_ref(), INTERFACE, "", "");
+    let (qui, demandes) = match escalier.marche(|ctx| ecrire(ctx, &dans_la_charge))? {
+        Ok(ecrites) => ecrites,
+        Err((racine, demande)) => {
+            let tapee = crate::guichet::taper(&racine, &demande)?;
+            escalier.marche(|ctx| ecrire(ctx, &tapee))?.map_err(|_| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : le mot de passe tapé ne prouve pas l'acte."))?
+        }
+    };
+    let dit = crate::gestes::depot_acte::deposer_les_demandes(escalier, demandes);
     let phrase = match dit.is_empty() {
         true => socle::phrase!("Taux de PAS non demandé pour {} : aucune de ses paies n'attend de taux.", qui),
         false => socle::phrase!("{}", dit.join(" ")),
     };
-    Ok(TauxDemande { phrase })
+    en_json(TauxDemande { phrase })
 }
 
 // ----------------------------------------------------- fiche-oublier-demande
@@ -1135,7 +1161,7 @@ pub(crate) fn dernier_mois_parti(ctx: &Contexte, nom: NomDeFiche, cle: Option<&I
         .filter(|d| matches!(d.envoi, Envoi::Documents | Envoi::Dsn))
         .filter_map(|d| d.mois.clone());
     let mut importes = Vec::new();
-    for i in engagement::importe::tous(&ctx.racine)? {
+    for i in engagement::importe::tous(&ctx.lu)? {
         if i.objet().brut.saisie.carte.salarie.as_ref().is_some_and(sien) {
             importes.extend(i.paies().keys().cloned());
         }
@@ -1194,7 +1220,7 @@ pub(crate) fn poser_entreprise(ctx: &Contexte, case: ChangementEntreprise, depui
 pub(crate) fn poser_anciennete_a_l_embauche(ctx: &Contexte, salarie: &IdSalarie, debut: Option<Jour>) -> R<()> {
     let Some(fiche) = ctx.salaries.get(salarie) else { return Ok(()) };
     let debut = debut.ok_or_else(|| socle::fichiers::absent("debut"))?;
-    match engagement::calcul::DebutDeLAnciennete::de(&ctx.racine, fiche, salarie, debut)? {
+    match engagement::calcul::DebutDeLAnciennete::de(fiche, debut, engagement::variables::variables_de_la_compagnie(&ctx.lu).premier_engagement(salarie))? {
         engagement::calcul::DebutDeLAnciennete::Embauche(j) => poser::<FicheSalarieDatee>(ctx, Some(salarie), vec![ChangementSalarie::DateAnciennete(Some(j))], None, None),
         engagement::calcul::DebutDeLAnciennete::Dite(_) | engagement::calcul::DebutDeLAnciennete::NonDite => Ok(()),
     }
@@ -1289,17 +1315,18 @@ struct GabaritDeLExemple {
 
 /// L'EXEMPLE CHIFFRE DE LA DEDUCTION FORFAITAIRE (`fq::ExempleDfs`), calcule par le calcul des vrais bulletins
 /// (`engagement::pour_l_ecran`, comme le bulletin d'exemple) dans la compagnie fictive de l'apercu : un cachet de 150 EUR
-/// brut, le 1er decembre de l'annee du dernier bareme livre, d'une meme artiste sans la deduction (EXEMPLE-SANS) et avec
+/// brut, le 1er decembre de l'annee du dernier changement du bareme livre deja en vigueur (une valeur a venir n'est pas
+/// encore celle qu'on explique), d'une meme artiste sans la deduction (EXEMPLE-SANS) et avec
 /// (EXEMPLE-AVEC, artiste dramatique ; la compagnie fictive l'exerce par accord collectif). Le meme pour toutes les
 /// compagnies et toutes les demandes : il entre dans le formulaire publie (`fq::formulaire_publie`, que le lien de la
 /// demande nomme et que `moteur-atelier formulaire-fiche` ecrit) et dans le courriel (`fq::a_recopier`). `None` quand le calcul
 /// n'abat rien (une annee ou le taux de la deduction est nul) : rien ne se montre.
 pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
-    let annee = droit::contexte::annees_du_socle(&socle::fichiers::dossier_du_code().join("baremes"))?
-        .into_iter()
-        .max()
-        .ok_or_else(|| socle::echec::livree(&droit::contexte::SOCLES, "annee"))?;
-    let mois = annee.decembre();
+    let aujourdhui = droit::contexte::aujourdhui()?;
+    let Some(dernier) = droit::forme_bareme::jours_du_bareme(&aujourdhui)??.into_iter().filter(|j| *j <= aujourdhui).max() else {
+        return Err(socle::refus!("Le barème livré n'a aucune valeur : le signaler au développeur."));
+    };
+    let mois = dernier.annee().decembre();
     let jour = mois.jour_exige(1)?;
     let racine = crate::bulletin::dossier_apercu();
     let gabarit: GabaritDeLExemple = socle::forme::lire_fichier(&racine.join("exemple-deduction.json"), "L'exemple de la déduction forfaitaire ne se lit pas.")?;
@@ -1315,8 +1342,8 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
         }
     }
     let saisie = engagement::saisie::VueDuMois { mois, taux_cachet: None, engagements };
-    let ctx = Contexte::nouveau(&racine, Some(jour))?;
-    let paies = engagement::pour_l_ecran(&ctx, &saisie)?.paies;
+    let ctx = mur::contexte(&racine, Some(jour))?;
+    let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &saisie, &[])?.paies;
     let (avec, sans): (Vec<_>, Vec<_>) = paies.iter().partition(|p| p.deduction_forfaitaire.is_some());
     // Deux paies du meme cachet, l'une sans la deduction, l'autre avec : le gabarit ne dit rien d'autre.
     let ([sans], [avec]) = (sans.as_slice(), avec.as_slice()) else {
@@ -1334,13 +1361,13 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
         .as_ref()
         .and_then(|b| b.professions.get(&d.profession))
         .map(|p| p.libelle.clone())
-        .ok_or_else(|| socle::echec::livree(&droit::contexte::SOCLES, "deduction_forfaitaire.professions"))?;
+        .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME,"deduction_forfaitaire.professions"))?;
     // Ce qui reste compte sur le brut entier : la base que le calcul a posee sur la ligne, sous la deduction.
     let au_brut = |id: &droit::forme_bareme::IdDeCotisation| {
         avec.lignes.iter().any(|l| l.est(id) && l.base == engagement::calcul::BaseDeCotisation::Montant(avec.brut))
     };
     Ok(Some(fq::ExempleDfs {
-        annee,
+        annee: mois.annee(),
         profession,
         taux: d.taux,
         brut: avec.brut,

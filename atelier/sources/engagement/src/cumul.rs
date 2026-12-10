@@ -14,7 +14,7 @@ use socle::mois::Mois;
 fn heures_enseignement(ctx: &Contexte, lignes: &[crate::LignePaie]) -> R<Heures> {
     let mut heures = Heures::ZERO;
     for l in lignes {
-        let r = droit::catalogue::rubrique(&ctx.racine, l.rubrique(), &ctx.lue_au)?;
+        let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
         if r.compte_pour != droit::catalogue::ComptePour::OuvertureDesDroits {
             continue;
         }
@@ -88,8 +88,8 @@ fn metier_illisible(e: &socle::echec::Echec) -> bool {
 /// la dire : l'annexe ne joue que sur la limite des heures d'un artiste (`droit::cumul::MoisCompte`).
 ///
 /// Sa phrase ne nomme que le geste qui la change : une paie validee a fige son metier (`droit::fiche::SalarieDuContrat::
-/// fige`), et seul le metier choisi sur sa carte, a sa modification, la recalcule a coup sur (le code emploi de la fiche
-/// ne touche plus un mois dont les documents sont partis, `etats::rafraichir`) ; un contrat importe ne lit que ses pieces
+/// fige`), et seul le metier choisi sur sa carte, a sa modification, la recalcule (le code emploi de la fiche ne touche
+/// pas une paie validee : elle se lit telle qu'elle est ecrite, `etats::tels_qu_ecrits`) ; un contrat importe ne lit que ses pieces
 /// (`carte::metier_de`), et aucun geste ne lui donne un metier : la phrase dit ce qui manque.
 fn annexes_dites(tous: Vec<(Declare, Origine)>, non_comptees: &mut Vec<LigneNonComptee>) -> Vec<Declare> {
     let mut dites: std::collections::BTreeMap<droit::contexte::IdSalarie, Vec<droit::emplois::AnnexeChomage>> = Default::default();
@@ -133,7 +133,7 @@ fn annexes_dites(tous: Vec<(Declare, Origine)>, non_comptees: &mut Vec<LigneNonC
 /// le metier ne se lit pas (son code, ou le metier qu'il nomme) ne se compte pas non plus, et se dit (`metier_illisible`).
 fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
     let mut lues = LignesDeclarees::default();
-    for i in crate::importe::tous(&ctx.racine)?.into_iter().filter(|i| !i.permanent()) {
+    for i in crate::importe::tous(&ctx.lu)?.into_iter().filter(|i| !i.permanent()) {
         let Some(c) = i.contrat_lu()? else { continue };
         let Some(contrat) = c.periode else { continue };
         // Un contrat qui continue ici : ce que les pieces attestent s'arrete a son dernier mois verse, la suite est
@@ -163,7 +163,7 @@ fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
         // L'annexe du metier de son dernier avenant (`carte::metier_de`) ; aucune s'il n'en dit pas (`annexes_dites`).
         // Un emploi permanent (`emplois::Metier::emploi_permanent`) ne releve d'aucune annexe : ses heures ne sont pas
         // celles d'un artiste ou d'un technicien du spectacle, et ne se pretent pas l'annexe du salarie.
-        let annexe = match crate::carte::metier_de(i.objet()).and_then(|m| m.map(|m| i.objet().metier_choisi(&m)).transpose()) {
+        let annexe = match crate::carte::metier_de(i.objet()).and_then(|m| m.map(|m| i.objet().metier_choisi(&m, &ctx.lu)).transpose()) {
             Ok(Some(m)) if m.emploi_permanent() => continue,
             Ok(m) => m.and_then(|m| m.annexe()),
             Err(e) if metier_illisible(&e) => {
@@ -258,6 +258,8 @@ fn engagement_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonC
 /// une seule fois.
 pub struct Passe<'a> {
     ctx: &'a Contexte,
+    /// La porte de la compagnie du geste : les paies validees de chaque mois se lisent par elle.
+    compagnie: &'a crate::variables::VariablesDeLaCompagnie,
     jusqu_au: Option<Mois>,
     salaries: Option<std::collections::BTreeSet<droit::contexte::IdSalarie>>,
     departs: &'a crate::departs::Departs,
@@ -268,11 +270,12 @@ pub struct Passe<'a> {
 impl<'a> Passe<'a> {
     pub fn lire(
         ctx: &'a Contexte,
+        compagnie: &'a crate::variables::VariablesDeLaCompagnie,
         jusqu_au: Option<Mois>,
         salaries: Option<std::collections::BTreeSet<droit::contexte::IdSalarie>>,
         departs: &'a crate::departs::Departs,
     ) -> Passe<'a> {
-        Passe { ctx, jusqu_au, salaries, departs, importes: Default::default(), lus: Default::default() }
+        Passe { ctx, compagnie, jusqu_au, salaries, departs, importes: Default::default(), lus: Default::default() }
     }
 
     /// TOUT ce que la compagnie a declare, trie par (debut, fin, salarie) : les engagements importes, puis les paies.
@@ -297,7 +300,7 @@ impl<'a> Passe<'a> {
             let lignes = lignes_de_paie(ctx, p, &mut g.non_comptees)?;
             g.comptees.extend(lignes);
         }
-        for stem in crate::stock::mois_saisis(&ctx.racine)? {
+        for stem in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.mois_saisis(Mois::du_jour(&ctx.aujourdhui))? {
             if groupes.iter().any(|(m, _)| *m == stem) || self.jusqu_au.is_some_and(|j| stem > j) {
                 continue;
             }
@@ -307,7 +310,7 @@ impl<'a> Passe<'a> {
             }
             let sien = |v: &crate::etats::Valide| self.salaries.as_ref().is_none_or(|s| v.objet().carte().salarie.as_ref().is_some_and(|c| s.contains(c)));
             let mut g = LignesDeclarees::default();
-            if let Some((_, paies)) = crate::etats::validees_du_mois_parmi(ctx, stem, self.departs, &sien)? {
+            if let Some((_, paies)) = crate::etats::validees_du_mois_parmi(ctx, self.compagnie, stem, self.departs, &sien)? {
                 for p in &paies {
                     let lignes = lignes_de_paie(ctx, p, &mut g.non_comptees)?;
                     g.comptees.extend(lignes);
@@ -315,7 +318,7 @@ impl<'a> Passe<'a> {
             }
             // Les versements de rappels valides des contrats finis (`etats::versements_valides_du_mois`) : des paies du
             // mois qui ne versent que des rappels, que la DSN du mois declare comme ceux d'une paie.
-            for p in crate::etats::versements_valides_du_mois(ctx, stem)? {
+            for p in crate::etats::versements_valides_du_mois(ctx, self.compagnie, stem)? {
                 if self.salaries.as_ref().is_none_or(|s| s.contains(&p.salarie.id)) {
                     let lignes = lignes_de_paie(ctx, &p, &mut g.non_comptees)?;
                     g.comptees.extend(lignes);

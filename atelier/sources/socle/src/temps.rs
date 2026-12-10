@@ -25,7 +25,8 @@
 //!
 //! LE TEMPS QUI COULE est un par processus (la fenetre de l'atelier sert une compagnie a la fois, et un rejeu tourne seul
 //! dans son processus). L'INSTANT FIGE ET LE COMPTEUR DES ALEAS sont propres a chaque route servie, donc a son fil : des
-//! routes servies en meme temps (la page, la veille, l'etat refait en fond) ne se figent ni ne se comptent l'une l'autre.
+//! routes servies sur des fils differents (la page, la veille, l'etat refait en fond ; l'une passe pendant que l'autre
+//! attend le reseau, `marche::dehors`) ne se figent ni ne se comptent l'une l'autre.
 
 use std::cell::{Cell, RefCell};
 use std::sync::Mutex;

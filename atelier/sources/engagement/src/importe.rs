@@ -26,7 +26,7 @@
 //! PuppetPaie (`contrats_lus`, `paies_lues` : un contrat atteste, une paie versee), les etats, qui lisent chacune de
 //! ses paies dans les mots du moteur (`Importe::paie`, par `etats::paies_du_mois`), et les calculs qui lisent le
 //! salaire d'un autre mois, qui lisent ses paies telles que les pieces les disent, sans rien en calculer
-//! (`reprises_du_salarie`, par `etats::paies_du_salarie`). L'import manipule les memes formes,
+//! (`reprises_du_salarie`, par `variables::VariablesDUnePaie::versees`). L'import manipule les memes formes,
 //! avec les bornes de leur engagement (`ContratLu`, `PaieLue`), de la lecture des pieces a l'ecriture (`Neuf`).
 
 use std::collections::BTreeMap;
@@ -35,14 +35,14 @@ use droit::assiette::Assiette;
 use droit::base_assujettie::BaseAssujettie;
 use droit::fiche::{Lue, NumeroObjetSpectacle};
 use droit::natures::NatureDeContrat;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
 use crate::numeros::NumeroContrat;
 use crate::saisie::Carte;
 use crate::stock::{self, Objet};
-use droit::contexte::{Contexte, IdSalarie};
+use droit::contexte::{Contexte, IdSalarie, LuDeLaCompagnie};
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
 use socle::fichiers::NomDeFichier;
@@ -1450,15 +1450,14 @@ pub struct PaieReprise {
 }
 
 /// LES PAIES DU SALARIE `salarie` (la cle de sa fiche) EN `mois` REPRISES D'UN ANCIEN LOGICIEL, une par engagement
-/// importe qui le paie ce mois, telles que leurs pieces les disent (`PaieReprise`). Le calcul qui les lit note leur
-/// empreinte (`reprises <mois> <salarie>`, `empreinte_des_reprises`, par `etats::paies_du_salarie`). Un engagement
+/// importe qui le paie ce mois, telles que leurs pieces les disent (`PaieReprise`). Un engagement
 /// importe non actif (un contrat repris qui a continue ici, puis retire apres un envoi : `etats::desactiver`) y est
 /// comme les autres : ce que l'ancien logiciel a verse l'a ete. Un engagement importe qui ne dit pas son salarie n'est
 /// celui de personne : il ne fait pas refuser les calculs des autres salaries (ce qui lit ses paies et son contrat pour
 /// eux-memes le refuse, `cle_ecrite`).
-pub fn reprises_du_salarie(racine: &Path, mois: Mois, salarie: &IdSalarie) -> R<Vec<PaieReprise>> {
+pub fn reprises_du_salarie(lu: &LuDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Vec<PaieReprise>> {
     let mut out = Vec::new();
-    for i in du_mois(racine, mois)?.into_iter().filter(|i| i.objet.carte().salarie.as_ref() == Some(salarie)) {
+    for i in releves(lu)?.0.iter().filter(|i| i.mois().contains(&mois) && i.objet.carte().salarie.as_ref() == Some(salarie)) {
         if let Some(p) = i.paies().get(&mois) {
             out.push(PaieReprise { numero: i.numero_de_la_paie(p), paie: p.clone() });
         }
@@ -1471,8 +1470,8 @@ pub fn reprises_du_salarie(racine: &Path, mois: Mois, salarie: &IdSalarie) -> R<
 /// engagement importe actif ou non), d'une annee civile qu'un engagement d'ici, actif, touche aussi. Les cumuls de
 /// l'annee d'une paie de cet engagement lisent alors cette paie reprise, et la reprise des cumuls de la fiche quand elle
 /// ne dit pas ce qu'ils comptent (`conges::cumul_de_l_annee`). `None` : aucun calcul ne la lit.
-pub fn reprise_des_cumuls_de(racine: &Path, salarie: &IdSalarie) -> R<Option<droit::fiche::RepriseDesCumuls>> {
-    let objets = stock::objets(racine)?;
+pub fn reprise_des_cumuls_de(lu: &LuDeLaCompagnie, salarie: &IdSalarie) -> R<Option<droit::fiche::RepriseDesCumuls>> {
+    let objets = stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.objets();
     let siens = objets.iter().filter(|o| o.carte().salarie.as_ref() == Some(salarie));
     let mut reprises: Vec<(socle::mois::Annee, &PaieVersee)> = Vec::new();
     let mut ici: Vec<(socle::mois::Annee, Option<socle::mois::Annee>)> = Vec::new();
@@ -1487,18 +1486,6 @@ pub fn reprise_des_cumuls_de(racine: &Path, salarie: &IdSalarie) -> R<Option<dro
     }
     let touchee = |an: socle::mois::Annee| ici.iter().any(|(premier, dernier)| *premier <= an && dernier.is_none_or(|d| an <= d));
     Ok(reprises.into_iter().find(|(an, _)| touchee(*an)).map(|(_, p)| p.reprise_des_cumuls()))
-}
-
-/// L'empreinte des paies reprises du salarie `salarie` en `mois` telles qu'un calcul les lit (`reprises_du_salarie`) :
-/// un reimport, un bulletin qui complete une paie de DSN, une ligne rattachee la changent, et la paie validee qui les a
-/// lues se recalcule.
-pub fn empreinte_des_reprises(racine: &Path, mois: Mois, salarie: &IdSalarie) -> R<socle::fichiers::Empreinte> {
-    Ok(empreinte_de(&reprises_du_salarie(racine, mois, salarie)?))
-}
-
-/// L'empreinte de paies reprises lues (`empreinte_des_reprises`).
-pub fn empreinte_de(reprises: &[PaieReprise]) -> socle::fichiers::Empreinte {
-    socle::fichiers::Empreinte::des_octets(socle::ecriture::json_en_ligne(&reprises).as_bytes())
 }
 
 impl Importe {
@@ -1525,14 +1512,26 @@ impl Importe {
     }
 }
 
-/// Tous les engagements importes, fichier par fichier.
-pub fn tous(racine: &Path) -> R<Vec<Importe>> {
-    Ok(stock::objets(racine)?.into_iter().map(Importe::de).collect::<R<Vec<_>>>()?.into_iter().flatten().collect())
+/// Tous les engagements importes, fichier par fichier. Ils se relevent une fois par geste (`socle::forme::une_fois_par_geste`,
+/// sur le dossier des engagements : ce que le geste y ecrit les fait relever).
+pub fn tous(lu: &LuDeLaCompagnie) -> R<Vec<Importe>> {
+    Ok(releves(lu)?.0.clone())
+}
+
+/// Les engagements importes, tels que le geste les a releves.
+struct Releves(Vec<Importe>);
+
+/// Les engagements importes du geste, partages : qui n'en garde qu'une part ne copie que celle-la.
+fn releves(lu: &LuDeLaCompagnie) -> R<std::sync::Arc<Releves>> {
+    let dossier = lu.racine.join(stock::Dossier::Engagements.nom());
+    socle::forme::une_fois_par_geste(&dossier, || -> R<Releves> {
+        Ok(Releves(stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.objets().into_iter().map(Importe::de).collect::<R<Vec<_>>>()?.into_iter().flatten().collect()))
+    })
 }
 
 /// Les engagements importes qui touchent `mois`.
-pub fn du_mois(racine: &Path, mois: Mois) -> R<Vec<Importe>> {
-    Ok(tous(racine)?.into_iter().filter(|i| i.mois().contains(&mois)).collect())
+pub fn du_mois(lu: &LuDeLaCompagnie, mois: Mois) -> R<Vec<Importe>> {
+    Ok(releves(lu)?.0.iter().filter(|i| i.mois().contains(&mois)).cloned().collect())
 }
 
 /// LE NUMERO D'OBJET D'UNE PAIE IMPORTEE `p` : celui que sa piece imprime, ou celui que son contrat atteste (`contrat`) ;
@@ -1564,33 +1563,33 @@ pub fn spectacle_de_la_paie(ctx: &Contexte, p: Option<&PaieVersee>, contrat: Opt
 }
 
 /// Les contrats attestes de tous les engagements importes (`Importe::contrat_lu`).
-pub fn contrats_lus(racine: &Path) -> R<Vec<ContratRelu>> {
-    Ok(tous(racine)?.iter().map(Importe::contrat_lu).collect::<R<Vec<_>>>()?.into_iter().flatten().collect())
+pub fn contrats_lus(lu: &LuDeLaCompagnie) -> R<Vec<ContratRelu>> {
+    Ok(tous(lu)?.iter().map(Importe::contrat_lu).collect::<R<Vec<_>>>()?.into_iter().flatten().collect())
 }
 
 /// Les paies versees de tous les engagements importes, une par mois (`Importe::paies_lues`).
-pub fn paies_lues(racine: &Path) -> R<Vec<PaieRelue>> {
-    Ok(tous(racine)?.iter().map(Importe::paies_lues).collect::<R<Vec<_>>>()?.into_iter().flatten().collect())
+pub fn paies_lues(lu: &LuDeLaCompagnie) -> R<Vec<PaieRelue>> {
+    Ok(tous(lu)?.iter().map(Importe::paies_lues).collect::<R<Vec<_>>>()?.into_iter().flatten().collect())
 }
 
 /// LA DSN DE `mois` QUE L'ANCIEN LOGICIEL A DEPOSEE : une paie importee de ce mois qu'une DSN deposee declare
 /// (`CleDePaieVersee::Dsn` : son `depose_le`, son `fichier`), qu'une saisie touche aussi le mois ou non. Cette DSN n'est
 /// pas faite ici et ne se refait pas ici (regle 4) : ce que la saisie ajoute a ce mois se declare dans une DSN suivante,
 /// comme un contrat ajoute apres la DSN de son mois.
-pub fn dsn_deposee(racine: &Path, mois: Mois) -> R<Option<PaieRelue>> {
-    let trouve = tous(racine)?.iter().find_map(|i| i.paies().get(&mois).filter(|p| !p.contrat.d_un_bulletin()).map(|p| i.paie_lue(mois, p)));
+pub fn dsn_deposee(lu: &LuDeLaCompagnie, mois: Mois) -> R<Option<PaieRelue>> {
+    let trouve = tous(lu)?.iter().find_map(|i| i.paies().get(&mois).filter(|p| !p.contrat.d_un_bulletin()).map(|p| i.paie_lue(mois, p)));
     trouve.transpose()
 }
 
 /// L'engagement importe du salarie `cle` (la cle de sa fiche) qui commence le `debut` et touche `mois`, s'il y en a un.
-pub fn celui_de(racine: &Path, mois: Mois, cle: &IdSalarie, debut: Jour) -> R<Option<Importe>> {
-    Ok(du_mois(racine, mois)?.into_iter().find(|i| i.carte().salarie.as_ref() == Some(cle) && i.carte().debut == Some(debut)))
+pub fn celui_de(lu: &LuDeLaCompagnie, mois: Mois, cle: &IdSalarie, debut: Jour) -> R<Option<Importe>> {
+    Ok(du_mois(lu, mois)?.into_iter().find(|i| i.carte().salarie.as_ref() == Some(cle) && i.carte().debut == Some(debut)))
 }
 
 /// Les contrats d'usage importes qui continuent en `mois` (`Importe::continue_apres`) : verses avant lui par l'ancien
 /// logiciel, ils finissent en `mois` ou apres.
-pub fn qui_continuent(racine: &Path, mois: Mois) -> R<Vec<Importe>> {
-    Ok(tous(racine)?
+pub fn qui_continuent(lu: &LuDeLaCompagnie, mois: Mois) -> R<Vec<Importe>> {
+    Ok(tous(lu)?
         .into_iter()
         .filter(|i| i.continue_apres().is_some_and(|d| d < mois) && i.carte().fin.is_some_and(|f| f.mois_civil() >= mois))
         .collect())
@@ -1598,9 +1597,9 @@ pub fn qui_continuent(racine: &Path, mois: Mois) -> R<Vec<Importe>> {
 
 /// Le contrat importe que l'engagement `e` de la saisie continue : meme salarie, meme debut, meme numero, et il continue
 /// apres son dernier mois verse (`continue_apres`).
-pub fn continue_par(racine: &Path, e: &Carte) -> R<Option<Importe>> {
+pub fn continue_par(lu: &LuDeLaCompagnie, e: &Carte) -> R<Option<Importe>> {
     let (Some(debut), Some(numero), Some(salarie)) = (e.debut, e.numero.as_ref(), &e.salarie) else { return Ok(None) };
-    Ok(tous(racine)?.into_iter().find(|i| {
+    Ok(tous(lu)?.into_iter().find(|i| {
         i.continue_apres().is_some() && i.carte().salarie.as_ref() == Some(salarie) && i.carte().debut == Some(debut) && i.carte().numero.as_ref() == Some(numero)
     }))
 }
@@ -1608,9 +1607,9 @@ pub fn continue_par(racine: &Path, e: &Carte) -> R<Option<Importe>> {
 /// LE CONTRAT `numero` DE `salarie` COMMENCE LE `debut` VIENT-IL DE L'ANCIEN LOGICIEL ? Un engagement importe porte ces
 /// salarie, debut et numero : c'est lui, ou le contrat d'usage qu'il continue ici (`continue_par`). L'ecran le dit sur
 /// la carte. Faux sans numero.
-pub fn vient_d_un_ancien_logiciel(racine: &Path, salarie: &IdSalarie, debut: Jour, numero: Option<&NumeroContrat>) -> R<bool> {
+pub fn vient_d_un_ancien_logiciel(lu: &LuDeLaCompagnie, salarie: &IdSalarie, debut: Jour, numero: Option<&NumeroContrat>) -> R<bool> {
     let vient = |numero: &NumeroContrat| -> R<bool> {
-        Ok(tous(racine)?.iter().any(|i| {
+        Ok(tous(lu)?.iter().any(|i| {
             i.carte().salarie.as_ref() == Some(salarie) && i.carte().debut == Some(debut) && i.carte().numero.as_ref() == Some(numero)
         }))
     };
@@ -1628,8 +1627,8 @@ pub fn numero_declare(o: &Objet) -> R<Option<NumeroContrat>> {
 
 /// Une DSN de l'ancien logiciel a-t-elle declare le numero du contrat de `salarie` commence le `debut`
 /// (`numero_declare`, lu sur l'engagement repris qui le porte) ?
-pub fn numero_declare_du_contrat(racine: &Path, salarie: &IdSalarie, debut: Jour) -> R<bool> {
-    for i in tous(racine)?.iter().filter(|i| i.carte().salarie.as_ref() == Some(salarie) && i.carte().debut == Some(debut)) {
+pub fn numero_declare_du_contrat(lu: &LuDeLaCompagnie, salarie: &IdSalarie, debut: Jour) -> R<bool> {
+    for i in tous(lu)?.iter().filter(|i| i.carte().salarie.as_ref() == Some(salarie) && i.carte().debut == Some(debut)) {
         if numero_declare(&i.objet)?.is_some() {
             return Ok(true);
         }
@@ -1705,8 +1704,9 @@ fn mois_d_entree(carte: &Carte, pieces: &Pieces, dernier: Option<Mois>) -> R<Moi
 /// ce qui a ete dit de lui et ce que la saisie lui a ecrit ; seules ses pieces se remplacent (ce qu'une DSN qui arrive
 /// declare autrement se remplace ensuite, et se dit : `routes::importation::nature::la_dsn_fait_foi`). Rend les fichiers
 /// ecrits.
-pub fn ecrire_tous(racine: &Path, importes: Vec<Neuf>) -> R<Vec<PathBuf>> {
-    let existants = tous(racine)?;
+pub fn ecrire_tous(lu: &LuDeLaCompagnie, importes: Vec<Neuf>) -> R<Vec<PathBuf>> {
+    let racine = &lu.racine;
+    let existants = tous(lu)?;
     let dernier = importes.iter().flat_map(|e| e.pieces.paies.keys().copied()).max();
     let mut repris = vec![false; existants.len()];
     let mut par_mois: BTreeMap<Mois, Vec<stock::Ecrit>> = BTreeMap::new();
@@ -1772,12 +1772,13 @@ pub enum SortDuBrut {
 /// seule), dans le fichier de son engagement, que l'engagement soit valide ou non (ce qui a ete verse n'est pas sa
 /// carte). Une piece qui dit le brut fait foi : un autre montant se refuse, le meme ne change rien. Un montant nul ou
 /// negatif, une paie que rien ne reconnait : refus, rien n'est ecrit.
-pub fn dire_le_brut(racine: &Path, salarie: &IdSalarie, mois: Mois, cle: &CleDePaieVersee, brut: Montant) -> R<SortDuBrut> {
+pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: &CleDePaieVersee, brut: Montant) -> R<SortDuBrut> {
+    let racine = &lu.racine;
     if brut <= Montant::ZERO {
         return Err(socle::refus!("« {} » n'est pas un salaire brut : rien n'est écrit.", socle::grandeurs::ecrit::sans_zero::dit(brut)));
     }
     let de_la_paie = |i: &Importe| i.carte().salarie.as_ref() == Some(salarie) && i.paies().get(&mois).is_some_and(|p| p.contrat == *cle);
-    let Some(i) = du_mois(racine, mois)?.into_iter().find(de_la_paie) else {
+    let Some(i) = du_mois(lu, mois)?.into_iter().find(de_la_paie) else {
         return Err(socle::refus!(
             "Aucune paie reprise de {} en {} n'est reconnue par « {} » : rien n'est écrit.",
             salarie,
@@ -1818,8 +1819,9 @@ pub fn dire_le_brut(racine: &Path, salarie: &IdSalarie, mois: Mois, cle: &CleDeP
 /// CHANGE : sa saisie d'ici (avenants, faits des mois), ses versions, son numero donne restent ; un engagement dont la
 /// carte ne change pas ne se reecrit pas. Celui dont le mois d'entree change avec sa carte (`mois_d_entree`) passe dans
 /// le fichier de ce mois, a la place de son mois d'origine parmi les importes. Rend combien ont change.
-pub fn completer(racine: &Path, mut completer: impl FnMut(&mut Carte, &Pieces) -> bool) -> R<usize> {
-    let tous = tous(racine)?;
+pub fn completer(lu: &LuDeLaCompagnie, mut completer: impl FnMut(&mut Carte, &Pieces) -> bool) -> R<usize> {
+    let racine = &lu.racine;
+    let tous = tous(lu)?;
     let dernier = tous.iter().flat_map(|i| i.paies().keys().copied()).max();
     // (fichier, rang, mois d'entree, l'engagement tel qu'il s'ecrit)
     let mut changes: Vec<(Mois, usize, Mois, stock::Ecrit)> = Vec::new();

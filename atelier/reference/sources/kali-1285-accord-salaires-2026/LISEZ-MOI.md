@@ -25,7 +25,7 @@ de l'arrêté, et ce qu'on en lit). Les grilles des articles 1.x sont transcrite
 
 ## Où le moteur s'en sert
 
-- `logiciel/donnees/baremes/2026.json`, `par_convention."1285".bareme.tarifs_conventionnels` : `repas`, `nuitee` et
+- `logiciel/donnees/bareme.json` (depuis le 2026-01-01), `par_convention."1285".bareme.tarifs_conventionnels` : `repas`, `nuitee` et
   `petit_dejeuner`, listes datées dont la valeur de l'accord porte `accord` (elle lie l'adhérente d'une organisation
   signataire au 01/09/2026, toute compagnie au 19/09/2026, date de l'extension : `droit::minima::lie_depuis`), et les
   primes de l'art. 3 (`restauration`, `indemnite_equipement`, `feu_habille`, `feu_participation_jeu`),

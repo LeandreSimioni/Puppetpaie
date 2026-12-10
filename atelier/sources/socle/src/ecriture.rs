@@ -360,6 +360,41 @@ pub fn json_en_ligne<T: Serialize + ?Sized>(v: &T) -> String {
     }
 }
 
+/// UNE DIFFERENCE ENTRE DEUX FORMES ECRITES (`differences`) : le chemin de la valeur (`paie/engagement/lignes/3/montant`)
+/// et sa valeur de chaque cote, en JSON sur une ligne ; `None` du cote ou elle n'est pas.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Difference {
+    pub chemin: String,
+    pub a: Option<String>,
+    pub b: Option<String>,
+}
+
+/// CE QUI DIFFERE ENTRE `a` ET `b`, ecrits en JSON, valeur par valeur : les objets cle par cle, les listes rang par rang.
+/// Ce qui ne se compare pas s'ote de la forme, par son type, avant (`routes::scenario::resultat_de`).
+pub fn differences<A: Serialize + ?Sized, B: Serialize + ?Sized>(a: &A, b: &B) -> Vec<Difference> {
+    fn comparer(chemin: &str, a: Option<&Value>, b: Option<&Value>, out: &mut Vec<Difference>) {
+        let sous = |k: &str| if chemin.is_empty() { k.to_string() } else { format!("{}/{}", chemin, k) };
+        match (a, b) {
+            (Some(Value::Object(x)), Some(Value::Object(y))) => {
+                let cles: std::collections::BTreeSet<&String> = x.keys().chain(y.keys()).collect();
+                for k in cles {
+                    comparer(&sous(k), x.get(k), y.get(k), out);
+                }
+            }
+            (Some(Value::Array(x)), Some(Value::Array(y))) => {
+                for i in 0..x.len().max(y.len()) {
+                    comparer(&sous(&i.to_string()), x.get(i), y.get(i), out);
+                }
+            }
+            _ if a == b => {}
+            _ => out.push(Difference { chemin: chemin.to_string(), a: a.map(|v| json_en_ligne(v)), b: b.map(|v| json_en_ligne(v)) }),
+        }
+    }
+    let mut out = Vec::new();
+    comparer("", Some(&en_valeur(a)), Some(&en_valeur(b)), &mut out);
+    out
+}
+
 /// LA FORME `v` ECRITE SANS CE QUI NE CHANGE RIEN A CE QU'ELLE DIT, pour la comparer ou en tirer une empreinte : les cles
 /// triees, un nombre lu en decimal exact et ecrit dans sa seule forme (`decimal_canonique` : `180` et `180.0` sont le
 /// meme taux, la page ecrit l'un, un fichier l'autre ; `0.1000000000000000001` n'est pas `0.1`), un nombre ecrit en
@@ -450,9 +485,7 @@ fn ecrire_trie(v: &Value, s: &mut String) {
 
 fn marge(s: &mut String, indent: usize, niveau: usize) {
     s.push('\n');
-    for _ in 0..indent * niveau {
-        s.push(' ');
-    }
+    s.extend(std::iter::repeat_n(' ', indent * niveau));
 }
 
 fn ecrire(v: &Value, indent: usize, niveau: usize, s: &mut String) {
@@ -497,6 +530,11 @@ fn ecrire(v: &Value, indent: usize, niveau: usize, s: &mut String) {
 /// `\t` nommes, les autres controles en `\u00xx`.
 fn chaine(t: &str, s: &mut String) {
     s.push('"');
+    if !t.bytes().any(|b| b < 0x20 || b == b'"' || b == b'\\') {
+        s.push_str(t);
+        s.push('"');
+        return;
+    }
     for c in t.chars() {
         match c {
             '"' => s.push_str("\\\""),
@@ -680,6 +718,19 @@ pub fn ecrire_json<T: Serialize + ?Sized>(chemin: &Path, donnees: &T, indent: us
     ecrire_json_ainsi(chemin, donnees, indent, false)
 }
 
+/// Comme `ecrire_json`, pour une forme que `forme::partagee` lit : la forme ecrite est celle que sa prochaine lecture
+/// rend, sans relire le fichier, tant que ses octets sont ceux qu'on vient d'ecrire (`forme::ecrite`).
+pub fn ecrire_forme<T: Serialize + Send + Sync + 'static>(chemin: &Path, forme: std::sync::Arc<T>, indent: usize) -> R<()> {
+    if let Some(dossier) = chemin.parent() {
+        std::fs::create_dir_all(dossier).map_err(|e| crate::echec::du_disque(&dossier, &e))?;
+    }
+    let mut texte = json_direct(&*forme, indent);
+    texte.push(b'\n');
+    poser(chemin, &texte, false)?;
+    crate::forme::ecrite(chemin, texte, forme);
+    Ok(())
+}
+
 /// Comme `ecrire_json`, mais SUR LE DISQUE avant de rendre la main : le fichier provisoire est ecrit sur le disque
 /// (`sync_all`) avant de prendre sa place ; sa place, il la prend sur le disque : sous Windows par un renommage ecrit au
 /// travers (`systeme::renommer_sur_le_disque`), ailleurs en vidant aussi le dossier qui le porte, pour que son nouveau
@@ -693,11 +744,65 @@ fn ecrire_json_ainsi<T: Serialize + ?Sized>(chemin: &Path, donnees: &T, indent: 
     if let Some(dossier) = chemin.parent() {
         std::fs::create_dir_all(dossier).map_err(|e| crate::echec::du_disque(&dossier, &e))?;
     }
-    let donnees = en_valeur(donnees);
-    let mut texte = String::new();
-    ecrire(&donnees, indent, 0, &mut texte);
-    texte.push('\n');
-    poser(chemin, texte.as_bytes(), sur_le_disque)
+    let mut texte = json_direct(donnees, indent);
+    texte.push(b'\n');
+    poser(chemin, &texte, sur_le_disque)
+}
+
+/// LE JSON INDENTE DE `donnees`, ecrit d'un trait depuis sa forme, sans passer par une valeur JSON entiere : les memes
+/// octets que `ecrire(&en_valeur(donnees), …)` (l'ordre des cles est celui de la forme, que `en_valeur` garde aussi ; un
+/// nombre s'ecrit par `nombre_ecrit`, une chaine echappee comme `chaine`).
+fn json_direct<T: Serialize + ?Sized>(donnees: &T, indent: usize) -> Vec<u8> {
+    let marge = " ".repeat(indent);
+    let mut octets = Vec::with_capacity(64 * 1024);
+    let mut s = serde_json::Serializer::with_formatter(&mut octets, Indente(serde_json::ser::PrettyFormatter::with_indent(marge.as_bytes())));
+    if let Err(e) = donnees.serialize(&mut s) {
+        unreachable!("une forme du logiciel ne s'écrit pas en JSON ({}) : {}", std::any::type_name::<T>(), e)
+    }
+    octets
+}
+
+/// La mise en page des fichiers (`PrettyFormatter`), et les nombres tels que `nombre_ecrit` les ecrit.
+struct Indente<'a>(serde_json::ser::PrettyFormatter<'a>);
+
+impl serde_json::ser::Formatter for Indente<'_> {
+    fn write_number_str<W: ?Sized + std::io::Write>(&mut self, w: &mut W, t: &str) -> std::io::Result<()> {
+        // Le texte du nombre, tel que `nombre_ecrit` l'ecrit : un entier tel quel, un nombre a virgule par `a_virgule`.
+        if t.parse::<i64>().is_ok() || t.parse::<u64>().is_ok() {
+            return w.write_all(t.as_bytes());
+        }
+        match a_virgule(t) {
+            Some(e) => w.write_all(e.as_bytes()),
+            None => unreachable!("un nombre JSON s'ecrit en chiffres : {}", t),
+        }
+    }
+    fn begin_array<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.begin_array(w)
+    }
+    fn end_array<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.end_array(w)
+    }
+    fn begin_array_value<W: ?Sized + std::io::Write>(&mut self, w: &mut W, premier: bool) -> std::io::Result<()> {
+        self.0.begin_array_value(w, premier)
+    }
+    fn end_array_value<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.end_array_value(w)
+    }
+    fn begin_object<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.begin_object(w)
+    }
+    fn end_object<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.end_object(w)
+    }
+    fn begin_object_key<W: ?Sized + std::io::Write>(&mut self, w: &mut W, premier: bool) -> std::io::Result<()> {
+        self.0.begin_object_key(w, premier)
+    }
+    fn begin_object_value<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.begin_object_value(w)
+    }
+    fn end_object_value<W: ?Sized + std::io::Write>(&mut self, w: &mut W) -> std::io::Result<()> {
+        self.0.end_object_value(w)
+    }
 }
 
 /// Comme `ecrire_json_sur_le_disque`, pour des octets tels quels : un fichier recu qui se garde octet pour octet (le
@@ -713,6 +818,7 @@ pub fn ecrire_octets_sur_le_disque(chemin: &Path, octets: &[u8]) -> R<()> {
 /// Pose `octets` a la place de `chemin`, d'un coup (le fichier provisoire d'a cote prend sa place), et, `sur_le_disque`,
 /// sur le disque avant de rendre la main (`ecrire_json_sur_le_disque`).
 fn poser(chemin: &Path, octets: &[u8], sur_le_disque: bool) -> R<()> {
+    crate::compteurs::compter(crate::compteurs::Compteur::FichiersEcrits);
     if sur_le_disque {
         let provisoire = provisoire(chemin);
         let ecrit = std::fs::File::create(&provisoire).and_then(|mut f| {
@@ -734,11 +840,9 @@ fn poser(chemin: &Path, octets: &[u8], sur_le_disque: bool) -> R<()> {
         return Ok(());
     }
     // ATOMIQUE : le fichier s'ecrit a cote puis prend sa place d'un coup. `std::fs::write` tronque d'abord,
-    // puis ecrit : un lecteur arrive entre les deux (l'etat du mois se refait dans le fil de la fenetre, `etat_garde::
-    // FileDesEtats`, pendant qu'une route relit `journal/dsn-ecrites.json`) lirait un fichier vide, « EOF while
-    // parsing a value ». Un journal JSON ne se voit jamais a moitie ecrit.
-    // Le fichier d'a cote est a cette ecriture seule (le processus, un numero) : la fenetre sert ses routes dans son
-    // processus, et deux fils qui ecrivent le meme fichier ne s'ecrivent jamais l'un sur l'autre. En `.tmp` :
+    // puis ecrit : une coupure entre les deux, ou un autre processus qui lit (la ligne de commande sur la compagnie que la
+    // fenetre tient), laisserait un fichier vide, « EOF while parsing a value ». Un journal JSON ne se voit jamais a
+    // moitie ecrit. Le fichier d'a cote est a cette ecriture seule (le processus, un numero). En `.tmp` :
     // ni l'empreinte de l'etat d'un mois ni la sauvegarde ne le voient le temps qu'il existe.
     let provisoire = provisoire(chemin);
     std::fs::write(&provisoire, octets).map_err(|e| crate::echec::du_disque(&provisoire, &e))?;

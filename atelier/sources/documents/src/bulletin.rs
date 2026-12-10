@@ -344,7 +344,7 @@ pub fn convention_du_contrat(ent: &ChampsEntreprise, sp: Option<&droit::fiche::S
     let libelle = if idcc == droit::fiche::IDCC_1734 {
         "Artistes-interprètes engagés pour des émissions de télévision".to_string()
     } else {
-        droit::bareme::libelle_convention(&idcc, jour.annee())?
+        droit::bareme::libelle_convention(&idcc, jour)?
     };
     Ok((idcc, libelle))
 }
@@ -979,7 +979,7 @@ pub fn mentions(ctx: &Contexte, p: &Paie) -> R<Vec<String>> {
     }
     let mut out = Vec::new();
     for (code, q) in par_rubrique {
-        let r = droit::catalogue::rubrique(&ctx.racine, &code, &ctx.lue_au)?;
+        let r = ctx.lu.catalogues()?.rubrique(&code, &ctx.lue_au)?;
         out.push(engagement::ligne::Mention::dite(&r.libelle, q));
     }
     Ok(out)
@@ -1385,7 +1385,7 @@ pub fn description(jeux: &[Jeu], ent: &droit::contexte::EntrepriseDuDocument) ->
 pub fn remboursements(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate() {
-        if !l.soumis && droit::catalogue::rubrique(&ctx.racine, &l.code, &ctx.lue_au)?.hors_assiette()? != droit::catalogue::HorsAssiette::Revenu {
+        if !l.soumis && ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.hors_assiette()? != droit::catalogue::HorsAssiette::Revenu {
             out.push(i);
         }
     }
@@ -1400,7 +1400,7 @@ pub fn sans_taux(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate() {
         if matches!(l.paiement, engagement::ligne::PaiementDeLigne::Base(_, c) if c == socle::grandeurs::Coefficient::UN)
-            && droit::catalogue::rubrique(&ctx.racine, &l.code, &ctx.lue_au)?.saisie.is_empty()
+            && ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.saisie.is_empty()
         {
             out.push(i);
         }
@@ -1413,7 +1413,7 @@ pub fn sans_taux(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
 pub fn en_nature(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate() {
-        if droit::catalogue::rubrique(&ctx.racine, &l.code, &ctx.lue_au)?.nature == droit::catalogue::NatureDeRubrique::AvantageNature {
+        if ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.nature == droit::catalogue::NatureDeRubrique::AvantageNature {
             out.push(i);
         }
     }
@@ -1430,6 +1430,7 @@ pub fn en_nature(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
 /// (`passe_des_bulletins`), lu une fois pour tous les bulletins du geste.
 pub fn jeux_et_description(
     ctx: &Contexte,
+    compagnie: &engagement::variables::VariablesDeLaCompagnie,
     paies: &[Paie],
     numeros: &[Option<NumeroDeBulletin>],
     ent: &droit::contexte::EntrepriseDuDocument,
@@ -1443,7 +1444,7 @@ pub fn jeux_et_description(
     if numeros.len() != paies.len() {
         return Err(socle::refus!("{} numeros de bulletin pour {} paies.", numeros.len(), paies.len()));
     }
-    let pas_par_paie = crate::prelevement::des_paies(ctx, paies, departs)?;
+    let pas_par_paie = crate::prelevement::des_paies(ctx, compagnie, paies, departs)?;
     let mut colonnes_par_salarie: HashMap<droit::contexte::IdSalarie, Vec<Colonne>> = HashMap::new();
     // Tout ce que la compagnie a declare jusqu'a ce mois, ce mois-ci compris : les paies
     // qu'on imprime remplacent le fichier de leur mois.
@@ -1464,7 +1465,7 @@ pub fn jeux_et_description(
         // Le compteur de conges est par contrat, ecrit dans la paie a la validation (`Paie::conges`) ; le cumul des
         // 507 h par salarie.
         if !pa.engagement.nat()?.mensuelle() && !colonnes_par_salarie.contains_key(&cle) {
-            colonnes_par_salarie.insert(cle.clone(), tableau_cumul(ctx, &cle, mois, &engagements)?);
+            colonnes_par_salarie.insert(cle.clone(), tableau_cumul(ctx, ctx.lu.catalogues()?, &cle, mois, &engagements)?);
         }
     }
     let mut jeux = Vec::new();
@@ -1497,14 +1498,14 @@ pub fn jeux_et_description(
 
 /// CE QUE LES BULLETINS DE `paies` CUMULENT (`jeux_et_description`) : ce que la compagnie a declare jusqu'a `mois`, pour
 /// les seuls salaries au cachet de ces paies -- le cumul ne se tire que pour eux, seuls leurs engagements se relisent.
-pub fn passe_des_bulletins<'a>(ctx: &'a Contexte, paies: &[Paie], mois: Mois, departs: &'a engagement::departs::Departs) -> R<Passe<'a>> {
+pub fn passe_des_bulletins<'a>(ctx: &'a Contexte, compagnie: &'a engagement::variables::VariablesDeLaCompagnie, paies: &[Paie], mois: Mois, departs: &'a engagement::departs::Departs) -> R<Passe<'a>> {
     let mut au_cachet = std::collections::BTreeSet::new();
     for pa in paies {
         if !pa.engagement.nat()?.mensuelle() {
             au_cachet.insert(pa.salarie.id.clone());
         }
     }
-    Ok(Passe::lire(ctx, Some(mois), Some(au_cachet), departs))
+    Ok(Passe::lire(ctx, compagnie, Some(mois), Some(au_cachet), departs))
 }
 
 

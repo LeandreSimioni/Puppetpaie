@@ -219,7 +219,7 @@ fn fiche_salarie(decl: &SalarieDeclare) -> R<(ChampsSalarie, Vec<FauteDeCase>)> 
     let du_catalogue = match m {
         Some(m) => Some(m),
         None => match emploi.and_then(|e| e.emploi.as_deref()) {
-            Some(intitule) => match droit::emplois::par_intitule(intitule, crate::importation::bulletins::compare)? {
+            Some(intitule) => match droit::emplois::par_intitule(intitule)? {
                 Some((m, _)) => Some(m),
                 None => None,
             },
@@ -386,7 +386,7 @@ pub(crate) fn garder_le_nom(ctx: &Contexte, e: &mut ChampsEntreprise) {
 
 /// Les paies versees des engagements importes, une par mois.
 pub(crate) fn paies_historique(ctx: &Contexte) -> R<Vec<engagement::importe::PaieRelue>> {
-    engagement::importe::paies_lues(&ctx.racine)
+    engagement::importe::paies_lues(&ctx.lu)
 }
 
 /// UN CONTRAT QU'UN VERSEMENT DE LA DSN PAIE, EN PAIE VERSEE : ses dates, et ce que la DSN lui attribue
@@ -766,8 +766,8 @@ pub(crate) fn apercu_lu(
 ///   refuse.
 fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
     let racine = &ctx.racine;
-    let contrats = engagement::importe::contrats_lus(racine)?;
-    let paies = engagement::importe::paies_lues(racine)?;
+    let contrats = engagement::importe::contrats_lus(&ctx.lu)?;
+    let paies = engagement::importe::paies_lues(&ctx.lu)?;
     let importe_le = contrats.iter().filter_map(|c| c.contrat.importe_le).chain(paies.iter().filter_map(|p| p.paie.importe_le)).max();
     let debut = contrats.iter().filter_map(|c| c.periode).map(|p| p.debut()).min();
     let fin = contrats.iter().filter_map(|c| c.periode).filter_map(|p| p.fin()).max();

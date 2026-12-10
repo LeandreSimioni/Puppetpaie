@@ -31,26 +31,18 @@
 //! la DGFiP dit le meme decoupage, mais de l'indemnite des DOM, pas de celle de l'etranger (« recouvrent les frais
 //! d'hébergement et de restauration, à raison respectivement de 65 et 35 % du montant »,
 //! `atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-deplacement-temporaire-etranger-outre-mer-20261201.txt`).
-//!
-//! UNE PAIE NE DEPEND QUE DE LA VALEUR DE SES JOURS (`Indemnite::empreinte`) : une table qui grossit de lignes nouvelles
-//! ne change rien a une paie passee. Les tables se lisent hors du registre du calcul, et l'engagement note la valeur
-//! prise (`engagement::empreinte`, l'entree `mission <code> <jour>`).
 
 use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 use socle::date::Jour;
-use socle::fichiers::{dossier_du_code, CheminRelatif};
+use socle::fichiers::CheminRelatif;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Montant, MontantEnDevise, TauxDeChange};
 use socle::piece::format::JourEcrit;
 use socle::piece::Zone;
 
 use crate::source::forme_notee;
-
-/// Le dossier des tables, sous les donnees livrees.
-const DOSSIER: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur("missions");
 
 /// UN LIEU DE LA TABLE DES INDEMNITES DE MISSION A L'ETRANGER : un pays, ou une ville que la table distingue de son pays,
 /// par son code (`code_pays` de `indemnites.csv` et de `change.csv`, les clés de `villes.json`) : deux lettres capitales,
@@ -153,6 +145,8 @@ struct Tables {
     change: HashMap<(CodeMonnaie, LieuDeMission), Vec<Datee<TauxDeChange>>>,
     /// code de ville -> (nom, pays).
     villes: HashMap<LieuDeMission, (String, socle::pays::CodePays)>,
+    /// Les lieux que le choix « Lieu » propose, ranges par nom une fois (`lieux`).
+    lieux: Vec<(LieuDeMission, String)>,
 }
 
 /// L'indemnite d'un jour, en euros (au centime), et d'ou elle vient : son montant dans sa monnaie, et le taux de change
@@ -163,14 +157,6 @@ pub struct Indemnite {
     pub montant: MontantEnDevise,
     pub monnaie: CodeMonnaie,
     pub change: TauxDeChange,
-}
-
-impl Indemnite {
-    /// Ce que l'empreinte d'une paie retient de l'indemnite d'un jour : ses nombres en texte, leur echelle gardee.
-    pub fn empreinte(&self) -> socle::fichiers::ValeurLue {
-        use socle::grandeurs::ecrit::texte::dit;
-        socle::fichiers::ValeurLue::Composee(format!("{} {} {} {}", dit(self.euros), dit(self.montant), self.monnaie, dit(self.change)))
-    }
 }
 
 fn champs(ligne: &str) -> Vec<&str> {
@@ -192,22 +178,14 @@ fn en_tete_relevee<'a>(lignes: &mut impl Iterator<Item = &'a str>) -> R<&'a str>
     lignes.next().ok_or_else(|| socle::echec::refus_avec(socle::echec::LIVREE, lieu))
 }
 
-/// Le cache des tables, meme si un fil s'est arrete en le tenant : il ne garde qu'une lecture entiere.
-fn verrou<T>(m: &Mutex<T>) -> R<std::sync::MutexGuard<'_, T>> {
-    m.lock().map_err(|_| socle::echec::refus("Le cache des tables des missions est empoisonné : relancer le logiciel."))
-}
+/// La phrase du refus des villes livrées.
+const VILLES_ILLISIBLES: &str = "Les villes livrées des indemnités de mission (missions/villes.json) ne se lisent pas : le signaler au développeur.";
 
-fn lire_texte(nom: &str) -> R<String> {
-    let p = dossier_du_code().join(DOSSIER).join(nom);
-    std::fs::read_to_string(&p).map_err(|e| socle::echec::du_disque(&p, &e))
-}
-
-fn construire() -> R<Tables> {
-    construire_de(&lire_texte("indemnites.csv")?, &lire_texte("change.csv")?, &lire_texte("villes.json")?)
-}
+/// Les villes livrees, rangées dans le programme.
+const VILLES: &str = include_str!("../../../../logiciel/donnees/missions/villes.json");
 
 /// Les tables, depuis leurs textes.
-fn construire_de(indemnites: &str, change: &str, villes: &str) -> R<Tables> {
+fn construire_de(indemnites: &str, change: &str, villes: Villes) -> R<Tables> {
     let mut t = Tables::default();
     let texte = indemnites;
     let mut lignes = texte.lines();
@@ -248,28 +226,20 @@ fn construire_de(indemnites: &str, change: &str, villes: &str) -> R<Tables> {
         e.push(Datee { depuis: date, valeur: taux });
         e.sort_by_key(|d| d.depuis);
     }
-    let villes: Villes = socle::forme::lire_texte(villes, "Les villes livrées des indemnités de mission (missions/villes.json) ne se lisent pas : le signaler au développeur.")?;
     for (code, v) in villes.villes {
         t.villes.insert(code, (v.nom, v.pays));
     }
+    t.lieux = lieux_de(&t)?;
     Ok(t)
 }
 
-/// Les tables, lues une fois tant que leurs fichiers ne changent pas. Leur lecture ne se note pas au registre du calcul.
+/// Les tables, donnees livrees rangées dans le programme, construites une fois par processus.
 fn tables() -> R<Arc<Tables>> {
-    type Garde = Mutex<Option<(PathBuf, Vec<Option<(u128, u64)>>, Arc<Tables>)>>;
-    static CACHE: OnceLock<Garde> = OnceLock::new();
-    let dossier = dossier_du_code().join(DOSSIER);
-    let sig: Vec<_> = ["indemnites.csv", "change.csv", "villes.json"].iter().map(|f| socle::fichiers::signature(&dossier.join(f))).collect::<R<_>>()?;
-    let cache = CACHE.get_or_init(|| Mutex::new(None));
-    if let Some((d, s, t)) = verrou(cache)?.as_ref() {
-        if *d == dossier && *s == sig && sig.iter().all(Option::is_some) {
-            return Ok(t.clone());
-        }
-    }
-    let t = Arc::new(construire()?);
-    *verrou(cache)? = Some((dossier, sig, t.clone()));
-    Ok(t)
+    static CACHE: OnceLock<Arc<Tables>> = OnceLock::new();
+    socle::forme::livree(&CACHE, VILLES, VILLES_ILLISIBLES, |villes: Villes| {
+        let indemnites = include_str!("../../../../logiciel/donnees/missions/indemnites.csv");
+        construire_de(indemnites, include_str!("../../../../logiciel/donnees/missions/change.csv"), villes)
+    })
 }
 
 fn en_vigueur<T: Clone>(lignes: &[Datee<T>], jour: &Jour) -> Option<T> {
@@ -357,7 +327,11 @@ fn pas_un_lieu(code: &str) -> socle::echec::Echec {
 /// comme la liste des pays du logiciel (`socle::pays`) ; une ville, par `villes.json`, suivie de son pays. Un code que ni
 /// l'une ni l'autre ne nomme (un Etat disparu, une ligne d'avant 2006) n'est pas propose.
 pub fn lieux() -> R<Vec<(LieuDeMission, String)>> {
-    let t = tables()?;
+    Ok(tables()?.lieux.clone())
+}
+
+/// Les lieux que `t` nomme, par nom (`lieux`).
+fn lieux_de(t: &Tables) -> R<Vec<(LieuDeMission, String)>> {
     let mut out = Vec::new();
     for code in t.indemnites.keys() {
         let nom = match t.villes.get(code) {
@@ -368,19 +342,19 @@ pub fn lieux() -> R<Vec<(LieuDeMission, String)>> {
             out.push((code.clone(), n));
         }
     }
-    out.sort_by_key(|(_, n)| socle::texte::sans_accent(n).to_lowercase());
+    out.sort_by_cached_key(|(_, n)| socle::texte::sans_accent(n).to_lowercase());
     Ok(out)
 }
 
 /// Le nom d'un lieu de la table, tel que `lieux` le propose.
 pub fn nom(code: &LieuDeMission) -> R<Option<String>> {
-    Ok(lieux()?.into_iter().find(|(c, _)| c == code).map(|(_, n)| n))
+    Ok(tables()?.lieux.iter().find(|(c, _)| c == code).map(|(_, n)| n.clone()))
 }
 
 /// DEUX TABLES RELEVEES, relues comme le moteur les lit (`moteur-atelier releve-missions`) : le nombre de lieux de la table des
 /// indemnites et de taux de chancellerie, ou ce qui ne se lit pas. Une table vide refuse.
 pub fn verifier(indemnites: &str, change: &str) -> R<(usize, usize)> {
-    let t = construire_de(indemnites, change, &lire_texte("villes.json")?)?;
+    let t = construire_de(indemnites, change, socle::forme::lire_texte(VILLES, VILLES_ILLISIBLES)?)?;
     let taux: usize = t.change.values().map(Vec::len).sum();
     if t.indemnites.is_empty() || taux == 0 {
         return Err(socle::echec::refus("Une table relevée n'a aucune ligne lisible : rien n'est remplacé."));

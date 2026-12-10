@@ -326,7 +326,8 @@ fn bulletin_lu_la_colonne_du_mois_ne_se_met_pas_dans_chaque_contrat() {
     sans_cachet.lignes.clear();
     sans_cachet.numero = Some("autre".into());
     assert!(trois.cumuls.iter().any(|(_, c)| matches!(c, import::bulletin_lu::Cumul::Cachets(c) if c.periode.map(socle::grandeurs::ecrit::sans_zero::dit).as_deref() == Some("5"))));
-    let de = |b: &BulletinLu, freres: [&BulletinLu; 2]| socle::ecriture::en_valeur(&compteurs(b, &freres, &racine()).unwrap());
+    let catalogues = mur::catalogues(&racine());
+    let de = |b: &BulletinLu, freres: [&BulletinLu; 2]| socle::ecriture::en_valeur(&compteurs(b, &freres, catalogues.as_deref().map_err(Clone::clone)).unwrap());
     for (b, freres, attendu) in [(&trois, [&deux, &sans_cachet], "3"), (&deux, [&trois, &sans_cachet], "2"), (&sans_cachet, [&trois, &deux], "0")] {
         let c = de(b, freres);
         assert_eq!(c["cachets"], json!(attendu), "{}", c);

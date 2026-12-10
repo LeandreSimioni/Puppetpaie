@@ -76,6 +76,7 @@ use socle::texte::euros;
 use import::attestes::{Atteste, BlocDImport, Registre, Reste};
 use engagement::importe::{Attestation, CleDePaieVersee, ContratAtteste, ContratLu, PaieLue, PaieVersee};
 use engagement::numeros::NumeroContrat;
+use droit::catalogue::Catalogues;
 use crate::import::{self as ri, ACreer, Apercu, SpectacleDesPieces};
 use droit::contexte::IdSalarie;
 use engagement::etats::IdentiteDePaie;
@@ -374,7 +375,7 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
 
     // 2. Les bulletins, page par page.
     let table = Table::livree().map_err(|m| m.reformuler(|p| format!("La table de lecture des bulletins ne se lit pas : {}", p)).reclasser(Classe::Refuse))?;
-    let saisis: HashSet<Mois> = engagement::stock::mois_saisis(&ctx.racine).map_err(|m| m.reclasser(Classe::Refuse))?.into_iter().collect();
+    let saisis: HashSet<Mois> = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).and_then(|s| s.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))).map_err(|m| m.reclasser(Classe::Refuse))?.into_iter().collect();
     let mut pages: BTreeMap<usize, Vec<PageCr>> = BTreeMap::new();
     let mut illisibles: BTreeMap<usize, String> = BTreeMap::new();
     let mut lus: Vec<Lu> = Vec::new();
@@ -397,7 +398,7 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
         // LES CERTIFICATS D'EMPLOI CONGES SPECTACLES du fichier : ils se lisent a part (`certificat_lu`), pas comme des
         // bulletins ; l'AER Cinéma Spectacle par ses champs, les AEM par leurs rubriques. Un fichier dont une de ces
         // lectures ne se fait pas n'est pas repris, et le dit.
-        let octets = std::fs::read(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
+        let octets = socle::fichiers::octets(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
         let lues = (import::certificat_lu::lire(&f.disque), import::aem_lu::lire_aer(&octets), import::aem_lu::lire(&f.disque));
         let (certificats_du_fichier, aer, aem) = match lues {
             (Ok(c), Ok(r), Ok(a)) => (c, r, a),
@@ -560,7 +561,7 @@ fn trier_et_lire(
     }
     let mut lus = gardes;
     lus.sort_by(|a, b| (a.b.periode.fin(), a.b.periode.debut(), a.fichier, a.page).cmp(&(b.b.periode.fin(), b.b.periode.debut(), b.fichier, b.page)));
-    compter(&mut lus, &ctx.racine);
+    compter(&mut lus, ctx.lu.catalogues());
 
     // Les DSN et AEM de la compagnie, copiees la ou `apercu_lu` les lit, sous le nom de leur copie (`nom_copie`).
     // Un nom deja pris recoit un rang devant.
@@ -635,10 +636,10 @@ fn trier_et_lire(
         ap.paies.iter().filter(|x| x.salarie.is_some()).map(|x| x.mois).chain(lus.iter().filter(|l| l.mois_saisi).map(|l| l.mois)).collect();
     let mut ici: HashMap<Mois, Vec<IdentiteDePaie>> = HashMap::new();
     if !mois_a_voir.is_empty() {
-        let objets = engagement::stock::objets(&ctx.racine).map_err(|m| m.reclasser(Classe::Refuse))?;
-        for o in &objets {
+        let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).map_err(|m| m.reclasser(Classe::Refuse))?;
+        for o in &stock.objets() {
             for m in &mois_a_voir {
-                if let Some(i) = IdentiteDePaie::d_un_engagement(o, *m)? {
+                if let Some(i) = IdentiteDePaie::d_un_engagement(o, *m, &ctx.lu.catalogues)? {
                     ici.entry(*m).or_default().push(i);
                 }
             }
@@ -1234,7 +1235,7 @@ fn trier_et_lire(
             pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort, raison, infos });
             continue;
         }
-        let lignes = match lignes_imprimees(&l.b, &ctx.racine)? {
+        let lignes = match lignes_imprimees(&l.b, ctx.lu.catalogues())? {
             Ok(x) => x,
             Err(raison) => {
                 pages.entry(l.fichier).or_default().push(PageCr { page: l.page, sort: Sort::Incomplet, raison, infos });
@@ -2188,7 +2189,7 @@ fn metier_dit(
     e.statut = statut;
     e.statut_categoriel_rc = rc;
     let Some(intitule) = e.emploi.clone() else { return Ok(f) };
-    if let Some((metier, feminin)) = droit::emplois::par_intitule(&intitule, compare).map_err(|m| m.reclasser(Classe::Refuse))? {
+    if let Some((metier, feminin)) = droit::emplois::par_intitule(&intitule).map_err(|m| m.reclasser(Classe::Refuse))? {
         let cadre = e.statut_categoriel_rc.map(|s| s == droit::fiche::StatutCategorielRc::Cadre);
         let r = droit::emplois::resoudre(&metier, cadre, feminin || femme, idcc, None).map_err(|m| m.reclasser(Classe::Refuse))?;
         // Ce que le choix du metier donne ; le statut imprime prime.
@@ -2427,21 +2428,21 @@ fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remp
 }
 
 /// LES LIGNES DE REMUNERATION QU'UN BULLETIN IMPRIME, rattachees : chacune prend ce qu'elle paie dans l'unite de sa
-/// rubrique, que le catalogue de la compagnie (`racine`) dit a la fin de la periode du bulletin
-/// (`PaiementDeLigne::imprime`). `Ok(Err(raison))` : une ligne ne se lit pas dans son unite (des cachets a virgule) ; la
-/// page se met de cote et le dit (regle 1).
-fn lignes_imprimees(b: &BulletinLu, racine: &Path) -> R<Result<Vec<engagement::importe::LigneImprimee>, String>> {
+/// rubrique, que le catalogue de la compagnie (`catalogues`, dont le refus ne ferme que la ligne qui le lit) dit a la fin
+/// de la periode du bulletin (`PaiementDeLigne::imprime`). `Ok(Err(raison))` : une ligne ne se lit pas dans son unite
+/// (des cachets a virgule) ; la page se met de cote et le dit (regle 1).
+fn lignes_imprimees(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Result<Vec<engagement::importe::LigneImprimee>, String>> {
     use engagement::importe::LigneImprimee;
     use engagement::ligne::PaiementDeLigne;
     let mut out = Vec::new();
     for l in &b.lignes {
         let paiement = match (&l.rubrique, l.quantite, l.taux) {
-            (Some(code), Some(q), Some(t)) => match PaiementDeLigne::imprime(droit::catalogue::rubrique(racine, code, &b.periode.fin())?.unite, q, t) {
+            (Some(code), Some(q), Some(t)) => match PaiementDeLigne::imprime(catalogues.clone()?.rubrique(code, &b.periode.fin())?.unite, q, t) {
                 Ok(p) => Some(p),
                 Err(e) => return Ok(Err(format!("la ligne « {} » ne se lit pas : {}", l.libelle, e))),
             },
             // Une ligne a l'heure qui n'imprime que ses heures (« (3 h) ») : ses heures sont sa quantite.
-            (Some(code), None, Some(t)) => match (droit::catalogue::rubrique(racine, code, &b.periode.fin())?.unite, l.heures_imprimees) {
+            (Some(code), None, Some(t)) => match (catalogues.clone()?.rubrique(code, &b.periode.fin())?.unite, l.heures_imprimees) {
                 (droit::catalogue::Unite::Heure, Some(h)) => Some(PaiementDeLigne::Heures(h, t.grandeur())),
                 _ => None,
             },
@@ -2781,7 +2782,7 @@ pub(crate) fn contrat_du_certificat(c: &import::certificat_lu::Certificat, statu
 /// Les compteurs de chaque bulletin lu (`bulletin_lu::compteurs`), confrontes a ses cumuls avec ses freres : les autres
 /// bulletins du meme salarie, du meme logiciel, dont la periode finit le meme mois (un meme bulletin lu deux fois, meme
 /// numero et memes dates, n'en est pas un).
-fn compter(lus: &mut [Lu], racine: &Path) {
+fn compter(lus: &mut [Lu], catalogues: R<&Catalogues>) {
     let comptes: Vec<R<Compteurs>> = lus
         .iter()
         .map(|l| {
@@ -2791,7 +2792,7 @@ fn compter(lus: &mut [Lu], racine: &Path) {
                 .filter(|s| (&s.b.numero, s.b.periode) != (&l.b.numero, l.b.periode))
                 .map(|s| &s.b)
                 .collect();
-            bulletin_lu::compteurs(&l.b, &freres, racine)
+            bulletin_lu::compteurs(&l.b, &freres, catalogues.clone())
         })
         .collect();
     for (l, c) in lus.iter_mut().zip(comptes) {

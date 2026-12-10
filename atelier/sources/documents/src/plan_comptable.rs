@@ -634,16 +634,19 @@ pub fn origine(ctx: &Contexte) -> R<String> {
 
 /// Le plan livre, recouvert par `config/plan-comptable.json`.
 pub fn plan_comptable(ctx: &Contexte) -> R<Plan> {
-    let mut plan = plan_livre(ctx)?;
+    let mut plan = plan_livre()?;
     if let Some(p) = plan_propre(ctx)? {
         plan.recouvrir(p);
     }
     Ok(plan)
 }
 
-/// Le plan livre avec le logiciel (`plan-comptable-base.json`).
-fn plan_livre(ctx: &Contexte) -> R<Plan> {
-    socle::forme::lire_fichier(&ctx.code.join("plan-comptable-base.json"), "Le plan comptable livré ne se lit pas : le signaler au développeur.").map_err(|m| m.reclasser(Classe::Illisible))
+/// Le plan livre avec le logiciel (`plan-comptable-base.json`), rangé dans le programme.
+fn plan_livre() -> R<Plan> {
+    static CACHE: OnceLock<std::sync::Arc<Plan>> = OnceLock::new();
+    let livre = socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/plan-comptable-base.json"), "Le plan comptable livré ne se lit pas : le signaler au développeur.", Ok)
+        .map_err(|m| m.reclasser(Classe::Illisible))?;
+    Ok((*livre).clone())
 }
 
 /// LA SEULE LECTURE de `config/plan-comptable.json` ; absent, la compagnie ne change rien au plan livre.
@@ -818,7 +821,7 @@ fn libelle_de_la_retenue(ctx: &Contexte, cle: &RegleDeRubrique, r: &Retenue) -> 
     if let Some(l) = &r.libelle {
         return Ok(l.clone());
     }
-    Ok(match droit::catalogue::rubrique_du_code(&ctx.racine, cle.code(), &ctx.aujourdhui)? {
+    Ok(match ctx.lu.catalogues()?.rubrique_du_code(cle.code(), &ctx.aujourdhui)? {
         Some(rub) => rub.libelle,
         None => cle.to_string(),
     })
@@ -987,7 +990,7 @@ fn remise<T: SesComptes + PartialEq>(propre: Option<T>, livre: &T) -> Option<T> 
 /// LES COMPTES DE LA COMPAGNIE DIFFERENT-ILS DU PLAN LIVRE ? (« Remettre les comptes livrés » n'a sinon rien a faire.)
 /// Seuls les comptes comptent (`SesComptes`).
 pub fn comptes_changes(ctx: &Contexte) -> R<bool> {
-    let livre = plan_livre(ctx)?;
+    let livre = plan_livre()?;
     let plan = plan_comptable(ctx)?;
     Ok(!memes_comptes(&plan.brut, &livre.brut)
         || !memes_comptes(&plan.net, &livre.net)
@@ -1005,7 +1008,7 @@ pub fn comptes_changes(ctx: &Contexte) -> R<bool> {
 /// les seuls comptes qui different du plan livre, `propre_de`), ou rien quand rien ne change. Un compte vide d'une ligne
 /// qui le porte, un compte sur une ligne qui ne le porte pas, une ligne que le plan n'a pas : refus, rien n'est ecrit.
 pub fn plan_saisi(ctx: &Contexte, saisis: &ComptesSaisis) -> R<Option<PlanDeLaCompagnie>> {
-    let livre = plan_livre(ctx)?;
+    let livre = plan_livre()?;
     let propre = plan_propre(ctx)?;
     let mut plan = plan_comptable(ctx)?;
     let mut organismes: Vec<(NumeroDeCompte, NumeroDeCompte)> = Vec::new();
@@ -1099,7 +1102,7 @@ pub fn plan_livre_remis(ctx: &Contexte) -> R<Option<PlanDeLaCompagnie>> {
     if !comptes_changes(ctx)? {
         return Ok(None);
     }
-    let livre = plan_livre(ctx)?;
+    let livre = plan_livre()?;
     p.brut = remise(p.brut, &livre.brut);
     p.frais = remise(p.frais, &livre.frais);
     p.avantages_en_nature = remise(p.avantages_en_nature, &livre.avantages_en_nature);

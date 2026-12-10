@@ -1,5 +1,5 @@
 //! CE QUE LA VEILLE DE LA FENETRE DIT A LA PAGE : son etat (`EtatDeLaVeille`), tel que le bandeau le dessine
-//! (`js/veille.js`) et que l'etat garde le rend au demarrage (`etat_garde::ACote`), et les phrases du bandeau
+//! (`js/veille.js`), et les phrases du bandeau
 //! (`DitDuBandeau`). La veille qui tourne (ses tours, sa boucle) : `interface::veille`.
 
 use serde::{Deserialize, Serialize};

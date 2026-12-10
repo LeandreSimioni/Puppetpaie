@@ -61,7 +61,7 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
 
 ## Où le moteur s'en sert
 
-- `logiciel/donnees/baremes/2025.json` et `2026.json`, `risques_atmp` : les cinq codes (92.3AD, 92.1CC, 91.3EA, 92.7CC,
+- `logiciel/donnees/bareme.json` (2025 et 2026), `risques_atmp` : les cinq codes (92.3AD, 92.1CC, 91.3EA, 92.7CC,
   999ZZ), leur libellé tel que l'annexe 1 l'écrit, leur taux, leur « TC » et leur groupe de l'annexe 3 ; `_source` cite ce
   dossier.
 - `droit::bareme::risques_atmp`, `droit::bareme::taux_de_l_arrete` : la lecture de cette table ; le taux d'un risque TC

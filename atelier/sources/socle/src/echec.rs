@@ -39,6 +39,12 @@ classes! {
     TauxAtmpAbsent,
     /// L'effectif d'une annee manque : celui que l'Urssaf a calcule, ou la date de la premiere embauche.
     EffectifAbsent,
+    /// Le bareme livre n'a pas encore la valeur qu'un calcul lit ce jour-la (`droit::contexte::SansValeur`) : la mise a
+    /// jour qui l'apporte la donne.
+    BaremeSansValeur,
+    /// Le chapitre d'une validation de l'ancienne forme n'a pas encore sa page : la marche qui suit la mise a jour
+    /// (`engagement::etats::apres_une_mise_a_jour`) l'ecrit.
+    ChapitreARecalculer,
     /// Une valeur ne se lit pas : la date, le nombre ou la donnee que la phrase dit illisible.
     Illisible,
     /// La demande est mal formee : un champ qu'elle ne connait pas, ou d'une autre forme.
@@ -140,8 +146,6 @@ classes! {
     DossierNonVide,
     /// Un engagement est en saisie.
     EngagementEnSaisie,
-    /// Le recalcul d'un mois est refuse.
-    RecalculRefuse,
     /// Le logiciel s'est arrete sur la route : un defaut, a signaler.
     DefautDuLogiciel,
     /// Le nom n'est celui d'aucune route.
@@ -232,7 +236,15 @@ impl Echec {
     /// illisible, un calcul impossible) ? Une route qui lit rend le premier a sa place, dans sa reponse, et laisse
     /// remonter la seconde : regarder n'est jamais refuse, une panne ne se deguise pas en manque.
     pub fn dit_un_manque(&self) -> bool {
-        matches!(self.classe, None | Some(Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee))
+        matches!(self.classe, None | Some(Classe::Refuse | Classe::Manque | Classe::TauxAtmpAbsent | Classe::EffectifAbsent | Classe::SaisieIncomplete | Classe::CaseExigee | Classe::BaremeSansValeur | Classe::ChapitreARecalculer))
+    }
+
+    /// CE REFUS S'ECRIT-IL A LA PLACE DE LA PAGE D'UN CHAPITRE (`engagement::paies::RefusDuChapitre`) ? Une case que la
+    /// compagnie n'a pas dite (`manque_une_case`), ou une valeur que le bareme livre n'a pas encore ce jour-la : la
+    /// compagnie ou la mise a jour la donne, et le chapitre se recalcule alors. Le reste (un refus sans classe, une panne)
+    /// remonte.
+    pub fn refuse_un_chapitre(&self) -> bool {
+        self.manque_une_case() || matches!(self.classe, Some(Classe::BaremeSansValeur | Classe::ChapitreARecalculer))
     }
 
     /// LE DISQUE A-T-IL REFUSE UN FICHIER (ne pas l'ouvrir, ne pas le lire : `fichiers::panne`, `du_disque`) ? Une panne,
@@ -502,8 +514,10 @@ impl std::fmt::Debug for APart {
 
 /// CE QUE LE SOCLE MET A PART D'UN REFUS : le chemin d'un fichier, le fichier livre ou de la compagnie qu'il vise
 /// (relatif a sa racine : un nom, un chemin, un dossier), la cle d'une donnee, ce qui a ete lu ou ce que le systeme a
-/// dit. Ce qui n'est pas dit ne s'ecrit pas.
-#[derive(Debug, Default, Clone, serde::Serialize)]
+/// dit. Ce qui n'est pas dit ne s'ecrit pas. Il se relit avec le refus d'un chapitre qui le garde
+/// (`engagement::paies::RefusDuChapitre`).
+#[derive(Debug, Default, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Lieu {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub chemin: Option<String>,

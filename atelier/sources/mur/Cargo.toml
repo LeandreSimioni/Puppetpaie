@@ -1,0 +1,16 @@
+[lints]
+workspace = true
+
+[package]
+name = "mur"
+version = "0.1.0"
+edition = "2021"
+description = "Le mur du moteur de PuppetPaie : le dossier de la compagnie et le monde (fichiers, horloge), lus et ecrits a un seul endroit ; le calcul, en dessous, ne le prend pas et recoit ses variables typees."
+license = "EUPL-1.2"
+publish = false
+
+[dependencies]
+socle = { path = "../socle" }
+droit = { path = "../droit" }
+engagement = { path = "../engagement" }
+serde = { workspace = true }
