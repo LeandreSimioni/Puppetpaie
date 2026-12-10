@@ -121,9 +121,10 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
     let journal = envois::journal::lu(&ctx.racine)?;
     let lignes = journal.lignes.clone();
     let compagnie = &variables_de_la_compagnie(&ctx.lu);
-    // CE QUI ATTEND, la seule decision le dit (`EtatDesPapiers::demandes`) ; un contrat qui ne se lit pas se dit ici.
+    // CE QUI ATTEND, la seule decision le dit (`EtatDesPapiers::demandes`) ; un contrat qui ne se lit pas se dit dans les
+    // incidents, que la boite montre dans ses avertissements.
     let (attendent, illisibles) = crate::etapes::papiers_qui_attendent(ctx, compagnie, &journal.departs)?;
-    r.illisibles = illisibles;
+    r.incidents.extend(illisibles);
     let attendues = etats::signatures_attendues(|c| ctx.salaries.get(c).map(|f| &f.champs), &lignes, &attendent, mois);
     r.attendues = attendues.len();
     if attendues.is_empty() {

@@ -1712,8 +1712,12 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     };
     let ent = documents::avenant::ent_du_mois(&ctx_j, premier.mois);
     let ecrire = || -> R<()> {
-        if premier.est_avenant() {
-            let numero_av = premier.avenant.ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} sans numero d'avenant", nom)))?;
+        let numero_av = match premier.piece() {
+            envois::journal::PieceDuContrat::Contrat => None,
+            envois::journal::PieceDuContrat::Avenant(n) => Some(n),
+            envois::journal::PieceDuContrat::AvenantSansNumero => return Err(erreur(Classe::Illisible, format!("journal : {} sans numero d'avenant", nom))),
+        };
+        if let Some(numero_av) = numero_av {
             // Le contrat qu'il modifie : parti avant lui, avec son modele fige ; ou signe hors du logiciel (`ailleurs`),
             // date de son premier jour, avec le modele que son engagement suit.
             let (date_contrat, modele) = if premier.ailleurs {

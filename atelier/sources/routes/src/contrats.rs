@@ -69,7 +69,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Relever la boîte liée, puis montrer les contrats du mois et leur signature.",
         charge: &ChargeApercuSignature::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "titre, titre_en_attente ; les départs ouverts, gestes, chacun un geste (route, charge, libellé, rang, les cases contrats et avenants : la part de chaque contrat coché, et valeurs, ce qui part si l'on n'en décoche aucun : tous ceux à envoyer, ou ceux des salariés de la charge ; demande du mot de passe), le principal par son rang (envoyer à la signature quand la boîte et la signature de l'employeur sont posées, imprimer sinon), aucun sans contrat à envoyer ; a_envoyer (ceux qui se cochent) et en_attente (ceux qui attendent leur signature ; un papier parti pas signé et à refaire est dans les deux) : son état, part (ce qu'il ajoute à la charge d'un départ, coché), coche (coché à l'ouverture), question (à envoyer, un papier imprimé qui se refait : la question, s'il a été signé, et ses deux gestes, oui par contrat-recu, non par le départ de ce seul papier ; il ne se coche pas et n'ouvre pas les départs), voir (à envoyer : le geste papier-apercu, route, charge et libellé, qui rend le PDF de son avenant, quand il part en avenant, sinon du contrat, tel qu'il partirait), voir_parti (en attente : le papier parti, piece-partie), courriel (à envoyer, la boîte posée et le courriel du salarié manquant : le geste poser-courriel, sa charge et sa case email), et ses gestes recu et relancer, route, libellé, charge et demande du mot de passe ; boite_liee, demande (du mot de passe, avant l'envoi), signature (l'encart de la signature d'un clic, ou, sans signature de l'employeur posée, pourquoi rien ne part et où la poser ; relancer est alors absent), signature_en_attente (l'encart de la boîte des contrats en attente, seulement quand relancer y manque faute de signature de l'employeur), rien_a_envoyer, rien_en_attente ; releve (la boîte liée : le relevé fait à l'ouverture, attendues, recues, incidents (la boîte, le transport), illisibles (les contrats dont ce qui attend ne se lit pas : chacun se dit sur sa ligne), resume ; les signatures arrivées sont dans l'état des contrats, leur phrase en tête des phrases, les incidents dans avertissements) ; n_attend_plus (un avenant parti qui n'est plus à signer, l'engagement revenu à ce qui est signé : une phrase chacun)",
+        rend: "titre, titre_en_attente ; les départs ouverts, gestes, chacun un geste (route, charge, libellé, rang, les cases contrats et avenants : la part de chaque contrat coché, et valeurs, ce qui part si l'on n'en décoche aucun : tous ceux à envoyer, ou ceux des salariés de la charge ; demande du mot de passe), le principal par son rang (envoyer à la signature quand la boîte et la signature de l'employeur sont posées, imprimer sinon), aucun sans contrat à envoyer ; a_envoyer (ceux qui se cochent) et en_attente (ceux qui attendent leur signature ; un papier parti pas signé et à refaire est dans les deux) : son état, part (ce qu'il ajoute à la charge d'un départ, coché), coche (coché à l'ouverture), question (à envoyer, un papier imprimé qui se refait : la question, s'il a été signé, et ses deux gestes, oui par contrat-recu, non par le départ de ce seul papier ; il ne se coche pas et n'ouvre pas les départs), voir (à envoyer : le geste papier-apercu, route, charge et libellé, qui rend le PDF de son avenant, quand il part en avenant, sinon du contrat, tel qu'il partirait), voir_parti (en attente : le papier parti, piece-partie), courriel (à envoyer, la boîte posée et le courriel du salarié manquant : le geste poser-courriel, sa charge et sa case email), et ses gestes recu et relancer, route, libellé, charge et demande du mot de passe ; boite_liee, demande (du mot de passe, avant l'envoi), signature (l'encart de la signature d'un clic, ou, sans signature de l'employeur posée, pourquoi rien ne part et où la poser ; relancer est alors absent), signature_en_attente (l'encart de la boîte des contrats en attente, seulement quand relancer y manque faute de signature de l'employeur), rien_a_envoyer, rien_en_attente ; releve (la boîte liée : le relevé fait à l'ouverture, attendues, recues, incidents (la boîte, le transport, un contrat dont ce qui attend ne se lit pas), resume ; les signatures arrivées sont dans l'état des contrats, leur phrase en tête des phrases, les incidents dans avertissements) ; n_attend_plus (un avenant parti qui n'est plus à signer, l'engagement revenu à ce qui est signé : une phrase chacun)",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -1077,7 +1077,7 @@ fn ecarter(c: ChargeSignature, etats: &[ContratASigner], rate: Option<&str>) -> 
         return Ok((c, ecartes, phrases));
     }
     let ecarte = |salarie: &IdSalarie, debut: Jour, numero: Option<&NumeroContrat>| ecartes.iter().any(|e| e.salarie == *salarie && e.debut == debut && numero.is_none_or(|n| e.numero.as_ref() == Some(n)));
-    if !etats.iter().any(|x| c.vise(x) && !ecarte(&x.salarie, x.contrat.debut(), x.numero.as_ref())) {
+    if !etats.iter().any(|x| x.a_envoyer && c.vise(x) && !ecarte(&x.salarie, x.contrat.debut(), x.numero.as_ref())) {
         return Err(refus(format!("{} Rien n'est parti.", phrases.join(" "))));
     }
     let c = ChargeSignature {
@@ -1148,16 +1148,20 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let mut etats_des_contrats = signature_apercu(ctx, compagnie, c.mois, None)?.contrats;
     let demande_du_mot_de_passe = c.demande(ctx)?;
     let mut preuve = Preuve::du_mot_de_passe(motdepasse);
+    // Ce qui ne se refait pas encore ne part pas ; le reste part. La question du papier imprime sans reponse d'abord,
+    // avant le releve, qui ecrit : un geste qui refuse n'ecrit rien.
+    let (mut c, mut ecartes, mut pas_partis) = ecarter(c, &etats_des_contrats, None)?;
     // Un papier parti par courriel qui se refait : la boite se releve, apres le mot de passe (le releve renvoie le
-    // contresigne : il ne se fait pas sur un mot de passe faux).
-    let mut rate = None;
+    // contresigne : il ne se fait pas sur un mot de passe faux) ; s'il rate, ce papier ne part pas.
     if etats_des_contrats.iter().any(|x| se_releve_avant(&c, x)) && crate::ouverture::boite_liee(ctx)? {
         preuve = Preuve { donnee: Some(verifier_preuve(ctx, Some(&preuve), &demande_du_mot_de_passe)?), ..Preuve::default() };
+        let rate;
         (etats_des_contrats, rate) = releve_avant_de_refaire(ctx, compagnie, &c, std::mem::take(&mut etats_des_contrats))?;
+        let (reste, e, p) = ecarter(c, &etats_des_contrats, rate.as_deref())?;
+        c = reste;
+        ecartes.extend(e);
+        pas_partis.extend(p);
     }
-    // Ce qui ne se refait pas encore (la question du papier imprime sans reponse, le releve rate) ne part pas ; le reste
-    // part.
-    let (c, ecartes, pas_partis) = ecarter(c, &etats_des_contrats, rate.as_deref())?;
     let avenants = c.avenants();
     let des_contrats = avenants.is_empty() || c.contrats_choisis();
     // Un avenant sans objet ou une date d'effet illisible refuse le tout, avant que rien ne parte.
@@ -1192,7 +1196,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         .contrats
         .iter()
         .filter(|x| x.relance == Some(true))
-        .map(|x| if x.est_avenant() { format!("{} au {}", avenant_dit(x.avenant), contrat_dit(x.numero.as_ref())) } else { contrat_dit(x.numero.as_ref()) })
+        .map(|x| if x.piece() != journal::PieceDuContrat::Contrat { format!("{} au {}", avenant_dit(x.avenant), contrat_dit(x.numero.as_ref())) } else { contrat_dit(x.numero.as_ref()) })
         .collect();
     let s = if n_contrats + n_avenants > 1 { "s" } else { "" };
     let fait = if !rappels.is_empty() && rappels.len() == r.contrats.len() {
@@ -1771,17 +1775,18 @@ struct AvenantLu {
 }
 
 /// LES AVENANTS DEJA PARTIS ET CE QUE LA BOITE EN DIT : signe, la ligne du journal le dit (`Papier::signe`, celui de son
-/// numero) ; pas signe, il attend s'il est le papier qui attend (`EtatDesPapiers::attend`), sinon il n'est plus a signer.
+/// numero) ; pas signe, il n'est plus a signer quand la decision le dit (`EtatDesPapiers::n_attend_plus`), sinon il
+/// n'est pas encore revenu signe.
 fn avenants_dits(deja: Vec<AvenantParti>, papiers: &[engagement::departs::Papier], etat: &engagement::etats::EtatDesPapiers) -> Vec<AvenantDit> {
     deja.into_iter()
         .map(|a| {
             let siens = || papiers.iter().filter(|p| p.avenant.is_some() && p.avenant == a.numero);
             let signe = siens().filter_map(|p| p.signe).next_back();
-            let attend = etat.attend.as_ref().is_some_and(|p| p.avenant.is_some() && p.avenant == a.numero);
+            let plus = etat.n_attend_plus.as_ref().is_some_and(|p| p.avenant.is_some() && p.avenant == a.numero);
             let dit = match signe {
                 Some(s) => format!("signé le {}", s.dit()),
-                None if attend => "pas encore revenu signé".to_string(),
-                None => "plus à signer".to_string(),
+                None if plus => "plus à signer".to_string(),
+                None => "pas encore revenu signé".to_string(),
             };
             let phrase = socle::phrase!("{} envoyé le {} — {}", majuscule(&avenant_dit(a.numero)), a.quand.dit(), dit);
             AvenantDit { parti: a, phrase }
@@ -1952,7 +1957,7 @@ fn avenant_compare_a(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     let depuis = match depuis {
         Some(n) => n,
         None => match papiers.signe.as_ref() {
-            Some(d) => engagement::etats::version_dite(&siens, d)?,
+            Some(d) => engagement::etats::version_dite(&siens, d).ok_or_else(|| engagement::etats::papier_sans_version(&siens))?,
             None => {
                 return Err(refus(format!(
                     "Le contrat n° {} n'est pas signé : il ne se modifie pas par un avenant, il se refait (« Envoyer à la signature… »). Rien n'est écrit.",
@@ -2086,7 +2091,7 @@ fn avenant_d_un_contrat_signe_ailleurs(ctx: &Contexte, compagnie: &VariablesDeLa
     // premier mois (ses termes dates depuis sont les avenants).
     let papiers = engagement::etats::etat_des_papiers(ctx, compagnie, &v, &departs)?;
     let convenue = match papiers.signe.as_ref() {
-        Some(d) => saisie_de(engagement::etats::version_du_papier(&v, engagement::etats::version_dite(&v, d)?)?.saisie())?,
+        Some(d) => saisie_de(engagement::etats::version_du_papier(&v, engagement::etats::version_dite(&v, d).ok_or_else(|| engagement::etats::papier_sans_version(&v))?)?.saisie())?,
         None => engagement::stock::Saisie { avenants: Vec::new(), ..presente.clone() },
     };
     let nat = p.engagement.nat()?;

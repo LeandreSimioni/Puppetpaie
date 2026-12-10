@@ -210,6 +210,7 @@ impl Tenu {
         let illisible = |quoi: &str| abime_a(p, n, quoi);
         match e {
             Enregistrement { id: Some(id), ligne: Some(ligne), a: None, retour: None, nature_retour: None, publication: None, complete: None } => {
+                let ligne = ligne.lue();
                 if self.index.contains_key(&id) {
                     // Le meme envoi (son `id` est l'empreinte du texte qu'il a note), lu dans deux journaux reunis, ne compte
                     // qu'une fois ; ce qui lui est revenu sur chaque poste s'est range a la suite.

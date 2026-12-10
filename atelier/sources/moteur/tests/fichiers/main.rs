@@ -22,7 +22,6 @@ mod coffre;
 mod sources;
 mod essai;
 mod garde_reseau;
-mod installations;
 mod mise_a_jour;
 mod restauration;
 mod sauvegarde;

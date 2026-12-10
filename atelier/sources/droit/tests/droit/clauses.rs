@@ -650,4 +650,8 @@ fn l_avenant_s_ecrit_15_jours_ouvres_apres_l_accord() {
         let e = droit::echeances::avenant_ecrit(&j("2026-12-01"), true, Some(idcc), None).unwrap().expect("la convention fixe le délai");
         assert_eq!(e.jour(), j("2026-12-22"), "{}", e.source);
     }
+    // Un CDD : la 3090 ne fixe le délai que pour un contrat à durée indéterminée ; la 1285, pour tout contrat.
+    assert!(droit::echeances::avenant_ecrit(&j("2026-12-01"), false, Some(&droit::fiche::IDCC_3090), None).unwrap().is_none());
+    let e = droit::echeances::avenant_ecrit(&j("2026-12-01"), false, Some(&c::IDCC_CCNEAC), None).unwrap().expect("la 1285 fixe le délai d'un CDD");
+    assert_eq!(e.jour(), j("2026-12-22"), "{}", e.source);
 }

@@ -1012,8 +1012,9 @@ pub(crate) fn papiers_qui_attendent(ctx: &Contexte, compagnie: &engagement::vari
     let mut out = envois::etats::PapiersQuiAttendent::new();
     let mut incidents = Vec::new();
     for (cle, numero) in departs.engagements() {
-        // Un contrat dont aucun papier ne peut attendre n'a rien a relever : sa decision ne se calcule pas.
-        if engagement::etats::papier_qui_peut_attendre(departs.papiers(cle, numero)).is_none() {
+        // Un contrat dont aucun papier ne peut attendre n'a rien a relever : sa decision ne se calcule pas. Signe hors du
+        // logiciel ou non, c'est elle qui le lit ; ici, seuls les papiers partis comptent.
+        if engagement::etats::papier_qui_peut_attendre(departs.papiers(cle, numero), false).is_none() {
             continue;
         }
         let etat = socle::echec::ou_son_refus(engagement::etats::valide_du_contrat(ctx, cle, numero).and_then(|v| v.map(|v| engagement::etats::etat_des_papiers(ctx, compagnie, &v, departs)).transpose()))?;
@@ -2043,7 +2044,7 @@ impl<'a> Moteur<'a> {
                 // L'ACCORD DES PARTIES sur ce que l'avenant fait signer : la seule decision le date
                 // (`engagement::etats::AFaire::Avenant`, `accord`).
                 let accord = match papier.map(|p| &p.a_faire) {
-                    Some(engagement::etats::AFaire::Avenant { accord: Some(a), .. }) => Some(a.jour_de_paris()),
+                    Some(engagement::etats::AFaire::Avenant { accord, .. }) => Some(accord.jour_de_paris()),
                     _ => None,
                 };
                 let avenant = match accord {
