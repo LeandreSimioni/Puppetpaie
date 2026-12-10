@@ -500,8 +500,8 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .aide-case { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; font-size: 12px;
   background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
 .aide-case[hidden] { display: none; }
-/* Le montant posé tombe sous la colonne du montant, la cinquième des colonnes fixes. */
-.ligne-posee { grid-column: 1 / 6; display: flex; justify-content: space-between; gap: 14px; font-size: 13px;
+/* Le montant posé tombe sous la colonne du montant, la cinquième des colonnes fixes (après la poignée). */
+.ligne-posee { grid-column: 2 / 7; display: flex; justify-content: space-between; gap: 14px; font-size: 13px;
   color: var(--discret); padding: 2px 0 4px 8px; }
 .detail-contrat .retirer-jour { border: 0; background: transparent; color: var(--erreur); font-size: 16px; padding: 0;
   cursor: pointer; justify-self: end; }
@@ -1758,3 +1758,14 @@ body.fictive button.envoi::after { content: " — simulé"; }
   .convention .c-gauche { position: static; max-height: none; }
   .convention .c-plan { max-height: 40vh; }
 }
+
+/* LA POIGNÉE D'UNE LIGNE DE PAIE (js/carte.js, `brancherLesPoignees`) : six points, deux de large sur trois de haut,
+   devant la rubrique ; elle se glisse dans une autre carte (copie) ou dans la sienne (déplacement). Le filet dit où la
+   ligne tombera ; une ligne copiée (Ctrl+C) s'éclaire un instant. */
+.poignee { align-self: center; width: 8px; height: 12px; cursor: grab; opacity: .55;
+  background-image: radial-gradient(circle, var(--discret) 1.1px, transparent 1.4px); background-size: 4px 4px; }
+.poignee:hover, .poignee:focus-visible { opacity: 1; }
+.poignee:active { cursor: grabbing; }
+.ligne-paie.lacher-avant { box-shadow: 0 -2px 0 var(--action); }
+.ligne-paie.lacher-apres { box-shadow: 0 2px 0 var(--action); }
+.ligne-paie.copiee { background: var(--succes-fond); transition: background .3s; }

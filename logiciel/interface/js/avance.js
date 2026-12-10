@@ -758,6 +758,9 @@ function titreDeCase(t, porte = "") {
   return `<span${survol}>${echapper(t.titre || "")}</span>${t.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}${porte}`;
 }
 
+/** Ce que dit la poignée d'une ligne, au survol. */
+const POIGNEE_DIT = "Glisser pour copier la ligne dans une autre carte, ou la déplacer ; ou Ctrl+C, puis Ctrl+V dans l'autre carte";
+
 /** La largeur d'une colonne, par sa forme : une liste où l'on choisit et un texte s'élargissent, un nombre reste court. */
 const LARGEUR_DE_COLONNE = {
   choix_rendu: "minmax(8rem, 1.4fr)", choix: "minmax(8rem, 1.4fr)", texte: "minmax(8rem, 2fr)",
@@ -902,7 +905,8 @@ function brancherLesEtoiles(bloc) {
  *  jours (la case des jours). `o.bulles` : ce qu'une route dit d'une rubrique (`bulleDeLaLigne`), sous son code ;
  *  `o.aides` : ce qu'une ligne dit d'elle-même (`aides_de_ligne` de sa paie : son rang, son aide). Une ligne qui a l'une
  *  ou l'autre porte un « i » au bout, qui ouvre sa bulle sous elle (`o.ouvertes` : les rangs des lignes dont la bulle
- *  est ouverte). */
+ *  est ouverte). `o.poignees` : chaque ligne porte devant elle sa poignée (six points), qui la fait glisser ou la copie
+ *  (`js/carte.js`, `brancherLesPoignees`). */
 function lignesDePaie(lignes, choixDe, o) {
   const rendues = o.rendues || [];
   const colonnes = colonnesDesLignes(lignes, o.choix);
@@ -916,8 +920,9 @@ function lignesDePaie(lignes, choixDe, o) {
   };
   const bulleDe = (l, i) => (fondementDe(l) || conventionDe(l) || aideDe(i) ? { fondement: fondementDe(l), convention: conventionDe(l), aide: aideDe(i) } : null);
   const avecBulles = lignes.some(bulleDe);
-  const gabarit = colonnes.map((c) => LARGEUR_DE_COLONNE[c.forme] || "minmax(6rem, 1fr)").concat("2rem", avecBulles ? ["1.5rem"] : []).join(" ");
-  const tete = `<div class="ligne-paie tete">${colonnes.map((c) => `<span>${titreDeCase(c)}</span>`).join("")}<span></span>${avecBulles ? "<span></span>" : ""}</div>`;
+  const poignee = o.poignees ? ["0.9rem"] : [];
+  const gabarit = poignee.concat(colonnes.map((c) => LARGEUR_DE_COLONNE[c.forme] || "minmax(6rem, 1fr)"), "2rem", avecBulles ? ["1.5rem"] : []).join(" ");
+  const tete = `<div class="ligne-paie tete">${o.poignees ? "<span></span>" : ""}${colonnes.map((c) => `<span>${titreDeCase(c)}</span>`).join("")}<span></span>${avecBulles ? "<span></span>" : ""}</div>`;
   return `<div class="lignes-paie" style="--colonnes: ${gabarit}">${lignes.length ? tete : ""}${lignes.map((l, i) => {
     const r = rubriqueDe(l.rubrique);
     const cles = clesDeLaLigne(r, o.choix);
@@ -1026,6 +1031,7 @@ function lignesDePaie(lignes, choixDe, o) {
         bulle.convention ? ` aria-label="${echapper(bulle.convention.etiquette)}"` : ""}>i</button>`
       : "<span></span>";
     return `<div class="ligne-paie" data-ligne="${i}" data-valeur="${echapper(JSON.stringify(l))}">
+      ${o.poignees ? `<span class="poignee" draggable="true" tabindex="0" title="${echapper(POIGNEE_DIT)}" aria-label="${echapper(POIGNEE_DIT)}"></span>` : ""}
       ${rangee}
       <button type="button" class="lien retirer-ligne" title="retirer cette ligne" aria-label="retirer cette ligne">&times;</button>
       ${porte}

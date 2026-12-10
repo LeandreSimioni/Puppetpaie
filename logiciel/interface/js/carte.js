@@ -198,7 +198,7 @@ function caseDeLaCarte(div, d, choix) {
     const dite = ceQueDitLaRoute(div);
     const ajout = dite && dite.ajouter_une_ligne;
     return `<div class="case case-lignes" data-cle="${d.cle}">
-      ${lignesDePaie(v || [], lignesChoixDe(div), { choix: choixDesLignes(div, v || []), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
+      ${lignesDePaie(v || [], lignesChoixDe(div), { poignees: true, choix: choixDesLignes(div, v || []), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
         bulles: bullesDeLaCarte(div), aides: div._paie && div._paie.aides_de_ligne ? div._paie.aides_de_ligne : [],
         ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
         parJour: joursOuverts(div) })}
@@ -373,6 +373,7 @@ function dessinerLaCarte(div) {
       changer(div, [{ case: bloc.dataset.cle, valeur: lignes }]);
     };
   });
+  brancherLesPoignees(div);
   // La croix d'un jour sous « par jour » : le jour quitte sa ligne, avec sa quantité et son lieu, et les lignes partent à
   // la route (`LignePaie::jours_tenus`).
   div.querySelectorAll(".retirer-jour").forEach((b) => {
@@ -1173,3 +1174,110 @@ async function poserContratsEnCours(mois) {
     cible.appendChild(div);
   });
 }
+
+/* ------------------------------------------------ copier ou déplacer une ligne (ticket #875) */
+
+/* LA POIGNÉE D'UNE LIGNE (`lignesDePaie`, `poignees`) : glissée dans une autre carte, la ligne s'y ajoute telle quelle,
+ * ses jours et ses lieux compris ; glissée dans sa carte, elle y change de place. Ctrl+C sur la poignée la retient, et
+ * Ctrl+V la pose au bout de la carte où l'on a cliqué depuis. La carte d'arrivée l'écrit comme « + une ligne » : par
+ * son geste (`changer`), dans son seul engagement. */
+
+/** Le type des données d'une ligne qu'on glisse. */
+const LIGNE_GLISSEE = "application/x-puppetpaie-ligne";
+/** La ligne retenue par Ctrl+C, telle que sa carte la lit ; `null` : aucune. */
+let LIGNE_COPIEE = null;
+/** La ligne qu'on glisse : son bloc et son rang (le type des données ne se lit qu'au lâcher). */
+let LIGNE_PORTEE = null;
+/** La dernière carte où l'on a cliqué : Ctrl+V y pose la ligne retenue. */
+let CARTE_CLIQUEE = null;
+
+/** Le rang où une ligne lâchée en `y` (sur l'écran) s'insère dans le bloc : avant la première ligne dont le milieu est
+ *  plus bas. */
+function rangDuLacher(bloc, y) {
+  const rangees = [...bloc.querySelectorAll(".ligne-paie[data-ligne]")];
+  const k = rangees.findIndex((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+  return k < 0 ? rangees.length : k;
+}
+
+/** La marque du lâcher : un filet au-dessus de la ligne de rang `rang`, ou sous la dernière. */
+function marquerLeLacher(bloc, rang) {
+  document.querySelectorAll(".lacher-avant, .lacher-apres").forEach((x) => x.classList.remove("lacher-avant", "lacher-apres"));
+  if (rang == null) return;
+  const rangees = bloc.querySelectorAll(".ligne-paie[data-ligne]");
+  if (rang < rangees.length) rangees[rang].classList.add("lacher-avant");
+  else if (rangees.length) rangees[rangees.length - 1].classList.add("lacher-apres");
+}
+
+/** Pose la ligne `ligne` dans la carte `div`, au rang `rang` (au bout sans lui) ; venue de sa propre carte (`depuis`, son
+ *  rang), elle y change de place. */
+function poserLaLigne(div, ligne, rang, depuis = null) {
+  if (carteFermee(div)) return;
+  const bloc = div.querySelector(".case-lignes");
+  if (!bloc) return;
+  const lignes = lireLesLignes(bloc);
+  let a = rang == null ? lignes.length : rang;
+  if (depuis != null) {
+    lignes.splice(depuis, 1);
+    if (a > depuis) a -= 1;
+    if (a === depuis) return;
+    // Les bulles et « par jour » ouverts suivaient les rangs : la ligne déplacée les referme.
+    bullesOuvertes(div).clear();
+    joursOuverts(div).clear();
+  }
+  lignes.splice(a, 0, structuredClone(ligne));
+  changer(div, [{ case: bloc.dataset.cle, valeur: lignes }]);
+}
+
+/** Les poignées de la carte `div`, et son bloc de lignes qui reçoit une ligne lâchée. */
+function brancherLesPoignees(div) {
+  const bloc = div.querySelector(".case-lignes");
+  if (!bloc) return;
+  bloc.querySelectorAll(".poignee").forEach((p) => {
+    const rang = () => +p.closest(".ligne-paie").dataset.ligne;
+    p.ondragstart = (ev) => {
+      const ligne = lireLesLignes(bloc)[rang()];
+      LIGNE_PORTEE = { bloc, rang: rang() };
+      ev.dataTransfer.setData(LIGNE_GLISSEE, JSON.stringify(ligne));
+      ev.dataTransfer.effectAllowed = "copyMove";
+      ev.dataTransfer.setDragImage(p.closest(".ligne-paie"), 0, 0);
+    };
+    p.ondragend = () => { LIGNE_PORTEE = null; marquerLeLacher(bloc, null); };
+    p.onkeydown = (ev) => {
+      if (!(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== "c") return;
+      ev.preventDefault();
+      LIGNE_COPIEE = lireLesLignes(bloc)[rang()];
+      const rangee = p.closest(".ligne-paie");
+      rangee.classList.add("copiee");
+      setTimeout(() => rangee.classList.remove("copiee"), 600);
+    };
+  });
+  bloc.ondragover = (ev) => {
+    if (!ev.dataTransfer.types.includes(LIGNE_GLISSEE) || carteFermee(div)) return;
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = LIGNE_PORTEE && LIGNE_PORTEE.bloc === bloc ? "move" : "copy";
+    marquerLeLacher(bloc, rangDuLacher(bloc, ev.clientY));
+  };
+  bloc.ondragleave = (ev) => { if (!bloc.contains(ev.relatedTarget)) marquerLeLacher(bloc, null); };
+  bloc.ondrop = (ev) => {
+    const lue = ev.dataTransfer.getData(LIGNE_GLISSEE);
+    marquerLeLacher(bloc, null);
+    if (!lue || carteFermee(div)) return;
+    ev.preventDefault();
+    const depuis = LIGNE_PORTEE && LIGNE_PORTEE.bloc === bloc ? LIGNE_PORTEE.rang : null;
+    poserLaLigne(div, JSON.parse(lue), rangDuLacher(bloc, ev.clientY), depuis);
+  };
+}
+
+// La carte où l'on clique reçoit Ctrl+V ; une case où l'on tape garde son coller à elle.
+document.addEventListener("mousedown", (ev) => {
+  CARTE_CLIQUEE = ev.target.closest ? ev.target.closest(".engagement") : null;
+}, true);
+document.addEventListener("keydown", (ev) => {
+  if (!LIGNE_COPIEE || !(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== "v") return;
+  const ici = document.activeElement;
+  if (ici && (ici.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ici.tagName))) return;
+  const div = (ici && ici.closest && ici.closest(".engagement")) || CARTE_CLIQUEE;
+  if (!div || !div.isConnected) return;
+  ev.preventDefault();
+  poserLaLigne(div, LIGNE_COPIEE);
+});
