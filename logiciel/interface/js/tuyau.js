@@ -214,7 +214,8 @@ async function api(route, charge = {}) {
     const lu = await lireLeMois(mois);
     if (route in lu.lectures) return structuredClone(lireReponse(lu.lectures[route]));
   }
-  if (acteDe(route) && acteDe(route) !== "lit") { await attendreLeMoisFrais(); oublierLeMois(); }
+  // Un brouillon ne touche rien autour de lui : il n'attend pas le mois (`Acte::Brouillon`).
+  if (acteDe(route) && acteDe(route) !== "lit" && acteDe(route) !== "brouillon") { await attendreLeMoisFrais(); oublierLeMois(); }
   return appelerMoteur(route, charge);
 }
 

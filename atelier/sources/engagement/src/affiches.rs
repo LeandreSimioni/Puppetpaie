@@ -227,30 +227,39 @@ pub(crate) fn seule(data: &VueDuMois, i: usize) -> (VueDuMois, usize) {
 
 /// L'EMPREINTE DE LA SAISIE QUE LIT LA CARTE DE RANG `i` DE `data` (`seule`) : le mois, le taux du cachet du mois, et
 /// chacune de ses cartes, dans leur ordre, par son empreinte et sa place ; `cartes` : au rang de chaque carte de `data`,
-/// son empreinte. Une lecture de tout le mois prend celle de chaque carte une fois (`empreintes_des_cartes`), et non une
+/// son empreinte. Chaque carte prend la sienne une fois par geste (`empreintes_des_cartes`), et non une
 /// fois par carte qui la lit.
 #[cfg(feature = "ecran")]
 fn saisie_lue(data: &VueDuMois, i: usize, cartes: &EmpreintesDesCartes) -> Empreinte {
-    let lues: Vec<(&Empreinte, Option<crate::stock::PlaceEcrite>)> =
-        data.engagements.iter().enumerate().filter(|(j, c)| *j == i || c.est_validee()).map(|(j, c)| (cartes.de(j, c), c.place)).collect();
+    let lues: Vec<(Empreinte, Option<crate::stock::PlaceEcrite>)> =
+        data.engagements.iter().enumerate().filter(|(j, c)| *j == i || c.est_validee()).map(|(_, c)| (cartes.de(c), c.place)).collect();
     empreinte_de(&(data.mois, &data.taux_cachet, lues))
 }
 
-/// L'empreinte de chaque carte de `data` telle qu'une affiche la garde (`sans_place`), a son rang : elle nomme le fichier
-/// de son affiche (`chemin`) et entre dans les saisies qui la lisent (`saisie_lue`). Prise la premiere fois qu'on la lit.
+/// L'EMPREINTE DE CHAQUE CARTE telle qu'une affiche la garde (`sans_place`) : elle nomme le fichier de son affiche
+/// (`chemin`) et entre dans les saisies qui la lisent (`saisie_lue`). Prise une fois par geste pour une meme carte
+/// (`socle::forme::une_fois_par_geste`) : les lecteurs d'un geste (l'ecran, ce qui manque, l'affiche qui se refait)
+/// lisent les memes cartes. La carte est sa propre cle : une carte changee n'y est pas encore.
 #[cfg(feature = "ecran")]
-struct EmpreintesDesCartes(Vec<std::sync::OnceLock<Empreinte>>);
+#[derive(Default)]
+struct EmpreintesDesCartes(Mutex<Vec<(Carte, Empreinte)>>);
 
 #[cfg(feature = "ecran")]
 impl EmpreintesDesCartes {
-    fn de(&self, j: usize, carte: &Carte) -> &Empreinte {
-        self.0[j].get_or_init(|| empreinte_de(&sans_place(carte)))
+    fn de(&self, carte: &Carte) -> Empreinte {
+        let sans = sans_place(carte);
+        if let Some((_, e)) = socle::memoire::tenu(&self.0).iter().find(|(c, _)| *c == sans) {
+            return e.clone();
+        }
+        let e = empreinte_de(&sans);
+        socle::memoire::tenu(&self.0).push((sans, e.clone()));
+        e
     }
 }
 
 #[cfg(feature = "ecran")]
-fn empreintes_des_cartes(data: &VueDuMois) -> EmpreintesDesCartes {
-    EmpreintesDesCartes(data.engagements.iter().map(|_| std::sync::OnceLock::new()).collect())
+fn empreintes_des_cartes(ctx: &Contexte) -> R<Arc<EmpreintesDesCartes>> {
+    socle::forme::une_fois_par_geste(&ctx.racine, || Ok(EmpreintesDesCartes::default()))
 }
 
 /// L'etiquette de la carte `carte`, qui lit la saisie d'empreinte `saisie` (`saisie_lue`), sans ses notes.
@@ -396,14 +405,14 @@ fn paie_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois,
 /// (`se_juge`), qui n'y est pas posee. Rien ne se calcule ni ne s'ecrit.
 #[cfg(feature = "ecran")]
 pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, ecrite: Option<usize>, paies: &mut [Option<Paie>]) -> R<()> {
-    let cartes = empreintes_des_cartes(data);
+    let cartes = empreintes_des_cartes(ctx)?;
     for (i, (rang, carte)) in RangDansLeMois::de_chacun(&data.engagements).enumerate() {
         // La carte que le geste a ecrite a refait son affiche du calcul du geste (`refaire`, `la_carte_seule`) : elle le
         // relit, sans se juger de nouveau.
         if carte.est_validee() || paies.get(i).is_some_and(Option::is_some) || ecrite == Some(i) {
             continue;
         }
-        let Some(f) = lue(&ctx.racine, data.mois, cartes.de(i, carte), carte) else { continue };
+        let Some(f) = lue(&ctx.racine, data.mois, &cartes.de(carte), carte) else { continue };
         if se_juge(ecrite, i) && !f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte) {
             continue;
         }
@@ -417,13 +426,14 @@ pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun
 /// AU RANG DE CHAQUE CARTE DE `data` : en saisie, une affiche y dit-elle vrai ? Une telle carte s'est calculee seule avec
 /// les cartes validees du mois, sans refus : rien ne lui manque. Rien ne se calcule ni ne se relit.
 #[cfg(feature = "ecran")]
-pub fn affichees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois) -> Vec<bool> {
-    let cartes = empreintes_des_cartes(data);
-    data.engagements
+pub fn affichees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois) -> R<Vec<bool>> {
+    let cartes = empreintes_des_cartes(ctx)?;
+    Ok(data
+        .engagements
         .iter()
         .enumerate()
-        .map(|(i, carte)| !carte.est_validee() && lue(&ctx.racine, data.mois, cartes.de(i, carte), carte).is_some_and(|f| f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte)))
-        .collect()
+        .map(|(i, carte)| !carte.est_validee() && lue(&ctx.racine, data.mois, &cartes.de(carte), carte).is_some_and(|f| f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte)))
+        .collect())
 }
 
 /// UNE CARTE EN SAISIE CALCULEE SEULE (`seule`) : sa paie ou son refus, et ce que son calcul a lu de la porte (`notes` ;
@@ -450,7 +460,7 @@ pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: 
     let rangs: Vec<usize> = (0..data.engagements.len()).filter(|j| *j == i || data.engagements.get(*j).is_some_and(Carte::est_validee)).collect();
     let relues_lue: Vec<Option<Paie>> = rangs.iter().map(|j| if *j == i { None } else { relues.get(*j).cloned().flatten() }).collect();
     let au_mois = ctx.du_mois(data.mois)?;
-    let saisie = saisie_lue(data, i, &empreintes_des_cartes(data));
+    let saisie = saisie_lue(data, i, &*empreintes_des_cartes(ctx)?);
     let cle = format!("{:?}", empreinte_de(&(&saisie, relues_lue.iter().map(Option::is_some).collect::<Vec<_>>(), au_mois.ce_que_prend_un_calcul())));
     let geste = socle::forme::une_fois_par_geste(&ctx.racine, || Ok(SeulesDuGeste::default()))?;
     if let Some(s) = socle::memoire::tenu(&geste.0).get(&cle) {
@@ -471,15 +481,15 @@ pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: 
 /// saisie (`ranger`).
 #[cfg(feature = "ecran")]
 pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, ecrite: Option<usize>, relues: &[Option<Paie>]) -> R<()> {
-    let cartes = empreintes_des_cartes(data);
+    let cartes = empreintes_des_cartes(ctx)?;
     let mut gardees = Vec::new();
     for (i, carte) in data.engagements.iter().enumerate() {
         if carte.est_validee() || !se_juge(ecrite, i) {
             continue;
         }
-        let p = chemin(&ctx.racine, data.mois, cartes.de(i, carte));
+        let p = chemin(&ctx.racine, data.mois, &cartes.de(carte));
         let saisie = saisie_lue(data, i, &cartes);
-        if lue(&ctx.racine, data.mois, cartes.de(i, carte), carte).is_some_and(|f| f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie, carte)) {
+        if lue(&ctx.racine, data.mois, &cartes.de(carte), carte).is_some_and(|f| f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie, carte)) {
             gardees.push(p);
             continue;
         }

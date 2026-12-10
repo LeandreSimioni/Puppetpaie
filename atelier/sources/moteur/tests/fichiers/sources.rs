@@ -295,7 +295,7 @@ fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
                 assert!(banque["documents"].get(fichier.texte()).is_some(), "{} : le document {} n'a pas de titre lisible", id, fichier.texte());
             }
         }
-        tous.extend(sources.into_iter().map(|s| (format!("conseils.json/{}", id), Fondement::Texte(vec![s]))));
+        tous.extend(sources.into_iter().map(|s| (format!("conseils.json/{}", id), Fondement::Texte(std::sync::Arc::from([s])))));
     }
     assert!(tous.len() > 300, "{}", tous.len());
     let fautes = verifier(&tous);

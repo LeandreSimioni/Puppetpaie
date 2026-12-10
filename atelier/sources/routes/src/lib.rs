@@ -559,10 +559,16 @@ fn phrase_a_sa_place(racine: &Path, route: Route, rendu: &Rendu) {
     PhraseNotee { place: Some(place), longueur: Some(longueur), ..PhraseNotee::de(route.nom()) }.noter(racine, "PhraseTropLongue", &resume);
 }
 
-/// Les routes qui ecrivent ou engagent, d'apres l'acte de leur fiche : apres elles, la fenetre verifie les etats des mois
-/// (`interface/api.rs`), et la reponse le dit (`Reponse::ecrit`).
+/// Les routes qui ecrivent (un brouillon compris) ou engagent, d'apres l'acte de leur fiche : la reponse le dit
+/// (`Reponse::ecrit`), et la page oublie ce qu'elle a lu.
 pub fn est_une_ecriture(route: Route) -> bool {
     catalogue::FICHES.iter().any(|l| catalogue::dans(l, route).is_some_and(|f| f.acte != catalogue::Acte::Lit))
+}
+
+/// Les routes apres lesquelles la fenetre verifie le mois touche, le mois affiche et l'ouverture (`interface/api.rs`) :
+/// celles qui ecrivent ou engagent ; pas un brouillon (`catalogue::Acte::Brouillon`), qui ne touche rien autour de lui.
+pub fn refait_ce_qui_l_entoure(route: Route) -> bool {
+    catalogue::FICHES.iter().any(|l| catalogue::dans(l, route).is_some_and(|f| matches!(f.acte, catalogue::Acte::Ecrit | catalogue::Acte::Engage)))
 }
 
 declaration::charge! {

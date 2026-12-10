@@ -130,7 +130,7 @@ pub const ROUTES: &[Fiche] = &[
         rend: "engagement (l'identité écrite, à passer à valider-engagement), brouillon (chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même), ouvertes (quand cette écriture a fait naître sa première ligne, ce que la carte montre jusqu'à ce que l'aperçu rende sa paie : cases, chacune sa place, sa ligne née comprise, et ajouter_une_ligne ; null sinon), a_completer (ce qui lui manque pour être validé, ou null), apercu (la réponse de la route apercu sur le mois qui montre la carte, une fois écrite : le net de la carte et les nombres du mois), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé)",
         refus: &[OPERATION, FORME, MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Ecrit,
+        acte: Acte::Brouillon,
         phrase: 0,
         ecran: ECRAN,
     },
@@ -1662,8 +1662,8 @@ pub(crate) fn manques_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaComp
     let valides: Vec<Option<Echec>> = tous.iter().map(a_dire).collect();
     // Une carte en saisie dont une affiche dit vrai ne manque de rien (`engagement::affiches::affichees`) : elle ne se
     // calcule pas. Une configuration qui ne se lit pas n'en montre aucune : chaque carte se calcule, et son calcul le dit.
-    let affichees = match engagement::affiches::Commun::de(ctx, env!("PAIE_SOURCES")) {
-        Ok(commun) => engagement::affiches::affichees(ctx, compagnie, &commun, data),
+    let affichees = match engagement::affiches::Commun::de(ctx, env!("PAIE_SOURCES")).and_then(|commun| engagement::affiches::affichees(ctx, compagnie, &commun, data)) {
+        Ok(a) => a,
         Err(_) => vec![false; tous.len()],
     };
     // Chaque autre carte en saisie manque de ce que son calcul refuse : le calcul de la carte seule avec les cartes

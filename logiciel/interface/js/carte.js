@@ -458,7 +458,6 @@ async function changer(div, changements) {
     dessinerCarte(div);
     return;
   }
-  const neuve = !div.dataset.engagement;
   div.dataset.engagement = JSON.stringify(r.engagement);
   div._proposee = null;
   div._carte = r.brouillon;
@@ -478,12 +477,9 @@ async function changer(div, changements) {
   noteSaisie(r.enregistre_dit + (r.a_completer ? " — " + ETAT.aides.a_completer : ""));
   redessinerSousLeCurseur(div);
   // Le mois tel que la route l'a écrit (`apercu`) : le net de la carte et les nombres du mois se montrent de sa réponse.
+  // Un brouillon ne touche rien autour de lui : les étapes, l'état des engagements, les imprévus et l'historique se
+  // relisent à la validation, ou quand le mois s'affiche.
   await calculerApercu(r.apercu, true);
-  // Une carte qui naît compte dans l'historique des mois.
-  if (neuve) relireLEtat();
-  // Les étapes, l'état de chaque engagement et les imprévus suivent, sans retenir la carte.
-  rafraichirActions();
-  dessinerImprevus(mois);
 }
 
 /** UNE CARTE CHANGÉE SE REDESSINE. Le curseur dans une case de texte de la carte (qu'on tape, qu'on colle) : elle ne se
@@ -885,6 +881,8 @@ async function validerLaCarte(geste) {
     // Une carte validée compte au palier des autres cartes de son salarié : leur aide se redemande.
     oublierLesBulles();
     await chargerMois(mois, true);
+    // Validée, elle compte dans l'historique des mois.
+    relireLEtat();
   } catch (e) { dire(e, "erreur"); }
 }
 

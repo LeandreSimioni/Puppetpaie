@@ -404,8 +404,8 @@ pub fn lus<'a>(cites: impl IntoIterator<Item = (&'a Source, Option<&'a crate::fi
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(try_from = "FondementLu")]
 pub enum Fondement {
-    Texte(Vec<Source>),
-    Convergence { sources: Vec<Source>, raisonnement: String },
+    Texte(std::sync::Arc<[Source]>),
+    Convergence { sources: std::sync::Arc<[Source]>, raisonnement: std::sync::Arc<str> },
 }
 
 /// La forme ecrite d'un fondement, avant de savoir lequel c'est.
@@ -428,10 +428,10 @@ impl TryFrom<FondementLu> for Fondement {
     fn try_from(l: FondementLu) -> Result<Self, FauteDeSource> {
         let a_plat = l.fichier.is_some() || l.emetteur.is_some() || l.article.is_some() || l.citation.is_some() || l.legifrance.is_some() || l.idcc.is_some();
         match (l.sources, l.raisonnement) {
-            (Some(sources), Some(raisonnement)) if !a_plat => Ok(Fondement::Convergence { sources, raisonnement }),
-            (Some(sources), None) if !a_plat && !sources.is_empty() => Ok(Fondement::Texte(sources)),
+            (Some(sources), Some(raisonnement)) if !a_plat => Ok(Fondement::Convergence { sources: sources.into(), raisonnement: raisonnement.into() }),
+            (Some(sources), None) if !a_plat && !sources.is_empty() => Ok(Fondement::Texte(sources.into())),
             (None, None) => match (l.emetteur, l.citation) {
-                (Some(emetteur), Some(citation)) => Ok(Fondement::Texte(vec![Source::de(l.fichier, emetteur, l.article, citation, l.annexe, l.legifrance, l.idcc)?])),
+                (Some(emetteur), Some(citation)) => Ok(Fondement::Texte(std::sync::Arc::from([Source::de(l.fichier, emetteur, l.article, citation, l.annexe, l.legifrance, l.idcc)?]))),
                 _ => Err(FauteDeSource::SourceIncomplete),
             },
             _ => Err(FauteDeSource::ConvergenceMelee),
