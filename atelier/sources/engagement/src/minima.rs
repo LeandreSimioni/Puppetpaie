@@ -350,18 +350,24 @@ impl<'a> Cx<'a> {
         // Une annexe dont le tarif ne se lit pas ne fait pas oublier les autres : ce qui s'y lit se garde ; le refus ne
         // se rend que si aucune ne dit rien. Les montants se lisent dans la grille qui lie la compagnie (`grille`).
         let mut illisible = None;
+        // Une ligne payee a l'heure se compare aussi a chaque rubrique a l'heure que l'annexe regle au metier (ticket #848,
+        // `minimum_d_une_piece`).
+        let catalogue = self.ctx.lu.catalogues()?.au(&self.ctx.lue_au)?;
+        let a_l_heure = |regle: &RegleDeRubrique| catalogue.iter().any(|r| r.regle() == *regle && r.unite == Unite::Heure);
+        let ligne_a_l_heure = a_l_heure(code);
         for a in releve.annexes_de(self.annexe.as_ref()) {
-            let Some(r) = a.rubrique(code) else { continue };
-            // Un minimum dont le palier compte les heures d'un contrat qui ne les dit pas : aucun taux ne se choisit, et
-            // le plus bas ne se sait pas, ni dans cette annexe ni entre elles ; la ligne dit quoi remplir.
-            if let Some(m) = r.palier_qui_ne_se_compte_pas(Some(&self.compte), Some(&dite), self.grille) {
-                return Ok(Err(palier_qui_ne_se_compte_pas(m)));
-            }
-            match minimum_de_la_rubrique(&LuPour::Compagnie(self.ctx), self.grille, r, Some(&self.compte), Some(&dite), jour, Some(&est))? {
-                Ok(Some((montant, quoi, sources))) => trouves.push((&a.annexe, r, montant, quoi, sources)),
-                Ok(None) => {}
-                Err(e) => {
-                    illisible.get_or_insert(e);
+            for r in a.rubriques.iter().filter(|r| r.rubrique == *code || (ligne_a_l_heure && a_l_heure(&r.rubrique))) {
+                // Un minimum dont le palier compte les heures d'un contrat qui ne les dit pas : aucun taux ne se choisit, et
+                // le plus bas ne se sait pas, ni dans cette annexe ni entre elles ; la ligne dit quoi remplir.
+                if let Some(m) = r.palier_qui_ne_se_compte_pas(Some(&self.compte), Some(&dite), self.grille) {
+                    return Ok(Err(palier_qui_ne_se_compte_pas(m)));
+                }
+                match minimum_de_la_rubrique(&LuPour::Compagnie(self.ctx), self.grille, r, Some(&self.compte), Some(&dite), jour, Some(&est))? {
+                    Ok(Some((montant, quoi, sources))) => trouves.push((&a.annexe, r, montant, quoi, sources)),
+                    Ok(None) => {}
+                    Err(e) => {
+                        illisible.get_or_insert(e);
+                    }
                 }
             }
         }
@@ -2197,11 +2203,12 @@ pub fn rubriques_prevues(ctx: &Contexte, code: &emplois::CodeEmploi, jour: Jour)
 
 /// UNE LIGNE DE SALAIRE QU'UNE PIECE DEPOSEE IMPRIME (un bulletin de la page des droits, un contrat de la relecture des
 /// contrats, sans compagnie) : la regle de sa rubrique (`droit::catalogue::Rubrique::regle`) et ce qu'elle paie d'une
-/// unite de cette rubrique, tel que la piece l'imprime (`crate::ligne::PaiementDeLigne::imprime`).
+/// unite de cette rubrique, tel que la piece l'imprime (`crate::ligne::PaiementDeLigne::imprime`), et cette unite.
 #[derive(Debug, Clone)]
 pub struct LigneImprimee {
     pub regle: RegleDeRubrique,
     pub paye: MontantUnitaire,
+    pub unite: Unite,
 }
 
 /// UNE LIGNE IMPRIMEE COMPAREE AU MINIMUM DE SA CONVENTION (`minimum_d_une_piece`) : la regle de sa rubrique, ce qu'elle
@@ -2295,12 +2302,19 @@ pub struct MinimumDUnePiece {
 /// Ce que le bulletin dit tient lieu de compagnie : aucune organisation patronale (la grille liee est la base, ou un
 /// accord qui lie sans signataire), aucune fiche (un minimum qui attend une case de la fiche peut valoir : le plus bas),
 /// aucun tarif du bareme (un minimum qui en reprend un n'a pas de montant qui se lise). Le bulletin ne dit pas l'annexe :
-/// toutes celles qui nomment le metier se lisent, et le minimum d'une ligne est le plus bas des leurs ; une annexe qui
+/// toutes celles qui nomment le metier se lisent, et le minimum d'une ligne est le plus bas des leurs. Une ligne payee a l'heure
+/// se compare a chaque rubrique a l'heure que l'annexe regle au metier (Leandre, 10/12/2026, ticket #848 : « On a juste a
+/// comparer les heures et comparer au minimum par heure ») : l'heure d'un artiste dramatique de la 3090 n'a de minimum que
+/// celui de ses services de repetition (annexe 1, art. 1.33.1, « Les répétitions peuvent être rémunérées en cachet et/ou
+/// en heures »), quel que soit le mot que la piece imprime ; l'unite de chaque rubrique est celle du catalogue au `jour`
+/// (`catalogues`) ; une annexe qui
 /// ne fixe aucun minimum pour ce compte laisse la ligne sans minimum. Ce que le salarie compte dans le mois :
 /// `representations` (aucune : une ligne de representation ne dit pas ses cachets), les heures du contrat non dites
 /// (un palier qui les compte ne se choisit pas), et la paie a l'activite (INFERENCE : une ligne payee au cachet ou a
 /// l'heure, comme une paie d'intermittent, `droit::natures::Paie::Activite`).
-pub fn minimum_d_une_piece(idcc: &Idcc, metier: &emplois::Metier, jour: Jour, representations: Option<Cachets>, lignes: &[LigneImprimee]) -> R<MinimumDUnePiece> {
+pub fn minimum_d_une_piece(
+    catalogues: &droit::catalogue::Catalogues, idcc: &Idcc, metier: &emplois::Metier, jour: Jour, representations: Option<Cachets>, lignes: &[LigneImprimee],
+) -> R<MinimumDUnePiece> {
     // Sans representations comptees, aucun compte : une rubrique dont un palier les compte ne se compare pas (plus bas),
     // et un palier aux heures du contrat ne se compte pas plus qu'avec lui.
     let compte = representations.map(|representations| droit::minima::CompteDuMois {
@@ -2330,36 +2344,38 @@ pub fn minimum_d_une_piece(idcc: &Idcc, metier: &emplois::Metier, jour: Jour, re
         return Ok(dit);
     }
     let compte = compte.as_ref();
+    let a_l_heure: BTreeSet<RegleDeRubrique> = catalogues.au(&jour)?.iter().filter(|r| r.unite == Unite::Heure).map(droit::catalogue::Rubrique::regle).collect();
     'lignes: for l in lignes {
         let mut le_plus_bas: Option<(MontantUnitaire, String, Vec<droit::source::Source>)> = None;
         let mut regles = 0;
         for a in releve.annexes_de(None) {
-            let Some(r) = a.rubrique(&l.regle) else { continue };
-            regles += 1;
-            if representations.is_none() && r.compte_les_representations() {
-                dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::PalierNonCompte));
-                continue 'lignes;
-            }
-            if r.minima_qui_peuvent_valoir(compte, None, grille).any(|m| grille.abattements_du(m).next().is_some()) {
-                dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::Abattement));
-                continue 'lignes;
-            }
-            match minimum_aux_tarifs(grille, r, compte, None, None, None)? {
-                Ok(Some((montant, _, sources))) => {
-                    if le_plus_bas.as_ref().is_none_or(|(x, _, _)| montant < *x) {
-                        le_plus_bas = Some((montant, a.nom.clone(), sources));
-                    }
-                }
-                Ok(None) => {
-                    if r.sans_montant_qui_peut_valoir(compte, None, grille, None)?.is_some() {
-                        dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::MontantNonLu));
-                    }
-                    // Une annexe qui ne fixe aucun minimum pour ce compte : la ligne n'a pas de minimum.
-                    continue 'lignes;
-                }
-                Err(_palier) => {
+            for r in a.rubriques.iter().filter(|r| r.rubrique == l.regle || (l.unite == Unite::Heure && a_l_heure.contains(&r.rubrique))) {
+                regles += 1;
+                if representations.is_none() && r.compte_les_representations() {
                     dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::PalierNonCompte));
                     continue 'lignes;
+                }
+                if r.minima_qui_peuvent_valoir(compte, None, grille).any(|m| grille.abattements_du(m).next().is_some()) {
+                    dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::Abattement));
+                    continue 'lignes;
+                }
+                match minimum_aux_tarifs(grille, r, compte, None, None, None)? {
+                    Ok(Some((montant, _, sources))) => {
+                        if le_plus_bas.as_ref().is_none_or(|(x, _, _)| montant < *x) {
+                            le_plus_bas = Some((montant, a.nom.clone(), sources));
+                        }
+                    }
+                    Ok(None) => {
+                        if r.sans_montant_qui_peut_valoir(compte, None, grille, None)?.is_some() {
+                            dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::MontantNonLu));
+                        }
+                        // Une annexe qui ne fixe aucun minimum pour ce compte : la ligne n'a pas de minimum.
+                        continue 'lignes;
+                    }
+                    Err(_palier) => {
+                        dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::PalierNonCompte));
+                        continue 'lignes;
+                    }
                 }
             }
         }

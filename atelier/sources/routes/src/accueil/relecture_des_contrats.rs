@@ -748,8 +748,9 @@ fn relire(
     // La comparaison : chaque ligne qui a sa quantite et son prix, au jour de la fin du contrat, pour les
     // representations du mois.
     let jour = periode.fin();
-    let lues: Vec<LigneImprimee> = travail.iter().filter(|t| t.quantite.is_ok()).filter_map(|t| prix_de(t).map(|paye| LigneImprimee { regle: t.regle.clone(), paye })).collect();
-    let compare = engagement::minima::minimum_d_une_piece(&idcc, &metier, jour, representations.ok(), &lues)?;
+    let lues: Vec<LigneImprimee> = travail.iter().filter(|t| t.quantite.is_ok()).filter_map(|t| prix_de(t).map(|paye| LigneImprimee { regle: t.regle.clone(), paye, unite: t.unite })).collect();
+    let catalogues = mur::catalogues(inst);
+    let compare = engagement::minima::minimum_d_une_piece(&*catalogues.clone()?, &idcc, &metier, jour, representations.ok(), &lues)?;
     for (regle, manque) in compare.manques.iter().filter(|(_, m)| m.va_a_l_editeur(jour)) {
         non_comparees.push(MinimumNonCompare { idcc: Some(idcc.clone()), emploi: c.lu.emploi.clone(), rubrique: regle.clone(), manque: *manque });
     }
@@ -770,7 +771,6 @@ fn relire(
         demande = Some(ManqueAuContrat::MetierHorsDeLaGrille);
     }
     let pourquoi_d_une_piece = compare.manques.iter().find(|(r, _)| r.is_none()).map(|(_, m)| *m);
-    let catalogues = mur::catalogues(inst);
     let lu_pour = LuPour::Contrat { catalogues: &catalogues, idcc: &idcc, jour };
     let smic = lu_pour.smic(&jour)?;
     let mut lignes = Vec::new();

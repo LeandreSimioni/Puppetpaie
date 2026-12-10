@@ -2874,8 +2874,8 @@ fn minimum_du_bulletin(
             non_comparees.push(n);
         }
     };
-    // Les lignes de salaire, chacune au prix d'une unite qu'elle imprime, et l'unite de sa rubrique.
-    let mut lignes: Vec<(engagement::minima::LigneImprimee, droit::catalogue::Unite)> = Vec::new();
+    // Les lignes de salaire, chacune au prix d'une unite qu'elle imprime (et son unite).
+    let mut lignes: Vec<engagement::minima::LigneImprimee> = Vec::new();
     let catalogues = mur::catalogues(inst);
     for l in b.lignes.iter().filter(|l| l.soumis) {
         let Some(code) = &l.rubrique else { continue };
@@ -2893,7 +2893,7 @@ fn minimum_du_bulletin(
             _ => Err(Manque::TauxNonImprime),
         };
         match paye {
-            Ok(paye) => lignes.push((engagement::minima::LigneImprimee { regle: r.regle(), paye }, r.unite)),
+            Ok(paye) => lignes.push(engagement::minima::LigneImprimee { regle: r.regle(), paye, unite: r.unite }),
             Err(m) => manque(Some(r.regle()), m),
         }
     }
@@ -2932,15 +2932,14 @@ fn minimum_du_bulletin(
             };
         }
     }
-    let lues: Vec<engagement::minima::LigneImprimee> = lignes.iter().map(|(l, _)| l.clone()).collect();
-    let dit = engagement::minima::minimum_d_une_piece(&idcc, &metier, jour, representations, &lues)?;
+    let dit = engagement::minima::minimum_d_une_piece(&*catalogues.clone()?, &idcc, &metier, jour, representations, &lignes)?;
     for (rubrique, m) in dit.manques {
         manque(rubrique, m);
     }
     // Un fichier de plusieurs bulletins dit la page de la paie.
     let plusieurs = bulletins.iter().filter(|x| x.0 == *nom).count() > 1;
     for s in dit.comparees.into_iter().filter(engagement::minima::MinimumDUneLigne::sous) {
-        let unite = match lignes.iter().find(|(l, _)| l.regle == s.regle).map(|(_, u)| *u) {
+        let unite = match lignes.iter().find(|l| l.regle == s.regle).map(|l| l.unite) {
             Some(droit::catalogue::Unite::Cachet) => "le cachet",
             Some(droit::catalogue::Unite::Heure) => "l'heure",
             Some(droit::catalogue::Unite::Jour) => "la journée",
