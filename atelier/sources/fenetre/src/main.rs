@@ -154,7 +154,14 @@ fn main() -> std::process::ExitCode {
         Some(compagnie::deplacement::RELAIS) => return compagnie::deplacement::relais(&args[1..]),
         // `puppetpaie maj` : chercher et preparer une version tout de suite (le bac a sable de l'atelier s'en sert).
         Some("maj") => return moteur::commandes::maj::commande(&args[1..]),
-        _ => {}
+        None => {}
+        // L'argument que macOS ajoute encore a un programme lance depuis le Finder : la fenetre s'ouvre.
+        Some(p) if p.starts_with("-psn") => {}
+        // UNE COMMANDE INCONNUE ne rouvre pas la fenetre : qui l'a tapee attend une reponse, pas une fenetre muette.
+        Some(autre) => {
+            eprintln!("« {} » n'est pas une commande de PuppetPaie. En ligne de commande : `route` (jouer une route) et `routes` (le catalogue).", autre);
+            return std::process::ExitCode::from(2);
+        }
     }
 
     if let Err(e) = compagnie::installation::fixer_le_code() {

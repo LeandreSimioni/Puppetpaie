@@ -22,7 +22,11 @@ fn options(args: &[&Argument]) -> Option<R<Options>> {
     while i < args.len() {
         let valeur = args.get(i + 1)?;
         match args[i].texte() {
-            "--racine" => o.racine = Some(PathBuf::from(valeur.texte())).filter(|r| !r.as_os_str().is_empty()),
+            // Un chemin relatif se lit depuis le dossier courant, une fois ici : toute route recoit le meme chemin absolu.
+            "--racine" => match Some(PathBuf::from(valeur.texte())).filter(|r| !r.as_os_str().is_empty()).map(|r| std::path::absolute(&r).map_err(|e| socle::echec::du_disque(&r, &e))).transpose() {
+                Ok(r) => o.racine = r,
+                Err(e) => return Some(Err(e)),
+            },
             "--date" => match valeur.jour() {
                 Ok(d) => o.date = Some(d),
                 Err(m) => return Some(Err(m.reclasser(Classe::Illisible))),
@@ -118,7 +122,7 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
             if texte_seul {
                 dire_sans_ligne!("{}", refusee.en_texte(""));
             } else {
-                dire!("{}", refusee.en_json());
+                dire!("{}", en_ascii(&refusee.en_json()));
             }
             return Some(std::process::ExitCode::FAILURE);
         }
@@ -157,7 +161,7 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
             None => SANS_ROUTE,
         }));
     } else {
-        dire!("{}", reponse.en_json());
+        dire!("{}", en_ascii(&reponse.en_json()));
     }
     // Sur la sortie d'ERREUR : la reponse, sur la sortie standard, ne change pas.
     if chrono {
@@ -166,4 +170,23 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
     // UN REFUS SORT EN 1 (la reponse reste la meme) : qui se fie au code de sortie ne croit pas le geste fait. 2 : la
     // commande elle-meme est mal dite (`usage`).
     Some(if reponse.est_rendue() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+}
+
+/// LE JSON D'UNE ROUTE, EN ASCII : chaque caractere hors de l'ASCII s'ecrit `\uXXXX` (une paire pour ceux d'au-dela du
+/// plan de base). Le JSON reste le meme ; seuls ses octets changent : une console ou un outil qui ne lit pas l'UTF-8 (la
+/// console de Windows, un fichier relu en ANSI) ne peut plus en abimer les accents. Hors d'une chaine, un JSON n'a que de
+/// l'ASCII : ne change que l'ecriture des chaines.
+fn en_ascii(json: &str) -> String {
+    let mut out = String::with_capacity(json.len());
+    for c in json.chars() {
+        if c.is_ascii() {
+            out.push(c);
+        } else {
+            let mut paire = [0u16; 2];
+            for u in c.encode_utf16(&mut paire) {
+                out.push_str(&format!("\\u{:04x}", u));
+            }
+        }
+    }
+    out
 }
