@@ -10,12 +10,12 @@ use std::sync::{Arc, OnceLock};
 use serde::{Deserialize, Serialize};
 
 use super::http::{self, Reponse};
-use super::{navigateur, Fenetre, VEILLE};
+use super::{Fenetre, VEILLE};
 use routes::enveloppe::{Refus, Reponse as RouteReponse};
 use socle::echec::{Classe, R};
 
 /// Le port que la fenetre d'un onglet se donne : aucun serveur n'ecoute ; il nomme son dossier sur le poste
-/// (`navigateur::dossier_local`) et le cookie de son jeton.
+/// (`instance::dossier_local`) et le cookie de son jeton.
 const PORT: u16 = 0;
 
 /// La fenetre de l'onglet, nee une fois (`demarrer`).
@@ -76,7 +76,7 @@ fn demarrer() -> R<String> {
     }
     compagnie::installation::fixer_le_code()?;
     compagnie::diagnostic::installer();
-    let f = Fenetre::nouvelle(VEILLE, navigateur::dossier_local(&compagnie::installation::base(), PORT), PORT)?;
+    let f = Fenetre::nouvelle(VEILLE, compagnie::instance::dossier_local(&compagnie::installation::base(), PORT), PORT)?;
     let premiere = f.premiere_page();
     // Un seul fil dans l'onglet : personne n'a pu la poser entre-temps.
     if FENETRE.set(f).is_err() {

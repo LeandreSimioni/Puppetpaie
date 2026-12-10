@@ -205,12 +205,19 @@ pub fn commande(o: &Options, entree: &str) -> Reponse {
     commande_et_route(o, entree).1
 }
 
+/// LA DEMANDE D'UN PROGRAMME (`moteur route` : un LLM, un script), lue en sa forme (`Demande::lire`) et sans ses secrets
+/// (`Charge::sans_les_secrets`), qu'elle soit servie ici ou par la fenetre ouverte (`interface`, `/ligne-de-commande`).
+pub fn demande_d_un_programme(entree: &str) -> R<Demande> {
+    let mut d = Demande::lire(entree)?;
+    d.charge.sans_les_secrets(d.route);
+    Ok(d)
+}
+
 /// `commande`, et la route que la demande nomme : aucune, pour une demande qui ne se lit pas (sa reponse est le refus
 /// qui le dit).
 pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Reponse) {
-    match Demande::lire(entree) {
-        Ok(mut d) => {
-            d.charge.sans_les_secrets(d.route);
+    match demande_d_un_programme(entree) {
+        Ok(d) => {
             // LE LOGICIEL QUI SE DEPLACE (`compagnie::deplacement`) : rien ne s'y lit ni ne s'y ecrit avant la fin, sauf
             // « ou est le logiciel », qui dit ou en est le deplacement. Une installation qu'il ne concerne pas se sert.
             if d.route != Route::LogicielOu {

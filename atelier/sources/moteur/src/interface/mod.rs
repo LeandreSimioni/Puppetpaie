@@ -101,7 +101,7 @@ const JETON: &str = "jeton";
 const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "maj", "site", "ouvrir"];
 /// Dans la page d'une compagnie : revenir aux compagnies, la mise a jour (`js/mise-a-jour.js`), ouvrir ce qu'une route a
 /// rendu (`poste.rs`), le site de l'editeur (`site`), la veille de la fenetre (`js/veille.js`).
-const NOMS_LOGICIEL: &[&str] = &["accueil", "maj", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant"];
+const NOMS_LOGICIEL: &[&str] = &["accueil", "maj", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "ecrites_ailleurs"];
 /// Le selecteur de dossier du systeme, quand la fenetre en a un.
 const CHOISIR_DOSSIER: &str = "choisir_dossier";
 
@@ -150,6 +150,9 @@ enum Geste {
     Veille { ok: bool, etat: Box<EtatDeLaVeille> },
     Etape { ok: bool, etat: veille::EtapeDeLaVeille },
     Maj { ok: bool, etat: compagnie::maj::EtatDeLaRecherche },
+    /// Ce que la ligne de commande a ecrit par la fenetre apres le numero que la page a vu (`Fenetre::de_la_ligne_de_commande`),
+    /// et le dernier numero.
+    Ecrites { ok: bool, dernier: u64, ecrites: Vec<EcriteAilleurs> },
     Refuse { ok: bool, refus: Refus },
 }
 
@@ -188,6 +191,27 @@ struct ChargeJour {
     jour: socle::date::Jour,
 }
 
+/// UNE ROUTE QUE LA LIGNE DE COMMANDE A FAIT SERVIR PAR LA FENETRE, ET QUI A ECRIT (`Fenetre::de_la_ligne_de_commande`) :
+/// la page la lit (`ecrites_ailleurs`) et en fait ce qu'elle fait apres son propre clic sur ce geste. La charge est sans
+/// ses secrets (`routes::demande_d_un_programme`).
+#[derive(Clone, Serialize)]
+struct EcriteAilleurs {
+    numero: u64,
+    route: &'static str,
+    charge: Charge,
+    reponse: RouteReponse,
+}
+
+/// Les routes ecrites par la ligne de commande (`EcriteAilleurs`), numerotees depuis l'ouverture de la fenetre ; la
+/// page les lit toutes les quelques secondes : les plus vieilles partent.
+#[derive(Default)]
+struct Ecrites {
+    dernier: u64,
+    liste: std::collections::VecDeque<EcriteAilleurs>,
+}
+
+const ECRITES_GARDEES: usize = 50;
+
 #[derive(Clone)]
 enum Phase {
     Accueil,
@@ -200,7 +224,7 @@ pub struct Fenetre {
     /// Le port de la page : le cookie du jeton porte son nom (`jeton-<port>`), car un cookie ne connait pas le port --
     /// deux installations ouvertes dans le meme navigateur ne s'ecrasent pas leur jeton.
     port: u16,
-    /// Le dossier de cette fenetre sur le poste (`navigateur::dossier_local`) : le jeton, le profil du navigateur, le
+    /// Le dossier de cette fenetre sur le poste (`instance::dossier_local`) : le jeton, le profil du navigateur, le
     /// journal d'avant toute compagnie.
     local: PathBuf,
     phase: Mutex<Phase>,
@@ -216,6 +240,8 @@ pub struct Fenetre {
     pub fermer: Mutex<Option<Box<dyn Fn() -> bool + Send>>>,
     /// Le selecteur de dossier du systeme (la fenetre Tauri le pose) ; aucun : le navigateur, la demo, ou il n'y en a pas.
     pub choisir_un_dossier: Mutex<Option<ChoisirUnDossier>>,
+    /// Ce que la ligne de commande a ecrit par cette fenetre, pour la page (`Ecrites`).
+    ecrites: Mutex<Ecrites>,
 }
 
 /// La cle d'une compagnie dans la fenetre : son dossier resolu ; un dossier qui ne se resout plus (efface, deplace) se
@@ -374,25 +400,14 @@ fn fichier_de_la_page(chemin: &str) -> R<Option<(Vec<u8>, &'static str)>> {
     socle::fichiers::octets(&vrai).map(|o| Some((o, mime))).map_err(|e| socle::echec::du_disque(&vrai, &e))
 }
 
-/// Le fichier du jeton d'une fenetre, dans son dossier sur le poste (`navigateur::dossier_local`), hors de toute
-/// compagnie : ni la sauvegarde ni la publication ne le croisent.
-const JETON_DE_LA_FENETRE: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur(".jeton-interface");
-
-/// Le jeton de cette fenetre, tire une fois et garde dans son dossier sur le poste (`navigateur::dossier_local`).
-/// Un jeton garde d'une autre forme se tire a neuf. UN TIRAGE QUI ECHOUE REFUSE : la fenetre ne demarre pas avec un jeton
-/// previsible.
+/// Le jeton de cette fenetre, tire une fois et garde dans son dossier sur le poste (`instance::dossier_local`), ou la
+/// ligne de commande le lit pour lui confier ses routes (`routes::service`). Un jeton garde d'une autre forme se tire a
+/// neuf. UN TIRAGE QUI ECHOUE REFUSE : la fenetre ne demarre pas avec un jeton previsible.
 fn jeton(local: &Path) -> R<socle::secret::Secret> {
-    let p = local.join(JETON_DE_LA_FENETRE);
-    match socle::fichiers::texte(&p) {
-        Ok(j) => {
-            let j = j.trim();
-            if j.len() >= 24 && j.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
-                return Ok(socle::secret::Secret::nouveau(j));
-            }
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => return Err(socle::echec::du_disque(&p, &e)),
+    if let Some(j) = instance::jeton_garde(local)? {
+        return Ok(j);
     }
+    let p = local.join(instance::JETON_DE_LA_FENETRE);
     let mut o = [0u8; 24];
     getrandom::fill(&mut o).map_err(|e| socle::refus!("Le jeton de la fenetre ne se tire pas au hasard : {}", e))?;
     let j: String = o.iter().map(|b| format!("{:02x}", b)).collect();
@@ -553,6 +568,7 @@ impl Fenetre {
             veille,
             fermer: Mutex::new(None),
             choisir_un_dossier: Mutex::new(None),
+            ecrites: Mutex::new(Ecrites::default()),
         }))
     }
 
@@ -581,7 +597,7 @@ impl Fenetre {
         }
     }
 
-    /// Le dossier de cette fenetre sur le poste (`navigateur::dossier_local`).
+    /// Le dossier de cette fenetre sur le poste (`instance::dossier_local`).
     pub fn dossier_local(&self) -> &Path {
         &self.local
     }
@@ -964,6 +980,18 @@ impl Fenetre {
             }
             // LA VEILLE DE LA FENETRE : son etat, l'etape du passage en cours, un passage tout de suite (un passage appelle
             // la route `ouverture`, qui releve et sauvegarde).
+            // Rien vu encore (`""`, la page qui s'ouvre) : le dernier numero seul.
+            ("ecrites_ailleurs", Phase::Ouverte { .. }) => {
+                let vu = texte(args, 0)?;
+                let e = tenu(&self.ecrites);
+                let ecrites = if vu.is_empty() {
+                    Vec::new()
+                } else {
+                    let vu: u64 = vu.parse().map_err(|_| socle::refus!("Le numéro vu se lit en chiffres : {}.", vu))?;
+                    e.liste.iter().filter(|x| x.numero > vu).cloned().collect()
+                };
+                Ok(Geste::Ecrites { ok: true, dernier: e.dernier, ecrites })
+            }
             ("veille", Phase::Ouverte { veille, .. }) => Ok(Geste::Veille { ok: true, etat: Box::new(veille.suivie()) }),
             ("veille_etape", Phase::Ouverte { veille, .. }) => Ok(Geste::Etape { ok: true, etat: veille.etape() }),
             ("veille_maintenant", Phase::Ouverte { veille, .. }) => Ok(Geste::Veille { ok: true, etat: Box::new(veille.tour(false, false)) }),
@@ -986,6 +1014,124 @@ impl Fenetre {
             }
             _ => Err(socle::refus!("Geste inconnu ici : {}.", nom)),
         }
+    }
+
+    /// UNE ROUTE DE LA LIGNE DE COMMANDE, SERVIE PAR LA FENETRE (`routes::service::LIGNE_DE_COMMANDE`) : la meme que la page
+    /// demanderait, sur la compagnie ouverte, et sur ce processus (une marche apres celles de la page). Un acte reel y
+    /// demande le mot de passe par la boite du poste, comme `moteur route` (`compagnie::demande::canal_de_la_route`) ; il
+    /// attend son transport, comme `moteur route`. Une autre compagnie, aucune, ou une route de l'installation : la
+    /// fenetre ne la sert pas (`CONFLIT`), la ligne de commande la sert elle-meme. Ce qui a ecrit va a la page
+    /// (`ecrites_ailleurs`).
+    fn de_la_ligne_de_commande(self: &Arc<Self>, r: &Requete) -> Reponse {
+        let ailleurs = || Reponse::nouvelle(routes::service::CONFLIT, "text/plain; charset=utf-8", Vec::new());
+        let illisible = |phrase: String| Reponse::json(200, &RouteReponse::refusee(Refus::nouveau(Classe::DemandeIllisible, phrase)));
+        let texte = match std::str::from_utf8(&r.corps) {
+            Ok(t) => t,
+            Err(e) => return illisible(format!("La demande ne se lit pas : ce n'est pas du texte ({}).", e)),
+        };
+        let relayee: routes::service::DemandeRelayee = match socle::forme::lire_texte(texte, "La ligne de commande passe la compagnie et la demande.") {
+            Ok(d) => d,
+            Err(e) => return Reponse::json(200, &RouteReponse::refusee(Refus::de(None, e.reclasser(Classe::DemandeIllisible)))),
+        };
+        let Phase::Ouverte { racine, veille } = self.phase() else { return ailleurs() };
+        if cle_du_dossier(&racine) != cle_du_dossier(&relayee.racine) {
+            return ailleurs();
+        }
+        let d = match routes::demande_d_un_programme(&relayee.entree) {
+            Ok(d) => d,
+            Err(e) => return Reponse::json(200, &RouteReponse::refusee(Refus::de(None, e))),
+        };
+        if routes::accueil::est_de_l_installation(d.route) || routes::catalogue::dans(routes::catalogue::ROUTES, d.route).is_some() {
+            return ailleurs();
+        }
+        let canal = match compagnie::demande::canal_de_la_route(&racine) {
+            Ok(c) => c,
+            Err(e) => return Reponse::json(200, &RouteReponse::de(d.route, Err(e))),
+        };
+        let _canaux = compagnie::demande::installer(canal);
+        let rendu = self.servir_dans_la_compagnie(racine, Some(veille), d.route, &d.charge, false);
+        if rendu.a_ecrit() {
+            let mut e = tenu(&self.ecrites);
+            e.dernier += 1;
+            let numero = e.dernier;
+            e.liste.push_back(EcriteAilleurs { numero, route: d.route.nom(), charge: d.charge, reponse: rendu.clone() });
+            while e.liste.len() > ECRITES_GARDEES {
+                e.liste.pop_front();
+            }
+        }
+        Reponse::json(200, &rendu)
+    }
+
+    /// UNE ROUTE DE LA COMPAGNIE OUVERTE `racine`, servie par la fenetre : celle que la page demande (`/api/<route>`), et
+    /// celle que la ligne de commande lui passe quand la fenetre est ouverte (`/ligne-de-commande`) -- le meme geste, sur le
+    /// meme processus, une marche apres l'autre. `en_fond` : une route qui engage part sur un fil a elle, et la page attend
+    /// sa verification, pas son transport (`routes::envois_en_fond`) ; la ligne de commande, elle, attend le transport,
+    /// comme `moteur route`.
+    fn servir_dans_la_compagnie(self: &Arc<Self>, racine: PathBuf, veille: Option<Arc<Veille>>, nom: Route, charge: &Charge, en_fond: bool) -> RouteReponse {
+        if nom == Route::CompagnieSupprimer {
+            let c: suppression::ChargeSupprimer = match charge.lire() {
+                Ok(c) => c,
+                Err(e) => return RouteReponse::de(nom, Err(routes::case_nommee(nom, e))),
+            };
+            if c.confirme == Some(true) {
+                let envoi_en_vol = routes::envois_en_fond::existants(&racine).map(|e| e.is_some_and(|e| e.en_vol()));
+                let rendu = if veille.as_ref().is_some_and(|v| v.occupee()) {
+                    RouteReponse::refusee_par(nom, Refus::nouveau(Classe::Refuse, "Un relevé ou une sauvegarde de cette compagnie est en cours : attendez qu'il se termine, puis recommencez. Rien n'a été supprimé."))
+                } else if matches!(envoi_en_vol, Ok(true)) {
+                    RouteReponse::refusee_par(nom, Refus::nouveau(Classe::Refuse, "Un envoi de cette compagnie est en cours : attendez que le bandeau le dise parti, puis recommencez. Rien n'a été supprimé."))
+                } else if let Err(e) = envoi_en_vol {
+                    RouteReponse::refusee_par(nom, Refus::de(None, e.reclasser(Classe::Refuse)))
+                } else {
+                    match routes::marche(|| suppression::route(&racine, c, charge.mot_de_passe(), &|r| self.lacher(r))) {
+                        Ok(s) => RouteReponse::de(nom, routes::enveloppe::en_json(s)),
+                        Err(m) => RouteReponse::refusee_par(nom, Refus::de(None, m.reclasser(Classe::Refuse))),
+                    }
+                };
+                if rendu.est_rendue() {
+                    self.ecrire(&format!("Compagnie supprimee : {}.\n", racine.display()));
+                }
+                return rendu;
+            }
+        }
+        let debut = Instant::now();
+        // UNE ROUTE QUI ENGAGE (un envoi, un depot reel) se fait sur un fil a elle : la page attend sa
+        // verification, pas son transport (`routes::envois_en_fond`). Toute autre, ici.
+        let rendu = if en_fond && routes::envois_en_fond::part_en_fond(nom) {
+            match routes::envois_en_fond::de_la_compagnie(&racine) {
+                Ok(envois) => {
+                    let (r, c) = (racine.clone(), charge.clone());
+                    envois.servir(nom, move || api::repondre(&r, nom, &c, None))
+                }
+                Err(e) => RouteReponse::de(nom, Err(e)),
+            }
+        } else {
+            // UNE ROUTE QUI REMPLACE LE DOSSIER DE LA COMPAGNIE OUVERTE (`drive-prendre-la-main`) la fait lacher
+            // par la fenetre (sa veille, ses envois, son journal), juste avant
+            // (`LacherLaCompagnie`) ; la fenetre la rouvre ensuite, telle qu'elle est alors.
+            let lachee = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let lacher = veille.is_some().then(|| {
+                let (fenetre, l) = (Arc::clone(self), Arc::clone(&lachee));
+                routes::enveloppe::LacherLaCompagnie::nouveau(move |r| fenetre.lacher(r).map(|()| l.store(true, std::sync::atomic::Ordering::SeqCst)))
+            });
+            let rendu = api::repondre(&racine, nom, &charge, lacher);
+            // CE QUE LA REPONSE DIT SUIVRE (`ensuite` : la sauvegarde du Drive lie), la veille le fait, sur son fil :
+            // celle de la compagnie rouverte, si la route l'a fait lacher.
+            if lachee.load(std::sync::atomic::Ordering::SeqCst) {
+                // Le journal de la fenetre redevient celui de la compagnie (lacher l'avait laisse), sans le recommencer.
+                *tenu(&self.journal) = Some(JOURNAL_INTERFACE.dans(&racine));
+                if let Err(e) = self.ouvrir(racine.clone()) {
+                    self.ecrire(&format!("La compagnie ne se rouvre pas apres {} : {}\n", nom, e.en_lignes()));
+                }
+                if let Phase::Ouverte { veille, .. } = self.phase() {
+                    veille.faire_suivre(&rendu);
+                }
+            } else if let Some(v) = &veille {
+                v.faire_suivre(&rendu);
+            }
+            rendu
+        };
+        self.ecrire(&ligne_de_route(nom, debut.elapsed(), &rendu));
+        rendu
     }
 
     /// Une requete de la fenetre.
@@ -1014,6 +1160,9 @@ impl Fenetre {
                     Ok(a) => Reponse::json(200, &a),
                     Err(e) => Reponse::json(200, &Atelier::Refuse { ok: false, refus: Refus::de(None, e.reclasser(Classe::Refuse)) }),
                 };
+            }
+            if r.chemin == routes::service::LIGNE_DE_COMMANDE {
+                return self.de_la_ligne_de_commande(&r);
             }
             if let Some(texte) = r.chemin.strip_prefix("/api/") {
                 // LE NOM DE LA ROUTE SE LIT ICI, UNE FOIS : un nom qui n'est celui d'aucune route se refuse ; une charge qui
@@ -1062,70 +1211,7 @@ impl Fenetre {
                 // (`suppression::route`) ; la fenetre lache d'abord ce qu'elle tient de la compagnie (sa veille, son
                 // journal), et ne note rien apres dans un dossier qui n'est plus. Un passage de la veille en
                 // cours ecrit dans ce dossier : on attend qu'il finisse.
-                if nom == Route::CompagnieSupprimer {
-                    let c: suppression::ChargeSupprimer = match charge.lire() {
-                        Ok(c) => c,
-                        Err(e) => return Reponse::json(200, &RouteReponse::de(nom, Err(routes::case_nommee(nom, e)))),
-                    };
-                    if c.confirme == Some(true) {
-                        let envoi_en_vol = routes::envois_en_fond::existants(&racine).map(|e| e.is_some_and(|e| e.en_vol()));
-                        let rendu = if veille.as_ref().is_some_and(|v| v.occupee()) {
-                            RouteReponse::refusee_par(nom, Refus::nouveau(Classe::Refuse, "Un relevé ou une sauvegarde de cette compagnie est en cours : attendez qu'il se termine, puis recommencez. Rien n'a été supprimé."))
-                        } else if matches!(envoi_en_vol, Ok(true)) {
-                            RouteReponse::refusee_par(nom, Refus::nouveau(Classe::Refuse, "Un envoi de cette compagnie est en cours : attendez que le bandeau le dise parti, puis recommencez. Rien n'a été supprimé."))
-                        } else if let Err(e) = envoi_en_vol {
-                            RouteReponse::refusee_par(nom, Refus::de(None, e.reclasser(Classe::Refuse)))
-                        } else {
-                            match routes::marche(|| suppression::route(&racine, c, charge.mot_de_passe(), &|r| self.lacher(r))) {
-                                Ok(s) => RouteReponse::de(nom, routes::enveloppe::en_json(s)),
-                                Err(m) => RouteReponse::refusee_par(nom, Refus::de(None, m.reclasser(Classe::Refuse))),
-                            }
-                        };
-                        if rendu.est_rendue() {
-                            self.ecrire(&format!("Compagnie supprimee : {}.\n", racine.display()));
-                        }
-                        return Reponse::json(200, &rendu);
-                    }
-                }
-                let debut = Instant::now();
-                // UNE ROUTE QUI ENGAGE (un envoi, un depot reel) se fait sur un fil a elle : la page attend sa
-                // verification, pas son transport (`routes::envois_en_fond`). Toute autre, ici.
-                let rendu = if routes::envois_en_fond::part_en_fond(nom) {
-                    match routes::envois_en_fond::de_la_compagnie(&racine) {
-                        Ok(envois) => {
-                            let (r, c) = (racine.clone(), charge.clone());
-                            envois.servir(nom, move || api::repondre(&r, nom, &c, None))
-                        }
-                        Err(e) => RouteReponse::de(nom, Err(e)),
-                    }
-                } else {
-                    // UNE ROUTE QUI REMPLACE LE DOSSIER DE LA COMPAGNIE OUVERTE (`drive-prendre-la-main`) la fait lacher
-                    // par la fenetre (sa veille, ses envois, son journal), juste avant
-                    // (`LacherLaCompagnie`) ; la fenetre la rouvre ensuite, telle qu'elle est alors.
-                    let lachee = Arc::new(std::sync::atomic::AtomicBool::new(false));
-                    let lacher = veille.is_some().then(|| {
-                        let (fenetre, l) = (Arc::clone(self), Arc::clone(&lachee));
-                        routes::enveloppe::LacherLaCompagnie::nouveau(move |r| fenetre.lacher(r).map(|()| l.store(true, std::sync::atomic::Ordering::SeqCst)))
-                    });
-                    let rendu = api::repondre(&racine, nom, &charge, lacher);
-                    // CE QUE LA REPONSE DIT SUIVRE (`ensuite` : la sauvegarde du Drive lie), la veille le fait, sur son fil :
-                    // celle de la compagnie rouverte, si la route l'a fait lacher.
-                    if lachee.load(std::sync::atomic::Ordering::SeqCst) {
-                        // Le journal de la fenetre redevient celui de la compagnie (lacher l'avait laisse), sans le recommencer.
-                        *tenu(&self.journal) = Some(JOURNAL_INTERFACE.dans(&racine));
-                        if let Err(e) = self.ouvrir(racine.clone()) {
-                            self.ecrire(&format!("La compagnie ne se rouvre pas apres {} : {}\n", nom, e.en_lignes()));
-                        }
-                        if let Phase::Ouverte { veille, .. } = self.phase() {
-                            veille.faire_suivre(&rendu);
-                        }
-                    } else if let Some(v) = &veille {
-                        v.faire_suivre(&rendu);
-                    }
-                    rendu
-                };
-                self.ecrire(&ligne_de_route(nom, debut.elapsed(), &rendu));
-                return Reponse::json(200, &rendu);
+                return Reponse::json(200, &self.servir_dans_la_compagnie(racine, veille, nom, &charge, true));
             }
             return refus(404, Classe::RouteInconnue, "Cette adresse n'est ni une route ni un geste de la fenêtre.".into());
         }
@@ -1398,7 +1484,7 @@ pub fn demarrer_sur(veille: std::time::Duration, port: u16) -> std::io::Result<(
 fn servir_sur(veille: std::time::Duration, ecouteur: TcpListener, port: u16) -> std::io::Result<(Arc<Fenetre>, u16)> {
     // L'heure du lancement et les paniques notees (`diagnostic`) : ce qu'un retour et un incident disent de la fenetre.
     compagnie::diagnostic::installer();
-    let f = Fenetre::nouvelle(veille, navigateur::dossier_local(&installation::base(), port), port).map_err(|e| std::io::Error::other(e.en_lignes()))?;
+    let f = Fenetre::nouvelle(veille, instance::dossier_local(&installation::base(), port), port).map_err(|e| std::io::Error::other(e.en_lignes()))?;
     let servie = f.clone();
     std::thread::Builder::new().spawn(move || http::servir(ecouteur, Arc::new(move |r| servie.traiter(r))))?;
     f.ecrire(&format!("PuppetPaie {} : la fenetre ecoute sur 127.0.0.1:{}.\n", version(), port));

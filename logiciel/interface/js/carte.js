@@ -462,13 +462,7 @@ async function changer(div, changements) {
     dessinerCarte(div);
     return;
   }
-  div.dataset.engagement = JSON.stringify(r.engagement);
-  div._proposee = null;
-  div._carte = r.brouillon;
-  // Quand l'écriture a fait naître sa première ligne, la route rend ce que la carte montre (`ouvertes`) : il vaut
-  // jusqu'à la paie que l'aperçu rendra. Sinon (`null`), la carte garde ce qu'elle montrait.
-  if (r.ouvertes) div._ouvertes = r.ouvertes;
-  div._aCompleter = r.a_completer;
+  poserLaCarteEcrite(div, r);
   // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
   if (r.mois !== mois) {
     await relireLEtat();
@@ -484,6 +478,54 @@ async function changer(div, changements) {
   // Un brouillon ne touche rien autour de lui : les étapes, l'état des engagements, les imprévus et l'historique se
   // relisent à la validation, ou quand le mois s'affiche.
   await calculerApercu(r.apercu, true);
+}
+
+/** LA CARTE `div` ÉCRITE, telle que `enregistrer-saisie` la rend (`r`) : son identité, son brouillon, ce qu'elle montre. */
+function poserLaCarteEcrite(div, r) {
+  div.dataset.engagement = JSON.stringify(r.engagement);
+  div._proposee = null;
+  div._carte = r.brouillon;
+  // Quand l'écriture a fait naître sa première ligne, la route rend ce que la carte montre (`ouvertes`) : il vaut
+  // jusqu'à la paie que l'aperçu rendra. Sinon (`null`), la carte garde ce qu'elle montrait.
+  if (r.ouvertes) div._ouvertes = r.ouvertes;
+  div._aCompleter = r.a_completer;
+}
+
+/** UN SEUL LOGICIEL : CE QUE LA LIGNE DE COMMANDE A ÉCRIT PAR LA FENÊTRE (`ecrites_ailleurs`, de la fenêtre qui sert ses
+ *  routes). La page en fait ce qu'elle fait après son propre clic sur ce geste, et rien de plus : une carte écrite
+ *  (la réponse d'`enregistrer-saisie` : son engagement, son brouillon, l'aperçu du mois) se repeint seule, comme dans
+ *  `changer` ; toute autre écriture sur le mois affiché le relit, comme après « Valider » ou « Modifier ». Ce qui se lit
+ *  ailleurs (une fiche) se montre à sa prochaine ouverture. */
+let ECRITES_VUES = "";
+async function suivreLaLigneDeCommande() {
+  let r;
+  try { r = await fenetre("ecrites_ailleurs", ECRITES_VUES); suiviRepris("ecrites_ailleurs"); } catch (e) { direLeRefusDuSuivi("ecrites_ailleurs", e); return; }
+  ECRITES_VUES = String(r.dernier);
+  for (const x of r.ecrites) {
+    oublierLeMois();
+    try { await apresLaLigneDeCommande(x); } catch (e) { dire(e, "erreur"); }
+  }
+}
+
+async function apresLaLigneDeCommande(x) {
+  const mois = MOIS_AFFICHE;
+  if (!x.reponse.ok || !mois) return;
+  const r = x.reponse.resultat;
+  if (r.engagement && r.brouillon && r.apercu && r.mois === mois) {
+    const id = JSON.stringify(r.engagement);
+    const div = [...document.querySelectorAll("#engagements .engagement")].find((d) => d.dataset.engagement === id);
+    if (div && !div._modif) {
+      poserLaCarteEcrite(div, r);
+      redessinerSousLeCurseur(div);
+      await calculerApercu(r.apercu, true);
+      return;
+    }
+  }
+  if (x.charge.mois === mois || r.mois === mois) {
+    oublierLesBulles();
+    await chargerMois(mois, true);
+  }
+  relireLEtat();
 }
 
 /** UNE CARTE CHANGÉE SE REDESSINE. Le curseur dans une case de texte de la carte (qu'on tape, qu'on colle) : elle ne se
