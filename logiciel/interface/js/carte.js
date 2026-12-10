@@ -1178,8 +1178,8 @@ async function poserContratsEnCours(mois) {
 /* ------------------------------------------------ copier ou déplacer une ligne (ticket #875) */
 
 /* LA POIGNÉE D'UNE LIGNE (`lignesDePaie`, `poignees`) : glissée dans une autre carte, la ligne s'y ajoute telle quelle,
- * ses jours et ses lieux compris ; glissée dans sa carte, elle y change de place. Ctrl+C sur la poignée la retient, et
- * Ctrl+V la pose au bout de la carte où l'on a cliqué depuis. La carte d'arrivée l'écrit comme « + une ligne » : par
+ * ses jours et ses lieux compris ; glissée dans sa carte, elle y change de place. Ctrl+C sur la poignée (ou le clic droit) la retient, et
+ * Ctrl+V la pose au bout de la carte où l'on a cliqué depuis. Le clic droit fait de même (`MENU_DE_LIGNE`). La carte d'arrivée l'écrit comme « + une ligne » : par
  * son geste (`changer`), dans son seul engagement. */
 
 /** Le type des données d'une ligne qu'on glisse. */
@@ -1245,10 +1245,7 @@ function brancherLesPoignees(div) {
     p.onkeydown = (ev) => {
       if (!(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== "c") return;
       ev.preventDefault();
-      LIGNE_COPIEE = lireLesLignes(bloc)[rang()];
-      const rangee = p.closest(".ligne-paie");
-      rangee.classList.add("copiee");
-      setTimeout(() => rangee.classList.remove("copiee"), 600);
+      copierLaLigne(p.closest(".ligne-paie"));
     };
   });
   bloc.ondragover = (ev) => {
@@ -1267,6 +1264,53 @@ function brancherLesPoignees(div) {
     poserLaLigne(div, JSON.parse(lue), rangDuLacher(bloc, ev.clientY), depuis);
   };
 }
+
+/** LE MENU DU CLIC DROIT SUR UNE CARTE : « Copier la ligne » sur une ligne, « Coller la ligne » quand une ligne est
+ *  retenue, comme Ctrl+C et Ctrl+V. Une case où l'on tape garde le menu du système (copier son texte). */
+let MENU_DE_LIGNE = null;
+function fermerLeMenuDeLigne() {
+  if (MENU_DE_LIGNE) { MENU_DE_LIGNE.remove(); MENU_DE_LIGNE = null; }
+}
+function copierLaLigne(rangee) {
+  const bloc = rangee.closest(".case-lignes");
+  LIGNE_COPIEE = lireLesLignes(bloc)[+rangee.dataset.ligne];
+  rangee.classList.add("copiee");
+  setTimeout(() => rangee.classList.remove("copiee"), 600);
+}
+document.addEventListener("contextmenu", (ev) => {
+  fermerLeMenuDeLigne();
+  const t = ev.target;
+  if (!t.closest || t.isContentEditable || /^(INPUT|TEXTAREA)$/.test(t.tagName)) return;
+  const div = t.closest("#engagements .engagement");
+  if (!div || carteFermee(div) || !div.querySelector(".case-lignes .poignee")) return;
+  const rangee = t.closest(".case-lignes .ligne-paie[data-ligne]");
+  const choix = [];
+  if (rangee) choix.push(["Copier la ligne", () => copierLaLigne(rangee)]);
+  if (LIGNE_COPIEE) choix.push(["Coller la ligne", () => poserLaLigne(div, LIGNE_COPIEE)]);
+  if (!choix.length) return;
+  ev.preventDefault();
+  const menu = document.createElement("div");
+  menu.className = "menu-ligne";
+  menu.setAttribute("role", "menu");
+  choix.forEach(([libelle, faire]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "menuitem");
+    b.textContent = libelle;
+    b.onclick = () => { fermerLeMenuDeLigne(); faire(); };
+    menu.appendChild(b);
+  });
+  document.body.appendChild(menu);
+  const l = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = `${Math.min(ev.clientX, innerWidth - l - 4)}px`;
+  menu.style.top = `${Math.min(ev.clientY, innerHeight - h - 4)}px`;
+  MENU_DE_LIGNE = menu;
+  menu.querySelector("button").focus();
+});
+document.addEventListener("mousedown", (ev) => { if (MENU_DE_LIGNE && !MENU_DE_LIGNE.contains(ev.target)) fermerLeMenuDeLigne(); }, true);
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") fermerLeMenuDeLigne(); });
+addEventListener("scroll", fermerLeMenuDeLigne, true);
+addEventListener("blur", fermerLeMenuDeLigne);
 
 // La carte où l'on clique reçoit Ctrl+V ; une case où l'on tape garde son coller à elle.
 document.addEventListener("mousedown", (ev) => {

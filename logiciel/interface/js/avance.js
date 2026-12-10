@@ -805,7 +805,7 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   });
   const rangeeDesGroupes = groupes.some((g) => g.groupe) ? `<div class="detail-jour groupe"><span></span>${groupes.map((g) => (g.groupe
     ? `<span class="detail-groupe" style="grid-column: span ${g.n}">${echapper(g.groupe)}</span>` : "<span></span>".repeat(g.n))).join("")}<span></span></div>` : "";
-  return `<details class="detail-contrat"${ouverte || p.ouvert ? " open" : ""}><summary>${echapper(p.titre)}${
+  return `<details class="detail-contrat"${ouverte ? " open" : ""}><summary>${echapper(p.titre)}${
     p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary>${
       tete ? `<div class="detail-tete-de-ligne">${tete}</div>` : ""}${p.jours.length ? `<div class="detail-grille" style="--jours: ${gabarit}">
     ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${caseDeTete(k)}${titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`, t.chiffre && { route: t.chiffre, ligne: i }) : "")}</span>`).join("")}<span></span></div>

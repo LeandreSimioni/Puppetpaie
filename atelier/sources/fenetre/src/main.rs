@@ -259,6 +259,10 @@ fn main() -> std::process::ExitCode {
                 .center()
                 .initialization_script(CADRE)
                 .data_directory(profil)
+                // Le glisser-déposer de la page (une ligne d'une carte à l'autre, un fichier lâché sur l'import) : sous
+                // Windows, le gestionnaire de Tauri remplace celui de WebView2 et la page ne reçoit plus rien (doc de
+                // `disable_drag_drop_handler`).
+                .disable_drag_drop_handler()
                 .on_new_window(move |demandee, _| a_cote(&pour_a_cote, &poste_a_cote, &origine, &profil_a_cote, demandee))
                 .on_page_load(move |_, chargement| {
                     if let PageLoadEvent::Started = chargement.event() {
