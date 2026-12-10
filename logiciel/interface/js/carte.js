@@ -167,7 +167,7 @@ async function changerLaFiche(div, x, valeur) {
   await apresUneEcriture(MOIS_AFFICHE);
 }
 
-/** CE QUE « AVANCÉ » CACHE, dit sur son repli tel que la route le rend (`avance` de la carte rendue ; avant tout aperçu,
+/** LE GESTE QUI OUVRE « AVANCÉ », son libellé tel que la route le rend (`avance` de la carte rendue ; avant tout aperçu,
  *  celui de sa nature). */
 function titreDeLAvance(div) {
   const r = rendueDe(div);
@@ -818,8 +818,8 @@ function peindreLesEtats(div) {
   // d'un engagement validé.
   const g = ligne ? ligne.gestes : !div.dataset.engagement ? NOUVELLE_CARTE.gestes : null;
   const imprevu = g && g.imprevu ? `<button type="button" class="lien e-imprevu-btn">${echapper(g.imprevu)}</button>` : "";
-  // Ce que « Avancé » cache (`titreDeLAvance`) s'ouvre par un geste de cette rangée, à côté des autres ; ses cases
-  // viennent au-dessus d'elle.
+  // « Avancé » (`titreDeLAvance`) s'ouvre par un geste de cette rangée, à côté des autres ; ses cases viennent au-dessus
+  // d'elle.
   const replie = div.querySelector(":scope > .e-avance");
   const avance = replie ? `<button type="button" class="lien e-avance-btn" aria-expanded="${replie.open}">${echapper(titreDeLAvance(div))}</button>` : "";
   const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");

@@ -2287,7 +2287,7 @@ pub(crate) struct CarteRendue {
     cases: Vec<engagement::carte::CaseOuverte>,
     /// Le geste qui ajoute une ligne sous ses lignes, son libelle (`ajouter_une_ligne`) ; `None` : il n'est pas offert.
     ajouter_une_ligne: Option<&'static str>,
-    /// Le titre de son repli « Avancé », ce qu'il cache (`engagement::carte::titre_de_l_avance`) ; `None` : rien n'y est.
+    /// Le libellé du geste qui ouvre son repli « Avancé » (`engagement::carte::titre_de_l_avance`) ; `None` : rien n'y est.
     avance: Option<String>,
     choix: BTreeMap<&'static str, Vec<crate::ouverture::Choix>>,
     prerempli: Prerempli,

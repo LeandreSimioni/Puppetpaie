@@ -489,29 +489,16 @@ pub struct NatureDecrite<F> {
     pub nature: NatureDeContrat,
     pub cases: Vec<CaseDecrite<F>>,
     pub motifs_recours: Vec<MotifDecrit<F>>,
-    /// Le titre du repli « Avancé » d'une carte de cette nature avant qu'une paie dise ses cases : ses cases de toujours
-    /// sous « Avancé » (`titre_de_l_avance`).
+    /// Le libellé du geste qui ouvre le repli « Avancé » d'une carte de cette nature avant qu'une paie dise ses cases,
+    /// quand une de ses cases de toujours y est (`titre_de_l_avance`).
     pub avance: Option<String>,
 }
 
-/// LE TITRE DU REPLI « AVANCÉ » D'UNE CARTE, ce qu'il cache : les libelles de ses cases `cases` qui y sont, joints
-/// (« Période d'essai, clauses particulières, payé le ») ; un libelle qui suit le premier perd sa capitale, sauf un sigle
-/// (« PCS-ESE »). Les lignes de paie ont leur rangee et n'y sont pas. `None` : rien n'y est.
+/// LE GESTE QUI OUVRE LE REPLI « AVANCÉ » D'UNE CARTE, parmi ses autres gestes, quand une de ses cases `cases` y est
+/// (maquette validée le 10/12/2026 : le mot court, ses cases disent le reste une fois ouvertes). Les lignes de paie ont
+/// leur rangee et n'y sont pas. `None` : rien n'y est.
 pub fn titre_de_l_avance(cases: impl IntoIterator<Item = (Champ, PlaceDeLaCase)>) -> Option<String> {
-    let mut dits: Vec<String> = Vec::new();
-    for (c, place) in cases {
-        if place != PlaceDeLaCase::Avance || c == Champ::Lignes {
-            continue;
-        }
-        let l = libelle(c);
-        let mut lettres = l.chars();
-        let dit = match (lettres.next(), lettres.next()) {
-            (Some(a), Some(b)) if !dits.is_empty() && a.is_uppercase() && b.is_lowercase() => a.to_lowercase().chain(l.chars().skip(1)).collect(),
-            _ => l.to_string(),
-        };
-        dits.push(dit);
-    }
-    (!dits.is_empty()).then(|| dits.join(", "))
+    cases.into_iter().any(|(c, place)| place == PlaceDeLaCase::Avance && c != Champ::Lignes).then(|| "Avancé…".to_string())
 }
 
 /// Une case d'une nature : sa cle sur la carte, son libelle, ce qu'elle est, sa forme (ce que l'ecran en saisit : une
