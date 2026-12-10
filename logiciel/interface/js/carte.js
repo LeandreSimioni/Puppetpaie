@@ -1178,7 +1178,7 @@ async function poserContratsEnCours(mois) {
 /* ------------------------------------------------ copier ou déplacer une ligne (ticket #875) */
 
 /* LA POIGNÉE D'UNE LIGNE (`lignesDePaie`, `poignees`) : glissée dans une autre carte, la ligne s'y ajoute telle quelle,
- * ses jours et ses lieux compris ; glissée dans sa carte, elle y change de place. Ctrl+C sur la poignée (ou le clic droit) la retient, et
+ * ses jours et ses lieux compris ; glissée dans sa carte, elle y change de place. Ctrl+C sur la poignée la retient, et
  * Ctrl+V la pose au bout de la carte où l'on a cliqué depuis. Le clic droit fait de même (`MENU_DE_LIGNE`). La carte d'arrivée l'écrit comme « + une ligne » : par
  * son geste (`changer`), dans son seul engagement. */
 
