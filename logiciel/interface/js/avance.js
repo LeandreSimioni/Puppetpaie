@@ -473,7 +473,7 @@ const CASES = {
   jours: {
     html: (v, o) => `<span class="jours-case" data-case data-valeur="${echapper(JSON.stringify(v || []))}"${
       o.mois ? ` data-mois="${echapper(o.mois)}"` : ""}${o.salarie ? ` data-salarie="${echapper(o.salarie)}"` : ""}>
-      <button type="button" class="jours-coches" data-calendrier="jours">${echapper(joursDits(v || []))}</button></span>`,
+      <button type="button" class="jours-coches" data-calendrier="jours">${echapper(joursDits(v || [], o.mois || null))}</button></span>`,
     lire: (x) => JSON.parse(x.dataset.valeur),
   },
   liste: {
@@ -594,12 +594,13 @@ function lireUnJour(x) {
   return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : t;
 }
 
-/** Ce que dit le bouton des jours cochés : « 12 · 13 nov. », chaque mois après ses jours (« 17 · 18 déc. · 9 janv. »),
- *  ou l'invitation. */
-function joursDits(jours) {
+/** Ce que dit le bouton des jours cochés : « 5–6, 9, 12–13 », sans mois quand tous sont dans celui de la case (`mois`,
+ *  AAAA-MM), sinon chaque mois après ses jours (« 17–18 déc. · 9 janv. ») ; ou l'invitation. */
+function joursDits(jours, mois) {
   if (!jours.length) return "— jours —";
   const parMois = new Map();
   jours.map(jourDe).sort().forEach((iso) => parMois.set(iso.slice(0, 7), [...(parMois.get(iso.slice(0, 7)) || []), iso]));
+  if (parMois.size === 1 && parMois.has(mois)) return joursEnClair(parMois.get(mois));
   return [...parMois.values()].map((isos) => joursEnClair(isos) + " " + MOIS_ABR[+isos[0].slice(5, 7) - 1]).join(" · ");
 }
 
@@ -764,7 +765,7 @@ const POIGNEE_DIT = "Glisser pour copier la ligne dans une autre carte, ou la d�
 /** La largeur d'une colonne, par sa forme : une liste où l'on choisit et un texte s'élargissent, un nombre reste court. */
 const LARGEUR_DE_COLONNE = {
   choix_rendu: "minmax(8rem, 1.4fr)", choix: "minmax(8rem, 1.4fr)", texte: "minmax(8rem, 2fr)",
-  quantite: "minmax(4rem, .5fr)", nombre: "minmax(4.5rem, .6fr)", montant: "minmax(5rem, .7fr)", jours: "minmax(7rem, 1fr)",
+  quantite: "minmax(4rem, .5fr)", nombre: "minmax(4.5rem, .6fr)", montant: "minmax(5rem, .7fr)", jours: "minmax(10rem, 2fr)",
 };
 
 /** LE DÉTAIL DES JOURS D'UNE LIGNE (`p` : `par_jour` de ce que la route rend de la ligne) : replié, son titre (`titre`)
@@ -906,7 +907,8 @@ function brancherLesEtoiles(bloc) {
  *  `o.aides` : ce qu'une ligne dit d'elle-même (`aides_de_ligne` de sa paie : son rang, son aide). Une ligne qui a l'une
  *  ou l'autre porte un « i » au bout, qui ouvre sa bulle sous elle (`o.ouvertes` : les rangs des lignes dont la bulle
  *  est ouverte). `o.poignees` : chaque ligne porte devant elle sa poignée (six points), qui la fait glisser ou la copie
- *  (`js/carte.js`, `brancherLesPoignees`). */
+ *  (`js/carte.js`, `brancherLesPoignees`). Une ligne qui a un « Détail » (`par_jour`) en porte le bouton dans sa
+ *  colonne, entre le montant et la croix. `o.ajout` : le libellé du geste qui ajoute une ligne, au pied du tableau. */
 function lignesDePaie(lignes, choixDe, o) {
   const rendues = o.rendues || [];
   const colonnes = colonnesDesLignes(lignes, o.choix);
@@ -920,9 +922,13 @@ function lignesDePaie(lignes, choixDe, o) {
   };
   const bulleDe = (l, i) => (fondementDe(l) || conventionDe(l) || aideDe(i) ? { fondement: fondementDe(l), convention: conventionDe(l), aide: aideDe(i) } : null);
   const avecBulles = lignes.some(bulleDe);
+  const avecDetail = rendues.some((x) => x.par_jour);
   const poignee = o.poignees ? ["0.9rem"] : [];
-  const gabarit = poignee.concat(colonnes.map((c) => LARGEUR_DE_COLONNE[c.forme] || "minmax(6rem, 1fr)"), "2rem", avecBulles ? ["1.5rem"] : []).join(" ");
-  const tete = `<div class="ligne-paie tete">${o.poignees ? "<span class=\"place-poignee\"></span>" : ""}${colonnes.map((c) => `<span>${titreDeCase(c)}</span>`).join("")}<span></span>${avecBulles ? "<span></span>" : ""}</div>`;
+  const gabarit = poignee.concat(colonnes.map((c) => LARGEUR_DE_COLONNE[c.forme] || "minmax(6rem, 1fr)"), avecDetail ? ["max-content"] : [], "2rem",
+    avecBulles ? ["1.5rem"] : []).join(" ");
+  const tete = `<div class="ligne-paie tete">${o.poignees ? "<span class=\"place-poignee\"></span>" : ""}${colonnes.map((c) => `<span${
+    c.cle === "montant" ? " class=\"tete-montant\"" : ""}>${titreDeCase(c)}</span>`).join("")}${avecDetail ? "<span></span>" : ""}<span></span>${avecBulles ? "<span></span>" : ""}</div>`;
+  const ajout = o.ajout ? `<div class="ajout"><button type="button" class="lien ajouter-ligne">${echapper(o.ajout)}</button></div>` : "";
   return `<div class="lignes-paie" style="--colonnes: ${gabarit}">${lignes.length ? tete : ""}${lignes.map((l, i) => {
     const r = rubriqueDe(l.rubrique);
     const cles = clesDeLaLigne(r, o.choix);
@@ -1030,19 +1036,28 @@ function lignesDePaie(lignes, choixDe, o) {
       ? `<button type="button" class="lien bulle-i" data-bulle="${i}" aria-expanded="${ouverte}" title="${echapper(titre)}"${
         bulle.convention ? ` aria-label="${echapper(bulle.convention.etiquette)}"` : ""}>i</button>`
       : "<span></span>";
+    // Le bouton du « Détail » ouvre et ferme les jours sous la rangée, sans bouger lui-même ; son étoile dit qu'un jour
+    // attend une case (`obligatoire`).
+    const pj = rendue && rendue.par_jour;
+    const ouvert = !!(pj && o.parJour && o.parJour.has(i));
+    const detail = !avecDetail ? "" : pj
+      ? `<button type="button" class="lien detail-bouton" aria-expanded="${ouvert}">${ouvert ? "▾" : "▸"} ${echapper(pj.titre)}${
+        pj.obligatoire ? ` <span class="etoile" aria-hidden="true">*</span>` : ""}</button>`
+      : "<span></span>";
     return `<div class="ligne-paie" data-ligne="${i}" data-valeur="${echapper(JSON.stringify(l))}">
       ${o.poignees ? `<span class="poignee" draggable="true" tabindex="0" title="${echapper(POIGNEE_DIT)}" aria-label="${echapper(POIGNEE_DIT)}"></span>` : ""}
       ${rangee}
+      ${detail}
       <button type="button" class="lien retirer-ligne" title="retirer cette ligne" aria-label="retirer cette ligne">&times;</button>
       ${porte}
       ${aidesSurLaLigne}
-      ${rendue && rendue.par_jour ? joursDeLaLigne(rendue.par_jour, !!(o.parJour && o.parJour.has(i)), r ? r.quantite : null, i, pied, tete) : ""}
+      ${pj ? joursDeLaLigne(pj, ouvert, r ? r.quantite : null, i, pied, tete) : ""}
       ${sous.length ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
       ${rendue && rendue.posees ? rendue.posees.map((p) => `<div class="ligne-posee"><span>${echapper(p.dit)}</span><span class="montant-rendu">${echapper(euros(p.montant))}</span></div>`).join("") : ""}
       ${rendue && rendue.avis ? `<div class="ligne-sous"><span class="avis-ligne">${echapper(rendue.avis)}</span></div>` : ""}
       ${bulle ? bulleDeLaLigne(bulle, ouverte) : ""}
     </div>`;
-  }).join("")}</div>`;
+  }).join("")}${ajout}</div>`;
 }
 
 /** Le « Détail » ouvert ou fermé : `ouverts` garde les rangs des lignes dont il est ouvert, pour qu'il le
@@ -1051,10 +1066,16 @@ function brancherLesJoursDesLignes(bloc, ouverts) {
   brancherLesEtoiles(bloc);
   bloc.querySelectorAll(".coche-colonne").forEach((m) => suivreLaCaseDeTete(m, casesDeLaColonne(m)));
   bloc.querySelectorAll(".detail-contrat").forEach((d) => {
+    const ligne = d.closest(".ligne-paie");
+    const b = ligne.querySelector(":scope > .detail-bouton");
     d.ontoggle = () => {
-      const i = +d.closest(".ligne-paie").dataset.ligne;
+      const i = +ligne.dataset.ligne;
       if (d.open) ouverts.add(i); else ouverts.delete(i);
+      if (!b) return;
+      b.setAttribute("aria-expanded", String(d.open));
+      b.firstChild.textContent = `${d.open ? "▾" : "▸"} ${b.firstChild.textContent.slice(2)}`;
     };
+    if (b) b.onclick = () => { d.open = !d.open; };
   });
 }
 

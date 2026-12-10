@@ -371,15 +371,17 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 /* Sous « Avancé » d'une ligne, une liste prend la largeur de son choix : on ne coupe jamais un texte. */
 .ligne-paie .ligne-avance .colonne > .liste-tape { flex: none; field-sizing: content; }
 /* « Avancé », replié : ce que la route ne met pas à la base de la carte. */
-.e-avance { margin-top: 10px; font-size: 13px; }
-.e-avance > summary { cursor: pointer; color: var(--discret); }
-.e-avance > .e-cases { margin-top: 8px; }
+/* Ce que « Avancé » cache s'ouvre par son geste, dans la rangée de l'état ; ses cases au-dessus d'elle, encadrées. */
+.e-avance { margin-top: 8px; font-size: 13px; }
+.e-avance > summary { display: none; }
+.e-avance[open] { padding: 8px 10px; border: 1px solid var(--bord); border-radius: 3px; background: var(--detail-fond); }
+.e-avance > .e-cases { margin-top: 0; }
 /* UNE BRANCHE : ce qu'un fait a ouvert (le contrat écrit, la fin du contrat), sur un fond à elle. */
 .branche { background: var(--fond); border-left: 3px solid var(--action); border-radius: 3px; padding: 10px 12px; margin-top: 10px; }
 .branche h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--discret); }
 .branche > .discret { margin: 0 0 8px; font-size: 12px; }
 /* Le bas de la carte : ce que l'aperçu dit du contrat, puis sa paie. */
-.e-bas { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bord); }
+.e-bas { margin-top: 10px; }
 .e-paie { font-size: 12px; }
 /* UN MONTANT QUI SE VISE (la route le dit, `se_vise`) : souligné d'un pointillé, il ouvre sous lui la boîte qui le vise. */
 button.montant-vise { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer;
@@ -402,27 +404,42 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 /* UNE LIGNE DE PAIE PAR RANGÉE, AUX COLONNES FIXES (js/avance.js, `lignesDePaie`) : les colonnes titrées une fois, la
    croix qui retire la ligne au bout de sa ligne ; sous elle, ses cases à cocher et ce que sa rubrique dit. Les largeurs
    viennent de la forme de chaque colonne (`--colonnes`). */
-.lignes-paie { display: grid; gap: 6px; margin: 4px 0; }
-.ligne-paie { display: grid; grid-template-columns: var(--colonnes); gap: 6px; align-items: center; }
-/* Les titres des colonnes, une fois, à gauche, à 4 px du bord de leur case (« Montant » aussi : ses montants restent à
-   droite), collés à la première ligne. */
-.ligne-paie.tete { font-size: 11px; line-height: 1.2; color: var(--discret); margin-bottom: -4px; }
-.ligne-paie.tete > span { padding-left: 4px; white-space: nowrap; }
+/* Un tableau dans un cadre (maquette validée le 10/12/2026) : une seule grille, dont chaque rangée reprend les colonnes,
+   les titres en bande au-dessus de leurs cases, un filet entre deux lignes, « + une ligne » au pied. */
+.lignes-paie { display: grid; grid-template-columns: var(--colonnes); column-gap: 10px; margin: 6px 0 0;
+  border: 1px solid var(--bord); border-radius: 4px; background: var(--carte); }
+.lignes-paie > .ligne-paie { grid-column: 1 / -1; grid-template-columns: subgrid; }
+.ligne-paie { display: grid; grid-template-columns: var(--colonnes); column-gap: 10px; row-gap: 0; align-items: center; padding: 4px 8px; }
+.ligne-paie.tete { line-height: 1.2; padding-top: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--bord);
+  font-size: 11px; font-weight: 600; color: #5D6B78; }
+.ligne-paie.tete > span { white-space: nowrap; }
+.ligne-paie.tete > .tete-montant { text-align: right; }
+.ligne-paie .jours-coches { min-height: 28px; line-height: 1.35; }
+.ligne-paie input[type="text"], .ligne-paie .liste-tape { height: 28px; border-radius: 3px; padding: 3px 8px; font-size: 13px; }
+.ligne-paie .montant-rendu, .ligne-paie .montant-rendu .montant-vise { font-weight: 600; }
+.lignes-paie > .ajout { grid-column: 1 / -1; padding: 6px 8px 6px 18px; border-top: 1px solid var(--bord); }
+.lignes-paie > .ajout > .ajouter-ligne { padding: 0; }
+/* Le « Détail » : un bouton dans sa colonne, qui ne bouge jamais ; ouvert, les jours viennent sous la rangée. */
+.ligne-paie > .detail-bouton { font-size: 12px; color: var(--action); white-space: nowrap; padding: 0; text-align: left; }
+.ligne-paie > .detail-bouton .etoile { margin-left: 0; }
+/* L'étoile d'une case vide obligatoire : un astérisque de clavier, dans la case, à la même distance du haut et de la
+   droite. */
+.ligne-paie .colonne { position: relative; }
+.ligne-paie .colonne > .etoile { position: absolute; top: 7px; right: 4px; margin: 0; font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px; font-weight: normal; line-height: 9px; height: 9px; overflow: visible; pointer-events: none; }
 /* La case des jours, aussi large que sa colonne. */
 .lignes-paie .jours-case { display: block; width: 100%; }
 .lignes-paie .jours-coches { display: block; width: 100%; text-align: left; }
 /* Un filet entre deux lignes de paie. */
-.ligne-paie:not(.tete) + .ligne-paie { border-top: 1px solid var(--bord); padding-top: 6px; }
+.ligne-paie:not(.tete) + .ligne-paie { border-top: 1px solid var(--bord); }
 .ligne-paie .colonne { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 12px; color: var(--discret); }
 .ligne-paie .colonne > [data-case] { flex: 1; min-width: 0; color: var(--texte); }
 .ligne-paie .colonne input[type="text"], .ligne-paie .colonne select { width: 100%; min-width: 0; }
 .ligne-paie .colonne > .liste-tape { flex: 1; min-width: 0; }
 .ligne-paie .colonne-libelle { display: none; }
 .ligne-paie .mot { flex: none; font-size: 12px; }
-/* Le mot avant une case (« à » avant le taux) se pose dans l'espace entre deux colonnes : la case reste sous son titre. */
-.ligne-paie { column-gap: 18px; }
-.ligne-paie .colonne > .colonne-libelle + .mot { margin-left: -14px; width: 10px; }
-.ligne-paie .colonne > .mot.apres-seul { width: 0; margin-left: -4px; text-indent: 4px; overflow: visible; white-space: nowrap; }
+/* Les mots d'une case de la rangée (« à », « € ») redisent le titre de sa colonne : ils ne se montrent pas. */
+.ligne-paie > label.colonne > .mot { display: none; }
 .ligne-paie .taux-rendu { flex: none; color: var(--texte); }
 /* Une majoration d'heures (« [10] % de 10,00 € », maquette validée le 02/12/2026) : la case du pourcentage garde sa
    largeur, ce que la route écrit la suit entier, sans se couper ni la tasser. */
@@ -474,10 +491,9 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 /* LE DÉTAIL sous une ligne (`joursDeLaLigne`) : replié, un lien seul, sans encadré ni espace en trop ; ouvert, un
    encadré sur un fond à lui, les titres de ses colonnes une fois (autant que la route en rend, `--jours`), puis une
    rangée par jour : sa date, une case par colonne suivie de son mot, sa croix. */
-.detail-contrat { grid-column: 1 / -1; font-size: 12.5px; margin: -4px 0 -2px; padding: 0 0 0 2px; }
-.detail-contrat > summary { cursor: pointer; color: var(--action); padding: 2px 0; }
-.detail-contrat[open] { margin: 2px 0 6px; padding: 4px 14px 8px; background: var(--detail-fond);
-  border: 1px solid var(--bord); border-left: 3px solid var(--action); border-radius: 6px; }
+.detail-contrat { grid-column: 1 / -1; font-size: 12.5px; margin: 0; padding: 0; }
+.detail-contrat > summary { display: none; }
+.detail-contrat[open] { margin: 4px 0 2px; padding: 6px 10px; background: var(--detail-fond); border: 1px solid var(--bord); border-radius: 3px; }
 .detail-contrat .detail-grille { display: grid; grid-template-columns: var(--jours); gap: 6px 8px; align-items: center;
   font-size: 13px; }
 .detail-contrat .detail-jour { display: contents; }
@@ -514,8 +530,6 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   .ligne-paie .colonne { flex: 1 1 8rem; flex-direction: column; align-items: stretch; }
   .ligne-paie .colonne.vide { display: none; }
   .ligne-paie .colonne-libelle { display: block; font-size: 11px; }
-  .ligne-paie .colonne > .colonne-libelle + .mot { margin-left: 0; width: auto; }
-  .ligne-paie .colonne > .mot.apres-seul { margin-left: 0; width: auto; }
   .ligne-paie .retirer-ligne { margin-left: auto; }
   .ligne-sous { flex-basis: 100%; }
 }
@@ -527,7 +541,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 }
 .jours-coches:hover { border-color: var(--action); }
 /* Au-dessus des montants : ce que l'aperçu a compris du contrat, rendu, jamais saisi. */
-.e-montre { margin: 0 0 6px; font-size: 12px; }
+.e-montre { margin: 0 0 2px; font-size: 12px; }
 .e-montre:empty { display: none; }
 /* UN CONTRAT SUR PLUSIEURS MOIS : un chevron au bord de la carte, du côté où il déborde ; un clic mène au mois voisin. */
 .engagement { position: relative; }
@@ -681,7 +695,6 @@ details.relire[open] > summary { margin-bottom: 8px; }
 }
 .retirer-ligne:hover { border-color: var(--erreur); color: var(--erreur); }
 .ajouter-ligne { font-size: 12px; padding: 4px 10px; }
-.case-lignes .ajouter-ligne { display: block; margin: 2px 0 0; padding-left: 0; text-align: left; }
 .champ .declare {
   font-size: 11px; margin-top: 4px; color: var(--discret);
   font-family: Consolas, monospace;
@@ -1089,7 +1102,11 @@ pre.reponse {
    est parti. L'ordre inverse ferait d'un formulaire un tableau de bord, et
    la saisie est encore le geste principal. */
 
-.engagement .etats { margin-top: 8px; }
+/* L'état et les gestes d'une carte ouverte, en une seule rangée sous un filet : les carrés à gauche, les gestes à droite. */
+.engagement .etats { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; padding-top: 8px;
+  border-top: 1px solid var(--bord); }
+.engagement .etats .etats-actes { margin: 0; }
+.engagement .etats .validation { display: contents; }
 /* Le lien d'un carré vers ses pièces parties (« DPAE partie », « Contrat signé »), sur la carte ouverte. */
 .etat-acte .v-pieces { font-size: inherit; padding: 0; }
 .etat-acte .reste.cliquable { cursor: pointer; text-decoration: underline dotted; }
@@ -1762,12 +1779,13 @@ body.fictive button.envoi::after { content: " — simulé"; }
 /* LA POIGNÉE D'UNE LIGNE DE PAIE (js/carte.js, `brancherLesPoignees`) : six points, deux de large sur trois de haut,
    devant la rubrique ; elle se glisse dans une autre carte (copie) ou dans la sienne (déplacement). Le filet dit où la
    ligne tombera ; une ligne copiée (Ctrl+C) s'éclaire un instant. */
-.poignee { align-self: center; width: 8px; height: 12px; cursor: grab; opacity: .55;
+.poignee { align-self: center; width: 8px; height: 12px; cursor: grab; opacity: .35;
   background-image: radial-gradient(circle, var(--discret) 1.1px, transparent 1.4px); background-size: 4px 4px; }
+.ligne-paie:hover .poignee { opacity: .7; }
 .poignee:hover, .poignee:focus-visible { opacity: 1; }
 .poignee:active { cursor: grabbing; }
 /* La rubrique contre sa poignée, et son titre au-dessus d'elle : le pas de la grille ne les sépare pas. */
-.poignee + *, .ligne-paie.tete > .place-poignee + * { margin-left: -14px; }
+.poignee + *, .ligne-paie.tete > .place-poignee + * { margin-left: -6px; }
 .ligne-paie.lacher-avant { box-shadow: 0 -2px 0 var(--action); }
 .ligne-paie.lacher-apres { box-shadow: 0 2px 0 var(--action); }
 .ligne-paie.copiee { background: var(--succes-fond); transition: background .3s; }

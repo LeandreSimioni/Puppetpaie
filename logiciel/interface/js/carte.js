@@ -201,8 +201,7 @@ function caseDeLaCarte(div, d, choix) {
       ${lignesDePaie(v || [], lignesChoixDe(div), { poignees: true, choix: choixDesLignes(div, v || []), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
         bulles: bullesDeLaCarte(div), aides: div._paie && div._paie.aides_de_ligne ? div._paie.aides_de_ligne : [],
         ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
-        parJour: joursOuverts(div) })}
-      ${ajout ? `<button type="button" class="lien ajouter-ligne">${echapper(ajout)}</button>` : ""}</div>`;
+        parJour: joursOuverts(div), ajout: ajout || null })}</div>`;
   }
   const r = rendueDe(div);
   return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: ETAT.aides[d.cle], valeur: v, choix: choix[d.cle],
@@ -329,10 +328,10 @@ function dessinerLaCarte(div) {
       <h3>${echapper(rupture.porte)}</h3>
       <p class="discret">${echapper(ETAT.aides[rupture.signalee ? "fin_signalee" : "fin_derogatoire"])}</p>
       <div class="e-cases">${cases(places.imprevu)}</div></div>` : ""}
-    ${places.avance.length ? `<details class="e-avance"${avanceOuvert ? " open" : ""}><summary>${echapper(titreDeLAvance(div))}</summary>
-      <div class="e-cases">${cases(places.avance)}</div></details>` : ""}
     <div class="e-bas"><p class="e-montre discret"></p><div class="e-paie"></div></div>
     <div class="e-imprevus"></div>
+    ${places.avance.length ? `<details class="e-avance"${avanceOuvert ? " open" : ""}><summary>${echapper(titreDeLAvance(div))}</summary>
+      <div class="e-cases">${cases(places.avance)}</div></details>` : ""}
     <div class="etats"></div>`;
   brancherLesCases(div, { passes: (mois, salarie) => api("contrats-passes", { mois, salarie }) });
   brancherLesBulles(div, bullesOuvertes(div));
@@ -342,7 +341,11 @@ function dessinerLaCarte(div) {
     if (cle in NOUVELLE_CARTE.choix && !(r && cle in r.choix)) x.onfocus = () => relireLesChoix(div, x, cle);
   });
   const avance = div.querySelector(".e-avance");
-  if (avance) avance.ontoggle = () => { div._avance = avance.open; };
+  if (avance) avance.ontoggle = () => {
+    div._avance = avance.open;
+    const b = div.querySelector(".e-avance-btn");
+    if (b) b.setAttribute("aria-expanded", String(avance.open));
+  };
   div.onchange = (ev) => caseChangee(div, ev.target);
   // Un montant qui se vise (`se_visent` de sa paie, `se_vise` de sa ligne) ouvre la boîte qui le vise, sous lui.
   div.onclick = (ev) => {
@@ -815,6 +818,10 @@ function peindreLesEtats(div) {
   // d'un engagement validé.
   const g = ligne ? ligne.gestes : !div.dataset.engagement ? NOUVELLE_CARTE.gestes : null;
   const imprevu = g && g.imprevu ? `<button type="button" class="lien e-imprevu-btn">${echapper(g.imprevu)}</button>` : "";
+  // Ce que « Avancé » cache (`titreDeLAvance`) s'ouvre par un geste de cette rangée, à côté des autres ; ses cases
+  // viennent au-dessus d'elle.
+  const replie = div.querySelector(":scope > .e-avance");
+  const avance = replie ? `<button type="button" class="lien e-avance-btn" aria-expanded="${replie.open}">${echapper(titreDeLAvance(div))}</button>` : "";
   const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");
   // Validé et ouvert (`reduire` rendu) : « Réduire », en bas et en trait en haut à droite de la carte, tant qu'aucune
   // case n'a changé (`_modif` vide) ; ensuite « Annuler » et « Modifier l'engagement », en bas.
@@ -841,7 +848,7 @@ function peindreLesEtats(div) {
   const fait = valide ? [`<b>Engagement validé</b> ${ligne.valide_dit ? echapper(ligne.valide_dit) : ""}`, versionsDe(ligne)]
     .filter(Boolean).join(" · ") : "";
   cible.innerHTML = `${ligne ? bandeauEtats(ligne, true, valide) : ""}
-    <div class="validation${valide ? " faite" : ""}">${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${imprevu}${gestes}</span></div>`;
+    <div class="validation${valide ? " faite" : ""}">${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${avance}${imprevu}${gestes}</span></div>`;
   brancherRecu(div);
   const sur = (s, f) => { const b = cible.querySelector(s); if (b) b.onclick = (ev) => { ev.preventDefault(); f(ev); }; };
   sur(".v-valider", () => validerLaCarte(g.valider));
@@ -849,6 +856,7 @@ function peindreLesEtats(div) {
   sur(".v-annuler", () => annulerLaCarte(div, annuler));
   sur(".retirer-engagement", () => retirerLaCarte(div, g.retirer));
   sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, { div }); });
+  sur(".e-avance-btn", () => { if (replie) replie.open = !replie.open; });
   sur(".carte-versions", (ev) => { ev.stopPropagation(); boiteFrise(ligne); });
   cible.querySelectorAll(".v-pieces").forEach((b) => { b.onclick = () => boitePieces(ligne, b.dataset.acte); });
 }

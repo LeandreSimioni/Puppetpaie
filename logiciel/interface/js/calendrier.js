@@ -229,7 +229,7 @@ function poserLesCalendriers(racine, o = {}) {
         changer: (coches) => {
           const v = coches.map((iso) => avant.find((d) => jourDe(d) === iso) || iso);
           c.dataset.valeur = JSON.stringify(v);
-          x.textContent = joursDits(v);
+          x.textContent = joursDits(v, c.dataset.mois || null);
           change = true;
         },
         fermer: () => { if (change) c.dispatchEvent(new Event("change", { bubbles: true })); },

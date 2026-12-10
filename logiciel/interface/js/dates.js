@@ -65,17 +65,19 @@ function jjmmaaaa(iso) {
 }
 
 /** Les jours d'un mois, en clair et au plus court : « 6 », « 21–23 »,
- *  « 14 · 15 · 17 · 18 ». Des jours qui se suivent font une plage. Seul le
+ *  « 5–6, 9, 12–13 ». Des jours qui se suivent font une plage. Seul le
  *  bouton d'un calendrier où l'on coche les dit ainsi, au fil des clics
  *  (`joursDits`) ; une carte fermée a les siens de sa route
  *  (`socle::ecran::QuandDeLaCarte`). */
 function joursEnClair(isos) {
   const j = [...new Set(isos)].sort().map((x) => parseInt(x.slice(8, 10), 10));
   if (!j.length) return "";
-  const suivis = j.every((v, k) => k === 0 || v === j[k - 1] + 1);
-  if (j.length === 1) return String(j[0]);
-  if (suivis) return `${j[0]}–${j[j.length - 1]}`;
-  return j.join(" · ");
+  const plages = [];
+  j.forEach((v) => {
+    const p = plages[plages.length - 1];
+    if (p && v === p[1] + 1) p[1] = v; else plages.push([v, v]);
+  });
+  return plages.map(([a, b]) => (a === b ? String(a) : `${a}–${b}`)).join(", ");
 }
 
 function jourDe(x) {
