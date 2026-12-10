@@ -2768,8 +2768,8 @@ fn chapitres_touches(o: &Objet, avant: Option<&stock::Saisie>, chapitres: &[Mois
 /// calcule sous la validation de `o` (`EnValidation`), ses mois d'avant tels qu'elle les ecrit. Un calcul qui refuse un
 /// manque s'ecrit a la place de la page (`paies::Chapitre`) et ne ferme pas les autres chapitres ; sur un chapitre dont
 /// les documents sont partis, la page partie reste dans la version d'avant (`nouvelle_version`), et son rectificatif
-/// refuse tant que le chapitre l'est. Le compteur de conges d'une page gardee se relit des que celui d'une page d'avant
-/// change, ou des le mois `compteur` (`le_compteur_suit`). `siens` : ce qui est parti de l'engagement.
+/// refuse tant que le chapitre l'est. Le compteur de conges d'une page gardee se relit des que celui ou les chiffres d'une page
+/// d'avant changent, ou des le mois `compteur` (`le_compteur_suit`). `siens` : ce qui est parti de l'engagement.
 fn paies_a_valider(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, chapitres: &[Mois], anciennes: &BTreeMap<Mois, crate::paies::Chapitre>, touches: &ChapitresTouches,
     compteur: Option<Mois>, siens: &[Depart],
@@ -2800,8 +2800,10 @@ fn paies_a_valider(
                 }
             }
         };
+        // Ce que la page apporte au compteur de la suivante (son brut, ses conges pris, sa presence) est dans ses
+        // chiffres : une page dont les chiffres changent fait relire le compteur de celle d'apres, comme son compteur.
         compteur_change = match (ancienne, c.ecrite()) {
-            (Some(f), Some(p)) => f.conges != p.conges || f.conges_avant != p.conges_avant,
+            (Some(f), Some(p)) => f.conges != p.conges || f.conges_avant != p.conges_avant || !chiffres_egaux(f, p),
             _ => true,
         };
         validation = validation.avec(m, &c);

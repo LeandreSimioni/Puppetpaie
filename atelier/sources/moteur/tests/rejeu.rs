@@ -346,15 +346,16 @@ fn les_organismes_de_la_fictive_rendent_le_taux_du_pas_et_le_refus_annonces() {
     assert_eq!(de_novembre(), avant + 2, "une DSN acceptee ne repart pas");
 }
 
-/// LA DEMANDE DE TAUX D'UNE EMBAUCHE PART, ET SA REPONSE NE CHANGE PAS LA PAIE VALIDEE (le parcours du joueur L8, sa
+/// LA DEMANDE DE TAUX D'UNE EMBAUCHE PART, ET SA REPONSE VAUT POUR LA PAIE VERSEE APRES (le parcours du joueur L8, sa
 /// compagnie du Fil de Fer, mars 2026). Deux comediennes des Treteaux, FULLER et une seconde, sans taux, engagees les 20
 /// et 21/11 ; leur DPAE est deposee en test le 16/11, leurs engagements valides au taux de la grille (type 13). Le 17/11,
 /// un taux arrive pour FULLER : sa paie validee est ecrite, elle ne change pas sans geste. Le 20/11, l'horloge depose la
 /// DPAE en reel : la seconde, seule sans taux, voit sa demande partir et sa reponse revenir dans sa fiche ; FULLER, qui a
-/// le sien, n'en a pas (une demande, une fois, pour qui en a besoin). La DSN de novembre declare les paies telles
-/// qu'elles sont ecrites, au taux de la grille.
+/// le sien, n'en a pas (une demande, une fois, pour qui en a besoin). Sa reponse rouvre sa paie de novembre, versee apres
+/// elle : la retenue se fait « lors du paiement » (CGI, art. 1671, 1), la grille « à défaut de taux transmis » (art. 1671, 2).
+/// La DSN de novembre declare les paies telles qu'elles sont ecrites : FULLER a la grille, la seconde a son taux.
 #[test]
-fn la_demande_de_taux_d_une_embauche_part_et_sa_reponse_ne_change_pas_la_paie_validee() {
+fn la_demande_de_taux_d_une_embauche_part_et_sa_reponse_vaut_pour_la_paie_versee_apres() {
     let d = outils::dossier_de_test("rejeu", "demande_de_taux");
     let sc = d.join("scenario");
     std::fs::create_dir_all(&sc).unwrap();
@@ -407,7 +408,7 @@ fn la_demande_de_taux_d_une_embauche_part_et_sa_reponse_ne_change_pas_la_paie_va
     assert!(fiches["DUNCAN"]["taux_pas"].as_array().is_some_and(|l| l.iter().any(|e| e["valeur"]["type"] == json!("01"))), "la reponse est dans sa fiche : {}", fiches["DUNCAN"]);
     let dsn = String::from_utf8_lossy(&std::fs::read(racine.join("sorties/2026-11/DSN_Novembre2026.dsn")).unwrap()).into_owned();
     let types: Vec<&str> = dsn.lines().filter_map(|l| l.strip_prefix("S21.G00.50.007,")).collect();
-    assert_eq!(types, ["'13'", "'13'"], "la DSN de novembre declare les paies telles qu'elles sont ecrites");
+    assert_eq!(types, ["'13'", "'01'"], "la DSN de novembre declare les paies telles qu'elles sont ecrites");
 }
 
 /// LE COMPTE RENDU D'UNE DSN NE REFAIT PAS LA PAIE QU'ELLE DECLARE (le parcours du joueur L9, sa compagnie du Fil de Fer,
