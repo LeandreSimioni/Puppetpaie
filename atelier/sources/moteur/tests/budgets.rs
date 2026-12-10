@@ -108,27 +108,29 @@ fn paies_validees_apres(racine: &Path, mois: &str, salarie: &str) -> usize {
     n
 }
 
-/// Les cartes en saisie de `salarie` dans les mois saisis apres `mois` : la paie validee de `mois` entre dans leurs cumuls
-/// de l'annee, elles se refont apres la validation (`routes::apres_l_ecriture`).
-fn en_saisie_apres(racine: &Path, mois: &str, salarie: &str) -> usize {
-    let apres = outils::le_mois(mois);
+/// Les cartes en saisie de `salarie` dans les mois saisis apres `apres` (tous : `None`) : ce que lit leur calcul (sa fiche,
+/// ses paies validees d'avant) change, elles se refont apres le geste (`routes::apres_l_ecriture`).
+fn en_saisie(racine: &Path, salarie: &str, apres: Option<&str>) -> usize {
+    let apres = apres.map(outils::le_mois);
     let stock = engagement::stock::Stock::du_dossier(racine, &mur::catalogues(racine)).unwrap();
     let mut n = 0;
-    for m in stock.mois_saisis(apres).unwrap().into_iter().filter(|m| *m > apres) {
+    for m in stock.mois_saisis(outils::le_mois(JOUR.get(..7).unwrap())).unwrap().into_iter().filter(|m| apres.is_none_or(|a| *m > a)) {
         let vue = stock.vue_du_mois(m).unwrap().expect("un mois saisi a sa saisie");
         n += vue.engagements.iter().filter(|c| !c.est_validee() && c.salarie.as_ref().is_some_and(|s| s.as_str() == salarie)).count();
     }
     n
 }
 
-/// CHANGER LE NOM D'UN SALARIE, confirme : rien ne se calcule, aucune piece deposee ne se relit, un seul fichier s'ecrit,
-/// sa fiche (ni journal, ni cache, ni piece).
+/// CHANGER LE NOM D'UN SALARIE, confirme : aucune piece deposee ne se relit ; seules ses cartes en saisie se refont (sa
+/// fiche entre dans leur calcul), et s'ecrivent sa fiche et leurs affiches (ni journal, ni piece).
 #[test]
 fn changer_le_nom_d_un_salarie() {
     let racine = copie("nom");
     let charge = json!({"nom": "salarie", "cle": "MARCHETOT", "confirme": true, "changements": [{"case": "nom_affichage", "valeur": "Marchetot-Vallée"}]});
+    let siennes = u64::try_from(en_saisie(&racine, "MARCHETOT", None)).unwrap();
     let (_, c) = jouer(&racine, "enregistrer-fiche", charge);
-    exactement("changer le nom d'un salarie", &c, &[(Compteur::PaiesCalculees, 0), (Compteur::PiecesDeposeesRelues, 0), (Compteur::FichiersEcrits, 1)]);
+    exactement("changer le nom d'un salarie", &c, &[(Compteur::PiecesDeposeesRelues, 0)]);
+    au_plus("changer le nom d'un salarie", &c, &[(Compteur::PaiesCalculees, siennes), (Compteur::FichiersEcrits, 1 + siennes)]);
 }
 
 /// TAPER DANS UNE CASE D'UNE CARTE, le mois deja ouvert : l'aperçu avec une modification sur l'engagement de Solene
@@ -169,7 +171,7 @@ fn valider_un_engagement() {
         {"case": "lignes", "valeur": lignes}
     ]);
     let (r, _) = jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-03", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}));
-    let suivantes = paies_validees_apres(&racine, "2026-03", "MARCHETOT") + en_saisie_apres(&racine, "2026-03", "MARCHETOT");
+    let suivantes = paies_validees_apres(&racine, "2026-03", "MARCHETOT") + en_saisie(&racine, "MARCHETOT", Some("2026-03"));
     let (_, c) = jouer(&racine, "valider-engagement", json!({"mois": "2026-03", "engagement": r["resultat"]["engagement"]}));
     au_plus("valider un engagement", &c, &[(Compteur::PaiesCalculees, 1 + u64::try_from(suivantes).unwrap()), (Compteur::PaiesValideesRelues, 4), (Compteur::CataloguesDesRubriques, 4)]);
 }
