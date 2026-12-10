@@ -108,6 +108,19 @@ fn paies_validees_apres(racine: &Path, mois: &str, salarie: &str) -> usize {
     n
 }
 
+/// Les cartes en saisie de `salarie` dans les mois saisis apres `mois` : la paie validee de `mois` entre dans leurs cumuls
+/// de l'annee, elles se refont apres la validation (`routes::apres_l_ecriture`).
+fn en_saisie_apres(racine: &Path, mois: &str, salarie: &str) -> usize {
+    let apres = outils::le_mois(mois);
+    let stock = engagement::stock::Stock::du_dossier(racine, &mur::catalogues(racine)).unwrap();
+    let mut n = 0;
+    for m in stock.mois_saisis(apres).unwrap().into_iter().filter(|m| *m > apres) {
+        let vue = stock.vue_du_mois(m).unwrap().expect("un mois saisi a sa saisie");
+        n += vue.engagements.iter().filter(|c| !c.est_validee() && c.salarie.as_ref().is_some_and(|s| s.as_str() == salarie)).count();
+    }
+    n
+}
+
 /// CHANGER LE NOM D'UN SALARIE, confirme : rien ne se calcule, aucune piece deposee ne se relit, un seul fichier s'ecrit,
 /// sa fiche (ni journal, ni cache, ni piece).
 #[test]
@@ -142,7 +155,8 @@ fn ouvrir_un_mois_ou_rien_n_a_change() {
 }
 
 /// VALIDER UN ENGAGEMENT : un troisieme engagement de Solene Marchetot en mars (un mois deja declare) calcule sa paie,
-/// puis celles de ses mois suivants (ses deux engagements d'avril, valides), et aucune autre.
+/// puis celles de ses mois suivants (ses deux engagements d'avril, valides) et ses cartes en saisie d'apres, dont les
+/// cumuls de l'annee changent ; aucune autre.
 #[test]
 fn valider_un_engagement() {
     let racine = copie("valider");
@@ -155,7 +169,7 @@ fn valider_un_engagement() {
         {"case": "lignes", "valeur": lignes}
     ]);
     let (r, _) = jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-03", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}));
-    let suivantes = paies_validees_apres(&racine, "2026-03", "MARCHETOT");
+    let suivantes = paies_validees_apres(&racine, "2026-03", "MARCHETOT") + en_saisie_apres(&racine, "2026-03", "MARCHETOT");
     let (_, c) = jouer(&racine, "valider-engagement", json!({"mois": "2026-03", "engagement": r["resultat"]["engagement"]}));
     au_plus("valider un engagement", &c, &[(Compteur::PaiesCalculees, 1 + u64::try_from(suivantes).unwrap()), (Compteur::PaiesValideesRelues, 4), (Compteur::CataloguesDesRubriques, 4)]);
 }
@@ -186,7 +200,7 @@ fn apres_une_ecriture() {
     let sans_compteurs: Vec<String> = passages.iter().filter(|(_, c)| c.is_none()).map(|(cle, _)| cle.to_string()).collect();
     assert!(sans_compteurs.is_empty(), "apres une ecriture : des passages du fond sans compteurs, le budget ne se lit pas : {}", sans_compteurs.join(", "));
     let fond: Vec<(routes::etat_garde::Cle, Compteurs)> = passages.into_iter().filter_map(|(cle, c)| c.map(|c| (cle, c))).collect();
-    au_plus("rouvrir le mois apres une ecriture", &relu, &[(Compteur::PaiesCalculees, 1)]);
+    exactement("rouvrir le mois apres une ecriture", &relu, &[(Compteur::PaiesCalculees, 0)]);
     let paies = ecriture.de(Compteur::PaiesCalculees) + fond.iter().map(|(_, c)| c.de(Compteur::PaiesCalculees)).sum::<u64>();
     let avril = routes::etat_garde::Cle::Mois(outils::le_mois("2026-04"));
     let hors_d_avril: Vec<String> = fond.iter().filter(|(cle, c)| *cle != avril && c.de(Compteur::PaiesCalculees) > 0).map(|(cle, c)| format!("{} ({} paies calculees)", cle, c.de(Compteur::PaiesCalculees))).collect();

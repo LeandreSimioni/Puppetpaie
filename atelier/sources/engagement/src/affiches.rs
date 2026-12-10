@@ -229,8 +229,17 @@ pub struct Etiquette {
     notes: Vec<Note>,
 }
 
-/// LA SAISIE QUE LA CARTE DE RANG `i` DE `data` LIT : elle et les cartes validees du mois, dans leur ordre, et le taux
-/// du cachet du mois ; la place de la carte dans cette saisie.
+/// LA CARTE DE RANG `j` DE `data` ENTRE-T-ELLE DANS LE CALCUL DE CELLE DE RANG `i` : elle-meme, ou une carte validee du
+/// meme salarie. Une paie ne compte, des autres paies du mois, que celles de son salarie (`calcul::dfs_deja_deduite`, le
+/// plafond et la retraite de l'annee, `minima::compte_du_salarie`) ; une carte en saisie n'entre dans aucune autre.
+#[cfg(feature = "ecran")]
+fn lue_par(data: &VueDuMois, i: usize, j: usize) -> bool {
+    let salarie = data.engagements.get(i).map(|c| &c.salarie);
+    j == i || data.engagements.get(j).is_some_and(|c| c.est_validee() && Some(&c.salarie) == salarie)
+}
+
+/// LA SAISIE QUE LA CARTE DE RANG `i` DE `data` LIT (`lue_par`) : elle et les cartes validees de son salarie, dans leur
+/// ordre, et le taux du cachet du mois ; la place de la carte dans cette saisie.
 #[cfg(feature = "ecran")]
 pub(crate) fn seule(data: &VueDuMois, i: usize) -> (VueDuMois, usize) {
     let mut engagements = Vec::new();
@@ -239,7 +248,7 @@ pub(crate) fn seule(data: &VueDuMois, i: usize) -> (VueDuMois, usize) {
         if j == i {
             place = engagements.len();
             engagements.push(c.clone());
-        } else if c.est_validee() {
+        } else if lue_par(data, i, j) {
             engagements.push(c.clone());
         }
     }
@@ -253,7 +262,7 @@ pub(crate) fn seule(data: &VueDuMois, i: usize) -> (VueDuMois, usize) {
 #[cfg(feature = "ecran")]
 fn saisie_lue(data: &VueDuMois, i: usize, cartes: &EmpreintesDesCartes) -> Empreinte {
     let lues: Vec<(Empreinte, Option<crate::stock::PlaceEcrite>)> =
-        data.engagements.iter().enumerate().filter(|(j, c)| *j == i || c.est_validee()).map(|(_, c)| (cartes.de(c), c.place)).collect();
+        data.engagements.iter().enumerate().filter(|(j, _)| lue_par(data, i, *j)).map(|(_, c)| (cartes.de(c), c.place)).collect();
     empreinte_de(&(data.mois, &data.taux_cachet, lues))
 }
 
@@ -508,7 +517,7 @@ struct SeulesDuGeste(Mutex<std::collections::HashMap<String, Arc<CarteSeule>>>);
 #[cfg(feature = "ecran")]
 pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: usize, relues: &[Option<Paie>]) -> R<Arc<CarteSeule>> {
     let (lue, place) = seule(data, i);
-    let rangs: Vec<usize> = (0..data.engagements.len()).filter(|j| *j == i || data.engagements.get(*j).is_some_and(Carte::est_validee)).collect();
+    let rangs: Vec<usize> = (0..data.engagements.len()).filter(|j| lue_par(data, i, *j)).collect();
     let relues_lue: Vec<Option<Paie>> = rangs.iter().map(|j| if *j == i { None } else { relues.get(*j).cloned().flatten() }).collect();
     let au_mois = ctx.du_mois(data.mois)?;
     let saisie = saisie_lue(data, i, &*empreintes_des_cartes(ctx)?);
