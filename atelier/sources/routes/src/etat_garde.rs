@@ -631,8 +631,6 @@ fn charge_du_mois(mois: Mois) -> R<Charge> {
 /// saisie enregistree).
 fn refaire_le_mois(o: &Options, ctx: &Contexte, mois: Mois, empreinte: Empreinte) -> R<EtatDuMois> {
     let charge = charge_du_mois(mois)?;
-    // Les affiches du mois d'abord : les lectures qui suivent les lisent (`mois::paies_de_l_ecran`).
-    crate::mois::refaire_les_affiches(ctx, mois, None)?;
     let mut lectures: Vec<(Route, String)> = LECTURES.iter().map(|r| (*r, lecture(o, *r, &charge))).collect();
     // L'APERCU : ce que la page demande des qu'un mois s'affiche (`calculerApercu`), sur la saisie qu'elle vient de lire
     // sans modification en cours (le mois enregistre : la page envoie `modifications: []`, le garde n'en dit aucune, c'est
@@ -779,7 +777,7 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
 }
 
 /// Les mois dont l'etat se tient a jour : ceux que la saisie a touches, et le mois du jour.
-fn mois_suivis(racine: &Path) -> R<Vec<Mois>> {
+pub(crate) fn mois_suivis(racine: &Path) -> R<Vec<Mois>> {
     let courant = jour()?.mois_civil();
     let mut mois = engagement::stock::Stock::du_dossier(racine, &mur::catalogues(racine))?.mois_saisis(courant)?;
     mois.push(courant);

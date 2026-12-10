@@ -245,12 +245,12 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
         Some(Service::EnEscalier(f)) => {
             let _mesure = socle::compteurs::geste_entier();
             let rendu = servir_en_escalier(o, route, charge, f);
-            return marche(|| repondre(o, route, rendu, journal_avant));
+            return marche(|| repondre(o, route, apres_l_ecriture(o, route, rendu), journal_avant));
         }
         Some(Service::EnEscalierDeLInstallation(f)) => {
             let _mesure = socle::compteurs::geste_entier();
             let rendu = f(o, charge);
-            return marche(|| repondre(o, route, rendu, journal_avant));
+            return marche(|| repondre(o, route, apres_l_ecriture(o, route, rendu), journal_avant));
         }
         Some(Service::EnUneMarche(f)) => Some(f),
         None => None,
@@ -259,8 +259,25 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
         // Ce que la compagnie porte (les engagements, leurs paies, les imprevus) se lit une fois par geste
         // (`socle::forme::geste`).
         let _geste = socle::forme::geste();
-        repondre(o, route, servir(o, route, charge, f), journal_avant)
+        repondre(o, route, apres_l_ecriture(o, route, servir(o, route, charge, f)), journal_avant)
     })
+}
+
+/// APRES UN GESTE QUI ECRIT OU ENGAGE (`refait_ce_qui_l_entoure`), DANS SA MARCHE : les affiches des mois suivis
+/// (`etat_garde::mois_suivis`) qui ne disent plus vrai se refont (`mois::refaire_les_affiches`), sur la compagnie telle
+/// que le geste l'a laissee ; lire un mois ne calcule alors rien. L'ouverture en est un : ce qu'une mise a jour, un
+/// fichier change a la main ou un jour neuf rendent faux s'y refait.
+fn apres_l_ecriture(o: &Options, route: Route, rendu: R<Rendu>) -> R<Rendu> {
+    if !refait_ce_qui_l_entoure(route) || accueil::est_de_l_installation(route) || !crate::service::compagnie_nommee(o) {
+        return rendu;
+    }
+    let rendu = rendu?;
+    let _geste = socle::forme::geste();
+    let ctx = ouvrir(o, route, None)?;
+    for m in etat_garde::mois_suivis(&ctx.racine)? {
+        mois::refaire_les_affiches(&ctx, m, None)?;
+    }
+    Ok(rendu)
 }
 
 /// `f`, EN UNE MARCHE (`socle::marche`) : une route (`servir_la_route`), un pas de la file des etats

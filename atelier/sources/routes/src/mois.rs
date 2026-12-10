@@ -1439,7 +1439,7 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
         crate::accueil::suppression::sortir_de_la_demo(&ctx.racine, m).map_err(|m| m.reclasser(Classe::Disque))?;
     }
     // L'AFFICHE DE LA CARTE se refait dans la marche qui l'a changee, du calcul que l'ecran montre (une fois par geste,
-    // `engagement::affiches::la_carte_seule`) : le fond la trouve vraie et ne la recalcule pas. L'ecran d'abord : ecrire
+    // `engagement::affiches::la_carte_seule`) : la lecture du mois la trouve vraie. L'ecran d'abord : ecrire
     // les affiches defait ce que le geste a lu sous la compagnie, ce calcul compris.
     let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, ecran, &id);
     refaire_les_affiches(ctx, ecran, Some(&id))?;
@@ -2035,8 +2035,8 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
 }
 
 /// LES AFFICHES DU MOIS `mois`, REFAITES celles qui ne disent plus vrai (`engagement::affiches::refaire`), sur la saisie
-/// telle qu'elle est ecrite : une marche, que le fond fait quand il refait l'etat du mois (`etat_garde`, `ecrite` vide :
-/// chacune se juge), et la carte qu'on vient d'ecrire (`ecrite`) : elle seule se juge.
+/// telle qu'elle est ecrite, dans la marche d'un geste qui ecrit : apres lui, chacune se juge (`apres_l_ecriture`,
+/// `ecrite` vide) ; la carte qu'on vient d'enregistrer (`ecrite`) se juge seule.
 pub(crate) fn refaire_les_affiches(ctx: &Contexte, mois: Mois, ecrite: Option<&Identite>) -> R<()> {
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let Some(data) = stock.vue_du_mois(mois)? else {
