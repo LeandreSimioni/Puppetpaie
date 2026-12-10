@@ -49,6 +49,24 @@ pub(crate) fn compagnie_nommee(o: &Options) -> bool {
     o.racine.is_some() || matches!(std::env::var("PUPPETPAIE_DONNEES"), Ok(e) if !e.is_empty())
 }
 
+/// LA COMPAGNIE `racine` S'OUVRE-T-ELLE ? Comme la fenetre a l'ouverture (`moteur::interface`, `prendre`) : une compagnie
+/// bridee ou fictive, ou sans mot de passe du logiciel pose, s'ouvre telle quelle ; un coffre deja ouvert (la seance, l'ancienne
+/// cle du poste) aussi ; sinon le moteur demande le mot de passe a un humain, une fois, et la seance (12 h) garde la
+/// compagnie ouverte pour les routes suivantes. Refuse, rien ne se sert.
+fn ouvrir_la_compagnie(racine: &std::path::Path) -> R<()> {
+    if compagnie::bridage::est_bride() || compagnie::installation::est_fictive(racine)? {
+        return Ok(());
+    }
+    let coffre = compagnie::coffre::Coffre::du_poste(racine);
+    if !coffre.ouverture_exigee()? || coffre.est_ouvert()? {
+        return Ok(());
+    }
+    match compagnie::demande::ouvrir_seance(racine, &crate::coffre::qui_ouvre(racine)?) {
+        compagnie::demande::Verdict::Accepte => Ok(()),
+        compagnie::demande::Verdict::Refuse(e) => Err(e),
+    }
+}
+
 /// La compagnie de la route, au jour de la route. UNE REPRISE DU DRIVE PAS FINIE N'EST PAS ENCORE UNE COMPAGNIE
 /// (`installation::en_reprise`) : aucune route ne s'y sert, sinon elle y ecrirait en passant et la suite de la reprise se
 /// refuserait (« dossier non vide ») ; c'est ici, la ou toute route prend sa compagnie, que cela se refuse.
@@ -111,10 +129,14 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
         std::env::set_var("PUPPETPAIE_AUJOURDHUI", d.iso());
     }
     let _canaux = compagnie::demande::installer(canal);
+    // LA COMPAGNIE S'OUVRE PAR SON MOT DE PASSE, comme dans la fenetre (`interface::prendre`) : une seule fois, puis la seance la
+    // garde ouverte ; un acte reel le redemande toujours.
+    let ouverte = if compagnie_nommee(&o) { ouvrir_la_compagnie(&racine_de(&o)) } else { Ok(()) };
     // Une demande qui ne se lit pas n'a pas de route : sa reponse est le refus qui le dit.
-    let (nom, reponse) = match lue {
-        Ok(_) => crate::commande_et_route(&o, entree.trim_start_matches('\u{feff}')),
-        Err(e) => (None, Reponse::refusee(Refus::nouveau(Classe::DemandeIllisible, format!("L'entrée standard ne se lit pas : {}.", e)))),
+    let (nom, reponse) = match (lue, ouverte) {
+        (Err(e), _) => (None, Reponse::refusee(Refus::nouveau(Classe::DemandeIllisible, format!("L'entrée standard ne se lit pas : {}.", e)))),
+        (Ok(_), Err(e)) => (None, Reponse::refusee(Refus::de(None, e))),
+        (Ok(_), Ok(())) => crate::commande_et_route(&o, entree.trim_start_matches('\u{feff}')),
     };
     // LE GESTE DE LA ROUTE, MESURE (`--chrono`) : ses compteurs, lus avant toute autre route du processus.
     let compteurs = socle::compteurs::du_dernier_geste();
