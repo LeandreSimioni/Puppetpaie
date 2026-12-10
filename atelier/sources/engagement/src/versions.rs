@@ -291,15 +291,19 @@ fn changements_du_mois(ctx: &Contexte, a: &Carte, b: &Carte) -> R<Vec<String>> {
                     if lx != ly {
                         out.push(format!("Lieu : {} → {}", lx, ly));
                     }
-                    // Le detail que chaque jour inscrit au contrat (`ligne::DateDeLigne::detail`), jour par jour.
-                    let details = |l: &LignePaie| -> std::collections::BTreeMap<socle::date::Jour, String> { l.dates().iter().filter_map(|d| d.detail().map(|t| (d.jour(), t))).collect() };
-                    let (dx, dy) = (details(x), details(y));
-                    let jours: std::collections::BTreeSet<&socle::date::Jour> = dx.keys().chain(dy.keys()).collect();
-                    for j in jours {
-                        let dit = |t: Option<&String>| en_mots(t.map(|t| Valeur::Texte(t.clone())).as_ref(), false);
-                        let (a, b) = (dit(dx.get(j)), dit(dy.get(j)));
-                        if a != b {
-                            out.push(format!("Détail du {} : {} → {}", j.jj_mm_aaaa(), a, b));
+                    // Ce que chaque jour inscrit au contrat, jour par jour : son lieu (`ligne::DateDeLigne::lieu`), que l'avenant
+                    // reprend, et son detail (`ligne::DateDeLigne::detail`).
+                    let par_jour: [(&str, fn(&crate::ligne::DateDeLigne) -> Option<String>); 2] = [("Lieu", crate::ligne::DateDeLigne::lieu), ("Détail", crate::ligne::DateDeLigne::detail)];
+                    for (nom, de_la_date) in par_jour {
+                        let jour_a_jour = |l: &LignePaie| -> std::collections::BTreeMap<socle::date::Jour, String> { l.dates().iter().filter_map(|d| de_la_date(d).map(|t| (d.jour(), t))).collect() };
+                        let (dx, dy) = (jour_a_jour(x), jour_a_jour(y));
+                        let jours: std::collections::BTreeSet<&socle::date::Jour> = dx.keys().chain(dy.keys()).collect();
+                        for j in jours {
+                            let dit = |t: Option<&String>| en_mots(t.map(|t| Valeur::Texte(t.clone())).as_ref(), false);
+                            let (a, b) = (dit(dx.get(j)), dit(dy.get(j)));
+                            if a != b {
+                                out.push(format!("{} du {} : {} → {}", nom, j.jj_mm_aaaa(), a, b));
+                            }
                         }
                     }
                 }

@@ -83,7 +83,7 @@ pub fn logiciel() -> PathBuf {
 }
 
 /// Le dossier, sous celui de l'utilisateur (`dossier_de_l_utilisateur`), ou chaque fenetre a le sien (le profil de son
-/// navigateur, le jeton de sa page) : `moteur::interface::navigateur::dossier_local`.
+/// navigateur, le jeton de sa page) : `instance::dossier_local`.
 pub const DOSSIER_DES_FENETRES: &str = "fenetres";
 
 /// Ce qui appartient a l'utilisateur de ce poste (le profil du navigateur de chaque fenetre, `DOSSIER_DES_FENETRES`) : ni

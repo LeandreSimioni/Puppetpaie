@@ -154,7 +154,14 @@ fn main() -> std::process::ExitCode {
         Some(compagnie::deplacement::RELAIS) => return compagnie::deplacement::relais(&args[1..]),
         // `puppetpaie maj` : chercher et preparer une version tout de suite (le bac a sable de l'atelier s'en sert).
         Some("maj") => return moteur::commandes::maj::commande(&args[1..]),
-        _ => {}
+        None => {}
+        // L'argument que macOS ajoute encore a un programme lance depuis le Finder : la fenetre s'ouvre.
+        Some(p) if p.starts_with("-psn") => {}
+        // UNE COMMANDE INCONNUE ne rouvre pas la fenetre : qui l'a tapee attend une reponse, pas une fenetre muette.
+        Some(autre) => {
+            eprintln!("« {} » n'est pas une commande de PuppetPaie. En ligne de commande : `route` (jouer une route) et `routes` (le catalogue).", autre);
+            return std::process::ExitCode::from(2);
+        }
     }
 
     if let Err(e) = compagnie::installation::fixer_le_code() {
@@ -200,7 +207,7 @@ fn main() -> std::process::ExitCode {
         }
     };
     // LE PROFIL DU NAVIGATEUR DE LA FENETRE, a elle (WebView2 sous Windows, WebKit ailleurs) : un par fenetre
-    // (`navigateur::dossier_local`), jamais celui d'une autre installation ouverte a cote -- ses cookies, ce qu'elle a
+    // (`instance::dossier_local`), jamais celui d'une autre installation ouverte a cote -- ses cookies, ce qu'elle a
     // retenu, et son processus de rendu.
     let profil = fenetre.dossier_local().join("webview");
     let adresse = fenetre.adresse("127.0.0.1", port);
@@ -259,6 +266,10 @@ fn main() -> std::process::ExitCode {
                 .center()
                 .initialization_script(CADRE)
                 .data_directory(profil)
+                // Le glisser-déposer de la page (une ligne d'une carte à l'autre, un fichier lâché sur l'import) : sous
+                // Windows, le gestionnaire de Tauri remplace celui de WebView2 et la page ne reçoit plus rien (doc de
+                // `disable_drag_drop_handler`).
+                .disable_drag_drop_handler()
                 .on_new_window(move |demandee, _| a_cote(&pour_a_cote, &poste_a_cote, &origine, &profil_a_cote, demandee))
                 .on_page_load(move |_, chargement| {
                     if let PageLoadEvent::Started = chargement.event() {

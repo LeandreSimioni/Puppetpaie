@@ -1150,16 +1150,17 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
             ),
         ));
     }
-    // La boite, puis LA PREUVE, AVANT TOUTE FABRIQUE : un mot de passe refuse n'ecrit rien.
-    let client = ouvrir()?;
-    let expediteur = expediteur_de(client.as_ref())?;
-    let signataire = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?.email.portee().map(str::to_lowercase);
+    // LA PREUVE, puis la boite, AVANT TOUTE FABRIQUE : un mot de passe refuse n'ecrit rien, et le mot de passe tape
+    // ouvre le coffre ou la boite se lit (en ligne de commande, rien d'autre ne l'a ouvert).
     let preuve = match preuve {
         Some(p) => {
             Some(Preuve { donnee: Some(verifier_preuve(ctx, Some(p), &demande_documents(ctx, mois)?)?), ..Preuve::default() })
         }
         None => None,
     };
+    let client = ouvrir()?;
+    let expediteur = expediteur_de(client.as_ref())?;
+    let signataire = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?.email.portee().map(str::to_lowercase);
     let documents = crate::gestes::depart::fabriquer_documents(ctx, compagnie, mois, &cles, "interface")?;
     let paies_servies: Vec<engagement::calcul::Paie> = paies.iter().filter(|p| cles.contains(&p.salarie.id)).cloned().collect();
     let messages = envoi::preparer_avec(&paies_servies, &ctx.entreprise, mois, &sorties, &choix.renvois, &dues_a_part(&paies_servies)?)?;

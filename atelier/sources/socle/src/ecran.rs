@@ -249,25 +249,25 @@ pub struct QuandDeLaCarte {
 }
 
 impl QuandDeLaCarte {
-    /// Les jours de `jours` qui tombent dans `mois`, en clair : « 6 », « 21–23 », « 14 · 15 · 17 · 18 » (des jours qui se
+    /// Les jours de `jours` qui tombent dans `mois`, en clair : « 6 », « 21–23 », « 5–6, 9, 12–13 » (des jours qui se
     /// suivent font une plage) ; au survol, chacun en entier.
     pub fn des_jours(jours: &[crate::date::Jour], mois: crate::mois::Mois) -> crate::echec::R<QuandDeLaCarte> {
         let mut jours: Vec<crate::date::Jour> = jours.iter().filter(|j| mois.contient(j)).copied().collect();
         jours.sort();
         jours.dedup();
-        let mut suivis = true;
-        for w in jours.windows(2) {
-            suivis &= w[0].apres(crate::date::Duree::jours(1))? == w[1];
+        let mut plages: Vec<(crate::date::Jour, crate::date::Jour)> = Vec::new();
+        for j in &jours {
+            match plages.last_mut() {
+                Some((_, fin)) if fin.apres(crate::date::Duree::jours(1))? == *j => *fin = *j,
+                _ => plages.push((*j, *j)),
+            }
         }
-        let en_clair = match (jours.first(), jours.last()) {
-            (None, _) | (_, None) => String::new(),
-            (Some(a), Some(b)) if a == b => a.quantieme_ecrit(),
-            (Some(a), Some(b)) if suivis => format!("{}–{}", a.quantieme_ecrit(), b.quantieme_ecrit()),
-            _ => jours.iter().map(crate::date::Jour::quantieme_ecrit).collect::<Vec<_>>().join(" · "),
-        };
+        let en_clair = plages.iter()
+            .map(|(a, b)| if a == b { a.quantieme_ecrit() } else { format!("{}–{}", a.quantieme_ecrit(), b.quantieme_ecrit()) })
+            .collect::<Vec<_>>().join(", ");
         Ok(QuandDeLaCarte {
             jours: en_clair,
-            epars: !suivis,
+            epars: plages.len() > 1,
             titre: jours.iter().map(crate::date::Jour::jj_mm_aaaa).collect::<Vec<_>>().join(", "),
             mois: mois.nom(crate::mois::Graphie::Abregee),
         })

@@ -306,19 +306,98 @@ pub fn prendre(devant: impl Fn() + Send + 'static) -> R<Instance> {
 /// creneau qu'elle vise -- le retenu, sinon le tire -- et a ceux qui suivent tant qu'une autre installation les tient :
 /// les memes creneaux que `prendre_de` parcourrait. Un creneau libre arrete la recherche (elle l'aurait pris).
 pub fn ouverte(inst: &Path, plage: Plage) -> R<bool> {
+    Ok(port_de_la_page(inst, plage)?.is_some())
+}
+
+/// LE PORT DE LA PAGE DE LA FENETRE OUVERTE de l'installation `inst`, cherche comme `ouverte` ; `None` : elle n'est pas
+/// ouverte (ou ouverte sans verrou, a un port du systeme : personne ne la trouve).
+pub fn port_de_la_page(inst: &Path, plage: Plage) -> R<Option<u16>> {
     let ici = dossier_de(inst)?;
     let depart = creneau_vise(inst, plage)?;
     for i in 0..plage.creneaux {
         let k = (depart + i) % plage.creneaux;
         // Le creneau se prend : personne ne le tient ; la prise d'essai se relache en sortant.
         if ecouter(plage.verrou(k))?.is_some() {
-            return Ok(false);
+            return Ok(None);
         }
         if matches!(demander(plage.verrou(k), &ici, false)?, Occupant::Installation(d) if d == ici) {
-            return Ok(true);
+            return Ok(Some(plage.page(k)));
         }
     }
-    Ok(false)
+    Ok(None)
+}
+
+/// Ce qui appartient a une installation sur un poste et qu'on ne met pas dans ses donnees (le profil du navigateur de
+/// la fenetre, le jeton de sa page, le journal d'avant toute compagnie) : en mode portable, a sa racine.
+pub const DOSSIER_PORTABLE: &str = ".fenetre";
+
+/// Le dossier propre a une fenetre sur ce poste : le profil de son navigateur, le jeton de sa page, son journal d'avant
+/// toute compagnie. EN PORTABLE (`PORTABLE.json`), dans l'installation (`.fenetre/`) : rien ne reste sur le poste. SINON,
+/// dans le dossier de l'utilisateur, un par PORT de page (`fenetres/<port>/`) -- le port est l'origine que le
+/// navigateur connait : ce qu'il a retenu pour elle reste avec elle, et deux fenetres ouvertes ensemble (deux ports)
+/// n'ont jamais le meme profil.
+pub fn dossier_local(inst: &Path, port: u16) -> std::path::PathBuf {
+    if inst.join(crate::coffre::MARQUEUR_PORTABLE).is_file() {
+        return inst.join(DOSSIER_PORTABLE);
+    }
+    crate::installation::dossier_de_l_utilisateur().join(crate::installation::DOSSIER_DES_FENETRES).join(port.to_string())
+}
+
+/// Le fichier du jeton d'une fenetre, dans son dossier sur le poste (`dossier_local`), hors de toute compagnie : ni la
+/// sauvegarde ni la publication ne le croisent.
+pub const JETON_DE_LA_FENETRE: socle::fichiers::NomDeFichier = socle::fichiers::NomDeFichier::du_moteur(".jeton-interface");
+
+/// Le jeton garde dans le dossier `local` d'une fenetre ; `None` : aucun, ou d'une autre forme (la fenetre en tire un
+/// neuf).
+pub fn jeton_garde(local: &Path) -> R<Option<socle::secret::Secret>> {
+    let p = local.join(JETON_DE_LA_FENETRE);
+    match socle::fichiers::texte(&p) {
+        Ok(j) => {
+            let j = j.trim();
+            Ok((j.len() >= 24 && j.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')).then(|| socle::secret::Secret::nouveau(j)))
+        }
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(socle::echec::du_disque(&p, &e)),
+    }
+}
+
+/// CE QUE REPOND LA FENETRE a une demande de la ligne de commande (`poster`) : son code HTTP et son corps.
+pub struct Repondu {
+    pub code: u16,
+    pub corps: Vec<u8>,
+}
+
+/// UNE DEMANDE A LA PAGE DE LA FENETRE au port `port` (la boucle locale), avec son jeton : le corps
+/// `corps`, en POST sur `chemin`. On attend sa reponse sans delai : une route peut attendre qu'un humain tape son mot de
+/// passe.
+pub fn poster(port: u16, chemin: &str, jeton: &socle::secret::Secret, corps: &[u8]) -> std::io::Result<Repondu> {
+    use std::io::Read;
+    let mut c = socle::garde_reseau::vers_cette_machine(port, Some(DELAI))?;
+    let tete = format!("POST {} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nX-Jeton: {}\r\n\r\n", chemin, port, corps.len(), jeton.devoiler());
+    c.write_all(tete.as_bytes())?;
+    c.write_all(corps)?;
+    let mut lecteur = BufReader::new(c);
+    let mut ligne = String::new();
+    lecteur.read_line(&mut ligne)?;
+    let code = ligne.split_whitespace().nth(1).and_then(|x| x.parse::<u16>().ok()).ok_or_else(|| std::io::Error::new(ErrorKind::InvalidData, format!("réponse illisible : {}", ligne.trim())))?;
+    let mut longueur = None;
+    loop {
+        let mut l = String::new();
+        lecteur.read_line(&mut l)?;
+        let l = l.trim_end();
+        if l.is_empty() {
+            break;
+        }
+        if let Some((k, v)) = l.split_once(':') {
+            if k.trim().eq_ignore_ascii_case("content-length") {
+                longueur = v.trim().parse::<usize>().ok();
+            }
+        }
+    }
+    let n = longueur.ok_or_else(|| std::io::Error::new(ErrorKind::InvalidData, "réponse sans longueur"))?;
+    let mut corps = vec![0u8; n];
+    lecteur.read_exact(&mut corps)?;
+    Ok(Repondu { code, corps })
 }
 
 /// Une prise d'ecoute ne passe jamais a un processus enfant (une route, le relais de la mise a jour). La bibliotheque

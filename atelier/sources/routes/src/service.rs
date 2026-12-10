@@ -7,6 +7,7 @@ use std::io::Read;
 use std::path::PathBuf;
 
 use droit::contexte::Contexte;
+use serde::{Deserialize, Serialize};
 use socle::echec::{Classe, R};
 use socle::fichiers::dossier_du_code;
 use socle::ligne::Argument;
@@ -22,7 +23,11 @@ fn options(args: &[&Argument]) -> Option<R<Options>> {
     while i < args.len() {
         let valeur = args.get(i + 1)?;
         match args[i].texte() {
-            "--racine" => o.racine = Some(PathBuf::from(valeur.texte())).filter(|r| !r.as_os_str().is_empty()),
+            // Un chemin relatif se lit depuis le dossier courant, une fois ici : toute route recoit le meme chemin absolu.
+            "--racine" => match Some(PathBuf::from(valeur.texte())).filter(|r| !r.as_os_str().is_empty()).map(|r| std::path::absolute(&r).map_err(|e| socle::echec::du_disque(&r, &e))).transpose() {
+                Ok(r) => o.racine = r,
+                Err(e) => return Some(Err(e)),
+            },
             "--date" => match valeur.jour() {
                 Ok(d) => o.date = Some(d),
                 Err(m) => return Some(Err(m.reclasser(Classe::Illisible))),
@@ -47,6 +52,24 @@ pub(crate) fn racine_de(o: &Options) -> PathBuf {
 /// La route nomme-t-elle une compagnie (`--racine`, ou `PUPPETPAIE_DONNEES`) ?
 pub(crate) fn compagnie_nommee(o: &Options) -> bool {
     o.racine.is_some() || matches!(std::env::var("PUPPETPAIE_DONNEES"), Ok(e) if !e.is_empty())
+}
+
+/// LA COMPAGNIE `racine` S'OUVRE-T-ELLE ? Comme la fenetre a l'ouverture (`moteur::interface`, `prendre`) : une compagnie
+/// bridee ou fictive, ou sans mot de passe du logiciel pose, s'ouvre telle quelle ; un coffre deja ouvert (la seance, l'ancienne
+/// cle du poste) aussi ; sinon le moteur demande le mot de passe a un humain, une fois, et la seance (12 h) garde la
+/// compagnie ouverte pour les routes suivantes. Refuse, rien ne se sert.
+fn ouvrir_la_compagnie(racine: &std::path::Path) -> R<()> {
+    if compagnie::bridage::est_bride() || compagnie::installation::est_fictive(racine)? {
+        return Ok(());
+    }
+    let coffre = compagnie::coffre::Coffre::du_poste(racine);
+    if !coffre.ouverture_exigee()? || coffre.est_ouvert()? {
+        return Ok(());
+    }
+    match compagnie::demande::ouvrir_seance(racine, &crate::coffre::qui_ouvre(racine)?) {
+        compagnie::demande::Verdict::Accepte => Ok(()),
+        compagnie::demande::Verdict::Refuse(e) => Err(e),
+    }
 }
 
 /// La compagnie de la route, au jour de la route. UNE REPRISE DU DRIVE PAS FINIE N'EST PAS ENCORE UNE COMPAGNIE
@@ -100,7 +123,7 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
             if texte_seul {
                 dire_sans_ligne!("{}", refusee.en_texte(""));
             } else {
-                dire!("{}", refusee.en_json());
+                dire!("{}", en_ascii(&refusee.en_json()));
             }
             return Some(std::process::ExitCode::FAILURE);
         }
@@ -111,17 +134,29 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
         std::env::set_var("PUPPETPAIE_AUJOURDHUI", d.iso());
     }
     let _canaux = compagnie::demande::installer(canal);
-    // Une demande qui ne se lit pas n'a pas de route : sa reponse est le refus qui le dit.
-    let (nom, reponse) = match lue {
-        Ok(_) => crate::commande_et_route(&o, entree.trim_start_matches('\u{feff}')),
-        Err(e) => (None, Reponse::refusee(Refus::nouveau(Classe::DemandeIllisible, format!("L'entrée standard ne se lit pas : {}.", e)))),
+    let entree = entree.trim_start_matches('\u{feff}');
+    // Une demande qui ne se lit pas n'a pas de route : sa reponse est le refus qui le dit. La fenetre ouverte sur cette
+    // compagnie la sert (`par_la_fenetre`) ; sinon elle se sert ici.
+    let (nom, reponse, ici) = match lue.map(|_| par_la_fenetre(&o, entree)) {
+        Err(e) => (None, Reponse::refusee(Refus::nouveau(Classe::DemandeIllisible, format!("L'entrée standard ne se lit pas : {}.", e))), true),
+        Ok(Err(e)) => (None, Reponse::refusee(Refus::de(None, e)), false),
+        Ok(Ok(Some((nom, reponse)))) => (nom, reponse, false),
+        // LA COMPAGNIE S'OUVRE PAR SON MOT DE PASSE, comme dans la fenetre (`interface::prendre`) : une seule fois, puis la
+        // seance la garde ouverte ; un acte reel le redemande toujours.
+        Ok(Ok(None)) => match if compagnie_nommee(&o) { ouvrir_la_compagnie(&racine_de(&o)) } else { Ok(()) } {
+            Err(e) => (None, Reponse::refusee(Refus::de(None, e)), true),
+            Ok(()) => {
+                let (nom, reponse) = crate::commande_et_route(&o, entree);
+                (nom, reponse, true)
+            }
+        },
     };
     // LE GESTE DE LA ROUTE, MESURE (`--chrono`) : ses compteurs, lus avant toute autre route du processus.
     let compteurs = socle::compteurs::du_dernier_geste();
     // LE MESSAGE AU DEVELOPPEUR PART AUSSITOT, comme la fenetre le fait partir en fond (`interface::api`) : le processus
     // attend son depart, sans changer ce que la route a rendu. Ce qui ne part pas attend sa ligne, la veille suivante
     // reessaie, et le refus se note, comme dans la fenetre (`interface::api::signalements_en_fond`).
-    if nom == Some(Route::SignalementEnvoyer) && reponse.est_rendue() {
+    if ici && nom == Some(Route::SignalementEnvoyer) && reponse.est_rendue() {
         if let Some(x) = crate::servir_la_route(&o, Route::SignalementsPartir, &crate::enveloppe::Charge::vide()).refus() {
             compagnie::diagnostic::noter_moteur(&format!("Les messages au développeur ne partent pas : {}", x.phrase));
         }
@@ -135,7 +170,7 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
             None => SANS_ROUTE,
         }));
     } else {
-        dire!("{}", reponse.en_json());
+        dire!("{}", en_ascii(&reponse.en_json()));
     }
     // Sur la sortie d'ERREUR : la reponse, sur la sortie standard, ne change pas.
     if chrono {
@@ -144,4 +179,78 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
     // UN REFUS SORT EN 1 (la reponse reste la meme) : qui se fie au code de sortie ne croit pas le geste fait. 2 : la
     // commande elle-meme est mal dite (`usage`).
     Some(if reponse.est_rendue() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+}
+
+/// LA DEMANDE QUE `moteur route` PASSE A LA FENETRE OUVERTE (`LIGNE_DE_COMMANDE`) : la compagnie qu'elle nomme, et
+/// l'entree standard telle quelle. La fenetre ne la sert que si c'est la compagnie qu'elle tient ouverte.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DemandeRelayee {
+    pub racine: PathBuf,
+    pub entree: String,
+}
+
+/// L'adresse ou la fenetre recoit une demande de la ligne de commande (`moteur::interface`).
+pub const LIGNE_DE_COMMANDE: &str = "/ligne-de-commande";
+
+/// UN SEUL LOGICIEL (Léandre, 10/12/2026 : « je veux un seul logiciel ») : quand la fenetre de cette installation tient
+/// ouverte la compagnie que la route nomme, c'est elle qui sert la route, sur son processus, une marche apres celles de
+/// la page ; la page fait de la reponse ce qu'elle fait apres son propre clic. `None` : aucune fenetre ouverte, une autre
+/// compagnie, une route de l'installation, ou un jour pose (`--date`, que la fenetre ne connait pas) : la route se sert
+/// ici.
+fn par_la_fenetre(o: &Options, entree: &str) -> R<Option<(Option<Route>, Reponse)>> {
+    if !compagnie_nommee(o) || o.date.is_some() {
+        return Ok(None);
+    }
+    // Une demande qui ne se lit pas se refuse ici, comme toute autre (`commande_et_route`).
+    let route = match crate::demande_d_un_programme(entree) {
+        Ok(d) => d.route,
+        Err(_) => return Ok(None),
+    };
+    let base = compagnie::installation::base();
+    let Some(port) = compagnie::instance::port_de_la_page(&base, compagnie::instance::Plage::DU_POSTE)? else {
+        return Ok(None);
+    };
+    let Some(jeton) = compagnie::instance::jeton_garde(&compagnie::instance::dossier_local(&base, port))? else {
+        return Ok(None);
+    };
+    let corps = socle::ecriture::json_en_ligne(&DemandeRelayee { racine: racine_de(o), entree: entree.to_string() });
+    let repondu = match compagnie::instance::poster(port, LIGNE_DE_COMMANDE, &jeton, corps.as_bytes()) {
+        Ok(r) => r,
+        // La fenetre s'est fermee entre-temps : la route se sert ici.
+        Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => return Ok(None),
+        Err(e) => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("La fenêtre ouverte ne répond pas à la ligne de commande : {}.", e))),
+    };
+    match repondu.code {
+        200 => {
+            let texte = String::from_utf8(repondu.corps).map_err(|e| socle::echec::erreur(Classe::DefautDuLogiciel, format!("La fenêtre ouverte a répondu autre chose que du texte : {}.", e)))?;
+            let reponse: Reponse = socle::forme::lire_texte(&texte, "La fenêtre ouverte rend la réponse d'une route.")?;
+            Ok(Some((Some(route), reponse)))
+        }
+        // `CONFLIT` : la fenetre tient une autre compagnie, ou aucune ; la route se sert ici.
+        CONFLIT => Ok(None),
+        c => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("La fenêtre ouverte a refusé la ligne de commande (code {}).", c))),
+    }
+}
+
+/// Le code de la fenetre qui ne sert pas une demande de la ligne de commande (`par_la_fenetre`).
+pub const CONFLIT: u16 = 409;
+
+/// LE JSON D'UNE ROUTE, EN ASCII : chaque caractere hors de l'ASCII s'ecrit `\uXXXX` (une paire pour ceux d'au-dela du
+/// plan de base). Le JSON reste le meme ; seuls ses octets changent : une console ou un outil qui ne lit pas l'UTF-8 (la
+/// console de Windows, un fichier relu en ANSI) ne peut plus en abimer les accents. Hors d'une chaine, un JSON n'a que de
+/// l'ASCII : ne change que l'ecriture des chaines.
+fn en_ascii(json: &str) -> String {
+    let mut out = String::with_capacity(json.len());
+    for c in json.chars() {
+        if c.is_ascii() {
+            out.push(c);
+        } else {
+            let mut paire = [0u16; 2];
+            for u in c.encode_utf16(&mut paire) {
+                out.push_str(&format!("\\u{:04x}", u));
+            }
+        }
+    }
+    out
 }

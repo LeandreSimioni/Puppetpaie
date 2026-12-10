@@ -1173,8 +1173,8 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         let demande = crate::gestes::signature::DemandeDeSignature { mois: c.mois, choisis, etats_des_contrats: &etats_des_contrats, avenants_ensuite: avenants.len() };
         // Un refus se dit d'abord : la boite et la preuve ne se demandent que pour ce qui part.
         let verifiee = crate::gestes::signature::verifier_demande(ctx, compagnie, &demande)?;
-        let mut client = ouvrir()?;
         preuve = Preuve { donnee: Some(verifier_preuve(ctx, Some(&preuve), &demande_du_mot_de_passe)?), ..Preuve::default() };
+        let mut client = ouvrir()?;
         r = crate::gestes::signature::demander_signature(ctx, compagnie, &demande, client.as_mut())?;
         r.avertissements.splice(0..0, verifiee.avertissements);
     }
@@ -1346,8 +1346,8 @@ pub(crate) fn envoyer_avenants(
         avertissements.push(crate::gestes::signature::avenants_sans_courriel_dit(&noms_sans));
     }
     crate::gestes::signature::controler_avenants(ctx, &par_salarie)?;
-    let mut client = ouvrir()?;
     verifier_preuve(ctx, Some(preuve), demande)?;
+    let mut client = ouvrir()?;
     Ok((crate::gestes::signature::envoyer_avenants(ctx, compagnie, &par_salarie, client.as_mut())?, avertissements))
 }
 

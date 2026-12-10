@@ -2981,6 +2981,29 @@ impl LigneDonnee {
         Ok(l)
     }
 
+    /// La cle `c` est-elle dite vide : `null`, ou aucun jour, aucune case ?
+    fn vide(&self, c: Cle) -> bool {
+        match c {
+            Cle::Rubrique => self.rubrique.is_none(),
+            Cle::Quantite => self.quantite.is_some_and(|v| v.is_none()),
+            Cle::Taux => self.taux.is_some_and(|v| v.is_none()),
+            Cle::Heures => self.heures.is_some_and(|v| v.is_none()),
+            Cle::Base => self.base.is_some_and(|v| v.is_none()),
+            Cle::TauxMajoration => self.taux_majoration.is_some_and(|v| v.is_none()),
+            Cle::Montant => self.montant.is_some_and(|v| v.is_none()),
+            Cle::Genre => self.genre.as_ref().is_some_and(Option::is_none),
+            Cle::Territoire => self.territoire.as_ref().is_some_and(Option::is_none),
+            Cle::Pays => self.pays.as_ref().is_some_and(Option::is_none),
+            Cle::Affectation => self.affectation.as_ref().is_some_and(Option::is_none),
+            Cle::Cases => self.cases.as_ref().is_some_and(Vec::is_empty),
+            Cle::Lieu => self.lieu.as_ref().is_some_and(Option::is_none),
+            Cle::Dates => self.dates.as_ref().is_some_and(Vec::is_empty),
+            Cle::Planning => self.planning.as_ref().is_some_and(Vec::is_empty),
+            Cle::Majore => self.majore.is_some_and(|v| v.is_none()),
+            Cle::MoisRappele => self.mois_rappele.as_ref().is_some_and(Option::is_none),
+        }
+    }
+
     fn dites(&self) -> Vec<Cle> {
         let mut out = Vec::new();
         let mut si = |dite: bool, c: Cle| {
@@ -3030,7 +3053,9 @@ impl LigneDonnee {
         // (`LignePaie::jours_tenus`).
         let se_tait = |c: &Cle| *c == Cle::Quantite && QuantiteDeLigne::se_compte_par_jour(r.unite);
         let manquent: Vec<&str> = voulues.iter().filter(|c| !c.facultative() && !se_tait(c) && !dites.contains(c)).map(|c| c.nom()).collect();
-        let de_trop: Vec<&str> = dites.iter().filter(|c| !voulues.contains(c) && !forme.gardees().contains(c)).map(|c| c.nom()).collect();
+        // Une cle que la forme n'a pas, mais vide (`null`, aucun jour, aucune case), ne dit rien : une ligne lue et renvoyee
+        // telle quelle passe (la fiche de `modifier-engagement` le promet) ; une valeur, elle, se refuse.
+        let de_trop: Vec<&str> = dites.iter().filter(|c| !voulues.contains(c) && !forme.gardees().contains(c) && !self.vide(**c)).map(|c| c.nom()).collect();
         if !manquent.is_empty() || !de_trop.is_empty() {
             let liste = |l: &[&str]| l.iter().map(|c| format!("« {} »", c)).collect::<Vec<_>>().join(", ");
             let mut quoi = Vec::new();

@@ -1087,8 +1087,8 @@ fn envoyer_dossier(ctx: &Contexte, d: &crate::dossier_salarie::Dossier, preuve: 
             html: None,
         });
     }
-    let mut client = ouvrir()?;
     verifier_preuve(ctx, Some(preuve), &crate::coffre::demande(&ctx.racine, GESTE_DOSSIER)?)?;
+    let mut client = ouvrir()?;
     let expediteur = expediteur_de(client.as_ref())?;
     let detail = journal::DetailDossier {
         periode: d.periode.clone(),
@@ -1187,8 +1187,8 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
         return Err(refus(format!("Rien a regulariser pour {} (deja fait, ou aucune DSN deposee). Rien n'est parti.", manquent.join(", "))));
     }
 
-    let mut client = ouvrir()?;
     verifier_preuve(ctx, Some(&Preuve::du_mot_de_passe(motdepasse.cloned())), &crate::coffre::demande(&ctx.racine, GESTE_CASC)?)?;
+    let mut client = ouvrir()?;
 
     // La liste nominative est la premiere chose qu'ecrit le dossier (`casc::ecrire`) : si elle ne peut s'ecrire, le refus
     // tombe avant tout autre fichier, et rien ne part.

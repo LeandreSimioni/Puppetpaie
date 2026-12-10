@@ -167,7 +167,7 @@ async function changerLaFiche(div, x, valeur) {
   await apresUneEcriture(MOIS_AFFICHE);
 }
 
-/** CE QUE « AVANCÉ » CACHE, dit sur son repli tel que la route le rend (`avance` de la carte rendue ; avant tout aperçu,
+/** LE GESTE QUI OUVRE « AVANCÉ », son libellé tel que la route le rend (`avance` de la carte rendue ; avant tout aperçu,
  *  celui de sa nature). */
 function titreDeLAvance(div) {
   const r = rendueDe(div);
@@ -201,8 +201,7 @@ function caseDeLaCarte(div, d, choix) {
       ${lignesDePaie(v || [], lignesChoixDe(div), { poignees: true, choix: choixDesLignes(div, v || []), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
         bulles: bullesDeLaCarte(div), aides: div._paie && div._paie.aides_de_ligne ? div._paie.aides_de_ligne : [],
         ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
-        parJour: joursOuverts(div) })}
-      ${ajout ? `<button type="button" class="lien ajouter-ligne">${echapper(ajout)}</button>` : ""}</div>`;
+        parJour: joursOuverts(div), ajout: ajout || null })}</div>`;
   }
   const r = rendueDe(div);
   return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: ETAT.aides[d.cle], valeur: v, choix: choix[d.cle],
@@ -329,10 +328,10 @@ function dessinerLaCarte(div) {
       <h3>${echapper(rupture.porte)}</h3>
       <p class="discret">${echapper(ETAT.aides[rupture.signalee ? "fin_signalee" : "fin_derogatoire"])}</p>
       <div class="e-cases">${cases(places.imprevu)}</div></div>` : ""}
-    ${places.avance.length ? `<details class="e-avance"${avanceOuvert ? " open" : ""}><summary>${echapper(titreDeLAvance(div))}</summary>
-      <div class="e-cases">${cases(places.avance)}</div></details>` : ""}
     <div class="e-bas"><p class="e-montre discret"></p><div class="e-paie"></div></div>
     <div class="e-imprevus"></div>
+    ${places.avance.length ? `<details class="e-avance"${avanceOuvert ? " open" : ""}><summary>${echapper(titreDeLAvance(div))}</summary>
+      <div class="e-cases">${cases(places.avance)}</div></details>` : ""}
     <div class="etats"></div>`;
   brancherLesCases(div, { passes: (mois, salarie) => api("contrats-passes", { mois, salarie }) });
   brancherLesBulles(div, bullesOuvertes(div));
@@ -342,7 +341,11 @@ function dessinerLaCarte(div) {
     if (cle in NOUVELLE_CARTE.choix && !(r && cle in r.choix)) x.onfocus = () => relireLesChoix(div, x, cle);
   });
   const avance = div.querySelector(".e-avance");
-  if (avance) avance.ontoggle = () => { div._avance = avance.open; };
+  if (avance) avance.ontoggle = () => {
+    div._avance = avance.open;
+    const b = div.querySelector(".e-avance-btn");
+    if (b) b.setAttribute("aria-expanded", String(avance.open));
+  };
   div.onchange = (ev) => caseChangee(div, ev.target);
   // Un montant qui se vise (`se_visent` de sa paie, `se_vise` de sa ligne) ouvre la boîte qui le vise, sous lui.
   div.onclick = (ev) => {
@@ -459,13 +462,7 @@ async function changer(div, changements) {
     dessinerCarte(div);
     return;
   }
-  div.dataset.engagement = JSON.stringify(r.engagement);
-  div._proposee = null;
-  div._carte = r.brouillon;
-  // Quand l'écriture a fait naître sa première ligne, la route rend ce que la carte montre (`ouvertes`) : il vaut
-  // jusqu'à la paie que l'aperçu rendra. Sinon (`null`), la carte garde ce qu'elle montrait.
-  if (r.ouvertes) div._ouvertes = r.ouvertes;
-  div._aCompleter = r.a_completer;
+  poserLaCarteEcrite(div, r);
   // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
   if (r.mois !== mois) {
     await relireLEtat();
@@ -481,6 +478,54 @@ async function changer(div, changements) {
   // Un brouillon ne touche rien autour de lui : les étapes, l'état des engagements, les imprévus et l'historique se
   // relisent à la validation, ou quand le mois s'affiche.
   await calculerApercu(r.apercu, true);
+}
+
+/** LA CARTE `div` ÉCRITE, telle que `enregistrer-saisie` la rend (`r`) : son identité, son brouillon, ce qu'elle montre. */
+function poserLaCarteEcrite(div, r) {
+  div.dataset.engagement = JSON.stringify(r.engagement);
+  div._proposee = null;
+  div._carte = r.brouillon;
+  // Quand l'écriture a fait naître sa première ligne, la route rend ce que la carte montre (`ouvertes`) : il vaut
+  // jusqu'à la paie que l'aperçu rendra. Sinon (`null`), la carte garde ce qu'elle montrait.
+  if (r.ouvertes) div._ouvertes = r.ouvertes;
+  div._aCompleter = r.a_completer;
+}
+
+/** UN SEUL LOGICIEL : CE QUE LA LIGNE DE COMMANDE A ÉCRIT PAR LA FENÊTRE (`ecrites_ailleurs`, de la fenêtre qui sert ses
+ *  routes). La page en fait ce qu'elle fait après son propre clic sur ce geste, et rien de plus : une carte écrite
+ *  (la réponse d'`enregistrer-saisie` : son engagement, son brouillon, l'aperçu du mois) se repeint seule, comme dans
+ *  `changer` ; toute autre écriture sur le mois affiché le relit, comme après « Valider » ou « Modifier ». Ce qui se lit
+ *  ailleurs (une fiche) se montre à sa prochaine ouverture. */
+let ECRITES_VUES = "";
+async function suivreLaLigneDeCommande() {
+  let r;
+  try { r = await fenetre("ecrites_ailleurs", ECRITES_VUES); suiviRepris("ecrites_ailleurs"); } catch (e) { direLeRefusDuSuivi("ecrites_ailleurs", e); return; }
+  ECRITES_VUES = String(r.dernier);
+  for (const x of r.ecrites) {
+    oublierLeMois();
+    try { await apresLaLigneDeCommande(x); } catch (e) { dire(e, "erreur"); }
+  }
+}
+
+async function apresLaLigneDeCommande(x) {
+  const mois = MOIS_AFFICHE;
+  if (!x.reponse.ok || !mois) return;
+  const r = x.reponse.resultat;
+  if (r.engagement && r.brouillon && r.apercu && r.mois === mois) {
+    const id = JSON.stringify(r.engagement);
+    const div = [...document.querySelectorAll("#engagements .engagement")].find((d) => d.dataset.engagement === id);
+    if (div && !div._modif) {
+      poserLaCarteEcrite(div, r);
+      redessinerSousLeCurseur(div);
+      await calculerApercu(r.apercu, true);
+      return;
+    }
+  }
+  if (x.charge.mois === mois || r.mois === mois) {
+    oublierLesBulles();
+    await chargerMois(mois, true);
+  }
+  relireLEtat();
 }
 
 /** UNE CARTE CHANGÉE SE REDESSINE. Le curseur dans une case de texte de la carte (qu'on tape, qu'on colle) : elle ne se
@@ -815,6 +860,10 @@ function peindreLesEtats(div) {
   // d'un engagement validé.
   const g = ligne ? ligne.gestes : !div.dataset.engagement ? NOUVELLE_CARTE.gestes : null;
   const imprevu = g && g.imprevu ? `<button type="button" class="lien e-imprevu-btn">${echapper(g.imprevu)}</button>` : "";
+  // « Avancé » (`titreDeLAvance`) s'ouvre par un geste de cette rangée, à côté des autres ; ses cases viennent au-dessus
+  // d'elle.
+  const replie = div.querySelector(":scope > .e-avance");
+  const avance = replie ? `<button type="button" class="lien e-avance-btn" aria-expanded="${replie.open}">${echapper(titreDeLAvance(div))}</button>` : "";
   const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");
   // Validé et ouvert (`reduire` rendu) : « Réduire », en bas et en trait en haut à droite de la carte, tant qu'aucune
   // case n'a changé (`_modif` vide) ; ensuite « Annuler » et « Modifier l'engagement », en bas.
@@ -841,7 +890,7 @@ function peindreLesEtats(div) {
   const fait = valide ? [`<b>Engagement validé</b> ${ligne.valide_dit ? echapper(ligne.valide_dit) : ""}`, versionsDe(ligne)]
     .filter(Boolean).join(" · ") : "";
   cible.innerHTML = `${ligne ? bandeauEtats(ligne, true, valide) : ""}
-    <div class="validation${valide ? " faite" : ""}">${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${imprevu}${gestes}</span></div>`;
+    <div class="validation${valide ? " faite" : ""}">${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${avance}${imprevu}${gestes}</span></div>`;
   brancherRecu(div);
   const sur = (s, f) => { const b = cible.querySelector(s); if (b) b.onclick = (ev) => { ev.preventDefault(); f(ev); }; };
   sur(".v-valider", () => validerLaCarte(g.valider));
@@ -849,6 +898,7 @@ function peindreLesEtats(div) {
   sur(".v-annuler", () => annulerLaCarte(div, annuler));
   sur(".retirer-engagement", () => retirerLaCarte(div, g.retirer));
   sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, { div }); });
+  sur(".e-avance-btn", () => { if (replie) replie.open = !replie.open; });
   sur(".carte-versions", (ev) => { ev.stopPropagation(); boiteFrise(ligne); });
   cible.querySelectorAll(".v-pieces").forEach((b) => { b.onclick = () => boitePieces(ligne, b.dataset.acte); });
 }
@@ -1179,33 +1229,106 @@ async function poserContratsEnCours(mois) {
 
 /* LA POIGNÉE D'UNE LIGNE (`lignesDePaie`, `poignees`) : glissée dans une autre carte, la ligne s'y ajoute telle quelle,
  * ses jours et ses lieux compris ; glissée dans sa carte, elle y change de place. Ctrl+C sur la poignée la retient, et
- * Ctrl+V la pose au bout de la carte où l'on a cliqué depuis. La carte d'arrivée l'écrit comme « + une ligne » : par
+ * Ctrl+V la pose au bout de la carte où l'on a cliqué depuis. Le clic droit fait de même (`MENU_DE_LIGNE`). La carte d'arrivée l'écrit comme « + une ligne » : par
  * son geste (`changer`), dans son seul engagement. */
 
-/** Le type des données d'une ligne qu'on glisse. */
-const LIGNE_GLISSEE = "application/x-puppetpaie-ligne";
 /** La ligne retenue par Ctrl+C, telle que sa carte la lit ; `null` : aucune. */
 let LIGNE_COPIEE = null;
-/** La ligne qu'on glisse : son bloc et son rang (le type des données ne se lit qu'au lâcher). */
-let LIGNE_PORTEE = null;
 /** La dernière carte où l'on a cliqué : Ctrl+V y pose la ligne retenue. */
 let CARTE_CLIQUEE = null;
 
-/** Le rang où une ligne lâchée en `y` (sur l'écran) s'insère dans le bloc : avant la première ligne dont le milieu est
- *  plus bas. */
+/** LA LIGNE QU'ON PORTE, de sa poignée au lâcher : son bloc, son rang, ce qu'elle est (`lireLesLignes`), sa rangée
+ *  cachée tant que le creux est dans sa carte, la copie qui suit la souris, le creux où elle tombera et le bloc qui le
+ *  tient. `null` : aucune. */
+let LIGNE_PORTEE = null;
+
+/** Les rangées d'un bloc entre lesquelles une ligne peut tomber : toutes, sauf celle qu'on porte. */
+function rangeesOuTomber(bloc) {
+  return [...bloc.querySelectorAll(".ligne-paie[data-ligne]")].filter((r) => !LIGNE_PORTEE || r !== LIGNE_PORTEE.rangee);
+}
+
+/** Le rang où une ligne lâchée en `y` (sur l'écran) tombe dans le bloc, parmi `rangeesOuTomber` : avant la première dont
+ *  le milieu est plus bas. */
 function rangDuLacher(bloc, y) {
-  const rangees = [...bloc.querySelectorAll(".ligne-paie[data-ligne]")];
+  const rangees = rangeesOuTomber(bloc);
   const k = rangees.findIndex((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
   return k < 0 ? rangees.length : k;
 }
 
-/** La marque du lâcher : un filet au-dessus de la ligne de rang `rang`, ou sous la dernière. */
-function marquerLeLacher(bloc, rang) {
-  document.querySelectorAll(".lacher-avant, .lacher-apres").forEach((x) => x.classList.remove("lacher-avant", "lacher-apres"));
-  if (rang == null) return;
-  const rangees = bloc.querySelectorAll(".ligne-paie[data-ligne]");
-  if (rang < rangees.length) rangees[rang].classList.add("lacher-avant");
-  else if (rangees.length) rangees[rangees.length - 1].classList.add("lacher-apres");
+/** Le creux de la ligne portée, dans le bloc `bloc` au rang `rang` : les autres lignes s'écartent pour lui. Dans sa
+ *  propre carte, la ligne portée laisse sa place ; ailleurs (une copie), elle reste où elle est. */
+function poserLeCreux(bloc, rang) {
+  const p = LIGNE_PORTEE;
+  p.rangee.classList.toggle("portee", bloc === p.bloc);
+  p.dans = bloc;
+  p.rang = rang;
+  const rangees = rangeesOuTomber(bloc);
+  if (rang < rangees.length) rangees[rang].before(p.creux);
+  else if (rangees.length) rangees[rangees.length - 1].after(p.creux);
+  else (bloc.querySelector(".lignes-paie .ajout") || bloc.querySelector(".lignes-paie")).before(p.creux);
+}
+
+/** Le bloc d'une carte ouverte sous le point (`x`, `y`) de l'écran, qui reçoit une ligne ; aucun : `null`. */
+function blocSous(x, y) {
+  const sous = document.elementFromPoint(x, y);
+  const div = sous && sous.closest("#engagements .engagement");
+  if (!div || carteFermee(div)) return null;
+  return div.querySelector(".case-lignes");
+}
+
+/** Prend la ligne de la poignée `p` (rangée `rangee`, du bloc `bloc`) : elle se soulève, une copie suit la souris. */
+function prendreLaLigne(bloc, rangee, ev) {
+  const r = rangee.getBoundingClientRect();
+  const grille = rangee.closest(".lignes-paie");
+  const flottante = document.createElement("div");
+  flottante.className = "lignes-paie flottante";
+  flottante.style.width = `${r.width}px`;
+  flottante.style.gridTemplateColumns = getComputedStyle(grille).gridTemplateColumns;
+  const copie = rangee.cloneNode(true);
+  copie.classList.add("soulevee");
+  copie.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+  flottante.appendChild(copie);
+  document.body.appendChild(flottante);
+  const creux = document.createElement("div");
+  creux.className = "creux";
+  creux.style.height = `${r.height}px`;
+  LIGNE_PORTEE = { bloc, rangee, ligne: lireLesLignes(bloc)[+rangee.dataset.ligne], depuis: +rangee.dataset.ligne,
+    flottante, creux, dx: ev.clientX - r.left, dy: ev.clientY - r.top, dans: null, rang: null };
+  document.body.classList.add("ligne-portee");
+  suivreLaSouris(ev);
+}
+
+/** La copie suit la souris ; le creux va où la ligne tomberait, dans sa carte ou dans une autre. */
+function suivreLaSouris(ev) {
+  const p = LIGNE_PORTEE;
+  p.flottante.style.left = `${ev.clientX - p.dx}px`;
+  p.flottante.style.top = `${ev.clientY - p.dy}px`;
+  const bloc = blocSous(ev.clientX, ev.clientY);
+  if (!bloc) {
+    // Hors de toute carte ouverte : la ligne retournerait à sa place.
+    p.rangee.classList.remove("portee");
+    p.creux.remove();
+    p.dans = null;
+    return;
+  }
+  const rang = rangDuLacher(bloc, ev.clientY);
+  if (bloc !== p.dans || rang !== p.rang) poserLeCreux(bloc, rang);
+}
+
+/** Lâche la ligne portée : posée là où est le creux (`poserLaLigne`), ou rendue à sa place (`annuler`, ou hors d'une
+ *  carte). */
+function lacherLaLigne(annuler) {
+  const p = LIGNE_PORTEE;
+  LIGNE_PORTEE = null;
+  document.body.classList.remove("ligne-portee");
+  p.flottante.remove();
+  p.creux.remove();
+  p.rangee.classList.remove("portee");
+  if (annuler || !p.dans) return;
+  const div = p.dans.closest(".engagement");
+  // Dans sa carte, `poserLaLigne` compte les rangs avec la ligne encore à sa place.
+  if (p.dans === p.bloc) poserLaLigne(div, p.ligne, p.rang >= p.depuis ? p.rang + 1 : p.rang, p.depuis);
+  else poserLaLigne(div, p.ligne, p.rang);
 }
 
 /** Pose la ligne `ligne` dans la carte `div`, au rang `rang` (au bout sans lui) ; venue de sa propre carte (`depuis`, son
@@ -1228,45 +1351,93 @@ function poserLaLigne(div, ligne, rang, depuis = null) {
   changer(div, [{ case: bloc.dataset.cle, valeur: lignes }]);
 }
 
-/** Les poignées de la carte `div`, et son bloc de lignes qui reçoit une ligne lâchée. */
+/** Les poignées de la carte `div` : appuyer et tirer soulève la ligne, qui suit la souris ; la lâcher dans sa carte la
+ *  déplace, dans une autre la copie ; Échap la rend à sa place. Ctrl+C sur la poignée la retient. */
 function brancherLesPoignees(div) {
   const bloc = div.querySelector(".case-lignes");
   if (!bloc) return;
   bloc.querySelectorAll(".poignee").forEach((p) => {
-    const rang = () => +p.closest(".ligne-paie").dataset.ligne;
-    p.ondragstart = (ev) => {
-      const ligne = lireLesLignes(bloc)[rang()];
-      LIGNE_PORTEE = { bloc, rang: rang() };
-      ev.dataTransfer.setData(LIGNE_GLISSEE, JSON.stringify(ligne));
-      ev.dataTransfer.effectAllowed = "copyMove";
-      ev.dataTransfer.setDragImage(p.closest(".ligne-paie"), 0, 0);
+    p.onpointerdown = (ev) => {
+      if (ev.button !== 0 || LIGNE_PORTEE) return;
+      ev.preventDefault();
+      p.focus();
+      const rangee = p.closest(".ligne-paie");
+      const depart = { x: ev.clientX, y: ev.clientY };
+      // La souris se suit sur toute la page : la rangée de la poignée se cache quand la ligne quitte sa place.
+      // La ligne ne se soulève qu'une fois la souris partie de quelques pixels : un simple clic ne déplace rien.
+      const bouge = (m) => {
+        if (LIGNE_PORTEE) { suivreLaSouris(m); return; }
+        if (Math.hypot(m.clientX - depart.x, m.clientY - depart.y) > 4) prendreLaLigne(bloc, rangee, m);
+      };
+      const fin = (annuler) => {
+        removeEventListener("pointermove", bouge);
+        removeEventListener("pointerup", lache);
+        removeEventListener("pointercancel", rompt);
+        removeEventListener("keydown", echap, true);
+        if (LIGNE_PORTEE) lacherLaLigne(annuler);
+      };
+      const lache = () => fin(false);
+      const rompt = () => fin(true);
+      const echap = (k) => { if (k.key === "Escape" && LIGNE_PORTEE) { k.preventDefault(); k.stopPropagation(); fin(true); } };
+      addEventListener("pointermove", bouge);
+      addEventListener("pointerup", lache);
+      addEventListener("pointercancel", rompt);
+      addEventListener("keydown", echap, true);
     };
-    p.ondragend = () => { LIGNE_PORTEE = null; marquerLeLacher(bloc, null); };
     p.onkeydown = (ev) => {
       if (!(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== "c") return;
       ev.preventDefault();
-      LIGNE_COPIEE = lireLesLignes(bloc)[rang()];
-      const rangee = p.closest(".ligne-paie");
-      rangee.classList.add("copiee");
-      setTimeout(() => rangee.classList.remove("copiee"), 600);
+      copierLaLigne(p.closest(".ligne-paie"));
     };
   });
-  bloc.ondragover = (ev) => {
-    if (!ev.dataTransfer.types.includes(LIGNE_GLISSEE) || carteFermee(div)) return;
-    ev.preventDefault();
-    ev.dataTransfer.dropEffect = LIGNE_PORTEE && LIGNE_PORTEE.bloc === bloc ? "move" : "copy";
-    marquerLeLacher(bloc, rangDuLacher(bloc, ev.clientY));
-  };
-  bloc.ondragleave = (ev) => { if (!bloc.contains(ev.relatedTarget)) marquerLeLacher(bloc, null); };
-  bloc.ondrop = (ev) => {
-    const lue = ev.dataTransfer.getData(LIGNE_GLISSEE);
-    marquerLeLacher(bloc, null);
-    if (!lue || carteFermee(div)) return;
-    ev.preventDefault();
-    const depuis = LIGNE_PORTEE && LIGNE_PORTEE.bloc === bloc ? LIGNE_PORTEE.rang : null;
-    poserLaLigne(div, JSON.parse(lue), rangDuLacher(bloc, ev.clientY), depuis);
-  };
 }
+
+/** LE MENU DU CLIC DROIT SUR UNE CARTE : « Copier la ligne » sur une ligne, « Coller la ligne » quand une ligne est
+ *  retenue, comme Ctrl+C et Ctrl+V. Une case où l'on tape garde le menu du système (copier son texte). */
+let MENU_DE_LIGNE = null;
+function fermerLeMenuDeLigne() {
+  if (MENU_DE_LIGNE) { MENU_DE_LIGNE.remove(); MENU_DE_LIGNE = null; }
+}
+function copierLaLigne(rangee) {
+  const bloc = rangee.closest(".case-lignes");
+  LIGNE_COPIEE = lireLesLignes(bloc)[+rangee.dataset.ligne];
+  rangee.classList.add("copiee");
+  setTimeout(() => rangee.classList.remove("copiee"), 600);
+}
+document.addEventListener("contextmenu", (ev) => {
+  fermerLeMenuDeLigne();
+  const t = ev.target;
+  if (!t.closest || t.isContentEditable || /^(INPUT|TEXTAREA)$/.test(t.tagName)) return;
+  const div = t.closest("#engagements .engagement");
+  if (!div || carteFermee(div) || !div.querySelector(".case-lignes .poignee")) return;
+  const rangee = t.closest(".case-lignes .ligne-paie[data-ligne]");
+  const choix = [];
+  if (rangee) choix.push(["Copier la ligne", () => copierLaLigne(rangee)]);
+  if (LIGNE_COPIEE) choix.push(["Coller la ligne", () => poserLaLigne(div, LIGNE_COPIEE)]);
+  if (!choix.length) return;
+  ev.preventDefault();
+  const menu = document.createElement("div");
+  menu.className = "menu-ligne";
+  menu.setAttribute("role", "menu");
+  choix.forEach(([libelle, faire]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "menuitem");
+    b.textContent = libelle;
+    b.onclick = () => { fermerLeMenuDeLigne(); faire(); };
+    menu.appendChild(b);
+  });
+  document.body.appendChild(menu);
+  const l = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = `${Math.min(ev.clientX, innerWidth - l - 4)}px`;
+  menu.style.top = `${Math.min(ev.clientY, innerHeight - h - 4)}px`;
+  MENU_DE_LIGNE = menu;
+  menu.querySelector("button").focus();
+});
+document.addEventListener("mousedown", (ev) => { if (MENU_DE_LIGNE && !MENU_DE_LIGNE.contains(ev.target)) fermerLeMenuDeLigne(); }, true);
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") fermerLeMenuDeLigne(); });
+addEventListener("scroll", fermerLeMenuDeLigne, true);
+addEventListener("blur", fermerLeMenuDeLigne);
 
 // La carte où l'on clique reçoit Ctrl+V ; une case où l'on tape garde son coller à elle.
 document.addEventListener("mousedown", (ev) => {

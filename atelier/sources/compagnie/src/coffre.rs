@@ -1087,9 +1087,8 @@ impl Coffre {
     /// Le refus d'un coffre ferme : seul le mot de passe du logiciel l'ouvre.
     fn refus_ferme(&self) -> Echec {
         refus_a(
-            "Le coffre est fermé : seul le mot de passe du logiciel l'ouvre. Ouvrir la compagnie dans la fenêtre PuppetPaie \
-             (elle le demande), ou, en ligne de commande, ouvrir la séance :\n\
-             \x20 moteur coffre seance",
+            "Le coffre est fermé : seul le mot de passe du logiciel l'ouvre. Ouvrir la compagnie dans la fenêtre PuppetPaie, \
+             ou relancer la route : elle le demande dans une boîte.",
             &self.chemin(),
         )
     }

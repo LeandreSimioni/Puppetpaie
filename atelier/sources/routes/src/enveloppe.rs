@@ -585,6 +585,11 @@ impl Reponse {
         Reponse::issue_de(route, Err(refus), false)
     }
 
+    /// La route a-t-elle pu ecrire (`ecrit`) ?
+    pub fn a_ecrit(&self) -> bool {
+        self.ecrit
+    }
+
     /// La route a-t-elle rendu (et non refuse) ?
     pub fn est_rendue(&self) -> bool {
         self.refus().is_none()

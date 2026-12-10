@@ -2,24 +2,8 @@
 //! (`--app`, une fenetre sans onglets ni barre d'adresse, son propre profil), sinon dans le navigateur par defaut.
 //! `PUPPETPAIE_NAVIGATEUR` choisit a la main : une commande (l'adresse est ajoutee a la fin), ou `defaut`.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-
-/// Ce qui appartient a une installation sur un poste et qu'on ne met pas dans ses donnees (le profil du navigateur de
-/// la fenetre, le jeton de sa page, le journal d'avant toute compagnie) : en mode portable, a sa racine.
-pub const DOSSIER_PORTABLE: &str = ".fenetre";
-
-/// Le dossier propre a une fenetre sur ce poste : le profil de son navigateur, le jeton de sa page, son journal d'avant
-/// toute compagnie. EN PORTABLE (`PORTABLE.json`), dans l'installation (`.fenetre/`) : rien ne reste sur le poste. SINON,
-/// dans le dossier de l'utilisateur, un par PORT de page (`fenetres/<port>/`) -- le port est l'origine que le
-/// navigateur connait : ce qu'il a retenu pour elle reste avec elle, et deux fenetres ouvertes ensemble (deux ports)
-/// n'ont jamais le meme profil.
-pub fn dossier_local(inst: &Path, port: u16) -> PathBuf {
-    if inst.join(compagnie::coffre::MARQUEUR_PORTABLE).is_file() {
-        return inst.join(DOSSIER_PORTABLE);
-    }
-    compagnie::installation::dossier_de_l_utilisateur().join(compagnie::installation::DOSSIER_DES_FENETRES).join(port.to_string())
-}
 
 fn candidats() -> Vec<PathBuf> {
     if cfg!(windows) {
