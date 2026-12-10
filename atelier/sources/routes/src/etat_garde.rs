@@ -28,7 +28,6 @@ use socle::fichiers::{CheminRelatif, Empreinte};
 use socle::mois::Mois;
 
 use crate::catalogue::{Acte, Ecran, Fiche, Route, ILLISIBLE};
-use crate::declaration::{charge, legendes};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Options, Phrase, Porte, Rendu, Reponse};
 use crate::etapes::{Bilan, ChargeMois};
 use crate::gestes::administrateur::TableauCompagnie;
