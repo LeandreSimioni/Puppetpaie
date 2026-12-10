@@ -48,7 +48,7 @@ use crate::Avis;
 
 /// La forme du fichier d'une affiche : une autre ne se lit pas, sa carte se calcule.
 #[cfg(feature = "ecran")]
-const FORMAT: u64 = 4;
+const FORMAT: u64 = 5;
 
 /// Le dossier des affiches, a la racine de la compagnie : hors des dossiers dont l'etat d'un mois prend l'empreinte
 /// (`stock::dossiers_tenus`), pour qu'ecrire une affiche ne perime aucun etat. Le moteur les tire de la compagnie : elles
@@ -114,20 +114,23 @@ pub fn empreinte_de<T: std::fmt::Debug>(reponse: &T) -> Empreinte {
 }
 
 /// LE CARNET D'UN CALCUL : ce que la porte a repondu pendant qu'il se faisait (`VariablesDeLaCompagnie::notant`). Une
-/// lecture qui ne se repose pas (sous une validation en cours, dont les paies ne sont qu'en memoire ; un contrat sans
-/// numero) le rend sans affiche : la carte se calculera a chaque fois.
+/// question posee sous une validation en cours (une carte du mois calculee comme validee, dont les paies ne sont qu'en
+/// memoire) se note par la reponse de la compagnie seule (`VariablesDeLaCompagnie::reponse_a`) : ce que la validation y
+/// ajoute vient de cartes que l'etiquette tient deja (`Etiquette::saisie`). Une lecture qui ne se repose pas (un contrat
+/// sans numero) le rend sans affiche : la carte se calculera a chaque fois.
 #[derive(Clone)]
 pub struct Carnet(Arc<Mutex<Tenu>>);
 
 struct Tenu {
     notes: Vec<Note>,
+    sous_validation: Vec<Question>,
     se_repose: bool,
 }
 
 impl Carnet {
     #[cfg(feature = "ecran")]
     pub(crate) fn neuf() -> Carnet {
-        Carnet(Arc::new(Mutex::new(Tenu { notes: Vec::new(), se_repose: true })))
+        Carnet(Arc::new(Mutex::new(Tenu { notes: Vec::new(), sous_validation: Vec::new(), se_repose: true })))
     }
 
     /// Note la reponse `reponse` a `question`, lue sous la validation `validation`.
@@ -139,15 +142,33 @@ impl Carnet {
                     t.notes.push(Note { question: q, reponse: empreinte_de(reponse) });
                 }
             }
-            _ => t.se_repose = false,
+            Some(q) => {
+                if !t.sous_validation.contains(&q) {
+                    t.sous_validation.push(q);
+                }
+            }
+            None => t.se_repose = false,
         }
     }
 
     #[cfg(feature = "ecran")]
-    /// Les notes du carnet, si toutes se reposent.
-    fn notes(&self) -> Option<Vec<Note>> {
-        let t = socle::memoire::tenu(&self.0);
-        t.se_repose.then(|| t.notes.clone())
+    /// LES NOTES DU CARNET, si toutes se reposent : celles des questions posees sous une validation, par la reponse de
+    /// la compagnie seule (`reponse_du_geste`).
+    fn notes(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> R<Option<Vec<Note>>> {
+        let (mut notes, sous_validation) = {
+            let t = socle::memoire::tenu(&self.0);
+            if !t.se_repose {
+                return Ok(None);
+            }
+            (t.notes.clone(), t.sous_validation.clone())
+        };
+        for question in sous_validation {
+            if !notes.iter().any(|n| n.question == question) {
+                let reponse = reponse_du_geste(ctx, compagnie, &question)?;
+                notes.push(Note { question, reponse });
+            }
+        }
+        Ok(Some(notes))
     }
 }
 
@@ -308,14 +329,32 @@ fn reponse_du_geste(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, question
     Ok(r)
 }
 
-/// UNE AFFICHE : la carte, son etiquette, sa paie sous sa forme ecrite (`relire::ecrire`), son prelevement a la source,
-/// et ce que le calcul a pose pour l'ecran sur ses lignes de frais (`ligne::Marques`), que la forme ecrite ne garde pas.
+/// UNE AFFICHE : la carte, son etiquette, et ce que son calcul a rendu (`Rendu`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg(feature = "ecran")]
 struct Affiche {
     carte: Carte,
     etiquette: Etiquette,
+    rendu: Rendu,
+}
+
+/// CE QUE LE CALCUL D'UNE CARTE A RENDU, tel que l'affiche le garde : sa paie, ou son refus, que l'ecran montre sur la
+/// carte et dans ce qui lui manque (`crate::paies::RefusDuChapitre`, la forme ecrite d'un refus).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg(feature = "ecran")]
+enum Rendu {
+    Paie(PaieAffichee),
+    Refus(crate::paies::RefusDuChapitre),
+}
+
+/// LA PAIE D'UNE AFFICHE : sous sa forme ecrite (`relire::ecrire`), son prelevement a la source, et ce que le calcul a pose
+/// pour l'ecran sur ses lignes de frais (`ligne::Marques`), que la forme ecrite ne garde pas.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg(feature = "ecran")]
+struct PaieAffichee {
     paie: FormeDePaie<Avis>,
     pas: Option<droit::pas::Versement>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -388,9 +427,9 @@ fn se_juge(ecrite: Option<usize>, i: usize) -> bool {
     ecrite.is_none_or(|e| e == i)
 }
 
-/// LA PAIE QUE L'AFFICHE `a` GARDE, relue sur la carte de rang `i` de `data` (`relire::paies`).
+/// LA PAIE QUE L'AFFICHE GARDE (`a`), relue sur la carte de rang `i` de `data` (`relire::paies`).
 #[cfg(feature = "ecran")]
-fn paie_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, a: &Affiche) -> R<Paie> {
+fn paie_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, a: &PaieAffichee) -> R<Paie> {
     let une = crate::relire::saisie_d_un_engagement(data, i)?;
     let mut paie = crate::relire::paies(ctx, compagnie, &une, &[&a.paie])?.pop().ok_or_else(|| socle::echec::paie_illisible("paie"))?;
     paie.ecrire().pas = a.pas.clone();
@@ -402,10 +441,12 @@ fn paie_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois,
 }
 
 /// LES PAIES QUE LES AFFICHES DE `data` DONNENT : au rang de chaque carte en saisie dont une affiche dit vrai, sa paie,
-/// posee dans `paies` (les cartes validees y ont deja la leur). `ecrite` : la seule carte que le geste a ecrite
-/// (`se_juge`), qui n'y est pas posee. Rien ne se calcule ni ne s'ecrit.
+/// posee dans `paies` (les cartes validees y ont deja la leur) ; rendu, au rang de chacune dont l'affiche dit vrai un
+/// refus, ce refus. `ecrite` : la seule carte que le geste a ecrite (`se_juge`), qui n'y est pas posee. Rien ne se
+/// calcule ni ne s'ecrit.
 #[cfg(feature = "ecran")]
-pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, ecrite: Option<usize>, paies: &mut [Option<Paie>]) -> R<()> {
+pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, ecrite: Option<usize>, paies: &mut [Option<Paie>]) -> R<Vec<Option<socle::echec::Echec>>> {
+    let mut refus = vec![None; paies.len()];
     let cartes = empreintes_des_cartes(ctx)?;
     for (i, (rang, carte)) in RangDansLeMois::de_chacun(&data.engagements).enumerate() {
         // La carte que le geste a ecrite a refait son affiche du calcul du geste (`refaire`, `la_carte_seule`) : elle le
@@ -417,23 +458,32 @@ pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun
         if se_juge(ecrite, i) && !f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte) {
             continue;
         }
-        if let Some(place) = paies.get_mut(i) {
-            *place = Some(paie_de(ctx, compagnie, data, rang, &f.affiche)?);
+        match (&f.affiche.rendu, paies.get_mut(i), refus.get_mut(i)) {
+            (Rendu::Paie(a), Some(place), _) => *place = Some(paie_de(ctx, compagnie, data, rang, a)?),
+            (Rendu::Refus(r), _, Some(place)) => *place = Some(r.echec()),
+            _ => {}
         }
     }
-    Ok(())
+    Ok(refus)
 }
 
-/// AU RANG DE CHAQUE CARTE DE `data` : en saisie, une affiche y dit-elle vrai ? Une telle carte s'est calculee seule avec
-/// les cartes validees du mois, sans refus : rien ne lui manque. Rien ne se calcule ni ne se relit.
+/// AU RANG DE CHAQUE CARTE DE `data` EN SAISIE DONT UNE AFFICHE DIT VRAI, ce que son calcul seul avec les cartes validees
+/// du mois a rendu : une paie (`Ok`, rien ne lui manque) ou son refus ; `None` aux autres rangs. Rien ne se calcule ni ne
+/// se relit.
 #[cfg(feature = "ecran")]
-pub fn affichees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois) -> R<Vec<bool>> {
+pub fn affichees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois) -> R<Vec<Option<R<()>>>> {
     let cartes = empreintes_des_cartes(ctx)?;
     Ok(data
         .engagements
         .iter()
         .enumerate()
-        .map(|(i, carte)| !carte.est_validee() && lue(&ctx.racine, data.mois, &cartes, carte).is_some_and(|f| f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte)))
+        .map(|(i, carte)| {
+            let f = lue(&ctx.racine, data.mois, &cartes, carte).filter(|f| !carte.est_validee() && f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte))?;
+            Some(match &f.affiche.rendu {
+                Rendu::Paie(_) => Ok(()),
+                Rendu::Refus(r) => Err(r.echec()),
+            })
+        })
         .collect())
 }
 
@@ -469,7 +519,7 @@ pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: 
     }
     let (porte, carnet) = compagnie.notant();
     let paie = crate::pour_l_ecran(ctx, &porte, &lue, &relues_lue).and_then(|s| s.paies.into_iter().nth(place).ok_or_else(|| socle::echec::refus("le calcul de la carte n'a pas sa paie")));
-    let s = Arc::new(CarteSeule { paie, notes: carnet.notes() });
+    let s = Arc::new(CarteSeule { paie, notes: carnet.notes(ctx, compagnie)? });
     let gardee = socle::memoire::tenu(&geste.0).entry(cle).or_insert(s).clone();
     Ok(gardee)
 }
@@ -495,13 +545,31 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
             continue;
         }
         let s = la_carte_seule(ctx, compagnie, data, i, relues)?;
-        let (Ok(paie), Some(notes)) = (&s.paie, s.notes.clone()) else {
+        // Ce que la carte n'a pas su noter de ses questions, ou un refus qui ne s'ecrit pas (le disque, une forme a part
+        // inconnue de `RefusDuChapitre`) : pas d'affiche, la lecture recalcule la carte et dit ce refus.
+        let Some(notes) = s.notes.clone() else {
             socle::fichiers::effacer(&p)?;
             continue;
         };
+        let rendu = match &s.paie {
+            Ok(paie) => {
+                let marques = paie.engagement.lignes.iter().enumerate().filter_map(|(ligne, l)| l.marques().filter(|m| **m != crate::ligne::Marques::default()).map(|m| MarquesDUneLigne { ligne, marques: m.clone() })).collect();
+                Rendu::Paie(PaieAffichee { paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone(), marques })
+            }
+            Err(m) if m.vient_du_disque() => {
+                socle::fichiers::effacer(&p)?;
+                continue;
+            }
+            Err(m) => match crate::paies::RefusDuChapitre::de(m.clone(), ctx.aujourdhui) {
+                Ok(r) => Rendu::Refus(r),
+                Err(_) => {
+                    socle::fichiers::effacer(&p)?;
+                    continue;
+                }
+            },
+        };
         let etiquette = Etiquette { notes, ..etiquette_sans_notes(ctx, commun, &saisie, carte) };
-        let marques = paie.engagement.lignes.iter().enumerate().filter_map(|(ligne, l)| l.marques().filter(|m| **m != crate::ligne::Marques::default()).map(|m| MarquesDUneLigne { ligne, marques: m.clone() })).collect();
-        let affiche = Affiche { carte: sans_place(carte), etiquette, paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone(), marques };
+        let affiche = Affiche { carte: sans_place(carte), etiquette, rendu };
         socle::ecriture::ecrire_forme(&p, Arc::new(FichierDAffiche { format: FORMAT, affiche }), 2)?;
         gardees.push(p);
     }
