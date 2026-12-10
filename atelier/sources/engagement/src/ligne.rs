@@ -574,6 +574,22 @@ impl Frais {
     pub fn cochee_un_jour(&self, case: CaseCochee) -> bool {
         self.cochee(case) || self.dates.iter().any(|d| d.coche(case))
     }
+
+    /// LA CASE `case` COCHEE (`cochee`) OU NON PARTOUT : chacun de ses jours la dit, ou, sans jour, la ligne.
+    pub fn cocher_partout(&mut self, case: CaseCochee, cochee: bool) {
+        self.cases.retain(|k| *k != case);
+        let sans_jour = self.dates.is_empty() && self.planning.is_empty();
+        for d in self.dates.iter_mut().chain(self.planning.iter_mut()) {
+            let mut cases: Vec<CaseCochee> = d.cases().iter().copied().filter(|k| *k != case).collect();
+            if cochee {
+                cases.push(case);
+            }
+            *d = DateDeLigne::rangee(JourDeLigne { cases, ..d.ce_qu_il_dit() });
+        }
+        if cochee && sans_jour {
+            self.cases.push(case);
+        }
+    }
 }
 
 /// UN TERRITOIRE HORS DE LA METROPOLE qu'une ligne de nuitee ou de repas dit (le choix « Hors métropole », sous

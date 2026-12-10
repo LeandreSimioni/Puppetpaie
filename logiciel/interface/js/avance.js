@@ -792,7 +792,7 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   // (`suivreLaCaseDeTete`, qui la pose aussi, une fois les jours dans la page).
   const caseDeTete = (k) => (p.jours.length && p.jours.every((j) => j.cases[k].code)
     ? `<input type="checkbox" class="coche-colonne" data-colonne="${k}">` : "");
-  const aides = p.tetes.map((t, k) => (t.aide ? aideSousLaCase(t.titre, t.aide, `${i}-${k}`) : "")).join("");
+  const aides = p.tetes.map((t, k) => (t.aide ? aideSousLaCase(t.titre, t.aide, `${i}-${k}`, t.chiffre) : "")).join("");
   // Le titre commun de colonnes voisines (`groupe`), une fois, au-dessus d'elles.
   const groupes = [];
   p.tetes.forEach((t) => {
@@ -805,7 +805,7 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   return `<details class="detail-contrat"${ouverte || p.ouvert ? " open" : ""}><summary>${echapper(p.titre)}${
     p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary>${
       tete ? `<div class="detail-tete-de-ligne">${tete}</div>` : ""}${p.jours.length ? `<div class="detail-grille" style="--jours: ${gabarit}">
-    ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${caseDeTete(k)}${titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`) : "")}</span>`).join("")}<span></span></div>
+    ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${caseDeTete(k)}${titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`, t.chiffre && { route: t.chiffre, ligne: i }) : "")}</span>`).join("")}<span></span></div>
     ${p.jours.map((j) => `<div class="detail-jour"><span class="detail-date">${echapper(j.dates)}</span>${
       j.cases.map((c, k) => caseDuJour(j, c, k)).join("")}${croix(j)}</div>`).join("")}</div>` : ""}${
       pied ? `<div class="detail-pied">${pied}</div>` : ""}</details>${aides}`;
@@ -841,17 +841,32 @@ function casesDeLaColonne(maitre) {
 }
 
 /** LE « i » D'UNE CASE QUI A UNE AIDE (`aide` : ce qu'elle demande, sa référence, ses textes à lire) : il ouvre son aide,
- *  posée cachée sous la ligne (`aideSousLaCase`, de même `cle`). */
-function porteDeLAide(aide, cle) {
-  return `<button type="button" class="lien bulle-i aide-i" data-aide-case="${echapper(cle)}" aria-expanded="false" title="${
+ *  posée cachée sous la ligne (`aideSousLaCase`, de même `cle`) ; quand la route dit ce qui la chiffre (`chiffre` : sa
+ *  route et la ligne), il l'appelle à chaque ouverture (`brancherLesBulles`). */
+function porteDeLAide(aide, cle, chiffre) {
+  const lit = chiffre ? ` data-chiffre="${echapper(chiffre.route)}" data-chiffre-ligne="${chiffre.ligne}"` : "";
+  return `<button type="button" class="lien bulle-i aide-i" data-aide-case="${echapper(cle)}"${lit} aria-expanded="false" title="${
     echapper(aide.aide)}">i</button>`;
 }
 
 /** L'AIDE D'UNE CASE, cachée sous sa ligne jusqu'à ce que son « i » l'ouvre (`porteDeLAide`) : son titre, ce qu'elle
- *  demande, sa référence et ses textes à lire. */
-function aideSousLaCase(titre, aide, cle) {
+ *  demande, la phrase de ce qui la chiffre quand elle en a (`chiffre`), sa référence et ses textes à lire. */
+function aideSousLaCase(titre, aide, cle, chiffre) {
   return `<div class="aide-case" data-aide="${echapper(cle)}" hidden><b>${echapper(titre)}</b><div>${
-    echapper(aide.aide)}</div><div>${echapper(aide.reference)} ${textesALire(aide.lire)}</div></div>`;
+    echapper(aide.aide)}</div>${chiffre ? `<div class="aide-chiffre"></div>` : ""}<div>${echapper(aide.reference)} ${textesALire(aide.lire)}</div></div>`;
+}
+
+/** CE QUI CHIFFRE UNE AIDE (`porteDeLAide`) : sa route, appelée avec la carte et la ligne (`contexteDuVise`), dit sa
+ *  phrase sous l'aide ; un refus se dit comme ailleurs. */
+async function chiffrerLAide(b, ou) {
+  const carte = b.closest("[data-engagement]");
+  try {
+    const r = await aSonTour(() => api(b.dataset.chiffre, contexteDuVise(carte, +b.dataset.chiffreLigne)));
+    ou.textContent = r.phrase;
+  } catch (e) {
+    ou.textContent = "";
+    dire(e, "erreur");
+  }
 }
 
 /** L'ÉTOILE ROUGE D'UNE CASE QUI MANQUE (`manque` : la route le dit, `manque` d'une case d'un jour, `a_remplir` d'une
@@ -1102,6 +1117,7 @@ function brancherLesBulles(bloc, ouvertes) {
       const aide = b.closest(".ligne-paie").querySelector(`.aide-case[data-aide="${b.dataset.aideCase}"]`);
       aide.hidden = !aide.hidden;
       b.setAttribute("aria-expanded", String(!aide.hidden));
+      if (!aide.hidden && b.dataset.chiffre) chiffrerLAide(b, aide.querySelector(".aide-chiffre"));
     };
   });
   bloc.querySelectorAll(".bulle-i[data-bulle]").forEach((b) => {

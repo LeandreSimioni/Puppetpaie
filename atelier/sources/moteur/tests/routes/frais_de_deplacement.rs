@@ -94,6 +94,10 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     let justifie_le_21 = apercu_de(vec![cachets.clone(), repas_du_jour(json!([un_repas("2026-11-20", &["restaurant"]), un_repas("2026-11-21", &["justificatif"])]))]);
     assert!(ligne(&justifie_le_21, "repas_au_dela").is_none());
     assert_eq!(n(&justifie_le_21["brut"]), n(&sans["brut"]));
+    // Ce que la facture change à la carte (BOSS § 120, § 270), quels que soient les jours cochés : sans aucune, les 7,45 €
+    // du 21 entrent dans le brut.
+    let facture = reussi(&route(&c, "la-facture", json!({"mois": "2026-11", "modifications": [], "engagement": carte.borrow()["ecrite"], "ligne": 1}), "2026-11-02")).clone();
+    assert!(facture["phrase"].as_str().unwrap().starts_with("Sur cette carte, sans aucune facture : 7,45\u{a0}€ entrent dans le brut ;"), "{}", facture);
 
     // UNE LIGNE DE REPAS ÉCRITE AVANT, ses cases sur elle, se lit telle quelle : elles valent pour chacun de ses jours.
     let fichier = c.join("engagements/2026-11.json");

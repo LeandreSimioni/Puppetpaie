@@ -2319,7 +2319,7 @@ fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, M
             eur(b)
         )),
         (RESTAURANT, None) => Some("Cocher si le salarié, en déplacement et empêché de rentrer chez lui ou à son lieu habituel de travail, était contraint de manger au restaurant, ou si les usages de la profession l'y conduisent : la limite sans cotisations du repas est alors plus haute.".to_string()),
-        (JUSTIFICATIF, _) => Some(texte_du_justificatif(None)),
+        (JUSTIFICATIF, _) => Some(TEXTE_DU_JUSTIFICATIF.to_string()),
         (LOGE, _) => Some("Le salarié est logé gratuitement : la compagnie fournit le logement, ou règle directement l'hôtelier.".to_string()),
         (MIDI_OFFERT, _) => Some("Le salarié est nourri gratuitement au repas du midi.".to_string()),
         (SOIR_OFFERT, _) => Some("Le salarié est nourri gratuitement au repas du soir.".to_string()),
@@ -2330,20 +2330,10 @@ fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, M
 /// Le texte qui fonde la case du justificatif.
 const REFERENCE_DU_JUSTIFICATIF: &str = "BOSS, frais professionnels, § 120 et § 270.";
 
-/// CE QUE DIT LA CASE DU JUSTIFICATIF : ce qu'elle fait, et, quand la ligne le chiffre (`sans_facture` : ce qui depasse
-/// la limite de ses jours), ce qui entre dans le brut sans la facture (BOSS, frais professionnels, § 120 et § 270).
-fn texte_du_justificatif(sans_facture: Option<Montant>) -> String {
-    let base = "Cocher si la compagnie garde la facture : tout le montant est alors sans cotisations. Sans elle, ce qui dépasse la limite entre dans le brut";
-    match sans_facture {
-        Some(s) => format!("{} : {} sur cette ligne.", base, socle::texte::euros(s)),
-        None => format!("{}.", base),
-    }
-}
-
-/// L'AIDE DE LA CASE DU JUSTIFICATIF, chiffree (`texte_du_justificatif`), et le texte qui la fonde.
-fn aide_du_justificatif(sans_facture: Option<Montant>) -> ligne::AideCitee {
-    ligne::AideCitee::de(texte_du_justificatif(sans_facture), REFERENCE_DU_JUSTIFICATIF)
-}
+/// CE QUE DIT LA CASE DU JUSTIFICATIF (BOSS, frais professionnels, § 120 et § 270) ; ce qu'elle change sur la ligne se
+/// chiffre a l'ouverture de son aide (`viser::la_facture`).
+const TEXTE_DU_JUSTIFICATIF: &str =
+    "Cocher si la compagnie garde la facture : tout le montant est alors sans cotisations. Sinon, ce qui dépasse la limite entre dans le brut.";
 
 /// LES LIMITES D'EXONERATION DES FRAIS QUE LE BAREME PORTE A UN JOUR, et elles seules (`du_bareme`) : ce qu'une ligne de
 /// frais a limite lit du bareme (`FRAIS_LIMITES`). `None` : le bareme ne porte pas la limite, et la ligne qui en a besoin
@@ -2731,25 +2721,6 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                 None => groupes.push(JoursALaMemeLimite { coche, justificatif, limite_du_i, plafond, jours: d.into_iter().collect() }),
             }
         }
-        // CE QUE LA FACTURE EVITE : ce qui depasse la limite de chacun des jours, justificatif conserve ou non (l'aide du
-        // justificatif le dit, `aide_du_justificatif`). Une ligne sans jour ne le chiffre pas.
-        let sans_facture = match taux {
-            Some(taux) if !dates.is_empty() => {
-                let unites = unites_des_jours(l.quantite, &dates)?;
-                let mut s = Montant::ZERO;
-                for g in &groupes {
-                    if let Some(p) = g.plafond.filter(|p| taux > *p) {
-                        for (_, u) in dates.iter().zip(&unites).filter(|(d, _)| g.jours.contains(d)) {
-                            if let Some(u) = u {
-                                s = s + *u * (taux - p);
-                            }
-                        }
-                    }
-                }
-                Some(s).filter(|s| !s.est_nul())
-            }
-            _ => None,
-        };
         // La limite du I que la ligne dit (celle de son premier jour).
         let limite_du_i = groupes.first().and_then(|g| g.limite_du_i);
         if let (Some(taux), [_, _, ..]) = (taux, groupes.as_slice()) {
@@ -2851,9 +2822,6 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
             }
         }
         marquer_les_cases(&mut l, &cases, metropole);
-        if let (Some(s), true) = (sans_facture, cases.contains(&JUSTIFICATIF)) {
-            l.marques.aides.insert(JUSTIFICATIF, aide_du_justificatif(Some(s)));
-        }
         if let Some((taux, limite, coche, limite_du_i)) = part {
             let quantite = l.quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
             let paiement = ligne::PaiementDeLigne::de(quantite, socle::grandeurs::sans_zero(taux - limite));

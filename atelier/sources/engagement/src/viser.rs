@@ -304,6 +304,33 @@ pub fn depart(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMo
     cibles.iter().map(|&c| part(&paies, sans.as_deref(), i, c)).collect()
 }
 
+/// CE QUE LA FACTURE CHANGE A LA CARTE, pour la ligne de frais `k` de l'engagement `i` (BOSS, frais professionnels,
+/// § 120 et § 270) : la carte calculee sans justificatif sur aucun jour de la ligne, moins la carte qui le garde pour
+/// chacun ; le reste de la saisie tel qu'il est.
+#[derive(Debug, Clone, Copy)]
+pub struct CeQueChangeLaFacture {
+    /// Ce qui entre dans le brut sans la facture.
+    pub brut: Montant,
+    /// Ce que le salarie touche de moins en net.
+    pub net: Montant,
+    /// Les cotisations de la compagnie en plus (son cout employeur, brut ote).
+    pub cotisations: Montant,
+}
+
+pub fn la_facture(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, k: RangDeLigne) -> R<CeQueChangeLaFacture> {
+    let data = preparee(ctx, data, i, false)?;
+    let justificatif = |garde: bool| -> R<Vec<Paie>> {
+        let mut d = data.clone();
+        let frais = ligne_de(engagement_de(&mut d, i)?, k)?.frais_mut().ok_or_else(|| refus("Seule une ligne de frais garde une facture."))?;
+        frais.cocher_partout(crate::CaseCochee::Justificatif, garde);
+        paies_de(ctx, compagnie, &d)
+    };
+    let (sans, avec) = (justificatif(false)?, justificatif(true)?);
+    let ecart = |c: Cible| -> R<Montant> { Ok(montant_de(&sans, i, c)? - montant_de(&avec, i, c)?) };
+    let brut = ecart(Cible::Brut)?;
+    Ok(CeQueChangeLaFacture { brut, net: -ecart(Cible::Net)?, cotisations: ecart(Cible::Cout)? - brut })
+}
+
 /// Un taux de la carte (le salaire mensuel, le taux d'une ligne) multiplie par `facteur`, au dix-millieme
 /// (`MontantUnitaire::a_quatre_decimales`), dans sa forme la plus courte : un taux se paie tel qu'il est saisi et s'imprime
 /// entier (`socle::texte::euros_du_taux`), et le brut ne se regle au centime que si le taux se cherche plus fin que lui

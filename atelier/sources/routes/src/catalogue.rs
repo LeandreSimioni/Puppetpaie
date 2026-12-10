@@ -67,6 +67,7 @@ routes! {
         EnregistrerSaisie = "enregistrer-saisie",
         CopierEngagement = "copier-engagement",
         Ajuster = "ajuster",
+        LaFacture = "la-facture",
         MoisAOuvrir = "mois-a-ouvrir",
         Imprevus = "imprevus",
         Arrets = "arrets",
