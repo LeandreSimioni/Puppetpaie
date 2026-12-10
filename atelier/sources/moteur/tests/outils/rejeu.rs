@@ -80,54 +80,53 @@ fn un_rejeu(sc: &Path, faire: impl FnOnce() -> socle::echec::R<routes::scenario:
     let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     let r = faire().unwrap_or_else(|m| panic!("le scenario {} ne se rejoue pas : {}", sc.display(), m.en_lignes()));
     tenir_le_plafond(sc, &r);
-    tenir_le_temps(sc, &r);
+    tenir_le_compte(sc, &r);
     r
 }
 
-/// LE CHRONOMETRE DU REJEU (`Rejeu::chronometre`), tenu d'un lot a l'autre sur la meme machine : le meilleur temps des
-/// gestes de ce scenario est garde dans la cible (`<cible>/temps-rejeu/`, hors du depot : un temps ne vaut que pour sa
-/// machine) ; un rejeu plus lent de 30 % et de plus d'une demi-seconde que ce meilleur temps echoue (en deca, c'est la
-/// charge de la machine, les tests tournant ensemble, que l'on mesure), avec le temps de chaque sorte de geste, avant
-/// et apres. Le chronometre se dit a chaque rejeu (`--nocapture`).
-fn tenir_le_temps(sc: &Path, r: &routes::scenario::Rejeu) {
-    let ms = |d: std::time::Duration| d.as_millis();
+/// CE QUE LE REJEU FAIT, tenu d'un lot a l'autre : la somme, sur les gestes qui ont leurs compteurs, des paies calculees,
+/// des fichiers ecrits et des pieces relues (`socle::compteurs`) ; pas les baremes decodes, qu'un cache du
+/// processus garde d'un test a l'autre. Le plus petit compte de ce scenario, dans ce test, est garde dans la cible (`<cible>/compte-rejeu/`) ; un rejeu qui en fait davantage echoue, avec le compte
+/// de chaque sorte de geste. Un compte ne depend que du code, pas de la charge de la machine : le temps, lui, se dit a
+/// chaque rejeu (`--nocapture`), pour information, et ne fait jamais echouer.
+fn tenir_le_compte(sc: &Path, r: &routes::scenario::Rejeu) {
+    use socle::compteurs::Compteur as C;
+    const COMPTES: [C; 3] = [C::PaiesCalculees, C::FichiersEcrits, C::PiecesDeposeesRelues];
     let tmp = Path::new(env!("CARGO_TARGET_TMPDIR"));
-    let dossier = tmp.join("..").join("temps-rejeu");
-    // Un scenario se nomme par son chemin sous les dossiers de test : deux tests dont le dossier s'appelle `scenario`
-    // ne se comparent pas l'un a l'autre.
+    let dossier = tmp.join("..").join("compte-rejeu");
+    // Un scenario se nomme par son chemin sous les dossiers de test et par le test qui le joue : deux tests qui rejouent
+    // le meme debut ne se comparent pas l'un a l'autre.
     let chemin = sc.strip_prefix(tmp).unwrap_or(sc).components().filter_map(|c| match c { std::path::Component::Normal(n) => Some(n.to_string_lossy().into_owned()), _ => None }).collect::<Vec<_>>().join("-");
-    let nom = format!("{}-{}.txt", chemin, r.gestes.len());
-    let garde = dossier.join(nom);
-    // Le meilleur temps d'avant : sa premiere ligne est le temps des gestes, les suivantes « sorte, nombre, temps ».
-    let avant = std::fs::read_to_string(&garde).unwrap_or_default();
-    let mut lignes = avant.lines();
-    let meilleur: Option<u128> = lignes.next().and_then(|l| l.parse().ok());
-    let par_sorte: std::collections::BTreeMap<String, u128> =
-        lignes.filter_map(|l| l.split('\t').collect::<Vec<_>>().get(0..3).and_then(|c| Some((c[0].to_string(), c[2].parse().ok()?)))).collect();
-    let total = ms(r.temps_des_gestes());
-    let mut dit = vec![format!(
-        "chronometre de {} : {} ms de gestes (meilleur d'avant : {})",
-        sc.display(),
-        total,
-        meilleur.map(|m| format!("{} ms", m)).unwrap_or_else(|| "aucun".into())
-    )];
+    let test = std::thread::current().name().map(|n| n.replace("::", "-")).unwrap_or_default();
+    let garde = dossier.join(format!("{}-{}-{}.txt", test, chemin, r.gestes.len()));
+    let compte: Vec<u64> = COMPTES.iter().map(|c| r.gestes.iter().filter_map(|g| g.compteurs.as_ref()).map(|k| k.de(*c)).sum()).collect();
+    // Le plus petit compte d'avant : une ligne « nom, nombre » par compteur.
+    let avant: std::collections::BTreeMap<String, u64> = match std::fs::read_to_string(&garde) {
+        Ok(t) => t.lines().filter_map(|l| l.split_once('\t').and_then(|(n, v)| Some((n.to_string(), v.parse().ok()?)))).collect(),
+        Err(_) => std::collections::BTreeMap::new(),
+    };
+    let ms = |d: std::time::Duration| d.as_millis();
+    let mut dit = vec![format!("compte du rejeu de {} ({} ms de gestes, pour information)", sc.display(), ms(r.temps_des_gestes()))];
+    for (c, n) in COMPTES.iter().zip(&compte) {
+        let a = avant.get(c.nom()).map(|a| format!("  ({} au mieux)", a)).unwrap_or_default();
+        dit.push(format!("  {:<24} {:>8}{}", c.nom(), n, a));
+    }
     for t in r.chronometre() {
-        let a = par_sorte.get(&t.quoi).map(|a| format!("{} ms avant", a)).unwrap_or_default();
-        dit.push(format!("  {:<28} {:>4} x  {:>8} ms  (le plus long {} ms)  {}", t.quoi, t.nombre, ms(t.total), ms(t.plus_long), a));
+        dit.push(format!("  {:<28} {:>4} x  {:>8} ms  (le plus long {} ms)", t.quoi, t.nombre, ms(t.total), ms(t.plus_long)));
     }
     let dit = dit.join("\n");
     eprintln!("{}", dit);
-    if let Some(m) = meilleur {
-        assert!(total * 10 <= m * 13 || total <= m + 500, "le rejeu est plus lent de plus de 30 % et d'une demi-seconde que son meilleur temps sur cette machine :\n{}", dit);
-    }
-    if meilleur.is_none_or(|m| total < m) {
-        let mut ecrit = format!("{}\n", total);
-        for t in r.chronometre() {
-            ecrit.push_str(&format!("{}\t{}\t{}\n", t.quoi, t.nombre, ms(t.total)));
-        }
-        std::fs::create_dir_all(&dossier).unwrap_or_else(|e| panic!("{} : {}", dossier.display(), e));
-        std::fs::write(&garde, ecrit).unwrap_or_else(|e| panic!("{} : {}", garde.display(), e));
-    }
+    let montes: Vec<&str> = COMPTES.iter().zip(&compte).filter(|(c, n)| avant.get(c.nom()).is_some_and(|a| **n > *a)).map(|(c, _)| c.nom()).collect();
+    assert!(
+        montes.is_empty(),
+        "le rejeu fait davantage que sa meilleure fois ({}) ; si ce lot doit en faire davantage, effacer {} :\n{}",
+        montes.join(", "),
+        garde.display(),
+        dit
+    );
+    let ecrit: String = COMPTES.iter().zip(&compte).map(|(c, n)| format!("{}\t{}\n", c.nom(), n)).collect();
+    std::fs::create_dir_all(&dossier).unwrap_or_else(|e| panic!("{} : {}", dossier.display(), e));
+    std::fs::write(&garde, ecrit).unwrap_or_else(|e| panic!("{} : {}", garde.display(), e));
 }
 
 /// LE PLAFOND DE TEMPS D'UN GESTE (`docs/ARCHITECTURE.md`, « On ne calcule que ce qu'on montre ») : chaque geste d'un

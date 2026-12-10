@@ -338,14 +338,14 @@ fn reponse_du_geste(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, question
     Ok(r)
 }
 
-/// UNE AFFICHE : la carte, son etiquette, et ce que son calcul a rendu (`Rendu`).
+/// UNE AFFICHE : la carte, son etiquette, et ce que son calcul a rendu (`RenduDeLAffiche`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg(feature = "ecran")]
 struct Affiche {
     carte: Carte,
     etiquette: Etiquette,
-    rendu: Rendu,
+    rendu: RenduDeLAffiche,
 }
 
 /// CE QUE LE CALCUL D'UNE CARTE A RENDU, tel que l'affiche le garde : sa paie, ou son refus, que l'ecran montre sur la
@@ -353,7 +353,7 @@ struct Affiche {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 #[cfg(feature = "ecran")]
-enum Rendu {
+enum RenduDeLAffiche {
     Paie(PaieAffichee),
     Refus(crate::paies::RefusDuChapitre),
 }
@@ -468,8 +468,8 @@ pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun
             continue;
         }
         match (&f.affiche.rendu, paies.get_mut(i), refus.get_mut(i)) {
-            (Rendu::Paie(a), Some(place), _) => *place = Some(paie_de(ctx, compagnie, data, rang, a)?),
-            (Rendu::Refus(r), _, Some(place)) => *place = Some(r.echec()),
+            (RenduDeLAffiche::Paie(a), Some(place), _) => *place = Some(paie_de(ctx, compagnie, data, rang, a)?),
+            (RenduDeLAffiche::Refus(r), _, Some(place)) => *place = Some(r.echec()),
             _ => {}
         }
     }
@@ -489,8 +489,8 @@ pub fn affichees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Co
         .map(|(i, carte)| {
             let f = lue(&ctx.racine, data.mois, &cartes, carte).filter(|f| !carte.est_validee() && f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, &cartes), carte))?;
             Some(match &f.affiche.rendu {
-                Rendu::Paie(_) => Ok(()),
-                Rendu::Refus(r) => Err(r.echec()),
+                RenduDeLAffiche::Paie(_) => Ok(()),
+                RenduDeLAffiche::Refus(r) => Err(r.echec()),
             })
         })
         .collect())
@@ -563,14 +563,14 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
         let rendu = match &s.paie {
             Ok(paie) => {
                 let marques = paie.engagement.lignes.iter().enumerate().filter_map(|(ligne, l)| l.marques().filter(|m| **m != crate::ligne::Marques::default()).map(|m| MarquesDUneLigne { ligne, marques: m.clone() })).collect();
-                Rendu::Paie(PaieAffichee { paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone(), marques })
+                RenduDeLAffiche::Paie(PaieAffichee { paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone(), marques })
             }
             Err(m) if m.vient_du_disque() => {
                 socle::fichiers::effacer(&p)?;
                 continue;
             }
             Err(m) => match crate::paies::RefusDuChapitre::de(m.clone(), ctx.aujourdhui) {
-                Ok(r) => Rendu::Refus(r),
+                Ok(r) => RenduDeLAffiche::Refus(r),
                 Err(_) => {
                     socle::fichiers::effacer(&p)?;
                     continue;
