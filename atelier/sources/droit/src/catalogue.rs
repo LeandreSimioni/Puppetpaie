@@ -1184,7 +1184,11 @@ impl Catalogues {
     /// LA CLE DE L'ORDRE ALPHABETIQUE de chaque rubrique du catalogue de l'epoque de `jour` (`au`), par son code : son
     /// libelle tel qu'une recherche le compare (`socle::texte::cle_recherche`), prise une fois par epoque.
     pub fn alphabetique_au(&self, jour: &Jour) -> R<Arc<std::collections::HashMap<CodeDeRubrique, String>>> {
-        let i = self.debuts.iter().rposition(|d| d <= jour).map_or(0, |k| k + 1);
+        // Avant le premier changement de catalogue, la premiere epoque (comme `au`).
+        let i = match self.debuts.iter().rposition(|d| d <= jour) {
+            Some(k) => k + 1,
+            None => 0,
+        };
         self.alphabetiques[i]
             .get_or_init(|| Ok(Arc::new(self.au(jour)?.iter().map(|r| (r.code.clone(), socle::texte::cle_recherche(&r.libelle))).collect())))
             .clone()

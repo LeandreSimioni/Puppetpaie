@@ -520,7 +520,11 @@ fn ranger(racine: &Path, mois: Mois, gardees: &[PathBuf]) -> R<()> {
     if gardees.is_empty() {
         return socle::fichiers::effacer(&d);
     }
-    for p in socle::fichiers::entrees(&d)?.unwrap_or_default() {
+    // Un dossier qui n'est pas la n'a rien a effacer.
+    let Some(entrees) = socle::fichiers::entrees(&d)? else {
+        return Ok(());
+    };
+    for p in entrees {
         if !gardees.contains(&p) {
             socle::fichiers::effacer(&p)?;
         }

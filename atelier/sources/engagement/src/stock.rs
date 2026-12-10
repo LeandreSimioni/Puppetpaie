@@ -768,7 +768,10 @@ impl Objet {
     /// comptee comme valide telle que l'engagement est ecrit.
     pub(crate) fn carte_validee(&self) -> Option<&Carte> {
         let v = self.brut.valide.as_ref().or(self.brut.precedente.as_ref())?;
-        Some(v.saisie.as_ref().map_or(&self.brut.saisie.carte, |s| &s.carte))
+        Some(match &v.saisie {
+            Some(s) => &s.carte,
+            None => &self.brut.saisie.carte,
+        })
     }
 
     /// Ce que l'engagement dit de `mois` : la saisie de ce mois-la, telle que l'ecran la montre et que le calcul la lit
