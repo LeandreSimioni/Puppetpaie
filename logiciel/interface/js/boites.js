@@ -56,11 +56,7 @@ function ajouterToutCocher(racine) {
     tete.className = "coche tout-cocher";
     tete.innerHTML = `<input type="checkbox"> <b>Tout cocher</b>`;
     const maitre = tete.querySelector("input");
-    const suivre = () => {
-      const c = cases(), n = c.filter((x) => x.checked).length;
-      maitre.checked = n === c.length;
-      maitre.indeterminate = n > 0 && n < c.length;
-    };
+    const suivre = () => suivreLaCaseDeTete(maitre, cases());
     maitre.onchange = () => {
       cases().forEach((x) => {
         if (x.checked !== maitre.checked) {

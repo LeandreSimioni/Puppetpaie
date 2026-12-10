@@ -781,13 +781,17 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   const marque = (j, c) => (c.code ? `data-case data-jour="${echapper(j.jour)}" data-jour-coche="${echapper(c.cle)}" data-jour-case="${echapper(c.code)}"`
     : c.de_la_ligne ? `data-case data-cle="${echapper(c.cle)}"`
     : `data-case data-jour="${echapper(j.jour)}" data-jour-cle="${echapper(c.cle)}"`);
-  const caseDuJour = (j, c) => `<span class="detail-case${c.manque ? " requise" : ""}">${caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle })
+  const caseDuJour = (j, c, k) => `<span class="detail-case${c.manque ? " requise" : ""}" data-colonne="${k}">${caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle })
     .replace("data-case", marque(j, c))}${etoileDeLaCase(c.manque)}</span>`;
   // Une colonne à sa largeur, sauf celle d'un texte qui se propose (le lieu) : elle prend la place qui reste.
   const forme = (k) => (p.jours.length ? p.jours[0].cases[k].forme : null);
   const souple = p.tetes.some((t, k) => forme(k) === "texte_propose");
   const gabarit = ["6.5rem", ...p.tetes.map((t, k) => (forme(k) === "texte_propose" ? "minmax(9rem, 1fr)" : "auto")),
     souple ? "1.2rem" : "minmax(1.2rem, 1fr)"].join(" ");
+  // Une colonne de cases que le jour coche (`code`) a la sienne en tête, qui les coche ou les décoche toutes d'un clic
+  // (`suivreLaCaseDeTete`, qui la pose aussi, une fois les jours dans la page).
+  const caseDeTete = (k) => (p.jours.length && p.jours.every((j) => j.cases[k].code)
+    ? `<input type="checkbox" class="coche-colonne" data-colonne="${k}">` : "");
   const aides = p.tetes.map((t, k) => (t.aide ? aideSousLaCase(t.titre, t.aide, `${i}-${k}`) : "")).join("");
   // Le titre commun de colonnes voisines (`groupe`), une fois, au-dessus d'elles.
   const groupes = [];
@@ -801,10 +805,39 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   return `<details class="detail-contrat"${ouverte || p.ouvert ? " open" : ""}><summary>${echapper(p.titre)}${
     p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary>${
       tete ? `<div class="detail-tete-de-ligne">${tete}</div>` : ""}${p.jours.length ? `<div class="detail-grille" style="--jours: ${gabarit}">
-    ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`) : "")}</span>`).join("")}<span></span></div>
+    ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${caseDeTete(k)}${titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`) : "")}</span>`).join("")}<span></span></div>
     ${p.jours.map((j) => `<div class="detail-jour"><span class="detail-date">${echapper(j.dates)}</span>${
-      j.cases.map((c) => caseDuJour(j, c)).join("")}${croix(j)}</div>`).join("")}</div>` : ""}${
+      j.cases.map((c, k) => caseDuJour(j, c, k)).join("")}${croix(j)}</div>`).join("")}</div>` : ""}${
       pied ? `<div class="detail-pied">${pied}</div>` : ""}</details>${aides}`;
+}
+
+/** UNE CASE EN TÊTE DE CASES À COCHER (`maitre`, `cases` : celles qu'elle tient, hors les grisées) : cochée quand elles
+ *  le sont toutes, à moitié quand certaines le sont. La même pour une colonne de jours et pour une liste de choix
+ *  (`ajouterToutCocher`). */
+function suivreLaCaseDeTete(maitre, cases) {
+  const n = cases.filter((x) => x.checked).length;
+  maitre.checked = cases.length > 0 && n === cases.length;
+  maitre.indeterminate = n > 0 && n < cases.length;
+}
+
+// LA CASE EN TÊTE D'UNE COLONNE DE JOURS (`joursDeLaLigne`) coche ou décoche toute sa colonne d'un clic ; une case d'un
+// jour la fait suivre. Écoutée avant tout autre : la carte qui lit ensuite le changement lit la colonne entière, et
+// l'écrit d'un seul geste.
+document.addEventListener("change", (ev) => {
+  const x = ev.target;
+  const grille = x.closest && x.closest(".detail-grille");
+  if (!grille || x.type !== "checkbox") return;
+  const jour = x.closest(".detail-case[data-colonne]");
+  const maitre = x.classList.contains("coche-colonne") ? x : jour && grille.querySelector(`.coche-colonne[data-colonne="${jour.dataset.colonne}"]`);
+  if (!maitre) return;
+  const cases = casesDeLaColonne(maitre);
+  if (x === maitre) cases.forEach((c) => { c.checked = maitre.checked; });
+  suivreLaCaseDeTete(maitre, cases);
+}, true);
+
+/** Les cases d'une colonne de jours que tient sa case de tête (`maitre`), hors les grisées. */
+function casesDeLaColonne(maitre) {
+  return [...maitre.closest(".detail-grille").querySelectorAll(`.detail-case[data-colonne="${maitre.dataset.colonne}"] input[type="checkbox"]:not(:disabled)`)];
 }
 
 /** LE « i » D'UNE CASE QUI A UNE AIDE (`aide` : ce qu'elle demande, sa référence, ses textes à lire) : il ouvre son aide,
@@ -995,6 +1028,7 @@ function lignesDePaie(lignes, choixDe, o) {
  *  reste quand les lignes se redessinent. */
 function brancherLesJoursDesLignes(bloc, ouverts) {
   brancherLesEtoiles(bloc);
+  bloc.querySelectorAll(".coche-colonne").forEach((m) => suivreLaCaseDeTete(m, casesDeLaColonne(m)));
   bloc.querySelectorAll(".detail-contrat").forEach((d) => {
     d.ontoggle = () => {
       const i = +d.closest(".ligne-paie").dataset.ligne;
