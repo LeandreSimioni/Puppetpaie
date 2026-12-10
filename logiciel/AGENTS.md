@@ -15,6 +15,9 @@ ne calcule rien de tête et n'invente aucune valeur.
 - Jouer une route : `echo '{"route":"NOM","charge":{…}}' | moteur route [--racine <dossier de la compagnie>] [--texte]`
   (`--texte` : la phrase que la fenêtre affiche). Un refus sort avec le code 1, la réponse dit pourquoi ; une commande
   mal dite (option inconnue), avec le code 2.
+- Quand la fenêtre de PuppetPaie est ouverte sur la même compagnie, c'est elle qui sert la route : la personne voit à
+  l'écran ce que tu changes, et la compagnie est déjà ouverte (aucun mot de passe d'ouverture ; un acte réel le demande
+  toujours dans la boîte).
 - La compagnie : la route `compagnies` (sans `--racine`) dit les compagnies de l'installation ; le `chemin` de chacune est
   le `--racine` de ses routes. Sans compagnie : `compagnie-ajouter`.
 - Ce qui est à faire : les routes `pour-demarrer`, `rappels`, `etat-du-mois`. Le geste suivant est l'`action` d'un rappel ou d'un groupe
