@@ -86,12 +86,17 @@ fn un_rejeu(sc: &Path, faire: impl FnOnce() -> socle::echec::R<routes::scenario:
 
 /// LE CHRONOMETRE DU REJEU (`Rejeu::chronometre`), tenu d'un lot a l'autre sur la meme machine : le meilleur temps des
 /// gestes de ce scenario est garde dans la cible (`<cible>/temps-rejeu/`, hors du depot : un temps ne vaut que pour sa
-/// machine) ; un rejeu plus lent de 30 % que ce meilleur temps echoue, avec le temps de chaque sorte de geste, avant et
-/// apres. Le chronometre se dit a chaque rejeu (`--nocapture`).
+/// machine) ; un rejeu plus lent de 30 % et de plus d'une demi-seconde que ce meilleur temps echoue (en deca, c'est la
+/// charge de la machine, les tests tournant ensemble, que l'on mesure), avec le temps de chaque sorte de geste, avant
+/// et apres. Le chronometre se dit a chaque rejeu (`--nocapture`).
 fn tenir_le_temps(sc: &Path, r: &routes::scenario::Rejeu) {
     let ms = |d: std::time::Duration| d.as_millis();
-    let dossier = Path::new(env!("CARGO_TARGET_TMPDIR")).join("..").join("temps-rejeu");
-    let nom = format!("{}-{}.txt", sc.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), r.gestes.len());
+    let tmp = Path::new(env!("CARGO_TARGET_TMPDIR"));
+    let dossier = tmp.join("..").join("temps-rejeu");
+    // Un scenario se nomme par son chemin sous les dossiers de test : deux tests dont le dossier s'appelle `scenario`
+    // ne se comparent pas l'un a l'autre.
+    let chemin = sc.strip_prefix(tmp).unwrap_or(sc).components().filter_map(|c| match c { std::path::Component::Normal(n) => Some(n.to_string_lossy().into_owned()), _ => None }).collect::<Vec<_>>().join("-");
+    let nom = format!("{}-{}.txt", chemin, r.gestes.len());
     let garde = dossier.join(nom);
     // Le meilleur temps d'avant : sa premiere ligne est le temps des gestes, les suivantes « sorte, nombre, temps ».
     let avant = std::fs::read_to_string(&garde).unwrap_or_default();
@@ -113,7 +118,7 @@ fn tenir_le_temps(sc: &Path, r: &routes::scenario::Rejeu) {
     let dit = dit.join("\n");
     eprintln!("{}", dit);
     if let Some(m) = meilleur {
-        assert!(total * 10 <= m * 13, "le rejeu est plus lent de plus de 30 % que son meilleur temps sur cette machine :\n{}", dit);
+        assert!(total * 10 <= m * 13 || total <= m + 500, "le rejeu est plus lent de plus de 30 % et d'une demi-seconde que son meilleur temps sur cette machine :\n{}", dit);
     }
     if meilleur.is_none_or(|m| total < m) {
         let mut ecrit = format!("{}\n", total);
