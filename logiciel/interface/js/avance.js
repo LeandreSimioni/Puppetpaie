@@ -1568,12 +1568,17 @@ let ECRANS_RETENUS = [];
 const casesDuBloc = (bloc) => JSON.stringify(lesCasesLues(bloc));
 
 /** Un écran retenu a changé : il est à l'écran et ses cases ne disent plus ce qu'elles disaient à l'ouverture. */
-const aChange = (e) => e.bloc.isConnected && casesDuBloc(e.bloc) !== e.depart;
+const aChange = (e) => e.bloc.isConnected && (e.change ? e.change() : casesDuBloc(e.bloc) !== e.depart);
 
-/** Retient l'écran dont les cases sont dans `bloc`, tel qu'il s'ouvre (`o` : `enregistrer`, `jeter`, `quandChange`). */
+/** Retient l'écran dont les cases sont dans `bloc`, tel qu'il s'ouvre (`o` : `enregistrer`, `jeter`, `quandChange`).
+ *  `change` : ce qui dit qu'il a changé, quand ce ne sont pas ses cases (une carte validée : ses changements gardés) ;
+ *  `seul` : il s'enregistre sans rien demander quand on le quitte (`quitterLEcran`). */
 function retenirLEcran(bloc, o) {
   ECRANS_RETENUS = ECRANS_RETENUS.filter((e) => e.bloc !== bloc && e.bloc.isConnected);
-  ECRANS_RETENUS.push({ bloc, depart: casesDuBloc(bloc), enregistrer: o.enregistrer, jeter: o.jeter || null, quandChange: o.quandChange || null });
+  ECRANS_RETENUS.push({
+    bloc, depart: o.change ? null : casesDuBloc(bloc), change: o.change || null, seul: o.seul || null,
+    enregistrer: o.enregistrer, jeter: o.jeter || null, quandChange: o.quandChange || null,
+  });
 }
 
 /** Oublie l'écran de `bloc` : ce qu'il porte vient d'être écrit, ou abandonné d'un geste (« Annuler »). */
@@ -1623,14 +1628,21 @@ async function quitterLEcran(dans = document) {
   ECRANS_RETENUS = ECRANS_RETENUS.filter((e) => e.bloc.isConnected);
   for (const e of ECRANS_RETENUS.filter((x) => dans.contains(x.bloc))) {
     if (!aChange(e)) continue;
-    const choix = await demanderSiEnregistrer();
+    // Un écran qui s'enregistre seul (`seul`) ne demande que s'il refuse : on peut alors jeter, ou rester.
+    const seul = !!(e.seul && e.seul());
+    let choix = seul ? "enregistrer" : await demanderSiEnregistrer();
     if (choix === "rester") return false;
+    let fait = choix === "enregistrer" && await e.enregistrer();
+    if (seul && !fait) {
+      choix = await demanderSiEnregistrer();
+      if (choix === "rester") return false;
+      if (choix === "enregistrer") fait = await e.enregistrer();
+    }
     if (choix === "jeter") {
       oublierLEcran(e.bloc);
       if (e.jeter) await e.jeter();
       continue;
     }
-    const fait = await e.enregistrer();
     if (!fait) return false;
     oublierLEcran(e.bloc);
     // L'enregistrement a ouvert la page qui le suit : on reste sur elle.

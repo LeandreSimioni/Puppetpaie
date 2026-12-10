@@ -79,7 +79,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les engagements d'un mois, leurs identités et le cachet par défaut.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "saisie (les engagements du mois), identites, a_completer (ce qui manque à chacun pour se lire, ou null), ouvertes (ce que chacun montre tant que l'aperçu n'a pas rendu sa paie : cases, celles qu'il ouvre, chacune sa place, ses lignes quand il nomme son salarié ou en porte, et ajouter_une_ligne, le libellé du geste qui ajoute une ligne, seulement quand il nomme son salarié), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, nouvelle_carte (les natures qu'une carte neuve du mois peut prendre, la case de la nature quand plus d'une se choisit, choix (ce que les cases qui se choisissent dans les fiches offrent : salarie, spectacle, metier, etablissement, relus à chaque lecture ; nature, quand elle se choisit), nature par nature les rubriques qu'elle propose avant de nommer son salarié (propose : par_defaut et rubriques, comme celui d'une paie de l'aperçu), et prerempli.lignes : ce qu'une ligne neuve prend, le taux du cachet par défaut ; gestes : celui d'une carte neuve jamais écrite, annuler, « Retirer cet engagement », qui relit le mois ; brouillon : la carte neuve telle qu'elle s'ouvre, sans ligne (sa première naît quand elle nomme son salarié), et enregistrer : le geste qui l'écrit à son premier changement), phrase (ce que l'écran dit de la saisie), vide_dit (ce que dit le mois quand l'aperçu n'a aucune paie d'ici), demo (la mention d'un mois saisi en démo)",
+        rend: "saisie (les engagements du mois), identites, a_completer (ce qui manque à chacun pour se lire, ou null), ouvertes (ce que chacun montre tant que l'aperçu n'a pas rendu sa paie : cases, celles qu'il ouvre, chacune sa place, ses lignes quand il nomme son salarié ou en porte, et ajouter_une_ligne, le libellé du geste qui ajoute une ligne, seulement quand il nomme son salarié), se_revalide_en_partant (pour chaque carte, dans son ordre : oui pour un contrat payé au mois, qui, validé et modifié sans être écrit, se revalide de lui-même quand on quitte le mois ; non : quitter le demande), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, nouvelle_carte (les natures qu'une carte neuve du mois peut prendre, la case de la nature quand plus d'une se choisit, choix (ce que les cases qui se choisissent dans les fiches offrent : salarie, spectacle, metier, etablissement, relus à chaque lecture ; nature, quand elle se choisit), nature par nature les rubriques qu'elle propose avant de nommer son salarié (propose : par_defaut et rubriques, comme celui d'une paie de l'aperçu), et prerempli.lignes : ce qu'une ligne neuve prend, le taux du cachet par défaut ; gestes : celui d'une carte neuve jamais écrite, annuler, « Retirer cet engagement », qui relit le mois ; brouillon : la carte neuve telle qu'elle s'ouvre, sans ligne (sa première naît quand elle nomme son salarié), et enregistrer : le geste qui l'écrit à son premier changement), phrase (ce que l'écran dit de la saisie), vide_dit (ce que dit le mois quand l'aperçu n'a aucune paie d'ici), demo (la mention d'un mois saisi en démo)",
         refus: &[MANQUE, ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -311,6 +311,11 @@ struct SaisieDuMois {
     /// Ce que chaque carte de `saisie.engagements` montre, dans son ordre, tant que l'apercu n'a pas rendu sa paie
     /// (`CasesDeLaSaisie`).
     ouvertes: Vec<CasesDeLaSaisie>,
+    /// Chaque carte de `saisie.engagements`, dans son ordre, se revalide-t-elle d'elle-meme quand on quitte le mois avec
+    /// des changements qu'on n'y a pas ecrits ? Oui pour un contrat paye au mois (un CDI, un CDD au mois) : il existe
+    /// avant et apres ce mois, on ne le quitte pas en laissant sa paie en suspens (Leandre, 09/12/2026, ticket #873) ;
+    /// les autres demandent (enregistrer, jeter ou rester).
+    se_revalide_en_partant: Vec<bool>,
 }
 
 /// CE QUI MANQUE A UNE CARTE POUR SE CALCULER (« À compléter ») : la phrase qui dit ce qui manque, et, quand le manque
@@ -745,8 +750,10 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let (_, versements, identites) = engagement::etats::cartes_de_l_ecran(ctx, mois)?;
     let (mut saisie, mut a_completer, identites) = par_date(ctx, saisie, a_completer, identites);
     let mut ouvertes = saisie.engagements.iter().map(CasesDeLaSaisie::de).collect::<R<Vec<_>>>()?;
+    let mut se_revalide_en_partant = saisie.engagements.iter().map(|c| c.nature.map(|n| n.proprietes()).transpose().map(|n| n.is_some_and(|n| n.mensuelle()))).collect::<R<Vec<_>>>()?;
     for v in versements {
         ouvertes.push(CasesDeLaSaisie::du_versement(&v.carte));
+        se_revalide_en_partant.push(false);
         saisie.engagements.push(v.carte);
         a_completer.push(None);
     }
@@ -764,6 +771,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
         identites,
         a_completer,
         ouvertes,
+        se_revalide_en_partant,
     })
 }
 

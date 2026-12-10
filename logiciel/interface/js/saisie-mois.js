@@ -96,7 +96,7 @@ async function chargerMois(mois, repeint = false) {
   IMPORTES = r.importes;
   NOUVELLE_CARTE = r.nouvelle_carte;
   VIDE_DIT = r.vide_dit;
-  // Le mois que l'écran montrait : ses cartes modifiées sont gardées (`poserLesCartes`).
+  // Le mois que l'écran montrait : s'il se redessine, ses cartes modifiées et neuves restent (`poserLesCartes`).
   const quitte = MOIS_AFFICHE;
   MOIS_AFFICHE = mois;
   if (!repeint) oublierLesBulles();

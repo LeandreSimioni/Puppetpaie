@@ -929,21 +929,21 @@ function ouvrirCarte(div) {
 /** « MODIFIER L'ENGAGEMENT » : ce qu'on a changé, case par case ; la route dit si rien n'a changé, écrit, ou rend son
  *  avertissement quand ce qui est parti le demande. Une case d'une autre fiche tapée sur la carte s'écrit d'abord dans
  *  sa fiche (`ecrireDansUneFiche`) : une fiche qui refuse arrête tout, rien de l'engagement ne s'écrit ; une fiche écrite
- *  le reste, même si l'engagement refuse ensuite. */
+ *  le reste, même si l'engagement refuse ensuite. Rend vrai quand c'est écrit (ou que rien n'avait changé). */
 async function modifierLaCarte(div, geste) {
   const mois = geste.charge.mois;
   try {
     for (const { x, valeur } of div._modifFiches || []) {
-      if (!(await ecrireDansUneFiche(x.enregistrer, { [x.case.cle]: valeur }))) return;
+      if (!(await ecrireDansUneFiche(x.enregistrer, { [x.case.cle]: valeur }))) return false;
       div._modifFiches = div._modifFiches.filter((y) => y.x !== x);
     }
     // Une carte qui n'a pas été ouverte pour être modifiée (`_modif`), ou rien de changé : le mois se relit.
-    if (!div._modif || !div._modif.length) { await chargerMois(mois, true); return; }
+    if (!div._modif || !div._modif.length) { await chargerMois(mois, true); return true; }
     const charge = { ...geste.charge, changements: div._modif, jour: null };
     let r = await api(geste.route, charge);
     while (r && r.avertissement) {
       const reponse = await boiteAvertissement(r.avertissement);
-      if (!reponse) return;
+      if (!reponse) return false;
       r = await api(geste.route, { ...charge, confirme: true, jour: reponse.jour });
     }
     if (r && r.change) dire(r.phrase);
@@ -951,11 +951,12 @@ async function modifierLaCarte(div, geste) {
     // (`poserLesCartes`).
     oublierLesChangements(div);
     // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
-    if (r && r.mois !== mois) { await suivreLaCarte(div, r, true); return; }
+    if (r && r.mois !== mois) { await suivreLaCarte(div, r, true); return true; }
     // L'engagement modifié change le palier des autres cartes de son salarié : leur aide se redemande.
     oublierLesBulles();
     await chargerMois(mois, true);
-  } catch (e) { dire(e, "erreur"); }
+    return true;
+  } catch (e) { dire(e, "erreur"); return false; }
 }
 
 /** Les engagements validés ouverts et changés, pas encore écrits : l'aperçu les calcule (`modifications`). */
@@ -1050,24 +1051,31 @@ function pourQuoi(ligne) {
 
 /* ------------------------------------------------ les cartes du mois */
 
-/** LES CARTES OUVERTES ET MODIFIÉES QU'UN REDESSIN A QUITTÉES, par mois, chacune par son identité : sa carte telle
- *  qu'elle se montrait, ce qu'on y a changé sans l'écrire (`_modif`, `_modifFiches`) et comment elle était ouverte (sa
- *  fin, « Avancé », ses bulles, ses « par jour »). Elles se rouvrent ainsi quand leur mois se redessine
- *  (`poserLesCartes`), jusqu'à leur propre « Modifier l'engagement ». */
-const CARTES_GARDEES = new Map();
-
 /** Une carte d'un engagement validé, ouverte, où l'on a changé une case sans l'écrire. */
 function carteModifiee(div) {
   return !!(div.dataset.engagement && div._modif && (div._modif.length || (div._modifFiches && div._modifFiches.length)));
 }
 
-/** Une carte écrite, annulée ou retirée ne garde rien de ce qu'on y avait changé, ni à l'écran ni dans un autre mois
- *  (`CARTES_GARDEES`) : un engagement sur deux mois rouvert ailleurs y remettrait l'état d'avant. */
+/** Une carte écrite, annulée ou retirée ne garde rien de ce qu'on y avait changé. */
 function oublierLesChangements(div) {
   div._modif = null;
   div._modifFiches = [];
-  const id = div.dataset.engagement;
-  if (id) CARTES_GARDEES.forEach((gardees) => gardees.delete(id));
+}
+
+/** UNE CARTE VALIDÉE, OUVERTE ET MODIFIÉE SANS ÊTRE ÉCRITE, SE QUITTE COMME TOUT ÉCRAN RETENU (`quitterLEcran`) : la
+ *  boîte demande (enregistrer, jeter, rester) ; celle que la route dit se revalider d'elle-même (`se_revalide_en_partant`
+ *  de la route saisie : un contrat payé au mois) passe par « Modifier l'engagement » sans rien demander, et la boîte ne
+ *  s'ouvre que s'il refuse. */
+function retenirLaCarte(div) {
+  retenirLEcran(div, {
+    change: () => carteModifiee(div),
+    seul: () => !!div._seRevalide,
+    enregistrer: () => {
+      const g = div._ligne && div._ligne.gestes;
+      return g && g.modifier ? modifierLaCarte(div, g.modifier) : false;
+    },
+    jeter: () => oublierLesChangements(div),
+  });
 }
 
 /** Comment une carte était ouverte : sa fin, « Avancé », ses bulles, ses « par jour ». Un redessin la rouvre ainsi
@@ -1076,36 +1084,41 @@ function commeElleEtaitOuverte(div) {
   return { _finOuverte: div._finOuverte, _avance: div._avance, _bulles: div._bulles, _parJour: div._parJour };
 }
 
-/** LES CARTES DU MOIS LU (`saisie`, le mois `pose`) : une par engagement, sa carte et son identité. Celles du mois
- *  `quitte` (celui que l'écran montrait) qui étaient ouvertes et modifiées sont gardées (`CARTES_GARDEES`), et celles
- *  que le mois posé avait gardées s'y rouvrent telles qu'elles étaient, l'aperçu recalculant leurs changements
- *  (`modificationsAuMoteur`). Une carte dont l'engagement n'est plus dans le mois (retiré, passé dans un autre mois) ne
- *  se rouvre pas : ce qu'on y avait changé valait pour lui, dans ce mois. */
+/** LES CARTES DU MOIS LU (`saisie`, le mois `pose`) : une par engagement, sa carte et son identité. Quand le mois que
+ *  l'écran montrait (`quitte`) se redessine, ses cartes ouvertes et modifiées s'y rouvrent telles qu'elles étaient,
+ *  l'aperçu recalculant leurs changements (`modificationsAuMoteur`), et ses cartes neuves ou copiées pas encore écrites
+ *  (`_proposee`) restent, après les autres. Quitter le mois avec une carte modifiée a demandé avant (`retenirLaCarte`) :
+ *  rien ne se garde d'un mois à l'autre. Une carte dont l'engagement n'est plus dans le mois (retiré, passé dans un autre
+ *  mois) ne se rouvre pas : ce qu'on y avait changé valait pour lui, dans ce mois. */
 function poserLesCartes(r, quitte, pose) {
   const cible = document.getElementById("engagements");
-  if (quitte) {
-    const quittees = new Map();
+  const gardees = new Map();
+  const neuves = [];
+  if (quitte === pose) {
     cible.querySelectorAll(".engagement").forEach((div) => {
-      if (!carteModifiee(div)) return;
-      quittees.set(div.dataset.engagement, {
-        _carte: div._carte, _modif: div._modif, _modifFiches: div._modifFiches || [], ...commeElleEtaitOuverte(div),
-      });
+      if (carteModifiee(div)) {
+        gardees.set(div.dataset.engagement, {
+          _carte: div._carte, _modif: div._modif, _modifFiches: div._modifFiches || [], ...commeElleEtaitOuverte(div),
+        });
+      } else if (!div.dataset.engagement && div._proposee) {
+        neuves.push(div);
+      }
     });
-    if (quittees.size) CARTES_GARDEES.set(quitte, quittees);
   }
-  const gardees = CARTES_GARDEES.get(pose);
-  CARTES_GARDEES.delete(pose);
   cible.innerHTML = "";
   r.saisie.engagements.forEach((e, i) => {
-    const garde = gardees && r.identites[i] ? gardees.get(JSON.stringify(r.identites[i])) : null;
+    const garde = r.identites[i] ? gardees.get(JSON.stringify(r.identites[i])) : null;
     const div = carteDEngagement(garde ? garde._carte : e, r.identites[i], r.ouvertes[i]);
     div._aCompleter = r.a_completer[i];
+    div._seRevalide = r.se_revalide_en_partant[i];
     if (garde) {
       Object.assign(div, garde);
       dessinerCarte(div);
     }
     cible.appendChild(div);
+    if (div.dataset.engagement) retenirLaCarte(div);
   });
+  neuves.forEach((div) => cible.appendChild(div));
 }
 
 /* UNE CARTE NEUVE s'ouvre telle que la route la rend (`nouvelle_carte.brouillon` de la route saisie : sa nature,
