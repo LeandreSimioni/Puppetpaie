@@ -326,7 +326,7 @@
       "quoi": "Une compagnie ajoutee par le « + », devenue fictive aux envois SIMULES sur le banc d'essai de l'atelier (scenario.rs, geste `simuler`) : ses DPAE, DSN et courriels sont joues, rien ne part."
     },
     "affiches/2026-11/3cd82a935534a94f.json": {
-      "format": 3,
+      "format": 4,
       "affiche": {
         "carte": {
           "salarie": "FULLER",
@@ -395,7 +395,7 @@
           "importe": null
         },
         "etiquette": {
-          "code": "338067170ca86565",
+          "code": "7ab086f06210ac6e",
           "saisie": "d0b367a459789562c1f3c116b7d52d2413ee54bac9a6ca9ebdea3de941fbeadb",
           "contexte": "fcd52493def5738d1660f41186fc959d430e6f7d449e625218767762be8de08d",
           "age": "86c0f64d942d6785a45578a44b97d1f4d44707d9a41446901ec6f1a7b89371ff",

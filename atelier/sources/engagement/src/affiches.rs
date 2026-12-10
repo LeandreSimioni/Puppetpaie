@@ -48,7 +48,7 @@ use crate::Avis;
 
 /// La forme du fichier d'une affiche : une autre ne se lit pas, sa carte se calcule.
 #[cfg(feature = "ecran")]
-const FORMAT: u64 = 3;
+const FORMAT: u64 = 4;
 
 /// Le dossier des affiches, a la racine de la compagnie : hors des dossiers dont l'etat d'un mois prend l'empreinte
 /// (`stock::dossiers_tenus`), pour qu'ecrire une affiche ne perime aucun etat. Le moteur les tire de la compagnie : elles
@@ -299,7 +299,8 @@ fn reponse_du_geste(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, question
     Ok(r)
 }
 
-/// UNE AFFICHE : la carte, son etiquette, sa paie sous sa forme ecrite (`relire::ecrire`) et son prelevement a la source.
+/// UNE AFFICHE : la carte, son etiquette, sa paie sous sa forme ecrite (`relire::ecrire`), son prelevement a la source,
+/// et ce que le calcul a pose pour l'ecran sur ses lignes de frais (`ligne::Marques`), que la forme ecrite ne garde pas.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 #[cfg(feature = "ecran")]
@@ -308,6 +309,17 @@ struct Affiche {
     etiquette: Etiquette,
     paie: FormeDePaie<Avis>,
     pas: Option<droit::pas::Versement>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    marques: Vec<MarquesDUneLigne>,
+}
+
+/// LES MARQUES DE LA LIGNE DE RANG `ligne` parmi celles de l'engagement de la paie.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+#[cfg(feature = "ecran")]
+struct MarquesDUneLigne {
+    ligne: usize,
+    marques: crate::ligne::Marques,
 }
 
 #[cfg(feature = "ecran")]
@@ -372,6 +384,10 @@ fn paie_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois,
     let une = crate::relire::saisie_d_un_engagement(data, i)?;
     let mut paie = crate::relire::paies(ctx, compagnie, &une, &[&a.paie])?.pop().ok_or_else(|| socle::echec::paie_illisible("paie"))?;
     paie.ecrire().pas = a.pas.clone();
+    for m in &a.marques {
+        let f = paie.ecrire().engagement.lignes.get_mut(m.ligne).and_then(crate::ligne::LignePaie::frais_mut).ok_or_else(|| socle::echec::paie_illisible("marques"))?;
+        f.marques = m.marques.clone();
+    }
     Ok(paie)
 }
 
@@ -473,7 +489,8 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
             continue;
         };
         let etiquette = Etiquette { notes, ..etiquette_sans_notes(ctx, commun, &saisie, carte) };
-        let affiche = Affiche { carte: sans_place(carte), etiquette, paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone() };
+        let marques = paie.engagement.lignes.iter().enumerate().filter_map(|(ligne, l)| l.marques().filter(|m| **m != crate::ligne::Marques::default()).map(|m| MarquesDUneLigne { ligne, marques: m.clone() })).collect();
+        let affiche = Affiche { carte: sans_place(carte), etiquette, paie: crate::relire::ecrire(paie)?, pas: paie.pas.clone(), marques };
         socle::ecriture::ecrire_forme(&p, Arc::new(FichierDAffiche { format: FORMAT, affiche }), 2)?;
         gardees.push(p);
     }

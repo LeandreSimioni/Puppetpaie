@@ -1009,24 +1009,33 @@ pub enum LignePaie {
 /// CE QUE LE MOTEUR POSE SUR UNE LIGNE DE FRAIS CALCULEE, pour l'ecran (`frais_au_dela`) : son rang parmi les lignes de
 /// la carte, les cases qui ont lieu d'etre et leur aide, le taux saisi avant que sa part au-dela de la limite s'en
 /// detache, et l'aide de la ligne.
-#[derive(Debug, Clone, Default, PartialEq)]
+/// Elles ne s'ecrivent pas avec la ligne ; l'affiche d'une carte en saisie les garde avec sa paie
+/// (`crate::affiches`), qu'elle rend telle que son calcul l'a faite.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Marques {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rang: Option<RangDeLigne>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cases: Vec<CaseCochee>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub aides: BTreeMap<CaseCochee, AideCitee>,
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "texte_option")]
     pub taux_saisi: Option<MontantUnitaire>,
     /// La quantite saisie d'une ligne de frais dont des jours, coupes a leur limite, se paient sur une ligne a eux
     /// (`crate::frais_au_dela`) : la ligne de la paie n'en garde que celle de ses jours restants.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quantite_saisie: Option<QuantiteDeLigne>,
     /// CE QUE LA LIGNE DIT D'ELLE-MEME, une aide pour la remplir (son taux au tarif de la convention, la limite
     /// d'exoneration, ce qui entre dans le brut, la case qui l'eviterait), et sa reference quand elle en a une (la
     /// journee a l'etranger, `crate::REFERENCE_JOURNEE_A_L_ETRANGER`) : l'aide de la ligne, pas un avertissement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aide: Option<Aide>,
 }
 
 /// L'AIDE D'UNE LIGNE, sous son « i » (`Marques::aide`, `crate::aide_de_la_rubrique`) : citee (`AideCitee`), quand un
 /// texte la fonde ; seule sinon, ce qu'elle demande ou dit pour remplir (`aide`) et ses passages a lire (`lire`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Aide {
     Citee(AideCitee),
@@ -1066,7 +1075,8 @@ impl From<AideCitee> for Aide {
 /// (`reference` : le texte depose qui la fonde, cite : la convention, son annexe et son article), et ses passages a lire
 /// (`lire`). L'aide d'une case (une colonne du « Détail », une cle d'une ligne, une case qu'un frais coche) l'est
 /// toujours ; celle d'une ligne l'est quand un texte la fonde (`Aide::Citee`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AideCitee {
     pub aide: String,
     pub reference: String,
