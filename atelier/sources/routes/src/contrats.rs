@@ -150,7 +150,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::ContratRecu,
-        geste: "Noter que des papiers (contrat ou avenant) sont revenus signés, ou pas signés (la note retirée).",
+        geste: "Noter des papiers (contrat ou avenant) revenus signés, ou pas signés.",
         charge: &ChargeRecu::CHARGE,
         exemple: r#"{"mois":"2026-11","recus":[{"salarie":"FULLER","debut":"2026-11-27"}]}"#,
         rend: "phrase, notes (chacune : phrase, salarie, debut, recu)",
@@ -247,12 +247,18 @@ impl ChargeSignature {
 
     /// Les salaries dont le contrat signe se renvoie ; aucun s'ils ne sont pas dits.
     fn renvois(&self) -> &[IdSalarie] {
-        self.renvois.as_deref().unwrap_or(&[])
+        match &self.renvois {
+            Some(r) => r,
+            None => &[],
+        }
     }
 
     /// Les papiers imprimes qui attendaient et ont ete signes ; aucun s'ils ne sont pas dits.
     fn imprimes_signes(&self) -> &[ContratVise] {
-        self.imprimes_signes.as_deref().unwrap_or(&[])
+        match &self.imprimes_signes {
+            Some(i) => i,
+            None => &[],
+        }
     }
 
     /// Les avenants coches ; aucun s'ils ne sont pas dits.
@@ -695,7 +701,11 @@ fn fichier_du_papier(lignes: &[journal::Ligne], p: &engagement::departs::Papier,
     };
     let x = e.detail.contrats.iter().find(|x| x.salarie == *salarie && x.numero.as_ref() == numero && x.piece() == piece)?;
     let contresigne = p.signe.and_then(|_| e.retours.iter().rev().find(|d| d.salarie == *salarie && d.numero.as_ref() == numero && d.avenant == p.avenant && d.recu)).and_then(|d| d.fichier_signe.clone());
-    Some((x.mois, contresigne.unwrap_or_else(|| x.fichier.clone())))
+    // Signe, l'exemplaire contresigne quand il s'est ecrit ; sinon le papier parti.
+    Some((x.mois, match contresigne {
+        Some(f) => f,
+        None => x.fichier.clone(),
+    }))
 }
 
 
@@ -1383,7 +1393,14 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     } else {
         format!("envoyé{} à la signature", s)
     };
-    let mut phrases = vec![if n_contrats + n_avenants > 0 { socle::phrase!("{} {}.", quoi, fait) } else { socle::phrase!("") }, socle::phrase!("{}", renvoyes.unwrap_or_default()), socle::phrase!("{}", avertissements)];
+    let mut phrases = Vec::new();
+    if n_contrats + n_avenants > 0 {
+        phrases.push(socle::phrase!("{} {}.", quoi, fait));
+    }
+    if let Some(r) = renvoyes {
+        phrases.push(socle::phrase!("{}", r));
+    }
+    phrases.push(socle::phrase!("{}", avertissements));
     // LE SIMULATEUR REPOND DANS LE GESTE : les salaries d'une compagnie fictive signent aussitot, et la vraie releve lit
     // leur reponse (`releve_signatures::boite_des_signatures`).
     let mut signatures = None;
@@ -1706,7 +1723,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     // Chaque contrat en une phrase : son nom, son contrat, ou en est son papier (sa pastille).
     let phrases: Vec<String> = contrats
         .iter()
-        .map(|c| format!("{} ({}) : {}", c.nom, contrat_dit(c.numero.as_ref()), c.pastille.as_ref().map(|p| p.mots.as_str()).unwrap_or("rien à faire signer")))
+        .filter_map(|c| c.pastille.as_ref().map(|p| format!("{} ({}) : {}", c.nom, contrat_dit(c.numero.as_ref()), p.mots)))
         .chain(en_tete.iter().cloned())
         .collect();
     let avertissements: Vec<String> = en_tete;
