@@ -645,6 +645,26 @@ fn le_catalogue_est_range() {
     assert!(r["ok"] == json!(false) && r["refus"]["classe"] == json!("RouteInconnue") && r["refus"]["a_part"]["route"].is_string(), "{}", r);
 }
 
+/// LES ECRANS FAITS MAIN NE FONT QUE DESCENDRE (Léandre, 11/12/2026 : « on peut pas empêcher de construire des trucs
+/// que pour un des deux, LLM ou écran, de manière structurelle ? ») : un écran dessiné par la page (`Ecran::Dessine…`)
+/// peut encore y décider ce que la route ne dit pas ; un écran rendu par sa route (`Rendu`, `Geste`, `Auto`) ne le peut
+/// pas, et la ligne de commande voit le même. Leur nombre baisse quand un écran passe à sa route ; il ne monte jamais.
+const ECRANS_FAITS_MAIN: usize = 81;
+
+#[test]
+fn les_ecrans_faits_main_ne_font_que_descendre() {
+    use routes::catalogue::Ecran;
+    let faits_main: Vec<&str> =
+        catalogue().iter().filter(|f| matches!(f.ecran, Ecran::Dessine(_) | Ecran::DessineAvecBouton(..) | Ecran::DessineAvance(_))).map(|f| f.nom()).collect();
+    assert!(
+        faits_main.len() <= ECRANS_FAITS_MAIN,
+        "{} routes ont un écran fait main, plus que {} : une route neuve se rend par sa route (Rendu, Geste, Auto). {:?}",
+        faits_main.len(),
+        ECRANS_FAITS_MAIN,
+        faits_main
+    );
+}
+
 /// L'ATELIER N'ENTRE JAMAIS DANS LE LOGICIEL :la crate `atelier` (le binaire `moteur-atelier`) allume la feature
 /// `atelier` de ce qu'elle prend, et Cargo unifie les features de ce qu'il construit ensemble. Elle est donc hors de
 /// `default-members` de l'espace (la suite ne l'allume jamais), au-dessus de tout le logiciel, et aucun manifeste ne la

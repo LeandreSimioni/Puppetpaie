@@ -241,7 +241,8 @@ choix, les mêmes phrases, et ce qui se regarde (un aperçu, un exemple) est un 
 écran se fait donc dans ce sens, et jamais dans l'autre : **on enlève la page faite main**, le dessinateur montre ce
 que les routes rendent, **on regarde ce qu'on a perdu**, et pour chaque chose perdue Léandre décide si elle entre dans
 la route (alors tout le monde la voit) ou si l'on s'en passe. On ne recopie jamais d'office une page dans une route :
-ce serait faire primer la page. Une chose qui manque à l'écran est un manque de la route.
+ce serait faire primer la page. Une chose qui manque à l'écran est un manque de la route. Le nombre d'écrans faits main
+(`Ecran::Dessine…`) ne fait que descendre : un test de structure le tient (`les_ecrans_faits_main_ne_font_que_descendre`).
 
 **Les pages de puppetpaie.fr ne sont pas le logiciel** (Léandre, 27/11/2026 : « si on l'utilise en ligne de commande,
 le moteur, après on peut lui mettre quelle forme on veut », « les calculs, ça doit être les mêmes, il ne doit y avoir
