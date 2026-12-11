@@ -67,6 +67,8 @@ body {
   background: var(--carte);
   border-bottom: 3px solid var(--compagnie);
   position: sticky; top: 0; z-index: 10;
+  /* Ce qui ne tient pas passe a la ligne : jamais plus large que la fenetre. */
+  flex-wrap: wrap;
 }
 /* La marotte a de l'air autour d'elle : c'est elle qui dit le nom. */
 .marque { display: flex; align-items: center; gap: 18px; }
@@ -134,8 +136,10 @@ body.accueil-possible .retour-accueil {
 }
 .retour-accueil .maison { width: 35px; height: 35px; color: var(--logo); }
 body.accueil-possible .retour-accueil:hover { color: var(--texte); }
-body.fenetre .bandeau { padding-right: 8px; }
-body.fenetre .fenetre-boutons { display: flex; gap: 2px; margin-left: 8px; align-self: flex-start; margin-top: -6px; }
+/* LES TROIS BOUTONS RESTENT DANS LE COIN, quelle que soit la largeur : leur place est reservee a droite du bandeau, et
+   ce qui ne tient pas a cote passe a la ligne dessous. */
+body.fenetre .bandeau { padding-right: 122px; }
+body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top: 4px; right: 8px; }
 .fenetre-boutons button {
   width: 34px; height: 26px; border: 0; background: transparent; color: var(--discret);
   font: 13px/1 Arial, sans-serif; border-radius: 4px; cursor: default;
