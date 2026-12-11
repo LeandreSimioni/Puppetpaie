@@ -747,7 +747,15 @@ impl Fenetre {
     /// (`envois_en_fond::fermer_apres_les_envois`, que le bandeau dit), jamais coupe au milieu, et la version neuve ne
     /// s'installe qu'apres lui.
     pub fn fermer_le_logiciel(&self) {
-        self.fermer_apres_les_envois(|| ());
+        // FERMER LA FENETRE FERME LA SEANCE, pour toutes les mains, comme revenir a l'accueil : la rouvrir, ici ou en ligne
+        // de commande, redemande le mot de passe. Une seance qui ne s'efface pas se note ; elle finit a son heure.
+        self.fermer_apres_les_envois(|| {
+            if let Phase::Ouverte { racine, .. } = self.phase() {
+                if let Err(e) = compagnie::coffre::Coffre::du_poste(&racine).oublier_ouverture_gardee() {
+                    self.ecrire(&format!("La seance ne s'efface pas : {}\n", e.phrase));
+                }
+            }
+        });
     }
 
     /// Fermer, apres les envois en vol, puis `avant` (quitter la compagnie : sa veille dit l'attente dans le bandeau
@@ -1041,7 +1049,6 @@ impl Fenetre {
     /// (`ecrites_ailleurs`).
     fn de_la_ligne_de_commande(self: &Arc<Self>, r: &Requete) -> Reponse {
         const MOT_DE_PASSE_A_TAPER: &str = "La fenêtre PuppetPaie demande le mot de passe du logiciel pour ouvrir cette compagnie : le taper dans la fenêtre, puis recommencer.";
-        const MOT_DE_PASSE_A_CHOISIR: &str = "La fenêtre PuppetPaie demande de choisir le mot de passe du logiciel pour cette compagnie : le choisir dans la fenêtre, puis recommencer.";
         let ailleurs = || Reponse::nouvelle(routes::service::CONFLIT, "text/plain; charset=utf-8", Vec::new());
         let illisible = |phrase: String| Reponse::json(200, &RouteReponse::refusee(Refus::nouveau(Classe::DemandeIllisible, phrase)));
         let texte = match std::str::from_utf8(&r.corps) {
@@ -1056,7 +1063,10 @@ impl Fenetre {
             Ok(d) => d,
             Err(e) => return Reponse::json(200, &RouteReponse::refusee(Refus::de(None, e))),
         };
-        if routes::accueil::est_de_l_installation(d.route) || routes::catalogue::dans(routes::catalogue::ROUTES, d.route).is_some() {
+        // `compagnie-ouvrir` est la seule route de l'installation que la fenetre sert a la ligne de commande : elle prend la
+        // compagnie (`routes::service::par_la_fenetre` en passe le dossier).
+        let ouvrir = d.route == Route::CompagnieOuvrir;
+        if !ouvrir && (routes::accueil::est_de_l_installation(d.route) || routes::catalogue::dans(routes::catalogue::ROUTES, d.route).is_some()) {
             return ailleurs();
         }
         let nommee = cle_du_dossier(&relayee.racine);
@@ -1064,9 +1074,10 @@ impl Fenetre {
         // clic sur sa tuile : celui qui la tient sert la route. Elle s'ouvre si une seance l'est deja ; sinon la fenetre
         // demande le mot de passe, et la page, qui suit l'accueil (`ligne_de_commande`), le montre.
         if let Phase::Accueil = self.phase() {
-            let siennes = match installation::liste_de(&installation::base()) {
-                Ok(l) => l,
-                Err(e) => return Reponse::json(200, &RouteReponse::de(d.route, Err(e))),
+            // Une liste qui ne se lit pas ne fait prendre aucune compagnie : la ligne de commande sert la sienne, et l'accueil
+            // dit ce qui ne se lit pas.
+            let Ok(siennes) = installation::liste_de(&installation::base()) else {
+                return ailleurs();
             };
             if let Some(c) = siennes.into_iter().find(|c| cle_du_dossier(&c.racine) == nommee) {
                 if let Err(e) = self.prendre(c.racine) {
@@ -1075,19 +1086,23 @@ impl Fenetre {
             }
         }
         let (racine, veille) = match self.phase() {
-            Phase::Ouverte { racine, veille } if cle_du_dossier(&racine) == nommee => (racine, veille),
-            Phase::MotDePasse { racine, premiere } if cle_du_dossier(&racine) == nommee => {
-                let phrase = if premiere { MOT_DE_PASSE_A_CHOISIR } else { MOT_DE_PASSE_A_TAPER };
-                return Reponse::json(200, &RouteReponse::refusee_par(d.route, Refus::nouveau(Classe::Refuse, phrase)));
+            Phase::Ouverte { racine, veille } if cle_du_dossier(&racine) == nommee => (racine, Some(veille)),
+            // Une compagnie sans mot de passe pose se sert comme la page la sert, pendant que la fenetre demande de le choisir.
+            Phase::MotDePasse { racine, premiere: true } if cle_du_dossier(&racine) == nommee => (racine, None),
+            Phase::MotDePasse { racine, premiere: false } if cle_du_dossier(&racine) == nommee => {
+                return Reponse::json(200, &RouteReponse::refusee_par(d.route, Refus::nouveau(Classe::Refuse, MOT_DE_PASSE_A_TAPER)));
             }
             _ => return ailleurs(),
         };
+        if ouvrir {
+            return Reponse::json(200, &self.route_de_l_installation(d.route, &d.charge));
+        }
         let canal = match compagnie::demande::canal_de_la_route(&racine) {
             Ok(c) => c,
             Err(e) => return Reponse::json(200, &RouteReponse::de(d.route, Err(e))),
         };
         let _canaux = compagnie::demande::installer(canal);
-        let rendu = self.servir_dans_la_compagnie(racine, Some(veille), d.route, &d.charge, false);
+        let rendu = self.servir_dans_la_compagnie(racine, veille, d.route, &d.charge, false);
         if rendu.a_ecrit() {
             let mut e = tenu(&self.ecrites);
             e.dernier += 1;

@@ -2691,12 +2691,35 @@ impl FormeSaisie {
         }
     }
 
+    /// LES CLES QUE LE MOTEUR CALCULE pour cette forme : une ligne lue (`saisie`) les porte, aucune case ne les saisit, et
+    /// la porte ne les lit pas, pour qu'une ligne lue et renvoyee telle quelle passe (la fiche de `modifier-engagement` le
+    /// promet). Le taux d'une indemnite kilometrique : celui du bareme (`crate::kilometres_au_bareme`).
+    pub fn calculees(self) -> &'static [Cle] {
+        match self {
+            FormeSaisie::FraisAuBareme => &[Cle::Taux],
+            FormeSaisie::Frais
+            | FormeSaisie::FraisALimiteSeule
+            | FormeSaisie::FraisSansLieu
+            | FormeSaisie::JourneeALEtranger
+            | FormeSaisie::Unites
+            | FormeSaisie::UnitesEtHeures
+            | FormeSaisie::Pourcentage
+            | FormeSaisie::Abonnement
+            | FormeSaisie::Montant
+            | FormeSaisie::AvantageEnNature
+            | FormeSaisie::Rappel
+            | FormeSaisie::Mention
+            | FormeSaisie::MajorationDHeures => &[],
+        }
+    }
+
     /// LES CLES GARDEES de cette forme : une ligne peut les dire (facultatives) et les garde telles qu'elles sont
     /// ecrites, mais aucune case ne les montre ni ne les saisit (elles ne sont pas dans `cles`). Le lieu d'une ligne de
-    /// frais : rien ne le lit, et une ligne ecrite le porte. Le taux et les jours d'une indemnite kilometrique ne se
-    /// saisissent pas (le moteur paie le bareme, au dernier jour du mois, `FormeSaisie::cles`) : un appelant qui les donne
-    /// se voit dire de les retirer ; une ligne ecrite avant se lit sans ses jours (`FraisEcrit`), et le taux qu'une paie
-    /// ecrite porte est celui qu'elle a paye (`crate::Engagement::kilometres_ecrits`).
+    /// frais : rien ne le lit, et une ligne ecrite le porte. Les jours d'une indemnite kilometrique ne se saisissent
+    /// pas (le moteur paie le bareme, au dernier jour du mois, `FormeSaisie::cles`) : un appelant qui les donne se voit
+    /// dire de les retirer (son taux, que le moteur calcule, ne se lit pas : `calculees`) ; une ligne ecrite avant se lit
+    /// sans ses jours (`FraisEcrit`), et le taux qu'une paie ecrite porte est celui qu'elle a paye
+    /// (`crate::Engagement::kilometres_ecrits`).
     pub fn gardees(self) -> &'static [Cle] {
         match self {
             FormeSaisie::Frais | FormeSaisie::FraisALimiteSeule | FormeSaisie::FraisSansLieu | FormeSaisie::FraisAuBareme => &[Cle::Lieu],
@@ -3055,7 +3078,7 @@ impl LigneDonnee {
         let manquent: Vec<&str> = voulues.iter().filter(|c| !c.facultative() && !se_tait(c) && !dites.contains(c)).map(|c| c.nom()).collect();
         // Une cle que la forme n'a pas, mais vide (`null`, aucun jour, aucune case), ne dit rien : une ligne lue et renvoyee
         // telle quelle passe (la fiche de `modifier-engagement` le promet) ; une valeur, elle, se refuse.
-        let de_trop: Vec<&str> = dites.iter().filter(|c| !voulues.contains(c) && !forme.gardees().contains(c) && !self.vide(**c)).map(|c| c.nom()).collect();
+        let de_trop: Vec<&str> = dites.iter().filter(|c| !voulues.contains(c) && !forme.gardees().contains(c) && !forme.calculees().contains(c) && !self.vide(**c)).map(|c| c.nom()).collect();
         if !manquent.is_empty() || !de_trop.is_empty() {
             let liste = |l: &[&str]| l.iter().map(|c| format!("« {} »", c)).collect::<Vec<_>>().join(", ");
             let mut quoi = Vec::new();

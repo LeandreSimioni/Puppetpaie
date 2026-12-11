@@ -206,13 +206,29 @@ pub const LIGNE_DE_COMMANDE: &str = "/ligne-de-commande";
 /// compagnie, une route de l'installation, ou un jour pose (`--date`, que la fenetre ne connait pas) : la route se sert
 /// ici.
 fn par_la_fenetre(o: &Options, entree: &str) -> R<Option<(Option<Route>, Reponse)>> {
-    if !compagnie_nommee(o) || o.date.is_some() {
+    if o.date.is_some() {
         return Ok(None);
     }
     // Une demande qui ne se lit pas se refuse ici, comme toute autre (`commande_et_route`).
-    let route = match crate::demande_d_un_programme(entree) {
-        Ok(d) => d.route,
+    let demande = match crate::demande_d_un_programme(entree) {
+        Ok(d) => d,
         Err(_) => return Ok(None),
+    };
+    let route = demande.route;
+    // OUVRIR UNE COMPAGNIE (`compagnie-ouvrir`) nomme la compagnie par sa charge, sans `--racine` : la fenetre ouverte la
+    // prend, comme d'un clic sur sa tuile. Une compagnie qui n'est pas une tuile se refuse ici (`drive::ouvrir`).
+    let racine = if compagnie_nommee(o) {
+        racine_de(o)
+    } else if route == Route::CompagnieOuvrir {
+        let Ok(c) = demande.charge.lire::<crate::accueil::drive::ChargeOuvrir>() else {
+            return Ok(None);
+        };
+        match crate::accueil::drive::ouvrir(&crate::accueil::installation(o), c.compagnie) {
+            Ok(a) => a.chemin,
+            Err(_) => return Ok(None),
+        }
+    } else {
+        return Ok(None);
     };
     let base = compagnie::installation::base();
     let Some(port) = compagnie::instance::port_de_la_page(&base, compagnie::instance::Plage::DU_POSTE)? else {
@@ -221,7 +237,7 @@ fn par_la_fenetre(o: &Options, entree: &str) -> R<Option<(Option<Route>, Reponse
     let Some(jeton) = compagnie::instance::jeton_garde(&compagnie::instance::dossier_local(&base, port))? else {
         return Ok(None);
     };
-    let corps = socle::ecriture::json_en_ligne(&DemandeRelayee { racine: racine_de(o), entree: entree.to_string() });
+    let corps = socle::ecriture::json_en_ligne(&DemandeRelayee { racine, entree: entree.to_string() });
     let repondu = match compagnie::instance::poster(port, LIGNE_DE_COMMANDE, &jeton, corps.as_bytes()) {
         Ok(r) => r,
         // La fenetre s'est fermee entre-temps : la route se sert ici.

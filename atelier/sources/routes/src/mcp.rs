@@ -309,7 +309,7 @@ impl ServeurDOutils {
         };
         match m.method.as_str() {
             "initialize" => {
-                let voulue: Initialisation = match params.lire() {
+                let voulue: Initialisation = match des_params(&params) {
                     Ok(i) => i,
                     Err(e) => return echec(Some(id), CodeDErreur::ParametresInvalides, e.en_lignes()),
                 };
@@ -318,9 +318,9 @@ impl ServeurDOutils {
                     Some(v) => v,
                     None => VERSIONS[0],
                 };
-                let logiciel = match compagnie::incidents::version() {
-                    Some(v) => v.texte().to_string(),
-                    None => "inconnue".to_string(),
+                let logiciel = match compagnie::maj::courante(&socle::fichiers::dossier_du_code().join("..")) {
+                    Ok(v) => v.texte().to_string(),
+                    Err(e) => return echec(Some(id), CodeDErreur::ErreurInterne, e.en_lignes()),
                 };
                 reussie(&id, &Initialise {
                     version,
@@ -334,7 +334,7 @@ impl ServeurDOutils {
                 Ok(tools) => reussie(&id, &ListeDesOutils { tools }),
                 Err(e) => echec(Some(id), CodeDErreur::ErreurInterne, e.en_lignes()),
             },
-            "tools/call" => match params.lire::<Appel>() {
+            "tools/call" => match des_params::<Appel>(&params) {
                 Ok(appel) => reussie(&id, &self.appeler(appel)),
                 Err(e) => echec(Some(id), CodeDErreur::ParametresInvalides, e.en_lignes()),
             },
@@ -357,13 +357,31 @@ impl ServeurDOutils {
         };
         let entree = socle::ecriture::json_en_ligne(&EntreeDeLaRoute { route: &appel.name, charge: &charge });
         // LA FENETRE OUVERTE TIENT LA COMPAGNIE ET SERT LA ROUTE (`service::par_la_fenetre`) : une route de la compagnie
-        // l'ouvre s'il le faut. Le nom d'une route inconnue se refuse en servant, comme a `moteur route`.
-        if self.fenetre && Route::lire(&appel.name).is_some() {
+        // nommee, ou l'ouverture d'une compagnie, l'ouvre s'il le faut ; les autres routes de l'installation se servent
+        // ici. Le nom d'une route inconnue se refuse en servant, comme a `moteur route`.
+        let route = Route::lire(&appel.name);
+        let par_la_fenetre = match route {
+            Some(Route::CompagnieOuvrir) => true,
+            Some(r) => crate::service::compagnie_nommee(&self.options) && !crate::accueil::est_de_l_installation(r) && catalogue::dans(catalogue::ROUTES, r).is_none(),
+            None => false,
+        };
+        if self.fenetre && par_la_fenetre {
             if let Err(e) = self.assurer_la_fenetre() {
                 return ResultatDAppel::texte(true, e.en_lignes());
             }
         }
-        let (_, reponse, _) = crate::service::servir_l_entree(&self.options, &entree);
+        // LE FIL REMIS PROPRE APRES CHAQUE OUTIL, comme dans la fenetre (`garde_dans_la_fenetre`) : le serveur vit des
+        // heures, et le mot de passe tape ne survit pas a sa route (la seance, elle, rouvre la compagnie ensuite) ; une
+        // route qui tombe rend un refus et le serveur continue.
+        let servir = || crate::service::servir_l_entree(&self.options, &entree).1;
+        let reponse = match route {
+            Some(r) => crate::garde_dans_la_fenetre(r, servir),
+            None => {
+                let reponse = servir();
+                crate::remettre_le_fil();
+                reponse
+            }
+        };
         ResultatDAppel::texte(!reponse.est_rendue(), reponse.en_json())
     }
 
@@ -402,6 +420,12 @@ fn outils() -> R<Vec<Outil>> {
         annotations: Annotations { lit: true, ecrit: false, sort: false },
     });
     Ok(tools)
+}
+
+/// Les parametres d'une demande, dans la forme que la methode declare : un message du client est celui d'un tiers, lu par
+/// sa seule porte (`socle::forme::lire_reponse_tiers`).
+fn des_params<T: socle::forme::ReponseDUnTiers>(params: &Charge) -> R<T> {
+    socle::forme::lire_reponse_tiers(&socle::ecriture::json_en_ligne(params), "Les paramètres de la demande ne se lisent pas.")
 }
 
 /// La reponse reussie a la demande `id`.

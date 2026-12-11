@@ -1639,7 +1639,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     Ok(ApercuSignature {
         // Ce qui est a faire signer : les contrats a envoyer ; un contrat signe n'en est plus.
         phrase: match contrats.iter().filter(|c| c.a_envoyer).count() {
-            0 => socle::phrase!("Rien à faire signer."),
+            0 => socle::phrase!("Aucun contrat à faire partir ce mois-ci."),
             n => socle::phrase!("Contrats à faire signer : {}.", n),
         },
         titre: "Faire signer les contrats",

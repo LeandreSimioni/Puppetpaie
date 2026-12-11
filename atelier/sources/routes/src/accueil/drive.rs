@@ -253,7 +253,7 @@ pub(crate) struct AOuvrir {
     ouvrir: IdDeCompagnie,
     nom: String,
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    chemin: PathBuf,
+    pub(crate) chemin: PathBuf,
 }
 
 impl Dite for CompagniesDuDrive {
