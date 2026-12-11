@@ -62,7 +62,6 @@ charge! {
         niveau: Option<droit::minima::CleDeGrille> = dit("Niveau dans la grille", "le niveau du métier que la carte dit (sa case « Niveau dans la grille »), quand le catalogue ne le sait pas"),
         salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié de la carte ; ses représentations du mois font le palier"),
         spectacle: Option<IdSpectacle> = dit("Spectacle", "la clé de la fiche du spectacle de la carte ; une émission de télévision change la convention du contrat"),
-        modifications: Option<Vec<crate::mois::ModificationEnCours>> = crate::mois::MODIFICATIONS_FACULTATIVES,
     }
 }
 
@@ -421,9 +420,8 @@ pub(crate) fn de_la_carte(
 }
 
 /// CE QUE LE SALARIE `salarie` COMPTE DANS LE MOIS `mois` POUR LA CARTE `carte` (`engagement::minima::compte_du_salarie`),
-/// sur le mois tel que l'apercu le calcule (`crate::mois::mois_designe`, ses modifications en cours `modifications`) :
-/// ses cartes validees, et la carte elle-meme, telle qu'elle est ecrite (ou telle que sa modification en cours la
-/// change). Une carte neuve n'a rien d'ecrit ; une carte ecrite que le mois ne montre pas se refuse, comme a l'apercu.
+/// sur le mois tel que l'apercu le calcule (`crate::mois::mois_designe`) : ses cartes validees, et la carte elle-meme,
+/// telle qu'elle est ecrite (ou telle que son brouillon la change, validee). Une carte neuve n'a rien d'ecrit ; une carte ecrite que le mois ne montre pas se refuse, comme a l'apercu.
 /// Avec lui, la nature et le contrat de la carte (`engagement::minima::CarteDuCompte::nature_et_contrat`), que lit son
 /// salarie tel qu'un minimum le lit (`CeQueFixeAuMetier::salarie`), ou ce qui empeche de les lire (une fin avant le
 /// debut) : le compte reste, seul le salarie du minimum manque.
@@ -431,10 +429,9 @@ fn compte_de_la_carte(
     ctx: &Contexte,
     mois: Mois,
     carte: &crate::mois::CarteVisee,
-    modifications: impl IntoIterator<Item = crate::mois::ModificationEnCours>,
     salarie: &IdSalarie,
 ) -> R<(CompteDuMois, R<(std::sync::Arc<droit::natures::Nature>, Option<socle::date::PeriodeOuverte>)>)> {
-    let (vue, ids, _) = crate::mois::mois_designe(ctx, mois, modifications)?;
+    let (vue, ids, _) = crate::mois::mois_designe(ctx, mois)?;
     let en_cours = match carte {
         crate::mois::CarteVisee::Neuve(n) => engagement::minima::CarteDuCompte::Neuve(*n),
         crate::mois::CarteVisee::Ecrite(id) => {
@@ -450,7 +447,7 @@ fn compte_de_la_carte(
 /// `convention-du-metier` : ce que releve la convention du contrat pour une carte du mois
 /// (`engagement::minima::ce_que_fixe_la_convention`, la fiche Employeur et la convention que l'avertissement lit : celle
 /// du salarie et du spectacle de la carte), pour les representations du salarie dans ce mois, sur ses cartes validees et
-/// la carte qu'on remplit, les modifications en cours avec elles, comme l'apercu les compte (`compte_de_la_carte`), dits dans l'aide de chaque rubrique dont un
+/// la carte qu'on remplit, le brouillon d'une carte validee avec elles, comme l'apercu les compte (`compte_de_la_carte`), dits dans l'aide de chaque rubrique dont un
 /// minimum en depend, en tete des annexes qui viennent d'emblee ou de celles a deplier, la ou il y en a un, et la
 /// seulement. Le mois qui ne se lit pas ne ferme
 /// pas l'aide : elle y dit ce qui manque (`manque`) et le plus bas des minimums, comme pour une carte sans salarie. Le tarif d'une
@@ -478,7 +475,7 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
     };
     let du_salarie = c.salarie.as_ref().map(|s| ctx.fiche_de(s)).transpose()?;
     let (compte, manque, de_la_carte) = match &c.salarie {
-        Some(s) => match compte_de_la_carte(ctx, c.mois, &c.carte, c.modifications.into_iter().flatten(), s) {
+        Some(s) => match compte_de_la_carte(ctx, c.mois, &c.carte, s) {
             Ok((compte, Ok(nature_et_contrat))) => (Some(compte), None, Some(nature_et_contrat)),
             // Une carte dont le contrat ne se lit pas (une fin avant le debut) : le mois se compte, et l'aide dit ce
             // qui manque pour lire son salarie.

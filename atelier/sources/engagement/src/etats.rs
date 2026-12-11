@@ -43,7 +43,8 @@
 //! conges que la page d'avant tient pour celle d'apres (`conges_avant`).
 //!
 //! MODIFIER UN ENGAGEMENT VALIDE se fait d'un geste, dans une seule ecriture de la route : il repasse en saisie
-//! (`modifier`), sa validation mise de cote (`precedente`), prend sa saisie nouvelle (`stock::poser_la_saisie`) et se
+//! (`modifier`), sa validation mise de cote (`precedente`), prend sa saisie nouvelle, la carte de son brouillon
+//! (`stock::Ecrit::brouillon`, que l'ecran a ecrit case par case sans qu'il cesse d'etre valide), (`stock::poser_la_saisie`) et se
 //! revalide aussitot ; la revalidation ne recalcule que les chapitres que le changement de sa saisie touche
 //! (`chapitres_touches`), garde les autres tels qu'ils sont ecrits, et fait une version si quelque chose est parti sur
 //! elle. Il ne reste jamais rouvert.
@@ -2212,7 +2213,7 @@ pub fn ecrire_le_versement(
         }
         None
     } else {
-        Some(crate::rappel::Versement { lignes, date_paiement, valide: None, declares })
+        Some(crate::rappel::Versement { lignes, date_paiement, valide: None, declares, brouillon: None })
     };
     crate::paies::poser_le_versement(&ctx.racine, &o, mois, neuf)
 }
@@ -2249,6 +2250,21 @@ pub fn modifier_le_versement(ctx: &Contexte, salarie: &IdSalarie, numero: &crate
     crate::paies::poser_le_versement(&ctx.racine, &o, mois, Some(v))
 }
 
+/// LE BROUILLON DU VERSEMENT VALIDE DE `mois` DU CONTRAT FINI `numero` DE `salarie` (`rappel::Versement::brouillon`)
+/// devient `brouillon` (`None` : il s'efface) ; rien d'autre ne change. Refus : un versement en saisie (sa carte s'ecrit
+/// telle qu'elle est, `ecrire_le_versement`).
+pub fn poser_le_brouillon_du_versement(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois, brouillon: Option<stock::CarteEnBrouillon>) -> R<()> {
+    let o = contrat_fini(ctx, stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(salarie, numero), salarie, numero, mois)?;
+    let Some(mut v) = crate::paies::versement(&ctx.racine, &o, mois)?.filter(|v| v.valide.is_some()) else {
+        return Err(socle::refus!("{} : le versement des rappels de salaire de {} n'est pas validé ; sa carte s'écrit telle qu'elle est. Rien n'est écrit.", qui_de(ctx, &o), mois.libelle(Graphie::Accentuee)));
+    };
+    if v.brouillon == brouillon {
+        return Ok(());
+    }
+    v.brouillon = brouillon;
+    crate::paies::poser_le_versement(&ctx.racine, &o, mois, Some(v))
+}
+
 /// LE VERSEMENT DE `mois` DU CONTRAT FINI `numero` DE `salarie` EST-IL DECLARE dans son etat valide present ? Ce que la
 /// modification d'un versement avertit (`routes::engagement`), comme celle d'une paie partie.
 pub fn versement_declare(ctx: &Contexte, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois, departs: &Departs) -> R<bool> {
@@ -2279,7 +2295,7 @@ impl CarteDeVersement {
     /// d'un versement en saisie. Refus : ce qui manque a son calcul, en le nommant.
     pub fn paie_calculee(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, carte: &crate::saisie::Carte) -> R<Paie> {
         let o = contrat_fini(ctx, crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(&self.salarie, &self.numero), &self.salarie, &self.numero, mois)?;
-        let v = crate::rappel::Versement { lignes: carte.lignes().to_vec(), date_paiement: carte.date_paiement, valide: None, declares: Vec::new() };
+        let v = crate::rappel::Versement { lignes: carte.lignes().to_vec(), date_paiement: carte.date_paiement, valide: None, declares: Vec::new(), brouillon: None };
         let fait = calculer_le_versement(ctx, compagnie, &o, mois, &v)?;
         Ok(fait.en_paie(&derniere_paie(ctx, compagnie, &o, mois)?, mois))
     }
@@ -3115,10 +3131,12 @@ pub fn mois_du_changement(lu: &droit::contexte::LuDeLaCompagnie, v: &Valide, pas
     Ok(None)
 }
 
-/// « MODIFIER… » : l'engagement repasse en saisie. Sa validation se garde (`precedente`) pour la suivante.
+/// « MODIFIER… » : l'engagement repasse en saisie. Sa validation se garde (`precedente`) pour la suivante ; son
+/// brouillon (`stock::Ecrit::brouillon`) s'en va : c'est la carte qu'il prend.
 pub fn modifier(ctx: &Contexte, mois: Mois, rang: RangDansLeMois) -> R<EnSaisie> {
     let mut o = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objet_du_mois(mois, rang)?.ok_or_else(|| socle::refus!("{} : pas d'engagement de rang {}", mois, rang))?;
     if let Some(v) = o.brut_mut().valide.take() {
+        o.brut_mut().brouillon = None;
         o.brut_mut().precedente = Some(v);
         stock::ecrire_a_sa_place(ctx, &mut o)?;
     }

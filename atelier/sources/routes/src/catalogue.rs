@@ -52,6 +52,7 @@ routes! {
     catalogue {
         ValiderEngagement = "valider-engagement",
         ModifierEngagement = "modifier-engagement",
+        AnnulerModification = "annuler-modification",
         RetirerEngagement = "retirer-engagement",
         Mois = "mois",
         Demarrage = "demarrage",

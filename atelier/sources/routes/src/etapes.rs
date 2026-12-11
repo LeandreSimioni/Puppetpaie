@@ -235,6 +235,7 @@ pub(crate) enum ChargeDuGeste {
     Carte(crate::mois::ChargeCase),
     Valider(crate::engagement::ChargeValider),
     Modifier(crate::engagement::ChargeModifier),
+    Annuler(crate::engagement::ChargeAnnuler),
     Retirer(crate::engagement::ChargeRetirer),
 }
 
@@ -278,6 +279,7 @@ charge_du_geste! {
     crate::mois::ChargeCase => Carte,
     crate::engagement::ChargeValider => Valider,
     crate::engagement::ChargeModifier => Modifier,
+    crate::engagement::ChargeAnnuler => Annuler,
     crate::engagement::ChargeRetirer => Retirer,
 }
 
@@ -1472,7 +1474,7 @@ impl Vue {
 
 /// LA LIGNE D'UN ENGAGEMENT (`etat_par_engagement`) : ce que les etapes lisent (`vue`), ses carres et le choix de sa
 /// DPAE, son identite (`engagement::stock::identites`) et sa frise (`engagement::versions::frise`), lues telles qu'elles
-/// sont.
+/// sont ; validee, si sa carte de ce mois est modifiee sans etre ecrite (`modifiee`, `engagement::stock::CarteEnBrouillon`).
 #[derive(Debug, Clone)]
 pub(crate) struct Ligne {
     vue: Vue,
@@ -1480,11 +1482,12 @@ pub(crate) struct Ligne {
     dpae_choix: Choix,
     versions: Option<engagement::versions::Frise>,
     engagement: engagement::stock::Identite,
+    modifiee: bool,
 }
 
 impl Ligne {
-    fn de(vue: Vue, mois: Mois, versions: Option<engagement::versions::Frise>, engagement: engagement::stock::Identite, signee: bool) -> R<Ligne> {
-        Ok(Ligne { carres: carres(&vue, mois, signee)?, dpae_choix: choix_dpae(&vue)?, vue, versions, engagement })
+    fn de(vue: Vue, mois: Mois, versions: Option<engagement::versions::Frise>, engagement: engagement::stock::Identite, signee: bool, modifiee: bool) -> R<Ligne> {
+        Ok(Ligne { carres: carres(&vue, mois, signee)?, dpae_choix: choix_dpae(&vue)?, vue, versions, engagement, modifiee })
     }
 }
 
@@ -1552,8 +1555,8 @@ impl<'a> LigneDePage<'a> {
             },
             numero_dit: v.numero.as_ref().map(|n| format!("contrat n° {}", n)),
             gestes: match &v.contrat {
-                ContratDit::Fini(_) => crate::engagement::GestesDeLaCarte::du_versement(mois, &l.engagement, v.valide.is_some()),
-                ContratDit::Complet(_) | ContratDit::ACompleter(_) => crate::engagement::GestesDeLaCarte::de(mois, &l.engagement, v.valide.is_some()),
+                ContratDit::Fini(_) => crate::engagement::GestesDeLaCarte::du_versement(mois, &l.engagement, v.valide.is_some(), l.modifiee),
+                ContratDit::Complet(_) | ContratDit::ACompleter(_) => crate::engagement::GestesDeLaCarte::de(mois, &l.engagement, v.valide.is_some(), l.modifiee),
             },
             copier: action(
                 Route::CopierEngagement,
@@ -1969,7 +1972,8 @@ impl<'a> Moteur<'a> {
                 etats,
                 a_completer: None,
             };
-            out.push(Ligne::de(vue, mois, None, id, signee)?);
+            let modifiee = v.versement.brouillon.as_ref().is_some_and(|b| b.mois == mois);
+            out.push(Ligne::de(vue, mois, None, id, signee, modifiee)?);
         }
         Ok(out)
     }
@@ -2001,7 +2005,7 @@ impl<'a> Moteur<'a> {
         for (j, (e, id)) in etats_eng.iter().zip(&ids).enumerate() {
             if let Some(Some(manque)) = s.manques.get(j) {
                 let vue = self.ligne_a_completer(mois, e.objet(), &manque.phrase)?;
-                out.push(Ligne::de(vue, le_mois, None, id.clone(), signee)?);
+                out.push(Ligne::de(vue, le_mois, None, id.clone(), signee, false)?);
                 continue;
             }
             // Un engagement ecrit qui ne manque de rien a sa paie dans la saisie du mois (`saisie_chargee`, les memes
@@ -2153,7 +2157,8 @@ impl<'a> Moteur<'a> {
                 Some(v) => engagement::versions::frise(self.ctx, self.compagnie, v, &departs, le_mois)?,
                 None => None,
             };
-            out.push(Ligne::de(vue, le_mois, frise, id.clone(), signee)?);
+            let modifiee = e.objet().brut.brouillon.as_ref().is_some_and(|b| b.mois == le_mois);
+            out.push(Ligne::de(vue, le_mois, frise, id.clone(), signee, modifiee)?);
         }
         Ok(out)
     }
