@@ -73,7 +73,10 @@ let DOSSIER = null;
 async function dessinerDossier() {
   const cible = document.getElementById("dossier-formulaire");
   if (!cible) return;
-  try { DOSSIER = await api("dossier-formes"); }
+  // VENU D'UNE FICHE SALARIÉ (« Exporter ses documents ») : la route rend ce salarié coché, et le dossier s'ouvre.
+  const venu = DOSSIER_PRECHOIX;
+  DOSSIER_PRECHOIX = null;
+  try { DOSSIER = await api("dossier-formes", venu ? { salarie: venu } : {}); }
   catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   const f = DOSSIER;
   // Les cases de tous les gestes, chacune une fois, dans l'ordre où ils les nomment.
@@ -86,9 +89,6 @@ async function dessinerDossier() {
     valeurs[c.nom] = g.valeurs[c.nom];
     if (g.choix[c.nom]) choix[c.nom] = g.choix[c.nom];
   }
-  // VENU D'UNE FICHE SALARIÉ (« Exporter ses documents ») : ce salarié, coché.
-  const venu = DOSSIER_PRECHOIX && (choix.salaries || []).some((s) => s.code === DOSSIER_PRECHOIX);
-  if (venu) valeurs.salaries = [DOSSIER_PRECHOIX];
   cible.innerHTML = `
     ${f.ecran.dit.map((p) => `<p class="note">${echapper(p)}</p>`).join("")}
     <div id="d-cases">${casesDesChamps(champs, valeurs, choix)}</div>
@@ -105,7 +105,6 @@ async function dessinerDossier() {
     document.getElementById("carte-dossier").open = true;
     cible.scrollIntoView({ behavior: "smooth", block: "start" });
   }
-  DOSSIER_PRECHOIX = null;
   document.getElementById("d-ouvrir").onclick = async () => {
     await ouvrirEtDire(DOSSIER.dossier);
   };

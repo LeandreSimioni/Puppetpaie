@@ -52,7 +52,10 @@ const ECRAN: Ecran = Ecran::Dessine(Place::Exports);
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
-    lecture(Route::DossierFormes, "Dire ce que peut porter le dossier d'un salarié : catégories, périodes.", "gestes (l'aperçu, l'écrire, et l'envoyer quand une boîte est posée, avec la demande du mot de passe : leurs cases, montrant la dernière année et offrant les salariés et les périodes), ecran (ce que les cases veulent dire, dit ; le bouton du dossier, dossier_dit), le dossier où il s'écrit"),
+    Fiche {
+        charge: &ChargeDossierFormes::CHARGE,
+        ..lecture(Route::DossierFormes, "Dire ce que peut porter le dossier d'un salarié : catégories, périodes.", "gestes (l'aperçu, l'écrire, et l'envoyer quand une boîte est posée, avec la demande du mot de passe : leurs cases, montrant la dernière année, le salarié dit coché, et offrant les salariés et les périodes), ecran (ce que les cases veulent dire, dit ; le bouton du dossier, dossier_dit), le dossier où il s'écrit")
+    },
     lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte : mois, années, états, formats, logiciel comptable.", "familles (chacune ses états : leurs questions, les périodes, formats et regroupements offerts et proposés, ce que dit le regroupement), logiciel retenu, ecran (les mots des cases et des boutons ; vide : rien à exporter)"),
     Fiche {
         route: Route::RetenirLogiciel,
@@ -143,8 +146,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     match porte.route {
         Route::DossierFormes => {
-            let SansCharge {} = charge.lire()?;
-            en_json(dossier_formes(ctx)?)
+            let c: ChargeDossierFormes = charge.lire()?;
+            en_json(dossier_formes(ctx, c.salarie)?)
         }
         Route::ExportsPeriodes => {
             let SansCharge {} = charge.lire()?;
@@ -231,11 +234,22 @@ struct CeQueLeGesteFixe {
     apercu: Option<bool>,
 }
 
-/// Ce que les cases du dossier montrent d'abord : la derniere annee qu'il y a matiere a exporter.
+/// Ce que les cases du dossier montrent d'abord : la derniere annee qu'il y a matiere a exporter ; le salarie dont on
+/// vient (« Exporter ses documents » de sa fiche), coche.
 #[derive(Debug, Clone, Serialize)]
 struct ValeursDuDossier {
     #[serde(skip_serializing_if = "Option::is_none")]
     periode: Option<socle::mois::PeriodeDemandee>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    salaries: Option<Vec<droit::contexte::IdSalarie>>,
+}
+
+charge! {
+    /// La charge de `dossier-formes` : le salarie dont on vient, que ses cases cochent (absent : aucun).
+    #[derive(Debug)]
+    pub(crate) struct ChargeDossierFormes {
+        salarie: Option<droit::contexte::IdSalarie> = dit("Salarié", "la clé de sa fiche, cochée"),
+    }
 }
 
 /// Ce qu'offrent les cases du dossier : les salaries, ceux en activite d'abord, puis les archives (ainsi dits) ; les
@@ -308,16 +322,20 @@ fn salaries_offerts(ctx: &Contexte) -> Vec<crate::ouverture::Choix> {
 }
 
 /// `dossier-formes` : les gestes du dossier d'un salarie -- l'apercu et l'ecrire, et, une boite posee, l'envoyer --,
-/// leurs cases montrant la derniere annee et offrant les salaries.
-fn dossier_formes(ctx: &Contexte) -> R<FormesDuDossier> {
+/// leurs cases montrant la derniere annee et `salarie` coche (celui dont la fiche mene ici), et offrant les salaries.
+fn dossier_formes(ctx: &Contexte, salarie: Option<droit::contexte::IdSalarie>) -> R<FormesDuDossier> {
     let salaries = salaries_offerts(ctx);
+    // Le salarie dit est l'un de ceux qu'offrent les cases.
+    if let Some(s) = salarie.as_ref().filter(|s| !ctx.salaries.contains_key(*s)) {
+        return Err(socle::refus!("Aucune fiche de salarié « {} ». Rien n'est coché.", s.as_str()));
+    }
     // `periodes_exportables` : les mois, puis (sans rien en dire) le logiciel du comptable.
     let mois = mois_disponibles(ctx)?;
     let annees = annees_de(&mois);
     etat_logiciel(ctx)?;
     let boite_liee = crate::ouverture::boite_liee(ctx)?;
     let n = salaries.len();
-    let valeurs = ValeursDuDossier { periode: annees.first().map(|a| socle::mois::PeriodeDemandee::Annee(*a)) };
+    let valeurs = ValeursDuDossier { periode: annees.first().map(|a| socle::mois::PeriodeDemandee::Annee(*a)), salaries: salarie.map(|s| vec![s]) };
     let choix = ChoixDuDossier { salaries, periode: periodes_offertes(&mois, documents::plan_comptable::PeriodeDExport::TOUTES)? };
     let ecrire = vec![
         cle!(DemandeDeDossier, salaries),
