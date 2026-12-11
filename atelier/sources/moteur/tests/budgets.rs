@@ -143,6 +143,29 @@ fn taper_dans_une_case_d_une_carte() {
     au_plus("taper dans une case d'une carte", &c, &[(Compteur::PaiesValideesRelues, 9), (Compteur::CataloguesDesRubriques, 5)]);
 }
 
+/// TAPER DANS UNE CARTE VALIDEE EN MODIFICATION : l'engagement valide de Solene Marchetot du 07/04 a deja son brouillon ;
+/// une deuxieme touche, puis le mois qu'on rouvre, ne calculent que sa paie : les autres cartes la comptent validee,
+/// leurs affiches n'ont pas change.
+#[test]
+fn taper_dans_une_carte_validee_en_modification() {
+    let racine = copie("modifiee");
+    ouvrir(&racine, "2026-04");
+    let carte = json!({"ecrite": {"salarie": "MARCHETOT", "debut": "2026-04-07", "rang": 0}});
+    jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-04", "carte": carte, "changements": [{"case": "spectacle", "valeur": "objet-256Z00931108"}]}));
+    let lieu = "Salle des Fêtes, 42300 Roanne";
+    let dates = json!(["2026-04-07", "2026-04-08"]);
+    let lignes = json!([
+        {"rubrique": "cachet", "quantite": {"cachets": 3}, "taux": 140, "lieu": lieu, "dates": dates, "planning": []},
+        {"rubrique": "repas", "quantite": {"unites": 2}, "taux": null, "lieu": lieu, "dates": dates, "planning": []},
+        {"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": null, "lieu": lieu, "dates": dates, "planning": []}
+    ]);
+    let (_, c) = jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-04", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}));
+    exactement("taper dans une carte validee en modification", &c, &[(Compteur::PaiesCalculees, 1), (Compteur::FichiersOuvertsPendantUnCalcul, 0)]);
+    au_plus("taper dans une carte validee en modification", &c, &[(Compteur::PaiesValideesRelues, 9), (Compteur::CataloguesDesRubriques, 5)]);
+    let o = ouvrir(&racine, "2026-04");
+    au_plus("rouvrir un mois ou une carte validee est en modification", &o, &[(Compteur::PaiesCalculees, 1), (Compteur::PaiesValideesRelues, 9)]);
+}
+
 /// OUVRIR UN MOIS OU RIEN N'A CHANGE, une deuxieme fois dans le meme processus : rien ne se calcule. La premiere fois, il
 /// relit au plus son budget de paies validees.
 #[test]
