@@ -1416,7 +1416,7 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
     };
     let dernier = droit::pas::recus(ctx, &c.salarie)?.pop();
     let taux = EtapeDuTaux {
-        titre: format!("Taux de PAS de {}", nom),
+        titre: "Taux de PAS".into(),
         jour: match &dernier {
             Some(t) => format!("reçu le {}", t.mis_a_disposition.jour_de_paris().jj_mm()),
             None => "pas encore reçu".into(),
