@@ -875,6 +875,27 @@ const GESTE_CASC: &str = "envoyer à Audiens et au CASC-SVP les deux courriels d
 /// Le geste de `dossier-envoyer`, tel que la demande du mot de passe le dit.
 const GESTE_DOSSIER: &str = "envoyer par courriel à chaque salarié choisi son dossier";
 
+const RENVOYER_AU_SALARIE: Affiche = Affiche::new("Renvoyer au salarié");
+
+/// Le renvoi des contrats signes d'un salarie : `dossier-envoyer`, sa charge entiere, le mot de passe demande.
+pub(crate) type GesteDuRenvoi = GesteDeRoute<ChargeDossierEnvoyer, crate::SansCharge, crate::SansCharge>;
+
+/// La demande du mot de passe avant d'envoyer un dossier (`dossier-envoyer`).
+pub(crate) fn demande_du_dossier(ctx: &Contexte) -> R<compagnie::demande::DemandeDuMotDePasse> {
+    crate::coffre::demande(&ctx.racine, GESTE_DOSSIER)
+}
+
+/// LES CONTRATS SIGNES DE `salarie` SUR LE MOIS `mois`, RENVOYES PAR COURRIEL (le courriel perdu, efface) : son dossier
+/// de ce mois, rien que les contrats signes, par `dossier-envoyer`.
+pub(crate) fn renvoyer_les_contrats_signes(salarie: droit::contexte::IdSalarie, mois: socle::mois::Mois, demande: compagnie::demande::DemandeDuMotDePasse) -> GesteDuRenvoi {
+    let charge = ChargeDossierEnvoyer {
+        salaries: Some(vec![salarie]),
+        periode: socle::mois::PeriodeDemandee::Mois(mois),
+        categories: Some(vec![documents::CategorieDeDocument::ContratsSignes]),
+    };
+    GesteDuRenvoi::avec_cases(Route::DossierEnvoyer, charge, RENVOYER_AU_SALARIE, Vec::new(), crate::SansCharge {}, crate::SansCharge {}).exigeant(Some(demande))
+}
+
 /// Le verbe unique, `exporter <etat>` : l'etat demande, tel que l'ecran le montre.
 fn exporter(ctx: &Contexte, c: &ChargeExporter) -> R<EtatExporte> {
     let nom = |f: &Option<std::path::PathBuf>| -> R<Option<String>> { f.as_deref().map(|p| NomDeFichier::du(p).map(String::from)).transpose() };
@@ -1016,8 +1037,8 @@ charge! {
     motdepasse = crate::declaration::dit("Mot de passe du logiciel", "le mot de passe du logiciel ; sans lui, le moteur le demande à un humain");
     /// La charge de `dossier-envoyer` : les salaries (aucun : chacun), la periode, ce que le dossier porte (tout sinon).
     /// L'envoi refait le dossier de chacun : ni apercu, ni dossier d'ensemble.
-    #[derive(Debug)]
-    struct ChargeDossierEnvoyer {
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeDossierEnvoyer {
         salaries: Option<Vec<droit::contexte::IdSalarie>> = dit("Salariés", "les clés de leurs fiches"),
         periode: socle::mois::PeriodeDemandee = PERIODE,
         categories: Option<Vec<documents::CategorieDeDocument>> = dit("Ce que le dossier porte", "ce que le dossier porte ; tout sinon").avancee(),

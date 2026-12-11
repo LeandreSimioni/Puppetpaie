@@ -556,9 +556,10 @@ async function boiteSignature(charge, fait) {
             ${[lien(c.voir, "s-avenant"), lien(c.voir_parti, "s-voir"), lien(c.avenant_a_faire, "s-faire"), lien(c.pieces, "s-pieces")].filter(Boolean).join(" · ")}
             ${c.question ? `<div class="encart s-question" data-i="${i}"><b>${echapper(c.question.question)}</b>
               <div class="actions">${boutonsDesGestes(c.question.gestes)}</div></div>` : ""}</span>
-          ${c.recu || c.relancer ? `<span class="gestes-contrat">
+          ${c.recu || c.relancer || c.renvoyer ? `<span class="gestes-contrat">
             ${c.recu ? `<button class="primaire petit s-recu" data-i="${i}">${echapper(c.recu.libelle)}</button>` : ""}
             ${c.relancer ? `<button class="secondaire petit s-relancer" data-i="${i}">${echapper(c.relancer.bouton)}</button>` : ""}
+            ${c.renvoyer ? `<span class="s-renvoyer" data-i="${i}">${boutonsDesGestes([c.renvoyer])}</span>` : ""}
           </span>` : ""}
         </${cochable ? "label" : "div"}>`;
       }).join("")}
@@ -661,6 +662,16 @@ async function boiteSignature(charge, fait) {
       boiteSignature({ mois });
     } catch (e) { rendre(); dire(e, "erreur"); }
   };
+  // LE CONTRAT SIGNÉ RENVOYÉ AU SALARIÉ (`renvoyer`) : un geste de la route, son mot de passe compris ; la phrase dit
+  // ce qui est parti.
+  document.querySelectorAll(".s-renvoyer").forEach((el) => {
+    const c = contrats[+el.dataset.i];
+    el.onclick = (ev) => ev.preventDefault();   // dans un <label> : ne pas cocher la case
+    brancherLesGestes(el, [c.renvoyer], { titre: c.nom }, (r) => {
+      if (partiEnFond(r)) return;
+      dire(r.phrase, "envoye");
+    });
+  });
   // RELANCER, ou envoyer par courriel ce qui n'est parti qu'imprimé (`relancer`) : le mot de passe, puis l'envoi.
   document.querySelectorAll(".s-relancer").forEach((b) => {
     b.onclick = async (ev) => {
