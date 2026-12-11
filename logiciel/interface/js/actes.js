@@ -39,6 +39,7 @@ function ouvrirGeste(action, mois, sur) {
     case "signature-apercu":
       return VUES_DU_GESTE[action.vue](action);
     case "envoi-apercu": return boiteEnvoi(m);
+    case "dsn-partie": return boiteDsnPartie(action);
     case "historique-mois": return ouvrirMoisHistorique(m);
     // Une pièce partie dont le fichier manque : la route la refait et rend son chemin, qui s'ouvre.
     case "piece-partie": return api(action.route, c).then((r) => ouvrirEtDire(r.chemin), (e) => dire(e, "erreur"));

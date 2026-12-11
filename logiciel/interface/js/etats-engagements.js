@@ -241,31 +241,62 @@ async function boiteDpaePartie(g) {
   try {
     a = await api(g.route, g.charge);
   } catch (e) { dire(e, "erreur"); return; }
-  const gestes = [];
-  const bouton = (x) => { gestes.push(x); return `<button class="secondaire petit" data-v="${gestes.length - 1}">${echapper(x.libelle)}</button>`; };
+  const t = a.taux;
   ouvrirBoite(`
     <h3>${echapper(a.titre)}</h3>
+    ${moisEnGros(a.retour.charge.mois)}
+    ${friseDesDepots(a, `
+      <li>
+        <b>${echapper(t.titre)}</b> <span class="discret">— ${echapper(t.jour)}</span>
+        ${t.pastille ? `<div class="frise-papier">${pastilleDeLEtat(t.pastille)}</div>` : ""}
+        <div class="frise-gestes" id="dp-gestes">${boutonsDesGestes(t.gestes)}</div>
+      </li>`)}
+    <div class="actions">
+      <button class="secondaire" id="dp-retour">${echapper(a.retour.libelle)}</button>
+    </div>`);
+  document.getElementById("dp-retour").onclick = () => boiteDpae(a.retour.charge.mois);
+  brancherLesGestes(document.getElementById("dp-gestes"), t.gestes, { pardessus: true }, (r) => dire(r.phrase, "envoye"));
+  brancherLaFrise(a);
+}
+
+/** LES DSN PARTIES D'UN MOIS (`dsn-partie`) : son échéance, le jour où elle se dépose si ce n'est pas encore le cas,
+ *  et chacun de ses dépôts en frise. */
+async function boiteDsnPartie(g) {
+  let a;
+  try {
+    a = await api(g.route, g.charge);
+  } catch (e) { dire(e, "erreur"); return; }
+  ouvrirBoite(`
+    <h3>${echapper(a.titre)}</h3>
+    <p>${echapper(a.echeance)}${a.a_partir_du ? ` ${echapper(a.a_partir_du)}` : ""}</p>
+    ${friseDesDepots(a)}`);
+  brancherLaFrise(a);
+}
+
+/** La frise des dépôts que rend une route (`depots`, `depots_dit`) : chacun, sa pastille et celles de ses retours, le
+ *  bouton de son fichier et de la pièce de chaque retour ; `fin` : une étape de plus, en dernier. */
+function friseDesDepots(a, fin = "") {
+  let v = 0;
+  const bouton = (x) => `<button class="secondaire petit" data-v="${v++}">${echapper(x.libelle)}</button>`;
+  return `
     ${a.depots_dit ? `<p class="discret">${echapper(a.depots_dit)}</p>` : ""}
     <ol class="frise">${a.depots.map((d) => `
       <li>
         <b>${echapper(d.titre)}</b> <span class="discret">— ${echapper(d.jour)}</span>
-        <div class="frise-papier">${pastilleDeLEtat(d.pastille)} <span class="discret">${echapper(d.resume)}</span>
-          ${d.fichier ? `<div class="frise-gestes">${bouton(d.fichier)}</div>` : ""}</div>
-        ${d.retours.map((r) => `
-          <div class="frise-papier">${pastilleDeLEtat(r.pastille)} ${echapper(r.titre)}
-            ${r.piece ? `<div class="frise-gestes"><button class="secondaire petit" data-piece="${echapper(r.piece)}">Ouvrir la pièce</button></div>` : ""}
-          </div>`).join("")}
-      </li>`).join("")}
-    </ol>
-    <div class="actions" id="dp-gestes">
-      <button class="secondaire" id="dp-retour">${echapper(a.retour.libelle)}</button>
-      ${boutonsDesGestes(a.gestes)}
-    </div>`);
-  document.getElementById("dp-retour").onclick = () => boiteDpae(a.retour.charge.mois);
-  brancherLesGestes(document.getElementById("dp-gestes"), a.gestes, { pardessus: true }, (r) => dire(r.phrase, "envoye"));
+        <div class="frise-papier">${pastilleDeLEtat(d.pastille)}
+          ${d.retours.map((r) => `${pastilleDeLEtat(r.pastille)} <span class="discret">${echapper(r.titre)}</span>`).join(" ")}</div>
+        <div class="frise-gestes">${d.fichier ? bouton(d.fichier) : ""}
+          ${d.retours.filter((r) => r.piece).map((r) => `<button class="secondaire petit" data-piece="${echapper(r.piece)}">Voir : ${echapper(r.titre)}</button>`).join("")}</div>
+      </li>`).join("")}${fin}
+    </ol>`;
+}
+
+/** Branche la frise de `friseDesDepots` : le fichier d'un dépôt, la pièce d'un retour. */
+function brancherLaFrise(a) {
+  const fichiers = a.depots.filter((d) => d.fichier).map((d) => d.fichier);
   document.querySelectorAll("#boite [data-piece]").forEach((b) => { b.onclick = () => ouvrirEtDire(b.dataset.piece); });
   document.querySelectorAll("#boite [data-v]").forEach((b) => {
-    const x = gestes[+b.dataset.v];
+    const x = fichiers[+b.dataset.v];
     b.onclick = async () => {
       const rendre = occupe(b, "…");
       try {
@@ -297,15 +328,15 @@ async function boiteDpae(mois) {
   ouvrirBoite(`
     <h3>${echapper(r.dpae_titre)}</h3>
     ${moisEnGros(mois)}
-    <p class="note">${echapper(r.dpae_notes[0])}</p>
+    <p class="note">${echapper(r.dpae_note)}</p>
     <div class="liste-choix">
       ${lignes.map((l, i) => {
         const e = l.etats.dpae;
         const c = l.dpae_choix;
         const etat = `<br>${pastilleDeLEtat({ couleur: c.couleur, mots: c.phrase })}`;
-        return `<label class="choix ${c.cochable ? "" : "grise"}">
-          <input type="checkbox" class="d-qui" data-i="${i}" ${c.cochee ? "checked" : ""}
-                 ${c.cochable ? "" : "disabled"}>
+        // Ce qui ne se coche pas n'a pas de case ; grisé, sauf ce qui est parti (il s'ouvre).
+        return `<label class="choix ${c.cochable || c.parti ? "" : "grise"}">
+          ${c.cochable ? `<input type="checkbox" class="d-qui" data-i="${i}" ${c.cochee ? "checked" : ""}>` : ""}
           <span><b>${echapper(l.nom)}</b> — ${echapper(l.embauche_dit)}${l.numero_dit
               ? ` <span class="discret">(${echapper(l.numero_dit)})</span>` : ""}
             ${etat}
@@ -313,7 +344,7 @@ async function boiteDpae(mois) {
             ${e.date_changee ? `<br><span class="note">${echapper(e.date_changee.phrase)}</span>` : ""}</span></label>`;
       }).join("")}
     </div>
-    <p class="note">${echapper(r.dpae_notes[1])}</p>
+    ${r.dpae_heure ? `<p class="note">${echapper(r.dpae_heure)}</p>` : ""}
     <div class="actions">
       <button class="secondaire" onclick="fermerBoite()">Fermer</button>
       ${g ? `<button class="primaire" id="d-ecrire">${echapper(g.libelle)}</button>` : ""}

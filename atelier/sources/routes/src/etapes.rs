@@ -473,8 +473,8 @@ struct MoisAOuvrir {
 }
 
 /// `etat-par-engagement` : la phrase du mois, celle de chaque engagement (ses carres et sa frise), les lignes que la page
-/// lit, et les engagements non actifs du mois. LA BOITE DES DPAE : son titre, ses deux notes (`dpae_notes` : ce qui est
-/// coche d'avance ; l'heure, et le test avant le reel), le geste qui envoie les embauches cochees (`dpae_envoyer` :
+/// lit, et les engagements non actifs du mois. LA BOITE DES DPAE : son titre, sa note (`dpae_note` : ce qui est coche
+/// d'avance, ou que tout est declare), l'heure et le test avant le reel quand quelque chose se coche (`dpae_heure`), le geste qui envoie les embauches cochees (`dpae_envoyer` :
 /// l'apercu du depot, dont le test part tout de suite ; sa case `engagements` prend la `part` de chaque engagement coche),
 /// aucun quand rien ne se coche, et ce que son bouton dit quand rien n'est coche (`dpae_rien`).
 #[derive(Debug, Serialize)]
@@ -485,7 +485,9 @@ pub(crate) struct EtatParEngagement<'a> {
     engagements: Vec<LigneDePage<'a>>,
     non_actifs: &'a [NonActif],
     dpae_titre: &'static str,
-    dpae_notes: [String; 2],
+    dpae_note: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dpae_heure: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     dpae_envoyer: Option<Action>,
     dpae_rien: &'static str,
@@ -610,6 +612,11 @@ fn declarer_embauches(mois: Mois) -> Action {
 /// La boite des DPAE du mois, vue depuis une case qui n'a rien a declarer : ce qui est parti, et ce qui en est revenu.
 fn voir_les_dpae(mois: Mois) -> Action {
     vers(VueDuGeste::EmbauchesAChoisir, Designation::du_mois(Quoi::Dpae, mois), Some(Route::Deposer), "Voir les DPAE…".into())
+}
+
+/// Ce qui est parti pour la DSN du mois, et ce qui en est revenu.
+fn voir_les_dsn(mois: Mois) -> Action {
+    action(Route::DsnPartie, ChargeMois { mois }, None, "Voir les DSN…".into())
 }
 
 /// La DSN du mois a ecrire, ou a reecrire : l'apercu du depot (qui l'ecrit), puis le depot, dont le test part des
@@ -2784,10 +2791,13 @@ impl<'a> Moteur<'a> {
             if !a_declarer && !compagnie::etat_dsn::due(self.ctx, le_mois, nic)? {
                 return Ok(Groupe::fait());
             }
-            // Avant son premier jour de depot, la case reste a deposer : c'est le depot qui dit le jour
-            // (`gestes::depart::fabriquer_dsn`).
-            let (a, refus) = self.action_de_depot(le_mois, DSN, nic, Some(deposer_dsn(le_mois, nic, "Déposer la DSN…".into())))?;
             let etat = if a_declarer { "à déposer" } else { "à déposer, sans salarié" };
+            // Avant son premier jour de depot (`gestes::depart::pas_avant`), la case reste a deposer, et ouvre ce qui
+            // est parti pour le mois : la boite dit le jour ou elle commence a se deposer.
+            if echeance.premier_depot()? > self.ctx.aujourdhui {
+                return Ok(Groupe::de(EtatCase::AFaire, None, String::new(), etat.into(), Some(au_depot), Some(voir_les_dsn(le_mois))));
+            }
+            let (a, refus) = self.action_de_depot(le_mois, DSN, nic, Some(deposer_dsn(le_mois, nic, "Déposer la DSN…".into())))?;
             let quoi = avec_refus(etat, refus);
             return Ok(Groupe::de(EtatCase::AFaire, None, String::new(), quoi, Some(au_depot), a));
         }
@@ -2821,7 +2831,8 @@ impl<'a> Moteur<'a> {
                 Some(a),
             ));
         }
-        Ok(Groupe::fait())
+        // Partie et a jour, la case ouvre ce qui est parti, et ce qui en est revenu.
+        Ok(Groupe { action: Some(voir_les_dsn(le_mois)), ..Groupe::fait() })
     }
 
     /// LA DSN DE `mois` A-T-ELLE QUELQUE CHOSE A DECLARER pour l'etablissement `nic` (`Null` : le seul) ? Elle est a
@@ -3270,9 +3281,9 @@ fn choix_dpae(p: &Vue, mois: Mois) -> R<Choix> {
             Some(declarations::dpae::EtatDeLaDpae::Enregistree { dossier }) => format!(" (dossier {})", dossier),
             Some(declarations::dpae::EtatDeLaDpae::Refusee { .. }) | None => String::new(),
         };
-        return choix(true, false, EtatCase::Fait, format!("déclarée {} — passée{}", le, dossier));
+        return choix(false, false, EtatCase::Fait, format!("déclarée {}{}", le, dossier));
     }
-    choix(true, false, EtatCase::EnAttente, format!("déclarée {} — retour pas encore arrivé : on attend, on ne renvoie pas", le))
+    choix(false, false, EtatCase::EnAttente, format!("déclarée {} — retour pas encore arrivé : on attend, on ne renvoie pas", le))
 }
 
 /// Les motifs d'un refus de DPAE, lus des anomalies du retour : « E99 : anomalie fictive », ou « motif non lu ».
@@ -3525,7 +3536,11 @@ impl LesDeuxEtats {
             engagements,
             non_actifs: &self.non_actifs,
             dpae_titre: "Déclarer les embauches",
-            dpae_notes: [note, crate::ouverture::aide("dpae_heure")?.to_string()],
+            dpae_note: note,
+            dpae_heure: match dpae_envoyer {
+                Some(_) => Some(crate::ouverture::aide("dpae_heure")?.to_string()),
+                None => None,
+            },
             dpae_envoyer,
             dpae_rien: "Rien de coché",
         })
