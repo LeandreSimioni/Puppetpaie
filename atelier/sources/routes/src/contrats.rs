@@ -69,7 +69,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Relever la boîte liée, puis montrer les contrats du mois et leur signature.",
         charge: &ChargeApercuSignature::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "titre, titre_en_attente ; les départs ouverts, gestes, chacun un geste (route, charge, libellé, rang, les cases contrats et avenants : la part de chaque contrat coché, et valeurs, ce qui part si l'on n'en décoche aucun : tous ceux à envoyer, ou ceux des salariés de la charge ; demande du mot de passe), le principal par son rang (envoyer à la signature quand la boîte et la signature de l'employeur sont posées, imprimer sinon), aucun sans contrat à envoyer ; a_envoyer (ceux qui se cochent) et en_attente (ceux qui attendent leur signature ; un papier parti pas signé et à refaire est dans les deux) : son état, part (ce qu'il ajoute à la charge d'un départ, coché), coche (coché à l'ouverture), question (à envoyer, un papier imprimé qui se refait : la question, s'il a été signé, et ses deux gestes, oui par contrat-recu, non par le départ de ce seul papier ; il ne se coche pas et n'ouvre pas les départs), voir (à envoyer : le geste papier-apercu, route, charge et libellé, qui rend le PDF de son avenant, quand il part en avenant, sinon du contrat, tel qu'il partirait), voir_parti (en attente : le papier parti, piece-partie), courriel (à envoyer, la boîte posée et le courriel du salarié manquant : le geste poser-courriel, sa charge et sa case email), et ses gestes recu et relancer, route, libellé, charge et demande du mot de passe ; boite_liee, demande (du mot de passe, avant l'envoi), signature (l'encart de la signature d'un clic, ou, sans signature de l'employeur posée, pourquoi rien ne part et où la poser ; relancer est alors absent), signature_en_attente (l'encart de la boîte des contrats en attente, seulement quand relancer y manque faute de signature de l'employeur), rien_a_envoyer, rien_en_attente ; releve (la boîte liée : le relevé fait à l'ouverture, attendues, recues, incidents (la boîte, le transport, un contrat dont ce qui attend ne se lit pas), resume ; les signatures arrivées sont dans l'état des contrats, leur phrase en tête des phrases, les incidents dans avertissements) ; n_attend_plus (un avenant parti qui n'est plus à signer, l'engagement revenu à ce qui est signé : une phrase chacun)",
+        rend: "titre ; les départs ouverts, gestes, chacun un geste (route, charge, libellé, rang, les cases contrats et avenants : la part de chaque contrat coché, et valeurs, ce qui part si l'on n'en décoche aucun : tous ceux à envoyer, ou ceux des salariés de la charge ; demande du mot de passe), le principal par son rang (envoyer à la signature quand la boîte et la signature de l'employeur sont posées, imprimer sinon), aucun sans contrat à envoyer ; contrats (tous ceux du mois qui se font signer ici, une seule liste ; ceux qui portent une part se cochent) : son état (pastille : à refaire, en attente de sa signature, ou signé et son jour), part (ce qu'il ajoute à la charge d'un départ, coché), coche (coché à l'ouverture), question (à envoyer, un papier imprimé qui se refait : la question, s'il a été signé, et ses deux gestes, oui par contrat-recu, non par le départ de ce seul papier ; il ne se coche pas et n'ouvre pas les départs), voir (à envoyer : le geste papier-apercu, route, charge et libellé, qui rend le PDF de son avenant, quand il part en avenant, sinon du contrat, tel qu'il partirait), voir_parti (parti : le dernier papier parti, piece-partie), pieces (parti : ce qui est parti pour lui, pieces-parties), avenant_a_faire (revenu signé, rien n'attend : avenant-apercu), courriel (à envoyer, la boîte posée et le courriel du salarié manquant : le geste poser-courriel, sa charge et sa case email), et ses gestes recu et relancer, route, libellé, charge et demande du mot de passe ; boite_liee, demande (du mot de passe, avant l'envoi), signature (l'encart de la signature d'un clic, ou, sans signature de l'employeur posée, pourquoi rien ne part et où la poser ; relancer est alors absent), rien_a_envoyer ; releve (la boîte liée : le relevé fait à l'ouverture, attendues, recues, incidents (la boîte, le transport, un contrat dont ce qui attend ne se lit pas), resume ; les signatures arrivées sont dans l'état des contrats, leur phrase en tête des phrases, les incidents dans avertissements) ; n_attend_plus (un avenant parti qui n'est plus à signer, l'engagement revenu à ce qui est signé : une phrase chacun)",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -114,7 +114,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lister ce qui est parti pour un contrat : DPAE, contrat envoyé, signé, preuve.",
         charge: &ChargePieces::CHARGE,
         exemple: r#"{"salarie":"FULLER","numero":"FU1.26.01"}"#,
-        rend: "phrase (chaque pièce partie et son jour), dpae, contrat : les fichiers partis, lus au journal",
+        rend: "phrase (chaque pièce partie et son jour), titre, dpae, contrat : les fichiers partis, lus au journal",
         refus: &[MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -462,8 +462,8 @@ impl ChargeAvenant {
 
 charge! {
     /// La charge de `pieces-parties` : le numero du contrat, et son salarie (le numero suffit).
-    #[derive(Debug)]
-    struct ChargePieces {
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargePieces {
         numero: Option<NumeroContrat> = dit("Numéro du contrat", "le numéro du contrat, tel que signature-apercu ou etat-par-engagement le rend"),
         salarie: Option<IdSalarie> = dit("Salarié", "la clé de la fiche du salarié ; le numéro suffit").avancee(),
     }
@@ -602,11 +602,11 @@ pub(crate) struct ContratASigner {
     /// L'avenant qui attend, un courriel l'a deja demande : le redemander est un rappel.
     #[serde(skip)]
     pub(crate) avenant_par_courriel: bool,
-    /// Dans la liste `a_envoyer` de la reponse : il ne se rend pas en plus.
+    /// A envoyer (jamais parti, ou un papier a refaire) : sa part le dit a l'ecran, et sa case se coche.
     #[serde(skip)]
     pub(crate) a_envoyer: bool,
     pub(crate) en_avenant: bool,
-    /// Dans la liste `en_attente` de la reponse : il ne se rend pas en plus.
+    /// Parti et pas revenu signe : sa pastille le dit a l'ecran.
     #[serde(skip)]
     pub(crate) en_attente: bool,
     recu: Option<GesteRecu>,
@@ -636,9 +636,15 @@ pub(crate) struct ContratASigner {
     /// A envoyer : son avenant, quand il part en avenant, sinon le contrat, tel qu'il partirait (`papier-apercu`).
     #[serde(skip_serializing_if = "Option::is_none")]
     voir: Option<GesteDuVoir>,
-    /// Le papier qui attend sa signature, tel qu'il est parti (`piece-partie`).
+    /// Le dernier papier parti, tel qu'il est parti (`piece-partie`) : l'avenant qui attend, sinon le contrat.
     #[serde(skip_serializing_if = "Option::is_none")]
     voir_parti: Option<crate::etapes::Action>,
+    /// Ce qui est parti pour ce contrat (`pieces-parties`) : la DPAE, le contrat envoye, signe, la preuve.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pieces: Option<crate::etapes::Action>,
+    /// Le contrat revenu signe, qui ne se refait pas : son avenant (`avenant-apercu`), ce qu'il changerait.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    avenant_a_faire: Option<crate::etapes::Action>,
     /// Le geste qui pose le courriel de son salarie : a envoyer, la boite posee, et le courriel manque.
     #[serde(skip_serializing_if = "Option::is_none")]
     courriel: Option<GesteDuCourriel>,
@@ -649,20 +655,15 @@ pub(crate) struct ContratASigner {
 #[derive(Debug, Serialize)]
 pub(crate) struct ApercuSignature {
     phrase: Phrase,
-    /// Le titre de la boite qui fait partir les contrats, et celui de la boite des contrats en attente.
+    /// Le titre de la boite des contrats du mois.
     titre: &'static str,
-    titre_en_attente: &'static str,
     /// Les departs ouverts : aucun tant qu'aucun contrat n'est a envoyer ; imprimer toujours, envoyer a la signature quand
     /// la boite est posee, et c'est alors lui le principal (son rang).
     gestes: Vec<GesteDesContrats>,
     mois: Mois,
-    /// Tous les contrats du mois, que le moteur lit (l'horloge) ; la reponse ne les rend que dans leur liste.
-    #[serde(skip)]
+    /// TOUS LES CONTRATS DU MOIS qui se font signer ici, une seule liste : chacun son etat (sa pastille) et ses gestes ;
+    /// celui qui est a envoyer porte sa part et se coche.
     pub(crate) contrats: Vec<ContratASigner>,
-    /// Ce que montre la boite qui fait partir les contrats : ceux a envoyer, chacun une case a cocher ; et celle des
-    /// contrats en attente : ceux qui attendent leur signature. Un contrat est dans l'une, l'autre, ou aucune.
-    a_envoyer: Vec<ContratASigner>,
-    en_attente: Vec<ContratASigner>,
     boite_liee: bool,
     /// La demande du mot de passe avant d'envoyer a la signature ce qui est coche.
     demande: compagnie::demande::DemandeDuMotDePasse,
@@ -671,20 +672,15 @@ pub(crate) struct ApercuSignature {
     /// celui qui dit pourquoi rien ne part se faire signer (`encart_sans_signature`).
     #[serde(skip_serializing_if = "Option::is_none")]
     signature: Option<Encart>,
-    /// L'encart de la boite des contrats en attente : present seulement quand un contrat parti n'y a pas « Relancer »
-    /// faute de signature de l'employeur posee (`encart_sans_signature`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    signature_en_attente: Option<Encart>,
+    /// Aucun contrat a faire partir : ce que la boite en dit.
     #[serde(skip_serializing_if = "Option::is_none")]
     rien_a_envoyer: Option<&'static str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    rien_en_attente: Option<&'static str>,
     phrases: Vec<String>,
     /// Le releve de la boite fait a l'ouverture de la route (`boite_ouverte`) : ce qu'il a trouve et ses incidents ; aucun
     /// sans boite liee, ni quand le moteur lit l'etat des contrats pour lui-meme (l'horloge, un geste).
     #[serde(skip_serializing_if = "Option::is_none")]
     releve: Option<envois::releve_signatures::ReleveDite>,
-    /// Ce que dit la boite des contrats en attente d'un avenant parti qui n'attend plus (`EtatDesPapiers::n_attend_plus`),
+    /// Ce que dit la boite d'un avenant parti qui n'attend plus (`EtatDesPapiers::n_attend_plus`),
     /// une phrase par avenant.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     n_attend_plus: Vec<String>,
@@ -815,6 +811,8 @@ struct PiecePartie {
 #[derive(Debug, Serialize)]
 struct PiecesParties {
     phrase: Phrase,
+    /// Le titre de la boite qui les montre.
+    titre: &'static str,
     dpae: Vec<PiecePartie>,
     contrat: Vec<PiecePartie>,
 }
@@ -1484,6 +1482,8 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             Some(Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{}{}", etat.pourquoi, quand)))
         } else if en_attente {
             Some(Pastille::de(socle::ecran::EtatDEcran::EnAttente, &attente))
+        } else if let Some(le) = etat.recu {
+            Some(Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("signé le {}", le.jour_de_paris().jj_mm_aaaa())))
         } else {
             None
         };
@@ -1529,13 +1529,20 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             }
             _ => None,
         };
-        // LE PAPIER QUI ATTEND, tel qu'il est parti : l'avenant, sinon le contrat (`piece-partie`).
+        // LE DERNIER PAPIER PARTI, tel qu'il est parti : l'avenant qui attend, sinon le contrat (`piece-partie`).
         let voir_parti = match attend.as_ref() {
-            Some(a) if a.avenant.is_some() => etat.avenant.as_ref().map(|a| (a.mois, a.fichier.clone(), "voir l'avenant")),
-            Some(_) => contrats_partis.get(&k).map(|c| (c.mois, c.fichier.clone(), "voir le contrat")),
-            None => None,
+            Some(a) if a.avenant.is_some() => etat.avenant.as_ref().map(|a| (a.mois, a.fichier.clone(), "Voir l'avenant parti")),
+            _ => contrats_partis.get(&k).map(|c| (c.mois, c.fichier.clone(), "Voir le contrat parti")),
         }
         .map(|(mois, fichier, libelle)| crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier }, None, libelle.into()));
+        // CE QUI EST PARTI POUR CE CONTRAT, pieces et jours (`pieces-parties`) : des qu'il est parti, sous son numero.
+        let pieces = numero.as_ref().filter(|_| parti.is_some()).map(|n| {
+            crate::etapes::action(Route::PiecesParties, ChargePieces { numero: Some(n.clone()), salarie: Some(p.salarie.id.clone()) }, None, "Pièces parties…".into())
+        });
+        // LE CONTRAT REVENU SIGNE, qui ne se refait pas et n'attend rien : son avenant se regarde, ce qu'il changerait.
+        let avenant_a_faire = (recu && !caduc && attend.is_none()).then(|| {
+            crate::etapes::action(Route::AvenantApercu, ChargeAvenant { salarie: p.salarie.id.clone(), debut, numero: numero.clone(), mois: Some(mois) }, Some(Route::DemanderSignature), "Avenant…".into())
+        });
         let destinataire = p.salarie.email.dite().cloned();
         // LE COURRIEL QUI MANQUE se pose ici, dans la fiche du salarie, la boite posee : sans lui, le contrat s'imprime.
         let courriel = (boite_liee && a_envoyer && destinataire.is_none()).then(|| {
@@ -1554,6 +1561,8 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             question,
             voir,
             voir_parti,
+            pieces,
+            avenant_a_faire,
             courriel,
             salarie: p.salarie.id.clone(),
             destinataire,
@@ -1612,8 +1621,6 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         }
     });
     let phrases: Vec<String> = phrases.into_iter().chain(signature.iter().filter(|_| !signee).map(Encart::en_ligne)).collect();
-    // « Relancer » ferme faute de signature : la meme condition que celle du geste de chaque contrat en attente.
-    let signature_en_attente = (boite_liee && !signee && contrats.iter().any(|c| c.en_attente && c.par.is_some())).then(encart_sans_signature);
     // Les departs ouverts : imprimer, et envoyer a la signature quand la boite est posee et la signature de l'employeur
     // aussi ; aucun sans contrat a envoyer.
     let demande = ChargeSignature::des_contrats(mois, Vec::new()).demande(ctx)?;
@@ -1643,15 +1650,10 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             n => socle::phrase!("Contrats à faire signer : {}.", n),
         },
         titre: "Faire signer les contrats",
-        titre_en_attente: "Les contrats en attente",
         gestes,
         mois,
         signature,
-        signature_en_attente,
         rien_a_envoyer: (!contrats.iter().any(|c| c.a_envoyer)).then_some("Aucun contrat à faire partir ce mois-ci."),
-        rien_en_attente: (!contrats.iter().any(|c| c.en_attente)).then_some("Aucun contrat n'attend sa signature."),
-        a_envoyer: contrats.iter().filter(|c| c.a_envoyer).cloned().collect(),
-        en_attente: contrats.iter().filter(|c| c.en_attente).cloned().collect(),
         contrats,
         boite_liee,
         demande,
@@ -2230,5 +2232,5 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
         .chain(contrat.iter().map(|p| format!("{} le {}", p.quoi[..1].to_lowercase() + &p.quoi[1..], p.quand_dit)))
         .collect();
     let phrase = if dites.is_empty() { socle::phrase!("Contrat {}{} : rien n'est parti.", numero, de) } else { socle::phrase!("Contrat {}{} : {}.", numero, de, dites.join(" ; ")) };
-    Ok(PiecesParties { phrase, dpae, contrat })
+    Ok(PiecesParties { phrase, titre: "Pièces parties", dpae, contrat })
 }

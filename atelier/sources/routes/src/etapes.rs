@@ -165,15 +165,14 @@ pub(crate) struct Action {
 }
 
 /// LA VUE QU'OUVRE UN GESTE DONT LA ROUTE EN A DEUX : l'apercu du depot (`depot-apercu`) se montre pour choisir les
-/// embauches dont la DPAE s'ecrit, ou pour deposer ce qu'il designe ; celui des contrats (`signature-apercu`), pour
-/// faire partir les contrats a envoyer, ou pour suivre ceux qui attendent leur signature. Chacune nomme sa route.
+/// embauches dont la DPAE s'ecrit, ou pour deposer ce qu'il designe ; celui des contrats (`signature-apercu`), la boite
+/// des contrats du mois. Chacune nomme sa route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub(crate) enum VueDuGeste {
     EmbauchesAChoisir,
     Depot,
     ContratsAEnvoyer,
-    ContratsEnAttente,
 }
 
 impl VueDuGeste {
@@ -181,7 +180,7 @@ impl VueDuGeste {
     fn route(self) -> Route {
         match self {
             VueDuGeste::EmbauchesAChoisir | VueDuGeste::Depot => Route::DepotApercu,
-            VueDuGeste::ContratsAEnvoyer | VueDuGeste::ContratsEnAttente => Route::SignatureApercu,
+            VueDuGeste::ContratsAEnvoyer => Route::SignatureApercu,
         }
     }
 }
@@ -223,6 +222,7 @@ pub(crate) enum ChargeDuGeste {
     Mois(ChargeMois),
     Recu(crate::contrats::ChargeRecu),
     Avenant(crate::contrats::ChargeAvenant),
+    Pieces(crate::contrats::ChargePieces),
     FinContrat(crate::imprevus::ChargeFinContratSignaler),
     Arret(crate::imprevus::ChargeArretSignaler),
     ObligationDArret(ChargeObligationDArret),
@@ -267,6 +267,7 @@ charge_du_geste! {
     ChargeMois => Mois,
     crate::contrats::ChargeRecu => Recu,
     crate::contrats::ChargeAvenant => Avenant,
+    crate::contrats::ChargePieces => Pieces,
     crate::imprevus::ChargeFinContratSignaler => FinContrat,
     crate::imprevus::ChargeArretSignaler => Arret,
     ChargeObligationDArret => ObligationDArret,
@@ -580,9 +581,9 @@ pub(crate) fn refaire_le_depot(d: Designation) -> Action {
 
 const REFAIRE_L_ENVOI: &str = "Refaire l'envoi…";
 
-/// Les contrats partis du mois, recus ou a relancer : l'apercu, puis noter chacun recu.
-fn contrats_en_attente(mois: Mois) -> Action {
-    vers(VueDuGeste::ContratsEnAttente, crate::contrats::ChargeApercuSignature { mois, salaries: None }, Some(Route::ContratRecu), "Reçus ou à relancer…".into())
+/// La boite des contrats du mois, vue depuis une case qui n'a rien a faire partir : ce qui est parti, recu ou a relancer.
+fn contrats_du_mois(mois: Mois, libelle: &str) -> Action {
+    vers(VueDuGeste::ContratsAEnvoyer, crate::contrats::ChargeApercuSignature { mois, salaries: None }, Some(Route::ContratRecu), libelle.into())
 }
 
 /// Les documents du mois : l'apercu, puis l'envoi.
@@ -2635,7 +2636,7 @@ impl<'a> Moteur<'a> {
                         format!("{}/{}", recus, partis.len()),
                         format!("reçu{}", plur(recus, "", "s")),
                         echeance_de(&contrats_attendus, false),
-                        Some(contrats_en_attente(le_mois)),
+                        Some(contrats_du_mois(le_mois, "Reçus ou à relancer…")),
                     )
                 }
                 // L'AVENANT A FAIRE a l'echeance que sa convention lui donne (3090, art. 7.1 ; 1285, V.3 : « au plus tard
@@ -2650,7 +2651,8 @@ impl<'a> Moteur<'a> {
                 PointContrat::ACompleter => a_completer(n),
                 PointContrat::AValider => a_valider(n),
                 PointContrat::RienASigner => rien_ici("rien à signer"),
-                PointContrat::Fait => Groupe::fait(),
+                // Fait, la boite des contrats du mois s'ouvre encore : ce qui est parti, signe, et ses gestes.
+                PointContrat::Fait => Groupe { action: Some(contrats_du_mois(le_mois, "Voir les contrats…")), ..Groupe::fait() },
             };
             contrats.push(g.sous(&noms));
         }

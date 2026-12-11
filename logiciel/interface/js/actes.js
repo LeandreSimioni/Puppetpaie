@@ -24,7 +24,6 @@ const VUES_DU_GESTE = {
   "embauches-a-choisir": (action) => boiteDpae(action.charge.mois),
   "depot": (action) => boiteDepot(action.charge, { testerDabord: !!action.tester }),
   "contrats-a-envoyer": (action) => boiteSignature(action.charge),
-  "contrats-en-attente": (action) => boiteContratsEnAttente(action.charge.mois),
 };
 
 /** Le geste d'un groupe ou d'un carré : la boîte de la route que le moteur nomme (`route`, avec sa `charge` ; `puis` :
@@ -73,7 +72,7 @@ function dessinerCase(et, k, g, colonnes, neuves, gestes) {
   const ech = g.echeance && g.echeance.court;
   const titre = [g.phrase || et.nom, et.phrase].filter(Boolean).join(" — ");
   let bouton = "";
-  if (!fini && g.action) {
+  if (g.action) {
     gestes.push(g.action);
     bouton = `data-geste="${gestes.length - 1}" tabindex="0" role="button"`;
   }
@@ -509,22 +508,24 @@ async function boiteEnvoi(mois) {
 
 /* --------------------------------------------- les contrats à faire signer */
 
-/** LES CONTRATS À FAIRE PARTIR : ceux que le moteur rend à cocher
- *  (`a_envoyer` : jamais partis, ou changés depuis), cochés comme le disent
- *  les cases de leurs départs (`valeurs` : tous, ou ceux des salariés que la
- *  charge choisit, `salaries`) ; on décoche ce qu'on ne fait pas partir.
- *  Un contrat signé qui a changé part en avenant. Deux gestes : Imprimer (un
- *  seul PDF de tout ce qui est coché), et Envoyer à la signature quand une
- *  boîte courriel est posée. `charge` : celle de `signature-apercu`. */
+/** LES CONTRATS DU MOIS, UNE SEULE LISTE (`contrats`) : chacun son état
+ *  (`pastille`) et ses gestes. Celui qui a une part (`part` : jamais parti, ou
+ *  changé depuis) se coche, comme le disent les cases de ses départs (`coche`)
+ *  ; un contrat signé qui a changé part en avenant. Celui qui est parti se
+ *  regarde (`voir_parti`, `pieces`), se note reçu signé (`recu`), se relance
+ *  (`relancer`) ; signé, son avenant se regarde (`avenant_a_faire`). Les
+ *  départs (Imprimer, Envoyer à la signature) prennent les cochés. `charge` :
+ *  celle de `signature-apercu` ; `fait` : la note qu'on vient de poser, et de
+ *  quoi la défaire. */
 
-async function boiteSignature(charge) {
+async function boiteSignature(charge, fait) {
   const mois = charge.mois;
   let a;
   try {
     a = await api("signature-apercu", charge);
   } catch (e) { dire(e, "erreur"); return; }
 
-  const contrats = a.a_envoyer;
+  const contrats = a.contrats;
   // LES DÉPARTS QUE LA ROUTE OUVRE (`gestes`, le principal par son rang), chacun un geste dont les cases (`contrats`,
   // `avenants`) se remplissent de la part de chaque contrat coché (`part`) ; celui qui exige le mot de passe (`demande`)
   // le fait taper. Un contrat est coché d'abord quand la route le dit (`coche`).
@@ -534,22 +535,33 @@ async function boiteSignature(charge) {
     ${moisEnGros(mois)}
     ${encart(a.signature)}
     ${a.boite_liee ? noteFictive() : ""}
-    ${a.avertissements.map((x) => `<div class="encart info">${echapper(x)}</div>`).join("")}
+    ${[...a.avertissements, ...(a.releve ? a.releve.incidents : []), ...(a.n_attend_plus || [])].map((x) => `<div class="encart info">${echapper(x)}</div>`).join("")}
+    ${fait ? `<div class="encart info">${echapper(fait.texte)}
+      <button class="lien" id="s-annuler">${echapper(fait.annuler.libelle)}</button></div>` : ""}
     ${!contrats.length ? (a.rien_a_envoyer ? `<p class="discret">${echapper(a.rien_a_envoyer)}</p>` : "") : `<div class="liste-choix">
-      ${contrats.map((c, i) => `
-        <${c.question ? "div" : "label"} class="choix">
-          ${c.question ? "" : `<input type="checkbox" class="s-qui" value="${echapper(c.salarie)}" data-i="${i}"
-                 ${c.coche ? "checked" : ""}>`}
+      ${contrats.map((c, i) => {
+        // Se coche ce qui a une part à faire partir, sauf le papier qui pose sa question : sa réponse le fait partir.
+        const cochable = c.part && !c.question;
+        const lien = (g, cls) => g ? `<button class="lien ${cls}" data-i="${i}">${echapper(g.libelle)}</button>` : "";
+        return `
+        <${cochable ? "label" : "div"} class="choix">
+          ${cochable ? `<input type="checkbox" class="s-qui" value="${echapper(c.salarie)}" data-i="${i}"
+                 ${c.coche ? "checked" : ""}>` : ""}
           <span><b>${echapper(c.nom)}</b> — ${echapper(c.spectacle)},
             ${echapper(c.periode_dit)}
             ${c.numero_dit ? `<span class="discret">(${echapper(c.numero_dit)})</span>` : ""}
             ${a.boite_liee && c.destinataire ? `<br><span class="discret">${echapper(c.destinataire)}</span>` : ""}
             ${c.courriel ? `<br><span class="s-courriel" data-i="${i}">${boutonsDesGestes([c.courriel])}</span>` : ""}
-            ${c.pastille ? `<br>${pastilleDeLEtat(c.pastille)}` : ""}${c.voir ? `
-              <button class="lien s-avenant" data-i="${i}">${echapper(c.voir.libelle)}</button>` : ""}
+            ${c.pastille ? `<br>${pastilleDeLEtat(c.pastille)}` : ""}
+            ${lien(c.voir, "s-avenant")}${lien(c.voir_parti, "s-voir")}${lien(c.avenant_a_faire, "s-faire")}${lien(c.pieces, "s-pieces")}
             ${c.question ? `<div class="encart s-question" data-i="${i}"><b>${echapper(c.question.question)}</b>
               <div class="actions">${boutonsDesGestes(c.question.gestes)}</div></div>` : ""}</span>
-        </${c.question ? "div" : "label"}>`).join("")}
+          ${c.recu || c.relancer ? `<span class="gestes-contrat">
+            ${c.recu ? `<button class="primaire petit s-recu" data-i="${i}">${echapper(c.recu.libelle)}</button>` : ""}
+            ${c.relancer ? `<button class="secondaire petit s-relancer" data-i="${i}">${echapper(c.relancer.bouton)}</button>` : ""}
+          </span>` : ""}
+        </${cochable ? "label" : "div"}>`;
+      }).join("")}
     </div>`}
     <div class="actions" id="s-departs">
       <button class="secondaire" onclick="fermerBoite()">Fermer</button>
@@ -616,74 +628,44 @@ async function boiteSignature(charge) {
       faireLeGeste(contrats[+b.dataset.i].voir, {}, (r) => ouvrirEtDire(r.chemin), b);
     };
   });
-}
-
-/** LES CONTRATS EN ATTENTE : un contrat ou un avenant parti, pas revenu
- *  signé. Le moteur dit, pour chacun, où il en est (`pastille`),
- *  et ses gestes, route et charge : « Reçu signé » (`recu`, pour tous : ce
- *  qui part par courriel peut revenir signé sur papier) et « Relancer » ou
- *  « Envoyer par courriel » (`relancer`, boîte posée : parti par courriel, ou
- *  imprimé). Une note se défait : le
- *  moteur rend de quoi l'annuler (`annuler`) et la phrase qui la dit. */
-async function boiteContratsEnAttente(mois, fait) {
-  let a;
-  try {
-    a = await api("signature-apercu", { mois });
-  } catch (e) { dire(e, "erreur"); return; }
-  const contrats = a.en_attente;
-  ouvrirBoite(`
-    <h3>${echapper(a.titre_en_attente)}</h3>
-    ${moisEnGros(mois)}
-    ${encart(a.signature_en_attente)}
-    ${[...(a.releve ? a.releve.incidents : []), ...(a.n_attend_plus || [])].map((x) => `<div class="encart info">${echapper(x)}</div>`).join("")}
-    ${fait ? `<div class="encart info" id="a-fait">${echapper(fait.texte)}
-      <button class="lien" id="a-annuler">${echapper(fait.annuler.libelle)}</button></div>` : ""}
-    ${!contrats.length ? `<p class="discret">${echapper(a.rien_en_attente)}</p>` : `<div class="liste-choix">
-      ${contrats.map((c, i) => `
-        <div class="choix">
-          <span><b>${echapper(c.nom)}</b> — ${echapper(c.spectacle)},
-            ${echapper(c.periode_dit)}
-            ${c.numero_dit ? `<span class="discret">(${echapper(c.numero_dit)})</span>` : ""}
-            <br>${pastilleDeLEtat(c.pastille)}${c.voir_parti ? `
-              <button class="lien a-voir" data-i="${i}">${echapper(c.voir_parti.libelle)}</button>` : ""}</span>
-          <span class="gestes-contrat">
-            <button class="primaire petit a-recu" data-i="${i}">${echapper(c.recu.libelle)}</button>
-            ${c.relancer ? `<button class="secondaire petit a-relancer" data-i="${i}"
-              >${echapper(c.relancer.bouton)}</button>` : ""}
-          </span>
-        </div>`).join("")}
-    </div>`}
-    <div class="actions">
-      <button class="secondaire" onclick="fermerBoite()">Fermer</button>
-    </div>`);
-
-  const annuler = document.getElementById("a-annuler");
+  // Ce qui est parti (`voir_parti`, le dernier papier) et l'avenant d'un contrat signé (`avenant_a_faire`) : les gestes
+  // de la route, ouverts comme ceux d'une case.
+  const ouvrirLe = (cls, cle) => document.querySelectorAll(cls).forEach((b) => {
+    b.onclick = (ev) => { ev.preventDefault(); ouvrirGeste(contrats[+b.dataset.i][cle], mois); };
+  });
+  ouvrirLe(".s-voir", "voir_parti");
+  ouvrirLe(".s-faire", "avenant_a_faire");
+  // Les pièces parties pour ce contrat (`pieces`) : par-dessus cette boîte, qui revient quand on la ferme.
+  document.querySelectorAll(".s-pieces").forEach((b) => {
+    b.onclick = (ev) => { ev.preventDefault(); boitePiecesParties(contrats[+b.dataset.i].pieces); };
+  });
+  // NOTER REÇU SIGNÉ (`recu`) : la boîte se rouvre, la note dite, et de quoi la défaire (`annuler`).
+  document.querySelectorAll(".s-recu").forEach((b) => {
+    b.onclick = async (ev) => {
+      ev.preventDefault();
+      const c = contrats[+b.dataset.i];
+      const rendre = occupe(b, "…");
+      try {
+        const r = await api(c.recu.route, c.recu.charge);
+        await rafraichirActions();
+        boiteSignature({ mois }, { texte: r.phrase, annuler: r.annuler });
+      } catch (e) { rendre(); dire(e, "erreur"); }
+    };
+  });
+  const annuler = document.getElementById("s-annuler");
   if (annuler) annuler.onclick = async () => {
     const rendre = occupe(annuler, "…");
     try {
       await api(fait.annuler.route, fait.annuler.charge);
       await rafraichirActions();
-      boiteContratsEnAttente(mois);
+      boiteSignature({ mois });
     } catch (e) { rendre(); dire(e, "erreur"); }
   };
-  document.querySelectorAll(".a-recu").forEach((b) => {
-    b.onclick = async () => {
-      const c = contrats[Number(b.dataset.i)];
-      const rendre = occupe(b, "…");
-      try {
-        const r = await api(c.recu.route, c.recu.charge);
-        await rafraichirActions();
-        boiteContratsEnAttente(mois, { texte: r.phrase, annuler: r.annuler });
-      } catch (e) { rendre(); dire(e, "erreur"); }
-    };
-  });
-  // Le papier qui attend, tel qu'il est parti (`voir_parti`).
-  document.querySelectorAll(".a-voir").forEach((b) => {
-    b.onclick = () => ouvrirGeste(contrats[Number(b.dataset.i)].voir_parti, mois);
-  });
-  document.querySelectorAll(".a-relancer").forEach((b) => {
-    b.onclick = async () => {
-      const c = contrats[Number(b.dataset.i)];
+  // RELANCER, ou envoyer par courriel ce qui n'est parti qu'imprimé (`relancer`) : le mot de passe, puis l'envoi.
+  document.querySelectorAll(".s-relancer").forEach((b) => {
+    b.onclick = async (ev) => {
+      ev.preventDefault();
+      const c = contrats[+b.dataset.i];
       const mdp = await demanderMotDePasse(c.relancer.demande, { envoi: true });
       if (!mdp) return;
       const rendre = occupe(b, "…");
@@ -695,6 +677,28 @@ async function boiteContratsEnAttente(mois, fait) {
         await rafraichirActions();
       } catch (e) { rendre(); dire(e, "erreur"); }
     };
+  });
+}
+
+/** LES PIÈCES PARTIES POUR UN CONTRAT (`pieces-parties`), par-dessus la boîte ouverte : chacune son jour, et son geste
+ *  quand son fichier est là (`ouvrir`) ; la phrase qui dit qu'il n'y est plus sinon (`absente`). */
+async function boitePiecesParties(action) {
+  let r;
+  try {
+    r = await api(action.route, action.charge);
+  } catch (e) { dire(e, "erreur"); return; }
+  const pieces = [...r.dpae, ...r.contrat];
+  const dessous = mettreDeCote();
+  ouvrirBoite(`
+    <h3>${echapper(r.titre)}</h3>
+    <ul class="liste-pieces">${pieces.map((p, i) => `<li>
+      <span><b>${echapper(p.quoi)}</b> — ${echapper(p.quand_dit)}
+        ${p.absente ? `<br><span class="discret">${echapper(p.absente)}</span>` : ""}</span>
+      ${p.ouvrir ? `<button class="${classeDuGeste(p.ouvrir)} p-ouvrir" data-i="${i}">${echapper(p.ouvrir.libelle)}</button>` : ""}
+    </li>`).join("")}</ul>
+    <div class="actions"><button class="secondaire" onclick="fermerBoite()">Fermer</button></div>`, dessous);
+  document.querySelectorAll(".p-ouvrir").forEach((b) => {
+    b.onclick = () => ouvrirGeste(pieces[+b.dataset.i].ouvrir);
   });
 }
 

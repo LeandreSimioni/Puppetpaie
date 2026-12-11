@@ -97,10 +97,11 @@ fn la_date_de_debut_changee_se_fait_signer_en_avenant() {
     let r = crate::outils::modifier(&c, "2026-12", &id, &json!({"debut": "2026-11-19"}), true, None, jour);
     assert_eq!(reussi(&r)["change"], json!(true), "{}", r);
 
-    // Le contrat de FULLER, dans la liste ou la boite le montre (`a_envoyer`, `en_attente`) ; dans aucune, il est a jour.
+    // Le contrat de FULLER, quand il a quelque chose a faire partir (`part`) ou attend sa signature (`recu`) ; sinon, il
+    // est a jour.
     let dans_une_liste = |c: &PathBuf| -> Option<Value> {
         let a = reussi(&route(c, "signature-apercu", json!({"mois": "2026-11"}), jour)).clone();
-        ["a_envoyer", "en_attente"].iter().find_map(|l| a[*l].as_array().and_then(|v| v.iter().find(|x| x["salarie"] == "FULLER")).cloned())
+        a["contrats"].as_array().unwrap().iter().find(|x| x["salarie"] == "FULLER" && (x.get("part").is_some() || x.get("recu").is_some())).cloned()
     };
     let contrat = |c: &PathBuf| -> Value { dans_une_liste(c).expect("le contrat de FULLER n'est dans aucune liste") };
     let x = contrat(&c);
@@ -161,7 +162,7 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     };
     let dans_une_liste = || -> Option<Value> {
         let a = reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)).clone();
-        ["a_envoyer", "en_attente"].iter().find_map(|l| a[*l].as_array().and_then(|v| v.iter().find(|x| x["salarie"] == "FULLER")).cloned())
+        a["contrats"].as_array().unwrap().iter().find(|x| x["salarie"] == "FULLER" && (x.get("part").is_some() || x.get("recu").is_some())).cloned()
     };
     let charge = json!({"salarie": "FULLER", "debut": "2026-11-20", "numero": numero, "mois": "2026-11"});
     let avenant = || reussi(&route(&c, "avenant-apercu", charge.clone(), jour)).clone();
