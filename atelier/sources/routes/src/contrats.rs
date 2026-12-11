@@ -1126,11 +1126,16 @@ fn versions_du_contrat(ctx: &Contexte, c: ChargeVersions) -> R<VersionsDuContrat
             VersionDuContrat { titre, jour, changements: changements.clone(), papiers: Vec::new(), revenir, aujourd_hui }
         })
         .collect();
-    for p in journal.departs.papiers(&c.salarie, &c.numero) {
+    let papiers = journal.departs.papiers(&c.salarie, &c.numero);
+    for (i, p) in papiers.iter().enumerate() {
+        // Un papier refait par un autre du meme nom (l'avenant n° 1 imprime, puis refait et envoye) ne se note plus :
+        // la note va au dernier parti de sa piece (`contrat_recu`).
+        let refait = papiers[i + 1..].iter().any(|x| x.avenant == p.avenant);
         let quoi = majuscule(&sans_article(p.avenant));
         let remis = if p.par_courriel { "envoyé" } else { "imprimé" };
         let (ton, etat) = match p.signe {
             Some(le) => (EtatDEcran::Fait, format!("signé le {}", le.jour_de_paris().jj_mm())),
+            None if refait => (EtatDEcran::Information, "refait depuis".to_string()),
             None => (EtatDEcran::EnAttente, "pas signé".to_string()),
         };
         let pastille = Pastille::de(ton, &format!("{} {} le {} : {}", quoi, remis, p.le.jour().jj_mm(), etat));
@@ -1138,12 +1143,14 @@ fn versions_du_contrat(ctx: &Contexte, c: ChargeVersions) -> R<VersionsDuContrat
         if let Some((mois, fichier)) = fichier_du_papier(&journal.lignes, p, &c.salarie, Some(&c.numero)) {
             gestes.push(crate::etapes::action(Route::PiecePartie, crate::documents::ChargePiecePartie { mois, fichier }, None, "Réimprimer".into()));
         }
-        let vise = PapierVise { salarie: c.salarie.clone(), debut: c.debut, numero: Some(c.numero.clone()), avenant: p.avenant };
-        let (libelle, recu) = match p.signe {
-            Some(_) => (NOTER_NON_SIGNE, false),
-            None => (NOTER_SIGNE, true),
-        };
-        gestes.push(crate::etapes::action(Route::ContratRecu, ChargeRecu::un(c.mois, vise, recu), None, libelle.texte().to_string()));
+        if !refait {
+            let vise = PapierVise { salarie: c.salarie.clone(), debut: c.debut, numero: Some(c.numero.clone()), avenant: p.avenant };
+            let (libelle, recu) = match p.signe {
+                Some(_) => (NOTER_NON_SIGNE, false),
+                None => (NOTER_SIGNE, true),
+            };
+            gestes.push(crate::etapes::action(Route::ContratRecu, ChargeRecu::un(c.mois, vise, recu), None, libelle.texte().to_string()));
+        }
         if let Some(x) = rang_de(p).and_then(|k| versions.get_mut(k)) {
             x.papiers.push(PapierDeLaVersion { pastille, gestes });
         }
