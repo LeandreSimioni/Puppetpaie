@@ -553,7 +553,7 @@ async function boiteSignature(charge, fait) {
             ${a.boite_liee && c.destinataire ? `<br><span class="discret">${echapper(c.destinataire)}</span>` : ""}
             ${c.courriel ? `<br><span class="s-courriel" data-i="${i}">${boutonsDesGestes([c.courriel])}</span>` : ""}
             ${c.pastille ? `<br>${pastilleDeLEtat(c.pastille)}` : ""}
-            ${lien(c.voir, "s-avenant")}${lien(c.voir_parti, "s-voir")}${lien(c.avenant_a_faire, "s-faire")}${lien(c.pieces, "s-pieces")}
+            ${[lien(c.voir, "s-avenant"), lien(c.voir_parti, "s-voir"), lien(c.avenant_a_faire, "s-faire"), lien(c.pieces, "s-pieces")].filter(Boolean).join(" · ")}
             ${c.question ? `<div class="encart s-question" data-i="${i}"><b>${echapper(c.question.question)}</b>
               <div class="actions">${boutonsDesGestes(c.question.gestes)}</div></div>` : ""}</span>
           ${c.recu || c.relancer ? `<span class="gestes-contrat">
