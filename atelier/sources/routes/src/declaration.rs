@@ -128,6 +128,7 @@ formes! {
         socle::date::Duree<socle::date::EnJours>,
         droit::natures::NumeroDOrdre,
         engagement::numeros::NumeroDAvenant,
+        engagement::stock::VersionDeLEngagement,
         engagement::ligne::RangDeLigne,
     ],
     Forme::Montant => [socle::grandeurs::Montant, socle::grandeurs::MontantUnitaire],

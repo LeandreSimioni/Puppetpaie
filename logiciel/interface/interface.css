@@ -1100,9 +1100,6 @@ pre.reponse {
 button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 /* Des réponses longues, l'une sous l'autre. */
 .actions.en-colonne { flex-direction: column; align-items: stretch; gap: 8px; }
-/* Un contrat en attente : ce qu'il est, puis ses gestes, à droite (dessous sur un écran étroit). */
-.choix .gestes-contrat { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-@media (max-width: 480px) { .choix:has(.gestes-contrat) { flex-wrap: wrap; } .choix .gestes-contrat { margin-left: 0; } }
 
 /* ------------------------------------------------------- l'écran par engagement
    Chaque engagement porte son état. Le bandeau est SOUS la ligne
@@ -1156,7 +1153,6 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .etat-acte.en-attente .carre { background: linear-gradient(135deg, var(--succes) 50%, var(--alerte) 50%); }
 .etat-acte.en-attente { color: var(--texte); }
 .etat-acte.cliquable:focus-visible { outline: 2px solid var(--alerte); outline-offset: 2px; }
-.message-annuler { margin-left: 4px; color: inherit; text-decoration: underline; }
 
 /* La ligne d'un engagement modifié après un envoi, qui ouvre la frise de ses versions. */
 .carte-versions { grid-column: 2 / -1; justify-self: start; text-align: left; font-size: 12px; margin: 0; }
@@ -1167,6 +1163,10 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .frise > li:last-child::before { border-color: var(--succes); background: var(--succes); }
 .frise-changements { margin: 4px 0 0; padding-left: 18px; }
 .frise-partis { margin: 4px 0 0; font-size: 12px; color: var(--discret); }
+/* Un papier parti sur une version : sa pastille, puis ses gestes, sur une ligne dessous. */
+.frise-papier { margin: 6px 0 0; }
+.frise-gestes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.frise-revenir { margin: 6px 0 0; }
 
 /* Un engagement non actif : la ligne fermée, en retrait, qui se lit sans se modifier. */
 .engagement-non-actif { margin: 6px 0 6px 22px; padding: 8px 10px; border: 1px dashed var(--bord);

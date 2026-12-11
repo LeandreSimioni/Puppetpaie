@@ -875,10 +875,10 @@ const GESTE_CASC: &str = "envoyer à Audiens et au CASC-SVP les deux courriels d
 /// Le geste de `dossier-envoyer`, tel que la demande du mot de passe le dit.
 const GESTE_DOSSIER: &str = "envoyer par courriel à chaque salarié choisi son dossier";
 
-/// LES CONTRATS SIGNES DU MOIS `mois` RENVOYES PAR COURRIEL A CHACUN DE `salaries` (le courriel perdu, efface) : son
-/// dossier de ce mois, rien que les contrats signes, la preuve deja verifiee par l'envoi qui le demande
-/// (`demander-signature`). Rend la phrase qui le dit.
-pub(crate) fn renvoyer_les_contrats_signes(ctx: &Contexte, salaries: Vec<droit::contexte::IdSalarie>, mois: socle::mois::Mois, preuve: &Preuve, ouvrir: Ouvrir) -> R<String> {
+/// LES CONTRATS SIGNES DU MOIS `mois` A RENVOYER PAR COURRIEL A CHACUN DE `salaries` (le courriel perdu, efface) : son
+/// dossier de ce mois, rien que les contrats signes, et l'adresse de chacun, lus avant que rien ne parte ; un refus
+/// ici n'ecrit rien.
+pub(crate) fn renvoi_des_contrats_signes(ctx: &Contexte, salaries: Vec<droit::contexte::IdSalarie>, mois: socle::mois::Mois) -> R<crate::dossier_salarie::Dossier> {
     let demande = DemandeDeDossier {
         salaries: Some(salaries),
         periode: socle::mois::PeriodeDemandee::Mois(mois),
@@ -888,7 +888,13 @@ pub(crate) fn renvoyer_les_contrats_signes(ctx: &Contexte, salaries: Vec<droit::
     };
     let d = construire(ctx, &demande)?;
     adresses_de(ctx, &d.salaries)?;
-    envoyer_dossier(ctx, &d, preuve, INTERFACE, ouvrir)?;
+    Ok(d)
+}
+
+/// LE RENVOI PREPARE (`renvoi_des_contrats_signes`) PART, la preuve deja verifiee par l'envoi qui le demande
+/// (`demander-signature`). Rend la phrase qui le dit.
+pub(crate) fn renvoyer_les_contrats_signes(ctx: &Contexte, d: &crate::dossier_salarie::Dossier, preuve: &Preuve, ouvrir: Ouvrir) -> R<String> {
+    envoyer_dossier(ctx, d, preuve, INTERFACE, ouvrir)?;
     let noms: Vec<String> = d.salaries.iter().map(|c| ctx.nomme(c)).collect();
     Ok(format!("Contrat signé renvoyé à {}.", noms.join(", ")))
 }
