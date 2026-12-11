@@ -2232,34 +2232,34 @@ pub(crate) fn qui_de_la_carte(ctx: &Contexte, c: &SaisieCarte) -> String {
 pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, mois: Mois, ecrite: Option<usize>, vus: &[Option<VueDuMois>]) -> R<Vec<Paie>> {
     let relues = paies_ecrites(ctx, compagnie, data, mois)?;
     let mut lues = relues.clone();
-    // Une carte validee qu'on modifie (`vus`, le mois tel qu'elle le voit) ne montre pas sa paie ecrite : elle se
-    // calcule par son brouillon, comme une carte en saisie.
-    for (l, vu) in lues.iter_mut().zip(vus) {
-        if vu.is_some() {
-            *l = None;
-        }
-    }
     // Une carte en saisie dont l'affiche dit encore vrai se lit (`engagement::affiches`) ; les autres se calculent
     // seules, du calcul que leurs autres lecteurs lisent dans le geste (`engagement::affiches::la_carte_seule`).
     // `ecrite` : la seule carte que le geste vient d'ecrire ; les affiches des autres se lisent sans se juger.
     let commun = engagement::affiches::Commun::de(ctx, env!("PAIE_SOURCES"))?;
     let refus = engagement::affiches::poser(ctx, compagnie, &commun, data, ecrite, &mut lues)?;
+    // Une carte validee qu'on modifie (`vus`, le mois tel qu'elle le voit) se montre par la paie de son brouillon,
+    // calculee seule comme une carte en saisie ; dans ce que les autres lisent (`lues`), elle reste telle qu'elle est
+    // validee.
+    let mut des_brouillons: Vec<Option<Paie>> = vec![None; data.engagements.len()];
     for (i, e) in data.engagements.iter().enumerate() {
-        let vu = vus.get(i).and_then(Option::as_ref);
-        if (e.est_validee() && vu.is_none()) || lues[i].is_some() {
+        if let Some(vu) = vus.get(i).and_then(Option::as_ref) {
+            let s = engagement::affiches::la_carte_seule(ctx, compagnie, vu, i, &relues)?;
+            match &s.paie {
+                Ok(p) => des_brouillons[i] = Some(p.clone()),
+                Err(m) => return Err(refus_du_calcul(ctx, compagnie, vu, m.clone())),
+            }
+            continue;
+        }
+        if e.est_validee() || lues[i].is_some() {
             continue;
         }
         if let Some(Some(m)) = refus.get(i) {
             return Err(refus_du_calcul(ctx, compagnie, data, m.clone()));
         }
-        let vu = match vu {
-            Some(v) => v,
-            None => data,
-        };
-        let s = engagement::affiches::la_carte_seule(ctx, compagnie, vu, i, &relues)?;
+        let s = engagement::affiches::la_carte_seule(ctx, compagnie, data, i, &relues)?;
         match &s.paie {
             Ok(p) => lues[i] = Some(p.clone()),
-            Err(m) => return Err(refus_du_calcul(ctx, compagnie, vu, m.clone())),
+            Err(m) => return Err(refus_du_calcul(ctx, compagnie, data, m.clone())),
         }
     }
     // Restent les cartes validees sans paie ecrite du mois.
@@ -2269,10 +2269,11 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         Vec::new()
     };
     let mut out = Vec::new();
-    for (i, l) in lues.into_iter().enumerate() {
-        match l {
-            Some(l) => out.push(l),
-            None => out.push(calculees.get(i).cloned().ok_or_else(|| socle::echec::refus("le calcul du mois n'a pas cette paie"))?),
+    for (i, (l, b)) in lues.into_iter().zip(des_brouillons).enumerate() {
+        match (b, l) {
+            (Some(b), _) => out.push(b),
+            (None, Some(l)) => out.push(l),
+            (None, None) => out.push(calculees.get(i).cloned().ok_or_else(|| socle::echec::refus("le calcul du mois n'a pas cette paie"))?),
         }
     }
     Ok(out)
@@ -5067,9 +5068,14 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
         return Err(refus);
     }
     let tous = &data.engagements;
-    let complete = VueDuMois { engagements: tous.iter().zip(&manques).filter(|(_, m)| m.is_none()).map(|(e, _)| e.clone()).collect(), ..data.clone() };
-    let ids_complets: Vec<Identite> = ids.iter().zip(&manques).filter(|(_, m)| m.is_none()).map(|(id, _)| id.clone()).collect();
-    let montrees_completes: Vec<Option<SaisieCarte>> = montrees.iter().zip(&manques).filter(|(_, m)| m.is_none()).map(|(c, _)| c.clone()).collect();
+    // Le mois que les cartes completes lisent : une carte validee qu'on modifie y reste, telle qu'elle est validee, quand
+    // son brouillon est a completer (les autres la comptent validee) ; elle n'y montre rien (plus bas).
+    let garde: Vec<bool> = manques.iter().zip(montrees).map(|(m, montree)| m.is_none() || montree.is_some()).collect();
+    let gardes = |n: usize| garde.get(n).copied().is_some_and(|g| g);
+    let complete = VueDuMois { engagements: tous.iter().enumerate().filter(|(n, _)| gardes(*n)).map(|(_, e)| e.clone()).collect(), ..data.clone() };
+    let ids_complets: Vec<Identite> = ids.iter().enumerate().filter(|(n, _)| gardes(*n)).map(|(_, id)| id.clone()).collect();
+    let montrees_completes: Vec<Option<SaisieCarte>> =
+        montrees.iter().zip(&manques).enumerate().filter(|(n, _)| gardes(*n)).map(|(_, (c, m))| if m.is_none() { c.clone() } else { None }).collect();
     let mut r = apercu_de(ctx, compagnie, &complete, &montrees_completes, &ids_complets, lignes, dans_les_paies, rendues)?;
     let regles = ctx.lu.regles()?;
     let mut calculees = std::mem::take(&mut r.paies).into_iter();
@@ -5084,6 +5090,13 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                 r.archivees.push(archivees.next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas son rang."))?);
             }
             Some(m) => {
+                // Une carte validee qu'on modifie, gardee validee pour les autres (`garde`) : sa paie validee ne se
+                // montre pas.
+                if gardes(n) {
+                    calculees.next();
+                    calcules.next();
+                    archivees.next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas son rang."))?;
+                }
                 // Une carte a completer n'a pas de total.
                 r.a_completer += 1;
                 r.chiffres.push(None);
