@@ -234,7 +234,8 @@ fn un_engagement_ajoute_a_un_mois_declare_a_un_seul_bulletin() {
     assert_eq!(paie_du_second()["bulletin"], json!("2/2026"));
 
     // « Modifier l'engagement » : sans changement, rien ne s'ecrit et rien ne se dit ; son bulletin parti, le changement
-    // vient avec l'avertissement et rien ne s'ecrit sans la confirmation.
+    // vient avec l'avertissement et, sans la confirmation, seul son brouillon est ecrit : l'engagement valide et sa paie
+    // restent tels qu'ils sont.
     let modifier = |lignes: Value, confirme: bool| {
         let id = socle::ecriture::en_valeur(&outils::identite(&racine, novembre(), "FULLER", Some("FU1.26.02")));
         outils::modifier(&racine, "2026-11", &id, &json!({"lignes": lignes}), confirme, None, jour)
@@ -247,7 +248,8 @@ fn un_engagement_ajoute_a_un_mois_declare_a_un_seul_bulletin() {
     let r = outils::reussi(&modifier(lignes(2, &["2026-11-27", "2026-11-28"]), false)).clone();
     let consequences: Vec<Value> = r["avertissement"]["engagements"].as_array().into_iter().flatten().flat_map(|e| e["consequences"].as_array().cloned().unwrap_or_default()).collect();
     assert!(consequences.iter().any(|p| p.as_str().is_some_and(|p| p.contains("bulletin rectificatif"))), "{}", r);
-    assert!(ecrits() == avant, "une modification non confirmee a ecrit");
+    assert!(ecrits()[1] == avant[1], "une modification non confirmee a ecrit la paie");
+    assert_eq!(paie_du_second()["bulletin"], json!("2/2026"), "une modification non confirmee a change l'engagement valide");
     outils::reussi(&modifier(lignes(2, &["2026-11-27", "2026-11-28"]), true));
     assert_eq!(documents(), ["fait", "a_faire"], "le bulletin parti du second est a rectifier");
     std::fs::remove_dir_all(racine.join("sorties/2026-12")).unwrap();

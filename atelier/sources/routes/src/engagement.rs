@@ -52,7 +52,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::ModifierEngagement,
-        geste: "Modifier un engagement validé : écrire le brouillon de sa carte (ses cases changées par enregistrer-saisie), et le revalider.",
+        geste: "Écrire le brouillon d'une carte validée à la place de son engagement, revalidé.",
         charge: &CHARGE_MODIFIER,
         exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0},"confirme":false,"jour":null}"#,
         rend: "rien n'a changé (aucun brouillon, ou le même que l'écrit) : change faux, le brouillon s'efface ; ce qui est parti le demande : avertissement (à montrer, puis renvoyer avec confirme : son titre, annuler, confirmer, et la case du jour, jour_libelle et jour_propose, quand un terme vaut d'un autre jour), rien n'est écrit ; écrit : change, phrase (un terme vaut à partir du mois de la carte) ; fait ou non, mois et engagement : l'écran qui le montre (celui où ses dates l'ont fait passer) et son identité dans cet écran",
@@ -70,7 +70,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::AnnulerModification,
-        geste: "Annuler la modification d'un engagement validé : son brouillon s'efface, la carte validée reste telle qu'elle est.",
+        geste: "Effacer le brouillon d'une carte validée, qui reste telle qu'elle est validée.",
         charge: &ChargeAnnuler::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0}}"#,
         rend: "phrase ; mois et engagement : la carte, telle qu'elle est validée ; sans brouillon, rien ne change",
