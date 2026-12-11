@@ -54,9 +54,7 @@ function brancherRecu(div) {
 }
 
 /** « Reçu signé » (`contrat-recu`) du contrat, ou de l'avenant que la charge
- *  nomme (`avenant`), ou son annulation. Le message est la phrase du moteur ;
- *  une note posée porte « Annuler », qui rappelle la charge que le moteur
- *  rend pour la défaire (`annuler`). */
+ *  nomme (`avenant`). Le message est la phrase du moteur. */
 async function noterRecu(mois, charge) {
   let r;
   try {
@@ -65,13 +63,6 @@ async function noterRecu(mois, charge) {
   await dessinerEtatsDesEngagements(mois);
   await rafraichirActions();
   dire(r.phrase);
-  if (!r.annuler) return;
-  const el = document.getElementById("message");
-  const annuler = document.createElement("button");
-  annuler.className = "lien message-annuler";
-  annuler.textContent = r.annuler.libelle;
-  annuler.onclick = () => { el.classList.add("cachee"); noterRecu(mois, r.annuler.charge); };
-  el.append(" — ", annuler);
 }
 
 /** LES PIÈCES PARTIES, telles que `pieces-parties` les rend : chacune son geste quand son fichier est là (`ouvrir`), la

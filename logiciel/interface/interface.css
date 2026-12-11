@@ -1096,6 +1096,10 @@ pre.reponse {
 }
 .choix input { width: auto; margin: 2px 0 0; flex: none; }
 .choix .pastille { margin-top: 3px; }
+/* Une pastille qui ouvre le papier qu'elle nomme. */
+button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+/* Des réponses longues, l'une sous l'autre. */
+.actions.en-colonne { flex-direction: column; align-items: stretch; gap: 8px; }
 /* Un contrat en attente : ce qu'il est, puis ses gestes, à droite (dessous sur un écran étroit). */
 .choix .gestes-contrat { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 480px) { .choix:has(.gestes-contrat) { flex-wrap: wrap; } .choix .gestes-contrat { margin-left: 0; } }

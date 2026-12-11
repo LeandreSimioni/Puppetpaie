@@ -93,7 +93,6 @@ routes! {
         PapierApercu = "papier-apercu",
         ContratsImprimer = "contrats-imprimer",
         ContratRecu = "contrat-recu",
-        PoserCourriel = "poser-courriel",
         ModelesContrat = "modeles-contrat",
         ModeleContrat = "modele-contrat",
         CopierModeleContrat = "copier-modele-contrat",

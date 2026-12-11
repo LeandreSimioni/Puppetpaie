@@ -875,25 +875,22 @@ const GESTE_CASC: &str = "envoyer à Audiens et au CASC-SVP les deux courriels d
 /// Le geste de `dossier-envoyer`, tel que la demande du mot de passe le dit.
 const GESTE_DOSSIER: &str = "envoyer par courriel à chaque salarié choisi son dossier";
 
-const RENVOYER_AU_SALARIE: Affiche = Affiche::new("Renvoyer au salarié");
-
-/// Le renvoi des contrats signes d'un salarie : `dossier-envoyer`, sa charge entiere, le mot de passe demande.
-pub(crate) type GesteDuRenvoi = GesteDeRoute<ChargeDossierEnvoyer, crate::SansCharge, crate::SansCharge>;
-
-/// La demande du mot de passe avant d'envoyer un dossier (`dossier-envoyer`).
-pub(crate) fn demande_du_dossier(ctx: &Contexte) -> R<compagnie::demande::DemandeDuMotDePasse> {
-    crate::coffre::demande(&ctx.racine, GESTE_DOSSIER)
-}
-
-/// LES CONTRATS SIGNES DE `salarie` SUR LE MOIS `mois`, RENVOYES PAR COURRIEL (le courriel perdu, efface) : son dossier
-/// de ce mois, rien que les contrats signes, par `dossier-envoyer`.
-pub(crate) fn renvoyer_les_contrats_signes(salarie: droit::contexte::IdSalarie, mois: socle::mois::Mois, demande: compagnie::demande::DemandeDuMotDePasse) -> GesteDuRenvoi {
-    let charge = ChargeDossierEnvoyer {
-        salaries: Some(vec![salarie]),
+/// LES CONTRATS SIGNES DU MOIS `mois` RENVOYES PAR COURRIEL A CHACUN DE `salaries` (le courriel perdu, efface) : son
+/// dossier de ce mois, rien que les contrats signes, la preuve deja verifiee par l'envoi qui le demande
+/// (`demander-signature`). Rend la phrase qui le dit.
+pub(crate) fn renvoyer_les_contrats_signes(ctx: &Contexte, salaries: Vec<droit::contexte::IdSalarie>, mois: socle::mois::Mois, preuve: &Preuve, ouvrir: Ouvrir) -> R<String> {
+    let demande = DemandeDeDossier {
+        salaries: Some(salaries),
         periode: socle::mois::PeriodeDemandee::Mois(mois),
         categories: Some(vec![documents::CategorieDeDocument::ContratsSignes]),
+        ensemble: Some(false),
+        apercu: Some(false),
     };
-    GesteDuRenvoi::avec_cases(Route::DossierEnvoyer, charge, RENVOYER_AU_SALARIE, Vec::new(), crate::SansCharge {}, crate::SansCharge {}).exigeant(Some(demande))
+    let d = construire(ctx, &demande)?;
+    adresses_de(ctx, &d.salaries)?;
+    envoyer_dossier(ctx, &d, preuve, INTERFACE, ouvrir)?;
+    let noms: Vec<String> = d.salaries.iter().map(|c| ctx.nomme(c)).collect();
+    Ok(format!("Contrat signé renvoyé à {}.", noms.join(", ")))
 }
 
 /// Le verbe unique, `exporter <etat>` : l'etat demande, tel que l'ecran le montre.
