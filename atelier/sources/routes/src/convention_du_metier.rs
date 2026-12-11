@@ -431,7 +431,12 @@ fn compte_de_la_carte(
     carte: &crate::mois::CarteVisee,
     salarie: &IdSalarie,
 ) -> R<(CompteDuMois, R<(std::sync::Arc<droit::natures::Nature>, Option<socle::date::PeriodeOuverte>)>)> {
-    let (vue, ids, _) = crate::mois::mois_designe(ctx, mois)?;
+    // La carte compte par son brouillon, les autres telles qu'elles sont validees.
+    let visee = match carte {
+        crate::mois::CarteVisee::Ecrite(id) => Some(id),
+        crate::mois::CarteVisee::Neuve(_) => None,
+    };
+    let (vue, ids) = crate::mois::mois_vu_par(ctx, mois, visee)?;
     let en_cours = match carte {
         crate::mois::CarteVisee::Neuve(n) => engagement::minima::CarteDuCompte::Neuve(*n),
         crate::mois::CarteVisee::Ecrite(id) => {
