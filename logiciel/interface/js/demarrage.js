@@ -93,11 +93,11 @@ async function demarrer() {
   // appel a Google ou a net-entreprises, qui n'ont lieu que dans le fil de
   // la veille, a son rythme a lui.
   setInterval(suivreVeille, 60000);
-  // Ce que la ligne de commande écrit par la fenêtre (`suivreLaLigneDeCommande`) : une lecture en mémoire de la
+  // Les routes que la ligne de commande fait servir par la fenêtre (`suivreLesRoutesServies`) : une lecture en mémoire de la
   // fenêtre, qui ne coûte rien ; la démo n'a pas de ligne de commande.
-  if (window.pywebview.api.ecrites_ailleurs) {
-    await suivreLaLigneDeCommande();
-    setInterval(suivreLaLigneDeCommande, 2000);
+  if (window.pywebview.api.servies) {
+    await suivreLesRoutesServies();
+    setInterval(suivreLesRoutesServies, 2000);
   }
 }
 

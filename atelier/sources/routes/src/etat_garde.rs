@@ -27,14 +27,14 @@ use socle::echec::{Echec, R};
 use socle::fichiers::{CheminRelatif, Empreinte};
 use socle::mois::Mois;
 
-use crate::catalogue::{Acte, Ecran, Fiche, Route, ILLISIBLE};
+use crate::catalogue::{Acte, Ecran, Fiche, Place, Route, ILLISIBLE};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Options, Phrase, Porte, Rendu, Reponse};
 use crate::etapes::{Bilan, ChargeMois};
 use crate::gestes::administrateur::TableauCompagnie;
 use crate::SansCharge;
 
 /// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Lecture;
+const ECRAN: Ecran = Ecran::Piece(Place::Paie);
 
 /// Les routes de l'ecran d'un mois et de l'ouverture, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -60,7 +60,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::LectureAvancee,
+        ecran: Ecran::PieceAvancee(Place::Paie),
     },
     Fiche {
         route: Route::EtatParEngagement,

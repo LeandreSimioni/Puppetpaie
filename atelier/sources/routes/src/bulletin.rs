@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use crate::catalogue::{Acte, Ecran, Fiche, FORME, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Place, FORME, OPERATION};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
@@ -24,7 +24,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
     phrase: 0,
-    ecran: Ecran::Lecture,
+    ecran: Ecran::Piece(Place::Fiches),
 }];
 
 /// Une route de ce module, branchee sur l'enveloppe.

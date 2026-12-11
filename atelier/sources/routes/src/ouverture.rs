@@ -153,7 +153,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: ECRAN,
+        ecran: Ecran::Piece(Place::Fiches),
     },
     Fiche {
         route: Route::MajEtat,
@@ -177,7 +177,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::LectureAvancee,
+        ecran: Ecran::PieceAvancee(Place::Bandeau),
     },
 ];
 

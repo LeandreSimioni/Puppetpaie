@@ -491,25 +491,78 @@ function poserLaCarteEcrite(div, r) {
   div._aCompleter = r.a_completer;
 }
 
-/** UN SEUL LOGICIEL : CE QUE LA LIGNE DE COMMANDE A ÉCRIT PAR LA FENÊTRE (`ecrites_ailleurs`, de la fenêtre qui sert ses
- *  routes). La page en fait ce qu'elle fait après son propre clic sur ce geste, et rien de plus : une carte écrite
- *  (la réponse d'`enregistrer-saisie` : son engagement, son brouillon, l'aperçu du mois) se repeint seule, comme dans
- *  `changer` ; toute autre écriture sur le mois affiché le relit, comme après « Valider » ou « Modifier ». Ce qui se lit
- *  ailleurs (une fiche) se montre à sa prochaine ouverture. */
-let ECRITES_VUES = "";
-async function suivreLaLigneDeCommande() {
+/** UN SEUL LOGICIEL : LES ROUTES QUE LA LIGNE DE COMMANDE FAIT SERVIR PAR LA FENÊTRE (`servies`), qu'elles lisent ou
+ *  qu'elles écrivent, se montrent comme après un clic sur ce geste (`montrerLaRouteServie`). */
+let SERVIES_VUES = "";
+async function suivreLesRoutesServies() {
   let r;
-  try { r = await fenetre("ecrites_ailleurs", ECRITES_VUES); suiviRepris("ecrites_ailleurs"); } catch (e) { direLeRefusDuSuivi("ecrites_ailleurs", e); return; }
-  ECRITES_VUES = String(r.dernier);
-  for (const x of r.ecrites) {
-    oublierLeMois();
-    try { await apresLaLigneDeCommande(x); } catch (e) { dire(e, "erreur"); }
+  try { r = await fenetre("servies", SERVIES_VUES); suiviRepris("servies"); } catch (e) { direLeRefusDuSuivi("servies", e); return; }
+  SERVIES_VUES = String(r.dernier);
+  for (const x of r.servies) {
+    try { await montrerLaRouteServie(x); } catch (e) { dire(e, "erreur"); }
   }
 }
 
-async function apresLaLigneDeCommande(x) {
+/** LA PORTE D'UNE PLACE (`data-place`, le nom que la fiche de la route donne à son écran) : l'onglet ou le sous-onglet
+ *  qui l'ouvre. Les trois fiches partagent leur place : celle que la charge nomme (`nom`), sinon celle qui est ouverte. */
+function porteDeLaPlace(place, charge) {
+  const portes = [...document.querySelectorAll("[data-place]")].filter((p) => p.dataset.place === place);
+  return portes.find((p) => charge.nom && p.dataset.fiche === charge.nom) || portes.find((p) => p.classList.contains("actif")) || portes[0];
+}
+
+/** ALLER À LA PLACE D'UNE ROUTE, comme d'un clic sur son onglet, puis sur son sous-onglet ; le mois que la charge nomme
+ *  (`mois`), comme d'un choix dans le mois ; la fiche qu'elle nomme (`nom`, `cle`), comme d'un clic dans sa liste. Rend
+ *  vrai si la page a changé d'écran : il se dessine alors lui-même. Le bandeau et la boîte « Un problème, une idée ? »
+ *  sont toujours là : rien à ouvrir. */
+async function allerALaPlace(place, charge) {
+  const porte = porteDeLaPlace(place, charge);
+  if (!porte || !(porte.dataset.vue || porte.dataset.fiche)) return false;
+  let change = false;
+  if (porte.dataset.fiche) {
+    if (document.getElementById("vue-configuration").classList.contains("cachee")) {
+      document.querySelector('.onglets button[data-vue="configuration"]').click();
+      change = true;
+    }
+    if (["entreprise", "salarie", "spectacle"].includes(charge.nom) && (charge.nom !== FICHE_ACTIVE || (charge.cle ?? null) !== CLE_ACTIVE)) {
+      await ouvrirFicheImportee(charge.nom, charge.cle ?? null);
+      return true;
+    }
+    if (!porte.classList.contains("actif")) { porte.click(); change = true; }
+    return change;
+  }
+  if (!porte.classList.contains("actif")) { porte.click(); change = true; }
+  if (porte.dataset.vue === "paie" && typeof charge.mois === "string" && charge.mois !== MOIS_AFFICHE) {
+    allerAuMois(charge.mois);
+    change = true;
+  }
+  return change;
+}
+
+/** UNE ROUTE SERVIE SE MONTRE (`x` : sa route, sa charge sans secrets, sa réponse) : la page va où sa fiche la place,
+ *  comme d'un clic. Ce qu'elle a écrit se montre comme après le clic de la page sur ce geste : une carte écrite (la
+ *  réponse d'`enregistrer-saisie`) se repeint seule ; toute autre écriture sur le mois affiché le relit ; ailleurs,
+ *  l'écran se redessine (s'il porte une saisie non enregistrée, la boîte le demande, `quitterLEcran`). Une lecture
+ *  sur l'écran déjà ouvert n'y change rien. */
+async function montrerLaRouteServie(x) {
+  const fiche = CATALOGUE[x.route];
+  const ecrit = !!fiche && fiche.acte !== "lit";
+  if (ecrit) oublierLeMois();
+  const change = fiche && fiche.ecran ? await allerALaPlace(fiche.ecran, x.charge) : false;
+  if (!ecrit) return;
+  relireLEtat();
+  if (change || !x.reponse.ok) return;
+  const vue = document.querySelector(".onglets button.actif").dataset.vue;
+  if (vue === "paie") { await apresUneEcritureDuMois(x); return; }
+  if (!(await quitterLEcran())) return;
+  if (vue === "configuration") dessinerConfig();
+  if (vue === "historique") { dessinerHistorique(); rafraichirHistorique(); }
+  if (vue === "exports") dessinerExports();
+}
+
+/** Ce qu'une écriture servie montre sur le mois affiché, comme après le clic de la page sur ce geste. */
+async function apresUneEcritureDuMois(x) {
   const mois = MOIS_AFFICHE;
-  if (!x.reponse.ok || !mois) return;
+  if (!mois) return;
   const r = x.reponse.resultat;
   if (r.engagement && r.brouillon && r.apercu && r.mois === mois) {
     const id = JSON.stringify(r.engagement);
@@ -525,7 +578,6 @@ async function apresLaLigneDeCommande(x) {
     oublierLesBulles();
     await chargerMois(mois, true);
   }
-  relireLEtat();
 }
 
 /** UNE CARTE CHANGÉE SE REDESSINE. Le curseur dans une case de texte de la carte (qu'on tape, qu'on colle) : elle ne se

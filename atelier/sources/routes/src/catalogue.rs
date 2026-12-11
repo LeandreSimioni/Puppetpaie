@@ -391,16 +391,22 @@ pub enum Ecran {
     /// Avancee, sans ecran dessine : sous « Avancé » de sa place, la page l'affiche depuis sa fiche (`js/avance.js`),
     /// avec ce bouton (le `geste` est pour le LLM).
     Auto(Place, Affiche),
-    /// Le chemin simple : une lecture qui nourrit les ecrans (l'etat, la configuration, le mois) ; elle n'a pas de place.
+    /// Le chemin simple : une lecture qui nourrit l'ecran de cette place (une de ses pieces : l'etat d'un mois, la
+    /// configuration, l'image d'une signature) ; la fenetre qui la sert a la ligne de commande y va.
+    Piece(Place),
+    /// Avancee : une lecture qui nourrit l'ecran de cette place, hors du chemin simple.
+    PieceAvancee(Place),
+    /// Le chemin simple : une lecture qui nourrit plusieurs ecrans (l'etat de la compagnie, les propositions d'une case,
+    /// une page du site) ; aucun ne la montre seule, elle n'a pas de place.
     Lecture,
-    /// Avancee : une lecture qui nourrit les ecrans, hors du chemin simple.
+    /// Avancee : une lecture qui nourrit plusieurs ecrans, hors du chemin simple.
     LectureAvancee,
 }
 
 impl Ecran {
     pub fn place(self) -> Option<Place> {
         match self {
-            Ecran::Dessine(p) | Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) => Some(p),
+            Ecran::Dessine(p) | Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
             Ecran::Lecture | Ecran::LectureAvancee => None,
         }
     }
@@ -408,8 +414,8 @@ impl Ecran {
     /// La route est-elle « avancee » (hors du chemin simple) ?
     pub fn avance(self) -> bool {
         match self {
-            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::DessineAvecBouton(..) | Ecran::Geste(_) | Ecran::Lecture => false,
-            Ecran::DessineAvance(_) | Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::LectureAvancee => true,
+            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::DessineAvecBouton(..) | Ecran::Geste(_) | Ecran::Piece(_) | Ecran::Lecture => false,
+            Ecran::DessineAvance(_) | Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee => true,
         }
     }
 
@@ -419,7 +425,7 @@ impl Ecran {
             Ecran::Rendu(_) | Ecran::RenduAvance(_) => "rendu",
             Ecran::Geste(_) | Ecran::GesteAvance(_) => "geste",
             Ecran::Auto(..) => "auto",
-            Ecran::Lecture | Ecran::LectureAvancee => "lecture",
+            Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => "lecture",
         }
     }
 
@@ -430,7 +436,8 @@ impl Ecran {
             Ecran::Dessine(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) => p.nom().to_string(),
             Ecran::Geste(p) | Ecran::GesteAvance(p) => format!("{} (un geste qu'une route rend)", p.nom()),
             Ecran::Auto(p, _) => format!("{} › Avancé", p.nom()),
-            Ecran::Lecture | Ecran::LectureAvancee => "(une lecture des écrans)".to_string(),
+            Ecran::Piece(p) | Ecran::PieceAvancee(p) => format!("{} (une lecture de cet écran)", p.nom()),
+            Ecran::Lecture | Ecran::LectureAvancee => "(une lecture de plusieurs écrans)".to_string(),
         }
     }
 }
@@ -916,7 +923,7 @@ impl Fiche {
             affichage: self.ecran.mot(),
             bouton: match self.ecran {
                 Ecran::Auto(_, b) | Ecran::DessineAvecBouton(_, b) => Some(b.texte()),
-                Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Lecture | Ecran::LectureAvancee => None,
+                Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => None,
             },
             servie_pendant_la_demande: self.pendant_la_demande == PendantLaDemande::Servie,
         })

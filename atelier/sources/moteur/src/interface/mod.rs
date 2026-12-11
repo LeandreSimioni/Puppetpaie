@@ -102,7 +102,7 @@ const JETON: &str = "jeton";
 const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "maj", "site", "ouvrir", "ligne_de_commande"];
 /// Dans la page d'une compagnie : revenir aux compagnies, la mise a jour (`js/mise-a-jour.js`), ouvrir ce qu'une route a
 /// rendu (`poste.rs`), le site de l'editeur (`site`), la veille de la fenetre (`js/veille.js`).
-const NOMS_LOGICIEL: &[&str] = &["accueil", "maj", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "ecrites_ailleurs"];
+const NOMS_LOGICIEL: &[&str] = &["accueil", "maj", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "servies"];
 /// Le selecteur de dossier du systeme, quand la fenetre en a un.
 const CHOISIR_DOSSIER: &str = "choisir_dossier";
 
@@ -151,9 +151,9 @@ enum Geste {
     Veille { ok: bool, etat: Box<EtatDeLaVeille> },
     Etape { ok: bool, etat: veille::EtapeDeLaVeille },
     Maj { ok: bool, etat: compagnie::maj::EtatDeLaRecherche },
-    /// Ce que la ligne de commande a ecrit par la fenetre apres le numero que la page a vu (`Fenetre::de_la_ligne_de_commande`),
-    /// et le dernier numero.
-    Ecrites { ok: bool, dernier: u64, ecrites: Vec<EcriteAilleurs> },
+    /// Les routes que la ligne de commande a fait servir par la fenetre apres le numero que la page a vu
+    /// (`Fenetre::de_la_ligne_de_commande`), et le dernier numero.
+    Servies { ok: bool, dernier: u64, servies: Vec<RouteServie> },
     Refuse { ok: bool, refus: Refus },
 }
 
@@ -192,26 +192,26 @@ struct ChargeJour {
     jour: socle::date::Jour,
 }
 
-/// UNE ROUTE QUE LA LIGNE DE COMMANDE A FAIT SERVIR PAR LA FENETRE, ET QUI A ECRIT (`Fenetre::de_la_ligne_de_commande`) :
-/// la page la lit (`ecrites_ailleurs`) et en fait ce qu'elle fait apres son propre clic sur ce geste. La charge est sans
-/// ses secrets (`routes::demande_d_un_programme`).
+/// UNE ROUTE QUE LA LIGNE DE COMMANDE A FAIT SERVIR PAR LA FENETRE (`Fenetre::de_la_ligne_de_commande`), qu'elle lise ou
+/// qu'elle ecrive : la page la lit (`servies`) et la montre comme apres son propre clic sur ce geste (`js/carte.js`,
+/// `montrerLaRouteServie`). La charge est sans ses secrets (`routes::demande_d_un_programme`).
 #[derive(Clone, Serialize)]
-struct EcriteAilleurs {
+struct RouteServie {
     numero: u64,
     route: &'static str,
     charge: Charge,
     reponse: RouteReponse,
 }
 
-/// Les routes ecrites par la ligne de commande (`EcriteAilleurs`), numerotees depuis l'ouverture de la fenetre ; la
-/// page les lit toutes les quelques secondes : les plus vieilles partent.
+/// Les routes que la ligne de commande a fait servir par la fenetre (`RouteServie`), numerotees depuis l'ouverture de la
+/// fenetre ; la page les lit toutes les quelques secondes : les plus vieilles partent.
 #[derive(Default)]
-struct Ecrites {
+struct Servies {
     dernier: u64,
-    liste: std::collections::VecDeque<EcriteAilleurs>,
+    liste: std::collections::VecDeque<RouteServie>,
 }
 
-const ECRITES_GARDEES: usize = 50;
+const SERVIES_GARDEES: usize = 50;
 
 #[derive(Clone)]
 enum Phase {
@@ -241,8 +241,8 @@ pub struct Fenetre {
     pub fermer: Mutex<Option<Box<dyn Fn() -> bool + Send>>>,
     /// Le selecteur de dossier du systeme (la fenetre Tauri le pose) ; aucun : le navigateur, la demo, ou il n'y en a pas.
     pub choisir_un_dossier: Mutex<Option<ChoisirUnDossier>>,
-    /// Ce que la ligne de commande a ecrit par cette fenetre, pour la page (`Ecrites`).
-    ecrites: Mutex<Ecrites>,
+    /// Les routes que la ligne de commande a fait servir par cette fenetre, pour la page (`Servies`).
+    servies: Mutex<Servies>,
 }
 
 /// La cle d'une compagnie dans la fenetre : son dossier resolu ; un dossier qui ne se resout plus (efface, deplace) se
@@ -569,7 +569,7 @@ impl Fenetre {
             veille,
             fermer: Mutex::new(None),
             choisir_un_dossier: Mutex::new(None),
-            ecrites: Mutex::new(Ecrites::default()),
+            servies: Mutex::new(Servies::default()),
         }))
     }
 
@@ -1006,16 +1006,16 @@ impl Fenetre {
             // LA VEILLE DE LA FENETRE : son etat, l'etape du passage en cours, un passage tout de suite (un passage appelle
             // la route `ouverture`, qui releve et sauvegarde).
             // Rien vu encore (`""`, la page qui s'ouvre) : le dernier numero seul.
-            ("ecrites_ailleurs", Phase::Ouverte { .. }) => {
+            ("servies", Phase::Ouverte { .. }) => {
                 let vu = texte(args, 0)?;
-                let e = tenu(&self.ecrites);
-                let ecrites = if vu.is_empty() {
+                let e = tenu(&self.servies);
+                let servies = if vu.is_empty() {
                     Vec::new()
                 } else {
                     let vu: u64 = vu.parse().map_err(|_| socle::refus!("Le numéro vu se lit en chiffres : {}.", vu))?;
                     e.liste.iter().filter(|x| x.numero > vu).cloned().collect()
                 };
-                Ok(Geste::Ecrites { ok: true, dernier: e.dernier, ecrites })
+                Ok(Geste::Servies { ok: true, dernier: e.dernier, servies })
             }
             ("veille", Phase::Ouverte { veille, .. }) => Ok(Geste::Veille { ok: true, etat: Box::new(veille.suivie()) }),
             ("veille_etape", Phase::Ouverte { veille, .. }) => Ok(Geste::Etape { ok: true, etat: veille.etape() }),
@@ -1045,8 +1045,8 @@ impl Fenetre {
     /// demanderait, sur la compagnie ouverte, et sur ce processus (une marche apres celles de la page). Un acte reel y
     /// demande le mot de passe par la boite du poste, comme `moteur route` (`compagnie::demande::canal_de_la_route`) ; il
     /// attend son transport, comme `moteur route`. Une autre compagnie, aucune, ou une route de l'installation : la
-    /// fenetre ne la sert pas (`CONFLIT`), la ligne de commande la sert elle-meme. Ce qui a ecrit va a la page
-    /// (`ecrites_ailleurs`).
+    /// fenetre ne la sert pas (`CONFLIT`), la ligne de commande la sert elle-meme. Ce qu'elle sert va a la page
+    /// (`servies`), qui le montre.
     fn de_la_ligne_de_commande(self: &Arc<Self>, r: &Requete) -> Reponse {
         const MOT_DE_PASSE_A_TAPER: &str = "La fenêtre PuppetPaie demande le mot de passe du logiciel pour ouvrir cette compagnie : le taper dans la fenêtre, puis recommencer.";
         let ailleurs = || Reponse::nouvelle(routes::service::CONFLIT, "text/plain; charset=utf-8", Vec::new());
@@ -1105,12 +1105,13 @@ impl Fenetre {
         // La cle d'un agent que le serveur d'outils presente vaut pour cette route seule.
         let cle = relayee.cle_d_un_agent.map(socle::secret::Secret::nouveau);
         let rendu = compagnie::preuve::avec_la_cle_d_un_agent(cle, || self.servir_dans_la_compagnie(racine, veille, d.route, &d.charge, false));
-        if rendu.a_ecrit() {
-            let mut e = tenu(&self.ecrites);
+        // La page la montre comme apres son propre clic (`servies`), qu'elle lise ou qu'elle ecrive.
+        {
+            let mut e = tenu(&self.servies);
             e.dernier += 1;
             let numero = e.dernier;
-            e.liste.push_back(EcriteAilleurs { numero, route: d.route.nom(), charge: d.charge, reponse: rendu.clone() });
-            while e.liste.len() > ECRITES_GARDEES {
+            e.liste.push_back(RouteServie { numero, route: d.route.nom(), charge: d.charge, reponse: rendu.clone() });
+            while e.liste.len() > SERVIES_GARDEES {
                 e.liste.pop_front();
             }
         }

@@ -175,7 +175,7 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 240,
         // L'aide de la case du justificatif la nomme (`lit`) ; son « i », ouvert, l'appelle et dit sa phrase dessous
         // (`js/avance.js`, `brancherLesAidesDeCase`).
-        ecran: Ecran::Lecture,
+        ecran: Ecran::Piece(Place::Paie),
     },
 ];
 

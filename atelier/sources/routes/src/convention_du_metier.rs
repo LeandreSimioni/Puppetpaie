@@ -18,7 +18,7 @@ use socle::grandeurs::{Cachets, MontantUnitaire};
 use socle::mois::Mois;
 use socle::texte::{euros, virgule};
 
-use crate::catalogue::{Acte, Ecran, Fiche, Refus, Route, FORME};
+use crate::catalogue::{Acte, Ecran, Fiche, Place, Refus, Route, FORME};
 use crate::declaration::{charge, dit, legendes};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use droit::catalogue::CodeDeRubrique;
@@ -46,7 +46,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
     phrase: 100,
-    ecran: Ecran::Lecture,
+    ecran: Ecran::Piece(Place::Paie),
 }];
 
 charge! {

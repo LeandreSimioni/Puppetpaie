@@ -43,7 +43,7 @@ use socle::fichiers::{Empreinte, EmpreinteCourte, NomDeFichier};
 use socle::echec::Echec;
 use crate::catalogue::{Acte, Fiche};
 use crate::catalogue::Route;
-use crate::catalogue::Ecran;
+use crate::catalogue::{Ecran, Place};
 use crate::SansCharge;
 use crate::declaration::{charge, legendes};
 use socle::ecran::couleur_de_l_etat;
@@ -52,7 +52,7 @@ use crate::depots::{Designation, EmbaucheDesignee, Quoi};
 use crate::gestes::signature::ContratSigneDit;
 
 /// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Lecture;
+const ECRAN: Ecran = Ecran::Piece(Place::Paie);
 
 /// Les routes de ce module, et leurs fiches ; les deux etats d'un mois se servent avec l'ecran du mois (`etat_garde::ROUTES`).
 pub const ROUTES: &[Fiche] = &[

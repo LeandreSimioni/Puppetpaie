@@ -67,7 +67,7 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 80,
-        ecran: Ecran::Lecture,
+        ecran: Ecran::Piece(Place::Accueil),
     },
     Fiche {
         route: Route::CompagnieAjouter,
