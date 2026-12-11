@@ -528,14 +528,16 @@ dit ce qui est posé, et cela suffit.
 |---|---|
 | lire, calculer, produire un mois, sauvegarder, relever les retours | aucune |
 | **déposer en test** (`--test`) | aucune, **sans demander d'aval** |
-| **déposer une DSN ou une DPAE en réel, envoyer, faire signer** | **le mot de passe du logiciel, tapé par un humain au moment de l'acte**, à l'écran comme en ligne de commande |
+| **déposer une DSN ou une DPAE en réel, envoyer, faire signer** | **le mot de passe du logiciel, tapé par un humain au moment de l'acte**, à l'écran comme en ligne de commande ; ou, par le serveur d'outils seul (`moteur mcp`), **la clé d'un agent** que la personne a posée (Configuration › Mots de passe, avec le mot de passe du logiciel) et donnée à l'application de l'agent, dont les autorisations disent, outil par outil, s'il demande ou agit seul (Léandre, 11/12/2026) |
 | **approuver une publication** (environnement `publication`) | **jamais un agent** : les sessions Claude agissent sous l'identité de Léandre ; seul Léandre approuve |
 
 **Deux mots de passe, deux chemins, pas d'autre.** Ouvrir le coffre = la séance (`moteur coffre seance`, 12 h,
 avant la première commande qui touche au coffre ; jamais `getpass` ; sans terminal, refus). Un acte réel = le popup, à
 chaque fois ; la séance n'est jamais une preuve. **Ne pas contourner** : un agent ne tape pas le mot de passe, ne pose
 pas `PUPPETPAIE_MOTDEPASSE` ni la variable d'un organisme, n'ouvre pas le coffre dans un script ; le LLM ne voit ni le
-mot de passe ni le coffre. Si le coffre est fermé, le dire et donner la commande.
+mot de passe ni le coffre. La clé d'un agent (`PUPPETPAIE_CLE_AGENT`) suit la même règle : seule la personne la pose,
+dans le logiciel et dans l'application de l'agent ; un agent ne la pose, ne la lit ni ne l'affiche, et `moteur route` ne
+la lit pas. Si le coffre est fermé, le dire et donner la commande.
 
 **Un dépôt de test ne conserve rien et c'est le seul validateur du projet** (règle 10). Dans le nuage, un dépôt réel est
 mécaniquement impossible (`PreuveInsuffisante`) ; un dépôt de test passe par la compagnie d'essai si Léandre a posé

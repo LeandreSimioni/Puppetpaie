@@ -305,6 +305,8 @@ pub(crate) struct ServiceDit {
     compte: Option<String>,
     avec_compte: bool,
     pub(crate) identifiant: Identifiant,
+    #[serde(skip)]
+    pub(crate) sorte: compagnie::coffre::Sorte,
     pastille: Pastille,
 }
 
@@ -423,6 +425,9 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::CoffrePoser => en_json(coffre_poser(ctx, charge.lire()?, mdp)?),
         Route::CoffreVerifier => {
             let c: ChargeService = charge.lire()?;
+            if c.service.sorte == compagnie::coffre::Sorte::CleDUnAgent {
+                return Err(refus("La clé d'un agent n'ouvre aucune connexion : il n'y a rien à vérifier."));
+            }
             let c = c.service.nom;
             let verdict = compagnie::coffre_verifier::route(ctx, c)?;
             let mots = &verdict.pastille.mots;
@@ -695,6 +700,10 @@ fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secr
     // PUIS UNE TENTATIVE, UNE SEULE (`coffre_verifier`) : un mot de passe faux se voit maintenant, pas au depot. Pas si
     // l'identifiant est incomplet : l'echec serait certain, et chaque echec rapproche du blocage du compte.
     let quoi = format!("{} {} enregistré", if valeur.is_some() { "Mot de passe" } else { "Compte" }, libelle_du_service(service.nom));
+    // La cle d'un agent n'ouvre aucune connexion : rien a essayer.
+    if service.sorte == compagnie::coffre::Sorte::CleDUnAgent {
+        return Ok(EtatDuCoffre { phrase: Phrase::fixe("Clé d'un agent enregistrée."), couleur: Some("vert"), ..etat });
+    }
     let manque = etat.services.iter().filter(|s| s.service == service.nom).find_map(|s| manque_du_compte(&s.identifiant));
     let (phrase, couleur) = match manque {
         Some(manque) => (socle::phrase!("{} ; pas essayé : {}.", quoi, manque), "gris"),
@@ -1336,6 +1345,7 @@ pub(crate) fn coffre_etat_de_la_fiche(racine: &Path, entreprise: &droit::fiche::
             compte: s.compte,
             avec_compte: s.avec_compte,
             identifiant,
+            sorte: s.sorte,
             pastille,
         });
     }
@@ -1495,13 +1505,17 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
         let mut gestes = Vec::new();
         if !fictive {
             let id = &s.identifiant;
-            if s.pose || s.environnement {
+            let agent = s.sorte == compagnie::coffre::Sorte::CleDUnAgent;
+            // La cle d'un agent n'ouvre aucune connexion : rien a verifier.
+            if (s.pose || s.environnement) && !agent {
                 gestes.push(geste(Route::CoffreVerifier, Some(s.service), VERIFIER, Vec::new()));
             }
             let (cases, note) = if id.ici {
                 (vec![cle!(ChargePoser, valeur), cle!(ChargePoser, nom), cle!(ChargePoser, prenom)], Some("Le compte ouvert sur urssaf.fr pour la DPAE (service « DPAE Service plus ») : ce n'est pas celui de net-entreprises. Les accents sont retirés, la DPAE les refuse."))
             } else if s.avec_compte {
                 (vec![cle!(ChargePoser, valeur), cle!(ChargePoser, compte)], Some("Pour Gmail : validation en deux étapes activée, puis myaccount.google.com › Sécurité › Mots de passe des applications. C'est ce mot de passe-là, pas celui du compte."))
+            } else if agent {
+                (vec![cle!(ChargePoser, valeur)], Some("Une clé longue, que vous inventez. Tapez la même dans les réglages de l'extension PuppetPaie de l'agent. Ne la donnez jamais dans une conversation."))
             } else {
                 (vec![cle!(ChargePoser, valeur)], None)
             };
@@ -1509,7 +1523,11 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             let poser = GesteDeRoute::avec_cases(Route::CoffrePoser, ServiceDuRang { service: Some(s.service) }, if s.pose { CHANGER } else { POSER }, cases, montre, SansCharge {});
             gestes.push(poser.disant(note.into_iter().map(String::from).collect()).exigeant(exigee(&geste_poser(s.libelle, id.ici))?));
             if s.pose {
-                let oublier = format!("Oublier le mot de passe {} ? Les retours et les dépôts ne seront plus possibles jusqu'à ce qu'il soit reposé.", s.libelle);
+                let oublier = if agent {
+                    "Oublier la clé d'un agent ? Un agent ne pourra plus faire d'acte réel sans le mot de passe du logiciel.".to_string()
+                } else {
+                    format!("Oublier le mot de passe {} ? Les retours et les dépôts ne seront plus possibles jusqu'à ce qu'il soit reposé.", s.libelle)
+                };
                 gestes.push(geste(Route::CoffreOublier, Some(s.service), OUBLIER, Vec::new()).disant(vec![oublier]).exigeant(exigee(&geste_oublier(s.libelle))?));
             }
         }

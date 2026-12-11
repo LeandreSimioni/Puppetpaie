@@ -188,13 +188,17 @@ pub(crate) fn servir_l_entree(o: &Options, entree: &str) -> (Option<Route>, Repo
     (nom, reponse, compteurs)
 }
 
-/// LA DEMANDE QUE `moteur route` PASSE A LA FENETRE OUVERTE (`LIGNE_DE_COMMANDE`) : la compagnie qu'elle nomme, et
-/// l'entree standard telle quelle. La fenetre ne la sert que si c'est la compagnie qu'elle tient ouverte.
+/// LA DEMANDE QUE `moteur route` OU LE SERVEUR D'OUTILS PASSE A LA FENETRE OUVERTE (`LIGNE_DE_COMMANDE`) : la compagnie
+/// qu'elle nomme, l'entree standard telle quelle, et la cle d'un agent que le serveur d'outils presente pour elle
+/// (`compagnie::preuve::avec_la_cle_d_un_agent`). La fenetre ne la sert que si c'est la compagnie qu'elle tient ouverte. Elle
+/// passe par la machine seule, sous le jeton de la fenetre.
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DemandeRelayee {
     pub racine: PathBuf,
     pub entree: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cle_d_un_agent: Option<String>,
 }
 
 /// L'adresse ou la fenetre recoit une demande de la ligne de commande (`moteur::interface`).
@@ -237,7 +241,8 @@ fn par_la_fenetre(o: &Options, entree: &str) -> R<Option<(Option<Route>, Reponse
     let Some(jeton) = compagnie::instance::jeton_garde(&compagnie::instance::dossier_local(&base, port))? else {
         return Ok(None);
     };
-    let corps = socle::ecriture::json_en_ligne(&DemandeRelayee { racine, entree: entree.to_string() });
+    let cle_d_un_agent = compagnie::preuve::cle_presentee().map(|c| c.devoiler().to_string());
+    let corps = socle::ecriture::json_en_ligne(&DemandeRelayee { racine, entree: entree.to_string(), cle_d_un_agent });
     let repondu = match compagnie::instance::poster(port, LIGNE_DE_COMMANDE, &jeton, corps.as_bytes()) {
         Ok(r) => r,
         // La fenetre s'est fermee entre-temps : la route se sert ici.

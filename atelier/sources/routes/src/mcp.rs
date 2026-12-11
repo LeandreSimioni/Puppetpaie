@@ -1,5 +1,5 @@
 //! `puppetpaie mcp [--racine R] [--fenetre oui|non]` : LE SERVEUR D'OUTILS (le protocole MCP, en JSON-RPC sur l'entree et
-//! la sortie standard). Chaque route du catalogue est un outil, que Claude appelle comme `moteur route` : la meme fonction
+//! la sortie standard). Chaque route du catalogue est un outil, qu'un agent appelle comme `moteur route` : la meme fonction
 //! la sert (`service::servir_l_entree`), avec la meme reponse et les memes refus. Le serveur n'est qu'une porte de plus,
 //! comme la page ou `moteur route` : il ne decide rien.
 //!
@@ -7,7 +7,7 @@
 //! sert les routes ; le mot de passe du logiciel se tape dans la fenetre. `--fenetre non` : le serveur sert seul, comme
 //! `moteur route` (un poste sans ecran).
 //!
-//! Les messages viennent du client MCP (Claude) : un tiers, dont le protocole ajoute des cles au fil de ses versions ;
+//! Les messages viennent du client MCP (l'application de l'agent : Claude, ChatGPT...) : un tiers, dont le protocole ajoute des cles au fil de ses versions ;
 //! leurs formes se declarent reponses d'un tiers (`socle::forme::ReponseDUnTiers`). La charge d'un outil, elle, est celle
 //! de sa route, que la route lit en stricte.
 
@@ -33,10 +33,10 @@ const OUVRIR_LA_FENETRE: &str = "ouvrir-la-fenetre";
 const ATTENTE_DE_LA_FENETRE: Duration = Duration::from_secs(30);
 const REGARD: Duration = Duration::from_millis(200);
 
-/// Ce que dit le serveur a Claude a l'ouverture : la regle des actes reels, et ou lire le reste.
+/// Ce que dit le serveur a l'agent a l'ouverture : la regle des actes reels, et ou lire le reste.
 const INSTRUCTIONS: &str = "PuppetPaie, logiciel de paie du spectacle vivant. Chaque outil est une route du logiciel : la même réponse et les mêmes refus que dans la fenêtre. \
 La description d'un outil est la fiche de sa route : sa charge, un exemple, ce qu'il rend, ses refus. \
-Un acte réel (« engage » : dépôt, envoi, signature) demande le mot de passe du logiciel à un humain, dans la fenêtre PuppetPaie : ne jamais le demander ni le taper. \
+Un acte réel (« engage » : dépôt, envoi, signature) part avec la clé d'un agent, posée par la personne dans le logiciel et donnée à cette application ; sans elle, le mot de passe du logiciel se tape par un humain, dans la fenêtre PuppetPaie. Ne jamais demander ni taper ce mot de passe ou cette clé. \
 Un refus dit quoi corriger, et rien n'est écrit.";
 
 /// UN MESSAGE DU CLIENT : une demande (avec `id`) ou une notification (sans).
@@ -206,12 +206,18 @@ struct EntreeDeLaRoute<'a> {
     charge: &'a Charge,
 }
 
-/// LE SERVEUR : la compagnie qu'il sert, s'il passe par la fenetre, et ce qui l'ouvre.
+/// LE SERVEUR : la compagnie qu'il sert, s'il passe par la fenetre, ce qui l'ouvre, et la cle d'un agent que
+/// l'application de l'agent lui donne (`CLE_D_UN_AGENT`).
 struct ServeurDOutils {
     options: Options,
     fenetre: bool,
     lancer: &'static dyn Fn() -> std::io::Result<()>,
+    cle: Option<socle::secret::Secret>,
 }
+
+/// LA VARIABLE OU L'APPLICATION DE L'AGENT DONNE LA CLE D'UN AGENT au serveur qu'elle lance (le reglage sensible de
+/// l'extension, garde dans le trousseau du poste). Elle ne vaut qu'a cette porte : `moteur route` ne la lit pas.
+const CLE_D_UN_AGENT: &str = "PUPPETPAIE_CLE_AGENT";
 
 /// `puppetpaie mcp` : lit une demande par ligne, ecrit une reponse par ligne, jusqu'a la fin de l'entree. `lancer`
 /// ouvre la fenetre de PuppetPaie (le programme de la fenetre, ou `moteur interface`), sans l'attendre.
@@ -240,7 +246,8 @@ pub fn commande(args: &[Argument], lancer: &'static dyn Fn() -> std::io::Result<
         }
     };
     let _canaux = compagnie::demande::installer(canal);
-    let serveur = ServeurDOutils { options, fenetre, lancer };
+    let cle = std::env::var(CLE_D_UN_AGENT).ok().filter(|v| !v.trim().is_empty()).map(socle::secret::Secret::nouveau);
+    let serveur = ServeurDOutils { options, fenetre, lancer, cle };
     let mut sortie = std::io::stdout().lock();
     for ligne in std::io::stdin().lock().lines() {
         let ligne = match ligne {
@@ -343,7 +350,7 @@ impl ServeurDOutils {
     }
 
     /// L'appel d'un outil : sa route servie, et sa reponse telle que `moteur route` l'ecrit ; un refus est une erreur de
-    /// l'outil, que Claude lit.
+    /// l'outil, que l'agent lit.
     fn appeler(&self, appel: Appel) -> ResultatDAppel {
         if appel.name == OUVRIR_LA_FENETRE {
             return match self.assurer_la_fenetre() {
@@ -373,7 +380,9 @@ impl ServeurDOutils {
         // LE FIL REMIS PROPRE APRES CHAQUE OUTIL, comme dans la fenetre (`garde_dans_la_fenetre`) : le serveur vit des
         // heures, et le mot de passe tape ne survit pas a sa route (la seance, elle, rouvre la compagnie ensuite) ; une
         // route qui tombe rend un refus et le serveur continue.
-        let servir = || crate::service::servir_l_entree(&self.options, &entree).1;
+        // LA CLE D'UN AGENT, presentee pour cette route seule : les autorisations de l'application disent si elle demande d'abord a la
+        // personne ; le relais vers la fenetre la porte (`service::par_la_fenetre`).
+        let servir = || compagnie::preuve::avec_la_cle_d_un_agent(self.cle.clone(), || crate::service::servir_l_entree(&self.options, &entree).1);
         let reponse = match route {
             Some(r) => crate::garde_dans_la_fenetre(r, servir),
             None => {
@@ -411,7 +420,7 @@ impl ServeurDOutils {
 fn outils() -> R<Vec<Outil>> {
     let mut tools: Vec<Outil> = catalogue::catalogue()
         .iter()
-        .map(|f| Ok(Outil { name: f.nom(), description: f.en_texte()?, schema: f.schema()?, annotations: Annotations::de(f.acte) }))
+        .map(|f| Ok(Outil { name: f.nom(), description: f.en_texte()?, schema: f.schema()?, annotations: Annotations::de(f.acte)}))
         .collect::<R<_>>()?;
     tools.push(Outil {
         name: OUVRIR_LA_FENETRE,

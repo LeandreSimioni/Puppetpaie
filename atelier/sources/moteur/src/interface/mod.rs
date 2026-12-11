@@ -1102,7 +1102,9 @@ impl Fenetre {
             Err(e) => return Reponse::json(200, &RouteReponse::de(d.route, Err(e))),
         };
         let _canaux = compagnie::demande::installer(canal);
-        let rendu = self.servir_dans_la_compagnie(racine, veille, d.route, &d.charge, false);
+        // La cle d'un agent que le serveur d'outils presente vaut pour cette route seule.
+        let cle = relayee.cle_d_un_agent.map(socle::secret::Secret::nouveau);
+        let rendu = compagnie::preuve::avec_la_cle_d_un_agent(cle, || self.servir_dans_la_compagnie(racine, veille, d.route, &d.charge, false));
         if rendu.a_ecrit() {
             let mut e = tenu(&self.ecrites);
             e.dernier += 1;
