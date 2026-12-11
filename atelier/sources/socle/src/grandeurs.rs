@@ -75,8 +75,10 @@ fn lue<G: Grandeur>(d: Decimal, cite: &str) -> Result<G, String> {
     if G::ENTIERE && !d.fract().is_zero() {
         return Err(format!("{} n'est pas un nombre entier : on attend {}", cite, G::ATTENDU));
     }
+    // LE PLAFOND NE TIENT QU'A LA SAISIE (`forme::en_saisie`) : ce qu'une installation a deja ecrit se relit tel quel
+    // apres la mise a jour (AGENTS.md, « Une mise a jour ne ferme jamais une compagnie ») ; seul un montant neuf se refuse.
     match G::PLAFOND {
-        Some((p, dit)) if d.abs() >= Decimal::from(p) => Err(format!("{} est trop grand : on attend {} de moins de {}", cite, G::ATTENDU, dit)),
+        Some((p, dit)) if crate::forme::en_saisie() && d.abs() >= Decimal::from(p) => Err(format!("{} est trop grand : on attend {} de moins de {}", cite, G::ATTENDU, dit)),
         _ => Ok(de_decimal::<G>(d)),
     }
 }
@@ -220,7 +222,7 @@ macro_rules! grandeurs {
 
 /// Ce qu'une grandeur est de plus selon sa sorte : une grandeur qui se fractionne (`fractionnable`) se prend d'un
 /// decimal sans refus (`du_decimal`, `Fractionnable`) ; des cachets (`entiere`) ne se lisent qu'entiers (`lue`).
-/// Un prix a l'unite (`par_unite`) se fractionne, et une porte le refuse des qu'aucune ligne de paie ne pourrait le
+/// Un prix a l'unite (`par_unite`) se fractionne, et une saisie le refuse des qu'aucune ligne de paie ne pourrait le
 /// declarer : le montant d'un element de remuneration s'ecrit en 11 caracteres au plus, point et centimes compris
 /// (S21.G00.51.013, « N [4,11] », `atelier/reference/norme-dsn/texte/bloc-S21.G00.51.txt`), soit moins de 100 000 000 €.
 macro_rules! sorte_de_grandeur {

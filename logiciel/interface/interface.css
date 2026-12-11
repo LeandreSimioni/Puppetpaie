@@ -834,6 +834,9 @@ details.envoi > summary .discret { font-size: 12px; }
 /* Les documents du mois : une case, le salarié, son adresse (quand une boîte est posée), ses pièces ; la boîte s'élargit pour
    lui, et aucune colonne ne déborde : les longs noms passent à la ligne, une pièce par ligne. */
 .boite:has(.table-envoi) { width: 860px; }
+.table-journal { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+.table-journal th, .table-journal td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #e3e3e3; }
+.table-journal td:first-child, .table-journal td:nth-child(2) { white-space: nowrap; }
 .table-envoi { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
 .table-envoi th, .table-envoi td { overflow-wrap: anywhere; vertical-align: top; text-align: left; padding: 6px 6px; }
 .table-envoi .c-coche { width: 32px; }

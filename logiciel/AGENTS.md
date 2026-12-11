@@ -27,7 +27,7 @@ dossier de la compagnie>"]}}}`. La clé d'un agent, s'il y en a une, arrive au s
   c'est elle qui sert la route : la personne voit à l'écran ce que tu changes. Si elle demande le mot de passe, la
   réponse le dit : la personne le tape dans la fenêtre, puis tu recommences. Une seule séance par compagnie : ouverte
   par la fenêtre ou par une route, elle vaut pour les deux.
-- Reprendre le fil : la route `journal-des-gestes` (`{"depuis":"AAAA-MM-JJ"}`) dit ce qui a été fait dans la compagnie,
+- Reprendre le fil : la route `journal-des-gestes` (`{"depuis":"AAAA-MM-JJ"}`, ou `{}` pour tout) dit ce qui a été fait dans la compagnie,
   geste par geste : quand, quoi, par qui (dans la fenêtre ou par l'agent), fait ou refusé, et sa phrase. Lis-la avant
   de reprendre un travail commencé.
 - La compagnie : la route `compagnies` (sans `--racine`) dit les compagnies de l'installation ; le `chemin` de chacune est
