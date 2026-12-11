@@ -25,7 +25,7 @@ fn une_journee_de_plus_de_24_heures_se_refuse_et_plus_de_10_heures_se_dit() {
     assert!(r.contains("25 h") && r.contains("24 heures"), "{}", r);
 
     let id = reussi(&saisir(&c, "2026-11", Some(&id), &regie(json!(11)), jour))["engagement"].clone();
-    let a = route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), jour);
+    let a = route(&c, "apercu", json!({"mois": "2026-11"}), jour);
     let dits: Vec<Value> = reussi(&a)["paies"].as_array().unwrap().iter().filter(|p| p["bornes"]["du"] == "2026-11-28").flat_map(|p| p["avertissements"].as_array().cloned().unwrap_or_default()).collect();
     assert!(dits.iter().any(|t| t["texte"].as_str().is_some_and(|t| t.contains("11 h le 28/11") && t.contains("L. 3121-18"))), "{:?}", dits);
     reussi(&route(&c, "valider-engagement", json!({"mois": "2026-11", "engagement": id}), jour));
@@ -48,7 +48,7 @@ fn une_semaine_de_plus_de_48_heures_se_dit() {
     let regie = |heures: Value| json!({"salarie": "FULLER", "nature": "cddu_spectacle", "spectacle": spectacle, "lignes": [{"rubrique": "heure", "quantite": {"heures": heures}, "taux": 19, "lieu": null, "dates": dates, "planning": []}]});
     let semaine = |id: Option<&Value>, heures: Value| {
         let id = reussi(&saisir(&c, "2026-11", id, &regie(heures), jour))["engagement"].clone();
-        let a = route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), jour);
+        let a = route(&c, "apercu", json!({"mois": "2026-11"}), jour);
         let dits: Vec<String> = reussi(&a)["paies"].as_array().unwrap().iter().filter(|p| p["bornes"]["du"] == "2026-11-23").flat_map(|p| p["avertissements"].as_array().cloned().unwrap_or_default()).filter_map(|t| t["texte"].as_str().map(String::from)).collect();
         (id, dits)
     };

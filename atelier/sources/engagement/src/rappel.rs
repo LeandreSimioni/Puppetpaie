@@ -224,6 +224,10 @@ pub struct Versement {
     /// present.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub declares: Vec<VersementDeRappels>,
+    /// Valide, sa carte qu'on modifie, pas encore ecrite : un brouillon qu'aucun calcul ne lit, comme celui d'un
+    /// engagement valide (`stock::Ecrit::brouillon`). « Modifier l'engagement » l'ecrit, « Annuler » l'efface.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brouillon: Option<crate::stock::CarteEnBrouillon>,
 }
 
 impl Versement {

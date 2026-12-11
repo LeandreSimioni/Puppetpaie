@@ -823,7 +823,7 @@ impl Echeance {
 
     /// L'echeance en rang de l'echeancier, disant `dit`.
     fn en_rang(&self, dit: Vec<String>) -> R<RangDEcheance> {
-        Ok(RangDeLEcran { titre: self.titre.clone(), dit, pastille: self.pastille(), etat: None, montre: None, dossier: None, gestes: self.gestes()? })
+        Ok(RangDeLEcran { titre: self.titre.clone(), dit, pastille: self.pastille(), etat: None, montre: None, dossiers: Vec::new(), gestes: self.gestes()? })
     }
 }
 

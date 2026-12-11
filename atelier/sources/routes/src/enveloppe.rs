@@ -349,6 +349,11 @@ impl Rendu {
     pub fn phrases(&self) -> &PhrasesRendues {
         &self.phrases
     }
+
+    /// Sa phrase (celle que la reponse porte).
+    pub fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
 }
 
 /// Ce qu'une route branchee rend, ecrit (`Rendu::de`) : la fin de chaque bras de son module.
@@ -583,11 +588,6 @@ impl Reponse {
     /// `ecrit` suit la fiche de la route, comme pour tout refus.
     pub fn refusee_par(route: Route, refus: Refus) -> Reponse {
         Reponse::issue_de(route, Err(refus), false)
-    }
-
-    /// La route a-t-elle pu ecrire (`ecrit`) ?
-    pub fn a_ecrit(&self) -> bool {
-        self.ecrit
     }
 
     /// La route a-t-elle rendu (et non refuse) ?

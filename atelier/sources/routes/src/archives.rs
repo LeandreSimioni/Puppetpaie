@@ -52,7 +52,10 @@ const ECRAN: Ecran = Ecran::Dessine(Place::Exports);
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
-    lecture(Route::DossierFormes, "Dire ce que peut porter le dossier d'un salarié : catégories, périodes.", "gestes (l'aperçu, l'écrire, et l'envoyer quand une boîte est posée, avec la demande du mot de passe : leurs cases, montrant la dernière année et offrant les salariés et les périodes), ecran (ce que les cases veulent dire, dit ; le bouton du dossier, dossier_dit), le dossier où il s'écrit"),
+    Fiche {
+        charge: &ChargeDossierFormes::CHARGE,
+        ..lecture(Route::DossierFormes, "Dire ce que peut porter le dossier d'un salarié : catégories, périodes.", "gestes (l'aperçu, l'écrire, et l'envoyer quand une boîte est posée, avec la demande du mot de passe : leurs cases, montrant la dernière année, le salarié dit coché, et offrant les salariés et les périodes), ecran (ce que les cases veulent dire, dit ; le bouton du dossier, dossier_dit), le dossier où il s'écrit")
+    },
     lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte : mois, années, états, formats, logiciel comptable.", "familles (chacune ses états : leurs questions, les périodes, formats et regroupements offerts et proposés, ce que dit le regroupement), logiciel retenu, ecran (les mots des cases et des boutons ; vide : rien à exporter)"),
     Fiche {
         route: Route::RetenirLogiciel,
@@ -143,8 +146,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     match porte.route {
         Route::DossierFormes => {
-            let SansCharge {} = charge.lire()?;
-            en_json(dossier_formes(ctx)?)
+            let c: ChargeDossierFormes = charge.lire()?;
+            en_json(dossier_formes(ctx, c.salarie)?)
         }
         Route::ExportsPeriodes => {
             let SansCharge {} = charge.lire()?;
@@ -231,11 +234,22 @@ struct CeQueLeGesteFixe {
     apercu: Option<bool>,
 }
 
-/// Ce que les cases du dossier montrent d'abord : la derniere annee qu'il y a matiere a exporter.
+/// Ce que les cases du dossier montrent d'abord : la derniere annee qu'il y a matiere a exporter ; le salarie dont on
+/// vient (« Exporter ses documents » de sa fiche), coche.
 #[derive(Debug, Clone, Serialize)]
 struct ValeursDuDossier {
     #[serde(skip_serializing_if = "Option::is_none")]
     periode: Option<socle::mois::PeriodeDemandee>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    salaries: Option<Vec<droit::contexte::IdSalarie>>,
+}
+
+charge! {
+    /// La charge de `dossier-formes` : le salarie dont on vient, que ses cases cochent (absent : aucun).
+    #[derive(Debug)]
+    pub(crate) struct ChargeDossierFormes {
+        salarie: Option<droit::contexte::IdSalarie> = dit("Salarié", "la clé de sa fiche, cochée"),
+    }
 }
 
 /// Ce qu'offrent les cases du dossier : les salaries, ceux en activite d'abord, puis les archives (ainsi dits) ; les
@@ -308,16 +322,20 @@ fn salaries_offerts(ctx: &Contexte) -> Vec<crate::ouverture::Choix> {
 }
 
 /// `dossier-formes` : les gestes du dossier d'un salarie -- l'apercu et l'ecrire, et, une boite posee, l'envoyer --,
-/// leurs cases montrant la derniere annee et offrant les salaries.
-fn dossier_formes(ctx: &Contexte) -> R<FormesDuDossier> {
+/// leurs cases montrant la derniere annee et `salarie` coche (celui dont la fiche mene ici), et offrant les salaries.
+fn dossier_formes(ctx: &Contexte, salarie: Option<droit::contexte::IdSalarie>) -> R<FormesDuDossier> {
     let salaries = salaries_offerts(ctx);
+    // Le salarie dit est l'un de ceux qu'offrent les cases.
+    if let Some(s) = salarie.as_ref().filter(|s| !ctx.salaries.contains_key(*s)) {
+        return Err(socle::refus!("Aucune fiche de salarié « {} ». Rien n'est coché.", s.as_str()));
+    }
     // `periodes_exportables` : les mois, puis (sans rien en dire) le logiciel du comptable.
     let mois = mois_disponibles(ctx)?;
     let annees = annees_de(&mois);
     etat_logiciel(ctx)?;
     let boite_liee = crate::ouverture::boite_liee(ctx)?;
     let n = salaries.len();
-    let valeurs = ValeursDuDossier { periode: annees.first().map(|a| socle::mois::PeriodeDemandee::Annee(*a)) };
+    let valeurs = ValeursDuDossier { periode: annees.first().map(|a| socle::mois::PeriodeDemandee::Annee(*a)), salaries: salarie.map(|s| vec![s]) };
     let choix = ChoixDuDossier { salaries, periode: periodes_offertes(&mois, documents::plan_comptable::PeriodeDExport::TOUTES)? };
     let ecrire = vec![
         cle!(DemandeDeDossier, salaries),
@@ -857,6 +875,30 @@ const GESTE_CASC: &str = "envoyer à Audiens et au CASC-SVP les deux courriels d
 /// Le geste de `dossier-envoyer`, tel que la demande du mot de passe le dit.
 const GESTE_DOSSIER: &str = "envoyer par courriel à chaque salarié choisi son dossier";
 
+/// LES CONTRATS SIGNES DU MOIS `mois` A RENVOYER PAR COURRIEL A CHACUN DE `salaries` (le courriel perdu, efface) : son
+/// dossier de ce mois, rien que les contrats signes, et l'adresse de chacun, lus avant que rien ne parte ; un refus
+/// ici n'ecrit rien.
+pub(crate) fn renvoi_des_contrats_signes(ctx: &Contexte, salaries: Vec<droit::contexte::IdSalarie>, mois: socle::mois::Mois) -> R<crate::dossier_salarie::Dossier> {
+    let demande = DemandeDeDossier {
+        salaries: Some(salaries),
+        periode: socle::mois::PeriodeDemandee::Mois(mois),
+        categories: Some(vec![documents::CategorieDeDocument::ContratsSignes]),
+        ensemble: Some(false),
+        apercu: Some(false),
+    };
+    let d = construire(ctx, &demande)?;
+    adresses_de(ctx, &d.salaries)?;
+    Ok(d)
+}
+
+/// LE RENVOI PREPARE (`renvoi_des_contrats_signes`) PART, la preuve deja verifiee par l'envoi qui le demande
+/// (`demander-signature`). Rend la phrase qui le dit.
+pub(crate) fn renvoyer_les_contrats_signes(ctx: &Contexte, d: &crate::dossier_salarie::Dossier, preuve: &Preuve, ouvrir: Ouvrir) -> R<String> {
+    envoyer_dossier(ctx, d, preuve, INTERFACE, ouvrir)?;
+    let noms: Vec<String> = d.salaries.iter().map(|c| ctx.nomme(c)).collect();
+    Ok(format!("Contrat signé renvoyé à {}.", noms.join(", ")))
+}
+
 /// Le verbe unique, `exporter <etat>` : l'etat demande, tel que l'ecran le montre.
 fn exporter(ctx: &Contexte, c: &ChargeExporter) -> R<EtatExporte> {
     let nom = |f: &Option<std::path::PathBuf>| -> R<Option<String>> { f.as_deref().map(|p| NomDeFichier::du(p).map(String::from)).transpose() };
@@ -998,8 +1040,8 @@ charge! {
     motdepasse = crate::declaration::dit("Mot de passe du logiciel", "le mot de passe du logiciel ; sans lui, le moteur le demande à un humain");
     /// La charge de `dossier-envoyer` : les salaries (aucun : chacun), la periode, ce que le dossier porte (tout sinon).
     /// L'envoi refait le dossier de chacun : ni apercu, ni dossier d'ensemble.
-    #[derive(Debug)]
-    struct ChargeDossierEnvoyer {
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeDossierEnvoyer {
         salaries: Option<Vec<droit::contexte::IdSalarie>> = dit("Salariés", "les clés de leurs fiches"),
         periode: socle::mois::PeriodeDemandee = PERIODE,
         categories: Option<Vec<documents::CategorieDeDocument>> = dit("Ce que le dossier porte", "ce que le dossier porte ; tout sinon").avancee(),

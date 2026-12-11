@@ -4,10 +4,10 @@
 //! qui n'appartient pas a une nature n'existe pas dans sa variante. Le motif de recours d'un CDD est une enum, et seul
 //! un motif de remplacement porte la personne remplacee (L. 1242-12, 1°).
 //!
-//! LE BROUILLON (`Brouillon`) est ce que la page enregistre tant que l'engagement n'est pas valide : une variante par
-//! nature aussi, chacune de ses cases un `Option` ecrit `null` tant qu'elle n'est pas remplie. Il change par une liste de
-//! changements de case, tout ou rien (`Changements`, routes `enregistrer-saisie` et `modifier-engagement`, et l'apercu
-//! d'une modification pas encore ecrite), et s'ecrit entier. La carte qu'il ecrit (`saisie::Carte`) se lit en
+//! LE BROUILLON (`Brouillon`) est ce que la page enregistre tant que l'engagement n'est pas valide, ou par-dessus un
+//! engagement valide qu'on modifie (`crate::stock::CarteEnBrouillon`) : une variante par nature aussi, chacune de ses
+//! cases un `Option` ecrit `null` tant qu'elle n'est pas remplie. Il change par une liste de changements de case, tout ou
+//! rien (`Changements`, route `enregistrer-saisie`), et s'ecrit entier. La carte qu'il ecrit (`saisie::Carte`) se lit en
 //! carte valide (`CarteValide::depuis`) : il lui manque une case obligatoire, ou elle porte une case que sa nature n'a
 //! pas, le refus nomme chacune et rien ne s'ecrit. Seule une carte valide entre dans les calculs (`crate::engagements`).
 //!
@@ -1320,7 +1320,7 @@ changements! {
     PrecaritePourquoi(String) = "precarite_pourquoi" => precarite_pourquoi,
 }
 
-/// LES CHANGEMENTS D'UN APPEL (`changements` des routes `enregistrer-saisie` et `modifier-engagement`), appliques dans
+/// LES CHANGEMENTS D'UN APPEL (`changements` de la route `enregistrer-saisie`), appliques dans
 /// l'ordre, tout ou rien. La page en envoie ce qui a change depuis sa derniere ecriture (une case, le plus souvent) ; un
 /// appelant en ligne de commande, toutes les cases d'une carte d'un coup. Aucun : la carte s'enregistre telle qu'elle est
 /// (Leandre, 16/11 : « on peut appuyer sur enregistrer comme on veut »).
@@ -1352,7 +1352,7 @@ impl<'a> MetiersDeLaCompagnie<'a> {
 }
 
 impl Changements {
-    /// Aucun changement : la charge de « Modifier l'engagement » telle que sa carte s'ouvre, avant qu'une case change.
+    /// Aucun changement : une carte telle qu'elle s'ouvre, avant qu'une case change.
     pub fn aucun() -> Changements {
         Changements(Vec::new())
     }
@@ -1448,27 +1448,6 @@ impl Changements {
             Some(dit) => dit,
             None => avant.debut,
         }
-    }
-
-    /// LES CHANGEMENTS APPLIQUES COMME `appliquer`, SES LIGNES TENUES AU MOIS OU LA CARTE VIT ET SES JOURS RANGES AU MOIS
-    /// DE L'ECRAN (`ligne::ranger_sur_l_ecran`) : l'apercu d'un mois calcule la modification pas encore ecrite d'un
-    /// engagement valide a sa place dans ce mois (`routes::mois::mois_designe`), ses heures et sa quantite telles que
-    /// l'enregistrement les tiendra ; une carte que ses jours feraient passer dans un mois suivant n'y a pas de jours
-    /// joues, et s'y dit a completer, sans fermer le calcul des autres.
-    #[allow(clippy::too_many_arguments)]
-    pub fn appliquer_sur_l_ecran(
-        self,
-        ctx: &droit::contexte::Contexte,
-        mois: socle::mois::Mois,
-        ecrit: Option<&crate::stock::Objet>,
-        b: &mut Brouillon,
-        metiers: &MetiersDeLaCompagnie,
-        qui: impl Fn(&Brouillon) -> String,
-    ) -> R<()> {
-        let debut = self.debut_une_fois_changee(&b.en_carte());
-        let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-        let ranger = |l: Vec<LigneDonnee>, q: &str| ctx.lu.catalogues().and_then(|c| crate::ligne::ranger_sur_l_ecran(c, &stock, mois, debut, l, q));
-        self.appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
     }
 
     /// `appliquer`, ses lignes rangees par `ranger` (les lignes donnees, le salarie que le refus nomme).

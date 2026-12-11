@@ -19,7 +19,7 @@ use socle::ecran::{EtatDEcran, Pastille};
 
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, OPERATION};
 use crate::declaration::{charge, dit};
-use crate::ecran::{EcranRendu, RangDeLEcran};
+use crate::ecran::{DossierDuRang, EcranRendu, OuEstLeDossier, RangDeLEcran};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::imprevus::GesteDeRoute;
 use crate::{Encart, SansCharge};
@@ -224,6 +224,11 @@ fn ce_qu_il_est(vu: &DossierVu, la_sienne: Option<&compagnie::sauvegarde::Identi
         GenreDuDossier::AncienneSauvegarde => "L'ancienne sauvegarde, d'avant le dossier par compagnie : toutes les compagnies de ce compte Google y étaient mêlées.",
         GenreDuDossier::Ancien => "Un dossier d'une ancienne version du logiciel (une archive de mois).",
     }
+}
+
+/// Le dossier `vu`, sur le Drive, avec le lien vers sa page Google.
+pub(crate) fn sur_le_drive(vu: &DossierVu) -> DossierDuRang {
+    DossierDuRang { dit: "Sur le Drive :".to_string(), ou: OuEstLeDossier::sur_le_drive(&vu.id), ouvrir: "Ouvrir dans le Drive" }
 }
 
 /// La date de sa derniere sauvegarde, en mots.
@@ -531,7 +536,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
         pastille,
         etat: None,
         montre: None,
-        dossier: None,
+        dossiers: Vec::new(),
         gestes: vec![geste_actualiser()],
     };
     let vus = match vus {
@@ -621,7 +626,11 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<DriveDit> {
                     .exigeant(Some(d.clone())),
             );
         }
-        rangs.push(RangDeLEcran { titre: vu.nom.clone(), dit, pastille, etat: None, montre: None, dossier: None, gestes });
+        let mut dossiers = vec![sur_le_drive(vu)];
+        if le_sien {
+            dossiers.push(DossierDuRang { dit: format!("Sur ce poste : {}.", ctx.racine.display()), ou: OuEstLeDossier::Poste { chemin: ctx.racine.clone() }, ouvrir: "Ouvrir le dossier" });
+        }
+        rangs.push(RangDeLEcran { titre: vu.nom.clone(), dit, pastille, etat: None, montre: None, dossiers, gestes });
     }
     let phrase = socle::phrase!("Le Drive de {} : {} dossier(s). {}", compte, vus.len(), lu);
     Ok(DriveDit { phrase, ecran: EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), historique: Vec::new(), enregistrer: None } })

@@ -20,6 +20,7 @@
    les routes rendent, mots et gestes compris. */
 function dessinerHistorique() {
   dessinerReprise();
+  dessinerJournalDesGestes();
   dessinerExercices();
   dessinerRegularisation();
   const cible = document.getElementById("historique");
@@ -43,6 +44,37 @@ function dessinerHistorique() {
     </details>`).join("");
   cible.querySelectorAll("details.mois-hist").forEach((d) => {
     d.addEventListener("toggle", () => { if (d.open) dessinerMoisHistorique(d); });
+  });
+}
+
+/** LE JOURNAL DES GESTES, tel que la route le rend : son titre, ses colonnes, chaque geste (quand, qui, quoi, sa
+ *  pastille) du plus récent au plus ancien ; les `premiers` d'abord, les autres derrière « Plus ancien… ». */
+async function dessinerJournalDesGestes() {
+  const cible = document.getElementById("journal-des-gestes");
+  let r;
+  try { r = await api("journal-des-gestes", {}); }
+  catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
+  if (!r.gestes.length) { cible.innerHTML = ""; return; }
+  const ligne = (g, i) => `
+    <tr${i >= r.premiers ? ' class="cachee journal-ancien"' : ""}>
+      <td class="discret">${echapper(g.quand)}</td>
+      <td>${echapper(g.par)}</td>
+      <td>${echapper(g.quoi)}${g.sous ? `<br><span class="discret">${echapper(g.sous)}</span>` : ""}</td>
+      <td>${pastilleDeLEtat(g.pastille)}</td>
+    </tr>`;
+  cible.innerHTML = `
+    <h2>${echapper(r.titre)}</h2>
+    <p class="discret">${echapper(r.dit)}</p>
+    <table class="table-journal">
+      <tr>${r.colonnes.map((c) => `<th>${echapper(c)}</th>`).join("")}<th></th></tr>
+      ${r.gestes.map(ligne).join("")}
+    </table>
+    ${r.gestes.length > r.premiers ? `<p><a href="#" class="lien" id="journal-plus-ancien">${echapper(r.plus_ancien)}</a></p>` : ""}`;
+  const plus = document.getElementById("journal-plus-ancien");
+  if (plus) plus.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    cible.querySelectorAll(".journal-ancien").forEach((t) => t.classList.remove("cachee"));
+    plus.remove();
   });
 }
 

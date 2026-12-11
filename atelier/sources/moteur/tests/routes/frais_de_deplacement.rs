@@ -39,7 +39,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
         let carte_visee = carte.borrow().clone();
         let r = reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte_visee, "changements": changements}), "2026-11-02")).clone();
         *carte.borrow_mut() = json!({"ecrite": r["engagement"]});
-        reussi(&route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), "2026-11-02"))["paies"][0].clone()
+        reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02"))["paies"][0].clone()
     };
     // `frais` : les lignes de frais de la carte (« repas », « nuitee »), chacune avec ses cases cochées.
     let paie = |frais: &[(&str, &[&str])]| -> Value {
@@ -96,7 +96,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     assert_eq!(n(&justifie_le_21["brut"]), n(&sans["brut"]));
     // Ce que la facture change à la carte (BOSS § 120, § 270), quels que soient les jours cochés : sans aucune, les 7,45 €
     // du 21 entrent dans le brut.
-    let facture = reussi(&route(&c, "la-facture", json!({"mois": "2026-11", "modifications": [], "engagement": carte.borrow()["ecrite"], "ligne": 1}), "2026-11-02")).clone();
+    let facture = reussi(&route(&c, "la-facture", json!({"mois": "2026-11", "engagement": carte.borrow()["ecrite"], "ligne": 1}), "2026-11-02")).clone();
     assert!(facture["phrase"].as_str().unwrap().starts_with("Sur cette carte, sans aucune facture : 7,45\u{a0}€ entrent dans le brut ;"), "{}", facture);
 
     // UNE LIGNE DE REPAS ÉCRITE AVANT, ses cases sur elle, se lit telle quelle : elles valent pour chacun de ses jours.
@@ -115,7 +115,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     }
     a_l_ancienne(&mut ecrit);
     std::fs::write(&fichier, serde_json::to_vec_pretty(&ecrit).unwrap()).unwrap();
-    let avant = reussi(&route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), "2026-11-02"))["paies"][0].clone();
+    let avant = reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02"))["paies"][0].clone();
     assert!(ligne(&avant, "repas_au_dela").is_none(), "{}", avant["remuneration"]);
     assert_eq!((coche(&avant, 0, 1), coche(&avant, 1, 1)), (json!(true), json!(true)), "{}", detail(&avant));
 
@@ -269,7 +269,7 @@ fn le_forfait_mobilites_durables_au_dela_de_la_limite_de_l_annee_entre_dans_le_b
         ]},
     ]);
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-12", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}), "2026-12-01"));
-    let p = reussi(&route(&c, "apercu", json!({"mois": "2026-12", "modifications": []}), "2026-12-01"))["paies"][0].clone();
+    let p = reussi(&route(&c, "apercu", json!({"mois": "2026-12"}), "2026-12-01"))["paies"][0].clone();
     assert_eq!(m(&ligne(&p, "forfait_mobilites_durables_au_dela").expect("la part au-delà de la limite")["montant"]), grandeur("100"), "{}", p);
     assert_eq!(m(&p["brut"]), grandeur("250"), "{}", p);
 }
@@ -302,7 +302,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
 
     // Sans vehicule : la carte ne se calcule pas, la ligne dit quoi remplir.
-    let a = reussi(&route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), "2026-11-02")).clone();
+    let a = reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02")).clone();
     assert!(a.to_string().contains(droit::kilometrique::VEHICULE_A_DIRE), "{}", a);
 
     // « 100 % électrique » laissee decochee n'ecrit rien : elle dit non, et le vehicule est entier (ticket #846).
@@ -321,7 +321,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
             {"case": "vehicule_electrique", "valeur": oui}]})
     };
     reussi(&route(&c, "enregistrer-fiche", electrique(true), "2026-11-02"));
-    reussi(&route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), "2026-11-02"));
+    reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02"));
     let p = paie_ecrite(&c, "2026-11", "FULLER", None)["paie"].clone();
     assert_eq!(m(&ligne_ecrite(&p, "indemnite_kilometrique").expect("l'indemnité de novembre, relue")["montant"]), grandeur("1908"), "{}", p);
     reussi(&route(&c, "enregistrer-fiche", electrique(false), "2026-11-02"));
@@ -335,7 +335,7 @@ fn l_indemnite_kilometrique_suit_le_bareme_sur_les_kilometres_de_l_annee() {
         ]},
     ]);
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-12", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}), "2026-12-01"));
-    let p = reussi(&route(&c, "apercu", json!({"mois": "2026-12", "modifications": []}), "2026-12-01"))["paies"][0].clone();
+    let p = reussi(&route(&c, "apercu", json!({"mois": "2026-12"}), "2026-12-01"))["paies"][0].clone();
     assert_eq!(m(&ligne(&p, "indemnite_kilometrique").expect("l'indemnité de décembre")["montant"]), grandeur("1986"), "{}", p);
 }
 
@@ -383,7 +383,7 @@ fn l_indemnite_kilometrique_se_compte_vehicule_par_vehicule() {
         ]},
     ]);
     reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-12", "carte": {"neuve": "cddu_spectacle"}, "changements": changements}), "2026-12-01"));
-    let p = reussi(&route(&c, "apercu", json!({"mois": "2026-12", "modifications": []}), "2026-12-01"))["paies"][0].clone();
+    let p = reussi(&route(&c, "apercu", json!({"mois": "2026-12"}), "2026-12-01"))["paies"][0].clone();
     let ligne = p["remuneration"].as_array().and_then(|l| l.iter().find(|x| x["rubrique"] == "indemnite_kilometrique")).cloned();
     assert_eq!(m(&ligne.expect("l'indemnité de décembre")["montant"]), grandeur("936"), "{}", p);
 }
@@ -413,7 +413,7 @@ fn l_abonnement_pris_en_charge_au_dela_de_la_moitie_met_la_part_facultative_a_pa
         ]);
         let carte = json!({"ecrite": identite(&c, novembre, "FULLER", None)});
         reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}), "2026-11-02"));
-        reussi(&route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), "2026-11-02"))["paies"][0].clone()
+        reussi(&route(&c, "apercu", json!({"mois": "2026-11"}), "2026-11-02"))["paies"][0].clone()
     };
     let entiere = paie_a(100);
     assert_eq!(m(&ligne(&entiere, "abonnement_transport").expect("la prise en charge obligatoire")["montant"]), grandeur("43"), "{}", entiere);

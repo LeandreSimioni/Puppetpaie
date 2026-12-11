@@ -249,7 +249,7 @@ fn la_journee_compte_toutes_ses_lignes_au_taux_le_plus_haut_et_se_coche_au_dela_
     let r = saisir(&c, "2026-11", None, &carte, JOUR);
     let engagement = reussi(&r)["engagement"].clone();
 
-    let ap = route(&c, "apercu", json!({"mois": "2026-11", "modifications": []}), JOUR);
+    let ap = route(&c, "apercu", json!({"mois": "2026-11"}), JOUR);
     let lignes = reussi(&ap)["paies"][0]["carte"]["lignes"].clone();
     let case = |l: &Value, j: usize| l["par_jour"]["jours"][j]["cases"].as_array().unwrap().last().unwrap().clone();
     let le_25 = case(&lignes[0], 1);

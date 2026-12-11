@@ -47,6 +47,8 @@ function comparerCases(x, y, ...options) {
 }
 
 function dessinerConfig() {
+  // Une fiche que la route `fiche` n'a pas encore rendue ne se pose plus : c'est ce dessin qui occupe l'écran.
+  FICHE_COURANTE = null;
   const liste = document.getElementById("config-liste");
   // L'encart de suppression suit la fiche Employeur : il ne se pose qu'avec elle (`ouvrirLaFicheRendue`), sinon il
   // s'affiche seul en haut le temps que la route `fiche` réponde.

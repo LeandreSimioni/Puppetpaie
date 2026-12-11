@@ -1017,8 +1017,8 @@ charge! {
     /// prend (`Charge::mot_de_passe`).
     #[derive(Debug, Clone, serde::Serialize)]
     pub(crate) struct ChargeDemanderTaux {
-        salarie: IdSalarie = dit("Salarié", "la clé du salarié dont on demande le taux"),
-        mode: socle::mode::Mode = dit("Test ou réel", "le réel demande le mot de passe du logiciel, tapé par un humain au moment de l'acte"),
+        pub(crate) salarie: IdSalarie = dit("Salarié", "la clé du salarié dont on demande le taux"),
+        pub(crate) mode: socle::mode::Mode = dit("Test ou réel", "le réel demande le mot de passe du logiciel, tapé par un humain au moment de l'acte"),
     }
 }
 
@@ -2045,18 +2045,3 @@ fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
     Ok(CoutsDits { phrase, phrases, annee: couts.annee, jusqu_a: couts.jusqu_a.to_string(), spectacles: dit(couts.spectacles)?, salaries: dit(couts.salaries)? })
 }
 
-/// `poser-courriel` : le courriel `email` du salarie `cle`, saisi la ou il manque (la boite des contrats a
-/// faire signer). La fiche entiere s'ecrit comme depuis l'ecran (`ecrire_fiche`), seul le courriel y change : il se
-/// verifie avec elle, et une fiche qui refuse le dit.
-pub(crate) fn poser_courriel(ctx: &Contexte, cle: &IdSalarie, email: &droit::fiche::Courriel) -> R<()> {
-    if !ctx.salaries.contains_key(cle) {
-        return Err(refus(format!("Salarié {} inconnu.", socle::fichiers::repr(cle.as_str()))));
-    }
-    let p = preparer::<FicheSalarieDatee>(ctx, Some(cle), |plate| {
-        plate.email = Some(email.clone());
-        vec![droit::fiche::CaseSalarie::Email.into()]
-    })?;
-    let (depuis, _) = date_proposee(ctx, NomDeFiche::Salarie, Some(cle))?;
-    ecrire_fiche::<FicheSalarieDatee>(ctx, p, Forcer::Rien, Some(depuis), None)?;
-    Ok(())
-}

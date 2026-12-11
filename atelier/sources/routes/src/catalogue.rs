@@ -52,6 +52,7 @@ routes! {
     catalogue {
         ValiderEngagement = "valider-engagement",
         ModifierEngagement = "modifier-engagement",
+        AnnulerModification = "annuler-modification",
         RetirerEngagement = "retirer-engagement",
         Mois = "mois",
         Demarrage = "demarrage",
@@ -92,7 +93,11 @@ routes! {
         PapierApercu = "papier-apercu",
         ContratsImprimer = "contrats-imprimer",
         ContratRecu = "contrat-recu",
-        PoserCourriel = "poser-courriel",
+        VersionsDuContrat = "versions-du-contrat",
+        RevenirALaVersion = "revenir-a-la-version",
+        DpaePartie = "dpae-partie",
+        DsnPartie = "dsn-partie",
+        DocumentsPartis = "documents-partis",
         ModelesContrat = "modeles-contrat",
         ModeleContrat = "modele-contrat",
         CopierModeleContrat = "copier-modele-contrat",
@@ -159,6 +164,7 @@ routes! {
         ExportCompta = "export-compta",
         Archiver = "archiver",
         JournalReprise = "journal-reprise",
+        JournalDesGestes = "journal-des-gestes",
         Fiche = "fiche",
         TaxeSurLesSalairesRegime = "taxe-sur-les-salaires-regime",
         EnregistrerFiche = "enregistrer-fiche",
@@ -391,16 +397,22 @@ pub enum Ecran {
     /// Avancee, sans ecran dessine : sous « Avancé » de sa place, la page l'affiche depuis sa fiche (`js/avance.js`),
     /// avec ce bouton (le `geste` est pour le LLM).
     Auto(Place, Affiche),
-    /// Le chemin simple : une lecture qui nourrit les ecrans (l'etat, la configuration, le mois) ; elle n'a pas de place.
+    /// Le chemin simple : une lecture qui nourrit l'ecran de cette place (une de ses pieces : l'etat d'un mois, la
+    /// configuration, l'image d'une signature) ; la fenetre qui la sert a la ligne de commande y va.
+    Piece(Place),
+    /// Avancee : une lecture qui nourrit l'ecran de cette place, hors du chemin simple.
+    PieceAvancee(Place),
+    /// Le chemin simple : une lecture qui nourrit plusieurs ecrans (l'etat de la compagnie, les propositions d'une case,
+    /// une page du site) ; aucun ne la montre seule, elle n'a pas de place.
     Lecture,
-    /// Avancee : une lecture qui nourrit les ecrans, hors du chemin simple.
+    /// Avancee : une lecture qui nourrit plusieurs ecrans, hors du chemin simple.
     LectureAvancee,
 }
 
 impl Ecran {
     pub fn place(self) -> Option<Place> {
         match self {
-            Ecran::Dessine(p) | Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) => Some(p),
+            Ecran::Dessine(p) | Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
             Ecran::Lecture | Ecran::LectureAvancee => None,
         }
     }
@@ -408,8 +420,8 @@ impl Ecran {
     /// La route est-elle « avancee » (hors du chemin simple) ?
     pub fn avance(self) -> bool {
         match self {
-            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::DessineAvecBouton(..) | Ecran::Geste(_) | Ecran::Lecture => false,
-            Ecran::DessineAvance(_) | Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::LectureAvancee => true,
+            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::DessineAvecBouton(..) | Ecran::Geste(_) | Ecran::Piece(_) | Ecran::Lecture => false,
+            Ecran::DessineAvance(_) | Ecran::RenduAvance(_) | Ecran::GesteAvance(_) | Ecran::Auto(..) | Ecran::PieceAvancee(_) | Ecran::LectureAvancee => true,
         }
     }
 
@@ -419,7 +431,7 @@ impl Ecran {
             Ecran::Rendu(_) | Ecran::RenduAvance(_) => "rendu",
             Ecran::Geste(_) | Ecran::GesteAvance(_) => "geste",
             Ecran::Auto(..) => "auto",
-            Ecran::Lecture | Ecran::LectureAvancee => "lecture",
+            Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => "lecture",
         }
     }
 
@@ -430,7 +442,8 @@ impl Ecran {
             Ecran::Dessine(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) => p.nom().to_string(),
             Ecran::Geste(p) | Ecran::GesteAvance(p) => format!("{} (un geste qu'une route rend)", p.nom()),
             Ecran::Auto(p, _) => format!("{} › Avancé", p.nom()),
-            Ecran::Lecture | Ecran::LectureAvancee => "(une lecture des écrans)".to_string(),
+            Ecran::Piece(p) | Ecran::PieceAvancee(p) => format!("{} (une lecture de cet écran)", p.nom()),
+            Ecran::Lecture | Ecran::LectureAvancee => "(une lecture de plusieurs écrans)".to_string(),
         }
     }
 }
@@ -785,6 +798,72 @@ pub struct FicheEcrite {
     servie_pendant_la_demande: bool,
 }
 
+/// LA CHARGE D'UNE ROUTE EN SCHEMA JSON, pour le serveur d'outils (`crate::mcp`) : chaque champ, la sorte de valeur que sa
+/// forme ecrit, les codes d'une liste fermee, et ceux sans qui la route ne se fait pas. Ce que chacun veut dire est la
+/// fiche en texte (`Fiche::en_texte`), que l'outil porte en description.
+#[derive(serde::Serialize)]
+pub struct SchemaDeLaCharge {
+    #[serde(rename = "type")]
+    sorte: &'static str,
+    properties: std::collections::BTreeMap<&'static str, ProprieteDuSchema>,
+    required: Vec<&'static str>,
+    #[serde(rename = "additionalProperties")]
+    d_autres_cles: bool,
+}
+
+impl SchemaDeLaCharge {
+    /// Une charge sans champ.
+    pub fn vide() -> SchemaDeLaCharge {
+        SchemaDeLaCharge { sorte: "object", properties: std::collections::BTreeMap::new(), required: Vec::new(), d_autres_cles: false }
+    }
+}
+
+/// Un champ de la charge, en schema JSON.
+#[derive(serde::Serialize)]
+pub struct ProprieteDuSchema {
+    #[serde(rename = "type")]
+    sortes: &'static [&'static str],
+    description: String,
+    #[serde(rename = "enum", skip_serializing_if = "Option::is_none")]
+    codes: Option<Vec<String>>,
+}
+
+impl Forme {
+    /// Les sortes de valeur JSON que la forme ecrit ; aucune pour le mot de passe, que la ligne de commande ne donne jamais.
+    fn sortes_json(self) -> Option<&'static [&'static str]> {
+        match self {
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Choix(_) | Forme::ChoixRendu | Forme::Html | Forme::Fichier(_) | Forme::Dossier => Some(&["string"]),
+            Forme::OuiNon => Some(&["boolean"]),
+            Forme::Nombre => Some(&["number"]),
+            // Un montant se tape avec une virgule ou un point (`socle::grandeurs::lu::tapee`).
+            Forme::Montant => Some(&["number", "string"]),
+            Forme::Jours | Forme::Liste | Forme::PlusieursChoix(_) | Forme::PlusieursChoixRendus | Forme::Lignes | Forme::Rangees => Some(&["array"]),
+            Forme::Quantite | Forme::Parties(_) => Some(&["object"]),
+            // Un objet, ou une liste d'objets : le `sens` dit lequel.
+            Forme::Objet => Some(&["object", "array"]),
+            Forme::MotDePasse => None,
+        }
+    }
+}
+
+impl Fiche {
+    /// La charge de la route en schema JSON (`SchemaDeLaCharge`).
+    pub fn schema(&self) -> R<SchemaDeLaCharge> {
+        let mut properties = std::collections::BTreeMap::new();
+        let mut required = Vec::new();
+        for ChampDuType { champ: c, obligatoire } in self.charge.champs {
+            let Some(sortes) = c.forme.sortes_json() else { continue };
+            // Une liste fermee d'une valeur se dit par ses codes ; plusieurs valeurs, leurs codes sont dans la description.
+            let codes = if let Forme::Choix(l) = c.forme { Some(l.ecrites()?.iter().map(|x| x.code().to_string()).collect()) } else { None };
+            properties.insert(c.nom, ProprieteDuSchema { sortes, description: format!("{} : {}", c.libelle.texte(), c.sens), codes });
+            if *obligatoire {
+                required.push(c.nom);
+            }
+        }
+        Ok(SchemaDeLaCharge { sorte: "object", properties, required, d_autres_cles: false })
+    }
+}
+
 /// Le catalogue entier, tel que `moteur routes --json` l'imprime.
 #[derive(serde::Serialize)]
 struct CatalogueEcrit {
@@ -850,7 +929,7 @@ impl Fiche {
             affichage: self.ecran.mot(),
             bouton: match self.ecran {
                 Ecran::Auto(_, b) | Ecran::DessineAvecBouton(_, b) => Some(b.texte()),
-                Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Lecture | Ecran::LectureAvancee => None,
+                Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => None,
             },
             servie_pendant_la_demande: self.pendant_la_demande == PendantLaDemande::Servie,
         })
@@ -968,7 +1047,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 41] = [
+pub const FICHES: [&[Fiche]; 42] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
@@ -988,6 +1067,7 @@ pub const FICHES: [&[Fiche]; 41] = [
     crate::archives::ROUTES,
     crate::libelles_courts::ROUTES,
     crate::historique::ROUTES,
+    crate::journal_des_gestes::ROUTES,
     crate::fiches::ROUTES,
     crate::identite::ROUTES,
     crate::metiers::ROUTES,

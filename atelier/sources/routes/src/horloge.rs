@@ -59,7 +59,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::contrats::{AvenantVoulu, ChargeRecu, ChargeSignature, ContratASigner, ContratVise};
+use crate::contrats::{AvenantVoulu, ChargeSignature, ContratASigner, ContratVise, PapierVise};
 use droit::contexte::Contexte;
 use envois::courriel::Courriel;
 use socle::date::Jour;
@@ -676,7 +676,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
             }
             for c in manquent {
                 let ContratVise { salarie, debut, numero } = c.vise;
-                crate::contrats::contrat_recu(ctx, compagnie, &ChargeRecu { mois: *mois, salarie, debut, numero, avenant: None, recu: true }, QUI_HORLOGE, None)?;
+                crate::contrats::contrat_recu(ctx, compagnie, *mois, &PapierVise { salarie, debut, numero, avenant: None }, true, QUI_HORLOGE, None)?;
             }
             Ok(Joue::Fait)
         }),
@@ -715,15 +715,8 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
                 let Some(x) = du_contrat(ctx, compagnie)?.filter(|x| x.avenant_attendu && x.en_attente) else {
                     return Ok(Joue::Rien);
                 };
-                let charge = ChargeRecu {
-                    mois: *mois,
-                    salarie: salarie.clone(),
-                    debut: *debut,
-                    numero: x.numero.clone(),
-                    avenant: x.avenant.as_ref().and_then(|a| a.numero),
-                    recu: true,
-                };
-                crate::contrats::contrat_recu(ctx, compagnie, &charge, QUI_HORLOGE, None)?;
+                let papier = PapierVise { salarie: salarie.clone(), debut: *debut, numero: x.numero.clone(), avenant: x.avenant.as_ref().and_then(|a| a.numero) };
+                crate::contrats::contrat_recu(ctx, compagnie, *mois, &papier, true, QUI_HORLOGE, None)?;
                 Ok(Joue::Fait)
             }));
             fait

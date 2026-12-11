@@ -67,6 +67,8 @@ body {
   background: var(--carte);
   border-bottom: 3px solid var(--compagnie);
   position: sticky; top: 0; z-index: 10;
+  /* Ce qui ne tient pas passe a la ligne : jamais plus large que la fenetre. */
+  flex-wrap: wrap;
 }
 /* La marotte a de l'air autour d'elle : c'est elle qui dit le nom. */
 .marque { display: flex; align-items: center; gap: 18px; }
@@ -134,8 +136,10 @@ body.accueil-possible .retour-accueil {
 }
 .retour-accueil .maison { width: 35px; height: 35px; color: var(--logo); }
 body.accueil-possible .retour-accueil:hover { color: var(--texte); }
-body.fenetre .bandeau { padding-right: 8px; }
-body.fenetre .fenetre-boutons { display: flex; gap: 2px; margin-left: 8px; align-self: flex-start; margin-top: -6px; }
+/* LES TROIS BOUTONS RESTENT DANS LE COIN, quelle que soit la largeur : leur place est reservee a droite du bandeau, et
+   ce qui ne tient pas a cote passe a la ligne dessous. */
+body.fenetre .bandeau { padding-right: 122px; }
+body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top: 4px; right: 8px; }
 .fenetre-boutons button {
   width: 34px; height: 26px; border: 0; background: transparent; color: var(--discret);
   font: 13px/1 Arial, sans-serif; border-radius: 4px; cursor: default;
@@ -830,6 +834,9 @@ details.envoi > summary .discret { font-size: 12px; }
 /* Les documents du mois : une case, le salarié, son adresse (quand une boîte est posée), ses pièces ; la boîte s'élargit pour
    lui, et aucune colonne ne déborde : les longs noms passent à la ligne, une pièce par ligne. */
 .boite:has(.table-envoi) { width: 860px; }
+.table-journal { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+.table-journal th, .table-journal td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #e3e3e3; }
+.table-journal td:first-child, .table-journal td:nth-child(2) { white-space: nowrap; }
 .table-envoi { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
 .table-envoi th, .table-envoi td { overflow-wrap: anywhere; vertical-align: top; text-align: left; padding: 6px 6px; }
 .table-envoi .c-coche { width: 32px; }
@@ -1092,9 +1099,10 @@ pre.reponse {
 }
 .choix input { width: auto; margin: 2px 0 0; flex: none; }
 .choix .pastille { margin-top: 3px; }
-/* Un contrat en attente : ce qu'il est, puis ses gestes, à droite (dessous sur un écran étroit). */
-.choix .gestes-contrat { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-@media (max-width: 480px) { .choix:has(.gestes-contrat) { flex-wrap: wrap; } .choix .gestes-contrat { margin-left: 0; } }
+/* Une pastille qui ouvre le papier qu'elle nomme. */
+button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+/* Des réponses longues, l'une sous l'autre. */
+.actions.en-colonne { flex-direction: column; align-items: stretch; gap: 8px; }
 
 /* ------------------------------------------------------- l'écran par engagement
    Chaque engagement porte son état. Le bandeau est SOUS la ligne
@@ -1148,7 +1156,6 @@ pre.reponse {
 .etat-acte.en-attente .carre { background: linear-gradient(135deg, var(--succes) 50%, var(--alerte) 50%); }
 .etat-acte.en-attente { color: var(--texte); }
 .etat-acte.cliquable:focus-visible { outline: 2px solid var(--alerte); outline-offset: 2px; }
-.message-annuler { margin-left: 4px; color: inherit; text-decoration: underline; }
 
 /* La ligne d'un engagement modifié après un envoi, qui ouvre la frise de ses versions. */
 .carte-versions { grid-column: 2 / -1; justify-self: start; text-align: left; font-size: 12px; margin: 0; }
@@ -1159,6 +1166,10 @@ pre.reponse {
 .frise > li:last-child::before { border-color: var(--succes); background: var(--succes); }
 .frise-changements { margin: 4px 0 0; padding-left: 18px; }
 .frise-partis { margin: 4px 0 0; font-size: 12px; color: var(--discret); }
+/* Un papier parti sur une version : sa pastille, puis ses gestes, sur une ligne dessous. */
+.frise-papier { margin: 6px 0 0; }
+.frise-gestes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.frise-revenir { margin: 6px 0 0; }
 
 /* Un engagement non actif : la ligne fermée, en retrait, qui se lit sans se modifier. */
 .engagement-non-actif { margin: 6px 0 6px 22px; padding: 8px 10px; border: 1px dashed var(--bord);

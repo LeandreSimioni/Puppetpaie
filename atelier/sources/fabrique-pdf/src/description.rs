@@ -935,8 +935,8 @@ fn lire_modele(
             return refus(format!("{} : \"modifications\" ne va qu'avec le style \"avenant\"", ou))
         }
     };
-    if variante != Variante::Contrat && mb.remplace.is_some() {
-        return refus(format!("{} : \"remplace\" ne va qu'avec le style \"contrat\"", ou));
+    if variante == Variante::Attestation && mb.remplace.is_some() {
+        return refus(format!("{} : \"remplace\" ne va qu'avec le style \"contrat\" ou \"avenant\"", ou));
     }
     if variante == Variante::Attestation && mb.signature.is_some() {
         return refus(format!(

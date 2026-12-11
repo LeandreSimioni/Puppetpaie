@@ -135,32 +135,11 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
     }
     let _canaux = compagnie::demande::installer(canal);
     let entree = entree.trim_start_matches('\u{feff}');
-    // Une demande qui ne se lit pas n'a pas de route : sa reponse est le refus qui le dit. La fenetre ouverte sur cette
-    // compagnie la sert (`par_la_fenetre`) ; sinon elle se sert ici.
-    let (nom, reponse, ici) = match lue.map(|_| par_la_fenetre(&o, entree)) {
-        Err(e) => (None, Reponse::refusee(Refus::nouveau(Classe::DemandeIllisible, format!("L'entrée standard ne se lit pas : {}.", e))), true),
-        Ok(Err(e)) => (None, Reponse::refusee(Refus::de(None, e)), false),
-        Ok(Ok(Some((nom, reponse)))) => (nom, reponse, false),
-        // LA COMPAGNIE S'OUVRE PAR SON MOT DE PASSE, comme dans la fenetre (`interface::prendre`) : une seule fois, puis la
-        // seance la garde ouverte ; un acte reel le redemande toujours.
-        Ok(Ok(None)) => match if compagnie_nommee(&o) { ouvrir_la_compagnie(&racine_de(&o)) } else { Ok(()) } {
-            Err(e) => (None, Reponse::refusee(Refus::de(None, e)), true),
-            Ok(()) => {
-                let (nom, reponse) = crate::commande_et_route(&o, entree);
-                (nom, reponse, true)
-            }
-        },
+    // Une demande qui ne se lit pas n'a pas de route : sa reponse est le refus qui le dit.
+    let (nom, reponse, compteurs) = match lue {
+        Err(e) => (None, Reponse::refusee(Refus::nouveau(Classe::DemandeIllisible, format!("L'entrée standard ne se lit pas : {}.", e))), socle::compteurs::du_dernier_geste()),
+        Ok(_) => servir_l_entree(&o, entree),
     };
-    // LE GESTE DE LA ROUTE, MESURE (`--chrono`) : ses compteurs, lus avant toute autre route du processus.
-    let compteurs = socle::compteurs::du_dernier_geste();
-    // LE MESSAGE AU DEVELOPPEUR PART AUSSITOT, comme la fenetre le fait partir en fond (`interface::api`) : le processus
-    // attend son depart, sans changer ce que la route a rendu. Ce qui ne part pas attend sa ligne, la veille suivante
-    // reessaie, et le refus se note, comme dans la fenetre (`interface::api::signalements_en_fond`).
-    if ici && nom == Some(Route::SignalementEnvoyer) && reponse.est_rendue() {
-        if let Some(x) = crate::servir_la_route(&o, Route::SignalementsPartir, &crate::enveloppe::Charge::vide()).refus() {
-            compagnie::diagnostic::noter_moteur(&format!("Les messages au développeur ne partent pas : {}", x.phrase));
-        }
-    }
     let ecrite = std::time::Instant::now();
     if texte_seul {
         // Une demande sans route lisible : son texte ne nomme aucune route.
@@ -181,13 +160,49 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
     Some(if reponse.est_rendue() { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
 }
 
-/// LA DEMANDE QUE `moteur route` PASSE A LA FENETRE OUVERTE (`LIGNE_DE_COMMANDE`) : la compagnie qu'elle nomme, et
-/// l'entree standard telle quelle. La fenetre ne la sert que si c'est la compagnie qu'elle tient ouverte.
+/// LA DEMANDE `entree` D'UN PROGRAMME (`moteur route`, le serveur d'outils `mcp`), SERVIE : par la fenetre ouverte sur
+/// cette compagnie (`par_la_fenetre`), sinon ici, la compagnie ouverte par son mot de passe comme dans la fenetre
+/// (`interface::prendre`) : une seule fois, puis la seance la garde ouverte ; un acte reel le redemande toujours. Rend la
+/// route lue, sa reponse et les compteurs de son geste, lus avant toute autre route du processus.
+pub(crate) fn servir_l_entree(o: &Options, entree: &str) -> (Option<Route>, Reponse, socle::compteurs::Compteurs) {
+    crate::journal_des_gestes::par_la_ligne_de_commande(|| servir_l_entree_ici(o, entree))
+}
+
+fn servir_l_entree_ici(o: &Options, entree: &str) -> (Option<Route>, Reponse, socle::compteurs::Compteurs) {
+    let (nom, reponse, ici) = match par_la_fenetre(o, entree) {
+        Err(e) => (None, Reponse::refusee(Refus::de(None, e)), false),
+        Ok(Some((nom, reponse))) => (nom, reponse, false),
+        Ok(None) => match if compagnie_nommee(o) { ouvrir_la_compagnie(&racine_de(o)) } else { Ok(()) } {
+            Err(e) => (None, Reponse::refusee(Refus::de(None, e)), true),
+            Ok(()) => {
+                let (nom, reponse) = crate::commande_et_route(o, entree);
+                (nom, reponse, true)
+            }
+        },
+    };
+    let compteurs = socle::compteurs::du_dernier_geste();
+    // LE MESSAGE AU DEVELOPPEUR PART AUSSITOT, comme la fenetre le fait partir en fond (`interface::api`) : le processus
+    // attend son depart, sans changer ce que la route a rendu. Ce qui ne part pas attend sa ligne, la veille suivante
+    // reessaie, et le refus se note, comme dans la fenetre (`interface::api::signalements_en_fond`).
+    if ici && nom == Some(Route::SignalementEnvoyer) && reponse.est_rendue() {
+        if let Some(x) = crate::servir_la_route(o, Route::SignalementsPartir, &crate::enveloppe::Charge::vide()).refus() {
+            compagnie::diagnostic::noter_moteur(&format!("Les messages au développeur ne partent pas : {}", x.phrase));
+        }
+    }
+    (nom, reponse, compteurs)
+}
+
+/// LA DEMANDE QUE `moteur route` OU LE SERVEUR D'OUTILS PASSE A LA FENETRE OUVERTE (`LIGNE_DE_COMMANDE`) : la compagnie
+/// qu'elle nomme, l'entree standard telle quelle, et la cle d'un agent que le serveur d'outils presente pour elle
+/// (`compagnie::preuve::avec_la_cle_d_un_agent`). La fenetre ne la sert que si c'est la compagnie qu'elle tient ouverte. Elle
+/// passe par la machine seule, sous le jeton de la fenetre.
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DemandeRelayee {
     pub racine: PathBuf,
     pub entree: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cle_d_un_agent: Option<String>,
 }
 
 /// L'adresse ou la fenetre recoit une demande de la ligne de commande (`moteur::interface`).
@@ -199,13 +214,29 @@ pub const LIGNE_DE_COMMANDE: &str = "/ligne-de-commande";
 /// compagnie, une route de l'installation, ou un jour pose (`--date`, que la fenetre ne connait pas) : la route se sert
 /// ici.
 fn par_la_fenetre(o: &Options, entree: &str) -> R<Option<(Option<Route>, Reponse)>> {
-    if !compagnie_nommee(o) || o.date.is_some() {
+    if o.date.is_some() {
         return Ok(None);
     }
     // Une demande qui ne se lit pas se refuse ici, comme toute autre (`commande_et_route`).
-    let route = match crate::demande_d_un_programme(entree) {
-        Ok(d) => d.route,
+    let demande = match crate::demande_d_un_programme(entree) {
+        Ok(d) => d,
         Err(_) => return Ok(None),
+    };
+    let route = demande.route;
+    // OUVRIR UNE COMPAGNIE (`compagnie-ouvrir`) nomme la compagnie par sa charge, sans `--racine` : la fenetre ouverte la
+    // prend, comme d'un clic sur sa tuile. Une compagnie qui n'est pas une tuile se refuse ici (`drive::ouvrir`).
+    let racine = if compagnie_nommee(o) {
+        racine_de(o)
+    } else if route == Route::CompagnieOuvrir {
+        let Ok(c) = demande.charge.lire::<crate::accueil::drive::ChargeOuvrir>() else {
+            return Ok(None);
+        };
+        match crate::accueil::drive::ouvrir(&crate::accueil::installation(o), c.compagnie) {
+            Ok(a) => a.chemin,
+            Err(_) => return Ok(None),
+        }
+    } else {
+        return Ok(None);
     };
     let base = compagnie::installation::base();
     let Some(port) = compagnie::instance::port_de_la_page(&base, compagnie::instance::Plage::DU_POSTE)? else {
@@ -214,7 +245,8 @@ fn par_la_fenetre(o: &Options, entree: &str) -> R<Option<(Option<Route>, Reponse
     let Some(jeton) = compagnie::instance::jeton_garde(&compagnie::instance::dossier_local(&base, port))? else {
         return Ok(None);
     };
-    let corps = socle::ecriture::json_en_ligne(&DemandeRelayee { racine: racine_de(o), entree: entree.to_string() });
+    let cle_d_un_agent = compagnie::preuve::cle_presentee().map(|c| c.devoiler().to_string());
+    let corps = socle::ecriture::json_en_ligne(&DemandeRelayee { racine, entree: entree.to_string(), cle_d_un_agent });
     let repondu = match compagnie::instance::poster(port, LIGNE_DE_COMMANDE, &jeton, corps.as_bytes()) {
         Ok(r) => r,
         // La fenetre s'est fermee entre-temps : la route se sert ici.

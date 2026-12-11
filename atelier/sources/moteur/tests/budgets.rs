@@ -89,9 +89,9 @@ fn au_plus(geste: &str, c: &Compteurs, budget: &[(Compteur, u64)]) {
     }
 }
 
-/// L'aperçu du mois `mois`, sans modification (ouvrir le mois).
+/// L'aperçu du mois `mois` (ouvrir le mois).
 fn ouvrir(racine: &Path, mois: &str) -> Compteurs {
-    jouer(racine, "apercu", json!({"mois": mois, "modifications": []})).1
+    jouer(racine, "apercu", json!({"mois": mois})).1
 }
 
 /// Les paies validees de `salarie` dans les mois payes apres `mois` : les presentes, par le seul lecteur des paies
@@ -130,16 +130,40 @@ fn changer_le_nom_d_un_salarie() {
     au_plus("changer le nom d'un salarie", &c, &[(Compteur::PaiesCalculees, siennes), (Compteur::FichiersEcrits, 1 + siennes)]);
 }
 
-/// TAPER DANS UNE CASE D'UNE CARTE, le mois deja ouvert : l'aperçu avec une modification sur l'engagement de Solene
-/// Marchetot du 07/04 calcule sa paie, et elle seule, sans ouvrir un fichier pendant le calcul.
+/// TAPER DANS UNE CASE D'UNE CARTE, le mois deja ouvert : une case changee sur l'engagement de Solene Marchetot du 07/04
+/// s'ecrit dans son brouillon, puis le mois se montre : sa paie se calcule, et elle seule, sans ouvrir un fichier pendant
+/// le calcul.
 #[test]
 fn taper_dans_une_case_d_une_carte() {
     let racine = copie("taper");
     ouvrir(&racine, "2026-04");
-    let modification = json!({"engagement": {"salarie": "MARCHETOT", "debut": "2026-04-07", "rang": 0}, "changements": [{"case": "spectacle", "valeur": "objet-256Z00931108"}]});
-    let (_, c) = jouer(&racine, "apercu", json!({"mois": "2026-04", "modifications": [modification]}));
+    let carte = json!({"ecrite": {"salarie": "MARCHETOT", "debut": "2026-04-07", "rang": 0}});
+    let (_, c) = jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-04", "carte": carte, "changements": [{"case": "spectacle", "valeur": "objet-256Z00931108"}]}));
     exactement("taper dans une case d'une carte", &c, &[(Compteur::PaiesCalculees, 1), (Compteur::FichiersOuvertsPendantUnCalcul, 0)]);
     au_plus("taper dans une case d'une carte", &c, &[(Compteur::PaiesValideesRelues, 9), (Compteur::CataloguesDesRubriques, 5)]);
+}
+
+/// TAPER DANS UNE CARTE VALIDEE EN MODIFICATION : l'engagement valide de Solene Marchetot du 07/04 a deja son brouillon ;
+/// une deuxieme touche, puis le mois qu'on rouvre, ne calculent que sa paie : les autres cartes la comptent validee,
+/// leurs affiches n'ont pas change ; le mois ne se calcule qu'une fois (ses relectures, et le calcul de la carte).
+#[test]
+fn taper_dans_une_carte_validee_en_modification() {
+    let racine = copie("modifiee");
+    ouvrir(&racine, "2026-04");
+    let carte = json!({"ecrite": {"salarie": "MARCHETOT", "debut": "2026-04-07", "rang": 0}});
+    jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-04", "carte": carte, "changements": [{"case": "spectacle", "valeur": "objet-256Z00931108"}]}));
+    let lieu = "Salle des Fêtes, 42300 Roanne";
+    let dates = json!(["2026-04-07", "2026-04-08"]);
+    let lignes = json!([
+        {"rubrique": "cachet", "quantite": {"cachets": 3}, "taux": 140, "lieu": lieu, "dates": dates, "planning": []},
+        {"rubrique": "repas", "quantite": {"unites": 2}, "taux": null, "lieu": lieu, "dates": dates, "planning": []},
+        {"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": null, "lieu": lieu, "dates": dates, "planning": []}
+    ]);
+    let (_, c) = jouer(&racine, "enregistrer-saisie", json!({"mois": "2026-04", "carte": carte, "changements": [{"case": "lignes", "valeur": lignes}]}));
+    exactement("taper dans une carte validee en modification", &c, &[(Compteur::PaiesCalculees, 1), (Compteur::FichiersOuvertsPendantUnCalcul, 0)]);
+    au_plus("taper dans une carte validee en modification", &c, &[(Compteur::PaiesValideesRelues, 9), (Compteur::CataloguesDesRubriques, 5), (Compteur::EngagementsDUnMoisConstruits, 5)]);
+    let o = ouvrir(&racine, "2026-04");
+    au_plus("rouvrir un mois ou une carte validee est en modification", &o, &[(Compteur::PaiesCalculees, 1), (Compteur::PaiesValideesRelues, 4), (Compteur::EngagementsDUnMoisConstruits, 5)]);
 }
 
 /// OUVRIR UN MOIS OU RIEN N'A CHANGE, une deuxieme fois dans le meme processus : rien ne se calcule. La premiere fois, il

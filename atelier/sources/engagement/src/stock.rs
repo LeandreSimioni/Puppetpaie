@@ -93,6 +93,22 @@ pub struct Ecrit {
     pub non_actif: Option<NonActif>,
     /// Ce que l'import a lu de lui (`importe::Pieces`).
     pub importe: Option<crate::importe::Pieces>,
+    /// VALIDE, LA CARTE QU'ON MODIFIE, PAS ENCORE ECRITE (Leandre, 11/12/2026 : « Quand une carte elle est déjà validée,
+    /// elle reste validée. Le brouillon, il se rajoute par-dessus. De toute façon, il compte pour rien, à part pour ce
+    /// qui est affiché ») : un brouillon comme un autre, que `enregistrer-saisie` ecrit, que l'ecran montre a la place de
+    /// la carte validee, et qu'aucun calcul ne lit. « Modifier l'engagement » le pose sur la saisie et le revalide
+    /// (`etats::modifier` le retire), « Annuler » l'efface. Absent : rien ne se modifie.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brouillon: Option<CarteEnBrouillon>,
+}
+
+/// LE BROUILLON D'UNE CARTE VALIDEE (`Ecrit::brouillon`, `rappel::Versement::brouillon`) : la carte de l'ecran de `mois`,
+/// telle qu'on l'a changee, case par case.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CarteEnBrouillon {
+    pub mois: Mois,
+    pub carte: Carte,
 }
 
 /// LA SAISIE D'UN ENGAGEMENT : la carte de son premier mois, ses avenants dates, les faits de ses mois d'apres. C'est
@@ -1418,8 +1434,7 @@ impl Stock {
     }
 
     /// LE MOIS OU VIT LA CARTE `carte` QUE MONTRE L'ECRAN DE `mois` (`mois_des_jours`, du debut qu'elle dit) : celui ou
-    /// ses heures se tiennent et ou la route montre leur place (`LignePaie::heures_au_detail`), quel que soit l'ecran
-    /// (l'apercu d'un engagement valide dont les jours passent au mois suivant, `ligne::ranger_sur_l_ecran`).
+    /// ses heures se tiennent et ou la route montre leur place (`LignePaie::heures_au_detail`), quel que soit l'ecran.
     pub fn mois_ou_vit(&self, mois: Mois, carte: &Carte) -> Mois {
         self.mois_des_jours(mois, carte.debut, carte.lignes())
     }
@@ -1763,6 +1778,21 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, id: Option<&Identite>, saisie
     let (ecran, k, objets) = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.ecran_qui_le_montre(mois, place)?;
     let id = k.pris(identites(&objets)).ok_or_else(|| socle::refus!("{} : l'engagement écrit ne s'y lit pas.", ecran.libelle(Graphie::Accentuee)))?;
     Ok((ecran, id))
+}
+
+/// LE BROUILLON DE L'ENGAGEMENT VALIDE `id` DE L'ECRAN DE `mois` (`Ecrit::brouillon`) devient `brouillon` (`None` :
+/// il s'efface) ; rien d'autre de l'engagement ne change. Refus : un engagement qui n'est pas valide (sa carte est
+/// deja un brouillon, `ecrire_la_carte`).
+pub fn poser_le_brouillon(ctx: &Contexte, mois: Mois, id: &Identite, brouillon: Option<CarteEnBrouillon>) -> R<()> {
+    let (_, mut o) = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.designe(mois, id)?;
+    if !o.est_valide() {
+        return Err(socle::refus!("{} : cet engagement n'est pas validé ; sa carte s'écrit telle qu'elle est. Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
+    }
+    if o.brut.brouillon == brouillon {
+        return Ok(());
+    }
+    o.brut_mut().brouillon = brouillon;
+    ecrire_a_sa_place(ctx, &mut o)
 }
 
 /// LA CARTE DE `mois` POSEE SUR L'ENGAGEMENT `o`, QUI VIT AU MOIS `vers` QUE SES DATES DISENT (`ou_vit`), en memoire : la

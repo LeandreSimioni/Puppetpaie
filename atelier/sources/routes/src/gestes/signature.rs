@@ -1125,7 +1125,7 @@ fn ecrire_l_avenant(ctx: &Contexte, salarie: &IdSalarie, a: &UnAvenant, p: &Paie
         crate::modeles_contrat::du_contrat_parti(ctx, parti.as_ref().and_then(|x| x.modele.as_ref()), p)?
     };
     let date_contrat = a.date_contrat.ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : un avenant neuf ne dit pas la date du contrat qu'il modifie."))?;
-    documents::contrat::ecrire_avenant(ctx, p, &ent, f, &pour_la_piece(&a.modifications), a.numero, date_contrat, a.effet, ctx.aujourdhui, &modele, ailleurs)
+    documents::contrat::ecrire_avenant(ctx, p, &ent, f, &pour_la_piece(&a.modifications), a.numero, date_contrat, a.effet, ctx.aujourdhui, &modele, ailleurs, a.remplace.map(|(le, _)| le))
 }
 
 // ------------------------------------------------------------------ le papier qui partirait

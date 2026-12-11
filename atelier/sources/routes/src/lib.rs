@@ -60,6 +60,7 @@ pub mod depots;
 mod archives;
 mod libelles_courts;
 mod historique;
+pub mod journal_des_gestes;
 pub mod documents;
 mod dossier_salarie;
 pub mod coffre;
@@ -105,6 +106,7 @@ mod redire;
 mod regularisation;
 pub mod scenario;
 pub mod service;
+pub mod mcp;
 mod simulation_courriels;
 pub mod veille;
 pub mod envois_en_fond;
@@ -318,6 +320,13 @@ fn repondre(o: &Options, route: Route, rendu: R<Rendu>, journal_avant: u64) -> R
                 phrase_a_sa_place(r, route, v);
             }
         }
+        if let Some(r) = racine.as_deref().filter(|_| !accueil::est_de_l_installation(route)) {
+            let issue = match &rendu {
+                Ok(v) => Ok(v.phrase().to_string()),
+                Err(e) => Err(e.phrase.clone()),
+            };
+            journal_des_gestes::noter(r, route, issue);
+        }
         let reponse = Reponse::du_geste(route, rendu, au_journal);
         if let (Some(refus), Some(r)) = (reponse.refus(), &racine) {
             refus_a_sa_place(r, route.nom(), &refus.phrase);
@@ -502,8 +511,9 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(import::ROUTES) => M(import::route),
         _ if dans(archives::ROUTES) => M(archives::route),
         _ if dans(historique::ROUTES) => M(historique::route),
+        _ if dans(journal_des_gestes::ROUTES) => M(journal_des_gestes::route),
         // L'Historique d'un mois : ses documents, ses envois et leurs retours, lus (lecture seule).
-        Route::HistoriqueMois => M(crate::historique_mois::route),
+        _ if dans(crate::historique_mois::ROUTES) => M(crate::historique_mois::route),
         _ if dans(dossier_salarie::ROUTES) => M(dossier_salarie::route),
         _ if dans(ouverture::ROUTES) => M(ouverture::route),
         _ if dans(redire::ROUTES) => M(redire::route),

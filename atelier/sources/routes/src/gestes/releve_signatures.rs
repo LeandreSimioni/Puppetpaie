@@ -247,8 +247,8 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
             // Le contrat que cette reponse signe, par son numero : le jumeau du meme jour garde sa propre attente.
             let note = match a.mois {
                 Some(mois) => {
-                    let charge = crate::contrats::ChargeRecu { mois, salarie: c.salarie.clone(), debut: c.contrat.debut(), numero: c.numero.clone(), avenant: None, recu: true };
-                    crate::contrats::contrat_recu(ctx, compagnie, &charge, qui, Some(&courriel)).map(|_| ())
+                    let papier = crate::contrats::PapierVise { salarie: c.salarie.clone(), debut: c.contrat.debut(), numero: c.numero.clone(), avenant: None };
+                    crate::contrats::contrat_recu(ctx, compagnie, mois, &papier, true, qui, Some(&courriel)).map(|_| ())
                 }
                 None => Err(erreur(Classe::Refuse, "la demande de signature ne dit pas son mois")),
             };

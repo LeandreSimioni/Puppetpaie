@@ -178,7 +178,7 @@ pub fn mention_signature(nom: &str, quand_lisible: &str, adresse: &str, code: &s
 /// aucun article : les refus qui gardent ces articles ne le regardent pas.
 fn description_avenant(
     ctx: &Contexte, p: &Paie, ent: &EntrepriseDuDocument, lu: &ModeleLu, modifs: &[forme::Modification], extra: Valeurs,
-    du_contrat: Option<&ModeleDuContrat>,
+    du_contrat: Option<&ModeleDuContrat>, remplace: Option<forme::Remplace>,
 ) -> R<Description> {
     let nat = p.engagement.nat()?;
     let mut v = valeurs_de_paie(ctx, ent, p)?;
@@ -191,6 +191,7 @@ fn description_avenant(
     }
     let mut un = document_modele(lu, &v);
     un.modifications = Some(modifs.to_vec());
+    un.remplace = remplace;
     un.signature = identite_de(&ent.gabarits, "signature")?.as_deref().map(chemin_net);
     enveloppe(Style::Avenant, ent, vec![Document::Modele(un)])
 }
@@ -211,7 +212,8 @@ fn reference_du_contrat(p: &Paie, date_contrat: Jour, ailleurs: bool) -> String 
 /// le contrat. Les dates en JJ/MM/AAAA. `modifs` : ce que `avenant-apercu` rend ; `modele` : le modele du contrat, dont
 /// l'avenant suit le sien -- celui avec lequel le contrat est parti, ou, signe hors du logiciel (`ailleurs`), celui que
 /// son engagement suit : ses modifications se disent alors en clair (`avenant::changements_en_clair`), par le paragraphe
-/// `{{modification.phrase}}` du bloc MODIFICATION:.
+/// `{{modification.phrase}}` du bloc MODIFICATION:. `remplace` : le jour ou l'avenant du meme numero est parti, pas
+/// signe, quand celui-ci le refait ; il l'annule et le remplace, et le dit en tete (bloc `ANNULE:`).
 pub fn ecrire_avenant(
     ctx: &Contexte,
     p: &Paie,
@@ -224,6 +226,7 @@ pub fn ecrire_avenant(
     date: Jour,
     modele: &ModeleDuContrat,
     ailleurs: bool,
+    remplace: Option<Jour>,
 ) -> R<()> {
     if modifs.is_empty() {
         return Err(erreur(Classe::Illisible, "Rien n'a changé : pas d'avenant à écrire."));
@@ -244,6 +247,7 @@ pub fn ecrire_avenant(
         (Marqueur::AvenantEffet, effet.jj_mm_aaaa()),
         (Marqueur::AvenantDate, date.jj_mm_aaaa()),
     ]);
-    let d = description_avenant(ctx, p, ent, &modele.avenant, modifs, extra, (!ailleurs).then_some(modele))?;
+    let remplace = remplace.map(|le| forme::Remplace { numero: numero.to_string(), date: le.jj_mm_aaaa() });
+    let d = description_avenant(ctx, p, ent, &modele.avenant, modifs, extra, (!ailleurs).then_some(modele), remplace)?;
     crate::fabrique::ecrire_pdf(&d, chemin)
 }

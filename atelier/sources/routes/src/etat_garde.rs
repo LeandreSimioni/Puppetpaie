@@ -27,14 +27,14 @@ use socle::echec::{Echec, R};
 use socle::fichiers::{CheminRelatif, Empreinte};
 use socle::mois::Mois;
 
-use crate::catalogue::{Acte, Ecran, Fiche, Route, ILLISIBLE};
+use crate::catalogue::{Acte, Ecran, Fiche, Place, Route, ILLISIBLE};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Options, Phrase, Porte, Rendu, Reponse};
 use crate::etapes::{Bilan, ChargeMois};
 use crate::gestes::administrateur::TableauCompagnie;
 use crate::SansCharge;
 
 /// Ou ces routes se voient a l'ecran (une place par module).
-const ECRAN: Ecran = Ecran::Lecture;
+const ECRAN: Ecran = Ecran::Piece(Place::Paie);
 
 /// Les routes de l'ecran d'un mois et de l'ouverture, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -60,14 +60,14 @@ pub const ROUTES: &[Fiche] = &[
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::LectureAvancee,
+        ecran: Ecran::PieceAvancee(Place::Paie),
     },
     Fiche {
         route: Route::EtatParEngagement,
         geste: "Lire l'état de chaque engagement du mois : ses carrés DPAE, Contrat, Documents.",
         charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "engagements (une ligne chacun : ses carrés, ce qui est à refaire, le choix de sa DPAE et sa part, copier : le geste qui le copie pour un autre salarié, gestes : ceux de sa carte ouverte, en brouillon retirer et valider, validé retirer, imprevu (le mot de la porte des imprévus, qu'une carte en brouillon n'a pas), réduire tant qu'aucune case n'a changé, puis annuler et modifier, à qui l'on ajoute les changements), non_actifs, la boîte des DPAE (dpae_titre, dpae_notes, dpae_envoyer : le geste qui envoie les embauches cochées, dpae_rien) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes et des choix de son étape",
+        rend: "engagements (une ligne chacun : ses carrés, ce qui est à refaire, le choix de sa DPAE et sa part, copier : le geste qui le copie pour un autre salarié, gestes : ceux de sa carte ouverte, en brouillon retirer et valider, validé retirer, imprevu (le mot de la porte des imprévus, qu'une carte en brouillon n'a pas), réduire tant qu'aucune case n'a changé, puis annuler et modifier, à qui l'on ajoute les changements), non_actifs, la boîte des DPAE (dpae_titre, dpae_note, dpae_heure quand quelque chose se coche, dpae_envoyer : le geste qui envoie les embauches cochées, dpae_rien) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes et des choix de son étape",
         refus: &[ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -417,8 +417,7 @@ fn lire_le_mois(o: &Options, ctx: &Contexte, mois: Mois) -> R<EtatDuMois> {
     let charge = charge_du_mois(mois)?;
     let mut lectures: Vec<(Route, String)> = LECTURES.iter().map(|r| (*r, lecture(o, *r, &charge))).collect();
     // L'APERCU : ce que la page demande des qu'un mois s'affiche (`calculerApercu`), sur la saisie qu'elle vient de lire
-    // sans modification en cours (le mois enregistre : la page envoie `modifications: []`, l'ecran n'en dit aucune, c'est
-    // la meme charge), quand le mois a une saisie ; la page ne le redemande que quand on modifie la saisie.
+    // (la meme charge : le mois), quand le mois a une saisie ; la page ne le redemande que quand on modifie la saisie.
     if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(mois)? || !engagement::paies::versements_du_mois(&ctx.racine, mois)?.is_empty() {
         lectures.push((Route::Apercu, lecture(o, Route::Apercu, &charge)));
     }

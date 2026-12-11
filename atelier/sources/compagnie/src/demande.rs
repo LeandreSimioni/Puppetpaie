@@ -223,6 +223,16 @@ pub fn mot_de_passe_de_l_acte(racine: &Path, demande: &DemandeDuMotDePasse) -> R
     obtenir(racine, canal.as_ref(), demande, false)
 }
 
+/// LA SEANCE DE LA COMPAGNIE `racine`, que `motdepasse` ouvre : gardee `DUREE_DE_LA_SEANCE` sur ce poste, elle sert
+/// chaque processus qui ouvre cette compagnie (la fenetre, la ligne de commande, le serveur d'outils), qui ne
+/// redemande donc pas le mot de passe. Elle n'autorise aucun acte reel.
+pub fn garder_la_seance(racine: &Path, motdepasse: &Secret) -> R<()> {
+    let coffre = Coffre::du_poste(racine);
+    let fin = coffre.maintenant.plus_duree(DUREE_DE_LA_SEANCE).ok_or_else(|| refus(socle::date::HORS_CALENDRIER))?;
+    coffre.garder_ouverture(motdepasse, fin)?;
+    Ok(())
+}
+
 /// La seance : le mot de passe que `qui` accepte, tape une fois, GARDE `DUREE_DE_LA_SEANCE` (`Coffre::garder_ouverture`) et
 /// retenu pour la commande. Elle ouvre le coffre ; elle n'autorise jamais un acte reel.
 pub fn ouvrir_seance(racine: &Path, qui: &QuiOuvre) -> Verdict {
@@ -237,9 +247,7 @@ pub fn ouvrir_seance(racine: &Path, qui: &QuiOuvre) -> Verdict {
         }
         let Some(canal) = canal_installe() else { return Err(refus(SANS_HUMAIN)) };
         let m = obtenir(racine, canal.as_ref(), &demande, true)?;
-        let coffre = Coffre::du_poste(racine);
-        let fin = coffre.maintenant.plus_duree(DUREE_DE_LA_SEANCE).ok_or_else(|| refus(socle::date::HORS_CALENDRIER))?;
-        coffre.garder_ouverture(&m, fin)?;
+        garder_la_seance(racine, &m)?;
         retenir_mot_de_passe_tape(&m);
         Ok(())
     };

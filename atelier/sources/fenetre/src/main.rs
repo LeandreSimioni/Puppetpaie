@@ -139,6 +139,8 @@ fn main() -> std::process::ExitCode {
             None => return std::process::ExitCode::from(2),
         },
         Some("routes") => return routes::catalogue::commande(&args[1..]),
+        // Le serveur d'outils : chaque route est un outil ; il ouvre la fenetre, ce programme lance sans argument.
+        Some("mcp") => return routes::mcp::commande(&args[1..], &lancer_la_fenetre),
         Some("pdf") => return fabrique_pdf::ligne_de_commande::executer(&socle::ligne::textes(&args[1..])),
         Some("interface") => return moteur::interface::commande(&args[1..]),
         // Le lanceur Linux demande si la fenetre peut s'ouvrir : le programme se charge (WebKitGTK est la), et un ecran.
@@ -335,4 +337,9 @@ fn main() -> std::process::ExitCode {
         }
     }
     std::process::ExitCode::SUCCESS
+}
+
+/// LA FENETRE, LANCEE PAR LE SERVEUR D'OUTILS (`routes::mcp`) : ce programme, sans argument, sans l'attendre.
+fn lancer_la_fenetre() -> std::io::Result<()> {
+    std::process::Command::new(std::env::current_exe()?).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).spawn().map(drop)
 }

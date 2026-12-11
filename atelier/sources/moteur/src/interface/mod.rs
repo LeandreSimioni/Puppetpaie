@@ -90,6 +90,7 @@ const CALE: &str = r#"<script>
 /// - `choisir` : montrer la compagnie d'une tuile (sa page, ou d'abord son mot de passe) ; `verifier` : la deverrouiller dans
 ///   cette fenetre par son mot de passe (en ligne de commande, `--racine` et la seance du coffre) ; `accueil` : revenir
 ///   aux tuiles ;
+/// - `ligne_de_commande` : la ligne de commande a-t-elle fait prendre une compagnie a la fenetre (la page revient sur `/`) ;
 /// - `fermer`, `redemarrer` : fermer la fenetre, la rouvrir sur la version prete ; `maj` : ou en est la recherche que la
 ///   fenetre mene en fond (la version, elle, est la route `maj-etat`) ; `site` : ouvrir dans le navigateur du poste le site
 ///   de l'editeur (le lien de l'auteur, `poste::ouvrir_site`, qui refuse toute autre adresse) ; `ouvrir` : ouvrir dans
@@ -98,10 +99,10 @@ const CALE: &str = r#"<script>
 /// fenetre Tauri) : `choisir_dossier`, le selecteur de dossier du systeme ; sans lui, la page ne le voit pas.
 /// Le parametre de l'adresse qui porte le jeton de la fenetre (`autorise`), la premiere fois : ensuite, un cookie.
 const JETON: &str = "jeton";
-const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "maj", "site", "ouvrir"];
+const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "maj", "site", "ouvrir", "ligne_de_commande"];
 /// Dans la page d'une compagnie : revenir aux compagnies, la mise a jour (`js/mise-a-jour.js`), ouvrir ce qu'une route a
 /// rendu (`poste.rs`), le site de l'editeur (`site`), la veille de la fenetre (`js/veille.js`).
-const NOMS_LOGICIEL: &[&str] = &["accueil", "maj", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "ecrites_ailleurs"];
+const NOMS_LOGICIEL: &[&str] = &["accueil", "maj", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "servies"];
 /// Le selecteur de dossier du systeme, quand la fenetre en a un.
 const CHOISIR_DOSSIER: &str = "choisir_dossier";
 
@@ -150,9 +151,9 @@ enum Geste {
     Veille { ok: bool, etat: Box<EtatDeLaVeille> },
     Etape { ok: bool, etat: veille::EtapeDeLaVeille },
     Maj { ok: bool, etat: compagnie::maj::EtatDeLaRecherche },
-    /// Ce que la ligne de commande a ecrit par la fenetre apres le numero que la page a vu (`Fenetre::de_la_ligne_de_commande`),
-    /// et le dernier numero.
-    Ecrites { ok: bool, dernier: u64, ecrites: Vec<EcriteAilleurs> },
+    /// Les routes que la ligne de commande a fait servir par la fenetre apres le numero que la page a vu
+    /// (`Fenetre::de_la_ligne_de_commande`), et le dernier numero.
+    Servies { ok: bool, dernier: u64, servies: Vec<RouteServie> },
     Refuse { ok: bool, refus: Refus },
 }
 
@@ -191,26 +192,26 @@ struct ChargeJour {
     jour: socle::date::Jour,
 }
 
-/// UNE ROUTE QUE LA LIGNE DE COMMANDE A FAIT SERVIR PAR LA FENETRE, ET QUI A ECRIT (`Fenetre::de_la_ligne_de_commande`) :
-/// la page la lit (`ecrites_ailleurs`) et en fait ce qu'elle fait apres son propre clic sur ce geste. La charge est sans
-/// ses secrets (`routes::demande_d_un_programme`).
+/// UNE ROUTE QUE LA LIGNE DE COMMANDE A FAIT SERVIR PAR LA FENETRE (`Fenetre::de_la_ligne_de_commande`), qu'elle lise ou
+/// qu'elle ecrive : la page la lit (`servies`) et la montre comme apres son propre clic sur ce geste (`js/carte.js`,
+/// `montrerLaRouteServie`). La charge est sans ses secrets (`routes::demande_d_un_programme`).
 #[derive(Clone, Serialize)]
-struct EcriteAilleurs {
+struct RouteServie {
     numero: u64,
     route: &'static str,
     charge: Charge,
     reponse: RouteReponse,
 }
 
-/// Les routes ecrites par la ligne de commande (`EcriteAilleurs`), numerotees depuis l'ouverture de la fenetre ; la
-/// page les lit toutes les quelques secondes : les plus vieilles partent.
+/// Les routes que la ligne de commande a fait servir par la fenetre (`RouteServie`), numerotees depuis l'ouverture de la
+/// fenetre ; la page les lit toutes les quelques secondes : les plus vieilles partent.
 #[derive(Default)]
-struct Ecrites {
+struct Servies {
     dernier: u64,
-    liste: std::collections::VecDeque<EcriteAilleurs>,
+    liste: std::collections::VecDeque<RouteServie>,
 }
 
-const ECRITES_GARDEES: usize = 50;
+const SERVIES_GARDEES: usize = 50;
 
 #[derive(Clone)]
 enum Phase {
@@ -240,8 +241,8 @@ pub struct Fenetre {
     pub fermer: Mutex<Option<Box<dyn Fn() -> bool + Send>>>,
     /// Le selecteur de dossier du systeme (la fenetre Tauri le pose) ; aucun : le navigateur, la demo, ou il n'y en a pas.
     pub choisir_un_dossier: Mutex<Option<ChoisirUnDossier>>,
-    /// Ce que la ligne de commande a ecrit par cette fenetre, pour la page (`Ecrites`).
-    ecrites: Mutex<Ecrites>,
+    /// Les routes que la ligne de commande a fait servir par cette fenetre, pour la page (`Servies`).
+    servies: Mutex<Servies>,
 }
 
 /// La cle d'une compagnie dans la fenetre : son dossier resolu ; un dossier qui ne se resout plus (efface, deplace) se
@@ -568,7 +569,7 @@ impl Fenetre {
             veille,
             fermer: Mutex::new(None),
             choisir_un_dossier: Mutex::new(None),
-            ecrites: Mutex::new(Ecrites::default()),
+            servies: Mutex::new(Servies::default()),
         }))
     }
 
@@ -643,12 +644,21 @@ impl Fenetre {
             self.ouvrir(racine)?;
             return Ok(());
         }
-        let exigee = compagnie::coffre::Coffre::du_poste(&racine).ouverture_exigee()?;
+        let coffre = compagnie::coffre::Coffre::du_poste(&racine);
+        let exigee = coffre.ouverture_exigee()?;
+        // UNE SEANCE EST OUVERTE pour cette compagnie (par la fenetre, ou par la ligne de commande) : elle s'ouvre sans
+        // redemander le mot de passe, une seule seance pour toutes les mains.
+        if let (true, Some(m)) = (exigee, coffre.ouverture_gardee()?) {
+            coffre.tenir_ouvert(&m)?;
+            self.ecrire("Ouverte par la seance en cours.\n");
+            self.ouvrir(racine)?;
+            return Ok(());
+        }
         // UNE COMPAGNIE DE L'ADMINISTRATEUR, quand son mot de passe a deja ete tape dans cette fenetre : elle s'ouvre sans
         // le redemander (il ouvre encore son coffre : c'est verifie, pas suppose).
         let administrateur = tenu(&self.administrateur).clone();
         if let (true, Some(m)) = (exigee && self.administrateur_ouvre(&racine)?, administrateur) {
-            compagnie::coffre::Coffre::du_poste(&racine).tenir_ouvert(&m)?;
+            coffre.tenir_ouvert(&m)?;
             self.ecrire("Ouverte par le mot de passe de l'administrateur, deja tape dans cette fenetre.\n");
             self.ouvrir(racine)?;
             return Ok(());
@@ -737,7 +747,15 @@ impl Fenetre {
     /// (`envois_en_fond::fermer_apres_les_envois`, que le bandeau dit), jamais coupe au milieu, et la version neuve ne
     /// s'installe qu'apres lui.
     pub fn fermer_le_logiciel(&self) {
-        self.fermer_apres_les_envois(|| ());
+        // FERMER LA FENETRE FERME LA SEANCE, pour toutes les mains, comme revenir a l'accueil : la rouvrir, ici ou en ligne
+        // de commande, redemande le mot de passe. Une seance qui ne s'efface pas se note ; elle finit a son heure.
+        self.fermer_apres_les_envois(|| {
+            if let Phase::Ouverte { racine, .. } = self.phase() {
+                if let Err(e) = compagnie::coffre::Coffre::du_poste(&racine).oublier_ouverture_gardee() {
+                    self.ecrire(&format!("La seance ne s'efface pas : {}\n", e.phrase));
+                }
+            }
+        });
     }
 
     /// Fermer, apres les envois en vol, puis `avant` (quitter la compagnie : sa veille dit l'attente dans le bandeau
@@ -923,16 +941,23 @@ impl Fenetre {
                     return Err(socle::echec::refus("Mot de passe refusé."));
                 }
                 coffre.tenir_ouvert(motdepasse)?;
+                compagnie::demande::garder_la_seance(&racine, motdepasse)?;
                 self.retenir_administrateur(&racine, motdepasse)?;
                 self.ouvrir(racine)?;
                 Ok(fait(true))
             }
+            // LA PAGE DE L'ACCUEIL SUIT LA LIGNE DE COMMANDE : quand une route de la ligne de commande a fait prendre une
+            // compagnie a la fenetre (`de_la_ligne_de_commande`), la page revient sur `/`, qui montre son mot de passe ou
+            // la compagnie.
+            ("ligne_de_commande", phase) => Ok(fait(!matches!(phase, Phase::Accueil))),
             ("accueil", phase) => {
-                // La compagnie quittee referme son coffre, sa veille arretee d'abord (un tour en cours le lit) : la
-                // rouvrir redemande le mot de passe.
+                // La compagnie quittee referme son coffre et sa seance, pour toutes les mains, sa veille arretee d'abord
+                // (un tour en cours le lit) : la rouvrir, ici ou en ligne de commande, redemande le mot de passe.
                 if let Phase::Ouverte { racine, veille, .. } = phase {
                     veille.arreter_et_attendre();
-                    compagnie::coffre::Coffre::du_poste(&racine).lacher_ouvert()?;
+                    let coffre = compagnie::coffre::Coffre::du_poste(&racine);
+                    coffre.lacher_ouvert()?;
+                    coffre.oublier_ouverture_gardee()?;
                 }
                 self.ecrire("Retour a l'accueil.\n");
                 self.poser_phase(Phase::Accueil);
@@ -981,16 +1006,16 @@ impl Fenetre {
             // LA VEILLE DE LA FENETRE : son etat, l'etape du passage en cours, un passage tout de suite (un passage appelle
             // la route `ouverture`, qui releve et sauvegarde).
             // Rien vu encore (`""`, la page qui s'ouvre) : le dernier numero seul.
-            ("ecrites_ailleurs", Phase::Ouverte { .. }) => {
+            ("servies", Phase::Ouverte { .. }) => {
                 let vu = texte(args, 0)?;
-                let e = tenu(&self.ecrites);
-                let ecrites = if vu.is_empty() {
+                let e = tenu(&self.servies);
+                let servies = if vu.is_empty() {
                     Vec::new()
                 } else {
                     let vu: u64 = vu.parse().map_err(|_| socle::refus!("Le numéro vu se lit en chiffres : {}.", vu))?;
                     e.liste.iter().filter(|x| x.numero > vu).cloned().collect()
                 };
-                Ok(Geste::Ecrites { ok: true, dernier: e.dernier, ecrites })
+                Ok(Geste::Servies { ok: true, dernier: e.dernier, servies })
             }
             ("veille", Phase::Ouverte { veille, .. }) => Ok(Geste::Veille { ok: true, etat: Box::new(veille.suivie()) }),
             ("veille_etape", Phase::Ouverte { veille, .. }) => Ok(Geste::Etape { ok: true, etat: veille.etape() }),
@@ -1020,9 +1045,10 @@ impl Fenetre {
     /// demanderait, sur la compagnie ouverte, et sur ce processus (une marche apres celles de la page). Un acte reel y
     /// demande le mot de passe par la boite du poste, comme `moteur route` (`compagnie::demande::canal_de_la_route`) ; il
     /// attend son transport, comme `moteur route`. Une autre compagnie, aucune, ou une route de l'installation : la
-    /// fenetre ne la sert pas (`CONFLIT`), la ligne de commande la sert elle-meme. Ce qui a ecrit va a la page
-    /// (`ecrites_ailleurs`).
+    /// fenetre ne la sert pas (`CONFLIT`), la ligne de commande la sert elle-meme. Ce qu'elle sert va a la page
+    /// (`servies`), qui le montre.
     fn de_la_ligne_de_commande(self: &Arc<Self>, r: &Requete) -> Reponse {
+        const MOT_DE_PASSE_A_TAPER: &str = "La fenêtre PuppetPaie demande le mot de passe du logiciel pour ouvrir cette compagnie : le taper dans la fenêtre, puis recommencer.";
         let ailleurs = || Reponse::nouvelle(routes::service::CONFLIT, "text/plain; charset=utf-8", Vec::new());
         let illisible = |phrase: String| Reponse::json(200, &RouteReponse::refusee(Refus::nouveau(Classe::DemandeIllisible, phrase)));
         let texte = match std::str::from_utf8(&r.corps) {
@@ -1033,29 +1059,59 @@ impl Fenetre {
             Ok(d) => d,
             Err(e) => return Reponse::json(200, &RouteReponse::refusee(Refus::de(None, e.reclasser(Classe::DemandeIllisible)))),
         };
-        let Phase::Ouverte { racine, veille } = self.phase() else { return ailleurs() };
-        if cle_du_dossier(&racine) != cle_du_dossier(&relayee.racine) {
-            return ailleurs();
-        }
         let d = match routes::demande_d_un_programme(&relayee.entree) {
             Ok(d) => d,
             Err(e) => return Reponse::json(200, &RouteReponse::refusee(Refus::de(None, e))),
         };
-        if routes::accueil::est_de_l_installation(d.route) || routes::catalogue::dans(routes::catalogue::ROUTES, d.route).is_some() {
+        // `compagnie-ouvrir` est la seule route de l'installation que la fenetre sert a la ligne de commande : elle prend la
+        // compagnie (`routes::service::par_la_fenetre` en passe le dossier).
+        let ouvrir = d.route == Route::CompagnieOuvrir;
+        if !ouvrir && (routes::accueil::est_de_l_installation(d.route) || routes::catalogue::dans(routes::catalogue::ROUTES, d.route).is_some()) {
             return ailleurs();
+        }
+        let nommee = cle_du_dossier(&relayee.racine);
+        // LA FENETRE A L'ACCUEIL PREND LA COMPAGNIE QUE LA LIGNE DE COMMANDE NOMME, si c'est une des siennes, comme d'un
+        // clic sur sa tuile : celui qui la tient sert la route. Elle s'ouvre si une seance l'est deja ; sinon la fenetre
+        // demande le mot de passe, et la page, qui suit l'accueil (`ligne_de_commande`), le montre.
+        if let Phase::Accueil = self.phase() {
+            // Une liste qui ne se lit pas ne fait prendre aucune compagnie : la ligne de commande sert la sienne, et l'accueil
+            // dit ce qui ne se lit pas.
+            let Ok(siennes) = installation::liste_de(&installation::base()) else {
+                return ailleurs();
+            };
+            if let Some(c) = siennes.into_iter().find(|c| cle_du_dossier(&c.racine) == nommee) {
+                if let Err(e) = self.prendre(c.racine) {
+                    return Reponse::json(200, &RouteReponse::de(d.route, Err(e)));
+                }
+            }
+        }
+        let (racine, veille) = match self.phase() {
+            Phase::Ouverte { racine, veille } if cle_du_dossier(&racine) == nommee => (racine, Some(veille)),
+            // Une compagnie sans mot de passe pose se sert comme la page la sert, pendant que la fenetre demande de le choisir.
+            Phase::MotDePasse { racine, premiere: true } if cle_du_dossier(&racine) == nommee => (racine, None),
+            Phase::MotDePasse { racine, premiere: false } if cle_du_dossier(&racine) == nommee => {
+                return Reponse::json(200, &RouteReponse::refusee_par(d.route, Refus::nouveau(Classe::Refuse, MOT_DE_PASSE_A_TAPER)));
+            }
+            _ => return ailleurs(),
+        };
+        if ouvrir {
+            return Reponse::json(200, &self.route_de_l_installation(d.route, &d.charge));
         }
         let canal = match compagnie::demande::canal_de_la_route(&racine) {
             Ok(c) => c,
             Err(e) => return Reponse::json(200, &RouteReponse::de(d.route, Err(e))),
         };
         let _canaux = compagnie::demande::installer(canal);
-        let rendu = self.servir_dans_la_compagnie(racine, Some(veille), d.route, &d.charge, false);
-        if rendu.a_ecrit() {
-            let mut e = tenu(&self.ecrites);
+        // La cle d'un agent que le serveur d'outils presente vaut pour cette route seule.
+        let cle = relayee.cle_d_un_agent.map(socle::secret::Secret::nouveau);
+        let rendu = routes::journal_des_gestes::par_la_ligne_de_commande(|| compagnie::preuve::avec_la_cle_d_un_agent(cle, || self.servir_dans_la_compagnie(racine, veille, d.route, &d.charge, false)));
+        // La page la montre comme apres son propre clic (`servies`), qu'elle lise ou qu'elle ecrive.
+        {
+            let mut e = tenu(&self.servies);
             e.dernier += 1;
             let numero = e.dernier;
-            e.liste.push_back(EcriteAilleurs { numero, route: d.route.nom(), charge: d.charge, reponse: rendu.clone() });
-            while e.liste.len() > ECRITES_GARDEES {
+            e.liste.push_back(RouteServie { numero, route: d.route.nom(), charge: d.charge, reponse: rendu.clone() });
+            while e.liste.len() > SERVIES_GARDEES {
                 e.liste.pop_front();
             }
         }

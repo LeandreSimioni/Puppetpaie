@@ -4,7 +4,6 @@
 use serde::{Deserialize, Serialize};
 
 use droit::contexte::Contexte;
-use engagement::carte::{Brouillon, Changements};
 use engagement::saisie::RangDansLeMois;
 use engagement::stock::Identite;
 use socle::echec::{erreur, Classe, Echec, R};
@@ -53,10 +52,10 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::ModifierEngagement,
-        geste: "Modifier un engagement validé : changer des cases de sa carte, et le revalider.",
+        geste: "Écrire le brouillon d'une carte validée à la place de son engagement, revalidé.",
         charge: &CHARGE_MODIFIER,
-        exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0},"changements":[{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":1},"taux":160,"lieu":null,"dates":["2026-11-27"],"planning":[]},{"rubrique":"repas","quantite":{"unites":1},"taux":25,"territoire":null,"cases":[],"lieu":null,"dates":["2026-11-27"],"planning":[]}]}],"confirme":false,"jour":null}"#,
-        rend: "rien n'a changé : change faux ; ce qui est parti le demande : avertissement (à montrer, puis renvoyer avec confirme : son titre, annuler, confirmer, et la case du jour, jour_libelle et jour_propose, quand un terme vaut d'un autre jour), rien n'est écrit ; écrit : change, phrase (un terme vaut à partir du mois de la carte) ; fait ou non, mois et engagement : l'écran qui le montre (celui où ses dates l'ont fait passer) et son identité dans cet écran",
+        exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0},"confirme":false,"jour":null}"#,
+        rend: "rien n'a changé (aucun brouillon, ou le même que l'écrit) : change faux, le brouillon s'efface ; ce qui est parti le demande : avertissement (à montrer, puis renvoyer avec confirme : son titre, annuler, confirmer, et la case du jour, jour_libelle et jour_propose, quand un terme vaut d'un autre jour), rien n'est écrit ; écrit : change, phrase (un terme vaut à partir du mois de la carte) ; fait ou non, mois et engagement : l'écran qui le montre (celui où ses dates l'ont fait passer) et son identité dans cet écran",
         refus: &[
             SAISIE_INCOMPLETE,
             OPERATION,
@@ -68,6 +67,18 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 320,
         ecran: ECRAN,
+    },
+    Fiche {
+        route: Route::AnnulerModification,
+        geste: "Effacer le brouillon d'une carte validée, qui reste telle qu'elle est validée.",
+        charge: &ChargeAnnuler::CHARGE,
+        exemple: r#"{"mois":"2026-11","engagement":{"salarie":"FULLER","debut":"2026-11-27","rang":0}}"#,
+        rend: "phrase ; mois et engagement : la carte, telle qu'elle est validée ; sans brouillon, rien ne change",
+        refus: &[OPERATION, FORME],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 120,
+        ecran: Ecran::Geste(Place::Paie),
     },
     Fiche {
         route: Route::RetirerEngagement,
@@ -89,6 +100,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::ValiderEngagement => en_json(valider_engagement(ctx, charge.lire()?)?),
         Route::ModifierEngagement => en_json(modifier_engagement(ctx, charge.lire_avec_le_jour("jour", |c: &ChargeModifier| c.mois)?)?),
+        Route::AnnulerModification => en_json(annuler_modification(ctx, charge.lire()?)?),
         Route::RetirerEngagement => en_json(retirer_engagement(ctx, charge.lire()?)?),
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
@@ -115,15 +127,15 @@ impl Dite for Retrait {
     }
 }
 
-/// La charge de « Modifier l'engagement » : le mois de la carte, son identite, ce qu'on y change (`changements`, comme
-/// `enregistrer-saisie`) ; l'avertissement lu (`confirme`). Le jour du mois d'ou vaut un terme change (`jour`, `null` :
-/// le 1er) se lit a cote, dans le mois de la carte (`Charge::lire_avec_le_jour`).
+/// La charge de « Modifier l'engagement » : le mois de la carte, son identite ; l'avertissement lu (`confirme`). Ce qui
+/// s'ecrit est le brouillon de sa carte (`engagement::stock::Ecrit::brouillon`), que `enregistrer-saisie` a ecrit. Le
+/// jour du mois d'ou vaut un terme change (`jour`, `null` : le 1er) se lit a cote, dans le mois de la carte
+/// (`Charge::lire_avec_le_jour`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ChargeModifier {
     mois: Mois,
     engagement: Identite,
-    changements: Changements,
     confirme: bool,
 }
 
@@ -132,11 +144,19 @@ const CHARGE_MODIFIER: ChargeDuType = ChargeDuType {
     champs: &[
         ChampDuType::du_type::<_, Mois>("mois", legendes::MOIS),
         ChampDuType::du_type::<_, Identite>("engagement", IDENTITE),
-        ChampDuType::du_type::<_, Changements>("changements", CHANGEMENTS),
         ChampDuType::du_type::<_, bool>("confirme", dit("Avertissement lu", "vrai : l'avertissement rendu a été lu et accepté")),
         ChampDuType::du_type::<_, Option<u32>>("jour", dit("Jour d'effet", "le jour du mois (un nombre, de 1 à 31) où un terme changé prend effet, quand ce n'est pas le 1er").avancee()),
     ],
 };
+
+charge! {
+    /// La charge de « Annuler » sur une carte validee qu'on modifie : le mois de la carte, son identite.
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeAnnuler {
+        mois: Mois = legendes::MOIS,
+        engagement: Identite = IDENTITE,
+    }
+}
 
 charge! {
     /// La charge de « Retirer cet engagement » : le mois de la carte, son identite, l'avertissement lu (`confirme`).
@@ -149,25 +169,43 @@ charge! {
 }
 
 /// LES GESTES DE LA CARTE D'UN ENGAGEMENT, tels que la ligne de l'engagement les rend (`etat-par-engagement`) : en
-/// brouillon, le valider ou le retirer ; valide, ouvert pour etre modifie, le retirer et, tant qu'aucune case n'a
-/// change, le reduire (`reduire` : relire le mois, rien ne s'ecrit, la carte se referme) ; des qu'une case a change,
-/// relire le mois sans rien ecrire (`annuler`) ou le modifier (`modifier` : ses changements s'ajoutent a la charge
-/// rendue). Un engagement valide n'a pas de geste qui le valide.
+/// brouillon, le valider ou le retirer ; valide, ouvert pour etre modifie, le retirer et, tant qu'il n'a pas de
+/// brouillon, le reduire (`reduire` : relire le mois, rien ne s'ecrit, la carte se referme) ; des qu'une case a change
+/// (son brouillon), effacer ce brouillon (`annuler`) ou l'ecrire (`modifier`). Un engagement valide n'a pas de geste
+/// qui le valide.
 /// Valide, il a aussi la porte des imprevus (`imprevu`, son mot) : un arret, une absence, la fin avant terme quand
 /// l'apercu dit qu'elle a un sens (`contrat.rupture`) ; ce que la porte ouvre, la route `imprevus` le rend (`porte`).
 /// Une carte en saisie (brouillon ou neuve) ne l'a pas : son engagement n'a encore ni DPAE ni contrat (Leandre,
 /// 01/12/2026), et ses jours se changent sur la carte.
 /// Une carte neuve, que rien n'a encore ecrite (`nouvelle_carte` de la route `saisie`), n'a qu'un geste, « Retirer cet
-/// engagement » : comme « Annuler », il relit le mois, qui ne la montre pas, et rien ne s'ecrit (`annuler`).
-#[derive(Debug, Serialize)]
+/// engagement » : comme « Réduire », il relit le mois, qui ne la montre pas, et rien ne s'ecrit (`annuler`).
+#[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum GestesDeLaCarte {
     Brouillon { retirer: Action, valider: Action },
-    Valide { retirer: Action, imprevu: &'static str, reduire: Action, annuler: Action, modifier: Action },
+    Valide {
+        retirer: Action,
+        imprevu: &'static str,
+        #[serde(flatten)]
+        ouvert: GestesDuValide,
+    },
     /// Un versement de rappels d'un contrat fini valide (`engagement::etats::CarteDeVersement`) : les gestes d'un
     /// engagement valide, sans la porte des imprevus (le contrat est fini).
-    Versement { retirer: Action, reduire: Action, annuler: Action, modifier: Action },
+    Versement {
+        retirer: Action,
+        #[serde(flatten)]
+        ouvert: GestesDuValide,
+    },
     Neuve { annuler: Action },
+}
+
+/// Ce qu'une carte validee ouverte offre selon qu'elle a, ce mois-ci, un brouillon par-dessus elle
+/// (`engagement::stock::CarteEnBrouillon`) : sans lui, la reduire ; avec lui, l'effacer ou l'ecrire.
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+pub(crate) enum GestesDuValide {
+    Telle { reduire: Action },
+    Modifiee { annuler: Action, modifier: Action },
 }
 
 impl GestesDeLaCarte {
@@ -176,28 +214,30 @@ impl GestesDeLaCarte {
         GestesDeLaCarte::Neuve { annuler: action(Route::Saisie, ChargeMois { mois }, None, "Retirer cet engagement".into()) }
     }
 
-    /// Les gestes de la carte de l'engagement `engagement` de l'ecran de `mois`, valide ou non.
-    pub(crate) fn de(mois: Mois, engagement: &Identite, valide: bool) -> GestesDeLaCarte {
+    /// Les gestes de la carte de l'engagement `engagement` de l'ecran de `mois`, valide ou non ; valide, avec ou sans
+    /// brouillon de ce mois par-dessus lui (`modifiee`).
+    pub(crate) fn de(mois: Mois, engagement: &Identite, valide: bool, modifiee: bool) -> GestesDeLaCarte {
         let retirer = action(Route::RetirerEngagement, ChargeRetirer { mois, engagement: engagement.clone(), confirme: false }, None, "Retirer cet engagement".into());
         if !valide {
             let valider = action(Route::ValiderEngagement, ChargeValider { mois, engagement: engagement.clone() }, None, "Valider l'engagement".into()).principale();
             return GestesDeLaCarte::Brouillon { retirer, valider };
         }
-        let charge = ChargeModifier { mois, engagement: engagement.clone(), changements: Changements::aucun(), confirme: false };
-        GestesDeLaCarte::Valide {
-            retirer,
-            imprevu: crate::imprevus::PORTE_DIT,
-            reduire: action(Route::Saisie, ChargeMois { mois }, None, "Réduire".into()).secondaire(),
-            annuler: action(Route::Saisie, ChargeMois { mois }, None, "Annuler".into()).secondaire(),
-            modifier: action(Route::ModifierEngagement, charge, None, "Modifier l'engagement".into()).principale(),
-        }
+        let ouvert = if modifiee {
+            GestesDuValide::Modifiee {
+                annuler: action(Route::AnnulerModification, ChargeAnnuler { mois, engagement: engagement.clone() }, None, "Annuler".into()).secondaire(),
+                modifier: action(Route::ModifierEngagement, ChargeModifier { mois, engagement: engagement.clone(), confirme: false }, None, "Modifier l'engagement".into()).principale(),
+            }
+        } else {
+            GestesDuValide::Telle { reduire: action(Route::Saisie, ChargeMois { mois }, None, "Réduire".into()).secondaire() }
+        };
+        GestesDeLaCarte::Valide { retirer, imprevu: crate::imprevus::PORTE_DIT, ouvert }
     }
 
     /// Les gestes de la carte du versement de rappels `engagement` de l'ecran de `mois` : ceux d'un engagement en saisie,
     /// ou valide sans la porte des imprevus.
-    pub(crate) fn du_versement(mois: Mois, engagement: &Identite, valide: bool) -> GestesDeLaCarte {
-        match GestesDeLaCarte::de(mois, engagement, valide) {
-            GestesDeLaCarte::Valide { retirer, reduire, annuler, modifier, .. } => GestesDeLaCarte::Versement { retirer, reduire, annuler, modifier },
+    pub(crate) fn du_versement(mois: Mois, engagement: &Identite, valide: bool, modifiee: bool) -> GestesDeLaCarte {
+        match GestesDeLaCarte::de(mois, engagement, valide, modifiee) {
+            GestesDeLaCarte::Valide { retirer, ouvert, .. } => GestesDeLaCarte::Versement { retirer, ouvert },
             g => g,
         }
     }
@@ -357,9 +397,8 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
 
 // ------------------------------------------------------------------ modifier-engagement
 
-/// « MODIFIER L'ENGAGEMENT » : un engagement valide ouvre le brouillon de sa carte de `mois` (`Brouillon::de_la_carte`
-/// de sa vue), qui prend les changements comme `enregistrer-saisie` les prend (`Changements::appliquer`), puis il se
-/// revalide, d'un geste. La carte se designe par son identite (`engagement`, que le moteur lui a rendue) ; elle modifie
+/// « MODIFIER L'ENGAGEMENT » : un engagement valide ecrit a sa place la carte modifiee de `mois`, que `enregistrer-saisie`
+/// a posee par-dessus lui (`engagement::stock::CarteEnBrouillon`), puis il se revalide, d'un geste. La carte se designe par son identite (`engagement`, que le moteur lui a rendue) ; elle modifie
 /// son engagement, et lui seul. LE MOIS DE LA CARTE
 /// EST LE « A PARTIR DE » : un terme du contrat qu'elle change (le salaire, la duree du travail, l'emploi...) vaut de ce
 /// mois jusqu'au changement suivant (`engagement::stock::poser_la_saisie`), du 1er, ou du `jour` dit.
@@ -377,11 +416,11 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
 /// avant PuppetPaie, d'un exercice clos ; un jour qui n'est pas un jour du contrat dans ce mois ; un changement que la
 /// norme ne permet plus de declarer (`crate::regularisation::refus_non_declarable`) ; une saisie qui ne se calcule pas.
 fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<socle::date::Jour>)) -> R<Modification> {
-    let ChargeModifier { mois, engagement: id, changements, confirme } = charge;
+    let ChargeModifier { mois, engagement: id, confirme } = charge;
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     crate::mois::avant_d_ecrire(ctx, mois)?;
     if let Some(v) = engagement::etats::versement_designe(ctx, mois, &id)? {
-        return modifier_le_versement(ctx, compagnie, mois, id, v, changements, confirme);
+        return modifier_le_versement(ctx, compagnie, mois, id, v, confirme);
     }
     let (i, o) = designe(ctx, mois, &id)?;
     if !o.est_valide() {
@@ -390,22 +429,21 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
             engagement::etats::qui_de(ctx, &o)
         )));
     }
-    // LA MODIFICATION SE FAIT DANS UN BROUILLON (`engagement::stock::Brouillon`) : calculee en memoire, elle ne s'ecrit
-    // sur le disque que quand elle est faite ; rien n'a change, un avertissement a confirmer, un refus : rien n'est ecrit.
-    let brouillon = engagement::stock::Brouillon::ouvrir(&ctx.racine);
-    // Les heures que la charge dit sur un jour d'un mois suivant celui ou la carte vit (`vit`, les changements appliques)
-    // ne s'ecrivent pas : la reponse le dit (`engagement::ligne::heures_qui_ne_s_ecrivent_pas`). Elles se lisent avant que
-    // les changements s'appliquent ; leur faute (une rubrique qui ne se lit pas) est celle que l'application dit d'abord.
-    let jours_aux_heures = changements.jours_aux_heures(ctx.lu.catalogues()?, mois);
-    let avec_les_heures_a_venir = |p: Phrase, vit: Mois| -> R<Phrase> {
-        Ok(match engagement::ligne::heures_qui_ne_s_ecrivent_pas(jours_aux_heures.as_ref().map_err(Clone::clone)?, vit) {
-            Some(n) => socle::phrase!("{} {}", p, n),
-            None => p,
-        })
-    };
-    let (depuis, ecran, k, fichier, vit) = match modifier_puis_revalider(ctx, compagnie, mois, i, &o, changements, confirme, jour)? {
-        Issue::Ecrite { depuis, ecran, rang, fichier, vit } => (depuis, ecran, rang, fichier, vit),
-        Issue::Rien { vit } => return Ok(Modification::Faite { change: false, mois, engagement: id, phrase: avec_les_heures_a_venir(Phrase::fixe("Rien n'a changé : rien n'est écrit."), vit)? }),
+    let rien = |id: Identite| Modification::Faite { change: false, mois, engagement: id, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") };
+    // CE QUI S'ECRIT EST LE BROUILLON DE SA CARTE DE CE MOIS (`engagement::stock::Ecrit::brouillon`) : sans lui, rien n'a
+    // change.
+    let Some(carte) = o.brut.brouillon.as_ref().filter(|b| b.mois == mois).map(|b| b.carte.clone()) else { return Ok(rien(id)) };
+    // LA MODIFICATION SE FAIT DANS UN BROUILLON DE FICHIERS (`engagement::stock::Brouillon`) : calculee en memoire, elle ne
+    // s'ecrit sur le disque que quand elle est faite ; un avertissement a confirmer, un refus : rien n'est ecrit.
+    let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
+    let (depuis, ecran, k, fichier) = match modifier_puis_revalider(ctx, compagnie, mois, i, &o, &carte, confirme, jour)? {
+        Issue::Ecrite { depuis, ecran, rang, fichier } => (depuis, ecran, rang, fichier),
+        // Un brouillon que la revalidation trouve sans changement s'efface, seul.
+        Issue::Rien => {
+            drop(fichiers);
+            engagement::stock::poser_le_brouillon(ctx, mois, &id, None)?;
+            return Ok(rien(id));
+        }
         Issue::Avertir(a) => {
             let phrases = avertissement_en_phrases(&a);
             return Ok(Modification::Avertie { avertissement: a, phrase: Phrase::fixe("Ce qui est parti le demande : rien n'est écrit sans confirme."), phrases });
@@ -415,8 +453,7 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
         Some(j) => socle::phrase!("Engagement modifié. {}", vaut_a_partir_du(&j)),
         None => Phrase::fixe("Engagement modifié."),
     };
-    let phrase = avec_les_heures_a_venir(phrase, vit)?;
-    brouillon.ecrire()?;
+    fichiers.ecrire()?;
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let id = k
         .pris(engagement::stock::identites(&stock.du_mois(ecran)?))
@@ -434,24 +471,49 @@ fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<s
     Ok(Modification::Faite { change: true, mois: ecran, engagement: id, phrase })
 }
 
+/// Ce que rend « Annuler » : la carte (l'ecran de `mois`, son identite), telle qu'elle est validee, et la phrase.
+#[derive(Debug, Serialize)]
+struct Annulation {
+    mois: Mois,
+    engagement: Identite,
+    phrase: Phrase,
+}
+
+impl Dite for Annulation {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// « ANNULER » SUR UNE CARTE VALIDEE QU'ON MODIFIE : son brouillon s'efface (`crate::mois::effacer_le_brouillon`), la
+/// carte validee reste telle qu'elle est ; sans brouillon, rien ne change. Refus : une carte en saisie.
+fn annuler_modification(ctx: &Contexte, c: ChargeAnnuler) -> R<Annulation> {
+    let ChargeAnnuler { mois, engagement } = c;
+    let efface = crate::mois::effacer_le_brouillon(ctx, mois, &engagement)?;
+    let phrase = Phrase::fixe(if efface { "Modification annulée : la carte reste telle qu'elle est validée." } else { crate::enveloppe::RIEN_N_A_CHANGE });
+    Ok(Annulation { mois, engagement, phrase })
+}
+
 /// « MODIFIER L'ENGAGEMENT » SUR LA CARTE D'UN VERSEMENT DE RAPPELS D'UN CONTRAT FINI (`v`, d'identite `id`) : sa carte
-/// prend les changements comme toute carte (`Changements::appliquer`), puis le versement repasse en saisie, s'ecrit et
+/// modifiee de ce mois (`Versement::brouillon`, posee par `enregistrer-saisie`) prend sa place, puis le versement repasse en saisie, s'ecrit et
 /// se revalide, d'un geste, dans un brouillon de fichiers. Comme une paie, ce qu'une DSN en a emporte reste declare
 /// (`engagement::etats::modifier_le_versement`) et la correction suit le chemin de toute correction : un versement deja
 /// declare avertit d'abord, avec ce qui arrive a la DSN de son mois (`la_dsn_qui_change`). Refus, rien d'ecrit : un
 /// versement en saisie (il se valide), une carte qui ne verse plus seulement des rappels de ce contrat, un calcul qui
 /// refuse.
-fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, id: Identite, v: engagement::etats::CarteDeVersement, changements: Changements, confirme: bool) -> R<Modification> {
+fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, id: Identite, v: engagement::etats::CarteDeVersement, confirme: bool) -> R<Modification> {
     let qui = crate::mois::qui_de_la_carte(ctx, &v.carte);
     if v.versement.valide.is_none() {
         return Err(refus(format!("{} : cet engagement n'est pas validé ; il se saisit sur sa carte, puis « Valider l'engagement ». Rien n'est écrit.", qui)));
     }
-    let mut carte = Brouillon::de_la_carte(&v.carte, &qui).map_err(|e| e.reclasser(Classe::Refuse))?;
-    let avant = carte.en_carte();
-    changements.appliquer(ctx, mois, None, &mut carte, &crate::mois::metiers_de_la_compagnie(ctx), |_| qui.clone()).map_err(|e| e.reclasser(Classe::Refuse))?;
-    let apres = engagement::etats::avec_les_contrats_vises(ctx, mois, &carte.en_carte(), None)?;
-    if apres == avant {
-        return Ok(Modification::Faite { change: false, mois, engagement: id, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") });
+    let rien = |id: Identite| Modification::Faite { change: false, mois, engagement: id, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") };
+    // Ce qui s'ecrit est le brouillon de sa carte (`engagement::rappel::Versement::brouillon`) ; sans lui, rien n'a change.
+    let Some(carte) = v.versement.brouillon.as_ref().filter(|b| b.mois == mois) else { return Ok(rien(id)) };
+    let apres = engagement::etats::avec_les_contrats_vises(ctx, mois, &carte.carte, None)?;
+    // Le versement n'ecrit que ses lignes et sa date de paiement (`ecrire_le_versement`) : rien d'autre ne le change.
+    if apres.lignes() == v.carte.lignes() && apres.date_paiement == v.carte.date_paiement {
+        engagement::etats::poser_le_brouillon_du_versement(ctx, &v.salarie, &v.numero, mois, None)?;
+        return Ok(rien(id));
     }
     if engagement::etats::versement_de_la_carte(ctx, mois, &apres)?.as_ref() != Some(&v.numero) {
         return Err(refus(format!(
@@ -475,17 +537,16 @@ fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::Vari
     Ok(Modification::Faite { change: true, mois, engagement: id, phrase: Phrase::fixe("Engagement modifié.") })
 }
 
-/// Ce que la modification a donne. `vit` : le mois ou vit la carte changee (`engagement::stock::Stock::mois_ou_vit`), celui ou
-/// ses heures se tiennent.
+/// Ce que la modification a donne.
 enum Issue {
     /// Rien n'a change.
-    Rien { vit: Mois },
+    Rien,
     /// Ce qui est parti le demande : l'avertissement, a confirmer.
     Avertir(Avertissement),
     /// Ecrite : l'engagement revalide ; le jour d'ou vaut un terme qu'elle change dans un mois d'apres le premier
     /// (`depuis`) ; l'ecran qui le montre et son rang (`engagement::stock::poser_la_saisie`) ; le mois du fichier qui le
     /// porte (`fichier`).
-    Ecrite { depuis: Option<socle::date::Jour>, ecran: Mois, rang: RangDansLeMois, fichier: Mois, vit: Mois },
+    Ecrite { depuis: Option<socle::date::Jour>, ecran: Mois, rang: RangDansLeMois, fichier: Mois },
 }
 
 /// « Ce qui change vaut à partir du 01/09/2026… » : un terme change du jour `j` au changement suivant ; un montant d'un
@@ -511,35 +572,30 @@ fn a_partir_de(o: &engagement::stock::Objet, devenu: &engagement::stock::Objet, 
     Ok((apres != du_mois(o)).then(|| apres.iter().map(|a| a.depuis).max()).flatten())
 }
 
-/// La modification elle-meme, dans le brouillon de fichiers ouvert : la carte de `mois` de l'engagement `o`, de rang
-/// `i`, prend ses changements ; l'engagement se rouvre, prend la carte changee et se revalide. Ce qu'elle rend dit si
-/// elle s'ecrit (`Issue::Ecrite`).
+/// La modification elle-meme, dans le brouillon de fichiers ouvert : l'engagement `o`, de rang `i` dans l'ecran de
+/// `lu`, se rouvre, prend `carte`, le brouillon de sa carte de ce mois, et se revalide. Ce qu'elle rend dit si elle
+/// s'ecrit (`Issue::Ecrite`).
 #[allow(clippy::too_many_arguments)]
-fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, lu: Mois, i: RangDansLeMois, o: &engagement::stock::Objet, changements: Changements, confirme: bool, jour: Option<socle::date::Jour>) -> R<Issue> {
-    let qui = engagement::etats::qui_de(ctx, o);
+fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, lu: Mois, i: RangDansLeMois, o: &engagement::stock::Objet, carte: &engagement::saisie::Carte, confirme: bool, jour: Option<socle::date::Jour>) -> R<Issue> {
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let vue = o.vue(lu, &ctx.lu.catalogues)?.ok_or_else(|| refus(format!("{} : l'écran ne montre pas cet engagement ; rechargez le mois. Rien n'est écrit.", qui)))?;
-    let mut carte = Brouillon::de_la_carte(&vue, &qui).map_err(|e| e.reclasser(Classe::Refuse))?;
-    changements.appliquer(ctx, lu, Some(o), &mut carte, &crate::mois::metiers_de_la_compagnie(ctx), |_| qui.clone()).map_err(|e| e.reclasser(Classe::Refuse))?;
     // L'engagement vit au mois que ses dates disent (`engagement::stock::Stock::ou_vit`) : le mois qui le recoit passe les refus
     // du mois de la carte avant que rien ne s'ecrive (`refuser_au_mois_qui_le_recoit`) ; il se relit et se revalide sur
     // l'ecran qui le montre, celui de la carte ou celui ou ses dates l'ont fait passer. Il passe dans le fichier d'un
     // autre mois quand ses dates ont change de mois, ou qu'un moteur d'avant l'avait laisse dans le fichier de son ancien
     // mois (`engagement::stock::PlaceEcrite`).
-    let vers = stock.ou_vit(o, lu, &carte.en_carte());
-    let vit = stock.mois_ou_vit(lu, &carte.en_carte());
+    let vers = stock.ou_vit(o, lu, carte);
     if vers != o.place.fichier {
         crate::mois::refuser_au_mois_qui_le_recoit(ctx, lu, Some(o.place.fichier), vers)?;
     }
     // Rouvert, il s'ecrit a sa place (`engagement::stock::ecrire_a_sa_place`) : son rang dans l'ecran se relit.
     let rouvert = engagement::etats::modifier(ctx, lu, i)?;
     let i = engagement::etats::rang_dans(ctx, &rouvert.objet, lu)?;
-    let (ecran, k) = engagement::stock::poser_la_saisie(ctx, lu, i, &carte.en_carte(), jour).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let (ecran, k) = engagement::stock::poser_la_saisie(ctx, lu, i, carte, jour).map_err(|e| e.reclasser(Classe::Refuse))?;
     let devenu = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objet_du_mois(ecran, k)?
         .ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : l'engagement modifié ne se relit pas."))?;
     let passe = devenu.place.fichier != o.place.fichier;
     if !passe && !engagement::etats::a_revalider_rouvert(ctx, ecran, k)? {
-        return Ok(Issue::Rien { vit });
+        return Ok(Issue::Rien);
     }
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let depuis = a_partir_de(o, &devenu, lu)?;
@@ -561,7 +617,7 @@ fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::Va
         let touche = Touche { qui: engagement::etats::qui_de(ctx, v.objet()), consequences: lignes };
         return Ok(Issue::Avertir(Avertissement::de(vec![touche], depuis)));
     }
-    Ok(Issue::Ecrite { depuis, ecran, rang: k, fichier: devenu.fichier, vit })
+    Ok(Issue::Ecrite { depuis, ecran, rang: k, fichier: devenu.fichier })
 }
 
 /// L'avertissement d'une modification en phrases : ce que le changement entraine pour chaque engagement touche, puis

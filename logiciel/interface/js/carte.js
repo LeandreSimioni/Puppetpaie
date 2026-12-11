@@ -128,28 +128,15 @@ function caseDUneFiche(div, cle) {
   return ((r && r.d_une_fiche) || []).find((x) => x.case.cle === cle) || null;
 }
 
-/** Ce qu'une case d'une autre fiche porte à l'écran : ce qu'on y a tapé sur un engagement ouvert pour être modifié, pas
- *  encore écrit (`_modifFiches`), sinon ce que dit sa fiche. */
-function valeurDUneFiche(div, x) {
-  const tapee = (div._modifFiches || []).find((y) => y.x.case.cle === x.case.cle);
-  return tapee ? tapee.valeur : x.case.valeur;
-}
-
 /** La valeur que montre la case `d` de la carte : la sienne, ou celle d'une case d'une autre fiche. */
 function valeurALEcran(div, d) {
-  return d.deFiche ? valeurDUneFiche(div, d.deFiche) : div._carte[d.cle];
+  return d.deFiche ? d.deFiche.case.valeur : div._carte[d.cle];
 }
 
-/** UNE CASE D'UNE AUTRE FICHE A CHANGÉ : sur une carte en saisie, elle s'écrit dans sa fiche tout de suite, comme toute
- *  case de la carte ; sur un engagement validé ouvert, elle attend « Modifier l'engagement », avec ses autres changements
- *  (`modifierLaCarte`). L'aperçu se relit : chaque carte du même spectacle montre la valeur écrite. */
+/** UNE CASE D'UNE AUTRE FICHE A CHANGÉ : elle s'écrit dans sa fiche tout de suite, comme toute case de la carte.
+ *  L'aperçu se relit : chaque carte du même spectacle montre la valeur écrite. */
 async function changerLaFiche(div, x, valeur) {
   fermerLaVisee(div);
-  if (div._modif) {
-    div._modifFiches = (div._modifFiches || []).filter((y) => y.x.case.cle !== x.case.cle).concat([{ x, valeur }]);
-    dessinerCarte(div);
-    return;
-  }
   noteSaisie("Enregistrement…");
   let r;
   try {
@@ -190,7 +177,7 @@ function ligneNeuve(div, code) {
  *  route etat en donne (`aides`, sous la clé de la case), sa valeur, ses choix, ce que le moteur prend pour elle quand
  *  elle est vide (`prerempli`) et ses parties ; ses lignes, en rangées (`lignesDePaie`). */
 function caseDeLaCarte(div, d, choix) {
-  if (d.deFiche) return caseDeRoute({ ...d.deFiche.case, valeur: valeurDUneFiche(div, d.deFiche) });
+  if (d.deFiche) return caseDeRoute(d.deFiche.case);
   const v = div._carte[d.cle];
   if (d.forme === "lignes") {
     // Des lignes de paie se dessinent en rangées titrées colonne par colonne : leur case n'a pas d'autre titre. Le
@@ -210,7 +197,7 @@ function caseDeLaCarte(div, d, choix) {
 
 /* ------------------------------------------------ ce que la convention fixe au métier */
 
-/** Ce que la route `convention-du-metier` a rendu, par mois, par carte, par métier, par salarié et par modifications en cours, sous le code de chaque
+/** Ce que la route `convention-du-metier` a rendu, par mois, par carte, par métier et par salarié, sous le code de chaque
  *  rubrique : elle ne s'appelle qu'une fois pour eux, jamais à chaque frappe. `null` : sa réponse est attendue. Il
  *  s'oublie quand un mois se lit, au retour sur Engagements, et quand un engagement se valide ou se modifie (`oublierLesBulles`) :
  *  le palier des cartes de son salarié a pu changer. Une touche sur une carte ne la redemande pas. */
@@ -255,14 +242,12 @@ function bullesDeLaCarte(div) {
   const spectacle = div._carte.spectacle || undefined;
   // Le niveau du métier, que la carte dit quand le catalogue ne le sait pas : le minimum en dépend.
   const niveau = div._carte.niveau || undefined;
-  // Les modifications en cours, comme l'aperçu les calcule : les représentations du mois se comptent de même.
-  const modifications = modificationsAuMoteur();
   // La carte elle-même : ses représentations écrites comptent avec celles des cartes validées du salarié.
   const carte = carteVisee(div);
-  const cle = `${mois} ${metier} ${niveau || ""} ${salarie || ""} ${spectacle || ""} ${JSON.stringify(carte)} ${JSON.stringify(modifications)}`;
+  const cle = `${mois} ${metier} ${niveau || ""} ${salarie || ""} ${spectacle || ""} ${JSON.stringify(carte)}`;
   if (CONVENTION_DU_METIER.has(cle)) return CONVENTION_DU_METIER.get(cle) || {};
   CONVENTION_DU_METIER.set(cle, null);
-  api("convention-du-metier", { mois, carte, metier, niveau, salarie, spectacle, modifications }).then((r) => {
+  api("convention-du-metier", { mois, carte, metier, niveau, salarie, spectacle }).then((r) => {
     CONVENTION_DU_METIER.set(cle, Object.fromEntries(r.rubriques.map((x) => [x.rubrique, { ...x, etiquette: r.etiquette }])));
     if (r.rubriques.length && div.isConnected && !div.contains(document.activeElement) && !CALENDRIER_OUVERT) dessinerCarte(div);
   }, (e) => {
@@ -291,9 +276,10 @@ function carteDEngagement(c, id, ouvertes) {
   return div;
 }
 
-/** Un engagement validé, montré en une ligne (pas ouvert pour être modifié). */
+/** Un engagement validé, montré en une ligne : ni ouvert d'un clic (`_ouverte`), ni modifié (sa ligne offre alors
+ *  « Annuler », `GestesDuValide::Modifiee`). */
 function carteFermee(div) {
-  return !!(div._ligne && div._ligne.valide && !div._modif);
+  return !!(div._ligne && div._ligne.valide && !div._ouverte && !div._ligne.gestes.annuler);
 }
 
 /** DESSINE LA CARTE `div` depuis ce qu'elle sait : sa carte, sa paie, son état. Une carte qui ne se dessine pas dit
@@ -309,7 +295,7 @@ function dessinerCarte(div) {
 
 function dessinerLaCarte(div) {
   div.classList.toggle("validee", !!(div._ligne && div._ligne.valide));
-  div.classList.toggle("en-modification", !!div._modif);
+  div.classList.toggle("en-modification", !!(div._ligne && div._ligne.valide && !carteFermee(div)));
   if (carteFermee(div)) { dessinerLaLigne(div); return; }
   const choix = choixDeLaCarte(div);
   const places = placesDesCases(div);
@@ -424,28 +410,12 @@ function caseChangee(div, x) {
   changer(div, [{ case: c.dataset.cle, valeur: v }]);
 }
 
-/** LES CHANGEMENTS D'UNE CARTE, ÉCRITS. Une carte en saisie : la route écrit son brouillon (`enregistrer-saisie`), et la
- *  carte se redessine de ce qu'elle rend. Un engagement validé ouvert : ils s'ajoutent à ceux que « Modifier
- *  l'engagement » écrira, et l'aperçu les calcule avant ; la carte se redessine de ce que le moteur en a fait (le
- *  `brouillon` de sa paie dans l'aperçu, `poserLesPaies`), et un changement que l'aperçu refuse ne reste pas. */
+/** LES CHANGEMENTS D'UNE CARTE, ÉCRITS : la route écrit son brouillon (`enregistrer-saisie`) ; sur un engagement validé,
+ *  le brouillon posé par-dessus lui, qui reste validé. La carte se redessine de ce qu'elle rend. */
 async function changer(div, changements) {
   const mois = MOIS_AFFICHE;
   // Ce que la boîte du montant visé disait d'où l'on part ne vaut plus.
   fermerLaVisee(div);
-  if (div._modif) {
-    const avant = div._modif;
-    changements.forEach((ch) => { div._modif = div._modif.filter((x) => x.case !== ch.case).concat([ch]); });
-    const refus = await calculerApercu();
-    if (refus) {
-      div._modif = avant;
-      dire(refus, "erreur");
-      dessinerCarte(div);
-      calculerApercu();
-      return;
-    }
-    redessinerSousLeCurseur(div);
-    return;
-  }
   noteSaisie("Enregistrement…");
   let r;
   try {
@@ -489,32 +459,92 @@ function poserLaCarteEcrite(div, r) {
   // jusqu'à la paie que l'aperçu rendra. Sinon (`null`), la carte garde ce qu'elle montrait.
   if (r.ouvertes) div._ouvertes = r.ouvertes;
   div._aCompleter = r.a_completer;
-}
-
-/** UN SEUL LOGICIEL : CE QUE LA LIGNE DE COMMANDE A ÉCRIT PAR LA FENÊTRE (`ecrites_ailleurs`, de la fenêtre qui sert ses
- *  routes). La page en fait ce qu'elle fait après son propre clic sur ce geste, et rien de plus : une carte écrite
- *  (la réponse d'`enregistrer-saisie` : son engagement, son brouillon, l'aperçu du mois) se repeint seule, comme dans
- *  `changer` ; toute autre écriture sur le mois affiché le relit, comme après « Valider » ou « Modifier ». Ce qui se lit
- *  ailleurs (une fiche) se montre à sa prochaine ouverture. */
-let ECRITES_VUES = "";
-async function suivreLaLigneDeCommande() {
-  let r;
-  try { r = await fenetre("ecrites_ailleurs", ECRITES_VUES); suiviRepris("ecrites_ailleurs"); } catch (e) { direLeRefusDuSuivi("ecrites_ailleurs", e); return; }
-  ECRITES_VUES = String(r.dernier);
-  for (const x of r.ecrites) {
-    oublierLeMois();
-    try { await apresLaLigneDeCommande(x); } catch (e) { dire(e, "erreur"); }
+  // Validée : ses gestes, tels que son brouillon les laisse (« Réduire », ou « Annuler » et « Modifier l'engagement »).
+  // On y travaille : elle reste ouverte, même revenue telle qu'elle est validée.
+  if (r.gestes && div._ligne) {
+    div._ligne = { ...div._ligne, gestes: r.gestes };
+    if (ETATS_ENGAGEMENTS) ETATS_ENGAGEMENTS.set(div.dataset.engagement, div._ligne);
+    div._ouverte = true;
   }
 }
 
-async function apresLaLigneDeCommande(x) {
+/** UN SEUL LOGICIEL : LES ROUTES QUE LA LIGNE DE COMMANDE FAIT SERVIR PAR LA FENÊTRE (`servies`), qu'elles lisent ou
+ *  qu'elles écrivent, se montrent comme après un clic sur ce geste (`montrerLaRouteServie`). */
+let SERVIES_VUES = "";
+async function suivreLesRoutesServies() {
+  let r;
+  try { r = await fenetre("servies", SERVIES_VUES); suiviRepris("servies"); } catch (e) { direLeRefusDuSuivi("servies", e); return; }
+  SERVIES_VUES = String(r.dernier);
+  for (const x of r.servies) {
+    try { await montrerLaRouteServie(x); } catch (e) { dire(e, "erreur"); }
+  }
+}
+
+/** LA PORTE D'UNE PLACE (`data-place`, le nom que la fiche de la route donne à son écran) : l'onglet ou le sous-onglet
+ *  qui l'ouvre. Les trois fiches partagent leur place : celle que la charge nomme (`nom`), sinon celle qui est ouverte. */
+function porteDeLaPlace(place, charge) {
+  const portes = [...document.querySelectorAll("[data-place]")].filter((p) => p.dataset.place === place);
+  return portes.find((p) => charge.nom && p.dataset.fiche === charge.nom) || portes.find((p) => p.classList.contains("actif")) || portes[0];
+}
+
+/** ALLER À LA PLACE D'UNE ROUTE, comme d'un clic sur son onglet, puis sur son sous-onglet ; le mois que la charge nomme
+ *  (`mois`), comme d'un choix dans le mois ; la fiche qu'elle nomme (`nom`, `cle`), comme d'un clic dans sa liste. Rend
+ *  vrai si la page a changé d'écran : il se dessine alors lui-même. Le bandeau et la boîte « Un problème, une idée ? »
+ *  sont toujours là : rien à ouvrir. */
+async function allerALaPlace(place, charge) {
+  const porte = porteDeLaPlace(place, charge);
+  if (!porte || !(porte.dataset.vue || porte.dataset.fiche)) return false;
+  let change = false;
+  if (porte.dataset.fiche) {
+    if (document.getElementById("vue-configuration").classList.contains("cachee")) {
+      document.querySelector('.onglets button[data-vue="configuration"]').click();
+      change = true;
+    }
+    if (["entreprise", "salarie", "spectacle"].includes(charge.nom) && (charge.nom !== FICHE_ACTIVE || (charge.cle ?? null) !== CLE_ACTIVE)) {
+      await ouvrirFicheImportee(charge.nom, charge.cle ?? null);
+      return true;
+    }
+    if (!porte.classList.contains("actif")) { porte.click(); change = true; }
+    return change;
+  }
+  if (!porte.classList.contains("actif")) { porte.click(); change = true; }
+  if (porte.dataset.vue === "paie" && typeof charge.mois === "string" && charge.mois !== MOIS_AFFICHE) {
+    allerAuMois(charge.mois);
+    change = true;
+  }
+  return change;
+}
+
+/** UNE ROUTE SERVIE SE MONTRE (`x` : sa route, sa charge sans secrets, sa réponse) : la page va où sa fiche la place,
+ *  comme d'un clic. Ce qu'elle a écrit se montre comme après le clic de la page sur ce geste : une carte écrite (la
+ *  réponse d'`enregistrer-saisie`) se repeint seule ; toute autre écriture sur le mois affiché le relit ; ailleurs,
+ *  l'écran se redessine (s'il porte une saisie non enregistrée, la boîte le demande, `quitterLEcran`). Une lecture
+ *  sur l'écran déjà ouvert n'y change rien. */
+async function montrerLaRouteServie(x) {
+  const fiche = CATALOGUE[x.route];
+  const ecrit = !!fiche && fiche.acte !== "lit";
+  if (ecrit) oublierLeMois();
+  const change = fiche && fiche.ecran ? await allerALaPlace(fiche.ecran, x.charge) : false;
+  if (!ecrit) return;
+  relireLEtat();
+  if (change || !x.reponse.ok) return;
+  const vue = document.querySelector(".onglets button.actif").dataset.vue;
+  if (vue === "paie") { await apresUneEcritureDuMois(x); return; }
+  if (!(await quitterLEcran())) return;
+  if (vue === "configuration") dessinerConfig();
+  if (vue === "historique") { dessinerHistorique(); rafraichirHistorique(); }
+  if (vue === "exports") dessinerExports();
+}
+
+/** Ce qu'une écriture servie montre sur le mois affiché, comme après le clic de la page sur ce geste. */
+async function apresUneEcritureDuMois(x) {
   const mois = MOIS_AFFICHE;
-  if (!x.reponse.ok || !mois) return;
+  if (!mois) return;
   const r = x.reponse.resultat;
   if (r.engagement && r.brouillon && r.apercu && r.mois === mois) {
     const id = JSON.stringify(r.engagement);
     const div = [...document.querySelectorAll("#engagements .engagement")].find((d) => d.dataset.engagement === id);
-    if (div && !div._modif) {
+    if (div) {
       poserLaCarteEcrite(div, r);
       redessinerSousLeCurseur(div);
       await calculerApercu(r.apercu, true);
@@ -525,7 +555,6 @@ async function apresLaLigneDeCommande(x) {
     oublierLesBulles();
     await chargerMois(mois, true);
   }
-  relireLEtat();
 }
 
 /** UNE CARTE CHANGÉE SE REDESSINE. Le curseur dans une case de texte de la carte (qu'on tape, qu'on colle) : elle ne se
@@ -566,11 +595,11 @@ async function relireLEtat() {
 
 /** L'ÉCRAN SUIT LA CARTE ÉCRITE `div`, là où la route la montre (`r.mois`, et `r.engagement`, son identité dans cet
  *  écran) : tant qu'une de ses dates tombe dans le mois affiché, la route rend ce mois, et rien ne bouge. Sinon l'écran
- *  charge le mois qu'elle dit et y rouvre la carte comme elle était ouverte : en modification, sa fin, « Avancé », ses
+ *  charge le mois qu'elle dit et y rouvre la carte comme elle était ouverte : ouverte d'un clic, sa fin, « Avancé », ses
  *  bulles et ses « par jour ». `refermer` : un engagement validé qu'on vient de modifier s'y montre fermé, comme au même
- *  mois (`chargerMois(mois, true)`). Elle vient d'être écrite : quitter le mois ne demande rien. */
+ *  mois (`chargerMois(mois, true)`). */
 async function suivreLaCarte(div, r, refermer = false) {
-  const modif = !!div._modif;
+  const modif = !!div._ouverte;
   const ouverte = commeElleEtaitOuverte(div);
   fermerLesCalendriers();
   await chargerMois(r.mois);
@@ -670,8 +699,8 @@ function poserLesPaies(a, seule = false) {
     // Sa paie rendue, ce que la route disait de ses cases avant elle (`ouvertes`) ne vaut plus : la carte se redessine.
     const oubliees = !!(p && p.carte && div._ouvertes);
     if (oubliees) div._ouvertes = null;
-    // Un engagement validé ouvert et changé : sa carte est celle que le moteur a faite de ses changements.
-    if (p && p.brouillon && div._modif) div._carte = p.brouillon;
+    // Un engagement validé modifié : sa carte est son brouillon, que le moteur calcule à sa place.
+    if (p && p.brouillon) div._carte = p.brouillon;
     // Ce que la carte propose, ce qui ouvre ses branches et ce qu'elle offre de choisir viennent de sa paie : la carte se
     // redessine quand ils changent, sinon seule sa paie se repeint (une case qu'on tape ne se redessine pas sous les
     // doigts).
@@ -688,10 +717,10 @@ function poserLesPaies(a, seule = false) {
 
 /* ------------------------------------------------ viser un montant */
 
-/** Ce que la carte dit d'elle-même à la route du montant visé : le mois, les modifications pas encore écrites, son
- *  identité, et la ligne visée (`null` : la carte). */
+/** Ce que la carte dit d'elle-même à la route du montant visé : le mois, son identité, et la ligne visée (`null` : la
+ *  carte). */
 function contexteDuVise(div, ligne) {
-  const c = { mois: MOIS_AFFICHE, modifications: modificationsAuMoteur(), engagement: JSON.parse(div.dataset.engagement) };
+  const c = { mois: MOIS_AFFICHE, engagement: JSON.parse(div.dataset.engagement) };
   return ligne == null ? c : { ...c, ligne };
 }
 
@@ -865,10 +894,10 @@ function peindreLesEtats(div) {
   const replie = div.querySelector(":scope > .e-avance");
   const avance = replie ? `<button type="button" class="lien e-avance-btn" aria-expanded="${replie.open}">${echapper(titreDeLAvance(div))}</button>` : "";
   const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");
-  // Validé et ouvert (`reduire` rendu) : « Réduire », en bas et en trait en haut à droite de la carte, tant qu'aucune
-  // case n'a changé (`_modif` vide) ; ensuite « Annuler » et « Modifier l'engagement », en bas.
-  const rien = !!(g && g.reduire) && !(div._modif && div._modif.length) && !(div._modifFiches && div._modifFiches.length);
-  const annuler = g ? (rien ? g.reduire : g.annuler) : null;
+  // Validé et ouvert, sans brouillon (`reduire` rendu) : « Réduire », en bas et en trait en haut à droite de la carte ;
+  // avec un brouillon, « Annuler » et « Modifier l'engagement », en bas.
+  const rien = !!(g && g.reduire);
+  const annuler = g ? (g.reduire || g.annuler) : null;
   div.querySelectorAll(":scope > .v-reduire").forEach((b) => b.remove());
   if (rien) {
     const b = document.createElement("button");
@@ -937,12 +966,16 @@ async function validerLaCarte(geste) {
   } catch (e) { dire(e, "erreur"); }
 }
 
-/** « Annuler » (`geste`, de la carte `div`), et « Retirer cet engagement » d'une carte neuve jamais écrite : rien ne
- *  s'écrit ; ce qu'on y avait changé est jeté ; l'action rendue relit le mois (la route `saisie` sur son mois), ce que
- *  fait la lecture du mois (`chargerMois`) : la carte ouverte se referme en sa ligne, la carte neuve n'y est plus. */
+/** « Annuler » et « Réduire » (`geste`, de la carte validée `div`), et « Retirer cet engagement » d'une carte neuve
+ *  jamais écrite : la route du geste joue (« Annuler » efface le brouillon, la carte validée reste telle qu'elle est ;
+ *  les autres relisent le mois), puis le mois se relit (`chargerMois`) : la carte validée se referme en sa ligne, la
+ *  carte neuve n'y est plus. */
 async function annulerLaCarte(div, geste) {
-  oublierLesChangements(div);
-  try { await chargerMois(geste.charge.mois, true); } catch (e) { dire(e, "erreur"); }
+  try {
+    await aSonTour(() => api(geste.route, geste.charge));
+    div._ouverte = false;
+    await chargerMois(geste.charge.mois, true);
+  } catch (e) { dire(e, "erreur"); }
 }
 
 /** « Retirer cet engagement » (`geste`, de la carte `div`) : la route décide (rien de parti, il s'efface ; un envoi parti,
@@ -958,17 +991,16 @@ async function retirerLaCarte(div, geste) {
       r = await api(geste.route, { ...charge, confirme: true });
     }
     dire(r.phrase);
-    oublierLesChangements(div);
+    div._ouverte = false;
     await chargerMois(mois, true);
   } catch (e) { dire(e, "erreur"); }
 }
 
-/** UN CLIC SUR UN ENGAGEMENT VALIDÉ L'OUVRE, toutes ses cases modifiables ; rien ne s'écrit avant « Modifier
- *  l'engagement ». */
+/** UN CLIC SUR UN ENGAGEMENT VALIDÉ L'OUVRE, toutes ses cases modifiables ; ce qu'on y change s'écrit dans son
+ *  brouillon, et l'engagement validé ne change qu'à « Modifier l'engagement ». */
 function ouvrirEnModification(div) {
   if (!div._ligne || !div._ligne.valide) return;
-  div._modif = [];
-  div._modifFiches = [];
+  div._ouverte = true;
   dessinerCarte(div);
 }
 
@@ -977,20 +1009,14 @@ function ouvrirCarte(div) {
   ouvrirEnModification(div);
 }
 
-/** « MODIFIER L'ENGAGEMENT » : ce qu'on a changé, case par case ; la route dit si rien n'a changé, écrit, ou rend son
- *  avertissement quand ce qui est parti le demande. Une case d'une autre fiche tapée sur la carte s'écrit d'abord dans
- *  sa fiche (`ecrireDansUneFiche`) : une fiche qui refuse arrête tout, rien de l'engagement ne s'écrit ; une fiche écrite
- *  le reste, même si l'engagement refuse ensuite. Rend vrai quand c'est écrit (ou que rien n'avait changé). */
+/** « MODIFIER L'ENGAGEMENT » : la route écrit le brouillon de la carte à la place de l'engagement validé, dit que rien
+ *  n'a changé, ou rend son avertissement quand ce qui est parti le demande. Rend vrai quand c'est écrit (ou que rien
+ *  n'avait changé). */
 async function modifierLaCarte(div, geste) {
   const mois = geste.charge.mois;
   try {
-    for (const { x, valeur } of div._modifFiches || []) {
-      if (!(await ecrireDansUneFiche(x.enregistrer, { [x.case.cle]: valeur }))) return false;
-      div._modifFiches = div._modifFiches.filter((y) => y.x !== x);
-    }
-    // Une carte qui n'a pas été ouverte pour être modifiée (`_modif`), ou rien de changé : le mois se relit.
-    if (!div._modif || !div._modif.length) { await chargerMois(mois, true); return true; }
-    const charge = { ...geste.charge, changements: div._modif, jour: null };
+    await enregistrerSaisie(true);
+    const charge = { ...geste.charge, jour: null };
     let r = await api(geste.route, charge);
     while (r && r.avertissement) {
       const reponse = await boiteAvertissement(r.avertissement);
@@ -998,9 +1024,8 @@ async function modifierLaCarte(div, geste) {
       r = await api(geste.route, { ...charge, confirme: true, jour: reponse.jour });
     }
     if (r && r.change) dire(r.phrase);
-    // Écrite, elle n'a plus rien à garder : elle se referme, les autres cartes modifiées restent ouvertes
-    // (`poserLesCartes`).
-    oublierLesChangements(div);
+    // Écrite, elle se referme ; les autres cartes modifiées restent ouvertes (leur brouillon).
+    div._ouverte = false;
     // Ses dates l'ont fait passer dans un autre mois : l'écran le suit (`suivreLaCarte`).
     if (r && r.mois !== mois) { await suivreLaCarte(div, r, true); return true; }
     // L'engagement modifié change le palier des autres cartes de son salarié : leur aide se redemande.
@@ -1008,13 +1033,6 @@ async function modifierLaCarte(div, geste) {
     await chargerMois(mois, true);
     return true;
   } catch (e) { dire(e, "erreur"); return false; }
-}
-
-/** Les engagements validés ouverts et changés, pas encore écrits : l'aperçu les calcule (`modifications`). */
-function modificationsAuMoteur() {
-  return [...document.querySelectorAll("#engagements .engagement")]
-    .filter((div) => div._modif && div._modif.length)
-    .map((div) => ({ engagement: JSON.parse(div.dataset.engagement), changements: div._modif }));
 }
 
 /* ------------------------------------------------ ce que les imprévus font sur une carte */
@@ -1102,30 +1120,19 @@ function pourQuoi(ligne) {
 
 /* ------------------------------------------------ les cartes du mois */
 
-/** Une carte d'un engagement validé, ouverte, où l'on a changé une case sans l'écrire. */
-function carteModifiee(div) {
-  return !!(div.dataset.engagement && div._modif && (div._modif.length || (div._modifFiches && div._modifFiches.length)));
-}
-
-/** Une carte écrite, annulée ou retirée ne garde rien de ce qu'on y avait changé. */
-function oublierLesChangements(div) {
-  div._modif = null;
-  div._modifFiches = [];
-}
-
-/** UNE CARTE VALIDÉE, OUVERTE ET MODIFIÉE SANS ÊTRE ÉCRITE, SE QUITTE COMME TOUT ÉCRAN RETENU (`quitterLEcran`) : la
- *  boîte demande (enregistrer, jeter, rester) ; celle que la route dit se revalider d'elle-même (`se_revalide_en_partant`
- *  de la route saisie : un contrat payé au mois) passe par « Modifier l'engagement » sans rien demander, et la boîte ne
- *  s'ouvre que s'il refuse. */
+/** UNE CARTE VALIDÉE MODIFIÉE SANS ÊTRE ÉCRITE (sa ligne offre « Annuler » et « Modifier l'engagement »,
+ *  `GestesDuValide::Modifiee`) SE QUITTE COMME TOUT ÉCRAN RETENU (`quitterLEcran`) : la boîte demande (enregistrer :
+ *  « Modifier l'engagement » ; jeter : « Annuler » ; rester) ; celle que la route dit se revalider d'elle-même
+ *  (`se_revalide_en_partant` de la route saisie : un contrat payé au mois) passe par « Modifier l'engagement » sans rien
+ *  demander, et la boîte ne s'ouvre que s'il refuse. */
 function retenirLaCarte(div) {
+  const modifiee = () => (div._ligne && div._ligne.gestes.modifier ? div._ligne.gestes : null);
   retenirLEcran(div, {
-    change: () => carteModifiee(div),
+    change: () => !!modifiee(),
     seul: () => !!div._seRevalide,
-    enregistrer: () => {
-      const g = div._ligne && div._ligne.gestes;
-      return g && g.modifier ? modifierLaCarte(div, g.modifier) : false;
-    },
-    jeter: () => oublierLesChangements(div),
+    enregistrer: () => { const g = modifiee(); return g ? modifierLaCarte(div, g.modifier) : false; },
+    // Jeter efface le brouillon ; l'écran qu'on rejoint se lit ensuite.
+    jeter: () => { const g = modifiee(); return g ? aSonTour(() => api(g.annuler.route, g.annuler.charge)) : null; },
   });
 }
 
@@ -1136,21 +1143,17 @@ function commeElleEtaitOuverte(div) {
 }
 
 /** LES CARTES DU MOIS LU (`saisie`, le mois `pose`) : une par engagement, sa carte et son identité. Quand le mois que
- *  l'écran montrait (`quitte`) se redessine, ses cartes ouvertes et modifiées s'y rouvrent telles qu'elles étaient,
- *  l'aperçu recalculant leurs changements (`modificationsAuMoteur`), et ses cartes neuves ou copiées pas encore écrites
- *  (`_proposee`) restent, après les autres. Quitter le mois avec une carte modifiée a demandé avant (`retenirLaCarte`) :
- *  rien ne se garde d'un mois à l'autre. Une carte dont l'engagement n'est plus dans le mois (retiré, passé dans un autre
- *  mois) ne se rouvre pas : ce qu'on y avait changé valait pour lui, dans ce mois. */
+ *  l'écran montrait (`quitte`) se redessine, ses cartes validées modifiées s'y rouvrent comme elles étaient ouvertes (la
+ *  route montre leur brouillon), et ses cartes neuves ou copiées pas encore écrites (`_proposee`) restent, après les
+ *  autres. Une carte dont l'engagement n'est plus dans le mois (retiré, passé dans un autre mois) ne se rouvre pas. */
 function poserLesCartes(r, quitte, pose) {
   const cible = document.getElementById("engagements");
   const gardees = new Map();
   const neuves = [];
   if (quitte === pose) {
     cible.querySelectorAll(".engagement").forEach((div) => {
-      if (carteModifiee(div)) {
-        gardees.set(div.dataset.engagement, {
-          _carte: div._carte, _modif: div._modif, _modifFiches: div._modifFiches || [], ...commeElleEtaitOuverte(div),
-        });
+      if (div.dataset.engagement && div._ligne && div._ligne.gestes.modifier) {
+        gardees.set(div.dataset.engagement, { _ouverte: true, ...commeElleEtaitOuverte(div) });
       } else if (!div.dataset.engagement && div._proposee) {
         neuves.push(div);
       }
@@ -1159,7 +1162,7 @@ function poserLesCartes(r, quitte, pose) {
   cible.innerHTML = "";
   r.saisie.engagements.forEach((e, i) => {
     const garde = r.identites[i] ? gardees.get(JSON.stringify(r.identites[i])) : null;
-    const div = carteDEngagement(garde ? garde._carte : e, r.identites[i], r.ouvertes[i]);
+    const div = carteDEngagement(e, r.identites[i], r.ouvertes[i]);
     div._aCompleter = r.a_completer[i];
     div._seRevalide = r.se_revalide_en_partant[i];
     if (garde) {

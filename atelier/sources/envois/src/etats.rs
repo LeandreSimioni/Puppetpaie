@@ -1357,11 +1357,6 @@ pub fn contrat_parti(lignes: &[Ligne], departs: &engagement::departs::Departs, s
     parti_de(lignes, departs, salarie, numero?)
 }
 
-/// Le dernier contrat parti de chaque contrat dont un papier est parti (`contrat_parti`).
-pub fn contrats_partis(lignes: &[Ligne], departs: &engagement::departs::Departs) -> HashMap<Paire, Parti> {
-    departs.engagements().filter_map(|(cle, numero)| parti_de(lignes, departs, cle, numero).map(|p| (paire(cle, Some(numero)), p))).collect()
-}
-
 /// Le dernier contrat parti du contrat `numero` de `cle`, d'apres ce que la lecture du journal en note (`departs`) : le
 /// dernier papier qui n'est pas un avenant, tel que sa ligne l'ecrit.
 fn parti_de(lignes: &[Ligne], departs: &engagement::departs::Departs, cle: &IdSalarie, numero: &NumeroContrat) -> Option<Parti> {

@@ -1731,7 +1731,16 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
             };
             let modifs = crate::gestes::signature::pour_la_piece(premier.modifications.as_deref().ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} sans les articles qu'il modifie", nom)))?);
             let effet = premier.effet.ok_or_else(|| erreur(Classe::Illisible, format!("journal : {} sans sa date d'effet", nom)))?;
-            return documents::contrat::ecrire_avenant(&ctx_j, p0, &ent, vers, &modifs, numero_av, date_contrat, effet, jour, &modele, premier.ailleurs);
+            // Refait sous son numero (`_remplace`), il annule l'avenant du meme numero parti avant lui.
+            let remplace = if nom.texte().strip_suffix("remplace.pdf").is_some_and(|b| b.ends_with('_')) {
+                let pas_parti = || erreur(Classe::Illisible, format!("journal : {} remplace un avenant qui n'est pas parti avant lui", nom));
+                let numero = premier.numero.as_ref().ok_or_else(pas_parti)?;
+                let refait = avant.papiers(&premier.salarie, numero).iter().rev().find(|x| x.avenant == Some(numero_av)).ok_or_else(pas_parti)?;
+                Some(refait.le.jour())
+            } else {
+                None
+            };
+            return documents::contrat::ecrire_avenant(&ctx_j, p0, &ent, vers, &modifs, numero_av, date_contrat, effet, jour, &modele, premier.ailleurs, remplace);
         }
         let mut remplacements: Vec<((IdSalarie, socle::date::Jour, NumeroContrat), (String, socle::date::Jour))> = Vec::new();
         if nom.texte().strip_suffix("remplace.pdf").is_some_and(|b| b.ends_with('_')) {

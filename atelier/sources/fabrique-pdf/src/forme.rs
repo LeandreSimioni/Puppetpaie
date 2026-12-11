@@ -181,7 +181,7 @@ pub struct Modele {
     pub chemin: Option<PathBuf>,
     pub texte: Option<String>,
     pub valeurs: BTreeMap<String, String>,
-    /// Le contrat que celui-ci annule et remplace (style « contrat »).
+    /// Le contrat, ou l'avenant, que celui-ci annule et remplace (style « contrat » ou « avenant »).
     pub remplace: Option<Remplace>,
     /// L'image de la signature de l'employeur dans sa case (styles « contrat » et « avenant »).
     pub signature: Option<PathBuf>,

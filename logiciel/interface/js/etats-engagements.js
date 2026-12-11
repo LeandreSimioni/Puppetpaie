@@ -54,9 +54,7 @@ function brancherRecu(div) {
 }
 
 /** « Reçu signé » (`contrat-recu`) du contrat, ou de l'avenant que la charge
- *  nomme (`avenant`), ou son annulation. Le message est la phrase du moteur ;
- *  une note posée porte « Annuler », qui rappelle la charge que le moteur
- *  rend pour la défaire (`annuler`). */
+ *  nomme (`avenant`). Le message est la phrase du moteur. */
 async function noterRecu(mois, charge) {
   let r;
   try {
@@ -65,13 +63,24 @@ async function noterRecu(mois, charge) {
   await dessinerEtatsDesEngagements(mois);
   await rafraichirActions();
   dire(r.phrase);
-  if (!r.annuler) return;
-  const el = document.getElementById("message");
-  const annuler = document.createElement("button");
-  annuler.className = "lien message-annuler";
-  annuler.textContent = r.annuler.libelle;
-  annuler.onclick = () => { el.classList.add("cachee"); noterRecu(mois, r.annuler.charge); };
-  el.append(" — ", annuler);
+}
+
+/** LES PIÈCES PARTIES, telles que `pieces-parties` les rend : chacune son geste quand son fichier est là (`ouvrir`), la
+ *  phrase qui dit qu'il n'y est plus sinon ; `vide` : ce qui se dit sans pièce. Le seul dessin de ces pièces. */
+function listeDesPieces(pieces, vide) {
+  return pieces.length
+    ? `<ul class="liste-pieces">${pieces.map((p, i) => `<li>
+        <span><b>${echapper(p.quoi)}</b> — ${echapper(p.quand_dit)}
+          ${p.absente ? `<br><span class="discret">${echapper(p.absente)}</span>` : ""}</span>
+        ${p.ouvrir ? `<button class="${classeDuGeste(p.ouvrir)} p-ouvrir" data-i="${i}">${echapper(p.ouvrir.libelle)}</button>` : ""}
+      </li>`).join("")}</ul>`
+    : vide ? `<p class="discret">${echapper(vide)}</p>` : "";
+}
+/** Le geste de chaque pièce dessinée par `listeDesPieces` : le moteur rend son chemin, la fenêtre l'ouvre. */
+function brancherLesPieces(pieces, mois) {
+  document.querySelectorAll(".p-ouvrir").forEach((b) => {
+    b.onclick = () => ouvrirGeste(pieces[+b.dataset.i].ouvrir, mois);
+  });
 }
 
 /** Les pièces parties d'un engagement pour un acte (`dpae`, `contrat-signature` : la clé de son carré). */
@@ -90,14 +99,7 @@ async function boitePieces(ligne, acte) {
   const montre = carre.pieces;
   const titre = carre.titre;
   const pieces = acte === "dpae" ? r.dpae : r.contrat;
-  // Chaque pièce : son geste quand son fichier est là (`ouvrir`), la phrase qui dit qu'il n'y est plus sinon.
-  const liste = pieces.length
-    ? `<ul class="liste-pieces">${pieces.map((p, i) => `<li>
-        <span><b>${echapper(p.quoi)}</b> — ${echapper(p.quand_dit)}
-          ${p.absente ? `<br><span class="discret">${echapper(p.absente)}</span>` : ""}</span>
-        ${p.ouvrir ? `<button class="${classeDuGeste(p.ouvrir)} p-ouvrir" data-i="${i}">${echapper(p.ouvrir.libelle)}</button>` : ""}
-      </li>`).join("")}</ul>`
-    : montre.vide ? `<p class="discret">${echapper(montre.vide)}</p>` : "";
+  const liste = listeDesPieces(pieces, montre.vide);
   ouvrirBoite(`
     <h3>${echapper([titre, ligne.nom].filter(Boolean).join(" — "))}</h3>
     <p class="discret">${echapper([pourQuoi(ligne), ligne.periode_dit].filter(Boolean).join(", "))}</p>
@@ -117,10 +119,7 @@ async function boitePieces(ligne, acte) {
       ouvrirGeste(a, mois);
     };
   });
-  document.querySelectorAll(".p-ouvrir").forEach((b) => {
-    // La pièce partie : le moteur rend son chemin, la fenêtre l'ouvre.
-    b.onclick = () => ouvrirGeste(pieces[+b.dataset.i].ouvrir, mois);
-  });
+  brancherLesPieces(pieces, mois);
 }
 
 /** Lit `etat-par-engagement` et le pose sur les cartes (`peindreEtats`, `js/carte.js`). Un refus se dit, et chaque
@@ -235,6 +234,102 @@ function boiteAvertissement(a) {
  * (`boiteDepot`) écrit leur DPAE, ou reprend celle qui dit la même chose,
  * à côté du fichier complet du mois, jamais par-dessus. Écrire n'envoie rien ;
  * le dépôt reste le même geste, avec la même relecture et le même mot de passe. */
+/** LES DÉPÔTS D'UNE EMBAUCHE (`dpae-partie`) : chacun en frise, sa pastille, son fichier et ses retours (la pièce de
+ *  chacun s'ouvre) ; les gestes que la route rend (redemander le taux), et le retour à la boîte des DPAE. */
+async function boiteDpaePartie(g) {
+  let a;
+  try {
+    a = await api(g.route, g.charge);
+  } catch (e) { dire(e, "erreur"); return; }
+  const t = a.taux;
+  ouvrirBoite(`
+    <h3>${echapper(a.titre)}</h3>
+    ${moisEnGros(a.retour.charge.mois)}
+    ${friseDesDepots(a, `
+      <li>
+        <b>${echapper(t.titre)}</b> <span class="discret">— ${echapper(t.jour)}</span>${t.pastille ? ` ${pastilleDeLEtat(t.pastille)}` : ""}
+        <div class="frise-gestes" id="dp-gestes">${boutonsDesGestes(t.gestes)}</div>
+      </li>`)}
+    <div class="actions">
+      <button class="secondaire" id="dp-retour">${echapper(a.retour.libelle)}</button>
+    </div>`);
+  document.getElementById("dp-retour").onclick = () => boiteDpae(a.retour.charge.mois);
+  brancherLesGestes(document.getElementById("dp-gestes"), t.gestes, { pardessus: true }, (r) => dire(r.phrase, "envoye"));
+  brancherLaFrise(a);
+}
+
+/** LES DOCUMENTS D'UN SALARIÉ PARTIS POUR UN MOIS (`documents-partis`) : chaque envoi en frise, chaque fichier
+ *  s'ouvre ; le retour à la boîte des documents. */
+async function boiteDocumentsPartis(g) {
+  let a;
+  try {
+    a = await api(g.route, g.charge);
+  } catch (e) { dire(e, "erreur"); return; }
+  ouvrirBoite(`
+    <h3>${echapper(a.titre)}</h3>
+    ${moisEnGros(a.mois)}
+    ${friseDesDepots(a)}
+    <div class="actions"><button class="secondaire" id="dp-retour">${echapper(a.retour.libelle)}</button></div>`);
+  document.getElementById("dp-retour").onclick = () => boiteEnvoi(a.retour.charge.mois);
+  brancherLaFrise(a);
+}
+
+/** LES DSN PARTIES D'UN MOIS (`dsn-partie`) : son échéance, le jour où elle se dépose si ce n'est pas encore le cas,
+ *  et chacun de ses dépôts en frise. */
+async function boiteDsnPartie(g) {
+  let a;
+  try {
+    a = await api(g.route, g.charge);
+  } catch (e) { dire(e, "erreur"); return; }
+  ouvrirBoite(`
+    <h3>${echapper(a.titre)}</h3>
+    ${moisEnGros(a.mois)}
+    <p>${echapper(a.echeance)}${a.a_partir_du ? ` ${echapper(a.a_partir_du)}` : ""}</p>
+    ${friseDesDepots(a)}
+    <div class="actions"><button class="secondaire" onclick="fermerBoite()">Fermer</button></div>`);
+  brancherLaFrise(a);
+}
+
+/** La frise des dépôts que rend une route (`depots`, `depots_dit`) : chacun, sa pastille et celles de ses retours, le
+ *  bouton de son fichier et de la pièce de chaque retour ; `fin` : une étape de plus, en dernier. */
+function friseDesDepots(a, fin = "") {
+  let v = 0;
+  // Une pièce : ce qu'elle est, son nom (qui l'ouvre, s'il y a de quoi), sa pastille.
+  const piece = (p) => {
+    const nom = p.ouvrir ? `<a href="#" class="lien" data-v="${v++}">${echapper(p.nom)}</a>`
+      : p.chemin ? `<a href="#" class="lien" data-piece="${echapper(p.chemin)}">${echapper(p.nom)}</a>`
+      : echapper(p.nom);
+    return `<div class="frise-papier">${p.dit ? `<span class="discret">${echapper(p.dit)}</span> ` : ""}${nom}${p.pastille ? ` ${pastilleDeLEtat(p.pastille)}` : ""}</div>`;
+  };
+  return `
+    ${a.depots_dit ? `<p class="discret">${echapper(a.depots_dit)}</p>` : ""}
+    <ol class="frise">${a.depots.map((d) => `
+      <li>
+        <b>${echapper(d.titre)}</b> <span class="discret">— ${echapper(d.jour)}</span> ${pastilleDeLEtat(d.pastille)}
+        ${d.pieces.map(piece).join("")}
+      </li>`).join("")}${fin}
+    </ol>`;
+}
+
+/** Branche la frise de `friseDesDepots` : le fichier d'un dépôt, la pièce d'un retour. */
+function brancherLaFrise(a) {
+  // Dans l'ordre où `friseDesDepots` les numérote.
+  const fichiers = a.depots.flatMap((d) => d.pieces).filter((p) => p.ouvrir).map((p) => p.ouvrir);
+  document.querySelectorAll("#boite [data-piece]").forEach((b) => { b.onclick = (ev) => { ev.preventDefault(); ouvrirEtDire(b.dataset.piece); }; });
+  document.querySelectorAll("#boite [data-v]").forEach((b) => {
+    const x = fichiers[+b.dataset.v];
+    b.onclick = async (ev) => {
+      ev.preventDefault();
+      const rendre = occupe(b, "…");
+      try {
+        const r = await api(x.route, x.charge);
+        rendre();
+        if (r.chemin) await ouvrirEtDire(r.chemin);
+      } catch (e) { rendre(); dire(e, "erreur"); }
+    };
+  });
+}
+
 async function boiteDpae(mois) {
   if (!mois) return;
   let r;
@@ -255,26 +350,31 @@ async function boiteDpae(mois) {
   ouvrirBoite(`
     <h3>${echapper(r.dpae_titre)}</h3>
     ${moisEnGros(mois)}
-    <p class="note">${echapper(r.dpae_notes[0])}</p>
+    <p class="note">${echapper(r.dpae_note)}</p>
     <div class="liste-choix">
       ${lignes.map((l, i) => {
         const e = l.etats.dpae;
         const c = l.dpae_choix;
         const etat = `<br>${pastilleDeLEtat({ couleur: c.couleur, mots: c.phrase })}`;
-        return `<label class="choix ${c.cochable ? "" : "grise"}">
-          <input type="checkbox" class="d-qui" data-i="${i}" ${c.cochee ? "checked" : ""}
-                 ${c.cochable ? "" : "disabled"}>
+        // Ce qui ne se coche pas n'a pas de case ; grisé, sauf ce qui est parti (il s'ouvre).
+        return `<label class="choix ${c.cochable || c.parti ? "" : "grise"}">
+          ${c.cochable ? `<input type="checkbox" class="d-qui" data-i="${i}" ${c.cochee ? "checked" : ""}>` : ""}
           <span><b>${echapper(l.nom)}</b> — ${echapper(l.embauche_dit)}${l.numero_dit
               ? ` <span class="discret">(${echapper(l.numero_dit)})</span>` : ""}
             ${etat}
+            ${c.parti ? `<button class="lien d-parti" data-i="${i}">${echapper(c.parti.libelle)}</button>` : ""}
             ${e.date_changee ? `<br><span class="note">${echapper(e.date_changee.phrase)}</span>` : ""}</span></label>`;
       }).join("")}
     </div>
-    <p class="note">${echapper(r.dpae_notes[1])}</p>
+    ${r.dpae_heure ? `<p class="note">${echapper(r.dpae_heure)}</p>` : ""}
     <div class="actions">
       <button class="secondaire" onclick="fermerBoite()">Fermer</button>
       ${g ? `<button class="primaire" id="d-ecrire">${echapper(g.libelle)}</button>` : ""}
     </div>`);
+  // CE QUI EST PARTI POUR UNE EMBAUCHE (`parti`, le geste de la route) : la boîte de ses dépôts, par-dessus celle-ci.
+  document.querySelectorAll(".d-parti").forEach((b) => {
+    b.onclick = (ev) => { ev.preventDefault(); boiteDpaePartie(lignes[+b.dataset.i].dpae_choix.parti); };
+  });
   if (!g) return;
 
   // Le bouton dit le geste tant qu'une embauche est cochée, la phrase du moteur sinon.

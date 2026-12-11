@@ -53,7 +53,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::SignalementApercu,
         geste: "Montrer, mot pour mot, ce qu'un message au développeur emporterait.",
         charge: &ChargeMessage::CHARGE,
-        exemple: r#"{"texte":"La phrase de la DSN est coupée.","ecran":"Engagements, novembre 2026"}"#,
+        exemple: r#"{"texte":"La phrase de la DSN est coupée.","ecran":"Engagements, novembre 2026","captures":[{"type":"image/png","donnees":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}]}"#,
         rend: "corps (ce qui part), caviarde, serveur, captures, incidents",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
@@ -65,7 +65,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::SignalementEnvoyer,
         geste: "Écrire au développeur (un problème, une idée) ; le message part seul.",
         charge: &ChargeMessage::CHARGE,
-        exemple: r#"{"texte":"La phrase de la DSN est coupée.","ecran":"Engagements, novembre 2026"}"#,
+        exemple: r#"{"texte":"La phrase de la DSN est coupée.","ecran":"Engagements, novembre 2026","captures":[{"type":"image/png","donnees":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}]}"#,
         rend: "signalements (chacun son état et son départ)",
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
@@ -267,7 +267,7 @@ charge! {
     struct ChargeMessage {
         texte: String = dit("Message", "le message, en mots"),
         ecran: Option<String> = dit("Où l'on était", "où l'on était (l'écran, ou ce que le LLM a tenté : la route, la charge sans donnée personnelle, la réponse)"),
-        captures: Option<Vec<CaptureDeLaPage>> = dit("Captures", "[{type, donnees}] : des images en base64").avancee(),
+        captures: Option<Vec<CaptureDeLaPage>> = dit("Captures", "les captures que la personne a montrées, chacune {type : image/png ou image/jpeg, donnees : l'image en base64} ; cinq au plus, de 1,5 Mo chacune au plus"),
     }
 }
 
@@ -523,10 +523,15 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
             let e = problemes::envoyer(boite, compagnie, &c.texte, c.ecran.as_deref(), c.captures())?;
             let liste = signalements_route(boite, compagnie.is_none())?;
             let depart = liste.signalements.iter().find(|s| s.vu.garde.id == e.id).map(|s| s.depart.mots.clone());
-            let dit = if e.deja { "Ce message est déjà enregistré." } else { "Message enregistré pour le développeur." };
+            let dit = if e.deja { "Ce message est déjà enregistré" } else { "Message enregistré pour le développeur" };
+            let avec = match c.captures().len() {
+                0 => String::from("sans capture"),
+                1 => String::from("avec 1 capture"),
+                n => format!("avec {n} captures"),
+            };
             let phrase = match depart {
-                Some(d) => socle::phrase!("{} {}", dit, d),
-                None => Phrase::fixe(dit),
+                Some(d) => socle::phrase!("{}, {}. {}", dit, avec, d),
+                None => socle::phrase!("{}, {}.", dit, avec),
             };
             en_json(Envoye { phrase, id: e.id, deja: e.deja, signalements: liste.signalements, non_lues: liste.non_lues, reponses_dit: liste.reponses_dit, ecran: liste.ecran })
         }

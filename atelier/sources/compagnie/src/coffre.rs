@@ -68,32 +68,62 @@ const AAD_GARDEE: &[u8] = b"puppetpaie/ouverture-gardee";
 pub struct Service {
     pub nom: &'static str,
     pub libelle: &'static str,
-    pub variable: &'static str,
+    pub sorte: Sorte,
     pub sert_a: &'static str,
     pub avec_compte: bool,
 }
 
-pub const SERVICES: [Service; 3] = [
+/// CE QU'EST UN SECRET DU COFFRE. L'acces a un organisme ou a la boite : il ouvre une connexion (qui le verifie), et une
+/// variable d'environnement passe devant le coffre. La cle d'un agent : elle n'ouvre rien, elle se compare a celle que
+/// l'agent presente (`preuve::avec_la_cle_d_un_agent`) ; aucune variable ne la remplace, sinon la cle presentee se
+/// prouverait elle-meme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sorte {
+    Acces { variable: &'static str },
+    CleDUnAgent,
+}
+
+impl Service {
+    /// La variable d'environnement qui passe devant le coffre ; aucune pour la cle d'un agent.
+    pub fn variable(&self) -> Option<&'static str> {
+        match self.sorte {
+            Sorte::Acces { variable } => Some(variable),
+            Sorte::CleDUnAgent => None,
+        }
+    }
+}
+
+/// Le nom du service de la cle d'un agent.
+pub const CLE_D_UN_AGENT: &str = "agent";
+
+pub const SERVICES: [Service; 4] = [
     Service {
         nom: "net-entreprises",
         libelle: "net-entreprises (DSN)",
-        variable: "NET_ENTREPRISES_MOTDEPASSE",
+        sorte: Sorte::Acces { variable: "NET_ENTREPRISES_MOTDEPASSE" },
         sert_a: "relever les retours, lister les dépôts, déposer une DSN",
         avec_compte: false,
     },
     Service {
         nom: "urssaf",
         libelle: "Urssaf (DPAE)",
-        variable: "URSSAF_MOTDEPASSE",
+        sorte: Sorte::Acces { variable: "URSSAF_MOTDEPASSE" },
         sert_a: "vérifier les identifiants et déposer une DPAE",
         avec_compte: false,
     },
     Service {
         nom: "courriel",
         libelle: "Boîte courriel (IMAP et SMTP)",
-        variable: "COURRIEL_MOTDEPASSE",
+        sorte: Sorte::Acces { variable: "COURRIEL_MOTDEPASSE" },
         sert_a: "envoyer les documents et les contrats, relever les signatures",
         avec_compte: true,
+    },
+    Service {
+        nom: CLE_D_UN_AGENT,
+        libelle: "Clé d'un agent",
+        sorte: Sorte::CleDUnAgent,
+        sert_a: "un agent (Claude, ChatGPT…) qui présente cette clé fait un acte réel sans le mot de passe du logiciel, selon les autorisations réglées dans son application ; la même clé se donne à l'agent",
+        avec_compte: false,
     },
 ];
 
@@ -192,8 +222,10 @@ pub struct EtatService {
     pub pose: bool,
     #[serde(with = "socle::paris::ecrit::saisie::option")]
     pub pose_le: Option<Moment>,
-    pub variable: &'static str,
+    pub variable: Option<&'static str>,
     pub dans_environnement: bool,
+    #[serde(skip)]
+    pub sorte: Sorte,
     pub compte: Option<String>,
     pub avec_compte: bool,
 }
@@ -752,7 +784,7 @@ impl Coffre {
             racine: racine.into(),
             dossier_cle: Coffre::dossier_cle_du_poste(),
             maintenant: socle::temps::secondes().a_la_minute(),
-            variables: SERVICES.iter().filter_map(|s| env_non_vide(s.variable).map(|v| (s.variable.to_string(), v))).collect(),
+            variables: SERVICES.iter().filter_map(Service::variable).filter_map(|var| env_non_vide(var).map(|v| (var.to_string(), v))).collect(),
         }
     }
 
@@ -1248,8 +1280,9 @@ impl Coffre {
                     sert_a: s.sert_a,
                     pose: f.is_some(),
                     pose_le: f.map(|f| f.pose_le.clone()),
-                    variable: s.variable,
-                    dans_environnement: self.variables.contains_key(s.variable),
+                    variable: s.variable(),
+                    dans_environnement: s.variable().is_some_and(|v| self.variables.contains_key(v)),
+                    sorte: s.sorte,
                     compte: f.and_then(|f| f.compte.clone()),
                     avec_compte: s.avec_compte,
                 }
@@ -1276,7 +1309,7 @@ impl Coffre {
                 "confirme",
             ));
         }
-        if let Some(v) = self.variables.get(fiche.variable) {
+        if let Some(v) = fiche.variable().and_then(|var| self.variables.get(var)) {
             return Ok(Some(Secret::nouveau(v.clone())));
         }
         let Some(contenu) = self.lire_fichier()? else { return Ok(None) };
@@ -1295,7 +1328,17 @@ impl Coffre {
 
     pub fn disponible(&self, service: &str) -> R<bool> {
         let fiche = service_connu(service)?;
-        Ok(self.variables.contains_key(fiche.variable) || self.pose(service)?)
+        Ok(fiche.variable().is_some_and(|v| self.variables.contains_key(v)) || self.pose(service)?)
+    }
+
+    /// LA CLE QU'UN AGENT PRESENTE EST-ELLE CELLE DU COFFRE ? Lue dans le coffre seul : aucune variable ne la remplace
+    /// (`Sorte::CleDUnAgent`). Comparee par empreinte, octet a octet sans s'arreter au premier ecart : le temps de la
+    /// reponse ne dit rien de la cle. Aucune cle posee : non.
+    pub fn cle_d_un_agent_juste(&self, presentee: &Secret) -> R<bool> {
+        use sha2::{Digest, Sha256};
+        let Some(posee) = self.lire(CLE_D_UN_AGENT, CONSULTATION, false, None)? else { return Ok(false) };
+        let (a, b) = (Sha256::digest(posee.devoiler().as_bytes()), Sha256::digest(presentee.devoiler().as_bytes()));
+        Ok(a.iter().zip(b.iter()).fold(0u8, |ecart, (x, y)| ecart | (x ^ y)) == 0)
     }
 
     // ------------------------------------------- le mot de passe du logiciel

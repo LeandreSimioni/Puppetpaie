@@ -1783,7 +1783,9 @@ function poserLEcranRendu(cible, r, relire) {
         ${apercu(g)}
         <div class="rang-infos">
           <b class="rang-nom">${echapper(g.titre)}</b>
-          ${g.dossier ? `<span class="discret">${echapper(g.dossier.dit)} <button class="lien" data-ouvrir-dossier>${echapper(g.dossier.ouvrir)}</button></span>` : ""}
+          ${(g.dossiers || []).map((d, j) => `<span class="discret">${echapper(d.dit)} ${d.adresse
+            ? `<a class="lien" href="${echapper(d.adresse)}" target="_blank" rel="noopener">${echapper(d.ouvrir)}</a>`
+            : `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`}</span>`).join("")}
           ${g.dit.map((l) => `<span class="discret">${echapper(l)}</span>`).join("")}
           <div>${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
         </div>
@@ -1802,12 +1804,12 @@ function poserLEcranRendu(cible, r, relire) {
   cible.querySelectorAll("[data-rang]").forEach((b) => {
     const x = rangs[+b.dataset.rang];
     brancherLesGestes(b, x.gestes, { titre: x.titre }, relire);
-    // Le dossier du rang s'ouvre dans l'explorateur du poste, par le geste de la fenêtre `ouvrir`.
-    const ouvrirDossier = b.querySelector("[data-ouvrir-dossier]");
-    if (ouvrirDossier) ouvrirDossier.onclick = async () => {
-      const o = await window.pywebview.api.ouvrir(x.dossier.chemin, false);
-      if (o.ok) dire(o.phrase); else dire(o.refus, "erreur");
-    };
+    // Un dossier du rang sur ce poste s'ouvre dans l'explorateur, par le geste de la fenêtre `ouvrir` ; celui du Drive
+    // est un lien.
+    b.querySelectorAll("[data-ouvrir-dossier]").forEach((o) => { o.onclick = async () => {
+      const r = await window.pywebview.api.ouvrir(x.dossiers[+o.dataset.ouvrirDossier].chemin, false);
+      if (r.ok) dire(r.phrase); else dire(r.refus, "erreur");
+    }; });
     // Un fichier déposé sur le rang ouvre le geste du rang qui prend un fichier (quand il n'y en a qu'un), le fichier
     // déjà choisi dans sa case.
     const prenants = x.gestes.filter((g) => champsDuGeste(g).some((c) => c.forme === "fichier"));
