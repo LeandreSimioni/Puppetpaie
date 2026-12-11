@@ -3280,12 +3280,14 @@ pub fn non_actifs_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<NonActif>> {
 // ------------------------------------------------------------------ ce qui est a refaire
 
 /// Ce que dit le contrat, dans la saisie d'un engagement : ses parties, son objet, ses dates, sa remuneration, sa nature
-/// et son emploi. INFERENCE : la liste suit les marqueurs du modele de contrat (`donnees/modeles/`) ; les lignes d'un
-/// contrat paye au mois se composent chaque mois et ne sont pas des clauses.
-pub(crate) const CLAUSES: [Champ; 16] = [
+/// et son emploi, sa periode d'essai, la personne qu'il remplace et ses clauses particulieres. INFERENCE : la liste suit
+/// les marqueurs du modele de contrat (`donnees/modeles/` : `contrat.periode_essai`, `contrat.personne_remplacee`,
+/// `contrat.clauses_particulieres` compris) ; les lignes d'un contrat paye au mois se composent chaque mois et ne sont
+/// pas des clauses.
+pub(crate) const CLAUSES: [Champ; 19] = [
     Champ::Salarie, Champ::Spectacle, Champ::Debut, Champ::Fin, Champ::Numero, Champ::Lignes, Champ::Lieu, Champ::Nature,
     Champ::MotifRecours, Champ::QuotiteContrat, Champ::QuotiteReference, Champ::ModaliteTempsTravail, Champ::SalaireMensuel,
-    Champ::Emploi, Champ::Metier, Champ::Statut,
+    Champ::Emploi, Champ::Metier, Champ::Statut, Champ::PeriodeEssaiJours, Champ::PersonneRemplacee, Champ::ClausesParticulieres,
 ];
 
 /// LA CARTE TELLE QUE LE CONTRAT LA VOIT : sans les lignes d'une rubrique qui ne change pas le contrat

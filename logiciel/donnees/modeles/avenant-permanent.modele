@@ -21,6 +21,12 @@ TITRE: Avenant n° {{avenant.numero}} au contrat de travail
 
 SOUSTITRE: Contrat de travail {{avenant.reference}}
 
+# La phrase posée en tête d'un avenant qui ANNULE ET REMPLACE celui du même
+# numéro, parti et pas signé. Sans cette clé, le logiciel écrit la même
+# phrase que celle-ci.
+ANNULE:
+Le présent avenant annule et remplace l'avenant n° {{remplace.numero}} du {{remplace.date}}, qui est réputé n'avoir jamais produit d'effet.
+
 PREAMBULE:
 **Entre les soussignés,**
 

@@ -23,6 +23,12 @@ TITRE: Avenant n° {{avenant.numero}} au contrat d'engagement
 
 SOUSTITRE: Contrat d'engagement à durée déterminée d'usage {{avenant.reference}}
 
+# La phrase posée en tête d'un avenant qui ANNULE ET REMPLACE celui du même
+# numéro, parti et pas signé. Sans cette clé, le logiciel écrit la même
+# phrase que celle-ci.
+ANNULE:
+Le présent avenant annule et remplace l'avenant n° {{remplace.numero}} du {{remplace.date}}, qui est réputé n'avoir jamais produit d'effet.
+
 PREAMBULE:
 **Entre les soussignés,**
 
@@ -68,6 +74,7 @@ Fait en double exemplaire à {{employeur.commune}}, le {{avenant.date}}.
 #                           du logiciel, « commencé le 01/03/2022 »
 #   avenant.effet           la date d'effet choisie à l'envoi
 #   avenant.date            le jour où l'avenant est établi
+#   remplace.numero         remplace.date   (bloc ANNULE: seulement)
 #
 #   dans le bloc MODIFICATION: seulement
 #   modification.numero     le numéro de l'article modifié

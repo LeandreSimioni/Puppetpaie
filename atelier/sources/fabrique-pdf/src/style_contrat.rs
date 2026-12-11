@@ -39,6 +39,8 @@ pub(crate) const TAILLE_SOUS_LIBELLE: Mesure = Mesure::entier(7);
 
 /// La phrase d'un contrat qui annule et remplace, quand le modèle n'a pas de clé `ANNULE:`.
 const ANNULE_DEFAUT: &str = "Le présent contrat annule et remplace le contrat n° {{remplace.numero}} du {{remplace.date}}, qui est réputé n'avoir jamais produit d'effet.";
+/// La même, pour un avenant refait sous son numéro (un modèle spécial copié avant que l'avenant de base ait sa clé).
+const ANNULE_DEFAUT_AVENANT: &str = "Le présent avenant annule et remplace l'avenant n° {{remplace.numero}} du {{remplace.date}}, qui est réputé n'avoir jamais produit d'effet.";
 
 /// La marge du contrat : 15 mm, la même des quatre côtés, logo ou non.
 pub const MARGE: Mesure = mesure!("42.5");
@@ -101,7 +103,7 @@ pub struct Modification {
 pub struct Contrat<'a> {
     pub variante: Variante,
     pub valeurs: &'a Valeurs,
-    /// (numero, date) du contrat que celui-ci annule et remplace (contrat seulement).
+    /// (numero, date) du contrat, ou de l'avenant, que celui-ci annule et remplace.
     pub remplace: Option<(&'a str, &'a str)>,
     /// L'image de la signature de l'employeur ; sans elle la case reste vide.
     pub signature: Option<&'a std::path::Path>,
@@ -301,7 +303,7 @@ pub fn blocs(m: &Modele, c: &Contrat, ou: &str) -> Result<Vec<BlocEtiquete>, Ref
         let mut vr = v.clone();
         vr.insert("remplace.numero".to_string(), numero.to_string());
         vr.insert("remplace.date".to_string(), date.to_string());
-        let defaut = [ANNULE_DEFAUT.to_string()];
+        let defaut = [if c.variante == Variante::Avenant { ANNULE_DEFAUT_AVENANT } else { ANNULE_DEFAUT }.to_string()];
         let phrases: &[String] = if m.annule.is_empty() { &defaut } else { &m.annule };
         for b in phrases {
             blocs.push(para(modele::morceaux(b, &vr, true)?, CORPS, COULEUR_TEXTE,Justifie, Z, Mesure::entier(6)));
