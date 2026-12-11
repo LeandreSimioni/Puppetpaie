@@ -37,7 +37,8 @@ const REGARD: Duration = Duration::from_millis(200);
 const INSTRUCTIONS: &str = "PuppetPaie, logiciel de paie du spectacle vivant. Chaque outil est une route du logiciel : la même réponse et les mêmes refus que dans la fenêtre. \
 La description d'un outil est la fiche de sa route : sa charge, un exemple, ce qu'il rend, ses refus. \
 Un acte réel (« engage » : dépôt, envoi, signature) part avec la clé d'un agent, posée par la personne dans le logiciel et donnée à cette application ; sans elle, le mot de passe du logiciel se tape par un humain, dans la fenêtre PuppetPaie. Ne jamais demander ni taper ce mot de passe ou cette clé. \
-Un refus dit quoi corriger, et rien n'est écrit.";
+Un refus dit quoi corriger, et rien n'est écrit. \
+Pour reprendre le fil, l'outil journal-des-gestes dit ce qui a été fait dans la compagnie depuis un jour, et par qui.";
 
 /// UN MESSAGE DU CLIENT : une demande (avec `id`) ou une notification (sans).
 #[derive(Deserialize)]

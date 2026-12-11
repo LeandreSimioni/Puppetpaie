@@ -165,6 +165,10 @@ pub fn commande(quoi: &str, args: &[Argument]) -> Option<std::process::ExitCode>
 /// (`interface::prendre`) : une seule fois, puis la seance la garde ouverte ; un acte reel le redemande toujours. Rend la
 /// route lue, sa reponse et les compteurs de son geste, lus avant toute autre route du processus.
 pub(crate) fn servir_l_entree(o: &Options, entree: &str) -> (Option<Route>, Reponse, socle::compteurs::Compteurs) {
+    crate::journal_des_gestes::par_la_ligne_de_commande(|| servir_l_entree_ici(o, entree))
+}
+
+fn servir_l_entree_ici(o: &Options, entree: &str) -> (Option<Route>, Reponse, socle::compteurs::Compteurs) {
     let (nom, reponse, ici) = match par_la_fenetre(o, entree) {
         Err(e) => (None, Reponse::refusee(Refus::de(None, e)), false),
         Ok(Some((nom, reponse))) => (nom, reponse, false),

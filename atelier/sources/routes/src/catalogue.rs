@@ -164,6 +164,7 @@ routes! {
         ExportCompta = "export-compta",
         Archiver = "archiver",
         JournalReprise = "journal-reprise",
+        JournalDesGestes = "journal-des-gestes",
         Fiche = "fiche",
         TaxeSurLesSalairesRegime = "taxe-sur-les-salaires-regime",
         EnregistrerFiche = "enregistrer-fiche",
@@ -1046,7 +1047,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 41] = [
+pub const FICHES: [&[Fiche]; 42] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
@@ -1066,6 +1067,7 @@ pub const FICHES: [&[Fiche]; 41] = [
     crate::archives::ROUTES,
     crate::libelles_courts::ROUTES,
     crate::historique::ROUTES,
+    crate::journal_des_gestes::ROUTES,
     crate::fiches::ROUTES,
     crate::identite::ROUTES,
     crate::metiers::ROUTES,

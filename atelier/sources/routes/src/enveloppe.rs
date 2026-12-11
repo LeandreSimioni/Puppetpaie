@@ -349,6 +349,11 @@ impl Rendu {
     pub fn phrases(&self) -> &PhrasesRendues {
         &self.phrases
     }
+
+    /// Sa phrase (celle que la reponse porte).
+    pub fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
 }
 
 /// Ce qu'une route branchee rend, ecrit (`Rendu::de`) : la fin de chaque bras de son module.
