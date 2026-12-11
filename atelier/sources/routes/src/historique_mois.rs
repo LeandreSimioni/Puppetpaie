@@ -1309,7 +1309,7 @@ pub(crate) struct DpaePartie {
 /// disposition), aucun s'il n'en a recu ; le geste qui le redemande.
 #[derive(Debug, Serialize)]
 struct EtapeDuTaux {
-    titre: &'static str,
+    titre: String,
     jour: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pastille: Option<Pastille>,
@@ -1322,13 +1322,26 @@ fn depots_partis<'a>(ctx: &Contexte, lignes: impl Iterator<Item = &'a Ligne>, ti
     let mut depots = Vec::new();
     for l in lignes {
         // Le fichier parti s'ouvre par sa piece, dans les sorties de son mois ; une ligne sans mois n'en range aucune.
-        let fichier = l.mois().zip(l.fichier()).map(|(mois, f)| {
+        let envoye = l.mois().zip(l.fichier()).map(|(mois, f)| {
             let charge = crate::documents::ChargePiecePartie { mois, fichier: f.clone() };
-            crate::etapes::action(Route::PiecePartie, charge, None, "Voir le fichier".into())
+            PieceDeLaFrise { dit: "Envoyé :".into(), nom: f.to_string(), ouvrir: Some(crate::etapes::action(Route::PiecePartie, charge, None, f.to_string())), chemin: None, pastille: None }
         });
         let mut retours: Vec<RetourLu> = l.retours_organisme().iter().map(|r| retour_lu(&ctx.racine, l, r)).collect::<R<_>>()?;
         retours.sort_by(|a, b| a.quand.cmp(&b.quand));
-        let d = DepotParti { titre: titre(l), jour: format!("le {}", l.quand().dit()), pastille: pastille_de_la_ligne(l), fichier, retours };
+        let recus = retours
+            .into_iter()
+            .map(|r| PieceDeLaFrise {
+                dit: match r.quand {
+                    Some(q) => format!("Reçu le {} :", q.jour_de_paris().jj_mm()),
+                    None => "Reçu :".into(),
+                },
+                nom: r.titre,
+                ouvrir: None,
+                chemin: r.piece,
+                pastille: r.pastille,
+            })
+            .collect();
+        let d = DepotParti { titre: titre(l), jour: format!("le {}", l.quand().dit()), pastille: pastille_de_la_ligne(l), envoye, recus };
         depots.push((l.quand(), l.mode(), d));
     }
     depots.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
@@ -1342,18 +1355,33 @@ impl Dite for DpaePartie {
 }
 
 /// UN DEPOT PARTI, dans la frise d'une DPAE ou d'une DSN : ce qu'il est, quand, sa pastille (celle de l'Historique), le
-/// geste qui ouvre son fichier, et ses retours.
+/// fichier envoye, et chaque piece recue en retour.
 #[derive(Debug, Serialize)]
 struct DepotParti {
     titre: String,
     jour: String,
     pastille: Pastille,
     #[serde(skip_serializing_if = "Option::is_none")]
-    fichier: Option<Action>,
-    retours: Vec<RetourLu>,
+    envoye: Option<PieceDeLaFrise>,
+    recus: Vec<PieceDeLaFrise>,
 }
 
-const REDEMANDER_LE_TAUX: Affiche = Affiche::new("Redemander le taux de PAS…");
+/// UNE PIECE DANS LA FRISE, envoyee ou recue : ce qu'elle est (« Envoyé : », « Reçu le 27/11 : »), son nom, et ce qui
+/// l'ouvre : le geste qui retrouve un fichier parti (`ouvrir`), ou le chemin d'une piece recue (`chemin`, relatif a la
+/// compagnie) ; aucun : elle n'a pas de fichier (le retour d'une compagnie fictive). La pastille de ce qu'elle dit.
+#[derive(Debug, Serialize)]
+struct PieceDeLaFrise {
+    dit: String,
+    nom: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ouvrir: Option<Action>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    chemin: Option<CheminRelatif>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pastille: Option<Pastille>,
+}
+
+const REDEMANDER_LE_TAUX: Affiche = Affiche::new("Redemander son taux…");
 
 /// `dpae-partie {mois, salarie, numero}` : lu au journal ; rien ne part.
 fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
@@ -1388,7 +1416,7 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
     };
     let dernier = droit::pas::recus(ctx, &c.salarie)?.pop();
     let taux = EtapeDuTaux {
-        titre: "Taux de PAS",
+        titre: format!("Taux de PAS de {}", nom),
         jour: match &dernier {
             Some(t) => format!("reçu le {}", t.mis_a_disposition.jour_de_paris().jj_mm()),
             None => "pas encore reçu".into(),
@@ -1414,6 +1442,7 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
 pub(crate) struct DsnPartie {
     phrase: Phrase,
     titre: String,
+    mois: Mois,
     echeance: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     a_partir_du: Option<String>,
@@ -1446,6 +1475,7 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
     Ok(DsnPartie {
         phrase,
         titre: format!("DSN — {}", libelle),
+        mois,
         echeance: format!("Échéance : {}.", e.phrase()),
         a_partir_du,
         depots_dit: depots.is_empty().then_some("Rien n'est parti."),

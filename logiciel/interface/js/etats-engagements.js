@@ -247,8 +247,7 @@ async function boiteDpaePartie(g) {
     ${moisEnGros(a.retour.charge.mois)}
     ${friseDesDepots(a, `
       <li>
-        <b>${echapper(t.titre)}</b> <span class="discret">— ${echapper(t.jour)}</span>
-        ${t.pastille ? `<div class="frise-papier">${pastilleDeLEtat(t.pastille)}</div>` : ""}
+        <b>${echapper(t.titre)}</b> <span class="discret">— ${echapper(t.jour)}</span>${t.pastille ? ` ${pastilleDeLEtat(t.pastille)}` : ""}
         <div class="frise-gestes" id="dp-gestes">${boutonsDesGestes(t.gestes)}</div>
       </li>`)}
     <div class="actions">
@@ -268,8 +267,10 @@ async function boiteDsnPartie(g) {
   } catch (e) { dire(e, "erreur"); return; }
   ouvrirBoite(`
     <h3>${echapper(a.titre)}</h3>
+    ${moisEnGros(a.mois)}
     <p>${echapper(a.echeance)}${a.a_partir_du ? ` ${echapper(a.a_partir_du)}` : ""}</p>
-    ${friseDesDepots(a)}`);
+    ${friseDesDepots(a)}
+    <div class="actions"><button class="secondaire" onclick="fermerBoite()">Fermer</button></div>`);
   brancherLaFrise(a);
 }
 
@@ -277,27 +278,32 @@ async function boiteDsnPartie(g) {
  *  bouton de son fichier et de la pièce de chaque retour ; `fin` : une étape de plus, en dernier. */
 function friseDesDepots(a, fin = "") {
   let v = 0;
-  const bouton = (x) => `<button class="secondaire petit" data-v="${v++}">${echapper(x.libelle)}</button>`;
+  // Une pièce : ce qu'elle est, son nom (qui l'ouvre, s'il y a de quoi), sa pastille.
+  const piece = (p) => {
+    const nom = p.ouvrir ? `<a href="#" class="lien" data-v="${v++}">${echapper(p.nom)}</a>`
+      : p.chemin ? `<a href="#" class="lien" data-piece="${echapper(p.chemin)}">${echapper(p.nom)}</a>`
+      : echapper(p.nom);
+    return `<div class="frise-papier"><span class="discret">${echapper(p.dit)}</span> ${nom}${p.pastille ? ` ${pastilleDeLEtat(p.pastille)}` : ""}</div>`;
+  };
   return `
     ${a.depots_dit ? `<p class="discret">${echapper(a.depots_dit)}</p>` : ""}
     <ol class="frise">${a.depots.map((d) => `
       <li>
-        <b>${echapper(d.titre)}</b> <span class="discret">— ${echapper(d.jour)}</span>
-        <div class="frise-papier">${pastilleDeLEtat(d.pastille)}
-          ${d.retours.map((r) => `${pastilleDeLEtat(r.pastille)} <span class="discret">${echapper(r.titre)}</span>`).join(" ")}</div>
-        <div class="frise-gestes">${d.fichier ? bouton(d.fichier) : ""}
-          ${d.retours.filter((r) => r.piece).map((r) => `<button class="secondaire petit" data-piece="${echapper(r.piece)}">Voir : ${echapper(r.titre)}</button>`).join("")}</div>
+        <b>${echapper(d.titre)}</b> <span class="discret">— ${echapper(d.jour)}</span> ${pastilleDeLEtat(d.pastille)}
+        ${d.envoye ? piece(d.envoye) : ""}${d.recus.map(piece).join("")}
       </li>`).join("")}${fin}
     </ol>`;
 }
 
 /** Branche la frise de `friseDesDepots` : le fichier d'un dépôt, la pièce d'un retour. */
 function brancherLaFrise(a) {
-  const fichiers = a.depots.filter((d) => d.fichier).map((d) => d.fichier);
-  document.querySelectorAll("#boite [data-piece]").forEach((b) => { b.onclick = () => ouvrirEtDire(b.dataset.piece); });
+  // Dans l'ordre où `friseDesDepots` les numérote.
+  const fichiers = a.depots.flatMap((d) => [d.envoye, ...d.recus]).filter((p) => p && p.ouvrir).map((p) => p.ouvrir);
+  document.querySelectorAll("#boite [data-piece]").forEach((b) => { b.onclick = (ev) => { ev.preventDefault(); ouvrirEtDire(b.dataset.piece); }; });
   document.querySelectorAll("#boite [data-v]").forEach((b) => {
     const x = fichiers[+b.dataset.v];
-    b.onclick = async () => {
+    b.onclick = async (ev) => {
+      ev.preventDefault();
       const rendre = occupe(b, "…");
       try {
         const r = await api(x.route, x.charge);
