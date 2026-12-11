@@ -431,9 +431,7 @@ impl UnitesEtHeures {
     /// jours du mois disent les leurs : elles sont alors a leur seule place, la colonne « Heures » de son « Détail », et
     /// se refont la ou la ligne se lit (`tenue`, `heures_de_ses_jours`). Des heures que ses jours ne disent pas (une
     /// semaine, une ligne sans jour du mois, une ligne ecrite avant que ses jours disent les leurs) s'ecrivent : ce sont
-    /// celles que les jours d'un mois suivant prennent quand la ligne y est reprise (`crate::lignes_du_planning`). L'apercu
-    /// d'une carte qui vit au mois suivant celui de l'ecran (`ranger_sur_l_ecran`) porte ses jours de ce mois-la, et leurs
-    /// heures, en planning : elles y sont aussi a leur seule place.
+    /// celles que les jours d'un mois suivant prennent quand la ligne y est reprise (`crate::lignes_du_planning`).
     pub fn heures_ecrites(&self) -> Option<HeuresParUnite> {
         if self.dates.iter().chain(&self.planning).any(|d| d.heures().is_some()) {
             None
@@ -3218,7 +3216,7 @@ impl LigneDonnee {
 /// (`LignePaie::jours_ranges` : l'appelant peut tous les donner dans `dates`). Le premier refus nomme le salarie
 /// (`qui`) et la ligne ; rien ne s'ecrit.
 pub fn ranger(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
-    ranger_au(catalogues, mois, lignes, qui, |_| Ok(mois), false)
+    ranger_au(catalogues, mois, lignes, qui, |_| Ok(mois))
 }
 
 /// LES LIGNES QU'UN APPELANT DONNE A UNE CARTE DE L'ECRAN DE `mois`, RANGEES AU MOIS OU LA CARTE VIT (`ranger`, au mois
@@ -3226,16 +3224,7 @@ pub fn ranger(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec
 /// dans un mois suivant y passe, et ces jours y sont ses jours joues. La quantite d'une ligne est celle que l'appelant
 /// donne et que ses jours disent (`LignePaie::jours_tenus`), sans rien d'autre : la page renvoie celle qu'elle montre.
 pub fn ranger_a_leur_mois(catalogues: &droit::catalogue::Catalogues, stock: &crate::stock::Stock, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
-    ranger_au(catalogues, mois, lignes, qui, |formees| Ok(stock.mois_des_jours(mois, debut, formees)), false)
-}
-
-/// LES LIGNES QU'UN APPELANT DONNE A UNE CARTE DE L'ECRAN DE `mois`, TENUES AU MOIS OU LA CARTE VIT
-/// (`ranger_a_leur_mois`), PUIS LEURS JOURS RANGES AU MOIS DE L'ECRAN (`LignePaie::jours_ranges`) : l'apercu d'un mois
-/// (`carte::Changements::appliquer_sur_l_ecran`). Ses heures et sa quantite se tiennent la ou l'enregistrement les
-/// tiendra : l'apercu et l'enregistrement donnent les memes a chaque jour ; une carte que ses jours font passer dans un
-/// mois suivant n'a pas de jours joues dans l'ecran.
-pub fn ranger_sur_l_ecran(catalogues: &droit::catalogue::Catalogues, stock: &crate::stock::Stock, mois: Mois, debut: Option<Jour>, lignes: Vec<LigneDonnee>, qui: &str) -> R<Vec<LignePaie>> {
-    ranger_au(catalogues, mois, lignes, qui, |formees| Ok(stock.mois_des_jours(mois, debut, formees)), true)
+    ranger_au(catalogues, mois, lignes, qui, |formees| Ok(stock.mois_des_jours(mois, debut, formees)))
 }
 
 /// CE QUE LA REPONSE QUI ECRIT UNE CARTE DIT DES HEURES QU'ELLE N'ECRIT PAS : celles que sa charge disait sur un des jours
@@ -3256,9 +3245,8 @@ pub fn heures_qui_ne_s_ecrivent_pas(jours: &[Jour], vit: Mois) -> Option<String>
 /// Les lignes `lignes` d'une carte de l'ecran de `mois`, chacune dans sa forme, puis leurs jours ranges au mois ou la
 /// carte vit, que `au` dit de ces lignes (`LignePaie::jours_ranges`) : leurs heures s'y saisissent
 /// (`LignePaie::heures_saisies`), leur quantite s'y tient avec leurs jours (`LignePaie::jours_tenus`), et leurs heures
-/// encore (`LignePaie::heures_tenues`). `a_l_ecran` : leurs jours se rangent ensuite au mois de l'ecran
-/// (`ranger_sur_l_ecran`).
-fn ranger_au(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str, au: impl FnOnce(&[LignePaie]) -> R<Mois>, a_l_ecran: bool) -> R<Vec<LignePaie>> {
+/// encore (`LignePaie::heures_tenues`).
+fn ranger_au(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<LigneDonnee>, qui: &str, au: impl FnOnce(&[LignePaie]) -> R<Mois>) -> R<Vec<LignePaie>> {
     let dans_la_ligne = |i: usize| move |m: Echec| m.reformuler(|p| format!("{} : sa ligne {} : {} Rien n'est écrit.", qui, i + 1, p));
     let mut lues = Vec::new();
     let mut formees = Vec::new();
@@ -3277,7 +3265,7 @@ fn ranger_au(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<
         let donnee = l.quantite;
         let saisie = l.ranger(&r).map_err(dans_la_ligne(i))?.jours_ranges(vit).heures_saisies(&r).map_err(dans_la_ligne(i))?;
         let tenue = saisie.jours_tenus(donnee, &r).map_err(dans_la_ligne(i))?.heures_tenues(&r);
-        out.push(if a_l_ecran { tenue.jours_ranges(mois) } else { tenue });
+        out.push(tenue);
     }
     Ok(out)
 }

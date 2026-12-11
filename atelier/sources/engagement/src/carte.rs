@@ -1352,7 +1352,7 @@ impl<'a> MetiersDeLaCompagnie<'a> {
 }
 
 impl Changements {
-    /// Aucun changement : la charge de « Modifier l'engagement » telle que sa carte s'ouvre, avant qu'une case change.
+    /// Aucun changement : une carte telle qu'elle s'ouvre, avant qu'une case change.
     pub fn aucun() -> Changements {
         Changements(Vec::new())
     }
@@ -1448,27 +1448,6 @@ impl Changements {
             Some(dit) => dit,
             None => avant.debut,
         }
-    }
-
-    /// LES CHANGEMENTS APPLIQUES COMME `appliquer`, SES LIGNES TENUES AU MOIS OU LA CARTE VIT ET SES JOURS RANGES AU MOIS
-    /// DE L'ECRAN (`ligne::ranger_sur_l_ecran`) : l'apercu d'un mois calcule la modification pas encore ecrite d'un
-    /// engagement valide a sa place dans ce mois (`routes::mois::mois_designe`), ses heures et sa quantite telles que
-    /// l'enregistrement les tiendra ; une carte que ses jours feraient passer dans un mois suivant n'y a pas de jours
-    /// joues, et s'y dit a completer, sans fermer le calcul des autres.
-    #[allow(clippy::too_many_arguments)]
-    pub fn appliquer_sur_l_ecran(
-        self,
-        ctx: &droit::contexte::Contexte,
-        mois: socle::mois::Mois,
-        ecrit: Option<&crate::stock::Objet>,
-        b: &mut Brouillon,
-        metiers: &MetiersDeLaCompagnie,
-        qui: impl Fn(&Brouillon) -> String,
-    ) -> R<()> {
-        let debut = self.debut_une_fois_changee(&b.en_carte());
-        let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-        let ranger = |l: Vec<LigneDonnee>, q: &str| ctx.lu.catalogues().and_then(|c| crate::ligne::ranger_sur_l_ecran(c, &stock, mois, debut, l, q));
-        self.appliquer_par(ctx, mois, ecrit, b, metiers, qui, &ranger)
     }
 
     /// `appliquer`, ses lignes rangees par `ranger` (les lignes donnees, le salarie que le refus nomme).

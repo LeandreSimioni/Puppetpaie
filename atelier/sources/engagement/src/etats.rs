@@ -2243,6 +2243,8 @@ pub fn modifier_le_versement(ctx: &Contexte, salarie: &IdSalarie, numero: &crate
     let o = contrat_fini(ctx, stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(salarie, numero), salarie, numero, mois)?;
     let Some(mut v) = crate::paies::versement(&ctx.racine, &o, mois)? else { return Ok(()) };
     let Some(fait) = v.valide.take() else { return Ok(()) };
+    // Son brouillon est la carte qu'il prend : il s'en va.
+    v.brouillon = None;
     let deja = v.declares.last().is_some_and(|d| d.memes_chiffres(&fait));
     if !deja && crate::rappel::Versement::declare_par(&fait, departs, salarie, numero, mois, None) {
         v.declares.push(fait);
@@ -3250,6 +3252,8 @@ pub fn desactiver(ctx: &Contexte, mois: Mois, rang: RangDansLeMois, departs: &De
     let le = maintenant();
     // La validation presente : la derniere version, gardee telle quelle.
     let derniere = o.brut_mut().valide.take();
+    // Sans validation, plus rien ne l'ecrit ni ne l'efface : son brouillon part avec elle.
+    o.brut_mut().brouillon = None;
     // Sa version suit la derniere validee : son present, rien de paye, est une version de plus.
     let version = match o.brut.versions.iter().map(|v| v.version).chain(derniere.as_ref().and_then(|v| v.version)).max() {
         Some(v) => v.suivante(),

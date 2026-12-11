@@ -1505,7 +1505,10 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
                 crate::regularisation::de_mois_en_clair(ailleurs.mois)
             )));
         }
-        let brouillon = (carte != sur.ecrite).then(|| engagement::stock::CarteEnBrouillon { mois, carte: carte.clone() });
+        // La carte validee se compare dans la forme du brouillon : la vue porte en plus ce que l'ecran deduit (sa place,
+        // sa validation), qu'un brouillon ne dit jamais.
+        let validee = Brouillon::de_la_carte(&sur.ecrite, &qui).map_err(|m| m.reclasser(Classe::Refuse))?.en_carte();
+        let brouillon = (carte != validee).then(|| engagement::stock::CarteEnBrouillon { mois, carte: carte.clone() });
         let modifiee = brouillon.is_some();
         let fichiers = engagement::stock::Brouillon::ouvrir(&ctx.racine);
         match &sur.porteur {
@@ -1737,16 +1740,24 @@ fn carte_neuve(mois: Mois, n: NatureDeContrat) -> (Brouillon, crate::etapes::Act
 /// est ce qu'elle montrait, et un refus nomme la carte neuve (`qui_de_la_carte`).
 fn copier_engagement(ctx: &Contexte, c: ChargeCarteProposee) -> R<CarteProposee> {
     let mois = c.mois;
-    // La carte d'un versement de rappels d'un contrat fini se copie comme les autres, de ce qu'elle montre.
+    // Une carte se copie de ce qu'elle montre : une carte validee qu'on modifie, de son brouillon ; la carte d'un
+    // versement de rappels d'un contrat fini comme les autres.
     let (source, qui) = match engagement::etats::versement_designe(ctx, mois, &c.engagement)? {
         Some(v) => {
             let qui = qui_de_la_carte(ctx, &v.carte);
-            (Brouillon::de_la_carte(&v.carte, &qui).map_err(|m| m.reclasser(Classe::Refuse))?, qui)
+            let (carte, _) = carte_montree_du_versement(ctx, mois, &v)?;
+            (Brouillon::de_la_carte(&carte, &qui).map_err(|m| m.reclasser(Classe::Refuse))?, qui)
         }
-        None => {
-            let (source, qui, _) = brouillon_et_qui(ctx, mois, &c.engagement)?;
-            (source, qui)
-        }
+        None => match carte_validee(ctx, mois, &c.engagement)? {
+            Some(sur) => {
+                let qui = qui_de_la_carte(ctx, &sur.ecrite);
+                (Brouillon::de_la_carte(sur.montree(mois), &qui).map_err(|m| m.reclasser(Classe::Refuse))?, qui)
+            }
+            None => {
+                let (source, qui, _) = brouillon_et_qui(ctx, mois, &c.engagement)?;
+                (source, qui)
+            }
+        },
     };
     let n = source.nature();
     let changements = source.proposee_a_un_autre_salarie(&ctx.lu.regles()?);
@@ -4784,7 +4795,8 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercu, r
     let ids_versements = ids_ecran.split_off(objets.len());
     let (data, identites, appliquees) = mois_designe(ctx, c.mois)?;
     // Ce qui n'est pas valide ne se paie pas : les virements se preparent des qu'un engagement du mois l'est.
-    let un_valide = data.engagements.iter().any(|e| e.est_validee()) || versements.iter().any(|v| v.versement.valide.is_some());
+    // Une carte validee qu'on modifie se montre par son brouillon, mais sa paie validee reste : elle compte.
+    let un_valide = data.engagements.iter().any(|e| e.est_validee()) || appliquees.iter().any(Option::is_some) || versements.iter().any(|v| v.versement.valide.is_some());
     let gestes = if un_valide { vec![crate::archives::geste_des_virements(c.mois)] } else { Vec::new() };
     let mut r = apercu_des_paies(ctx, compagnie, &data, &identites, rendues)?;
     // Chaque carte du mois compte, rendue ou non : la phrase du mois les nomme toutes.

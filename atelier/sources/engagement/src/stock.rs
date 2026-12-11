@@ -1434,8 +1434,7 @@ impl Stock {
     }
 
     /// LE MOIS OU VIT LA CARTE `carte` QUE MONTRE L'ECRAN DE `mois` (`mois_des_jours`, du debut qu'elle dit) : celui ou
-    /// ses heures se tiennent et ou la route montre leur place (`LignePaie::heures_au_detail`), quel que soit l'ecran
-    /// (l'apercu d'un engagement valide dont les jours passent au mois suivant, `ligne::ranger_sur_l_ecran`).
+    /// ses heures se tiennent et ou la route montre leur place (`LignePaie::heures_au_detail`), quel que soit l'ecran.
     pub fn mois_ou_vit(&self, mois: Mois, carte: &Carte) -> Mois {
         self.mois_des_jours(mois, carte.debut, carte.lignes())
     }

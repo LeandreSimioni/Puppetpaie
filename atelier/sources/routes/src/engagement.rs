@@ -510,7 +510,8 @@ fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::Vari
     // Ce qui s'ecrit est le brouillon de sa carte (`engagement::rappel::Versement::brouillon`) ; sans lui, rien n'a change.
     let Some(carte) = v.versement.brouillon.as_ref().filter(|b| b.mois == mois) else { return Ok(rien(id)) };
     let apres = engagement::etats::avec_les_contrats_vises(ctx, mois, &carte.carte, None)?;
-    if apres == v.carte {
+    // Le versement n'ecrit que ses lignes et sa date de paiement (`ecrire_le_versement`) : rien d'autre ne le change.
+    if apres.lignes() == v.carte.lignes() && apres.date_paiement == v.carte.date_paiement {
         engagement::etats::poser_le_brouillon_du_versement(ctx, &v.salarie, &v.numero, mois, None)?;
         return Ok(rien(id));
     }
