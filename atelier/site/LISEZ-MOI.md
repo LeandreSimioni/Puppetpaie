@@ -7,7 +7,7 @@ un salarié prépare sa réponse à « Remplir ma fiche », `demo/` la démo du 
 politique de sécurité : `demo/LISEZ-MOI.md` ; `droits/` la page où un intermittent voit ses droits depuis ses
 bulletins, par le moteur de la démo, qui a aussi la sienne : `droits/LISEZ-MOI.md` ; `contrat/` la page où un artiste ou un technicien voit si
 son contrat est au minimum de sa convention, par le même moteur, qui a la même : `contrat/LISEZ-MOI.md` ; `convention/` le texte d'une
-convention collective, par la route `convention` du même moteur, qui a la sienne : `convention/LISEZ-MOI.md`).
+convention collective, par la route `convention` du même moteur, qui a la sienne : `convention/LISEZ-MOI.md` ; `claude/marketplace.json` le catalogue du plugin pour un agent, dont le plugin est `atelier/plugin/`).
 
 ## Comment il part en ligne
 

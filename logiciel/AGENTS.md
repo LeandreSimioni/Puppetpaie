@@ -12,7 +12,7 @@ ne calcule rien de tête et n'invente aucune valeur.
 l'entrée et la sortie standard : chaque route est un outil (sa fiche en description), servi comme par `moteur route`,
 avec la même réponse et les mêmes refus ; l'outil `ouvrir-la-fenetre` ouvre la fenêtre. Avec `--fenetre oui` (le
 défaut), la fenêtre s'ouvre s'il le faut et c'est elle qui sert les routes ; `--fenetre non` : le serveur sert seul.
-Dans Claude Desktop : `{"mcpServers": {"puppetpaie": {"command": "<le programme>", "args": ["mcp", "--racine", "<le
+Le plugin `atelier/plugin/` (catalogue : `https://puppetpaie.fr/claude/marketplace.json`) le pose, avec ses trois réglages ; à la main : `{"mcpServers": {"puppetpaie": {"command": "<le programme>", "args": ["mcp", "--racine", "<le
 dossier de la compagnie>"]}}}`. La clé d'un agent, s'il y en a une, arrive au serveur par la variable
 `PUPPETPAIE_CLE_AGENT`, que l'application de l'agent pose depuis son réglage protégé.
 

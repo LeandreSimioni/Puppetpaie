@@ -1,0 +1,16 @@
+{
+  "name": "puppetpaie",
+  "owner": { "name": "PuppetPaie", "url": "https://puppetpaie.fr" },
+  "description": "Le plugin PuppetPaie : la paie du spectacle vivant, pilotée par un agent.",
+  "plugins": [
+    {
+      "name": "puppetpaie",
+      "description": "La paie du spectacle vivant : chaque route de PuppetPaie devient un outil de l'agent.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/LeandreSimioni/Puppetpaie.git",
+        "path": "atelier/plugin"
+      }
+    }
+  ]
+}
