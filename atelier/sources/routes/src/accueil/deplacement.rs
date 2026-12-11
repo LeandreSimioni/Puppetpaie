@@ -40,7 +40,7 @@ use socle::secret::Secret;
 
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, OPERATION};
 use crate::declaration::{charge, dit as legende};
-use crate::ecran::{DossierDuRang, EcranRendu, RangDeLEcran};
+use crate::ecran::{DossierDuRang, EcranRendu, OuEstLeDossier, RangDeLEcran};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use crate::imprevus::{GesteDeRoute, QuestionDuDossier};
 use crate::{Encart, SansCharge};
@@ -400,8 +400,8 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
 /// La reponse de `logiciel-ou` : ses encarts, et un rang qui dit les dossiers et porte les gestes.
 fn rendre(inst: &Path, encarts: Vec<Encart>, dit_du_rang: Vec<String>, gestes: Vec<GesteDeRoute<VersLeDossier, VersLeDossier, SansCharge>>) -> OuEstLeLogiciel {
     // Ou il est, en tete du rang, avec le bouton qui ouvre son dossier.
-    let dossier = DossierDuRang { dit: format!("Ils sont dans : {}.", dit(inst)), chemin: inst.to_path_buf(), ouvrir: OUVRIR_LE_DOSSIER };
-    let rang = RangDeLEcran { titre: "Le logiciel et ses compagnies".to_string(), dit: dit_du_rang, pastille: Pastille::de(EtatDEcran::Information, "sur ce poste"), etat: None, montre: None, dossier: Some(dossier), gestes };
+    let dossier = DossierDuRang { dit: format!("Ils sont dans : {}.", dit(inst)), ou: OuEstLeDossier::Poste { chemin: inst.to_path_buf() }, ouvrir: OUVRIR_LE_DOSSIER };
+    let rang = RangDeLEcran { titre: "Le logiciel et ses compagnies".to_string(), dit: dit_du_rang, pastille: Pastille::de(EtatDEcran::Information, "sur ce poste"), etat: None, montre: None, dossiers: vec![dossier], gestes };
     OuEstLeLogiciel {
         phrase: Phrase::fixe("Le logiciel et ses compagnies : leur dossier sur ce poste, et le geste qui les déplace."),
         ecran: EcranRendu { encarts, gestes: Vec::new(), rangs: vec![rang], cases: Vec::new(), historique: Vec::new(), enregistrer: None },
