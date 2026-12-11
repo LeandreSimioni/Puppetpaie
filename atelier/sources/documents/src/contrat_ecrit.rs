@@ -410,7 +410,7 @@ pub fn manques_de_l_avenant(texte: &str) -> Vec<String> {
         Ok(m) => m,
         Err(r) => return vec![format!("Ce modèle d'avenant ne se lit pas : {}.", r.phrase)],
     };
-    let (mut dits, _) = champs_cites(&m, &[], &CHAMPS_DE_L_AVENANT.map(|(c, _)| c));
+    let (mut dits, _) = champs_cites(&m, &crate::marqueurs::DU_REMPLACEMENT, &CHAMPS_DE_L_AVENANT.map(|(c, _)| c));
     if m.modification.is_empty() {
         dits.push("L'avenant n'a pas de bloc MODIFICATION: : c'est lui qui dit, article par article, ce qui change.".into());
     } else if !m.modification.iter().any(|b| crate::marqueurs::cites(b).contains(&Ok(Marqueur::ModificationPhrase))) {

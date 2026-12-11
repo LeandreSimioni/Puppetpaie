@@ -1464,10 +1464,10 @@
         }
       ]
     },
-    "gabarits/contrats/partis/bc2c5efaeae4ec15.avenant.modele": {
-      "empreinte": "de65f3fc29a84fbf657ff65990706d87e182a63e761565a0c011c7bb34b31e04"
+    "gabarits/contrats/partis/34c7de8f9541b604.avenant.modele": {
+      "empreinte": "89b866744a245026898668c035dc68b92caf1f128be624c82821559b791d2a4d"
     },
-    "gabarits/contrats/partis/bc2c5efaeae4ec15.modele": {
+    "gabarits/contrats/partis/34c7de8f9541b604.modele": {
       "empreinte": "89689b8713a46a57046ed33ac1b2130acae0916a950bb50a15cd81ef9d231e05"
     },
     "gabarits/identite/identite.json": {
@@ -1544,7 +1544,7 @@
               "empreinte": "5ba6a85ff0f5ef8c",
               "message": "<d852419153486c50@fictive.puppetpaie>",
               "ailleurs": false,
-              "modele": "bc2c5efaeae4ec15"
+              "modele": "34c7de8f9541b604"
             }
           ],
           "remise": "courriel",

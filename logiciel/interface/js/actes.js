@@ -641,11 +641,11 @@ async function boiteVersions(g) {
       <li>
         <b>${echapper(v.titre)}</b> <span class="discret">— ${echapper(v.jour)}</span>
         ${v.changements.length ? `<ul class="frise-changements">${v.changements.map((c) => `<li>${echapper(c)}</li>`).join("")}</ul>` : ""}
-        ${v.papiers.map((p) => `
+        ${v.papiers.map((p, k) => `
           <div class="frise-papier">${pastilleDeLEtat(p.pastille)}
-            <div class="frise-gestes">${p.gestes.map((x) => bouton(x, "secondaire petit")).join("")}</div>
+            <div class="frise-gestes">${[...p.gestes, ...(v.revenir && k === v.papiers.length - 1 ? [v.revenir] : [])].map((x) => bouton(x, "secondaire petit")).join("")}</div>
           </div>`).join("")}
-        ${v.revenir ? `<p class="frise-revenir">${bouton(v.revenir, "secondaire petit")}</p>` : ""}
+        ${v.revenir && !v.papiers.length ? `<div class="frise-gestes">${bouton(v.revenir, "secondaire petit")}</div>` : ""}
         ${v.aujourd_hui ? `<p class="discret frise-revenir">${echapper(v.aujourd_hui)}</p>` : ""}
       </li>`).join("")}
     </ol>
