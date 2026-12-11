@@ -81,7 +81,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Calculer sans rien écrire les paies du mois, brouillons compris.",
         charge: &ChargeApercu::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "paies (une par engagement, ses bornes debut et fin, ou ce qui lui manque : a_completer, avec les cases et les aides_de_ligne qu'elle a déjà ; brouillon, pour une carte validée qu'on modifie : son brouillon, comme enregistrer-saisie le rend, calculé à la place de la carte validée, qui seule compte ; carte : les cases que sa carte ouvre, chacune sa place (base, avance, imprevu : la fin du contrat, rendue : montrée, pas saisie), ajouter_une_ligne (le libellé du geste qui ajoute une ligne, seulement quand elle nomme son salarié), ce qu'offrent ses cases à choix qui dépendent de lui (motif_rupture, modele_contrat), ce que le moteur prend pour une case vide (prerempli, dont le métier que la paie applique, fin : celle d'un contrat aux cachets dont la fin se dit dans sa rupture, que le moteur écrit avec son motif, precarite_due : oui, l'indemnité de fin de contrat due quand sa case est ouverte et que la carte ne dit pas non, et lignes : ce qu'une ligne neuve prend), si le bloc de la fin s'ouvre de lui-même (fin_ouverte : une de ses cases est dite, sauf la fin d'un contrat aux cachets ; sinon il s'ouvre par « Imprévu… »), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), avis (ce qu'elle dit sous elle : un abonnement de transport pris en charge à moins de la moitié), a_remplir (ses clés obligatoires vides, sur la ligne ou au pied de son détail : l'étoile se pose à côté de chacune), et par_jour pour une ligne qui a des jours du mois : son détail (titre, obligatoire tant qu'une case obligatoire y est vide, d'un jour ou de son pied ; replié, il s'ouvre à la main ; rendu sans jour quand la ligne a des cases à son pied ; pied : les cases de la ligne à son pied, chacune sa cle, sa place (tete_du_detail_visible, en tête du détail, avant les jours, son nom devant : les heures d'une semaine, d'un mois ou d'une ligne sans jour du mois, « Heures par semaine » ; pied_du_detail_visible, son nom devant : le pays d'une journée à l'étranger ; pied_du_detail, repliée sous son nom : le territoire et le palier d'un frais), son libelle, sa forme et son survol ; rendu même quand le reste de la ligne ne se rend pas, avec la quantité et les heures de ses jours quand elle les dit jour par jour) ; tetes : les titres de ses colonnes, autant que la ligne en demande, chacun son titre, survol (ses lecteurs : « Écrit au contrat »), aide (ce qu'elle demande, sa référence, les textes à lire), chiffre (la route qui chiffre l'aide quand on l'ouvre, appelée avec la ligne : la-facture pour le justificatif) et groupe (le titre commun de colonnes voisines, au-dessus d'elles : « Directement par la compagnie ») ; jours : une rangée par jour, dates, et cases, une par colonne : sa quantite, ses heures par unité (heures, d'une ligne qui les dit : la ligne prend celles qu'ils font), son detail, son lieu (texte_propose : la route propositions dit les lieux déjà écrits qui ressemblent à ce qu'on tape ; de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent, prerempli), chacune sa cle, obligatoire et manque (obligatoire et vide : l'étoile se pose à côté d'elle), ou une case qu'il coche (cle cases, son code, amplitude, ou celles d'un frais de déplacement : restaurant, paris, loge, midi_offert, soir_offert, justificatif ; le jour s'écrit {jour, cases: [code]} ; valeur, oui quand le jour l'écrit ; prerempli et obligatoire, le jour dont les heures sur toutes les lignes d'heures passent forcément l'amplitude, pause comprise) ; retirer : la croix qui retire ce jour de la ligne), posees (ce que le moteur pose sous elle, chacune dit et montant, sous la première ligne qui porte son taux : la majoration des heures des journées de plus de 10 heures d'amplitude, celle des heures supplémentaires de la semaine par palier, et la majoration d'amplitude qui s'en déduit), d_une_fiche : les cases d'une autre fiche que la carte montre et saisit, chacune enregistrée dans sa fiche (la première représentation prévue du spectacle, quand la carte n'a que des répétitions et qu'aucun engagement ne l'a joué avant elle) : la case comme dans sa fiche (case), sa place sur la carte, et enregistrer (la route de sa fiche et sa charge, la case dans ses changements), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois) et la paie découpée en périodes, lus sous ses lignes ; contrat.rupture : sa fin (celle que le moteur prend, la même que prerempli.fin quand la carte ne la dit pas), la porte qui l'ouvre et si elle se signale, ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : par_defaut, la rubrique d'une ligne neuve, et rubriques, la liste où se choisit la rubrique d'une ligne, d'après sa nature et le statut de son métier : chacune son code et son libellé, au-dessus de la barre rien que celles qui sont citées pour le salarié (par la convention : celles qu'elle prévoit pour son métier, puis pour sa catégorie, puis pour tout le personnel ; ou, sur une carte au mois, par la loi), la rubrique d'une ligne neuve en tête quand elle en est ; puis toutes les autres qui se saisissent, celles que les paies de la compagnie emploient d'abord, de la plus employée à la moins employée, puis les autres, chaque groupe par ordre alphabétique, et trait_avant sur la première des autres (la barre ; aucune quand rien n'est cité) ; cases : celles qu'une ligne de frais appelle, avec leur aide et ce qui la chiffre (chiffre) ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, son aide, sa reference quand elle en a une : les textes qui la fondent, cités, dits sous l'aide, et lire, ses passages à lire), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; se_visent : net_a_payer, brut, cout_employeur, chacun la cible sous laquelle il se vise par ajuster sans ligne, ou null), les trois nombres de chaque carte, le mois, ses deux nombres (total_net, total_cout) et ce qu'ils disent (total_net_dit, total_cout_dit), et gestes (sous eux, dès qu'un engagement du mois est validé : « Préparer les virements », l'état des virements du mois en PDF par exporter)",
+        rend: "paies (une par engagement, ses bornes debut et fin, ou ce qui lui manque : a_completer, avec les cases et les aides_de_ligne qu'elle a déjà ; brouillon, pour une carte validée qu'on modifie : son brouillon, comme enregistrer-saisie le rend, calculé à sa place avec les autres cartes telles qu'elles sont validées, qui la comptent validée ; carte : les cases que sa carte ouvre, chacune sa place (base, avance, imprevu : la fin du contrat, rendue : montrée, pas saisie), ajouter_une_ligne (le libellé du geste qui ajoute une ligne, seulement quand elle nomme son salarié), ce qu'offrent ses cases à choix qui dépendent de lui (motif_rupture, modele_contrat), ce que le moteur prend pour une case vide (prerempli, dont le métier que la paie applique, fin : celle d'un contrat aux cachets dont la fin se dit dans sa rupture, que le moteur écrit avec son motif, precarite_due : oui, l'indemnité de fin de contrat due quand sa case est ouverte et que la carte ne dit pas non, et lignes : ce qu'une ligne neuve prend), si le bloc de la fin s'ouvre de lui-même (fin_ouverte : une de ses cases est dite, sauf la fin d'un contrat aux cachets ; sinon il s'ouvre par « Imprévu… »), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), avis (ce qu'elle dit sous elle : un abonnement de transport pris en charge à moins de la moitié), a_remplir (ses clés obligatoires vides, sur la ligne ou au pied de son détail : l'étoile se pose à côté de chacune), et par_jour pour une ligne qui a des jours du mois : son détail (titre, obligatoire tant qu'une case obligatoire y est vide, d'un jour ou de son pied ; replié, il s'ouvre à la main ; rendu sans jour quand la ligne a des cases à son pied ; pied : les cases de la ligne à son pied, chacune sa cle, sa place (tete_du_detail_visible, en tête du détail, avant les jours, son nom devant : les heures d'une semaine, d'un mois ou d'une ligne sans jour du mois, « Heures par semaine » ; pied_du_detail_visible, son nom devant : le pays d'une journée à l'étranger ; pied_du_detail, repliée sous son nom : le territoire et le palier d'un frais), son libelle, sa forme et son survol ; rendu même quand le reste de la ligne ne se rend pas, avec la quantité et les heures de ses jours quand elle les dit jour par jour) ; tetes : les titres de ses colonnes, autant que la ligne en demande, chacun son titre, survol (ses lecteurs : « Écrit au contrat »), aide (ce qu'elle demande, sa référence, les textes à lire), chiffre (la route qui chiffre l'aide quand on l'ouvre, appelée avec la ligne : la-facture pour le justificatif) et groupe (le titre commun de colonnes voisines, au-dessus d'elles : « Directement par la compagnie ») ; jours : une rangée par jour, dates, et cases, une par colonne : sa quantite, ses heures par unité (heures, d'une ligne qui les dit : la ligne prend celles qu'ils font), son detail, son lieu (texte_propose : la route propositions dit les lieux déjà écrits qui ressemblent à ce qu'on tape ; de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent, prerempli), chacune sa cle, obligatoire et manque (obligatoire et vide : l'étoile se pose à côté d'elle), ou une case qu'il coche (cle cases, son code, amplitude, ou celles d'un frais de déplacement : restaurant, paris, loge, midi_offert, soir_offert, justificatif ; le jour s'écrit {jour, cases: [code]} ; valeur, oui quand le jour l'écrit ; prerempli et obligatoire, le jour dont les heures sur toutes les lignes d'heures passent forcément l'amplitude, pause comprise) ; retirer : la croix qui retire ce jour de la ligne), posees (ce que le moteur pose sous elle, chacune dit et montant, sous la première ligne qui porte son taux : la majoration des heures des journées de plus de 10 heures d'amplitude, celle des heures supplémentaires de la semaine par palier, et la majoration d'amplitude qui s'en déduit), d_une_fiche : les cases d'une autre fiche que la carte montre et saisit, chacune enregistrée dans sa fiche (la première représentation prévue du spectacle, quand la carte n'a que des répétitions et qu'aucun engagement ne l'a joué avant elle) : la case comme dans sa fiche (case), sa place sur la carte, et enregistrer (la route de sa fiche et sa charge, la case dans ses changements), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois) et la paie découpée en périodes, lus sous ses lignes ; contrat.rupture : sa fin (celle que le moteur prend, la même que prerempli.fin quand la carte ne la dit pas), la porte qui l'ouvre et si elle se signale, ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : par_defaut, la rubrique d'une ligne neuve, et rubriques, la liste où se choisit la rubrique d'une ligne, d'après sa nature et le statut de son métier : chacune son code et son libellé, au-dessus de la barre rien que celles qui sont citées pour le salarié (par la convention : celles qu'elle prévoit pour son métier, puis pour sa catégorie, puis pour tout le personnel ; ou, sur une carte au mois, par la loi), la rubrique d'une ligne neuve en tête quand elle en est ; puis toutes les autres qui se saisissent, celles que les paies de la compagnie emploient d'abord, de la plus employée à la moins employée, puis les autres, chaque groupe par ordre alphabétique, et trait_avant sur la première des autres (la barre ; aucune quand rien n'est cité) ; cases : celles qu'une ligne de frais appelle, avec leur aide et ce qui la chiffre (chiffre) ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, son aide, sa reference quand elle en a une : les textes qui la fondent, cités, dits sous l'aide, et lire, ses passages à lire), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; se_visent : net_a_payer, brut, cout_employeur, chacun la cible sous laquelle il se vise par ajuster sans ligne, ou null), les trois nombres de chaque carte, le mois, ses deux nombres (total_net, total_cout) et ce qu'ils disent (total_net_dit, total_cout_dit), et gestes (sous eux, dès qu'un engagement du mois est validé : « Préparer les virements », l'état des virements du mois en PDF par exporter)",
         refus: &[SAISIE_INCOMPLETE, MANQUE, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -678,18 +678,20 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     // le montrent.
     // Ce qui ne se pre-remplit pas ne ferme pas le mois : la phrase de la route le dit (`ne_se_preremplit`).
     let mut ne_se_preremplit = Vec::new();
-    // Une carte validee qu'on modifie se montre par son brouillon, a sa place (`avec_les_brouillons`).
-    let saisie = match stock.vue_du_mois(mois)? {
-        Some(vue) => avec_les_brouillons(ctx, &stock, mois, vue)?.0,
+    let (ecrite, au_dossier) = match stock.vue_du_mois(mois)? {
+        Some(vue) => (vue, true),
         None => match engagement::stock::squelette(ctx, mois) {
-            Ok(vue) => vue,
+            Ok(vue) => (vue, false),
             Err(e) => {
                 ne_se_preremplit.push(e.phrase);
-                VueDuMois::vide(mois)
+                (VueDuMois::vide(mois), false)
             }
         },
     };
-    let lignes_neuves = lignes_ou_vide(&lignes_preremplies(ctx, &saisie), &mut ne_se_preremplit);
+    // Une carte neuve prend ses lignes du mois tel qu'il est valide : un brouillon ne propose rien aux autres.
+    let lignes_neuves = lignes_ou_vide(&lignes_preremplies(ctx, &ecrite), &mut ne_se_preremplit);
+    // Une carte validee qu'on modifie se montre par son brouillon, a sa place (`avec_les_brouillons`).
+    let saisie = if au_dossier { avec_les_brouillons(ctx, &stock, mois, ecrite)?.0 } else { ecrite };
     // LES ENGAGEMENTS IMPORTES QUI TOUCHENT LE MOIS, en cartes fermees : ils se lisent, rien ne les calcule
     // (`import::mois`). Un mois qui en porte ne recoit pas d'engagement neuf : `ferme_aux_neufs` est la phrase qui le
     // dit (`null` : le mois en recoit).
@@ -2114,6 +2116,10 @@ fn avec_le_brouillon_de(ctx: &Contexte, stock: &engagement::stock::Stock, mois: 
     }
     let mut appliquees: Vec<Option<CarteModifiee>> = (0..ids.len()).map(|_| None).collect();
     for (((o, ecrit), appliquee), id) in objets.iter().zip(v.engagements.iter_mut()).zip(appliquees.iter_mut()).zip(&ids) {
+        // Le mois d'une seule carte ne lit pas le brouillon des autres.
+        if matches!(lesquels, Brouillons::DeLaCarte(seule) if seule != id) {
+            continue;
+        }
         let Some(m) = o.brut.brouillon.as_ref().filter(|m| m.mois == mois && o.est_valide()) else { continue };
         let b = Brouillon::de_la_carte(&m.carte, &qui_de_la_carte(ctx, ecrit)).map_err(|e| e.reclasser(Classe::Refuse))?;
         let saisie = engagement::stock::en_forme(&b.en_carte()).map_err(|e| e.reclasser(Classe::Refuse))?;
@@ -4675,13 +4681,16 @@ impl Chiffres {
 enum Rendues<'a> {
     Toutes,
     Seule(&'a Identite),
+    /// Une carte validee qu'on modifie, calculee a part dans le mois tel qu'elle le voit (`apercu`) : seule elle se
+    /// rend ; rien ne vient de s'ecrire, chaque affiche se juge.
+    APart(&'a Identite),
 }
 
 impl Rendues<'_> {
     fn rend(self, id: &Identite) -> bool {
         match self {
             Rendues::Toutes => true,
-            Rendues::Seule(seule) => seule == id,
+            Rendues::Seule(seule) | Rendues::APart(seule) => seule == id,
         }
     }
 
@@ -4689,7 +4698,7 @@ impl Rendues<'_> {
     /// (`engagement::affiches::poser`) ; `None` quand toutes se rendent, ou qu'elle n'est pas a l'ecran : chacune se juge.
     fn ecrite(self, ids: &[Identite]) -> Option<usize> {
         match self {
-            Rendues::Toutes => None,
+            Rendues::Toutes | Rendues::APart(_) => None,
             Rendues::Seule(seule) => ids.iter().position(|x| x == seule),
         }
     }
@@ -4805,8 +4814,8 @@ struct Calcul {
     /// Au rang de chaque carte, ses trois nombres ; vide pour une carte a completer.
     blocs: Vec<Option<Trois>>,
     par_salarie: Vec<ParSalarie>,
-    /// Les salaries archives que le mois emploie (`archives_employees`), en tete de ses avertissements.
-    archivees: Vec<AvisVu>,
+    /// Au rang de chaque carte, ce qu'elle emploie d'archive (`archives_employees`), en tete des avertissements du mois.
+    archivees: Vec<Vec<AvisVu>>,
     avertissements: Vec<AvisVu>,
     informations: Vec<AvisVu>,
 }
@@ -4869,7 +4878,7 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercu, r
         };
         let mut d_elle = data.clone();
         *d_elle.engagements.get_mut(i).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une carte modifiée n'est pas dans le mois."))? = m.montree;
-        r.remplacer(i, apercu_des_paies(ctx, compagnie, &d_elle, &identites, Rendues::Seule(id))?, rendues.rend(id))?;
+        r.remplacer(i, apercu_des_paies(ctx, compagnie, &d_elle, &identites, Rendues::APart(id))?, rendues.rend(id))?;
         appliquees.push(Some(m.brouillon));
     }
     // Chaque carte du mois compte, rendue ou non : la phrase du mois les nomme toutes.
@@ -5036,17 +5045,20 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
     let regles = ctx.lu.regles()?;
     let mut calculees = std::mem::take(&mut r.paies).into_iter();
     let mut calcules = std::mem::take(&mut r.chiffres).into_iter();
+    let mut archivees = std::mem::take(&mut r.archivees).into_iter();
     let mois = data.mois;
     for ((rang, e), (m, id)) in RangDansLeMois::de_chacun(tous).zip(manques.iter().zip(ids)) {
         match m {
             None => {
                 r.paies.extend(calculees.next());
                 r.chiffres.push(calcules.next().flatten());
+                r.archivees.push(archivees.next().ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une paie de l'aperçu n'a pas son rang."))?);
             }
             Some(m) => {
                 // Une carte a completer n'a pas de total.
                 r.a_completer += 1;
                 r.chiffres.push(None);
+                r.archivees.push(Vec::new());
                 if !rendues.rend(id) {
                     r.paies.push(None);
                     continue;
@@ -5161,7 +5173,7 @@ fn apercu_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         chiffres: chiffres.into_iter().map(Some).collect(),
         blocs: Vec::new(),
         par_salarie: Vec::new(),
-        archivees: archives_employees(&paies)?.into_iter().map(AvisVu::phrase).collect(),
+        archivees: paies.iter().map(|p| Ok(archives_employees(std::slice::from_ref(p))?.into_iter().map(AvisVu::phrase).collect())).collect::<R<Vec<_>>>()?,
         avertissements: Vec::new(),
         informations: Vec::new(),
     };
@@ -5198,7 +5210,7 @@ impl Calcul {
                 }
             })
             .collect();
-        self.avertissements = self.archivees.clone();
+        self.avertissements = self.archivees.iter().flatten().cloned().collect();
         self.informations = Vec::new();
         for p in self.paies.iter().flatten() {
             if let PaieVue::Calculee(v) = p {
@@ -5215,6 +5227,7 @@ impl Calcul {
         let defaut = || erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une carte modifiée n'a pas son rang dans l'aperçu.");
         let chiffres = std::mem::take(d_elle.chiffres.get_mut(i).ok_or_else(defaut)?);
         let paie = std::mem::take(d_elle.paies.get_mut(i).ok_or_else(defaut)?);
+        *self.archivees.get_mut(i).ok_or_else(defaut)? = std::mem::take(d_elle.archivees.get_mut(i).ok_or_else(defaut)?);
         let avant = self.chiffres.get_mut(i).ok_or_else(defaut)?;
         // Une carte a completer n'a pas de chiffres (`apercu_des_paies`).
         let attendait = avant.is_none();
