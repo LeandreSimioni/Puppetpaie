@@ -22,7 +22,7 @@ const GESTES: CheminRelatif = CheminRelatif::du_moteur("journal/gestes.jsonl");
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[Fiche {
     route: Route::JournalDesGestes,
-    geste: "Lire ce qui a été fait dans la compagnie depuis un jour : chaque geste enregistré, fait ou refusé, avec sa phrase.",
+    geste: "Lire ce qui a été fait dans la compagnie depuis un jour, et par qui.",
     charge: &ChargeJournal::CHARGE,
     exemple: r#"{"depuis":"2026-12-01"}"#,
     rend: "gestes (chacun : quand, route, geste, par : dans la fenêtre ou par l'agent, fait, phrase), du plus ancien au plus récent ; illisibles (les lignes qui ne se lisent pas)",
@@ -93,7 +93,8 @@ pub fn par_la_ligne_de_commande<T>(f: impl FnOnce() -> T) -> T {
 /// le dit au développeur.
 pub(crate) fn noter(racine: &Path, route: Route, issue: Result<String, String>) {
     let ecrit = crate::catalogue::FICHES.iter().any(|l| crate::catalogue::dans(l, route).is_some_and(|f| matches!(f.acte, Acte::Ecrit | Acte::Engage)));
-    if !ecrit {
+    // Une compagnie que le geste vient de supprimer n'a plus de journal : on ne la recrée pas pour lui.
+    if !ecrit || !racine.is_dir() {
         return;
     }
     let (fait, phrase) = match issue {
