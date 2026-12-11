@@ -2055,6 +2055,9 @@
         }
       }
     },
+    "journal/gestes.jsonl": {
+      "empreinte": "2320098647cf5a2006eb8a55c35480585ebdc9c8b176c1a778a99d3a3c295022"
+    },
     "paies/2026-11.json": {
       "mois": "2026-11",
       "paies": [
