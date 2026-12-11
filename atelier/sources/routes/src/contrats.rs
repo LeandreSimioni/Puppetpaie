@@ -608,8 +608,9 @@ fn papier_dit(avenant: Option<NumeroDAvenant>) -> String {
     }
 }
 
-/// LA QUESTION du papier imprime le `le` (le contrat, ou l'avenant `avenant`) du contrat `vise` de `nom`, qui se refait.
-fn question_du_papier(nom: &str, avenant: Option<NumeroDAvenant>, le: Jour, vise: ContratVise) -> QuestionDuPapier {
+/// LA QUESTION du papier imprime le `le` (le contrat, ou l'avenant `avenant`) du contrat `vise` de `nom`, qui se refait ;
+/// `base` : le dernier papier signe (`EtatDesPapiers::signe`), dont l'avenant refait repart (aucun : le contrat).
+fn question_du_papier(nom: &str, avenant: Option<NumeroDAvenant>, le: Jour, vise: ContratVise, base: Option<NumeroDAvenant>) -> QuestionDuPapier {
     let ce = papier_dit(avenant);
     // Signe, le changement part en avenant : le suivant de l'avenant imprime, ou le premier.
     let suivant = match avenant {
@@ -617,7 +618,10 @@ fn question_du_papier(nom: &str, avenant: Option<NumeroDAvenant>, le: Jour, vise
         None => NumeroDAvenant::premier(),
     };
     let refaire = match avenant {
-        Some(_) => format!("Non : refaire {}, à partir du contrat", ce),
+        Some(_) => format!("Non : refaire {}, à partir {}", ce, match base {
+            Some(n) => format!("de l'{}", avenant_dit(Some(n))),
+            None => "du contrat".to_string(),
+        }),
         None => "Non : refaire le contrat".to_string(),
     };
     QuestionDuPapier {
@@ -1625,7 +1629,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         // (`ecarter`).
         let a_demander = attend.as_ref().filter(|_| etat.a_demander && a_envoyer).map(|a| (a.avenant, a.le.jour()));
         let suivant = papier.map(|e| e.avenant_suivant);
-        let question = a_demander.map(|(avenant, le)| question_du_papier(&nom, avenant, le, vise.clone()));
+        let question = a_demander.map(|(avenant, le)| question_du_papier(&nom, avenant, le, vise.clone(), papier.and_then(|e| e.signe.as_ref()).and_then(|s| s.avenant)));
         // SA PASTILLE : ou en est le papier, dans les mots de la compagnie ; le pourquoi est dans la frise.
         let destinataire = p.salarie.email.dite().cloned();
         let sans_courriel = boite_liee && a_envoyer && destinataire.is_none();
@@ -1754,7 +1758,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         gestes.push(GesteDuBas::Recus(GesteDesRecus::avec_cases(Route::ContratRecu, retires, NOTER_NON_SIGNE, vec![crate::declaration::cle!(ChargeRecu, retires)], coches.clone(), crate::SansCharge {})));
     }
     if a_faire_partir {
-        let g = GesteDesContrats::avec_cases(Route::ContratsImprimer, charge_des_contrats.clone(), IMPRIMER, cases_des_contrats(false), coches.clone(), crate::SansCharge {});
+        let g = GesteDesContrats::avec_cases(Route::ContratsImprimer, ChargeSignature { renvois: None, ..charge_des_contrats.clone() }, IMPRIMER, cases_des_contrats(false), coches.clone(), crate::SansCharge {});
         gestes.push(GesteDuBas::Contrats(if envoyer { g } else { g.principal() }));
     }
     if envoyer {
