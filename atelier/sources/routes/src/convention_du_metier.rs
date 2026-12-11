@@ -420,8 +420,8 @@ pub(crate) fn de_la_carte(
 }
 
 /// CE QUE LE SALARIE `salarie` COMPTE DANS LE MOIS `mois` POUR LA CARTE `carte` (`engagement::minima::compte_du_salarie`),
-/// sur le mois tel que l'apercu le calcule (`crate::mois::mois_designe`) : ses cartes validees, et la carte elle-meme,
-/// telle qu'elle est ecrite (ou telle que son brouillon la change, validee). Une carte neuve n'a rien d'ecrit ; une carte ecrite que le mois ne montre pas se refuse, comme a l'apercu.
+/// sur le mois tel que la carte le voit (`crate::mois::mois_vu_par`) : ses cartes validees, telles qu'elles sont validees,
+/// et la carte elle-meme, telle qu'elle est ecrite, ou par son brouillon. Une carte neuve n'a rien d'ecrit ; une carte ecrite que le mois ne montre pas se refuse, comme a l'apercu.
 /// Avec lui, la nature et le contrat de la carte (`engagement::minima::CarteDuCompte::nature_et_contrat`), que lit son
 /// salarie tel qu'un minimum le lit (`CeQueFixeAuMetier::salarie`), ou ce qui empeche de les lire (une fin avant le
 /// debut) : le compte reste, seul le salarie du minimum manque.
