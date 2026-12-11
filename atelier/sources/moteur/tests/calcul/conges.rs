@@ -39,7 +39,7 @@ fn le_solde_d_un_cdd_au_mois_valide_avant_son_mois() {
     let cdd = json!({"salarie": "CRAIG", "nature": "cdd", "debut": "2026-03-01", "fin": "2026-03-31", "salaire_mensuel": 4500,
         "quotite_contrat": nombre("151.67"), "metier": "CAT-DIRECTEUR-ADMINISTRATIF-FINANCIER", "motif_recours": "02"});
     reussi(&valider(&c, "2026-03", None, &cdd, "2026-01-20"));
-    let ap = route(&c, "apercu", json!({"mois": "2026-03", "modifications": []}), "2026-01-20");
+    let ap = route(&c, "apercu", json!({"mois": "2026-03"}), "2026-01-20");
     let craig = reussi(&ap)["paies"].as_array().unwrap().iter().find(|p| p.to_string().contains("CRAIG")).cloned().expect("la paie de mars de CRAIG");
     assert!(craig["remuneration"].as_array().unwrap().iter().any(|l| l["rubrique"] == "indemnite_compensatrice_conges"), "son indemnite compensatrice : {}", craig);
 }

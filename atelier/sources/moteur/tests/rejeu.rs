@@ -393,7 +393,7 @@ fn la_demande_de_taux_d_une_embauche_part_et_sa_reponse_vaut_pour_la_paie_versee
     let mut fiches = outils::lire(&racine, "config/salaries.json");
     fiches["FULLER"]["taux_pas"] = json!([{"valeur": null}, {"depuis": "2026-11-17", "valeur": {"taux": "4.30", "type": "01", "identifiant": "190151266", "mis_a_disposition": "20261117100000"}}]);
     outils::ecrire(&racine, "config/salaries.json", &fiches);
-    outils::reussi(&outils::route(&racine, "apercu", json!({"mois": "2026-11", "modifications": []}), "2026-11-17"));
+    outils::reussi(&outils::route(&racine, "apercu", json!({"mois": "2026-11"}), "2026-11-17"));
     assert_eq!(type_ecrit("FULLER"), json!("13"), "la paie validee ne change pas sans geste");
 
     for j in [le_jour("2026-11-20"), le_jour("2026-12-16")] {

@@ -677,8 +677,9 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     // le montrent.
     // Ce qui ne se pre-remplit pas ne ferme pas le mois : la phrase de la route le dit (`ne_se_preremplit`).
     let mut ne_se_preremplit = Vec::new();
+    // Une carte validee qu'on modifie se montre par son brouillon, a sa place (`avec_les_brouillons`).
     let saisie = match stock.vue_du_mois(mois)? {
-        Some(vue) => vue,
+        Some(vue) => avec_les_brouillons(ctx, &stock, mois, vue)?.0,
         None => match engagement::stock::squelette(ctx, mois) {
             Ok(vue) => vue,
             Err(e) => {
@@ -757,10 +758,11 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let (mut saisie, mut a_completer, identites) = par_date(ctx, saisie, a_completer, identites);
     let mut ouvertes = saisie.engagements.iter().map(CasesDeLaSaisie::de).collect::<R<Vec<_>>>()?;
     let mut se_revalide_en_partant = saisie.engagements.iter().map(|c| c.nature.map(|n| n.proprietes()).transpose().map(|n| n.is_some_and(|n| n.mensuelle()))).collect::<R<Vec<_>>>()?;
-    for v in versements {
-        ouvertes.push(CasesDeLaSaisie::du_versement(&v.carte));
+    for v in &versements {
+        let (carte, _) = carte_montree_du_versement(ctx, mois, v)?;
+        ouvertes.push(CasesDeLaSaisie::du_versement(&carte));
         se_revalide_en_partant.push(false);
-        saisie.engagements.push(v.carte);
+        saisie.engagements.push(carte);
         a_completer.push(None);
     }
     Ok(SaisieDuMois {
@@ -1412,6 +1414,18 @@ enum PorteurValide {
     Versement(engagement::etats::CarteDeVersement),
 }
 
+/// LA CARTE QUE L'ECRAN DE `mois` MONTRE POUR LE VERSEMENT `v` : valide et modifie, son brouillon de ce mois, a sa place
+/// (rendu aussi), avec la validation de la carte ecrite ; sinon sa carte ecrite.
+fn carte_montree_du_versement(ctx: &Contexte, mois: Mois, v: &engagement::etats::CarteDeVersement) -> R<(SaisieCarte, Option<Brouillon>)> {
+    Ok(match v.versement.brouillon.as_ref().filter(|m| m.mois == mois && v.versement.valide.is_some()) {
+        Some(m) => {
+            let b = Brouillon::de_la_carte(&m.carte, &qui_de_la_carte(ctx, &v.carte)).map_err(|e| e.reclasser(Classe::Refuse))?;
+            (SaisieCarte { valide: v.carte.valide.clone(), ..b.en_carte() }, Some(b))
+        }
+        None => (v.carte.clone(), None),
+    })
+}
+
 /// LA CARTE VALIDEE `id` DE L'ECRAN DE `mois` ; `None` : une carte en saisie, qui s'ecrit telle qu'elle est. Refus : l'ecran
 /// ne montre pas cette carte.
 pub(crate) fn carte_validee(ctx: &Contexte, mois: Mois, id: &Identite) -> R<Option<CarteValidee>> {
@@ -1515,6 +1529,7 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         PorteurValide::Versement(_) => crate::engagement::GestesDeLaCarte::du_versement(mois, id, true, modifiee),
     };
     let (apercu, a_completer) = le_mois_de_la_carte(ctx, compagnie, mois, id);
+    let a = change.then(|| socle::temps::secondes().a_la_seconde());
     Ok(CarteEcrite {
         gestes: Some(gestes),
         phrase: match a_venir {
@@ -1527,8 +1542,8 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         brouillon: b,
         a_completer,
         apercu,
-        enregistre_dit: crate::enveloppe::enregistre_dit(None),
-        enregistre_a: None,
+        enregistre_dit: crate::enveloppe::enregistre_dit(a),
+        enregistre_a: a,
     })
 }
 
@@ -2059,13 +2074,20 @@ pub(crate) fn refus_du_calcul_de(ctx: &Contexte, compagnie: &VariablesDeLaCompag
 /// sa place, en saisie, pour etre montre. Rend ce mois, l'identite de chacun de ses engagements, dans son ordre, et, au
 /// meme rang, le brouillon de chaque carte validee modifiee (`None` : pas modifiee). Rien ne s'ecrit.
 pub(crate) fn mois_designe(ctx: &Contexte, mois: Mois) -> R<(VueDuMois, Vec<Identite>, Vec<Option<Brouillon>>)> {
-    let texte = mois.libelle(Graphie::Accentuee);
     // Un mois qu'aucun engagement ne touche encore se calcule vide.
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let mut v = match stock.vue_du_mois(mois)? {
+    let v = match stock.vue_du_mois(mois)? {
         Some(v) => v,
         None => VueDuMois::vide(mois),
     };
+    avec_les_brouillons(ctx, &stock, mois, v)
+}
+
+/// LE MOIS `v` TEL QUE L'ECRAN LE MONTRE : chaque engagement valide qui a un brouillon de ce mois par-dessus lui
+/// (`engagement::stock::CarteEnBrouillon`) se montre et se calcule par lui, a sa place ; les autres, tels qu'ils sont
+/// ecrits. Rend aussi les identites, et le brouillon de chacun qui en a un.
+fn avec_les_brouillons(ctx: &Contexte, stock: &engagement::stock::Stock, mois: Mois, mut v: VueDuMois) -> R<(VueDuMois, Vec<Identite>, Vec<Option<Brouillon>>)> {
+    let texte = mois.libelle(Graphie::Accentuee);
     let objets = stock.du_mois(mois)?;
     let ids = engagement::stock::identites(&objets);
     if ids.len() != v.engagements.len() {
@@ -4777,13 +4799,7 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeApercu, r
     }
     let dans_les_paies = engagement::proposees::RubriquesDesPaies::lire(&ctx.racine)?;
     for (v, id) in versements.iter().zip(ids_versements) {
-        let (carte, brouillon) = match v.versement.brouillon.as_ref().filter(|m| m.mois == c.mois && v.versement.valide.is_some()) {
-            Some(m) => {
-                let b = Brouillon::de_la_carte(&m.carte, &qui_de_la_carte(ctx, &v.carte)).map_err(|e| e.reclasser(Classe::Refuse))?;
-                (SaisieCarte { valide: v.carte.valide.clone(), ..b.en_carte() }, Some(b))
-            }
-            None => (v.carte.clone(), None),
-        };
+        let (carte, brouillon) = carte_montree_du_versement(ctx, c.mois, v)?;
         let paie = vue_du_versement(ctx, compagnie, c.mois, v, &carte, &dans_les_paies)?;
         let bloc = compter_le_versement(ctx, &mut r, &paie);
         if rendues.rend(&id) {

@@ -4,10 +4,10 @@
 //! qui n'appartient pas a une nature n'existe pas dans sa variante. Le motif de recours d'un CDD est une enum, et seul
 //! un motif de remplacement porte la personne remplacee (L. 1242-12, 1°).
 //!
-//! LE BROUILLON (`Brouillon`) est ce que la page enregistre tant que l'engagement n'est pas valide : une variante par
-//! nature aussi, chacune de ses cases un `Option` ecrit `null` tant qu'elle n'est pas remplie. Il change par une liste de
-//! changements de case, tout ou rien (`Changements`, routes `enregistrer-saisie` et `modifier-engagement`, et l'apercu
-//! d'une modification pas encore ecrite), et s'ecrit entier. La carte qu'il ecrit (`saisie::Carte`) se lit en
+//! LE BROUILLON (`Brouillon`) est ce que la page enregistre tant que l'engagement n'est pas valide, ou par-dessus un
+//! engagement valide qu'on modifie (`crate::stock::CarteEnBrouillon`) : une variante par nature aussi, chacune de ses
+//! cases un `Option` ecrit `null` tant qu'elle n'est pas remplie. Il change par une liste de changements de case, tout ou
+//! rien (`Changements`, route `enregistrer-saisie`), et s'ecrit entier. La carte qu'il ecrit (`saisie::Carte`) se lit en
 //! carte valide (`CarteValide::depuis`) : il lui manque une case obligatoire, ou elle porte une case que sa nature n'a
 //! pas, le refus nomme chacune et rien ne s'ecrit. Seule une carte valide entre dans les calculs (`crate::engagements`).
 //!
@@ -1320,7 +1320,7 @@ changements! {
     PrecaritePourquoi(String) = "precarite_pourquoi" => precarite_pourquoi,
 }
 
-/// LES CHANGEMENTS D'UN APPEL (`changements` des routes `enregistrer-saisie` et `modifier-engagement`), appliques dans
+/// LES CHANGEMENTS D'UN APPEL (`changements` de la route `enregistrer-saisie`), appliques dans
 /// l'ordre, tout ou rien. La page en envoie ce qui a change depuis sa derniere ecriture (une case, le plus souvent) ; un
 /// appelant en ligne de commande, toutes les cases d'une carte d'un coup. Aucun : la carte s'enregistre telle qu'elle est
 /// (Leandre, 16/11 : « on peut appuyer sur enregistrer comme on veut »).

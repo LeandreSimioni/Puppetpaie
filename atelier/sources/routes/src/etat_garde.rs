@@ -417,8 +417,7 @@ fn lire_le_mois(o: &Options, ctx: &Contexte, mois: Mois) -> R<EtatDuMois> {
     let charge = charge_du_mois(mois)?;
     let mut lectures: Vec<(Route, String)> = LECTURES.iter().map(|r| (*r, lecture(o, *r, &charge))).collect();
     // L'APERCU : ce que la page demande des qu'un mois s'affiche (`calculerApercu`), sur la saisie qu'elle vient de lire
-    // sans modification en cours (le mois enregistre : la page envoie `modifications: []`, l'ecran n'en dit aucune, c'est
-    // la meme charge), quand le mois a une saisie ; la page ne le redemande que quand on modifie la saisie.
+    // (la meme charge : le mois), quand le mois a une saisie ; la page ne le redemande que quand on modifie la saisie.
     if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(mois)? || !engagement::paies::versements_du_mois(&ctx.racine, mois)?.is_empty() {
         lectures.push((Route::Apercu, lecture(o, Route::Apercu, &charge)));
     }

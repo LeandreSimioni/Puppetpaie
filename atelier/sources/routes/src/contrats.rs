@@ -56,7 +56,7 @@ const NON_SIGNES: Legende = dit("Papiers non signés", "les contrats dont le pap
 /// Un contrat ecrit refuse de se faire quand une case qu'il appelle est vide : elle se dit dans la saisie de l'engagement.
 const CONTRAT_ECRIT: Refus = Refus {
     classe: Classe::Refuse,
-    corriger: "ce que la phrase dit ; une case du contrat écrit vide (`contrat.ecrits` de la route apercu) se remplit dans la saisie de l'engagement, par modifier-engagement ; rien n'est écrit",
+    corriger: "ce que la phrase dit ; une case du contrat écrit vide (`contrat.ecrits` de la route apercu) se remplit sur la carte de l'engagement (enregistrer-saisie), puis modifier-engagement ; rien n'est écrit",
 };
 
 /// Ou ces routes se voient a l'ecran (une place par module).

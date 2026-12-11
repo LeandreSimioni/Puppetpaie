@@ -48,7 +48,7 @@ function brancherLesGestesDuMois(cible, a) {
 }
 
 /** L'APERÇU DU MOIS (`apercu`), et la paie de chaque carte (`poserLesPaies`). `lu` : l'aperçu tel que la lecture du
- *  mois le porte (la saisie enregistrée, sans modification en cours) ; sans lui, on le demande au moteur. Rend le refus
+ *  mois le porte, ou la réponse d'une écriture ; sans lui, on le demande au moteur. Rend le refus
  *  du moteur (l'erreur qui le porte, `refusDe`), s'il refuse (il se lit aussi à la place de l'aperçu). `seule` : `lu`
  *  est la réponse d'une écriture (`enregistrer-saisie`), qui ne rend que la carte écrite avec les chiffres du mois. */
 async function calculerApercu(lu, seule = false) {
@@ -57,10 +57,8 @@ async function calculerApercu(lu, seule = false) {
   if (!mois) return;
   cible.classList.add("attente");
   try {
-    const modifications = modificationsAuMoteur();
-    const rendueSeule = seule && lu && !modifications.length;
-    const a = lu && !modifications.length ? lireReponse(lu)
-      : await aSonTour(() => api("apercu", { mois, modifications }));
+    const rendueSeule = seule && !!lu;
+    const a = lu ? lireReponse(lu) : await aSonTour(() => api("apercu", { mois }));
     if (MOIS_AFFICHE !== mois) return;
     // Un mois sans engagement d'ici : ce que la route `saisie` en dit (`vide_dit`).
     cible.innerHTML = a.paies.length ? vueApercu(a) : `<p class="discret">${echapper(VIDE_DIT)}</p>`;

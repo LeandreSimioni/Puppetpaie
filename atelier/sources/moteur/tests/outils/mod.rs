@@ -226,7 +226,8 @@ pub fn saisir(racine: &Path, mois: &str, engagement: Option<&Value>, saisie: &Va
 }
 
 /// « MODIFIER L'ENGAGEMENT » `engagement` (son identite) de `mois` : chaque case que `cases` dit, posee (`null` la vide),
-/// d'un appel (`modifier-engagement`), avec `confirme` et `jour`. Ce que la vue d'un mois deduit, ou dit de l'engagement
+/// dans son brouillon (`enregistrer-saisie`), puis le brouillon ecrit (`modifier-engagement`), avec `confirme` et `jour` ;
+/// rend le premier refus, ou la reponse de `modifier-engagement`. Ce que la vue d'un mois deduit, ou dit de l'engagement
 /// ecrit, n'est pas une case : `cases` peut etre une carte de la vue, renvoyee ; elle ecrit chacune de ses cases, nulle
 /// quand elle ne dit rien (celles d'une autre nature comprises), et une case nulle ne se change pas.
 pub fn modifier(racine: &Path, mois: &str, engagement: &Value, cases: &Value, confirme: bool, jour: Option<u32>, date: &str) -> Value {
@@ -238,7 +239,11 @@ pub fn modifier(racine: &Path, mois: &str, engagement: &Value, cases: &Value, co
         .filter(|(k, v)| !pas_une_case.contains(&k.as_str()) && !v.is_null())
         .map(|(k, v)| json!({"case": k, "valeur": a_la_porte(k, v)}))
         .collect();
-    route(racine, "modifier-engagement", json!({"mois": mois, "engagement": engagement, "changements": changements, "confirme": confirme, "jour": jour}), date)
+    let r = route(racine, "enregistrer-saisie", json!({"mois": mois, "carte": {"ecrite": engagement}, "changements": changements}), date);
+    if r["ok"] != json!(true) {
+        return r;
+    }
+    route(racine, "modifier-engagement", json!({"mois": mois, "engagement": engagement, "confirme": confirme, "jour": jour}), date)
 }
 
 /// LA CARTE `saisie` ECRITE CASE PAR CASE (`saisir`) PUIS VALIDEE (`valider-engagement`) : rend la reponse de la
