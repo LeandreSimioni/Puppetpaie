@@ -69,7 +69,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Relever la boîte liée, puis montrer les contrats du mois et leur signature.",
         charge: &ChargeApercuSignature::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "titre ; les départs ouverts, gestes, chacun un geste (route, charge, libellé, rang, les cases contrats et avenants : la part de chaque contrat coché, et valeurs, ce qui part si l'on n'en décoche aucun : tous ceux à envoyer, ou ceux des salariés de la charge ; demande du mot de passe), le principal par son rang (envoyer à la signature quand la boîte et la signature de l'employeur sont posées, imprimer sinon), aucun sans contrat à envoyer ; contrats (tous ceux du mois qui se font signer ici, une seule liste ; ceux qui portent une part se cochent) : son état (pastille : à refaire, en attente de sa signature, ou signé et son jour), part (ce qu'il ajoute à la charge d'un départ, coché), coche (coché à l'ouverture), question (à envoyer, un papier imprimé qui se refait : la question, s'il a été signé, et ses deux gestes, oui par contrat-recu, non par le départ de ce seul papier ; il ne se coche pas et n'ouvre pas les départs), voir (à envoyer : le geste papier-apercu, route, charge et libellé, qui rend le PDF de son avenant, quand il part en avenant, sinon du contrat, tel qu'il partirait), voir_parti (parti : le dernier papier parti, piece-partie), pieces (parti : ce qui est parti pour lui, pieces-parties), avenant_a_faire (revenu signé, rien n'attend : avenant-apercu), courriel (à envoyer, la boîte posée et le courriel du salarié manquant : le geste poser-courriel, sa charge et sa case email), et ses gestes recu et relancer, route, libellé, charge et demande du mot de passe ; boite_liee, demande (du mot de passe, avant l'envoi), signature (l'encart de la signature d'un clic, ou, sans signature de l'employeur posée, pourquoi rien ne part et où la poser ; relancer est alors absent), rien_a_envoyer ; releve (la boîte liée : le relevé fait à l'ouverture, attendues, recues, incidents (la boîte, le transport, un contrat dont ce qui attend ne se lit pas), resume ; les signatures arrivées sont dans l'état des contrats, leur phrase en tête des phrases, les incidents dans avertissements) ; n_attend_plus (un avenant parti qui n'est plus à signer, l'engagement revenu à ce qui est signé : une phrase chacun)",
+        rend: "titre ; les départs ouverts, gestes, chacun un geste (route, charge, libellé, rang, les cases contrats et avenants : la part de chaque contrat coché, et valeurs, ce qui part si l'on n'en décoche aucun : tous ceux à envoyer, ou ceux des salariés de la charge ; demande du mot de passe), le principal par son rang (envoyer à la signature quand la boîte et la signature de l'employeur sont posées, imprimer sinon), aucun sans contrat à envoyer ; contrats (tous ceux du mois qui se font signer ici, une seule liste ; se_coche : sa case à cocher, ce qui a une part à faire partir, sauf le papier qui pose sa question) : son état (pastille : à refaire, en attente de sa signature, ou signé et son jour), part (ce qu'il ajoute à la charge d'un départ, coché), coche (coché à l'ouverture), question (à envoyer, un papier imprimé qui se refait : la question, s'il a été signé, et ses deux gestes, oui par contrat-recu, non par le départ de ce seul papier ; il ne se coche pas et n'ouvre pas les départs), voir (à envoyer : le geste papier-apercu, route, charge et libellé, qui rend le PDF de son avenant, quand il part en avenant, sinon du contrat, tel qu'il partirait), voir_parti (parti : le dernier papier parti, piece-partie), pieces (parti : ce qui est parti pour lui, pieces-parties), avenant_a_faire (revenu signé, rien n'attend : avenant-apercu), courriel (à envoyer, la boîte posée et le courriel du salarié manquant : le geste poser-courriel, sa charge et sa case email), et ses gestes recu (absent quand la question le porte) et relancer, route, libellé, charge et demande du mot de passe ; boite_liee, demande (du mot de passe, avant l'envoi), signature (l'encart de la signature d'un clic, ou, sans signature de l'employeur posée, pourquoi rien ne part et où la poser ; relancer est alors absent), rien_a_envoyer ; releve (la boîte liée : le relevé fait à l'ouverture, attendues, recues, incidents (la boîte, le transport, un contrat dont ce qui attend ne se lit pas), resume ; les signatures arrivées sont dans l'état des contrats, leur phrase en tête des phrases, les incidents dans avertissements) ; n_attend_plus (un avenant parti qui n'est plus à signer, l'engagement revenu à ce qui est signé : une phrase chacun)",
         refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
@@ -506,7 +506,7 @@ fn attend_dit(avenant: Option<NumeroDAvenant>) -> String {
 }
 
 /// Un depart des contrats coches que la boite ouvre : imprimer, ou envoyer a la signature. Ses cases `contrats` et
-/// `avenants` sont les contrats coches de la liste (`ApercuSignature::a_envoyer`), chacun ce qu'il y ajoute
+/// `avenants` sont les contrats coches de la liste (`ApercuSignature::contrats`, ceux qui se cochent), chacun ce qu'il y ajoute
 /// (`ContratASigner::part`) ; elles montrent d'abord ce qui part si l'on n'en decoche aucun (`ValeursDesContrats`).
 pub(crate) type GesteDesContrats = crate::imprevus::GesteDeRoute<ChargeSignature, ValeursDesContrats, crate::SansCharge>;
 
@@ -629,6 +629,9 @@ pub(crate) struct ContratASigner {
     /// Ce qu'il ajoute a la charge d'un depart quand il est coche (lui, ou son avenant) ; seulement a envoyer.
     #[serde(skip_serializing_if = "Option::is_none")]
     part: Option<ChargeSignature>,
+    /// SA CASE A COCHER : a envoyer, sauf le papier imprime qui pose sa question (sa reponse le fait partir).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    se_coche: bool,
     /// COCHE A L'OUVERTURE de la boite qui fait partir les contrats : a envoyer, de ceux des salaries choisis s'il en
     /// est ; sa part est dans ce que les departs montrent d'abord (`ValeursDesContrats`).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -1555,8 +1558,13 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
                 crate::SansCharge {},
             )
         });
+        // SA CASE : ce qui a une part a faire partir, sauf le papier qui pose sa question (sa reponse le fait partir) ; ce
+        // papier se note recu par son « oui » : un seul geste pour la meme chose.
+        let se_coche = part.is_some() && question.is_none();
+        let recu_g = recu_g.filter(|_| question.is_none());
         contrats.push(ContratASigner {
             part,
+            se_coche,
             coche: false,
             question,
             voir,
@@ -1628,7 +1636,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     // CE QUI PART SI L'ON NE DECOCHE RIEN : la part de chaque contrat a envoyer, de ceux des salaries choisis s'il en est.
     let mut valeurs = ValeursDesContrats::default();
     for c in contrats.iter_mut() {
-        c.coche = c.a_envoyer && c.part.is_some() && c.question.is_none() && seulement.is_none_or(|l| l.contains(&c.salarie));
+        c.coche = c.se_coche && seulement.is_none_or(|l| l.contains(&c.salarie));
     }
     for part in contrats.iter().filter(|c| c.coche).filter_map(|c| c.part.as_ref()) {
         valeurs.contrats.extend(part.contrats.iter().flatten().cloned());

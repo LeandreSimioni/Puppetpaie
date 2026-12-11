@@ -535,13 +535,13 @@ async function boiteSignature(charge, fait) {
     ${moisEnGros(mois)}
     ${encart(a.signature)}
     ${a.boite_liee ? noteFictive() : ""}
-    ${[...a.avertissements, ...(a.releve ? a.releve.incidents : []), ...(a.n_attend_plus || [])].map((x) => `<div class="encart info">${echapper(x)}</div>`).join("")}
+    ${[...a.avertissements, ...(a.n_attend_plus || [])].map((x) => `<div class="encart info">${echapper(x)}</div>`).join("")}
     ${fait ? `<div class="encart info">${echapper(fait.texte)}
       <button class="lien" id="s-annuler">${echapper(fait.annuler.libelle)}</button></div>` : ""}
     ${!contrats.length ? (a.rien_a_envoyer ? `<p class="discret">${echapper(a.rien_a_envoyer)}</p>` : "") : `<div class="liste-choix">
       ${contrats.map((c, i) => {
-        // Se coche ce qui a une part à faire partir, sauf le papier qui pose sa question : sa réponse le fait partir.
-        const cochable = c.part && !c.question;
+        // Sa case : la route dit ce qui se coche (`se_coche`).
+        const cochable = c.se_coche;
         const lien = (g, cls) => g ? `<button class="lien ${cls}" data-i="${i}">${echapper(g.libelle)}</button>` : "";
         return `
         <${cochable ? "label" : "div"} class="choix">
@@ -691,15 +691,9 @@ async function boitePiecesParties(action) {
   const dessous = mettreDeCote();
   ouvrirBoite(`
     <h3>${echapper(r.titre)}</h3>
-    <ul class="liste-pieces">${pieces.map((p, i) => `<li>
-      <span><b>${echapper(p.quoi)}</b> — ${echapper(p.quand_dit)}
-        ${p.absente ? `<br><span class="discret">${echapper(p.absente)}</span>` : ""}</span>
-      ${p.ouvrir ? `<button class="${classeDuGeste(p.ouvrir)} p-ouvrir" data-i="${i}">${echapper(p.ouvrir.libelle)}</button>` : ""}
-    </li>`).join("")}</ul>
+    ${listeDesPieces(pieces, r.phrase)}
     <div class="actions"><button class="secondaire" onclick="fermerBoite()">Fermer</button></div>`, dessous);
-  document.querySelectorAll(".p-ouvrir").forEach((b) => {
-    b.onclick = () => ouvrirGeste(pieces[+b.dataset.i].ouvrir);
-  });
+  brancherLesPieces(pieces, action.charge.mois);
 }
 
 /** L'AVENANT. Le contrat parti se lit (son PDF), l'engagement

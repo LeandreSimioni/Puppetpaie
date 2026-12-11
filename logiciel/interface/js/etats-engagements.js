@@ -74,6 +74,24 @@ async function noterRecu(mois, charge) {
   el.append(" — ", annuler);
 }
 
+/** LES PIÈCES PARTIES, telles que `pieces-parties` les rend : chacune son geste quand son fichier est là (`ouvrir`), la
+ *  phrase qui dit qu'il n'y est plus sinon ; `vide` : ce qui se dit sans pièce. Le seul dessin de ces pièces. */
+function listeDesPieces(pieces, vide) {
+  return pieces.length
+    ? `<ul class="liste-pieces">${pieces.map((p, i) => `<li>
+        <span><b>${echapper(p.quoi)}</b> — ${echapper(p.quand_dit)}
+          ${p.absente ? `<br><span class="discret">${echapper(p.absente)}</span>` : ""}</span>
+        ${p.ouvrir ? `<button class="${classeDuGeste(p.ouvrir)} p-ouvrir" data-i="${i}">${echapper(p.ouvrir.libelle)}</button>` : ""}
+      </li>`).join("")}</ul>`
+    : vide ? `<p class="discret">${echapper(vide)}</p>` : "";
+}
+/** Le geste de chaque pièce dessinée par `listeDesPieces` : le moteur rend son chemin, la fenêtre l'ouvre. */
+function brancherLesPieces(pieces, mois) {
+  document.querySelectorAll(".p-ouvrir").forEach((b) => {
+    b.onclick = () => ouvrirGeste(pieces[+b.dataset.i].ouvrir, mois);
+  });
+}
+
 /** Les pièces parties d'un engagement pour un acte (`dpae`, `contrat-signature` : la clé de son carré). */
 async function boitePieces(ligne, acte) {
   const mois = document.getElementById("mois").value;
@@ -90,14 +108,7 @@ async function boitePieces(ligne, acte) {
   const montre = carre.pieces;
   const titre = carre.titre;
   const pieces = acte === "dpae" ? r.dpae : r.contrat;
-  // Chaque pièce : son geste quand son fichier est là (`ouvrir`), la phrase qui dit qu'il n'y est plus sinon.
-  const liste = pieces.length
-    ? `<ul class="liste-pieces">${pieces.map((p, i) => `<li>
-        <span><b>${echapper(p.quoi)}</b> — ${echapper(p.quand_dit)}
-          ${p.absente ? `<br><span class="discret">${echapper(p.absente)}</span>` : ""}</span>
-        ${p.ouvrir ? `<button class="${classeDuGeste(p.ouvrir)} p-ouvrir" data-i="${i}">${echapper(p.ouvrir.libelle)}</button>` : ""}
-      </li>`).join("")}</ul>`
-    : montre.vide ? `<p class="discret">${echapper(montre.vide)}</p>` : "";
+  const liste = listeDesPieces(pieces, montre.vide);
   ouvrirBoite(`
     <h3>${echapper([titre, ligne.nom].filter(Boolean).join(" — "))}</h3>
     <p class="discret">${echapper([pourQuoi(ligne), ligne.periode_dit].filter(Boolean).join(", "))}</p>
@@ -117,10 +128,7 @@ async function boitePieces(ligne, acte) {
       ouvrirGeste(a, mois);
     };
   });
-  document.querySelectorAll(".p-ouvrir").forEach((b) => {
-    // La pièce partie : le moteur rend son chemin, la fenêtre l'ouvre.
-    b.onclick = () => ouvrirGeste(pieces[+b.dataset.i].ouvrir, mois);
-  });
+  brancherLesPieces(pieces, mois);
 }
 
 /** Lit `etat-par-engagement` et le pose sur les cartes (`peindreEtats`, `js/carte.js`). Un refus se dit, et chaque
