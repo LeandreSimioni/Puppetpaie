@@ -53,7 +53,7 @@ impl socle::forme::ReponseDUnTiers for Message {}
 #[derive(Deserialize, Serialize, Clone)]
 #[serde(untagged)]
 enum IdDuMessage {
-    Nombre(i64),
+    Nombre(socle::forme::NombreLu),
     Texte(String),
 }
 impl socle::forme::ReponseDUnTiers for IdDuMessage {}
@@ -90,15 +90,32 @@ struct Echouee {
 
 #[derive(Serialize)]
 struct ErreurDuProtocole {
-    code: i32,
+    code: CodeDErreur,
     message: String,
 }
 
-/// Les codes d'erreur de JSON-RPC 2.0.
-const ILLISIBLE: i32 = -32700;
-const DEMANDE_INVALIDE: i32 = -32600;
-const METHODE_INCONNUE: i32 = -32601;
-const PARAMETRES_INVALIDES: i32 = -32602;
+/// LES CODES D'ERREUR DE JSON-RPC 2.0 (« 5.1 Error object ») : des entiers negatifs, que le protocole ecrit tels quels.
+#[derive(Clone, Copy)]
+enum CodeDErreur {
+    Illisible,
+    DemandeInvalide,
+    MethodeInconnue,
+    ParametresInvalides,
+    ErreurInterne,
+}
+
+impl Serialize for CodeDErreur {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let texte = match self {
+            CodeDErreur::Illisible => "-32700",
+            CodeDErreur::DemandeInvalide => "-32600",
+            CodeDErreur::MethodeInconnue => "-32601",
+            CodeDErreur::ParametresInvalides => "-32602",
+            CodeDErreur::ErreurInterne => "-32603",
+        };
+        socle::forme::NombreLu::du_texte(texte).map_err(serde::ser::Error::custom)?.serialize(s)
+    }
+}
 
 #[derive(Serialize)]
 struct Vide {}
@@ -274,17 +291,17 @@ fn options(args: &[Argument]) -> Option<R<(Option<PathBuf>, bool)>> {
 impl ServeurDOutils {
     /// La reponse a la ligne `ligne`, ou rien pour une notification.
     fn repondre(&self, ligne: &str) -> Option<String> {
-        let echec = |id: Option<IdDuMessage>, code: i32, message: String| {
+        let echec = |id: Option<IdDuMessage>, code: CodeDErreur, message: String| {
             Some(socle::ecriture::json_en_ligne(&Echouee { jsonrpc: "2.0", id, error: ErreurDuProtocole { code, message } }))
         };
         let m: Message = match socle::forme::lire_reponse_tiers(ligne, "Le message n'est pas une demande JSON-RPC.") {
             Ok(m) => m,
-            Err(e) => return echec(None, ILLISIBLE, e.en_lignes()),
+            Err(e) => return echec(None, CodeDErreur::Illisible, e.en_lignes()),
         };
         // Une notification (sans `id`) ne se repond pas : `notifications/initialized`, `notifications/cancelled`.
         let id = m.id?;
         if m.jsonrpc != "2.0" {
-            return echec(Some(id), DEMANDE_INVALIDE, format!("JSON-RPC « {} » : seul « 2.0 » se parle ici.", m.jsonrpc));
+            return echec(Some(id), CodeDErreur::DemandeInvalide, format!("JSON-RPC « {} » : seul « 2.0 » se parle ici.", m.jsonrpc));
         }
         let params = match m.params {
             Some(p) => p,
@@ -294,7 +311,7 @@ impl ServeurDOutils {
             "initialize" => {
                 let voulue: Initialisation = match params.lire() {
                     Ok(i) => i,
-                    Err(e) => return echec(Some(id), PARAMETRES_INVALIDES, e.en_lignes()),
+                    Err(e) => return echec(Some(id), CodeDErreur::ParametresInvalides, e.en_lignes()),
                 };
                 // La version du client si le serveur la parle ; sinon la plus recente, et le client decide.
                 let version = match VERSIONS.iter().find(|v| **v == voulue.version) {
@@ -315,13 +332,13 @@ impl ServeurDOutils {
             "ping" => reussie(&id, &Vide {}),
             "tools/list" => match outils() {
                 Ok(tools) => reussie(&id, &ListeDesOutils { tools }),
-                Err(e) => echec(Some(id), DEMANDE_INVALIDE, e.en_lignes()),
+                Err(e) => echec(Some(id), CodeDErreur::ErreurInterne, e.en_lignes()),
             },
             "tools/call" => match params.lire::<Appel>() {
                 Ok(appel) => reussie(&id, &self.appeler(appel)),
-                Err(e) => echec(Some(id), PARAMETRES_INVALIDES, e.en_lignes()),
+                Err(e) => echec(Some(id), CodeDErreur::ParametresInvalides, e.en_lignes()),
             },
-            autre => echec(Some(id), METHODE_INCONNUE, format!("Méthode inconnue : {}.", autre)),
+            autre => echec(Some(id), CodeDErreur::MethodeInconnue, format!("Méthode inconnue : {}.", autre)),
         }
     }
 

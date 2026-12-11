@@ -99,7 +99,7 @@ pub const ROUTES: &[Fiche] = &[
         refus: &[
             Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain au moment de l'envoi ; rien n'est parti" },
             Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe), ou imprimer" },
-            Refus { classe: Classe::Refuse, corriger: "poser la signature de l'employeur (Configuration, Signature & tampon), ou imprimer ; la boîte courriel qui n'a pas pu se relever avant de refaire un papier qui attend : réessayer quand elle répond ; rien n'est parti" },
+            Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit : sans signature de l'employeur, la poser (Configuration, Signature & tampon), ou imprimer ; la boîte courriel qui n'a pas pu se relever : réessayer quand elle répond ; un contrat signé qui dit déjà tout : rien à envoyer ; rien n'est parti" },
             CONTRAT_ECRIT,
             MANQUE,
             CASE_EXIGEE,
@@ -1637,7 +1637,11 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         (true, true) => vec![depart(Route::ContratsImprimer, IMPRIMER), depart(Route::DemanderSignature, ENVOYER_A_LA_SIGNATURE).principal().exigeant(Some(demande.clone()))],
     };
     Ok(ApercuSignature {
-        phrase: socle::phrase!("Contrats à faire signer : {}.", contrats.len()),
+        // Ce qui est a faire signer : les contrats a envoyer ; un contrat signe n'en est plus.
+        phrase: match contrats.iter().filter(|c| c.a_envoyer).count() {
+            0 => socle::phrase!("Rien à faire signer."),
+            n => socle::phrase!("Contrats à faire signer : {}.", n),
+        },
         titre: "Faire signer les contrats",
         titre_en_attente: "Les contrats en attente",
         gestes,

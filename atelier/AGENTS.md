@@ -77,8 +77,8 @@ soient droits.
   le numéro du contrat est la clé de ce qui est parti.
 - **Chaque forme est déclarée une fois, en Rust** : une donnée lue ou rendue (fichier, barème, charge et réponse d'une
   route) est une structure (`serde`, `deny_unknown_fields`), lue par une seule fonction stricte ; aucune lecture par clé
-  texte, aucune clé inconnue n'entre, aucune exception. On ne lit que des clés connues ; seule une réponse de Google peut
-  porter en plus des clés qu'on ignore à la porte : sa forme se déclare elle-même réponse d'un tiers
+  texte, aucune clé inconnue n'entre, aucune exception. On ne lit que des clés connues ; seule une réponse de Google, ou un
+  message du client MCP au serveur d'outils (`routes::mcp`), peut porter en plus des clés qu'on ignore à la porte : sa forme se déclare elle-même réponse d'un tiers
   (`socle::forme::ReponseDUnTiers`) et ne se lit que par `socle::forme::lire_reponse_tiers`, stricte sur les clés
   qu'elle déclare (`docs/ARCHITECTURE.md`, « Le corps et ses portes »). Nos formes et les retours de la norme
   (net-entreprises, Urssaf) restent stricts. Les notes d'un fichier sont `source`, `note` et `quoi`.

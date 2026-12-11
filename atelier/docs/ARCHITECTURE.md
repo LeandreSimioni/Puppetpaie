@@ -33,14 +33,15 @@ nu qu'à l'écriture ou la lecture d'un fichier ou d'une norme (« Le glossaire 
   (`droit::assiette::Assiette`) : un barème la nomme (`base`, `base78`) et une assiette inconnue le refuse à sa lecture ;
   elle indexe les bases d'une paie, calculée, écrite ou importée ; ce qui est propre à une assiette (par rubrique de
   salaire, sa forme abattue) est une de ses propriétés.
-- **La porte des tiers : les réponses de Google.** On ne lit que des clés connues ; seule une réponse de Google peut
-  porter en plus des clés qu'on ignore à la porte. Sa forme se déclare elle-même réponse d'un tiers
+- **La porte des tiers : les réponses de Google, les messages du client MCP.** On ne lit que des clés connues ; seule une
+  réponse de Google, ou un message du client MCP (Claude, au serveur d'outils `routes::mcp`), peut porter en plus des clés qu'on ignore à la porte. Sa forme se déclare elle-même réponse d'un tiers
   (`impl socle::forme::ReponseDUnTiers`, à côté de sa structure, sans `deny_unknown_fields`) et ne se lit que par
   `socle::forme::lire_reponse_tiers` : stricte sur les clés qu'elle déclare (une clé exigée qui manque, ou d'un autre
   type, refuse la réponse) ; une clé que Google ajoute et qu'on ne lit pas n'est ni lue, ni gardée, ni transmise. Rien
   d'inconnu n'entre dans le logiciel. **Pourquoi** : Google ajoute des clés à ses réponses sans prévenir ; en strict, la
   connexion du compte ou le Drive tomberaient jusqu'à une nouvelle version. Ne l'empruntent que le jeton, l'erreur, le
-  compte et le Drive (`envois::google`, `google_autorisation`, `drive`). Nos propres formes et les retours de la norme
+  compte et le Drive (`envois::google`, `google_autorisation`, `drive`), et l'enveloppe d'un message MCP (`routes::mcp` :
+  son protocole ajoute des clés au fil de ses versions ; la charge d'un outil reste celle de sa route, stricte). Nos propres formes et les retours de la norme
   (net-entreprises, Urssaf) restent stricts : un format de la norme ne change pas sans nouvelle version de la norme.
 - **Pourquoi** : aucun calcul ne se demande si une case est vide ou mal écrite ; le compilateur oblige chaque calcul à
   traiter chaque cas, et suit chaque lecteur quand une forme change. Et la vitesse : avant, ouvrir une page prenait

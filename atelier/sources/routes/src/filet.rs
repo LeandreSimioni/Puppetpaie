@@ -267,7 +267,7 @@ charge! {
     struct ChargeMessage {
         texte: String = dit("Message", "le message, en mots"),
         ecran: Option<String> = dit("Où l'on était", "où l'on était (l'écran, ou ce que le LLM a tenté : la route, la charge sans donnée personnelle, la réponse)"),
-        captures: Option<Vec<CaptureDeLaPage>> = dit("Captures", "[{type, donnees}] : des images en base64").avancee(),
+        captures: Option<Vec<CaptureDeLaPage>> = dit("Captures", "les captures que la personne a montrées, chacune {type : image/png ou image/jpeg, donnees : l'image en base64}"),
     }
 }
 
