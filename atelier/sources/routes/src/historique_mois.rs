@@ -58,7 +58,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Montrer ce qui est parti pour la DPAE d'une embauche, et ce qui en est revenu.",
     charge: &ChargeDpaePartie::CHARGE,
     exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01"}"#,
-    rend: "phrase, titre, retour (le geste qui revient à la boîte des DPAE), depots, du plus ancien au plus récent (chacun : titre, jour, pastille, resume, fichier : le geste qui ouvre le fichier parti, retours : ce qui en est revenu, chacun sa pastille et sa pièce) et depots_dit (rien n'est parti), gestes (redemander le taux de prélèvement à la source)",
+    rend: "phrase, titre, retour (le geste qui revient à la boîte des DPAE), depots, du plus ancien au plus récent (chacun : titre, jour, pastille, pieces : le fichier envoyé puis chaque pièce reçue, chacune dit, nom, ouvrir ou chemin, pastille) et depots_dit (rien n'est parti), taux (le dernier taux de PAS reçu : titre, jour, pastille, gestes : le redemander)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
@@ -69,7 +69,18 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Montrer ce qui est parti pour la DSN d'un mois, et ce qui en est revenu.",
     charge: &ChargeMois::CHARGE,
     exemple: r#"{"mois":"2026-11"}"#,
-    rend: "phrase, titre, echeance, a_partir_du (le jour où elle commence à se déposer, s'il n'est pas venu), depots, du plus ancien au plus récent (chacun : titre, jour, pastille, resume, fichier : le geste qui ouvre le fichier parti, retours) et depots_dit (rien n'est parti)",
+    rend: "phrase, titre, mois, echeance, a_partir_du (le jour où elle commence à se déposer, s'il n'est pas venu), depots, du plus ancien au plus récent (chacun : titre, jour, pastille, pieces : le fichier envoyé puis chaque pièce reçue) et depots_dit (rien n'est parti)",
+    refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
+    pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+    acte: Acte::Lit,
+    phrase: 200,
+    ecran: Ecran::Lecture,
+}, Fiche {
+    route: Route::DocumentsPartis,
+    geste: "Montrer les documents d'un salarié partis pour un mois, envoi par envoi.",
+    charge: &ChargeDocumentsPartis::CHARGE,
+    exemple: r#"{"mois":"2026-11","salarie":"FULLER"}"#,
+    rend: "phrase, titre, mois, retour (le geste qui revient à la boîte des documents), depots, du plus ancien au plus récent (chacun : titre, jour, pastille, pieces : chaque fichier parti, nom et ouvrir) et depots_dit (rien n'est parti)",
     refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
     pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
     acte: Acte::Lit,
@@ -100,6 +111,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let ChargeMois { mois } = charge.lire()?;
             en_json(dsn_partie(porte.ctx, mois)?)
         }
+        Route::DocumentsPartis => en_json(documents_partis(porte.ctx, charge.lire()?)?),
         autre => Err(route_inconnue(autre.nom())),
     }
 }
@@ -1322,26 +1334,20 @@ fn depots_partis<'a>(ctx: &Contexte, lignes: impl Iterator<Item = &'a Ligne>, ti
     let mut depots = Vec::new();
     for l in lignes {
         // Le fichier parti s'ouvre par sa piece, dans les sorties de son mois ; une ligne sans mois n'en range aucune.
-        let envoye = l.mois().zip(l.fichier()).map(|(mois, f)| {
-            let charge = crate::documents::ChargePiecePartie { mois, fichier: f.clone() };
-            PieceDeLaFrise { dit: "Envoyé :".into(), nom: f.to_string(), ouvrir: Some(crate::etapes::action(Route::PiecePartie, charge, None, f.to_string())), chemin: None, pastille: None }
-        });
+        let mut pieces: Vec<PieceDeLaFrise> = l.mois().zip(l.fichier()).map(|(mois, f)| piece_partie(Some("Envoyé :"), mois, f)).into_iter().collect();
         let mut retours: Vec<RetourLu> = l.retours_organisme().iter().map(|r| retour_lu(&ctx.racine, l, r)).collect::<R<_>>()?;
         retours.sort_by(|a, b| a.quand.cmp(&b.quand));
-        let recus = retours
-            .into_iter()
-            .map(|r| PieceDeLaFrise {
-                dit: match r.quand {
-                    Some(q) => format!("Reçu le {} :", q.jour_de_paris().jj_mm()),
-                    None => "Reçu :".into(),
-                },
-                nom: r.titre,
-                ouvrir: None,
-                chemin: r.piece,
-                pastille: r.pastille,
-            })
-            .collect();
-        let d = DepotParti { titre: titre(l), jour: format!("le {}", l.quand().dit()), pastille: pastille_de_la_ligne(l), envoye, recus };
+        pieces.extend(retours.into_iter().map(|r| PieceDeLaFrise {
+            dit: Some(match r.quand {
+                Some(q) => format!("Reçu le {} :", q.jour_de_paris().jj_mm()),
+                None => "Reçu :".into(),
+            }),
+            nom: r.titre,
+            ouvrir: None,
+            chemin: r.piece,
+            pastille: r.pastille,
+        }));
+        let d = DepotParti { titre: titre(l), jour: format!("le {}", l.quand().dit()), pastille: pastille_de_la_ligne(l), pieces };
         depots.push((l.quand(), l.mode(), d));
     }
     depots.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
@@ -1354,24 +1360,24 @@ impl Dite for DpaePartie {
     }
 }
 
-/// UN DEPOT PARTI, dans la frise d'une DPAE ou d'une DSN : ce qu'il est, quand, sa pastille (celle de l'Historique), le
-/// fichier envoye, et chaque piece recue en retour.
+/// UN DEPOT PARTI, dans la frise d'une DPAE, d'une DSN ou des documents d'un salarie : ce qu'il est, quand, sa pastille
+/// (celle de l'Historique), et ses pieces : le fichier envoye, puis chaque piece recue en retour.
 #[derive(Debug, Serialize)]
 struct DepotParti {
     titre: String,
     jour: String,
     pastille: Pastille,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    envoye: Option<PieceDeLaFrise>,
-    recus: Vec<PieceDeLaFrise>,
+    pieces: Vec<PieceDeLaFrise>,
 }
 
-/// UNE PIECE DANS LA FRISE, envoyee ou recue : ce qu'elle est (« Envoyé : », « Reçu le 27/11 : »), son nom, et ce qui
-/// l'ouvre : le geste qui retrouve un fichier parti (`ouvrir`), ou le chemin d'une piece recue (`chemin`, relatif a la
-/// compagnie) ; aucun : elle n'a pas de fichier (le retour d'une compagnie fictive). La pastille de ce qu'elle dit.
+/// UNE PIECE DANS LA FRISE, envoyee ou recue : ce qu'elle est quand la frise mele les deux (« Envoyé : », « Reçu le
+/// 27/11 : »), son nom, et ce qui l'ouvre : le geste qui retrouve un fichier parti (`ouvrir`), ou le chemin d'une piece
+/// recue (`chemin`, relatif a la compagnie) ; aucun : elle n'a pas de fichier (le retour d'une compagnie fictive). La
+/// pastille de ce qu'elle dit.
 #[derive(Debug, Serialize)]
 struct PieceDeLaFrise {
-    dit: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dit: Option<String>,
     nom: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     ouvrir: Option<Action>,
@@ -1379,6 +1385,12 @@ struct PieceDeLaFrise {
     chemin: Option<CheminRelatif>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pastille: Option<Pastille>,
+}
+
+/// Le fichier `f` parti de `mois`, dans la frise : son nom, et le geste qui le retrouve dans les sorties du mois.
+fn piece_partie(dit: Option<&str>, mois: Mois, f: &NomDeFichier) -> PieceDeLaFrise {
+    let charge = crate::documents::ChargePiecePartie { mois, fichier: f.clone() };
+    PieceDeLaFrise { dit: dit.map(str::to_string), nom: f.to_string(), ouvrir: Some(crate::etapes::action(Route::PiecePartie, charge, None, f.to_string())), chemin: None, pastille: None }
 }
 
 const REDEMANDER_LE_TAUX: Affiche = Affiche::new("Redemander son taux…");
@@ -1478,6 +1490,70 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
         mois,
         echeance: format!("Échéance : {}.", e.phrase()),
         a_partir_du,
+        depots_dit: depots.is_empty().then_some("Rien n'est parti."),
+        depots,
+    })
+}
+
+// ------------------------------------------------------------------ documents-partis
+
+crate::declaration::charge! {
+    /// La charge de `documents-partis` : le mois, et le salarie dont les documents sont partis.
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeDocumentsPartis {
+        pub(crate) mois: Mois = crate::declaration::legendes::MOIS,
+        pub(crate) salarie: IdSalarie = crate::declaration::dit("Salarié", "la clé du salarié"),
+    }
+}
+
+/// LES DOCUMENTS D'UN SALARIE PARTIS POUR UN MOIS (`documents-partis`) : chaque envoi qui les porte, imprimes ou par
+/// courriel, premier envoi ou renvoi, du plus ancien au plus recent, avec chaque fichier parti ; le retour a la boite.
+#[derive(Debug, Serialize)]
+pub(crate) struct FriseDesDocuments {
+    phrase: Phrase,
+    titre: String,
+    mois: Mois,
+    retour: Action,
+    depots: Vec<DepotParti>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    depots_dit: Option<&'static str>,
+}
+
+impl Dite for FriseDesDocuments {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// `documents-partis {mois, salarie}` : lu au journal ; rien ne part.
+fn documents_partis(ctx: &Contexte, c: ChargeDocumentsPartis) -> R<FriseDesDocuments> {
+    let lignes = envois::journal::lire(&ctx.racine, None, Some(c.mois), None).map_err(|m| m.reclasser(Classe::Disque))?;
+    let mut depots = Vec::new();
+    for l in lignes.iter() {
+        let Some(e) = l.documents() else { continue };
+        let Some(servi) = e.detail.salaries.iter().find(|s| s.cle == c.salarie) else { continue };
+        let titre = match (e.detail.remise, servi.renvoi) {
+            (documents::ModeDeRemise::Courriel, false) => "Envoyés par courriel",
+            (documents::ModeDeRemise::Courriel, true) => "Renvoyés par courriel",
+            (documents::ModeDeRemise::Imprime, false) => "Imprimés",
+            (documents::ModeDeRemise::Imprime, true) => "Réimprimés",
+        };
+        let pieces = servi.pieces.iter().map(|f| piece_partie(None, c.mois, f)).collect();
+        depots.push((l.quand(), DepotParti { titre: titre.into(), jour: format!("le {}", l.quand().dit()), pastille: pastille_de_la_ligne(l), pieces }));
+    }
+    depots.sort_by(|a, b| a.0.cmp(&b.0));
+    let depots: Vec<DepotParti> = depots.into_iter().map(|(_, d)| d).collect();
+    let nom = ctx.nomme(&c.salarie);
+    let libelle = c.mois.libelle(socle::mois::Graphie::Accentuee);
+    let phrase = match depots.len() {
+        0 => socle::phrase!("Documents de {} pour {} : rien n'est parti.", nom, libelle),
+        n => socle::phrase!("Documents de {} pour {} : {} envoi{}.", nom, libelle, n, plur(n, "", "s")),
+    };
+    Ok(FriseDesDocuments {
+        phrase,
+        titre: format!("Documents — {}", nom),
+        mois: c.mois,
+        retour: crate::etapes::action(Route::EnvoiApercu, ChargeMois { mois: c.mois }, Some(Route::EnvoyerDocuments), "← Retour aux documents".into()),
         depots_dit: depots.is_empty().then_some("Rien n'est parti."),
         depots,
     })

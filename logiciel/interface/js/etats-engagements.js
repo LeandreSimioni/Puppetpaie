@@ -258,6 +258,22 @@ async function boiteDpaePartie(g) {
   brancherLaFrise(a);
 }
 
+/** LES DOCUMENTS D'UN SALARIÉ PARTIS POUR UN MOIS (`documents-partis`) : chaque envoi en frise, chaque fichier
+ *  s'ouvre ; le retour à la boîte des documents. */
+async function boiteDocumentsPartis(g) {
+  let a;
+  try {
+    a = await api(g.route, g.charge);
+  } catch (e) { dire(e, "erreur"); return; }
+  ouvrirBoite(`
+    <h3>${echapper(a.titre)}</h3>
+    ${moisEnGros(a.mois)}
+    ${friseDesDepots(a)}
+    <div class="actions"><button class="secondaire" id="dp-retour">${echapper(a.retour.libelle)}</button></div>`);
+  document.getElementById("dp-retour").onclick = () => boiteEnvoi(a.retour.charge.mois);
+  brancherLaFrise(a);
+}
+
 /** LES DSN PARTIES D'UN MOIS (`dsn-partie`) : son échéance, le jour où elle se dépose si ce n'est pas encore le cas,
  *  et chacun de ses dépôts en frise. */
 async function boiteDsnPartie(g) {
@@ -283,14 +299,14 @@ function friseDesDepots(a, fin = "") {
     const nom = p.ouvrir ? `<a href="#" class="lien" data-v="${v++}">${echapper(p.nom)}</a>`
       : p.chemin ? `<a href="#" class="lien" data-piece="${echapper(p.chemin)}">${echapper(p.nom)}</a>`
       : echapper(p.nom);
-    return `<div class="frise-papier"><span class="discret">${echapper(p.dit)}</span> ${nom}${p.pastille ? ` ${pastilleDeLEtat(p.pastille)}` : ""}</div>`;
+    return `<div class="frise-papier">${p.dit ? `<span class="discret">${echapper(p.dit)}</span> ` : ""}${nom}${p.pastille ? ` ${pastilleDeLEtat(p.pastille)}` : ""}</div>`;
   };
   return `
     ${a.depots_dit ? `<p class="discret">${echapper(a.depots_dit)}</p>` : ""}
     <ol class="frise">${a.depots.map((d) => `
       <li>
         <b>${echapper(d.titre)}</b> <span class="discret">— ${echapper(d.jour)}</span> ${pastilleDeLEtat(d.pastille)}
-        ${d.envoye ? piece(d.envoye) : ""}${d.recus.map(piece).join("")}
+        ${d.pieces.map(piece).join("")}
       </li>`).join("")}${fin}
     </ol>`;
 }
@@ -298,7 +314,7 @@ function friseDesDepots(a, fin = "") {
 /** Branche la frise de `friseDesDepots` : le fichier d'un dépôt, la pièce d'un retour. */
 function brancherLaFrise(a) {
   // Dans l'ordre où `friseDesDepots` les numérote.
-  const fichiers = a.depots.flatMap((d) => [d.envoye, ...d.recus]).filter((p) => p && p.ouvrir).map((p) => p.ouvrir);
+  const fichiers = a.depots.flatMap((d) => d.pieces).filter((p) => p.ouvrir).map((p) => p.ouvrir);
   document.querySelectorAll("#boite [data-piece]").forEach((b) => { b.onclick = (ev) => { ev.preventDefault(); ouvrirEtDire(b.dataset.piece); }; });
   document.querySelectorAll("#boite [data-v]").forEach((b) => {
     const x = fichiers[+b.dataset.v];

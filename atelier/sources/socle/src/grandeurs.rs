@@ -40,6 +40,8 @@ mod scelle {
         const ATTENDU: &'static str;
         /// Ne se dit-elle qu'en nombre entier (des cachets) ?
         const ENTIERE: bool;
+        /// Le nombre qu'une porte refuse d'atteindre pour elle, et sa forme dite, quand un texte la borne ; aucun sinon.
+        const PLAFOND: Option<(i64, &'static str)>;
     }
 }
 
@@ -70,9 +72,12 @@ pub(crate) fn du_decimal<G: Fractionnable>(d: Decimal) -> G {
 /// LA GRANDEUR QUE DIT LE DECIMAL `d` LU A UNE PORTE (un fichier, une saisie, une piece) ; `cite` : le nombre tel que le
 /// refus le cite. Des cachets a virgule se refusent : un nombre de cachets est entier.
 fn lue<G: Grandeur>(d: Decimal, cite: &str) -> Result<G, String> {
-    match G::ENTIERE && !d.fract().is_zero() {
-        true => Err(format!("{} n'est pas un nombre entier : on attend {}", cite, G::ATTENDU)),
-        false => Ok(de_decimal::<G>(d)),
+    if G::ENTIERE && !d.fract().is_zero() {
+        return Err(format!("{} n'est pas un nombre entier : on attend {}", cite, G::ATTENDU));
+    }
+    match G::PLAFOND {
+        Some((p, dit)) if d.abs() >= Decimal::from(p) => Err(format!("{} est trop grand : on attend {} de moins de {}", cite, G::ATTENDU, dit)),
+        _ => Ok(de_decimal::<G>(d)),
     }
 }
 
@@ -167,6 +172,7 @@ macro_rules! grandeurs {
             const SIGNES: &'static [&'static str] = &[$($signe),*];
             const ATTENDU: &'static str = $attendu;
             const ENTIERE: bool = sorte_de_grandeur!(@entiere $sorte);
+            const PLAFOND: Option<(i64, &'static str)> = sorte_de_grandeur!(@plafond $sorte);
         }
 
         impl Grandeur for $nom {}
@@ -214,16 +220,28 @@ macro_rules! grandeurs {
 
 /// Ce qu'une grandeur est de plus selon sa sorte : une grandeur qui se fractionne (`fractionnable`) se prend d'un
 /// decimal sans refus (`du_decimal`, `Fractionnable`) ; des cachets (`entiere`) ne se lisent qu'entiers (`lue`).
+/// Un prix a l'unite (`par_unite`) se fractionne, et une porte le refuse des qu'aucune ligne de paie ne pourrait le
+/// declarer : le montant d'un element de remuneration s'ecrit en 11 caracteres au plus, point et centimes compris
+/// (S21.G00.51.013, « N [4,11] », `atelier/reference/norme-dsn/texte/bloc-S21.G00.51.txt`), soit moins de 100 000 000 €.
 macro_rules! sorte_de_grandeur {
     ($nom:ident, fractionnable) => {
         impl Fractionnable for $nom {}
     };
-    ($nom:ident, entiere) => {};
-    (@entiere fractionnable) => {
-        false
+    ($nom:ident, par_unite) => {
+        impl Fractionnable for $nom {}
     };
+    ($nom:ident, entiere) => {};
     (@entiere entiere) => {
         true
+    };
+    (@entiere $autre:ident) => {
+        false
+    };
+    (@plafond par_unite) => {
+        Some((100_000_000, "100 000 000 €"))
+    };
+    (@plafond $autre:ident) => {
+        None
     };
 }
 
@@ -234,7 +252,7 @@ grandeurs! {
     Cachets, [], "un nombre de cachets", "DES CACHETS : un nombre entier de cachets (`2`) ; chaque porte refuse un nombre a virgule (`lue`), et aucune operation n'en fait un.", entiere;
     Jours, [], "un nombre de jours", "DES JOURS : une quantite de jours (`4.92`).", fractionnable;
     Coefficient, [], "un nombre", "UN COEFFICIENT : un multiplicateur sans unite, ni taux ni montant (l'abattement de la CSG `0.9825`).", fractionnable;
-    MontantUnitaire, ["€"], "un montant en euros", "UN MONTANT UNITAIRE : des euros par unite (par heure, par cachet, par jour : `1.50`) ; le « taux » d'une ligne de paie, le plafond ou le SMIC horaire.", fractionnable;
+    MontantUnitaire, ["€"], "un montant en euros", "UN MONTANT UNITAIRE : des euros par unite (par heure, par cachet, par jour : `1.50`) ; le « taux » d'une ligne de paie, le plafond ou le SMIC horaire.", par_unite;
     Services, [], "un nombre de services", "DES SERVICES : une quantite de services de repetition (`14`).", fractionnable;
     Semaines, [], "un nombre de semaines", "DES SEMAINES : une quantite de semaines (`2`).", fractionnable;
     Unites, [], "un nombre d'unités", "DES UNITES : le compte d'un forfait (`3` repas a 15 €).", fractionnable;

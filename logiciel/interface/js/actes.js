@@ -465,20 +465,24 @@ async function boiteEnvoi(mois) {
         <tr>
           <td><input type="checkbox" class="e-qui" value="${echapper(m.cle)}" ${coches(m.cle) ? "checked" : ""}
                      aria-label="${echapper(m.nom)}"></td>
-          <td>${echapper(m.nom)}${m.pastille ? `<br>${pastilleDeLEtat(m.pastille)}` : ""}</td>
+          <td>${echapper(m.nom)}<br>${pastilleDeLEtat(m.pastille)}${m.parti
+            ? ` <a href="#" class="lien e-parti" data-cle="${echapper(m.cle)}">${echapper(m.parti.libelle)}</a>` : ""}</td>
           ${a.boite_liee ? `<td>${echapper(m.destinataire)}</td>` : ""}
           <td class="pieces">${m.sortes.map((x) => `<div>${echapper(x)}</div>`).join("")}</td>
         </tr>
         ${m.renvoi ? `<tr><td></td><td colspan="${a.colonnes.length}" class="discret">${echapper(a.changements_titre)}
           <ul>${m.changements.map((c) => `<li>${echapper(c)}</li>`).join("")}</ul></td></tr>` : ""}`).join("")}
     </table>`}
-    ${a.deja ? `<div class="encart attention"><b>${echapper(a.deja.titre)}</b>
-      ${echapper(a.deja.quand_dit)}</div>` : ""}
     ${gestes.some((g) => g.demande) ? noteFictive() : ""}
     <div class="actions" id="e-departs">
       <button class="secondaire" onclick="fermerBoite()">Fermer</button>
       ${boutonsDesGestes(gestes)}
     </div>`);
+
+  // CE QUI EST PARTI POUR UN SALARIÉ (`parti`, le geste de la route) : sa frise remplace la liste.
+  document.querySelectorAll(".e-parti").forEach((b) => {
+    b.onclick = (ev) => { ev.preventDefault(); boiteDocumentsPartis(a.messages.find((m) => m.cle === b.dataset.cle).parti); };
+  });
 
   document.querySelectorAll("#e-departs [data-geste]").forEach((b) => {
     const g = gestes[+b.dataset.geste];

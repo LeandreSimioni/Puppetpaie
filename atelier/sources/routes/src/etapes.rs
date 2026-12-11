@@ -226,6 +226,7 @@ pub(crate) enum ChargeDuGeste {
     Revenir(crate::contrats::ChargeRevenir),
     Versions(crate::contrats::ChargeVersions),
     DpaePartie(crate::historique_mois::ChargeDpaePartie),
+    DocumentsPartis(crate::historique_mois::ChargeDocumentsPartis),
     FinContrat(crate::imprevus::ChargeFinContratSignaler),
     Arret(crate::imprevus::ChargeArretSignaler),
     ObligationDArret(ChargeObligationDArret),
@@ -274,6 +275,7 @@ charge_du_geste! {
     crate::contrats::ChargeRevenir => Revenir,
     crate::contrats::ChargeVersions => Versions,
     crate::historique_mois::ChargeDpaePartie => DpaePartie,
+    crate::historique_mois::ChargeDocumentsPartis => DocumentsPartis,
     crate::imprevus::ChargeFinContratSignaler => FinContrat,
     crate::imprevus::ChargeArretSignaler => Arret,
     ChargeObligationDArret => ObligationDArret,
@@ -2702,7 +2704,8 @@ impl<'a> Moteur<'a> {
                 // Ce qui reste a completer se compte en engagements, comme a la DPAE.
                 PointDocuments::ACompleter => a_completer(siens.len()),
                 PointDocuments::AValider => a_valider(siens.len()),
-                PointDocuments::Fait => Groupe::fait(),
+                // Partis : la case ouvre la boite des documents, ce qui est parti pour chacun.
+                PointDocuments::Fait => Groupe { action: Some(envoyer_documents(le_mois, "Voir les documents…".into())), ..Groupe::fait() },
             };
             documents.push(g.sous(&noms));
         }
