@@ -1587,15 +1587,14 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
                 crate::SansCharge {},
             )
         });
-        // SA CASE : tous les contrats ont une case a cocher, cochee d'avance si elle a une part a faire partir (sauf
-        // papier qui pose sa question : sa reponse le fait partir, donc pas de case).
-        let se_coche = question.is_none();
-        let coche_d_avance = part.is_some();
+        // SA CASE : ce qui a une part a faire partir, sauf le papier qui pose sa question (sa reponse le fait partir) ; ce
+        // papier se note recu par son « oui » : un seul geste pour la meme chose.
+        let se_coche = part.is_some() && question.is_none();
         let recu_g = recu_g.filter(|_| question.is_none());
         contrats.push(ContratASigner {
             part,
             se_coche,
-            coche: coche_d_avance,
+            coche: false,
             question,
             voir,
             voir_parti,
