@@ -101,7 +101,7 @@ fn la_date_de_debut_changee_se_fait_signer_en_avenant() {
     // est a jour.
     let dans_une_liste = |c: &PathBuf| -> Option<Value> {
         let a = reussi(&route(c, "signature-apercu", json!({"mois": "2026-11"}), jour)).clone();
-        a["contrats"].as_array().unwrap().iter().find(|x| x["salarie"] == "FULLER" && (x.get("part").is_some() || x.get("recu").is_some())).cloned()
+        a["contrats"].as_array().unwrap().iter().find(|x| x["salarie"] == "FULLER" && (!x["part"].is_null() || !x["recu"].is_null())).cloned()
     };
     let contrat = |c: &PathBuf| -> Value { dans_une_liste(c).expect("le contrat de FULLER n'est dans aucune liste") };
     let x = contrat(&c);
@@ -162,7 +162,7 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     };
     let dans_une_liste = || -> Option<Value> {
         let a = reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)).clone();
-        a["contrats"].as_array().unwrap().iter().find(|x| x["salarie"] == "FULLER" && (x.get("part").is_some() || x.get("recu").is_some())).cloned()
+        a["contrats"].as_array().unwrap().iter().find(|x| x["salarie"] == "FULLER" && (!x["part"].is_null() || !x["recu"].is_null())).cloned()
     };
     let charge = json!({"salarie": "FULLER", "debut": "2026-11-20", "numero": numero, "mois": "2026-11"});
     let avenant = || reussi(&route(&c, "avenant-apercu", charge.clone(), jour)).clone();
