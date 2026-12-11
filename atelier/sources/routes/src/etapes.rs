@@ -225,6 +225,7 @@ pub(crate) enum ChargeDuGeste {
     Pieces(crate::contrats::ChargePieces),
     Revenir(crate::contrats::ChargeRevenir),
     Versions(crate::contrats::ChargeVersions),
+    DpaePartie(crate::historique_mois::ChargeDpaePartie),
     FinContrat(crate::imprevus::ChargeFinContratSignaler),
     Arret(crate::imprevus::ChargeArretSignaler),
     ObligationDArret(ChargeObligationDArret),
@@ -272,6 +273,7 @@ charge_du_geste! {
     crate::contrats::ChargePieces => Pieces,
     crate::contrats::ChargeRevenir => Revenir,
     crate::contrats::ChargeVersions => Versions,
+    crate::historique_mois::ChargeDpaePartie => DpaePartie,
     crate::imprevus::ChargeFinContratSignaler => FinContrat,
     crate::imprevus::ChargeArretSignaler => Arret,
     ChargeObligationDArret => ObligationDArret,
@@ -483,7 +485,7 @@ pub(crate) struct EtatParEngagement<'a> {
     engagements: Vec<LigneDePage<'a>>,
     non_actifs: &'a [NonActif],
     dpae_titre: &'static str,
-    dpae_notes: [&'static str; 2],
+    dpae_notes: [String; 2],
     #[serde(skip_serializing_if = "Option::is_none")]
     dpae_envoyer: Option<Action>,
     dpae_rien: &'static str,
@@ -603,6 +605,11 @@ fn historique(mois: Mois) -> Action {
 /// Les DPAE du mois a ecrire : l'apercu du depot (qui les ecrit), puis le depot.
 fn declarer_embauches(mois: Mois) -> Action {
     vers(VueDuGeste::EmbauchesAChoisir, Designation::du_mois(Quoi::Dpae, mois), Some(Route::Deposer), "Envoyer les DPAE…".into())
+}
+
+/// La boite des DPAE du mois, vue depuis une case qui n'a rien a declarer : ce qui est parti, et ce qui en est revenu.
+fn voir_les_dpae(mois: Mois) -> Action {
+    vers(VueDuGeste::EmbauchesAChoisir, Designation::du_mois(Quoi::Dpae, mois), Some(Route::Deposer), "Voir les DPAE…".into())
 }
 
 /// La DSN du mois a ecrire, ou a reecrire : l'apercu du depot (qui l'ecrit), puis le depot, dont le test part des
@@ -1492,7 +1499,7 @@ pub(crate) struct Ligne {
 
 impl Ligne {
     fn de(vue: Vue, mois: Mois, versions: Option<engagement::versions::Frise>, engagement: engagement::stock::Identite, signee: bool, modifiee: bool) -> R<Ligne> {
-        Ok(Ligne { carres: carres(&vue, mois, signee)?, dpae_choix: choix_dpae(&vue)?, vue, versions, engagement, modifiee })
+        Ok(Ligne { carres: carres(&vue, mois, signee)?, dpae_choix: choix_dpae(&vue, mois)?, vue, versions, engagement, modifiee })
     }
 }
 
@@ -1696,6 +1703,9 @@ struct Choix {
     phrase: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     part: Option<EmbaucheDesignee>,
+    /// Ce qui est parti pour sa DPAE, et ce qui en est revenu (`dpae-partie`) ; aucun : rien n'est parti.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    parti: Option<Action>,
 }
 
 impl Choix {
@@ -1713,6 +1723,7 @@ impl Choix {
                 couleur: EtatCase::EnAttente.couleur(),
                 phrase: crate::envois_en_fond::phrase_en_cours(&quoi),
                 part: None,
+                parti: self.parti.clone(),
             },
             None => self.clone(),
         }
@@ -2607,7 +2618,8 @@ impl<'a> Moteur<'a> {
                 PointDpae::ACompleter => a_completer(n),
                 PointDpae::AValider => a_valider(n),
                 PointDpae::RienADeclarer => rien_ici("rien à déclarer"),
-                PointDpae::Fait => Groupe::fait(),
+                // Faite, la case ouvre la boite des DPAE : ce qui est parti, et ce qui en est revenu.
+                PointDpae::Fait => Groupe { action: Some(voir_les_dpae(le_mois)), ..Groupe::fait() },
             };
             dpae.push(g.sous(&noms));
         }
@@ -3210,8 +3222,15 @@ fn majuscule_initiale(t: &str) -> String {
 /// CE QUE LA BOITE DES DPAE DIT D'UN ENGAGEMENT : s'il se coche (une embauche du mois), s'il est coche d'avance (pas de
 /// DPAE, ou une DPAE refusee : c'est la seule raison de redeposer ; une DPAE passee ne se redeclare pas), et son etat
 /// (`fait`, `a_faire`, `en_attente`, `refuse`) avec sa phrase.
-fn choix_dpae(p: &Vue) -> R<Choix> {
+fn choix_dpae(p: &Vue, mois: Mois) -> R<Choix> {
     let d = &p.etats.dpae;
+    // Une DPAE partie (`fait`) se lit telle qu'elle est partie, avec ses retours.
+    let parti = match (d.fait, p.salarie.clone(), p.numero.clone()) {
+        (Some(_), Some(salarie), Some(numero)) => {
+            Some(action(Route::DpaePartie, crate::historique_mois::ChargeDpaePartie { mois, salarie, numero }, None, "Ce qui est parti…".into()))
+        }
+        _ => None,
+    };
     // Ce qui se coche est valide : sa fiche et son contrat sont dits.
     let choix = |cochable: bool, cochee: bool, etat: EtatCase, phrase: String| -> R<Choix> {
         let part = match (cochable, p.salarie.clone(), p.numero.clone()) {
@@ -3219,7 +3238,7 @@ fn choix_dpae(p: &Vue) -> R<Choix> {
             (true, Some(salarie), Some(numero)) => Some(EmbaucheDesignee { salarie, numero }),
             (true, _, _) => return Err(erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : une embauche à cocher n'a pas sa fiche ou son contrat.")),
         };
-        Ok(Choix { cochable, cochee, etat, couleur: etat.couleur(), phrase, part })
+        Ok(Choix { cochable, cochee, etat, couleur: etat.couleur(), phrase, part, parti: parti.clone() })
     };
     // Il lui manque un fait : sa DPAE attend qu'il soit complet.
     if let Some(manque) = &p.a_completer {
@@ -3493,14 +3512,20 @@ impl LesDeuxEtats {
             charge.engagements = Some(Vec::new());
             Action { tester: true, ..vers(VueDuGeste::Depot, charge, Some(Route::Deposer), "Envoyer le test".into()) }
         });
+        // Toutes parties et aucune a cocher d'avance : c'est ce qu'il y a a dire.
+        let note = if !engagements.is_empty() && engagements.iter().all(|l| l.dpae_choix.parti.is_some() && !l.dpae_choix.cochee) {
+            format!("Toutes les embauches de {} sont déclarées.", self.mois.libelle(socle::mois::Graphie::Accentuee))
+        } else {
+            crate::ouverture::aide("dpae_cochees")?.to_string()
+        };
         Ok(EtatParEngagement {
             phrase,
             phrases,
             mois: self.mois,
             engagements,
             non_actifs: &self.non_actifs,
-            dpae_titre: "Envoyer les DPAE",
-            dpae_notes: [crate::ouverture::aide("dpae_cochees")?, crate::ouverture::aide("dpae_heure")?],
+            dpae_titre: "Déclarer les embauches",
+            dpae_notes: [note, crate::ouverture::aide("dpae_heure")?.to_string()],
             dpae_envoyer,
             dpae_rien: "Rien de coché",
         })

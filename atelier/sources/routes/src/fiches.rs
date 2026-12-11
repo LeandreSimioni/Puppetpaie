@@ -1017,8 +1017,8 @@ charge! {
     /// prend (`Charge::mot_de_passe`).
     #[derive(Debug, Clone, serde::Serialize)]
     pub(crate) struct ChargeDemanderTaux {
-        salarie: IdSalarie = dit("Salarié", "la clé du salarié dont on demande le taux"),
-        mode: socle::mode::Mode = dit("Test ou réel", "le réel demande le mot de passe du logiciel, tapé par un humain au moment de l'acte"),
+        pub(crate) salarie: IdSalarie = dit("Salarié", "la clé du salarié dont on demande le taux"),
+        pub(crate) mode: socle::mode::Mode = dit("Test ou réel", "le réel demande le mot de passe du logiciel, tapé par un humain au moment de l'acte"),
     }
 }
 

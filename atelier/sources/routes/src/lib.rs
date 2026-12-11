@@ -504,7 +504,7 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(archives::ROUTES) => M(archives::route),
         _ if dans(historique::ROUTES) => M(historique::route),
         // L'Historique d'un mois : ses documents, ses envois et leurs retours, lus (lecture seule).
-        Route::HistoriqueMois => M(crate::historique_mois::route),
+        _ if dans(crate::historique_mois::ROUTES) => M(crate::historique_mois::route),
         _ if dans(dossier_salarie::ROUTES) => M(dossier_salarie::route),
         _ if dans(ouverture::ROUTES) => M(ouverture::route),
         _ if dans(redire::ROUTES) => M(redire::route),

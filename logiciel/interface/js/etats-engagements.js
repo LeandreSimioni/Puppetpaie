@@ -234,6 +234,49 @@ function boiteAvertissement(a) {
  * (`boiteDepot`) écrit leur DPAE, ou reprend celle qui dit la même chose,
  * à côté du fichier complet du mois, jamais par-dessus. Écrire n'envoie rien ;
  * le dépôt reste le même geste, avec la même relecture et le même mot de passe. */
+/** LES DÉPÔTS D'UNE EMBAUCHE (`dpae-partie`) : chacun en frise, sa pastille, son fichier et ses retours (la pièce de
+ *  chacun s'ouvre) ; les gestes que la route rend (redemander le taux), et le retour à la boîte des DPAE. */
+async function boiteDpaePartie(g) {
+  let a;
+  try {
+    a = await api(g.route, g.charge);
+  } catch (e) { dire(e, "erreur"); return; }
+  const gestes = [];
+  const bouton = (x) => { gestes.push(x); return `<button class="secondaire petit" data-v="${gestes.length - 1}">${echapper(x.libelle)}</button>`; };
+  ouvrirBoite(`
+    <h3>${echapper(a.titre)}</h3>
+    ${a.depots_dit ? `<p class="discret">${echapper(a.depots_dit)}</p>` : ""}
+    <ol class="frise">${a.depots.map((d) => `
+      <li>
+        <b>${echapper(d.titre)}</b> <span class="discret">— ${echapper(d.jour)}</span>
+        <div class="frise-papier">${pastilleDeLEtat(d.pastille)} <span class="discret">${echapper(d.resume)}</span>
+          ${d.fichier ? `<div class="frise-gestes">${bouton(d.fichier)}</div>` : ""}</div>
+        ${d.retours.map((r) => `
+          <div class="frise-papier">${pastilleDeLEtat(r.pastille)} ${echapper(r.titre)}
+            ${r.piece ? `<div class="frise-gestes"><button class="secondaire petit" data-piece="${echapper(r.piece)}">Ouvrir la pièce</button></div>` : ""}
+          </div>`).join("")}
+      </li>`).join("")}
+    </ol>
+    <div class="actions" id="dp-gestes">
+      <button class="secondaire" id="dp-retour">${echapper(a.retour.libelle)}</button>
+      ${boutonsDesGestes(a.gestes)}
+    </div>`);
+  document.getElementById("dp-retour").onclick = () => boiteDpae(a.retour.charge.mois);
+  brancherLesGestes(document.getElementById("dp-gestes"), a.gestes, { pardessus: true }, (r) => dire(r.phrase, "envoye"));
+  document.querySelectorAll("#boite [data-piece]").forEach((b) => { b.onclick = () => ouvrirEtDire(b.dataset.piece); });
+  document.querySelectorAll("#boite [data-v]").forEach((b) => {
+    const x = gestes[+b.dataset.v];
+    b.onclick = async () => {
+      const rendre = occupe(b, "…");
+      try {
+        const r = await api(x.route, x.charge);
+        rendre();
+        if (r.chemin) await ouvrirEtDire(r.chemin);
+      } catch (e) { rendre(); dire(e, "erreur"); }
+    };
+  });
+}
+
 async function boiteDpae(mois) {
   if (!mois) return;
   let r;
@@ -266,6 +309,7 @@ async function boiteDpae(mois) {
           <span><b>${echapper(l.nom)}</b> — ${echapper(l.embauche_dit)}${l.numero_dit
               ? ` <span class="discret">(${echapper(l.numero_dit)})</span>` : ""}
             ${etat}
+            ${c.parti ? `<button class="lien d-parti" data-i="${i}">${echapper(c.parti.libelle)}</button>` : ""}
             ${e.date_changee ? `<br><span class="note">${echapper(e.date_changee.phrase)}</span>` : ""}</span></label>`;
       }).join("")}
     </div>
@@ -274,6 +318,10 @@ async function boiteDpae(mois) {
       <button class="secondaire" onclick="fermerBoite()">Fermer</button>
       ${g ? `<button class="primaire" id="d-ecrire">${echapper(g.libelle)}</button>` : ""}
     </div>`);
+  // CE QUI EST PARTI POUR UNE EMBAUCHE (`parti`, le geste de la route) : la boîte de ses dépôts, par-dessus celle-ci.
+  document.querySelectorAll(".d-parti").forEach((b) => {
+    b.onclick = (ev) => { ev.preventDefault(); boiteDpaePartie(lignes[+b.dataset.i].dpae_choix.parti); };
+  });
   if (!g) return;
 
   // Le bouton dit le geste tant qu'une embauche est cochée, la phrase du moteur sinon.
