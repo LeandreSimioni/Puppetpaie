@@ -142,6 +142,8 @@ pub fn ligne_de_commande(args: &[Argument], de_l_atelier: Vec<Commande>) -> Opti
         Some("route") => routes::service::commande("route", &args[1..])?,
         // Le catalogue des routes, tire de leurs fiches.
         Some("routes") => routes::catalogue::commande(&args[1..]),
+        // Le serveur d'outils : chaque route est un outil ; la fenetre s'ouvre dans le navigateur du poste.
+        Some("mcp") => routes::mcp::commande(&args[1..], &lancer_l_interface),
         // La mise a jour : verifier, appliquer, revenir ; et la publication par GitHub.
         Some("maj") => match crate::publication::commande(&args[1..]) {
             Some(c) => c,
@@ -221,4 +223,9 @@ fn executer(args: &[Argument], de_l_atelier: Vec<Commande>) -> ExitCode {
     };
     let _canaux = ::compagnie::demande::installer(Rc::new(reel));
     (c.executer)(&cadre, &a)
+}
+
+/// LA FENETRE, LANCEE PAR LE SERVEUR D'OUTILS (`routes::mcp`) : ce programme, `interface`, sans l'attendre.
+fn lancer_l_interface() -> std::io::Result<()> {
+    std::process::Command::new(std::env::current_exe()?).arg("interface").stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).spawn().map(drop)
 }

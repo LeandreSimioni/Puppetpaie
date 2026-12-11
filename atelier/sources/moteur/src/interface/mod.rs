@@ -90,6 +90,7 @@ const CALE: &str = r#"<script>
 /// - `choisir` : montrer la compagnie d'une tuile (sa page, ou d'abord son mot de passe) ; `verifier` : la deverrouiller dans
 ///   cette fenetre par son mot de passe (en ligne de commande, `--racine` et la seance du coffre) ; `accueil` : revenir
 ///   aux tuiles ;
+/// - `ligne_de_commande` : la ligne de commande a-t-elle fait prendre une compagnie a la fenetre (la page revient sur `/`) ;
 /// - `fermer`, `redemarrer` : fermer la fenetre, la rouvrir sur la version prete ; `maj` : ou en est la recherche que la
 ///   fenetre mene en fond (la version, elle, est la route `maj-etat`) ; `site` : ouvrir dans le navigateur du poste le site
 ///   de l'editeur (le lien de l'auteur, `poste::ouvrir_site`, qui refuse toute autre adresse) ; `ouvrir` : ouvrir dans
@@ -98,7 +99,7 @@ const CALE: &str = r#"<script>
 /// fenetre Tauri) : `choisir_dossier`, le selecteur de dossier du systeme ; sans lui, la page ne le voit pas.
 /// Le parametre de l'adresse qui porte le jeton de la fenetre (`autorise`), la premiere fois : ensuite, un cookie.
 const JETON: &str = "jeton";
-const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "maj", "site", "ouvrir"];
+const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "maj", "site", "ouvrir", "ligne_de_commande"];
 /// Dans la page d'une compagnie : revenir aux compagnies, la mise a jour (`js/mise-a-jour.js`), ouvrir ce qu'une route a
 /// rendu (`poste.rs`), le site de l'editeur (`site`), la veille de la fenetre (`js/veille.js`).
 const NOMS_LOGICIEL: &[&str] = &["accueil", "maj", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "ecrites_ailleurs"];
@@ -937,6 +938,10 @@ impl Fenetre {
                 self.ouvrir(racine)?;
                 Ok(fait(true))
             }
+            // LA PAGE DE L'ACCUEIL SUIT LA LIGNE DE COMMANDE : quand une route de la ligne de commande a fait prendre une
+            // compagnie a la fenetre (`de_la_ligne_de_commande`), la page revient sur `/`, qui montre son mot de passe ou
+            // la compagnie.
+            ("ligne_de_commande", phase) => Ok(fait(!matches!(phase, Phase::Accueil))),
             ("accueil", phase) => {
                 // La compagnie quittee referme son coffre et sa seance, pour toutes les mains, sa veille arretee d'abord
                 // (un tour en cours le lit) : la rouvrir, ici ou en ligne de commande, redemande le mot de passe.
@@ -1035,6 +1040,8 @@ impl Fenetre {
     /// fenetre ne la sert pas (`CONFLIT`), la ligne de commande la sert elle-meme. Ce qui a ecrit va a la page
     /// (`ecrites_ailleurs`).
     fn de_la_ligne_de_commande(self: &Arc<Self>, r: &Requete) -> Reponse {
+        const MOT_DE_PASSE_A_TAPER: &str = "La fenêtre PuppetPaie demande le mot de passe du logiciel pour ouvrir cette compagnie : le taper dans la fenêtre, puis recommencer.";
+        const MOT_DE_PASSE_A_CHOISIR: &str = "La fenêtre PuppetPaie demande de choisir le mot de passe du logiciel pour cette compagnie : le choisir dans la fenêtre, puis recommencer.";
         let ailleurs = || Reponse::nouvelle(routes::service::CONFLIT, "text/plain; charset=utf-8", Vec::new());
         let illisible = |phrase: String| Reponse::json(200, &RouteReponse::refusee(Refus::nouveau(Classe::DemandeIllisible, phrase)));
         let texte = match std::str::from_utf8(&r.corps) {
@@ -1045,10 +1052,6 @@ impl Fenetre {
             Ok(d) => d,
             Err(e) => return Reponse::json(200, &RouteReponse::refusee(Refus::de(None, e.reclasser(Classe::DemandeIllisible)))),
         };
-        let Phase::Ouverte { racine, veille } = self.phase() else { return ailleurs() };
-        if cle_du_dossier(&racine) != cle_du_dossier(&relayee.racine) {
-            return ailleurs();
-        }
         let d = match routes::demande_d_un_programme(&relayee.entree) {
             Ok(d) => d,
             Err(e) => return Reponse::json(200, &RouteReponse::refusee(Refus::de(None, e))),
@@ -1056,6 +1059,29 @@ impl Fenetre {
         if routes::accueil::est_de_l_installation(d.route) || routes::catalogue::dans(routes::catalogue::ROUTES, d.route).is_some() {
             return ailleurs();
         }
+        let nommee = cle_du_dossier(&relayee.racine);
+        // LA FENETRE A L'ACCUEIL PREND LA COMPAGNIE QUE LA LIGNE DE COMMANDE NOMME, si c'est une des siennes, comme d'un
+        // clic sur sa tuile : celui qui la tient sert la route. Elle s'ouvre si une seance l'est deja ; sinon la fenetre
+        // demande le mot de passe, et la page, qui suit l'accueil (`ligne_de_commande`), le montre.
+        if let Phase::Accueil = self.phase() {
+            let siennes = match installation::liste_de(&installation::base()) {
+                Ok(l) => l,
+                Err(e) => return Reponse::json(200, &RouteReponse::de(d.route, Err(e))),
+            };
+            if let Some(c) = siennes.into_iter().find(|c| cle_du_dossier(&c.racine) == nommee) {
+                if let Err(e) = self.prendre(c.racine) {
+                    return Reponse::json(200, &RouteReponse::de(d.route, Err(e)));
+                }
+            }
+        }
+        let (racine, veille) = match self.phase() {
+            Phase::Ouverte { racine, veille } if cle_du_dossier(&racine) == nommee => (racine, veille),
+            Phase::MotDePasse { racine, premiere } if cle_du_dossier(&racine) == nommee => {
+                let phrase = if premiere { MOT_DE_PASSE_A_CHOISIR } else { MOT_DE_PASSE_A_TAPER };
+                return Reponse::json(200, &RouteReponse::refusee_par(d.route, Refus::nouveau(Classe::Refuse, phrase)));
+            }
+            _ => return ailleurs(),
+        };
         let canal = match compagnie::demande::canal_de_la_route(&racine) {
             Ok(c) => c,
             Err(e) => return Reponse::json(200, &RouteReponse::de(d.route, Err(e))),

@@ -1,0 +1,393 @@
+//! `puppetpaie mcp [--racine R] [--fenetre oui|non]` : LE SERVEUR D'OUTILS (le protocole MCP, en JSON-RPC sur l'entree et
+//! la sortie standard). Chaque route du catalogue est un outil, que Claude appelle comme `moteur route` : la meme fonction
+//! la sert (`service::servir_l_entree`), avec la meme reponse et les memes refus. Le serveur n'est qu'une porte de plus,
+//! comme la page ou `moteur route` : il ne decide rien.
+//!
+//! `--fenetre oui` (le defaut) : la fenetre de PuppetPaie s'ouvre s'il le faut, et c'est elle qui tient la compagnie et
+//! sert les routes ; le mot de passe du logiciel se tape dans la fenetre. `--fenetre non` : le serveur sert seul, comme
+//! `moteur route` (un poste sans ecran).
+//!
+//! Les messages viennent du client MCP (Claude) : un tiers, dont le protocole ajoute des cles au fil de ses versions ;
+//! leurs formes se declarent reponses d'un tiers (`socle::forme::ReponseDUnTiers`). La charge d'un outil, elle, est celle
+//! de sa route, que la route lit en stricte.
+
+use std::io::{BufRead, Write};
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
+use socle::echec::{Classe, R};
+use socle::ligne::Argument;
+
+use crate::catalogue::{self, Acte, Route, SchemaDeLaCharge};
+use crate::enveloppe::{Charge, Options};
+
+/// Les versions du protocole que le serveur parle, la plus recente d'abord (modelcontextprotocol.io, « Lifecycle »).
+const VERSIONS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
+
+/// L'outil qui ouvre la fenetre de PuppetPaie.
+const OUVRIR_LA_FENETRE: &str = "ouvrir-la-fenetre";
+
+/// Le temps qu'on laisse a la fenetre pour s'ouvrir, et l'intervalle ou l'on regarde si elle l'est.
+const ATTENTE_DE_LA_FENETRE: Duration = Duration::from_secs(30);
+const REGARD: Duration = Duration::from_millis(200);
+
+/// Ce que dit le serveur a Claude a l'ouverture : la regle des actes reels, et ou lire le reste.
+const INSTRUCTIONS: &str = "PuppetPaie, logiciel de paie du spectacle vivant. Chaque outil est une route du logiciel : la même réponse et les mêmes refus que dans la fenêtre. \
+La description d'un outil est la fiche de sa route : sa charge, un exemple, ce qu'il rend, ses refus. \
+Un acte réel (« engage » : dépôt, envoi, signature) demande le mot de passe du logiciel à un humain, dans la fenêtre PuppetPaie : ne jamais le demander ni le taper. \
+Un refus dit quoi corriger, et rien n'est écrit.";
+
+/// UN MESSAGE DU CLIENT : une demande (avec `id`) ou une notification (sans).
+#[derive(Deserialize)]
+struct Message {
+    jsonrpc: String,
+    id: Option<IdDuMessage>,
+    method: String,
+    params: Option<Charge>,
+}
+impl socle::forme::ReponseDUnTiers for Message {}
+
+/// L'identifiant d'une demande, que la reponse redit tel quel : un nombre ou un texte (JSON-RPC 2.0).
+#[derive(Deserialize, Serialize, Clone)]
+#[serde(untagged)]
+enum IdDuMessage {
+    Nombre(i64),
+    Texte(String),
+}
+impl socle::forme::ReponseDUnTiers for IdDuMessage {}
+
+/// Ce que dit `initialize` : la version du protocole que le client parle.
+#[derive(Deserialize)]
+struct Initialisation {
+    #[serde(rename = "protocolVersion")]
+    version: String,
+}
+impl socle::forme::ReponseDUnTiers for Initialisation {}
+
+/// Ce que dit `tools/call` : l'outil, et sa charge.
+#[derive(Deserialize)]
+struct Appel {
+    name: String,
+    arguments: Option<Charge>,
+}
+impl socle::forme::ReponseDUnTiers for Appel {}
+
+#[derive(Serialize)]
+struct Reussie<'a, T: Serialize> {
+    jsonrpc: &'static str,
+    id: IdDuMessage,
+    result: &'a T,
+}
+
+#[derive(Serialize)]
+struct Echouee {
+    jsonrpc: &'static str,
+    id: Option<IdDuMessage>,
+    error: ErreurDuProtocole,
+}
+
+#[derive(Serialize)]
+struct ErreurDuProtocole {
+    code: i32,
+    message: String,
+}
+
+/// Les codes d'erreur de JSON-RPC 2.0.
+const ILLISIBLE: i32 = -32700;
+const DEMANDE_INVALIDE: i32 = -32600;
+const METHODE_INCONNUE: i32 = -32601;
+const PARAMETRES_INVALIDES: i32 = -32602;
+
+#[derive(Serialize)]
+struct Vide {}
+
+#[derive(Serialize)]
+struct Initialise {
+    #[serde(rename = "protocolVersion")]
+    version: &'static str,
+    capabilities: Capacites,
+    #[serde(rename = "serverInfo")]
+    serveur: InfoDuServeur,
+    instructions: &'static str,
+}
+
+#[derive(Serialize)]
+struct Capacites {
+    tools: Vide,
+}
+
+#[derive(Serialize)]
+struct InfoDuServeur {
+    name: &'static str,
+    version: String,
+}
+
+#[derive(Serialize)]
+struct ListeDesOutils {
+    tools: Vec<Outil>,
+}
+
+/// UN OUTIL : une route du catalogue (son nom, sa fiche en texte, sa charge en schema), et ce qu'elle fait.
+#[derive(Serialize)]
+struct Outil {
+    name: &'static str,
+    description: String,
+    #[serde(rename = "inputSchema")]
+    schema: SchemaDeLaCharge,
+    annotations: Annotations,
+}
+
+#[derive(Serialize)]
+struct Annotations {
+    #[serde(rename = "readOnlyHint")]
+    lit: bool,
+    #[serde(rename = "destructiveHint")]
+    ecrit: bool,
+    #[serde(rename = "openWorldHint")]
+    sort: bool,
+}
+
+impl Annotations {
+    /// Ce que l'acte de la route dit d'elle : une lecture n'ecrit rien ; un brouillon n'ecrit que sa carte ; un acte reel
+    /// part chez un organisme ou un salarie.
+    fn de(acte: Acte) -> Annotations {
+        match acte {
+            Acte::Lit => Annotations { lit: true, ecrit: false, sort: false },
+            Acte::Brouillon => Annotations { lit: false, ecrit: false, sort: false },
+            Acte::Ecrit => Annotations { lit: false, ecrit: true, sort: false },
+            Acte::Engage => Annotations { lit: false, ecrit: true, sort: true },
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct ResultatDAppel {
+    content: Vec<Contenu>,
+    #[serde(rename = "isError")]
+    erreur: bool,
+}
+
+#[derive(Serialize)]
+struct Contenu {
+    #[serde(rename = "type")]
+    sorte: &'static str,
+    text: String,
+}
+
+impl ResultatDAppel {
+    fn texte(erreur: bool, text: String) -> ResultatDAppel {
+        ResultatDAppel { content: vec![Contenu { sorte: "text", text }], erreur }
+    }
+}
+
+/// La demande d'une route, telle que `moteur route` la lit sur son entree standard.
+#[derive(Serialize)]
+struct EntreeDeLaRoute<'a> {
+    route: &'a str,
+    charge: &'a Charge,
+}
+
+/// LE SERVEUR : la compagnie qu'il sert, s'il passe par la fenetre, et ce qui l'ouvre.
+struct ServeurDOutils {
+    options: Options,
+    fenetre: bool,
+    lancer: &'static dyn Fn() -> std::io::Result<()>,
+}
+
+/// `puppetpaie mcp` : lit une demande par ligne, ecrit une reponse par ligne, jusqu'a la fin de l'entree. `lancer`
+/// ouvre la fenetre de PuppetPaie (le programme de la fenetre, ou `moteur interface`), sans l'attendre.
+pub fn commande(args: &[Argument], lancer: &'static dyn Fn() -> std::io::Result<()>) -> ExitCode {
+    // La sortie standard est le protocole : rien d'autre ne s'y ecrit.
+    socle::reserver_la_sortie();
+    let Some(lues) = options(args) else {
+        eprintln!("usage : puppetpaie mcp [--racine R] [--fenetre oui|non]   (le serveur d'outils, sur l'entree et la sortie standard)");
+        return ExitCode::from(2);
+    };
+    let (racine, fenetre) = match lues.and_then(|l| compagnie::installation::fixer_le_code().map(|()| l)) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("{}", e.en_lignes());
+            return ExitCode::FAILURE;
+        }
+    };
+    let options = Options { racine, au_terminal: true, ..Options::sans_compagnie() };
+    // La boite du mot de passe de ce processus, quand il sert seul (`--fenetre non`, ou une autre compagnie ouverte dans
+    // la fenetre), comme `moteur route`.
+    let canal = match compagnie::demande::canal_de_la_route(&crate::service::racine_de(&options)) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("{}", e.en_lignes());
+            return ExitCode::FAILURE;
+        }
+    };
+    let _canaux = compagnie::demande::installer(canal);
+    let serveur = ServeurDOutils { options, fenetre, lancer };
+    let mut sortie = std::io::stdout().lock();
+    for ligne in std::io::stdin().lock().lines() {
+        let ligne = match ligne {
+            Ok(l) => l,
+            Err(e) => {
+                eprintln!("L'entrée standard ne se lit pas : {}.", e);
+                return ExitCode::FAILURE;
+            }
+        };
+        if ligne.trim().is_empty() {
+            continue;
+        }
+        let Some(reponse) = serveur.repondre(&ligne) else { continue };
+        if let Err(e) = writeln!(sortie, "{}", reponse).and_then(|()| sortie.flush()) {
+            eprintln!("La sortie standard refuse d'écrire : {}.", e);
+            return ExitCode::FAILURE;
+        }
+    }
+    ExitCode::SUCCESS
+}
+
+/// `--racine R` et `--fenetre oui|non` ; `None` : la commande est mal dite ; un chemin qui ne se lit pas refuse.
+fn options(args: &[Argument]) -> Option<R<(Option<PathBuf>, bool)>> {
+    let (mut racine, mut fenetre) = (None, true);
+    let mut i = 0;
+    while i < args.len() {
+        let valeur = args.get(i + 1)?.texte();
+        match args[i].texte() {
+            // Un chemin relatif se lit depuis le dossier courant, une fois ici, comme a `moteur route`.
+            "--racine" => match std::path::absolute(valeur) {
+                Ok(r) => racine = Some(r),
+                Err(e) => return Some(Err(socle::echec::du_disque(std::path::Path::new(valeur), &e))),
+            },
+            "--fenetre" => {
+                fenetre = match valeur {
+                    "oui" => true,
+                    "non" => false,
+                    _ => return None,
+                }
+            }
+            _ => return None,
+        }
+        i += 2;
+    }
+    Some(Ok((racine, fenetre)))
+}
+
+impl ServeurDOutils {
+    /// La reponse a la ligne `ligne`, ou rien pour une notification.
+    fn repondre(&self, ligne: &str) -> Option<String> {
+        let echec = |id: Option<IdDuMessage>, code: i32, message: String| {
+            Some(socle::ecriture::json_en_ligne(&Echouee { jsonrpc: "2.0", id, error: ErreurDuProtocole { code, message } }))
+        };
+        let m: Message = match socle::forme::lire_reponse_tiers(ligne, "Le message n'est pas une demande JSON-RPC.") {
+            Ok(m) => m,
+            Err(e) => return echec(None, ILLISIBLE, e.en_lignes()),
+        };
+        // Une notification (sans `id`) ne se repond pas : `notifications/initialized`, `notifications/cancelled`.
+        let id = m.id?;
+        if m.jsonrpc != "2.0" {
+            return echec(Some(id), DEMANDE_INVALIDE, format!("JSON-RPC « {} » : seul « 2.0 » se parle ici.", m.jsonrpc));
+        }
+        let params = match m.params {
+            Some(p) => p,
+            None => Charge::vide(),
+        };
+        match m.method.as_str() {
+            "initialize" => {
+                let voulue: Initialisation = match params.lire() {
+                    Ok(i) => i,
+                    Err(e) => return echec(Some(id), PARAMETRES_INVALIDES, e.en_lignes()),
+                };
+                // La version du client si le serveur la parle ; sinon la plus recente, et le client decide.
+                let version = match VERSIONS.iter().find(|v| **v == voulue.version) {
+                    Some(v) => v,
+                    None => VERSIONS[0],
+                };
+                let logiciel = match compagnie::incidents::version() {
+                    Some(v) => v.texte().to_string(),
+                    None => "inconnue".to_string(),
+                };
+                reussie(&id, &Initialise {
+                    version,
+                    capabilities: Capacites { tools: Vide {} },
+                    serveur: InfoDuServeur { name: "puppetpaie", version: logiciel },
+                    instructions: INSTRUCTIONS,
+                })
+            }
+            "ping" => reussie(&id, &Vide {}),
+            "tools/list" => match outils() {
+                Ok(tools) => reussie(&id, &ListeDesOutils { tools }),
+                Err(e) => echec(Some(id), DEMANDE_INVALIDE, e.en_lignes()),
+            },
+            "tools/call" => match params.lire::<Appel>() {
+                Ok(appel) => reussie(&id, &self.appeler(appel)),
+                Err(e) => echec(Some(id), PARAMETRES_INVALIDES, e.en_lignes()),
+            },
+            autre => echec(Some(id), METHODE_INCONNUE, format!("Méthode inconnue : {}.", autre)),
+        }
+    }
+
+    /// L'appel d'un outil : sa route servie, et sa reponse telle que `moteur route` l'ecrit ; un refus est une erreur de
+    /// l'outil, que Claude lit.
+    fn appeler(&self, appel: Appel) -> ResultatDAppel {
+        if appel.name == OUVRIR_LA_FENETRE {
+            return match self.assurer_la_fenetre() {
+                Ok(()) => ResultatDAppel::texte(false, "La fenêtre PuppetPaie est ouverte.".into()),
+                Err(e) => ResultatDAppel::texte(true, e.en_lignes()),
+            };
+        }
+        let charge = match appel.arguments {
+            Some(c) => c,
+            None => Charge::vide(),
+        };
+        let entree = socle::ecriture::json_en_ligne(&EntreeDeLaRoute { route: &appel.name, charge: &charge });
+        // LA FENETRE OUVERTE TIENT LA COMPAGNIE ET SERT LA ROUTE (`service::par_la_fenetre`) : une route de la compagnie
+        // l'ouvre s'il le faut. Le nom d'une route inconnue se refuse en servant, comme a `moteur route`.
+        if self.fenetre && Route::lire(&appel.name).is_some() {
+            if let Err(e) = self.assurer_la_fenetre() {
+                return ResultatDAppel::texte(true, e.en_lignes());
+            }
+        }
+        let (_, reponse, _) = crate::service::servir_l_entree(&self.options, &entree);
+        ResultatDAppel::texte(!reponse.est_rendue(), reponse.en_json())
+    }
+
+    /// LA FENETRE DE CETTE INSTALLATION EST OUVERTE, ou s'ouvre : on la lance, puis on attend qu'elle reponde.
+    fn assurer_la_fenetre(&self) -> R<()> {
+        let base = compagnie::installation::base();
+        let prete = || -> R<bool> {
+            let Some(port) = compagnie::instance::port_de_la_page(&base, compagnie::instance::Plage::DU_POSTE)? else { return Ok(false) };
+            Ok(compagnie::instance::jeton_garde(&compagnie::instance::dossier_local(&base, port))?.is_some() && socle::garde_reseau::vers_cette_machine(port, Some(REGARD)).is_ok())
+        };
+        if prete()? {
+            return Ok(());
+        }
+        (self.lancer)().map_err(|e| socle::echec::erreur(Classe::Refuse, format!("La fenêtre PuppetPaie ne s'ouvre pas : {}.", e)))?;
+        let debut = Instant::now();
+        while debut.elapsed() < ATTENTE_DE_LA_FENETRE {
+            std::thread::sleep(REGARD);
+            if prete()? {
+                return Ok(());
+            }
+        }
+        Err(socle::echec::refus("La fenêtre PuppetPaie ne s'est pas ouverte : l'ouvrir à la main, puis recommencer."))
+    }
+}
+
+/// Les outils : chaque route du catalogue, et l'ouverture de la fenetre.
+fn outils() -> R<Vec<Outil>> {
+    let mut tools: Vec<Outil> = catalogue::catalogue()
+        .iter()
+        .map(|f| Ok(Outil { name: f.nom(), description: f.en_texte()?, schema: f.schema()?, annotations: Annotations::de(f.acte) }))
+        .collect::<R<_>>()?;
+    tools.push(Outil {
+        name: OUVRIR_LA_FENETRE,
+        description: "Ouvrir la fenêtre de PuppetPaie sur ce poste, pour que la personne voie ce qui se fait et y tape le mot de passe du logiciel.".into(),
+        schema: SchemaDeLaCharge::vide(),
+        annotations: Annotations { lit: true, ecrit: false, sort: false },
+    });
+    Ok(tools)
+}
+
+/// La reponse reussie a la demande `id`.
+fn reussie<T: Serialize>(id: &IdDuMessage, result: &T) -> Option<String> {
+    Some(socle::ecriture::json_en_ligne(&Reussie { jsonrpc: "2.0", id: id.clone(), result }))
+}

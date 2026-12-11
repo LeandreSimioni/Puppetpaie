@@ -105,6 +105,7 @@ mod redire;
 mod regularisation;
 pub mod scenario;
 pub mod service;
+pub mod mcp;
 mod simulation_courriels;
 pub mod veille;
 pub mod envois_en_fond;

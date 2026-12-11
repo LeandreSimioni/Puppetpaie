@@ -785,6 +785,72 @@ pub struct FicheEcrite {
     servie_pendant_la_demande: bool,
 }
 
+/// LA CHARGE D'UNE ROUTE EN SCHEMA JSON, pour le serveur d'outils (`crate::mcp`) : chaque champ, la sorte de valeur que sa
+/// forme ecrit, les codes d'une liste fermee, et ceux sans qui la route ne se fait pas. Ce que chacun veut dire est la
+/// fiche en texte (`Fiche::en_texte`), que l'outil porte en description.
+#[derive(serde::Serialize)]
+pub struct SchemaDeLaCharge {
+    #[serde(rename = "type")]
+    sorte: &'static str,
+    properties: std::collections::BTreeMap<&'static str, ProprieteDuSchema>,
+    required: Vec<&'static str>,
+    #[serde(rename = "additionalProperties")]
+    d_autres_cles: bool,
+}
+
+impl SchemaDeLaCharge {
+    /// Une charge sans champ.
+    pub fn vide() -> SchemaDeLaCharge {
+        SchemaDeLaCharge { sorte: "object", properties: std::collections::BTreeMap::new(), required: Vec::new(), d_autres_cles: false }
+    }
+}
+
+/// Un champ de la charge, en schema JSON.
+#[derive(serde::Serialize)]
+pub struct ProprieteDuSchema {
+    #[serde(rename = "type")]
+    sortes: &'static [&'static str],
+    description: String,
+    #[serde(rename = "enum", skip_serializing_if = "Option::is_none")]
+    codes: Option<Vec<String>>,
+}
+
+impl Forme {
+    /// Les sortes de valeur JSON que la forme ecrit ; aucune pour le mot de passe, que la ligne de commande ne donne jamais.
+    fn sortes_json(self) -> Option<&'static [&'static str]> {
+        match self {
+            Forme::Texte | Forme::TextePropose | Forme::TexteLong | Forme::Mois | Forme::Periode | Forme::Date | Forme::DateOuJourEtMois | Forme::Choix(_) | Forme::ChoixRendu | Forme::Html | Forme::Fichier(_) | Forme::Dossier => Some(&["string"]),
+            Forme::OuiNon => Some(&["boolean"]),
+            Forme::Nombre => Some(&["number"]),
+            // Un montant se tape avec une virgule ou un point (`socle::grandeurs::lu::tapee`).
+            Forme::Montant => Some(&["number", "string"]),
+            Forme::Jours | Forme::Liste | Forme::PlusieursChoix(_) | Forme::PlusieursChoixRendus | Forme::Lignes | Forme::Rangees => Some(&["array"]),
+            Forme::Quantite | Forme::Parties(_) => Some(&["object"]),
+            // Un objet, ou une liste d'objets : le `sens` dit lequel.
+            Forme::Objet => Some(&["object", "array"]),
+            Forme::MotDePasse => None,
+        }
+    }
+}
+
+impl Fiche {
+    /// La charge de la route en schema JSON (`SchemaDeLaCharge`).
+    pub fn schema(&self) -> R<SchemaDeLaCharge> {
+        let mut properties = std::collections::BTreeMap::new();
+        let mut required = Vec::new();
+        for ChampDuType { champ: c, obligatoire } in self.charge.champs {
+            let Some(sortes) = c.forme.sortes_json() else { continue };
+            // Une liste fermee d'une valeur se dit par ses codes ; plusieurs valeurs, leurs codes sont dans la description.
+            let codes = if let Forme::Choix(l) = c.forme { Some(l.ecrites()?.iter().map(|x| x.code().to_string()).collect()) } else { None };
+            properties.insert(c.nom, ProprieteDuSchema { sortes, description: format!("{} : {}", c.libelle.texte(), c.sens), codes });
+            if *obligatoire {
+                required.push(c.nom);
+            }
+        }
+        Ok(SchemaDeLaCharge { sorte: "object", properties, required, d_autres_cles: false })
+    }
+}
+
 /// Le catalogue entier, tel que `moteur routes --json` l'imprime.
 #[derive(serde::Serialize)]
 struct CatalogueEcrit {

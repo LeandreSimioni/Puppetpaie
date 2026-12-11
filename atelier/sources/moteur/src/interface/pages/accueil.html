@@ -626,6 +626,10 @@
 <!-- « Un probleme, une idee ? » : la boite et la pastille des reponses, celles de la page d'une compagnie. -->
 <script src="/js/filet.js?v={{EMPREINTE}}"></script>
 <script>dessinerPastilleReponses();</script>
+<script>
+  // La ligne de commande peut faire prendre une compagnie a la fenetre : la page le suit et revient sur « / ».
+  if (window.pywebview.api.ligne_de_commande) setInterval(() => window.pywebview.api.ligne_de_commande(), 2000);
+</script>
 <!-- Le pied : l'indicateur de la mise a jour a gauche ; l'auteur a droite (de la route `compagnies`). -->
 <div class="pied" id="pied"></div>
 <script type="application/json" id="auteur-donnee">{{AUTEUR}}</script>

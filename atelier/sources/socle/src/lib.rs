@@ -157,12 +157,22 @@ macro_rules! noms_fermes {
     };
 }
 
+/// LA SORTIE STANDARD EST RESERVEE (`reserver_la_sortie`) : ce qui s'y dirait va sur la sortie d'erreur.
+static SORTIE_RESERVEE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// LA SORTIE STANDARD EST CELLE D'UN PROTOCOLE (le serveur d'outils, `routes::mcp`) : rien d'autre ne s'y ecrit, sinon
+/// son lecteur la lirait pour un message. Pour tout le processus.
+pub fn reserver_la_sortie() {
+    SORTIE_RESERVEE.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
 /// Ecrit sur la sortie standard. Un tuyau ferme (`| head`) n'est pas une erreur du programme : son lecteur a fini. Une
 /// autre panne du terminal n'a personne a qui se dire : elle est notee (`echec::noter_echec`, que les incidents lisent).
 #[doc(hidden)]
 pub fn au_terminal(texte: std::fmt::Arguments<'_>) {
     use std::io::Write;
-    match std::io::stdout().write_fmt(texte) {
+    let ecrit = if SORTIE_RESERVEE.load(std::sync::atomic::Ordering::SeqCst) { std::io::stderr().write_fmt(texte) } else { std::io::stdout().write_fmt(texte) };
+    match ecrit {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => {}
         Err(e) => echec::noter_echec(Some(echec::Classe::du_disque(&e)), &format!("la sortie standard refuse d'ecrire : {}", e)),
