@@ -262,7 +262,7 @@ fn depots_ouverts(
     d: &Designation,
     mode: Option<Mode>,
     testee: bool,
-    demande: &compagnie::demande::DemandeDuMotDePasse,
+    demande: &Option<compagnie::demande::DemandeDuMotDePasse>,
     embauche_deja_declaree: bool,
 ) -> (Vec<GesteDuDepot>, Option<GesteDuDepot>, Option<Phrase>) {
     let test = GesteDuDepot::sans_cases(Route::Deposer, ChargeDeposer::du_mode(d.clone(), Mode::Test), ENVOYER_LE_TEST);
@@ -287,13 +287,13 @@ fn depots_ouverts(
             "Ce contenu n'est pas revenu conforme d'un test.".to_string(),
             "Si le service de test est indisponible et que l'échéance ne peut pas attendre, le réel part avec un motif écrit (dix caractères au moins) : ce qui empêchait le test, noté au journal des dépôts.".to_string(),
         ])
-        .exigeant(Some(demande.clone()));
+        .exigeant(demande.clone());
         return (vec![test.principal()], Some(sans_test), Some(Phrase::fixe("Le réel s'ouvre quand le test de ce contenu revient conforme.")));
     }
     // Une DSN reelle deja partie pour ce mois : c'est `deposer` qui le refuse (`DsnDejaDeposee`), a lui seul ; le renvoi
     // ne s'offre jamais d'avance.
     let principal = GesteDuDepot::sans_cases(Route::Deposer, reel, ENVOYER_LE_REEL).principal();
-    (vec![test, principal.exigeant(Some(demande.clone()))], None, None)
+    (vec![test, principal.exigeant(demande.clone())], None, None)
 }
 
 charge! {
@@ -331,7 +331,8 @@ pub(crate) fn geste_dpae(mois: Option<Mois>) -> String {
 pub(crate) struct Dit<A> {
     phrase: Phrase,
     titre: &'static str,
-    demande: compagnie::demande::DemandeDuMotDePasse,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    demande: Option<compagnie::demande::DemandeDuMotDePasse>,
     encarts: Vec<Encart>,
     phrases: Vec<Phrase>,
     avertissements: Vec<crate::mois::AvisVu>,
@@ -1365,7 +1366,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
                 Some(p) => p,
                 None => socle::phrase!("{} {} : {}.", a.libelle_nature, socle::texte::de(&a.mois.libelle(Graphie::Accentuee)), socle::ecran::compte(a.salaries, "salarié", "salariés")),
             };
-            let demande = crate::coffre::demande(&ctx.racine, &geste_dsn(a.nature_declaration, a.mois, a.evenement))?;
+            let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dsn(a.nature_declaration, a.mois, a.evenement))?;
             let testee = a.repetition.ouvre_le_reel();
             let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, testee, &demande, false);
             DepotApercu::Dsn(Dit { phrase, titre: "Déposer la DSN", demande, encarts: Vec::new(), phrases: Vec::new(), avertissements, informations, gestes, sans_test, reel_ferme, apercu: a })
@@ -1379,7 +1380,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
                 (None, Some(m)) => socle::phrase!("DPAE {} : {}.", socle::texte::de(&m.libelle(Graphie::Accentuee)), embauches),
                 (None, None) => socle::phrase!("DPAE : {}.", embauches),
             };
-            let demande = crate::coffre::demande(&ctx.racine, &geste_dpae(a.mois))?;
+            let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dpae(a.mois))?;
             let testee = a.repetition.ouvre_le_reel();
             let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, testee, &demande, a.embauches.iter().any(|e| e.deja_declaree));
             DepotApercu::Dpae(Dit { phrase, titre: "Déposer la DPAE", demande, encarts: Vec::new(), phrases: Vec::new(), avertissements, informations, gestes, sans_test, reel_ferme, apercu: a })

@@ -8,13 +8,12 @@ ne calcule rien de tête et n'invente aucune valeur.
 `Documents\PuppetPaie`). Le programme est `logiciel/linux/moteur` sous Linux, `logiciel/mac/moteur` sous macOS,
 `logiciel\puppetpaie.exe` sous Windows ; ci-dessous, `moteur`. Il a trois sous-commandes, `routes`, `route` et `mcp`.
 
-**Le serveur d'outils.** `moteur mcp --racine <dossier de la compagnie> [--fenetre oui|non]` parle le protocole MCP sur
-l'entrée et la sortie standard : chaque route est un outil (sa fiche en description), servi comme par `moteur route`,
-avec la même réponse et les mêmes refus ; l'outil `ouvrir-la-fenetre` ouvre la fenêtre. Avec `--fenetre oui` (le
-défaut), la fenêtre s'ouvre s'il le faut et c'est elle qui sert les routes ; `--fenetre non` : le serveur sert seul.
-Le plugin `atelier/plugin/` (catalogue : `https://puppetpaie.fr/claude/marketplace.json`) le pose, avec ses trois réglages ; à la main : `{"mcpServers": {"puppetpaie": {"command": "<le programme>", "args": ["mcp", "--racine", "<le
-dossier de la compagnie>"]}}}`. La clé d'un agent, s'il y en a une, arrive au serveur par la variable
-`PUPPETPAIE_CLE_AGENT`, que l'application de l'agent pose depuis son réglage protégé.
+**Le serveur d'outils.** `moteur mcp` parle le protocole MCP sur l'entrée et la sortie standard. Il donne à l'agent la
+fenêtre de PuppetPaie, la même que celle de la personne, par trois outils : `regarder` (l'écran en texte, chaque chose
+à cliquer ou à remplir avec son repère `[n]`), `cliquer` (un repère) et `remplir` (un repère et sa valeur). Ce que
+l'agent fait, la personne le voit ; ce qu'elle fait, l'agent le voit au regard suivant. La fenêtre s'ouvre s'il le
+faut. Le plugin `atelier/plugin/` (catalogue : `https://puppetpaie.fr/claude/marketplace.json`) le pose, avec son seul
+réglage, le programme ; à la main : `{"mcpServers": {"puppetpaie": {"command": "<le programme>", "args": ["mcp"]}}}`.
 
 **Demander.**
 - `moteur routes` : le catalogue des routes (les plus courantes ; `--avance` : toutes ; `--json` : toutes, chacune dit si
@@ -37,15 +36,13 @@ dossier de la compagnie>"]}}}`. La clé d'un agent, s'il y en a une, arrive au s
   `route`, sa `charge`, et ses `cases` à remplir (ce qu'elles montrent d'abord, `valeurs`, et ce qu'elles offrent, `choix`).
 
 **Les règles.**
-- Le mot de passe du logiciel, comme dans la fenêtre : la première route sur une compagnie qui en a un ouvre une petite
-  boîte où la personne le tape ; la compagnie reste ouverte douze heures. Chaque acte réel (dépôt réel, envoi,
-  signature) le redemande dans la même boîte (« Envoyer », « Annuler »). C'est la route qui ouvre la boîte. Tu peux
-  ouvrir la fenêtre de PuppetPaie (sous Windows, `puppetpaie.exe` sans argument ; l'outil `ouvrir-la-fenetre`) : la
-  personne y voit ce qui se fait. Avant un acte réel, lis `historique-mois` : ce qui est déjà parti. La boîte attend trois minutes : lance
-  la route au premier plan, sans délai plus court que cinq minutes, et dis à la personne de taper son mot de passe dans
-  la boîte qui s'ouvre. Par le serveur d'outils, si la personne a posé une clé d'un agent (Configuration › Mots de
-  passe) et l'a donnée à ton application, l'acte part sans la boîte, selon les autorisations qu'elle a réglées dans ton application. Tu ne vois
-  ni ne tapes jamais un mot de passe ni cette clé, ne poses aucune variable de mot de passe, n'ouvres pas le coffre. Un essai (`mode: "test"`) se fait sans demander d'autre mot de passe.
+- Le mot de passe du logiciel : la personne le tape, jamais toi. Dans la fenêtre, la première ouverture d'une compagnie
+  le demande, et chaque acte réel (dépôt réel, envoi, signature) le redemande dans sa boîte : dis à la personne de le
+  taper, puis regarde de nouveau. En ligne de commande, fenêtre fermée, il se tape dans le terminal de la personne ;
+  sinon, l'acte se refuse : il se fait dans la fenêtre. Dans Configuration › Mots de passe, la case « Le demander à chaque acte réel », décochée par la personne
+  avec ce mot de passe, laisse partir les actes réels sans lui, que ce soit elle ou toi qui cliques. Avant un acte
+  réel, lis `historique-mois` : ce qui est déjà parti. Tu ne vois ni ne tapes jamais un mot de passe, ne poses aucune
+  variable de mot de passe, n'ouvres pas le coffre. Un essai (`mode: "test"`) se fait sans mot de passe.
 - Un refus dit quoi corriger : dis-le à la personne, n'invente pas de valeur. Le refus est `refus` dans la réponse : sa `classe`, sa `phrase`, ce que la fiche dit de corriger (`corriger`) ; ce qui n'est pas une phrase (un chemin, une clé, un fichier, un détail) vient à part (`a_part` : `chemin`, `cle`, `fichier`, `detail`).
 - Écrire au développeur : la route `signalement-envoyer`, avec ou sans `--racine` (le champ `ecran` dit ce que tu as tenté) ;
   les captures que la personne t'a montrées partent avec (`captures`).

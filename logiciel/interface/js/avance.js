@@ -1370,9 +1370,17 @@ function classeDuGeste(g) {
 
 /** Les boutons des gestes, chacun son libellé et sa forme (`classeDuGeste`) ; `garde` : ceux-là seulement (chacun garde
  *  son rang dans `gestes`). */
+// Un geste qui se dessine en case à cocher (`coche`) n'est pas un bouton : `casesDesGestes` le dessine.
 function boutonsDesGestes(gestes, garde = () => true) {
-  return gestes.map((g, k) => (garde(g)
+  return gestes.map((g, k) => (garde(g) && g.coche == null
     ? `<button class="${classeDuGeste(g)}" data-geste="${k}">${echapper(g.libelle)}</button>` : "")).join("");
+}
+
+/** LES GESTES QUI SE DESSINENT EN CASE À COCHER (`coche` : cochée ou non), leur libellé à côté : un clic sur la case
+ *  fait le geste (`brancherLesGestes`), et c'est sa réponse qui dit ce que la case dit ensuite. */
+function casesDesGestes(gestes) {
+  return gestes.map((g, k) => (g.coche == null ? "" : `<label class="coche espace-haut"><input type="checkbox" data-geste="${k}"${
+    g.coche ? " checked" : ""}> ${echapper(g.libelle)}</label>`)).join("");
 }
 
 /** Un geste dont la route est avancée (sa fiche : `avance`) se range sous « Avancé ». */
@@ -1498,6 +1506,8 @@ function brancherLesGestes(cible, gestes, entete, apres) {
   cible.querySelectorAll("[data-geste]").forEach((b) => {
     const g = gestes[+b.dataset.geste];
     b.onclick = async () => {
+      // Une case à cocher ne change pas d'un clic : elle dit ce que la réponse du geste dira.
+      if (g.coche != null) b.checked = g.coche;
       if (entete.quitter && !(await quitterLEcran(entete.quitter))) return;
       await faireLeGeste(g, entete, apres, b);
     };
@@ -1788,6 +1798,7 @@ function poserLEcranRendu(cible, r, relire) {
             : `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`}</span>`).join("")}
           ${g.dit.map((l) => `<span class="discret">${echapper(l)}</span>`).join("")}
           <div>${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
+          ${casesDesGestes(g.gestes)}
         </div>
         <div class="rang-actions">${boutonsRanges(g.gestes)}</div>
       </div>`).join("")}</div>`;

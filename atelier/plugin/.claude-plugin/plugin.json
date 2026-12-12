@@ -1,7 +1,7 @@
 {
   "name": "puppetpaie",
   "displayName": "PuppetPaie",
-  "description": "La paie du spectacle vivant : chaque route de PuppetPaie devient un outil de l'agent.",
+  "description": "La paie du spectacle vivant : l'agent regarde, clique et remplit dans la fenêtre PuppetPaie, la même que la vôtre.",
   "author": {
     "name": "PuppetPaie",
     "url": "https://puppetpaie.fr"
@@ -31,13 +31,8 @@
     "puppetpaie": {
       "command": "${user_config.programme}",
       "args": [
-        "mcp",
-        "--racine",
-        "${user_config.compagnie}"
-      ],
-      "env": {
-        "PUPPETPAIE_CLE_AGENT": "${user_config.cle_agent}"
-      }
+        "mcp"
+      ]
     }
   },
   "userConfig": {
@@ -46,19 +41,6 @@
       "title": "Programme PuppetPaie",
       "description": "puppetpaie.exe, dans le dossier « logiciel » de votre installation PuppetPaie.",
       "required": true
-    },
-    "compagnie": {
-      "type": "directory",
-      "title": "Dossier de la compagnie",
-      "description": "Le dossier de la compagnie dans votre installation PuppetPaie.",
-      "required": true
-    },
-    "cle_agent": {
-      "type": "string",
-      "title": "Clé d'un agent",
-      "description": "Facultative. La clé posée dans PuppetPaie, Configuration › Mots de passe › Clé d'un agent : avec elle, l'agent fait un acte réel sans le mot de passe du logiciel, selon les autorisations que vous réglez ici.",
-      "sensitive": true,
-      "required": false
     }
   }
 }

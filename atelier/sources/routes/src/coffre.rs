@@ -157,6 +157,18 @@ pub const ROUTES: &[Fiche] = &[
         ecran: GESTE_AVANCE,
     },
     Fiche {
+        route: Route::MotDePasseAuxActes,
+        geste: "Demander le mot de passe du logiciel à chaque dépôt réel, envoi ou signature, ou ne plus le demander.",
+        charge: &ChargeAuxActes::CHARGE,
+        exemple: r#"{"demander":true}"#,
+        rend: ETAT,
+        refus: &[PREUVE, OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 0,
+        ecran: GESTE,
+    },
+    Fiche {
         route: Route::GoogleAutoriser,
         geste: "Lier le compte Google de la sauvegarde : Google s'ouvre, la personne accepte.",
         charge: &SeulLeMotDePasse::CHARGE,
@@ -261,6 +273,16 @@ charge! {
 }
 
 charge! {
+    motdepasse = MOT_DE_PASSE;
+    /// La charge de `mot-de-passe-aux-actes` : le demander aux actes reels, ou non (alors le mot de passe du logiciel, que
+    /// la page fait taper).
+    #[derive(Debug)]
+    struct ChargeAuxActes {
+        demander: bool = dit("Le demander à chaque acte réel", "vrai : le demander ; faux : un acte réel part sans lui, qui que ce soit qui clique"),
+    }
+}
+
+charge! {
     /// LA CHARGE DE `administrateur-rattacher` ET `administrateur-detacher` : le mot de passe de l'administrateur (absent : un
     /// humain le tape) ; pour se detacher, le nouveau mot de passe de la compagnie et sa confirmation.
     #[derive(Debug)]
@@ -305,8 +327,6 @@ pub(crate) struct ServiceDit {
     compte: Option<String>,
     avec_compte: bool,
     pub(crate) identifiant: Identifiant,
-    #[serde(skip)]
-    pub(crate) sorte: compagnie::coffre::Sorte,
     pastille: Pastille,
 }
 
@@ -425,9 +445,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::CoffrePoser => en_json(coffre_poser(ctx, charge.lire()?, mdp)?),
         Route::CoffreVerifier => {
             let c: ChargeService = charge.lire()?;
-            if c.service.sorte == compagnie::coffre::Sorte::CleDUnAgent {
-                return Err(refus("La clé d'un agent n'ouvre aucune connexion : il n'y a rien à vérifier."));
-            }
             let c = c.service.nom;
             let verdict = compagnie::coffre_verifier::route(ctx, c)?;
             let mots = &verdict.pastille.mots;
@@ -452,6 +469,10 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let SeulLeMotDePasse {} = charge.lire()?;
             let etat: EtatDuCoffre = mot_de_passe_retirer(ctx, mdp)?.dit("Mot de passe du logiciel retiré. ");
             en_json(etat)
+        }
+        Route::MotDePasseAuxActes => {
+            let c: ChargeAuxActes = charge.lire()?;
+            en_json(mot_de_passe_aux_actes(ctx, c.demander, mdp)?)
         }
         Route::GoogleOublier => {
             let SeulLeMotDePasse {} = charge.lire()?;
@@ -565,6 +586,21 @@ pub fn qui_ouvre(racine: &Path) -> R<compagnie::demande::QuiOuvre> {
 /// geste a mot de passe la rend a la page ; la route qui le fait la pose elle-meme a un humain quand rien n'a ete tape.
 pub fn demande(racine: &Path, geste: &str) -> R<compagnie::demande::DemandeDuMotDePasse> {
     Ok(compagnie::demande::DemandeDuMotDePasse::de(&qui_ouvre(racine)?, geste))
+}
+
+/// LA DEMANDE QU'UN GESTE D'ACTE REEL (un depot, un envoi, une signature) REND A LA PAGE : aucune quand la compagnie a
+/// choisi de ne plus demander le mot de passe aux actes reels (`Coffre::actes_sans_mot_de_passe`), `demande` sinon. La
+/// preuve tient le meme choix (`compagnie::preuve`) : ce que la page ne fait pas taper, l'acte ne l'exige pas.
+pub(crate) fn rendue(racine: &Path, demande: compagnie::demande::DemandeDuMotDePasse) -> R<Option<compagnie::demande::DemandeDuMotDePasse>> {
+    if compagnie::coffre::Coffre::du_poste(racine).actes_sans_mot_de_passe()? {
+        return Ok(None);
+    }
+    Ok(Some(demande))
+}
+
+/// La demande que rend le geste d'acte reel `geste` (`rendue`).
+pub(crate) fn demande_d_un_acte(racine: &Path, geste: &str) -> R<Option<compagnie::demande::DemandeDuMotDePasse>> {
+    rendue(racine, demande(racine, geste)?)
 }
 
 /// `exiger_mot_de_passe` : le mot de passe du logiciel, s'il est pose, pour un acte qui ENGAGE sans rien envoyer (`geste`,
@@ -700,10 +736,6 @@ fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secr
     // PUIS UNE TENTATIVE, UNE SEULE (`coffre_verifier`) : un mot de passe faux se voit maintenant, pas au depot. Pas si
     // l'identifiant est incomplet : l'echec serait certain, et chaque echec rapproche du blocage du compte.
     let quoi = format!("{} {} enregistré", if valeur.is_some() { "Mot de passe" } else { "Compte" }, libelle_du_service(service.nom));
-    // La cle d'un agent n'ouvre aucune connexion : rien a essayer.
-    if service.sorte == compagnie::coffre::Sorte::CleDUnAgent {
-        return Ok(EtatDuCoffre { phrase: Phrase::fixe("Clé d'un agent enregistrée."), couleur: Some("vert"), ..etat });
-    }
     let manque = etat.services.iter().filter(|s| s.service == service.nom).find_map(|s| manque_du_compte(&s.identifiant));
     let (phrase, couleur) = match manque {
         Some(manque) => (socle::phrase!("{} ; pas essayé : {}.", quoi, manque), "gris"),
@@ -817,6 +849,25 @@ fn mot_de_passe_retirer(ctx: &Contexte, mdp: Option<&socle::secret::Secret>) -> 
     coffre(ctx).oublier_ouverture(actuel(mdp).as_ref())?;
     coffre_etat(ctx)
 }
+
+/// LE MOT DE PASSE DU LOGICIEL AUX ACTES REELS : le demander (`demander`), ou non. Ne plus le demander, c'est laisser
+/// partir un depot, un envoi, une signature sans lui, qui que ce soit qui clique : cela se fait avec lui
+/// (`exiger_mot_de_passe`). Le redemander se fait sans. Ce qui est deja dit ne change rien.
+fn mot_de_passe_aux_actes(ctx: &Contexte, demander: bool, mdp: Option<&socle::secret::Secret>) -> R<EtatDuCoffre> {
+    let c = coffre(ctx);
+    if c.actes_sans_mot_de_passe()? == !demander {
+        return coffre_etat(ctx);
+    }
+    if !demander {
+        exiger_mot_de_passe(&ctx.racine, mdp, GESTE_AUX_ACTES)?;
+    }
+    c.demander_aux_actes(demander, actuel(mdp).as_ref())?;
+    let dit = if demander { "Le mot de passe du logiciel est demandé à chaque dépôt réel, envoi ou signature. " } else { "Les dépôts réels, les envois et les signatures partent sans le mot de passe du logiciel. " };
+    Ok(coffre_etat(ctx)?.dit(dit))
+}
+
+/// Le geste de ne plus demander le mot de passe aux actes reels, tel que la demande le dit.
+const GESTE_AUX_ACTES: &str = "ne plus demander le mot de passe aux dépôts réels, envois et signatures";
 
 // ------------------------------------------------------------------ Google
 
@@ -1345,7 +1396,6 @@ pub(crate) fn coffre_etat_de_la_fiche(racine: &Path, entreprise: &droit::fiche::
             compte: s.compte,
             avec_compte: s.avec_compte,
             identifiant,
-            sorte: s.sorte,
             pastille,
         });
     }
@@ -1368,12 +1418,19 @@ pub(crate) fn coffre_etat_de_la_fiche(racine: &Path, entreprise: &droit::fiche::
 
 // ------------------------------------------------------------------ l'ecran des mots de passe
 
-/// Ce qui designe la chose d'un rang de l'ecran des mots de passe aux gestes de ce rang : le service du coffre ; aucun
-/// pour le mot de passe du logiciel, l'administrateur et le compte Google.
+/// La charge que l'ecran des mots de passe donne aux gestes d'un rang : le service du coffre que le rang designe (aucun
+/// pour le mot de passe du logiciel, l'administrateur et le compte Google), ou, pour la case des actes reels, ce qu'un
+/// clic sur elle demande (`mot-de-passe-aux-actes`).
 #[derive(Debug, Clone, Serialize)]
-struct ServiceDuRang {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    service: Option<&'static str>,
+#[serde(untagged)]
+enum ServiceDuRang {
+    Service {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        service: Option<&'static str>,
+    },
+    AuxActes {
+        demander: bool,
+    },
 }
 
 /// Ce que montrent d'abord les cases du geste qui pose un mot de passe d'organisme : le compte Urssaf que la fiche
@@ -1411,6 +1468,8 @@ const RATTACHER: Affiche = Affiche::new("Rattacher…");
 const DETACHER: Affiche = Affiche::new("Détacher…");
 const LIER: Affiche = Affiche::new("Lier le Drive");
 const RELIER: Affiche = Affiche::new("Relier le Drive");
+const AUX_ACTES: Affiche = Affiche::new("Le demander à chaque acte réel");
+const NE_PLUS_LE_DEMANDER: Affiche = Affiche::new("Ne plus le demander");
 
 /// L'ECRAN DES MOTS DE PASSE (`coffre-etat`), dans l'ordre : le mot de passe du logiciel, l'administrateur (quand la
 /// compagnie lui est rattachee ou peut l'etre), chaque service du coffre, le compte Google. Pour chacun son titre, ce
@@ -1429,7 +1488,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     // La demande du mot de passe du logiciel avant un geste qui l'exige, quand il est pose.
     let exigee = |geste: &str| -> R<Option<compagnie::demande::DemandeDuMotDePasse>> { if pose { Ok(Some(demande(&ctx.racine, geste)?)) } else { Ok(None) } };
     let geste = |route: Route, service: Option<&'static str>, libelle: Affiche, cases: Vec<&'static str>| -> GesteDuCoffre {
-        GesteDeRoute::avec_cases(route, ServiceDuRang { service }, libelle, cases, CompteMontre::default(), SansCharge {})
+        GesteDeRoute::avec_cases(route, ServiceDuRang::Service { service }, libelle, cases, CompteMontre::default(), SansCharge {})
     };
     let encart = if fictive {
         Some(super::Encart::de(socle::ecran::EtatDEcran::Information, "Compagnie fictive : rien ne se pose ici", "Les dépôts de DPAE et de DSN, leurs retours, les courriels et les signatures sont simulés : aucun mot de passe n'est demandé, et rien ne quitte le poste. Dans une compagnie réelle, c'est ici que se posent les accès à net-entreprises, à l'Urssaf et à la boîte courriel."))
@@ -1442,7 +1501,9 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
 
     // LE MOT DE PASSE DU LOGICIEL : le poser, le changer (l'actuel se tape dans la boite, au-dessus du nouveau : il est ce
     // que le geste remplace, pas sa preuve), le retirer (pas d'une compagnie rattachee : le moteur le refuse).
-    let quand = "demandé à l'ouverture et à chaque dépôt réel, envoi ou signature";
+    // Ne plus le demander aux actes reels se choisit ici (`mot-de-passe-aux-actes`) ; il reste demande a l'ouverture.
+    let sans_aux_actes = pose && coffre(ctx).actes_sans_mot_de_passe()?;
+    let quand = if sans_aux_actes { "demandé à l'ouverture" } else { "demandé à l'ouverture et à chaque dépôt réel, envoi ou signature" };
     let dit = if rattachee {
         format!("Il ouvre aussi {} ; {}.", en_liste, quand)
     } else if pose || fictive {
@@ -1459,6 +1520,22 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
         if pose && !rattachee {
             let retirer = "Retirer le mot de passe du logiciel ? La fenêtre s'ouvrira sans rien demander et le coffre ne sera plus protégé.";
             gestes.push(geste(Route::MotDePasseRetirer, None, RETIRER, vec![crate::enveloppe::MOT_DE_PASSE]).disant(vec![retirer.to_string()]));
+        }
+        // LA CASE DES ACTES REELS : cochee, un clic la decoche, apres l'avertissement et le mot de passe ; decochee, un
+        // clic la recoche, sans rien demander.
+        if pose {
+            let case = if sans_aux_actes {
+                GesteDeRoute::avec_cases(Route::MotDePasseAuxActes, ServiceDuRang::AuxActes { demander: true }, AUX_ACTES, Vec::new(), CompteMontre::default(), SansCharge {})
+            } else {
+                GesteDeRoute::avec_cases(Route::MotDePasseAuxActes, ServiceDuRang::AuxActes { demander: false }, AUX_ACTES, vec![crate::enveloppe::MOT_DE_PASSE], CompteMontre::default(), SansCharge {})
+                    .disant(vec![
+                        "Ne plus demander le mot de passe aux actes réels ?".to_string(),
+                        "Un dépôt réel de DSN ou de DPAE, un envoi, une signature partiront sans mot de passe, que ce soit vous ou un agent qui clique.".to_string(),
+                        "Pour le décocher, tapez le mot de passe du logiciel.".to_string(),
+                    ])
+                    .parti_par(NE_PLUS_LE_DEMANDER)
+            };
+            gestes.push(case.en_case(!sans_aux_actes));
         }
     }
     let titre = if rattachee { "Le mot de passe de l'administrateur" } else { "Le mot de passe du logiciel" };
@@ -1505,29 +1582,21 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
         let mut gestes = Vec::new();
         if !fictive {
             let id = &s.identifiant;
-            let agent = s.sorte == compagnie::coffre::Sorte::CleDUnAgent;
-            // La cle d'un agent n'ouvre aucune connexion : rien a verifier.
-            if (s.pose || s.environnement) && !agent {
+            if s.pose || s.environnement {
                 gestes.push(geste(Route::CoffreVerifier, Some(s.service), VERIFIER, Vec::new()));
             }
             let (cases, note) = if id.ici {
                 (vec![cle!(ChargePoser, valeur), cle!(ChargePoser, nom), cle!(ChargePoser, prenom)], Some("Le compte ouvert sur urssaf.fr pour la DPAE (service « DPAE Service plus ») : ce n'est pas celui de net-entreprises. Les accents sont retirés, la DPAE les refuse."))
             } else if s.avec_compte {
                 (vec![cle!(ChargePoser, valeur), cle!(ChargePoser, compte)], Some("Pour Gmail : validation en deux étapes activée, puis myaccount.google.com › Sécurité › Mots de passe des applications. C'est ce mot de passe-là, pas celui du compte."))
-            } else if agent {
-                (vec![cle!(ChargePoser, valeur)], Some("Une clé longue, que vous inventez. Tapez la même dans les réglages de l'extension PuppetPaie de l'agent. Ne la donnez jamais dans une conversation."))
             } else {
                 (vec![cle!(ChargePoser, valeur)], None)
             };
             let montre = CompteMontre { prenom: id.prenom.clone(), nom: id.nom.clone(), compte: if s.avec_compte { s.compte.clone() } else { None } };
-            let poser = GesteDeRoute::avec_cases(Route::CoffrePoser, ServiceDuRang { service: Some(s.service) }, if s.pose { CHANGER } else { POSER }, cases, montre, SansCharge {});
+            let poser = GesteDeRoute::avec_cases(Route::CoffrePoser, ServiceDuRang::Service { service: Some(s.service) }, if s.pose { CHANGER } else { POSER }, cases, montre, SansCharge {});
             gestes.push(poser.disant(note.into_iter().map(String::from).collect()).exigeant(exigee(&geste_poser(s.libelle, id.ici))?));
             if s.pose {
-                let oublier = if agent {
-                    "Oublier la clé d'un agent ? Un agent ne pourra plus faire d'acte réel sans le mot de passe du logiciel.".to_string()
-                } else {
-                    format!("Oublier le mot de passe {} ? Les retours et les dépôts ne seront plus possibles jusqu'à ce qu'il soit reposé.", s.libelle)
-                };
+                let oublier = format!("Oublier le mot de passe {} ? Les retours et les dépôts ne seront plus possibles jusqu'à ce qu'il soit reposé.", s.libelle);
                 gestes.push(geste(Route::CoffreOublier, Some(s.service), OUBLIER, Vec::new()).disant(vec![oublier]).exigeant(exigee(&geste_oublier(s.libelle))?));
             }
         }

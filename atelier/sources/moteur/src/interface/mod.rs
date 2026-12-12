@@ -1188,9 +1188,7 @@ impl Fenetre {
             Err(e) => return Reponse::json(200, &RouteReponse::de(d.route, Err(e))),
         };
         let _canaux = compagnie::demande::installer(canal);
-        // La cle d'un agent que le serveur d'outils presente vaut pour cette route seule.
-        let cle = relayee.cle_d_un_agent.map(socle::secret::Secret::nouveau);
-        let rendu = routes::journal_des_gestes::par_la_ligne_de_commande(|| compagnie::preuve::avec_la_cle_d_un_agent(cle, || self.servir_dans_la_compagnie(racine, veille, d.route, &d.charge, false)));
+        let rendu = routes::journal_des_gestes::par_la_ligne_de_commande(|| self.servir_dans_la_compagnie(racine, veille, d.route, &d.charge, false));
         // La page la montre comme apres son propre clic (`servies`), qu'elle lise ou qu'elle ecrive.
         {
             let mut e = tenu(&self.servies);

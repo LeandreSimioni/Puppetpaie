@@ -1,9 +1,9 @@
 # PuppetPaie pour un agent
 
 PuppetPaie est un logiciel de paie libre pour le spectacle vivant : bulletins, DPAE, DSN, contrats, Congés Spectacles.
-Ce plugin le donne à un agent (Claude, ou tout client du protocole MCP) : chaque route du logiciel devient un outil,
-avec la même réponse et les mêmes refus que dans la fenêtre. L'agent lit, calcule, prépare un mois ; la personne voit
-ce qui se fait dans la fenêtre de PuppetPaie, qui s'ouvre d'elle-même.
+Ce plugin donne à un agent (Claude, ou tout client du protocole MCP) la fenêtre de PuppetPaie, la même que la vôtre :
+il la regarde, y clique et y remplit les cases. Ce qu'il fait, vous le voyez ; ce que vous faites, il le voit. La
+fenêtre s'ouvre d'elle-même si elle ne l'est pas.
 
 ## L'installer
 
@@ -17,16 +17,15 @@ Dans Claude Code :
 ## Ce qu'il faut
 
 - PuppetPaie installé sur l'ordinateur (https://puppetpaie.fr), dans une version qui porte le serveur d'outils.
-- Trois réglages, demandés à l'installation du plugin :
-  - **Programme PuppetPaie** : `puppetpaie.exe`, dans le dossier `logiciel` de l'installation ;
-  - **Dossier de la compagnie** : le dossier de la compagnie dans l'installation ;
-  - **Clé d'un agent**, facultative : la clé posée dans PuppetPaie, Configuration › Mots de passe › Clé d'un agent.
+- Un réglage, demandé à l'installation du plugin : **Programme PuppetPaie**, `puppetpaie.exe`, dans le dossier
+  `logiciel` de l'installation.
 
 ## Les actes réels
 
-Un acte réel (déposer une DSN ou une DPAE, envoyer, faire signer) part chez un organisme ou un salarié. Sans clé, le
-mot de passe du logiciel se tape par la personne, dans la fenêtre de PuppetPaie : jamais dans la conversation. Avec la
-clé, l'acte part sans lui ; les autorisations du plugin, outil par outil, disent alors si l'agent demande avant d'agir.
+Un acte réel (déposer une DSN ou une DPAE, envoyer, faire signer) part chez un organisme ou un salarié. Le mot de passe
+du logiciel se tape par la personne, dans la fenêtre : jamais dans la conversation, et l'agent ne le tape pas. Dans
+Configuration › Mots de passe, la case « Le demander à chaque acte réel » peut se décocher, avec ce mot de passe : les
+actes réels partent alors sans lui, que ce soit vous ou l'agent qui clique.
 
 ## Les serveurs joints
 

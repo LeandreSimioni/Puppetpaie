@@ -497,7 +497,7 @@ async function boiteEnvoi(mois) {
         if (partiEnFond(r)) return;
         fermerBoite();
         // L'impression rend le PDF, qui s'ouvre ; l'envoi par courriel, ce qui est parti.
-        if (!g.demande) await ouvrirEtDire(r.chemin, r.phrase);
+        if (r.chemin) await ouvrirEtDire(r.chemin, r.phrase);
         else {
           dire(r.phrase, "envoye");
           fenetreCourrielsFictifs("documents", repere);
