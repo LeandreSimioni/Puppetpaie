@@ -4592,7 +4592,7 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
         lieu: None,
         brut: brut.au_centime(),
         net_a_payer: net_a_payer.au_centime(),
-        net_paye: p.pas.as_ref().map(|x| (net_a_payer - x.prelevement).au_centime()),
+        net_paye: p.pas.as_ref().map(|x| (net_a_payer - x.impot_retenu()).au_centime()),
         net_imposable: net_imposable.au_centime(),
         cout_employeur: cout_employeur.au_centime(),
         se_visent: MontantsQuiSeVisent::de(false),
@@ -4705,7 +4705,7 @@ impl Chiffres {
             salarie: salarie_vu(&p.salarie)?,
             nom: super::nom_a_l_ecran(&p.salarie, &p.salarie.id),
             brut: (p.brut + p.rappels.iter().map(|r| r.brut).sum::<Montant>()).au_centime(),
-            net_paye: p.pas.as_ref().map(|v| (net_a_payer - v.prelevement).au_centime()),
+            net_paye: p.pas.as_ref().map(|v| (net_a_payer - v.impot_retenu()).au_centime()),
             cout_employeur: (p.cout_employeur + p.rappels.iter().map(|r| r.cout_employeur).sum::<Montant>()).au_centime(),
         })
     }

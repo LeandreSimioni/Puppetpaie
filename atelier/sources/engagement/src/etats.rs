@@ -1772,16 +1772,48 @@ fn rang_parmi(ctx: &Contexte, du_mois: &[Objet], o: &Objet, mois: Mois) -> R<Ran
 /// Le prelevement a la source de la paie `p`, au taux que la DGFiP a transmis et qui vaut le jour de son paiement
 /// (`droit::pas::taux_dgfip`), sinon a la grille de l'article 204 H ; `None` pour un mois sans paie. Un bareme sans
 /// grille refuse le calcul : un prelevement ne se devine pas (regle 1), et aucun document ne le calcule a la place.
-pub(crate) fn prelevement(ctx: &Contexte, p: &Paie) -> R<Option<droit::pas::Versement>> {
+///
+/// Un salarie domicilie hors de France n'a pas de prelevement (CGI 204 D) : sa paie retient ce que sa retenue du mois
+/// (`droit::pas::retenue_du_mois`) gagne a la compter, apres les paies de son salarie qui la precedent dans le mois
+/// (`avant`, dans l'ordre de la saisie, comme `calcul::dfs_deja_deduite`). Le tarif et le seuil de 8 € valent par mois
+/// et par salarie (CGI 182 A, III ; 1671 A) : deux paies de 1 000 € retiennent ensemble ce qu'une de 2 000 € retient.
+pub(crate) fn prelevement(ctx: &Contexte, p: &Paie, avant: &[Paie]) -> R<Option<droit::pas::Versement>> {
+    use droit::fiche::{DomicileFiscal, RetenueALaSource};
     let e = &p.engagement;
     if p.sans_paie() {
         return Ok(None);
     }
     let fin = e.periode_payee()?.fin();
-    let taux = droit::pas::taux_dgfip(ctx, &p.salarie.id, Some(e.date_du_versement()?), Some(e.mois))?;
     let bareme = ctx.bareme(&fin.mois_civil().premier_jour())?;
+    match p.salarie.champs.domicile_fiscal() {
+        DomicileFiscal::EnFrance => {}
+        DomicileFiscal::HorsDeFrance(RetenueALaSource::ExclueParUneConvention) => return Ok(Some(droit::pas::non_resident(None))),
+        DomicileFiscal::HorsDeFrance(RetenueALaSource::Due) => {
+            let mut deja = droit::pas::BaseDeLaRetenue::RIEN;
+            for a in avant.iter().filter(|a| a.salarie.id == p.salarie.id && !a.sans_paie()) {
+                deja = deja + base_de_la_retenue(a)?;
+            }
+            let apres = droit::pas::retenue_du_mois(&bareme, deja + base_de_la_retenue(p)?)?;
+            let retenue = apres - droit::pas::retenue_du_mois(&bareme, deja)?;
+            return Ok(Some(droit::pas::non_resident(Some(retenue))));
+        }
+    }
+    let taux = droit::pas::taux_dgfip(ctx, &p.salarie.id, Some(e.date_du_versement()?), Some(e.mois))?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), fin)?;
     Ok(Some(droit::pas::du_versement(taux.as_ref(), &bareme, assiette_du_pas(p)?, Some(fin), court, droit::pas::ZONE_DEFAUT)?))
+}
+
+/// CE QUE LA PAIE `p` APPORTE A LA RETENUE de son salarie domicilie hors de France (`droit::pas::BaseDeLaRetenue`) : la
+/// remuneration d'un artiste, son brut moins ses cotisations salariales (CGI 182 A bis ; BOFiP, BOI-IR-DOMIC-10-20-20-20,
+/// § 140) ; le salaire d'un autre, ce que le prelevement aurait pris (`assiette_du_pas`, CGI 182 A : le net imposable).
+fn base_de_la_retenue(p: &Paie) -> R<droit::pas::BaseDeLaRetenue> {
+    let rien = droit::pas::BaseDeLaRetenue::RIEN;
+    use droit::fiche::Lue;
+    Ok(if *p.salarie.statut.exigee("statut")? == droit::fiche::Statut::Artiste {
+        droit::pas::BaseDeLaRetenue { artistes: p.brut - p.total_sal, ..rien }
+    } else {
+        droit::pas::BaseDeLaRetenue { salaires: assiette_du_pas(p)?, ..rien }
+    })
 }
 
 /// L'ASSIETTE DU PRELEVEMENT A LA SOURCE de la paie `p` : son net imposable, plus l'avance des indemnites journalieres
@@ -1929,7 +1961,7 @@ fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeL
                 fiches: relire::FichesDuCalcul::de(p)?,
                 saisie_du_mois: mois_lu.clone(),
                 empreinte: std::marker::PhantomData,
-                pas: prelevement(ctx, p)?,
+                pas: prelevement(ctx, p, &s.paies[..j])?,
                 conges,
                 conges_avant,
                 annee: Some(annee),

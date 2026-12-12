@@ -561,7 +561,7 @@ ou un annule.",
     autre_revenu(&mut f, paie, &bar, &payee, Signe::Plus)?;
     // Les bases de prevoyance ne partent pas dans un FCTU (CCH-14, p. 293).
     for q in paie.elementaires() {
-        bases_et_cotisations(&mut f, paie, q, &bar, &orgs, &bornes(q)?, Signe::Plus, NATURE, &BASES_INTERDITES)?;
+        bases_et_cotisations(&mut f, paie, q, &bar, &orgs, &bornes(q)?, Signe::Plus, NATURE, &BASES_INTERDITES, None)?;
     }
 
     // ------------------------------------------------------------ S21 anciennete

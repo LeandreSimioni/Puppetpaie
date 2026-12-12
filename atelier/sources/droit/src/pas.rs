@@ -387,6 +387,19 @@ pub struct Versement {
     pub montant_soumis: Montant,
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
     pub prelevement: Montant,
+    /// LA RETENUE A LA SOURCE d'un salarie domicilie hors de France (CGI 182 A et 182 A bis), a la place du
+    /// prelevement (`non_resident`) : retenue sur la paie, elle se declare en cotisation 077 (S21.G00.81) et se verse au
+    /// Tresor, pas a la DGFiP du prelevement. Vide pour un salarie domicilie en France, et pour celui dont une convention
+    /// reserve l'impot a son pays.
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::grandeurs::ecrit::nombre::option")]
+    pub retenue_non_resident: Option<Montant>,
+}
+
+impl Versement {
+    /// L'impot que la paie retient au salarie : le prelevement, ou la retenue d'un salarie domicilie hors de France.
+    pub fn impot_retenu(&self) -> Montant {
+        self.prelevement + self.retenue_non_resident.unwrap_or(Montant::ZERO)
+    }
 }
 
 /// Tout le bloc 50 cote PAS quand aucun taux DGFiP ne s'applique ; pas
@@ -412,6 +425,7 @@ pub fn rubriques_par_defaut(
         abattement: abat,
         montant_soumis: soumis,
         prelevement,
+        retenue_non_resident: None,
     })
 }
 
@@ -457,6 +471,7 @@ pub fn du_versement(
         abattement: Montant::ZERO,
         montant_soumis: soumis,
         prelevement,
+        retenue_non_resident: None,
     })
 }
 
@@ -482,6 +497,83 @@ fn plancher(x: Montant) -> Montant {
         Montant::ZERO
     } else {
         x
+    }
+}
+
+// ------------------------------------------- le salarie domicilie hors de France
+
+/// CE QUE LES PAIES D'UN MOIS D'UN SALARIE DOMICILIE HORS DE FRANCE APPORTENT A SA RETENUE : les salaires (CGI 182 A :
+/// leur net imposable) et les remunerations d'artiste (CGI 182 A bis : le brut moins les cotisations sociales, BOFiP,
+/// BOI-IR-DOMIC-10-20-20-20, § 140). Les deux se retiennent chacun a son tarif.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BaseDeLaRetenue {
+    pub salaires: Montant,
+    pub artistes: Montant,
+}
+
+impl BaseDeLaRetenue {
+    /// Rien : un mois sans paie.
+    pub const RIEN: BaseDeLaRetenue = BaseDeLaRetenue { salaires: Montant::ZERO, artistes: Montant::ZERO };
+}
+
+impl std::ops::Add for BaseDeLaRetenue {
+    type Output = BaseDeLaRetenue;
+    fn add(self, b: BaseDeLaRetenue) -> BaseDeLaRetenue {
+        BaseDeLaRetenue { salaires: self.salaires + b.salaires, artistes: self.artistes + b.artistes }
+    }
+}
+
+/// LA RETENUE DU MOIS d'un salarie domicilie hors de France, sur ce que ses paies du mois apportent (`base`), au bareme
+/// `bar` du mois :
+/// - les salaires (CGI 182 A, II et III ; fiche net-entreprises 2981, l. 27 : « la base de calcul est égale à la
+///   rémunération nette fiscale après application d'un abattement de 10 % ») : abattus de 10 %, puis le tarif progressif
+///   de l'annee par mois (`Pile::tranches_de_la_retenue` ; l'exemple de la fiche, l. 194-195 : 2 000 € donnent 1 800 €,
+///   puis 12 % de 360 €, soit 43,20 €) ;
+/// - les remunerations d'artiste (CGI 182 A bis) : abattues de 10 %, puis 15 % ;
+/// - aucune retenue quand elle n'excede pas 8 € par mois pour un meme salarie (CGI 1671 A).
+///
+/// Textes : `atelier/reference/sources/net-entreprises-base-connaissances/`, `net-entreprises-actualites/` et le CGI.
+pub fn retenue_du_mois(bar: &Pile, base: BaseDeLaRetenue) -> R<Montant> {
+    let Some(nr) = bar.non_residents.as_ref() else {
+        return Err(socle::refus!("Le barème du mois ne porte pas la retenue à la source d'un salarié domicilié hors de France : le signaler au développeur."));
+    };
+    let abattu = |m: Montant, t: Taux| plancher(m - m * t.en_coefficient());
+    let mut retenue = Montant::ZERO;
+    let salaires = abattu(base.salaires, nr.abattement_des_salaires).au_centime();
+    if salaires > Montant::ZERO {
+        let Some(tarif) = bar.tranches_de_la_retenue.as_ref() else {
+            return Err(socle::refus!("Le barème du mois ne porte pas les tranches de la retenue à la source des salariés domiciliés hors de France, que la loi de finances revoit chaque année : le signaler au développeur."));
+        };
+        let mut bas = Montant::ZERO;
+        for t in &tarif.tranches {
+            let haut = t.jusqu_a.map_or(salaires, |h| h.min(salaires));
+            if haut > bas {
+                retenue += (haut - bas) * t.taux.en_coefficient();
+            }
+            match t.jusqu_a {
+                Some(h) if h < salaires => bas = h,
+                _ => break,
+            }
+        }
+    }
+    let artistes = abattu(base.artistes, nr.retenue_des_artistes.abattement).au_centime();
+    retenue += artistes * nr.retenue_des_artistes.taux.en_coefficient();
+    let retenue = retenue.au_centime();
+    Ok(if retenue > nr.seuil_par_mois { retenue } else { Montant::ZERO })
+}
+
+/// LE VERSEMENT D'UNE PAIE D'UN SALARIE DOMICILIE HORS DE FRANCE : ni taux ni prelevement (CGI 204 D ; fiche
+/// net-entreprises 2981, l. 82-96 : 50.006, 50.009 et 50.013 a 0.00, 50.007 « 13 - Barème mensuel métropole ») ; sa
+/// retenue (`retenue_du_mois`), sauf si une convention reserve l'impot a son pays (`retenue` vide).
+pub fn non_resident(retenue: Option<Montant>) -> Versement {
+    Versement {
+        taux: TauxDePas::ZERO,
+        type_taux: Some(TypeDeTauxPas::BaremeMensuelMetropole),
+        identifiant: None,
+        abattement: Montant::ZERO,
+        montant_soumis: Montant::ZERO,
+        prelevement: Montant::ZERO,
+        retenue_non_resident: retenue,
     }
 }
 

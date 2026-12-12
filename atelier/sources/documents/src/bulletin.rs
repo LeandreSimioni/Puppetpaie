@@ -421,15 +421,23 @@ fn rectificatif_lignes(r: &Ecart, colonnes: usize) -> R<Vec<Ligne>> {
 /// 25/02/2016 (art. 1, I : « IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE », colonnes Base, Taux, Salarié) : son assiette
 /// (le montant soumis, apres l'abattement d'un contrat court ; C. trav. R. 3243-1, 9°), son taux, son montant. Le
 /// « Cumul annuel » du modele (art. 1, V) n'est pas imprime : le moteur ne le calcule pas.
+///
+/// Le salarie domicilie hors de France n'a ni taux ni prelevement (CGI 204 D) : sa ligne est la retenue a la source
+/// de CGI 182 A ou 182 A bis (`droit::pas::retenue_du_mois`), que la paie retient comme le prelevement.
 fn lignes_pas_tableau(net_a_payer: Montant, pas: &Versement, colonnes: usize) -> R<Vec<Ligne>> {
-    let taux = fmt_taux_de_pas(pas.taux);
-    Ok(vec![
-        ligne(
-            vec![s("IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE"), s(chiffres_en_euros(pas.montant_soumis)), s(taux), s(chiffres_en_euros(pas.prelevement))],
+    let impot = match pas.retenue_non_resident {
+        Some(r) => ligne(vec![s("IMPÔT SUR LE REVENU RETENU À LA SOURCE (NON-RÉSIDENT)"), s(""), s(""), s(chiffres_en_euros(r))], vec![]),
+        None => ligne(
+            vec![
+                s("IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE"),
+                s(chiffres_en_euros(pas.montant_soumis)),
+                s(fmt_taux_de_pas(pas.taux)),
+                s(chiffres_en_euros(pas.prelevement)),
+            ],
             vec![],
         ),
-        ligne_net("MONTANT NET À PAYER (en Euros)", net_a_payer - pas.prelevement, colonnes),
-    ])
+    };
+    Ok(vec![impot, ligne_net("MONTANT NET À PAYER (en Euros)", net_a_payer - pas.impot_retenu(), colonnes)])
 }
 
 /// Une colonne de libelles, une par fenetre.

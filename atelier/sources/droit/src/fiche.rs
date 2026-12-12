@@ -3417,6 +3417,14 @@ texte_borne! {
 /// domicile fiscal, en y exercant son activite professionnelle a titre principal, par exemple (CGI, art. 4 B, 1, b :
 /// `atelier/reference/sources/legi-entrepot/articles.jsonl.gz`, cle `["impots","4 B"]`). Une case a cocher : cochee, il
 /// l'y a ; pas cochee, il ne l'y a pas (`cochee`). Pour une adresse en France, elle n'existe pas (`DomicileFiscal`).
+///
+/// L'IMPOT RESERVE A SON PAYS PAR UNE CONVENTION FISCALE (`exonere_par_une_convention`) : une convention entre la France
+/// et le pays ou il habite peut reserver l'impot de son salaire a ce pays (« La convention prévoit l'imposition exclusive
+/// dans le pays de résidence (exemple, cas des "travailleurs frontaliers") » : ni retenue, ni prelevement, fiche
+/// net-entreprises 2981, `atelier/reference/sources/net-entreprises-base-connaissances/
+/// net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt`) ; sa cotisation maladie reste celle d'un non-resident
+/// (CSS L131-9 : « exonérés en tout ou partie d'impôts directs en application d'une convention ou d'un accord
+/// international »). Une case a cocher, qui n'a de sens que pour un domicile fiscal hors de France.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ResidenceALEtranger {
@@ -3425,15 +3433,20 @@ pub struct ResidenceALEtranger {
     pub code_distribution: Option<CodeDeDistributionALEtranger>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub domicile_fiscal_en_france: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exonere_par_une_convention: Option<bool>,
 }
 
 impl ResidenceALEtranger {
-    /// Son domicile fiscal : en France si la case est cochee, hors de France sinon.
+    /// Son domicile fiscal : en France si la case est cochee ; hors de France sinon, avec sa retenue a la source, que
+    /// la case de la convention ecarte.
     pub fn domicile_fiscal(&self) -> DomicileFiscal {
         if cochee(self.domicile_fiscal_en_france) {
             DomicileFiscal::EnFrance
+        } else if cochee(self.exonere_par_une_convention) {
+            DomicileFiscal::HorsDeFrance(RetenueALaSource::ExclueParUneConvention)
         } else {
-            DomicileFiscal::HorsDeFrance
+            DomicileFiscal::HorsDeFrance(RetenueALaSource::Due)
         }
     }
 }
@@ -3445,6 +3458,7 @@ impl FormeDeCase for ResidenceALEtranger {
             declaree::<socle::pays::PaysHorsDuSystemePostal>("pays"),
             declaree::<CodeDeDistributionALEtranger>("code_distribution"),
             declaree::<bool>("domicile_fiscal_en_france"),
+            declaree::<bool>("exonere_par_une_convention"),
         ]
     }
 }
@@ -3467,7 +3481,16 @@ pub enum Residence<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DomicileFiscal {
     EnFrance,
-    HorsDeFrance,
+    HorsDeFrance(RetenueALaSource),
+}
+
+/// LA RETENUE A LA SOURCE D'UN SALARIE DOMICILIE HORS DE FRANCE (CGI 182 A et 182 A bis, a la place du prelevement :
+/// CGI 204 D) : due, ou ecartee par une convention fiscale qui reserve l'impot a son pays (fiche net-entreprises 2981 :
+/// « Non (même si la DGFiP transmet au verseur de revenus un taux via le CRM, celui-ci ne doit pas être appliqué) »).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RetenueALaSource {
+    Due,
+    ExclueParUneConvention,
 }
 
 cases! {
@@ -4096,13 +4119,15 @@ impl ChampsSalarie {
         }
     }
 
-    /// LE DOMICILE FISCAL DU SALARIE (`DomicileFiscal`), a la date de la fiche : en France pour une adresse en France ; a
-    /// l'etranger, ce que dit sa case `domicile_fiscal_en_france`. Sans adresse, il manque son code postal (`residence`).
-    pub fn domicile_fiscal(&self) -> R<DomicileFiscal> {
-        Ok(match self.residence()? {
-            Residence::EnFrance { .. } => DomicileFiscal::EnFrance,
-            Residence::ALEtranger(r) => r.domicile_fiscal(),
-        })
+    /// LE DOMICILE FISCAL DU SALARIE (`DomicileFiscal`), a la date de la fiche : hors de France, ce que dit son adresse a
+    /// l'etranger (`ResidenceALEtranger::domicile_fiscal`) ; en France, pour qui n'a pas d'adresse a l'etranger. Une
+    /// adresse a l'etranger se dit comme une case qu'on coche : sans elle, le salarie habite en France, et sa paie n'a pas
+    /// besoin de son code postal pour le savoir.
+    pub fn domicile_fiscal(&self) -> DomicileFiscal {
+        match &self.residence_a_l_etranger {
+            Some(r) => r.domicile_fiscal(),
+            None => DomicileFiscal::EnFrance,
+        }
     }
 
     /// LA VILLE D'UN DOCUMENT QUI IMPRIME L'ADRESSE DU SALARIE, apres sa voie : le code (postal en France, de distribution

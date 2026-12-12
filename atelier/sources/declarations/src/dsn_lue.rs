@@ -1492,6 +1492,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                     pays,
                     code_distribution: None,
                     domicile_fiscal_en_france: None,
+                    exonere_par_une_convention: None,
                 });
             }
             S21_30_012 => {

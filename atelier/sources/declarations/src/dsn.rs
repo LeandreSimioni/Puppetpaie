@@ -3018,10 +3018,20 @@ signaler au developpeur.",
 /// citent les affiliations que le bloc 70 du contrat a ecrites dans la declaration (`affiliation_de_la_base`), en vigueur
 /// sur la periode de la paie entiere `contrat`, celle que son bloc 70 lit : une adhesion en vigueur pour le mois mais pas
 /// pour la periode elementaire reste celle que la base cite.
+///
+/// `retenue` : la retenue a la source d'un salarie domicilie hors de France que le versement porte (`bloc_versement`,
+/// `droit::pas::Versement::retenue_non_resident`), une fois, sous sa premiere base 03 sans affiliation : la cotisation 077,
+/// que la DGFiP recoit sans organisme ni assiette (81.002 et 81.003 « non concerné », 81.004 son montant : norme,
+/// `norme-dsn/texte/bloc-S21.G00.81.txt` ; fiche net-entreprises 2981, l. 180-192). Aucune ligne sans retenue.
+#[allow(clippy::too_many_arguments)]
 pub fn bases_et_cotisations(
     f: &mut Fichier, contrat: &Paie, p: &Paie, bar: &BaremeDuMois, orgs: &Organismes, periode: &Periode, signe: Signe, nature_dsn: NatureDeLaDeclaration,
-    bases_exclues: &[BaseAssujettie],
+    bases_exclues: &[BaseAssujettie], retenue: Option<Montant>,
 ) -> R<()> {
+    let mut retenue = retenue.filter(|r| !r.est_nul());
+    let base_03 = |courant: &Option<(BaseAssujettie, Option<IdentifiantDAffiliation>, Montant)>| {
+        matches!(courant, Some((BaseAssujettie::BruteDeplafonnee, None, _)))
+    };
     let mut lues = None;
     // La norme ecrit la periode en deux zones, son debut et sa fin.
     let (debut, fin) = (periode.debut(), periode.fin());
@@ -3049,6 +3059,11 @@ pub fn bases_et_cotisations(
         };
         let cle = (c.bloc78, citee.as_ref().map(|(_, id)| id.clone()), c.base78);
         if courant.as_ref() != Some(&cle) {
+            if base_03(&courant) {
+                if let Some(r) = retenue.take() {
+                    retenue_non_resident(f, r, signe)?;
+                }
+            }
             courant = Some(cle);
             f.ecrire_code(c.bloc78)?;
             f.add(droit::rubrique!("S21.G00.78.002"), debut.jjmmaaaa());
@@ -3116,6 +3131,21 @@ pub fn bases_et_cotisations(
             f.add(droit::rubrique!("S21.G00.81.007"), norme::taux(t, 3));
         }
     }
+    if base_03(&courant) {
+        if let Some(r) = retenue.take() {
+            retenue_non_resident(f, r, signe)?;
+        }
+    }
+    if retenue.is_some() {
+        return Err(socle::echec::cle(
+            format!(
+                "La paie de {} ne déclare aucune base 03 sans affiliation : sa retenue à la source (S21.G00.81 de type 077) \
+n'a pas où s'écrire. C'est un défaut du logiciel : le signaler au développeur. Rien n'est écrit.",
+                qui_contrat(p)
+            ),
+            "S21.G00.81.001",
+        ));
+    }
     if part_taxee.is_some() && !base_91_ecrite {
         return Err(socle::echec::cle(
             format!(
@@ -3126,6 +3156,13 @@ pub fn bases_et_cotisations(
             "S21.G00.79.001",
         ));
     }
+    Ok(())
+}
+
+/// La cotisation 077 d'un salarie domicilie hors de France : son code et son montant (`bases_et_cotisations`).
+fn retenue_non_resident(f: &mut Fichier, retenue: Montant, signe: Signe) -> R<()> {
+    f.ecrire_code(droit::code_cotisation::CodeCotisation81::RetenueALaSourceNonResidents)?;
+    f.add(droit::rubrique!("S21.G00.81.004"), ms(retenue, signe));
     Ok(())
 }
 
@@ -3262,8 +3299,10 @@ fn bloc_versement(
     // Les bases d'un mois decoupe, periode elementaire par periode elementaire, datees de ses bornes (78.002, 78.003) :
     // « Pour tout changement intervenant en cours de mois, il convient de ventiler les bases assujetties par periodes »
     // (fiche net-entreprises 1265, l. 52) ; FAQ Agirc-Arrco « Changement de situation en cours de mois ».
+    // La retenue d'un salarie domicilie hors de France, une fois pour le versement, sous la premiere periode.
+    let mut retenue = v.retenue_non_resident;
     for q in p.elementaires() {
-        bases_et_cotisations(f, p, q, bar, orgs, &q.engagement.periode_payee()?, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
+        bases_et_cotisations(f, p, q, bar, orgs, &q.engagement.periode_payee()?, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[], retenue.take())?;
     }
     rappels_du_versement(f, p, bar_de, orgs)
 }
@@ -3305,7 +3344,7 @@ fn rappels_du_versement(f: &mut Fichier, p: &Paie, bar_de: &mut dyn FnMut(Mois) 
         let q = r.en_paie(p);
         let bar = bar_de(r.mois_rappele)?;
         let contrat = if r.contrat.is_some() { &q } else { p };
-        bases_et_cotisations(f, contrat, &q, &bar, orgs, &r.periode, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
+        bases_et_cotisations(f, contrat, &q, &bar, orgs, &r.periode, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[], None)?;
     }
     Ok(())
 }
@@ -3625,7 +3664,7 @@ doit le citer, et on ne le devine pas. Rien n'est ecrit.",
         annuler_le_declare(f, r, &["78", "79", "81"])?;
     }
     if !apres.engagement.sans_paie() {
-        bases_et_cotisations(f, apres, apres, bar_o, orgs, &corrigee, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[])?;
+        bases_et_cotisations(f, apres, apres, bar_o, orgs, &corrigee, Signe::Plus, NatureDeLaDeclaration::Mensuelle, &[], None)?;
     }
     rappels_du_versement(f, apres, bar_de, orgs)
 }
@@ -3966,6 +4005,8 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
     let art = population == PopulationDuBordereau::Artiste;
     let plein = population == PopulationDuBordereau::PermanentAuTauxPlein;
     let a_l_urssaf = droit::caisse_conges::chomage_a_l_urssaf(&*p.engagement.nat()?, &p.salarie)?;
+    // Domicilie hors de France : ni CSG (`assiettes_ctp`), mais sa cotisation maladie (206, 286).
+    let nr = p.salarie.champs.domicile_fiscal() != droit::fiche::DomicileFiscal::EnFrance;
     let zone = bareme::alsace_moselle(&bar.entreprise.fiche, &p.salarie);
     let l = lecture(p, bar)?;
     let (b78, l81) = lignes_declarees(&r.declare, part)?;
@@ -3984,11 +4025,11 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
     use MontantDuBordereau as M;
     Ok(match cle {
         CleCtp::Assiette(A::Brut) => Ok(brut),
-        CleCtp::Assiette(A::Csg) => base(Assiette::Csg),
+        CleCtp::Assiette(A::Csg) => si(!nr, &|| base(Assiette::Csg)),
         CleCtp::Assiette(A::BrutX115) => base(Assiette::BrutX115),
         CleCtp::Assiette(A::BrutX110) => base(Assiette::BrutX110),
         CleCtp::Assiette(A::BrutPermanent) => si(plein, &|| Ok(brut)),
-        CleCtp::Assiette(A::CsgPermanent) => si(plein, &|| base(Assiette::Csg)),
+        CleCtp::Assiette(A::CsgPermanent) => si(plein && !nr, &|| base(Assiette::Csg)),
         CleCtp::Assiette(A::T1Permanent) => si(plein, &|| base(Assiette::T1Mensuelle)),
         // La base 07 deposee (78.004 sous le bloc 07), comme `base_07` pour le corrige.
         CleCtp::Assiette(A::ChomagePermanent) => si(a_l_urssaf, &|| {
@@ -4007,7 +4048,7 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
         // Les 81.003 de la cotisation 128 deposee d'un permanent, comme `assiettes_ctp`.
         CleCtp::Assiette(A::CfpPermanent) => si(mensuelle, &|| Ok(somme_81(CODE81_CFP, &|x| x.base))),
         CleCtp::Assiette(A::BrutIntermittent) => si(!mensuelle, &|| Ok(brut)),
-        CleCtp::Assiette(A::CsgIntermittent) => si(!mensuelle, &|| base(Assiette::Csg)),
+        CleCtp::Assiette(A::CsgIntermittent) => si(!mensuelle && !nr, &|| base(Assiette::Csg)),
         CleCtp::Assiette(A::TaPrincipale) => si(!zone, &|| if mensuelle && !caisse { Ok(brut) } else { base(Assiette::BrutX110) }),
         CleCtp::Assiette(A::TaAlsaceMoselle) => si(zone, &|| if mensuelle && !caisse { Ok(brut) } else { base(Assiette::BrutX110) }),
         CleCtp::Assiette(A::BrutTechnicien) => si(tech, &|| Ok(brut)),
@@ -4017,6 +4058,8 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
         CleCtp::Assiette(A::BrutArtisteHorsAlsaceMoselle) => si(art && !zone, &|| Ok(brut)),
         CleCtp::Assiette(A::BrutArtisteAlsaceMoselle) => si(art && zone, &|| Ok(brut)),
         CleCtp::Assiette(A::BrutRegimeLocal) => si(zone && !art, &|| Ok(brut)),
+        CleCtp::Assiette(A::BrutNonResident) => si(nr && !art, &|| Ok(brut)),
+        CleCtp::Assiette(A::BrutArtisteNonResident) => si(nr && art, &|| Ok(brut)),
         CleCtp::Montant(M::ReductionGeneraleUrssaf) => si(tech && !a_l_urssaf, &|| l.reduction_a_l_urssaf(&l81)),
         // Les 114 et 021 deposes, signes '-' au nominatif : le montant de la ligne 23 est leur oppose.
         CleCtp::Montant(M::ReductionHeuresEnPlus) => Ok(Montant::ZERO - somme_81(CODE81_REDUCTION_HEURES, &|x| x.montant)),
@@ -4223,9 +4266,15 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     use AssietteDuBordereau as A;
     // Sous deduction forfaitaire specifique, les assiettes de la securite sociale sont celles des bases abattues
     // (`cle_abattue`, la base 03 ; le 51 de type 001, `brut_du_51`) ; la CSG garde la sienne.
+    // Le salarie domicilie hors de France ne doit ni CSG ni CRDS (CSS L136-1, `bareme::bareme_non_resident`) : son
+    // assiette n'entre dans aucun CTP de la CSG (260 et suivants).
+    let non_resident: Vec<bool> = paies.iter().map(|p| p.salarie.champs.domicile_fiscal() != droit::fiche::DomicileFiscal::EnFrance).collect();
     let mut b = Vec::new();
     for p in paies {
         let mut x = bases(p, &*bareme_de(p, bar)?)?;
+        if non_resident[b.len()] {
+            x.insert(Assiette::Csg, Montant::ZERO);
+        }
         for a in [Assiette::Brut, Assiette::BrutX115, Assiette::BrutX110, Assiette::BrutPlafonne, Assiette::BrutX115Plafonne] {
             if x.contains_key(&a) {
                 let k = cle_abattue(p, BaseAssujettie::BruteDeplafonnee, a)?;
@@ -4327,6 +4376,9 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     out.insert(CleCtp::Assiette(A::BrutX115Technicien), somme(&tech, &|i| assiette(&b[i], Assiette::BrutX115)));
     out.insert(CleCtp::Assiette(A::BrutArtiste), somme(&art, &|i| assiette(&b[i], Assiette::Brut)));
     out.insert(CleCtp::Assiette(A::BrutX115Artiste), somme(&art, &|i| assiette(&b[i], Assiette::BrutX115)));
+    // La cotisation maladie du salarie domicilie hors de France (CSS L131-9, D242-3) : CTP 206, et 286 pour un artiste.
+    out.insert(CleCtp::Assiette(A::BrutNonResident), somme(&|i| non_resident[i] && !art(i), &|i| assiette(&b[i], Assiette::Brut)));
+    out.insert(CleCtp::Assiette(A::BrutArtisteNonResident), somme(&|i| non_resident[i] && art(i), &|i| assiette(&b[i], Assiette::Brut)));
     // L'Alsace-Moselle (l'etablissement du salarie, `bareme::alsace_moselle`) : l'artiste, permanent ou non, y releve du CTP
     // 313, dont le taux deplafonne porte son regime local (0,91 : 10,29 contre 9,38 au 312, la part salariale 1,19
     // contre 0,28 ; table des CTP de l'Urssaf, `atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml`),
@@ -4525,7 +4577,9 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
             continue;
         }
         let (valeur, par_montant) = valeur_ctp(&somme, ctp)?;
-        let d_une_population = ctp.statut.is_some() || ctp.population.is_some() || ctp.assiette.is_some_and(AssietteDuBordereau::de_l_alsace_moselle);
+        let d_une_population = ctp.statut.is_some()
+            || ctp.population.is_some()
+            || ctp.assiette.is_some_and(|a| a.de_l_alsace_moselle() || a.des_non_residents());
         if d_une_population && valeur.est_nul() {
             continue;
         }
