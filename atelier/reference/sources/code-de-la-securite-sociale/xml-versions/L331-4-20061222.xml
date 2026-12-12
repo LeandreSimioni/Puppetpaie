@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000006742550</ID>
+<ANCIEN_ID>SSAXXXXXXXX1X331L04AXXAE</ANCIEN_ID>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/06/74/25/LEGIARTI000006742550.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L331-4</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2006-12-22</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006073189" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code de la sécurité sociale." debut="1958-10-16" fin="2999-01-01" id_txt="LEGITEXT000006073189">Code de la sécurité sociale</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006106050">Partie législative</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006126889">Livre III : Dispositions relatives aux assurances sociales et à diverses catégories de personnes rattachées au régime général</TITRE_TM>
+<TM>
+<TITRE_TM debut="2001-12-26" fin="2012-12-19" id="LEGISCTA000006141618">Titre 3 : Assurance maternité et congé de paternité</TITRE_TM>
+<TITRE_TM debut="2012-12-19" fin="2025-12-31" id="LEGISCTA000026799968">Titre III : Assurance maternité et congé de paternité et d'accueil de l'enfant</TITRE_TM>
+<TITRE_TM debut="2025-12-31" fin="2999-01-01" id="LEGISCTA000053279193">Titre III : Assurance maternité, congé de paternité et d'accueil de l'enfant et congé supplémentaire de naissance</TITRE_TM>
+<TM>
+<TITRE_TM debut="2001-12-26" fin="2012-12-19" id="LEGISCTA000006156088">Chapitre 1er : Dispositions propres à l'assurance maternité et au congé de paternité</TITRE_TM>
+<TITRE_TM debut="2012-12-19" fin="2025-12-31" id="LEGISCTA000026799966">Chapitre 1er : Dispositions propres à l'assurance maternité et au congé de paternité et d'accueil de l'enfant</TITRE_TM>
+<TITRE_TM debut="2025-12-31" fin="2999-01-01" id="LEGISCTA000053279203">Chapitre 1er : Dispositions propres à l'assurance maternité, au congé de paternité et d'accueil de l'enfant et au congé supplémentaire de naissance</TITRE_TM>
+<TM>
+<TITRE_TM debut="2001-12-26" fin="2999-01-01" id="LEGISCTA000006172598">Section 3 : Prestations en espèces</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1985-12-21" etat="MODIFIE" fin="1994-07-26" id="LEGIARTI000006742546" num="L331-4" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1994-07-26" etat="MODIFIE" fin="2001-12-26" id="LEGIARTI000006742547" num="L331-4" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2001-12-26" etat="MODIFIE" fin="2003-12-19" id="LEGIARTI000006742548" num="L331-4" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2003-12-19" etat="MODIFIE" fin="2006-12-22" id="LEGIARTI000006742549" num="L331-4" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2006-12-22" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000006742550" num="L331-4" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<br/>La période d'indemnisation prévue au premier alinéa de l'article L. 331-3 est portée à huit semaines avant la date présumée de l'accouchement et à dix-huit semaines après celui-ci, lorsque l'assurée elle-même ou le ménage assume déjà la charge d'au moins deux enfants dans les conditions prévues aux premier et quatrième alinéas de l'article L. 521-2, ou lorsque l'assurée a déjà mis au monde au moins deux enfants nés viables. La période d'indemnisation antérieure à la date présumée de l'accouchement peut être augmentée d'une durée maximale de deux semaines ; la période d'indemnisation postérieure à l'accouchement est alors réduite d'autant. <br/>
+<br/>Quand la naissance a lieu avant la date présumée de l'accouchement, la période d'indemnisation de vingt-six semaines n'est pas réduite de ce fait.<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000699946" datesignatexte="1977-09-26" id="LEGIARTI000032078893" naturetexte="ORDONNANCE" nortexte="" num="9" numtexte="77-1102" sens="cible" typelien="CITATION">Ordonnance n° 77-1102 du 26 septembre 1977 - art. 9 (M)</LIEN>
+<LIEN cidtexte="JORFTEXT000000699946" datesignatexte="1977-09-26" id="LEGIARTI000006682446" naturetexte="ORDONNANCE" nortexte="" num="9-1" numtexte="77-1102" sens="cible" typelien="CITATION">Ordonnance n°77-1102 du 26 septembre 1977 - art. 9-1 (M)</LIEN>
+<LIEN cidtexte="JORFTEXT000000685113" datesignatexte="1981-03-30" id="LEGIARTI000006703238" naturetexte="DECRET" nortexte="" num="8" numtexte="81-291" sens="cible" typelien="CITATION">Décret n°81-291 du 30 mars 1981 - art. 8 (M)</LIEN>
+<LIEN cidtexte="JORFTEXT000000866621" datesignatexte="1985-12-17" id="JORFTEXT000000866621" naturetexte="DECRET" nortexte="" num="" numtexte="85-1353" sens="source" typelien="CODIFICATION">Décret 85-1353 1985-12-17</LIEN>
+<LIEN cidtexte="JORFTEXT000000872342" datesignatexte="1989-10-12" id="LEGIARTI000006723487" naturetexte="DECRET" nortexte="SPSM8901335D" num="5" numtexte="89-739" sens="cible" typelien="CITATION">Décret n°89-739 du 12 octobre 1989 - art. 5 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000000817095" datesignatexte="2006-12-21" id="LEGIARTI000006759382" naturetexte="LOI" nortexte="SANX0600163L" num="124" numtexte="2006-1640" sens="source" typelien="MODIFICATION">Loi n°2006-1640 du 21 décembre 2006 - art. 124 () JORF 22 décembre 2006</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGITEXT000006073189" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CONCORDANCE">Code de la sécurité sociale L298-1</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000038688569" naturetexte="CODE" nortexte="" num="D613-4-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D613-4-2 (T)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000054167867" naturetexte="CODE" nortexte="" num="D663-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D663-1 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742545" naturetexte="CODE" nortexte="" num="L331-3" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L331-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742532" naturetexte="CODE" nortexte="" num="L331-4-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L331-4-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742553" naturetexte="CODE" nortexte="" num="L331-5" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L331-5 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006743205" naturetexte="CODE" nortexte="" num="L521-2" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L521-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006743990" naturetexte="CODE" nortexte="" num="L711-8" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L711-8 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006744033" naturetexte="CODE" nortexte="" num="L713-14" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L713-14 (V)</LIEN>
+</LIENS>
+</ARTICLE>

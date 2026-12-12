@@ -140,7 +140,7 @@
 
 
 
-<LIEN cidtexte="JORFTEXT000038889182" datesignatexte="2019-08-06" id="JORFARTI000038889260" naturetexte="LOI" nortexte="CPAF1832065L" num="72" numtexte="2019-828" sens="source" typelien="CITATION">LOI n° 2019-828 du 6 août 2019 - art. 72</LIEN>
+<LIEN cidtexte="JORFTEXT000038889182" datesignatexte="2019-08-06" id="JORFARTI000038889260" naturetexte="LOI" nortexte="CPAF1832065L" num="72" numtexte="2019-828" sens="source" typelien="CITATION">LOI n°2019-828 du 6 août 2019 - art. 72</LIEN>
 <LIEN cidtexte="JORFTEXT000043502610" datesignatexte="2021-05-05" id="LEGIARTI000052847696" naturetexte="ARRETE" nortexte="CCPE2114262A" num="Annexe" numtexte="" sens="cible" typelien="CITATION">Arrêté du 5 mai 2021 - art. Annexe (VD)</LIEN>
 <LIEN cidtexte="JORFTEXT000043519221" datesignatexte="2021-05-05" id="LEGIARTI000051916174" naturetexte="ARRETE" nortexte="CCPE2114286A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 5 mai 2021 - art. (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000044416551" datesignatexte="2999-01-01" id="LEGIARTI000044423393" naturetexte="CODE" nortexte="" num="L552-1" numtexte="" sens="source" typelien="CITATION">Code général de la fonction publique - art. L552-1</LIEN>
@@ -154,11 +154,18 @@
 <LIEN cidtexte="JORFTEXT000051168007" datesignatexte="2025-02-14" id="LEGIARTI000051173423" naturetexte="LOI" nortexte="ECOX2423405L" num="3" numtexte="2025-127" sens="cible" typelien="MODIFIE">LOI n°2025-127 du 14 février 2025 - art. 3</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000028559799" naturetexte="CODE" nortexte="" num="L136-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L136-2 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000036390121" naturetexte="CODE" nortexte="" num="L242-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L242-1 (V)</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006302540" naturetexte="CODE" nortexte="" num="80 ter" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 80 ter</LIEN>
 <LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000019950229" naturetexte="CODE" nortexte="" num="L741-10" numtexte="" sens="cible" typelien="CITATION">Code rural - art. L741-10 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGISCTA000006195617" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CITATION">Code du travail -  Sous-section 1 : Plan de sauvegarde de l'emploi.</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006901044" naturetexte="CODE" nortexte="" num="L1233-32" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1233-32</LIEN>
-<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006901074" naturetexte="CODE" nortexte="" num="L1233-61" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1233-61</LIEN>
-<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006901141" naturetexte="CODE" nortexte="" num="L1235-2" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1235-2</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006901140" naturetexte="CODE" nortexte="" num="L1235-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1235-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006901155" naturetexte="CODE" nortexte="" num="L1235-11" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1235-11 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006901160" naturetexte="CODE" nortexte="" num="L1235-16" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1235-16 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006901141" naturetexte="CODE" nortexte="" num="L1235-2" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1235-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006901142" naturetexte="CODE" nortexte="" num="L1235-3" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1235-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000033014237" naturetexte="CODE" nortexte="" num="L1235-3-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1235-3-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000019068108" naturetexte="CODE" nortexte="" num="L1237-13" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1237-13</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000035610501" naturetexte="CODE" nortexte="" num="L1237-18-2" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1237-18-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000035610513" naturetexte="CODE" nortexte="" num="L1237-19-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1237-19-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006741897" naturetexte="CODE" nortexte="" num="L241-3" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L241-3</LIEN>
 </LIENS>
 </ARTICLE>

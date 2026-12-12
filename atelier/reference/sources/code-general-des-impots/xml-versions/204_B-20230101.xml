@@ -69,13 +69,14 @@
 </CONTENU>
 </BLOC_TEXTUEL>
 <LIENS>
-<LIEN cidtexte="JORFTEXT000000359191" datesignatexte="1992-08-27" id="JORFTEXT000000359191" naturetexte="DECRET" nortexte="BUDF9200027D" num="" numtexte="92-836" sens="source" typelien="CODIFICATION">Décret n°92-836 du 27 août 1992</LIEN>
+<LIEN cidtexte="JORFTEXT000000359191" datesignatexte="1992-08-27" id="JORFTEXT000000359191" naturetexte="DECRET" nortexte="BUDF9200027D" num="" numtexte="92-836" sens="source" typelien="CODIFICATION">Décret n° 92-836 du 27 août 1992</LIEN>
 <LIEN cidtexte="JORFTEXT000034566336" datesignatexte="2017-05-02" id="LEGIARTI000034568214" naturetexte="DECRET" nortexte="ECFE1705741D" num="1" numtexte="2017-697" sens="cible" typelien="CITATION">Décret n°2017-697 du 2 mai 2017 - art. 1</LIEN>
 <LIEN cidtexte="JORFTEXT000046845631" datesignatexte="2022-12-30" id="LEGIARTI000046852598" naturetexte="LOI" nortexte="ECOX2225087L" num="3" numtexte="2022-1726" sens="cible" typelien="MODIFIE">LOI n°2022-1726 du 30 décembre 2022 - art. 3 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033781048" naturetexte="CODE" nortexte="" num="1729 G" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1729 G (MMN)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033812067" naturetexte="CODE" nortexte="" num="204 A" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 204 A (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000046860880" naturetexte="CODE" nortexte="" num="204 C" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 204 C (V)</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000047622957" naturetexte="CODE" nortexte="" num="204 H" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 204 H (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000036354271" naturetexte="CODE" nortexte="" num="204 F" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 204 F (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000054373568" naturetexte="CODE" nortexte="" num="204 H" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 204 H (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069583" datesignatexte="2999-01-01" id="LEGIARTI000034578217" naturetexte="CODE" nortexte="" num="R*197-1" numtexte="" sens="cible" typelien="CITATION">Livre des procédures fiscales - art. R*197-1 (VD)</LIEN>
 </LIENS>
 </ARTICLE>
