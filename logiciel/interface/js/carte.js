@@ -34,12 +34,11 @@ function rendueDe(div) {
  *  `choix` de l'état (la transaction, le type d'un préavis), de sa nature (ses motifs de recours), de l'écran du mois
  *  (`nouvelle_carte` de la route saisie : les salariés, les spectacles, les métiers sous leur famille, les
  *  établissements ; la nature quand elle se choisit), et de sa paie (le motif de la fin, les modèles de contrat). Une
- *  case de sa paie qui nomme une liste de l'écran du mois (les métiers au féminin) offre celle-ci. */
+ *  liste longue (les métiers) n'y est que son nom et ce qui y est choisi : ses choix se lisent quand on l'ouvre. */
 function choixDeLaCarte(div) {
   const n = natureDe(div._carte.nature);
   const r = rendueDe(div);
-  const siens = Object.fromEntries(Object.entries(r ? r.choix : {}).map(([k, v]) => [k, typeof v === "string" ? NOUVELLE_CARTE.choix[v] : v]));
-  return { ...ETAT.choix, ...(n ? n.choix : {}), ...NOUVELLE_CARTE.choix, ...siens };
+  return { ...ETAT.choix, ...(n ? n.choix : {}), ...NOUVELLE_CARTE.choix, ...(r ? r.choix : {}) };
 }
 
 /** UNE CASE QUI SE CHOISIT DANS CE QUE REND L'ÉCRAN DU MOIS (`nouvelle_carte.choix` de la route saisie) relit cette
@@ -50,25 +49,21 @@ async function relireLesChoix(div, x, cle) {
   try { r = await api("saisie", { mois }); } catch (e) { dire(e, "erreur"); return; }
   if (mois !== MOIS_AFFICHE || !x.isConnected) return;
   NOUVELLE_CARTE = r.nouvelle_carte;
+  connaitreLesRubriques(r.rubriques);
   const rendue = rendueDe(div);
   x.innerHTML = optionsDuChoix(div._carte[cle], NOUVELLE_CARTE.choix[cle], rendue ? rendue.prerempli[cle] : null);
 }
 
-/** Ce que les choix d'une ligne de paie offrent à toutes les lignes de la carte : les rubriques que la carte cite, telles
- *  que la route les rend (`propose.citees` de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature), puis,
- *  après un trait quand elle en cite, les autres, dans l'ordre que l'écran du mois rend pour toutes ses cartes
- *  (`nouvelle_carte.sous_la_barre`), puis celles que ses lignes portent déjà. */
-function choixDesLignes(div, lignes) {
-  const citees = proposeDe(div).citees;
-  const dessous = NOUVELLE_CARTE.sous_la_barre.filter((r) => !citees.some((c) => c.code === r.code));
-  const offertes = [...citees, ...dessous.map((r, i) => (i === 0 && citees.length ? { ...r, trait_avant: true } : r))];
-  const portees = [...new Set(lignes.map((l) => l.rubrique).filter((c) => c && !offertes.some((o) => o.code === c)))];
-  return { rubrique: [...offertes, ...portees.map((code) => ({ code, libelle: rubriqueDe(code) ? rubriqueDe(code).libelle : code }))] };
+/** La liste où chaque ligne de la carte choisit sa rubrique, telle que la route la nomme (`propose.liste`) : ses choix se
+ *  lisent quand on l'ouvre (route `liste`). */
+function choixDesLignes(div) {
+  const p = proposeDe(div);
+  return { rubrique: p ? { liste: p.liste } : [] };
 }
 
 /** Ce que la carte propose de rubriques (`propose` : de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature). */
 function proposeDe(div) {
-  return (div._paie && div._paie.propose) || NOUVELLE_CARTE.propose[div._carte.nature] || { citees: [], par_defaut: null };
+  return (div._paie && div._paie.propose) || NOUVELLE_CARTE.propose[div._carte.nature] || null;
 }
 
 /* ------------------------------------------------ les cases, à leur place */
@@ -189,7 +184,7 @@ function caseDeLaCarte(div, d, choix) {
     const dite = ceQueDitLaRoute(div);
     const ajout = dite && dite.ajouter_une_ligne;
     return `<div class="case case-lignes" data-cle="${d.cle}">
-      ${lignesDePaie(v || [], lignesChoixDe(div), { poignees: true, choix: choixDesLignes(div, v || []), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
+      ${lignesDePaie(v || [], lignesChoixDe(div), { poignees: true, choix: choixDesLignes(div), mois: MOIS_AFFICHE, salarie: salarieDuBloc(div) || null,
         bulles: bullesDeLaCarte(div), aides: div._paie && div._paie.aides_de_ligne ? div._paie.aides_de_ligne : [],
         ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
         parJour: joursOuverts(div), ajout: ajout || null })}</div>`;
@@ -328,7 +323,7 @@ function dessinerLaCarte(div) {
   brancherLesJoursDesLignes(div, joursOuverts(div));
   div.querySelectorAll(".case[data-cle] > select[data-case]").forEach((x) => {
     const cle = x.parentElement.dataset.cle;
-    if (cle in NOUVELLE_CARTE.choix && !(r && cle in r.choix)) x.onfocus = () => relireLesChoix(div, x, cle);
+    if (Array.isArray(NOUVELLE_CARTE.choix[cle]) && !(r && cle in r.choix)) x.onfocus = () => relireLesChoix(div, x, cle);
   });
   const avance = div.querySelector(".e-avance");
   if (avance) avance.ontoggle = () => {
@@ -345,9 +340,12 @@ function dessinerLaCarte(div) {
     ouvrirLaVisee(div, b, b.dataset.viserLigne != null ? +b.dataset.viserLigne : null);
   };
   div.querySelectorAll(".ajouter-ligne").forEach((b) => {
-    b.onclick = () => {
+    b.onclick = async () => {
       const bloc = b.closest(".case-lignes");
-      const r = rubriqueDe(proposeDe(div).par_defaut);
+      const p = proposeDe(div);
+      const code = p && p.par_defaut;
+      try { if (code) await lireLesRubriques([code]); } catch (e) { dire(e, "erreur"); return; }
+      const r = rubriqueDe(code);
       const neuve = r ? ligneDonnee({ ...ligneNeuve(div, r.code), rubrique: r.code }, r) : {};
       changer(div, [{ case: bloc.dataset.cle, valeur: [...lireLesLignes(bloc), neuve] }]);
     };
@@ -389,9 +387,12 @@ function dessinerLaCarte(div) {
  *  la route les lit ; une ligne qui change de rubrique devient la ligne neuve que la route rend pour sa rubrique
  *  (`ligneNeuve`, comme « + une ligne »), qui ne garde de l'ancienne que ses jours et sa quantité. Une case qui n'est pas
  *  de la carte (le montant visé) n'écrit rien. */
-function caseChangee(div, x) {
+async function caseChangee(div, x) {
   const bloc = x.closest(".case-lignes");
   if (bloc) {
+    if (x.dataset.cle === "rubrique") {
+      try { await lireLesRubriques([x.value]); } catch (e) { dire(e, "erreur"); return; }
+    }
     const lignes = lireLesLignes(bloc);
     if (x.dataset.cle === "rubrique") {
       const i = +x.closest(".ligne-paie").dataset.ligne;

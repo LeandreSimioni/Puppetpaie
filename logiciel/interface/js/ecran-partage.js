@@ -81,6 +81,7 @@
     if (el.type === "password") return `mot de passe, ${el.value ? "tapé" : "vide"} : seule la personne le tape`;
     if (el.type === "file") return "un fichier, que la personne choisit";
     if (el.type === "checkbox" || el.type === "radio") return el.checked ? "cochée" : "pas cochée";
+    if (el.classList.contains("liste-tape")) return el.value ? `liste : « ${el.value} »` : "liste : vide";
     if (el.tagName === "SELECT") {
       const choix = [...el.options].map((o) => `${o.value === el.value ? "▶ " : ""}${net(o.textContent)}${o.value !== net(o.textContent) ? ` (${o.value})` : ""}`);
       return `liste : ${choix.join(" ; ")}`;
@@ -174,12 +175,33 @@
     el.click();
   }
 
-  function remplir(n, valeur) {
+  /** CHOISIT DANS UNE LISTE QUI SE CHERCHE (`liste-tape`) comme la personne : ses choix lus (une liste longue se lit
+   *  quand on y vient), le choix dont le code ou le libellé est `valeur`, sinon le seul dont le libellé la contient ;
+   *  plusieurs, ou aucun, se disent. */
+  async function choisirDansLaListeQuiSeCherche(n, el, valeur) {
+    const select = el.nextElementSibling;
+    await lireLaListeLongue(select);
+    const offerts = [...select.options].filter((o) => o.value !== "");
+    const q = commeCherche(net(valeur));
+    const o = offerts.find((x) => x.value === valeur) || offerts.find((x) => commeCherche(net(x.text)) === q);
+    const contiennent = o ? [o] : offerts.filter((x) => commeCherche(x.text).includes(q));
+    if (!contiennent.length) throw new Error(`« ${valeur} » n'est pas un choix de [${n}].`);
+    if (contiennent.length > 1) {
+      throw new Error(`Plusieurs choix de [${n}] contiennent « ${valeur} » : ${contiennent.map((x) => `${net(x.text)} (${x.value})`).join(" ; ")}.`);
+    }
+    if (select.value !== contiennent[0].value) {
+      select.value = contiennent[0].value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+
+  async function remplir(n, valeur) {
     const el = element(n);
     if (el.type === "password") throw new Error("Un mot de passe ne se tape que par la personne, dans la fenêtre.");
     if (el.type === "file") throw new Error("Un fichier se choisit par la personne, dans la fenêtre.");
     if (el.disabled || el.readOnly) throw new Error(`[${n}] est fermée : elle ne se remplit pas.`);
     el.scrollIntoView({ block: "center" });
+    if (el.classList.contains("liste-tape")) { await choisirDansLaListeQuiSeCherche(n, el, valeur); return; }
     el.focus();
     if (el.type === "checkbox" || el.type === "radio") {
       const voulu = ["oui", "cochée", "cochee", "true", "1"].includes(String(valeur).trim().toLowerCase());
@@ -203,7 +225,7 @@
     let refus = null;
     try {
       if (g.geste === "cliquer") cliquer(g.repere);
-      else if (g.geste === "remplir") remplir(g.repere, g.valeur);
+      else if (g.geste === "remplir") await remplir(g.repere, g.valeur);
     } catch (e) { refus = e.message; }
     await auRepos();
     const ecran = regarder();

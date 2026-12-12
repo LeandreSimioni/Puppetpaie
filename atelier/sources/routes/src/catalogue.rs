@@ -64,6 +64,9 @@ routes! {
         ContratsPasses = "contrats-passes",
         ConventionDuMetier = "convention-du-metier",
         Propositions = "propositions",
+        Liste = "liste",
+        FormesDesRubriques = "formes-des-rubriques",
+        DOuVientLaRubrique = "d-ou-vient-la-rubrique",
         Convention = "convention",
         EnregistrerSaisie = "enregistrer-saisie",
         CopierEngagement = "copier-engagement",
@@ -983,12 +986,13 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 42] = [
+pub const FICHES: [&[Fiche]; 43] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
     crate::convention_du_metier::ROUTES,
     crate::propositions::ROUTES,
+    crate::liste::ROUTES,
     crate::convention::ROUTES,
     crate::etapes::ROUTES,
     crate::imprevus::ROUTES,

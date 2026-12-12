@@ -92,6 +92,7 @@ async function chargerMois(mois, repeint = false) {
   SAISIE = r.saisie;
   IMPORTES = r.importes;
   NOUVELLE_CARTE = r.nouvelle_carte;
+  connaitreLesRubriques(r.rubriques);
   VIDE_DIT = r.vide_dit;
   // Le mois que l'écran montrait : s'il se redessine, ses cartes modifiées et neuves restent (`poserLesCartes`).
   const quitte = MOIS_AFFICHE;

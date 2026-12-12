@@ -19,6 +19,7 @@ const tape = (x) => (x.value.trim() === "" ? null : x.value.trim());
  *  reste offerte telle quelle (une fiche mise de côté). Une case vide que le moteur pré-remplit (`prerempli`) porte
  *  le libellé de ce qu'il prend : rien n'est choisi, et choisir cette valeur dans la liste l'écrit. */
 function optionsDuChoix(v, choix, prerempli) {
+  if (estUneListeLongue(choix)) return optionsDUneListeLongue(v, choix);
   const offerts = choix || [];
   const vide = offerts.find((o) => o.code === "");
   const pleins = offerts.filter((o) => o.code !== "");
@@ -31,6 +32,41 @@ function optionsDuChoix(v, choix, prerempli) {
     : `<optgroup label="${echapper(g)}">${pleins.filter((o) => o.groupe === g).map(option).join("")}</optgroup>`)).join("");
   const libelleDuVide = montre != null ? montre : vide ? vide.libelle : "";
   return `<option value="">${echapper(libelleDuVide)}</option>${corps}${garde.map(option).join("")}`;
+}
+
+/** UNE LISTE LONGUE (`liste` : son nom, `choisi` : ce qui y est choisi, la valeur de la case, sinon ce que le moteur
+ *  prend pour elle) : la case ne porte que ce qui est choisi ; ses choix se lisent par la route `liste` quand on
+ *  l'ouvre (`lireLaListeLongue`). */
+const estUneListeLongue = (choix) => !!(choix && !Array.isArray(choix) && choix.liste);
+
+/** Les options d'une liste longue fermée : la case vide (son libellé : ce que le moteur prend pour elle, quand rien
+ *  n'est choisi), et ce qui est choisi. */
+function optionsDUneListeLongue(v, choix) {
+  const c = choix.choisi;
+  const vide = v == null && c ? c.libelle : "";
+  const choisi = v != null && v !== "" ? `<option value="${echapper(String(v))}" selected>${echapper(c && c.code === String(v) ? c.libelle : String(v))}</option>` : "";
+  return `<option value="">${echapper(vide)}</option>${choisi}`;
+}
+
+/** Ce qu'une liste porte en plus de ses options : le nom de sa liste longue, que `lireLaListeLongue` lit. */
+const attributsDuChoix = (choix) => (estUneListeLongue(choix) ? ` data-liste="${echapper(JSON.stringify(choix.liste))}"` : "");
+
+/** LIT LES CHOIX D'UNE LISTE LONGUE quand on l'ouvre, une fois : la route `liste` les rend ; le `<select>` les prend,
+ *  sa case vide et ce qui y est choisi gardés, et sa liste ouverte les suit. */
+function lireLaListeLongue(select) {
+  if (!select.dataset.liste) return Promise.resolve();
+  if (!select._lecture) select._lecture = poserLaListeLongue(select);
+  return select._lecture;
+}
+async function poserLaListeLongue(select) {
+  let r;
+  try { r = await api("liste", { liste: JSON.parse(select.dataset.liste) }); } catch (e) { select._lecture = null; dire(e, "erreur"); return; }
+  if (!select.isConnected) return;
+  const v = select.value;
+  const vide = select.options[0] ? select.options[0].text : "";
+  const garde = v !== "" && !r.choix.some((c) => c.code === v) ? [{ code: v, libelle: select.options[select.selectedIndex].text }] : [];
+  select.innerHTML = optionsDuChoix(v === "" ? null : v, [{ code: "", libelle: vide }, ...r.choix, ...garde], null);
+  select.value = v;
 }
 
 /** UNE LISTE QUI SE CHERCHE EN TAPANT, le seul dessin d'une liste où l'on choisit : devant le `<select>` (ses
@@ -100,6 +136,7 @@ function accorderLaListe(select) {
 function ouvrirLaListe(tape, filtre) {
   const select = selectDeLaListe(tape);
   if (!select || select.disabled) return;
+  lireLaListeLongue(select);
   if (!LISTE_OUVERTE || LISTE_OUVERTE.tape !== tape) {
     fermerLaListe();
     const el = document.createElement("div");
@@ -498,8 +535,8 @@ const CASES = {
   periode: { html: (v, o) => listeQuiSeCherche("data-case", optionsDuChoix(v, o.choix)), lire: (x) => x.value || null },
   // Un choix vide que le moteur pré-remplit (`o.prerempli` : le métier que la paie applique) montre ce qu'il prend dans
   // sa case vide ; choisir une valeur de la liste l'écrit, celle qui est montrée comprise ; le vide n'écrit aucune valeur : la carte n'en dit pas, et le pré-rempli se montre.
-  choix: { html: (v, o) => listeQuiSeCherche("data-case", optionsDuChoix(v, o.choix, o.prerempli)), lire: (x) => x.value || null },
-  choix_rendu: { html: (v, o) => listeQuiSeCherche("data-case", optionsDuChoix(v, o.choix, o.prerempli)), lire: (x) => x.value || null },
+  choix: { html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix)}`, optionsDuChoix(v, o.choix, o.prerempli)), lire: (x) => x.value || null },
+  choix_rendu: { html: (v, o) => listeQuiSeCherche(`data-case${attributsDuChoix(o.choix)}`, optionsDuChoix(v, o.choix, o.prerempli)), lire: (x) => x.value || null },
   // Une valeur composée que le moteur décrit par son sens : elle se lit, elle ne se saisit pas d'une case.
   objet: { html: (v) => `<span class="case-objet" data-case>${echapper(objetEnClair(v))}</span>`, lire: () => undefined },
   // UNE VALEUR FAITE DE PARTIES (`partiesDe`, `lireLesParties`). Vide de tout ce qu'elle dit, la valeur est vide.
@@ -717,9 +754,30 @@ function brancherLesCases(bloc, o = {}) {
 
 /* ------------------------------------------------ les lignes de paie */
 
-/** La rubrique de code `code`, telle que la route etat la décrit (`rubriques`). */
+/** LES RUBRIQUES QUE DES LIGNES ONT PRISES, telles que les routes les rendent (`rubriques` de la route saisie, la route
+ *  `formes-des-rubriques`), sous leur code : seulement celles-là (AGENTS, « On ne charge que ce qu'on ouvre »). Une
+ *  rubrique que le moteur pose n'y vient pas : sa ligne n'a pas de cases à saisir. */
+const RUBRIQUES = new Map();
+/** Les codes déjà demandés à la route : une rubrique qu'elle ne rend pas ne se redemande pas. */
+const RUBRIQUES_DEMANDEES = new Set();
+
+/** Retient les rubriques `rubriques` qu'une route rend. */
+function connaitreLesRubriques(rubriques) {
+  (rubriques || []).forEach((r) => { RUBRIQUES.set(r.code, r); RUBRIQUES_DEMANDEES.add(r.code); });
+}
+
+/** LES RUBRIQUES `codes`, lues de la route `formes-des-rubriques` pour celles qu'on n'a pas encore demandées. */
+async function lireLesRubriques(codes) {
+  const manquent = [...new Set(codes.filter((c) => c && !RUBRIQUES_DEMANDEES.has(c)))];
+  if (!manquent.length) return;
+  manquent.forEach((c) => RUBRIQUES_DEMANDEES.add(c));
+  try { connaitreLesRubriques((await api("formes-des-rubriques", { codes: manquent })).rubriques); }
+  catch (e) { manquent.forEach((c) => RUBRIQUES_DEMANDEES.delete(c)); throw e; }
+}
+
+/** La rubrique de code `code`, telle qu'une route l'a rendue ; aucune tant qu'on ne l'a pas lue. */
 function rubriqueDe(code) {
-  return ETAT.rubriques.find((r) => r.code === code);
+  return RUBRIQUES.get(code);
 }
 
 /** LA LIGNE QUE LA ROUTE LIT, depuis la ligne `l` telle qu'elle est écrite : sa rubrique et chacune des clés que sa rubrique
@@ -732,7 +790,7 @@ function ligneDonnee(l, rubrique) {
 /** Les clés d'une ligne : celles que sa rubrique dit (`cles`) ; une ligne sans rubrique ne dit que les clés dont les
  *  valeurs sont offertes à toutes les lignes (`communs` : la rubrique, parmi celles que la carte propose). */
 function clesDeLaLigne(r, communs) {
-  return r ? r.cles : ETAT.rubriques[0].cles.filter((c) => communs[c.cle]);
+  return r ? r.cles : ETAT.cles_sans_rubrique.filter((c) => communs[c.cle]);
 }
 
 /** LES COLONNES DES LIGNES : les colonnes fixes que la route rend (`ETAT.colonnes_de_ligne` : « Rubrique, Jours,
@@ -915,10 +973,11 @@ function lignesDePaie(lignes, choixDe, o) {
   // L'aide de la ligne `i` (`aides_de_ligne` : son aide, et sa référence quand elle en a une).
   const aideDe = (i) => (o.aides || []).find((x) => x.ligne === i) || null;
   const conventionDe = (l) => (o.bulles && l.rubrique ? o.bulles[l.rubrique] : null);
-  // D'où vient la rubrique (`d_ou_elle_vient`, route etat), sous le « i » de chaque ligne qui en a une.
+  // D'où vient la rubrique, sous le « i » de chaque ligne qui en a une (`a_son_fondement`) : lu quand on ouvre sa bulle
+  // (`lireLeFondement`).
   const fondementDe = (l) => {
     const r = l.rubrique ? rubriqueDe(l.rubrique) : null;
-    return r && r.d_ou_elle_vient ? { libelle: r.libelle, ...r.d_ou_elle_vient } : null;
+    return r && r.a_son_fondement ? (FONDEMENTS.get(r.code) || { code: r.code, libelle: r.libelle, a_lire: true }) : null;
   };
   const bulleDe = (l, i) => (fondementDe(l) || conventionDe(l) || aideDe(i) ? { fondement: fondementDe(l), convention: conventionDe(l), aide: aideDe(i) } : null);
   const avecBulles = lignes.some(bulleDe);
@@ -935,7 +994,9 @@ function lignesDePaie(lignes, choixDe, o) {
     const rendue = rendues.find((x) => x.ligne === i);
     // Les choix que la route rend pour cette ligne seule (`choix` de ce qu'elle rend d'elle : les mois qu'un rappel de
     // salaire peut corriger).
-    const choix = { ...o.choix, ...(r ? r.choix : {}), ...choixDe(i), ...((rendue && rendue.choix) || {}) };
+    // La rubrique de la ligne se choisit dans la liste que la carte nomme ; ce qui y est choisi, sa rubrique.
+    const deLaRubrique = estUneListeLongue(o.choix.rubrique) ? { rubrique: { ...o.choix.rubrique, choisi: r ? { code: r.code, libelle: r.libelle } : null } } : {};
+    const choix = { ...o.choix, ...deLaRubrique, ...(r ? r.choix : {}), ...choixDe(i), ...((rendue && rendue.choix) || {}) };
     // Une case de la ligne qui manque, comme la route le dit (`a_remplir`) : son étoile à côté d'elle.
     const manque = (c) => !!(rendue && rendue.a_remplir && rendue.a_remplir.includes(c.cle));
     // Les mots de sa rubrique autour de ses nombres (`mots`) : après le premier ; avant et après le second ; après le
@@ -1112,6 +1173,29 @@ function aideDeLAnnexe(a) {
     : `${dit ? `<div>${dit}</div>` : ""}${lignes ? `<ul>${lignes}</ul>` : ""}`}</div>`;
 }
 
+/** D'OÙ VIENT LA RUBRIQUE, dans la bulle : son libellé, `d_ou`, ses `citations`, ses textes à `lire`, tels que la route
+ *  `d-ou-vient-la-rubrique` les rend ; tant qu'elle ne les a pas rendus (`a_lire`), son libellé seul, que
+ *  `lireLesFondements` remplit quand la bulle s'ouvre. */
+function fondementDansLaBulle(f) {
+  if (f.a_lire) return `<div class="bulle-fondement" data-fondement="${echapper(f.code)}"><div><b>${echapper(f.libelle)}</b></div></div>`;
+  return `<div class="bulle-fondement${f.d_une_autre_convention ? " autre-convention" : ""}"><div><b>${echapper(f.libelle)}</b>${f.d_ou ? ` · ${echapper(f.d_ou)}` : ""}</div>${(f.citations || []).map((x) => `<div>${echapper(x)}</div>`).join("")}<div>${textesALire(f.lire)}</div></div>`;
+}
+
+/** CE QUE LA ROUTE `d-ou-vient-la-rubrique` A DIT de chaque rubrique, sous son code : lu à la première bulle ouverte. */
+const FONDEMENTS = new Map();
+
+/** Remplit, dans les bulles ouvertes de `bloc`, d'où vient chaque rubrique qu'on n'a pas encore lue. */
+function lireLesFondements(bloc) {
+  bloc.querySelectorAll(".ligne-bulle:not([hidden]) .bulle-fondement[data-fondement]").forEach(async (el) => {
+    const code = el.dataset.fondement;
+    if (!FONDEMENTS.has(code)) {
+      const r = await api("d-ou-vient-la-rubrique", { code });
+      FONDEMENTS.set(code, { code, libelle: r.libelle, ...(r.d_ou_elle_vient || {}) });
+    }
+    if (el.isConnected) el.outerHTML = fondementDansLaBulle(FONDEMENTS.get(code));
+  });
+}
+
 /** LA BULLE D'UNE LIGNE : d'où vient sa rubrique (`fondement` : son libellé, `d_ou`, ses `citations`, ses textes à
  *  `lire`, tels que la route etat les rend ; en ocre quand la route les dit d'une autre convention,
  *  `d_une_autre_convention`),ce que la ligne dit d'elle-même (`aide` : son `aide`, puis, dessous, sa
@@ -1124,7 +1208,7 @@ function bulleDeLaLigne(b, ouverte) {
   const c = b.convention;
   const f = b.fondement;
   return `<div class="ligne-bulle"${ouverte ? "" : " hidden"}>
-    ${f ? `<div class="bulle-fondement${f.d_une_autre_convention ? " autre-convention" : ""}"><div><b>${echapper(f.libelle)}</b>${f.d_ou ? ` · ${echapper(f.d_ou)}` : ""}</div>${(f.citations || []).map((x) => `<div>${echapper(x)}</div>`).join("")}<div>${textesALire(f.lire)}</div></div>` : ""}
+    ${f ? fondementDansLaBulle(f) : ""}
     ${b.aide ? `<div>${echapper(b.aide.aide)}</div>${b.aide.reference ? `<div>${echapper(b.aide.reference)}</div>` : ""}` : ""}
     ${c ? `${c.tete ? `<div><b>${echapper(c.tete)}</b></div>` : ""}
     ${c.manque ? `<div>${echapper(c.manque)}</div>` : ""}
@@ -1154,8 +1238,10 @@ function brancherLesBulles(bloc, ouvertes) {
       bulle.hidden = !bulle.hidden;
       b.setAttribute("aria-expanded", String(!bulle.hidden));
       if (bulle.hidden) ouvertes.delete(i); else ouvertes.add(i);
+      lireLesFondements(bulle.parentElement);
     };
   });
+  lireLesFondements(bloc);
 }
 
 /** Les lignes que montrent les rangées de `bloc`, telles que la route les lit : ce que chaque case dit, par-dessus la
@@ -1218,7 +1304,7 @@ function lireLesLignes(bloc) {
  *  d'avant et celle à venir, en mots), `c.fermee` (fermée pour l'instant, et pourquoi). Sous la case : ce que la valeur choisie dit d'elle-même (`dit` d'un choix : un
  *  motif de rupture), puis ses temps ; sa faute se pose à part (`fautesDesCases`), à chaque réponse. */
 function caseDeRoute(c) {
-  const choisi = (c.choix || []).find((o) => o.code !== "" && o.code === String(c.valeur));
+  const choisi = Array.isArray(c.choix) ? c.choix.find((o) => o.code !== "" && o.code === String(c.valeur)) : null;
   const temps = c.temps ? [c.temps.avant, c.temps.a_venir].filter(Boolean).map((l) => `<small class="case-dit">${
     echapper(l.valeur)} · ${echapper(l.dit)}${l.note ? ` · ${echapper(l.note)}` : ""}</small>`).join("") : "";
   // Des choix que la route dit en boutons à cocher (`boutons`) se cochent.

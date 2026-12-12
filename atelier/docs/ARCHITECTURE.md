@@ -238,6 +238,15 @@ La règle est dans `AGENTS.md` (« On ne calcule que ce qu'on montre »). Sa for
   n'a changé, 0 paie ; valider, sa paie puis les mois suivants de son salarié ; après une écriture, seulement les
   affiches dont une variable a changé ; un avertissement, calculé seulement s'il s'affiche. Un plafond de temps large
   par geste tient la fictive la plus chargée.
+- **On ne charge que ce qu'on ouvre** (AGENTS, même titre). Une liste qui ne tient pas en quelques choix connus sans
+  rien lire (les métiers, les pays, les communes, les rubriques, les salariés, les spectacles) est une **liste longue** :
+  un type fermé qui la nomme avec ce dont elle dépend (une salariée : les métiers au féminin ; une carte : les rubriques
+  qu'elle cite en tête). Une case qui la porte rend son nom à la place de ses choix ; la route `liste` la rend, filtrée
+  par ce qu'on tape, quand on l'ouvre. Une liste courte (oui-non, une nature, un préavis) se rend avec sa case. La
+  forme d'une rubrique (ses cases, ses choix) se lit par la route `rubrique` pour les seules rubriques que portent les
+  lignes affichées ; son aide, quand on ouvre sa bulle. Un écran qu'on n'a pas ouvert (l'historique, les noms des cases
+  des fiches) se lit à son ouverture. Ce qui la tient : le poids de la réponse de chaque route d'écran, sur les
+  fictives, et la plus longue liste qu'elle porte, qu'un test de structure borne.
 
 ## Le glossaire
 
@@ -1467,6 +1476,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | texte tapé d'une case que son type refuse (les quinze chiffres d'un NIR collé) | `routes::fiches::CaseTapee` | `routes/src/fiches/rendue.rs` |
 | niveau de garantie de la complémentaire santé que le barème du jour offre (son code et son libellé) | `routes::ouverture::NiveauDeSante` | `routes/src/ouverture.rs` |
 | choix d'une liste qu'une route rend (son code et son libellé ; s'il est le défaut, ce qu'il dit de lui-même une fois choisi, son groupe, le document qui le montre ; ce qu'il ouvre, `ouvre` : les parties d'une valeur faite de parties, le type d'un préavis ouvrant ses dates, ou les cases de son geste qui ne valent que pour lui, la nature d'un contrat repris ouvrant ce qu'elle demande ; une partie ou une case qu'aucun choix n'ouvre est toujours là, une autre seulement quand l'un de ceux qui l'ouvrent est choisi) | `routes::ouverture::Choix` | `routes/src/ouverture.rs` |
+| liste longue (une liste qu'un écran ne porte pas : son nom seul, les métiers au masculin ou au féminin, les rubriques d'une ligne au jour de la carte avec celles qui sont citées pour le salarié ; ses choix, la route `liste` les rend quand on l'ouvre) | `routes::liste::ListeLongue` | `routes/src/liste.rs` |
+| case dont les choix sont une liste longue (le nom de la liste, et ce qui y est choisi, code et libellé) | `routes::liste::CaseALaListe` | `routes/src/liste.rs` |
 | case de texte libre qui se propose pendant qu'on tape (sa clé, celle de la case ; la route `propositions` dit sous elle ce que la compagnie a déjà écrit qui ressemble à ce qu'on tape : le lieu de la carte, d'une ligne ou d'un jour) | `routes::propositions::TexteAPropositions` | `routes/src/propositions.rs` |
 | document qu'une route nomme pour qu'on le regarde (un aperçu, un exemple, une image posée : nommé par la route qui le rend et sa charge, par l'adresse où la fenêtre le sert à la page, et par son libellé ; le bulletin d'exemple de chaque modèle du bulletin, à côté de son choix ; la signature, le tampon et le logo de l'écran Signature & tampon) | `routes::ouverture::DocumentMontre` | `routes/src/ouverture.rs` |
 | rang d'un écran qu'une route rend (son titre, ce qu'il dit, sa pastille et son état, le document qui s'y regarde, le dossier qu'il dit, ses gestes) | `routes::ecran::RangDeLEcran` | `routes/src/ecran.rs` |

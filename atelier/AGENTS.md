@@ -126,6 +126,15 @@ calcule que ce qu'on montre ».
   en dépendent, et s'arrête là. Ce qui ne se calcule pas se lit : changer le nom d'un salarié ne recalcule rien.
 - **Un refus reste sur l'affiche qui en a besoin** ; le mois rassemble et ne refuse jamais en bloc.
 - **La même réponse et le même coût**, que la main soit la page ou la ligne de commande.
+- **On ne charge que ce qu'on ouvre** (Léandre, 12/12/2026 : « la plupart du temps, les gens, ils vont faire un cachet
+  pour un marionnettiste. On sait déjà qu'il est marionnettiste […] ça sert à rien de tout charger », « on n'a pas
+  besoin d'avoir tous les pays de naissance, tous les codes postaux », « quand on sélectionne une rubrique, on dessine
+  la rubrique », « est-ce qu'on est obligé d'avoir 200 000 caractères juste pour faire une page ? »). La réponse d'une
+  route qui rend un écran ne porte que ce qui y est visible. Une liste fermée y est sa valeur et son libellé, et le nom
+  de la liste : ses choix se lisent quand on l'ouvre ou qu'on y tape, et seulement alors. Une rubrique y est son code et
+  son libellé : ses cases arrivent quand une ligne la prend, son aide quand on ouvre la bulle. Un onglet qu'on n'a pas
+  ouvert ne se charge pas. L'agent qui regarde l'écran le lit comme la personne le voit : une liste fermée, sa valeur ;
+  ouverte, ses choix. « Au cas où » n'est jamais une raison de charger, ni de calculer.
 
 **Deux circuits : le brouillon est un piano, le validé est un livre écrit** (Léandre, 07/12/2026 : « le brouillon,
 c'est un livre ouvert, mais un livre un peu particulier. Quand on écrit des trucs dedans, il y a d'autres choses qui se
