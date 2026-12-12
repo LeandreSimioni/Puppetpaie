@@ -1,34 +1,6 @@
 /* Le formulaire d'une fiche : l'ouvrir telle que la route la rend, lire, enregistrer, dater. */
 "use strict";
 
-/* Ce qu'une case du formulaire montre : la valeur de la fiche, et rien quand la fiche ne la dit pas (un champ facultatif
- * absent). C'est la seule règle d'affichage d'une absence, ici. */
-const texteDeLaCase = (v) => (v == null ? "" : String(v));
-
-/* LES CASES D'UNE STRUCTURE, telles que le moteur les décrit (`champs` de la description) : `{champs: [[clé, libellé,
- * aide, genre]]}`, ou null. Une case déclarée qui se déduit d'une autre (`ecran: false`) ne se montre pas ; le genre
- * dit les libellés d'un choix. */
-function sousChamps(c) {
-  // Une structure dit ses cases (`champs`) ; un champ seul n'en a pas.
-  if (!c || !c.champs || !c.champs.length) return null;
-  const genre = (s) => {
-    // Une case de choix dit ses libellés quand elle en a (`libelles`) ; la ligne vide se montre « — » sans eux.
-    const lib = s.libelles ? s.libelles : {};
-    const g = {};
-    if (s.choix && s.choix.length) {
-      const vide = "" in lib || !s.choix.includes("") ? [["", "" in lib ? lib[""] : "—"]] : [];
-      g.choix = Object.fromEntries([...vide, ...s.choix.filter((v) => v !== "").map((v) => [v, lib[v] ?? v])]);
-    }
-    return g;
-  };
-  return { champs: c.champs.filter((s) => s.ecran !== false).map((s) => [s.cle, s.libelle, s.aide, genre(s)]) };
-}
-
-/* La structure `cle` de la fiche `nom` (par défaut, celle qu'on montre), case par case (`sousChamps`). */
-function structureDecrite(cle, nom = FICHE_ACTIVE) {
-  return sousChamps(ETAT.configuration.description[nom].find((c) => c.cle === cle));
-}
-
 /* Une fiche s'ouvre telle que la route la rend (`ouvrirLaFicheRendue`), quelle qu'elle soit. */
 function dessinerFormulaire(fiche) {
   if (!fiche) return;
@@ -366,26 +338,6 @@ function valeurLisible(v) {
       : Object.entries(v).map(([k, x]) => `${k} : ${valeurLisible(x)}`).join(" · ");
   }
   return String(v);
-}
-
-/* UNE VALEUR DATÉE D'UNE CASE, lisible : une structure (`declarant_dsn`) se dit case par case, chacune par son libellé
- * de `champs-base.json` -- « Courriel : CONTACT@EXEMPLE.FR » ; une case faite de cases (« taux.t1_cadre ») se dit
- * case par case. Les clés `note` et `_…` sont des notes, pas des valeurs. */
-function valeurHistorique(champ, v) {
-  if (v === null || typeof v !== "object" || Array.isArray(v)) {
-    return valeurLisible(v);
-  }
-  // Une case de structure se nomme par les libellés de ses cases (`champs` de sa description), et un choix par le sien.
-  const decrit = ETAT.configuration.description[FICHE_ACTIVE].find((c) => c.cle === champ);
-  const libelles = Object.fromEntries(decrit && decrit.champs ? decrit.champs.map((s) => [s.cle, s.libelle]) : []);
-  const s = structureDecrite(champ);
-  const choix = Object.fromEntries((s ? s.champs : []).filter(([, , , g]) => g && g.choix).map(([k, , , g]) => [k, g.choix]));
-  const mot = (k, x) => (choix[k] && choix[k][String(x)]) || valeurLisible(x);
-  const dire = (k, x) => x && typeof x === "object" && !Array.isArray(x) && !libelles[k]
-    ? Object.entries(x).map(([s2, y]) => dire(`${k}.${s2}`, y)).join(" · ")
-    : `${libelles[k] || k} : ${mot(k, x)}`;
-  // Une case que la valeur ne dit pas (le numéro du jour d'une fin de mois) ne se nomme pas.
-  return Object.keys(v).filter((k) => !k.startsWith("_") && k !== "note" && v[k] !== null).map((k) => dire(k, v[k])).join(" · ");
 }
 
 /* RIEN DE ROUGE. « On a le droit de changer de métier, je ne sais

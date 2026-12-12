@@ -103,6 +103,15 @@ pub fn paie_ecrite(racine: &Path, mois: &str, salarie: &str, numero: Option<&str
     f["paies"].as_array().into_iter().flatten().find(|e| e["salarie"] == salarie && numero.is_none_or(|n| e["numero"] == n)).map(|e| e["presente"].clone()).unwrap_or(Value::Null)
 }
 
+/// LA CARTE DE `salarie` OUVERTE AU MOIS `mois`, comme d'un clic : l'aperçu du mois nomme sa carte (une carte validée
+/// n'y est que sa ligne), l'aperçu de cette carte rend sa paie entière.
+pub fn carte_ouverte(racine: &Path, mois: &str, salarie: &str, jour: &str) -> Value {
+    let a = route(racine, "apercu", serde_json::json!({"mois": mois}), jour);
+    let id = reussi(&a)["paies"].as_array().unwrap().iter().find(|p| p["engagement"]["salarie"] == salarie).map(|p| p["engagement"].clone()).unwrap_or_else(|| panic!("la carte de {} en {} : {}", salarie, mois, a));
+    let a = route(racine, "apercu", serde_json::json!({"mois": mois, "engagement": id}), jour);
+    reussi(&a)["paies"][0].clone()
+}
+
 pub fn ecrire(racine: &Path, rel: &str, v: &Value) {
     let p = racine.join(rel);
     std::fs::create_dir_all(p.parent().unwrap()).unwrap();

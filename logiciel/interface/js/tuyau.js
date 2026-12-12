@@ -13,7 +13,6 @@
 const JETON = document.body.dataset.jeton;
 let ETAT = null;            // configuration + historique, rafraichis a la demande
 let SAISIE = null;          // le mois en cours d'edition
-let MINUTEUR = null;        // anti-rebond de l'apercu
 
 /* ------------------------------------------------------------- le tuyau */
 

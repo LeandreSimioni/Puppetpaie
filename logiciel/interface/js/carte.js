@@ -627,7 +627,7 @@ async function suivreLaCarte(div, r, refermer = false) {
   const la = [...document.querySelectorAll("#engagements .engagement")].find((d) => d.dataset.engagement === id);
   if (!la) return;
   Object.assign(la, ouverte);
-  if (modif && !refermer) ouvrirEnModification(la);
+  if (modif && !refermer) await ouvrirEnModification(la);
   else dessinerCarte(la);
   la.scrollIntoView({ block: "center" });
 }
@@ -1016,16 +1016,19 @@ async function retirerLaCarte(div, geste) {
 }
 
 /** UN CLIC SUR UN ENGAGEMENT VALIDÉ L'OUVRE, toutes ses cases modifiables ; ce qu'on y change s'écrit dans son
- *  brouillon, et l'engagement validé ne change qu'à « Modifier l'engagement ». */
-function ouvrirEnModification(div) {
+ *  brouillon, et l'engagement validé ne change qu'à « Modifier l'engagement ». Fermée, sa paie n'est que sa ligne
+ *  (`apercu` du mois) : sa paie entière se lit à l'ouverture (`apercu` avec son `engagement`). */
+async function ouvrirEnModification(div) {
   if (!div._ligne || !div._ligne.valide) return;
+  if (div._paie && !div._paie.carte) {
+    const mois = MOIS_AFFICHE;
+    let a;
+    try { a = await aSonTour(() => api("apercu", { mois, engagement: JSON.parse(div.dataset.engagement) })); } catch (e) { dire(e, "erreur"); return; }
+    if (MOIS_AFFICHE !== mois) return;
+    div._paie = a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement) || null;
+  }
   div._ouverte = true;
   dessinerCarte(div);
-}
-
-/** Une carte s'ouvre : un engagement validé, pour être modifié ; une autre l'est déjà. */
-function ouvrirCarte(div) {
-  ouvrirEnModification(div);
 }
 
 /** « MODIFIER L'ENGAGEMENT » : la route écrit le brouillon de la carte à la place de l'engagement validé, dit que rien
@@ -1059,8 +1062,8 @@ async function modifierLaCarte(div, geste) {
 /** LA FIN D'UN CONTRAT, OUVERTE DEPUIS UN IMPRÉVU (la porte de la rupture, ou la case d'un manque de fin) : la carte
  *  s'ouvre (rouverte à la modification si elle est validée), sa branche de fin aussi, et la case `champ` (sinon la
  *  première de la fin) vient sous le curseur ; une case que la carte n'ouvre pas ne se trouve pas (rend `false`). */
-function ouvrirLaFin(div, champ) {
-  if (carteFermee(div)) ouvrirEnModification(div);
+async function ouvrirLaFin(div, champ) {
+  if (carteFermee(div)) await ouvrirEnModification(div);
   div._finOuverte = true;
   dessinerCarte(div);
   const cas = champ ? div.querySelector(`.case[data-cle="${champ}"]`) : div.querySelector(".e-fin .case");
