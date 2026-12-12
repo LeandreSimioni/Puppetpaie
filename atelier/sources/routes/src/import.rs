@@ -137,7 +137,10 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         // Les mots lus sur les pieces scannees se rangent d'abord, l'import les lit ; s'il refuse, rien ne reste ecrit.
         Route::Importer => {
             let c: ChargeImporter = charge.lire()?;
-            let ecrites = ranger_les_mots_lus(ctx, c.lu_sur_image.as_deref().unwrap_or_default())?;
+            let ecrites = match &c.lu_sur_image {
+                Some(lus) => ranger_les_mots_lus(ctx, lus)?,
+                None => Vec::new(),
+            };
             let lu = match crate::importation::ecrite::importer(ctx, c.compagnie.as_ref()) {
                 Ok(lu) => lu,
                 Err(e) => return Err(remettre(e, ecrites)),
