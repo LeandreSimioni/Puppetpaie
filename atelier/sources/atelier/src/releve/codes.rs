@@ -196,6 +196,16 @@ struct ChangeLegi {
 
 type EntrepotLegi = Entrepot<ArticleLegi, EtatLegi>;
 
+/// LE JOUR OU LES CODES SONT A JOUR : celui de la derniere livraison LEGI que l'entrepot du dossier des sources `sources`
+/// a appliquee, comme le texte d'une convention dit la derniere livraison KALI qu'il a lue
+/// (`droit::texte_de_convention::SourceDuTexte::mis_a_jour_le`). L'accueil de puppetpaie.fr le dit sous les conventions
+/// (`conventions_accueil`). Un entrepot sans livraison lue se refuse.
+pub fn mis_a_jour_le(sources: &Path) -> R<Jour> {
+    let p = sources.join(ENTREPOT).join(dila::ETAT);
+    let etat: EtatLegi = socle::forme::lire_fichier(&p, &format!("{} ne se lit pas.", p.display()))?;
+    etat.lues.iter().map(LivraisonDila::jour).max().ok_or_else(|| refus!("{} : aucune livraison LEGI n'est appliquée.", p.display()))
+}
+
 /// LE RELEVE D'UN TEXTE (`<texte>/releve.json`) : d'ou il vient, ou en est la lecture des livraisons, ce qui a change
 /// depuis l'archive globale, et ses articles voulus.
 #[derive(Serialize, Deserialize)]

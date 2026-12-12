@@ -41,4 +41,5 @@ fn le_tableau_de_l_accueil_porte_les_conventions_de_la_route() {
         }
     }
     assert!(bloc.contains(&format!("<h2 id=\"t-conventions\">{}</h2>", rendu["titre"].as_str().unwrap())), "le titre :\n{}", bloc);
+    assert!(bloc.contains("<p class=\"textes-de-loi\">Textes de loi (codes du travail, de la sécurité sociale, des impôts) : mis à jour le "), "le jour des codes :\n{}", bloc);
 }
