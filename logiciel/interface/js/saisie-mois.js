@@ -92,6 +92,7 @@ async function chargerMois(mois, repeint = false) {
   SAISIE = r.saisie;
   IMPORTES = r.importes;
   NOUVELLE_CARTE = r.nouvelle_carte;
+  CARTES_DES_NATURES = r.cartes_des_natures;
   connaitreLesRubriques(r.rubriques);
   VIDE_DIT = r.vide_dit;
   // Le mois que l'écran montrait : s'il se redessine, ses cartes modifiées et neuves restent (`poserLesCartes`).
@@ -136,6 +137,7 @@ let IMPORTES = [];
 /* CE QU'UNE CARTE NEUVE DU MOIS PEUT ÊTRE (`nouvelle_carte` de la route `saisie`) : sa nature d'ouverture, les natures
  * que le mois propose, si elle se choisit, et l'aide d'un mois vide. Le moteur le dit, mois par mois. */
 let NOUVELLE_CARTE = null;
+let CARTES_DES_NATURES = [];   // les cases de chaque nature que le mois montre (route saisie, `cartes_des_natures`)
 
 /* CE QUE DIT UN MOIS SANS PAIE D'ICI (`vide_dit` de la route `saisie`). */
 let VIDE_DIT = null;

@@ -1,6 +1,6 @@
 /* LA CARTE D'UN ENGAGEMENT, dessinée par le dessinateur seul (`js/avance.js`), depuis ce que les routes rendent.
  *
- * Ce que la carte montre et fait saisir : les cases de sa nature (`natures[].carte` de la route etat), chacune sa forme et
+ * Ce que la carte montre et fait saisir : les cases de sa nature (`cartes_des_natures` de la route saisie), chacune sa forme et
  * son libellé, la valeur que la carte écrit (la saisie du mois, route `saisie` ; puis le brouillon que rend chaque
  * écriture, route `enregistrer-saisie`). Les cases ouvertes et leur place, la route les dit pour chaque carte (`carte`
  * de sa paie dans l'aperçu : `cases`, chacune `base`, `avance`, `imprevu` ou `rendue`) ; avant tout aperçu, celles de
@@ -18,6 +18,28 @@
 /** La nature de clé `cle`, telle que la route etat la décrit (`natures`). */
 function natureDe(cle) {
   return ETAT.natures.find((n) => n.cle === cle);
+}
+
+/** Les cases d'une carte de nature `cle`, telles que la route saisie les rend pour le mois (`cartes_des_natures`). */
+function carteDeLaNature(cle) {
+  return CARTES_DES_NATURES.find((n) => n.nature === cle);
+}
+
+/** Les cases de natures qu'une autre route rend (`cartes_des_natures` : celles d'un contrat à reprendre), avec celles
+ *  du mois. */
+function connaitreLesNatures(cartes) {
+  cartes.filter((c) => !carteDeLaNature(c.nature)).forEach((c) => CARTES_DES_NATURES.push(c));
+}
+
+/** UNE CARTE QUI PREND UNE NATURE QUE LE MOIS N'A PAS RENDUE (une carte neuve passée en CDI) : elle est écrite, le mois
+ *  la rend avec les cases de sa nature (route saisie), et elle se dessine. */
+async function lireLaNatureDeLaCarte(div) {
+  const mois = MOIS_AFFICHE;
+  let r;
+  try { r = await api("saisie", { mois }); } catch (e) { dire(e, "erreur"); return; }
+  if (mois !== MOIS_AFFICHE) return;
+  connaitreLesNatures(r.cartes_des_natures);
+  if (carteDeLaNature(div._carte.nature)) dessinerCarte(div);
 }
 
 /** Une valeur dite : ni absente, ni vide. */
@@ -49,6 +71,7 @@ async function relireLesChoix(div, x, cle) {
   try { r = await api("saisie", { mois }); } catch (e) { dire(e, "erreur"); return; }
   if (mois !== MOIS_AFFICHE || !x.isConnected) return;
   NOUVELLE_CARTE = r.nouvelle_carte;
+  connaitreLesNatures(r.cartes_des_natures);
   connaitreLesRubriques(r.rubriques);
   const rendue = rendueDe(div);
   x.innerHTML = optionsDuChoix(div._carte[cle], NOUVELLE_CARTE.choix[cle], rendue ? rendue.prerempli[cle] : null);
@@ -73,7 +96,7 @@ function proposeDe(div) {
  *  porte. */
 function casesDeLaCarte(div) {
   const c = div._carte;
-  const n = natureDe(c.nature).carte;
+  const n = carteDeLaNature(c.nature);
   const m = n.motifs_recours.find((x) => x.code === c.motif_recours);
   return [...NOUVELLE_CARTE.cases, ...n.cases, ...(m ? m.cases : [])];
 }
@@ -95,7 +118,7 @@ function placesDesCases(div) {
   const dite = ceQueDitLaRoute(div);
   const dites = dite ? dite.cases : null;
   const ouvertes = new Map((dites || []).map((x) => [x.cle, x.place]));
-  const deSaNature = new Set(natureDe(div._carte.nature).carte.cases.map((d) => d.cle));
+  const deSaNature = new Set(carteDeLaNature(div._carte.nature).cases.map((d) => d.cle));
   const places = { base: [], lignes: [], avance: [], imprevu: [], rendue: [] };
   casesDeLaCarte(div).forEach((d) => {
     const place = dites && deSaNature.has(d.cle) ? ouvertes.get(d.cle) : d.ouverte === "toujours" ? d.place : undefined;
@@ -157,7 +180,7 @@ async function changerLaFiche(div, x, valeur) {
  *  celui de sa nature). */
 function titreDeLAvance(div) {
   const r = rendueDe(div);
-  return r ? r.avance : natureDe(div._carte.nature).carte.avance;
+  return r ? r.avance : carteDeLaNature(div._carte.nature).avance;
 }
 
 /** Ce que la carte pré-remplit (`prerempli` de sa carte rendue ; avant tout aperçu, celui d'une carte neuve,
@@ -308,6 +331,7 @@ function dessinerLaCarte(div) {
   div.classList.toggle("validee", !!(div._ligne && div._ligne.valide));
   div.classList.toggle("en-modification", !!(div._ligne && div._ligne.valide && !carteFermee(div)));
   if (carteFermee(div)) { dessinerLaLigne(div); return; }
+  if (!carteDeLaNature(div._carte.nature)) { lireLaNatureDeLaCarte(div); return; }
   const choix = choixDeLaCarte(div);
   const places = placesDesCases(div);
   const r = rendueDe(div);
@@ -1229,6 +1253,7 @@ async function poserContratsEnCours(mois) {
   let r;
   try { r = await api("contrats-en-cours", { mois }); } catch (e) { dire(e, "erreur"); return; }
   if (MOIS_AFFICHE !== mois) return;
+  connaitreLesNatures(r.cartes_des_natures);
   const cible = document.getElementById("engagements");
   r.contrats.filter((c) => !c.deja_repris).forEach((c) => {
     const div = document.createElement("div");

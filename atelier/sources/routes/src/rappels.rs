@@ -1802,10 +1802,23 @@ struct PoseVue {
 /// chaque annee qu'elle demande (`Manque::effectifs`), une case chacune, que la page dessine sur la ligne depuis la fiche
 /// de la route (`js/avance.js`, `casesDuGeste`) et que « Enregistrer » envoie avec les cases des fiches, comme si elle
 /// avait ete tapee (Léandre, 21/11/2026 : « il faut que ça se valide automatiquement quand on met Enregistrer »).
+///
+/// La ligne ne porte que ce que la page en montre : son libelle, l'endroit de sa case et son lien (`remplir`), le
+/// salarie ou le spectacle sous lequel elle se range (`qui`), ce qu'elle sert (`pour`), la valeur que le moteur
+/// propose, et ou trouver la valeur (`trouver`) quand elle mene a sa place : une case rendue le dit dans son aide.
 #[derive(Debug, Serialize)]
 struct ManqueVu {
-    #[serde(flatten)]
-    manque: Manque,
+    libelle: String,
+    #[serde(flatten, serialize_with = "declarations::demarrage::remplir_ecrite")]
+    remplir: CaseARemplir,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    qui: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pour: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    propose: Option<declarations::demarrage::ValeurProposee>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trouver: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     a_enregistrer: Vec<GesteDEffectif>,
     /// LA CASE A REMPLIR D'UNE LIGNE QUI NOMME UN SPECTACLE OU UN SALARIE, OU UNE CASE DE L'ENTREPRISE, dessinee comme dans sa fiche
@@ -1904,7 +1917,17 @@ impl ManqueVu {
             (Some(_), Some(f)) => Some(crate::redire::EnregistrerLaCase::de(&f)),
             _ => None,
         };
-        Ok(ManqueVu { manque, a_enregistrer, case_rendue, enregistrer })
+        Ok(ManqueVu {
+            trouver: case_rendue.is_none().then_some(manque.trouver),
+            libelle: manque.libelle,
+            remplir: manque.remplir,
+            qui: manque.qui,
+            pour: manque.pour,
+            propose: manque.propose,
+            a_enregistrer,
+            case_rendue,
+            enregistrer,
+        })
     }
 }
 

@@ -69,7 +69,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les engagements d'un mois, leurs identités et le cachet par défaut.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "saisie (les engagements du mois), identites, a_completer (ce qui manque à chacun pour se lire, ou null), ouvertes (ce que chacun montre tant que l'aperçu n'a pas rendu sa paie : cases, celles qu'il ouvre, chacune sa place, ses lignes quand il nomme son salarié ou en porte, et ajouter_une_ligne, le libellé du geste qui ajoute une ligne, seulement quand il nomme son salarié), se_revalide_en_partant (pour chaque carte, dans son ordre : oui pour un contrat payé au mois, qui, validé et modifié sans être écrit, se revalide de lui-même quand on quitte le mois ; non : quitter le demande), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, nouvelle_carte (les natures qu'une carte neuve du mois peut prendre, la case de la nature quand plus d'une se choisit, choix (ce que les cases qui se choisissent dans les fiches offrent : salarie, spectacle, etablissement, relus à chaque lecture ; nature, quand elle se choisit ; metier : le nom de sa liste, que la route liste rend quand on l'ouvre), nature par nature ce qu'elle propose avant de nommer son salarié (propose : par_defaut et liste, comme celui d'une paie de l'aperçu), et prerempli.lignes : ce qu'une ligne neuve prend, le taux du cachet par défaut ; gestes : celui d'une carte neuve jamais écrite, annuler, « Retirer cet engagement », qui relit le mois ; brouillon : la carte neuve telle qu'elle s'ouvre, sans ligne (sa première naît quand elle nomme son salarié), et enregistrer : le geste qui l'écrit à son premier changement), phrase (ce que l'écran dit de la saisie), vide_dit (ce que dit le mois quand l'aperçu n'a aucune paie d'ici), demo (la mention d'un mois saisi en démo), rubriques (celles que les lignes du mois et les cartes neuves prennent : chacune son code, son libellé, ses clés et ses choix ; une autre, par la route formes-des-rubriques quand une ligne la prend)",
+        rend: "saisie (les engagements du mois), identites, a_completer (ce qui manque à chacun pour se lire, ou null), ouvertes (ce que chacun montre tant que l'aperçu n'a pas rendu sa paie : cases, celles qu'il ouvre, chacune sa place, ses lignes quand il nomme son salarié ou en porte, et ajouter_une_ligne, le libellé du geste qui ajoute une ligne, seulement quand il nomme son salarié), se_revalide_en_partant (pour chaque carte, dans son ordre : oui pour un contrat payé au mois, qui, validé et modifié sans être écrit, se revalide de lui-même quand on quitte le mois ; non : quitter le demande), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, nouvelle_carte (les natures qu'une carte neuve du mois peut prendre, la case de la nature quand plus d'une se choisit, choix (ce que les cases qui se choisissent dans les fiches offrent : salarie, spectacle, etablissement, relus à chaque lecture ; nature, quand elle se choisit ; metier : le nom de sa liste, que la route liste rend quand on l'ouvre), nature par nature ce qu'elle propose avant de nommer son salarié (propose : par_defaut et liste, comme celui d'une paie de l'aperçu), et prerempli.lignes : ce qu'une ligne neuve prend, le taux du cachet par défaut ; gestes : celui d'une carte neuve jamais écrite, annuler, « Retirer cet engagement », qui relit le mois ; brouillon : la carte neuve telle qu'elle s'ouvre, sans ligne (sa première naît quand elle nomme son salarié), et enregistrer : le geste qui l'écrit à son premier changement), phrase (ce que l'écran dit de la saisie), vide_dit (ce que dit le mois quand l'aperçu n'a aucune paie d'ici), demo (la mention d'un mois saisi en démo), rubriques (celles que les lignes du mois et les cartes neuves prennent : chacune son code, son libellé, ses clés et ses choix ; une autre, par la route formes-des-rubriques quand une ligne la prend), cartes_des_natures (les cases de la carte de chaque nature que le mois montre, celles de ses cartes et celle d'une carte neuve : chacune son libellé, sa forme, obligatoire ou non, sa place, et les motifs de recours d'un CDD)",
         refus: &[MANQUE, ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -93,7 +93,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les contrats d'un mois passé qui courent encore ce mois.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "contrats : chacun avec l'engagement qui le reprend",
+        rend: "contrats : chacun avec l'engagement qui le reprend ; cartes_des_natures : les cases de la carte de la nature de chaque contrat à reprendre",
         refus: &[MANQUE, ILLISIBLE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -320,6 +320,11 @@ struct SaisieDuMois {
     /// lignes de ses cartes, et celle qu'une ligne neuve prend d'abord (`Propose::par_defaut` de chaque nature). Une autre
     /// rubrique se lit quand une ligne la prend (route `formes-des-rubriques`).
     rubriques: Vec<crate::ouverture::RubriqueDeLaPage>,
+    /// LES CASES DE CHAQUE NATURE QUE LE MOIS MONTRE (`catalogue::natures_des_cartes`) : celles de ses cartes, et celle
+    /// d'une carte neuve (`NouvelleCarte::nature`). Une carte se dessine depuis celles de sa nature ; une autre nature se
+    /// lit quand une carte la prend (elle est alors une carte du mois), ou avec le contrat en cours qui la porte
+    /// (`ContratsEnCours::cartes_des_natures`).
+    cartes_des_natures: Vec<engagement::carte::NatureDecrite<crate::catalogue::Forme>>,
 }
 
 /// CE QUI MANQUE A UNE CARTE POUR SE CALCULER (« À compléter ») : la phrase qui dit ce qui manque, et, quand le manque
@@ -431,6 +436,13 @@ struct ContratsEnCours {
     mois: Mois,
     contrats: Vec<EnCours>,
     reprise: Option<String>,
+    /// Les cases de la nature de chaque contrat a reprendre (`SaisieDuMois::cartes_des_natures`) : sa carte s'y dessine.
+    cartes_des_natures: Vec<engagement::carte::NatureDecrite<crate::catalogue::Forme>>,
+}
+
+/// Les cases de la carte de chacune des natures `natures` (`catalogue::natures_des_cartes`), dans l'ordre du catalogue.
+fn cartes_des_natures(natures: &[NatureDeContrat]) -> R<Vec<engagement::carte::NatureDecrite<crate::catalogue::Forme>>> {
+    Ok(crate::catalogue::natures_des_cartes()?.into_iter().filter(|d| natures.contains(&d.nature)).collect())
 }
 
 /// UN CONTRAT QUI TOUCHE UN MOIS PASSE, tel que le calendrier le montre. LECTURE SEULE, ET UN PLANCHER : c'est ce que la
@@ -786,7 +798,11 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
         ctx,
         saisie.engagements.iter().flat_map(|c| c.lignes.iter().flatten().map(|l| l.rubrique())).chain(nouvelle_carte.propose.values().filter_map(|p| p.par_defaut.as_ref())),
     )?;
+    let montrees: Vec<NatureDeContrat> =
+        saisie.engagements.iter().filter_map(|c| c.nature).chain([nouvelle_carte.nature]).collect();
+    let cartes_des_natures = cartes_des_natures(&montrees)?;
     Ok(SaisieDuMois {
+        cartes_des_natures,
         mois,
         phrase,
         importes_titre: if n_importes > 1 { "Importés" } else { "Importé" },
@@ -936,7 +952,9 @@ fn contrats_en_cours_route(ctx: &Contexte, mois: Mois) -> R<ContratsEnCours> {
         1 => Some(format!("Contrat en cours repris : {} — poser ses jours {}.", noms[0], de_mois)),
         n => Some(format!("{} contrats en cours repris ({}) — poser leurs jours {}.", n, noms.join(", "), de_mois)),
     };
-    Ok(ContratsEnCours { phrase: socle::phrase!("Contrats d'un mois passé qui courent encore ce mois : {}.", contrats.len()), mois, contrats, reprise })
+    let natures: Vec<NatureDeContrat> = contrats.iter().filter(|c| !c.deja_repris).map(|c| c.engagement.nature).collect();
+    let cartes_des_natures = cartes_des_natures(&natures)?;
+    Ok(ContratsEnCours { phrase: socle::phrase!("Contrats d'un mois passé qui courent encore ce mois : {}.", contrats.len()), mois, contrats, reprise, cartes_des_natures })
 }
 
 // ------------------------------------------------------------- contrats passes

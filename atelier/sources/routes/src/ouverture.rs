@@ -1884,10 +1884,6 @@ struct NatureDeLaPage {
     cle: droit::natures::NatureDeContrat,
     libelle: String,
     aide: String,
-    /// Les cases de sa carte, obligatoires ou facultatives, et ce que chaque motif de recours porte en plus, tirees du
-    /// type (`crate::catalogue::natures_des_cartes`), chacune sa forme : ce que la page montre, et seulement cela ; une
-    /// case de forme `date` s'y choisit dans le calendrier.
-    carte: engagement::carte::NatureDecrite<Forme>,
     mensuelle: bool,
     duree_indeterminee: bool,
     /// Un permanent ne se rattache a AUCUN spectacle : le numero d'objet (S21.G00.40.050) est INTERDIT hors des natures 02
@@ -1907,12 +1903,12 @@ struct NatureDeLaPage {
     unite_quotite: natures::UniteDeQuotite,
 }
 
-/// Les natures de contrat, telles que l'ecran les DECRIT : toutes, pour que toute carte se dessine (celle d'un permanent
-/// engage avant que la case des permanents se decoche aussi). Tout vient de `contrats-base.json`. Ce qu'une carte neuve
-/// PROPOSE se dit au mois (`mois::NouvelleCarte`, `engagement::permanents::Permanents::natures_neuves`).
+/// Les natures de contrat, telles que l'ecran les DECRIT : toutes (celle d'un permanent engage avant que la case des
+/// permanents se decoche aussi). Tout vient de `contrats-base.json`. Ce qu'une carte neuve PROPOSE se dit au mois
+/// (`mois::NouvelleCarte`, `engagement::permanents::Permanents::natures_neuves`), et les cases d'une carte, celles de sa
+/// nature, avec lui (`mois::SaisieDuMois::cartes_des_natures`).
 fn natures() -> R<Vec<NatureDeLaPage>> {
     let toutes = natures::natures()?;
-    let cartes = crate::catalogue::natures_des_cartes()?;
     // L'ordre est celui du fichier.
     let mut sortie = Vec::new();
     for n in toutes.iter() {
@@ -1920,16 +1916,10 @@ fn natures() -> R<Vec<NatureDeLaPage>> {
         if let Some(motifs) = n.motifs_recours() {
             choix.insert(engagement::saisie::Champ::MotifRecours.nom(), motifs.iter().map(|m| Choix::de(m.code, &m.libelle)).collect());
         }
-        let carte = cartes
-            .iter()
-            .cloned()
-            .find(|d| d.nature == n.cle)
-            .ok_or_else(|| erreur(Classe::Manque, format!("Le logiciel ne sait pas saisir un {}.", n.libelle)))?;
         sortie.push(NatureDeLaPage {
             cle: n.cle,
             libelle: n.libelle.clone(),
             aide: n.aide.clone(),
-            carte,
             mensuelle: n.mensuelle(),
             duree_indeterminee: n.duree_indeterminee,
             spectacle: n.interdit(droit::rubrique!("S21.G00.40.050")).is_none_or(|s| s.is_empty()),
