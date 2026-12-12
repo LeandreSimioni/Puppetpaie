@@ -1,0 +1,174 @@
+#!/usr/bin/env node
+/* CHAQUE ROUTE SE CLIQUE (le plan « Un seul logiciel, un seul dessin », étape 1).
+ *
+ * Le 11/12/2026, le voile du téléchargement de l'accueil s'est posé par-dessus les choix du « + » : la route existait,
+ * son bouton se voyait, et on ne pouvait plus créer de compagnie. Aucun test ne cliquait. Ce garde-ci parcourt la
+ * vraie fenêtre comme une personne : l'accueil et les choix du « + », puis, dans une compagnie fictive, chaque onglet,
+ * chaque place (`data-place`), son « Avancé ». À chaque arrêt, tout ce qui se clique et se voit (bouton, lien, case,
+ * liste) doit recevoir le clic : le point au centre de la chose (`elementFromPoint`) est elle, ou dedans. Et chaque
+ * route dont la fiche dit qu'elle se voit à une place (`rendu` : sa porte ; `auto` : son bouton sous « Avancé ») y
+ * est trouvée et cliquable.
+ *
+ *   PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/cliquable.js <dossier de travail neuf>
+ *
+ * Rien ne s'écrit dans une compagnie : le garde ne clique que les onglets et les places, et regarde le reste. */
+"use strict";
+const path = require("path");
+const fs = require("fs");
+const { execFileSync } = require("child_process");
+const banc = require("../banc/banc.js");
+
+const JOUR = "2026-12-12";
+
+const CLIQUABLES = "button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button]";
+
+/** Dans la page : chaque chose cliquable visible de `racine` qui ne reçoit pas le clic, décrite en une ligne. */
+function couvertes([racine, sel]) {
+  const dire = (e) => {
+    const t = (e.innerText || e.value || e.getAttribute("aria-label") || e.getAttribute("title") || "").trim().replace(/\s+/g, " ");
+    return `<${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}> « ${t.slice(0, 60)} »`;
+  };
+  const r = document.querySelector(racine) || document.body;
+  const fautes = [];
+  for (const e of r.querySelectorAll(sel)) {
+    if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    if (e.disabled) continue;
+    e.scrollIntoView({ block: "center", inline: "center" });
+    const b = e.getBoundingClientRect();
+    if (b.width < 1 || b.height < 1) continue;
+    const x = Math.min(Math.max(b.left + b.width / 2, 0), innerWidth - 1);
+    const y = Math.min(Math.max(b.top + b.height / 2, 0), innerHeight - 1);
+    const h = document.elementFromPoint(x, y);
+    if (!h) continue;
+    if (h === e || e.contains(h)) continue;
+    const etiquette = h.closest("label");
+    if (etiquette && (etiquette.control === e || etiquette.contains(e))) continue;
+    fautes.push(`${dire(e)} est sous ${dire(h)}`);
+  }
+  return fautes;
+}
+
+/** La boîte ouverte (un voile visible), s'il y en a une : alors seul ce qu'elle porte se regarde. */
+async function racineOuverte(page) {
+  return page.evaluate(() => {
+    const v = [...document.querySelectorAll(".voile, [role=dialog]")].find((e) => e.checkVisibility() && !e.classList.contains("cachee"));
+    return v ? (v.id ? "#" + v.id : null) : "body";
+  });
+}
+
+/** On attend un état, pas une durée : la page n'a plus bougé depuis 300 ms (au plus 3 s). La fenêtre interroge le
+ *  moteur sans cesse : « le réseau au repos » n'arrive jamais. */
+async function posee(page) {
+  await page.evaluate(() => new Promise((fini) => {
+    let t = setTimeout(arret, 300);
+    const o = new MutationObserver(() => { clearTimeout(t); t = setTimeout(arret, 300); });
+    const fin = setTimeout(arret, 3000);
+    function arret() { o.disconnect(); clearTimeout(fin); fini(); }
+    o.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+  }));
+}
+
+async function regarder(page, ou, fautes, boite) {
+  await posee(page);
+  const racine = boite || (await racineOuverte(page)) || "body";
+  for (const f of await page.evaluate(couvertes, [racine, CLIQUABLES])) fautes.push(`${ou} : ${f}`);
+}
+
+async function principal() {
+  const dossier = process.argv[2];
+  if (!dossier) { process.stderr.write("usage : cliquable.js <dossier de travail neuf>\n"); process.exit(2); }
+  if (fs.existsSync(dossier)) fs.rmSync(dossier, { recursive: true });
+  // LA FICTIVE DU FIL DE FER, refaite de son scénario dans l'installation du banc (un clone n'a pas `fictives/`).
+  const depot = path.join(__dirname, "..", "..", "..");
+  const atelier = (args, input) => execFileSync(process.env.PUPPETPAIE_ATELIER, args,
+    { input, env: { ...process.env, PUPPETPAIE_CODE: path.join(depot, "logiciel", "donnees") }, stdio: ["pipe", "pipe", "ignore"] });
+  await banc.lancer(dossier, { jour: JOUR });
+  const fil = path.join(dossier, "installation", "fictives", "fictive-fil-de-fer");
+  if (!fs.existsSync(fil)) atelier(["scenario", "livrer", path.join(depot, "atelier", "fictives", "fictive-fil-de-fer"), fil, "--jusqu-au", JOUR]);
+  const plan = JSON.parse(atelier(["route", "--racine", fil, "--date", JOUR], JSON.stringify({ route: "plan-des-routes", charge: {} }))).resultat.routes;
+  const fautes = [];
+  const vues = new Set();
+  let page, fermer;
+  try {
+    ({ page, fermer } = await banc.ouvrir(dossier));
+    page.on("pageerror", (e) => fautes.push(`erreur de la page : ${e.message}`));
+    const regarde = (ou, boite) => regarder(page, ou, fautes, boite);
+
+    // L'ACCUEIL, puis les choix du « + ».
+    await page.waitForSelector(".tuile.ajouter .invite");
+    await regarde("L'accueil");
+    await page.click(".tuile.ajouter .invite", { trial: false }).catch((e) => fautes.push(`L'accueil : « + » ne se clique pas (${e.message.split("\n")[0]})`));
+    if (await page.isVisible("#avis-continuer")) await page.click("#avis-continuer");
+    await page.waitForSelector("#choix-venue .venue", { state: "visible", timeout: 10000 })
+      .catch(() => fautes.push("L'accueil : les choix du « + » ne se montrent pas"));
+    await regarde("L'accueil › « + »", "#choix-venue");
+    for (const f of plan.filter((f) => (f.ecran || "").startsWith("L'accueil") && f.affichage === "rendu")) vues.add(f.nom);
+
+    // UNE COMPAGNIE FICTIVE, ouverte comme une personne.
+    await page.reload();
+    await page.getByText("Compagnies fictives").first().click();
+    await page.locator(".tuile", { hasText: "Fil de Fer" }).first().click();
+    await page.waitForSelector("button[data-vue]", { timeout: 60000 });
+    await posee(page);
+    for (let i = 0; i < 3 && await page.isVisible("#voile"); i++) await page.click("#voile", { position: { x: 5, y: 5 } });
+
+    const onglets = await page.$$eval("button[data-vue]", (b) => b.map((x) => x.dataset.vue));
+    for (const vue of onglets) {
+      await page.click(`button[data-vue="${vue}"]`).catch((e) => fautes.push(`Onglet ${vue} : ne se clique pas (${e.message.split("\n")[0]})`));
+      await regarde(`Onglet ${vue}`);
+      const places = await page.$$eval(`#vue-${vue} [data-place]`, (b) => b.map((x) => ({ place: x.dataset.place, fiche: x.dataset.fiche, route: x.dataset.route || null })))
+        .catch(() => []);
+      for (const p of places) {
+        const porte = page.locator(`[data-fiche="${p.fiche}"][data-place="${p.place}"]`).first();
+        if (!(await porte.isVisible())) {
+          // Une porte rangée sous « Avancé ▾ » : on ouvre la liste.
+          const groupe = page.locator(".sous-onglets-avance:visible .avance-ouvrir").first();
+          if (await groupe.count()) await groupe.click();
+        }
+        await porte.click({ timeout: 2000 }).catch((e) => fautes.push(`${p.place} : sa porte ne se clique pas (${e.message.split("\n")[0]})`));
+        if (p.route) vues.add(p.route);
+        // Une route `rendu` n'a pas de porte à son nom : la page la trouve par sa place (`js/avance.js`).
+        for (const f of plan.filter((f) => f.affichage === "rendu" && f.ecran === p.place)) vues.add(f.nom);
+        await regarde(p.place);
+        for (const f of plan.filter((f) => f.affichage === "auto" && f.ecran === p.place)) await bouton(page, f, fautes, vues);
+      }
+      // Les places qui sont l'onglet lui-même (Historique, Exports) : leur « Avancé » est dans l'onglet.
+      await page.click(`button[data-vue="${vue}"]`).catch(() => {});
+      for (const f of plan.filter((f) => f.affichage === "auto" && !places.some((p) => p.place === f.ecran))) {
+        await bouton(page, f, fautes, vues);
+      }
+    }
+    // « UN PROBLÈME, UNE IDÉE ? », la boîte du bandeau.
+    await page.click("#signaler").catch((e) => fautes.push(`Un problème, une idée ? : ne se clique pas (${e.message.split("\n")[0]})`));
+    await page.waitForSelector("#sg-boite", { state: "visible", timeout: 10000 }).catch(() => fautes.push("Un problème, une idée ? : sa boîte ne s'ouvre pas"));
+    await regarde("Un problème, une idée ?", "#sg-boite");
+    for (const f of plan.filter((f) => f.affichage === "auto" && f.ecran === "Un problème, une idée ?")) await bouton(page, f, fautes, vues);
+    await page.click("#sg-fermer").catch(() => {});
+
+    for (const f of plan.filter((f) => (f.affichage === "rendu" || f.affichage === "auto") && !vues.has(f.nom))) {
+      fautes.push(`${f.nom} (${f.affichage}, ${f.ecran}) : on ne la trouve nulle part dans la fenêtre`);
+    }
+  } finally {
+    if (fermer) await fermer();
+    banc.arreter(dossier);
+  }
+  if (fautes.length) {
+    process.stdout.write(`${fautes.length} chose(s) qu'on ne peut pas cliquer :\n${fautes.map((f) => "  - " + f).join("\n")}\n`);
+    process.exit(1);
+  }
+  process.stdout.write("Tout ce qui se voit se clique.\n");
+}
+
+/** Le bouton d'une route `auto` sous « Avancé » de sa place : on ouvre « Avancé », il doit s'y voir et se cliquer. */
+async function bouton(page, f, fautes, vues) {
+  const tiroir = page.locator(`details.avance-auto:has([data-auto="${f.ecran}"])`).first();
+  if (!(await tiroir.isVisible())) return;
+  if (!(await tiroir.evaluate((d) => d.open))) await tiroir.locator("summary").click();
+  const b = tiroir.getByRole("button", { name: f.bouton, exact: true });
+  await b.waitFor({ state: "visible", timeout: 2000 }).catch(() => {});
+  if (!(await b.count())) return;
+  vues.add(f.nom);
+  await b.click({ trial: true, timeout: 3000 }).catch((e) => fautes.push(`${f.nom} : « ${f.bouton} » ne se clique pas (${e.message.split("\n")[0]})`));
+}
+
+principal().catch((e) => { process.stderr.write(String(e && e.stack || e) + "\n"); process.exit(1); });

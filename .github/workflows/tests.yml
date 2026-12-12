@@ -85,3 +85,23 @@ jobs:
         run: cargo check --locked --target wasm32-wasip1 --manifest-path atelier/sources/moteur/Cargo.toml
       - name: La porte de l'onglet
         run: cargo check --locked --target wasm32-wasip1 --manifest-path atelier/sources/onglet/Cargo.toml
+
+  # CHAQUE ROUTE SE CLIQUE (`atelier/outils/garde/cliquable.js`) : la vraie fenetre, parcourue comme une personne (l'accueil,
+  # les choix du « + », chaque onglet et chaque place d'une compagnie fictive, leur « Avancé ») ; tout ce qui s'y voit
+  # doit recevoir le clic, et chaque route qui a une place doit s'y trouver. Le 11/12/2026, un voile couvrait les choix
+  # du « + » : on ne pouvait plus creer de compagnie, et aucun test ne cliquait.
+  fenetre:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: fenetre
+          workspaces: atelier/sources -> target-atelier
+      - name: Le binaire de l'atelier
+        working-directory: atelier/sources
+        run: cargo build --profile essais --locked -p atelier --target-dir target-atelier
+      - name: Playwright et Chromium
+        run: npm install -g playwright && playwright install --with-deps chromium
+      - name: Chaque route se clique
+        run: PUPPETPAIE_ATELIER="$PWD/atelier/sources/target-atelier/essais/moteur-atelier" node atelier/outils/garde/cliquable.js "$RUNNER_TEMP/garde"
