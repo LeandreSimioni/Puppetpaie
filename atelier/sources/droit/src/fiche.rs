@@ -4119,6 +4119,24 @@ impl ChampsSalarie {
         }
     }
 
+    /// LA FICHE D'UN MOIS, AVEC L'ADRESSE DU PREMIER JOUR DE CE MOIS (`premier`, la fiche ce jour-la) : le mois d'un
+    /// depart a l'etranger reste au prelevement a la source, celui d'un retour a la retenue (fiche net-entreprises 2981,
+    /// `net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt`, l. 108-118 : « Sur le mois du départ à l'étranger,
+    /// il convient de : Soumettre les revenus imposables versés à l'individu au Prélèvement à la source »). Une fiche
+    /// nee dans le mois n'a pas d'adresse au premier jour : la sienne est celle du mois.
+    pub fn avec_l_adresse_du_premier_jour(mut self, premier: &ChampsSalarie) -> ChampsSalarie {
+        if premier.est_vide() {
+            return self;
+        }
+        self.adresse = premier.adresse.clone();
+        self.adresse_affichage = premier.adresse_affichage.clone();
+        self.code_postal = premier.code_postal.clone();
+        self.commune = premier.commune.clone();
+        self.commune_affichage = premier.commune_affichage.clone();
+        self.residence_a_l_etranger = premier.residence_a_l_etranger.clone();
+        self
+    }
+
     /// LE DOMICILE FISCAL DU SALARIE (`DomicileFiscal`), a la date de la fiche : hors de France, ce que dit son adresse a
     /// l'etranger (`ResidenceALEtranger::domicile_fiscal`) ; en France, pour qui n'a pas d'adresse a l'etranger. Une
     /// adresse a l'etranger se dit comme une case qu'on coche : sans elle, le salarie habite en France, et sa paie n'a pas

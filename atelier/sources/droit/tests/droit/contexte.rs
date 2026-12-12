@@ -26,6 +26,9 @@ fn une_valeur_changee_a_une_date_ne_touche_pas_ce_qui_precede() {
     let s = |texte: &str| lu::<ChampsSalarie>(texte);
     let mut sal = FicheSalarieDatee::neuve(&s(r#"{"nom": "BRIOCHE", "prenom": "FANCHON"}"#));
     sal.changer(lu::<ChangementSalarie>(r#"{"case": "emploi", "valeur": "COMEDIENNE"}"#), Some(&j("2026-10-15")), false, None);
+    // Elle part au Portugal le 06/10 : le mois du depart reste au prelevement a la source (fiche net-entreprises 2981,
+    // l. 108-118), l'adresse d'octobre est celle du 1er octobre ; novembre est le premier mois hors de France.
+    sal.changer(lu::<ChangementSalarie>(r#"{"case": "residence_a_l_etranger", "valeur": {"pays": "PT", "code_distribution": "1100-148"}}"#), Some(&j("2026-10-06")), true, None);
     let mut salaries = droit::fiche::Salaries::default();
     salaries.fiches.insert(droit::contexte::IdSalarie::lire("BRIOCHE").unwrap(), sal);
     let lue = LuDeLaCompagnie {
@@ -52,4 +55,7 @@ fn une_valeur_changee_a_une_date_ne_touche_pas_ce_qui_precede() {
     assert_eq!(ctx.salarie_au(&droit::contexte::IdSalarie::lire("BRIOCHE").unwrap(), &j("2020-03-01")).unwrap().nom.portee(), Some("BRIOCHE"));
     assert_eq!(ctx.au(&j("2020-03-01")).unwrap().salaries[&droit::contexte::IdSalarie::lire("BRIOCHE").unwrap()].emploi.portee(), Some("COMEDIENNE"));
     assert_eq!(ctx.entreprise_au(&j("2019-01-01")).idcc.portee(), Some("3090"));
+    let domicile = |jour: &str| ctx.salarie_au(&droit::contexte::IdSalarie::lire("BRIOCHE").unwrap(), &j(jour)).unwrap().domicile_fiscal();
+    assert_eq!(domicile("2026-10-20"), droit::fiche::DomicileFiscal::EnFrance);
+    assert_eq!(domicile("2026-11-05"), droit::fiche::DomicileFiscal::HorsDeFrance(droit::fiche::RetenueALaSource::Due));
 }

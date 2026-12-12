@@ -1001,6 +1001,14 @@ fn faits_sans_date() -> [(NomDeFiche, CaseDeFiche); 3] {
     ]
 }
 
+/// LES FAITS QUI COMMENCENT UN JOUR, des leur premiere valeur : une adresse a l'etranger dit un demenagement, et le mois
+/// d'avant le depart reste celui d'un salarie domicilie en France (fiche net-entreprises 2981,
+/// `net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt`, l. 108-118). Remplie dans une fiche qui existe, elle
+/// vaut a partir de sa date d'effet ; avant elle, la case est vide.
+fn faits_qui_commencent_un_jour() -> [(NomDeFiche, CaseDeFiche); 1] {
+    [(NomDeFiche::Salarie, droit::fiche::CaseSalarie::ResidenceALEtranger.into())]
+}
+
 /// LES CASES `cles` QUI CHANGENT LA FICHE `avant` (telle que l'ecran l'a montree) en `apres` ET DEMANDENT LEUR DATE
 /// D'EFFET (modele, « Le temps » : toute la configuration est datee, et une valeur sans date rend le passe faux des
 /// qu'elle change) : une valeur deja dite qui change, toujours ; une case que la fiche ne dit pas est vide. UNE CASE VIDE
@@ -1014,11 +1022,13 @@ fn changements_a_dater<F: SorteDeFiche>(avant: &F::Plate, apres: &F::Plate, cles
         return Ok(Vec::new());
     }
     let sans_date = faits_sans_date();
+    let commencent = faits_qui_commencent_un_jour();
     let lisibles = champs::formes_lisibles(nom)?;
     Ok(cles
         .iter()
         .copied()
         .filter(|k| {
+            let premiere_datee = premiere_datee || commencent.contains(&(nom, *k));
             let dite = avant.valeur_ecrite(*k).filter(|a| !case_vide(Some(a)));
             let a = dite.as_ref();
             let apres = apres.valeur_ecrite(*k);
