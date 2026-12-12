@@ -88,6 +88,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `ccneac-nao-2026-grilles-transcription-20260929.md` : `274588e629ba487de31bdf0d40791fe2f1a0d63a23d69baa566e672f002ff927`
 - `ccnelac-1790-appel-paritarisme-agepro-20260929.md` : `22d148c63e2e88e42f4fe2f3c2630a4c28839418d9c27ec5203c683b8aaeae9c`
 - `changements-de-version-20260921.md` : `bb8075eaed6248985261b0cd848b38c5a4c926f8015ba6105515ae98ab8babdc`
+- `changements-de-version-20261212.md` : `d55ec01b22844e67b4ba3966bce5bd79f33562e7daa7419aeaca0f0ef2cfa366`
 - `code-de-la-construction-et-de-l-habitation/articles-20261010.md` : `481e2d1e3299f878c94cf89ec296acbc27fe321d3b7f7fb7fab951ca117e9253`
 - `code-de-la-construction-et-de-l-habitation/articles-20261015.md` : `f2f2a46368f15aa73c3eeeef0979ab07c7b157702fa92f921e03bcc9961ae232`
 - `code-de-la-construction-et-de-l-habitation/articles-20261103.md` : `3863ea67d0bcdcf0ae554c1c8bcff066fcbd93054e04ca9b8a21751dbfd96692`
