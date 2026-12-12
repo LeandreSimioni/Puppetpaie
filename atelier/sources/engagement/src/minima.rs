@@ -2263,9 +2263,15 @@ pub enum ManqueAuMinimum {
 impl ManqueAuMinimum {
     /// Ce qui part chez l'editeur, pour une paie qui finit le `jour` : tout, sauf la grille d'apres une paie d'avant 2026,
     /// que le logiciel n'a pas a avoir (Léandre, 23/11/2026 : « Si ça arrive avant 2026, on compare pas d'après moi » ;
-    /// `ecarts::COMPAREE_TOUJOURS_DES`).
+    /// `ecarts::COMPAREE_TOUJOURS_DES`), et la rubrique que la grille ne regle pas pour le metier : c'est la piece qui
+    /// nomme ce que la convention ne prevoit pas, le logiciel n'y peut rien (Léandre, 12/12/2026, ticket #838 : « Le nom
+    /// de rubrique ne correspond pas à la convention »).
     pub fn va_a_l_editeur(self, jour: Jour) -> bool {
-        self != ManqueAuMinimum::GrilleDApres || jour.annee() >= crate::ecarts::COMPAREE_TOUJOURS_DES
+        match self {
+            ManqueAuMinimum::GrilleDApres => jour.annee() >= crate::ecarts::COMPAREE_TOUJOURS_DES,
+            ManqueAuMinimum::RubriqueHorsDeLaGrille => false,
+            _ => true,
+        }
     }
 
     /// Ce qui a manque, en mots, pour l'editeur.
