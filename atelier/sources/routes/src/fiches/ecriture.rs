@@ -1516,9 +1516,30 @@ fn changements_dits<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres: &F
             // Une case hors de la table n'a pas de libelles : sa valeur se dit telle qu'elle s'ecrit.
             None => ((en_mots(a.as_ref()), en_mots(b.as_ref())), super::rendue::valeur_en_mots(None, a)?, super::rendue::valeur_en_mots(None, b)?),
         };
+        // LE CODE EMPLOI SE DIT PAR SON METIER (« Comédien », pas « COM010 ») : celui que la nomenclature lui donne, au
+        // feminin pour une salariee ; un code qu'elle ne connait pas se dit tel qu'il s'ecrit.
+        if *k == CaseDeFiche::from(droit::fiche::CaseSalarie::CodeEmploiFt) {
+            let feminin = match F::a_juger(apres) {
+                FicheAJuger::Salarie(s) => s.sexe() == Some(droit::fiche::Sexe::Feminin),
+                _ => false,
+            };
+            dit.avant_en_mots = metier_en_mots(ctx, dit.avant_en_mots, feminin)?;
+            dit.apres_en_mots = metier_en_mots(ctx, dit.apres_en_mots, feminin)?;
+        }
         sortie.push(dit);
     }
     Ok(sortie)
+}
+
+/// Le metier que la nomenclature donne au code emploi `code` (au feminin : `feminin`), sinon le code tel qu'il
+/// s'ecrit ; vide, rien.
+fn metier_en_mots(ctx: &Contexte, code: Option<String>, feminin: bool) -> R<Option<String>> {
+    let Some(code) = code else { return Ok(None) };
+    Ok(Some(match droit::emplois::CodeEmploi::du_code_declare(&droit::fiche::CodeEmploiFt::lire(&code)?)? {
+        Some(emploi) if feminin => emploi.metier(&ctx.lu)?.feminin(),
+        Some(emploi) => emploi.metier(&ctx.lu)?.libelle(),
+        None => code,
+    }))
 }
 
 /// Une valeur d'une case hors de la table, pour une phrase : vide, ou telle qu'elle s'ecrit, entre guillemets.

@@ -214,6 +214,7 @@ routes! {
         DiagnosticEnvoyer = "diagnostic-envoyer",
         DiagnosticRegler = "diagnostic-regler",
         IncidentsLire = "incidents-lire",
+        IncidentTelQuIlPart = "incident-tel-qu-il-part",
         IncidentsRegrouper = "incidents-regrouper",
         IncidentsEnvoyer = "incidents-envoyer",
         IncidentsOublier = "incidents-oublier",

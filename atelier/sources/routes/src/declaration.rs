@@ -95,6 +95,7 @@ formes! {
         std::path::PathBuf,
         socle::forme::TexteDit,
         socle::fichiers::NomDeFichier,
+        compagnie::incidents::CleDIncident,
         socle::paris::HeureDuJour,
         droit::contexte::SalarieDesigne,
         droit::contexte::IdSalarie,
