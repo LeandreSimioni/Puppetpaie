@@ -2001,6 +2001,11 @@ impl FormeDeCase for socle::pays::CodePays {
     const FAUTE: Option<fn(&str) -> Option<String>> = Some(socle::pays::CodePays::faute);
     const RANGER: Option<fn(&str) -> String> = Some(socle::pays::CodePays::rangee);
 }
+impl FormeDeCase for socle::pays::PaysHorsDuSystemePostal {
+    const SORTE: SorteDeCase = SorteDeCase::Pays;
+    const FAUTE: Option<fn(&str) -> Option<String>> = Some(socle::pays::PaysHorsDuSystemePostal::faute);
+    const RANGER: Option<fn(&str) -> String> = Some(socle::pays::CodePays::rangee);
+}
 /// Une liste (des jours de la semaine, des etablissements) est une structure.
 impl<T: FormeDeCase> FormeDeCase for Vec<T> {
     const SORTE: SorteDeCase = SorteDeCase::Structure;
@@ -3392,6 +3397,79 @@ impl FormeDeCase for NumeroCongesSpectacles {
     }
 }
 
+texte_borne! {
+    /// LE CODE DE DISTRIBUTION A L'ETRANGER d'un salarie qui habite hors du systeme postal francais (S21.G00.30.012,
+    /// X [1,50] : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 262-265) : « obligatoire pour une adresse
+    /// ne relevant pas du système postal français (code pays renseigné) et interdit pour une adresse relevant du système
+    /// postal français » (`chapitre-4-controles.txt`, l. 723-725).
+    pub struct CodeDeDistributionALEtranger : AuPlus 50 "caractères" par caracteres, sorte Texte,
+        "« {texte} » a {n} caractères : un code de distribution à l'étranger en a {max} au plus, ce que la DSN écrit \
+(S21.G00.30.012). Corrigez-le";
+}
+
+/// L'ADRESSE D'UN SALARIE QUI HABITE HORS DU SYSTEME POSTAL FRANCAIS (`residence_a_l_etranger`) : ce que seule une telle
+/// adresse a. La DSN la declare sans code postal, avec son pays (S21.G00.30.011) et son code de distribution
+/// (S21.G00.30.012) ; la voie (S21.G00.30.008) et la localite (S21.G00.30.010, facultative a l'etranger) restent les
+/// cases `adresse` et `commune` de la fiche (`atelier/reference/norme-dsn/texte/chapitre-4-controles.txt`, l. 750-758).
+/// Son pays est exige : la case ne dit rien d'autre qu'une adresse a l'etranger, et une adresse sans pays n'en est pas une.
+///
+/// LE DOMICILE FISCAL EN FRANCE (`domicile_fiscal_en_france`) : on peut habiter a l'etranger et garder en France son
+/// domicile fiscal, en y exercant son activite professionnelle a titre principal, par exemple (CGI, art. 4 B, 1, b :
+/// `atelier/reference/sources/legi-entrepot/articles.jsonl.gz`, cle `["impots","4 B"]`). Une case a cocher : cochee, il
+/// l'y a ; pas cochee, il ne l'y a pas (`cochee`). Pour une adresse en France, elle n'existe pas (`DomicileFiscal`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResidenceALEtranger {
+    pub pays: socle::pays::PaysHorsDuSystemePostal,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code_distribution: Option<CodeDeDistributionALEtranger>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub domicile_fiscal_en_france: Option<bool>,
+}
+
+impl ResidenceALEtranger {
+    /// Son domicile fiscal : en France si la case est cochee, hors de France sinon.
+    pub fn domicile_fiscal(&self) -> DomicileFiscal {
+        if cochee(self.domicile_fiscal_en_france) {
+            DomicileFiscal::EnFrance
+        } else {
+            DomicileFiscal::HorsDeFrance
+        }
+    }
+}
+
+impl FormeDeCase for ResidenceALEtranger {
+    const SORTE: SorteDeCase = SorteDeCase::Structure;
+    fn cases() -> Vec<Declaree> {
+        vec![
+            declaree::<socle::pays::PaysHorsDuSystemePostal>("pays"),
+            declaree::<CodeDeDistributionALEtranger>("code_distribution"),
+            declaree::<bool>("domicile_fiscal_en_france"),
+        ]
+    }
+}
+
+/// LA RESIDENCE D'UN SALARIE, telle que sa fiche la dit (`ChampsSalarie::residence`) : dans le systeme postal francais,
+/// par son code postal ; ou hors de lui, par son pays (`ResidenceALEtranger`). La DSN ecrit l'une ou l'autre, jamais les
+/// deux (« Si le code postal est présent alors le code pays et le code de distribution à l'étranger sont absents et
+/// réciproquement », CCH-12 de S21.G00.30.009 : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 218-219).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Residence<'a> {
+    EnFrance { code_postal: &'a str },
+    ALEtranger(&'a ResidenceALEtranger),
+}
+
+/// LE DOMICILE FISCAL D'UN SALARIE : en France, ou hors de France (CGI, art. 4 B :
+/// `atelier/reference/sources/legi-entrepot/articles.jsonl.gz`, cle `["impots","4 B"]`). Qui habite en France y a son
+/// domicile fiscal (4 B, 1, a : « Les personnes qui ont en France leur foyer ou le lieu de leur séjour principal » ;
+/// INFERENCE, ecrite comme telle : l'adresse de residence de la fiche est ce foyer) ; qui habite a l'etranger le dit sur
+/// sa fiche (`ResidenceALEtranger::domicile_fiscal`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DomicileFiscal {
+    EnFrance,
+    HorsDeFrance,
+}
+
 cases! {
     /// La complementaire sante d'un permanent : le niveau souscrit et la composition couverte.
     pub struct SanteSvp, cles CaseSanteSvp {
@@ -3641,6 +3719,7 @@ fiche! {
         CodePostal(String) = "code_postal" => code_postal,
         Commune(String) = "commune" => commune,
         CommuneAffichage(String) = "commune_affichage" => commune_affichage,
+        ResidenceALEtranger(ResidenceALEtranger) = "residence_a_l_etranger" => residence_a_l_etranger,
         Email(Courriel) = "email" => email,
         Banque(Banque) = "banque" => banque,
         NumCongesSpectacles(NumeroCongesSpectacles) = "num_conges_spectacles" => num_conges_spectacles,
@@ -3999,6 +4078,47 @@ impl ChampsSalarie {
     /// Archivee : `actif: false`. L'absence vaut actif.
     pub fn archivee(&self) -> bool {
         self.actif.dite() == Some(&false)
+    }
+
+    /// OU HABITE LE SALARIE (`Residence`) : son code postal dit une adresse du systeme postal francais, sa case
+    /// `residence_a_l_etranger` une adresse hors de lui. Les deux se contredisent (CCH-12 de S21.G00.30.009) et la fiche le
+    /// dit ; ni l'un ni l'autre : le code postal manque.
+    pub fn residence(&self) -> R<Residence<'_>> {
+        match (self.code_postal.portee(), &self.residence_a_l_etranger) {
+            (Some(code_postal), None) => Ok(Residence::EnFrance { code_postal }),
+            (None, Some(r)) => Ok(Residence::ALEtranger(r)),
+            (Some(cp), Some(r)) => Err(socle::refus!(
+                "La fiche dit un code postal ({}) et un pays de résidence ({}) : une adresse est en France ou à l'étranger. Videz celui qui n'est plus juste.",
+                cp,
+                r.pays.code()
+            )),
+            (None, None) => Err(socle::fichiers::manque("code_postal")),
+        }
+    }
+
+    /// LE DOMICILE FISCAL DU SALARIE (`DomicileFiscal`), a la date de la fiche : en France pour une adresse en France ; a
+    /// l'etranger, ce que dit sa case `domicile_fiscal_en_france`. Sans adresse, il manque son code postal (`residence`).
+    pub fn domicile_fiscal(&self) -> R<DomicileFiscal> {
+        Ok(match self.residence()? {
+            Residence::EnFrance { .. } => DomicileFiscal::EnFrance,
+            Residence::ALEtranger(r) => r.domicile_fiscal(),
+        })
+    }
+
+    /// LA VILLE D'UN DOCUMENT QUI IMPRIME L'ADRESSE DU SALARIE, apres sa voie : le code (postal en France, de distribution
+    /// a l'etranger, que la DSN exige aussi : `chapitre-4-controles.txt`, l. 723-725) et la localite `commune` (celle que le document choisit, lisible ou
+    /// declaree), suivie du pays a l'etranger. En France la commune s'exige ; a l'etranger elle est facultative, comme
+    /// en DSN (`atelier/reference/norme-dsn/texte/chapitre-4-controles.txt`, l. 750-758).
+    pub fn ville_de_residence(&self, commune: Option<&str>) -> R<(String, String)> {
+        let commune = commune.filter(|c| !c.trim().is_empty());
+        match self.residence()? {
+            Residence::EnFrance { code_postal } => Ok((code_postal.to_string(), commune.ok_or_else(|| socle::fichiers::manque("commune"))?.to_string())),
+            Residence::ALEtranger(r) => {
+                let code = r.code_distribution.as_ref().ok_or_else(|| socle::fichiers::manque("residence_a_l_etranger.code_distribution"))?;
+                let ville = [commune.map(str::to_string), Some(r.pays.nom()?)].into_iter().flatten().collect::<Vec<_>>().join(", ");
+                Ok((code.to_string(), ville))
+            }
+        }
     }
 }
 

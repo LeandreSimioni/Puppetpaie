@@ -69,6 +69,11 @@ const NIR: &str = "un NIR";
 /// `socle::pays::CodePays`.
 const DEPARTEMENT: &str = "un département de naissance";
 const PAYS: &str = "un code pays";
+/// Ce que porte le pays de residence (S21.G00.30.011, table PAY) : `socle::pays::PaysHorsDuSystemePostal`.
+const PAYS_DE_RESIDENCE: &str = "un pays hors du système postal français";
+/// Ce que porte le code de distribution a l'etranger (S21.G00.30.012, X [1,50]) :
+/// `droit::fiche::CodeDeDistributionALEtranger`, apres le pays de residence qu'il suit (S21.G00.30.011).
+const CODE_DISTRIBUTION: &str = "un code de distribution à l'étranger, après son pays de résidence";
 /// Ce que porte le matricule d'un individu (S21.G00.30.019, X [1,30]) : `droit::fiche::Matricule`.
 const MATRICULE: &str = "un matricule (1 à 30 caractères)";
 /// Ce que porte le code risque AT/MP d'un contrat (S21.G00.40.040) : `droit::bareme::CodeRisqueAt`.
@@ -125,6 +130,8 @@ const S21_30_007: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.007");
 const S21_30_008: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.008");
 const S21_30_009: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.009");
 const S21_30_010: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.010");
+const S21_30_011: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.011");
+const S21_30_012: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.012");
 const S21_30_013: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.013");
 const S21_30_014: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.014");
 const S21_30_015: RubriqueDeLaNorme = droit::rubrique!("S21.G00.30.015");
@@ -325,6 +332,10 @@ pub struct IndividuDeclare {
     /// .010.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub commune: Option<String>,
+    /// .011 et .012 : le pays d'une adresse hors du systeme postal francais, et son code de distribution. La DSN ne dit
+    /// pas le domicile fiscal : la case reste non cochee.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub residence_a_l_etranger: Option<droit::fiche::ResidenceALEtranger>,
     /// .013.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub code_nationalite_dsn: Option<CodeNationalite>,
@@ -481,6 +492,7 @@ impl IndividuDeclare {
             adresse: None,
             code_postal: None,
             commune: None,
+            residence_a_l_etranger: None,
             code_nationalite_dsn: None,
             departement_naissance: None,
             pays_naissance: None,
@@ -941,6 +953,8 @@ impl IndividuDeclare {
                 adresse: _,
                 code_postal: _,
                 commune: _,
+                // Une adresse a l'etranger se dit a la place du code postal ; rien de « Pour demarrer » ne la demande.
+                residence_a_l_etranger: _,
                 // « Il est à renseigner si différent du sexe porté par le NIR ou si le NIR est absent » (S21.G00.30.005,
                 // `bloc-S21.G00.30.txt`) : la fiche ne le demande que sans NIR, et une fiche sans NIR ne se rattache pas.
                 sexe: _,
@@ -1470,6 +1484,24 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                     S21_30_013 => s.code_nationalite_dsn = CodeNationalite::du_code(&v),
                     S21_30_014 => s.departement_naissance = non_lues.lue(rub, &v, DEPARTEMENT, DepartementNaissance::lire),
                     _ => s.pays_naissance = non_lues.lue(rub, &v, PAYS, CodePays::lire),
+                }
+            }
+            S21_30_011 => {
+                let Some(i) = individu else { continue };
+                individus[i].residence_a_l_etranger = non_lues.lue(rub, &v, PAYS_DE_RESIDENCE, socle::pays::PaysHorsDuSystemePostal::lire).map(|pays| droit::fiche::ResidenceALEtranger {
+                    pays,
+                    code_distribution: None,
+                    domicile_fiscal_en_france: None,
+                });
+            }
+            S21_30_012 => {
+                let Some(i) = individu else { continue };
+                // Le code suit son pays (S21.G00.30.011, CCH-12 de S21.G00.30.009) : sans lui, il ne se lit pas.
+                let residence = individus[i].residence_a_l_etranger.as_mut();
+                let lu = residence.is_some().then(|| droit::fiche::CodeDeDistributionALEtranger::lire(&v).ok()).flatten();
+                let code = non_lues.valeur(rub, &v, CODE_DISTRIBUTION, lu);
+                if let (Some(r), Some(c)) = (residence, code) {
+                    r.code_distribution = Some(c);
                 }
             }
             S21_30_018 => {

@@ -397,9 +397,24 @@ pub fn bloc_individu(f: &mut Fichier, s: &droit::fiche::ChampsSalarie, courriel:
     f.add_case(droit::rubrique!("S21.G00.30.004"), &s.prenom, "prenom")?;
     f.add(droit::rubrique!("S21.G00.30.006"), s.date_naissance.exigee("date_naissance")?.jjmmaaaa());
     f.add_case(droit::rubrique!("S21.G00.30.007"), &s.lieu_naissance, "lieu_naissance")?;
+    // L'adresse : en France, la voie, le code postal et la localite ; a l'etranger, la voie, la localite si la fiche la
+    // dit, le pays et le code de distribution, sans code postal (CCH-12 de S21.G00.30.009 ; cahier technique DSN 2026.1,
+    // chapitre 4, « Les contrôles appliqués aux adresses » : `atelier/reference/norme-dsn/texte/chapitre-4-controles.txt`,
+    // l. 739-758).
     f.add_case(droit::rubrique!("S21.G00.30.008"), &s.adresse, "adresse")?;
-    f.add_case(droit::rubrique!("S21.G00.30.009"), &s.code_postal, "code_postal")?;
-    f.add_case(droit::rubrique!("S21.G00.30.010"), &s.commune, "commune")?;
+    match s.residence()? {
+        droit::fiche::Residence::EnFrance { code_postal } => {
+            f.add(droit::rubrique!("S21.G00.30.009"), code_postal);
+            f.add_case(droit::rubrique!("S21.G00.30.010"), &s.commune, "commune")?;
+        }
+        droit::fiche::Residence::ALEtranger(r) => {
+            if let Some(localite) = s.commune.remplie() {
+                f.add(droit::rubrique!("S21.G00.30.010"), localite);
+            }
+            f.add(droit::rubrique!("S21.G00.30.011"), r.pays.code());
+            f.add_case(droit::rubrique!("S21.G00.30.012"), &r.code_distribution, "residence_a_l_etranger.code_distribution")?;
+        }
+    }
     f.add(droit::rubrique!("S21.G00.30.013"), droit::nationalite::codification_ue(&s.nationalite())?.as_str());
     f.add_case(droit::rubrique!("S21.G00.30.014"), &s.departement_naissance, "departement_naissance")?;
     f.add_case(droit::rubrique!("S21.G00.30.015"), &s.pays_de_naissance()?, "pays_naissance")?;

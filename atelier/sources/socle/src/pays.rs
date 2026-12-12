@@ -92,6 +92,63 @@ impl<'de> Deserialize<'de> for CodePays {
     }
 }
 
+/// LE PAYS OU RESIDE QUI HABITE HORS DU SYSTEME POSTAL FRANCAIS, que la DSN declare en S21.G00.30.011 : « Nom du pays
+/// (territoire d'un état) de résidence du salarié », « Le code pays ne doit pas être renseigné pour les adresses relevant
+/// du système postal français » (la France, ses DROM-COM et Monaco), « X [2,2] Table PAY - Code pays hors système postal
+/// français » (cahier technique DSN 2026.1, p. 173 : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 240-265 ;
+/// `chapitre-4-controles.txt`, l. 699-721). La table PAY est la table « Pays » de la DSN sans ces treize territoires
+/// (`PaysDsn::ne_a_l_etranger`, `pays-dsn-base.json`) : un code qui n'y est pas ne se lit pas. Une adresse du systeme
+/// postal francais a un code postal ; ce pays n'existe que pour une adresse qui n'en a pas.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
+#[serde(transparent)]
+pub struct PaysHorsDuSystemePostal(CodePays);
+
+impl PaysHorsDuSystemePostal {
+    /// Le pays `texte`, ou la phrase qui le refuse.
+    pub fn lire(texte: &str) -> R<PaysHorsDuSystemePostal> {
+        let code = CodePays::lire(texte)?;
+        match de_la_table_dsn(&code)? {
+            Some(p) if p.ne_a_l_etranger => Ok(PaysHorsDuSystemePostal(code)),
+            Some(_) => Err(crate::refus!(
+                "« {} » relève du système postal français (la France, ses départements et collectivités d'outre-mer, Monaco) : une adresse là s'écrit avec son code postal, sans pays",
+                texte
+            )),
+            None => Err(crate::refus!("« {} » n'est pas un pays de la table de la DSN (S21.G00.30.011) : le choisir dans la liste", texte)),
+        }
+    }
+
+    /// Ce qui refuse `texte` a la saisie, que la porte a deja range (`CodePays::rangee`) ; rien pour un texte vide.
+    pub fn faute(texte: &str) -> Option<String> {
+        if texte.is_empty() {
+            return None;
+        }
+        PaysHorsDuSystemePostal::lire(texte).err().map(|e| e.phrase)
+    }
+
+    /// Son code, que la DSN ecrit (S21.G00.30.011).
+    pub fn code(&self) -> &CodePays {
+        &self.0
+    }
+
+    /// Son nom, tel qu'un document l'imprime : celui du COG quand il en a un, le libelle de la table « Pays » sinon.
+    pub fn nom(&self) -> R<String> {
+        let ligne = de_la_table_dsn(&self.0)?.ok_or_else(|| crate::refus!("« {} » n'est plus dans la table des pays de la DSN livrée avec le logiciel : le signaler au développeur.", self.0))?;
+        Ok(nom_de_naissance(&ligne, &liste()?))
+    }
+}
+
+impl AsRef<str> for PaysHorsDuSystemePostal {
+    fn as_ref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl<'de> Deserialize<'de> for PaysHorsDuSystemePostal {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        PaysHorsDuSystemePostal::lire(&crate::forme::range_si_saisi(String::deserialize(d)?, CodePays::rangee)).map_err(|e| serde::de::Error::custom(e.phrase))
+    }
+}
+
 /// Une ligne de la liste : le code ISO, le nom et le nom officiel du COG, le pays de rattachement d'un territoire.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]

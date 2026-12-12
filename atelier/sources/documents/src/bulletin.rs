@@ -1108,9 +1108,12 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         Some(n) => format!("{}{}", n, sal.nir_cle.exigee("nir_cle")?),
         None => "en cours d'immatriculation".to_string(),
     };
+    // En France, le code postal et la commune ; a l'etranger, le code de distribution, la localite et le pays.
+    let adresse = exige(&sal.adresse, "adresse")?;
+    let (code, ville) = sal.ville_de_residence(sal.commune.portee())?;
     let mut salarie = vec![
         m(nom_imprime(sal)?, true, None),
-        mt(format!("\n{}\n{} {}\n\n", exige(&sal.adresse, "adresse")?, exige(&sal.code_postal, "code_postal")?, exige(&sal.commune, "commune")?)),
+        mt(format!("\n{}\n{}\n\n", adresse, [code, ville].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" "))),
         k("N° Sécurité sociale :"),
         mt(format!(" {}\n", nir_affiche)),
         k("Date de naissance :"),
