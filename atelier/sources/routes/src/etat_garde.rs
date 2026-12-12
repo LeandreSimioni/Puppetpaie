@@ -22,7 +22,7 @@ use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
 
-use crate::catalogue::{Acte, Ecran, Fiche, Place, Route, ILLISIBLE};
+use crate::catalogue::{Acte, Ecran, Fiche, Place, Route, ILLISIBLE, OPERATION};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Options, Phrase, Porte, Rendu, Reponse};
 use crate::etapes::{Bilan, ChargeMois};
 use crate::SansCharge;
@@ -60,9 +60,9 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::EtatParEngagement,
         geste: "Lire l'état de chaque engagement du mois : ses carrés DPAE, Contrat, Documents.",
         charge: &crate::etapes::ChargeEtatParEngagement::CHARGE,
-        exemple: r#"{"mois":"2026-11"}"#,
-        rend: "engagements (une ligne chacun : ses carrés, ceux de l'engagement detail avec ce que montre leur boîte (pieces), ce qui est à refaire, le choix de sa DPAE et sa part, copier : le geste qui le copie pour un autre salarié, gestes : ceux de sa carte ouverte, en brouillon retirer et valider, validé retirer, imprevu (le mot de la porte des imprévus, qu'une carte en brouillon n'a pas), réduire tant qu'aucune case n'a changé, puis annuler et modifier, à qui l'on ajoute les changements), non_actifs, la boîte des DPAE (dpae_titre, dpae_note, dpae_heure quand quelque chose se coche, dpae_envoyer : le geste qui envoie les embauches cochées, dpae_rien) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes et des choix de son étape",
-        refus: &[ILLISIBLE],
+        exemple: r#"{"mois":"2026-11","detail":{"salarie":"FULLER","debut":"2026-11-27","rang":0}}"#,
+        rend: "detail (les boîtes des carrés de l'engagement que la charge nomme : cle, pieces), engagements (une ligne chacun : ses carrés, ce qui est à refaire, le choix de sa DPAE et sa part, copier : le geste qui le copie pour un autre salarié, gestes : ceux de sa carte ouverte, en brouillon retirer et valider, validé retirer, imprevu (le mot de la porte des imprévus, qu'une carte en brouillon n'a pas), réduire tant qu'aucune case n'a changé, puis annuler et modifier, à qui l'on ajoute les changements), non_actifs, la boîte des DPAE (dpae_titre, dpae_note, dpae_heure quand quelque chose se coche, dpae_envoyer : le geste qui envoie les embauches cochées, dpae_rien) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes et des choix de son étape",
+        refus: &[ILLISIBLE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 160,

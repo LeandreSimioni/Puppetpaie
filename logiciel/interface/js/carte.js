@@ -338,7 +338,7 @@ function dessinerLaCarte(div) {
   div.classList.toggle("en-modification", !!(div._ligne && div._ligne.valide && !carteFermee(div)));
   if (carteFermee(div)) { dessinerLaLigne(div); return; }
   if (!carteDeLaNature(div._carte.nature)) { lireLaNatureDeLaCarte(div); return; }
-  const sansForme = (div._carte.lignes || []).map((l) => l.rubrique).filter((c) => c && !RUBRIQUES_DEMANDEES.has(c));
+  const sansForme = (div._carte.lignes || []).map((l) => l.rubrique).filter((c) => c && (!RUBRIQUES_DEMANDEES.has(c) || RUBRIQUES_EN_LECTURE.has(c)));
   if (sansForme.length) { lireLesRubriquesDeLaCarte(div, sansForme); return; }
   const choix = choixDeLaCarte(div);
   const places = placesDesCases(div);

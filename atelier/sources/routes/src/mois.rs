@@ -441,7 +441,7 @@ struct ContratsEnCours {
 }
 
 /// Les cases de la carte de chacune des natures `natures` (`catalogue::natures_des_cartes`), dans l'ordre du catalogue.
-fn cartes_des_natures(natures: &[NatureDeContrat]) -> R<Vec<engagement::carte::NatureDecrite<crate::catalogue::Forme>>> {
+pub(crate) fn cartes_des_natures(natures: &[NatureDeContrat]) -> R<Vec<engagement::carte::NatureDecrite<crate::catalogue::Forme>>> {
     Ok(crate::catalogue::natures_des_cartes()?.into_iter().filter(|d| natures.contains(&d.nature)).collect())
 }
 

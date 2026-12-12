@@ -44,7 +44,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::CasesDeLaNature,
-        geste: "Lire les cases de la carte d'une nature, quand une carte de cette nature s'ouvre.",
+        geste: "Lire les cases de la carte d'une nature, quand elle s'ouvre.",
         charge: &NatureDemandee::CHARGE,
         exemple: r#"{"nature":"cdi"}"#,
         rend: "phrase ; cartes_des_natures : la carte de la nature, ses cases (chacune son libellé, sa forme, obligatoire ou non, sa place) et les motifs de recours d'un CDD, comme la route saisie les rend",
@@ -228,7 +228,10 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::CasesDeLaNature => {
             let c: NatureDemandee = charge.lire()?;
-            let cartes_des_natures: Vec<_> = crate::catalogue::natures_des_cartes()?.into_iter().filter(|d| d.nature == c.nature).collect();
+            let cartes_des_natures = crate::mois::cartes_des_natures(&[c.nature])?;
+            if cartes_des_natures.is_empty() {
+                return Err(socle::echec::refus(format!("La carte d'un contrat {} n'est pas décrite : le signaler au développeur.", c.nature)));
+            }
             en_json(CasesDeLaNature { phrase: Phrase::fixe("Les cases de la carte."), cartes_des_natures })
         }
         Route::DOuVientLaRubrique => {

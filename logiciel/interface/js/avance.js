@@ -773,6 +773,8 @@ function brancherLesCases(bloc, o = {}) {
 const RUBRIQUES = new Map();
 /** Les codes déjà demandés à la route : une rubrique qu'elle ne rend pas ne se redemande pas. */
 const RUBRIQUES_DEMANDEES = new Set();
+/** La lecture en cours de chaque code demandé, que ce qui en a besoin attend aussi. */
+const RUBRIQUES_EN_LECTURE = new Map();
 
 /** Retient les rubriques `rubriques` qu'une route rend. */
 function connaitreLesRubriques(rubriques) {
@@ -782,10 +784,14 @@ function connaitreLesRubriques(rubriques) {
 /** LES RUBRIQUES `codes`, lues de la route `formes-des-rubriques` pour celles qu'on n'a pas encore demandées. */
 async function lireLesRubriques(codes) {
   const manquent = [...new Set(codes.filter((c) => c && !RUBRIQUES_DEMANDEES.has(c)))];
-  if (!manquent.length) return;
-  manquent.forEach((c) => RUBRIQUES_DEMANDEES.add(c));
-  try { connaitreLesRubriques((await api("formes-des-rubriques", { codes: manquent })).rubriques); }
-  catch (e) { manquent.forEach((c) => RUBRIQUES_DEMANDEES.delete(c)); throw e; }
+  if (manquent.length) {
+    manquent.forEach((c) => RUBRIQUES_DEMANDEES.add(c));
+    const lecture = api("formes-des-rubriques", { codes: manquent })
+      .then((r) => connaitreLesRubriques(r.rubriques), (e) => { manquent.forEach((c) => RUBRIQUES_DEMANDEES.delete(c)); throw e; })
+      .finally(() => manquent.forEach((c) => RUBRIQUES_EN_LECTURE.delete(c)));
+    manquent.forEach((c) => RUBRIQUES_EN_LECTURE.set(c, lecture));
+  }
+  await Promise.all([...new Set(codes.map((c) => RUBRIQUES_EN_LECTURE.get(c)).filter(Boolean))]);
 }
 
 /** La rubrique de code `code`, telle qu'une route l'a rendue ; aucune tant qu'on ne l'a pas lue. */

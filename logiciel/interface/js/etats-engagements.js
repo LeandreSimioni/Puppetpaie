@@ -91,12 +91,11 @@ async function boitePieces(ligne, acte) {
     r = await api("pieces-parties", { salarie: ligne.salarie, numero: ligne.numero });
     lu = await api("etat-par-engagement", { mois, detail: ligne.engagement });
   } catch (e) { dire(e, "erreur"); return; }
-  // Le moteur rend, avec les carrés de l'engagement ouvert (`detail` ; `carres[].pieces`), ce que le détail montre : la
-  // phrase sans pièce, l'encart d'un contrat qui n'est plus le bon, et les gestes.
-  // Le carré d'un acte qui a des pièces (la DPAE, la signature du contrat) les porte toujours.
-  const sienne = lu.engagements.find((l) => l.salarie === ligne.salarie && l.bornes?.du === ligne.bornes?.du) || ligne;
+  // Le moteur rend, pour l'engagement ouvert (`detail`), ce que la boîte de chaque carré montre : la phrase sans pièce,
+  // l'encart d'un contrat qui n'est plus le bon, et les gestes ; un engagement qui n'est plus dans le mois se refuse.
+  const sienne = lu.engagements.find((l) => JSON.stringify(l.engagement) === JSON.stringify(ligne.engagement));
   const carre = sienne.carres.find((c) => c.cle === acte);
-  const montre = carre.pieces;
+  const montre = lu.detail.find((b) => b.cle === acte).pieces;
   const titre = carre.titre;
   const pieces = acte === "dpae" ? r.dpae : r.contrat;
   const liste = listeDesPieces(pieces, montre.vide);
