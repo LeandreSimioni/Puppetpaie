@@ -93,7 +93,8 @@
 //! nomme, par le chemin de l'aide et de l'avertissement d'une compagnie (`minimum_du_bulletin`,
 //! `engagement::minima::minimum_d_une_piece`) ; sous le minimum, la ligne de sa piece le dit, chiffres et article a
 //! l'appui (`MinimumDit`). Quand le bulletin ne permet pas de comparer, la page ne dit rien et un incident part
-//! chez l'editeur, sans rien de personnel (`noter_les_minimums_non_compares`). Une ligne prevue, une AEM, un certificat,
+//! chez l'editeur, sans rien de personnel (`noter_les_minimums_non_compares`), sauf ce que
+//! `engagement::minima::ManqueAuMinimum::va_a_l_editeur` ecarte. Une ligne prevue, une AEM, un certificat,
 //! une image ne se comparent pas.
 //!
 //! L'ANNEE DE CHOMAGE QUI VIENT, quand l'allocation s'estime (Léandre, 27/11/2026 ; `droit::annee_de_chomage`,
@@ -2851,7 +2852,7 @@ fn lire_le_dossier(
 /// `droit::catalogue::Rubrique::declaree_en`) au prix d'une unite qu'elles impriment, et les representations que les
 /// bulletins deposes du meme salarie chez le meme employeur comptent dans le mois de sa fin (aucune : une ligne de
 /// representation ne dit pas ses cachets). Une ligne sous le minimum se dit sur la ligne de la piece ; ce qui empeche de
-/// comparer ne se dit pas, et part chez l'editeur (`non_comparees`). Le bulletin lu sur une image n'est pas ici : ses
+/// comparer ne se dit pas, et part chez l'editeur (`non_comparees`) quand `ManqueAuMinimum::va_a_l_editeur` le veut. Le bulletin lu sur une image n'est pas ici : ses
 /// lignes ne se lisent pas.
 fn minimum_du_bulletin(
     inst: &Path,

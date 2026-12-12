@@ -6,7 +6,8 @@
 //! (`engagement::minima::minimum_d_une_piece`, le chemin des bulletins de la page des droits : sans compagnie, la grille
 //! qui lie au jour de la fin du contrat), le SMIC par-dessus le minimum d'une ligne horaire
 //! (`engagement::minima::smic_par_dessus`, comme l'aide d'une ligne). Une ligne qui ne se compare pas dit pourquoi, et
-//! part chez l'editeur comme une paie d'un bulletin depose (`droits_des_pieces::noter_les_minimums_non_compares`).
+//! part chez l'editeur comme une paie d'un bulletin depose (`droits_des_pieces::noter_les_minimums_non_compares`), sauf
+//! ce que `engagement::minima::ManqueAuMinimum::va_a_l_editeur` ecarte.
 //!
 //! Ce qui ne se lit pas se demande sur le contrat a qui il manque, et ne ferme rien d'autre : la convention, le metier,
 //! le debut et la fin (une case faite de parties, `ContratDit`), et le prix d'une sorte de travail que le contrat
