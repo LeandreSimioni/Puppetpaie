@@ -1728,3 +1728,15 @@ fn chaque_socle_livre_est_range() {
         }
     }
 }
+
+/// LE LECTEUR DES PIECES EN IMAGE QUE LA FENETRE SERT EST CELUI DU DEPOT (`routes::import::lecteur`) : chacun de ses
+/// fichiers a, sous `atelier/site/droits/`, l'empreinte que le logiciel attend ; la fenetre ne sert rien d'autre.
+#[test]
+fn le_lecteur_des_pieces_en_image_a_l_empreinte_du_depot() {
+    use routes::import::lecteur::{DOSSIER_DU_DEPOT, FICHIERS};
+    for f in FICHIERS {
+        let chemin = depot().join(DOSSIER_DU_DEPOT).join(f.nom);
+        let octets = std::fs::read(&chemin).unwrap_or_else(|e| panic!("{} : {}", chemin.display(), e));
+        assert_eq!(socle::fichiers::Empreinte::des_octets(&octets).texte(), f.empreinte, "{} n'a pas l'empreinte que le logiciel attend", f.nom);
+    }
+}

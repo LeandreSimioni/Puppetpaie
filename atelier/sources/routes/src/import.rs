@@ -134,9 +134,18 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let _: super::SansCharge = charge.lire()?;
             en_json(etat_importation(ctx)?)
         }
+        // Les mots lus sur les pieces scannees se rangent d'abord, l'import les lit ; s'il refuse, rien ne reste ecrit.
         Route::Importer => {
             let c: ChargeImporter = charge.lire()?;
-            en_json(CompteRenduDeLImport::de(crate::importation::ecrite::importer(ctx, c.compagnie.as_ref())?, &BTreeMap::new())?)
+            let ecrites = match &c.lu_sur_image {
+                Some(lus) => ranger_les_mots_lus(ctx, lus)?,
+                None => Vec::new(),
+            };
+            let lu = match crate::importation::ecrite::importer(ctx, c.compagnie.as_ref()) {
+                Ok(lu) => lu,
+                Err(e) => return Err(remettre(e, ecrites)),
+            };
+            en_json(CompteRenduDeLImport::de(lu, &BTreeMap::new())?)
         }
         // La nature des contrats repris qu'aucun bulletin ne dit.
         Route::ImportationNature => en_json(crate::importation::nature::dire(ctx, &charge.lire()?)?),
@@ -159,6 +168,28 @@ pub(crate) fn boite_d_import(ctx: &Contexte) -> R<PathBuf> {
         std::fs::create_dir_all(&boite).map_err(|e| socle::echec::du_disque(&boite, &e).reclasser(Classe::Disque))?;
     }
     Ok(boite)
+}
+
+/// LE LECTEUR DES PIECES EN IMAGE que la fenetre sert (`LECTEUR`, `importation::lecteur`).
+pub use crate::importation::lecteur;
+
+/// UNE PIECE DU DOSSIER D'IMPORT de la compagnie de racine `racine`, par son chemin dans le dossier (`chemin`, tel que le
+/// geste « Lire les pièces scannées » le nomme), et ce qu'elle est pour le navigateur : ses octets, que la page lit pour
+/// en reconnaitre les mots. `None` : ce n'est ni un PDF ni une image d'une page (`importation::lecture`). Un chemin qui
+/// sort du dossier, ou une piece qui n'y est plus, se refuse.
+pub fn piece_de_l_import(racine: &Path, chemin: &str) -> R<Option<(Vec<u8>, &'static str)>> {
+    let chemin = socle::fichiers::CheminRelatif::lire(chemin).map_err(|e| e.reclasser(Classe::Refuse))?;
+    let disque = chemin.dans(&racine.join(import::BOITE_AUX_LETTRES));
+    let mime = match crate::importation::lecture::image_d_une_page(&disque) {
+        Ok(Some(i)) => i.mime(),
+        Ok(None) => "application/pdf",
+        Err(_) => return Err(socle::echec::refus(format!("La pièce {} n'est plus dans le dossier d'import : relancez l'import.", chemin.texte()))),
+    };
+    let octets = socle::fichiers::octets(&disque).map_err(|e| socle::echec::du_disque(&disque, &e).reclasser(Classe::Disque))?;
+    if mime == "application/pdf" && !octets.starts_with(b"%PDF") {
+        return Ok(None);
+    }
+    Ok(Some((octets, mime)))
 }
 
 /// Un dossier de travail temporaire du systeme, propre a cet appel (a effacer avant de rendre).
@@ -918,6 +949,72 @@ fn geste_importer(libelle: crate::catalogue::Affiche, a_dire: &BTreeMap<droit::f
     .disant(vec![format!("Les pièces viennent de {} entreprises. Laquelle est la compagnie ?", combien)])
 }
 
+// LIRE LES PIECES SCANNEES (Léandre, 12/12/2026 : « si on détecte des images, on dit vous avez mis des PDF scannés dans
+// le fichier import […] Est-ce que vous désirez les lire ? Et si les gens disent oui, ça télécharge des petits
+// ingénieurs et ça les lit et ça les importe du mieux possible »).
+const LIRE_LES_SCANS: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Lire les pièces scannées");
+const LIRE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Lire");
+
+/// L'ADRESSE OU LA FENETRE SERT LE LECTEUR DES PIECES EN IMAGE (la reconnaissance du site, `atelier/site/droits/
+/// reconnaissance.js`, et ses fichiers sous `ocr/` a cote) : pris au depot a la version installee la premiere fois
+/// qu'on s'en sert, puis gardes sur le poste (`moteur::interface::lecture`). Le logiciel ne l'embarque pas.
+pub const LECTEUR: &str = "/lecture/reconnaissance.js";
+
+/// Ce qui se dit quand le lecteur ne se telecharge pas (`lecteur::fichier`, et la page qui le charge).
+pub const LECTEUR_INJOIGNABLE: &str = "Le lecteur des pièces scannées ne se télécharge pas : vérifiez la connexion à Internet, puis relancez la lecture.";
+
+/// L'adresse sous laquelle la fenetre sert chaque fichier du lecteur (`lecteur::FICHIERS`), par son nom.
+pub const DOSSIER_DU_LECTEUR: &str = "/lecture/";
+
+/// L'ADRESSE OU LA FENETRE SERT LES OCTETS D'UNE PIECE DU DOSSIER D'IMPORT DE LA COMPAGNIE OUVERTE, son chemin dans le
+/// dossier en parametre `f` : la page les lit pour en reconnaitre les mots.
+pub const PIECE_DE_L_IMPORT: &str = "/import/piece";
+
+/// LES PIECES SCANNEES QUE LA PAGE LIT AVANT DE FAIRE PARTIR LE GESTE (« Lire les pièces scannées ») : la page charge le lecteur
+/// (`lecteur`), lit chaque piece a l'adresse ou la fenetre la sert (`pieces`) en disant ou elle en est (`en_cours`, ses
+/// deux trous : les pieces lues, et toutes), puis fait partir le geste, les mots reconnus dans sa charge
+/// (`lu_sur_image`, chacun sous le nom de sa piece). La lecture est le confort de la main : c'est l'import qui lit les
+/// mots, et decide de ce qui se reprend.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct LectureDesImages {
+    lecteur: &'static str,
+    /// Ce que la page dit quand le lecteur ne se charge pas.
+    injoignable: &'static str,
+    en_cours: &'static str,
+    pieces: Vec<PieceALire>,
+}
+
+/// Une piece a lire : son chemin dans le dossier d'import (ce que la charge redit), et l'adresse de ses octets.
+#[derive(Debug, Clone, Serialize)]
+struct PieceALire {
+    fichier: String,
+    adresse: String,
+}
+
+/// LE GESTE QUI LIT LES PIECES SCANNEES DU DOSSIER D'IMPORT (un PDF scanne, une photo : `importation::lecture`), puis
+/// importe (`importer`, les mots dans sa charge) : quand le
+/// compte rendu `fichiers` en porte que l'import n'a pas lus (« sans texte »), hors d'une archive (la fenetre ne sert que
+/// les fichiers du dossier) et hors d'un doublon. Aucun sinon. Sa boite pose la question.
+fn geste_lire_les_scans(fichiers: &[import::reponse::FichierVu]) -> Option<GesteDeLImport> {
+    let pieces: Vec<PieceALire> = fichiers
+        .iter()
+        .filter(|f| f.sort == import::reponse::Sort::SansTexte && f.archive.is_none() && f.doublon_de.is_none())
+        .map(|f| PieceALire { fichier: f.chemin.texte().to_string(), adresse: format!("{}?f={}", PIECE_DE_L_IMPORT, socle::html::pourcent(f.chemin.texte(), "/")) })
+        .collect();
+    let question = match pieces.len() {
+        0 => return None,
+        1 => "Vous avez mis une pièce scannée dans le dossier d'import. Voulez-vous la lire ?".to_string(),
+        n => format!("Vous avez mis {} pièces scannées dans le dossier d'import. Voulez-vous les lire ?", n),
+    };
+    let lecture = LectureDesImages { lecteur: LECTEUR, injoignable: LECTEUR_INJOIGNABLE, en_cours: "Lecture des pièces scannées : {} sur {}", pieces };
+    Some(
+        geste_de_l_import(Route::Importer, LIRE_LES_SCANS)
+            .disant(vec![question, "La lecture se fait sur cet ordinateur : les pièces n'en sortent pas. La première fois, le lecteur se télécharge (5 Mo).".to_string()])
+            .parti_par(LIRE)
+            .lisant(lecture),
+    )
+}
+
 /// Une entreprise des pieces, telle que la liste la nomme : sa raison sociale si une piece l'imprime, et son Siret (son
 /// Siren, quand aucune piece n'imprime son Siret).
 fn nom_de_l_entreprise(siren: &droit::fiche::Siren, e: &declarations::identite::EmployeurLu) -> String {
@@ -952,6 +1049,55 @@ crate::declaration::charge! {
     pub(crate) struct ChargeImporter {
         #[serde(skip_serializing_if = "Option::is_none")]
         compagnie: Option<EntrepriseChoisie> = crate::declaration::dit("La compagnie", "l'entreprise des pièces qu'est la compagnie, parmi celles que le geste propose, quand elles en portent plusieurs"),
+        #[serde(skip_serializing)]
+        lu_sur_image: Option<Vec<import::lu_sur_image::PieceLueSurImage>> = crate::declaration::dit("Pièces scannées lues", "les mots reconnus (OCR) sur les pièces scannées du dossier d'import que le geste « Lire les pièces scannées » nomme (`lire`) : le fichier, tel que le geste le nomme, et page par page la taille de l'image en pixels et chaque mot avec sa boîte [x0, y0, x1, y1] en pixels (origine en haut à gauche) ; ils se rangent dans la compagnie sous l'empreinte de la pièce, puis l'import se fait ; absente : rien de neuf n'est lu"),
+    }
+}
+
+/// LES MOTS LUS QUE LA CHARGE D'`importer` PORTE, RANGES (`import::lu_sur_image::ranger`) avant l'import : chaque
+/// fichier se retrouve dans la boite d'import par le nom que le geste lui donne (`lire`), et ses mots se rangent sous son
+/// empreinte. Rend ce qu'il faut remettre si l'import refuse : chaque feuille ecrite, et ce qu'elle portait avant (rien :
+/// elle n'existait pas). Un fichier que la boite n'a pas, ou hors d'elle, refuse avant toute ecriture.
+fn ranger_les_mots_lus(ctx: &Contexte, lus: &[import::lu_sur_image::PieceLueSurImage]) -> R<Vec<(PathBuf, Option<Vec<u8>>)>> {
+    let boite = boite_d_import(ctx)?;
+    let mut a_ranger = Vec::new();
+    for p in lus {
+        let chemin = socle::fichiers::CheminRelatif::lire(&p.fichier).map_err(|e| e.reclasser(Classe::Refuse))?;
+        let disque = chemin.dans(&boite);
+        let octets = socle::fichiers::octets(&disque).map_err(|e| socle::echec::refus(format!("La pièce {} n'est plus dans le dossier d'import ({}) : relancez l'import.", p.fichier, e)))?;
+        a_ranger.push((socle::fichiers::Empreinte::des_octets(&octets).courte(), &p.pages));
+    }
+    let mut ecrites = Vec::new();
+    for (empreinte, pages) in a_ranger {
+        let avant = import::lu_sur_image::feuille(&ctx.racine, &empreinte)?;
+        let ancienne = match socle::fichiers::existe_lu(&avant)? {
+            true => Some(socle::fichiers::octets(&avant).map_err(|e| socle::echec::du_disque(&avant, &e).reclasser(Classe::Disque))?),
+            false => None,
+        };
+        match import::lu_sur_image::ranger(&ctx.racine, &empreinte, pages) {
+            Ok(f) => ecrites.push((f, ancienne)),
+            Err(e) => return Err(remettre(e, ecrites)),
+        }
+    }
+    Ok(ecrites)
+}
+
+/// Remet chaque feuille ecrite `ecrites` comme elle etait, apres le refus `e`, qu'il rend ; une feuille qui ne se remet
+/// pas s'ajoute a sa phrase.
+fn remettre(e: socle::echec::Echec, ecrites: Vec<(PathBuf, Option<Vec<u8>>)>) -> socle::echec::Echec {
+    let mut pannes = Vec::new();
+    for (f, avant) in ecrites {
+        let remise = match avant {
+            Some(o) => socle::ecriture::ecrire_octets_sur_le_disque(&f, &o),
+            None => socle::fichiers::effacer(&f),
+        };
+        if let Err(p) = remise {
+            pannes.push(p.phrase);
+        }
+    }
+    match pannes.is_empty() {
+        true => e,
+        false => e.reformuler(|p| format!("{} (et les mots lus ne se remettent pas : {})", p, pannes.join(" ; "))),
     }
 }
 
@@ -1039,10 +1185,11 @@ impl CompteRenduDeLImport {
     /// lui demande.
     fn de(mut lu: Importation, a_dire: &BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>) -> R<CompteRenduDeLImport> {
         let a_reprendre = !(lu.ecrit || lu.rien_a_faire);
-        let gestes = match a_reprendre {
+        let mut gestes = match a_reprendre {
             true => vec![geste_importer(REPRENDRE, a_dire).principal()],
             false => Vec::new(),
         };
+        gestes.extend(geste_lire_les_scans(&lu.tri.fichiers));
         let cloture = match (lu.ecrit, lu.rien_a_faire) {
             (true, _) => ClotureDuCompteRendu {
                 titre: Some("Repris"),

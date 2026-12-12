@@ -147,17 +147,17 @@
   .accueil-signaler { position:fixed; top:44px; right:24px; z-index:3; }
   /* UNE FICTIVE QUI SE TELECHARGE (`fictives-telecharger`, `compagnie-remettre-a-zero`) : l'animation du logo avance
      avec ce qui est recu, la barre dessous ; fini, le voile s'efface en fondu. */
-  .venue { position:fixed; inset:0; z-index:5; background:var(--fond); display:flex; flex-direction:column;
+  #telechargement { position:fixed; inset:0; z-index:5; background:var(--fond); display:flex; flex-direction:column;
            align-items:center; justify-content:center; padding:0 16px; }
-  .venue[hidden] { display:none; }
-  .venue .scene { width:min(800px,100%); margin:0 0 1.6rem; }
-  .venue .scene svg { display:block; width:100%; height:auto; }
-  .venue .barre { width:min(28rem,100%); height:4px; background:var(--bord); border-radius:2px; }
-  .venue .barre span { display:block; height:100%; width:0; background:var(--texte); border-radius:2px; }
-  .venue .barre.sans-total span { width:30%; animation:va 1.2s ease-in-out infinite alternate; }
+  #telechargement[hidden] { display:none; }
+  #telechargement .scene { width:min(800px,100%); margin:0 0 1.6rem; }
+  #telechargement .scene svg { display:block; width:100%; height:auto; }
+  #telechargement .barre { width:min(28rem,100%); height:4px; background:var(--bord); border-radius:2px; }
+  #telechargement .barre span { display:block; height:100%; width:0; background:var(--texte); border-radius:2px; }
+  #telechargement .barre.sans-total span { width:30%; animation:va 1.2s ease-in-out infinite alternate; }
   @keyframes va { from { margin-left:0; } to { margin-left:70%; } }
-  .venue.fondu { opacity:0; transition:opacity .8s ease; }
-  @media (prefers-reduced-motion:reduce) { .venue.fondu { transition:none; } }
+  #telechargement.fondu { opacity:0; transition:opacity .8s ease; }
+  @media (prefers-reduced-motion:reduce) { #telechargement.fondu { transition:none; } }
 </style>
 <!-- UN PROBLEME, UNE IDEE ? : la boite du poste, la meme que dans une compagnie (`js/filet.js`, `filet.css`). -->
 <button type="button" class="signaler accueil-signaler" id="signaler" data-place="Un problème, une idée ?" title="Écrire à l'éditeur">Un problème, une idée ?</button>
@@ -171,9 +171,9 @@
   <div class="sous">{{SOUS_TITRE}}</div>
   {{TUILES}}
   <div class="erreur" id="erreur"></div>
-  <div class="venue" id="venue" hidden>
-    <div class="scene" id="venue-scene" aria-hidden="true"></div>
-    <div class="barre" id="venue-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+  <div id="telechargement" hidden>
+    <div class="scene" id="telechargement-scene" aria-hidden="true"></div>
+    <div class="barre" id="telechargement-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span></span></div>
   </div>
   <!-- OU EST LE LOGICIEL : l'ecran que rend la route de cette place (sa fiche, `routeQuiRend`), pose par le dessinateur
        du logiciel (`dessinerLEcranRendu`), ses gestes et leurs boites compris. -->
@@ -190,9 +190,9 @@
   // vitesse, une fois, une demi-seconde apres le debut, et reste sur sa derniere image (le titre) jusqu'a la fin ; seule
   // la barre dessous dit l'avancement (Leandre, 05/12/2026 : « c'est une vraie animation, pas un truc saccade ») ; sans
   // total connu, la barre va et vient.
-  const venue = document.getElementById("venue");
-  const scene = document.getElementById("venue-scene");
-  const barre = document.getElementById("venue-barre");
+  const telechargement = document.getElementById("telechargement");
+  const scene = document.getElementById("telechargement-scene");
+  const barre = document.getElementById("telechargement-barre");
   const ATTENTE_DE_L_ANIMATION = 500; // ms
   let animation = null;
   let animationLancee = false;
@@ -225,14 +225,14 @@
   }
   // La route `route` relue jusqu'a `fini`, sous le voile ; rend sa derniere reponse. Finie, le voile s'efface en fondu.
   async function suivre(route, charge) {
-    venue.classList.remove("fondu");
-    venue.hidden = false;
+    telechargement.classList.remove("fondu");
+    telechargement.hidden = false;
     poserLaScene();
     let r;
     for (;;) {
       r = await appel(route, charge);
       if (!r.ok) {
-        venue.hidden = true;
+        telechargement.hidden = true;
         return r;
       }
       avancer(r.resultat);
@@ -242,16 +242,16 @@
     const sans = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     await new Promise((ok) => {
       if (sans) return ok();
-      venue.addEventListener("transitionend", ok, { once: true });
-      venue.classList.add("fondu");
+      telechargement.addEventListener("transitionend", ok, { once: true });
+      telechargement.classList.add("fondu");
     });
-    venue.hidden = true;
+    telechargement.hidden = true;
     return r;
   }
   for (const t of document.querySelectorAll(".tuile[data-id]")) {
     // La reponse se lit : une compagnie qui ne s'ouvre pas le dit, au lieu de ne rien faire.
     t.addEventListener("click", async () => {
-      if (!venue.hidden) return;
+      if (!telechargement.hidden) return;
       if (t.hasAttribute("data-telecharger")) {
         const v = await suivre("fictives-telecharger", { compagnie: t.dataset.id });
         if (!v.ok) {

@@ -582,7 +582,11 @@ un conteneur neuf : `rustup target add wasm32-wasip1` ; le C de `ring` passe par
 « Tests » le fait aussi (son passage `navigateur`). **Et les articles cités**, en trois secondes, sans rien compiler :
 `PUPPETPAIE_CODE=logiciel/donnees atelier/sources/atelier/bin/linux/moteur-atelier releve-conventions comparer
 conventions conventions` (un lien cassé la fait échouer ; le flux « Articles cités » la
-refait après chaque fusion sur `main`). **Toute compilation et tout test de l'orchestrateur se lancent en arrière-plan**, sans exception
+refait après chaque fusion sur `main`). **Et chaque route se clique**, en quinze secondes, avec le binaire de l'atelier
+refait : `PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/cliquable.js <dossier neuf>` parcourt la vraie
+fenêtre comme une personne (l'accueil, le « + », chaque place d'une fictive) ; tout ce qui s'y voit doit recevoir le clic,
+et chaque route qui a une place doit s'y trouver (le 11/12/2026, un voile couvrait les choix du « + ») ; le flux « Tests »
+le refait (son passage `fenetre`). **Toute compilation et tout test de l'orchestrateur se lancent en arrière-plan**, sans exception
 (Léandre : « en tant qu'orchestrateur, il faut que tu sois disponible ») : il attend leur fin en parlant avec Léandre.
 
 - **On compile peu** (Léandre : « on code et après on compile », pas « tout le temps parce qu'on peut ») : l'exécutant,

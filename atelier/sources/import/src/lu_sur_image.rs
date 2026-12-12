@@ -1,0 +1,83 @@
+//! LES MOTS LUS SUR L'IMAGE D'UNE PIECE : une piece scannee (un PDF sans texte, une photo) se lit hors du moteur, dans
+//! le navigateur ou la fenetre (la reconnaissance, `atelier/site/droits/reconnaissance.js`), et ce qui revient au moteur,
+//! ce sont ses mots, page par page, chacun avec sa boite. C'est le moteur qui les lit, par le lecteur des bulletins
+//! (`bulletin_lu::lire_sur_image`) ou des AEM (`aem_lu::lire_sur_image`). La page des droits, la relecture des contrats
+//! et l'import les recoivent dans leur charge (`lu_sur_image`).
+//!
+//! L'IMPORT LES RANGE (Léandre, 06/12/2026 : « ce qui revient, ce sont les mots lus, gardés à côté de la pièce ») : la
+//! piece reste telle quelle dans `import/` (on ne reecrit jamais une piece), et ses mots se rangent dans la compagnie,
+//! sous l'empreinte de la piece (`historique/lu-sur-image/<empreinte courte>.json`) : rien de personnel dans le nom, et
+//! une piece renommee ou deplacee garde ses mots. Une version plus recente du logiciel relit ces mots sans relire
+//! l'image.
+
+use socle::echec::R;
+use socle::fichiers::{CheminRelatif, EmpreinteCourte, NomDeFichier};
+use std::path::{Path, PathBuf};
+
+/// UNE PIECE EN IMAGE, LUE HORS DU MOTEUR : le fichier, tel que la route l'a nomme, et les mots reconnus sur chacune de
+/// ses pages, dans l'ordre des pages.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PieceLueSurImage {
+    pub fichier: String,
+    pub pages: Vec<PageLueSurImage>,
+}
+
+/// Une page d'une piece en image : la taille de l'image en pixels, et les mots reconnus.
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PageLueSurImage {
+    pub largeur: u32,
+    pub hauteur: u32,
+    pub mots: Vec<MotLuSurImage>,
+}
+
+impl PageLueSurImage {
+    /// Les mots de la page, tels que les lecteurs les prennent.
+    pub fn mots(&self) -> Vec<crate::bulletin_lu::MotSurImage<'_>> {
+        self.mots.iter().map(|m| crate::bulletin_lu::MotSurImage { texte: &m.texte, boite: m.boite }).collect()
+    }
+}
+
+/// Un mot reconnu sur une image : son texte, et sa boite en pixels (x0, y0, x1, y1 ; origine en haut a gauche).
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MotLuSurImage {
+    pub texte: String,
+    pub boite: [u32; 4],
+}
+
+/// LA FEUILLE DES MOTS RANGES D'UNE PIECE : ses pages lues, dans l'ordre.
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+struct MotsRanges {
+    pages: Vec<PageLueSurImage>,
+}
+
+/// Le dossier des mots ranges, dans `crate::mois::HISTORIQUE`.
+const LU_SUR_IMAGE: NomDeFichier = NomDeFichier::du_moteur("lu-sur-image");
+
+/// La feuille des mots de la piece d'empreinte `empreinte`, sous la compagnie `racine`.
+pub fn feuille(racine: &Path, empreinte: &EmpreinteCourte) -> R<PathBuf> {
+    let nom = NomDeFichier::lire(&format!("{}.json", empreinte))?;
+    Ok(CheminRelatif::from(crate::mois::HISTORIQUE).joint(&LU_SUR_IMAGE).joint(&nom).dans(racine))
+}
+
+/// LES MOTS RANGES DE LA PIECE D'EMPREINTE `empreinte` ; aucun : elle n'a pas ete lue. Une feuille qui ne se lit pas
+/// refuse, et dit laquelle.
+pub fn ranges(racine: &Path, empreinte: &EmpreinteCourte) -> R<Option<Vec<PageLueSurImage>>> {
+    let f = feuille(racine, empreinte)?;
+    if !socle::fichiers::existe_lu(&f)? {
+        return Ok(None);
+    }
+    let m: MotsRanges = socle::forme::lire_fichier(&f, "Les mots lus sur une pièce scannée de l'import")?;
+    Ok(Some(m.pages))
+}
+
+/// RANGE LES MOTS `pages` DE LA PIECE D'EMPREINTE `empreinte` : ceux d'une lecture plus recente remplacent les
+/// precedents. Rend la feuille ecrite.
+pub fn ranger(racine: &Path, empreinte: &EmpreinteCourte, pages: &[PageLueSurImage]) -> R<PathBuf> {
+    let f = feuille(racine, empreinte)?;
+    socle::ecriture::ecrire_json(&f, &MotsRanges { pages: pages.to_vec() }, 0)?;
+    Ok(f)
+}

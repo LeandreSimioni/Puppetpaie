@@ -49,7 +49,8 @@ use socle::grandeurs::{Cachets, Montant, MontantUnitaire, Unites};
 use socle::mois::Mois;
 use socle::texte::{euros, euros_du_taux};
 
-use super::droits_des_pieces::{est_une_image, noter_les_minimums_non_compares, MinimumDit, MinimumNonCompare, PieceLueSurImage, PiecesComparees};
+use crate::importation::lecture::est_une_image;
+use super::droits_des_pieces::{noter_les_minimums_non_compares, MinimumDit, MinimumNonCompare, PieceLueSurImage, PiecesComparees};
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Partie, Refus, Route, FORME};
 use crate::convention_du_metier::{aide_d_un_contrat, ConventionDuMetier};
 use crate::declaration::{charge, dit as legende};
@@ -571,7 +572,7 @@ fn lire_le_fichier(nom: &str, chemin: &Path, lecteur: &LecteurDeContrats, lues: 
     // Une image, ou un PDF sans texte, de `pages` page(s) : ses mots reconnus, ou ce qui dit qu'ils manquent.
     let sur_l_image = |pages: usize| -> R<Result<ContratImprime, ContratRelu>> {
         let Some(lues) = lues else { return Ok(Err(non_lu(A_RECONNAITRE, Some(pages)))) };
-        let pages: Vec<Vec<MotSurImage<'_>>> = lues.pages.iter().map(|p| p.mots.iter().map(|m| MotSurImage { texte: &m.texte, boite: m.boite }).collect()).collect();
+        let pages: Vec<Vec<MotSurImage<'_>>> = lues.pages.iter().map(|p| p.mots()).collect();
         match lecteur.lire_sur_image(&pages)? {
             Some(lu) => Ok(Ok(lu)),
             None => Ok(Err(non_lu("Le texte de ce contrat ne se reconnaît pas sur son image : déposez-en une photo plus nette, ou le PDF.", None))),
