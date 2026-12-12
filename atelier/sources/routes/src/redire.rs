@@ -130,7 +130,7 @@ pub(crate) fn libelle_dit(nom: NomDeFiche, case: droit::fiche::CaseDeFiche) -> R
 }
 
 /// La phrase qui ouvre une phrase : sa premiere lettre en capitale.
-pub(crate) fn capitale(t: &str) -> String {
+fn capitale(t: &str) -> String {
     let mut c = t.chars();
     c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
 }
