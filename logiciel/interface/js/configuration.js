@@ -854,7 +854,7 @@ function poserLesRubriques(cible, r) {
       <h2>${echapper(t.titre)}</h2>
       <p class="note">${echapper(t.phrase)}</p>
       <label class="case">${echapper(t.pour)}
-        <select id="rubriques-pour">${t.choix.map((c, i) => `<option value="${i}"${c.metier === p.metier ? " selected" : ""}>${echapper(c.libelle)}</option>`).join("")}</select>
+        ${listeQuiSeCherche(`id="rubriques-pour"`, t.choix.map((c, i) => `<option value="${i}"${c.metier === p.metier ? " selected" : ""}>${echapper(c.libelle)}</option>`).join(""))}
       </label>
       <div id="rubriques-citees"></div>
     </div>`;
