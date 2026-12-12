@@ -788,7 +788,10 @@ impl Echeance {
             a_saisir: self.a_saisir.clone(),
             echeance_depot: self.echeance_depot.clone(),
             obligation: self.obligation.clone(),
-            objet: self.objet.clone(),
+            fin: match &self.objet {
+                Some(Objet::Fin(f)) => Some(f.clone()),
+                Some(Objet::Arret(_)) | None => None,
+            },
             // Le geste qui fait l'echeance est le principal de sa boite.
             action: self.action()?.map(crate::etapes::Action::principale),
             gestes: self.gestes()?,
@@ -860,11 +863,13 @@ pub(crate) struct EcheanceDite {
     pub(crate) a_saisir: Vec<String>,
     /// Une DSN : son echeance de depot, telle que `declarations::echeance_dsn` l'ecrit.
     pub(crate) echeance_depot: Option<declarations::echeance_dsn::EcheanceDite>,
-    /// Une obligation due, telle que sa ligne la montre (`obligations::ecrite_en_ligne_opt`).
-    #[serde(serialize_with = "crate::obligations::ecrite_en_ligne_opt")]
+    /// L'obligation due, que le tableau de l'administrateur lit (`gestes::administrateur`) ; la reponse n'en porte que
+    /// ce que disent sa question, son detail et son echeance.
+    #[serde(skip)]
     pub(crate) obligation: Option<crate::obligations::Obligation>,
-    /// Ce sur quoi elle porte (la fin de contrat de `imprevus`, l'arret resume).
-    pub(crate) objet: Option<Objet>,
+    /// La fin de contrat qu'elle fait saisir (`fins-de-contrat`) : son geste mene a la premiere case qui manque
+    /// (`a_saisir`). Ce que dit une obligation due est dans sa question, son detail et son echeance.
+    pub(crate) fin: Option<Box<FinLue>>,
     /// Le geste qui la fait (`etapes::action` : une route du catalogue et son bouton).
     pub(crate) action: Option<crate::etapes::Action>,
     /// Les gestes que sa boite fait (`Echeance::gestes`).

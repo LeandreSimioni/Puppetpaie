@@ -677,11 +677,6 @@ pub(crate) fn ecrite_en_ligne<S: serde::Serializer>(o: &Obligation, s: S) -> Res
     o.en_ligne().serialize(s)
 }
 
-/// Une obligation, quand il y en a une, ecrite telle que sa ligne la montre (`LigneDObligation`).
-pub(crate) fn ecrite_en_ligne_opt<S: serde::Serializer>(o: &Option<Obligation>, s: S) -> Result<S::Ok, S::Error> {
-    o.as_ref().map(Obligation::en_ligne).serialize(s)
-}
-
 impl Obligation {
     /// Elle, telle que sa ligne la montre.
     fn en_ligne(&self) -> LigneDObligation<'_> {

@@ -28,7 +28,7 @@ const VUES_DU_GESTE = {
 
 /** Le geste d'un groupe ou d'un carré : la boîte de la route que le moteur nomme (`route`, avec sa `charge` ; `puis` :
  *  l'acte qui suit), ou de la vue qu'il nomme quand la route en a deux (`vue`). Un dossier à ouvrir porte son `chemin`.
- *  `sur` : le rappel dont vient le geste (la fin de contrat à compléter : son `objet`). */
+ *  `sur` : le rappel dont vient le geste (la fin de contrat à compléter : sa `fin`). */
 function ouvrirGeste(action, mois, sur) {
   if (!action) return;
   if (action.chemin) return ouvrirEtDire(action.chemin, action.phrase, true);
@@ -45,9 +45,9 @@ function ouvrirGeste(action, mois, sur) {
     case "piece-partie": return api(action.route, c).then((r) => ouvrirEtDire(r.chemin), (e) => dire(e, "erreur"));
     case "contrat-recu": return noterRecu(m, c);
     case "avenant-apercu": return boiteAvenant(m, c.salarie, c.debut, c.numero);
-    // La carte du contrat, sur la première case qui manque (`objet.a_saisir`) ; elle s'écrit par `puis`.
+    // La carte du contrat, sur la première case qui manque (`fin.a_saisir`) ; elle s'écrit par `puis`.
     case "saisie": {
-      const f = sur.objet;
+      const f = sur.fin;
       return f.a_saisir.length ? allerALaCase({ ...f, mois: f.mois || m }, f.a_saisir[0].champ) : null;
     }
     case "etat-du-mois": return null;   // le mois, déjà ouvert
