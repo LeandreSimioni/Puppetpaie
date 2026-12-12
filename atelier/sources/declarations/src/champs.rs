@@ -985,6 +985,11 @@ pub fn manquants<F: FicheSaisie>(donnees: &F) -> R<Vec<Manquant>> {
         let Some(cases) = c.champs.as_deref() else { continue };
         for s in cases {
             let Some(sert) = ce_qu_elle_sert(s.exige_par.as_ref(), None, None) else { continue };
+            if let Some(si) = s.si.as_ref() {
+                if !si.remplie_par(&|k| donnees.ecrite_au_chemin(c.cle, &[k.nom()])) {
+                    continue;
+                }
+            }
             let chemin: Vec<&str> = s.cle.noms().map(NomDeCase::nom).collect();
             if dit(&donnees.ecrite_au_chemin(c.cle, &chemin)) {
                 continue;
