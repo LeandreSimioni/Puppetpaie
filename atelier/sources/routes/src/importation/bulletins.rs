@@ -542,7 +542,34 @@ fn page_sur_image(dit: CeQueDitLaPage) -> Result<BulletinLu, (Sort, String)> {
     if let Some(a) = b.avertissements.iter().find(|a| matches!(a, bulletin_lu::Avertissement::Incoherence(_))) {
         return refus(Sort::Incoherent, &a.texte());
     }
-    b.numero_objet = None;
+    // LES LIGNES : seulement quand chacune se recoupe (sa quantite fois son taux, leur somme le brut) : cachets et
+    // heures sont alors surs (`ce_qu_une_image_dit`).
+    if let Some(r) = [v.cachets.absente(), v.heures.absente()].into_iter().flatten().next() {
+        return refus(Sort::Incomplet, r);
+    }
+    if v.cachets.sure().is_none() || v.heures.sure().is_none() {
+        return refus(Sort::Incomplet, "ses lignes ne se recoupent pas");
+    }
+    // LES NETS ET LES COTISATIONS : seulement quand la chaine entiere se recoupe (le brut moins les cotisations
+    // salariales fait le net avant impot, moins l'impot le net a payer : `bulletin_lu::controler`) ; sinon aucun.
+    let chaine = b.net_avant_impot.is_some() && b.total_salarie.is_some() && b.net_a_payer.is_some() && b.pas.as_ref().is_some_and(|p| p.montant.is_some());
+    if !chaine {
+        b.cotisations.clear();
+        (b.total_salarie, b.net_avant_impot, b.net_a_payer, b.pas) = (None, None, None, None);
+    }
+    // CE QUE RIEN NE RECOUPE sur une image ne se reprend pas (regle 1) : une lettre mal reconnue y serait une valeur
+    // fausse. Le NIR et le Siret se lisent avec leur cle (`lecture::bulletin_sur_image`).
+    (b.numero, b.numero_objet, b.spectacle, b.analytique, b.contrat) = (None, None, None, None, None);
+    (b.duree_du_travail, b.abattement) = (None, None);
+    (b.total_employeur, b.net_social, b.net_imposable, b.cout_employeur) = (None, None, None, None);
+    (b.regle_le, b.mode_reglement) = (None, None);
+    b.cumuls.clear();
+    let e = &mut b.entreprise;
+    e.adresse.clear();
+    (e.naf, e.urssaf, e.convention, e.licence) = (None, None, None, None);
+    let s = &mut b.salarie;
+    s.adresse.clear();
+    (s.code, s.emploi, s.statut, s.conges_spectacles) = (None, None, None, None);
     Ok(b)
 }
 
@@ -1309,7 +1336,12 @@ fn trier_et_lire(
             },
         );
         if let Some((autre, page, brut, net)) = prises.get(&ident) {
-            let (sort, raison) = if *brut == l.b.brut && *net == l.b.net_a_payer {
+            // Un net que l'une des deux ne garde pas (une image dont la chaine des nets ne se recoupe pas) ne les departage pas.
+            let meme_net = match (net, &l.b.net_a_payer) {
+                (Some(a), Some(b)) => a == b,
+                (None, _) | (_, None) => true,
+            };
+            let (sort, raison) = if *brut == l.b.brut && meme_net {
                 (Sort::DejaRepris, format!("le même bulletin est déjà lu : {} page {}", autre, page))
             } else {
                 (Sort::Incoherent, format!("un autre bulletin ({} page {}) donne d'autres montants pour la même paie : aucun des deux ne l'emporte", autre, page))
