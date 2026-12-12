@@ -3399,9 +3399,9 @@ impl FormeDeCase for NumeroCongesSpectacles {
 
 texte_borne! {
     /// LE CODE DE DISTRIBUTION A L'ETRANGER d'un salarie qui habite hors du systeme postal francais (S21.G00.30.012,
-    /// X [1,50] : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 260-263) : « obligatoire pour une adresse
+    /// X [1,50] : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 262-265) : « obligatoire pour une adresse
     /// ne relevant pas du système postal français (code pays renseigné) et interdit pour une adresse relevant du système
-    /// postal français » (`chapitre-4-controles.txt`, l. 722-724).
+    /// postal français » (`chapitre-4-controles.txt`, l. 723-725).
     pub struct CodeDeDistributionALEtranger : AuPlus 50 "caractères" par caracteres, sorte Texte,
         "« {texte} » a {n} caractères : un code de distribution à l'étranger en a {max} au plus, ce que la DSN écrit \
 (S21.G00.30.012). Corrigez-le";
@@ -3452,7 +3452,7 @@ impl FormeDeCase for ResidenceALEtranger {
 /// LA RESIDENCE D'UN SALARIE, telle que sa fiche la dit (`ChampsSalarie::residence`) : dans le systeme postal francais,
 /// par son code postal ; ou hors de lui, par son pays (`ResidenceALEtranger`). La DSN ecrit l'une ou l'autre, jamais les
 /// deux (« Si le code postal est présent alors le code pays et le code de distribution à l'étranger sont absents et
-/// réciproquement », CCH-12 de S21.G00.30.009 : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 214-218).
+/// réciproquement », CCH-12 de S21.G00.30.009 : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 218-219).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Residence<'a> {
     EnFrance { code_postal: &'a str },
@@ -4106,7 +4106,7 @@ impl ChampsSalarie {
     }
 
     /// LA VILLE D'UN DOCUMENT QUI IMPRIME L'ADRESSE DU SALARIE, apres sa voie : le code (postal en France, de distribution
-    /// a l'etranger, vide s'il n'est pas dit) et la localite `commune` (celle que le document choisit, lisible ou
+    /// a l'etranger, que la DSN exige aussi : `chapitre-4-controles.txt`, l. 723-725) et la localite `commune` (celle que le document choisit, lisible ou
     /// declaree), suivie du pays a l'etranger. En France la commune s'exige ; a l'etranger elle est facultative, comme
     /// en DSN (`atelier/reference/norme-dsn/texte/chapitre-4-controles.txt`, l. 750-758).
     pub fn ville_de_residence(&self, commune: Option<&str>) -> R<(String, String)> {
@@ -4114,9 +4114,9 @@ impl ChampsSalarie {
         match self.residence()? {
             Residence::EnFrance { code_postal } => Ok((code_postal.to_string(), commune.ok_or_else(|| socle::fichiers::manque("commune"))?.to_string())),
             Residence::ALEtranger(r) => {
-                let code = r.code_distribution.as_ref().map(ToString::to_string);
+                let code = r.code_distribution.as_ref().ok_or_else(|| socle::fichiers::manque("residence_a_l_etranger.code_distribution"))?;
                 let ville = [commune.map(str::to_string), Some(r.pays.nom()?)].into_iter().flatten().collect::<Vec<_>>().join(", ");
-                Ok((code.into_iter().collect(), ville))
+                Ok((code.to_string(), ville))
             }
         }
     }

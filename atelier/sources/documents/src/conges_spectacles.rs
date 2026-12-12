@@ -590,8 +590,9 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
             (format!("{} {}", code_postal, lisible(&s.commune_affichage, commune_defaut)), "France".to_string())
         }
         droit::fiche::Residence::ALEtranger(r) => {
-            let localite = s.commune_affichage.clone().or(s.commune.clone());
-            let ligne = [r.code_distribution.as_ref().map(ToString::to_string), localite].into_iter().flatten().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ");
+            let code = r.code_distribution.as_ref().ok_or_else(|| socle::fichiers::manque("residence_a_l_etranger.code_distribution"))?;
+            let localite = s.commune_affichage.as_deref().filter(|t| !t.trim().is_empty()).or(s.commune.as_deref().filter(|t| !t.trim().is_empty()));
+            let ligne = [Some(code.to_string()), localite.map(str::to_string)].into_iter().flatten().collect::<Vec<_>>().join(" ");
             (ligne, r.pays.nom()?)
         }
     };

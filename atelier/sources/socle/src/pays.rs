@@ -95,7 +95,7 @@ impl<'de> Deserialize<'de> for CodePays {
 /// LE PAYS OU RESIDE QUI HABITE HORS DU SYSTEME POSTAL FRANCAIS, que la DSN declare en S21.G00.30.011 : « Nom du pays
 /// (territoire d'un état) de résidence du salarié », « Le code pays ne doit pas être renseigné pour les adresses relevant
 /// du système postal français » (la France, ses DROM-COM et Monaco), « X [2,2] Table PAY - Code pays hors système postal
-/// français » (cahier technique DSN 2026.1, p. 173 : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 244-265 ;
+/// français » (cahier technique DSN 2026.1, p. 173 : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 240-265 ;
 /// `chapitre-4-controles.txt`, l. 699-721). La table PAY est la table « Pays » de la DSN sans ces treize territoires
 /// (`PaysDsn::ne_a_l_etranger`, `pays-dsn-base.json`) : un code qui n'y est pas ne se lit pas. Une adresse du systeme
 /// postal francais a un code postal ; ce pays n'existe que pour une adresse qui n'en a pas.
