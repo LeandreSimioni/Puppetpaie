@@ -830,7 +830,8 @@ pub(crate) struct ApercuSignature {
     pub(crate) contrats: Vec<ContratASigner>,
     boite_liee: bool,
     /// La demande du mot de passe avant d'envoyer a la signature ce qui est coche.
-    demande: compagnie::demande::DemandeDuMotDePasse,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    demande: Option<compagnie::demande::DemandeDuMotDePasse>,
     avertissements: Vec<String>,
     /// L'encart de la signature d'un clic, quand une boite courriel est liee ; sans signature de l'employeur posee,
     /// celui qui dit pourquoi rien ne part se faire signer (`encart_sans_signature`).
@@ -1966,7 +1967,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         }
     });
     let phrases: Vec<String> = phrases.into_iter().chain(signature.iter().filter(|_| !signee).map(Encart::en_ligne)).collect();
-    let demande = ChargeSignature::des_contrats(mois, Vec::new()).demande(ctx)?;
+    let demande = crate::coffre::rendue(&ctx.racine, ChargeSignature::des_contrats(mois, Vec::new()).demande(ctx)?)?;
     // COCHE A L'OUVERTURE : ce qui est a envoyer, de ceux des salaries choisis s'il en est.
     for c in contrats.iter_mut() {
         c.coche = c.a_envoyer && c.se_coche && seulement.is_none_or(|l| l.contains(&c.salarie));
@@ -2011,7 +2012,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         gestes.push(GesteDuBas::Contrats(
             GesteDesContrats::avec_cases(Route::DemanderSignature, charge_des_contrats, ENVOYER_A_LA_SIGNATURE, cases_des_contrats(true), coches, crate::SansCharge {})
                 .principal()
-                .exigeant(Some(demande.clone())),
+                .exigeant(demande.clone()),
         ));
     }
     Ok(ApercuSignature {
@@ -2111,10 +2112,10 @@ pub(crate) fn avenant_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
         let parties = PARTIES_D_UN_AVENANT.iter().map(|p| crate::fiches::PartieDeLaFiche::de(p, None)).collect();
         let cases = vec![crate::fiches::CaseDeLaFiche::de_rangees(crate::declaration::cle!(ChargeSignature, avenants), L_AVENANT, ValeurDeCase::de(&[&avenant]), parties)];
         let envoyer = ChargeSignature::des_avenants(brut.mois, vec![avenant]);
-        let demande = envoyer.demande(ctx)?;
+        let demande = crate::coffre::rendue(&ctx.racine, envoyer.demande(ctx)?)?;
         let principal = GesteDeLAvenant::avec_cases(Route::DemanderSignature, envoyer, ENVOYER_L_AVENANT, vec![crate::declaration::cle!(ChargeSignature, avenants)], crate::SansCharge {}, crate::SansCharge {})
             .principal()
-            .exigeant(Some(demande));
+            .exigeant(demande);
         (vec![principal], cases)
     };
     let mut apercu = brut.dit(gestes, cases);

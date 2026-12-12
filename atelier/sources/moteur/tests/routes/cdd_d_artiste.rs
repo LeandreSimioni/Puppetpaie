@@ -55,9 +55,7 @@ fn de_la_validation_a_l_attestation() {
     reussi(&route(&c, "contrats-imprimer", contrat, "2026-02-25"));
     assert!(c.join("sorties/2026-03/envoi/Contrat_FULLER_FU2.26.01_Mars2026.pdf").exists(), "le contrat CDD de FULLER");
 
-    let ap = route(&c, "apercu", json!({"mois": "2026-05"}), "2026-05-20");
-    let paies = reussi(&ap)["paies"].as_array().unwrap().clone();
-    let fuller = paies.iter().find(|p| p.to_string().contains("FULLER")).expect("la paie de mai de FULLER");
+    let fuller = &crate::outils::carte_ouverte(&c, "2026-05", "FULLER", "2026-05-20");
     assert!(!fuller["remuneration"].as_array().unwrap().iter().any(|l| l["rubrique"] == "indemnite_compensatrice_conges"), "une indemnite compensatrice : {}", fuller);
     let precarite = |p: &serde_json::Value| p["remuneration"].as_array().unwrap().iter().find(|l| l["rubrique"] == "indemnite_precarite").map(|l| l["montant"].clone());
     let avant = precarite(fuller).expect("l'indemnite de fin de contrat");
@@ -65,16 +63,14 @@ fn de_la_validation_a_l_attestation() {
     for mois in ["2026-03", "2026-04"] {
         reussi(&route(&c, "apercu", json!({"mois": mois}), "2026-05-20"));
     }
-    let ap = route(&c, "apercu", json!({"mois": "2026-05"}), "2026-05-20");
-    let fuller = reussi(&ap)["paies"].as_array().unwrap().iter().find(|p| p.to_string().contains("FULLER")).cloned().expect("FULLER");
+    let fuller = crate::outils::carte_ouverte(&c, "2026-05", "FULLER", "2026-05-20");
     assert_eq!(precarite(&fuller), Some(avant), "la precarite de mai ne change pas quand mars et avril sont lus");
 
     // Un CDI le lundi qui suit le terme (un vendredi) : la relation se poursuit, l'indemnite de fin de contrat tombe.
     let cdi = json!({"salarie": "FULLER", "nature": "cdi", "debut": "2026-06-01", "salaire_mensuel": 2500,
         "quotite_contrat": nombre("151.67"), "metier": "ART040"});
     reussi(&valider(&c, "2026-06", None, &cdi, "2026-05-20"));
-    let ap = route(&c, "apercu", json!({"mois": "2026-05"}), "2026-05-20");
-    let fuller = reussi(&ap)["paies"].as_array().unwrap().iter().find(|p| p.to_string().contains("FULLER")).cloned().expect("FULLER");
+    let fuller = crate::outils::carte_ouverte(&c, "2026-05", "FULLER", "2026-05-20");
     assert!(precarite(&fuller).is_none(), "L1243-8 : un CDI suit le CDD : {}", fuller);
 
     // La DSN de mai porte la fin ; l'horloge range l'attestation que France Travail en edite, signee.
@@ -99,8 +95,7 @@ fn de_la_validation_a_l_attestation() {
     let demission = json!({"fin": "2026-06-02", "motif_rupture": "059", "date_paiement": "2026-06-30"});
     let svoboda = json!({"salarie": "SVOBODA", "debut": "2026-01-05", "rang": 0});
     reussi(&crate::outils::modifier(&c, "2026-06", &svoboda, &demission, true, None, "2026-06-20"));
-    let ap = route(&c, "apercu", json!({"mois": "2026-06"}), "2026-06-20");
-    let svoboda = reussi(&ap)["paies"].as_array().unwrap().iter().find(|p| p.to_string().contains("SVOBODA")).cloned().expect("SVOBODA");
+    let svoboda = crate::outils::carte_ouverte(&c, "2026-06", "SVOBODA", "2026-06-20");
     let iccp = svoboda["remuneration"].as_array().unwrap().iter().find(|l| l["rubrique"] == "indemnite_compensatrice_conges").cloned().expect("l'indemnite compensatrice");
     let taux: socle::grandeurs::MontantUnitaire = crate::outils::grandeur(iccp["taux"].to_string().trim_matches('"'));
     assert!(socle::grandeurs::Jours::fixes(24) * taux <= socle::grandeurs::Montant::euros(3400), "un jour de conge paye plus qu'un jour de travail : {}", iccp);

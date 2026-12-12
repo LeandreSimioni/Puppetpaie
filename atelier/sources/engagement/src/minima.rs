@@ -350,13 +350,9 @@ impl<'a> Cx<'a> {
         // Une annexe dont le tarif ne se lit pas ne fait pas oublier les autres : ce qui s'y lit se garde ; le refus ne
         // se rend que si aucune ne dit rien. Les montants se lisent dans la grille qui lie la compagnie (`grille`).
         let mut illisible = None;
-        // Une ligne payee a l'heure se compare aussi a chaque rubrique a l'heure que l'annexe regle au metier (ticket #848,
-        // `minimum_d_une_piece`).
         let catalogue = self.ctx.lu.catalogues()?.au(&self.ctx.lue_au)?;
-        let a_l_heure = |regle: &RegleDeRubrique| catalogue.iter().any(|r| r.regle() == *regle && r.unite == Unite::Heure);
-        let ligne_a_l_heure = a_l_heure(code);
         for a in releve.annexes_de(self.annexe.as_ref()) {
-            for r in a.rubriques.iter().filter(|r| r.rubrique == *code || (ligne_a_l_heure && a_l_heure(&r.rubrique))) {
+            for r in a.rubriques_d_une_ligne(code, &catalogue) {
                 // Un minimum dont le palier compte les heures d'un contrat qui ne les dit pas : aucun taux ne se choisit, et
                 // le plus bas ne se sait pas, ni dans cette annexe ni entre elles ; la ligne dit quoi remplir.
                 if let Some(m) = r.palier_qui_ne_se_compte_pas(Some(&self.compte), Some(&dite), self.grille) {
@@ -2230,7 +2226,8 @@ impl MinimumDUneLigne {
 }
 
 /// CE QUI EMPECHE DE COMPARER UNE PAIE D'UNE PIECE DEPOSEE A LA GRILLE DE SA CONVENTION (`minimum_d_une_piece`) :
-/// la page n'en dit rien, et l'editeur le recoit (la lecture ou la grille s'ameliore). Rien ne se devine (regle 1).
+/// la page n'en dit rien, et l'editeur le recoit (la lecture ou la grille s'ameliore), sauf ce que
+/// `ManqueAuMinimum::va_a_l_editeur` ecarte. Rien ne se devine (regle 1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ManqueAuMinimum {
@@ -2252,8 +2249,6 @@ pub enum ManqueAuMinimum {
     /// Un minimum qui peut valoir n'a pas de montant qui se lise sans compagnie (le texte n'en donne pas, ou il reprend
     /// un tarif du bareme).
     MontantNonLu,
-    /// La grille abat ses minimums pour une categorie de salaries que le bulletin ne dit pas.
-    Abattement,
     /// La ligne de salaire n'imprime pas sa quantite ou son taux.
     TauxNonImprime,
     /// La ligne de cachets imprime un nombre a virgule, qui n'est pas un nombre de cachets.
@@ -2263,9 +2258,15 @@ pub enum ManqueAuMinimum {
 impl ManqueAuMinimum {
     /// Ce qui part chez l'editeur, pour une paie qui finit le `jour` : tout, sauf la grille d'apres une paie d'avant 2026,
     /// que le logiciel n'a pas a avoir (Léandre, 23/11/2026 : « Si ça arrive avant 2026, on compare pas d'après moi » ;
-    /// `ecarts::COMPAREE_TOUJOURS_DES`).
+    /// `ecarts::COMPAREE_TOUJOURS_DES`), et la rubrique que la grille ne regle pas pour le metier : c'est la piece qui
+    /// nomme ce que la convention ne prevoit pas, le logiciel n'y peut rien (Léandre, 12/12/2026, ticket #838 : « Le nom
+    /// de rubrique ne correspond pas à la convention »).
     pub fn va_a_l_editeur(self, jour: Jour) -> bool {
-        self != ManqueAuMinimum::GrilleDApres || jour.annee() >= crate::ecarts::COMPAREE_TOUJOURS_DES
+        match self {
+            ManqueAuMinimum::GrilleDApres => jour.annee() >= crate::ecarts::COMPAREE_TOUJOURS_DES,
+            ManqueAuMinimum::RubriqueHorsDeLaGrille => false,
+            _ => true,
+        }
     }
 
     /// Ce qui a manque, en mots, pour l'editeur.
@@ -2279,7 +2280,6 @@ impl ManqueAuMinimum {
             ManqueAuMinimum::RubriqueHorsDeLaGrille => "la grille ne règle pas cette rubrique pour ce métier",
             ManqueAuMinimum::PalierNonCompte => "un palier dépend d'un fait que la pièce ne dit pas",
             ManqueAuMinimum::MontantNonLu => "un minimum n'a pas de montant qui se lise",
-            ManqueAuMinimum::Abattement => "la grille abat ses minimums pour une catégorie que la pièce ne dit pas",
             ManqueAuMinimum::TauxNonImprime => "une ligne de salaire n'imprime pas sa quantité ou son taux",
             ManqueAuMinimum::CachetsAVirgule => "une ligne de cachets imprime un nombre à virgule",
         }
@@ -2300,7 +2300,9 @@ pub struct MinimumDUnePiece {
 /// contrat), au `jour` de la fin de sa periode, pour le metier `metier` que son emploi nomme : sans compagnie, par le meme chemin que l'aide et
 /// l'avertissement (`Convention::releve_du_metier`, la grille qui lie au jour, `grille_au`, et `minimum_aux_tarifs`).
 /// Ce que le bulletin dit tient lieu de compagnie : aucune organisation patronale (la grille liee est la base, ou un
-/// accord qui lie sans signataire), aucune fiche (un minimum qui attend une case de la fiche peut valoir : le plus bas),
+/// accord qui lie sans signataire), aucune fiche (un minimum qui attend une case de la fiche peut valoir : le plus bas ;
+/// un abattement ne vaut que pour la categorie qu'une case dit, comme sur la carte, et la piece n'en dit aucune : le
+/// minimum entier, Léandre, 12/12/2026, ticket #837 : « Le minimum est le minimum »),
 /// aucun tarif du bareme (un minimum qui en reprend un n'a pas de montant qui se lise). Le bulletin ne dit pas l'annexe :
 /// toutes celles qui nomment le metier se lisent, et le minimum d'une ligne est le plus bas des leurs. Une ligne payee a l'heure
 /// se compare a chaque rubrique a l'heure que l'annexe regle au metier (Leandre, 10/12/2026, ticket #848 : « On a juste a
@@ -2344,19 +2346,15 @@ pub fn minimum_d_une_piece(
         return Ok(dit);
     }
     let compte = compte.as_ref();
-    let a_l_heure: BTreeSet<RegleDeRubrique> = catalogues.au(&jour)?.iter().filter(|r| r.unite == Unite::Heure).map(droit::catalogue::Rubrique::regle).collect();
+    let catalogue = catalogues.au(&jour)?;
     'lignes: for l in lignes {
         let mut le_plus_bas: Option<(MontantUnitaire, String, Vec<droit::source::Source>)> = None;
         let mut regles = 0;
         for a in releve.annexes_de(None) {
-            for r in a.rubriques.iter().filter(|r| r.rubrique == l.regle || (l.unite == Unite::Heure && a_l_heure.contains(&r.rubrique))) {
+            for r in a.rubriques_d_une_ligne(&l.regle, &catalogue) {
                 regles += 1;
                 if representations.is_none() && r.compte_les_representations() {
                     dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::PalierNonCompte));
-                    continue 'lignes;
-                }
-                if r.minima_qui_peuvent_valoir(compte, None, grille).any(|m| grille.abattements_du(m).next().is_some()) {
-                    dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::Abattement));
                     continue 'lignes;
                 }
                 match minimum_aux_tarifs(grille, r, compte, None, None, None)? {

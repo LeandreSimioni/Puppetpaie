@@ -1,46 +1,6 @@
 /* Le formulaire d'une fiche : l'ouvrir telle que la route la rend, lire, enregistrer, dater. */
 "use strict";
 
-/* Ce que l'écran dit de chaque valeur d'une liste de choix : les `libelles` du champ, tels que la description des fiches
- * les rend (`donnees/champs-base.json`) ; `""` est la ligne vide, quand elle vaut le cas ordinaire. */
-function libellesDe(cle) {
-  const d = ETAT.configuration.description;
-  for (const nom of ["entreprise", "salarie", "spectacle"]) {
-    const c = d[nom].find((x) => x.cle === cle);
-    // Un champ sans libellés (`libelles` absent) montre ses valeurs telles quelles.
-    if (c) return c.libelles ? c.libelles : {};
-  }
-  return {};
-}
-
-/* Ce qu'une case du formulaire montre : la valeur de la fiche, et rien quand la fiche ne la dit pas (un champ facultatif
- * absent). C'est la seule règle d'affichage d'une absence, ici. */
-const texteDeLaCase = (v) => (v == null ? "" : String(v));
-
-/* LES CASES D'UNE STRUCTURE, telles que le moteur les décrit (`champs` de la description) : `{champs: [[clé, libellé,
- * aide, genre]]}`, ou null. Une case déclarée qui se déduit d'une autre (`ecran: false`) ne se montre pas ; le genre
- * dit les libellés d'un choix. */
-function sousChamps(c) {
-  // Une structure dit ses cases (`champs`) ; un champ seul n'en a pas.
-  if (!c || !c.champs || !c.champs.length) return null;
-  const genre = (s) => {
-    // Une case de choix dit ses libellés quand elle en a (`libelles`) ; la ligne vide se montre « — » sans eux.
-    const lib = s.libelles ? s.libelles : {};
-    const g = {};
-    if (s.choix && s.choix.length) {
-      const vide = "" in lib || !s.choix.includes("") ? [["", "" in lib ? lib[""] : "—"]] : [];
-      g.choix = Object.fromEntries([...vide, ...s.choix.filter((v) => v !== "").map((v) => [v, lib[v] ?? v])]);
-    }
-    return g;
-  };
-  return { champs: c.champs.filter((s) => s.ecran !== false).map((s) => [s.cle, s.libelle, s.aide, genre(s)]) };
-}
-
-/* La structure `cle` de la fiche `nom` (par défaut, celle qu'on montre), case par case (`sousChamps`). */
-function structureDecrite(cle, nom = FICHE_ACTIVE) {
-  return sousChamps(ETAT.configuration.description[nom].find((c) => c.cle === cle));
-}
-
 /* Une fiche s'ouvre telle que la route la rend (`ouvrirLaFicheRendue`), quelle qu'elle soit. */
 function dessinerFormulaire(fiche) {
   if (!fiche) return;
@@ -206,13 +166,13 @@ async function exporterSalarie(cle) {
  * (`fiche-demander`, ses cases dans `bloc`), après le mot de passe du logiciel que la route dit demander. */
 async function demanderFiche(bouton, inv, bloc) {
   const charge = chargeDuGeste(bloc, inv.geste) || inv.geste.charge;
-  const mdp = await demanderMotDePasse(inv.demande, { envoi: true });
-  if (!mdp) return;
+  const mdp = inv.demande ? await demanderMotDePasse(inv.demande, { envoi: true }) : null;
+  if (inv.demande && !mdp) return;
   const rendre = occupe(bouton, "Envoi…");
   const repere = await repereCourrielsFictifs();
   try {
     // Un prénom non tapé part absent : le courriel dit alors « Bonjour, ».
-    const r = await api(inv.geste.route, { ...charge, motdepasse: mdp });
+    const r = await api(inv.geste.route, { ...charge, ...(mdp ? { motdepasse: mdp } : {}) });
     // Partie en fond, la demande se dit « en cours d'envoi » dans le bandeau ; au bout, elle n'y est plus et se voit dans
     // les fiches en attente, que la veille relit quand l'envoi sort du bandeau (`envoisArrives`, `relireFichesAttendues`).
     const enFond = partiEnFond(r);
@@ -269,7 +229,8 @@ function brancherFichesAttendues() {
 /* Après un passage de la veille (une réponse a pu arriver) : la liste des demandes attendues relue et repeinte en
    place, sans toucher à la fiche ouverte. */
 async function relireFichesAttendues() {
-  if (!ETAT) return;
+  // La configuration qu'on n'a pas ouverte ne se lit pas.
+  if (!ETAT || !ETAT.configuration) return;
   if (!(await relireLaConfiguration())) return;
   // Sa place est posée sous la liste des salariés même vide : la première demande partie y apparaît.
   const place = document.getElementById("fiches-attendues");
@@ -298,6 +259,7 @@ async function relireLaConfiguration(redessiner = false) {
   }
   if (n !== CONFIGURATION_DEMANDEE) return false;
   ETAT.configuration = c;
+  ETAT.bandeau = c.bandeau;
   peindreEtatGlobal();
   if (CONFIGURATION_A_REDESSINER) {
     CONFIGURATION_A_REDESSINER = false;
@@ -378,38 +340,6 @@ function valeurLisible(v) {
   return String(v);
 }
 
-/* UNE STRUCTURE DITE PAR SES CASES (« Prénom : Claire · Nom : Fontaine · Fonction : Présidente ») : celles que la
- * fiche montre (`structureDecrite`), remplies, avec leur libellé et le mot d'un choix ; jamais ses clés. */
-function structureLisible(champ, v) {
-  const s = structureDecrite(champ);
-  return (s ? s.champs : []).map(([k, libelle, , opts]) => {
-    const x = k.split(".").reduce((o, p) => (o && typeof o === "object" ? o[p] : undefined), v);
-    if (x === undefined || x === null || String(x).trim() === "") return "";
-    const mot = opts && opts.choix ? opts.choix[String(x)] : null;
-    return `${libelle} : ${mot || valeurLisible(x)}`;
-  }).filter(Boolean).join(" · ");
-}
-
-/* UNE VALEUR DATÉE D'UNE CASE, lisible : une structure (`declarant_dsn`) se dit case par case, chacune par son libellé
- * de `champs-base.json` -- « Courriel : CONTACT@EXEMPLE.FR » ; une case faite de cases (« taux.t1_cadre ») se dit
- * case par case. Les clés `note` et `_…` sont des notes, pas des valeurs. */
-function valeurHistorique(champ, v) {
-  if (v === null || typeof v !== "object" || Array.isArray(v)) {
-    return valeurLisible(v);
-  }
-  // Une case de structure se nomme par les libellés de ses cases (`champs` de sa description), et un choix par le sien.
-  const decrit = ETAT.configuration.description[FICHE_ACTIVE].find((c) => c.cle === champ);
-  const libelles = Object.fromEntries(decrit && decrit.champs ? decrit.champs.map((s) => [s.cle, s.libelle]) : []);
-  const s = structureDecrite(champ);
-  const choix = Object.fromEntries((s ? s.champs : []).filter(([, , , g]) => g && g.choix).map(([k, , , g]) => [k, g.choix]));
-  const mot = (k, x) => (choix[k] && choix[k][String(x)]) || valeurLisible(x);
-  const dire = (k, x) => x && typeof x === "object" && !Array.isArray(x) && !libelles[k]
-    ? Object.entries(x).map(([s2, y]) => dire(`${k}.${s2}`, y)).join(" · ")
-    : `${libelles[k] || k} : ${mot(k, x)}`;
-  // Une case que la valeur ne dit pas (le numéro du jour d'une fin de mois) ne se nomme pas.
-  return Object.keys(v).filter((k) => !k.startsWith("_") && k !== "note" && v[k] !== null).map((k) => dire(k, v[k])).join(" · ");
-}
-
 /* RIEN DE ROUGE. « On a le droit de changer de métier, je ne sais
  * même pas pourquoi on mettrait un avertissement. » Un changement de fiche est
  * un geste normal : la boîte ne demande que la date d'effet — c'est elle qui
@@ -422,15 +352,8 @@ function valeurHistorique(champ, v) {
 function demanderDateDEffet({ changements = [], depuis: propose, pourquoi, usage }) {
   const metier = changements.filter((c) => c.metier);
   const autres = changements.filter((c) => !c.metier);
-  // Une case à choix se dit par le libellé que la fiche montre (« Régisseur de théâtre »), pas par son code.
-  const lisible = (c, cote) => {
-    const v = c[cote + "_lisible"] ?? c[cote];
-    if (v && typeof v === "object" && !Array.isArray(v) && structureDecrite(c.champ)) {
-      return structureLisible(c.champ, v);
-    }
-    const nom = libellesDe(c.champ)[texteDeLaCase(v)];
-    return nom && texteDeLaCase(v) ? nom : valeurLisible(v);
-  };
+  // Avant et après, tels que la route les dit (`avant_en_mots`, `apres_en_mots`) ; vide, rien.
+  const lisible = (c, cote) => c[cote + "_en_mots"] || "";
   const ligne = (titre, avant, apres, detail = "") => `<div class="changement">
       <div class="changement-titre">${echapper(titre)}</div>
       <div class="changement-valeurs">

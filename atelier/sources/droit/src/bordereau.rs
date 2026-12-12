@@ -42,6 +42,12 @@ noms_fermes! {
         /// Les salaries d'un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle dont le regime local ne passe pas
         /// par le CTP 313 : tous, sauf les artistes intermittents (CTP 381).
         BrutRegimeLocal = "brut_regime_local",
+        /// Les salaries domicilies hors de France (`fiche::DomicileFiscal::HorsDeFrance`) qui ne sont pas artistes : leur
+        /// cotisation maladie (CTP 206, « SALARIES NON RESIDENTS ACTIFS », 5,50 %).
+        BrutNonResident = "brut_non_resident",
+        /// Les artistes domicilies hors de France : leur cotisation maladie (CTP 286, « ARTISTES SALARIES NON RESIDENTS »,
+        /// 3,85 %).
+        BrutArtisteNonResident = "brut_artiste_non_resident",
     }
 }
 
@@ -71,6 +77,12 @@ impl AssietteDuBordereau {
     /// 313 remplace dans la zone. Le bordereau d'un etablissement de la zone ne l'ecrit pas (`dsn::lignes_bordereau`).
     pub fn hors_alsace_moselle(self) -> bool {
         matches!(self, AssietteDuBordereau::TaPrincipale | AssietteDuBordereau::BrutArtisteHorsAlsaceMoselle)
+    }
+
+    /// Ne somme-t-elle que les salaries domicilies hors de France ? Sa ligne ne s'ecrit alors que si elle n'est pas
+    /// nulle, comme celle d'une population.
+    pub fn des_non_residents(self) -> bool {
+        matches!(self, AssietteDuBordereau::BrutNonResident | AssietteDuBordereau::BrutArtisteNonResident)
     }
 }
 

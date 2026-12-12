@@ -23,7 +23,7 @@ const TITRE_A_COMPLETER: &str = "A COMPLETER";
 /// LA CASE A REMPLIR D'UNE LIGNE, telle que la page la lit : l'endroit de sa fiche en mots (`ou`, son lien), la cle du
 /// sous-onglet qui l'ouvre (`onglet`), la racine de la case (`champ`), et la cle du salarie ou du spectacle dont la
 /// fiche s'ouvre.
-fn remplir_ecrite<S: serde::Serializer>(c: &CaseARemplir, s: S) -> Result<S::Ok, S::Error> {
+pub fn remplir_ecrite<S: serde::Serializer>(c: &CaseARemplir, s: S) -> Result<S::Ok, S::Error> {
     #[derive(Serialize)]
     struct Ecrite<'a> {
         ou: String,

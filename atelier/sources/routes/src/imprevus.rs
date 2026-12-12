@@ -499,6 +499,7 @@ const RANG_D_UNE_CARTE_A_CORRIGER: &str = "0";
 struct ObligationDue {
     qui: String,
     rang: String,
+    #[serde(serialize_with = "crate::obligations::ecrite_en_ligne")]
     obligation: crate::obligations::Obligation,
     gestes: Vec<GesteDEcheance>,
 }
@@ -1386,7 +1387,9 @@ pub(crate) struct ResumeDArret {
     a_dire: Option<GesteDeRoute<Designe>>,
     #[serde(flatten)]
     dit: Dit,
-    /// Ses obligations, une fois posees (`resume_d_arret_complet`) ; aucune avant.
+    /// Ses obligations, une fois posees (`resume_d_arret_complet`) ; aucune avant. Elles ne se montrent pas sur sa ligne :
+    /// celles qui sont dues sont dans « Ce qui est dû » (`dus`), ce qui en est parti dans `parti`.
+    #[serde(skip)]
     obligations: Vec<crate::obligations::Obligation>,
     /// Ce qui en est parti, une fois dit (`Resume::dire_ce_qui_est_parti`) ; rien avant.
     parti: Vec<Parti>,
@@ -1490,6 +1493,10 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     /// LE BOUTON DE SA BOITE qui le fait partir (« Ajouter », « Déplacer ») ; aucun : son libelle.
     #[serde(skip_serializing_if = "Option::is_none")]
     bouton: Option<&'static str>,
+    /// UN GESTE QUI SE DESSINE EN CASE A COCHER, cochee ou non, son libelle a cote (« Le demander à chaque dépôt réel,
+    /// envoi ou signature ») : un clic sur la case fait le geste, qui change ce qu'elle dit ; aucune : un bouton.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    coche: Option<bool>,
 }
 
 /// LA QUESTION QUI CONFIRME UN DOSSIER CHOISI dans la fenetre du systeme : une phrase dont le trou `{}` recoit le chemin
@@ -1520,12 +1527,17 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le geste dont la boite fait saisir les cases `cases` de la fiche de sa route, montrant d'abord `valeurs`, et
     /// offrant `choix` aux cases qui se choisissent.
     pub(crate) fn avec_cases(route: Route, charge: C, libelle: Affiche, cases: Vec<&'static str>, valeurs: V, choix: X) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None }
+        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, coche: None }
     }
 
     /// Le meme geste, sa case de dossier choisie d'abord dans la fenetre du systeme, puis confirmee par `question`.
     pub(crate) fn confirmant_le_dossier(self, question: QuestionDuDossier) -> GesteDeRoute<C, V, X> {
         GesteDeRoute { dossier: Some(question), ..self }
+    }
+
+    /// Le meme geste, dessine en case a cocher, cochee si `cochee`.
+    pub(crate) fn en_case(self, cochee: bool) -> GesteDeRoute<C, V, X> {
+        GesteDeRoute { coche: Some(cochee), ..self }
     }
 
     /// Le meme geste, sa boite le faisant partir par le bouton `bouton`.
@@ -1647,6 +1659,7 @@ impl<C> GesteDeRoute<C> {
             apercu: None,
             dossier: None,
             bouton: None,
+            coche: None,
         }
     }
 }
@@ -3167,6 +3180,7 @@ pub(crate) struct FinLue {
     pub a_saisir: Vec<Manque>,
     pub du: bool,
     pastille: Pastille,
+    #[serde(serialize_with = "crate::obligations::ecrite_en_ligne")]
     pub obligation: crate::obligations::Obligation,
     #[serde(skip_serializing_if = "Option::is_none")]
     qui_dit: Option<String>,

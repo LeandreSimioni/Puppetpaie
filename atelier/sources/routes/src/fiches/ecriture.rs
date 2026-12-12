@@ -1001,6 +1001,14 @@ fn faits_sans_date() -> [(NomDeFiche, CaseDeFiche); 3] {
     ]
 }
 
+/// LES FAITS QUI COMMENCENT UN JOUR, des leur premiere valeur : une adresse a l'etranger dit un demenagement, et le mois
+/// d'avant le depart reste celui d'un salarie domicilie en France (fiche net-entreprises 2981,
+/// `net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt`, l. 108-118). Remplie dans une fiche qui existe, elle
+/// vaut a partir de sa date d'effet ; avant elle, la case est vide.
+fn faits_qui_commencent_un_jour() -> [(NomDeFiche, CaseDeFiche); 1] {
+    [(NomDeFiche::Salarie, droit::fiche::CaseSalarie::ResidenceALEtranger.into())]
+}
+
 /// LES CASES `cles` QUI CHANGENT LA FICHE `avant` (telle que l'ecran l'a montree) en `apres` ET DEMANDENT LEUR DATE
 /// D'EFFET (modele, « Le temps » : toute la configuration est datee, et une valeur sans date rend le passe faux des
 /// qu'elle change) : une valeur deja dite qui change, toujours ; une case que la fiche ne dit pas est vide. UNE CASE VIDE
@@ -1014,11 +1022,13 @@ fn changements_a_dater<F: SorteDeFiche>(avant: &F::Plate, apres: &F::Plate, cles
         return Ok(Vec::new());
     }
     let sans_date = faits_sans_date();
+    let commencent = faits_qui_commencent_un_jour();
     let lisibles = champs::formes_lisibles(nom)?;
     Ok(cles
         .iter()
         .copied()
         .filter(|k| {
+            let premiere_datee = premiere_datee || commencent.contains(&(nom, *k));
             let dite = avant.valeur_ecrite(*k).filter(|a| !case_vide(Some(a)));
             let a = dite.as_ref();
             let apres = apres.valeur_ecrite(*k);
@@ -1370,10 +1380,12 @@ pub(crate) struct ChangementDit {
     metier: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     deja_declare: Option<DejaDeclare>,
+    /// Avant et apres, tels que la boite qui date le changement les montre : les libelles de la case, jamais ses codes ;
+    /// une structure, par les libelles de ses cases (`rendue::valeur_en_mots`) ; vide, rien.
     #[serde(skip_serializing_if = "Option::is_none")]
-    avant_lisible: Option<ValeurDeCase>,
+    avant_en_mots: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    apres_lisible: Option<ValeurDeCase>,
+    apres_en_mots: Option<String>,
     /// Avant et apres, tels que la phrase les dit (`avertissement_en_phrases`) : les libelles de la case, jamais ses codes
     /// (`rendue::valeur_dite`).
     #[serde(skip)]
@@ -1384,7 +1396,17 @@ impl ChangementDit {
     /// Un changement dit en mots (une ligne d'un autre etablissement).
     pub(crate) fn en_mots(champ: &str, libelle: String, avant: String, apres: String) -> ChangementDit {
         let dit = (format!("« {} »", avant), format!("« {} »", apres));
-        ChangementDit { champ: champ.to_string(), libelle, avant: Some(ValeurDeCase::texte(avant)), apres: Some(ValeurDeCase::texte(apres)), metier: false, deja_declare: None, avant_lisible: None, apres_lisible: None, dit }
+        ChangementDit {
+            champ: champ.to_string(),
+            libelle,
+            avant_en_mots: Some(avant.clone()),
+            apres_en_mots: Some(apres.clone()),
+            avant: Some(ValeurDeCase::texte(avant)),
+            apres: Some(ValeurDeCase::texte(apres)),
+            metier: false,
+            deja_declare: None,
+            dit,
+        }
     }
 }
 
@@ -1462,8 +1484,8 @@ fn changements_dits<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres: &F
             apres: apres.valeur_ecrite(*k),
             metier,
             deja_declare: None,
-            avant_lisible: None,
-            apres_lisible: None,
+            avant_en_mots: None,
+            apres_en_mots: None,
             dit: (String::new(), String::new()),
         };
         if let Some(c) = c.filter(|c| c.declare) {
@@ -1473,26 +1495,51 @@ fn changements_dits<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres: &F
         // La case dont la phrase dit les valeurs : elle-meme, ou celle d'ou elle derive.
         let mut dite = c;
         // La forme lisible d'une forme declaree : c'est elle que la boite montre.
+        let mut lisibles = (None, None);
         if let Some(source) = c.filter(|c| c.calcule()).and_then(|c| c.derive_de) {
             if let Some(l) = fiche.iter().find(|x| x.cle == source) {
                 dit.libelle = l.libelle.clone();
                 dite = Some(l);
             }
-            dit.avant_lisible = lisible_avant(source);
-            dit.apres_lisible = apres.valeur_ecrite(source);
+            lisibles = (lisible_avant(source), apres.valeur_ecrite(source));
         }
-        let (a, b) = match (&dit.avant_lisible, &dit.apres_lisible) {
+        let (a, b) = match lisibles {
             (None, None) => (dit.avant.clone(), dit.apres.clone()),
-            (a, b) => (a.clone(), b.clone()),
+            (a, b) => (a, b),
         };
-        dit.dit = match dite {
-            Some(champ) => (super::rendue::valeur_dite(champ, a)?, super::rendue::valeur_dite(champ, b)?),
+        (dit.dit, dit.avant_en_mots, dit.apres_en_mots) = match dite {
+            Some(champ) => (
+                (super::rendue::valeur_dite(champ, a.clone())?, super::rendue::valeur_dite(champ, b.clone())?),
+                super::rendue::valeur_en_mots(Some(champ), a)?,
+                super::rendue::valeur_en_mots(Some(champ), b)?,
+            ),
             // Une case hors de la table n'a pas de libelles : sa valeur se dit telle qu'elle s'ecrit.
-            None => (en_mots(a.as_ref()), en_mots(b.as_ref())),
+            None => ((en_mots(a.as_ref()), en_mots(b.as_ref())), super::rendue::valeur_en_mots(None, a)?, super::rendue::valeur_en_mots(None, b)?),
         };
+        // LE CODE EMPLOI SE DIT PAR SON METIER (« Comédien », pas « COM010 ») : celui que la nomenclature lui donne, au
+        // feminin pour une salariee ; un code qu'elle ne connait pas se dit tel qu'il s'ecrit.
+        if *k == CaseDeFiche::from(droit::fiche::CaseSalarie::CodeEmploiFt) {
+            let feminin = match F::a_juger(apres) {
+                FicheAJuger::Salarie(s) => s.sexe() == Some(droit::fiche::Sexe::Feminin),
+                _ => false,
+            };
+            dit.avant_en_mots = metier_en_mots(ctx, dit.avant_en_mots, feminin)?;
+            dit.apres_en_mots = metier_en_mots(ctx, dit.apres_en_mots, feminin)?;
+        }
         sortie.push(dit);
     }
     Ok(sortie)
+}
+
+/// Le metier que la nomenclature donne au code emploi `code` (au feminin : `feminin`), sinon le code tel qu'il
+/// s'ecrit ; vide, rien.
+fn metier_en_mots(ctx: &Contexte, code: Option<String>, feminin: bool) -> R<Option<String>> {
+    let Some(code) = code else { return Ok(None) };
+    Ok(Some(match droit::emplois::CodeEmploi::du_code_declare(&droit::fiche::CodeEmploiFt::lire(&code)?)? {
+        Some(emploi) if feminin => emploi.metier(&ctx.lu)?.feminin(),
+        Some(emploi) => emploi.metier(&ctx.lu)?.libelle(),
+        None => code,
+    }))
 }
 
 /// Une valeur d'une case hors de la table, pour une phrase : vide, ou telle qu'elle s'ecrit, entre guillemets.

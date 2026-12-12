@@ -300,9 +300,9 @@ impl VersementDeRappels {
     pub fn net_verse(&self) -> Montant {
         self.rappels.iter().map(RappelCotise::net_verse).sum()
     }
-    /// Le net paye : le net a payer moins le prelevement a la source.
+    /// Le net paye : le net a payer moins l'impot retenu (`droit::pas::Versement::impot_retenu`).
     pub fn net_paye(&self) -> Montant {
-        self.net_a_payer() - self.pas.prelevement
+        self.net_a_payer() - self.pas.impot_retenu()
     }
 }
 

@@ -1,7 +1,6 @@
 //! UNE FENETRE PAR INSTALLATION : une installation sur une cle USB s'ouvre sur n'importe quel poste, meme si ce poste a
-//! deja un logiciel. Un logiciel = un
-//! administrateur = une installation (le dossier qui porte `logiciel/`, et a cote `prive/`, `compagnies/*`, `fictives/*`,
-//! `administrateur.json`). Deux installations s'ouvrent cote a cote sur le meme poste ; la meme, lancee deux fois, ramene
+//! deja un logiciel. Un logiciel = une installation (le dossier qui porte `logiciel/`, et a cote `prive/`, `compagnies/*`,
+//! `fictives/*`). Deux installations s'ouvrent cote a cote sur le meme poste ; la meme, lancee deux fois, ramene
 //! sa fenetre devant.
 //!
 //! LE CRENEAU. Une installation ouverte tient un CRENEAU : deux ports voisins de la boucle locale, dans une plage fixe

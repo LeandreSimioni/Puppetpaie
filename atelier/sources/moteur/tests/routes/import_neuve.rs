@@ -257,7 +257,7 @@ fn apres_l_import_les_lectures_repondent_sans_l_effectif() {
     deposer(&racine);
     reussi(&route(&racine, "importer", json!({})));
     let etat = reussi(&route(&racine, "etat", json!({}))).clone();
-    let pour_payer = etat["configuration"]["pour_payer"].as_str().unwrap_or_else(|| panic!("ce qui manque pour payer n'est pas dit : {}", etat["configuration"]["pour_payer"]));
+    let pour_payer = etat["bandeau"]["pour_payer"].as_str().unwrap_or_else(|| panic!("ce qui manque pour payer n'est pas dit : {}", etat["bandeau"]["pour_payer"]));
     assert!(!pour_payer.is_empty());
     for (nom, charge) in [
         ("configuration", json!({})),
@@ -404,7 +404,7 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     // Le bulletin de decembre suit le 1/2026 que le bulletin importe imprime : deux bulletins de l'annee n'ont jamais le
     // meme numero.
     let apercu = reussi(&route("apercu", json!({"mois": "2026-12"}))).clone();
-    assert_eq!(apercu["paies"][0]["numero_bulletin"], json!("2/2026"), "{}", apercu["paies"][0]);
+    assert_eq!(apercu["paies"][0]["bulletin_dit"], json!("bulletin 2/2026"), "{}", apercu["paies"][0]);
     let ecrite = reussi(&route("depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}))).clone();
     let decembre = std::fs::read(ecrite["fichier"].as_str().unwrap()).unwrap();
     let decembre = String::from_utf8_lossy(&decembre);

@@ -2,10 +2,10 @@
 <ARTICLE>
 <META>
 <META_COMMUN>
-<ID>LEGIARTI000053511577</ID>
+<ID>LEGIARTI000055183759</ID>
 <ANCIEN_ID/>
 <ORIGINE>LEGI</ORIGINE>
-<URL>article/LEGI/ARTI/00/00/53/51/15/LEGIARTI000053511577.xml</URL>
+<URL>article/LEGI/ARTI/00/00/55/18/37/LEGIARTI000055183759.xml</URL>
 <NATURE>Article</NATURE>
 </META_COMMUN>
 <META_SPEC>
@@ -15,7 +15,7 @@
 
 <ETAT>VIGUEUR</ETAT>
 
-<DATE_DEBUT>2026-02-21</DATE_DEBUT>
+<DATE_DEBUT>2026-12-05</DATE_DEBUT>
 <DATE_FIN>2999-01-01</DATE_FIN>
 
 
@@ -44,8 +44,11 @@
 </CONTEXTE>
 
 <VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2026-02-21" etat="MODIFIE" fin="2026-12-05" id="LEGIARTI000053511577" num="135" origine="LEGI"/>
+</VERSION>
 <VERSION etat="VIGUEUR">
-<LIEN_ART debut="2026-02-21" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000053511577" num="135" origine="LEGI"/>
+<LIEN_ART debut="2026-12-05" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000055183759" num="135" origine="LEGI"/>
 </VERSION>
 <VERSION etat="">
 <LIEN_ART debut="2999-01-01" etat="" fin="2999-01-01" id="JORFARTI000053508993" num="135" origine="JORF"/>
@@ -65,24 +68,28 @@
 <th> </th>
 <th>
 <br/>A. - Impositions<br/>
-<br/>de toutes natures<br/>
-<br/>ou ressources<br/>
-<br/>affectées<br/>
-<br/>(références<br/>
-<br/>juridiques)</th>
+<p>de toutes natures</p>
+<p>ou ressources</p>
+<p>affectées</p>
+<p>(références</p>
+<p>juridiques)</p>
+</th>
 <th>
 <br/>B. - Intitulé<br/>
-<br/>de la ressource</th>
+<p>de la ressource</p>
+</th>
 <th>
 <br/>C. - Bénéficiaire actuel</th>
 <th>
 <br/>D. - Nouveau bénéficiaire<br/>
-<br/>éventuel</th>
+<p>éventuel</p>
+</th>
 <th>
 <br/>E. - Rendement prévisionnel en 2026 (*)</th>
 <th>
 <br/>F. - Plafond<br/>
-<br/>d'affectation 2026</th>
+<p>d'affectation 2026</p>
+</th>
 </tr>
 <tr>
 <td align="center">
@@ -128,9 +135,9 @@
 <td align="center">
 <br/>-</td>
 <td align="center">
-<br/>1 469 455 925</td>
+<br/>1 211 455 925</td>
 <td align="center">
-<br/>1 469 455 925</td>
+<br/>1 211 455 925</td>
 </tr>
 <tr>
 <td align="center">
@@ -464,9 +471,9 @@
 <td align="center">
 <br/>-</td>
 <td align="center">
-<br/>4 400 000</td>
+<br/>8 800 000</td>
 <td align="center">
-<br/>4 620 000</td>
+<br/>9 200 000</td>
 </tr>
 <tr>
 <td align="center">
@@ -1696,9 +1703,9 @@
 <td align="center">
 <br/>-</td>
 <td align="center">
-<br/>95 013 716</td>
+<br/>99 436 874</td>
 <td align="center">
-<br/>99 260 726</td>
+<br/>99 436 874</td>
 </tr>
 <tr>
 <td align="center">
@@ -2127,9 +2134,9 @@
 <td align="center">
 <br/>-</td>
 <td align="center">
-<br/>86 198 112</td>
+<br/>89 819 056</td>
 <td align="center">
-<br/>90 508 018</td>
+<br/>70 508 018</td>
 </tr>
 <tr>
 <td align="center">
@@ -2286,7 +2293,9 @@
 </blockquote>
 </blockquote>
 <p>VI. - A. - A modifié les dispositions suivantes :</p>
-<blockquote>- Code général des impôts<blockquote>Art. 1600</blockquote>
+<blockquote>- Code général des impôts<blockquote>
+Art. 1600
+</blockquote>
 </blockquote>
 <p>B. - A modifié les dispositions suivantes :</p>
 <blockquote>- Code de commerce<blockquote>
@@ -2301,20 +2310,17 @@
 <p>VIII. - A. - A modifié les dispositions suivantes :</p>
 <blockquote>- LOI n°2025-127 du 14 février 2025<blockquote> Art. 125</blockquote>
 </blockquote>
-<p>
-<br/>B. - A modifié les dispositions suivantes :</p>
+<p>B. - A modifié les dispositions suivantes :</p>
 <blockquote>- Code de l'environnement<blockquote>
  Art. L213-10
 </blockquote>
 </blockquote>
-<p>
-<br/>C. - A modifié les dispositions suivantes :</p>
+<p>C. - A modifié les dispositions suivantes :</p>
 <blockquote>- LOI n°2025-127 du 14 février 2025<blockquote>
  Art. 125
 </blockquote>
 </blockquote>
-<p>
-<br/>IX. - A modifié les dispositions suivantes :</p>
+<p>IX. - A modifié les dispositions suivantes :</p>
 <blockquote>- LOI n° 2011-1977 du 28 décembre 2011<blockquote>
  Art. 46
 </blockquote>
@@ -2324,8 +2330,8 @@
 Art. 46
 </blockquote>
 </blockquote>
-<p>XI. - Il est opéré en 2026 un prélèvement de 50 millions d'euros sur les ressources du Centre national du cinéma et de l'image animée mentionné à l'article L. 111-1 du code du cinéma et de l'image animée. En l'absence de versement spontané avant le 1<sup>er</sup> juin 2026, le ministre chargé du budget émet un titre de perception, recouvré comme en matière de créances de l'Etat étrangères à l'impôt et au domaine.<br/>
-<br/>XII. - A. - A modifié les dispositions suivantes :</p>
+<p>XI. - Il est opéré en 2026 un prélèvement de 50 millions d'euros sur les ressources du Centre national du cinéma et de l'image animée mentionné à l'article L. 111-1 du code du cinéma et de l'image animée. En l'absence de versement spontané avant le 1<sup>er</sup> juin 2026, le ministre chargé du budget émet un titre de perception, recouvré comme en matière de créances de l'Etat étrangères à l'impôt et au domaine.</p>
+<p>XII. - A. - A modifié les dispositions suivantes :</p>
 <blockquote>- Code des assurances<blockquote>
  Art. L422-1
 </blockquote>
@@ -2335,14 +2341,14 @@ Art. 46
  Art. L422-6
 </blockquote>
 </blockquote>
-<p>B. - Le présent XII entre en vigueur le 1<sup>er</sup> janvier 2027.<br/>
-<br/>XIII. - A modifié les dispositions suivantes :</p>
+<p>B. - Le présent XII entre en vigueur le 1<sup>er</sup> janvier 2027.</p>
+<p>XIII. - A modifié les dispositions suivantes :</p>
 <blockquote>- Code du travail<blockquote>
  Art. L6241-1
 </blockquote>
 </blockquote>
-<p>XIV. - Le produit du tarif de base de la taxe sur les installations nucléaires de base relevant du secteur énergétique et assimilées est reversé au Commissariat à l'énergie atomique et aux énergies alternatives mentionné à l'article L. 332-1 du code de la recherche, dans la limite d'un plafond fixé par la loi de finances.<br/>
-<br/>XV. - A modifié les dispositions suivantes :</p>
+<p>XIV. - Le produit du tarif de base de la taxe sur les installations nucléaires de base relevant du secteur énergétique et assimilées est reversé au Commissariat à l'énergie atomique et aux énergies alternatives mentionné à l'article L. 332-1 du code de la recherche, dans la limite d'un plafond fixé par la loi de finances.</p>
+<p>XV. - A modifié les dispositions suivantes :</p>
 <blockquote>- Code des impositions sur les biens et services<blockquote>
  Art. L425-20
 </blockquote>
@@ -2370,7 +2376,7 @@ Art. 46
 </BLOC_TEXTUEL>
 <LIENS>
 <LIEN cidtexte="JORFTEXT000000886559" datesignatexte="1978-06-22" id="LEGIARTI000053564311" naturetexte="LOI" nortexte="" num="5-1" numtexte="78-654" sens="source" typelien="MODIFIE">Loi n° 78-654 du 22 juin 1978 - art. 5-1 (V)</LIEN>
-<LIEN cidtexte="JORFTEXT000000634802" datesignatexte="2005-12-30" id="LEGIARTI000054987527" naturetexte="LOI" nortexte="ECOX0500239L" num="46" numtexte="2005-1719" sens="source" typelien="MODIFIE">Loi n°2005-1719 du 30 décembre 2005 - art. 46 (VT)</LIEN>
+<LIEN cidtexte="JORFTEXT000000634802" datesignatexte="2005-12-30" id="LEGIARTI000055183010" naturetexte="LOI" nortexte="ECOX0500239L" num="" numtexte="2005-1719" sens="source" typelien="MODIFIE">Loi n° 2005-1719 du 30 décembre 2005 - art. 46, v. 35.4 (VT)</LIEN>
 <LIEN cidtexte="JORFTEXT000025044460" datesignatexte="2011-12-28" id="LEGIARTI000053564394" naturetexte="LOI" nortexte="BCRX1125684L" num="46" numtexte="2011-1977" sens="source" typelien="MODIFIE">LOI n°2011-1977 du 28 décembre 2011 - art. 46 (VT)</LIEN>
 <LIEN cidtexte="JORFTEXT000036339197" datesignatexte="2017-12-30" id="LEGIARTI000053564377" naturetexte="LOI" nortexte="CPAX1723900L" num="135" numtexte="2017-1837" sens="source" typelien="MODIFIE">LOI n°2017-1837 du 30 décembre 2017 - art. 135 (V)</LIEN>
 <LIEN cidtexte="JORFTEXT000036339197" datesignatexte="2017-12-30" id="LEGIARTI000053564511" naturetexte="LOI" nortexte="CPAX1723900L" num="137" numtexte="2017-1837" sens="source" typelien="MODIFIE">LOI n°2017-1837 du 30 décembre 2017 - art. 137 (V)</LIEN>
@@ -2378,16 +2384,17 @@ Art. 46
 <LIEN cidtexte="LEGITEXT000044595989" datesignatexte="2999-01-01" id="LEGIARTI000053564329" naturetexte="CODE" nortexte="" num="L471-58" numtexte="" sens="source" typelien="MODIFIE">Code des impositions sur les biens et services - art. L471-58 (VT)</LIEN>
 <LIEN cidtexte="JORFTEXT000046845631" datesignatexte="2022-12-30" id="LEGIARTI000053564281" naturetexte="LOI" nortexte="ECOX2225087L" num="115" numtexte="2022-1726" sens="source" typelien="MODIFIE">LOI n°2022-1726 du 30 décembre 2022 - art. 115 (V)</LIEN>
 <LIEN cidtexte="JORFTEXT000051168007" datesignatexte="2025-02-14" id="LEGIARTI000053563909" naturetexte="LOI" nortexte="ECOX2423405L" num="125" numtexte="2025-127" sens="source" typelien="MODIFIE">LOI n°2025-127 du 14 février 2025 - art. 125 (V)</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000053578862" naturetexte="CODE" nortexte="" num="1600" numtexte="" sens="cible" typelien="MODIFICATION">Code général des impôts, CGI. - art. 1600 (M)</LIEN>
+<LIEN cidtexte="JORFTEXT000055181774" datesignatexte="2026-12-03" id="LEGIARTI000055182894" naturetexte="LOI" nortexte="CPPX2626636L" num="1" numtexte="2026-1112" sens="cible" typelien="MODIFIE">LOI n°2026-1112 du 3 décembre 2026 - art. 1</LIEN>
 <LIEN cidtexte="LEGITEXT000005634379" datesignatexte="2999-01-01" id="LEGIARTI000053564351" naturetexte="CODE" nortexte="" num="L711-16" numtexte="" sens="source" typelien="MODIFIE">Code de commerce - art. L711-16 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000055235535" naturetexte="CODE" nortexte="" num="1600" numtexte="" sens="source" typelien="MODIFIE">Code général des impôts, CGI. - art. 1600 (VD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000053564299" naturetexte="CODE" nortexte="" num="1604" numtexte="" sens="source" typelien="MODIFIE">Code général des impôts, CGI. - art. 1604 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006071190" datesignatexte="2999-01-01" id="LEGIARTI000053564508" naturetexte="CODE" nortexte="" num="L332-4" numtexte="" sens="source" typelien="MODIFIE">Code de la recherche - art. L332-4 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006071190" datesignatexte="2999-01-01" id="LEGIARTI000053564314" naturetexte="CODE" nortexte="" num="L521-8-1" numtexte="" sens="source" typelien="MODIFIE">Code de la recherche - art. L521-8-1 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006071190" datesignatexte="2999-01-01" id="LEGIARTI000053564317" naturetexte="CODE" nortexte="" num="L521-8-3" numtexte="" sens="source" typelien="MODIFIE">Code de la recherche - art. L521-8-3 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000053564455" naturetexte="CODE" nortexte="" num="L6241-1" numtexte="" sens="source" typelien="MODIFIE">Code du travail - art. L6241-1 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000053564287" naturetexte="CODE" nortexte="" num="L137-24" numtexte="" sens="source" typelien="MODIFIE">Code de la sécurité sociale. - art. L137-24 (V)</LIEN>
-<LIEN cidtexte="LEGITEXT000006073984" datesignatexte="2999-01-01" id="LEGIARTI000053564443" naturetexte="CODE" nortexte="" num="L422-1" numtexte="" sens="source" typelien="MODIFIE">Code des assurances - art. L422-1 (VD)</LIEN>
-<LIEN cidtexte="LEGITEXT000006073984" datesignatexte="2999-01-01" id="LEGIARTI000053564453" naturetexte="CODE" nortexte="" num="L422-6" numtexte="" sens="source" typelien="MODIFIE">Code des assurances - art. L422-6 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073984" datesignatexte="2999-01-01" id="LEGIARTI000041471855" naturetexte="CODE" nortexte="" num="L422-1" numtexte="" sens="source" typelien="MODIFIE">Code des assurances - art. L422-1 (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073984" datesignatexte="2999-01-01" id="LEGIARTI000041471851" naturetexte="CODE" nortexte="" num="L422-6" numtexte="" sens="source" typelien="MODIFIE">Code des assurances - art. L422-6 (VT)</LIEN>
 <LIEN cidtexte="LEGITEXT000006074220" datesignatexte="2999-01-01" id="LEGIARTI000053564390" naturetexte="CODE" nortexte="" num="L213-10" numtexte="" sens="source" typelien="MODIFIE">Code de l'environnement - art. L213-10 (VT)</LIEN>
 <LIEN cidtexte="LEGITEXT000025244092" datesignatexte="2999-01-01" id="LEGIARTI000053564515" naturetexte="CODE" nortexte="" num="L341-6" numtexte="" sens="source" typelien="MODIFIE">Code forestier (nouveau) - art. L341-6 (V)</LIEN>
 </LIENS>

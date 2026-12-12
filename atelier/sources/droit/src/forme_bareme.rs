@@ -397,6 +397,10 @@ forme! {
         pub seuils_effectif: Option<SeuilsEffectif>,
         #[serde(deserialize_with = "datee::facultative")]
         pub regime_local_alsace_moselle: Option<RegimeLocal>,
+        #[serde(deserialize_with = "datee::facultative")]
+        pub non_residents: Option<NonResidents>,
+        #[serde(deserialize_with = "datee::facultative")]
+        pub tranches_de_la_retenue: Option<TranchesDeLaRetenue>,
         #[serde(deserialize_with = "datee::suite")]
         pub par_organisation_patronale: BTreeMap<OrganisationPatronale, Organisation>,
         #[serde(deserialize_with = "datee::facultative")]
@@ -1667,6 +1671,49 @@ forme! {
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub taux_sal: Taux,
         pub code81: CodeCotisation81,
+    }
+}
+
+forme! {
+    /// LES SALARIES DOMICILIES HORS DE FRANCE (`fiche::DomicileFiscal::HorsDeFrance`) : la cotisation maladie a leur
+    /// charge, a la place de la CSG et de la CRDS (`bareme::bareme_non_resident`), et la retenue a la source, a la place
+    /// du prelevement (`pas::retenue_du_mois`). Ses CTP du bordereau (206, 286) sont dans la table des CTP
+    /// (`organismes-base.json`).
+    pub struct NonResidents {
+        /// Le taux de la cotisation maladie a leur charge, par statut (CSS L131-9 et D242-3).
+        pub maladie: BTreeMap<Statut, Taux>,
+        /// L'abattement du net imposable, base de la retenue sur les salaires (CGI 182 A), dont les tranches se revisent
+        /// chaque annee (`Pile::tranches_de_la_retenue`).
+        pub abattement_des_salaires: Taux,
+        /// La retenue sur les salaires d'un artiste (CGI 182 A bis).
+        pub retenue_des_artistes: RetenueDesArtistes,
+        /// La retenue qui ne se fait pas : celle qui n'excede pas ce montant par mois pour un meme salarie (CGI 1671 A).
+        pub seuil_par_mois: Montant,
+    }
+}
+
+forme! {
+    /// LES TRANCHES MENSUELLES DE LA RETENUE SUR LES SALAIRES D'UN NON-RESIDENT (CGI 182 A, III : les limites du tarif
+    /// annuel divisees par 12), revisees chaque annee (182 A, IV) : une annee sans elles ne retient rien, elle refuse.
+    pub struct TranchesDeLaRetenue {
+        pub tranches: Vec<TrancheDeLaRetenue>,
+    }
+}
+
+forme! {
+    /// UNE TRANCHE DE LA RETENUE (CGI 182 A, III) : son taux, jusqu'a sa limite mensuelle ; la derniere n'en a pas.
+    pub struct TrancheDeLaRetenue {
+        pub jusqu_a: Option<Montant>,
+        pub taux: Taux,
+    }
+}
+
+forme! {
+    /// LA RETENUE SUR LES SALAIRES D'UN ARTISTE NON-RESIDENT (CGI 182 A bis) : un taux, sur le brut moins ses cotisations
+    /// sociales (BOFiP, BOI-IR-DOMIC-10-20-20-20, § 140), abattu de `abattement`.
+    pub struct RetenueDesArtistes {
+        pub abattement: Taux,
+        pub taux: Taux,
     }
 }
 

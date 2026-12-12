@@ -20,7 +20,7 @@ pub mod veille;
 use std::io::Write;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
@@ -33,9 +33,9 @@ use compagnie::poste;
 use routes::veille::EtatDeLaVeille;
 use veille::Veille;
 use routes::catalogue::Route;
-use routes::enveloppe::{Charge, Refus, Rendu, Reponse as RouteReponse};
+use routes::enveloppe::{Charge, Refus, Reponse as RouteReponse};
 use socle::echec::{Classe, R};
-use socle::memoire::tenu;
+use socle::memoire::{repris, tenu};
 
 /// Le temps entre deux passages de la veille, par defaut (`--veille MINUTES`).
 pub const VEILLE: std::time::Duration = std::time::Duration::from_secs(20 * 60);
@@ -82,6 +82,7 @@ const CALE: &str = r#"<script>
   document.addEventListener("DOMContentLoaded", () => window.dispatchEvent(new Event("pywebviewready")));
 })();
 </script>
+<script src="/js/ecran-partage.js?v={{EMPREINTE}}"></script>
 "#;
 
 /// LES GESTES DE LA FENETRE ELLE-MEME (`window.pywebview.api.<nom>`, servis par `Fenetre::lanceur`) : aucun n'est un geste
@@ -97,12 +98,13 @@ const CALE: &str = r#"<script>
 ///   l'explorateur un dossier de l'installation qu'une route a rendu (« Où est le logiciel »).
 /// Dans l'une et l'autre page, quand la fenetre sait faire choisir un dossier (`Fenetre::choisir_un_dossier`, posee par la
 /// fenetre Tauri) : `choisir_dossier`, le selecteur de dossier du systeme ; sans lui, la page ne le voit pas.
+/// Dans l'une et l'autre page : `ecran_attendre` et `ecran_rendre`, l'ecran partage avec l'agent (`EcranPartage`).
 /// Le parametre de l'adresse qui porte le jeton de la fenetre (`autorise`), la premiere fois : ensuite, un cookie.
 const JETON: &str = "jeton";
-const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "maj", "site", "ouvrir", "ligne_de_commande"];
+const NOMS_ACCUEIL: &[&str] = &["choisir", "verifier", "accueil", "fermer", "redemarrer", "maj", "site", "ouvrir", "ligne_de_commande", "ecran_attendre", "ecran_rendre"];
 /// Dans la page d'une compagnie : revenir aux compagnies, la mise a jour (`js/mise-a-jour.js`), ouvrir ce qu'une route a
 /// rendu (`poste.rs`), le site de l'editeur (`site`), la veille de la fenetre (`js/veille.js`).
-const NOMS_LOGICIEL: &[&str] = &["accueil", "maj", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "servies"];
+const NOMS_LOGICIEL: &[&str] = &["accueil", "maj", "redemarrer", "site", "ouvrir", "veille", "veille_etape", "veille_maintenant", "servies", "ecran_attendre", "ecran_rendre"];
 /// Le selecteur de dossier du systeme, quand la fenetre en a un.
 const CHOISIR_DOSSIER: &str = "choisir_dossier";
 
@@ -154,7 +156,29 @@ enum Geste {
     /// Les routes que la ligne de commande a fait servir par la fenetre apres le numero que la page a vu
     /// (`Fenetre::de_la_ligne_de_commande`), et le dernier numero.
     Servies { ok: bool, dernier: u64, servies: Vec<RouteServie> },
+    /// Le geste de l'agent que la page fait maintenant (`EcranPartage`), sous son numero.
+    Ecran {
+        ok: bool,
+        numero: u64,
+        #[serde(flatten)]
+        geste: routes::mcp::GesteALEcran,
+    },
     Refuse { ok: bool, refus: Refus },
+}
+
+/// L'ECRAN PARTAGE (Léandre, 12/12/2026 : « Tout ce qui est visible par l'agent est visible par l'utilisateur […] Tout ce
+/// que fait l'utilisateur est visible par l'agent ») : l'agent (`routes::mcp`) regarde la page de cette fenetre, y clique et
+/// y remplit des cases ; la page fait chacun de ses gestes et rend l'ecran en texte (`js/ecran-partage.js`). Un geste a la
+/// fois : le suivant attend que la page ait rendu le precedent. Une page neuve (rechargee, ou la suivante) reprend le
+/// geste pris par celle d'avant et pas encore rendu en regardant seulement : il ne se fait pas deux fois.
+#[derive(Default)]
+struct EcranPartage {
+    dernier: u64,
+    a_faire: Option<(u64, routes::mcp::GesteALEcran)>,
+    pris: Option<u64>,
+    rendus: std::collections::HashMap<u64, String>,
+    /// La page qui suit l'ecran (son nom, tire a son ouverture) : celle d'avant cesse d'attendre.
+    page: String,
 }
 
 /// CE QUE REND UN GESTE DU BANC D'ESSAI (`Fenetre::atelier`).
@@ -229,10 +253,6 @@ pub struct Fenetre {
     /// journal d'avant toute compagnie.
     local: PathBuf,
     phase: Mutex<Phase>,
-    /// LE MOT DE PASSE DE L'ADMINISTRATEUR, tape une fois dans cette fenetre : il ouvre ses autres
-    /// compagnies sans le redemander tant que la fenetre vit. Il OUVRE, il n'autorise rien : un acte reel redemande
-    /// toujours le mot de passe au moment de l'acte. Il ne va dans aucune route, aucun fichier, aucun journal.
-    administrateur: Mutex<Option<socle::secret::Secret>>,
     temoin: Mutex<Instant>,
     journal: Mutex<Option<PathBuf>>,
     veille: std::time::Duration,
@@ -243,6 +263,9 @@ pub struct Fenetre {
     pub choisir_un_dossier: Mutex<Option<ChoisirUnDossier>>,
     /// Les routes que la ligne de commande a fait servir par cette fenetre, pour la page (`Servies`).
     servies: Mutex<Servies>,
+    /// L'ecran partage avec l'agent, et ce qui reveille ceux qui l'attendent.
+    ecran: Mutex<EcranPartage>,
+    ecran_change: Condvar,
 }
 
 /// La cle d'une compagnie dans la fenetre : son dossier resolu ; un dossier qui ne se resout plus (efface, deplace) se
@@ -428,7 +451,7 @@ fn page(corps: &str, jeton: &socle::secret::Secret, noms: &[&str]) -> String {
     let corps = PHRASES_DE_L_ACCUEIL.iter().fold(corps.to_string(), |c, (cle, phrase)| c.replace(&format!("{{{{P:{}}}}}", cle), phrase));
     format!(
         "<!doctype html>\n<html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>PuppetPaie</title>\n{}</head><body>\n{}\n</body></html>",
-        CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &noms),
+        CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &noms).replace("{{EMPREINTE}}", &empreinte()),
         corps
     )
 }
@@ -549,7 +572,7 @@ pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]
         .replace("{{STYLE_COMPAGNIE}}", &style_de_la_compagnie(racine)?)
         .replace("{{PHRASES}}", &socle::ecriture::json_en_ligne(&PHRASES_DE_LA_FENETRE))
         .replace("{{VERSION_DITE}}", &format!("version {}{}", version(), if compagnie::bridage::est_bride() { " &middot; d&eacute;mo" } else { "" }));
-    let cale = CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms));
+    let cale = CALE.replace("{{JETON}}", jeton.devoiler()).replace("{{NOMS}}", &socle::ecriture::json_en_ligne(noms)).replace("{{EMPREINTE}}", &empreinte());
     // Avant le PREMIER script de la page (`/js/montrer.js`, puis `/js/tuyau.js`, qui definit `api`) : la cale doit exister
     // avant eux.
     p = p.replacen("<script src=\"/js/", &format!("{}<script src=\"/js/", cale), 1);
@@ -563,13 +586,14 @@ impl Fenetre {
             port,
             local,
             phase: Mutex::new(Phase::Accueil),
-            administrateur: Mutex::new(None),
             temoin: Mutex::new(Instant::now()),
             journal: Mutex::new(None),
             veille,
             fermer: Mutex::new(None),
             choisir_un_dossier: Mutex::new(None),
             servies: Mutex::new(Servies::default()),
+            ecran: Mutex::new(EcranPartage::default()),
+            ecran_change: Condvar::new(),
         }))
     }
 
@@ -654,15 +678,6 @@ impl Fenetre {
             self.ouvrir(racine)?;
             return Ok(());
         }
-        // UNE COMPAGNIE DE L'ADMINISTRATEUR, quand son mot de passe a deja ete tape dans cette fenetre : elle s'ouvre sans
-        // le redemander (il ouvre encore son coffre : c'est verifie, pas suppose).
-        let administrateur = tenu(&self.administrateur).clone();
-        if let (true, Some(m)) = (exigee && self.administrateur_ouvre(&racine)?, administrateur) {
-            coffre.tenir_ouvert(&m)?;
-            self.ecrire("Ouverte par le mot de passe de l'administrateur, deja tape dans cette fenetre.\n");
-            self.ouvrir(racine)?;
-            return Ok(());
-        }
         self.poser_phase(Phase::MotDePasse { racine, premiere: !exigee });
         Ok(())
     }
@@ -696,28 +711,6 @@ impl Fenetre {
             if journal.as_ref().is_some_and(|j| j.starts_with(racine) || j.starts_with(&cle)) {
                 *journal = None;
             }
-        }
-        Ok(())
-    }
-
-    /// Le mot de passe de l'administrateur, tape dans cette fenetre, ouvre-t-il `racine`, compagnie rattachee ? Un
-    /// registre ou un coffre qui ne se lit pas refuse l'ouverture : l'erreur remonte.
-    fn administrateur_ouvre(&self, racine: &Path) -> R<bool> {
-        if !routes::gestes::administrateur::est_rattachee(&installation::base(), racine)? {
-            return Ok(false);
-        }
-        let garde = tenu(&self.administrateur).clone();
-        match garde {
-            Some(m) => routes::gestes::administrateur::mot_de_passe_ouvre(&routes::gestes::administrateur::Poste::de_ce_poste(), racine, &m),
-            None => Ok(false),
-        }
-    }
-
-    /// Retient le mot de passe de l'administrateur pour la fenetre, s'il ouvre une compagnie rattachee. Un registre qui
-    /// ne se lit pas refuse : l'erreur remonte.
-    fn retenir_administrateur(&self, racine: &Path, motdepasse: &socle::secret::Secret) -> R<()> {
-        if routes::gestes::administrateur::est_rattachee(&installation::base(), racine)? {
-            *tenu(&self.administrateur) = Some(motdepasse.clone());
         }
         Ok(())
     }
@@ -841,8 +834,7 @@ impl Fenetre {
     }
 
     /// UNE ROUTE DE L'INSTALLATION, demandee par la page (`routes::accueil`). La fenetre n'y ajoute que ce qui la regarde :
-    /// avant que les compagnies creees en demo soient gardees ou supprimees, elle lache ce qu'elle en tient (`lacher`) ;
-    /// le tableau de l'administrateur se lit juste (`etat_garde::tableau`), et ne releve les comptes rendus (le reseau, le coffre) qu'une fois le mot de passe de l'administrateur tape ici.
+    /// avant que les compagnies creees en demo soient gardees ou supprimees, elle lache ce qu'elle en tient (`lacher`).
     fn route_de_l_installation(&self, nom: Route, charge: &Charge) -> RouteReponse {
         let inst = installation::base();
         // On ne lache que ce qui s'en va, une fois decide qu'il s'en va (`accueil::garder_ou_supprimer`, compagnie par
@@ -883,26 +875,6 @@ impl Fenetre {
                 None => rendu,
             };
         }
-        if nom == Route::AdministrateurTableau {
-            let c: routes::accueil::ChargeTableau = match charge.lire() {
-                Ok(c) => c,
-                Err(e) => return RouteReponse::de(nom, Err(routes::case_nommee(nom, e))),
-            };
-            if c.garde == Some(true) || c.relever == Some(true) {
-                return api::route_de_l_installation(nom, charge);
-            }
-            if tenu(&self.administrateur).is_some() {
-                return match Charge::de_forme(&routes::accueil::ChargeTableau { relever: Some(true), garde: None }) {
-                    Ok(c) => api::route_de_l_installation(nom, &c),
-                    Err(e) => RouteReponse::de(nom, Err(e)),
-                };
-            }
-            let tableau = routes::gestes::administrateur::rattachees(&inst).and_then(|rattachees| {
-                let par = rattachees.iter().map(|r| (r.clone(), routes::etat_garde::tableau(r))).collect();
-                routes::gestes::administrateur::tableau_de(&inst, par)
-            });
-            return RouteReponse::de(nom, tableau.and_then(|t| Rendu::de(&t)));
-        }
         api::route_de_l_installation(nom, charge)
     }
 
@@ -942,7 +914,6 @@ impl Fenetre {
                 }
                 coffre.tenir_ouvert(motdepasse)?;
                 compagnie::demande::garder_la_seance(&racine, motdepasse)?;
-                self.retenir_administrateur(&racine, motdepasse)?;
                 self.ouvrir(racine)?;
                 Ok(fait(true))
             }
@@ -986,6 +957,40 @@ impl Fenetre {
                     ));
                 }
                 Ok(Geste::Dit { ok: true, phrase: poste::ouvrir(&base)? })
+            }
+            // L'ECRAN PARTAGE (`EcranPartage`) : la page attend le geste suivant de l'agent ; une page neuve reprend en
+            // regardant celui que la precedente a pris sans le rendre, et la precedente cesse d'attendre.
+            ("ecran_attendre", _) => {
+                let page = texte(args, 0)?;
+                let mut e = tenu(&self.ecran);
+                if e.page != page {
+                    e.page = page.to_string();
+                    self.ecran_change.notify_all();
+                    if let Some(numero) = e.pris {
+                        return Ok(Geste::Ecran { ok: true, numero, geste: routes::mcp::GesteALEcran::Regarder });
+                    }
+                }
+                loop {
+                    if e.page != page {
+                        return Err(socle::echec::refus("Une autre page suit l'écran."));
+                    }
+                    if let Some((numero, geste)) = e.a_faire.take() {
+                        e.pris = Some(numero);
+                        return Ok(Geste::Ecran { ok: true, numero, geste });
+                    }
+                    e = repris(self.ecran_change.wait(e));
+                }
+            }
+            ("ecran_rendre", _) => {
+                let numero: u64 = texte(args, 0)?.parse().map_err(|_| socle::refus!("Le numéro d'un geste de l'agent se lit en chiffres."))?;
+                let ecran = texte(args, 1)?.to_string();
+                let mut e = tenu(&self.ecran);
+                if e.pris == Some(numero) {
+                    e.pris = None;
+                }
+                e.rendus.insert(numero, ecran);
+                self.ecran_change.notify_all();
+                Ok(fait(false))
             }
             // LE SELECTEUR DE DOSSIER DU SYSTEME, depuis le dossier que la case porte deja s'il en est un : le dossier
             // choisi, ou rien si l'on a annule. Une fenetre sans selecteur ne l'offre pas (`noms`).
@@ -1038,6 +1043,29 @@ impl Fenetre {
                 Ok(fait(false))
             }
             _ => Err(socle::refus!("Geste inconnu ici : {}.", nom)),
+        }
+    }
+
+    /// UN GESTE DE L'AGENT SUR L'ECRAN (`routes::mcp`, `EcranPartage`) : il attend que le precedent soit rendu, la page le
+    /// fait, et l'ecran qu'elle rend en texte est la reponse.
+    fn de_l_agent(&self, r: &Requete) -> Reponse {
+        let geste: routes::mcp::GesteALEcran = match std::str::from_utf8(&r.corps).map_err(|e| socle::echec::refus(format!("La demande ne se lit pas : ce n'est pas du texte ({}).", e))).and_then(|t| socle::forme::lire_texte(t, "Un geste de l'agent sur l'écran.")) {
+            Ok(d) => d,
+            Err(e) => return Reponse::nouvelle(400, "text/plain; charset=utf-8", e.en_lignes()),
+        };
+        let mut e = tenu(&self.ecran);
+        while e.a_faire.is_some() || e.pris.is_some() {
+            e = repris(self.ecran_change.wait(e));
+        }
+        e.dernier += 1;
+        let numero = e.dernier;
+        e.a_faire = Some((numero, geste));
+        self.ecran_change.notify_all();
+        loop {
+            if let Some(ecran) = e.rendus.remove(&numero) {
+                return Reponse::nouvelle(200, "text/plain; charset=utf-8", ecran);
+            }
+            e = repris(self.ecran_change.wait(e));
         }
     }
 
@@ -1102,9 +1130,7 @@ impl Fenetre {
             Err(e) => return Reponse::json(200, &RouteReponse::de(d.route, Err(e))),
         };
         let _canaux = compagnie::demande::installer(canal);
-        // La cle d'un agent que le serveur d'outils presente vaut pour cette route seule.
-        let cle = relayee.cle_d_un_agent.map(socle::secret::Secret::nouveau);
-        let rendu = routes::journal_des_gestes::par_la_ligne_de_commande(|| compagnie::preuve::avec_la_cle_d_un_agent(cle, || self.servir_dans_la_compagnie(racine, veille, d.route, &d.charge, false)));
+        let rendu = routes::journal_des_gestes::par_la_ligne_de_commande(|| self.servir_dans_la_compagnie(racine, veille, d.route, &d.charge, false));
         // La page la montre comme apres son propre clic (`servies`), qu'elle lise ou qu'elle ecrive.
         {
             let mut e = tenu(&self.servies);
@@ -1220,6 +1246,9 @@ impl Fenetre {
             if r.chemin == routes::service::LIGNE_DE_COMMANDE {
                 return self.de_la_ligne_de_commande(&r);
             }
+            if r.chemin == routes::mcp::ECRAN {
+                return self.de_l_agent(&r);
+            }
             if let Some(texte) = r.chemin.strip_prefix("/api/") {
                 // LE NOM DE LA ROUTE SE LIT ICI, UNE FOIS : un nom qui n'est celui d'aucune route se refuse ; une charge qui
                 // n'est pas un objet aussi.
@@ -1263,6 +1292,8 @@ impl Fenetre {
                 if let Some(g) = r.entete("x-gestes").filter(|g| !g.is_empty()) {
                     compagnie::diagnostic::noter_gestes(&racine, &http::decoder_pourcent(g));
                 }
+                // La page tape le mot de passe dans la case de sa boite : une route qui le demande encore l'a trouvee vide.
+                let _canaux = compagnie::demande::installer(std::rc::Rc::new(compagnie::demande::CaseDeLaFenetre));
                 // SUPPRIMER LA COMPAGNIE OUVERTE (`compagnie-supprimer` confirmee) : la route decide tout
                 // (`suppression::route`) ; la fenetre lache d'abord ce qu'elle tient de la compagnie (sa veille, son
                 // journal), et ne note rien apres dans un dossier qui n'est plus. Un passage de la veille en
@@ -1287,15 +1318,9 @@ impl Fenetre {
                         Ok(p) => page(&p, &self.jeton, &self.noms(NOMS_ACCUEIL)),
                         Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
                     },
-                    Phase::MotDePasse { racine, premiere } => {
-                        // Ce que l'administrateur est pour cette compagnie (la route `administrateur-etat`) : la page le lit,
-                        // sans rien decider.
-                        let etat = match routes::coffre::administrateur_etat(&racine) {
-                            Ok(e) => e,
-                            Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
-                        };
+                    Phase::MotDePasse { premiere, .. } => {
                         let gabarit = if premiere { CHOIX_MOT_DE_PASSE } else { MOT_DE_PASSE };
-                        page(&gabarit.replace("{{ADMINISTRATEUR}}", &json_dans_la_page(&etat)), &self.jeton, &self.noms(NOMS_ACCUEIL))
+                        page(gabarit, &self.jeton, &self.noms(NOMS_ACCUEIL))
                     }
                     Phase::Ouverte { racine, .. } => match page_logiciel(&racine, &self.jeton, &self.noms(NOMS_LOGICIEL)) {
                         Ok(p) => p,
@@ -1805,26 +1830,15 @@ const PHRASES_DE_LA_FENETRE: PhrasesDeLaFenetre = PhrasesDeLaFenetre {
 const PHRASES_DE_L_ACCUEIL: &[(&str, &str)] = &[
     ("ouvre_pas", "La compagnie ne s'ouvre pas."),
     ("zero_confirmer", "remettre à zéro ? Tout ce qui a été fait dans cette compagnie fictive sera effacé."),
-    ("toutes_faites", "Toutes les déclarations de vos compagnies sont faites."),
-    ("tableau_illisible", "Le tableau de cette compagnie ne se lit pas"),
-    ("administrateur_seul", "un seul mot de passe, celui de l'administrateur."),
-    ("mdp_administrateur", "le mot de passe de l'administrateur"),
-    ("rien_parti", "Rien n'est parti."),
     ("rien_change", "Rien n'a changé."),
     ("avis_ajouter", "Vous pouvez ajouter votre compagnie et regarder le logiciel avec vos vraies données : c'est la démo, rien ne part vers les organismes."),
-    ("meme_administrateur", "Gérer cette compagnie avec le même administrateur ?"),
-    ("ouvre_deja", "Le mot de passe qui ouvre déjà"),
-    ("non_a_elle", "Non, un mot de passe à elle"),
-    ("tapez_pour", "Le mot de passe que vous tapez pour"),
-    ("ouvrira_aussi", "ouvrira aussi cette compagnie, et il servira aux actes sur toutes à la fois, comme déposer d'un coup toutes les DSN prêtes."),
     ("choisissez", "Choisissez le mot de passe du logiciel"),
     ("demande_ouverture", "Il sera demandé à chaque ouverture et à chaque dépôt réel. Ce n'est pas celui d'un organisme."),
     ("retour_choix", "Revenir au choix de la compagnie"),
     ("garder_titre", "Vous venez de débloquer le logiciel. Voulez-vous garder les compagnies créées ?"),
     ("garder_note", "Une compagnie gardée devient une compagnie réelle : son mot de passe du logiciel se choisit à sa première ouverture. Une compagnie décochée est supprimée, avec tout son dossier."),
     ("mdp_logiciel", "Mot de passe du logiciel"),
-    ("mdp_redemande", "Celui du logiciel, pas celui d'un organisme. Il sera redemandé à chaque dépôt."),
-    ("mdp_titre_admin", "Mot de passe de l'administrateur"),
+    ("mdp_redemande", "Celui du logiciel, pas celui d'un organisme."),
     ("neuve", "Elle commence ses paies ici : vous la configurez, puis vous engagez vos salariés."),
     ("precedent", "Vous faisiez vos paies ailleurs : vous mettez dans un dossier ce que votre ancien logiciel vous a laissé (bulletins, déclarations), et PuppetPaie se paramètre avec."),
     ("zero", "Remettre à zéro : tout ce qui a été fait ici s'efface"),

@@ -3653,12 +3653,14 @@ pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &s
             }
         };
     }
-    for (i, p) in s.paies.iter_mut().enumerate() {
+    // La retenue d'un salarie domicilie hors de France compte les paies de son salarie qui precedent (`etats::prelevement`).
+    for i in 0..s.paies.len() {
         if relue(i) {
             continue;
         }
-        let pas = etats::prelevement(ctx, p)?;
-        p.ecrire().pas = pas;
+        let (avant, apres) = s.paies.split_at_mut(i);
+        let pas = etats::prelevement(ctx, &apres[0], avant)?;
+        apres[0].ecrire().pas = pas;
     }
     Ok(s)
 }

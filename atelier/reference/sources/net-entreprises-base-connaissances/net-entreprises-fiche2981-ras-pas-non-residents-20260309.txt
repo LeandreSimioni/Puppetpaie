@@ -1,0 +1,306 @@
+Comment déclarer la retenue à la source et prélèvement à la source pour les non-résidents fiscaux ?
+Le contexte
+
+Les règles d’application de la retenue à la source (RAS) et du prélèvement à la source (PAS) pour les non-résidents sont les suivantes : 
+
+Rubrique Statut du bénéficiaire des revenus versés
+Disposition de la convention fiscale signée entre la France et le pays de résidence du bénéficiaire
+Application de la RAS
+Application du PAS
+Résident fiscal français
+-
+-
+Oui
+Non-résident fiscal
+La convention autorise l'application de la retenue à la source
+Oui
+Non (même si la DGFiP transmet au verseur de revenus un taux via le CRM)
+Non-résident fiscal
+La convention prévoit l'imposition exclusive dans le pays de résidence (exemple, cas des "travailleurs frontaliers")
+Non
+Non (même si la DGFiP transmet au verseur de revenus un taux via le CRM, celui-ci ne doit pas être appliqué)
+
+
+Détermination du taux de la retenue à la source
+
+Les salaires et traitements liés à une activité exercée en France ainsi que les pensions et rentes viagères versées par un débiteur établi en France servis à des personnes qui ne sont pas fiscalement domiciliées en France (non-résidents hors cas d’une convention prévoyant l’imposition exclusive dans le pays de résidence) sont soumis à la retenue à la source en appliquant le barème dont les limites sont définies par arrêté ministériel (cf. BOI-IR-DOMIC-10-20-20-10).
+La base de la retenue à la source est constituée par le montant net des sommes versées, déterminé conformément aux règles applicables en matière d'impôt sur le revenu, après abattement de 10% pour frais professionnels.
+
+Les taux de RAS (2026) prévus à l'article 182 A du CGI sont les suivants :
+
+Taux applicable
+Année
+Trimestre
+Mois
+Semaine
+Jour
+0 % pour la fraction de la rémunération inférieure à :
+17 275€
+4 319€
+1 440€
+332€
+55€
+12 % pour la fraction des revenus comprise entre :
+17 275€ à 50 112€
+4 319€ à 12 528 €
+1 440€ à 4 176€
+332 € à 964 €
+55€ à 161€
+20 % pour la fraction des revenus supérieure à :
+50 112 €
+12 528€
+4 176€
+964€
+161€
+
+
+Cas particuliers
+
+Les taux de 12 % et de 20 % sont réduits à 8 % et 14,4 % dans les DOM.
+Les non-résidents appartenant aux populations des artistes et des sportifs font l’objet de modalités particulières de calcul de la RAS (cf. paragraphe sur la réglementation).
+
+
+Déclarer les salariés fiscalement domiciliés à l'étranger et soumis à la retenue à la source (RAS)
+
+Il convient de déclarer les blocs « Versement individu - S21.G00.50 » et « Cotisation individuelle - S21.G00.81 » comme suit :
+
+SS21.G00.50 - Versement individu
+Rubrique
+Libellé
+A renseigner
+S21.G00.50.001
+Date de versement
+Date de versement de la Rémunération Nette Fiscale du mois de versement du revenu 
+S21.G00.50.002
+Rémunération nette fiscale
+Montant de la RNF
+(sans déduire le montant de RAS appliquée, ni l’abattement de 10%)
+
+Ne pas prendre en compte les indemnités d'expatriation et sommes exonérées au titre du régime des impatriés
+S21.G00.50.006
+Taux de prélèvement à la source
+0.00
+
+(Pour rappel : les montants ne sont pas soumis au PAS pour les non-résidents. 
+La valeur doit être renseignée à « 0.00 », même si l’employeur dispose d’un taux personnalisé valide transmis par le DGFiP.)
+S21.G00.50.007
+Type du taux de prélèvement à la source
+Code « 13 - Barème mensuel métropole » 
+
+(Il peut être toléré, dans le seul cas où un taux de 0,00 % a été transmis par la DGFiP comme taux personnalisé pour ce salarié, d’indiquer un type de taux « 01 - Taux transmis par la DGFIP » et l’identifiant du CRM ayant véhiculé ce taux.)
+S21.G00.50.009
+Montant de prélèvement à la source
+0.00 
+S21.G00.50.013
+Montant soumis au PAS
+0.00 
+
+S21.G00.81 - Cotisation individuelle
+Rubrique
+Libellé
+A renseigner
+S21.G00.81.001
+Code de cotisation
+077 - Montant de la retenue à la source effectuée sur les salaires versés aux personnes domiciliées hors de France 
+S21.G00.81.004
+Montant de cotisation
+Montant de la retenue à la source effectuée sur les revenus versés aux personnes domiciliées hors de France le mois de la déclaration 
+
+
+Déclarer un individu salarié qui déclare partir à l'étranger
+
+Sur le mois du départ à l'étranger, il convient de :
+Soumettre les revenus imposables versés à l'individu au Prélèvement à la source
+Ne pas soumettre les revenus imposables à la Retenue à la source.
+
+Exemple
+:
+Un individu salarié informe son employeur le 25 janvier 2026, de son déménagement au Portugal le 06 janvier 2026.
+Son salaire mensuel est de 2000 € chaque 20 du mois. L'employeur dispose d’un taux DGFiP de 10%. 
+
+Déclaration au titre du mois de janvier 2026:
+Le collecteur dépose la DSN au titre du mois janvier le 15 février 2026en renseignant les rubriques de PAS. 
+
+SS21.G00.50 - Versement individu
+Rubrique
+Libellé
+A renseigner
+S21.G00.50.001
+Date de versement
+20012026
+S21.G00.50.002
+Rémunération nette fiscale
+2000.00
+S21.G00.50.006
+Taux de prélèvement à la source
+10.00 
+S21.G00.50.007
+Type du taux de prélèvement à la source
+01 - Taux transmis par la DGFIP
+S21.G00.50.009
+Montant de prélèvement à la source
+200.00 
+S21.G00.50.013
+Montant soumis au PAS
+2000.00 
+
+
+La rubrique « Code de cotisation - S21.G00.81.001 » de code 077 pour le Bloc « Cotisation individuelle - S21.G00.81 » n'est pas renseignée, car l’individu ne fait l’objet d’aucune retenue à la source sur le mois de déménagement.
+
+Déclaration au titre du mois de février 2026:
+
+
+S21.G00.50 - Versement individu
+Rubrique
+Libellé
+A renseigner
+S21.G00.50.001
+Date de versement
+20022026
+S21.G00.50.002
+Rémunération nette fiscale
+2000.00 
+S21.G00.50.006
+Taux de prélèvement à la source
+0.00 
+S21.G00.50.007
+Type du taux de prélèvement à la source
+13 
+-
+Barème mensuel métropole
+
+S21.G00.50.009
+Montant de prélèvement à la source
+0.00
+S21.G00.50.013
+Montant soumis au PAS
+0.00 
+
+
+
+
+
+S21.G00.81 - Cotisation individuelle
+Rubrique
+Libellé
+A renseigner
+S21.G00.81.001
+Code de cotisation
+077 - Montant de la retenue à la source effectuée sur les salaires versés aux personnes domiciliées hors de France 
+S21.G00.81.004
+Montant de cotisation
+43.20
+
+La base de la RAS est égale à : la RNF = 2000 €, à laquelle on soumet un abattement de 10% => soit 1800 €.
+Le taux RAS applicable est : 12%, pour la fraction comprise entre 1 440€ et 4 176€, soit 12% * (1 800 – 1 440) = 43.20€
+
+
+Déclarer un individu salarié qui déclare revenir en France
+
+Sur le mois du retour en France, il convient de :
+Soumettre les revenus imposables versés à l'individu à la Retenue à la source,
+Ne pas soumettre les revenus imposables au Prélèvement à la source
+
+Exemple :
+Un individu salarié déclare à son employeur le 12 novembre 2026un retour en France à compter du 2 novembre 2026, la déclaration au titre du mois de novembre sera renseignée de la façon suivante :
+
+Déclaration au titre du mois de novembre 2026:
+Le collecteur dépose la DSN au titre du mois de novembre le 15 décembre 2026en soumettant à la RAS.
+
+S21.G00.50 - Versement individu
+Rubrique
+Libellé
+A renseigner
+S21.G00.50.001
+Date de versement
+20112026
+S21.G00.50.002
+Rémunération nette fiscale
+2000.00 
+S21.G00.50.006
+Taux de prélèvement à la source
+0.00 
+S21.G00.50.007
+Type du taux de prélèvement à la source
+13 
+-
+Barème mensuel métropole
+
+S21.G00.50.009
+Montant de prélèvement à la source
+0.00
+S21.G00.50.013
+Montant soumis au PAS
+0.00 
+
+
+
+
+
+S21.G00.81 - Cotisation individuelle
+Rubrique
+Libellé
+A renseigner
+S21.G00.81.001
+Code de cotisation
+077 - Montant de la retenue à la source effectuée sur les salaires versés aux personnes domiciliées hors de France 
+S21.G00.81.004
+Montant de cotisation
+43.20
+
+La base de la RAS est égale à : la RNF = 2000 €, à laquelle on soumet un abattement de 10% => soit 1800 €.
+
+Le taux RAS applicable est : 12%, pour la fraction comprise entre 1 440€ et 4 176€, soit 12% * (1 800 – 1 440) = 43.20€
+
+
+Déclaration au titre du mois de décembre 2026:
+Le collecteur soumet le revenu au PAS.
+
+S21.G00.50 - Versement individu
+Rubrique
+Libellé
+A renseigner
+S21.G00.50.001
+Date de versement
+20012026
+S21.G00.50.002
+Rémunération nette fiscale
+2000.00 
+S21.G00.50.006
+Taux de prélèvement à la source
+4.10
+(application du taux barème non personnalisé) 
+S21.G00.50.007
+Type du taux de prélèvement à la source
+13 - Barème mensuel métropole
+(en cas de résidence en France métropolitaine)
+S21.G00.50.009
+Montant de prélèvement à la source
+82.00 
+S21.G00.50.013
+Montant soumis au PAS
+2000.00 
+
+
+La rubrique « Code de cotisation - S21.G00.81.001 » de code 077 pour le Bloc « Cotisation individuelle - S21.G00.81 » n'est pas renseignée, en l’absence de retenue à la source.
+
+
+La réglementation
+
+Population de non-résidents concernés
+Source réglementaire
+Source BOFIP
+Cas général
+Art. 182 A du code général des impôts (CGI)
+BOI-IR-DOMIC-10-20-20-10
+
+Artistes
+Art. 182 A bis du code général des impôts (CGI)
+BOI-IR-DOMIC-10-20-20-20
+Sportifs
+Art. 182 B du code général des impôts (CGI)
+BOI-IR-DOMIC-10-20-20-50
+
+
+Date de création : 06/03/2025 06:54 PM        
+N° de la fiche : 2981           

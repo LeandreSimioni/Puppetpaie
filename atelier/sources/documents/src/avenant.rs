@@ -404,8 +404,11 @@ pub(crate) fn parties(ent: &ChampsEntreprise, fiche: &droit::fiche::ChampsSalari
     poser(Marqueur::SalarieDateNaissance, s.date_naissance.exigee("date_naissance")?.jj_mm_aaaa());
     poser(Marqueur::SalarieLieuNaissance, lisible(&s.lieu_naissance_affichage, &s.lieu_naissance, "lieu_naissance")?);
     poser(Marqueur::SalarieAdresse, lisible(&s.adresse_affichage, &s.adresse, "adresse")?);
-    poser(Marqueur::SalarieCodePostal, case(&s.code_postal, "code_postal")?);
-    poser(Marqueur::SalarieCommune, lisible(&s.commune_affichage, &s.commune, "commune")?);
+    // En France, le code postal et la commune ; a l'etranger, le code de distribution, la localite et le pays.
+    let commune = s.commune_affichage.remplie().or(s.commune.portee());
+    let (code, ville) = s.ville_de_residence(commune)?;
+    poser(Marqueur::SalarieCodePostal, code);
+    poser(Marqueur::SalarieCommune, ville);
     // Le numero technique temporaire n'a rien a faire ici : un salarie pas encore immatricule lit
     // ce qui est vrai.
     poser(

@@ -3,12 +3,12 @@
  "global": "Freemium_legi_global_20261108-140000.tar.gz",
  "texte": "Arrete du 4 septembre 2025 relatif aux frais professionnels deductibles pour le calcul des cotisations de securite sociale",
  "legitext": "JORFTEXT000052198430",
- "livraisons_lues": 28,
- "livraisons_totales": 28,
+ "livraisons_lues": 37,
+ "livraisons_totales": 37,
  "complet": true,
- "derniere_livraison": "20261202-212925",
+ "derniere_livraison": "20261211-214211",
  "changes_depuis_le_global": [],
- "releve_le": "2026-12-03",
+ "releve_le": "2026-12-12",
  "articles": {
   "1": {
    "debut": "2025-09-07",
@@ -20,6 +20,19 @@
      "fichier": "1-20250907.xml",
      "fin": "2999-01-01",
      "id": "LEGIARTI000052206403"
+    }
+   ]
+  },
+  "10": {
+   "debut": "2025-09-07",
+   "en_vigueur": true,
+   "id": "LEGIARTI000052206421",
+   "versions": [
+    {
+     "debut": "2025-09-07",
+     "fichier": "10-20250907.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000052206421"
     }
    ]
   },
@@ -85,19 +98,6 @@
      "fichier": "9-20250907.xml",
      "fin": "2999-01-01",
      "id": "LEGIARTI000052206419"
-    }
-   ]
-  },
-  "10": {
-   "debut": "2025-09-07",
-   "en_vigueur": true,
-   "id": "LEGIARTI000052206421",
-   "versions": [
-    {
-     "debut": "2025-09-07",
-     "fichier": "10-20250907.xml",
-     "fin": "2999-01-01",
-     "id": "LEGIARTI000052206421"
     }
    ]
   }

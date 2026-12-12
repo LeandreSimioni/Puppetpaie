@@ -198,7 +198,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
         // a l'Etat. Une paie sans prelevement ne retient rien.
         let mut net = net_a_payer;
         if let Some(v) = pas {
-            let prelevement = v.prelevement().au_centime();
+            let prelevement = v.impot_retenu().au_centime();
             pas_du_mois += prelevement;
             net -= prelevement;
         }

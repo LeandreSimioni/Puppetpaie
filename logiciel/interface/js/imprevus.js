@@ -114,7 +114,7 @@ function pastilleDu(o) {
 /** Le « pourquoi » d'une obligation, replié : la phrase du moteur, le délai et son point de départ, les textes. */
 function pourquoiDu(o) {
   if (!o) return "";
-  const presume = o.depart && o.depart.presume;
+  const presume = o.presume;
   return `<details class="pourquoi"><summary>pourquoi</summary>
       <p>${echapper(o.phrase)}</p>
       ${o.delai_dit ? `<p>${echapper(o.delai_dit)}</p>` : ""}
@@ -206,7 +206,7 @@ async function allerALaCase(f, champ) {
   if (!div) return;
   // La carte ne montre pas cette case (sa nature ne l'a pas) : la phrase du manque reste à l'écran, qui dit quoi faire.
   const m = f.a_saisir.find((x) => x.champ === champ);
-  if (!ouvrirLaFin(div, champ) && m) dire(`${m.case} : ${m.dire}`, "erreur");
+  if (!(await ouvrirLaFin(div, champ)) && m) dire(`${m.case} : ${m.dire}`, "erreur");
 }
 
 /* --------------------------------------------------------- LA PORTE

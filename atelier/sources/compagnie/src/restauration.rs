@@ -568,7 +568,7 @@ pub fn a_faire(coffre: &Coffre, origine: OrigineDuCoffre) -> Vec<String> {
     let a_poser = |manquants: &[&str]| -> String {
         SERVICES.iter().filter(|s| manquants.contains(&s.nom)).map(|s| s.libelle).collect::<Vec<_>>().join(", ")
     };
-    let tous: Vec<&str> = SERVICES.iter().filter(|s| matches!(s.sorte, crate::coffre::Sorte::Acces { .. })).map(|s| s.nom).collect();
+    let tous: Vec<&str> = SERVICES.iter().map(|s| s.nom).collect();
     const OU: &str = "Configuration › Mots de passe";
     const ILLISIBLE: &str = "Le coffre est revenu, mais il ne se lit pas sur ce poste : il est peut-être abîmé. Rien n'y est changé.";
     let range = match ranger_le_coffre(coffre, origine) {

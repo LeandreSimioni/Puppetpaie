@@ -8,7 +8,7 @@
 
 use crate::forme_bareme::{
     CotisationDsn, CotisationModifiee, CotisationSupplementaire, FamilleDeCotisation, IdDeCotisation, ParametresDeLaReduction, Part, Pile, Rubrique, RubriqueModifiee,
-    TauxDate, VersementMobiliteEcrit, CADRE, CADRE_PERMANENT, CCN, MUTUELLE, PREVOYANCE, PREVOYANCE_T2, REGIME_LOCAL, RETRAITE_T1, VERSEMENT_MOBILITE,
+    TauxDate, VersementMobiliteEcrit, CADRE, CADRE_PERMANENT, CCN, MALADIE, MUTUELLE, PREVOYANCE, PREVOYANCE_T2, REGIME_LOCAL, RETRAITE_T1, VERSEMENT_MOBILITE,
 };
 use crate::assiette::Assiette;
 use crate::base_assujettie::{BaseAssujettie, TypeDeComposant};
@@ -1244,6 +1244,7 @@ pub fn bareme_applique(
     bar = bareme_cadre(bar, sal, Some(nat))?;
     bar = bareme_prevoyance(bar, fiche, sal, Some(nat), fin_periode)?;
     bar = bareme_regime_local(bar, fiche, sal)?;
+    bar = bareme_non_resident(bar, sal)?;
     bar = bareme_vm(bar, sal)?;
     Ok(bareme_taux_appliques(bar, &ent.taux_appliques))
 }
@@ -1575,6 +1576,34 @@ ne porte pas le taux du regime local (`regime_local_alsace_moselle`).",
         ..Rubrique::nommee(REGIME_LOCAL)
     });
     bar.cotisations_dsn.push(CotisationDsn::sur_le_brut(BaseAssujettie::BruteDeplafonnee, rl.code81, org, Assiette::Brut, rl.taux_sal));
+    Ok(bar)
+}
+
+/// LE SALARIE DOMICILIE HORS DE FRANCE (`fiche::DomicileFiscal::HorsDeFrance`) : ni CSG ni CRDS, que la loi ne doit que
+/// par une personne domiciliee en France pour l'impot (CSS L136-1, `atelier/reference/sources/code-de-la-securite-sociale/`),
+/// et a leur place la part du salarie de la cotisation maladie, au taux de son statut (CSS L131-9 et D242-3 ; un artiste,
+/// 70 % des taux : arrete du 24/01/1975), sur la ligne maladie du bulletin. Elle vaut aussi pour celui dont une
+/// convention reserve l'impot a son pays : L131-9 le dit.
+pub fn bareme_non_resident(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
+    if sal.champs.domicile_fiscal() == crate::fiche::DomicileFiscal::EnFrance {
+        return Ok(bar);
+    }
+    let statut = *sal.statut.exigee("statut")?;
+    let Some(taux) = bar.non_residents.as_ref().and_then(|nr| nr.maladie.get(&statut).copied()) else {
+        return Err(refus(
+            "Le barème de l'année ne porte pas la cotisation maladie d'un salarié domicilié hors de France : le signaler au développeur.",
+            format!("Bareme {} : pas de taux `non_residents.maladie` pour le statut {statut:?}.", annee(&bar)),
+        ));
+    };
+    bar.rubriques_bulletin.retain(|r| r.base != Some(Assiette::Csg));
+    bar.cotisations_dsn.retain(|c| c.base != Some(Assiette::Csg));
+    let Some(maladie) = bar.rubriques_bulletin.iter_mut().find(|r| r.id == MALADIE) else {
+        return Err(refus(
+            "Le barème de l'année ne porte pas la ligne maladie : le signaler au développeur.",
+            format!("Bareme {} : pas de rubrique `maladie` ou poser la part du salarie non resident.", annee(&bar)),
+        ));
+    };
+    maladie.taux_sal = Some(taux);
     Ok(bar)
 }
 

@@ -11,26 +11,20 @@
 //! affiches des cartes en saisie, `apres_l_ecriture`) ; une lecture montre ce qui est ecrit. Rien ne se garde donc a cote
 //! des feuilles de la compagnie : la fenetre et la ligne de commande servent ces routes par le meme chemin
 //! (`servir_la_route`), avec la meme reponse et le meme cout.
-//!
-//! LE TABLEAU DE L'ADMINISTRATEUR (`tableau`), lui, se garde ecrit (`config/.tableau.json`), sous l'empreinte de toute la
-//! compagnie (`empreinte_de`) : l'accueil le lit sans rien calculer.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::Serialize;
-use sha2::{Digest, Sha256};
 
 use droit::contexte::Contexte;
 use socle::date::Jour;
-use socle::echec::{Echec, R};
-use socle::fichiers::{CheminRelatif, Empreinte};
+use socle::echec::R;
 use socle::mois::Mois;
 
-use crate::catalogue::{Acte, Ecran, Fiche, Place, Route, ILLISIBLE};
+use crate::catalogue::{Acte, Ecran, Fiche, Place, Route, ILLISIBLE, OPERATION};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Options, Phrase, Porte, Rendu, Reponse};
 use crate::etapes::{Bilan, ChargeMois};
-use crate::gestes::administrateur::TableauCompagnie;
 use crate::SansCharge;
 
 /// Ou ces routes se voient a l'ecran (une place par module).
@@ -65,10 +59,10 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::EtatParEngagement,
         geste: "Lire l'état de chaque engagement du mois : ses carrés DPAE, Contrat, Documents.",
-        charge: &ChargeMois::CHARGE,
-        exemple: r#"{"mois":"2026-11"}"#,
-        rend: "engagements (une ligne chacun : ses carrés, ce qui est à refaire, le choix de sa DPAE et sa part, copier : le geste qui le copie pour un autre salarié, gestes : ceux de sa carte ouverte, en brouillon retirer et valider, validé retirer, imprevu (le mot de la porte des imprévus, qu'une carte en brouillon n'a pas), réduire tant qu'aucune case n'a changé, puis annuler et modifier, à qui l'on ajoute les changements), non_actifs, la boîte des DPAE (dpae_titre, dpae_note, dpae_heure quand quelque chose se coche, dpae_envoyer : le geste qui envoie les embauches cochées, dpae_rien) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes et des choix de son étape",
-        refus: &[ILLISIBLE],
+        charge: &crate::etapes::ChargeEtatParEngagement::CHARGE,
+        exemple: r#"{"mois":"2026-11","detail":{"salarie":"FULLER","debut":"2026-11-27","rang":0}}"#,
+        rend: "detail (les boîtes des carrés de l'engagement que la charge nomme : cle, pieces), engagements (une ligne chacun : ses carrés, ce qui est à refaire, le choix de sa DPAE et sa part, copier : le geste qui le copie pour un autre salarié, gestes : ceux de sa carte ouverte, en brouillon retirer et valider, validé retirer, imprevu (le mot de la porte des imprévus, qu'une carte en brouillon n'a pas), réduire tant qu'aucune case n'a changé, puis annuler et modifier, à qui l'on ajoute les changements), non_actifs, la boîte des DPAE (dpae_titre, dpae_note, dpae_heure quand quelque chose se coche, dpae_envoyer : le geste qui envoie les embauches cochées, dpae_rien) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes et des choix de son étape",
+        refus: &[ILLISIBLE, OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
         phrase: 160,
@@ -102,161 +96,16 @@ const LECTURES: [Route; 4] = [Route::Saisie, Route::ContratsEnCours, Route::Fins
 /// n'est que dans la fenetre, la page la lit par la fenetre (`js/veille.js`).
 /// `rappels` et `pour-demarrer` y sont aussi, faites ensemble : la liste de « Pour démarrer » ne se calcule qu'une fois
 /// (`rappels::rappels_et_pour_demarrer`).
-const LECTURES_OUVERTURE: [(Route, &str); 4] = [
+/// L'échéancier n'y est pas : la boîte de l'ouverture le lit quand elle s'ouvre (`ouvrir_a_l_ouverture` des rappels).
+const LECTURES_OUVERTURE: [(Route, &str); 3] = [
     (Route::Etat, "{}"),
-    (Route::Echeancier, "{}"),
     (Route::ConseilsResume, "{}"),
     (Route::ConseilDuJour, r#"{"decalage": 0}"#),
 ];
 
-// ------------------------------------------------------------------------------------------------- l'empreinte du tableau
-
-/// Le dossier, absolu et comparable (sous Windows, sans le `\\?\` de `canonicalize`) ; un dossier qui ne se resout pas
-/// se marque par son erreur (l'etat se refera quand il se resoudra).
-fn absolu(p: &Path) -> String {
-    let t = match socle::fichiers::resolu(p) {
-        Ok(abs) => abs.to_string_lossy().into_owned(),
-        Err(e) => format!("{} ({:?})", p.to_string_lossy(), e.kind()),
-    };
-    match t.strip_prefix(r"\\?\") {
-        Some(s) => s.to_string(),
-        None => t,
-    }
-}
-
-/// La date de modification d'un fichier, en nanosecondes, ou l'erreur qui l'empeche de se lire : ce qui entre dans
-/// l'empreinte.
-fn modifie(m: &std::fs::Metadata) -> String {
-    match m.modified().map(|t| t.duration_since(std::time::UNIX_EPOCH)) {
-        Ok(Ok(d)) => d.as_nanos().to_string(),
-        Ok(Err(e)) => format!("avant 1970 ({:?})", e.duration()),
-        Err(e) => format!("{:?}", e.kind()),
-    }
-}
-
-/// Ajoute a `h` chaque fichier du dossier `rel` de `base` que `garder` retient (son chemin relatif a `base`), avec sa
-/// date de modification et sa taille, dans l'ordre des noms. Ce qui ne se lit pas (un dossier absent, une entree, une
-/// date) entre dans l'empreinte par son erreur : l'etat se refait quand cela change. Sous Windows, la date et la taille
-/// viennent de l'enumeration du dossier : pas d'appel de plus par fichier.
-fn signer_dossier(h: &mut Sha256, base: &Path, rel: &str, profond: bool, garder: &dyn Fn(&str) -> bool) {
-    let signer = |h: &mut Sha256, nom: &str, quoi: &str| {
-        h.update(nom.as_bytes());
-        h.update([0]);
-        h.update(quoi.as_bytes());
-        h.update([0]);
-    };
-    let lus = match std::fs::read_dir(base.join(rel)) {
-        Ok(l) => l,
-        Err(e) => return signer(h, rel, &format!("{:?}", e.kind())),
-    };
-    let mut entrees: Vec<std::fs::DirEntry> = Vec::new();
-    for e in lus {
-        match e {
-            Ok(e) => entrees.push(e),
-            Err(e) => signer(h, rel, &format!("{:?}", e.kind())),
-        }
-    }
-    entrees.sort_by_key(|e| e.file_name());
-    for e in entrees {
-        let fichier = e.file_name().to_string_lossy().into_owned();
-        let nom = if rel.is_empty() { fichier } else { format!("{}/{}", rel, fichier) };
-        match e.file_type() {
-            Ok(t) if t.is_dir() => {
-                if profond {
-                    signer_dossier(h, base, &nom, true, garder);
-                }
-                continue;
-            }
-            Ok(_) => {}
-            Err(x) => {
-                signer(h, &nom, &format!("{:?}", x.kind()));
-                continue;
-            }
-        }
-        if !garder(&nom) {
-            continue;
-        }
-        let quoi = match e.metadata() {
-            Ok(m) => format!("{} {}", modifie(&m), m.len()),
-            Err(x) => format!("{:?}", x.kind()),
-        };
-        signer(h, &nom, &quoi);
-    }
-}
-
-/// CE QUE L'ECRAN D'UN MOIS NE LIT PAS, et qui bouge sans lui. Etabli par mesure (`strace` de la
-/// route `mois` sur cinq mois d'une compagnie fictive 3090 : aucun de ces fichiers n'est ouvert ni teste) et par le code
-/// (chacun n'a de lecteur que hors des lectures du mois : `LECTURES`, `etat-par-engagement`, `etat-du-mois`, l'apercu) :
-/// - `config/.ouverture.json` : la trace de la veille (`ouverture.rs`, `chemin_trace`), reecrite a chaque tour ; lue par
-///   la veille de la fenetre seulement (`interface::veille`) ;
-/// - `config/.sauvegarde.json` : l'index de la sauvegarde (`sauvegarde::chemin_index`), reecrit a chaque sauvegarde ; lu
-///   par la sauvegarde et la restauration seulement ;
-/// - `config/diagnostic.json` : l'identite du poste chez l'editeur (`incidents.rs`, `POSTE_FICHIER`), ecrite par la
-///   veille ; lue par l'envoi des incidents et des signalements et l'import ;
-/// - `config/horloge.json` : la memoire de l'horloge d'une compagnie fictive (`horloge.rs`), reecrite a chaque tour de
-///   veille ; lue par l'horloge seulement (le jour d'un `Contexte` ne la lit pas) ;
-/// - `journal/signalements.json` : la boite « Un probleme, une idee ? » que la compagnie gardait avant que la boite soit
-///   celle du poste (`problemes.rs`) ; lu par sa reprise a l'ouverture (`reprendre_l_ancienne_boite`), qui l'efface ;
-/// - `journal/incidents.json` : le journal des incidents ;
-/// - `config/.ouverture-etape.json` : l'etape d'un passage de l'ouverture, reecrite a chaque etape ; lue par la veille
-///   de la fenetre seulement (`gestes::ouverture::etape_en_cours`).
-const HORS_DE_L_ECRAN: [CheminRelatif; 8] = [
-    socle::fichiers::TRACE_DE_L_OUVERTURE,
-    socle::fichiers::ETAPE_DE_L_OUVERTURE,
-    compagnie::sauvegarde::INDEX,
-    compagnie::incidents::DIAGNOSTIC,
-    compagnie::installation::FICHIER_HORLOGE,
-    compagnie::problemes::SIGNALEMENTS,
-    compagnie::incidents::INCIDENTS,
-    // Le tableau de l'administrateur (`administrateur.rs`) : le resume de la compagnie que l'accueil lit.
-    socle::fichiers::TABLEAU_GARDE,
-];
-
-
-/// L'empreinte de toute la compagnie au jour `jour` (AAAA-MM-JJ), que porte le tableau de l'administrateur : les
-/// engagements et les sorties de tous les mois, les images de l'identite (`gabarits/`), la date et la taille des
-/// fichiers du coffre (la configuration dit si la boite courriel est liee, `boite_liee` : rien n'en est lu ici), et
-/// l'adresse de la boite posee dans l'environnement (`COURRIEL_COMPTE`). Ce qui ne s'y lit pas reste dehors
-/// (`HORS_DE_L_ECRAN`).
-pub(crate) fn empreinte_de(racine: &Path, jour: Jour) -> Empreinte {
-    let mut h = Sha256::new();
-    let compte = match std::env::var("COURRIEL_COMPTE") {
-        Ok(c) => c,
-        Err(e) => format!("{:?}", e),
-    };
-    for marque in [env!("PAIE_SOURCES").to_string(), jour.iso(), absolu(racine), absolu(&socle::fichiers::dossier_du_code()), format!("ouverture {}", compte)] {
-        h.update(marque.as_bytes());
-        h.update([0]);
-    }
-    // La compagnie : ses engagements (et `engagements/avant/`) et leurs paies, sa configuration, ses journaux, ses
-    // imprevus, ses regularisations, son historique importe, ses retours, et ce qui est sorti pour tous les mois.
-    for d in engagement::stock::dossiers_tenus() {
-        signer_dossier(&mut h, racine, d.texte(), true, &|n| n.ends_with(".json"));
-    }
-    signer_dossier(&mut h, racine, socle::fichiers::CONFIG.texte(), true, &|n| !n.ends_with(".tmp") && !HORS_DE_L_ECRAN.iter().any(|c| c.texte() == n));
-    // Le journal des envois (`depots.jsonl`) est la source des carres DPAE, Contrat et Documents : une note « reçu signe »
-    // n'ecrit que lui. Le journal de la fenetre (`interface.log`), reecrit a chaque demande, n'en est pas.
-    signer_dossier(&mut h, racine, envois::journal::JOURNAL.texte(), false, &|n| {
-        (n.ends_with(".json") || n == envois::journal::DEPOTS.texte()) && !HORS_DE_L_ECRAN.iter().any(|c| c.texte() == n)
-    });
-    for d in [engagement::imprevus::DOSSIER, import::mois::HISTORIQUE, envois::retours::RETOURS, documents::DossierDuMois::DES_MOIS, droit::contexte::GABARITS] {
-        signer_dossier(&mut h, racine, d.texte(), true, &|n| !n.ends_with(".tmp"));
-    }
-    // Le dossier du code : ce que le programme ne range pas (les modeles, les messages de l'editeur), qu'une mise a jour
-    // change sans changer le moteur ; ce qu'il range, sa marque (`PAIE_SOURCES`) le couvre.
-    let code = socle::fichiers::dossier_du_code();
-    signer_dossier(&mut h, &code, "", true, &|_| true);
-    Empreinte::du_hachage(h)
-}
-
 /// Le jour du moteur : celui d'un `Contexte` (`aujourdhui`, que `date` ne regle pas).
 fn jour() -> R<Jour> {
     droit::contexte::aujourdhui()
-}
-
-/// Ce que le tableau gardé ne peut pas dire a un ecran : note au diagnostic du moteur, que le developpeur lit.
-fn noter(quoi: &str, e: &Echec) {
-    compagnie::diagnostic::noter_moteur(&format!("Tableau gardé : {} ({}).", quoi, e.en_lignes()));
 }
 
 // ------------------------------------------------------------------------------------------------- l'ecran d'un mois
@@ -340,7 +189,7 @@ impl EtatDuMois {
         let mut lectures: BTreeMap<&'static str, ALaPage> = self.lectures.iter().map(|(r, t)| (r.nom(), ALaPage::Ecrite(t))).collect();
         // Les envois du mois en cours, lus une fois pour les deux etats : la meme surcouche.
         let envois = crate::envois_en_fond::EnvoisDuMois::de(racine, self.mois);
-        lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, self.etats.par_engagement(&envois).and_then(en_json))));
+        lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, self.etats.par_engagement(&envois, None).and_then(en_json))));
         lectures.insert(Route::EtatDuMois.nom(), ALaPage::Faite(Reponse::de(Route::EtatDuMois, du_mois(racine, &self.etats, envois).and_then(en_json))));
         Ok(EcranDuMois { phrase: self.etats.bilan_garde().phrase(), mois: self.mois, lectures })
     }
@@ -445,40 +294,14 @@ fn lire_l_ouverture(o: &Options, ctx: &Contexte) -> R<EtatDeLOuverture> {
     Ok(EtatDeLOuverture { ouvre, lectures })
 }
 
-/// LE TABLEAU DE L'ADMINISTRATEUR pour cette compagnie (`config/.tableau.json`) : le garde s'il porte l'empreinte
-/// d'aujourd'hui de toute la compagnie, sinon refait.
-fn tableau_juste(ctx: &Contexte) -> R<TableauCompagnie> {
-    let f = socle::fichiers::TABLEAU_GARDE.dans(&ctx.racine);
-    if f.is_file() {
-        let empreinte = empreinte_de(&ctx.racine, ctx.aujourdhui);
-        match socle::forme::lire_fichier::<TableauCompagnie>(&f, "Le tableau gardé de la compagnie ne se lit pas.") {
-            Ok(t) if t.empreinte == empreinte => return Ok(t),
-            Ok(_) => {}
-            Err(m) => noter("le tableau gardé ne se lit pas, il se refait", &m),
-        }
-    }
-    crate::gestes::administrateur::tableau_compagnie(ctx)
-}
-
-/// LE TABLEAU DE LA COMPAGNIE `racine` pour l'administrateur (la fenetre l'assemble, `administrateur::tableau_de`) : juste,
-/// refait s'il ne l'est plus, dans une marche (il s'ecrit).
-pub fn tableau(racine: &Path) -> R<TableauCompagnie> {
-    crate::marche(|| {
-        let _geste = socle::forme::geste();
-        let o = Options::de_la_compagnie(racine);
-        let ctx = crate::service::contexte_de_la_route(&o, Route::AdministrateurTableau)?;
-        tableau_juste(&ctx)
-    })
-}
-
 /// `etat-par-engagement`, `etat-du-mois`, `mois` et `demarrage`, branches sur l'enveloppe : les deux premiers lisent les
 /// etats du mois (`etapes::les_deux_etats`), les deux autres font leurs lectures par les routes, d'ou `o`.
 pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::EtatParEngagement => {
-            let ChargeMois { mois } = charge.lire()?;
+            let crate::etapes::ChargeEtatParEngagement { mois, detail } = charge.lire()?;
             let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois)?;
-            let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
+            let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois), detail.as_ref())?;
             en_json(par)
         }
         Route::EtatDuMois => {

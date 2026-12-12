@@ -797,6 +797,21 @@ const ALINEAS: Affiche = Affiche::new("Alinéas");
 const AJOUTER_UN_ALINEA: Affiche = Affiche::new("Ajouter un alinéa");
 const TOUJOURS: Affiche = Affiche::new("Toujours");
 
+/// LES CONDITIONS D'UN ALINEA d'un modele de cette nature, de son contrat ou de son avenant (`avenant`) : « Toujours »
+/// (vide), puis chaque champ, sous son nom tel que la condition l'ecrit (`ChampDeModele::condition`) et ce qu'il imprime.
+pub(crate) fn conditions(nature: NatureDeContrat, avenant: bool) -> R<Vec<Choix>> {
+    let nat = nature.proprietes()?;
+    let champs = documents::contrat_ecrit::champs_des_modeles(&nat, avenant).map_err(|m| m.reclasser(Classe::Illisible))?;
+    Ok(std::iter::once(Choix::de("", TOUJOURS.texte())).chain(champs.iter().map(|ch| Choix::de(ch.condition, ch.quoi))).collect())
+}
+
+/// Ce que les alineas d'un paragraphe ont choisi pour condition, chacune une fois, sous ce que son champ imprime, et
+/// « Toujours » (vide) : la case le montre sans lire la liste.
+fn conditions_choisies(champs: &[documents::contrat_ecrit::ChampDeModele], alineas: &[Alinea]) -> Vec<Choix> {
+    let choisis = champs.iter().filter(|ch| alineas.iter().any(|a| a.si.as_deref() == Some(ch.condition))).map(|ch| Choix::de(ch.condition, ch.quoi));
+    std::iter::once(Choix::de("", TOUJOURS.texte())).chain(choisis).collect()
+}
+
 /// Un geste de l'ecran sans case : il part avec sa charge.
 fn sans_case(route: Route, sur: SurLeModele, libelle: Affiche) -> GesteDuModele {
     GesteDeRoute::avec_cases(route, sur, libelle, Vec::new(), ValeursDuModele::default(), SansCharge {})
@@ -1015,8 +1030,8 @@ fn lire(ctx: &Contexte, c: ChargeLire) -> R<ModeleRendu> {
     let ecrite = |numero: Option<usize>, sens: Option<Sens>| s.map(|s| SurLeModele { id: Some(s.id.clone()), partie: Some(c.partie), numero, sens, ..SurLeModele::default() });
     let dernier = lu.articles.len();
     let champs = documents::contrat_ecrit::champs_des_modeles(&nat, c.partie == Partie::Avenant).map_err(|m| m.reclasser(Classe::Illisible))?;
-    // La condition d'un alinea se choisit parmi les champs ; vide, il s'ecrit toujours.
-    let conditions: Vec<Choix> = std::iter::once(Choix::de("", TOUJOURS.texte())).chain(champs.iter().map(|ch| Choix::de(&ch.marqueur, ch.quoi))).collect();
+    // La condition d'un alinea se choisit dans la liste des champs, quand on l'ouvre (`conditions`).
+    let liste = crate::liste::ListeLongue::ConditionsDUnModele { nature: c.nature, avenant: c.partie == Partie::Avenant };
     let articles = lu
         .articles
         .iter()
@@ -1039,7 +1054,13 @@ fn lire(ctx: &Contexte, c: ChargeLire) -> R<ModeleRendu> {
                             cle!(ChargeEcrireParagraphe, alineas),
                             ALINEAS,
                             ValeurDeCase::de(&alineas),
-                            PARTIES_D_UN_ALINEA.iter().map(|p| PartieDeLaFiche::de(p, (p.forme == Forme::ChoixRendu).then(|| conditions.clone()))).collect(),
+                            PARTIES_D_UN_ALINEA
+                                .iter()
+                                .map(|p| match p.forme {
+                                    Forme::ChoixRendu => PartieDeLaFiche::a_la_liste(p, crate::liste::RangeesALaListe { liste: liste.clone(), choisis: conditions_choisies(&champs, &alineas) }),
+                                    _ => PartieDeLaFiche::de(p, None),
+                                })
+                                .collect(),
                         )
                         .ajoutant(AJOUTER_UN_ALINEA),
                     ],

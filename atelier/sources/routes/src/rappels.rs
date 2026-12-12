@@ -126,7 +126,7 @@ impl ValeurDeLaCharge<ParSaForme> for CleDEcheance {
 }
 
 /// LA CLE D'UNE ECHEANCE : ce qui la nomme d'un rappel a l'autre, que la page renvoie pour la cocher
-/// (`echeance-faite`), que le tableau de l'administrateur garde. Elle s'ecrit par son texte, se lit strictement par lui,
+/// (`echeance-faite`). Elle s'ecrit par son texte, se lit strictement par lui,
 /// et se trie comme lui.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
@@ -787,8 +787,10 @@ impl Echeance {
             salarie: self.salarie.clone(),
             a_saisir: self.a_saisir.clone(),
             echeance_depot: self.echeance_depot.clone(),
-            obligation: self.obligation.clone(),
-            objet: self.objet.clone(),
+            fin: match &self.objet {
+                Some(Objet::Fin(f)) => Some(f.clone()),
+                Some(Objet::Arret(_)) | None => None,
+            },
             // Le geste qui fait l'echeance est le principal de sa boite.
             action: self.action()?.map(crate::etapes::Action::principale),
             gestes: self.gestes()?,
@@ -860,10 +862,9 @@ pub(crate) struct EcheanceDite {
     pub(crate) a_saisir: Vec<String>,
     /// Une DSN : son echeance de depot, telle que `declarations::echeance_dsn` l'ecrit.
     pub(crate) echeance_depot: Option<declarations::echeance_dsn::EcheanceDite>,
-    /// Une obligation due, telle que `obligations.rs` l'a calculee.
-    pub(crate) obligation: Option<crate::obligations::Obligation>,
-    /// Ce sur quoi elle porte (la fin de contrat de `imprevus`, l'arret resume).
-    pub(crate) objet: Option<Objet>,
+    /// La fin de contrat qu'elle fait saisir (`fins-de-contrat`) : son geste mene a la premiere case qui manque
+    /// (`a_saisir`). Ce que dit une obligation due est dans sa question, son detail et son echeance.
+    pub(crate) fin: Option<Box<FinLue>>,
     /// Le geste qui la fait (`etapes::action` : une route du catalogue et son bouton).
     pub(crate) action: Option<crate::etapes::Action>,
     /// Les gestes que sa boite fait (`Echeance::gestes`).
@@ -891,11 +892,6 @@ impl<'a> Etat<'a> {
 /// Les echeances dues maintenant (`due`), dites, dans l'ordre ou elles se font : les rappels.
 fn dues(tout: &[Echeance]) -> R<Vec<EcheanceDite>> {
     tout.iter().filter(|e| e.due).map(Echeance::dite).collect()
-}
-
-/// Les rappels de la compagnie au jour de `ctx` (le tableau de l'administrateur les lit).
-pub(crate) fn rappels_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> R<Vec<EcheanceDite>> {
-    dues(&echeances(&Etat::de(ctx, compagnie)?)?)
 }
 
 /// Ce que « Pour démarrer » a dit (`pour_demarrer`), ou son refus.
@@ -1801,10 +1797,23 @@ struct PoseVue {
 /// chaque annee qu'elle demande (`Manque::effectifs`), une case chacune, que la page dessine sur la ligne depuis la fiche
 /// de la route (`js/avance.js`, `casesDuGeste`) et que « Enregistrer » envoie avec les cases des fiches, comme si elle
 /// avait ete tapee (Léandre, 21/11/2026 : « il faut que ça se valide automatiquement quand on met Enregistrer »).
+///
+/// La ligne ne porte que ce que la page en montre : son libelle, l'endroit de sa case et son lien (`remplir`), le
+/// salarie ou le spectacle sous lequel elle se range (`qui`), ce qu'elle sert (`pour`), la valeur que le moteur
+/// propose, et ou trouver la valeur (`trouver`) quand elle mene a sa place : une case rendue le dit dans son aide.
 #[derive(Debug, Serialize)]
 struct ManqueVu {
-    #[serde(flatten)]
-    manque: Manque,
+    libelle: String,
+    #[serde(flatten, serialize_with = "declarations::demarrage::remplir_ecrite")]
+    remplir: CaseARemplir,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    qui: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pour: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    propose: Option<declarations::demarrage::ValeurProposee>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    trouver: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     a_enregistrer: Vec<GesteDEffectif>,
     /// LA CASE A REMPLIR D'UNE LIGNE QUI NOMME UN SPECTACLE OU UN SALARIE, OU UNE CASE DE L'ENTREPRISE, dessinee comme dans sa fiche
@@ -1903,7 +1912,17 @@ impl ManqueVu {
             (Some(_), Some(f)) => Some(crate::redire::EnregistrerLaCase::de(&f)),
             _ => None,
         };
-        Ok(ManqueVu { manque, a_enregistrer, case_rendue, enregistrer })
+        Ok(ManqueVu {
+            trouver: case_rendue.is_none().then_some(manque.trouver),
+            libelle: manque.libelle,
+            remplir: manque.remplir,
+            qui: manque.qui,
+            pour: manque.pour,
+            propose: manque.propose,
+            a_enregistrer,
+            case_rendue,
+            enregistrer,
+        })
     }
 }
 

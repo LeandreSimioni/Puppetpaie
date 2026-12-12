@@ -63,13 +63,15 @@ fn l_arret_dont_ce_qui_est_parti_ne_se_lit_pas_le_dit_et_les_autres_se_lisent() 
     let texte = janvier.to_string();
     assert_eq!(texte.matches("ne se lit pas : ").count(), 1, "l'arret de janvier dit une fois pourquoi : {}", janvier);
     assert!(texte.contains("00037"), "l'arret de janvier dit pourquoi : {}", janvier);
-    let signalements_dus = |a: &Value| a["obligations"].as_array().unwrap().iter().filter(|o| o["cle"].as_str().unwrap().starts_with("signalement")).count();
-    assert_eq!(signalements_dus(&janvier), 0, "on ne sait pas si ses signalements sont partis : {}", janvier);
+    // Ce qui est du d'un arret se lit dans « Ce qui est dû » de son mois (`dus`).
+    let signalements_dus = |mois: &str| reussi(&route(&c, "imprevus", json!({"mois": mois, "salarie": "SVOBODA"}), jour))["dus"].as_array().unwrap().iter()
+        .filter(|d| d["obligation"]["cle"].as_str().unwrap().starts_with("signalement")).count();
+    assert_eq!(signalements_dus("2026-01"), 0, "on ne sait pas si ses signalements sont partis : {}", janvier);
     let lisent = ["arret-signaler", "arret-oublier", "arret-prolonger"];
     assert!(janvier["gestes"].as_array().unwrap().iter().all(|g| !lisent.contains(&g["route"].as_str().unwrap())), "aucun geste qui lit ce qui est parti : {}", janvier);
     let fevrier = l_arret(&l, "2026-02-10");
     assert!(!fevrier.to_string().contains("ne se lit pas"), "l'arret de fevrier se lit : {}", fevrier);
-    assert!(fevrier.get("etat").is_some() && signalements_dus(&fevrier) > 0, "l'arret de fevrier dit son signalement : {}", fevrier);
+    assert!(fevrier.get("etat").is_some() && signalements_dus("2026-02") > 0, "l'arret de fevrier dit son signalement : {}", fevrier);
 
     // Une route qui ecrit et lit ce qui est parti refuse, et n'ecrit rien.
     let avant = std::fs::read(c.join("imprevus").join("2026-01.json")).unwrap();

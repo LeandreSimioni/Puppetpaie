@@ -42,7 +42,7 @@ const CHARGE_INCIDENT_NAVIGATEUR: ChargeDuType = ChargeDuType {
         ChampDuType::du_type::<_, String>("ou_dans_la_page", dit("Écran", "l'écran de la page où c'est arrivé")),
     ],
 };
-const DIAGNOSTIC_REND: &str = "envoi (vrai : actif), total, en_attente, groupes (ce qui part, mot pour mot), phrases (le signal de vie du poste, en mots), pastille";
+const DIAGNOSTIC_REND: &str = "envoi (vrai : actif), total, en_attente, groupes (chacun son resume et son empreinte : ce qui part, mot pour mot, se lit par incident-tel-qu-il-part ; le nombre de paies d'une annee, tel qu'il part), phrases (le signal de vie du poste, en mots), pastille";
 
 /// Ou ces routes se voient a l'ecran (une place par module).
 const ECRAN: Ecran = Ecran::Dessine(Place::Signaler);
@@ -162,12 +162,24 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les incidents gardés sur le poste.",
         charge: &ChargeIncidents::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, phrases (une par incident), lignes (les plus récentes en dernier)",
+        rend: "phrase, phrases (une par incident), lignes (les plus récentes en dernier : chacune sa nature, quand, son empreinte, où, son genre, son résumé, combien de fois, la dernière, son envoi ; ce qui part, mot pour mot, se lit par incident-tel-qu-il-part)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Auto(Place::Signaler, Affiche::new("Lire les incidents gardés")),
+    },
+    Fiche {
+        route: Route::IncidentTelQuIlPart,
+        geste: "Lire, mot pour mot, ce qui part d'un incident chez le développeur.",
+        charge: &ChargeIncident::CHARGE,
+        exemple: r#"{"empreinte":"0123456789ab"}"#,
+        rend: "phrase, phrases (une par incident), incidents : chacun exactement tel qu'il part (les plus récents en dernier) ; aucun : rien de cette empreinte n'est gardé",
+        refus: &[FORME, OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Lit,
+        phrase: 0,
+        ecran: Ecran::Auto(Place::Signaler, Affiche::new("Lire ce qui part d'un incident")),
     },
     Fiche {
         route: Route::IncidentsRegrouper,
@@ -254,6 +266,15 @@ charge! {
 }
 
 charge! {
+    /// La charge de `incident-tel-qu-il-part` : l'empreinte de l'incident, celle que `diagnostic-etat` et
+    /// `incidents-lire` rendent.
+    #[derive(Debug)]
+    struct ChargeIncident {
+        empreinte: incidents::CleDIncident = dit("Empreinte", "l'empreinte de l'incident, douze chiffres hexadécimaux"),
+    }
+}
+
+charge! {
     /// La charge de `incidents-regrouper` et `incidents-oublier` : une seule nature, ou toutes.
     #[derive(Debug)]
     struct ChargeNature {
@@ -306,7 +327,7 @@ struct Incidents {
     phrase: Phrase,
     phrases: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    lignes: Option<Vec<Ligne>>,
+    lignes: Option<Vec<LigneVue>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     paquets: Option<Vec<Paquet>>,
 }
@@ -365,11 +386,43 @@ struct Envoye {
     ecran: EcranDuMessage,
 }
 
-/// Exactement ce qui est parti d'un groupe : le dernier incident tel qu'il part, ou le nombre de paies d'une annee.
+/// UN INCIDENT GARDE, tel que `incidents-lire` le rend : ce qui le nomme et son envoi ; ce qui part, mot pour mot (son
+/// detail, sa trace, la machine), se lit par `incident-tel-qu-il-part`, quand on le demande.
+#[derive(Debug, Serialize)]
+struct LigneVue {
+    quoi: Nature,
+    #[serde(with = "socle::paris::ecrit::seconde")]
+    quand: Moment,
+    empreinte: incidents::CleDIncident,
+    ou: String,
+    genre: String,
+    resume: String,
+    fois: u64,
+    #[serde(with = "socle::paris::ecrit::seconde")]
+    derniere: Moment,
+    envoi: incidents::Envoi,
+}
+
+impl LigneVue {
+    fn de(l: Ligne) -> LigneVue {
+        LigneVue { quoi: l.quoi, quand: l.quand, empreinte: l.empreinte, ou: l.ou, genre: l.genre, resume: l.resume, fois: l.fois, derniere: l.derniere, envoi: l.envoi }
+    }
+}
+
+/// Ce que rend `incident-tel-qu-il-part` : chaque incident de l'empreinte, exactement tel qu'il part.
+#[derive(Debug, Serialize)]
+struct IncidentsQuiPartent {
+    phrase: Phrase,
+    phrases: Vec<String>,
+    incidents: Vec<PourLEditeur>,
+}
+
+/// D'ou vient un groupe : un incident, par son empreinte (ce qui part, mot pour mot, se lit par
+/// `incident-tel-qu-il-part`), ou le nombre de paies d'une annee, exactement tel qu'il part.
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
 enum Contenu {
-    Incident(Box<PourLEditeur>),
+    Incident { empreinte: incidents::CleDIncident },
     Paies(ContenuParti),
 }
 
@@ -426,7 +479,7 @@ macro_rules! dites {
         })*
     };
 }
-dites!(Compte, Incidents, Message, Signalements, Envoye, Diagnostic);
+dites!(Compte, Incidents, IncidentsQuiPartent, Message, Signalements, Envoye, Diagnostic);
 
 impl<B: Serialize> Dite for Envoi<B> {
     fn phrase(&self) -> &Phrase {
@@ -500,7 +553,18 @@ fn route_de(boite: &problemes::BoiteDuPoste, compagnie: Option<&Path>, nom: Rout
         Route::IncidentsLire => {
             let c: ChargeIncidents = charge.lire()?;
             let lignes = incidents::lire(racine, c.quoi, c.en_attente == Some(true))?;
-            en_json(Incidents { phrase: socle::phrase!("{} incident(s) gardé(s) sur ce poste.", lignes.len()), phrases: lignes.iter().map(phrase_d_incident).collect(), lignes: Some(lignes), paquets: None })
+            let phrases = lignes.iter().map(phrase_d_incident).collect();
+            en_json(Incidents { phrase: socle::phrase!("{} incident(s) gardé(s) sur ce poste.", lignes.len()), phrases, lignes: Some(lignes.into_iter().map(LigneVue::de).collect()), paquets: None })
+        }
+        Route::IncidentTelQuIlPart => {
+            let c: ChargeIncident = charge.lire()?;
+            let siennes: Vec<Ligne> = incidents::lire(racine, None, false)?.into_iter().filter(|l| l.empreinte == c.empreinte).collect();
+            let phrase = match siennes.len() {
+                0 => Phrase::fixe("Aucun incident de cette empreinte n'est gardé sur ce poste."),
+                n => socle::phrase!("{} incident(s) de cette empreinte, tels qu'ils partent.", n),
+            };
+            let phrases = siennes.iter().map(phrase_d_incident).collect();
+            en_json(IncidentsQuiPartent { phrase, phrases, incidents: siennes.iter().map(|l| incidents::pour_l_editeur(racine, l)).collect() })
         }
         Route::IncidentsRegrouper => {
             let c: ChargeNature = charge.lire()?;
@@ -574,8 +638,9 @@ fn quoi_dit(quoi: Nature) -> &'static str {
 }
 
 /// `diagnostic_etat` : l'ecran « ce qui est parti chez l'editeur ». Le journal des incidents, regroupe, avec pour chaque
-/// groupe ce qui est parti et ce qui attend -- et, pour le dernier de chaque groupe, EXACTEMENT ce qui part
-/// (`pour_l_editeur`), pas un resume : l'utilisateur lit ce qui quitte son poste.
+/// groupe ce qui est parti et ce qui attend, et son empreinte : EXACTEMENT ce qui part (`pour_l_editeur`), pas un
+/// resume, se lit par `incident-tel-qu-il-part`, quand on le demande (AGENTS, « On ne charge que ce qu'on ouvre ») :
+/// l'utilisateur lit ce qui quitte son poste.
 fn diagnostic_etat(racine: &Path) -> R<Diagnostic> {
     let (serveur, _) = incidents::configuration(racine)?;
     let lignes = incidents::lire(racine, None, false)?;
@@ -597,7 +662,7 @@ fn diagnostic_etat(racine: &Path) -> R<Diagnostic> {
                     premiere: Some(l.quand),
                     derniere: Some(l.quand),
                     parti_le: None,
-                    contenu: Contenu::Incident(Box::new(incidents::pour_l_editeur(racine, l))),
+                    contenu: Contenu::Incident { empreinte: l.empreinte.clone() },
                     dernier_dit: String::new(),
                     quoi_dit: quoi_dit(l.quoi),
                     pastille: Pastille::de(socle::ecran::EtatDEcran::Information, ""),
@@ -614,7 +679,6 @@ fn diagnostic_etat(racine: &Path) -> R<Diagnostic> {
         if !l.resume.is_empty() {
             g.resume = l.resume.clone();
         }
-        g.contenu = Contenu::Incident(Box::new(incidents::pour_l_editeur(racine, l)));
         if l.envoi.etat == DEPOSE {
             g.partis += l.fois;
             if let Some(q) = l.envoi.quand {

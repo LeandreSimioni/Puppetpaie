@@ -103,6 +103,15 @@ pub fn paie_ecrite(racine: &Path, mois: &str, salarie: &str, numero: Option<&str
     f["paies"].as_array().into_iter().flatten().find(|e| e["salarie"] == salarie && numero.is_none_or(|n| e["numero"] == n)).map(|e| e["presente"].clone()).unwrap_or(Value::Null)
 }
 
+/// LA CARTE DE `salarie` OUVERTE AU MOIS `mois`, comme d'un clic : l'aperçu du mois nomme sa carte (une carte validée
+/// n'y est que sa ligne), l'aperçu de cette carte rend sa paie entière.
+pub fn carte_ouverte(racine: &Path, mois: &str, salarie: &str, jour: &str) -> Value {
+    let a = route(racine, "apercu", serde_json::json!({"mois": mois}), jour);
+    let id = reussi(&a)["paies"].as_array().unwrap().iter().find(|p| p["engagement"]["salarie"] == salarie).map(|p| p["engagement"].clone()).unwrap_or_else(|| panic!("la carte de {} en {} : {}", salarie, mois, a));
+    let a = route(racine, "apercu", serde_json::json!({"mois": mois, "engagement": id}), jour);
+    reussi(&a)["paies"][0].clone()
+}
+
 pub fn ecrire(racine: &Path, rel: &str, v: &Value) {
     let p = racine.join(rel);
     std::fs::create_dir_all(p.parent().unwrap()).unwrap();
@@ -296,6 +305,9 @@ pub fn bac_a_sable(c: &mut Command, racine: &Path, jour: &str) {
         c.env_remove(v);
     }
     c.env("PUPPETPAIE_AUJOURDHUI", jour).env("PUPPETPAIE_DONNEES", racine).env("PUPPETPAIE_CLE", racine.join("pas-de-cle"));
+    // Les reglages des autres programmes du poste (l'appli Claude, `compagnie::claude`) : ceux du bac a sable.
+    let configuration = racine.join("configuration-du-poste");
+    c.env("XDG_CONFIG_HOME", &configuration).env("APPDATA", &configuration);
     let code = racine.parent().map(|p| p.join("donnees"));
     if let Some(code) = code.filter(|c| c.is_dir()) {
         c.env("PUPPETPAIE_CODE", code);
@@ -319,6 +331,44 @@ pub fn route_avec(racine: &Path, nom: &str, charge: Value, jour: &str, env: &[(&
     serde_json::from_slice(&sortie).unwrap_or_else(|e| panic!("reponse illisible ({}) : {}", e, String::from_utf8_lossy(&sortie)))
 }
 
+/// LE POIDS LE PLUS LOURD D'UNE REPONSE que la page lit en chemin, en caracteres (Leandre, 12/12/2026 : « est-ce qu'on
+/// est oblige d'avoir 200 000 caracteres juste pour faire une page ? »). Il ne fait que descendre, vers 50 000 : la plus
+/// lourde, `demarrage` de l'Hotel de Bourgogne (ce que la page lit en s'ouvrant), en fait 87 500 le 12/12/2026.
+pub const POIDS_D_UNE_REPONSE: usize = 90_000;
+
+/// LA PLUS LONGUE LISTE DE CHOIX qu'une reponse porte (AGENTS, « On ne charge que ce qu'on ouvre » : « une liste fermee
+/// y est sa valeur et son libelle […] : ses choix se lisent quand on l'ouvre ») : au-dela, ses choix se lisent par la
+/// route `liste` quand on l'ouvre.
+pub const CHOIX_D_UNE_LISTE: usize = 30;
+
+/// CE QU'UNE REPONSE `r` DE LA ROUTE `nom`, que la page lit en chemin, porte de trop : son poids s'il passe
+/// `POIDS_D_UNE_REPONSE`, et chaque liste de choix (`choix`) plus longue que `CHOIX_D_UNE_LISTE`, par son chemin.
+pub fn trop_lourde(nom: &str, r: &Value) -> Vec<String> {
+    fn listes(v: &Value, chemin: &str, out: &mut Vec<String>) {
+        match v {
+            Value::Object(o) => {
+                for (k, x) in o {
+                    let ici = format!("{}.{}", chemin, k);
+                    if let (true, Some(a)) = (k == "choix", x.as_array()) {
+                        if a.len() > CHOIX_D_UNE_LISTE {
+                            out.push(format!("{} : {} choix", ici, a.len()));
+                        }
+                    }
+                    listes(x, &ici, out);
+                }
+            }
+            Value::Array(a) => a.iter().for_each(|x| listes(x, &format!("{}[]", chemin), out)),
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    let poids = r.to_string().chars().count();
+    if poids > POIDS_D_UNE_REPONSE {
+        out.push(format!("{} caractères", poids));
+    }
+    listes(r, "", &mut out);
+    out.into_iter().map(|t| format!("{} : {}", nom, t)).collect()
+}
 
 pub fn reussi(r: &Value) -> &Value {
     assert_eq!(r["ok"], json!(true), "une reussite etait attendue : {}", r);

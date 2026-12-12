@@ -220,23 +220,7 @@ charge! {
     }
 }
 
-/// Le depot d'une declaration tel qu'un programme le demande a la route `deposer` : sa charge, et le mot de passe du
-/// logiciel tape pour l'acte, a sa cle de l'enveloppe.
-#[derive(Debug, Serialize)]
-pub(crate) struct DepotDemande {
-    #[serde(flatten)]
-    charge: ChargeDeposer,
-    // La charge se relit aussitot par la route `deposer` (`administrateur::en_charge`) : le mot de passe y passe, nomme.
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::secret::ecrit_option")]
-    motdepasse: Option<socle::secret::Secret>,
-}
-
 impl ChargeDeposer {
-    /// Le depot de la declaration `d`, reel ou de test, sous le mot de passe tape.
-    pub(crate) fn de(d: Designation, mode: Mode, motdepasse: Option<socle::secret::Secret>) -> DepotDemande {
-        DepotDemande { charge: ChargeDeposer::du_mode(d, mode), motdepasse }
-    }
-
     /// Le depot de la declaration `d` en `mode`, sans rien de plus demande.
     fn du_mode(d: Designation, mode: Mode) -> ChargeDeposer {
         let Designation { quoi, mois, etablissement, engagements, fichier } = d;
@@ -262,11 +246,16 @@ fn depots_ouverts(
     d: &Designation,
     mode: Option<Mode>,
     testee: bool,
-    demande: &compagnie::demande::DemandeDuMotDePasse,
+    demande: &Option<compagnie::demande::DemandeDuMotDePasse>,
+    embauche_deja_declaree: bool,
 ) -> (Vec<GesteDuDepot>, Option<GesteDuDepot>, Option<Phrase>) {
     let test = GesteDuDepot::sans_cases(Route::Deposer, ChargeDeposer::du_mode(d.clone(), Mode::Test), ENVOYER_LE_TEST);
     if mode != Some(Mode::Reel) {
         return (vec![test.principal()], None, None);
+    }
+    // Une embauche deja declaree ne repart pas : `deposer` le refuse (`depot_acte::poster_dpae`), et le reel ne s'offre pas.
+    if embauche_deja_declaree {
+        return (vec![test.principal()], None, Some(Phrase::fixe("Le réel ne s'ouvre pas : ce fichier porte une embauche déjà déclarée.")));
     }
     let reel = ChargeDeposer::du_mode(d.clone(), Mode::Reel);
     if !testee {
@@ -282,18 +271,17 @@ fn depots_ouverts(
             "Ce contenu n'est pas revenu conforme d'un test.".to_string(),
             "Si le service de test est indisponible et que l'échéance ne peut pas attendre, le réel part avec un motif écrit (dix caractères au moins) : ce qui empêchait le test, noté au journal des dépôts.".to_string(),
         ])
-        .exigeant(Some(demande.clone()));
+        .exigeant(demande.clone());
         return (vec![test.principal()], Some(sans_test), Some(Phrase::fixe("Le réel s'ouvre quand le test de ce contenu revient conforme.")));
     }
     // Une DSN reelle deja partie pour ce mois : c'est `deposer` qui le refuse (`DsnDejaDeposee`), a lui seul ; le renvoi
     // ne s'offre jamais d'avance.
     let principal = GesteDuDepot::sans_cases(Route::Deposer, reel, ENVOYER_LE_REEL).principal();
-    (vec![test, principal.exigeant(Some(demande.clone()))], None, None)
+    (vec![test, principal.exigeant(demande.clone())], None, None)
 }
 
 charge! {
-    /// La charge de `suivre-depot` : ce qui est parti (`flux`, tel que `deposer` le rend ; absent, tout flux) et son
-    /// mois. Le depot groupe de l'administrateur la rend pour chaque declaration partie en reel (`administrateur::ASuivre`).
+    /// La charge de `suivre-depot` : ce qui est parti (`flux`, tel que `deposer` le rend ; absent, tout flux) et son mois.
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeSuivre {
         pub(crate) quoi: Quoi = QUOI,
@@ -326,7 +314,8 @@ pub(crate) fn geste_dpae(mois: Option<Mois>) -> String {
 pub(crate) struct Dit<A> {
     phrase: Phrase,
     titre: &'static str,
-    demande: compagnie::demande::DemandeDuMotDePasse,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    demande: Option<compagnie::demande::DemandeDuMotDePasse>,
     encarts: Vec<Encart>,
     phrases: Vec<Phrase>,
     avertissements: Vec<crate::mois::AvisVu>,
@@ -369,14 +358,6 @@ pub(crate) struct Suivi {
     a_dire: ADire,
     phrase: Phrase,
     couleur: &'static str,
-}
-
-impl Suivi {
-    /// LE SUIVI D'UNE COMPAGNIE QUI NE S'OUVRE PAS (`Classe::ValeurARedire`) : rien n'est tranche, sa ligne dit pourquoi.
-    pub(crate) fn ne_s_ouvre_pas(e: &Echec) -> Suivi {
-        let couleur = socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::AFaire);
-        Suivi { fini: false, passe: false, refuse: false, a_dire: ADire::default(), phrase: socle::phrase!("La compagnie ne s'ouvre pas : {}", e.phrase), couleur }
-    }
 }
 
 /// La reponse de `bilan-repetition` : ou en est le test (`etats::Repetition`), et ce que son releve a a dire.
@@ -462,7 +443,7 @@ fn encarts_du_depot(apercu: &DepotApercu) -> Vec<Encart> {
                 e.push(Encart::de(
                     socle::ecran::EtatDEcran::AFaire,
                     format!("{} déjà envoyée{}", socle::ecran::compte(deja, "embauche", "embauches"), if deja > 1 { "s" } else { "" }),
-                    "Le fichier porte tout le mois : le déposer les redéclare, et l'Urssaf reçoit deux déclarations pour un seul contrat.",
+                    "Une embauche ne se déclare qu'une fois : écrivez les DPAE du mois de nouveau, pour celles qui restent à déclarer.",
                 ));
             }
             (&a.deja_depose, a.mode)
@@ -923,7 +904,11 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
     };
     let forcer = forcer == Some(true);
     let d = Designation { quoi, mois, etablissement, engagements, fichier };
-    let designer = |ctx: &Contexte| Ok(designee(ctx, &variables_de_la_compagnie(&ctx.lu), &d, crate::gestes::depart::DsnPour::Depot)?.0);
+    let pour = match mode {
+        Mode::Reel => crate::gestes::depart::DsnPour::DepotReel,
+        Mode::Test => crate::gestes::depart::DsnPour::Depot,
+    };
+    let designer = |ctx: &Contexte| Ok(designee(ctx, &variables_de_la_compagnie(&ctx.lu), &d, pour)?.0);
     let preuve = Preuve::du_mot_de_passe(motdepasse.cloned());
     // Le motif ecrit d'un reel sans test ; aucun motif, aucun contournement (`depot_acte::exiger_repetition`).
     let contournement: String = contournement.iter().map(|c| c.trim()).collect();
@@ -1360,9 +1345,9 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
                 Some(p) => p,
                 None => socle::phrase!("{} {} : {}.", a.libelle_nature, socle::texte::de(&a.mois.libelle(Graphie::Accentuee)), socle::ecran::compte(a.salaries, "salarié", "salariés")),
             };
-            let demande = crate::coffre::demande(&ctx.racine, &geste_dsn(a.nature_declaration, a.mois, a.evenement))?;
+            let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dsn(a.nature_declaration, a.mois, a.evenement))?;
             let testee = a.repetition.ouvre_le_reel();
-            let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, testee, &demande);
+            let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, testee, &demande, false);
             DepotApercu::Dsn(Dit { phrase, titre: "Déposer la DSN", demande, encarts: Vec::new(), phrases: Vec::new(), avertissements, informations, gestes, sans_test, reel_ferme, apercu: a })
         }
         Quoi::Dpae => {
@@ -1374,9 +1359,9 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
                 (None, Some(m)) => socle::phrase!("DPAE {} : {}.", socle::texte::de(&m.libelle(Graphie::Accentuee)), embauches),
                 (None, None) => socle::phrase!("DPAE : {}.", embauches),
             };
-            let demande = crate::coffre::demande(&ctx.racine, &geste_dpae(a.mois))?;
+            let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dpae(a.mois))?;
             let testee = a.repetition.ouvre_le_reel();
-            let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, testee, &demande);
+            let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, testee, &demande, a.embauches.iter().any(|e| e.deja_declaree));
             DepotApercu::Dpae(Dit { phrase, titre: "Déposer la DPAE", demande, encarts: Vec::new(), phrases: Vec::new(), avertissements, informations, gestes, sans_test, reel_ferme, apercu: a })
         }
     };

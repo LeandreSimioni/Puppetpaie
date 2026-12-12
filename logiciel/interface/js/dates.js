@@ -34,16 +34,6 @@ function moisLu(v) {
   return a && m ? [a, m] : null;
 }
 
-function moisPrecedent(mois) {
-  const an = +mois.slice(0, 4), mo = +mois.slice(5, 7);
-  return mo === 1 ? `${an - 1}-12` : `${an}-${String(mo - 1).padStart(2, "0")}`;
-}
-
-function moisSuivant(mois) {
-  const an = +mois.slice(0, 4), mo = +mois.slice(5, 7);
-  return mo === 12 ? `${an + 1}-01` : `${an}-${String(mo + 1).padStart(2, "0")}`;
-}
-
 /* « juillet 2021 » et non « 2021-07 » : on lit une phrase, pas un tri. */
 function moisEnClair(iso) {
   if (iso.length !== 7) return iso;

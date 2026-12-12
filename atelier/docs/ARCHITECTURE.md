@@ -15,7 +15,7 @@ nu qu'à l'écriture ou la lecture d'un fichier ou d'une norme (« Le glossaire 
 - **Une donnée lue est une forme, déclarée une fois.** Fichier, barème, charge ou réponse d'une route : une structure
   `serde` (`deny_unknown_fields`), lue par `socle::forme`, écrite par `socle::ecriture`. Le JSON brut ne se touche
   qu'au bord, ces deux modules : tout autre passe par eux (la charge et la réponse d'une route y sont un
-  `socle::forme::Objet`, qui ne se lit qu'en une forme ; le JSON ASCII s'écrit dans `socle::json_ascii`). Aucune lecture par clé
+  `socle::forme::Objet`, qui ne se lit qu'en une forme ; le fichier d'un autre programme que le moteur complète, les réglages de l'appli Claude, est un `Objet` où il ne pose que son entrée, `Objet::poser_dans`, et garde le reste sans le lire ; le JSON ASCII s'écrit dans `socle::json_ascii`). Aucune lecture par clé
   texte, aucune clé libre, aucun repli (une donnée facultative absente est `None`, une donnée exigée absente se refuse),
   aucune erreur avalée. Les états impossibles ne s'écrivent pas : une nature de contrat est une `enum`
   (`droit::natures::NatureDeContrat`), dont `contrats-base.json` dit les propriétés ; un motif de recours ou de rupture
@@ -238,6 +238,18 @@ La règle est dans `AGENTS.md` (« On ne calcule que ce qu'on montre »). Sa for
   n'a changé, 0 paie ; valider, sa paie puis les mois suivants de son salarié ; après une écriture, seulement les
   affiches dont une variable a changé ; un avertissement, calculé seulement s'il s'affiche. Un plafond de temps large
   par geste tient la fictive la plus chargée.
+- **On ne charge que ce qu'on ouvre** (AGENTS, même titre). Une liste qui ne tient pas en quelques choix connus sans
+  rien lire (les métiers, les pays, les communes, les rubriques, les salariés, les spectacles) est une **liste longue** :
+  un type fermé qui la nomme avec ce dont elle dépend (une salariée : les métiers au féminin ; une carte : les rubriques
+  qu'elle cite en tête). Une case qui la porte rend son nom à la place de ses choix ; la route `liste` la rend, filtrée
+  par ce qu'on tape, quand on l'ouvre. Une liste courte (oui-non, une nature, un préavis) se rend avec sa case. La
+  forme d'une rubrique (ses cases, ses choix) se lit par la route `formes-des-rubriques` pour les seules rubriques que
+  portent les lignes affichées ; d'où elle vient (`d-ou-vient-la-rubrique`) et ce que la convention lui fixe
+  (`convention-du-metier`, pour cette seule rubrique), quand on ouvre sa bulle. Un écran qu'on n'a pas ouvert
+  (l'historique, l'échéancier, la configuration) se lit à son ouverture. La page ne connaît des routes que leur plan
+  (`plan-des-routes` : nom, acte, place, bouton) ; la fiche d'une route (sa charge, ses cases), elle la lit quand un geste
+  l'appelle. L'écran de l'agent suit la même règle : une liste fermée y dit sa valeur ; cliquée, elle s'ouvre et dit ses
+  choix.
 
 ## Le glossaire
 
@@ -608,6 +620,11 @@ un libellé, chacun sa forme.
 | nationalité déclarée | `CodeNationalite` | `droit/src/fiche.rs` |
 | code NAF, code postal | `CodeNaf`, `CodePostal` | `droit/src/fiche.rs` |
 | pays | `CodePays` | `socle/src/pays.rs` |
+| pays de résidence hors du système postal français (S21.G00.30.011, table PAY : ni la France, ni ses DROM-COM, ni Monaco) | `PaysHorsDuSystemePostal` | `socle/src/pays.rs` |
+| adresse d'un salarié hors du système postal français (son pays, son code de distribution à l'étranger S21.G00.30.012, et s'il garde son domicile fiscal en France, une case à cocher, et si une convention réserve l'impôt à son pays, une autre ; la voie et la localité restent `adresse` et `commune`) | `ResidenceALEtranger`, `CodeDeDistributionALEtranger` | `droit/src/fiche.rs` |
+| où habite un salarié : en France par son code postal, ou à l'étranger (`ChampsSalarie::residence`, jamais les deux : CCH-12 de S21.G00.30.009) | `Residence` | `droit/src/fiche.rs` |
+| domicile fiscal d'un salarié, en France ou hors de France (CGI, art. 4 B ; `ChampsSalarie::domicile_fiscal` : hors de France, ni CSG ni CRDS, sa cotisation maladie, et la retenue à la source au lieu du prélèvement) | `DomicileFiscal` | `droit/src/fiche.rs` |
+| retenue à la source d'un salarié domicilié hors de France : due, ou exclue par une convention qui réserve l'impôt à son pays (fiche net-entreprises 2981 ; la case « Impôt réservé à son pays par une convention ») | `RetenueALaSource` | `droit/src/fiche.rs` |
 | lieu de mission ; le pays d'une journée à l'étranger | `LieuDeMission` | `droit/src/missions.rs` |
 | territoire hors métropole d'une ligne de frais | `TerritoireHorsMetropole` | `engagement/src/ligne.rs` |
 | palier de l'affectation sur un même lieu de travail | `PalierDAffectation` | `engagement/src/ligne.rs` |
@@ -634,8 +651,8 @@ un libellé, chacun sa forme.
 | version de la forme du coffre (`coffre.bin`, `version` : seule celle de ce logiciel se lit, une autre se refuse) | `compagnie::coffre::VersionDuCoffre` | `compagnie/src/coffre.rs` |
 | ce qu'un fichier scellé par le coffre (le jeton de Google) relit, et ce qui s'écrit à sa place quand il l'était par l'ancienne clé du poste | `compagnie::coffre::Deprotege` | `compagnie/src/coffre.rs` |
 | paramètres de la dérivation du mot de passe du logiciel (scrypt : `n`, `r`, `p`, que `coffre.bin` écrit en nombres) | `compagnie::coffre::ParametresDuCoffre` (bornés à leur lecture, les refus dans l'ordre d'OpenSSL ; ceux de la bibliothèque, `scrypt::Params`) | `compagnie/src/coffre.rs` |
-| qui ouvre le coffre d'une compagnie, donc le seul mot de passe du logiciel qu'elle accepte (elle, ou l'administrateur auquel elle est rattachée ; `routes::coffre::qui_ouvre` le dit) | `compagnie::demande::QuiOuvre` | `compagnie/src/demande.rs` |
-| demande du mot de passe du logiciel (lequel, de qui, pour quel geste ; la même dans la page, la fenêtre du système et le terminal, et dans le refus d'un mot de passe faux ; composée par `routes::coffre::demande`) | `compagnie::demande::DemandeDuMotDePasse` | `compagnie/src/demande.rs` |
+| qui ouvre le coffre d'une compagnie, donc le seul mot de passe du logiciel qu'elle accepte (la sienne, que dit son nom ; `routes::coffre::qui_ouvre` le dit) | `compagnie::demande::QuiOuvre` | `compagnie/src/demande.rs` |
+| demande du mot de passe du logiciel (lequel, de qui, pour quel geste ; la même dans la page et le terminal, et dans le refus d'un mot de passe faux ; composée par `routes::coffre::demande`) | `compagnie::demande::DemandeDuMotDePasse` | `compagnie/src/demande.rs` |
 | échec d'une mise à jour | `EchecDeMiseAJour` | `compagnie/src/maj.rs` |
 | catalogue des fictives d'une version (`logiciel/donnees/fictives-livrees.json`, que « Publier » écrit : le dossier, le nom et le lieu de chaque fictive livrée, qui fait sa tuile avant qu'elle soit là), une de ses fictives | `CatalogueDesFictives`, `FictiveDuCatalogue` | `compagnie/src/installation.rs` |
 | ce qu'un clic demande d'une fictive livrée (la recevoir, absente ; la remettre à zéro) | `DemandeDeFictive` | `compagnie/src/maj.rs` |
@@ -647,7 +664,7 @@ un libellé, chacun sa forme.
 | porte d'un dépôt chez un organisme (joué, ou envoyé au monde) | `envois::branchement::Porte` | `envois/src/branchement.rs` |
 | dépôt ouvert le jour réel de la machine (sans lui, le transport d'un dépôt ne part pas) | `envois::branchement::AuJourDuJour` | `envois/src/branchement.rs` |
 | escalier d'une route qui va à un organisme (« Une marche après l'autre ») : chaque marche ouvre la compagnie (celle de la route, rouverte), ou se fait dans celle que l'appelant tient (l'outil de dépôt de l'atelier ; un dépôt joué, dans la marche où il est demandé), fait ce qu'on lui donne et la ferme ; entre deux marches, le transport porte la lettre ou rapporte les retours, un humain tape le mot de passe | `routes::guichet::Escalier` | `routes/src/guichet.rs` |
-| ce que la porte sert d'une route : sa fonction, en une marche, ou en escalier, qui va à un organisme hors de toute marche et prend ses marches par l'escalier (une route de la compagnie : `deposer`, `demander-taux`, `ouverture`, `suivre-depot`, `bilan-repetition`, `arret-signaler`, `fin-contrat-signaler`), ou en escalier depuis l'installation (le dépôt groupé de l'administrateur, son suivi) | `Service` | `routes/src/lib.rs` |
+| ce que la porte sert d'une route : sa fonction, en une marche, ou en escalier, qui va à un organisme hors de toute marche et prend ses marches par l'escalier (une route de la compagnie : `deposer`, `demander-taux`, `ouverture`, `suivre-depot`, `bilan-repetition`, `arret-signaler`, `fin-contrat-signaler`) | `Service` | `routes/src/lib.rs` |
 | ce qu'une compagnie au monde va chercher à la boîte d'un organisme (la compagnie, le client de sa consultation, le canal, la plage, tout ou les seuls neufs, le flux d'une DPAE) : l'aller, hors de toute marche, n'écrit rien ; ce que la plate-forme a rendu (ses annonces, ses pièces et leurs octets, ce qu'elle n'a pas rendu, ce qui a empêché de la lire), que le rangement, dans une marche, archive et range en jugeant sur ce qu'il lit lui-même | `ALaBoite`, `Rapporte` | `envois/src/releve_retours.rs` |
 | la relève en deux temps, la seule forme d'un geste qui va chercher la réponse d'un organisme : ce qu'on va chercher (l'aller, hors de toute marche, et le rangement de ce qu'il rapporte, dans la marche suivante, qui fait ses suites) ; ce qui reste à faire après la première marche (ce qu'elle a lu, ce qu'il y a à chercher, ce qui finit, ou ce qui se fait sans la compagnie si elle ne se rouvre pas) | `routes::guichet::AChercher`, `ApresLaBoite` | `routes/src/guichet.rs` |
 | ce que l'aller a lu de la liste d'une plate-forme (la plage, complète ou non, et jusqu'où elle a été lue) ; une pièce annoncée que l'aller n'a pas rapportée (la plate-forme muette, la pièce retirée, une panne) | `PlageListee`, `PieceRatee` | `envois/src/releve_retours.rs` |
@@ -657,7 +674,6 @@ un libellé, chacun sa forme.
 | marque qu'une marche pose sur ce qu'elle décide et que les marches d'après finissent (en mémoire, tombée avec son garde ; une autre marche qui la trouve attend hors de toute marche, puis relit) ; ce qui se marque (ce qui dit si deux marques sont la même chose, son registre) ; le registre d'une sorte de marques ; ce qui se fait en plusieurs marches une fois à la fois par compagnie (la demande de taux d'un salarié, écrite et pas encore conclue) | `routes::guichet::Marque`, `Marquable`, `Registre`, `EnCours` | `routes/src/guichet.rs` |
 | lettre au guichet (au monde seulement : une lettre jouée n'y va pas) : postée, son reçu pas encore agrafé (une marque) ; ce qui posterait la même déclaration attend son reçu, puis relit le journal ; ce qu'elle déclare et pour quelle compagnie, qui dit si deux lettres sont la même quel que soit leur fichier (une DSN : sa nature, son mois ou son événement, son établissement ; deux signalements réels de la compagnie, quels qu'ils soient ; une DPAE : ses embauches, le salarié et son contrat) | `routes::guichet::AuGuichet`, `DeclarationAuGuichet` | `routes/src/guichet.rs` |
 | garde de l'horloge : la preuve que la racine est une compagnie fictive, vérifiée une fois en tête de sa marche et exigée de tout ce qui agit, et le jour qu'elle joue (chaque pas ouvre la compagnie à ce jour) | `routes::horloge::HorlogeFictive` | `routes/src/horloge.rs` |
-| ce que le dépôt groupé lit de la réponse de `deposer` : le flux de ce qui est parti | `FluxDuDepot` | `routes/src/gestes/administrateur.rs` |
 | ce que la marche qui poste rend (la préparation d'un dépôt) : la lettre postée, le mot de passe d'un réel à taper avant d'écrire, la déclaration dont une lettre attend encore son reçu, ou l'essai d'une mensuelle au monde dont l'ordre attend les bilans de la plate-forme, que la marche qui les range prépare de nouveau ; la lettre postée (ce que le transport porte, la copie où son reçu s'agrafe, au guichet si elle va au monde) ; le reçu agrafé, dont la suite se fait dans la marche d'après, ou dans la même pour une lettre jouée (sur la compagnie de l'escalier, ou sans elle si elle ne se rouvre pas) | `Preparation`, `Postee`, `Agrafee` | `routes/src/gestes/depot_acte.rs` |
 | demandes de taux de PAS qui partent l'une après l'autre (celles qui restent, ce qu'on en sait déjà) ; une demande écrite qui attend de partir (sa ligne, son fichier, le nom de son salarié) ; ce que la marche de la suite d'une DPAE laisse (ce que l'appelant a rendu, ou les demandes à faire partir) ; ce qu'un tour de dépôt laisse (le dépôt joué fini, ou ce que sa préparation a rendu) | `Demandes`, `DemandeEcrite`, `Ensuite`, `TourDuDepot` | `routes/src/gestes/depot_acte.rs` |
 | lettre d'un dépôt, telle que la préparation l'a décidée (la porte, le client de l'organisme, les octets qui partent) : le transport la porte sans rien lire de la compagnie | `envois::depot_acte::LettreDeDepot` | `envois/src/depot_acte.rs` |
@@ -909,7 +925,7 @@ un libellé, chacun sa forme.
 - **compagnie** : l'identifiant d'une compagnie de l'installation, celui de sa tuile. `Reelle`, `Cie(NomDeFichier)`,
   `Fictive(NomDeFichier)`, écrit `reelle`, `cie:<dossier>`, `fictive:<dossier>` ; la vraie compagnie est là où
   `dossier_reel` la met, `prive/` ou le logiciel lui-même. Que portent une tuile de l'accueil, les charges de l'accueil
-  (couleur, remise à zéro, compagnies à garder), une compagnie gardée, le tableau de l'administrateur, le choix d'une
+  (couleur, remise à zéro, compagnies à garder), une compagnie gardée, le choix d'une
   tuile dans la fenêtre. Un scénario du banc l'écrit par son dossier relatif à l'installation (`installation::en_dossier` :
   `prive`, `compagnies/<dossier>`, `fictives/<dossier>`) ; une compagnie hors de l'installation ne s'y enregistre pas
   (`IdDeCompagnie::de_la_racine`) ; que portent un geste du scénario et les compagnies d'un rejeu. Sa racine ne se dit que
@@ -917,11 +933,9 @@ un libellé, chacun sa forme.
   `IdDeCompagnie::libre`, l'installation d'une racine par `IdDeCompagnie::installation_de` ; les compagnies de
   l'installation, une seule liste, par `installation::compagnies`, dont chaque lecteur dit son filtre (`liste_de` : les
   tuiles).
-- **dossier rattaché** : le dossier d'une compagnie rattachée à l'administrateur, tel que son registre l'écrit
-  (`administrateur.json`) : relatif à l'installation, quel qu'il soit (`prive`, `logiciel`, `compagnies/<dossier>`,
+- **dossier rattaché** : le dossier d'une compagnie relatif à l'installation, quel qu'il soit (`prive`, `logiciel`, `compagnies/<dossier>`,
   `prive-dev`, `ma-cie` d'une compagnie ouverte par son dossier). Ce n'est pas une tuile : toute compagnie sous
-  l'installation se rattache. Fait par `DossierRattache::de`, lu tel qu'il s'écrit ; le même dans la charge du suivi du
-  dépôt groupé (`administrateur::ASuivre`), et dans la boîte du poste, la compagnie d'où un message est parti et celle
+  l'installation se rattache. Fait par `DossierRattache::de`, lu tel qu'il s'écrit ; le même dans la boîte du poste, la compagnie d'où un message est parti et celle
   dont l'identité l'a fait partir (`problemes::Signalement`, `compagnie`, `parti_sous`).
 - **boîte du poste** : les messages « Un problème, une idée ? » d'une installation, d'où qu'ils s'écrivent (une compagnie,
   l'accueil, la ligne de commande) : le dossier `.accueil` de l'installation, son journal `journal/signalements.json`,
@@ -931,7 +945,7 @@ un libellé, chacun sa forme.
   `problemes::reprendre_l_ancienne_boite`.
 - **couleur d'une compagnie** : la couleur qu'une compagnie choisit pour sa tuile et sa page. `#RRGGBB`, gardée telle que
   lue ; `poser_couleur` l'écrit en majuscules ; celle de la charte quand rien n'est posé. Que portent
-  `config/affichage.json`, une tuile, la charge et la réponse de `compagnie-couleur`, le tableau de l'administrateur. La
+  `config/affichage.json`, une tuile, la charge et la réponse de `compagnie-couleur`. La
   couleur d'une pastille (`socle::ecran`) est une autre notion.
 - **PCS-ESE** : la profession et catégorie socioprofessionnelle d'un emploi (S21.G00.40.004), « X [4,4] » de la table de
   l'Insee. Que portent la fiche du salarié, la carte, l'engagement et sa paie écrite, le métier du catalogue, ce qu'un
@@ -1025,7 +1039,7 @@ un libellé, chacun sa forme.
   l'environnement du nuage, qui porte l'identité du poste de l'éditeur (`PUPPETPAIE_ATELIER_POSTE`,
   `PUPPETPAIE_ATELIER_CLE_POSTE`, pour le seul serveur de l'éditeur, écrite nulle part ; `docs/COMPAGNIE-D-ESSAI.md`).
   Ce qu'il y a à faire quand le serveur ne la reconnaît plus en dépend.
-- **secret** : un mot de passe (du logiciel, d'un organisme, de la boîte, de l'administrateur), un jeton (d'une session
+- **secret** : un mot de passe (du logiciel, d'un organisme, de la boîte), un jeton (d'une session
   net-entreprises, de Google, de la fenêtre), une clé (celle du poste chez le serveur du filet, le secret de
   l'application Google, la graine de publication). Opaque ; `{:?}` écrit « [secret] », ni `Display` ni `Serialize` ; il
   se lit d'une charge, d'une réponse, d'une saisie ; `devoiler()` aux seules portes qui l'emploient (le transport, le
@@ -1462,6 +1476,10 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | texte tapé d'une case que son type refuse (les quinze chiffres d'un NIR collé) | `routes::fiches::CaseTapee` | `routes/src/fiches/rendue.rs` |
 | niveau de garantie de la complémentaire santé que le barème du jour offre (son code et son libellé) | `routes::ouverture::NiveauDeSante` | `routes/src/ouverture.rs` |
 | choix d'une liste qu'une route rend (son code et son libellé ; s'il est le défaut, ce qu'il dit de lui-même une fois choisi, son groupe, le document qui le montre ; ce qu'il ouvre, `ouvre` : les parties d'une valeur faite de parties, le type d'un préavis ouvrant ses dates, ou les cases de son geste qui ne valent que pour lui, la nature d'un contrat repris ouvrant ce qu'elle demande ; une partie ou une case qu'aucun choix n'ouvre est toujours là, une autre seulement quand l'un de ceux qui l'ouvrent est choisi) | `routes::ouverture::Choix` | `routes/src/ouverture.rs` |
+| liste longue (une liste qu'un écran ne porte pas : son nom seul, les métiers au masculin ou au féminin, les rubriques d'une ligne au jour de la carte avec celles qui sont citées pour le salarié, les « Pour » de l'onglet Rubriques ; ses choix, la route `liste` les rend quand on l'ouvre) | `routes::liste::ListeLongue` | `routes/src/liste.rs` |
+| case dont les choix sont une liste longue (le nom de la liste, et ce qui y est choisi, code et libellé) | `routes::liste::CaseALaListe` | `routes/src/liste.rs` |
+| route au plan (ce que la page sait d'une route sans sa fiche : son nom, son acte, sa place, son bouton ; la fiche entière, la route `routes` la rend quand un geste l'appelle) | `routes::catalogue::RouteAuPlan` | `routes/src/catalogue.rs` |
+| bandeau de la page (ce que la page montre de la configuration en s'ouvrant : ses erreurs, ce qui manque pour payer, les compteurs) | `routes::ouverture::BandeauDeLaPage` | `routes/src/ouverture.rs` |
 | case de texte libre qui se propose pendant qu'on tape (sa clé, celle de la case ; la route `propositions` dit sous elle ce que la compagnie a déjà écrit qui ressemble à ce qu'on tape : le lieu de la carte, d'une ligne ou d'un jour) | `routes::propositions::TexteAPropositions` | `routes/src/propositions.rs` |
 | document qu'une route nomme pour qu'on le regarde (un aperçu, un exemple, une image posée : nommé par la route qui le rend et sa charge, par l'adresse où la fenêtre le sert à la page, et par son libellé ; le bulletin d'exemple de chaque modèle du bulletin, à côté de son choix ; la signature, le tampon et le logo de l'écran Signature & tampon) | `routes::ouverture::DocumentMontre` | `routes/src/ouverture.rs` |
 | rang d'un écran qu'une route rend (son titre, ce qu'il dit, sa pastille et son état, le document qui s'y regarde, le dossier qu'il dit, ses gestes) | `routes::ecran::RangDeLEcran` | `routes/src/ecran.rs` |
@@ -1656,7 +1674,6 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | étape du dépôt d'une déclaration écrite | `EtapeDuDepot` | `routes/src/etapes.rs` |
 | mode d'un envoi (test ou réel) | `socle::mode::Mode` | `socle/src/mode.rs` |
 | pour quoi la DSN d'un mois se fabrique : son dépôt, qui fabrique d'abord les bulletins du mois qui ne le sont pas encore et note la DSN au journal des pièces, ou son aperçu, qui ne fabrique aucun bulletin et ne note que le fichier déjà noté qu'il refait (`depart::fabriquer_dsn`, `depots::designee`) | `routes::gestes::depart::DsnPour` | `routes/src/gestes/depart.rs` |
-| ce qui est prêt à partir au tableau de l'administrateur | `routes::gestes::administrateur::Pret` | `routes/src/gestes/administrateur.rs` |
 | mode de remise d'une pièce remise aux salariés | `ModeDeRemise` | `documents/src/lib.rs` |
 | sorte d'un envoi au journal des envois | `documents::Acte` | `documents/src/lib.rs` |
 | place où se dit la remise | `PlaceDeLaRemise` | `envois/src/etats.rs` |
@@ -1726,6 +1743,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce que le `Contexte` d'une compagnie a lu de son dossier (sa fiche Employeur datée, ses salariés, ses spectacles, ses effectifs, la surcouche de chaque année, et ce que chaque lecture a noté pour les affiches ; son catalogue des rubriques, `catalogues`, et ses copies, `regles` ; ses métiers créés, `metiers_crees`, le seul chemin dans un geste, que le calcul note là où il s'en sert, `CodeEmploi::metier`), lu une fois par geste par `mur::lu` et reçu tel quel par `Contexte::de`, qui n'ouvre aucun fichier | `droit::contexte::LuDeLaCompagnie` | `droit/src/contexte.rs` |
 | limites de l'année du forfait mobilités durables (la sienne, et avec la prise en charge obligatoire de l'abonnement de transport ; CGI art. 81, 19° ter, b) | `droit::forme_bareme::ForfaitMobilitesDurables` | `droit/src/forme_bareme.rs` |
 | barème kilométrique de l'administration fiscale (brochure IR, tableaux 5 à 7), une ligne par véhicule, puissance et électrique ou non, et une tranche de kilomètres de l'année avec sa formule | `droit::forme_bareme::BaremeKilometrique`, `LigneKilometrique`, `TrancheKilometrique` | `droit/src/forme_bareme.rs` |
+| ce que le barème dit des salariés domiciliés hors de France : leur cotisation maladie par statut (CSS L131-9, D242-3), l'abattement de leurs salaires, la retenue d'un artiste (CGI 182 A bis), le seuil de 8 € (CGI 1671 A) | `droit::forme_bareme::NonResidents`, `RetenueDesArtistes` | `droit/src/forme_bareme.rs` |
+| tranches mensuelles de la retenue à la source sur les salaires d'un non-résident (CGI 182 A, III), revues chaque année | `droit::forme_bareme::TranchesDeLaRetenue`, `TrancheDeLaRetenue` | `droit/src/forme_bareme.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit (son genre, sa puissance, 100 % électrique ; fait d'une fiche qui le dit entier) | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |
 | kilomètres de l'année civile d'un salarié dans la compagnie, véhicule par véhicule (le barème d'une ligne se lit sur ceux de son véhicule) | `droit::kilometrique::KilometresDeLAnnee` | `droit/src/kilometrique.rs` |
 | case sans valeur (une case exigée du barème livré, ou une valeur datée dans une case, dont aucune valeur n'a encore commencé au jour lu : le barème de ce jour ne se lit pas, et chaque calcul qui le lit ce jour-là refuse, en nommant la case et le jour ; un autre jour de l'année, et ce qui ne lit pas le barème, ne refusent pas) | `droit::contexte::SansValeur` | `droit/src/contexte.rs` |
@@ -1810,7 +1829,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ce qu'un contrat déposé imprime, tel que le seul lecteur de contrats le lit (`LecteurDeContrats`, table `contrats-lecture-base.json`, code du travail, art. L1242-12) : la marque d'un contrat (un de ses titres, et aucune mention que seul un bulletin imprime), l'employeur et son Siret, le numéro d'objet, le numéro de sécurité sociale du salarié (absent quand il ne l'imprime pas, sa faute quand il ne se lit pas), l'emploi tel qu'il s'imprime et, à côté, le métier qu'il nomme, la convention, le début et la fin, le travail (chaque ligne, primes comprises, et si elle se déclare en heures ou en cachets), le brut total ; chaque chose absente quand elle ne se lit pas ou se lit deux fois différemment | `ContratImprime` | `import/src/contrat_lu.rs` |
 | une sorte de travail qu'un contrat imprime (« 3 cachets de représentation à 150,00 € ») : sa rubrique, sa quantité (ou ce qui empêche de la lire dans l'unité de la rubrique : des cachets à virgule, `ManqueAuMinimum::CachetsAVirgule`), son prix d'une unité quand il l'imprime, à la suite (« à 150,00 € ») ou ailleurs (« 150 € par cachet ») | `TravailImprime` | `import/src/contrat_lu.rs` |
 | une ligne d'une pièce déposée comparée au minimum de sa convention : ce qu'elle paie d'une unité, le minimum, le métier dans l'annexe, les passages (`sous` : elle paie moins) | `MinimumDUneLigne` | `engagement/src/minima.rs` |
-| ce qui empêche de comparer une paie d'un bulletin déposé à la grille de sa convention (la convention ne se lit pas ou n'a pas de grille, l'emploi ne nomme pas un métier ou la grille ne le relève pas, la rubrique hors de la grille, un palier qui ne se compte pas, un montant qui ne se lit pas, un abattement, une ligne sans taux, une ligne de cachets à virgule) : la page n'en dit rien, l'éditeur le reçoit | `ManqueAuMinimum` | `engagement/src/minima.rs` |
+| ce qui empêche de comparer une paie d'un bulletin déposé à la grille de sa convention (la convention ne se lit pas ou n'a pas de grille, l'emploi ne nomme pas un métier ou la grille ne le relève pas, la rubrique hors de la grille, un palier qui ne se compte pas, un montant qui ne se lit pas, une ligne sans taux, une ligne de cachets à virgule) : la page n'en dit rien, l'éditeur le reçoit, sauf la rubrique hors de la grille et une grille d'après une paie d'avant 2026 (`va_a_l_editeur`) | `ManqueAuMinimum` | `engagement/src/minima.rs` |
 | ce que la convention de la compagnie relève pour un métier pour une carte d'un mois, la partie que dit sa fiche Employeur, et la grille qui la lie ce mois-là, lue au même jour et par le même chemin que l'avertissement de minimum (`grille_du_mois`) (ce que lisent l'aide d'une ligne de paie, route `convention-du-metier`, et les rubriques qu'une carte propose en tête) ; ou, sans compagnie, ce que la convention d'un contrat déposé relève pour son métier, toutes ses annexes, au jour du contrat (`ce_que_fixe_la_convention_au_contrat`, route `relecture-des-contrats`, sous « Avancé ») | `CeQueFixeAuMetier` | `engagement/src/minima.rs` |
 | pour qui se lisent un minimum, un tarif de la convention et le SMIC, par le même chemin : une compagnie (son contexte : sa configuration, sa fiche) ou un contrat déposé, sans compagnie (l'installation, sa convention et son jour : le socle livré et la couche de la convention, `droit::contexte::tarifs_conventionnels_livres`, `smic_livre_au`) | `LuPour` | `engagement/src/minima.rs` |
 | un jour de la carte dont les cachets sont ceux d'une journée que la convention paie en plusieurs cachets ensemble (`droit::minima::JourneeEnCachets::paie`) : ses cachets et ce qu'ils paient ensemble, les lignes qui les paient, et le plus bas de ce que la convention permet pour eux ce jour-là, sur chaque partie qui vaut (`minimum_du_jour`, `plancher_du_jour`), ou qu'il ne se sait pas, ou ce qui empêche de lire un tarif (`journees_de_la_carte`, que l'avertissement de minimum lit) | `JourneeDeLaCarte` | `engagement/src/minima.rs` |
@@ -1850,7 +1869,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | option de l'employeur pour la DFS (une case de sa fiche, une condition de la DFS d'un salarié) | `droit::fiche::OptionDfs` | `droit/src/fiche.rs` |
 | jour du versement des salaires que la compagnie choisit (à la fin du mois, à la fin du contrat, un jour du mois, un jour du mois suivant ; les cases `date_de_versement_permanents` et `date_de_versement_intermittents` de la fiche Employeur l'écrivent dans sa forme, `droit::fiche::VersementEcrit` : un choix, `droit::fiche::QuandDuVersement`, et le numéro du jour pour les deux derniers) | `droit::versement::Versement` | `droit/src/versement.rs` |
 | taux de PAS reçu (son taux, son type, son identifiant, l'instant de sa mise à disposition, la DSN mensuelle à laquelle il répond ; la case `taux_pas` de la fiche d'un salarié le porte, qui ne se saisit pas ; il se reçoit pour un salarié, la clé de sa fiche à côté ; la paie applique celui en vigueur, `taux_dgfip`. Ses formes, à leur porte : ce qu'un compte rendu de nature 94 dit, `envois::retours::ReleveTauxPas` ; ce qu'un scénario du banc annonce, `envois::organismes_simules::TauxPasAnnonce` ; la situation du taux d'un salarié, `Situation`) | `droit::pas::TauxRecu` | `droit/src/pas.rs` |
-| prélèvement d'un versement (le taux appliqué, son type et son identifiant, l'abattement, le montant soumis, l'impôt prélevé : S21.G00.50.006 à .013 ; ce que les pièces d'une paie importée en disent, sans abattement ni montant soumis, `engagement::importe::PasImporte`) | `droit::pas::Versement` | `droit/src/pas.rs` |
+| prélèvement d'un versement (le taux appliqué, son type et son identifiant, l'abattement, le montant soumis, l'impôt prélevé : S21.G00.50.006 à .013, et la retenue d'un salarié domicilié hors de France, sa cotisation 077 ; ce que les pièces d'une paie importée en disent, sans abattement ni montant soumis, `engagement::importe::PasImporte`) | `droit::pas::Versement` | `droit/src/pas.rs` |
+| ce que les paies d'un mois d'un salarié domicilié hors de France apportent à sa retenue : ses salaires (CGI 182 A) et ses rémunérations d'artiste (CGI 182 A bis) | `droit::pas::BaseDeLaRetenue` | `droit/src/pas.rs` |
 | taux de PAS que la dernière DSN déposée d'un salarié dit (un taux transmis, qui se reçoit, ou un taux illisible, qui ne pose rien) | `compagnie::taux_pas::TauxDUneDsn` | `compagnie/src/taux_pas.rs` |
 | réduction générale d'une paie (ce que le barème en écrit est une forme de sa section, `droit::forme_bareme::ParametresDeLaReduction`, et ses codes en DSN, `droit::forme_bareme::CodesDeLaReductionEnDsn`) | `droit::reduction::ReductionGenerale` | `droit/src/reduction.rs` |
 | formule de la réduction générale | `FormuleDeReduction` | `droit/src/forme_bareme.rs` |
@@ -1859,7 +1879,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | ayants droit d'une affiliation (le conjoint couvert ou non, le nombre d'enfants, lus une fois de `sante_svp`, `droit::bareme::ayants_droit`, que la cotisation santé compte et que la DSN déclare en 70.008, 70.011) | `AyantsDroit` | `droit/src/bareme.rs` |
 | ordre de paiement (bloc S21.G00.20 : à qui, combien, pour quelle période, pour quand, et le crédit que sa somme due laisse, `documents::bordereau::Credit`. Ce qu'une somme due fait verser et laisse en crédit est un calcul, `documents::bordereau::AVerser` ; l'ordre en clair que la boîte du dépôt montre, `declarations::ordres_paiement::OrdreEnClair`, une réponse) | `OrdreDePaiement` | `declarations/src/dsn.rs` |
 | versement déclaré (ce qu'une DSN partie a déclaré pour un contrat : ses rubriques écrites, ses nets, son brut, ses frais, son taux de PAS ; ce qu'une correction annule ; avec la paie et le bulletin qu'il annule, `DernierDeclare`. Ses formes : ce que la mensuelle écrit, `declarations::dsn::VersementEcrit` ; le bloc 50 d'une DSN lue, `declarations::dsn_lue::VersementLu`, et ce qu'il dit des nets et du prélèvement, `engagement::importe::Nets`, que la paie d'un contrat qu'il paie seul reprend, et que porte la paie versée d'un engagement importé, `PaieVersee.nets`) | `VersementDeclare` | `declarations/src/versement_declare.rs` |
-| trace d'une DSN écrite (ce que le moteur a mis dans l'en-tête d'une DSN qu'il a fabriquée, mensuelle ou signalement : sa nature, son envoi, son type, son numéro d'ordre, le mois ou le jour de l'événement qu'elle déclare, sa date de constitution, son établissement ; rendue avec son texte par sa fabrication, `dsn::Fabriquee.trace`, et notée avec elle au journal des pièces écrites, `compagnie::pieces_ecrites::PieceNotee`. Le dépôt, l'ordre des dépôts, la refabrication, le tableau de l'administrateur et l'horloge la lisent par une seule fonction, `compagnie::pieces_ecrites::trace_de_la_dsn`, jamais en relisant le fichier par le lecteur des DSN venues d'ailleurs, `dsn_lue` ; seule cette fonction lit l'en-tête d'une DSN écrite avant que sa trace se note, ou d'une DSN posée à la main, sans rien écrire : sa trace s'écrit quand un geste la refait) | `declarations::dsn_ecrite::TraceDeLaDsn` | `declarations/src/dsn_ecrite.rs` |
+| trace d'une DSN écrite (ce que le moteur a mis dans l'en-tête d'une DSN qu'il a fabriquée, mensuelle ou signalement : sa nature, son envoi, son type, son numéro d'ordre, le mois ou le jour de l'événement qu'elle déclare, sa date de constitution, son établissement ; rendue avec son texte par sa fabrication, `dsn::Fabriquee.trace`, et notée avec elle au journal des pièces écrites, `compagnie::pieces_ecrites::PieceNotee`. Le dépôt, l'ordre des dépôts, la refabrication et l'horloge la lisent par une seule fonction, `compagnie::pieces_ecrites::trace_de_la_dsn`, jamais en relisant le fichier par le lecteur des DSN venues d'ailleurs, `dsn_lue` ; seule cette fonction lit l'en-tête d'une DSN écrite avant que sa trace se note, ou d'une DSN posée à la main, sans rien écrire : sa trace s'écrit quand un geste la refait) | `declarations::dsn_ecrite::TraceDeLaDsn` | `declarations/src/dsn_ecrite.rs` |
 | rang d'un fichier déposable d'un mois (la mensuelle, et une DPAE ; puis les signalements ; puis une DSN dont l'en-tête ne dit pas tout, qui ne part pas et n'est jamais « la DSN à déposer » du mois ; lu par `etapes::ordre_de_depot`, de la trace d'une DSN) | `RangDeDepot` | `routes/src/etapes.rs` |
 | numéro d'un versement d'un individu dans une DSN | `NumeroDeVersement` | `declarations/src/dsn.rs` |
 | rang d'un contrat sous l'individu dans une DSN | `RangDuContrat` | `declarations/src/dsn.rs` |
@@ -2130,22 +2150,21 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   `DeLAnnee { quoi: CleDAnnuelle, .. }`, `Dsn`, `Dpae`, `DuSalarie { quoi: QuoiDuSalarie, .. }` ; écrite par son texte,
   lue strictement par lui (`quoi` jusqu'au premier deux-points, le jour après le dernier), triée comme lui. Que portent
   une échéance et ce que les rappels en rendent, la charge et la réponse d'`echeance-faite`, les échéances cochées
-  (`config/echeancier.json`), une déclaration du tableau de l'administrateur.
+  (`config/echeancier.json`).
 - **échéance de l'année** : une échéance de calendrier : la `cle` d'une échéance d'`echeancier-base.json`, ou l'export
   comptable (une clé du logiciel). Une clé non vide, sans deux-points, écrite comme son texte ; celles que le moteur
   lit, `CLOTURE` (une clé de l'échéancier livré) et `EXPORT_COMPTA` (qui n'en est pas une), tenues par un test de
   structure.
 - **genre d'une échéance** : ce qu'est une échéance des rappels : la DSN d'un mois, les DPAE d'un jour, une obligation
   due, une échéance de l'année. `Dsn`, `Dpae`, `Obligation`, `DeLAnnee(CleDAnnuelle)` ; écrit `dsn`, `dpae`,
-  `obligation` ou la clé ; que porte une échéance, que les rappels rendent (`quoi`) et que lit le tableau de
-  l'administrateur.
+  `obligation` ou la clé ; que porte une échéance, que les rappels rendent (`quoi`).
 - **ce que vise l'échéance d'un salarié** : la fin de son contrat à signaler, une obligation qu'un arrêt fait naître, ou
   un arrêt dont ce qui est parti ne se lit pas (son rappel dit pourquoi, à la place de ses signalements, qu'on ne sait
   pas dus). `FinContrat` (écrit `fin-contrat`), `Obligation(CleDObligation)` (écrit son nom), `PartiIllisible` (écrit
   `parti-illisible`) ; le `quoi` d'une clé d'échéance `<quoi>:<salarié>:<jour>`.
 - **étape d'une échéance** : où en est ce qu'elle rappelle : le mois d'une DSN (à saisir, à produire, à déposer, à
   corriger), ou l'état d'une obligation (`DUneObligation(EtatDObligation)`) ; écrite par son nom (`a_saisir`… ; celui
-  de l'état), vide pour une échéance qui n'en a pas ; que lit le tableau de l'administrateur.
+  de l'état), vide pour une échéance qui n'en a pas.
 - **tournure d'une échéance** : ce qui précède son jour : « avant le » (le jour exclu : la DPAE, la DSN) ou « au plus
   tard le » (le jour inclus : la remise du contrat), dit « jusqu'au » sans l'année ; écrite dans aucun fichier, elle
   n'entre que dans les phrases que rend une échéance (`texte`, `court`).
@@ -2162,9 +2181,6 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   (`dernier_ordre_des_mensuelles`). Il s'écrit `reel`, `test` (le journal, les charges et les réponses des routes, les
   retours lus) ; la DSN et les retours de la norme l'écrivent par son code `01`, `02` (S10.G00.00.005 :
   `droit::nature_declaration`, sa liste de la norme) ; l'indicateur d'une DPAE, `120`, `TST`.
-- **ce qui est prêt à partir au tableau de l'administrateur** : rien, ou une déclaration prête pour un `Mode` (en test :
-  écrite, pas encore essayée ; en réel : testée, conforme, et le fichier est réel). Le tableau gardé l'écrit `null`,
-  `test` ou `reel`.
 - **mode de remise d'une pièce remise aux salariés** : comment un contrat (ou un avenant), ou les documents d'un mois
   (bulletin, certificat, attestation), sont partis : imprimés (remis en main propre) ou par courriel ; écrit `imprime`,
   `courriel`. Une ligne du journal des envois dit sa remise si elle en a une (`Ligne::remise` : une demande de
@@ -2502,7 +2518,7 @@ navigateur (`AGENTS.md`, le flux « Tests »).
 
 | dossier | ce qu'il porte |
 |---|---|
-| `gestes/` | les gestes de la compagnie qui appellent des routes : les portes d'un dépôt réel (`depot_acte`), le départ des pièces (`depart`), le passage de la sauvegarde, l'ouverture, l'administrateur, la clôture et l'export compta (`exercice_ecrit`) |
+| `gestes/` | les gestes de la compagnie qui appellent des routes : les portes d'un dépôt réel (`depot_acte`), le départ des pièces (`depart`), le passage de la sauvegarde, l'ouverture, la clôture et l'export compta (`exercice_ecrit`) |
 | `importation/` | ce que l'import compose et écrit pour les routes : les engagements importés (`ecrite`), la nature à dire, la CASC-SVP des mois importés, le document pas lu |
 | `accueil/` | ce que l'accueil fait des compagnies de l'installation (`accueil.rs` : ses routes, l'ajout ; `suppression`) |
 | `metier/` | le métier que des routes partagent (`imprevus`) |
@@ -2707,7 +2723,7 @@ dessinateur l'appelle avec la charge en cours et pose sous les cases ce qu'elle 
 qui se poserait, le même calcul que `poser-identite`). Configuration ›
 Organismes et contrats a des cases : un contrat par case, ses parties à saisir (l'organisme, la référence), ce que les
 textes en donnent dit dessous ; un écran où rien ne se saisit n'a pas de geste qui enregistre. Configuration › Mots de
-passe a des rangs (route `coffre-etat`) : le mot de passe du logiciel, l'administrateur, chaque service du coffre, le
+passe a des rangs (route `coffre-etat`) : le mot de passe du logiciel, chaque service du coffre, le
 compte Google (dit sans réseau ; « Vérifier » l'essaie, par `google-etat`) ; un mot de passe s'y tape dans une case
 masquée (`Forme::MotDePasse`), et un geste qui exige celui du logiciel porte sa demande (`demande`), que la page fait
 taper dans sa boîte du mot de passe avant de partir. Un geste dont la route est avancée se range sous « Avancé » de son
@@ -5128,29 +5144,14 @@ Trois garde-fous, tous dans le moteur (`compagnie/src/preuve.rs`, `routes/src/ge
 Déposer la DSN en test avant le dépôt réel, et garder l'ancien logiciel installé le temps
 de faire tourner un ou deux mois en parallèle et de comparer.
 
-### Un logiciel, un administrateur
+### Une installation, des compagnies
 
-Une installation (le dossier qui porte `logiciel/`, `prive/`, `compagnies/*`, `fictives/*`) appartient à une personne,
-l'**administrateur**, qui peut y gérer plusieurs compagnies d'un seul mot de passe ; qui veut deux administrateurs
-installe un second logiciel. `routes/src/gestes/administrateur.rs` :
+Une installation (le dossier qui porte `logiciel/`, `prive/`, `compagnies/*`, `fictives/*`) porte une ou plusieurs
+compagnies ; chacune garde son coffre (`config/coffre.bin`) et sa clé maîtresse, scellée par son mot de passe du logiciel
+et par lui seul. Il n'y a pas d'administrateur central (Léandre, 12/12/2026 : « si tous les chemins sont hyper rapides
+avec un agent, ça prend 2 secondes de faire toutes les déclarations juste en rentrant dans la compagnie ») : qui gère
+plusieurs compagnies entre dans chacune et y fait ses gestes, par les mêmes routes.
 
-- **Rien de neuf dans le chiffrement.** Chaque compagnie garde son coffre (`config/coffre.bin`) et sa clé maîtresse, scellée
-  par le mot de passe du logiciel, et par lui seul. Rattacher une compagnie, c'est sceller cette enveloppe par le mot
-  de passe de l'administrateur ; la détacher, la resceller par un mot de passe à elle. Le **registre**
-  (`administrateur.json`, à la racine de l'installation, sans aucun secret) dit lesquelles s'ouvrent ensemble.
-- **Changer le mot de passe de l'administrateur** rescelle toutes ses compagnies : tout se prépare
-  (`Coffre::preparer_ouverture`), puis tout se remplace ; un échec au milieu remet chacune dans son état d'avant.
-- **La fenêtre** demande « Gérer cette compagnie avec le même administrateur ? » à la création d'une compagnie quand une
-  autre a déjà un mot de passe ; retient le mot de passe de l'administrateur, une fois tapé, pour ouvrir ses autres
-  compagnies sans le redemander (il ouvre, il n'autorise aucun acte) ; et l'accueil devient son **tableau de bord** : les
-  déclarations obligatoires de ses compagnies (les rappels de chacune : DSN, signalements, obligations d'`obligations.rs`,
-  DPAE), du plus pressé au moins pressé, lues de `config/.tableau.json` sans calcul, refaites en fond
-  (route `administrateur-tableau`).
-- **Le dépôt groupé** (route `administrateur-deposer`, `{"mode"}`) : ce qui part par la DSN et qui est prêt — en test, un
-  fichier écrit pas encore essayé ; en réel, un fichier dont le test est revenu conforme — part compagnie par compagnie
-  par la route `deposer` de chacune, avec ses contrôles et son bilan. En réel, un mot de passe tapé au moment de l'acte sert
-  de preuve à chaque dépôt, qui le revérifie. Une compagnie qui refuse n'arrête pas les autres. Le bouton n'apparaît qu'à
-  partir de deux compagnies qui ont quelque chose de prêt.
 - **Une fenêtre par installation** (`compagnie/instance.rs`) : deux installations s'ouvrent côte à côte sur un poste (la
   clé USB arrive sur un poste qui a déjà son logiciel) ; la même, relancée, ramène sa fenêtre devant. Chacune tient un
   **créneau** de la plage 7330-7429 : un verrou (une prise d'écoute, rendue par le système à la mort du processus) et, au
@@ -5212,8 +5213,7 @@ installe un second logiciel. `routes/src/gestes/administrateur.rs` :
   n'écrit rien), puis la marche suivante range ce qui est revenu, en jugeant sur ce qu'elle lit elle-même
   (`releve_retours::ranger`). Les autres sorties (la boîte courriel, le Drive, Google, le serveur de l'éditeur, la mise
   à jour) se font hors d'elle (`marche::dehors`, que le transport prend, `transport::envoyer`).
-- **Ce que la page lit est écrit** (#874) : chaque geste qui écrit refait, dans sa marche, ce qui dépend de lui (`routes::apres_l_ecriture`) ; `mois` et `demarrage` sont des routes comme les autres, qui lisent sans rien calculer, servies par le même chemin à la fenêtre et en ligne de commande. Une mise à jour ne réécrit rien d'elle-même : une paie validée reste telle qu'elle est écrite. La veille (réseau, coffre, relève, sauvegarde) ne démarre qu'à l'ouverture d'une compagnie ; le tableau de
-  l'accueil ne relève les comptes rendus qu'une fois le mot de passe de l'administrateur tapé dans la fenêtre.
+- **Ce que la page lit est écrit** (#874) : chaque geste qui écrit refait, dans sa marche, ce qui dépend de lui (`routes::apres_l_ecriture`) ; `mois` et `demarrage` sont des routes comme les autres, qui lisent sans rien calculer, servies par le même chemin à la fenêtre et en ligne de commande. Une mise à jour ne réécrit rien d'elle-même : une paie validée reste telle qu'elle est écrite. La veille (réseau, coffre, relève, sauvegarde) ne démarre qu'à l'ouverture d'une compagnie.
 - **Les envois longs partent en fond** (#683 ; `routes::envois_en_fond`). Une route qui engage (sa fiche :
   `Acte::Engage` : la signature, les documents, le dépôt, la demande de fiche, le dossier, la régularisation CASC-SVP)
   se fait, dans la fenêtre, sur un fil à elle (`EnvoisEnFond::servir`) ; c'est la même route, la même fonction, de bout

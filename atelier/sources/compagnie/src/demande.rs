@@ -2,12 +2,9 @@
 //!
 //! Pour un acte qui engage -- depot reel, envoi aux salaries, demande de signature, tout ce que
 //! `preuve::verifier_preuve` et `coffre::exiger_mot_de_passe` gardent --, le moteur demande LUI-MEME le mot de
-//! passe, par un canal qu'un agent ne tient pas :
-//!
-//!   1. s'il y a un ecran : la boite de dialogue du systeme (`fenetre_native`), qui pose la demande (`DemandeDuMotDePasse` :
-//!      quel mot de passe, de qui, pour quel geste), mot pour mot comme la page ; la fermer, c'est refuser ;
-//!   2. sinon, si un humain est au terminal : la question dans le terminal, SANS ECHO ;
-//!   3. sinon (un agent seul, un conteneur) : REFUS, avec une phrase qui dit pourquoi et quoi faire.
+//! passe, par un canal qu'un agent ne tient pas : la boite de la page, dans la fenetre, qui met ce qu'on y tape dans la
+//! charge (`preuve::Preuve`) ; hors de la fenetre, si un humain est au terminal, la question dans le terminal, SANS ECHO ;
+//! sinon (un agent seul, un conteneur), REFUS, avec une phrase qui dit pourquoi et quoi faire.
 //!
 //! L'APPELANT (une route, une commande, un agent) NE RECOIT QUE `Accepte` OU `Refuse(phrase)`. Le mot de passe tape
 //! est verifie ICI contre le coffre, retenu pour la suite de la commande (il ouvre le coffre : `coffre::
@@ -42,24 +39,14 @@ const ESSAIS: u8 = 3;
 pub const DUREE_DE_LA_SEANCE: std::time::Duration = std::time::Duration::from_secs(12 * 3_600);
 
 /// QUI OUVRE LE COFFRE D'UNE COMPAGNIE, donc le seul mot de passe du logiciel qu'elle accepte (`Coffre::verifier_ouverture` :
-/// une seule enveloppe) : le sien ; ou, rattachee a l'administrateur de l'installation, celui de l'administrateur, qui a
-/// rescelle son enveloppe (le sien ne l'ouvre plus). `routes::coffre::qui_ouvre` le dit d'une compagnie.
+/// une seule enveloppe) : le sien, que dit son nom. `routes::coffre::qui_ouvre` le dit d'une compagnie.
 #[derive(Clone, Debug, PartialEq)]
-pub enum QuiOuvre {
-    /// Une compagnie seule : son nom.
-    Compagnie(String),
-    /// L'administrateur : les compagnies que son mot de passe ouvre, en liste lisible (« A, B et C »).
-    Administrateur(String),
-}
+pub struct QuiOuvre(pub String);
 
 impl QuiOuvre {
-    /// De qui est le mot de passe, en mots : « de la Compagnie du Fil de Fer », « de l'administrateur, qui ouvre A et B ».
+    /// De qui est le mot de passe, en mots : « de la Compagnie du Fil de Fer ».
     fn de_qui(&self) -> String {
-        match self {
-            QuiOuvre::Compagnie(nom) => socle::texte::de(nom),
-            QuiOuvre::Administrateur(compagnies) if compagnies.is_empty() => "de l'administrateur".to_string(),
-            QuiOuvre::Administrateur(compagnies) => format!("de l'administrateur, qui ouvre {}", compagnies),
-        }
+        socle::texte::de(&self.0)
     }
 }
 
@@ -157,8 +144,8 @@ fn canal_installe() -> Option<Rc<dyn Canal>> {
 // ------------------------------------------------------------------ la demande
 
 /// La phrase de refus quand personne ne peut taper : pourquoi, et quoi faire.
-pub const SANS_HUMAIN: &str = "Rien n'est parti : aucun humain n'est là pour taper le mot de passe du logiciel (ni écran, ni terminal). \
-Un acte réel ne se fait pas sans lui : le taper dans la case qui le demande, ou lancer l'acte depuis la fenetre PuppetPaie ou un terminal ouvert par vous.";
+pub const SANS_HUMAIN: &str = "Rien n'est parti : aucun humain n'est là pour taper le mot de passe du logiciel. \
+Un acte réel ne se fait pas sans lui : le lancer depuis la fenêtre PuppetPaie, qui le demande, ou depuis un terminal ouvert par vous.";
 
 /// La question que pose la fenetre ou le terminal : la demande, mot pour mot (`DemandeDuMotDePasse`).
 fn question(demande: &DemandeDuMotDePasse, essai: u8, precedent_refuse: bool, seance: bool) -> Question {
@@ -211,10 +198,8 @@ pub fn autoriser_acte(racine: &Path, demande: &DemandeDuMotDePasse) -> Verdict {
     }
 }
 
-/// L'aval d'un humain pour un acte qui part pour PLUSIEURS compagnies de l'administrateur (`administrateur::deposer`) : le
-/// mot de passe tape, verifie sur le coffre de `racine` (une compagnie rattachee), RENDU a l'appelant, qui le
-/// passe comme preuve au depot de chaque compagnie -- chaque depot le reverifie sur son propre coffre (`verifier_preuve`).
-/// Rien n'est retenu ici. Refuse comme `autoriser_acte` : sans mot de passe pose, sans humain, fenetre fermee.
+/// Le mot de passe qu'un humain tape pour un acte de la compagnie `racine`, verifie sur son coffre et RENDU a l'appelant,
+/// qui le passe comme preuve au geste. Rien n'est retenu ici. Refuse comme `autoriser_acte` : sans mot de passe pose, sans humain, fenetre fermee.
 pub fn mot_de_passe_de_l_acte(racine: &Path, demande: &DemandeDuMotDePasse) -> R<Secret> {
     if let Some(e) = sans_mot_de_passe_pose(racine) {
         return Err(e);
@@ -356,14 +341,26 @@ pub fn canal_de_la_route(racine: &Path) -> R<Rc<dyn Canal>> {
     })
 }
 
+// ------------------------------------------------------------------ la case de la fenetre
+
+/// Ce que dit la fenetre quand sa case du mot de passe est restee vide : la personne est la, elle n'a rien tape.
+pub const CASE_VIDE: &str = "Rien n'est parti : le mot de passe du logiciel n'est pas tapé. Le taper dans sa case, puis recommencer.";
+
+/// Le canal de la page de la fenetre : le mot de passe se tape dans la case de sa boite, qui le met dans la charge
+/// (`preuve::Preuve`) ; s'il manque a la charge, c'est que la case est restee vide.
+pub struct CaseDeLaFenetre;
+
+impl Canal for CaseDeLaFenetre {
+    fn demander(&self, _: &Question) -> Reponse {
+        Reponse::Refus(refus(CASE_VIDE))
+    }
+}
+
 // ------------------------------------------------------------------ le canal reel
 
-/// Le canal d'un poste : la fenetre s'il y a un ecran ET une fenetre, sinon le terminal s'il y a un humain, sinon rien.
+/// Le canal d'un poste : le terminal s'il y a un humain, sinon rien. A l'ecran, le mot de passe se tape dans la boite de la
+/// page, qui le met dans la charge (`preuve::Preuve`).
 pub struct Reel {
-    /// Y a-t-il un ecran (`DISPLAY` / `WAYLAND_DISPLAY` sous Linux ; present sous Windows et macOS) ?
-    pub ecran: bool,
-    /// La boite de dialogue du systeme (`fenetre_native`). Sans elle, un ecran seul ne suffit pas : on passe au terminal, sinon on refuse.
-    pub fenetre: Option<Box<dyn Canal>>,
     /// Le terminal de l'humain (`/dev/tty`), saisie sans echo.
     pub terminal: Option<Box<dyn Canal>>,
 }
@@ -371,7 +368,7 @@ pub struct Reel {
 impl Reel {
     /// Les canaux de CE poste, d'apres l'environnement du processus.
     pub fn du_poste() -> R<Reel> {
-        Ok(Reel { ecran: ecran_present()?, fenetre: fenetre_native(), terminal: terminal_du_poste() })
+        Ok(Reel { terminal: terminal_du_poste() })
     }
 }
 
@@ -389,6 +386,7 @@ fn variable(nom: &str) -> R<Option<String>> {
 const INVITE_DU_TERMINAL: &str = "Mot de passe du logiciel (rien ne s'affiche) : ";
 
 /// L'invite de la question `q`, ou `de_base` quand elle ne dit pas la sienne.
+#[cfg(any(unix, windows))]
 fn invite<'a>(q: &'a Question, de_base: &'a str) -> &'a str {
     match q.invite.as_deref() {
         Some(i) => i,
@@ -396,187 +394,8 @@ fn invite<'a>(q: &'a Question, de_base: &'a str) -> &'a str {
     }
 }
 
-/// Y a-t-il un ecran ? Linux : un serveur d'affichage nomme ; Windows et macOS : oui (la session est graphique).
-fn ecran_present() -> R<bool> {
-    if cfg!(any(windows, target_os = "macos")) {
-        return Ok(true);
-    }
-    let nomme = |n: &str| -> R<bool> { Ok(variable(n)?.is_some_and(|v| !v.is_empty())) };
-    Ok(nomme("DISPLAY")? || nomme("WAYLAND_DISPLAY")?)
-}
-
-/// LA FENETRE : la boite de dialogue du systeme -- PowerShell sous Windows, `osascript` sous macOS, `zenity` ou `kdialog` sous Linux. Linux sans l'un ni l'autre : pas de
-/// fenetre, on passe au terminal.
-fn fenetre_native() -> Option<Box<dyn Canal>> {
-    fenetre_systeme::Boite::du_poste().map(|b| Box::new(b) as Box<dyn Canal>)
-}
-
-mod fenetre_systeme {
-    use super::{Canal, Question, Reponse};
-    use std::process::{Command, Stdio};
-
-    /// Combien de secondes la boite attend l'humain avant de se fermer (fermee = refus), comme le terminal.
-    const ATTENTE_S: u32 = 180;
-
-    const FERMEE: &str = "Fenêtre fermée : refusé. Rien n'est parti.";
-
-    /// L'outil qui ouvre la boite sur ce poste.
-    enum Outil {
-        PowerShell,
-        Osascript,
-        Zenity,
-        Kdialog,
-    }
-
-    /// La boite du systeme : ce qui va partir, un champ masque, « Envoyer » et « Annuler », au premier plan. Le texte
-    /// tape revient par la SORTIE du processus de la boite (jamais un fichier, une variable ni un argument) ; la fermer,
-    /// l'annuler ou la laisser expirer, c'est refuser.
-    pub struct Boite(Outil);
-
-    impl Boite {
-        pub fn du_poste() -> Option<Boite> {
-            if cfg!(windows) {
-                return Some(Boite(Outil::PowerShell));
-            }
-            if cfg!(target_os = "macos") {
-                return Some(Boite(Outil::Osascript));
-            }
-            if dans_le_chemin("zenity") {
-                return Some(Boite(Outil::Zenity));
-            }
-            dans_le_chemin("kdialog").then_some(Boite(Outil::Kdialog))
-        }
-    }
-
-    fn dans_le_chemin(nom: &str) -> bool {
-        std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(nom).is_file()))
-    }
-
-    /// Le texte de la boite : les lignes de la question, le refus precedent, la ligne qui precede la saisie. Jamais un secret.
-    fn texte(q: &Question) -> Vec<String> {
-        let mut t = q.lignes.clone();
-        if q.precedent_refuse {
-            t.push(format!("Mot de passe refusé (essai {}).", q.essai));
-        }
-        t.push(super::invite(q, "Mot de passe du logiciel :").trim().to_string());
-        t
-    }
-
-    impl Canal for Boite {
-        fn demander(&self, q: &Question) -> Reponse {
-            let lignes = texte(q);
-            let sortie = match self.0 {
-                Outil::PowerShell => powershell(&q.titre, &lignes),
-                Outil::Osascript => Command::new("osascript")
-                    .args([
-                        "-e",
-                        "on run argv",
-                        "-e",
-                        "activate",
-                        "-e",
-                        &format!("set r to display dialog (item 2 of argv) with title (item 1 of argv) default answer \"\" with hidden answer buttons {{\"Annuler\", \"Envoyer\"}} default button \"Envoyer\" cancel button \"Annuler\" giving up after {}", ATTENTE_S),
-                        "-e",
-                        "if gave up of r then error number -128",
-                        "-e",
-                        "return text returned of r",
-                        "-e",
-                        "end run",
-                        &q.titre,
-                        &lignes.join("\n"),
-                    ])
-                    .stdin(Stdio::null())
-                    .stderr(Stdio::null())
-                    .output(),
-                Outil::Zenity => Command::new("zenity")
-                    .args([
-                        "--entry".to_string(),
-                        "--hide-text".to_string(),
-                        format!("--title={}", q.titre),
-                        // zenity lit son texte en balisage Pango : `&`, `<` et `>` s'echappent.
-                        format!("--text={}", lignes.join("\n").replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")),
-                        "--ok-label=Envoyer".to_string(),
-                        "--cancel-label=Annuler".to_string(),
-                        format!("--timeout={}", ATTENTE_S),
-                    ])
-                    .stdin(Stdio::null())
-                    .stderr(Stdio::null())
-                    .output(),
-                Outil::Kdialog => Command::new("kdialog")
-                    .args(["--title", &q.titre, "--password", &lignes.join("\n")])
-                    .stdin(Stdio::null())
-                    .stderr(Stdio::null())
-                    .output(),
-            };
-            match sortie {
-                Ok(s) if s.status.success() => {
-                    let tape = String::from_utf8_lossy(&s.stdout).into_owned();
-                    // La fin de ligne que la boite ajoute (`\n`, ou `\r\n`), et elle seule.
-                    let mut sans_fin = tape.as_str();
-                    if let Some(t) = sans_fin.strip_suffix('\n') {
-                        sans_fin = t;
-                        if let Some(t) = sans_fin.strip_suffix('\r') {
-                            sans_fin = t;
-                        }
-                    }
-                    Reponse::Mot(socle::secret::Secret::nouveau(sans_fin.to_string()))
-                }
-                Ok(_) => Reponse::Refus(socle::echec::refus(FERMEE)),
-                Err(e) => Reponse::Refus(socle::refus!("La fenêtre du mot de passe ne s'ouvre pas ({}) : refusé. Rien n'est parti.", e)),
-            }
-        }
-    }
-
-    /// Windows : une petite fenetre Windows Forms, au premier plan, fermee seule au bout de `ATTENTE_S`. NON JOUEE DEPUIS LE
-    /// CONTENEUR (pas de cible Windows) : a essayer sur le poste.
-    #[cfg(windows)]
-    fn powershell(titre: &str, lignes: &[String]) -> std::io::Result<std::process::Output> {
-        use crate::poste::entre_apostrophes_powershell as ap;
-        use std::os::windows::process::CommandExt;
-        let script = format!(
-            "[Console]::OutputEncoding=New-Object Text.UTF8Encoding($false); Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing; \
-             [Windows.Forms.Application]::EnableVisualStyles(); \
-             $f=New-Object Windows.Forms.Form; $f.Text='{}'; $f.TopMost=$true; $f.StartPosition='CenterScreen'; \
-             $f.FormBorderStyle='FixedDialog'; $f.MaximizeBox=$false; $f.MinimizeBox=$false; $f.ShowInTaskbar=$true; \
-             $f.AutoSize=$true; $f.AutoSizeMode='GrowAndShrink'; $f.Padding=New-Object Windows.Forms.Padding(12); \
-             $p=New-Object Windows.Forms.FlowLayoutPanel; $p.FlowDirection='TopDown'; $p.WrapContents=$false; $p.AutoSize=$true; \
-             $l=New-Object Windows.Forms.Label; $l.Text='{}'; $l.AutoSize=$true; $l.MaximumSize=New-Object Drawing.Size(480,0); \
-             $t=New-Object Windows.Forms.TextBox; $t.UseSystemPasswordChar=$true; $t.Width=320; \
-             $b=New-Object Windows.Forms.FlowLayoutPanel; $b.AutoSize=$true; \
-             $ok=New-Object Windows.Forms.Button; $ok.Text='Envoyer'; $ok.DialogResult=[Windows.Forms.DialogResult]::OK; \
-             $no=New-Object Windows.Forms.Button; $no.Text='Annuler'; $no.DialogResult=[Windows.Forms.DialogResult]::Cancel; \
-             $b.Controls.AddRange(@($ok,$no)); $p.Controls.AddRange(@($l,$t,$b)); $f.Controls.Add($p); \
-             $f.AcceptButton=$ok; $f.CancelButton=$no; \
-             $tm=New-Object Windows.Forms.Timer; $tm.Interval={}; $tm.add_Tick({{ $f.Close() }}); $tm.Start(); \
-             $f.add_Shown({{ $f.Activate(); [void]$t.Focus() }}); \
-             if($f.ShowDialog() -eq [Windows.Forms.DialogResult]::OK){{ [Console]::Out.Write($t.Text); exit 0 }} else {{ exit 1 }}",
-            ap(titre),
-            ap(&lignes.join("\r\n")),
-            ATTENTE_S * 1000
-        );
-        // Le script passe encode (UTF-16, base 64) : ni guillemet ni retour a la ligne du texte ne le coupe en chemin.
-        let octets: Vec<u8> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
-        Command::new("powershell")
-            .args(["-NoProfile", "-STA", "-EncodedCommand", &envois::envoi::base64_brut(&octets)])
-            .creation_flags(0x0800_0000)
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
-    }
-
-    #[cfg(not(windows))]
-    fn powershell(_: &str, _: &[String]) -> std::io::Result<std::process::Output> {
-        Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "PowerShell n'est que sous Windows"))
-    }
-}
-
 impl Canal for Reel {
     fn demander(&self, question: &Question) -> Reponse {
-        if self.ecran {
-            if let Some(f) = &self.fenetre {
-                // Une fenetre fermee refuse : on ne retombe PAS sur le terminal, l'humain a dit non.
-                return f.demander(question);
-            }
-        }
         if let Some(t) = &self.terminal {
             return t.demander(question);
         }
@@ -765,7 +584,7 @@ mod tests {
 
     /// La demande des actes de ces tests.
     fn demande(geste: &str) -> DemandeDuMotDePasse {
-        DemandeDuMotDePasse::de(&QuiOuvre::Compagnie("La Compagnie d'essai".into()), geste)
+        DemandeDuMotDePasse::de(&QuiOuvre("La Compagnie d'essai".into()), geste)
     }
 
     // `PUPPETPAIE_CLE` est une variable du processus : un test a la fois y touche.
@@ -900,7 +719,7 @@ mod tests {
         crate::coffre::retenir_mot_de_passe_tape(&Secret::nouveau(LOGICIEL));
         {
             let _g = installer(Rc::new(Fausse::mot(LOGICIEL)));
-            assert!(matches!(ouvrir_seance(&m.racine, &QuiOuvre::Compagnie("La Compagnie d'essai".into())), Verdict::Accepte));
+            assert!(matches!(ouvrir_seance(&m.racine, &QuiOuvre("La Compagnie d'essai".into())), Verdict::Accepte));
         }
         assert!(proteger_un_acte(&m).contains("aucun humain"));
         // Et la charge de la route, elle, reste une preuve (la fenetre Tk, la page) : le mot de passe tape y arrive.
@@ -919,7 +738,7 @@ mod tests {
         let f = Rc::new(Fausse::mot(LOGICIEL));
         {
             let _g = installer(f.clone());
-            assert!(matches!(ouvrir_seance(&m.racine, &QuiOuvre::Compagnie("La Compagnie d'essai".into())), Verdict::Accepte));
+            assert!(matches!(ouvrir_seance(&m.racine, &QuiOuvre("La Compagnie d'essai".into())), Verdict::Accepte));
         }
         assert!(f.questions()[0].seance);
         // Plus rien de retenu en memoire : c'est la seance GARDEE (12 h) qui ouvre, dans un processus neuf.
@@ -945,15 +764,9 @@ mod tests {
     }
 
     #[test]
-    fn sans_ecran_ni_terminal_la_demande_refuse() {
-        let sans = Reel { ecran: false, fenetre: None, terminal: None };
+    fn sans_terminal_la_demande_refuse() {
+        let sans = Reel { terminal: None };
         assert_eq!(tout_refuse(sans.demander(&q())), SANS_HUMAIN);
-        // Un ecran sans fenetre ni terminal ne suffit pas non plus.
-        let ecran_seul = Reel { ecran: true, fenetre: None, terminal: None };
-        assert_eq!(tout_refuse(ecran_seul.demander(&q())), SANS_HUMAIN);
-        // Une fenetre sans ecran ne s'ouvre pas.
-        let fenetre_sans_ecran = Reel { ecran: false, fenetre: Some(Box::new(Fausse::mot("x"))), terminal: None };
-        assert_eq!(tout_refuse(fenetre_sans_ecran.demander(&q())), SANS_HUMAIN);
     }
 
 }

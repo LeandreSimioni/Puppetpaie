@@ -3,12 +3,12 @@
  "global": "Freemium_legi_global_20261108-140000.tar.gz",
  "texte": "Code general des collectivites territoriales",
  "legitext": "LEGITEXT000006070633",
- "livraisons_lues": 28,
- "livraisons_totales": 28,
+ "livraisons_lues": 37,
+ "livraisons_totales": 37,
  "complet": true,
- "derniere_livraison": "20261202-212925",
+ "derniere_livraison": "20261211-214211",
  "changes_depuis_le_global": [],
- "releve_le": "2026-12-03",
+ "releve_le": "2026-12-12",
  "articles": {
   "L2333-64": {
    "debut": "2020-12-31",

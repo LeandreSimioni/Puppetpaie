@@ -398,7 +398,7 @@ pub fn logo(racine: &Path) -> Option<PathBuf> {
 /// L'IDENTIFIANT D'UNE COMPAGNIE DE L'INSTALLATION, celui d'une tuile de l'accueil : la vraie compagnie du poste
 /// (`reelle`, la ou `dossier_reel` la met : `prive/`, sinon le logiciel lui-meme), une compagnie sous `compagnies/`
 /// (`cie:<dossier>`), une fictive sous `fictives/` (`fictive:<dossier>`). Il s'ecrit et se lit par son texte ; une
-/// autre forme se refuse. Le dossier qu'ecrit le registre de l'administrateur est une autre notion (`DossierRattache`).
+/// autre forme se refuse. Le dossier d'une compagnie relatif a l'installation est une autre notion (`DossierRattache`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub enum IdDeCompagnie {
@@ -562,7 +562,7 @@ pub fn absolu(p: &Path) -> R<PathBuf> {
     })
 }
 
-/// LE DOSSIER D'UNE COMPAGNIE RATTACHEE A L'ADMINISTRATEUR, tel que son registre l'ecrit (`administrateur.json`) :
+/// LE DOSSIER D'UNE COMPAGNIE SOUS SON INSTALLATION, tel que la boite du poste l'ecrit (`problemes::Signalement`) :
 /// relatif a l'installation, quel qu'il soit (`prive`, `logiciel`, `compagnies/les-pupazzi`, `prive-dev` sous l'atelier,
 /// `ma-cie` d'une compagnie ouverte par son dossier). Ce n'est pas une tuile (`IdDeCompagnie`) : toute compagnie sous
 /// l'installation se rattache. Fait par `de` seul, lu tel qu'il s'ecrit.
@@ -702,7 +702,7 @@ pub fn nom_dossier(p: &Path) -> R<NomDeFichier> {
 }
 
 /// Les compagnies de l'installation `b` (le dossier qui porte `logiciel/`, `prive/`, `compagnies/`, `fictives/`), dans
-/// l'ordre des tuiles. L'administrateur (`administrateur.rs`) lit celles de l'installation qu'on lui donne.
+/// l'ordre des tuiles.
 pub fn liste_de(b: &Path) -> R<Vec<Compagnie>> {
     let bridee = crate::bridage::est_bride_de(b);
     let mut out = Vec::new();

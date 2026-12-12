@@ -15,7 +15,6 @@ use crate::outils::rejeu::{rejouer_dossier, scenario};
 use crate::outils::{dossier_de_test, route, route_avec};
 use routes::accueil::ajouter_venant;
 use compagnie::installation::Venue;
-use routes::gestes::administrateur::Poste;
 use compagnie::demande::VARIABLE_ESSAIS;
 
 /// La longueur d'un geste, en caracteres : une phrase breve.
@@ -302,10 +301,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     // Le retrait de l'engagement en dernier : les exemples des imprevus portent sur celui que valider-engagement pose.
     let mut fiches = catalogue();
     fiches.sort_by_key(|f| f.route == Route::RetirerEngagement);
-    // Un administrateur, pour son tableau et son dépôt groupé : la compagnie est rattachée à son registre, après les
-    // exemples du mot de passe du logiciel (celui d'une compagnie seule).
     let inst = c.parent().unwrap().parent().unwrap();
-    let registre = json!({"quoi": "Le registre de l'administrateur.", "compagnies": [{"dossier": c.strip_prefix(inst).unwrap().to_string_lossy(), "depuis": "2026-01-02T09:00"}]});
     // Une compagnie a son mot de passe du logiciel (la fenetre le fait poser a sa premiere ouverture) : celui que tape la
     // fausse demande des essais, qui seul ouvre son coffre ; la seance le garde, comme `moteur coffre seance`.
     let quand = socle::piece::Zone::lue("2026-11-02T00:00:00", socle::piece::format::InstantIso).valeur().unwrap();
@@ -314,10 +310,8 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     coffre.poser_ouverture(&socle::secret::Secret::nouveau("exemple"), None).unwrap();
     coffre.garder_ouverture(&socle::secret::Secret::nouveau("exemple"), fin).unwrap();
     let mut phrases_fautives = Vec::new();
+    let mut trop_lourdes = Vec::new();
     for f in &fiches {
-        if (f.route == Route::AdministrateurTableau || f.route == Route::AdministrateurDeposer) && !inst.join("administrateur.json").exists() {
-            std::fs::write(inst.join("administrateur.json"), registre.to_string()).unwrap();
-        }
         // Un secret ne se lit jamais dans la charge : la fausse demande des essais le tape (`demande::canal_de_la_route`).
         let exemple = serde_json::from_str(f.exemple).unwrap();
         let r = match f.route {
@@ -373,7 +367,6 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             // La fictive de l'exemple est celle de l'installation a part, deja la (rien ne sort de la machine) : elle
             // s'ouvre telle quelle.
             Route::FictivesTelecharger => route(&installation_a_part(&c, f.nom()).1, f.nom(), exemple, "2026-11-02"),
-            Route::AdministrateurRattacher | Route::AdministrateurDetacher => administrateur(&c, f.route, exemple),
             // Le dossier de l'exemple est celui d'un poste ; ici, celui ou l'installation est deja : rien ne bouge.
             Route::LogicielDeplacer => route(&c, f.nom(), json!({ "dossier": inst }), "2026-11-02"),
             // Une installation a part, deja portable : rien ne bouge, rien n'est exige (la cle du poste ne se copie pas).
@@ -409,6 +402,12 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             _ => route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")]),
         };
         assert_eq!(r["ok"], json!(true), "{} refuse l'exemple de sa fiche : {}", f.nom(), r);
+        // On ne charge que ce qu'on ouvre (`AGENTS.md`) : la réponse d'une route que la page lit en chemin ne porte que ce
+        // que l'écran montre ; seule une lecture avancée (le catalogue entier, pour la ligne de commande) rend tout, et
+        // `liste` rend les choix de la liste qu'on ouvre. Les fictives le tiennent aussi (`rejeu.rs`).
+        if f.ecran != routes::catalogue::Ecran::LectureAvancee && f.route != Route::Liste {
+            trop_lourdes.extend(crate::outils::trop_lourde(f.nom(), &r));
+        }
         assert!(r["resultat"]["phrase"].as_str().is_some_and(|p| !p.trim().is_empty()), "{} : sa phrase manque (moteur route --texte ne rend que des phrases, celles que l'écran lit) : {}", f.nom(), r);
         let phrases: socle::forme::PhrasesRendues = socle::forme::lire(&r["resultat"], "les phrases que rend une route").unwrap();
         for p in phrases.toutes() {
@@ -422,6 +421,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         }
     }
     assert!(phrases_fautives.is_empty(), "des phrases que rendent les routes ne sont pas faites pour l'écran (un fichier, un chemin, un terme de code) : récris-les en mots, dans le moteur :\n{}", phrases_fautives.join("\n"));
+    assert!(trop_lourdes.is_empty(), "des réponses que la page lit en chemin passent {} caractères, ou une liste {} choix : ce qui ne se voit pas se lit quand on l'ouvre :\n{}", crate::outils::POIDS_D_UNE_REPONSE, crate::outils::CHOIX_D_UNE_LISTE, trop_lourdes.join("\n"));
 }
 
 /// LE PREMIER ECRAN DE LA PAGE DES DROITS (`atelier/site/droits/premier-ecran.json`), que la page pose avant que le
@@ -556,29 +556,6 @@ fn installation_a_part(c: &Path, test: &str) -> (PathBuf, PathBuf) {
     crate::outils::copier(&c.join("config"), &livree.join("config"));
     std::fs::write(livree.join("COPIE-DE-DEVELOPPEMENT.json"), json!({"copie_de": "compagnie fictive essai", "quoi": "livree"}).to_string()).unwrap();
     (inst, reelle)
-}
-
-/// Les exemples de `administrateur-rattacher` et `administrateur-detacher`, dans une installation a part : la compagnie
-/// reelle porte le mot de passe de l'administrateur, une seconde se rattache (puis se detache). Une compagnie reelle n'a
-/// que le canal du poste (`demande::canal_de_la_route`) : les mots de passe que l'humain taperait sont ceux de la charge,
-/// comme la page les donne, sur le coffre d'un poste de test.
-fn administrateur(c: &Path, route: Route, exemple: Value) -> Value {
-    const ADMIN: &str = "administrateur-essai-1";
-    let (inst, a) = installation_a_part(c, route.nom());
-    let poste = Poste { dossier_cle: inst.join("cle-du-poste"), maintenant: socle::piece::Zone::lue("2026-11-02T10:00:00", socle::piece::format::InstantIso).valeur().unwrap() };
-    poste.coffre(&a).poser_ouverture(&socle::secret::Secret::nouveau(ADMIN), None).unwrap();
-    let b = ajouter_venant(&inst, "Seconde", Venue::Neuve).unwrap().racine;
-    let mut charge = exemple;
-    charge["administrateur"] = json!(ADMIN);
-    if route == Route::AdministrateurDetacher {
-        routes::coffre::administrateur(&b, Route::AdministrateurRattacher, serde_json::from_value(json!({"administrateur": ADMIN})).unwrap(), None, &poste).unwrap();
-        charge["nouveau"] = json!("propre-essai-1");
-        charge["confirmation"] = json!("propre-essai-1");
-    }
-    match routes::coffre::administrateur(&b, route, serde_json::from_value(charge).unwrap(), None, &poste) {
-        Ok(v) => json!({"ok": true, "resultat": serde_json::to_value(v).unwrap()}),
-        Err(e) => json!({"ok": false, "erreur": e.en_lignes()}),
-    }
 }
 
 /// Les crates de l'espace, de bas en haut (`membres`) : chacune ne prend qu'a celles d'en dessous ; seul le `socle`, la

@@ -68,64 +68,46 @@ const AAD_GARDEE: &[u8] = b"puppetpaie/ouverture-gardee";
 pub struct Service {
     pub nom: &'static str,
     pub libelle: &'static str,
-    pub sorte: Sorte,
+    /// La variable d'environnement qui passe devant le coffre.
+    pub variable: &'static str,
     pub sert_a: &'static str,
     pub avec_compte: bool,
 }
 
-/// CE QU'EST UN SECRET DU COFFRE. L'acces a un organisme ou a la boite : il ouvre une connexion (qui le verifie), et une
-/// variable d'environnement passe devant le coffre. La cle d'un agent : elle n'ouvre rien, elle se compare a celle que
-/// l'agent presente (`preuve::avec_la_cle_d_un_agent`) ; aucune variable ne la remplace, sinon la cle presentee se
-/// prouverait elle-meme.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Sorte {
-    Acces { variable: &'static str },
-    CleDUnAgent,
-}
-
-impl Service {
-    /// La variable d'environnement qui passe devant le coffre ; aucune pour la cle d'un agent.
-    pub fn variable(&self) -> Option<&'static str> {
-        match self.sorte {
-            Sorte::Acces { variable } => Some(variable),
-            Sorte::CleDUnAgent => None,
-        }
-    }
-}
-
-/// Le nom du service de la cle d'un agent.
-pub const CLE_D_UN_AGENT: &str = "agent";
-
-pub const SERVICES: [Service; 4] = [
+pub const SERVICES: [Service; 3] = [
     Service {
         nom: "net-entreprises",
         libelle: "net-entreprises (DSN)",
-        sorte: Sorte::Acces { variable: "NET_ENTREPRISES_MOTDEPASSE" },
+        variable: "NET_ENTREPRISES_MOTDEPASSE",
         sert_a: "relever les retours, lister les dépôts, déposer une DSN",
         avec_compte: false,
     },
     Service {
         nom: "urssaf",
         libelle: "Urssaf (DPAE)",
-        sorte: Sorte::Acces { variable: "URSSAF_MOTDEPASSE" },
+        variable: "URSSAF_MOTDEPASSE",
         sert_a: "vérifier les identifiants et déposer une DPAE",
         avec_compte: false,
     },
     Service {
         nom: "courriel",
         libelle: "Boîte courriel (IMAP et SMTP)",
-        sorte: Sorte::Acces { variable: "COURRIEL_MOTDEPASSE" },
+        variable: "COURRIEL_MOTDEPASSE",
         sert_a: "envoyer les documents et les contrats, relever les signatures",
         avec_compte: true,
     },
-    Service {
-        nom: CLE_D_UN_AGENT,
-        libelle: "Clé d'un agent",
-        sorte: Sorte::CleDUnAgent,
-        sert_a: "un agent (Claude, ChatGPT…) qui présente cette clé fait un acte réel sans le mot de passe du logiciel, selon les autorisations réglées dans son application ; la même clé se donne à l'agent",
-        avec_compte: false,
-    },
 ];
+
+/// LE CHOIX DE NE PLUS DEMANDER LE MOT DE PASSE DU LOGICIEL AUX ACTES REELS, parmi les secrets scelles (sa cle, sa valeur) :
+/// ce n'est pas un service, aucune fiche ne le dit en clair (`Coffre::actes_sans_mot_de_passe`).
+const ACTES_SANS_MOT_DE_PASSE: &str = "actes-sans-mot-de-passe";
+const OUI: &str = "oui";
+
+/// Ce que le coffre garde est-il encore lu : un service, ou le choix des actes. Un coffre d'avant qui garde un secret
+/// retire (la cle d'un agent) le lit et n'en dit rien ; sa premiere ecriture le laisse.
+fn encore_lu(nom: &str) -> bool {
+    nom == ACTES_SANS_MOT_DE_PASSE || SERVICES.iter().any(|s| s.nom == nom)
+}
 
 /// LES SERVICES DU COFFRE SONT UNE LISTE QU'UNE CHARGE NOMME (`service`), par leur nom.
 impl socle::liste::ListeFermee for Service {
@@ -222,10 +204,8 @@ pub struct EtatService {
     pub pose: bool,
     #[serde(with = "socle::paris::ecrit::saisie::option")]
     pub pose_le: Option<Moment>,
-    pub variable: Option<&'static str>,
+    pub variable: &'static str,
     pub dans_environnement: bool,
-    #[serde(skip)]
-    pub sorte: Sorte,
     pub compte: Option<String>,
     pub avec_compte: bool,
 }
@@ -784,12 +764,12 @@ impl Coffre {
             racine: racine.into(),
             dossier_cle: Coffre::dossier_cle_du_poste(),
             maintenant: socle::temps::secondes().a_la_minute(),
-            variables: SERVICES.iter().filter_map(Service::variable).filter_map(|var| env_non_vide(var).map(|v| (var.to_string(), v))).collect(),
+            variables: SERVICES.iter().map(|s| s.variable).filter_map(|var| env_non_vide(var).map(|v| (var.to_string(), v))).collect(),
         }
     }
 
-    /// Le coffre de `racine` avec la cle du poste dans `dossier_cle`, sans variable de service : celui que l'administrateur
-    /// rescelle (`administrateur.rs`), et que ses essais montent sans toucher a l'environnement du processus.
+    /// Le coffre de `racine` avec la cle du poste dans `dossier_cle`, sans variable de service : celui d'une compagnie
+    /// de l'installation (`routes::coffre::Poste`), et que les essais montent sans toucher a l'environnement du processus.
     pub fn sur(racine: impl Into<PathBuf>, dossier_cle: impl Into<PathBuf>, maintenant: Moment) -> Coffre {
         Coffre { racine: racine.into(), dossier_cle: dossier_cle.into(), maintenant, variables: BTreeMap::new() }
     }
@@ -1102,7 +1082,7 @@ impl Coffre {
     }
 
     /// Le coffre ouvert : sa cle maitresse et son contenu. Sans coffre, rien ne s'y pose avant le mot de passe du
-    /// logiciel, qui le cree (`preparer_ouverture`).
+    /// logiciel, qui le cree (`poser_ouverture`).
     fn ouvrir_ou_lever(&self, motdepasse: Option<&Secret>) -> R<(Vec<u8>, Contenu)> {
         let Some(contenu) = self.lire_fichier()? else {
             return Err(refus_a(
@@ -1158,33 +1138,24 @@ impl Coffre {
         Ok(lus.into_iter().flatten().collect())
     }
 
-    /// Reecrit le coffre : les fiches en clair, les secrets scelles avec elles.
+    /// Reecrit le coffre (0600) : les fiches en clair, les secrets scelles avec elles.
     fn enregistrer(&self, contenu: Contenu, maitresse: &[u8], secrets: &BTreeMap<String, String>) -> R<PathBuf> {
-        let octets = self.octets_a_ecrire(contenu, maitresse, secrets)?;
-        self.ecrire_octets(&octets)
-    }
-
-    /// Ecrit `octets` a la place du coffre (0600).
-    fn ecrire_octets(&self, octets: &[u8]) -> R<PathBuf> {
-        let p = self.chemin();
-        dossier_de(&p)?;
-        std::fs::write(&p, octets).map_err(|e| oserr(&e, &p))?;
-        permissions(&p, 0o600)?;
-        Ok(p)
-    }
-
-    /// Ce que `enregistrer` ecrirait, sans l'ecrire.
-    fn octets_a_ecrire(&self, contenu: Contenu, maitresse: &[u8], secrets: &BTreeMap<String, String>) -> R<Vec<u8>> {
         let mut c = contenu;
         c.version = VERSION;
-        let clair = dumps(secrets, None, false, true);
+        c.fiches.retain(|nom, _| encore_lu(nom));
+        let secrets: BTreeMap<&String, &String> = secrets.iter().filter(|(nom, _)| encore_lu(nom)).collect();
+        let clair = dumps(&secrets, None, false, true);
         c.secrets = Some(b64(&sceller(maitresse, clair.as_bytes(), &aad_fiches(&c.fiches))?));
         // L'enveloppe de l'ancienne cle du poste ne se recrit pas : le mot de passe du logiciel seul ouvre le coffre. Un
         // coffre d'avant qui n'a pas de mot de passe la garde, sinon plus rien ne l'ouvrirait.
         if c.enveloppes.motdepasse.is_some() {
             c.enveloppes.poste = None;
         }
-        Ok(dumps(&c, Some(2), false, true).into_bytes())
+        let p = self.chemin();
+        dossier_de(&p)?;
+        std::fs::write(&p, dumps(&c, Some(2), false, true).into_bytes()).map_err(|e| oserr(&e, &p))?;
+        permissions(&p, 0o600)?;
+        Ok(p)
     }
 
     // ------------------------------------------------------------- l'usage
@@ -1280,9 +1251,8 @@ impl Coffre {
                     sert_a: s.sert_a,
                     pose: f.is_some(),
                     pose_le: f.map(|f| f.pose_le.clone()),
-                    variable: s.variable(),
-                    dans_environnement: s.variable().is_some_and(|v| self.variables.contains_key(v)),
-                    sorte: s.sorte,
+                    variable: s.variable,
+                    dans_environnement: self.variables.contains_key(s.variable),
                     compte: f.and_then(|f| f.compte.clone()),
                     avec_compte: s.avec_compte,
                 }
@@ -1309,7 +1279,7 @@ impl Coffre {
                 "confirme",
             ));
         }
-        if let Some(v) = fiche.variable().and_then(|var| self.variables.get(var)) {
+        if let Some(v) = self.variables.get(fiche.variable) {
             return Ok(Some(Secret::nouveau(v.clone())));
         }
         let Some(contenu) = self.lire_fichier()? else { return Ok(None) };
@@ -1328,17 +1298,29 @@ impl Coffre {
 
     pub fn disponible(&self, service: &str) -> R<bool> {
         let fiche = service_connu(service)?;
-        Ok(fiche.variable().is_some_and(|v| self.variables.contains_key(v)) || self.pose(service)?)
+        Ok(self.variables.contains_key(fiche.variable) || self.pose(service)?)
     }
 
-    /// LA CLE QU'UN AGENT PRESENTE EST-ELLE CELLE DU COFFRE ? Lue dans le coffre seul : aucune variable ne la remplace
-    /// (`Sorte::CleDUnAgent`). Comparee par empreinte, octet a octet sans s'arreter au premier ecart : le temps de la
-    /// reponse ne dit rien de la cle. Aucune cle posee : non.
-    pub fn cle_d_un_agent_juste(&self, presentee: &Secret) -> R<bool> {
-        use sha2::{Digest, Sha256};
-        let Some(posee) = self.lire(CLE_D_UN_AGENT, CONSULTATION, false, None)? else { return Ok(false) };
-        let (a, b) = (Sha256::digest(posee.devoiler().as_bytes()), Sha256::digest(presentee.devoiler().as_bytes()));
-        Ok(a.iter().zip(b.iter()).fold(0u8, |ecart, (x, y)| ecart | (x ^ y)) == 0)
+    /// LES ACTES REELS PARTENT-ILS SANS LE MOT DE PASSE DU LOGICIEL ? La personne l'a choisi (`demander_aux_actes`). Le
+    /// choix est scelle avec les secrets : seul qui ouvre le coffre le lit ou le change, et un fichier retouche a la main ne
+    /// le pose pas. Un coffre ferme ne dit pas ce choix : le mot de passe se demande.
+    pub fn actes_sans_mot_de_passe(&self) -> R<bool> {
+        let Some(contenu) = self.lire_fichier()? else { return Ok(false) };
+        let Some(maitresse) = self.ouvrir(&contenu, None)? else { return Ok(false) };
+        Ok(self.secrets(&contenu, &maitresse)?.contains_key(ACTES_SANS_MOT_DE_PASSE))
+    }
+
+    /// DEMANDER LE MOT DE PASSE DU LOGICIEL AUX ACTES REELS (`demander`), ou ne plus le demander. `motdepasse` ouvre le
+    /// coffre quand ni la fenetre ni la seance ne le tiennent ouvert.
+    pub fn demander_aux_actes(&self, demander: bool, motdepasse: Option<&Secret>) -> R<PathBuf> {
+        let (maitresse, contenu) = self.ouvrir_ou_lever(motdepasse)?;
+        let mut secrets = self.secrets(&contenu, &maitresse)?;
+        if demander {
+            secrets.remove(ACTES_SANS_MOT_DE_PASSE);
+        } else {
+            secrets.insert(ACTES_SANS_MOT_DE_PASSE.into(), OUI.into());
+        }
+        self.enregistrer(contenu, &maitresse, &secrets)
     }
 
     // ------------------------------------------- le mot de passe du logiciel
@@ -1346,13 +1328,6 @@ impl Coffre {
     /// Pose (ou change) le mot de passe du logiciel. `ancien` ouvre le coffre qui est la, quand ni la fenetre ni la
     /// seance ne le tiennent ouvert ; sans coffre, le mot de passe le cree.
     pub fn poser_ouverture(&self, motdepasse: &Secret, ancien: Option<&Secret>) -> R<PathBuf> {
-        let octets = self.preparer_ouverture(motdepasse, ancien)?;
-        self.ecrire_octets(&octets)
-    }
-
-    /// Ce que `poser_ouverture` ecrirait, SANS L'ECRIRE : les octets du coffre rescelle par `motdepasse`. Sert a qui doit
-    /// resceller plusieurs coffres d'un coup (l'administrateur, `administrateur.rs`) : tout se prepare, puis tout se remplace.
-    pub fn preparer_ouverture(&self, motdepasse: &Secret, ancien: Option<&Secret>) -> R<Vec<u8>> {
         if strip(motdepasse.devoiler()).chars().count() < LONGUEUR_MINIMALE_LOGICIEL {
             return Err(refus(format!(
                 "Mot de passe du logiciel trop court : {} caracteres au moins. \
@@ -1369,7 +1344,7 @@ impl Coffre {
         c.enveloppes.motdepasse = Some(b64(&sceller(&deriver(motdepasse, &c.kdf)?, &maitresse, AAD_MOTDEPASSE)?));
         c.logiciel_pose_le = Some(self.pose_le());
         let secrets = self.secrets(&c, &maitresse)?;
-        self.octets_a_ecrire(c, &maitresse, &secrets)
+        self.enregistrer(c, &maitresse, &secrets)
     }
 
     /// Un mot de passe du logiciel a-t-il ete pose ?
@@ -1388,7 +1363,7 @@ impl Coffre {
             return Ok(false);
         }
         let (_, c) = self.ouvrir_ou_lever(ancien)?;
-        if !c.fiches.is_empty() || existe(&socle::fichiers::JETON_GOOGLE.dans(&self.racine))? {
+        if c.fiches.keys().any(|nom| encore_lu(nom)) || existe(&socle::fichiers::JETON_GOOGLE.dans(&self.racine))? {
             return Err(refus(
                 "Le mot de passe du logiciel ferme le coffre, qui garde les mots de passe des organismes et le lien au Drive : il se change, il ne se retire pas. Rien n'a été modifié.",
             ));

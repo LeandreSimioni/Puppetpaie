@@ -45,7 +45,7 @@ use crate::catalogue::{Acte, Fiche};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 use crate::SansCharge;
-use crate::declaration::{charge, legendes};
+use crate::declaration::{charge, dit, legendes};
 use socle::ecran::couleur_de_l_etat;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::depots::{Designation, EmbaucheDesignee, Quoi};
@@ -79,6 +79,16 @@ charge! {
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeMois {
         pub(crate) mois: Mois = legendes::MOIS,
+    }
+}
+
+charge! {
+    /// La charge de `etat-par-engagement` : le mois, et l'engagement dont on ouvre la boite d'un carre (`detail`) : ce
+    /// que montrent ses boites ne se lit qu'a leur ouverture.
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeEtatParEngagement {
+        pub(crate) mois: Mois = legendes::MOIS,
+        pub(crate) detail: Option<engagement::stock::Identite> = dit("Boîte ouverte", "l'identité de l'engagement dont on ouvre la boîte d'un carré, telle que etat-par-engagement la rend").avancee(),
     }
 }
 
@@ -220,6 +230,7 @@ impl From<Designation> for ChargeDUneVue {
 #[serde(untagged)]
 pub(crate) enum ChargeDuGeste {
     Mois(ChargeMois),
+    EtatParEngagement(ChargeEtatParEngagement),
     Recu(crate::contrats::ChargeRecu),
     Avenant(crate::contrats::ChargeAvenant),
     Pieces(crate::contrats::ChargePieces),
@@ -269,6 +280,7 @@ macro_rules! charge_du_geste {
 
 charge_du_geste! {
     ChargeMois => Mois,
+    ChargeEtatParEngagement => EtatParEngagement,
     crate::contrats::ChargeRecu => Recu,
     crate::contrats::ChargeAvenant => Avenant,
     crate::contrats::ChargePieces => Pieces,
@@ -493,6 +505,9 @@ pub(crate) struct EtatParEngagement<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     dpae_envoyer: Option<Action>,
     dpae_rien: &'static str,
+    /// Les boites des carres de l'engagement que la charge nomme (`detail`) ; aucune charge ne le nomme : rien.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    detail: Option<Vec<BoiteDUnCarre>>,
 }
 
 impl Dite for EtatParEngagement<'_> {
@@ -1603,7 +1618,8 @@ impl<'a> LigneDePage<'a> {
 }
 
 /// UN CARRE DE LA LIGNE D'UN ENGAGEMENT (`carres`) : son nom, son etat, sa phrase (l'infobulle), le geste qu'ouvre un
-/// clic, ce que montre son detail (`pieces`, DPAE et Contrat), sa couleur, ce qui reste en un mot, le lien vers ce qui est
+/// clic, ce que montre son detail (`pieces`, DPAE et Contrat : il ne se rend que dans la boite qu'on ouvre,
+/// `BoiteDUnCarre`), sa couleur, ce qui reste en un mot, le lien vers ce qui est
 /// parti, et le titre de sa boite. Un carre qui attend qu'on complete ou valide l'engagement n'a ni detail, ni coupure, ni
 /// lien.
 #[derive(Debug, Clone, Serialize)]
@@ -1613,7 +1629,7 @@ struct Carre {
     etat: EtatCase,
     phrase: String,
     action: Option<Geste>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(skip)]
     pieces: Option<Pieces>,
     couleur: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1676,6 +1692,14 @@ struct GesteDuDossier {
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
     chemin: PathBuf,
     phrase: String,
+}
+
+/// LA BOITE D'UN CARRE DE L'ENGAGEMENT DONT ON L'OUVRE (`detail` d'`etat-par-engagement`) : la cle du carre, et ce
+/// qu'elle montre.
+#[derive(Debug, Serialize)]
+struct BoiteDUnCarre {
+    cle: QuelleEtape,
+    pieces: Pieces,
 }
 
 /// Ce que montre le detail d'un carre (`pieces_du_contrat`).
@@ -3511,8 +3535,18 @@ impl LesDeuxEtats {
     }
 
     /// `etat-par-engagement` : la phrase du mois, et ce que la page lit de chaque engagement ; un envoi en cours de ce
-    /// mois se dit a la place des gestes de son etape (les carres, la boite des DPAE).
-    pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<EtatParEngagement<'_>> {
+    /// mois se dit a la place des gestes de son etape (les carres, la boite des DPAE). L'engagement `detail`, dont on
+    /// ouvre la boite d'un carre, rend ce que montrent ses boites (`BoiteDUnCarre`) ; absent du mois, il se refuse.
+    pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois, detail: Option<&engagement::stock::Identite>) -> R<EtatParEngagement<'_>> {
+        let detail = match detail {
+            None => None,
+            Some(e) => {
+                let l = self.lignes.iter().find(|l| l.engagement == *e).ok_or_else(|| socle::echec::refus("Cet engagement n'est plus dans ce mois : relisez le mois."))?;
+                let v = &l.vue;
+                let boites = l.carres.iter().map(|c| c.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref()));
+                Some(boites.filter_map(|c| c.pieces.map(|pieces| BoiteDUnCarre { cle: c.cle, pieces })).collect())
+            }
+        };
         let engagements: Vec<LigneDePage> = self.lignes.iter().map(|l| LigneDePage::de(l, self.mois, envois)).collect();
         let phrase = match engagements.len() {
             0 => socle::phrase!("Aucun engagement enregistré en {}.", self.mois.libelle(socle::mois::Graphie::Accentuee)),
@@ -3546,6 +3580,7 @@ impl LesDeuxEtats {
             },
             dpae_envoyer,
             dpae_rien: "Rien de coché",
+            detail,
         })
     }
 }

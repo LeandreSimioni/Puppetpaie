@@ -527,16 +527,18 @@ pub fn champs_des_modeles(nat: &Nature, avenant: bool) -> R<Vec<ChampDeModele>> 
         .chain(siens)
         .map(|(cle, quoi)| {
             let exige = mentions.iter().find(|(m, _, _)| *m == cle);
-            ChampDeModele { marqueur: cle.to_string(), quoi, obligatoire: exige.is_some(), texte: exige.map(|(_, t, _)| t.clone()), si_dite: exige.is_some_and(|(_, _, s)| *s) }
+            ChampDeModele { marqueur: cle.to_string(), condition: cle.nom(), quoi, obligatoire: exige.is_some(), texte: exige.map(|(_, t, _)| t.clone()), si_dite: exige.is_some_and(|(_, _, s)| *s) }
         })
         .collect())
 }
 
-/// Un champ qu'un modele peut citer : son marqueur, ce qu'il imprime, s'il est obligatoire et le texte qui l'exige (nul
+/// Un champ qu'un modele peut citer : son marqueur, son nom tel qu'une condition d'alinea l'ecrit (`[si nom]`,
+/// `fabrique_pdf::modele::condition`), ce qu'il imprime, s'il est obligatoire et le texte qui l'exige (nul
 /// sinon), s'il n'est du que dit.
 #[derive(Debug, Clone, Serialize)]
 pub struct ChampDeModele {
     pub marqueur: String,
+    pub condition: &'static str,
     pub quoi: &'static str,
     pub obligatoire: bool,
     pub texte: Option<String>,

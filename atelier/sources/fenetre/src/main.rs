@@ -139,7 +139,7 @@ fn main() -> std::process::ExitCode {
             None => return std::process::ExitCode::from(2),
         },
         Some("routes") => return routes::catalogue::commande(&args[1..]),
-        // Le serveur d'outils : chaque route est un outil ; il ouvre la fenetre, ce programme lance sans argument.
+        // Le serveur d'outils : l'agent regarde, clique et remplit dans la fenetre ; il l'ouvre, ce programme lance sans argument.
         Some("mcp") => return routes::mcp::commande(&args[1..], &lancer_la_fenetre),
         Some("pdf") => return fabrique_pdf::ligne_de_commande::executer(&socle::ligne::textes(&args[1..])),
         Some("interface") => return moteur::interface::commande(&args[1..]),
