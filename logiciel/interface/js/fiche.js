@@ -1,18 +1,6 @@
 /* Le formulaire d'une fiche : l'ouvrir telle que la route la rend, lire, enregistrer, dater. */
 "use strict";
 
-/* Ce que l'écran dit de chaque valeur d'une liste de choix : les `libelles` du champ, tels que la description des fiches
- * les rend (`donnees/champs-base.json`) ; `""` est la ligne vide, quand elle vaut le cas ordinaire. */
-function libellesDe(cle) {
-  const d = ETAT.configuration.description;
-  for (const nom of ["entreprise", "salarie", "spectacle"]) {
-    const c = d[nom].find((x) => x.cle === cle);
-    // Un champ sans libellés (`libelles` absent) montre ses valeurs telles quelles.
-    if (c) return c.libelles ? c.libelles : {};
-  }
-  return {};
-}
-
 /* Ce qu'une case du formulaire montre : la valeur de la fiche, et rien quand la fiche ne la dit pas (un champ facultatif
  * absent). C'est la seule règle d'affichage d'une absence, ici. */
 const texteDeLaCase = (v) => (v == null ? "" : String(v));
@@ -380,18 +368,6 @@ function valeurLisible(v) {
   return String(v);
 }
 
-/* UNE STRUCTURE DITE PAR SES CASES (« Prénom : Claire · Nom : Fontaine · Fonction : Présidente ») : celles que la
- * fiche montre (`structureDecrite`), remplies, avec leur libellé et le mot d'un choix ; jamais ses clés. */
-function structureLisible(champ, v) {
-  const s = structureDecrite(champ);
-  return (s ? s.champs : []).map(([k, libelle, , opts]) => {
-    const x = k.split(".").reduce((o, p) => (o && typeof o === "object" ? o[p] : undefined), v);
-    if (x === undefined || x === null || String(x).trim() === "") return "";
-    const mot = opts && opts.choix ? opts.choix[String(x)] : null;
-    return `${libelle} : ${mot || valeurLisible(x)}`;
-  }).filter(Boolean).join(" · ");
-}
-
 /* UNE VALEUR DATÉE D'UNE CASE, lisible : une structure (`declarant_dsn`) se dit case par case, chacune par son libellé
  * de `champs-base.json` -- « Courriel : CONTACT@EXEMPLE.FR » ; une case faite de cases (« taux.t1_cadre ») se dit
  * case par case. Les clés `note` et `_…` sont des notes, pas des valeurs. */
@@ -424,15 +400,8 @@ function valeurHistorique(champ, v) {
 function demanderDateDEffet({ changements = [], depuis: propose, pourquoi, usage }) {
   const metier = changements.filter((c) => c.metier);
   const autres = changements.filter((c) => !c.metier);
-  // Une case à choix se dit par le libellé que la fiche montre (« Régisseur de théâtre »), pas par son code.
-  const lisible = (c, cote) => {
-    const v = c[cote + "_lisible"] ?? c[cote];
-    if (v && typeof v === "object" && !Array.isArray(v) && structureDecrite(c.champ)) {
-      return structureLisible(c.champ, v);
-    }
-    const nom = libellesDe(c.champ)[texteDeLaCase(v)];
-    return nom && texteDeLaCase(v) ? nom : valeurLisible(v);
-  };
+  // Avant et après, tels que la route les dit (`avant_en_mots`, `apres_en_mots`) ; vide, rien.
+  const lisible = (c, cote) => c[cote + "_en_mots"] || "";
   const ligne = (titre, avant, apres, detail = "") => `<div class="changement">
       <div class="changement-titre">${echapper(titre)}</div>
       <div class="changement-valeurs">

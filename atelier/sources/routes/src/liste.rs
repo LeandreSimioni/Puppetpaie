@@ -69,6 +69,15 @@ pub(crate) enum ListeLongue {
     /// `engagement::proposees::proposees`), puis, après la barre, toutes les autres
     /// (`engagement::proposees::sous_la_barre`).
     Rubriques { jour: Jour, citees: Vec<CodeDeRubrique> },
+    /// Les pays de naissance d'une fiche de salarie (`fiches::pays_de_naissance`).
+    PaysDeNaissance,
+    /// Les pays de nationalite d'une fiche de salarie (`fiches::pays_de_nationalite`).
+    PaysDeNationalite,
+    /// Les metiers qu'une fiche de salarie choisit (`fiches::metiers_d_une_fiche`).
+    MetiersDUneFiche,
+    /// Les choix d'une case d'une fiche que la table offre, quand ils sont trop nombreux pour venir avec elle
+    /// (`fiches::choix_de_la_case`).
+    DeLaFiche { fiche: droit::fiche::NomDeFiche, case: droit::fiche::CaseDeFiche },
 }
 
 /// Dans une charge, une liste se dit d'un objet : celui que la case rend (`CaseALaListe::liste`).
@@ -186,6 +195,10 @@ fn choix_de(ctx: &Contexte, liste: &ListeLongue) -> R<Vec<Choix>> {
     match liste {
         ListeLongue::Metiers { feminin } => crate::ouverture::choix_des_metiers(ctx, *feminin),
         ListeLongue::MetiersACopier => crate::metiers::metiers_a_copier(ctx),
+        ListeLongue::PaysDeNaissance => crate::fiches::pays_de_naissance(),
+        ListeLongue::PaysDeNationalite => crate::fiches::pays_de_nationalite(),
+        ListeLongue::MetiersDUneFiche => crate::fiches::metiers_d_une_fiche(ctx),
+        ListeLongue::DeLaFiche { fiche, case } => crate::fiches::choix_de_la_case(*fiche, *case),
         ListeLongue::Rubriques { jour, citees } => {
             let catalogues = ctx.lu.catalogues()?;
             let dans_les_paies = engagement::proposees::RubriquesDesPaies::lire(&ctx.racine)?;

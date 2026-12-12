@@ -1380,10 +1380,12 @@ pub(crate) struct ChangementDit {
     metier: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     deja_declare: Option<DejaDeclare>,
+    /// Avant et apres, tels que la boite qui date le changement les montre : les libelles de la case, jamais ses codes ;
+    /// une structure, par les libelles de ses cases (`rendue::valeur_en_mots`) ; vide, rien.
     #[serde(skip_serializing_if = "Option::is_none")]
-    avant_lisible: Option<ValeurDeCase>,
+    avant_en_mots: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    apres_lisible: Option<ValeurDeCase>,
+    apres_en_mots: Option<String>,
     /// Avant et apres, tels que la phrase les dit (`avertissement_en_phrases`) : les libelles de la case, jamais ses codes
     /// (`rendue::valeur_dite`).
     #[serde(skip)]
@@ -1394,7 +1396,17 @@ impl ChangementDit {
     /// Un changement dit en mots (une ligne d'un autre etablissement).
     pub(crate) fn en_mots(champ: &str, libelle: String, avant: String, apres: String) -> ChangementDit {
         let dit = (format!("« {} »", avant), format!("« {} »", apres));
-        ChangementDit { champ: champ.to_string(), libelle, avant: Some(ValeurDeCase::texte(avant)), apres: Some(ValeurDeCase::texte(apres)), metier: false, deja_declare: None, avant_lisible: None, apres_lisible: None, dit }
+        ChangementDit {
+            champ: champ.to_string(),
+            libelle,
+            avant_en_mots: Some(avant.clone()),
+            apres_en_mots: Some(apres.clone()),
+            avant: Some(ValeurDeCase::texte(avant)),
+            apres: Some(ValeurDeCase::texte(apres)),
+            metier: false,
+            deja_declare: None,
+            dit,
+        }
     }
 }
 
@@ -1472,8 +1484,8 @@ fn changements_dits<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres: &F
             apres: apres.valeur_ecrite(*k),
             metier,
             deja_declare: None,
-            avant_lisible: None,
-            apres_lisible: None,
+            avant_en_mots: None,
+            apres_en_mots: None,
             dit: (String::new(), String::new()),
         };
         if let Some(c) = c.filter(|c| c.declare) {
@@ -1483,22 +1495,26 @@ fn changements_dits<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres: &F
         // La case dont la phrase dit les valeurs : elle-meme, ou celle d'ou elle derive.
         let mut dite = c;
         // La forme lisible d'une forme declaree : c'est elle que la boite montre.
+        let mut lisibles = (None, None);
         if let Some(source) = c.filter(|c| c.calcule()).and_then(|c| c.derive_de) {
             if let Some(l) = fiche.iter().find(|x| x.cle == source) {
                 dit.libelle = l.libelle.clone();
                 dite = Some(l);
             }
-            dit.avant_lisible = lisible_avant(source);
-            dit.apres_lisible = apres.valeur_ecrite(source);
+            lisibles = (lisible_avant(source), apres.valeur_ecrite(source));
         }
-        let (a, b) = match (&dit.avant_lisible, &dit.apres_lisible) {
+        let (a, b) = match lisibles {
             (None, None) => (dit.avant.clone(), dit.apres.clone()),
-            (a, b) => (a.clone(), b.clone()),
+            (a, b) => (a, b),
         };
-        dit.dit = match dite {
-            Some(champ) => (super::rendue::valeur_dite(champ, a)?, super::rendue::valeur_dite(champ, b)?),
+        (dit.dit, dit.avant_en_mots, dit.apres_en_mots) = match dite {
+            Some(champ) => (
+                (super::rendue::valeur_dite(champ, a.clone())?, super::rendue::valeur_dite(champ, b.clone())?),
+                super::rendue::valeur_en_mots(Some(champ), a)?,
+                super::rendue::valeur_en_mots(Some(champ), b)?,
+            ),
             // Une case hors de la table n'a pas de libelles : sa valeur se dit telle qu'elle s'ecrit.
-            None => (en_mots(a.as_ref()), en_mots(b.as_ref())),
+            None => ((en_mots(a.as_ref()), en_mots(b.as_ref())), super::rendue::valeur_en_mots(None, a)?, super::rendue::valeur_en_mots(None, b)?),
         };
         sortie.push(dit);
     }

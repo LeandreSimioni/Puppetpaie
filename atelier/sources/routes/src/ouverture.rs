@@ -781,14 +781,11 @@ struct Descriptions {
     spectacle: Vec<CaseNommee>,
 }
 
-/// Une case d'une fiche, nommee : sa cle, son libelle, ceux des valeurs de son choix (`libelles`), et les cases de sa
-/// structure (`champs`).
+/// Une case d'une fiche, nommee : sa cle, son libelle et les cases de sa structure (`champs`).
 #[derive(Debug, Clone, serde::Serialize)]
 struct CaseNommee {
     cle: droit::fiche::CaseDeFiche,
     libelle: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    libelles: Option<&'static champs::Libelles>,
     #[serde(skip_serializing_if = "Option::is_none")]
     champs: Option<Vec<CaseDUneStructureNommee>>,
 }
@@ -815,7 +812,6 @@ fn cases_nommees(nom: NomDeFiche) -> R<Vec<CaseNommee>> {
         .map(|d| CaseNommee {
             cle: d.cle,
             libelle: d.libelle,
-            libelles: d.libelles,
             champs: d.champs.map(|c| c.into_iter().map(|s| CaseDUneStructureNommee { cle: s.cle, libelle: s.libelle, aide: s.aide, choix: s.choix, libelles: s.libelles, ecran: s.ecran }).collect()),
         })
         .collect())
