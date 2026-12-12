@@ -14,6 +14,8 @@ pub mod completer;
 pub mod ecrite;
 pub mod fiches;
 pub mod identite;
+pub mod lecteur;
+pub mod lecture;
 pub mod incident;
 pub mod matricules;
 pub mod nature;

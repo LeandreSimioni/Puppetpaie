@@ -144,6 +144,7 @@ use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Refus, Route, OPERATI
 use crate::declaration::{charge, cle, dit as legende};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use crate::importation::bulletins::{contrat_d_une_image, contrat_de_l_aem, contrat_du_bulletin, contrat_du_certificat, nir_lu, nom_copie};
+use crate::importation::lecture::{CeQueDitLaPage, ImageLue, LectureDUnFichier, LectureDuDossier, PageSurSonImage, PdfLu, PdfOuvert, SansSonTexte};
 
 /// Le dossier des pieces d'un intermittent, a la racine de l'installation.
 pub const MES_PIECES: NomDeFichier = NomDeFichier::du_moteur("mes-pieces");
@@ -345,33 +346,10 @@ struct BoutAVerifier {
 const C_EST_BIEN_CA: &str = "C'est bien ça ? Sinon, corrigez-le dans vos paies (« Modifier »).";
 
 /// UNE PIECE EN IMAGE, LUE HORS DU MOTEUR (Léandre, 30/11/2026 : « si jamais c'est une image, on essaye au moins d'avoir
-/// le brut, le nombre d'heures et tout ça, et le nombre de cachets ») : le fichier pose dans `mes-pieces/`, et les mots
-/// reconnus sur chacune de ses pages (`PageLueSurImage`), dans l'ordre des pages. La reconnaissance (l'OCR) est le
-/// confort de la main, comme rendre une image : elle ne decide rien ; c'est la route qui lit ces mots, par le lecteur des
-/// AEM ou des bulletins (`page_de_l_image`).
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct PieceLueSurImage {
-    pub(crate) fichier: String,
-    pub(crate) pages: Vec<PageLueSurImage>,
-}
-
-/// Une page d'une piece en image : la taille de l'image en pixels, et les mots reconnus.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct PageLueSurImage {
-    largeur: u32,
-    hauteur: u32,
-    pub(crate) mots: Vec<MotLuSurImage>,
-}
-
-/// Un mot reconnu sur une image : son texte, et sa boite en pixels (x0, y0, x1, y1 ; origine en haut a gauche).
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct MotLuSurImage {
-    pub(crate) texte: String,
-    pub(crate) boite: [u32; 4],
-}
+/// le brut, le nombre d'heures et tout ça, et le nombre de cachets ») : le fichier pose dans `mes-pieces/`, et ses mots
+/// reconnus (`import::lu_sur_image`). La reconnaissance (l'OCR) est le confort de la main, comme rendre une image : elle
+/// ne decide rien ; c'est la route qui lit ces mots, par le lecteur des AEM ou des bulletins (`page_de_l_image`).
+pub(crate) use import::lu_sur_image::{MotLuSurImage, PageLueSurImage, PieceLueSurImage};
 
 /// Dans la charge, une piece lue sur une image est un objet.
 impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for PieceLueSurImage {
@@ -1267,18 +1245,6 @@ fn fichier_illisible(e: socle::echec::Echec) -> R<String> {
 /// Ce que la page compte, dit a qui depose autre chose.
 const ACCEPTEES: &str = "Déposez des bulletins de paie, des AEM ou des certificats Congés Spectacles, en PDF ou en photo, ou des contrats en PDF.";
 
-/// UNE IMAGE D'UNE PAGE, telle qu'un appareil ou un scanner l'ecrit : un JPEG (ses trois premiers octets `FF D8 FF`) ou un
-/// PNG (sa signature, ISO/CEI 15948, 5.2) ; une erreur du disque remonte.
-pub(crate) fn est_une_image(chemin: &Path) -> R<bool> {
-    use std::io::Read;
-    let mut tete = [0u8; 8];
-    let lus = socle::fichiers::ouvrir(chemin)
-        .and_then(|mut f| f.read(&mut tete))
-        .map_err(|e| socle::echec::du_disque(chemin, &e).reclasser(Classe::Disque))?;
-    let tete = &tete[..lus];
-    Ok(tete.starts_with(&[0xFF, 0xD8, 0xFF]) || tete.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]))
-}
-
 /// LE PREMIER JOUR QU'UNE PAIE DOIT ATTEINDRE POUR COMPTER, tel que le calcul le tire de la charge `c` et de `derniere`,
 /// un jour avant lequel la derniere fin de contrat ne tombe pas (`lire_le_dossier`) ; aucun quand rien ne le borne.
 /// - Une date anniversaire dite : a la readmission, seules comptent les lignes qui finissent apres la fin de contrat qui
@@ -1407,119 +1373,75 @@ enum LectureDUneImage {
     Prise(Box<PageDUneImage>),
     Inconnue,
     Annexe,
+    /// Une page d'un PDF a texte dont le texte ne se place pas sur l'image (`lecture::CeQueDitLaPage::SansPlace`).
+    SansPlace,
     /// Sa phrase, ses dates, sa nature, et son employeur quand il se verifie sans que la page compte.
     NeComptePas(String, Option<Periode>, NatureDUnePiece, Option<CleDEmployeur>),
 }
 
-/// LES MOTS D'UNE PAGE D'UN PDF A TEXTE LUE SUR SON IMAGE (une AEM imprimee : le formulaire vierge en image, les valeurs
-/// en texte) : les mots du texte de la page (`texte`, son releve), places sur l'image que la page a reconnue (`p`), et les
-/// mots reconnus sur l'image que le texte ne recouvre pas (les intitules du formulaire). Le texte dit ses valeurs
-/// exactement, la reconnaissance non (un 3 lu 5, un nombre isole manque) : la ou les deux disent un mot, c'est le texte.
-///
-/// Un mot du texte se place a l'echelle de l'image : son abscisse fois la largeur de l'image en pixels sur celle de la
-/// page en points, son ordonnee de meme par les hauteurs ; sa boite, relevee dans la page non tournee, tourne d'abord
-/// avec la page (`/Rotate`, ISO 32000-1, table 30, dans le sens des aiguilles d'une montre), comme l'image est dessinee.
-/// Un mot reconnu est recouvert quand un mot du texte couvre plus de la moitie de la largeur du plus etroit des deux, et
-/// au moins la moitie de la hauteur du plus bas. `None` : la page relevee n'a pas de taille, son texte ne se place pas.
-fn avec_son_texte(p: &PageLueSurImage, texte: &import::releve::PageRelevee) -> Option<PageLueSurImage> {
-    use fabrique_pdf::inspection::Rotation;
-    use import::releve::Mesure;
-    let (l, h) = (texte.largeur, texte.hauteur);
-    // Les dimensions de la page non tournee : celles de la page tournee d'un quart de tour sont echangees.
-    let (lu, hu) = match texte.rotation {
-        Rotation::Aucune | Rotation::DemiTour => (l, h),
-        Rotation::QuartDeTour | Rotation::TroisQuartsDeTour => (h, l),
-    };
-    if l.est_nulle() || h.est_nulle() {
-        return None;
-    }
-    let (lx, hy) = (Mesure::par_son_texte(p.largeur)?, Mesure::par_son_texte(p.hauteur)?);
-    let en_pixels = |v: Mesure, image: Mesure, page: Mesure| -> Option<u32> { v.fois_rapport(image, page)?.en_pixels() };
-    let mut places: Vec<MotLuSurImage> = Vec::new();
-    for m in texte.mots.iter().filter(|m| !m.texte.trim().is_empty()) {
-        let [x0, y0, x1, y1] = m.rect.connue();
-        let [a, b, c, d] = match texte.rotation {
-            Rotation::Aucune => [x0, y0, x1, y1],
-            Rotation::QuartDeTour => [hu - y1, x0, hu - y0, x1],
-            Rotation::DemiTour => [lu - x1, hu - y1, lu - x0, hu - y0],
-            Rotation::TroisQuartsDeTour => [y0, lu - x1, y1, lu - x0],
-        };
-        // Un mot du texte hors de l'image (sous zero, au-dela d'un u32) ne s'y place pas : il ne se lit pas sur elle.
-        let (Some(x0), Some(y0), Some(x1), Some(y1)) = (en_pixels(a, lx, l), en_pixels(b, hy, h), en_pixels(c, lx, l), en_pixels(d, hy, h)) else { continue };
-        places.push(MotLuSurImage { texte: m.texte.clone(), boite: [x0, y0, x1, y1] });
-    }
-    let recouvre = |a: &[u32; 4], b: &[u32; 4]| {
-        let large = a[2].min(b[2]).saturating_sub(a[0].max(b[0]));
-        let haut = a[3].min(b[3]).checked_sub(a[1].max(b[1]));
-        let etroite = a[2].saturating_sub(a[0]).min(b[2].saturating_sub(b[0]));
-        let basse = a[3].saturating_sub(a[1]).min(b[3].saturating_sub(b[1]));
-        2 * large > etroite && haut.is_some_and(|haut| 2 * haut >= basse)
-    };
-    let reconnus = p.mots.iter().filter(|m| !places.iter().any(|t| recouvre(&t.boite, &m.boite))).cloned().collect::<Vec<_>>();
-    places.extend(reconnus);
-    Some(PageLueSurImage { largeur: p.largeur, hauteur: p.hauteur, mots: places })
+/// Ce qui empeche une page lue sur son image de compter, en une phrase qui nomme la piece (« AEM du … au … : … ») : la
+/// liste des pieces la dit telle quelle.
+fn ne_se_verifie_pas(aem: bool, periode: Option<Periode>, raison: &str) -> LectureDUneImage {
+    let nature = if aem { NatureDUnePiece::AemSurImage } else { NatureDUnePiece::Image };
+    LectureDUneImage::NeComptePas(ne_compte_pas(nature, periode, raison), periode, nature, None)
 }
 
-/// LA PAGE `page` D'UNE PIECE EN IMAGE, sur ses mots reconnus (`p`) : l'AEM, quand c'est son formulaire
-/// (`aem_lu::lire_sur_image`), sinon un bulletin (`bulletin_lu::lire_sur_image`) ; chacune n'apporte que ce que les
-/// droits comptent, chaque valeur sure, a verifier ou absente. `de_texte` : un PDF a texte que son texte ne fait pas
-/// lire (une page qui n'est ni l'une ni l'autre est inconnue, comme par son texte).
-fn page_de_l_image(inst: &Path, p: &PageLueSurImage, page: usize, de_texte: bool, table: &import::bulletin_lu::Table, copie: &NomDeFichier) -> R<LectureDUneImage> {
-    let mots: Vec<import::bulletin_lu::MotSurImage<'_>> = p.mots.iter().map(|m| import::bulletin_lu::MotSurImage { texte: &m.texte, boite: m.boite }).collect();
-    // Ce qui l'empeche de compter, en une phrase qui nomme la piece (« AEM du … au … : … ») : la liste des pieces la dit
-    // telle quelle.
-    let ne_se_verifie_pas = |aem: bool, periode: Option<Periode>, raison: &str| {
-        let nature = if aem { NatureDUnePiece::AemSurImage } else { NatureDUnePiece::Image };
-        LectureDUneImage::NeComptePas(ne_compte_pas(nature, periode, raison), periode, nature, None)
-    };
-    if let Some((a, v)) = import::aem_lu::lire_sur_image(p.largeur, &mots, page) {
-        // UNE AEM : complementaire ou rectificative, elle ne se reprend pas, comme par son texte (`Aem::manque`) ; la
-        // personne par son NIR et sa cle, l'employeur par un Siret dont la cle est juste, comme pour un bulletin
-        // (`pris_sur_image`).
-        if let Some(c) = a.corrige {
-            return Ok(ne_se_verifie_pas(true, a.periode, &format!("c'est une AEM {}, qui corrige une autre attestation", c.en_mots())));
-        }
-        let Some(nir) = a.identite.nir.clone() else {
-            return Ok(ne_se_verifie_pas(true, a.periode, "le numéro de sécurité sociale ne se lit pas"));
-        };
-        let Some(siret) = a.employeur.siret.as_ref().filter(|s| s.cle_juste()) else {
-            return Ok(ne_se_verifie_pas(true, a.periode, "le Siret de l'employeur ne se lit pas"));
-        };
-        // Ses dates ne se lisent pas : son jour d'embauche, quand il se lit, et son employeur, dont le Siret se verifie,
-        // disent encore l'engagement dont elle est (la ligne de la piece dit qu'il est deja la, `pieces_dites`).
-        if let Some(raison) = v.periode.absente() {
-            let embauche = a.embauche.map(|d| Periode::du_au(d, d)).transpose()?;
-            let chez = cle_d_employeur(Some(siret.siren()), a.employeur.raison_sociale.as_ref());
-            let nature = NatureDUnePiece::AemSurImage;
-            return Ok(LectureDUneImage::NeComptePas(ne_compte_pas(nature, None, raison), embauche, nature, chez));
-        }
-        let ligne = match contrat_de_l_aem(&a, None, copie) {
-            Ok((ligne, _)) => ligne,
-            Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
-            Err(_) => return Ok(LectureDUneImage::NeComptePas(ne_se_lit_pas_en_entier(NatureDUnePiece::AemSurImage, a.periode), a.periode, NatureDUnePiece::AemSurImage, None)),
-        };
-        return Ok(LectureDUneImage::Prise(Box::new(PageDUneImage {
-            nir,
-            ligne,
-            raison_sociale: a.employeur.raison_sociale.clone(),
-            siren: Some(siret.siren()),
-            statut: a.statut,
-            nom: nom_de(&a.identite),
-            naissance: a.identite.naissance.and_then(|n| n.jour()),
-            source: Source::Aem,
-            bloc: BlocDImport::AemPdf,
-            salaire_d_enseignement: None,
-            jours_travailles: Vec::new(),
-            v,
-        })));
+/// UNE AEM LUE SUR SON IMAGE (`a`, chaque valeur sure, a verifier ou absente : `v`) : complementaire ou rectificative,
+/// elle ne se reprend pas, comme par son texte (`Aem::manque`) ; la personne par son NIR et sa cle, l'employeur par un
+/// Siret dont la cle est juste, comme pour un bulletin (`lecture::CeQueDitLaPage::Bulletin`).
+fn aem_de_l_image(a: import::aem_lu::Aem, v: import::bulletin_lu::ValeursDUneImage, copie: &NomDeFichier) -> R<LectureDUneImage> {
+    if let Some(c) = a.corrige {
+        return Ok(ne_se_verifie_pas(true, a.periode, &format!("c'est une AEM {}, qui corrige une autre attestation", c.en_mots())));
     }
-    let b = match import::bulletin_lu::lire_sur_image(p.largeur, p.hauteur, &mots, page, table) {
-        Ok(b) => b,
-        Err(import::bulletin_lu::Refus::Annexe) if de_texte => return Ok(LectureDUneImage::Annexe),
-        Err(import::bulletin_lu::Refus::SansEntetes(_) | import::bulletin_lu::Refus::SansTexte(_)) if de_texte => return Ok(LectureDUneImage::Inconnue),
-        Err(_) => return Ok(LectureDUneImage::NeComptePas(bulletin_de_la_page(page), None, NatureDUnePiece::Image, None)),
+    let Some(nir) = a.identite.nir.clone() else {
+        return Ok(ne_se_verifie_pas(true, a.periode, "le numéro de sécurité sociale ne se lit pas"));
     };
-    let (nir, v) = match pris_sur_image(inst, &b)? {
+    let Some(siret) = a.employeur.siret.as_ref().filter(|s| s.cle_juste()) else {
+        return Ok(ne_se_verifie_pas(true, a.periode, "le Siret de l'employeur ne se lit pas"));
+    };
+    // Ses dates ne se lisent pas : son jour d'embauche, quand il se lit, et son employeur, dont le Siret se verifie,
+    // disent encore l'engagement dont elle est (la ligne de la piece dit qu'il est deja la, `pieces_dites`).
+    if let Some(raison) = v.periode.absente() {
+        let embauche = a.embauche.map(|d| Periode::du_au(d, d)).transpose()?;
+        let chez = cle_d_employeur(Some(siret.siren()), a.employeur.raison_sociale.as_ref());
+        let nature = NatureDUnePiece::AemSurImage;
+        return Ok(LectureDUneImage::NeComptePas(ne_compte_pas(nature, None, raison), embauche, nature, chez));
+    }
+    let ligne = match contrat_de_l_aem(&a, None, copie) {
+        Ok((ligne, _)) => ligne,
+        Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
+        Err(_) => return Ok(LectureDUneImage::NeComptePas(ne_se_lit_pas_en_entier(NatureDUnePiece::AemSurImage, a.periode), a.periode, NatureDUnePiece::AemSurImage, None)),
+    };
+    Ok(LectureDUneImage::Prise(Box::new(PageDUneImage {
+        nir,
+        ligne,
+        raison_sociale: a.employeur.raison_sociale.clone(),
+        siren: Some(siret.siren()),
+        statut: a.statut,
+        nom: nom_de(&a.identite),
+        naissance: a.identite.naissance.and_then(|n| n.jour()),
+        source: Source::Aem,
+        bloc: BlocDImport::AemPdf,
+        salaire_d_enseignement: None,
+        jours_travailles: Vec::new(),
+        v,
+    })))
+}
+
+/// LA PAGE `page` D'UNE PIECE EN IMAGE, telle que la lecture la dit (`dit`, `importation::lecture`) : l'AEM, quand
+/// c'est son formulaire, sinon un bulletin ; chacune n'apporte que ce que les droits comptent, chaque valeur sure, a
+/// verifier ou absente. `de_texte` : un PDF a texte que son texte ne fait pas lire (une page qui n'est ni l'une ni
+/// l'autre est inconnue, comme par son texte).
+fn page_de_l_image(inst: &Path, dit: CeQueDitLaPage, page: usize, de_texte: bool, copie: &NomDeFichier) -> R<LectureDUneImage> {
+    let (b, pris) = match dit {
+        CeQueDitLaPage::SansPlace => return Ok(LectureDUneImage::SansPlace),
+        CeQueDitLaPage::Refusee(import::bulletin_lu::Refus::Annexe) if de_texte => return Ok(LectureDUneImage::Annexe),
+        CeQueDitLaPage::Refusee(import::bulletin_lu::Refus::SansEntetes(_) | import::bulletin_lu::Refus::SansTexte(_)) if de_texte => return Ok(LectureDUneImage::Inconnue),
+        CeQueDitLaPage::Refusee(_) => return Ok(LectureDUneImage::NeComptePas(bulletin_de_la_page(page), None, NatureDUnePiece::Image, None)),
+        CeQueDitLaPage::Bulletin(b, pris) => (*b, pris),
+        CeQueDitLaPage::Aem(a, v) => return aem_de_l_image(*a, v, copie),
+    };
+    let (nir, v) = match pris {
         Ok(x) => x,
         Err(raison) => return Ok(ne_se_verifie_pas(false, Some(b.periode), &raison)),
     };
@@ -1547,10 +1469,9 @@ fn page_de_l_image(inst: &Path, p: &PageLueSurImage, page: usize, de_texte: bool
 }
 
 /// UNE PIECE EN IMAGE (un PDF scanne, une photo d'une page ; ou un PDF dont le texte ne donne aucune piece que la route
-/// sache lire, une AEM imprimee dont les intitules sont dans l'image du formulaire : `texte`, le releve de ses pages) de
-/// `pages` page(s), le fichier pose `nom` : ses pages se lisent sur les mots que la charge porte (`lues`), et, pour un PDF
-/// a texte, sur les mots du texte de chaque page places sur son image (`avec_son_texte`), chacune comme une AEM ou un
-/// bulletin (`page_de_l_image`), et n'apporte que ce que les droits comptent (sa periode, ses cachets, ses heures, ses
+/// sache lire, une AEM imprimee dont les intitules sont dans l'image du formulaire : `de_texte`), le fichier pose `nom`,
+/// telle que la lecture la dit (`lue`, `importation::lecture`) : ses pages se lisent sur les mots que la charge porte,
+/// chacune comme une AEM ou un bulletin (`page_de_l_image`), et n'apporte que ce que les droits comptent (sa periode, ses cachets, ses heures, ses
 /// jours, son brut), chaque valeur sure, a verifier ou absente ; une page dont la personne, l'employeur ou la periode ne
 /// se lisent pas ne compte pas, et la route le dit. Ce qui en est pris se dit, pour que la personne le verifie
 /// (`VERIFIEZ`), chaque valeur a verifier avec le bout de l'image ou elle se lit (`BoutAVerifier`) ; la personne la
@@ -1561,23 +1482,21 @@ fn piece_en_image(
     inst: &Path,
     f: &import::tri::Fichier,
     nom: &str,
-    pages: usize,
-    texte: Option<&[import::releve::PageRelevee]>,
-    lues: Option<&PieceLueSurImage>,
+    lue: ImageLue,
+    de_texte: bool,
     corrections: Option<&[CorrectionDUnePaie]>,
-    table: &import::bulletin_lu::Table,
     seules: &mut Seules,
     pieces: &mut DitDesPieces,
     attestees: &mut Vec<Attestee>,
 ) -> R<()> {
     // Un scan est une image d'emblee ; un PDF a texte ne l'est que si son image donne une paie (plus bas), sinon il n'est
     // pas pris en compte, comme par son texte.
-    let de_texte = texte.is_some();
+    let pages = lue.pages;
     if !de_texte {
         pieces.nature(nom, NatureDUnePiece::Image);
     }
     pieces.sur_image(nom, pages);
-    let Some(lues) = lues else {
+    let Some(lues) = lue.lues else {
         pieces.dire(nom, if de_texte { TEXTE_NON_LU } else { IMAGE_NON_LUE });
         return Ok(());
     };
@@ -1585,8 +1504,8 @@ fn piece_en_image(
         return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("Défaut du logiciel : le tri n'a pas d'empreinte pour {}.", nom)));
     };
     let copie = NomDeFichier::lire(&format!("{}.image", empreinte.courte()))?;
-    if lues.pages.len() != pages {
-        pieces.dire(nom, &format!("{} pages sur {} se sont lues : les autres ne comptent pas.", lues.pages.len(), pages));
+    if lues.len() != pages {
+        pieces.dire(nom, &format!("{} pages sur {} se sont lues : les autres ne comptent pas.", lues.len(), pages));
     }
     let mut prises = 0usize;
     let mut aem = 0usize;
@@ -1596,26 +1515,17 @@ fn piece_en_image(
     // fichier quand aucune page ne se lit, sinon une par page.
     let mut inconnues: Vec<usize> = Vec::new();
     let mut autres = 0usize;
-    for (i, p) in lues.pages.iter().enumerate() {
+    for (i, PageSurSonImage { mots: p, dit }) in lues.into_iter().enumerate() {
         let page = i + 1;
         // Un PDF a texte : un seul jeu de mots, ceux du texte et les mots reconnus qu'il ne recouvre pas.
-        let avec;
-        let p = match texte.and_then(|t| t.get(i)) {
-            Some(t) => match avec_son_texte(p, t) {
-                Some(x) => {
-                    avec = x;
-                    &avec
-                }
-                None => {
-                    pieces.dire(nom, TEXTE_SANS_PLACE);
-                    autres += 1;
-                    continue;
-                }
-            },
-            None => p,
-        };
-        let lue = match page_de_l_image(inst, p, page, de_texte, table, &copie)? {
+        let p = &p;
+        let lue = match page_de_l_image(inst, dit, page, de_texte, &copie)? {
             LectureDUneImage::Prise(l) => *l,
+            LectureDUneImage::SansPlace => {
+                pieces.dire(nom, TEXTE_SANS_PLACE);
+                autres += 1;
+                continue;
+            }
             LectureDUneImage::Annexe => continue,
             LectureDUneImage::Inconnue => {
                 inconnues.push(page);
@@ -1723,24 +1633,6 @@ fn piece_en_image(
         (_, true) => pieces.nature(nom, NatureDUnePiece::Image),
     }
     Ok(())
-}
-
-/// CE QU'UNE PAGE LUE SUR UNE IMAGE APPORTE AUX DROITS (une lettre mal reconnue ne fait jamais une valeur sure) : la
-/// personne, par son NIR lu avec sa cle (verifiee a la lecture), et l'employeur, par son Siret que sa cle verifie (une
-/// raison sociale mal reconnue ferait un autre employeur, et le meme contrat compterait deux fois) ; alors ses valeurs,
-/// chacune sure, a verifier ou absente (`bulletin_lu::ce_qu_une_image_dit`). `Err` : ce qui ne se lit pas, en mots ; une
-/// erreur du disque ou du logiciel remonte.
-fn pris_sur_image(inst: &Path, b: &import::bulletin_lu::BulletinLu) -> R<Result<(Nir, import::bulletin_lu::ValeursDUneImage), String>> {
-    let nir = match nir_lu(b) {
-        Ok(Some((nir, Some(_)))) => nir,
-        Ok(Some((_, None))) | Ok(None) => return Ok(Err("le numéro de sécurité sociale ne se lit pas".into())),
-        Err(e) if matches!(e.classe, Some(Classe::Disque | Classe::DefautDuLogiciel)) => return Err(e),
-        Err(_) => return Ok(Err("le numéro de sécurité sociale ne se lit pas".into())),
-    };
-    if !b.entreprise.employeur.siret.as_ref().is_some_and(droit::fiche::Siret::cle_juste) || b.entreprise.faute_siret.is_some() {
-        return Ok(Err("le Siret de l'employeur ne se lit pas".into()));
-    }
-    Ok(Ok((nir, import::bulletin_lu::ce_qu_une_image_dit(b, mur::catalogues(inst).as_deref().map_err(Clone::clone))?)))
 }
 
 /// LA PAIE D'UNE PAGE LUE SUR UNE IMAGE, telle qu'elle compte : le contrat qu'elle atteste tel qu'il se lit (`ligne` :
@@ -2244,14 +2136,6 @@ impl DitDesPieces {
     }
 }
 
-/// CE QUE LE LECTEUR DES CONTRATS A LU EST-IL UN CONTRAT ? Il en porte la marque (un titre de contrat en tete d'une
-/// ligne, et aucune mention que seul un bulletin imprime, `ContratImprime::marque`), et il y lit ce qui annonce
-/// l'employeur ou l'emploi (L1242-12, 4°) et une de ses dates (2°) : une piece que ni le lecteur des bulletins, ni ceux
-/// de l'AEM et du certificat ne reconnaissent, et ou rien de cela ne se lit, n'en est pas un.
-fn est_un_contrat(c: &import::contrat_lu::ContratImprime) -> bool {
-    c.marque && (c.emploi.is_some() || c.employeur.is_some()) && (c.debut.is_some() || c.fin.is_some())
-}
-
 /// UN CONTRAT QUI NE COMPTE PAS (`raison`), et ce qu'il y a a faire : sa paie se saisit en bas des paies.
 fn contrat_qui_ne_compte_pas(periode: Option<Periode>, raison: &str) -> String {
     format!("{} Ajoutez sa paie en bas de vos paies.", ne_compte_pas(NatureDUnePiece::Contrat, periode, raison))
@@ -2365,14 +2249,12 @@ fn lire_le_dossier(
     // Les pieces qui se lisent sur leur image se lisent apres celles qui se lisent par leur texte : la derniere paie de
     // celles-ci borne ce qu'une image peut encore compter (`premier_jour_qui_compte`). Chacune : le fichier (sa sorte : un
     // PDF a texte, dont les mots se reprennent du releve, un PDF sans texte, ou une photo, qui n'a pas de date de
-    // fabrication que la route lise), son nom, ses pages.
-    let mut sur_image: Vec<(&import::tri::Fichier, String, usize)> = Vec::new();
-    // Chaque PDF se releve une fois pour toute la lecture (`import::releve`) : le tri, ses lecteurs, et les mots du texte
-    // d'un PDF qui se lit sur son image.
-    let _releves = import::releve::Releves::ouvrir();
-    let tri = import::tri::trier(dossier, &travail.join("tri"))?;
-    let table = import::bulletin_lu::Table::livree()?;
-    let lecteur = import::contrat_lu::LecteurDeContrats::livre()?;
+    // fabrication que la route lise), son nom, la piece lue, et si c'est un PDF a texte.
+    let mut sur_image: Vec<(&import::tri::Fichier, String, ImageLue, bool)> = Vec::new();
+    // LA LECTURE DU DOSSIER, la meme qu'a l'import (`importation::lecture`) : les pieces en image sur les mots que la
+    // charge porte.
+    let mots = |f: &import::tri::Fichier| Ok(lu_sur_image.into_iter().flatten().find(|p| p.fichier == f.chemin.texte()).map(|p| p.pages.clone()));
+    let LectureDuDossier { tri, fichiers: lus } = crate::importation::lecture::lire(dossier, &travail.join("tri"), &mots, mur::catalogues(inst).as_deref().map_err(Clone::clone))?;
     let mut pieces = DitDesPieces::default();
     // Une entree mise de cote se dit sous le fichier pose qui la porte (l'archive), ou sous son nom ; une entree sans nom
     // a la racine, sous le dossier.
@@ -2392,11 +2274,11 @@ fn lire_le_dossier(
     // Les AEM deposees, par leur copie : le nom du fichier pose, et l'employeur s'il est seul.
     let mut aem_employeurs: BTreeMap<String, (String, Option<CleDEmployeur>, usize)> = BTreeMap::new();
     let mut seules = Seules::default();
-    for f in &tri.fichiers {
+    for (f, lu) in tri.fichiers.iter().zip(lus) {
         let nom = f.chemin.texte().to_string();
         pieces.fichier(&nom);
-        match f.sorte {
-            Sorte::Aem => {
+        match (f.sorte, lu) {
+            (Sorte::Aem, _) => {
                 let Some(copie) = nom_copie(f)? else { continue };
                 std::fs::create_dir_all(&aem_dir).map_err(|e| socle::echec::du_disque(&aem_dir, &e).reclasser(Classe::Disque))?;
                 let cible = aem_dir.join(copie.texte());
@@ -2406,16 +2288,15 @@ fn lire_le_dossier(
                 aem_employeurs.insert(copie.texte().to_string(), (nom.clone(), cle_d_employeur(siren, None), e.sirens.len()));
                 pieces.nature(&nom, NatureDUnePiece::Aem);
             }
-            Sorte::PdfTexte => {
+            (_, LectureDUnFichier::Texte(PdfLu { lu, bulletins: lectures, sans_son_texte })) => {
                 let Some(copie) = nom_copie(f)? else { continue };
                 // LES CERTIFICATS D'EMPLOI CONGES SPECTACLES du fichier se lisent a part (`certificat_lu`), pas comme des
                 // bulletins, comme a l'import (`importation::bulletins`) ; ses autres pages se lisent ensuite.
                 let mut pages_certificats = std::collections::HashSet::new();
                 let mut certificats_lus = 0usize;
-                let octets = socle::fichiers::octets(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
-                let (certificats, aem, aer) = match (import::certificat_lu::lire(&f.disque), import::aem_lu::lire(&f.disque), import::aem_lu::lire_aer(&octets)) {
-                    (Ok(c), Ok(a), Ok(r)) => (c, a, r),
-                    (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) => {
+                let PdfOuvert { certificats, aem, aer: de_l_aer } = match lu {
+                    Ok(o) => o,
+                    Err(e) => {
                         pieces.dire(&nom, &fichier_illisible(e)?);
                         continue;
                     }
@@ -2423,10 +2304,6 @@ fn lire_le_dossier(
                 // L'AER CINEMA SPECTACLE se lit par les cases de son formulaire (`aem_lu::lire_aer`), comme a l'import
                 // (`importation::bulletins`) : chaque periode de son cadre 4 entre comme une AEM du mois, et le fichier
                 // n'est rien d'autre. Plusieurs periodes tiennent sur une page : chacune se nomme aussi par ses dates.
-                let (aem, de_l_aer) = match aer {
-                    Some(colonnes) => (colonnes, true),
-                    None => (aem, false),
-                };
                 let sorte = if de_l_aer { NatureDUnePiece::Aer } else { NatureDUnePiece::Aem };
                 for pc in certificats {
                     pages_certificats.insert(pc.page);
@@ -2573,7 +2450,7 @@ fn lire_le_dossier(
                     pieces.nature(&nom, sorte);
                     continue;
                 }
-                let lectures = match import::bulletin_lu::lire_avec(&f.disque, &table) {
+                let lectures = match lectures {
                     Ok(l) => l,
                     Err(e) => {
                         pieces.dire(&nom, &fichier_illisible(e)?);
@@ -2586,9 +2463,6 @@ fn lire_le_dossier(
                 let mut inconnues: Vec<usize> = Vec::new();
                 let mut autres = 0usize;
                 for l in lectures {
-                    if pages_certificats.contains(&l.page) {
-                        continue;
-                    }
                     let b = match l.resultat {
                         Ok(b) => b,
                         Err(import::bulletin_lu::Refus::Annexe) => continue,
@@ -2624,17 +2498,12 @@ fn lire_le_dossier(
                     // dont le texte ne porte que les valeurs, ses intitules etant dans l'image du formulaire), avec les mots
                     // de son texte, que le releve deja fait pour ses bulletins donne une seconde fois sans relire le PDF.
                     // Un contrat se lit par son texte, avant son image (`est_un_contrat`).
-                    (_, 0) => {
-                        let lu = match import::releve::du_pdf(&f.disque) {
-                            Ok(r) => lecteur.lire_le_releve(&r)?,
-                            Err(r) => {
-                                pieces.dire(&nom, &fichier_illisible(r.en_echec())?);
-                                continue;
-                            }
-                        };
-                        match lu.filter(est_un_contrat) {
-                            Some(c) => contrat_depose(c, &nom, &mut seules, &mut pieces, &mut attestees)?,
-                            None => sur_image.push((f, nom.clone(), f.pages.len())),
+                    (_, 0) if sans_son_texte.is_some() => {
+                        match sans_son_texte {
+                            Some(SansSonTexte::Contrat(c)) => contrat_depose(c, &nom, &mut seules, &mut pieces, &mut attestees)?,
+                            Some(SansSonTexte::Image(i)) => sur_image.push((f, nom.clone(), i, true)),
+                            Some(SansSonTexte::Illisible(e)) => pieces.dire(&nom, &fichier_illisible(e)?),
+                            None => {}
                         }
                         continue;
                     }
@@ -2646,49 +2515,40 @@ fn lire_le_dossier(
                     pieces.nature(&nom, NatureDUnePiece::Bulletin);
                 }
             }
-            Sorte::Dsn => {
+            (_, LectureDUnFichier::Image(i)) => sur_image.push((f, nom.clone(), i, false)),
+            // Un contrat que PuppetPaie a fait : le lecteur des contrats le lit par son texte.
+            (_, LectureDUnFichier::Contrat(lu)) => match lu {
+                Some(c) => contrat_depose(c, &nom, &mut seules, &mut pieces, &mut attestees)?,
+                None => {
+                    pieces.nature(&nom, NatureDUnePiece::Contrat);
+                    pieces.dire(&nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Contrat, None));
+                }
+            },
+            (_, LectureDUnFichier::Illisible(e)) => pieces.dire(&nom, &fichier_illisible(e)?),
+            (Sorte::Dsn, LectureDUnFichier::Autre) => {
                 pieces.dire(&nom, "Une DSN ne compte pas ici : déposez les bulletins de ses paies.");
             }
             // Une archive se dit par ce qu'elle contient : ses fichiers ont chacun leur ligne.
-            Sorte::Archive => pieces.nature(&nom, NatureDUnePiece::Archive),
+            (Sorte::Archive, LectureDUnFichier::Autre) => pieces.nature(&nom, NatureDUnePiece::Archive),
             // Un zip range dans trop de zips ne s'ouvre pas : sa ligne dit de deposer ses fichiers sortis.
-            Sorte::ArchiveTropProfonde => {
+            (Sorte::ArchiveTropProfonde, LectureDUnFichier::Autre) => {
                 pieces.a_faire_dire(&nom, ARCHIVE_TROP_PROFONDE);
                 pieces.nature(&nom, NatureDUnePiece::Archive);
             }
             // Une copie exacte d'une piece deja deposee : la piece dont elle est la copie.
-            Sorte::Doublon => {
+            (Sorte::Doublon, LectureDUnFichier::Autre) => {
                 if let Some(premier) = &f.doublon_de {
                     pieces.dire(&nom, &format!("C'est la même pièce que {} : elle ne compte qu'une fois.", premier.texte()));
                 }
                 pieces.nature(&nom, NatureDUnePiece::Copie);
             }
-            Sorte::PdfSansTexte if !f.pages.is_empty() => sur_image.push((f, nom.clone(), f.pages.len())),
-            Sorte::PdfSansTexte => {
+            (Sorte::PdfSansTexte, LectureDUnFichier::Autre) => {
                 pieces.dire(&nom, IMAGE_NON_LUE);
                 pieces.nature(&nom, NatureDUnePiece::Image);
             }
-            Sorte::Autre if est_une_image(&f.disque)? => sur_image.push((f, nom.clone(), 1)),
-            // Un contrat que PuppetPaie a fait : le lecteur des contrats le lit par son texte.
-            Sorte::Contrat => {
-                let lu = match import::releve::du_pdf(&f.disque) {
-                    Ok(r) => lecteur.lire_le_releve(&r)?,
-                    Err(r) => {
-                        pieces.dire(&nom, &fichier_illisible(r.en_echec())?);
-                        continue;
-                    }
-                };
-                match lu {
-                    Some(c) => contrat_depose(c, &nom, &mut seules, &mut pieces, &mut attestees)?,
-                    None => {
-                        pieces.nature(&nom, NatureDUnePiece::Contrat);
-                        pieces.dire(&nom, &ne_se_lit_pas_en_entier(NatureDUnePiece::Contrat, None));
-                    }
-                }
-            }
             // Dans une archive (une archive rangee dedans qui ne s'ouvre pas, une entree qui ne s'extrait pas), la ligne de
             // l'archive le dit, meme quand ses autres pieces se lisent.
-            Sorte::Illisible | Sorte::Autre => {
+            (Sorte::Illisible | Sorte::Autre | Sorte::PdfTexte | Sorte::Contrat, LectureDUnFichier::Autre) => {
                 let phrase = format!("Ce fichier ne se lit pas : il ne compte pas. {}", ACCEPTEES);
                 match f.archive {
                     Some(_) => pieces.a_faire_dire(&nom, &phrase),
@@ -2820,26 +2680,13 @@ fn lire_le_dossier(
         true => premier_jour_qui_compte(inst, charge, entieres.iter().map(|a| a.periode.debut()).max(), aujourdhui)?,
         false => None,
     };
-    for (f, nom, pages) in sur_image {
+    for (f, nom, lue, de_texte) in sur_image {
         // Une piece que la personne demande de compter quand meme se lit sur son image, quelle que soit sa date.
         let quand_meme = charge.compter_quand_meme.iter().flatten().any(|n| *n == nom);
         if f.sorte != Sorte::Autre && !quand_meme && pieces.fait_le(&nom, fait_le(&f.disque, aujourdhui)?, premier) {
             continue;
         }
-        let lues = lu_sur_image.into_iter().flatten().find(|p| p.fichier == nom);
-        match f.sorte {
-            Sorte::PdfTexte => {
-                let releve = match import::releve::du_pdf(&f.disque) {
-                    Ok(r) => r,
-                    Err(r) => {
-                        pieces.dire(&nom, &fichier_illisible(r.en_echec())?);
-                        continue;
-                    }
-                };
-                piece_en_image(inst, f, &nom, pages, Some(&releve.releve.pages), lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?;
-            }
-            _ => piece_en_image(inst, f, &nom, pages, None, lues, corrections, &table, &mut seules, &mut pieces, &mut attestees)?,
-        }
+        piece_en_image(inst, f, &nom, lue, de_texte, corrections, &mut seules, &mut pieces, &mut attestees)?;
     }
     Ok(DossierDesPieces { attestees, pieces, non_comparees })
 }

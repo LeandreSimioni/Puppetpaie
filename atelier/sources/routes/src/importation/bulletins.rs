@@ -51,7 +51,9 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use import::bulletin_lu::{self, BulletinLu, Compteurs, Table};
+use import::bulletin_lu::{self, BulletinLu, Compteurs};
+use crate::importation::lecture::{CeQueDitLaPage, ImageLue, LectureDUnFichier, LectureDuDossier, PdfLu, PdfOuvert};
+use socle::echec::Echec;
 use droit::contexte::Contexte;
 use droit::natures::NatureDeContrat;
 use droit::fiche::{
@@ -184,7 +186,12 @@ pub(crate) fn nom_copie(f: &import::tri::Fichier) -> R<Option<NomDeFichier>> {
         Sorte::Dsn => EXTENSION_DSN,
         // `importation::lire_aem` ne lit que les `*.txt`.
         Sorte::Aem => "txt",
-        Sorte::PdfTexte => "pdf",
+        // Une piece en image n'est reprise que lue sur ses mots ranges (`lire_les_pieces`, etape 3).
+        Sorte::PdfTexte | Sorte::PdfSansTexte => "pdf",
+        Sorte::Autre => match crate::importation::lecture::image_d_une_page(&f.disque)? {
+            Some(i) => i.extension(),
+            None => return Ok(None),
+        },
         _ => return Ok(None),
     };
     f.empreinte.as_ref().map(|e| NomDeFichier::lire(&format!("{}.{}", e.courte(), ext))).transpose()
@@ -291,6 +298,8 @@ struct PiecesLues {
     pieces: Vec<(usize, bool, import::dsn_aem::Employeur)>,
     pages: BTreeMap<usize, Vec<PageCr>>,
     illisibles: BTreeMap<usize, String>,
+    /// Les pieces qui se lisent sur leur image et dont les mots ne sont pas ranges : ce que l'import en dit.
+    sans_mots: BTreeMap<usize, String>,
     lus: Vec<Lu>,
     certificats: Vec<Attestee>,
     par_logiciel: BTreeMap<String, usize>,
@@ -352,8 +361,18 @@ fn entreprises_des_pieces(
     (reference, dsn)
 }
 
+/// LES PIECES DU DOSSIER, LUES PAR LA LECTURE DES PIECES (`importation::lecture`, la meme que la page des droits), puis
+/// prises pour l'import : ses DSN et ses AEM deposees en fichier, par ce que chacune dit de son employeur ; ses PDF a
+/// texte, page par page (les certificats et les AEM qu'ils portent, leurs autres pages comme des bulletins) ; ses scans et
+/// ses photos dont les mots sont ranges (`import::lu_sur_image`), page par page, chacune reprise seulement si elle se recoupe
+/// (`page_sur_image`).
 fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &HashMap<CheminRelatif, CheminRelatif>) -> R<PiecesLues> {
-    let mut tri = import::tri::trier(dossier, travail)?;
+    let catalogues = mur::catalogues(&ctx.racine);
+    let mots = |f: &import::tri::Fichier| match &f.empreinte {
+        Some(e) => import::lu_sur_image::ranges(&ctx.racine, &e.courte()),
+        None => Ok(None),
+    };
+    let LectureDuDossier { mut tri, fichiers: lus } = crate::importation::lecture::lire(dossier, travail, &mots, catalogues.as_deref().map_err(Clone::clone))?;
     for f in &mut tri.fichiers {
         if let Some(nom) = deposes.get(&f.chemin) {
             f.chemin = nom.clone();
@@ -373,135 +392,198 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
         })
         .collect::<R<_>>()?;
 
-    // 2. Les bulletins, page par page.
-    let table = Table::livree().map_err(|m| m.reformuler(|p| format!("La table de lecture des bulletins ne se lit pas : {}", p)).reclasser(Classe::Refuse))?;
+    // 2. Les PDF a texte et les pieces en image, page par page.
     let saisis: HashSet<Mois> = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).and_then(|s| s.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))).map_err(|m| m.reclasser(Classe::Refuse))?.into_iter().collect();
     let mut pages: BTreeMap<usize, Vec<PageCr>> = BTreeMap::new();
     let mut illisibles: BTreeMap<usize, String> = BTreeMap::new();
-    let mut lus: Vec<Lu> = Vec::new();
+    let mut sans_mots: BTreeMap<usize, String> = BTreeMap::new();
+    let mut lus_: Vec<Lu> = Vec::new();
     let mut certificats: Vec<Attestee> = Vec::new();
     let mut par_logiciel: BTreeMap<String, usize> = BTreeMap::new();
     // Du premier jour au dernier que les bulletins paient.
     let mut lue: Option<Periode> = None;
     let mut n_pages = 0usize;
-    for (i, f) in tri.fichiers.iter().enumerate() {
-        if f.sorte != Sorte::PdfTexte {
-            continue;
-        }
-        let lectures = match bulletin_lu::lire_avec(&f.disque, &table) {
-            Ok(l) => l,
-            Err(m) => {
-                illisibles.insert(i, m.phrase.replace(&*f.disque.to_string_lossy(), f.chemin.texte()));
-                continue;
-            }
-        };
-        // LES CERTIFICATS D'EMPLOI CONGES SPECTACLES du fichier : ils se lisent a part (`certificat_lu`), pas comme des
-        // bulletins ; l'AER Cinéma Spectacle par ses champs, les AEM par leurs rubriques. Un fichier dont une de ces
-        // lectures ne se fait pas n'est pas repris, et le dit.
-        let octets = socle::fichiers::octets(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
-        let lues = (import::certificat_lu::lire(&f.disque), import::aem_lu::lire_aer(&octets), import::aem_lu::lire(&f.disque));
-        let (certificats_du_fichier, aer, aem) = match lues {
-            (Ok(c), Ok(r), Ok(a)) => (c, r, a),
-            (Err(m), _, _) | (_, Err(m), _) | (_, _, Err(m)) => {
-                illisibles.insert(i, m.phrase.replace(&*f.disque.to_string_lossy(), f.chemin.texte()));
-                continue;
-            }
-        };
-        let cr = pages.entry(i).or_default();
-        let mut pages_certificats: HashSet<usize> = certificats_du_fichier.iter().map(|c| c.page).collect();
-        for pc in certificats_du_fichier {
-            match pc.resultat {
-                Ok(c) => {
-                    certificats.push(Attestee { fichier: i, c, aem: None });
-                }
-                Err((raison, _)) => {
-                    cr.push(PageCr { page: pc.page, sort: Sort::Incomplet, raison, infos: InfosPage::default() });
-                }
-            }
-        }
-        // L'AER CINEMA SPECTACLE (`aem_lu::lire_aer`) : un formulaire entier, chaque periode attestee comme une AEM.
-        if let Some(colonnes) = aer {
-            pages_certificats.extend(1..=f.pages.len());
-            for pa in colonnes {
-                match pa.lecture {
-                    import::aem_lu::Lecture::Lue(a) => {
-                        let c = a.commun();
-                        certificats.push(Attestee { fichier: i, c, aem: Some(a) });
+    for (i, (f, lu)) in tri.fichiers.iter().zip(lus).enumerate() {
+        // Ce qu'un lecteur refuse se dit sous le nom du fichier depose, pas sous son chemin de travail.
+        let illisible = |m: Echec| m.phrase.replace(&*f.disque.to_string_lossy(), f.chemin.texte());
+        let image = match lu {
+            LectureDUnFichier::Image(image) => image,
+            // UN PDF A TEXTE se reprend par son texte. Quand rien ne s'y reconnait, la lecture le lit aussi sur son image
+            // (`SansSonTexte`) : la page des droits en tire une AEM imprimee, que l'import ne reprend pas sur une image ;
+            // l'import ne le propose donc pas a la lecture, et dit ses pages comme son texte les dit.
+            LectureDUnFichier::Texte(PdfLu { lu, bulletins, sans_son_texte: _ }) => {
+                // Un fichier dont une de ces lectures ne se fait pas n'est pas repris, et le dit.
+                let (o, lectures) = match (lu, bulletins) {
+                    (_, Err(m)) | (Err(m), _) => {
+                        illisibles.insert(i, illisible(m));
+                        continue;
                     }
-                    import::aem_lu::Lecture::Refusee { sort, raison, .. } => {
-                        cr.push(PageCr { page: pa.page, sort, raison, infos: InfosPage::default() });
-                    }
-                    import::aem_lu::Lecture::Notice => {}
-                }
-            }
-        }
-        // LES AEM EN PDF du fichier (`aem_lu`), et la notice du formulaire.
-        for pa in aem {
-            if !pages_certificats.insert(pa.page) {
+                    (Ok(o), Ok(l)) => (o, l),
+                };
+                prendre_le_texte(i, f, o, lectures, &saisis, &mut pages, &mut certificats, &mut lus_, &mut par_logiciel, &mut lue, &mut n_pages);
                 continue;
             }
-            match pa.lecture {
-                import::aem_lu::Lecture::Lue(a) => {
-                    let c = a.commun();
-                    certificats.push(Attestee { fichier: i, c, aem: Some(a) });
-                }
-                import::aem_lu::Lecture::Refusee { sort, raison, .. } => {
-                    cr.push(PageCr { page: pa.page, sort, raison, infos: InfosPage::default() });
-                }
-                import::aem_lu::Lecture::Notice => {
-                    cr.push(PageCr { page: pa.page, sort: Sort::Annexe, raison: "la notice de l'AEM : rien à reprendre".into(), infos: InfosPage::default() });
-                }
+            LectureDUnFichier::Contrat(_) | LectureDUnFichier::Illisible(_) | LectureDUnFichier::Autre => continue,
+        };
+        // 3. UNE PIECE EN IMAGE (un PDF scanne, une photo) : lue sur ses mots ranges (`import::lu_sur_image`, le geste
+        // « Lire les pièces scannées »), sinon elle attend qu'on la lise.
+        match image.lues {
+            Some(_) => prendre_l_image(i, image, &saisis, &mut pages, &mut lus_, &mut par_logiciel, &mut lue, &mut n_pages),
+            None => {
+                let raison = match &f.raison {
+                    Some(r) => r.clone(),
+                    None => format!("fichier {}", f.sorte.nom()),
+                };
+                sans_mots.insert(i, raison);
             }
-        }
-        for l in lectures {
-            if pages_certificats.contains(&l.page) {
-                continue;
-            }
-            n_pages += 1;
-            let b = match l.resultat {
-                Ok(b) => b,
-                Err(r) => {
-                    cr.push(PageCr { page: l.page, sort: r.code(), raison: r.raison(), infos: InfosPage::default() });
-                    continue;
-                }
-            };
-            let logiciel = match &b.logiciel {
-                Some(l) => l.as_str().to_string(),
-                None => "autre".to_string(),
-            };
-            *par_logiciel.entry(logiciel).or_default() += 1;
-            lue = Some(match lue {
-                Some(p) => p.avec(&b.periode),
-                None => b.periode,
-            });
-            let mois = b.periode.fin().mois_civil();
-            let infos = InfosPage {
-                logiciel: b.logiciel.clone(),
-                numero: b.numero.clone(),
-                periode: Some(b.periode),
-                mois: Some(mois),
-                ..InfosPage::default()
-            };
-            let refus = |sort: Sort, raison: String, infos: InfosPage| PageCr { page: l.page, sort, raison, infos };
-            let mois_saisi = saisis.contains(&mois);
-            // LE BULLETIN FAIT FOI : une page qui se contredit (un centime sur le net) est reprise telle qu'imprimee.
-            let incoherences: Vec<String> = b.avertissements.iter().filter(|a| matches!(a, bulletin_lu::Avertissement::Incoherence(_))).map(bulletin_lu::Avertissement::texte).collect();
-            let (nir, cle_nir) = match nir_lu(&b) {
-                Ok(Some(n)) => n,
-                Ok(None) => {
-                    cr.push(refus(Sort::Incomplet, "le NIR ne se lit pas : la paie ne se rattache à aucune fiche".into(), infos));
-                    continue;
-                }
-                Err(m) => {
-                    cr.push(refus(Sort::Incoherent, m.phrase, infos));
-                    continue;
-                }
-            };
-            // Les compteurs se font plus bas, quand tous les bulletins du salarie sont lus (`compter`).
-            lus.push(Lu { fichier: i, page: l.page, b, nir, cle_nir, mois, mois_saisi, compteurs: Ok(Compteurs::default()), incoherences });
         }
     }
-    Ok(PiecesLues { tri, pieces, pages, illisibles, lus, certificats, par_logiciel, lue, n_pages })
+    Ok(PiecesLues { tri, pieces, pages, illisibles, sans_mots, lus: lus_, certificats, par_logiciel, lue, n_pages })
+}
+
+/// LE PDF A TEXTE `i`, PAGE PAR PAGE (`o`, `lectures`) : ses certificats Congés Spectacles, l'AER Cinéma Spectacle qu'il
+/// est (un formulaire entier, chaque periode attestee comme une AEM), ses AEM et la notice du formulaire, puis ses autres
+/// pages comme des bulletins (`prendre_la_page`).
+#[allow(clippy::too_many_arguments)]
+fn prendre_le_texte(
+    i: usize,
+    f: &import::tri::Fichier,
+    o: PdfOuvert,
+    lectures: Vec<bulletin_lu::Lecture>,
+    saisis: &HashSet<Mois>,
+    pages: &mut BTreeMap<usize, Vec<PageCr>>,
+    certificats: &mut Vec<Attestee>,
+    lus: &mut Vec<Lu>,
+    par_logiciel: &mut BTreeMap<String, usize>,
+    lue: &mut Option<Periode>,
+    n_pages: &mut usize,
+) {
+    let cr = pages.entry(i).or_default();
+    let PdfOuvert { certificats: certificats_du_fichier, aem, aer } = o;
+    let mut pages_certificats: HashSet<usize> = certificats_du_fichier.iter().map(|c| c.page).collect();
+    for pc in certificats_du_fichier {
+        match pc.resultat {
+            Ok(c) => certificats.push(Attestee { fichier: i, c, aem: None }),
+            Err((raison, _)) => cr.push(PageCr { page: pc.page, sort: Sort::Incomplet, raison, infos: InfosPage::default() }),
+        }
+    }
+    if aer {
+        pages_certificats.extend(1..=f.pages.len());
+    }
+    // L'AER (`aem` : chaque periode de son cadre 4) ou les AEM en PDF du fichier (`aem_lu`), et la notice du formulaire.
+    for pa in aem {
+        if !aer && !pages_certificats.insert(pa.page) {
+            continue;
+        }
+        match pa.lecture {
+            import::aem_lu::Lecture::Lue(a) => {
+                let c = a.commun();
+                certificats.push(Attestee { fichier: i, c, aem: Some(a) });
+            }
+            import::aem_lu::Lecture::Refusee { sort, raison, .. } => cr.push(PageCr { page: pa.page, sort, raison, infos: InfosPage::default() }),
+            import::aem_lu::Lecture::Notice if aer => {}
+            import::aem_lu::Lecture::Notice => cr.push(PageCr { page: pa.page, sort: Sort::Annexe, raison: "la notice de l'AEM : rien à reprendre".into(), infos: InfosPage::default() }),
+        }
+    }
+    for l in lectures {
+        *n_pages += 1;
+        match l.resultat {
+            Ok(b) => prendre_la_page(i, l.page, b, saisis, cr, lus, par_logiciel, lue),
+            Err(r) => cr.push(PageCr { page: l.page, sort: r.code(), raison: r.raison(), infos: InfosPage::default() }),
+        }
+    }
+}
+
+/// LA PIECE EN IMAGE `i`, PAGE PAR PAGE, sur ses mots ranges : chaque page reprise seulement si elle se recoupe
+/// (`page_sur_image`), sinon son refus va au compte rendu du fichier.
+#[allow(clippy::too_many_arguments)]
+fn prendre_l_image(
+    i: usize,
+    image: ImageLue,
+    saisis: &HashSet<Mois>,
+    pages: &mut BTreeMap<usize, Vec<PageCr>>,
+    lus: &mut Vec<Lu>,
+    par_logiciel: &mut BTreeMap<String, usize>,
+    lue: &mut Option<Periode>,
+    n_pages: &mut usize,
+) {
+    let cr = pages.entry(i).or_default();
+    for (k, p) in image.lues.into_iter().flatten().enumerate() {
+        let page = k + 1;
+        *n_pages += 1;
+        match page_sur_image(p.dit) {
+            Ok(b) => prendre_la_page(i, page, b, saisis, cr, lus, par_logiciel, lue),
+            Err((sort, raison)) => cr.push(PageCr { page, sort, raison, infos: InfosPage::default() }),
+        }
+    }
+}
+
+/// UNE PAGE LUE SUR SON IMAGE (`dit`, `importation::lecture`), reprise seulement si elle se recoupe (regle 1 : rien ne se
+/// devine). Ce que la page des droits montre « à vérifier », l'import ne l'ecrit pas : la page se refuse, avec sa raison,
+/// quand c'est une AEM (elle se reprend par son fichier ou son PDF), qu'elle ne se lit pas comme un bulletin, que la
+/// personne ou l'employeur ne se verifient pas, que sa periode ou son brut ne sont pas surs, ou qu'elle se contredit (sur
+/// un texte, le bulletin fait foi ; sur une image, c'est une lettre mal reconnue). Son numero d'objet ne se prend pas :
+/// rien sur la page ne le verifie (comme la page des droits).
+fn page_sur_image(dit: CeQueDitLaPage) -> Result<BulletinLu, (Sort, String)> {
+    let refus = |sort: Sort, raison: &str| Err((sort, format!("lue sur l'image : {}", raison)));
+    let (mut b, v) = match dit {
+        CeQueDitLaPage::Aem(..) => return refus(Sort::NonReconnu, "une AEM scannée ne se reprend pas ; déposez son fichier ou son PDF"),
+        CeQueDitLaPage::SansPlace => return refus(Sort::NonReconnu, "son texte ne se place pas sur son image"),
+        CeQueDitLaPage::Refusee(r) => return refus(r.code(), &r.raison()),
+        CeQueDitLaPage::Bulletin(_, Err(raison)) => return refus(Sort::Incomplet, &raison),
+        CeQueDitLaPage::Bulletin(b, Ok((_, v))) => (*b, v),
+    };
+    if v.periode.sure().is_none() {
+        return refus(Sort::Incomplet, "la période ne se recoupe pas");
+    }
+    if v.brut.sure().is_none() {
+        return refus(Sort::Incomplet, "le brut ne se recoupe pas");
+    }
+    if let Some(a) = b.avertissements.iter().find(|a| matches!(a, bulletin_lu::Avertissement::Incoherence(_))) {
+        return refus(Sort::Incoherent, &a.texte());
+    }
+    b.numero_objet = None;
+    Ok(b)
+}
+
+/// LA PAGE `page` DU FICHIER `i`, LUE COMME UN BULLETIN (`b`), prise pour la suite : comptee a son logiciel et a la
+/// periode lue, et gardee (`lus`) quand son NIR se lit ; sinon, son refus va au compte rendu du fichier (`cr`).
+#[allow(clippy::too_many_arguments)]
+fn prendre_la_page(i: usize, page: usize, b: BulletinLu, saisis: &HashSet<Mois>, cr: &mut Vec<PageCr>, lus: &mut Vec<Lu>, par_logiciel: &mut BTreeMap<String, usize>, lue: &mut Option<Periode>) {
+    let logiciel = match &b.logiciel {
+        Some(l) => l.as_str().to_string(),
+        None => "autre".to_string(),
+    };
+    *par_logiciel.entry(logiciel).or_default() += 1;
+    *lue = Some(match *lue {
+        Some(p) => p.avec(&b.periode),
+        None => b.periode,
+    });
+    let mois = b.periode.fin().mois_civil();
+    let infos = InfosPage {
+        logiciel: b.logiciel.clone(),
+        numero: b.numero.clone(),
+        periode: Some(b.periode),
+        mois: Some(mois),
+        ..InfosPage::default()
+    };
+    let refus = |sort: Sort, raison: String, infos: InfosPage| PageCr { page, sort, raison, infos };
+    let mois_saisi = saisis.contains(&mois);
+    // LE BULLETIN FAIT FOI : une page qui se contredit (un centime sur le net) est reprise telle qu'imprimee.
+    let incoherences: Vec<String> = b.avertissements.iter().filter(|a| matches!(a, bulletin_lu::Avertissement::Incoherence(_))).map(bulletin_lu::Avertissement::texte).collect();
+    let (nir, cle_nir) = match nir_lu(&b) {
+        Ok(Some(n)) => n,
+        Ok(None) => {
+            cr.push(refus(Sort::Incomplet, "le NIR ne se lit pas : la paie ne se rattache à aucune fiche".into(), infos));
+            return;
+        }
+        Err(m) => {
+            cr.push(refus(Sort::Incoherent, m.phrase, infos));
+            return;
+        }
+    };
+    // Les compteurs se font plus bas, quand tous les bulletins du salarie sont lus (`compter`).
+    lus.push(Lu { fichier: i, page, b, nir, cle_nir, mois, mois_saisi, compteurs: Ok(Compteurs::default()), incoherences });
 }
 
 fn trier_et_lire(
@@ -523,7 +605,7 @@ fn trier_et_lire(
         None => entreprises,
     };
     let siren = reference.clone().or_else(|| choisie.map(|c| c.siren().clone()));
-    let PiecesLues { tri, pieces, mut pages, illisibles, lus, certificats, par_logiciel, lue, n_pages } = p;
+    let PiecesLues { tri, pieces, mut pages, illisibles, sans_mots, lus, certificats, par_logiciel, lue, n_pages } = p;
     let siren_fiche = ctx.entreprise.siren.portee().map(|s| s.trim().to_string());
     let mut gardes_cert: Vec<Attestee> = Vec::new();
     for c in certificats {
@@ -1588,18 +1670,23 @@ fn trier_et_lire(
             None => format!("fichier {}", f.sorte.nom()),
         };
         let mut ps: Vec<PageVu> = Vec::new();
-        let (sort, raison): (Sort, String) = match f.sorte {
+        let sans_texte = sans_mots.get(&i).map(|r| (Sort::SansTexte, r.clone()));
+        let (sort, raison): (Sort, String) = match (sans_texte, f.sorte) {
+            (Some(s), _) => s,
             // Chaque DSN et chaque AEM du dossier a son sort (`sorts_export`).
-            Sorte::Dsn | Sorte::Aem => match sorts_export.get(&i) {
+            (None, Sorte::Dsn | Sorte::Aem) => match sorts_export.get(&i) {
                 Some(s) => s.clone(),
                 None => (Sort::NonReconnu, format!("{} que l'import n'a pas lue", f.sorte.nom())),
             },
-            Sorte::PdfSansTexte => (Sort::SansTexte, tri_raison),
-            Sorte::Contrat => (Sort::Contrat, tri_raison),
-            Sorte::Archive => (Sort::Archive, tri_raison),
-            Sorte::Doublon => (Sort::Doublon, tri_raison),
-            Sorte::ArchiveTropProfonde | Sorte::Illisible | Sorte::Autre => (Sort::NonReconnu, tri_raison),
-            Sorte::PdfTexte => match illisibles.get(&i) {
+            // Une piece en image dont aucun mot n'est range (le geste « Lire les pièces scannées » ne l'a pas lue) reste sans
+            // texte : elle attend qu'on la lise.
+            (None, Sorte::PdfSansTexte) if !pages.contains_key(&i) => (Sort::SansTexte, tri_raison),
+            (None, Sorte::Contrat) => (Sort::Contrat, tri_raison),
+            (None, Sorte::Archive) => (Sort::Archive, tri_raison),
+            (None, Sorte::Doublon) => (Sort::Doublon, tri_raison),
+            (None, Sorte::Autre) if !pages.contains_key(&i) => (Sort::NonReconnu, tri_raison),
+            (None, Sorte::ArchiveTropProfonde | Sorte::Illisible) => (Sort::NonReconnu, tri_raison),
+            (None, Sorte::PdfTexte | Sorte::PdfSansTexte | Sorte::Autre) => match illisibles.get(&i) {
                 Some(m) => (Sort::NonReconnu, m.clone()),
                 None => {
                     let mut lues: Vec<PageCr> = pages.remove(&i).into_iter().flatten().collect();
@@ -1631,8 +1718,8 @@ fn trier_et_lire(
         let repris = match f.sorte {
             Sorte::Dsn => matches!(sort, Sort::Repris | Sort::DejaRepris | Sort::DejaSaisi),
             Sorte::Aem => matches!(sort, Sort::Repris | Sort::DejaRepris),
-            Sorte::PdfTexte => ps.iter().any(|p| matches!(p.sort, Sort::Repris | Sort::LibelleInconnu | Sort::DejaRepris)),
-            Sorte::PdfSansTexte | Sorte::Contrat | Sorte::Archive | Sorte::ArchiveTropProfonde | Sorte::Doublon | Sorte::Illisible | Sorte::Autre => false,
+            Sorte::PdfTexte | Sorte::PdfSansTexte | Sorte::Autre => ps.iter().any(|p| matches!(p.sort, Sort::Repris | Sort::LibelleInconnu | Sort::DejaRepris)),
+            Sorte::Contrat | Sorte::Archive | Sorte::ArchiveTropProfonde | Sorte::Doublon | Sorte::Illisible => false,
         };
         let copie = nom_copie(f)?.filter(|_| repris);
         if let Some(c) = &copie {

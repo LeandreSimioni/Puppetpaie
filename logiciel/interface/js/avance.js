@@ -1674,6 +1674,31 @@ function partiEnFond(r) {
   return true;
 }
 
+/** LES PIÈCES À LIRE AVANT QU'UN GESTE PARTE (`lire`, routes/src/import.rs, `LectureDesImages`) : le lecteur que la
+ *  route nomme se charge (la fenêtre le sert), puis chaque pièce, prise à son adresse, se lit sur cet ordinateur ; la
+ *  phrase de la route dit où en est la lecture. Rend les mots reconnus de chaque pièce, sous son nom, tels que la route
+ *  les lit ; une pièce ou un lecteur qui ne se charge pas arrête tout, et sa phrase se dit. */
+async function lireLesPieces(lire) {
+  if (!window.Reconnaissance) {
+    await new Promise((ok, ko) => {
+      const s = document.createElement("script");
+      s.src = lire.lecteur;
+      s.onload = ok;
+      s.onerror = () => ko(new Error(lire.injoignable));
+      document.head.append(s);
+    });
+  }
+  const lues = [];
+  for (const [i, p] of lire.pieces.entries()) {
+    dire(lire.en_cours.replace("{}", i + 1).replace("{}", lire.pieces.length));
+    const reponse = await fetch(p.adresse);
+    if (!reponse.ok) throw new Error(await reponse.text());
+    const lu = await window.Reconnaissance.reconnaitre({ octets: await reponse.arrayBuffer() });
+    lues.push({ fichier: p.fichier, pages: lu.pages });
+  }
+  return lues;
+}
+
 /** `bouton` : celui du geste, éteint le temps de la réponse quand le geste part sans boîte. `apres` reçoit la réponse.
  *  Un geste dont la route engage (sa fiche : `acte`) est un envoi pour la boîte du mot de passe (`envoi`) ; le bouton de
  *  sa boîte a la forme que lui donne la route (`classeDuGeste`), en bouton principal. */
@@ -1702,7 +1727,11 @@ async function faireLeGeste(g, entete, apres, bouton) {
     // Un acte en cours se voit : le bouton dit son geste suivi de « … » le temps de la réponse.
     const rallumer = occupe(boite ? document.getElementById("geste-ok") : bouton, `${boite ? libelleOk : g.libelle.replace(/…$/, "")}…`);
     let r;
-    try { r = await api(g.route, motdepasse ? { ...charge, motdepasse } : charge); } catch (e) {
+    try {
+      // Des pièces à lire d'abord (`g.lire`) : leurs mots reconnus partent dans la charge.
+      if (g.lire) charge = { ...charge, lu_sur_image: await lireLesPieces(g.lire) };
+      r = await api(g.route, motdepasse ? { ...charge, motdepasse } : charge);
+    } catch (e) {
       rallumer();
       // Un refus que l'écran sait reprendre (`entete.refus` rend vrai) ne se dit pas deux fois.
       if (!(entete.refus && entete.refus(e, g))) dire(e, "erreur");

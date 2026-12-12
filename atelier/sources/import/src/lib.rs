@@ -17,6 +17,7 @@ pub mod derniere_piece;
 pub mod dsn_aem;
 pub mod ecarts;
 pub mod guide;
+pub mod lu_sur_image;
 pub mod mois;
 pub mod proposee;
 pub mod releve;

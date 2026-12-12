@@ -1332,6 +1332,8 @@ impl Fenetre {
             "/fictive/page" => self.piece_fictive(&r),
             "/apercu/bulletin" => self.apercu_bulletin(&r),
             routes::convention::CHEMIN => self.convention(&r),
+            routes::import::PIECE_DE_L_IMPORT => self.piece_de_l_import(&r),
+            c if c.starts_with(routes::import::DOSSIER_DU_LECTEUR) => self.lecteur(&r, c.trim_start_matches(routes::import::DOSSIER_DU_LECTEUR)),
             c if c.starts_with("/identite/") => self.identite(&r, c.trim_start_matches("/identite/")),
             c => match fichier_de_la_page(c) {
                 // UNE FEUILLE OU UN SCRIPT NOMME PAR SON EMPREINTE (`?v=`, `empreinte`) se garde : la page
@@ -1470,6 +1472,39 @@ impl Fenetre {
         match lire() {
             Ok((media, octets)) => Reponse::nouvelle(200, &media, octets),
             Err(e) => Reponse::nouvelle(404, "text/plain; charset=utf-8", e.phrase),
+        }
+    }
+
+    /// UNE PIECE DU DOSSIER D'IMPORT DE LA COMPAGNIE OUVERTE, telle quelle (`routes::import::piece_de_l_import`, son chemin
+    /// en parametre `f`) : la page en reconnait les mots, au geste « Lire les pièces scannées ».
+    fn piece_de_l_import(&self, r: &Requete) -> Reponse {
+        if !self.autorise(r) {
+            return Reponse::nouvelle(403, "text/plain", Vec::new());
+        }
+        let Phase::Ouverte { racine, .. } = self.phase() else { return Reponse::nouvelle(404, "text/plain", Vec::new()) };
+        let Some(chemin) = r.param("f") else { return Reponse::nouvelle(404, "text/plain", Vec::new()) };
+        match routes::import::piece_de_l_import(&racine, chemin) {
+            Ok(Some((octets, mime))) => Reponse::nouvelle(200, mime, octets),
+            Ok(None) => Reponse::nouvelle(404, "text/plain", Vec::new()),
+            Err(e) => Reponse::nouvelle(404, "text/plain; charset=utf-8", e.phrase),
+        }
+    }
+
+    /// UN FICHIER DU LECTEUR DES PIECES EN IMAGE (`routes::import::lecteur`), garde sur le poste ou pris au depot. Le
+    /// moteur de la reconnaissance est du WebAssembly, que son worker compile : ces fichiers, et eux seuls, le permettent
+    /// (`'wasm-unsafe-eval'`, comme la page des droits de puppetpaie.fr : `atelier/site/droits/LISEZ-MOI.md`).
+    fn lecteur(&self, r: &Requete, nom: &str) -> Reponse {
+        if !self.autorise(r) {
+            return Reponse::nouvelle(403, "text/plain", Vec::new());
+        }
+        let Phase::Ouverte { racine, .. } = self.phase() else { return Reponse::nouvelle(404, "text/plain", Vec::new()) };
+        let installation = compagnie::installation::IdDeCompagnie::installation_de(&racine);
+        match routes::import::lecteur::fichier(&installation, nom) {
+            Ok(Some((f, octets))) => Reponse::nouvelle(200, f.mime, octets)
+                .avec("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'")
+                .avec("Cache-Control", "max-age=31536000, immutable"),
+            Ok(None) => Reponse::nouvelle(404, "text/plain", Vec::new()),
+            Err(e) => Reponse::nouvelle(502, "text/plain; charset=utf-8", e.phrase),
         }
     }
 
