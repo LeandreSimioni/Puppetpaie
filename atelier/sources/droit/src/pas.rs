@@ -398,7 +398,10 @@ pub struct Versement {
 impl Versement {
     /// L'impot que la paie retient au salarie : le prelevement, ou la retenue d'un salarie domicilie hors de France.
     pub fn impot_retenu(&self) -> Montant {
-        self.prelevement + self.retenue_non_resident.unwrap_or(Montant::ZERO)
+        match self.retenue_non_resident {
+            Some(r) => self.prelevement + r,
+            None => self.prelevement,
+        }
     }
 }
 
@@ -546,7 +549,11 @@ pub fn retenue_du_mois(bar: &Pile, base: BaseDeLaRetenue) -> R<Montant> {
         };
         let mut bas = Montant::ZERO;
         for t in &tarif.tranches {
-            let haut = t.jusqu_a.map_or(salaires, |h| h.min(salaires));
+            // La derniere tranche n'a pas de limite : elle va jusqu'au salaire.
+            let haut = match t.jusqu_a {
+                Some(h) => h.min(salaires),
+                None => salaires,
+            };
             if haut > bas {
                 retenue += (haut - bas) * t.taux.en_coefficient();
             }
