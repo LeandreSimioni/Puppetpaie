@@ -608,6 +608,10 @@ un libellé, chacun sa forme.
 | nationalité déclarée | `CodeNationalite` | `droit/src/fiche.rs` |
 | code NAF, code postal | `CodeNaf`, `CodePostal` | `droit/src/fiche.rs` |
 | pays | `CodePays` | `socle/src/pays.rs` |
+| pays de résidence hors du système postal français (S21.G00.30.011, table PAY : ni la France, ni ses DROM-COM, ni Monaco) | `PaysHorsDuSystemePostal` | `socle/src/pays.rs` |
+| adresse d'un salarié hors du système postal français (son pays, son code de distribution à l'étranger S21.G00.30.012, et s'il garde son domicile fiscal en France, une case à cocher ; la voie et la localité restent `adresse` et `commune`) | `ResidenceALEtranger`, `CodeDeDistributionALEtranger` | `droit/src/fiche.rs` |
+| où habite un salarié : en France par son code postal, ou à l'étranger (`ChampsSalarie::residence`, jamais les deux : CCH-12 de S21.G00.30.009) | `Residence` | `droit/src/fiche.rs` |
+| domicile fiscal d'un salarié, en France ou hors de France (CGI, art. 4 B ; `ChampsSalarie::domicile_fiscal`) | `DomicileFiscal` | `droit/src/fiche.rs` |
 | lieu de mission ; le pays d'une journée à l'étranger | `LieuDeMission` | `droit/src/missions.rs` |
 | territoire hors métropole d'une ligne de frais | `TerritoireHorsMetropole` | `engagement/src/ligne.rs` |
 | palier de l'affectation sur un même lieu de travail | `PalierDAffectation` | `engagement/src/ligne.rs` |

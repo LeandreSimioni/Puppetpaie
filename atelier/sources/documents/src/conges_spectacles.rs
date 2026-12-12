@@ -577,17 +577,29 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     let sig = ent.signataire.exigee("signataire")?;
 
     let adresse_defaut = texte_requis(&s.adresse, "adresse")?;
-    let commune_defaut = texte_requis(&s.commune, "commune")?;
     // La forme lisible quand la fiche la porte, la forme declaree sinon.
     let lisible = |c: &Option<String>, declaree: String| match c {
         Some(l) => l.clone(),
         None => declaree,
     };
+    // En France, le code postal, la commune et « France » ; a l'etranger, le code de distribution, la localite si la
+    // fiche la dit, et le pays.
+    let (commune, pays) = match s.residence()? {
+        droit::fiche::Residence::EnFrance { code_postal } => {
+            let commune_defaut = texte_requis(&s.commune, "commune")?;
+            (format!("{} {}", code_postal, lisible(&s.commune_affichage, commune_defaut)), "France".to_string())
+        }
+        droit::fiche::Residence::ALEtranger(r) => {
+            let localite = s.commune_affichage.clone().or(s.commune.clone());
+            let ligne = [r.code_distribution.as_ref().map(ToString::to_string), localite].into_iter().flatten().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ");
+            (ligne, r.pays.nom()?)
+        }
+    };
     let mut out: Vec<(&'static str, String)> = Vec::new();
     out.push(("dest_nom", format!("{} {}", texte_requis(&s.prenom, "prenom")?, texte_requis(&s.nom, "nom")?)));
     out.push(("dest_adresse", lisible(&s.adresse_affichage, adresse_defaut)));
-    out.push(("dest_commune", format!("{} {}", texte_requis(&s.code_postal, "code_postal")?, lisible(&s.commune_affichage, commune_defaut))));
-    out.push(("dest_pays", "France".to_string()));
+    out.push(("dest_commune", commune));
+    out.push(("dest_pays", pays));
     out.push(("siret", siret_espace(&texte_requis(&ent.siret, "siret")?)));
     out.push(("compte", texte_requis(&ent.congesspectacles_adherent, "congesspectacles_adherent")?));
     out.push(("num_ce", c.numero.to_string()));

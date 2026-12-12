@@ -232,7 +232,11 @@ pub fn fichier_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         l.ot(C::Lieu, f.lieu_naissance_affichage.remplie().or(f.lieu_naissance.remplie()));
         l.ot(C::Adresse, f.adresse_affichage.remplie().or(f.adresse.remplie()));
         l.ot(C::Cp, f.code_postal.remplie());
-        l.ot(C::Commune, f.commune_affichage.remplie().or(f.commune.remplie()));
+        // A l'etranger, la localite est suivie du pays.
+        let commune = f.commune_affichage.remplie().or(f.commune.remplie()).map(str::to_string);
+        let pays = f.residence_a_l_etranger.as_ref().map(|r| r.pays.nom()).transpose()?;
+        let ville = [commune, pays].into_iter().flatten().collect::<Vec<_>>().join(", ");
+        l.ot(C::Commune, Some(ville).filter(|v| !v.is_empty()));
         l.ot(C::Email, f.email.remplie());
         l.ot(C::Emploi, f.emploi_affichage.remplie().or(f.emploi.remplie()));
         l.ot(C::Statut, f.statut.dite().map(|s| s.to_string()));
