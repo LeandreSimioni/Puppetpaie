@@ -196,8 +196,9 @@ function caseDeLaCarte(div, d, choix) {
 
 /* ------------------------------------------------ ce que la convention fixe au métier */
 
-/** Ce que la route `convention-du-metier` a rendu, par mois, par carte, par métier et par salarié, sous le code de chaque
- *  rubrique : elle ne s'appelle qu'une fois pour eux, jamais à chaque frappe. `null` : sa réponse est attendue. Il
+/** Ce que la route `convention-du-metier` a rendu, par mois, par carte, par métier, par salarié et par rubrique : elle
+ *  ne s'appelle que quand on ouvre la bulle d'une ligne, une fois pour eux, jamais à chaque frappe. `null` : sa réponse
+ *  est attendue. Il
  *  s'oublie quand un mois se lit, au retour sur Engagements, et quand un engagement se valide ou se modifie (`oublierLesBulles`) :
  *  le palier des cartes de son salarié a pu changer. Une touche sur une carte ne la redemande pas. */
 const CONVENTION_DU_METIER = new Map();
@@ -228,13 +229,14 @@ function joursOuverts(div) {
   return div._parJour || (div._parJour = new Set());
 }
 
-/** L'AIDE DE CHAQUE LIGNE DE LA CARTE, sous le code de sa rubrique (`rubriques` de la route : sa tête et ce qui manque,
- *  quand la route les dit, ce que la convention fixe à tout le personnel, ses annexes), chacune avec le nom du « i »
- *  (`etiquette`), tels que la route les rend. Avant sa réponse, rien : elle redessine la carte quand elle arrive avec
- *  quelque chose à dire (pas sous les doigts). */
+/** L'AIDE DES LIGNES DE LA CARTE DONT LA BULLE EST OUVERTE, sous le code de leur rubrique (`rubriques` de la route : sa
+ *  tête et ce qui manque, quand la route les dit, ce que la convention fixe à tout le personnel, ses annexes), chacune
+ *  avec le nom du « i » (`etiquette`), tels que la route les rend. La route ne se lit que pour la rubrique d'une bulle
+ *  ouverte ; avant sa réponse, rien : elle redessine la carte quand elle arrive avec quelque chose à dire. */
 function bullesDeLaCarte(div) {
   const metier = metierDeLaCarte(div);
-  if (!metier) return {};
+  const d = caseDesLignes(div);
+  if (!metier || !d) return {};
   const mois = MOIS_AFFICHE;
   const salarie = salarieDuBloc(div);
   // Le spectacle de la carte : une émission de télévision change la convention du contrat.
@@ -243,17 +245,27 @@ function bullesDeLaCarte(div) {
   const niveau = div._carte.niveau || undefined;
   // La carte elle-même : ses représentations écrites comptent avec celles des cartes validées du salarié.
   const carte = carteVisee(div);
-  const cle = `${mois} ${metier} ${niveau || ""} ${salarie || ""} ${spectacle || ""} ${JSON.stringify(carte)}`;
-  if (CONVENTION_DU_METIER.has(cle)) return CONVENTION_DU_METIER.get(cle) || {};
-  CONVENTION_DU_METIER.set(cle, null);
-  api("convention-du-metier", { mois, carte, metier, niveau, salarie, spectacle }).then((r) => {
-    CONVENTION_DU_METIER.set(cle, Object.fromEntries(r.rubriques.map((x) => [x.rubrique, { ...x, etiquette: r.etiquette }])));
-    if (r.rubriques.length && div.isConnected && !div.contains(document.activeElement) && !CALENDRIER_OUVERT) dessinerCarte(div);
-  }, (e) => {
-    CONVENTION_DU_METIER.set(cle, {});
-    dire(e, "erreur");
+  const lignes = div._carte[d.cle] || [];
+  const rubriques = [...new Set([...bullesOuvertes(div)].map((i) => lignes[i] && lignes[i].rubrique).filter(Boolean))];
+  const bulles = {};
+  rubriques.forEach((rubrique) => {
+    const cle = `${mois} ${metier} ${niveau || ""} ${salarie || ""} ${spectacle || ""} ${JSON.stringify(carte)} ${rubrique}`;
+    if (CONVENTION_DU_METIER.has(cle)) { Object.assign(bulles, CONVENTION_DU_METIER.get(cle) || {}); return; }
+    CONVENTION_DU_METIER.set(cle, null);
+    api("convention-du-metier", { mois, carte, metier, niveau, salarie, spectacle, rubrique }).then((r) => {
+      CONVENTION_DU_METIER.set(cle, Object.fromEntries(r.rubriques.map((x) => [x.rubrique, { ...x, etiquette: r.etiquette }])));
+      if (!r.rubriques.length || !div.isConnected || CALENDRIER_OUVERT) return;
+      // Le « i » qu'on vient de cliquer garde la main ; une autre case sous les doigts, la carte ne se redessine pas.
+      const i = document.activeElement && document.activeElement.closest(".bulle-i[data-bulle]");
+      if (div.contains(document.activeElement) && !i) return;
+      dessinerCarte(div);
+      if (i) { const b = div.querySelector(`.bulle-i[data-bulle="${i.dataset.bulle}"]`); if (b) b.focus(); }
+    }, (e) => {
+      CONVENTION_DU_METIER.set(cle, {});
+      dire(e, "erreur");
+    });
   });
-  return {};
+  return bulles;
 }
 
 /** Ce que les cases d'une ligne de frais offrent, le moteur le dit (`cases` de sa paie, ligne par ligne) ; sans aperçu,
@@ -320,6 +332,8 @@ function dessinerLaCarte(div) {
     <div class="etats"></div>`;
   brancherLesCases(div, { passes: (mois, salarie) => api("contrats-passes", { mois, salarie }) });
   brancherLesBulles(div, bullesOuvertes(div));
+  // Une bulle qu'on ouvre lit ce que la convention fixe à sa rubrique.
+  div.querySelectorAll(".bulle-i[data-bulle]").forEach((b) => b.addEventListener("click", () => bullesDeLaCarte(div)));
   brancherLesJoursDesLignes(div, joursOuverts(div));
   div.querySelectorAll(".case[data-cle] > select[data-case]").forEach((x) => {
     const cle = x.parentElement.dataset.cle;

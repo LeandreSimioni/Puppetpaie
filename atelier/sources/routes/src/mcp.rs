@@ -214,7 +214,7 @@ fn outils() -> Vec<Outil> {
         },
         Outil {
             name: "cliquer",
-            description: "Cliquer sur le bouton, le lien ou « Avancé » du repère [n], comme la personne. Rend l'écran qui en résulte.",
+            description: "Cliquer sur le bouton, le lien, « Avancé » ou la liste du repère [n], comme la personne : une liste cliquée s'ouvre et montre ses choix. Rend l'écran qui en résulte.",
             schema: Schema::de(&[REPERE]),
             annotations: Annotations { lit: false, ecrit: true, sort: true },
         },

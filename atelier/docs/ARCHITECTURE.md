@@ -243,10 +243,13 @@ La règle est dans `AGENTS.md` (« On ne calcule que ce qu'on montre »). Sa for
   un type fermé qui la nomme avec ce dont elle dépend (une salariée : les métiers au féminin ; une carte : les rubriques
   qu'elle cite en tête). Une case qui la porte rend son nom à la place de ses choix ; la route `liste` la rend, filtrée
   par ce qu'on tape, quand on l'ouvre. Une liste courte (oui-non, une nature, un préavis) se rend avec sa case. La
-  forme d'une rubrique (ses cases, ses choix) se lit par la route `rubrique` pour les seules rubriques que portent les
-  lignes affichées ; son aide, quand on ouvre sa bulle. Un écran qu'on n'a pas ouvert (l'historique, les noms des cases
-  des fiches) se lit à son ouverture. Ce qui la tient : le poids de la réponse de chaque route d'écran, sur les
-  fictives, et la plus longue liste qu'elle porte, qu'un test de structure borne.
+  forme d'une rubrique (ses cases, ses choix) se lit par la route `formes-des-rubriques` pour les seules rubriques que
+  portent les lignes affichées ; d'où elle vient (`d-ou-vient-la-rubrique`) et ce que la convention lui fixe
+  (`convention-du-metier`, pour cette seule rubrique), quand on ouvre sa bulle. Un écran qu'on n'a pas ouvert
+  (l'historique, l'échéancier, la configuration) se lit à son ouverture. La page ne connaît des routes que leur plan
+  (`plan-des-routes` : nom, acte, place, bouton) ; la fiche d'une route (sa charge, ses cases), elle la lit quand un geste
+  l'appelle. L'écran de l'agent suit la même règle : une liste fermée y dit sa valeur ; cliquée, elle s'ouvre et dit ses
+  choix.
 
 ## Le glossaire
 

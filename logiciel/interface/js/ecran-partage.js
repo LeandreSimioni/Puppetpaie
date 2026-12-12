@@ -76,15 +76,27 @@
     return el.getAttribute("title") || el.getAttribute("placeholder") || el.name || el.dataset.case || el.dataset.cle || "";
   }
 
-  /** Ce qu'une case porte : sa valeur, le choix fait dans sa liste et les choix qu'elle offre, cochée ou non. */
+  /** La liste que l'agent vient d'ouvrir d'un clic : ses choix se lisent jusqu'au geste suivant, comme la personne les
+   *  voit tant qu'elle la tient ouverte. */
+  let OUVERTE = null;
+
+  /** Les choix d'une liste ouverte, celui qui est fait en tête de flèche. */
+  const choixDeLaListe = (select) => [...select.options].filter((o) => o.value !== "" || select.value === "")
+    .map((o) => `${o.value === select.value ? "▶ " : ""}${net(o.textContent)}${o.value !== net(o.textContent) && o.value !== "" ? ` (${o.value})` : ""}`).join(" ; ");
+
+  /** Ce qu'une case porte : sa valeur, le choix fait dans sa liste, cochée ou non ; une liste ouverte, ses choix. */
   function valeurDeLaCase(el) {
     if (el.type === "password") return `mot de passe, ${el.value ? "tapé" : "vide"} : seule la personne le tape`;
     if (el.type === "file") return "un fichier, que la personne choisit";
     if (el.type === "checkbox" || el.type === "radio") return el.checked ? "cochée" : "pas cochée";
-    if (el.classList.contains("liste-tape")) return el.value ? `liste : « ${el.value} »` : "liste : vide";
+    if (el.classList.contains("liste-tape")) {
+      if (el === OUVERTE) return `liste ouverte : ${choixDeLaListe(el.nextElementSibling)}`;
+      return el.value ? `liste : « ${el.value} »` : "liste : vide";
+    }
     if (el.tagName === "SELECT") {
-      const choix = [...el.options].map((o) => `${o.value === el.value ? "▶ " : ""}${net(o.textContent)}${o.value !== net(o.textContent) ? ` (${o.value})` : ""}`);
-      return `liste : ${choix.join(" ; ")}`;
+      if (el === OUVERTE) return `liste ouverte : ${choixDeLaListe(el)}`;
+      const o = el.options[el.selectedIndex];
+      return o && net(o.textContent) ? `liste : « ${net(o.textContent)} »` : "liste : vide";
     }
     return el.value ? `« ${el.value} »` : "vide";
   }
@@ -167,10 +179,13 @@
     return el;
   }
 
-  function cliquer(n) {
+  /** Un clic : sur une liste, elle s'ouvre (une liste longue lit ses choix) ; sur le reste, il fait ce qu'il fait. */
+  async function cliquer(n) {
     const el = element(n);
     if (el.disabled) throw new Error(`[${n}] est éteint : il ne se clique pas maintenant.`);
     el.scrollIntoView({ block: "center" });
+    if (el.tagName === "SELECT") { OUVERTE = el; return; }
+    if (el.classList.contains("liste-tape")) { await lireLaListeLongue(el.nextElementSibling); OUVERTE = el; return; }
     el.focus();
     el.click();
   }
@@ -185,7 +200,7 @@
     const q = commeCherche(net(valeur));
     const o = offerts.find((x) => x.value === valeur) || offerts.find((x) => commeCherche(net(x.text)) === q);
     const contiennent = o ? [o] : offerts.filter((x) => commeCherche(x.text).includes(q));
-    if (!contiennent.length) throw new Error(`« ${valeur} » n'est pas un choix de [${n}].`);
+    if (!contiennent.length) throw new Error(`« ${valeur} » n'est pas un choix de [${n}] : cliquez-la pour voir ses choix.`);
     if (contiennent.length > 1) {
       throw new Error(`Plusieurs choix de [${n}] contiennent « ${valeur} » : ${contiennent.map((x) => `${net(x.text)} (${x.value})`).join(" ; ")}.`);
     }
@@ -208,7 +223,7 @@
       if (el.checked !== voulu) el.click();
     } else if (el.tagName === "SELECT") {
       const o = [...el.options].find((x) => x.value === valeur) || [...el.options].find((x) => net(x.textContent) === net(valeur));
-      if (!o) throw new Error(`« ${valeur} » n'est pas un choix de [${n}].`);
+      if (!o) throw new Error(`« ${valeur} » n'est pas un choix de [${n}] : cliquez-la pour voir ses choix.`);
       el.value = o.value;
       el.dispatchEvent(new Event("input", { bubbles: true }));
       el.dispatchEvent(new Event("change", { bubbles: true }));
@@ -223,8 +238,9 @@
   /** Le geste de l'agent fait ici, et l'écran qui en résulte ; un geste refusé dit pourquoi, avec l'écran. */
   async function faire(g) {
     let refus = null;
+    OUVERTE = null;
     try {
-      if (g.geste === "cliquer") cliquer(g.repere);
+      if (g.geste === "cliquer") await cliquer(g.repere);
       else if (g.geste === "remplir") await remplir(g.repere, g.valeur);
     } catch (e) { refus = e.message; }
     await auRepos();
