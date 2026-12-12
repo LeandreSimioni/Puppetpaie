@@ -39,24 +39,14 @@ const ESSAIS: u8 = 3;
 pub const DUREE_DE_LA_SEANCE: std::time::Duration = std::time::Duration::from_secs(12 * 3_600);
 
 /// QUI OUVRE LE COFFRE D'UNE COMPAGNIE, donc le seul mot de passe du logiciel qu'elle accepte (`Coffre::verifier_ouverture` :
-/// une seule enveloppe) : le sien ; ou, rattachee a l'administrateur de l'installation, celui de l'administrateur, qui a
-/// rescelle son enveloppe (le sien ne l'ouvre plus). `routes::coffre::qui_ouvre` le dit d'une compagnie.
+/// une seule enveloppe) : le sien, que dit son nom. `routes::coffre::qui_ouvre` le dit d'une compagnie.
 #[derive(Clone, Debug, PartialEq)]
-pub enum QuiOuvre {
-    /// Une compagnie seule : son nom.
-    Compagnie(String),
-    /// L'administrateur : les compagnies que son mot de passe ouvre, en liste lisible (« A, B et C »).
-    Administrateur(String),
-}
+pub struct QuiOuvre(pub String);
 
 impl QuiOuvre {
-    /// De qui est le mot de passe, en mots : « de la Compagnie du Fil de Fer », « de l'administrateur, qui ouvre A et B ».
+    /// De qui est le mot de passe, en mots : « de la Compagnie du Fil de Fer ».
     fn de_qui(&self) -> String {
-        match self {
-            QuiOuvre::Compagnie(nom) => socle::texte::de(nom),
-            QuiOuvre::Administrateur(compagnies) if compagnies.is_empty() => "de l'administrateur".to_string(),
-            QuiOuvre::Administrateur(compagnies) => format!("de l'administrateur, qui ouvre {}", compagnies),
-        }
+        socle::texte::de(&self.0)
     }
 }
 
@@ -208,10 +198,8 @@ pub fn autoriser_acte(racine: &Path, demande: &DemandeDuMotDePasse) -> Verdict {
     }
 }
 
-/// L'aval d'un humain pour un acte qui part pour PLUSIEURS compagnies de l'administrateur (`administrateur::deposer`) : le
-/// mot de passe tape, verifie sur le coffre de `racine` (une compagnie rattachee), RENDU a l'appelant, qui le
-/// passe comme preuve au depot de chaque compagnie -- chaque depot le reverifie sur son propre coffre (`verifier_preuve`).
-/// Rien n'est retenu ici. Refuse comme `autoriser_acte` : sans mot de passe pose, sans humain, fenetre fermee.
+/// Le mot de passe qu'un humain tape pour un acte de la compagnie `racine`, verifie sur son coffre et RENDU a l'appelant,
+/// qui le passe comme preuve au geste. Rien n'est retenu ici. Refuse comme `autoriser_acte` : sans mot de passe pose, sans humain, fenetre fermee.
 pub fn mot_de_passe_de_l_acte(racine: &Path, demande: &DemandeDuMotDePasse) -> R<Secret> {
     if let Some(e) = sans_mot_de_passe_pose(racine) {
         return Err(e);
@@ -595,7 +583,7 @@ mod tests {
 
     /// La demande des actes de ces tests.
     fn demande(geste: &str) -> DemandeDuMotDePasse {
-        DemandeDuMotDePasse::de(&QuiOuvre::Compagnie("La Compagnie d'essai".into()), geste)
+        DemandeDuMotDePasse::de(&QuiOuvre("La Compagnie d'essai".into()), geste)
     }
 
     // `PUPPETPAIE_CLE` est une variable du processus : un test a la fois y touche.
@@ -730,7 +718,7 @@ mod tests {
         crate::coffre::retenir_mot_de_passe_tape(&Secret::nouveau(LOGICIEL));
         {
             let _g = installer(Rc::new(Fausse::mot(LOGICIEL)));
-            assert!(matches!(ouvrir_seance(&m.racine, &QuiOuvre::Compagnie("La Compagnie d'essai".into())), Verdict::Accepte));
+            assert!(matches!(ouvrir_seance(&m.racine, &QuiOuvre("La Compagnie d'essai".into())), Verdict::Accepte));
         }
         assert!(proteger_un_acte(&m).contains("aucun humain"));
         // Et la charge de la route, elle, reste une preuve (la fenetre Tk, la page) : le mot de passe tape y arrive.
@@ -749,7 +737,7 @@ mod tests {
         let f = Rc::new(Fausse::mot(LOGICIEL));
         {
             let _g = installer(f.clone());
-            assert!(matches!(ouvrir_seance(&m.racine, &QuiOuvre::Compagnie("La Compagnie d'essai".into())), Verdict::Accepte));
+            assert!(matches!(ouvrir_seance(&m.racine, &QuiOuvre("La Compagnie d'essai".into())), Verdict::Accepte));
         }
         assert!(f.questions()[0].seance);
         // Plus rien de retenu en memoire : c'est la seance GARDEE (12 h) qui ouvre, dans un processus neuf.

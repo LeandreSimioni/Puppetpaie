@@ -33,7 +33,7 @@ use compagnie::poste;
 use routes::veille::EtatDeLaVeille;
 use veille::Veille;
 use routes::catalogue::Route;
-use routes::enveloppe::{Charge, Refus, Rendu, Reponse as RouteReponse};
+use routes::enveloppe::{Charge, Refus, Reponse as RouteReponse};
 use socle::echec::{Classe, R};
 use socle::memoire::{repris, tenu};
 
@@ -253,10 +253,6 @@ pub struct Fenetre {
     /// journal d'avant toute compagnie.
     local: PathBuf,
     phase: Mutex<Phase>,
-    /// LE MOT DE PASSE DE L'ADMINISTRATEUR, tape une fois dans cette fenetre : il ouvre ses autres
-    /// compagnies sans le redemander tant que la fenetre vit. Il OUVRE, il n'autorise rien : un acte reel redemande
-    /// toujours le mot de passe au moment de l'acte. Il ne va dans aucune route, aucun fichier, aucun journal.
-    administrateur: Mutex<Option<socle::secret::Secret>>,
     temoin: Mutex<Instant>,
     journal: Mutex<Option<PathBuf>>,
     veille: std::time::Duration,
@@ -590,7 +586,6 @@ impl Fenetre {
             port,
             local,
             phase: Mutex::new(Phase::Accueil),
-            administrateur: Mutex::new(None),
             temoin: Mutex::new(Instant::now()),
             journal: Mutex::new(None),
             veille,
@@ -683,15 +678,6 @@ impl Fenetre {
             self.ouvrir(racine)?;
             return Ok(());
         }
-        // UNE COMPAGNIE DE L'ADMINISTRATEUR, quand son mot de passe a deja ete tape dans cette fenetre : elle s'ouvre sans
-        // le redemander (il ouvre encore son coffre : c'est verifie, pas suppose).
-        let administrateur = tenu(&self.administrateur).clone();
-        if let (true, Some(m)) = (exigee && self.administrateur_ouvre(&racine)?, administrateur) {
-            coffre.tenir_ouvert(&m)?;
-            self.ecrire("Ouverte par le mot de passe de l'administrateur, deja tape dans cette fenetre.\n");
-            self.ouvrir(racine)?;
-            return Ok(());
-        }
         self.poser_phase(Phase::MotDePasse { racine, premiere: !exigee });
         Ok(())
     }
@@ -725,28 +711,6 @@ impl Fenetre {
             if journal.as_ref().is_some_and(|j| j.starts_with(racine) || j.starts_with(&cle)) {
                 *journal = None;
             }
-        }
-        Ok(())
-    }
-
-    /// Le mot de passe de l'administrateur, tape dans cette fenetre, ouvre-t-il `racine`, compagnie rattachee ? Un
-    /// registre ou un coffre qui ne se lit pas refuse l'ouverture : l'erreur remonte.
-    fn administrateur_ouvre(&self, racine: &Path) -> R<bool> {
-        if !routes::gestes::administrateur::est_rattachee(&installation::base(), racine)? {
-            return Ok(false);
-        }
-        let garde = tenu(&self.administrateur).clone();
-        match garde {
-            Some(m) => routes::gestes::administrateur::mot_de_passe_ouvre(&routes::gestes::administrateur::Poste::de_ce_poste(), racine, &m),
-            None => Ok(false),
-        }
-    }
-
-    /// Retient le mot de passe de l'administrateur pour la fenetre, s'il ouvre une compagnie rattachee. Un registre qui
-    /// ne se lit pas refuse : l'erreur remonte.
-    fn retenir_administrateur(&self, racine: &Path, motdepasse: &socle::secret::Secret) -> R<()> {
-        if routes::gestes::administrateur::est_rattachee(&installation::base(), racine)? {
-            *tenu(&self.administrateur) = Some(motdepasse.clone());
         }
         Ok(())
     }
@@ -870,8 +834,7 @@ impl Fenetre {
     }
 
     /// UNE ROUTE DE L'INSTALLATION, demandee par la page (`routes::accueil`). La fenetre n'y ajoute que ce qui la regarde :
-    /// avant que les compagnies creees en demo soient gardees ou supprimees, elle lache ce qu'elle en tient (`lacher`) ;
-    /// le tableau de l'administrateur se lit juste (`etat_garde::tableau`), et ne releve les comptes rendus (le reseau, le coffre) qu'une fois le mot de passe de l'administrateur tape ici.
+    /// avant que les compagnies creees en demo soient gardees ou supprimees, elle lache ce qu'elle en tient (`lacher`).
     fn route_de_l_installation(&self, nom: Route, charge: &Charge) -> RouteReponse {
         let inst = installation::base();
         // On ne lache que ce qui s'en va, une fois decide qu'il s'en va (`accueil::garder_ou_supprimer`, compagnie par
@@ -912,26 +875,6 @@ impl Fenetre {
                 None => rendu,
             };
         }
-        if nom == Route::AdministrateurTableau {
-            let c: routes::accueil::ChargeTableau = match charge.lire() {
-                Ok(c) => c,
-                Err(e) => return RouteReponse::de(nom, Err(routes::case_nommee(nom, e))),
-            };
-            if c.garde == Some(true) || c.relever == Some(true) {
-                return api::route_de_l_installation(nom, charge);
-            }
-            if tenu(&self.administrateur).is_some() {
-                return match Charge::de_forme(&routes::accueil::ChargeTableau { relever: Some(true), garde: None }) {
-                    Ok(c) => api::route_de_l_installation(nom, &c),
-                    Err(e) => RouteReponse::de(nom, Err(e)),
-                };
-            }
-            let tableau = routes::gestes::administrateur::rattachees(&inst).and_then(|rattachees| {
-                let par = rattachees.iter().map(|r| (r.clone(), routes::etat_garde::tableau(r))).collect();
-                routes::gestes::administrateur::tableau_de(&inst, par)
-            });
-            return RouteReponse::de(nom, tableau.and_then(|t| Rendu::de(&t)));
-        }
         api::route_de_l_installation(nom, charge)
     }
 
@@ -971,7 +914,6 @@ impl Fenetre {
                 }
                 coffre.tenir_ouvert(motdepasse)?;
                 compagnie::demande::garder_la_seance(&racine, motdepasse)?;
-                self.retenir_administrateur(&racine, motdepasse)?;
                 self.ouvrir(racine)?;
                 Ok(fait(true))
             }
@@ -1376,15 +1318,9 @@ impl Fenetre {
                         Ok(p) => page(&p, &self.jeton, &self.noms(NOMS_ACCUEIL)),
                         Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
                     },
-                    Phase::MotDePasse { racine, premiere } => {
-                        // Ce que l'administrateur est pour cette compagnie (la route `administrateur-etat`) : la page le lit,
-                        // sans rien decider.
-                        let etat = match routes::coffre::administrateur_etat(&racine) {
-                            Ok(e) => e,
-                            Err(e) => return Reponse::nouvelle(500, "text/plain; charset=utf-8", e.phrase),
-                        };
+                    Phase::MotDePasse { premiere, .. } => {
                         let gabarit = if premiere { CHOIX_MOT_DE_PASSE } else { MOT_DE_PASSE };
-                        page(&gabarit.replace("{{ADMINISTRATEUR}}", &json_dans_la_page(&etat)), &self.jeton, &self.noms(NOMS_ACCUEIL))
+                        page(gabarit, &self.jeton, &self.noms(NOMS_ACCUEIL))
                     }
                     Phase::Ouverte { racine, .. } => match page_logiciel(&racine, &self.jeton, &self.noms(NOMS_LOGICIEL)) {
                         Ok(p) => p,
@@ -1894,18 +1830,8 @@ const PHRASES_DE_LA_FENETRE: PhrasesDeLaFenetre = PhrasesDeLaFenetre {
 const PHRASES_DE_L_ACCUEIL: &[(&str, &str)] = &[
     ("ouvre_pas", "La compagnie ne s'ouvre pas."),
     ("zero_confirmer", "remettre à zéro ? Tout ce qui a été fait dans cette compagnie fictive sera effacé."),
-    ("toutes_faites", "Toutes les déclarations de vos compagnies sont faites."),
-    ("tableau_illisible", "Le tableau de cette compagnie ne se lit pas"),
-    ("administrateur_seul", "un seul mot de passe, celui de l'administrateur."),
-    ("mdp_administrateur", "le mot de passe de l'administrateur"),
-    ("rien_parti", "Rien n'est parti."),
     ("rien_change", "Rien n'a changé."),
     ("avis_ajouter", "Vous pouvez ajouter votre compagnie et regarder le logiciel avec vos vraies données : c'est la démo, rien ne part vers les organismes."),
-    ("meme_administrateur", "Gérer cette compagnie avec le même administrateur ?"),
-    ("ouvre_deja", "Le mot de passe qui ouvre déjà"),
-    ("non_a_elle", "Non, un mot de passe à elle"),
-    ("tapez_pour", "Le mot de passe que vous tapez pour"),
-    ("ouvrira_aussi", "ouvrira aussi cette compagnie, et il servira aux actes sur toutes à la fois, comme déposer d'un coup toutes les DSN prêtes."),
     ("choisissez", "Choisissez le mot de passe du logiciel"),
     ("demande_ouverture", "Il sera demandé à chaque ouverture et à chaque dépôt réel. Ce n'est pas celui d'un organisme."),
     ("retour_choix", "Revenir au choix de la compagnie"),
@@ -1913,7 +1839,6 @@ const PHRASES_DE_L_ACCUEIL: &[(&str, &str)] = &[
     ("garder_note", "Une compagnie gardée devient une compagnie réelle : son mot de passe du logiciel se choisit à sa première ouverture. Une compagnie décochée est supprimée, avec tout son dossier."),
     ("mdp_logiciel", "Mot de passe du logiciel"),
     ("mdp_redemande", "Celui du logiciel, pas celui d'un organisme."),
-    ("mdp_titre_admin", "Mot de passe de l'administrateur"),
     ("neuve", "Elle commence ses paies ici : vous la configurez, puis vous engagez vos salariés."),
     ("precedent", "Vous faisiez vos paies ailleurs : vous mettez dans un dossier ce que votre ancien logiciel vous a laissé (bulletins, déclarations), et PuppetPaie se paramètre avec."),
     ("zero", "Remettre à zéro : tout ce qui a été fait ici s'efface"),

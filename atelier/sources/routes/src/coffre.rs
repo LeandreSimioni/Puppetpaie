@@ -1,8 +1,7 @@
 //! Les routes du coffre et des mots de passe : ce qui est pose (`coffre-etat`, `google-etat`), poser ou oublier un
 //! secret (`coffre-poser`, avec le compte DPAE pour l'Urssaf, `coffre-oublier`), lier ou delier le compte Google
 //! (`google-autoriser`, `google-oublier`), changer ou retirer le mot de
-//! passe du logiciel (`mot-de-passe-changer`, `mot-de-passe-retirer`), et ce que l'administrateur est pour la compagnie
-//! (`administrateur-etat`, `administrateur-rattacher`, `administrateur-detacher` ; `gestes/administrateur.rs`).
+//! passe du logiciel (`mot-de-passe-changer`, `mot-de-passe-retirer`).
 //!
 //! Aucune valeur de secret ne sort : la reponse est l'etat du coffre, des presences et des dates. Ces routes passent
 //! par la porte du mot de passe du logiciel s'il est pose (`exiger_mot_de_passe`) ; le coffre lui-meme est
@@ -19,7 +18,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use compagnie::coffre::Coffre;
-use crate::gestes::administrateur::Poste;
+use socle::paris::Moment;
 use crate::catalogue::{Acte, Affiche, Fiche, Refus, OPERATION};
 use crate::declaration::{charge, cle, dit, ChampDuType, ChargeDuType, Legende};
 use crate::enveloppe::MotDePasseTape;
@@ -38,19 +37,12 @@ use crate::catalogue::{Ecran, Place};
 
 const SERVICE: Legende = dit("Service", "le service du coffre");
 const MOT_DE_PASSE: Legende = dit("Mot de passe du logiciel", "le mot de passe du logiciel, tapé dans la page ; par moteur route, le moteur le demande lui-même à un humain");
-const ADMINISTRATEUR: Legende = dit("Mot de passe de l'administrateur", "le mot de passe de l'administrateur, tapé dans la page ; par moteur route, le moteur le demande à un humain");
 const CONFIRMATION: Legende = dit("Confirmation", "le même, retapé dans la page");
 
-// Deux charges que `charge!` ne peut pas dire : leur structure sert aussi une route qui ne prend pas le mot de passe tape
-// (`coffre-verifier`, `administrateur-detacher`) ; leurs noms sont ecrits ici.
+// Une charge que `charge!` ne peut pas dire : sa structure sert aussi une route qui ne prend pas le mot de passe tape
+// (`coffre-verifier`) ; ses noms sont ecrits ici.
 const CHARGE_OUBLIER: ChargeDuType = ChargeDuType {
     champs: &[ChampDuType::du_type::<_, &'static compagnie::coffre::Service>("service", SERVICE), ChampDuType::du_type::<_, MotDePasseTape>(crate::enveloppe::MOT_DE_PASSE, MOT_DE_PASSE)],
-};
-const CHARGE_RATTACHER: ChargeDuType = ChargeDuType {
-    champs: &[
-        ChampDuType::du_type::<_, Option<socle::secret::Secret>>("administrateur", ADMINISTRATEUR),
-        ChampDuType::du_type::<_, MotDePasseTape>(crate::enveloppe::MOT_DE_PASSE, dit("Mot de passe actuel", "le mot de passe actuel de cette compagnie, s'il est posé ; par moteur route, le moteur le demande à un humain")),
-    ],
 };
 /// Un service du coffre, nomme par une charge : la liste de ses services.
 impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for &'static compagnie::coffre::Service {
@@ -59,11 +51,11 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for &'
 
 const PREUVE: Refus = Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est modifié" };
 const ETAT: &str = "l'état du coffre : ce qui est posé, depuis quand, jamais les valeurs";
-const ECRAN_REND: &str = "phrase, encarts, rangs : le mot de passe du logiciel, l'administrateur, chaque service du coffre et le compte Google, chacun son titre, ce qu'il dit, sa pastille et son état, et ses gestes (leurs cases, ce que leur boîte dit, la demande du mot de passe du logiciel quand il est posé) ; jamais une valeur";
+const ECRAN_REND: &str = "phrase, encarts, rangs : le mot de passe du logiciel, chaque service du coffre et le compte Google, chacun son titre, ce qu'il dit, sa pastille et son état, et ses gestes (leurs cases, ce que leur boîte dit, la demande du mot de passe du logiciel quand il est posé) ; jamais une valeur";
 
 /// Les secrets qu'une charge de ce module peut porter, retires de celle qui arrive par `moteur route` (le mot de passe
 /// du logiciel, `motdepasse`, l'est de toutes).
-pub(crate) const SECRETS: [&str; 4] = ["valeur", "nouveau", "confirmation", "administrateur"];
+pub(crate) const SECRETS: [&str; 3] = ["valeur", "nouveau", "confirmation"];
 
 
 /// Ou ces routes se voient a l'ecran (une place par module) : `coffre-etat` le rend, ses rangs les rendent en gestes.
@@ -204,42 +196,6 @@ pub const ROUTES: &[Fiche] = &[
         phrase: 0,
         ecran: GESTE_AVANCE,
     },
-    Fiche {
-        route: Route::AdministrateurEtat,
-        geste: "Dire ce que l'administrateur est pour cette compagnie.",
-        charge: &SansCharge::CHARGE,
-        exemple: r#"{}"#,
-        rend: "compagnies (celles de l'administrateur), rattachee, autres, peut_rattacher, question (« même administrateur ? »), mot_de_passe_pose, pastille",
-        refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Lit,
-        phrase: 0,
-        ecran: Ecran::PieceAvancee(Place::Accueil),
-    },
-    Fiche {
-        route: Route::AdministrateurRattacher,
-        geste: "Rattacher cette compagnie à l'administrateur : son mot de passe l'ouvre aussi.",
-        charge: &CHARGE_RATTACHER,
-        exemple: r#"{}"#,
-        rend: "compagnies (celles de l'administrateur), etat, phrase",
-        refus: &[PREUVE, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Ecrit,
-        phrase: 200,
-        ecran: GESTE_AVANCE,
-    },
-    Fiche {
-        route: Route::AdministrateurDetacher,
-        geste: "Détacher cette compagnie : elle reçoit son propre mot de passe.",
-        charge: &ChargeAdministrateur::CHARGE,
-        exemple: r#"{}"#,
-        rend: "etat, phrase",
-        refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Ecrit,
-        phrase: 120,
-        ecran: GESTE_AVANCE,
-    },
 ];
 
 // ------------------------------------------------------------------ les charges
@@ -291,17 +247,6 @@ charge! {
     #[derive(Debug)]
     struct ChargeAuxActes {
         demander: bool = dit("Le demander à chaque acte réel", "vrai : le demander ; faux : un acte réel part sans lui, qui que ce soit qui clique"),
-    }
-}
-
-charge! {
-    /// LA CHARGE DE `administrateur-rattacher` ET `administrateur-detacher` : le mot de passe de l'administrateur (absent : un
-    /// humain le tape) ; pour se detacher, le nouveau mot de passe de la compagnie et sa confirmation.
-    #[derive(Debug)]
-    pub struct ChargeAdministrateur {
-        pub administrateur: Option<socle::secret::Secret> = ADMINISTRATEUR,
-        pub nouveau: Option<socle::secret::Secret> = dit("Nouveau mot de passe", "son propre mot de passe, tapé dans la page ; par moteur route, le moteur le fait taper deux fois à un humain"),
-        pub confirmation: Option<socle::secret::Secret> = CONFIRMATION,
     }
 }
 
@@ -410,23 +355,6 @@ struct GoogleLie {
     ensuite: Option<crate::veille::SauvegardeQuiSuit>,
 }
 
-/// Ce que rend `administrateur-etat` : la phrase qui le dit, et l'etat.
-#[derive(Debug, Serialize)]
-struct EtatAdministrateurDit {
-    phrase: Phrase,
-    #[serde(flatten)]
-    etat: crate::gestes::administrateur::EtatAdministrateur,
-}
-
-/// Ce que rendent `administrateur-rattacher` et `administrateur-detacher`.
-#[derive(Debug, Serialize)]
-pub struct Rattachement {
-    phrase: Phrase,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    compagnies: Option<Vec<String>>,
-    etat: crate::gestes::administrateur::EtatAdministrateur,
-}
-
 macro_rules! dites {
     ($($t:ty),*) => {
         $(impl Dite for $t {
@@ -436,7 +364,7 @@ macro_rules! dites {
         })*
     };
 }
-dites!(EtatDuCoffre, EtatGoogle, Verifie, InstallePourClaude, GoogleLie, EtatAdministrateurDit, Rattachement, CoffreDit);
+dites!(EtatDuCoffre, EtatGoogle, Verifie, InstallePourClaude, GoogleLie, CoffreDit);
 
 impl Dite for GoogleOublie {
     fn phrase(&self) -> &Phrase {
@@ -527,70 +455,37 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             };
             en_json(GoogleLie { phrase, compte, ensuite })
         }
-        Route::AdministrateurEtat => {
-            let SansCharge {} = charge.lire()?;
-            let etat = administrateur_etat(&ctx.racine)?;
-            en_json(EtatAdministrateurDit { phrase: socle::phrase!("Mot de passe de la compagnie : {}.", etat.pastille.mots), etat })
-        }
-        Route::AdministrateurRattacher | Route::AdministrateurDetacher => en_json(administrateur(&ctx.racine, porte.route, charge.lire()?, mdp, &Poste::de_ce_poste())?),
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
 }
 
-// ------------------------------------------------------------------ l'administrateur
+// ------------------------------------------------------------------ le poste
 
-/// Ce que l'administrateur de l'installation est pour la compagnie `racine` (`administrateur::etat`).
-pub fn administrateur_etat(racine: &Path) -> R<crate::gestes::administrateur::EtatAdministrateur> {
-    let inst = compagnie::installation::IdDeCompagnie::installation_de(racine);
-    crate::gestes::administrateur::etat(&inst, racine, &Poste::de_ce_poste())}
-
-/// `administrateur-rattacher` et `administrateur-detacher`, sur le coffre de `poste` : tout se decide dans
-/// `administrateur.rs`. Le mot de passe de l'administrateur vient de la charge (la page), sinon il est tape par un humain ;
-/// `mdp`, le mot de passe actuel de la compagnie, tape pour la route.
-pub fn administrateur(racine: &Path, nom: Route, charge: ChargeAdministrateur, mdp: Option<&socle::secret::Secret>, poste: &Poste) -> R<Rattachement> {
-    use crate::gestes::administrateur as adm;
-    let inst = compagnie::installation::IdDeCompagnie::installation_de(racine);
-    let admin = match charge.administrateur {
-        Some(m) => m,
-        None => compagnie::demande::saisir_secret(
-            "PuppetPaie : le mot de passe de l'administrateur",
-            &["Celui qui ouvre les compagnies de l'administrateur.".to_string(), "La frappe ne s'affiche pas.".to_string()],
-            "mot de passe (rien ne s'affiche) : ",
-        )
-        .map_err(|e| e.reclasser(Classe::Refuse))?,
-    };
-    if nom == Route::AdministrateurRattacher {
-        // Une compagnie qui a deja son mot de passe le donne aussi : c'est lui que celui de l'administrateur remplace.
-        let actuel = match mdp {
-            Some(m) => Some(m.clone()),
-            None if poste.coffre(racine).ouverture_exigee().map_err(en_operation)? => {
-                exiger_mot_de_passe(racine, None, "rattacher cette compagnie à l'administrateur")?;
-                actuel(None)
-            }
-            None => None,
-        };
-        let noms = adm::rattacher(&inst, racine, &admin, actuel.as_ref(), poste).map_err(|e| e.reclasser(Classe::Refuse))?;
-        let phrase = socle::phrase!("Compagnie rattachée à l'administrateur : {} s'ouvrent avec le même mot de passe.", en_liste(&noms));
-        return Ok(Rattachement { phrase, compagnies: Some(noms), etat: adm::etat(&inst, racine, poste)? });
-    }
-    let lignes = ["Le NOUVEAU mot de passe de cette compagnie, à elle seule.".to_string(), "La frappe ne s'affiche pas.".to_string()];
-    let nouveau = secret_a_poser(charge.nouveau, "PuppetPaie : son propre mot de passe", &lignes)?;
-    // La page donne la confirmation ; un humain qui tape deux fois l'a deja confirme.
-    let confirmation = match charge.confirmation {
-        Some(c) => c,
-        None => nouveau.clone(),
-    };
-    adm::detacher(&inst, racine, &admin, &nouveau, &confirmation, poste).map_err(|e| e.reclasser(Classe::Refuse))?;
-    Ok(Rattachement { phrase: Phrase::fixe("Compagnie détachée : elle s'ouvre avec son propre mot de passe."), compagnies: None, etat: adm::etat(&inst, racine, poste)? })
+/// Ou est la cle du poste, et quelle heure il est : ce qu'il faut pour monter le coffre d'une compagnie.
+#[derive(Clone, Debug)]
+pub struct Poste {
+    pub dossier_cle: PathBuf,
+    /// L'instant a la minute : le coffre note quand un mot de passe est pose.
+    pub maintenant: Moment,
 }
 
-/// Des noms en une liste : « A », « A et B », « A, B et C ».
-fn en_liste(n: &[String]) -> String {
-    match n {
-        [] => String::new(),
-        [un] => un.clone(),
-        [devant @ .., dernier] => format!("{} et {}", devant.join(", "), dernier),
+impl Poste {
+    /// Ce poste-ci : la cle la ou `Coffre::du_poste` la trouve, l'heure de l'horloge du moteur.
+    pub fn de_ce_poste() -> Poste {
+        Poste { dossier_cle: Coffre::dossier_cle_du_poste(), maintenant: socle::temps::secondes().a_la_minute() }
     }
+
+    pub fn coffre(&self, racine: &Path) -> Coffre {
+        Coffre::sur(racine, &self.dossier_cle, self.maintenant)
+    }
+}
+
+/// Le mot de passe ouvre-t-il le coffre de la compagnie `racine` ? Vide, il n'ouvre rien.
+pub fn mot_de_passe_ouvre(poste: &Poste, racine: &Path, motdepasse: &socle::secret::Secret) -> R<bool> {
+    if motdepasse.devoiler().is_empty() {
+        return Ok(false);
+    }
+    poste.coffre(racine).verifier_ouverture(motdepasse)
 }
 
 // ------------------------------------------------------------------ outils
@@ -600,10 +495,9 @@ fn refus(m: impl Into<String>) -> Echec {
     erreur(Classe::Refuse, m)
 }
 
-/// QUI OUVRE LE COFFRE DE `racine` : elle, ou l'administrateur auquel elle est rattachee (`administrateur::qui_ouvre`).
+/// QUI OUVRE LE COFFRE DE `racine` : elle, par son nom.
 pub fn qui_ouvre(racine: &Path) -> R<compagnie::demande::QuiOuvre> {
-    let inst = compagnie::installation::IdDeCompagnie::installation_de(racine);
-    crate::gestes::administrateur::qui_ouvre(&inst, racine)
+    Ok(compagnie::demande::QuiOuvre(compagnie::installation::nom_de(racine)?))
 }
 
 /// LA DEMANDE DU MOT DE PASSE DU LOGICIEL de `racine`, pour `geste` : la seule facon de la composer. La route qui rend un
@@ -850,25 +744,12 @@ fn mot_de_passe_changer(ctx: &Contexte, c: ChargeChanger, mdp: Option<&socle::se
         return Err(refus("Les deux saisies du nouveau mot de passe different. Rien n'a ete modifie."));
     }
     let actuel = actuel(mdp);
-    // UNE COMPAGNIE DE L'ADMINISTRATEUR : son mot de passe est celui de toutes ses compagnies, et il se change pour toutes a
-    // la fois (`administrateur::changer`) ; l'actuel les ouvre chacune, tout se prepare puis tout se remplace.
-    let inst = compagnie::installation::IdDeCompagnie::installation_de(&ctx.racine);
-    if crate::gestes::administrateur::est_rattachee(&inst, &ctx.racine)? {
-        let Some(actuel) = actuel else {
-            return Err(refus("Tapez le mot de passe actuel de l'administrateur : le nouveau le remplace dans toutes ses compagnies. Rien n'a ete modifie."));
-        };
-        crate::gestes::administrateur::changer(&inst, &actuel, &nouveau, &confirmation, &crate::gestes::administrateur::Poste::de_ce_poste()).map_err(|e| e.reclasser(Classe::Refuse))?;
-        return coffre_etat(ctx);
-    }
     coffre(ctx).poser_ouverture(&nouveau, actuel.as_ref()).map_err(en_operation)?;
     coffre_etat(ctx)
 }
 
 /// Plus de mot de passe du logiciel. L'actuel est exige.
 fn mot_de_passe_retirer(ctx: &Contexte, mdp: Option<&socle::secret::Secret>) -> R<EtatDuCoffre> {
-    if crate::gestes::administrateur::est_rattachee(&compagnie::installation::IdDeCompagnie::installation_de(&ctx.racine), &ctx.racine)? {
-        return Err(refus("Cette compagnie est geree par l'administrateur : son mot de passe ouvre aussi les autres. La detacher d'abord (elle recoit alors son propre mot de passe), puis le retirer. Rien n'a ete modifie."));
-    }
     exiger_mot_de_passe(&ctx.racine, mdp, "retirer le mot de passe du logiciel")?;
     coffre(ctx).oublier_ouverture(actuel(mdp).as_ref())?;
     coffre_etat(ctx)
@@ -1433,7 +1314,7 @@ pub(crate) fn coffre_etat_de_la_fiche(racine: &Path, entreprise: &droit::fiche::
         phrase: Phrase::fixe(""),
         services,
         mot_de_passe_pose,
-        // La pastille du mot de passe du logiciel (rattache a l'administrateur, son rang dit a combien de compagnies).
+        // La pastille du mot de passe du logiciel.
         pastille_mot_de_passe: if simule {
             Pastille::de(socle::ecran::EtatDEcran::Information, "simulé")
         } else if mot_de_passe_pose {
@@ -1448,7 +1329,7 @@ pub(crate) fn coffre_etat_de_la_fiche(racine: &Path, entreprise: &droit::fiche::
 // ------------------------------------------------------------------ l'ecran des mots de passe
 
 /// La charge que l'ecran des mots de passe donne aux gestes d'un rang : le service du coffre que le rang designe (aucun
-/// pour le mot de passe du logiciel, l'administrateur et le compte Google), ou, pour la case des actes reels, ce qu'un
+/// pour le mot de passe du logiciel et le compte Google), ou, pour la case des actes reels, ce qu'un
 /// clic sur elle demande (`mot-de-passe-aux-actes`).
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
@@ -1493,27 +1374,19 @@ const CHANGER: Affiche = Affiche::new("Changer…");
 const RETIRER: Affiche = Affiche::new("Retirer…");
 const VERIFIER: Affiche = Affiche::new("Vérifier");
 const OUBLIER: Affiche = Affiche::new("Oublier…");
-const RATTACHER: Affiche = Affiche::new("Rattacher…");
-const DETACHER: Affiche = Affiche::new("Détacher…");
 const LIER: Affiche = Affiche::new("Lier le Drive");
 const RELIER: Affiche = Affiche::new("Relier le Drive");
 const AUX_ACTES: Affiche = Affiche::new("Le demander à chaque acte réel");
 const INSTALLER_POUR_CLAUDE: Affiche = Affiche::new("Installer pour Claude");
 const NE_PLUS_LE_DEMANDER: Affiche = Affiche::new("Ne plus le demander");
 
-/// L'ECRAN DES MOTS DE PASSE (`coffre-etat`), dans l'ordre : le mot de passe du logiciel, l'administrateur (quand la
-/// compagnie lui est rattachee ou peut l'etre), chaque service du coffre, le compte Google, l'appli Claude. Pour chacun
+/// L'ECRAN DES MOTS DE PASSE (`coffre-etat`), dans l'ordre : le mot de passe du logiciel, chaque service du coffre, le compte Google, l'appli Claude. Pour chacun
 /// son titre, ce qu'il dit, sa pastille et ce qui la suit, et les gestes que le moteur ouvre, chacun ses cases, ce que sa boite dit et
 /// la demande du mot de passe du logiciel quand il est pose. En tete : ce que l'ecran est, et l'encart d'une compagnie
 /// fictive (rien ne s'y pose : aucun geste). Le compte Google se dit sans reseau (`compte_autorise`) ;
 /// « Vérifier » l'essaie (`google-etat`).
 fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     let fictive = compagnie::bridage::branchement(&ctx.racine)?.joue();
-    let adm = if fictive { None } else { Some(administrateur_etat(&ctx.racine)?) };
-    let (en_liste, rattachee, peut_rattacher) = match &adm {
-        Some(a) => (a.autres_dit.clone(), a.rattachee, a.peut_rattacher),
-        None => (String::new(), false, false),
-    };
     let pose = e.mot_de_passe_pose;
     // La demande du mot de passe du logiciel avant un geste qui l'exige, quand il est pose.
     let exigee = |geste: &str| -> R<Option<compagnie::demande::DemandeDuMotDePasse>> { if pose { Ok(Some(demande(&ctx.racine, geste)?)) } else { Ok(None) } };
@@ -1530,24 +1403,22 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     let mut rangs = Vec::new();
 
     // LE MOT DE PASSE DU LOGICIEL : le poser, le changer (l'actuel se tape dans la boite, au-dessus du nouveau : il est ce
-    // que le geste remplace, pas sa preuve), le retirer (pas d'une compagnie rattachee : le moteur le refuse).
+    // que le geste remplace, pas sa preuve), le retirer.
     // Ne plus le demander aux actes reels se choisit ici (`mot-de-passe-aux-actes`) ; il reste demande a l'ouverture.
     let sans_aux_actes = pose && coffre(ctx).actes_sans_mot_de_passe()?;
     let quand = if sans_aux_actes { "demandé à l'ouverture" } else { "demandé à l'ouverture et à chaque dépôt réel, envoi ou signature" };
-    let dit = if rattachee {
-        format!("Il ouvre aussi {} ; {}.", en_liste, quand)
-    } else if pose || fictive {
+    let dit = if pose || fictive {
         format!("Il est {}.", quand)
     } else {
         "Rien ne peut partir en réel tant qu'il n'est pas posé.".to_string()
     };
     let mut gestes = Vec::new();
     if !fictive {
-        let nouveau = if rattachee { "Le nouveau : six caractères au moins ; il remplacera l'actuel dans toutes ses compagnies." } else { "Le nouveau : six caractères au moins." };
+        let nouveau = "Le nouveau : six caractères au moins.";
         let (neuf, confirmation) = (cle!(ChargeChanger, nouveau), cle!(ChargeChanger, confirmation));
         let cases = if pose { vec![crate::enveloppe::MOT_DE_PASSE, neuf, confirmation] } else { vec![neuf, confirmation] };
         gestes.push(geste(Route::MotDePasseChanger, None, if pose { CHANGER } else { POSER }, cases).disant(vec![nouveau.to_string()]));
-        if pose && !rattachee {
+        if pose {
             let retirer = "Retirer le mot de passe du logiciel ? La fenêtre s'ouvrira sans rien demander et le coffre ne sera plus protégé.";
             gestes.push(geste(Route::MotDePasseRetirer, None, RETIRER, vec![crate::enveloppe::MOT_DE_PASSE]).disant(vec![retirer.to_string()]));
         }
@@ -1568,28 +1439,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             gestes.push(case.en_case(!sans_aux_actes));
         }
     }
-    let titre = if rattachee { "Le mot de passe de l'administrateur" } else { "Le mot de passe du logiciel" };
-    rangs.push(RangDeLEcran { titre: titre.to_string(), dit: vec![dit], pastille: e.pastille_mot_de_passe.clone(), etat: None, montre: None, dossiers: Vec::new(), gestes });
-
-    // L'ADMINISTRATEUR, quand la compagnie lui est rattachee ou peut l'etre : s'en detacher, ou s'y rattacher.
-    if let Some(a) = adm.as_ref().filter(|_| rattachee || peut_rattacher) {
-        let (dit, note, g) = if rattachee {
-            (
-                format!("Cette compagnie s'ouvre avec {}, d'un seul mot de passe.", en_liste),
-                "Détachée, elle a son propre mot de passe : celui de l'administrateur ne l'ouvre plus, et elle dépose seule.",
-                geste(Route::AdministrateurDetacher, None, DETACHER, vec![cle!(ChargeAdministrateur, administrateur), cle!(ChargeAdministrateur, nouveau), cle!(ChargeAdministrateur, confirmation)]),
-            )
-        } else {
-            let administrateur = cle!(ChargeAdministrateur, administrateur);
-            let cases = if pose { vec![administrateur, crate::enveloppe::MOT_DE_PASSE] } else { vec![administrateur] };
-            (
-                format!("Le mot de passe de {} peut ouvrir aussi cette compagnie.", en_liste),
-                "Rattachée, elle s'ouvre avec le mot de passe de l'administrateur, et ses déclarations prêtes partent avec celles des autres compagnies, d'un seul mot de passe.",
-                geste(Route::AdministrateurRattacher, None, RATTACHER, cases),
-            )
-        };
-        rangs.push(RangDeLEcran { titre: "L'administrateur".to_string(), dit: vec![dit], pastille: a.pastille.clone(), etat: None, montre: None, dossiers: Vec::new(), gestes: vec![g.disant(vec![note.to_string()])] });
-    }
+    rangs.push(RangDeLEcran { titre: "Le mot de passe du logiciel".to_string(), dit: vec![dit], pastille: e.pastille_mot_de_passe.clone(), etat: None, montre: None, dossiers: Vec::new(), gestes });
 
     // CHAQUE SERVICE DU COFFRE : a quoi il sert, le compte qu'il ouvre, l'adresse posee ; le verifier (une tentative, une
     // seule), le poser ou le changer (pour l'Urssaf avec le compte des DPAE, pour la boite avec son adresse), l'oublier.

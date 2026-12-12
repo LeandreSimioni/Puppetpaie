@@ -220,23 +220,7 @@ charge! {
     }
 }
 
-/// Le depot d'une declaration tel qu'un programme le demande a la route `deposer` : sa charge, et le mot de passe du
-/// logiciel tape pour l'acte, a sa cle de l'enveloppe.
-#[derive(Debug, Serialize)]
-pub(crate) struct DepotDemande {
-    #[serde(flatten)]
-    charge: ChargeDeposer,
-    // La charge se relit aussitot par la route `deposer` (`administrateur::en_charge`) : le mot de passe y passe, nomme.
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::secret::ecrit_option")]
-    motdepasse: Option<socle::secret::Secret>,
-}
-
 impl ChargeDeposer {
-    /// Le depot de la declaration `d`, reel ou de test, sous le mot de passe tape.
-    pub(crate) fn de(d: Designation, mode: Mode, motdepasse: Option<socle::secret::Secret>) -> DepotDemande {
-        DepotDemande { charge: ChargeDeposer::du_mode(d, mode), motdepasse }
-    }
-
     /// Le depot de la declaration `d` en `mode`, sans rien de plus demande.
     fn du_mode(d: Designation, mode: Mode) -> ChargeDeposer {
         let Designation { quoi, mois, etablissement, engagements, fichier } = d;
@@ -297,8 +281,7 @@ fn depots_ouverts(
 }
 
 charge! {
-    /// La charge de `suivre-depot` : ce qui est parti (`flux`, tel que `deposer` le rend ; absent, tout flux) et son
-    /// mois. Le depot groupe de l'administrateur la rend pour chaque declaration partie en reel (`administrateur::ASuivre`).
+    /// La charge de `suivre-depot` : ce qui est parti (`flux`, tel que `deposer` le rend ; absent, tout flux) et son mois.
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeSuivre {
         pub(crate) quoi: Quoi = QUOI,
@@ -375,14 +358,6 @@ pub(crate) struct Suivi {
     a_dire: ADire,
     phrase: Phrase,
     couleur: &'static str,
-}
-
-impl Suivi {
-    /// LE SUIVI D'UNE COMPAGNIE QUI NE S'OUVRE PAS (`Classe::ValeurARedire`) : rien n'est tranche, sa ligne dit pourquoi.
-    pub(crate) fn ne_s_ouvre_pas(e: &Echec) -> Suivi {
-        let couleur = socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::AFaire);
-        Suivi { fini: false, passe: false, refuse: false, a_dire: ADire::default(), phrase: socle::phrase!("La compagnie ne s'ouvre pas : {}", e.phrase), couleur }
-    }
 }
 
 /// La reponse de `bilan-repetition` : ou en est le test (`etats::Repetition`), et ce que son releve a a dire.

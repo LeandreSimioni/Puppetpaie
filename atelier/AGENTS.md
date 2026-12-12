@@ -338,11 +338,10 @@ par son nom dans le JS : on lit sa fiche.
   le nuage partent au filet quand il se joint, et c'est voulu** : on voit le problème avant une compagnie (Léandre,
   18/11/2026). Un incident
   fermé qui revient ouvre un ticket neuf.
-- **L'administrateur central attend** (Léandre, 21/11/2026 : « on peut mettre en attente […] l'administrateur
-  central ») : ce qui ne concerne que l'administrateur de plusieurs
-  compagnies (le rattachement, son tableau, le dépôt groupé) ne se traite pas tant que le chemin d'une compagnie
-  seule n'est pas droit ; ce qu'on y découvre va dans un ticket, et y reste. Un lot ne casse pas ce qui existe pour
-  lui, mais ne s'y attarde pas.
+- **Il n'y a pas d'administrateur central** (Léandre, 12/12/2026 : « si tous les chemins sont hyper rapides avec
+  un agent, ça prend 2 secondes de faire toutes les déclarations juste en rentrant dans la compagnie ») : chaque
+  compagnie a son mot de passe ; qui en gère plusieurs entre dans chacune, par les mêmes routes. Ce qui rendrait
+  ce chemin lent est un manque de la route.
 - **Un manque va dans un ticket du privé**, jamais dans un plan ni une consigne.
 - **Un retour se trie avant de se corriger** (`journal/methodes/TRIER-LES-RETOURS.md` du privé) : ne se corrige que
   ce qui est reproduit et **que les textes autorisent** ; une question de métier va d'abord à Léandre. **Un retour

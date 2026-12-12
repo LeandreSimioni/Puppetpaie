@@ -12,10 +12,9 @@
 //!
 //! EFFACER SUREMENT (`effacer`). Sous Windows, un dossier dont un fichier est ouvert s'efface a moitie. Le dossier est
 //! d'abord RENOMME en dossier cache a cote (`.supprimee-<nom>-<instant>`) -- d'un coup : la tuile disparait --, puis
-//! efface ; ce qui ne s'efface pas reste cache (l'accueil, la mise a jour et l'administrateur ignorent un dossier qui
-//! commence par un point) et s'efface au lancement suivant (`effacer_les_restes`). Avec la compagnie partent : son
-//! entree au registre de l'administrateur (`administrateur::oublier`), sa seance gardee a cote de la cle des seances
-//! (`Coffre::oublier_ouverture_gardee`). La derniere ouverte (la date de son `journal/interface.log`) se lit
+//! efface ; ce qui ne s'efface pas reste cache (l'accueil et la mise a jour ignorent un dossier qui
+//! commence par un point) et s'efface au lancement suivant (`effacer_les_restes`). Avec la compagnie part sa seance
+//! gardee a cote de la cle des seances (`Coffre::oublier_ouverture_gardee`). La derniere ouverte (la date de son `journal/interface.log`) se lit
 //! sur le disque : rien a defaire.
 //!
 //! AU DEBLOCAGE (`a_garder`, `repondre`). Un logiciel debloque qui porte encore des fictives ajoutees demande, a l'accueil,
@@ -42,7 +41,7 @@ use std::path::{Path, PathBuf};
 
 
 use compagnie::installation::{self, Compagnie};
-use crate::gestes::administrateur::Poste;
+use crate::coffre::Poste;
 use socle::echec::{refus, refus_avec, Lieu, R};
 use socle::mois::Mois;
 use socle::texte::Phrase;
@@ -250,7 +249,6 @@ pub fn supprimer(inst: &Path, racine: &Path, motdepasse: Option<&socle::secret::
     avant(racine)?;
     // L'ouverture gardee de son coffre part avec elle ; qu'il y en ait eu une ou non ne change rien.
     poste.coffre(racine).oublier_ouverture_gardee()?;
-    crate::gestes::administrateur::oublier(inst, racine)?;
     effacer(racine, "La compagnie ne se supprime pas : fermez ce qui l'utilise, puis recommencez. Rien n'a été supprimé.")?;
     Ok(nom)
 }

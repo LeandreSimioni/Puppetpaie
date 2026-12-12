@@ -382,8 +382,8 @@ pub const ETAPE_DE_L_OUVERTURE: CheminRelatif = CheminRelatif::du_moteur("config
 /// L'ancien etat garde de l'ouverture, a la racine de la compagnie : les versions d'avant l'ecrivaient, plus rien ne
 /// l'ecrit ni ne le lit. Il porte des chemins absolus du poste : il ne se sauvegarde ni ne se compare.
 pub const ETAT_DE_L_OUVERTURE: NomDeFichier = NomDeFichier::du_moteur("ouverture.etat.json");
-/// Le dernier tableau de l'administrateur connu d'une compagnie (`routes::gestes::administrateur`) : un cache de
-/// l'installation du poste.
+/// L'ancien tableau garde d'une compagnie : les versions d'avant l'ecrivaient, plus rien ne l'ecrit ni ne le lit. Calcule
+/// sur le poste, il ne se sauvegarde pas.
 pub const TABLEAU_GARDE: CheminRelatif = CheminRelatif::du_moteur("config/.tableau.json");
 
 /// Le modele `nom` (gabarit de contrat, de DPAE, de certificat) : celui de la compagnie (son dossier `gabarits`),

@@ -126,7 +126,7 @@ impl ValeurDeLaCharge<ParSaForme> for CleDEcheance {
 }
 
 /// LA CLE D'UNE ECHEANCE : ce qui la nomme d'un rappel a l'autre, que la page renvoie pour la cocher
-/// (`echeance-faite`), que le tableau de l'administrateur garde. Elle s'ecrit par son texte, se lit strictement par lui,
+/// (`echeance-faite`). Elle s'ecrit par son texte, se lit strictement par lui,
 /// et se trie comme lui.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
@@ -787,7 +787,6 @@ impl Echeance {
             salarie: self.salarie.clone(),
             a_saisir: self.a_saisir.clone(),
             echeance_depot: self.echeance_depot.clone(),
-            obligation: self.obligation.clone(),
             fin: match &self.objet {
                 Some(Objet::Fin(f)) => Some(f.clone()),
                 Some(Objet::Arret(_)) | None => None,
@@ -863,10 +862,6 @@ pub(crate) struct EcheanceDite {
     pub(crate) a_saisir: Vec<String>,
     /// Une DSN : son echeance de depot, telle que `declarations::echeance_dsn` l'ecrit.
     pub(crate) echeance_depot: Option<declarations::echeance_dsn::EcheanceDite>,
-    /// L'obligation due, que le tableau de l'administrateur lit (`gestes::administrateur`) ; la reponse n'en porte que
-    /// ce que disent sa question, son detail et son echeance.
-    #[serde(skip)]
-    pub(crate) obligation: Option<crate::obligations::Obligation>,
     /// La fin de contrat qu'elle fait saisir (`fins-de-contrat`) : son geste mene a la premiere case qui manque
     /// (`a_saisir`). Ce que dit une obligation due est dans sa question, son detail et son echeance.
     pub(crate) fin: Option<Box<FinLue>>,
@@ -897,11 +892,6 @@ impl<'a> Etat<'a> {
 /// Les echeances dues maintenant (`due`), dites, dans l'ordre ou elles se font : les rappels.
 fn dues(tout: &[Echeance]) -> R<Vec<EcheanceDite>> {
     tout.iter().filter(|e| e.due).map(Echeance::dite).collect()
-}
-
-/// Les rappels de la compagnie au jour de `ctx` (le tableau de l'administrateur les lit).
-pub(crate) fn rappels_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> R<Vec<EcheanceDite>> {
-    dues(&echeances(&Etat::de(ctx, compagnie)?)?)
 }
 
 /// Ce que « Pour démarrer » a dit (`pour_demarrer`), ou son refus.

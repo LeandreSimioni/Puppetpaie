@@ -255,11 +255,6 @@ pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Rep
             let rendu = servir_en_escalier(o, route, charge, f);
             return marche(|| repondre(o, route, apres_l_ecriture(o, route, rendu), journal_avant));
         }
-        Some(Service::EnEscalierDeLInstallation(f)) => {
-            let _mesure = socle::compteurs::geste_entier();
-            let rendu = f(o, charge);
-            return marche(|| repondre(o, route, apres_l_ecriture(o, route, rendu), journal_avant));
-        }
         Some(Service::EnUneMarche(f)) => Some(f),
         None => None,
     };
@@ -288,8 +283,7 @@ fn apres_l_ecriture(o: &Options, route: Route, rendu: R<Rendu>) -> R<Rendu> {
     Ok(rendu)
 }
 
-/// `f`, EN UNE MARCHE (`socle::marche`) : une route (`servir_la_route`), le tableau d'une compagnie pour
-/// l'administrateur (`etat_garde::tableau`), ce que la fenetre fait elle-meme d'une compagnie (la supprimer, la garder) ou range
+/// `f`, EN UNE MARCHE (`socle::marche`) : une route (`servir_la_route`), ce que la fenetre fait elle-meme d'une compagnie (la supprimer, la garder) ou range
 /// pour elle (le Drive lu a l'ouverture, les reponses de l'editeur).
 pub fn marche<T>(f: impl FnOnce() -> T) -> T {
     socle::marche::faire(f)
@@ -441,18 +435,14 @@ type EnUneMarche = fn(&Porte, &Charge) -> R<Rendu>;
 /// marches elle-meme, par l'escalier (`guichet::Escalier`).
 type EnEscalier = fn(&guichet::Escalier, &Charge) -> R<Rendu>;
 
-/// UNE ROUTE DE L'INSTALLATION EN ESCALIER : elle prend ses marches elle-meme, sur les compagnies qu'elle nomme.
-type EnEscalierDeLInstallation = fn(&Options, &Charge) -> R<Rendu>;
-
 /// CE QUE LA PORTE SERT D'UNE ROUTE : sa fonction, dont le type dit si elle se sert en une marche ou en escalier.
 enum Service {
     EnUneMarche(EnUneMarche),
     EnEscalier(EnEscalier),
-    EnEscalierDeLInstallation(EnEscalierDeLInstallation),
 }
 
-/// L'AIGUILLAGE d'une route de la compagnie, et d'une route de l'installation en escalier : sa fonction ; aucune pour une
-/// route qu'aucun module ne sert ici (les autres routes de l'installation se servent par `servir`).
+/// L'AIGUILLAGE d'une route de la compagnie : sa fonction ; aucune pour une route qu'aucun module ne sert ici (les routes
+/// de l'installation se servent par `servir`).
 fn aiguillage(route: Route) -> Option<Service> {
     use Service::{EnEscalier as E, EnUneMarche as M};
     let dans = |l: &[catalogue::Fiche]| catalogue::dans(l, route).is_some();
@@ -474,10 +464,6 @@ fn aiguillage(route: Route) -> Option<Service> {
         // Le banc : l'horloge de la compagnie fictive (rattraper ce qui etait du, ce que le bandeau « pendant votre
         // absence » lit ; `horloge::HorlogeFictive`), qui depose, en une marche.
         Route::HorlogeRattraper => M(crate::horloge::route),
-        // Le depot groupe de l'administrateur : chaque declaration part par la route `deposer` de sa compagnie ; le suivi
-        // d'un depot, par la route `suivre-depot` de la sienne.
-        Route::AdministrateurDeposer => Service::EnEscalierDeLInstallation(accueil::deposer_le_groupe),
-        Route::AdministrateurSuivre => Service::EnEscalierDeLInstallation(accueil::suivre_le_groupe),
         // Les modules branches sur l'enveloppe : leur charge lue en sa forme, leur rendu ecrit depuis la sienne.
         _ if dans(bulletin::ROUTES) => M(bulletin::route),
         _ if dans(metiers::ROUTES) => M(metiers::route),

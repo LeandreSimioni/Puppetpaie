@@ -843,18 +843,6 @@ impl Obligation {
         Some(format!("au plus tard le {}{}", jour.jj_mm_aaaa(), heure))
     }
 
-    /// « le 16/10/2026 à 10:00 », « le 16/10/2026, jusqu'à minuit » : la date butoir dans le tableau de l'administrateur ;
-    /// `None` sans butoir.
-    pub(crate) fn quand_dit(&self) -> Option<String> {
-        let fin = self.butoir?;
-        let jour = jour_et_heure::jour_limite(fin);
-        Some(match jour_et_heure::heure(fin) {
-            Some(HeureDuJour::MINUIT) => format!("le {}, jusqu'à minuit", jour.jj_mm_aaaa()),
-            Some(h) => format!("le {} à {}", jour.jj_mm_aaaa(), h),
-            None => format!("le {}", jour.jj_mm_aaaa()),
-        })
-    }
-
     /// Le jour butoir : le dernier jour ou elle se fait (`jour_et_heure::jour_limite`) ; aucun sans butoir.
     pub(crate) fn jour_butoir(&self) -> Option<Jour> {
         self.butoir.map(jour_et_heure::jour_limite)

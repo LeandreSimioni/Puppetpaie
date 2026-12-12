@@ -59,7 +59,7 @@ const PREFIXE_IDENTITE: &str = "cie:";
 /// - (par `ecarte`) le coffre revenu que ce poste a mis de cote (`restauration::est_un_coffre_de_cote`) : seul ce poste
 ///   le garde, la copie du Drive est celle du coffre de la compagnie ;
 /// - les etats de la machine : l'index de la sauvegarde, la trace et l'etape de l'ouverture, l'etat garde de l'ouverture
-///   (ses chemins absolus), le tableau garde de l'administrateur de l'installation, les verrous.
+///   (ses chemins absolus), l'ancien tableau garde, les verrous.
 fn chemins_exclus() -> [CheminRelatif; 11] {
     use socle::fichiers::{ETAPE_DE_L_OUVERTURE, ETAT_DE_L_OUVERTURE, JETON_GOOGLE, TABLEAU_GARDE, TRACE_DE_L_OUVERTURE};
     [

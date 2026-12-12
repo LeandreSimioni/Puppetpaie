@@ -139,38 +139,6 @@
   .logiciel-ou .dit { min-height:1.2em; margin:0 0 8px; font-size:12.5px; }
   .logiciel-ou .dit.erreur { color:var(--accent); }
 </style>
-<style>
-  /* LE TABLEAU DE BORD DE L'ADMINISTRATEUR : les declarations de ses compagnies, la plus pressee d'abord. */
-  .tableau { margin:0 0 26px; }
-  .tableau h2 { font-size:15px; margin:0 0 4px; }
-  .tableau .intro { color:var(--discret); font-size:12.5px; margin:0 0 10px; }
-  .declarations { background:var(--carte); border:1px solid var(--bord); border-radius:4px; }
-  .declaration { display:grid; grid-template-columns:170px 1fr 190px; gap:12px; align-items:baseline;
-                 padding:9px 14px; border-top:1px solid var(--bord); cursor:pointer; }
-  .declaration:first-child { border-top:0; }
-  .declaration:hover { background:#FBFAF8; }
-  .declaration .cie { font-weight:bold; font-size:13px; display:flex; gap:7px; align-items:center; }
-  .declaration .cie::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--cie, var(--accent)); flex:none; }
-  .declaration .quoi b { display:block; font-size:13.5px; }
-  .declaration .quoi span { color:var(--discret); font-size:12.5px; }
-  .declaration .limite { text-align:right; font-size:12.5px; }
-  .declaration.retard .limite { color:var(--accent); font-weight:bold; }
-  .declaration .pastille { display:inline-block; font-size:11px; padding:1px 7px; border-radius:9px;
-                           background:#EEF5EA; color:#3B6D2E; margin-left:6px; }
-  .declaration .pastille.test { background:#E8F0F7; color:#2E5A7D; }
-  .declaration ul { margin:4px 0 0 16px; padding:0; color:var(--discret); font-size:12px; }
-  .tableau .vide { color:var(--discret); padding:12px 14px; }
-  .tableau .groupe { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; }
-  .tableau .groupe button { width:auto; margin:0; padding:8px 14px; }
-  .tableau .groupe button.second { background:#fff; color:var(--texte); border-color:var(--bord); font-weight:normal; }
-  .tableau .resultats { margin-top:10px; font-size:13px; }
-  .tableau .resultats li { margin:3px 0; }
-  .tableau .resultats .refus { color:var(--accent); }
-  .boite-mdp { position:fixed; inset:0; background:rgba(44,62,80,.35); display:grid; place-items:center; z-index:5; }
-  .boite-mdp form { background:#fff; padding:22px 26px; border-radius:6px; width:380px; }
-  .boite-mdp .barre { display:flex; gap:8px; }
-  .boite-mdp .barre button.second { background:#fff; color:var(--texte); border-color:var(--bord); font-weight:normal; }
-</style>
 <link rel="stylesheet" href="/mise-a-jour.css?v={{EMPREINTE}}">
 <link rel="stylesheet" href="/filet.css?v={{EMPREINTE}}">
 <style>
@@ -201,7 +169,6 @@
   <!-- La version, sous le nom, comme dans la page d'une compagnie. -->
   <div class="version">{{VERSION_DITE}}</div>
   <div class="sous">{{SOUS_TITRE}}</div>
-  <section class="tableau" id="tableau" data-place="L'accueil des compagnies" hidden></section>
   {{TUILES}}
   <div class="erreur" id="erreur"></div>
   <div class="venue" id="venue" hidden>
@@ -381,140 +348,6 @@
       document.getElementById("venue-erreur").textContent = r.ok ? "" : r.refus.phrase;
     });
   }
-</script>
-<script>
-  /* LE TABLEAU DE BORD DE L'ADMINISTRATEUR. Tout vient du moteur (`administrateur.rs`) : les declarations
-     de ses compagnies, triees par urgence avec leur date limite, ce qui est pret, et s'il y a lieu de proposer le depot
-     groupe (`groupe.*.propose` : au moins deux compagnies avec quelque chose de pret). La page affiche, elle ne decide
-     rien. D'abord le tableau garde (tout de suite), puis refait en fond. */
-  (function () {
-    const zone = document.getElementById("tableau");
-    // La fenetre se tire par son corps : le tableau n'en est pas une poignee.
-    zone.addEventListener("mousedown", (e) => e.stopPropagation());
-    const api = window.pywebview.api;
-    // Une valeur absente ne s'échappe pas : elle lève. Ce qui peut manquer se teste avant d'être dessiné.
-    const esc = (t) => t.toString().replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    let dernier = null, resultats = "";
-
-    function ligne(d) {
-      const pret = d.pret;
-      const pastille = pret === "reel" ? `<span class="pastille">prête à envoyer</span>`
-        : pret === "test" ? `<span class="pastille test">prête pour le test</span>` : "";
-      const ou = d.ou.length ? `<ul>${d.ou.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-      return `<div class="declaration${d.en_retard ? " retard" : ""}"${attributsDeLaCompagnie(d)}>
-        <span class="cie">${esc(d.compagnie)}</span>
-        <span class="quoi"><b>${esc(d.titre)}${pastille}</b><span>${esc(d.marche || d.detail)}</span>${ou}</span>
-        <span class="limite">${d.limite_dit ? esc(d.limite_dit) : ""}</span>
-      </div>`;
-    }
-
-    /** L'identifiant (ce qu'un clic ouvre) et la couleur d'une compagnie, quand l'accueil les a. */
-    const attributsDeLaCompagnie = (c) => `${c.id ? ` data-id="${esc(c.id)}"` : ""}${c.couleur ? ` style="--cie:${esc(c.couleur)}"` : ""}`;
-
-    function dessiner(t) {
-      dernier = t;
-      if (!t || !t.compagnies.length) { zone.hidden = true; return; }
-      zone.hidden = false;
-      const decl = t.declarations;
-      const noms = t.compagnies.map((c) => c.nom);
-      // Une compagnie dont le tableau ne se fait pas le dit, avec la phrase du moteur (pas avant qu'il ait ete refait).
-      const pannes = t.garde ? [] : t.compagnies.filter((c) => c.erreur);
-      const g = t.groupe;
-      const boutons = [];
-      if (g.reel && g.reel.propose) boutons.push(`<button type="button" id="g-reel" data-occupe="Dépôts…">${esc(g.reel.bouton)}</button>`);
-      if (g.test && g.test.propose) boutons.push(`<button type="button" class="second" id="g-test" data-occupe="Tests…">${esc(g.test.bouton)}</button>`);
-      zone.innerHTML = `
-        <h2>Déclarations des compagnies</h2>
-        <p class="intro">${esc(noms.join(" · "))} — {{P:administrateur_seul}}</p>
-        <div class="declarations">${decl.length ? decl.map(ligne).join("")
-          : pannes.length ? "" : `<div class="vide">{{P:toutes_faites}}</div>`}
-          ${pannes.map((c) => `<div class="declaration retard"${attributsDeLaCompagnie(c)}>
-            <span class="cie">${esc(c.nom)}</span><span class="quoi"><b>{{P:tableau_illisible}}</b>
-            <span>${esc(c.erreur)}</span></span><span class="limite"></span></div>`).join("")}</div>
-        ${boutons.length ? `<div class="groupe">${boutons.join("")}</div>` : ""}
-        <div class="resultats">${resultats}</div>`;
-      for (const l of zone.querySelectorAll(".declaration[data-id]")) {
-        l.addEventListener("click", async () => {
-          const r = await api.choisir(l.dataset.id);
-          if (!r || !r.ok) err.textContent = (r && r.refus && r.refus.phrase) || "{{P:ouvre_pas}}";
-        });
-      }
-      const reel = document.getElementById("g-reel"), test = document.getElementById("g-test");
-      if (reel) reel.onclick = () => demanderMotDePasse(g.reel.demande, (m) => deposer(true, m, reel));
-      if (test) test.onclick = () => deposer(false, "", test);
-    }
-
-    /* Le mot de passe de l'administrateur, tape au moment de l'acte : il ouvre chaque coffre, et chaque depot le
-       reverifie. Ce que la boite dit est la demande que le tableau rend (`demande` : titre, de_qui, pour). Annuler ne
-       fait rien. */
-    function demanderMotDePasse(demande, suite) {
-      const b = document.createElement("div");
-      b.className = "boite-mdp";
-      b.innerHTML = `<form><p><b>${esc(demande.titre)}</b></p>
-        <p>${esc(demande.de_qui)}</p>
-        <p class="discret">${esc(demande.pour)}</p>
-        <input type="password" autocomplete="current-password" placeholder="{{P:mdp_administrateur}}">
-        <div class="barre"><button type="button" class="second">Annuler</button><button type="submit">Déposer</button></div></form>`;
-      document.body.appendChild(b);
-      const champ = b.querySelector("input");
-      champ.focus();
-      b.querySelector("button.second").onclick = () => b.remove();
-      b.querySelector("form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const m = champ.value;
-        b.remove();
-        if (m) suite(m);
-      });
-    }
-
-    async function deposer(reel, motdepasse, bouton) {
-      bouton.disabled = true;
-      bouton.textContent = bouton.dataset.occupe;
-      const r = await appel("administrateur-deposer", reel ? { mode: "reel", motdepasse } : { mode: "test" });
-      if (!r || !r.ok) {
-        resultats = `<p class="refus">${esc((r && r.refus && r.refus.phrase) || "{{P:rien_parti}}")}</p>`;
-        dessiner(dernier);
-        return;
-      }
-      const d = r.resultat;
-      resultats = `<p><b>${esc(d.phrase)}</b></p>
-        <ul>${d.resultats.map((x) => `<li class="${x.parti ? "" : "refus"}"><b>${esc(x.compagnie)}</b>${x.titre ? " — " + esc(x.titre) : ""} :
-          ${esc(x.parti ? x.phrase : x.refus)}</li>`).join("")}</ul>`;
-      dessiner(d.tableau);
-      suivre(d.resultats.map((x) => x.suivre).filter(Boolean));
-    }
-
-    /* LES RETOURS DU DEPOT GROUPE, juste apres un depot reel : comme la page d'une compagnie (`suivreDepot`), toutes les
-       quinze secondes, dix minutes au plus ; le moteur dit ou en est chaque declaration, la page l'affiche et refait le
-       tableau quand tout est tranche. */
-    async function suivre(suivis) {
-      if (!suivis.length) return;
-      for (let tour = 0; tour < 40; tour++) {
-        await new Promise((ok) => setTimeout(ok, 15000));
-        const r = await appel("administrateur-suivre", { suivis });
-        if (!r || !r.ok) continue;
-        const s = r.resultat;
-        const suite = `<p><b>${esc(s.phrase)}</b></p>
-          <ul>${s.suivies.map((x) => `<li class="${x.refuse ? "refus" : ""}"><b>${esc(x.compagnie)}</b> : ${esc(x.phrase)}</li>`).join("")}</ul>`;
-        resultats = resultats.split('<div class="suivi">')[0] + `<div class="suivi">${suite}</div>`;
-        if (s.fini) {
-          const t = await appel("administrateur-tableau", {});
-          dessiner(t && t.ok ? t.resultat : dernier);
-          return;
-        }
-        dessiner(dernier);
-      }
-    }
-
-    (async () => {
-      // Le tableau gardé, tout de suite ; puis refait.
-      const r = await appel("administrateur-tableau", { garde: true });
-      if (r && r.ok) dessiner(r.resultat);
-      if (!r || !r.ok || !r.resultat.compagnies.length) return;
-      const frais = await appel("administrateur-tableau", {});
-      if (frais && frais.ok) dessiner(frais.resultat);
-    })();
-  })();
 </script>
 <!-- LA BOITE D'UN GESTE (`js/boites.js`), celle de la page d'une compagnie : un geste d'un ecran rendu l'ouvre. -->
 <div class="voile cachee" id="voile">

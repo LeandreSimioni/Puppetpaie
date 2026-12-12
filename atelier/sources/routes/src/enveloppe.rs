@@ -386,7 +386,7 @@ pub struct Refus {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct APart {
-    /// Un chemin : un fichier ou un dossier de la compagnie ou du poste (le socle, `engagement::stock`, l'administrateur,
+    /// Un chemin : un fichier ou un dossier de la compagnie ou du poste (le socle, `engagement::stock`,
     /// le modele d'un contrat).
     #[serde(skip_serializing_if = "Option::is_none")]
     chemin: Option<String>,
@@ -405,9 +405,6 @@ pub struct APart {
     /// Le rang d'un engagement dans son fichier (`engagement::stock`).
     #[serde(skip_serializing_if = "Option::is_none")]
     rang: Option<usize>,
-    /// L'installation qu'un dossier n'est pas (`gestes::administrateur`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    installation: Option<String>,
     /// Le condensat d'une archive alteree, et celui qu'annonce la version publiee (`compagnie::maj`).
     #[serde(skip_serializing_if = "Option::is_none")]
     condensat: Option<String>,

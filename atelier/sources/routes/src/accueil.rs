@@ -1,10 +1,9 @@
 //! L'ACCUEIL DES COMPAGNIES : les routes de l'installation (le dossier qui porte `logiciel/`, `prive/`, `compagnies/`,
 //! `fictives/` : `compagnie/installation.rs`), et non d'une compagnie. Les lister, en ajouter une, choisir sa couleur, remettre
 //! une fictive livree a zero, garder au deblocage les compagnies creees en demo, completer un dossier portable des systemes
-//! qui lui manquent (`maj::completer_le_portable`) ; dire ou est le logiciel et le deplacer (`deplacement`) ; et ce que
-//! l'administrateur fait sur toutes ses compagnies a la fois (son tableau, son depot groupe).
+//! qui lui manquent (`maj::completer_le_portable`) ; dire ou est le logiciel et le deplacer (`deplacement`).
 //!
-//! L'INSTALLATION D'UNE ROUTE : celle de la compagnie nommee (`--racine`, `administrateur::installation_de`), sinon celle
+//! L'INSTALLATION D'UNE ROUTE : celle de la compagnie nommee (`--racine`), sinon celle
 //! du programme (`compagnies::base`, a cote de `logiciel/`) : `moteur route` sans `--racine` sert l'installation ou il est
 //! pose. La fenetre sert ces routes a l'accueil, avant toute compagnie ouverte (`interface::api::route_de_l_installation`).
 //!
@@ -31,7 +30,6 @@ use serde::{Deserialize, Serialize};
 use compagnie::installation as compagnies;
 use compagnie::installation::{entree, nom_de_dossier, Compagnie, CouleurDeCompagnie, Creation, IdDeCompagnie, Marqueur, Venue, FICHIER_CREATION, MARQUEUR, MARQUE_FICTIVE, PREFIXE_AJOUTEE};
 use socle::fichiers::NomDeFichier;
-use crate::gestes::administrateur;
 use crate::catalogue::{Acte, Ecran, Fiche, Place, Refus, FORME, ILLISIBLE, MANQUE, OPERATION};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit, Legende};
@@ -130,43 +128,6 @@ pub const ROUTES: &[Fiche] = &[
         ecran: ECRAN,
     },
     Fiche {
-        route: Route::AdministrateurTableau,
-        geste: "Dire les déclarations à faire de chaque compagnie de l'administrateur.",
-        charge: &ChargeTableau::CHARGE,
-        exemple: r#"{}"#,
-        rend: "compagnies (chacune ses déclarations triées par urgence, et où en est leur fichier), groupe (ce que le dépôt groupé propose)",
-        refus: &[OPERATION],
-        // Le tableau d'une compagnie qui attend une valeur a saisir de nouveau ne se calcule pas (`etat_garde::tableau`).
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
-        acte: Acte::Lit,
-        phrase: 0,
-        ecran: Ecran::DessineAvance(Place::Accueil),
-    },
-    Fiche {
-        route: Route::AdministrateurDeposer,
-        geste: "Déposer d'un geste ce qui est prêt dans chaque compagnie de l'administrateur.",
-        charge: &ChargeDeposer::CHARGE,
-        exemple: r#"{"mode":"test"}"#,
-        rend: "partis, refuses, resultats (par dépôt : la compagnie, ce qui est parti ou le refus, et suivre pour un dépôt réel), tableau ; rien de prêt : phrase",
-        refus: &[Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe, tapé par un humain ; rien n'est déposé" }, OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
-        acte: Acte::Engage,
-        phrase: 0,
-        ecran: Ecran::DessineAvance(Place::Accueil),
-    },
-    Fiche {
-        route: Route::AdministrateurSuivre,
-        geste: "Après un dépôt groupé réel, relever les retours de chaque déclaration partie.",
-        charge: &ChargeSuivre::CHARGE,
-        exemple: r#"{"suivis":[]}"#,
-        rend: "fini (toutes tranchées), suivies (par déclaration : la compagnie, passée ou refusée, la phrase et sa couleur), phrase",
-        refus: &[OPERATION],
-        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
-        acte: Acte::Lit,
-        phrase: 0,
-        ecran: Ecran::DessineAvance(Place::Accueil),
-    },
-    Fiche {
         route: Route::PortableCompleter,
         geste: "Ajouter au dossier les systèmes qui lui manquent (Windows, Linux, macOS).",
         charge: &crate::SansCharge::CHARGE,
@@ -259,35 +220,6 @@ charge! {
     pub struct ChargeGarder {
         garder: Vec<IdDeCompagnie> = dit("À garder", "les identifiants des compagnies à garder (elles deviennent réelles)"),
         ne_pas_garder: Vec<IdDeCompagnie> = dit("À supprimer", "les identifiants des compagnies à supprimer"),
-    }
-}
-
-charge! {
-    /// La charge de `administrateur-tableau` : le tableau garde, ou refait (apres un releve, s'il est demande).
-    #[derive(Debug, Default, Serialize)]
-    pub struct ChargeTableau {
-        #[serde(skip_serializing_if = "Option::is_none")]
-        pub garde: Option<bool> = dit("Tableau gardé", "vrai : le tableau gardé, sans calcul"),
-        #[serde(skip_serializing_if = "Option::is_none")]
-        pub relever: Option<bool> = dit("Relever d'abord les comptes rendus", "vrai : relever d'abord les comptes rendus attendus"),
-    }
-}
-
-charge! {
-    motdepasse = dit("Mot de passe de l'administrateur", "le mot de passe de l'administrateur ; sans lui, le moteur le demande à un humain");
-    /// La charge de `administrateur-deposer` : en reel, ou en test.
-    #[derive(Debug)]
-    struct ChargeDeposer {
-        mode: socle::mode::Mode = dit("Test ou réel", "le réel ne dépose que les fichiers testés conformes"),
-    }
-}
-
-charge! {
-    /// La charge de `administrateur-suivre` : les declarations a suivre, telles que le depot groupe les a rendues
-    /// (`suivre` de chaque resultat parti en reel).
-    #[derive(Debug)]
-    struct ChargeSuivre {
-        suivis: Vec<administrateur::ASuivre> = dit("Déclarations à suivre", "la liste des « suivre » des résultats partis en réel, tels qu'administrateur-deposer les rend"),
     }
 }
 
@@ -384,13 +316,11 @@ impl Dite for Gardees {
     }
 }
 
-/// Une route de l'installation, branchee sur l'enveloppe. Le tableau de l'administrateur, son depot groupe et le dossier
-/// portable rendent ce que `gestes::administrateur` et `compagnie::maj` ecrivent.
 /// `compagnies-garder` sur l'installation `inst` : chaque compagnie nommee est gardee ou supprimee
 /// (`suppression::repondre`) ; `lacher`, ce que la fenetre tient de chacune, une fois decide qu'elle s'en va, et un
 /// echec a la lacher se dit pour elle seule. La fenetre la sert avec son `lacher`, `moteur route` sans rien a lacher.
 pub fn garder_ou_supprimer(inst: &Path, c: ChargeGarder, lacher: &dyn Fn(&Path) -> R<()>) -> R<Rendu> {
-    let poste = administrateur::Poste::de_ce_poste();
+    let poste = crate::coffre::Poste::de_ce_poste();
     let reponse = suppression::repondre(inst, &c.garder, &c.ne_pas_garder, &poste, lacher).map_err(|e| e.reclasser(Classe::Refuse))?;
     let erreurs: String = reponse.erreurs.iter().map(|e| format!(" {}", e)).collect();
     let phrase = socle::phrase!("{} compagnie(s) gardée(s), {} supprimée(s).{}", reponse.gardees.len(), reponse.supprimees.len(), erreurs);
@@ -415,24 +345,6 @@ fn installation_nommee(o: &Options) -> R<PathBuf> {
         }
     }
     Ok(installation(o))
-}
-
-/// LE SUIVI DU DEPOT GROUPE, `administrateur-suivre` : une route en escalier ; chaque compagnie suivie va chercher ses
-/// retours hors de toute marche (`administrateur::suivre`).
-pub(crate) fn suivre_le_groupe(o: &Options, charge: &Charge) -> R<Rendu> {
-    let inst = installation_nommee(o)?;
-    let c: ChargeSuivre = charge.lire()?;
-    let suivis: administrateur::SuivisDuGroupe = administrateur::suivre(o, &inst, c.suivis)?;
-    en_json(suivis)
-}
-
-/// LE DEPOT GROUPE de l'administrateur, `administrateur-deposer` : une route en escalier ; elle prend ses marches
-/// elle-meme (`administrateur::deposer`).
-pub(crate) fn deposer_le_groupe(o: &Options, charge: &Charge) -> R<Rendu> {
-    let inst = installation_nommee(o)?;
-    let c: ChargeDeposer = charge.lire()?;
-    let depot: administrateur::DepotGroupe = administrateur::deposer(o, &inst, c.mode, charge.mot_de_passe().cloned())?;
-    en_json(depot)
 }
 
 pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
@@ -472,14 +384,6 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             en_json(a)
         }
         Route::CompagniesGarder => garder_ou_supprimer(&inst, charge.lire()?, &|_| Ok(())),
-        Route::AdministrateurTableau => {
-            let c: ChargeTableau = charge.lire()?;
-            let tableau: administrateur::TableauAdministrateur = match c.garde {
-                Some(true) => administrateur::tableau_garde(&inst)?,
-                Some(false) | None => administrateur::tableau(o, &inst, c.relever == Some(true))?,
-            };
-            en_json(tableau)
-        }
         _ if crate::catalogue::dans(drive::ROUTES, nom).is_some() => drive::route(&inst, nom, charge),
         _ if crate::catalogue::dans(deplacement::ROUTES, nom).is_some() => deplacement::route(&inst, nom, charge),
         _ if crate::catalogue::dans(droits_des_pieces::ROUTES, nom).is_some() => droits_des_pieces::route(&inst, nom, charge),

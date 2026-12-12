@@ -8,9 +8,7 @@
 //! Une route de la compagnie qui va à un organisme (poster : `deposer`, `demander-taux` ; aller chercher ses retours :
 //! `ouverture`, `suivre-depot`, `bilan-repetition`, `arret-signaler`, `fin-contrat-signaler`) ne se sert pas dans une
 //! marche de la porte : elle prend les siennes, une à une, par l'escalier que la porte lui donne (`Escalier::marche` : la
-//! compagnie ouverte, puis fermée). Le dépôt groupé de l'administrateur (`administrateur-deposer`) et son suivi
-//! (`administrateur-suivre`) se servent hors de toute marche, en prennent une pour chaque lecture, et passent par la route
-//! de chaque compagnie. Entre deux marches, rien ne la tient : le transport porte la lettre ou rapporte les retours
+//! compagnie ouverte, puis fermée). Entre deux marches, rien ne la tient : le transport porte la lettre ou rapporte les retours
 //! (`envois::releve_retours::ALaBoite::aller`), un humain tape le mot de passe d'un acte réel (`taper`).
 //!
 //! UNE MARCHE NE DECIDE QUE SUR CE QU'ELLE A LU : ce qu'une marche décide et que les marches d'après finissent se marque
