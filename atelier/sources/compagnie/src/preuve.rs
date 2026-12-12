@@ -24,48 +24,6 @@ impl Preuve {
     }
 }
 
-// -------------------------------------------------------------------- la cle d'un agent
-
-thread_local! {
-    /// La cle qu'un agent presente pour la route en cours sur ce fil (`avec_la_cle_d_un_agent`).
-    static CLE_PRESENTEE: std::cell::RefCell<Option<socle::secret::Secret>> = const { std::cell::RefCell::new(None) };
-}
-
-/// LA CLE QU'UN AGENT PRESENTE, LE TEMPS D'UNE ROUTE : le serveur d'outils (`routes::mcp`) la tient de l'application de
-/// l'agent, dont les autorisations, que la personne regle, disent si elle demande avant chaque appel ; la fenetre la recoit avec la demande qu'il lui relaie.
-/// Elle vaut pour `faire` seul, puis s'oublie, quoi qu'il arrive : rien d'autre sur ce fil ne s'en prevaut.
-pub fn avec_la_cle_d_un_agent<T>(cle: Option<socle::secret::Secret>, faire: impl FnOnce() -> T) -> T {
-    struct Oubli;
-    impl Drop for Oubli {
-        fn drop(&mut self) {
-            CLE_PRESENTEE.with(|c| *c.borrow_mut() = None);
-        }
-    }
-    CLE_PRESENTEE.with(|c| *c.borrow_mut() = cle);
-    let _oubli = Oubli;
-    faire()
-}
-
-/// La cle qu'un agent presente pour la route en cours, s'il en presente une (le relais vers la fenetre la porte).
-pub fn cle_presentee() -> Option<socle::secret::Secret> {
-    CLE_PRESENTEE.with(|c| c.borrow().clone())
-}
-
-/// UN AGENT PROUVE-T-IL CET ACTE PAR SA CLE ? Aucune cle presentee : non, la preuve se demande comme d'habitude. Une cle
-/// presentee qui n'est pas celle du coffre, ou sans cle posee, se refuse : l'agent dit a la personne quoi corriger.
-#[cfg(not(feature = "atelier"))]
-fn prouve_par_la_cle_d_un_agent(ctx: &Contexte) -> R<bool> {
-    let Some(cle) = cle_presentee() else { return Ok(false) };
-    let coffre = crate::coffre::Coffre::du_poste(&ctx.racine);
-    if !coffre.pose(crate::coffre::CLE_D_UN_AGENT)? {
-        return Err(erreur(Classe::PreuveInsuffisante, "L'agent présente une clé, mais aucune n'est posée dans Configuration › Mots de passe › Clé d'un agent. Rien n'est parti."));
-    }
-    if !coffre.cle_d_un_agent_juste(&cle)? {
-        return Err(erreur(Classe::PreuveInsuffisante, "La clé que l'agent présente n'est pas celle posée dans Configuration › Mots de passe › Clé d'un agent. Rien n'est parti."));
-    }
-    Ok(true)
-}
-
 // -------------------------------------------------------------------- la preuve
 
 /// La raison pour laquelle une version telechargee et pas encore appliquee est
@@ -104,7 +62,7 @@ pub fn a_taper(ctx: &Contexte, preuve: Option<&Preuve>) -> R<bool> {
     #[cfg(not(feature = "atelier"))]
     refus_avant_la_preuve(ctx)?;
     #[cfg(not(feature = "atelier"))]
-    if prouve_par_la_cle_d_un_agent(ctx)? {
+    if crate::coffre::Coffre::du_poste(&ctx.racine).actes_sans_mot_de_passe()? {
         return Ok(false);
     }
     Ok(true)
@@ -131,8 +89,8 @@ fn refus_avant_la_preuve(ctx: &Contexte) -> R<()> {
 /// etait la. Un booleen « confirme=True » venu du front ne prouve rien du tout.
 ///
 /// TROIS FACONS DE LE PROUVER, et aucune autre : le mot de passe que la fenetre ou la page a fait taper et qui
-/// arrive dans la charge (`Preuve`) ; la cle d'un agent, posee au coffre avec ce mot de passe et presentee par le serveur
-/// d'outils selon les autorisations que la personne regle dans l'application de l'agent (`avec_la_cle_d_un_agent`) ; sinon LE MOTEUR LE
+/// arrive dans la charge (`Preuve`) ; le choix de ne plus le demander, que la compagnie a fait avec ce mot de passe et que
+/// le coffre ouvert scelle (`Coffre::actes_sans_mot_de_passe`), pour qui que ce soit qui clique ; sinon LE MOTEUR LE
 /// DEMANDE LUI-MEME (`demande::autoriser_acte` : fenetre, terminal, ou refus). Ni la seance (`garder_ouverture`), ni `PUPPETPAIE_MOTDEPASSE`, ni le mot de passe retenu pour ouvrir le
 /// coffre ne prouvent quoi que ce soit : ils ouvrent, ils n'autorisent pas. `demande` dit a l'humain quel mot de passe, de
 /// qui, pour quel geste ; un mot de passe refuse se dit avec ses mots.
@@ -168,10 +126,10 @@ fn verifier_preuve_du_logiciel(ctx: &Contexte, preuve: Option<&Preuve>, demande:
     refus_avant_la_preuve(ctx)?;
     let coffre = crate::coffre::Coffre::du_poste(&ctx.racine);
     let Some(preuve) = preuve.filter(|p| p.motdepasse.as_ref().is_some_and(|m| !m.devoiler().is_empty())) else {
-        // Rien n'a ete tape pour cette charge : la cle d'un agent, que la personne a laisse faire dans son application ;
-        // sinon c'est le moteur qui demande, a un humain, ou il refuse.
-        if prouve_par_la_cle_d_un_agent(ctx)? {
-            return Ok("clé d'un agent".into());
+        // Rien n'a ete tape pour cette charge : la compagnie a choisi de ne plus le demander (Configuration › Mots de
+        // passe) ; sinon c'est le moteur qui demande, a un humain, ou il refuse.
+        if coffre.actes_sans_mot_de_passe()? {
+            return Ok("sans mot de passe, choisi par la compagnie".into());
         }
         return match crate::demande::autoriser_acte(&ctx.racine, demande) {
             crate::demande::Verdict::Accepte => Ok("mot de passe du logiciel".into()),

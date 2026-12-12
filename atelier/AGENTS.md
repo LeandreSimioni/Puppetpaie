@@ -126,6 +126,15 @@ calcule que ce qu'on montre ».
   en dépendent, et s'arrête là. Ce qui ne se calcule pas se lit : changer le nom d'un salarié ne recalcule rien.
 - **Un refus reste sur l'affiche qui en a besoin** ; le mois rassemble et ne refuse jamais en bloc.
 - **La même réponse et le même coût**, que la main soit la page ou la ligne de commande.
+- **On ne charge que ce qu'on ouvre** (Léandre, 12/12/2026 : « la plupart du temps, les gens, ils vont faire un cachet
+  pour un marionnettiste. On sait déjà qu'il est marionnettiste […] ça sert à rien de tout charger », « on n'a pas
+  besoin d'avoir tous les pays de naissance, tous les codes postaux », « quand on sélectionne une rubrique, on dessine
+  la rubrique », « est-ce qu'on est obligé d'avoir 200 000 caractères juste pour faire une page ? »). La réponse d'une
+  route qui rend un écran ne porte que ce qui y est visible. Une liste fermée y est sa valeur et son libellé, et le nom
+  de la liste : ses choix se lisent quand on l'ouvre ou qu'on y tape, et seulement alors. Une rubrique y est son code et
+  son libellé : ses cases arrivent quand une ligne la prend, son aide quand on ouvre la bulle. Un onglet qu'on n'a pas
+  ouvert ne se charge pas. L'agent qui regarde l'écran le lit comme la personne le voit : une liste fermée, sa valeur ;
+  ouverte, ses choix. « Au cas où » n'est jamais une raison de charger, ni de calculer.
 
 **Deux circuits : le brouillon est un piano, le validé est un livre écrit** (Léandre, 07/12/2026 : « le brouillon,
 c'est un livre ouvert, mais un livre un peu particulier. Quand on écrit des trucs dedans, il y a d'autres choses qui se
@@ -256,7 +265,8 @@ intermittents aient qu'un seul employeur », « on peut un peu laisser tomber ce
 concentrer sur la page droits qui est sur le site »). Une compagnie ne voit que les heures qu'elle a payées : ce que le
 logiciel dit des droits d'un salarié (la route `droits`, ses conseils, la colonne « Droits » du bulletin) reste tel
 qu'il est et ne se développe plus ; le travail sur les droits va à la page publique (`atelier/site/droits/`, la route
-`droits-des-pieces`).
+`droits-des-pieces`). **Ses améliorations attendent** (Léandre, 12/12/2026) : elles portent `en-attente` ; ses
+incidents se corrigent comme les autres.
 
 **C'est le type qui décide de l'affichage** (Léandre, 23/11/2026 : « il y a un typage, et le typage, il est affiché
 d'une certaine façon », « si le typage, c'est une liste fermée, c'est pas qu'on écrit dans les consignes comment
@@ -328,8 +338,8 @@ par son nom dans le JS : on lit sa fiche.
   le nuage partent au filet quand il se joint, et c'est voulu** : on voit le problème avant une compagnie (Léandre,
   18/11/2026). Un incident
   fermé qui revient ouvre un ticket neuf.
-- **L'administrateur central attend aussi** (Léandre, 21/11/2026 : « on a mis en attente les permanents, on peut
-  mettre en attente aussi l'administrateur central ») : ce qui ne concerne que l'administrateur de plusieurs
+- **L'administrateur central attend** (Léandre, 21/11/2026 : « on peut mettre en attente […] l'administrateur
+  central ») : ce qui ne concerne que l'administrateur de plusieurs
   compagnies (le rattachement, son tableau, le dépôt groupé) ne se traite pas tant que le chemin d'une compagnie
   seule n'est pas droit ; ce qu'on y découvre va dans un ticket, et y reste. Un lot ne casse pas ce qui existe pour
   lui, mais ne s'y attarde pas.
@@ -528,16 +538,15 @@ dit ce qui est posé, et cela suffit.
 |---|---|
 | lire, calculer, produire un mois, sauvegarder, relever les retours | aucune |
 | **déposer en test** (`--test`) | aucune, **sans demander d'aval** |
-| **déposer une DSN ou une DPAE en réel, envoyer, faire signer** | **le mot de passe du logiciel, tapé par un humain au moment de l'acte**, à l'écran comme en ligne de commande ; ou, par le serveur d'outils seul (`moteur mcp`), **la clé d'un agent** que la personne a posée (Configuration › Mots de passe, avec le mot de passe du logiciel) et donnée à l'application de l'agent, dont les autorisations disent, outil par outil, s'il demande ou agit seul (Léandre, 11/12/2026) |
+| **déposer une DSN ou une DPAE en réel, envoyer, faire signer** | **le mot de passe du logiciel, tapé par un humain au moment de l'acte**, à l'écran comme en ligne de commande ; sauf si la personne a décoché, avec lui, « Le demander à chaque acte réel » (Configuration › Mots de passe) : l'acte part alors sans lui, que ce soit elle ou un agent qui clique dans la même fenêtre (Léandre, 12/12/2026 : « c'est une configuration générale […] qui est cochée par défaut et qu'on peut décocher ») |
 | **approuver une publication** (environnement `publication`) | **jamais un agent** : les sessions Claude agissent sous l'identité de Léandre ; seul Léandre approuve |
 
 **Deux mots de passe, deux chemins, pas d'autre.** Ouvrir le coffre = la séance (`moteur coffre seance`, 12 h,
 avant la première commande qui touche au coffre ; jamais `getpass` ; sans terminal, refus). Un acte réel = le popup, à
-chaque fois ; la séance n'est jamais une preuve. **Ne pas contourner** : un agent ne tape pas le mot de passe, ne pose
-pas `PUPPETPAIE_MOTDEPASSE` ni la variable d'un organisme, n'ouvre pas le coffre dans un script ; le LLM ne voit ni le
-mot de passe ni le coffre. La clé d'un agent (`PUPPETPAIE_CLE_AGENT`) suit la même règle : seule la personne la pose,
-dans le logiciel et dans l'application de l'agent ; un agent ne la pose, ne la lit ni ne l'affiche, et `moteur route` ne
-la lit pas. Si le coffre est fermé, le dire et donner la commande.
+chaque fois, tant que la case des actes réels est cochée ; la séance n'est jamais une preuve. **Ne pas contourner** : un
+agent ne tape pas le mot de passe, ne décoche pas la case, ne pose pas `PUPPETPAIE_MOTDEPASSE` ni la variable d'un
+organisme, n'ouvre pas le coffre dans un script ; le LLM ne voit ni le mot de passe ni le coffre. Si le coffre est fermé,
+le dire et donner la commande.
 
 **Un dépôt de test ne conserve rien et c'est le seul validateur du projet** (règle 10). Dans le nuage, un dépôt réel est
 mécaniquement impossible (`PreuveInsuffisante`) ; un dépôt de test passe par la compagnie d'essai si Léandre a posé

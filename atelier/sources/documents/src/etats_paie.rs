@@ -606,7 +606,7 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
             cotisations_patronales: p.total_pat().map(Montant::au_centime),
             net_imposable: p.net_imposable().map(Montant::au_centime),
             net_a_payer: p.net_a_payer().map(Montant::au_centime),
-            pas: r.as_ref().map(|v| v.prelevement().au_centime()),
+            pas: r.as_ref().map(|v| v.impot_retenu().au_centime()),
             cout_employeur: p.cout_employeur().map(Montant::au_centime),
             // Une paie importee : ce que ses pieces disent ; une paie du logiciel a toujours son jour.
             verse_le: match p.importee() {

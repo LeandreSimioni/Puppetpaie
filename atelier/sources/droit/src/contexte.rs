@@ -1424,11 +1424,16 @@ fn spectacles_au(s: &Spectacles, jour: &Jour) -> IndexMap<IdSpectacle, ChampsSpe
     s.fiches.iter().map(|(k, f)| (k.clone(), f.au(jour))).filter(|(_, c)| !c.est_vide()).collect()
 }
 
+/// La fiche du salarie `f` a `jour`, avec l'adresse du premier jour de son mois (`ChampsSalarie::avec_l_adresse_du_premier_jour`).
+fn fiche_du_mois(f: &crate::fiche::FicheSalarieDatee, jour: &Jour) -> crate::fiche::ChampsSalarie {
+    f.au(jour).avec_l_adresse_du_premier_jour(&f.au(&jour.mois_civil().premier_jour()))
+}
+
 /// Les fiches salaries a `jour` : celles qui existaient ce jour-la.
 fn salaries_au(s: &Salaries, jour: &Jour) -> IndexMap<IdSalarie, FicheSalarie> {
     s.fiches
         .iter()
-        .map(|(id, f)| (id, f.au(jour)))
+        .map(|(id, f)| (id, fiche_du_mois(f, jour)))
         .filter(|(_, c)| !c.est_vide())
         .map(|(id, champs)| (id.clone(), FicheSalarie { id: id.clone(), champs }))
         .collect()
@@ -1575,7 +1580,7 @@ impl Contexte {
             .fiches
             .get_key_value(cle)
             .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarie inconnu : {}.", repr_texte(cle.as_str()))))?;
-        let champs = brute.au(jour);
+        let champs = fiche_du_mois(brute, jour);
         if champs.est_vide() {
             // Ce qui manque est la date de sa fiche, qu'aucune case ne porte : le refus mene a la fiche.
             let ou = crate::fiche::OuRemplir::Salarie { cle: id.clone(), nom: self.nomme(cle) };

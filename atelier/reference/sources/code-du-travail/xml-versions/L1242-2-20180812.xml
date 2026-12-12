@@ -231,7 +231,6 @@
 <LIEN cidtexte="JORFTEXT000051363598" datesignatexte="2025-03-21" id="LEGITEXT000051365004" naturetexte="DECRET" nortexte="TSST2504114D" num="" numtexte="2025-263" sens="cible" typelien="CITATION">Décret n°2025-263 du 21 mars 2025 (V)</LIEN>
 <LIEN cidtexte="JORFTEXT000051766279" datesignatexte="2025-06-18" id="LEGITEXT000051767760" naturetexte="DECRET" nortexte="TSST2514216D" num="" numtexte="2025-552" sens="cible" typelien="CITATION">Décret n°2025-552 du 18 juin 2025 (V)</LIEN>
 
-
 <LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000006585193" naturetexte="CODE" nortexte="" num="L722-1" numtexte="" sens="source" typelien="CITATION">Code rural - art. L722-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000006585208" naturetexte="CODE" nortexte="" num="L722-10" numtexte="" sens="source" typelien="CITATION">Code rural - art. L722-10</LIEN>
 
@@ -324,9 +323,10 @@
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000053731270" naturetexte="CODE" nortexte="" num="R5422-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R5422-1 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGITEXT000006072050" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CONCORDANCE">Code du travail L122-1 alinéa 2, L122-1-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000053545556" naturetexte="CODE" nortexte="" num="220 quaterdecies" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 220 quaterdecies (V)</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000041470944" naturetexte="CODE" nortexte="" num="220 sexies" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 220 sexies (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000053545553" naturetexte="CODE" nortexte="" num="220 sexies" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 220 sexies</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000048844016" naturetexte="CODE" nortexte="" num="35 bis" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 35 bis (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000035917487" naturetexte="CODE" nortexte="" num="R716-17" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. R716-17 (V)</LIEN>
+
 
 
 

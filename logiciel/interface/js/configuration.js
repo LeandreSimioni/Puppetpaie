@@ -47,6 +47,8 @@ function comparerCases(x, y, ...options) {
 }
 
 function dessinerConfig() {
+  // La configuration se lit quand on l'ouvre : sa lecture redessine.
+  if (!ETAT.configuration) { relireLaConfiguration(true).catch((e) => dire(e, "erreur")); return; }
   // Une fiche que la route `fiche` n'a pas encore rendue ne se pose plus : c'est ce dessin qui occupe l'écran.
   FICHE_COURANTE = null;
   const liste = document.getElementById("config-liste");
@@ -736,8 +738,8 @@ async function peindreCoutAnnee() {
  * en rajouter » — et les cocher ou les décocher. Ce qui est coché se
  * propose dans la fiche d'un salarié et dans un engagement ; rien d'autre
  * ne change, aucun calcul. Par famille, repliée, avec son compte ; la
- * recherche ouvre ce qu'elle trouve. Les métiers des autres conventions ne
- * se montrent que si on le demande. Un métier qui manque se crée en en
+ * recherche ouvre ce qu'elle trouve. Les métiers des autres conventions, la
+ * route ne les rend que si on le demande (`autres_conventions`). Un métier qui manque se crée en en
  * copiant un, et un métier créé se modifie : ce sont les gestes que la
  * route rend (`gestes`, et `modifier` de chaque métier créé), que le
  * dessinateur commun dessine (`js/avance.js`). */
@@ -746,13 +748,12 @@ let METIERS_FILTRE = "";
 
 async function dessinerMetiers(cible) {
   let r;
-  try { r = await api("metiers-catalogue"); }
+  try { r = await api("metiers-catalogue", { autres_conventions: METIERS_TOUS }); }
   catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   const sansAccent = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const peindre = () => {
     const filtre = sansAccent(METIERS_FILTRE.trim());
-    const vus = r.metiers.filter((m) => (METIERS_TOUS || m.de_la_convention || m.retenu)
-      && (!filtre || sansAccent(m.libelle).includes(filtre) || sansAccent(m.code).includes(filtre)));
+    const vus = r.metiers.filter((m) => !filtre || sansAccent(m.libelle).includes(filtre) || sansAccent(m.code).includes(filtre));
     const familles = [...new Set(vus.map((m) => m.famille))];
     const retenus = r.metiers.filter((m) => m.retenu).length;
     document.getElementById("metiers-compte").innerHTML =
@@ -810,29 +811,32 @@ async function dessinerMetiers(cible) {
   };
   brancherLesGestes(document.getElementById("metiers-gestes"), r.gestes, {}, apresUnGeste);
   document.getElementById("metiers-filtre").oninput = (e) => { METIERS_FILTRE = e.target.value; peindre(); };
-  document.getElementById("metiers-tous").onchange = (e) => { METIERS_TOUS = e.target.checked; peindre(); };
+  document.getElementById("metiers-tous").onchange = (e) => { METIERS_TOUS = e.target.checked; dessinerMetiers(cible); };
   peindre();
 }
 
 
-/* L'ONGLET RUBRIQUES (sous « Avancé »). La route du sous-onglet (`data-route`) rend tout : le tableau des rubriques, le
- * geste qui en copie une et celui qui renomme une rubrique de la compagnie, et « Proposées en tête de liste » : un choix
- * par « Pour » (tous les salariés, puis chaque métier), chacun ses rubriques citées, cochées ou non, et le geste de
- * chaque case (`cocher`) ; la page montre le « Pour » choisi, et rien d'autre ne s'y décide. */
-let RUBRIQUES_POUR = 0;
+/* L'ONGLET RUBRIQUES (sous « Avancé »). La route du sous-onglet (`data-route`) rend le tableau des rubriques, le geste
+ * qui en copie une et celui qui renomme une rubrique de la compagnie, et « Proposées en tête de liste » : les « Pour »
+ * (tous les salariés, sans métier, puis chaque métier), et celui qu'elle lit (`choisi`), ses rubriques citées, cochées
+ * ou non, et le geste de chaque case (`cocher`) ; choisir un autre « Pour » relit la route pour lui, et rien d'autre ne
+ * s'y décide. */
+let RUBRIQUES_POUR = null;
 
 async function dessinerRubriques(cible) {
   const route = document.querySelector('.sous-onglets button[data-fiche="rubriques"]').dataset.route;
   let r;
-  try { r = await api(route); }
+  try { r = await api(route, { metier: RUBRIQUES_POUR }); }
   catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   poserLesRubriques(cible, r);
 }
 
 function poserLesRubriques(cible, r) {
   const t = r.en_tete;
-  if (RUBRIQUES_POUR >= t.choix.length) RUBRIQUES_POUR = 0;
-  const apres = (x) => poserLesRubriques(cible, x);
+  const p = t.choisi;
+  RUBRIQUES_POUR = p.metier;
+  // Copier ou renommer rend l'onglet pour tous les salariés : on relit celui qu'on regardait.
+  const apres = () => dessinerRubriques(cible);
   cible.innerHTML = `
     <div class="carte">
       <h2>${echapper(r.titre)}</h2>
@@ -850,7 +854,7 @@ function poserLesRubriques(cible, r) {
       <h2>${echapper(t.titre)}</h2>
       <p class="note">${echapper(t.phrase)}</p>
       <label class="case">${echapper(t.pour)}
-        <select id="rubriques-pour">${t.choix.map((p, i) => `<option value="${i}"${i === RUBRIQUES_POUR ? " selected" : ""}>${echapper(p.libelle)}</option>`).join("")}</select>
+        <select id="rubriques-pour">${t.choix.map((c, i) => `<option value="${i}"${c.metier === p.metier ? " selected" : ""}>${echapper(c.libelle)}</option>`).join("")}</select>
       </label>
       <div id="rubriques-citees"></div>
     </div>`;
@@ -860,7 +864,6 @@ function poserLesRubriques(cible, r) {
     if (place) brancherLesGestes(place, [x.renommer], { titre: x.libelle }, apres);
   });
   const peindre = () => {
-    const p = t.choix[RUBRIQUES_POUR];
     const zone = document.getElementById("rubriques-citees");
     zone.innerHTML = `<div class="metiers-colonnes">${p.rubriques.map((x, i) => `
         <span><label class="coche">
@@ -880,7 +883,7 @@ function poserLesRubriques(cible, r) {
     const remettre = document.getElementById("rubriques-remettre");
     if (remettre) brancherLesGestes(remettre, [p.remettre], {}, apres);
   };
-  document.getElementById("rubriques-pour").onchange = (e) => { RUBRIQUES_POUR = +e.target.value; peindre(); };
+  document.getElementById("rubriques-pour").onchange = (e) => { RUBRIQUES_POUR = t.choix[e.target.value].metier; dessinerRubriques(cible); };
   peindre();
 }
 

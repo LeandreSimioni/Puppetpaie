@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000050420449</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/50/42/04/LEGIARTI000050420449.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>R323-8</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2024-11-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006073189" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code de la sécurité sociale." debut="1958-10-16" fin="2999-01-01" id_txt="LEGITEXT000006073189">Code de la sécurité sociale</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1961-01-12" fin="2999-01-01" id="LEGISCTA000006106085">Partie réglementaire - Décrets en Conseil d'Etat</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006126956">Livre III : Dispositions relatives aux assurances sociales et à diverses catégories de personnes rattachées au régime général</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006141864">Titre II : Assurance maladie</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006156609">Chapitre 3 : Prestations en espèces.</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1985-12-21" etat="MODIFIE" fin="2019-01-01" id="LEGIARTI000006749274" num="R323-8" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2019-01-01" etat="MODIFIE" fin="2021-04-14" id="LEGIARTI000037942014" num="R323-8" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2021-04-14" etat="MODIFIE" fin="2024-11-01" id="LEGIARTI000043356701" num="R323-8" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2024-11-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000050420449" num="R323-8" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>I.-A la date d'interruption de travail, un assuré est regardé comme n'ayant pas perçu de revenus d'activité pendant tout ou partie de la période de référence mentionnée à l'article R. 323-4 lorsque : <br/>
+<br/>1° Il débute une activité au cours d'un mois de la période de référence ; <br/>
+<br/>2° L'activité a pris fin pendant la période de référence ; <br/>
+<br/>3° Lorsque, au cours d'un ou plusieurs mois de la période de référence, l'assuré n'a pas travaillé : <br/>
+<br/>a) Par suite de maladie, accident, maternité, chômage involontaire total ou partiel ; <br/>
+<br/>b) En raison de la fermeture de l'établissement employeur à la disposition duquel reste l'assuré ; <br/>
+<br/>c) En cas de congé non payé à l'exclusion des absences non autorisées, de service militaire ou appel sous les drapeaux. </p>
+<p>II.-A la date de l'arrêt de travail, lorsque l'assuré n'a pas perçu de revenus d'activité pendant tout ou partie de la période de référence mentionnée à l'article R. 323-4, les revenus antérieurs servant de base au calcul de l'indemnité journalière sont déterminés dans les conditions suivantes : <br/>
+<br/>1° Lorsqu'une activité débute au cours d'un mois de la période de référence, le revenu est calculé pour l'ensemble de ce mois sur la base du revenu d'activité journalier effectivement perçu ; <br/>
+<br/>2° Lorsque l'activité a pris fin au cours d'un mois de la période de référence, le revenu est calculé pour l'ensemble de ce mois sur la base du revenu d'activité journalier effectivement perçu ; <br/>
+<br/>3° Lorsqu'une activité a pris fin et qu'une autre a débuté au cours d'un même mois de la période de référence, les dispositions du 1° et du 2° ne s'appliquent pas et le revenu correspondant à la période de ce mois durant laquelle l'assuré n'a, le cas échéant, pas perçu de revenus d'activité est calculé sur la base du revenu d'activité journalier effectivement perçu au titre de la dernière activité qui a débuté au cours de ce mois ; <br/>
+<br/>4° Lorsque, au cours d'un ou plusieurs mois de la période de référence, l'assuré n'a pas travaillé, soit par suite de maladie, accident, maternité, chômage involontaire total ou partiel, soit en raison de la fermeture de l'établissement employeur à la disposition duquel reste l'assuré, soit en cas de congé non payé à l'exclusion des absences non autorisées, de service militaire ou appel sous les drapeaux, dans les cas énumérés ci-dessus, le revenu d'activité est calculé pour l'ensemble de ce ou ces mois concernés : <br/>
+<br/>a) Lorsque l'assuré a perçu à une ou plusieurs reprises des revenus d'activité au cours de la période de référence, à partir du revenu d'activité journalier effectivement perçu ; <br/>
+<br/>b) Lorsque l'assuré n'a perçu aucun revenu d'activité au cours de la période de référence, à partir du revenu d'activité journalier effectivement perçu au cours des jours travaillés depuis la fin de la période de référence.</p>
+<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000682675" datesignatexte="1945-12-29" id="LEGIARTI000006760566" naturetexte="DECRET" nortexte="" num="32" numtexte="45-0179" sens="source" typelien="CONCORDANCE">Décret n°45-0179 du 29 décembre 1945 - art. 32 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000000682675" datesignatexte="1945-12-29" id="LEGIARTI000006760566" naturetexte="DECRET" nortexte="" num="32" numtexte="45-0179" sens="cible" typelien="CONCORDE">Décret n°45-0179 du 29 décembre 1945 - art. 32 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000000866621" datesignatexte="1985-12-17" id="JORFTEXT000000866621" naturetexte="DECRET" nortexte="" num="" numtexte="85-1353" sens="source" typelien="CODIFICATION">Décret n° 85-1353 du 17 décembre 1985</LIEN>
+<LIEN cidtexte="JORFTEXT000000253592" datesignatexte="2004-09-03" id="LEGIARTI000054167992" naturetexte="DECRET" nortexte="SANS0422327D" num="27" numtexte="2004-942" sens="cible" typelien="CITATION">Décret n°2004-942 du 3 septembre 2004 - art. 27 (VD)</LIEN>
+<LIEN cidtexte="JORFTEXT000046865681" datesignatexte="2023-01-02" id="LEGIARTI000046891924" naturetexte="DECRET" nortexte="SPRS2233369D" num="2" numtexte="2023-1" sens="cible" typelien="CITATION">Décret n°2023-1 du 2 janvier 2023 - art. 2</LIEN>
+<LIEN cidtexte="JORFTEXT000050416420" datesignatexte="2024-10-30" id="LEGITEXT000050419033" naturetexte="DECRET" nortexte="MSAS2411180D" num="" numtexte="2024-967" sens="cible" typelien="CITATION">Décret n°2024-967 du 30 octobre 2024 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000050416420" datesignatexte="2024-10-30" id="LEGIARTI000050419041" naturetexte="DECRET" nortexte="MSAS2411180D" num="1" numtexte="2024-967" sens="cible" typelien="CITATION">Décret n°2024-967 du 30 octobre 2024 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000050416420" datesignatexte="2024-10-30" id="LEGIARTI000050419041" naturetexte="DECRET" nortexte="MSAS2411180D" num="1" numtexte="2024-967" sens="cible" typelien="MODIFIE">Décret n°2024-967 du 30 octobre 2024 - art. 1</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006750009" naturetexte="CODE" nortexte="" num="R323-4" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. R323-4</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000054167779" naturetexte="CODE" nortexte="" num="R331-5" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R331-5 (V)</LIEN>
+</LIENS>
+</ARTICLE>

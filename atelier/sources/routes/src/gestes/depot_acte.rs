@@ -887,6 +887,21 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
         ));
     }
 
+    // PAS DEUX FOIS LA MEME EMBAUCHE : une embauche qu'une DPAE reelle a deja declaree, acceptee et pas refusee
+    // (`deja_declaree`), ne repart pas ; elle se declarerait deux fois a l'Urssaf. L'horloge n'ecrit la DPAE que des
+    // embauches qui restent a declarer : le fichier du mois, reecrit, ne la porte plus. Refuse avant la preuve.
+    let deja: Vec<&str> = apercu.embauches.iter().filter(|e| e.deja_declaree).map(|e| e.nom.as_str()).collect();
+    if mode == Mode::Reel && !deja.is_empty() {
+        return Err(erreur(
+            Classe::Refuse,
+            format!(
+                "Déjà déclarée{} en réel : {}. Rien n'est parti : une embauche ne se déclare qu'une fois. Pour celles qui restent à déclarer, écrivez les DPAE du mois de nouveau.",
+                if deja.len() > 1 { "s" } else { "" },
+                deja.join(", ")
+            ),
+        ));
+    }
+
     let (mut forme, mut repetition) = (String::new(), None);
     if mode == Mode::Reel {
         let demande = crate::coffre::demande(&ctx.racine, &crate::depots::geste_dpae(Some(le_mois)))?;
@@ -938,9 +953,6 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
         Ok(a) => a,
         Err(declaration) => return Ok(Preparation::Occupe(declaration)),
     };
-    // Une embauche deja declaree se dit a l'apercu (`depots`, « le deposer les redeclare ») et ne se refuse pas ici : qui
-    // depose le fichier le fait sciemment. L'horloge n'ecrit la DPAE que des embauches qui restent a declarer, dans la
-    // marche ou elle la depose (`horloge`, `Geste::Dpae`).
     // La version de chaque engagement dont l'embauche part : une date d'embauche qui change ensuite le dit.
     let declare = |cle: &IdSalarie, n: &NumeroContrat| embauches.iter().any(|x| x.salarie == *cle && x.numero.as_ref() == Some(n));
     let versions = envois::journal::versions_du_mois(ctx, le_mois, &envois::journal::lu(&ctx.racine).map(|j| j.departs)?, |cle, n, _| declare(cle, n))?;

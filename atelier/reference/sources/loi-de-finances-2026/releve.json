@@ -3,23 +3,38 @@
  "global": "Freemium_legi_global_20261108-140000.tar.gz",
  "texte": "Loi n° 2026-103 du 19 fevrier 2026 de finances pour 2026",
  "legitext": "JORFTEXT000053508155",
- "livraisons_lues": 28,
- "livraisons_totales": 28,
+ "livraisons_lues": 37,
+ "livraisons_totales": 37,
  "complet": true,
- "derniere_livraison": "20261202-212925",
- "changes_depuis_le_global": [],
- "releve_le": "2026-12-03",
+ "derniere_livraison": "20261211-214211",
+ "changes_depuis_le_global": [
+  {
+   "apres": "LEGIARTI000055183759",
+   "article": "135",
+   "avant": "LEGIARTI000053511577",
+   "depuis": "2026-12-05",
+   "livraison": "20261204-215915",
+   "texte": "loi-de-finances-2026"
+  }
+ ],
+ "releve_le": "2026-12-12",
  "articles": {
   "135": {
-   "debut": "2026-02-21",
+   "debut": "2026-12-05",
    "en_vigueur": true,
-   "id": "LEGIARTI000053511577",
+   "id": "LEGIARTI000055183759",
    "versions": [
     {
      "debut": "2026-02-21",
      "fichier": "135-20260221.xml",
-     "fin": "2999-01-01",
+     "fin": "2026-12-05",
      "id": "LEGIARTI000053511577"
+    },
+    {
+     "debut": "2026-12-05",
+     "fichier": "135-20261205.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000055183759"
     }
    ]
   }

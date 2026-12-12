@@ -132,6 +132,12 @@ pub struct IndividuReg {
     pub code_postal: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub commune: Option<String>,
+    /// A l'etranger, le code postal de son pays (« Code postal si hors France », le code de distribution de sa fiche) et
+    /// son pays : les colonnes 18 et 19 du modele (`atelier/reference/sources/casc-svp-modele-liste-nominative.csv`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code_postal_hors_france: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pays: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub email: Option<droit::fiche::Courriel>,
 }
@@ -352,6 +358,9 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             let f = &p.salarie.champs;
             let dit = |t: Option<&str>| t.filter(|t| !t.is_empty()).map(str::to_string);
             let (adresse, code_postal, commune) = (dit(f.adresse.portee()), dit(f.code_postal.portee()), dit(f.commune.portee()));
+            let etranger = f.residence_a_l_etranger.as_ref();
+            let code_postal_hors_france = etranger.and_then(|r| r.code_distribution.as_ref()).map(ToString::to_string);
+            let pays = etranger.map(|r| r.pays.nom()).transpose()?;
             let brut = p.brut;
             let nir = f.nir.dite().cloned().ok_or_else(|| {
                 droit::fiche::CaseARemplir::du_salarie(&p.salarie.id, &ctx.nomme(&p.salarie.id), droit::fiche::CaseSalarie::Nir)
@@ -365,6 +374,8 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
                 adresse,
                 code_postal,
                 commune,
+                code_postal_hors_france,
+                pays,
                 email: f.email.clone(),
             };
             masse += brut;
@@ -585,7 +596,7 @@ pub fn ecrire(ctx: &Contexte, r: &mut Regularisation) -> R<std::path::PathBuf> {
             .map(|s| {
                 let i = &s.individu;
                 let salarie = [cellule(&i.nom), cellule(&i.prenom)].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ");
-                let adresse = [&i.adresse, &i.code_postal, &i.commune].into_iter().flatten().cloned().collect::<Vec<_>>().join(" ");
+                let adresse = [&i.adresse, &i.code_postal, &i.code_postal_hors_france, &i.commune, &i.pays].into_iter().flatten().cloned().collect::<Vec<_>>().join(" ");
                 vec![s.annee.to_string(), salarie, i.nir.to_string(), i.date_naissance.iter().map(Jour::iso).collect(), adresse, virgule(s.masse)]
             })
             .collect(),
@@ -662,13 +673,15 @@ const FUSIONS: [(u32, u16, u32, u16); 7] = [(0, 0, 1, 25), (0, 26, 0, 29), (0, 3
 /// Les maximums des colonnes de la liste nominative, et ce qu'elles portent : les consignes du modele du CASC-SVP
 /// (`atelier/reference/sources/casc-svp-modele-liste-nominative.csv`, ligne 11 : « 30 Car alpha maximum »
 /// pour le nom de naissance, « 32 Car alpha maximum » pour le prenom, « 32 caractères maximum » pour l'adresse,
-/// « 5 caractères maximum » pour le code postal, « 26 caractères maximum » pour la commune, « 34 caractères maximum »
-/// pour l'emploi).
+/// « 5 caractères maximum » pour le code postal, « 26 caractères maximum » pour la commune, « 10 caractères maximum »
+/// pour le code postal hors de France, « 32 caractères maximum » pour le pays, « 34 caractères maximum » pour l'emploi).
 const MAX_NOM: (&str, usize) = ("nom", 30);
 const MAX_PRENOM: (&str, usize) = ("prénom", 32);
 const MAX_ADRESSE: (&str, usize) = ("adresse", 32);
 const MAX_CODE_POSTAL: (&str, usize) = ("code postal", 5);
 const MAX_COMMUNE: (&str, usize) = ("commune", 26);
+const MAX_CODE_POSTAL_HORS_FRANCE: (&str, usize) = ("code postal hors de France", 10);
+const MAX_PAYS: (&str, usize) = ("pays", 32);
 const MAX_EMPLOI: (&str, usize) = ("emploi", 34);
 
 fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path, fichiers: &mut Vec<std::path::PathBuf>) -> R<()> {
@@ -730,6 +743,8 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
             (13, entier(ligne, MAX_ADRESSE, cellule(&i.adresse))),
             (15, entier(ligne, MAX_CODE_POSTAL, cellule(&i.code_postal))),
             (16, entier(ligne, MAX_COMMUNE, cellule(&i.commune))),
+            (17, entier(ligne, MAX_CODE_POSTAL_HORS_FRANCE, cellule(&i.code_postal_hors_france))),
+            (18, entier(ligne, MAX_PAYS, cellule(&i.pays))),
             (19, cellule(&i.email)),
             (21, entier(ligne, MAX_EMPLOI, cellule(&c.emploi))),
             (22, jj(&x.periode.map(|o| o.debut()))),

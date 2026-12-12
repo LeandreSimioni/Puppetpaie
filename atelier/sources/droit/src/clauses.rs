@@ -809,10 +809,6 @@ pub struct Profil {
     pub categorie: Option<CategorieConventionnelle>,
     pub grille: Option<CleDeGrille>,
     pub source: String,
-    /// La categorie que la ligne « Classification » du bulletin imprime : celle que le bulletin imprimait avant que le
-    /// cadre de direction, le groupe de la 1285, le non-cadre de la 2642 et le niveau cadre d'un non-cadre de la 3090 se
-    /// lisent (`LectureDuNonCadre::au_bulletin`) ; ce qui s'imprime de plus attend sa maquette.
-    pub au_bulletin: Option<CategorieConventionnelle>,
     /// La phrase du calcul qui a besoin de l'annexe de la convention et ne l'a pas : le metier est une fonction de
     /// direction (`CadresDeDirection`) et la fiche Employeur ne dit pas son annexe. L'indemnite de licenciement et la
     /// mise a la retraite refusent en la disant ; le reste se calcule (le preavis d'un cadre de direction est celui d'un
@@ -825,8 +821,6 @@ pub struct Profil {
 pub struct LectureDuNonCadre {
     pub categorie: CategorieConventionnelle,
     pub dit: String,
-    /// Le bulletin l'imprime-t-il (`Profil::au_bulletin`) ?
-    pub au_bulletin: bool,
 }
 
 /// LA CATEGORIE QUE LA CONVENTION `idcc` DONNE AU METIER `m` NON CADRE, au niveau que l'engagement dit (`niveau_dit`),
@@ -839,10 +833,9 @@ pub fn categorie_du_non_cadre(idcc: Option<&Idcc>, m: &emplois::Metier, niveau_d
     let t = table()?;
     let Some(sec) = t.convention(idcc).and_then(|c| c.categories.as_ref()) else { return Ok(None) };
     let code = &m.code;
-    let lu = |categorie, dit: String, au_bulletin| Ok(Some(LectureDuNonCadre { categorie, dit, au_bulletin }));
+    let lu = |categorie, dit: String| Ok(Some(LectureDuNonCadre { categorie, dit }));
     if sec.cadre_ou_non_cadre == Some(true) {
-        // La 2642 ne disait pas le non-cadre avant : son bulletin ne l'imprime pas sans maquette.
-        return lu(CategorieConventionnelle::NonCadre, format!("le métier {} n'est pas cadre", code), idcc != Some(&crate::fiche::IDCC_2642));
+        return lu(CategorieConventionnelle::NonCadre, format!("le métier {} n'est pas cadre", code));
     }
     // Le niveau de son metier : celui que l'engagement dit quand il est a dire (l'engagement ne le disant pas, aucun : le
     // plus bas d'une grille qui hesite ne vaut que pour l'aide, `Metier::niveau_sur`) ; sinon celui du catalogue, dans sa
@@ -854,11 +847,11 @@ pub fn categorie_du_non_cadre(idcc: Option<&Idcc>, m: &emplois::Metier, niveau_d
     let du_niveau = sec.par_niveau_3090.as_ref().zip(niveau.as_ref()).and_then(|(p, n)| p.get(n).copied());
     if let (Some(c), Some(niveau)) = (du_niveau, niveau.as_ref()) {
         if c != CategorieConventionnelle::Cadre {
-            return lu(c, format!("le niveau 3090 du métier {} ({})", code, niveau), true);
+            return lu(c, format!("le niveau 3090 du métier {} ({})", code, niveau));
         }
         return match m.classement_dit(idcc).and_then(categorie_du_classement) {
-            Some(c) => lu(c, format!("le classement conventionnel du métier {}", code), true),
-            None => lu(CategorieConventionnelle::Cadre, format!("le niveau 3090 du métier {} ({})", code, niveau), false),
+            Some(c) => lu(c, format!("le classement conventionnel du métier {}", code)),
+            None => lu(CategorieConventionnelle::Cadre, format!("le niveau 3090 du métier {} ({})", code, niveau)),
         };
     }
     let par_classement = match (sec.par_classement.as_ref(), idcc) {
@@ -866,7 +859,7 @@ pub fn categorie_du_non_cadre(idcc: Option<&Idcc>, m: &emplois::Metier, niveau_d
         _ => None,
     };
     match par_classement {
-        Some((k, c)) => lu(c, format!("le classement du métier {} dans {} ({})", code, nom(idcc), k), false),
+        Some((k, c)) => lu(c, format!("le classement du métier {} dans {} ({})", code, nom(idcc), k)),
         None => Ok(None),
     }
 }
@@ -892,7 +885,7 @@ pub fn profil(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, fiche: &Cha
     let m = e.metier_lu(fiche)?;
     let c3090 = m.as_ref().and_then(|m| m.classification_3090());
     let grille = c3090.map(|c| c.grille.clone());
-    let profil = |categorie: Option<CategorieConventionnelle>, source: String| Profil { categorie, grille: grille.clone(), source, au_bulletin: categorie, annexe_a_dire: None };
+    let profil = |categorie: Option<CategorieConventionnelle>, source: String| Profil { categorie, grille: grille.clone(), source, annexe_a_dire: None };
 
     let statut = match (e.statut, &m) {
         (Some(s), _) => Some(s),
@@ -953,8 +946,7 @@ fn profil_hors_direction(
         return Ok(profil(Some(CategorieConventionnelle::Cadre), format!("le métier {} est cadre", code)));
     }
     if let Some(l) = categorie_du_non_cadre(idcc, m, e.niveau.as_ref())? {
-        let au_bulletin = l.au_bulletin.then_some(l.categorie);
-        return Ok(Profil { au_bulletin, ..profil(Some(l.categorie), l.dit) });
+        return Ok(profil(Some(l.categorie), l.dit));
     }
     Ok(profil(None, format!(
         "le métier {} ne dit pas la catégorie du salarié dans {} : choisissez sur la carte un métier qui la dit, ou créez-le dans Configuration › Métiers",

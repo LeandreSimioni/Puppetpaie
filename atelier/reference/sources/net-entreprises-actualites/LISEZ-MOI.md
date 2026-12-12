@@ -54,3 +54,16 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 
 - `net-entreprises-actualite-naf-2025-en-dsn-janvier-2027-20261008.mht` : `edf313e615f317b4b4890f99f357fb92b99ab79a49bdd76af58b57bfcac6244c`
 - `net-entreprises-actualite-naf-2025-en-dsn-janvier-2027-20261008.txt` : `f9d2bb74cc09ed3838ddf67ed75cd0c89967234ff5d01837d6d41aaebb9518e8`
+
+## `net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.html` — « DSN – PASRAU : barème de la retenue à la source des non-résidents (RAS NR) pour 2026 »
+
+URL : `https://www.net-entreprises.fr/dsn-pasrau-bareme-de-la-retenue-a-la-source-des-non-residents-ras-nr-pour-2026/`,
+**publié et modifié le 11/03/2026**, relevé par `curl` le 12/12/2026. Empreinte SHA-256 (16 premiers caractères) :
+`c8c801250eec006a`, fichier déposé tel quel ; transcription à côté (`.txt`, 43 lignes, le corps de l'article).
+
+Ce qu'elle dit : après la loi de finances pour 2026, les limites des tranches de CGI 182 A sont réévaluées ; par mois,
+0 % jusqu'à 1 440 €, 12 % de 1 440 € à 4 176 €, 20 % au-delà (par an : 17 275 € et 50 112 €).
+
+**Où le moteur s'en sert** : `tranches_de_la_retenue` de 2026 (`logiciel/donnees/bareme.json`), que lit
+`droit::pas::retenue_du_mois`. Les limites se revoient chaque année (CGI 182 A, IV) : 2027 n'en a pas encore, et la
+retenue refuse tant que la page de 2027 n'est pas déposée.

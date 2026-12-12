@@ -133,10 +133,10 @@ const AIDES: &[(&str, &str)] = &[
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::Etat,
-        geste: "Dire tout ce que la page lit en s'ouvrant : configuration, Historique, listes.",
+        geste: "Dire ce que la page montre en s'ouvrant : le bandeau, les listes d'une carte.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "configuration (les fiches vérifiées ; pour_payer : ce qui manque encore pour payer, ou null), historique (les mois, chacun son titre, sa pastille, ses phrases et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), historique_dit (aucun mois), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont rubriques : chaque clé d'une ligne, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; et d_ou_elle_vient, sous le « i » de la ligne : d_ou, citations (chacune précédée du nom de sa convention quand plusieurs sont citées ; d_ou ne les redit pas, et manque s'il n'a plus rien à dire), lire, d_une_autre_convention (true : ces textes sont d'une autre convention que celle de la compagnie, faute de la sienne et de la loi ; la bulle est en ocre) ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre, obligatoire (la seule Rubrique) et survol), auteur (phrase, nom, adresse)",
+        rend: "bandeau (erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont cles_sans_rubrique : chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre, obligatoire (la seule Rubrique) et survol), auteur (phrase, nom, adresse)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -144,11 +144,23 @@ pub const ROUTES: &[Fiche] = &[
         ecran: ECRAN,
     },
     Fiche {
+        route: Route::Historique,
+        geste: "Dire les mois de la compagnie, chacun son bilan.",
+        charge: &super::SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "historique (les mois, chacun son titre, sa pastille, ses phrases, saisi_dit et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), phrase (aucun mois, quand il n'y en a pas)",
+        refus: &[OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Lit,
+        phrase: 0,
+        ecran: Ecran::Lecture,
+    },
+    Fiche {
         route: Route::Configuration,
         geste: "Dire les fiches de la compagnie, vérifiées.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "entreprise, salaries, spectacles, leurs anomalies, l'identité, la description des cases, pour_payer (ce qui manque encore pour payer, ou null)",
+        rend: "entreprise, salaries, spectacles, leurs anomalies, l'identité, la description des cases, pour_payer (ce qui manque encore pour payer, ou null), bandeau (comme la route etat le rend)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -194,6 +206,14 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let super::SansCharge {} = charge.lire()?;
             en_json(configuration_dite(ctx)?)
         }
+        Route::Historique => {
+            let super::SansCharge {} = charge.lire()?;
+            let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+            let mut m = Moteur::nouveau(ctx, compagnie);
+            let historique = historique(&mut m, ctx)?;
+            let phrase = if historique.is_empty() { Phrase::fixe(AUCUN_MOIS) } else { socle::phrase!("{} mois.", historique.len()) };
+            en_json(HistoriqueDeLaCompagnie { phrase, historique })
+        }
         Route::MajEtat => {
             let super::SansCharge {} = charge.lire()?;
             en_json(version()?)
@@ -212,7 +232,30 @@ macro_rules! dites {
         })*
     };
 }
-dites!(EtatDeLaPage, ConfigurationDite, Version, CourrielsFictifs);
+dites!(EtatDeLaPage, ConfigurationDite, Version, CourrielsFictifs, HistoriqueDeLaCompagnie);
+
+/// Ce que rend la route `historique` : les mois de la compagnie, chacun son bilan.
+#[derive(Debug, serde::Serialize)]
+pub(crate) struct HistoriqueDeLaCompagnie {
+    phrase: Phrase,
+    historique: Vec<MoisDuBilan>,
+}
+
+/// CE QUE LE BANDEAU DE LA PAGE MONTRE de la configuration : ses erreurs, toutes fiches comptées, ce qui manque pour payer
+/// aujourd'hui, et les compteurs de la dernière année. Les fiches se lisent quand on ouvre la Configuration (route
+/// `configuration`).
+#[derive(Debug, Clone, serde::Serialize)]
+pub(crate) struct BandeauDeLaPage {
+    erreurs: Option<socle::ecran::Pastille>,
+    pour_payer: Option<String>,
+    compteurs_dit: Option<String>,
+}
+
+impl BandeauDeLaPage {
+    fn de(c: &ConfigurationDeLaPage) -> BandeauDeLaPage {
+        BandeauDeLaPage { erreurs: c.erreurs.clone(), pour_payer: c.pour_payer.clone(), compteurs_dit: c.compteurs_dit.clone() }
+    }
+}
 
 // ------------------------------------------------------------ la configuration
 
@@ -729,12 +772,53 @@ struct EcranDesFiches {
     ancienne: &'static str,
 }
 
-/// La description des cases de chaque fiche (`champs::description`, lue de `champs-base.json`).
+/// LES NOMS DES CASES DE CHAQUE FICHE (`champs::description`, lue de `champs-base.json`), tels que la page les dit
+/// hors de la fiche que la route `fiche` rend : dans l'historique date d'une case, la recherche, ce qu'un refus nomme.
 #[derive(Debug, Clone, serde::Serialize)]
 struct Descriptions {
-    entreprise: Vec<champs::Description<'static>>,
-    salarie: Vec<champs::Description<'static>>,
-    spectacle: Vec<champs::Description<'static>>,
+    entreprise: Vec<CaseNommee>,
+    salarie: Vec<CaseNommee>,
+    spectacle: Vec<CaseNommee>,
+}
+
+/// Une case d'une fiche, nommee : sa cle, son libelle, ceux des valeurs de son choix (`libelles`), et les cases de sa
+/// structure (`champs`).
+#[derive(Debug, Clone, serde::Serialize)]
+struct CaseNommee {
+    cle: droit::fiche::CaseDeFiche,
+    libelle: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    libelles: Option<&'static champs::Libelles>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    champs: Option<Vec<CaseDUneStructureNommee>>,
+}
+
+/// Une case d'une structure, nommee : sa cle, son libelle, son aide, son choix et ses libelles, et si elle se montre
+/// (`ecran` : non, elle se deduit d'une autre).
+#[derive(Debug, Clone, serde::Serialize)]
+struct CaseDUneStructureNommee {
+    cle: &'static champs::Chemin,
+    libelle: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    aide: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    choix: Option<&'static [String]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    libelles: Option<&'static champs::Libelles>,
+    ecran: bool,
+}
+
+/// Les cases de la fiche `nom`, nommees.
+fn cases_nommees(nom: NomDeFiche) -> R<Vec<CaseNommee>> {
+    Ok(champs::description(nom)?
+        .into_iter()
+        .map(|d| CaseNommee {
+            cle: d.cle,
+            libelle: d.libelle,
+            libelles: d.libelles,
+            champs: d.champs.map(|c| c.into_iter().map(|s| CaseDUneStructureNommee { cle: s.cle, libelle: s.libelle, aide: s.aide, choix: s.choix, libelles: s.libelles, ecran: s.ecran }).collect()),
+        })
+        .collect())
 }
 
 /// TOUTE LA CONFIGURATION, VERIFIEE (`configuration`, et `configuration` de `etat`), et ce que la page en tire sans un
@@ -767,6 +851,8 @@ pub(crate) struct ConfigurationDeLaPage {
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct ConfigurationDite {
     phrase: Phrase,
+    /// Ce que le bandeau en montre, comme la route `etat` le rend.
+    bandeau: BandeauDeLaPage,
     #[serde(flatten)]
     configuration: ConfigurationDeLaPage,
 }
@@ -774,7 +860,7 @@ pub(crate) struct ConfigurationDite {
 /// La route `configuration`.
 pub(crate) fn configuration_dite(ctx: &Contexte) -> R<ConfigurationDite> {
     let configuration = configuration(ctx)?;
-    Ok(ConfigurationDite { phrase: dire_la_configuration(&configuration), configuration })
+    Ok(ConfigurationDite { phrase: dire_la_configuration(&configuration), bandeau: BandeauDeLaPage::de(&configuration), configuration })
 }
 
 /// Toute la configuration, verifiee, et ce que la page en tire sans un appel de plus.
@@ -813,7 +899,6 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
     // les memes que la pastille de chaque fiche. Une case vide n'en est jamais une : ce qu'un acte exige, « Pour demarrer » le dit.
     let erreurs: usize = entreprise.erreurs() + salaries.iter().map(VueFiche::erreurs).sum::<usize>() + spectacles.iter().map(VueFiche::erreurs).sum::<usize>();
     let erreurs = (erreurs > 0).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{} erreur{} de configuration", erreurs, if erreurs > 1 { "s" } else { "" })));
-    let description_entreprise = champs::description(NomDeFiche::Entreprise)?;
     // LES NUMEROS D'OBJET SANS TITRE (importes des DSN, « A COMPLETER »), archives : la liste des spectacles les groupe sous
     // cette phrase.
     let sans_titre: Vec<&droit::fiche::ChampsSpectacle> = ctx.spectacles.values().filter(|s| s.archivee() && s.titre.portee().is_some_and(|t| t.trim().eq_ignore_ascii_case("a completer"))).collect();
@@ -862,7 +947,7 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         spectacles,
         compteurs,
         erreurs,
-        description: Descriptions { entreprise: description_entreprise, salarie: champs::description(NomDeFiche::Salarie)?, spectacle: champs::description(NomDeFiche::Spectacle)? },
+        description: Descriptions { entreprise: cases_nommees(NomDeFiche::Entreprise)?, salarie: cases_nommees(NomDeFiche::Salarie)?, spectacle: cases_nommees(NomDeFiche::Spectacle)? },
         etablissements: choix_d_etablissement(ctx)?,
         versement_mobilite_des_etablissements,
         pour_payer,
@@ -1208,7 +1293,7 @@ pub(crate) struct Choix {
     #[serde(skip_serializing_if = "Option::is_none")]
     groupe: Option<String>,
     /// Un trait le separe des choix d'avant (`apres_un_trait` : la premiere des rubriques sous la barre, apres celles
-    /// qui sont citees pour le salarie, `mois::Propose`).
+    /// qui sont citees pour le salarie, `liste::ListeLongue::Rubriques`).
     #[serde(skip_serializing_if = "Option::is_none")]
     trait_avant: Option<bool>,
     /// Ce que ce choix ouvre : les parties d'une valeur faite de parties (`catalogue::Forme::Parties`), ou les cases du
@@ -1349,20 +1434,6 @@ pub(crate) fn choix_des_metiers(ctx: &Contexte, feminin: bool) -> R<Vec<Choix>> 
         .collect())
 }
 
-/// LES METIERS QUE LA CASE « Métier » D'UNE CARTE ECRITE OFFRE (`choix_des_metiers`), son metier cree dit tel que
-/// l'engagement l'a choisi (`gardee`, `engagement::stock::Saisie::metiers_crees`) : sous le libelle de sa ligne, celui que
-/// sa paie, sa DSN et son contrat disent, meme renomme ou retire de la liste depuis. `None` : la liste dit deja ce libelle.
-pub(crate) fn choix_avec_le_metier_garde(mut choix: Vec<Choix>, gardee: &droit::emplois::MetierCree, feminin: bool) -> Option<Vec<Choix>> {
-    let libelle = if feminin { &gardee.fiche.feminin } else { &gardee.fiche.libelle };
-    let code = gardee.code.to_string();
-    match choix.iter_mut().find(|c| c.code == code) {
-        Some(c) if c.libelle == *libelle => return None,
-        Some(c) => c.libelle = libelle.clone(),
-        None => choix.push(Choix::de(&gardee.code, libelle).sous(Some(gardee.fiche.famille.to_string()))),
-    }
-    Some(choix)
-}
-
 /// LES PARTIES DES CASES D'UNE CARTE FAITES DE PARTIES, sous la cle de leur case, tirees de leur forme
 /// (`catalogue::Forme::de_la_case`).
 fn parties_des_cases() -> BTreeMap<&'static str, Vec<crate::catalogue::PartieEcrite>> {
@@ -1375,8 +1446,8 @@ fn parties_des_cases() -> BTreeMap<&'static str, Vec<crate::catalogue::PartieEcr
         .collect()
 }
 
-/// UNE RUBRIQUE QUI PAIE, telle que la carte d'un engagement la propose : ce que le catalogue en dit, et ce que la page en
-/// tire sans rien decider (ses genres, ses lieux, ses formes, ce qu'elle promet sans que rien ne le tienne, ses mots).
+/// UNE RUBRIQUE QUI PAIE, telle que la ligne d'une carte la saisit : son code et son libelle, et ce que la page en tire
+/// sans rien decider (ses cles et leurs formes, ses genres, ses lieux, ses mots, d'ou elle vient).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct RubriqueDeLaPage {
     /// CE QUI EXPLIQUE UNE CLE QUI SE CHOISIT, au survol de sa case, sous le nom de la cle : le lieu d'une nuitee ou d'un
@@ -1384,34 +1455,12 @@ pub(crate) struct RubriqueDeLaPage {
     aides_des_choix: BTreeMap<&'static str, &'static str>,
     code: droit::catalogue::CodeDeRubrique,
     libelle: String,
-    unite: droit::catalogue::Unite,
-    nature: droit::catalogue::NatureDeRubrique,
-    saisie: Vec<droit::catalogue::CaseSaisie>,
-    sens: socle::grandeurs::Signe,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    heures_forfait: Option<socle::grandeurs::HeuresParUnite>,
-    plafond: Option<droit::catalogue::Unite>,
-    aem: Option<droit::catalogue::Unite>,
-    dsn_type: Option<droit::catalogue::DsnTypeDeRubrique>,
-    dsn_autres_bruts: Option<AutreElementDeRevenuBrut>,
-    annexe: Option<droit::emplois::AnnexeChomage>,
-    soumis: bool,
-    imposable: bool,
-    conges_spectacles: bool,
-    compte_pour: droit::catalogue::ComptePour,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::entier::option::serialize")]
-    plafond_mensuel: Option<socle::grandeurs::Cachets>,
-    plafond_annuel_heures: Option<droit::catalogue::PlafondAnnuelHeures>,
-    origine: droit::catalogue::OrigineDeRubrique,
     /// CE QUE SES CLES QUI SE CHOISISSENT OFFRENT (`Forme::ChoixRendu`), sous le nom de la cle : le genre d'un avantage en
     /// nature, le lieu d'une ligne de nuitee ou de repas ; une cle qu'elle ne dit pas n'y est pas.
     choix: BTreeMap<&'static str, Vec<Choix>>,
-    /// CE QUE LA RUBRIQUE PROMET SANS QUE RIEN NE LE TIENNE.
-    non_appliques: Vec<&'static str>,
-    source: String,
-    /// D'ou elle vient, sous le « i » de sa ligne (`DOuVientLaRubrique`) ; `None` : son fondement n'est pas releve.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    d_ou_elle_vient: Option<DOuVientLaRubrique>,
+    /// Oui : d'ou elle vient se lit sous le « i » de sa ligne, quand on l'ouvre (`d_ou_vient_la_rubrique`, route
+    /// `d-ou-vient-la-rubrique`) ; non : son fondement n'est pas releve.
+    a_son_fondement: bool,
     dit: Option<String>,
     /// Les mots autour des nombres de sa ligne (Leandre, 25/11/2026 : « d'abord la quantité, ensuite quoi, et ensuite le
     /// taux. Comme ça suit la phrase ») : apres le premier, avant le second, apres le second (« 10 Heure de travail à
@@ -1676,16 +1725,6 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
             }
         })
         .collect();
-    let non_appliques: Vec<&'static str> = [
-        ("annexe", r.annexe.is_some()),
-        ("plafond", r.plafond.is_some()),
-        ("aem", r.aem.is_some()),
-        ("dsn_type", r.dsn_type.is_some()),
-    ]
-    .into_iter()
-    .filter(|(_, dite)| *dite)
-    .map(|(c, _)| c)
-    .collect();
     // Les valeurs de `genre`, quand la rubrique le demande : les cinq avantages en nature du bloc 54.
     let avec_genre = r.saisie.contains(&droit::catalogue::CaseSaisie::Genre) &&r.dsn_autres_bruts.is_some_and(AutreElementDeRevenuBrut::avantage_en_nature);
     let genres: Vec<Choix> = if avec_genre {
@@ -1742,29 +1781,26 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
         choix: offerts,
         code: r.code.clone(),
         libelle: r.libelle.clone(),
-        unite: r.unite,
-        nature: r.nature,
-        saisie: r.saisie.clone(),
-        sens: r.sens,
-        heures_forfait: r.heures_forfait,
-        plafond: r.plafond,
-        aem: r.aem,
-        dsn_type: r.dsn_type,
-        dsn_autres_bruts: r.dsn_autres_bruts,
-        annexe: r.annexe,
-        soumis: r.soumis,
-        imposable: r.imposable,
-        conges_spectacles: r.conges_spectacles,
-        compte_pour: r.compte_pour,
-        plafond_mensuel: r.plafond_mensuel,
-        plafond_annuel_heures: r.plafond_annuel_heures,
-        origine: r.origine,
-        non_appliques,
-        source: r.source.clone(),
-        d_ou_elle_vient: r.fondement.as_ref().and_then(|f| DOuVientLaRubrique::de(&f.pour_la_convention(idcc))),
+        a_son_fondement: r.fondement.as_ref().and_then(|f| DOuVientLaRubrique::de(&f.pour_la_convention(idcc))).is_some(),
         dit: r.dit.clone(),
         mots,
     })
+}
+
+/// LES RUBRIQUES `codes` TELLES QU'UNE LIGNE LES SAISIT (`RubriqueDeLaPage`), au catalogue de la compagnie le jour
+/// ou on la lit, chacune une fois. Une rubrique que le moteur pose (`saisie` vide) n'a pas de cases a saisir, ni une
+/// rubrique que le catalogue n'a plus : elles n'y sont pas, et leur ligne se montre sans cases (sa paie dit son montant).
+pub(crate) fn rubriques_de_la_page<'a>(ctx: &Contexte, codes: impl IntoIterator<Item = &'a droit::catalogue::CodeDeRubrique>) -> R<Vec<RubriqueDeLaPage>> {
+    let cat = ctx.lu.catalogues()?.au(&ctx.lue_au)?;
+    let codes: std::collections::BTreeSet<&droit::catalogue::CodeDeRubrique> = codes.into_iter().collect();
+    cat.iter().filter(|r| codes.contains(&r.code) && !r.saisie.is_empty()).map(|r| rubrique_de_la_page(r, ctx.entreprise.idcc.dite())).collect()
+}
+
+/// D'ou vient la rubrique `code` (`DOuVientLaRubrique`), et son libelle ; `None` : son fondement n'est pas releve.
+pub(crate) fn d_ou_vient_la_rubrique(ctx: &Contexte, code: &droit::catalogue::CodeDeRubrique) -> R<(String, Option<DOuVientLaRubrique>)> {
+    let cat = ctx.lu.catalogues()?.au(&ctx.lue_au)?;
+    let r = cat.iter().find(|r| r.code == *code).ok_or_else(|| socle::refus!("La rubrique {} n'est pas au catalogue de la compagnie.", code))?;
+    Ok((r.libelle.clone(), r.fondement.as_ref().and_then(|f| DOuVientLaRubrique::de(&f.pour_la_convention(ctx.entreprise.idcc.dite())))))
 }
 
 /// D'OU VIENT UNE RUBRIQUE, sous le « i » de sa ligne (maquette validee par Leandre le 02/12/2026 : « on doit savoir
@@ -1950,7 +1986,7 @@ pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, Stri
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct EtatDeLaPage {
     phrase: Phrase,
-    configuration: ConfigurationDeLaPage,
+    bandeau: BandeauDeLaPage,
     auteur: compagnie::auteur::Auteur,
     simulation: bool,
     coulisses: Option<Coulisses>,
@@ -1960,12 +1996,10 @@ pub(crate) struct EtatDeLaPage {
     suppression: &'static str,
     demo: Option<crate::accueil::suppression::MentionDemo>,
     commencer_par_l_import: bool,
-    historique: Vec<MoisDuBilan>,
-    /// Ce que l'Historique dit quand aucun mois n'est connu ; rien s'il y en a.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    historique_dit: Option<&'static str>,
     choix: ChoixDesCases,
-    rubriques: Vec<RubriqueDeLaPage>,
+    /// Les cles d'une ligne qui n'a pas encore de rubrique : la rubrique seule. Celles d'une ligne qui en a une viennent
+    /// avec elle (`liste`, route `formes-des-rubriques`).
+    cles_sans_rubrique: Vec<CleDeLaLigne>,
     /// Les colonnes fixes des lignes de paie d'une carte (`ColonneDeLigne`).
     colonnes_de_ligne: Vec<ColonneDeLigne>,
     natures: Vec<NatureDeLaPage>,
@@ -1974,12 +2008,9 @@ pub(crate) struct EtatDeLaPage {
     aides: Aides,
 }
 
-/// La route `etat` : tout ce que la page lit en s'ouvrant.
+/// La route `etat` : ce que la page montre en s'ouvrant.
 pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let mut m = Moteur::nouveau(ctx, compagnie);
     let configuration = configuration(ctx)?;
-    let historique = historique(&mut m, ctx)?;
 
     // Les listes fixes ou l'on choisit ; celles des fiches viennent avec l'ecran du mois (`choix_des_fiches`).
     let choix = ChoixDesCases {
@@ -1998,17 +2029,17 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
             .collect(),
     };
 
-    // Le catalogue qui paie, deja dans l'ordre ou le proposer.
+    // La cle de la rubrique, telle qu'une ligne la saisit : la meme pour toutes, lue sur la premiere qui se saisit.
     let cat = ctx.lu.catalogues()?.au(&ctx.lue_au)?;
-    // Une rubrique que le moteur pose (`saisie` vide) ne se propose pas.
-    let rubriques: Vec<RubriqueDeLaPage> = cat.iter().filter(|r| !r.saisie.is_empty()).map(|r| rubrique_de_la_page(r, ctx.entreprise.idcc.dite())).collect::<R<_>>()?;
+    let premiere = cat.iter().find(|r| !r.saisie.is_empty()).ok_or_else(|| erreur(Classe::DefautDuLogiciel, "Défaut du logiciel : aucune rubrique ne se saisit.".to_string()))?;
+    let cles_sans_rubrique = rubrique_de_la_page(premiere, ctx.entreprise.idcc.dite())?.cles.into_iter().filter(|c| c.cle == engagement::ligne::Cle::Rubrique.nom()).collect();
 
     let branchement = compagnie::bridage::branchement(&ctx.racine)?;
     let joue = branchement.joue();
 
     Ok(EtatDeLaPage {
         phrase: dire_la_configuration(&configuration),
-        configuration,
+        bandeau: BandeauDeLaPage::de(&configuration),
         // L'auteur, au pied de la page (`compagnie::auteur`).
         auteur: compagnie::auteur::auteur(),
         // UNE COMPAGNIE FICTIVE : les envois sont joues (`bridage::branchement`).
@@ -2028,10 +2059,8 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
         // UNE COMPAGNIE VENUE D'UN LOGICIEL PRECEDENT, DONT RIEN N'EST ENCORE REPRIS : la page s'ouvre sur l'import et
         // son guide (`import::guide::commencer_par_l_import`) ; ce qui manque pour demarrer se dit apres lui.
         commencer_par_l_import: import::guide::commencer_par_l_import(&ctx.lu)?,
-        historique_dit: historique.is_empty().then_some(AUCUN_MOIS),
-        historique,
         choix,
-        rubriques,
+        cles_sans_rubrique,
         colonnes_de_ligne: colonnes_de_ligne(),
         // LES NATURES DE CONTRAT : celles que la compagnie engage (une carte dit toujours la sienne).
         natures: natures()?,

@@ -294,9 +294,10 @@ pub(crate) fn classification(
         ..Default::default()
     };
     let profil = droit::clauses::profil(idcc, annexe, sal, &dit)?;
-    // La categorie dite par la convention, celle que le bulletin imprime (`Profil::au_bulletin`) ; celle que la convention
-    // ne nomme pas s'imprime telle que le moteur la nomme.
-    let categorie = match profil.au_bulletin {
+    // La categorie que la DSN declare (S21.G00.40.002, par la meme lecture, `droit::clauses::profil`), telle que la convention
+    // la nomme, ou telle que le moteur la nomme quand elle ne la nomme pas : sa position dans la classification
+    // conventionnelle (C. trav. R. 3243-1, 4°, atelier/reference/sources/code-du-travail/articles-20261202.md).
+    let categorie = match profil.categorie {
         Some(c) => Some(match droit::clauses::categorie_imprimee(idcc, &c)? {
             Some(dite) => dite,
             None => c.as_str().replace('_', " "),
@@ -420,15 +421,23 @@ fn rectificatif_lignes(r: &Ecart, colonnes: usize) -> R<Vec<Ligne>> {
 /// 25/02/2016 (art. 1, I : « IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE », colonnes Base, Taux, Salarié) : son assiette
 /// (le montant soumis, apres l'abattement d'un contrat court ; C. trav. R. 3243-1, 9°), son taux, son montant. Le
 /// « Cumul annuel » du modele (art. 1, V) n'est pas imprime : le moteur ne le calcule pas.
+///
+/// Le salarie domicilie hors de France n'a ni taux ni prelevement (CGI 204 D) : sa ligne est la retenue a la source
+/// de CGI 182 A ou 182 A bis (`droit::pas::retenue_du_mois`), que la paie retient comme le prelevement.
 fn lignes_pas_tableau(net_a_payer: Montant, pas: &Versement, colonnes: usize) -> R<Vec<Ligne>> {
-    let taux = fmt_taux_de_pas(pas.taux);
-    Ok(vec![
-        ligne(
-            vec![s("IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE"), s(chiffres_en_euros(pas.montant_soumis)), s(taux), s(chiffres_en_euros(pas.prelevement))],
+    let impot = match pas.retenue_non_resident {
+        Some(r) => ligne(vec![s("IMPÔT SUR LE REVENU RETENU À LA SOURCE (NON-RÉSIDENT)"), s(""), s(""), s(chiffres_en_euros(r))], vec![]),
+        None => ligne(
+            vec![
+                s("IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE"),
+                s(chiffres_en_euros(pas.montant_soumis)),
+                s(fmt_taux_de_pas(pas.taux)),
+                s(chiffres_en_euros(pas.prelevement)),
+            ],
             vec![],
         ),
-        ligne_net("MONTANT NET À PAYER (en Euros)", net_a_payer - pas.prelevement, colonnes),
-    ])
+    };
+    Ok(vec![impot, ligne_net("MONTANT NET À PAYER (en Euros)", net_a_payer - pas.impot_retenu(), colonnes)])
 }
 
 /// Une colonne de libelles, une par fenetre.
@@ -1107,9 +1116,12 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
         Some(n) => format!("{}{}", n, sal.nir_cle.exigee("nir_cle")?),
         None => "en cours d'immatriculation".to_string(),
     };
+    // En France, le code postal et la commune ; a l'etranger, le code de distribution, la localite et le pays.
+    let adresse = exige(&sal.adresse, "adresse")?;
+    let (code, ville) = sal.ville_de_residence(sal.commune.portee())?;
     let mut salarie = vec![
         m(nom_imprime(sal)?, true, None),
-        mt(format!("\n{}\n{} {}\n\n", exige(&sal.adresse, "adresse")?, exige(&sal.code_postal, "code_postal")?, exige(&sal.commune, "commune")?)),
+        mt(format!("\n{}\n{}\n\n", adresse, [code, ville].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" "))),
         k("N° Sécurité sociale :"),
         mt(format!(" {}\n", nir_affiche)),
         k("Date de naissance :"),

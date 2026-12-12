@@ -296,6 +296,9 @@ pub fn bac_a_sable(c: &mut Command, racine: &Path, jour: &str) {
         c.env_remove(v);
     }
     c.env("PUPPETPAIE_AUJOURDHUI", jour).env("PUPPETPAIE_DONNEES", racine).env("PUPPETPAIE_CLE", racine.join("pas-de-cle"));
+    // Les reglages des autres programmes du poste (l'appli Claude, `compagnie::claude`) : ceux du bac a sable.
+    let configuration = racine.join("configuration-du-poste");
+    c.env("XDG_CONFIG_HOME", &configuration).env("APPDATA", &configuration);
     let code = racine.parent().map(|p| p.join("donnees"));
     if let Some(code) = code.filter(|c| c.is_dir()) {
         c.env("PUPPETPAIE_CODE", code);

@@ -2328,8 +2328,10 @@ Conges Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'es
         }
     }
     // La remuneration nette fiscale reintegre la CSG et la CRDS non deductibles (`reintegrations`) : sans leur ligne, la
-    // pile du contrat ne la calcule pas (une couche qui l'a retiree, un bareme qui ne l'a pas).
-    if !lignes.iter().any(|l| l.est(&droit::forme_bareme::CSG_CRDS_ND)) {
+    // pile du contrat ne la calcule pas (une couche qui l'a retiree, un bareme qui ne l'a pas). Un salarie domicilie hors
+    // de France ne la doit pas (CSS L136-1, `bareme::bareme_non_resident`) : rien a reintegrer.
+    let doit_la_csg = sal.champs.domicile_fiscal() == droit::fiche::DomicileFiscal::EnFrance;
+    if doit_la_csg && !lignes.iter().any(|l| l.est(&droit::forme_bareme::CSG_CRDS_ND)) {
         return Err(socle::echec::cle(
             format!(
                 "{} : le barème {} de son contrat n'a pas la ligne de la CSG et de la CRDS non déductibles, que la rémunération nette fiscale (S21.G00.50.002) réintègre. Rien n'est calculé : le signaler au développeur.",

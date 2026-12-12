@@ -86,6 +86,7 @@ pub mod etapes;
 pub mod rappels;
 mod mois;
 pub mod propositions;
+mod liste;
 pub mod accueil;
 pub mod catalogue;
 pub mod declaration;
@@ -385,7 +386,7 @@ fn servir(o: &Options, route: Route, charge: &Charge, f: Option<EnUneMarche>) ->
         return filet::route_sans_compagnie(o, route, charge);
     }
     // Le catalogue lui-meme, ce que `moteur routes --json` imprime : il ne porte sur aucune compagnie non plus.
-    if route == Route::Routes {
+    if route == Route::Routes || route == Route::PlanDesRoutes {
         return catalogue::route(route, charge);
     }
     let f = f.ok_or_else(|| enveloppe::route_inconnue(route.nom()))?;
@@ -490,6 +491,7 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(convention_du_metier::ROUTES) => M(convention_du_metier::route),
         // Ce que la compagnie a deja ecrit, propose pendant qu'on tape un texte libre.
         _ if dans(propositions::ROUTES) => M(propositions::route),
+        _ if dans(liste::ROUTES) => M(liste::route),
         // Lire sa convention, dans le texte que le dossier de la compagnie garde.
         _ if dans(convention::ROUTES) => M(convention::route),
         _ if dans(etapes::ROUTES) => M(etapes::route),

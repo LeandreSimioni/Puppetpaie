@@ -20,15 +20,15 @@ use socle::echec::R;
 use std::sync::Arc;
 
 /// Ce que rendent les routes de ce module.
-const REND: &str = "phrase, titre, colonnes (rubrique, unité), rubriques (chacune son code, son libellé, son unité, d'où elle vient : livrée ou de la compagnie, et renommer, le geste qui renomme une rubrique de la compagnie), gestes (copier une rubrique : sa route, sa charge, ses cases, les rubriques à copier en choix), en_tete (titre, phrase, pour : le libellé de la case qui choisit pour qui ; choix, un par « Pour » : tous les salariés, puis chaque métier dont la convention cite des rubriques, chacun ses rubriques citées, chacune proposee, son geste cocher, et dit quand elle est décochée pour tous ; remettre, le geste qui remet celles de la convention, quand une est décochée)";
+const REND: &str = "phrase, titre, colonnes (rubrique, unité), rubriques (chacune son code, son libellé, son unité, d'où elle vient : livrée ou de la compagnie, et renommer, le geste qui renomme une rubrique de la compagnie), gestes (copier une rubrique : sa route, sa charge, ses cases, les rubriques à copier en choix), en_tete (titre, phrase, pour : le libellé de la case qui choisit pour qui ; choix, les « Pour » : tous les salariés (metier null), puis chaque métier dont la convention cite des rubriques, son metier et son libellé ; choisi, celui que la charge nomme (rubriques le lit avec metier ; un geste, pour son métier ; copier et renommer, pour tous) : son metier, son libelle, ses rubriques citées, chacune proposee, son geste cocher, et dit quand elle est décochée pour tous ; remettre, le geste qui remet celles de la convention, quand une est décochée)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::Rubriques,
-        geste: "Dire les rubriques, et celles que la convention propose en tête de liste.",
-        charge: &crate::SansCharge::CHARGE,
-        exemple: r#"{}"#,
+        geste: "Dire les rubriques, et celles proposées en tête de liste pour un métier.",
+        charge: &PourQui::CHARGE,
+        exemple: r#"{"metier":null}"#,
         rend: REND,
         refus: &[OPERATION, FORME],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
@@ -128,8 +128,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     match porte.route {
         Route::Rubriques => {
-            let crate::SansCharge {} = charge.lire()?;
-            en_json(onglet(ctx, ctx.lu.catalogues()?, None)?)
+            let c: PourQui = charge.lire()?;
+            en_json(onglet(ctx, ctx.lu.catalogues()?, c.metier.as_ref(), None)?)
         }
         Route::RubriqueCopiee => en_json(rubrique_copiee(ctx, charge.lire()?)?),
         Route::RubriqueRenommee => en_json(rubrique_renommee(ctx, charge.lire()?)?),
@@ -206,13 +206,22 @@ struct Pour {
     remettre: Option<GesteDeRoute<PourQui>>,
 }
 
-/// « Proposées en tête de liste » : son titre, sa phrase, le libelle de la case « Pour » et ses choix.
+/// « Proposées en tête de liste » : son titre, sa phrase, le libelle de la case « Pour », ses choix (`PourQuiDit`), et
+/// celui qu'on regarde, ses rubriques citees (`choisi`).
 #[derive(Debug, Serialize)]
 struct EnTete {
     titre: &'static str,
     phrase: String,
     pour: &'static str,
-    choix: Vec<Pour>,
+    choix: Vec<PourQuiDit>,
+    choisi: Pour,
+}
+
+/// Un choix de la liste « Pour » : un métier, ou tous les salariés (`metier` vide).
+#[derive(Debug, Serialize)]
+struct PourQuiDit {
+    metier: Option<CodeEmploi>,
+    libelle: String,
 }
 
 /// CE QUE RENDENT LES ROUTES DE L'ONGLET RUBRIQUES.
@@ -252,8 +261,9 @@ fn citees(ctx: &Contexte, cat: &[Rubrique]) -> R<Vec<(Option<CodeEmploi>, String
     Ok(out)
 }
 
-/// L'ONGLET RUBRIQUES, sa phrase `faite` (ce qu'un geste vient de faire) en tete.
-fn onglet(ctx: &Contexte, catalogues: &Catalogues, faite: Option<String>) -> R<OngletDesRubriques> {
+/// L'ONGLET RUBRIQUES, « Proposées en tête de liste » pour `pour` (aucun metier : tous les salaries), sa phrase `faite`
+/// (ce qu'un geste vient de faire) en tete.
+fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, faite: Option<String>) -> R<OngletDesRubriques> {
     let cat = catalogues.au(&ctx.aujourdhui)?;
     let barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
     let de_la_compagnie = cat.iter().filter(|r| r.origine == OrigineDeRubrique::Compagnie).count();
@@ -270,8 +280,16 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, faite: Option<String>) -> R<O
     let copiables = cat.iter().filter(|r| r.se_choisit()).map(|r| Choix::de(&r.code, &r.libelle)).collect();
     let copier = GesteDeRoute::avec_cases(Route::RubriqueCopiee, crate::SansCharge {}, COPIER, vec!["copie_de", "libelle"], NomDeDepart::default(), RubriquesACopier { copie_de: Some(copiables) });
     let libelle = |c: &CodeDeRubrique| cat.iter().find(|r| r.code == *c).map(|r| r.libelle.clone());
-    let mut choix = Vec::new();
-    for (metier, nom, codes) in citees(ctx, &cat)? {
+    let tous = citees(ctx, &cat)?;
+    let choix = tous.iter().map(|(m, nom, _)| PourQuiDit { metier: m.clone(), libelle: nom.to_string() }).collect();
+    let (metier, nom, codes) = match tous.into_iter().find(|(m, _, _)| m.as_ref() == pour) {
+        Some(t) => t,
+        None => {
+            let (nom, codes) = cite_pour(ctx, &cat, pour)?;
+            (pour.cloned(), nom, codes)
+        }
+    };
+    let choisi = {
         let mut rubriques = Vec::new();
         for code in codes {
             let Some(l) = libelle(&code) else { continue };
@@ -281,8 +299,8 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, faite: Option<String>) -> R<O
             rubriques.push(RubriqueCitee { code, libelle: l, proposee, cocher, dit: pour_tous.then_some("Décochée pour tous les salariés.") });
         }
         let remettre = (!barre.de(metier.as_ref()).is_empty()).then(|| GesteDeRoute::avec_cases(Route::RubriquesDeLaConvention, PourQui { metier: metier.clone() }, REMETTRE, Vec::new(), Default::default(), Default::default()));
-        choix.push(Pour { metier, libelle: nom, rubriques, remettre });
-    }
+        Pour { metier, libelle: nom, rubriques, remettre }
+    };
     let phrase = match faite {
         Some(f) => socle::phrase!("{}", f),
         None => socle::phrase!(
@@ -302,6 +320,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, faite: Option<String>) -> R<O
             phrase: "Celles que la convention cite viennent en tête de la liste d'une ligne de paie. Décochée, une rubrique passe sous la barre : elle reste dans la liste.".to_string(),
             pour: "Pour",
             choix,
+            choisi,
         },
     })
 }
@@ -334,7 +353,7 @@ fn rubrique_copiee(ctx: &Contexte, c: RubriqueACopier) -> R<OngletDesRubriques> 
     let libelle = c.libelle.to_string();
     r.copier(&avant.au(&ctx.aujourdhui)?, &c.copie_de, &libelle)?;
     let apres = ecrire_les_rubriques(ctx, &r)?;
-    onglet(ctx, &apres, Some(format!("Rubrique « {} » créée : elle se paie et se déclare comme celle qu'elle copie, et se propose dans la liste d'une ligne.", libelle.trim())))
+    onglet(ctx, &apres, None, Some(format!("Rubrique « {} » créée : elle se paie et se déclare comme celle qu'elle copie, et se propose dans la liste d'une ligne.", libelle.trim())))
 }
 
 fn rubrique_renommee(ctx: &Contexte, c: RubriqueARenommer) -> R<OngletDesRubriques> {
@@ -344,12 +363,12 @@ fn rubrique_renommee(ctx: &Contexte, c: RubriqueARenommer) -> R<OngletDesRubriqu
     let cat = avant.au(&ctx.aujourdhui)?;
     let actuel = cat.iter().find(|r| r.code == c.code);
     if actuel.is_some_and(|r| r.libelle.trim() == libelle.trim()) {
-        return onglet(ctx, avant, Some("Rien n'a changé.".to_string()));
+        return onglet(ctx, avant, None, Some("Rien n'a changé.".to_string()));
     }
     let mut r = avant.a_changer();
     r.renommer(&cat, &c.code, &libelle)?;
     let apres = ecrire_les_rubriques(ctx, &r)?;
-    onglet(ctx, &apres, Some(format!("Rubrique renommée : « {} ».", libelle.trim())))
+    onglet(ctx, &apres, None, Some(format!("Rubrique renommée : « {} ».", libelle.trim())))
 }
 
 /// Le libelle de `pour` dans les choix de l'onglet, et les rubriques citees pour lui ; un metier dont la convention ne
@@ -377,19 +396,19 @@ fn rubrique_proposee(ctx: &Contexte, c: RubriqueAProposer) -> R<OngletDesRubriqu
     };
     let (pour, codes) = cite_pour(ctx, &cat, c.metier.as_ref())?;
     if !codes.contains(&c.rubrique) {
-        return onglet(ctx, compagnie, Some(format!("« {} » n'est pas citée par la convention pour « {} » : elle reste sous la barre. Rien n'est écrit.", r.libelle, pour)));
+        return onglet(ctx, compagnie, c.metier.as_ref(), Some(format!("« {} » n'est pas citée par la convention pour « {} » : elle reste sous la barre. Rien n'est écrit.", r.libelle, pour)));
     }
     let mut barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
     if c.metier.is_some() && barre.pour_tous(&c.rubrique) {
         return Err(refus(format!("« {} » est décochée pour tous les salariés : cochez-la d'abord pour tous. Rien n'est écrit.", r.libelle)));
     }
     if barre.sous_la_barre(c.metier.as_ref(), &c.rubrique) == !c.proposee {
-        return onglet(ctx, compagnie, Some("Rien n'a changé.".to_string()));
+        return onglet(ctx, compagnie, c.metier.as_ref(), Some("Rien n'a changé.".to_string()));
     }
     barre.poser(c.metier.as_ref(), &c.rubrique, c.proposee);
     ecrire_la_barre(ctx, &barre)?;
     let ou = if c.proposee { "en tête de la liste" } else { "sous la barre" };
-    onglet(ctx, compagnie, Some(format!("« {} » se propose {} pour « {} ».", r.libelle, ou, pour)))
+    onglet(ctx, compagnie, c.metier.as_ref(), Some(format!("« {} » se propose {} pour « {} ».", r.libelle, ou, pour)))
 }
 
 /// TOUTES LES RUBRIQUES QUE LA CONVENTION CITE POUR `pour` remises en tete de la liste (« Remettre les rubriques de la
@@ -399,9 +418,9 @@ fn rubriques_de_la_convention(ctx: &Contexte, c: PourQui) -> R<OngletDesRubrique
     let (pour, _) = cite_pour(ctx, &compagnie.au(&ctx.aujourdhui)?, c.metier.as_ref())?;
     let mut barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
     if barre.de(c.metier.as_ref()).is_empty() {
-        return onglet(ctx, compagnie, Some("Rien n'a changé.".to_string()));
+        return onglet(ctx, compagnie, c.metier.as_ref(), Some("Rien n'a changé.".to_string()));
     }
     barre.remettre(c.metier.as_ref());
     ecrire_la_barre(ctx, &barre)?;
-    onglet(ctx, compagnie, Some(format!("Les rubriques de la convention sont remises en tête de la liste pour « {} ».", pour)))
+    onglet(ctx, compagnie, c.metier.as_ref(), Some(format!("Les rubriques de la convention sont remises en tête de la liste pour « {} ».", pour)))
 }

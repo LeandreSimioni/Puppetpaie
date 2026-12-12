@@ -131,7 +131,8 @@ pub(crate) struct InvitationDeLaFiche {
     geste: Option<GesteDeRoute<crate::SansCharge, ValeursDeLaDemande>>,
     sans_boite: Option<&'static str>,
     en_cours: Vec<String>,
-    demande: compagnie::demande::DemandeDuMotDePasse,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    demande: Option<compagnie::demande::DemandeDuMotDePasse>,
 }
 
 /// CE QUE LES CASES DE LA DEMANDE DE FICHE MONTRENT D'ABORD : le courriel que la fiche dit deja, quand elle le dit.
@@ -195,7 +196,7 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
             sans_boite,
             geste: geste.filter(|_| en_cours.is_empty()),
             en_cours,
-            demande: crate::coffre::demande(&ctx.racine, super::GESTE_DEMANDER_FICHE)?,
+            demande: crate::coffre::demande_d_un_acte(&ctx.racine, super::GESTE_DEMANDER_FICHE)?,
         };
         let note = Some("Ou remplissez la fiche vous-même ci-dessous. Le matricule se donne à l'enregistrement.");
         return Ok(EnteteDeLaFiche { invitation: Some(invitation), ..EnteteDeLaFiche::de("Nouveau salarié".to_string(), None, note, None) });
@@ -216,10 +217,10 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
         Ok(None) | Err(_) => Vec::new(),
     };
     // De meme, une demande du mot de passe qui ne se lit pas ne ferme pas la fiche : le geste n'est pas offert.
-    let taux = match crate::coffre::demande(&ctx.racine, super::GESTE_DEMANDER_TAUX) {
+    let taux = match crate::coffre::demande_d_un_acte(&ctx.racine, super::GESTE_DEMANDER_TAUX) {
         Ok(demande) => {
             let charge = super::ChargeDemanderTaux { salarie: cle.clone(), mode: socle::mode::Mode::Reel };
-            vec![GesteDeRoute::sans_cases(crate::catalogue::Route::DemanderTaux, charge, DEMANDER_LE_TAUX).disant(vec![DEMANDER_LE_TAUX_DIT.to_string()]).exigeant(Some(demande))]
+            vec![GesteDeRoute::sans_cases(crate::catalogue::Route::DemanderTaux, charge, DEMANDER_LE_TAUX).disant(vec![DEMANDER_LE_TAUX_DIT.to_string()]).exigeant(demande)]
         }
         Err(_) => Vec::new(),
     };

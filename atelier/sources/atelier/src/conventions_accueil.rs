@@ -12,8 +12,11 @@ use socle::echec::R;
 use socle::html::html_echapper;
 
 /// Le bloc HTML du tableau, tel que la page le montre : le titre de la section (`t-conventions`, que nomme son
-/// `aria-labelledby`), puis la liste ; une convention prise porte la phrase de la route en `title` de son nom.
-pub fn bloc(c: &ConventionsPrises) -> String {
+/// `aria-labelledby`), puis la liste ; une convention prise porte la phrase de la route en `title` de son nom. Sous la
+/// liste, le jour ou les codes sont a jour (`codes`, `releve::codes::mis_a_jour_le`) : Léandre, 12/12/2026, « comme les
+/// conventions, qu'il y ait une date où on puisse voir quand est-ce qu'elle a été faite la dernière mise à jour des
+/// textes ».
+pub fn bloc(c: &ConventionsPrises, codes: socle::date::Jour) -> String {
     let mut b = format!("    <h2 id=\"t-conventions\">{}</h2>\n    <ul class=\"conventions\">\n", html_echapper(c.titre));
     for l in &c.conventions {
         let (classe, aria, case) = if l.prise { (" class=\"prise\"", "prise en charge", "☑") } else { ("", "pas encore", "☐") };
@@ -32,12 +35,19 @@ pub fn bloc(c: &ConventionsPrises) -> String {
         ));
     }
     b.push_str("    </ul>\n");
+    b.push_str(&format!(
+        "    <p class=\"textes-de-loi\">Textes de loi (codes du travail, de la sécurité sociale, des impôts) : mis à jour le {}</p>\n",
+        codes.jj_mm_aaaa()
+    ));
     b
 }
 
-/// Ecrit dans `sortie` le bloc de ce que rend `conventions-prises` avec les donnees livrees.
+/// Ecrit dans `sortie` le bloc de ce que rend `conventions-prises` avec les donnees livrees, et le jour des codes que
+/// l'entrepot LEGI du depot ou l'on est a lus.
 pub fn ecrire(sortie: &Path) -> R<()> {
-    let b = bloc(&conventions_prises()?);
+    let ici = std::env::current_dir().map_err(|e| socle::refus!("le dossier courant : {}", e))?;
+    let sources = crate::verifier_avant_commit::racine_du_depot(&ici)?.join("atelier/reference/sources");
+    let b = bloc(&conventions_prises()?, crate::releve::codes::mis_a_jour_le(&sources)?);
     std::fs::write(sortie, b.as_bytes()).map_err(|e| socle::echec::du_disque(sortie, &e))
 }
 

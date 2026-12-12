@@ -257,7 +257,8 @@ struct ApercuEnvoi {
     informations: Vec<String>,
     boite_liee: bool,
     /// La demande du mot de passe avant l'envoi.
-    demande: compagnie::demande::DemandeDuMotDePasse,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    demande: Option<compagnie::demande::DemandeDuMotDePasse>,
     phrases: Vec<String>,
 }
 
@@ -727,7 +728,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Moi
         })
         .collect();
     phrases.extend(prets.empechements.iter().chain(&avertissements).chain(&prets.informations).cloned());
-    let demande = demande_documents(ctx, mois)?;
+    let demande = crate::coffre::rendue(&ctx.racine, demande_documents(ctx, mois)?)?;
     // Les departs ouverts : rien ne part tant qu'un empechement reste ou qu'aucun message n'est du.
     let salaries = vec![crate::declaration::cle!(ChargeDocumentsImprimer, salaries)];
     let coches = ValeursDesDocuments { salaries: messages.iter().filter(|x| x.coche).map(|x| x.cle.clone()).collect() };
@@ -738,7 +739,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Moi
     let gestes = match (pret && !messages.is_empty(), prets.boite_liee) {
         (false, _) => Vec::new(),
         (true, false) => vec![depart(Route::DocumentsImprimer, IMPRIMER).principal()],
-        (true, true) => vec![depart(Route::DocumentsImprimer, IMPRIMER), depart(Route::EnvoyerDocuments, ENVOYER_PAR_COURRIEL).principal().exigeant(Some(demande.clone()))],
+        (true, true) => vec![depart(Route::DocumentsImprimer, IMPRIMER), depart(Route::EnvoyerDocuments, ENVOYER_PAR_COURRIEL).principal().exigeant(demande.clone())],
     };
     let colonnes = if prets.boite_liee { vec!["Salarié", "Adresse", "Pièces"] } else { vec!["Salarié", "Pièces"] };
     Ok(ApercuEnvoi {

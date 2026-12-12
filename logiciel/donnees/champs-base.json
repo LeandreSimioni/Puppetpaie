@@ -1420,7 +1420,9 @@
    "ecran": true
   },
   {
+   "note": "UNE ADRESSE EN FRANCE A UN CODE POSTAL, une adresse a l'etranger un pays (`residence_a_l_etranger`), jamais les deux : « Si le code postal est présent alors le code pays et le code de distribution à l'étranger sont absents et réciproquement » (CCH-12 de S21.G00.30.009). La DSN ne l'exige donc que sans adresse a l'etranger.",
    "cle": "code_postal", "bloc": "Coordonnées", "largeur": "demie",   "exige_par": ["dsn"],
+   "exige_si": {"residence_a_l_etranger": [""]},
    "libelle": "Code postal",
    "texte": "chiffres",
    "aide": "",
@@ -1430,14 +1432,16 @@
    "declare": true,
    "derive_de": null,
    "rubrique": "S21.G00.30.009",
-   "si": null,
+   "si": {"residence_a_l_etranger": [""]},
    "si_etablissements": false,
    "si_entreprise": null,
    "ecran": true
   },
   {
+   "note": "LA LOCALITE (S21.G00.30.010) : obligatoire pour une adresse en France, facultative a l'etranger (cahier technique DSN 2026.1, chapitre 4, « Les contrôles appliqués aux adresses »).",
    "cle": "commune", "bloc": "Coordonnées", "largeur": "demie",
    "exige_par": ["dsn"],
+   "exige_si": {"residence_a_l_etranger": [""]},
    "libelle": "Commune déclarée",
    "texte": "officiel",
    "aide": "",
@@ -1460,6 +1464,27 @@
    "declare": false,
    "derive_de": null,
    "rubrique": null,
+   "si": null,
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
+   "note": "UNE ADRESSE HORS DU SYSTEME POSTAL FRANCAIS (`droit::fiche::ResidenceALEtranger`) : son pays (S21.G00.30.011, table PAY : ni la France, ni ses DROM-COM, ni Monaco), son code de distribution (S21.G00.30.012, obligatoire en DSN pour une telle adresse), et si le salarie garde son domicile fiscal en France (CGI, art. 4 B). La voie et la localite restent `adresse` et `commune`. Le pays se montre toujours (vide : en France) ; ses autres cases, seulement quand il est dit.",
+   "cle": "residence_a_l_etranger", "bloc": "Coordonnées", "largeur": "pleine",
+   "champs": [
+    {"cle": "pays", "libelle": "Pays de résidence", "ecran": true, "aide": "Vide s'il habite en France, dans un département ou une collectivité d'outre-mer, ou à Monaco."},
+    {"cle": "code_distribution", "libelle": "Code de distribution", "ecran": true, "aide": "Le code postal de son pays, 50 caractères au plus.", "exige_par": ["dsn"], "si": {"pays": ["*"]}},
+    {"cle": "domicile_fiscal_en_france", "libelle": "Domicile fiscal en France", "ecran": true, "aide": "À cocher s'il reste domicilié en France pour l'impôt.", "si": {"pays": ["*"]}},
+    {"cle": "exonere_par_une_convention", "libelle": "Impôt réservé à son pays par une convention", "ecran": true, "aide": "À cocher si la convention fiscale entre la France et son pays y réserve l'impôt de son salaire (un travailleur frontalier, par exemple) : rien n'est alors retenu sur sa paie.", "si": {"pays": ["*"], "domicile_fiscal_en_france": ["", "false"]}}
+   ],
+   "libelle": "Adresse à l'étranger",   "aide": "",
+   "longueur": null,
+   "exemple": "",
+   "choix": [],
+   "declare": true,
+   "derive_de": null,
+   "rubrique": "S21.G00.30.011",
    "si": null,
    "si_etablissements": false,
    "si_entreprise": null,

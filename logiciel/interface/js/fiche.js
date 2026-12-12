@@ -206,13 +206,13 @@ async function exporterSalarie(cle) {
  * (`fiche-demander`, ses cases dans `bloc`), après le mot de passe du logiciel que la route dit demander. */
 async function demanderFiche(bouton, inv, bloc) {
   const charge = chargeDuGeste(bloc, inv.geste) || inv.geste.charge;
-  const mdp = await demanderMotDePasse(inv.demande, { envoi: true });
-  if (!mdp) return;
+  const mdp = inv.demande ? await demanderMotDePasse(inv.demande, { envoi: true }) : null;
+  if (inv.demande && !mdp) return;
   const rendre = occupe(bouton, "Envoi…");
   const repere = await repereCourrielsFictifs();
   try {
     // Un prénom non tapé part absent : le courriel dit alors « Bonjour, ».
-    const r = await api(inv.geste.route, { ...charge, motdepasse: mdp });
+    const r = await api(inv.geste.route, { ...charge, ...(mdp ? { motdepasse: mdp } : {}) });
     // Partie en fond, la demande se dit « en cours d'envoi » dans le bandeau ; au bout, elle n'y est plus et se voit dans
     // les fiches en attente, que la veille relit quand l'envoi sort du bandeau (`envoisArrives`, `relireFichesAttendues`).
     const enFond = partiEnFond(r);
@@ -269,7 +269,8 @@ function brancherFichesAttendues() {
 /* Après un passage de la veille (une réponse a pu arriver) : la liste des demandes attendues relue et repeinte en
    place, sans toucher à la fiche ouverte. */
 async function relireFichesAttendues() {
-  if (!ETAT) return;
+  // La configuration qu'on n'a pas ouverte ne se lit pas.
+  if (!ETAT || !ETAT.configuration) return;
   if (!(await relireLaConfiguration())) return;
   // Sa place est posée sous la liste des salariés même vide : la première demande partie y apparaît.
   const place = document.getElementById("fiches-attendues");
@@ -298,6 +299,7 @@ async function relireLaConfiguration(redessiner = false) {
   }
   if (n !== CONFIGURATION_DEMANDEE) return false;
   ETAT.configuration = c;
+  ETAT.bandeau = c.bandeau;
   peindreEtatGlobal();
   if (CONFIGURATION_A_REDESSINER) {
     CONFIGURATION_A_REDESSINER = false;

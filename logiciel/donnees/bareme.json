@@ -1845,6 +1845,43 @@
     },
     "note": "Plafond de la sécurité sociale de l'année : mensuel, horaire et annuel (BOSS, PSS_M_METROP, PSS_H_METROP, PSS_A_METROP). L'annuel est le plafond de la tranche 1 de l'année de la retraite complémentaire d'un intermittent (`droit::plafond::tranches_sous_le_plafond_annuel`).\nLe << Plafond Urssaf >> du bas de bulletin : max(mensuel x jours calendaires du contrat / jours du mois, horaire x 12 h x cachets). (`engagement::calcul::plafond_de_l_engagement`)."
   }
+    },
+    {
+      "depuis": "2027-01-01",
+      "valeur": {
+    "mensuel": 4075,
+    "horaire": 30,
+    "annuel": 48900,
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/arrete-2026-pmss-2027/dila-jorf-arrete-pmss-2027-20261128.txt",
+          "emetteur": "loi",
+          "article": "arrêté du 18 novembre 2026, art. 1",
+          "citation": "valeur mensuelle : 4 075 euros"
+        },
+        {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md",
+          "emetteur": "loi",
+          "article": "CSS D. 242-19, la valeur annuelle",
+          "citation": "la valeur annuelle est égale à la valeur mensuelle multipliée par 12"
+        },
+        {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md",
+          "emetteur": "loi",
+          "article": "CSS D. 242-19, la valeur horaire",
+          "citation": "la valeur horaire est égale à la valeur mensuelle multipliée par 12 et divisée par le nombre d'heures annuelles de travail"
+        },
+        {
+          "fichier": "atelier/reference/sources/code-du-travail/articles-20261203.md",
+          "emetteur": "loi",
+          "article": "C. trav. L. 3123-1, 3°, la durée légale annuelle",
+          "citation": "la durée légale du travail, soit 1 607 heures"
+        }
+      ]
+    },
+    "note": "Plafond de la sécurité sociale de l'année : mensuel, horaire et annuel. L'arrêté du 18 novembre 2026 fixe la valeur mensuelle à 4 075 € depuis le 01/01/2027. D. 242-19 en tire les autres, arrondies à l'euro le plus proche : l'annuelle, 4 075 x 12 = 48 900 € ; l'horaire, 4 075 x 12 / 1 607 h (la durée légale annuelle, que L. 3123-1, 3°, chiffre) = 30,43, soit 30 €. La même règle rend les valeurs de 2026 (48 060 / 1 607 = 29,91, soit 30 €) et de 2025 (47 100 / 1 607 = 29,31, soit 29 €) que le BOSS publie.\nL'annuel est le plafond de la tranche 1 de l'année de la retraite complémentaire d'un intermittent (`droit::plafond::tranches_sous_le_plafond_annuel`).\nLe << Plafond Urssaf >> du bas de bulletin : max(mensuel x jours calendaires du contrat / jours du mois, horaire x 12 h x cachets). (`engagement::calcul::plafond_de_l_engagement`)."
+  }
     }
   ],
   "sante_obligatoire": [
@@ -10681,6 +10718,136 @@
     },
     "note": "Régime local d'Alsace-Moselle de l'ARTISTE (le corps de ce barème) : cotisation salariale de 0,91 % (1,3 % abattu de 30 %) sur les revenus déplafonnés, DSN 115 ; au bordereau, l'artiste intermittent la paie dans le CTP 313, qui remplace le 312 (`organismes-base.json`), et non sous le 381. Le technicien cotise au taux plein (`par_statut.technicien.regime_local_alsace_moselle`, 1,3 %). L'assiette est celle des cotisations de sécurité sociale (L242-1), la même que la maladie 075.\nLe salarie dont l'etablissement est dans le Bas-Rhin, le Haut-Rhin ou la Moselle (code postal 67, 68, 57 de son etablissement, `bareme::alsace_moselle`). Non porte : l'itinerant d'un etablissement hors zone dont le contrat prevoit un travail en Alsace-Moselle, le frontalier."
   }
+    }
+  ],
+  "non_residents": [
+    {
+      "depuis": "2026-01-01",
+      "valeur": {
+    "maladie": {"technicien": 5.5, "artiste": 3.85},
+    "abattement_des_salaires": 10,
+    "retenue_des_artistes": {"abattement": 10, "taux": 15},
+    "seuil_par_mois": 8,
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+          "emetteur": "loi",
+          "article": "D242-3",
+          "citation": "le taux de la cotisation à la charge du salarié ou assimilé est fixé à 5,50 %"
+        },
+        {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+          "emetteur": "loi",
+          "article": "L131-9",
+          "citation": "Des taux particuliers de cotisations d'assurance maladie, maternité, invalidité et décès à la charge des assurés sont applicables aux personnes qui ne remplissent pas les conditions de résidence définies à l'article L. 136-1"
+        },
+        {
+          "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md",
+          "emetteur": "loi",
+          "article": "arrêté du 24/01/1975, art. 1",
+          "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."
+        },
+        {
+          "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
+          "emetteur": "urssaf",
+          "article": "CTP 206",
+          "citation": "'206';SALARIES NON RESIDENTS ACTIFS;NO N RESID ACT;E;;5.5;;2018-01-03;;"
+        },
+        {
+          "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
+          "emetteur": "urssaf",
+          "article": "CTP 286",
+          "citation": "'286';ARTISTES SALARIES NON RESIDENTS;ARTISTES;E;;3.85;;2018-01-03;;"
+        },
+        {
+          "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
+          "emetteur": "urssaf",
+          "article": "Urssaf, artistes du spectacle, « Bon à savoir »",
+          "citation": "(9,10 % à la charge de l'employeur et 3,85 % à la charge du salarié)"
+        },
+        {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+          "emetteur": "loi",
+          "article": "182 A bis",
+          "citation": "La base de cette retenue est constituée par le montant brut des sommes versées après déduction d'un abattement de 10 % au titre des frais professionnels."
+        },
+        {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+          "emetteur": "loi",
+          "article": "182 A bis",
+          "citation": "Le taux de la retenue est fixé à 15 %."
+        },
+        {
+          "fichier": "atelier/reference/sources/bofip/BOI-IR-DOMIC-10-20-20-extrait-non-residents.md",
+          "emetteur": "dgfip",
+          "article": "BOI-IR-DOMIC-10-20-20-20, § 140",
+          "citation": "les cotisations sociales sont exclues de la base"
+        },
+        {
+          "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt",
+          "emetteur": "net_entreprises",
+          "article": "fiche 2981, « Détermination du taux de la retenue à la source »",
+          "citation": "La base de la retenue à la source est constituée par le montant net des sommes versées, déterminé conformément aux règles applicables en matière d'impôt sur le revenu, après abattement de 10% pour frais professionnels."
+        },
+        {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+          "emetteur": "loi",
+          "article": "1671 A",
+          "citation": "La retenue à la source n'est ni opérée, ni versée au Trésor lorsque son montant n'excède pas 8 € par mois pour un même salarié"
+        }
+      ],
+      "raisonnement": "La cotisation maladie à la charge du salarié non domicilié en France est de 5,50 % (CSS D242-3, pour les personnes de L131-9) ; celle d'un artiste est à 70 % des taux du régime général (arrêté du 24/01/1975), soit 3,85 %. L'Urssaf donne les mêmes taux à ses CTP 206 (salariés non résidents) et 286 (artistes non résidents), et 3,85 % à la charge de l'artiste. La retenue d'un artiste est de 15 % (CGI 182 A bis, III) sur le brut abattu de 10 % (II), cotisations sociales exclues (BOFiP § 140). Celle des autres salariés se calcule sur le net imposable abattu de 10 % (fiche net-entreprises 2981, BOFiP BOI-IR-DOMIC-10-20-20-10). Aucune retenue de 8 € ou moins par mois et par salarié (CGI 1671 A)."
+    },
+    "note": "Un salarié dont la fiche dit une adresse à l'étranger, sans domicile fiscal en France (`fiche::DomicileFiscal::HorsDeFrance`) : ni CSG ni CRDS (CSS L136-1), sa cotisation maladie (`bareme::bareme_non_resident`), et la retenue à la source au lieu du prélèvement (CGI 204 D ; `pas::retenue_du_mois`)."
+  }
+    }
+  ],
+  "tranches_de_la_retenue": [
+    {
+      "depuis": "2026-01-01",
+      "valeur": {
+    "tranches": [
+      {"jusqu_a": 1440, "taux": 0},
+      {"jusqu_a": 4176, "taux": 12},
+      {"taux": 20}
+    ],
+    "source": {
+      "sources": [
+        {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+          "emetteur": "loi",
+          "article": "182 A",
+          "citation": "a) 12 % pour la fraction supérieure à 17 275 € et inférieure ou égale à 50 112€ ; b) 20 % pour la fraction supérieure à 50 112€."
+        },
+        {
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+          "emetteur": "loi",
+          "article": "182 A",
+          "citation": "Lorsque les sommes soumises à retenue sont payées par trimestre, au mois, à la semaine ou à la journée, les limites des tranches du tarif annuel prévu au présent III sont divisées respectivement par 4, par 12, par 52 ou par 312."
+        },
+        {
+          "fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt",
+          "emetteur": "net_entreprises",
+          "article": "barème de la retenue à la source 2026, colonne « Mois »",
+          "citation": "1 440 € à"
+        },
+        {
+          "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt",
+          "emetteur": "net_entreprises",
+          "article": "fiche 2981, taux de RAS 2026, colonne « Mois »",
+          "citation": "1 440€ à 4 176€"
+        }
+      ],
+      "raisonnement": "La loi donne le tarif annuel de 2026 (17 275 € et 50 112 €) et le divise par 12 pour un paiement au mois ; net-entreprises publie les limites mensuelles arrondies à l'euro, 1 440 € et 4 176 €, que la fiche 2981 reprend et applique dans son exemple (12 % × (1 800 − 1 440) = 43,20 €)."
+    },
+    "note": "Un salaire payé au mois : les limites mensuelles (la colonne « Mois » du barème publié)."
+  }
+    },
+    {
+      "depuis": "2027-01-01",
+      "valeur": null,
+      "note": "Les limites se révisent chaque année (CGI 182 A, IV) : celles de 2027 viennent avec la loi de finances pour 2027. Sans elles, la retenue d'un salarié non résident ne se calcule pas, elle refuse."
     }
   ],
   "par_organisation_patronale": [

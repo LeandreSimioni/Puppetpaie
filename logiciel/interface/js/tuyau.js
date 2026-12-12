@@ -54,8 +54,9 @@ function serveurPerdu() {
  * alors — on n'affiche jamais un état qu'on aurait pu changer soi-même. */
 const LECTURES_DU_MOIS = new Set();
 function retenirLesLectures(lectures) { Object.keys(lectures).forEach((k) => LECTURES_DU_MOIS.add(k)); }
-/* LE CATALOGUE DES ROUTES (`routes`), lu au démarrage : la fiche de chaque route, son acte (`lit`, `ecrit`, `engage`) et ce
- * qui est « avancé ». Le même que `moteur routes --json`. */
+/* LE PLAN DES ROUTES (`plan-des-routes`), lu au démarrage : où chaque route se voit, son acte (`lit`, `ecrit`,
+ * `engage`) et ce qui est « avancé ». La fiche entière d'une route (sa charge, son exemple), la même que
+ * `moteur routes NOM --json`, s'y ajoute quand un geste l'appelle (`lireLesFiches`). */
 let CATALOGUE = {};
 const acteDe = (route) => CATALOGUE[route].acte;
 /** « AVANCÉ » EST LE MÊME POUR LES DEUX ACTEURS : une porte de l'écran (`data-route`, la route qu'elle ouvre) dont la fiche
@@ -297,6 +298,8 @@ async function appelerMoteur(route, charge = {}) {
   if (!d.ok && d.refus.classe === "EnvoiBride") montrerEnvoiRefuse(d.refus);
   // Une valeur d'une fiche à saisir de nouveau : la route refuse et renvoie à la demande, que la page montre (js/demarrage.js).
   if (!d.ok && d.refus.classe === "ValeurARedire") montrerLaDemande();
+  // Les gestes que la réponse porte arrivent avec la fiche de leur route : leurs cases se dessinent depuis elle.
+  if (d.ok && route !== "routes") await lireLesFiches(routesDesGestes(d.resultat, []));
   return lireReponse(d);
 }
 

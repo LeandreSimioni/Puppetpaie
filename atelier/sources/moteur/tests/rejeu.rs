@@ -135,6 +135,12 @@ fn un_engagement_dont_un_envoi_est_parti_ne_se_supprime_pas() {
     let r = outils::route(&racine, "retirer-engagement", charge, "2026-12-16");
     assert!(outils::reussi(&r)["avertissement"]["phrase"].is_string(), "{}", r);
     assert!(ecrits() == avant, "l'avertissement a ecrit l'engagement");
+    // Sa DPAE, partie en reel, ne repart pas : redeposee en reel, elle se refuse avant le mot de passe, et l'apercu
+    // n'offre pas le reel (ticket #905 : un agent l'a redeposee, et l'Urssaf l'a recue deux fois).
+    let r = outils::route(&racine, "deposer", json!({"quoi": "dpae", "mois": "2026-11", "mode": "reel"}), "2026-12-16");
+    assert!(r["refus"]["phrase"].as_str().is_some_and(|p| p.starts_with("Déjà déclarée en réel : FULLER")), "{}", r);
+    let a = outils::route(&racine, "depot-apercu", json!({"quoi": "dpae", "mois": "2026-11"}), "2026-12-16");
+    assert!(outils::reussi(&a)["gestes"].as_array().unwrap().iter().all(|g| g["charge"]["mode"] != json!("reel")), "{}", a);
 }
 
 /// L'engagement des Treteaux, sa DPAE et sa DSN de novembre parties, devient non actif apres la veille de
