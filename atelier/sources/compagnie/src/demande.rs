@@ -386,6 +386,7 @@ fn variable(nom: &str) -> R<Option<String>> {
 const INVITE_DU_TERMINAL: &str = "Mot de passe du logiciel (rien ne s'affiche) : ";
 
 /// L'invite de la question `q`, ou `de_base` quand elle ne dit pas la sienne.
+#[cfg(any(unix, windows))]
 fn invite<'a>(q: &'a Question, de_base: &'a str) -> &'a str {
     match q.invite.as_deref() {
         Some(i) => i,
