@@ -31,15 +31,21 @@ function connaitreLesNatures(cartes) {
   cartes.filter((c) => !carteDeLaNature(c.nature)).forEach((c) => CARTES_DES_NATURES.push(c));
 }
 
-/** UNE CARTE QUI PREND UNE NATURE QUE LE MOIS N'A PAS RENDUE (une carte neuve passée en CDI) : elle est écrite, le mois
- *  la rend avec les cases de sa nature (route saisie), et elle se dessine. */
+/** UNE CARTE QUI S'OUVRE SUR UNE NATURE QUE LE MOIS N'A PAS RENDUE (une carte validée qu'on ouvre, une carte neuve passée
+ *  en CDI) : la route `cases-de-la-nature` rend les cases de sa nature, et elle se dessine. */
 async function lireLaNatureDeLaCarte(div) {
   const mois = MOIS_AFFICHE;
   let r;
-  try { r = await api("saisie", { mois }); } catch (e) { dire(e, "erreur"); return; }
+  try { r = await api("cases-de-la-nature", { nature: div._carte.nature }); } catch (e) { dire(e, "erreur"); return; }
   if (mois !== MOIS_AFFICHE) return;
   connaitreLesNatures(r.cartes_des_natures);
   if (carteDeLaNature(div._carte.nature)) dessinerCarte(div);
+}
+
+/** UNE CARTE QUI S'OUVRE AVEC DES LIGNES DONT LA PAGE N'A PAS LU LA RUBRIQUE (une carte validée : le mois ne rend que
+ *  celles des cartes en saisie) : la route `formes-des-rubriques` les rend, et elle se dessine. */
+function lireLesRubriquesDeLaCarte(div, codes) {
+  lireLesRubriques(codes).then(() => dessinerCarte(div), (e) => dire(e, "erreur"));
 }
 
 /** Une valeur dite : ni absente, ni vide. */
@@ -332,6 +338,8 @@ function dessinerLaCarte(div) {
   div.classList.toggle("en-modification", !!(div._ligne && div._ligne.valide && !carteFermee(div)));
   if (carteFermee(div)) { dessinerLaLigne(div); return; }
   if (!carteDeLaNature(div._carte.nature)) { lireLaNatureDeLaCarte(div); return; }
+  const sansForme = (div._carte.lignes || []).map((l) => l.rubrique).filter((c) => c && !RUBRIQUES_DEMANDEES.has(c));
+  if (sansForme.length) { lireLesRubriquesDeLaCarte(div, sansForme); return; }
   const choix = choixDeLaCarte(div);
   const places = placesDesCases(div);
   const r = rendueDe(div);

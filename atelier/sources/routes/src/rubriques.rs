@@ -20,7 +20,7 @@ use socle::echec::R;
 use std::sync::Arc;
 
 /// Ce que rendent les routes de ce module.
-const REND: &str = "phrase, titre, colonnes (rubrique, unité), rubriques (chacune son code, son libellé, son unité, d'où elle vient : livrée ou de la compagnie, et renommer, le geste qui renomme une rubrique de la compagnie), gestes (copier une rubrique : sa route, sa charge, ses cases, les rubriques à copier en choix), en_tete (titre, phrase, pour : le libellé de la case qui choisit pour qui ; choix, les « Pour » : tous les salariés (metier null), puis chaque métier dont la convention cite des rubriques, son metier et son libellé ; choisi, celui que la charge nomme (rubriques le lit avec metier ; un geste, pour son métier ; copier et renommer, pour tous) : son metier, son libelle, ses rubriques citées, chacune proposee, son geste cocher, et dit quand elle est décochée pour tous ; remettre, le geste qui remet celles de la convention, quand une est décochée)";
+const REND: &str = "phrase, titre, colonnes (rubrique, unité), rubriques (chacune son code, son libellé, son unité, d'où elle vient : livrée ou de la compagnie, et renommer, le geste qui renomme une rubrique de la compagnie), gestes (copier une rubrique : sa route, sa charge, ses cases, les rubriques à copier en choix), en_tete (titre, phrase, pour : le libellé de la case qui choisit pour qui ; choix, la case des « Pour » : sa liste (liste les rend quand on l'ouvre : tous les salariés, le code vide, puis chaque métier dont la convention cite des rubriques, son code et son libellé) et celui qu'on regarde ; choisi, celui que la charge nomme (rubriques le lit avec metier ; un geste, pour son métier ; copier et renommer, pour tous) : son metier, son libelle, ses rubriques citées, chacune proposee, son geste cocher, et dit quand elle est décochée pour tous ; remettre, le geste qui remet celles de la convention, quand une est décochée)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -206,22 +206,31 @@ struct Pour {
     remettre: Option<GesteDeRoute<PourQui>>,
 }
 
-/// « Proposées en tête de liste » : son titre, sa phrase, le libelle de la case « Pour », ses choix (`PourQuiDit`), et
-/// celui qu'on regarde, ses rubriques citees (`choisi`).
+/// « Proposées en tête de liste » : son titre, sa phrase, le libelle de la case « Pour », la case qui le choisit
+/// (`choix` : la liste des « Pour », `pours`, qui se lit quand on l'ouvre, et celui qu'on regarde), et celui qu'on
+/// regarde, ses rubriques citees (`choisi`).
 #[derive(Debug, Serialize)]
 struct EnTete {
     titre: &'static str,
     phrase: String,
     pour: &'static str,
-    choix: Vec<PourQuiDit>,
+    choix: crate::liste::CaseALaListe,
     choisi: Pour,
 }
 
-/// Un choix de la liste « Pour » : un métier, ou tous les salariés (`metier` vide).
-#[derive(Debug, Serialize)]
-struct PourQuiDit {
-    metier: Option<CodeEmploi>,
-    libelle: String,
+/// LES « POUR » DE L'ONGLET RUBRIQUES (`liste::ListeLongue::PoursDesRubriques`) : tous les salaries (le code vide), puis
+/// chaque metier dont la convention cite des rubriques (`citees`), son code et son libelle.
+pub(crate) fn pours(ctx: &Contexte) -> R<Vec<Choix>> {
+    let cat = ctx.lu.catalogues()?.au(&ctx.aujourdhui)?;
+    Ok(citees(ctx, &cat)?.into_iter().map(|(m, nom, _)| choix_du_pour(m.as_ref(), &nom)).collect())
+}
+
+/// Le choix d'un « Pour » : son metier, ou le code vide pour tous les salaries.
+fn choix_du_pour(metier: Option<&CodeEmploi>, libelle: &str) -> Choix {
+    match metier {
+        Some(m) => Choix::de(m, libelle),
+        None => Choix::de("", libelle),
+    }
 }
 
 /// CE QUE RENDENT LES ROUTES DE L'ONGLET RUBRIQUES.
@@ -281,7 +290,6 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
     let copier = GesteDeRoute::avec_cases(Route::RubriqueCopiee, crate::SansCharge {}, COPIER, vec!["copie_de", "libelle"], NomDeDepart::default(), RubriquesACopier { copie_de: Some(copiables) });
     let libelle = |c: &CodeDeRubrique| cat.iter().find(|r| r.code == *c).map(|r| r.libelle.clone());
     let tous = citees(ctx, &cat)?;
-    let choix = tous.iter().map(|(m, nom, _)| PourQuiDit { metier: m.clone(), libelle: nom.to_string() }).collect();
     let (metier, nom, codes) = match tous.into_iter().find(|(m, _, _)| m.as_ref() == pour) {
         Some(t) => t,
         None => {
@@ -319,7 +327,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
             titre: "Proposées en tête de liste",
             phrase: "Celles que la convention cite viennent en tête de la liste d'une ligne de paie. Décochée, une rubrique passe sous la barre : elle reste dans la liste.".to_string(),
             pour: "Pour",
-            choix,
+            choix: crate::liste::CaseALaListe { liste: crate::liste::ListeLongue::PoursDesRubriques, choisi: Some(choix_du_pour(choisi.metier.as_ref(), &choisi.libelle)) },
             choisi,
         },
     })

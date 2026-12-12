@@ -493,6 +493,19 @@ fn la_fictive_tient_son_annee_et_se_livre(nom: &str, decembre: usize, dpae: &[&s
     let exercices = outils::lire(&racine, "config/exercices.json");
     assert_eq!(exercices["clos"]["2026"]["sans_dsn"], json!([]), "2026 se clot avec ses douze DSN : {}", exercices);
 
+    // ON NE CHARGE QUE CE QU'ON OUVRE (AGENTS), sur une annee entiere : l'ouverture, chaque mois de 2026, et l'exemple de
+    // chaque lecture que la page fait en chemin (ni une lecture avancee, qui rend le catalogue entier a la ligne de
+    // commande, ni `liste`, qui rend les choix de la liste qu'on ouvre) tiennent leur poids et leurs listes.
+    let mut trop_lourdes = outils::trop_lourde("demarrage", &outils::route(&racine, "demarrage", json!({}), jour));
+    for m in 1..=12 {
+        let mois = format!("2026-{:02}", m);
+        trop_lourdes.extend(outils::trop_lourde(&format!("mois {}", mois), &outils::route(&racine, "mois", json!({"mois": mois}), jour)));
+    }
+    for f in routes::catalogue::catalogue().iter().filter(|f| f.acte == routes::catalogue::Acte::Lit && f.ecran != routes::catalogue::Ecran::LectureAvancee && f.route != routes::catalogue::Route::Liste) {
+        trop_lourdes.extend(outils::trop_lourde(f.nom(), &outils::route(&racine, f.nom(), serde_json::from_str(f.exemple).unwrap(), jour)));
+    }
+    assert!(trop_lourdes.is_empty(), "{} : des réponses que la page lit en chemin passent {} caractères, ou une liste {} choix :\n{}", nom, outils::POIDS_D_UNE_REPONSE, outils::CHOIX_D_UNE_LISTE, trop_lourdes.join("\n"));
+
     // LES PAIES IMPORTEES DE 2025 SONT CELLES QUE CE MOTEUR CALCULE : la compagnie complete, chacune se compare (le
     // chemin de l'import et de l'ouverture, `engagement::ecarts::comparer`, comme si aucune ne l'etait encore), et aucune
     // ne s'ecarte de ce qu'il calcule de sa saisie. Leurs bulletins disent ce que le moteur calcule

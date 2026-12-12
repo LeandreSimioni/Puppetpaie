@@ -2,7 +2,8 @@
 //! Une liste longue (`ListeLongue`) ne vient pas avec la case qui la porte : la case dit son nom et ce qui est choisi
 //! (`CaseALaListe`), et la route `liste` la rend quand on l'ouvre. La forme d'une rubrique (ses cases, ses choix) vient de
 //! même quand une ligne la prend (`formes-des-rubriques`), et d'où elle vient quand on ouvre sa bulle
-//! (`d-ou-vient-la-rubrique`).
+//! (`d-ou-vient-la-rubrique`). Les cases d'une carte d'une nature viennent quand une carte de cette nature s'ouvre
+//! (`cases-de-la-nature`) : une carte validée et fermée n'est que sa ligne.
 
 use serde::{Deserialize, Serialize};
 use socle::date::Jour;
@@ -35,6 +36,18 @@ pub const ROUTES: &[Fiche] = &[
         charge: &RubriquesDemandees::CHARGE,
         exemple: r#"{"codes":["cachet"]}"#,
         rend: "phrase ; rubriques : chacune son code, son libellé, ses cles (chaque clé d'une ligne, sa colonne, sa place, obligatoire, survol et aide), ses choix, aides_des_choix, mots, quantite, dit, et a_son_fondement (oui : d'où elle vient se lit sous son « i », d-ou-vient-la-rubrique)",
+        refus: &[FORME, OPERATION],
+        pendant_la_demande: PendantLaDemande::Servie,
+        acte: Acte::Lit,
+        phrase: 100,
+        ecran: Ecran::Lecture,
+    },
+    Fiche {
+        route: Route::CasesDeLaNature,
+        geste: "Lire les cases de la carte d'une nature, quand une carte de cette nature s'ouvre.",
+        charge: &NatureDemandee::CHARGE,
+        exemple: r#"{"nature":"cdi"}"#,
+        rend: "phrase ; cartes_des_natures : la carte de la nature, ses cases (chacune son libellé, sa forme, obligatoire ou non, sa place) et les motifs de recours d'un CDD, comme la route saisie les rend",
         refus: &[FORME, OPERATION],
         pendant_la_demande: PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -81,6 +94,9 @@ pub(crate) enum ListeLongue {
     /// Les conditions d'un alinea d'un modele de contrat de cette nature, de son contrat ou de son avenant
     /// (`modeles_contrat::conditions`).
     ConditionsDUnModele { nature: droit::natures::NatureDeContrat, avenant: bool },
+    /// Les « Pour » de l'onglet Rubriques : tous les salaries, puis chaque metier dont la convention cite des rubriques
+    /// (`rubriques::pours`).
+    PoursDesRubriques,
 }
 
 /// Dans une charge, une liste se dit d'un objet : celui que la case rend (`CaseALaListe::liste`).
@@ -123,6 +139,14 @@ charge! {
 }
 
 charge! {
+    /// La charge de `cases-de-la-nature` : la nature de la carte qui s'ouvre.
+    #[derive(Debug)]
+    struct NatureDemandee {
+        nature: droit::natures::NatureDeContrat = dit("Nature du contrat", "la nature de la carte"),
+    }
+}
+
+charge! {
     /// La charge de `d-ou-vient-la-rubrique` : la rubrique d'une ligne.
     #[derive(Debug)]
     struct RubriqueDemandee {
@@ -151,6 +175,19 @@ struct FormesDesRubriques {
 }
 
 impl Dite for FormesDesRubriques {
+    fn phrase(&self) -> &Phrase {
+        &self.phrase
+    }
+}
+
+/// Ce que rend `cases-de-la-nature`.
+#[derive(Debug, Serialize)]
+struct CasesDeLaNature {
+    phrase: Phrase,
+    cartes_des_natures: Vec<engagement::carte::NatureDecrite<Forme>>,
+}
+
+impl Dite for CasesDeLaNature {
     fn phrase(&self) -> &Phrase {
         &self.phrase
     }
@@ -189,6 +226,11 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let rubriques = crate::ouverture::rubriques_de_la_page(ctx, &c.codes)?;
             en_json(FormesDesRubriques { phrase: socle::phrase!("{} rubrique(s).", rubriques.len()), rubriques })
         }
+        Route::CasesDeLaNature => {
+            let c: NatureDemandee = charge.lire()?;
+            let cartes_des_natures: Vec<_> = crate::catalogue::natures_des_cartes()?.into_iter().filter(|d| d.nature == c.nature).collect();
+            en_json(CasesDeLaNature { phrase: Phrase::fixe("Les cases de la carte."), cartes_des_natures })
+        }
         Route::DOuVientLaRubrique => {
             let c: RubriqueDemandee = charge.lire()?;
             let (libelle, d_ou_elle_vient) = crate::ouverture::d_ou_vient_la_rubrique(ctx, &c.code)?;
@@ -212,6 +254,7 @@ fn choix_de(ctx: &Contexte, liste: &ListeLongue) -> R<Vec<Choix>> {
         ListeLongue::MetiersDUneFiche => crate::fiches::metiers_d_une_fiche(ctx),
         ListeLongue::DeLaFiche { fiche, case } => crate::fiches::choix_de_la_case(*fiche, *case),
         ListeLongue::ConditionsDUnModele { nature, avenant } => crate::modeles_contrat::conditions(*nature, *avenant),
+        ListeLongue::PoursDesRubriques => crate::rubriques::pours(ctx),
         ListeLongue::Rubriques { jour, citees } => {
             let catalogues = ctx.lu.catalogues()?;
             let dans_les_paies = engagement::proposees::RubriquesDesPaies::lire(&ctx.racine)?;

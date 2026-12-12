@@ -209,11 +209,6 @@ fn treteaux(test: &str) -> PathBuf {
     rejouer_dossier(&sc, &d).1
 }
 
-/// Le poids le plus lourd d'une réponse que la page lit en chemin, en caractères (Léandre, 12/12/2026 : « est-ce qu'on
-/// est obligé d'avoir 200 000 caractères juste pour faire une page ? »). Il ne fait que descendre, vers 50 000 : la plus
-/// lourde, `demarrage` (ce que la page lit en s'ouvrant), en fait 87 500 le 12/12/2026.
-const POIDS_D_UNE_REPONSE: usize = 90_000;
-
 /// Les exemples des fiches, joues dans l'ordre du catalogue sur une compagnie de test (Les Treteaux du Banc, au 02/11) :
 /// chacun est accepte, rend sa phrase (ce que `moteur route --texte` imprime, jamais du JSON), et celle-ci tient dans sa
 /// place.
@@ -408,12 +403,10 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         };
         assert_eq!(r["ok"], json!(true), "{} refuse l'exemple de sa fiche : {}", f.nom(), r);
         // On ne charge que ce qu'on ouvre (`AGENTS.md`) : la réponse d'une route que la page lit en chemin ne porte que ce
-        // que l'écran montre ; seule une lecture avancée (le catalogue entier, pour la ligne de commande) rend tout.
-        if f.ecran != routes::catalogue::Ecran::LectureAvancee {
-            let poids = r.to_string().chars().count();
-            if poids > POIDS_D_UNE_REPONSE {
-                trop_lourdes.push(format!("{} : {} caractères", f.nom(), poids));
-            }
+        // que l'écran montre ; seule une lecture avancée (le catalogue entier, pour la ligne de commande) rend tout, et
+        // `liste` rend les choix de la liste qu'on ouvre. Les fictives le tiennent aussi (`rejeu.rs`).
+        if f.ecran != routes::catalogue::Ecran::LectureAvancee && f.route != Route::Liste {
+            trop_lourdes.extend(crate::outils::trop_lourde(f.nom(), &r));
         }
         assert!(r["resultat"]["phrase"].as_str().is_some_and(|p| !p.trim().is_empty()), "{} : sa phrase manque (moteur route --texte ne rend que des phrases, celles que l'écran lit) : {}", f.nom(), r);
         let phrases: socle::forme::PhrasesRendues = socle::forme::lire(&r["resultat"], "les phrases que rend une route").unwrap();
@@ -428,7 +421,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         }
     }
     assert!(phrases_fautives.is_empty(), "des phrases que rendent les routes ne sont pas faites pour l'écran (un fichier, un chemin, un terme de code) : récris-les en mots, dans le moteur :\n{}", phrases_fautives.join("\n"));
-    assert!(trop_lourdes.is_empty(), "des réponses que la page lit en chemin passent {} caractères : ce qui ne se voit pas se lit quand on l'ouvre :\n{}", POIDS_D_UNE_REPONSE, trop_lourdes.join("\n"));
+    assert!(trop_lourdes.is_empty(), "des réponses que la page lit en chemin passent {} caractères, ou une liste {} choix : ce qui ne se voit pas se lit quand on l'ouvre :\n{}", crate::outils::POIDS_D_UNE_REPONSE, crate::outils::CHOIX_D_UNE_LISTE, trop_lourdes.join("\n"));
 }
 
 /// LE PREMIER ECRAN DE LA PAGE DES DROITS (`atelier/site/droits/premier-ecran.json`), que la page pose avant que le

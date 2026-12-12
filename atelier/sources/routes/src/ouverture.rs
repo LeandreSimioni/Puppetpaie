@@ -183,7 +183,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::CourrielsFictifs,
         geste: "Dire les courriels joués d'une compagnie fictive.",
         charge: &crate::simulation_courriels::ChargeCourrielsFictifs::CHARGE,
-        exemple: r#"{}"#,
+        exemple: r#"{"apres":"20261201"}"#,
         rend: "les courriels joués (à qui, quoi, quand)",
         refus: &[Refus { classe: Classe::Refuse, corriger: "rien : seulement dans une compagnie fictive" }],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,

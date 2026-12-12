@@ -331,6 +331,44 @@ pub fn route_avec(racine: &Path, nom: &str, charge: Value, jour: &str, env: &[(&
     serde_json::from_slice(&sortie).unwrap_or_else(|e| panic!("reponse illisible ({}) : {}", e, String::from_utf8_lossy(&sortie)))
 }
 
+/// LE POIDS LE PLUS LOURD D'UNE REPONSE que la page lit en chemin, en caracteres (Leandre, 12/12/2026 : « est-ce qu'on
+/// est oblige d'avoir 200 000 caracteres juste pour faire une page ? »). Il ne fait que descendre, vers 50 000 : la plus
+/// lourde, `demarrage` de l'Hotel de Bourgogne (ce que la page lit en s'ouvrant), en fait 87 500 le 12/12/2026.
+pub const POIDS_D_UNE_REPONSE: usize = 90_000;
+
+/// LA PLUS LONGUE LISTE DE CHOIX qu'une reponse porte (AGENTS, « On ne charge que ce qu'on ouvre » : « une liste fermee
+/// y est sa valeur et son libelle […] : ses choix se lisent quand on l'ouvre ») : au-dela, ses choix se lisent par la
+/// route `liste` quand on l'ouvre.
+pub const CHOIX_D_UNE_LISTE: usize = 30;
+
+/// CE QU'UNE REPONSE `r` DE LA ROUTE `nom`, que la page lit en chemin, porte de trop : son poids s'il passe
+/// `POIDS_D_UNE_REPONSE`, et chaque liste de choix (`choix`) plus longue que `CHOIX_D_UNE_LISTE`, par son chemin.
+pub fn trop_lourde(nom: &str, r: &Value) -> Vec<String> {
+    fn listes(v: &Value, chemin: &str, out: &mut Vec<String>) {
+        match v {
+            Value::Object(o) => {
+                for (k, x) in o {
+                    let ici = format!("{}.{}", chemin, k);
+                    if let (true, Some(a)) = (k == "choix", x.as_array()) {
+                        if a.len() > CHOIX_D_UNE_LISTE {
+                            out.push(format!("{} : {} choix", ici, a.len()));
+                        }
+                    }
+                    listes(x, &ici, out);
+                }
+            }
+            Value::Array(a) => a.iter().for_each(|x| listes(x, &format!("{}[]", chemin), out)),
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    let poids = r.to_string().chars().count();
+    if poids > POIDS_D_UNE_REPONSE {
+        out.push(format!("{} caractères", poids));
+    }
+    listes(r, "", &mut out);
+    out.into_iter().map(|t| format!("{} : {}", nom, t)).collect()
+}
 
 pub fn reussi(r: &Value) -> &Value {
     assert_eq!(r["ok"], json!(true), "une reussite etait attendue : {}", r);

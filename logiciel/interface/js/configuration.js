@@ -854,7 +854,7 @@ function poserLesRubriques(cible, r) {
       <h2>${echapper(t.titre)}</h2>
       <p class="note">${echapper(t.phrase)}</p>
       <label class="case">${echapper(t.pour)}
-        ${listeQuiSeCherche(`id="rubriques-pour"`, t.choix.map((c, i) => `<option value="${i}"${c.metier === p.metier ? " selected" : ""}>${echapper(c.libelle)}</option>`).join(""))}
+        ${listeQuiSeCherche(`id="rubriques-pour"${attributsDuChoix(t.choix)}`, optionsDuChoix(p.metier, t.choix))}
       </label>
       <div id="rubriques-citees"></div>
     </div>`;
@@ -883,7 +883,7 @@ function poserLesRubriques(cible, r) {
     const remettre = document.getElementById("rubriques-remettre");
     if (remettre) brancherLesGestes(remettre, [p.remettre], {}, apres);
   };
-  document.getElementById("rubriques-pour").onchange = (e) => { RUBRIQUES_POUR = t.choix[e.target.value].metier; dessinerRubriques(cible); };
+  document.getElementById("rubriques-pour").onchange = (e) => { RUBRIQUES_POUR = e.target.value || null; dessinerRubriques(cible); };
   peindre();
 }
 

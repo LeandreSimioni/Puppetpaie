@@ -74,7 +74,9 @@ async function poserLaListeLongue(select) {
   LISTES_LUES.set(nom, r.choix);
   if (!select.isConnected) return;
   const v = select.value;
-  const vide = select.options[0] ? select.options[0].text : "";
+  // La case vide garde son libellé, sauf si la liste le nomme (son choix au code vide).
+  const nomme = r.choix.find((c) => c.code === "");
+  const vide = nomme ? nomme.libelle : select.options[0] ? select.options[0].text : "";
   const garde = v !== "" && !r.choix.some((c) => c.code === v) ? [{ code: v, libelle: select.options[select.selectedIndex].text }] : [];
   select.innerHTML = optionsDuChoix(v === "" ? null : v, [{ code: "", libelle: vide }, ...r.choix, ...garde], null);
   select.value = v;

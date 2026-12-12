@@ -45,7 +45,7 @@ use crate::catalogue::{Acte, Fiche};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 use crate::SansCharge;
-use crate::declaration::{charge, legendes};
+use crate::declaration::{charge, dit, legendes};
 use socle::ecran::couleur_de_l_etat;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::depots::{Designation, EmbaucheDesignee, Quoi};
@@ -79,6 +79,16 @@ charge! {
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeMois {
         pub(crate) mois: Mois = legendes::MOIS,
+    }
+}
+
+charge! {
+    /// La charge de `etat-par-engagement` : le mois, et l'engagement dont on ouvre la boite d'un carre (`detail`) : ses
+    /// seuls carres portent ce que leur detail montre (`pieces`), qui ne se lit qu'a l'ouverture de la boite.
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeEtatParEngagement {
+        pub(crate) mois: Mois = legendes::MOIS,
+        pub(crate) detail: Option<engagement::stock::Identite> = dit("Boîte ouverte", "l'identité de l'engagement dont on ouvre la boîte d'un carré, telle que etat-par-engagement la rend").avancee(),
     }
 }
 
@@ -1556,7 +1566,7 @@ struct DpaeDePage<'a> {
 }
 
 impl<'a> LigneDePage<'a> {
-    fn de(l: &'a Ligne, mois: Mois, envois: &crate::envois_en_fond::EnvoisDuMois) -> LigneDePage<'a> {
+    fn de(l: &'a Ligne, mois: Mois, envois: &crate::envois_en_fond::EnvoisDuMois, detail: Option<&engagement::stock::Identite>) -> LigneDePage<'a> {
         let v = &l.vue;
         let valide = v.valide.map(Moment::dit);
         let debut = match (&v.bornes, &v.contrat) {
@@ -1595,7 +1605,12 @@ impl<'a> LigneDePage<'a> {
             valide: v.valide,
             contrat: &v.contrat,
             versions: l.versions.as_ref(),
-            carres: l.carres.iter().map(|c| c.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref())).collect(),
+            carres: l
+                .carres
+                .iter()
+                .map(|c| c.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref()))
+                .map(|c| if detail == Some(&l.engagement) { c } else { Carre { pieces: None, ..c } })
+                .collect(),
             dpae_choix: l.dpae_choix.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref()),
             etats: EtatsDePage { dpae: DpaeDePage { date_changee: v.etats.dpae.date_changee.as_ref() } },
         }
@@ -3511,9 +3526,10 @@ impl LesDeuxEtats {
     }
 
     /// `etat-par-engagement` : la phrase du mois, et ce que la page lit de chaque engagement ; un envoi en cours de ce
-    /// mois se dit a la place des gestes de son etape (les carres, la boite des DPAE).
-    pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<EtatParEngagement<'_>> {
-        let engagements: Vec<LigneDePage> = self.lignes.iter().map(|l| LigneDePage::de(l, self.mois, envois)).collect();
+    /// mois se dit a la place des gestes de son etape (les carres, la boite des DPAE). Seuls les carres de l'engagement
+    /// `detail`, dont on ouvre la boite, portent ce qu'elle montre (`pieces`).
+    pub(crate) fn par_engagement(&self, envois: &crate::envois_en_fond::EnvoisDuMois, detail: Option<&engagement::stock::Identite>) -> R<EtatParEngagement<'_>> {
+        let engagements: Vec<LigneDePage> = self.lignes.iter().map(|l| LigneDePage::de(l, self.mois, envois, detail)).collect();
         let phrase = match engagements.len() {
             0 => socle::phrase!("Aucun engagement enregistré en {}.", self.mois.libelle(socle::mois::Graphie::Accentuee)),
             n => socle::phrase!("Engagements du mois : {}.", n),
