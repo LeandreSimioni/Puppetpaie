@@ -86,13 +86,17 @@ fn phrase_repetition(quoi: &str, etat: &etats::Repetition) -> String {
     )
 }
 
+/// OU EN EST LE TEST DU FICHIER `chemin`, tel qu'il est sur le disque (`etats::repetition`).
+pub(crate) fn repetition_du_fichier(lignes: &[Ligne], quoi: Acte, chemin: &Path) -> R<etats::Repetition> {
+    let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
+    Ok(etats::repetition(lignes, quoi, &Empreinte::des_octets(&octets).courte(), &NomDeFichier::du(chemin)?))
+}
+
 /// Leve tant que ce contenu n'a pas ete repete ; rend ce qu'il faut noter. LA SORTIE
 /// DE SECOURS EST VOULUE, et elle est tracee : un motif ECRIT (dix caracteres au moins) passe outre ; ce
 /// qu'on refuse, c'est le contournement SILENCIEUX.
 fn exiger_repetition(lignes: &[Ligne], quoi: Acte, chemin: &Path, contournement: &str) -> R<Ouverture> {
-    let octets = socle::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;
-    let nom = NomDeFichier::du(chemin)?;
-    let etat = etats::repetition(lignes, quoi, &Empreinte::des_octets(&octets).courte(), &nom);
+    let etat = repetition_du_fichier(lignes, quoi, chemin)?;
     // UN REEL NE PART QUE SUR LE BILAN LU DE SON TEST : l'accuse d'enregistrement dit
     // « envoi recu », pas « conforme » (regle 5). Pour une DSN, c'est le bilan de nature 11 du test, qui arrive « en
     // general dans les dix minutes » (la reponse du point de depot). Pour une DPAE, le bilan 11 ou le certificat 41 :
@@ -1077,12 +1081,9 @@ pub(crate) struct Demandes {
     en_attente: Vec<(&'static str, Vec<String>)>,
 }
 
-/// Le fichier `f` a-t-il deja sa repetition conforme ? Un fichier ou un journal qui ne se lit pas se dit.
-fn repetition_du_fichier(ctx: &Contexte, f: &Path) -> R<etats::Repetition> {
-    let octets = socle::fichiers::octets(f).map_err(|e| socle::echec::du_disque(f, &e))?;
-    let lignes = envois::journal::lu(&ctx.racine)?.lignes;
-    let nom = NomDeFichier::du(f)?;
-    Ok(etats::repetition(&lignes, Acte::Dsn, &Empreinte::des_octets(&octets).courte(), &nom))
+/// La DSN `f` a-t-elle deja sa repetition conforme ? Un fichier ou un journal qui ne se lit pas se dit.
+fn repetition_de_la_dsn(ctx: &Contexte, f: &Path) -> R<etats::Repetition> {
+    repetition_du_fichier(&envois::journal::lu(&ctx.racine)?.lignes, Acte::Dsn, f)
 }
 
 /// UNE DEMANDE DE TAUX ECRITE, qui attend de partir : sa ligne, son fichier, et le nom de son salarie, lu quand elle
@@ -1125,7 +1126,7 @@ fn deposer_la_demande(escalier: &Escalier, s: &mut Demandes, d: &DemandeEcrite) 
     let fichier = d.fichier.as_path();
     let designer = |_: &Contexte| Ok(fichier.to_path_buf());
     let production = EnvironnementNetEntreprises::Production;
-    if mode == Mode::Reel && escalier.marche(|ctx| repetition_du_fichier(ctx, fichier))?.conforme.is_none() {
+    if mode == Mode::Reel && escalier.marche(|ctx| repetition_de_la_dsn(ctx, fichier))?.conforme.is_none() {
         deposer_dsn(escalier, designer, Mode::Test, preuve.as_ref(), &qui, production, false, &contournement, |_, _, fait| fait.map(|_| ()))?;
     }
     let part = deposer_dsn(escalier, designer, mode, preuve.as_ref(), &qui, production, false, &contournement, |ctx, _, fait| {
@@ -1172,7 +1173,7 @@ fn conclure(ctx: Result<&Contexte, &Echec>, s: &mut Demandes, d: &DemandeEcrite,
         Ok(_) => s.parties.push(qui_demande),
         // LE REEL QUI ATTEND SON TEST : la demande dit en mots ou en est son test ; ce que le bilan a refuse se lit
         // au journal des depots et dans l'Historique.
-        Err(e) if e.classe == Some(Classe::RepetitionManquante) => match repetition_du_fichier(ctx, fichier) {
+        Err(e) if e.classe == Some(Classe::RepetitionManquante) => match repetition_de_la_dsn(ctx, fichier) {
             Ok(r) => {
                 let raison = match (&r.conforme, r.ratees.is_empty()) {
                     (None, false) => "son test a été refusé",

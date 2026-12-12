@@ -845,14 +845,6 @@ pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designat
                 return Ok((c, DitALEcriture::default()));
             }
         }
-        // LE FICHIER TESTE CONFORME PART TEL QUEL (Leandre, 12/12/2026 : « si on enchaine DSN de test et DSN reel, ca sert a
-        // rien de refabriquer le fichier ») : rien n'en est encore parti en reel, et le dernier test du mois l'a goute. Ce
-        // qu'il dit se compare aux paies a l'ouverture de la boite du depot (`depot_apercu`, `DsnPour::Apercu`).
-        if pour == crate::gestes::depart::DsnPour::Depot && !e.deposee() {
-            if let Some(c) = testee(ctx, d, le_mois)? {
-                return Ok((c, DitALEcriture::default()));
-            }
-        }
         let dsn = crate::gestes::depart::fabriquer_dsn(ctx, compagnie, le_mois, "interface", pour)?;
         let deposee = match &d.etablissement {
             Some(n) => dsn.fichiers.iter().find(|(f, _)| f.file_name().is_some_and(|x| x.to_string_lossy().contains(&format!("_{}", n)))),
@@ -895,16 +887,6 @@ fn partie(ctx: &Contexte, d: &Designation, mois: Mois) -> R<Option<PathBuf>> {
     }
 }
 
-/// LA DSN DU MOIS QUE SON DERNIER TEST A DIT CONFORME, telle qu'elle est sur le disque (`partie`, `etats::repetition`) ;
-/// `None` : le dernier fichier du mois n'a pas de test conforme de ce contenu.
-fn testee(ctx: &Contexte, d: &Designation, mois: Mois) -> R<Option<PathBuf>> {
-    let Some(f) = partie(ctx, d, mois)? else { return Ok(None) };
-    let octets = socle::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e))?;
-    let empreinte = socle::fichiers::Empreinte::des_octets(&octets).courte();
-    let lignes = envois::journal::lu(&ctx.racine)?.lignes;
-    Ok(etats::repetition(&lignes, d.quoi.acte(), &empreinte, &NomDeFichier::du(&f)?).ouvre_le_reel().then_some(f))
-}
-
 /// `deposer` : `motdepasse` est celui DU LOGICIEL, et il ne sert qu'a prouver la presence. Il arrive par le
 /// corps du POST, il n'est ni journalise ni renvoye. `contournement` : le motif ECRIT d'un depot reel sans
 /// repetition. `forcer` : l'annule-et-remplace voulu, apres l'avertissement que la page affiche sur
@@ -922,7 +904,11 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
     };
     let forcer = forcer == Some(true);
     let d = Designation { quoi, mois, etablissement, engagements, fichier };
-    let designer = |ctx: &Contexte| Ok(designee(ctx, &variables_de_la_compagnie(&ctx.lu), &d, crate::gestes::depart::DsnPour::Depot)?.0);
+    let pour = match mode {
+        Mode::Reel => crate::gestes::depart::DsnPour::DepotReel,
+        Mode::Test => crate::gestes::depart::DsnPour::Depot,
+    };
+    let designer = |ctx: &Contexte| Ok(designee(ctx, &variables_de_la_compagnie(&ctx.lu), &d, pour)?.0);
     let preuve = Preuve::du_mot_de_passe(motdepasse.cloned());
     // Le motif ecrit d'un reel sans test ; aucun motif, aucun contournement (`depot_acte::exiger_repetition`).
     let contournement: String = contournement.iter().map(|c| c.trim()).collect();

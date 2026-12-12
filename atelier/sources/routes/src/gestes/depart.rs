@@ -599,10 +599,19 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         }
         formes.push((nic.clone(), type_dsn, ordre, nom));
     }
+    // LE REEL PART AVEC LE FICHIER QUE SON TEST A DIT CONFORME (Leandre, 12/12/2026 : « si on enchaine DSN de test et DSN
+    // reel, ca sert a rien de refabriquer le fichier ») : chaque DSN du mois est la, sous le nom, le type et l'ordre
+    // qu'elle aurait aujourd'hui, et son contenu a un test conforme. Ce qu'elle dit se compare aux paies a l'ouverture de
+    // la boite du depot (`DsnPour::Apercu`) ; au depot reel, `poster_dsn` refuse une paie changee depuis son ecriture.
+    if pour == DsnPour::DepotReel {
+        if let Some(fichiers) = testees(ctx, &sorties_du_mois, &formes)? {
+            return Ok(DsnFabriquee { fichiers: fichiers.into_iter().map(|f| (f, Vec::new())).collect(), avertissements: Vec::new() });
+        }
+    }
     // LES BULLETINS AVANT LA DSN, a son depot : ils ecrivent la paie du mois, dans le brouillon du geste, pose une fois la
     // DSN ecrite.
     let (brouillon, des_bulletins) = match pour {
-        DsnPour::Depot => {
+        DsnPour::Depot | DsnPour::DepotReel => {
             let b = engagement::stock::Brouillon::au_besoin(&ctx.racine);
             (b, fabriquer_les_bulletins_qui_manquent(ctx, compagnie, mois, qui)?)
         }
@@ -706,7 +715,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         // refait : son depot le note, au jour ou il est constitue. Un fichier deja note se note de nouveau quand il se
         // refait, apercu compris : la note dit toujours le fichier ecrit (`a_noter`).
         let notee = compagnie::pieces_ecrites::piece_notee(&ctx.racine, &f_dsn)?.is_some();
-        let a_noter = pour == DsnPour::Depot || notee;
+        let a_noter = pour != DsnPour::Apercu || notee;
         if !(pour == DsnPour::Apercu || notee) || refabriquer_sur(ctx, compagnie, Some(&lu), &f_dsn, le_mois, n.as_ref())?.is_none() {
             // Ce que la DSN de cet etablissement corrige des mois passes : elle le dit a son depot.
             let portees = versions_portees(ctx, &lu.regs, match n.as_ref() {
@@ -747,14 +756,33 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     Ok(fabriquee)
 }
 
-/// POUR QUOI LA DSN D'UN MOIS SE FABRIQUE (`fabriquer_dsn`) : son depot (la route `deposer`, l'horloge), ou les bulletins
-/// du mois se fabriquent d'abord et ou la DSN se note au journal des pieces ; ou son apercu (la route `depot-apercu`),
-/// qui la montre depuis les paies telles qu'elles se lisent, sans fabriquer aucun bulletin ; elle ne note que le fichier
-/// deja note qu'elle refait.
+/// POUR QUOI LA DSN D'UN MOIS SE FABRIQUE (`fabriquer_dsn`) : son depot (la route `deposer` en test, l'horloge), ou les
+/// bulletins du mois se fabriquent d'abord et ou la DSN se note au journal des pieces ; son depot reel, qui prend tel
+/// quel le fichier que son test a dit conforme (`testees`), et sinon se fabrique comme un depot ; ou son apercu (la
+/// route `depot-apercu`), qui la montre depuis les paies telles qu'elles se lisent, sans fabriquer aucun bulletin ; elle
+/// ne note que le fichier deja note qu'elle refait.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DsnPour {
     Depot,
+    DepotReel,
     Apercu,
+}
+
+/// LES DSN DU MOIS (`formes` : chacune sous le nom, le type et l'ordre qu'elle aurait aujourd'hui) TELLES QUE LEUR TEST
+/// LES A DITES CONFORMES : chacune est sur le disque, son en-tete dit ce type et cet ordre, et son contenu a un test
+/// conforme (`depot_acte::repetition_du_fichier`). `None` des qu'une ne l'est pas : le mois se fabrique.
+fn testees(ctx: &Contexte, sorties_du_mois: &documents::sorties_du_mois::SortiesDuMois, formes: &[(Option<Nic>, TypeDeLaDeclaration, NumeroDOrdre, String)]) -> R<Option<Vec<PathBuf>>> {
+    let lignes = envois::journal::lu(&ctx.racine)?.lignes;
+    let mut out = Vec::new();
+    for (_, type_dsn, ordre, nom) in formes {
+        let Some(f) = sorties_du_mois.fichier(documents::PieceDuMois::Dsn.dossier(), &NomDeFichier::lire(nom)?)? else { return Ok(None) };
+        let Some(trace) = compagnie::pieces_ecrites::trace_de_la_dsn(&ctx.racine, &f)? else { return Ok(None) };
+        if trace.type_declaration != *type_dsn || trace.ordre != *ordre || !crate::gestes::depot_acte::repetition_du_fichier(&lignes, documents::Acte::Dsn, &f)?.ouvre_le_reel() {
+            return Ok(None);
+        }
+        out.push(f);
+    }
+    Ok(Some(out))
 }
 
 // ------------------------------------------------------------- les documents, a leur envoi
