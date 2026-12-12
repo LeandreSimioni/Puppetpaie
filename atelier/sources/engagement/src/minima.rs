@@ -350,13 +350,10 @@ impl<'a> Cx<'a> {
         // Une annexe dont le tarif ne se lit pas ne fait pas oublier les autres : ce qui s'y lit se garde ; le refus ne
         // se rend que si aucune ne dit rien. Les montants se lisent dans la grille qui lie la compagnie (`grille`).
         let mut illisible = None;
-        // Une ligne payee a l'heure se compare aussi a chaque rubrique a l'heure que l'annexe regle au metier (ticket #848,
-        // `minimum_d_une_piece`).
         let catalogue = self.ctx.lu.catalogues()?.au(&self.ctx.lue_au)?;
         let a_l_heure = |regle: &RegleDeRubrique| catalogue.iter().any(|r| r.regle() == *regle && r.unite == Unite::Heure);
-        let ligne_a_l_heure = a_l_heure(code);
         for a in releve.annexes_de(self.annexe.as_ref()) {
-            for r in a.rubriques.iter().filter(|r| r.rubrique == *code || (ligne_a_l_heure && a_l_heure(&r.rubrique))) {
+            for r in a.rubriques_d_une_ligne(code, &a_l_heure) {
                 // Un minimum dont le palier compte les heures d'un contrat qui ne les dit pas : aucun taux ne se choisit, et
                 // le plus bas ne se sait pas, ni dans cette annexe ni entre elles ; la ligne dit quoi remplir.
                 if let Some(m) = r.palier_qui_ne_se_compte_pas(Some(&self.compte), Some(&dite), self.grille) {
@@ -2350,12 +2347,13 @@ pub fn minimum_d_une_piece(
         return Ok(dit);
     }
     let compte = compte.as_ref();
-    let a_l_heure: BTreeSet<RegleDeRubrique> = catalogues.au(&jour)?.iter().filter(|r| r.unite == Unite::Heure).map(droit::catalogue::Rubrique::regle).collect();
+    let catalogue = catalogues.au(&jour)?;
+    let a_l_heure = |regle: &RegleDeRubrique| catalogue.iter().any(|r| r.regle() == *regle && r.unite == Unite::Heure);
     'lignes: for l in lignes {
         let mut le_plus_bas: Option<(MontantUnitaire, String, Vec<droit::source::Source>)> = None;
         let mut regles = 0;
         for a in releve.annexes_de(None) {
-            for r in a.rubriques.iter().filter(|r| r.rubrique == l.regle || (l.unite == Unite::Heure && a_l_heure.contains(&r.rubrique))) {
+            for r in a.rubriques_d_une_ligne(&l.regle, &a_l_heure) {
                 regles += 1;
                 if representations.is_none() && r.compte_les_representations() {
                     dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::PalierNonCompte));

@@ -1274,6 +1274,19 @@ impl MetierDansLAnnexe {
         self.rubriques.iter().find(|r| r.rubrique == *code)
     }
 
+    /// LES RUBRIQUES DE L'ANNEXE AUXQUELLES SE COMPARE UNE LIGNE de la rubrique `code`, saisie sur une carte comme
+    /// imprimee sur une piece : celle de la ligne, et, pour une ligne payee a l'heure (`a_l_heure`, l'unite du catalogue),
+    /// chaque rubrique a l'heure que l'annexe regle au metier (Léandre, 10/12/2026, ticket #848 : « On a juste a comparer
+    /// les heures et comparer au minimum par heure »).
+    pub fn rubriques_d_une_ligne<'a>(
+        &'a self,
+        code: &'a crate::catalogue::RegleDeRubrique,
+        a_l_heure: &'a impl Fn(&crate::catalogue::RegleDeRubrique) -> bool,
+    ) -> impl Iterator<Item = &'a RubriqueDeLAnnexe> {
+        let ligne_a_l_heure = a_l_heure(code);
+        self.rubriques.iter().filter(move |r| r.rubrique == *code || (ligne_a_l_heure && a_l_heure(&r.rubrique)))
+    }
+
     /// Les minimums de journee de l'annexe qui paient exactement ces cachets d'un jour (`JourneeEnCachets::paie`) et
     /// qui peuvent valoir pour ce que le salarie compte dans le mois et ce que sa fiche dit
     /// (`MinimumDeLAnnexe::peut_valoir`, dans la convention `c`), chacun avec la rubrique sous laquelle il s'ecrit.
