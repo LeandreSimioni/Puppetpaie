@@ -815,24 +815,27 @@ async function dessinerMetiers(cible) {
 }
 
 
-/* L'ONGLET RUBRIQUES (sous « Avancé »). La route du sous-onglet (`data-route`) rend tout : le tableau des rubriques, le
- * geste qui en copie une et celui qui renomme une rubrique de la compagnie, et « Proposées en tête de liste » : un choix
- * par « Pour » (tous les salariés, puis chaque métier), chacun ses rubriques citées, cochées ou non, et le geste de
- * chaque case (`cocher`) ; la page montre le « Pour » choisi, et rien d'autre ne s'y décide. */
-let RUBRIQUES_POUR = 0;
+/* L'ONGLET RUBRIQUES (sous « Avancé »). La route du sous-onglet (`data-route`) rend le tableau des rubriques, le geste
+ * qui en copie une et celui qui renomme une rubrique de la compagnie, et « Proposées en tête de liste » : les « Pour »
+ * (tous les salariés, sans métier, puis chaque métier), et celui qu'elle lit (`choisi`), ses rubriques citées, cochées
+ * ou non, et le geste de chaque case (`cocher`) ; choisir un autre « Pour » relit la route pour lui, et rien d'autre ne
+ * s'y décide. */
+let RUBRIQUES_POUR = null;
 
 async function dessinerRubriques(cible) {
   const route = document.querySelector('.sous-onglets button[data-fiche="rubriques"]').dataset.route;
   let r;
-  try { r = await api(route); }
+  try { r = await api(route, { metier: RUBRIQUES_POUR }); }
   catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   poserLesRubriques(cible, r);
 }
 
 function poserLesRubriques(cible, r) {
   const t = r.en_tete;
-  if (RUBRIQUES_POUR >= t.choix.length) RUBRIQUES_POUR = 0;
-  const apres = (x) => poserLesRubriques(cible, x);
+  const p = t.choisi;
+  RUBRIQUES_POUR = p.metier;
+  // Copier ou renommer rend l'onglet pour tous les salariés : on relit celui qu'on regardait.
+  const apres = () => dessinerRubriques(cible);
   cible.innerHTML = `
     <div class="carte">
       <h2>${echapper(r.titre)}</h2>
@@ -850,7 +853,7 @@ function poserLesRubriques(cible, r) {
       <h2>${echapper(t.titre)}</h2>
       <p class="note">${echapper(t.phrase)}</p>
       <label class="case">${echapper(t.pour)}
-        <select id="rubriques-pour">${t.choix.map((p, i) => `<option value="${i}"${i === RUBRIQUES_POUR ? " selected" : ""}>${echapper(p.libelle)}</option>`).join("")}</select>
+        <select id="rubriques-pour">${t.choix.map((c, i) => `<option value="${i}"${c.metier === p.metier ? " selected" : ""}>${echapper(c.libelle)}</option>`).join("")}</select>
       </label>
       <div id="rubriques-citees"></div>
     </div>`;
@@ -860,7 +863,6 @@ function poserLesRubriques(cible, r) {
     if (place) brancherLesGestes(place, [x.renommer], { titre: x.libelle }, apres);
   });
   const peindre = () => {
-    const p = t.choix[RUBRIQUES_POUR];
     const zone = document.getElementById("rubriques-citees");
     zone.innerHTML = `<div class="metiers-colonnes">${p.rubriques.map((x, i) => `
         <span><label class="coche">
@@ -880,7 +882,7 @@ function poserLesRubriques(cible, r) {
     const remettre = document.getElementById("rubriques-remettre");
     if (remettre) brancherLesGestes(remettre, [p.remettre], {}, apres);
   };
-  document.getElementById("rubriques-pour").onchange = (e) => { RUBRIQUES_POUR = +e.target.value; peindre(); };
+  document.getElementById("rubriques-pour").onchange = (e) => { RUBRIQUES_POUR = t.choix[e.target.value].metier; dessinerRubriques(cible); };
   peindre();
 }
 

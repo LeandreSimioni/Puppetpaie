@@ -43,16 +43,6 @@ use socle::paris::{ecrit::jour_et_heure, HeureDuJour, InstantOuJour, Moment};
 /// L'heure limite du depot le jour de l'echeance, midi (cahier technique DSN 2026.1, § 1.4.2).
 pub const HEURE_LIMITE: HeureDuJour = HeureDuJour::MIDI;
 
-/// Ce que la reponse d'une route porte de ses textes et de ses inferences.
-const TEXTES: [&str; 4] = [
-    "Code de la sécurité sociale, art. R. 243-6, II : le 5 du mois suivant à partir de cinquante salariés quand la paie est faite dans le mois, le 15 sinon (atelier/reference/sources/echeances-dsn/legi-securite-sociale-R243-6-LEGIARTI000034668597.xml).",
-    "Code de la sécurité sociale, art. R. 133-14, I : « Si le délai imparti pour effectuer la déclaration sociale nominative expire un jour férié ou non ouvré, il est prorogé jusqu'au jour ouvrable suivant. » (atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml).",
-    "Calendrier des déclarations de net-entreprises, relevé le 15/10/2026 : samedi 05/12/2026 → lundi 07/12/2026, dimanche 15/11/2026 → lundi 16/11/2026 (atelier/reference/sources/echeances-dsn/net-entreprises-calendrier-des-declarations-20261015.txt).",
-    "Cahier technique DSN 2026.1, § 1.4.2 : « L'heure limite du dépôt de la DSN le jour d'échéance est 12h (midi) » (atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt).",
-];
-
-const INFERENCE: &str = "Inférence : « non ouvré » se lit sur le calendrier du point de dépôt (samedi, dimanche et les onze fêtes légales), pas sur les fériés chômés de la compagnie ; « jour ouvrable suivant » se lit « premier jour ouvré suivant », si bien qu'un vendredi férié reporte au lundi (aucune pièce officielle ne montre ce cas). La veille de l'annule-et-remplace est celle de l'échéance reportée.";
-
 /// L'echeance de depot de la DSN d'un mois.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Echeance {
@@ -163,15 +153,13 @@ impl Echeance {
             pourquoi: self.pourquoi(),
             phrase: self.phrase(),
             veille_annule_et_remplace: Some(self.veille()?),
-            textes: TEXTES,
-            inference: INFERENCE,
         })
     }
 }
 
 /// L'echeance telle que les routes la rendent : son instant limite (ecrit en deux champs, `jour` et `heure` `HH:MM` :
 /// `socle::paris::ecrit::jour_et_heure`), la nominale, si elle est reportee et pourquoi, sa phrase, la veille de
-/// l'annule-et-remplace, ses textes et l'inference qu'elle porte.
+/// l'annule-et-remplace. Ses textes et ses inferences restent ici (en tete du module) : la personne lit sa phrase.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EcheanceDite {
     pub limite: Moment,
@@ -180,15 +168,13 @@ pub struct EcheanceDite {
     pub pourquoi: Option<String>,
     pub phrase: String,
     pub veille_annule_et_remplace: Option<Jour>,
-    pub textes: [&'static str; 4],
-    pub inference: &'static str,
 }
 
 impl serde::Serialize for EcheanceDite {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct;
         let (jour, heure) = jour_et_heure::champs(InstantOuJour::Instant(self.limite));
-        let mut e = s.serialize_struct("EcheanceDite", 9)?;
+        let mut e = s.serialize_struct("EcheanceDite", 7)?;
         e.serialize_field("jour", &jour)?;
         e.serialize_field("heure", &heure)?;
         e.serialize_field("nominale", &self.nominale)?;
@@ -196,8 +182,6 @@ impl serde::Serialize for EcheanceDite {
         e.serialize_field("pourquoi", &self.pourquoi)?;
         e.serialize_field("phrase", &self.phrase)?;
         e.serialize_field("veille_annule_et_remplace", &self.veille_annule_et_remplace)?;
-        e.serialize_field("textes", &self.textes)?;
-        e.serialize_field("inference", &self.inference)?;
         e.end()
     }
 }

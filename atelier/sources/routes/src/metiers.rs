@@ -297,12 +297,14 @@ fn metiers_autres_conventions(ctx: &Contexte, dits: &DitsDeLaCompagnie) -> R<Vec
     Ok(out)
 }
 
-/// Un metier de l'onglet Metiers : s'il est retenu, s'il est de la convention de la compagnie, et sinon de laquelle ; un
-/// metier que la compagnie a cree porte le geste qui le modifie (`metier-modifie`).
+/// Un metier de l'onglet Metiers, tel que l'onglet le montre : son code, son libelle et sa famille ; s'il est retenu,
+/// s'il est de la convention de la compagnie, et sinon de laquelle ; un metier que la compagnie a cree porte le geste qui
+/// le modifie (`metier-modifie`), ses cases montrant ce qu'il dit.
 #[derive(Debug, Serialize)]
 struct MetierDeLOnglet {
-    #[serde(flatten)]
-    metier: MetierDuDeroulant,
+    code: emplois::CodeEmploi,
+    libelle: String,
+    famille: FamilleDeMetier,
     retenu: bool,
     de_la_convention: bool,
     /// Les conventions d'un metier qui n'est pas de celle de la compagnie.
@@ -390,7 +392,6 @@ const MODIFIER: Affiche = Affiche::new("Modifier");
 struct MetiersDuCatalogue {
     phrase: Phrase,
     metiers: Vec<MetierDeLOnglet>,
-    familles: Vec<FamilleDeMetier>,
     gestes: Vec<GesteDuMetier<AucunMetier>>,
 }
 
@@ -399,8 +400,7 @@ struct MetiersDuCatalogue {
 /// cadre (`geste_qui_cree`) ; le reste se modifie ensuite, sous « Avancé » (Leandre, 20/11/2026 :
 /// « Simple pour les simples, compliqué pour ceux qui veulent »).
 fn metiers_catalogue(ctx: &Contexte) -> R<MetiersDuCatalogue> {
-    let familles = emplois::familles()?;
-    let ordre = rang_des_familles(&familles);
+    let ordre = rang_des_familles(&emplois::familles()?);
     let noms = emplois::noms_des_conventions()?;
     let DitsDeLaCompagnie { retenus, crees, fautes } = DitsDeLaCompagnie::lire(&ctx.lu)?;
     let classements = classements_offerts()?;
@@ -411,19 +411,19 @@ fn metiers_catalogue(ctx: &Contexte) -> R<MetiersDuCatalogue> {
             let conv = de_la_convention(&m, idcc);
             let de = if conv { None } else { Some(conventions_dites(&m, &noms, false)?) };
             let modifier = crees.iter().find(|c| c.code == m.code).map(|c| geste_qui_modifie(c, &classements, idcc));
-            Ok(MetierDeLOnglet { retenu: retenus.visible(&m, idcc), de_la_convention: conv, de, modifier, metier: m })
+            Ok(MetierDeLOnglet { retenu: retenus.visible(&m, idcc), de_la_convention: conv, de, modifier, code: m.code, libelle: m.libelle, famille: m.famille })
         })
         .collect::<R<_>>()?;
-    metiers.sort_by_cached_key(|m| (ordre.get(&m.metier.famille).copied(), m.metier.libelle.to_lowercase()));
+    metiers.sort_by_cached_key(|m| (ordre.get(&m.famille).copied(), m.libelle.to_lowercase()));
     let copiables = metiers
         .iter()
         .map(|m| {
-            let code = &m.metier.code;
+            let code = &m.code;
             let de = match crees.iter().find(|c| c.code == *code) {
                 Some(c) => c.metier(),
                 None => code.metier(&ctx.lu)?,
             };
-            let choix = crate::ouverture::Choix::de(code, &m.metier.libelle).sous(Some(m.metier.famille.to_string()));
+            let choix = crate::ouverture::Choix::de(code, &m.libelle).sous(Some(m.famille.to_string()));
             Ok((choix, emplois::MetierCree::copie_non_cadre_a_classer(&de)?))
         })
         .collect::<R<_>>()?;
@@ -435,7 +435,7 @@ fn metiers_catalogue(ctx: &Contexte) -> R<MetiersDuCatalogue> {
         crees.len(),
         fautes
     );
-    Ok(MetiersDuCatalogue { phrase, metiers, familles, gestes: vec![creer] })
+    Ok(MetiersDuCatalogue { phrase, metiers, gestes: vec![creer] })
 }
 
 /// Le geste qui modifie le metier cree `m`, ses cases montrant ce qu'il dit, son classement parmi `classements`

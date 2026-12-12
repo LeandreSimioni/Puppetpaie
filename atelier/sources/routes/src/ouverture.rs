@@ -729,12 +729,53 @@ struct EcranDesFiches {
     ancienne: &'static str,
 }
 
-/// La description des cases de chaque fiche (`champs::description`, lue de `champs-base.json`).
+/// LES NOMS DES CASES DE CHAQUE FICHE (`champs::description`, lue de `champs-base.json`), tels que la page les dit
+/// hors de la fiche que la route `fiche` rend : dans l'historique date d'une case, la recherche, ce qu'un refus nomme.
 #[derive(Debug, Clone, serde::Serialize)]
 struct Descriptions {
-    entreprise: Vec<champs::Description<'static>>,
-    salarie: Vec<champs::Description<'static>>,
-    spectacle: Vec<champs::Description<'static>>,
+    entreprise: Vec<CaseNommee>,
+    salarie: Vec<CaseNommee>,
+    spectacle: Vec<CaseNommee>,
+}
+
+/// Une case d'une fiche, nommee : sa cle, son libelle, ceux des valeurs de son choix (`libelles`), et les cases de sa
+/// structure (`champs`).
+#[derive(Debug, Clone, serde::Serialize)]
+struct CaseNommee {
+    cle: droit::fiche::CaseDeFiche,
+    libelle: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    libelles: Option<&'static champs::Libelles>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    champs: Option<Vec<CaseDUneStructureNommee>>,
+}
+
+/// Une case d'une structure, nommee : sa cle, son libelle, son aide, son choix et ses libelles, et si elle se montre
+/// (`ecran` : non, elle se deduit d'une autre).
+#[derive(Debug, Clone, serde::Serialize)]
+struct CaseDUneStructureNommee {
+    cle: &'static champs::Chemin,
+    libelle: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    aide: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    choix: Option<&'static [String]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    libelles: Option<&'static champs::Libelles>,
+    ecran: bool,
+}
+
+/// Les cases de la fiche `nom`, nommees.
+fn cases_nommees(nom: NomDeFiche) -> R<Vec<CaseNommee>> {
+    Ok(champs::description(nom)?
+        .into_iter()
+        .map(|d| CaseNommee {
+            cle: d.cle,
+            libelle: d.libelle,
+            libelles: d.libelles,
+            champs: d.champs.map(|c| c.into_iter().map(|s| CaseDUneStructureNommee { cle: s.cle, libelle: s.libelle, aide: s.aide, choix: s.choix, libelles: s.libelles, ecran: s.ecran }).collect()),
+        })
+        .collect())
 }
 
 /// TOUTE LA CONFIGURATION, VERIFIEE (`configuration`, et `configuration` de `etat`), et ce que la page en tire sans un
@@ -813,7 +854,6 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
     // les memes que la pastille de chaque fiche. Une case vide n'en est jamais une : ce qu'un acte exige, « Pour demarrer » le dit.
     let erreurs: usize = entreprise.erreurs() + salaries.iter().map(VueFiche::erreurs).sum::<usize>() + spectacles.iter().map(VueFiche::erreurs).sum::<usize>();
     let erreurs = (erreurs > 0).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("{} erreur{} de configuration", erreurs, if erreurs > 1 { "s" } else { "" })));
-    let description_entreprise = champs::description(NomDeFiche::Entreprise)?;
     // LES NUMEROS D'OBJET SANS TITRE (importes des DSN, « A COMPLETER »), archives : la liste des spectacles les groupe sous
     // cette phrase.
     let sans_titre: Vec<&droit::fiche::ChampsSpectacle> = ctx.spectacles.values().filter(|s| s.archivee() && s.titre.portee().is_some_and(|t| t.trim().eq_ignore_ascii_case("a completer"))).collect();
@@ -862,7 +902,7 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         spectacles,
         compteurs,
         erreurs,
-        description: Descriptions { entreprise: description_entreprise, salarie: champs::description(NomDeFiche::Salarie)?, spectacle: champs::description(NomDeFiche::Spectacle)? },
+        description: Descriptions { entreprise: cases_nommees(NomDeFiche::Entreprise)?, salarie: cases_nommees(NomDeFiche::Salarie)?, spectacle: cases_nommees(NomDeFiche::Spectacle)? },
         etablissements: choix_d_etablissement(ctx)?,
         versement_mobilite_des_etablissements,
         pour_payer,
@@ -1207,10 +1247,6 @@ pub(crate) struct Choix {
     dit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     groupe: Option<String>,
-    /// Un trait le separe des choix d'avant (`apres_un_trait` : la premiere des rubriques sous la barre, apres celles
-    /// qui sont citees pour le salarie, `mois::Propose`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    trait_avant: Option<bool>,
     /// Ce que ce choix ouvre : les parties d'une valeur faite de parties (`catalogue::Forme::Parties`), ou les cases du
     /// geste dont il est une case qui ne valent que pour lui (la nature d'un contrat repris,
     /// `importation::nature::geste_de_la_nature`). Une partie ou une case qu'aucun choix n'ouvre est toujours la ; une
@@ -1254,12 +1290,7 @@ impl DocumentMontre<crate::bulletin::ChargeModele> {
 impl Choix {
     /// Un code et son libelle, sans defaut.
     pub(crate) fn de(code: impl std::fmt::Display, libelle: impl std::fmt::Display) -> Choix {
-        Choix { code: code.to_string(), libelle: libelle.to_string(), defaut: None, dit: None, groupe: None, trait_avant: None, ouvre: None, exemple: None }
-    }
-
-    /// Le meme, qu'un petit trait separe des choix d'avant.
-    pub(crate) fn apres_un_trait(self) -> Choix {
-        Choix { trait_avant: Some(true), ..self }
+        Choix { code: code.to_string(), libelle: libelle.to_string(), defaut: None, dit: None, groupe: None, ouvre: None, exemple: None }
     }
 
     /// Le document qui le montre.
@@ -1375,8 +1406,8 @@ fn parties_des_cases() -> BTreeMap<&'static str, Vec<crate::catalogue::PartieEcr
         .collect()
 }
 
-/// UNE RUBRIQUE QUI PAIE, telle que la carte d'un engagement la propose : ce que le catalogue en dit, et ce que la page en
-/// tire sans rien decider (ses genres, ses lieux, ses formes, ce qu'elle promet sans que rien ne le tienne, ses mots).
+/// UNE RUBRIQUE QUI PAIE, telle que la ligne d'une carte la saisit : son code et son libelle, et ce que la page en tire
+/// sans rien decider (ses cles et leurs formes, ses genres, ses lieux, ses mots, d'ou elle vient).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct RubriqueDeLaPage {
     /// CE QUI EXPLIQUE UNE CLE QUI SE CHOISIT, au survol de sa case, sous le nom de la cle : le lieu d'une nuitee ou d'un
@@ -1384,31 +1415,9 @@ pub(crate) struct RubriqueDeLaPage {
     aides_des_choix: BTreeMap<&'static str, &'static str>,
     code: droit::catalogue::CodeDeRubrique,
     libelle: String,
-    unite: droit::catalogue::Unite,
-    nature: droit::catalogue::NatureDeRubrique,
-    saisie: Vec<droit::catalogue::CaseSaisie>,
-    sens: socle::grandeurs::Signe,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    heures_forfait: Option<socle::grandeurs::HeuresParUnite>,
-    plafond: Option<droit::catalogue::Unite>,
-    aem: Option<droit::catalogue::Unite>,
-    dsn_type: Option<droit::catalogue::DsnTypeDeRubrique>,
-    dsn_autres_bruts: Option<AutreElementDeRevenuBrut>,
-    annexe: Option<droit::emplois::AnnexeChomage>,
-    soumis: bool,
-    imposable: bool,
-    conges_spectacles: bool,
-    compte_pour: droit::catalogue::ComptePour,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::entier::option::serialize")]
-    plafond_mensuel: Option<socle::grandeurs::Cachets>,
-    plafond_annuel_heures: Option<droit::catalogue::PlafondAnnuelHeures>,
-    origine: droit::catalogue::OrigineDeRubrique,
     /// CE QUE SES CLES QUI SE CHOISISSENT OFFRENT (`Forme::ChoixRendu`), sous le nom de la cle : le genre d'un avantage en
     /// nature, le lieu d'une ligne de nuitee ou de repas ; une cle qu'elle ne dit pas n'y est pas.
     choix: BTreeMap<&'static str, Vec<Choix>>,
-    /// CE QUE LA RUBRIQUE PROMET SANS QUE RIEN NE LE TIENNE.
-    non_appliques: Vec<&'static str>,
-    source: String,
     /// D'ou elle vient, sous le « i » de sa ligne (`DOuVientLaRubrique`) ; `None` : son fondement n'est pas releve.
     #[serde(skip_serializing_if = "Option::is_none")]
     d_ou_elle_vient: Option<DOuVientLaRubrique>,
@@ -1676,16 +1685,6 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
             }
         })
         .collect();
-    let non_appliques: Vec<&'static str> = [
-        ("annexe", r.annexe.is_some()),
-        ("plafond", r.plafond.is_some()),
-        ("aem", r.aem.is_some()),
-        ("dsn_type", r.dsn_type.is_some()),
-    ]
-    .into_iter()
-    .filter(|(_, dite)| *dite)
-    .map(|(c, _)| c)
-    .collect();
     // Les valeurs de `genre`, quand la rubrique le demande : les cinq avantages en nature du bloc 54.
     let avec_genre = r.saisie.contains(&droit::catalogue::CaseSaisie::Genre) &&r.dsn_autres_bruts.is_some_and(AutreElementDeRevenuBrut::avantage_en_nature);
     let genres: Vec<Choix> = if avec_genre {
@@ -1742,25 +1741,6 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
         choix: offerts,
         code: r.code.clone(),
         libelle: r.libelle.clone(),
-        unite: r.unite,
-        nature: r.nature,
-        saisie: r.saisie.clone(),
-        sens: r.sens,
-        heures_forfait: r.heures_forfait,
-        plafond: r.plafond,
-        aem: r.aem,
-        dsn_type: r.dsn_type,
-        dsn_autres_bruts: r.dsn_autres_bruts,
-        annexe: r.annexe,
-        soumis: r.soumis,
-        imposable: r.imposable,
-        conges_spectacles: r.conges_spectacles,
-        compte_pour: r.compte_pour,
-        plafond_mensuel: r.plafond_mensuel,
-        plafond_annuel_heures: r.plafond_annuel_heures,
-        origine: r.origine,
-        non_appliques,
-        source: r.source.clone(),
         d_ou_elle_vient: r.fondement.as_ref().and_then(|f| DOuVientLaRubrique::de(&f.pour_la_convention(idcc))),
         dit: r.dit.clone(),
         mots,

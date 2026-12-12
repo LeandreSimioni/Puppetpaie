@@ -36,13 +36,12 @@ use socle::echec::R;
 
 use crate::saisie::Carte;
 
-/// Ce que la carte d'un engagement propose : les codes de ses rubriques, dans leur ordre, celles qui sont citees pour le
-/// salarie d'abord (`au_dessus` : combien elles sont ; la barre les separe des autres, aucune barre quand il n'y en a
-/// pas), et celle d'une ligne neuve.
+/// Ce que la carte d'un engagement propose au-dessus de la barre : les codes des rubriques citees pour le salarie, dans
+/// leur ordre (`citees` ; aucune : pas de barre), et celle d'une ligne neuve. Sous la barre, toutes les autres
+/// (`sous_la_barre`), les memes pour chaque carte de la compagnie.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Proposees {
-    pub rubriques: Vec<CodeDeRubrique>,
-    pub au_dessus: usize,
+    pub citees: Vec<CodeDeRubrique>,
     pub par_defaut: Option<CodeDeRubrique>,
 }
 
@@ -189,7 +188,6 @@ impl RubriquesSousLaBarre {
 /// Les rubriques que ce genre de carte emploie, celles que la convention prevoit pour le metier en tete, etage par
 /// etage, puis les autres dans l'ordre du catalogue ; et la rubrique d'une ligne neuve.
 struct Employees<'c> {
-    saisissables: Vec<&'c Rubrique>,
     employees: Vec<&'c Rubrique>,
     prevues: &'c [RegleDeRubrique],
     par_defaut: Option<&'c Rubrique>,
@@ -199,7 +197,6 @@ struct Employees<'c> {
 /// chaque rubrique par son rang dans ce catalogue.
 struct Genre {
     cat: std::sync::Arc<Vec<Rubrique>>,
-    saisissables: Vec<usize>,
     employees: Vec<usize>,
     prevues: Vec<RegleDeRubrique>,
     par_defaut: Option<usize>,
@@ -209,7 +206,6 @@ impl Genre {
     fn employees(&self) -> Employees<'_> {
         let de = |i: &usize| &self.cat[*i];
         Employees {
-            saisissables: self.saisissables.iter().map(de).collect(),
             employees: self.employees.iter().map(de).collect(),
             prevues: &self.prevues,
             par_defaut: self.par_defaut.as_ref().map(de),
@@ -249,12 +245,11 @@ fn compter_le_genre(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droi
         let forme = mensuelle.is_none_or(|m| if m { crate::se_porte_au_mois(r) } else { r.reservee_a() != Some(droit::natures::Paie::Mensuelle) && r.regle() != crate::ABONNEMENT_TRANSPORT });
         forme && statut.is_none_or(|s| r.reservee_au_statut().is_none_or(|v| v == s)) && (prime || r.regle() != clauses::RUBRIQUE_PRIME_ANCIENNETE)
     };
-    let saisissables: Vec<usize> = (0..cat.len()).filter(|i| cat[*i].se_choisit()).collect();
     let prevues = match metier {
         Some(m) => crate::minima::rubriques_prevues(ctx, &m.code, *jour)?,
         None => Vec::new(),
     };
-    let mut employees: Vec<usize> = saisissables.iter().copied().filter(|i| emploie(&cat[*i])).collect();
+    let mut employees: Vec<usize> = (0..cat.len()).filter(|i| cat[*i].se_choisit() && emploie(&cat[*i])).collect();
     // Celles que le releve ne prevoit pas (`None`) apres les autres.
     employees.sort_by_cached_key(|i| {
         let rang = prevues.iter().position(|c| *c == cat[*i].regle());
@@ -264,15 +259,15 @@ fn compter_le_genre(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droi
         Some(true) => employees.first().copied(),
         _ => employees.iter().copied().find(|i| cat[*i].nature == droit::catalogue::NatureDeRubrique::Salaire),
     };
-    Ok(Genre { cat, saisissables, employees, prevues, par_defaut })
+    Ok(Genre { cat, employees, prevues, par_defaut })
 }
 
-/// Les rubriques que la nature (`mensuelle` : payee au mois ; `None` : pas encore dite), le statut et le metier de la
-/// paie (`droit::emplois::metier_paye` ; `None` : pas encore dits) d'un engagement prennent, au catalogue de la
-/// compagnie a `jour` ; `dans_les_paies` : combien de lignes de ses paies portent chacune (`RubriquesDesPaies::lire`).
-pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::fiche::Statut>, metier: Option<&droit::emplois::Metier>, jour: &Jour, dans_les_paies: &RubriquesDesPaies) -> R<Proposees> {
+/// Les rubriques citees que la nature (`mensuelle` : payee au mois ; `None` : pas encore dite), le statut et le metier
+/// de la paie (`droit::emplois::metier_paye` ; `None` : pas encore dits) d'un engagement prennent, au catalogue de la
+/// compagnie a `jour`.
+pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::fiche::Statut>, metier: Option<&droit::emplois::Metier>, jour: &Jour) -> R<Proposees> {
     let g = genre(ctx, mensuelle, statut, metier, jour)?;
-    let Employees { saisissables, employees, prevues, par_defaut } = g.employees();
+    let Employees { employees, prevues, par_defaut } = g.employees();
     let au_mois = mensuelle == Some(true);
     // Ce que la compagnie a decoche passe sous la barre.
     let barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
@@ -282,14 +277,19 @@ pub fn proposees(ctx: &Contexte, mensuelle: Option<bool>, statut: Option<droit::
         let d = dessus.remove(i);
         dessus.insert(0, d);
     }
-    let mut dessous: Vec<&Rubrique> = saisissables.into_iter().filter(|r| !dessus.iter().any(|d| d.code == r.code)).collect();
+    Ok(Proposees { par_defaut: par_defaut.map(|r| r.code.clone()), citees: dessus.iter().map(|r| r.code.clone()).collect() })
+}
+
+/// LES RUBRIQUES SOUS LA BARRE, les memes pour chaque carte : toutes celles qui se choisissent au catalogue de la
+/// compagnie a `jour`, d'abord celles que ses paies emploient, de la plus employee a la moins employee
+/// (`dans_les_paies`, `RubriquesDesPaies::lire`), puis les autres, chaque groupe par ordre alphabetique de son
+/// libelle. Une carte en retire celles qu'elle cite au-dessus (`proposees`).
+pub fn sous_la_barre(ctx: &Contexte, jour: &Jour, dans_les_paies: &RubriquesDesPaies) -> R<Vec<CodeDeRubrique>> {
+    let cat = ctx.lu.catalogues()?.au(jour)?;
     let alphabetique = ctx.lu.catalogues()?.alphabetique_au(jour)?;
-    dessous.sort_by_cached_key(|r| (std::cmp::Reverse(dans_les_paies.lignes(&r.code)), alphabetique.get(&r.code)));
-    Ok(Proposees {
-        par_defaut: par_defaut.map(|r| r.code.clone()),
-        au_dessus: dessus.len(),
-        rubriques: dessus.iter().chain(dessous.iter()).map(|r| r.code.clone()).collect(),
-    })
+    let mut toutes: Vec<&Rubrique> = cat.iter().filter(|r| r.se_choisit()).collect();
+    toutes.sort_by_cached_key(|r| (std::cmp::Reverse(dans_les_paies.lignes(&r.code)), alphabetique.get(&r.code)));
+    Ok(toutes.into_iter().map(|r| r.code.clone()).collect())
 }
 
 /// LES RUBRIQUES QUE CE GENRE DE CARTE EMPLOIE (`genre`), au metier `metier` et a son statut, quelle que soit sa
@@ -315,11 +315,10 @@ pub(crate) fn lu_sur_la_carte(ctx: &Contexte, carte: &Carte) -> R<(Option<bool>,
     Ok((mensuelle, statut, metier))
 }
 
-/// Les rubriques d'une carte qui ne se calcule pas encore, lues sur sa saisie (`lu_sur_la_carte`) ; `dans_les_paies` :
-/// comme `proposees`.
-pub fn de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour, dans_les_paies: &RubriquesDesPaies) -> R<Proposees> {
+/// Les rubriques citees d'une carte qui ne se calcule pas encore, lues sur sa saisie (`lu_sur_la_carte`).
+pub fn de_la_carte(ctx: &Contexte, carte: &Carte, jour: &Jour) -> R<Proposees> {
     let (mensuelle, statut, metier) = lu_sur_la_carte(ctx, carte)?;
-    proposees(ctx, mensuelle, statut, metier.as_ref(), jour, dans_les_paies)
+    proposees(ctx, mensuelle, statut, metier.as_ref(), jour)
 }
 
 /// La rubrique d'une ligne neuve d'une carte qui ne se calcule pas encore, lue sur sa saisie (`lu_sur_la_carte`).

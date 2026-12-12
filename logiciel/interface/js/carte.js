@@ -33,11 +33,13 @@ function rendueDe(div) {
 /** CE QUE LES CASES DE LA CARTE QUI SE CHOISISSENT OFFRENT, sous la clé de leur case, tel que les routes le rendent :
  *  `choix` de l'état (la transaction, le type d'un préavis), de sa nature (ses motifs de recours), de l'écran du mois
  *  (`nouvelle_carte` de la route saisie : les salariés, les spectacles, les métiers sous leur famille, les
- *  établissements ; la nature quand elle se choisit), et de sa paie (le motif de la fin, les modèles de contrat). */
+ *  établissements ; la nature quand elle se choisit), et de sa paie (le motif de la fin, les modèles de contrat). Une
+ *  case de sa paie qui nomme une liste de l'écran du mois (les métiers au féminin) offre celle-ci. */
 function choixDeLaCarte(div) {
   const n = natureDe(div._carte.nature);
   const r = rendueDe(div);
-  return { ...ETAT.choix, ...(n ? n.choix : {}), ...NOUVELLE_CARTE.choix, ...(r ? r.choix : {}) };
+  const siens = Object.fromEntries(Object.entries(r ? r.choix : {}).map(([k, v]) => [k, typeof v === "string" ? NOUVELLE_CARTE.choix[v] : v]));
+  return { ...ETAT.choix, ...(n ? n.choix : {}), ...NOUVELLE_CARTE.choix, ...siens };
 }
 
 /** UNE CASE QUI SE CHOISIT DANS CE QUE REND L'ÉCRAN DU MOIS (`nouvelle_carte.choix` de la route saisie) relit cette
@@ -52,19 +54,21 @@ async function relireLesChoix(div, x, cle) {
   x.innerHTML = optionsDuChoix(div._carte[cle], NOUVELLE_CARTE.choix[cle], rendue ? rendue.prerempli[cle] : null);
 }
 
-/** Ce que les choix d'une ligne de paie offrent à toutes les lignes de la carte : les rubriques que la carte propose,
- *  telles que la route les rend (`propose.rubriques` de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature :
- *  leur libellé, et le trait qui sépare celles que la convention prévoit des autres), puis celles que ses lignes
- *  portent déjà. */
+/** Ce que les choix d'une ligne de paie offrent à toutes les lignes de la carte : les rubriques que la carte cite, telles
+ *  que la route les rend (`propose.citees` de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature), puis,
+ *  après un trait quand elle en cite, les autres, dans l'ordre que l'écran du mois rend pour toutes ses cartes
+ *  (`nouvelle_carte.sous_la_barre`), puis celles que ses lignes portent déjà. */
 function choixDesLignes(div, lignes) {
-  const offertes = proposeDe(div).rubriques;
+  const citees = proposeDe(div).citees;
+  const dessous = NOUVELLE_CARTE.sous_la_barre.filter((r) => !citees.some((c) => c.code === r.code));
+  const offertes = [...citees, ...dessous.map((r, i) => (i === 0 && citees.length ? { ...r, trait_avant: true } : r))];
   const portees = [...new Set(lignes.map((l) => l.rubrique).filter((c) => c && !offertes.some((o) => o.code === c)))];
   return { rubrique: [...offertes, ...portees.map((code) => ({ code, libelle: rubriqueDe(code) ? rubriqueDe(code).libelle : code }))] };
 }
 
 /** Ce que la carte propose de rubriques (`propose` : de sa paie dans l'aperçu ; avant, de la carte neuve de sa nature). */
 function proposeDe(div) {
-  return (div._paie && div._paie.propose) || NOUVELLE_CARTE.propose[div._carte.nature] || { rubriques: [], par_defaut: null };
+  return (div._paie && div._paie.propose) || NOUVELLE_CARTE.propose[div._carte.nature] || { citees: [], par_defaut: null };
 }
 
 /* ------------------------------------------------ les cases, à leur place */
