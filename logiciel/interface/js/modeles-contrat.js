@@ -88,13 +88,14 @@ async function dessinerEditeurDeModele(cible, ici, redessiner) {
     return;
   }
   const ecrit = lu.articles.some((p) => p.ecrire);
-  const choix = (classe, premier, si, actif) => listeQuiSeCherche(`class="${classe}" ${actif ? "" : "disabled"}`,
+  // `cle` : ce que l'option porte, le marqueur qu'on insère, ou le nom qu'une condition écrit (`condition`).
+  const choix = (classe, premier, cle, si, actif) => listeQuiSeCherche(`class="${classe}" ${actif ? "" : "disabled"}`,
     `<option value="">${premier}</option>`
-    + lu.champs.map((c) => `<option value="${echapper(c.marqueur)}" ${c.marqueur === si ? "selected" : ""}>${echapper(c.quoi)}</option>`).join(""));
+    + lu.champs.map((c) => `<option value="${echapper(c[cle])}" ${c[cle] === si ? "selected" : ""}>${echapper(c.quoi)}</option>`).join(""));
   // Un alinéa de la base, qui se lit seulement.
   const alineaLu = (a) => `
     <div class="modele-alinea">
-      ${choix("modele-si", "Toujours", a.si, false)}
+      ${choix("modele-si", "Toujours", "condition", a.si, false)}
       <textarea rows="3" readonly>${echapper(a.texte)}</textarea>
     </div>`;
   const corps = (p) => (p.ecrire
@@ -125,7 +126,7 @@ async function dessinerEditeurDeModele(cible, ici, redessiner) {
       ${listeQuiSeCherche('class="modele-engagement"', lu.engagements.map((e, i) => `<option value="${i}">${echapper(e.nom)}</option>`).join(""))}
       <button type="button" class="lien" data-apercu>${echapper(lu.apercu.libelle)}</button>
     </div>
-    ${ecrit ? choix("modele-inserer", "Insérer une donnée", null, true) : ""}
+    ${ecrit ? choix("modele-inserer", "Insérer une donnée", "marqueur", null, true) : ""}
     ${lu.articles.map(paragraphe).join("")}`;
 
   cible.querySelectorAll("[data-partie]").forEach((b) => {

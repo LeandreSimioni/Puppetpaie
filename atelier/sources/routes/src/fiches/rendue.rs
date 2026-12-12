@@ -296,7 +296,7 @@ pub(crate) struct PartieDeLaFiche {
     #[serde(skip_serializing_if = "Option::is_none")]
     prerempli: Option<ValeurDeCase>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    choix: Option<Vec<Choix>>,
+    choix: Option<ChoixDeLaCase>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     boutons: bool,
     ouverte: bool,
@@ -411,7 +411,13 @@ impl PartieDeLaFiche {
     /// libelle et sa forme tels qu'elle les dit, ouverte quand elle est de toujours ; `choix` : ce qu'elle offre quand elle
     /// se choisit dans ce que la route rend.
     pub(crate) fn de(p: &crate::catalogue::Partie, choix: Option<Vec<Choix>>) -> PartieDeLaFiche {
-        PartieDeLaFiche { cle: p.cle.to_string(), libelle: p.libelle.texte().to_string(), forme: p.forme, aide: None, exemple: None, prerempli: None, choix, boutons: false, ouverte: p.toujours }
+        PartieDeLaFiche { cle: p.cle.to_string(), libelle: p.libelle.texte().to_string(), forme: p.forme, aide: None, exemple: None, prerempli: None, choix: choix.map(ChoixDeLaCase::Liste), boutons: false, ouverte: p.toujours }
+    }
+
+    /// UNE PARTIE DES RANGEES QUI SE CHOISIT DANS UNE LISTE LONGUE (`RangeesALaListe`) : ses choix se lisent quand on
+    /// l'ouvre.
+    pub(crate) fn a_la_liste(p: &crate::catalogue::Partie, rangees: crate::liste::RangeesALaListe) -> PartieDeLaFiche {
+        PartieDeLaFiche { choix: Some(ChoixDeLaCase::DesRangees(rangees)), ..PartieDeLaFiche::de(p, None) }
     }
 
     /// UNE PARTIE OUVERTE QUE LA ROUTE COMPOSE, d'une case qu'une boite de saisie rend (`CaseDeLaFiche::de_parties`) ou
@@ -823,7 +829,7 @@ fn partie_de(s: &Case, ecrite: &dyn Fn(&[&str]) -> MotEcrit, mobilite: bool) -> 
         aide: s.aide.clone().filter(|a| !a.is_empty()),
         exemple: s.exemple.clone().filter(|e| !e.is_empty()),
         prerempli: None,
-        choix: s.choix.as_deref().map(|l| choix_de(l, s.libelles.as_ref())),
+        choix: s.choix.as_deref().map(|l| ChoixDeLaCase::Liste(choix_de(l, s.libelles.as_ref()))),
         boutons: s.boutons == Some(true),
         ouverte,
     })
@@ -1109,7 +1115,7 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
             None => {}
             Some(SanteDuSalarie::Niveaux(niveaux)) => {
                 if let Some(p) = case.parties.iter_mut().flatten().find(|p| p.cle == "niveau") {
-                    p.choix = Some(niveaux.clone());
+                    p.choix = Some(ChoixDeLaCase::Liste(niveaux.clone()));
                 }
                 case.dit.push("Obligatoire pour un salarié au mois (art. L911-7) : sans elle, le logiciel refuse de le payer plutôt que de cotiser moins que le contrat. Elle se lit sur son bulletin d'adhésion.".to_string());
             }
@@ -1251,7 +1257,7 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
             p.ouverte = r.champs.contains(&p.cle.as_str());
             if p.cle == "sous_franchise" {
                 p.aide = Some(q.aide.clone());
-                p.choix = Some(vec![Choix::de("true", &q.sous), Choix::de("false", &q.dessus)]);
+                p.choix = Some(ChoixDeLaCase::Liste(vec![Choix::de("true", &q.sous), Choix::de("false", &q.dessus)]));
             }
         }
         case.dit = vec![r.consequence.to_string()];

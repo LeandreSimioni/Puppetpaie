@@ -3922,12 +3922,14 @@ type ChoixDeLaCarte = BTreeMap<&'static str, Vec<crate::ouverture::Choix>>;
 
 /// CE QU'OFFRE UNE CASE D'UNE CARTE QUI SE CHOISIT : une liste courte, ses choix (`Liste`) ; une liste longue, son nom et
 /// ce qui y est choisi (`ALaListe`), ses choix se lisant par la route `liste` quand on l'ouvre (AGENTS, « On ne charge
-/// que ce qu'on ouvre »).
+/// que ce qu'on ouvre ») ; la partie des rangees d'une case, qui se choisit dans une liste longue, son nom et ce que chaque
+/// rangee y a choisi (`DesRangees`).
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum ChoixDeLaCase {
     Liste(Vec<crate::ouverture::Choix>),
     ALaListe(crate::liste::CaseALaListe),
+    DesRangees(crate::liste::RangeesALaListe),
 }
 
 /// LA CASE « Métier » DE LA CARTE `e` : la liste ou il se choisit, au feminin a une salariee, quand la fiche de son

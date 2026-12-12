@@ -78,6 +78,9 @@ pub(crate) enum ListeLongue {
     /// Les choix d'une case d'une fiche que la table offre, quand ils sont trop nombreux pour venir avec elle
     /// (`fiches::choix_de_la_case`).
     DeLaFiche { fiche: droit::fiche::NomDeFiche, case: droit::fiche::CaseDeFiche },
+    /// Les conditions d'un alinea d'un modele de contrat de cette nature, de son contrat ou de son avenant
+    /// (`modeles_contrat::conditions`).
+    ConditionsDUnModele { nature: droit::natures::NatureDeContrat, avenant: bool },
 }
 
 /// Dans une charge, une liste se dit d'un objet : celui que la case rend (`CaseALaListe::liste`).
@@ -92,6 +95,15 @@ impl ValeurDeLaCharge<ParSaForme> for ListeLongue {
 pub(crate) struct CaseALaListe {
     pub(crate) liste: ListeLongue,
     pub(crate) choisi: Option<Choix>,
+}
+
+/// LA PARTIE DES RANGEES D'UNE CASE QUI SE CHOISIT DANS UNE LISTE LONGUE : le nom de sa liste, et ce que ses rangees y
+/// ont choisi (`choisis` : chaque valeur une fois, son code et son libelle, et celui du choix vide). Ses choix se lisent par la route `liste`,
+/// quand on l'ouvre.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct RangeesALaListe {
+    pub(crate) liste: ListeLongue,
+    pub(crate) choisis: Vec<Choix>,
 }
 
 charge! {
@@ -199,6 +211,7 @@ fn choix_de(ctx: &Contexte, liste: &ListeLongue) -> R<Vec<Choix>> {
         ListeLongue::PaysDeNationalite => crate::fiches::pays_de_nationalite(),
         ListeLongue::MetiersDUneFiche => crate::fiches::metiers_d_une_fiche(ctx),
         ListeLongue::DeLaFiche { fiche, case } => crate::fiches::choix_de_la_case(*fiche, *case),
+        ListeLongue::ConditionsDUnModele { nature, avenant } => crate::modeles_contrat::conditions(*nature, *avenant),
         ListeLongue::Rubriques { jour, citees } => {
             let catalogues = ctx.lu.catalogues()?;
             let dans_les_paies = engagement::proposees::RubriquesDesPaies::lire(&ctx.racine)?;

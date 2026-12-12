@@ -42,7 +42,8 @@ const estUneListeLongue = (choix) => !!(choix && !Array.isArray(choix) && choix.
 /** Les options d'une liste longue fermée : la case vide (son libellé : ce que le moteur prend pour elle, quand rien
  *  n'est choisi), et ce qui est choisi. */
 function optionsDUneListeLongue(v, choix) {
-  const c = choix.choisi;
+  // Une partie de rangées : ce que chaque rangée a choisi (`choisis`) ; une case : ce qui y est choisi (`choisi`).
+  const c = choix.choisis ? choix.choisis.find((x) => x.code === (v == null ? "" : String(v))) : choix.choisi;
   const vide = v == null && c ? c.libelle : "";
   // Le libellé de ce qui est choisi : celui que la case dit, sinon celui de la liste déjà lue (`LISTES_LUES`).
   const lu = v != null && v !== "" ? (LISTES_LUES.get(JSON.stringify(choix.liste)) || []).find((x) => x.code === String(v)) : null;
@@ -573,7 +574,7 @@ const CASES = {
         ? `<template>${rangee(null)}</template><button type="button" class="secondaire" data-rangee-plus>${echapper(o.ajouter)}</button>` : ""}</div>`;
     },
     lire: (x) => {
-      const l = [...x.querySelectorAll(":scope > .rangee > [data-rangee]")].map(lireLesParties).filter((r) => !rienDit(r));
+      const l = [...x.querySelectorAll(":scope > .rangee > [data-rangee]")].map((r) => lireLesParties(r)).filter((r) => !rienDit(r));
       return l.length ? l : null;
     },
   },
