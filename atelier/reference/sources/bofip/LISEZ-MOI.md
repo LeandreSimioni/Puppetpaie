@@ -13,6 +13,7 @@ s'en sert. Le BOFiP se laisse lire par un robot (contrairement à Légifrance) :
 | `BOI-IR-PAS-30-10-30-20-20190329.html`, `BOI-IR-PAS-30-10-30-20-extrait-reversement.md` | prélèvement à la source : la date du reversement (§ 50-60 : le 15 ou le 5 du mois suivant ; option trimestrielle sous onze salariés) | boîte de dépôt de la DSN, date du versement à la DGFiP (`paie/src/ordres_paiement.rs`, ticket #223) |
 | `BOI-IR-PAS-30-10-50-20190227.html`, `BOI-IR-PAS-30-10-50-extrait-regularisation.md` | prélèvement à la source : un rappel de paie se prélève au mois de son versement (§ 1) ; un trop-versé non compensé se régularise au taux initialement utilisé (§ 90) ; seule une erreur du débiteur, au regard de ce qu'il savait au versement, se régularise, jamais un premier taux personnalisé reçu après la grille (§ 20, remarque) | le prélèvement du versement d'une correction (`engagement/src/etats.rs`, `prelevement_de_la_correction`), lu par la DSN et le bulletin rectificatif, le trop-versé au taux que la DSN du mois d'origine a déclaré, pour l'une comme pour l'autre (`taux_de_pas_initial`) ; une paie validée garde sa grille quand le taux arrive ensuite (`engagement/src/etats.rs`, `tels_qu_ecrits` ; la phrase de `routes/src/gestes/depart.rs`, `sans_taux_recu`) |
 | `BOI-TPS-TS-30-20200624.html`, `BOI-TPS-PEEC-10-20141218.html`, `BOI-TPS-PEEC-20-20141218.html`, `BOI-TPS-TS-30-et-PEEC-extrait-bloc-44.md` | taxe sur les salaires : liquidation, taux majorés et part assujettie (§ 40, 110, 240) ; une entreprise nouvelle prend, la première année, le rapport d'assujettissement de l'année courante (§ 290) ; PEEC : qui la doit (§ 40-50), sa base (§ 1-20) | DSN de décembre, bloc S21.G00.44 (`paie/src/assujettissement.rs`, lot V3b) ; § 290 : l'aide de la case « Part de vos recettes soumise à la TVA (%) » (`logiciel/donnees/champs-base.json`) et ce qu'en dit `documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires` |
+| `BOI-IR-DOMIC-10-20-20-20-20240703.html`, `BOI-IR-DOMIC-10-20-20-10-20181228.html`, `BOI-IR-DOMIC-10-20-20-extrait-non-residents.md` | la retenue à la source des salariés domiciliés hors de France : celle des artistes (CGI 182 A bis : base brute après un abattement de 10 %, cotisations sociales exclues, § 130-140) et celle des autres salaires (CGI 182 A : base nette, règles de l'impôt sur le revenu) ; relevées le 12/12/2026 | pas encore : le calcul de la paie d'un salarié domicilié hors de France |
 
 ## Empreintes
 
@@ -23,6 +24,9 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `BOI-BAREME-000037-20250410.html` : `7d6a960a73dd69b513537fe6e80f4e583fffdf238c896d1d777a72d3c41dd24b`
 - `BOI-BAREME-000037-20260407.html` : `dd441f9cc22db6277af072246bc76bba9de2ef590f319d820fb2ea53641f7c64`
 - `BOI-BAREME-000037-20260706.html` : `0602b09f6b0c67541c7a0733e30660689137105991ca9d97d3b53f2a2d4041b7`
+- `BOI-IR-DOMIC-10-20-20-10-20181228.html` : `9a9990afc46c754c31ac13f0d8396c962feefccf97d89f06375b5e5994499dde`
+- `BOI-IR-DOMIC-10-20-20-20-20240703.html` : `38cbb07750fdf6390150eb429afcf311fd62110372bb33606aad99df60a84336`
+- `BOI-IR-DOMIC-10-20-20-extrait-non-residents.md` : `70117d73ad678f9fae95ace33ce03e43e8266dbfe302348d93d95623e9ad63ec`
 - `BOI-IR-PAS-30-10-20-20181203.html` : `6eb7759df6d36af8d81e1768e9a45886a84f3220fd39be35de2a957cb52b34b0`
 - `BOI-IR-PAS-30-10-20-extrait-taux.md` : `b2f4b4731692939207a903bd4628287b338d74f1c8e503dec680c5e5c68f6d0f`
 - `BOI-IR-PAS-30-10-30-20-20190329.html` : `9011297c47214426ca585f51ba731949fd3ef9d8e0687ea4bf14042f7d659698`
