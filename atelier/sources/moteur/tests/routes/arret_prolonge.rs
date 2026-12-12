@@ -34,9 +34,10 @@ fn un_accident_du_travail_se_prolonge_puis_se_reprend_plus_tot() {
     };
     let a = l_arret();
     assert_eq!(a["genre"], json!("arret"), "{}", a);
-    let declaration = a["obligations"].as_array().unwrap().iter().find(|o| o["cle"] == "declaration_accident").cloned();
-    let declaration = declaration.unwrap_or_else(|| panic!("pas de déclaration d'accident : {}", a["obligations"]));
-    assert_eq!(declaration["du"], json!(true), "{}", declaration);
+    // Due, elle est dans « Ce qui est dû » du mois (`dus`).
+    let dus = reussi(&route(&c, "imprevus", json!({"mois": "2026-02"}), jour))["dus"].clone();
+    let declaration = dus.as_array().unwrap().iter().map(|d| d["obligation"].clone()).find(|o| o["cle"] == "declaration_accident");
+    let declaration = declaration.unwrap_or_else(|| panic!("pas de déclaration d'accident due : {}", dus));
     // Le mardi 10/02, connu des minuit : 48 heures, sans dimanche ni jour ferie, menent au mercredi 11/02 a minuit.
     assert_eq!(declaration["butoir"], json!("2026-02-11"), "{}", declaration);
 

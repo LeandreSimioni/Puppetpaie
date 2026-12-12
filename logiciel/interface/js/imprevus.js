@@ -114,7 +114,7 @@ function pastilleDu(o) {
 /** Le « pourquoi » d'une obligation, replié : la phrase du moteur, le délai et son point de départ, les textes. */
 function pourquoiDu(o) {
   if (!o) return "";
-  const presume = o.depart && o.depart.presume;
+  const presume = o.presume;
   return `<details class="pourquoi"><summary>pourquoi</summary>
       <p>${echapper(o.phrase)}</p>
       ${o.delai_dit ? `<p>${echapper(o.delai_dit)}</p>` : ""}

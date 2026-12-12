@@ -499,6 +499,7 @@ const RANG_D_UNE_CARTE_A_CORRIGER: &str = "0";
 struct ObligationDue {
     qui: String,
     rang: String,
+    #[serde(serialize_with = "crate::obligations::ecrite_en_ligne")]
     obligation: crate::obligations::Obligation,
     gestes: Vec<GesteDEcheance>,
 }
@@ -1386,7 +1387,9 @@ pub(crate) struct ResumeDArret {
     a_dire: Option<GesteDeRoute<Designe>>,
     #[serde(flatten)]
     dit: Dit,
-    /// Ses obligations, une fois posees (`resume_d_arret_complet`) ; aucune avant.
+    /// Ses obligations, une fois posees (`resume_d_arret_complet`) ; aucune avant. Elles ne se montrent pas sur sa ligne :
+    /// celles qui sont dues sont dans « Ce qui est dû » (`dus`), ce qui en est parti dans `parti`.
+    #[serde(skip)]
     obligations: Vec<crate::obligations::Obligation>,
     /// Ce qui en est parti, une fois dit (`Resume::dire_ce_qui_est_parti`) ; rien avant.
     parti: Vec<Parti>,
@@ -3177,6 +3180,7 @@ pub(crate) struct FinLue {
     pub a_saisir: Vec<Manque>,
     pub du: bool,
     pastille: Pastille,
+    #[serde(serialize_with = "crate::obligations::ecrite_en_ligne")]
     pub obligation: crate::obligations::Obligation,
     #[serde(skip_serializing_if = "Option::is_none")]
     qui_dit: Option<String>,

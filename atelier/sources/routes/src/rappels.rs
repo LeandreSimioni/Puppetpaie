@@ -860,7 +860,8 @@ pub(crate) struct EcheanceDite {
     pub(crate) a_saisir: Vec<String>,
     /// Une DSN : son echeance de depot, telle que `declarations::echeance_dsn` l'ecrit.
     pub(crate) echeance_depot: Option<declarations::echeance_dsn::EcheanceDite>,
-    /// Une obligation due, telle que `obligations.rs` l'a calculee.
+    /// Une obligation due, telle que sa ligne la montre (`obligations::ecrite_en_ligne_opt`).
+    #[serde(serialize_with = "crate::obligations::ecrite_en_ligne_opt")]
     pub(crate) obligation: Option<crate::obligations::Obligation>,
     /// Ce sur quoi elle porte (la fin de contrat de `imprevus`, l'arret resume).
     pub(crate) objet: Option<Objet>,

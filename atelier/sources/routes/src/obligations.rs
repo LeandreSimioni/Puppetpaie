@@ -652,7 +652,53 @@ pub struct Obligation {
     pub connaissance: Option<ConnaissanceDemandee>,
 }
 
+/// UNE OBLIGATION TELLE QUE SA LIGNE LA MONTRE, dans « Ce qui est dû » ou un rappel : ce qu'il faut faire (`libelle`),
+/// sa pastille, sa date butoir (`butoir`, `butoir_dit`), et son « pourquoi » (`phrase`, `delai_dit`, le point de depart
+/// presume, a qui, les textes). Le reste de ce que le calcul en sait (d'ou elle nait, ses exceptions, ses inferences, ce
+/// qu'il faut avoir, ses suites) ne se montre pas sur la ligne : `arret-obligations` le rend, a qui le demande.
+#[derive(Serialize)]
+struct LigneDObligation<'a> {
+    cle: CleDObligation,
+    libelle: &'a str,
+    pastille: &'a Pastille,
+    butoir: Option<Jour>,
+    butoir_dit: Option<&'a str>,
+    phrase: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delai_dit: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    presume: Option<&'a str>,
+    destinataire: &'a str,
+    textes: &'a [TexteDepose],
+}
+
+/// Une obligation ecrite telle que sa ligne la montre (`LigneDObligation`).
+pub(crate) fn ecrite_en_ligne<S: serde::Serializer>(o: &Obligation, s: S) -> Result<S::Ok, S::Error> {
+    o.en_ligne().serialize(s)
+}
+
+/// Une obligation, quand il y en a une, ecrite telle que sa ligne la montre (`LigneDObligation`).
+pub(crate) fn ecrite_en_ligne_opt<S: serde::Serializer>(o: &Option<Obligation>, s: S) -> Result<S::Ok, S::Error> {
+    o.as_ref().map(Obligation::en_ligne).serialize(s)
+}
+
 impl Obligation {
+    /// Elle, telle que sa ligne la montre.
+    fn en_ligne(&self) -> LigneDObligation<'_> {
+        LigneDObligation {
+            cle: self.cle,
+            libelle: &self.libelle,
+            pastille: &self.pastille,
+            butoir: self.jour_butoir(),
+            butoir_dit: self.butoir_dit.as_deref(),
+            phrase: &self.phrase,
+            delai_dit: self.delai_dit.as_deref(),
+            presume: self.depart.as_ref().and_then(|d| d.presume.as_deref()),
+            destinataire: &self.destinataire,
+            textes: &self.textes,
+        }
+    }
+
     /// L'obligation `cle` telle que la base la dit, avant d'etre comptee : son delai ne se compte pas encore.
     fn squelette(cle: CleDObligation, o: &DeBase) -> Obligation {
         let mut ob = Obligation {
