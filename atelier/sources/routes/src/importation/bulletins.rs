@@ -430,16 +430,16 @@ fn lire_les_pieces(ctx: &Contexte, dossier: &Path, travail: &Path, deposes: &Has
         match image.lues {
             Some(_) => prendre_l_image(i, image, &saisis, &mut pages, &mut lus_, &mut par_logiciel, &mut lue, &mut n_pages),
             None => {
-                let raison = match &f.raison {
-                    Some(r) => r.clone(),
-                    None => format!("fichier {}", f.sorte.nom()),
-                };
-                sans_mots.insert(i, raison);
+                sans_mots.insert(i, PAS_ENCORE_LUE.to_string());
             }
         }
     }
     Ok(PiecesLues { tri, pieces, pages, illisibles, sans_mots, lus: lus_, certificats, par_logiciel, lue, n_pages })
 }
+
+/// Ce qu'une pièce en image dit tant qu'on ne l'a pas lue : le geste qui la lit (`crate::import`, « Lire les pièces
+/// scannées ») est sous le compte rendu.
+const PAS_ENCORE_LUE: &str = "pièce scannée, pas encore lue : « Lire les pièces scannées », sous le compte rendu, la lit";
 
 /// LE PDF A TEXTE `i`, PAGE PAR PAGE (`o`, `lectures`) : ses certificats Congés Spectacles, l'AER Cinéma Spectacle qu'il
 /// est (un formulaire entier, chaque periode attestee comme une AEM), ses AEM et la notice du formulaire, puis ses autres
