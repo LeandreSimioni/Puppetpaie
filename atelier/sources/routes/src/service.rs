@@ -83,8 +83,7 @@ pub(crate) fn contexte(o: &Options) -> R<Contexte> {
     mur::contexte(&racine, o.date)
 }
 
-/// LA COMPAGNIE QU'OUVRE LA ROUTE `route` (servie par la porte, `servir`, ou pour le tableau de
-/// l'administrateur, `etat_garde::tableau`) : ce que ses fiches portent et ne lisent pas part chez l'editeur, une fois par chose (`non_lus`) ; puis le
+/// LA COMPAGNIE QU'OUVRE LA ROUTE `route` (servie par la porte, `servir`) : ce que ses fiches portent et ne lisent pas part chez l'editeur, une fois par chose (`non_lus`) ; puis le
 /// barrage d'une valeur a saisir de nouveau (`redire::barrage`) : une route que sa fiche ne dit pas servie refuse.
 pub(crate) fn contexte_de_la_route(o: &Options, route: crate::catalogue::Route) -> R<Contexte> {
     let ctx = contexte(o)?;

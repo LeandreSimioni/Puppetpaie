@@ -768,8 +768,8 @@ impl Coffre {
         }
     }
 
-    /// Le coffre de `racine` avec la cle du poste dans `dossier_cle`, sans variable de service : celui que l'administrateur
-    /// rescelle (`administrateur.rs`), et que ses essais montent sans toucher a l'environnement du processus.
+    /// Le coffre de `racine` avec la cle du poste dans `dossier_cle`, sans variable de service : celui d'une compagnie
+    /// de l'installation (`routes::coffre::Poste`), et que les essais montent sans toucher a l'environnement du processus.
     pub fn sur(racine: impl Into<PathBuf>, dossier_cle: impl Into<PathBuf>, maintenant: Moment) -> Coffre {
         Coffre { racine: racine.into(), dossier_cle: dossier_cle.into(), maintenant, variables: BTreeMap::new() }
     }
@@ -1082,7 +1082,7 @@ impl Coffre {
     }
 
     /// Le coffre ouvert : sa cle maitresse et son contenu. Sans coffre, rien ne s'y pose avant le mot de passe du
-    /// logiciel, qui le cree (`preparer_ouverture`).
+    /// logiciel, qui le cree (`poser_ouverture`).
     fn ouvrir_ou_lever(&self, motdepasse: Option<&Secret>) -> R<(Vec<u8>, Contenu)> {
         let Some(contenu) = self.lire_fichier()? else {
             return Err(refus_a(
@@ -1138,23 +1138,8 @@ impl Coffre {
         Ok(lus.into_iter().flatten().collect())
     }
 
-    /// Reecrit le coffre : les fiches en clair, les secrets scelles avec elles.
+    /// Reecrit le coffre (0600) : les fiches en clair, les secrets scelles avec elles.
     fn enregistrer(&self, contenu: Contenu, maitresse: &[u8], secrets: &BTreeMap<String, String>) -> R<PathBuf> {
-        let octets = self.octets_a_ecrire(contenu, maitresse, secrets)?;
-        self.ecrire_octets(&octets)
-    }
-
-    /// Ecrit `octets` a la place du coffre (0600).
-    fn ecrire_octets(&self, octets: &[u8]) -> R<PathBuf> {
-        let p = self.chemin();
-        dossier_de(&p)?;
-        std::fs::write(&p, octets).map_err(|e| oserr(&e, &p))?;
-        permissions(&p, 0o600)?;
-        Ok(p)
-    }
-
-    /// Ce que `enregistrer` ecrirait, sans l'ecrire.
-    fn octets_a_ecrire(&self, contenu: Contenu, maitresse: &[u8], secrets: &BTreeMap<String, String>) -> R<Vec<u8>> {
         let mut c = contenu;
         c.version = VERSION;
         c.fiches.retain(|nom, _| encore_lu(nom));
@@ -1166,7 +1151,11 @@ impl Coffre {
         if c.enveloppes.motdepasse.is_some() {
             c.enveloppes.poste = None;
         }
-        Ok(dumps(&c, Some(2), false, true).into_bytes())
+        let p = self.chemin();
+        dossier_de(&p)?;
+        std::fs::write(&p, dumps(&c, Some(2), false, true).into_bytes()).map_err(|e| oserr(&e, &p))?;
+        permissions(&p, 0o600)?;
+        Ok(p)
     }
 
     // ------------------------------------------------------------- l'usage
@@ -1339,13 +1328,6 @@ impl Coffre {
     /// Pose (ou change) le mot de passe du logiciel. `ancien` ouvre le coffre qui est la, quand ni la fenetre ni la
     /// seance ne le tiennent ouvert ; sans coffre, le mot de passe le cree.
     pub fn poser_ouverture(&self, motdepasse: &Secret, ancien: Option<&Secret>) -> R<PathBuf> {
-        let octets = self.preparer_ouverture(motdepasse, ancien)?;
-        self.ecrire_octets(&octets)
-    }
-
-    /// Ce que `poser_ouverture` ecrirait, SANS L'ECRIRE : les octets du coffre rescelle par `motdepasse`. Sert a qui doit
-    /// resceller plusieurs coffres d'un coup (l'administrateur, `administrateur.rs`) : tout se prepare, puis tout se remplace.
-    pub fn preparer_ouverture(&self, motdepasse: &Secret, ancien: Option<&Secret>) -> R<Vec<u8>> {
         if strip(motdepasse.devoiler()).chars().count() < LONGUEUR_MINIMALE_LOGICIEL {
             return Err(refus(format!(
                 "Mot de passe du logiciel trop court : {} caracteres au moins. \
@@ -1362,7 +1344,7 @@ impl Coffre {
         c.enveloppes.motdepasse = Some(b64(&sceller(&deriver(motdepasse, &c.kdf)?, &maitresse, AAD_MOTDEPASSE)?));
         c.logiciel_pose_le = Some(self.pose_le());
         let secrets = self.secrets(&c, &maitresse)?;
-        self.octets_a_ecrire(c, &maitresse, &secrets)
+        self.enregistrer(c, &maitresse, &secrets)
     }
 
     /// Un mot de passe du logiciel a-t-il ete pose ?
