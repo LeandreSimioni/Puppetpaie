@@ -843,7 +843,6 @@ fn pourquoi_sans_minimum(m: ManqueAuMinimum, non_comptees: Option<Representation
             None => "le minimum dépend d'un fait que le contrat ne dit pas",
         },
         ManqueAuMinimum::MontantNonLu => "le texte de la convention ne donne pas le montant de ce minimum",
-        ManqueAuMinimum::Abattement => "la convention abaisse ce minimum pour une catégorie de salariés que le contrat ne dit pas",
         ManqueAuMinimum::TauxNonImprime => "le prix ne se lit pas",
         ManqueAuMinimum::CachetsAVirgule => "le nombre de cachets n'est pas entier",
     }

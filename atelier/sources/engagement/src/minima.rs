@@ -2249,8 +2249,6 @@ pub enum ManqueAuMinimum {
     /// Un minimum qui peut valoir n'a pas de montant qui se lise sans compagnie (le texte n'en donne pas, ou il reprend
     /// un tarif du bareme).
     MontantNonLu,
-    /// La grille abat ses minimums pour une categorie de salaries que le bulletin ne dit pas.
-    Abattement,
     /// La ligne de salaire n'imprime pas sa quantite ou son taux.
     TauxNonImprime,
     /// La ligne de cachets imprime un nombre a virgule, qui n'est pas un nombre de cachets.
@@ -2282,7 +2280,6 @@ impl ManqueAuMinimum {
             ManqueAuMinimum::RubriqueHorsDeLaGrille => "la grille ne règle pas cette rubrique pour ce métier",
             ManqueAuMinimum::PalierNonCompte => "un palier dépend d'un fait que la pièce ne dit pas",
             ManqueAuMinimum::MontantNonLu => "un minimum n'a pas de montant qui se lise",
-            ManqueAuMinimum::Abattement => "la grille abat ses minimums pour une catégorie que la pièce ne dit pas",
             ManqueAuMinimum::TauxNonImprime => "une ligne de salaire n'imprime pas sa quantité ou son taux",
             ManqueAuMinimum::CachetsAVirgule => "une ligne de cachets imprime un nombre à virgule",
         }
@@ -2303,7 +2300,9 @@ pub struct MinimumDUnePiece {
 /// contrat), au `jour` de la fin de sa periode, pour le metier `metier` que son emploi nomme : sans compagnie, par le meme chemin que l'aide et
 /// l'avertissement (`Convention::releve_du_metier`, la grille qui lie au jour, `grille_au`, et `minimum_aux_tarifs`).
 /// Ce que le bulletin dit tient lieu de compagnie : aucune organisation patronale (la grille liee est la base, ou un
-/// accord qui lie sans signataire), aucune fiche (un minimum qui attend une case de la fiche peut valoir : le plus bas),
+/// accord qui lie sans signataire), aucune fiche (un minimum qui attend une case de la fiche peut valoir : le plus bas ;
+/// un abattement ne vaut que pour la categorie qu'une case dit, comme sur la carte, et la piece n'en dit aucune : le
+/// minimum entier, Léandre, 12/12/2026, ticket #837 : « Le minimum est le minimum »),
 /// aucun tarif du bareme (un minimum qui en reprend un n'a pas de montant qui se lise). Le bulletin ne dit pas l'annexe :
 /// toutes celles qui nomment le metier se lisent, et le minimum d'une ligne est le plus bas des leurs. Une ligne payee a l'heure
 /// se compare a chaque rubrique a l'heure que l'annexe regle au metier (Leandre, 10/12/2026, ticket #848 : « On a juste a
@@ -2357,10 +2356,6 @@ pub fn minimum_d_une_piece(
                 regles += 1;
                 if representations.is_none() && r.compte_les_representations() {
                     dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::PalierNonCompte));
-                    continue 'lignes;
-                }
-                if r.minima_qui_peuvent_valoir(compte, None, grille).any(|m| grille.abattements_du(m).next().is_some()) {
-                    dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::Abattement));
                     continue 'lignes;
                 }
                 match minimum_aux_tarifs(grille, r, compte, None, None, None)? {
