@@ -25,13 +25,14 @@ async function montrerRappels(lu = api) {
   // Une lecture refusée se dit ; l'échéancier ou la liste « Pour démarrer » refusés, la boîte montre le reste.
   let r, ech = null, manques = [];
   try { r = await lu("rappels"); } catch (e) { dire(e, "erreur"); return; }
-  try { ech = await lu("echeancier"); } catch (e) { dire(e, "erreur"); }
   try { manques = await lireDemarrage(lu); } catch (e) { dire(e, "erreur"); }
   const liste = r.rappels;
   // L'ÉCHÉANCIER : « un pop-up au démarrage : on est le…,
   // bienvenue sur PuppetPaie, n'oublie pas de faire la DSN ». Elle n'apparaît que s'il y a quelque chose à montrer, et
   // ce sont les rappels qui le disent (`ouvrir_a_l_ouverture`).
   if (!r.ouvrir_a_l_ouverture) return;
+  // L'échéancier ne se lit que pour la boîte qui le montre.
+  try { ech = await api("echeancier"); } catch (e) { dire(e, "erreur"); }
   // Ce qu'une DSN pourrait donner compte dans ce que la boîte a montré : qu'il change, et elle se rouvre.
   RAPPELS_MONTRES = { liste, ech, manques, dsn: DEMARRAGE.dsn, messages: r.messages, messages_illisibles: r.messages_illisibles };
   if (dejaMontres(RAPPELS_MONTRES)) return;

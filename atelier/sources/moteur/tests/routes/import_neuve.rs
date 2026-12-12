@@ -257,7 +257,7 @@ fn apres_l_import_les_lectures_repondent_sans_l_effectif() {
     deposer(&racine);
     reussi(&route(&racine, "importer", json!({})));
     let etat = reussi(&route(&racine, "etat", json!({}))).clone();
-    let pour_payer = etat["configuration"]["pour_payer"].as_str().unwrap_or_else(|| panic!("ce qui manque pour payer n'est pas dit : {}", etat["configuration"]["pour_payer"]));
+    let pour_payer = etat["bandeau"]["pour_payer"].as_str().unwrap_or_else(|| panic!("ce qui manque pour payer n'est pas dit : {}", etat["bandeau"]["pour_payer"]));
     assert!(!pour_payer.is_empty());
     for (nom, charge) in [
         ("configuration", json!({})),

@@ -19,16 +19,23 @@ function lectureDe(o, route) {
 }
 
 /** L'état lu (`etat`), et le bandeau qui le dit : le seul endroit où la page
- *  le pose, pour que le bandeau ne parle jamais d'un état d'avant. */
+ *  le pose, pour que le bandeau ne parle jamais d'un état d'avant. La configuration n'en est pas : elle se lit
+ *  quand on ouvre son onglet (`relireLaConfiguration`), et reste jusqu'à la lecture suivante. */
 function poserEtat(etat) {
+  const configuration = ETAT && ETAT.configuration;
   ETAT = etat;
+  if (configuration) ETAT.configuration = configuration;
   // Une compagnie fictive : ses boutons qui envoient disent « simulé » (interface.css, `.envoi`).
   document.body.classList.toggle("fictive", !!(etat && etat.simulation));
   peindreEtatGlobal();
   return ETAT;
 }
+/** Après un geste qui écrit : l'état relu, et la configuration quand la page l'a déjà lue (elle la montre). */
 async function relireEtat() {
-  return poserEtat(await api("etat"));
+  const configuration = ETAT && ETAT.configuration ? relireLaConfiguration() : null;
+  poserEtat(await api("etat"));
+  if (configuration) await configuration;
+  return ETAT;
 }
 
 /** Le bandeau : les erreurs de configuration, ce qui manque pour payer aujourd'hui, et les compteurs. */
@@ -38,8 +45,8 @@ function peindreEtatGlobal() {
   // l'air choisi alors que personne ne l'a choisi -- et il porte le numero
   // d'objet qui part en DSN. Un mois porte d'ailleurs plusieurs spectacles :
   // c'est l'engagement qui dit le sien, pas le mois.
-  const c = ETAT.configuration;
-  // Les erreurs de configuration, comptées par le moteur (`configuration`, `erreurs`).
+  const c = ETAT.bandeau;
+  // Les erreurs de configuration, comptées par le moteur (`bandeau` de la route etat).
   const html = `
     ${pastilleDeLEtat(c.erreurs)}
     ${c.pour_payer ? `<div>${echapper(c.pour_payer)}</div>` : ""}
@@ -55,7 +62,7 @@ function conseilsDe(o) {
 }
 
 async function demarrer() {
-  CATALOGUE = Object.fromEntries((await appelerMoteur("routes", { avance: true })).routes.map((f) => [f.nom, f]));
+  CATALOGUE = Object.fromEntries((await appelerMoteur("plan-des-routes", {})).routes.map((f) => [f.nom, f]));
   rangerLAvance();
   dessinerLesAvances();
   const o = await appelerMoteur("demarrage", {});

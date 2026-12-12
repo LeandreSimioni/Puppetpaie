@@ -133,10 +133,10 @@ const AIDES: &[(&str, &str)] = &[
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::Etat,
-        geste: "Dire tout ce que la page lit en s'ouvrant : configuration, Historique, listes.",
+        geste: "Dire ce que la page montre en s'ouvrant : le bandeau, les listes d'une carte.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "configuration (les fiches vérifiées ; pour_payer : ce qui manque encore pour payer, ou null), historique (les mois, chacun son titre, sa pastille, ses phrases et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), historique_dit (aucun mois), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont cles_sans_rubrique : chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre, obligatoire (la seule Rubrique) et survol), auteur (phrase, nom, adresse)",
+        rend: "bandeau (erreurs : les erreurs de configuration, toutes fiches comptées ; pour_payer : ce qui manque encore pour payer, ou null ; compteurs_dit : les compteurs de la dernière année), choix (les listes fixes d'une carte : transaction, preavis ; celles des fiches viennent avec la route saisie), les référentiels (dont cles_sans_rubrique : chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, toujours calculé ; une ligne au montant le saisit sous Taux), chacune son titre, obligatoire (la seule Rubrique) et survol), auteur (phrase, nom, adresse)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -144,11 +144,23 @@ pub const ROUTES: &[Fiche] = &[
         ecran: ECRAN,
     },
     Fiche {
+        route: Route::Historique,
+        geste: "Dire les mois de la compagnie, chacun son bilan.",
+        charge: &super::SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "historique (les mois, chacun son titre, sa pastille, ses phrases, saisi_dit et, s'il reste à faire, le geste qui le reprend : reprendre, comme une action des étapes), phrase (aucun mois, quand il n'y en a pas)",
+        refus: &[OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
+        acte: Acte::Lit,
+        phrase: 0,
+        ecran: Ecran::Lecture,
+    },
+    Fiche {
         route: Route::Configuration,
         geste: "Dire les fiches de la compagnie, vérifiées.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "entreprise, salaries, spectacles, leurs anomalies, l'identité, la description des cases, pour_payer (ce qui manque encore pour payer, ou null)",
+        rend: "entreprise, salaries, spectacles, leurs anomalies, l'identité, la description des cases, pour_payer (ce qui manque encore pour payer, ou null), bandeau (comme la route etat le rend)",
         refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Servie,
         acte: Acte::Lit,
@@ -194,6 +206,14 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             let super::SansCharge {} = charge.lire()?;
             en_json(configuration_dite(ctx)?)
         }
+        Route::Historique => {
+            let super::SansCharge {} = charge.lire()?;
+            let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+            let mut m = Moteur::nouveau(ctx, compagnie);
+            let historique = historique(&mut m, ctx)?;
+            let phrase = if historique.is_empty() { Phrase::fixe(AUCUN_MOIS) } else { socle::phrase!("{} mois.", historique.len()) };
+            en_json(HistoriqueDeLaCompagnie { phrase, historique })
+        }
         Route::MajEtat => {
             let super::SansCharge {} = charge.lire()?;
             en_json(version()?)
@@ -212,7 +232,30 @@ macro_rules! dites {
         })*
     };
 }
-dites!(EtatDeLaPage, ConfigurationDite, Version, CourrielsFictifs);
+dites!(EtatDeLaPage, ConfigurationDite, Version, CourrielsFictifs, HistoriqueDeLaCompagnie);
+
+/// Ce que rend la route `historique` : les mois de la compagnie, chacun son bilan.
+#[derive(Debug, serde::Serialize)]
+pub(crate) struct HistoriqueDeLaCompagnie {
+    phrase: Phrase,
+    historique: Vec<MoisDuBilan>,
+}
+
+/// CE QUE LE BANDEAU DE LA PAGE MONTRE de la configuration : ses erreurs, toutes fiches comptées, ce qui manque pour payer
+/// aujourd'hui, et les compteurs de la dernière année. Les fiches se lisent quand on ouvre la Configuration (route
+/// `configuration`).
+#[derive(Debug, Clone, serde::Serialize)]
+pub(crate) struct BandeauDeLaPage {
+    erreurs: Option<socle::ecran::Pastille>,
+    pour_payer: Option<String>,
+    compteurs_dit: Option<String>,
+}
+
+impl BandeauDeLaPage {
+    fn de(c: &ConfigurationDeLaPage) -> BandeauDeLaPage {
+        BandeauDeLaPage { erreurs: c.erreurs.clone(), pour_payer: c.pour_payer.clone(), compteurs_dit: c.compteurs_dit.clone() }
+    }
+}
 
 // ------------------------------------------------------------ la configuration
 
@@ -808,6 +851,8 @@ pub(crate) struct ConfigurationDeLaPage {
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct ConfigurationDite {
     phrase: Phrase,
+    /// Ce que le bandeau en montre, comme la route `etat` le rend.
+    bandeau: BandeauDeLaPage,
     #[serde(flatten)]
     configuration: ConfigurationDeLaPage,
 }
@@ -815,7 +860,7 @@ pub(crate) struct ConfigurationDite {
 /// La route `configuration`.
 pub(crate) fn configuration_dite(ctx: &Contexte) -> R<ConfigurationDite> {
     let configuration = configuration(ctx)?;
-    Ok(ConfigurationDite { phrase: dire_la_configuration(&configuration), configuration })
+    Ok(ConfigurationDite { phrase: dire_la_configuration(&configuration), bandeau: BandeauDeLaPage::de(&configuration), configuration })
 }
 
 /// Toute la configuration, verifiee, et ce que la page en tire sans un appel de plus.
@@ -1941,7 +1986,7 @@ pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, Stri
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct EtatDeLaPage {
     phrase: Phrase,
-    configuration: ConfigurationDeLaPage,
+    bandeau: BandeauDeLaPage,
     auteur: compagnie::auteur::Auteur,
     simulation: bool,
     coulisses: Option<Coulisses>,
@@ -1951,10 +1996,6 @@ pub(crate) struct EtatDeLaPage {
     suppression: &'static str,
     demo: Option<crate::accueil::suppression::MentionDemo>,
     commencer_par_l_import: bool,
-    historique: Vec<MoisDuBilan>,
-    /// Ce que l'Historique dit quand aucun mois n'est connu ; rien s'il y en a.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    historique_dit: Option<&'static str>,
     choix: ChoixDesCases,
     /// Les cles d'une ligne qui n'a pas encore de rubrique : la rubrique seule. Celles d'une ligne qui en a une viennent
     /// avec elle (`liste`, route `formes-des-rubriques`).
@@ -1967,12 +2008,9 @@ pub(crate) struct EtatDeLaPage {
     aides: Aides,
 }
 
-/// La route `etat` : tout ce que la page lit en s'ouvrant.
+/// La route `etat` : ce que la page montre en s'ouvrant.
 pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    let mut m = Moteur::nouveau(ctx, compagnie);
     let configuration = configuration(ctx)?;
-    let historique = historique(&mut m, ctx)?;
 
     // Les listes fixes ou l'on choisit ; celles des fiches viennent avec l'ecran du mois (`choix_des_fiches`).
     let choix = ChoixDesCases {
@@ -2001,7 +2039,7 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
 
     Ok(EtatDeLaPage {
         phrase: dire_la_configuration(&configuration),
-        configuration,
+        bandeau: BandeauDeLaPage::de(&configuration),
         // L'auteur, au pied de la page (`compagnie::auteur`).
         auteur: compagnie::auteur::auteur(),
         // UNE COMPAGNIE FICTIVE : les envois sont joues (`bridage::branchement`).
@@ -2021,8 +2059,6 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
         // UNE COMPAGNIE VENUE D'UN LOGICIEL PRECEDENT, DONT RIEN N'EST ENCORE REPRIS : la page s'ouvre sur l'import et
         // son guide (`import::guide::commencer_par_l_import`) ; ce qui manque pour demarrer se dit apres lui.
         commencer_par_l_import: import::guide::commencer_par_l_import(&ctx.lu)?,
-        historique_dit: historique.is_empty().then_some(AUCUN_MOIS),
-        historique,
         choix,
         cles_sans_rubrique,
         colonnes_de_ligne: colonnes_de_ligne(),

@@ -18,18 +18,33 @@
    l'organisme, le statut, le verdict, les anomalies — avec la pièce archivée
    à ouvrir en dernier recours. La page n'y décide rien : elle affiche ce que
    les routes rendent, mots et gestes compris. */
+/** LES MOIS DE LA COMPAGNIE, tels que la route `historique` les rend : lus quand on ouvre l'Historique ou la grille des
+ *  mois, oubliés après une écriture (`oublierLHistorique`). */
+let HISTORIQUE = null;
+const oublierLHistorique = () => { HISTORIQUE = null; };
+async function lireLHistorique() {
+  if (!HISTORIQUE) HISTORIQUE = await api("historique");
+  return HISTORIQUE;
+}
+
 function dessinerHistorique() {
   dessinerReprise();
   dessinerJournalDesGestes();
   dessinerExercices();
   dessinerRegularisation();
+  peindreLesMois();
+}
+
+/** Les mois, tels que la route `historique` les a rendus ; rien tant qu'elle ne les a pas rendus. */
+function peindreLesMois() {
   const cible = document.getElementById("historique");
-  if (!ETAT.historique.length) {
-    cible.innerHTML = `<p class="discret">${echapper(ETAT.historique_dit)}</p>`;
+  if (!HISTORIQUE) return;
+  if (!HISTORIQUE.historique.length) {
+    cible.innerHTML = `<p class="discret">${echapper(HISTORIQUE.phrase)}</p>`;
     return;
   }
   // L'état de la DSN, en mots et en couleur : c'est ce qu'on cherche en premier dans un mois passé (`pastille`).
-  cible.innerHTML = ETAT.historique.map((m) => `
+  cible.innerHTML = HISTORIQUE.historique.map((m) => `
     <details class="mois-hist" data-mois="${echapper(m.mois)}">
       <summary class="rang mois">
         <span class="rang-nom">${echapper(m.titre)}</span>
@@ -93,7 +108,7 @@ async function ouvrirMoisHistorique(mois) {
  *  que les routes les rendent. */
 async function dessinerMoisHistorique(d) {
   const mois = d.dataset.mois;
-  const m = ETAT.historique.find((x) => x.mois === mois);
+  const m = HISTORIQUE.historique.find((x) => x.mois === mois);
   const vue = d.querySelector(".mois-vue");
   let h;
   try {
@@ -193,20 +208,17 @@ function dessinerRetour(r, ecran) {
     </details>`;
 }
 
-/** LA LISTE DES MOIS SUIT L'ÉTAT GARDÉ. Elle se peint d'abord avec ce
- *  que la page sait ; puis le moteur rend l'état frais de la compagnie
- *  (la route `etat`), et la liste se repeint s'il a changé — un dépôt fait depuis l'ouverture s'y
- *  voit sans recharger. La page n'y décide rien : elle relit. Les mois dépliés
- *  le restent. */
+/** LA LISTE DES MOIS, à l'ouverture de l'Historique : elle se peint d'abord avec ce que la page sait ; puis la route
+ *  `historique` rend les mois tels qu'ils sont, et la liste se repeint s'ils ont changé — un dépôt fait depuis
+ *  l'ouverture s'y voit sans recharger. La page n'y décide rien : elle relit. Les mois dépliés le restent. */
 async function rafraichirHistorique() {
-  let etat;
-  try { etat = await api("etat"); } catch (e) { dire(e, "erreur"); return; }
-  if (JSON.stringify(etat.historique) === JSON.stringify(ETAT.historique)) return;
-  ETAT.historique = etat.historique;
-  ETAT.historique_dit = etat.historique_dit;
+  let h;
+  try { h = await api("historique"); } catch (e) { dire(e, "erreur"); return; }
+  if (JSON.stringify(h) === JSON.stringify(HISTORIQUE)) return;
+  HISTORIQUE = h;
   if (document.getElementById("vue-historique").classList.contains("cachee")) return;
   const ouverts = [...document.querySelectorAll("details.mois-hist[open]")].map((d) => d.dataset.mois);
-  dessinerHistorique();
+  peindreLesMois();
   ouverts.forEach((m) => {
     const d = document.querySelector(`details.mois-hist[data-mois="${CSS.escape(m)}"]`);
     if (d) d.open = true;

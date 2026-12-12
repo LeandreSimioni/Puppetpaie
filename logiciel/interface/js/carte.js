@@ -592,10 +592,10 @@ async function apresUneEcriture(mois) {
   calculerApercu();
 }
 
-/** Après une écriture : les coûts et l'historique des mois se relisent. */
+/** Après une écriture : les coûts et l'historique des mois s'oublient ; ils se relisent quand on les montre. */
 async function relireLEtat() {
   oublierCouts();
-  try { ETAT.historique = (await api("etat")).historique; } catch (e) { dire(e, "erreur"); }
+  oublierLHistorique();
 }
 
 /** L'ÉCRAN SUIT LA CARTE ÉCRITE `div`, là où la route la montre (`r.mois`, et `r.engagement`, son identité dans cet

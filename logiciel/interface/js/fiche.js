@@ -269,7 +269,8 @@ function brancherFichesAttendues() {
 /* Après un passage de la veille (une réponse a pu arriver) : la liste des demandes attendues relue et repeinte en
    place, sans toucher à la fiche ouverte. */
 async function relireFichesAttendues() {
-  if (!ETAT) return;
+  // La configuration qu'on n'a pas ouverte ne se lit pas.
+  if (!ETAT || !ETAT.configuration) return;
   if (!(await relireLaConfiguration())) return;
   // Sa place est posée sous la liste des salariés même vide : la première demande partie y apparaît.
   const place = document.getElementById("fiches-attendues");
@@ -298,6 +299,7 @@ async function relireLaConfiguration(redessiner = false) {
   }
   if (n !== CONFIGURATION_DEMANDEE) return false;
   ETAT.configuration = c;
+  ETAT.bandeau = c.bandeau;
   peindreEtatGlobal();
   if (CONFIGURATION_A_REDESSINER) {
     CONFIGURATION_A_REDESSINER = false;

@@ -266,7 +266,7 @@ function dessinerGrilleMois() {
   const grille = document.getElementById("mois-grille");
   const choisi = document.getElementById("mois").value;
   const ceMois = aujourdhuiIso().slice(0, 7);   // le mois du moteur
-  const saisis = new Map(ETAT.historique.map((h) => [h.mois, h.saisi_dit]));
+  const saisis = new Map((HISTORIQUE ? HISTORIQUE.historique : []).map((h) => [h.mois, h.saisi_dit]));
   grille.innerHTML = `
     <div class="choix-mois-annee">
       <button type="button" class="choix-mois-pas" data-annee="-1" aria-label="Année précédente">&lsaquo;</button>
@@ -292,6 +292,8 @@ function ouvrirGrilleMois() {
   const x = moisLu(document.getElementById("mois").value);
   ANNEE_GRILLE = x ? x[0] : anneeDuJour();
   dessinerGrilleMois();
+  // Les mois saisis se marquent quand l'historique est lu.
+  if (!HISTORIQUE) lireLHistorique().then(() => { if (!document.getElementById("mois-grille").hidden) dessinerGrilleMois(); }, (e) => dire(e, "erreur"));
   document.getElementById("mois-grille").hidden = false;
   document.getElementById("mois-nom").setAttribute("aria-expanded", "true");
 }

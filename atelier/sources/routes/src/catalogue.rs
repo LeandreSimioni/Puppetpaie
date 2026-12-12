@@ -218,6 +218,7 @@ routes! {
         IncidentsEnvoyer = "incidents-envoyer",
         IncidentsOublier = "incidents-oublier",
         HistoriqueMois = "historique-mois",
+        Historique = "historique",
         Etat = "etat",
         Configuration = "configuration",
         ValeursIllisibles = "valeurs-illisibles",
@@ -253,6 +254,7 @@ routes! {
         LogicielRendrePortable = "logiciel-rendre-portable",
         Basculer = "basculer",
         Routes = "routes",
+        PlanDesRoutes = "plan-des-routes",
     }
     atelier {
         HorlogeRattraper = "horloge-rattraper",
@@ -289,6 +291,11 @@ impl<'de> serde::Deserialize<'de> for Route {
     }
 }
 
+/// Dans une charge, une route se dit de son nom.
+impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Route {
+    const FORME: Forme = Forme::Texte;
+}
+
 /// Ce que fait la route.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Acte {
@@ -311,6 +318,16 @@ impl Acte {
             Acte::Brouillon => "écrit un brouillon",
             Acte::Ecrit => "écrit",
             Acte::Engage => "engage (le mot de passe du logiciel, tapé par un humain)",
+        }
+    }
+
+    /// Le mot de l'acte dans une fiche écrite, tel que la page le lit.
+    pub fn mot_ecrit(self) -> &'static str {
+        match self {
+            Acte::Lit => "lit",
+            Acte::Brouillon => "brouillon",
+            Acte::Ecrit => "ecrit",
+            Acte::Engage => "engage",
         }
     }
 }
@@ -415,6 +432,14 @@ pub enum Ecran {
 }
 
 impl Ecran {
+    /// Le libellé du bouton d'une route qui en a un.
+    pub fn bouton(self) -> Option<&'static str> {
+        match self {
+            Ecran::Auto(_, b) | Ecran::DessineAvecBouton(_, b) => Some(b.texte()),
+            Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => None,
+        }
+    }
+
     pub fn place(self) -> Option<Place> {
         match self {
             Ecran::Dessine(p) | Ecran::Rendu(p) | Ecran::RenduAvance(p) | Ecran::DessineAvecBouton(p, _) | Ecran::DessineAvance(p) | Ecran::Geste(p) | Ecran::GesteAvance(p) | Ecran::Auto(p, _) | Ecran::Piece(p) | Ecran::PieceAvancee(p) => Some(p),
@@ -856,20 +881,12 @@ impl Fiche {
             exemple,
             rend: self.rend,
             refus: self.refus.iter().map(|r| RefusEcrit { classe: r.classe, corriger: r.corriger }).collect(),
-            acte: match self.acte {
-                Acte::Lit => "lit",
-                Acte::Brouillon => "brouillon",
-                Acte::Ecrit => "ecrit",
-                Acte::Engage => "engage",
-            },
+            acte: self.acte.mot_ecrit(),
             avance: self.ecran.avance(),
             longueur_de_phrase: self.phrase,
             ecran: self.ecran.place().map(Place::nom),
             affichage: self.ecran.mot(),
-            bouton: match self.ecran {
-                Ecran::Auto(_, b) | Ecran::DessineAvecBouton(_, b) => Some(b.texte()),
-                Ecran::Dessine(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::DessineAvance(_) | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => None,
-            },
+            bouton: self.ecran.bouton(),
             servie_pendant_la_demande: self.pendant_la_demande == PendantLaDemande::Servie,
         })
     }
@@ -934,23 +951,64 @@ pub fn dans(fiches: &[Fiche], route: Route) -> Option<Fiche> {
 
 /// La route du catalogue, pour la page (l'acte d'une route, ce qui est avance) : avec `avance`, ce que
 /// `moteur routes --json` imprime.
-pub const ROUTES: &[Fiche] = &[Fiche {
-    route: Route::Routes,
-    geste: "Dire les routes : leur fiche, le chemin simple d'abord.",
-    charge: &ChargeDuCatalogue::CHARGE,
-    exemple: r#"{"avance": true}"#,
-    rend: "routes : la fiche de chaque route (nom, geste, charge, exemple, rend, refus, acte, avance, longueur_de_phrase)",
-    refus: &[FORME],
-    acte: Acte::Lit,
-    phrase: 0,
-    ecran: Ecran::LectureAvancee,
-    pendant_la_demande: PendantLaDemande::Servie,
-}];
+pub const ROUTES: &[Fiche] = &[
+    Fiche {
+        route: Route::Routes,
+        geste: "Dire les routes : leur fiche, le chemin simple d'abord.",
+        charge: &ChargeDuCatalogue::CHARGE,
+        exemple: r#"{"avance": true}"#,
+        rend: "routes : la fiche de chaque route (nom, geste, charge, exemple, rend, refus, acte, avance, longueur_de_phrase), ou de celles que noms nomme",
+        refus: &[FORME],
+        acte: Acte::Lit,
+        phrase: 0,
+        ecran: Ecran::LectureAvancee,
+        pendant_la_demande: PendantLaDemande::Servie,
+    },
+    Fiche {
+        route: Route::PlanDesRoutes,
+        geste: "Dire où chaque route se voit, et son acte.",
+        charge: &crate::SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), son affichage et son bouton ; sa charge se lit par la route routes, avec noms",
+        refus: &[FORME],
+        acte: Acte::Lit,
+        phrase: 0,
+        ecran: Ecran::LectureAvancee,
+        pendant_la_demande: PendantLaDemande::Servie,
+    },
+];
+
+/// OU CHAQUE ROUTE SE VOIT, ET SON ACTE (`plan-des-routes`) : ce que la page lit en s'ouvrant pour poser ses portes. La
+/// charge d'une route, et le reste de sa fiche, se lisent quand un geste l'appelle (`routes` avec `noms`) : AGENTS,
+/// « On ne charge que ce qu'on ouvre ».
+#[derive(serde::Serialize)]
+struct RouteAuPlan {
+    nom: &'static str,
+    acte: &'static str,
+    avance: bool,
+    ecran: Option<&'static str>,
+    affichage: &'static str,
+    bouton: Option<&'static str>,
+}
+
+/// Ce que rend `plan-des-routes`.
+#[derive(serde::Serialize)]
+struct LePlan {
+    phrase: socle::texte::Phrase,
+    routes: Vec<RouteAuPlan>,
+}
+
+impl Dite for LePlan {
+    fn phrase(&self) -> &socle::texte::Phrase {
+        &self.phrase
+    }
+}
 
 crate::declaration::charge! {
     /// La charge de `routes` : toutes les routes (`avance`), ou le chemin simple.
     struct ChargeDuCatalogue {
         avance: Option<bool> = crate::declaration::dit("Toutes les routes", "vrai : toutes les routes, les avancées comprises").avancee(),
+        noms: Option<Vec<Route>> = crate::declaration::dit("Routes", "les routes dont on veut la fiche, et elles seules").avancee(),
     }
 }
 
@@ -975,12 +1033,23 @@ pub fn route(route: Route, charge: &Charge) -> R<Rendu> {
             let catalogue: LeCatalogue = le_catalogue(charge.lire()?)?;
             en_json(catalogue)
         }
+        Route::PlanDesRoutes => {
+            let crate::SansCharge {} = charge.lire()?;
+            let routes: Vec<RouteAuPlan> = catalogue()
+                .iter()
+                .map(|f| RouteAuPlan { nom: f.nom(), acte: f.acte.mot_ecrit(), avance: f.ecran.avance(), ecran: f.ecran.place().map(Place::nom), affichage: f.ecran.mot(), bouton: f.ecran.bouton() })
+                .collect();
+            en_json(LePlan { phrase: socle::phrase!("Routes : {}.", routes.len()), routes })
+        }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
 }
 
 fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
-    let fiches: Vec<Fiche> = catalogue().into_iter().filter(|f| c.avance == Some(true) || !f.ecran.avance()).collect();
+    let fiches: Vec<Fiche> = match &c.noms {
+        Some(noms) => catalogue().into_iter().filter(|f| noms.contains(&f.route)).collect(),
+        None => catalogue().into_iter().filter(|f| c.avance == Some(true) || !f.ecran.avance()).collect(),
+    };
     let phrases: Vec<socle::texte::Phrase> = fiches.iter().map(|f| socle::phrase!("{} : {}", f.nom(), f.geste)).collect();
     Ok(LeCatalogue { phrase: socle::phrase!("Routes : {} (la fiche de chacune : moteur routes NOM).", phrases.len()), phrases, routes: fiches.iter().map(Fiche::ecrite).collect::<R<_>>()? })
 }

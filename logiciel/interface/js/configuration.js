@@ -47,6 +47,8 @@ function comparerCases(x, y, ...options) {
 }
 
 function dessinerConfig() {
+  // La configuration se lit quand on l'ouvre : sa lecture redessine.
+  if (!ETAT.configuration) { relireLaConfiguration(true).catch((e) => dire(e, "erreur")); return; }
   // Une fiche que la route `fiche` n'a pas encore rendue ne se pose plus : c'est ce dessin qui occupe l'écran.
   FICHE_COURANTE = null;
   const liste = document.getElementById("config-liste");

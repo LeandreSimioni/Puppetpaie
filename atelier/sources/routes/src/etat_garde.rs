@@ -102,9 +102,9 @@ const LECTURES: [Route; 4] = [Route::Saisie, Route::ContratsEnCours, Route::Fins
 /// n'est que dans la fenetre, la page la lit par la fenetre (`js/veille.js`).
 /// `rappels` et `pour-demarrer` y sont aussi, faites ensemble : la liste de « Pour démarrer » ne se calcule qu'une fois
 /// (`rappels::rappels_et_pour_demarrer`).
-const LECTURES_OUVERTURE: [(Route, &str); 4] = [
+/// L'échéancier n'y est pas : la boîte de l'ouverture le lit quand elle s'ouvre (`ouvrir_a_l_ouverture` des rappels).
+const LECTURES_OUVERTURE: [(Route, &str); 3] = [
     (Route::Etat, "{}"),
-    (Route::Echeancier, "{}"),
     (Route::ConseilsResume, "{}"),
     (Route::ConseilDuJour, r#"{"decalage": 0}"#),
 ];

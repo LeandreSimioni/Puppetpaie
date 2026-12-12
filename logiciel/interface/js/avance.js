@@ -1413,9 +1413,21 @@ function marquerLesManquantes(bloc, champs, charge) {
 function dessinerAvance(cible) {
   if (!cible) return;
   const place = cible.dataset.auto;
-  const routes = Object.values(CATALOGUE).filter((f) => f.affichage === "auto" && f.ecran === place);
+  const auPlan = Object.values(CATALOGUE).filter((f) => f.affichage === "auto" && f.ecran === place);
   const enveloppe = cible.closest(".avance-auto") || cible;
-  enveloppe.hidden = !routes.length;
+  enveloppe.hidden = !auPlan.length;
+  cible.innerHTML = "";
+  // Ses routes se dessinent quand on l'ouvre, depuis leur fiche, lue alors.
+  const remplir = async () => {
+    try { await lireLesFiches(auPlan.map((f) => f.nom)); } catch (e) { dire(e, "erreur"); return; }
+    if (cible.dataset.auto === place && !cible.innerHTML) remplirLAvance(cible, auPlan.map((f) => CATALOGUE[f.nom]));
+  };
+  if (enveloppe.tagName === "DETAILS" && !enveloppe.open) enveloppe.ontoggle = () => { if (enveloppe.open) remplir(); };
+  else remplir();
+}
+
+/** Les routes automatiques `routes` (leurs fiches), dessinées dans `cible`. */
+function remplirLAvance(cible, routes) {
   cible.innerHTML = routes.map((f, i) => `
     <div class="carte avance-route" data-i="${i}">
       ${casesDesChamps(f.charge, {}, {}, { exemple: f.exemple })}
@@ -1442,6 +1454,27 @@ function dessinerAvance(cible) {
 /** Les places dessinées une fois pour toutes (`data-auto` dans la page) : à l'ouverture, le catalogue lu. */
 function dessinerLesAvances() {
   document.querySelectorAll("[data-auto]").forEach(dessinerAvance);
+}
+
+/** LES FICHES DES ROUTES `noms`, lues de la route `routes` pour celles dont la page n'a que le plan (`plan-des-routes`) :
+ *  la page ne les lit qu'à l'arrivée d'un geste qui les appelle, ou d'une place « Avancé » qu'on ouvre. */
+async function lireLesFiches(noms) {
+  const manquent = [...new Set(noms)].filter((n) => CATALOGUE[n] && !CATALOGUE[n].charge);
+  if (!manquent.length) return;
+  const r = await api("routes", { noms: manquent });
+  r.routes.forEach((f) => { CATALOGUE[f.nom] = f; });
+}
+
+/** Les routes des gestes qu'une réponse porte (un geste : sa `route` et ses `cases` ; son `apercu`). */
+function routesDesGestes(v, noms) {
+  if (Array.isArray(v)) { v.forEach((x) => routesDesGestes(x, noms)); return noms; }
+  if (!v || typeof v !== "object") return noms;
+  if (typeof v.route === "string" && Array.isArray(v.cases)) {
+    noms.push(v.route);
+    if (typeof v.apercu === "string") noms.push(v.apercu);
+  }
+  Object.values(v).forEach((x) => routesDesGestes(x, noms));
+  return noms;
 }
 
 /* ------------------------------------------------ les gestes qu'une route rend */
@@ -1850,6 +1883,8 @@ function montrerEnGrand(src, alt) {
  *  prend (`mois`), celui de l'onglet Engagements ; sans lui, la route prend le sien. Un refus se dit à la place de l'écran.
  *  Pendant que la route répond, `cible` dit qu'elle lit : l'écran d'avant ne reste pas affiché. */
 async function dessinerLEcranRendu(cible, f) {
+  await lireLesFiches([f.nom]);
+  f = CATALOGUE[f.nom];
   const mois = f.charge.some((c) => c.nom === "mois" && c.forme === "mois") && typeof MOIS_AFFICHE === "string" && MOIS_AFFICHE
     ? { mois: MOIS_AFFICHE } : {};
   cible.innerHTML = `<p class="discret">Lecture…</p>`;

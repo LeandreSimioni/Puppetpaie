@@ -386,7 +386,7 @@ fn servir(o: &Options, route: Route, charge: &Charge, f: Option<EnUneMarche>) ->
         return filet::route_sans_compagnie(o, route, charge);
     }
     // Le catalogue lui-meme, ce que `moteur routes --json` imprime : il ne porte sur aucune compagnie non plus.
-    if route == Route::Routes {
+    if route == Route::Routes || route == Route::PlanDesRoutes {
         return catalogue::route(route, charge);
     }
     let f = f.ok_or_else(|| enveloppe::route_inconnue(route.nom()))?;

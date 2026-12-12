@@ -542,7 +542,12 @@
   let CATALOGUE = {};
   let ETAT = null;
   // `appel` rend toujours `{ok, resultat}` ou `{ok: false, refus}` (la cale de la fenêtre).
-  const api = (nom, charge) => appel(nom, charge).then((r) => { if (!r.ok) throw new Error(r.refus.phrase); return r.resultat; });
+  // Les gestes que la réponse porte arrivent avec la fiche de leur route (`lireLesFiches`, js/avance.js).
+  const api = (nom, charge) => appel(nom, charge).then(async (r) => {
+    if (!r.ok) throw new Error(r.refus.phrase);
+    if (nom !== "routes") await lireLesFiches(routesDesGestes(r.resultat, []));
+    return r.resultat;
+  });
 </script>
 <script src="/js/montrer.js?v={{EMPREINTE}}"></script>
 <script src="/js/boites.js?v={{EMPREINTE}}"></script>
@@ -552,7 +557,7 @@
 <script>
   document.getElementById("voile").addEventListener("mousedown", (e) => e.stopPropagation());
   document.getElementById("voile-mdp").addEventListener("mousedown", (e) => e.stopPropagation());
-  const CATALOGUE_LU = appel("routes", { avance: true }).then((r) => {
+  const CATALOGUE_LU = appel("plan-des-routes", {}).then((r) => {
     if (!r || !r.ok) return;
     CATALOGUE = Object.fromEntries(r.resultat.routes.map((f) => [f.nom, f]));
   });
