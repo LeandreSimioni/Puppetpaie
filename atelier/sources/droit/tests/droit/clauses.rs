@@ -133,7 +133,7 @@ pub(crate) fn profil_de(p: &Prof) -> Profil {
         Err(e) => panic!("la grille {:?} de l'oracle n'en est pas une : donnee invalide ({})", g, e.phrase),
     });
     let categorie = categorie_dite(p.categorie.as_deref());
-    Profil { categorie, grille, source: String::new(), au_bulletin: categorie, annexe_a_dire: None }
+    Profil { categorie, grille, source: String::new(), annexe_a_dire: None }
 }
 
 // ------------------------------------------------------------- les calculs

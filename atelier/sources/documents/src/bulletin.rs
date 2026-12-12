@@ -294,9 +294,10 @@ pub(crate) fn classification(
         ..Default::default()
     };
     let profil = droit::clauses::profil(idcc, annexe, sal, &dit)?;
-    // La categorie dite par la convention, celle que le bulletin imprime (`Profil::au_bulletin`) ; celle que la convention
-    // ne nomme pas s'imprime telle que le moteur la nomme.
-    let categorie = match profil.au_bulletin {
+    // La categorie que la DSN declare (S21.G00.40.002, par la meme lecture, `droit::clauses::profil`), telle que la convention
+    // la nomme, ou telle que le moteur la nomme quand elle ne la nomme pas : sa position dans la classification
+    // conventionnelle (C. trav. R. 3243-1, 4°, atelier/reference/sources/code-du-travail/articles-20261202.md).
+    let categorie = match profil.categorie {
         Some(c) => Some(match droit::clauses::categorie_imprimee(idcc, &c)? {
             Some(dite) => dite,
             None => c.as_str().replace('_', " "),
