@@ -62,6 +62,8 @@ pub(crate) enum ListeLongue {
     /// Les métiers que la compagnie retient, sous leur famille (`ouverture::choix_des_metiers`) ; au féminin pour une
     /// salariée (Léandre, 29/11/2026 : « C'est un homme Loïe ? »).
     Metiers { feminin: bool },
+    /// Les metiers qu'un metier cree copie : tout le catalogue et les metiers crees (`metiers::metiers_a_copier`).
+    MetiersACopier,
     /// LES RUBRIQUES D'UNE LIGNE DE PAIE au catalogue de la compagnie à `jour` (AGENTS, « Toutes les rubriques restent
     /// accessibles sur toutes les cartes ») : celles que la carte cite pour son salarié, en tête (`citees`,
     /// `engagement::proposees::proposees`), puis, après la barre, toutes les autres
@@ -183,6 +185,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 fn choix_de(ctx: &Contexte, liste: &ListeLongue) -> R<Vec<Choix>> {
     match liste {
         ListeLongue::Metiers { feminin } => crate::ouverture::choix_des_metiers(ctx, *feminin),
+        ListeLongue::MetiersACopier => crate::metiers::metiers_a_copier(ctx),
         ListeLongue::Rubriques { jour, citees } => {
             let catalogues = ctx.lu.catalogues()?;
             let dans_les_paies = engagement::proposees::RubriquesDesPaies::lire(&ctx.racine)?;

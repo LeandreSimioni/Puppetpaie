@@ -44,12 +44,19 @@ const estUneListeLongue = (choix) => !!(choix && !Array.isArray(choix) && choix.
 function optionsDUneListeLongue(v, choix) {
   const c = choix.choisi;
   const vide = v == null && c ? c.libelle : "";
-  const choisi = v != null && v !== "" ? `<option value="${echapper(String(v))}" selected>${echapper(c && c.code === String(v) ? c.libelle : String(v))}</option>` : "";
+  // Le libellé de ce qui est choisi : celui que la case dit, sinon celui de la liste déjà lue (`LISTES_LUES`).
+  const lu = v != null && v !== "" ? (LISTES_LUES.get(JSON.stringify(choix.liste)) || []).find((x) => x.code === String(v)) : null;
+  const libelle = c && c.code === String(v) ? c.libelle : (lu ? lu.libelle : String(v));
+  const choisi = v != null && v !== "" ? `<option value="${echapper(String(v))}" selected>${echapper(libelle)}</option>` : "";
   return `<option value="">${echapper(vide)}</option>${choisi}`;
 }
 
 /** Ce qu'une liste porte en plus de ses options : le nom de sa liste longue, que `lireLaListeLongue` lit. */
 const attributsDuChoix = (choix) => (estUneListeLongue(choix) ? ` data-liste="${echapper(JSON.stringify(choix.liste))}"` : "");
+
+/** Les choix des listes longues, tels que leur dernière lecture les a rendus, sous le nom de leur liste : un geste dont
+ *  une case en prend une sait, une fois qu'on l'a ouverte, ce que chacun de ses choix ouvre (`choixDuGeste`). */
+const LISTES_LUES = new Map();
 
 /** LIT LES CHOIX D'UNE LISTE LONGUE quand on l'ouvre, une fois : la route `liste` les rend ; le `<select>` les prend,
  *  sa case vide et ce qui y est choisi gardés, et sa liste ouverte les suit. */
@@ -60,7 +67,10 @@ function lireLaListeLongue(select) {
 }
 async function poserLaListeLongue(select) {
   let r;
-  try { r = await api("liste", { liste: JSON.parse(select.dataset.liste) }); } catch (e) { select._lecture = null; dire(e, "erreur"); return; }
+  const nom = select.dataset.liste;
+  try { r = await api("liste", { liste: JSON.parse(nom) }); }
+  catch (e) { select._lecture = null; dire(e, "erreur"); return; }
+  LISTES_LUES.set(nom, r.choix);
   if (!select.isConnected) return;
   const v = select.value;
   const vide = select.options[0] ? select.options[0].text : "";
@@ -1304,7 +1314,9 @@ function lireLesLignes(bloc) {
  *  d'avant et celle à venir, en mots), `c.fermee` (fermée pour l'instant, et pourquoi). Sous la case : ce que la valeur choisie dit d'elle-même (`dit` d'un choix : un
  *  motif de rupture), puis ses temps ; sa faute se pose à part (`fautesDesCases`), à chaque réponse. */
 function caseDeRoute(c) {
-  const choisi = Array.isArray(c.choix) ? c.choix.find((o) => o.code !== "" && o.code === String(c.valeur)) : null;
+  // Ce qui est choisi, dans ses choix, ceux d'une liste longue une fois lue (`LISTES_LUES`).
+  const offerts = estUneListeLongue(c.choix) ? LISTES_LUES.get(JSON.stringify(c.choix.liste)) : c.choix;
+  const choisi = Array.isArray(offerts) ? offerts.find((o) => o.code !== "" && o.code === String(c.valeur)) : null;
   const temps = c.temps ? [c.temps.avant, c.temps.a_venir].filter(Boolean).map((l) => `<small class="case-dit">${
     echapper(l.valeur)} · ${echapper(l.dit)}${l.note ? ` · ${echapper(l.note)}` : ""}</small>`).join("") : "";
   // Des choix que la route dit en boutons à cocher (`boutons`) se cochent.
@@ -1516,11 +1528,16 @@ function champsDuGeste(g) {
   return CATALOGUE[g.route].charge.filter((c) => g.cases.includes(c.nom));
 }
 
-/** Les choix des cases du geste qui se choisissent (`choix`, sous la clé de chaque case), en paires `[clé, choix]`. */
-const choixDuGeste = (g) => Object.entries(g.choix || {}).filter(([, l]) => Array.isArray(l));
+/** Les choix des cases du geste qui se choisissent (`choix`, sous la clé de chaque case), en paires `[clé, choix]` ;
+ *  ceux d'une liste longue, une fois lue (`LISTES_LUES`). */
+const choixDuGeste = (g) => Object.entries(g.choix || {})
+  .map(([cle, l]) => [cle, estUneListeLongue(l) ? LISTES_LUES.get(JSON.stringify(l.liste)) : l])
+  .filter(([, l]) => Array.isArray(l));
 
-/** Les clés des cases du geste dont un choix ouvre d'autres cases (`ouvre` d'un choix). */
-const clesQuiOuvrent = (g) => choixDuGeste(g).filter(([, l]) => l.some((c) => c.ouvre)).map(([cle]) => cle);
+/** Les clés des cases du geste dont un choix ouvre d'autres cases (`ouvre` d'un choix) ; une liste longue peut en
+ *  ouvrir, ce que ses choix disent quand on la lit. */
+const clesQuiOuvrent = (g) => Object.entries(g.choix || {}).filter(([, l]) => estUneListeLongue(l)).map(([cle]) => cle)
+  .concat(choixDuGeste(g).filter(([cle, l]) => !estUneListeLongue(g.choix[cle]) && l.some((c) => c.ouvre)).map(([cle]) => cle));
 
 /** LES CHAMPS DU GESTE QUI SONT OUVERTS quand ses cases disent `valeurs`, avec la règle des parties (`partiesDe`) : une
  *  case qu'aucun choix n'ouvre est toujours là ; une case que des choix ouvrent (`ouvre`) n'est là que quand chaque case

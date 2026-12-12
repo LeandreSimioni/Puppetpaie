@@ -738,8 +738,8 @@ async function peindreCoutAnnee() {
  * en rajouter » — et les cocher ou les décocher. Ce qui est coché se
  * propose dans la fiche d'un salarié et dans un engagement ; rien d'autre
  * ne change, aucun calcul. Par famille, repliée, avec son compte ; la
- * recherche ouvre ce qu'elle trouve. Les métiers des autres conventions ne
- * se montrent que si on le demande. Un métier qui manque se crée en en
+ * recherche ouvre ce qu'elle trouve. Les métiers des autres conventions, la
+ * route ne les rend que si on le demande (`autres_conventions`). Un métier qui manque se crée en en
  * copiant un, et un métier créé se modifie : ce sont les gestes que la
  * route rend (`gestes`, et `modifier` de chaque métier créé), que le
  * dessinateur commun dessine (`js/avance.js`). */
@@ -748,13 +748,12 @@ let METIERS_FILTRE = "";
 
 async function dessinerMetiers(cible) {
   let r;
-  try { r = await api("metiers-catalogue"); }
+  try { r = await api("metiers-catalogue", { autres_conventions: METIERS_TOUS }); }
   catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   const sansAccent = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const peindre = () => {
     const filtre = sansAccent(METIERS_FILTRE.trim());
-    const vus = r.metiers.filter((m) => (METIERS_TOUS || m.de_la_convention || m.retenu)
-      && (!filtre || sansAccent(m.libelle).includes(filtre) || sansAccent(m.code).includes(filtre)));
+    const vus = r.metiers.filter((m) => !filtre || sansAccent(m.libelle).includes(filtre) || sansAccent(m.code).includes(filtre));
     const familles = [...new Set(vus.map((m) => m.famille))];
     const retenus = r.metiers.filter((m) => m.retenu).length;
     document.getElementById("metiers-compte").innerHTML =
@@ -812,7 +811,7 @@ async function dessinerMetiers(cible) {
   };
   brancherLesGestes(document.getElementById("metiers-gestes"), r.gestes, {}, apresUnGeste);
   document.getElementById("metiers-filtre").oninput = (e) => { METIERS_FILTRE = e.target.value; peindre(); };
-  document.getElementById("metiers-tous").onchange = (e) => { METIERS_TOUS = e.target.checked; peindre(); };
+  document.getElementById("metiers-tous").onchange = (e) => { METIERS_TOUS = e.target.checked; dessinerMetiers(cible); };
   peindre();
 }
 
