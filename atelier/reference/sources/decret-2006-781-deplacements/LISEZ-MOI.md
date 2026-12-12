@@ -26,7 +26,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `articles-20261110.md` : `767ffb66338a31aab344227e7170c3cf3b8b0bade61b515b5c8d3f8c38fba002`
 - `articles-20261202.md` : `bfabb8a6b2f5055ffb06483845b0673728137ed17d59d3607785b72e5ec6f32c`
 - `articles-20261203.md` : `51e2fe7dbaa98adbcd12dfd641903227d3310f94d15b410da8faae788449d9d7`
-- `releve.json` : `9e62c29898b91a689ff82be3637436260cd9c40c6971d446e5e3c67cedd41c4a`
+- `releve.json` : `d187fbc293a86bde1f7004ad57c03c756a483b3dc62b5c32d7f585c94447a4f4`
 - `xml/3.xml` : `26959238f65a5661abe2433d62ca260163cff344edd104c9e4bc8e10706ac90c`
 - `xml/7.xml` : `9554c5e98618018c59e3b6e3437a38676b5869499bef512f05c70dc2c11ecc8e`
 - `xml-versions/3-20240708.xml` : `26959238f65a5661abe2433d62ca260163cff344edd104c9e4bc8e10706ac90c`
