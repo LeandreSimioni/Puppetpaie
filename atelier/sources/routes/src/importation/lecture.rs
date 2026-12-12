@@ -324,3 +324,22 @@ fn avec_son_texte(p: &PageLueSurImage, texte: &import::releve::PageRelevee) -> O
     places.extend(reconnus);
     Some(PageLueSurImage { largeur: p.largeur, hauteur: p.hauteur, mots: places })
 }
+
+/// LA MARQUE D'UNE PIECE dans une liste de pieces (celle de `droits-des-pieces`, celle de l'import) : lue (✓), quelque
+/// chose a faire (!), ou non prise en compte (–).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum MarqueDUnePiece {
+    Lue,
+    AFaire,
+    NonPrise,
+}
+
+/// Une liste de pieces, repliee : sa marque (lue quand toutes le sont, non prise quand une ne compte pas), ce qu'elle
+/// compte, et le bouton qui l'ouvre.
+#[derive(Debug, serde::Serialize)]
+pub(crate) struct ListeRepliee {
+    pub(crate) marque: MarqueDUnePiece,
+    pub(crate) resume: String,
+    pub(crate) voir: &'static str,
+}

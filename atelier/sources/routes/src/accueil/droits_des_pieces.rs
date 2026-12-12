@@ -144,7 +144,7 @@ use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Refus, Route, OPERATI
 use crate::declaration::{charge, cle, dit as legende};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use crate::importation::bulletins::{contrat_d_une_image, contrat_de_l_aem, contrat_du_bulletin, contrat_du_certificat, nir_lu, nom_copie};
-use crate::importation::lecture::{CeQueDitLaPage, ImageLue, LectureDUnFichier, LectureDuDossier, PageSurSonImage, PdfLu, PdfOuvert, SansSonTexte};
+use crate::importation::lecture::{CeQueDitLaPage, ImageLue, LectureDUnFichier, LectureDuDossier, ListeRepliee, MarqueDUnePiece, PageSurSonImage, PdfLu, PdfOuvert, SansSonTexte};
 
 /// Le dossier des pieces d'un intermittent, a la racine de l'installation.
 pub const MES_PIECES: NomDeFichier = NomDeFichier::du_moteur("mes-pieces");
@@ -4237,23 +4237,6 @@ struct PiecesDites {
     replie: Option<ListeRepliee>,
 }
 
-/// La liste des pieces, repliee : sa marque (lue quand toutes le sont, non prise quand une ne compte pas), ce qu'elle
-/// compte, et le bouton qui l'ouvre.
-#[derive(Debug, Serialize)]
-struct ListeRepliee {
-    marque: MarqueDUnePiece,
-    resume: String,
-    voir: &'static str,
-}
-
-/// LA MARQUE D'UNE PIECE : lue (✓), quelque chose a faire (!), ou non prise en compte (–).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-enum MarqueDUnePiece {
-    Lue,
-    AFaire,
-    NonPrise,
-}
 
 /// UNE PIECE DEPOSEE, en une ligne : le fichier pose (son nom dans `mes-pieces/`), sa marque, sa phrase courte, « Remplir
 /// à la main » pour chaque paie a qui manque un compteur, et, pour une image (un PDF scanne, une photo), son nombre de

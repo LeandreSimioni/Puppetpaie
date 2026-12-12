@@ -24,6 +24,7 @@ use import::derniere_piece::DernierePiece;
 use import::dsn_aem::{self, SalarieDeclare};
 use import::proposee::{self, FicheProposee};
 use import::reponse::{n_mots, DitPar, Ecart, EtatFiche, FicheImportee, FicheVisee, Importation, Origine, Source};
+use crate::importation::lecture::{ListeRepliee, MarqueDUnePiece};
 use crate::catalogue::{Acte, Fiche, Refus, FORME, OPERATION};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
@@ -1157,6 +1158,9 @@ struct CompteRenduDeLImport {
     salaries: Vec<FicheDuCompteRendu>,
     spectacles: Vec<FicheDuCompteRendu>,
     gestes: Vec<GesteDeLImport>,
+    /// Les pieces du dossier, une ligne chacune (`PiecesDeLImport`) ; aucune : le dossier est vide.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pieces: Option<PiecesDeLImport>,
     /// Les titres de ses parties et de ses colonnes (`MOTS_DU_COMPTE_RENDU`).
     mots: MotsDuCompteRenduDeLImport,
     /// Ce qui le clot (`ClotureDuCompteRendu`).
@@ -1182,11 +1186,10 @@ impl CompteRenduDeLImport {
     /// lui demande.
     fn de(mut lu: Importation, a_dire: &BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>) -> R<CompteRenduDeLImport> {
         let a_reprendre = !(lu.ecrit || lu.rien_a_faire);
-        let mut gestes = match a_reprendre {
+        let gestes = match a_reprendre {
             true => vec![geste_importer(REPRENDRE, a_dire).principal()],
             false => Vec::new(),
         };
-        gestes.extend(geste_lire_les_scans(&lu.tri.fichiers));
         let cloture = match (lu.ecrit, lu.rien_a_faire) {
             (true, _) => ClotureDuCompteRendu {
                 titre: Some("Repris"),
@@ -1202,11 +1205,106 @@ impl CompteRenduDeLImport {
                 questions: lu.identites.iter().map(|q| q.question.clone()).collect(),
             },
         };
+        let pieces = PiecesDeLImport::de(&lu);
         let entreprise = lu.entreprise.take().map(FicheDuCompteRendu::de);
         let salaries = std::mem::take(&mut lu.salaries).into_iter().map(FicheDuCompteRendu::de).collect();
         let spectacles = std::mem::take(&mut lu.spectacles).into_iter().map(FicheDuCompteRendu::de).collect();
-        Ok(CompteRenduDeLImport { lu, entreprise, salaries, spectacles, gestes, mots: MOTS_DU_COMPTE_RENDU, cloture })
+        Ok(CompteRenduDeLImport { lu, entreprise, salaries, spectacles, gestes, pieces, mots: MOTS_DU_COMPTE_RENDU, cloture })
     }
+}
+
+/// LES PIECES DU DOSSIER D'IMPORT, une ligne par fichier (la maquette de Leandre du 12/12/2026, sur la liste des pieces
+/// de `droits-des-pieces`) : chacune un rang d'ecran rendu (`ecran::RangDeLEcran`, la liste de tout le logiciel) : le
+/// fichier, ce qu'il a donne, la pastille de son sort ; la liste repliee dit ce qu'elle compte. Une archive ouverte n'a
+/// pas de ligne : ses fichiers ont la leur. Le tableau fichier par fichier (`tri`) se lit sous `detail`.
+#[derive(Debug, Serialize)]
+struct PiecesDeLImport {
+    titre: &'static str,
+    replie: ListeRepliee,
+    /// « Lire les pièces scannées », quand le dossier en a (`geste_lire_les_scans`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    gestes: Vec<GesteDeLImport>,
+    rangs: Vec<crate::ecran::RangDeLEcran<crate::SansCharge, crate::SansCharge, crate::SansCharge>>,
+    detail: &'static str,
+}
+
+impl PiecesDeLImport {
+    fn de(lu: &Importation) -> Option<PiecesDeLImport> {
+        let fichiers: Vec<&import::reponse::FichierVu> = lu.tri.fichiers.iter().filter(|f| f.sort != import::reponse::Sort::Archive).collect();
+        if fichiers.is_empty() {
+            return None;
+        }
+        let marque = |f: &import::reponse::FichierVu| match f.sort.en_mots().0 {
+            socle::ecran::EtatDEcran::Fait => MarqueDUnePiece::Lue,
+            socle::ecran::EtatDEcran::AFaire => MarqueDUnePiece::AFaire,
+            _ if f.sort == import::reponse::Sort::SansTexte => MarqueDUnePiece::AFaire,
+            _ => MarqueDUnePiece::NonPrise,
+        };
+        let compte = |m: MarqueDUnePiece| fichiers.iter().filter(|f| marque(f) == m).count();
+        let (reprises, a_faire, non_prises) = (compte(MarqueDUnePiece::Lue), compte(MarqueDUnePiece::AFaire), compte(MarqueDUnePiece::NonPrise));
+        let scannees = fichiers.iter().filter(|f| f.sort == import::reponse::Sort::SansTexte).count();
+        let mut resume = vec![socle::ecran::compte(reprises, "pièce reprise", "pièces reprises")];
+        if scannees > 0 {
+            resume.push(format!("{} à lire", socle::ecran::compte(scannees, "scannée", "scannées")));
+        }
+        if a_faire > scannees {
+            resume.push(format!("{} à voir", socle::texte::compte(a_faire - scannees)));
+        }
+        if non_prises > 0 {
+            resume.push(format!("{} non {}", socle::texte::compte(non_prises), if non_prises > 1 { "reprises" } else { "reprise" }));
+        }
+        let replie = ListeRepliee {
+            marque: match (a_faire, non_prises) {
+                (0, 0) => MarqueDUnePiece::Lue,
+                (0, _) => MarqueDUnePiece::NonPrise,
+                _ => MarqueDUnePiece::AFaire,
+            },
+            resume: resume.join(", "),
+            voir: "voir la liste",
+        };
+        let rangs = fichiers
+            .iter()
+            .map(|f| {
+                let (etat, mot) = f.sort.en_mots();
+                crate::ecran::RangDeLEcran {
+                    titre: f.chemin.to_string(),
+                    dit: vec![ce_que_dit_le_fichier(f, &lu.salaries)],
+                    pastille: socle::ecran::Pastille::de(etat, mot),
+                    etat: None,
+                    montre: None,
+                    dossiers: Vec::new(),
+                    gestes: Vec::new(),
+                }
+            })
+            .collect();
+        let gestes = geste_lire_les_scans(&lu.tri.fichiers).into_iter().collect();
+        Some(PiecesDeLImport { titre: "Vos pièces", replie, gestes, rangs, detail: "Le détail fichier par fichier" })
+    }
+}
+
+/// CE QU'UN FICHIER DU DOSSIER D'IMPORT A DONNE, en une ligne : repris, ce qu'il est (DSN, bulletin, AEM, certificat), le
+/// salarie que sa premiere page paie quand sa fiche est nommee, son mois, et ce que l'import en dit ; sinon, ce que
+/// l'import en dit seul.
+fn ce_que_dit_le_fichier(f: &import::reponse::FichierVu, salaries: &[FicheImportee]) -> String {
+    use import::reponse::Sort;
+    if !matches!(f.sort, Sort::Repris | Sort::DejaRepris) {
+        return crate::redire::capitale(&f.raison);
+    }
+    let premiere = f.pages.first().map(|p| &p.infos);
+    let nature = match (f.sorte, premiere) {
+        ("dsn", _) => Some("DSN"),
+        (_, Some(i)) if i.certificat.is_some() => Some("Certificat Congés Spectacles"),
+        (_, Some(i)) if i.aem.is_some() => Some("AEM"),
+        (_, Some(i)) if i.paie.is_some() || i.numero.is_some() => Some("Bulletin"),
+        _ => None,
+    };
+    let nom = premiere.and_then(|i| i.salarie.as_ref()).and_then(|s| s.as_ref()).and_then(|id| {
+        salaries.iter().find(|x| matches!(&x.fiche, FicheVisee::Nommee(FicheNommee::Salarie(s)) if s == id)).map(|x| x.libelle.clone())
+    });
+    let mois = f.mois.or_else(|| premiere.and_then(|i| i.mois)).map(|m| m.libelle(socle::mois::Graphie::Accentuee));
+    let raison = (!f.raison.is_empty()).then(|| f.raison.clone());
+    let morceaux: Vec<String> = nature.map(str::to_string).into_iter().chain(nom).chain(mois).chain(raison).collect();
+    crate::redire::capitale(&morceaux.join(" · "))
 }
 
 /// UNE FICHE DU COMPTE RENDU DE L'IMPORT : ce que l'import en dit (`FicheImportee`, ce qui s'en montre dit :
