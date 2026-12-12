@@ -97,14 +97,17 @@ fn chaque_script_de_la_page_est_servi_tel_quel() {
         assert_eq!(r.corps, std::fs::read(b.logiciel.join("interface").join(chemin)).unwrap(), "{} servi tel quel", s);
     }
     // Aucun fichier de js/ n'est oublie par les pages (un fichier non charge, ce sont des fonctions qui manquent) : la page
-    // d'une compagnie, ou celle de la convention (`convention.html`).
+    // d'une compagnie, celle de la convention (`convention.html`), ou le pont que la fenetre pose dans chaque page qu'elle
+    // sert (l'ecran partage avec l'agent).
     let convention = scripts(&std::fs::read_to_string(b.logiciel.join("interface").join("convention.html")).unwrap());
+    let jeton = b.fenetre.adresse("127.0.0.1", 1).split("jeton=").nth(1).unwrap().to_string();
+    let pont = scripts(&racine_servie(&b.fenetre, &jeton));
     for e in std::fs::read_dir(b.logiciel.join("interface").join("js")).unwrap().flatten() {
         let nom = e.file_name().to_string_lossy().into_owned();
         if nom.ends_with(".js") {
             assert!(
-                liste.iter().chain(&convention).any(|s| s.starts_with(&format!("/js/{}?", nom)) || *s == format!("/js/{}", nom)),
-                "js/{} n'est charge ni par index.html ni par convention.html",
+                liste.iter().chain(&convention).chain(&pont).any(|s| s.starts_with(&format!("/js/{}?", nom)) || *s == format!("/js/{}", nom)),
+                "js/{} n'est charge ni par index.html, ni par convention.html, ni par le pont de la fenetre",
                 nom
             );
         }

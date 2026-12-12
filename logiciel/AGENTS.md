@@ -12,8 +12,8 @@ ne calcule rien de tête et n'invente aucune valeur.
 fenêtre de PuppetPaie, la même que celle de la personne, par trois outils : `regarder` (l'écran en texte, chaque chose
 à cliquer ou à remplir avec son repère `[n]`), `cliquer` (un repère) et `remplir` (un repère et sa valeur). Ce que
 l'agent fait, la personne le voit ; ce qu'elle fait, l'agent le voit au regard suivant. La fenêtre s'ouvre s'il le
-faut. Le plugin `atelier/plugin/` (catalogue : `https://puppetpaie.fr/claude/marketplace.json`) le pose, avec son seul
-réglage, le programme ; à la main : `{"mcpServers": {"puppetpaie": {"command": "<le programme>", "args": ["mcp"]}}}`.
+faut. Le bouton « Installer pour Claude » (Configuration › Mots de passe) le pose dans les réglages de l'appli Claude
+du poste ; à la main : `{"mcpServers": {"puppetpaie": {"command": "<le programme>", "args": ["mcp"]}}}`.
 
 **Demander.**
 - `moteur routes` : le catalogue des routes (les plus courantes ; `--avance` : toutes ; `--json` : toutes, chacune dit si

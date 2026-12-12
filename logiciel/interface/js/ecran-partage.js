@@ -51,6 +51,16 @@
   /** Ce qui se remplit : une case de texte, une liste, une case à cocher. */
   const remplissable = (el) => el.matches("input:not([type=hidden]), select, textarea");
 
+  /** Ce que dit l'étiquette qui entoure une case, sans les boutons qu'elle porte aussi (ils ont leur repère). */
+  function texteDeLEtiquette(l) {
+    const c = l.cloneNode(true);
+    c.querySelectorAll("button, a[href], [role=button], input, select, textarea").forEach((x) => x.remove());
+    return net(c.textContent);
+  }
+
+  /** Une étiquette qui entoure sa case : son texte est le nom de la case, déjà dit avec elle. */
+  const etiquetteDUneCase = (l) => l && !!l.querySelector("input:not([type=hidden]), select, textarea");
+
   /** Le nom d'une case : ce que la page en dit à côté d'elle. */
   function nomDeLaCase(el) {
     if (el.getAttribute("aria-label")) return el.getAttribute("aria-label");
@@ -59,7 +69,7 @@
       if (l) return net(l.textContent);
     }
     const l = el.closest("label");
-    if (l) return net(l.textContent);
+    if (l) return texteDeLEtiquette(l);
     const c = el.closest(".case");
     const titre = c && c.querySelector(":scope > label, :scope > .libelle, :scope > .titre");
     if (titre) return net(titre.textContent);
@@ -84,16 +94,20 @@
     let ligne = "";
     const finir = () => { if (net(ligne)) lignes.push(net(ligne)); ligne = ""; };
     const marcher = (n) => {
-      if (n.nodeType === Node.TEXT_NODE) { ligne += n.textContent; return; }
+      if (n.nodeType === Node.TEXT_NODE) {
+        if (!etiquetteDUneCase(n.parentElement && n.parentElement.closest("label"))) ligne += n.textContent;
+        return;
+      }
       if (n.nodeType !== Node.ELEMENT_NODE) return;
       if (["SCRIPT", "STYLE", "TEMPLATE", "NOSCRIPT"].includes(n.tagName) || !visible(n)) return;
       if (n.tagName === "OPTION") return;
       if (remplissable(n)) {
         reperes.push(n);
-        ligne += ` [${reperes.length}] case « ${nomDeLaCase(n)} » : ${valeurDeLaCase(n)}${n.disabled ? " (fermée)" : ""} `;
+        const nom = nomDeLaCase(n);
+        ligne += ` [${reperes.length}] case${nom ? ` « ${nom} »` : ""} : ${valeurDeLaCase(n)}${n.disabled ? " (fermée)" : ""} `;
         return;
       }
-      if (n !== document.body && cliquable(n) && !n.closest("label")) {
+      if (n !== document.body && cliquable(n)) {
         reperes.push(n);
         const quoi = n.tagName === "SUMMARY" ? "ouvre" : (n.tagName === "A" ? "lien" : "bouton");
         const libelle = net(n.textContent) || n.getAttribute("aria-label") || n.getAttribute("title") || "";
@@ -114,15 +128,24 @@
       for (const e of n.childNodes) marcher(e);
       if (bloc) finir();
     };
-    const voile = document.getElementById("voile");
-    const boite = voile && !voile.classList.contains("cachee") && document.getElementById("boite");
-    if (boite) {
+    // La boîte du dessus, comme la personne la voit : celle du mot de passe passe sur celle d'un geste.
+    const voiles = [...document.querySelectorAll(".voile")].filter((v) => !v.classList.contains("cachee") && visible(v));
+    const dessus = voiles.sort((x, y) => (+getComputedStyle(y).zIndex || 0) - (+getComputedStyle(x).zIndex || 0))[0];
+    const message = document.getElementById("message");
+    const messageVu = message && !message.classList.contains("cachee") && visible(message) && net(message.textContent);
+    if (dessus) {
       lignes.push("— Une boîte est ouverte par-dessus l'écran —");
-      marcher(boite);
+      marcher(dessus.querySelector(".boite") || dessus);
     } else {
       marcher(document.body);
     }
     finir();
+    // Le message posé en bas de l'écran passe au-dessus de tout : il se lit aussi quand une boîte est ouverte.
+    if (dessus && messageVu) {
+      lignes.push("— Le message en bas de l'écran —");
+      marcher(message);
+      finir();
+    }
     return lignes.join("\n");
   }
 

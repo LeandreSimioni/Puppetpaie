@@ -1796,7 +1796,7 @@ function poserLEcranRendu(cible, r, relire) {
           ${(g.dossiers || []).map((d, j) => `<span class="discret">${echapper(d.dit)} ${d.adresse
             ? `<a class="lien" href="${echapper(d.adresse)}" target="_blank" rel="noopener">${echapper(d.ouvrir)}</a>`
             : `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`}</span>`).join("")}
-          ${g.dit.map((l) => `<span class="discret">${echapper(l)}</span>`).join("")}
+          ${g.dit.map((l) => `<div class="discret">${echapper(l)}</div>`).join("")}
           <div>${pastilleDeLEtat(g.pastille)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
           ${casesDesGestes(g.gestes)}
         </div>

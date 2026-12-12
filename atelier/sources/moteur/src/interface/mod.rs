@@ -1350,6 +1350,8 @@ impl Fenetre {
                 if let Some(g) = r.entete("x-gestes").filter(|g| !g.is_empty()) {
                     compagnie::diagnostic::noter_gestes(&racine, &http::decoder_pourcent(g));
                 }
+                // La page tape le mot de passe dans la case de sa boite : une route qui le demande encore l'a trouvee vide.
+                let _canaux = compagnie::demande::installer(std::rc::Rc::new(compagnie::demande::CaseDeLaFenetre));
                 // SUPPRIMER LA COMPAGNIE OUVERTE (`compagnie-supprimer` confirmee) : la route decide tout
                 // (`suppression::route`) ; la fenetre lache d'abord ce qu'elle tient de la compagnie (sa veille, son
                 // journal), et ne note rien apres dans un dossier qui n'est plus. Un passage de la veille en
@@ -1910,7 +1912,7 @@ const PHRASES_DE_L_ACCUEIL: &[(&str, &str)] = &[
     ("garder_titre", "Vous venez de débloquer le logiciel. Voulez-vous garder les compagnies créées ?"),
     ("garder_note", "Une compagnie gardée devient une compagnie réelle : son mot de passe du logiciel se choisit à sa première ouverture. Une compagnie décochée est supprimée, avec tout son dossier."),
     ("mdp_logiciel", "Mot de passe du logiciel"),
-    ("mdp_redemande", "Celui du logiciel, pas celui d'un organisme. Il sera redemandé à chaque dépôt."),
+    ("mdp_redemande", "Celui du logiciel, pas celui d'un organisme."),
     ("mdp_titre_admin", "Mot de passe de l'administrateur"),
     ("neuve", "Elle commence ses paies ici : vous la configurez, puis vous engagez vos salariés."),
     ("precedent", "Vous faisiez vos paies ailleurs : vous mettez dans un dossier ce que votre ancien logiciel vous a laissé (bulletins, déclarations), et PuppetPaie se paramètre avec."),

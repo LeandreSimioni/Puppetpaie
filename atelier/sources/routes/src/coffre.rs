@@ -158,11 +158,23 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::MotDePasseAuxActes,
-        geste: "Demander le mot de passe du logiciel à chaque dépôt réel, envoi ou signature, ou ne plus le demander.",
+        geste: "Demander le mot de passe à chaque acte réel, ou ne plus le demander.",
         charge: &ChargeAuxActes::CHARGE,
         exemple: r#"{"demander":true}"#,
         rend: ETAT,
         refus: &[PREUVE, OPERATION],
+        pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
+        acte: Acte::Ecrit,
+        phrase: 0,
+        ecran: GESTE,
+    },
+    Fiche {
+        route: Route::ClaudeInstaller,
+        geste: "Installer PuppetPaie pour l'appli Claude de ce poste.",
+        charge: &SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "la phrase, et reglages : le fichier des réglages de l'appli Claude où PuppetPaie est posé",
+        refus: &[OPERATION],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Ecrit,
         phrase: 0,
@@ -366,6 +378,13 @@ struct EtatGoogle {
     pastille: Pastille,
 }
 
+/// Ce que rend `claude-installer` : sa phrase, et le fichier des reglages de l'appli Claude ou PuppetPaie est pose.
+#[derive(Debug, Serialize)]
+struct InstallePourClaude {
+    phrase: Phrase,
+    reglages: String,
+}
+
 /// Ce que rend `coffre-verifier` : ce que `compagnie::coffre_verifier` en dit, et sa phrase.
 #[derive(Debug, Serialize)]
 struct Verifie {
@@ -417,7 +436,7 @@ macro_rules! dites {
         })*
     };
 }
-dites!(EtatDuCoffre, EtatGoogle, Verifie, GoogleLie, EtatAdministrateurDit, Rattachement, CoffreDit);
+dites!(EtatDuCoffre, EtatGoogle, Verifie, InstallePourClaude, GoogleLie, EtatAdministrateurDit, Rattachement, CoffreDit);
 
 impl Dite for GoogleOublie {
     fn phrase(&self) -> &Phrase {
@@ -473,6 +492,11 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::MotDePasseAuxActes => {
             let c: ChargeAuxActes = charge.lire()?;
             en_json(mot_de_passe_aux_actes(ctx, c.demander, mdp)?)
+        }
+        Route::ClaudeInstaller => {
+            let SansCharge {} = charge.lire()?;
+            let reglages = compagnie::claude::installer()?.display().to_string();
+            en_json(InstallePourClaude { phrase: socle::phrase!("PuppetPaie est installé pour Claude : quittez l'appli Claude, puis rouvrez-la."), reglages })
         }
         Route::GoogleOublier => {
             let SeulLeMotDePasse {} = charge.lire()?;
@@ -855,15 +879,20 @@ fn mot_de_passe_retirer(ctx: &Contexte, mdp: Option<&socle::secret::Secret>) -> 
 /// (`exiger_mot_de_passe`). Le redemander se fait sans. Ce qui est deja dit ne change rien.
 fn mot_de_passe_aux_actes(ctx: &Contexte, demander: bool, mdp: Option<&socle::secret::Secret>) -> R<EtatDuCoffre> {
     let c = coffre(ctx);
-    if c.actes_sans_mot_de_passe()? == !demander {
-        return coffre_etat(ctx);
+    // Seul un changement s'ecrit : enregistrer ce qui est deja ne demande rien, et la phrase dit l'etat.
+    if c.actes_sans_mot_de_passe()? == demander {
+        if !demander {
+            exiger_mot_de_passe(&ctx.racine, mdp, GESTE_AUX_ACTES)?;
+        }
+        c.demander_aux_actes(demander, actuel(mdp).as_ref())?;
     }
-    if !demander {
-        exiger_mot_de_passe(&ctx.racine, mdp, GESTE_AUX_ACTES)?;
-    }
-    c.demander_aux_actes(demander, actuel(mdp).as_ref())?;
-    let dit = if demander { "Le mot de passe du logiciel est demandé à chaque dépôt réel, envoi ou signature. " } else { "Les dépôts réels, les envois et les signatures partent sans le mot de passe du logiciel. " };
-    Ok(coffre_etat(ctx)?.dit(dit))
+    let mut etat = coffre_etat(ctx)?;
+    etat.phrase = if demander {
+        socle::phrase!("Le mot de passe du logiciel est demandé à chaque dépôt réel, envoi ou signature.")
+    } else {
+        socle::phrase!("Les dépôts réels, les envois et les signatures partent sans le mot de passe du logiciel.")
+    };
+    Ok(etat)
 }
 
 /// Le geste de ne plus demander le mot de passe aux actes reels, tel que la demande le dit.
@@ -1469,11 +1498,12 @@ const DETACHER: Affiche = Affiche::new("Détacher…");
 const LIER: Affiche = Affiche::new("Lier le Drive");
 const RELIER: Affiche = Affiche::new("Relier le Drive");
 const AUX_ACTES: Affiche = Affiche::new("Le demander à chaque acte réel");
+const INSTALLER_POUR_CLAUDE: Affiche = Affiche::new("Installer pour Claude");
 const NE_PLUS_LE_DEMANDER: Affiche = Affiche::new("Ne plus le demander");
 
 /// L'ECRAN DES MOTS DE PASSE (`coffre-etat`), dans l'ordre : le mot de passe du logiciel, l'administrateur (quand la
-/// compagnie lui est rattachee ou peut l'etre), chaque service du coffre, le compte Google. Pour chacun son titre, ce
-/// qu'il dit, sa pastille et ce qui la suit, et les gestes que le moteur ouvre, chacun ses cases, ce que sa boite dit et
+/// compagnie lui est rattachee ou peut l'etre), chaque service du coffre, le compte Google, l'appli Claude. Pour chacun
+/// son titre, ce qu'il dit, sa pastille et ce qui la suit, et les gestes que le moteur ouvre, chacun ses cases, ce que sa boite dit et
 /// la demande du mot de passe du logiciel quand il est pose. En tete : ce que l'ecran est, et l'encart d'une compagnie
 /// fictive (rien ne s'y pose : aucun geste). Le compte Google se dit sans reseau (`compte_autorise`) ;
 /// « Vérifier » l'essaie (`google-etat`).
@@ -1633,6 +1663,22 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
         }
     }
     rangs.push(RangDeLEcran { titre: "Compte Google".to_string(), dit, pastille, etat: lie, montre: None, dossiers: Vec::new(), gestes });
+
+    // L'APPLI CLAUDE DU POSTE : son agent se sert de cette fenetre (`compagnie::claude`). Des reglages qui ne se lisent
+    // pas se disent sur la ligne, et ne ferment pas l'ecran.
+    if compagnie::claude::possible() {
+        let mut dit = vec!["Son agent se sert de PuppetPaie dans cette fenêtre, sous vos yeux.".to_string()];
+        let pastille = match compagnie::claude::installe() {
+            Ok(true) => Pastille::de(socle::ecran::EtatDEcran::Fait, "installé"),
+            Ok(false) => Pastille::de(socle::ecran::EtatDEcran::Information, "pas installé"),
+            Err(e) => {
+                dit.push(e.phrase);
+                Pastille::de(socle::ecran::EtatDEcran::Refuse, "illisible")
+            }
+        };
+        let gestes = vec![geste(Route::ClaudeInstaller, None, INSTALLER_POUR_CLAUDE, Vec::new())];
+        rangs.push(RangDeLEcran { titre: "Claude".to_string(), dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes });
+    }
 
     Ok(EcranRendu { encarts, gestes: Vec::new(), rangs, cases: Vec::new(), historique: Vec::new(), enregistrer: None })
 }

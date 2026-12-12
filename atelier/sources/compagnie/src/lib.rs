@@ -13,6 +13,7 @@ pub mod auteur;
 pub mod avant;
 pub mod boite;
 pub mod bridage;
+pub mod claude;
 pub mod coffre;
 pub mod coffre_verifier;
 pub mod consultation;

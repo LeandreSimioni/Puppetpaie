@@ -353,6 +353,21 @@ pub fn canal_de_la_route(racine: &Path) -> R<Rc<dyn Canal>> {
     })
 }
 
+// ------------------------------------------------------------------ la case de la fenetre
+
+/// Ce que dit la fenetre quand sa case du mot de passe est restee vide : la personne est la, elle n'a rien tape.
+pub const CASE_VIDE: &str = "Rien n'est parti : le mot de passe du logiciel n'est pas tapé. Le taper dans sa case, puis recommencer.";
+
+/// Le canal de la page de la fenetre : le mot de passe se tape dans la case de sa boite, qui le met dans la charge
+/// (`preuve::Preuve`) ; s'il manque a la charge, c'est que la case est restee vide.
+pub struct CaseDeLaFenetre;
+
+impl Canal for CaseDeLaFenetre {
+    fn demander(&self, _: &Question) -> Reponse {
+        Reponse::Refus(refus(CASE_VIDE))
+    }
+}
+
 // ------------------------------------------------------------------ le canal reel
 
 /// Le canal d'un poste : le terminal s'il y a un humain, sinon rien. A l'ecran, le mot de passe se tape dans la boite de la

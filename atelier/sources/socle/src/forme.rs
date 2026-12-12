@@ -541,6 +541,25 @@ impl Objet {
         }
         Objet(vider_l_objet(&self.0, prefixe))
     }
+
+    /// LE FICHIER D'UN AUTRE PROGRAMME, QU'ON COMPLETE SANS RIEN Y PERDRE (les reglages de l'appli Claude,
+    /// `compagnie::claude`) : `valeur` posee sous `cle` › `nom`, l'objet `cle` cree s'il manque ; tout le reste, que le
+    /// moteur ne lit pas, reste tel quel. `cle` qui porte autre chose qu'un objet se refuse par `pas_un_objet`.
+    pub fn poser_dans<T: serde::Serialize + ?Sized>(&mut self, cle: &str, nom: &str, valeur: &T, pas_un_objet: &str) -> R<()> {
+        let sous = self.0.entry(cle.to_string()).or_insert_with(|| Value::Object(serde_json::Map::new()));
+        match sous {
+            Value::Object(o) => {
+                o.insert(nom.to_string(), crate::ecriture::en_valeur(valeur));
+                Ok(())
+            }
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) => Err(crate::echec::erreur(crate::echec::Classe::MalFormee, pas_un_objet)),
+        }
+    }
+
+    /// `cle` › `nom` porte-t-il exactement `valeur` ?
+    pub fn porte_dans<T: serde::Serialize + ?Sized>(&self, cle: &str, nom: &str, valeur: &T) -> bool {
+        self.0.get(cle).and_then(|s| s.get(nom)) == Some(&crate::ecriture::en_valeur(valeur))
+    }
 }
 
 /// UNE ENTREE LUE SEULE (`Objet::chacune`, `Liste::chacun`) comme une saisie : sa faute, le chemin sous `sous` (vide pour la

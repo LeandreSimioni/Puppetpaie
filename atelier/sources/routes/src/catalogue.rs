@@ -125,6 +125,7 @@ routes! {
         MotDePasseChanger = "mot-de-passe-changer",
         MotDePasseRetirer = "mot-de-passe-retirer",
         MotDePasseAuxActes = "mot-de-passe-aux-actes",
+        ClaudeInstaller = "claude-installer",
         GoogleAutoriser = "google-autoriser",
         GoogleOublier = "google-oublier",
         DriveEtat = "drive-etat",
