@@ -2350,27 +2350,12 @@ pub fn minimum_d_une_piece(
         return Ok(dit);
     }
     let compte = compte.as_ref();
-    // Les racines : la quantite d'une ligne de salaire se declare en heures ou en cachets (`Rubrique::declaree_en` ; un
-    // service de repetition, en heures) ; la racine des heures, ce sont les rubriques a l'heure, celle des cachets, le
-    // cachet de representation (`cachet`).
-    let (mut racine_heures, mut racine_cachets): (BTreeSet<RegleDeRubrique>, BTreeSet<RegleDeRubrique>) = Default::default();
-    for r in catalogues.au(&jour)?.iter() {
-        let regle = r.regle();
-        if r.unite == Unite::Heure {
-            racine_heures.insert(regle);
-        } else if r.unite == Unite::Cachet && cachet(&regle)? {
-            racine_cachets.insert(regle);
-        }
-    }
+    let a_l_heure: BTreeSet<RegleDeRubrique> = catalogues.au(&jour)?.iter().filter(|r| r.unite == Unite::Heure).map(droit::catalogue::Rubrique::regle).collect();
     'lignes: for l in lignes {
         let mut le_plus_bas: Option<(MontantUnitaire, String, Vec<droit::source::Source>)> = None;
         let mut regles = 0;
-        // La rubrique de la ligne, si la grille la regle au metier ; sinon la racine de son unite (Léandre, 12/12/2026,
-        // ticket #838 : « Si la rubrique correspond on compare rubrique sinon racine »).
-        let reglee = releve.annexes_de(None).any(|a| a.rubriques.iter().any(|r| r.rubrique == l.regle));
-        let de_la_racine = if l.unite == Unite::Cachet { &racine_cachets } else { &racine_heures };
         for a in releve.annexes_de(None) {
-            for r in a.rubriques.iter().filter(|r| if reglee { r.rubrique == l.regle } else { de_la_racine.contains(&r.rubrique) }) {
+            for r in a.rubriques.iter().filter(|r| r.rubrique == l.regle || (l.unite == Unite::Heure && a_l_heure.contains(&r.rubrique))) {
                 regles += 1;
                 if representations.is_none() && r.compte_les_representations() {
                     dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::PalierNonCompte));
