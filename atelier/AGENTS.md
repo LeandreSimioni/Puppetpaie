@@ -328,8 +328,8 @@ par son nom dans le JS : on lit sa fiche.
   le nuage partent au filet quand il se joint, et c'est voulu** : on voit le problème avant une compagnie (Léandre,
   18/11/2026). Un incident
   fermé qui revient ouvre un ticket neuf.
-- **L'administrateur central attend aussi** (Léandre, 21/11/2026 : « on a mis en attente les permanents, on peut
-  mettre en attente aussi l'administrateur central ») : ce qui ne concerne que l'administrateur de plusieurs
+- **L'administrateur central attend** (Léandre, 21/11/2026 : « on peut mettre en attente […] l'administrateur
+  central ») : ce qui ne concerne que l'administrateur de plusieurs
   compagnies (le rattachement, son tableau, le dépôt groupé) ne se traite pas tant que le chemin d'une compagnie
   seule n'est pas droit ; ce qu'on y découvre va dans un ticket, et y reste. Un lot ne casse pas ce qui existe pour
   lui, mais ne s'y attarde pas.
