@@ -775,7 +775,7 @@ fn ecran_du_livre(l: &documents::etats_paie::LivreDePaie) -> TableauRendu {
             let quoi = if x.spectacle.is_empty() { x.libelle_nature.clone() } else { x.spectacle.clone() };
             let mut cellules = vec![Some(x.mois.to_string()), Some(x.salarie.clone()), Some(quoi)];
             cellules.extend(x.montants().into_iter().map(|m| match m {
-                Some(m) => Some(socle::grandeurs::ecrit::texte::dit(m)),
+                Some(m) => Some(socle::texte::chiffres_en_euros(m)),
                 None => Some(MONTANT_TU.to_string()),
             }));
             rangees.push(RangeeRendue::de(SorteDeRangee::Ligne, cellules));

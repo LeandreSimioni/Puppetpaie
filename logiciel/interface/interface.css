@@ -482,6 +482,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   justify-content: center; font: bold var(--t-detail)/1 Arial, sans-serif; background: var(--archive-fond); color: var(--discret);
   justify-self: center; text-decoration: none; }
 .bulle-i:hover { color: var(--texte); }
+.info-du-champ { cursor: help; vertical-align: .1em; margin-left: calc(var(--pas) / 2); }
 .bulle-i[aria-expanded="true"] { background: var(--action); color: var(--blanc); }
 .ligne-bulle { grid-column: 1 / -1; flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-detail);
   background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }

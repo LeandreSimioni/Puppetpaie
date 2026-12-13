@@ -496,7 +496,7 @@ impl Totaux {
 
     /// La somme de chaque montant du livre, dite, dans l'ordre de ses colonnes (`CUMULABLES`).
     pub fn sommes_dites(&self) -> Vec<String> {
-        CUMULABLES.iter().map(|(_, _, somme)| socle::grandeurs::ecrit::texte::dit(somme(&self.cumul).montant)).collect()
+        CUMULABLES.iter().map(|(_, _, somme)| socle::texte::chiffres_en_euros(somme(&self.cumul).montant)).collect()
     }
 }
 

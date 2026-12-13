@@ -154,20 +154,17 @@ function dessinerQuestions(opt) {
       ${q.has("periode") ? `<div class="champ" id="x-periode">${caseDeRoute({ cle: "periode", libelle: e.quand,
         forme: "periode", valeur: forme.periode_proposee, choix: forme.periodes_offertes })}</div>` : ""}
       ${q.has("regroupement") ? `<div class="champ">
-        <label for="x-par">${echapper(e.regroupement_libelle)}</label>
+        <label for="x-par">${echapper(e.regroupement_libelle)} ${infoDuChamp(forme.regroupement_dit)}</label>
         ${listeQuiSeCherche('id="x-par"', forme.regroupements_offerts.map((r) => opt(r.code, r.libelle, r.code === forme.regroupement_propose)).join(""))}
-        <div class="aide">${echapper(forme.regroupement_dit)}</div>
       </div>` : ""}
       ${q.has("logiciel") ? `<div class="champ pleine">
-        <label for="x-logiciel">${echapper(e.logiciel_libelle)}</label>
+        <label for="x-logiciel">${echapper(e.logiciel_libelle)} ${infoDuChamp("", "x-logiciel-aide")}</label>
         ${listeQuiSeCherche('id="x-logiciel"', p.compta.logiciels.map((l) => opt(l.logiciel, l.libelle, l.logiciel === p.compta.logiciel)).join("")
           + opt("", e.aucun_logiciel, !p.compta.logiciel))}
-        <div class="aide" id="x-logiciel-aide"></div>
         <label class="choix" id="x-analytique-champ">
           <input type="checkbox" id="x-analytique"${p.compta.analytique ? " checked" : ""}>
-          <span>${echapper(e.analytique_libelle)}</span>
+          <span>${echapper(e.analytique_libelle)} ${infoDuChamp(e.analytique)}</span>
         </label>
-        <div class="aide">${echapper(e.analytique)}</div>
         <div id="x-controle"></div>
       </div>` : ""}
       ${q.has("format") ? `<div class="champ" id="x-format-champ">
@@ -226,7 +223,8 @@ function montrerLogiciel() {
   const choisi = c.logiciels.find((l) => l.logiciel === document.getElementById("x-logiciel").value);
   const fmt = document.getElementById("x-format-champ");
   if (fmt) fmt.classList.toggle("cachee", !!choisi);
-  document.getElementById("x-logiciel-aide").textContent = choisi ? choisi.dit : EXPORTS.ecran.format_libre;
+  const info = document.getElementById("x-logiciel-aide");
+  info.title = info.ariaLabel = choisi ? choisi.dit : EXPORTS.ecran.format_libre;
   // Sans logiciel, la case suit le format choisi à la main.
   const f = document.getElementById("x-format");
   const porte = choisi ? choisi.analytique
