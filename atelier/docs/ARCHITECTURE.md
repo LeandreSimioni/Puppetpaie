@@ -1710,6 +1710,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | début d'un contrat au mois d'une étape | `routes::etapes::DebutDansLeMois` | `routes/src/etapes.rs` |
 | acte d'un carré qui a des pièces, dont s'ouvre la boîte (la DPAE, ou le contrat parti à la signature ; sa clé est celle du carré), une liste fermée de la charge de `pieces-parties` | `routes::etapes::ActeDuCarre` | `routes/src/etapes.rs` |
 | boîte d'un carré de l'engagement dont on l'ouvre, que `pieces-parties` rend avec les pièces parties : son titre, ce qu'est l'engagement, l'état du carré, la phrase sans pièce, l'encart d'un contrat qui n'est plus le bon, ses gestes | `routes::etapes::BoiteDUnCarre` | `routes/src/etapes.rs` |
+| montant que la carte montre sous ses cases (le net en tête, le net payé quand il se connaît, le brut, le coût employeur) : son nom, sa valeur, la cible sous laquelle il se vise | `routes::mois::MontantDeLaCarte` | `routes/src/mois.rs` |
 | case | `NomDeCase`, `CaseDePiece`, toutes deux `CaseDeFiche` | `droit/src/fiche.rs` |
 | mémoire d'une fiche datée (ce que le moteur garde d'une fiche pour lui seul, ni case ni note : la section `memoires` de `fiche!` ; le matricule donné d'office, `matricule_d_office`) | un champ facultatif de la fiche datée d'un salarié (celle que range `Salaries`), du type de ce qu'il garde | `droit/src/fiche.rs` |
 | rubrique | `droit::catalogue::Rubrique` | `droit/src/catalogue.rs` |

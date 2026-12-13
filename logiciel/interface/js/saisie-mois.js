@@ -358,24 +358,3 @@ function toutEstEcrit() {
   return EN_ROUTE === 0;
 }
 
-/* ------------------------------------------- ce que d'autres écrans prennent ici */
-
-/** Une fiche neuve : le formulaire complet de Configuration, avec ses vérifications. Une seule façon de créer une
- *  fiche, et c'est là. Une fiche ouverte et modifiée demande d'abord, comme toute sortie d'un écran (`quitterLEcran`). */
-async function nouvelleFiche(nom) {
-  if (!(await quitterLEcran())) return;
-  // Les onglets redessinent APRES coup (leurs gestionnaires attendent `quitterLEcran`) : sans cette marque,
-  // `dessinerConfig` effacait la fiche neuve qu'on venait d'ouvrir.
-  const onglet = document.querySelector('.onglets button[data-vue="configuration"]');
-  const sous = document.querySelector(`.sous-onglets button[data-fiche="${nom}"]`);
-  if (!onglet.classList.contains("actif")) onglet.click();
-  if (!sous.classList.contains("actif")) sous.click();
-  // La fiche ouverte est déjà la sienne quand les onglets redessinent : le sous-onglet ne la prend pas pour une autre.
-  FICHE_ACTIVE = nom;
-  CLE_ACTIVE = null;
-  FICHE_NEUVE = true;
-  dessinerConfig();
-  // Une fiche neuve n'a pas de clé : la route `fiche` la rend.
-  dessinerFormulaire({ nom, cle: null });
-  document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
-}
