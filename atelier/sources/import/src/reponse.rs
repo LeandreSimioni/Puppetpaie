@@ -741,7 +741,7 @@ pub struct TriVu {
     pub non_repris: Option<NonRepris>,
     /// Les entrees mises de cote au tri, sans etre lues (`tri::MiseDeCote::dit`).
     pub mises_de_cote: Vec<String>,
-    /// « 12 fichiers dans … ».
+    /// « 12 fichiers dans le dossier d'import ».
     pub dit: String,
 }
 
@@ -1070,7 +1070,7 @@ impl Importation {
             );
         }
         // Le dossier, fichier par fichier.
-        self.tri.dit = format!("{} fichier{} dans {}", self.tri.total, s(self.tri.total), self.tri.dossier.display());
+        self.tri.dit = format!("{} fichier{} dans le dossier d'import", self.tri.total, s(self.tri.total));
         self.tri.fichiers.iter_mut().for_each(FichierVu::dire);
         self.titre_dit = if ecrit { "Repris" } else { "Serait repris" };
         // Ce que le bouton reprendrait.

@@ -1287,7 +1287,10 @@ impl CompteRenduDeLImport {
             let n = *tri.comptes.clone().de(*s);
             (n > 0).then(|| format!("{} : {}", s.en_mots().1, n))
         }).collect();
-        encarts.push(info("", format!("{} {}", tri.dit, comptes.join(", ")).trim().to_string()));
+        encarts.push(info("", match comptes.is_empty() {
+            true => tri.dit.clone(),
+            false => format!("{} — {}", tri.dit, comptes.join(", ")),
+        }));
         encarts.extend(tri.mises_de_cote.iter().map(|m| attention("", m.clone())));
         // CE QUE CHAQUE SORTE DE PIECE DONNE, puis ce qu'il faut savoir.
         if !lu.declarations_dit.is_empty() {
@@ -1312,8 +1315,8 @@ impl CompteRenduDeLImport {
         };
         let notes: Vec<String> = match (lu.ecrit, lu.rien_a_faire) {
             (true, _) => {
-                let fichiers: Vec<String> = std::mem::take(&mut lu.fichiers).iter().map(|f| f.display().to_string()).collect();
-                clot("Repris", fichiers.join(", "));
+                let n = std::mem::take(&mut lu.fichiers).len();
+                clot("Repris", format!("{} écrit{} dans la compagnie.", socle::ecran::compte(n, "fichier", "fichiers"), if n > 1 { "s" } else { "" }));
                 vec![crate::ouverture::aide("import_copies")?.to_string()]
             }
             (false, true) => vec![crate::ouverture::aide("import_rien")?.to_string()],
