@@ -233,7 +233,7 @@ h2 .discret { font-size: var(--t-texte); }
 /* ------------------------------------------------------------ formulaires */
 label { display: block; font-size: var(--t-detail); color: var(--discret); }
 /* Le titre au-dessus d'une case, un demi-pas en retrait (Léandre, 13/12/2026 : « un petit décalage »). */
-.champ > label:not(.coche):not(.choix), .case > .case-libelle, .choix-mois-lib { padding-left: calc(var(--pas) / 2); }
+.champ > label:not(.coche):not(.choix):not(.case), .case > .case-libelle, .choix-mois-lib { padding-left: calc(var(--pas) / 2); }
 /* TOUT CE QUI SE TOUCHE A LA MÊME HAUTEUR (la charte) : une case, une liste, un bouton ; un pas en haut et en bas, un
    pas et demi sur les côtés, le libellé à un demi-pas au-dessus. */
 input, select, textarea {
