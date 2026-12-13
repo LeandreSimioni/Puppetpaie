@@ -110,6 +110,54 @@ function horsCharte(racine) {
   return [...fautes].map(([k, ou]) => `${k} (${ou})`);
 }
 
+/** Dans la page : chaque texte visible qui est coupé (Léandre : « on ne coupe jamais un texte : mieux vaut laid que
+ *  tronqué »). Un mot est coupé quand il sort, à gauche ou à droite, de ce qui le contient sans le montrer (tout ce qui
+ *  n'a pas `overflow: visible` : une boîte qui défile, une case à `hidden`) ou de la fenêtre ; ou par le bas de ce qui le
+ *  cache (`hidden`, `clip`) : défiler de haut en bas n'est pas couper. Une case ou une liste est coupée quand ce qu'elle
+ *  montre est plus large qu'elle. Une ligne par chose qui coupe. */
+function coupes(racine) {
+  const r = document.querySelector(racine) || document.body;
+  const dire = (e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.classList.length ? "." + [...e.classList].join(".") : "");
+  const visible = (e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+  const fautes = new Map();
+  const noter = (ou, texte) => { if (!fautes.has(ou)) fautes.set(ou, texte.trim().replace(/\s+/g, " ").slice(0, 50)); };
+  const marcheur = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+  for (let n; (n = marcheur.nextNode());) {
+    const e = n.parentElement;
+    if (!n.textContent.trim() || !e || e.closest("svg, option, script, style, select") || !visible(e)) continue;
+    const rg = document.createRange(); rg.selectNodeContents(n);
+    const morceaux = [...rg.getClientRects()].filter((q) => q.width > 1 && q.height > 1);
+    if (!morceaux.length) continue;
+    let coupe = null;
+    for (let a = e; a && a !== document.documentElement && !coupe; a = a.parentElement) {
+      const st = getComputedStyle(a);
+      const cote = st.overflowX !== "visible", bas = st.overflowY === "hidden" || st.overflowY === "clip";
+      if (!cote && !bas) continue;
+      const b = a.getBoundingClientRect();
+      const g = b.left + a.clientLeft, d = g + a.clientWidth, h = b.top + a.clientTop, f = h + a.clientHeight;
+      if (morceaux.some((q) => (cote && (q.left < g - 1 || q.right > d + 1)) || (bas && (q.top < h - 1 || q.bottom > f + 1)))) coupe = dire(a);
+    }
+    if (!coupe && morceaux.some((q) => q.left < -1 || q.right > innerWidth + 1)) coupe = "la fenêtre";
+    if (coupe) noter(`texte coupé par ${coupe}`, n.textContent);
+  }
+  // Une case, une liste : ce qu'elle montre (sa valeur, le choix pris) tient dans sa largeur.
+  const sonde = document.createElement("span");
+  sonde.style.cssText = "position:absolute;visibility:hidden;white-space:pre";
+  document.body.appendChild(sonde);
+  for (const e of r.querySelectorAll("select, input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=file]):not([type=color])")) {
+    if (!visible(e)) continue;
+    const montre = e.matches("select") ? (e.selectedOptions[0] || {}).text || "" : e.value || e.placeholder || "";
+    if (!montre.trim()) continue;
+    const st = getComputedStyle(e);
+    sonde.style.font = st.font; sonde.style.letterSpacing = st.letterSpacing; sonde.textContent = montre;
+    // Une liste garde à droite la place de sa flèche (son `padding-right`) : le choix tient avant.
+    const place = e.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+    if (sonde.getBoundingClientRect().width > place + 1) noter(`${e.matches("select") ? "liste" : "case"} coupée (${dire(e)})`, montre);
+  }
+  sonde.remove();
+  return [...fautes].map(([ou, texte]) => [ou, `${ou} : « ${texte} »`]);
+}
+
 /** LES PIÈCES DE LA CHARTE, et ce qui les reconnaît : chaque bouton, case ou titre visible est d'une seule pièce, la
  *  première qui le reconnaît. Une pièce n'a qu'un dessin (Léandre, 13/12/2026 : « pourquoi y a encore des vieilles
  *  règles ») : ses formes mesurées (`piecesVues`) sont les mêmes partout ; deux formes d'une pièce sont une faute. */
@@ -207,6 +255,8 @@ async function posee(page) {
 async function regarder(page, ou, fautes, boite, charte, formes) {
   await posee(page);
   const racine = boite || (await racineOuverte(page)) || "body";
+  // Avant `couvertes`, qui fait défiler chaque chose jusqu'au milieu de l'écran.
+  for (const [cle, f] of await page.evaluate(coupes, racine)) if (!charte.has(cle)) { charte.add(cle); fautes.push(`${ou} : ${f}`); }
   for (const f of await page.evaluate(couvertes, [racine, CLIQUABLES])) fautes.push(`${ou} : ${f}`);
   for (const f of await page.evaluate(horsCharte, racine)) if (!charte.has(f.split(" (")[0])) { charte.add(f.split(" (")[0]); fautes.push(`${ou} : hors de la charte, ${f}`); }
   const { vues, coches } = await page.evaluate(piecesVues, [racine, PIECES, [...SANS_MESURE]]);

@@ -602,9 +602,9 @@ th { font-size: var(--t-detail); font-weight: normal; color: var(--discret); }
 tr.total td { font-weight: bold; border-bottom: none; }
 table.tableau { margin: var(--pas) 0; }
 table.tableau caption { text-align: left; font-weight: bold; padding: 0 0 var(--pas); }
-table.tableau th, table.tableau td { white-space: nowrap; }
+/* Un nombre reste sur sa ligne et se serre (sa colonne ne prend que sa largeur) ; un texte passe à la ligne : aucun ne se coupe. */
+table.tableau .nombre { white-space: nowrap; width: 1%; }
 table.tableau th + th, table.tableau td + td { padding-left: calc(3 * var(--pas)); }
-table.tableau th:first-child, table.tableau td:first-child { width: 100%; white-space: normal; }
 table.tableau td.discret { color: var(--discret); }
 table.tableau tr.sous-total td, table.tableau tr.total-general td { font-weight: bold; }
 table.tableau tr.total-general td { border-bottom: 0; }
@@ -853,9 +853,12 @@ details.envoi > summary .discret { font-size: var(--t-detail); }
 }
 .boite {
   background: var(--carte); border-radius: var(--rayon); padding: 24px;
-  width: 560px; max-width: 92vw; max-height: 86vh; overflow: auto;
+  width: fit-content; min-width: min(360px, 92vw); max-width: min(560px, 92vw); max-height: 86vh; overflow: auto;
   box-shadow: 0 12px 40px rgba(0,0,0,.25);
 }
+/* Une boîte prend la largeur de son texte, entre 360 et 560 px ; 860 px quand elle porte un tableau, pour qu'aucune
+   colonne ne coupe son texte. */
+.boite:has(table) { max-width: min(860px, 92vw); }
 .boite h3 { margin: 0 0 var(--pas); }
 /* Annuler les changements : un trait rouge, le fond pâle de l'erreur, le mot noir. */
 .boite #q-jeter { border-color: var(--erreur); background: var(--erreur-champ); color: var(--texte); }
@@ -866,7 +869,7 @@ details.envoi > summary .discret { font-size: var(--t-detail); }
 }
 /* Les documents du mois : une case, le salarié, son adresse (quand une boîte est posée), ses pièces ; la boîte s'élargit pour
    lui, et aucune colonne ne déborde : les longs noms passent à la ligne, une pièce par ligne. */
-.boite:has(.table-envoi) { width: 860px; }
+.boite:has(.table-envoi) { width: min(860px, 92vw); }
 .table-journal { margin-bottom: var(--pas); }
 .table-journal td:first-child, .table-journal td:nth-child(2) { white-space: nowrap; }
 .table-envoi { table-layout: fixed; }
@@ -889,7 +892,6 @@ details.envoi > summary .discret { font-size: var(--t-detail); }
 #voile-mdp { z-index: 55; }
 /* L'envoi refuse d'une fictive ajoutee : au-dessus de la boite du geste. */
 #voile-envoi-refuse { z-index: 56; }
-.boite-mdp { width: 400px; }
 .boite-mdp input[type="password"] { width: 100%; box-sizing: border-box; font-size: var(--t-texte); }
 
 .message {
@@ -1602,8 +1604,6 @@ table.recap-dsn tr.ecart td { background: var(--fond); }
 table.recap-dsn tr.correction td { font-style: italic; color: var(--discret); }
 table.recap-dsn td.dates { white-space: nowrap; }
 table.recap-dsn td.num, table.recap-dsn td.fin { white-space: nowrap; }
-/* La boîte de dépôt de la DSN s'élargit pour que son récapitulatif tienne sans défilement. */
-.boite:has(table.recap-dsn) { width: 800px; }
 ul.absents { margin: 4px 0 8px; padding-left: 18px; }
 details.replie { margin: 10px 0; }
 details.replie > summary { cursor: pointer; color: var(--discret); font-size: var(--t-detail); }
