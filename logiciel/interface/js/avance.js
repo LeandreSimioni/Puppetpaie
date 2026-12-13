@@ -2058,8 +2058,8 @@ function poserLEcranRendu(cible, r, relire) {
         <div class="rang-actions">${boutonsRanges(g.gestes)}</div>
       </div>`).join("")}</div>`;
   const g = r.enregistrer;
-  const lesCases = r.en_tableau ? listeEnTableau(r.cases, r.en_tableau) : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] });
-  const cases = !r.cases ? "" : `<div data-ecran-cases>${lesCases}</div>
+  const lesCases = () => (r.en_tableau ? listeEnTableau(r.cases, r.en_tableau) : casesDeLaFiche({ cases: r.cases, historique: r.historique || [] }));
+  const cases = !r.cases ? "" : `<div data-ecran-cases>${lesCases()}</div>
     ${g ? `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button></div>` : ""}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
   const gestes = r.gestes || [];
