@@ -3,9 +3,9 @@
    l'accueil ne pose pas a sa valeur de la charte (`interface.css`) en repli d'affichage. */
 
 /* Le bouton : un lien discret, la boite en dessous. */
-button.signaler { border: none; background: none; color: var(--discret, #7A8794); font-size: 12px; font-weight: normal;
+button.signaler { border: none; background: none; color: var(--discret, #74716B); font-size: var(--t-detail, 12.5px); font-weight: normal;
                   width: auto; margin: 0; padding: 4px 8px; cursor: pointer; text-decoration: underline dotted; }
-button.signaler:hover { color: var(--texte, #2C3E50); }
+button.signaler:hover { color: var(--texte, #1D1D1B); }
 /* La boite a la largeur de celle d'une compagnie (`interface.css`), sur l'accueil aussi. */
 .boite:has(#sg-boite) { width: 560px; }
 #sg-boite .champ-boite { display: block; margin: 10px 0 0; }
@@ -14,26 +14,26 @@ button.signaler:hover { color: var(--texte, #2C3E50); }
 .sg-vignettes:empty { display: none; }
 .sg-vignette { position: relative; }
 .sg-vignette img { display: block; max-width: 140px; max-height: 90px;
-                   border: 1px solid var(--discret, #7A8794); border-radius: 3px; }
+                   border: 1px solid var(--discret, #74716B); border-radius: var(--rayon, 2px); }
 /* La place d'une capture qui se dessine encore : la boîte revient tout de suite, l'image suit. */
 .sg-vignette.sg-en-cours { display: flex; align-items: center; justify-content: center; width: 140px; height: 90px;
-                           border: 1px dashed var(--discret, #7A8794); border-radius: 3px; font-size: 12px;
-                           color: var(--discret, #7A8794); }
+                           border: 1px dashed var(--discret, #74716B); border-radius: var(--rayon, 2px); font-size: var(--t-detail, 12.5px);
+                           color: var(--discret, #74716B); }
 /* `button.` : plus fort que les règles des boutons d'une boîte de la page qui la porte (l'accueil en a). */
 button.sg-retirer { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; margin: 0;
               padding: 0; border: none; border-radius: 50%; line-height: 20px;
-              background: var(--texte, #2C3E50); color: var(--carte, #FFFFFF); cursor: pointer; font-size: 13px; }
-#sg-ajout { margin: 8px 0 0; font-size: 12px; }
+              background: var(--texte, #1D1D1B); color: var(--carte, #FFFFFF); cursor: pointer; font-size: var(--t-detail, 12.5px); }
+#sg-ajout { margin: 8px 0 0; font-size: var(--t-detail, 12.5px); }
 #sg-ajout .lien { font-size: inherit; display: inline; width: auto; margin: 0; padding: 0; border: none; background: none;
-                  font-weight: normal; color: var(--action, #2E6A57); text-decoration: underline; cursor: pointer; }
+                  font-weight: normal; color: var(--action, #2a61ef); text-decoration: underline; cursor: pointer; }
 #sg-ajout input[type="file"] { display: none; }
-button.sg-voir { margin-right: auto; font-size: 12px; color: var(--discret, #7A8794); }
+button.sg-voir { margin-right: auto; font-size: var(--t-detail, 12.5px); color: var(--discret, #74716B); }
 #sg-pre { margin-top: 12px; max-height: 40vh; overflow: auto; }
 /* LE BOUTON PAR-DESSUS LE VOILE : celui de la page est sous le
    voile, et le clic qui le visait tombait sur le voile, qui fermait la
    fenêtre ouverte. Celui-ci est DANS le voile : il ne ferme rien. */
 button.signaler.sur-voile { position: absolute; top: 10px; right: 16px;
-                            color: #fff; background: rgba(0,0,0,.35); border-radius: 4px; }
+                            color: #fff; background: rgba(0,0,0,.35); border-radius: var(--rayon, 2px); }
 button.signaler.sur-voile:hover { color: #fff; background: rgba(0,0,0,.55); }
 .voile:has(#sg-boite) #signaler-voile { display: none; }
 /* UN SEUL « Un problème, une idée ? » A LA FOIS : le voile
@@ -43,64 +43,64 @@ body:has(#voile:not(.cachee) #signaler-voile) #signaler { visibility: hidden; }
 /* La boite reduite : une pastille en bas a droite, au-dessus de tout, des boites ouvertes aussi : une fenêtre rouverte
    ne doit pas la cacher. */
 .sg-pastille { position: fixed; right: 16px; bottom: 16px; z-index: 54; width: auto; margin: 0;
-               padding: 8px 14px; border: none; border-radius: 18px; cursor: pointer;
-               background: var(--action, #2E6A57); color: #fff; font: inherit; font-size: 13px;
+               padding: 8px 14px; border: none; border-radius: var(--rayon, 2px); cursor: pointer;
+               background: var(--action, #2a61ef); color: #fff; font: inherit; font-size: var(--t-detail, 12.5px);
                box-shadow: 0 4px 16px rgba(0,0,0,.25); }
-.sg-nouvelles { font-weight: 600; color: var(--action, #2E6A57); text-decoration: none; }
-.sg-titre-messages { margin: 20px 0 6px; font-size: 13px; }
-.sg-messages { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.sg-nouvelles { font-weight: 600; color: var(--action, #2a61ef); text-decoration: none; }
+.sg-titre-messages { margin: 20px 0 6px; font-size: var(--t-detail, 12.5px); }
+.sg-messages { margin: 0; padding: 0; list-style: none; font-size: var(--t-detail, 12.5px); }
 .sg-messages li { padding: 8px 0; border-top: 1px solid var(--bord, #e3e3e3); }
-.sg-messages li.nouveau { border-left: 3px solid var(--action, #2E6A57); padding-left: 8px; }
-.sg-reponse { margin: 6px 0 0; padding: 8px 10px; border-radius: 4px; white-space: pre-line;
-              background: rgba(46, 106, 87, .08); }
+.sg-messages li.nouveau { border-left: 3px solid var(--action, #2a61ef); padding-left: 8px; }
+.sg-reponse { margin: 6px 0 0; padding: 8px 10px; border-radius: var(--rayon, 2px); white-space: pre-line;
+              background: #f0f4fe; }
 /* Où en est le message qu'on vient d'envoyer. */
 .sg-envoi { font-weight: 600; }
-.sg-envoi.envoye { color: var(--succes, #4A7C46); }
+.sg-envoi.envoye { color: var(--texte, #1D1D1B); }
 .sg-envoi.envoye::before { content: "✓ "; }
-.sg-envoi.alerte { color: var(--alerte, #C77B27); }
+.sg-envoi.alerte { color: var(--texte, #1D1D1B); }
 
 /* CE QUE LA BOITE PREND A LA CHARTE (`interface.css`), pour se dessiner a l'accueil, qui ne la charge pas, comme dans une
    compagnie : les memes valeurs, sous `#sg-boite`, plus fortes que les regles generales de l'accueil (`button`, `p`,
    `.discret`, `.boite`, `pre`) ; dans une compagnie, elles redisent la charte. */
 .boite:has(#sg-boite) { padding: 24px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
-#sg-boite h3 { margin: 0 0 10px; font-size: 16px; }
-#sg-boite label { font-size: 12px; color: var(--discret, #7A8794); }
-#sg-texte { display: block; margin-top: 3px; padding: 6px 8px; color: var(--texte, #2C3E50);
-            border: 1px solid var(--bord, #DDD8D2); border-radius: 3px; background: var(--carte, #FFFFFF); }
-#sg-texte:focus { outline: none; border-color: var(--action, #2E6A57); }
-#sg-boite .note { font-size: 12px; color: var(--discret, #7A8794); margin: 10px 0 0; }
-#sg-erreur { border-left: 3px solid var(--erreur, #B22222); padding: 8px 12px; margin: 12px 0; min-height: 0;
-             background: var(--fond, #F7F6F4); font-size: 13px; color: var(--texte, #2C3E50); }
+#sg-boite h3 { margin: 0 0 10px; font-size: var(--t-partie, 16.7px); }
+#sg-boite label { font-size: var(--t-detail, 12.5px); color: var(--discret, #74716B); }
+#sg-texte { display: block; margin-top: 3px; padding: 6px 8px; color: var(--texte, #1D1D1B);
+            border: 1px solid var(--bord, #E8E6E2); border-radius: var(--rayon, 2px); background: var(--carte, #FFFFFF); }
+#sg-texte:focus { outline: none; border-color: var(--action, #2a61ef); }
+#sg-boite .note { font-size: var(--t-detail, 12.5px); color: var(--discret, #74716B); margin: 10px 0 0; }
+#sg-erreur { border-left: 3px solid var(--erreur, #ec5651); padding: 8px 12px; margin: 12px 0; min-height: 0;
+             background: var(--fond, #ffffff); font-size: var(--t-detail, 12.5px); color: var(--texte, #1D1D1B); }
 #sg-resultat { margin: 1em 0; }
 #sg-boite .actions { margin-top: 18px; }
 #sg-boite .actions button.primaire, #sg-boite .actions button.secondaire {
-  width: auto; margin: 0; padding: 7px 16px; font: inherit; border-radius: 3px; cursor: pointer; }
-#sg-boite .actions button.primaire { background: var(--action, #2E6A57); border: 1px solid var(--action, #2E6A57);
+  width: auto; margin: 0; padding: 7px 16px; font: inherit; border-radius: var(--rayon, 2px); cursor: pointer; }
+#sg-boite .actions button.primaire { background: var(--action, #2a61ef); border: 1px solid var(--action, #2a61ef);
                                      color: #fff; font-weight: bold; }
-#sg-boite .actions button.primaire:hover { background: var(--action-fonce, #22503F); }
-#sg-boite .actions button.secondaire { background: var(--carte, #FFFFFF); border: 1px solid var(--bord, #DDD8D2);
-                                       color: var(--texte, #2C3E50); font-weight: normal; }
-#sg-boite .actions button.secondaire:hover { border-color: var(--discret, #7A8794); }
+#sg-boite .actions button.primaire:hover { background: var(--action-fonce, #1f4cc0); }
+#sg-boite .actions button.secondaire { background: var(--carte, #FFFFFF); border: 1px solid var(--bord, #E8E6E2);
+                                       color: var(--texte, #1D1D1B); font-weight: normal; }
+#sg-boite .actions button.secondaire:hover { border-color: var(--discret, #74716B); }
 #sg-boite .actions button:disabled { opacity: .45; cursor: default; }
 /* « voir ce qui part » : ce qui part, tel quel (`.d-pre`). */
-#sg-pre { font-family: monospace; font-size: 11px; color: var(--texte, #2C3E50); white-space: pre-wrap;
-          word-break: break-word; background: var(--fond, #F7F6F4); padding: 8px; border-radius: 6px; }
+#sg-pre { font-family: monospace; font-size: var(--t-detail, 12.5px); color: var(--texte, #1D1D1B); white-space: pre-wrap;
+          word-break: break-word; background: var(--fond, #ffffff); padding: 8px; border-radius: var(--rayon, 2px); }
 /* Vos messages : la date et le texte a la taille du texte ; le nom de la compagnie en gras. */
-#sg-messages .discret, #sg-resultat .discret { font-size: inherit; color: var(--discret, #7A8794); }
+#sg-messages .discret, #sg-resultat .discret { font-size: inherit; color: var(--discret, #74716B); }
 .sg-messages b.discret { font-weight: bold; }
 /* « Avancé » : les routes de la place, dessinees par `js/avance.js` (`dessinerAvance`) comme dans une compagnie. */
 #sg-avance .carte { width: auto; max-width: none; padding: 18px; background: var(--carte, #FFFFFF);
-                    border: 1px solid var(--bord, #DDD8D2); border-radius: 4px; }
+                    border: 1px solid var(--bord, #E8E6E2); border-radius: var(--rayon, 2px); }
 #sg-avance .e-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 10px; align-items: end; }
-#sg-avance .case { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--discret, #7A8794); min-width: 0; }
+#sg-avance .case { display: flex; flex-direction: column; gap: 3px; font-size: var(--t-detail, 12.5px); color: var(--discret, #74716B); min-width: 0; }
 #sg-avance .case input, #sg-avance .case select { display: block; width: 100%; margin-top: 3px; padding: 6px 8px; font: inherit;
-                    color: var(--texte, #2C3E50); border: 1px solid var(--bord, #DDD8D2); border-radius: 3px;
+                    color: var(--texte, #1D1D1B); border: 1px solid var(--bord, #E8E6E2); border-radius: var(--rayon, 2px);
                     background: var(--carte, #FFFFFF); }
 #sg-avance .case input[type="checkbox"] { width: auto; align-self: flex-start; }
-#sg-avance .case > [data-case] { color: var(--texte, #2C3E50); }
+#sg-avance .case > [data-case] { color: var(--texte, #1D1D1B); }
 #sg-avance p { margin: 1em 0; }
-#sg-avance button.secondaire { width: auto; margin: 0; padding: 7px 16px; font: inherit; border-radius: 3px; cursor: pointer;
-                               background: var(--carte, #FFFFFF); border: 1px solid var(--bord, #DDD8D2);
-                               color: var(--texte, #2C3E50); font-weight: normal; }
-#sg-avance .encart { border-left: 3px solid var(--erreur, #B22222); padding: 8px 12px; margin: 12px 0;
-                     background: var(--fond, #F7F6F4); font-size: 13px; color: var(--texte, #2C3E50); }
+#sg-avance button.secondaire { width: auto; margin: 0; padding: 7px 16px; font: inherit; border-radius: var(--rayon, 2px); cursor: pointer;
+                               background: var(--carte, #FFFFFF); border: 1px solid var(--bord, #E8E6E2);
+                               color: var(--texte, #1D1D1B); font-weight: normal; }
+#sg-avance .encart { border-left: 3px solid var(--erreur, #ec5651); padding: 8px 12px; margin: 12px 0;
+                     background: var(--fond, #ffffff); font-size: var(--t-detail, 12.5px); color: var(--texte, #1D1D1B); }
