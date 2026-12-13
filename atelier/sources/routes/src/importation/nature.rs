@@ -564,15 +564,16 @@ fn geste_de_la_nature(salarie: &IdSalarie, natures: &[(&droit::natures::Nature, 
     use crate::declaration::cle;
     let demandees = |champ: Demande| natures.iter().any(|(_, d)| d.contains(&champ));
     let mut cases = vec![cle!(ChargeNature, nature)];
-    let mut phrases = Vec::new();
+    // Ce que demandent le numero et la duree du travail : dans le « i » de leur case.
+    let mut dits = Vec::new();
     for champ in TOUTES {
         if !demandees(champ) {
             continue;
         }
         cases.push(case_de(champ));
         match champ {
-            Demande::Numero => phrases.push(format!("{} {}", crate::ouverture::aide("import_numero")?, numero_ou)),
-            Demande::Quotite => phrases.push(crate::ouverture::aide("import_quotite")?.to_string()),
+            Demande::Numero => dits.push((case_de(champ), format!("{} {}", crate::ouverture::aide("import_numero")?, numero_ou))),
+            Demande::Quotite => dits.push((case_de(champ), crate::ouverture::aide("import_quotite")?.to_string())),
             Demande::Debut | Demande::Fin | Demande::Salaire | Demande::Motif => {}
         }
     }
@@ -594,7 +595,8 @@ fn geste_de_la_nature(salarie: &IdSalarie, natures: &[(&droit::natures::Nature, 
         nature: natures.iter().map(|(x, d)| crate::ouverture::Choix::de(x.cle, &x.libelle).ouvrant(d.iter().copied().map(case_de).collect())).collect(),
         motif: (!motifs.is_empty()).then(|| motifs.iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle)).collect()),
     };
-    Ok(GesteDeLaNature::avec_cases(crate::catalogue::Route::ImportationNature, NatureDuSalarie { salarie: salarie.clone() }, ENREGISTRER, cases, valeurs, choix).disant(phrases))
+    let geste = GesteDeLaNature::avec_cases(crate::catalogue::Route::ImportationNature, NatureDuSalarie { salarie: salarie.clone() }, ENREGISTRER, cases, valeurs, choix);
+    Ok(dits.into_iter().fold(geste, |g, (cle, dit)| g.disant_de(cle, dit)))
 }
 
 

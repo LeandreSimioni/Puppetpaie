@@ -267,10 +267,11 @@ fn depots_ouverts(
             crate::imprevus::ValeursDeDepart::default(),
             crate::imprevus::ChoixDesCases::default(),
         )
-        .disant(vec![
-            "Ce contenu n'est pas revenu conforme d'un test.".to_string(),
+        .disant(vec!["Ce contenu n'est pas revenu conforme d'un test.".to_string()])
+        .disant_de(
+            crate::declaration::cle!(ChargeDeposer, contournement),
             "Si le service de test est indisponible et que l'échéance ne peut pas attendre, le réel part avec un motif écrit (dix caractères au moins) : ce qui empêchait le test, noté au journal des dépôts.".to_string(),
-        ])
+        )
         .exigeant(demande.clone());
         return (vec![test.principal()], Some(sans_test), Some(Phrase::fixe("Le réel s'ouvre quand le test de ce contenu revient conforme.")));
     }

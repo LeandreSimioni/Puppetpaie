@@ -879,14 +879,13 @@ impl Obligation {
             reference: fait.and_then(|f| f.reference.clone()),
             ..ValeursDeLEcheance::default()
         };
-        let choix = ChoixDeLEcheance { depot: Some(lieux.iter().map(|l| crate::ouverture::Choix::de(l.code, &l.court)).collect()), ..ChoixDeLEcheance::default() };
+        let choix = ChoixDeLEcheance { depot: Some(lieux.iter().map(|l| crate::ouverture::Choix::de(l.code, &l.court).disant(Some(l.libelle.clone()))).collect()), ..ChoixDeLEcheance::default() };
         let mut phrases = Vec::new();
         let quand = [self.butoir_dit.clone(), Some(self.destinataire.clone()).filter(|d| !d.is_empty())].into_iter().flatten().collect::<Vec<_>>();
         if !quand.is_empty() {
             phrases.push(quand.join(" — "));
         }
         phrases.push(crate::ouverture::aide("hors_dsn")?.to_string());
-        phrases.extend(lieux.iter().map(|l| l.libelle.clone()));
         if !self.a_avoir.is_empty() {
             phrases.push(format!("Pièces à avoir : {}.", self.a_avoir.join(" ; ")));
         }
@@ -906,14 +905,17 @@ impl Obligation {
         };
         let dit = self.depart.as_ref().filter(|d| d.saisi).map(|d| jour_et_heure::champs(d.quand));
         let valeurs = ValeursDeLEcheance { jour: dit.map(|(j, _)| j), heure: dit.and_then(|(_, h)| h), ..ValeursDeLEcheance::default() };
-        let mut phrases = vec![c.titre.to_string()];
-        if let Some(presume) = self.depart.as_ref().and_then(|d| d.presume.as_ref()) {
-            phrases.push(format!("Point de départ présumé : {}", presume));
-        }
-        phrases.extend(c.heure_dite.map(str::to_string));
         let charge = ChargeConnaissance { salarie: salarie.clone().into(), dernier_jour, de, jour: None, heure: None };
         let cases = vec![cle!(ChargeConnaissance, jour), cle!(ChargeConnaissance, heure)];
-        Some(GesteDeRoute::avec_cases(Route::ArretConnaissance, charge.into(), CONNU_LE, cases, valeurs, ChoixDeLEcheance::default()).disant(phrases))
+        let mut geste = GesteDeRoute::avec_cases(Route::ArretConnaissance, charge.into(), CONNU_LE, cases, valeurs, ChoixDeLEcheance::default()).disant(vec![c.titre.to_string()]);
+        // Ce que le moteur presume du jour, et l'heure a verifier : dans le « i » de leur case.
+        if let Some(presume) = self.depart.as_ref().and_then(|d| d.presume.as_ref()) {
+            geste = geste.disant_de(cle!(ChargeConnaissance, jour), format!("Point de départ présumé : {}", presume));
+        }
+        if let Some(h) = c.heure_dite {
+            geste = geste.disant_de(cle!(ChargeConnaissance, heure), h.to_string());
+        }
+        Some(geste)
     }
 
     /// « Dans les 48 heures — à compter de la connaissance de l'arrêt, le 02/11/2026. » : le delai et son point de

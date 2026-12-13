@@ -527,12 +527,10 @@ pub(crate) fn geste_de_cloture(annee: Annee) -> R<crate::imprevus::GesteDeRoute<
     use crate::ouverture::aide;
     let charge = ChargeCloture { annee, forcer: None, rouvrir: None, qui: None };
     let cases = vec![crate::declaration::cle!(ChargeCloture, forcer)];
-    let phrases = vec![
-        format!("L'année se fige. {}", aide("cloture")?),
-        aide("cloture_refus")?.to_string(),
-        aide("cloture_forcer")?.to_string(),
-    ];
-    Ok(crate::imprevus::GesteDeRoute::avec_cases(crate::catalogue::Route::Cloture, charge, CLOTURER, cases, crate::SansCharge {}, crate::SansCharge {}).disant(phrases))
+    let phrases = vec![format!("L'année se fige. {}", aide("cloture")?), aide("cloture_refus")?.to_string()];
+    Ok(crate::imprevus::GesteDeRoute::avec_cases(crate::catalogue::Route::Cloture, charge, CLOTURER, cases, crate::SansCharge {}, crate::SansCharge {})
+        .disant(phrases)
+        .disant_de(crate::declaration::cle!(ChargeCloture, forcer), aide("cloture_forcer")?.to_string()))
 }
 
 /// Retire la cloture : les sorties de l'annee reviennent en vrac depuis son archive. L'archive reste sur le disque :

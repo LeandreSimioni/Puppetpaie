@@ -1454,14 +1454,19 @@ function caseDeRoute(c) {
   // UNE CASE FERMÉE POUR L'INSTANT (`fermee` : pourquoi) se montre grisée, ne se coche pas, et dit pourquoi sous elle.
   const bulle = c.aide;
   const dessin = caseDeForme(forme, c.valeur, { cle: c.cle, choix: c.choix, prerempli: c.prerempli, exemple: c.exemple, parties: c.parties, ajouter: c.ajouter, temps: c.temps, admis: c.admis, obligatoire: c.obligatoire });
-  return `<${balise} class="case${c.largeur === "pleine" ? " pleine" : ""}${c.fermee ? " fermee" : ""}" data-cle="${echapper(c.cle)}"${bulle ? ` title="${echapper(bulle)}"` : ""}><span class="case-libelle">${echapper(c.libelle)}${
-    choisi && choisi.dit ? ` ${infoDuChamp(choisi.dit)}` : ""}</span>
+  return `<${balise} class="case${c.largeur === "pleine" ? " pleine" : ""}${c.fermee ? " fermee" : ""}" data-cle="${echapper(c.cle)}"${bulle ? ` title="${echapper(bulle)}"` : ""}><span class="case-libelle"${c.info ? ` data-info="${echapper(c.info)}"` : ""}>${echapper(c.libelle)}${
+    infoDeLaCase(c.info, choisi && choisi.dit)}</span>
     ${c.fermee ? dessin.replace("data-case", "data-case disabled") : dessin}${c.fermee ? `<small class="case-dit">${echapper(c.fermee)}</small>` : ""}${temps}<span class="case-dits" data-dits>${ditsDe(c)}</span>${
     c.renvoi ? `<button type="button" class="lien case-renvoi" data-renvoi="${echapper(JSON.stringify(c.renvoi))}">${echapper(c.renvoi.libelle)}</button>` : ""}</${balise}>`;
 }
 
-/** CE QUE DIT LE CHOIX D'UNE CASE (`dit` d'un choix) : dans le « i » de son libellé (`infoDuChamp`), jamais sous la
- *  case, qui decalerait les cases de sa rangée ; il suit le choix quand il change. */
+/** CE QUE DIT UNE CASE (`info` : ce que la route en dit, `dits` d'un geste) ET SON CHOIX (`dit` d'un choix) : dans le
+ *  « i » de son libellé (`infoDuChamp`), jamais sous la case, qui décalerait les cases de sa rangée ; il suit le choix
+ *  quand il change. */
+const infoDeLaCase = (info, dit) => {
+  const texte = [info, dit].filter(Boolean).join(" ");
+  return texte ? ` ${infoDuChamp(texte)}` : "";
+};
 document.addEventListener("change", (ev) => {
   const x = ev.target;
   if (!(x instanceof HTMLSelectElement)) return;
@@ -1470,7 +1475,7 @@ document.addEventListener("change", (ev) => {
   const o = x.selectedOptions[0];
   const avant = lib.querySelector(":scope > .info-du-champ");
   if (avant) avant.remove();
-  if (o && o.dataset.dit) lib.insertAdjacentHTML("beforeend", ` ${infoDuChamp(o.dataset.dit)}`);
+  lib.insertAdjacentHTML("beforeend", infoDeLaCase(lib.dataset.info, o && o.dataset.dit));
 });
 
 /** Ce que le moteur dit sous une case (`dit`), une ligne chacune. */
@@ -1551,7 +1556,8 @@ function casesDesChamps(champs, valeurs, choix, o = {}) {
   };
   const une = (c) => {
     const d = { cle: c.nom, libelle: c.libelle, forme: c.forme, valeur: valeurs[c.nom], choix: choix[c.nom] || c.choix,
-      exemple: exemple(c.nom), admis: c.admis, obligatoire: c.obligatoire, parties: o.parties ? o.parties[c.nom] : undefined };
+      exemple: exemple(c.nom), admis: c.admis, obligatoire: c.obligatoire, parties: o.parties ? o.parties[c.nom] : undefined,
+      info: o.dits ? o.dits[c.nom] : undefined };
     return caseDeRoute(o.modifie ? modifiable(d) : d);
   };
   const avance = (c) => !!o.modifie && !!c.avance;
@@ -1728,7 +1734,7 @@ let NUMERO_DES_GESTES = 0;
 
 /** Les cases ouvertes du geste `g` quand elles disent `valeurs` (`champsOuverts`). */
 const casesOuvertes = (g, valeurs, o) =>
-  casesDesChamps(champsOuverts(g, valeurs), valeurs, g.choix, { ...o, exemple: CATALOGUE[g.route].exemple, parties: g.parties });
+  casesDesChamps(champsOuverts(g, valeurs), valeurs, g.choix, { ...o, exemple: CATALOGUE[g.route].exemple, parties: g.parties, dits: g.dits });
 
 /** Ce que la boîte d'un geste dit (`phrases`), puis ses cases ouvertes (`champsOuverts`) ; `o.modifie` : voir
  *  `casesDesChamps`. Quand un choix du geste ouvre des cases, elles sont dans un bloc qui se redessine quand ce choix

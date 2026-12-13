@@ -692,13 +692,14 @@ fn gestes_d_un_etat(ctx: &Contexte, e: &EtatPropose, saisi: Option<&ChargeExport
     let demande = |q: &str| e.livre.questions.iter().any(|x| x == q);
     let retenu = ChoixCompta::lu(&ctx.racine)?;
     let mut cases = Vec::new();
-    let mut phrases = Vec::new();
+    // Ce que dit chaque case, dans son « i ».
+    let mut dits: Vec<(&'static str, String)> = Vec::new();
     if demande("periode") {
         cases.push(cle!(ChargeExporter, periode));
     }
     if demande("regroupement") {
         cases.push(cle!(ChargeExporter, regroupement));
-        phrases.extend(e.regroupement_dit.map(str::to_string));
+        dits.extend(e.regroupement_dit.map(|d| (cle!(ChargeExporter, regroupement), d.to_string())));
     }
     let mut logiciels = None;
     if demande("logiciel") {
@@ -717,7 +718,10 @@ fn gestes_d_un_etat(ctx: &Contexte, e: &EtatPropose, saisi: Option<&ChargeExport
         );
         // Ce que le plan comptable ne tiendrait pas dans le format du logiciel retenu.
         if let Some(l) = livres.iter().find(|l| Some(l.logiciel) == retenu.logiciel) {
-            phrases.extend(controler_plan(ctx, l.format)?);
+            let trop = controler_plan(ctx, l.format)?;
+            if !trop.is_empty() {
+                dits.push((cle!(ChargeExporter, logiciel), trop.join(" ")));
+            }
         }
     }
     if demande("format") {
@@ -725,7 +729,7 @@ fn gestes_d_un_etat(ctx: &Contexte, e: &EtatPropose, saisi: Option<&ChargeExport
     }
     if demande("coordonnees") {
         cases.push(cle!(ChargeExporter, coordonnees));
-        phrases.push(COORDONNEES.to_string());
+        dits.push((cle!(ChargeExporter, coordonnees), COORDONNEES.to_string()));
     }
     let valeurs = match saisi {
         Some(s) => ValeursDUnEtat { periode: s.periode, regroupement: s.regroupement, format: s.format, coordonnees: s.coordonnees, logiciel: s.logiciel, analytique: s.analytique, ..ValeursDUnEtat::default() },
@@ -747,7 +751,8 @@ fn gestes_d_un_etat(ctx: &Contexte, e: &EtatPropose, saisi: Option<&ChargeExport
         ..ChoixDUnEtat::default()
     };
     let geste = |apercu: Option<bool>, libelle: Affiche| {
-        GesteDeRoute::avec_cases(Route::Exporter, GesteDesEtats::Export(ExportFixe { etat: e.livre.etat, apercu }), libelle, cases.clone(), ValeursDesEtats::Etat(valeurs.clone()), choix.clone()).disant(phrases.clone())
+        let g = GesteDeRoute::avec_cases(Route::Exporter, GesteDesEtats::Export(ExportFixe { etat: e.livre.etat, apercu }), libelle, cases.clone(), ValeursDesEtats::Etat(valeurs.clone()), choix.clone());
+        dits.iter().fold(g, |g, (cle, dit)| g.disant_de(cle, dit.clone()))
     };
     let mut gestes = Vec::new();
     if e.livre.apercu {

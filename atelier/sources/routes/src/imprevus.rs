@@ -527,14 +527,14 @@ pub(crate) fn geste_qui_fait(a: &ResumeDArret, o: &crate::obligations::Obligatio
     if nature == NatureSignalement::Reprise {
         ce_que_c_est.extend(a.dit.reprise_dit.clone());
     }
-    let mut phrases = vec![ce_que_c_est.join(", "), crate::ouverture::aide("signalement_dsn")?.to_string()];
-    let mut cases = Vec::new();
-    if let Some(deja) = deja_signale.get(&nature) {
-        phrases.push(format!("{}. {}", deja, crate::ouverture::aide("deja_signale")?));
-        cases.push(cle!(ChargeArretSignaler, remplace));
-    }
+    let phrases = vec![ce_que_c_est.join(", "), crate::ouverture::aide("signalement_dsn")?.to_string()];
     let charge = ChargeArretSignaler::de(a.salarie().clone(), a.dernier_jour_travaille(), nature);
-    Ok(Some(GesteDeRoute::avec_cases(Route::ArretSignaler, charge.into(), libelle, cases, ValeursDeLEcheance::default(), ChoixDeLEcheance::default()).disant(phrases)))
+    let geste = |cases| GesteDeRoute::avec_cases(Route::ArretSignaler, charge.into(), libelle, cases, ValeursDeLEcheance::default(), ChoixDeLEcheance::default()).disant(phrases);
+    Ok(Some(match deja_signale.get(&nature) {
+        // Deja parti : sa case « remplace » dit, dans son « i », ce qu'il remplacerait.
+        Some(deja) => geste(vec![cle!(ChargeArretSignaler, remplace)]).disant_de(cle!(ChargeArretSignaler, remplace), format!("{}. {}", deja, crate::ouverture::aide("deja_signale")?)),
+        None => geste(Vec::new()),
+    }))
 }
 
 /// LE SIGNALEMENT D'UNE FIN DUE, qui s'ecrit puis se depose (sa reponse dit la `suite`) ; aucun tant qu'il lui manque une
@@ -1474,6 +1474,10 @@ pub(crate) struct GesteDeRoute<C, V = ValeursDeDepart, X = ChoixDesCases> {
     valeurs: V,
     choix: X,
     phrases: Vec<String>,
+    /// CE QUE DIT CHACUNE DE SES CASES, sous sa cle : dans le « i » de son libelle (`js/avance.js`, `infoDuChamp`), jamais
+    /// en phrase de la boite ; aucune : rien a dire.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    dits: BTreeMap<&'static str, String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     demande: Option<compagnie::demande::DemandeDuMotDePasse>,
     /// Les parties d'une case faite de parties (`catalogue::Forme::Parties`) que la boite fait saisir, sous la cle de sa
@@ -1563,14 +1567,14 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le geste dont la boite fait saisir les cases `cases` de la fiche de sa route, montrant d'abord `valeurs`, et
     /// offrant `choix` aux cases qui se choisissent.
     pub(crate) fn avec_cases(route: Route, charge: C, libelle: Affiche, cases: Vec<&'static str>, valeurs: V, choix: X) -> GesteDeRoute<C, V, X> {
-        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None }
+        GesteDeRoute { route, charge, libelle: libelle.texte(), rang: RangDuGeste::Second, cases, valeurs, choix, phrases: Vec::new(), dits: BTreeMap::new(), demande: None, parties: BTreeMap::new(), apercu: None, dossier: None, bouton: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None }
     }
 
     /// LE MEME GESTE PARMI D'AUTRES SORTES DE GESTES (un ecran rendu dont les rangs ont des gestes de plusieurs routes) :
     /// sa charge, ses valeurs et ses choix rangees dans les sortes de l'ecran (`c`, `v`, `x`), rien d'autre ne change.
     pub(crate) fn parmi<C2, V2, X2>(self, c: impl FnOnce(C) -> C2, v: impl FnOnce(V) -> V2, x: impl FnOnce(X) -> X2) -> GesteDeRoute<C2, V2, X2> {
-        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire, lacher, courriels } = self;
-        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire, lacher, courriels }
+        let GesteDeRoute { route, charge, libelle, rang, cases, valeurs, choix, phrases, dits, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire, lacher, courriels } = self;
+        GesteDeRoute { route, charge: c(charge), libelle, rang, cases, valeurs: v(valeurs), choix: x(choix), phrases, dits, demande, parties, apercu, dossier, bouton, en_case, cases_de_fiche, lire, lacher, courriels }
     }
 
     /// Le meme geste, sa case de dossier choisie d'abord dans la fenetre du systeme, puis confirmee par `question`.
@@ -1628,6 +1632,12 @@ impl<C, V, X> GesteDeRoute<C, V, X> {
     /// Le meme geste, sa boite disant `phrases` au-dessus de ses cases.
     pub(crate) fn disant(self, phrases: Vec<String>) -> GesteDeRoute<C, V, X> {
         GesteDeRoute { phrases, ..self }
+    }
+
+    /// Le meme geste, sa case `cle` disant `dit` dans le « i » de son libelle.
+    pub(crate) fn disant_de(mut self, cle: &'static str, dit: String) -> GesteDeRoute<C, V, X> {
+        self.dits.insert(cle, dit);
+        self
     }
 
     /// Le meme geste, qui montre ensuite, dans une compagnie fictive, les courriels qu'il a envoyes (`circuit`).
@@ -1726,6 +1736,7 @@ impl<C> GesteDeRoute<C> {
             valeurs: ValeursDeDepart::default(),
             choix: ChoixDesCases::default(),
             phrases: Vec::new(),
+            dits: BTreeMap::new(),
             demande: None,
             parties: BTreeMap::new(),
             apercu: None,
