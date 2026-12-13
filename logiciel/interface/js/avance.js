@@ -2555,12 +2555,16 @@ async function ouvrirLaCompagnie(x) {
 
 /** CE QUE L'ÉCRAN POSE SOUS LUI (`dessous` : l'écran que rend une autre lecture), lu quand il se pose ; il se relit seul
  *  après ses gestes. */
+/* UNE LECTURE DÉJÀ FAITE, que l'écran posé dessous prend une fois au lieu de la redemander (l'ouverture lit tout d'un
+ * coup : « Pour démarrer », sous la boîte de l'ouverture). */
+const LUES_D_AVANCE = new Map();
 function poserLEcranDessous(zone, lecture) {
   const lire = async () => {
     if (!zone.isConnected) return;
     if (!zone.childNodes.length) zone.innerHTML = `<p class="discret">Lecture…</p>`;
-    let r;
-    try { r = await api(lecture.route, lecture.charge); }
+    let r = LUES_D_AVANCE.get(lecture.route);
+    LUES_D_AVANCE.delete(lecture.route);
+    if (!r) try { r = await api(lecture.route, lecture.charge); }
     catch (e) { zone.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
     poserLEcranRendu(zone, r, lire);
   };
@@ -2572,9 +2576,10 @@ function poserLEcranDessous(zone, lecture) {
  *  geste (`ouvrirGeste`) ; si sa route écrit (son `acte`), la boîte, restée ouverte, se relit, et sa relecture rend
  *  l'écran relu. Ouverte depuis une autre boîte (les versions d'un contrat, depuis les contrats du mois), elle s'ouvre
  *  par-dessus : la refermer y revient, et celle de dessous se relit si quelque chose s'est écrit entre-temps. */
-async function ouvrirLEcranEnBoite(action, { quandEcrit, quandEnregistre } = {}) {
-  let r;
-  try { r = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return; }
+async function ouvrirLEcranEnBoite(action, { quandEcrit, quandEnregistre, lu } = {}) {
+  // `lu` : sa première lecture, déjà faite (la boîte de l'ouverture, lue avec elle).
+  let r = lu;
+  if (!r) try { r = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return; }
   const dessous = mettreDeCote();
   let ecrit = false;
   ouvrirBoite(`<h3 data-titre></h3><div data-ecran></div><div class="actions"><button class="secondaire" data-fermer></button></div>`, () => {
@@ -2605,7 +2610,9 @@ async function ouvrirLEcranEnBoite(action, { quandEcrit, quandEnregistre } = {})
   cible.relire = relire;
   // Ce que la page de la boîte fait de ce qu'elle a enregistré (la suite d'un imprévu) ; sans elle, l'écran se repose.
   cible.quandEnregistre = quandEnregistre;
-  cible.agir = async (a) => {
+  // Ouverte d'un mois, l'étape d'un rang s'y fait, par-dessus ; sinon (la boîte de l'ouverture), elle mène à son mois
+  // (`agirSurRappel`).
+  if (action.charge.mois) cible.agir = async (a) => {
     await ouvrirGeste(a, action.charge.mois);
     if (cible.isConnected && CATALOGUE[a.route].acte !== "lit") relire();
   };

@@ -111,6 +111,12 @@ pub(crate) struct MessageDit {
 }
 
 impl MessageDit {
+    /// Le message en rang de la boite de l'ouverture : son titre, sa date et son texte, son geste « Lu ».
+    pub(crate) fn en_rang(&self) -> crate::ecran::RangDeLEcran<crate::etapes::ChargeDuGeste, crate::rappels::ValeursDeLEcheance, crate::rappels::ChoixDeLEcheance> {
+        let gestes = self.gestes.iter().cloned().map(|g| g.parmi(crate::etapes::ChargeDuGeste::Lu, |_| Default::default(), |_| Default::default())).collect();
+        crate::ecran::RangDeLEcran { gestes, ..crate::ecran::RangDeLEcran::dit(self.titre.clone(), vec![self.date.clone(), self.texte.clone()]) }
+    }
+
     /// Le message en une phrase, pour qui lit les phrases de la boite : « Nouveaux taux (02/01/2027) : … ».
     pub(crate) fn en_phrase(&self) -> String {
         format!("{} ({}) : {}", self.titre, self.date, self.texte)

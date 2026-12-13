@@ -225,6 +225,8 @@ pub(crate) enum ChargeDuGeste {
     Modifier(crate::engagement::ChargeModifier),
     Annuler(crate::engagement::ChargeAnnuler),
     Retirer(crate::engagement::ChargeRetirer),
+    Lu(crate::messages::ChargeMessageLu),
+    Sans(crate::SansCharge),
 }
 
 /// La charge du geste d'une obligation d'un arret (`accident-declare`, `attestation-declare`) : le salarie et son dernier
