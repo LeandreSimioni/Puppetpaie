@@ -656,7 +656,7 @@ un libellé, chacun sa forme.
 | échec d'une mise à jour | `EchecDeMiseAJour` | `compagnie/src/maj.rs` |
 | catalogue des fictives d'une version (`logiciel/donnees/fictives-livrees.json`, que « Publier » écrit : le dossier, le nom et le lieu de chaque fictive livrée, qui fait sa tuile avant qu'elle soit là), une de ses fictives | `CatalogueDesFictives`, `FictiveDuCatalogue` | `compagnie/src/installation.rs` |
 | ce qu'un clic demande d'une fictive livrée (la recevoir, absente ; la remettre à zéro) | `DemandeDeFictive` | `compagnie/src/maj.rs` |
-| avancement d'une fictive qui se télécharge (la phrase, reçus, attendus, la progression, quand relire ; `fini` une fois posée) | `AvancementDesFictives` | `compagnie/src/maj.rs` |
+| avancement d'une fictive qui se télécharge (la phrase, reçus, attendus, la progression ; `fini` une fois posée) | `AvancementDesFictives` | `compagnie/src/maj.rs` |
 | numéro du ticket qui suit un retour chez l'éditeur (que le serveur du filet rend ; pas le numéro du retour, `NumeroDeRetour`) | `NumeroDeTicket` | `compagnie/src/editeur.rs` |
 | système | `Systeme` | `compagnie/src/maj.rs` |
 | clé d'archive | `CleDArchive` | `compagnie/src/maj.rs` |
@@ -1710,6 +1710,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 | début d'un contrat au mois d'une étape | `routes::etapes::DebutDansLeMois` | `routes/src/etapes.rs` |
 | acte d'un carré qui a des pièces, dont s'ouvre la boîte (la DPAE, ou le contrat parti à la signature ; sa clé est celle du carré), une liste fermée de la charge de `pieces-parties` | `routes::etapes::ActeDuCarre` | `routes/src/etapes.rs` |
 | boîte d'un carré de l'engagement dont on l'ouvre, que `pieces-parties` rend avec les pièces parties : son titre, ce qu'est l'engagement, l'état du carré, la phrase sans pièce, l'encart d'un contrat qui n'est plus le bon, ses gestes | `routes::etapes::BoiteDUnCarre` | `routes/src/etapes.rs` |
+| ce que le carré dit dans la boîte de ses pièces : sa boîte quand l'état du mois montre l'engagement, ce qui manque pour calculer cet état, à la place de sa phrase | `routes::contrats::CarreDeLaBoite` | `routes/src/contrats.rs` |
 | case | `NomDeCase`, `CaseDePiece`, toutes deux `CaseDeFiche` | `droit/src/fiche.rs` |
 | mémoire d'une fiche datée (ce que le moteur garde d'une fiche pour lui seul, ni case ni note : la section `memoires` de `fiche!` ; le matricule donné d'office, `matricule_d_office`) | un champ facultatif de la fiche datée d'un salarié (celle que range `Salaries`), du type de ce qu'il garde | `droit/src/fiche.rs` |
 | rubrique | `droit::catalogue::Rubrique` | `droit/src/catalogue.rs` |

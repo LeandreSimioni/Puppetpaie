@@ -1667,7 +1667,7 @@ struct GesteDuDossier {
     phrase: String,
 }
 
-/// LA BOITE D'UN CARRE DE L'ENGAGEMENT DONT ON L'OUVRE (`pieces-parties`, `LesDeuxEtats::boite_du_carre`) : son titre
+/// LA BOITE D'UN CARRE DE L'ENGAGEMENT DONT ON L'OUVRE (`pieces-parties`, `boite_du_carre`) : son titre
 /// (le carre, puis le salarie), ce qu'est l'engagement (son spectacle ou la nature de son contrat, sa periode), la phrase
 /// du carre, et ce que montre son detail (`Pieces`).
 #[derive(Debug, Serialize)]
@@ -3530,22 +3530,6 @@ impl LesDeuxEtats {
         std::borrow::Cow::Owned(b)
     }
 
-    /// LA BOITE DU CARRE `acte` DE L'ENGAGEMENT DU CONTRAT `numero` (de `salarie`, quand il est dit), telle qu'elle
-    /// s'ouvre : un envoi en cours de son etape s'y dit a la place de ses gestes qui envoient. Un contrat que ce mois ne
-    /// montre pas n'a pas de boite de carre : ses pieces se lisent seules.
-    pub(crate) fn boite_du_carre(&self, envois: &crate::envois_en_fond::EnvoisDuMois, salarie: Option<&IdSalarie>, numero: &NumeroContrat, acte: ActeDuCarre) -> Option<BoiteDUnCarre> {
-        let l = self.lignes.iter().find(|l| l.vue.numero.as_ref() == Some(numero) && salarie.is_none_or(|x| l.vue.salarie.as_ref() == Some(x)))?;
-        let v = &l.vue;
-        let c = l.carres.iter().find(|c| c.cle == acte.etape())?.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref());
-        let pieces = c.pieces?;
-        let titre = match v.nom.as_deref() {
-            Some(nom) => format!("{} — {}", c.titre, nom),
-            None => c.titre.to_string(),
-        };
-        let dit: Vec<String> = [v.spectacle.clone().or_else(|| v.libelle_nature.clone()), v.bornes.as_ref().map(crate::contrats::periode_dite)].into_iter().flatten().collect();
-        Some(BoiteDUnCarre { titre, dit: (!dit.is_empty()).then(|| dit.join(", ")), etat: c.phrase, pieces })
-    }
-
     /// Le bilan garde, sans les envois (ce que le filet emporte, la phrase de l'ecran du mois).
     pub(crate) fn bilan_garde(&self) -> &Bilan {
         &self.bilan
@@ -3590,6 +3574,23 @@ impl LesDeuxEtats {
             dpae_rien: "Rien de coché",
         })
     }
+}
+
+/// LA BOITE DU CARRE `acte` DE L'ENGAGEMENT DU CONTRAT `numero` (de `salarie`, quand il est dit), parmi les `lignes`
+/// de l'etat du mois (`Moteur::etat_par_engagement`), telle qu'elle s'ouvre : un envoi en cours de son etape s'y dit a la
+/// place de ses gestes qui envoient. Un contrat que ce mois ne montre pas n'a pas de boite de carre : ses pieces se lisent
+/// seules.
+pub(crate) fn boite_du_carre(lignes: &[Ligne], envois: &crate::envois_en_fond::EnvoisDuMois, salarie: Option<&IdSalarie>, numero: &NumeroContrat, acte: ActeDuCarre) -> Option<BoiteDUnCarre> {
+    let l = lignes.iter().find(|l| l.vue.numero.as_ref() == Some(numero) && salarie.is_none_or(|x| l.vue.salarie.as_ref() == Some(x)))?;
+    let v = &l.vue;
+    let c = l.carres.iter().find(|c| c.cle == acte.etape())?.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref());
+    let pieces = c.pieces?;
+    let titre = match v.nom.as_deref() {
+        Some(nom) => format!("{} — {}", c.titre, nom),
+        None => c.titre.to_string(),
+    };
+    let dit: Vec<String> = [v.spectacle.clone().or_else(|| v.libelle_nature.clone()), v.bornes.as_ref().map(crate::contrats::periode_dite)].into_iter().flatten().collect();
+    Some(BoiteDUnCarre { titre, dit: (!dit.is_empty()).then(|| dit.join(", ")), etat: c.phrase, pieces })
 }
 
 pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> R<LesDeuxEtats> {

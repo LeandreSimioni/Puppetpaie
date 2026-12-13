@@ -1956,7 +1956,7 @@ fn cachet_dit((c, en_saisie): (imprevus::CachetPaye, Option<engagement::stock::I
         let le = format!("{} le {}", c.libelle, j.jj_mm_aaaa());
         let retirer = en_saisie.as_ref().map(|id| {
             let changements = engagement::carte::Changements::de(vec![engagement::carte::Changement::Ligne(engagement::carte::GesteDeLigne::RetirerUnJour { ligne: c.ligne, jour: *j })]);
-            crate::etapes::action(Route::EnregistrerSaisie, crate::mois::ChargeCase { mois: c.mois, carte: crate::mois::CarteVisee::Ecrite(id.clone()), changements }, None, "retirer ce jour".into())
+            crate::etapes::action(Route::EnregistrerSaisie, crate::mois::ChargeCase { mois: c.mois, carte: crate::mois::CarteVisee::Ecrite(id.clone()), changements }, None, crate::mois::RETIRER_CE_JOUR.into())
         });
         jours.push(JourPaye { iso: *j, phrase_du_mois: format!("{}, {}", le, mois_dit), phrase: le, retirer });
     }

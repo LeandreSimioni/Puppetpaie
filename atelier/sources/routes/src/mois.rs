@@ -3062,6 +3062,10 @@ pub(crate) struct GesteSurLesLignes {
     changement: engagement::carte::Changement<engagement::ligne::LigneDonnee, String, String, String, engagement::carte::GesteDeLigne>,
 }
 
+/// Le nom du geste qui retire un jour de sa ligne : la croix de la carte, et un jour paye pendant un imprevu
+/// (`imprevus`).
+pub(crate) const RETIRER_CE_JOUR: &str = "retirer ce jour";
+
 impl GesteSurLesLignes {
     fn de(libelle: &'static str, g: engagement::carte::GesteDeLigne) -> GesteSurLesLignes {
         GesteSurLesLignes { libelle, changement: engagement::carte::Changement::Ligne(g) }
@@ -3069,7 +3073,7 @@ impl GesteSurLesLignes {
 
     /// La croix qui retire le jour `jour` de la ligne `ligne`.
     fn retirer_le_jour(ligne: engagement::ligne::RangDeLigne, jour: Jour) -> GesteSurLesLignes {
-        GesteSurLesLignes::de("retirer ce jour", engagement::carte::GesteDeLigne::RetirerUnJour { ligne, jour })
+        GesteSurLesLignes::de(RETIRER_CE_JOUR, engagement::carte::GesteDeLigne::RetirerUnJour { ligne, jour })
     }
 
     /// La croix qui retire la ligne `ligne`.
@@ -4359,13 +4363,13 @@ pub(crate) struct MontantDeLaCarte {
     se_vise: Option<Cible>,
 }
 
+/// Le nom du net paye : sous la carte ouverte, et au survol du net de la carte fermee.
+const NET_PAYE: &str = "Net payé";
+
 /// LES MONTANTS D'UNE CARTE : son net, son net paye quand le prelevement a la source est connu (a la validation), son
 /// brut et son cout employeur. Se visent ceux que la carte offre (`engagement::viser::DE_LA_CARTE`), quand elle a de
 /// quoi faire varier (`la_carte_se_vise`, `engagement::viser::la_carte_se_vise`) ; le net paye jamais : il depend du
 /// prelevement a la source du salarie.
-/// Le nom du net paye : sous la carte ouverte, et au survol du net de la carte fermee.
-const NET_PAYE: &str = "Net payé";
-
 fn montants_de_la_carte(net: Montant, net_paye: Option<Montant>, brut: Montant, cout: Montant, la_carte_se_vise: bool) -> Vec<MontantDeLaCarte> {
     let si = |c: Cible| (la_carte_se_vise && engagement::viser::DE_LA_CARTE.contains(&c)).then_some(c);
     let mut out = vec![MontantDeLaCarte { libelle: "Net", montant: net, se_vise: si(Cible::Net) }];

@@ -721,7 +721,7 @@ async function boiteAvenant(mois, salarie, debut, numero) {
       <button class="lien" id="av-dossier">${echapper(a.ouvrir_le_dossier)}</button></div>` : ""}
     <p class="discret">${[a.voir ? `<button class="lien" id="av-voir">${echapper(a.voir.libelle)}</button>` : "", a.parti ? `<button class="lien" id="av-pieces">${echapper(a.parti.libelle)}</button>` : ""].filter(Boolean).join(" · ")}</p>
     <div class="actions" id="av-envois">
-      <button class="secondaire" onclick="fermerBoite()">Fermer</button>
+      <button class="secondaire" onclick="fermerBoite()">${echapper(a.fermer)}</button>
       ${boutonsDesGestes(gestes)}
     </div>`);
   const cases = document.getElementById("av-cases");

@@ -1105,7 +1105,9 @@ pub fn cachets_dans(ctx: &Contexte, imp: &Imprevu) -> R<Vec<(CachetPaye, Option<
     let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     for mois in absence.mois() {
         let Some(data) = stock.vue_du_mois(mois)? else { continue };
-        out.extend(cachets_de_la_saisie(ctx, &data, cle, &absence)?);
+        // L'identite de chaque carte, prise comme la page la prend (`stock::identites`, de la carte ecrite).
+        let identites = crate::stock::identites(&stock.du_mois(mois)?);
+        out.extend(cachets_de_la_saisie(ctx, &data, identites, cle, &absence)?);
     }
     Ok(out)
 }
@@ -1128,9 +1130,11 @@ pub struct CachetPaye {
     pub taux: Option<crate::ligne::TauxDeLigne>,
 }
 
-fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, cle: &IdSalarie, absence: &Periode) -> R<Vec<(CachetPaye, Option<crate::stock::Identite>)>> {
+fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, identites: Vec<crate::stock::Identite>, cle: &IdSalarie, absence: &Periode) -> R<Vec<(CachetPaye, Option<crate::stock::Identite>)>> {
     let mut out = Vec::new();
-    let identites = crate::stock::identites_des(data.engagements.iter().map(|e| (e.salarie.clone(), e.debut_lu())).collect());
+    if identites.len() != data.engagements.len() {
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("Défaut du logiciel : les cartes de {} ne s'alignent pas sur ses engagements.", data.mois.libelle(socle::mois::Graphie::Accentuee))));
+    }
     for ((i, e), id) in crate::saisie::RangDansLeMois::de_chacun(&data.engagements).zip(identites) {
         if e.salarie.as_ref() != Some(cle) {
             continue;

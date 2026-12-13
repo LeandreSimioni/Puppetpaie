@@ -479,7 +479,7 @@ async function etapeSuite(r, i, p) {
     ${g ? `<div id="su-geste">${casesDuGeste(g)}</div>` : ""}
     ${jours.length ? `<div class="champ-boite">${echapper(r.jours_dit)}
       <div class="liste-jours">${jours.map((j, n) => j.retirer
-        ? coche(`<input type="checkbox" data-jour="${n}">`, echapper(j.phrase))
+        ? coche(`<input type="checkbox" data-jour="${n}">`, echapper(j.phrase_du_mois))
         : `<div class="discret">${echapper(j.phrase_du_mois)}</div>`).join("")}
       </div>
       ${valideDit(i).map((t) => `<p class="discret">${echapper(t)}</p>`).join("")}</div>` : ""}

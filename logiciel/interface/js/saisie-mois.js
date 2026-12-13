@@ -86,7 +86,12 @@ async function chargerMois(mois, repeint = false) {
   let lu;
   try { lu = await lireLeMois(mois); } catch (e) { if (DEMANDE_MOIS === mois) cible.classList.remove("en-lecture"); throw e; }
   if (DEMANDE_MOIS !== mois) return;
-  const r = await api("saisie", { mois });
+  let r;
+  // Sans la réponse de `saisie`, le mois ne dit pas ce qu'une carte neuve peut être : « + un engagement » se cache.
+  try { r = await api("saisie", { mois }); } catch (e) {
+    if (DEMANDE_MOIS === mois) { cible.classList.remove("en-lecture"); document.getElementById("ajouter-engagement").hidden = true; }
+    throw e;
+  }
   // Un mois plus récent a été demandé pendant que celui-ci arrivait : on le laisse tomber.
   if (DEMANDE_MOIS !== mois) return;
   SAISIE = r.saisie;

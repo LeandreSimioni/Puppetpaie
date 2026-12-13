@@ -113,7 +113,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lister ce qui est parti pour un contrat : DPAE, contrat envoyé, signé, preuve.",
         charge: &ChargePieces::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01","acte":"contrat-signature"}"#,
-        rend: "la boîte du carré de l'acte : phrase (chaque pièce partie et son jour), titre ; quand le mois montre l'engagement, dit (son spectacle ou la nature de son contrat, sa période), etat (la phrase du carré), vide (quand rien n'est parti), encart (un contrat qui n'est plus le bon), gestes (chacun son libellé, son survol, ce qu'il ouvre et son rang) ; pieces : les fichiers partis, lus au journal, chacun quoi, quand_dit, et ouvrir (le geste qui l'ouvre) ou absente ; fermer",
+        rend: "la boîte du carré de l'acte : phrase (chaque pièce partie et son jour), titre ; quand le mois montre l'engagement, dit (son spectacle ou la nature de son contrat, sa période), etat (la phrase du carré), vide (quand rien n'est parti), encart (un contrat qui n'est plus le bon), gestes (chacun son libellé, son survol, ce qu'il ouvre et son rang) ; quand il manque de quoi calculer l'état du mois, etat dit ce qui manque et les pièces se montrent quand même ; pieces : les fichiers partis, lus au journal, chacun quoi, quand_dit, et ouvrir (le geste qui l'ouvre) ou absente ; fermer",
         refus: &[MANQUE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -125,7 +125,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer l'avenant d'un contrat : ce qui change, par article ou en clair.",
         charge: &ChargeAvenant::CHARGE,
         exemple: r#"{"salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01"}"#,
-        rend: "parti (le geste qui ouvre ce qui est parti pour le contrat : pieces-parties ; aucun sans numéro) ; avant et desormais (ce qui nomme l'ancien texte et le nouveau), ouvrir_le_dossier ; voir (le geste papier-apercu, route, charge et libellé, qui rend le PDF de l'avenant tel qu'il partirait, à sa date d'effet proposée ; aucun quand rien ne change) ; le contrat (contrat, date_contrat, signe ; ailleurs : signé hors du logiciel, et contrat_signe : chemin du dossier de son PDF, deposes, phrase), numero de l'avenant, effet, modifications (numero et article, avant, apres ; phrase en clair sans numero), avenants (et la phrase de chacun), destinataire, titre (le contrat comme l'avenant le nomme), situation, encarts ; les envois ouverts, gestes, chacun un geste (route demander-signature, charge, libellé, rang, cases, demande du mot de passe) : le principal par son rang (envoyer l'avenant, sa case avenants : l'avenant et sa date d'effet, proposée d'abord), aucun quand rien ne change, sans boîte courriel ou sans signature de l'employeur posée (un encart le dit) ; cases (celle de l'envoi de l'avenant, des rangées : chacune sa date d'effet)",
+        rend: "parti (le geste qui ouvre ce qui est parti pour le contrat : pieces-parties ; aucun sans numéro) ; avant et desormais (ce qui nomme l'ancien texte et le nouveau), ouvrir_le_dossier, fermer ; voir (le geste papier-apercu, route, charge et libellé, qui rend le PDF de l'avenant tel qu'il partirait, à sa date d'effet proposée ; aucun quand rien ne change) ; le contrat (contrat, date_contrat, signe ; ailleurs : signé hors du logiciel, et contrat_signe : chemin du dossier de son PDF, deposes, phrase), numero de l'avenant, effet, modifications (numero et article, avant, apres ; phrase en clair sans numero), avenants (et la phrase de chacun), destinataire, titre (le contrat comme l'avenant le nomme), situation, encarts ; les envois ouverts, gestes, chacun un geste (route demander-signature, charge, libellé, rang, cases, demande du mot de passe) : le principal par son rang (envoyer l'avenant, sa case avenants : l'avenant et sa date d'effet, proposée d'abord), aucun quand rien ne change, sans boîte courriel ou sans signature de l'employeur posée (un encart le dit) ; cases (celle de l'envoi de l'avenant, des rangées : chacune sa date d'effet)",
         refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, le début et le numéro d'un contrat signé, ici ou hors du logiciel (un contrat parti pas signé se refait)" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
         pendant_la_demande: crate::catalogue::PendantLaDemande::Refusee,
         acte: Acte::Lit,
@@ -949,6 +949,7 @@ pub(crate) struct ApercuAvenant {
     avant: &'static str,
     desormais: &'static str,
     ouvrir_le_dossier: &'static str,
+    fermer: &'static str,
     /// L'avenant tel qu'il partirait, a sa date d'effet proposee (`papier-apercu`) ; aucun quand rien ne change.
     #[serde(skip_serializing_if = "Option::is_none")]
     voir: Option<GesteDuVoir>,
@@ -1012,7 +1013,7 @@ struct PiecePartie {
 }
 
 /// CE QUE REND `pieces-parties` : la boite d'un carre, telle qu'elle se montre. Son titre ; ce que le carre en dit
-/// quand le mois montre l'engagement (`etapes::BoiteDUnCarre` : ce qu'il est, l'etat du carre, la phrase d'une boite sans
+/// quand le mois montre l'engagement (`CarreDeLaBoite`, `etapes::BoiteDUnCarre` : ce qu'il est, l'etat du carre, la phrase d'une boite sans
 /// piece, l'encart d'un contrat qui n'est plus le bon, ses gestes) ; les pieces parties pour cet acte ; le bouton qui la
 /// ferme.
 #[derive(Debug, Serialize)]
@@ -1020,9 +1021,18 @@ struct PiecesParties {
     phrase: Phrase,
     titre: String,
     #[serde(flatten)]
-    carre: Option<crate::etapes::BoiteDUnCarre>,
+    carre: Option<CarreDeLaBoite>,
     pieces: Vec<PiecePartie>,
     fermer: &'static str,
+}
+
+/// Ce que le carre dit dans sa boite : sa boite, quand l'etat du mois montre l'engagement ; ce qui manque pour calculer
+/// cet etat, a la place de sa phrase (regarder les pieces n'est jamais refuse).
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum CarreDeLaBoite {
+    Vu(crate::etapes::BoiteDUnCarre),
+    NonCalcule { etat: String },
 }
 
 // ------------------------------------------------------------------ versions-du-contrat et revenir-a-la-version
@@ -2282,6 +2292,7 @@ impl AvenantLu {
             avant: "Avant",
             desormais: "Désormais",
             ouvrir_le_dossier: "Ouvrir son dossier",
+            fermer: "Fermer",
             voir,
             salarie: self.salarie,
             bornes: self.bornes,
@@ -2640,14 +2651,19 @@ fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
         }
     };
     let phrase = if dites.is_empty() { socle::phrase!("Contrat {}{} : rien n'est parti.", numero, de) } else { socle::phrase!("Contrat {}{} : {}.", numero, de, dites.join(" ; ")) };
-    // Ce que le carre en dit : l'etat du mois, lu comme l'ecran du mois le lit.
-    let etats = crate::etapes::les_deux_etats(ctx, &variables_de_la_compagnie(&ctx.lu), c.mois)?;
-    let carre = etats
-        .boite_du_carre(&crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, c.mois), le_salarie.as_ref(), &numero, c.acte)
-        .map(|b| if pieces.is_empty() { b } else { b.avec_des_pieces() });
+    // Ce que le carre en dit : l'etat des engagements du mois, lu comme l'ecran du mois le lit, et rien d'autre. S'il
+    // manque de quoi le calculer, ce qui manque se dit a la place de l'etat : les pieces parties se montrent quand meme.
+    // Une panne n'est pas un manque : elle remonte.
+    let compagnie = variables_de_la_compagnie(&ctx.lu);
+    let carre = match Moteur::nouveau(ctx, &compagnie).etat_par_engagement(c.mois) {
+        Ok(lignes) => crate::etapes::boite_du_carre(&lignes, &crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, c.mois), le_salarie.as_ref(), &numero, c.acte)
+            .map(|b| CarreDeLaBoite::Vu(if pieces.is_empty() { b } else { b.avec_des_pieces() })),
+        Err(e) if e.dit_un_manque() => Some(CarreDeLaBoite::NonCalcule { etat: e.phrase }),
+        Err(e) => return Err(e),
+    };
     let titre = match &carre {
-        Some(b) => b.titre.clone(),
-        None => "Pièces parties".to_string(),
+        Some(CarreDeLaBoite::Vu(b)) => b.titre.clone(),
+        Some(CarreDeLaBoite::NonCalcule { .. }) | None => "Pièces parties".to_string(),
     };
     Ok(PiecesParties { phrase, titre, carre, pieces, fermer: "Fermer" })
 }

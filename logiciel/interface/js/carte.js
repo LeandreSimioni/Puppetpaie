@@ -373,7 +373,7 @@ function dessinerLaCarte(div) {
     if (b) b.setAttribute("aria-expanded", String(avance.open));
   };
   div.onchange = (ev) => caseChangee(div, ev.target);
-  // Un montant qui se vise (`se_visent` de sa paie, `se_vise` de sa ligne) ouvre la boîte qui le vise, sous lui.
+  // Un montant qui se vise (`se_vise` de son montant ou de sa ligne) ouvre la boîte qui le vise, sous lui.
   div.onclick = (ev) => {
     const b = ev.target.closest && ev.target.closest(".montant-vise");
     if (!b || !div.contains(b)) return;
@@ -487,7 +487,8 @@ function poserLaCarteEcrite(div, r) {
 /** UN SEUL LOGICIEL : LES ROUTES QUE LA LIGNE DE COMMANDE FAIT SERVIR PAR LA FENÊTRE (`servies`), qu'elles lisent ou
  *  qu'elles écrivent, se montrent comme après un clic sur ce geste (`montrerLaRouteServie`). La fenêtre rend celles
  *  d'après la dernière vue quand il y en a (la première fois, le dernier numéro seul) ; la page les montre, puis attend
- *  les suivantes. Une page neuve prend la suite (son nom, `page`) : celle d'avant s'arrête, comme sur un refus, dit. */
+ *  les suivantes. Une page neuve prend la suite (son nom, `page`). Un refus de `servies` veut toujours dire que cette
+ *  page ne suit plus (une page neuve a pris la suite, la compagnie s'est fermée) : elle le dit et s'arrête. */
 async function suivreLesRoutesServies() {
   const page = `${Date.now()}-${Math.random()}`;
   let vues = "";
