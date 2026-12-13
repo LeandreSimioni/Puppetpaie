@@ -359,8 +359,16 @@ struct SignalementDit {
     de: String,
     /// Ou l'editeur suit le signalement, dit en mots pour la page ; absent quand rien ne le suit.
     ticket_dit: Option<String>,
-    pastille: Option<Pastille>,
+    /// Ou il en est, dans « Vos messages ».
+    pastille: Pastille,
+    /// Ou en est son depart, que la boite dit juste apres l'envoi, avec son merci (`merci`) et, s'il n'est pas parti,
+    /// pourquoi (`pas_parti`).
     depart: Pastille,
+    merci: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pas_parti: Option<String>,
+    /// Une reponse que la boite n'a pas encore montree.
+    nouvelle_reponse: bool,
 }
 
 /// Ce que rend `signalements` (et ce que `signalement-envoyer` rend avec lui) : les messages, les reponses non lues.
@@ -754,6 +762,7 @@ fn diagnostic_etat(racine: &Path) -> R<Diagnostic> {
 /// `sans_compagnie` : lue sans compagnie, rien d'une compagnie ne partirait avec un message.
 pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie: bool) -> R<Signalements> {
     let liste = problemes::signalements(boite)?;
+    let ecran = ecran_du_message(sans_compagnie, compagnie::bridage::paquet_soude());
     // Les reponses que la boite n'a pas encore montrees.
     let non_lues = liste.iter().filter(|s| s.garde.reponse.is_some() && s.garde.lu != Some(true)).count();
     // D'ou chacun est parti : le nom de sa compagnie, lu maintenant (`installation::nom_de` de son dossier ; un dossier
@@ -764,10 +773,13 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
         // Son depart, que la boite du message dit juste apres l'envoi (une information ; pourquoi il n'est pas
         // parti, `problemes::passage` le note).
         let (pastille, depart) = match vu.etat {
-            EtatDuMessage::EnCours => (Some(Pastille::de(socle::ecran::EtatDEcran::Information, "en cours d'envoi")), Pastille::de(socle::ecran::EtatDEcran::Information, "Envoi en cours…")),
-            EtatDuMessage::PasParti => (Some(Pastille::de(socle::ecran::EtatDEcran::Information, "pas encore parti")), Pastille::de(socle::ecran::EtatDEcran::Information, "Pas encore parti")),
-            EtatDuMessage::Arrive => (None, Pastille::de(socle::ecran::EtatDEcran::Fait, "Message envoyé.")),
+            EtatDuMessage::EnCours => (Pastille::de(socle::ecran::EtatDEcran::Information, "en cours d'envoi"), Pastille::de(socle::ecran::EtatDEcran::Information, "Envoi en cours…")),
+            EtatDuMessage::PasParti => (Pastille::de(socle::ecran::EtatDEcran::Information, "pas encore parti"), Pastille::de(socle::ecran::EtatDEcran::Information, "Pas encore parti")),
+            EtatDuMessage::Arrive => (Pastille::de(socle::ecran::EtatDEcran::Information, ecran.attente), Pastille::de(socle::ecran::EtatDEcran::Fait, "Message envoyé.")),
         };
+        let merci = if matches!(vu.etat, EtatDuMessage::Arrive) { ecran.merci_parti } else { ecran.merci };
+        let pas_parti = matches!(vu.etat, EtatDuMessage::PasParti).then(|| vu.raison.clone().unwrap_or_else(|| ecran.pas_parti.to_string()));
+        let nouvelle_reponse = vu.garde.reponse.is_some() && vu.garde.lu != Some(true);
         let ticket_dit = vu.garde.ticket.as_ref().map(|_| match vu.garde.ticket_numero {
             Some(n) => format!("ticket n° {}", n),
             None => "ticket".to_string(),
@@ -783,7 +795,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
                 }
             },
         };
-        dits.push(SignalementDit { quand_dit: vu.garde.quand.dit(), de, ticket_dit, pastille, depart, vu });
+        dits.push(SignalementDit { quand_dit: vu.garde.quand.dit(), de, ticket_dit, pastille, depart, merci, pas_parti, nouvelle_reponse, vu });
     }
     let reponses_dit = (non_lues > 0).then(|| socle::ecran::compte(non_lues, "réponse", "réponses"));
     // Chaque message par son jour, d'ou il est parti et son depart, en mots du moteur : son texte est celui que la
@@ -796,7 +808,7 @@ pub(crate) fn signalements_route(boite: &problemes::BoiteDuPoste, sans_compagnie
         non_lues,
         reponses_dit,
         phrases,
-        ecran: ecran_du_message(sans_compagnie, compagnie::bridage::paquet_soude()),
+        ecran,
     })
 }
 
@@ -823,7 +835,13 @@ fn phrase_de_paquet(p: &Paquet) -> String {
 /// captures, ce qui part avec le message, et ce qu'elle dit d'un message envoye.
 #[derive(Debug, Serialize)]
 pub(crate) struct EcranDuMessage {
+    titre: &'static str,
     question: &'static str,
+    /// Les limites du message, que `problemes` tient (son refus les redit) : la page ne prend pas plus.
+    texte_max: usize,
+    captures_max: usize,
+    capture_max: socle::grandeurs::Octets,
+    types: Vec<&'static str>,
     captures: String,
     /// Aucun dans le paquet soudé (la démo, la page des droits) : la page de confidentialité du site le dit (Léandre,
     /// 27/11/2026 : « si les gens décident d'envoyer un message ils envoient un message »).
@@ -838,6 +856,12 @@ pub(crate) struct EcranDuMessage {
     pas_parti: &'static str,
     deja: &'static str,
     attente: &'static str,
+    vos_messages: &'static str,
+    envoi: &'static str,
+    /// La pastille de la boite reduite, qui la rouvre.
+    reduite: &'static str,
+    retirer: &'static str,
+    en_capture: &'static str,
 }
 
 /// `sans_compagnie` : aucune compagnie n'est lue, rien des salariés ne part (`diagnostic::texte_en_forme` ne connaît
@@ -845,6 +869,11 @@ pub(crate) struct EcranDuMessage {
 /// rien ne repasse de lui-même (pas de veille) : il ne promet ni réponse ni renvoi.
 fn ecran_du_message(sans_compagnie: bool, soude: bool) -> EcranDuMessage {
     EcranDuMessage {
+        titre: Place::Signaler.nom(),
+        texte_max: problemes::TEXTE_MAX,
+        captures_max: problemes::CAPTURES_MAX,
+        capture_max: problemes::CAPTURE_MAX,
+        types: problemes::TypeDeCapture::TOUS.iter().map(|t| t.texte()).collect(),
         question: "Ce qui ne va pas, ce qui vous manque, ce que vous aimeriez :",
         captures: format!("Captures d'écran, {} au plus : collez-les (Ctrl+V), choisissez des images ou capturez l'écran.", problemes::CAPTURES_MAX),
         ce_qui_part: if soude {
@@ -863,5 +892,10 @@ fn ecran_du_message(sans_compagnie: bool, soude: bool) -> EcranDuMessage {
         pas_parti: if soude { "Il n'est pas parti." } else { "PuppetPaie le renverra de lui-même." },
         deja: "Ce message était déjà enregistré : il ne part qu'une fois.",
         attente: if soude { "arrivé" } else { "arrivé, en attente de réponse" },
+        vos_messages: "Vos messages",
+        envoi: "Envoi…",
+        reduite: "Message en cours — reprendre",
+        retirer: "Retirer cette capture",
+        en_capture: "capture…",
     }
 }
