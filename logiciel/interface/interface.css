@@ -212,6 +212,10 @@ main > .vue { max-width: 1400px; margin: 0 auto; }
    des lignes dans une feuille de style. */
 .cachee { display: none !important; }
 
+/* Les titres : celui d'un écran, celui d'une partie ; le reste a la taille du texte (la charte, 13/12/2026). */
+h1 { font-size: var(--t-ecran); }
+h3 { font-size: var(--t-partie); }
+h4, h5, h6 { font-size: var(--t-texte); }
 h2 {
   font-size: var(--t-detail); text-transform: uppercase; letter-spacing: .8px;
   color: var(--discret); font-weight: bold;

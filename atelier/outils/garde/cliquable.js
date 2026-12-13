@@ -7,7 +7,8 @@
  * chaque place (`data-place`), son « Avancé ». À chaque arrêt, tout ce qui se clique et se voit (bouton, lien, case,
  * liste) doit recevoir le clic : le point au centre de la chose (`elementFromPoint`) est elle, ou dedans. Et chaque
  * route dont la fiche dit qu'elle se voit à une place (`rendu` : sa porte ; `auto` : son bouton sous « Avancé ») y
- * est trouvée et cliquable.
+ * est trouvée et cliquable. Dans une compagnie, tout ce qui s'y voit suit la charte (le plan, étape 2) : chaque couleur,
+ * taille de texte et arrondi est une valeur que `:root` déclare (`horsCharte`).
  *
  *   PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/cliquable.js <dossier de travail neuf>
  *
@@ -48,6 +49,59 @@ function couvertes([racine, sel]) {
   return fautes;
 }
 
+/** Dans la page : chaque valeur vue (une couleur, une taille de texte, un arrondi) que la charte ne connaît pas. La
+ *  charte est ce que `:root` déclare (`interface.css`) : ses couleurs, ses tailles (`--t-…`), son arrondi
+ *  (`--rayon`) ; un rond (50 %) et l'angle droit sont des formes, pas des arrondis. Une seule ligne par valeur. */
+function horsCharte(racine) {
+  const rac = getComputedStyle(document.documentElement);
+  const sonde = document.createElement("span");
+  document.body.appendChild(sonde);
+  const couleur = (v) => { sonde.style.color = ""; sonde.style.color = v; return sonde.style.color ? getComputedStyle(sonde).color : null; };
+  const couleurs = new Set(["rgba(0, 0, 0, 0)"]);
+  const tailles = new Set();
+  const rayons = new Set(["0px", "50%"]);
+  for (const feuille of document.styleSheets) {
+    let regles; try { regles = feuille.cssRules; } catch (e) { continue; }
+    for (const r of regles) {
+      if (r.selectorText !== ":root") continue;
+      for (const nom of r.style) {
+        const v = rac.getPropertyValue(nom).trim();
+        if (nom.startsWith("--t-")) tailles.add(v);
+        else if (nom === "--rayon") rayons.add(v);
+        else { const c = couleur(v); if (c) couleurs.add(c); }
+      }
+    }
+  }
+  sonde.remove();
+  // Une couleur de la charte, et la même à demi effacée (un geste qui attend, `opacity`), restent la charte.
+  const fautes = new Map();
+  const dire = (e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.classList.length ? "." + [...e.classList].join(".") : "");
+  const r = document.querySelector(racine) || document.body;
+  for (const e of [r, ...r.querySelectorAll("*")]) {
+    if (e.closest("svg") || !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const st = getComputedStyle(e);
+    const b = e.getBoundingClientRect();
+    if (b.width < 1 || b.height < 1) continue;
+    const voir = (quoi, v, ok) => { if (!ok) { const k = quoi + " " + v; if (!fautes.has(k)) fautes.set(k, dire(e)); } };
+    const texte = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (texte) {
+      voir("couleur", st.color, couleurs.has(st.color));
+      voir("taille", st.fontSize, tailles.has(st.fontSize));
+    }
+    voir("fond", st.backgroundColor, couleurs.has(st.backgroundColor));
+    for (const c of ["Top", "Right", "Bottom", "Left"]) {
+      if (parseFloat(st["border" + c + "Width"]) > 0 && st["border" + c + "Style"] !== "none") {
+        voir("trait", st["border" + c + "Color"], couleurs.has(st["border" + c + "Color"]));
+      }
+    }
+    for (const c of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"]) {
+      const v = st["border" + c + "Radius"];
+      voir("arrondi", v, rayons.has(v) || v.split(" ").every((x) => rayons.has(x)) || parseFloat(v) >= Math.min(b.width, b.height) / 2);
+    }
+  }
+  return [...fautes].map(([k, ou]) => `${k} (${ou})`);
+}
+
 /** La boîte ouverte (un voile visible), s'il y en a une : alors seul ce qu'elle porte se regarde. */
 async function racineOuverte(page) {
   return page.evaluate(() => {
@@ -68,10 +122,11 @@ async function posee(page) {
   }));
 }
 
-async function regarder(page, ou, fautes, boite) {
+async function regarder(page, ou, fautes, boite, charte) {
   await posee(page);
   const racine = boite || (await racineOuverte(page)) || "body";
   for (const f of await page.evaluate(couvertes, [racine, CLIQUABLES])) fautes.push(`${ou} : ${f}`);
+  if (charte) for (const f of await page.evaluate(horsCharte, racine)) if (!charte.has(f.split(" (")[0])) { charte.add(f.split(" (")[0]); fautes.push(`${ou} : hors de la charte, ${f}`); }
 }
 
 async function principal() {
@@ -92,7 +147,9 @@ async function principal() {
   try {
     ({ page, fermer } = await banc.ouvrir(dossier));
     page.on("pageerror", (e) => fautes.push(`erreur de la page : ${e.message}`));
-    const regarde = (ou, boite) => regarder(page, ou, fautes, boite);
+    const regarde = (ou, boite) => regarder(page, ou, fautes, boite, charte);
+    // L'accueil n'a pas encore pris la charte : on ne la regarde que dans une compagnie.
+    let charte = null;
 
     // L'ACCUEIL, puis les choix du « + ».
     await page.waitForSelector(".tuile.ajouter .invite");
@@ -110,6 +167,7 @@ async function principal() {
     await page.locator(".tuile", { hasText: "Fil de Fer" }).first().click();
     await page.waitForSelector("button[data-vue]", { timeout: 60000 });
     await posee(page);
+    charte = new Set();
     for (let i = 0; i < 3 && await page.isVisible("#voile"); i++) await page.click("#voile", { position: { x: 5, y: 5 } });
 
     const onglets = await page.$$eval("button[data-vue]", (b) => b.map((x) => x.dataset.vue));
@@ -153,10 +211,10 @@ async function principal() {
     banc.arreter(dossier);
   }
   if (fautes.length) {
-    process.stdout.write(`${fautes.length} chose(s) qu'on ne peut pas cliquer :\n${fautes.map((f) => "  - " + f).join("\n")}\n`);
+    process.stdout.write(`${fautes.length} chose(s) à revoir :\n${fautes.map((f) => "  - " + f).join("\n")}\n`);
     process.exit(1);
   }
-  process.stdout.write("Tout ce qui se voit se clique.\n");
+  process.stdout.write("Tout ce qui se voit se clique, et suit la charte.\n");
 }
 
 /** Le bouton d'une route `auto` sous « Avancé » de sa place : on ouvre « Avancé », il doit s'y voir et se cliquer. */
