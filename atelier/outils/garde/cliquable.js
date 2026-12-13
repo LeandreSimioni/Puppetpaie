@@ -110,6 +110,60 @@ function horsCharte(racine) {
   return [...fautes].map(([k, ou]) => `${k} (${ou})`);
 }
 
+/** LES PIÈCES DE LA CHARTE, et ce qui les reconnaît : chaque bouton, case ou titre visible est d'une seule pièce, la
+ *  première qui le reconnaît. Une pièce n'a qu'un dessin (Léandre, 13/12/2026 : « pourquoi y a encore des vieilles
+ *  règles ») : ses formes mesurées (`piecesVues`) sont les mêmes partout ; deux formes d'une pièce sont une faute. */
+const PIECES = [
+  ["onglet", ".onglets button"],
+  ["sous-onglet", ".sous-onglets button"],
+  ["choix d'un menu", ".avance-liste button, .menu-ligne button, .menu-imprevu button"],
+  ["lien", ".lien, button.signaler, .montant-vise, a"],
+  ["flèche du mois", ".choix-mois-pas"],
+  ["nom du mois", ".choix-mois-nom"],
+  ["mois de l'année", ".choix-mois-douze button"],
+  ["jour du calendrier", ".cal button"],
+  ["bouton de la fenêtre", ".fenetre-boutons button, .retour-accueil"],
+  ["tuile", ".venue, .tuile button"],
+  ["pastille", ".pastille"],
+  ["bouton", "button"],
+  ["case", "input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=file]), select, textarea"],
+  ["titre de partie", "h2"],
+  ["titre de bloc", "h3"],
+  ["tête de colonne", "th"],
+];
+const SANS_MESURE = new Set(["lien"]);
+
+/** Dans la page : chaque pièce visible et sa forme mesurée, [pièce, forme, où] ; et chaque coche qui n'a pas sa taille
+ *  (la hauteur des majuscules à côté d'une ligne, 1,5 fois son texte devant une rangée d'une liste où l'on choisit). */
+function piecesVues([racine, pieces, sansMesure]) {
+  const r = document.querySelector(racine) || document.body;
+  const dire = (e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.classList.length ? "." + [...e.classList].join(".") : "");
+  const px = (v) => Math.round(parseFloat(v) * 10) / 10;
+  const vues = [], coches = [];
+  const tout = [r, ...r.querySelectorAll("*")].filter((e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+    && e.getBoundingClientRect().width >= 1);
+  for (const e of tout) {
+    if (e.matches("input[type=checkbox]")) {
+      const st = getComputedStyle(e);
+      // Petite : la hauteur des majuscules de son texte (`1cap`) ; grande : 1,5 fois son texte.
+      const sonde = document.createElement("span"); sonde.style.cssText = "position:absolute;height:1cap;width:0;font:inherit";
+      e.parentElement.appendChild(sonde); const cap = sonde.getBoundingClientRect().height; sonde.remove();
+      const [voulu, dit] = e.closest(".liste-choix .choix") ? [1.5 * parseFloat(st.fontSize), "1,5 fois son texte"] : [cap, "la hauteur de ses majuscules"];
+      if (Math.abs(parseFloat(st.height) - voulu) > 0.3) coches.push(`coche de ${parseFloat(st.height)} px au lieu de ${dit} (${dire(e)})`);
+      continue;
+    }
+    const p = pieces.find(([, sel]) => e.matches(sel));
+    if (!p || sansMesure.includes(p[0])) continue;
+    const st = getComputedStyle(e);
+    const h = px(e.getBoundingClientRect().height);
+    let forme;
+    if (/^(titre|tête)/.test(p[0])) forme = `taille ${px(st.fontSize)}, ${st.color}, graisse ${st.fontWeight}, casse ${st.textTransform}, trait ${st.borderBottomWidth}, dedans ${px(st.paddingTop)}/${px(st.paddingLeft)}`;
+    else forme = `taille ${px(st.fontSize)}${e.matches("textarea") ? "" : `, hauteur ${h}`}, dedans ${px(st.paddingTop)}/${px(st.paddingRight)}/${px(st.paddingBottom)}/${px(st.paddingLeft)}, arrondi ${st.borderTopLeftRadius}`;
+    vues.push([p[0], forme, dire(e)]);
+  }
+  return { vues, coches };
+}
+
 /** La boîte ouverte (un voile visible), s'il y en a une : alors seul ce qu'elle porte se regarde. */
 async function racineOuverte(page) {
   return page.evaluate(() => {
@@ -130,11 +184,17 @@ async function posee(page) {
   }));
 }
 
-async function regarder(page, ou, fautes, boite, charte) {
+async function regarder(page, ou, fautes, boite, charte, formes) {
   await posee(page);
   const racine = boite || (await racineOuverte(page)) || "body";
   for (const f of await page.evaluate(couvertes, [racine, CLIQUABLES])) fautes.push(`${ou} : ${f}`);
   for (const f of await page.evaluate(horsCharte, racine)) if (!charte.has(f.split(" (")[0])) { charte.add(f.split(" (")[0]); fautes.push(`${ou} : hors de la charte, ${f}`); }
+  const { vues, coches } = await page.evaluate(piecesVues, [racine, PIECES, [...SANS_MESURE]]);
+  for (const f of coches) if (!charte.has(f.split(" (")[0])) { charte.add(f.split(" (")[0]); fautes.push(`${ou} : ${f}`); }
+  for (const [piece, forme, ou_] of vues) {
+    if (!formes.has(piece)) formes.set(piece, new Map());
+    if (!formes.get(piece).has(forme)) formes.get(piece).set(forme, `${ou} › ${ou_}`);
+  }
 }
 
 async function principal() {
@@ -156,7 +216,8 @@ async function principal() {
     ({ page, fermer } = await banc.ouvrir(dossier));
     page.on("pageerror", (e) => fautes.push(`erreur de la page : ${e.message}`));
     const charte = new Set();
-    const regarde = (ou, boite) => regarder(page, ou, fautes, boite, charte);
+    const formes = new Map();
+    const regarde = (ou, boite) => regarder(page, ou, fautes, boite, charte, formes);
 
     // L'ACCUEIL, puis les choix du « + ».
     await page.waitForSelector(".tuile.ajouter .invite");
@@ -209,6 +270,9 @@ async function principal() {
     for (const f of plan.filter((f) => f.affichage === "auto" && f.ecran === "Un problème, une idée ?")) await bouton(page, f, fautes, vues);
     await page.click("#sg-fermer").catch(() => {});
 
+    for (const [piece, f] of formes) if (f.size > 1) {
+      fautes.push(`« ${piece} » a ${f.size} dessins :${[...f].map(([forme, ou]) => `\n      ${forme} (${ou})`).join("")}`);
+    }
     for (const f of plan.filter((f) => (f.affichage === "rendu" || f.affichage === "auto") && !vues.has(f.nom))) {
       fautes.push(`${f.nom} (${f.affichage}, ${f.ecran}) : on ne la trouve nulle part dans la fenêtre`);
     }

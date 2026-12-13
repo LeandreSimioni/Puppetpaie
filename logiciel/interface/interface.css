@@ -242,9 +242,11 @@ input, select, textarea {
   border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte);
 }
 /* LA COCHE, en deux tailles comme les fonds (Léandre, 13/12/2026 : « juste quand y a qu'une ligne, faut que ça soit plus
-   petit », « comme pour les couleurs, il doit y avoir gradient ») : petite, à la hauteur du texte qu'elle accompagne,
-   à côté d'une ligne ; grande, devant une rangée de deux lignes d'une liste où l'on choisit (`.liste-choix`). */
-input[type="checkbox"] { font-size: inherit; width: .8em; height: .8em; padding: 0; flex: none; }
+   petit », « comme pour les couleurs, il doit y avoir gradient », « pourquoi pas même taille et même centre ») : petite,
+   de la hauteur des majuscules de son texte et posée sur la ligne des lettres, comme une majuscule, à côté d'une
+   ligne ; grande, devant une rangée de deux lignes d'une liste où l'on choisit (`.liste-choix`). */
+input[type="checkbox"] { display: inline-block; font-size: inherit; font-family: inherit; width: 1cap; height: 1cap; padding: 0; margin: 0;
+  vertical-align: baseline; flex: none; }
 .liste-choix .choix input[type="checkbox"] { width: 1.5em; height: 1.5em; }
 input:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--action);
@@ -482,7 +484,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .colonne-majoree > .mot, .ligne-paie .colonne-majoree > .taux-rendu { flex: none; }
 .ligne-paie .retirer-ligne { border: 0; color: var(--erreur); font-size: var(--t-partie); justify-self: center; }
 .ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--t-detail); padding: 0 0 4px 8px; }
-.ligne-sous .coche { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; color: var(--texte); }
+.ligne-sous .coche { margin-right: 10px; }
 /* L'avis que la route rend d'une ligne, sous elle : un avis, pas un refus. */
 .ligne-sous .avis-ligne { color: var(--texte); font-size: var(--t-detail); }
 /* Le « ? » au bout d'une ligne ouvre sous elle sa bulle : ce que la convention fixe au métier. */
@@ -669,8 +671,6 @@ tr.total td { font-weight: bold; border-top: 2px solid var(--texte); border-bott
    saisie et se coche par erreur. */
 #config-sante { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
 #config-sante > label:first-child { flex: 1 1 22rem; }
-#config-sante label.coche { display: flex; align-items: center; gap: 6px; height: 30px; }
-#config-sante label.coche input { margin: 0; }
 #config-sante-enfants { width: 6rem; }
 #config-sante .aide { flex-basis: 100%; }
 
@@ -768,12 +768,13 @@ details.relire[open] > summary { margin-bottom: 8px; }
    colonne, sous un libelle qui parle d'autre chose. UNE SEULE CLASSE pour
    toutes, des fiches aux boites. `.choix`, lui, est autre chose :
    un choix encadre dans une liste, avec son etat. */
+/* La coche est dans la ligne de son texte, et un texte de deux lignes passe à la ligne sous lui, pas sous elle. */
 label.coche {
-  display: flex; align-items: flex-start; gap: 8px; cursor: pointer;
-  font-size: var(--t-detail); color: var(--texte); padding: 3px 0;
+  display: block; padding: 3px 0 3px calc(1cap + var(--pas)); text-indent: calc(-1cap - var(--pas)); cursor: pointer;
+  font-size: var(--t-detail); color: var(--texte);
 }
-/* La coche se centre sur la première ligne de son texte, qu'il en ait une ou deux. */
-label.coche input { margin: calc((1lh - .8em) / 2) 0 0; }
+label.coche > * { text-indent: 0; }
+label.coche input { margin-right: var(--pas); }
 .espace-haut { margin-top: 12px; }
 /* L'aide depliee : un encart qui se lit, pas une note de bas de page. */
 #config-formulaire .champ .aide:not([hidden]) {
