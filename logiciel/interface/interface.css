@@ -51,7 +51,6 @@
   /* UN ARRONDI, UN PAS (les écarts en sont des multiples : ½, 1, 1½, 2, 3, 4). */
   --rayon: 2px;
   --pas: 9px;
-  --retrait-case: 8px;
   /* LE VOILE derrière une boîte : l’encre, à demi. */
   --voile: rgba(29, 29, 27, .4);
 }
@@ -234,19 +233,10 @@ h2 .discret { text-transform: none; letter-spacing: 0; font-weight: normal; }
 
 /* ------------------------------------------------------------ formulaires */
 label { display: block; font-size: var(--t-detail); color: var(--discret); }
-/* LE TITRE AU-DESSUS D'UNE CASE commence où commence le texte dans la case (Léandre, 13/12/2026 : « toujours un petit
-   décalage ») : le même retrait, `--retrait-case`, des deux côtés. */
-.champ > label:not(.coche):not(.choix), .case-libelle { padding-left: var(--retrait-case); }
 input, select, textarea {
   display: block; width: 100%; margin-top: 3px;
-  padding: 6px var(--retrait-case); font: inherit; color: var(--texte);
+  padding: 6px 8px; font: inherit; color: var(--texte);
   border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--carte);
-}
-/* LA CASE A COCHER ET LE BOUTON ROND de la charte : une seule taille partout, celle de la maquette (20 px pour un texte
-   de 14,5 px), quelle que soit la taille du texte autour. */
-input[type="checkbox"], input[type="radio"] {
-  width: calc(var(--t-texte) * 1.375); height: calc(var(--t-texte) * 1.375); padding: 0; flex: none;
-  accent-color: var(--action);
 }
 input:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--action);
@@ -368,7 +358,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 .e-cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 10px; align-items: end; }
 .case { display: flex; flex-direction: column; gap: 3px; font-size: var(--t-detail); color: var(--discret); min-width: 0; }
 .case > [data-case] { color: var(--texte); }
-.case input[type="checkbox"] { align-self: flex-start; }
+.case input[type="checkbox"] { width: 1.5em; height: 1.5em; align-self: flex-start; }
 /* Une case fermée pour l'instant : grisée, et la bulle de la case au survol, même sur le contrôle. */
 .case.fermee { opacity: .55; cursor: not-allowed; }
 .case.fermee > [data-case] { pointer-events: none; }
@@ -483,6 +473,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .ligne-paie .retirer-ligne { border: 0; color: var(--erreur); font-size: var(--t-partie); justify-self: center; }
 .ligne-sous { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--t-detail); padding: 0 0 4px 8px; }
 .ligne-sous .coche { display: inline-flex; gap: 4px; align-items: center; margin-right: 10px; color: var(--texte); }
+.ligne-sous input[type="checkbox"] { width: 1.5em; height: 1.5em; }
 /* L'avis que la route rend d'une ligne, sous elle : un avis, pas un refus. */
 .ligne-sous .avis-ligne { color: var(--texte); font-size: var(--t-detail); }
 /* Le « ? » au bout d'une ligne ouvre sous elle sa bulle : ce que la convention fixe au métier. */
@@ -491,7 +482,6 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
   justify-content: center; font: bold var(--t-detail)/1 Arial, sans-serif; background: var(--archive-fond); color: var(--discret);
   justify-self: center; text-decoration: none; }
 .bulle-i:hover { color: var(--texte); }
-.aide-survol { cursor: help; vertical-align: .1em; margin-left: calc(var(--pas) / 2); }
 .bulle-i[aria-expanded="true"] { background: var(--action); color: var(--blanc); }
 .ligne-bulle { grid-column: 1 / -1; flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-detail);
   background: var(--succes-fond); border-left: 3px solid var(--action); padding: 6px 10px; margin: 0 0 4px 8px; }
@@ -545,6 +535,7 @@ button.montant-vise { border: 0; padding: 0; background: transparent; color: inh
 .detail-contrat .detail-jour input[data-forme="texte_propose"] { width: 100%; min-width: 9rem; }
 /* La quantité d'un jour et ses heures par unité, des nombres courts : étroites (maquette validée le 02/12/2026). */
 .detail-contrat .detail-case > input[data-jour-cle="quantite"], .detail-contrat .detail-case > input[data-jour-cle="heures"] { width: 2.8rem; text-align: center; }
+.detail-contrat .detail-case input[type="checkbox"] { width: 1.5em; height: 1.5em; }
 .detail-contrat .detail-pied { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 18px; margin-top: 8px; }
 .detail-contrat .detail-tete-de-ligne { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 18px; margin: 4px 0 10px; }
 /* L'aide d'une colonne du détail, que son « ? » ouvre sous le détail ; et ce que le moteur pose sous la ligne. */
@@ -670,6 +661,7 @@ tr.total td { font-weight: bold; border-top: 2px solid var(--texte); border-bott
 #config-sante { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
 #config-sante > label:first-child { flex: 1 1 22rem; }
 #config-sante label.coche { display: flex; align-items: center; gap: 6px; height: 30px; }
+#config-sante label.coche input { width: auto; margin: 0; }
 #config-sante-enfants { width: 6rem; }
 #config-sante .aide { flex-basis: 100%; }
 
@@ -767,7 +759,7 @@ label.coche {
   display: flex; align-items: center; gap: 8px; cursor: pointer;
   font-size: var(--t-detail); color: var(--texte); padding: 3px 0;
 }
-label.coche input { margin: 0; }
+label.coche input { width: 1.5em; height: 1.5em; margin: 0; flex: none; }
 .espace-haut { margin-top: 12px; }
 /* L'aide depliee : un encart qui se lit, pas une note de bas de page. */
 #config-formulaire .champ .aide:not([hidden]) {
@@ -1145,7 +1137,7 @@ pre.reponse {
   padding: 8px 10px; margin-bottom: 6px; font-size: var(--t-detail); color: var(--texte);
   border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--fond);
 }
-.choix input { margin: 2px 0 0; }
+.choix input { width: auto; margin: 2px 0 0; flex: none; }
 .choix .pastille { margin-top: 3px; }
 /* Une pastille qui ouvre le papier qu'elle nomme. */
 button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }

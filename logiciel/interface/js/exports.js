@@ -154,17 +154,20 @@ function dessinerQuestions(opt) {
       ${q.has("periode") ? `<div class="champ" id="x-periode">${caseDeRoute({ cle: "periode", libelle: e.quand,
         forme: "periode", valeur: forme.periode_proposee, choix: forme.periodes_offertes })}</div>` : ""}
       ${q.has("regroupement") ? `<div class="champ">
-        <label for="x-par">${echapper(e.regroupement_libelle)} ${aideAuSurvol(forme.regroupement_dit)}</label>
+        <label for="x-par">${echapper(e.regroupement_libelle)}</label>
         ${listeQuiSeCherche('id="x-par"', forme.regroupements_offerts.map((r) => opt(r.code, r.libelle, r.code === forme.regroupement_propose)).join(""))}
+        <div class="aide">${echapper(forme.regroupement_dit)}</div>
       </div>` : ""}
       ${q.has("logiciel") ? `<div class="champ pleine">
-        <label for="x-logiciel">${echapper(e.logiciel_libelle)} ${aideAuSurvol("", "x-logiciel-aide")}</label>
+        <label for="x-logiciel">${echapper(e.logiciel_libelle)}</label>
         ${listeQuiSeCherche('id="x-logiciel"', p.compta.logiciels.map((l) => opt(l.logiciel, l.libelle, l.logiciel === p.compta.logiciel)).join("")
           + opt("", e.aucun_logiciel, !p.compta.logiciel))}
+        <div class="aide" id="x-logiciel-aide"></div>
         <label class="choix" id="x-analytique-champ">
           <input type="checkbox" id="x-analytique"${p.compta.analytique ? " checked" : ""}>
-          <span>${echapper(e.analytique_libelle)} ${aideAuSurvol(e.analytique)}</span>
+          <span>${echapper(e.analytique_libelle)}</span>
         </label>
+        <div class="aide">${echapper(e.analytique)}</div>
         <div id="x-controle"></div>
       </div>` : ""}
       ${q.has("format") ? `<div class="champ" id="x-format-champ">
@@ -223,8 +226,7 @@ function montrerLogiciel() {
   const choisi = c.logiciels.find((l) => l.logiciel === document.getElementById("x-logiciel").value);
   const fmt = document.getElementById("x-format-champ");
   if (fmt) fmt.classList.toggle("cachee", !!choisi);
-  const aide = document.getElementById("x-logiciel-aide");
-  aide.title = aide.ariaLabel = choisi ? choisi.dit : EXPORTS.ecran.format_libre;
+  document.getElementById("x-logiciel-aide").textContent = choisi ? choisi.dit : EXPORTS.ecran.format_libre;
   // Sans logiciel, la case suit le format choisi à la main.
   const f = document.getElementById("x-format");
   const porte = choisi ? choisi.analytique
@@ -389,12 +391,13 @@ function dessinerCasc(r) {
 }
 
 /** UN ÉTAT EXPORTÉ, le livre de paie ou un tableau, tel que la route le rend : son titre, sa phrase, ce qu'il dit de
- *  lui-même (sa phrase ne se dit qu'une fois le fichier écrit : l'aperçu n'a rien à dire), puis le tableau (`ecran.tableau`), ses colonnes et ses rangées, chacune ses cellules déjà dites, dessinées
+ *  lui-même, puis le tableau (`ecran.tableau`), ses colonnes et ses rangées, chacune ses cellules déjà dites, dessinées
  *  par le tableau de la charte (`dessinerUnTableau`). La page ne sait rien de chaque état. */
 function dessinerTableau(r, apercu) {
   const cible = document.getElementById("exports-resultat");
   cible.innerHTML = `
     <h2>${r.titre ? `${echapper(r.titre)} — ` : ""}${echapper(r.periode)}</h2>
+    <p class="discret">${echapper(r.phrase)}</p>
     ${r.ecran.personnelles ? `<div class="encart alerte">${echapper(r.ecran.personnelles)}</div>` : ""}
     ${r.ecran.partiels ? `<div class="encart info">${echapper(r.ecran.partiels)}</div>` : ""}
     ${r.avertissements.map((a) =>

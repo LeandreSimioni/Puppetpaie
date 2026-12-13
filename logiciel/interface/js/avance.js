@@ -921,12 +921,6 @@ function casesDeLaColonne(maitre) {
   return [...maitre.closest(".detail-grille").querySelectorAll(`.detail-case[data-colonne="${maitre.dataset.colonne}"] input[type="checkbox"]:not(:disabled)`)];
 }
 
-/** L'AIDE D'UN CHAMP, la pièce de la charte (13/12/2026) : le petit rond gris pâle et son « ? », après le libellé ; ce
- *  qu'elle dit se lit au survol. Un seul dessin pour tout le logiciel. */
-function aideAuSurvol(texte, id) {
-  return `<span class="bulle-i aide-survol"${id ? ` id="${id}"` : ""} tabindex="0" title="${echapper(texte)}" aria-label="${echapper(texte)}">?</span>`;
-}
-
 /** LE « ? » D'UNE CASE QUI A UNE AIDE (`aide` : ce qu'elle demande, sa référence, ses textes à lire) : il ouvre son aide,
  *  posée cachée sous la ligne (`aideSousLaCase`, de même `cle`) ; quand la route dit ce qui la chiffre (`chiffre` : sa
  *  route et la ligne), il l'appelle à chaque ouverture (`brancherLesBulles`). */
@@ -2053,7 +2047,8 @@ function poserLEcranRendu(cible, r, relire) {
 function historiqueDeLaFiche(h) {
   if (!h.length) return "";
   return `<details class="champ historique-fiche">
-    <summary>${aideDe("historique_titre")} ${aideAuSurvol(aideDe("historique_fiche"))}</summary>
+    <summary>${aideDe("historique_titre")}</summary>
+    <div class="aide">${aideDe("historique_fiche")}</div>
     <div class="histoire">${h.map((t) => t.valeurs.map((e) => `
       <div class="histoire-ligne${e.en_vigueur ? " en-vigueur" : ""}">
         <span class="histoire-champ">${echapper(t.libelle)}</span>
