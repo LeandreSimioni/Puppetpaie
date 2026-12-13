@@ -96,7 +96,7 @@ async function dessinerActions(mois) {
     cible.innerHTML = `<p class="discret">${htmlDuRefus(err)}</p>`;
     return;
   }
-  const colonnes = e.colonnes.length ? e.colonnes : ["G"];
+  const colonnes = e.colonnes;
   const vues = COLONNES_VUES.get(mois);
   const neuves = new Set(vues ? colonnes.filter((c) => !vues.includes(c)) : []);
   COLONNES_VUES.set(mois, colonnes);

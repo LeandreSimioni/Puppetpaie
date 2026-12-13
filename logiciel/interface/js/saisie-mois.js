@@ -24,7 +24,8 @@ function vueApercu(a) {
   const groupes = a.par_salarie;
   // Ce que les chiffres ne comptent pas (un engagement à compléter, ou aucun), le moteur le dit (`phrase_du_mois`).
   const phrase = a.phrase_du_mois ? `<p class="discret">${echapper(a.phrase_du_mois)}</p>` : "";
-  if (!groupes.length) return phrase;
+  const gestes = `<div class="mois-gestes">${boutonsDesGestes(a.gestes)}</div>`;
+  if (!groupes.length) return phrase + gestes;
   return `
     <div class="mois-chiffres">
       <div><span>${echapper(a.total_net_dit)}</span><b>${netPaye(a.total_net)}</b></div>
@@ -36,8 +37,7 @@ function vueApercu(a) {
           <span class="discret">· ${echapper(g.engagements_dit)}</span></span>
         <b>${netPaye(g.net_paye)}</b>
       </li>`).join("")}
-    </ul>${phrase}
-    <div class="mois-gestes">${boutonsDesGestes(a.gestes)}</div>`;
+    </ul>${phrase}${gestes}`;
 }
 
 /** Les gestes du mois sous ses nombres (`gestes` : « Préparer les virements ») ; ce qu'un geste écrit (`chemin`)
